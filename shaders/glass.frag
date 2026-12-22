@@ -10,7 +10,7 @@ float bareTree(vec2 p, float seed, float px) {
     return c;
 }
 void main() {
-    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .11 : .07); F += (1. - F) * pow(1. - nv, 5.);     // the hall's glass is coated and green, other panes are plain
+    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .095 : .06); F += (1. - F) * pow(1. - nv, 5.);     // the hall's glass is coated and green, other panes are plain
     if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F), 1.); return; }
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72)); vec3 R = reflect(-V, normalize(N + .006 * (vec3(hash22(pane), hash12(pane + 7.)) - .5)));
     GI g = giFetch(vP + N * 1.5); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 far = skyL(vec3(R.xy, abs(R.z)), 1.) * mix(vec3(1), vec3(.62, .93, 1.24), uMisc2.y); float az = atan(R.x, R.y); float up = smoothstep(.07, .15, R.z - .10 * vnoise(vec2(az * 9., 3.)) - .05 * vnoise(vec2(az * 40., R.z * 30.))); amb *= .35;   // trees and far buildings stand along the horizon
