@@ -2,6 +2,7 @@
 // share along the street (the Schapiro Center beside them is in b_cepsr.cpp). Wall planes, sills, ledges, window spacing and roof
 // levels are read off the city's 2017 lidar; stone, glass, joints and interiors follow the reference walk, seconds 440 to 760.
 #include "campus.h"
+#include "lettering.h"
 namespace {
 const float HP = PI / 2; const Mat ST = M_JURA, BK = M_BRICK_RED;
 const Tint PALE{222, 236, 250}, PALED{186, 194, 204}, JOINT{92, 94, 102}, JFINE{112, 116, 124}, JDEEP{62, 62, 68}, BRICK{224, 222, 232}, TEAL{104, 134, 132}, TRIM{206, 203, 198}, DK{34, 34, 36}, STUC{218, 236, 248}, ROSE{190, 191, 208};
