@@ -10,7 +10,7 @@
 namespace {
 using h96::Op; using h96::prism; using h96::frameOf; using h96::ringOf; using h96::ledge; using h96::archi; using h96::proto; using h96::run;
 const Mat L = M_PALESTONE, K = M_BRICK_HALL, C = M_COPPER;
-const Tint BK{242, 238, 220}, ST{218, 208, 192}, OLD{204, 184, 156}, DK{118, 119, 112}, CU{250, 250, 236}, SA{76, 108, 104}, PG{206, 204, 196}, SN{42, 43, 46}, DOOR{146, 104, 138}, CREST{222, 255, 236};
+const Tint BK{242, 238, 220}, ST{218, 208, 192}, OLD{204, 184, 156}, DK{118, 119, 112}, CU{250, 250, 236}, SA{100, 110, 118}, PG{206, 204, 196}, SN{42, 43, 46}, DOOR{146, 104, 138}, CREST{222, 255, 236};
 const float ZF = 47.70f, RV = .40f, XC = 86.78f, BELT = 15.62f, ATT = 16.36f, EAVE = 18.87f, CR = 19.70f, FLOOR = -.92f;   // floor line, depth of the windows, middle of the south front, belt, attic, cornice (foot and top), entrance floor
 const float SL[4] = {0, 6.07f, 11.52f, 16.40f}, HT[4] = {3.66f, 3.45f, 3.10f, 2.15f};                                     // sills and heights of the window openings
 const float WW[4] = {1.01f, .92f, .84f, .775f}, WN[4] = {.755f, .755f, .755f, .75f};                                     // half widths: broad and narrow windows
@@ -76,7 +76,7 @@ float seedOf(Rng& r, int kind) {      // a room for the window shader (same hash
 }
 // blinds of the court front as the film shows them: middle of the window in x, storey, state of ck::hung; 20: louvres over upright slats, 21: louvre strip and a white panel, 22 and 23: one and two air conditioners in the head
 struct Seen { float x; int s, k; }; const Seen SEEN[] = {{XC - 4.40f, 2, 7}, {XC, 2, 7}, {XC + 4.40f, 2, 3}, {XC - 4.40f, 1, 6}, {XC + 4.40f, 1, 3}, {XC - 10.88f, 2, 2}, {XC + 10.88f, 2, 4}, {XC - 10.88f, 1, 3}, {XC + 10.88f, 1, 0}, {XC - 10.88f, 0, 20}, {XC + 10.88f, 0, 21}, {XC - 10.88f, 3, 2}, {XC + 10.88f, 3, 0}, {XC - 4.40f, 3, 4}, {XC, 3, 5}, {XC + 4.40f, 3, 1},
-    {55.64f + 13.39f, 0, 22}, {101.21f + 3.55f, 0, 23}, {101.21f + 3.55f, 1, 3}, {101.21f + 3.55f, 2, 7}, {101.21f + 3.5f, 3, 0}, {55.64f + 13.39f, 1, 8}, {55.64f + 13.39f, 2, 3}, {55.64f + 13.4f, 3, 2}};
+    {55.64f + 13.39f, 0, 22}, {101.21f + 3.55f, 0, 23}, {101.21f + 3.55f, 1, 3}, {101.21f + 3.55f, 2, 7}, {101.21f + 3.5f, 3, 0}, {55.64f + 13.39f, 1, 8}, {55.64f + 13.39f, 2, 4}, {55.64f + 13.4f, 3, 4}};
 void sash(World& w, const Face& f, float x, float y, float z0, float hw, float h, Rng& r, Tint t = SA) {
     float sd = seedOf(r, r.f() < (t.r == SN.r ? .02f : .06f)), v = r.f(); int c = v < .24f ? 0 : v < .30f ? 1 : v < .46f ? 2 : v < .60f ? 9 : v < .72f ? 3 : v < .80f ? 4 : v < .84f ? 5 : v < .92f ? 6 : 7; const vec3 p = P(f, x, y, z0 + h / 2); int s = 0; while (s < 3 && std::fabs(z0 - SL[s]) > .3f) s++; const bool low = t.r == SA.r && s == 0 && z0 < 1; if (low) t = PG;
     if (std::fabs(f.yaw) < .1f && t.r != SN.r) for (auto& q : SEEN) if (q.s == s && std::fabs(q.x - p.x) < .5f) c = q.k; int k = c; if (low && c < 10 && hash2(int(p.x * 10), int(p.y * 10)) % 3 == 0) k = c = 22; if (c == 20) k = 8; if (c == 21) k = 0; if (c == 22) k = 3; if (c == 23) k = 8; w.put(std::string("sch_dh") + char('0' + k), p, f.yaw, hw, h / 2, t, 1, sd); if (c < 10) return;
@@ -105,9 +105,9 @@ void atticRow(World& w, const Face& f, const std::vector<Win>& t) {
 const std::vector<Prof> CORN{{0, 18.80f}, {.03f, 18.82f}, {.05f, 18.90f}, {.10f, 18.97f}, {.12f, 19.0f}, {.12f, 19.235f}, {.37f, 19.24f}, {.39f, 19.28f}, {.74f, 19.285f}, {.75f, 19.30f}, {.75f, 19.53f}, {.79f, 19.55f}, {.83f, 19.60f}, {.88f, 19.66f}, {.92f, 19.69f}, {.92f, CR}};
 const std::vector<Prof> GUT{{.92f, CR}, {.93f, CR + .01f}, {.93f, CR + .03f}, {.72f, CR + .03f}, {.45f, CR + .16f}, {0, CR + .36f}, {-.4f, CR + .42f}};
 // what copper water and soot have made of the cornice: green above, pale green on the broad face, black below. z counts from the top of the stone
-Tint aged(float z) { return z < -.705f ? Tint{204, 192, 178} : z < -.41f ? Tint{100, 92, 90} : z < -.16f ? Tint{200, 214, 200} : Tint{170, 212, 188}; }
+Tint aged(float z) { return z < -.705f ? Tint{204, 192, 178} : z < -.41f ? Tint{116, 107, 103} : z < -.16f ? Tint{200, 214, 200} : Tint{170, 212, 188}; }
 void runs(World& w, const std::vector<vec2>& p, int seed) {      // streaks on the broad face, on every straight piece
-    MeshBuilder& b = w.st; const Tint face = aged(-.3f); for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], c = p[k + 1]; const float l = length(c - a); if (l < 2) continue; const Face f{{a.x, a.y, ZF}, std::atan2(c.y - a.y, c.x - a.x), l}; on(w, f); for (float x = .3f; x < l - .4f;) { const float h = hashf(seed, int(x * 100)), g = hashf(seed + 3, int(x * 100)), hw = .10f + .34f * h * h; streak(b, x + hw, hw, CR - .40f, CR - .172f, -.753f, face, ck::blend({70, 104, 88}, {150, 186, 162}, g)); x += 2 * hw + .02f + .40f * g * g; } } off(w);
+    MeshBuilder& b = w.st; const Tint face = aged(-.3f); for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], c = p[k + 1]; const float l = length(c - a); if (l < 2) continue; const Face f{{a.x, a.y, ZF}, std::atan2(c.y - a.y, c.x - a.x), l}; on(w, f); for (float x = .3f; x < l - .4f;) { const float h = hashf(seed, int(x * 100)), g = hashf(seed + 3, int(x * 100)), hw = .10f + .34f * h * h; streak(b, x + hw, hw, CR - .40f, CR - .172f, -.753f, face, ck::blend({62, 86, 76}, {146, 180, 158}, g * g)); x += 2 * hw + .01f + .22f * g * g; } } off(w);
 }
 void capEnd(World& w, const Face& f, float x, int dir) { on(w, f, ST); std::vector<vec3> q; for (auto& p : CORN) q.push_back({x, -p.o, p.z}); q.push_back({x, .02f, CR}); q.push_back({x, .02f, 18.80f}); if (dir > 0) std::reverse(q.begin(), q.end()); w.st.poly(q, L); off(w); }
 void dial(World& w, const Face& g, float zc, float R) {      // glass face lit faintly from behind the hub, grey-green towards its rim; brass hands
@@ -138,7 +138,7 @@ void gable(World& w, const Face& f, float m, float half, bool clock) {      // t
 const float XA = XC - 7.33f, XB = XC + 7.33f, YS = 75.90f, WN0 = 78.83f, WN1 = 93.65f;
 std::vector<vec2> outline() { return {{55.64f, 73.98f}, {72.53f, 73.98f}, {72.53f, 76.22f}, {XA, 76.22f}, {XA, YS}, {XB, YS}, {XB, 76.22f}, {101.21f, 76.22f}, {101.21f, 73.74f}, {118.20f, 73.74f}, {118.20f, WN0}, {118.53f, WN0}, {118.53f, WN1}, {118.20f, WN1}, {118.20f, 97.82f}, {117.49f, 97.82f}, {117.49f, 102.9f}, {101.06f, 102.9f}, {101.06f, 97.82f}, {72.80f, 97.82f}, {72.80f, 98.49f}, {55.64f, 98.49f}, {55.64f, WN1}, {55.31f, WN1}, {55.31f, WN0}, {55.64f, WN0}}; }
 void strips(World& w, const std::vector<vec2>& p, bool closed, const char* nm, float unit, float z, Tint t) {      // stretched instances along every straight piece
-    for (size_t k = 0; k + (closed ? 0 : 1) < p.size(); k++) { vec2 a = p[k], b = p[(k + 1) % p.size()], d = b - a; float l = length(d); if (l < .9f) continue; d = d * (1 / l); int n = std::max(1, int(l / unit + .5f)); for (int i = 0; i < n; i++) { vec2 q = a + d * (l * (i + .5f) / n); w.put(nm, {q.x, q.y, ZF + z}, std::atan2(d.y, d.x), l / n / 2, 0, t); } }
+    for (size_t k = 0; k + (closed ? 0 : 1) < p.size(); k++) { vec2 a = p[k], b = p[(k + 1) % p.size()], d = b - a; float l = length(d); if (l < .9f) continue; d = d * (1 / l); int n = std::max(1, int(l / unit + .5f)); for (int i = 0; i < n; i++) { vec2 q = a + d * (l * (i + .5f) / n); w.put(nm, {q.x, q.y, ZF + z}, std::atan2(d.y, d.x), l / n / 2, 0, nm[8] == 'L' ? ck::blend(mas::shade(t, .70f), mas::shade(t, 1.38f), hashf(i, int(k) + 5)) : t); } }
 }
 void cresting(World& w, const std::vector<vec2>& p, bool closed) {
     const float o = .92f; for (size_t k = 0; k + (closed ? 0 : 1) < p.size(); k++) { vec2 a = p[k], c = p[(k + 1) % p.size()], d = c - a; float l = length(d); if (l < .9f) continue; d = d * (1 / l); vec2 n{d.y, -d.x}; auto turn = [](vec2 u, vec2 v) { return u.x * v.y - u.y * v.x; };
@@ -148,7 +148,7 @@ void cresting(World& w, const std::vector<vec2>& p, bool closed) {
 }
 void ringRound(World& w) {
     MeshBuilder& b = w.st; const auto O = outline(); b.frame({0, 0, ZF}); b.tint = ST;
-    run(b, O, true, {{0, BELT - .02f}, {.05f, BELT}, {.05f, BELT + .20f}, {.06f, BELT + .22f}, {.06f, BELT + .36f}, {.13f, BELT + .37f}, {.15f, BELT + .41f}, {.20f, BELT + .43f}, {.21f, BELT + .54f}, {.24f, BELT + .57f}, {.24f, BELT + .60f}, {.10f, ATT + .02f}, {0, ATT + .03f}}, 0, L); strips(w, O, true, "sch_dentS", 1.f, BELT, {170, 158, 146});
+    run(b, O, true, {{0, BELT - .02f}, {.05f, BELT}, {.05f, BELT + .20f}, {.06f, BELT + .22f}}, 0, L); b.tint = {116, 107, 101}; run(b, O, true, {{.06f, BELT + .22f}, {.06f, BELT + .36f}}, 0, L); b.tint = ST; run(b, O, true, {{.06f, BELT + .36f}, {.13f, BELT + .37f}, {.15f, BELT + .41f}, {.20f, BELT + .43f}, {.21f, BELT + .54f}, {.24f, BELT + .57f}, {.24f, BELT + .60f}, {.10f, ATT + .02f}, {0, ATT + .03f}}, 0, L); strips(w, O, true, "sch_dentS", 1.f, BELT, {204, 192, 178});
     // main cornice: it stops at the pediments
     const float xs = 5.85f, yc = 86.24f; const std::vector<vec2> E{{XC + xs, YS}, O[5], O[6], O[7], O[8], O[9], O[10], O[11], {118.53f, yc - xs}}, N{{118.53f, yc + xs}, O[12], O[13], O[14], O[15], O[16]}, V{O[17], O[18], O[19], O[20], O[21], O[22], O[23], {55.31f, yc + xs}}, S{{55.31f, yc - xs}, O[24], O[25], O[0], O[1], O[2], O[3], O[4], {XC - xs, YS}};
     for (auto* q : {&E, &N, &V, &S}) { b.frame({0, 0, ZF}); b.tint = {}; const size_t v0 = b.v.size(); run(b, *q, false, CORN, 0, L); ck::dye(b, v0, [](vec3 p) { return aged(p.z - ZF - CR); }); runs(w, *q, int(q->size()) * 31); b.frame({0, 0, ZF}); b.tint = CU; run(b, *q, false, GUT, 0, C); strips(w, *q, false, "sch_dentL", 1.288f, 18.87f, {126, 116, 110}); }
@@ -283,7 +283,7 @@ void rotunda(World& w) {
 // Copper slopes: the surveyed planes, raised to the ridge seen in the drone frames at 234 seconds (72.9 m), in sheets .76 m wide with standing seams, rolls along hips and ridges
 float lift(float z) { return z > 67.6f ? 67.75f + (z - 67.7f) * 1.12f : z; }
 void roof(World& w, const Building& b0) {
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float pitch = .76f; const Tint sm = mas::shade(CU, .80f); std::vector<std::pair<vec3, vec3>> rolls;
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float pitch = .76f; const Tint sm = mas::shade(CU, .86f); std::vector<std::pair<vec3, vec3>> rolls;
     for (auto& q : b0.surf) { float lo = 1e9f, hi = -1e9f; for (auto& p : q.p) { lo = std::min(lo, p.z); hi = std::max(hi, p.z); } if (q.t == 'W') { if (lo > 67.6f && hi < 72.5f) { std::vector<vec3> P = q.p; for (auto& p : P) p.z = lift(p.z); b.tint = CU; b.poly(P, C); } continue; } if (q.t != 'R' || lo < 66.5f || lo > 73) continue;
         std::vector<vec3> P = q.p; for (auto& p : P) p.z = lift(p.z); vec3 n{0, 0, 0}; for (size_t k = 0; k < P.size(); k++) n += cross(P[k], P[(k + 1) % P.size()]); n = normalize(n); const size_t v0 = b.v.size(); b.tint = CU; b.poly(P, C); const bool flat = n.z > .985f || n.z < .2f;
         if (!flat) { const vec3 dn = normalize(vec3{n.x * n.z, n.y * n.z, -(n.x * n.x + n.y * n.y)}), al = cross(dn, n); float a0 = 1e9f, a1 = -1e9f; for (auto& p : P) { a0 = std::min(a0, dot(p, al)); a1 = std::max(a1, dot(p, al)); } b.tint = sm;
