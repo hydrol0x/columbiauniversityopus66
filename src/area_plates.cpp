@@ -71,7 +71,7 @@ void build(World& w) {
     on("way_revson", 129.0f, -20.3f, 0); on("way_pupin", -44.0f, 151.9f, 45); on("way_avery", 38.0f, 44.4f, 12); on("way_philosophy", 95.2f, -18.5f, -87); on("access_revson", 96.6f, -17.3f, -89); on("access_cone", -96.2f, -143.65f, 37);      // on the stands that area_posts.cpp has set
     on("map_stand", 39.2f, 147.2f, 0); on("way_east", 39.2f, 147.2f, 0); on("map_stand", -37.3f, -39.9f, 0); on("way_west", -37.3f, -39.9f, 0); on("access_post", 43.4f, 16.5f, -60, .72f); on("access_fayer", 43.4f, 16.5f, -60, .72f);
     if (w.proto("low_tablet") >= 0) w.put("low_tablet", {-.15f - 3.0f, -27.503f, 50.35f + 1.27f}, 0, 0, 0, {}, .85f);
-    w.put("txt_pulitzer", {-116.80f, -120.90f, 42.0f}, PI); w.put("txt_pulitzer", {-117.75f, -121.87f, 42.0f}, -PI / 2);
+    w.put("txt_pulitzer", {-116.97f, -120.90f, 42.0f}, PI); w.put("txt_pulitzer", {-117.75f, -121.87f, 42.0f}, -PI / 2);
     w.put("mckim_stone", {-.45f, -74.84f, w.groundZ(-.45f, -75.9f) + .0156f * 1.06f}, 0);
     { const float x = -86.32f, y = -145.44f; w.put("jefferson_back", {x, y + .44f, w.groundZ(x, y)}, PI); }
 }
