@@ -237,9 +237,9 @@ add("concrete", "upper", R(100, 9, 108.6, 16))
 def ns(g):                                   # a shape and its mirror image across the court's east-west axis
     from shapely.affinity import scale
     return unary_union([g, scale(g, yfact=-1, origin=(0, 40.3))])
-add("concrete", "chapn", unary_union([R(57.5, 13.2, 73, 17.9), R(72.4, 8, 108.6, 19.4), R(100, 9, 108.6, 17.6)]))
+add("chapelwalk", "chapn", unary_union([R(57.5, 13.2, 73, 17.9), R(72.4, 8, 108.6, 19.4), R(100, 9, 108.6, 17.6)]))      # poured walks tanned by the years (860 to 870)
 add("mulch", "chapn", pol((61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)))
-add("brick", "chapn", R(72.7, 17.9, 100, 19.4))
+add("deckbrick", "chapn", R(72.7, 18.72, 100, 19.10))      # one band of brown brick along the kerb (864)
 add("courtbrick", "avery", R(72.6, 19.4, 100.4, 63.5)); add("palestone", "avery", R(72.6, 19.4, 100.4, 20.05))
 for y in (23.1, 28.0, 32.5, 48.1, 52.6, 57.5): add("palestone", "avery", R(72.6, y - .24, 100.4, y + .24))
 add("palestone", "avery", R(72.6, 60.2, 100.4, 60.95)); add("granite", "avery", R(72.6, 63.0, 100.4, 63.35)); add("palestone", "avery", R(72.6, 63.35, 100.4, 64.2))

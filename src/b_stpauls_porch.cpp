@@ -31,7 +31,7 @@ void roundel(MeshBuilder& b, float x, float z, float y, bool square, float r) {
 }
 void lozenge(MeshBuilder& b, float x, float z, float y, float h) {
     const float q = std::sqrt(.5f), s = h * q; auto P = [&](float p, float r) { return vec2{x + (p - r) * q, z + (p + r) * q}; }; auto fill = [&](const std::vector<vec2>& v, Tint t, float d) { b.tint = t; std::vector<vec3> c; for (auto& k : v) c.push_back({k.x, y - d, k.y}); b.poly(c, d < .004f ? M_CONCRETE : L); };
-    fill({{x - h, z - h}, {x + h, z - h}, {x + h, z + h}, {x - h, z + h}}, MORT, .003f); const float c = s * .47f, j = .004f;
+    fill({{x - h, z - h}, {x + h, z - h}, {x + h, z + h}, {x - h, z + h}}, {118, 100, 104}, .003f); for (int e = 0; e < 4; e++) { const float ux = e & 1 ? 1.f : -1.f, uz = e & 2 ? 1.f : -1.f, r = h * .93f, k = h * .40f; std::vector<vec2> v{{x + ux * r, z + uz * r}, {x + ux * (r - k), z + uz * r}, {x + ux * r, z + uz * (r - k)}}; if (ux * uz > 0) std::swap(v[1], v[2]); fill(v, e == 1 || e == 2 ? CREAM : dark(e), .0045f); } const float c = s * .47f, j = .004f;
     fill({P(-c + j, -c + j), P(c - j, -c + j), P(c - j, c - j), P(-c + j, c - j)}, CREAM, .009f);
     for (int e = -1; e <= 1; e += 2) {          // black headers on two sides, long red bricks past the other two, both running up to the right
         for (int k = 0; k < 3; k++) { float r = -c + k * 2 * c / 3, r1 = r + 2 * c / 3, a = e > 0 ? c : -s, d = e > 0 ? s : -c; brick(b, P(a + j, r + j), P(d - j, r + j), P(d - j, r1 - j), P(a + j, r1 - j), y - .006f, dark(k + e + 21)); }
@@ -53,8 +53,11 @@ void blocking(MeshBuilder& b, const std::vector<vec2>& p, float z0, float z1) { 
 // ---- oak doors ------------------------------------------------------------------------------------------------------
 const Tint OAK{112, 122, 166}, OAKD{96, 104, 140};
 static void coffer(MeshBuilder& b, float x, float z, float hx, float hz, float y, float kx, float kz) {      // two bevelled steps down, a square raised again in the middle; polish worn paler on the edges
+    size_t v0 = b.v.size();
     b.tint = OAK; surround(b, x - hx + .058f, x + hx - .058f, z - hz + .058f, z + hz - .058f, {{0, -y - .055f}, {.030f, -y - .030f}, {.034f, -y - .020f}, {.052f, -y - .008f}, {.058f, -y}}, M_WOOD, true); const float g = y + .055f; b.tint = {100, 108, 146}; b.quad({x - hx + .058f, g, z - hz + .058f}, {x + hx - .058f, g, z - hz + .058f}, {x + hx - .058f, g, z + hz - .058f}, {x - hx + .058f, g, z + hz - .058f}, M_WOOD); b.tint = OAK;
-    if (kx > 0) { surround(b, x - kx + .016f, x + kx - .016f, z - kz + .016f, z + kz - .016f, {{0, -g + .034f}, {.016f, -g + .022f}, {.016f, -g}}, M_WOOD, true); b.quad({x - kx + .016f, g - .034f, z - kz + .016f}, {x + kx - .016f, g - .034f, z - kz + .016f}, {x + kx - .016f, g - .034f, z + kz - .016f}, {x - kx + .016f, g - .034f, z + kz - .016f}, M_WOOD); }
+    if (kx > 0) { surround(b, x - kx + .016f, x + kx - .016f, z - kz + .016f, z + kz - .016f, {{0, -g + .034f}, {.016f, -g + .022f}, {.016f, -g}}, M_WOOD, true); b.quad({x - kx + .016f, g - .034f, z - kz + .016f}, {x + kx - .016f, g - .034f, z - kz + .016f}, {x + kx - .016f, g - .034f, z + kz - .016f}, {x - kx + .016f, g - .034f, z + kz - .016f}, M_WOOD);     // light from the forecourt lies on the slopes that look up, those that look down stay dark
+    for (; v0 < b.v.size(); v0++) { Vtx& q = b.v[v0]; float n = unpackN(q.n).z, f = n > .3f ? 1.55f : n < -.3f ? .55f : 1; if (f != 1) for (int c = 0; c < 3; c++) q.c[c] = uint8_t(std::min(255.f, q.c[c] * f)); }
+}
 }
 static void leaf(MeshBuilder& b, float x0, float x1, float z0, float z1, float zb, float zt, int nx, int nz, float mx, float y, float rail, float kx, float kz) {      // boards round nx by nz coffers; zb..zt: the field of the coffers, mx: stiles at both sides
     b.tint = OAK; const float px = (x1 - x0 - 2 * mx) / nx, pz = (zt - zb) / nz, r = rail / 2; auto q = [&](float a, float c, float d, float e) { b.quad({a, y, d}, {c, y, d}, {c, y, e}, {a, y, e}, M_WOOD); }; q(x0, x1, z0, zb + r); q(x0, x1, zt - r, z1); q(x0, x0 + mx + r, zb + r, zt - r); q(x1 - mx - r, x1, zb + r, zt - r);
@@ -94,7 +97,7 @@ static void frieze(Wall& W, float x0, float x1, int s) {      // stone posts at 
     const float z = 55.585f; roundel(b, m, z, 0, false); for (int e = -1; e <= 1; e += 2) lozenge(b, m + e * .74f, z, 0, .31f);
 }
 static void pier(Wall& W, float x0, float x1, float xm, int s) {      // tall sunk panel with the niche behind the lamp
-    MeshBuilder& b = W.b; const float zs = 49.84f, r = .735f, xp = s ? 16.46f : 1.74f, y = .06f + .30f; mas::Wall K(b, B, BK, x0, x1, ZP, ZB + .02f); K.panel(xp - 1.03f, xp + 1.03f, ZP, 54.03f, .06f); int o = K.open(xm, r, 47.32f, zs + r, .30f, r); K.rings(o, 2, .1f); K.build();
+    MeshBuilder& b = W.b; const float zs = 49.84f, r = .735f, xp = s ? 16.46f : 1.74f, y = .06f + .30f; mas::Wall K(b, B, BKP, x0, x1, ZP, ZB + .02f); K.panel(xp - 1.03f, xp + 1.03f, ZP, 54.03f, .06f); int o = K.open(xm, r, 47.32f, zs + r, .30f, r); K.rings(o, 2, .1f); K.build();
     const float zc = zs - .055f, y1 = y - .003f, yb = y - .007f, H = mas::sheet(B).course; b.tint = MORT; b.quad({xm - r - .02f, y1, 47.2f}, {xm + r + .02f, y1, 47.2f}, {xm + r + .02f, y1, zs}, {xm - r - .02f, y1, zs}, M_CONCRETE); plate(b, xm, zs, r + .02f, y1, MORT, M_CONCRETE, 24, 0, PI);
     brickRing(b, xm, zc, .65f, .735f, 0, PI, 33, yb, red); brickRing(b, xm, zc, .5625f, .65f, 0, PI, 29, yb, dark); brickRing(b, xm, zc, .259f, .3625f, 0, PI, 15, yb, dark); brickRing(b, xm, zc, .157f, .259f, 0, 2 * PI, 20, yb, red);
     for (int k = 0; k < 24; k++) { float d = (k + .5f) * 7.5f; bool bl = (d > 30 && d < 56) || (d > 124 && d < 150); float a = k * PI / 24, c = a + PI / 24; int split = k % 3; auto col = [&](int) { return bl ? dark(k) : red(k); }; if (split == 0) brickRing(b, xm, zc, .3625f, .5625f, a, c, 1, yb, col); else { float q = split == 1 ? .4625f : .43f; brickRing(b, xm, zc, .3625f, q, a, c, 1, yb, col); brickRing(b, xm, zc, q, .5625f, a, c, 1, yb, col); } }
@@ -147,7 +150,7 @@ static void vault(Wall& W, float u0, float a, float c, float y0, float y1) {
     rib(u0 - 2.35f, {{.13f, 0}, {.10f, 1}, {.21f, 2}, {.21f, 2}, {.10f, 1}, {.13f, 0}}); rib(u0 + 1.47f, {{.13f, 0}, {.10f, 1}, {.21f, 2}, {.21f, 2}, {.10f, 1}, {.13f, 0}}); rib(a + .0f, {{.20f, 2}, {.10f, 1}, {.13f, 0}, {.10f, 1}}); rib(c - .53f, {{.10f, 1}, {.13f, 0}, {.10f, 1}, {.20f, 2}});
     // slim light fittings, unlit by day, and the single warm lamp in the crown
     b.tint = {226, 214, 208}; for (int k = 0; k < 3; k++) { float x = (bx[k][0] + bx[k][1]) / 2; b.box({x - .26f, y0 + .32f, zs + 1.02f}, {x + .26f, y0 + .36f, zs + 1.07f}, M_PAINT); } b.box({u0 - .27f, D - .05f, 56.04f}, {u0 + .27f, D, 56.08f}, M_PAINT);
-    b.tint = {150, 104, 64}; b.sphere({u0, yc, zs + R - .01f}, {.10f, .10f, .03f}, 12, M_SIGN); b.tint = {}; light(W.w, fp(W.f, u0, yc, zs + R - 1.1f), WARM, 60, 6);
+    b.tint = {150, 104, 64}; b.sphere({u0, yc, zs + R - .01f}, {.10f, .10f, .03f}, 12, M_SIGN); b.tint = {}; light(W.w, fp(W.f, u0, yc, zs + R - 1.1f), WARM, 26, 6);
 }
 // white board with a blue arrow on a black pole and a heavy foot, in the southern bay (898 s)
 static void arrowSign(MeshBuilder& b, vec2 at, float z, float yaw) {
