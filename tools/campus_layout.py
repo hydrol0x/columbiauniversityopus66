@@ -4,7 +4,7 @@ Read off the 2025 NYS orthoimagery (0.5 ft/px) with NYC spot elevations. The pla
 is symmetric about x = -0.5, so most features are authored once and mirrored.
 Surfaces are listed in painter's order: later entries override earlier ones.
 """
-import math
+import math, broadway
 from shapely.geometry import Polygon, Point, box, LineString
 from shapely.ops import unary_union
 
@@ -22,7 +22,13 @@ def lerp(x, xs, ys):
 
 # ---- elevations -------------------------------------------------------------
 Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.24
-def z_walk(x, y):   return lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
+def z_walk(x, y):
+    z = lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
+    if x < -119.3:         # Broadway's pavement: from the gate's threshold down to the kerb, whose heights are the lidar's; the kerb is dropped at the drive
+        k = lerp(y, [-121, -116, -110, -104, -98, -92, -88.5], [39.27, 39.40, 39.55, 39.69, 39.81, 39.93, 40.0]) - .11 * lerp(x, [-125.0, -123.6], [1, 0]) * lerp(y, [-109.1, -108.3, -101.9, -101.1], [0, 1, 1, 0])
+        t = min(1, (x + 119.3) / -6.1); return lerp(y, [-120.5, -114.9, -95.0, -88.9], [39.42, z_walk(-119.3, 0), z_walk(-119.3, 0), 40.02]) * (1 - t) + k * t
+    if x > 118.2: t = min(1, (x - 118.2) / 5.8); return z * (1 - t) + lerp(y, [-121, -116, -110, -104, -98, -88.5], [42.24, 42.41, 42.57, 42.70, 42.77, 42.82]) * t      # and Amsterdam Avenue's
+    return z
 def z_south(x, y):                                     # the middle walks stay nearly level up to the library, the lawns beside them drain to the side paths (city spot heights)
     a = lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93]); c = lerp(y, [-230, -206, -193, -141, -125], [39.8, 40.58, 40.60, 40.72, 40.93])
     z = a + (c - a) * lerp(abs(x - XC), [10, 40], [1, 0])
@@ -91,11 +97,12 @@ def add(surf, zone, g, both=False):
 
 # ---- base terraces ----------------------------------------------------------
 UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35)).difference(R(72.5, 99, 99, 136))      # less a yard ten metres down between Schermerhorn and Fairchild, and the screen wall between Dodge and Lewisohn (b_dodge.cpp)
-BRICKWALK = R(-140, -120, -116.6, -62.2)          # Broadway's pavement by the gate is red brick up to the north end of that wall
+DROPKERB = [(-125.5, y) for y in (-107.4, -106.3, -105.2, -104.1, -103.0)]          # the drive crossing at the Broadway gate
+BRICKWALK = broadway.BRICK
 add("brick", "upper", UPPER)
 add("brick", "upper", R(-55.04, -73, -51, -70.6)); add("brick", "upper", R(-116.6, -71.7, -51, -70.6))      # landing of the plaza stair, and up to Dodge's north wall
 PAVE = unary_union([R(-119.4, -61.9, -117.0, -17.2), R(-119.4, -17.2, -117.0, -14.45), R(-119.4, -14.45, -118.35, 17.8), R(-119.4, -187.4, -117.0, -120.9)])   # Broadway's pavement reaches Lewisohn's base, the fence before Earl and the walls of Pulitzer, the café and Furnald
-add("brick", "walk", R(-127, -120, 124, -89))
+add("brick", "walk", R(-125.41, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("brick", "walk", R(-118.9, -121.2, -54.9, -119.9))          # the walk's paving falls with it right up to the wall of Journalism
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
@@ -105,8 +112,8 @@ add("plaza", "north", unary_union([R(-99.5, 124.3, -28, 184), R(-79, 122.5, -54,
 add("ivy", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).buffer(26.9, 48)))
 
 # ---- College Walk -----------------------------------------------------------
-add("hex", "walk", R(-127, -108, 124, -101.5))
-add("concrete", "walk", R(-127.2, -108.3, -114.8, -101.9))                      # drive crossing at the Broadway gate
+add("hex", "walk", R(-125.41, -108, 124, -101.5))
+add("concrete", "walk", R(-125.41, -108.3, -114.8, -101.9))                      # drive crossing at the Broadway gate
 for y0, y1 in ((-121, -108.3), (-101.9, -88.9)): add("granite", "walk", R(-118.75, y0, -118.45, y1))
 add("hex", "walk", R(-49, -115, -42.3, -94.5)); add("hex", "walk", R(41.2, -115, 47.4, -94.5))
 add("hex", "walk", R(-5.3, -115, 4.3, -94.5))
