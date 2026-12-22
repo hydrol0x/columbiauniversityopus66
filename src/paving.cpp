@@ -1,5 +1,5 @@
-// How the brick walks are laid: which way the herringbone runs in each walk, and where its edges are. A walk is laid from its edges: one or two courses of
-// bricks run along the kerb, and the herringbone is cut against them, its zigzag rows along the walk (rectified frames 378, 1522, 1862, 1874, 1882, photograph vrg 21926).
+// How the brick walks are laid: which way the herringbone runs in each walk, and where its edges are. The zigzag rows go along the walk and are cut against a border: a course
+// of bricks set across the kerb, 20 cm deep (rectified frames 378, 1232, 1522, 1874); one course along it on College Walk (photograph vrg 21926), two on Low Plaza (vrg 15841).
 // The shader needs the two nearest edges exactly, so each half-metre cell holds two straight lines rather than a distance.
 #include "world.h"
 #include <unordered_map>
@@ -7,6 +7,7 @@ namespace {
 struct Seg { vec2 a, b; float th; int cls; };
 // places laid otherwise: x0, y0, x1, y1, pattern (1 herringbone with rows along x, 2 along y, 3 running bond along x, 4 along y)
 const float PLACES[][5] = {{0, 0, 0, 0, 0}};
+int border(vec2 p) { return p.y > -122 && p.y < -88 ? 1 : p.y >= -88 && p.y < -44 && std::fabs(p.x) < 46 ? 2 : 3; }      // courses along the kerb; 3: one course across it
 bool inside(const SurfTri& t, vec2 p, float z) {
     vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-7f) return false; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v;
     return u > -1e-3f && v > -1e-3f && q > -1e-3f && std::fabs(u * t.a.z + v * t.b.z + q * t.c.z - z) < .12f;
@@ -57,7 +58,7 @@ void pavingMap(const World& w, PaveMap& m) {
     }
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
         size_t k = size_t(j) * W + i; vec2 p{m.x0 + (i + .5f) * m.s, m.y0 + (j + .5f) * m.s}; int zn = zone[k]; if (!zn) { int n[5] = {0}; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < W && y < H) n[zone[size_t(y) * W + x]]++; } zn = 1; for (int q = 2; q < 5; q++) if (n[q] > n[zn]) zn = q; }
-        uint16_t* o = &m.t[k * 4]; o[0] = o[2] = 65535; o[1] = uint16_t(zn << 13); auto put = [&](int q, int s) { auto& g = seg[size_t(s)]; o[q] = uint16_t(turn(g.th)); o[q + 1] = uint16_t((o[q + 1] & 0xE000) | std::clamp(int(std::lround((off(g, p) + 4) * 1000)), 0, 8191)); }; int a = best[k * 2].k, b = best[k * 2 + 1].k; if (a >= 0) put(0, a);
+        uint16_t* o = &m.t[k * 4]; o[0] = o[2] = 65535; o[1] = uint16_t(zn << 13); o[3] = uint16_t(border(p) << 14); auto put = [&](int q, int s) { auto& g = seg[size_t(s)]; o[q] = uint16_t(turn(g.th)); o[q + 1] = uint16_t((o[q + 1] & 0xE000) | std::clamp(int(std::lround((off(g, p) + 4) * 1000)), 0, 8191)); }; int a = best[k * 2].k, b = best[k * 2 + 1].k; if (a >= 0) put(0, a);
         if (a >= 0 && b >= 0) { put(2, b); auto &s = seg[size_t(a)], &t = seg[size_t(b)]; vec2 far = length(t.a - s.a) + length(t.a - s.b) > length(t.b - s.a) + length(t.b - s.b) ? t.a : t.b; if (off(s, far) < -.01f) o[3] |= 1 << 13; }      // a corner that points into the paving
     }
 }

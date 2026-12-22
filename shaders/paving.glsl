@@ -24,7 +24,10 @@ Brick pave(vec2 p, int kind) {
     if (e.x != 65535u) {
         vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy; float a = float(e.x) * 9.58766e-5; vec2 d = vec2(cos(a), sin(a)); float o = dot(f, vec2(-d.y, d.x)) + float(e.y & 8191u) * .001 - 4.;
         if (e.z != 65535u) { float a2 = float(e.z) * 9.58766e-5; vec2 d2 = vec2(cos(a2), sin(a2)); float o2 = dot(f, vec2(-d2.y, d2.x)) + float(e.w & 8191u) * .001 - 4.; bool notch = (e.w >> 13u & 1u) == 1u; if (notch ? o2 > o : o2 < o) { d = d2; o = o2; a = a2; } }
-        if (kind > 0) gap = abs(o); else if (o > -.03) { const float B = 2. * PW; if (o < B) { Brick b = running(dot(p, d), max(o, 0.), d, floor(a * 40.), PW); b.gap = min(abs(o), abs(o - B)); return b; } gap = o - B; }
+        if (kind > 0) gap = abs(o); else if (o > -.03) {
+            int kerb = int(e.w >> 14u); float B = kerb == 3 ? PL : float(kerb) * PW, u = dot(p, d), s = floor(a * 40.);
+            if (o < B) { Brick b; if (kerb == 3) { float k = floor(u / PW); b = single(vec2(max(o, 0.) - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, max(o, 0.), d, s, PW); b.gap = min(abs(o), abs(o - B)); return b; } gap = o - B;
+        }
     }
     if (zone > 2 || kind > 0) { float W = kind > 0 ? .1030 : PW; Brick b = (kind > 0 ? kind == 2 : zone == 3) ? running(p.x, p.y, vec2(1, 0), 3., W) : running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
     bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; vec3 id = herring(q); vec2 k = id.xy + vec2(0., id.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(k + 1031.); b.at = q + floor(hash22(k + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;

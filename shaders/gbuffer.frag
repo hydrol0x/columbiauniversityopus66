@@ -100,7 +100,7 @@ void main() {
             float drift = vnoise(vP.xy * .42 + 31.) * .55 + vnoise(vP.xy * 1.3 + 7.) * .45 - .5; alb *= (1. + pk * (.05 * (pr.x - .5) - .10 * step(.985, pr.y))) * (1. + drift * vec3(.30, .16, -.02)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
             if (mat == TANPAVER) alb *= 1. + pk * (.18 * (pr.x - .5) + (pr.y - .5) * vec3(.17, .03, -.12));                            // buff, pinkish and grey units mixed
             if (mat == DECKBRICK) alb = mix(alb, vec3(.20, .175, .17), .34 * smoothstep(.66, .92, vnoise(vP.xy * vec2(1.5, .9) + 3.) * .65 + vnoise(vP.xy * 6.3) * .35));      // lime bloom on the bridge
-            float j = sat((.0032 - gap) / px + .5) * min(1., .0064 / px); alb *= 1. - .82 * j; ao *= 1. - .4 * j; rough = mix(rough, .95, j);
+            float j = sat((.0042 - gap) / px + .5) * min(1., .0084 / px); alb *= 1. - .82 * j; ao *= 1. - .4 * j; rough = mix(rough, .95, j);
         }
         if ((flags & 8) != 0 && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; }
         if (mat == SETT && gN.z > .7) {                      // granite setts in running bond: block tone, joints and arrises
