@@ -14,6 +14,8 @@ T = {
     "txt_schermerhorn": (["SCHERMERHORN"], .27, 3.1, 1, 1.1, .012, "LIMESTONE"), "txt_natural_science": (["FOR THE ADVANCEMENT", "OF NATURAL SCIENCE", "SPEAK TO THE EARTH AND", "IT SHALL TEACH THEE"], .17, 2.7, .34, 1.08, .01, "LIMESTONE"),
     "txt_lerner": (["ALFRED LERNER HALL"], .32, 7, 1, 1.15, .04, "BRONZE"), "txt_earl": (["ERECTED FOR THE STUDENTS THAT RELIGION AND LEARNING MAY GO HAND IN HAND"], .30, 12.6, 1, 1.05, .012, "LIMESTONE"), "txt_stpauls": (["PRO    ECCLESIA    DEI"], .60, 8.5, 1, 1.12, .014, "LIMESTONE"),
     "txt_barnard": (["BARNARD COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_teachers": (["TEACHERS COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_class1929": (["PRESENTED BY THE", "CLASS OF 1929"], .115, 2.5, .175, 1.35, .005, "PAINT"), "txt_grant": (["LET US HAVE PEACE"], .50, 7.5, 1, 1.15, .015, "LIMESTONE"),
+    "txt_pz_founded": (["FOUNDED BY", "JOSEPH PULITZER", "1912"], .088, 1.04, .128, 1.05, .002, "IRON"), "txt_pz_school": (["GRADUATE", "SCHOOL OF", "JOURNALISM"], .115, .90, .150, 1.05, .002, "IRON"), "txt_ps_relax": (["CELEBRATE", "RELAX", "EXPLORE"], .058, .50, .20, 1.0, .001, "PAINT"), "txt_ps_health": (["Public", "Health is", "Everything"], .052, .40, .075, 1.0, .001, "PAINT"), "txt_ps_raised": (["$9.1B"], .13, .62, 1, 1.0, .001, "PAINT"),
+    "txt_pz_corner": (["PULITZER"], .11, .62, 1, 1.05, .002, "IRON"),
 }
 def make(name, spec):
     lines, cap, maxw, pitch, sp, depth, m = spec; mx.reset(); em = cap / .70; P = []
