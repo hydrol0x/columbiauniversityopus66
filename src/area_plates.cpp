@@ -65,6 +65,7 @@ void models(World& w) {
     for (int k = 0; k < 4; k++) signProto(w, ("dg_head" + std::to_string(k)).c_str(), {14, 45, 260}, [k](MeshBuilder& b, int l) {      // name strip along the top of Dodge's poster cases, some of them lit (46): 0 yellow light, 1 the gallery's, 2 white light, 3 plain
         static const Tint G[4] = {{226, 204, 74}, {190, 192, 192}, {222, 218, 196}, {186, 188, 188}}; const Mat m = k == 0 || k == 2 ? M_SIGN : M_PAINT; plate(b, -.465f, .465f, .625f, .775f, 0, 0, m, G[k]); const Tint D{uint8_t(G[k].r * .5f), uint8_t(G[k].g * .5f), uint8_t(G[k].b * .5f)};
         static const char* const L[4][2] = {{"COLUMBIA UNIVERSITY", "SCHOOL OF THE ARTS"}, {"MIRIAM and IRA D. WALLACH", "ART GALLERY"}, {"SCHOOL OF THE ARTS", ""}, {"COLUMBIA UNIVERSITY", "SCHOOL OF THE ARTS"}}; for (int e = 0; e < 2; e++) if (*L[k][e]) { Type t = face(T_ROMAN, .032f, D, l, 0); t.m = m; t.fit = e ? .44f : .72f; type(b, ahead(0, -.0014f, e ? .648f : *L[k][1] ? .712f : .684f), L[k][e], t); } b.tint = {}; });
+    signProto(w, "txt_stabile", {14, 45, 260}, [](MeshBuilder& b, int l) { for (int e = 0; e < 2; e++) { Type t = face(T_SERIF, .085f, {196, 204, 210}, l, -1); t.fit = e ? 1.02f : .84f; type(b, ahead(-.52f, -.001f, e ? 0 : .125f), e ? "Student Center" : "Toni Stabile", t); } b.tint = {}; });      // on the south pane of the glass link beside Furnald (1920, feb21 864)
     signProto(w, "txt_pz_red", {10, 30, 160}, [](MeshBuilder& b, int) { static const float L[5] = {.26f, .32f, .27f, .28f, .20f}; for (int k = 0; k < 5; k++) for (int q = 0; q < 3; q++) { const float a = -L[k] / 2 + L[k] / 3 * q, e = a + L[k] / 3 - .014f - .012f * ((k + q) % 2); plate(b, a, e, .100f - .049f * k, .122f - .049f * k, -.0012f, -.0012f, M_PAINT, {196, 150, 158}); } b.tint = {}; });      // its words cannot be read
     signProto(w, "txt_fitness", {40, 110, 500}, [](MeshBuilder& b, int l) {      // over the door of the sunken way beside Uris, with a dark display under it (walk of summer 2021, 828 s)
         for (int e = 0; e < 2; e++) { Type t = face(T_ROMAN, .185f, {140, 116, 84}, l, 0); t.m = M_CONCRETE; t.cut = INCISED; t.fit = e ? 2.64f : 2.79f; type(b, ahead(0, -.002f, e ? -.49f : -.27f), e ? "PHYSICAL FITNESS CENTER" : "MARCELLUS HARTLEY DODGE", t); } b.tint = {24, 24, 26}; b.box({-1.58f, -.12f, -1.32f}, {1.58f, 0, -.63f}, M_PAINT, 8); plate(b, -1.52f, 1.52f, -1.27f, -.68f, -.121f, -.121f, M_PAINT, {40, 34, 38}); b.tint = {}; });
@@ -74,12 +75,13 @@ void models(World& w) {
     signProto(w, "txt_pulitzer", {40, 120, 500}, [](MeshBuilder& b, int l) { Type t = face(T_ROMAN, .122f, {92, 82, 74}, l, 0); t.m = M_BRONZE; t.cut = RAISED; t.depth = .012f; t.fit = .66f; type(b, ahead(0, -.001f, 0), "PULITZER", t); b.tint = {}; });      // on both sides of the corner by the Broadway gate (feb21 31)
 }
 void build(World& w) {
-    auto on = [&](const char* n, float x, float y, float deg, float s = 1) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180, 0, 0, {}, s); };
-    on("way_revson", 129.0f, -20.3f, 0); on("way_pupin", -44.0f, 151.9f, 45); on("way_avery", 38.0f, 44.4f, 12); on("way_philosophy", 95.2f, -18.5f, -87); on("access_revson", 96.6f, -17.3f, -89); on("access_cone", -96.2f, -143.65f, 37);      // on the stands that area_posts.cpp has set
-    on("map_stand", 39.2f, 147.2f, 0); on("way_east", 39.2f, 147.2f, 0); on("map_stand", -37.3f, -39.9f, 0); on("way_west", -37.3f, -39.9f, 0); on("access_post", 43.4f, 16.5f, -60, .72f); on("access_fayer", 43.4f, 16.5f, -60, .72f);
+    auto on = [&](const char* n, float x, float y, float deg, float s = 1, float z = 0) { if (w.proto(n) >= 0) w.put(n, {x, y, z > 0 ? z : w.groundZ(x, y)}, deg * PI / 180, 0, 0, {}, s); };
+    on("way_revson", 130.5f, -23.4f, -90, 1, 48.35f); on("way_pupin", -44.0f, 151.9f, 45); on("way_avery", 38.0f, 44.4f, 12); on("way_philosophy", 93.0f, -18.8f, -87, 1, 45.2f); on("access_revson", 96.6f, -17.3f, -89); on("access_cone", -96.2f, -143.65f, 37);      // on the stands that area_posts.cpp has set
+    on("map_stand", 38.81f, 147.34f, 5, 1, 46.25f); on("way_east", 38.81f, 147.34f, 5, 1, 46.25f); on("map_stand", -37.3f, -39.9f, 0); on("way_west", -37.3f, -39.9f, 0); on("access_post", 43.4f, 16.5f, -60, .72f); on("access_fayer", 43.4f, 16.5f, -60, .72f);
     if (w.proto("low_tablet") >= 0) w.put("low_tablet", {-.15f - 3.0f, -27.503f, 50.35f + 1.27f}, 0, 0, 0, {}, .85f);
     w.put("txt_pulitzer", {-117.12f, -120.90f, 42.02f}, PI); w.put("txt_pulitzer", {-117.75f, -121.72f, 42.02f}, -PI / 2);
     w.put("txt_fitness", {-51.55f, 118.195f, 48.05f}, 0); w.put("txt_fit_banner", {-48.91f, 112.9f, 44.70f}, -PI / 2, 0, 0, {}, 1.12f);
+    w.put("txt_stabile", {-99.265f, -143.62f, 44.20f}, PI / 2);
     w.put("mckim_stone", {-.45f, -74.84f, w.groundZ(-.45f, -75.9f) + .0156f * 1.06f}, 0);
     { const float x = -86.32f, y = -145.44f; w.put("jefferson_back", {x, y + .44f, w.groundZ(x, y)}, PI); }
 }
