@@ -38,7 +38,7 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 - Displacement: each masonry and paving material has a height map that is ray-marched per pixel (parallax occlusion mapping) with self-shadowing and height-based occlusion. Mortar joints, paver gaps and bark have real parallax; silhouettes stay on the base mesh.
 - Lawns of single blades (`src/grass.cpp`, `shaders/grass.vert`): half-metre patches of up to 7,500 blades, each a bent strip built in the vertex shader. With distance fewer and wider blades are drawn, ranked so that none pops in or out, and beyond about 30 m the turf's surface alone goes on; `shaders/lawn.glsl` decides colour, straw and wear for both. `GRASS=0` leaves the blades out, to compare the two.
 - Sun shadows from four cascades with variable penumbra plus screen-space contact shadows; ground-truth ambient occlusion; screen-space reflections.
-- Sky from a multiple-scattering atmosphere with ray-marched clouds, computed offline per preset.
+- Sky (`src/sky.cpp`) from a multiple-scattering atmosphere with cloud layers marched through procedural density (broken stratocumulus fitted to the video, cumulus, veils of cirrus), computed offline per preset into a 4096 x 1024 panorama of about 1 MB.
 - Bounce light from two baked volumes of light probes, path-traced on the CPU by the same program (`--bake`).
 - Windows: rooms behind the glass by interior mapping; what the panes mirror comes from a height and colour map of the whole site (`src/mirror.cpp`, `shaders/mirror.frag`), so a window shows the building and trees across the way, and the sky between them.
 - Occlusion culling in software (`src/occlude.cpp`), levels of detail and instancing for everything that repeats.
@@ -66,7 +66,7 @@ walks scripted routes without a window and reports where each one ends.
 ./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24
 ```
 
-renders still views. `--bake all` recomputes the skies and light probes.
+renders still views. `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
 

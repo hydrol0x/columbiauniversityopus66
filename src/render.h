@@ -6,8 +6,9 @@ struct Preset { const char* id; const char* name; float az, el; vec3 sun; float 
 extern const Preset kPresets[]; extern const int kPresetCount;
 vec3 sunDirOf(const Preset& p);
 struct Volume { int nx = 0, ny = 0, nz = 0; vec3 org, cell; std::vector<uint8_t> S, D; std::vector<uint32_t> B; };   // sky visibility, bounce direction, bounce colour (RGB9E5)
-struct SkyMap { int w = 0, h = 0; std::vector<float> px; vec3 sh[9]; vec3 avgE; };                                 // upper hemisphere radiance
-bool loadSky(const char* id, SkyMap& s); void finishSky(SkyMap& s); bool loadVolume(const std::string& path, Volume& v); bool saveVolume(const std::string& path, const Volume& v);
+struct SkyMap { int w = 0, h = 0; std::vector<uint32_t> px; vec3 sh[9]; vec3 avgE; vec3 light{1, 1, 1}; };      // upper hemisphere radiance as seen (RGB9E5); sh is the light it sends down: the picture times `light`
+bool loadSky(const char* id, SkyMap& s); void finishSky(SkyMap& s); void lateSky(SkyMap& s, float t, vec3 tint); void bakeSky(int preset, int W = 4096, int H = 1024, const char* to = nullptr);      // sky.cpp
+bool loadVolume(const std::string& path, Volume& v); bool saveVolume(const std::string& path, const Volume& v);
 bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int stride); bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 uint32_t rgb9e5(vec3 c); vec3 unrgb9e5(uint32_t v);
 struct Camera { vec3 p{0, -60, 45}; float yaw = PI / 2, pitch = 0, fov = 62, roll = 0; vec3 dir() const { return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)}; } };
@@ -33,6 +34,6 @@ private:
     // blades of grass (grass.cpp): half-metre patches on every lawn, in blocks of four metres, and a map of how far the edge of the turf is
     struct TurfPatch { float x, y, z; int8_t slope[2]; uint8_t day, pad; uint8_t tint[3], seed; }; struct TurfBlock { uint32_t first, count; vec3 lo, hi; };
     struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, map = 0; vec4 r; uint32_t first[6], count[6]; std::vector<TurfPatch> patch; std::vector<TurfBlock> block; bool on = true; } turf; void loadGrass(World& w); void drawGrass(const vec4 pl[6], const Camera& c); void grassUniforms(Prog& p, const Camera& c, int unit, bool tip);
-    GLuint texEd[3] = {0, 0, 0}; vec4 edR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (edges.cpp)
+    GLuint texEd[3] = {0, 0, 0}; vec4 edR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (borders.cpp)
     vec4 gzR; void loadGroundMap(World& w); void loadMaterials(); void loadVolumes(); void select(const vec4 planes[6], vec3 eye, float lodBias, bool shadow, float maxDist); void drawInst(Prog& p); void shadows(const Camera& c);
 };

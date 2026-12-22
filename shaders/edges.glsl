@@ -1,4 +1,4 @@
-// Where one material of the ground meets another, and where walls, steps and kerbs stand on it. src/edges.cpp finds these lines in the finished geometry; each square metre
+// Where one material of the ground meets another, and where walls, steps and kerbs stand on it. src/borders.cpp finds these lines in the finished geometry; each square metre
 // lists the ones that pass near it, so distances are exact. Seen in the 4K films (tour, 27 December 2021):
 //   lawn at a kerb or path      the turf line wanders 1 to 3 cm to either side, laps over the stone here, shows a crumbling strip of earth 3 to 8 cm wide there (84, 96, 204 s)
 //   planting behind a kerb      nought to 12 cm of dark earth and dead leaves in front of the plants (58, 72 s)
@@ -46,7 +46,7 @@ void edgeWear(int mat, vec3 P, float px, float hgt, bool ground, Rim r, Foot f, 
     if (kind == 0) {
         bool road = mat == ASPH, rimmed = r.o >= 0 && abs(r.dz) < .03;
         if (rimmed && creep(r.o) == 0 && r.o != mat) {                              // two pavings: a cut joint filled with dirt
-            bool laid = mat == HERRING || r.o == HERRING || mat == E_HEX || r.o == E_HEX || mat == HEXP || r.o == HEXP; float w = laid ? .0030 + .0085 * n2 * n2 + .003 * n3 : .0020 + .0030 * n2, j = clamp((w - r.d) / px + .5, 0., 1.) * min(1., 2. * w / px); alb *= 1. - .22 * exp(-r.d * 45.) * (.4 + n1); alb = mix(alb, DIRT * .75, j * .9); ao *= 1. - .35 * j; rough = min(1., rough + .1 * j);
+            bool laid = mat == HERRING || r.o == HERRING || mat == HEXP || r.o == HEXP || mat == HEXPL || r.o == HEXPL || mat == ABLOCK || r.o == ABLOCK; float w = laid ? .0030 + .0085 * n2 * n2 + .003 * n3 : .0020 + .0030 * n2, j = clamp((w - r.d) / px + .5, 0., 1.) * min(1., 2. * w / px); alb *= 1. - .22 * exp(-r.d * 45.) * (.4 + n1); alb = mix(alb, DIRT * .75, j * .9); ao *= 1. - .35 * j; rough = min(1., rough + .1 * j);
         } else if (r.o >= 0 && abs(r.dz) < .045) {                                  // earth, leaf mould and clippings thrown on to it
             bool stone = mat == GRANITEM || mat == PINKGRAN || mat == E_JURA; float k = (stone ? .62 : 1.) * (r.o == LAWN ? .75 : r.o == LEAFBED || r.o == LITTERM ? 1.15 : 1.) * (.35 + 1.3 * n0), d = exp(-r.d * (stone ? 24. : 15.) / (.5 + n1)) * k;
             alb = mix(alb, soil * 1.5, sat(d * (.30 + .5 * low) * (.5 + n3))); alb = mix(alb, soil * (.8 + .7 * n3), crumbs(p, sat(d * .85), px)); float j = clamp((.004 + .006 * n2 - r.d) / px + .5, 0., 1.) * min(1., .012 / px); alb = mix(alb, DIRT * .6, j * .8); ao *= 1. - .3 * j; rough = mix(rough, .95, sat(d));
