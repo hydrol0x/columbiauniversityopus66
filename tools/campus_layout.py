@@ -206,7 +206,7 @@ add("concrete", "upper", R(-27.5, 43.6, -13.6, 60)); add("concrete", "upper", R(
 FBED = [(17.4, 46.4), (18.6, 45.0), (20.2, 44.7), (23.0, 45.0), (24.3, 46.6), (24.6, 51.5), (24.3, 56.2), (23.0, 57.6), (20.6, 57.9), (18.4, 57.2), (17.5, 55.6), (17.9, 53.6), (18.3, 51.4), (17.8, 48.6)]
 for _ in range(2): FBED = [(round(p[0] * (1 - k) + q[0] * k, 3), round(p[1] * (1 - k) + q[1] * k, 3)) for p, q in zip(FBED, FBED[1:] + FBED[:1]) for k in (.25, .75)]      # corners rounded the way urisLawn (area_uppercampus.cpp) rounds the walls
 add("mulch", "fbed", Polygon(FBED)); add("mulch", "fbed", Polygon([(-.6 - x, y) for x, y in FBED]))
-add("lawn", "upper", R(-13.5, 43.5, 13.0, 60)); add("mulch", "upper", Polygon([(-.6 + 4.6 * math.cos(a * math.pi / 12), 52.9 + 1.9 * math.sin(a * math.pi / 12) + 1.4 * math.cos(a * math.pi / 12)) for a in range(24)]))
+add("lawn", "upper", R(-13.5, 43.5, 13.0, 60)); add("mulch", "upper", R(-3.5, 50.9, 3.5, 55.35)); add("concrete", "upper", R(-2.8, 51.6, 2.75, 54.7))      # Curl: a frame of lilyturf round a pale slab (drone2 312, 394)
 # west upper quad
 add("lawn", "upper", curved([(-86.9, 15.9), (-43.9, 15.9), (-43.9, 38.6), (-45.6, 40.3), (-86.9, 40.3)], .5)); add("lawn", "upper", curved([(-86.7, 42.0), (-45.6, 42.0), (-43.9, 43.4), (-43.9, 57.6), (-55.0, 57.6), (-55.0, 63), (-82.6, 63), (-86.7, 58.6)], .5))
 add("concrete", "upper", R(-88, 40.3, -43.9, 42.0)); add("concrete", "upper", R(-100, 14.6, -43.9, 16.6)); add("concrete", "upper", R(-88, -15.4, -55.3, -14.0))
@@ -260,9 +260,13 @@ RC = Point(.27, 125.8)                     # centre of the reading room
 def poly(*p): return Polygon(p)
 add("brick", "uris", unary_union([R(-40.3, 69.9, -24.3, 76.4), R(-40.3, 76, -34.7, 123.5), R(-40.3, 117, -24, 123.5)]))
 add("brick", "uris", unary_union([R(24.7, 69.9, 40.3, 76.4), R(35.1, 76, 40.3, 123.5), R(24, 117, 40.3, 123.5)]))
-for y in (72.9, 75.7): add("limestone", "uris", R(-40, y - .22, -24.4, y + .22)); add("limestone", "uris", R(24.8, y - .22, 40, y + .22))
-for x in (-34.4, -29.2): add("limestone", "uris", R(x - .22, 70, x + .22, 76)); add("limestone", "uris", R(-x + .4 - .22, 70, -x + .4 + .22, 76))
-for i in range(8): add("limestone", "uris", R(-40, 80 + i * 5.4, -34.8, 80.45 + i * 5.4)); add("limestone", "uris", R(35.2, 80 + i * 5.4, 40, 80.45 + i * 5.4))
+# pale strips of the terraces, one to a bay of the wings (squared up from drone2 312 and 332); the east side as its mirror image
+for sg in (0, 1):
+    XR = lambda x0, y0, x1, y1, sg=sg: R(.05 - x1, y0, .05 - x0, y1) if sg else R(x0, y0, x1, y1)
+    for r in ((-39.05, 70, -38.4, 122.9), (-34.95, 76, -34.65, 117.4), (-39.05, 122.35, -24, 122.9), (-39.05, 70, -24.4, 70.4)): add("limestone", "uris", XR(*r))
+    for i in range(16): y = 72.45 + 2.945 * i; add("limestone", "uris", XR(-38.4, y - .25, -24.4 if y < 76 else -34.8, y + .25))
+    for y in (117.25, 119.9): add("limestone", "uris", XR(-38.4, y - .3, -24, y + .3))
+    for x in (-34.1, -28.85, -23.9): add("limestone", "uris", XR(x - .26, 117, x + .26, 122.6)); add("limestone", "uris", XR(x - .26, 70, x + .26, 76))
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("ivy", "north", R(-42.6, 97, -40.4, 124.3))                                   # planting between the ramp and the terrace wall
