@@ -11,6 +11,7 @@ T = {
     "txt_journalism": (["JOURNALISM"], .60, 12, 1, 1.25, .015, "LIMESTONE"), "txt_philosophy": (["PHILOSOPHY"], .50, 9, 1, 1.25, .015, "LIMESTONE"), "txt_avery": (["AVERY LIBRARY"], .48, 9, 1, 1.2, .015, "LIMESTONE"),
     "txt_lerner": (["ALFRED LERNER HALL"], .32, 7, 1, 1.15, .04, "BRONZE"), "txt_stpauls": (["PRO    ECCLESIA    DEI"], .60, 8.5, 1, 1.12, .014, "LIMESTONE"),
     "txt_class1929": (["PRESENTED BY THE", "CLASS OF 1929"], .115, 2.5, .175, 1.35, .005, "PAINT"), "txt_grant": (["LET US HAVE PEACE"], .50, 7.5, 1, 1.15, .015, "LIMESTONE"),
+    "txt_casa_south": (["“CHE LVME FIA TRA IL VERO E L’INTELLETTO” · DANTE"], .165, 9.55, 1, 1.22, .003, "LIMESTONE"),
 }
 def make(name, spec):
     lines, cap, maxw, pitch, sp, depth, m = spec; mx.reset(); em = cap / .70; P = []
