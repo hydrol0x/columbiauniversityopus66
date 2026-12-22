@@ -4,7 +4,7 @@
 #include "campus.h"
 namespace {
 const float HP = PI / 2; const Mat ST = M_JURA, BK = M_BRICK_RED;
-const Tint PALE{222, 236, 250}, PALED{186, 194, 204}, JOINT{92, 94, 102}, JFINE{112, 116, 124}, JDEEP{62, 62, 68}, BRICK{224, 222, 232}, TEAL{104, 134, 132}, TRIM{160, 158, 154}, DK{34, 34, 36}, STUC{218, 236, 248}, ROSE{190, 191, 208};
+const Tint PALE{222, 236, 250}, PALED{186, 194, 204}, JOINT{92, 94, 102}, JFINE{112, 116, 124}, JDEEP{62, 62, 68}, BRICK{224, 222, 232}, TEAL{104, 134, 132}, TRIM{206, 203, 198}, DK{34, 34, 36}, STUC{218, 236, 248}, ROSE{190, 191, 208};
 const vec3 INDOOR{1.f, .86f, .66f};
 // what a pane will show: 0 dark empty room, 1 blind drawn, 2 lit room (the hashes of shaders/facade.glsl)
 float roomSeed(Rng& g, int kind) { auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); }; for (int k = 0; k < 200; k++) { float s = g.f(), e = s * 911 + 1, b = h(e * 2.17f), l = h(e * 1.93f); if (kind == 0 ? b > .57f && b < .88f && l < .5f : kind == 1 ? b < .5f && l < .5f : b > .57f && b < .88f && l > .93f) return s; } return .3f; }
