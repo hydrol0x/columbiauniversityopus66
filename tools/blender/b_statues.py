@@ -211,19 +211,7 @@ def pedestal(lod):
         for i in range(3):
             for j in range(3): b.mat(dk if i == 1 and j == 1 else st); b.ngon([q(X[i], Z[j]), q(X[i + 1], Z[j]), q(X[i + 1], Z[j + 1]), q(X[i], Z[j + 1])])
     a = np.linspace(-PI / 2, PI / 2, seg); b.mat(st).rect([(0, .985), (.012, .990), (.013, 1.022), (.026, 1.034)] + [(.026 + .064 * math.cos(t), 1.105 + .071 * math.sin(t)) for t in a] + [(-.030, 1.190)], hx, hy, (0, y0, 0)); o = [b.obj("ped", 40)]
-    # plaque on the long north side with raised letters, a small second plate under it
-    if lod < 2:
-        g = Build(); g.at(rot((0, 0, 1), 90), (hx, .038, 0)); pl = mark("SASH", 3, lambda P, N, A: mix(mix(rgb(152, 184, 146), rgb(182, 200, 160), (fbm(P, 14, 3, 6) - .3) * 2.2), rgb(40, 50, 40), np.clip(1 - A, 0, .5))); fr = mat("SASH", (70, 86, 66)); ink = mat("SASH", (44, 52, 42)); g.mat(pl).box((-.231, -.012, .597), (.231, .002, .885), "b"); g.mat(fr)
-        for lo, hi in (((-.231, -.016, .597), (.231, -.010, .602)), ((-.231, -.016, .880), (.231, -.010, .885)), ((-.231, -.016, .602), (-.226, -.010, .880)), ((.226, -.016, .602), (.231, -.010, .880))): g.box(lo, hi, "b")
-        g.mat(mat("SASH", (92, 92, 76))).box((-.083, -.008, .455), (.083, .002, .54), "b")
-        if lod == 0:
-            g.mat(ink)
-            for t, sz, z, w in (("SCHOLARS' LION", .030, .852, .23), ("PRESENTED ON DEAN'S DAY \u2014 APRIL 3, 2004", .014, .822, .33), ("IN HONOR OF THE 250TH ANNIVERSARY OF", .014, .802, .33), ("COLUMBIA COLLEGE", .014, .782, .15), ("GREG WYATT CC '71", .011, .752, .13), ("SCULPTOR", .009, .739, .05), ("CLASS OF 1971", .012, .640, .10)): g.text(t, sz, (0, -.012, z), .0025, dims=(w, sz * .72), res=1 if sz < .02 else 3)
-            for x in (-.13, .13):
-                for i in range(3): g.box((x - .075 + .008 * (i % 2), -.0135, .712 - .017 * i), (x + .055 + .012 * ((i * 2) % 3), -.012, .718 - .017 * i), "b")
-            g.box((-.205, -.0135, .852), (-.135, -.012, .855), "b"); g.box((.135, -.0135, .852), (.205, -.012, .855), "b")
-            for i in range(2): g.box((-.05, -.0095, .488 + .022 * i), (.05 - .01 * i, -.008, .495 + .022 * i), "b")
-        o.append(g.obj("plq", 30))
+    # the lettered plaque on the north side is "lion_plaque" in src/area_plates.cpp
     return o
 def scholars_lion(shot=None):
     reset(); GRIDS.clear(); MARK.clear(); G = lion_volume(float(os.environ.get("LIONH", ".0066"))); G.f = redist(G.f, G.h); GRIDS.append(G)
