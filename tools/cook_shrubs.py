@@ -78,7 +78,7 @@ def yew(seed, dense):
         q = main[min(14, int(at * 14))]; p = path(r, q[0], q[1], -math.pi / 2 + da, L * T, 14, .05, .10); young = r.uniform(.2, .9); t.stem(p, 11, 6, mixc((.40, .34, .18), (.50, .52, .24), young)); n = int(L * T / 9.5)
         for k in range(n):
             f = k / n * 14; i = min(13, int(f)); f -= i; x, y, a = p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f, p[i + 1][2]; u = k / n
-            for sd in (-1, 1): ln = r.uniform(66, 92) * min(1, .25 + (1 - u) * 2.4) * min(1, .5 + u * 4); t.leaf(x, y, a + sd * r.uniform(.72, 1.02) + r.normal(0, .06), ln, r.uniform(10.5, 13.5), NEEDLE, mixc((.21, .31, .13), (.50, .58, .22), np.clip(young * u * 1.1 + r.uniform(-.12, .22), 0, 1)), .10, .05, .10, 0, .40)
+            for sd in (-1, 1): ln = r.uniform(66, 92) * min(1, .25 + (1 - u) * 2.4) * min(1, .5 + u * 4); t.leaf(x, y, a + sd * r.uniform(.72, 1.02) + r.normal(0, .06), ln, r.uniform(10.5, 13.5), NEEDLE, mixc((.26, .37, .17), (.58, .67, .28), np.clip(young * u * 1.1 + r.uniform(-.12, .22), 0, 1)), .10, .05, .10, 0, .40)
     return t
 def juniper(seed):
     r = np.random.default_rng(seed); t = Tile(); main = path(r, T / 2, T - 1, -math.pi / 2, T * .93, 22, .05, .05); t.stem(main, 13, 6, (.38, .36, .26))
