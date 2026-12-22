@@ -56,7 +56,7 @@ void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
 struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
 static_assert(sizeof(Inst) == 40, "instance layout");
 struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */; int nlod = 1; };
-struct Light { vec3 p; float radius; vec3 color; float lumens; };
+struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; };      // from: the strength of the evening at which this lamp is switched on
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
     struct Surf { char t; std::vector<vec3> p; }; std::vector<Surf> surf;    // world coordinates
@@ -103,6 +103,7 @@ void buildCampus(World& w);                  // hero buildings
 void revsonGround(World& w); void revsonPlants(World& w, void (*hedge)(World&, const std::vector<vec2>&, float, float));   // Revson Plaza and the East Campus (area_revson.cpp)
 void buildUpperCampus(World& w); void upperCampusPlants(World& w);              // north of Low: Uris, Schapiro, Fairchild, Mudd and their plazas
 void runOwn(World& w, int order);            // buildings and areas that live in their own files, see campus.h
+void muddGround(World& w);                   // the terrace strip between Mudd and Amsterdam Avenue (b_mudd.cpp)
 void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
 void barnardGround(World& w);                // the yard of Barnard Hall and the street in front of it (b_barnard.cpp)
 void lernerGround(World& w);                 // the sloping passage beside Lerner Hall and the paving round it (b_lerner.cpp)
