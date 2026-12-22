@@ -54,14 +54,15 @@ void main() {
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;
 #ifdef INST
-    if (uKind == 0) { vec3 a = abs(vLN); if (a.z > .72) uv = vL.xy; else { vec2 q = normalize(vLN.xy + vec2(0., 1e-6)); uv = vec2(dot(vL.xy, vec2(-q.y, q.x)) + atan(q.x, -q.y) * floor(dot(vL.xy, q) * 5. + .5) * .2, vL.z); } uv += hash22(floor(vP.xy * .02) + floor(vI.z * 37.)) * 3.; }
+    if (uKind == 0) { vec3 a = abs(vLN); if (a.z > .72) uv = vL.xy; else { vec2 q = normalize(vLN.xy + vec2(0., 1e-6)); uv = vec2(dot(vL.xy, vec2(-q.y, q.x)) + atan(q.x, -q.y) * floor(dot(vL.xy, q) * 5. + .5) * .2, vL.z); } if (mat == WOOD && vE.w > .01) uv = uv.yx; uv += hash22(floor(vP.xy * .02) + floor(vI.z * 37.)) * 3.; }
 #endif
-    if (uKind == 1) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(uv), dv = dFdy(uv); vec3 p2 = cross(dpy, N), p1 = cross(N, dpx); T = p2 * du.x + p1 * dv.x; B = p2 * du.y + p1 * dv.y; float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); T *= s; B *= s; }
+    if (uKind == 1 || mat == WOOD) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(uv), dv = dFdy(uv); vec3 p2 = cross(dpy, N), p1 = cross(N, dpx); T = p2 * du.x + p1 * dv.x; B = p2 * du.y + p1 * dv.y; float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); T *= s; B *= s; }
     else if (abs(N.z) > .72) { T = normalize(vec3(1, 0, 0) - N * N.x); B = cross(N, T); if (N.z < 0.) B = -B; }
     else { T = normalize(vec3(-N.y, N.x, 0)); B = cross(N, T); }
     if (mat == GLASS || mat == CURTAIN || mat == LITROOM) { shadeGlass(mat, N, V, dist, alb, rough, emit, ao); cls = 1.;
 #ifdef INST
-        vec2 tl = hash22(vec2(floor(vI.z * 4093.), step(vL.z, 0.) + 2. * step(vL.x, 0.) * step(1.1, vI.x))) - .5; if (dist < 40.) tl += (vec2(vnoise(vec2(vL.x, vL.z) * 2.3 + vI.z * 40.), vnoise(vec2(vL.x, vL.z) * 2.3 + 60.)) - .5) * .5 * (1. - dist / 40.); N = normalize(N + (T * tl.x + B * tl.y) * .022);      // no two sashes hang quite in line, and old panes are not quite flat
+        vec2 pn = vec2(1.1 < vI.x ? 2. : 1., 2.), q = vL.xz / max(vI.xy * 2., vec2(.1)) + .5; if (abs(vC.b * 255. - 77.) < .5) pn = max(floor(vC.rg * 255. + .5), pn); vec2 id = floor(q * pn), tl = hash22(id * 7.3 + floor(vI.z * 4093.)) - .5; if (dist < 90.) tl += (q * pn - id - .5) * (hash22(id + floor(vI.z * 977.)) - .5) * .8 * (1. - dist / 90.);
+        if (dist < 40.) tl += (vec2(vnoise(vL.xz * 2.3 + vI.z * 40.), vnoise(vL.xz * 2.3 + 60.)) - .5) * .5 * (1. - dist / 40.); N = normalize(N + (T * tl.x + B * tl.y) * (pn.x * pn.y > 2.5 ? .030 : .022));      // no two panes hang quite in line, and old glass is not quite flat
 #endif
     }
     else if (mat == CITYWALL) { shadeCityWall(N, V, T, B, uv, dist, tint, alb, rough, emit, ao, cls); }
@@ -69,7 +70,7 @@ void main() {
         if (mat == GLOBE) { float glow = LAMPS; emit = vec3(1., .74, .46) * glow * 420. * (.75 + .25 * pow(sat(dot(N, V)), .5)); }
         else if (mat == LAMPGLOW) emit = vec3(1., .72, .42) * LAMPS * 330.;
         else if (mat == HEADLT) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (mat == TAILLT) emit = vec3(1., .05, .03) * LAMPS * 14.;
-        else if (mat == SIGNM) { emit = alb * (LAMPS * 60. + .002); }
+        else if (mat == SIGNM) { emit = alb * vec3(1., .82, .56) * (LAMPS * 52. + .002); }
         else if (mat == CARPAINT || mat == CARGLASS) cls = 1.; else if (mat == LEAFM) { cls = 2. / 3.; if (tint.g > tint.r * .6) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (mat == WATERM) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd); }
     }

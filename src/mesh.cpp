@@ -17,6 +17,10 @@ void MeshBuilder::tri(vec3 a, vec3 b, vec3 c, Mat m) {
 }
 void MeshBuilder::quad(vec3 a, vec3 b, vec3 c, vec3 d, Mat m) {
     vec3 n = normalize(cross(c - a, d - b)); uint32_t k[4]; vec3 q[4] = {a, b, c, d};
+    if (m == M_WOOD) {                                              // each board is sawn from its own place, its grain runs the long way
+        vec3 e = b - a, f = d - a; const float le = length(e), lf = length(f); const bool lying = le > lf * (std::abs(n.z) > .7f ? 1.f : 1.25f); if (lying) std::swap(e, f); e = normalize(e); f = normalize(f); const float o = a.x * 7.31f + a.y * 3.77f + a.z * 5.19f + n.x + n.y * 2, h = o - std::floor(o), g = o * 3.7f - std::floor(o * 3.7f);
+        for (int j = 0; j < 4; j++) k[j] = vert(q[j], n, dot(q[j] - a, e) + h * 1.6f, dot(q[j] - a, f) + g * 1.6f, m); if (lying) for (int j = 0; j < 4; j++) v[k[j]].ex[3] = 5;      // read by the shader for instanced parts, whose uv are taken
+    } else
     for (int j = 0; j < 4; j++) { float u, w; autoUV(*this, q[j], n, u, w); k[j] = vert(q[j], n, u, w, m); }
     i.insert(i.end(), {k[0], k[1], k[2], k[0], k[2], k[3]});
 }

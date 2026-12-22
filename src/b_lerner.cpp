@@ -34,7 +34,7 @@ struct Lerner {
     struct Lamp { vec3 p; float e; int zone; }; std::vector<Lamp> lamps;
     void lightFrom(size_t v0, int zone, float amb, float day) {
         for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; vec3 n = unpackN(v.n); float e = amb; for (auto& l : lamps) if (l.zone == zone) { vec3 d = l.p - v.p; float r2 = dot(d, d); if (r2 > 90) continue; e += l.e * std::max(.12f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + .7f); }
-            float y = clampf((YG - v.p.y) / 11.f, 0, 1), dl = day * (1 - .72f * y); v.ex[0] = uint8_t(255 * std::sqrt(clampf(1 - std::exp(-e), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(dl, 0, 1))); v.ex[2] = 0; v.ex[3] = 0; }
+            float y = clampf((YG - v.p.y) / 11.f, 0, 1), dl = day * (1 - .72f * y); v.ex[0] = uint8_t(255 * std::sqrt(clampf(.42f * (1 - std::exp(-e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(dl, 0, 1))); v.ex[2] = 0; v.ex[3] = 0; }
     }
     void iquad(vec3 a, vec3 b, vec3 c, vec3 d, Mat mt, Tint t, int zone, float amb = .03f, float day = .35f, float cell = 1.6f) {
         size_t v0 = m.v.size(); m.tint = t; int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto P = [&](int i, int j) { float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); };
