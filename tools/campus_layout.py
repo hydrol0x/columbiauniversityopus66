@@ -21,13 +21,14 @@ def lerp(x, xs, ys):
     return ys[-1]
 
 # ---- elevations -------------------------------------------------------------
-Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.24
-def z_walk(x, y):
-    z = lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
+Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.09
+def z_walk(x, y):          # 2017 lidar, which the riser counts of the film bear out: the lane in the middle, and the brick on either side up to 12 cm higher
+    c = lambda x: lerp(x, [-119, -105, -90, -80, -70, -60, -50, -40, -21, 0, 20, 45, 65, 95, 115, 120], [39.80, 40.08, 40.36, 40.57, 40.76, 40.99, 41.20, 41.30, 41.46, 41.64, 41.79, 42.00, 42.18, 42.46, 42.66, 42.64])
+    z = c(x) + min(.12, max(0, abs(y + 104.75) - 3) * .0095)
     if x < -119.3:         # Broadway's pavement: from the gate's threshold down to the kerb, whose heights are the lidar's; the kerb is dropped at the drive
         d = min(math.hypot(q[0] - x, q[1] - y) for q in DROPKERB + [(-126.6, -115.44), (-126.26, -91.96)])           # and at both crosswalks, with the slope cook_world.py gives its kerbs
         k = lerp(y, [-121, -116, -110, -104, -98, -92, -88.5], [39.27, 39.40, 39.55, 39.69, 39.81, 39.93, 40.0]) - .15 * (1 - min(1, max(.1, (d - 1) / 1.4))) * lerp(x, [-125.0, -123.6], [1, 0])
-        t = min(1, (x + 119.3) / -6.1); return lerp(y, [-120.5, -114.9, -95.0, -88.9], [39.42, z_walk(-119.3, 0), z_walk(-119.3, 0), 40.02]) * (1 - t) + k * t
+        t = min(1, (x + 119.3) / -6.1); return lerp(y, [-120.5, -114.9, -95.0, -88.9], [39.42, z, z, 40.02]) * (1 - t) + k * t
     if x > 118.2: t = min(1, (x - 118.2) / 5.8); return z * (1 - t) + lerp(y, [-121, -116, -110, -104, -98, -88.5], [42.24, 42.41, 42.57, 42.70, 42.77, 42.82]) * t      # and Amsterdam Avenue's
     return z
 def z_south(x, y):                                     # the middle walks stay nearly level up to the library, the lawns beside them drain to the side paths (city spot heights)
@@ -193,7 +194,8 @@ add("gravel", "upper", R(-84.5, -42, -45, -16.5)); add("gravel", "upper", R(-84.
 bed(-50.5, -42.2, -44.8, -16.8)
 add("lawn", "earlw", R(-118.4, -14.4, -104.4, 17.8)); add("concrete", "earlw", R(-118.4, -.75, -114.4, 2.15)); add("brick", "earlt", R(-104.4, -16.9, -101.8, 17.8)); add("concrete", "earlt", R(-104.4, -8.6, -101.8, 10.2)); add("concrete", "upper", R(-101.8, -8.6, -99.4, 10.2)); add("lawn", "upper", R(-96, -13.5, -76.5, -8.5))
 bed(-75, -13.4, -57, -6); bed(-75, 6.5, -57, 13.6)
-for x in (-94, -80, -73.6, -55, -99.7): add("granite", "upper", R(x - .55, 63.4, x + .55, 74))
+for x in (-94, -80, -73.6, -55.9, -99.7):
+    for u in (-1.04, .34): add("palestone", "upper", R(x + u, 63.4, x + u + .7, 74))      # two bands of slabs with a border of brick between them (tour 432)
 # east upper quad
 CHAPEL_LAWNS = [[(43.4, 3.6), (56.3, 3.6), (56.3, 8), (59.2, 8), (59.2, 13.6), (43.4, 13.6)], [(43.4, -13.6), (59.2, -13.6), (59.2, -7.8), (56.3, -7.8), (56.3, -3.6), (43.4, -3.6)]]
 for c in CHAPEL_LAWNS: add("lawn", "upper", Polygon(c))
@@ -204,7 +206,7 @@ for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
 add("lawn", "upper", R(69.4, -43, 94.6, -16.6)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
 add("lawn", "upper", R(55.6, -58.9, 94.6, -45.3)); add("lawn", "upper", R(43.3, -42.7, 69.4, -17.2)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
 add("palestone", "upper", R(55.4, -60.6, 100.3, -58.9)); add("palestone", "upper", R(77.7, -67, 89.4, -66.0)); add("palestone", "upper", R(77.7, -72, 78.4, -66)); add("palestone", "upper", R(54.0, -72.2, 78.4, -71.02)); add("palestone", "upper", R(94.6, -72.2, 117.9, -71.02)); add("palestone", "upper", R(100.5, -71.7, 101.6, -58))
-for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("palestone", "upper", R(x - .32, -71.5, x + .32, -60))
+for x, w in ((73.4, 1.1), (80.2, .5), (88.6, .5), (92.3, .5), (96.4, .5)): add("palestone", "upper", R(x - w / 2, -71.5, x + w / 2, -60))      # tour 1204, 1214, 1232
 add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(84.8, -54.5, 86.6, -44))
 bed(108.6, 2, 116.6, 14.2); bed(109.6, -9, 116.6, -2)
 add("concrete", "upper", R(100, 9, 108.6, 16))
@@ -217,8 +219,8 @@ add("concrete", "chapn", unary_union([R(57.5, 13.2, 73, 17.9), R(72.4, 8, 108.6,
 add("ivy", "chapn", pol((61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)))
 add("brick", "chapn", R(72.7, 17.9, 100, 19.4))
 add("courtbrick", "avery", R(72.6, 19.4, 100.4, 63.5)); add("palestone", "avery", R(72.6, 19.4, 100.4, 20.05))
-for y in (23.1, 28.0, 32.5, 48.1, 52.6, 57.5): add("palestone", "avery", R(72.6, y - .24, 100.4, y + .24))
-add("palestone", "avery", R(72.6, 60.2, 100.4, 60.95)); add("granite", "avery", R(72.6, 63.0, 100.4, 63.35)); add("palestone", "avery", R(72.6, 63.35, 100.4, 64.2))
+for y in (24.2, 28.0, 32.5, 39.3, 44.6, 48.7, 58.1): add("palestone", "avery", R(72.6, y - .24, 100.4, y + .24))
+add("palestone", "avery", R(72.6, 60.42, 100.4, 61.38)); add("palestone", "avery", R(72.6, 63.62, 100.4, 64.58))      # each with a slot drain along its middle (tour 802, 806)
 for x in (76.3, 96.3): add("palestone", "avery", R(x - .3, 20, x + .3, 60.2))
 for x in (81.5, 91.1): add("palestone", "avery", unary_union([R(x - .25, 57.7, x + .25, 60.2), R(x - .25, 20, x + .25, 22.9)]))
 for k, z in enumerate(("ct1", "ct2", "ct3", "ct4")): add("courtbrick", z, ns(R(81.0, 57.2 - 1.25 * k, 90.8, 45)))
@@ -245,7 +247,7 @@ add("concrete", "uramp", R(-48.4, 97.8, -44.0, 122.4)); add("brick", "uramp", R(
 add("concrete", "dodge", R(-54.7, 99, -48.9, 118.9)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
 for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5, .25, 54.6), (99.1, .25, 54.6), (108.3, .25, 54.6), (115.5, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
 add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
-add("limestone", "upper", R(-54.7, 63.6, -54.1, 98.6)); add("limestone", "upper", R(-55, 73, -45, 73.5))
+add("limestone", "upper", R(-54.7, 74, -54.1, 98.6)); add("limestone", "upper", R(-55, 73, -45, 73.5))
 # Pupin plaza: raised planting beds
 PBEDS = ((-83.5, 151, -67.5, 166.5, "lawn"), (-57.5, 151, -42.5, 166.5, "lawn"), (-83.5, 138.5, -67.5, 146, "lawn"), (-50.5, 138.5, -42.5, 146, "ivy"), (-80, 171.5, -72, 176, "ivy"), (-54.5, 171.5, -42.5, 176, "ivy"), (-68.5, 125.2, -57.2, 132.6, "ivy"), (-43.6, 125.3, -34.2, 132.6, "ivy"))
 for x0, y0, x1, y1, m in PBEDS: add(m, "pbed", R(x0, y0, x1, y1))
@@ -301,7 +303,7 @@ for y0, y1 in ((-133.3, -131.6), (-161.0, -159.2)): add("concrete", "south", R(-
 add("hex", "south", R(-9.3, -204, 8.3, -190))
 add("limestone", "south", R(-4.95, -190.5, 3.85, -130.0)); add("lawn", "south", R(-4.65, -190.2, 3.55, -130.35)); add("limestone", "south", R(-9.4, -130.35, 8.4, -130.0))
 for a, b in ((-131.6, -130.0), (-159.2, -133.3), (-201.8, -161.0)): add("limestone", "south", R(-9.5, a, -9.2, b)); add("limestone", "south", R(8.2, a, 8.5, b))
-add("limestone", "land", R(-22.0, -57.0, 21.0, -54.2)); add("limestone", "upper", R(-22.0, -48.4, 21.0, -48.05))                                          # landing right behind the top step of the plaza stairs
+add("limestone", "land", R(-22.0, -56.76, 21.0, -54.2)); add("limestone", "upper", R(-22.0, -49.77, 21.0, -48.45))                                          # landing right behind the top step of the plaza stairs
 add("limestone", "south", R(-3.0, -126.75, 2.1, -125.65))                                     # inscribed slab
 add("lawn", "south", unary_union([R(-45.5, -204.2, -10.6, -143.6), R(-42.5, -143.7, -10.6, -127.9)])); add("lawn", "south", R(9.6, -204.2, 41.0, -127.9)); add("lawn", "south", R(41.0, -203.4, 44.9, -142.6))
 add("granite", "south", R(-9.9, -201.95, 8.5, -195.8))                                        # Butler Library: apron, terrace, ramps with a planted bed against the wings
@@ -358,7 +360,7 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
-stair((-20.8, -61.7, 19.8, -56.82), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (measured in seconds 254 and 264)
+stair((-20.8, -61.7, 19.8, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -49.76), "N", Z_LAND, 46.52, "limestone")   # 10 risers, landing, 9 risers (counted in seconds 206 and 226, lidar)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone"); STAIRS[-1]["tint"] = [255, 240, 224]
 stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
@@ -536,23 +538,95 @@ for x, y in [t[:2] for t in TREES] + [c[:2] for c in CONIFERS]:      # no tree g
 EDGING = []
 def strip(x0, y0, x1, y1, w, l=1.25, rows=1, **k): EDGING.append(dict(k="strip", p=[round(q, 3) for q in (x0, y0, x1, y1)], w=round(w, 3), l=l, rows=rows, **k))
 def band(x0, y0, x1, y1, c="sSssSs", **k): EDGING.append(dict(k="band", p=[round(q, 3) for q in (x0, y0, x1, y1)], c=c, **k))
-def pale_bands():
-    seen = None; stairs = unary_union([box(*s["r"]) for s in STAIRS]); polys = lambda g: [g] if g.geom_type == "Polygon" else [p for q in getattr(g, "geoms", []) for p in polys(q)]
-    WIDE = dict(palestone=1.36, limestone=1.12, granite=1.12, concrete=1.12)
-    def one(p, surf, zone):
+def kerb_(p, w=.16, h=.11, r=.36, closed=False): EDGING.append(dict(k="kerb", p=[[round(q, 3) for q in c] for c in p], w=w, h=h, r=r, closed=closed))      # p: outer face, the bed on its left; h may be [first, last]
+def iron(k, x, y, w=.6, d=.3): EDGING.append(dict(k=k, p=[round(q, 3) for q in (x - w / 2, y, x + w / 2, y)] if w >= d else [round(q, 3) for q in (x, y - d / 2, x, y + d / 2)], w=min(w, d)))      # grate, drain or cover: middle, size along x and y
+SOFT, PAVED = ("lawn", "ivy", "mulch"), ("brick", "courtbrick", "hex")
+KERBS = [((-40, 26, -26, 40), .28, .20)]      # beds whose kerb is not the usual one: x0, y0, x1, y1, width, height (tour 402)
+RAISED = [((-46.2, -190.5, -45.2, -143.0), .30, (.05, .30)), ((44.6, -190.2, 45.6, -143.0), .30, (.04, .10))]      # flush strips of the plan that the film shows as kerbs growing out of the walk (tour 1850, 1706): heights at the north and the south end
+def edges():
+    polys = lambda g: [g] if g.geom_type == "Polygon" else [p for q in getattr(g, "geoms", []) for p in polys(q)]; lines = lambda g: [g] if g.geom_type == "LineString" else [p for q in getattr(g, "geoms", []) for p in lines(q)]
+    seen = None; stairs = unary_union([box(*s["r"]) for s in STAIRS]); vis = []
+    for surf, zone, g in reversed(S): vis.append((surf, zone, (g if seen is None else g.difference(seen)).difference(stairs))); seen = g if seen is None else seen.union(g)
+    # every narrow pale band
+    WIDE = dict(palestone=1.36, limestone=1.12, granite=1.12, concrete=1.12); laid = []
+    def one(p, surf):
         q = p.minimum_rotated_rectangle
         if q.geom_type != "Polygon" or q.is_empty or q.area < .05: return
         c = list(q.exterior.coords); a = math.dist(c[0], c[1]); b = math.dist(c[1], c[2]); mid = lambda u, v: ((u[0] + v[0]) / 2, (u[1] + v[1]) / 2); w, L, (m, n) = (a, b, (mid(c[0], c[1]), mid(c[2], c[3]))) if a < b else (b, a, (mid(c[1], c[2]), mid(c[3], c[0])))
-        if p.area < .93 * q.area or not .16 < w < WIDE[surf] or L < max(1.0, 1.5 * w): return
+        if p.area < .93 * q.area:      # a frame, an angle, a comb: take the longest straight arms out of it one after the other
+            c = [*p.exterior.coords, *(v for i in p.interiors for v in i.coords)]; xs, ys = sorted({round(v[0], 3) for v in c}), sorted({round(v[1], 3) for v in c})
+            if len(xs) > 40 or len(ys) > 40 or sum(abs(a[0] - b[0]) > .01 and abs(a[1] - b[1]) > .01 for k in [p.exterior, *p.interiors] for a, b in zip(k.coords, k.coords[1:])) > 0: return
+            while True:
+                best = None; P = p.buffer(.004)
+                for v, u, f in ((xs, ys, 0), (ys, xs, 1)):
+                    for i in range(len(v)):
+                        for j in range(i + 1, len(v)):
+                            if not .16 < v[j] - v[i] < WIDE[surf]: continue
+                            k = 0
+                            while k < len(u) - 1:
+                                m = k
+                                while m < len(u) - 1 and P.contains(box(v[i], u[m], v[j], u[m + 1]) if not f else box(u[m], v[i], u[m + 1], v[j])): m += 1
+                                if m > k and u[m] - u[k] > max(1., 1.5 * (v[j] - v[i])) and (best is None or (u[m] - u[k], v[j] - v[i]) > best[0]): best = (u[m] - u[k], v[j] - v[i]), box(v[i], u[k], v[j], u[m]) if not f else box(u[k], v[i], u[m], v[j])
+                                k = max(m, k + 1)
+                if best is None: return
+                one(best[1], surf); p = p.difference(best[1].buffer(.002, join_style=2))
+                if p.geom_type != "Polygon": [one(h, surf) for h in polys(p) if h.area > .1]; return
+        if not .16 < w < WIDE[surf] or L < max(1.0, 1.5 * w): return
+        laid.append(q); x, y = (m[0] + n[0]) / 2, (m[1] + n[1]) / 2
+        for (x0, y0, x1, y1), kw, h in RAISED:
+            if x0 < min(m[0], n[0]) and max(m[0], n[0]) < x1 and y0 < y < y1 and L > 2 * w:
+                if (m[1] < n[1]) == (x < 0): m, n = n, m      # the bed lies on the left: walk west of it at x < 0, east of it at x > 0
+                H = lambda y: h[0] + (h[1] - h[0]) * (-143 - y) / 47; o = w / 2 if x < 0 else -w / 2; kerb_([(x - o, m[1]), (x - o, n[1])], kw, [round(H(m[1]), 3), round(H(n[1]), 3)], .03); return
         strip(*m, *n, w, 1.25 if w < .75 else 1.0, 2 if w > .84 else 1)
-    for surf, zone, g in reversed(S):
-        vis = g if seen is None else g.difference(seen); seen = g if seen is None else seen.union(g)
+    for surf, zone, g in vis:
         if surf not in WIDE or zone in ("void", "pit", "sunk", "nramp"): continue
-        for p in polys(vis.difference(stairs)):
-            if len(p.interiors) == 1 and p.exterior.minimum_rotated_rectangle.area < 1.01 * Polygon(p.exterior).area and p.interiors[0].minimum_rotated_rectangle.area < 1.01 * Polygon(p.interiors[0]).area:
-                X0, Y0, X1, Y1 = p.bounds; x0, y0, x1, y1 = Polygon(p.interiors[0]).bounds
-                for r in ((X0, Y0, X1, y0), (X0, y1, X1, Y1), (X0, y0, x0, y1), (x1, y0, X1, y1)): one(box(*r), surf, zone)
-            else: one(p, surf, zone)
-pale_bands()
+        for p in polys(g):
+            one(p, surf)
+    # a kerb round every bed and lawn that meets brick or hexagons and has none in WALLS
+    soft = unary_union([g for s_, z, g in vis if s_ in SOFT]).buffer(.004).buffer(-.004); soft = unary_union([p for p in polys(soft) if p.area > 5]); paved = unary_union([g for s_, z, g in vis if s_ in PAVED])
+    from shapely.ops import linemerge
+    have = unary_union([LineString(w["p"]).buffer(w["t"] / 2 + .30) for w in WALLS if len(w["p"]) > 1] + [stairs.buffer(.2)] + [R(-113, -115, 113, -94.5)]); edge = soft.boundary.intersection(paved.buffer(.012)); own = edge.difference(have)
+    own = lines(linemerge(own)) if own.geom_type == "MultiLineString" else lines(own); done = []
+    for l in own:
+        l = l.simplify(.03)
+        if l.length < .9: continue
+        c = list(l.coords); closed = l.is_ring and len(c) > 3; c = c[:-1] if closed else c; k = max(range(len(c) - 1), key=lambda k: math.dist(c[k], c[k + 1])); a, b = c[k], c[k + 1]; d = math.dist(a, b); m = ((a[0] + b[0]) / 2 - (b[1] - a[1]) / d * .1, (a[1] + b[1]) / 2 + (b[0] - a[0]) / d * .1)
+        if not soft.contains(Point(m)): c = c[::-1]
+        w, h = next(((w, h) for (x0, y0, x1, y1), w, h in KERBS if x0 < l.centroid.x < x1 and y0 < l.centroid.y < y1), (.16, .11)); kerb_(c, w, h, .36 if w < .2 else .05, closed); done.append(l)
+    # herringbone ends in its border of stretcher, soldier, stretcher against slabs and concrete too
+    brick = unary_union([g for s_, z, g in vis if s_ == "brick" and z in ("upper", "south", "walk", "plaza", "avery", "furnald", "ramp", "vam")]); hard = unary_union([g for s_, z, g in vis if s_ in ("concrete", "flagstone", "palestone", "limestone", "granite", "bluestone", "plaza", "courtbrick") and z not in ("eng", "term", "cepsr", "north", "pit", "ring")]).difference(unary_union(laid).buffer(.02))
+    e = brick.boundary.intersection(hard.buffer(.01)).difference(stairs.buffer(.1)).difference(unary_union([LineString(w["p"]).buffer(w["t"] / 2 + .10) for w in WALLS if len(w["p"]) > 1])).simplify(.02)
+    for l in lines(linemerge(e)) if e.geom_type == "MultiLineString" else lines(e):
+        for a, b in zip(l.coords, l.coords[1:]):
+            d = math.dist(a, b)
+            if d > .7: x, y = (a[0] + b[0]) / 2 - (b[1] - a[1]) / d * .06, (a[1] + b[1]) / 2 + (b[0] - a[0]) / d * .06; EDGING.append(dict(k="border", p=[round(q, 3) for q in ((*a, *b) if brick.contains(Point(x, y)) else (*b, *a))]))
+    # where turf, ground cover or mulch meets anything without a kerb, the edge is not a line: it creeps and crumbles over its neighbour by up to a hand's breadth
+    import random
+    rnd = random.Random(1330); firm = unary_union([have] + [l.buffer(.25) for l in done] + [q.buffer(.0) for q in []]); order = {"lawn": 2, "ivy": 3, "mulch": 1}; soft_all = {k: unary_union([g for s_, z, g in vis if s_ == k]) for k in SOFT}
+    for surf, zone, g in vis:
+        if surf not in SOFT or g.is_empty: continue
+        other = unary_union([soft_all[k] for k in SOFT if k == surf or order[k] > order[surf]]); e = g.boundary.intersection(seen.difference(other).buffer(.004)).difference(firm); parts = []
+        for l in lines(linemerge(e)) if e.geom_type == "MultiLineString" else lines(e):
+            if l.length < .5: continue
+            A = {"lawn": .055, "ivy": .10, "mulch": .06}[surf]; n = max(4, int(l.length / .13)); f = [rnd.random() for _ in range(n + 8)]; q = []; P = [l.interpolate(i / n, True) for i in range(n + 1)]
+            for i in range(n + 1):
+                a, b = P[max(0, i - 1)], P[min(n, i + 1)]; d = math.dist((a.x, a.y), (b.x, b.y)) or 1; ax, ay = -(b.y - a.y) / d, (b.x - a.x) / d
+                if i == n // 2: side = 1 if not g.contains(Point(P[i].x + ax * .03, P[i].y + ay * .03)) else -1
+                q.append((P[i].x, P[i].y, ax, ay, 0 if (i in (0, n) and not l.is_ring) else A * (.12 + 1.1 * f[i] ** 2 + .9 * max(0, (f[i // 5] + f[i // 5 + 1]) / 2 - .35))))
+            out = [(x + ax * side * o, y + ay * side * o) for x, y, ax, ay, o in q]; back = [(x - ax * side * .012, y - ay * side * .012) for x, y, ax, ay, o in q][::-1]
+            for i in range(n): parts.append(Polygon([out[i], out[i + 1], back[n - 1 - i], back[n - i]]).convex_hull)
+        if parts: add(surf, zone, unary_union(parts).intersection(seen).difference(stairs).difference(unary_union(laid)).buffer(0))
+edges()
 for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27, b="SsSs"); strip(x1, HEX_S, x0, HEX_S, .32, 1.27, b="SsSs")
 for x in (-49, -42.3, -5.3, 4.3, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304)
+for x in (-26.45, -14.32, -13.50): band(x, 37.3, x, 43.4, "sSs")                    # the walk north of Low (tour 394, 402)
+for y in (-14.2, -4.1, 4.9, 7.0, 14.2): band(38.0, y, 43.9, y, "sSs")               # the walk east of Low (tour 286-316)
+band(57.6, -66.6, 72.8, -66.6, "sSs"); band(74.0, -66.6, 79.9, -66.6, "sSs")          # along the terrace before Kent Hall (tour 1232)
+band(41.6, -137.3, 45.0, -137.3)                                                    # tour 1332
+for x, y in ((42, -103.3), (-42.6, -103.9), (-52, -107.7), (-22.9, 37.2), (-23.4, 42.2), (-39, 37.2), (-44.4, 37.3), (42.7, -13.2), (43.1, -1), (22, -48), (48.8, -189.3), (48.8, -194.9)): iron("grate", x, y)
+for x, y in ((42.2, 4.2), (43.6, -9.4), (43.5, 18.9), (43.6, -17)): iron("grate", x, y, .3, .6)
+for x, y, w, d in ((-27.4, 39.8, .13, 4.4), (-24.4, 36.72, 2.1, .13), (38.3, -25.5, .13, 3.8)): iron("drain", x, y, w, d)      # slot drains (tour 400, 402, 300)
+iron("grate", 47.9, -139.1, 1.2, .45)                                               # at the foot of the ramp beside Hamilton Hall (tour 1336)
+for x, y, w, d in ((41.6, -115.72, .44, .37), (43.8, -142.1, .6, .45), (53.3, -143, .6, .45), (-2.9, -115.35, .4, .35), (86.4, -66.3, 1.0, .8), (90.2, -67.4, .9, .6), (83.6, -67.2, .8, .5)): iron("cover", x, y, w, d)
+strip(-36.5, 139.3, -36.5, 181, 1.0, 1.5, 1, t=[112, 124, 140], nb=1)                 # bluestone between the brown pavers and the panels before Pupin (tour 522)
+for y in (60.9, 64.1): iron("drain", 86.5, y, 27.4, .13)
