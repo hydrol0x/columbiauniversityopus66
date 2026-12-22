@@ -97,7 +97,7 @@ vec3 instN(const Inst& i, const Vtx& v);
 void loadModels(World& w);                   // Blender-built parts from assets/models
 bool loadWorld(World& w);                    // cooked data
 void buildGround(World& w);                  // surfaces, curbs, stairs, walls, hedges
-struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t; }; void pavingMap(const World& w, PaveMap& m);      // nearest edges and the bond of the brick walks, paving.cpp
+struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t; }; void pavingMap(const World& w, PaveMap& m); void pavingCovers(World& w);      // nearest edges and the bond of the brick walks, paving.cpp
 void buildKit(World& w);                     // window / ornament / prop prototypes
 void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings
