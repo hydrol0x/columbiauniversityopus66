@@ -1,0 +1,36 @@
+// Brick paving, laid brick by brick out of one scanned-and-cooked sheet of herringbone (tools/cook_ground.py, layer 07). Any bond can be laid from it, because
+// every brick of the sheet carries its own half joints. The nearest edges and the direction of each walk come from src/paving.cpp.
+uniform highp usampler2D uEdge; uniform vec4 uEdgeR;
+const float PW = .0590, PL = .2065, PT = 1.168140;      // module of one brick (57 x 203 mm and its joints), size of the sheet
+struct Brick { vec2 at; mat2 M; vec2 r; float gap; };   // place on the sheet (m), turn from the ground to the sheet, two random numbers, distance to the nearest line where two bonds or a kerb meet
+// herringbone with zigzag rows along x: number of the brick at p, orientation in z
+vec3 herring(vec2 p) {
+    float a = (p.x + p.y) * .70710678, b = (p.y - p.x) * .70710678, j0 = floor((a + b) / (2. * PL)); vec3 id = vec3(0); float m = -9.;
+    for (int n = 0; n < 3; n++) {
+        float j = j0 - float(n) + 1., i = -floor((b - j * PL) / PW), q = a - i * PW - j * PL, e = min(q, PL - q); if (e > m) { m = e; id = vec3(i, j, 0.); }
+        i = floor((a - j * PL - PL) / PW); q = b + i * PW - j * PL; e = min(q, PL - q); if (e > m) { m = e; id = vec3(i, j, 1.); }
+    }
+    return id;
+}
+// a brick lying along d (unit), local place l (along, across), number id; k: narrowness of the sheet's bricks against this one (those of the plaza lie flat, 102 mm wide)
+Brick single(vec2 l, vec2 d, vec2 id, float k) {
+    Brick b; b.r = hash22(id + 1031.); vec2 h = hash22(id + 1007.), g = hash22(id * 1.3 + 77.); vec2 e = sign(g - .5) + step(abs(g - .5), vec2(0.)); float i = floor(h.x * 14.), j = floor(h.y * 4.), ca = PL * .5 + i * PW + j * PL, cb = PW * .5 - i * PW + j * PL; const float s = .70710678;
+    mat2 A = mat2(vec2(s, s) * e.x, vec2(-s, s) * e.y * k); b.at = vec2(ca - cb, ca + cb) * s + A * l; b.M = A * transpose(mat2(d, vec2(-d.y, d.x))); b.gap = 9.; return b;
+}
+Brick running(float u, float v, vec2 d, float seed, float W) { float row = floor(v / W), x = u / PL + .5 * mod(row, 2.) + .06 * (hash11(row * 1.7 + seed) - .5); return single(vec2((fract(x) - .5) * PL, v - (row + .5) * W), d, vec2(floor(x) + seed * 13., row), PW / W); }
+// kind 0: the walks; 1: Revson's bridge, 2: the plaza by the Law School, both of bricks laid flat (4 x 8 inch) in running bond, along y and along x
+Brick pave(vec2 p, int kind) {
+    ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(65535u, 16384u, 65535u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, textureSize(uEdge, 0)))) e = texelFetch(uEdge, c, 0); int zone = int(e.y >> 13u); float gap = 9.;
+    if (e.x != 65535u) {
+        vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy; float a = float(e.x) * 9.58766e-5; vec2 d = vec2(cos(a), sin(a)); float o = dot(f, vec2(-d.y, d.x)) + float(e.y & 8191u) * .001 - 4.;
+        if (e.z != 65535u) { float a2 = float(e.z) * 9.58766e-5; vec2 d2 = vec2(cos(a2), sin(a2)); float o2 = dot(f, vec2(-d2.y, d2.x)) + float(e.w & 8191u) * .001 - 4.; bool notch = (e.w >> 13u & 1u) == 1u; if (notch ? o2 > o : o2 < o) { d = d2; o = o2; a = a2; } }
+        if (kind > 0) gap = abs(o); else if (o > -.03) { const float B = 2. * PW; if (o < B) { Brick b = running(dot(p, d), max(o, 0.), d, floor(a * 40.), PW); b.gap = min(abs(o), abs(o - B)); return b; } gap = o - B; }
+    }
+    if (zone > 2 || kind > 0) { float W = kind > 0 ? .1030 : PW; Brick b = (kind > 0 ? kind == 2 : zone == 3) ? running(p.x, p.y, vec2(1, 0), 3., W) : running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
+    bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; vec3 id = herring(q); vec2 k = id.xy + vec2(0., id.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(k + 1031.); b.at = q + floor(hash22(k + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;
+}
+// anisotropic filtering by hand: where bricks fetched from different places meet, some drivers take the footprint from the jump instead of the given gradients and dot the joint
+void brickTex(vec3 st, vec2 gx, vec2 gy, out vec4 c, out vec4 n) {
+    float a = length(gx), b = length(gy); vec2 mj = a > b ? gx : gy; float hi = max(a, b), lo = max(min(a, b), hi / 7.), k = clamp(ceil(hi / lo - .25), 1., 7.), lod = log2(max(lo * float(textureSize(uAlb, 0).x), 1e-6)); c = vec4(0); n = vec4(0);
+    for (float i = 0.; i < k; i++) { vec3 q = vec3(st.xy + mj * ((i + .5) / k - .5), st.z); c += textureLod(uAlb, q, lod); n += textureLod(uNrm, q, lod); } c /= k; n = (n / k).agbr;
+}
