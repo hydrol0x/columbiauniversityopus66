@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "assets/models"); PI = math.pi
 _e = re.sub(r"//[^\n]*", "", open(os.path.join(ROOT, "src/world.h")).read()); _e = _e[_e.index("enum Mat"):]; _e = _e[_e.index("{") + 1:_e.index("}")]; IDS = {}; _n = 0
 for _t in [t.strip() for t in _e.split(",") if t.strip()]: _k = _t.split("=")[0].strip(); _n = IDS["LAYERS"] if "=" in _t else _n; IDS[_k[2:]] = _n; _n += 1
-R1, R2, H1, H2, RD, RI, A, B0, B1 = 1.22, 1.83, .221, .605, .518, .255, 1.84, -1.90, 1.80         # drum, ring, their tops, middle disc and its inner circle, the block: half width, south and north edge
+R1, R2, H1, H2, RD, RI, A, B0, B1 = 1.22, 1.83, .221, .605, .518, .255, 1.84, -1.90, 2.08         # drum, ring, their tops, middle disc and its inner circle, the block: half width, south and north edge
 STONE, GREEN, PLATE, MORTAR = 0, 85, 170, 255
 rng = np.random.default_rng(1885)
 
@@ -60,8 +60,7 @@ class Relief:
     def poly(s, pts, h=.5, bev=.35):
         m = np.zeros(s.X.shape, np.uint8); cv2.fillPoly(m, [np.round(np.stack([(np.asarray(pts, float)[:, 0] - s.x[0]) / RES, (np.asarray(pts, float)[:, 1] - s.y[0]) / RES], 1) * 16).astype(np.int32)], 1, shift=4); d = distance_transform_edt(m) * RES; t = np.clip(d / bev, 0, 1); return s.up(h * (.45 + .55 * np.sqrt(1 - (1 - t) ** 2)), m > 0)
     def cut(s, pts, w=.12, d=.18):            # a drawn line
-        for i in range(len(pts) - 1): e, t = s.seg(pts[i], pts[i + 1]); s.H = np.where(s.H > 0, np.maximum(.12, s.H - d * np.exp(-(e / w) ** 2)), 0)
-        return s
+        e = np.min([s.seg(pts[i], pts[i + 1])[0] for i in range(len(pts) - 1)], 0); s.H = np.where(s.H > 0, np.maximum(.12, s.H - d * np.exp(-(e / w) ** 2)), 0); return s
     def dent(s, cx, cy, r, d): e = np.hypot(s.X - cx, s.Y - cy); s.H = np.where(s.H > 0, np.maximum(.12, s.H - d * np.exp(-(e / r) ** 2)), 0); return s
     def add(s, cx, cy, r, d): return s.dent(cx, cy, r, -d)
     def hole(s, pts):
@@ -106,8 +105,10 @@ def torches():                                # k 0: Torches of the Morning, tow
     for e in (-1, 1): s.limb((1.6 * e, 5.4), (2.5 * e, 3.2), (1.0 * e, 1.6), r=(.85, .72, .5), b=.95); s.limb((.9 * e, .6), (2.0 * e, -1.0), (.7 * e, -2.0), r=(1.0, .8, .5), b=.65)
     return s.head(0, 8.7, 1.9, 0, True, 1, 1.15).done(1)
 def dawn():                                   # k -2: Increase of the Dawn: a cloaked figure seen from behind between two children
-    s = Relief(); s.poly([(-5.2, .6), (-2.8, 3.4), (-1.2, 4.4), (2.4, 4.2), (4.0, 2.6), (3.1, -.6), (1.8, -3.6), (2.2, -7.2), (.6, -8.2), (-3.6, -7.8), (-3.0, -4.6), (-4.8, -2.4), (-6.0, -.6)], .85, 1.3); s.ell(-.2, .9, 3.0, 3.4, 8, 1.1, .5); s.ell(-.7, -4.2, 2.0, 2.9, 0, .7, .45)
-    for x0, y0, x1, y1 in ((-4.6, .6, -1.9, -6.4), (-3.0, 2.4, -1.3, -6.6), (-1.2, 2.8, -.8, -6.8), (.6, 2.8, -.1, -6.8), (2.2, 2.6, .5, -6.6), (3.2, 1.6, 1.1, -6.0)): s.cap([(x0, y0), ((x0 * .4 + x1 * .6), y0 * .45 + y1 * .55), (x1, y1)], [.42, .55, .34], .38, 1.15 - .12 * abs(x0 + .5) ** 1.2)
+    s = Relief(); s.poly([(-5.4, 1.0), (-4.4, 2.8), (-1.2, 4.4), (2.4, 4.2), (4.2, 2.8), (3.8, .2), (2.2, -2.4), (1.4, -4.6), (2.6, -6.6), (1.6, -8.2), (-3.6, -7.8), (-3.8, -6.2), (-2.6, -4.8), (-4.2, -2.8), (-6.2, -1.0)], .85, 1.2); s.ell(-.4, 1.6, 3.6, 2.9, 4, .9, .5); s.ell(-.7, -4.4, 1.9, 2.8, 0, .7, .45)
+    for k, (x0, y0, xm, ym, x1, y1) in enumerate(((-4.0, 2.9, -.8, .6, 3.6, 2.7), (-5.0, 1.4, -.8, -1.0, 3.6, 1.2), (-5.4, -.4, -1.0, -2.4, 2.9, -.6), (-4.4, -2.2, -.9, -3.7, 1.9, -2.2))): t = np.linspace(0, 1, 14)[:, None]; s.cap((1 - t) ** 2 * np.array([x0, y0]) + 2 * t * (1 - t) * np.array([xm, 2 * ym - (y0 + y1) / 2]) + t * t * np.array([x1, y1]), .30 + .34 * np.sin(np.pi * t[:, 0]), .42, 1.12 - .16 * k)
+    for x in (-1.7, -.7, .4): s.cap([(x, -4.2), (x * 1.35 - .1, -7.0)], [.34, .5], .36, .95)
+    s.cap([(-1.6, 5.8), (-3.0, 5.2)], [.8, .32], .6, .85)
     s.cap([(-3.0, 3.0), (-5.0, 2.6), (-7.4, 1.0)], [.9, .8, .55], .6, .8); s.ell(.2, 5.9, 2.6, 2.5, 0, 1.2, .7); s.ell(.5, 6.6, 2.75, 1.9, 18, .75, 1.25); s.cut([(-2.2, 5.6), (-.4, 5.1), (2.4, 6.4)], .15, .28); s.cut([(-1.6, 7.4), (.6, 7.0), (2.4, 7.8)], .10, .18)
     s.torso((-7.2, 1.8), (-5.2, -2.2), 1.35, .6); s.limb((-5.0, -2.0), (-3.6, -4.2), (-4.8, -6.4), r=(1.0, .8, .5)); s.limb((-6.6, 1.0), (-4.6, .9), (-3.4, 1.9), r=(.7, .6, .45), b=.8); s.head(-7.9, 3.6, 1.55, .5, True, 2, .8); s.wing(-7.6, .6, 200, 2.8, 4, 60, 1, .5)
     s.torso((5.2, 4.9), (5.5, 0), 1.5, .65); s.limb((4.4, 4.2), (3.2, 3.2), (2.0, 3.4), r=(.75, .62, .45), b=.95); s.limb((6.2, 4.2), (7.7, 3.4), (8.6, 4.4), r=(.75, .6, .45), b=.7); s.head(4.8, 6.9, 1.75, -.5, True, 3, .9)
@@ -201,12 +202,12 @@ def textfield(txt, em, spacing=.1, fat=0, font="tools/fonts/Cinzel-SemiBold.ttf"
     return out, sc, x * sc
 
 # ---- height field -> mesh ----------------------------------------------------------------------------------------------------------
-def mesh(H, x0, y0, res, s, eps, wall=.1, blur=1., fine=0, tol=.03):
+def mesh(H, x0, y0, res, s, eps, wall=.1, blur=1., fine=0, tol=.03, edge=None):
     """outline and inner points of the raised part of H, points added where the surface or its hollows are missed most until there are fine of them: top (x, y, h, normal, cavity), triangles, vertical rim"""
     m = H > 0; h = gaussian_filter(H, blur) / np.maximum(gaussian_filter(m.astype(float), blur), .3); hs = np.where(m, h, 0); g1 = np.where(m, h, 0); W = np.maximum(gaussian_filter(m.astype(float), 2.5 * .05 / res), .2); W2 = np.maximum(gaussian_filter(m.astype(float), 7 * .05 / res), .2)
     cav = (h - gaussian_filter(g1, 2.5 * .05 / res) / W) / .05 + (h - gaussian_filter(g1, 7 * .05 / res) / W2) / .22; gy, gx = np.gradient(h, res); cs, hi = cv2.findContours(m.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); dist = distance_transform_edt(m) * res; L = []
     for c in cs:
-        if cv2.contourArea(c) * res * res < (s * s * .8): continue
+        if cv2.contourArea(c) * res * res < (edge or s) ** 2 * .6: continue
         a = cv2.approxPolyDP(c, eps / res, True)[:, 0].astype(float)
         if len(a) >= 3: L.append(a)
     if not L: return None
@@ -216,7 +217,7 @@ def mesh(H, x0, y0, res, s, eps, wall=.1, blur=1., fine=0, tol=.03):
     for a in L:
         r = []
         for i in range(len(a)):
-            p, n = a[i], a[(i + 1) % len(a)]; k = max(1, int(np.linalg.norm(n - p) * res / (s * 1.6))); r += [p + (n - p) * t / k for t in range(k)]
+            p, n = a[i], a[(i + 1) % len(a)]; k = max(1, math.ceil(np.linalg.norm(n - p) * res / (edge or s * 1.6))); r += [p + (n - p) * t / k for t in range(k)]
         loops.append((len(B), len(r))); B += r
     B = np.array(B); P = np.concatenate([B, q])
     if fine:
@@ -248,7 +249,7 @@ def flat(o, u, v, w):
 def arc(r, th):                                # text bent along a circle on the top, its head to the middle
     def f(xy, h, n): a = th + xy[:, 0] / 100 / r; q = r - xy[:, 1] / 100; c, s = np.cos(a), np.sin(a); er = np.stack([c, s, 0 * c], 1); et = np.stack([-s, c, 0 * c], 1); return np.stack([q * c, q * s, H2 + np.asarray(h) / 100], 1), et * n[:, :1] - er * n[:, 1:2] + np.array([0, 0, 1.]) * n[:, 2:]
     return f
-def green(seed, lo=(30, 47, 41), mid=(98, 148, 127), hi=(158, 204, 180)):        # patina: dark in the hollows, pale on what the rain washes
+def green(seed, lo=(30, 47, 41), mid=(104, 155, 134), hi=(164, 210, 186)):        # patina: dark in the hollows, pale on what the rain washes
     q = np.random.default_rng(seed); ph = q.uniform(0, 6, 6)
     def f(c, h, xy):
         w = np.clip((np.asarray(c) + 1.7) / 2.3, 0, 1)[:, None]; e = np.clip((np.asarray(c) - .35) / 1.6, 0, 1)[:, None]; n = .5 + .25 * (np.sin(xy[:, 0] * 1.7 + ph[0] + 1.3 * np.sin(xy[:, 1] * .9 + ph[1])) + np.sin(xy[:, 1] * 2.1 + ph[2] + 1.1 * np.sin(xy[:, 0] * 1.3 + ph[3]))); n = n[:, None]
@@ -284,7 +285,7 @@ def stone(S, lod):
     if lod < 2:
         t = np.radians(np.arange(0, 360, (1.5, 5)[lod]))
         for r, zz, w0, sd in ((R1, H1 + .006, .0065, 11), (R2, .001, .008, 12)):
-            w = np.maximum(0, w0 * (.75 + 1.0 * noise1(t, 40, sd) + .6 * noise1(t, 9, sd + 1))); P = np.stack([np.stack([(r + x * w + .0005) * np.cos(t), (r + x * w + .0005) * np.sin(t), zz - .002 + y * np.minimum(w * .8, .008)], 1) for x, y in ((1.0, -.2), (.75, .35), (.35, .8), (-.3, 1.1))], 1); grid(S, P, .72, (150, 148, 143), MORTAR, 60, close=True)
+            w = np.maximum(0, w0 * (.75 + (1.0 * noise1(t, 40, sd) + .6 * noise1(t, 9, sd + 1)) * (1, .25)[lod])); P = np.stack([np.stack([(r + x * w + .0005) * np.cos(t), (r + x * w + .0005) * np.sin(t), zz - .002 + y * np.minimum(w * .8, .008)], 1) for x, y in ((1.0, -.2), (.75, .35), (.35, .8), (-.3, 1.1))], 1); grid(S, P, .72, (150, 148, 143), MORTAR, 60, close=True)
     # the block: top flush with the paving, three faces with a base course
     c = .008; up = lambda x, y, n: np.stack(np.meshgrid(np.linspace(*x, n[0]), np.linspace(*y, n[1]), indexing="ij"), 2)
     n = (30, 12, 2)[lod]; T0 = .012; yj = -.07
@@ -299,7 +300,7 @@ def letters(S, lines, place, tone, kind, em, spacing, pitch, h, s, eps, dy=0., b
         for im, x, y in G:
             x1 = x * sc * k - (W * k / 2 if center else 0)
             if im is None: a = np.linspace(0, 2 * PI, 7)[:-1]; g = np.zeros((41, 41)); yy, xx = np.mgrid[-1:1:41j, -1:1:41j]; g[abs(xx) + abs(yy) < .95] = h; r = em * .11; M = mesh(g, x1 - r, y0 + y * sc - r, 2 * r / 40, r * .9, r * .1, blur=.8)
-            else: g = cv2.resize(im, (max(8, round(im.shape[1] * k)), im.shape[0]), interpolation=cv2.INTER_AREA).astype(float); m = g > 128; d = distance_transform_edt(m); M = mesh(np.where(m, h * np.minimum(1, .55 + .45 * d / 7), 0), x1, y0 + y * sc, sc, s, eps, blur=.8)
+            else: g = cv2.resize(im, (max(8, round(im.shape[1] * k)), im.shape[0]), interpolation=cv2.INTER_AREA).astype(float); m = g > 128; d = distance_transform_edt(m); M = mesh(np.where(m, h * np.minimum(1, .55 + .45 * d / 7), 0), x1, y0 + y * sc, sc, s, eps, blur=.8, edge=em * (.11 if s < 3 else .2))
             lay(S, M, place, tone, kind, base)
 def bronze(S, lod):
     s, eps = ((.40, .07), (.85, .16), (1.8, .32))[lod]; zc = .4405
@@ -313,23 +314,24 @@ def bronze(S, lod):
     for k in range(12):
         g = green(40 + k); t = PI / 2 - (k * 2 + 1) * PI / 12; ph = rng.uniform(0, .39); u = (a * 8 / PI + ph) % 1; v = np.abs(u - .5) * 2; P, N, C, AO = [], [], [], []
         def hgt(rr, h0): p = np.clip((rr - 3.0) / .5, 0, 1); w = np.clip((v - .80) / .16, 0, 1) if lod < 2 else 0 * v; rim = np.exp(-((v - .72) / .10) ** 2) * .07 if lod == 0 else 0; return h0 - p * (.26 * w - rim * (rr < 6.3))
-        G = np.stack([np.stack([(r - (.32 * np.clip(v - .55, 0, 1) ** 2 * 3 if r > 5.5 else 0)) * np.cos(a), (r - (.32 * np.clip(v - .55, 0, 1) ** 2 * 3 if r > 5.5 else 0)) * np.sin(a), hgt(r, h0)], 1) for r, h0 in pr], 1); T = Soup(); grid(T, G[:, ::-1], close=True, crease=50); xy, h, nn = T.P[0][:, :2], T.P[0][:, 2], T.N[0]; rr = np.hypot(*xy.T); av = np.arctan2(xy[:, 1], xy[:, 0]) % (2 * PI); vv = np.abs((av * 8 / PI + ph) % 1 - .5) * 2; cav = np.where(rr > 3.05, np.where(vv > .9, -2.6, np.where(vv > .68, .9, -.3)), .1) - 2.4 * np.exp(-((rr - 2.95) / .16) ** 2) - 1.8 * np.exp(-((rr - 1.72) / .13) ** 2) + .9 * (rr > 5.9) * (vv < .85) - 3 * (h < .05); p, nn = drum(t, .446, R1 - .0055)(xy, h, nn); S.add(p, nn, T.T[0], g(cav, h, xy), np.clip(.9 + .1 * cav, .4, 1), GREEN)
+        G = np.stack([np.stack([(r - (.32 * np.clip(v - .55, 0, 1) ** 2 * 3 if r > 5.5 else 0)) * np.cos(a), (r - (.32 * np.clip(v - .55, 0, 1) ** 2 * 3 if r > 5.5 else 0)) * np.sin(a), hgt(r, h0)], 1) for r, h0 in pr], 1); T = Soup(); grid(T, G[:, ::-1], close=True, crease=50); xy, h, nn = T.P[0][:, :2], T.P[0][:, 2], T.N[0]; rr = np.hypot(*xy.T); av = np.arctan2(xy[:, 1], xy[:, 0]) % (2 * PI); vv = np.abs((av * 8 / PI + ph) % 1 - .5) * 2; cav = np.where(rr > 3.05, np.where(vv > .93, -1.6, np.where(vv > .66, 1.0, .15)), .3) - 1.9 * np.exp(-((rr - 2.95) / .16) ** 2) - 1.4 * np.exp(-((rr - 1.72) / .13) ** 2) + .9 * (rr > 5.9) * (vv < .85) - 3 * (h < .05); p, nn = drum(t, .446, R1 - .0055)(xy, h, nn); S.add(p, nn, T.T[0], g(cav, h, xy), np.clip(.9 + .1 * cav, .4, 1), GREEN)
         if lod < 2: a2 = np.linspace(0, 2 * PI, 49); ring = np.stack([np.stack([rr * np.cos(a2), rr * np.sin(a2)], 1) for rr in (6.2, 6.9)], 1); p, nn = drum(t, .446, R1 - .0055)(ring.reshape(-1, 2), np.full(98, .04), np.tile([0, 0, 1.], (98, 1))); q = np.arange(48) * 2; S.add(p, nn, np.concatenate([np.stack([q, q + 1, q + 3], 1), np.stack([q, q + 3, q + 2], 1)]), dirt(0, 0, ring.reshape(-1, 2)), .6, PLATE)
     # noon plates let into the top, with scrolled ends; the plate with the motto
     dark = green(77, (70, 74, 70), (112, 116, 110), (128, 132, 124)); dk = lambda c, h, xy: np.full((len(xy), 3), 255.) * [.20, .20, .19]
-    gb = green(78, (52, 78, 68), (104, 150, 132), (134, 176, 158)); gr = lambda c, h, xy: (lambda k: gb(c, h, xy) * k + np.array([106., 108, 104]) * (1 - k))(np.clip(np.exp(-np.maximum(xy[:, :1] - 1.6, 0) / 1.3) * .95 + .12, 0, 1)); RO, RN = 1.063, .772
+    gb = green(78, (52, 78, 68), (104, 150, 132), (134, 176, 158)); gr = lambda c, h, xy: (lambda k: gb(c, h, xy) * k + np.array([98., 100, 95]) * (1 - k))(np.clip(np.exp(-np.maximum(xy[:, :1] - 1.6, 0) / 1.7) * .66 + .14, 0, 1)); RO, RN = 1.063, .772
     for mid in (28.7, 197.5):
         n = (44, 16, 6)[lod]; a = np.radians(np.linspace(mid - 41, mid + 41, n)); t = .0035; e = .0025
         def ribbon(prof, col, kind, ao): grid(S, np.stack([np.stack([r * np.cos(a), r * np.sin(a), 0 * a + z], 1) for r, z in prof], 1)[:, ::-1], ao, col, kind, 40)
-        ribbon([(RN - .005, H2 + .0004), (RO + .006, H2 + .0004)], (52, 52, 48), PLATE, .5); ribbon([(RN - .0005, H2), (RN, H2 + t - .001), (RN + e, H2 + t), (.86, H2 + t), (.96, H2 + t), (RO - e, H2 + t), (RO, H2 + t - .001), (RO + .0005, H2)], (96, 93, 89), PLATE, 1.)
+        ribbon([(RN - .005, H2 + .0004), (RO + .006, H2 + .0004)], (52, 52, 48), PLATE, .5); ribbon([(RN - .0005, H2), (RN, H2 + t - .001), (RN + e, H2 + t), (.86, H2 + t), (.96, H2 + t), (RO - e, H2 + t), (RO, H2 + t - .001), (RO + .0005, H2)], (88, 85, 81), PLATE, 1.)
         for e2 in (-1, 1):                                                                         # scrolled end: moulded cross-bar, a volute at the outer corner, a small leaf at the inner one. x away from the plate, y towards the middle
             r = Relief(9.5, 18); yo, yi = -(RO - .9175) * 100, (.9175 - RN) * 100; q = lambda c, r0, a0, a1, n=12: [(c[0] + r0 * math.cos(math.radians(t)), c[1] + r0 * math.sin(math.radians(t))) for t in np.linspace(a0, a1, n)]
             r.poly([(-.4, yo - .15)] + q((6.3, yo + 4.3), 4.4, -90, 78) + q((11.0, yo + 14.6), 6.3, 245, 165, 10) + [(4.6, yi - 5.4), (6.2, yi - 3.2)] + q((9.6, yi - 1.8), 1.3, -80, 95, 6) + [(4.6, yi - .2), (1.6, yi + .15), (-.4, yi + .15)], .44, .22); d = np.hypot(r.X - 6.3, r.Y - yo - 4.3); r.H = np.where((r.H > 0) & (d < 3.5), r.H - .05 + .05 * np.cos(d * 3.2), r.H)
             for x in (.5, 1.2): r.cut([(x, yo), (x, yi)], .10, .16)
             r.done(60 + e2, .008); th = math.radians(mid + e2 * 41); o = np.array([math.cos(th), math.sin(th), 0]); u = np.array([-o[1], o[0], 0]) * e2; M = mesh(r.H, r.x[0], r.y[0], RES, max(s * 1.5, .5), eps * 1.5, blur=(1., 3., 7.)[lod]); fl = lambda sc: flat(o * .9175 + np.array([0, 0, H2]), u, -o, (0, 0, 1)); 
+            M["xy"] = np.stack([np.where(M["xy"][:, 0] > 2, 2 + (M["xy"][:, 0] - 2) * 1.22, M["xy"][:, 0]), M["xy"][:, 1]], 1)
             if e2 < 0: M["T"] = M["T"][:, ::-1]
             lay(S, M, fl(1), gr, GREEN, -.1)
-            if lod < 2: g = gaussian_filter((r.H > 0).astype(float), 7); K = mesh(np.where(g > .06, .05, 0), r.x[0], r.y[0], RES, 1.4, .1); K["T"] = K["T"][:, ::-1] if e2 < 0 else K["T"]; lay(S, K, fl(1), dk, PLATE, -.02, .02)
+            if lod < 2: g = gaussian_filter((r.H > 0).astype(float), 7); K = mesh(np.where(g > .06, .05, 0), r.x[0], r.y[0], RES, 1.4, .1); K["xy"] = np.stack([np.where(K["xy"][:, 0] > 2, 2 + (K["xy"][:, 0] - 2) * 1.22, K["xy"][:, 0]), K["xy"][:, 1]], 1); K["T"] = K["T"][:, ::-1] if e2 < 0 else K["T"]; lay(S, K, fl(1), dk, PLATE, -.02, .02)
     if lod == 0:
         ink = lambda c, h, xy: np.full((len(xy), 3), 78.); N0 = -12.3
         for mid in (28.7, 197.5):
@@ -343,7 +345,7 @@ def bronze(S, lod):
     if lod < 2: g = gaussian_filter((r.H > 0).astype(float), 7); lay(S, mesh(np.where(g > .06, .05, 0), r.x[0], r.y[0], RES, 2.5, .12), top, dk, PLATE, -.02, .02)
     if lod == 0: letters(S, ["HORAM", "EXPECTA", "VENIET"], top, green(80, (60, 96, 84), (140, 190, 170), (170, 214, 196)), GREEN, 5.4, .13, 7.4, .24, 2.0, .08, 4.8, .30)
     # raised bronze letters on the south face
-    if lod < 2: letters(S, ["PRESENTED·BY", "THE CLASS OF 1885·COLVMBIA·COLLEGE", "ON THEIR TWENTY·FIFTH·ANNIVERSARY", "IVNE·1·1910"], flat((0, B0, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0)), green(81, (76, 112, 94), (122, 168, 142), (150, 196, 170)), GREEN, 5.5, .10, 9.2, .55, (2.2, 4.0)[lod], (.055, .13)[lod], -13.0, 0, True, [66., 194., 194., 50.], 3)
+    if lod < 2: letters(S, ["PRESENTED·BY", "THE CLASS OF 1885·COLVMBIA·COLLEGE", "ON THEIR TWENTY·FIFTH·ANNIVERSARY", "IVNE·1·1910"], flat((0, B0, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0)), green(81, (84, 124, 104), (140, 188, 160), (168, 212, 186)), GREEN, 5.5, .10, 9.2, .55, (2.2, 4.0)[lod], (.055, .13)[lod], -13.0, 0, True, [66., 194., 194., 50.], 3)
 CACHE = {}
 if __name__ == "__main__":
     L = []
