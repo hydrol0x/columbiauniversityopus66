@@ -67,10 +67,10 @@ void pavingMap(const World& w, PaveMap& m) {
 // covers let into the brick, placed from the frames named (film seconds); level with the paving
 void pavingCovers(World& w) {
     auto& m = w.st; m.frame({0, 0, 0}); auto plate = [&](float x, float y, float hx, float hy, Mat k, Tint t, float up) { m.tint = t; auto P = [&](float a, float b) { return vec3{x + a, y + b, w.groundZ(x + a, y + b) + up}; }; m.quad(P(-hx, -hy), P(hx, -hy), P(hx, hy), P(-hx, hy), k); };
-    // steel and concrete plates of 40 cm: 144, 160, 1306, 1216, 1208, 1228
+    // steel and concrete plates of 40 cm: 144, 160, 1306
     for (vec2 p : {vec2{-5.9f, -115.6f}, vec2{-.1f, -119.6f}, vec2{41.6f, -115.7f}}) { plate(p.x, p.y, .215f, .215f, M_DARK, {}, .003f); plate(p.x, p.y, .205f, .205f, M_CONCRETE, p.y < -100 ? Tint{186, 204, 208} : Tint{250, 253, 255}, .005f); }
-    // cast drains along the walk by Philosophy Hall (312, 328, 336), behind the Broadway gate (2172) and by Hamilton (1360)
-    for (vec4 p : {vec4{42.9f, -10.2f, .165f, 0}, vec4{41.8f, 3.4f, .165f, 0}, vec4{42.0f, 17.9f, .165f, 0}, vec4{-114.6f, -109.5f, .25f, 0}, vec4{66.9f, -138.2f, .13f, 0}}) {
+    // cast drains (those along the walk by Philosophy Hall: area_lowgrounds.cpp) behind the Broadway gate (2172) and by Hamilton (1360)
+    for (vec4 p : {vec4{-114.6f, -109.5f, .25f, 0}, vec4{66.9f, -138.2f, .13f, 0}}) {
         plate(p.x, p.y, p.z, p.z, M_ASPHALT, {176, 160, 156}, .004f); int n = p.z > .2f ? 7 : 5; for (int k = 0; k < n; k++) { float x = p.x + p.z * (-.78f + 1.56f * k / (n - 1)); plate(x, p.y, p.z * .055f + .004f, p.z * .82f, M_DARK, {}, .006f); }
     }
     // three rows of pale setts along the plaza by the Law School, worn round, one gone here and there (1090, 1094, 1134)
