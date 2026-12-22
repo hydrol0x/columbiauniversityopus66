@@ -135,6 +135,9 @@ void furniture(World& w) {
     for (vec3 q : {vec3{-41.85f, 160.2f, 0}, vec3{-41.85f, 161.1f, 0}, vec3{-52.35f, 125.45f, 0}, vec3{-51.5f, 125.55f, 0}, vec3{-50.65f, 125.65f, 0}, vec3{-52.7f, 110.3f, 0}, vec3{-52.7f, 111.15f, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
     for (float y : {119.9f, 121.35f, 122.8f, 124.2f}) w.put("uc_bikepost", {-52.55f, y, rampZ(y)}, PI / 2);
     if (w.proto("map_stand") < 0) place(w, "uc_mapstand", -43.55f, 151.95f, 0, .0f);
+    // single lamps of the inner plaza: a thin square head flat on the post (the two with twin heads by the ramp are in area_uppercampus.cpp)
+    { const Tint BRZ{74, 66, 60}; MeshBuilder b; b.tint = BRZ; b.box({-.07f, -.07f, 0}, {.07f, .07f, 3.5f}, M_PAINT); b.box({-.46f, -.46f, 3.5f}, {.46f, .46f, 3.64f}, M_PAINT); b.tint = {}; b.box({-.36f, -.36f, 3.49f}, {.36f, .36f, 3.5f}, M_LAMPGLOW, 32); for (auto& v : b.v) { v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = 255; v.ex[3] = 0; } Proto p; p.name = "np_lamp"; p.nlod = 1; static_cast<Mesh&>(p.lod[0]) = std::move(b); p.dist[0] = 400; p.radius = 3.7f; p.collide = true; w.addProto(std::move(p)); }
+    for (vec2 q : {vec2{-55.4f, 149.5f}, vec2{-80.2f, 149.5f}, vec2{-70.1f, 149.5f}, vec2{-45.1f, 167.9f}, vec2{-55.4f, 168.0f}, vec2{-80.2f, 177.6f}, vec2{-45.2f, 177.5f}}) { place(w, "np_lamp", q.x, q.y); light(w, {q.x, q.y, w.groundZ(q.x, q.y) + 3.4f}, WARM, 1200, 12); }
     place(w, "uc_planter", -27.1f, 168.5f); place(w, "uc_planter", -27.1f, 174.5f);
     schapiroSteps(w);
 }
