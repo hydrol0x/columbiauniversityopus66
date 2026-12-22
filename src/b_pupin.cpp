@@ -10,7 +10,7 @@ const Mat B = M_BRICK_HALL, L = M_LIMESTONE, C = M_COPPER;
 const float XC = -62.8f, XA = -90.65f, XB = -76.8f, YS = 179.85f, YM = 182.85f, YN = 199.15f, YNC = 198.75f, XNR = -76.5f;       // west half; the east is its mirror image about XC
 const float ZP = 47.6f, ZB = 51.1f, ZM = 67.7f, ZA = 68.9f, ZT = 75.2f, ZF = 78.15f, ZE = 79.45f;
 const float ROW[5] = {51.1f, 54.62f, 58.12f, 61.62f, 65.1f}, WH = 2.27f, HW = .76f;
-const Tint BK{208, 185, 182}, ST{216, 210, 201}, STD{190, 182, 170}, WHT{226, 224, 216}, CU{178, 188, 178}, PAN{172, 174, 174}, CREAM{214, 208, 190}, WS{255, 255, 255}, DKC{255, 226, 236};
+const Tint BK{208, 185, 182}, ST{216, 210, 201}, STD{190, 182, 170}, WHT{176, 174, 172}, CU{178, 188, 178}, PAN{172, 174, 174}, CREAM{214, 208, 190}, WS{255, 255, 255}, DKC{255, 226, 236};
 float mir(float x) { return 2 * XC - x; }
 
 // ---- parts ---------------------------------------------------------------------------

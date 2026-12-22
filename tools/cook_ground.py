@@ -320,8 +320,19 @@ def cards():
     rg = np.random.default_rng(6); mm = 210 / 1024; sheet(6, "yew", [yewshoot(rg, 320, mm, 54.) for _ in range(9)], mm, 1024, 46, .92, 61, (.092, .103, .049)); mm = 95 / 1024; sheet(7, "ivy", ivyset(rg, mm, 460), mm, 1024, 15, 1.6, 62, (.128, .190, .067), .6, margin=.16)
 def gravel():
     a = scan("th_gravel_stones", 12., 120, .9); b = a.turn(1).roll(700, 411); a.c = desat(a.c, .5); b.c = desat(b.c, .5); m = weave([a, b, a], 6, 4, 6., 1.); save(19, "gravel", m, 1.1, 14., nk=.55, cav=.35, q=88, nq=88)
+def grainnoise(cx, cy, seed, octaves=1, gain=.5):
+    """tileable noise with cx cells across the grain and cy along it (the grain runs up the picture), deviation 1"""
+    r = np.random.default_rng(seed); out = np.zeros((N, N), F); a = 1
+    for o in range(octaves):
+        x, y = min(cx * 2 ** o, N), min(cy * 2 ** o, N); g = np.pad(r.standard_normal((y, x)).astype(F), 3, mode="wrap"); sx, sy = N / x, N / y; b = cv2.resize(g, (int(round((x + 6) * sx)), int(round((y + 6) * sy))), interpolation=cv2.INTER_CUBIC); out += a * b[int(round(3 * sy)):, int(round(3 * sx)):][:N, :N]; a *= gain
+    out -= out.mean(); return out / (out.std() + 1e-6)
 def wood():
-    a = scan("acg_wood_053", 1.5, 300, .6); save(24, "wood", a, 1.6, 2., nk=1., cav=.2)
+    """stained and varnished oak, plain sawn: growth rings cut at a slant draw long arches, their porous spring wood takes more of the stain; the fibre comes from a scan"""
+    a = scan("acg_wood_053", 1.5, 60, .8); rings = 150 * np.arange(N, dtype=F)[None] / N + 10.5 * grainnoise(5, 1, 3) + 2.6 * grainnoise(9, 3, 4) + .35 * grainnoise(40, 12, 5); f = rings - np.floor(rings); rid = np.floor(rings).astype(int) % 150; wide = np.clip(1 / np.maximum(np.hypot(*np.gradient(rings)), .02) / 26, 0, 1)
+    v = np.random.default_rng(8).standard_normal(150)[rid].astype(F); early = (1 - step(.22, .50, f)) * step(0, .05, f); fib = grainnoise(1024, 26, 11, 2, .7); fine = grainnoise(700, 90, 12)
+    pore = step(1.05, 1.9, grainnoise(1700, 200, 13) + .9 * early * (1.1 + .2 * v) + .3 * fib) * (.25 + .75 * early); ray = step(2.1, 2.9, grainnoise(420, 60, 14)) * (1 - early) * .6; tone = grainnoise(4, 2, 15, 3); scr = step(2.6, 3.2, grainnoise(90, 900, 16)) * step(.4, 1.2, wnoise(3, 17))
+    L = 1 + .055 * tone + .045 * v * wide - .15 * early * (.5 + .5 * wide) + .055 * fib + .035 * fine - .34 * pore + .10 * ray + .10 * scr + .45 * (lum(a.c) / lum(a.c).mean() - 1)
+    c = cv2.GaussianBlur(a.c / np.maximum(lum(a.c), .02)[..., None], (0, 0), 9) * lum(a.c).mean() * np.clip(L, .25, 1.6)[..., None] * np.stack([1 + .03 * tone, np.ones((N, N), F), 1 - .05 * tone], -1); h = -.16 * pore + .02 * fib - .03 * early + .05 * (a.h - a.h.mean()); save(24, "wood", Mat(c, h, np.clip(.46 + .16 * pore + .05 * fib - .04 * tone + .08 * scr, .3, .9) + .04), 1.6, 2., nk=3., cav=0)      # normals three times too steep: the row in world.cpp takes that back, eight bits are too few for so smooth a surface
 LAYERS = [herringbone, hexpaver, asphalt, sidewalk, slab, bark_plane, bark_rough, bark_smooth, lawn, ivy, litter, gravel, wood, hedge, mulch, cards]
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); sel = set(sys.argv[3:])
