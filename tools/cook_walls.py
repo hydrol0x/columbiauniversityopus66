@@ -88,9 +88,10 @@ def bricks(n, debug=None):
 def ratio(n, size, s, even=1.):
     """a scan's colour over its local mean, linear"""
     c = lin(rd(n, "basecolor", size)); return c / np.maximum(blurw(c, s), 1e-3) if even else c / c.reshape(-1, 3).mean(0)
-def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, relief=1., burnt=.09):
+def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, relief=1., burnt=.09, ragged=.3):
     """bond (pairs, courses, kind): kind 1 Flemish, 2 running, 3 running with a header course every sixth (kBond in world.cpp);
-    brick (length, height) and joint in mm; look (lum spread, warm-cool spread, saturation of the scan's own variation)"""
+    brick (length, height) and joint in mm; look (lum spread, warm-cool spread, saturation of the scan's own variation);
+    ragged = how far a scan's worn arris may eat into the face, in joint widths"""
     P, C, kind = bond; L, Hb = brick; rg = np.random.default_rng(seed); hd = (L - joint) / 2 if kind == 3 else (L - joint) / 2; pitch = L + hd + 2 * joint if kind == 1 else L + joint; T = P * pitch; mm = T / N; ch = T / C; bh = ch - joint
     cells = []                                                          # centre x, centre y, length, header?
     for r in range(C):
@@ -121,7 +122,7 @@ def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, rel
         mgx, mgy = l / 2 + joint * .8, bh / 2 + joint * .8; u0, u1, v0, v1 = int((x - mgx) / mm), int((x + mgx) / mm) + 1, int((y - mgy) / mm), int((y + mgy) / mm) + 1
         sx, sy = fx * w / l2 * mm, fy * h / h2 * mm; A = np.array([[sx, sx * rot], [-sy * rot, sy]]); A = np.array([[1, 0], [a, 1]]) @ A; o = np.array([cx, cy]) + A @ (np.array([u0, v0]) + .5 - np.array([x, y]) / mm) - .5; M = np.concatenate([A, o[:, None]], 1).astype(np.float64); sz = (u1 - u0, v1 - v0)
         W = lambda im: cv2.warpAffine(im, M, sz, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
-        cc, hc, rc, fc = W(c), W(H), W(ro), W(fill); yy, xx = np.mgrid[v0:v1, u0:u1].astype(np.float32); dx, dy = (xx + .5) * mm - x, (yy + .5) * mm - y; e = np.minimum(l2 / 2 + 1.2 - np.abs(dx), h2 / 2 + 1.0 - np.abs(dy)); box = np.clip(e / mm + .5, 0, 1); core = np.clip((np.minimum(l2 / 2 - np.abs(dx), h2 / 2 - np.abs(dy)) - joint * .55) / 3, 0, 1)
+        cc, hc, rc, fc = W(c), W(H), W(ro), W(fill); yy, xx = np.mgrid[v0:v1, u0:u1].astype(np.float32); dx, dy = (xx + .5) * mm - x, (yy + .5) * mm - y; e = np.minimum(l2 / 2 + 1.2 - np.abs(dx), h2 / 2 + 1.0 - np.abs(dy)); box = np.clip(e / mm + .5, 0, 1); core = np.clip((np.minimum(l2 / 2 - np.abs(dx), h2 / 2 - np.abs(dy)) - joint * ragged) / 2, 0, 1)
         f = np.maximum(np.clip((fc - .5) * 2.2 + .5, 0, 1), core) * box; w8 = core + 1e-4; hc = hc - (hc * w8).sum() / w8.sum(); hc = np.clip(hc, -2.6, 1.1) + rg.normal(0, .28) + dx * rg.normal(0, .0025) + dy * rg.normal(0, .006)
         lum, wc, sat = look; q = cc / mu; g = (q @ LUM)[..., None]; q = g + (q - g) * sat; d = rg.normal(0, lum); t = rg.normal(0, wc) + .5 * d; tone = np.array([math.exp(d - .35 * t), math.exp(d + .25 * t), math.exp(d - .55 * t)]) if not i == 2 else np.array([math.exp(d - .2 * t), math.exp(d), math.exp(d + .3 * t)])
         if rg.random() < (burnt if hdr else burnt * .22): k = rg.uniform(.6, 1.); grey = np.array(BASE[i]) @ LUM * rg.uniform(.75, 1.35); bt = np.array([1.08, 1.03, .90]) * grey if rg.random() < .7 else np.array([1., 1.02, 1.]) * grey; tone = tone * (1 - k) + bt / np.array(BASE[i]) * k
@@ -197,10 +198,10 @@ def blocks(i, name, src, T, depth, sat, con, even, gain=1., z=4096):
     c, H, r = lin(rd(src, "basecolor", N)), integrate(rd(src, "normal", N), N / 5), rd(src, "roughness", N); h = rd(src, "displacement", N); lc = np.log(np.maximum(c, 1e-3)); lc = lc - blurw(lc @ LUM, even)[..., None]; lc = lc - lc.mean((0, 1)); mm = T / N; H = H * mm * gain
     H = H - blurw(H, N / 14); hi = np.percentile(H, 97); return save(i, name, np.exp(mono(lc, sat) * con), np.clip(H - hi, -depth, 0), .85 + .6 * (r - r.mean()), mm, depth, nk=.9, soft=.5, qc=88, qn=84)
 HALLB = ["th_red_brick_003", "acg_bricks_026", "th_brick_004", "th_large_red_bricks", "acg_bricks_059"]
-J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.29, .20, .138), 4.0, 9, 7, 1.)),
-     (lay, (1, "brick_red", ["acg_bricks_051", "th_large_red_bricks", "acg_bricks_028", "th_red_brick_003"], (7, 22, 2), (203.5, 58), 10, (.11, .10, .6), (.55, .275, .18), 4.2, 9, 17, .8, .01)),
-     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.38, .32, .22), 4.2, 9, 27, .8, .05)),
-     (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_026", "th_church_bricks_003"], (11, 36, 3), (205, 56), 10, (.25, .20, .8), (.28, .185, .125), 4.8, 10, 37, 1., .14)),
+J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.275, .192, .133), 2.7, 9, 7, 1.)),
+     (lay, (1, "brick_red", ["acg_bricks_051", "th_large_red_bricks", "acg_bricks_028", "th_red_brick_003"], (7, 22, 2), (203.5, 58), 10, (.11, .10, .6), (.50, .25, .165), 2.8, 9, 17, .8, .01)),
+     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.37, .31, .21), 2.8, 9, 27, .8, .05)),
+     (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_026", "th_church_bricks_003"], (11, 36, 3), (205, 56), 10, (.25, .20, .8), (.255, .168, .114), 3.6, 10, 37, 1., .14, .5)),
      (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), (granite, (5, "granite", 1100, (.02, 0, -.02), .55, .64, 81, (.78, .90, 1.))), (granite, (6, "granite_pink", 1100, (.12, -.03, -.06), .50, .62, 91, (.80, 1.30, 1.50))),
      (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (blocks, (21, "schist", "th_rock_wall_008", 3000, 45, .8, .9, 400)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
 def run(j): return j[0](*j[1])
