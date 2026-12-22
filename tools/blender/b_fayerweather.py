@@ -12,7 +12,7 @@ from sculptlib import *
 from b_mathematics import fruit, plume, rolled, oval
 from courtlib import *
 import glyphs
-STONE, COPPER = (248, 239, 226), (214, 206, 190)      # the tints ST and CU of src/b_fayerweather.cpp
+STONE, COPPER = (248, 239, 226), (236, 214, 196)      # the tints ST and CU of src/b_fayerweather.cpp
 L = lambda: mat("LIMESTONE", STONE)
 C = lambda: mat("COPPER", COPPER)
 UP = V(0, 0, 1)
@@ -61,17 +61,17 @@ def horns(tris=(9000, 2300, 420)):
     """two horns of plenty covered with acanthus, heaps of fruit over their dark mouths, a palmette over two volutes between their tails"""
     G = Grid((-1.46, -.40, -.02), (1.46, .02, .86), .012); G.box((0, -.09, .03), (1.36, .09, .045), .01, .01)
     for s in (1, -1):
-        G.tube([(s * .20, -.13, .16), (s * .38, -.15, .10), (s * .58, -.17, .10), (s * .78, -.18, .17)], [.050, .075, .110, .150], .02, sp=8)
-        for t in np.linspace(.0, 1, 9): x = .34 + .52 * t; G.tube([(s * x, -.13 - .05 * t, .03), (s * (x + .02), -.26 - .05 * t, .10 + .03 * t), (s * (x + .09), -.26 - .05 * t, .20 + .08 * t)], [.022, .030, .012], .010, sp=3)      # leaves wrapped round the horn
-        G.ell((s * .86, -.17, .56), (.25, .14, .11), .012); rs = np.random.RandomState(7 + s)
-        for i in range(46): a = rs.uniform(0, 2 * PI); r = math.sqrt(rs.uniform(0, 1)); q = rs.uniform(.034, .062); G.ell((s * .86 + .26 * r * math.cos(a), -.21 - .10 * (1 - r) - rs.uniform(0, .05), .56 + .13 * r * math.sin(a)), (q, q, q * rs.uniform(.9, 1.3)), .005)
-        G.tube([(s * .60, -.20, .36), (s * .72, -.27, .37), (s * .90, -.28, .36), (s * 1.06, -.22, .38)], [.018, .030, .030, .016], .008, sp=4)                      # lip of the mouth, hollow under it
-        G.ell((s * .84, -.31, .29), (.17, .10, .055), .010, cut=True)
+        G.tube([(s * .20, -.12, .13), (s * .38, -.14, .10), (s * .60, -.17, .13), (s * .84, -.18, .22)], [.050, .085, .140, .180], .02, sp=8); G.ell((s * .85, -.08, .40), (.23, .09, .20), .02)
+        for t in np.linspace(.0, 1, 8): x = .32 + .50 * t; G.tube([(s * x, -.14 - .05 * t, .03), (s * (x + .05), -.27 - .06 * t, .11 + .05 * t), (s * (x + .15), -.24 - .07 * t, .21 + .13 * t)], [.024, .034, .012], .012, sp=3)      # leaves wrapped round the horn
+        for k in range(8): x = .62 + .062 * k; z = .37 + .02 * math.sin(k * 2.1); G.tube([(s * x, -.24, .17), (s * (x + .015), -.335, .28), (s * (x + .03), -.35, z), (s * (x + .035), -.375, z + .015)], [.026, .032, .020, .010], .006, sp=4)      # toothed lip of the mouth
+        G.ell((s * .86, -.17, .57), (.25, .14, .11), .012); rs = np.random.RandomState(7 + s)
+        for i in range(46): a = rs.uniform(0, 2 * PI); r = math.sqrt(rs.uniform(0, 1)); q = rs.uniform(.034, .062); G.ell((s * .86 + .26 * r * math.cos(a), -.22 - .10 * (1 - r) - rs.uniform(0, .05), .57 + .13 * r * math.sin(a)), (q, q, q * rs.uniform(.9, 1.3)), .005)
+        G.ell((s * .84, -.29, .425), (.19, .13, .045), .010, cut=True)
         for a, q in ((58, .22), (30, .24), (6, .22)): plume(G, (s * .98, .16), 90 - s * (90 - a), q, .030, -.19, s * 70)
         G.tube([(s * .50, -.18, .24), (s * .46, -.20, .34), (s * .52, -.20, .39), (s * .57, -.19, .35)], [.022, .024, .020, .014], .006, sp=5)                            # curl at the inner end of the lip
         rolled(G, (s * .165, .165), .140, .0, -.20, 1.5, 100 if s > 0 else 80, s, .026); rolled(G, (s * 1.27, .15), .115, .0, -.17, 1.3, 80, -s, .024)
         G.tube([(s * 1.06, -.12, .08), (s * 1.14, -.15, .17), (s * 1.24, -.15, .26)], [.04, .05, .022], .014, sp=4)
-    for a, q in ((90, .44), (64, .39), (116, .39), (40, .31), (140, .31)): plume(G, (0, .28), a, q, .026, -.12, (90 - a) * -1.3, .005)
+    for a, q in ((90, .26), (62, .25), (118, .25), (36, .21), (144, .21)): plume(G, (0, .27), a, q, .034, -.13, (90 - a) * -1.6, .006)
     G.box((0, -.13, .15), (.050, .10, .12), .012, .01); G.box((0, -.15, .205), (.066, .10, .016), .008, .004); G.box((0, -.15, .10), (.066, .10, .016), .008, .004)
     return G.mesh("horns", L(), list(tris))
 

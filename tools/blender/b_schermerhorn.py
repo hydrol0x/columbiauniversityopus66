@@ -22,8 +22,8 @@ def cap(l):
     """Corinthian: two rows of eight acanthus leaves, corner volutes, small helices and a flower on each hollow side of the abacus; .70 m to the abacus, .81 in all"""
     b = new(LIME, STONE); R, H = .335, .70; n = (32, 16, 8)[l]; b.lathe([(R + .03, -.04), (R + .045, -.02), (R + .03, .01), (R - .005, .02), (R - .005, .22), (R + .02, .46), (R + .085, H)] if l < 2 else [(R + .03, -.03), (R + .06, .30), (R + .13, H)], n); rot8 = lambda a: np.stack([V(-math.sin(a), math.cos(a), 0), V(math.cos(a), math.sin(a), 0), UP3], 1)
     if l < 2:
-        for h, w, ph, o in ((.285, .27, 0, .0), (.50, .26, .5, .015)):
-            for i in range(8): a = 2 * PI * (i + ph) / 8; M = rot8(a); r = R + o; c = [M @ V(0, y, z) for y, z in ((r, .01), (r + .025, h * .45), (r + .045, h * .82), (r + .095, h * .99), (r + .150, h * .97), (r + .150, h * .86))]; N = [M @ V(0, y, z) for y, z in ((1, .1), (1, -.05), (1, -.2), (.6, -.8), (.7, .7), (1, .3))]; acan(b, c, N, A([.80, 1.0, .95, .70, .45, .10]) * w, 4, l, ser=.5, cup=.35, rel=1.2)
+        for h, w, ph, o in ((.30, .285, 0, .0), (.52, .28, .5, .010)):
+            for i in range(8): a = 2 * PI * (i + ph) / 8; M = rot8(a); r = R + o; c = [M @ V(0, y, z) for y, z in ((r + .012, .02), (r + .046, h * .40), (r + .060, h * .74), (r + .092, h * .93), (r + .140, h * .985), (r + .172, h * .93), (r + .165, h * .84))]; N = [M @ V(0, y, z) for y, z in ((1, .1), (1, 0), (1, -.1), (.8, -.6), (.1, -1), (-.8, -.6), (-1, 0))]; acan(b, c, [-n if k > 3 and False else n for k, n in enumerate(N)], A([.88, 1.0, 1.0, .92, .80, .60, .25]) * w, 5, l, ser=.34, cup=.04, rel=1.0, rib=.12)
     for i in range(4):
         ca = PI / 4 + i * PI / 2; M = rot8(ca); m = (24, 9, 5)[l]; c = V(0, R + .235, .575); P = [M @ V(0, R + .03, .34), M @ V(0, R + .07, .50), M @ V(0, R + .13, .62)]
         for t in np.linspace(0, 1, m): q = .105 * (1 - t) ** .8 + .014; g = PI * .62 - t * 2 * PI * (1.6 if l == 0 else .9); P.append(M @ (c + V(0, q * math.cos(g), q * math.sin(g))))

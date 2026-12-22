@@ -1,6 +1,7 @@
 // Furniture and planting of the Avery-Fayerweather court, the chapel's surroundings and the lawn between Buell, Philosophy and Kent.
 // Ground levels and paving are authored in tools/campus_layout.py; sizes were read off the walk-through (seconds 288-345, 800-944, 1200-1240).
 #include "world.h"
+#include "court_kit.h"
 namespace {
 const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{188, 150, 150}, CLAY{250, 250, 250};
 const vec3 WARM{1.f, .72f, .42f};
@@ -57,12 +58,7 @@ void posts(World& w, const std::vector<vec2>& p, bool lawn = false) {      // .8
     const float k = lawn ? .82f : 1.f, e = lawn ? .925f * k : .575f; vec3 last; for (size_t i = 0; i < p.size(); i++) { vec3 q{p[i].x, p[i].y, w.groundZ(p[i].x, p[i].y)}; w.put(lawn ? "chain_post" : "chain_bollard", q, 0, 0, 0, {}, k); if (i) chain(w, last + vec3{0, 0, e}, q + vec3{0, 0, e}, lawn ? .22f : .26f); last = q; }
 }
 // sloping glass lantern over the library extension, set against a hall's wall
-void skylight(World& w, float xw, float xf, float y0, float y1, float zb, float zt, bool pale) {
-    MeshBuilder& m = w.st; const float s = xf > xw ? 1.f : -1.f, zc = 47.3f; m.frame({0, 0, 0}); auto bx = [&](float x0, float ya, float z0, float x1, float yb, float z1, Mat t) { m.box({std::min(x0, x1), ya, z0}, {std::max(x0, x1), yb, z1}, t, 0); };
-    m.tint = WALLT; bx(xw, y0, zb, xf, y0 + .25f, zc - .12f, M_BRICK_HALL); bx(xw, y1 - .25f, zb, xf, y1, zc - .12f, M_BRICK_HALL); bx(xf - s * .25f, y0, zb, xf, y1, zc - .12f, M_BRICK_HALL); m.tint = STONE; bx(xw, y0 - .03f, zc - .12f, xf, y0 + .28f, zc, M_GRANITE); bx(xw, y1 - .28f, zc - .12f, xf, y1 + .03f, zc, M_GRANITE); bx(xf - s * .28f, y0 - .03f, zc - .12f, xf + s * .03f, y1 + .03f, zc, M_GRANITE);
-    vec3 A{xf - s * .12f, y0 + .12f, zc}, B{xf - s * .12f, y1 - .12f, zc}, T0{xw + s * .1f, y0 + 1.35f, zt}, T1{xw + s * .1f, y1 - 1.35f, zt}, W0{xw + s * .05f, y0 + .12f, zc}, W1{xw + s * .05f, y1 - .12f, zc}; m.tint = {210, 224, 226}; auto two = [&](vec3 a, vec3 b, vec3 c, vec3 d) { if (s < 0) m.quad(b, a, d, c, M_CARGLASS); else m.quad(a, b, c, d, M_CARGLASS); }; two(A, B, T1, T0); two(W0, A, T0, T0); two(B, W1, T1, T1); m.tint = {206, 214, 220}; if (pale) { vec3 o{s * .04f, 0, .04f}; vec3 a = A + o, b = B + o, c = mix(B, T1, .30f) + o, d = mix(A, T0, .30f) + o; if (s < 0) m.quad(b, a, d, c, M_PAINT); else m.quad(a, b, c, d, M_PAINT); }
-    m.tint = {150, 156, 158}; auto bar = [&](vec3 a, vec3 b, float r) { m.tube({a, b}, r, 4, M_ALU); }; for (int k = 0; k <= 6; k++) { float u = k / 6.f; bar(mix(A, B, u), mix(T0, T1, u), .035f); } for (int k = 1; k < 4; k++) { float u = k / 4.f; bar(mix(A, T0, u), mix(B, T1, u), .022f); bar(mix(W0, T0, u), mix(A, T0, u), .022f); bar(mix(W1, T1, u), mix(B, T1, u), .022f); } for (int k = 1; k < 3; k++) { bar(mix(W0, A, k / 3.f), mix(W0, T0, .02f + .98f * (1 - k / 3.f)), .025f); bar(mix(W1, B, k / 3.f), mix(W1, T1, .02f + .98f * (1 - k / 3.f)), .025f); } bar(T0, T1, .05f); m.tint = {};
-}
+void skylight(World& w, float xw, float xf, float y0, float y1, float zb, float zt, bool) { ck::skylight(w, {xw, (y0 + y1) / 2}, xf > xw ? PI / 2 : -PI / 2, (y1 - y0) / 2, std::fabs(xf - xw), zb, 47.3f, zt, (y1 - y0) / 2 - 1.35f); }
 void railFence(World& w, vec2 a, vec2 b, float z, float h = 1.07f) { vec2 d = b - a; float L = length(d); int n = std::max(1, int(L / 1.25f + .5f)); MeshBuilder& m = w.st; m.frame({a.x, a.y, z}, std::atan2(d.y, d.x)); m.tint = BLACK; for (int k = 0; k <= n; k++) { float x = L * k / n; m.box({x - .025f, -.025f, 0}, {x + .025f, .025f, h}, M_IRON); } m.box({0, -.025f, h - .04f}, {L, .025f, h}, M_IRON); m.box({0, -.012f, h * .5f}, {L, .012f, h * .5f + .03f}, M_IRON); m.box({0, -.012f, .12f}, {L, .012f, .15f}, M_IRON); m.frame({0, 0, 0}); m.tint = {}; }
 // wrought-iron arch on granite blocks at the head of the chapel steps
 void ironArch(World& w, float xc, float y, float z) {
