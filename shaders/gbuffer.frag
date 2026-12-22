@@ -177,13 +177,13 @@ void main() {
     uv = euv;
 #endif
 #ifdef INST
-    if (uKind == 0) { vec3 a = abs(vLN); if (a.z > .72) uv = vL.xy; else { vec2 q = normalize(vLN.xy + vec2(0., 1e-6)); uv = vec2(dot(vL.xy, vec2(-q.y, q.x)) + atan(q.x, -q.y) * floor(dot(vL.xy, q) * 5. + .5) * .2, vL.z); } uv += hash22(floor(vP.xy * .02) + floor(vI.z * 37.)) * 3.; }
+    if (uKind == 0) { vec3 a = abs(vLN); if (a.z > .72) uv = vL.xy; else { vec2 q = normalize(vLN.xy + vec2(0., 1e-6)); uv = vec2(dot(vL.xy, vec2(-q.y, q.x)) + atan(q.x, -q.y) * floor(dot(vL.xy, q) * 5. + .5) * .2, vL.z); } if (mat == WOOD && vE.w > .01) uv = uv.yx; uv += hash22(floor(vP.xy * .02) + floor(vI.z * 37.)) * 3.; }
 #endif
 #ifdef INST
     if (uKind == 1 && mat >= BARKP && mat <= BARKS) uv += hash22(vec2(floor(vE.x * 255. + .5), floor(vI.z * 997.)));      // every limb takes its bark from another place of the sheet
 #endif
     if (mat == FOUNT) uv = vUV + vI.z * 9.;
-    bool step1 = mat == STEPM || mat == STEPPINK; if (uKind == 1 || step1 || mat == FOUNT) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(uv), dv = dFdy(uv); vec3 p2 = cross(dpy, N), p1 = cross(N, dpx); T = p2 * du.x + p1 * dv.x; B = p2 * du.y + p1 * dv.y; float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); T *= s; B *= s; }
+    bool step1 = mat == STEPM || mat == STEPPINK; if (uKind == 1 || step1 || mat == FOUNT || mat == WOOD) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(uv), dv = dFdy(uv); vec3 p2 = cross(dpy, N), p1 = cross(N, dpx); T = p2 * du.x + p1 * dv.x; B = p2 * du.y + p1 * dv.y; float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); T *= s; B *= s; }
     else if (abs(N.z) > .72) { T = normalize(vec3(1, 0, 0) - N * N.x); B = cross(N, T); if (N.z < 0.) B = -B; }
     else { T = normalize(vec3(-N.y, N.x, 0)); B = cross(N, T); }
 #ifndef INST
@@ -191,7 +191,8 @@ void main() {
 #endif
     if (mat == GLASS || mat == CURTAIN || mat == LITROOM) { shadeGlass(mat, N, V, dist, alb, rough, emit, ao); cls = 1.;
 #ifdef INST
-        vec2 tl = hash22(vec2(floor(vI.z * 4093.), step(vL.z, 0.) + 2. * step(vL.x, 0.) * step(1.1, vI.x))) - .5; if (dist < 40.) tl += (vec2(vnoise(vec2(vL.x, vL.z) * 2.3 + vI.z * 40.), vnoise(vec2(vL.x, vL.z) * 2.3 + 60.)) - .5) * .5 * (1. - dist / 40.); N = normalize(N + (T * tl.x + B * tl.y) * .022);      // no two sashes hang quite in line, and old panes are not quite flat
+        vec2 pn = vec2(1.1 < vI.x ? 2. : 1., 2.), q = vL.xz / max(vI.xy * 2., vec2(.1)) + .5; if (abs(vC.b * 255. - 77.) < .5) pn = max(floor(vC.rg * 255. + .5), pn); vec2 id = floor(q * pn), tl = hash22(id * 7.3 + floor(vI.z * 4093.)) - .5; if (dist < 90.) tl += (q * pn - id - .5) * (hash22(id + floor(vI.z * 977.)) - .5) * .8 * (1. - dist / 90.);
+        if (dist < 40.) tl += (vec2(vnoise(vL.xz * 2.3 + vI.z * 40.), vnoise(vL.xz * 2.3 + 60.)) - .5) * .5 * (1. - dist / 40.); N = normalize(N + (T * tl.x + B * tl.y) * (pn.x * pn.y > 2.5 ? .030 : .022) * sat(dot(N, V) * 10.));      // no two panes hang quite in line, and old glass is not quite flat
 #endif
     }
     else if (mat == CITYWALL) { shadeCityWall(N, V, T, B, uv, dist, tint, alb, rough, emit, ao, cls); }
@@ -206,7 +207,7 @@ void main() {
             float k = sat(dot(N, V)); emit = vec3(1., .64, .12) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
         else if (mat == LAMPGLOW) emit = vec3(1., .72, .42) * LAMPS * 330.;
         else if (mat == HEADLT) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (mat == TAILLT) emit = vec3(1., .05, .03) * LAMPS * 14.;
-        else if (mat == SIGNM) { emit = alb * (LAMPS * 60. + .002); }
+        else if (mat == SIGNM) { emit = alb * vec3(1., .82, .56) * (LAMPS * 52. + .002); }
         else if (mat == CARPAINT || mat == CARGLASS) { cls = 1.; if (mat == CARPAINT && !ONCAR) roadDust(gN, dist, alb, rough); } else if (mat == LEAFM && vE.x > .504) cls = 0.; else if (mat == LEAFM) { cls = 2. / 3.; if (tint.g > tint.r * .6) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (mat == FWATER) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (uProj[1][1] * uRes.y * .5), alb, N, rough); }
         else if (mat == WATERM) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd); }
@@ -332,7 +333,7 @@ void main() {
         if (mat == FOUNT) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (uProj[1][1] * uRes.y * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
     }
 #ifndef INST
-    if (vE.z < .002 && mat != CITYWALL) { emit = alb * (vec3(1., .77, .43) * (vE.x * vE.x * (1. + 7. * step(.99, vE.w)) * (2.6 + LAMPS * 680.)) + INTERIOR * vE.y * vE.y * .9 * vec3(.95, 1., 1.05)); ao = 0.; }   // rooms behind clear glass carry their own light
+    if (vE.z < .002 && mat != CITYWALL) { emit = alb * (vec3(1., .82, .58) * (vE.x * vE.x * (1. + 7. * step(.99, vE.w)) * (2.6 + LAMPS * 680.)) + INTERIOR * vE.y * vE.y * .9 * vec3(.95, 1., 1.05)); ao = 0.; }   // rooms behind clear glass carry their own light
 #endif
     bool coat = false;
 #ifdef INST
@@ -341,7 +342,7 @@ void main() {
     if (metal > .5) cls = 1. / 3.;
     // specular antialiasing from normal variance (Tokuyoshi and Kaplanyan)
     vec3 dx = dFdx(N), dy = dFdy(N); float var = .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
-    if (cls > .99) { if (coat) rough = rough < .25 ? .085 : rough; else if (rough < .1) rough = .05; }      // light.frag tells a pane (.05) from a clear coat (.085) by its roughness
+    if (cls > .99) { if (coat) rough = rough < .25 ? .085 : rough; else if (rough < .1) rough = mat == GLASS || mat == CURTAIN || mat == LITROOM ? min(rough, .06) : .02; }      // light.frag tells a pane (.02, up to .06 with a shade drawn) from a clear coat (.085) by its roughness
 #ifdef INST
     if (uCar > 0 && mat == CARGLASS && rough < .22) rough = .05;
 #endif

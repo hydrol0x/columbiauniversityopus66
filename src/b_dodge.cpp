@@ -173,7 +173,7 @@ void upperTrim(World& w, const Path& p) {
 }
 
 // ---- doors, lamps, posters, terrace ------------------------------------------------------
-const Tint MAHOG{40, 18, 21}, WOODB{112, 74, 54}, BLK{26, 26, 28};
+const Tint MAHOG{92, 38, 34}, WOODB{112, 74, 54}, BLK{26, 26, 28};
 float segZ(float x, float hw, float zs, float za) { float h = za - zs, R = (hw * hw + h * h) / (2 * h); return za - R + std::sqrt(std::max(0.f, R * R - x * x)); }
 // segmental-headed doorway in a wall that has a square opening up to za: spandrels, soffit, frame, fanlight and two glazed leaves
 void segDoor(Fc& F, float x, float hw, float z0, float zs, float za, float rev, Mat m, Tint t, Tint wood, float y, float zt, bool solidLow, float glow, int lit) {
@@ -183,7 +183,7 @@ void segDoor(Fc& F, float x, float hw, float z0, float zs, float za, float rev, 
     for (int k = 0; k < S; k++) { float a = -hw + 2 * hw * k / S, c = -hw + 2 * hw * (k + 1) / S, za0 = segZ(a, hw, zs, za), za1 = segZ(c, hw, zs, za); b.quad({x + a, yd, za0 - .12f}, {x + c, yd, za1 - .12f}, {x + c, yd, za1}, {x + a, yd, za0}, M_WOOD); }     // arched head of the frame
     { b.tint = {}; std::vector<vec3> p{{x - hw + J, yd + .06f, zt + .08f}, {x + hw - J, yd + .06f, zt + .08f}}; for (int k = 0; k <= S; k++) { float q = (hw - J) * (1 - 2.f * k / S); p.push_back({x + q, yd + .06f, segZ(q, hw, zs, za) - .05f}); } if (glow > 0) b.tint = {58, 44, 30}; b.poly(p, glow > 0 ? M_PAINT : M_GLASS); if (glow > 0) { b.tint = {}; b.sphere({x - .12f, yd + .02f, zt + .36f}, {.17f, .04f, .09f}, 12, M_LAMPGLOW); } }
     for (int e = -1; e <= 1; e += 2) { float x0 = e < 0 ? x - hw + J : x + .008f, x1 = e < 0 ? x - .008f : x + hw - J, z1 = zt - .08f, d0 = yd + .03f, d1 = yd + .09f, st = .11f, zl = z0 + (solidLow ? 1.02f : .30f); b.tint = wood; b.box({x0, d0, z0 + .01f}, {x0 + st, d1, z1}, M_WOOD, NOB | 16 | 32); b.box({x1 - st, d0, z0 + .01f}, {x1, d1, z1}, M_WOOD, NOB | 16 | 32); b.box({x0, d0, z1 - .15f}, {x1, d1, z1}, M_WOOD, NOB | 1 | 2 | 32); b.box({x0, d0, z0 + .01f}, {x1, d1, z0 + .30f}, M_WOOD, NOB | 1 | 2 | 16); b.box({x0, d0, z0 + .96f}, {x1, d1, z0 + 1.10f}, M_WOOD, NOB | 1 | 2); if (solidLow) b.quad({x0 + st, d1 - .02f, z0 + .3f}, {x1 - st, d1 - .02f, z0 + .3f}, {x1 - st, d1 - .02f, z0 + .96f}, {x0 + st, d1 - .02f, z0 + .96f}, M_WOOD);
-        { float pw = x1 - x0 - 2 * st, ph = z1 - .15f - zl; F.put("dg_pane", (x0 + x1) / 2, d1 - .02f, zl + ph / 2, pw, ph, {}, bare(int(x * 7) + e, lit)); } F.in(); b.box({x0 + .05f, d0 - .06f, z0 + 1.02f}, {x1 - .05f, d0 - .035f, z0 + 1.05f}, M_ALU, 0); }
+        { float pw = x1 - x0 - 2 * st, ph = z1 - .15f - zl; F.put("dg_pane", (x0 + x1) / 2, d1 - .02f, zl + ph / 2, pw, ph, {}, bare(int(x * 7) + e, lit)); if (lit > 0) F.w.commonRoom("dg_pane", 3, z0, 3.3f); } F.in(); b.box({x0 + .05f, d0 - .06f, z0 + 1.02f}, {x1 - .05f, d0 - .035f, z0 + 1.05f}, M_ALU, 0); }
     b.tint = {};
 }
 struct Sheet { float x, z; int a, b; };                                 // poster: place, two colours, layout

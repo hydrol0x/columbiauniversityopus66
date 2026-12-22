@@ -77,7 +77,7 @@ bool frostCover(float x, float y);           // lawns under white blankets on th
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
     MeshBuilder gl;                      // clear glass drawn over the lit picture: tint is what it lets through
-    std::vector<vec4> mirrorBox, mirrorTree;         // boxes seen reflected in that glass: low corner (w = top of the stone storeys), high corner
+    std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces; std::vector<GroundEdge> edges;
@@ -86,6 +86,8 @@ struct World {
     int addProto(Proto p) { int k = int(protos.size()); protoId[p.name] = k; protos.push_back(std::move(p)); inst.emplace_back(); return k; }
     void put(int id, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0);
     void put(const std::string& n, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0) { int k = proto(n); if (k >= 0) put(k, p, yaw, hw, hh, t, scale, seed, e0, e1); else fprintf(stderr, "no proto %s\n", n.c_str()); }
+    // the window put last with this kit part looks into a room it shares with its neighbours: kind 0 office, 1 library, 2 studio, 3 lobby (roomBehind in facade.glsl)
+    void commonRoom(const std::string& n, int kind, float floor, float high) { int k = proto(n); if (k < 0 || inst[size_t(k)].empty()) return; Inst& q = inst[size_t(k)].back(); q.ex[0] = uint8_t(kind + 1); q.ex[1] = uint8_t(clampf((q.p.z - floor) * 20 + .5f, 0, 255)); q.ex[2] = uint8_t(clampf(high * 20 + .5f, 0, 255)); }
     Building* byBin(int bin) { for (auto& b : bld) if (b.bin == bin) return &b; return nullptr; }
     Rng rng{42};
     float cityRadius = 1e9f;             // buildings beyond this distance from campus are skipped (web build)
