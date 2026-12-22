@@ -1,4 +1,4 @@
-// East side of the upper campus: Avery, Fayerweather, Schermerhorn's south front, St Paul's Chapel, Buell, Philosophy and Kent,
+// East side of the upper campus: Fayerweather, Schermerhorn's south front, St Paul's Chapel, Buell, Philosophy and Kent,
 // with the raised Avery-Fayerweather court. Levels and bay spacings were measured on the reference walk-through against
 // cameras fitted to the surveyed outlines (video seconds 288-336, 744-860, 900-928, 1208-1228).
 #include "world.h"
@@ -46,43 +46,11 @@ void rake(World& w, const Face& f, float xc, float hw, float z, float rise, floa
         if (dent) { int n = int(hw / .30f); for (int k = 0; k < n; k++) { vec3 c = e + (a - e) * ((k + .5f) / n); b.box({c.x - .07f, -proj * .8f, c.z + th * .22f}, {c.x + .07f, -proj * .4f, c.z + th * .46f}, m, 8); } } } off(w);
 }
 
-// painted timber windows drawn at full size: Avery's fanlit casements (and the same frame with glazed doors), Fayerweather's crossed ground-floor lights
+// painted timber window drawn at full size: Fayerweather's crossed ground-floor lights
 void hallWindowProtos(World& w) {
-    const Tint WH{226, 222, 208}; for (int d = 0; d < 2; d++) { MeshBuilder m; m.tint = WH; const float hw = 1.075f, zs = 3.70f, r = 1.075f, Y0 = -.05f, Y1 = .09f; auto bx = [&](float x0, float z0, float x1, float z1, float y0 = -.05f) { m.box({x0, y0, z0}, {x1, Y1, z1}, M_SASH, 8); };
-        m.quad({-hw, .06f, 0}, {hw, .06f, 0}, {hw, .06f, zs}, {-hw, .06f, zs}, M_GLASS); for (int k = 0; k < 16; k++) { float a = PI * k / 16, c = PI * (k + 1) / 16; m.tri({0, .06f, zs}, {r * std::cos(a), .06f, zs + r * std::sin(a)}, {r * std::cos(c), .06f, zs + r * std::sin(c)}, M_GLASS); for (float q : {0.f, .055f}) (void)q; vec3 A{r * std::cos(a), Y0, zs + r * std::sin(a)}, B{r * std::cos(c), Y0, zs + r * std::sin(c)}, A2{(r - .11f) * std::cos(a), Y0, zs + (r - .11f) * std::sin(a)}, B2{(r - .11f) * std::cos(c), Y0, zs + (r - .11f) * std::sin(c)}; m.quad(A2, A, B, B2, M_SASH); vec3 i0 = A2, i1 = B2; i0.y = i1.y = Y1; m.quad(i0, A2, B2, i1, M_SASH); }
-        for (int k = 1; k < 6; k++) { float a = PI * k / 6; m.frame({0, 0, zs + .06f}); m.tube({{.12f * std::cos(a), .02f, .12f * std::sin(a)}, {(r - .08f) * std::cos(a), .02f, (r - .08f) * std::sin(a) - .05f}}, .022f, 4, M_SASH); } m.frame({0, 0, 0}); m.sphere({0, .02f, zs + .06f}, {.14f, .05f, .13f}, 10, M_SASH, 0);
-        bx(-hw, zs - .10f, hw, zs + .07f, -.09f); bx(-hw, 0, -hw + .10f, zs); bx(hw - .10f, 0, hw, zs); bx(-.13f, 0, .13f, zs, -.08f); if (!d) { bx(-hw, 0, hw, .12f); for (int s = -1; s <= 1; s += 2) { float a = s < 0 ? -hw + .10f : .13f, b = s < 0 ? -.13f : hw - .10f; bx(a, 1.78f, b, 1.86f, -.02f); bx(a, 0, a + .05f, zs, -.02f); bx(b - .05f, 0, b, zs, -.02f); bx(a, .10f, b, .2f, -.02f); bx(a, zs - .18f, b, zs - .08f, -.02f); } }
-        else { bx(-hw, 2.18f, hw, 2.34f, -.08f); for (int s = -1; s <= 1; s += 2) { float a = s < 0 ? -hw + .10f : .03f, b = s < 0 ? -.03f : hw - .10f; bx(a, 0, a + .17f, 2.18f, -.03f); bx(b - .17f, 0, b, 2.18f, -.03f); bx(a, 0, b, .62f, -.03f); bx(a, 2.02f, b, 2.18f, -.03f); } }
-        Proto p; p.name = d ? "win_averydoor" : "win_avery"; p.radius = 3; p.dist[0] = 700; p.collide = true; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
+    const Tint WH{226, 222, 208};
     { MeshBuilder m; m.tint = WH; const float hw = .875f, h = 3.3f; m.quad({-hw, .06f, 0}, {hw, .06f, 0}, {hw, .06f, h}, {-hw, .06f, h}, M_GLASS); auto bx = [&](float x0, float z0, float x1, float z1, float y0) { m.box({x0, y0, z0}, {x1, .09f, z1}, M_SASH, 8); }; bx(-hw, 0, -hw + .10f, h, -.05f); bx(hw - .10f, 0, hw, h, -.05f); bx(-.12f, 0, .12f, h, -.05f); bx(-hw, h - .10f, hw, h, -.05f); bx(-hw, 0, hw, .12f, -.05f); bx(-hw, 1.44f, hw, 1.94f, -.06f); for (int s = -1; s <= 1; s += 2) { float a = s < 0 ? -hw + .10f : .12f, b = s < 0 ? -.12f : hw - .10f; for (float z : {.12f, 1.94f}) { bx(a, z + .60f, b, z + .65f, 0); bx(a, z, b, z + .05f, 0); bx(a, z + 1.21f, b, z + 1.27f, 0); bx(a, z, a + .05f, z + 1.27f, 0); bx(b - .05f, z, b, z + 1.27f, 0); bx((a + b) / 2 - .012f, z + .6f, (a + b) / 2 + .012f, z + 1.25f, .02f); } }
       Proto p; p.name = "win_fay"; p.radius = 2.4f; p.dist[0] = 700; p.collide = true; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
-}
-
-// ---- Avery Hall: 45.2 x 17.1 m, nine bays grouped 3 + 3 + 3, tall arched ground floor, paired studio windows under the eaves ----
-void avery(World& w) {
-    if (Building* b = w.byBin(1084460)) b->hero = true; const float E = 67.65f, zb = 43.f; Path P = rectPath(55.5f, 17.7f, 72.6f, 62.9f); std::vector<Face> F; faces({P.p, zb, E}, F);
-    for (size_t s = 0; s < 4; s++) {
-        const Face& f = F[s]; bool lng = f.len > 30; float m = f.len / 2; std::vector<float> c = lng ? std::vector<float>{-18.8f, -14.36f, -9.87f, -4.47f, 0, 4.47f, 9.87f, 14.36f, 18.8f} : std::vector<float>{-4.6f, 0, 4.6f}; bool po = s == 3;
-        FacadeSpec S; S.sash = SASHW; S.seedBase = 460; for (float x : c) S.centers.push_back(m + x); S.rows = levels(zb, {{47.95f, R(L, LS)}, {54.3f, R(B, BR, "", 3.6f, 5.6f, 48.0f, nullptr, true, .10f)}, {58.12f, R(B, BR, "win_dh", 1.43f, 2.76f, 55.05f, nullptr, false, .22f)}, {60.3f, R(B, BR)}, {62.95f, R(B, BR, "win_pair", 2.4f, 2.0f, 60.65f, nullptr, false, .32f)}, {66.15f, R(B, BR, "win_pair", 2.4f, 2.75f, 63.15f, nullptr, false, .32f)}, {E, R(L, LS)}});
-        S.mod = [&](const Face&, int r, int k, int, Row& q) { if (po && std::abs(k - 4) <= 1 && r == 2) q.win = nullptr; }; facade(w, f, S);
-        for (size_t k = 0; k < S.centers.size(); k++) {
-            float x = S.centers[k]; bool inP = po && std::abs(int(k) - 4) <= 1; const float zs = 51.8f; steppedArch(w, f, x, 48.0f, zs, {1.8f, 1.56f, 1.32f, 1.08f}, {.10f, .20f, .30f, .40f}, B, {222, 204, 204});
-            bool door = !po && s == 1 && (k == 3 || k == 5), blind = s == 2 && k != 1; if (blind) { on(w, f, BR); w.st.quad({x - 1.1f, .39f, 48.f}, {x + 1.1f, .39f, 48.f}, {x + 1.1f, .39f, 53.f}, {x - 1.1f, .39f, 53.f}, B); off(w); } else w.put(door || (inP && k == 4) ? "win_averydoor" : "win_avery", fp(f, x, .40f, 48.08f), f.yaw);
-            slab(w, f, x - 1.15f, x + 1.15f, 47.93f, 48.08f, -.02f);
-            if (!inP) { slab(w, f, x - 1.03f, x + 1.03f, 54.83f, 55.05f, .10f); on(w, f, LS); w.st.box({x - .15f, -.07f, 57.78f}, {x + .15f, .02f, 58.14f}, L, 8); w.st.box({x - .76f, -.055f, 58.52f}, {x + .76f, .02f, 59.12f}, L, 8); off(w); }
-            if (k + 1 < S.centers.size() && S.centers[k + 1] - x < 5.f && !(inP && k < 5)) { float u = (x + S.centers[k + 1]) / 2; on(w, f, LS); w.st.quad({u, -.05f, 58.50f}, {u + .48f, -.05f, 58.82f}, {u, -.05f, 59.14f}, {u - .48f, -.05f, 58.82f}, L); off(w); }
-            slab(w, f, x - 1.18f, x + 1.18f, 62.6f, 63.2f, -.14f, {214, 206, 178}); slab(w, f, x - 1.3f, x + 1.3f, 60.28f, 60.62f, .06f); slab(w, f, x - .13f, x + .13f, 60.6f, 66.1f, -.12f);
-        }
-        std::vector<float> pil; for (size_t k = 0; k + 1 < S.centers.size(); k++) if (S.centers[k + 1] - S.centers[k] < 5) pil.push_back((S.centers[k] + S.centers[k + 1]) / 2); for (float x : pil) pilaster(w, f, x, .66f, 60.3f, 66.2f, .16f); if (lng) { for (int q = -1; q <= 1; q += 2) { float x = m + q * 7.17f; strip(w, f, x - .56f, x + .56f, 47.95f, 59.3f, .53f, 0, 0); strip(w, f, x - .95f, x + .95f, 60.3f, 66.15f, 6.f, 0, 0, .16f); } }
-        strip(w, f, -.06f, 1.67f, 47.95f, 59.3f, .53f, 0, 0); strip(w, f, f.len - 1.67f, f.len + .06f, 47.95f, 59.3f, .53f, 0, 0); strip(w, f, -.06f, 1.67f, 60.3f, 66.15f, 6.f, 0, 0, .12f); strip(w, f, f.len - 1.67f, f.len + .06f, 60.3f, 66.15f, 6.f, 0, 0, .12f);
-        if (po) {      // west portico: four plain columns and matching antae, its entablature level with the frieze
-            on(w, f, LS); MeshBuilder& b = w.st; const float zf = 48.05f, zt = 58.12f, X = 6.22f, y0 = -2.65f, y1 = -1.4f; for (int k = 0; k < 4; k++) { float x = m - X + k * 2 * X / 3; b.column({x, -2.0f, zf}, zt - zf, .53f, 0, L, false, 28); b.box({x - .55f, -.32f, zf}, {x + .55f, .02f, zt}, L, 8 | 16 | 32); b.box({x - .62f, -.38f, zf}, {x + .62f, .02f, zf + .35f}, L, 8); b.box({x - .62f, -.38f, zt - .32f}, {x + .62f, .02f, zt}, L, 8); }
-            b.box({m - X - .62f, y0, zt}, {m + X + .62f, y1, 59.4f}, L, 32); for (int q = -1; q <= 1; q += 2) b.box({q < 0 ? m - X - .62f : m + X - .50f, y1, zt}, {q < 0 ? m - X + .50f : m + X + .62f, .02f, 59.4f}, L, 4 | 32); b.quad({m - X, 0, zt + .5f}, {m + X, 0, zt + .5f}, {m + X, y1, zt + .5f}, {m - X, y1, zt + .5f}, L);
-            b.box({m - X - .8f, -2.75f, 45.6f}, {m + X + .8f, .1f, zf}, M_GRANITE, 8 | 16); for (int k = 1; k < 9; k++) b.box({m - X + .9f, -2.75f - k * .33f, 45.6f}, {m + X - .9f, -2.6f, zf - k * .17f}, M_GRANITE, 8 | 16); for (int q = -1; q <= 1; q += 2) b.box({q < 0 ? m - X - .8f : m + X - .9f, -5.4f, 45.6f}, {q < 0 ? m - X + .9f : m + X + .8f, -2.7f, 47.2f}, M_GRANITE, 8 | 16); off(w);
-            Path q = facePath(f, {{m - X - .62f, 0}, {m - X - .62f, y0}, {m + X + .62f, y0}, {m + X + .62f, 0}}); band(w, q, zt, .32f, .07f, L, LS); cornice(w, q, 60.3f, .95f, .75f, L, LS, CO_DENTIL); on(w, f, {}); b.quad({m - X - 1.3f, y0 - .7f, 60.32f}, {m + X + 1.3f, y0 - .7f, 60.32f}, {m + X + 1.3f, .05f, 60.42f}, {m - X - 1.3f, .05f, 60.42f}, M_COPPER); off(w); text3d(w, "txt_avery", fp(f, m, y0 - .02f, 58.95f), f.yaw); light(w, fp(f, m, -1.1f, 53.5f), 1500, 12);
-        }
-    }
-    band(w, P, 47.75f, .30f, .12f, L, LS); band(w, P, 46.3f, .22f, .14f, L, LSD); band(w, P, 58.12f, .30f, .10f, L, LS); cornice(w, P, 60.3f, .85f, .5f, L, LS, CO_DENTIL); roof(w, P, E, 1.5f, 7.6f, 4.2f); chimney(w, 64, 22, 69, 74, .5f, 1.1f);
 }
 
 // ---- Fayerweather Hall: two bays, entrance, three bays, entrance, two bays; stone frontispieces rise through every floor ----
@@ -281,4 +249,4 @@ void lowPilasters(World& w) {
 }
 }  // namespace
 void chapelGrounds(World& w);      // planting and furniture, area_chapelcourt_grounds.cpp
-void chapelCourt(World& w) { hallWindowProtos(w); avery(w); fayerweather(w); schermerhorn(w); philosophy(w); kent(w); chapel(w); buell(w); lowPilasters(w); chapelGrounds(w); }
+void chapelCourt(World& w) { hallWindowProtos(w); fayerweather(w); schermerhorn(w); philosophy(w); kent(w); chapel(w); buell(w); lowPilasters(w); chapelGrounds(w); }
