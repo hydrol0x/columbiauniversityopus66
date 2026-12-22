@@ -150,8 +150,8 @@ add("limestone", "south", R(-96, -149.8, -78.6, -144.8)); add("limestone", "sout
 add("brick", "south", R(-76.5, -167, -70.4, -163)); add("ivy", "south", R(-73, -147.4, -56.8, -144.6))
 # Hamilton side
 add("lawn", "south", R(50.6, -188.4, 74.6, -144.4)); add("lawn", "south", R(50.6, -207.8, 74.6, -193))
-add("limestone", "south", R(77.6, -153, 88.8, -144.6)); add("ivy", "south", R(79.4, -183.4, 97, -153))
-add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -230, 97, -199))
+add("limestone", "south", R(77.6, -153, 88.8, -144.6)); add("ivy", "south", R(79.4, -183.4, 92.9, -153))
+add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -224, 92.9, -199))
 add("bluestone", "south", R(85, -226, 95, -206))
 add("lawn", "south", R(58.6, -225, 73, -215)); add("ivy", "south", R(51, -211.4, 74.6, -208.6))
 add("ivy", "south", R(99, -174, 103.8, -158)); add("ivy", "south", R(99, -225, 103.8, -208.6))
