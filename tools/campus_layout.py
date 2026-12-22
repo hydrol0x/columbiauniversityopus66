@@ -491,6 +491,8 @@ for x, y, h in ((-45, 139.6, .8), (-47.4, 140.2, .6), (-49, 144, .7), (-44.2, 14
 hedge([[-13.0, 45.2], [-13.0, 59.6]], 1.1, .75); hedge([[12.5, 44.4], [12.5, 59.6]], 1.1, .75); hedge([[18.6, 46.5], [19.9, 46.5]], 1.3, 1.05); hedge([[-20.5, 46.5], [-19.2, 46.5]], 1.3, 1.05)
 TREES += [(11.9, -199.4, 4, "Dogwood"), (-13.4, -199.4, 4, "Dogwood"), (28.4, -209.3, 3, "Dogwood"), (-28.6, -209.3, 3, "Dogwood")]      # small bare trees before the library windows
 add("ivy", "south", R(40, -214.9, 44.2, -210.9))      # the bed at the library's corner runs on to the end of the walk
+# a 20 inch oak on the Broadway median that the city survey of 2024 still lists, but where the film (2310, 2312) shows no trunk
+STREET_GONE = [(-139.2, 8.88)]
 for x, y in [t[:2] for t in TREES] + [c[:2] for c in CONIFERS]:      # no tree grows out of paving: where a trunk meets it, an open pit of earth
     top = [(s, z) for s, z, g in S if g.intersects(R(x - .05, y - .05, x + .05, y + .05))][-1:]
     if top and top[0][0] not in ("lawn", "ivy", "mulch", "gravel"): add("mulch", top[0][1], R(x - .8, y - .8, x + .8, y + .8))

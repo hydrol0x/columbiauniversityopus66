@@ -295,10 +295,11 @@ ct = [(x, y) for x, y, *_ in C.TREES]
 for x, y, d, sp in C.TREES: F["trees"].append([round(x, 2), round(y, 2), d, sp, round(zcampus(x, y), 2)])
 n0 = len(F["trees"])
 for g in (streetcut, bf, road_, DET): shapely.prepare(g)
-for f in load("forestry_trees"):
+for f in sorted(load("forestry_trees"), key=lambda f: f["properties"].get("updateddate") or "", reverse=True):      # latest entry first
     p = f["properties"]; g = f.get("geometry") or p.get("location"); x, y = ll2loc(*g["coordinates"][:2])
-    if not DET.contains(Point(x, y)) or "Stump" in (p.get("tpstructure") or "") or "Dead" in (p.get("tpcondition") or ""): continue
+    if not DET.contains(Point(x, y)) or any(q in (p.get("tpstructure") or "") for q in ("Stump", "Retired")) or "Dead" in (p.get("tpcondition") or ""): continue
     if streetcut.contains(Point(x, y)) or bf.contains(Point(x, y)) or road_.contains(Point(x, y)): continue
+    if any(math.hypot(x - a, y - b) < .6 for a, b in C.STREET_GONE + [t[:2] for t in F["trees"][n0:]]): continue      # not in the film, or entered twice
     d = float(p.get("dbh") or 6)
     F["trees"].append([round(x, 2), round(y, 2), min(d, 60), sp_(p.get("genusspecies")), round(H(x, y) + .12, 2)])
 print("trees", n0, len(F["trees"]))
