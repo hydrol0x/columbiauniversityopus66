@@ -208,7 +208,7 @@ def blocks(i, name, src, T, depth, sat, con, even, gain=1., z=4096):
     """a scanned wall as it is, evened"""
     c, H, r = lin(rd(src, "basecolor", N)), integrate(rd(src, "normal", N), N / 5), rd(src, "roughness", N); h = rd(src, "displacement", N); lc = np.log(np.maximum(c, 1e-3)); lc = lc - blurw(lc @ LUM, even)[..., None]; lc = lc - lc.mean((0, 1)); mm = T / N; H = H * mm * gain
     H = H - blurw(H, N / 14); hi = np.percentile(H, 97); return save(i, name, np.exp(mono(lc, sat) * con), np.clip(H - hi, -depth, 0), .85 + .6 * (r - r.mean()), mm, depth, nk=.9, soft=.5, qc=88, qn=84)
-CHAR = (.50, .90, .89)                                                 # over-burnt: charcoal, close to grey
+CHAR = (.55, .87, .92)                                                 # over-burnt: charcoal, close to grey
 BURNT = [(.36, .32, (1.15, .92, .97), 0.), (.32, .24, (.98, .98, 1.14), -.06), (.26, .20, (.90, .93, .93), 0.), (.06, .24, CHAR, -.16)]      # crimson, purple, maroon, charcoal: the hard-burnt brick of the halls
 HARD = ["th_red_brick_003", "acg_bricks_059", "acg_bricks_051", "th_red_brick_003"]; HUE = (.20, -.15, -.50)
 # Sizes: courses and pairs were counted on glass plates of 1900 to 1906 (Fayerweather: 64.1 mm a course, 296 mm a pair) and on the walk-through (Avery 61 and 293 mm; the chapel about 70 mm with thick beds)
