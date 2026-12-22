@@ -53,7 +53,7 @@ def carving(lods=(1500, 420, 70)):
 def oval(G, c, rx, rz, w, y, dy, k=.012): G.apply((c[0] - rx - w, y - dy, c[1] - rz - w), (c[0] + rx + w, 0, c[1] + rz + w), k, lambda P: np.maximum(np.abs(np.sqrt(((P[0] - c[0]) / rx) ** 2 + ((P[2] - c[1]) / rz) ** 2) - 1) * min(rx, rz) - w, np.abs(P[1] - (y + 0)) - dy) - .012)
 def rolled(G, c, r, y0, y1, turns=1.5, ph=0., sg=1, w=.030):
     """end of a scroll seen from the front: a drum with a raised spiral"""
-    G.tube([(c[0], y0, c[1]), (c[0], y1, c[1])], r * .92, .01); t = np.linspace(0, 1, 26); q = r * (1 - t) ** .85 + r * .10; g = math.radians(ph) + sg * t * turns * 2 * PI; G.tube(np.stack([c[0] + q * np.cos(g), y1 - .03 * t - .005, c[1] + q * np.sin(g)], 1), w * (1 - .35 * t), .004)
+    m, h = (y0 + y1) / 2, abs(y1 - y0) / 2; G.apply((c[0] - r - .02, y1 - .02, c[1] - r - .02), (c[0] + r + .02, y0 + .02, c[1] + r + .02), .008, lambda P: np.maximum(np.hypot(P[0] - c[0], P[2] - c[1]) - r * .95, np.abs(P[1] - m) - h)); t = np.linspace(0, 1, 26); q = r * (1 - t) ** .85 + r * .10; g = math.radians(ph) + sg * t * turns * 2 * PI; G.tube(np.stack([c[0] + q * np.cos(g), y1 - .03 * t - .005, c[1] + q * np.sin(g)], 1), w * (1 - .35 * t), .004)
 def shield(tris=(3600, 900, 150)):
     G = Grid((-.98, -.46, -.02), (.98, .02, 2.18), .0125); m = L(); z = 1.58
     G.ell((0, -.05, z), (.60, .13, .47), .02); oval(G, (0, z), .55, .425, .055, -.10, .10); G.ell((0, -.13, z), (.465, .115, .335), .008)

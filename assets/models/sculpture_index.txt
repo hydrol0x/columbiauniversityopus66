@@ -27,3 +27,11 @@ tightrope_walker
 keck_letters
 keck_science
 antefix_copper
+h96_carving
+h96_shield
+h96_lunette
+h96_crest
+h96_acro
+h96_doric
+h96_console
+h96_boss
