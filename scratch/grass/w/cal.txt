@@ -1,0 +1,4 @@
+A_overcast overcast -30 -185 1.6 90 -14 62
+A_golden golden -30 -185 1.6 90 -14 62
+A_dusk dusk -30 -185 1.6 90 -14 62
+A_summer summer -30 -185 1.6 90 -14 62

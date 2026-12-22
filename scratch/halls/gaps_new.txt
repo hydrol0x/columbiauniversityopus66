@@ -1,0 +1,150 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 200 buildings, 761k triangles
+streets: 378 lamps, 43 junctions
+planting: 172 mulch rings
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+vehicles: 2913 parked, 347 under way
+no proto dry_crab2
+median: 77 shrubs
+broadway: 368 shrubs in the median
+lawns: 3417 fallen leaves
+trees: 4375 placed, 55k triangles per detailed tree, 1.1s
+planting: 11266 drifts of leaves
+winter: 139 lengths of film round the hedges
+hedges: 2215 lengths
+shrubs: 1158 asked for by species
+world built in 3.6s
+gaps: looking down on 3933223 triangles
+1082164  open to the ground 658.5 m2, more than 4 m below the survey 0 m2  Pulitzer Hall
+1082165  open to the ground 188.4 m2, more than 4 m below the survey 0 m2  Butler Library
+1056058  open to the ground 142.6 m2, more than 4 m below the survey 0 m2  
+1076680  open to the ground 142.3 m2, more than 4 m below the survey 20 m2  Jerome Greene Hall
+1083644  open to the ground 140.2 m2, more than 4 m below the survey 0 m2  Thompson
+1088705  open to the ground 64.3 m2, more than 4 m below the survey 0 m2  Thorndike
+1084473  open to the ground 59.7 m2, more than 4 m below the survey 0 m2  University Hall
+1088703  open to the ground 44.8 m2, more than 4 m below the survey 7 m2  Russell
+1084464  open to the ground 44.8 m2, more than 4 m below the survey 0 m2  Saint Paul's Chapel
+1084468  open to the ground 44.0 m2, more than 4 m below the survey 426 m2  Havemeyer Hall
+1089234  open to the ground 37.3 m2, more than 4 m below the survey 73 m2  Fairchild Hall
+1082351  open to the ground 35.7 m2, more than 4 m below the survey 0 m2  Barnard Hall
+1059496  open to the ground 31.7 m2, more than 4 m below the survey 49 m2  Casa Italiana
+1057007  open to the ground 30.7 m2, more than 4 m below the survey 0 m2  
+1057373  open to the ground 29.6 m2, more than 4 m below the survey 0 m2  
+1059512  open to the ground 27.6 m2, more than 4 m below the survey 0 m2  
+1056057  open to the ground 27.2 m2, more than 4 m below the survey 0 m2  
+1057015  open to the ground 25.7 m2, more than 4 m below the survey 0 m2  
+1056993  open to the ground 24.8 m2, more than 4 m below the survey 0 m2  Wenonah
+1088702  open to the ground 23.8 m2, more than 4 m below the survey 0 m2  Macy
+1059497  open to the ground 22.6 m2, more than 4 m below the survey 0 m2  
+1059646  open to the ground 21.7 m2, more than 4 m below the survey 0 m2  Horace Mann
+1059817  open to the ground 21.1 m2, more than 4 m below the survey 0 m2  
+1059652  open to the ground 20.8 m2, more than 4 m below the survey 0 m2  
+1059519  open to the ground 20.8 m2, more than 4 m below the survey 0 m2  
+1084475  open to the ground 20.7 m2, more than 4 m below the survey 7 m2  Computer Science
+1057014  open to the ground 18.2 m2, more than 4 m below the survey 0 m2  
+1059826  open to the ground 16.1 m2, more than 4 m below the survey 0 m2  
+1056992  open to the ground 15.9 m2, more than 4 m below the survey 0 m2  
+1059651  open to the ground 15.8 m2, more than 4 m below the survey 0 m2  
+1084458  open to the ground 15.5 m2, more than 4 m below the survey 230 m2  Philosophy Hall
+1056050  open to the ground 15.5 m2, more than 4 m below the survey 0 m2  The Colonial
+1056049  open to the ground 15.3 m2, more than 4 m below the survey 0 m2  The Munroe
+1057022  open to the ground 14.9 m2, more than 4 m below the survey 0 m2  
+1056048  open to the ground 14.9 m2, more than 4 m below the survey 0 m2  The Cragsmour
+1057029  open to the ground 14.7 m2, more than 4 m below the survey 0 m2  
+1057021  open to the ground 14.6 m2, more than 4 m below the survey 0 m2  
+1057367  open to the ground 14.2 m2, more than 4 m below the survey 0 m2  Broadway Presbyterian Church
+1059517  open to the ground 14.1 m2, more than 4 m below the survey 0 m2  
+1059653  open to the ground 13.9 m2, more than 4 m below the survey 0 m2  
+1056037  open to the ground 13.7 m2, more than 4 m below the survey 0 m2  
+1057008  open to the ground 13.6 m2, more than 4 m below the survey 0 m2  
+1057028  open to the ground 13.2 m2, more than 4 m below the survey 0 m2  
+1059504  open to the ground 13.2 m2, more than 4 m below the survey 0 m2  
+1056051  open to the ground 13.0 m2, more than 4 m below the survey 0 m2  Park Court
+1059824  open to the ground 12.8 m2, more than 4 m below the survey 0 m2  47 Claremont
+1059832  open to the ground 12.5 m2, more than 4 m below the survey 0 m2  The Brookfield
+1084457  open to the ground 11.8 m2, more than 4 m below the survey 0 m2  Dodge Hall
+1059657  open to the ground 11.6 m2, more than 4 m below the survey 0 m2  
+1059518  open to the ground 11.2 m2, more than 4 m below the survey 0 m2  
+1059499  open to the ground 11.2 m2, more than 4 m below the survey 0 m2  
+1057034  open to the ground 11.2 m2, more than 4 m below the survey 0 m2  
+1057033  open to the ground 11.0 m2, more than 4 m below the survey 0 m2  Ruggles Hall
+1059819  open to the ground 10.6 m2, more than 4 m below the survey 0 m2  
+1056990  open to the ground 10.4 m2, more than 4 m below the survey 0 m2  
+1057365  open to the ground 10.1 m2, more than 4 m below the survey 0 m2  
+1057366  open to the ground 10.0 m2, more than 4 m below the survey 0 m2  
+1081792  open to the ground 9.6 m2, more than 4 m below the survey 0 m2  Riverside Church
+1082159  open to the ground 9.4 m2, more than 4 m below the survey 0 m2  Kent Hall
+1084476  open to the ground 9.0 m2, more than 4 m below the survey 0 m2  Schapiro Center (CEPSR)
+1056995  open to the ground 8.8 m2, more than 4 m below the survey 0 m2  St John
+1059647  open to the ground 8.8 m2, more than 4 m below the survey 0 m2  Whittier
+1057000  open to the ground 8.5 m2, more than 4 m below the survey 0 m2  The Stamford
+1059655  open to the ground 8.1 m2, more than 4 m below the survey 0 m2  Bancroft Hall
+1059821  open to the ground 7.8 m2, more than 4 m below the survey 0 m2  
+1056994  open to the ground 7.8 m2, more than 4 m below the survey 0 m2  Campolyn
+1057035  open to the ground 7.7 m2, more than 4 m below the survey 0 m2  
+1059516  open to the ground 7.5 m2, more than 4 m below the survey 0 m2  
+1056055  open to the ground 7.4 m2, more than 4 m below the survey 0 m2  
+1057005  open to the ground 7.4 m2, more than 4 m below the survey 0 m2  
+1084846  open to the ground 7.1 m2, more than 4 m below the survey 48 m2  
+1057385  open to the ground 6.7 m2, more than 4 m below the survey 0 m2  
+1057369  open to the ground 6.7 m2, more than 4 m below the survey 0 m2  
+1057001  open to the ground 6.6 m2, more than 4 m below the survey 0 m2  The Arlington
+1059822  open to the ground 6.4 m2, more than 4 m below the survey 0 m2  
+1057356  open to the ground 6.2 m2, more than 4 m below the survey 0 m2  Revere Hall
+1059500  open to the ground 5.9 m2, more than 4 m below the survey 0 m2  
+1057371  open to the ground 5.8 m2, more than 4 m below the survey 0 m2  
+1059656  open to the ground 5.7 m2, more than 4 m below the survey 0 m2  
+1057372  open to the ground 5.6 m2, more than 4 m below the survey 0 m2  
+1059502  open to the ground 5.4 m2, more than 4 m below the survey 0 m2  
+1059825  open to the ground 5.4 m2, more than 4 m below the survey 0 m2  Elliott Hall
+1057004  open to the ground 5.4 m2, more than 4 m below the survey 0 m2  
+1059503  open to the ground 5.3 m2, more than 4 m below the survey 0 m2  
+1084472  open to the ground 5.0 m2, more than 4 m below the survey 439 m2  Low Memorial Library
+1084460  open to the ground 4.8 m2, more than 4 m below the survey 0 m2  Avery Hall
+1057030  open to the ground 4.4 m2, more than 4 m below the survey 0 m2  
+1084477  open to the ground 4.0 m2, more than 4 m below the survey 2 m2  Northwest Corner Building
+1079204  open to the ground 3.9 m2, more than 4 m below the survey 0 m2  Helen Reid Hall
+1057384  open to the ground 3.8 m2, more than 4 m below the survey 0 m2  
+1084032  open to the ground 3.8 m2, more than 4 m below the survey 0 m2  
+1084461  open to the ground 3.7 m2, more than 4 m below the survey 0 m2  Schermerhorn Hall
+1059836  open to the ground 3.7 m2, more than 4 m below the survey 0 m2  Knox Hall
+1057383  open to the ground 3.7 m2, more than 4 m below the survey 0 m2  Casa Hispánica
+1085710  open to the ground 3.4 m2, more than 4 m below the survey 0 m2  William and June Warren Hall
+1088704  open to the ground 3.3 m2, more than 4 m below the survey 0 m2  Zankel
+1059831  open to the ground 3.0 m2, more than 4 m below the survey 0 m2  
+1057368  open to the ground 2.9 m2, more than 4 m below the survey 0 m2  
+1059511  open to the ground 2.8 m2, more than 4 m below the survey 0 m2  
+1087901  open to the ground 2.6 m2, more than 4 m below the survey 0 m2  School of Social Work
+1057370  open to the ground 2.6 m2, more than 4 m below the survey 0 m2  
+1057388  open to tgaps: 6799 lids written
+he ground 2.5 m2, more than 4 m below the survey 0 m2  The Luxor
+1084469  open to the ground 2.2 m2, more than 4 m below the survey 2 m2  Chandler Hall
+1056038  open to the ground 2.1 m2, more than 4 m below the survey 0 m2  
+1059820  open to the ground 2.0 m2, more than 4 m below the survey 0 m2  Peter Minuit
+1089760  open to the ground 2.0 m2, more than 4 m below the survey 0 m2  
+1057036  open to the ground 1.9 m2, more than 4 m below the survey 0 m2  
+1057381  open to the ground 1.8 m2, more than 4 m below the survey 0 m2  
+1056054  open to the ground 1.8 m2, more than 4 m below the survey 0 m2  
+1059833  open to the ground 1.7 m2, more than 4 m below the survey 0 m2  
+1059501  open to the ground 1.6 m2, more than 4 m below the survey 0 m2  
+1059510  open to the ground 1.5 m2, more than 4 m below the survey 0 m2  
+1057378  open to the ground 1.3 m2, more than 4 m below the survey 0 m2  
+1057387  open to the ground 1.2 m2, more than 4 m below the survey 0 m2  
+1057006  open to the ground 1.1 m2, more than 4 m below the survey 0 m2  
+0  open to the ground 1.0 m2, more than 4 m below the survey 0 m2  
+1084474  open to the ground 1.0 m2, more than 4 m below the survey 6 m2  Mudd Hall
+1056999  open to the ground 1.0 m2, more than 4 m below the survey 0 m2  FDNY Engine 47
+1082163  open to the ground 0.9 m2, more than 4 m below the survey 0 m2  Furnald Hall
+1084466  open to the ground 0.8 m2, more than 4 m below the survey 1 m2  Earl Hall
+1057018  open to the ground 0.8 m2, more than 4 m below the survey 0 m2  Broadway Residence Hall
+1056996  open to the ground 0.8 m2, more than 4 m below the survey 0 m2  San Marino
+1059828  open to the ground 0.7 m2, more than 4 m below the survey 0 m2  
+1059649  open to the ground 0.7 m2, more than 4 m below the survey 0 m2  
+1057003  open to the ground 0.7 m2, more than 4 m below the survey 0 m2  
+1056036  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  
+1059830  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  Oxford Hall
+1084467  open to the ground 0.4 m2, more than 4 m below the survey 275 m2  Mathematics
+1082166  open to the ground 0.0 m2, more than 4 m below the survey 189 m2  Alfred Lerner Hall
+1084465  open to the ground 0.0 m2, more than 4 m below the survey 213 m2  Lewisohn Hall
+1057391  open to the ground 0.0 m2, more than 4 m below the survey 137 m2  General Grant National Memorial

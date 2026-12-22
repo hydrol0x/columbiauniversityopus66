@@ -1,0 +1,10 @@
+== d6: 203488 blocks in 94 frames
+class colour, mean dE of medians: 4.88
+frame brightness, ours-film: mean 2.1 sd 12.6 codes; block dE median 7.86
+luma percentiles film [ 16.  38.  51.  71.  94. 119. 140. 158.]  ours [ 20.  38.  51.  71.  96. 122. 139. 158.]
+by distance, film/ours   0-10 m: p5 39/39 sd 35/35 | 10-25 m: p5 42/42 sd 34/34 | 25-60 m: p5 33/31 sd 34/34 | 60-120 m: p5 39/48 sd 35/32 | 120-400 m: p5 44/48 sd 35/33
+far things by nearness to the sky, ours-film  2-12 px: 2.3 | 12-30 px: 5.2 | 30-80 px: 1.2 | 80-201 px: -2.8
+where the film is under 25: film 16 ours 30;  over 150: film 160 ours 144
+chroma (max-min) median film 18.9 ours 16.1;  p90 38 / 34
+local contrast 24 px: film 22.9 ours 22.5; fine detail film 9.01 ours 10.63
+sky 0-1020 film [250. 250. 250.] ours [238. 254. 254.]  sky 1020-1420 film [192. 241. 249.] ours [199. 242. 249.]  sky 1420-2020 film [213. 223. 246.] ours [205. 234. 247.]  

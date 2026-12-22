@@ -1,0 +1,30 @@
+f='/home/user/columbiauniversityopus66/.claude/worktrees/agent-a7f067ec539eee886/src/b_johnjay.cpp'; s=open(f).read()
+def r(a,b):
+    global s
+    assert s.count(a)>=1,(a[:80],s.count(a)); s=s.replace(a,b)
+r("""// 1528, 1532, 1610 to 1622 and 1662 to 1670 seconds; the two street sides repeat what the campus sides show.""","""// 1528, 1532, 1610 to 1622 and 1662 to 1670 seconds; those of the Amsterdam Avenue end and of the 114th Street side in a photograph of
+// the corner (Library of Congress 23616, January 2026). The middle of the 114th Street front with its door is a guess.""")
+r("WW = 1.06f, WH2 = 1.86f","WW = 1.12f, WH2 = 1.76f"); r("ZS1 = 49.55f","ZS1 = 49.55f")
+# sashes: one light over one, cap with small ears
+r("// hung sash of six over six lights in a broad white frame, with a flat cap over it and a thin sill; shade: drawn blind behind the pane, which\n// is how most of them look in the footage (pale and blank, only the meeting rail shows)","// hung sash, one light over one, in a broad white frame with a flat cap over it and a thin sill; shade: drawn blind behind the pane, which\n// is how most of them look in the footage (pale and blank, only the meeting rail shows)")
+a=s.index("            if (shade) continue; for (int n = 1; n < 3; n++)"); b=s.index("om + .011f}, y0 + .012f, y0 + .035f, F, true, false); }",a)+len("om + .011f}, y0 + .012f, y0 + .035f, F, true, false); }")
+s=s[:a]+"        }"+s[b:]
+r("if (cap) { bar({-1, -.035f}, {1, .035f}, {1, -.02f}, {1, .075f}, -.16f, .02f, true);","if (cap) { q.tint = {224, 220, 214}; bar({-1, -.03f}, {1, .03f}, {1, -.02f}, {1, .06f}, -.15f, .02f, true); bar({-1, -.08f}, {1, .08f}, {1, .06f}, {1, .10f}, -.19f, .02f, true); q.tint = {};")
+# dining windows: fan bars and a higher rail
+r("bar(a, b, {-1, .92f}, {-1, 1.02f}, -.03f, .05f, true);","bar(a, b, {-1, 1.36f}, {-1, 1.44f}, -.03f, .05f, true);")
+r("q.spring(0); q.ring(1, -.07f, 0, -.05f, .08f, F, S, e); size_t g0","q.spring(0); q.ring(1, -.07f, 0, -.05f, .08f, F, S, e); if (e) { q.ring(.24f, -.02f, .02f, -.005f, .03f, F, S / 2, false); for (int n = 1; n < 6; n++) q.spoke(PI * n / 6, .24f, .96f, .014f, -.004f, F); } size_t g0")
+# mezzanine: plain window with a stone apron down to the belt
+a=s.index("    {   Kt k[2]; for (int l = 0; l < 2; l++) { Kt& q = k[l]; for (int s = -1; s <= 1; s += 2) q.bx({float(s), s > 0 ? 0.f : -.16f}"); b=s.index("\n",a)
+s=s[:a]+"""    {   Kt k[1]; Kt& q = k[0]; q.bx({-1, 0}, {1, 0}, {-1, -.60f}, {-1, -.06f}, -.05f, .02f, L, false); q.bx({-1, -.05f}, {1, .05f}, {-1, -.06f}, {-1, .01f}, -.10f, .02f, L); addKit(w, "jj_apron", k, 1, 900, 0, 0); }      // stone panel under the mezzanine windows, standing on the belt
+    {   Kt k[2]; for (int l = 0; l < 2; l++) { Kt& q = k[l]; q.inst = false; auto X = [](float a) { return Pt{0, a}; }; q.tint = {214, 212, 204}; q.bx(X(-.38f), X(.38f), X(-.21f), X(.21f), -.34f, .05f, M_ALU); q.tint = {70, 72, 72}; q.fc(X(-.33f), X(.33f), X(-.16f), X(.16f), -.345f, M_IRON); if (!l) { q.tint = {190, 188, 182}; for (int n = 1; n < 8; n++) q.fc(X(-.33f), X(.33f), X(-.16f + n * .04f - .008f), X(-.16f + n * .04f + .008f), -.35f, M_ALU); q.fc(X(-.02f), X(.02f), X(-.16f), X(.16f), -.352f, M_ALU); } } addKit(w, "jj_ac", k, 2, 40, 300, 0); }      // air conditioner in the top light
+    {   MeshBuilder m[2]; for (int l = 0; l < 2; l++) { MeshBuilder& b = m[l]; const float hw = 1.12f, d = .40f, h = 2.0f, r = l ? .012f : .009f; b.tint = {66, 66, 68}; for (float z : {0.f, .12f, h - .16f, h - .03f}) { b.box({-hw, -d, z}, {hw, -d + .03f, z + .03f}, M_IRON); for (int s = -1; s <= 1; s += 2) b.box({s * hw - .015f, -d, z}, {s * hw + .015f, .02f, z + .03f}, M_IRON); }
+            int n = l ? 10 : 15; for (int k = 0; k <= n; k++) { float x = -hw + 2 * hw * k / n; b.box({x - r, -d + .006f, 0}, {x + r, -d + .006f + 2 * r, h}, M_IRON, 16 | 32); } for (int s = -1; s <= 1; s += 2) for (int k = 1; k < 3; k++) b.box({s * hw - r, -d + k * .14f, 0}, {s * hw + r, -d + k * .14f + 2 * r, h}, M_IRON, 16 | 32); }
+        Proto p; p.name = "jj_guard"; p.nlod = 2; p.dist[0] = 40; p.dist[1] = 500; p.radius = 2.4f; for (int l = 0; l < 2; l++) { p.lod[l].v = m[l].v; p.lod[l].i = m[l].i; } w.addProto(std::move(p)); }      // window guard on the avenue"""+s[b:]
+r('if (mezz) w.put("jj_mezz", fp(f, x, 0, 48.36f), f.yaw, WW / 2, .67f, T);','if (mezz) { w.put("jj_apron", fp(f, x, 0, 48.70f), f.yaw, WW / 2, .82f, T); if (s.ac) w.put("jj_ac", fp(f, x + .05f * (int(hash2(id, int(k))) % 3), .10f, 49.31f), f.yaw); } if (s.drop && k == s.c.size() / 2) w.put("jj_drop", fp(f, x, 0, Z1 + H - WH2 / 2 - .07f), f.yaw, 0, 0, T);')
+r('br("jj_low", WW, 1.34f, 48.36f)','br("jj_low", WW, 1.64f, 48.70f)')
+r("int dark = -1; };","int dark = -1; bool ac = false, drop = false; };"); r("(s.dark == k ? 12u : 86u)","(s.dark == k ? 6u : s.dark < 0 ? 55u : 90u)")
+r("const std::vector<Prof> st1{{0, 0}, {.06f, 0}, {.085f, .05f}, {.085f, .24f}, {.05f, .30f}, {0, .32f}};","const std::vector<Prof> st1{{0, 0}, {.05f, 0}, {.05f, .33f}, {.07f, .35f}, {.07f, .39f}, {0, .42f}};")
+# sides
+r("auto end = [&](vec2 a, vec2 c) { Side s; s.f = mk(a, c, ZL); float m = s.f.len / 2; for (int k = -2; k <= 2; k++) s.c.push_back(m + k * 2.25f); s.ew0 = s.ew1 = .80f; tower(w, s, ZL, true); }; end(A7, A0); end(A5, A6);","auto end = [&](vec2 a, vec2 c, int n, float d) { Side s; s.f = mk(a, c, ZL); float m = s.f.len / 2; for (int k = 0; k < n; k++) s.c.push_back(m + (k - (n - 1) * .5f) * d); s.ew0 = s.ew1 = n == 4 ? 1.02f : .80f; s.ac = true; tower(w, s, ZL, true); }; end(A7, A0, 5, 2.25f); end(A5, A6, 4, 2.60f);")
+r("auto wing = [&](vec2 a, vec2 c) { Side s; s.f = mk(a, c, ZL); float m = s.f.len / 2; for (int k = -1; k <= 1; k++) s.c.push_back(m + k * 2.42f); s.ew0 = s.ew1 = 1.05f; s.balc = {m}; tower(w, s, ZL, true); }; wing(A0, A1); wing(A4, A5);","auto wing = [&](vec2 a, vec2 c, float m, float d) { Side s; s.f = mk(a, c, ZL); for (int k = -1; k <= 1; k++) s.c.push_back(m + k * d); s.ew0 = s.ew1 = 1.02f; s.ac = s.drop = true; tower(w, s, ZL, true); }; wing(A0, A1, 5.15f, 2.45f); wing(A4, A5, 6.03f, 2.67f);")
+open(f,'w').write(s)

@@ -1,0 +1,10 @@
+golden_a golden -.5 -84 1.7 90 6 62
+golden_b golden -60 -118 1.7 -35 3 62
+clear_a clear -.5 -84 1.7 90 6 62
+clear_b clear -60 -118 1.7 -35 3 62
+summer_a summer -.5 -84 1.7 90 6 62
+summer_b summer -60 -118 1.7 -35 3 62
+dusk_a dusk -.5 -84 1.7 90 6 62
+dusk_b dusk -60 -118 1.7 -35 3 62
+evening_a evening -.5 -84 1.7 90 6 62
+evening_b evening -60 -118 1.7 -35 3 62

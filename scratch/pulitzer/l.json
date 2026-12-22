@@ -1,0 +1,763 @@
+{"search":{
+    "field": null, 
+    "hits": 20, 
+    "sort_order": null, 
+    "do_facets": true, 
+    "focus_item": null, 
+    "query": "columbia university journalism", 
+    "type": "search", 
+    "sort_by": null
+},
+"focus":null,
+"views":{
+    "current": "list", 
+    "grid": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&st=grid", 
+    "list": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40", 
+    "gallery": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&st=gallery", 
+    "slideshow": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&st=slideshow"
+},
+"facets":[
+    {
+        "type": "displayed", 
+        "filters": [
+            {
+                "count": 5, 
+                "on": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&fa=displayed%3Aanywhere&c=40&sp=1&fo=json", 
+                "selected": false, 
+                "off": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&sp=1&fo=json", 
+                "title": "Larger image available anywhere"
+            }, 
+            {
+                "count": 2, 
+                "on": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&fa=displayed%3Alc_only&c=40&sp=1&fo=json", 
+                "selected": false, 
+                "off": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&sp=1&fo=json", 
+                "title": "Larger image available only at the Library of Congress"
+            }, 
+            {
+                "count": 13, 
+                "on": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&fa=displayed%3Anot_digitized&c=40&sp=1&fo=json", 
+                "selected": false, 
+                "off": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&sp=1&fo=json", 
+                "title": "Not Digitized"
+            }, 
+            {
+                "count": 1, 
+                "on": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&fa=displayed%3Asurveys_only&c=40&sp=1&fo=json", 
+                "selected": false, 
+                "off": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&sp=1&fo=json", 
+                "title": "Surveys only"
+            }
+        ], 
+        "title": "displayed"
+    }
+],
+"links":{
+    "json": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&fo=json", 
+    "html": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40", 
+    "rss": "https://www.loc.gov/pictures/search/?q=columbia+university+journalism&c=40&fo=rss"
+},
+"suggestions":{
+    "possible": []
+},
+"pages":{
+    "current": 1, 
+    "next": null, 
+    "perpage": 40, 
+    "last": null, 
+    "page_list": [
+        {
+            "url": null, 
+            "number": 1
+        }
+    ], 
+    "previous": null, 
+    "total": 1, 
+    "results": "1 - 20", 
+    "first": null
+},
+"collection":null,
+"results":[
+    {
+        "source_created": "2007-06-29T00:00:00Z", 
+        "index": 1, 
+        "medium": "1 photomechanical print : halftone.", 
+        "reproduction_number": "LC-USZ62-41690 (b&w film copy neg.)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2007682398/", 
+            "resource": "https://www.loc.gov/pictures/item/2007682398/resource/"
+        }, 
+        "title": "[Pulitzer] school of journalism [Columbia University, New York]", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/cph/3a40000/3a42000/3a42000/3a42015_150px.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/cph/3a40000/3a42000/3a42000/3a42015_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/cph/3a40000/3a42000/3a42000/3a42015_150px.jpg"
+        }, 
+        "created": "2016-04-20T00:00:00Z", 
+        "modified": "2016-04-20T00:00:00Z", 
+        "collection": [
+            "cph", 
+            "pp", 
+            "reconref"
+        ], 
+        "creator": null, 
+        "call_number": "No call number recorded on caption card [item] [P&P]", 
+        "medium_brief": "1 photomechanical print :", 
+        "source_modified": "2007-08-02T00:00:00Z", 
+        "pk": "2007682398", 
+        "created_published_date": "[no date recorded on caption card]", 
+        "subjects": null
+    }, 
+    {
+        "source_created": "2005-05-10T00:00:00Z", 
+        "index": 2, 
+        "medium": "1 negative : glass ; 5 x 7 in. or smaller.", 
+        "reproduction_number": "LC-DIG-ggbain-14861 (digital file from original negative)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2014694834/", 
+            "resource": "https://www.loc.gov/pictures/item/2014694834/resource/"
+        }, 
+        "title": "School of Journalism - Columbia University - copy desk", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/ggbain/14800/14861r.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/ggbain/14800/14861_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/ggbain/14800/14861_150px.jpg"
+        }, 
+        "created": "2018-01-30T00:00:00Z", 
+        "modified": "2018-01-30T00:00:00Z", 
+        "collection": [
+            "diof", 
+            "flickrbain", 
+            "ggbain", 
+            "pp"
+        ], 
+        "creator": "Bain News Service", 
+        "call_number": "LC-B2- 2911-8 [P&P] LOT 10846 (Corresponding print)", 
+        "medium_brief": "1 negative :", 
+        "source_modified": "2018-01-23T00:00:00Z", 
+        "pk": "2014694834", 
+        "created_published_date": "[between ca. 1910 and ca. 1915]", 
+        "subjects": [
+            "Glass negatives."
+        ]
+    }, 
+    {
+        "source_created": "2011-05-02T00:00:00Z", 
+        "index": 3, 
+        "medium": "whole collection ca. 56,100 items", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2011645133/", 
+            "resource": null
+        }, 
+        "title": "Look Magazine Picture Research File (Library of Congress)", 
+        "image": {
+            "alt": "Look magazine thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_look.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/lmc_square.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/lmc_thumb_large.jpg"
+        }, 
+        "created": "2026-07-30T12:04:19Z", 
+        "modified": "2026-07-30T12:04:19Z", 
+        "collection": [
+            "ead", 
+            "guide", 
+            "lmc", 
+            "pp"
+        ], 
+        "creator": "Columbia University. School of Journalism", 
+        "call_number": "Guide Record (Filing series: Look Magazine Picture Research File) [P&P]", 
+        "medium_brief": "ca. 56,100 items\nca. 53,000 photographic prints :\nca. 1,800 photographs :\nca. 1,300 photographs :", 
+        "source_modified": "2026-07-15T19:43:55Z", 
+        "pk": "2011645133", 
+        "created_published_date": "1910-1970, bulk 1935-1970.", 
+        "subjects": [
+            "Aeronautics--1910-1970.", 
+            "Architecture--1910-1970.", 
+            "Art--1910-1970.", 
+            "Celebrities--1910-1970.", 
+            "Entertainers--1910-1970.", 
+            "Families--1910-1970.", 
+            "Motion picture industry--1910-1970.", 
+            "Politics & government--1910-1970.", 
+            "Religion--1910-1970.", 
+            "Sports--1910-1970.", 
+            "Contact sheets--1950-1970.", 
+            "Film negatives--1950-1970.", 
+            "Photojournalism.", 
+            "Portrait photographs--1910-1970.", 
+            "Slides--Color--1950-1970.", 
+            "Still life photographs--1910-1970.", 
+            "Transparencies--Color--1950-1970."
+        ]
+    }, 
+    {
+        "source_created": "2022-06-01T00:00:00Z", 
+        "index": 4, 
+        "medium": "1 photograph : digital, tiff file, color.", 
+        "reproduction_number": "LC-DIG-highsm-67931 (original digital file)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2021756152/", 
+            "resource": "https://www.loc.gov/pictures/item/2021756152/resource/"
+        }, 
+        "title": "The Donald Reynolds Institute Building, one of four buildings that house the renowned journalism program at the University of Missouri in Columbia", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/highsm/67900/67931r.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/highsm/67900/67931_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/highsm/67900/67931_150px.jpg"
+        }, 
+        "created": "2022-06-14T08:40:01Z", 
+        "modified": "2022-06-14T08:40:03Z", 
+        "collection": [
+            "diof", 
+            "highsm", 
+            "pp"
+        ], 
+        "creator": "Highsmith, Carol M., 1946-", 
+        "call_number": "LC-DIG-highsm- 67931 (ONLINE) [P&P]", 
+        "medium_brief": "1 photograph :", 
+        "source_modified": "2022-06-09T14:46:11Z", 
+        "pk": "2021756152", 
+        "created_published_date": "2021-03-20.", 
+        "subjects": [
+            "United States--Missouri--Boone County--Columbia.", 
+            "America", 
+            "University of Missouri", 
+            "Donald Reynolds Institute Building", 
+            "Digital photographs--Color--2020-2030."
+        ]
+    }, 
+    {
+        "source_created": "2022-06-01T00:00:00Z", 
+        "index": 5, 
+        "medium": "1 photograph : digital, tiff file, color.", 
+        "reproduction_number": "LC-DIG-highsm-67932 (original digital file)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2021756153/", 
+            "resource": "https://www.loc.gov/pictures/item/2021756153/resource/"
+        }, 
+        "title": "Entrance to J.H. Neff Hall, one of four buildings that house the renowned journalism program at the University of Missouri in Columbia", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/highsm/67900/67932r.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/highsm/67900/67932_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/highsm/67900/67932_150px.jpg"
+        }, 
+        "created": "2022-06-14T06:52:02Z", 
+        "modified": "2022-06-14T06:52:03Z", 
+        "collection": [
+            "diof", 
+            "highsm", 
+            "pp"
+        ], 
+        "creator": "Highsmith, Carol M., 1946-", 
+        "call_number": "LC-DIG-highsm- 67932 (ONLINE) [P&P]", 
+        "medium_brief": "1 photograph :", 
+        "source_modified": "2022-06-09T14:46:11Z", 
+        "pk": "2021756153", 
+        "created_published_date": "2021-03-20.", 
+        "subjects": [
+            "United States--Missouri--Boone County--Columbia.", 
+            "America", 
+            "University of Missouri", 
+            "Neff Hall", 
+            "Doors", 
+            "Digital photographs--Color--2020-2030."
+        ]
+    }, 
+    {
+        "source_created": "2005-01-31T00:00:00Z", 
+        "index": 6, 
+        "medium": "19 photographic prints.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2005675432/", 
+            "resource": "https://www.loc.gov/pictures/item/2005675432/resource/"
+        }, 
+        "title": "Columbia University, New York, N.Y. 1944(?). Classes in journalism, the drafting room, laboratory, and surgery", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/ppmsca/15300/15309_150px.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/ppmsca/15300/15309_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/ppmsca/15300/15309_150px.jpg"
+        }, 
+        "created": "2016-04-21T07:10:32Z", 
+        "modified": "2026-12-08T21:49:02Z", 
+        "collection": [
+            "coll", 
+            "pp", 
+            "reconlot2"
+        ], 
+        "creator": "United States. Office of War Information.", 
+        "call_number": "LOT 1849 (F) [P&P]", 
+        "medium_brief": "19 photographic prints.", 
+        "source_modified": "2014-04-15T10:59:13Z", 
+        "pk": "2005675432", 
+        "created_published_date": "1944?", 
+        "subjects": [
+            "Photographic prints--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "1998-08-11T00:00:00Z", 
+        "index": 7, 
+        "medium": "4 photographic prints (contact sheets).", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2016718606/", 
+            "resource": null
+        }, 
+        "title": "Magazine award -- Cowles", 
+        "image": {
+            "alt": "Look magazine thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_look.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/lmc_square.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/lmc_thumb_large.jpg"
+        }, 
+        "created": "2017-01-17T00:00:00Z", 
+        "modified": "2017-01-17T00:00:00Z", 
+        "collection": [
+            "lmc", 
+            "pp"
+        ], 
+        "creator": "Tretick, Stanley", 
+        "call_number": "LOOK - Job 66-2778 [P&P]", 
+        "medium_brief": "4 photographic prints (contact sheets).", 
+        "source_modified": "2017-01-12T00:00:00Z", 
+        "pk": "2016718606", 
+        "created_published_date": "1966 Mar. 30 (date added to Look's library)", 
+        "subjects": [
+            "Cowles, Gardner.", 
+            "Awards.", 
+            "Contact sheets."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-20T00:00:00Z", 
+        "index": 8, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651317/", 
+            "resource": null
+        }, 
+        "title": "So Dear To My Heart. Christopher Columbus, the owl's example of stick-to-it-ivity, studies geography and is determined to prove the world isn't flat", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 12 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651317", 
+        "created_published_date": "1948 Jan. 18 (date added to Look's library)", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 9, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651318/", 
+            "resource": null
+        }, 
+        "title": "So Dear To My Heart. Queen Isabella gives Columbus \"three small boats\". The owl and lamb sail with Columbus and shudder when the furious gale comes up", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 13 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651318", 
+        "created_published_date": "1949 Jan. 18 (date added to Look's library)", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 10, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651319/", 
+            "resource": null
+        }, 
+        "title": "So Dear To My Heart. Winds buffet his boat, but Columbus won't give up and turn back. At last he sights land, and all because he had stick-to-it-ivity", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 14 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651319", 
+        "created_published_date": "1949 Jan. 18 (date added to Look's library)", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 11, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651320/", 
+            "resource": null
+        }, 
+        "title": "[Peter and the Wolf]. [Ivan following Sasha]", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 15 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651320", 
+        "created_published_date": "[1946]", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 12, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651321/", 
+            "resource": null
+        }, 
+        "title": "[Peter and the Wolf]. [Ivan chasing after Sasha]", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 16 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651321", 
+        "created_published_date": "[1946]", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 13, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651322/", 
+            "resource": null
+        }, 
+        "title": "[Peter and the Wolf]. [Sonia fleeing from the Wolf by leaping inside of a tree]", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 17 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651322", 
+        "created_published_date": "[1946]", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 14, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651323/", 
+            "resource": null
+        }, 
+        "title": "[Peter and the Wolf]. [The Wolf circling tree]", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 18 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651323", 
+        "created_published_date": "[1946]", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 15, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651324/", 
+            "resource": null
+        }, 
+        "title": "[Peter and the Wolf]. [Sasha and the Wolf]", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 19 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651324", 
+        "created_published_date": "[1946]", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 16, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651325/", 
+            "resource": null
+        }, 
+        "title": "[Peter and the Wolf]. [Ivan putting rope around the Wolf's tail]", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 20 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651325", 
+        "created_published_date": "[1946]", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 17, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651326/", 
+            "resource": null
+        }, 
+        "title": "[Peter and the Wolf]. [Ivan pulling the rope tight around the Wolf's tail]", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 21 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651326", 
+        "created_published_date": "[1946]", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "2018-09-26T00:00:00Z", 
+        "index": 18, 
+        "medium": "1 drawing.", 
+        "reproduction_number": "", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2018651327/", 
+            "resource": null
+        }, 
+        "title": "[Peter and the Wolf]. [Sasha on edge of tree branch]", 
+        "image": {
+            "alt": "item not digitized thumbnail", 
+            "full": "https://www.loc.gov/pictures/static/images/item/500x500_notdigitized.png", 
+            "square": "https://www.loc.gov/pictures/static/images/item/not_digitized_buttons75X75.png", 
+            "thumb": "https://www.loc.gov/pictures/static/images/item/notdigitized_buttons140X120.png"
+        }, 
+        "created": "2019-02-26T00:00:00Z", 
+        "modified": "2019-02-26T00:00:00Z", 
+        "collection": [
+            "acd", 
+            "pp"
+        ], 
+        "creator": "Walt Disney Productions", 
+        "call_number": "CD 1 - Disney, no. 22 (AA size)", 
+        "medium_brief": "1 drawing.", 
+        "source_modified": "2019-02-22T00:00:00Z", 
+        "pk": "2018651327", 
+        "created_published_date": "[1946]", 
+        "subjects": [
+            "Drawings--1940-1950."
+        ]
+    }, 
+    {
+        "source_created": "1970-01-01T00:00:00Z", 
+        "index": 19, 
+        "medium": "22", 
+        "reproduction_number": null, 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/va2275/", 
+            "resource": "https://www.loc.gov/pictures/item/va2275/resource/"
+        }, 
+        "title": "American Press Institute Building, 11690 Sunrise Valley Drive, Reston, Fairfax County, VA", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/habshaer/va/va2200/va2275/photos/391392pr.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/habshaer/va/va2200/va2275/photos/391392p_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/habshaer/va/va2200/va2275/photos/391392p_150px.jpg"
+        }, 
+        "created": "2023-10-20T23:42:07Z", 
+        "modified": "2024-12-13T20:08:30Z", 
+        "collection": [
+            "diof", 
+            "hh", 
+            "survey"
+        ], 
+        "creator": "Historic American Buildings Survey", 
+        "call_number": "HABS VA-585", 
+        "medium_brief": "Photo(s): 22, Measured Drawing(s): 9, Photo Caption Page(s): 2", 
+        "source_modified": "2023-10-20T23:41:00Z", 
+        "pk": "va2275", 
+        "created_published_date": "Documentation compiled after 1933", 
+        "subjects": [
+            "newspaper industry", 
+            "journalism", 
+            "Modern architectural elements", 
+            "Brutalist architectural elements", 
+            "reinforced concrete construction", 
+            "concrete buildings"
+        ]
+    }, 
+    {
+        "source_created": "2006-02-07T00:00:00Z", 
+        "index": 20, 
+        "medium": "1 negative : glass ; 5 x 7 in. or smaller.", 
+        "reproduction_number": "LC-DIG-ggbain-30885 (digital file from original negative)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2014711041/", 
+            "resource": "https://www.loc.gov/pictures/item/2014711041/resource/"
+        }, 
+        "title": "J.W. Cunliffe", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/ggbain/30800/30885r.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/ggbain/30800/30885_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/ggbain/30800/30885_150px.jpg"
+        }, 
+        "created": "2018-03-06T00:00:00Z", 
+        "modified": "2018-03-06T00:00:00Z", 
+        "collection": [
+            "400", 
+            "diof", 
+            "flickrbain", 
+            "ggbain", 
+            "pp"
+        ], 
+        "creator": "Bain News Service", 
+        "call_number": "LC-B2- 5250-13 [P&P]", 
+        "medium_brief": "1 negative :", 
+        "source_modified": "2018-02-27T00:00:00Z", 
+        "pk": "2014711041", 
+        "created_published_date": "[between ca. 1915 and ca. 1920]", 
+        "subjects": [
+            "Glass negatives."
+        ]
+    }
+]}

@@ -1,0 +1,13 @@
+alma_d overcast 0.4 -55.0 46.6 105 14 40
+thinker_c overcast 83.6 -42.4 49.3 47 6 50
+lion_c overcast -47.0 60.0 47.9 125 6 60
+lion_d overcast -50.6 63.4 48.4 -40 0 55
+n_alma2 overcast -1.4 -55.2 46.6 50 20 45
+n_cand overcast 13.9 -45.6 50.9 90 4 30
+n_urn overcast 20.6 -50.3 48.9 55 -2 50
+door_low overcast -0.15 -31.0 52.0 90 6 60
+lion446 overcast -45.4 57.6 47.7 128 2 40
+urn_w overcast -20.2 -52.0 50.2 128 6 50
+urn_p overcast -39.5 -48.5 47.6 127 6 50
+cand_w overcast -26.5 -36.5 52.6 60 4 60
+hamcop overcast 84 -120 66 -90 -4 50

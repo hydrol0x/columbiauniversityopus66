@@ -1,0 +1,7 @@
+stair_up        -38 -70.9 180 14 0
+stair_down      -53 -70.9 0 14 0
+into_link_door  -122 -65.7 0 5 0
+into_theatre    -122 -79.95 0 5 0
+east_door       -52.9 -92 90 5 0
+north_door      -86.4 -62 270 8 0
+plaza_edge      -46 -76 180 6 0

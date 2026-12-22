@@ -1,0 +1,13 @@
+hex overcast -70 -105 1.6 10 -32 60
+hexg overcast -70 -106 1.0 5 -7 60
+panel overcast -9 156.8 1.6 10 -32 60
+panelg overcast -12 156.8 1.0 0 -7 60
+walk overcast -120.7 -52 1.6 80 -32 60
+walkg overcast -120.7 -56 1.0 88 -7 60
+asph overcast -127 -40 1.6 100 -32 60
+asphg overcast -127 -44 1.0 95 -7 60
+plaza overcast -50 140 1.6 100 -32 60
+plazag overcast -47 135 1.0 120 -7 60
+flag overcast 86 -160 1.6 -90 -32 60
+sett overcast 152.6 -46 1.6 80 -32 60
+settg overcast 152.6 -48 1.0 82 -7 60

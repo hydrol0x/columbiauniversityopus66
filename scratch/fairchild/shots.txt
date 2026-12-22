@@ -1,0 +1,8 @@
+a_name overcast 54.3 114.5 47.9 90 4 45
+b_passN overcast 46.0 136 47.9 -84 9 60
+c_passS overcast 46.5 108 47.9 82 10 60
+d_air overcast 20 95 100 48 -24 50
+e_east overcast 100 150 62 180 -4 60
+f_se overcast 95 105 70 140 -12 60
+g_ne overcast 100 185 92 215 -22 55
+h_north overcast 40.5 150 47.9 30 8 65

@@ -1,0 +1,10 @@
+q_way20a overcast 38.2 141.2 48.2 88 0 40
+q_way30a overcast -37.0 -68 45.2 90 3 18
+q_way30b overcast -36.98 -67.98 45.2 90 3 18
+q_phil30a overcast 66 -18.2 47.0 -1 0 18
+q_phil30b overcast 66.02 -18.18 47.0 -1 0 18
+q_bill30a overcast -88 -112 42.6 60 0 24
+q_bill30b overcast -87.98 -111.98 42.6 60 0 24
+q_25a overcast -121 -119 41.9 98 14 14
+q_25b overcast -121.02 -118.95 41.9 98 14 14
+q_stab overcast -94.5 -143 42.6 178 16 50
