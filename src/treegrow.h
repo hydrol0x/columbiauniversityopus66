@@ -19,7 +19,7 @@ static const Habit H[] = {
     {"locust", M_BARK_ROUGH, 2, {255, 255, 225}, 13, .42f, 2.8f, .55f, 8, 3, 58, 30, 5.8f, 2.6f, .60f, .0f, .55f, .30f, .20f, .12f, .46f, .24f, .13f, .50f, .0024f, .28f, .50f, {140, 135, 134}, {69, 61, 59}},
     {"ginkgo", M_BARK_ROUGH, 1, {255, 250, 190}, 14, .36f, 2.8f, .95f, 17, 2, 58, 30, 3.8f, 2.4f, .36f, .50f, .26f, .10f, .28f, .0f, .46f, .20f, .12f, .36f, .0032f, .28f, .20f, {209, 207, 207}, {88, 80, 77}},
     {"pear", M_BARK_SMOOTH, 1, {235, 245, 230}, 10.5f, .30f, 2.0f, .66f, 12, 4, 44, 18, 3.4f, 1.8f, .46f, .20f, .30f, .14f, .32f, .0f, .34f, .17f, .10f, .48f, .0020f, .42f, .25f, {170, 160, 152}, {147, 133, 125}},
-    {"cherry", M_BARK_SMOOTH, 1, {225, 235, 205}, 6.6f, .28f, 1.5f, .34f, 3, 5, 62, 36, 4.0f, 1.2f, .56f, .0f, .50f, .34f, .16f, .10f, .34f, .16f, .10f, .56f, .0019f, .40f, .35f, {150, 128, 120}, {149, 129, 123}},
+    {"cherry", M_BARK_SMOOTH, 1, {225, 235, 205}, 6.6f, .28f, 1.5f, .34f, 3, 5, 62, 36, 4.0f, 1.2f, .56f, .0f, .50f, .34f, .16f, .10f, .34f, .16f, .10f, .56f, .0019f, .31f, .35f, {150, 128, 120}, {126, 116, 113}},
     {"magnolia", M_BARK_SMOOTH, 5, {250, 255, 240}, 6.2f, .20f, .0f, .0f, 0, 5, 44, 14, 3.6f, .7f, .56f, .0f, .55f, .34f, .26f, .0f, .22f, .12f, .085f, .55f, .0024f, .40f, .30f, {206, 200, 192}, {176, 160, 152}},
     {"old", M_BARK_ROUGH, 2, {250, 252, 225}, 15.4f, .52f, 4.1f, .36f, 3, 3, 60, 28, 6.4f, 2.5f, .60f, .0f, .72f, .52f, .22f, .16f, .44f, .22f, .13f, .54f, .0024f, .29f, .60f, {138, 126, 123}, {65, 57, 55}},
     {"young", M_BARK_ROUGH, 1, {240, 248, 225}, 10.2f, .27f, 1.9f, .70f, 14, 4, 48, 15, 3.6f, 1.8f, .56f, .10f, .34f, .12f, .22f, .0f, .34f, .17f, .10f, .50f, .0019f, .41f, .25f, {146, 139, 137}, {74, 65, 63}},
@@ -30,9 +30,10 @@ static const Habit H[] = {
     {"front", M_BARK_ROUGH, 1, {240, 248, 225}, 9.2f, .29f, 1.55f, .30f, 4, 5, 56, 20, 4.0f, 1.7f, .60f, .0f, .44f, .30f, .20f, .06f, .36f, .18f, .105f, .54f, .0020f, .38f, .30f, {140, 127, 125}, {74, 65, 63}},      // the low forked trees along the kerbs of College Walk
     {"oplane", M_BARK_PLANE, 0, {240, 250, 225}, 18.5f, .84f, 3.6f, .31f, 5, 4, 80, 24, 9.6f, 2.4f, .50f, .0f, .86f, .70f, .15f, .10f, .53f, .30f, .175f, .50f, .0027f, .26f, .60f, {250, 246, 244}, {140, 131, 127}},      // the old planes round Low: a clean trunk that breaks into a few great limbs
     {"crab", M_BARK_SMOOTH, 1, {235, 190, 150}, 5.8f, .22f, .0f, .0f, 0, 8, 60, 12, 4.3f, .6f, .60f, .0f, .46f, .24f, .22f, .04f, .26f, .14f, .09f, .55f, .0021f, .36f, .28f, {150, 136, 130}, {125, 109, 105}},      // crab-apples: many stems out of one stool, a low wide bowl of fine twigs
+    {"dmaple", M_BARK_SMOOTH, 1, {215, 120, 110}, 2.8f, .13f, .75f, .52f, 9, 6, 84, 26, 1.15f, .85f, .55f, .0f, .60f, .40f, .14f, .16f, .15f, .09f, .06f, .55f, .0014f, .50f, .10f, {120, 106, 106}, {112, 94, 96}},      // the dwarf red maple in the round bed by Uris, still in leaf
 };
-enum { H_PLANE, H_ELM, H_OAK, H_LOCUST, H_GINKGO, H_PEAR, H_CHERRY, H_MAGNOLIA, H_OLD, H_YOUNG, H_COLUMN, H_SPREAD, H_FAN, H_JMAPLE, H_FRONT, H_OPLANE, H_CRAB };
-static int variants(int s) { return s == H_GINKGO || s == H_MAGNOLIA || (s >= H_COLUMN && s < H_FRONT) ? 2 : 3; }
+enum { H_PLANE, H_ELM, H_OAK, H_LOCUST, H_GINKGO, H_PEAR, H_CHERRY, H_MAGNOLIA, H_OLD, H_YOUNG, H_COLUMN, H_SPREAD, H_FAN, H_JMAPLE, H_FRONT, H_OPLANE, H_CRAB, H_DMAPLE };
+static int variants(int s) { return s == H_DMAPLE ? 1 : s == H_GINKGO || s == H_MAGNOLIA || (s >= H_COLUMN && s < H_FRONT) ? 2 : 3; }
 struct Seg { std::vector<vec3> p; std::vector<float> r; int level; bool stub = false; float g0 = 0, g1 = 0; int gn = 0; std::vector<std::pair<int, int>> kids; };       // kids: node index, child segment; g0, g1: girth (radius) at both ends of the traced part of a limb (its first gn nodes)
 struct Grow {
     Habit h; Rng g; std::vector<Seg> s; std::vector<std::pair<vec3, vec3>> tips; vec2 off{}; float ex = 2.5f;
@@ -95,9 +96,12 @@ struct Grow {
     void girth() {                                      // a limb is as thick as the number of twigs it feeds asks for: a power law through the last twig and the trunk at breast height, steeper among the twigs
         std::vector<float> foot(s.size(), 0.f); std::vector<std::vector<float>> M(s.size()); for (int i = int(s.size()) - 1; i >= 0; i--) { Seg& b = s[i]; int n = int(b.p.size()); M[i].assign(n, 0); if (b.stub) continue; for (auto& k : b.kids) M[i][k.first] += foot[k.second]; float a = b.level < 3 ? .5f : 1; for (int k = n - 1; k >= 0; k--) { a += M[i][k]; M[i][k] = a; } foot[i] = a; }
         float X = std::log(std::max(20.f, M[0][std::min<size_t>(3, M[0].size() - 1)])), Y = std::log(h.dbh * .5f / h.twig), c = (.40f - Y / X) / X, b1 = 2 * Y / X - .40f; if (h.bole <= 0) { c = 0; b1 = Y / X * 1.12f; } const float slim = h.dbh > .7f ? .74f : h.dbh > .55f ? .86f : 1;
+        std::vector<std::pair<int, int>> root(s.size(), {-1, 0}); for (size_t k = 0; k < s.size(); k++) for (auto& c : s[k].kids) root[size_t(c.second)] = {int(k), c.first};
         for (size_t i = 0; i < s.size(); i++) { Seg& b = s[i]; int n = int(b.p.size()); b.r.assign(n, 0); if (b.stub) { float r = h.dbh * .11f; b.r = {r * 1.35f, r * 1.1f, r}; continue; } for (int k = 0; k < n; k++) { float x = std::log(std::max(1.f, M[i][k])); b.r[k] = h.twig * std::exp(b1 * x + c * x * x); if (b.level >= 3) b.r[k] *= 1 + .7f * float(n - 1 - k) / n; if (b.level == 0) b.r[k] *= 1 + .03f * clampf(1.35f - b.p[k].z, 0, 1) - .035f * clampf(b.p[k].z - 1.35f, 0, 3); } if (b.level == 1) for (int k = 0; k < n; k++) b.r[k] *= mixf(h.height < 5 ? .66f : slim, 1.f, float(k) / n);
             if (b.level && b.level < 3) { b.r[0] *= 1.28f; if (n > 2) b.r[1] *= 1.09f; }
-            if (b.g0 > 0) { float L = 0, a = 0; int m = std::min(n, b.gn); for (int k = 1; k < m; k++) L += length(b.p[k] - b.p[k - 1]); for (int k = 0; k < n; k++) { if (k && k < m) a += length(b.p[k] - b.p[k - 1]); b.r[k] = k < m ? mixf(b.g0, b.g1, std::pow(a / std::max(.01f, L), .85f)) : mixf(b.g1, h.twig * 3, std::pow(float(k - m + 1) / (n - m + 1), .8f)); } } }      // traced limbs keep the girth of the film
+            if (b.g0 > 0) { float L = 0, a = 0; int m = std::min(n, b.gn); for (int k = 1; k < m; k++) L += length(b.p[k] - b.p[k - 1]); for (int k = 0; k < n; k++) { if (k && k < m) a += length(b.p[k] - b.p[k - 1]); b.r[k] = k < m ? mixf(b.g0, b.g1, std::pow(a / std::max(.01f, L), .85f)) : mixf(b.g1, h.twig * 3, std::pow(float(k - m + 1) / (n - m + 1), .8f)); } }
+            if (int u = root[i].first; u >= 0 && b.level > 1) { float top = .86f * s[size_t(u)].r[size_t(root[i].second)]; if (b.r[0] > top) { float q = top / b.r[0]; for (auto& r : b.r) r = std::max(r * q, h.twig); } } }      // nothing is thicker than the wood it grows from
+              // traced limbs keep the girth of the film
     }
 };
 static int species(const std::string& s0) {
