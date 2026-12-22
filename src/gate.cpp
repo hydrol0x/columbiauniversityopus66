@@ -124,17 +124,9 @@ void broadwayGate(World& w) {
     { float zb = w.groundZ(-113.7f, -112.9f); m.frame({-113.72f, -112.9f, zb}); m.tint = {236, 230, 220}; m.box({-.27f, -1.45f, .38f}, {.27f, 1.45f, .48f}, M_LIMESTONE); m.box({-.25f, -1.43f, .355f}, {.25f, 1.43f, .38f}, M_LIMESTONE); for (float y : {-1.05f, 1.05f}) { m.box({-.21f, y - .11f, -.1f}, {.21f, y + .11f, .06f}, M_LIMESTONE); m.box({-.16f, y - .08f, .06f}, {.16f, y + .08f, .30f}, M_LIMESTONE); m.box({-.21f, y - .11f, .30f}, {.21f, y + .11f, .355f}, M_LIMESTONE); } }
     m.frame({0, 0, 0}); m.tint = {}; vec3 A{-116.68f, -109.8f, zc}, B{-115.64f, -109.8f, zc}, C{-115.64f, -108.5f, zc}, D{-116.68f, -108.5f, zc}, U{0, 0, 1.6f}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 p : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(p);
 }
-// raised stone kerb, 13 cm high and 26 cm wide, round the planted beds and lawns of College Walk
-void walkKerbs(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {222, 206, 188}; const float t = .26f, h = .13f;
-    auto run = [&](vec2 a, vec2 b) { vec2 d = normalize(b - a), s{-d.y, d.x}; float L = length(b - a); int n = std::max(1, int(L / 1.8f + .5f)); for (int k = 0; k < n; k++) { vec2 p = a + d * (L * k / n + .004f), q = a + d * (L * (k + 1) / n - .004f); float zp = w.groundZ(p.x, p.y), zq = w.groundZ(q.x, q.y); auto V = [&](vec2 o, float f, float z) { return vec3{o.x + s.x * f, o.y + s.y * f, z}; }; const float c = .015f;
-        m.quad(V(p, 0, zp - .2f), V(q, 0, zq - .2f), V(q, 0, zq + h - c), V(p, 0, zp + h - c), M_LIMESTONE); m.quad(V(p, 0, zp + h - c), V(q, 0, zq + h - c), V(q, c, zq + h), V(p, c, zp + h), M_LIMESTONE); m.quad(V(p, c, zp + h), V(q, c, zq + h), V(q, t, zq + h), V(p, t, zp + h), M_LIMESTONE); m.quad(V(q, t, zq - .2f), V(p, t, zp - .2f), V(p, t, zp + h), V(q, t, zq + h), M_LIMESTONE); } };
-    const float R[8][4] = {{-113, -101.5f, -49, -94.5f}, {47.4f, -101.5f, 113, -94.5f}, {-113, -115, -49, -108}, {47.4f, -115, 113, -108}, {-42.3f, -101.5f, -5.3f, -94.5f}, {4.3f, -101.5f, 41.2f, -94.5f}, {-42.3f, -115, -5.3f, -108}, {4.3f, -115, 41.2f, -108}};
-    for (auto& r : R) { vec2 A{r[0], r[1]}, B{r[2], r[1]}, C{r[2], r[3]}, D{r[0], r[3]}; run(A, B); run(B, C); run(C, D); run(D, A); } m.tint = {};
-}
 // brass handrails on Low's lower steps, at the places triangulated from the footage; the pair on the upper flight belongs to the building
 // The great stair before Low: thirteen steps, a landing, nine broad steps. Nosing line of the stair at y (metres above datum).
-static float nosing(float y) { const float P = 43.5f, L = 45.24f, T = 46.52f; if (y < -61.7f) return P; if (y < -57.2f) return mixf(P + .134f, L, (y + 61.7f) / 4.5f); if (y < -54.35f) return L; if (y < -48.91f) return mixf(L + .142f, T, (y + 54.35f) / 5.44f); return T; }
+static float nosing(float y) { const float P = 43.35f, L = 45.24f, T = 46.52f; if (y < -61.7f) return P; if (y < -57.2f) return mixf(P + .134f, L, (y + 61.7f) / 4.5f); if (y < -54.35f) return L; if (y < -48.91f) return mixf(L + .142f, T, (y + 54.35f) / 5.44f); return T; }
 void stepRails(World& w) {
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = {255, 214, 150};
     for (float x : {-17.5f, 16.5f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends

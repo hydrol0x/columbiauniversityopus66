@@ -50,11 +50,11 @@ void yew(World& w, vec2 c, float r, float h) {                            // cli
 }
 void build(World& w) {
     const float XW = -50.0f, XE = 49.0f, YN = -50.0f, YS = -68.75f;
-    run(w, {XW, YN}, {-23.42f, YN}, 43.3f, .75f, 0, {{11.8f, 5.0f}}); run(w, {22.42f, YN}, {XE, YN}, 43.3f, 0, .75f, {{14.78f, 5.0f}});
-    run(w, {XW, YS}, {XW, YN}, 43.1f, 0, 0, {{8.4f, 3.0f}}); run(w, {XE, YN}, {XE, YS}, 43.1f, 0, 0, {{10.35f, 3.0f}});
+    run(w, {XW, YN}, {-23.42f, YN}, 42.9f, .75f, 0, {{11.8f, 5.0f}}); run(w, {22.42f, YN}, {XE, YN}, 42.9f, 0, .75f, {{14.78f, 5.0f}});
+    run(w, {XW, YS}, {XW, YN}, 42.8f, 0, 0, {{8.4f, 3.0f}}); run(w, {XE, YN}, {XE, YS}, 42.8f, 0, 0, {{10.35f, 3.0f}});
     bool dodge = owned(1084457), kent = owned(1082159);
     for (int s = 0; s < 2; s++) {
-        const float x0 = s ? 40.1f : -41.1f, x1 = s ? XE + .3f : XW - .3f, zf = 43.42f, zt = 46.62f; globeLamp(w, {s ? 40.0f : -41.0f, -73.55f}); globeLamp(w, {s ? 40.0f : -41.0f, -68.45f});
+        const float x0 = s ? 40.1f : -41.1f, x1 = s ? XE + .3f : XW - .3f, zf = 43.16f, zt = 46.62f; globeLamp(w, {s ? 40.0f : -41.0f, -73.55f}); globeLamp(w, {s ? 40.0f : -41.0f, -68.45f});
         if (s ? false : dodge) continue;                                   // b_dodge.cpp draws its own side of the stair, and the terrace south of it
         for (float y : {-72.95f, -69.05f}) lattice(w, x0, zf, x1, zt, y);
         if (s) run(w, {XE, -73.2f}, {XE, -88.3f}, 41.2f, 0, 0, {}); else run(w, {XW, -88.3f}, {XW, -73.2f}, 41.2f, 0, 0, {}); pier(w, {s ? XE + .3f : XW - .3f, -88.05f}); pier(w, {s ? XE + .3f : XW - .3f, -83.4f});
