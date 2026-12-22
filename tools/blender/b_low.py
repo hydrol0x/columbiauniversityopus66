@@ -55,16 +55,17 @@ def crest_b(l):
     b = new(); h = PB / 2; b.box((-h, -.02, 0), (h, .09, .56), "lr"); b.box((-h, -.07, .50), (h, .11, .60), "lr"); b.box((-h, -.06, 0), (h, .02, .06), "lr")
     if l < 2:
         for s in (1, -1):
-            for x, z, r, g in ((.28, .27, .165, -1), (.60, .27, .150, 1)): spiral_relief(b, (s * x, z), r, 1.4, .050, .055, (14, 7)[l], 90, s * g, -.02, l == 0)
+            for x, z, r, g in ((.28, .27, .165, -1), (.60, .27, .150, 1)): spiral_relief(b, (s * x, z), r, 1.4, .050, .055, (14, 11)[l], 90, s * g, -.02, l == 0)
             for x, z, a, L in ((.44, .42, 60, .13), (.44, .12, -60, .13), (.72, .42, 50, .12)): lobe(b, (s * x, z), a if s > 0 else 180 - a, L, .09, .04, 15 * s, (4, 3)[l], -.02)
             lobe(b, (h - .001, .08) if s > 0 else (h - .001, .08), 90, .44, .16, .06, 0, (5, 3)[l], -.02)
         palmette(b, (0, .56), .185, .045, -.06, l, 7, 200); b.ball((h, .02, .66), (.09, .08, .11), (8, 5)[l], (4, 3)[l])
         for i in range((14, 0)[l]): b.ball((-h + (i + .5) * PB / 14, -.07, .55), (.040, .025, .032), 5, 3)
     else: b.extrude([(-.17, .56), (.17, .56), (.14, .70), (0, .76), (-.14, .70)], -.05, .05)
+    for q in range(len(b.P)): b.P[q] = np.asarray(b.P[q]) * [1, 1, 1.42]                                       # December 2022: 1.1 m with its shells
     return b.obj("cb", 40)
 def acro_a(l):
     """corner of the lower roofs: an upright leaf that curls over outward"""
-    b = new(); n = (13, 7, 4)[l]; t = np.linspace(0, 1, n); c = spline([(.10, 0), (.06, .30), (.05, .58), (.01, .82), (-.10, .97), (-.22, .955), (-.265, .85), (-.215, .785)], 3)[:: (1, 2, 4)[l]]; m = len(c); u = np.linspace(0, 1, m); w = np.interp(u, (0, .35, .7, .9, 1), (.17, .165, .15, .11, .05)); th = np.interp(u, (0, .5, .8, 1), (.13, .10, .065, .045)); d = np.gradient(A(c), axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); nr = np.stack([-d[:, 1], d[:, 0]], 1); k = (12, 8, 6)[l]; a = 2 * PI * np.arange(k) / k
+    b = new(); n = (13, 7, 4)[l]; t = np.linspace(0, 1, n); c = spline([(.10, 0), (.05, .30), (.01, .60), (-.05, .84), (-.16, .965), (-.27, .93), (-.30, .83), (-.255, .765)], 3)[:: (1, 2, 4)[l]]; m = len(c); u = np.linspace(0, 1, m); w = np.interp(u, (0, .35, .7, .9, 1), (.21, .205, .20, .17, .09)); th = np.interp(u, (0, .5, .8, 1), (.17, .15, .115, .07)); d = np.gradient(A(c), axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); nr = np.stack([-d[:, 1], d[:, 0]], 1); k = (12, 8, 6)[l]; a = 2 * PI * np.arange(k) / k
     b.grid(A([[(w[i] * math.cos(q), c[i][0] + nr[i][0] * th[i] * math.sin(q) * (1 + .35 * abs(math.sin(q * 2.5)) * (l == 0)), c[i][1] + nr[i][1] * th[i] * math.sin(q) * (1 + .35 * abs(math.sin(q * 2.5)) * (l == 0))) for q in a] for i in range(m)]), cv=True); b.ngon([(w[-1] * math.cos(q), c[-1][0] + nr[-1][0] * th[-1] * math.sin(q), c[-1][1] + nr[-1][1] * th[-1] * math.sin(q)) for q in a])
     if l < 2:
         for s in (1, -1): b.ball((s * .13, -.20, .88), (.045, .075, .075), (9, 6)[l], (5, 3)[l]); lobe(b, (s * .10, .10), 90 - s * 14, .42, .12, .05, 0, 4, -.02)
@@ -96,16 +97,16 @@ def keyscroll(l):
     for s in (0, -1): X = (u[s] * hw); f = np.stack([X, y, z], 1); k = np.stack([X, 0 * y, z], 1); b.grid(np.stack([f, k], 0), flip=s == 0)
     b.grid(A([[(x * hw[-1], y[-1] - q, H) for x, q in zip(u, rib)], [(x * hw[-1], 0, H) for x in u]]).transpose(1, 0, 2)); b.grid(A([[(x * hw[0], y[0] - q, 0) for x, q in zip(u, rib)], [(x * hw[0], 0, 0) for x in u]]).transpose(1, 0, 2), flip=True); return b.obj("ks", 50)
 # ---- inscriptions and the table of models ----
-KINGS = [("KING'S·COLLEGE·FOUNDED·IN·THE·PROVINCE·OF·NEW·YORK", .39, 16.9, 1.40), ("BY·ROYAL·CHARTER·IN·THE·REIGN·OF·GEORGE·II", .28, 10.3, .93), ("PERPETUATED·AS·COLUMBIA·COLLEGE·BY·THE·PEOPLE·OF·THE·STATE·OF·NEW·YORK", .32, 18.2, .50), ("WHEN·THEY·BECAME·FREE·AND·INDEPENDENT·MAINTAINED·AND·CHERISHED·FROM·GENERATION·TO·GENERATION", .27, 22.1, .06), ("FOR·THE·ADVANCEMENT·OF·THE·PUBLIC·GOOD·AND·THE·GLORY·OF·ALMIGHTY·GOD", .27, 16.3, -.36)]
+KINGS = [("KING'S·COLLEGE·FOUNDED·IN·THE·PROVINCE·OF·NEW·YORK", .37, 16.9, 1.44), ("BY·ROYAL·CHARTER·IN·THE·REIGN·OF·GEORGE·II", .27, 10.3, 1.06), ("PERPETUATED·AS·COLUMBIA·COLLEGE·BY·THE·PEOPLE·OF·THE·STATE·OF·NEW·YORK", .30, 18.2, .70), ("WHEN·THEY·BECAME·FREE·AND·INDEPENDENT·MAINTAINED·AND·CHERISHED·FROM·GENERATION·TO·GENERATION", .26, 22.1, .36), ("FOR·THE·ADVANCEMENT·OF·THE·PUBLIC·GOOD·AND·THE·GLORY·OF·ALMIGHTY·GOD", .26, 16.3, .03)]
 
 three = lambda f: [f(i) for i in range(3)]
 BAND = [(0, 0), (.035, .004), (.05, .03), (.05, .055), (.03, .068), (.045, .09), (.055, .13), (.085, .18), (.12, .205), (.125, .22)]; BED = [(0, 0), (.02, .0), (.05, .03), (.085, .09), (.105, .16), (.13, .22), (.175, .265), (.185, .29)]
 M = {  # name: (levels of detail, switch distances, options)
     "low_column": (lambda: three(cv.column), (34, 130, 1e9), dict(ao=.8)),
     "low_leaf": (lambda: strip("leaf", 1.0, BAND, [(144, 22), (42, 9), (1, 3)], cv.leafband), (20, 62, 1e9), dict(ao=.12, ground=False, shadow=False)), "low_egg": (lambda: strip("egg", 1.0, BED, [(120, 20), (40, 9), (1, 3)], cv.bedband), (20, 62, 1e9), dict(ao=.14, ground=False, shadow=False)),
-    "low_crest_a": (crest_a, (32, 140, 1e9), dict(ao=.5)), "low_crest_b": (lambda: three(crest_b), (45, 170, 1e9), dict(ao=.4)), "low_acro_a": (lambda: three(acro_a), (40, 150, 1e9), dict(ao=.5)), "low_acro_b": (lambda: three(acro_b), (45, 170, 1e9), dict(ao=.4)),
+    "low_crest_a": (crest_a, (32, 140, 1e9), dict(ao=.10)), "low_crest_b": (lambda: three(crest_b), (45, 170, 1e9), dict(ao=.10)), "low_acro_a": (lambda: three(acro_a), (40, 150, 1e9), dict(ao=.15)), "low_acro_b": (lambda: three(acro_b), (45, 170, 1e9), dict(ao=.4)),
     "low_octfrieze": (lambda: three(oct_frieze), (40, 130, 1e9), dict(ao=.2, ground=False, shadow=False)), "low_key": (lambda: three(keyscroll), (40, 110, 1e9), dict(ao=.4, ground=False)), "low_console": (lambda: three(cv.console), (22, 70, 1e9), dict(ao=.4, ground=False)),
-    "low_door": (lambda: three(cv.door), (30, 90, 1e9), dict(ao=.3)), "low_doorcase": (lambda: three(cv.doorcase), (30, 90, 1e9), dict(ao=.08)), "low_cresting": (lambda: three(cv.cresting), (40, 110, 1e9), dict(ao=.3)), "low_sconce": (lambda: three(cv.sconce), (26, 80, 1e9), dict(ao=.3, ground=False)), "low_urn": (lambda: three(cv.urn), (17, 55, 1e9), dict(ao=.7)),
+    "low_door": (lambda: three(cv.door), (30, 90, 1e9), dict(ao=.04)), "low_doorcase": (lambda: three(cv.doorcase), (30, 90, 1e9), dict(ao=.08)), "low_cresting": (lambda: three(cv.cresting), (40, 110, 1e9), dict(ao=.3)), "low_sconce": (lambda: three(cv.sconce), (26, 80, 1e9), dict(ao=.3, ground=False)), "low_urn": (lambda: three(cv.urn), (17, 55, 1e9), dict(ao=.7)),
     "low_candelabrum": (lambda: three(cv.candelabrum), (18, 60, 1e9), dict(ao=.5)), "low_wreath": (lambda: three(cv.wreath), (26, 85, 1e9), dict(ao=.15, ground=False)),
     "low_txt_attic": (lambda: [cv.text(KINGS, 2), cv.text(KINGS, 0)], (45, 190, 1e9), dict(ao=0, shadow=False)), "low_txt_frieze": (lambda: [cv.text([("·THE·LIBRARY·OF·COLUMBIA·UNIVERSITY·", .50, 14.4, 0)], r) for r in (4, 1)], (45, 400, 1e9), dict(ao=0, shadow=False)),
     "low_txt_date1": (lambda: [cv.text([("MDCCLIV", .34, 1.84, 0)], 3)], (300, 1e9, 1e9), dict(ao=0, shadow=False)), "low_txt_date2": (lambda: [cv.text([("MDCCCXCVII", .34, 2.0, 0)], 3)], (300, 1e9, 1e9), dict(ao=0, shadow=False)),
@@ -114,7 +115,7 @@ if __name__ == "__main__":
     want, shot = args()
     for name, (f, dist, kw) in M.items():
         if want and name not in want: continue
-        reset(); L = [l if isinstance(l, list) else [l] for l in f()]; ship(name, L, dist=dist, **kw)
+        reset(); L = [l if isinstance(l, list) else [l] for l in f()]; print(name); [cv.outward(l, name not in ("low_column", "low_urn", "low_candelabrum", "low_acro_a", "low_acro_b", "low_crest_a", "low_crest_b")) for l in L]; ship(name, L, dist=dist, **kw)
         if shot:
             for i, l in enumerate(L):
                 for o in l: o.hide_render = i > 0

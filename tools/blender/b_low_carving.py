@@ -1,6 +1,7 @@
 """Second set of carved parts for Low Memorial Library, drawn after the 4K films (October 2023, December 2021): candelabrum, urn, wreath, leaf bands, hood console,
 door and its case, wall lamp and the cut inscriptions. Wall pieces have their back plane at y = 0, face -Y and sit on z = 0 unless noted. Used by b_low.py."""
 from sculptlib import *
+from mathutils import Vector
 import ornaments as orn, bpy, mathutils, glyphs
 from ornaments import lobe, spiral_relief, strip as leafstrip, leafring
 LIME = "LIMESTONE"; UP = V(0, 0, 1); FONTF = os.path.join(mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf")
@@ -13,9 +14,10 @@ def copies(o, places):
 # ---- column of the porch: 10.77 high, .62 / .565 in radius, on a round white base without a plinth --------------------------------------------------------
 def column(l, H=10.77, r0=.62, r1=.565):
     import columns as col
-    b = Build(); sh = mat(LIME, (232, 229, 230)); b.mat(mat(LIME)); arc = lambda r, z, h, n: [(r - h * .5 + h * .5 * math.cos(a), z + h * .5 + h * .5 * math.sin(a)) for a in np.linspace(-PI / 2, PI / 2, n)]; n = (9, 5, 3)[l]
+    b = Build(); sh = mat(LIME, (247, 246, 251)); b.mat(mat("MARBLE", (238, 242, 255))); arc = lambda r, z, h, n: [(r - h * .5 + h * .5 * math.cos(a), z + h * .5 + h * .5 * math.sin(a)) for a in np.linspace(-PI / 2, PI / 2, n)]; n = (9, 5, 3)[l]
     b.lathe([(.0, 0), (.72, 0)] + arc(.805, .01, .175, n) + [(.725, .19), (.725, .205), (.690, .22), (.668, .25), (.675, .28), (.700, .292), (.700, .305)] + arc(.745, .305, .115, n) + [(.680, .425), (.680, .445), (.652, .455), (.632, .475), (r0, .50)], (64, 28, 12)[l])
-    probe = Build(); probe.mat(sh); zc = H - col.ionic_capital(probe, r1, 0, 2); b.mat(sh); col.shaft(b, r0, r1, .50, zc + .13 * r1, True, l); b.mat(mat(LIME)); col.ionic_capital(b, r1, zc, l); return b.obj("low_column", 40)
+    probe = Build(); probe.mat(sh); zc = H - col.ionic_capital(probe, r1, 0, 2); b.mat(sh); col.shaft(b, r0, r1, .50, zc + .13 * r1, True, l); b.mat(mat(LIME)); col.ionic_capital(b, r1, zc, l)
+    b.lathe([(r1 * .93, zc + .05 * r1), (r1 * .97, zc + .16 * r1), (r1 * .97, H - .06)], (32, 16, 8)[l]); return b.obj("low_column", 40)          # the core of the capital, else one looks through it
 
 # ---- candelabrum: 3.3 m high, dish 1.13 across -------------------------------------------------------------------------------------------------
 def figure(m, tris):
@@ -30,7 +32,7 @@ def acanthus(b, n, prof, wid, ph, nu, wave, c=(110, 168, 150)):
     """big leaves whose edges are lobed: prof [(r,z)] root to tip, resampled along a smooth curve"""
     pr = spline(np.asarray(prof, float), wave[0]); t = np.linspace(0, 1, len(pr)); w = np.interp(t, np.linspace(0, 1, len(wid)), wid) * (1 - wave[1] * (.5 + .5 * np.cos(t * wave[2] * 2 * PI))); w[-1] = .02; leafring(b, n, pr, w, ph, .012, .022, .014, nu)
 def candelabrum(l):
-    s = (40, 22, 12)[l]; vg = mat("VERDIGRIS", (196, 226, 214)); md = mat("VERDIGRIS", (150, 186, 170)); dk = mat("VERDIGRIS", (62, 76, 70)); b = Build(); b.mat(vg); nu = (5, 3, 3)[l]
+    s = (40, 22, 12)[l]; vg = mat("VERDIGRIS", (206, 200, 200)); md = mat("VERDIGRIS", (160, 166, 160)); dk = mat("VERDIGRIS", (84, 90, 88)); b = Build(); b.mat(vg); nu = (5, 3, 3)[l]
     # pedestal: leafy foot, battered die, cove and carved cap; half width of the die .465 at the foot, .38 under the cap
     H = .465; foot = [(.135, 0), (.135, .045), (.115, .055), (.12, .075), (.10, .115), (.055, .150), (.03, .158), (.03, .172), (.0, .18)] if l < 2 else [(.135, 0), (.135, .05), (.0, .18)]
     b.rect(foot, H, H, top=False); b.rect([(.0, .18), (-.085, .86)], H, H, top=False); b.rect([(-.085, .86), (-.075, .868), (-.075, .885), (-.055, .892), (-.045, .93), (-.005, .965), (.0, .975), (.0, .985)] if l < 2 else [(-.085, .86), (0, .985)], H, H, top=False); b.rect([(.0, .985), (.012, .99), (.012, 1.0), (-.002, 1.005), (-.002, 1.10), (.022, 1.108), (.028, 1.13), (.0, 1.145), (-.16, 1.15)] if l < 2 else [(0, .985), (0, 1.10), (.025, 1.13), (-.16, 1.15)], H, H)
@@ -60,7 +62,7 @@ def candelabrum(l):
     b.mat(dk); b.lathe([(.16, 1.90), (.13, 1.99), (.125, 2.05), (.16, 2.10), (.25, 2.155), (.345, 2.185)][c], s); b.mat(vg); b.lathe([(.345, 2.185), (.372, 2.19), (.380, 2.205), (.374, 2.225), (.345, 2.245), (.26, 2.25), (.20, 2.255)][c] if l < 2 else [(.345, 2.185), (.38, 2.205), (.345, 2.245), (.2, 2.255)], s)       # first collar
     b.mat(dk); b.lathe([(.20, 2.25), (.175, 2.29), (.18, 2.36), (.215, 2.44), (.28, 2.52), (.37, 2.565)][c], s); b.mat(vg); b.lathe([(.37, 2.565), (.405, 2.57), (.418, 2.59), (.410, 2.615), (.375, 2.64), (.32, 2.645)] if l < 2 else [(.37, 2.565), (.418, 2.59), (.375, 2.64), (.32, 2.645)], s)      # second collar
     # dish: thirty-six gadroons under a rolled rim
-    ng = 36; g = [(.31, 2.645), (.375, 2.665), (.45, 2.71), (.505, 2.765), (.525, 2.80)]; b.mat(mat("VERDIGRIS", (96, 124, 112))); b.lathe(g if l < 2 else g[::2], (ng * 6, ng * 2, 14)[l], mod=(lambda a, r, z: r * (1 - .10 * (1 - np.sqrt(np.abs(np.cos(a * ng / 2)) + .02)) * smooth((z - 2.645) / .03))) if l == 0 else (lambda a, r, z: r * (1 - .05 * (np.cos(a * ng) < 0) * (z > 2.65))) if l == 1 else None)
+    ng = 36; g = [(.31, 2.645), (.375, 2.665), (.45, 2.71), (.505, 2.765), (.525, 2.80)]; b.mat(mat("VERDIGRIS", (104, 112, 108))); b.lathe(g if l < 2 else g[::2], (ng * 6, ng * 2, 14)[l], mod=(lambda a, r, z: r * (1 - .10 * (1 - np.sqrt(np.abs(np.cos(a * ng / 2)) + .02)) * smooth((z - 2.645) / .03))) if l == 0 else (lambda a, r, z: r * (1 - .05 * (np.cos(a * ng) < 0) * (z > 2.65))) if l == 1 else None)
     b.mat(vg); b.lathe([(.50, 2.80), (.535, 2.802), (.560, 2.815), (.568, 2.835), (.560, 2.855), (.535, 2.862), (.50, 2.85), (.42, 2.835), (.0, 2.83)] if l < 2 else [(.50, 2.80), (.565, 2.825), (.535, 2.862), (.0, 2.83)], s)
     if l < 2:
         b.mat(vg); f = lambda n: (n, max(6, n * 2 // 3))[l]
@@ -107,7 +109,7 @@ def lion(m, tris):
     G.ell((0, -.20, -.095), (.055, .10, .030), .010, cut=True); G.ell((0, -.13, -.13), (.05, .07, .022), .012); return G.mesh("lion", m, tris)
 def urn(l):
     """2.06 high, 1.88 across the lip: gadrooned bowl, bell body, stone festoons with grapes, leafed collar on the foot, bronze handle rising from a lion's head"""
-    st = mat(LIME); gr = mat("VERDIGRIS", (176, 208, 196)); dk = mat(LIME, (118, 96, 74)); so = mat(LIME, (120, 112, 104)); b = Build(); b.mat(st); seg = (56, 30, 14)[l]; ng = 28; c = slice(None, None, (1, 1, 2)[l])
+    st = mat(LIME); gr = mat("VERDIGRIS", (186, 184, 183)); dk = mat(LIME, (118, 96, 74)); so = mat(LIME, (120, 112, 104)); b = Build(); b.mat(st); seg = (56, 30, 14)[l]; ng = 28; c = slice(None, None, (1, 1, 2)[l])
     b.lathe([(.66, 0), (.67, .03), (.655, .075), (.60, .10), (.575, .115), (.55, .13), (.50, .165), (.40, .205), (.31, .25), (.265, .30), (.245, .335), (.270, .35), (.282, .375), (.270, .40), (.235, .412), (.228, .43), (.235, .48), (.265, .54), (.315, .575), (.352, .585), (.362, .605), (.350, .628), (.30, .645), (.262, .665), (.250, .69), (.262, .715), (.25, .725)][c], seg)
     g = [(.24, .72), (.38, .755), (.51, .83), (.60, .93), (.648, 1.04), (.655, 1.12), (.635, 1.18), (.60, 1.205)][c]; b.lathe(g, (ng * 5, ng * 2, 14)[l], mod=(lambda a, r, z: r * (1 - .075 * (1 - np.sqrt(np.abs(np.cos(a * ng / 2)) + .02)) * 1.3 * (z < 1.2) * smooth((z - .72) / .06))) if l == 0 else (lambda a, r, z: r * (1 - .035 * (np.cos(a * ng) < 0) * (z < 1.19) * (z > .74))) if l == 1 else None)
     b.lathe([(.60, 1.205), (.572, 1.212), (.560, 1.235), (.556, 1.30), (.556, 1.45), (.568, 1.60)][c], seg); b.lathe([(.568, 1.60), (.60, 1.74), (.66, 1.86)], seg); b.mat(so); b.lathe([(.66, 1.86), (.75, 1.945), (.845, 1.975)], seg); b.mat(st)
@@ -174,7 +176,7 @@ def console(l, w=.30, foliage=False):
 # ---- door: origin in the middle of the threshold, opening 2.8 x 6.5, glass plane y = 0 ------------------------------------------------------------------------
 def door(l):
     """tall leaves painted dark grey, each with a moulded panel, a square window and a small panel under it; below the transom a pair of glazed bronze doors"""
-    pt = mat("PAINT", (84, 82, 88)); lt = mat("PAINT", (88, 86, 92)); br = mat("BRONZE", (120, 104, 84)); b = Build(); b.mat(pt); W, H, zt = 1.40, 6.50, 2.66
+    pt = mat("PAINT", (112, 110, 116)); lt = mat("PAINT", (102, 100, 106)); br = mat("BRONZE", (120, 104, 84)); b = Build(); b.mat(pt); W, H, zt = 1.40, 6.50, 2.66
     for s in (1, -1): x0, x1 = (W - .11, W) if s > 0 else (-W, -W + .11); b.box((x0, -.13, 0), (x1, .10, H), "bd")
     b.box((-W, -.13, H - .11), (W, .10, H), "b"); b.box((-W, -.17, zt), (W, .10, zt + .10)); b.box((-W, -.12, zt + .10), (W, .10, zt + .24))
     def panel(x0, x1, z0, z1, y, d, w=.05):
@@ -239,8 +241,9 @@ def sconce(l):
 
 # ---- inscriptions: V-cut letters read as darker shapes, so only their faces are kept ------------------------------------------------------------------------------
 def text(lines, res, dot=.16, thin=0.):
+    res = max(1, res)
     """lines [(string, cap height, total width, height above the origin)] centred on x = 0; '·' becomes a small triangle, a space a gap"""
-    b = Build(); b.mat(mat(LIME)); hv = glyphs.text_mesh("H", FONTF, 1., 1)[0][:, 1]; ch = hv.max() - hv.min()
+    b = Build(); b.mat(mat(LIME)); hv = glyphs.text_mesh("H", FONTF, 1., 3)[0][:, 1]; ch = hv.max() - hv.min()
     for s, cap, wide, zc in lines:
         P, T, x, n = [], [], 0., 0
         for w in s.replace("·", " · ").split():
@@ -250,3 +253,47 @@ def text(lines, res, dot=.16, thin=0.):
         P = np.concatenate(P); T = np.concatenate(T); lo, hi = P[:, 0].min(), P[:, 0].max(); X = (P[:, 0] - (lo + hi) / 2) * wide / (hi - lo); Z = P[:, 1] / ch * cap - cap / 2 + zc; k = b.verts(np.stack([X, 0 * X, Z], 1))
         for t in T: b.face(*[k + i for i in t])
     return b.obj("txt", 30)
+
+# ---- every shell of a model turned to face the eye: a shell is a set of faces wound alike; rays from both of its sides tell which one is seen --------------------
+def outward(objs, wall=True):
+    from mathutils.bvhtree import BVHTree
+    V, F = [], []
+    for o in objs:
+        k = len(V); mw = o.matrix_world if o.parent else o.matrix_basis; V += [mw @ v.co for v in o.data.vertices]; F += [[k + i for i in q.vertices] for q in o.data.polygons]
+    tree = BVHTree.FromPolygons(V, F); dirs = [Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b))) for b in (-.9, -.3, .3, .9) for a in np.arange(12) * PI / 6 + .13]
+    if wall: dirs = [d for d in dirs if d.y < .12]                                   # what hangs on a wall is never seen from inside it
+    seen, turned = set(), 0
+    for o in objs:
+        if o.data.name in seen: continue
+        seen.add(o.data.name); me = o.data; mw = o.matrix_world if o.parent else o.matrix_basis; R = mw.to_3x3(); key = [tuple(round(c, 5) for c in v.co) for v in me.vertices]; ed = {}
+        for q in me.polygons:
+            w = [key[i] for i in q.vertices]
+            for a, b in zip(w, w[1:] + w[:1]):
+                if a != b: ed.setdefault((a, b), []).append(q.index)
+        up = list(range(len(me.polygons)))
+        def root(i):
+            while up[i] != i: up[i] = up[up[i]]; i = up[i]
+            return i
+        for (a, b), l in ed.items():
+            for i in l:
+                for j in ed.get((b, a), ()): up[root(i)] = root(j)
+        G = {}; me.calc_loop_triangles(); mid = {}                                       # the middle of a hollow polygon may lie outside it: take its largest triangle
+        for t in me.loop_triangles:
+            if t.area > mid.get(t.polygon_index, (0, 0))[0]: mid[t.polygon_index] = (t.area, t.center.copy())
+        for q in me.polygons:
+            if q.area > 1e-9: G.setdefault(root(q.index), []).append(q)
+        for g in G.values():
+            f = b = 0
+            for q in sorted(g, key=lambda q: -q.area)[::max(1, len(g) // 60)][:80]:
+                c = mw @ (mid[q.index][1] if q.index in mid else q.center); n = (R @ q.normal).normalized()
+                for d in dirs:
+                    s = d.dot(n)
+                    if abs(s) < .15: continue
+                    if tree.ray_cast(c + n * (2e-4 if s > 0 else -2e-4), d)[0] is None:
+                        if s > 0: f += q.area
+                        else: b += q.area
+            if b > f * 1.15:
+                for q in g: q.flip()
+                turned += len(g)
+        me.update()
+    print("turned", turned, "of", len(F), "faces")
