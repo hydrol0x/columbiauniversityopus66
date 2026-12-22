@@ -62,7 +62,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     float F = .11 + .89 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * .86; alb = vec3(.104, .112, .114); rough = .05;   // used as the mirror colour at right angles: a pane reflects from both faces
 #ifdef INST
     if (coat > 13 && coat < 20) alb = coat == 15 || coat == 18 ? vec3(.040, .043, .044) : vec3(.030, .055, .066);       // 15, 18: clear old panes (Low Library)
-    if (vE.w > .7) { alb *= .07; rough = .5; emit *= mix(.12, 2.6, sat((LAMPS - .0132) * 1500.)); }      // the great windows of Butler's reading room: small leaded panes behind a grille, black by day in every film
+    if (vE.w > .7) { alb *= .07; rough = .5; emit *= mix(vec3(.36, .31, .30), vec3(2.6), sat((LAMPS - .0132) * 1500.)); }      // the great windows of Butler's reading room: small leaded panes behind a grille, black by day in every film
 #endif
 }
 void shadeCityWall(inout vec3 N, vec3 V, vec3 T, vec3 B, vec2 uv, float dist, vec3 tint, out vec3 alb, out float rough, out vec3 emit, out float ao, out float cls) {
