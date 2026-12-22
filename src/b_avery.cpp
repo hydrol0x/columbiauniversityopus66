@@ -114,7 +114,7 @@ void protos(World& w) {
 // ---- the reading room: seen through the clear glass, its surfaces carry their own light (zero occlusion, see gbuffer.frag) --------------------
 struct Room {
     World& w; MeshBuilder& m; std::vector<vec3> lamps; float day = .030f;
-    void light(size_t v0, float amb = .024f) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; vec3 n = unpackN(v.n); float e = amb; for (vec3 l : lamps) { vec3 d = l - v.p; float r2 = dot(d, d); if (r2 < 160) e += .92f * std::max(.07f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + 1.6f); } v.ex[0] = uint8_t(255 * std::sqrt(clampf(.40f * (1 - std::exp(-e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(day)); v.ex[2] = 0; v.ex[3] = 0; } }
+    void light(size_t v0, float amb = .024f) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; vec3 n = unpackN(v.n); float e = amb; for (vec3 l : lamps) { vec3 d = l - v.p; float r2 = dot(d, d); if (r2 < 160) e += .92f * std::max(.07f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + 1.6f); } v.ex[0] = uint8_t(255 * std::sqrt(clampf(.24f * (1 - std::exp(-e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(day)); v.ex[2] = 0; v.ex[3] = 0; } }
     void quad(vec3 a, vec3 b, vec3 c, vec3 d, Tint t, float cell = 2.2f, Mat mt = M_SASH) { size_t v0 = m.v.size(); m.tint = t; int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto P = [&](int i, int j) { float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); }; for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), mt); m.tint = {}; light(v0); }
     void box(vec3 a, vec3 b, Tint t, int skip = 0) { size_t v0 = m.v.size(); m.tint = t; m.box(a, b, M_SASH, skip); m.tint = {}; light(v0); }
     void glow(size_t v0, float e, bool lamp) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; v.ex[0] = uint8_t(255 * std::sqrt(e)); v.ex[1] = 0; v.ex[2] = 0; v.ex[3] = lamp ? 255 : 0; } }
@@ -245,7 +245,6 @@ void build(World& w) {
     run({{1.02f, .25f}, {1.05f, .25f}, {1.07f, .30f}, {1.07f, .52f}, {1.12f, .56f}, {1.18f, .68f}, {1.18f, .74f}, {1.13f, .76f}, {1.13f, .90f}, {1.15f, .91f}, {1.15f, .95f}, {1.0f, .96f}, {.9f, .90f}}, ZE, M_COPPER, CU);                       // gutter wall
     crestRow(w, P, ZE + .94f, 4.47f, .95f, "antefix_copper", {}, 1.08f); hipRoof(w, P, 67.38f, .92f, 8.2f, 4.65f, M_COPPER, M_COPPER, CU, CU);
     // the neighbours as seen in the clear glass: Schermerhorn, Fayerweather and the low block of Uris (see glass.frag; it takes eight boxes)
-    for (auto& q : {std::pair<int, vec2>{1084461, {51.5f, 67.7f}}, {1084459, {50.5f, 67.65f}}, {1084473, {80.f, 58.f}}}) if (Building* n = w.byBin(q.first)) { w.mirrorBox.push_back({n->lo.x, n->lo.y, 38, q.second.x}); w.mirrorBox.push_back({n->hi.x, n->hi.y, q.second.y, 0}); }
     boxW(w, {66.7f, 38.9f, 69.f}, {69.4f, 41.9f, 72.45f}, M_COPPER, CU, 16);
 }
 static Own reg({1084460}, build);

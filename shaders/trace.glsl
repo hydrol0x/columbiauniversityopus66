@@ -5,7 +5,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky)
     float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh; vec3 col; float t = .35, tp = 0., tau = 0.; hit = false; bool out_ = false; vec2 q = P.xy + N.xy * .7; float z = P.z, tb = 0., cover = 0., pn = max(dot(e, N.xy), .02);      // cover: how far from the wall the ray is when it comes out from under a roof: a portico, an arcade
     for (int i = 0; i < 44; i++) {
         tp = t; t += max(.8, t * .115); vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;
-        vec4 m = textureLod(uHgt, uv, 0.); if (z >= m.x) out_ = true; else if (out_) { hit = true; break; } else { cover = pn * t; if (cover > 14. || (cover > 2.5 && z > m.x - 2.4)) { cover = 99.; break; } } if (m.w > 0. && z < m.y && z > m.z) { tau += m.w * (t - tp); if (tb == 0.) tb = t; }
+        vec4 m = textureLod(uHgt, uv, 0.); if (z >= m.x) out_ = true; else if (out_) { hit = true; break; } else { cover = pn * t; if (cover > 14. || (cover > 3.4 && z > m.x - 2.4)) { cover = 99.; break; } } if (m.w > 0. && z < m.y && z > m.z) { tau += m.w * (t - tp); if (tb == 0.) tb = t; }
     }
     sky = skyL(vec3(R.xy, abs(R.z) + .01), 1.) * mix(vec3(1), mix(vec3(.88, .98, 1.06), vec3(.66, .87, 1.09), smoothstep(.03, .5, R.z)), uMisc2.y) * mix(vec3(.84, 1., 1.12), vec3(1), smoothstep(1.1, 1.6, uMisc2.w));
     if (cover > 50.) col = vec3(0); else if (hit) {
@@ -20,6 +20,6 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky)
         float c = 1. - exp(-tau * mix(1., 5., SEASON)), az = atan(e.y, e.x) * tb, el = s * tb; vec2 b = vec2(az, el * .8); vec2 wv = vec2(vnoise(b * .55), vnoise(b * .55 + 17.)) * 2.2; float px = (dist + tb) * 1.4 / uRes.y, r1 = abs(vnoise(b * .62 + wv) - .5), r2 = abs(vnoise(b * 1.9 + wv * 1.6 + 5.) - .5), r3 = abs(vnoise(b * 5.1 + wv * 2.3 + 9.) - .5); float br = max(max(smoothstep(.055, .02, r1), .9 * smoothstep(.09, .04, r2)), .75 * smoothstep(.13, .05, r3)); br = mix(br, .62, sat(px * 4.)); br = mix(br, 1., SEASON * .7);
         col = mix(col, mix(vec3(.085, .075, .07), vec3(.05, .09, .02), SEASON) * giE(giFetch(P + N * 2.), vec3(0, 0, 1)), sat(c * 1.55 * br));
     }
-    if (cover > 2.5) col = mix(col, vec3(.16, .15, .14) * giE(giFetch(P + N * 1.2), N), cover > 50. ? 1. : .72 * smoothstep(2.5, 6., cover));      // ceiling and columns take most of the sky from the panes under a portico
+    if (cover > 3.) col = mix(col, vec3(.16, .15, .14) * giE(giFetch(P + N * 1.2), N), cover > 50. ? 1. : .72 * smoothstep(3., 6., cover));      // ceiling and columns take most of the sky from the panes under a portico
     return col;
 }

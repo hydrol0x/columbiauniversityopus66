@@ -101,6 +101,7 @@ float seedFor(View v, int k) {
 struct Bay { float x; char k; };                                          // p, s plain sashes in brick (p with a mezzanine), a big arch with stone-framed pairs above, c middle arch, n sash in a stone frame
 View look(const Side& s, const Bay& q, int fl, int j) {                    // fl: 0 ground, 1 mezzanine, 2 second, 3 third, 4 attic storey; j: left or right of a pair
     float u = q.x; if (s.k == 3) { if (fl == 0 && u < -9) return LIT; if (fl == 0 && u < 0) return j ? DARK : HALF; }
+    if (s.k == 0 && fl == 0 && q.k == 'a') return FULL;
     if (s.k == 1) { if (fl == 0 && u > 9) return LIT; if (fl == 3 && u > 14) return u < 17 ? LIT : LITHALF; if (fl == 2 && u > 9) return FULL; if (fl == 1) return u > 5 && u < 6 ? LIT : u > 0 ? HALF : FULL; if (fl == 3 && u > 5 && u < 6) return LITHALF; if (fl == 4 && u < -5 && u > -7) return FULL; }
     static const View mix[11] = {DARK, HALF, DARK, HALF, DARK, FULL, DARK, HALF, DARK, HALF, DARK}; return mix[(s.k * 5 + fl * 7 + int(u * 1.7f + 60) * 3 + j * 4) % 11];
 }

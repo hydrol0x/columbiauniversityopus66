@@ -74,7 +74,7 @@ bool frostCover(float x, float y);           // lawns under white blankets on th
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
     MeshBuilder gl;                      // clear glass drawn over the lit picture: tint is what it lets through
-    std::vector<vec4> mirrorBox, mirrorTree;         // boxes seen reflected in that glass: low corner (w = top of the stone storeys), high corner
+    std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces;
