@@ -104,7 +104,7 @@ void main() {
 #ifdef INST
         if (uKind == 1 && mat >= BARKP && mat <= BARKS) bark(mat, st, m0, gx, gy, c, tint, T, B, gN, dist, alb, N, rough, ao);
 #endif
-        if (mat == IVY || mat == LEAFBED) { float t = vnoise(vP.xy * 6.3) * .55 + vnoise(vP.xy * 2.3 + 4.) * .45; t = smoothstep(.25, .75, t); alb *= mat == IVY ? mix(vec3(.70, .74, .84), vec3(1.30, 1.24, 1.10), t) : vec3(.84 + .32 * t); }      // clumps of whorls stand taller and catch the light
+        if (mat == IVY || mat == LEAFBED) { float t = vnoise(vP.xy * 6.3) * .55 + vnoise(vP.xy * 2.3 + 4.) * .45; t = smoothstep(.25, .75, t); alb *= mat == IVY ? mix(vec3(.70, .74, .84), vec3(1.30, 1.24, 1.10), t) : vec3(.84 + .32 * t) * mix(.92, 1.55, smoothstep(.40, .10, V.z)); }      // clumps of whorls stand taller and catch the light; seen flat, a leaf bed shows its upturned rims
         if (pk > 0.) { alb *= 1. + pk * (mat == HEXP ? .08 : .20) * (pr.x - .5); if (mat == HERRING) alb = mix(alb, alb * vec3(1.20, 1.0, .92), pk * step(pr.y, .55) * smoothstep(.60, .68, vnoise(vP.xy * .23 + 31.))); }      // each paver its own tone; brighter bricks where the walk was mended
         if ((flags & 8) != 0 && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; }
         if (mat >= DECKBRICK && mat <= TANPAVER && gN.z > .7) {  // unit pavers in running bond: block tone, joints and arrises
