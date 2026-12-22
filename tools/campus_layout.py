@@ -99,8 +99,8 @@ def z_term(x, y):   return lerp(y, [187.6, 191], [46.28, 46.2])
 def z_nterr(x, y):  return 47.1
 def z_law(x, y):    return Z_LAW
 def z_uris(x, y):   return 47.8
-def z_avery(x, y):  return lerp(y, [58.6, 64.2], [46.1, 45.96])   # walks round the Avery-Fayerweather court
-def z_schm(x, y):   return lerp(x, [72.6, 80, 100, 118], [45.9, 45.96, 45.95, 45.55])   # before Schermerhorn
+def z_avery(x, y):  return lerp(y, [58.6, 64.2], [46.1, 46.28])   # walks round the Avery-Fayerweather court
+def z_schm(x, y):   return 46.28             # before Schermerhorn, level in the lidar points
 def z_court(x, y):  return 46.85             # its raised middle, five brick steps up
 def z_ct1(x, y):    return 46.25
 def z_ct2(x, y):    return 46.40
@@ -220,8 +220,8 @@ for y in (32.5, 48.1): add("palestone", "court", R(78.4, y - .24, 93.2, y + .24)
 for y in (37.85, 42.75): add("palestone", "court", R(76.3, y - .27, 93.2, y + .27))
 add("palestone", "court", ns(R(85, 51.95, 87.6, 52.2)))
 add("courtbrick", "avery", R(91.6, 35.9, 93.3, 43.3))
-add("brick", "schm", R(72.6, 64.2, 118, 76.3)); add("palestone", "schm", R(72.6, 68.6, 101, 69.3))
-for x in (76.3, 81.5, 91.1, 96.3): add("palestone", "schm", R(x - .3, 64.2, x + .3, 74))
+add("brick", "schm", R(72.6, 64.2, 118, 76.3)); add("palestone", "schm", R(72.6, 73.9, 101.3, 76.3)); add("palestone", "schm", R(82.7, 71.5, 91.35, 74))      # strip along the wall and round the steps (second 816)
+for x in (72.95, 81.9, 91.05, 99.9, 108.55): add("palestone", "schm", R(x - .33, 64.2, x + .33, 74))
 # ---- Uris, the round reading room and the plazas to the north (levels from the 2017 city lidar) ----
 RC = Point(.27, 125.8)                     # centre of the reading room
 def poly(*p): return Polygon(p)
@@ -235,8 +235,8 @@ add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", 
 add("ivy", "north", R(-42.6, 97, -40.4, 124.3))                                   # planting between the ramp and the terrace wall
 add("concrete", "uramp", R(-48.4, 97.8, -44.0, 122.4)); add("brick", "uramp", R(-54.7, 122.4, -42.6, 124.3)); add("concrete", "uramp", R(-54.7, 119.0, -48.3, 122.4))
 add("concrete", "dodge", R(-54.7, 99, -48.9, 118.9)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
-for y, h, xb in ((68.7, .24, 53.4), (73.1, .27, 53.2), (81.9, .25, 53), (90.5, .25, 53), (99.1, .25, 53.6), (108.3, .25, 54.6), (118.4, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
-add("limestone", "upper", R(52.0, 64.4, 52.52, 99.1)); add("limestone", "upper", R(54.15, 99.1, 54.6, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
+for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5, .25, 54.6), (99.1, .25, 54.6), (108.3, .25, 54.6), (115.5, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
+add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
 add("limestone", "upper", R(-54.7, 63.6, -54.1, 98.6)); add("limestone", "upper", R(-55, 73, -45, 73.5))
 # Pupin plaza: raised planting beds
 PBEDS = ((-83.5, 151, -67.5, 166.5, "lawn"), (-57.5, 151, -42.5, 166.5, "lawn"), (-83.5, 138.5, -67.5, 146, "lawn"), (-50.5, 138.5, -42.5, 146, "ivy"), (-80, 171.5, -72, 176, "ivy"), (-54.5, 171.5, -42.5, 176, "ivy"), (-68.5, 125.2, -57.2, 132.6, "ivy"), (-43.6, 125.3, -34.2, 132.6, "ivy"))
