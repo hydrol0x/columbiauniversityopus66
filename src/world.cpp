@@ -7,7 +7,7 @@ const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
     {M_BRICK_HALL, 1.59f, 1, 0, 1, 1.31f, 1.84f, 2.12f, 1}, {M_BRICK_RED, 1.4945f, 1, 0, 1, .80f, 1.55f, 2.10f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
-    {M_LIMESTONE, 1.6f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, .78f, .90f, 1.0f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, .80f, 1.30f, 1.50f, 9}, {M_HERRINGBONE, 1.5026f, 1, 0, 1.f, .93f, 1.12f, 1.62f, 9}, {M_HEX, 1.4245f, 1, 0, 1.f, .76f, .80f, .79f, 9},
+    {M_LIMESTONE, 1.6f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, .82f, .89f, 1.0f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, .81f, .99f, 1.42f, 9}, {M_HERRINGBONE, 1.5026f, 1, 0, 1.f, .93f, 1.12f, 1.62f, 9}, {M_HEX, 1.4245f, 1, 0, 1.f, .76f, .80f, .79f, 9},
     {M_ASPHALT, 2.6f, 1, 0, 1, 1.05f, .97f, .90f, 9}, {M_SIDEWALK, 2.2f, 1, 0, 1, 1.31f, 1.27f, 1.25f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .88f, .90f, 1}, {M_SLATE, 5.9f, 1, 0, 1, 1.3f, 1.3f, 1.32f, 1},
     {M_BARK_PLANE, 1.3f, 1, 0, 1, .66f, .70f, .90f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 2.65f, 2.95f, 2.75f, 0}, {M_BARK_SMOOTH, 1.0f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.55f, 1.45f, 1.62f, 7}, {M_IVY, 1.5f, 1, 0, 1.f, 1.24f, 1.26f, 1.20f, 7}, {M_LITTER, 1.4f, 1, 0, 1, 1.75f, 1.55f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
