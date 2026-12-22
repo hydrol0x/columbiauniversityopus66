@@ -4,6 +4,7 @@
 #include "bake.h"
 #include "bvh.h"
 #include "render.h"
+#include "robot.h"
 #include "stb_image_write.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -99,6 +100,17 @@ static int walkTest(App& a, const std::string& file) {
         float d = length(vec2{a.cam.p.x - x, a.cam.p.y - y}); bool ok = std::isfinite(d) && lo > -5 && (want < 0 || std::fabs(d - want) < 2.5f); bad += !ok; printf("%-22s %s walked %.1f m to (%.1f, %.1f), feet %.2f -> %.2f (min %.2f max %.2f), biggest step down %.2f, %.2f ms/step\n", nm, ok ? "ok  " : "FAIL", d, a.cam.p.x, a.cam.p.y, z0, a.feet, lo, hi, drop, (nowSeconds() - t) * 1000 / N); }
     printf("%s\n", bad ? "walk test FAILED" : "walk test passed"); return bad;
 }
+// Robots with random intentions: they walk, run, jump and turn using the real controls, and report where they wedge, sink or fall out of the world.
+static int robotWander(App& a, int robots, float seconds) {
+    Rng g(7); int stuck = 0, lost = 0; double far = 0; const int KS = int(sizeof(kSpots) / sizeof(kSpots[0])); gHeadless = true; for (int r = 0; r < robots; r++) {
+        auto& s = kSpots[r % KS]; teleport(a, s.x + g.range(-3, 3), s.y + g.range(-3, 3), g.f() * 360); a.ground = true; vec3 mark = a.cam.p; float still = 0, turn = 0; gFake[GLFW_KEY_W] = 1; gFake[GLFW_KEY_LEFT_SHIFT] = r & 1; vec3 last = a.cam.p;
+        for (int k = 0; k < int(seconds * 30); k++) { turn -= 1 / 30.f; if (turn < 0) { a.cam.yaw += g.range(-2.2f, 2.2f); turn = g.range(.5f, 5.f); } gFake[GLFW_KEY_SPACE] = g.f() < .01f; update(a, 1 / 30.f); if (length(vec2{a.cam.p.x - mark.x, a.cam.p.y - mark.y}) > .8f) { mark = a.cam.p; still = 0; } else still += 1 / 30.f;
+            if (std::fabs(a.cam.p.x) > 560 || std::fabs(a.cam.p.y) > 640) { a.cam.yaw = std::atan2(-a.cam.p.y, -a.cam.p.x); } float gz = a.w.streetZ(a.cam.p.x, a.cam.p.y); if (a.feet < std::min(gz, a.w.terrain.at(a.cam.p.x, a.cam.p.y)) - 9) { printf("lost       at (%.1f, %.1f, %.1f)\n", last.x, last.y, last.z - a.eye); lost++; break; } last = a.cam.p; if (still > 25) { printf("stuck      at (%.1f, %.1f, %.1f)\n", a.cam.p.x, a.cam.p.y, a.feet); stuck++; break; } }
+        far += length(vec2{a.cam.p.x - s.x, a.cam.p.y - s.y}); } std::fill(gFake, gFake + 512, 0); printf("robots: %d wandered %.0f s each, %.0f m from their start on average; %d stuck, %d lost\n", robots, seconds, far / robots, stuck, lost); return stuck + lost;
+}
+static int robotTest(App& a, const std::string& csv) {
+    buildCollision(a); std::vector<vec2> st{{-.5f, -98}}; for (auto& s : kSpots) st.push_back({s.x, s.y}); RobotMove mv{[&](vec3 p, float u, float d) { return floorAt(a, p, u, d); }, [&](vec3 p, vec3 d) { return slide(a, p, d); }}; int bad = robotFlood(a.w, mv, st, csv); return robotWander(a, 150, 90) + bad;
+}
 static void enter(App& a, int preset, float scale) { buildCollision(a); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); a.last = glfwGetTime(); }
 #ifdef __EMSCRIPTEN__
 extern "C" {
@@ -112,8 +124,9 @@ EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) tele
 }
 #else
 int main(int argc, char** argv) {
-    static App app; A = &app; App& a = app; std::string shotList, shotDir = ".", bakeId, walkFile; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 1; bool full = false;
-    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; }
+    static App app; A = &app; App& a = app; std::string shotList, shotDir = ".", bakeId, walkFile, robotCsv = "?"; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 1; bool full = false;
+    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--robot") robotCsv = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; }
+    if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!walkFile.empty()) { buildAll(a.w, city); return walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; buildAll(w, 1e9f); return bake(w, bakeId); }
     if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
