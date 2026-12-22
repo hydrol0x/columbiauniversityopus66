@@ -59,27 +59,42 @@ def lion(tris):
     G.rough(.0016, 38, 3); return G.mesh("lion", m, tris)
 
 # ---- garland frieze: a crescent of leaves between two discs with folded cloth under them. One unit is 1.21 m wide and carries half a disc either side ----
-SW = 1.21
+SW = 1.2115
+def knot(G, cx, s):      # half of the drapery between two swags, on the side s of cx (1748 s, square on): pleats behind a ring, a bunch with two folds, a fluttering ribbon end and a berry
+    X = lambda x: cx + s * x
+    def cloth(P):
+        x = s * (P[0] - cx); z = P[2]; top = .375 - .35 * np.maximum(x - .02, 0); w = .125 + .06 * np.clip((.16 - z) / .1, 0, 1); f = np.min([np.abs(z - k - .05 * x) for k in (.135, .225)], 0)
+        return np.maximum(np.maximum(.010 - x, x - w), np.maximum(np.maximum(.036 - z, z - top), -P[1] - .017 + .008 * np.exp(-(f / .011) ** 2) - .006 * np.sin(np.clip(x / .13, 0, 1) * PI)))
+    G.apply((min(X(-.01), X(.24)), -.045, .01), (max(X(-.01), X(.24)), .02, .40), .003, cloth)
+    def pleat(P): x = s * (P[0] - cx); z = P[2]; e = np.sqrt((x / .160) ** 2 + (np.maximum(z - .46, 0) / .125) ** 2); return np.maximum(np.maximum((e - 1) * .13, .30 - z), np.maximum(-x, -P[1] - .010 - .006 * np.cos(np.clip((x - .09) / .07, 0, 1) * 3 * PI)))
+    G.apply((min(X(-.01), X(.20)), -.04, .27), (max(X(-.01), X(.20)), .02, .60), .003, pleat)
+    G.tube([(X(.0), -.022, .378), (X(.06), -.026, .366), (X(.14), -.024, .325), (X(.21), -.018, .262)], [.008, .008, .009, .007], .003, sp=5)
+    G.tube([(X(.010), -.020, .055), (X(.085), -.026, .030), (X(.155), -.026, .050), (X(.200), -.026, .115), (X(.250), -.026, .130), (X(.300), -.022, .100)], [.008, .010, .010, .010, .010, .007], .003, sp=6)
+    for a, b in (((.215, .100), (.235, .038)), ((.250, .108), (.275, .036)), ((.285, .095), (.318, .050))): G.tube([(X(a[0]), -.014, a[1]), (X((a[0] + b[0]) / 2 - .006), -.024, (a[1] + b[1]) / 2), (X(b[0]), -.012, b[1])], [.012, .017, .010], .003, sp=5)
+    G.ell((X(.352), -.012, .055), (.013, .013, .013), .003)
+def hoop(G, cx):
+    G.torus((cx, -.024, .49), .082, .018, .003, (0, 1, 0)) if hasattr(G, "torus") else G.tube([(cx + .082 * math.cos(a), -.024, .49 + .082 * math.sin(a)) for a in np.linspace(0, 2 * PI, 21)], [.018] * 21, .003, sp=2)
+    G.ell((cx, -.014, .49), (.066, .012, .066), .003)
+def swagend(tris):      # one whole knot, for the ends of the row
+    G = Grid((-.40, -.075, -.02), (.40, .02, .62), .0050); [knot(G, 0, s) for s in (1, -1)]; hoop(G, 0); return G.mesh("swagend", mat("LIMESTONE"), tris)
 def swag(tris):
-    h = .0052; G = Grid((-SW / 2, -.075, -.02), (SW / 2, .02, .50), h); m = mat("LIMESTONE"); W = SW / 2; rs = np.random.RandomState(9)
-    G.box((0, .012, .25), (W + .02, .013, .30), 0, 0)
+    h = .0050; W = SW / 2; G = Grid((-W, -.075, -.02), (W, .02, .62), h); m = mat("LIMESTONE"); rs = np.random.RandomState(9)
     def crescent(P):                                                                                    # round below, slightly hollow above
-        x, z = P[0], P[2]; lo = .055 + .235 * (np.abs(x) / .42) ** 2.0; hi = .385 + .05 * (np.abs(x) / .40) ** 2; return np.maximum(np.maximum(lo - z, z - hi) * .8, np.maximum(np.abs(x) - .395, np.abs(P[1]) - .014))
-    G.apply((-.44, -.04, .03), (.44, .02, .48), .012, crescent)
+        x, z = P[0], P[2]; lo = .055 + .235 * (np.abs(x) / .42) ** 2.0; hi = .400 + .05 * (np.abs(x) / .40) ** 2; return np.maximum(np.maximum(lo - z, z - hi) * .8, np.maximum(np.abs(x) - .395, np.abs(P[1]) - .014))
+    G.apply((-.44, -.04, .03), (.44, .02, .48), .006, crescent)
+    def leaf(cx, cz, a, L, y0):                                                                         # five-lobed leaf lying like a shingle, its tip proud of the row below
+        ca, sa = math.cos(a), math.sin(a)
+        def f(P): dx, dz = P[0] - cx, P[2] - cz; u, v = dx * ca + dz * sa, dz * ca - dx * sa; r = np.sqrt(u * u + v * v); R = L * (.60 + .42 * np.abs(np.cos(2.5 * np.arctan2(v, u))) ** .8); return np.maximum((r - R) * .75, -(y0 + .017 * np.clip((u + L) / (2 * L), 0, 1) - .005 * np.abs(v) / L) - P[1])
+        G.apply((cx - L * 1.1, -.06, cz - L * 1.1), (cx + L * 1.1, .02, cz + L * 1.1), .0015, f)
     for s in (1, -1):
-        G.tube([(0, -.026, .052), (s * .15, -.026, .075), (s * .29, -.024, .155), (s * .42, -.020, .275), (s * .50, -.016, .315)], [.013, .013, .012, .010, .006], .004, sp=5)      # cord along the rim
-        for r in range(5):                                                                              # overlapping toothed leaves, pointing outwards and down
-            n = (8, 8, 7, 6, 5)[r]
+        G.tube([(0, -.022, .052), (s * .15, -.022, .075), (s * .29, -.021, .155), (s * .42, -.018, .275), (s * .47, -.014, .305)], [.010, .010, .010, .009, .006], .003, sp=5)      # cord along the rim
+        for r in range(5):
+            n = (6, 6, 6, 5, 5)[r]
             for i in range(n):
-                x = (i + .5) / n * .375 + .006 * rs.randn(); lo = .055 + .235 * (x / .42) ** 2; hi = .405 + .05 * (x / .40) ** 2; z = lerp(lo + .035, hi - .005, (r + .35 + .12 * rs.randn()) / 5); a = math.radians(-112 + 88 * x / .4 + 26 * rs.randn()); L = .050
-                for q in (-1.5, -.75, 0, .75, 1.5): t = a + q * .85; G.tube([(s * x, -.022, z), (s * (x + L * .55 * math.cos(t)), -.050 + .004 * abs(q), z + L * .55 * math.sin(t)), (s * (x + L * (1.05 - .25 * abs(q)) * math.cos(t)), -.030, z + L * (1.05 - .25 * abs(q)) * math.sin(t))], [.010, .0120, .005], .002, flat=((0, 1, 0), .75))
-        def ribbon(P): x = W - s * P[0]; z = P[2]; g = np.min([np.abs(z - (k + .20 * x)) for k in (.115, .185, .255)], 0); return np.maximum(np.maximum(.012 - x, x - (.135 + .10 * np.clip(.16 - z, 0, 1) - .06 * np.clip(z - .25, 0, 1))), np.maximum(np.maximum(.045 - z, z - .325), -P[1] - .020 + .012 * np.clip(1 - g / .009, 0, 1)))
-        G.apply((s * W - (.26 if s > 0 else 0), -.04, .02), (s * W + (.26 if s < 0 else 0), .02, .36), .004, ribbon)
-        G.tube([(s * (W - .02), -.024, .335), (s * (W - .11), -.022, .325), (s * (W - .205), -.018, .265)], [.010, .011, .006], .004, sp=4)
-        G.tube([(s * (W - .012), -.022, .050), (s * (W - .09), -.024, .026), (s * (W - .165), -.024, .055), (s * (W - .205), -.024, .125), (s * (W - .265), -.024, .135), (s * (W - .315), -.020, .085)], [.012, .013, .012, .013, .013, .008], .004, sp=5)
-        G.tube([(s * (W - .225), -.020, .095), (s * (W - .255), -.026, .040), (s * (W - .300), -.018, .030)], [.022, .026, .010], .006, sp=4); G.ell((s * (W - .345), -.020, .070), (.013, .014, .013), .003)
-    G.ell((0, -.040, .325), (.030, .012, .030), .003)
-    for i in range(6): a = i * PI / 3; G.ell((.040 * math.cos(a), -.040, .325 + .040 * math.sin(a)), (.024, .012, .016), .003, rot((0, -1, 0), math.degrees(a)))
+                x = (i + .5 + .25 * (r % 2)) / n * .375 + .008 * rs.randn(); lo = .055 + .235 * (x / .42) ** 2; hi = .420 + .05 * (x / .40) ** 2; z = lerp(lo + .040, hi - .030, (r + .1 + .10 * rs.randn()) / 4.2); leaf(s * x, z, (math.radians(-104 + 62 * x / .4 + 22 * rs.randn())) if s > 0 else PI - math.radians(-104 + 62 * x / .4 + 22 * rs.randn()), .054 + .006 * rs.rand(), .017 + .003 * rs.rand())
+        knot(G, s * W, -s); hoop(G, s * W)
+    G.ell((0, -.036, .330), (.012, .010, .012), .002)
+    for i in range(5): a = i * PI * .4 + PI / 2; G.ell((.028 * math.cos(a), -.034, .330 + .028 * math.sin(a)), (.019, .010, .014), .002, rot((0, -1, 0), math.degrees(a)))
     return G.mesh("swag", m, tris)
 
 # ---- framed reliefs under the three middle windows: the side ones a round seal, the middle one an oval shield under a scroll; 1.80 x 1.42 m, sunk .07 m --------
@@ -139,22 +154,24 @@ def endshell(l, g):
     return b.obj("endshell", 42)
 
 # ---- console of the entrance, .29 wide, 1.05 high: a large roll above, a small one below, a leaf on its foot -----------------------------------------------------------------------------
-def console(l):
-    b = new(); w = .145; Z = 1.05; n = (14, 7, 4)[l]
-    c1, r1, c2, r2 = (-.36, Z - .20), .155, (-.115, .155), .095
-    out = [(0, Z - .03), (c1[0], Z - .035)] + [(c1[0] - r1 * math.sin(t), c1[1] + r1 * math.cos(t)) for t in np.linspace(.1, PI * .95, n)]
-    e = out[-1]; s = (c2[0] - r2, c2[1] + .10); k = max(3, n // 2); out += [(lerp(e[0], s[0], smooth(t)) , lerp(e[1], s[1], t)) for t in np.linspace(0, 1, k + 2)[1:-1]] + [(c2[0] - r2 * math.cos(t), c2[1] - r2 * math.sin(t)) for t in np.linspace(-.6, PI * .55, n)] + [(0, .04)]
-    P = A(out); f = lambda x: [(x, y, z) for y, z in P]
-    if l == 0:
-        sec = [(-w, 0), (-w * .82, 0), (-w * .74, .022), (-w * .10, .022), (0, 0), (w * .10, .022), (w * .74, .022), (w * .82, 0), (w, 0)]; T = np.gradient(P, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9); N = np.stack([-T[:, 1], T[:, 0]], 1); N *= np.where((N[:, :1] < 0) | (np.abs(N[:, :1]) < .05), 1, 1)
-        b.grid(A([[(x, p[0] + q[0] * h, p[1] + q[1] * h) for x, h in sec] for p, q in zip(P, N)]))
-    else: b.grid(A([[(-w, p[0], p[1]), (w, p[0], p[1])] for p in P]))
-    b.ngon(f(-w)); b.ngon(f(w), flip=True); b.box((-w - .025, -.53, Z - .035), (w + .025, 0, Z), "b")
+def console(l):      # 1764 s: a long shank with a fringed leaf at the top, one big fluted roll below, an acanthus leaf under it; .965 high, .24 wide
+    b = new(t=(252, 246, 238)); Z, w, wr, r, cy, cz = .965, .105, .122, .115, -.135, .335
+    t = np.linspace(0, 1, (10, 5, 3)[l]); y = np.interp(t, [0, .12, .35, .6, .8, 1], [-.185, -.186, -.160, -.132, -.124, -.150]); z = Z - t * (Z - cz)
+    sec = [(-1, 0), (-.80, .012), (-.70, 0), (-.18, .002), (0, .013), (.18, .002), (.70, 0), (.80, .012), (1, 0)] if l == 0 else [(-1, 0), (0, .008), (1, 0)]
+    b.grid(A([[(w * u, q - h, v) for u, h in sec] for q, v in zip(y, z)]))
+    for sx in (-1, 1): b.ngon([(sx * w, 0, Z)] + [(sx * w, q, v) for q, v in zip(y, z)] + [(sx * w, 0, z[-1])], flip=sx > 0)
+    xs = np.linspace(-1, 1, (25, 7, 3)[l]); an = 2 * PI * np.arange((22, 12, 7)[l]) / (22, 12, 7)[l]; R = r * (.70 + .30 * np.abs(xs) ** 1.4) + (.0055 * np.cos(xs * 6 * PI) if l == 0 else 0)
+    b.grid(A([[(wr * u, cy - q * math.sin(a), cz + q * math.cos(a)) for u, q in zip(xs, R)] for a in an]).transpose(1, 0, 2), cu=True)
+    for sx in (-1, 1):
+        b.ngon([(sx * wr, cy - R[0] * math.sin(a), cz + R[0] * math.cos(a)) for a in an], flip=sx < 0)
+        if l < 2: b.at(A([[0, -sx, 0], [1, 0, 0], [0, 0, 1.]]), (sx * wr, cy, cz)); spiral_relief(b, (0, 0), r * .84, 1.8 if l == 0 else 1.1, r * .26, .018, 20 if l == 0 else 9, 90, -1, .003, l == 0); b.at()
+    b.box((-w * .62, -.075, .03), (w * .62, 0, cz), "b")
     if l < 2:
-        for sx in (-1, 1):
-            for (cy, cz), r, sg in ((c1, r1, 1), (c2, r2, -1)): b.at(A([[0, -sx, 0], [1, 0, 0], [0, 0, 1.]]), (sx * w, cy, cz)); spiral_relief(b, (0, 0), r * .82, 1.8 if l == 0 else 1.1, r * .26, .022, 18 if l == 0 else 9, 90 if sg > 0 else -90, -1 if sg > 0 else 1, .003, l == 0)
-        b.at(); t = np.linspace(0, 1, 9 if l == 0 else 5); y = np.interp(t, [0, .25, .5, .75, 1], [-.225, -.235, -.30, -.41, -.50]); z = .08 + .62 * t
-        strip(b, np.stack([0 * t, y, z], 1), np.repeat(V(0, -.93, -.36)[None], len(t), 0), .25 * np.sin(np.clip(.25 + .72 * t, 0, 1) * PI) ** .6 * (1 + .12 * np.cos(t * 7 * PI)) + .004, .018, .02, .022, 7 if l == 0 else 3)
+        for x, h, wd in ((-.078, .10, .046), (-.046, .155, .050), (0, .235, .056), (.046, .155, .050), (.078, .10, .046)): petal(b, (x, Z - .008), -90, h, wd, .022, 6 if l == 0 else 3, -.187)
+        if l == 0:
+            for x in (-.062, -.024, .024, .062): petal(b, (x, Z - .008), -90, .085, .034, .034, 4, -.190)
+    t = np.linspace(0, 1, 11 if l == 0 else 5); lobes = .19 * np.sin(np.clip(.30 + .64 * t, 0, 1) * PI) ** .7 * (1 + (.15 * np.cos(t * 9 * PI) if l == 0 else 0)) + .012
+    strip(b, np.stack([0 * t, np.interp(t, [0, .25, .5, .8, 1], [-.120, -.158, -.150, -.100, -.060]), .27 - .27 * t], 1), np.repeat(V(0, -.96, -.28)[None], len(t), 0), lobes, .020, .022, .020, 7 if l == 0 else 3)
     return b.obj("console", 40)
 
 # ---- bracket under the copper cornice of the upper block: 0.26 wide, 0.34 high, 0.62 deep, top at z = 0 --------------------------------------------------------------------------------------------------------
@@ -236,8 +253,8 @@ def lantern(l):
         am = math.radians(60 * i + 60); dm = V(math.cos(am), math.sin(am), 0); q = V(-dm[1], dm[0], 0)
         if l < 2:
             for k, h in (((0, .26), (-.12, .17), (.12, .17)) if l == 0 else ((0, .24),)):             # fleurs-de-lis between the horns
-                c = V(0, Y, z1 + .26) + dm * .335 + q * k; b.tube([c, c + V(0, 0, h * .35), c + V(0, 0, h * .65), c + V(0, 0, h)], [.012, .012, .026, .003], 5, False); b.ball(c + V(0, 0, h * .38), (.022, .022, .012), 6, 3)
-                for s in (-1, 1): b.tube([c + V(0, 0, h * .38), c + q * s * .030 + V(0, 0, h * .62), c + q * s * .062 + V(0, 0, h * .66), c + q * s * .066 + V(0, 0, h * .46)], [.009, .014, .013, .006], 5, False)
+                c = V(0, Y, z1 + .26) + dm * .335 + q * k; b.tube([c, c + V(0, 0, h * .35), c + V(0, 0, h * .65), c + V(0, 0, h)], [.015, .015, .040, .003], 5, False); b.ball(c + V(0, 0, h * .38), (.030, .030, .015), 6, 3)
+                for s in (-1, 1): b.tube([c + V(0, 0, h * .38), c + q * s * .036 + V(0, 0, h * .64), c + q * s * .072 + V(0, 0, h * .68), c + q * s * .078 + V(0, 0, h * .44)], [.012, .021, .020, .009], 5, False)
     b.tube([V(0, Y, z1 + .50), V(0, Y, z1 + .60), V(0, Y, z1 + .66), V(0, Y, z1 + .72), V(0, Y, z1 + 1.60)], [.020, .034, .020, .022, .003], 6 if l == 0 else 4, False)
     for p, e in ((V(-.30, Y + .12, z1 + .19), V(-.80, -.03, z1 + .33)), (V(.30, Y + .12, z1 + .19), V(.80, -.03, z1 + .33)), (V(0, Y + .30, 1.63), V(0, -.03, 1.63))):      # stays to the wall, ball at the end
         b.tube([p, lerp(p, e, .5), e], [.013, .017, .013], 5 if l == 0 else 3, False)
@@ -268,12 +285,18 @@ def grille(l):
                 zc = (z0 + z1) / 2; hx, hz = .352, (z1 - z0) / 2 - .015
                 for dx, dz in ((hx, 0), (0, hz), (hx, hz), (-hx, hz)): bar((c - dx, zc - dz), (c + dx, zc + dz), .018 if l == 0 else .022, -.030 + .001 * (dx == 0), .0)
                 boss(b, c, -.028, zc, [(.060, 0), (.060, .012), (.045, .020), (.040, .034), (.016, .042), (.001, .043)] if l == 0 else [(.060, .012), (.001, .03)], 8 if l == 0 else 6)
-    b.mat(mat("VERDIGRIS", (92, 108, 104)))
+    b.mat(mat("VERDIGRIS", (98, 134, 126)))
     if l == 2: b.ngon([(-.13, -.12, .05), (.13, -.12, .05), (.25, -.12, .40), (.13, -.12, .72), (-.13, -.12, .72), (-.25, -.12, .40)]); return b.obj("grille", 30)
     rs = (9, 5)[l]; t = np.linspace(0, 1, rs)
-    for i in range(9):                                                                                # nine hollow lobes that close into a shell
-        a = math.radians(-84 + 21 * i); L = .53 - .28 * (abs(i - 4) / 4) ** 1.5; d = V(math.sin(a), 0, math.cos(a)); q = V(d[2], 0, -d[0]); o = V(0, -.10, .21); rows = []
-        for u in (0, .18, .4, .6, .76, .88, .96, 1.) if l == 0 else (0, .35, .72, .92, 1.): e = max(.010, L * u * .200) if u <= .72 else L * .72 * .200 * math.sqrt(max(.0004, 1 - ((u - .72) / .285) ** 2)); P = o + d * L * u + V(0, -.05 * math.sin(u * PI * .8) - .035 * u * u - .012 * (i % 2 == 0), 0); cc = lambda P: V(P[0] * .84, P[1] - .05 * (1 - (P[0] / .5) ** 2), .16 + (P[2] - .16) * 1.24); rows.append([cc(k) for k in (P - q * e, P - q * e * .62 + V(0, -.026 * u - .006, 0), P + V(0, -.034 * u - .008, 0), P + q * e * .62 + V(0, -.026 * u - .006, 0), P + q * e)])
+    us = A((0, .12, .28, .45, .62, .77, .87, .93, .97, .992, 1.) if l == 0 else (0, .3, .62, .86, .96, 1.), float); fine = np.linspace(0, 1, 60); C, Dn = [], []      # nine hollow lobes that bend outwards and close into a rounded shell with sharp rims
+    for i in range(-5, 6):
+        r = i / 4; ph = np.radians(26 * r + 100 * r * fine ** .75); ln = .485 - .235 * min(1.2, abs(r)) ** 1.25; X = ln * np.concatenate([[0], np.cumsum((np.sin(ph[1:]) + np.sin(ph[:-1])) / 2) / 59]); Z = ln * np.concatenate([[0], np.cumsum((np.cos(ph[1:]) + np.cos(ph[:-1])) / 2) / 59])
+        C.append(np.stack([np.interp(us, fine, X), np.interp(us, fine, Z)], 1)); g = np.interp(us, fine, ph); Dn.append(np.stack([np.sin(g), np.cos(g)], 1))
+    for i in sorted(range(1, 10), key=lambda i: -abs(i - 5)):
+        rows = []
+        for k, u in enumerate(us):
+            e = min(.066, .30 * (np.linalg.norm(C[i][k] - C[i - 1][k]) + np.linalg.norm(C[i + 1][k] - C[i][k])) + .010); v = max(0, (u - (.70 if i == 5 else .87)) / (.303 if i == 5 else .1303)); e = max(.004, e * (math.sqrt(max(0, 1 - v * v)) if i != 5 else max(0, 1 - v) ** .75)); d = Dn[i][k]; q = V(d[1], 0, -d[0]); P = V(C[i][k][0], -.105 - .075 * math.sin(PI * min(1, u * .86)) - .006 * (i % 2), .165 + C[i][k][1]); h = .032 * min(1, u * 4) * min(1, e / .03)
+            rows.append([P - q * e, P - q * e * .80 + V(0, .004, 0), P - q * e * .42 + V(0, h * .8, 0), P + V(0, h, 0), P + q * e * .42 + V(0, h * .8, 0), P + q * e * .80 + V(0, .004, 0), P + q * e] if l == 0 else [P - q * e, P + V(0, h, 0), P + q * e])
         b.grid(A(rows))
     for s in (-1, 1):                                                                                 # two scrolls at its foot, half a palmette in either corner
         u = np.linspace(0, 1, (22, 12)[l]); g = -PI / 2 + s * u * 2.6 * PI; r = .085 * (1 - u) ** .8 + .014; b.tube(np.stack([s * .085 + r * np.cos(g), np.full(len(u), -.12), .115 + r * np.sin(g)], 1), .020 * (1 - .4 * u), 5)
@@ -326,57 +349,64 @@ OW, OH = 1.27, 4.74
 def bead(b, x, y, z, r):
     k = b.verts([(x - r, y, z - r), (x + r, y, z - r), (x + r, y, z + r), (x - r, y, z + r), (x, y - r * 1.1, z)])
     for i in range(4): b.face(k + i, k + (i + 1) % 4, k + 4)
-def rosette(b, x, y, z, r, l):
+def rosette(b, x, y, z, r, l):      # twelve scallops round eight round a bead
     an = lambda n: 2 * PI * np.arange(n) / n; disc = lambda pr, n: b.grid(np.stack([np.stack([x + q * np.sin(an(n)), np.full(n, y - p), z + q * np.cos(an(n))], 1) for q, p in pr], 1), cu=True, flip=True)
-    if l: return disc([(r, 0), (r, .02), (r * .3, .014), (r * .25, .034), (.001, .036)], 10)
-    disc([(r, 0), (r, .008), (r * .3, .010)], 20)
-    for i in range(10): petal(b, (x + .25 * r * math.cos(i * PI / 5), z + .25 * r * math.sin(i * PI / 5)), 36 * i, r * .78, r * .56, .020, 4, y - .008)
-    disc([(r * .30, .008), (r * .30, .026), (r * .16, .036), (.001, .036)], 10)
+    if l: return disc([(r, 0), (r, .016), (r * .62, .020), (r * .58, .030), (r * .3, .026), (r * .2, .040), (.001, .042)], 10)
+    def ring(n, pr):
+        k = np.arange(3 * n); g = 2 * PI * k / (3 * n); e = (k % 3 == 0).astype(float); b.grid(np.stack([np.stack([x + q * (1 - c * e) * np.sin(g), y - (h - d * e), z + q * (1 - c * e) * np.cos(g)], 1) for q, h, c, d in pr], 1), cu=True, flip=True)
+    ring(12, [(r, 0, .06, 0), (r, .013, .06, .003), (r * .90, .020, .02, .005), (r * .60, .013, 0, .003), (r * .5, .008, 0, 0)]); ring(8, [(r * .62, .004, .06, 0), (r * .62, .024, .07, .004), (r * .52, .030, .02, .006), (r * .26, .020, 0, .002)]); disc([(r * .26, .016), (r * .24, .034), (r * .12, .044), (.001, .045)], 9)
+def reel(b, x, y, z, along, step, r):      # an oval bead and two thin discs
+    a = step * .27; P = lambda u, v, d: (x + u, y - d, z + v) if along else (x - v, y - d, z + u); k = b.verts([P(-a, -r * .5, 0), P(-a * .4, -r, 0), P(a * .4, -r, 0), P(a, -r * .5, 0), P(a, r * .5, 0), P(a * .4, r, 0), P(-a * .4, r, 0), P(-a, r * .5, 0), P(-a * .45, 0, r * 1.1), P(a * .45, 0, r * 1.1)])
+    for f in ((0, 1, 8), (1, 2, 9, 8), (2, 3, 9), (3, 4, 9), (4, 5, 9), (5, 6, 8, 9), (6, 7, 8), (7, 0, 8)): b.face(*(k + i for i in f))
+    for u in (.36, .47): c, e, v = P(step * u, 0, 0), step * .034, r * .92; b.box((c[0] - (e if along else v), c[1] - r * .9, c[2] - (v if along else e)), (c[0] + (e if along else v), c[1], c[2] + (v if along else e)), "b")
 def bar2(b, x0, x1, z0, z1, y, d, skip="b"): b.box((min(x0, x1), y - d, z0), (max(x0, x1), y + .06, z1), skip)
 def door(l):
     S = (255, 251, 244); b = new("LIMESTONE", S); D = mat("LIMESTONE", (234, 226, 217))
-    prof = [(0, -.45), (0, .012), (.045, .012), (.05, .030), (.10, .034), (.105, .050), (.145, .054), (.15, .062), (.165, .062), (.17, .050), (.285, .050), (.29, .062), (.305, .062), (.31, .042), (.565, .042), (.57, .060), (.598, .060), (.60, 0)] if l < 2 else [(0, -.45), (0, .02), (.15, .055), (.6, .045), (.6, 0)]
+    prof = [(0, -.45), (0, .012), (.045, .012), (.05, .030), (.10, .034), (.105, .050), (.145, .054), (.15, .062), (.165, .062), (.17, .050), (.285, .050), (.29, .062), (.305, .062), (.31, .042), (.330, .042), (.36, .042), (.515, .042), (.545, .042), (.565, .042), (.57, .060), (.598, .060), (.60, 0)] if l < 2 else [(0, -.45), (0, .02), (.15, .055), (.6, .045), (.6, 0)]
     path = lambda o: [(-OW - o, -.02), (-OW - o, OH + o), (OW + o, OH + o), (OW + o, -.02)]; b.grid(A([[(x, -p, z) for x, z in path(o)] for o, p in prof]), flip=True)
     def walk(o, step):
         q = path(o)
         for i in range(3):
             L = math.dist(q[i], q[i + 1]); n = max(1, int(L / step)); t = (np.arange(n) + .5) / n; yield i, [(lerp(q[i][0], q[i + 1][0], a), lerp(q[i][1], q[i + 1][1], a)) for a in t]
     if l < 2:
-        st = .046 if l == 0 else .10
-        for off, p, r in ((.157, .062, .017), (.297, .062, .017), (.584, .060, .020)):
-            for _, P in walk(off, st):
-                for x, z in P: bead(b, x, -p, z, r if l == 0 else r * 1.6)
-        b.mat(D)
-        for i, P in walk(.228, .105 if l == 0 else .21):                                             # leaf band between the beads
-            for x, z in P: petal(b, (x + (.05 if i == 0 else -.05 if i == 2 else 0), z - (.05 if i == 1 else 0)), (180, 90, 0)[i], .105, .092, .024, 4 if l == 0 else 3, -.050)
+        band = lambda o0, o1, p, t: (b.mat(mat("LIMESTONE", t)), b.grid(A([[(x, -p, z) for x, z in path(o)] for o in (o0, o1)]), flip=True), b.mat(mat("LIMESTONE", S)))      # the ground of the carving, darker with dirt
+        for off, p, r in ((.157, .062, .016), (.297, .062, .016), (.584, .060, .018)):
+            band(off - r - .002, off + r + .002, p + .001, (206, 193, 182))
+            for i, P in walk(off, .075 if l == 0 else .10):
+                for x, z in P: reel(b, x, -p, z, i == 1, .075, r) if l == 0 else bead(b, x, -p, z, r * 1.7)
+        band(.177, .279, .0512, (212, 198, 186)); b.mat(D)
+        for i, P in walk(.228, .066 if l == 0 else .13):                                             # small three-lobed leaves between the beads
+            g = (180, 90, 0)[i]; d, q = V(math.cos(math.radians(g)), 0, math.sin(math.radians(g))), V(-math.sin(math.radians(g)), 0, math.cos(math.radians(g)))
+            for x, z in P:
+                for a, h, wd, o in (((0, .104, .036, 0), (34, .066, .028, .013), (-34, .066, .028, -.013)) if l == 0 else ((0, .104, .09, 0),)): c = V(x, 0, z) - d * .052 + q * o + d * (.052 if a == 180 else 0); petal(b, (c[0], c[2]), g + a, h, wd, .010 if a else .015, 3, -.051)
         b.mat(mat("LIMESTONE", S))
         for k in range(9):
-            for s in (-1, 1): rosette(b, s * (OW + .438), -.042, OH + .44 - .53 * k - .0, .088, l)
-        for k in range(1, 6): rosette(b, -(OW + .438) + (2 * OW + .876) * k / 6, -.042, OH + .44, .088, l)
+            for s in (-1, 1): rosette(b, s * (OW + .438), -.042, OH + .44 - .53 * k - .0, .099, l)
+        for k in range(1, 6): rosette(b, -(OW + .438) + (2 * OW + .876) * k / 6, -.042, OH + .44, .099, l)
     z = OH + .60; hw = OW + .60 - .02                                                                     # egg and dart, beads, soffit, leafy cyma
-    pr = [(0, 0), (.055, .0), (.055, .02), (.10, .10), (.115, .125), (.115, .145), (.09, .15), (.09, .185), (.14, .19), (.14, .235), (.39, .245), (.39, .29), (.415, .30), (.415, .335), (.44, .345), (.46, .42), (.50, .54), (.55, .62), (.555, .66), (.0, .70)]
-    if l == 2: pr = [(0, 0), (.10, .1), (.14, .235), (.39, .245), (.44, .345), (.555, .66), (0, .70)]
+    pr = [(0, 0), (.020, 0), (.020, .012), (.058, .030), (.072, .100), (.072, .128), (.050, .132), (.050, .160), (.190, .166), (.190, .285), (.205, .292), (.205, .328), (.225, .336), (.240, .41), (.275, .51), (.320, .585), (.326, .625), (0, .66)]
+    if l == 2: pr = [(0, 0), (.07, .1), (.05, .16), (.19, .166), (.205, .33), (.326, .62), (0, .66)]
     b.grid(A([[(-hw - o, 0, z + h), (-hw - o, -o, z + h), (hw + o, -o, z + h), (hw + o, 0, z + h)] for o, h in pr]).transpose(1, 0, 2)); 
     if l < 2:
-        n = 44 if l == 0 else 22; W = 2 * (hw + .06)
+        n = 31 if l == 0 else 22; W = 2 * (hw + .05); e = W / n; b.mat(mat("LIMESTONE", (205, 192, 180))); b.ngon([(-W / 2, -.0215, z + .013), (W / 2, -.0215, z + .013), (W / 2, -.0745, z + .126), (-W / 2, -.0745, z + .126)]); b.mat(mat("LIMESTONE", S))
         for k in range(n):
-            x = -W / 2 + W * (k + .5) / n; e = W / n
-            if l == 0: b.ball((x, -.080, z + .058), (e * .33, .030, .042), 8, 5, -.9); b.mat(D); b.ngon([(x + e * .42, -.066, z + .02), (x + e * .58, -.066, z + .02), (x + e * .53, -.100, z + .10), (x + e * .47, -.100, z + .10)]); b.mat(mat("LIMESTONE", S))
-            else: bead(b, x, -.07, z + .058, e * .34)
-        n = 70 if l == 0 else 34
-        for k in range(n): bead(b, -(hw + .08) + 2 * (hw + .08) * (k + .5) / n, -.090, z + .168, .016)
-        n = 86 if l == 0 else 40
-        for k in range(n): bead(b, -(hw + .40) + 2 * (hw + .40) * (k + .5) / n, -.415, z + .318, .014)
-        n = 17; b.mat(mat("LIMESTONE", (224, 214, 203)))
+            x = -W / 2 + e * (k + .5)
+            if l: bead(b, x, -.055, z + .07, e * .36); continue
+            b.ball((x, -.052, z + .076), (.040, .034, .056), 9, 6, -.9); g = np.linspace(-.12, PI + .12, 9); b.tube([(x + .054 * math.cos(a), -.062 + .022 * math.sin(a), z + .070 - .060 * math.sin(a) + (.045 if a < 0 or a > PI else 0)) for a in g], .0075, 4); b.box((x + e * .46, -.076, z + .016), (x + e * .54, -.03, z + .124), "b")
+        n = 60 if l == 0 else 34
+        for k in range(n): bead(b, -(hw + .05) + 2 * (hw + .05) * (k + .5) / n, -.050, z + .146, .013)
+        n = 72 if l == 0 else 40
+        for k in range(n): bead(b, -(hw + .20) + 2 * (hw + .20) * (k + .5) / n, -.205, z + .310, .015)
+        n = 15; b.mat(mat("LIMESTONE", (206, 194, 182)))
         for k in range(n):                                                                                # palmettes and leaves alternate on the cyma
-            x = -(hw + .38) + 2 * (hw + .38) * (k + .5) / n; e = 2 * (hw + .38) / n; b.at(rot((1, 0, 0), 14), (x, -.44, z + .355))
-            for a in ((90, 62, 118, 36, 144) if l == 0 else (90, 50, 130)): petal(b, (.02 * math.cos(math.radians(a)), .02), a, .225 - .001 * abs(a - 90), .072 if l == 0 else .12, .034, 4 if l == 0 else 3, -.006)
+            x = -(hw + .20) + 2 * (hw + .20) * (k + .5) / n; e = 2 * (hw + .20) / n; b.at(rot((1, 0, 0), 17), (x, -.238, z + .345))
+            for a in ((90, 62, 118, 36, 144) if l == 0 else (90, 50, 130)): petal(b, (.02 * math.cos(math.radians(a)), .02), a, .215 - .001 * abs(a - 90), .072 if l == 0 else .12, .034, 4 if l == 0 else 3, -.006)
             if l == 0:
                 petal(b, (e * .5, .0), 90, .20, .075, .030, 4, -.004)
                 for s in (1, -1): spiral_relief(b, (s * e * .25, .045), .034, 1.1, .016, .020, 8, 90, s, -.012, True)
             b.at()
     # ---- bronze work: rope columns, entablature, transom lights over two leaves
-    B = mat("BRONZE", (84, 76, 72)); b.mat(B); y = .42
+    B = mat("BRONZE", (120, 108, 106)); b.mat(B); y = .42
     for s in (-1, 1):
         bar2(b, s * 1.06, s * OW, 0, 3.20, y, .10, "btd"); bar2(b, s * 1.03, s * OW, 0, .24, y, .14); bar2(b, s * 1.04, s * OW, 3.10, 3.20, y, .13)
         if l < 2: t = np.linspace(0, 1, 60 if l == 0 else 16); a = t * 40 * PI; b.tube([(s * 1.165, y - .115, .26), (s * 1.165, y - .115, 3.10)], .026, 6); 
@@ -386,12 +416,12 @@ def door(l):
     if l < 2:
         n = 58 if l == 0 else 28
         for k in range(n): bead(b, -OW + 2 * OW * (k + .5) / n, y - .16, 3.405, .018)
-    bar2(b, -.93, .93, 2.93, 3.20, y, .03); bar2(b, -.93, .93, 2.26, 2.33, y, .06); bar2(b, -.055, .055, .02, 3.0, y, .035, "btd")
+    bar2(b, -.93, .93, 2.99, 3.20, y, .03); bar2(b, -.93, .93, 2.255, 2.33, y, .045); bar2(b, -.030, .030, .02, 3.0, y, .030, "btd")
     for s in (-1, 1):
-        for z0, z1, st in ((2.33, 2.93, .045), (.02, 2.26, .062)):
-            bar2(b, s * .055, s * (.055 + st), z0, z1, y, .01, "btd"); bar2(b, s * (.93 - st), s * .93, z0, z1, y, .01, "btd"); bar2(b, s * .055, s * .93, z1 - st, z1, y, .01); bar2(b, s * .055, s * .93, z0, z0 + st, y, .01)
+        for z0, z1, st in ((2.33, 2.99, .034), (.02, 2.26, .040)):
+            bar2(b, s * .030, s * (.030 + st), z0, z1, y, .01, "btd"); bar2(b, s * (.93 - st), s * .93, z0, z1, y, .01, "btd"); bar2(b, s * .030, s * .93, z1 - st, z1, y, .01); bar2(b, s * .030, s * .93, z0, z0 + st, y, .01)
         if l < 2:
-            for u in (.24, .76): x = s * lerp(.10, .87, u); bar2(b, x - .009, x + .009, .28, 2.90, y, .012, "btd")
+            for u in (.15, .84): x = s * lerp(.07, .89, u); bar2(b, x - .007, x + .007, .28, 2.90, y, .012, "btd")
     b.mat(mat("BRONZE", (196, 160, 104)))
     if l < 2:
         for s in (-1, 1):
@@ -401,18 +431,15 @@ def door(l):
     b.mat(mat("VERDIGRIS", (104, 124, 126)))
     for s in (-1, 1): bar2(b, s * .06, s * .92, .03, .27, y, .016)
     # transom: rows of pointed scales before a pale blind, gilt name
-    z0, z1 = 3.53, OH; b.mat(mat("PAINT", (150, 132, 130))); b.ngon([(-OW, y + .03, z0), (OW, y + .03, z0), (OW, y + .03, z1), (-OW, y + .03, z1)]); b.mat(B); bar2(b, -OW, OW, z1 - .10, z1, y, .04); bar2(b, -OW, -OW + .10, z0, z1, y, .04, "btd"); bar2(b, OW - .10, OW, z0, z1, y, .04, "btd"); X = OW - .10
+    z0, z1 = 3.53, OH; b.mat(B); bar2(b, -OW, OW, z1 - .10, z1, y, .04); bar2(b, -OW, -OW + .10, z0, z1, y, .04, "btd"); bar2(b, OW - .10, OW, z0, z1, y, .04, "btd"); X = OW - .10
     for x in (-.70, -.234, .234, .70): bar2(b, x - .020, x + .020, z0, z1 - .1, y, .02, "btd")
     dx, dz = .1555, .128; nx = 15; nz = int((z1 - .1 - z0) / dz) + 1
     for j in range(nz):
         for i in range(nx + (j % 2)):
-            cx = -X + dx * (i + (.5 if j % 2 == 0 else 0)); cz = z0 - .02 + dz * j; u = np.linspace(-1, 1, 7 if l == 0 else 3); f = lambda k, g: np.clip(np.stack([cx + dx * .5 * u * k, np.full(len(u), y - .012), cz + dz * 1.22 * (1 - np.abs(u) ** 1.7) * k + g], 1), [-X, -9, z0], [X, 9, z1 - .1]); b.grid(np.stack([f(1, 0), f(1, .026 if l < 2 else .03)], 1), flip=False)
+            cx = -X + dx * (i + (.5 if j % 2 == 0 else 0)); cz = z0 - .02 + dz * j; u = np.linspace(-1, 1, 9 if l == 0 else 5); f = lambda k, g: np.clip(np.stack([cx + dx * .5 * u * k, np.full(len(u), y - .012), cz + dz * 1.10 * (1 - np.abs(u) ** 1.9) ** .8 * k + g], 1), [-X, -9, z0], [X, 9, z1 - .1]); b.grid(np.stack([f(1, -.006), f(1, .040)], 1), flip=False)
+            if l == 0 and abs(cx) < X - .02 and cz + dz * 1.10 < z1 - .14: c = cz + dz * 1.10 + .030; b.ngon([(cx - .030, y - .015, c - .006), (cx - .012, y - .015, c - .020), (cx + .012, y - .015, c - .020), (cx + .030, y - .015, c - .006), (cx + .010, y - .015, c + .010), (cx, y - .015, c + .030), (cx - .010, y - .015, c + .010)])
     if l < 2:
-        b.mat(mat("PAINT", (172, 132, 84)))
-        for t, w, h in (("BUTLER", .97, 4.05), ("LIBRARY", 1.04, 3.78)):
-            v, T, e = fitted(t, .195, w, 3 if l == 0 else 1); n = b.verts([(p[0], y - .050, p[1] + h) for p in v]); [b.face(*(n + k for k in q)) for q in T.tolist()]
-            if l == 0: m = b.verts([(p[0], y - .025, p[1] + h) for p in v]); [b.face(n + c, n + a, m + a, m + c) for a, c in e]
-        for x, zz, wd, h, c in ((-.42, 1.72, .125, .165, (40, 72, 140)), (-.42, 1.72, .112, .125, (176, 82, 104)), (-.42, 1.42, .10, .125, (205, 205, 196)), (.44, 1.64, .13, .165, (36, 70, 140)), (.44, 1.635, .118, .125, (104, 160, 108)), (.44, 1.62, .045, .06, (186, 90, 50)), (.44, 1.33, .125, .085, (212, 214, 216)), (.39, 1.33, .050, .055, (150, 40, 60))): b.mat(mat("PAINT", c)); d = .017 + .001 * (wd < .124) + .001 * (wd < .06); b.ngon([(x - wd, y - d, zz - h), (x + wd, y - d, zz - h), (x + wd, y - d, zz + h), (x - wd, y - d, zz + h)])
+        for x, zz, wd, h, c in ((-.42, 1.72, .125, .165, (40, 72, 140)), (-.42, 1.72, .112, .125, (176, 34, 44)), (-.42, 1.42, .10, .125, (205, 205, 196)), (.44, 1.64, .13, .165, (36, 70, 140)), (.44, 1.635, .118, .125, (74, 164, 66)), (.44, 1.62, .045, .06, (186, 90, 50)), (.44, 1.33, .125, .085, (212, 214, 216)), (.39, 1.33, .050, .055, (150, 40, 60))): b.mat(mat("PAINT", c)); d = .017 + .001 * (wd < .124) + .001 * (wd < .06); b.ngon([(x - wd, y - d, zz - h), (x + wd, y - d, zz - h), (x + wd, y - d, zz + h), (x - wd, y - d, zz + h)])
     b.mat(mat("GRANITE", (238, 226, 220))); b.box((-OW, -.02, -.05), (OW, .52, .02), "b"); return b.obj("door", 32)
 
 # ---- book return on the terrace (1734 s): beige steel box with a hood that leans out over the slot; a black roundel with the reader and two arcs of letters. Front is -y --------
@@ -471,9 +498,10 @@ def orient(o):
     print(o.name, "turned", len(flip), "of", len(F), "faces"); bm.free(); return o
 def one(n, f, dist, **kw): ship(n, f if n.startswith(("butler_n_", "butler_p")) else [orient(o) for o in f], dist=dist, **kw)
 P = {"butler_col": lambda: one("butler_col", [col(l) for l in range(3)], (30, 110, 1e9), ao=.8),
-     "butler_door": lambda: one("butler_door", [door(l) for l in range(3)], (14, 46, 1e9), ao=.16, collide=True),
+     "butler_door": lambda: one("butler_door", [door(l) for l in range(3)], (14, 46, 1e9), ao=.07, collide=True),
      "butler_lion": lambda: one("butler_lion", lion([7000, 1800, 420]), (12, 40, 1e9), ao=.10, ground=False),
-     "butler_swag": lambda: one("butler_swag", swag([6000, 1500, 260]), (13, 38, 1e9), ao=0, ground=False, shadow=False),
+     "butler_swag": lambda: one("butler_swag", swag([9000, 2200, 420]), (13, 38, 1e9), ao=0, ground=False, shadow=False),
+     "butler_swagend": lambda: one("butler_swagend", swagend([3000, 800, 160]), (13, 38, 1e9), ao=0, ground=False, shadow=False),
      "butler_seal": lambda: one("butler_seal", seal([9000, 2400, 500], 0), (24, 70, 1e9), ao=.12, ground=False, shadow=False),
      "butler_seal_mid": lambda: one("butler_seal_mid", seal([9000, 2400, 500], 1), (24, 70, 1e9), ao=.12, ground=False, shadow=False),
      "butler_endshell_e": lambda: one("butler_endshell_e", [endshell(l, 1) for l in range(3)], (40, 130, 1e9), ao=.2, ground=False),
