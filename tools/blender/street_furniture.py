@@ -155,6 +155,35 @@ def flagpole():
     if L.Q == 0: b.box((-.012, -.165, 1.5), (.012, -.14, 1.56), Z, .003); b.tube([(0, -.165, 1.44), (0, -.17, 1.53), (0, -.165, 1.62)], .008, 6, Z)
     return [b, o]
 
+def low_flagpole():
+    """the two poles beside the steps of Low Library: octagonal step, round granite drum in two tiers with letters, bronze foot, white pole, gilded ball and
+    crown (diameters and heights from the tour at 278 and 286 and drone1 158; the wording of the drum cannot be read and is only hinted at)"""
+    b = B(40); o = B(30); Z = "VERDIGRIS"; GO = ("BRONZE", (255, 206, 120)); W = ("PAINT", (232, 234, 232)); GP = ("LIMESTONE", (226, 222, 220)); H = 25.4
+    o.lathe([(1.46, -.1), (1.46, .018), (1.36, .02)], 8, ("LIMESTONE", (206, 196, 188)), exact=True, a0=pi / 8, a1=2 * pi + pi / 8, tol=0); o.lathe([(1.35, 0), (1.35, .415), (1.33, .435), (.70, .435)], 8, GP, exact=True, a0=pi / 8, a1=2 * pi + pi / 8, tol=0)
+    b.lathe([(.80, .43), (.80, .50), (.795, .505), (.795, .925), (.80, .93), (.80, .955), (.785, .97), (.762, .972), (.762, 1.165), (.745, 1.18), (.60, 1.18)], 64, GP)
+    b.lathe([(.70, 1.18), (.725, 1.20), (.752, 1.25), (.757, 1.30), (.745, 1.36), (.715, 1.395), (.70, 1.405), (.685, 1.41)], 48, Z); b.lathe([(.685, 1.41), (.60, 1.425), (.50, 1.455), (.42, 1.50), (.365, 1.56), (.33, 1.625), (.325, 1.66)], 72, Z, rf=lambda a, r, z: r * (1 + .018 * sin(a * 24) * min(1, max(0, (r - .33) / .2))), exact=L.Q == 0, tol=2)
+    b.lathe([(.325, 1.66), (.35, 1.665), (.352, 1.69), (.36, 1.70), (.40, 1.715), (.46, 1.745), (.488, 1.79), (.49, 1.835), (.47, 1.875), (.425, 1.90), (.385, 1.91), (.34, 1.935), (.30, 1.98), (.283, 2.04), (.278, 2.12), (.283, 2.17), (.31, 2.185), (.315, 2.21), (.30, 2.22), (.302, 2.32), (.316, 2.335), (.316, 2.36), (.28, 2.37)], 48, Z)
+    b.lathe([(.27, 2.36), (.285, 2.37), (.285, 2.40), (.265, 2.415), (.26, 2.45), (.27, 2.47), (.27, 2.50), (.235, 2.52), (.218, 2.56), (.215, 5), (.205, 9), (.185, 14), (.145, 19), (.095, H - 1.2), (.088, H - 1.10), (.12, H - 1.09), (.125, H - 1.06), (.12, H - 1.03), (.04, H - 1.02), (.035, H - .97)], 28, W)
+    b.ball((0, 0, H - .79), .195, 24, GO); b.rod((0, 0, H - 1.0), (0, 0, H - .5), .028, 8, GO)
+    b.lathe([(.0, H - .50), (.215, H - .50), (.225, H - .485), (.215, H - .465), (.205, H - .455), (.215, H - .39), (.232, H - .36), (.222, H - .35), (.0, H - .36)], 32, GO)      # band of the crown
+    for k in range(8):                                                             # four leaves and four arches curling outward
+        a = k * pi / 4; ca, sa = cos(a), sin(a); P = lambda r, z: (r * ca, r * sa, H - .36 + z); big = k % 2 == 0
+        b.tube([P(.215, 0), P(.27, .10), P(.315, .20), P(.32, .29), P(.27, .345), P(.19, .33)] if big else [P(.215, 0), P(.255, .09), P(.285, .17), P(.27, .23)], .026 if big else .02, 6, GO)
+        b.ball(P(.30, .27) if big else P(.27, .24), .045 if big else .036, 8, GO)
+        if big and L.Q < 2: b.tube([P(.32, .20), P(.20, .30), P(.04, .335)], .016, 5, GO)
+    b.ball((0, 0, H - .03), .035, 8, GO)
+    if L.Q < 2: b.tube([(0, -.225, 3.4), (0, -.226, 8), (0, -.20, 14), (0, -.11, H - 1.1)], .009, 4, ("FABRIC", (214, 196, 176)))
+    if L.Q == 0:
+        b.box((-.02, -.25, 3.36), (.02, -.21, 3.44), Z, .003); b.tube([(0, -.245, 3.28), (0, -.262, 3.4), (0, -.245, 3.52)], .009, 6, Z)
+        for zz, ww in ((.80, .30), (.745, .38), (.69, .46), (.635, .34), (.58, .40)):      # five lines of small capitals, worn
+            n = int(ww / .034)
+            for i in range(n):
+                if (i * 7 + int(zz * 100)) % 5 == 0: continue
+                a = -pi / 2 + (i - (n - 1) / 2) * .034 / .795
+                with b.at(.7965 * cos(a), .7965 * sin(a), zz): b.box((-.010, -.010, -.016), (.010, .010, .016), ("PAINT", (118, 114, 110)), 0)
+    a = -pi / 2; pl = [(.768 * cos(a + t), .768 * sin(a + t)) for t in (-.13, -.065, 0, .065, .13)]; b.add([(x, y, z) for z in (1.0, 1.15) for x, y in pl], [(i, i + 1, i + 6, i + 5) for i in range(4)], ("BRONZE", (70, 66, 62)))      # dark plate
+    return [b, o]
+
 def scroll(b, c, r, s0, turns=1.15, m=I, w=.018, t=.008, n=11, tail=None):
     """flat-bar spiral in the XZ plane; s0 start angle, sign of turns gives the hand"""
     p = []
@@ -268,6 +297,7 @@ T = dict(
     cafe_set=dict(fn=cafe_set, dist=(16, 45, 220), views=[{}, {"d": (.3, -1, .9)}]),
     trash_campus=dict(fn=trash_campus, dist=(18, 50, 240), views=[{}, {"d": (.4, -1, .7)}]),
     bike_rack=dict(fn=bike_rack, dist=(18, 50, 200), views=[{}]),
+    low_flagpole=dict(fn=low_flagpole, dist=(40, 140, 1200), views=[{"look": (0, 0, 1.2), "r": 1.9}, {"look": (0, 0, 24.9), "r": .8}, {}]),
     flagpole=dict(fn=flagpole, dist=(40, 140, 1200), views=[{"look": (0, 0, 1.2), "r": 1.5}, {"look": (0, 0, 23.3), "r": .8}, {}]),
     iron_gate_leaf=dict(fn=iron_gate_leaf, dist=(20, 60, 320), views=[{"d": (-.15, -1, .02)}, {"d": (-.6, -1, .1), "look": (-.2, 0, 1), "r": 1.1}, {"d": (.4, -1, .1), "look": (0, 0, 3.0), "r": .8}]),
     fence_panel=dict(fn=fence_panel, dist=(20, 60, 320), views=[{}, {"look": (-.8, 0, 1.2), "r": .5}]),

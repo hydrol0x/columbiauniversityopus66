@@ -134,3 +134,4 @@ car_suvl
 truck_box
 truck_kitchen
 van_shuttle
+low_flagpole

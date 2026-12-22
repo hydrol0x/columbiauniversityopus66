@@ -4,6 +4,8 @@
 // the city's 2017 lidar; storey heights and bay widths were measured on stills of the December 2021 film.
 #include "halls_kit.h"
 #include "halls_roof.h"
+#include "campus.h"
+Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
 #include <array>
 namespace {
 // ---- measured frame ------------------------------------------------------------------------------------------------
@@ -291,7 +293,7 @@ void westEnd(World& w) {
     b.tint = {204, 190, 160}; b.quad({x1 - .02f, y0, z0}, {x1 - .02f, y1, z0}, {x1 - .02f, y1, zf}, {x1 - .02f, y0, zf}, M_PAINT); b.quad({x1 - .02f, y1, z0}, {x1 - .02f, y0, z0}, {x1 - .02f, y0, zf}, {x1 - .02f, y1, zf}, M_PAINT); b.tint = {}; light(w, {52.5f, -124.f, 44.7f}, WARM, 900, 7);
     // ramp: brick between two granite kerbs with double rails, 1 in 13
     const float xa = 47.16f, xb = 48.42f, ys = -138.6f, yn = -121.0f, zs = w.groundZ(47.8f, -139.0f) + .01f; auto zr = [&](float y) { return mixf(zs, zw + .01f, clampf((y - ys) / (yn - ys), 0, 1)); }; const float Y[7] = {ys, -134.6f, -131.2f, -127.8f, -124.4f, yn, -119.95f};
-    for (int k = 0; k < 6; k++) { float a = Y[k], c = Y[k + 1], za = zr(a), zc = zr(c); b.tint = {}; b.quad({xa, a, za}, {xb, a, za}, {xb, c, zc}, {xa, c, zc}, M_HERRINGBONE); b.tint = {232, 230, 224}; for (float x : {xa - .30f, xb}) { float e = x + (x < xa ? .30f : .18f); b.quad({x, c, 40.4f}, {x, a, 40.4f}, {x, a, za + .13f}, {x, c, zc + .13f}, M_GRANITE); b.quad({e, a, 40.4f}, {e, c, 40.4f}, {e, c, zc + .13f}, {e, a, za + .13f}, M_GRANITE); b.quad({x, a, za + .13f}, {e, a, za + .13f}, {e, c, zc + .13f}, {x, c, zc + .13f}, M_GRANITE); if (!k) b.quad({x, a, 40.4f}, {e, a, 40.4f}, {e, a, za + .13f}, {x, a, za + .13f}, M_GRANITE); } }
+    for (int k = 0; k < 6; k++) { float a = Y[k], c = Y[k + 1], za = zr(a), zc = zr(c); b.tint = {}; b.quad({xa, a, za}, {xb, a, za}, {xb, c, zc}, {xa, c, zc}, M_HERRINGBONE); b.tint = stoneTint({.46f, .465f, .45f}); const size_t v0 = b.v.size(); for (float x : {xa - .30f, xb}) { float e = x + (x < xa ? .30f : .18f); b.quad({x, c, 40.4f}, {x, a, 40.4f}, {x, a, za + .13f}, {x, c, zc + .13f}, M_GRANITE_PALE); b.quad({e, a, 40.4f}, {e, c, 40.4f}, {e, c, zc + .13f}, {e, a, za + .13f}, M_GRANITE_PALE); b.quad({x, a, za + .13f}, {e, a, za + .13f}, {e, c, zc + .13f}, {x, c, zc + .13f}, M_GRANITE_PALE); if (!k) b.quad({x, a, 40.4f}, {e, a, 40.4f}, {e, a, za + .13f}, {x, a, za + .13f}, M_GRANITE_PALE); } paleStone(b, v0, (za + zc) / 2 + .13f); }
     b.tint = {196, 190, 172}; for (float x : {xa - .15f, xb + .08f}) b.railing({{x, ys + .15f, zr(ys) + .13f}, {x, yn, zr(yn) + .13f}, {x, x < xa ? -120.1f : -122.95f, zr(yn) + .13f}}, .86f, M_BRONZE, 1.75f, 0); b.tint = {};
 }
 // The approach: nine steps up from the sunken court between cheek walls with handrails, square piers and parapets at the head, the statue set into the top steps.
