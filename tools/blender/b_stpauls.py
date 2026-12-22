@@ -5,19 +5,18 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sculptlib import *
 LS = lambda b: b.mat(mat("LIMESTONE")); VG = lambda b: b.mat(mat("VERDIGRIS"))
 def cap(lod):
-    """round necking flaring into a square block 1.3 m wide; a winged head on each face, a leaf under each corner; origin under the lintel"""
-    b = LS(Build()); S = (40, 20, 12)[lod]; an = 2 * PI * np.arange(S) / S + PI / S; rows = []; b.lathe([(.462, -.46), (.50, -.445), (.505, -.42), (.49, -.40), (.462, -.395)], (28, 16, 10)[lod])
-    sq = 1 / np.maximum(np.abs(np.cos(an)), np.abs(np.sin(an))); K = (6, 3, 2)[lod]
-    for t in np.linspace(0, 1, K + 1): r = .462 * (1 - smooth(t) ** 1.3) + .60 * np.minimum(sq, 1.33) * smooth(t) ** 1.3; rows.append(np.stack([r * np.cos(an), r * np.sin(an), np.full(S, -.395 + .275 * t ** .8)], 1))
-    b.grid(np.stack(rows, 1), cu=True); b.rect([(.01, -.125), (.03, -.11), (.03, -.095)], .60, .60, top=False, bottom=True); b.rect([(.05, -.095), (.05, 0)], .60, .60, bottom=True)
+    """low block capital: a roll at the neck, a cushion spreading to a square block 1.3 m wide; on each face a cherub's head over a pair of
+    folded wings, with spread wings in low relief towards drops under the corners; origin under the lintel"""
+    b = LS(Build()); S = (48, 24, 12)[lod]; an = 2 * PI * np.arange(S) / S + PI / S; rows = []; b.lathe([(.455, -.33), (.49, -.32), (.515, -.29), (.505, -.255), (.47, -.24)], (32, 16, 10)[lod])
+    sq = 1 / np.maximum(np.abs(np.cos(an)), np.abs(np.sin(an))); K = (7, 3, 2)[lod]
+    for t in np.linspace(0, 1, K + 1): e = smooth(t) ** 1.1; r = .47 * (1 - e) + .595 * np.minimum(sq, 1.38) * e; rows.append(np.stack([r * np.cos(an), r * np.sin(an), np.full(S, -.25 + .205 * t ** .75)], 1))
+    b.grid(np.stack(rows, 1), cu=True); b.rect([(-.02, -.05), (.0, -.04), (.0, -.02), (.02, -.015), (.02, .06)], .60, .60, bottom=True, top=False)
     if lod < 2:
         for k in range(4):
-            a = k * PI / 2; b.at(rot((0, 0, 1), math.degrees(a))); b.ball((0, -.535, -.235), (.085, .10, .11), (12, 7)[lod], (7, 4)[lod])
-            if lod == 0:
-                b.ball((0, -.625, -.245), (.018, .022, .024), 6, 4); [b.ball((s * .038, -.60, -.262), (.03, .025, .028), 6, 4) for s in (-1, 1)]; [b.ball((.085 * math.cos(q), -.545, -.225 + .10 * math.sin(q)), (.034, .05, .034), 6, 4) for q in np.linspace(.25, PI - .25, 7)]
+            b.at(rot((0, 0, 1), 90 * k)); b.ball((0, -.575, -.06), (.05, .05, .055), (12, 7)[lod], (7, 4)[lod])
             for s in (-1, 1):
-                for i, (dz, l, w) in enumerate(((0, .52, .036), (-.055, .42, .034), (-.10, .30, .030))[:3 if lod == 0 else 1]):
-                    p = [(s * .09, -.49, -.25 + dz * .8), (s * (.09 + l * .35), -.505, -.255 + dz), (s * (.09 + l * .72), -.535, -.205 + dz * .9), (s * (.09 + l), -.58, -.15 + dz * .8)]; b.tube(spline(p, 3), np.concatenate([np.linspace(w, w * 1.15, 6), np.linspace(w, .008, 4)]) if lod == 0 else np.linspace(.05, .02, 10), (6, 4)[lod], ell=1.4)
+                b.tube(spline([(s * .028, -.495, -.26), (s * .032, -.525, -.18), (s * .05, -.55, -.11), (s * .10, -.575, -.045)], 3), np.linspace(.024, .030, 10), (6, 4)[lod], ell=1.2)
+                for dz, l in ((0, .40), (-.045, .28))[:2 if lod == 0 else 1]: b.tube(spline([(s * .10, -.53, -.15 + dz), (s * (.10 + l * .5), -.545, -.15 + dz), (s * (.10 + l), -.575, -.105 + dz * .6)], 3), np.linspace(.026, .010, 7), (6, 4)[lod], ell=1.3)
         b.xf = None
     return b.obj("cap", 42)
 def lamp(lod):
@@ -81,17 +80,10 @@ def finial(lod):
     arms = ((0, 1, .40), (-1, 0, .40), (0, -1, .50), (1, 0, .40)); P = []
     for dx, dz, L in arms: n = V(-dz, dx); d = V(dx, dz); [P.append(V(0, c) + d * (.09 + (L - .09) * t) - n * hw(t) * 1.) for t in ()]; P += [V(0, c) + d * .09 - n * .085, V(0, c) + d * L * .7 - n * hw(.7), V(0, c) + d * L - n * hw(1.1), V(0, c) + d * L + n * hw(1.1), V(0, c) + d * L * .7 + n * hw(.7), V(0, c) + d * .09 + n * .085]
     P = A(P); ar = np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]); P = P if ar > 0 else P[::-1]; b.extrude([tuple(p) for p in P], -.09, .09, .02 if lod == 0 else 0); return b.obj("fin", 35)
-def relief(lod):
-    """very low relief in the great roundel over the porch: a cross with flaring arms between four discs"""
-    b = LS(Build()); y = -.012
-    for k in range(4):
-        b.at(rot((0, 1, 0), 90 * k)); b.extrude([(-.10, .10), (.10, .10), (.20, 1.12), (-.20, 1.12)], y, .02, .006 if lod == 0 else 0, back=False); a = PI / 4; b.lathe([(.0, 0)], 4) if False else None
-        if lod < 2: b.ball((.52, 0, .52), (.20, .014, .20), 14, 5)
-    b.xf = None; b.ball((0, 0, 0), (.24, .02, .24), 16, 6); return b.obj("rel", 40)
 def ship(name, f, dist, n=3, **kw): export(name, [], lods=[[f(l)] for l in range(n)], dist=dist, collide=False, **kw)
 P = {"sp_cap": lambda: ship("sp_cap", cap, (22, 60, 600), ao=0, ground=False), "sp_lamp": lambda: ship("sp_lamp", lamp, (18, 55, 700), ao=.3), "sp_console": lambda: ship("sp_console", scroll, (18, 50, 400), ao=.15, ground=False),
      "sp_flower": lambda: ship("sp_flower", flower, (18, 250), 2, ao=0, ground=False), "sp_vine": lambda: ship("sp_vine", vine, (12, 30, 160), ao=.08, ground=False), "sp_longscroll": lambda: ship("sp_longscroll", long_scroll, (22, 60, 400), ao=.2, ground=False), "sp_hood": lambda: ship("sp_hood", hood, (25, 70, 500), ao=.25, ground=False),
-     "sp_shell": lambda: ship("sp_shell", shell, (30, 80, 600), ao=.2, ground=False), "sp_finial": lambda: ship("sp_finial", finial, (40, 700), 2, ao=.1, ground=False), "sp_relief": lambda: ship("sp_relief", relief, (40, 500), 2, ao=.1, ground=False)}
+     "sp_shell": lambda: ship("sp_shell", shell, (30, 80, 600), ao=.2, ground=False), "sp_finial": lambda: ship("sp_finial", finial, (40, 700), 2, ao=.1, ground=False)}
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []; shot = a[a.index("--shot") + 1] if "--shot" in a else None; want = [q for q in a[1:] if not q.startswith("--") and q != shot]
     for n, f in P.items():
