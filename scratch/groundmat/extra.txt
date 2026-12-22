@@ -1,0 +1,6 @@
+wet dusk -76 -104.7 1.6 0 -8 55.5
+gate overcast -136 -108 1.6 10 2 55.5
+park overcast -330 -60 1.7 90 -6 60
+cherry overcast -430 -60 1.7 90 -6 60
+cliffs overcast -330 -60 30 180 0 60
+lshrub overcast -52 -214 1.6 0 -4 60

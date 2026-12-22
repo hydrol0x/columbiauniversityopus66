@@ -1,0 +1,39 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 181 buildings, 525k triangles
+streets: 2159 parked cars, 378 lamps, 43 junctions
+planting: 167 mulch rings
+broadway: 25108 static triangles
+south-west quad: 12k static triangles
+median: 165 shrubs
+broadway: 371 shrubs in the median
+lawns: 3329 fallen leaves
+trees: 4477 placed, 53k triangles per detailed tree, 0.6s
+winter: 141 lengths of film round the hedges
+world built in 2.2s
+static 3337274 tris, 5235833 verts, 1402 chunks; 1287 prototypes, 518058 instances, 1444 lights
+grass: 140470 m2 of lawn, 47618 triangles, 42091 m of edge, 589918 patches in 13577 blocks, 110148 covered cells, 1.31s
+occluder: 28 ha of solid building
+occluder 0.31s
+mirror map 0.18s
+gpu setup 4.9s (materials 0.6s)
+court_overcast: 0.2s, 286005 static + 899085 instanced tris, 172 draws
+uris_overcast: 0.2s, 710553 static + 1536063 instanced tris, 240 draws
+court_summer: 0.2s, 286005 static + 892233 instanced tris, 169 draws
+uris_clear: 0.2s, 710553 static + 1750233 instanced tris, 225 draws
+hedge_overcast: 0.2s, 498682 static + 1903248 instanced tris, 253 draws
+revson_summer: 0.2s, 657802 static + 1386954 instanced tris, 228 draws
+butler_clear: 0.2s, 1268343 static + 2161198 instanced tris, 445 draws
+hc1: 0.2s, 1219453 static + 2665592 instanced tris, 446 draws
+hc2: 0.2s, 1219453 static + 2698112 instanced tris, 530 draws
+hc3: 0.2s, 1114283 static + 3096696 instanced tris, 455 draws
+pupin: 0.2s, 307074 static + 759653 instanced tris, 122 draws
+pupin_s: 0.2s, 307074 static + 780527 instanced tris, 123 draws
+lowbed: 0.2s, 459095 static + 1424348 instanced tris, 193 draws
+gate: 0.2s, 435670 static + 1698260 instanced tris, 236 draws
+buell: 0.2s, 510266 static + 1175391 instanced tris, 241 draws
+buell_s: 0.2s, 510266 static + 2349497 instanced tris, 210 draws
+eastq: 0.2s, 325984 static + 1385373 instanced tris, 181 draws
+lerner: 0.2s, 308804 static + 2106700 instanced tris, 131 draws
+revson: 0.2s, 657802 static + 1359402 instanced tris, 240 draws
+urisb: 0.2s, 490804 static + 1595583 instanced tris, 155 draws
+median: 0.2s, 731200 static + 2848212 instanced tris, 294 draws

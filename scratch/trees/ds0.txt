@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/948675706019/scratchpad/trees/cmp.py", line 6, in <module>
+    d=SP+'/trees/r'; os.makedirs(d,exist_ok=True); L=''.join('s%s %s %.3f %.3f %.3f %.3f %.3f %.2f %.3f\n'%((s,preset)+tuple(P[s])) for s in secs); open(d+'/l.txt','w').write(L)
+                                                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/948675706019/scratchpad/trees/cmp.py", line 6, in <genexpr>
+    d=SP+'/trees/r'; os.makedirs(d,exist_ok=True); L=''.join('s%s %s %.3f %.3f %.3f %.3f %.3f %.2f %.3f\n'%((s,preset)+tuple(P[s])) for s in secs); open(d+'/l.txt','w').write(L)
+                                                                                                                             ~^^^
+KeyError: '200'

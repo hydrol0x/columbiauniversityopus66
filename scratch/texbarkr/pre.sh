@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/948675706019/scratchpad; R=/home/user/columbiauniversityopus66/.claude/worktrees/agent-a12f263c90ebab3c6; . $S/env.sh; export SLOT=$S/slot POSES=$S/poses_pool.json; cd $R; : "${SLOT:?SLOT is not set}"; [ -x "$SLOT" ] || { echo "no slot"; exit 1; }

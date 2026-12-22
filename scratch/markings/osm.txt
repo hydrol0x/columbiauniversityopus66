@@ -1,0 +1,408 @@
+834055651 [-275.1 -586.3] [-280.3 -597.7] 3 uncontrolled yes
+834055653 [-281.6 -513. ] [-281.9 -503.8] 3 uncontrolled yes
+834055657 [-262.7 -598.4] [-260.8 -582.4] 3 uncontrolled yes
+1227031820 [-263.  -580.7] [-271.  -582.8] 3 uncontrolled yes
+1227031821 [-280.3 -597.7] [-267.2 -600.2] 6 uncontrolled yes
+1227031823 [-289.6 -515.3] [-283.5 -515.4] 4 uncontrolled yes
+1503417672 [-292.4 -515.2] [-289.6 -515.3] 2 uncontrolled yes
+1503417673 [-283.5 -515.4] [-281.6 -515.3] 2 uncontrolled yes
+1503417703 [-281.6 -515.3] [-281.6 -513. ] 2 uncontrolled yes
+1503417704 [-281.9 -503.8] [-282.  -501.6] 2 uncontrolled yes
+1503417705 [-282.  -501.6] [-283.9 -501.1] 2 uncontrolled yes
+478523893 [ 141.1 -504.2] [ 122.4 -502.7] 3 traffic_signals None
+727116209 [ 124.8 -579.3] [ 140.3 -579.1] 3 traffic_signals None
+727116211 [ 119.5 -514. ] [ 119.8 -504.4] 3 traffic_signals None
+727116212 [ 140.7 -516.2] [ 119.3 -516.7] 4 traffic_signals None
+727116214 [ 120.1 -355.4] [ 120.3 -344.4] 3 traffic_signals zebra
+727116215 [ 119.3 -434.1] [ 119.3 -424.7] 3 traffic_signals None
+727116216 [ 122.5 -436.1] [ 141.1 -436. ] 3 traffic_signals None
+727116217 [ 122.9 -422.4] [ 141.2 -422. ] 3 traffic_signals None
+772278112 [ 410.4 -587. ] [ 417.9 -604. ] 3 traffic_signals zebra
+902165575 [ 327.7 -345.5] [ 329.1 -350.6] 2 marked yes
+902165577 [ 308.  -265.5] [ 310.4 -274.8] 3 marked yes
+902165579 [ 390.8 -582.5] [ 403.6 -583.4] 3 traffic_signals zebra
+902165581 [ 329.9 -354.9] [ 329.1 -350.6] 2 marked yes
+902165583 [ 287.2 -185.7] [ 290.4 -195.1] 3 marked yes
+1111450858 [ 122.9 -358. ] [ 140.9 -358.3] 3 traffic_signals zebra
+1111450859 [ 122.9 -342.7] [ 141.  -342.4] 3 traffic_signals zebra
+1111450861 [ 144.6 -274.6] [ 144.4 -265.4] 3 traffic_signals zebra
+1111450867 [-126.8 -421.5] [-138.9 -421.5] 3 traffic_signals zebra
+1111693338 [-146.2 -603.6] [-158.6 -603.6] 3 traffic_signals zebra
+1111713233 [ 118.1 -601.4] [ 118.1 -584.7] 3 traffic_signals None
+1111713234 [ 145.4 -601.3] [ 144.3 -584.9] 3 traffic_signals None
+1111751076 [-158.2 -501.2] [-146.  -501.2] 3 traffic_signals zebra
+1111751077 [-126.9 -515.5] [-139.5 -515.9] 3 traffic_signals zebra
+1113536739 [ 396.7 -605.6] [ 416. -609.] 3 traffic_signals zebra
+1151920421 [ 144.3 -354.6] [ 144.3 -345.3] 3 traffic_signals zebra
+1151920424 [ 129.3 -603.9] [ 141.  -605.1] 3 traffic_signals None
+1219076645 [-123.4 -513.3] [-123.3 -504.2] 3 traffic_signals zebra
+1226781926 [-162.3 -513.6] [-162.3 -504. ] 3 traffic_signals zebra
+1227936718 [ 123.3 -277.4] [ 141.3 -277.2] 3 traffic_signals zebra
+1263823935 [ 388.7 -585.2] [ 392.8 -601.1] 3 traffic_signals zebra
+1289019722 [ 309.8 -261.3] [ 322.4 -261.2] 3 uncontrolled yes
+1289019725 [ 313.9 -277.9] [ 325.6 -274.1] 3 uncontrolled yes
+1289019730 [ 334.5 -357.6] [ 346.9 -357.4] 3 uncontrolled yes
+1289554318 [-162.4 -599.4] [-162.1 -584.2] 3 traffic_signals zebra
+1289554319 [-157.8 -580.1] [-145.9 -580.3] 3 traffic_signals zebra
+1289554321 [-123.5 -584. ] [-123.3 -600.1] 3 traffic_signals zebra
+1289554322 [-127.1 -501.1] [-123.6 -501.2] 2 traffic_signals None
+1289555319 [-139.8 -580.4] [-127.4 -580.6] 3 traffic_signals zebra
+1289555321 [-127.  -603.5] [-139.9 -603.5] 3 traffic_signals zebra
+1289555323 [-145.8 -515.8] [-158.5 -515.7] 3 traffic_signals zebra
+1289555324 [-139.3 -501.1] [-127.1 -501.1] 3 traffic_signals zebra
+1292950789 [ 329.8 -339.2] [ 342.2 -339.4] 3 uncontrolled yes
+1311635335 [-122.5 -433.4] [-122.3 -424.7] 3 traffic_signals zebra
+1311635336 [-138.7 -436.6] [-126.8 -436.8] 3 traffic_signals zebra
+1430148192 [-158.4 -436.6] [-145.3 -436.6] 3 traffic_signals zebra
+1499970277 [ 119.3 -516.7] [ 119.5 -514. ] 2 traffic_signals None
+1500864692 [ 122.4 -502.7] [ 119.9 -502.5] 2 traffic_signals None
+167920334 [ 402.1 -116.8] [ 419.6 -117.1] 3 marked zebra
+727116237 [ 421.4 -114.2] [419.2 -95.5] 3 marked zebra
+1111024670 [ 457.4 -186.2] [ 464.1 -196.5] 3 marked yes
+1111024672 [ 512.2 -279.2] [ 498.6 -282.5] 3 marked zebra
+1256705997 [ 490.5 -269.2] [ 502.6 -264.6] 3 marked zebra
+1256705998 [ 506.8 -266.4] [ 513.3 -276.5] 3 marked zebra
+834049782 [-322.1 -480.6] [-341.2 -483.2] 4 traffic_signals None
+834049788 [-357.9 -362.2] [-333.5 -357.3] 4 traffic_signals None
+834049804 [-317.9 -340.8] [-359.3 -340. ] 5 traffic_signals None
+834049808 [-327.8 -428.3] [-347.8 -428.8] 4 traffic_signals None
+1111450870 [-291.  -433.7] [-293.4 -423.9] 3 uncontrolled ladder
+1158073665 [-294.8 -422.6] [-299.7 -427.7] 3 uncontrolled ladder
+1227031822 [-283.9 -501.1] [-290.2 -500.8] 5 uncontrolled yes
+1227031825 [-319.5 -357.1] [-313.4 -357.3] 3 traffic_signals None
+1503417706 [-290.2 -500.8] [-293.  -500.7] 2 uncontrolled yes
+1515397130 [-290.5 -435.7] [-291.  -433.7] 2 uncontrolled ladder
+1515397131 [-293.4 -423.9] [-294.  -421.6] 2 uncontrolled ladder
+1515397641 [-294.  -421.6] [-294.8 -422.6] 2 uncontrolled ladder
+1515397642 [-299.7 -427.7] [-300.5 -428.6] 2 uncontrolled ladder
+224160393 [-318.8  -91.3] [-324.3  -91.3] 2 traffic_signals None
+762267344 [-160.2 -196.7] [-122. -197.] 5 traffic_signals zebra
+762267345 [-160.3 -183.1] [-160.2 -196.7] 3 traffic_signals ladder
+762267346 [-121.7 -182.8] [-160.3 -183.1] 7 traffic_signals zebra
+768952251 [-160.7 -102.2] [-160.7  -94.7] 3 traffic_signals zebra
+784334480 [ 120.4 -275.6] [ 120.4 -264.7] 3 traffic_signals zebra
+816882171 [-157.7 -116.1] [-145.1 -115.9] 3 traffic_signals zebra
+834049781 [-332.2 -182.4] [-356.2 -183. ] 4 traffic_signals ladder
+834049786 [-339.8 -260.9] [-360.1 -257.5] 4 traffic_signals None
+834049789 [-358.1 -195.4] [-334.  -196.3] 4 traffic_signals ladder
+834049791 [-315.  -112.8] [-315.1 -105. ] 3 traffic_signals None
+834049795 [-334.  -196.3] [-332.2 -182.4] 3 traffic_signals zebra
+834049799 [-337.9  206.4] [-328.8  205.4] 3 traffic_signals zebra
+834049801 [-340.9 -116.1] [-331.9 -116.1] 3 traffic_signals None
+850598579 [-332.8  -91.4] [-324.3  -91.3] 2 traffic_signals None
+902168953 [145.1  65.9] [145.2  56.3] 3 traffic_signals None
+902168955 [123.8  67.6] [142.   68.4] 3 traffic_signals zebra
+902168956 [123.7  54. ] [142.3  53.8] 3 traffic_signals zebra
+902169295 [123.2  -5.9] [142.1  -6.2] 3 marked zebra
+902869540 [145.3 -96.5] [ 145.2 -112. ] 3 traffic_signals None
+902869541 [121.4 -92.5] [125.3 -92.5] 3 traffic_signals None
+902869547 [ 141.6 -115.1] [ 124.8 -115. ] 3 traffic_signals None
+902869553 [ 123.7 -197.5] [ 141.4 -197.6] 3 marked ladder
+902869557 [ 141.7 -182.9] [ 123.2 -183.6] 3 marked ladder
+1032962967 [-122.2  305.8] [-122.1  296.7] 3 traffic_signals ladder
+1033099744 [-143.9  308.5] [-157.1  308.6] 3 traffic_signals zebra
+1033099745 [-125.   294.1] [-137.7  293.5] 3 traffic_signals zebra
+1033099746 [-124.9  308.1] [-137.6  308.5] 3 traffic_signals zebra
+1033099748 [-144.1  293.4] [-157.1  293.4] 3 traffic_signals zebra
+1033099750 [-138.1  228. ] [-124.8  228.3] 3 traffic_signals zebra
+1033099751 [-156.7  227.5] [-144.2  227.8] 3 traffic_signals zebra
+1033100794 [-314.9  137.6] [-314.7  146.6] 3 traffic_signals ladder
+1033100797 [-317.9  135.1] [-327.   135.7] 3 traffic_signals None
+1033100798 [-329.   135.8] [-337.9  136.2] 3 traffic_signals None
+1033100799 [-337.7  148.1] [-329.2  148.7] 3 traffic_signals None
+1033100800 [-327.1  148.9] [-317.8  149.4] 3 traffic_signals None
+1033101564 [-121.6  225.6] [-122.   207.7] 3 traffic_signals zebra
+1033101565 [-125.4  203.8] [-137.8  203.5] 3 traffic_signals zebra
+1033101567 [-144.4  203.3] [-156.7  203. ] 3 traffic_signals zebra
+1033104522 [-243.6  203.1] [-230.6  203.7] 3 traffic_signals None
+1033104523 [-227.8  206.6] [-227.7  224.7] 3 traffic_signals None
+1033104524 [-230.7  228.3] [-243.7  228.3] 3 traffic_signals None
+1033104525 [-247.4  224.8] [-247.2  206.8] 3 traffic_signals None
+1033305132 [-159.8  224.7] [-160.3  206.6] 3 traffic_signals zebra
+1111016559 [-277.  -91.] [-265.5  -91.7] 3 uncontrolled zebra
+1111450863 [-158.2 -356.3] [-125.9 -356.2] 4 traffic_signals None
+1111450865 [-125.8 -262.1] [-157.8 -262.1] 4 traffic_signals None
+1111545257 [-246.2  -94.5] [-247.1 -113.4] 4 uncontrolled zebra
+1111545260 [-125.3  148.6] [-156.7  148.6] 4 traffic_signals zebra
+1111545261 [-125.4  135. ] [-156.6  135.5] 4 traffic_signals zebra
+1111545262 [-156.7   69.1] [-125.4   68.4] 4 traffic_signals zebra
+1111545263 [-156.8   54.2] [-125.5   53.7] 4 traffic_signals zebra
+1116389745 [ 141.4 -262.4] [ 122.9 -262.3] 3 traffic_signals zebra
+1154868258 [-160.6 -105.3] [-160.9 -113. ] 3 traffic_signals zebra
+1154868259 [-138.   -90.6] [-126.3  -92. ] 3 traffic_signals zebra
+1154868261 [-126.6 -115.4] [-138.1 -115.7] 3 traffic_signals zebra
+1154868265 [-157.5  -91.8] [-145.   -90.6] 3 traffic_signals zebra
+1154868267 [-231.5  -90.8] [-243.8  -91. ] 3 uncontrolled zebra
+1227031824 [-311.4 -355. ] [-313.9 -343.7] 3 traffic_signals None
+1227031826 [-359.3 -278.2] [-333.6 -276.7] 5 traffic_signals None
+1227031827 [-331.2 -274.1] [-335.8 -263.6] 3 traffic_signals None
+1227031828 [-332.8  -91.4] [-338.5  -91.4] 2 traffic_signals None
+1227936720 [-162.1 -264.2] [-162.  -274.5] 3 traffic_signals zebra
+1227936721 [-158.  -276.8] [-126.1 -276.3] 4 traffic_signals None
+1227936723 [-123.2 -274.7] [-123.  -264.1] 3 traffic_signals None
+1268541025 [-137.8    1.6] [-126.2    1.5] 3 traffic_signals zebra
+1268541026 [-144.8    1.7] [-156.8    1.8] 3 traffic_signals zebra
+1289054359 [-246.9  137.4] [-246.8  146.6] 3 uncontrolled yes
+1289054360 [-243.9  134.8] [-230.8  135.3] 3 uncontrolled zebra
+1289054362 [-230.6  149.3] [-243.6  149.2] 3 uncontrolled yes
+1289070772 [-329.6  228.6] [-340.   227.9] 3 traffic_signals zebra
+1289070774 [-317.8  228.5] [-327.3  228.6] 3 traffic_signals zebra
+1289070776 [-314.2  206.8] [-313.7  224.9] 3 traffic_signals zebra
+1289762648 [ 145.  -194.5] [ 145.2 -185.6] 3 uncontrolled ladder
+1295590411 [  4.2 225.5] [  3.8 207.5] 3 uncontrolled zebra
+1298647989 [-315.2 -101.5] [-315.   -94.3] 3 traffic_signals None
+1311610272 [-150.6 -341.7] [-158.1 -341.8] 2 traffic_signals None
+1311610273 [-161.4 -344.2] [-161.2 -353.8] 3 traffic_signals zebra
+1311610274 [-126.  -341.5] [-150.6 -341.7] 3 traffic_signals None
+1311610275 [-122.7 -354.6] [-122.7 -343.9] 3 traffic_signals zebra
+1311635337 [-162.8 -424.6] [-162.6 -433.7] 3 traffic_signals zebra
+1389171481 [-326.2  205. ] [-317.6  203.9] 3 marked zebra
+1430148194 [-145.1 -421.5] [-157.8 -421.6] 3 traffic_signals zebra
+1499931842 [ 124.8 -115. ] [ 121.1 -114.9] 3 traffic_signals None
+1501238562 [125.3 -92.5] [141.6 -92.6] 3 traffic_signals None
+1515433925 [-331.9 -116.1] [-330.  -116.2] 2 traffic_signals None
+1515433926 [-330.  -116.2] [-320.1 -116.2] 3 traffic_signals None
+669622649 [398.  -92.8] [416.5 -93. ] 3 marked zebra
+724448436 [268.5 307.4] [281.1 307.6] 3 unmarked no
+727116239 [419.4 -23.9] [419.2 -14.4] 3 marked None
+733048710 [267.6 295.9] [266.2 305.5] 3 marked ladder
+733078503 [270.4 294.2] [282.6 295.2] 3 unmarked no
+733404054 [146.5 373.1] [146.6 385.2] 3 traffic_signals zebra
+733404058 [142.9 389. ] [125.5 389.7] 3 traffic_signals zebra
+733721117 [145.8 455.5] [146.2 465.1] 3 traffic_signals None
+735241942 [121.8 454.7] [121.5 466.2] 3 traffic_signals None
+737716345 [286.9 136.3] [287.  145.5] 3 uncontrolled zebra
+737716348 [279.5 205.6] [277.  222.4] 3 marked zebra
+738603182 [142.8 293.5] [125.1 293. ] 3 traffic_signals None
+738603185 [142.5 227.6] [124.5 228. ] 3 marked zebra
+748682239 [292.6 224.3] [280.  224.9] 3 marked zebra
+755488710 [286.8  56.3] [287.2  65.8] 3 marked ladder
+755488711 [302.7  67.5] [290.   67.9] 3 marked zebra
+755488715 [302.9  52.9] [290.1  53.4] 3 marked zebra
+758814195 [143.6 452.5] [125.  452.4] 3 traffic_signals None
+771172705 [121.8 373.7] [122.  386.1] 3 traffic_signals zebra
+771172708 [143.2 370.1] [124.6 370.6] 3 traffic_signals zebra
+771172710 [143.9 467. ] [123.8 467.7] 3 traffic_signals None
+777112726 [146.2 296.3] [146.3 305.2] 3 traffic_signals None
+784001415 [120.8 207.3] [121.1 225.4] 3 marked zebra
+784001418 [120.7 295.5] [120.7 305.5] 3 traffic_signals None
+901685240 [142.6 202.5] [124.3 202.9] 3 marked zebra
+901685243 [146.2 224.1] [146.1 206. ] 3 marked None
+901685247 [283.3 201.5] [295.6 204. ] 3 marked zebra
+901685251 [124.1 148.3] [142.3 148.3] 4 marked yes
+901685254 [142.8 133.8] [124.2 130.5] 3 marked zebra
+901685256 [145.8 145.3] [145.8 136.8] 3 marked None
+901685823 [124.4 307.9] [143.4 307.9] 3 traffic_signals None
+902059368 [417.  227.4] [398.8 227. ] 3 traffic_signals zebra
+902059369 [405.3 212.8] [410.6 212.6] 3 traffic_signals zebra
+902059371 [420.  215.5] [419.8 224.5] 3 traffic_signals zebra
+902165584 [ 289.6 -115.2] [ 301.6 -114.4] 3 marked zebra
+902165587 [ 287.  -112.1] [286.8 -96.9] 3 marked zebra
+902165588 [289.3 -94.7] [301.8 -94.3] 3 marked zebra
+950104399 [395.5 453.1] [396.3 464.2] 3 traffic_signals zebra
+990221219 [419.5 145.6] [419.8 135.8] 3 marked zebra
+1111232342 [417.4 452.4] [398.  450.4] 3 traffic_signals zebra
+1111702454 [419.5  66.8] [419.3  53.4] 3 traffic_signals zebra
+1111702455 [398.  68.] [416.4  67.2] 3 traffic_signals zebra
+1111712716 [420.  305.4] [419.9 295.6] 3 uncontrolled None
+1111737795 [419.8 375.2] [419.8 384.8] 3 uncontrolled yes
+1256705994 [398.3  55.4] [419.3  53.4] 3 traffic_signals zebra
+1256705995 [406.2 467.3] [411.5 467.4] 3 traffic_signals zebra
+1256705996 [420.5 464.9] [420.5 455.1] 3 traffic_signals zebra
+1256706146 [398.1 -12.2] [416.4 -12.3] 3 traffic_signals zebra
+1263823930 [290.3 147.7] [302.5 149.2] 3 uncontrolled zebra
+1263823931 [289.8 134.5] [302.5 134.3] 3 uncontrolled zebra
+1293796672 [416.8 148.1] [398.3 146.5] 3 unmarked no
+1293796673 [417.4 134.1] [398.2 134.5] 3 unmarked no
+1294620698 [417.5 293.1] [398.7 292.7] 3 unmarked no
+1294620699 [398.7 306.2] [417.3 307. ] 3 unmarked no
+1294910616 [398.7 384.7] [417.5 386.6] 3 unmarked no
+1294910617 [398.7 374.6] [417.5 372.3] 3 unmarked no
+1508598283 [399. 467.] [406.2 467.3] 2 traffic_signals zebra
+1508598284 [411.5 467.4] [417.8 467.1] 2 traffic_signals zebra
+1508601849 [398.9 213. ] [405.3 212.8] 2 traffic_signals zebra
+1508601850 [410.6 212.6] [416.7 212.3] 2 traffic_signals zebra
+1508602202 [416.4  67.2] [419.5  66.8] 2 traffic_signals zebra
+735241940 [-120.4  455.8] [-120.2  466.6] 3 marked zebra
+735241943 [-121.4  387.1] [-121.5  374.8] 3 traffic_signals zebra
+834049779 [-339.   326.8] [-334.2  323.7] 3 uncontrolled yes
+834049787 [-361.8  310.9] [-362.8  320.5] 3 uncontrolled yes
+1033305137 [-159.1  387.7] [-159.6  375.5] 3 traffic_signals zebra
+1033305140 [-156.3  371.5] [-147.4  371.5] 3 traffic_signals zebra
+1033305141 [-134.3  371.5] [-125.1  371.6] 3 traffic_signals zebra
+1097588786 [-416.5  408.3] [-405.4  409.9] 3 traffic_signals zebra
+1097595872 [-313.9  375.3] [-314.1  388.1] 3 marked zebra
+1097595874 [-316.  517.] [-320.6  517.2] 3 traffic_signals zebra
+1097596912 [-230.7  372.3] [-243.3  372.2] 3 marked yes
+1098141787 [-243.3  390.4] [-230.2  390.5] 3 marked zebra
+1098141790 [-228.1  387.8] [-228.1  375.2] 3 marked zebra
+1098141793 [-245.5  375.1] [-245.5  388.1] 3 marked yes
+1098421338 [-415.4  500.4] [-427.5  498.3] 3 informal no
+1296260380 [-146.6  389.8] [-156.3  389.9] 3 traffic_signals zebra
+1296260381 [-124.7  390. ] [-134.3  389.7] 3 traffic_signals zebra
+1515481082 [-320.6  517.2] [-323.5  517.1] 3 traffic_signals zebra
+1515481083 [-323.5  517.1] [-332.   516.2] 3 traffic_signals zebra
+244
+West 110th Street secondary lanes 2 oneway None cyc {'cycleway': 'lane'} [-152. -592.] [-269. -592.] 5
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-152. -592.] [-148. -760.] 9
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [ -67. -915.] [-133. -592.] 17
+West 110th Street secondary lanes 2 oneway None cyc {'cycleway:right': 'track', 'cycleway:right:oneway': 'no'} [-269. -592.] [-325. -497.] 23
+West 111th Street residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [-151. -509.] [-287. -509.] 4
+Riverside Drive residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [-269. -592.] [-345. -270.] 26
+Riverside Drive residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [-289. -748.] [-269. -592.] 10
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-306. -703.] [-325. -497.] 7
+Riverside Drive secondary lanes None oneway yes cyc {} [-333. -498.] [-313. -749.] 8
+West 109th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [ 134. -669.] [-152. -669.] 6
+West 109th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-152. -669.] [-288. -668.] 5
+West 112th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-297. -430.] [-151. -430.] 6
+Columbus Avenue primary lanes 3 oneway yes cyc {'cycleway:left': 'track', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no'} [ 402. -595.] [ 405. -616.] 3
+West 111th Street residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [ 131. -510.] [-151. -509.] 11
+West 115th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [ 132. -190.] [ 298. -190.] 5
+West 109th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [ 679. -671.] [ 405. -670.] 8
+West 110th Street secondary lanes 2 oneway yes cyc {'cycleway:left': 'no', 'cycleway:right': 'lane', 'turn:lanes': 'left|through'} [ 464. -596.] [ 540. -604.] 4
+West 114th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-151. -270.] [ 318. -270.] 11
+Amsterdam Avenue secondary lanes 4 oneway no cyc {'cycleway:both': 'shared_lane', 'cycleway:both:lane': 'pictogram'} [ 132. -576.] [ 131. -510.] 4
+West 113th Street residential lanes None oneway None cyc {'cycleway:both': 'no'} [ 132. -350.] [ 339. -351.] 4
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-133. -509.] [-132. -190.] 17
+West 110th Street secondary lanes 2 oneway None cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:right': 'lane'} [ 360. -594.] [ 402. -595.] 4
+West 110th Street secondary lanes 2 oneway None cyc {'cycleway': 'lane'} [  80. -593.] [ -79. -592.] 4
+Morningside Drive tertiary lanes 2 oneway no cyc {'cycleway:both': 'no'} [ 402. -595.] [134. 380.] 58
+Columbus Avenue primary lanes 3 oneway yes cyc {'cycleway:left': 'track', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no', 'turn:lanes': 'left;through|through|'} [ 405. -670.] [ 405. -721.] 3
+West 110th Street secondary lanes 2 oneway None cyc {'cycleway': 'lane'} [-152. -592.] [-133. -592.] 2
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-133. -592.] [-133. -509.] 5
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-151. -509.] [-152. -592.] 4
+West 113th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [ 132. -350.] [-151. -350.] 7
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane'} [ 131. -510.] [ 131. -467.] 4
+Amsterdam Avenue primary lanes 4 oneway yes cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no', 'turn:lanes': 'left|through|through|through'} [ 133. -688.] [ 134. -669.] 3
+Amsterdam Avenue primary lanes 3 oneway yes cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no', 'turn:lanes': 'none|none|right'} [ 134. -619.] [ 133. -594.] 5
+Amsterdam Avenue primary lanes 4 oneway yes cyc {'cycleway:left': 'track', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no', 'turn:lanes': 'merge_to_right|none|none|none'} [ 134. -669.] [ 134. -635.] 3
+West 109th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [ 405. -670.] [ 134. -669.] 5
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-151. -350.] [-151. -430.] 4
+West 112th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-151. -430.] [ 132. -430.] 9
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-151. -430.] [-151. -509.] 4
+West 110th Street secondary lanes 1 oneway yes cyc {'cycleway:left': 'no', 'cycleway:right': 'shared_lane', 'cycleway:right:lane': 'pictogram'} [ 540. -592.] [ 496. -592.] 3
+West 110th Street secondary lanes 4 oneway None cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:right': 'lane', 'turn:lanes': 'left|'} [ 464. -596.] [ 402. -595.] 5
+West 110th Street secondary lanes 3 oneway None cyc {'cycleway:both': 'shared_lane', 'cycleway:both:lane': 'pictogram', 'turn:lanes:backward': '|right'} [ 133. -594.] [ 167. -594.] 4
+West 110th Street secondary lanes 3 oneway None cyc {'cycleway:left': 'lane', 'cycleway:right': 'shared_lane', 'cycleway:right:lane': 'pictogram', 'turn:lanes:backward': 'left|'} [ 133. -594.] [  80. -593.] 4
+West 110th Street secondary lanes 3 oneway None cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:right': 'lane', 'turn:lanes:backward': '|right'} [ 167. -594.] [ 225. -593.] 2
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway:left': 'lane', 'cycleway:right': 'shared_lane', 'cycleway:right:lane': 'pictogram'} [ 132. -418.] [ 132. -401.] 2
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane'} [ 132. -401.] [ 132. -390.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:right': 'lane'} [ 131. -467.] [ 132. -430.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane'} [ 132. -430.] [ 132. -418.] 3
+Amsterdam Avenue primary lanes 3 oneway yes cyc {'cycleway:left': 'lane', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no', 'turn:lanes': 'none|none|right'} [ 134. -635.] [ 134. -619.] 2
+Amsterdam Avenue primary lanes 3 oneway yes cyc {'cycleway:left': 'lane', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no'} [ 133. -709.] [ 133. -688.] 2
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane'} [ 132. -350.] [ 132. -295.] 3
+Amsterdam Avenue secondary lanes 2 oneway no cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:right': 'lane'} [ 132. -295.] [ 132. -269.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane', 'parking:both': 'no'} [ 132. -390.] [ 132. -383.] 2
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane', 'parking:both': 'lane', 'parking:both:orientation': 'parallel'} [ 132. -383.] [ 132. -350.] 3
+West 110th Street secondary lanes 3 oneway None cyc {'cycleway:both': 'shared_lane', 'cycleway:both:lane': 'pictogram'} [ -94. -592.] [-133. -592.] 4
+West 110th Street secondary lanes 2 oneway None cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:right': 'lane'} [ -79. -592.] [ -94. -592.] 3
+Amsterdam Avenue secondary lanes 4 oneway no cyc {'cycleway:both': 'shared_lane', 'cycleway:both:lane': 'pictogram'} [ 133. -594.] [ 132. -576.] 3
+West 110th Street secondary lanes 2 oneway None cyc {'cycleway': 'lane'} [ 225. -593.] [ 360. -594.] 2
+Columbus Avenue primary lanes 3 oneway yes cyc {'cycleway:left': 'lane', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no'} [ 405. -616.] [ 405. -627.] 2
+Columbus Avenue primary lanes 3 oneway yes cyc {'cycleway:left': 'track', 'cycleway:left:oneway': 'yes', 'cycleway:right': 'no'} [ 405. -627.] [ 405. -670.] 3
+West 110th Street secondary lanes 1 oneway yes cyc {'cycleway:left': 'no', 'cycleway:right': 'lane'} [ 496. -592.] [ 464. -596.] 3
+West 118th Street residential lanes None oneway yes cyc {} [408.  60.] [841.  59.] 10
+West 114th Street residential lanes None oneway None cyc {'cycleway:both': 'no'} [ 501. -275.] [ 541. -271.] 8
+West 117th Street residential lanes None oneway yes cyc {} [888. -21.] [408. -20.] 13
+West 116th Street tertiary lanes None oneway no cyc {'cycleway:both': 'no'} [ 541. -106.] [ 409. -105.] 4
+Morningside Avenue residential lanes None oneway yes cyc {'cycleway:both': 'no'} [ 501. -275.] [ 541. -351.] 6
+Morningside Avenue residential lanes None oneway no cyc {'cycleway:both': 'no'} [ 501. -275.] [ 409. -105.] 11
+West 115th Street residential lanes None oneway yes cyc {} [ 964. -193.] [ 452. -193.] 13
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-325. -497.] [-345. -270.] 9
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-353. -270.] [-333. -498.] 8
+West 113th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-151. -350.] [-341. -350.] 7
+West 116th Street residential lanes 2 oneway no cyc {'cycleway:both': 'no'} [ 296. -104.] [ 132. -104.] 4
+Claremont Avenue residential lanes 2 oneway no cyc {'cycleway:both': 'no'} [-237. -100.] [-237.  -43.] 4
+West 115th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-151. -190.] [-343. -189.] 5
+West 118th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [133.  61.] [296.  61.] 5
+West 122nd Street residential lanes 2 oneway no cyc {'cycleway:both': 'no'} [134. 380.] [-151.  381.] 5
+West 119th Street residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [-237.  142.] [-324.  142.] 4
+Riverside Drive secondary lanes 2 oneway yes cyc {'cycleway:both': 'no'} [-323.  228.] [-323.  482.] 5
+Riverside Drive secondary lanes 2 oneway yes cyc {'cycleway:both': 'no'} [-332.  217.] [-332.  142.] 4
+Claremont Avenue residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-237.  -43.] [-287. -100.] 13
+West 116th Street residential lanes None oneway no cyc {'cycleway:both': 'no'} [-133. -103.] [-151. -103.] 2
+Broadway primary lanes None oneway yes cyc {'cycleway:both': 'no'} [-131.  335.] [-128.  866.] 20
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-150.  216.] [-150.   62.] 7
+West 120th Street residential lanes 4 oneway no cyc {'cycleway:both': 'no'} [-150.  216.] [-324.  216.] 7
+West 120th Street residential lanes 2 oneway no cyc {'cycleway:both': 'no'} [134. 216.] [-132.  216.] 6
+West 121st Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [134. 300.] [-151.  301.] 6
+Amsterdam Avenue secondary lanes 2 oneway no cyc {'cycleway': 'lane'} [133. 104.] [133. 163.] 5
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-133. -103.] [-133.   62.] 6
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-151. -134.] [-151. -190.] 3
+West 116th Street residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [-151. -103.] [-237. -100.] 4
+Claremont Avenue residential lanes 2 oneway no cyc {'cycleway:both': 'no'} [-237.  142.] [-235.  798.] 25
+West 120th Street residential lanes None oneway no cyc {'cycleway:both': 'no'} [-132.  216.] [-150.  216.] 2
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-334. -103.] [-353. -270.] 11
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-324.  -91.] [-324.  142.] 4
+Riverside Drive secondary lanes 2 oneway yes cyc {'cycleway:both': 'no'} [-324.  142.] [-324.  216.] 4
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-332.  142.] [-333.  -91.] 4
+Claremont Avenue residential lanes None oneway no cyc {'cycleway:both': 'no'} [-237.  -43.] [-237.  142.] 5
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-132. -190.] [-133. -103.] 4
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-151. -190.] [-151. -350.] 7
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-345. -270.] [-324. -103.] 10
+West 116th Street residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [-237. -100.] [-287. -100.] 3
+West 116th Street residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [-287. -100.] [-324. -103.] 3
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-324. -103.] [-324.  -91.] 2
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-150.   62.] [-151. -103.] 6
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-133.   62.] [-133.  143.] 4
+Riverside Drive secondary lanes 2 oneway yes cyc {'cycleway:both': 'no'} [-394.  355.] [-332.  217.] 12
+Amsterdam Avenue secondary lanes 2 oneway no cyc {'cycleway': 'lane'} [132. -60.] [133. -13.] 2
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-151. -103.] [-151. -134.] 3
+Riverside Drive secondary lanes None oneway yes cyc {} [-333.  -91.] [-334. -103.] 2
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-151.  381.] [-150.  216.] 7
+West 120th Street residential lanes None oneway no cyc {'cycleway:both': 'no'} [-324.  216.] [-332.  217.] 2
+Riverside Drive secondary lanes 2 oneway yes cyc {'cycleway:both': 'no'} [-324.  216.] [-323.  228.] 2
+Broadway primary lanes 4 oneway yes cyc {'cycleway:both': 'no'} [-133.  143.] [-132.  216.] 4
+West 115th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-132. -190.] [-151. -190.] 2
+West 116th Street residential lanes 1 oneway yes cyc {'cycleway:both': 'no'} [-324. -103.] [-151. -103.] 6
+Claremont Avenue residential lanes None oneway no cyc {'cycleway:both': 'no'} [-237. -100.] [-237. -108.] 2
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway:left': 'lane', 'cycleway:right': 'shared_lane', 'cycleway:right:lane': 'pictogram', 'turn:lanes:backward': 'left|none'} [ 132. -104.] [132. -70.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway:left': 'lane', 'cycleway:right': 'shared_lane', 'cycleway:right:lane': 'pictogram', 'turn:lanes:backward': 'left|none'} [132. -70.] [132. -60.] 2
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway:left': 'lane', 'cycleway:right': 'shared_lane', 'cycleway:right:lane': 'pictogram'} [ 132. -269.] [ 132. -236.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane'} [ 132. -190.] [ 132. -143.] 3
+Amsterdam Avenue secondary lanes 2 oneway no cyc {'cycleway': 'lane'} [ 132. -236.] [ 132. -190.] 3
+Amsterdam Avenue secondary lanes 2 oneway no cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:right': 'lane'} [ 132. -143.] [ 132. -104.] 3
+Amsterdam Avenue secondary lanes 2 oneway no cyc {'cycleway': 'lane'} [133. -13.] [133.  24.] 3
+Amsterdam Avenue secondary lanes 2 oneway no cyc {'cycleway:left': 'shared_lane', 'cycleway:left:lane': 'pictogram', 'cycleway:right': 'lane'} [133.  24.] [133.  61.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway:left': 'lane', 'cycleway:right': 'shared_lane', 'cycleway:right:lane': 'pictogram'} [133.  61.] [133. 104.] 3
+West 114th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [-345. -270.] [-151. -270.] 7
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-132.  216.] [-132.  301.] 4
+Broadway primary lanes 3 oneway yes cyc {'cycleway:both': 'no'} [-132.  301.] [-131.  335.] 5
+West 120th Street residential lanes 1 oneway yes cyc {'parking:lane:both': 'parallel'} [408. 219.] [745. 219.] 11
+Morningside Avenue residential lanes 2 oneway no cyc {'bicycle': 'designated', 'cycleway:both': 'no'} [408. 258.] [409. 379.] 6
+West 121st Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [276. 301.] [134. 300.] 5
+West 122nd Street residential lanes None oneway yes cyc {} [409. 379.] [541. 379.] 4
+West 119th Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [297. 139.] [133. 141.] 6
+West 124th Street residential lanes 1 oneway yes cyc {} [439. 539.] [550. 538.] 7
+West 119th Street residential lanes None oneway yes cyc {} [794. 140.] [408. 140.] 13
+Hancock Place residential lanes None oneway yes cyc {} [409. 579.] [494. 539.] 3
+West 120th Street residential lanes None oneway no cyc {'cycleway:both': 'no'} [288. 215.] [178. 216.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane'} [134. 255.] [134. 300.] 3
+Amsterdam Avenue secondary lanes None oneway no cyc {'cycleway': 'lane'} [134. 380.] [134. 651.] 13
+Morningside Avenue residential lanes None oneway no cyc {} [409. 539.] [410. 624.] 8
+Amsterdam Avenue secondary lanes 2 oneway no cyc {'cycleway': 'lane'} [134. 300.] [134. 346.] 3
+West 121st Street residential lanes None oneway yes cyc {} [683. 299.] [409. 299.] 8
+Morningside Avenue residential lanes None oneway no cyc {'bicycle': 'designated'} [409. 458.] [409. 539.] 4
+West 123rd Street residential lanes None oneway yes cyc {} [543. 459.] [409. 458.] 4
+West 123rd Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [409. 458.] [396. 458.] 2
+West 120th Street residential lanes None oneway no cyc {'cycleway:both': 'no'} [178. 216.] [134. 216.] 3
+West 123rd Street residential lanes None oneway yes cyc {'cycleway:both': 'no'} [396. 458.] [-129.  460.] 9
+West 124th Street residential lanes 2 oneway yes cyc {} [409. 539.] [439. 539.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane', 'turn:lanes:backward': 'left|none'} [134. 216.] [134. 255.] 5
+West 125th Street residential lanes None oneway yes cyc {} [351. 609.] [409. 579.] 5
+Morningside Avenue residential lanes 3 oneway no cyc {'bicycle': 'designated', 'cycleway:both': 'no'} [ 409. -105.] [408. -62.] 3
+Morningside Avenue residential lanes 2 oneway no cyc {'bicycle': 'designated', 'cycleway:both': 'no'} [408. -62.] [408.  60.] 5
+Morningside Avenue residential lanes 3 oneway no cyc {'bicycle': 'designated', 'cycleway:both': 'no'} [408.  60.] [408.  99.] 3
+Morningside Avenue residential lanes 2 oneway no cyc {'bicycle': 'designated', 'cycleway:both': 'no'} [408.  99.] [408. 219.] 6
+Morningside Avenue residential lanes 3 oneway no cyc {'bicycle': 'designated', 'cycleway:both': 'no'} [408. 219.] [408. 258.] 3
+Morningside Avenue residential lanes 3 oneway no cyc {'bicycle': 'designated', 'cycleway:both': 'no'} [409. 420.] [409. 458.] 4
+Morningside Avenue residential lanes 3 oneway no cyc {'bicycle': 'designated', 'cycleway:both': 'no'} [409. 379.] [409. 420.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane'} [133. 163.] [134. 216.] 3
+Amsterdam Avenue secondary lanes 3 oneway no cyc {'cycleway': 'lane'} [134. 346.] [134. 380.] 3
+Riverside Drive residential lanes None oneway no cyc {} [-318.  799.] [-315.  565.] 9
+Riverside Drive residential lanes None oneway yes cyc {} [-323.  482.] [-315.  565.] 9
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-323.  482.] [-359.  754.] 24
+Broadway primary lanes 2 oneway yes cyc {'cycleway:both': 'no'} [-150.  797.] [-151.  381.] 9
+Riverside Drive secondary lanes 2 oneway yes cyc {} [-446.  751.] [-394.  355.] 19
+West 122nd Street residential lanes 2 oneway no cyc {'cycleway:both': 'no'} [-151.  381.] [-323.  382.] 10

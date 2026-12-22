@@ -1,0 +1,2 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a4c1237d7519643c6; export PASSTIME=1; O=/tmp/claude-0/s/948675706019/scratchpad/texstreetj
+for k in new old new old; do cp $O/gb_$k.frag shaders/gbuffer.frag; echo "== $k"; xvfb-run -a -s "-screen 0 1920x1080x24" ./build/morningside --tex 2048 --shots $O/tcams.txt $O/tm --size 1920 1080 --frames 24 2>&1 | grep -iE "gbuf|geom|opaque|error" | tail -12; done; cp $O/gb_new.frag shaders/gbuffer.frag

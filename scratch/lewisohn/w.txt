@@ -1,0 +1,20 @@
+earl_steps_down      -102.8 .7 180 14 0
+earl_steps_up        -117 .7 0 14 0
+earl_lawn_podium     -106 -13.4 180 14 0
+# name  x y yawDeg seconds run [expected metres walked]
+gate_to_plaza        -126 -104.7 0 60 0 113.8
+walk_to_plaza        6 -92.5 90 22 0
+plaza_to_low_steps   12 -66 90 32 0
+low_steps_to_doors   0.5 -44 90 12 0
+walk_to_south_lawn   -.5 -112 270 30 0 56.8
+into_dodge_wall      -80 -92 90 8 0 2.4
+butler_entry         -.5 -185 270 25 0
+uris_curl            6 34 90 20 0
+van_am               84.9 -175 270 10 0
+broadway_run         -132 -80 90 20 1 103.5
+under_revson_deck    130.5 -80 90 20 1 103.5
+revson_stairs        96 -14.7 0 30 0
+law_stairs           104 -68.7 0 20 0
+tree_trunk           -101 -99 0 12 0
+fall_off_nothing     300 -300 45 20 1
+subway_down -124.27 -92 90 4.5 0 8

@@ -1,0 +1,1 @@
+. /tmp/claude-0/s/948675706019/scratchpad/trees/e.sh; cd $T && python3 heroes.py > heroes.log && cd - >/dev/null && g++ -std=c++17 -O1 -w -Isrc -o $T/bin/sk $T/sk.cpp src/core.cpp -lpthread && python3 $T/feat.py

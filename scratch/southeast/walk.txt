@@ -1,0 +1,74 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 181 buildings, 527k triangles
+prop not available: tempietto
+streets: 2331 parked cars, 405 lamps, 52 junctions
+planting: 161 mulch rings
+median: 564 shrubs
+trees: 4472 placed, 53k triangles per detailed tree, 1.1s
+world built in 3.7s
+gate_to_plaza          ok   walked 113.8 m to (-12.2, -104.7), feet 40.07 -> 42.03 (min 40.07 max 42.03), biggest step down 0.00, 0.00 ms/step
+walk_to_plaza          ok   walked 14.8 m to (6.0, -77.7), feet 42.14 -> 43.25 (min 41.78 max 43.25), biggest step down 0.36, 0.01 ms/step
+plaza_to_low_steps     ok   walked 38.1 m to (12.0, -27.9), feet 43.43 -> 50.35 (min 43.49 max 50.35), biggest step down 0.16, 0.01 ms/step
+low_steps_to_doors     ok   walked 16.4 m to (0.5, -27.6), feet 46.37 -> 50.35 (min 46.37 max 50.35), biggest step down 0.00, 0.01 ms/step
+up_between_the_rails   ok   walked 18.4 m to (-1.1, -27.6), feet 46.37 -> 50.35 (min 46.37 max 50.35), biggest step down 0.00, 0.01 ms/step
+stopped_by_alma        ok   walked 7.2 m to (-0.2, -54.8), feet 43.50 -> 45.24 (min 43.50 max 45.24), biggest step down 0.00, 0.00 ms/step
+walk_to_south_lawn     ok   walked 56.8 m to (-0.5, -168.8), feet 42.10 -> 40.66 (min 40.66 max 42.23), biggest step down 0.14, 0.00 ms/step
+into_dodge_wall        ok   walked 2.4 m to (-80.0, -89.6), feet 40.91 -> 40.91 (min 40.91 max 40.91), biggest step down 0.00, 0.00 ms/step
+butler_entry           ok   walked 25.0 m to (-0.5, -210.0), feet 40.62 -> 41.20 (min 40.60 max 41.20), biggest step down 0.00, 0.01 ms/step
+uris_curl              ok   walked 35.3 m to (6.0, 69.3), feet 46.41 -> 47.80 (min 46.33 max 47.80), biggest step down 0.00, 0.01 ms/step
+van_am                 ok   walked 7.8 m to (84.9, -182.8), feet 39.64 -> 39.46 (min 39.46 max 39.64), biggest step down 0.06, 0.01 ms/step
+broadway_run           ok   walked 103.5 m to (-132.0, 23.5), feet 40.28 -> 41.31 (min 40.28 max 41.31), biggest step down 0.00, 0.00 ms/step
+under_revson_deck      ok   walked 103.5 m to (130.5, 23.5), feet 42.67 -> 40.80 (min 40.80 max 42.69), biggest step down 0.00, 0.00 ms/step
+revson_stairs          ok   walked 31.5 m to (127.5, -14.7), feet 45.84 -> 48.40 (min 45.82 max 48.40), biggest step down 0.00, 0.01 ms/step
+law_stairs             ok   walked 23.7 m to (127.7, -68.5), feet 45.60 -> 48.40 (min 45.60 max 48.40), biggest step down 0.00, 0.01 ms/step
+tree_trunk             ok   walked 0.3 m to (-101.1, -98.7), feet 40.46 -> 40.54 (min 40.54 max 40.54), biggest step down 0.00, 0.01 ms/step
+fall_off_nothing       ok   walked 21.4 m to (309.6, -280.9), feet 37.29 -> 37.41 (min 37.11 max 37.41), biggest step down 0.00, 0.01 ms/step
+subway_down            ok   walked 8.4 m to (-124.3, -83.6), feet 40.09 -> 37.55 (min 37.55 max 40.45), biggest step down 0.18, 0.00 ms/step
+hamilton_steps         ok   walked 15.9 m to (90.4, -139.1), feet 39.56 -> 41.15 (min 39.47 max 41.15), biggest step down 0.00, 0.01 ms/step
+hamilton_statue        ok   walked 8.8 m to (86.0, -146.2), feet 39.56 -> 40.69 (min 39.47 max 40.69), biggest step down 0.00, 0.00 ms/step
+hamilton_ramp          ok   walked 22.6 m to (47.8, -121.4), feet 40.74 -> 42.37 (min 40.74 max 42.37), biggest step down 0.00, 0.01 ms/step
+hamilton_window        ok   walked 3.6 m to (79.3, -120.6), feet 42.43 -> 42.44 (min 42.43 max 42.44), biggest step down 0.00, 0.00 ms/step
+john_jay_doors         ok   walked 7.2 m to (86.0, -233.2), feet 39.43 -> 39.38 (min 39.38 max 39.44), biggest step down 0.04, 0.01 ms/step
+john_jay_street_door   ok   walked 2.7 m to (86.1, -261.5), feet 37.90 -> 38.46 (min 37.90 max 38.46), biggest step down 0.00, 0.01 ms/step
+john_jay_dining        ok   walked 4.5 m to (59.0, -237.1), feet 39.63 -> 39.63 (min 39.63 max 39.63), biggest step down 0.00, 0.01 ms/step
+math_porch             ok   walked 9.6 m to (-99.6, 40.6), feet 45.81 -> 45.88 (min 45.71 max 45.88), biggest step down 0.00, 0.01 ms/step
+math_broadway          ok   walked 85.3 m to (-121.0, 85.3), feet 41.21 -> 40.78 (min 40.78 max 41.67), biggest step down 0.01, 0.00 ms/step
+earl_west_steps        ok   walked 15.2 m to (-118.0, 0.7), feet 45.70 -> 41.41 (min 41.41 max 45.72), biggest step down 0.16, 0.01 ms/step
+lerner_passage         ok   walked 47.3 m to (-105.3, -192.3), feet 40.23 -> 38.49 (min 38.49 max 40.23), biggest step down 0.00, 0.00 ms/step
+lerner_handrail        ok   walked 1.4 m to (-85.0, -194.9), feet 39.71 -> 39.72 (min 39.71 max 39.72), biggest step down 0.00, 0.01 ms/step
+furnald_steps          ok   walked 15.0 m to (-113.6, -187.8), feet 38.80 -> 40.27 (min 38.88 max 40.27), biggest step down 0.00, 0.00 ms/step
+lerner_door            ok   walked 8.3 m to (-56.3, -198.5), feet 40.16 -> 40.16 (min 40.16 max 40.17), biggest step down 0.00, 0.02 ms/step
+butler_west_bed        ok   walked 3.8 m to (-44.2, -224.8), feet 39.86 -> 40.12 (min 39.86 max 40.13), biggest step down 0.16, 0.01 ms/step
+pulitzer_ramp          ok   walked 11.2 m to (-82.2, -139.7), feet 40.76 -> 41.30 (min 40.76 max 41.30), biggest step down 0.01, 0.00 ms/step
+pulitzer_steps         ok   walked 4.9 m to (-86.4, -138.4), feet 40.71 -> 41.34 (min 40.71 max 41.34), biggest step down 0.00, 0.01 ms/step
+court_and_gate         ok   walked 48.0 m to (86.3, 14.0), feet 46.02 -> 45.45 (min 45.45 max 46.85), biggest step down 0.15, 0.00 ms/step
+kent_ramp              ok   walked 16.9 m to (89.6, -66.5), feet 45.60 -> 46.56 (min 45.60 max 46.56), biggest step down 0.00, 0.01 ms/step
+low_east_walk          ok   walked 75.8 m to (40.5, 45.8), feet 46.43 -> 46.37 (min 46.37 max 46.55), biggest step down 0.00, 0.01 ms/step
+chapel_side_walk       ok   walked 33.7 m to (40.3, 15.1), feet 45.71 -> 46.49 (min 45.71 max 46.49), biggest step down 0.01, 0.00 ms/step
+river_wall_stairs      ok   walked 84.5 m to (-384.0, 166.6), feet 36.22 -> 25.48 (min 25.48 max 36.22), biggest step down 0.16, 0.01 ms/step
+river_stairs_down      ok   walked 86.0 m to (-478.5, 124.3), feet 23.79 -> 9.94 (min 9.94 max 23.81), biggest step down 0.17, 0.01 ms/step
+river_stairs_up        ok   walked 83.3 m to (-383.9, 176.1), feet 12.30 -> 26.10 (min 12.31 max 26.10), biggest step down 0.02, 0.01 ms/step
+river_to_cherry        ok   walked 109.1 m to (-561.1, 118.4), feet 12.18 -> 0.22 (min 0.22 max 12.31), biggest step down 0.29, 0.01 ms/step
+plaza_to_dodge_terrace ok   walked 26.4 m to (-64.4, -70.4), feet 43.37 -> 46.00 (min 43.37 max 46.60), biggest step down 0.05, 0.01 ms/step
+dodge_terrace_to_plaza ok   walked 2.6 m to (-50.4, -70.4), feet 46.14 -> 43.37 (min 43.37 max 46.16), biggest step down 0.12, 0.01 ms/step
+hartley_steps          ok   walked 5.0 m to (98.5, -165.4), feet 39.47 -> 40.12 (min 39.47 max 40.12), biggest step down 0.00, 0.01 ms/step
+wallach_steps          ok   walked 5.0 m to (98.5, -215.8), feet 39.39 -> 39.90 (min 39.40 max 39.90), biggest step down 0.00, 0.02 ms/step
+hartley_ramp           ok   walked 16.9 m to (98.1, -158.1), feet 39.46 -> 39.92 (min 39.47 max 40.20), biggest step down 0.18, 0.01 ms/step
+wallach_ramp           ok   walked 17.5 m to (98.1, -223.8), feet 39.43 -> 39.43 (min 39.43 max 39.98), biggest step down 0.37, 0.01 ms/step
+hartley_gateway        ok   walked 21.5 m to (116.5, -191.1), feet 39.46 -> 40.07 (min 39.46 max 40.07), biggest step down 0.00, 0.01 ms/step
+uris_front_steps       ok   walked 8.3 m to (6.0, 69.3), feet 46.41 -> 47.80 (min 46.41 max 47.80), biggest step down 0.00, 0.01 ms/step
+pupin_plaza_ramp       ok   walked 41.6 m to (-46.0, 136.6), feet 46.25 -> 47.00 (min 46.23 max 47.00), biggest step down 0.02, 0.01 ms/step
+schapiro_west_steps    ok   walked 18.8 m to (-12.2, 153.0), feet 46.92 -> 47.20 (min 46.90 max 47.20), biggest step down 0.00, 0.00 ms/step
+schapiro_east_steps    ok   walked 15.3 m to (39.3, 152.8), feet 47.20 -> 46.28 (min 46.28 max 47.20), biggest step down 0.17, 0.01 ms/step
+schapiro_street_stair  ok   walked 15.0 m to (29.2, 197.0), feet 46.28 -> 43.02 (min 43.02 max 46.28), biggest step down 0.16, 0.01 ms/step
+mudd_terrace           ok   walked 2.3 m to (35.1, 180.3), feet 46.28 -> 46.28 (min 46.28 max 46.74), biggest step down 0.05, 0.01 ms/step
+butler_side_ramp       ok   walked 15.9 m to (-5.1, -208.9), feet 40.60 -> 41.19 (min 40.60 max 41.19), biggest step down 0.00, 0.01 ms/step
+butler_brick_ramp      ok   walked 26.4 m to (18.6, -206.3), feet 40.35 -> 41.19 (min 40.35 max 41.19), biggest step down 0.00, 0.00 ms/step
+avery_steps            ok   walked 11.2 m to (55.2, 40.3), feet 46.36 -> 46.97 (min 46.30 max 46.97), biggest step down 0.00, 0.01 ms/step
+avery_ramp             ok   walked 8.0 m to (52.0, 41.6), feet 46.30 -> 46.97 (min 46.30 max 46.97), biggest step down 0.00, 0.01 ms/step
+forecourt_steps        ok   walked 18.8 m to (69.3, -226.4), feet 40.19 -> 39.45 (min 39.45 max 40.21), biggest step down 0.15, 0.00 ms/step
+gate114_steps          ok   walked 18.8 m to (47.6, -244.4), feet 38.18 -> 40.14 (min 38.00 max 40.27), biggest step down 0.22, 0.01 ms/step
+alley_pavilion         ok   walked 7.6 m to (110.1, -141.8), feet 40.72 -> 40.72 (min 40.72 max 40.72), biggest step down 0.00, 0.01 ms/step
+court_terrace          ok   walked 26.4 m to (85.0, -176.6), feet 39.47 -> 39.64 (min 39.47 max 39.65), biggest step down 0.00, 0.00 ms/step
+cross_walk_east        ok   walked 16.0 m to (86.0, -191.7), feet 39.64 -> 39.92 (min 39.46 max 39.92), biggest step down 0.01, 0.01 ms/step
+walk test passed

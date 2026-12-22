@@ -1,0 +1,12 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 181 buildings, 525k triangles
+streets: 378 lamps, 43 junctions
+planting: 171 mulch rings
+broadway: 24892 static triangles
+vehicles: 2913 parked, 347 under way
+south-west quad: 12k static triangles
+median: 165 shrubs
+broadway: 371 shrubs in the median
+lawns: 3329 fallen leaves
+trees: 4477 placed, 53k triangles per detailed tree, 0.5s
+planting: 15045 drifts of leaves
