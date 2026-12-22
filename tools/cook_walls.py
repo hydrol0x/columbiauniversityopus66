@@ -208,11 +208,11 @@ def blocks(i, name, src, T, depth, sat, con, even, gain=1., z=4096):
     """a scanned wall as it is, evened"""
     c, H, r = lin(rd(src, "basecolor", N)), integrate(rd(src, "normal", N), N / 5), rd(src, "roughness", N); h = rd(src, "displacement", N); lc = np.log(np.maximum(c, 1e-3)); lc = lc - blurw(lc @ LUM, even)[..., None]; lc = lc - lc.mean((0, 1)); mm = T / N; H = H * mm * gain
     H = H - blurw(H, N / 14); hi = np.percentile(H, 97); return save(i, name, np.exp(mono(lc, sat) * con), np.clip(H - hi, -depth, 0), .85 + .6 * (r - r.mean()), mm, depth, nk=.9, soft=.5, qc=88, qn=84)
-CHAR = (.55, .87, .92)                                                 # over-burnt: charcoal, close to grey
-BURNT = [(.36, .32, (1.15, .92, .97), 0.), (.32, .24, (.98, .98, 1.14), -.06), (.26, .20, (.90, .93, .93), 0.), (.06, .24, CHAR, -.16)]      # crimson, purple, maroon, charcoal: the hard-burnt brick of the halls
+CHAR = (.60, .86, .92)                                                 # over-burnt: charcoal, close to grey
+BURNT = [(.42, .38, (1.14, .90, .96), 0.), (.34, .28, (1.0, .96, 1.10), -.06), (.21, .21, (.92, .91, .92), 0.), (.03, .13, CHAR, -.16)]      # crimson, purple, maroon, charcoal: the hard-burnt brick of the halls
 HARD = ["th_red_brick_003", "acg_bricks_059", "acg_bricks_051", "th_red_brick_003"]; HUE = (.20, -.15, -.50)
 # Sizes: courses and pairs were counted on glass plates of 1900 to 1906 (Fayerweather: 64.1 mm a course, 296 mm a pair) and on the walk-through (Avery 61 and 293 mm; the chapel about 70 mm with thick beds)
-J = [(lay, (0, "brick_hall", HARD, (6, 28, 1), (190.7, 57.2), 6, (.11, .08, .30), (.338, .21, .1435), 3.0, 5, 7, .45, .06, BURNT, .30, .68, .13, 0., .9, HUE)),
+J = [(lay, (0, "brick_hall", HARD, (6, 28, 1), (189.7, 56.4), 7, (.10, .08, .30), (.365, .222, .155), 3.0, 5, 7, .45, .06, BURNT, .30, .68, .13, 0., .9, HUE)),
      (lay, (27, "brick_chapel", HARD, (6, 26, 1), (190, 55.2), (14, 10), (.11, .07, .30), (.229, .133, .101), 3.6, 6, 57, .55, .08, [(.55, .45, (1.08, .98, .97), 0.), (.30, .30, (.92, .98, 1.06), 0.), (.15, .25, (.70, .92, .95), -.08)], .25, .74, .15, .10, .9, HUE)),
      (lay, (1, "brick_red", ["acg_bricks_051", "th_red_brick_003", "acg_bricks_028", "acg_bricks_051"], (8, 24, 2), (193.7, 58.2), 9.5, (.10, .10, .45), (.50, .25, .165), 2.8, 6, 17, .6, .08, None, .12, .78)),
      (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.10, .06, .40), (.31, .285, .24), 2.8, 6, 27, .55, .12, [(.46, .46, (1.05, 1.0, .96), 0.), (.34, .30, (.95, .97, .98), 0.), (.14, .14, (1.02, .93, .82), 0.), (.06, .10, (.74, .72, .72), -.06)], .10, .76, .13, 0., .9, (-.2, 0., .3))),
