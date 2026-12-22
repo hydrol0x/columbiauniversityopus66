@@ -359,7 +359,7 @@ stair((53.95, -228.1, 55.75, -224.7), "W", "jj", "south", "limestone"); stair((4
 stair((-49, -123.6, -43.2, -120.2), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
 stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 78.4, 36.4), "N", 46.1, 46.85, "brick"); stair((91.6, 35.9, 93.3, 43.3), "W", 46.1, 46.85, "brick")
-stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite")
+stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [233, 199, 216]
 stair((-53.9, 99.0, -48.9, 106.4), "S", "dodge", 46.2, "concrete")
 stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
 stair((-27.2, 150.0, -26.2, 156.3), "E", "north", "cepsr", "limestone"); stair((27.4, 149.6, 27.9, 156.3), "W", "eland", "cepsr", "limestone"); stair((31.1, 146.6, 32.0, 156.3), "W", "eng", "eland", "limestone")
@@ -437,7 +437,7 @@ for x in (-30.5, -11, 10, 29.5): pt("lamp", x, -94.9); pt("lamp", x, -114.6)
 for y in (-136, -152, -168, -184): pt("lamp", -45.6, y); pt("lamp", *((50.9, -130.8) if y == -136 else (42.5, y)))      # the first one stands in the bed at Hamilton's west end
 for y in (-138, -157, -176): pt("lamp", -12.4, y); pt("lamp", 11.6, y)                          # behind the hedges: positions measured in the video
 pt("lamp", 10.2, -200.9); pt("lamp", -11.0, -200.9)
-for x, y in ((14.2, 57.0), (20.7, 35.0), (28.0, 43.4), (28.0, 60.3), (11.0, 33.9)): pt("lamp", x, y); pt("lamp", round(-.4 - x, 1), y)      # north of Low, placed from the walk film
+for x, y in ((14.0, 58.6), (20.7, 35.0), (28.0, 43.4), (28.0, 60.3), (11.0, 33.9)): pt("lamp", x, y); pt("lamp", round(-.4 - x, 1), y)      # north of Low, placed from the walk film
 for y in (-34, -8, 22, 47): pt("lamp", -39.2, y)
 pt("lamp", 98.3, -12.85)                       # at the foot of the stair to Revson Plaza (second 944)
 for x, y in ((37.9, -8), (37.9, 5.0), (37.9, 21.6), (37.9, 47), (36.4, -23.2), (24.9, -20.4), (61.4, -14.2)): pt("lamp", x, y)
