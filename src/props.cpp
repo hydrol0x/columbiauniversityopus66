@@ -43,7 +43,7 @@ static void gates(World& w) {
       for (auto s : {vec2{-29, -3.4f}, vec2{4.6f, 79.5f}}) { int n = std::max(1, int((s.y - s.x) / 9.4f + .5f)); for (int k = 0; k <= n; k++) { float y = mixf(s.x, s.y, float(k) / n); pier(y, k % 2 == 0 || s.y - y < 1 || y - s.x < 1); if (k < n) fenceRun(w, {X, y + .42f}, {X, mixf(s.x, s.y, float(k + 1) / n) - .42f}); } }
       if (has(w, "iron_gate_leaf")) for (float y : {-2.2f, 3.4f}) w.put("iron_gate_leaf", {X - 1.0f, y, w.groundZ(X - 1, y)}, 0); }
     // perimeter fences between the outer halls
-    for (auto& s : std::vector<std::pair<vec2, vec2>>{{{-118.8f, -16.4f}, {-118.8f, 17.3f}}, {{118.8f, -12.6f}, {118.8f, 17}}, {{-118.8f, 63.8f}, {-118.8f, 84}}, {{118.8f, 63.5f}, {118.8f, 82}}, {{118.8f, -160}, {118.8f, -137.4f}}, {{-118.8f, -160}, {-118.8f, -137.6f}}}) { vec2 c = (s.first + s.second) * .5f; if (roofAt(c, -1) > -1e8f) continue; fenceRun(w, s.first, s.second); }
+    for (auto& s : std::vector<std::pair<vec2, vec2>>{{{-118.8f, -16.4f}, {-118.8f, 17.3f}}, {{118.8f, -12.6f}, {118.8f, 17}}, {{-118.8f, 63.8f}, {-118.8f, 84}}, {{118.8f, 63.5f}, {118.8f, 82}}, {{118.8f, -160}, {118.8f, -137.4f}}}) { vec2 c = (s.first + s.second) * .5f; if (roofAt(c, -1) > -1e8f) continue; fenceRun(w, s.first, s.second); }
 }
 bool owned(int bin);
 static void campusProps(World& w) {
