@@ -154,7 +154,8 @@ void bands(Fc& F, float x0, float x1, float y, bool arch, int n = 11, bool up = 
     if (!up) return; F.box({x0, y - .07f, ZF}, {x1, y + .25f, ZG}, LM, ST); F.box({x0, y - .10f, ZG - .06f}, {x1, y + .25f, ZG + .02f}, LM, ST); F.in(); v0 = F.b.v.size(); flatArch(F.b, std::min(x0, x1), std::max(x0, x1), ZH, ZCOR, y, n + 2, std::fabs(x1 - x0) * .55f, STD, STD); rain(F.b, v0, ZCOR + .3f);
 }
 int room(const Fc& F, float x, int floor) { return int(x * 3.1f) + floor * 37 + int(F.f.yaw * 40) + 200; }
-void upperPair(Fc& F, float x, float y, const char* two, float W2, const char* three, float W3, const char* four, float W4) { F.put(two, x, y, 56.45f, W2, 2.8f, {}, upper(room(F, x, 1))); F.put(three, x, y, 61.75f, W3, 3.1f, {}, upper(room(F, x, 2))); F.put(four, x, y, 65.27f, W4, 1.30f, {}, upper(room(F, x, 3))); }
+void upperPair(Fc& F, float x, float y, const char* two, float W2, const char* three, float W3, const char* four, float W4, const int* K = nullptr) {      // K: what hangs behind each of the three where the walk shows it
+    auto g = [&](int fl) { int k = room(F, x, fl); return K ? behind(K[fl - 1], k) : upper(k); }; F.put(two, x, y, 56.45f, W2, 2.8f, {}, g(1)); F.put(three, x, y, 61.75f, W3, 3.1f, {}, g(2)); F.put(four, x, y, 65.27f, W4, 1.30f, {}, g(3)); }
 float hall(const Fc& F, float x, bool side = false) { int k = room(F, x, 0); return behind(side ? k % 3 == 0 : k % 7 == 3, k); }      // reading rooms on the main floor: bare glass, a few blinds
 void pavilion(Fc& F, float s) {                                          // three bays at one end of a long side: tablet window, arch, tablet window
     auto X = [&](float t) { return HL + s * t; }; std::vector<Opening> G, B, C, Q; for (int k = 0; k < 3; k++) { float x = X(BAY[k]); bool m = k == 1; G.push_back(m ? op(x, ZW, 53.50f, 2.32f, true) : op(x, ZW, 51.56f, 1.60f)); B.push_back(op(x, 55.05f, 57.85f, m ? 1.85f : 1.58f)); C.push_back(op(x, ZT, 63.30f, 1.47f)); Q.push_back(op(x, 64.62f, 65.92f, 1.42f)); }
@@ -162,12 +163,13 @@ void pavilion(Fc& F, float s) {                                          // thre
     for (int k = 0; k < 3; k++) { float x = X(BAY[k]); bool m = k == 1; bands(F, X(EDGE[2 * k]), X(EDGE[2 * k + 1]), 0, true, m ? 15 : 11); if (m) { F.put("kt_arch", x, 0, 50.5f, 1.05f, 4.3f, {}, hall(F, x)); F.put("kt_key", x, -.03f, 53.86f); upperPair(F, x, 0, "kt_2b", 1.85f, "kt_3b", 1.47f, "kt_4", 1.42f); } else { F.put("kt_rect", x, 0, 49.6f, 1.6f, 3.8f, {}, hall(F, x, true)); tablet(F, x, 1.86f, 53.02f, 54.05f, 0); brickFrame(F, x, 2.62f, 52.62f, 54.40f, 0); upperPair(F, x, 0, "kt_2", 1.58f, "kt_3", 1.47f, "kt_4", 1.42f); } }
     for (int e = 0; e < 2; e++) { float z0 = e ? ZT : ZP, z1 = e ? ZCOR : ZS; pier(F, X(EDGE[1]), X(EDGE[2]), z0, z1, 0, .02f); pier(F, X(EDGE[3]), X(EDGE[4]), z0, z1, 0, .02f); pier(F, X(EDGE[5]), X(TC), z0, z1, 0, .5f); }
 }
-void endFront(Fc& F) {                                                   // west and east ends: Venetian window between blank bays with tablets
+static const int EASTB[3][3] = {{2, 1, 0}, {1, 2, 1}, {1, 2, 1}};         // blinds of the Amsterdam end from south to north (second 1060)
+void endFront(Fc& F, bool east) {                                                   // west and east ends: Venetian window between blank bays with tablets
     const float a = 4.08f, o = 6.98f, c = 2.85f, m = (a + o) / 2; std::vector<Opening> G{op(HD, ZW, 53.50f, 2.32f, true)}, B, C, Q; for (float x : {-m, 0.f, m}) { B.push_back(op(HD + x, 55.05f, 57.85f, x ? 1.50f : 1.58f)); C.push_back(op(HD + x, ZT, 63.30f, 1.47f)); Q.push_back(op(HD + x, 64.62f, 65.92f, 1.42f)); }
     G.push_back(op(HD - 2.32f, 47.85f, 51.95f, .86f)); G.push_back(op(HD + 2.32f, 47.85f, 51.95f, .86f)); F.wall(1.2f, D - 1.2f, ZP, ZA + .2f, G, .0f, M_BRICK_HALL, BK); F.wall(1.2f, D - 1.2f, ZA + .2f, ZS, B, .24f, M_BRICK_HALL, BK); F.wall(1.2f, D - 1.2f, ZS, ZF + .2f, C, .24f, M_BRICK_HALL, BK); F.wall(1.2f, D - 1.2f, ZF + .2f, ZCOR + .3f, Q, .24f, M_BRICK_HALL, BK);
-    for (int s = -1; s <= 1; s += 2) { float x = HD + s * m; bands(F, HD + s * a, HD + s * o, 0, true, 9); tablet(F, x, 1.62f, 53.02f, 53.98f, 0); brickFrame(F, x, 2.15f, 47.95f, 52.55f, 0); upperPair(F, x, 0, "kt_2", 1.50f, "kt_3", 1.47f, "kt_4", 1.42f); for (int e = 0; e < 2; e++) pier(F, HD + s * c, HD + s * a, e ? ZT : ZP, e ? ZCOR : ZS, 0, .02f);
+    for (int s = -1; s <= 1; s += 2) { float x = HD + s * m; bands(F, HD + s * a, HD + s * o, 0, true, 9); tablet(F, x, 1.62f, 53.02f, 53.98f, 0); brickFrame(F, x, 2.15f, 47.95f, 52.55f, 0); upperPair(F, x, 0, "kt_2", 1.50f, "kt_3", 1.47f, "kt_4", 1.42f, east ? EASTB[s + 1] : nullptr); for (int e = 0; e < 2; e++) pier(F, HD + s * c, HD + s * a, e ? ZT : ZP, e ? ZCOR : ZS, 0, .02f);
         float q = HD + s * 2.32f; F.wall(q - .53f, q + .53f, ZP, 51.95f, {op(q, 47.85f, 51.95f, .86f)}, .34f, LM, ST, -.05f); F.put("kt_side", q, 0, 49.9f, .86f, 4.1f, {}, hall(F, q)); F.box({HD + s * 1.70f, -.10f, 51.95f}, {HD + s * c, .3f, 52.42f}, LM, ST); F.box({HD + s * 1.70f, -.15f, 52.32f}, {HD + s * c, .1f, 52.46f}, LM, ST); }
-    bands(F, HD - c, HD + c, 0, true, 15); F.put("kt_arch", HD, 0, 50.5f, 1.05f, 4.3f, {}, hall(F, HD)); F.put("kt_key", HD, -.03f, 53.86f); upperPair(F, HD, 0, "kt_2", 1.58f, "kt_3b", 1.47f, "kt_4", 1.42f);
+    bands(F, HD - c, HD + c, 0, true, 15); F.put("kt_arch", HD, 0, 50.5f, 1.05f, 4.3f, {}, hall(F, HD)); F.put("kt_key", HD, -.03f, 53.86f); upperPair(F, HD, 0, "kt_2", 1.58f, "kt_3b", 1.47f, "kt_4", 1.42f, east ? EASTB[1] : nullptr);
 }
 void southMiddle(Fc& F) {                                                // seven bays standing back, five of them behind the engaged columns
     const float R = RS, xs[7] = {-12.62f, -2 * SP, -SP, 0, SP, 2 * SP, 12.62f}; std::vector<Opening> G, B, C, Q;
@@ -293,7 +295,7 @@ void southBase(Fc& F) {                                                  // Coll
 static void build(World& w) {
     Building* bl = hero(w, 1082159); if (!bl) return; bl->hero = true; parts(w); MeshBuilder& b = w.st; Path all = outline(), box = rectPath(X0, Y0, X1, Y1);
     Fc S{{{X0, Y0, 0}, 0, L}, w, b}, E{{{X1, Y0, 0}, PI / 2, D}, w, b}, N{{{X1, Y1, 0}, PI, L}, w, b}, W{{{X0, Y1, 0}, -PI / 2, D}, w, b};
-    for (Fc* F : {&S, &N}) { pavilion(*F, -1); pavilion(*F, 1); } southMiddle(S); northFront(N); endFront(E); endFront(W);
+    for (Fc* F : {&S, &N}) { pavilion(*F, -1); pavilion(*F, 1); } southMiddle(S); northFront(N); endFront(E, true); endFront(W, false);
     for (int e = 0; e < 4; e++) corner(w, {e & 1 ? X1 : X0, e & 2 ? Y1 : Y0}, e & 1 ? -1.f : 1.f, e & 2 ? -1.f : 1.f, 1.40f, 1.40f);
     podium(w); southBase(S); for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; k++) blindBalustrade(S, HL + s * BAY[k], k == 1 ? 3.6f : 2.9f, -.10f, true);
     for (Fc* F : {&E, &W}) { std::vector<Opening> o; bool e = F == &E; if (e) for (float x : {HD - 5.53f, HD, HD + 5.53f}) o.push_back(op(x, 42.84f, 45.09f, 1.30f)); F->wall(e ? -PED : 0, e ? D : D + PED, 39.4f, 45.52f, o, .3f, LM, STD, -PED, CH, CZ); int k = 0; for (auto& q : o) F->put("kt_base", q.x, -PED, 43.965f, 1.3f, 2.25f, {}, bare(120 + k++)); }
