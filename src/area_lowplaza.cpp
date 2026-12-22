@@ -45,7 +45,7 @@ void yew(World& w, vec2 c, float r, float h) {                            // cli
             const vec3 q[4] = {b - t * (sz / 2), b + t * (sz / 2), b + t * (sz / 2) + d * sz, b - t * (sz / 2) + d * sz}; const float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}}; for (int i = 0; i < 4; i++) { Vtx v{}; v.p = q[i]; v.n = packN(normalize(N + (q[i] - b) * .5f)); v.u = uv[i][0]; v.v = uv[i][1]; v.c[0] = uint8_t(q8 * .92f); v.c[1] = q8; v.c[2] = uint8_t(q8 * .82f); v.mat = 3; v.ex[0] = 128; v.ex[1] = 6; v.ex[2] = uint8_t(i < 2 ? 120 : 235); v.ex[3] = 255; P.lod[l].v.push_back(v); }
             for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) P.lod[l].i.push_back(base + i); } }
         w.addProto(std::move(P)); }
-    float z = w.groundZ(c.x, c.y); w.put("yew_egg", {c.x, c.y, z}, c.x, 0, 0, {}, h / 3.8f, .4f); auto& m = w.st; m.frame({c.x, c.y, z}, 0, h / 3.8f); m.tint = {52, 62, 44}; m.lathe({{1.02f, 0}, {1.14f, .7f}, {1.16f, 1.3f}, {1.02f, 2.2f}, {.72f, 3.0f}, {.30f, 3.5f}, {0, 3.6f}}, 16, {0, 0, 0}, M_IVY); m.tint = {}; m.frame({0, 0, 0});
+    float z = w.groundZ(c.x, c.y); w.put("yew_egg", {c.x, c.y, z}, c.x, 0, 0, {}, h / 3.8f, .4f); auto& m = w.st; m.frame({c.x, c.y, z}, 0, h / 3.8f); m.tint = {38, 56, 29}; m.lathe({{1.02f, 0}, {1.14f, .7f}, {1.16f, 1.3f}, {1.02f, 2.2f}, {.72f, 3.0f}, {.30f, 3.5f}, {0, 3.6f}}, 16, {0, 0, 0}, M_IVY); m.tint = {}; m.frame({0, 0, 0});
     for (int k = 0; k < 8; k++) { float a = k * PI / 4, e = a + PI / 4; vec3 A{c.x + r * std::cos(a), c.y + r * std::sin(a), z}, B{c.x + r * std::cos(e), c.y + r * std::sin(e), z}, U{0, 0, 2.5f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
 void build(World& w) {

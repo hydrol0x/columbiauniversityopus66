@@ -24,13 +24,13 @@ void main() {
   #ifdef INST
     if (uKind == 1) p += n * max(0., .012 - aE.w * aE.w * .6);
   #endif
-    vUV = uv; vMat = mat; vC = col; vSeed = I.z; gl_Position = uLVP * vec4(p, 1.);
+    vUV = uv; vMat = mat; vC = vec4(col.rgb, aE.w); vSeed = I.z; gl_Position = uLVP * vec4(p, 1.);
 #else
     float cov = 1.;
   #ifdef INST
     if (uKind == 1) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
         float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
-        if (r < px) { p += n * (px - r); cov = max(.24, r / px); }
+        if (r < px) { p += n * (px - r); cov = max(.12, r / px); }
     }
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; vL = L; vI = I; vIC = IC; vLN = ln; vYaw = yw; gl_Position = uVP * vec4(p, 1.);
