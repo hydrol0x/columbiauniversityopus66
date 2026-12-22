@@ -77,5 +77,6 @@ void buildTrees(World& w) {
     auto& C = w.feat["conifers"]; for (size_t k = 0; k < C.size(); k++) { float x = C[k][0].f(), y = C[k][1].f(), h = C[k][2].f(); w.put(k & 1 ? "conifer1" : "conifer0", {x, y, w.groundZ(x, y)}, g.f() * 6, 0, 0, {}, h / 5, g.f()); }
     auto& HG = w.feat["hedges"]; for (size_t k = 0; k < HG.size(); k++) { std::vector<vec2> p; auto& a = HG[k]["p"]; for (size_t q = 0; q < a.size(); q++) p.push_back({a[q][0].f(), a[q][1].f()}); if (p.size() > 1) hedge(w, p, HG[k]["w"].f(1), HG[k]["h"].f(1)); }
     scatter(w, "lawn", 4.2f, {"grass0", "grass1", "grass2"}, -190, -260, 190, 330, .8f, 1.35f, 5); scatter(w, "ivy", 8.5f, {"ivy_tuft"}, -190, -330, 190, 330, .7f, 1.2f, 6, -1); scatter(w, "ivy", 5.f, {"litter_leaf"}, -60, -60, 60, 70, .8f, 1.4f, 9, 1); scatter(w, "lawn", .10f, {"litter_leaf"}, -190, -330, 190, 330, .8f, 1.3f, 7); scatter(w, "brick", .03f, {"litter_leaf"}, -190, -330, 190, 330, .8f, 1.3f, 8);
+    riversidePlant(w);
     size_t tr = 0; for (auto& p : w.protos) if (p.tree && p.name.rfind("tree_", 0) == 0) tr += p.lod[0].i.size() / 3; fprintf(stderr, "trees: %zu placed, %.0fk triangles per detailed tree, %.1fs\n", cnt, tr / 24000.f, nowSeconds() - t0);
 }

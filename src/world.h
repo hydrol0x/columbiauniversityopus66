@@ -66,7 +66,7 @@ struct Terrain {
     struct Grid { float x0, y0, st; int w, h; std::vector<float> z; bool in(float x, float y) const { return x >= x0 && y >= y0 && x < x0 + st * (w - 1) && y < y0 + st * (h - 1); }
         float at(float x, float y) const { float u = clampf((x - x0) / st, 0, w - 1.001f), v = clampf((y - y0) / st, 0, h - 1.001f); int i = int(u), j = int(v); float a = u - i, b = v - j; auto Z = [&](int p, int q) { return z[q * w + p]; };
             return mixf(mixf(Z(i, j), Z(i + 1, j), a), mixf(Z(i, j + 1), Z(i + 1, j + 1), a), b); } };
-    Grid nearG, farG; float at(float x, float y) const { return nearG.in(x, y) ? nearG.at(x, y) : farG.at(x, y); }
+    Grid nearG, farG, parkG; float at(float x, float y) const { return !parkG.z.empty() && parkG.in(x, y) ? parkG.at(x, y) : nearG.in(x, y) ? nearG.at(x, y) : farG.at(x, y); }      // parkG: 2 m survey of Riverside Park
 };
 struct SurfTri { vec3 a, b, c; };
 struct World {
@@ -98,6 +98,7 @@ void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings
 void runOwn(World& w, int order);            // buildings and areas that live in their own files, see campus.h
 bool overDeck(float x, float y); bool litterBed(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
+void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlant(World& w); bool inRiverside(float x, float y);      // area_riverside.cpp: the park's own ground, cut into the street data while it loads
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
 void buildTrees(World& w);
