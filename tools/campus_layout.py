@@ -134,7 +134,7 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.42, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35)).difference(R(72.5, 99, 99, 136))      # less a yard ten metres down between Schermerhorn and Fairchild, and the screen wall between Dodge and Lewisohn (b_dodge.cpp)
+UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69), R(49.9, -88.1, 55.2, -69)]).difference(R(-22.05, -50, 21.42, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35)).difference(R(72.5, 99, 99, 136))      # less a yard ten metres down between Schermerhorn and Fairchild, and the screen wall between Dodge and Lewisohn (b_dodge.cpp)
 DROPKERB = [(-125.5, y) for y in (-107.4, -106.3, -105.2, -104.1, -103.0)]          # the drive crossing at the Broadway gate
 BRICKWALK = broadway.BRICK
 add("brick", "upper", UPPER)
@@ -170,9 +170,9 @@ for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
             if abs(cx) > 15: g = g.difference((FOUNT if cx < 0 else Point(-1 - FOUNT.x, FOUNT.y)).buffer(3.73 + d, 48))
             add(m, "plaza", g)
 W = []
-add("lawn", "slope", unary_union([R(-50.0, -60.5, -22.0, -50), R(-50.0, -68.7, -41.6, -60.5)]).difference(Point(-39.3, -62.9).buffer(2.4, 16)), True)
+add("lawn", "slope", Polygon([(-50.5, -50), (-22, -50), (-22, -60.5), (-39.2, -60.5), (-39.35, -61.9), (-40.3, -63.1), (-41.8, -63.7), (-41.8, -68.55), (-50.5, -68.55)]), True)
 ring = FOUNT.buffer(4.35, 32)
-for q in (R(-38.6, -69, -32.8, -61.6), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
+for q in (Polygon([(-32.8, -61.7), (-38.0, -61.7), (-38.6, -63.3), (-39.4, -64.1), (-40.6, -64.7), (-40.6, -69), (-32.8, -69)]), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
     add("lawn", "plaza", q.difference(ring), True)
 add("lawn", "plaza", R(-49.7, -81.3, -42, -73.9), True)
 BACK = unary_union([FOUNT.buffer(4.89, 48), R(-40.6, -71, -23.55, -69.0), R(-38.9, -73.0, -23.55, -71)]).difference(unary_union([FOUNT.buffer(3.73, 48), R(-41, -71.72, -23.55, -70.28), R(-32.8, -80, -31.2, -60), R(-24.45, -80, 0, -60)]))
@@ -226,7 +226,7 @@ for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
 add("lawn", "upper", R(69.4, -43, 94.6, -16.6)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
 add("lawn", "upper", unary_union([R(52.9, -61.2, 72.4, -45.0), R(72.3, -59.4, 85.4, -45.0)])); add("lawn", "upper", R(86.7, -59.3, 97.0, -45.0)); add("lawn", "upper", R(43.4, -43.4, 69.4, -15.6)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
 KSTEPS = R(78.1, -61.5, 95.0, -58.9)      # four broad steps from the terrace down to the lawns (lidar profile at x 80 to 94; their piers at 868 and 1212)
-add("brick", "kterr", unary_union([R(50, -73, 117.9, -61.2), R(77.7, -61.3, 117.9, -59.3)]).difference(KSTEPS)); add("brick", "kslope", R(72.4, -61.4, 77.7, -58.9))
+add("brick", "kterr", unary_union([R(50, -88.1, 55.2, -72.9), R(50, -73, 117.9, -61.2), R(77.7, -61.3, 117.9, -59.3)]).difference(KSTEPS)); add("brick", "kslope", R(72.4, -61.4, 77.7, -58.9))
 add("palestone", "kterr", R(94.9, -60.6, 100.3, -59.3)); add("palestone", "kterr", R(77.7, -62.0, 95.4, -61.5)); add("palestone", "kterr", R(77.7, -67, 89.4, -66.0)); add("palestone", "kterr", R(77.7, -72, 78.4, -66)); add("palestone", "kterr", R(54.0, -72.2, 78.4, -71.02)); add("palestone", "kterr", R(94.6, -72.2, 117.9, -71.02)); add("palestone", "kterr", R(100.5, -71.7, 101.6, -58))
 for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("palestone", "kterr", R(x - .32, -71.5, x + .32, -61.2))
 add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(85.4, -59.3, 86.7, -44));
@@ -381,11 +381,11 @@ STAIRS = []
 def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
-stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
+stair((-50.15, -89, 49.5, -84.2), "N", "walk", Z_PLAZA, "limestone")
 stair((-20.8, -61.7, 20.2, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 20.2, -49.76), "N", Z_LAND, 46.52, "limestone")   # 10 risers, landing, 9 risers (counted in seconds 206 and 226, lidar)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone"); STAIRS[-1]["tint"] = [255, 240, 224]
-stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
+# no stair by Kent: the terrace runs on behind a fence to a wall along College Walk (kid 2096, feb21 1206, lidar)
 stair((-51.1, -73.7, -41.25, -68.65), "W", "plaza", "upper", "pinkgranite"); stair((41.0, -73.8, 50.85, -68.75), "E", "plaza", "kterr", "pinkgranite")      # granite stairs from the plaza lawns to the terraces beside Dodge and Kent: 22 risers between two piers at the head (2017 lidar; seconds 86, 202, 270 and 1252)
 stair((53.95, -228.1, 55.75, -224.7), "W", "jj", "south", "limestone"); stair((45.3, -259.55, 49.0, -254.7), "N", 38.02, "south", "granite"); STAIRS[-1]["tint"] = [200, 194, 206]        # from the library's side down to John Jay's lawn; the 114th Street gate
 stair((-47.5, -122.6, -42.8, -120.1), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
@@ -509,15 +509,12 @@ for x, y in ((88.8, -160.4), (81.5, -160.4), (89.4, -177.0), (82.0, -176.6)): pt
 for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
 for x in (-37, -30, -23): pt("bench_stone", x, -127.2, 0)
 for x in (22, 29, 36): pt("bench_stone", x, -127.2, 0)
-for x, y, h in ((-33.6, -60.4, 0), (32.6, -60.4, 0), (-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90), (20.35, -40.35, -24)): pt("bench_stone", x, y, h)
+for x, y, h in ((-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90), (20.35, -40.35, -24)): pt("bench_stone", x, y, h)
 for x, y in ((89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
 for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (-20, -92), (20, -92), (25.1, -45.9), (25.95, -45.9), (42.3, 8.25), (-44.5, 37.3), (-44.35, 38.1), (-44.25, 38.85), (-44.3, 13.25), (-44.15, 14.0), (-44.05, 14.75), (-32.3, 68.9), (-31.45, 68.9), (-30.6, 68.9), (43.8, -17.3), (44.1, -16.55), (40.6, 62), (-55, 66), (103, 14), (-101, 15.4)):
     pt("trash", x, y)
 for x, y in ((79.3, -153.6), (79.9, -153.0), (80.5, -152.4), (92.6, -153.6), (92.0, -153.0), (91.4, -152.4), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (74.6, -210.4), (47.9, -196)): pt("trash", x, y)      # Van Amringe court
-for x in (-24.0, 23.0):                                                                            # rows of three at the lawn corners of Low Plaza (seconds 200 to 208, and the aerial)
-    for y in (-78.0, -64.2):
-        for k in (-.82, 0, .82): pt("trash", x, y + k, 90)
 for x in (16.7, 22.0, -17.0, -22.3): pt("burlap", x, -42.8)          # either side of the benches by the great steps (278)
 # low box between the benches of the middle walks, under burlap on the day of the tour
 for x in (-10.95, 9.95):

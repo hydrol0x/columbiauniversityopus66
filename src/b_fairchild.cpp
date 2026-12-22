@@ -8,7 +8,7 @@
 #include <array>
 namespace {
 const int NOB = 8;
-const Tint FRAME{150, 151, 153}, METAL{182, 186, 188}, REVEAL{134, 135, 138}, BAND{176, 180, 186}, ALUM{150, 153, 156}, SOFF{138, 132, 128}, STONEW{142, 138, 132}, LINT{149, 149, 147}, DARKJ{40, 40, 41}, UPPER{188, 193, 194}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
+const Tint FRAME{150, 151, 153}, METAL{190, 193, 194}, REVEAL{134, 135, 138}, BAND{176, 180, 186}, ALUM{150, 153, 156}, SOFF{138, 132, 128}, STONEW{158, 155, 148}, LINT{149, 149, 147}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
 const vec3 LAMP{1.f, .83f, .60f};
 const float XW = 47.55f, XE = 77.45f, YN = 168.71f, YS = 125.57f, YT = 117.87f, G = 46.2f, ST = 3.937f, Z0 = 53.83f;       // outer faces of the screens; storey height and first storey joint
 const float U[14] = {0, 2.90f, 6.71f, 9.61f, 13.42f, 16.32f, 20.13f, 23.02f, 26.83f, 29.73f, 33.54f, 36.43f, 40.24f, 43.14f};       // edges of the panels along the long screens: pier, bay, pier ...
@@ -102,10 +102,10 @@ void groundWest(World& w, Rng& g) {
     for (int k = 0; k < 6; k++) { const float y = 126.76f + 6.706f * k, a = X(y + .78f), b = X(y); f.box(a, b, XP - XG, .3f, 45.9f, 50.47f, M_SASH, STONEW, NOB | 16 | 32); f.box(a - .001f, b + .001f, XP - XG - .001f, .1f, 48.43f, 48.442f, M_SASH, {104, 100, 98}, NOB | 16 | 32); }
     for (int k = 0; k < 5; k++) {      // from the north
         const float a = .78f + 6.706f * k, b = a + 5.926f, c = (a + b) / 2; const bool film = true, shade = k < 2, warm = k == 4;
-        f.box(a, b, -.06f, .3f, 45.9f, zs - .06f, M_SASH, {126, 117, 108}, NOB | 1 | 2 | 16); f.box(a, b, -.09f, .06f, zs - .06f, zs, M_SASH, FR, 1 | 2 | 8); f.box(a, b, -.02f, .3f, zu + .035f, zh, M_SASH, {172, 172, 163}, 1 | 2 | 8 | 32); f.box(a, b, -.05f, .1f, zh - .05f, zh + .06f, M_SASH, FR, 1 | 2 | 8);
+        f.box(a, b, -.06f, .3f, 45.9f, zs - .06f, M_SASH, {138, 129, 119}, NOB | 1 | 2 | 16); f.box(a, b, -.09f, .06f, zs - .06f, zs, M_SASH, FR, 1 | 2 | 8); f.box(a, b, -.02f, .3f, zu + .035f, zh, M_SASH, {198, 198, 190}, 1 | 2 | 8 | 32); f.box(a, b, -.05f, .1f, zh - .05f, zh + .06f, M_SASH, FR, 1 | 2 | 8);
         for (float z : {zt, zu}) f.box(a, b, -.05f, .07f, z - .035f, z + .035f, M_SASH, FR, 1 | 2 | 8); for (float x : {a + .03f, c, b - .03f}) f.box(x - .03f, x + .03f, -.05f, .07f, zs, zh - .05f, M_SASH, FR, NOB | 16 | 32);
         f.clear(a, b, zs, zu, .0f, warm ? Tint{236, 236, 230} : Tint{214, 222, 226});
-        if (shade) { f.quad(a, b, zs, zt, .025f, M_SASH, {188, 196, 197}); f.put("fc_slats", a, b, zs, zt, .021f, {160, 170, 174}); f.quad(a, b, zt, zu, .05f, M_SASH, {194, 194, 184}); }
+        if (shade) { f.quad(a, b, zs, zt, .025f, M_SASH, {212, 216, 214}); f.put("fc_slats", a, b, zs, zt, .021f, {160, 170, 174}); f.quad(a, b, zt, zu, .05f, M_SASH, {214, 212, 202}); }
         else {
             Room r(w); const vec3 lo{XG + .08f, YB - b, 46.4f}, hi{XG + 5.6f, YB - a, 49.62f}; const float cy = (lo.y + hi.y) / 2; if (warm) { r.amb = .022f; r.day = .02f; for (float x : {53.3f, 55.6f}) for (float y : {-1.5f, 1.5f}) r.lamps.push_back({x, cy + y, 49.4f, .11f}); } else { r.amb = .004f; r.day = .008f; r.lamps.push_back({55.6f, cy + 1.6f, 49.4f, k == 3 ? .07f : .02f}); }
             r.shell(lo, hi, {96, 88, 80}, {206, 200, 188}, warm ? Tint{214, 196, 164} : Tint{150, 148, 146}); for (int q = 0; q < 3; q++) { float x = 53.0f + q * 1.6f; for (float y : {-1.5f, 1.5f}) if (warm || (k == 3 && q == 1)) r.glow({x - .09f, cy + y - .62f, 49.54f}, {x + .09f, cy + y + .62f, 49.60f}, warm ? Tint{255, 232, 186} : Tint{255, 244, 224}); }
