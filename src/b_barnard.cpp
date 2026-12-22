@@ -121,7 +121,7 @@ void centre(Fc& F, float xc) {                                           // thre
     F.in(TAN); for (float x = X(-H) + .1f; x < X(H) + .05f; x += (2 * H - .2f) / 21) b.box({x - .12f, yf - .66f, 57.30f}, {x + .12f, yf - .1f, 57.66f}, LM, NOB | 32); for (float s : {-1.f, 1.f}) for (float y = yf + .35f; y < -.2f; y += .72f) { float a = X(s * H), c = a + s * .66f; b.box({std::min(a, c), y - .12f, 57.30f}, {std::max(a, c), y + .12f, 57.66f}, LM, 32); }
     F.in(PSD); b.quad({X(-H), yf, 55.74f}, {X(-H), .1f, 55.74f}, {X(H), .1f, 55.74f}, {X(H), yf, 55.74f}, LM);       // soffit
     F.in(PS); for (float o : COL) b.box({X(o) - .5f, yf + .02f, 55.5f}, {X(o) + .5f, .1f, 55.76f}, LM, NOB | 32); F.in({150, 146, 138}); b.quad({X(-H) - .84f, yf - .84f, ZATT}, {X(H) + .84f, yf - .84f, ZATT}, {X(H) + .84f, .05f, ZATT + .12f}, {X(-H) - .84f, .05f, ZATT + .12f}, M_COPPER);
-    if (w.proto("bn_text") >= 0) w.put("bn_text", fp(F.f, xc, yf - .015f, 56.70f), F.f.yaw, 0, 0, {128, 122, 114});
+    if (w.proto("bn_text") >= 0) w.put("bn_text", fp(F.f, xc, yf - .035f, 56.70f), F.f.yaw, 0, 0, {128, 122, 114});
     for (float o : {-4.92f, 0.f, 4.92f}) light(w, fp(F.f, X(o), -1.2f, 54.6f), WARM, 300, 5.f);      // floodlit soffit
 }
 void corner(World& w, float cx, float cy, float sx, float sy) {          // limestone pier round a corner; sx, sy point into the building
