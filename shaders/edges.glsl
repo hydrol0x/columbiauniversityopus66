@@ -6,12 +6,12 @@
 //   paving at kerb, step, wall  an open black joint 5 to 15 mm wide, dirt in the angle that fans out to 5 to 12 cm in places, green where it stays damp (48, 192, 744, 1848 s)
 //   foot of the stone           brown or green to 2 to 15 cm, darkest in the last two (744, 876, 996 s)
 //   gutter                      grit and sand, 5 to 30 cm (oct23:3400)
-uniform usampler2D uEdC, uEdI, uEdS; uniform vec4 uEdR;      // squares (first << 8 | how many), lists, lines; corner and size of the table
+uniform usampler2D uEdC, uEdI, uEdS; uniform vec4 uEdR;      // squares (first << 8 | how many; lowest | highest << 16 in steps of 2 cm), lists, lines; corner and size of the table
 struct Rim { float d, dz; int o; vec3 tint; };               // nearest border on this level: distance, how much higher the other side is, its material (-1: none) and tint
 struct Foot { float d, h; vec2 n; float fall; };                         // nearest upright face: distance from its foot (on the ground) or height above it (on the face), direction towards it, dead leaves that gather there (0 to about 1.5)
 void edgesAt(vec3 p, int mat, bool ground, out Rim r, out Foot f) {
     r = Rim(9., 0., -1, vec3(1)); f = Foot(9., 9., vec2(1, 0), 0.); ivec2 c = ivec2(floor(p.xy - uEdR.xy)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(uEdR.zw)))) return;
-    uint q = texelFetch(uEdC, c, 0).r; int n = int(q & 255u), k0 = int(q >> 8);
+    uvec2 q = texelFetch(uEdC, c, 0).rg; int n = int(q.r & 255u), k0 = int(q.r >> 8); float h = (p.z + 200.) * 50.; if (n == 0 || h < float(q.g & 65535u) || h > float(q.g >> 16)) return;      // nothing here, or far above or below it
     for (int k = 0; k < n; k++) {
         int i = k0 + k, s = int(texelFetch(uEdI, ivec2(i & 2047, i >> 11), 0).r) * 2; vec4 a = uintBitsToFloat(texelFetch(uEdS, ivec2(s & 2047, s >> 11), 0)); vec2 ab = a.zw - a.xy, ap = p.xy - a.xy; float t = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-8), 0., 1.); vec2 v = ab * t - ap; float d = length(v);
         if (d > (ground ? min(.40, max(r.d, f.d)) : min(.05, f.d))) continue;
