@@ -113,7 +113,7 @@ def name():
     v, t, e = glyphs.text_mesh("FAYERWEATHER", os.path.join(mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf"), 1.18, 2); lo, hi = v.min(0), v.max(0); q = (v - (lo + hi) / 2) * [2.59 / (hi - lo)[0], .255 / (hi - lo)[1]]; o = glyphs.slab("n", [(q, t, e)], .003); o.data.materials.append(mat("LIMESTONE", (150, 138, 122))); return o
 
 three = lambda f: (lambda: [f(l) for l in range(3)])
-M = {"fw_wreath": (three(wreath), (16, 50, 1e9), dict(ao=.3)), "fw_garland": (garland, (16, 50, 1e9), dict(ao=.3)), "fw_horns": (horns, (16, 50, 1e9), dict(ao=.3)), "fw_scrolls": (scrolls, (16, 50, 1e9), dict(ao=.3)), "fw_shield": (shield, (16, 50, 1e9), dict(ao=.3)),
+M = {"fw_wreath": (three(wreath), (16, 50, 1e9), dict(ao=.3)), "fw_garland": (garland, (16, 50, 1e9), dict(ao=0)), "fw_horns": (horns, (16, 50, 1e9), dict(ao=.3)), "fw_scrolls": (scrolls, (16, 50, 1e9), dict(ao=.3)), "fw_shield": (shield, (16, 50, 1e9), dict(ao=.3)),
      "fw_crest": (three(crest), (24, 60, 1e9), dict(ao=0)), "txt_fw_name": (lambda: [name()], (70,), dict(ao=0, shadow=False, ground=False))}
 if __name__ == "__main__":
     want, shot = args()
