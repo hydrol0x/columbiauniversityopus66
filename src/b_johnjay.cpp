@@ -5,7 +5,7 @@
 #include "halls_kit.h"
 #include "halls_roof.h"
 namespace {
-const Mat L = M_LIMESTONE, K = M_BRICK_HALL; const Tint T{240, 236, 234}, TD{196, 197, 196}, TS{152, 148, 146}, TP{192, 184, 174}, BK{226, 206, 204}, WH{196, 203, 208}, FRM{150, 146, 144}, NAVY{40, 42, 52}, CU{196, 214, 206}, PANE{132, 162, 173};
+const Mat L = M_LIMESTONE, K = M_BRICK_HALL; const Tint T{240, 236, 234}, TD{196, 197, 196}, TS{152, 148, 146}, TP{192, 184, 174}, BK{226, 206, 204}, WH{196, 203, 208}, FRM{150, 146, 144}, NAVY{44, 43, 47}, CU{196, 214, 206}, PANE{132, 162, 173};
 const float ZB = 36.6f, ZG = 39.80f, ZM = 45.80f, ZF = 46.18f, ZL = 46.92f, ZT = 47.25f, ZR = 47.70f;      // footing, campus paving, moulding, frieze, ledge, belt top, balustrade rail
 const float Z1 = 51.93f, H = 2.878f, ZS1 = 49.55f, ZS2 = 70.60f, Z8 = 71.95f, ZC = 73.55f, ZA = 74.32f, ZN0 = 74.88f, ZN1 = 79.55f, ZE = 80.98f;   // first shaft window, storey, strings, upper row, lower cornice, attic, niches, eaves
 const float WW = 1.12f, WH2 = 1.76f;
