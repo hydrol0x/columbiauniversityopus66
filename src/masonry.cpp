@@ -75,6 +75,7 @@ void Wall::build() {
         if (brick) { side(xl, y, y + o.rev, levels(xl, o.z0, zs), true, parAt(xl), o.t); side(xr, y, y + o.rev, levels(xr, o.z0, zs), false, parAt(xr), o.t); int n = std::max(3, int(std::round(2 * o.hw / (s.course * .96f)))) | 1; if (o.rise <= 0) flat(xl, xr, o.z1, y, y + o.rev, false, n, o.t); if (o.floor) flat(xl, xr, o.z0, y, y + o.rev, true, n, o.t); }
         else { b.tint = o.t; b.quad({xl, y, o.z0}, {xl, y + o.rev, o.z0}, {xl, y + o.rev, zs}, {xl, y, zs}, o.m); b.quad({xr, y + o.rev, o.z0}, {xr, y, o.z0}, {xr, y, zs}, {xr, y + o.rev, zs}, o.m); if (o.floor) b.quad({xl, y, o.z0}, {xr, y, o.z0}, {xr, y + o.rev, o.z0}, {xl, y + o.rev, o.z0}, o.m); if (o.rise <= 0) b.quad({xl, y + o.rev, o.z1}, {xr, y + o.rev, o.z1}, {xr, y, o.z1}, {xl, y, o.z1}, o.m); triangles += 8; }
         if (o.rise > 0) { float len = 0; for (size_t k = 0; k + 1 < o.arc.size(); k++) len += length(o.arc[k + 1] - o.arc[k]); int seg = int(o.arc.size()) - 1; vault(o.arc, y, o.rev, std::max(1, int(std::round(len / s.course)) / seg), o.t, o.m, false); } }
+    for (auto& h : backs) vault(h.p, Y + h.y, h.d, 1, t, m, false);
     for (auto& h : holes) { float len = 0; for (size_t k = 0; k < h.first.size(); k++) len += length(h.first[(k + 1) % h.first.size()] - h.first[k]); vault(h.first, Y, h.second, std::max(1, int(std::round(len / s.course / h.first.size()))), t, m, true); }
     b.tint = keep;
 }
