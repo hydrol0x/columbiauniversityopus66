@@ -52,7 +52,7 @@ bool loadWorld(World& w) {
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; }
     riversideLoad(w); w.buildGroundIndex(); riversideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    barnardGround(w); lernerGround(w); revsonGround(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
@@ -133,7 +133,7 @@ static void subwayHoles(World& w) {
 // Halls whose Broadway wall comes straight down to the pavement: the survey carries the campus terrace a little past them, so
 // that strip is cut out and paved at the level of the sidewalk beside it. (x of the sidewalk edge, x inside the wall, y0, y1)
 static void streetFoot(World& w) {
-    static const float F[][4] = {{-118.90f, -116.40f, 17.85f, 63.30f} /* Mathematics */};
+    static const float F[][4] = {{-118.90f, -116.40f, 17.85f, 63.30f} /* Mathematics */, {-118.90f, -116.40f, 63.30f, 133.90f} /* the wall north of it, Havemeyer, Chandler */};
     for (auto& f : F) {
         std::vector<vec2> e; for (auto& t : w.ground["sidewalk"]) for (vec3 p : {t.a, t.b, t.c}) if (std::fabs(p.x - f[0]) < .03f) e.push_back({p.y, p.z}); if (e.size() < 2) continue; std::sort(e.begin(), e.end(), [](vec2 a, vec2 b) { return a.x < b.x; });
         auto zAt = [&](float y) { size_t k = 1; while (k + 1 < e.size() && e[k].x < y) k++; float d = e[k].x - e[k - 1].x; return d < 1e-3f ? e[k].y : mixf(e[k - 1].y, e[k].y, clampf((y - e[k - 1].x) / d, 0, 1)); };
@@ -154,7 +154,7 @@ void buildGround(World& w) {
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0) continue;      // drawn by area_riverside.cpp
-        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
+        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
             m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
@@ -182,6 +182,6 @@ void buildGround(World& w) {
     auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; { bool owned(int); float x = s["p"][0][0].f(), y = s["p"][0][1].f(); if (y == -43 && std::fabs(x) < 17 && owned(1084472)) continue; } float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
         capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }
     // Riverside / Morningside Park perimeter walls: rough schist with a granite coping
-    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
+    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { bool owned(int); if (std::fabs(P[k][0][0].f() + 117.3f) < .1f && std::fabs(P[k][0][1].f() - 63.4f) < .1f && owned(1084468)) continue; auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
     b.tint = {};
 }

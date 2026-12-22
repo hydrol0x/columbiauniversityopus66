@@ -25,8 +25,9 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 | W A S D, mouse | Walk and look (click the window to capture the mouse, Esc to release) |
 | Shift, Space | Run, jump |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
-| 1 to 5 | Overcast December, winter afternoon, clear midday, dusk with lamps lit, June morning |
+| 1 to 6 | Overcast December, winter afternoon, clear midday, dusk with lamps lit, June morning, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
+| T | Put on or take off the winter covers: white blankets on the lawns, film and burlap round the hedges (on by default in the overcast light) |
 | + and - | Render scale |
 | [ and ] | Exposure |
 | R, H | Toggle screen-space reflections, toggle help |
@@ -39,11 +40,15 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 - Sun shadows from four cascades with variable penumbra plus screen-space contact shadows; ground-truth ambient occlusion; screen-space reflections.
 - Sky from a multiple-scattering atmosphere with ray-marched clouds, computed offline per preset.
 - Bounce light from two baked volumes of light probes, path-traced on the CPU by the same program (`--bake`).
-- Interior mapping behind windows, temporal anti-aliasing, bloom, automatic exposure and an AgX tone curve.
+- Windows: rooms behind the glass by interior mapping; what the panes mirror comes from a height and colour map of the whole site (`src/mirror.cpp`, `shaders/mirror.frag`), so a window shows the building and trees across the way, and the sky between them.
+- Occlusion culling in software (`src/occlude.cpp`), levels of detail and instancing for everything that repeats.
+- Temporal anti-aliasing, bloom, automatic exposure and an AgX tone curve.
 
 ## World
 
-- `src/campus.cpp`: Low Library, Butler, St Paul's Chapel, Earl, Buell and the McKim, Mead & White halls, the dormitories, Lerner, Uris, Mudd, the Northwest Corner Building, Law, SIPA and the rest of the campus.
+- `src/b_<name>.cpp`: one file per building (Low, Butler, St Paul's Chapel, Kent, Philosophy, Hamilton, Pupin, Barnard Hall and so on), each fitted to the walking-tour video, lidar and photographs. `src/campus.h` explains how a file takes over a building from the generic model.
+- `src/area_*.cpp` and `tools/campus_layout.py`: the grounds, that is levels, paving, steps, lawns, walls, planting.
+- `src/campus.cpp`: the campus buildings that have no file of their own yet.
 - `src/street.cpp`: the neighbouring blocks with real openings, cornices and storefronts, Riverside Church, Grant's Tomb.
 - `src/props.cpp`: lamps, benches, statues, gates, chains, street furniture, parked cars, roof plant.
 - `src/trees.cpp`: procedural trees by species with bare winter and leafed summer crowns.
@@ -63,12 +68,22 @@ walks scripted routes without a window and reports where each one ends.
 
 renders still views. `--bake all` recomputes the skies and light probes.
 
+`src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
+
+### Comparing with the video
+
+`tools/video_match.py` finds where a video frame was taken from by matching it with the engine's own render, then measures the difference:
+
+- `solve` refines a guessed camera; `rank` scores frames by colour and structure and draws them side by side; `colour` compares each material's colour; `size` measures the height of an object in metres.
+
+It needs the video's frames and the EfficientLoFTR weights, neither of which is in this repository.
+
 ## Sources
 
 - Building shells: NYC 3D Building Model and building footprints (NYC Open Data). Street trees: NYC Parks. Terrain: NYC lidar elevation.
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
 - Aerial used for layout only: New York State orthoimagery.
-- Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_textures.py` makes the rest.
+- Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_ground.py` does the same for paving, turf and leaf litter, and `tools/cook_textures.py` makes the rest.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 

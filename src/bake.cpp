@@ -80,7 +80,7 @@ template <class T> static void dilate(const Grid& G, std::vector<uint8_t> ok, st
 static Probe operator*(Probe p, float s) { p.a1 = p.a1 * s; p.a0 *= s; return p; }
 static Probe operator+(Probe a, Probe b) { a.a1 += b.a1; a.a0 += b.a0; return a; }
 int bake(World& w, const std::string& id) {
-    std::vector<int> pre; for (int k = 0; k < kPresetCount; k++) if (id == "all" || id == "sky" || id == "gi" || id == kPresets[k].id) pre.push_back(k); if (pre.empty()) { fprintf(stderr, "unknown preset %s\n", id.c_str()); return 1; }
+    std::vector<int> pre; for (int k = 0; k < kPresetCount; k++) if (!kPresets[k].base && (id == "all" || id == "sky" || id == "gi" || id == kPresets[k].id)) pre.push_back(k); if (pre.empty()) { fprintf(stderr, "unknown preset %s\n", id.c_str()); return 1; }
     if (id != "gi") for (int k : pre) bakeSky(k); if (id == "sky") return 0; Ctx C; collect(w, C); std::vector<Job> J; for (int k : pre) { Job j; const Preset& P = kPresets[k]; j.pre = k; j.sun = sunDirOf(P); j.L = P.sun; j.on = P.sun.x > 0; j.lamps = P.lamps; if (!loadSky(P.id, j.sky)) return 1; J.push_back(j); }
     Grid G[2]; G[1] = {118, 150, 22, {-708, -900, 4}, {12, 12, 6}, {}, {}, {}, {}}; G[0] = {147, 220, 24, {-190, -330, 37.5f}, {3, 3, 2.5f}, {}, {}, {}, {}};
     std::vector<std::vector<int>> lc(100 * 100); for (size_t k = 0; k < w.lights.size(); k++) { auto& l = w.lights[k]; int x0 = int((l.p.x - l.radius + 500) / 10), x1 = int((l.p.x + l.radius + 500) / 10), y0 = int((l.p.y - l.radius + 500) / 10), y1 = int((l.p.y + l.radius + 500) / 10); for (int y = std::max(0, y0); y <= std::min(99, y1); y++) for (int x = std::max(0, x0); x <= std::min(99, x1); x++) lc[size_t(y) * 100 + x].push_back(int(k)); }
