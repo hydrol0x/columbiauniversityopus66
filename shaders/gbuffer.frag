@@ -49,7 +49,7 @@ void main() {
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.9)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, 1); return;
         }
         if (a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
-        if (!gl_FrontFacing) N = N; alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), .62, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
+        if (!gl_FrontFacing) N = N; alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= mat == 7 ? 1. : .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), .62, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
     }
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;
