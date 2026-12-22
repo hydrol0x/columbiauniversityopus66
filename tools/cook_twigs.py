@@ -124,7 +124,7 @@ def azalea():
     def leaf(p, d, k, u):
         if k >= 0 and u < .45: return
         for q in range(1 if k >= 0 else 5):
-            o = around(d, k * 2.4 + r.normal(0, .3)) if k >= 0 else around(d, q * 1.257 + r.normal(0, .2)); L = r.uniform(.018, .030); z = r.random(); c = mix((.20, .29, .105), (.34, .42, .15), r.random()) if z < .60 else mix((.55, .50, .17), (.62, .42, .15), r.random()) if z < .86 else mix((.46, .20, .11), (.33, .13, .09), r.random())
+            o = around(d, k * 2.4 + r.normal(0, .3)) if k >= 0 else around(d, q * 1.257 + r.normal(0, .2)); L = r.uniform(.018, .030); z = r.random(); c = mix((.19, .25, .11), (.30, .35, .16), r.random()) if z < .72 else mix((.43, .40, .18), (.47, .34, .17), r.random()) if z < .88 else mix((.36, .18, .12), (.28, .13, .10), r.random())
             t.leaf(p, o + d * (.35 + .5 * u), Z + d * .5 + r.normal(0, .3, 3), L, L * r.uniform(.36, .46), ELLIPTIC, c, c * 1.15, .22, r.normal(.35, .4), 0, r.normal(0, .3), .20, 0, None, 0, .52, nu=8, wide=(-1, -.5, -.08, .08, .5, 1))
     leafy(t, t.way(V(0, -.01, 0), V(0, 1, 0), .122, 12, .05), FAN, leaf, .0048, (.40, .31, .22), .0015, .4); return t
 def leucothoe():
@@ -162,13 +162,13 @@ def hydrangea():
 def golden():
     """the winter-flowering twig beside the sign on College Walk: bare grey wands with small butter-yellow tufts"""
     t = Twig(.30, 23); r = t.r
-    m = t.way(V(0, -.01, 0), V(0, 1, 0), .27, 14, .06); ways = [m]; t.stem(m, .0024, .0011, (.45, .36, .28))
+    m = t.way(V(0, -.01, 0), V(0, 1, 0), .27, 14, .06); ways = [m]; t.stem(m, .0024, .0011, (.44, .37, .32))
     for at, a, L in ((.12, -.55, .15), (.25, .60, .16), (.42, -.50, .14), (.55, .52, .12), (.70, -.42, .09)): w = t.way(m[int(at * 14)], V(math.sin(a), math.cos(a), r.normal(0, .25)), L, 9, .08, .05); t.stem(w, .0015, .0008, (.47, .38, .30)); ways.append(w)
     for w in ways:
         for p, d, u in t.along(w, .026, .25):
             if r.random() < .22: continue
-            o = around(d, r.uniform(0, 6.28)); c = mix((.78, .68, .27), (.70, .55, .22), r.random())
-            for j in range(int(r.integers(7, 12))): e = unit(o + r.normal(0, .65, 3)); t.leaf(p + o * .002, e, Z + r.normal(0, .4, 3), r.uniform(.009, .016), r.uniform(.0025, .0050), LANCE, c, c, .15, r.normal(.4, .8), 0, r.normal(0, .8), 0, 0, None, 0, .7, nu=6, wide=(-1, 0, 1))
+            o = around(d, r.uniform(0, 6.28)); c = mix((.68, .63, .38), (.60, .52, .30), r.random())
+            for j in range(int(r.integers(10, 16))): e = unit(o + r.normal(0, .65, 3)); t.leaf(p + o * .002, e, Z + r.normal(0, .4, 3), r.uniform(.011, .018), r.uniform(.0035, .0065), LANCE, c, c, .15, r.normal(.4, .8), 0, r.normal(0, .8), 0, 0, None, 0, .7, nu=6, wide=(-1, 0, 1))
             t.leaf(p, o, Z, .006, .004, OVAL, (.40, .26, .16), None, vein=0, rough=.7, nu=4, wide=(-1, 0, 1))
     return t
 def barberry():
@@ -177,13 +177,13 @@ def barberry():
     for a, L in ((-.55, .18), (.52, .19), (-.25, .215), (.22, .22), (.0, .225)):
         w = t.way(V(0, -.01, 0), V(math.sin(a), math.cos(a), r.normal(0, .2)), L, 12, .06); ways = [w] + [t.way(w[int(i)], V(math.sin(a + b), math.cos(a + b), r.normal(0, .3)), .06, 6, .08) for i, b in ((4, -.7), (6, .7), (8, -.6), (9, .5))]
         for x in ways:
-            t.stem(x, .0013 if x is w else .0009, .0006, mix((.31, .185, .165), (.41, .26, .21), r.random()))
+            t.stem(x, .0013 if x is w else .0009, .0006, mix((.36, .28, .26), (.45, .36, .33), r.random()))
             for p, d, u in t.along(x, .0125, .1):
                 o = around(d, r.uniform(0, 6.28)); t.leaf(p, o, Z, .009, .0011, NEEDLE, (.50, .33, .22), None, vein=0, rough=.6, nu=3, wide=(-1, 0, 1)); z = r.random()
-                if z < .24:
-                    c = mix((.30, .12, .11), (.46, .22, .12), r.random()) if r.random() < .8 else V(.40, .40, .16)
+                if z < .12:
+                    c = mix((.27, .17, .17), (.36, .24, .18), r.random()) if r.random() < .8 else V(.40, .40, .16)
                     for j in range(int(r.integers(2, 5))): e = unit(o + d * .5 + r.normal(0, .5, 3)); t.leaf(p, e, Z + r.normal(0, .3, 3), r.uniform(.009, .016), r.uniform(.004, .007), OBOVATE, c, c * 1.2, .1, r.normal(.3, .4), 0, r.normal(0, .3), .15, 0, None, 0, .5, nu=6, wide=(-1, -.4, 0, .4, 1))
-                elif z < .29:
+                elif z < .16:
                     for j in range(2): q = p + V(r.normal(0, .004), -.008 - .004 * j, .004); t.bead(q + V(0, .0045, 0), q + V(0, -.0045, 0), .0024, (.56, .085, .06))
     return t
 def rose():
@@ -195,7 +195,7 @@ def rose():
         for p, d, u in t.along(w, .030, .18):
             S = -S
             if r.random() < .62: continue
-            x = t.way(p, around(d, 0 if S > 0 else math.pi) * .9 + d * .6 + Z * r.normal(.1, .25), .052, 5, .05); t.stem(x, .0007, .0005, (.36, .36, .16), 5); z = r.random(); c = mix((.17, .26, .10), (.28, .37, .14), r.random()) if z < .55 else mix((.58, .50, .16), (.60, .36, .13), r.random()) if z < .85 else V(.38, .17, .11)
+            x = t.way(p, around(d, 0 if S > 0 else math.pi) * .9 + d * .6 + Z * r.normal(.1, .25), .052, 5, .05); t.stem(x, .0007, .0005, (.36, .36, .16), 5); z = r.random(); c = mix((.17, .26, .10), (.28, .37, .14), r.random()) if z < .55 else mix((.46, .42, .18), (.44, .30, .15), r.random()) if z < .78 else V(.36, .19, .14)
             for i, q in ((2, -1), (2, 1), (4, -1), (4, 1), (5, 0)): e = unit(x[min(5, i)] - x[min(5, i) - 1]); f = around(e, 0 if q > 0 else math.pi) * abs(q) + e * (.55 if q else 1); L = r.uniform(.015, .023); t.leaf(x[min(5, i)], f, Z + r.normal(0, .25, 3), L, L * .60, OVAL, c, c * 1.1, .2, r.normal(.3, .3), 0, r.normal(0, .2), .25, 6, None, 9, .42, nu=20)
         if r.random() < .9: q = w[-1]; t.bead(q, q + V(0, .013, 0), .0055, (.62, .23, .09))
     return t
@@ -239,7 +239,7 @@ BROAD = {"laurel", "rhodo", "holly", "leaf_laurel", "leaf_rhodo", "leaf_holly", 
 def grade(c, k, t):
     """lighter by k, and the greens greyed towards blue: every leaf in the open carries a little of the sky"""
     c = 1 - (1 - np.clip(c, 0, 1)) ** k; d = np.maximum(0, c[..., 1:2] - np.minimum(c[..., 0:1], c[..., 2:3])) * (c[..., 1:2] > c[..., 0:1]); return c * np.array((1.04, .99, 1.10)) + d * np.array((.24, 0, .40) if t in BROAD else (.07, 0, .30))
-GAIN = {"yew": 1.95, "yewclip": 1.95, "box": 1.75, "juniper": 1.45, "hydrangea": 1.2, "golden": 1.2, "barberry": 1.25, "azalea": 1.35, "rose": 1.45, "leucothoe": 1.5}      # how much lighter than written above, 1 - (1 - c) ^ k: leaves in the open are paler and duller than a single leaf looks; fitted to the beds of the film
+GAIN = {"yew": 1.95, "yewclip": 1.95, "box": 1.75, "juniper": 1.45, "hydrangea": 1.2, "golden": 1.7, "barberry": 1.9, "azalea": 1.55, "rose": 1.45, "leucothoe": 1.5}      # how much lighter than written above, 1 - (1 - c) ^ k: leaves in the open are paler and duller than a single leaf looks; fitted to the beds of the film
 SETS = {"leaf14_ever": ("yew", "yewclip", "box", "holly"), "leaf15_leafy": ("laurel", "rhodo", "azalea", "leucothoe"), "leaf16_winter": ("juniper", "hydrangea", "golden", "barberry"), "leaf17_one": ("leaf_laurel", "leaf_rhodo", "leaf_holly", "rose")}
 if __name__ == "__main__":
     for name, tiles in SETS.items():
