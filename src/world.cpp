@@ -35,6 +35,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* AGGREGATE: the slabs of Low Plaza, tan concrete with its gravel laid bare */ {M_SIDEWALK, 1.8f, 1, 0, 1, .65f, .586f, .466f, 40}, /* PLAZABRICK: its bricks (shaders/plaza.glsl) */ {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, .655f, .405f, .475f, 9},
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, .225f, .060f, .070f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.28f, 1.35f, 1.69f, 1},
+    /* BRICK_WING: Flemish bond with glazed green headers in lozenges (Havemeyer extension; the rule for them stands in gbuffer.frag) */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.886f, 2.137f, 2.627f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
