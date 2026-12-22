@@ -11,7 +11,7 @@ enum Mat : uint8_t {
     M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_PAINT, M_SCHIST, M_ASHLAR, M_CONCRETE, M_WOOD, M_TERRACOTTA, M_LAYERS,
     // derived materials reusing a layer with other parameters
     M_IRON = M_LAYERS, M_BRONZE, M_VERDIGRIS, M_ALU, M_SASH, M_GLASS, M_CURTAINWALL, M_CITYWALL, M_CITYROOF, M_GLOBE, M_LAMPGLOW, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME,
-    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_COUNT
+    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_COUNT
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
@@ -108,7 +108,7 @@ bool overDeck(float x, float y); bool litterBed(float x, float y);              
 void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlant(World& w); bool inRiverside(float x, float y);      // area_riverside.cpp: the park's own ground, cut into the street data while it loads
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
-void buildTrees(World& w);
+void buildTrees(World& w); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed);   // "cherry0": trunk, twigs and summer leaves at every range
 
 // ---- facade grammar (facade.cpp) ----------------------------------------------
 struct Row {                                 // one horizontal band of a facade
