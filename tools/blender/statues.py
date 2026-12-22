@@ -4,6 +4,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clothlib import *
 import mathutils
 DARK = (150, 150, 150)
+BLACKENED = (84, 112, 180)                          # Jefferson reads blue-black in the footage (1904-1924 s)
 def move(objs, d):
     done = set()
     for o in objs:
@@ -39,7 +40,7 @@ def block(prof, hx, hy, m, text=None, tint=None):
 # ---- 18th-century gentlemen ------------------------------------------------------------------------------------------------
 def gentleman(who):
     """standing figure 2.6 m tall in coat, waistcoat, breeches and buckled shoes. Viewer's left = the figure's right (-x)."""
-    S = Set(); br = mat("BRONZE", DARK); k = .335; ham = who == "hamilton"
+    S = Set(); br = mat("BRONZE", BLACKENED if who == "jefferson" else DARK); k = .335; ham = who == "hamilton"
     hipR, hipL = V(-.115, .02, 1.34), V(.115, .02, 1.34); shR, shL = V(-.250, .035, 2.085), V(.250, .035, 2.085); hd = V(.0, -.035, 2.262)
     if ham: knR, anR, toeR = V(-.150, -.085, .735), V(-.165, -.02, .135), V(-.27, -.40, .035); knL, anL, toeL = V(.130, -.05, .735), V(.145, .07, .135), V(.27, -.29, .035)
     else: knR, anR, toeR = V(-.165, -.13, .74), V(-.215, -.12, .14), V(-.33, -.50, .035); knL, anL, toeL = V(.125, -.045, .735), V(.130, .08, .135), V(.24, -.29, .035)
@@ -103,7 +104,7 @@ def cuff(P, c, R, h, r0, r1): x, y, z = loc(P, c, R); r = np.sqrt(x * x + y * y)
 def scrollroll(m, c, lod): b = Build(); b.mat(m); d = unit(V(.55, -.75, .10)); b.tube([c - d * .19, c + d * .19], .032, (12, 8, 5)[lod]); return b.obj("roll", 40)
 def statue_on_block(who):
     if who == "jefferson":                                                     # low pale die with a recessed panel, measured at 1904, 1920 and 1922 s: 1.50 m to the bronze, 1.26 m across the cap
-        S = gentleman(who); br = mat("BRONZE", DARK); g = mat("LIMESTONE", (246, 240, 230)); S.poly(block([(.02, 0), (.02, .035), (.005, .04), (.005, .07), (-.01, .075), (-.01, .105), (-.025, .11), (-.025, .13)], .42, .47, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108)); S.up(1.50)
+        S = gentleman(who); br = mat("BRONZE", BLACKENED); g = mat("LIMESTONE", (246, 240, 230)); S.poly(block([(.02, 0), (.02, .035), (.005, .04), (.005, .07), (-.01, .075), (-.01, .105), (-.025, .11), (-.025, .13)], .42, .47, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108)); S.up(1.50)
         S.poly(block([(.16, -.3), (.16, .12), (.145, .135), (.05, .14), (.045, .17), (.015, .20), (.0, .21), (.0, 1.10), (.012, 1.11), (.012, 1.135), (.03, 1.15), (.06, 1.19), (.115, 1.235), (.175, 1.255), (.19, 1.265), (.19, 1.33), (.17, 1.345), (.06, 1.45), (.04, 1.50)], .44, .44, g, ("\u00b7JEFFERSON\u00b7", .60, .70, .088, -.437)))
         def panel(l):                                                          # raised border round the inscription side and its opposite
             b = Build(); b.mat(g)

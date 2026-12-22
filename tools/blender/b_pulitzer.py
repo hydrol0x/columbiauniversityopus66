@@ -1,6 +1,6 @@
 """Parts of Pulitzer Hall (Journalism):  blender -b --python tools/blender/b_pulitzer.py -- assets/models [names] [--shot DIR]
 pz_col_s    fluted Ionic column of the south portico          pz_col_n   slimmer one of the College Walk colonnade
-pz_shield   oval shield in a wreath over the portico arches   pz_lantern wrought-iron lantern with a crown of spikes, foot of the bracket on the wall
+pz_shield   blank shield in strapwork scrolls over the portico arches   pz_lantern wrought-iron lantern with a crown of spikes, foot of the bracket on the wall
 pz_bracket  scroll bracket under the hood of the middle door"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sculptlib import *
@@ -15,24 +15,27 @@ def prism(b, poly, y0, y1, bevel=0.):
         e = np.roll(p, -1, 0) - p; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9); nr = np.stack([e[:, 1], -e[:, 0]], 1); m = nr + np.roll(nr, 1, 0); m /= np.maximum((m * m).sum(1, keepdims=True) / 2, .3); g = at(p - m * bevel, y0); rows = [g, f, k]
     b.grid(np.stack(rows, 1), cu=True, flip=True); b.ngon(g); b.ngon(k, flip=True)
 def ionic(lod):
-    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_s", "ionic", HS, .58, .485, True, "LIMESTONE", "LIMESTONE", lod)
+    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_s", "ionic", HS, .62, .520, True, "LIMESTONE", "LIMESTONE", lod)
 def slim(lod):
     C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_n", "ionic", H, .50, .425, True, "LIMESTONE", "LIMESTONE", lod)
 
 def shield(lod):
-    """1.05 wide, 1.45 high, back on the wall at y = 0; keystone wedge behind it"""
-    b = Build(); b.mat(STONE()); n = (40, 18, 10)[lod]; an = 2 * PI * np.arange(n) / n; z0 = .80
-    prism(b, [(-.26, 0), (.26, 0), (.36, .55), (-.36, .55)], -.16, .02, .02 if lod < 2 else 0)
-    ov = lambda f, y, up=0.: np.stack([.40 * f * np.sin(an), np.full(n, y), z0 + up + .54 * f * np.cos(an)], 1)
-    prof = [(1.30, 0), (1.30, -.10), (1.18, -.17), (1.04, -.17), (.98, -.12), (.92, -.12), (.80, -.16), (.5, -.215), (.2, -.235)] if lod < 2 else [(1.3, 0), (1.25, -.14), (.9, -.14), (.4, -.22)]
+    """blank shield held by strapwork scrolls: 1.12 wide, 1.12 high, back on the wall at y = 0, foot on the crown of the arch"""
+    b = Build(); b.mat(STONE()); n = (44, 20, 12)[lod]; an = 2 * PI * np.arange(n) / n; zc = .60
+    def ov(f, y, w=.335, h=.52):                                               # broad shoulders, sides drawn in to a blunt foot
+        c, s = np.sin(an), np.cos(an); up = s > 0; e = np.where(up, .45, .85); x = np.sign(c) * np.abs(c) ** e * w; z = np.sign(s) * np.abs(s) ** np.where(up, .45, .9) * h; x = x * np.where(up, 1, 1 - .22 * np.clip(-z / h, 0, 1)); return np.stack([f * x, np.full(n, y), zc + f * z], 1)
+    prism(b, [(-.24, 0), (.24, 0), (.33, .34), (-.33, .34)], -.10, .02, .02 if lod < 2 else 0)
+    prof = [(1.10, .02), (1.10, -.08), (1.04, -.13), (.98, -.15), (.90, -.135), (.86, -.15), (.6, -.19), (.3, -.21)] if lod < 2 else [(1.10, .02), (1.06, -.13), (.4, -.20)]
     b.grid(np.stack([ov(f, y) for f, y in prof], 1), cu=True, flip=True); b.ngon(ov(*prof[-1])[::-1])
-    if lod == 2: return b.obj("pz_shield", 40)
-    m = 30 if lod == 0 else 16                                                 # laurel leaves laid round the rim
-    for i in range(m):
-        t = 2 * PI * (i + .5) / m; s = 1 if t < PI else -1; c = V(.40 * 1.19 * math.sin(t), -.17, z0 + .54 * 1.19 * math.cos(t)); d = unit(V(.40 * math.cos(t), 0, -.54 * math.sin(t))) * -s; o = unit(V(math.sin(t), 0, math.cos(t)))
-        for side in (-1, 1): e = unit(d + o * side * .55); q = np.cross(e, V(0, 1, 0)); L = .17 if lod == 0 else .22; b.grid(A([[c, c + V(0, -.03, 0), c], [c + e * L * .5 + q * .035, c + e * L * .5 + V(0, -.065, 0), c + e * L * .5 - q * .035], [c + e * L, c + e * L + V(0, -.02, 0), c + e * L]]), flip=True)
-    for s in (-1, 1): b.tube([(s * .10, -.12, .20), (s * .30, -.14, .10), (s * .46, -.10, .17), (s * .44, -.08, .28)], [.035, .045, .04, .02], (8, 5)[lod])           # ribbon ends
-    b.ball((0, -.17, z0 + .66), (.09, .08, .09), 10 if lod == 0 else 6, 5 if lod == 0 else 3); return b.obj("pz_shield", 40)
+    r = (8, 6, 4)[lod]
+    for s in (-1, 1):
+        C1 = [(.27, 1.05), (.38, 1.10), (.48, 1.06), (.53, .95), (.49, .85), (.42, .84), (.39, .91), (.43, .96)]                                  # upper scroll, rolling outwards
+        C2 = [(.50, .90), (.44, .74), (.42, .58), (.47, .44), (.52, .33), (.49, .22), (.40, .18), (.34, .25), (.38, .32), (.43, .29)]              # lower scroll
+        for P, R0 in ((C1, .050), (C2, .046)):
+            if lod == 2: P = P[::2]
+            m = len(P); b.tube([(s * x, -.075 - .03 * math.sin(PI * i / (m - 1)), z) for i, (x, z) in enumerate(P)], [R0 * (1 - .45 * i / (m - 1)) for i in range(m)], r)
+        if lod < 2: b.tube([(s * .36, -.07, .20), (s * .28, -.10, .10), (s * .14, -.10, .06), (0, -.11, .09)], [.03, .04, .035, .03], r)
+    return b.obj("pz_shield", 40)
 
 def lantern(lod):
     """origin where the axis meets the top of the bracket; the wall is at y = +.56"""
