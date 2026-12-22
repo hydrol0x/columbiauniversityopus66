@@ -7,7 +7,7 @@
 namespace {
 const float X1 = -186.0f, X0 = -202.7f, Y0 = -22.75f, Y1 = 23.95f, YC = .60f, L = Y1 - Y0, D = X1 - X0;       // brick faces
 const float ZG = 41.4f, ZW = 42.45f, ZBELT = 57.4f, ZATT = 58.5f, ZENT = 61.95f, ZROOF = 62.6f, ZP = 42.70f;
-const Tint ST{228, 222, 214}, STD{206, 199, 190}, STX{150, 143, 136}, BK{255, 250, 246}, DK{40, 44, 44}, TAN{206, 168, 118}, CU{214, 222, 206}, BLK{255, 255, 255};
+const Tint ST{190, 187, 182}, STD{174, 170, 164}, STX{128, 123, 118}, PS{222, 217, 210}, PSD{202, 196, 188}, BK{255, 250, 246}, DK{40, 44, 44}, TAN{178, 140, 98}, CU{204, 172, 182}, BLK{255, 255, 255};
 const float BAY[11] = {-20.40f, -16.88f, -13.36f, -9.84f, -4.92f, 0, 4.92f, 9.84f, 13.36f, 16.88f, 20.40f}, COL[4] = {-7.38f, -2.46f, 2.46f, 7.38f};
 enum { NOB = 8 };                                                       // boxes never show the side that is in the wall
 // ---- parts, built at real size round the middle of their opening --------------------------
@@ -42,6 +42,11 @@ void prismX(MeshBuilder& b, const std::vector<vec2>& p, float y0, float y1, Mat 
     std::vector<vec3> f; for (vec2 q : p) f.push_back({q.x, y0, q.y}); b.poly(f, m); for (size_t k = 0; k < p.size(); k++) { vec2 a = p[k], c = p[(k + 1) % p.size()]; b.quad({c.x, y0, c.y}, {a.x, y0, a.y}, {a.x, y1, a.y}, {c.x, y1, c.y}, m); }
 }
 const Mat LM = M_LIMESTONE;
+// the glass shader picks blinds and lights from a hash of the seed; hardly a window of the hall was lit in the walk, so the seeds are searched: 0 bare, 1 with a blind, never lit
+float dim(int k) { auto h11 = [](float p) { p = p * .1031f - std::floor(p * .1031f); p *= p + 33.33f; p *= p + p; return p - std::floor(p); }; float s = .137f + .0173f * float(k); bool blind = k * 7 % 10 < 4; for (int i = 0; i < 60000; i++, s += .01713f) { s -= std::floor(s); float b = h11((s * 911 + 1) * 2.17f), r = h11((s * 911 + 1) * 1.93f); if (r < .35f && (blind ? b < .55f : b > .62f && b < .84f)) break; } return s; }
+void pane(World& w) {                                                    // sheet of glass sized by the instance, so that its seed can be chosen
+    Proto q; q.name = "bn_pane"; q.nlod = 1; q.dist[0] = 1e9f; q.radius = 1.6f; q.shadow = false; MeshBuilder b; b.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); const float U[4] = {-1, 1, 1, -1}, V[4] = {-1, -1, 1, 1}; for (int k = 0; k < 4; k++) { b.v[k].p = {0, 0, 0}; b.v[k].u = U[k]; b.v[k].v = V[k]; } q.lod[0].v = b.v; q.lod[0].i = b.i; w.addProto(std::move(q));
+}
 void parts(World& w) {
     const float REV = .20f;
     {   // attic: plain opening in the brick, small stone key running up into the architrave
@@ -75,7 +80,7 @@ void parts(World& w) {
 void tag(MeshBuilder& b, size_t v0, float ch, float z0) { float ph = z0 / ch - std::floor(z0 / ch); for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[i].ex[1] = uint8_t(ph * 255); } }     // ashlar: course height and phase for the wall shader
 struct Fc { Face f; World& w; MeshBuilder& b;
     void in(Tint t = {}) { b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = t; }
-    void put(const char* n, float x, float y, float z, float W = 0, float H = 0, Tint t = {}, float seed = -1) { w.put(n, fp(f, x, y, z), f.yaw, W / 2, H / 2, t, 1, seed); }
+    void put(const char* n, float x, float y, float z, float W = 0, float H = 0, Tint t = {}, float seed = -1) { static int n0 = 0; if (seed < 0 && W > 0) seed = dim(n0++); w.put(n, fp(f, x, y, z), f.yaw, W / 2, H / 2, t, 1, seed); }
     void wall(float x0, float x1, float z0, float z1, const std::vector<Opening>& op, float rev, Mat m, Tint t, float y = 0, float ch = 0, float cz = 0) { in(t); size_t v0 = b.v.size(); b.wall(x0, x1, z0, z1, op, rev, m, y); if (ch > 0) tag(b, v0, ch, cz); }
     void box(vec3 a, vec3 c, Mat m, Tint t, int skip = NOB) { in(t); b.box(a, c, m, skip); }
 };
@@ -99,24 +104,24 @@ void centre(Fc& F, float xc) {                                           // thre
     F.wall(X(-H), X(H), ZP - .1f, 48.7f, A, .40f, BM, BK); F.wall(X(-H), X(H), 48.7f, 52.5f, B, .20f, BM, BK); F.wall(X(-H), X(H), 52.5f, 56.2f, C, .32f, BM, BK); std::vector<Opening> Q; for (float o : bo) Q.push_back(op(X(o), 58.65f, 61.15f, 1.28f)); F.wall(X(-H), X(H), ZATT - .1f, ZENT + .1f, Q, .20f, BM, BK);
     for (int k = 0; k < 3; k++) { float x = X(bo[k]); F.put("bn_archivolt", x, 0, ZP); F.put(k == 1 ? "bn_pediC" : "bn_pedi", x, 0, 50.27f, 1.22f, 1.74f); F.put("bn_pair", x, 0, 54.32f, 3.0f, 2.9f); F.put("bn_attic", x, 0, 59.90f, 1.28f, 2.5f); if (w.proto("bn_key") >= 0) F.put("bn_key", x, 0, 48.52f);
         // lit hall behind dark bars: a thick bar at the springing, one below it, two uprights and a leaf pair in the middle bay
-        const float r = 1.22f, zs = ZP + 3.81f, y = .30f; F.in(); b.quad({x - r, y + .06f, ZP}, {x + r, y + .06f, ZP}, {x + r, y + .06f, zs}, {x - r, y + .06f, zs}, M_LITROOM); { std::vector<vec3> p; for (int s = 0; s <= 16; s++) { float a = PI * s / 16; p.push_back({x + r * std::cos(a), y + .06f, zs + r * std::sin(a)}); } b.poly(p, M_LITROOM); }
+        const float r = 1.22f, zs = ZP + 3.81f, y = .30f; F.in({255, 214, 150}); b.quad({x - r, y + .06f, ZP}, {x + r, y + .06f, ZP}, {x + r, y + .06f, zs}, {x - r, y + .06f, zs}, M_LITROOM); { std::vector<vec3> p; for (int s = 0; s <= 16; s++) { float a = PI * s / 16; p.push_back({x + r * std::cos(a), y + .06f, zs + r * std::sin(a)}); } b.poly(p, M_LITROOM); }
         b.tint = DK; b.box({x - r, y - .10f, zs - .17f}, {x + r, y + .08f, zs}, M_SASH, NOB | 1 | 2); b.box({x - r, y - .06f, 45.22f}, {x + r, y + .08f, 45.34f}, M_SASH, NOB | 1 | 2); b.box({x - r, y - .06f, ZP}, {x - r + .08f, y + .08f, zs}, M_SASH, NOB | 1 | 16 | 32); b.box({x + r - .08f, y - .06f, ZP}, {x + r, y + .08f, zs}, M_SASH, NOB | 2 | 16 | 32); b.box({x - r, y - .06f, ZP}, {x + r, y + .08f, ZP + .16f}, M_SASH, NOB | 1 | 2 | 16);
         std::vector<vec3> tp; for (int s = 0; s <= 16; s++) { float a = PI * s / 16; tp.push_back({x + (r - .04f) * std::cos(a), y, zs + (r - .04f) * std::sin(a)}); } b.tube(tp, .05f, 4, M_SASH);
         for (float u : {-.42f, .42f}) { b.box({x + u - .035f, y - .04f, zs}, {x + u + .035f, y + .07f, zs + std::sqrt(r * r - u * u)}, M_SASH, NOB | 16 | 32); b.box({x + u - .035f, y - .04f, 45.34f}, {x + u + .035f, y + .07f, zs - .17f}, M_SASH, NOB | 16 | 32); if (k != 1) b.box({x + u - .04f, y - .04f, ZP}, {x + u + .04f, y + .07f, 45.22f}, M_SASH, NOB | 16 | 32); }
         if (k == 1) { b.tint = {92, 56, 36}; for (int e = -1; e <= 1; e += 2) { float a0 = e < 0 ? x - r + .08f : x + .01f, a1 = e < 0 ? x - .01f : x + r - .08f; for (float q : {a0, a1 - .15f}) b.box({q, y - .04f, ZP}, {q + .15f, y + .04f, 45.22f}, M_WOOD, NOB | 16 | 32); b.box({a0, y - .04f, ZP}, {a1, y + .04f, ZP + .32f}, M_WOOD, NOB | 1 | 2 | 16); b.box({a0, y - .04f, 45.05f}, {a1, y + .04f, 45.22f}, M_WOOD, NOB | 1 | 2 | 32); b.box({a0, y - .04f, 43.62f}, {a1, y + .04f, 43.76f}, M_WOOD, NOB | 1 | 2); } }
-        light(w, fp(F.f, x, -.7f, 45.6f), WARM, 520, 5.5f); }
-    for (float o : COL) { float x = X(o); F.box({x - .56f, -.16f, ZP}, {x + .56f, .02f, 54.5f}, LM, ST, NOB | 16 | 32); F.box({x - .66f, -.22f, ZP}, {x + .66f, .02f, 43.3f}, LM, ST, NOB | 16); F.box({x - .62f, -.22f, 54.5f}, {x + .62f, .02f, 54.62f}, LM, ST); F.box({x - .58f, -.18f, 54.62f}, {x + .58f, .02f, 55.5f}, LM, STD); F.box({x - .68f, -.27f, 55.5f}, {x + .68f, .02f, 55.8f}, LM, ST); }      // responds
+        light(w, fp(F.f, x, -.7f, 45.6f), WARM, 300, 5.f); }
+    for (float o : COL) { float x = X(o); F.box({x - .56f, -.16f, ZP}, {x + .56f, .02f, 54.5f}, LM, PS, NOB | 16 | 32); F.box({x - .66f, -.22f, ZP}, {x + .66f, .02f, 43.3f}, LM, PS, NOB | 16); F.box({x - .62f, -.22f, 54.5f}, {x + .62f, .02f, 54.62f}, LM, PS); F.box({x - .58f, -.18f, 54.62f}, {x + .58f, .02f, 55.5f}, LM, PSD); F.box({x - .68f, -.27f, 55.5f}, {x + .68f, .02f, 55.8f}, LM, PS); }      // responds
     // platform and six steps
     const float yc = -1.65f, yp = -2.75f, hw = 9.1f; F.box({X(-hw), yp, ZG}, {X(hw), .3f, ZP}, M_GRANITE, {236, 232, 226}, NOB | 16); for (int k = 1; k < 6; k++) F.box({X(-hw), yp - .33f * k, ZG}, {X(hw), yp - .33f * (k - 1), ZP - .15f * k}, M_GRANITE, {236, 232, 226}, NOB | 16);
-    for (float o : COL) { F.put("col_corinthian_barnard", X(o), yc, ZP, 0, 0, ST); if (o != 0) F.put("bn_topiary", X(o) + (o < 0 ? .55f : -.0f) + (o < -5 ? .1f : 0), -3.02f + .3f, ZP); }
+    for (float o : COL) { F.put("col_corinthian_barnard", X(o), yc, ZP, 0, 0, PS); if (o != 0) F.put("bn_topiary", X(o) + (o < 0 ? .55f : -.0f) + (o < -5 ? .1f : 0), -3.02f + .3f, ZP); }
     // entablature of the portico: two fasciae, letter frieze, brackets under a deep cornice that has gone brown
-    const float yf = yc - .55f; Path e = facePath(F.f, {{X(-H), .1f}, {X(-H), yf}, {X(H), yf}, {X(H), .1f}}); b.frame({0, 0, 0}); b.tint = ST; b.sweep(e.p, false, {{-.02f, 0}, {.0f, 0}, {.0f, .24f}, {.04f, .25f}, {.04f, .48f}, {.08f, .51f}, {.11f, .58f}, {.02f, .60f}, {.02f, 1.34f}, {.06f, 1.36f}}, 55.73f, LM);
+    const float yf = yc - .55f; Path e = facePath(F.f, {{X(-H), .1f}, {X(-H), yf}, {X(H), yf}, {X(H), .1f}}); b.frame({0, 0, 0}); b.tint = PS; b.sweep(e.p, false, {{-.02f, 0}, {.0f, 0}, {.0f, .24f}, {.04f, .25f}, {.04f, .48f}, {.08f, .51f}, {.11f, .58f}, {.02f, .60f}, {.02f, 1.34f}, {.06f, 1.36f}}, 55.73f, LM);
     b.tint = TAN; b.sweep(e.p, false, {{.06f, 1.36f}, {.10f, 1.44f}, {.14f, 1.52f}, {.14f, 1.92f}, {.74f, 1.96f}, {.74f, 2.24f}, {.78f, 2.28f}, {.82f, 2.40f}, {.90f, 2.62f}, {.90f, 2.72f}, {.82f, 2.77f}}, 55.73f, LM);
     F.in(TAN); for (float x = X(-H) + .1f; x < X(H) + .05f; x += (2 * H - .2f) / 21) b.box({x - .12f, yf - .66f, 57.30f}, {x + .12f, yf - .1f, 57.66f}, LM, NOB | 32); for (float s : {-1.f, 1.f}) for (float y = yf + .35f; y < -.2f; y += .72f) { float a = X(s * H), c = a + s * .66f; b.box({std::min(a, c), y - .12f, 57.30f}, {std::max(a, c), y + .12f, 57.66f}, LM, 32); }
-    F.in(STD); b.quad({X(-H), yf, 55.74f}, {X(-H), .1f, 55.74f}, {X(H), .1f, 55.74f}, {X(H), yf, 55.74f}, LM);       // soffit
-    F.in(ST); for (float o : COL) b.box({X(o) - .5f, yf + .02f, 55.5f}, {X(o) + .5f, .1f, 55.76f}, LM, NOB | 32); F.in({150, 146, 138}); b.quad({X(-H) - .84f, yf - .84f, ZATT}, {X(H) + .84f, yf - .84f, ZATT}, {X(H) + .84f, .05f, ZATT + .12f}, {X(-H) - .84f, .05f, ZATT + .12f}, M_COPPER);
-    text3d(w, "txt_barnard", fp(F.f, xc, yf - .03f, 56.71f), F.f.yaw, {112, 104, 96}, 1.35f);
-    for (float o : {-4.92f, 0.f, 4.92f}) light(w, fp(F.f, X(o), -1.2f, 54.6f), WARM, 420, 5.f);      // floodlit soffit
+    F.in(PSD); b.quad({X(-H), yf, 55.74f}, {X(-H), .1f, 55.74f}, {X(H), .1f, 55.74f}, {X(H), yf, 55.74f}, LM);       // soffit
+    F.in(PS); for (float o : COL) b.box({X(o) - .5f, yf + .02f, 55.5f}, {X(o) + .5f, .1f, 55.76f}, LM, NOB | 32); F.in({150, 146, 138}); b.quad({X(-H) - .84f, yf - .84f, ZATT}, {X(H) + .84f, yf - .84f, ZATT}, {X(H) + .84f, .05f, ZATT + .12f}, {X(-H) - .84f, .05f, ZATT + .12f}, M_COPPER);
+    if (w.proto("bn_text") >= 0) w.put("bn_text", fp(F.f, xc, yf - .015f, 56.70f), F.f.yaw, 0, 0, {128, 122, 114});
+    for (float o : {-4.92f, 0.f, 4.92f}) light(w, fp(F.f, X(o), -1.2f, 54.6f), WARM, 300, 5.f);      // floodlit soffit
 }
 void corner(World& w, float cx, float cy, float sx, float sy) {          // limestone pier round a corner; sx, sy point into the building
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); auto bx = [&](float o, float ln, float z0, float z1, Tint t, int sk, float ch) { vec2 a{cx - sx * o, cy - sy * o}, d{cx + sx * ln, cy + sy * ln}; b.tint = t; size_t v0 = b.v.size(); b.box({std::min(a.x, d.x), std::min(a.y, d.y), z0}, {std::max(a.x, d.x), std::max(a.y, d.y), z1}, LM, sk); if (ch > 0) tag(b, v0, ch, z0); };
@@ -141,15 +146,15 @@ void hall(World& w) {
 // ---- main gate, fence, booth ---------------------------------------------------------------
 namespace {
 const float FX = -164.5f, GY = .43f;                                     // fence line; middle of the gate
-const Tint GS{232, 222, 212}, GSD{206, 196, 188};                        // pale pink-grey stone of the piers
+const Tint GS{206, 198, 190}, GSD{184, 176, 170};                        // pale pink-grey stone of the piers
 void solid(World& w, float x0, float y0, float x1, float y1, float z0, float z1) {     // collision box without a drawn surface
     vec3 c[4] = {{x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0}}, U{0, 0, z1 - z0}; for (int k = 0; k < 4; k++) { vec3 a = c[k], b = c[(k + 1) & 3]; for (vec3 q : {a, b, b + U, a, b + U, a + U}) w.colTri.push_back(q); }
 }
 void fenceParts(World& w) {
     {   // .99 m of iron fence, six round pickets with collars and spear heads; z = 0 is the top of the stone kerb, y = 0 the middle
-        Part P; for (int l = 0; l < 3; l++) { MeshBuilder& b = P.k[l]; const float H = 2.71f, W = .99f; for (int k = 0; k < 6; k++) { float x = -W / 2 + W * (k + .5f) / 6; if (l == 2) { b.quad({x - .016f, 0, 0}, {x + .016f, 0, 0}, {x + .016f, 0, H + .3f}, {x - .016f, 0, H + .3f}, M_IRON); b.quad({x + .016f, 0, 0}, {x - .016f, 0, 0}, {x - .016f, 0, H + .3f}, {x + .016f, 0, H + .3f}, M_IRON); continue; }
-                b.cyl({x, 0, 0}, {x, 0, H + .08f}, .0135f, .0135f, l ? 3 : 6, M_IRON, false); if (l == 0) { b.sphere({x, 0, H + .055f}, {.027f, .027f, .024f}, 7, M_IRON); b.sphere({x, 0, H - .06f}, {.025f, .025f, .022f}, 6, M_IRON); }
-                b.lathe(l ? std::vector<vec2>{{.012f, H + .07f}, {.034f, H + .18f}, {0, H + .44f}} : std::vector<vec2>{{.012f, H + .07f}, {.022f, H + .11f}, {.036f, H + .175f}, {.030f, H + .25f}, {.012f, H + .37f}, {0, H + .44f}}, l ? 4 : 7, {x, 0, 0}, M_IRON); }
+        Part P; for (int l = 0; l < 3; l++) { MeshBuilder& b = P.k[l]; const float H = 2.71f, W = .99f; for (int k = 0; k < 6; k++) { float x = -W / 2 + W * (k + .5f) / 6; if (l == 2) { b.quad({x - .018f, 0, 0}, {x + .018f, 0, 0}, {x + .018f, 0, H + .3f}, {x - .018f, 0, H + .3f}, M_IRON); b.quad({x + .016f, 0, 0}, {x - .016f, 0, 0}, {x - .016f, 0, H + .3f}, {x + .016f, 0, H + .3f}, M_IRON); continue; }
+                b.cyl({x, 0, 0}, {x, 0, H + .08f}, .0165f, .0165f, l ? 3 : 6, M_IRON, false); if (l == 0) { b.sphere({x, 0, H + .055f}, {.027f, .027f, .024f}, 7, M_IRON); b.sphere({x, 0, H - .06f}, {.025f, .025f, .022f}, 6, M_IRON); }
+                b.lathe(l ? std::vector<vec2>{{.012f, H + .07f}, {.040f, H + .18f}, {0, H + .44f}} : std::vector<vec2>{{.012f, H + .07f}, {.024f, H + .11f}, {.042f, H + .175f}, {.036f, H + .25f}, {.012f, H + .37f}, {0, H + .44f}}, l ? 4 : 7, {x, 0, 0}, M_IRON); }
             for (float z : {.10f, H}) if (l < 2) b.box({-W / 2, -.022f, z - .02f}, {W / 2, .022f, z + .02f}, M_IRON, 1 | 2); else { b.quad({-W / 2, -.01f, z - .025f}, {W / 2, -.01f, z - .025f}, {W / 2, -.01f, z + .025f}, {-W / 2, -.01f, z + .025f}, M_IRON); b.quad({W / 2, .01f, z - .025f}, {-W / 2, .01f, z - .025f}, {-W / 2, .01f, z + .025f}, {W / 2, .01f, z + .025f}, M_IRON); } }
         reg3(w, "bn_fence", P, 14, 45, 400, 1.7f); }
 }
@@ -160,7 +165,7 @@ void run(World& w, float a, float c, bool stone) {                       // kerb
     for (int k = 0; k < n; k++) { float y = mixf(a, c, (k + .5f) / n), z = mixf(fz(w, a), fz(w, c), (k + .5f) / n) + h + (stone ? .18f : 0); w.put("bn_fence", {FX, y, z}, PI / 2, 0, 0, {}, stone ? 1 : .86f); } solid(w, FX - .1f, a, FX + .1f, c, fz(w, (a + c) / 2) - .3f, fz(w, (a + c) / 2) + 3.f);
 }
 void lamp(World& w, float x, float y, float z, float dir) {              // glass lantern on a scrolled bracket that springs along the fence, with the hanging B
-    if (w.proto("bn_lantern") >= 0) w.put("bn_lantern", {x, y, z}, dir > 0 ? PI : 0); light(w, {x + .1f, y + dir * .74f, z + .72f}, WARM, 1500, 11);
+    if (w.proto("bn_lantern") >= 0) w.put("bn_lantern", {x, y, z}, dir > 0 ? PI : 0); light(w, {x + .1f, y + dir * .74f, z + .72f}, WARM, 620, 9);
 }
 void fencePier(World& w, float y, int lampDir) {                         // square pier of seven courses, moulded cap, ball
     MeshBuilder& b = w.st; float z = fz(w, y); const float r = .38f; b.frame({FX, y, z}); b.tint = GS; b.box({-.52f, -.52f, -.3f}, {.52f, .52f, .52f}, LM, 16 | 32);
@@ -189,9 +194,10 @@ void booth(World& w) {                                                   // guar
     b.tint = {190, 188, 182}; b.box({x0 - .1f, y0 - .1f, z - .2f}, {x1 + .1f, y1 + .1f, z + .10f}, M_CONCRETE, 16); b.tint = N; b.box({x0 + .03f, y0 + .03f, z + .1f}, {x1 - .03f, y1 - .03f, e}, M_PAINT, 16 | 32);
     for (float x : {x0, x1 - .10f}) for (float y : {y0, y1 - .10f}) { b.tint = F; b.box({x, y, z + .1f}, {x + .10f, y + .10f, e}, M_PAINT, 16 | 32); } b.tint = F; for (float h : {.10f, 1.02f, 2.22f}) b.box({x0 + .01f, y0 + .01f, z + h}, {x1 - .01f, y1 - .01f, z + h + (h > 2 ? .20f : .10f)}, M_PAINT, 16 | 32);
     // glazing on the street and the two ends, door at the south end of the street side
-    b.tint = {}; const float g0 = z + 1.14f, g1 = z + 2.18f; b.quad({x1 - .015f, 3.65f, g0}, {x1 - .015f, y1 - .14f, g0}, {x1 - .015f, y1 - .14f, g1}, {x1 - .015f, 3.65f, g1}, M_GLASS); b.quad({x0 + .14f, y0 + .015f, g0}, {x1 - .14f, y0 + .015f, g0}, {x1 - .14f, y0 + .015f, g1}, {x0 + .14f, y0 + .015f, g1}, M_GLASS); b.quad({x1 - .14f, y1 - .015f, g0}, {x0 + .14f, y1 - .015f, g0}, {x0 + .14f, y1 - .015f, g1}, {x1 - .14f, y1 - .015f, g1}, M_GLASS);
-    b.tint = F; b.box({x1 - .02f, 3.54f, z + .1f}, {x1 + .012f, 3.65f, e}, M_PAINT, 1 | 16 | 32); b.box({x1 - .02f, 4.28f, g0}, {x1 + .008f, 4.34f, g1}, M_PAINT, 1); b.tint = N; b.box({x1 - .02f, 2.75f, z + .12f}, {x1 + .02f, 3.52f, z + 2.16f}, M_PAINT, 1); b.tint = {}; b.quad({x1 + .024f, 2.88f, g0 + .05f}, {x1 + .024f, 3.39f, g0 + .05f}, {x1 + .024f, 3.39f, g1 - .12f}, {x1 + .024f, 2.88f, g1 - .12f}, M_GLASS); b.box({x1 + .02f, 3.42f, z + 1.02f}, {x1 + .06f, 3.47f, z + 1.12f}, M_CHROME, 1);
-    b.tint = {236, 238, 240}; b.quad({x1 + .026f, 2.98f, z + 1.46f}, {x1 + .026f, 3.20f, z + 1.46f}, {x1 + .026f, 3.20f, z + 1.76f}, {x1 + .026f, 2.98f, z + 1.76f}, M_SIGN);
+    const float g0 = z + 1.20f, g1 = z + 2.12f, gm = (g0 + g1) / 2, gh = (g1 - g0) / 2; auto glass = [&](float x, float y, float yaw, float hw, float zc, float hh, int k) { w.put("bn_pane", {x, y, zc}, yaw, hw, hh, {}, 1, dim(k * 10 + 2)); };
+    glass(x1 - .012f, 4.24f, PI / 2, .54f, gm, gh, 1); glass((x0 + x1) / 2, y0 + .012f, 0, .46f, gm, gh, 2); glass((x0 + x1) / 2, y1 - .012f, PI, .46f, gm, gh, 3);
+    b.tint = F; b.box({x1 - .02f, 3.54f, z + .1f}, {x1 + .012f, 3.65f, e}, M_PAINT, 1 | 16 | 32); b.box({x1 - .02f, 4.28f, g0}, {x1 + .008f, 4.34f, g1}, M_PAINT, 1); b.tint = N; b.box({x1 - .02f, 2.75f, z + .12f}, {x1 + .02f, 3.52f, z + 2.16f}, M_PAINT, 1); glass(x1 + .026f, 3.135f, PI / 2, .24f, gm - .02f, gh - .06f, 4); b.tint = {120, 122, 122}; for (float y : {2.875f, 3.375f}) b.box({x1 + .02f, y, g0 + .02f}, {x1 + .04f, y + .022f, g1 - .06f}, M_PAINT, 1); for (float q : {g0 + .02f, gm - .02f, g1 - .08f}) b.box({x1 + .02f, 2.875f, q}, {x1 + .04f, 3.397f, q + .022f}, M_PAINT, 1); b.tint = {}; b.box({x1 + .02f, 3.42f, z + 1.02f}, {x1 + .06f, 3.47f, z + 1.12f}, M_CHROME, 1);
+    b.tint = {150, 176, 204}; b.quad({x1 + .024f, 2.68f, z + 1.30f}, {x1 + .024f, 2.84f, z + 1.30f}, {x1 + .024f, 2.84f, z + 1.52f}, {x1 + .024f, 2.68f, z + 1.52f}, M_SIGN); b.tint = {206, 214, 190}; b.quad({x0 + .86f, y0 - .006f, z + 1.32f}, {x0 + 1.12f, y0 - .006f, z + 1.32f}, {x0 + 1.12f, y0 - .006f, z + 1.62f}, {x0 + .86f, y0 - .006f, z + 1.62f}, M_SIGN);
     // hipped metal roof with standing seams
     const float a0 = x0 - .16f, a1 = x1 + .16f, c0 = y0 - .16f, c1 = y1 + .16f, xm = (a0 + a1) / 2, zr = e + .68f, r0 = c0 + .84f, r1 = c1 - .84f; b.tint = {44, 47, 50}; const Mat M = M_CARPAINT; b.box({a0, c0, e - .02f}, {a1, c1, e + .08f}, M_PAINT); const float ze = e + .08f; vec3 A{a0, c0, ze}, B{a1, c0, ze}, C{a1, c1, ze}, Dd{a0, c1, ze}, R0{xm, r0, zr}, R1{xm, r1, zr}; b.quad(B, C, R1, R0, M); b.quad(Dd, A, R0, R1, M); b.tri(A, B, R0, M); b.tri(C, Dd, R1, M);
     auto seam = [&](vec3 p, vec3 q) { b.cyl(p, q, .016f, .016f, 4, M, false); }; seam(A, R0); seam(B, R0); seam(C, R1); seam(Dd, R1); seam(R0, R1); for (int k = 1; k < 7; k++) { float y = mixf(c0, c1, k / 7.f), u = y < r0 ? (y - c0) / (r0 - c0) : y > r1 ? (c1 - y) / (c1 - r1) : 1; for (int s = 0; s < 2; s++) seam({s ? a1 : a0, y, ze}, {mixf(s ? a1 : a0, xm, u), y, mixf(ze, zr, u)}); } for (int s = 0; s < 2; s++) seam({xm, s ? c1 : c0, ze}, {xm, s ? r1 : r0, zr}); b.tint = {};
@@ -237,13 +243,19 @@ void barnardGround(World& w) {                                           // call
     lay(w, "brick", {{-196.5f, 30}, {-191.2f, 30}, {-191.2f, 97}, {-196.5f, 97}}, .06f); lay(w, "brick", {{-191.2f, 28}, {-179.6f, 28}, {-179.6f, 31}, {-191.2f, 31}}, .07f); lay(w, "brick", {{-182, 10.7f}, {-179.6f, 10.7f}, {-179.6f, 28}, {-182, 28}}, .07f);
     lay(w, "brick", {{-186, -10}, {-174.6f, -9.2f}, {-174.6f, 10.7f}, {-186, 10.7f}}, .08f); lay(w, "brick", {{-174.6f, -8.8f}, {-172.8f, -3.4f}, {-172.8f, 5.4f}, {-174.6f, 5.8f}}, .08f); lay(w, "brick", {{-172.8f, -3.4f}, {-164.3f, -4.2f}, {-164.3f, 5.1f}, {-172.8f, 5.4f}}, .08f);
     // trees and evergreens inside the fence, from the frames at 2282, 2316, 2320 and 2338 and the aerial
-    auto tree = [&](float x, float y, float dbh, const char* sp) { Tree t; t.p = {x, y, w.groundZ(x, y)}; t.dbh = dbh; t.species = sp; w.trees.push_back(t); }; tree(-168.9f, 12.4f, .66f, "American elm"); tree(-167.4f, 27.6f, .52f, "American elm"); tree(-169.6f, -13.6f, .60f, "American elm"); tree(-170.5f, -23.5f, .42f, "American elm"); tree(-178.2f, 33.5f, .34f, "crab apple"); tree(-176.5f, 60, .40f, "northern red oak");
+    auto tree = [&](float x, float y, float dbh, const char* sp) { Tree t; t.p = {x, y, w.groundZ(x, y)}; t.dbh = dbh; t.species = sp; w.trees.push_back(t); }; tree(-167.2f, 13.0f, .74f, "pin oak"); tree(-168.0f, 21.6f, .56f, "pin oak"); tree(-167.1f, -5.6f, .56f, "pin oak"); tree(-169.6f, -15.4f, .46f, "pin oak"); tree(-176.5f, 60, .40f, "northern red oak");
     for (auto& kv : w.feat.o) if (kv.first == "conifers") { auto ever = [&](float x, float y, float h, const char* id) { Json j; j.t = Json::Arr; j.a = {num(x), num(y), num(h)}; if (id) { Json s; s.t = Json::Str; s.s = id; j.a.push_back(s); } kv.second.a.push_back(j); };
-        ever(-168.6f, 16.2f, 5.4f, "holly"); ever(-176.4f, 27.0f, 8.6f, "holly"); while (kv.second.a.size() % 2) ever(-167.2f, 33.f, 1.3f, "bush"); ever(-171.4f, 47.4f, 14.5f, nullptr);
-        Rng g(1351); for (float y = 7.6f; y < 31; y += 1.55f) if (std::fabs(y - 12.4f) > .9f && std::fabs(y - 27.6f) > .9f) ever(-167.5f + g.range(-.25f, .25f), y, g.range(1.05f, 1.45f), "bush"); for (float y = -7.2f; y > -28; y -= 1.6f) ever(-167.4f + g.range(-.25f, .25f), y, g.range(1.05f, 1.5f), "bush"); for (float y = 34; y < 78; y += 1.9f) ever(-167.1f + g.range(-.2f, .3f), y, g.range(.95f, 1.5f), "bush");
-        for (float s : {-1.f, 1.f}) for (float k = 0; k < 12; k += 1.9f) ever(-184.6f, YC + s * (11.0f + k), g.range(.9f, 1.25f), "bush"); for (float y = 12; y < 27; y += 2.3f) ever(-178.6f, y, g.range(.8f, 1.1f), "bush"); }
+        ever(-169.4f, 16.6f, 3.4f, "yew"); while (kv.second.a.size() % 2 == 0) ever(-171.5f, 24.6f, 2.6f, "yew"); ever(-177.6f, 32.4f, 9.2f, nullptr); while (kv.second.a.size() % 2) ever(-171.8f, 10.2f, 2.2f, "yew"); ever(-171.4f, 47.4f, 14.5f, nullptr); }
 }
 namespace {
-void build(World& w) { hall(w); fenceParts(w); gate(w); }
+void build(World& w) { pane(w); hall(w); fenceParts(w); gate(w); }
 }
 static Own reg({1082351}, build);
+namespace {
+void shrubs(World& w) {                                                  // dark clipped and loose evergreens behind the fence, along the walk and under the windows
+    Rng g(1351); if (w.proto("bush") < 0) return; auto put = [&](float x, float y, float h, uint8_t b) { float sd = g.f(), yaw = g.f() * 6; vec3 p{x, y, w.groundZ(x, y) - .03f}; w.put("bush", p, yaw, 0, 0, {b, uint8_t(b + 6), b}, h / 1.25f, sd); w.put("bush_core", p, yaw, 0, 0, {b, b, b}, h / 1.25f, sd); };
+    auto D = [&] { return uint8_t(96 + g.i(50)); }; for (float y = 7.8f; y < 31; y += 1.7f) if (std::fabs(y - 13.0f) > .9f && std::fabs(y - 21.6f) > .9f) put(-167.3f + g.range(-.35f, .35f), y, g.range(.8f, 1.35f), D()); for (float y = -8.2f; y > -28; y -= 1.7f) if (std::fabs(y + 15.4f) > .8f) put(-167.2f + g.range(-.35f, .35f), y, g.range(.8f, 1.4f), D()); for (float y = 34; y < 78; y += 2.3f) put(-166.9f + g.range(-.2f, .4f), y, g.range(.8f, 1.7f), D());
+    for (float s : {-1.f, 1.f}) for (float k = 0; k < 12; k += 1.9f) put(-184.5f, YC + s * (11.0f + k), g.range(.8f, 1.15f), D()); for (float y = 12; y < 27; y += 2.6f) put(-178.7f, y, g.range(.6f, .95f), D());
+}
+}
+static Own reg2({}, shrubs, 2);

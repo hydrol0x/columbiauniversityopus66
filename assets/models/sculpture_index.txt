@@ -101,3 +101,4 @@ bn_lantern
 bn_pine
 bn_relief
 bn_key
+bn_text

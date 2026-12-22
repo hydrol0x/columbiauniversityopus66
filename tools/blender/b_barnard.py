@@ -4,6 +4,7 @@ Used by src/b_barnard.cpp.
   bn_gate     posts, beam, letter band and overthrow with the bear shield and two medallions (x = 0 middle, z = 0 pavement)
   bn_leaf     one leaf of the middle gate, hinge at x = 0           bn_side    side gate, 1.4 m
   bn_lantern  glass lantern on a scrolled bracket, wall at y = 0, with the round sign hanging under it
+  bn_text     letters of the hall's frieze, .38 m high
   bn_pine     pineapple of the gate piers    bn_relief  shield on their street face    bn_key  carving over the arches of the hall"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,12 +23,12 @@ def curl(p, ang, s, r, turns, n):
     return out
 def scroll(b, P, e0=None, e1=None, rad=.017, y=0., lod=0, bud=True):
     """bar through the points P, each end rolled into a spiral: e = (side, radius, turns)"""
-    k = (7, 3, 2)[lod]; n = (18, 8, 5)[lod]; S = [tuple(q[:2]) for q in spline(A([(p[0], p[1], 0) for p in P], float), k)] if len(P) > 2 else [tuple(p) for p in P]; seg = (6, 4, 3)[lod]; ends = []
+    rad *= 1.32; k = (4, 2, 2)[lod]; n = (12, 7, 4)[lod]; S = [tuple(q[:2]) for q in spline(A([(p[0], p[1], 0) for p in P], float), k)] if len(P) > 2 else [tuple(p) for p in P]; seg = (5, 3, 3)[lod]; ends = []
     if e1: d = A(S[-1]) - A(S[-2]); q = curl(S[-1], math.atan2(d[1], d[0]), e1[0], e1[1], e1[2], n); S = S + q; ends.append(q[-1])
     if e0: d = A(S[0]) - A(S[1]); q = curl(S[0], math.atan2(d[1], d[0]), -e0[0], e0[1], e0[2], n); S = q[::-1] + S; ends.append(q[-1])
     b.tube([(p[0], y, p[1]) for p in S], rad * (1, 1, 1.25)[lod], seg, up=(0, 1, 0), ell=.8)
     if bud and lod < 2:
-        for q in ends: b.ball((q[0], y, q[1]), rad * 1.7, (8, 5)[lod], (4, 3)[lod])
+        for q in ends: b.ball((q[0], y, q[1]), rad * 1.7, (6, 4)[lod], (3, 2)[lod])
 def leaf(b, p, ang, l, w, y=0., lod=0):
     """small beaten leaf, pointed, with a raised rib"""
     d = V(math.cos(ang), math.sin(ang)); s = V(-d[1], d[0]); R = [(0, .10), (.3, .5), (.6, .42), (1, .02)]; L = [(p[0] + d[0] * l * t + s[0] * w * q, y - .004, p[1] + d[1] * l * t + s[1] * w * q) for t, q in R]; M = [(p[0] + d[0] * l * t, y - .02 * (1 - t) - .006, p[1] + d[1] * l * t) for t, _ in R]; Q = [(p[0] + d[0] * l * t - s[0] * w * q, y - .004, p[1] + d[1] * l * t - s[1] * w * q) for t, q in R]
@@ -89,8 +90,11 @@ def gate(lod):
         sc([(.96, .98), (.90, 1.18), (.72, 1.38), (.50, 1.52), (.36, 1.56)], (1, .07, 1.2), (-1, .08, 1.2), .021); sc([(.40, 1.24), (.30, 1.36), (.12, 1.40)], (1, .05, 1.), (-1, .07, 1.2), .014)
         sc([(.36, 1.52), (.38, 1.72), (.28, 1.84)], None, (1, .075, 1.3)); sc([(.30, 1.86), (.44, 1.96), (.46, 2.06)], None, (1, .04, 1.), .012); sc([(.05, 1.42), (.10, 1.62), (.20, 1.68)], None, (-1, .055, 1.2), .013)
         b.tube([(s * .33, 0, z + .50), (s * .33, 0, z + .56)], .014, 4); finial(b, s * 1.08, z + .52, 1.02, lod); b.tube([(s * 1.08, 0, z), (s * 1.08, 0, z + .60)], .016, (6, 4, 3)[lod])
+        for i in range(7 if lod < 2 else 4):                                                     # low running scrolls that close the foot of the overthrow
+            u = 1.86 / (7 if lod < 2 else 4); x = .12 + u * (i + .5); e = 1 if i % 2 else -1; sc([(x - u * .36, .09), (x, .15), (x + u * .36, .21)], (e, .045, 1.), (e, .055, 1.1), .011)
+        sc([(1.30, .60), (1.30, .78), (1.20, .90)], (-1, .05, 1.), (1, .045, 1.), .012); sc([(.84, .66), (.90, .84), (.80, .98)], (-1, .05, 1.), (1, .06, 1.1), .013); sc([(.60, 1.02), (.66, 1.16), (.56, 1.30)], (1, .06, 1.), (1, .06, 1.1), .013); sc([(.20, 1.70), (.12, 1.80), (.06, 1.76)], None, (1, .04, 1.), .011)
         if lod < 2:
-            for x, h, a, l in ((1.62, .47, .9, .16), (1.36, .66, 1.1, .15), (.72, 1.38, 1.0, .16), (.96, .98, .4, .13), (.52, .64, 4.0, .13), (.36, 1.56, 1.9, .16), (1.86, .22, .8, .13), (.56, .20, 4.6, .12), (.30, 1.86, 1.2, .13)): leaf(b, (s * x, z + h), a if s > 0 else PI - a, l, .07, 0, lod)
+            for x, h, a, l in ((1.24, .32, 1.2, .14), (.92, .44, 1.7, .14), (.30, .46, 1.4, .15), (.74, .62, 1.3, .15), (.50, 1.52, .5, .15), (.90, 1.18, .2, .15), (1.76, .24, 1.7, .12), (.90, .16, 1.6, .12), (.38, .84, 2.2, .12), (.42, .20, .6, .12), (1.62, .47, .9, .16), (1.36, .66, 1.1, .15), (.72, 1.38, 1.0, .16), (.96, .98, .4, .13), (.52, .64, 4.0, .13), (.36, 1.56, 1.9, .16), (1.86, .22, .8, .13), (.56, .20, 4.6, .12), (.30, 1.86, 1.2, .13)): leaf(b, (s * x, z + h), a if s > 0 else PI - a, l, .07, 0, lod)
         # medallion over the side gate, crests over the posts
         c = s * 3.33; zc = z + .53; k = (14, 7, 4)[lod]
         for t in range(4 if lod < 2 else 2):
@@ -161,8 +165,11 @@ def carving(w, h, d, tris):
     L = cartouche(list(tris)); P = np.concatenate([[tuple(v.co) for v in o.data.vertices] for o in L[:1]]); lo, hi = P.min(0), P.max(0); c = (lo + hi) / 2; k = (w / (hi - lo)[0], d / (hi - lo)[1], h / (hi - lo)[2])
     for o in L: o.data.transform(mathutils.Matrix.Diagonal((*k, 1)) @ mathutils.Matrix.Translation((-c[0], -hi[1], -c[2])))
     return L
+def frieze():
+    v, t, e = text_mesh("BARNARD HALL", FONT_, 1.05, 2); lo, hi = v.min(0), v.max(0); v = (v - (lo + hi) / 2) / (hi[1] - lo[1]) * .38; o = slab("fr", [(v, t, e)], .02); o.data.materials.append(L()); return [o]
+L = lambda: mat("LIMESTONE")
 ALL = {"bn_gate": (lambda: [gate(l) for l in range(3)], (16, 48, 1e9)), "bn_leaf": (lambda: [leafgate(l) for l in range(3)], (14, 45, 1e9)), "bn_side": (lambda: [side(l) for l in range(3)], (14, 45, 1e9)), "bn_lantern": (lambda: [lantern(l) for l in range(3)], (14, 50, 1e9)),
-       "bn_pine": (lambda: [pine(l) for l in range(3)], (18, 60, 1e9)), "bn_relief": (lambda: carving(.44, .66, .055, (2600, 800, 160)), (18, 60, 1e9)), "bn_key": (lambda: carving(.46, .56, .13, (1600, 500, 120)), (30, 80, 1e9))}
+       "bn_pine": (lambda: [pine(l) for l in range(3)], (18, 60, 1e9)), "bn_relief": (lambda: carving(.40, .70, .030, (2600, 800, 160)), (18, 60, 1e9)), "bn_text": (lambda: [frieze()], (1e9,)), "bn_key": (lambda: carving(.46, .56, .13, (1600, 500, 120)), (30, 80, 1e9))}
 if __name__ == "__main__":
     want, shot = args()
     for n, (f, d) in ALL.items():
