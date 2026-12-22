@@ -11,7 +11,8 @@ def true_shape(me):
     """figure only (above the plinth top)"""
     n = len(me.vertices); c = np.empty(n * 3); me.vertices.foreach_get("co", c); c = c.reshape(-1, 3); k = c[:, 2] > 1e-4
     t = np.linspace(-.5, 3.5, 801); f = np.interp(t, *ZMAP); w = np.hanning(37); w /= w.sum(); f[18:-18] = np.convolve(f, w, 'valid')
-    c[k, 0] *= 1.12; c[k, 1] *= 1.08; c[k, 2] = np.interp(c[k, 2], t, f) * TALL; me.vertices.foreach_set("co", c.ravel()); me.update()
+    c[k, 0] *= 1.12 * np.interp(c[k, 2], (1.30, 1.62, 1.90), (.95, 1.03, 1.045)); c[k, 1] *= 1.08;       # throne narrower, arms wider apart than first drawn (seconds 254 and 256)
+    c[k, 2] = np.interp(c[k, 2], t, f) * TALL; me.vertices.foreach_set("co", c.ravel()); me.update()
 def P(x, y, d): return ((x - 603) * U, d, (1075 - y) * U)
 X0 = (589 - 603) * U
 def stroke(D, pts, w, h, mode="r", sharp=1.6):
