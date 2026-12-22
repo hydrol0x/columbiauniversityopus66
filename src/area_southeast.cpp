@@ -3,6 +3,7 @@
 // the edgings, the furniture and the planting. Read off seconds 1336 to 1640 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
 void amringe(World& w);      // the round memorial in the middle, area_amringe.cpp
+#include "lettering.h"
 namespace {
 const Tint PS{232, 226, 214}, PSD{206, 200, 188}, BLK{28, 29, 31}, VG{150, 196, 176};
 const vec2 MEM{85.95f, -191.02f};
@@ -116,7 +117,7 @@ void gate114(World& w) {
     // the iron gate: leaves folded back, a lintel with the donors' line, scrolls and a lantern over it
     m.tint = BLK; const float zh = zb + 2.62f; m.box({a, y - .05f, zh}, {b, y + .05f, zh + .46f}, M_IRON); m.box({a, y - .08f, zh + .44f}, {b, y + .08f, zh + .50f}, M_IRON); m.box({a, y - .08f, zh - .03f}, {b, y + .08f, zh + .02f}, M_IRON); for (float e : {-1.f, 1.f}) { float x = e < 0 ? a + .05f : b - .05f; m.box({x - .04f, y - .04f, zb}, {x + .04f, y + .04f, zh + .9f}, M_IRON); m.lathe({{.05f, 0}, {.02f, .08f}, {0, .22f}}, 6, {x, y, zh + .9f}, M_IRON);
         for (int k = 0; k <= 11; k++) { float u = .08f + 1.55f * k / 11; m.cyl({x, y + u, zb + .1f}, {x, y + u, zh - .12f}, .013f, .013f, 5, M_IRON, false); } for (float q : {.12f, 1.0f, 2.42f}) m.box({x - .018f, y + .04f, zb + q}, {x + .018f, y + 1.68f, zb + q + .045f}, M_IRON); }
-    m.tint = {}; text3d(w, "txt_class1929", {xm, y - .052f, zh + .215f}, 0, {226, 172, 84}); text3d(w, "txt_class1929", {xm, y + .052f, zh + .215f}, PI, {226, 172, 84}); m.tint = BLK;
+    m.tint = {}; text3d(w, "txt_class1929", {xm, y - .052f, zh + .215f}, 0); text3d(w, "txt_class1929", {xm, y + .052f, zh + .215f}, PI); m.tint = BLK;
     auto curl = [&](float cx, float cz, float r, float sg, float t0, float turns) { std::vector<vec3> c; for (int q = 0; q <= 18; q++) { float t = q / 18.f, an = t0 + sg * t * turns * 2 * PI, rr = r * (1 - .72f * t); c.push_back({cx + rr * std::cos(an), y, cz + rr * std::sin(an)}); } m.tube(c, .016f, 5, M_IRON); };
     for (float e : {-1.f, 1.f}) { std::vector<vec3> c; for (int q = 0; q <= 12; q++) { float t = q / 12.f; c.push_back({xm + e * mixf(1.72f, .20f, t), y, zh + .50f + .62f * t * t * (3 - 2 * t)}); } m.tube(c, .020f, 5, M_IRON); curl(xm + e * 1.46f, zh + .72f, .20f, e, e < 0 ? PI : 0, 1.3f); curl(xm + e * .95f, zh + .72f, .19f, -e, -PI / 2, 1.3f); curl(xm + e * .48f, zh + 1.24f, .20f, e, -PI / 2, 1.4f); for (int k = 0; k < 4; k++) { float x = xm + e * (1.80f - .11f * k); m.lathe({{.014f, 0}, {.012f, .16f}, {.030f, .20f}, {.018f, .27f}, {0, .36f}}, 6, {x, y, zh + .5f}, M_IRON); } }
     m.lathe({{.05f, 0}, {.17f, .05f}, {.19f, .10f}, {.14f, .14f}}, 6, {xm, y, zh + .92f}, M_IRON, 0, 2 * PI, false); m.lathe({{.27f, .62f}, {.30f, .66f}, {.16f, .82f}, {.08f, .86f}, {.07f, .92f}, {.10f, .95f}, {0, 1.06f}}, 6, {xm, y, zh + .92f}, M_IRON, 0, 2 * PI, false); m.tint = {236, 232, 214}; m.lathe({{.14f, .14f}, {.25f, .62f}}, 6, {xm, y, zh + .92f}, M_GLOBE, 0, 2 * PI, false); m.tint = BLK; for (int k = 0; k < 6; k++) { float q = k * PI / 3; m.cyl({xm + .145f * std::cos(q), y + .145f * std::sin(q), zh + 1.05f}, {xm + .258f * std::cos(q), y + .258f * std::sin(q), zh + 1.55f}, .012f, .012f, 5, M_IRON, false); } m.tint = {}; light(w, {xm, y, zh + 1.3f}, WARM, 900, 9);
