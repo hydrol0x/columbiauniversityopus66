@@ -13,7 +13,7 @@ CAM = dict(ed=-.55, ee=-.68, dr=.96, db=1.16, er=.945, eb=1.24, slope=1.02, shou
 LUM = np.array([.2126, .7152, .0722]); BGR = LUM[::-1]
 INSET = np.array([[.842479062253094, .0423282422610123, .0423756549057051], [.0784335999999992, .878468636469772, .0784336], [.0792237451477643, .0791661274605434, .879142973793104]]); OUTSET = np.linalg.inv(INSET)
 SKIP = {'GLASS', 'GLOBE', 'LAMPGLOW', 'CURTAINWALL', 'LITROOM'}
-def materials(): return re.findall(r'\bM_([A-Z0-9_]+)', re.search(r'enum Mat[^{]*\{(.*?)\}', open(R + '/src/world.h').read(), re.S).group(1))
+def materials(): return [n for n in re.findall(r'\bM_([A-Z0-9_]+)', re.search(r'enum Mat[^{]*\{(.*?)\}', open(R + '/src/world.h').read(), re.S).group(1)) if n != 'LAYERS']      # M_LAYERS is only the count of the first group
 def lab(bgr): return cv2.cvtColor(np.asarray(bgr, np.float32).reshape(1, -1, 3) / 255, cv2.COLOR_BGR2LAB)[0]
 def blocks(a): return a.reshape(90, 4, 160, 4, -1).mean((1, 3))
 def frames(out, secs):
