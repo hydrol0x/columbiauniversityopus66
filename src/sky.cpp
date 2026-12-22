@@ -144,7 +144,7 @@ void bakeSky(int k, int W, int H, const char* to) {
         Veil A; A.alt = 4600; A.sx = 11000; A.sy = 5200; A.dir = .75f; A.amount = .70f; A.cut = .16f; A.fib = .30f; A.gam = 1.3f; A.gain = .46f; A.seed = 60;
         parallelFor(H, [&](int y) { for (int x = 0; x < W; x++) {
             if (skip((x + .5f) / W, (y + .5f) / H)) { out[size_t(y) * W + x] = {2.5f, 2.9f, 3.6f}; continue; } vec3 d = dirAt((x + .5f) / W, (y + .5f) / H); float el = d.z, fs = std::pow(std::max(0.f, dot(d, normalize(vec3{sun.x, sun.y, .25f}))), 3.f);
-            vec3 c = mix(vec3{.36f, 1.03f, 2.5f}, vec3{.31f, 1.22f, 3.6f}, smoothstep(.12f, .50f, el)); c = c * (1 + .25f * fs); vec3 hz = mix(vec3{1.28f, 1.55f, 2.02f}, vec3{.95f, 1.42f, 2.2f}, fs); c = mix(hz, c, smoothstep(.0f, .26f, el));
+            vec3 c = mix(vec3{.31f, .99f, 2.5f}, vec3{.26f, 1.16f, 3.6f}, smoothstep(.12f, .50f, el)); c = c * (1 + .25f * fs); vec3 hz = mix(vec3{1.28f, 1.55f, 2.02f}, vec3{.95f, 1.42f, 2.2f}, fs); c = mix(hz, c, smoothstep(.0f, .26f, el));
             float dist, tv = A.tau(d, dist) / std::max(.35f, std::sqrt(d.z)), a = 1 - std::exp(-tv); vec3 vl = vec3{3.5f, 3.95f, 4.35f} * ((1 + .30f * fs) / (1 + .16f * tv)); c = mix(c, mix(hz, vl, std::exp(-dist / 30000)), a);
             Out o = D.march(d); if (o.T < 1) { float f = std::exp(-o.dist / 15000); vec3 l = o.L * ((1 + .22f * fs) / std::max(1e-4f, 1 - o.T)); c = mix(mix(hz, l * mixf(.80f, 1.12f, smoothstep(.15f, .75f, el)), f), c, o.T); }
             c = mix(hz, c, smoothstep(-.02f, .13f, el)); float gap = 1 - smoothstep(.15f, .85f, c.x / c.z), k = std::pow(lum(c) / 2.5f, .62f);      // contrast between deck and gaps as measured in eleven frames of the film
