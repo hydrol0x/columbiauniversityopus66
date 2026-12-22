@@ -56,7 +56,7 @@ def add(surf, zone, g, both=False):
 # ---- base terraces ----------------------------------------------------------
 UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)])
 add("brick", "upper", UPPER)
-add("brick", "walk", R(-127, -120, 124, -89))
+add("brick", "walk", R(-127, -120, 124, -89)); add("brick", "walk", R(54.6, -121.4, 117.4, -119.9))      # up to Hamilton's north wall, whose middle steps back
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
 add("pupinpav", "north", unary_union([R(-97.5, 124, -36.5, 181), R(-54, 99, -43.8, 135)]))
