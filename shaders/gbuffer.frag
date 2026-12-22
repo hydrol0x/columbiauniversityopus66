@@ -74,11 +74,12 @@ void main() {
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.9)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, 1); return;
         }
         if (a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
-        float gloss = .62; if (mat > 13) {                    // twigs modelled leaf by leaf (tools/blender/shrubs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together
+        float gloss = .62; if (mat > 13) {                    // twigs modelled leaf by leaf (tools/cook_twigs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together
             vec3 q = texture(uLeaf, vec3(vUV, layer + 4.)).xyz, dx = dFdx(vP), dy = dFdy(vP), Ng = normalize(cross(dx, dy)); vec2 du = dFdx(vUV), dv = dFdy(vUV); float f = dot(Ng, V) < 0. ? -1. : 1.; Ng *= f;
             vec3 p2 = cross(dy, Ng), p1 = cross(Ng, dx), tx = (p2 * du.x + p1 * dv.x) * f, ty = (p2 * du.y + p1 * dv.y) * -f; float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); q.xy = (q.xy * 2. - 1.) * (dot(cross(tx, ty), Ng) < 0. ? -1. : 1.); float z = sqrt(max(.04, 1. - dot(q.xy, q.xy))); N = normalize((tx * q.x + ty * q.y) * k * 1.1 + normalize(mix(N, Ng, .35)) * z); gloss = mix(q.z, max(q.z, .55), smoothstep(1.5, 4.5, lod));
         }
-        if (mat > 9) { float nv = dot(N, V); if (nv < .15) N = normalize(N + V * (.15 - nv)); } alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= mat == 7 || mat > 9 ? 1. : .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), gloss, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
+        if (mat > 9) { float nv = dot(N, V); if (nv < .15) N = normalize(N + V * (.15 - nv)); } alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; if (mat == 14 || mat == 15) alb *= mix(vec3(1.), vec3(.74, 1.10, .66), SEASON);      // the frost browns the evergreens, by June they are green
+        alb *= mat == 7 || mat > 9 ? 1. : .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), gloss, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
     }
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;
