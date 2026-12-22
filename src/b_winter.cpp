@@ -1,7 +1,7 @@
 // Winter dressing on the day of the walking tour, 27 December 2021: white frost blankets pegged over the upper lawns (seconds 316 to 436 and 910 to 1228) and black plastic film
 // stretched round the hedges on the side of the walks, against the salt (300 to 412, 744, 1336 to 1456). Shown with the burlap of b_tourday.cpp.
 #include "campus.h"
-static const float COVER[][4] = {{43.3f, -14, 60.5f, 14}, {-14, 43, 13.5f, 60.5f}, {-85.5f, 17, -44, 63.3f}, {55, -59.3f, 95, -45}, {59.5f, -43.5f, 95, -16}};
+static const float COVER[][4] = {{43.3f, -14, 60.5f, 14}, {-14, 43, 13.5f, 60.5f}, {-85.5f, 17, -44, 63.3f}, {55, -59.3f, 86, -45}, {59.5f, -43.5f, 95, -16}, {-55.3f, -14, -44, 14.6f}, {-85.6f, -43.4f, -53.2f, -15.4f}, {-84.5f, -59.6f, -56.4f, -44.6f}};
 bool frostCover(float x, float y) { for (auto& r : COVER) if (x > r[0] && y > r[1] && x < r[2] && y < r[3]) return true; return false; }
 static float n2(float x, float y, uint32_t s) { int i = int(std::floor(x)), j = int(std::floor(y)); float u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); auto h = [&](int a, int b) { uint32_t q = uint32_t(a) * 374761393u + uint32_t(b) * 668265263u + s * 2246822519u; q = (q ^ (q >> 13)) * 1274126177u; return float((q ^ (q >> 16)) & 0xffff) / 65535.f - .5f; }; return mixf(mixf(h(i, j), h(i + 1, j), u), mixf(h(i, j + 1), h(i + 1, j + 1), u), v); }
 static void add(World& w, const std::string& name, MeshBuilder* m, int nlod, vec3 o, float d0) {

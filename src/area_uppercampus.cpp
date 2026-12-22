@@ -244,8 +244,12 @@ void plazas(World& w) {
 void urisLawn(World& w) {
     auto& m = w.st;
     { MeshBuilder h; h.tint = {40, 42, 40}; for (int k = 0; k < 5; k++) { float x = -.6f + .24f * k; std::vector<vec3> q; for (int i = 0; i <= 8; i++) { float t = PI * i / 8; q.push_back({x + .17f - .17f * std::cos(t), (k & 1) * .012f, .20f + .17f * std::sin(t)}); } q.insert(q.begin(), vec3{x, (k & 1) * .012f, 0}); q.push_back({x + .34f, (k & 1) * .012f, 0}); h.tube(q, .0055f, 4, M_PAINT); } addProto(w, "uc_hoop", h, 45, false); }
-    for (float x = -12.6f; x < 12.7f; x += 1.2f) place(w, "uc_hoop", x, 43.35f);
-    const Tint BL{176, 184, 190}, BC{206, 212, 214}; for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -.6f - x : x; }; std::vector<vec2> p{{17.4f, 46.4f}, {18.6f, 45.0f}, {20.2f, 44.7f}, {23.0f, 45.0f}, {24.3f, 46.6f}, {24.6f, 51.5f}, {24.3f, 56.2f}, {23.0f, 57.6f}, {20.6f, 57.9f}, {18.4f, 57.2f}, {17.5f, 55.6f}, {17.9f, 53.6f}, {18.3f, 51.4f}, {17.8f, 48.6f}}; for (auto& q : p) q.x = X(q.x); if (s) std::reverse(p.begin(), p.end()); copedWall(w, p, .32f, 46.0f, {46.98f}, M_GRANITE, BL, M_GRANITE, BC, .07f, .03f, true); }
+    for (float x = -12.6f; x < 12.7f; x += 1.2f) place(w, "uc_hoop", x, 43.35f); for (int k = 0; k < 9; k++) for (float x : {27.2f + 1.2f * k, -38.4f + 1.2f * k}) place(w, "uc_hoop", x, 43.42f);      // and along the lawns of the two planes (396)
+    const Tint BL{176, 184, 190}, BC{206, 212, 214}; for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -.6f - x : x; }; std::vector<vec2> p{{17.4f, 46.4f}, {18.6f, 45.0f}, {20.2f, 44.7f}, {23.0f, 45.0f}, {24.3f, 46.6f}, {24.6f, 51.5f}, {24.3f, 56.2f}, {23.0f, 57.6f}, {20.6f, 57.9f}, {18.4f, 57.2f}, {17.5f, 55.6f}, {17.9f, 53.6f}, {18.3f, 51.4f}, {17.8f, 48.6f}}; for (auto& q : p) q.x = X(q.x); if (s) std::reverse(p.begin(), p.end());
+        for (int q = 0; q < 2; q++) { std::vector<vec2> o; for (size_t k = 0; k < p.size(); k++) { const vec2 a = p[k], b = p[(k + 1) % p.size()]; o.push_back(mix(a, b, .25f)); o.push_back(mix(a, b, .75f)); } p.swap(o); }      // round, as in tools/campus_layout.py
+        copedWall(w, p, .32f, 46.0f, {46.98f}, M_BLUESTONE, BL, M_BLUESTONE, BC, .07f, .03f, true);
+        // upright joints of the facing slabs and of the coping, every metre and a half (372)
+        m.tint = {60, 66, 72}; float run = 0; for (size_t k = 0; k < p.size(); k++) { const vec2 a = p[k], b = p[(k + 1) % p.size()], d = normalize(b - a), n{d.y, -d.x}; const float L = length(b - a); for (; run < L; run += 1.5f) { const vec2 c = a + d * run; m.frame({c.x, c.y, 0}, std::atan2(d.y, d.x)); m.quad({-.004f, -.162f, 46.2f}, {.004f, -.162f, 46.2f}, {.004f, -.162f, 46.91f}, {-.004f, -.162f, 46.91f}, M_CONCRETE); m.quad({.60f, -.192f, 46.91f}, {.606f, -.192f, 46.91f}, {.606f, -.192f, 46.98f}, {.60f, -.192f, 46.98f}, M_CONCRETE); m.quad({.60f, -.19f, 46.982f}, {.606f, -.19f, 46.982f}, {.606f, .19f, 46.982f}, {.60f, .19f, 46.982f}, M_CONCRETE); } run -= L; (void)n; } m.frame({0, 0, 0}); }
     m.tint = {};
 }
 void furniture(World& w) {
@@ -276,8 +280,5 @@ void upperCampusPlants(World& w) {
     plum(48.9f, 58.0f, .86f, 0, {128, 52, 62}); plum(49.3f, 57.6f, .78f, 2, {136, 56, 66});      // crab apples beside Avery
     // broad young spruces by the plaza ramp and at Schapiro's south-west corner
     { int id = w.proto("conifer0"); if (id >= 0) { Proto q = w.protos[size_t(id)]; q.name = "uc_spruce"; q.radius *= 1.4f; for (auto& l : q.lod) for (auto& v : l.v) { v.p.x *= 1.75f; v.p.y *= 1.75f; } w.addProto(std::move(q)); for (auto& c : std::vector<vec3>{{-40.0f, 128.2f, 5.7f}, {-35.2f, 128.4f, 4.3f}, {-23.6f, 162.1f, 6.1f}}) w.put("uc_spruce", {c.x, c.y, w.groundZ(c.x, c.y) - .1f}, g.f() * 6, 0, 0, {150, 160, 150}, c.z / 5, g.f()); } }
-    // raised beds in front of Uris: clipped box ball at the end, tan and red winter shrubs, low evergreen cover
-    for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -.6f - x : x; }; const int card = w.proto("hedge_card"); auto ball = [&](float x, float y, float r, int n, Tint t) { const float z = w.groundZ(x, y); for (int k = 0; k < n; k++) { float a = g.f() * 6.283f, h = g.range(-.75f, 1.f), c = std::sqrt(1 - h * h) * r * .92f; w.put(card, {X(x) + c * std::cos(a), y + c * std::sin(a), z + r * (.82f + h * .9f)}, a + PI / 2 + g.gauss() * .3f, 0, 0, t, g.range(.8f, 1.2f), g.f()); } };
-      ball(18.9f, 47.0f, .62f, 150, {128, 158, 104}); ball(21.6f, 48.6f, .55f, 70, {200, 66, 58}); ball(20.3f, 56.2f, .5f, 90, {128, 150, 104});
-      for (auto& q : std::vector<vec3>{{19.9f, 48.7f, 0}, {20.6f, 47.7f, 1}, {22.9f, 47.2f, 0}, {23.4f, 48.8f, 0}, {23.2f, 51.6f, 1}, {19.6f, 52.4f, 0}, {22.4f, 53.8f, 0}, {21.0f, 54.6f, 1}, {19.3f, 50.8f, 2}}) w.put("uc_bush", {X(q.x), q.y, w.groundZ(q.x, q.y)}, g.f() * 6, 0, 0, q.z == 1 ? Tint{196, 120, 110} : Tint{236, 206, 168}, g.range(.8f, 1.1f), g.f()); }
+    // the planting of the raised beds in front of Uris: area_lowgrounds.cpp
 }
