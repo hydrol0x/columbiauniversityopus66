@@ -31,10 +31,10 @@ const Tone TONE[16][5] = {
     {{1.f, {.375f, .345f, .312f}}, {.16f, {.390f, .345f, .298f}}, {.12f, {.345f, .330f, .318f}}, {.08f, {.400f, .345f, .318f}}, {0, {}}},
     {{1.f, {.490f, .420f, .335f}}, {.25f, {.460f, .400f, .330f}}, {.15f, {.495f, .405f, .325f}}, {0, {}}, {0, {}}},
     {{1.f, {.259f, .259f, .269f}}, {.20f, {.270f, .259f, .252f}}, {.14f, {.251f, .244f, .258f}}, {.10f, {.233f, .244f, .273f}}, {.05f, {.302f, .300f, .304f}}},
-    {{1.f, {.318f, .263f, .235f}}, {.25f, {.300f, .257f, .242f}}, {.18f, {.361f, .358f, .339f}}, {.12f, {.335f, .274f, .228f}}, {0, {}}},
+    {{1.f, {.280f, .229f, .211f}}, {.25f, {.264f, .224f, .218f}}, {.18f, {.318f, .311f, .305f}}, {.12f, {.295f, .238f, .205f}}, {0, {}}},
     {{1.f, {.462f, .468f, .455f}}, {.18f, {.440f, .450f, .445f}}, {.15f, {.480f, .478f, .450f}}, {.05f, {.430f, .425f, .400f}}, {0, {}}},
     {{1.f, {.200f, .172f, .166f}}, {.22f, {.188f, .167f, .166f}}, {.18f, {.216f, .182f, .166f}}, {.06f, {.178f, .150f, .148f}}, {0, {}}},
-    {{1.f, {.281f, .280f, .254f}}, {.20f, {.270f, .274f, .256f}}, {.15f, {.296f, .287f, .251f}}, {0, {}}, {0, {}}},
+    {{1.f, {.202f, .204f, .198f}}, {.20f, {.194f, .200f, .200f}}, {.15f, {.213f, .210f, .196f}}, {0, {}}, {0, {}}},
     {{1.f, {.335f, .280f, .252f}}, {.20f, {.322f, .276f, .256f}}, {.15f, {.345f, .278f, .245f}}, {0, {}}, {0, {}}},
     {{1.f, {.182f, .170f, .170f}}, {.30f, {.168f, .160f, .164f}}, {.20f, {.196f, .180f, .174f}}, {0, {}}, {0, {}}},
     {{1.f, {.312f, .264f, .232f}}, {.30f, {.290f, .262f, .248f}}, {.18f, {.335f, .270f, .220f}}, {.08f, {.270f, .246f, .238f}}, {0, {}}},
@@ -106,7 +106,7 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
         b.quad({0, L, bot - .3f}, {0, y, bot - .3f}, {0, y, z}, {0, L, z}, ms); b.quad({w, y, bot - .3f}, {w, L, bot - .3f}, {w, L, z}, {w, y, z}, ms);
     }
     if (fall) for (size_t i = first; i < b.v.size(); i++) { vec3& p = b.v[i].p; float u = clampf((p.x - x0) / w, 0, 1), t = clampf((p.z - bot) / (top - bot), 0, 1); p.z = p.z - top * t - bot * (1 - t) + mixf(b0, b1, u) * t + mixf(a0, a1, u) * (1 - t); }
-    if ((B.kind == 2 || B.kind == 11 || open) && gw) for (size_t i = first; i < b.v.size(); i++) if (vec3& p = b.v[i].p; (d == 'N' ? p.y - y1 : d == 'E' ? p.x - x1 : d == 'W' ? x0 - p.x : -1) > -.10f && (!open || p.z > top - .02f)) p.z = std::max(p.z, (d == 'N' ? gw->groundZ(p.x, std::max(p.y, y1) + .40f) : gw->groundZ(d == 'E' ? std::max(p.x, x1) + .40f : std::min(p.x, x0) - .40f, clampf(p.y, y0 + 1.4f, y1 - 1.4f))) + .010f);      // the head of the flight lies a little proud of the brick
+    if ((B.kind == 2 || B.kind == 11 || open) && gw) for (size_t i = first; i < b.v.size(); i++) if (vec3& p = b.v[i].p; (d == 'N' ? p.y - y1 : d == 'E' ? p.x - x1 : d == 'W' ? x0 - p.x : -1) > -.10f && (!open || p.z > top - .02f)) p.z = std::max(p.z, (d == 'N' ? gw->groundZ(p.x, std::max(p.y, y1) + .40f) : gw->groundZ(d == 'E' ? std::max(p.x, x1) + .40f : std::min(p.x, x0) - .40f, clampf(p.y, y0 + 1.4f, y1 - 1.4f))) + (b.v[i].ex[2] == 110 || b.v[i].ex[2] == 200 ? -.014f : .010f));      // the head of the flight lies a little proud of the brick
     b.frame({0, 0, 0}); b.tint = t0;
 }
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise) { stairFlight(b, x0, y0, x1, y1, d, a0, a1, b0, b1, m, rise, nullptr); }
