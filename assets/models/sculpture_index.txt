@@ -47,3 +47,6 @@ low_txt_attic
 low_txt_frieze
 low_txt_date1
 low_txt_date2
+av_column
+av_key
+av_tablet
