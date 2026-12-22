@@ -126,6 +126,11 @@ bool cornerCut(vec2 st, float inv, float layer, float depth, float fe, vec3 T, v
 }
 #endif
 // burlap: slack folds that run round the roll, small creases between them (height in metres)
+float crinkle(vec2 q) {      // relief of the hedge film in metres; q: along it, up from its foot (top about .72), a stake every 2.2 m
+    float k = floor(q.x / 2.2 + .5), dx = q.x - k * 2.2, dy = .75 - q.y, r = length(vec2(dx, dy)), a = atan(dx, dy + .04); float h = .016 * exp(-1.5 * r) * pow(1. - abs(2. * vnoise(vec2(a * 4.6 + k * 7.3, r * .8 + k)) - 1.), 3.) * smoothstep(.02, .15, r);
+    vec2 w = q + .14 * vec2(vnoise(q * 1.7), vnoise(q * 1.7 + 9.)); h += .015 * pow(1. - abs(2. * vnoise(vec2(w.x * .9, (w.y + .10 * cos(dx * 2.856)) * 6.5) + 3.) - 1.), 3.);
+    vec2 c = w * vec2(4.5, 9.); return h + .0038 * pow(1. - abs(2. * vnoise(c) - 1.), 2.) + .0009 * pow(1. - abs(2. * vnoise(c * 3.1 + 4.) - 1.), 2.);
+}
 float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); return .016 * pow(1. - abs(2. * vnoise(q * vec2(5.5, 1.5)) - 1.), 4.) + .006 * pow(1. - abs(2. * vnoise(q * vec2(13., 4.) + 5.) - 1.), 3.) + .003 * vnoise(q * 31.); }
 #include "bark.glsl"
 void main() {
@@ -148,8 +153,14 @@ void main() {
         if (a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
         if (mat < 3 || mat == 5 || mat == 10) { if (abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), V)) < .04 + .34 * ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.)) discard;      // a card seen from its edge shows leaves drawn out to needles: it fades
             vec2 q = vUV * (mat == 10 ? 11. : 5.) + vI.z * 57. + vE.x * 31.; float gx = vnoise(q) - .5, gy = vnoise(q + 19.7) - .5; N = normalize(N + vec3(gx, gy, (gx - gy) * .7) * 1.3); }      // tufts within a spray face different ways
+        float gloss = .62; if (mat > 14) {                    // twigs modelled leaf by leaf (tools/cook_shrub_twigs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together
+            vec3 q = texture(uLeaf, vec3(vUV, layer + 4.)).xyz, dx = dFdx(vP), dy = dFdy(vP), Ng = normalize(cross(dx, dy)); vec2 du = dFdx(vUV), dv = dFdy(vUV); float f = dot(Ng, V) < 0. ? -1. : 1.; Ng *= f;
+            vec3 p2 = cross(dy, Ng), p1 = cross(Ng, dx), tx = (p2 * du.x + p1 * dv.x) * f, ty = (p2 * du.y + p1 * dv.y) * -f; float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); q.xy = (q.xy * 2. - 1.) * (dot(cross(tx, ty), Ng) < 0. ? -1. : 1.); float z = sqrt(max(.04, 1. - dot(q.xy, q.xy))); N = normalize((tx * q.x + ty * q.y) * k * 1.1 + normalize(mix(N, Ng, .35)) * z); gloss = mix(q.z, max(q.z, .55), smoothstep(1.5, 4.5, lod));
+        }
+        if (mat > 10) { float nv = dot(N, V); if (nv < .15) N = normalize(N + V * (.15 - nv)); }
         if (mat == 4) t.rgb = mix(vec3(dot(t.rgb, vec3(.35, .5, .15))) * 1.15, t.rgb, .35);      // withered leaves: the hue is the tree's, not the picture's
-        alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= mat == 7 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat < 3 || mat == 5 || mat == 10 ? .86 : .62, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
+        alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; if (mat == 15 || mat == 16) alb *= mix(vec3(1.), vec3(.74, 1.10, .66), SEASON);      // the frost browns the evergreens, by June they are green
+        alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat < 3 || mat == 5 || mat == 10 ? .86 : gloss, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
     }
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;
@@ -171,6 +182,11 @@ void main() {
 #endif
     }
     else if (mat == CITYWALL) { shadeCityWall(N, V, T, B, uv, dist, tint, alb, rough, emit, ao, cls); }
+    else if (mat == PLASTIC) {                              // black film drawn round the hedges: taut folds from stake to stake, a crumpled skin, two printed red lines
+        float e = .004 + dist * .0011, f0 = crinkle(vUV), px = fwidth(vUV.y) + 1e-4; vec2 dh = vec2(crinkle(vUV + vec2(e, 0.)), crinkle(vUV + vec2(0., e))) - f0; N = normalize(gN - (T * dh.x + B * dh.y) / e); metal = 0.;
+        float l = min(abs(vUV.y - .59 - .012 * vnoise(vUV * vec2(1.3, 0.))), abs(vUV.y - .16 - .02 * vnoise(vUV * vec2(1.1, 0.) + 4.))), k = clamp((.0022 - l) / px + .5, 0., 1.) * min(1., .0044 / px), dirt = smoothstep(.16, .0, vUV.y) * vnoise(vUV * vec2(3., 9.));
+        alb = mix(m0.rgb * tint * (.75 + .5 * vnoise(vUV * vec2(1.7, 3.))), vec3(.13, .013, .042), .8 * k); alb = mix(alb, vec3(.05, .042, .035), .45 * dirt); rough = mix(.20, .40, vnoise(vUV * vec2(2.3, 4.1) + 7.)) + .25 * dirt;
+    }
    else if (isMetal(mat) && !ONCAR) metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal);
     else if ((flags & 16) != 0) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (mat == GLOBE) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, LAMPS) : 1.);      // 9: switched on only when the light has gone, 10: burnt out

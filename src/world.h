@@ -70,6 +70,7 @@ struct Terrain {
     Grid nearG, farG, parkG; float at(float x, float y) const { return !parkG.z.empty() && parkG.in(x, y) ? parkG.at(x, y) : nearG.in(x, y) ? nearG.at(x, y) : farG.at(x, y); }      // parkG: 2 m survey of Riverside Park
 };
 struct SurfTri { vec3 a, b, c; };
+void shrubNames(struct World& w); void resolveShrubs(World& w); void plant(World& w, const char* species, float x, float y, float r, float h, Tint t = {}, float z = -1e9f); void lilyturf(World& w, const std::vector<vec2>& outline, float gap = .34f, Tint t = {});      // shrubs and bed plants by species, half width and height (area_shrubs.cpp)
 bool frostCover(float x, float y);           // lawns under white blankets on the day of the tour, b_winter.cpp
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
