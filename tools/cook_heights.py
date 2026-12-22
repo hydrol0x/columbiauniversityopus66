@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Displacement maps: use the scan's own height where it has one, otherwise integrate the cooked normal map
 (Frankot-Chellappa in the Fourier domain, which keeps tiling exact). Writes NN_name_h.jpg, 1 = highest.
-usage: cook_heights.py SCANDIR TEXDIR"""
+usage: cook_heights.py SCANDIR TEXDIR (the wall layers bring their own from cook_walls.py)"""
 import sys, os, glob, re
 import numpy as np, cv2, multiprocessing as mp
 SCAN, OUT = sys.argv[1], sys.argv[2]
@@ -26,4 +26,4 @@ def one(f):
     h = h - blurw(h, im.shape[0] / (7 if i in (13, 14, 15, 21, 22) else 13)); lo, hi = np.percentile(h, (.7, 99.3)); h = np.clip((h - lo) / max(hi - lo, 1e-6), 0, 1)
     cv2.imwrite(f.replace("_n.jpg", "_h.jpg"), (h * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 86]); return f"{os.path.basename(f)[:-6]}:{src}"
 if __name__ == "__main__":
-    with mp.Pool(4) as p: print(*p.imap(one, sorted(glob.glob(f"{OUT}/[0-9][0-9]_*_n.jpg"))))
+    with mp.Pool(4) as p: print(*p.imap(one, [f for f in sorted(glob.glob(f"{OUT}/[0-9][0-9]_*_n.jpg")) if int(os.path.basename(f)[:2]) not in (0, 1, 2, 3, 4, 5, 6, 11, 12, 21, 22, 23, 25)]))

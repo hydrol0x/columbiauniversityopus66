@@ -25,8 +25,8 @@ private:
     Prog pStat, pInst, pStatM, pInstM; bool idPass = false; Prog pShS, pShI, pLight, pAO, pBlur, pSSR, pTAA, pDown, pUp, pLum, pPost, pHud; GLuint ubo = 0, vaoS = 0, vboS = 0, iboS = 0, vaoP = 0, vboP = 0, iboP = 0, dyn = 0, vaoE = 0, vaoH = 0, vboH = 0; FrameData F; mat4 lastVP; bool haveLast = false;
     Tex target(GLenum ifmt, int w, int h, GLenum fmt, GLenum type, bool lin, bool mips = false); GLuint fbo(std::vector<Tex> c, GLuint depth = 0); void bind(int unit, GLenum t, GLuint id, Prog& p, const char* n); void pass(Prog& p, GLuint fb, int w, int h);
     Tex g0, g1, g2, depth, ao, aoB, ssr, lit, hist[2], ldr, bloom[6], lumT, lumA[2]; GLuint fG = 0, fAO = 0, fAOB = 0, fSSR = 0, fLit = 0, fHist[2] = {0, 0}, fBloom[6] = {0}, fLum = 0, fLumA[2] = {0, 0}; int hi = 0; std::vector<GLuint> owned, ownedF;
-    GLuint texAlb = 0, texNrm = 0, texLeaf = 0, texMat = 0, texSky = 0, texLights = 0, texLG = 0, shadowTex = 0, shadowFbo[4] = {0}, vol[6] = {0}, texFont = 0; bool volOn[2] = {false, false}; SkyMap sky; vec3 volOrg[2], volInv[2];
+    GLuint texAlb = 0, texNrm = 0, texLeaf = 0, texMat = 0, texGz = 0, texSky = 0, texLights = 0, texLG = 0, shadowTex = 0, shadowFbo[4] = {0}, vol[6] = {0}, texFont = 0; bool volOn[2] = {false, false}; SkyMap sky; vec3 volOrg[2], volInv[2];
     struct Chunk { uint32_t first, count; vec3 lo, hi; }; std::vector<Chunk> chunks; struct Range { uint32_t first, count; vec3 lo, hi; }; struct PG { uint32_t first[3], count[3]; std::vector<Range> r; }; std::vector<PG> pg; World* world = nullptr;
     struct Draw { int proto, lod; uint32_t first, count; }; std::vector<Inst> stream; std::vector<Draw> draws; std::vector<vec4> sunPlanes;
-    void loadMaterials(); void loadVolumes(); void select(const vec4 planes[6], vec3 eye, float lodBias, bool shadow, float maxDist); void drawInst(Prog& p); void shadows(const Camera& c);
+    vec4 gzR; void loadGroundMap(World& w); void loadMaterials(); void loadVolumes(); void select(const vec4 planes[6], vec3 eye, float lodBias, bool shadow, float maxDist); void drawInst(Prog& p); void shadows(const Camera& c);
 };

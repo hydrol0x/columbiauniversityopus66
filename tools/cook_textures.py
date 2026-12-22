@@ -173,6 +173,8 @@ J = [(scan, (0, "brick_hall", "acg_bricks_054", (.37, .235, .205), 1.0, .85)), (
      (scan, (24, "wood", "acg_wood_053", (.36, .235, .15), .8, 1.4, .6)), (limestone, (25, "terracotta", (.74, .70, .62), 61, .5)),
      (foliage, (0, "plane", "maple", [(.27, .37, .12), (.33, .43, .15), (.22, .32, .10)], 88, 95, 46, 5)), (foliage, (1, "elm", "oval", [(.25, .36, .11), (.31, .42, .14), (.21, .31, .09)], 52, 190, 34, 6)), (foliage, (2, "locust", "small", [(.35, .45, .15), (.42, .50, .18), (.29, .40, .13)], 22, 620, 20, 7)),
      (foliage, (3, "box", "small", [(.13, .20, .07), (.17, .25, .09), (.11, .17, .06), (.21, .28, .11)], 40, 330, 30, 8)), (foliage, (4, "autumn", "oval", [(.42, .24, .10), (.36, .19, .09), (.48, .31, .13)], 50, 34, 30, 9)), (foliage, (5, "magnolia", "oval", [(.12, .20, .08), (.16, .25, .10), (.22, .22, .10)], 96, 70, 50, 10))]
+WALLS = {"brick_hall", "brick_red", "brick_buff", "brick_mixed", "limestone", "granite", "granite_pink", "copper", "slate", "schist", "ashlar", "concrete", "terracotta"}      # made by cook_walls.py now
+J = [j for j in J if j[1][1] not in WALLS]
 def run(j): return j[0](*j[1])
 if __name__ == "__main__":
     sel = set(sys.argv[3:]); GROUND = {"herringbone", "hexpaver", "asphalt", "sidewalk", "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "wood"}      # made by cook_ground.py now
