@@ -129,7 +129,7 @@ static const struct { const char* id; vec3 sh[9]; } kGround[] = {
     {"golden", {{2.479f, 2.558f, 2.671f}, {-0.9226f, -0.7673f, -0.5894f}, {2.024f, 2.066f, 2.284f}, {-0.3772f, -0.3009f, -0.2048f}, {0.5417f, 0.4682f, 0.3532f}, {-0.5163f, -0.4548f, -0.3919f}, {-0.2092f, -0.2222f, -0.1838f}, {-0.2416f, -0.198f, -0.1419f}, {-0.3233f, -0.2829f, -0.2188f}}},
     {"clear", {{3.079f, 3.354f, 3.933f}, {-1.002f, -0.9266f, -0.8279f}, {3.02f, 3.171f, 3.695f}, {-0.06801f, -0.01361f, 0.08938f}, {-0.02107f, -0.04127f, -0.07268f}, {-1.073f, -0.9773f, -0.8518f}, {0.01118f, -0.04686f, -0.08988f}, {-0.134f, -0.07117f, 0.0513f}, {-0.2187f, -0.1942f, -0.1503f}}},
     {"dusk", {{2.143f, 2.54f, 2.908f}, {-1.423f, -1.269f, -0.8259f}, {1.197f, 1.724f, 2.501f}, {-0.9072f, -0.7697f, -0.4143f}, {0.6275f, 0.501f, 0.2132f}, {-0.3041f, -0.4f, -0.4471f}, {-0.3528f, -0.3199f, -0.1777f}, {-0.1546f, -0.1829f, -0.148f}, {-0.1306f, -0.1085f, -0.05456f}}},
-    {"summer", {{2.808f, 3.096f, 3.612f}, {0.3822f, 0.3469f, 0.3016f}, {2.408f, 2.596f, 3.127f}, {1.103f, 1.033f, 0.9726f}, {0.5784f, 0.5445f, 0.488f}, {0.299f, 0.2699f, 0.2298f}, {-0.1945f, -0.2349f, -0.2386f}, {0.8725f, 0.832f, 0.8174f}, {0.2792f, 0.2785f, 0.2761f}}},
+    {"summer", {{2.808f, 3.096f, 3.612f}, {-0.7676f, -0.7086f, -0.644f}, {2.408f, 2.596f, 3.127f}, {-0.8795f, -0.8278f, -0.7888f}, {0.804f, 0.7786f, 0.7346f}, {-0.6041f, -0.5619f, -0.5193f}, {-0.1945f, -0.2349f, -0.2386f}, {-0.697f, -0.6703f, -0.6718f}, {-5.553e-05f, 0.01122f, 0.02911f}}},
 };
 // ---- one sky -------------------------------------------------------------------------
 void bakeSky(int k, int W, int H, const char* to) {
@@ -179,9 +179,9 @@ void bakeSky(int k, int W, int H, const char* to) {
 }
 // The same clouds an hour later, for presets that share a sky: red goes out of the light first, the gaps and thin parts turn cyan, the deck gains contrast. t: 0 afternoon, 1 blue hour; tint: what is left of the light on the ground.
 void lateSky(SkyMap& s, float t, vec3 tint) {
-    static const float T[4] = {0, .3f, .55f, .9f}; static const vec3 K[4] = {{1, 1, 1}, {.37f, .53f, .86f}, {.053f, .72f, 1.62f}, {.036f, .56f, .94f}};      // colour of the deck against the afternoon, fitted to 13 frames between seconds 1060 and 2264
+    static const float T[4] = {0, .3f, .55f, .9f}; static const vec3 K[4] = {{1, 1, 1}, {.37f, .55f, .86f}, {.053f, .76f, 1.62f}, {.036f, .59f, .94f}};      // colour of the deck against the afternoon, fitted to 13 frames between seconds 1060 and 2264
     int i = t < T[1] ? 0 : t < T[2] ? 1 : 2; float f = clampf((t - T[i]) / (T[i + 1] - T[i]), 0, 1), a = std::min(1.f, t / .35f); auto lerp = [&](float p, float q) { return std::exp(mixf(std::log(p), std::log(q), f)); };
     const vec3 k{lerp(K[i].x, K[i + 1].x), lerp(K[i].y, K[i + 1].y), lerp(K[i].z, K[i + 1].z)}, gap{1.6f, 1.9f, 1.22f}; const vec3 e = s.avgE;
-    parallelFor(s.h, [&](int y) { for (int x = 0; x < s.w; x++) { uint32_t& q = s.px[size_t(y) * s.w + x]; vec3 c = unrgb9e5(q); float w = a * (1 - smoothstep(.15f, .85f, c.x / std::max(c.z, 1e-3f))); q = pack9(c * k * (vec3{1, 1, 1} + (gap - vec3{1, 1, 1}) * w) * std::pow(std::max(lum(c), 1e-3f) / 2.5f, .66f * a), bayer(x, y)); } });
+    parallelFor(s.h, [&](int y) { for (int x = 0; x < s.w; x++) { uint32_t& q = s.px[size_t(y) * s.w + x]; vec3 c = unrgb9e5(q); float w = a * (1 - smoothstep(.15f, .85f, c.x / std::max(c.z, 1e-3f))); vec3 g = c * k * (vec3{1, 1, 1} + (gap - vec3{1, 1, 1}) * w) * std::pow(clampf(lum(c) / 2.5f, 1e-3f, 1), .5f * a); float l = lum(g); q = pack9(vec3{l, l, l} + (g - vec3{l, l, l}) * (1 - .1f * a), bayer(x, y)); } });
     vec3 keep[9]; for (int i = 0; i < 9; i++) keep[i] = s.sh[i] * tint; s.light = {1, 1, 1}; finishSky(s); vec3 n = s.avgE; s.light = {e.x * tint.x / n.x, e.y * tint.y / n.y, e.z * tint.z / n.z}; for (int i = 0; i < 9; i++) s.sh[i] = keep[i]; s.avgE = e * tint;
 }
