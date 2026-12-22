@@ -226,7 +226,8 @@ for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
 add("lawn", "upper", R(69.4, -43, 94.6, -16.6)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
 add("lawn", "upper", unary_union([R(52.9, -61.2, 72.4, -45.0), R(72.3, -59.4, 85.4, -45.0)])); add("lawn", "upper", R(86.7, -59.3, 97.0, -45.0)); add("lawn", "upper", R(43.4, -43.4, 69.4, -15.6)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
 KSTEPS = R(78.1, -61.5, 95.0, -58.9)      # four broad steps from the terrace down to the lawns (lidar profile at x 80 to 94; their piers at 868 and 1212)
-add("brick", "kterr", unary_union([R(50, -73, 117.9, -61.2), R(77.7, -61.3, 117.9, -59.3)]).difference(KSTEPS)); add("brick", "kslope", R(72.4, -61.4, 77.7, -58.9))
+add("brick", "kterr", unary_union([R(50, -75.65, 54.6, -72.9), R(50, -73, 117.9, -61.2), R(77.7, -61.3, 117.9, -59.3)]).difference(KSTEPS)); add("granite", "kterr", R(50.9, -74.5, 54.6, -74.0)); add("granite", "kterr", R(50.9, -74.1, 52.0, -66.4));      # stone round the head of the plaza stair and along the fence by Kent, brick again behind it (1252)
+add("brick", "kslope", R(72.4, -61.4, 77.7, -58.9))
 add("palestone", "kterr", R(94.9, -60.6, 100.3, -59.3)); add("palestone", "kterr", R(77.7, -62.0, 95.4, -61.5)); add("palestone", "kterr", R(77.7, -67, 89.4, -66.0)); add("palestone", "kterr", R(77.7, -72, 78.4, -66)); add("palestone", "kterr", R(54.0, -72.2, 78.4, -71.02)); add("palestone", "kterr", R(94.6, -72.2, 117.9, -71.02)); add("palestone", "kterr", R(100.5, -71.7, 101.6, -58))
 for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("palestone", "kterr", R(x - .32, -71.5, x + .32, -61.2))
 add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(85.4, -59.3, 86.7, -44));
@@ -414,17 +415,18 @@ wall([[-24.6, -203.4], [-24.6, -202.0], [-6.8, -202.0]], .5, 1.30, "granite", ca
 for x in (-6.225, 5.525): wall([[x, -202.67], [x, -202.28]], 1.15, 1.42, "granite", cap=.05)                     # piers at the head of the steps and of the ramps
 for x in (-24.6, 23.4): wall([[x, -203.88], [x, -203.82]], .95, 1.42, "granite", cap=.05); wall([[x, -208.73], [x, -208.67]], .95, 1.42, "granite", cap=.05); wall([[x, -210.5], [x, -209.2]], .5, 1.30, "granite", cap=.05)
 # pale stone kerbs round the beds beside Low, the chapel court lawns and the lawn between Buell, Philosophy and Kent
-def kerb(c, t=.24, h=.09): c = [list(q) for q in c]; WALLS.append(dict(p=c + [c[0]], t=t, h=h, mat="limestone", cap=.1))
+def kerb(c, t=.16, h=.10): c = [list(q) for q in c]; WALLS.append(dict(p=c + [c[0]], t=t, h=h, mat="limestone", cap=.1))
 def inset(c, d): return [[round(x, 2), round(y, 2)] for x, y in Polygon(c).buffer(-d, join_style=2).exterior.coords]
 def box4(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 for c in CHAPEL_LAWNS: WALLS.append(dict(p=[[x, y - .08 if y > 13 else y + .08 if y < -13 else y] for x, y in c], t=.16, h=.10, mat="limestone", cap=.1))      # none along the walk: the wrapped hedge stands on the edge of the bricks (312, 316)
-for c in AVERY_BEDS + [box4(26.8, 43.3, 38.2, 60), box4(-38.7, 43.3, -26.6, 60)]: kerb(c)
+for c in AVERY_BEDS: kerb(c)
+for c in ([(26.8, 43.38), (38.12, 43.38), (38.12, 60)], [(-26.6, 43.38), (-38.62, 43.38), (-38.62, 60)]): WALLS.append(dict(p=[list(q) for q in c], t=.16, h=.10, mat="limestone", cap=.1))      # the lawns with the planes north of Low: only along the walks; on the north the turf meets the bricks, towards the bluestone stands a hedge (404, 416, 420, 424)
 for c in BEDS_E + BEDS_W:              # none along the raised walk beside Low, the seats, the foot of the great steps
     from shapely.ops import linemerge
     g = curved(c, .35).buffer(-.08).exterior.difference(unary_union([LOWPATH.buffer(.7), R(31, -4.9, 38.2, 4.9), R(-38.5, -4.9, -31, 4.9), R(-16.5, -60, 16.3, 0), R(-2, 31, 2, 36.2), Polygon([(20.3, 21.5), (21.5, 20.3), (25.4, 24.2), (24.2, 25.4)]).buffer(.2)])); g = linemerge(g) if g.geom_type == "MultiLineString" else g
     for l in (g.geoms if hasattr(g, "geoms") else [g]):
         if l.length > .6: WALLS.append(dict(p=[[round(x, 2), round(y, 2)] for x, y in l.coords], t=.16, h=.115, mat="limestone", cap=.1))
-WALLS.append(dict(p=[[56.8, -17.2], [43.48, -17.2], [43.48, -42.7], [69.4, -42.7], [69.4, -17.2], [58.95, -17.2]], t=.24, h=.09, mat="limestone", cap=.1))      # Buell's bed, open where the ramp to its north door leaves the walk
+WALLS.append(dict(p=[[56.8, -17.2], [43.48, -17.2], [43.48, -42.7], [69.4, -42.7], [69.4, -17.2], [58.95, -17.2]], t=.16, h=.10, mat="limestone", cap=.1))      # Buell's bed, open where the ramp to its north door leaves the walk
 kerb(box4(69.4, -43, 94.6, -16.6), .3, .07); WALLS.append(dict(p=[[52.98, -61.1], [52.98, -45.08], [85.32, -45.08], [85.32, -59.2]], t=.16, h=.09, mat="limestone", cap=.1)); WALLS.append(dict(p=[[86.78, -59.2], [86.78, -45.08], [96.9, -45.08]], t=.16, h=.09, mat="limestone", cap=.1)); kerb([(61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)]); kerb(box4(60.8, -13.6, 75, -9.6))
 
 # ---- clipped hedges: polyline, width, height ---------------------------------

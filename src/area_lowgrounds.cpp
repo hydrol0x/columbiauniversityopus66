@@ -47,7 +47,7 @@ void ironwork(World& w) {
     slope(w); flags(w); wellhead(w, -49.3f, -.2f); limpFlags(w); stands(w);
     for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.7f, 37.3f, 90}, {42.2f, 4.2f, 90}, {43.0f, -10.4f, 90}, {43.0f, -4.9f, 90}, {42.5f, 18.9f, 90}, {42.9f, -16.4f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
     slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f});
-    for (vec2 q : {vec2{70.4f, -62.9f}, vec2{76.4f, -63.0f}, vec2{90.6f, -63.7f}, vec2{94.5f, -62.8f}, vec2{94.5f, -63.6f}, vec2{98.2f, -62.6f}, vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}, vec2{52.4f, -70.5f}, vec2{52.4f, -72.4f}}) cover(w, q.x, q.y);
+    for (vec2 q : {vec2{70.4f, -62.9f}, vec2{76.4f, -63.0f}, vec2{90.6f, -63.7f}, vec2{94.5f, -62.8f}, vec2{94.5f, -63.6f}, vec2{98.2f, -62.6f}, vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}, vec2{52.6f, -72.7f}}) cover(w, q.x, q.y);
 }
 // blue-grey flags of the two courts before Uris, four by three feet, joints in line (372, 390, 396)
 void flags(World& w) {
