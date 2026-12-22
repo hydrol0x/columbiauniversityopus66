@@ -12,7 +12,7 @@ from ornaments import lobe, spiral_relief, strip, bracket, cartouche, leafring, 
 from columns import attic, shaft, arc
 import mexport as mx, mathutils
 L = lambda: mat("LIMESTONE")
-I = lambda: mat("IRON", (62, 64, 68))
+I = lambda: mat("IRON")
 def move(o, d): o.data.transform(mathutils.Matrix.Translation(d)); return o
 def scale(o, k): o.data.transform(mathutils.Matrix.Diagonal((k[0], k[1], k[2], 1))); return o
 
@@ -73,13 +73,13 @@ def spear(b, x, z, lod, y=0.):
         for s in (1, -1): b.tube([(x + s * .008, y, z - .235), (x + s * .036, y, z - .20), (x + s * .047, y, z - .165), (x + s * .036, y, z - .145), (x + s * .027, y, z - .160)], [.007, .008, .008, .007, .006], 5)
 def fence(lod):
     b = Build(); b.mat(I()); W = 2.48; n = 16; p = W / n; T = 2.56
-    for z, h in ((.09, .020), (T - .43, .020), (T - .295, .018)): b.box((-W / 2, -.024, z - h), (W / 2, .024, z + h))
+    for z, h in ((.09, .020), (T - .43, .024)): b.box((-W / 2, -.026, z - h), (W / 2, .026, z + h))
     for i in range(n):
         x = -W / 2 + p * (i + .5); b.box((x - .010, -.010, .02), (x + .010, .010, T - .22), "td")
         if lod == 2: b.box((x - .008, -.008, T - .24), (x + .008, .008, T - .02), "d")
-        else: spear(b, x, T, lod); b.box((x - .017, -.017, T - .375), (x + .017, .017, T - .345), ""); b.box((x - .015, -.015, T - .50), (x + .015, .015, T - .455), "")
-    x = -W / 2; b.box((x - .024, -.024, 0), (x + .024, .024, T - .16)); b.box((x - .05, -.05, 0), (x + .05, .05, .05)); b.box((x - .036, -.036, T - .20), (x + .036, .036, T - .14))
-    if lod < 2: b.tube([(x, .02, T * .62), (x, .30, T * .28), (x, .46, .02)], .013, 5); b.ball((x, 0, T - .09), .045, 10, 5)                       # stay behind each post
+        else: spear(b, x, T, lod); b.box((x - .018, -.018, T - .60), (x + .018, .018, T - .555), "")
+    x = -W / 2 + p * .5; b.box((x - .013, -.013, .0), (x + .013, .013, T - .45))
+    if lod < 2: b.tube([(x, .02, T * .52), (x, .22, T * .25), (x, .40, -.05)], .009, 5); b.box((x - .035, -.035, 0), (x + .035, .035, .07))            # stay behind one picket of each panel
     return b.obj("fence", 30)
 
 def gate(lod):

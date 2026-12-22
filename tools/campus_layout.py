@@ -48,7 +48,7 @@ def add(surf, zone, g, both=False):
 # ---- base terraces ----------------------------------------------------------
 UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)])
 add("brick", "upper", UPPER)
-PAVE = unary_union([R(-119.4, -62, -118.1, -14.35), R(-119.4, -14.35, -118.35, 17.8)])   # Broadway's pavement reaches Lewisohn's base and the fence before Earl
+PAVE = unary_union([R(-119.4, -61.9, -118.0, -14.45), R(-119.4, -14.45, -118.35, 17.8)])   # Broadway's pavement reaches Lewisohn's base and the fence before Earl
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
@@ -100,7 +100,7 @@ add("limestone", "upper", R(-26.3, 65, 27.5, 69.5))
 # west upper quad
 add("lawn", "upper", R(-84.7, 17.4, -44.4, 39.6)); add("lawn", "upper", R(-85, 41.2, -44.4, 58.2)); add("lawn", "upper", R(-85, 58, -53.6, 63))
 add("concrete", "upper", R(-85, 39.6, -44.4, 41.2)); add("concrete", "upper", R(-100, 14.6, -44, 16.6)); add("concrete", "upper", R(-88, -15.6, -44, -14.2))
-bed(-99, 45, -87.4, 63.2); bed(-99, 18.5, -87.6, 37); bed(-99.5, -42, -88.4, -16.5); bed(-100, -62, -86.4, -45, m="mulch")
+bed(-99, 45, -87.4, 63.2); bed(-99, 18.5, -87.6, 37); bed(-99.5, -35.6, -88.4, -16.5); bed(-100, -62, -86.4, -43.4, m="mulch")
 add("gravel", "upper", R(-84.5, -42, -45, -16.5)); add("gravel", "upper", R(-84.5, -59.6, -56.4, -44.6))
 bed(-50.5, -42.2, -44.8, -16.8)
 add("lawn", "earlw", R(-118.4, -14.4, -104.4, 17.8)); add("concrete", "earlw", R(-118.4, -.75, -114.4, 2.15)); add("brick", "earlt", R(-104.4, -16.9, -101.8, 17.8)); add("concrete", "earlt", R(-104.4, -8.6, -101.8, 10.2)); add("concrete", "upper", R(-101.8, -8.6, -99.4, 10.2)); add("lawn", "upper", R(-96, -13.5, -76.5, -8.5))
