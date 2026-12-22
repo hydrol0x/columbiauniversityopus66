@@ -2,7 +2,7 @@
 
 Crosswalks, stop bars and lane lines are where the leaf-off aerial has them (bars found by brightness profile, good to about 5 cm);
 the walking tour of December 2021 decides where the two differ: three broken lines on each side, the outer one along the parked cars."""
-from shapely.geometry import box
+from shapely.geometry import box, Polygon
 from shapely.ops import unary_union
 
 AREA = box(-164.5, -284.5, -117.5, 396.5)                       # every other marking in here is replaced
@@ -16,6 +16,9 @@ LEGS = [(-163.6, -157.4, -101.9, -95.9), (-163.6, -157.4, -113.2, -106.9), (-161
         (-162.3, -156.7, 206.2, 224.2), (-124.4, -118.2, 207.2, 225.2), (-124.4, -119.3, 296.0, 300.4), (-162.4, -156.1, 374.6, 387.0), (-123.0, -118.2, 374.4, 387.0)]
 PAVED = [(-284, -275), (-264.9, -252), (-210.5, -194), (-187, -180.3), (-142.3, -112), (-96, -87), (-7.7, 7.6), (50.8, 57.5), (65, 71.3), (129.8, 137.3), (144.5, 151.3), (199.8, 207), (224, 231.2), (289.8, 297), (304.5, 311.2), (367.5, 375), (386, 394)]
 BRICK = unary_union([box(-128, -120, -116.6, -62.2), box(-126, -2.9, -118.35, 4.9)])      # red herringbone by the gate and before Earl Hall
+# the ends of the median at W 116th Street reach further than the city's outline (aerial of 2024, tour at 10, 14 and 16 s)
+NOSES = unary_union([Polygon([(-143.85, -92), (-144.1, -94.1), (-143.3, -95.0), (-141.9, -95.5), (-139.8, -95.5), (-138.5, -95.0), (-137.75, -94.1), (-137.8, -92)]),
+                     Polygon([(-144.22, -114.2), (-144.22, -113.0), (-143.5, -112.1), (-142.1, -111.6), (-139.8, -111.6), (-138.4, -112.1), (-137.5, -113.0), (-137.45, -114.2)])])
 
 def shift(y): return -.45 + (y + 280) * (.9 / 480) if y < 200 else .45 + (y - 200) * .0035          # the whole street leans a little against the grid
 def kerbs(road, y):

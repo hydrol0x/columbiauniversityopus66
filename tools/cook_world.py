@@ -191,13 +191,13 @@ for surf, zone, g in reversed(C.S):
 streetcut = unary_union([s[2] for s in C.S if s[1] != "law"]).difference(C.PAVE).buffer(0)
 stairs = unary_union([box(*s["r"]) for s in C.STAIRS])
 layers = [(s, z, g.difference(stairs)) for s, z, g in layers]
-road_ = road.difference(streetcut)
+road_ = road.difference(streetcut).difference(BW.NOSES)
 curb = road_.buffer(.18, join_style=2).difference(road_).difference(streetcut).intersection(DET)
 walk_ = walk.difference(streetcut).difference(curb)
 rest = DET.difference(unary_union([road_, curb, walk_, streetcut, bf.buffer(-.3)]))
 river = box(-700, -760, -520, 700)
 parks_ = rest.intersection(parks)
-nose = parks_.intersection(BW.paved()); parks_ = parks_.difference(nose); walk_ = walk_.union(nose)          # the paved ends of Broadway's median
+nose = parks_.intersection(BW.paved()).union(rest.intersection(BW.NOSES)); parks_ = parks_.difference(nose); rest = rest.difference(nose); walk_ = walk_.union(nose)          # the paved ends of Broadway's median
 yard = rest.difference(parks_)
 # road interior details: crosswalks, lane lines and stop bars from OSM centre lines
 paint = []
@@ -328,6 +328,7 @@ for f in load("forestry_trees"):
     if streetcut.contains(Point(x, y)) or bf.contains(Point(x, y)) or road_.contains(Point(x, y)): continue
     d = float(p.get("dbh") or 6)
     if BW.AREA.contains(Point(x, y)) and (e := road_.distance(Point(x, y))) < 1: q = shapely.ops.nearest_points(road_, Point(x, y))[0]; x, y = q.x + (x - q.x) / max(e, 1e-3), q.y + (y - q.y) / max(e, 1e-3)      # the city's points west of Broadway stand on the kerb
+    if math.hypot(x + 142.71, y - 4.67) < .5: y += 1.9                  # stands behind the end wall by the Earl Hall crossing, not before it (2282 s)
     F["trees"].append([round(x, 2), round(y, 2), min(d, 60), sp_(p.get("genusspecies")), round(H(x, y) + .12, 2)])
 print("trees", n0, len(F["trees"]))
 for e in osm:

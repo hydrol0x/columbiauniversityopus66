@@ -78,9 +78,6 @@ blade_old_broadway
 blade_west_127th_street
 car_taxi
 bus_mta
-nyc_lamp2
-nyc_lamp_med
-nyc_mast
 sig_red
 sig_green
 sig_ped
