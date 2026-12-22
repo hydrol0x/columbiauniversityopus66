@@ -85,10 +85,6 @@ void main() {
         else if (vE.w > .02 && abs(gN.z) < .5 && mat != ASHLARM) {      // ashlar (the rock-faced sheet has joints of its own): courses of stones of different length; each is cut from its own place of the sheet
             ashlar = true; jq = vec2(dot(vP.xy, T.xy), vP.z); float ch = vE.w * 2.55, y = jq.y / ch - vE.y, row = floor(y), f = y - row, L = mat == TERRAC ? clamp(ch * 1.6, .42, .66) : clamp(ch * 2., min(1.05, ch * 3.), max(1.7, ch * 1.3)); vec2 e, id = stoneIn(jq.x / L + .5 * mod(row, 2.) + .16 * hash11(row * 3.1), row, e); e *= L; jd = vec2(e.x < e.y ? -e.x : e.y, f < .5 ? -f * ch : (1. - f) * ch); if (pale && mat != TERRAC) jw = vec2(.0036); vec2 h = hash22(id + 17.); tone = h.x; hue = h.y; bo = hash22(id + 5.);
         }
-#else
-        else if (mat == LIMEST && vE.w > .02 && vE.w < .1) { // column shafts built of drums: ex[3] = height of a drum in tenths of a metre; the joints are hairlines
-            ashlar = true; jq = vec2(0., vL.z); float dh = vE.w * 25.5, y = vL.z / dh + .6 + .1 * hash11(vI.z * 31.), row = floor(y), f = y - row; vec2 h = hash22(vec2(row, vI.z * 97.)); jd = vec2(1., f < .5 ? -f * dh : (1. - f) * dh); jw = vec2(.0012); tone = .5 + .25 * (h.x - .5); hue = .5 + .3 * (h.y - .5); bo = h;
-        }
 #endif
         st += bo;
         if (disp > 0. && dist < 45.) {                      // displacement: march the height field, refine by secant, then self-shadow toward the sun
