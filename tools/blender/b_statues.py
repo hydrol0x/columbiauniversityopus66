@@ -272,7 +272,15 @@ def marteleur(shot=None):
         else: b.rect([(.035, .20), (-.015, 1.27)], .42, .42)
         b.mat(brz).rect([(0, 1.27), (0, 1.355), (-.012, 1.366)], .385, .365, (0, -.02, 0)); lods.append([L[i], b.obj("block", 50)])
     ship2("marteleur", lods, (16, 45, 170), collide=True); return lods[0]
-ALL = {"scholars_lion": scholars_lion, "reclining_figure": reclining_figure, "marteleur": marteleur}
+# ---- Henry Moore, Three Way Piece: Points (form in statues.py) -----------------------------------------------------------------------------------
+def points_colour(P, N, A):
+    """bright verdigris on everything the rain reaches, nearly black bronze under the overhangs, the edge between them as sharp as in the film at 1149 s"""
+    up = N[:, 2]; n = fbm(P, 2.2, 4); v = fbm(P, (16, 16, 1.6), 2, 3); t = np.clip((up + .55 * (n - .5) + .05) / .42, 0, 1) * np.clip((P[:, 2] - 1.15) / .9 + .35, 0, 1); g = mix(rgb(112, 176, 168), rgb(150, 214, 200), (n - .3) * 2.2); d = mix(rgb(66, 58, 56), rgb(92, 76, 66), (n - .3) * 2.); d = mix(d, rgb(96, 142, 134), np.clip((v - .58) * 5, 0, .45) * np.clip(up + .75, 0, 1)); return mix(d, g, t)
+def three_way(shot=None):
+    import statues as st
+    reset(); GRIDS.clear(); MARK.clear(); MARK[1] = points_colour; plain = st.mat; st.mat = lambda name, c=(1, 1, 1): plain(name, c); S = st.points(); st.mat = plain; ship2("three_way_points", S.l, (22, 70, 1e9)); return S.l[0]
+
+ALL = {"scholars_lion": scholars_lion, "reclining_figure": reclining_figure, "marteleur": marteleur, "three_way_points": three_way}
 if __name__ == "__main__" and "--" in sys.argv:
     names, shot = args()
     for n in names or ALL: o = ALL[n](shot); shot and mx.preview(os.path.join(shot, n + '.png'), o, res=(700, 700), samples=16)
