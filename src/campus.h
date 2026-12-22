@@ -7,7 +7,7 @@
 // planting of an area) use `static Own reg({}, build);`. Nothing else has to be edited.
 #pragma once
 #include "world.h"
-struct Own { Own(std::initializer_list<int> bins, void (*fn)(World&), int order = 0); };      // order: 0 with the buildings, 1 after the street furniture (props already placed)
+struct Own { Own(std::initializer_list<int> bins, void (*fn)(World&), int order = 0); };      // order: 0 with the buildings, 1 after the street furniture (props already placed), 2 after the trees (their prototypes and the evergreens exist)
 bool owned(int bin);                 // some file has registered this BIN
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic ignored "-Wunused-function"
