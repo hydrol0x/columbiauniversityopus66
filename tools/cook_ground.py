@@ -228,12 +228,12 @@ def ivy():
     s = scan("ms_ground_037__stylized_15_grass", 8., 90, .9); w = K.a[..., None]; ao = K.ao((3, 8, 20), .55); c = s.c * .32 * (1 - w) + K.c * w; save(17, "ivy", Mat(c * (.30 + .70 * ao)[..., None], np.maximum(K.z, 0), .66 + .22 * (1 - K.a)), T, 34., mean=(.090, .130, .046), cav=.0, q=89, nq=89, n=K.normal(.75))
 def litter():
     """the bed of fallen plane leaves at 356 s of the video: nearly closed, small curled leaves in greyish browns, soil showing in the gaps"""
-    T = 1.4; mm = T * 1000 / N; s = scan("th_wood_chips", 14., 90, .9); s.c = desat(s.c, .55) * .5; rg = np.random.default_rng(18); K = Carpet(N, mm); d = wnoise(3, 71, 4, .6); pal = [(.46, .35, .29), (.38, .28, .24), (.55, .45, .38), (.31, .23, .21), (.50, .37, .28), (.60, .51, .43)]
+    T = 1.4; mm = T * 1000 / N; s = scan("th_wood_chips", 14., 90, .9); s.c = desat(s.c, .55) * .95; rg = np.random.default_rng(18); K = Carpet(N, mm); d = wnoise(3, 71, 4, .6); pal = [(.46, .35, .29), (.38, .28, .24), (.55, .45, .38), (.31, .23, .21), (.50, .37, .28), (.60, .51, .43)]
     one = lambda n, a, b, shape, z: lobed(rg, n, mm, rg.uniform(a, b), shape, np.array(pal[rg.integers(6)]) * rg.uniform(.85, 1.12), np.array(pal[rg.integers(2)]) * 1.1, z, rg.uniform(.45, .85), .3); sp = [one(256, 58, 88, PLANE, 15.) for _ in range(12)] + [one(192, 38, 60, OVAL, 11.) for _ in range(12)]
     for lv in range(6):
         for x, y in rg.random((520, 2)) * N:
             if rg.random() < .86 + .5 * d[int(y), int(x)]: K.put(sp[rg.integers(len(sp))], x, y, rg.random() * 6.283, rg.uniform(.7, 1.12), 3 + 4 * lv + rg.normal(0, 3), rg.normal(0, .30), rg.normal(0, .34), rg.uniform(.70, 1.22))
-    w = K.a * step(-1, 1.5, K.z - s.h * .5 + 2); W = w[..., None]; ao = K.ao((5, 14), .6); n = normals(s.h, mm, .7) * (1 - W) + K.normal(.75) * W; print("litter cover", round(float(w.mean()), 2)); save(18, "litter", Mat((s.c * (1 - W) + K.c * W) * (.35 + .65 * ao)[..., None], np.where(w > .5, np.percentile(K.z, 99) * (np.clip(K.z / np.percentile(K.z, 99), 0, 1.2) ** .6) * .5, s.h * .3), np.full((N, N), .9, F)), T, 26., mean=(.045, .0285, .0155), cav=.05, q=88, nq=88, n=n)
+    w = K.a * step(-1, 1.5, K.z - s.h * .5 + 2); W = w[..., None]; ao = K.ao((5, 14), .6); n = normals(s.h, mm, .7) * (1 - W) + K.normal(.75) * W; print("litter cover", round(float(w.mean()), 2)); save(18, "litter", Mat((s.c * (1 - W) + K.c * W) * (.46 + .54 * ao)[..., None], np.where(w > .5, np.percentile(K.z, 99) * (np.clip(K.z / np.percentile(K.z, 99), 0, 1.2) ** .6) * .5, s.h * .3), np.full((N, N), .9, F)), T, 26., mean=(.045, .0285, .0155), cav=.05, q=88, nq=88, n=n)
 def hedge():
     """clipped yew seen square on: shoots pointing up and outwards, cut to one face, dark gaps between"""
     T = .9; mm = T * 1000 / N; rg = np.random.default_rng(26); K = Carpet(N, mm); sp = [yewshoot(rg, 150, mm) for _ in range(16)]; d = wnoise(9, 94, 4, .6)
