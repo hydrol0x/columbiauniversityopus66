@@ -14,7 +14,7 @@ struct Camera { vec3 p{0, -60, 45}; float yaw = PI / 2, pitch = 0, fov = 62, rol
 struct FrameData { mat4 vp, invVP, prevVP, curVP, view, proj, shadow[4]; vec4 cam, res, sunDir, sunCol, sh[9], v0a, v0b, v1a, v1b, fog, fogCol, misc, misc2, cascade, jit, grid; };
 struct Occluder { static const int RINGS = 260; bool on = false; vec3 eye{0, 0, 0}; std::vector<float> h, hz; void build(const World& w); void look(vec3 eye); bool hidden(vec3 lo, vec3 hi) const; };
 struct Renderer {
-    int W = 0, H = 0, texSize = 2048, shadowSize = 2048; float scale = 1; int rw = 0, rh = 0; bool web = false, bc = true; int preset = 0; int frameNo = 0; int accum = -1; float instRange = 1, lodPx = 1; Occluder occ; bool occOn = true; bool ssrOn = true, aoOn = true; float expoBias = 0; int stats[4] = {0, 0, 0, 0};
+    int W = 0, H = 0, texSize = 2048, shadowSize = 2048; float scale = 1; int rw = 0, rh = 0; bool web = false, bc = true; int preset = 0; int frameNo = 0; int accum = -1; float instRange = 1, lodPx = 1; Occluder occ; bool occOn = true; int dayOn = -1 /* tour-day tents: 1 on, 0 off, -1 with the overcast light only */; bool showDay() const { return dayOn < 0 ? preset == 0 : dayOn > 0; } bool ssrOn = true, aoOn = true; float expoBias = 0; int stats[4] = {0, 0, 0, 0};
     bool init(World& w); void resize(int w, int h, float scale); void setPreset(int k); void frame(const Camera& cam, float dt, GLuint outFbo); void uploadWorld(World& w); void capture(std::vector<uint8_t>& rgb); void measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector<float>& z);
     void drawHud(const std::vector<float>& verts, int ow, int oh);           // x,y,u,v,r,g,b,a per vertex, pixels
     struct Tex { GLuint id = 0; int w = 0, h = 0; };

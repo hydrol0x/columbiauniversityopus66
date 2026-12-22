@@ -145,7 +145,7 @@ static float boxDist(vec3 e, vec3 lo, vec3 hi) { vec3 d{std::max(0.f, std::max(l
 void Renderer::select(const vec4 pl[6], vec3 eye, float bias, bool sh, float maxD) {
     stream.clear(); draws.clear(); int season = kPresets[preset].season;
     for (size_t k = 0; k < pg.size(); k++) {
-        auto& P = world->protos[k]; if (sh && !P.shadow) continue; if (P.foliage && P.name.rfind("leaf", 0) == 0 && !season) continue; std::vector<const Range*> by[3];
+        auto& P = world->protos[k]; if (sh && !P.shadow) continue; if ((P.day && !showDay()) || (P.eve && preset != 3)) continue; if (P.foliage && P.name.rfind("leaf", 0) == 0 && !season) continue; std::vector<const Range*> by[3];
         for (auto& r : pg[k].r) { float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = 0; while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) continue; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; if (!seen(pl, r.lo, r.hi, sh ? 4 : -1) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue; by[l].push_back(&r); }
         for (int l = 0; l < P.nlod; l++) if (!by[l].empty() && pg[k].count[l]) { Draw d{int(k), l, uint32_t(stream.size()), 0}; for (auto* r : by[l]) stream.insert(stream.end(), world->inst[k].begin() + r->first, world->inst[k].begin() + r->first + r->count); d.count = uint32_t(stream.size()) - d.first; draws.push_back(d); }
     }
@@ -186,7 +186,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h); }
     glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * 1.6f), 0); pass(pLum, fLumA[li ^ 1], 1, 1);
     glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
-    { Prog& p = pPost; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform3f(p.u("uGrade"), P.grade.x, P.grade.y, P.grade.z); glUniform4f(p.u("uPost"), P.expo + expoBias, P.lamps > 0 ? .05f : .018f, .22f, 1.20f); pass(p, outFbo, W, H); }
+    { Prog& p = pPost; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uGrade"), P.grade.x, P.grade.y, P.grade.z, preset == 0 ? .85f : preset == 3 ? .5f : .25f); glUniform4f(p.u("uPost"), P.expo + expoBias, P.lamps > 0 ? .05f : .018f, .22f, 1.20f); pass(p, outFbo, W, H); }
     lastVP = cur; haveLast = true; frameNo++;
 }
 void Renderer::drawHud(const std::vector<float>& v, int ow, int oh) {

@@ -54,7 +54,7 @@ void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
 // Vertex = offset * scale + (ax*hw, 0, ay*hh + cy*hw): "nine-slice" stretch that keeps frame widths constant.
 struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
 static_assert(sizeof(Inst) == 40, "instance layout");
-struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2; bool tree = false, foliage = false, shadow = true, collide = false; int nlod = 1; };
+struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */; int nlod = 1; };
 struct Light { vec3 p; float radius; vec3 color; float lumens; };
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
@@ -74,7 +74,7 @@ struct World {
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces;
-    std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
+    std::map<std::string, int> protoId; std::vector<vec3> colTri; std::vector<vec4> dayBox;            // extra collision triangles; ground rectangles closed while the tour-day things stand
     int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
     int addProto(Proto p) { int k = int(protos.size()); protoId[p.name] = k; protos.push_back(std::move(p)); inst.emplace_back(); return k; }
     void put(int id, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0);
