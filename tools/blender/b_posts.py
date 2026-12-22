@@ -1,7 +1,9 @@
 """Posts of the campus, measured in the film and in the aerial photograph's shadows.  blender -b --python tools/blender/b_posts.py -- OUTDIR [names]
 campus_lamp    5.10 m  College Walk and South Field: flanged foot, fluted casing 1.07 m high, collar, slim shaft, deep cup, ribbed glass acorn
 campus_lamp_b  4.20 m  Low, Butler, the upper campus: two stacked mouldings, one stout shaft, the same cup and glass
-campus_lamp_c  4.20 m  Uris and the Pupin plaza: vase foot, slim shaft, shallow dish
+campus_lamp_c  4.20 m  Uris and Schapiro: vase foot, slim shaft, shallow dish
+campus_lamp_bronze  4.1 m (globe at 3.20)  green standards of the chapel court, Schermerhorn, Philosophy
+plaza_lamp     3.75 m  the plaza before Pupin: square post, twin box lights
 chain_post 1.0 m, bike_post .92 m, phone_box (emergency telephone with its strobe, strapped to a pole of radius .057), camera_pole 3.4 m, arrow_stand 1.5 m, access_post 1.76 m, map_stand 2.05 m, lawn_light .62 m, cone_sign 1.56 m"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -207,11 +209,74 @@ def cone_sign():
             b.face([(-.11, 1.12), (.03, 1.12), (.03, 1.085), (.11, 1.14), (.03, 1.195), (.03, 1.16), (-.11, 1.16)], W, .0012)
     return b
 
+def plaza_lamp():
+    """twin box lights on a square dark bronze post, lamps of the plaza before Pupin (500, 508, 528 s and the shadows in the aerial: 3.75 m, 1.74 m across)"""
+    b = B(42); BZ = ("PAINT", (62, 56, 52)); H = 3.75; b.box((-.074, -.074, 0), (.074, .074, H - .04), BZ, .010); b.box((-.088, -.088, 0), (.088, .088, .05), BZ, .006)
+    b.box((-.24, -.035, H - .165), (.24, .035, H - .085), BZ, .004)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * .20, s * .87)); b.box((x0, -.205, H - .22), (x1, .205, H - .02), BZ, .014); b.box((x0 + .02, -.185, H - .025), (x1 - .02, .185, H), BZ, .010)
+        b.box((x0 + .05, -.165, H - .226), (x1 - .05, .165, H - .218), "GLOBE")
+        if L.Q == 0: b.box((x0 + .03, -.187, H - .230), (x0 + .05, .187, H - .216), BZ); b.box((x1 - .05, -.187, H - .230), (x1 - .03, .187, H - .216), BZ)
+    if L.Q == 0: b.box((-.045, -.078, .30), (.045, -.072, .52), BZ, .002)
+    return b
+
+def campus_lamp_bronze():
+    """green bronze standard with a round globe under a forked finial, by Schermerhorn, the chapel court, Philosophy and Butler's east door (810, 830, 840, 1604 s: middle of the globe 3.2 m, globe .42, foot .62, in all 4.1 m)"""
+    b = B(40); V = "VERDIGRIS"; G = ("VERDIGRIS", (150, 142, 124)); zg = 3.20; R = .21; K = .83; Q = .98
+    def P(l): return [(r * K, z * Q) for r, z in l]
+    b.lathe(P([(0, 0), (.400, 0), (.400, .055), (.380, .075), (.355, .135), (.335, .150), (.335, .163), (.25, .170)]), 8, V, exact=True, tol=.2)                                              # eight-sided plinth
+    b.lathe(P([(.320, .160), (.314, .185), (.290, .200), (.278, .235), (.252, .268), (.240, .275), (.244, .290), (.240, .306), (.205, .318), (.180, .335), (.150, .352), (.138, .372)]), 32, V)
+    def lobes(a, r, z): k = max(0, 1 - ((z / Q - .455) / .085) ** 2); return r - .017 * k * (1 - abs(cos(a * 6))) ** 1.5
+    b.lathe(P([(.138, .372), (.172, .385), (.200, .410), (.214, .440), (.215, .468), (.200, .500), (.172, .525), (.136, .540)]), 72, V, rf=lobes, exact=L.Q == 0, tol=2)         # swelling with twelve lobes
+    b.lathe(P([(.136, .540), (.110, .552), (.102, .575), (.100, .66), (.112, .672), (.118, .688), (.108, .700), (.104, .715), (.122, .728), (.126, .742), (.120, .756), (.098, .766), (.094, .79)]), 28, V)
+    b.lathe(P([(.094, .79), (.0945, 1.38), (.097, 1.385), (.097, 1.40), (.0935, 1.405), (.074, 2.63), (.081, 2.64), (.083, 2.655), (.076, 2.67), (.074, 2.69)]), 28, V, tol=.4)
+    b.lathe(P([(.074, 2.69), (.084, 2.72), (.096, 2.76), (.118, 2.80), (.150, 2.830), (.205, 2.846), (.222, 2.856), (.224, 2.874), (.214, 2.886), (.128, 2.892), (.118, 2.905), (.108, 2.95), (.112, 3.00), (.138, 3.04), (.146, 3.062), (.138, 3.075), (0, 3.075)]), 32, V)      # bell, flat dish, neck
+    if L.Q == 0:
+        for i in range(8):                                                                         # leaves of the bell
+            with b.at(rz=i * 45): b.tube([(r * K, 0, z * Q) for r, z in ((.080, 2.70), (.088, 2.745), (.108, 2.785), (.140, 2.810), (.150, 2.795))], 0, 4, V, flat=(.026, .007), tol=0)
+    b.lathe([(R * sin(a), zg - R * cos(a)) for a in [pi * (.16 + .84 * i / 20) for i in range(21)]], 36, "GLOBE", tol=.4)
+    zt = zg + R; b.lathe([(.118, zt - .040), (.124, zt - .034), (.124, zt - .006), (.112, zt + .002), (.08, zt + .014), (.04, zt + .03), (.022, zt + .045), (.019, zt + .075), (.034, zt + .088), (.040, zt + .105), (.034, zt + .122), (.016, zt + .135), (.012, zt + .15)], 24, G)      # cap and knob
+    b.lathe([(.012, zt + .15), (.011, zt + .40)], 10, G)
+    for i in range(3):                                                                             # fork of leaf-shaped blades, a pair of short ones below it
+        a = 2 * pi * i / 3 + .5; c, d = cos(a), sin(a); b.tube([(0, 0, zt + .36), (.022 * c, .022 * d, zt + .44), (.050 * c, .050 * d, zt + .53), (.064 * c, .064 * d, zt + .60), (.100 * c, .100 * d, zt + .69)], .0105, 6, G, tol=1)
+        if L.Q < 2: a += pi / 3; c, d = cos(a), sin(a); b.tube([(0, 0, zt + .25), (.022 * c, .022 * d, zt + .29), (.045 * c, .045 * d, zt + .31), (.052 * c, .052 * d, zt + .29)], .007, 5, G, tol=1)
+    return b
+
+def chain_bollard():
+    """short stout post on the pale kerb south of the chapel court (860, 864, 868 s: .68 m high, .12 thick)"""
+    b = B(45); b.lathe([(0, 0), (.060, 0), (.060, .655), (.056, .670), (.046, .679), (0, .681)], 22, I)
+    if L.Q == 0:
+        for s in (-1, 1): b.tube([(s * .068 + .015 * cos(a), 0, .575 + .017 * sin(a)) for a in [2 * pi * i / 10 for i in range(10)]], .0045, 5, I, closed=True)
+    return b
+
+def door_post():
+    """black pedestal with the blue push plate that opens a door (1760 to 1768 s, right of Butler's entrance)"""
+    b = B(42); H = 1.06; w = .105; b.box((-w, -.09, 0), (w, .09, H - .03), I, .008); b.box((-w - .006, -.096, H - .03), (w + .006, .096, H), I, .006); b.box((-.058, -.0955, H - .20), (.058, -.089, H - .085), ("SIGN", (34, 92, 186)), .002)
+    if L.Q < 2:
+        with b.at(-.016, -.0962, H - .118, rx=90): W = ("SIGN", (236, 242, 252)); b.face(arc(0, 0, .008, 0, 2 * pi, 12)[:-1], W, .001); b.tube([(0, -.012, .001), (.002, -.038, .001), (.022, -.040, .001), (.030, -.062, .001)], 0, 4, W, flat=(.006, .001), tol=0); b.tube([(-.002 + .024 * cos(a), -.046 + .024 * sin(a), .001) for a in [radians(118 + 235 * i / 12) for i in range(13)]], 0, 4, W, flat=(.005, .001), tol=0)
+    return b
+
+def pole_banner():
+    """cloth banner on two arms, fits an nyc_lamp; hangs on its -y side from 5.4 to 7.5 m (1638, 1640 s)"""
+    b = B(42); W = ("SIGN", (226, 230, 236)); D = ("SIGN", (84, 92, 106)); x0, x1 = -.94, -.12
+    with b.at(rz=90):
+        for z in (5.40, 7.52): b.rod((-.98, 0, z), (0, 0, z), .013, 8, "ALU"); b.lathe([(.082, z - .04), (.092, z - .04), (.092, z + .04), (.082, z + .04)], 12, "ALU")
+        b.box((x0, -.004, 5.42), (x1, .004, 7.50), W, .001)
+        for s in (0, 180):
+            with b.at((x0 + x1) / 2, 0, 0, rz=s):
+                with b.at(0, -.0045, 0, rx=90):
+                    b.face([(-.385, 5.80), (.385, 5.80), (.385, 7.46), (-.385, 7.46)], D, .0005)
+                    if L.Q < 2:
+                        with b.at(0, 5.56): b.text("COLUMBIA", .085, ("SIGN", (60, 100, 170)), z=.001, font="/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf")
+    return b
+
 TOP = lambda z, r=.42: {"look": (0, 0, z), "r": r, "d": (-.5, -1, -.05)}
 T = dict(
     campus_lamp=dict(fn=campus_lamp, dist=(16, 48, 420), views=[{"r": 2.7}, {"look": (0, 0, .65), "r": .78, "d": (-.5, -1, .25)}, TOP(4.72)]),
     campus_lamp_b=dict(fn=campus_lamp_b, dist=(16, 48, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.4)]),
     campus_lamp_c=dict(fn=campus_lamp_c, dist=(16, 48, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.4)]),
+    campus_lamp_bronze=dict(fn=campus_lamp_bronze, dist=(16, 48, 420), views=[{"r": 2.3}, {"look": (0, 0, .4), "r": .6, "d": (-.5, -1, .25)}, {"look": (0, 0, 3.4), "r": .85, "d": (-.5, -1, -.05)}]), chain_bollard=dict(fn=chain_bollard, dist=(9, 30, 200), views=[{}]), door_post=dict(fn=door_post, dist=(12, 40, 200), views=[{}]), pole_banner=dict(fn=pole_banner, dist=(25, 80, 300), collide=False, views=[{"look": (0, -.5, 6.4), "r": 1.4, "d": (-1, -.3, -.2)}]),
+    plaza_lamp=dict(fn=plaza_lamp, dist=(20, 70, 420), views=[{}, {"look": (0, 0, 3.5), "r": .9, "d": (-.5, -1, -.2)}]),
     chain_post=dict(fn=chain_post, dist=(9, 30, 220), views=[{}, {"look": (0, 0, .93), "r": .15}]),
     bike_post=dict(fn=bike_post, dist=(12, 40, 240), views=[{}, {"look": (0, 0, .1), "r": .22}]),
     phone_box=dict(fn=phone_box, dist=(14, 45, 260), collide=False, views=[{"r": .85}, {"look": (0, -.15, 1.08), "r": .42, "d": (-.5, -1, .1)}, {"look": (0, -.2, 2.0), "r": .25, "d": (-.7, -1, .1)}]),

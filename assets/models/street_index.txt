@@ -91,3 +91,8 @@ lawn_light
 tree_spot
 camera_tree
 phone_pole
+plaza_lamp
+campus_lamp_bronze
+chain_bollard
+door_post
+pole_banner
