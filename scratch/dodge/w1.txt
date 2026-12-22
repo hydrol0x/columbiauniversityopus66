@@ -1,0 +1,2 @@
+# name  x y yawDeg seconds run [expected metres walked]
+into_dodge_wall -80 -92 90 8 0 2.4

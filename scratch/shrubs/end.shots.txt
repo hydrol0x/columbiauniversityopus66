@@ -1,0 +1,33 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.4s
+no proto uc_bush
+no proto uc_bush
+no proto uc_bush
+no proto uc_bush
+no proto uc_bush
+no proto uc_bush
+street fronts: 181 buildings, 525k triangles
+streets: 2159 parked cars, 378 lamps, 43 junctions
+planting: 167 mulch rings
+broadway: 25108 static triangles
+south-west quad: 12k static triangles
+median: 77 shrubs
+broadway: 371 shrubs in the median
+lawns: 3134 fallen leaves
+trees: 4477 placed, 53k triangles per detailed tree, 2.5s
+winter: 139 lengths of film round the hedges
+hedges: 2344 lengths
+shrubs: 485 asked for by species
+world built in 9.8s
+static 3331336 tris, 5229700 verts, 1402 chunks; 1327 prototypes, 398624 instances, 1444 lights
+grass: 140470 m2 of lawn, 47618 triangles, 42091 m of edge, 589918 patches in 13577 blocks, 111170 covered cells, 3.71s
+occluder: 28 ha of solid building
+occluder 0.61s
+mirror map 0.28s
+gpu setup 25.5s (materials 12.5s)
+court_overcast: 0.3s, 286005 static + 919931 instanced tris, 188 draws
+uris_overcast: 0.3s, 709751 static + 1763985 instanced tris, 287 draws
+court_summer: 0.3s, 286005 static + 953543 instanced tris, 182 draws
+uris_clear: 0.3s, 709751 static + 2031489 instanced tris, 268 draws
+hedge_overcast: 0.2s, 497511 static + 3107302 instanced tris, 281 draws
+revson_summer: 0.2s, 657120 static + 1413474 instanced tris, 245 draws
+butler_clear: 0.2s, 1263653 static + 2747044 instanced tris, 466 draws

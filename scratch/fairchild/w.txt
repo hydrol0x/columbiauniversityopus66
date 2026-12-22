@@ -1,0 +1,5 @@
+fairchild_front      50.6 128 90 25 0
+fairchild_front_s    49.0 160 270 25 0
+fairchild_passage    44.8 130 270 20 0
+fairchild_to_doors   60 113 90 9 0
+fairchild_plaza_in   46.0 140 0 8 0

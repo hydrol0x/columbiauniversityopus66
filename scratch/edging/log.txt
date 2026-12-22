@@ -1,0 +1,52 @@
+edging: 4507 m of kerb (3905 stones), 2488 m of strip (2294 slabs), 149 m of border (4267 bricks), 286114 triangles, 0.16s
+steps: 343k triangles, laid block by block
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 200 buildings, 761k triangles
+streets: 377 lamps, 43 junctions
+planting: 183 mulch rings
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+vehicles: 2913 parked, 346 under way
+no proto dry_crab2
+median: 77 shrubs
+broadway: 368 shrubs in the median
+lawns: 3799 fallen leaves
+trees: 4382 placed, 55k triangles per detailed tree, 2.8s
+planting: 15032 drifts of leaves
+winter: 125 lengths of film round the hedges
+hedges: 2099 lengths
+shrubs: 1585 asked for by species
+borders: 828281 ground triangles, 164201 rims (482680 raw, 229.5 km), 168342 feet (209.3 km), 0.76 + 2.05 + 0.60s
+borders: 51075 small steps closed, 21643 had a face
+borders: 1007650 leaves, twigs and crumbs, 0.70s
+world built in 10.9s
+paving 0.08s
+corners: 688577 faces, 2066722 sides, 595881 outside edges
+corners 1.16s
+static 4915510 tris, 7638017 verts, 1402 chunks; 1929 prototypes, 1345760 instances, 1648 lights
+grass: 143037 m2 of lawn, 48580 triangles, 42837 m of edge, 600741 patches in 13813 blocks, 126584 covered cells, 0.87s
+borders: 329228 lines, 1374799 entries, at most 207 in a square (6903 left out), 35.5 MB, 0.14s
+occluder: 28 ha of solid building
+occluder 0.24s
+mirror map 0.11s
+gpu setup 8.8s (materials 3.3s)
+own: 38.8s, 1463791 static + 1998596 instanced tris, 522 draws
+cor: 24.9s, 1448667 static + 2297792 instanced tris, 283 draws
+tour:1290
+tour:1304
+tour:164
+tour:1332
+tour:1336
+tour:1700
+tour:1706
+tour:1850
+tour:402
+tour:432
+tour:522
+tour:1232
+tour:330
+tour:300
+tour:1214
+tour:1252
+tour:416
+tour:418

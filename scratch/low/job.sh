@@ -1,0 +1,1 @@
+. /tmp/claude-0/s/948675706019/scratchpad/low/e.sh; date; cmake -S . -B build >/dev/null && ninja -C build 2>&1 | tail -4; mkdir -p $L/r3; OCCMAP=$L/occ.ppm xvfb-run -a -s '-screen 0 1280x800x24' ./build/morningside --tex 512 --shots $L/v3.txt $L/r3 --size 1280 720 --frames 6 2>&1 | grep -v "^done" | tail -15; date

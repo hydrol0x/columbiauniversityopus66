@@ -1,0 +1,52 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.2s
+street fronts: 181 buildings, 525k triangles
+prop not available: tempietto
+streets: 378 lamps, 43 junctions
+planting: 165 mulch rings
+broadway: 25108 static triangles
+vehicles: 2925 parked, 358 under way
+south-west quad: 12k static triangles
+median: 165 shrubs
+broadway: 371 shrubs in the median
+trees: 4477 placed, 53k triangles per detailed tree, 0.8s
+winter: 141 lengths of film round the hedges
+world built in 3.0s
+static 3308554 tris, 5210112 verts, 1402 chunks; 1254 prototypes, 592822 instances, 1625 lights
+occluder: 28 ha of solid building
+occluder 0.20s
+mirror map 0.14s
+gpu setup 5.3s (materials 2.9s)
+f0010: 0.1s, 523054 static + 1100489 instanced tris, 211 draws
+f0014: 0.0s, 533784 static + 1113860 instanced tris, 207 draws
+f0016: 0.1s, 749398 static + 1395017 instanced tris, 281 draws
+f0960: 0.0s, 400060 static + 776130 instanced tris, 193 draws
+f0964: 0.0s, 542884 static + 925450 instanced tris, 211 draws
+f2184: 0.0s, 572839 static + 1680789 instanced tris, 277 draws
+f2226: 0.0s, 711757 static + 1977884 instanced tris, 256 draws
+f2232: 0.0s, 485987 static + 1730106 instanced tris, 249 draws
+f2240: 0.0s, 475603 static + 1455841 instanced tris, 236 draws
+f2282: 0.0s, 123493 static + 1680083 instanced tris, 95 draws
+f2310: 0.0s, 995658 static + 1709619 instanced tris, 315 draws
+f2312: 0.0s, 1074625 static + 2562738 instanced tris, 447 draws
+f2318: 0.0s, 933178 static + 2316160 instanced tris, 321 draws
+f2330: 0.0s, 559199 static + 1695575 instanced tris, 230 draws
+f2344: 0.0s, 909561 static + 1776647 instanced tris, 362 draws
+f2346: 0.1s, 452154 static + 1152418 instanced tris, 181 draws
+c_suv: 0.3s, 753304 static + 1724948 instanced tris, 237 draws
+c_suvf: 0.4s, 543147 static + 1561878 instanced tris, 215 draws
+c_hatch: 0.6s, 841592 static + 1906759 instanced tris, 338 draws
+c_sedan: 1.0s, 1201274 static + 2437067 instanced tris, 428 draws
+c_sedan_eve: 0.7s, 1201274 static + 2437067 instanced tris, 428 draws
+c_win: 0.2s, 1034954 static + 1698156 instanced tris, 292 draws
+c_lampf: 1.1s, 489061 static + 998262 instanced tris, 174 draws
+c_kitchen: 0.8s, 509818 static + 1696352 instanced tris, 192 draws
+c_food: 0.4s, 587093 static + 1341996 instanced tris, 182 draws
+c_van: 0.3s, 897916 static + 1618984 instanced tris, 336 draws
+c_bus: 0.3s, 755368 static + 1893155 instanced tris, 289 draws
+c_busf: 0.3s, 497943 static + 838611 instanced tris, 184 draws
+c_taxi: 0.2s, 520274 static + 861525 instanced tris, 186 draws
+c_amst: 0.2s, 522807 static + 653267 instanced tris, 172 draws
+c_114: 0.3s, 223374 static + 517033 instanced tris, 129 draws
+c_rsd: 0.3s, 352600 static + 1790603 instanced tris, 177 draws
+p2310: 0.2s, 995658 static + 1707862 instanced tris, 314 draws
+p2346: 0.2s, 452876 static + 1150904 instanced tris, 181 draws
