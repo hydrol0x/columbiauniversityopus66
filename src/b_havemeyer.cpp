@@ -7,6 +7,7 @@
 // South front: pavilion of 3 bays, pair of windows, pedimented centre behind a Tuscan porch, pair, pavilion. Ends: 3 + 1 + 3 bays, the one in stone.
 #include "campus.h"
 #include "hall1896.h"
+#include "copper.h"
 namespace hv {
 using namespace h96;
 const float X0 = -117.77f, X1 = -54.74f, Y0 = 73.95f, YN = 98.64f, ZF = 47.78f, LEN = X1 - X0, DEP = YN - Y0, XC = 31.515f;      // XC: axis of the south front from its west corner
@@ -201,12 +202,6 @@ void plinth(World& w) {                                                   // wat
     b.tint = {}; b.frame({0, 0, 0});
 }
 // ---- roof -------------------------------------------------------------------------------------------------------------------------
-void seams(MeshBuilder& b, vec3 a, vec3 c, vec3 d, vec3 e, float step) {  // standing seams on the slope a-c (eave) to e-d (top), quadrilateral or triangle
-    int n = std::max(1, int(length(c - a) / step)); vec3 u = (c - a) * (1.f / n); vec3 nn = normalize(cross(c - a, d - a)); if (nn.z < 0) nn = nn * -1.f; vec3 ax = normalize(c - a), up = normalize(cross(nn, ax)); if (up.z < 0) up = up * -1.f;
-    auto hit = [&](vec3 p, vec3 s, vec3 t) { vec3 q = t - s; float A = dot(q, ax), Bv = dot(q, up), C = dot(s - p, ax), D = dot(s - p, up); if (std::fabs(A) < 1e-4f) return -1.f; float k = -C / A; if (k < -.001f || k > 1.001f) return -1.f; return D + k * Bv; };
-    for (int k = 1; k < n; k++) { vec3 p = a + u * float(k); float t = 0; for (auto pr : {std::pair<vec3, vec3>{c, d}, {d, e}, {e, a}}) t = std::max(t, hit(p, pr.first, pr.second)); if (t < .3f) continue; vec3 q = p + up * t, h = nn * .045f, s = ax * .014f; b.quad(p - s, p - s + h, q - s + h, q - s, M_COPPER); b.quad(p + s + h, p + s, q + s, q + s + h, M_COPPER); b.quad(p - s + h, p + s + h, q + s + h, q - s + h, M_COPPER); }
-}
-void slope(MeshBuilder& b, vec3 a, vec3 c, vec3 d, vec3 e, float step = .56f) { vec3 n = cross(c - a, d - a); bool tri3 = length(e - d) < .01f; if (n.z < 0) { std::swap(a, c); std::swap(d, e); } if (tri3) b.tri(a, c, d, M_COPPER); else b.quad(a, c, d, e, M_COPPER); seams(b, a, c, d, e, step); }
 void stack(World& w, float x0, float y0, float x1, float y1, float zb, float zt) {      // plain rebuilt brick chimney
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = sp.brick; b.box({x0, y0, zb}, {x1, y1, zt - .16f}, M_BRICK_HALL, 16 | 32); b.box({x0 - .05f, y0 - .05f, zt - .55f}, {x1 + .05f, y1 + .05f, zt - .38f}, M_BRICK_HALL); b.tint = {186, 178, 170}; b.box({x0 - .07f, y0 - .07f, zt - .16f}, {x1 + .07f, y1 + .07f, zt}, M_CONCRETE); b.tint = {}; for (int k = 0; k < 3; k++) { float y = mixf(y0, y1, (k + .5f) / 3); b.box({(x0 + x1) / 2 - .35f, y - .5f, zt}, {(x0 + x1) / 2 + .35f, y + .5f, zt + .012f}, M_DARK, 16); }
 }

@@ -150,6 +150,7 @@ enum { CO_DENTIL = 1, CO_MOD = 2, CO_CREST = 4, CO_COPPER = 8 };
 void cornice(World& w, const Path& p, float zTop, float h, float proj, Mat m, Tint t, int flags, float modSpacing = .75f);
 void band(World& w, const Path& p, float z, float h, float proj, Mat m, Tint t);     // string course with a weathered top
 void entablature(World& w, const Path& p, float z, float h, float proj, Mat m, Tint t, int flags);
+inline float seam0(float a) { return .56f * std::ceil(a / .56f) - a; }     // to the next standing seam of a copper roof, a = place along the horizontal of the slope in the world: shaders/metal.glsl lays its sheets on the same grid
 void hipRoof(World& w, const Path& p, float z, float over, float in, float rise, Mat edge, Mat top, Tint te, Tint tt);
 void crestRow(World& w, const Path& p, float z, float spacing, float scale, const char* proto, Tint t, float out = 0);
 struct Portico { float xc = 0, spacing = 3; int n = 4; float zGround = 0, zFloor = 0, colH = 6, r = .4f, depth = 2, entH = 1.4f; const char* col = nullptr; int order = 1; bool flutes = true; const char* text = nullptr; int pediment = 0; float antae = 0; Mat m = M_LIMESTONE; Tint t{250, 244, 232}; bool steps = true; float protoH = 0; float scaleOf(const World&) const { return protoH > 0 ? colH / protoH : 1; } };

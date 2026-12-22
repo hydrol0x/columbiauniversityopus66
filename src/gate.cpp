@@ -136,11 +136,17 @@ void walkKerbs(World& w) {
 // The great stair before Low: thirteen steps, a landing, nine broad steps. Nosing line of the stair at y (metres above datum).
 static float nosing(float y) { const float P = 43.5f, L = 45.24f, T = 46.52f; if (y < -61.7f) return P; if (y < -57.2f) return mixf(P + .134f, L, (y + 61.7f) / 4.5f); if (y < -54.35f) return L; if (y < -48.91f) return mixf(L + .142f, T, (y + 54.35f) / 5.44f); return T; }
 void stepRails(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {255, 214, 150};
+    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {252, 226, 182};          // satin brass, dulled by weather (216 s in 4K)
     for (float x : {-17.5f, 16.5f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends
         const float y0 = s ? -54.5f : -61.85f, y1 = s ? -48.75f : -57.05f; const int n = 4; auto Z = [&](float y) { return nosing(clampf(y, s ? -54.34f : -61.69f, s ? -48.92f : -57.21f)) + .90f; };
-        for (int k = 0; k <= n; k++) for (float o : {-.11f, .11f}) { float y = mixf(y0 + .18f, y1 - .18f, float(k) / n) + (k ? o : 0); if (!k && o > 0) continue; m.tube({{x, y, nosing(y) - .30f}, {x, y, Z(y)}}, .017f, 7, M_ALU); }
-        m.tube({{x, y0 - .22f, Z(y0) - .10f}, {x, y0 - .10f, Z(y0) - .01f}, {x, y0 + .16f, Z(y0 + .16f)}, {x, y1 - .16f, Z(y1 - .16f)}, {x, y1 + .22f, Z(y1)}}, .025f, 8, M_ALU);
+        const int N = s ? 9 : 13; const float yb = s ? -54.35f : -61.7f, td = (s ? 5.44f : 4.5f) / N, rs = (s ? 1.28f : 1.74f) / N, zb = s ? 45.24f : 43.5f;
+        for (int t : s ? std::vector<int>{1, 3, 4, 6, 7, 9} : std::vector<int>{3, 5, 7, 8, 10, 12, 13}) {      // flat posts on square feet, a round neck under the rail; treads counted at 216 s on the lower flight
+            const float y = yb + td * (t - .5f), z = zb + rs * t, top = Z(y); m.box({x - .036f, y - .036f, z - .01f}, {x + .036f, y + .036f, z + .012f}, M_ALU, 16); m.box({x - .028f, y - .028f, z + .012f}, {x + .028f, y + .028f, z + .034f}, M_ALU, 16);
+            m.box({x - .021f, y - .013f, z + .034f}, {x + .021f, y + .013f, top - .085f}, M_ALU, 16); m.tube({{x, y, top - .086f}, {x, y, top - .076f}}, .013f, 8, M_ALU); m.tube({{x, y, top - .085f}, {x, y, top}}, .009f, 8, M_ALU); }
+        std::vector<vec3> R = {{x, y0 + (s ? 0 : .55f), 0}, {x, y1 - .10f, 0}, {x, y1 + .22f, 0}}; for (auto& r : R) r.z = Z(r.y); R[2].z = R[1].z;      // a flat cap with rounded edges and a shallow groove either side of its middle
+        const vec2 pr[12] = {{-.018f, -.012f}, {.018f, -.012f}, {.025f, -.004f}, {.025f, .004f}, {.019f, .012f}, {.010f, .013f}, {.008f, .011f}, {-.008f, .011f}, {-.010f, .013f}, {-.019f, .012f}, {-.025f, .004f}, {-.025f, -.004f}}; auto at = [&](int k, int q) { q %= 12; return R[k] + vec3{pr[q].x * 1.25f, 0, pr[q].y * 1.2f}; };
+        for (int k = 0; k < 2; k++) for (int q = 0; q < 12; q++) m.quad(at(k, q + 1), at(k, q), at(k + 1, q), at(k + 1, q + 1), M_ALU);
+        for (int k : {0, 2}) for (int q = 1; q < 11; q += 2) { vec3 a = at(k, 0), b1 = at(k, q), b2 = at(k, q + 1), b3 = at(k, q + 2); if (k) m.quad(a, b3, b2, b1, M_ALU); else m.quad(a, b1, b2, b3, M_ALU); }
         vec3 A{x, y0, Z(y0) - .9f}, B{x, y1, Z(y1) - .9f}, U{0, 0, 1}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
     // the sloping cheeks either side: pink granite, a raised panel on each length, stepping down with the flights
     const Mat G = M_LIMESTONE; const Tint T{255, 236, 224};
