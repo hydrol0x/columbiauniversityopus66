@@ -80,7 +80,8 @@ def acro_a(l):
     b.box((-w, .0, 0), (w, .30, .60)); return b.obj("aa", 45)
 def acro_b(l):
     """corner palmette of the octagon, bowed outward"""
-    b = new(); r = .62; k = (9, 7, 5)[l]
+    b = new(); r = .62; k = (9, 7, 0)[l]
+    a = np.radians(np.linspace(-6, 186, (37, 22, 12)[l])); q = np.linspace(0, 1, (5, 4, 3)[l]); R_ = (r - (.075 if l < 2 else .03)) * (1 - .12 * np.abs(np.cos(a)) ** 2); shell = np.stack([np.outer(q, np.cos(a) * R_), np.tile((-.03 - .20 * q ** 2.2)[:, None], (1, len(a))), .12 + np.outer(q, np.sin(a) * R_)], -1); b.grid(shell); b.grid(shell + [0, .09, 0], flip=True)      # solid shell behind the leaves
     for i in range(k):
         t = lerp(-95, 95, (i + .5) / k); g = math.radians(90 - t); L = r * (1 - .18 * abs(t) / 95); m = (6, 4, 3)[l]; q = np.linspace(0, 1, m); c = np.stack([math.cos(g) * L * (.12 + .88 * q), -.02 - .20 * q ** 2.2, .12 + math.sin(g) * L * (.12 + .88 * q)], 1); s = V(-math.sin(g), 0, math.cos(g)); wd = .13 * np.sin(np.clip(.15 + .75 * q, 0, 1) * PI) ** .7 + .01; f = V(0, -1, 0)
         F = np.stack([c - s * wd[:, None], c + f * .05, c + s * wd[:, None]], 1); b.grid(F); b.grid(F * [1, 1, 1] + [0, .06, 0], flip=True)
@@ -196,12 +197,12 @@ KINGS = [("· KING’S · COLLEGE · FOUNDED · IN · THE · PROVINCE · OF · N
 three = lambda f: [f(i) for i in range(3)]
 EGG = [(0, 0), (.02, 0), (.045, .02), (.075, .06), (.092, .11), (.098, .155), (.098, .19)]; LEAF = [(0, 0), (.02, .01), (.04, .06), (.055, .11), (.085, .15), (.09, .17)]; CYMA = [(0, 0), (.035, .012), (.055, .05), (.058, .11), (.075, .19), (.115, .27), (.155, .33), (.175, .385), (.175, .41)]
 M = {  # name: (levels of detail, switch distances, options)
-    "low_column": (lambda: [col.column("low_column", "ionic", 10.77, .60, .52, True, LIME, LIME, lod=i) for i in range(3)], (34, 118, 1e9), dict(ao=.8)),
+    "low_column": (lambda: [col.column("low_column", "ionic", 10.77, .60, .52, True, LIME, LIME, lod=i) for i in range(3)], (34, 130, 1e9), dict(ao=.8)),
     "low_egg": (lambda: strip("egg", 1.0, EGG, [(66, 6), (24, 3), (1, 2)], egg), (24, 60, 1e9), dict(ao=.12, ground=False, shadow=False)),
     "low_leaf": (lambda: strip("leaf", 1.0, LEAF, [(60, 6), (20, 3), (1, 2)], leaf), (24, 60, 1e9), dict(ao=.12, ground=False, shadow=False)),
     "low_cyma": (lambda: strip("cyma", 1.42, CYMA, [(116, 17), (44, 8), (1, 3)], anthemion), (27, 85, 1e9), dict(ao=.2, ground=False, shadow=False)),
-    "low_crest_a": (crest_a, (30, 85, 1e9), dict(ao=.5)), "low_crest_b": (lambda: three(crest_b), (34, 95, 1e9), dict(ao=.4)), "low_acro_a": (lambda: three(acro_a), (30, 85, 1e9), dict(ao=.5)), "low_acro_b": (lambda: three(acro_b), (34, 95, 1e9), dict(ao=.4)),
-    "low_octfrieze": (lambda: three(oct_frieze), (30, 85, 1e9), dict(ao=.2, ground=False, shadow=False)), "low_key": (lambda: three(keyscroll), (40, 110, 1e9), dict(ao=.4, ground=False)), "low_console": (lambda: three(console), (22, 70, 1e9), dict(ao=.4, ground=False)),
+    "low_crest_a": (crest_a, (32, 140, 1e9), dict(ao=.5)), "low_crest_b": (lambda: three(crest_b), (45, 170, 1e9), dict(ao=.4)), "low_acro_a": (lambda: three(acro_a), (40, 150, 1e9), dict(ao=.5)), "low_acro_b": (lambda: three(acro_b), (45, 170, 1e9), dict(ao=.4)),
+    "low_octfrieze": (lambda: three(oct_frieze), (40, 130, 1e9), dict(ao=.2, ground=False, shadow=False)), "low_key": (lambda: three(keyscroll), (40, 110, 1e9), dict(ao=.4, ground=False)), "low_console": (lambda: three(console), (22, 70, 1e9), dict(ao=.4, ground=False)),
     "low_door": (lambda: three(door), (30, 90, 1e9), dict(ao=.3)), "low_doorcase": (lambda: three(doorcase), (30, 90, 1e9), dict(ao=.4)), "low_grille": (lambda: three(grille), (40, 110, 1e9), dict(ao=.3, ground=False)), "low_sconce": (lambda: three(sconce), (26, 80, 1e9), dict(ao=.3, ground=False)), "low_urn": (lambda: three(urn), (17, 55, 1e9), dict(ao=.7)),
     "low_txt_attic": (lambda: [text(KINGS, 2), text(KINGS, 0)], (45, 190, 1e9), dict(ao=0, shadow=False)), "low_txt_frieze": (lambda: [text([("THE · LIBRARY · OF · COLUMBIA · UNIVERSITY", .50, 14.1, 0)], r) for r in (4, 1)], (45, 400, 1e9), dict(ao=0, shadow=False)),
     "low_txt_date1": (lambda: [text([("MDCCLIV", .34, 1.84, 0)], 3)], (300, 1e9, 1e9), dict(ao=0, shadow=False)), "low_txt_date2": (lambda: [text([("MDCCCXCVII", .34, 2.0, 0)], 3)], (300, 1e9, 1e9), dict(ao=0, shadow=False)),
