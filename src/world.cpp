@@ -7,9 +7,9 @@ const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
     {M_BRICK_HALL, 1.02f, 1, 0, 1, .74f, .84f, 1.06f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .40f, .80f, 1.10f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
-    {M_LIMESTONE, 3.2f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.3f, 1, 0, 1, .78f, .90f, 1.0f, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, .80f, 1.30f, 1.50f, 9}, {M_HERRINGBONE, 1.5026f, 1, 0, 1.f, .93f, 1.12f, 1.62f, 9}, {M_HEX, 1.4245f, 1, 0, 1.f, .882f, .864f, .824f, 9},
-    {M_ASPHALT, 2.6f, 1, 0, 1, 1.25f, 1.25f, 1.26f, 9}, {M_SIDEWALK, 2.2f, 1, 0, 1, 1.05f, 1.08f, 1.12f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .88f, .90f, 1}, {M_SLATE, 3.f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 1},
-    {M_BARK_PLANE, 1.3f, 1, 0, 1, .56f, .58f, .66f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 1.15f, 1.1f, 1.1f, 0}, {M_BARK_SMOOTH, 1.0f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
+    {M_LIMESTONE, 3.2f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.3f, 1, 0, 1, .78f, .90f, 1.0f, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, .80f, 1.30f, 1.50f, 9}, {M_HERRINGBONE, 1.5026f, 1, 0, 1.f, .93f, 1.12f, 1.62f, 9}, {M_HEX, 1.4245f, 1, 0, 1.f, .84f, .84f, .79f, 9},
+    {M_ASPHALT, 2.6f, 1, 0, 1, 1.05f, .97f, .90f, 9}, {M_SIDEWALK, 2.2f, 1, 0, 1, 1.31f, 1.27f, 1.25f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .88f, .90f, 1}, {M_SLATE, 3.f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 1},
+    {M_BARK_PLANE, 1.3f, 1, 0, 1, .56f, .58f, .66f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 1.35f, 1.42f, 1.42f, 0}, {M_BARK_SMOOTH, 1.0f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.22f, 1.25f, 1.45f, 7}, {M_IVY, 1.5f, 1, 0, 1.f, 3.85f, 2.75f, 4.6f, 7}, {M_LITTER, 1.4f, 1, 0, 1, 1.7f, 1.7f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
     {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.4f, 1.4f, 1.45f, 1}, {M_ASHLAR, 4.6f, 1, 0, 1, 1.1f, 1.15f, 1.25f, 1}, {M_CONCRETE, 3.f, 1, 0, 1, 1.05f, 1.07f, 1.1f, 9}, {M_WOOD, 1.6f, 1, 0, 1, 1.1f, 1.1f, 1.1f, 0}, {M_TERRACOTTA, 3.f, .8f, 0, 1, 1, 1, 1, 1},
     /* IRON */ {M_PAINT, 1.f, -.48f, 0, .8f, .018f, .019f, .020f, 0}, /* BRONZE */ {M_CONCRETE, 1.2f, -.42f, 1, .7f, 1.05f, .70f, .38f, 0}, /* VERDIGRIS */ {M_COPPER, 1.4f, -.62f, 0, 1.3f, .80f, .82f, .78f, 1},
@@ -19,7 +19,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* LEAF */ {M_PAINT, 1.f, -.62f, 0, 0, 1, 1, 1, 16}, /* FABRIC */ {M_PAINT, .8f, -.9f, 0, .5f, .9f, .9f, .9f, 0}, /* ROADPAINT */ {M_PAINT, 2.f, -.6f, 0, .6f, .68f, .68f, .66f, 8}, /* SIGN */ {M_PAINT, 1.f, -.5f, 0, 0, 1, 1, 1, 16},
     /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.5026f, 1, 0, 1, 1.0f, 3.0f, 3.8f, 9}, /* BLUESTONE */ {M_SIDEWALK, 1.7f, .9f, 0, 1, .52f, .60f, .72f, 9},
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
-    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 2.8f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9}, /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.8f, 2.2f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .9f, .9f, .9f, 0},
+    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 2.8f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9}, /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.65f, 2.25f, 3.3f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.013f, .012f, .012f, .012f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .022f, .014f, .024f, .008f, .018f, .055f, .026f, .014f, .0f, .055f, .030f, .0f, .0f, .0f, .042f};
