@@ -7,7 +7,7 @@
 namespace {
 const float X0 = -117.8f, X1 = -55.04f, Y0 = -88.85f, Y1 = -71.5f, L = X1 - X0, D = Y1 - Y0;
 const float ZBELT = 46.06f, ZPED = 48.10f, ZSTR = 59.55f, ZCOR = 67.10f, ZEAVE = 68.50f;
-const Tint ST{228, 220, 212}, STD{204, 195, 188}, STX{142, 134, 128}, GRB{255, 226, 206}, BK{255, 250, 236}, SA{150, 152, 142}, SAL{196, 194, 184}, DK{40, 40, 38}, CU{250, 226, 204}, NOIR{30, 28, 27};
+const Tint ST{228, 220, 212}, STD{204, 195, 188}, STX{142, 134, 128}, GRB{255, 226, 206}, BK{255, 250, 236}, SA{150, 152, 142}, SAL{196, 194, 184}, DK{40, 40, 38}, CU{255, 234, 234}, NOIR{30, 28, 27};
 const float BAY[13] = {-27.35f, -23.05f, -18.75f, -14.45f, -9.45f, -4.72f, 0, 4.72f, 9.45f, 14.45f, 18.75f, 23.05f, 27.35f}, COL[6] = {-11.82f, -7.08f, -2.36f, 2.36f, 7.08f, 11.82f};
 const float CEN = 12.58f, CFWD = .55f, CREC = .60f, COLY = .20f;      // half width of the stone centre, its base in front of the wings, its wall behind them, column axis
 // ---- parts ---------------------------------------------------------------------------
