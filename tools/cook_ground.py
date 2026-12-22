@@ -151,13 +151,33 @@ def sidewalk():
 # ---- bark ---------------------------------------------------------------------------------------------------------------
 def desat(c, k): g = lum(c)[..., None]; return g + (c - g) * k
 def bark_plane():
-    """London plane: pale olive and cream plates"""
-    a = scan("acg_bark_009", 9., 420, .7); a.c = desat(a.c, .8); save(13, "bark_plane", a.upright(), 1.3, 12., nk=.8, cav=.25, q=88, nq=88)
+    """London plane, limbs and upper trunk: cream where a plate has just come off, olive where it did last year, grey-brown where the old plates still hang on. The scan lies on its side; upright its plates run up the trunk
+    as in the footage (348 s). The height channel holds the age of each plate instead of a height (too thin to march): gbuffer.frag lets old bark creep over the foot of a trunk plate by plate with it."""
+    a = scan("acg_bark_009", 1.6, 620, .45).turn(1); L = lum(lin(np.clip(a.c, 0, 1))); flat = cv2.bilateralFilter(cv2.medianBlur(np.clip(L / L.mean() * .4, 0, 1), 5), 15, .10, 7); flat = cv2.medianBlur(flat, 5); age = 1 - step(.17, .62, flat)      # 0 fresh, 1 old
+    ramp = np.array([(.560, .500, .365), (.405, .375, .262), (.250, .228, .165), (.132, .110, .083)], F); t = np.clip(age * 3, 0, 2.999); k = t.astype(int); f = (t - k)[..., None]; c = ramp[k] * (1 - f) + ramp[k + 1] * f; d = np.clip(cv2.GaussianBlur(L, (0, 0), .8) / np.maximum(blurw(L, 14), .02), .5, 1.6)
+    c = c * (d ** .8)[..., None] * (1 + .035 * wnoise(7, 131, 4, .6))[..., None]; m = Mat(srgb(c), a.h + 1.5 * age, .74 + .14 * age); save(13, "bark_plane", m, 1.2, 6., mean=c.reshape(-1, 3).mean(0), nk=1., cav=.10, q=91, nq=89); cv2.imwrite(f"{OUT}/13_bark_plane_h.jpg", (age * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 94])
+def upright_run(m, k, lean, seed):
+    """a bark scan laid k times over the sheet and sheared by lean (tangent, positive when its ridges lean to the right going up), so that they stand upright; the sheet closes again over a band where one run hands over to the next along its ridges"""
+    n = N // k; t = tile(m.scaled(n), N); rg = np.random.default_rng(seed); t = t.roll(int(rg.integers(N)), int(rg.integers(N))); band = 420; W = N + band; y = np.arange(W)
+    f = lambda q: np.stack([np.roll(q[i % N], int(round(lean * i)), 0) for i in range(W)]); c, h, r = f(t.c), f(t.h), f(t.r); w = np.clip((y[:band] + .5) / band, 0, 1)[:, None]; d = h[:band] - h[N:]; w = step(.38, .62, w + 4 * w * (1 - w) * (.22 * wnoise(24, seed + 7, 3, .6)[:band] + .12 * d / (d.std() + 1e-6))); w3 = w[..., None]
+    o = [c[:N].copy(), h[:N].copy(), r[:N].copy()]; o[0][:band] = c[:band] * w3 + c[N:] * (1 - w3); o[1][:band] = h[:band] * w + h[N:] * (1 - w); o[2][:band] = r[:band] * w + r[N:] * (1 - w); return Mat(*o)
+def graft(ms, seed, cells=(3, 1), soft=1.2, lead=5.):
+    """weave for bark: nothing is turned, and the pieces are long upright strips, handing over where their heights cross"""
+    W = []; r = np.random.default_rng(seed)
+    for k, m in enumerate(ms): g = np.pad(r.standard_normal((cells[1] * 2, cells[0] * 2)).astype(F), 3, mode="wrap"); g = cv2.resize(g, None, fx=N / cells[0] / 2, fy=N / cells[1] / 2, interpolation=cv2.INTER_CUBIC); y, x = int(3 * N / cells[1] / 2), int(3 * N / cells[0] / 2); W.append(m.h + lead * (g[y:y + N, x:x + N] + .35 * wnoise(9, seed * 7 + k, 3, .6)))
+    W = np.stack(W); W = np.exp((W - W.max(0)) / soft); W /= W.sum(0); f = lambda a: sum(w[..., None] * q if q.ndim == 3 else w * q for w, q in zip(W, a)); return Mat(f([m.c for m in ms]), f([m.h for m in ms]), f([m.r for m in ms]))
+def mirror(m): return Mat(*(q[:, ::-1].copy() for q in (m.c, m.h, m.r)))
 def bark_rough():
-    """long broken ridges: elm, oak, locust"""
-    a = scan("acg_bark_007", 17., 300, .8); a.c = desat(a.c, .8); save(14, "bark_rough", a.upright(), 1.1, 24., nk=.6, cav=.40, q=88, nq=88)
+    """elm, oak, locust: long upright ridges 3 to 5 cm apart, broken by short cross cracks, as on the elms of College Walk at 38, 46 and 2120 s; brown-grey in the furrows, greyer on the worn ridges"""
+    def rd(n, relief, k): a = scan(n, relief, 260, .75); g = lum(a.c); g = g / g.mean(); a.c = np.array([.60, .575, .53], F) * ((g ** .9)[..., None]) * (1 + .08 * (a.c / np.maximum(lum(a.c)[..., None], .02) - 1)); return a
+    a = rd("st_tree_bark_011", 16., 2); b = rd("st_bark_012", 13., 2); m = graft([upright_run(a, 2, .185, 1), upright_run(mirror(a), 2, -.185, 2), upright_run(b, 1, -.157, 3), upright_run(mirror(b), 1, .157, 4)], 5); t = step(2., 15., m.h - np.percentile(m.h, 5)); m.c = m.c * (np.array([1.06, .97, .86], F) * (1 - t[..., None]) + np.array([1., .995, .97], F) * t[..., None])
+    save(14, "bark_rough", m, 1.2, 22., mean=(.285, .262, .222), nk=.75, cav=.30, q=88, nq=88, rough=.88)
 def bark_smooth():
-    a = scan("acg_bark_006", 4., 200, .8); a.c = desat(a.c, .28); save(15, "bark_smooth", a.upright(), 1.0, 8., nk=.55, cav=.30, q=88, nq=88)
+    """cherry, magnolia, hornbeam: tight satin skin, grey, with rows of short level pores, faint rings and here and there a grown-out crack"""
+    def rd(n, relief, sat, even): a = scan(n, relief, even, .8); g = lum(a.c); a.c = (g / g.mean())[..., None] * (1 + sat * (a.c / np.maximum(g[..., None], .02) - 1)); a.c = a.c / a.c.reshape(-1, 3).mean(0) * np.array([.52, .485, .445], F); return a
+    a = rd("th_sakura_bark", 2.2, .28, 200); b = rd("acg_bark_010", 2.0, .05, 200); b.c = .55 * b.c + .45 * b.c.reshape(-1, 3).mean(0); m = graft([upright_run(a, 2, 0, 11), upright_run(mirror(a), 2, 0, 12), upright_run(b, 1, 0, 13), upright_run(mirror(b), 1, 0, 14)], 15, (2, 2), .5, 2.)
+    save(15, "bark_smooth", m, 1.2, 4., mean=(.170, .155, .136), nk=.9, cav=.12, q=89, nq=89, rough=.66)
+
 # ---- planting -------------------------------------------------------------------------------------------------------------
 class Carpet:
     """leaves laid over each other: colour, height (mm), slopes and cover, on a canvas that wraps round (or not)"""
