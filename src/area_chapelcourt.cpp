@@ -2,6 +2,7 @@
 // with the raised Avery-Fayerweather court. Levels and bay spacings were measured on the reference walk-through against
 // cameras fitted to the surveyed outlines (video seconds 288-336, 744-860, 900-928, 1208-1228).
 #include "world.h"
+bool owned(int bin);                                   // campus.h
 namespace {
 const Tint LS{243, 234, 217}, LSD{222, 211, 192}, LSG{214, 208, 192}, W0{255, 255, 255}, SASHD{34, 38, 36}, SASHW{205, 202, 190}, SASHG{62, 74, 70}, BR{232, 218, 218}, MARB{222, 206, 186};
 const Mat L = M_LIMESTONE, B = M_BRICK_HALL;
@@ -155,6 +156,7 @@ void tierHall(World& w, int bin, const Path& P, const Tier& t, const std::vector
 }
 std::vector<Bay> mirror(std::vector<Bay> c, const std::vector<Bay>& r) { std::vector<Bay> o; for (size_t k = r.size(); k-- > 0;) o.push_back({-r[k].x1, -r[k].x0, r[k].t}); for (auto& b : c) o.push_back(b); for (auto& b : r) o.push_back(b); return o; }
 void philosophy(World& w) {
+    if (owned(1084458)) return;                                           // src/b_philosophy.cpp
     const Tier t{38.6f, 47.45f, 47.8f, 54.45f, 54.95f, 58.1f, 59.95f, 60.15f, 63.6f, 64.3f, 66.3f, 67.7f, true}; Path P = rectPath(100.3f, -62.9f, 117.8f, -17.3f);
     auto lng = mirror({{-3.9f, 3.9f, 'e'}}, {{3.9f, 10.0f, 'p'}, {10.0f, 13.5f, 's'}, {13.5f, 18.6f, 'a'}, {18.6f, 22.8f, 's'}}), sh = mirror({{-2.7f, 2.7f, 'a'}}, {{2.7f, 8.75f, 's'}}); auto lngE = lng; for (auto& b : lngE) if (b.t == 'e') b.t = 'p';
     std::vector<vec3> pl{{3.9f, .55f, 0}, {10.0f, .8f, 13}, {13.5f, .5f, 0}, {18.6f, .5f, 0}, {22.1f, .72f, 13}}, ps{{2.7f, .5f, 0}, {8.0f, .8f, 13}}; tierHall(w, 1084458, P, t, {sh, lngE, sh, lng}, {ps, pl, ps, pl}); hipRoof(w, P, t.E + .1f, .6f, 7.6f, 4.2f, M_COPPER, M_COPPER, W0, W0); for (float y : {-55.f, -40.f, -25.f}) chimney(w, 109, y, 69, 74.6f, .55f, 1.2f);
