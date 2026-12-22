@@ -173,7 +173,7 @@ void buildGround(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_MULCH}, {"gravel", M_GRAVEL},
         {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"flagstone", M_ASPHALT}, {"panel", M_CONCRETE}, {"plaza", M_ASPHALT}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}, {"courtbrick", M_BRICK_HALL}, {"palestone", M_JURA}, {"deckbrick", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}, {"leafbed", M_LEAFBED}, {"litter", M_LITTER}};
-    std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge;
+    struct Edge { int n = 0; Mat me{}, mf{}; std::pair<vec3, vec3> e, f; }; std::unordered_map<uint64_t, Edge> edge;
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0) continue;      // drawn by area_riverside.cpp
@@ -181,10 +181,10 @@ void buildGround(World& w) {
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; if (kv.first == "ivy") b.tint = {146, 142, 146}; const Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
             m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
-            uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
+            uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); const bool cw = n.z < 0; if (cw) n = -n;
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
-            if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; e.first++; e.second = {A, B}; }
+            if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; e.n++; (e.n == 1 ? e.me : e.mf) = m; (e.n == 1 ? e.e : e.f) = cw ? std::make_pair(B, A) : std::make_pair(A, B); }
         }
     }
     b.tint = {};
@@ -192,7 +192,14 @@ void buildGround(World& w) {
     // terrace skirts: any campus paving edge standing above what lies just outside it becomes a stone face
     b.tint = {235, 232, 226};
     for (auto& e : edge) {
-        if (e.second.first != 1) continue; vec3 A = e.second.second.first, B = e.second.second.second; vec2 d = normalize(vec2{B.x - A.x, B.y - A.y}), o{d.y, -d.x}; float L = length(B - A); if (L < .01f) continue; int n = std::max(1, int(L / 2.5f));
+        const Edge& E = e.second; if (E.n > 2) continue; vec3 A = E.e.first, B = E.e.second;
+        // two surfaces that meet along the same line at different heights: the riser belongs to the higher one
+        if (E.n == 2) {
+            vec3 C = E.f.first, D = E.f.second; if (std::hypot(C.x - A.x, C.y - A.y) + std::hypot(D.x - B.x, D.y - B.y) > .03f) std::swap(C, D); Mat um = E.me; if (std::fabs(A.z - C.z) < .035f && std::fabs(B.z - D.z) < .035f) continue;
+            if (A.z + B.z < C.z + D.z) { um = E.mf; A = E.f.first; B = E.f.second; C = E.e.first; D = E.e.second; if (std::hypot(C.x - A.x, C.y - A.y) + std::hypot(D.x - B.x, D.y - B.y) > .03f) std::swap(C, D); }
+            if (std::max(A.z - C.z, B.z - D.z) < 14) b.quad({A.x, A.y, std::min(A.z, C.z) - .02f}, {B.x, B.y, std::min(B.z, D.z) - .02f}, B, A, um == M_CONCRETE ? M_CONCRETE : M_GRANITE); continue;
+        }
+        vec2 d = normalize(vec2{B.x - A.x, B.y - A.y}), o{d.y, -d.x}; float L = length(B - A); if (L < .01f) continue; int n = std::max(1, int(L / 2.5f));
         for (int i = 0; i < n; i++) {
             vec3 a = mix(A, B, float(i) / n), c = mix(A, B, float(i + 1) / n); float e0 = std::min(.03f, L * .2f); vec2 pa{a.x + o.x * .06f + d.x * e0, a.y + o.y * .06f + d.y * e0}, pc{c.x + o.x * .06f - d.x * e0, c.y + o.y * .06f - d.y * e0};
             float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 148.7f && a.y > -71.5f && a.y < -12.9f) continue; if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue;
