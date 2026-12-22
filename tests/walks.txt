@@ -15,3 +15,7 @@ law_stairs           104 -68.7 0 20 0
 tree_trunk           -101 -99 0 12 0
 fall_off_nothing     300 -300 45 20 1
 subway_down -124.27 -92 90 4.5 0 8
+court_and_gate 86.3 62 270 26 0
+kent_ramp 106.5 -66.5 180 9 0
+low_east_walk 40.5 -30 90 40 0
+chapel_side_walk 74 14.8 180 18 0

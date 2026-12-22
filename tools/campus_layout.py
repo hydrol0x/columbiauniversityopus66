@@ -118,13 +118,13 @@ for x in (-94, -80, -73.6, -55, -99.7): add("granite", "upper", R(x - .55, 63.4,
 CHAPEL_LAWNS = [[(43.4, 3.6), (56.3, 3.6), (56.3, 8), (59.2, 8), (59.2, 13.6), (43.4, 13.6)], [(43.4, -13.6), (59.2, -13.6), (59.2, -7.8), (56.3, -7.8), (56.3, -3.6), (43.4, -3.6)]]
 for c in CHAPEL_LAWNS: add("lawn", "upper", Polygon(c))
 bed(60.8, -13.6, 75, -9.6)
-add("concrete", "upper", R(43, 13.9, 61, 15.5)); add("concrete", "upper", R(59.5, 8.2, 61, 15)); add("concrete", "upper", R(54, -16.7, 100.4, -13.8)); add("concrete", "upper", R(76, -15, 80.5, -9.5))
+add("concrete", "upper", R(43, 13.9, 61, 15.5)); add("concrete", "upper", R(59.5, 8.2, 61, 15)); add("concrete", "upper", R(54, -16.6, 100.4, -13.4)); add("concrete", "upper", R(76, -15, 80.5, -9.5))
 AVERY_BEDS = [[(42.3, 17.4), (43.9, 15.9), (54.9, 15.9), (54.9, 33.2), (42.3, 33.2)], [(42.3, 47.4), (54.9, 47.4), (54.9, 62), (42.3, 62)]]
 for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
-add("lawn", "upper", R(69.4, -43, 94.6, -17.2)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
-add("lawn", "upper", R(55.6, -58.7, 94.6, -45.3)); add("lawn", "upper", R(43.3, -42.7, 69.4, -17.2)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
-add("concrete", "upper", R(55.4, -60.2, 100.3, -58.7)); add("concrete", "upper", R(76.3, -66.2, 96.4, -64.4)); add("concrete", "upper", R(100.5, -66, 101.6, -58))
-for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("concrete", "upper", R(x - .32, -71.5, x + .32, -60))
+add("lawn", "upper", R(69.4, -43, 94.6, -16.6)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
+add("lawn", "upper", R(55.6, -58.9, 94.6, -45.3)); add("lawn", "upper", R(43.3, -42.7, 69.4, -17.2)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
+add("palestone", "upper", R(55.4, -60.6, 100.3, -58.9)); add("palestone", "upper", R(77.7, -67, 95.4, -66.0)); add("palestone", "upper", R(77.7, -72, 78.4, -66)); add("palestone", "upper", R(100.5, -66, 101.6, -58))
+for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("palestone", "upper", R(x - .32, -71.5, x + .32, -60))
 add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(84.8, -54.5, 86.6, -44))
 bed(108.6, 2, 116.6, 14.2); bed(109.6, -9, 116.6, -2)
 add("concrete", "upper", R(100, 9, 108.6, 16))
@@ -136,20 +136,20 @@ def ns(g):                                   # a shape and its mirror image acro
 add("concrete", "chapn", unary_union([R(57.5, 13.2, 73, 17.9), R(72.4, 8, 108.6, 19.4), R(100, 9, 108.6, 17.6)]))
 add("ivy", "chapn", pol((61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)))
 add("brick", "chapn", R(72.7, 17.9, 100, 19.4))
-add("courtbrick", "avery", R(72.6, 19.4, 100.4, 63.5)); add("concrete", "avery", R(72.6, 19.4, 100.4, 20.05))
-for y in (23.1, 28.0, 32.5, 48.1, 52.6, 57.5): add("concrete", "avery", R(72.6, y - .24, 100.4, y + .24))
-add("concrete", "avery", R(72.6, 60.2, 100.4, 60.95)); add("granite", "avery", R(72.6, 63.0, 100.4, 63.35)); add("concrete", "avery", R(72.6, 63.35, 100.4, 64.2))
-for x in (76.3, 96.3): add("concrete", "avery", R(x - .3, 20, x + .3, 60.2))
-for x in (81.5, 91.1): add("concrete", "avery", unary_union([R(x - .25, 57.7, x + .25, 60.2), R(x - .25, 20, x + .25, 22.9)]))
+add("courtbrick", "avery", R(72.6, 19.4, 100.4, 63.5)); add("palestone", "avery", R(72.6, 19.4, 100.4, 20.05))
+for y in (23.1, 28.0, 32.5, 48.1, 52.6, 57.5): add("palestone", "avery", R(72.6, y - .24, 100.4, y + .24))
+add("palestone", "avery", R(72.6, 60.2, 100.4, 60.95)); add("granite", "avery", R(72.6, 63.0, 100.4, 63.35)); add("palestone", "avery", R(72.6, 63.35, 100.4, 64.2))
+for x in (76.3, 96.3): add("palestone", "avery", R(x - .3, 20, x + .3, 60.2))
+for x in (81.5, 91.1): add("palestone", "avery", unary_union([R(x - .25, 57.7, x + .25, 60.2), R(x - .25, 20, x + .25, 22.9)]))
 for k, z in enumerate(("ct1", "ct2", "ct3", "ct4")): add("courtbrick", z, ns(R(81.0, 57.2 - 1.25 * k, 90.8, 45)))
-add("concrete", "ct3", ns(R(81.0, 54.7 - .2, 90.8, 54.7)))
+add("palestone", "ct3", ns(R(81.0, 54.7 - .2, 90.8, 54.7)))
 add("courtbrick", "court", R(78.4, 28.4, 93.2, 52.2)); add("courtbrick", "court", R(72.6, 36.4, 78.5, 44.2))
-for y in (32.5, 48.1): add("concrete", "court", R(78.4, y - .24, 93.2, y + .24))
-for y in (37.85, 42.75): add("concrete", "court", R(76.3, y - .27, 93.2, y + .27))
-add("concrete", "court", ns(R(85, 51.95, 87.6, 52.2)))
+for y in (32.5, 48.1): add("palestone", "court", R(78.4, y - .24, 93.2, y + .24))
+for y in (37.85, 42.75): add("palestone", "court", R(76.3, y - .27, 93.2, y + .27))
+add("palestone", "court", ns(R(85, 51.95, 87.6, 52.2)))
 add("courtbrick", "avery", R(91.6, 38.12, 93.3, 42.48))
-add("brick", "schm", R(72.6, 64.2, 118, 76.3)); add("concrete", "schm", R(72.6, 68.6, 101, 69.3))
-for x in (76.3, 81.5, 91.1, 96.3): add("concrete", "schm", R(x - .3, 64.2, x + .3, 74))
+add("brick", "schm", R(72.6, 64.2, 118, 76.3)); add("palestone", "schm", R(72.6, 68.6, 101, 69.3))
+for x in (76.3, 81.5, 91.1, 96.3): add("palestone", "schm", R(x - .3, 64.2, x + .3, 74))
 # Uris side terraces, 1.9 m above the walks
 add("brick", "uris", R(-40, 70.6, -21, 118)); add("brick", "uris", R(21, 70.6, 39.6, 122))
 for i in range(12):
@@ -231,7 +231,7 @@ def kerb(c, t=.24, h=.09): c = [list(q) for q in c]; WALLS.append(dict(p=c + [c[
 def inset(c, d): return [[round(x, 2), round(y, 2)] for x, y in Polygon(c).buffer(-d, join_style=2).exterior.coords]
 def box4(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 for c in BEDS_E + CHAPEL_LAWNS + AVERY_BEDS + [box4(43.3, -42.7, 69.4, -17.2), box4(26.8, 43.3, 38.2, 60)]: kerb(c)
-kerb(box4(69.4, -43, 94.6, -17.2), .3, .07); kerb(box4(55.6, -58.7, 94.6, -45.3)); kerb([(61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)]); kerb(box4(60.8, -13.6, 75, -9.6))
+kerb(box4(69.4, -43, 94.6, -16.6), .3, .07); kerb(box4(55.6, -58.9, 94.6, -45.3)); kerb([(61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)]); kerb(box4(60.8, -13.6, 75, -9.6))
 wall([[119.6, -13.2], [147, -13.2]], .4, 1.05); wall([[119.6, -71], [147, -71]], .4, 1.05)
 
 # ---- clipped hedges: polyline, width, height ---------------------------------
@@ -304,7 +304,7 @@ for y in (-96.6, -99.9, -109.8, -113.1):
     for i in range(9): TREES.append((-112 + off + i * 7.2, y, 14, "Honeylocust" if y in (-96.6, -113.1) else "American Elm"))
     for i in range(9): TREES.append((51 + off + i * 7.2, y, 14, "Honeylocust" if y in (-96.6, -113.1) else "American Elm"))
 # specimen trees seen in the aerial: x, y, trunk diameter (in), species
-TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree"), (-33, 34, 36, "London Planetree"), (32.5, 33, 36, "Old Planetree"), (32.8, -35, 43, "Old Planetree"), (-33, -35, 22, "Magnolia"),
+TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree"), (-33, 34, 36, "London Planetree"), (32.5, 33, 36, "Old Planetree"), (34.4, -33.8, 45, "Old Planetree"), (-33, -35, 22, "Magnolia"),
           (-79, 45, 22, "Japanese Zelkova"), (-74, 36, 26, "Japanese Zelkova"), (-80, 28, 18, "Honeylocust"), (-92, -30, 18, "Yoshino Cherry"), (-92, -54, 22, "Yoshino Cherry"), (-95, 52, 16, "Honeylocust"), (-94, 28, 16, "Saucer Magnolia"),
           (-33, 52, 26, "London Planetree"), (31, 56, 34, "Old Planetree"), (-45, 72, 20, "London Planetree"), (-84, 67, 18, "Honeylocust"), (-66, 68, 18, "Honeylocust"), (91.3, -26.9, 31, "Spreading Elm"), (92, -56.5, 24, "Spreading Elm"), (81.9, -32.8, 36, "Spreading Elm"),
           (-90, -158, 28, "American Elm"), (-87, -172, 26, "American Elm"), (-61, -178, 16, "Copper Beech"), (-93, -152, 16, "Yoshino Cherry"), (62, -148, 24, "American Elm"), (72, -152, 22, "American Elm"), (83, -160, 24, "American Elm"), (88, -170, 26, "American Elm"), (81, -176, 22, "American Elm"), (58, -196, 16, "Yoshino Cherry"), (77, -204, 18, "American Elm"), (90, -205, 22, "American Elm"), (88, -222, 24, "American Elm"),
