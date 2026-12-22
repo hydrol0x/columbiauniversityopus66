@@ -81,7 +81,7 @@ def acro_a(l):
 def acro_b(l):
     """corner palmette of the octagon, bowed outward"""
     b = new(); r = .62; k = (9, 7, 0)[l]
-    a = np.radians(np.linspace(-6, 186, (37, 22, 12)[l])); q = np.linspace(0, 1, (5, 4, 3)[l]); R_ = (r - (.075 if l < 2 else .03)) * (1 - .12 * np.abs(np.cos(a)) ** 2); shell = np.stack([np.outer(q, np.cos(a) * R_), np.tile((-.03 - .20 * q ** 2.2)[:, None], (1, len(a))), .12 + np.outer(q, np.sin(a) * R_)], -1); b.grid(shell); b.grid(shell + [0, .09, 0], flip=True)      # solid shell behind the leaves
+    a = np.radians(np.linspace(-6, 186, (37, 22, 12)[l])); q = np.linspace(0, 1, (5, 4, 3)[l]); R_ = (r - (.075 if l < 2 else .03)) * (1 - .12 * np.abs(np.cos(a)) ** 2); shell = np.stack([np.outer(q, np.cos(a) * R_), np.tile((.005 - .20 * (q * .86) ** 2.2)[:, None], (1, len(a))), .12 + np.outer(q, np.sin(a) * R_)], -1); b.grid(shell); b.grid(shell + [0, .09, 0], flip=True)      # solid shell behind the leaves
     for i in range(k):
         t = lerp(-95, 95, (i + .5) / k); g = math.radians(90 - t); L = r * (1 - .18 * abs(t) / 95); m = (6, 4, 3)[l]; q = np.linspace(0, 1, m); c = np.stack([math.cos(g) * L * (.12 + .88 * q), -.02 - .20 * q ** 2.2, .12 + math.sin(g) * L * (.12 + .88 * q)], 1); s = V(-math.sin(g), 0, math.cos(g)); wd = .13 * np.sin(np.clip(.15 + .75 * q, 0, 1) * PI) ** .7 + .01; f = V(0, -1, 0)
         F = np.stack([c - s * wd[:, None], c + f * .05, c + s * wd[:, None]], 1); b.grid(F); b.grid(F * [1, 1, 1] + [0, .06, 0], flip=True)
