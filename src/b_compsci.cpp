@@ -6,8 +6,8 @@
 #include "masonry.h"
 #include <array>
 namespace {
-const float HP = PI / 2; const Mat LIME = M_LIMESTONE;
-const Tint ST{252, 243, 235}, STG{212, 204, 197}, LOW{236, 225, 211}, CAP{246, 240, 231}, BZ{52, 45, 42}, LIN{114, 105, 92}, REV{108, 100, 92}, BZL{74, 66, 62}, ALM{120, 116, 112}, JT{118, 112, 106}, BT{206, 226, 226}, PV{246, 236, 218}, RF{222, 214, 202};
+const float HP = PI / 2; const Mat LIME = M_PALESTONE;
+const Tint ST{250, 249, 237}, STG{212, 210, 199}, LOW{235, 228, 212}, CAP{234, 231, 221}, BZ{52, 45, 42}, LIN{114, 105, 92}, REV{108, 100, 92}, BZL{74, 66, 62}, ALM{120, 116, 112}, JT{118, 112, 106}, BT{206, 226, 226}, PV{246, 236, 218}, RF{222, 214, 202};
 const float XF = 117.93f, Y0 = 132.90f, YE = 173.30f, YA = 134.86f, YB = 171.14f;      // front plane; its two ends; where the upper storey begins and stops
 const float ZL = 46.20f, ZR = 53.47f, ZT = 50.05f, ZW = 49.72f, ZD = 50.52f, ZC = 46.25f, ZF = 31.4f;      // ledge, roof, terrace, lower walk, raised deck, court, foot of all walls
 float U(float y) { return y - Y0; }
