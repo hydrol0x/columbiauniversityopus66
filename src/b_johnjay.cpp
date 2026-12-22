@@ -5,7 +5,7 @@
 #include "halls_kit.h"
 #include "halls_roof.h"
 namespace {
-const Mat L = M_LIMESTONE, K = M_BRICK_HALL; const Tint T{240, 236, 234}, TD{196, 197, 196}, TS{152, 148, 146}, TP{192, 184, 174}, BK{226, 206, 204}, WH{236, 238, 238}, FRM{150, 146, 144}, NAVY{40, 42, 52}, CU{196, 214, 206}, PANE{146, 170, 178};
+const Mat L = M_LIMESTONE, K = M_BRICK_HALL; const Tint T{240, 236, 234}, TD{196, 197, 196}, TS{152, 148, 146}, TP{192, 184, 174}, BK{226, 206, 204}, WH{196, 203, 208}, FRM{150, 146, 144}, NAVY{40, 42, 52}, CU{196, 214, 206}, PANE{132, 162, 173};
 const float ZB = 36.6f, ZG = 39.80f, ZM = 45.80f, ZF = 46.18f, ZL = 46.92f, ZT = 47.25f, ZR = 47.70f;      // footing, campus paving, moulding, frieze, ledge, belt top, balustrade rail
 const float Z1 = 51.93f, H = 2.878f, ZS1 = 49.55f, ZS2 = 70.60f, Z8 = 71.95f, ZC = 73.55f, ZA = 74.32f, ZN0 = 74.88f, ZN1 = 79.55f, ZE = 80.98f;   // first shaft window, storey, strings, upper row, lower cornice, attic, niches, eaves
 const float WW = 1.12f, WH2 = 1.76f;
@@ -275,7 +275,8 @@ void streetDoor(World& w, const Face& f, float x) {
 void build(World& w) {
     Building* b = hero(w, 1083301); if (!b) return; b->hero = true; const size_t first = w.st.v.size(); protos(w); protos2(w); halls::Panes gt(w, "jj_dh");
     // tower: groups of 6, 3, 4, 3 and 6 windows between the piers on the campus side
-    Side N; N.f = mk(A6, A7, ZT - .1f); const float ax = 31.07f; for (float o : {-27.45f, -25.10f, -22.76f, -20.41f, -17.97f, -15.56f, -11.21f, -8.79f, -6.36f, -3.65f, -1.18f, 1.18f, 3.65f, 6.36f, 8.79f, 11.21f, 15.56f, 17.97f, 20.41f, 22.76f, 25.10f, 27.45f}) N.c.push_back(ax + o); N.piers = {ax - 12.99f, ax - 5.0f, ax + 5.0f, ax + 12.99f}; N.balc = {ax - 21.585f, ax, ax + 21.585f}; N.ew0 = N.ew1 = 1.25f; N.dark = 6; N.rail = ax; tower(w, N, ZT - .12f, true);
+    Side N; N.f = mk(A6, A7, ZT - .1f); const float ax = 31.07f; for (float o : {-27.45f, -25.10f, -22.76f, -20.41f, -17.97f, -15.56f, -11.21f, -8.79f, -6.36f, -3.65f, -1.18f, 1.18f, 3.65f, 6.36f, 8.79f, 11.21f, 15.56f, 17.97f, 20.41f, 22.76f, 25.10f, 27.45f}) N.c.push_back(ax + o); N.piers = {ax - 12.99f, ax - 5.0f, ax + 5.0f, ax + 12.99f}; N.balc = {ax - 21.585f, ax, ax + 21.585f}; N.ew0 = N.ew1 = 1.25f; N.dark = 6; N.rail = ax; const size_t n0 = w.st.v.size(); tower(w, N, ZT - .12f, true); for (size_t i = n0; i < w.st.v.size(); i++) if (auto& v = w.st.v[i]; v.mat == L) { v.c[0] = uint8_t(v.c[0] * .80f); v.c[1] = uint8_t(v.c[1] * .81f); v.c[2] = uint8_t(v.c[2] * .78f); }      // the north side has gone grey (1440, 1442 s)
+   
     auto end = [&](vec2 a, vec2 c) { const int n = 4; const float d = 2.60f; Side s; s.f = mk(a, c, ZL); float m = s.f.len / 2; for (int k = 0; k < n; k++) s.c.push_back(m + (k - (n - 1) * .5f) * d); s.ew0 = s.ew1 = 1.02f; s.ac = true; tower(w, s, ZL, true); }; end(A7, A0); end(A5, A6);
     auto wing = [&](vec2 a, vec2 c, float m, float d) { Side s; s.f = mk(a, c, ZL); for (int k = -1; k <= 1; k++) s.c.push_back(m + k * d); s.ew0 = s.ew1 = 1.02f; s.ac = s.drop = true; tower(w, s, ZL, true); }; wing(A0, A1, 5.15f, 2.45f); wing(A4, A5, 6.03f, 2.67f);
     { Side s; s.f = mk(A2, A3, ZL); float m = s.f.len / 2; for (float o : {-16.35f, -13.90f, -11.42f, -8.94f, -6.46f, -3.68f, -1.22f, 1.22f, 3.68f, 6.46f, 8.94f, 11.42f, 13.90f, 16.35f}) s.c.push_back(m + o); s.piers = {m - 5.05f, m + 5.05f}; s.rail = m; tower(w, s, 46.9f, true); }
