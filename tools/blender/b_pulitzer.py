@@ -19,6 +19,13 @@ def ionic(lod):
 def slim(lod):
     C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_n", "ionic", H, .50, .425, True, "LIMESTONE", "LIMESTONE", lod)
 
+def smoothed(P, k):
+    """points of a Catmull-Rom curve through P, k steps to a span"""
+    P = [np.array(p, float) for p in P]; Q = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]; o = []
+    for i in range(1, len(Q) - 2):
+        for j in range(k): t = j / k; o.append(.5 * (2 * Q[i] + (Q[i + 1] - Q[i - 1]) * t + (2 * Q[i - 1] - 5 * Q[i] + 4 * Q[i + 1] - Q[i + 2]) * t * t + (3 * Q[i] - Q[i - 1] - 3 * Q[i + 1] + Q[i + 2]) * t ** 3))
+    return [tuple(map(float, p)) for p in o + [P[-1]]]
+
 def shield(lod):
     """blank shield held by strapwork scrolls: 1.12 wide, 1.12 high, back on the wall at y = 0, foot on the crown of the arch"""
     b = Build(); b.mat(STONE()); n = (44, 20, 12)[lod]; an = 2 * PI * np.arange(n) / n; zc = .60
@@ -31,9 +38,9 @@ def shield(lod):
     for s in (-1, 1):
         C1 = [(.27, 1.05), (.38, 1.10), (.48, 1.06), (.53, .95), (.49, .85), (.42, .84), (.39, .91), (.43, .96)]                                  # upper scroll, rolling outwards
         C2 = [(.50, .90), (.44, .74), (.42, .58), (.47, .44), (.52, .33), (.49, .22), (.40, .18), (.34, .25), (.38, .32), (.43, .29)]              # lower scroll
-        for P, R0 in ((C1, .050), (C2, .046)):
-            if lod == 2: P = P[::2]
-            m = len(P); b.tube([(s * x, -.075 - .03 * math.sin(PI * i / (m - 1)), z) for i, (x, z) in enumerate(P)], [R0 * (1 - .45 * i / (m - 1)) for i in range(m)], r)
+        for P, R0 in ((C1, .060), (C2, .056)):
+            P = P[::2] if lod == 2 else smoothed(P, 4 - 2 * lod)
+            m = len(P); b.tube([(s * x, -.055 - .03 * math.sin(PI * i / (m - 1)), z) for i, (x, z) in enumerate(P)], [R0 * (1 - .40 * i / (m - 1)) for i in range(m)], r)
         if lod < 2: b.tube([(s * .36, -.07, .20), (s * .28, -.10, .10), (s * .14, -.10, .06), (0, -.11, .09)], [.03, .04, .035, .03], r)
     return b.obj("pz_shield", 40)
 
