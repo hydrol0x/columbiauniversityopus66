@@ -10,7 +10,7 @@ const float ZSOF = 58.58f, ZENT = 60.74f, ZSON = ZA + 10.42f, ZENN = 60.40f;    
 const float JZ[15] = {39.6f, 41.755f, 42.08f, 42.57f, 42.90f, 43.385f, 43.71f, 44.20f, 44.525f, 45.01f, 45.34f, ZBELT, 46.65f, 47.16f, 47.46f};      // bed joints of the channelled base: deep and shallow courses in turn
 const float BX[13] = {-113.6f, -109.3f, -105.0f, -100.8f, -96.5f, -90.8f, -86.4f, -82.0f, -76.3f, -72.0f, -67.7f, -63.4f, -59.1f};    // bays of the south front, from the west
 const float NX[13] = {-113.6f, -109.3f, -105.0f, -100.8f, -96.1f, -91.45f, -86.4f, -81.35f, -76.7f, -72.0f, -67.7f, -63.4f, -59.1f};    // and of the north front
-const Tint WHT{255, 255, 255}, SOOT{176, 160, 138}, SOOTD{134, 120, 102}, MUL{208, 205, 205}, SASH{58, 66, 66}, PANEL{152, 144, 152}, IRONB{120, 122, 128}, DOOR{138, 108, 91}, DK{34, 36, 40}, BRK{255, 255, 242}, LS{247, 234, 222}, LSD{229, 214, 198};      // LS, LSD: this stone photographs a little pinker than the campus default
+const Tint WHT{255, 255, 255}, SOOT{176, 160, 138}, SOOTD{134, 120, 102}, MUL{208, 205, 205}, SASH{58, 66, 66}, PANEL{150, 144, 147}, IRONB{120, 122, 128}, DOOR{138, 108, 91}, DK{34, 36, 40}, BRK{255, 255, 242}, LS{247, 234, 222}, LSD{229, 214, 198};      // LS, LSD: this stone photographs a little pinker than the campus default
 const Mat LIM = M_LIMESTONE, BRICK = M_BRICK_HALL;
 using Fn = std::function<void(MeshBuilder&)>;
 // a prototype of fixed size, origin where the caller likes it; glass still learns its opening from the hw, hh given to put()
@@ -74,7 +74,7 @@ void vestibule(MeshBuilder& m, float a, float H, int l) {      // seen through t
     m.tint = {};
 }
 void twigs(MeshBuilder& m, float z0, float h, float r0, float r1, int n, float th, int seed) {      // clipped shrub in its winter brown: a loose core and a brush of fine shoots
-    m.tint = {146, 108, 86}; m.lathe({{r0 * .9f, z0 - .04f}, {r1 * .92f, z0 + h * .20f}, {r1 * .92f, z0 + h * .50f}, {r1 * .72f, z0 + h * .74f}, {r1 * .32f, z0 + h * .88f}, {0, z0 + h * .92f}}, n ? 10 : 7, {0, 0, 0}, M_BARK_ROUGH);
+    m.tint = {112, 106, 104}; m.lathe({{r0 * .9f, z0 - .04f}, {r1 * .92f, z0 + h * .20f}, {r1 * .92f, z0 + h * .50f}, {r1 * .72f, z0 + h * .74f}, {r1 * .32f, z0 + h * .88f}, {0, z0 + h * .92f}}, n ? 10 : 7, {0, 0, 0}, M_LITTER);
     auto R = [&](int k, float q) { float v = std::sin((k + seed * 131) * 12.9898f + q * 78.233f) * 43758.547f; return v - std::floor(v); };
     for (int k = 0; k < n; k++) { float g = 2 * PI * (k + R(k, 1)) / n * 5, u = std::pow(R(k, 2), .8f), up = R(k, 3), env = r1 * (.86f + .30f * R(k, 4)), zt = z0 + h * (.22f + .84f * up), rt = env * std::sqrt(std::max(.02f, 1 - .93f * up * up)) * (.55f + .45f * u); m.tint = R(k, 5) < .3f ? Tint{150, 112, 84} : R(k, 5) < .7f ? Tint{122, 90, 70} : Tint{98, 72, 58}; m.cyl({std::cos(g) * r0 * .35f, std::sin(g) * r0 * .35f, z0 + h * .30f * up}, {std::cos(g) * rt, std::sin(g) * rt, zt}, th, th * .45f, 3, M_BARK_SMOOTH, false); }
     m.tint = {};
