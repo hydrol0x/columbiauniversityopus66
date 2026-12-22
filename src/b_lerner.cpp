@@ -36,7 +36,7 @@ struct Lerner {
     struct Lamp { vec3 p; float e; int zone; }; std::vector<Lamp> lamps;
     void lightFrom(size_t v0, int zone, float amb, float day) {
         for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; vec3 n = unpackN(v.n); float e = amb; for (auto& l : lamps) if (l.zone == zone) { vec3 d = l.p - v.p; float r2 = dot(d, d); if (r2 > 90) continue; e += l.e * std::max(.12f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + .7f); }
-            float y = clampf((YG - v.p.y) / 11.f, 0, 1), dl = day * (1 - .72f * y); v.ex[0] = uint8_t(255 * std::sqrt(clampf(1 - std::exp(-e), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(dl, 0, 1))); v.ex[2] = 0; v.ex[3] = 0; }
+            float y = clampf((YG - v.p.y) / 11.f, 0, 1), dl = day * (1 - .72f * y); v.ex[0] = uint8_t(255 * std::sqrt(clampf(.10f * (1 - std::exp(-e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(dl, 0, 1))); v.ex[2] = 0; v.ex[3] = 0; }
     }
     void iquad(vec3 a, vec3 b, vec3 c, vec3 d, Mat mt, Tint t, int zone, float amb = .03f, float day = .35f, float cell = 1.6f) {
         size_t v0 = m.v.size(); m.tint = t; int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto P = [&](int i, int j) { float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); };
@@ -360,8 +360,7 @@ void lernerGround(World& w) {
 static void lerner(World& w) {
     for (auto& t : w.trees) if (t.p.x > -112 && t.p.x < -20 && t.p.y > -194 && t.p.y < -140) w.mirrorTree.push_back({t.p.x, t.p.y, t.p.z, clampf(t.dbh * 26, 6.f, 13.f)});
     std::sort(w.mirrorTree.begin(), w.mirrorTree.end(), [](vec4 a, vec4 b) { return a.y < b.y; }); if (w.mirrorTree.size() > 8) w.mirrorTree.resize(8);
-    Lerner L(w); if (Building* b = w.byBin(1082166)) { b->hero = true; L.eastBlock(); L.glassHall(); L.westBlock(); L.roofs(); L.outside();
-        for (auto& q : {std::pair<vec3, vec3>{{-118.1f, -186.8f, 38}, {-98.75f, -175.1f, 71.3f}}, {{-118.1f, -175.1f, 38}, {-105.7f, -156.85f, 71.3f}}, {{-118.1f, -156.85f, 38}, {-98.4f, -145.2f, 71.3f}}}) { w.mirrorBox.push_back({q.first.x, q.first.y, q.first.z, 51.5f}); w.mirrorBox.push_back({q.second.x, q.second.y, q.second.z, 0}); } w.mirrorBox.push_back({-40.7f, -260.8f, 38, 62}); w.mirrorBox.push_back({-30.2f, -210.9f, 61.6f, 0}); w.mirrorBox.push_back({-36.f, -260.8f, 38, 70}); w.mirrorBox.push_back({30.f, -217.8f, 67.f, 0}); }
+    Lerner L(w); if (Building* b = w.byBin(1082166)) { b->hero = true; L.eastBlock(); L.glassHall(); L.westBlock(); L.roofs(); L.outside(); }
     if (Building* b = w.byBin(1082692)) { b->hero = true; L.carman(*b); } w.st.frame({0, 0, 0}); w.st.tint = {};
     // one closed ring of collision walls round both halls, just behind doors, shop windows and glass
     { const float gl = YN - .35f, dr = XE - 2.20f; const std::vector<vec2> r{{XE - .32f, YS}, {XE - .32f, -200.98f}, {dr, -200.98f}, {dr, gl}, {XW + .1f, gl}, {XW + .1f, -260.9f}, {-100.7f, -260.9f}, {-100.7f, -259.15f}, {-55.3f, -259.15f}, {-55.3f, -255.2f}, {-54.55f, -255.2f}, {-54.55f, YS}};

@@ -264,71 +264,78 @@ def hoods():
     return r
 def dolphins():
     """head of the marble memorial: laurel ring between two dolphins with curled tails; 1.96 wide, .60 high, origin in the middle of the foot, on the wall"""
-    g = Grid((-1.0, -.15, -.01), (1.0, .03, .64), .0066); g.local(np.eye(3), (0, 0, 0)); c = V(0, -.055, .30); a = np.linspace(0, 2 * PI, 25); g.tube([c + V(.185 * math.cos(q), 0, .20 * math.sin(q)) for q in a], .044, .006)
+    g = Grid((-1.0, -.15, -.01), (1.0, .03, .64), .0066); g.local(np.eye(3), (0, 0, 0)); c = V(0, -.055, .30); a = np.linspace(0, 2 * PI, 25); g.tube([c + V(.175 * math.cos(q), 0, .180 * math.sin(q)) for q in a], .052, .006)
     for i in range(22):
-        q = 2 * PI * i / 22; d = V(math.cos(q), 0, math.sin(q)); t = V(-math.sin(q), 0, math.cos(q)) * (1 if math.cos(q) > 0 else -1); p = c + V(.185 * d[0], -.03, .20 * d[2])
+        q = 2 * PI * i / 22; d = V(math.cos(q), 0, math.sin(q)); t = V(-math.sin(q), 0, math.cos(q)) * (1 if math.cos(q) > 0 else -1); p = c + V(.165 * d[0], -.045, .175 * d[2])
         for e in (-1, 1): g.tube([p, p + t * .045 + d * e * .035], (.016, .008), .003)
     for s in (-1, 1):
-        g.tube([(s * .30, -.05, .16), (s * .40, -.065, .12), (s * .54, -.06, .115), (s * .68, -.05, .13), (s * .80, -.045, .11), (s * .88, -.04, .06), (s * .95, -.035, .09), (s * .92, -.03, .15)], (.085, .098, .085, .062, .044, .032, .024, .014), .02, sp=4)
-        g.ell((s * .27, -.06, .20), (.085, .05, .078), .02); g.tube([(s * .24, -.07, .15), (s * .19, -.075, .11)], (.035, .018), .01); g.ell((s * .255, -.105, .225), (.018, .014, .018), .003); g.tube([(s * .22, -.095, .165), (s * .28, -.11, .15)], .008, .003, cut=True)
-        for x, z, dx, dz in ((.36, .20, .05, .14), (.44, .21, .06, .11), (.33, .23, .0, .17), (.40, .09, .03, -.07)): g.tube([(s * x, -.055, z), (s * (x + dx * .6), -.06, z + dz * .6), (s * (x + dx), -.03, z + dz)], (.030, .026, .008), .008)
-        for x, z, dx, dz in ((.92, .15, -.07, .06), (.92, .15, .05, .05)): g.tube([(s * x, -.03, z), (s * (x + dx), -.035, z + dz)], (.022, .010), .006)
-        for k in range(5): g.tube([(s * (.44 + .06 * k), -.125 + .012 * k, .17), (s * (.42 + .06 * k), -.15 + .012 * k, .11)], .006, .003, cut=True)
-        g.tube([(s * .20, -.03, .02), (s * .45, -.035, .025), (s * .72, -.03, .03)], (.03, .028, .02), .01)
+        g.tube([(s * .93, -.045, .10), (s * .885, -.055, .045), (s * .81, -.065, .06), (s * .70, -.080, .115), (s * .58, -.090, .12), (s * .46, -.095, .17), (s * .42, -.095, .28), (s * .49, -.085, .37), (s * .58, -.075, .38), (s * .62, -.065, .31), (s * .56, -.060, .26)], (.034, .040, .052, .080, .098, .098, .086, .070, .055, .042, .026), .016, sp=4)
+        g.ell((s * .93, -.05, .13), (.042, .035, .040), .012); g.ell((s * .29, -.075, .14), (.10, .06, .075), .02); g.tube([(s * .38, -.08, .10), (s * .28, -.085, .07), (s * .20, -.08, .06)], (.05, .042, .026), .012)
+        for x, z, dx, dz in ((.40, .36, -.07, .16), (.47, .43, .02, .14), (.56, .43, .09, .10), (.33, .22, -.05, .12), (.66, .19, .07, .10), (.75, .13, .06, .09)): g.tube([(s * x, -.075, z), (s * (x + dx * .6), -.08, z + dz * .6), (s * (x + dx), -.045, z + dz)], (.036, .032, .012), .010)
+        for q in range(6): a = -2.2 + .55 * q; g.tube([(s * (.55 + .10 * math.cos(a)), -.150, .25 + .13 * math.sin(a)), (s * (.55 + .19 * math.cos(a)), -.120, .25 + .21 * math.sin(a))], .008, .004, cut=True)
+        g.tube([(s * .20, -.03, .02), (s * .45, -.035, .02), (s * .80, -.03, .02)], (.035, .032, .026), .01)
     return [[o] for o in g.mesh("dl", mat("MARBLE"), [5200, 1300, 220])]
 def IR(): return Build().mat(mat("IRON"))
 def spiral(b, c, r, a0, turns, w, k, dirn=1, ax=((1, 0, 0), (0, 0, 1)), n=12):
     t = np.linspace(0, 1, n); u, v = V(*ax[0]), V(*ax[1]); b.tube([V(*c) + (u * math.cos(a0 + dirn * 2 * PI * turns * q) + v * math.sin(a0 + dirn * 2 * PI * turns * q)) * r * (1 - .82 * q) for q in t], w, k)
 def gatepost(lod):
-    """openwork iron pier of the chapel's gates on its block of exposed-pebble concrete: block .66 wide and .62 high, square cage with four spears under pointed arches and scrolls, tapering upper cage of knots, 3.0 m to the springing"""
-    b = Build().mat(mat("GRANITE", (150, 142, 120))); b.box((-.33, -.33, -.3), (.33, .33, .60), "td"); b.rect([(0, .60), (-.02, .62)], .33, .33); b.mat(mat("IRON")); z0 = .62; k = (5, 4, 3)[lod]; q0 = lod == 0; W = .148
+    """openwork iron pier of the chapel's gates on its block of exposed-pebble concrete: block .62 wide and .62 high, square cage with four spears under pointed arches and scrolls, tapering upper cage of knots, 3.0 m to the springing"""
+    b = Build().mat(mat("GRANITE", (116, 108, 90))); b.box((-.31, -.31, -.3), (.31, .31, .60), "td"); b.rect([(0, .60), (-.02, .62)], .31, .31); b.mat(mat("IRON")); z0 = .62; k = (5, 4, 3)[lod]; q0 = lod == 0; W = .148
     for sx in (-1, 1):
-        for sy in (-1, 1): b.box((sx * W - .017, sy * W - .017, z0), (sx * W + .017, sy * W + .017, z0 + 1.40), "d"); b.rect([(0, 1.40), (.012, 1.41), (.012, 1.43), (-.004, 1.45)] if lod < 2 else [(0, 1.40), (-.01, 1.45)], .02, .02, (sx * W, sy * W, z0)); T = .098; b.tube([(sx * .118, sy * .118, z0 + 1.34), (sx * T, sy * T, z0 + 1.80), (sx * .074, sy * .074, z0 + 2.34)], (.017, .015, .014), 4)
+        for sy in (-1, 1): b.box((sx * W - .021, sy * W - .021, z0), (sx * W + .021, sy * W + .021, z0 + 1.40), "d"); b.rect([(0, 1.40), (.012, 1.41), (.012, 1.43), (-.004, 1.45)] if lod < 2 else [(0, 1.40), (-.01, 1.45)], .02, .02, (sx * W, sy * W, z0)); T = .098; b.tube([(sx * .118, sy * .118, z0 + 1.34), (sx * T, sy * T, z0 + 1.80), (sx * .074, sy * .074, z0 + 2.34)], (.024, .022, .019), 4)
     for z, h, w in ((.05, .022, W), (.21, .018, W), (.80, .026, W + .008), (.98, .016, W), (1.17, .016, W), (1.33, .022, W + .012), (1.80, .032, .118), (2.33, .04, .098)): b.box((-w - .018, -w - .018, z0 + z), (w + .018, w + .018, z0 + z + h)) if (lod == 2 or w < .13) else [b.box(l, m) for l, m in (((-w, -w - .016, z0 + z), (w, -w + .016, z0 + z + h)), ((-w, w - .016, z0 + z), (w, w + .016, z0 + z + h)), ((-w - .016, -w, z0 + z), (-w + .016, w, z0 + z + h)), ((w - .016, -w, z0 + z), (w + .016, w, z0 + z + h)))]
     if lod == 2:
         for s in (-1, 1): b.box((-.06, s * W - .006, z0 + .2), (-.03, s * W + .006, z0 + 1.0)); b.box((.03, s * W - .006, z0 + .2), (.06, s * W + .006, z0 + 1.0)); b.box((s * W - .006, -.05, z0 + .2), (s * W + .006, -.02, z0 + 1.0)); b.box((s * W - .006, .02, z0 + .2), (s * W + .006, .05, z0 + 1.0))
         b.box((-.05, -.05, z0 + 1.35), (.05, .05, z0 + 2.3)); return b.obj("gp", 35)
     for f in range(4):
         b.at(rot((0, 0, 1), 90 * f)); y = -W; X = (-.092, -.031, .031, .092)
-        for x in X[1:3] if lod else X: b.tube([(x * .72, y, z0 + .22), (x * .72, y, z0 + .74)], .0085, k); q0 and b.ball((x * .72, y, z0 + .75), (.016, .016, .018), 6, 4)
+        for x in X[1:3] if lod else X: b.tube([(x * .72, y, z0 + .22), (x * .72, y, z0 + .74)], .013, k); q0 and b.ball((x * .72, y, z0 + .75), (.016, .016, .018), 6, 4)
         for x in (-.066, 0, .066):      # pointed tracery
-            b.tube([(x - .066, y, z0 + .78), (x - .050, y, z0 + .88), (x, y, z0 + .98)], .007, k); b.tube([(x + .066, y, z0 + .78), (x + .050, y, z0 + .88), (x, y, z0 + .98)], .007, k)
-        for s in (-1, 1): b.tube([(s * .13, y, z0 + .99), (-s * .13, y, z0 + 1.17)], .007, k); q0 and [spiral(b, (s * .093, y - .004, z0 + z), .033, a, 1.1, .006, 4, d * s, n=10) for z, a, d in ((.27, -1.6, 1), (.45, 1.6, -1), (.64, -1.6, 1))]; q0 and b.tube([(s * .126, y, z0 + .29), (s * .112, y, z0 + .37), (s * .126, y, z0 + .44), (s * .112, y, z0 + .55), (s * .126, y, z0 + .62)], .006, 4)
-        for x in (-.08, 0, .08): spiral(b, (x, y, z0 + 1.255), .036, 0, 1.0 if lod else 1.5, .007, k if lod else 4, n=6 if lod else 10); q0 and spiral(b, (x, y, z0 + .13), .034, PI, 1.3, .007, 4, n=9)
+            b.tube([(x - .066, y, z0 + .78), (x - .050, y, z0 + .88), (x, y, z0 + .98)], .011, k); b.tube([(x + .066, y, z0 + .78), (x + .050, y, z0 + .88), (x, y, z0 + .98)], .011, k)
+        for s in (-1, 1): b.tube([(s * .13, y, z0 + .99), (-s * .13, y, z0 + 1.17)], .011, k); q0 and [spiral(b, (s * .093, y - .004, z0 + z), .033, a, 1.1, .010, 4, d * s, n=10) for z, a, d in ((.27, -1.6, 1), (.45, 1.6, -1), (.64, -1.6, 1))]; q0 and b.tube([(s * .126, y, z0 + .29), (s * .112, y, z0 + .37), (s * .126, y, z0 + .44), (s * .112, y, z0 + .55), (s * .126, y, z0 + .62)], .010, 4)
+        for x in (-.08, 0, .08): spiral(b, (x, y, z0 + 1.255), 0.036, 0, 1.0 if lod else 1.5, .011, k if lod else 4, n=6 if lod else 10); q0 and spiral(b, (x, y, z0 + .13), .034, PI, 1.3, .011, 4, n=9)
         n = 5 if q0 else 3      # knots of the upper cage: linked circles between crossing bars
         for i in range(n):
-            t = (i + .5) / n; z = z0 + 1.38 + .90 * t; w = .112 - .040 * t; q0 and b.tube([(w * .62 * math.cos(a), -w - .004, z + .075 * math.sin(a)) for a in np.linspace(0, 2 * PI, 11)], .0065, 4, caps=False); b.tube([(-w * .9, -w, z - .45 / n), (w * .9, -w, z + .45 / n)], .006, 4); b.tube([(w * .9, -w, z - .45 / n), (-w * .9, -w, z + .45 / n)], .006, 4)
+            t = (i + .5) / n; z = z0 + 1.38 + .90 * t; w = .112 - .040 * t; q0 and b.tube([(w * .62 * math.cos(a), -w - .004, z + .075 * math.sin(a)) for a in np.linspace(0, 2 * PI, 11)], .011, 4, caps=False); b.tube([(-w * .9, -w, z - .45 / n), (w * .9, -w, z + .45 / n)], .010, 4); b.tube([(w * .9, -w, z - .45 / n), (-w * .9, -w, z + .45 / n)], .010, 4)
     b.xf = None; return b.obj("gp", 35)
-def gatearch(lod, span=2.90, rise=.70):
-    """overthrow of the gate: two bars .15 apart on either face with scrolls between them, two crest scrolls; origin on the ground midway between the piers, whose cages end at 2.98"""
-    b = IR(); k = (5, 4, 3)[lod]; h = span / 2; z0 = 2.96; n = (22, 12, 6)[lod]
+def gatearch(lod, span=2.82, rise=.70):
+    """overthrow of the gate: two bars .15 apart on either face, S-scrolls in pairs between them, two crest scrolls that stop short of each other; origin on the ground midway between the piers, whose cages end at 2.98 (860)"""
+    b = IR(); k = (5, 4, 3)[lod]; h = span / 2; z0 = 2.96; n = (24, 12, 6)[lod]
     def P(t, d): a = PI * t; e = .62; c = math.cos(a); s = math.sin(a); x = -math.copysign(abs(c) ** e, c) * (h + d); z = z0 + (rise - .075 + d) * abs(s) ** .72; return x, z
     for y in (-.055, .055):
-        for d in (-.075, .075): b.tube([(P(t, d)[0], y, P(t, d)[1]) for t in .5 - .5 * np.cos(PI * np.linspace(0, 1, n + 1))], .0135, k)
+        for d in (-.07, .07): b.tube([(P(t, d)[0], y, P(t, d)[1]) for t in .5 - .5 * np.cos(PI * np.linspace(0, 1, n + 1))], .017, k)
     if lod < 2:
-        m = 15 if lod == 0 else 9
-        for i in range(m): x, z = P((i + .5) / m, 0); s = -1 if x < 0 else 1; [spiral(b, (x, y, z), .058, 1.0 + i, 1.4 if lod == 0 else .9, .0075, 4, s, n=10 if lod == 0 else 5) for y in ((-.055, .055) if lod == 0 else (0,))]
+        for t0, t1 in ((.012, .060), (.075, .150), (.165, .26), (.28, .39), (.61, .72), (.74, .835), (.85, .925), (.94, .988)):
+            u = 1 if t0 < .5 else -1; ts = np.linspace(t0, t1, 9 if lod == 0 else 5); b.tube([(P(q, .042 * math.cos(PI * w) * u)[0], 0, P(q, .042 * math.cos(PI * w) * u)[1]) for q, w in zip(ts, np.linspace(0, 1, len(ts)))], .009, 4)
+            for q, d, a in ((t0, .010 * u, 1.2), (t1, -.010 * u, 4.3)): x, z = P(q, d); spiral(b, (x, 0, z), .045, a, 1.5, .009, 4, u, n=11 if lod == 0 else 5)
     for s in (-1, 1):
-        zc = z0 + rise; b.tube(spline([(s * .92, 0, zc - .06), (s * .70, 0, zc + .06), (s * .50, 0, zc + .27), (s * .30, 0, zc + .37), (s * .17, 0, zc + .40)], (4, 3, 1)[lod]), .012, k)
-        if lod < 2: q = 14 if lod == 0 else 8; spiral(b, (s * .17, 0, zc + .475), .075, -PI / 2, 1.5, .011, k, -s, n=q); spiral(b, (s * .90, 0, zc + .02), .075, -PI / 2, 1.4, .010, k, s, n=q); spiral(b, (s * .36, 0, zc + .20), .085, 0, 1.6, .010, k, s, n=q); b.tube([(s * .50, 0, zc + .02), (s * .44, 0, zc + .15), (s * .30, 0, zc + .285), (s * .16, 0, zc + .24), (s * .14, 0, zc + .09)], .010, k); b.ball((s * .155, 0, zc + .285), (.034, .02, .034), 7, 4)
+        zc = z0 + rise; b.tube(spline([(s * .86, 0, zc - .07), (s * .68, 0, zc + .03), (s * .44, 0, zc + .22), (s * .28, 0, zc + .305), (s * .18, 0, zc + .30)], (4, 3, 1)[lod]), .013, k)
+        if lod < 2: q = 16 if lod == 0 else 8; spiral(b, (s * .205, 0, zc + .365), .066, -PI / 2, 1.5, .011, k, -s, n=q); spiral(b, (s * .81, 0, zc - .01), .060, -PI / 2, 1.4, .010, k, s, n=q); spiral(b, (s * .31, 0, zc + .105), .115, PI / 2, 1.7, .011, k, s, n=q + 4); b.tube([(s * .165, 0, zc + .24), (s * .160, 0, zc - .01)], .011, k); b.box((s * .17 - .034, -.03, zc + .215), (s * .17 + .034, .03, zc + .275))
     return b.obj("ga", 40)
 def gateleaf(lod):
-    """one leaf, 1.24 wide, hinged at x = 0 and running to +X: eleven spear bars, a rail across, a top rail rising in a curve from the hinge, a brace sweeping down to its foot"""
-    b = IR(); k = (6, 4, 3)[lod]; L = 1.24; top = lambda x: 1.33 + .42 * smooth(np.array(x / .95)) ** .9; br = lambda x: .12 + 1.18 * (x / L) ** .72
-    b.box((-.02, -.02, .02), (.02, .02, 1.40)); b.ball((0, 0, 1.42), (.028, .028, .03), 7, 4); b.box((L - .016, -.016, .06), (L + .016, .016, 1.90)); lod < 2 and b.box((-.06, -.014, .03), (.03, .014, .055))
-    for z in (.075, 1.30): b.box((0, -.010, z - .015), (L, .010, z + .015))
-    b.tube([(x, 0, float(top(x))) for x in np.linspace(.02, L, (11, 7, 4)[lod])], .013, k); b.tube([(x, -.004, br(x)) for x in np.linspace(.015, L, (12, 7, 4)[lod])], .016, k)
-    for i in range(1, 11):
-        x = L * i / 10.5; t = float(top(x)) + .10; b.tube([(x, 0, .07), (x, 0, t)], .0105, k)
-        if lod < 2: b.lathe([(.010, t - .035), (.021, t - .025), (.021, t - .010), (.010, t), (.016, t + .03), (.012, t + .06), (0, t + .11)], k, (x, 0, 0))
-    if lod == 0: b.box((.62, -.018, 1.05), (.90, -.012, 1.22))
+    """one leaf, .92 wide, hinged at x = 0 and running to +X: spear bars between two stiles, a top rail falling in a quarter curve from the hinge, a latch rail, a bar sweeping down from the hinge to the foot of the free stile (860, 862)"""
+    b = IR(); k = (6, 4, 3)[lod]; L = .92; top = lambda x: 1.60 + .26 * math.sqrt(max(0, 1 - (x / L) ** 2)); br = lambda x: 1.32 - 1.0 * (x / L) ** 1.25
+    b.box((-.022, -.022, .02), (.022, .022, 1.93)); b.ball((0, 0, 1.95), (.030, .030, .032), 7, 4); b.box((L - .019, -.019, .05), (L + .019, .019, 1.62))
+    for z in (.075, 1.52): b.box((0, -.013, z - .019), (L, .013, z + .019))
+    b.tube([(L * math.sin(a), 0, 1.60 + .26 * math.cos(a)) for a in np.linspace(.03, PI / 2, (13, 8, 4)[lod])], .017, k); b.tube([(x, -.004, br(x)) for x in np.linspace(.015, L, (12, 7, 4)[lod])], .019, k)
+    for i in range(1, 9):
+        x = L * i / 9; t = top(x) + .07; b.tube([(x, 0, .07), (x, 0, t)], .0125, k)
+        if lod < 2: b.lathe([(.012, t - .035), (.023, t - .025), (.023, t - .010), (.012, t), (.018, t + .025), (.013, t + .05), (0, t + .09)], k, (x, 0, 0))
+    if lod == 0: b.box((.30, -.024, 1.10), (.52, -.017, 1.26))
     return b.obj("gl", 40)
+def bracket(lod):
+    """long fluted bracket of the marble memorials: a shaft that swells out under the shelf, a ball and a drop at its foot; .80 high, .19 wide, origin at the wall under the drop"""
+    b = Build().mat(mat("MARBLE")); m = (13, 7, 3)[lod]; n = (10, 6, 3)[lod]; hw = .078; rows = []
+    for q in np.linspace(0, 1, n):
+        z = .27 + .53 * q; y = .075 + .115 * smooth(q) ** 1.5; w = hw * (.86 + .22 * q); rows.append([(u * w, -y + ((.010 * abs(math.sin(u * PI * 1.5))) if lod == 0 else 0), z) for u in np.linspace(-1, 1, m)])
+    R = A(rows); b.grid(R.transpose(1, 0, 2), cu=False); [b.grid(np.stack([A([(s * abs(r[0][0]), .02, r[0][2]) for r in rows]), A([(s * abs(r[0][0]), r[0][1], r[0][2]) for r in rows])], 1), flip=s < 0) for s in (1, -1)]
+    b.box((-.10, -.215, .775), (.10, .02, .80)); b.ball((0, -.075, .225), (.080, .082, .062), (12, 8, 5)[lod], (7, 5, 3)[lod]); b.lathe([(.050, .18), (.058, .15), (.052, .10), (.030, .045), (.012, .01), (0, 0)], (10, 7, 4)[lod], (0, -.055, 0)); b.box((-.045, -.06, .03), (.045, .02, .24)); return b.obj("bk", 42)
 LAST = []
 def ship(name, f, dist, n=3, **kw): L = [[f(l)] for l in range(n)] if callable(f) else f; LAST[:] = L[0]; export(name, [], lods=L, dist=dist, collide=False, **kw)
 P = {"sp_cap": lambda: ship("sp_cap", caps(), (16, 45, 600), ao=.22, ground=False), "sp_lamp": lambda: ship("sp_lamp", lamp, (12, 40, 700), ao=.25), "sp_console": lambda: ship("sp_console", scroll, (18, 50, 400), ao=.15, ground=False),
      "sp_flower": lambda: ship("sp_flower", flower, (18, 250), 2, ao=0, ground=False), "sp_vine": lambda: ship("sp_vine", vines(), (9, 26, 160), ao=.06, ground=False), "sp_vineh": lambda: ship("sp_vineh", vineh(), (9, 26, 160), ao=.06, ground=False), "sp_longscroll": lambda: ship("sp_longscroll", long_scroll, (16, 50, 400), ao=.15, ground=False), "sp_hood": lambda: ship("sp_hood", hoods(), (18, 55, 500), ao=.15, ground=False),
      "sp_shell": lambda: ship("sp_shell", shell, (30, 80, 600), ao=.2, ground=False), "sp_finial": lambda: ship("sp_finial", finial, (40, 700), 2, ao=.1, ground=False), "sp_drop": lambda: ship("sp_drop", drops(), (14, 45, 400), ao=.08, ground=False), "sp_palm": lambda: ship("sp_palm", palms(), (14, 45, 400), ao=.08, ground=False),
-     "sp_winarch": lambda: ship("sp_winarch", winarch(), (18, 60, 600), ao=.1, ground=False), "sp_dolphins": lambda: ship("sp_dolphins", dolphins(), (16, 50, 400), ao=.12, ground=False), "sp_gatepost": lambda: ship("sp_gatepost", gatepost, (9, 32, 400), ao=0), "sp_gatearch": lambda: ship("sp_gatearch", gatearch, (12, 40, 400), ao=0), "sp_gateleaf": lambda: ship("sp_gateleaf", gateleaf, (10, 35, 400), ao=0)}
+     "sp_winarch": lambda: ship("sp_winarch", winarch(), (18, 60, 600), ao=.1, ground=False), "sp_dolphins": lambda: ship("sp_dolphins", dolphins(), (16, 50, 400), ao=.12, ground=False), "sp_bracket": lambda: ship("sp_bracket", bracket, (16, 45, 400), ao=.18, ground=False), "sp_gatepost": lambda: ship("sp_gatepost", gatepost, (9, 32, 400), ao=0), "sp_gatearch": lambda: ship("sp_gatearch", gatearch, (12, 40, 400), ao=0), "sp_gateleaf": lambda: ship("sp_gateleaf", gateleaf, (10, 35, 400), ao=0)}
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []; shot = a[a.index("--shot") + 1] if "--shot" in a else None; want = [q for q in a[1:] if not q.startswith("--") and q != shot]
     for n, f in P.items():
