@@ -173,7 +173,7 @@ void build(World& w) {
         vec3 a = at(-42.6f), c = at(-33.48f); m.cyl(a, c, .026f, .026f, 8, M_BRONZE, true); post(-42.58f); for (int k = 0; k < 6; k++) for (float o : {-.14f, .14f}) post(-41.05f + 1.48f * k + o); }
     m.tint = {};
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
-    if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.5f, 45.24f}, 0); }
+    if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.25f, 45.24f}, 0); }
     soil(w, i0);
 }
 static Own reg({1084472}, build);

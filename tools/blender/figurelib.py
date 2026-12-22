@@ -1,14 +1,14 @@
 """Anatomy for the statues, sculpted into a sculptlib.Grid: head(), hand(), foot(), limb and torso muscles.  Lengths are metres in world space."""
 from sculptlib import *
 def L(p): return A(p, float)
-def head(G, R, t, k, fem=0., age=0., eyes=1., ears=True, mouth=0., gaze=(0, 0), neck=True, es=1., mw=1., bl=0.):
-    """R: columns = figure's own left(+x), back(+y), up(+z) (the face looks along -y); t: chin point at the profile plane x=y=0; k: chin-to-crown height; es, mw: eye and mouth size; bl lowers the brow"""
+def head(G, R, t, k, fem=0., age=0., eyes=1., ears=True, mouth=0., gaze=(0, 0), neck=True, es=1., mw=1., bl=0., deep=0., jaw=1.):
+    """R: columns = figure's own left(+x), back(+y), up(+z) (the face looks along -y); t: chin point at the profile plane x=y=0; k: chin-to-crown height; es, mw: eye and mouth size; bl lowers the brow, deep sets the eyes back, jaw: its width"""
     G.local(R, t, k); e = lambda *a, **q: G.ell(*a, **q); T = lambda *a, **q: G.tube(*a, **q); S = (1, -1)
     e((0, .055, .655), (.312, .400, .345), k=.02); e((0, -.13, .665), (.250, .232, .215), k=.10)                              # cranium, forehead
     e((0, -.10, .345 + .015 * fem), (.222 - .014 * fem, .235, .30), k=.10); e((0, -.205, .285), (.160, .160, .180), k=.08)                     # face block, muzzle
     for s in S:
-        e((s * .150, -.125, .245), (.100, .165, .180), k=.10)                                                                                                             # cheek mass
-        T([(s * .245, .045, .40), (s * (.215 - .030 * fem), .010, .210), (s * (.125 - .02 * fem), -.170, .095), (0, -.275, .060)], [.050, .052 - .010 * fem, .055, .060], k=.12, seg_k=.05)       # jaw
+        e((s * .150 * jaw, -.125, .245 + .3 * (1 - jaw)), (.100, .165, .180), k=.10)                                                                                                             # cheek mass
+        T([(s * .245, .045, .40), (s * (.215 - .030 * fem) * jaw, .010, .210), (s * (.125 - .02 * fem) * jaw, -.170, .095), (0, -.275, .060)], [.050, .052 - .010 * fem, .055, .060], k=.12, seg_k=.05)       # jaw
         e((s * .165, -.215, .385), (.085, .080, .075), k=.09); T([(s * .19, -.195, .400), (s * .250, -.07, .430), (s * .270, .06, .45)], [.040, .030, .022], k=.10)                # cheekbone, zygomatic arch
         T([(s * .030, -.343, .572 - bl), (s * .110, -.340, .600 + .012 * fem - bl * 1.6), (s * .195, -.282, .590 - bl), (s * .235, -.20, .545)], [.030, .032 - .008 * fem, .028 - .006 * fem, .020], k=.07 - .3 * bl, sp=3)   # brow
         e((s * .130, -.385, .500), (.078, .072, .050), k=.06, cut=True); e((s * .062, -.375, .500), (.030, .042, .042), k=.04, cut=True)                                                    # orbit
@@ -26,15 +26,15 @@ def head(G, R, t, k, fem=0., age=0., eyes=1., ears=True, mouth=0., gaze=(0, 0), 
     for s in S: T([(s * .078, -.345, .33), (s * .118, -.312, .25), (s * .122, -.28, .17)], [.003, .003 + .008 * age, .002], k=.03, cut=True, sp=3)
     if eyes:                                                                                                                              # eyeballs with lids cut to an almond opening
         for s in S:
-            c = L((s * .127, -.281, .497)); r = .057 * es; G.ell(c, r, k=.004); g = L((gaze[0], 0, gaze[1])); p = c + unit(L((s * .06 + g[0], -1, .04 + g[2]))) * r
+            c = L((s * .127, -.281 + deep, .497)); r = .057 * es; G.ell(c, r, k=.004); g = L((gaze[0], 0, gaze[1])); p = c + unit(L((s * .06 + g[0], -1, .04 + g[2]))) * r
             if eyes > 1: G.ell(p, A((.021, .008, .021)) * es, k=.004, cut=True); G.ell(p + L((.007, -.001, .009)) * es, .008 * es, k=.003)
             q = r + .0105; w = G.tr(c); K = G.sc()
             def lid(P, s=s, c=c, q=q):
                 x, y, z = G.inv(P); u = (x - c[0]) * s; a = np.sqrt((x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2) - q; u0 = u / (.064 * es); up = .002 + .029 * es * (1 - np.abs(u0 + .1) ** 2.2) - .002 * u0; lo = -.001 - .019 * es * (1 - np.abs(u0 - .1) ** 2.4) - .002 * u0
                 op = np.maximum(np.maximum(z - c[2] - up, lo - z + c[2]), np.abs(u) - .062 * es); return np.maximum(np.maximum(a, -np.maximum(op, y - c[1])), y - c[1] + .012) * K
             e2 = np.full(3, (q + .01) * K); G.apply(w - e2, w + e2, .014 * K, lid)
-            arc = [(s * (.127 + x * es), -.281 - es * math.sqrt(max(0, .0046 - x * x * .75 - z * z)), .497 + z * es) for x, z in [(-.058, .006), (-.03, .036), (.005, .043), (.04, .034), (.064, .008)]]; G.tube(arc, [.003, .006, .007, .006, .003], k=.012, cut=True, sp=3)
-            G.tube([(s * .07, -.330, .464), (s * .125, -.340, .436), (s * .170, -.312, .454)], [.001, .001 + .008 * age, .001], k=.02, cut=True, sp=3)
+            arc = [(s * (.127 + x * es), -.281 + deep - es * math.sqrt(max(0, .0046 - x * x * .75 - z * z)), .497 + z * es) for x, z in [(-.058, .006), (-.03, .036), (.005, .043), (.04, .034), (.064, .008)]]; G.tube(arc, [.003, .006, .007, .006, .003], k=.012, cut=True, sp=3)
+            G.tube([(s * .07, -.330 + deep, .464), (s * .125, -.340 + deep, .436), (s * .170, -.312 + deep, .454)], [.001, .001 + .008 * age, .001], k=.02, cut=True, sp=3)
     if ears:
         for s in S:
             Re = rot((0, 0, 1), s * 22) @ rot((1, 0, 0), -10); c = L((s * .305, .065, .455)); G.ell(c, (.020, .060, .105), k=.018, R=Re); G.ell(c + L((s * .018, -.005, -.005)), (.016, .036, .070), k=.012, R=Re, cut=True)
