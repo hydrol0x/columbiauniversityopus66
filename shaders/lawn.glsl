@@ -3,7 +3,9 @@ uniform sampler2D uLawn; uniform vec4 uLawnR;      // map of the lawns: r metres
 uniform vec4 uGrass;                               // x: factor on distances (small pictures and weak machines see the lawn as if from farther away), y: blades are drawn, z: distance at which the last blade is gone
 const vec3 STRAW = vec3(.270, .226, .122), SOIL = vec3(.082, .060, .040);
 struct Turf { float dry, vig, bare; vec3 live; };  // share of dead leaves, vigour (1 is ordinary), bare soil, colour of the living leaves
-vec2 lawnEdge(vec2 p) { vec2 u = (p - uLawnR.xy) * uLawnR.zw; if (any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return vec2(2., 0.); vec2 t = textureLod(uLawn, u, 0.).rg; return vec2(t.r * 2.5 - .5, t.g); }
+// The turf does not end on a drawn line: it laps over the stone by a finger's breadth here and falls short of it there.
+float ragged(vec2 p) { return .004 + .044 * (vnoise(p * 1.3 + 9.) - .5) + .040 * (vnoise(p * 5.1 + 3.) - .5) + .026 * (vnoise(p * 17.) - .5); }
+vec2 lawnEdge(vec2 p) { vec2 u = (p - uLawnR.xy) * uLawnR.zw; if (any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return vec2(2., 0.); vec2 t = textureLod(uLawn, u, 0.).rg; float d = t.r * 2.5 - .5; return vec2(d < .3 ? d + ragged(p) : d, t.g); }
 Turf turf(vec2 p, vec2 ew) {
     Turf t; vec2 q = p + 1.3 * (vec2(vnoise(p * .6 + 7.), vnoise(p * .6 + 31.)) - .5); float a = vnoise(q * .13 + 3.1), b = vnoise(q * vec2(.42, .55) + 11.), c = vnoise(q * 1.45 + 5.), d = vnoise(p * 5.3 + 2.);
     float m = a * .30 + b * .38 + c * .22 + d * .10, w = ew.y * (.55 + .9 * c) + .10 * smoothstep(.12, .0, ew.x);

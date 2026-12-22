@@ -33,5 +33,6 @@ private:
     // blades of grass (grass.cpp): half-metre patches on every lawn, in blocks of four metres, and a map of how far the edge of the turf is
     struct TurfPatch { float x, y, z; int8_t slope[2]; uint8_t day, pad; uint8_t tint[3], seed; }; struct TurfBlock { uint32_t first, count; vec3 lo, hi; };
     struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, map = 0; vec4 r; uint32_t first[6], count[6]; std::vector<TurfPatch> patch; std::vector<TurfBlock> block; bool on = true; } turf; void loadGrass(World& w); void drawGrass(const vec4 pl[6], const Camera& c); void grassUniforms(Prog& p, const Camera& c, int unit, bool tip);
+    GLuint texEd[3] = {0, 0, 0}; vec4 edR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (edges.cpp)
     vec4 gzR; void loadGroundMap(World& w); void loadMaterials(); void loadVolumes(); void select(const vec4 planes[6], vec3 eye, float lodBias, bool shadow, float maxDist); void drawInst(Prog& p); void shadows(const Camera& c);
 };

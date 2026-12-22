@@ -70,6 +70,7 @@ struct Terrain {
     Grid nearG, farG, parkG; float at(float x, float y) const { return !parkG.z.empty() && parkG.in(x, y) ? parkG.at(x, y) : nearG.in(x, y) ? nearG.at(x, y) : farG.at(x, y); }      // parkG: 2 m survey of Riverside Park
 };
 struct SurfTri { vec3 a, b, c; };
+struct GroundEdge { vec2 a, b; float za, zb, dz; uint8_t ml, mr, kind; Tint tl, tr; };      // edges.cpp: from a to b with material ml on the left and mr on the right, dz how much higher the right side is; kind 1: the foot of something upright on the right
 bool frostCover(float x, float y);           // lawns under white blankets on the day of the tour, b_winter.cpp
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
@@ -77,7 +78,7 @@ struct World {
     std::vector<vec4> mirrorBox, mirrorTree;         // boxes seen reflected in that glass: low corner (w = top of the stone storeys), high corner
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
-    std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces;
+    std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces; std::vector<GroundEdge> edges;
     std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
     int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
     int addProto(Proto p) { int k = int(protos.size()); protoId[p.name] = k; protos.push_back(std::move(p)); inst.emplace_back(); return k; }
@@ -111,6 +112,7 @@ void chapelCourt(World& w);                  // St Paul's, Buell, Avery, Fayerwe
 void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse); bool overDeck(float x, float y); bool litterBed(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
 void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlant(World& w); bool inRiverside(float x, float y);      // area_riverside.cpp: the park's own ground, cut into the street data while it loads
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
+void buildEdges(World& w); bool softMat(int m);      // where materials meet, edges.cpp; call when all static geometry stands
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
 void buildTrees(World& w); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed);   // "cherry0": trunk, twigs and summer leaves at every range
 
