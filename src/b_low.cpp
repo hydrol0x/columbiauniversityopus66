@@ -2,7 +2,7 @@
 // heights are tied to the lidar survey, colours and present condition to the December 2021 walk-through.
 #include "campus.h"
 namespace {
-const Mat L = M_LIMESTONE, G = M_GRANITE; const Tint T{232, 226, 232}, TW{255, 249, 240}, TG{230, 214, 207}, TB{247, 249, 255}, TD{164, 160, 162}, SASHL{148, 143, 136}, CARVE{148, 145, 146};
+const Mat L = M_LIMESTONE, G = M_GRANITE; const Tint T{227, 227, 229}, TW{255, 249, 240}, TG{230, 214, 207}, TB{243, 250, 255}, TD{164, 160, 162}, SASHL{148, 143, 136}, CARVE{148, 145, 146};
 // walls: arms 16.75 half wide, south pier front, north wall, wings to 29.35; the re-entrant corners are cut at 45 degrees
 const float XA = 16.75f, YS = -29.45f, YN = 29.55f, YW = 16.75f, XE = 29.35f, DG = 21.05f, XC = -.15f, YC = -30.8f, YF = YC - .52f, YB = -27.5f, XP = 14.48f, XI = 13.3f, ZG = 45.2f, ZF = 50.35f, ZA = 61.12f;
 const float ZQ = 63.42f, ZR = 67.42f;            // foot of the low attic storey, roof
@@ -38,6 +38,8 @@ void mould(MeshBuilder& m, float hw, float z0, float z1, const std::vector<vec2>
 }
 void pieces(World& w) {
     for (auto& p : w.protos) if (p.name.compare(0, 4, "low_") == 0) for (auto& l : p.lod) for (auto& v : l.v) v.ex[1] = 255;                 // the carved parts take the tint they are placed with
+    // the rain washes the bases of the portico's columns: nearly white in the footage, half as bright again as the shafts
+    for (auto& p : w.protos) if (p.name == "low_column") for (auto& l : p.lod) for (auto& v : l.v) if (v.p.z < .597f && v.mat == M_LIMESTONE) v.mat = M_MARBLE;
     const std::vector<vec2> fine{{0, -.04f}, {0, .05f}, {.16f, .05f}, {.17f, .075f}, {.31f, .075f}, {.33f, .11f}, {.385f, .13f}, {.42f, .13f}, {.42f, 0}}, rough{{0, .05f}, {.31f, .075f}, {.42f, .13f}, {.42f, 0}};
     proto(w, "low_fr2", 2, {60, 1e9f}, 2.3f, false, [&](MeshBuilder& m, int l) { mould(m, .75f, -1.275f, 1.275f, l ? rough : fine, true); });                    // second storey: moulded on all four sides
     proto(w, "low_fr2e", 2, {60, 1e9f}, 2.3f, false, [&](MeshBuilder& m, int l) { m.box({-1.f, -.10f, -1.55f}, {1.f, .02f, -1.36f}, L, 8); });              // between pilasters only a sill
@@ -117,7 +119,7 @@ void build(World& w) {
     Path D; D.closed = false; D.p = {{XI, YB}, {XI, YS}}; for (int k = 1; k <= n; k++) D.p.push_back(C.p[k % n]); D.p.push_back({-XI, YS}); D.p.push_back({-XI, YB});
     // buried skirt: the occluder looks for walls 1 to 3 m above the old hillside, which lies five metres under the campus here
     m.frame({0, 0, 0}); for (size_t k = 0; k < D.p.size(); k++) { vec2 a = D.p[k], c = D.p[(k + 1) % D.p.size()]; m.quad({a.x, a.y, 43.2f}, {c.x, c.y, 43.2f}, {c.x, c.y, ZG + .1f}, {a.x, a.y, ZG + .1f}, M_DARK); }
-    ring(w, D, {{.30f, 0}, {.33f, .02f}, {.40f, .10f}, {.45f, .15f}, {.45f, .27f}, {.42f, .31f}, {.24f, .37f}, {.24f, .74f}, {.20f, .80f}, {.10f, .86f}, {.03f, .93f}, {0, .95f}}, ZB, L, T);
+    ring(w, D, {{.30f, 0}, {.33f, .02f}, {.40f, .10f}, {.45f, .15f}, {.45f, .27f}, {.42f, .31f}, {.24f, .37f}, {.24f, .74f}, {.28f, .755f}, {.305f, .79f}, {.305f, .825f}, {.20f, .86f}, {.10f, .88f}, {.03f, .93f}, {0, .95f}}, ZB, L, T);
     ring(w, D, {{0, 0}, {.03f, 0}, {.03f, .22f}, {.06f, .24f}, {.06f, .48f}, {.09f, .50f}, {.09f, .74f}, {.14f, .75f}, {.17f, .92f}, {.17f, .95f}, {.02f, .98f}, {.02f, 1.80f}, {.05f, 1.82f}, {.13f, 1.98f}, {.16f, 2.0f}, {.33f, 2.02f}, {.33f, 2.12f}, {.37f, 2.20f}, {.38f, 2.32f}, {.38f, 2.35f}, {.10f, 2.40f}, {.08f, 2.41f}, {.08f, 2.54f}, {0, 2.57f}}, 61.0f, L, T);
     rowOf(w, D, 61.75f, 1.f, .085f, "low_leaf", CARVE); rowOf(w, D, 62.80f, 1.f, .04f, "low_egg", CARVE, 1.f);
     ring(w, C, {{0, 0}, {.03f, .02f}, {.05f, .08f}, {.05f, .12f}, {.06f, .28f}, {.10f, .30f}, {.20f, .46f}, {.26f, .55f}, {.50f, .57f}, {.50f, .74f}, {.53f, .76f}, {.57f, .84f}, {.58f, .95f}, {.58f, 1.0f}, {.10f, 1.05f}}, 66.40f, L, T);
