@@ -44,12 +44,14 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)])
+UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)]).difference(R(-119.5, -71.4, -116.6, -61.35))      # less the screen wall between Dodge and Lewisohn (b_dodge.cpp)
+BRICKWALK = R(-140, -120, -116.6, -62.2)          # Broadway's pavement by the gate is red brick up to the north end of that wall
 add("brick", "upper", UPPER)
-add("brick", "upper", R(-55.04, -73, -51, -70.6))
+add("brick", "upper", R(-55.04, -73, -51, -70.6)); add("brick", "upper", R(-116.6, -71.7, -51, -70.6))      # landing of the plaza stair, and up to Dodge's north wall
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
+add("brick", "walk", R(-55.04, -89, -51, -88.3))
 add("pupinpav", "north", unary_union([R(-97.5, 124, -36.5, 181), R(-54, 99, -43.8, 135)]))
 add("concrete", "north", R(-54, 99, -43.8, 128))
 add("concrete", "north", unary_union([R(-36.5, 124, 48, 200), R(48, 146, 117, 173)]))
