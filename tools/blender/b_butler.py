@@ -61,25 +61,28 @@ def grille(lod):
 PW = 1.23
 def swag(lod):
     """crescent of overlapping leaves and fruit hung from two ribbon bows (each unit carries half of both bows)"""
-    b = Build(); b.mat(mat("LIMESTONE")); rs = np.random.RandomState(7); up = V(0, 0, 1)
+    b = Build(); b.mat(mat("LIMESTONE", (208, 200, 192) if lod == 2 else (166, 158, 149))); rs = np.random.RandomState(7); up = V(0, 0, 1)
     hm = lambda u: max(0, 1 - u * u) ** .60; cen = lambda u: V(u * .455, 0, .115 - .150 * hm(u)); th = lambda u: .018 + .142 * hm(u)      # nearly level along the top, round below
     U = np.linspace(-1, 1, (17, 11, 7)[lod]); sec = np.linspace(-PI / 2, PI / 2, (7, 5, 3)[lod])
     b.grid(A([[cen(u) + V(0, -.012 - .058 * math.cos(t) * (th(u) / .12) ** .6, .045 + th(u) * math.sin(t)) for t in sec] for u in U]), flip=False)
+    b.mat(mat("LIMESTONE", (238, 232, 226)))
     if lod < 2:
         for r, (n, off, l, w, h) in enumerate([(17, -.82, .100, .056, .040), (15, -.46, .105, .060, .056), (13, -.08, .105, .060, .062), (13, .30, .095, .056, .058), (15, .74, .075, .046, .042)][:5 if lod == 0 else 4]):
+            b.mat(mat("LIMESTONE", ((234, 227, 219), (212, 205, 197), (240, 233, 225), (216, 209, 201), (236, 229, 221))[r]))
             for i in range(n if lod == 0 else n * 2 // 3):
                 nn = n if lod == 0 else n * 2 // 3; u = -.93 + 1.86 * (i + .5 * (r % 2) + .25) / nn; T = unit(cen(min(1, u + .02)) - cen(max(-1, u - .02))); k = th(u); o = cen(u) + V(0, -h * (k / .12) ** .5, .045 + k * off); a = math.radians(rs.uniform(-16, 16) + (-62 if u < 0 else 62) * (abs(u) ** .6) + 0)
                 d = unit(V(math.sin(-a), 0, -math.cos(a)) * (1 if off < .3 else -.8)); q = V(d[2], 0, -d[0]); t = np.linspace(0, 1, 5 if lod == 0 else 4); z = k / .12 * .5 + .5
                 strip(b, [o + d * l * z * (s - .35) + V(0, -.016 * math.sin(s * PI), 0) for s in t], np.repeat(V(0, -1, 0)[None], len(t), 0), w * z * np.sin(np.clip(.12 + .88 * t, 0, 1) * PI) ** .7 + .002, .010, .008, .010, 3)
         for i in range(13 if lod == 0 else 6):
             u = rs.uniform(-.8, .8); k = th(u); r = rs.uniform(.017, .026); c = cen(u) + V(0, -.078 * (k / .12) ** .5, .045 + k * rs.uniform(-.55, .75)); b.ball(c, r, 7 if lod == 0 else 5, 3)
+    b.mat(mat("LIMESTONE", (222, 215, 208)))
     for s in (-1, 1):
         n = (9, 6, 3)[lod]; ex = lambda pts, w: strip(b, spline(A(pts, float), max(1, n // len(pts) + 1)), np.repeat(V(0, -1, 0)[None], len(spline(A(pts, float), max(1, n // len(pts) + 1))), 0), w, .010, .006, .0, 3)
         ex([(s * .455, -.024, .150), (s * .53, -.026, .152), (s * .612, -.022, .152)], .016)
         if lod < 2:
             b.ball((s * .608, -.020, .150), (.022, .022, .024), 8, 4)
             ex([(s * .605, -.018, .145), (s * .560, -.022, .06), (s * .590, -.018, -.05), (s * .540, -.022, -.130), (s * .46, -.018, -.165), (s * .38, -.022, -.155), (s * .30, -.016, -.172)], .020)
-    for q in b.P: q[:, 1] = q[:, 1] * .55 - .012                                                                     # shallow relief
+    for q in b.P: q[:, 1] = q[:, 1] * .8 - .006                                                                     # shallow relief
     return b.obj("swag", 40)
 
 # ---- wrought-iron lantern on its bracket; z = 0 is the foot of the wall bracket ---------------------------------------------------------
@@ -120,7 +123,7 @@ def lantern(lod):
 # ---- entrance: carved architrave with rosettes and beads, hood; bronze screen and doors half a metre inside; z = 0 is the terrace ------
 OW, OH = 1.195, 4.53
 def door(lod):
-    b = Build(); S = mat("LIMESTONE"); b.mat(S)
+    b = Build(); S = mat("LIMESTONE", (240, 230, 222)); b.mat(S)
     prof = [(0, -.50), (0, .015), (.07, .015), (.085, .035), (.16, .035), (.17, .05), (.225, .05), (.24, .085), (.275, .085), (.29, .06), (.315, .045), (.60, .045), (.615, .075), (.68, .075), (.70, .03), (.73, 0)] if lod < 2 else [(0, -.50), (0, .02), (.22, .05), (.6, .05), (.7, .05), (.73, 0)]
     path = lambda o: [(-OW - o, -.02), (-OW - o, OH + o), (OW + o, OH + o), (OW + o, -.02)]; b.grid(A([[(x, -p, z) for x, z in path(o)] for o, p in prof]), flip=True)
     if lod < 2:

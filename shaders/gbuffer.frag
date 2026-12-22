@@ -47,7 +47,7 @@ void main() {
         if ((flags & 1) != 0) {                             // large-scale weathering
             vec2 q = abs(gN.z) > .72 ? vP.xy : vec2(dot(vP.xy, T.xy), vP.z); float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * .45, .82, 1.15); if (abs(gN.z) < .5) { float st2 = vnoise(vec2(q.x * 1.7, q.y * .06)) * .65 + vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)) * .35, amp = .30;
 #ifndef INST
-                if (vE.w > 0. && vE.w < .02) amp = .08;      // walls marked as cleaned stone
+                if (vE.w > 0. && vE.w < .02) { amp = .08; alb = mix(alb, vec3(.406, .340, .250) * m0.rgb * tint, .72); }      // walls marked as cleaned stone: mostly the mean of the scan
 #endif
                 alb *= 1. - .533 * amp + amp * st2; }
 #ifndef INST
