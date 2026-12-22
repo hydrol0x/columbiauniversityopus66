@@ -16,7 +16,7 @@ def column(l, H=10.77, r0=.62, r1=.565):
     import columns as col
     b = Build(); sh = mat(LIME, (247, 246, 251)); b.mat(mat("MARBLE", (238, 242, 255))); arc = lambda r, z, h, n: [(r - h * .5 + h * .5 * math.cos(a), z + h * .5 + h * .5 * math.sin(a)) for a in np.linspace(-PI / 2, PI / 2, n)]; n = (9, 5, 3)[l]
     b.lathe([(.0, 0), (.72, 0)] + arc(.805, .01, .175, n) + [(.725, .19), (.725, .205), (.690, .22), (.668, .25), (.675, .28), (.700, .292), (.700, .305)] + arc(.745, .305, .115, n) + [(.680, .425), (.680, .445), (.652, .455), (.632, .475), (r0, .50)], (64, 28, 12)[l])
-    probe = Build(); probe.mat(sh); zc = H - col.ionic_capital(probe, r1, 0, 2); b.mat(sh); col.shaft(b, r0, r1, .50, zc + .13 * r1, True, l); b.mat(mat(LIME)); col.ionic_capital(b, r1, zc, l)
+    probe = Build(); probe.mat(sh); zc = H - col.ionic_capital(probe, r1, 0, 2); b.mat(sh); col.shaft(b, r0, r1, .50, zc + .13 * r1, True, l); b.mat(mat(LIME)); col.ionic_capital(b, r1, zc, l, (40, 14, 8), (40, 16, 8), .485)
     b.lathe([(r1 * .93, zc + .05 * r1), (r1 * .97, zc + .16 * r1), (r1 * .97, H - .06)], (32, 16, 8)[l]); return b.obj("low_column", 40)          # the core of the capital, else one looks through it
 
 # ---- candelabrum: 3.3 m high, dish 1.13 across -------------------------------------------------------------------------------------------------
@@ -176,7 +176,7 @@ def console(l, w=.30, foliage=False):
 # ---- door: origin in the middle of the threshold, opening 2.8 x 6.5, glass plane y = 0 ------------------------------------------------------------------------
 def door(l):
     """tall leaves painted dark grey, each with a moulded panel, a square window and a small panel under it; below the transom a pair of glazed bronze doors"""
-    pt = mat("PAINT", (112, 110, 116)); lt = mat("PAINT", (102, 100, 106)); br = mat("BRONZE", (120, 104, 84)); b = Build(); b.mat(pt); W, H, zt = 1.40, 6.50, 2.66
+    pt = mat("PAINT", (57, 54, 54)); lt = mat("PAINT", (52, 49, 50)); br = mat("BRONZE", (120, 104, 84)); b = Build(); b.mat(pt); W, H, zt = 1.40, 6.50, 2.66
     for s in (1, -1): x0, x1 = (W - .11, W) if s > 0 else (-W, -W + .11); b.box((x0, -.13, 0), (x1, .10, H), "bd")
     b.box((-W, -.13, H - .11), (W, .10, H), "b"); b.box((-W, -.17, zt), (W, .10, zt + .10)); b.box((-W, -.12, zt + .10), (W, .10, zt + .24))
     def panel(x0, x1, z0, z1, y, d, w=.05):
