@@ -155,7 +155,6 @@ static void modern(World& w) {
     auto D = [&](int bin, const std::function<bool(const WallFace&, FacadeSpec&)>& s, Mat m, Tint t, Mat rm = M_ROOFTAR, Tint rt = W0) { if (owned(bin)) return (Building*)nullptr; Building* b = hero(w, bin); if (!b) return (Building*)nullptr; b->hero = true; dress(w, *b, s, m, t, rm, rt); return b; };
     auto cap = [&](Building* b, float zMin, float h, float pr, Mat m, Tint t) { if (b) for (auto& rp : roofPaths(wallFaces(*b), 3)) if (rp.second > zMin) { w.st.frame({0, 0, 0}); w.st.tint = t; w.st.sweep(rp.first.p, rp.first.closed, {{0, 0}, {pr, 0}, {pr, h}, {-.3f, h}, {-.3f, 0}}, rp.second - h * .4f, m); w.st.tint = {}; } };
     const Tint UL{236, 230, 216}, AL{205, 208, 210};
-    D(1084475, [&](const WallFace& f, FacadeSpec& S) { float E = f.z1; S.seedBase = 6; S.bay = 3.4f; S.sash = SASHD; S.rows = levels(f.z0, {{E - 4.2f, R(M_BRICK_RED, W0)}, {E - .5f, R(M_BRICK_RED, W0, "win_transom", 2.4f, 2.6f, E - 3.7f, "tr_sill")}, {E, R(M_LIMESTONE, UL)}}); return true; }, M_BRICK_RED, W0);
     // (Jerome Greene Hall, International Affairs and Casa Italiana live in area_revson.cpp, Lerner and Carman in b_lerner.cpp)
 }
 // ---- Barnard College along Broadway ----------------------------------------------------------

@@ -53,7 +53,7 @@ bool loadWorld(World& w) {
     riversideLoad(w); w.buildGroundIndex(); riversideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
     auto patch = [&](const char* s, float x0, float y0, float x1, float y1, float dz) { auto& v = w.ground[s]; int nx = std::max(1, int((x1 - x0) / 3)), ny = std::max(1, int((y1 - y0) / 3)); auto P = [&](int i, int j) { float x = x0 + (x1 - x0) * i / nx, y = y0 + (y1 - y0) * j / ny; return vec3{x, y, w.groundZ(x, y) + dz}; }; std::vector<std::remove_reference_t<decltype(v)>::value_type> add; for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { add.push_back({P(i, j), P(i + 1, j), P(i + 1, j + 1)}); add.push_back({P(i, j), P(i + 1, j + 1), P(i, j + 1)}); } v.insert(v.end(), add.begin(), add.end()); };
-    patch("lawn", -191, 31, -166.4f, 79, .05f); patch("lawn", -183, 13, -166.4f, 28, .05f); patch("ivy", -181, -26, -166.4f, -9, .05f); patch("brick", -196.5f, 30, -191.2f, 97, .05f); patch("brick", -185, -8, -164.6f, 12, .05f); patch("brick", -191, 28, -166.4f, 31, .04f); lernerGround(w); revsonGround(w); w.buildGroundIndex(); return true;
+    patch("lawn", -191, 31, -166.4f, 79, .05f); patch("lawn", -183, 13, -166.4f, 28, .05f); patch("ivy", -181, -26, -166.4f, -9, .05f); patch("brick", -196.5f, 30, -191.2f, 97, .05f); patch("brick", -185, -8, -164.6f, 12, .05f); patch("brick", -191, 28, -166.4f, 31, .04f); lernerGround(w); revsonGround(w); muddGround(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
