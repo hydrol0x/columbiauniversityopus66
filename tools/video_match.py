@@ -103,6 +103,7 @@ USAGE = """video_match.py solve  OUT.jpg "SEC X Y YAW [PITCH]" ...   solve each 
 video_match.py big    OUT.jpg SEC [PRESET]                      a larger side by side of one solved frame: picture above, render below (1280 wide each)
 video_match.py size   SEC U VBASE VTOP [U2]                     how tall (and, with U2, how wide) something is in the picture in metres, if its foot stands on the model's ground at pixel U, VBASE
                                                                 (pixels in the 640x360 left panel of "solve"); also what the model has at those pixels
+video_match.py colour SEC [SEC ...]                             average colour of each material in the footage and in the render, over the pixels where the two agree, and the linear ratio
 Environment: FRAMES (folder of f_%04d.jpg, one every 2 s), POSES (json of solved cameras), ELOFTR (weights), WORK (scratch folder)"""
 def main(a):
     import json
@@ -124,8 +125,21 @@ def main(a):
         cv2.imwrite(a[1], np.vstack(rows)); eng.close()
     elif a[0] == 'big':
         cam = load()[a[2]]; u = undistort(pic(a[2]), FOV, K1); W, H = 1280, 720; eng = Engine(work, tex=1024, frames=12); w = eng.shot('s', cam, a[3] if len(a) > 3 else 'overcast'); cv2.imwrite(a[1], np.vstack([cv2.resize(u, (W, H), interpolation=cv2.INTER_CUBIC), w.rgb])); eng.close()
+    elif a[0] == 'colour': colour(a[1:], load, pic, work)
     elif a[0] == 'size':
         cam = load()[a[1]]; u, vb, vt = map(float, a[2:5]); eng = Engine(work); w = eng.shot('s', cam); ray = lambda x, y: np.array([(x - W / 2) / focal(cam[5]), (y - H / 2) / focal(cam[5]), 1]) @ basis(cam[3], cam[4], cam[6]); foot = unproject(np.array([[u, vb]]), np.array([w.z[int(vb), int(u)]]), cam)[0]
         d = np.linalg.norm(foot[:2] - cam[:2]); r = ray(u, vt); top = cam[2] + r[2] * d / np.linalg.norm(r[:2]); print(f'foot at x {foot[0]:.2f} y {foot[1]:.2f} z {foot[2]:.2f}, {d:.1f} m away; height {top - foot[2]:.2f} m' + (f'; width {abs(float(a[5]) - u) / focal(cam[5]) * w.z[int(vb), int(u)]:.2f} m' if len(a) > 5 else ''))
         t = unproject(np.array([[u, vt]]), np.array([w.z[int(vt), int(u)]]), cam)[0]; print(f'model at the top pixel: x {t[0]:.2f} y {t[1]:.2f} z {t[2]:.2f} (sky if the camera position)'); eng.close()
+def colour(a, load, pic, work):
+    import re
+    names = re.findall(r'M_[A-Z0-9_]+', re.search(r'enum Mat[^{]*\{(.*?)\}', open(R + '/src/world.h').read(), re.S).group(1)); eng = Engine(work, tex=512, frames=8); lin = lambda c: ((c / 255.) ** 2.2); S = {}
+    for s in a:
+        cam = load()[s]; u = undistort(pic(s), FOV, K1); w = eng.shot('s', cam); e = cv2.dilate(outlines(w).astype(np.uint8), np.ones((3, 3))) > 0; ids = w.id[..., 0].astype(int) - 1; ids[w.z <= 0] = -2; u2, r2 = lin(cv2.GaussianBlur(u, (0, 0), 1.2).astype(float)), lin(w.rgb.astype(float))
+        for m in np.unique(ids):
+            k = (ids == m) & ~e & (w.z < 260)
+            if k.sum() > 250: S.setdefault(m, []).append((s, int(k.sum()), np.median(u2[k], 0)[::-1], np.median(r2[k], 0)[::-1]))
+    g = lambda c: '%3d %3d %3d' % tuple((np.clip(c, 0, 1) ** (1 / 2.2) * 255).round())
+    for m, rows in sorted(S.items()):
+        for s, n, u, r in rows: print(f"{'sky' if m == -2 else names[m] if 0 <= m < len(names) else m:16} {s:>5}s {n:7d} px  footage {g(u)}   render {g(r)}   ratio " + ' '.join('%.2f' % q for q in u / np.maximum(r, 1e-4)))
+    eng.close()
 if __name__ == '__main__': main(sys.argv[1:])

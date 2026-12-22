@@ -8,3 +8,4 @@ build2/
 shots/
 __pycache__/
 assets/bake/
+.claude/
