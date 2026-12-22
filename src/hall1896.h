@@ -235,6 +235,16 @@ inline void ventilator(World& w, float x, float y, float zb, float len, float de
     b.box({-a - .16f, -l - .16f, zt}, {a + .16f, l + .16f, zt + .10f}, C); b.frame({0, 0, 0}); hipRoof(w, rectPath(x - a, y - l, x + a, y + l), zt + .10f, .16f, a * .9f, .42f, C, C, W0, W0);
 }
 // the campus porch: two fluted Doric columns before a solid stone block, balustrade on top, bronze lattice over the door
+// The pair of bronze lamp standards in front of the porch (profile and place from the 1903 photograph; both globes still show in the walk-through at 412 s).
+// gz: height of the ground, half: distance from the axis of the door, out: distance in front of the wall
+inline void porchLamps(World& w, const Spec& s, int k, float gz, float half, float out) {
+    if (w.proto("h96_lamp") < 0) {
+        MeshBuilder m; m.tint = {}; m.lathe({{.335f, 0}, {.31f, .10f}, {.275f, .13f}, {.263f, .26f}, {.215f, .29f}, {.13f, .34f}, {.12f, .38f}, {.19f, .43f}, {.20f, .48f}, {.145f, .56f}, {.085f, .60f}, {.085f, .76f}, {.066f, .78f}, {.058f, 2.64f}, {.075f, 2.67f}, {.085f, 2.82f}, {.17f, 2.92f}, {.16f, 2.96f}, {.10f, 3.05f}}, 16, {0, 0, 0}, M_VERDIGRIS);
+        m.sphere({0, 0, 3.27f}, {.237f, .237f, .237f}, 18, M_GLOBE); m.lathe({{.11f, 3.46f}, {.12f, 3.53f}, {.05f, 3.56f}, {.03f, 3.75f}, {.045f, 3.81f}, {.024f, 3.90f}, {.05f, 3.99f}, {.055f, 4.12f}, {.012f, 4.21f}}, 10, {0, 0, 0}, M_VERDIGRIS);
+        Proto p; p.name = "h96_lamp"; p.nlod = 1; p.dist[0] = 400; p.radius = 4.3f; p.collide = true; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p));
+    }
+    Face f = side(s, k); MeshBuilder& b = w.st; for (float e : {-half, half}) { vec3 q = fp(f, f.len / 2 + e, -out, gz); b.frame({q.x, q.y, gz}, f.yaw); b.tint = s.stone; b.box({-.42f, -.42f, -.5f}, {.42f, .42f, .07f}, M_LIMESTONE, 16); q.z += .07f; w.put("h96_lamp", q, f.yaw); light(w, {q.x, q.y, q.z + 3.27f}, WARM, 2200, 14); }
+}
 inline void porchDoric(World& w, const Spec& s, int k, float zGround) {
     Face f = side(s, k); float m = f.len / 2; MeshBuilder& b = w.st; const Mat L = M_LIMESTONE; Tint st = s.stone; b.frame(fp(f, m, 0, s.zf), f.yaw); b.tint = st; const float bh = 3.10f, by = -.65f, back = s.rec - s.cen, cu = 2.31f, cy = -1.20f, dh = 1.065f, foot = zGround - s.zf + .16f, dt = 1.48f, low = foot - .8f; auto put = [&](const char* n, float x, float y, float z, float sc = 1) { w.put(n, fp(f, m + x, y, s.zf + z), f.yaw, 0, 0, st, sc); };
     // block with the doorway: the moulded frame, a sunk frieze with a small cornice and the lattice window above
@@ -246,7 +256,8 @@ inline void porchDoric(World& w, const Spec& s, int k, float zGround) {
         // pedestal, base and column
         auto ped = [&](float x0, float x1, float y0) { b.box({x0, y0, low}, {x1, by + .02f, -1.02f}, L, 8 | 16); ledge(b, x0, x1, {{0, -1.04f}, {.035f, -.98f}, {.04f, -.88f}, {0, -.84f}}, L, y0); b.box({x0 - .04f, y0 + .0f, -1.04f}, {x1 + .04f, by + .02f, -.84f}, L, 4 | 8 | 16); b.box({x0 - .06f, y0 - .06f, low}, {x1 + .06f, by + .02f, foot + .20f}, L, 8 | 16); }; ped(e * cu - .44f, e * cu + .44f, cy - .44f); b.box({e * cu - .40f, cy - .40f, -.84f}, {e * cu + .40f, by, -.58f}, L, 8 | 16); put("h96_doric", e * cu, cy, -.58f); }
     // doors stand in shadow behind the frame
-    float dy = by + .42f; for (int e = -1; e <= 1; e += 2) { float a = e < 0 ? -dh + .02f : .012f, c = e < 0 ? -.012f : dh - .02f, z0 = foot + .02f, z1 = .60f; b.tint = {58, 46, 38}; auto rail = [&](float x0, float x1, float g0, float g1) { b.box({x0, dy - .05f, g0}, {x1, dy + .02f, g1}, M_WOOD, 8 | 16 | 32 | 1 | 2); }; rail(a, a + .12f, z0, z1); rail(c - .12f, c, z0, z1); rail(a + .12f, c - .12f, z0, z0 + .26f); rail(a + .12f, c - .12f, z0 + .88f, z0 + 1.04f); rail(a + .12f, c - .12f, z1 - .13f, z1); b.box({a + .12f, dy - .01f, z0 + .26f}, {c - .12f, dy + .02f, z0 + .88f}, M_WOOD, 8);
+    float dy = by + .42f; b.tint = {58, 46, 38}; b.box({-.03f, dy - .06f, foot + .02f}, {.03f, dy - .02f, .60f}, M_WOOD, 8 | 16 | 32 | 1 | 2);      // strip over the joint of the two leaves
+    for (int e = -1; e <= 1; e += 2) { float a = e < 0 ? -dh + .02f : .012f, c = e < 0 ? -.012f : dh - .02f, z0 = foot + .02f, z1 = .60f; b.tint = {58, 46, 38}; auto rail = [&](float x0, float x1, float g0, float g1) { b.box({x0, dy - .05f, g0}, {x1, dy + .02f, g1}, M_WOOD, 8 | 16 | 32 | 1 | 2); }; rail(a, a + .12f, z0, z1); rail(c - .12f, c, z0, z1); rail(a + .12f, c - .12f, z0, z0 + .26f); rail(a + .12f, c - .12f, z0 + .88f, z0 + 1.04f); rail(a + .12f, c - .12f, z1 - .13f, z1); b.box({a + .12f, dy - .01f, z0 + .26f}, {c - .12f, dy + .02f, z0 + .88f}, M_WOOD, 8);
         w.put("win_fixed", fp(f, m + (a + c) / 2, dy, s.zf + (z0 + 1.04f + z1 - .13f) / 2), f.yaw, (c - a) / 2 - .10f, (z1 - .13f - z0 - 1.04f) / 2 + .02f, {58, 46, 38}, 1, .5349f + .0f * e); b.cyl({e * .075f, dy - .11f, z0 + .92f}, {e * .075f, dy - .11f, z0 + 1.28f}, .014f, .014f, 6, M_BRONZE); } b.tint = st;
     w.put("win_dh", fp(f, m, dy, s.zf + (.72f + dt) / 2), f.yaw, dh, (dt - .72f) / 2, s.sash, 1, .37f); b.box({-dh, dy - .1f, .62f}, {dh, dy + .1f, .72f}, L, 8); b.box({-dh - .5f, by - .5f, low}, {dh + .5f, by + .5f, foot}, M_GRANITE, 8 | 16); b.box({-dh - .5f, by - .85f, low}, {dh + .5f, by - .5f, foot - .13f}, M_GRANITE, 8 | 16);
     // entablature: straight over the block and brought forward over each column, then the balcony
