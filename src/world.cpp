@@ -28,6 +28,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* BRICK_CHAPEL */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.35f, 1.57f, 1.83f, 1}, /* STACKBRICK: clay units set upright, joint over joint */ {M_TERRACOTTA, 1.24f, -.46f, 0, .5f, .126f, .059f, .090f, 1},
     /* BRICK_PALE: cream and white-grey face brick of the apartment houses */ {M_BRICK_BUFF, 2.365f, 1, 0, 1, 1.10f, 1.52f, 2.24f, 1},
     /* SLAB: poured concrete underfoot */ {Mat(L_SLAB), 2.4f, 1, 0, 1, .93f, .85f, .81f, 40}, /* ASPHBLOCK: pressed asphalt blocks, 5 x 12 inches */ {M_ASPHALT, 2.6f, .95f, 0, .6f, 1.03f, .95f, .89f, 40},
+    /* FOUNT: the fountains' granite, its mean brought to 1 so that the tint is the stone's colour (shaders/fountain.glsl) */ {M_PINKGRANITE, .40f, 1.05f, 0, .5f, 2.46f, 3.77f, 5.02f, 0}, /* FWATER: water in the fountains */ {M_PAINT, 1.f, -.05f, 0, 0, 1, 1, 1, 16},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .011f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};

@@ -90,7 +90,7 @@ void stands(World& w) {
 // kind, x, y, scale; colours of late December
 struct Bush { const char* n; float x, y, s; Tint t; };
 void shrubs(World& w) {
-    const Tint RED{206, 142, 118}, TAN{226, 196, 150}, GREEN{238, 248, 184}, LIME{230, 244, 150}; Rng g(2711);
+    const Tint RED{206, 142, 118}, TAN{226, 196, 150}, GREEN{176, 188, 150}, LIME{206, 224, 140}; Rng g(2711);
     std::vector<Bush> B; auto both = [&](const char* n, float x, float y, float s, Tint t) { B.push_back({n, x, y, s, t}); B.push_back({n, -.3f - x, y, s, t}); };
     // beside the great steps (274 to 278): red-brown twigs behind the wrapped box, low azaleas in the middle, a ring of low green round the hornbeam
     for (float x : {22.6f, 23.2f}) both("shrub_twig", x, -41.6f, 1.0f, RED); for (int k = 0; k < 14; k++) both("shrub_twig", 15.5f + .5f * (k % 7) + g.range(-.12f, .12f), k < 7 ? -41.7f : -40.8f, g.range(.95f, 1.15f), {220, 146, 116});
@@ -109,17 +109,6 @@ void shrubs(World& w) {
     for (vec2 q : {vec2{46.6f, -42.0f}, vec2{47.9f, -39.8f}, vec2{49.6f, -41.4f}, vec2{50.2f, -37.4f}, vec2{52.0f, -35.0f}, vec2{50.6f, -32.6f}, vec2{53.0f, -31.6f}, vec2{51.6f, -28.8f}, vec2{53.4f, -36.6f}, vec2{48.6f, -35.4f}}) B.push_back({"shrub_twig", q.x, q.y, g.range(1.2f, 1.45f), {182, 126, 116}});
     // lawns of the two planes north of Low: loose yews at the edge towards the flags (390, 396)
     for (int k = 0; k < 4; k++) { both("shrub_dome", 27.5f + .15f * (k & 1), 44.2f + 1.05f * k, .62f + .08f * (k & 1), {216, 236, 184}); }
-    // cover round the Curl
-    for (int k = 0; k < 64; k++) { const float a = g.f() * 6.283f, r = std::sqrt(g.f()), x = 4.3f * r * std::cos(a), y = 1.75f * r * std::sin(a) + .30f * x; B.push_back({k % 3 ? "shrub_strap" : "shrub_low", -.6f + x, 52.9f + y, g.range(.34f, .5f), k % 3 ? Tint{150, 176, 150} : GREEN}); }
-    // raised beds before Uris (370, 372, 390, 392): box balls at the ends, blue-green straps and low yew in front, tan and red twigs, olive shrubs behind
-    { const Tint YEW{214, 232, 170}, OLIVE{250, 240, 170}, STRAP{140, 200, 176}, BURN{214, 40, 74}, PALE{216, 226, 190}, ROSE{190, 128, 120};
-      for (auto& q : std::vector<Bush>{{"shrub_dome", 18.7f, 46.5f, .86f, {208, 236, 178}}, {"shrub_dome", 23.4f, 46.6f, .74f, {208, 236, 178}}, {"shrub_dome", 20.9f, 49.6f, .60f, {176, 196, 160}}, {"shrub_dome", 20.2f, 56.7f, .74f, {208, 232, 176}}, {"shrub_dome", 23.0f, 54.8f, .70f, {186, 208, 164}},
-             {"shrub_twig", 19.0f, 48.2f, 1.0f, TAN}, {"shrub_twig", 19.7f, 47.6f, .92f, TAN}, {"shrub_twig", 19.2f, 49.6f, 1.05f, TAN}, {"shrub_twig", 20.7f, 47.0f, .70f, BURN}, {"shrub_twig", 20.8f, 46.8f, .66f, BURN}, {"shrub_twig", 22.5f, 52.2f, .72f, BURN}, {"shrub_loose", 22.8f, 48.5f, 1.35f, OLIVE}, {"shrub_loose", 23.4f, 49.9f, 1.25f, OLIVE}, {"shrub_twig", 22.4f, 49.0f, 1.25f, TAN}, {"shrub_twig", 23.2f, 51.4f, 1.15f, TAN}, {"shrub_twig", 19.4f, 52.6f, 1.1f, ROSE}, {"shrub_twig", 20.4f, 54.2f, 1.05f, TAN}, {"shrub_twig", 22.2f, 55.6f, 1.0f, ROSE}, {"shrub_loose", 19.4f, 54.6f, .9f, OLIVE}, {"shrub_low", 23.9f, 47.6f, .55f, PALE}}) B.push_back(q);
-      for (auto& q : std::vector<Bush>{{"shrub_dome", -18.9f, 46.7f, .70f, {208, 236, 178}}, {"shrub_dome", -22.0f, 46.2f, .72f, {208, 236, 178}}, {"shrub_dome", -20.6f, 48.8f, .86f, {214, 206, 160}}, {"shrub_loose", -22.6f, 50.2f, 1.75f, {255, 246, 130}}, {"shrub_loose", -21.6f, 51.4f, 1.65f, {250, 236, 130}}, {"shrub_dome", -19.6f, 51.6f, 1.25f, {160, 186, 148}}, {"shrub_dome", -20.4f, 52.8f, 1.15f, {166, 190, 150}}, {"shrub_twig", -19.0f, 49.4f, .75f, BURN}, {"shrub_twig", -23.6f, 48.0f, .8f, BURN}, {"shrub_twig", -20.2f, 54.8f, 1.2f, TAN}, {"shrub_twig", -21.8f, 55.4f, 1.2f, TAN}, {"shrub_twig", -19.2f, 55.8f, 1.05f, RED}, {"shrub_loose", -22.8f, 53.6f, 1.2f, {204, 176, 120}}, {"shrub_twig", -23.4f, 52.0f, 1.15f, RED}, {"shrub_low", -21.0f, 45.7f, .6f, PALE}, {"shrub_twig", -21.8f, 48.0f, .9f, ROSE}, {"shrub_twig", -23.8f, 50.0f, 1.0f, ROSE}}) B.push_back(q);
-      const float edge[17][2] = {{18.2f, 47.6f}, {19.4f, 45.9f}, {20.2f, 45.5f}, {21.2f, 45.5f}, {22.2f, 45.6f}, {23.9f, 48.6f}, {24.1f, 50.4f}, {24.1f, 52.4f}, {24.0f, 54.0f}, {23.7f, 55.8f}, {22.4f, 57.0f}, {21.2f, 57.2f}, {18.6f, 56.2f}, {18.3f, 54.6f}, {18.8f, 51.6f}, {18.6f, 50.4f}, {21.6f, 46.3f}};
-      for (int s = 0; s < 2; s++) for (int k = 0; k < 17; k++) { const float x = edge[k][0], y = edge[k][1]; const bool st = (k * 5 + s * 3) % 7 < 3; for (int j = 0; j < 3; j++) B.push_back({st ? "shrub_strap" : "shrub_low", (s ? -.6f - x : x) + g.range(-.4f, .4f), y + g.range(-.35f, .35f), st ? g.range(.42f, .55f) : g.range(.30f, .40f), st ? STRAP : YEW}); } }
-    // dense tan and rust stems among them
-    for (int s = 0; s < 2; s++) for (int k = 0; k < 22; k++) { const float y = g.range(47.6f, 56.2f), x = g.range(19.4f, 23.3f); B.push_back({"shrub_twig", s ? -.6f - x : x, y, g.range(.8f, 1.1f), k % 3 ? Tint{236, 196, 150} : Tint{196, 124, 108}}); }
     // lawn before Philosophy: a dark red bush at its corner (drone2 316, 390)
     B.push_back({"shrub_dome", 88.1f, -47.2f, .95f, {200, 84, 88}});
     for (auto& b : B) { std::string n = b.n; if (n == "shrub_twig") n += g.f() < .5f ? "0" : "1"; if (w.proto(n) >= 0) w.put(n, {b.x, b.y, w.groundZ(b.x, b.y) - .02f}, g.f() * 6.283f, 0, 0, b.t, b.s * g.range(.92f, 1.08f), g.f()); }
