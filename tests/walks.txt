@@ -28,7 +28,7 @@ hamilton_ramp        47.8 -144 90 12 0 22.6
 hamilton_window      79.33 -117 270 5 0 3.6
 john_jay_doors       86 -226 270 8 0 7.2
 john_jay_street_door 86.1 -264.2 90 8 0 2.8
-john_jay_dining      59 -230 270 8 0 7.2
+john_jay_dining      59 -232.6 270 8 0 4.6
 math_porch           -90 40.58 180 12 0 9.6
 math_broadway        -121 0 90 45 0 85.3
 havemeyer_porch      -86.25 64 90 14 0 11.9
@@ -73,3 +73,8 @@ butler_brick_ramp    45 -206.3 180 14 0
 avery_steps          44 40.3 0 14 0 11.2
 avery_ramp           51.97 33.6 90 8 0 8.0
 buell_ramp           57.9 -14 270 12 0 9.4
+forecourt_steps      50.5 -226.4 0 10 0
+gate114_steps        47.6 -263.2 90 10 0
+alley_pavilion       102.5 -141.8 0 8 0
+court_terrace        85.0 -150.2 270 14 0
+cross_walk_east      70 -191.1 0 9 0

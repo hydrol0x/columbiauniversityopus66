@@ -58,7 +58,7 @@ static void block(World& w, float x0, float y0, float x1, float y1) { w.dayBox.p
 static void build(World& w) {
     day(w, "tent_frame", frameTent, 3, 45, 130); day(w, "tent_pole", poleTent, 3, 45, 130); day(w, "burlap_box", burlap, 2, 22, 0);
     const vec2 c{-.5f, -70.2f}; w.put("tent_frame", {c.x, c.y, w.groundZ(c.x, c.y)}); block(w, c.x - TL - 1.1f, c.y - TW - 1.1f, c.x + TL + 1.1f, c.y + TW + 1.1f);
-    for (vec2 p : {vec2{48, -166}, vec2{-56, -166}}) { w.put("tent_pole", {p.x, p.y, w.groundZ(p.x, p.y)}, PI / 2); for (int k = 0; k < PN; k++) { float y = p.y - PL + 2 * PL * (k + .5f) / PN; block(w, p.x - .07f, y - .07f, p.x + .07f, y + .07f); } }
+    for (vec2 p : {vec2{58.5f, -165.5f}, vec2{-56, -166}}) { w.put("tent_pole", {p.x, p.y, w.groundZ(p.x, p.y)}, PI / 2); for (int k = 0; k < PN; k++) { float y = p.y - PL + 2 * PL * (k + .5f) / PN; block(w, p.x - .07f, y - .07f, p.x + .07f, y + .07f); } }
     auto& P = w.feat["points"]; for (size_t k = 0; k < P.size(); k++) if (P[k]["k"].s == "burlap") { float x = P[k]["x"].f(), y = P[k]["y"].f(), h = P[k]["h"].f() * PI / 180; w.put("burlap_box", {x, y, w.groundZ(x, y) - .01f}, h, 0, 0, {}, .92f + .16f * float((k * 7) % 5) / 4); }
 }
 static Own reg({}, build, 1);
