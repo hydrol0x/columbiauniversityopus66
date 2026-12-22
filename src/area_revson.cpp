@@ -28,7 +28,7 @@ const std::vector<vec2> LAWN = {{128.4f, -61.2f}, {138.4f, -61.2f}, {138.4f, -21
 struct Bed { std::vector<vec2> p; float h, wall; const char* s; Mat m; };
 const std::vector<Bed>& beds() {
     static const std::vector<Bed> B = [] {
-        std::vector<Bed> b; b.push_back({LAWN, .42f, 1.05f, "lawn", M_GRANITE}); b.push_back({TREEBED, .48f, .55f, "lawn", M_GRANITE}); b.push_back({NBED, .48f, .35f, "ivy", M_GRANITE}); b.push_back({SEBED, .48f, .35f, "ivy", M_GRANITE});
+        std::vector<Bed> b; b.push_back({LAWN, .42f, 1.05f, "lawn", M_GRANITE}); b.push_back({TREEBED, .48f, .55f, "ivy", M_GRANITE}); b.push_back({NBED, .48f, .35f, "ivy", M_GRANITE}); b.push_back({SEBED, .48f, .35f, "ivy", M_GRANITE});
         // faceted planters along the foot of the Law School, one to a column bay of 6.4 m (corners from 1074 to 1088)
         b.push_back({{{156.7f, -44.4f}, {161.1f, -43.1f}, {161.1f, -39.1f}, {158.3f, -39.1f}, {156.5f, -40.9f}}, .62f, .30f, "mulch", M_GRANITE}); b.push_back({{{156.5f, -38.1f}, {161.0f, -36.8f}, {161.0f, -32.8f}, {158.2f, -32.8f}, {156.2f, -34.8f}}, .62f, .30f, "mulch", M_GRANITE}); b.push_back({{{156.0f, -31.8f}, {160.8f, -30.9f}, {160.8f, -26.6f}, {158.0f, -26.6f}, {155.8f, -30.4f}}, .62f, .30f, "mulch", M_GRANITE}); b.push_back({{{156.8f, -50.8f}, {161.2f, -49.5f}, {161.2f, -45.5f}, {158.4f, -45.5f}, {156.6f, -47.3f}}, .62f, .30f, "mulch", M_GRANITE}); b.push_back({{{156.9f, -57.2f}, {161.2f, -55.9f}, {161.2f, -51.9f}, {158.5f, -51.9f}, {156.7f, -53.7f}}, .62f, .30f, "mulch", M_GRANITE});
         b.push_back({{{202.f, -17.6f}, {202.f, -10.6f}, {178.3f, -10.6f}, {178.3f, -17.6f}}, .93f, .35f, "lawn", M_CONCRETE}); return b; }(); return B;
@@ -72,7 +72,6 @@ void revsonGround(World& w) {
     P(162.0f, -80.2f, 191.0f, -24.9f, nullptr); P(157, -89.6f, 208.6f, -80, "tanpaver");
     pave(w, L, D); std::vector<Pv> lo; lo.push_back({149, -14.4f, 153.9f, -10.2f, "tanpaver"}); lo.push_back({158.4f, -14.4f, 168.8f, -10.2f, "tanpaver"}); lo.push_back({161.2f, -10.2f, 168.8f, 23, "tanpaver"}); pave(w, lo, 45.0f); pave(w, {{180.9f, -2.2f, 198.3f, 11.6f, "granite"}}, 43.6f);
     for (auto& b : beds()) soil(w, b.s, shrink(b.p, b.wall - .02f), D + b.h - .06f);
-    soil(w, "ivy", {{145, -60}, {147.7f, -60}, {149.25f, -58}, {149.25f, -51.5f}, {145, -53}}, D + .44f);
     for (float y : {-31.f, -37.f, -43.f, -49.f, -55.6f}) { std::vector<vec2> c; for (int k = 0; k < 16; k++) { float a = k * PI / 8; c.push_back({200.2f + 2.1f * std::cos(a), y + 2.1f * std::sin(a)}); } soil(w, "ivy", c, D + .06f); }
     soil(w, "ivy", {{163.75f, -6.2f}, {164.95f, -6.2f}, {166.2f, -4.4f}, {166.2f, -2.1f}, {162.5f, -2.1f}, {162.5f, -4.4f}}, 46.12f);
     soil(w, "ivy", {{163.2f, 10.2f}, {166.3f, 11.4f}, {166.3f, 16.6f}, {163.2f, 17.8f}}, 46.0f);
