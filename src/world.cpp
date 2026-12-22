@@ -1,5 +1,6 @@
 // Loads the cooked survey data and builds the ground: paving, lawns, streets, curbs, stairs, terrace skirts, walls, hedges.
 #include "world.h"
+#include "cover.h"
 #include <unordered_map>
 const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "brick_mixed", "limestone", "granite", "granite_pink", "herringbone", "hexpaver", "asphalt", "sidewalk", "copper", "slate",
     "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta", "hedge"};
@@ -179,7 +180,7 @@ void buildGround(World& w) {
         auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
-            m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
+            m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; else if (m0 == M_IVY && coverKind((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3) >= 0) { m = M_LITTER; b.tint = {168, 158, 150}; } if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});

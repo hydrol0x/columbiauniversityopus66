@@ -1,0 +1,34 @@
+in vec3 vN; in vec3 vW; in vec2 vL; in vec4 vM; flat in vec4 vR; flat in int vK;
+layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
+uniform highp sampler2DArray uAbove; uniform vec4 uCov;
+// how far inside the outline of its leaf the point x (-1..1 across), t (0..1 along) lies; the same as outline() in src/cover.cpp
+float outline(int k, float x, float t) {
+    x = abs(x);
+    if (k == 0) { float w = t < .66 ? .07 + .90 * pow(smoothstep(.10, .68, t), .85) : .97 * (1. - pow((t - .66) / .34, 1.7)); if (t > .46 && t < .95) w *= .84 + .22 * fract((t - .46) * 6.3); return w - x; }
+    if (k == 1) { vec2 p = vec2(x, t * 1.55 - .42); float a = atan(p.x, p.y), w = .56 + .44 * pow(abs(cos(a * 1.25)), 1.6) * (a < 2.2 ? 1. : .6); w *= a < .6 ? 1.08 : a < 1.9 ? .92 : .62; return w - length(p); }
+    return pow(max(0., sin(PI * pow(clamp(t, 0., 1.), .85))), .62) - x;
+}
+// the colour of a leaf: tone is the mood of the place (0 deep green in the shade, 1 yellow green in the light), r a random number, up 1 for a young leaf
+vec3 leafColour(int k, float tone, float r, float up) {
+    if (k == 0) { float y = sat(.05 + 1.5 * (tone - .28) + .45 * (r - .5) + .20 * (up - .5)); vec3 c = mix(vec3(.042, .098, .017), mix(vec3(.086, .172, .020), vec3(.180, .262, .024), smoothstep(.45, 1., y)), smoothstep(0., .55, y)); c *= .85 + .30 * fract(r * 7.7); if (up < .3) c *= vec3(.80, .78, .85); return r > .975 ? vec3(.150, .098, .042) : r > .95 ? mix(c, vec3(.24, .22, .05), .6) : c; }
+    if (k == 1) { vec3 c = mix(vec3(.024, .050, .022), vec3(.055, .092, .030), sat(tone * .9 + .5 * (r - .5) + .15 * up)); return r > .965 ? vec3(.13, .085, .045) : mix(c, vec3(.070, .042, .036), step(.86, fract(r * 13.3)) * .45); }
+    return mix(vec3(.022, .052, .020), vec3(.050, .098, .030), sat(tone + .5 * (r - .5)));
+}
+void main() {
+    int sp = int(uCov.z + .5); vec3 N = normalize(vN), a; float ao = vM.x, rough = sp == 0 ? .46 : .42, sun = vM.y;
+    if (vK == 1) {                                      // the sheet: the plant seen from above, in two turned copies so that the picture is never seen to repeat
+        if (vM.w < -.005) discard; vec2 p = vW.xy; mat2 rm = mat2(.62, .785, -.785, .62); vec4 t = texture(uAbove, vec3(p, float(sp))), u = texture(uAbove, vec3(rm * p * .93 + .37, float(sp))); float w = smoothstep(.35, .65, vnoise(p * .8 + 3.)); vec4 c = mix(t, u, w); vec2 g = mix(t.ba * 2. - 1., (u.ba * 2. - 1.) * rm, w);
+        a = leafColour(sp, vM.z, .30 + .40 * c.g, .85) * c.r * 1.42; N = normalize(N + vec3(g * .7, 0.)); ao *= mix(.75, 1., sat(c.r * 1.6)); rough = .62;
+    } else if (vK == 2) { a = mix(vec3(.060, .075, .030), vec3(.085, .055, .035), vR.x); rough = .7; }
+    else {
+        float in0 = 1.; if (uCov.w < 1.5) { in0 = outline(sp, vL.x, vL.y); if (in0 < 0.) discard; }
+        a = leafColour(sp, vM.z, vR.x, vR.y); float x = abs(vL.x), t = vL.y, near = vR.w;
+        float rib = exp(-x * x * 160.), side = fract((t - x * (sp == 2 ? .25 : .42)) * (sp == 1 ? 4. : 6.5)), vein = smoothstep(.10, .0, min(side, 1. - side)) * smoothstep(.95, .3, x); a *= 1. + near * (.42 * rib + .20 * vein - .10 * smoothstep(.12, .0, in0)); N = normalize(N + near * .22 * (side - .5) * vec3(N.y, -N.x, 0.) * (1. - vein));
+        if (vR.x > .90 && sp != 2) a = mix(a, vec3(.16, .105, .05), near * smoothstep(.72, .98, t) * .8);      // tips burnt by the frost
+        if (!gl_FrontFacing) a = mix(a, vec3(dot(a, vec3(.3, .6, .1))), .25) * 1.18;
+    }
+    o0 = vec4(sqrt(sat3(a)), ao); o1 = vec4(octEnc(N), rough, 2. / 3.); o2 = vec4(0., 0., 0., sun);
+#ifdef MATID
+    o0 = vec4(float(IVY + 1) / 255., N * .5 + .5);
+#endif
+}
