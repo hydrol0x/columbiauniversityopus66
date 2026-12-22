@@ -1,0 +1,34 @@
+// Blades of grass. A patch of turf half a metre square holds a few thousand blades in the order in which they may be left out: every beginning of the list is spread evenly
+// over the patch. Each blade is a quadratic Bezier strip built here from a handful of numbers, after "Procedural Grass in Ghost of Tsushima" (Wohllaib, GDC 2021) and
+// "Responsive Real-Time Grass Rendering for General 3D Scenes" (Jahrmann and Wimmer, 2017): clumps share a lean and a colour, far blades are fewer and wider, turn towards the
+// eye and take the normal of the ground.
+layout(location = 0) in vec4 aA;      // root in the patch 0..1, rank, a random number
+layout(location = 1) in vec4 aB;      // t along the blade, side (0, .5 at the point, 1), two random numbers
+layout(location = 2) in vec3 iP;      // middle of the patch
+layout(location = 3) in vec2 iG;      // slope of the ground along x and y (halved)
+layout(location = 4) in vec4 iT;      // tint of the ground, a random number
+#include "lawn.glsl"
+out vec3 vN; out vec3 vCol; out vec4 vM; out vec2 vS;
+void main() {
+    gl_Position = vec4(2., 2., 2., 1.); vN = vec3(0, 0, 1); vCol = vec3(0); vM = vec4(0); vS = vec2(0); const float S = .5;
+    float sd = iT.a * 255.; vec2 h0 = hash22(vec2(sd, sd * 1.7 + 3.)), q = fract(aA.xy + h0); if (h0.x > .5) q = q.yx; vec2 o = (q - .5) * S, sl = iG * 2., root = iP.xy + o; vec3 P0 = vec3(root, iP.z + dot(sl, o)), V = uCam.xyz - P0; float d = length(V), de = d * uGrass.x; V /= d;
+    float f = stand(de), grow = clamp((f - aA.z) / max(.35 * f, 1e-5), 0., 1.); if (grow <= 0.) return; vec2 ew = lawnEdge(root); if (ew.x < .006) return; Turf T = turf(root, ew);
+    vec3 r = fract(vec3(aA.w, aB.zw) + iT.a * vec3(7.13, 11.7, 5.3)); float r4 = fract(r.x * 17. + r.y * 5.), r5 = fract(r.y * 23. + r.z * 3.); if (r4 < T.bare * 1.15) return;
+    // clumps: the nearest of some scattered centres
+    vec2 cp = root / .075, ci = floor(cp - .5), hc = vec2(0), cc = vec2(0); float bd = 9.; for (int k = 0; k < 4; k++) { vec2 g = ci + vec2(k & 1, k >> 1), h = hash22(g + 71.), c = g + .5 + .8 * (h - .5); float e = dot(cp - c, cp - c); if (e < bd) { bd = e; hc = h; cc = c; } }
+    float far = smoothstep(1.2, 9., de), dead = step(r5 + .22 * (hc.y - .5) * (1. - far), T.dry), mow = mix(.036, .046, SEASON);      // height of the mower
+    float tuft = step(.93, hash12(floor(root / .34) + 5.)) * smoothstep(.17, .10, length(fract(root / .34) - .5) * .34) * (1. - far);                      // now and then a tussock of coarse grass
+    float h = mow * mix(.60, 1.12, sqrt(r.x)) * mix(.78, 1.08, hc.x) * mix(.55, 1.12, T.vig) * mix(1., .72, dead); h = min(h, mow * 1.08) * (1. + (.35 + .9 * r.y) * smoothstep(.10, .02, ew.x) + .55 * tuft) * mix(.35, 1., grow) * (1. - .6 * T.bare);
+    float an = 6.28318 * fract(r.y * 3. + r.z), th = mix(.18, 1.02, r.z * r.z * .6 + .4 * fract(r.z * 9.)); if (dead > .5) th = mix(.75, 1.48, r4); vec2 dir = vec2(cos(an), sin(an)) + (cp - cc) * 1.5 + .7 * (hash22(cc * 3.1 + 9.) - .5); dir = normalize(dir + 1e-4);
+    float gust = vnoise(root * .33 - vec2(.9, .55) * TIME), sway = (.05 + .34 * gust * gust) * (.55 + .45 * sin(TIME * (4.6 + 2.4 * r4) + 6.28 * r.x + root.x * 1.9)) * (1. - .6 * dead) * step(1e-4, TIME); 
+    vec3 U = normalize(vec3(-sl, 1.)), D = vec3(dir, dot(dir, sl)), tip = (D * sin(th) + U * cos(th) + vec3(.85, .52, 0.) * sway) * h, mid = U * h * mix(.62, .10, th / 1.5) + D * h * .16 * sin(th); float t = aB.x, u = 1. - t;
+    vec3 P = P0 + 2. * u * t * mid + t * t * tip - U * .003, tg = normalize(u * mid + t * (tip - mid) + U * 1e-5);
+    // the strip: its own plane near the eye, turned to face it farther off; never thinner than a pixel
+    vec3 c = normalize(cross(tg, V) + 1e-5), s0 = normalize(cross(tg, D + vec3(0, 0, .02)) + vec3(1e-5, 0, 0)); if (dot(c, s0) < 0.) c = -c; vec3 s = normalize(mix(s0, c, mix(.30, 1., smoothstep(1., 4., de)))); float px = d / (uProj[1][1] * uRes.y * .5);
+    float hw = mix(.00075, .00165, r.y) * (1. + .5 * tuft) * mix(1., .8, dead) * pow(max(f, 1e-4), -.38); hw = max(hw, .52 * px) * mix(.4, 1., grow); float x = aB.y * 2. - 1., tri = uGrass.w; hw *= mix(mix(.78, 1., smoothstep(0., .35, t)) * (1. - .82 * smoothstep(.45, 1., t)), 1.35, tri); P += s * (x * hw);
+    vec3 n = cross(s, tg); if (dot(n, V) < 0.) n = -n; n = normalize(n + s * x * .55); vN = normalize(mix(n, U, mix(.42, .94, smoothstep(.6, 9., de))));
+    // colour: pale sheath at the foot, the clump's own green, withered tips, dead leaves of last summer between them
+    vec3 live = T.live * mix(.78, 1.26, hc.y) * mix(vec3(.88, .96, 1.05), vec3(1.22, 1.06, .85), r.y) * mix(.85, 1.15, r4); vec3 st = STRAW * mix(.62, 1.18, r4) * mix(vec3(1.), vec3(.86, .80, .74), r.x); vec3 g = mix(live, st, dead); g = mix(g, st, (1. - dead) * smoothstep(.62, 1., t) * step(r.z, mix(.38, .06, SEASON)) * .85); g = mix(g, mix(STRAW, live, .55) * .75, (1. - dead) * smoothstep(.34, .0, t) * .6);
+    vec3 tint = iT.rgb * iT.rgb * (iT.rgb * .3 + .7); vCol = g * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6); float open = max(T.bare, T.dry * .35);      // light reaches the foot of a thin stand
+    float hgt = t * mix(1., .55, th / 1.5), k = mix(hgt, .78, far * .8); vM = vec4(mix(.30 + .3 * open, 1., k), mix(.22 + .4 * open, 1., smoothstep(0., .9, k)), mix(.42, .72, smoothstep(.5, 8., de)) + .15 * dead, dead); vS = vec2(x, (1. - smoothstep(1., 2.5, de)) * (1. - tri)); gl_Position = uVP * vec4(P, 1.);
+}
