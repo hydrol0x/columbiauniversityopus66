@@ -41,7 +41,7 @@ void furniture(World& w) {
     { MeshBuilder m; m.tint = BLACK; m.lathe({{.41f, 0}, {.43f, .03f}, {.42f, .10f}, {.44f, .74f}, {.48f, .78f}, {.48f, .86f}, {.43f, .86f}, {.42f, .80f}, {0, .80f}}, 24, {0, 0, 0}, M_IRON); Proto p; p.name = "tub_planter"; p.collide = true; p.radius = .6f; p.dist[0] = 160; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
 }
 void light(World& w, vec3 p, float lm, float r) { w.lights.push_back({p, r, WARM, lm}); }
-void lamp(World& w, float x, float y, bool bronze = true) { float z = w.groundZ(x, y); w.put(bronze ? "campus_lamp_bronze" : "campus_lamp", {x, y, z}, 0, 0, 0, {}, 1.f); light(w, {x, y, z + (bronze ? 3.20f : 4.88f)}, 2200, 14); }
+void lamp(World& w, float x, float y, bool bronze = true) { float z = w.groundZ(x, y); w.put(bronze ? "campus_lamp_bronze" : "campus_lamp", {x, y, z}, 0, 0, 0, {}, 1.f); light(w, {x, y, z + (bronze ? 3.20f : 3.95f)}, 2200, 14); }
 std::vector<vec2> inset(const std::vector<vec2>& p, float d) { int n = int(p.size()); std::vector<vec2> r; for (int k = 0; k < n; k++) { vec2 a = p[(k + n - 1) % n], b = p[k], c = p[(k + 1) % n], u = normalize(b - a), v = normalize(c - b), nu{-u.y, u.x}, nv{-v.y, v.x}; vec2 m = nu + nv; float q = dot(m, nu); r.push_back(b + m * (d / std::max(.3f, q))); } return r; }
 // brick planter: walls down to the lower walk, soil just under the rim, recessed step lights
 void planter(World& w, const std::vector<vec2>& p, float zt, float zb) {
@@ -89,7 +89,7 @@ void court(World& w) {
         for (float x : {79.7f, 92.6f}) { for (int k = 0; k < 4; k++) w.put("shrub_juniper", {x + (k % 2 ? .75f : -.75f), Y(55.55f + (k / 2) * 1.0f), ZL - .05f}, g.f() * 6.283f, 0, 0, {}, 1.02f + .1f * (k & 1), g.f()); w.put("stone_bench", {x, Y(58.35f), ZL}, 0, 0, 0, STONE); MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {150, 130, 112}; float a = Y(54.8f), b = Y(57.0f); m.box({x - 1.5f, std::min(a, b), ZL - .05f}, {x + 1.5f, std::max(a, b), ZL + .06f}, M_LITTER, 16); m.tint = {}; }
         for (int k = 0; k < 2; k++) { float z = ZW - .30f - k * .22f, yy = Y(51.0f + k * 1.9f); stepLight(w, {81.5f, yy}, z, PI / 2); stepLight(w, {90.2f, yy}, z - .2f, -PI / 2); } stepLight(w, {91.4f, Y(54.8f)}, 46.75f, s > 0 ? PI : 0); stepLight(w, {79.9f, Y(54.8f)}, 46.75f, s > 0 ? PI : 0);
         // benches backing on to the planters and tables in the bays
-        w.put("strap_bench", {84.4f, Y(49.0f), ZC}, s > 0 ? 0 : PI); w.put("strap_bench", {88.7f, s > 0 ? 49.0f : 32.72f, ZC}, s > 0 ? 0 : PI); w.put("strap_table", {84.6f, Y(45.6f), ZC}, .3f); lamp(w, 97.1f, s > 0 ? 48.9f : 32.4f); lamp(w, 97.1f, Y(52.5f));
+        w.put("strap_bench", {84.4f, Y(49.0f), ZC}, s > 0 ? 0 : PI); w.put("strap_bench", {88.7f, s > 0 ? 49.0f : 32.72f, ZC}, s > 0 ? 0 : PI); w.put("strap_table", {84.6f, Y(45.6f), ZC}, .3f); lamp(w, 96.45f, s > 0 ? 48.4f : 32.4f); lamp(w, 96.45f, Y(52.5f));
         // brick faces of the broad steps
         MeshBuilder& m = w.st; for (int k = 0; k < 5; k++) { float y = Y(k < 4 ? 57.2f - 1.25f * k : 52.2f), z = ZL + .15f * k; m.frame({s > 0 ? 90.8f : 81.0f, y + s * .012f, 0}, s > 0 ? PI : 0); m.tint = {150, 118, 118}; m.quad({0, 0, z - .02f}, {9.8f, 0, z - .02f}, {9.8f, 0, z + .148f}, {0, 0, z + .148f}, M_BRICK_HALL); } m.frame({0, 0, 0}); m.tint = {};
         // rails on the short flights along Avery's wall
