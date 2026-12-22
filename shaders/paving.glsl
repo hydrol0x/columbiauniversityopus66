@@ -19,7 +19,7 @@ Brick single(vec2 l, vec2 d, vec2 id, float k) {
     mat2 A = mat2(vec2(s, s) * e.x, vec2(-s, s) * e.y * k); b.at = vec2(ca - cb, ca + cb) * s + A * l; b.M = A * transpose(mat2(d, vec2(-d.y, d.x))); b.gap = 9.; return b;
 }
 Brick running(float u, float v, vec2 d, float seed, float W) { float row = floor(v / W), x = u / PL + .5 * mod(row, 2.) + .06 * (hash11(row * 1.7 + seed) - .5); return single(vec2((fract(x) - .5) * PL, v - (row + .5) * W), d, vec2(floor(x) + seed * 13., row), PW / W); }
-// kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, flat in running bond along x
+// kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x with pavers of mixed length (1094, 1134, 1138)
 // zones of the walks: 1, 2 herringbone of bricks on edge, rows along x or y; 3, 4 running bond of the same; 5 herringbone of bricks laid flat, rows along y; 6, 7 running bond of flat bricks along x or y
 Brick pave(vec2 p, int kind) {
     ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(65535u, 16384u, 65535u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, textureSize(uEdge, 0)))) e = texelFetch(uEdge, c, 0); int zone = int(e.y >> 13u); float gap = 9.;
@@ -31,6 +31,11 @@ Brick pave(vec2 p, int kind) {
             if (o < B) { Brick b; float c = o - PW; if (kerb == 3 && c > 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(o, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
         }
     }
+    if (kind == 2) {
+        const float LS = .27; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .56 * (hash12(vec2(e.x, row)) - .5); e.y += .56 * (hash12(vec2(e.y, row)) - .5); e.z += .56 * (hash12(vec2(e.z, row)) - .5); e.w += .56 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall
+        if (x < e.y) { e.z = e.y; e.y = e.x; i -= 1.; } else if (x > e.z) { e.y = e.z; e.z = e.w; i += 1.; } float h = .5 * LS * (e.z - e.y), a = LS * (x - .5 * (e.y + e.z)), t = h - abs(a); a = sign(a) * (t < .012 ? .5 * PL - t : abs(a) * (.5 * PL - .012) / (h - .012));
+        Brick b = single(vec2(a, p.y - (row + .5) * PL), vec2(1, 0), vec2(i, row), PW / PL); b.gap = gap; return b;
+    }
     if (kind == 1) { vec2 c = floor(p / PL), l = (fract(p / PL) - .5) * PL; Brick b;
         if (mod(c.x + c.y, 2.) < .5) { float r = floor(l.y / FW); b = single(vec2(l.x, l.y - (r + .5) * FW), vec2(1, 0), c * vec2(1., 2.) + vec2(0., r), PW / FW); } else { float r = floor(-l.x / FW); b = single(vec2(l.y, -l.x - (r + .5) * FW), vec2(0, 1), c * vec2(1., 2.) + vec2(700., r), PW / FW); }
         b.gap = gap; return b;
@@ -39,7 +44,7 @@ Brick pave(vec2 p, int kind) {
         const float R2 = .70710678; vec2 q = vec2(p.y, -p.x); vec3 h = herring(q, FW); float a = (q.x + q.y) * R2 - h.y * PL - h.x * FW, c = (q.y - q.x) * R2 - h.y * PL + h.x * FW; Brick b;
         if (h.z > .5) b = single(vec2(c - .5 * PL, PL + .5 * FW - a), vec2(-R2, -R2), vec2(h.x, h.y + 5000.), PW / FW); else b = single(vec2(a - .5 * PL, c - .5 * FW), vec2(-R2, R2), h.xy, PW / FW); b.gap = gap; return b;
     }
-    if (zone > 2 || kind > 0) { float W = kind > 0 || zone > 4 ? FW : PW; Brick b = kind > 0 || zone == 3 || zone == 6 ? running(p.x, p.y, vec2(1, 0), 3., W) : running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
+    if (zone > 2) { float W = zone > 4 ? FW : PW; Brick b = zone == 3 || zone == 6 ? running(p.x, p.y, vec2(1, 0), 3., W) : running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
     bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 k = id.xy + vec2(0., id.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(k + 1031.); b.at = q + floor(hash22(k + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;
 }
 // anisotropic filtering by hand: where bricks fetched from different places meet, some drivers take the footprint from the jump instead of the given gradients and dot the joint

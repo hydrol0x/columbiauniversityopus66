@@ -73,7 +73,13 @@ void pavingCovers(World& w) {
     for (vec4 p : {vec4{42.9f, -10.2f, .165f, 0}, vec4{41.8f, 3.4f, .165f, 0}, vec4{42.0f, 17.9f, .165f, 0}, vec4{-114.6f, -109.5f, .25f, 0}, vec4{66.9f, -138.2f, .13f, 0}}) {
         plate(p.x, p.y, p.z, p.z, M_ASPHALT, {176, 160, 156}, .004f); int n = p.z > .2f ? 7 : 5; for (int k = 0; k < n; k++) { float x = p.x + p.z * (-.78f + 1.56f * k / (n - 1)); plate(x, p.y, p.z * .055f + .004f, p.z * .82f, M_DARK, {}, .006f); }
     }
-    // three rows of pale setts along the plaza by the Law School (1134 to 1142)
-    for (int r = 0; r < 3; r++) { float x = 149.42f; for (int k = 0; x < 161.9f; k++) { uint32_t h = uint32_t(k * 7919 + r * 104729) * 2654435761u; float a = (h >> 24) / 255.f, l = .125f + .07f * a, t = 176 + 60 * (((h >> 12) & 255) / 255.f); plate(x + l * .5f, -24.30f + .138f * r, l * .5f - .008f, .060f, M_GRANITE, {uint8_t(t), uint8_t(t * 1.01f), uint8_t(t * 1.02f)}, .005f); x += l; } }
+    // three rows of pale setts along the plaza by the Law School, worn round, one gone here and there (1090, 1094, 1134)
+    for (int r = 0; r < 3; r++) { float x = 149.42f; for (int k = 0; x < 161.75f; k++) {
+        uint32_t h = uint32_t(k * 7919 + r * 104729) * 2654435761u; auto rnd = [&] { h ^= h << 13; h ^= h >> 17; h ^= h << 5; return (h >> 8 & 0xFFFF) / 65535.f; }; float l = .15f + .19f * rnd(), y = -25.70f + .175f * r + .012f * (rnd() - .5f), hx = l * .5f - .009f - .006f * rnd(), hy = .076f - .008f * rnd(), cx = x + l * .5f, t = 172 + 56 * rnd(); bool gone = rnd() < .05f; x += l; if (gone) continue;
+        float c[4]; for (float& q : c) q = .018f + .024f * rnd(); m.tint = {uint8_t(t), uint8_t(t * 1.01f), uint8_t(t * 1.01f)}; auto P = [&](float a, float b) { return vec3{cx + a, y + b, w.groundZ(cx + a, y + b) + .006f}; }; const float L = -hx + std::max(c[0], c[3]), R = hx - std::max(c[1], c[2]);
+        m.quad(P(L, -hy), P(R, -hy), P(R, hy), P(L, hy), M_GRANITE); m.quad(P(-hx, -hy + c[0]), P(L, -hy), P(L, hy), P(-hx, hy - c[3]), M_GRANITE); m.quad(P(R, -hy), P(hx, -hy + c[1]), P(hx, hy - c[2]), P(R, hy), M_GRANITE); } }
+    // broken pale slabs left in the asphalt between the setts and the plaza (1090, 1094)
+    { uint32_t h = 88172645u; auto rnd = [&] { h ^= h << 13; h ^= h >> 17; h ^= h << 5; return (h >> 8 & 0xFFFF) / 65535.f; }; for (float x = 149.9f; x < 161.4f; x += .45f + .75f * rnd()) { float y = -24.94f + .16f * (rnd() - .5f), a = .17f + .13f * rnd(), b = .12f + .09f * rnd(), t = 128 + 44 * rnd(); vec2 q[6]; for (int k = 0; k < 6; k++) { float u = k * PI / 3 + .5f * (rnd() - .5f), s = .8f + .35f * rnd(); q[k] = {x + a * s * std::cos(u), y + b * s * std::sin(u)}; }
+        m.tint = {uint8_t(t), uint8_t(t), uint8_t(t * 1.02f)}; auto P = [&](int k) { return vec3{q[k].x, q[k].y, w.groundZ(q[k].x, q[k].y) + .005f}; }; m.quad(P(0), P(1), P(2), P(3), M_CONCRETE); m.quad(P(0), P(3), P(4), P(5), M_CONCRETE); } }
     m.tint = {};
 }
