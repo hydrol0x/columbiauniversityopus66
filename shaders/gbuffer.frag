@@ -43,13 +43,13 @@ void main() {
     if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
         float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); a *= 1. + lod * .22;
-        if (mat >= 8) {                                     // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
+        if (mat == 8 || mat == 9) {                         // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
             float id = floor(vE.x * 255. + .5) + vI.z * 71., du = length(vec2(dFdx(vUV.x), dFdy(vUV.x))), dv = length(vec2(dFdx(vUV.y), dFdy(vUV.y))); vec2 w = lod < 4.3 ? vec2(.125, .2) : vec2(exp2(floor(log2(max(du, .004)) + .4)), max(.36, 15. * dv));      // near: twig by twig of the picture; far, where the picture blurs: streaks a pixel wide
             float c = floor((vUV.x + .06 * sin(vUV.y * 6. + id)) / w.x); if (t.a * vE.w <= strand(hash12(vec2(c + id * 3.7, floor(vUV.y / w.y + hash11(c + id) * 5.))), mix(.4, 1., smoothstep(4.8, 6.6, lod)))) discard;
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.9)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, 1); return;
         }
         if (a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
-        if (!gl_FrontFacing) N = N; alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= mat == 7 ? 1. : .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), .62, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
+        if (!gl_FrontFacing) N = N; alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= mat == 7 || mat > 9 ? 1. : .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), .62, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
     }
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;

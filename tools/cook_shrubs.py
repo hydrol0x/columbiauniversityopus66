@@ -78,7 +78,7 @@ def yew(seed, dense):
         q = main[min(14, int(at * 14))]; p = path(r, q[0], q[1], -math.pi / 2 + da, L * T, 14, .05, .10); young = r.uniform(.2, .9); t.stem(p, 11, 6, mixc((.40, .34, .18), (.50, .52, .24), young)); n = int(L * T / 9.5)
         for k in range(n):
             f = k / n * 14; i = min(13, int(f)); f -= i; x, y, a = p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f, p[i + 1][2]; u = k / n
-            for sd in (-1, 1): ln = r.uniform(66, 92) * min(1, .45 + (1 - u) * 3.2) * min(1, .5 + u * 4); t.leaf(x, y, a + sd * r.uniform(.72, 1.02) + r.normal(0, .06), ln, r.uniform(10.5, 13.5), NEEDLE, mixc((.21, .31, .13), (.50, .58, .22), np.clip(young * u * 1.1 + r.uniform(-.12, .22), 0, 1)), .10, .05, .10, 0, .40)
+            for sd in (-1, 1): ln = r.uniform(66, 92) * min(1, .25 + (1 - u) * 2.4) * min(1, .5 + u * 4); t.leaf(x, y, a + sd * r.uniform(.72, 1.02) + r.normal(0, .06), ln, r.uniform(10.5, 13.5), NEEDLE, mixc((.21, .31, .13), (.50, .58, .22), np.clip(young * u * 1.1 + r.uniform(-.12, .22), 0, 1)), .10, .05, .10, 0, .40)
     return t
 def juniper(seed):
     r = np.random.default_rng(seed); t = Tile(); main = path(r, T / 2, T - 1, -math.pi / 2, T * .93, 22, .05, .05); t.stem(main, 13, 6, (.38, .36, .26))
@@ -114,6 +114,9 @@ def plume(seed):
             u = (i - 18) / 22; w = math.sin(math.pi * min(1, u * .9 + .08)) ** .7
             for _ in range(12): sd = r.choice([-1, 1]); q = p[i]; b = r.uniform(.62, 1.); t.leaf(q[0] + r.normal(0, 4), q[1] + r.normal(0, 9), q[2] + sd * r.uniform(.12, .55), r.uniform(60, 130) * w, 6.5, NEEDLE, (.90 * b, .76 * b, .56 * b), .05, 0, 0, 0, .22)
     return t
+def strap(t):
+    """one blade the height of the picture at its left edge, for strap leaves and grass that are modelled as strips"""
+    v = (np.arange(0, 100) - 49.5) / 50; y = np.linspace(1, 0, T)[:, None]; lum = 1 - .16 * np.abs(v) ** 3 + .10 * np.exp(-(v / .10) ** 2) + .05 * np.cos(v * 40) + .06 * np.sign(v); lum = lum[None] * (.90 + .12 * y); t.c[:, :100] = np.clip(lum[..., None] * np.array([.70, .74, .44], np.float32), 0, 1); t.a[:, :100] = 1; return t
 def pachysandra(seed):
     r = np.random.default_rng(seed); t = Tile(); cx, cy = T * .5, T * .5
     for ring, (k, L0) in enumerate(((8, 440), (7, 340), (5, 200))):
@@ -148,10 +151,11 @@ def fill(c, a):
     return f
 def half(i): h, w = i.shape[:2]; return i.reshape(h // 2, 2, w // 2, 2, -1).mean((1, 3))
 def tile(t): a = t.a; m = np.maximum(half(a)[..., 0], 1e-4); return half(t.c * a[..., None]) / m[..., None], half(a)[..., 0]
-def save(name, tiles):
-    q = [tile(t) for t in tiles]
+def soften(c): return np.clip((c * .86 + c.mean(-1, keepdims=True) * .14) * np.array([1.10, .97, 1.10], np.float32), 0, 1)          # winter leaves are duller and yellower than a pure green
+def save(name, tiles, green=(0, 1, 2, 3)):
+    q = [(soften(c), a) if k in green else (c, a) for k, (c, a) in enumerate(tile(t) for t in tiles)]
     if len(q) == 4: c = np.vstack([np.hstack([fill(*q[0]), fill(*q[1])]), np.hstack([fill(*q[2]), fill(*q[3])])]); a = np.vstack([np.hstack([q[0][1], q[1][1]]), np.hstack([q[2][1], q[3][1]])])
     else: c = np.vstack([q[0][0], q[1][0]]); a = np.vstack([q[0][1], q[1][1]])
     cv2.imwrite(f"{OUT}/{name}.png", (np.clip(np.concatenate([c[..., ::-1], a[..., None]], -1), 0, 1) * 255 + .5).astype(np.uint8)); print(name, "covered", [round(float(e[1].mean()), 2) for e in q])
 if __name__ == "__main__":
-    save("leaf10_broad", [box(3), box(8), laurel(4), rhodo(6)]); save("leaf11_fine", [yew(2, 0), yew(7, 1), juniper(5), sparse(9)]); save("leaf12_dry", [hydrangea(3), plume(4), pachysandra(5), longleaf(6)]); save("leaf13_mass", mass(11))
+    save("leaf10_broad", [box(3), box(8), laurel(4), rhodo(6)]); save("leaf11_fine", [yew(2, 0), yew(7, 1), juniper(5), sparse(9)], (0, 1, 2)); save("leaf12_dry", [hydrangea(3), strap(plume(4)), pachysandra(5), longleaf(6)], (2,)); save("leaf13_mass", mass(11))

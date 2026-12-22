@@ -5,28 +5,6 @@ namespace {
 const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{188, 150, 150};
 const vec3 WARM{1.f, .72f, .42f};
 const float ZL = 46.1f, ZC = 46.85f, ZW = 47.43f, ZE = 47.20f, YC = 40.3f;      // walk, raised court, planter tops, axis of symmetry
-void card(Mesh& m, vec3 base, vec3 dir, vec3 side, float len, float wid, int layer, Tint t, vec3 n, float ao, float wind) {
-    uint32_t b = uint32_t(m.v.size()); vec3 q[4] = {base - side * (wid / 2), base + side * (wid / 2), base + side * (wid / 2) + dir * len, base - side * (wid / 2) + dir * len}; const float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
-    for (int k = 0; k < 4; k++) { Vtx v{}; v.p = q[k]; v.n = packN(n); v.u = uv[k][0]; v.v = uv[k][1]; v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.mat = uint8_t(layer); v.ex[0] = 128; v.ex[1] = uint8_t(wind * 255); v.ex[2] = uint8_t(ao * 255); v.ex[3] = 255; m.v.push_back(v); } for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) m.i.push_back(b + i);
-}
-// evergreen shrub: sprays over an irregular dome; box > 0 squares it off like clipped yew, flat spreads the sprays outwards like juniper
-void shrub(World& w, const char* name, int seed, float box, float lump, float size, int n, int leaf, Tint t0, Tint t1, float flat) {
-    Proto P; P.name = name; P.foliage = true; P.nlod = 3; P.dist[0] = 18; P.dist[1] = 55; P.dist[2] = 400; P.radius = 1.7f;
-    for (int l = 0; l < 3; l++) { Rng g{uint64_t(seed)}; const int c = l == 0 ? n : l == 1 ? n / 3 : n / 9; const float s = size * (l == 0 ? 1.f : l == 1 ? 1.65f : 2.7f); float ph = g.f() * 6;
-        for (int k = 0; k < c; k++) {
-            float z = 1 - (k + .5f) / c * 1.02f, a = k * 2.39996f, r = std::sqrt(std::max(0.f, 1 - z * z)); vec3 o{r * std::cos(a), r * std::sin(a), z}; vec3 p = o; if (box > 0) { float q = std::max({std::fabs(o.x), std::fabs(o.y), std::fabs(o.z)}); p = o * (1 / mixf(1.f, std::max(q, .5f), box)); }
-            float bump = 1 + lump * (std::sin(a * 3 + ph) * .5f + std::sin(o.z * 7 + a * 2 + ph) * .5f) + lump * .6f * g.gauss(); p = p * (bump - .10f * g.f()); p.z = std::max(p.z, .02f); vec3 out = normalize(vec3{o.x, o.y, o.z * (1 - flat * .7f) + .08f});
-            vec3 d = normalize(out * (flat > 0 ? 1.f : .55f) + vec3{g.gauss() * .4f, g.gauss() * .4f, g.gauss() * .3f + .35f}), sd = normalize(cross(d, out + vec3{g.gauss() * .35f, g.gauss() * .35f, g.gauss() * .35f})); if (flat > 0) sd = normalize(cross(d, vec3{g.gauss() * .3f, g.gauss() * .3f, 1})); float b = g.f(); Tint t{uint8_t(mixf(t0.r, t1.r, b)), uint8_t(mixf(t0.g, t1.g, b)), uint8_t(mixf(t0.b, t1.b, b))}; float sz = s * g.range(.75f, 1.25f);
-            card(P.lod[l], p - d * (sz * .55f), d, sd, sz, sz, leaf, t, normalize(out + vec3{0, 0, .25f}), clampf(.38f + .62f * std::max(0.f, p.z), .3f, 1), .12f); }
-        MeshBuilder m; m.tint = {uint8_t(t0.r * .42f), uint8_t(t0.g * .46f), uint8_t(t0.b * .40f)}; m.sphere({0, 0, 0}, {box > 0 ? 1.0f : .80f, box > 0 ? 1.0f : .80f, .80f}, l == 0 ? 12 : 8, M_LEAF, -.05f); for (auto& v : m.v) { v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = 70; v.ex[3] = 255; } (void)m; }
-    w.addProto(std::move(P));
-}
-void straps(World& w) {      // clump of arching yellow-green strap leaves
-    Proto P; P.name = "shrub_strap"; P.tree = true; P.nlod = 2; P.dist[0] = 25; P.dist[1] = 90; P.radius = 1; P.shadow = true; for (int l = 0; l < 2; l++) { Rng g(17); int n = l ? 26 : 80; for (int k = 0; k < n; k++) { float a = g.f() * 6.283f, h = g.range(.45f, .85f), ln = g.range(.35f, 1.1f), wd = l ? .045f : .024f; vec3 d{std::cos(a), std::sin(a), 0}, s{-d.y, d.x, 0}; Tint t{uint8_t(150 + g.i(60)), uint8_t(170 + g.i(55)), uint8_t(70 + g.i(40))}; uint32_t b = uint32_t(P.lod[l].v.size()); const int sg = 4; for (int q = 0; q <= sg; q++) { float u = float(q) / sg; vec3 p = d * (.06f + h * ln * u) + vec3{0, 0, h * (1.5f * u - 1.0f * u * u * ln)}; float hw = wd * (1 - .8f * u * u) * .5f; for (int e = -1; e <= 1; e += 2) { Vtx v{}; v.p = p + s * (hw * e); v.n = packN(normalize(vec3{0, 0, 1} - d * .5f)); v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.mat = M_LEAF; v.ex[0] = 128; v.ex[1] = uint8_t(40 * u); v.ex[2] = uint8_t(120 + 130 * u); v.ex[3] = 255; P.lod[l].v.push_back(v); } } for (int q = 0; q < sg; q++) for (uint32_t i : {0u, 1u, 3u, 0u, 3u, 2u, 1u, 0u, 3u, 3u, 0u, 2u}) P.lod[l].i.push_back(b + uint32_t(q) * 2 + i); } } w.addProto(std::move(P));
-}
-void twigs(World& w) {       // leafless multi-stem shrub
-    for (int var = 0; var < 2; var++) { Proto P; P.name = "shrub_twig" + std::to_string(var); P.tree = true; P.nlod = 2; P.dist[0] = 30; P.dist[1] = 140; P.radius = 1.6f; for (int l = 0; l < 2; l++) { Rng g(uint64_t(var) + 71); MeshBuilder m; int n = l ? 12 : 22; for (int k = 0; k < n; k++) { float a = k * 2.4f + g.gauss() * .2f, tilt = g.range(.15f, .95f), L = g.range(.8f, 1.5f); vec3 d = normalize(vec3{std::cos(a) * tilt, std::sin(a) * tilt, 1}), p{std::cos(a) * .12f, std::sin(a) * .12f, 0}; std::vector<vec3> t{p}; for (int q = 0; q < 6; q++) { d = normalize(d + vec3{g.gauss(), g.gauss(), g.gauss() + .15f} * .16f); p += d * (L / 6); t.push_back(p); if (q > 0) for (int s = 0; s < (l ? 1 : 3); s++) { vec3 e = normalize(d + vec3{g.gauss(), g.gauss(), g.gauss() * .6f} * .75f), r = p; std::vector<vec3> u{r}; for (int z = 0; z < 3; z++) { e = normalize(e + vec3{g.gauss(), g.gauss(), g.gauss()} * .2f); r += e * g.range(.08f, .16f); u.push_back(r); } m.tint = {150, 96, 84}; m.tube(u, l ? .007f : .0035f, 3, M_BARK_SMOOTH); } } m.tint = {150, 112, 98}; m.tube(t, .010f, 4, M_BARK_SMOOTH); } for (auto& v : m.v) { v.ex[0] = 128; v.ex[1] = 30; v.ex[2] = 230; v.ex[3] = 24; } P.lod[l].v = m.v; P.lod[l].i = m.i; } w.addProto(std::move(P)); }
-}
 void furniture(World& w) {
     { MeshBuilder m; m.tint = BLACK;       // steel strap bench, 1.85 m
       const vec2 pr[8] = {{.30f, .40f}, {.27f, .445f}, {.10f, .43f}, {-.10f, .42f}, {-.20f, .47f}, {-.25f, .60f}, {-.29f, .78f}, {-.34f, .86f}}; const int n = 27; for (int k = 0; k < n; k++) { float x = -.88f + 1.76f * k / (n - 1); for (int q = 0; q < 7; q++) { vec3 a{x - .021f, -pr[q].x, pr[q].y}, b{x + .021f, -pr[q].x, pr[q].y}, c{x + .021f, -pr[q + 1].x, pr[q + 1].y}, d{x - .021f, -pr[q + 1].x, pr[q + 1].y}; m.quad(a, b, c, d, M_IRON); m.quad(d, c, b, a, M_IRON); } }
@@ -144,6 +122,6 @@ void lawnCourt(World& w) {
 }
 }
 void chapelGrounds(World& w) {
-    shrub(w, "shrub_dome", 3, 0, .03f, .20f, 760, 2, {104, 118, 100}, {176, 188, 156}, 0); shrub(w, "shrub_loose", 5, 0, .14f, .30f, 460, 2, {130, 124, 100}, {226, 206, 160}, 0); shrub(w, "shrub_box", 7, .85f, .02f, .20f, 700, 2, {140, 148, 110}, {216, 218, 170}, 0); shrub(w, "shrub_juniper", 11, 0, .12f, .42f, 460, 2, {96, 116, 124}, {160, 176, 176}, .9f); shrub(w, "shrub_leafy", 13, 0, .16f, .42f, 300, 5, {120, 140, 90}, {214, 224, 140}, 0); shrub(w, "shrub_low", 15, 0, .10f, .36f, 180, 2, {130, 140, 100}, {214, 214, 160}, .5f); straps(w); twigs(w); furniture(w);
+    furniture(w);
     court(w); lowSide(w); lawnCourt(w);
 }
