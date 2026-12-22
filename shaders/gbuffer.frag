@@ -2,6 +2,10 @@ in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; flat in int vMat; in vec4 vE; i
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform vec4 uGzR; uniform int uKind;
 #include "facade.glsl"
+#ifdef INST
+uniform int uCar;
+#include "car.glsl"
+#endif
 #include "lawn.glsl"
 // Fine twigs cover only part of a pixel. They are kept or dropped strand by strand (h, the same along a strand), so a far crown is drawn as fewer whole lines
 // instead of dots; a share k of the pixel noise softens them, more with distance.
@@ -48,6 +52,7 @@ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inou
 }
 // burlap: slack folds that run round the roll, small creases between them (height in metres)
 float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); return .016 * pow(1. - abs(2. * vnoise(q * vec2(5.5, 1.5)) - 1.), 4.) + .006 * pow(1. - abs(2. * vnoise(q * vec2(13., 4.) + 5.) - 1.), 3.) + .003 * vnoise(q * 31.); }
+#include "bark.glsl"
 void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
@@ -66,6 +71,9 @@ void main() {
     vec3 T, B; vec2 uv = vUV;
 #ifdef INST
     if (uKind == 0) { vec3 a = abs(vLN); if (a.z > .72) uv = vL.xy; else { vec2 q = normalize(vLN.xy + vec2(0., 1e-6)); uv = vec2(dot(vL.xy, vec2(-q.y, q.x)) + atan(q.x, -q.y) * floor(dot(vL.xy, q) * 5. + .5) * .2, vL.z); } uv += hash22(floor(vP.xy * .02) + floor(vI.z * 37.)) * 3.; }
+#endif
+#ifdef INST
+    if (uKind == 1 && mat >= BARKP && mat <= BARKS) uv += hash22(vec2(floor(vE.x * 255. + .5), floor(vI.z * 997.)));      // every limb takes its bark from another place of the sheet
 #endif
     bool step1 = mat == STEPM || mat == STEPPINK; if (uKind == 1 || step1) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(uv), dv = dFdy(uv); vec3 p2 = cross(dpy, N), p1 = cross(N, dpx); T = p2 * du.x + p1 * dv.x; B = p2 * du.y + p1 * dv.y; float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); T *= s; B *= s; }
     else if (abs(N.z) > .72) { T = normalize(vec3(1, 0, 0) - N * N.x); B = cross(N, T); if (N.z < 0.) B = -B; }
@@ -116,6 +124,10 @@ void main() {
         }
         alb = c.rgb * m0.rgb * tint; vec3 nn; nn.xy = (nt.xy * 2. - 1.) * m1.w; nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z);
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
+#ifdef INST
+        if (uKind == 1 && mat >= BARKP && mat <= BARKS) bark(mat, st, m0, gx, gy, c, tint, T, B, gN, dist, alb, N, rough, ao);
+#endif
+        if (mat == IVY || mat == LEAFBED) { float t = vnoise(vP.xy * 6.3) * .55 + vnoise(vP.xy * 2.3 + 4.) * .45; t = smoothstep(.25, .75, t); alb *= mat == IVY ? mix(vec3(.80, .82, .88), vec3(1.16, 1.14, 1.10), t) : vec3(.84 + .32 * t) * mix(.90, 1.40, smoothstep(.34, .10, V.z)); }      // clumps of whorls stand taller and catch the light; seen flat, a leaf bed shows its upturned rims
         if (pk > 0.) { alb *= 1. + pk * (mat == HEXP ? .08 : .20) * (pr.x - .5); if (mat == HERRING) alb = mix(alb, alb * vec3(1.20, 1.0, .92), pk * step(pr.y, .55) * smoothstep(.60, .68, vnoise(vP.xy * .23 + 31.))); }      // each paver its own tone; brighter bricks where the walk was mended
         if ((flags & 8) != 0 && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; }
         if (laid && step1) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint; float d = dot(alb, vec3(.3, .59, .11)) / dot(q, vec3(.3, .59, .11)); alb = mix(alb, q, .15 + .62 * smoothstep(.86, .45, d)); }      // feet and grime even out the grain, the black mica most of all
@@ -164,9 +176,17 @@ void main() {
 #ifndef INST
     if (vE.z < .002 && mat != CITYWALL) { emit = alb * (vec3(1., .77, .43) * (vE.x * vE.x * (1. + 7. * step(.99, vE.w)) * (2.6 + LAMPS * 680.)) + INTERIOR * vE.y * vE.y * .9 * vec3(.95, 1., 1.05)); ao = 0.; }   // rooms behind clear glass carry their own light
 #endif
+    bool coat = false;
+#ifdef INST
+    if (uCar > 0) { coat = shadeCar(mat, uCar, V, dist, N, alb, rough, emit); if (mat == CARPAINT || coat) cls = coat ? 1. : 0.; }
+#endif
     if (metal > .5) cls = 1. / 3.;
     // specular antialiasing from normal variance (Tokuyoshi and Kaplanyan)
     vec3 dx = dFdx(N), dy = dFdy(N); float var = .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
+    if (cls > .99) { if (coat) rough = rough < .25 ? .085 : rough; else if (rough < .1) rough = .05; }      // light.frag tells a pane (.05) from a clear coat (.085) by its roughness
+#ifdef INST
+    if (uCar > 0 && mat == CARGLASS && rough < .22) rough = .05;
+#endif
     float cl = cls > .99 ? 1. : cls;
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
 #ifdef MATID
