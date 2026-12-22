@@ -1,4 +1,4 @@
-"""Draws the leaf cards used by src/trees.cpp: single sprays for near trees (leaf0_plane, leaf1_elm, leaf2_locust, leaf5_magnolia), a handful of shrivelled winter leaves (leaf4_autumn) and a whole leafy bough for trees seen from further away (leaf10_bough).
+"""Draws two leaf pictures of src/trees.cpp: a handful of shrivelled winter leaves (leaf4_autumn) and a magnolia spray (leaf5_magnolia). The summer sprays come from cook_tree_leaves.py.
 
 Every leaf lies inside its card, so that crowns end in leaves and never in the straight edge of a picture. Colours are near neutral greens; the species tint is multiplied in the shader. Alpha is coverage."""
 import math, os, sys
@@ -56,9 +56,5 @@ def spray(name, seed, L, shape, step, order, hue=(37, 5), val=(118, 26), petiole
                     for j in range(m): b += r.normal(0, .05); nx, ny = ex + math.cos(b) * q, ey + math.sin(b) * q; c.wood(ex, ey, nx, ny, 1.4); ex, ey = nx, ny; [c.leaf(ex, ey, b + s * r.uniform(1.0, 1.35), L * .52 * r.uniform(.8, 1.1) * (1 - .3 * j / m), shape, h, int(v * r.uniform(.88, 1.12)), z, 0) for s in (1, -1)]
                 else: c.leaf(px, py, a, l, shape, h, v, z, veins)
     shoot(S / 2, S - 2, -math.pi / 2 + r.normal(0, .08), S * reach, 0); c.done(name, gain)
-spray("leaf0_plane", 8, 225, palmate(), 62, 2, hue=(38, 3), val=(122, 13), petiole=.34, veins=90, side=(.66, .19), wood=6, reach=.86)
-spray("leaf1_elm", 15, 124, ovate(), 42, 2, hue=(39, 3), val=(116, 14), petiole=.08, side=(.72, .125), reach=.88)
-spray("leaf2_locust", 7, 60, ovate(wide=.24, at=.5, tip=2.2, teeth=0), 58, 2, hue=(35, 3), val=(136, 13), petiole=.3, veins=0, pinnate=11, side=(.66, .17), reach=.86, gain=.78)
 spray("leaf4_autumn", 21, 270, ovate(wide=.27, at=.45, teeth=.05), 120, 1, hue=(9, 3), val=(160, 22), petiole=.12, side=(.75, .26), wood=7, hang=.5, sat=112, gain=.70)
 spray("leaf5_magnolia", 5, 240, ovate(wide=.27, at=.55, tip=2.2, teeth=0), 72, 1, hue=(42, 3), val=(92, 11), petiole=.08, side=(.74, .17), wood=7, gain=.62)
-spray("leaf10_bough", 32, 52, ovate(wide=.38), 25, 3, hue=(40, 3), val=(100, 16), petiole=.08, veins=0, wood=7, side=(.72, .09), reach=.90, gain=.62, deep=.95)
