@@ -46,7 +46,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
     float F = .11 + .89 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * .86; alb = vec3(.104, .112, .114); rough = .05;   // used as the mirror colour at right angles: a pane reflects from both faces
 #ifdef INST
-    if (coat > 13 && coat < 20) alb = vec3(.030, .042, .064);
+    if (coat > 13 && coat < 20) alb = vec3(.030, .055, .066);
 #endif
 }
 void shadeCityWall(inout vec3 N, vec3 V, vec3 T, vec3 B, vec2 uv, float dist, vec3 tint, out vec3 alb, out float rough, out vec3 emit, out float ao, out float cls) {
