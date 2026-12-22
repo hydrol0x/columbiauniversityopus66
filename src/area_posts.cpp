@@ -12,11 +12,13 @@ void avenue(World& w) {
     const int id = w.proto("nyc_lamp"); if (id < 0) return; auto& I = w.inst[size_t(id)]; vec3 arm{0, -2.1f, 8.8f}; float lm = 0; Light keep{};
     auto drop = [&](auto test) { for (size_t k = 0; k < I.size();) { const Inst q = I[k]; if (!test(q.p)) { k++; continue; } for (size_t j = 0; j < w.lights.size(); j++) { vec3 d = w.lights[j].p - q.p; if (length(vec2{d.x, d.y}) < 4 && d.z > 7 && d.z < 12) { keep = w.lights[j]; lm = keep.lumens; const float c = std::cos(q.yaw), s = std::sin(q.yaw); arm = {d.x * c + d.y * s, -d.x * s + d.y * c, d.z}; w.lights.erase(w.lights.begin() + long(j)); break; } } I.erase(I.begin() + long(k)); } };
     drop([](vec3 p) { return p.x > 140 && p.x < 147 && p.y > -84 && p.y < -74; });               // 1040: no lamp beside the bus shelter
-    // 1040: at Amsterdam and 116th one black ornamental pole on each corner carries the lamp and the signals
+    // 1040: at Amsterdam and 116th black ornamental poles on three corners carry the lamps and the signals, 9.0 m in the lidar
     if (int sg = w.proto("nyc_signal"); sg >= 0 && has(w, "avenue_pole") && has(w, "avenue_pole_b")) {
-        auto corner = [](vec3 p) { return p.x > 118 && p.x < 156 && std::fabs(p.y + 104.7f) < 16; }; drop(corner); auto& G = w.inst[size_t(sg)]; G.erase(std::remove_if(G.begin(), G.end(), [&](const Inst& q) { return corner(q.p); }), G.end());
-        auto pole = [&](const char* n, float x, float y, float s) { put(w, n, x, y, s * 90); if (lm > 0) { Light l = keep; l.p = {x + s * 3.06f, y, w.groundZ(x, y) + 8.0f}; w.lights.push_back(l); } };      // s: 1 reaches east, -1 west
-        pole("avenue_pole", 123.5f, -97.5f, 1); pole("avenue_pole", 143.4f, -114.1f, -1); pole("avenue_pole_b", 142.9f, -91.1f, -1); pole("avenue_pole_b", 123.4f, -114.6f, 1); put(w, "crossing_sign", 123.5f, -97.5f, 180);
+        auto corner = [](vec3 p) { return p.x > 118 && p.x < 156 && std::fabs(p.y + 104.7f) < 16; }; drop(corner); auto& G = w.inst[size_t(sg)]; auto south = [](vec3 p) { return p.x < 130 && p.y < -104.7f; };
+        G.erase(std::remove_if(G.begin(), G.end(), [&](const Inst& q) { return corner(q.p) && !south(q.p); }), G.end());
+        for (Inst& q : G) if (corner(q.p)) { q.p = {123.35f, -117.85f, w.groundZ(123.35f, -117.85f)}; q.scale *= .85f; }      // the south-west corner has only a signal of 5 m (lidar)
+        auto pole = [&](const char* n, float x, float y, float s) { w.put(n, {x, y, w.groundZ(x, y)}, s * PI / 2, 0, 0, {}, .95f); if (lm > 0) { Light l = keep; l.p = {x + s * 2.9f, y, w.groundZ(x, y) + 7.6f}; w.lights.push_back(l); } };      // s: 1 reaches east, -1 west
+        pole("avenue_pole", 123.5f, -97.5f, 1); pole("avenue_pole", 143.4f, -114.1f, -1); pole("avenue_pole_b", 142.9f, -91.1f, -1); put(w, "crossing_sign", 123.5f, -97.5f, 180);
     }
     drop([](vec3 p) { return std::fabs(p.x) < 125 && p.y < -270 && p.y > -281; });                // 1638: 114th Street has its lamps on the library's side, with banners
     for (int k = -2; k <= 2; k++) { const float x = 40.1f + 34 * k, y = -264.75f; if (has(w, "pole_banner")) put(w, "pole_banner", x, y); put(w, "nyc_lamp", x, y); if (lm > 0) { keep.p = vec3{x, y, w.groundZ(x, y)} + arm; w.lights.push_back(keep); } }
