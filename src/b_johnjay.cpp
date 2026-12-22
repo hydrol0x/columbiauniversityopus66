@@ -236,16 +236,9 @@ void entrance(World& w) {
 // ---- roof --------------------------------------------------------------------------------------------------------------------------
 Tint patina(vec3 q, float al, bool north) {                // a strip's colour: every sheet has aged its own way; renewed strips lighter (ortho: x 78 to 80 on the campus side), yellower ones towards the avenue
     float h = halls::h1(std::floor(al * 1.79f) * .37f + (north ? 3.1f : 9.7f)), g = .94f + .10f * h, y = .5f * halls::h1(h * 71.f); if (north && q.x > 77.9f && q.x < 80.3f) { g = 1.13f; y = .8f; } if (north && q.x > 103.6f && q.x < 107.6f) { g = 1.06f + .06f * h; y = 1.3f; }
-    return {uint8_t(clampf(CU.r * g * (1 + .07f * y), 0, 255)), uint8_t(clampf(CU.g * g * (1 + .02f * y), 0, 255)), uint8_t(clampf(CU.b * g * (1 - .05f * y), 0, 255))};
+    return halls::aged(CU, g, y);
 }
-void slope(World& w, const std::vector<vec3>& p) {       // copper plane with standing seams running down it, one strip of metal between two seams
-    MeshBuilder& s = w.st; s.frame({0, 0, 0}); vec3 n{0, 0, 0}; for (size_t k = 0; k < p.size(); k++) n += cross(p[k] - p[0], p[(k + 1) % p.size()] - p[0]); n = normalize(n); vec3 dn = normalize(vec3{n.x * n.z, n.y * n.z, -(n.x * n.x + n.y * n.y)}), al = cross(dn, n); float a0 = 1e9f, a1 = -1e9f; for (auto& q : p) { float a = dot(q - p[0], al); a0 = std::min(a0, a); a1 = std::max(a1, a); }
-    std::vector<float> A{a0}; for (float a = a0 + seam0(a0 + dot(p[0], al)); a < a1; a += .56f) if (a > a0 + .02f && a < a1 - .02f) A.push_back(a); A.push_back(a1); const bool north = n.y > .3f;
-    auto clip = [&](std::vector<vec3> v, float c, float sg) { std::vector<vec3> o; for (size_t k = 0; k < v.size(); k++) { vec3 a = v[k], b = v[(k + 1) % v.size()]; float da = sg * (dot(a - p[0], al) - c), db = sg * (dot(b - p[0], al) - c); if (da >= 0) o.push_back(a); if (da * db < 0) o.push_back(mix(a, b, da / (da - db))); } return o; };
-    for (size_t k = 0; k + 1 < A.size(); k++) { std::vector<vec3> v = clip(clip(p, A[k], 1), A[k + 1], -1); if (v.size() < 3) continue; vec3 c{0, 0, 0}; for (auto& q : v) c += q * (1.f / v.size()); s.tint = patina(c, A[k] + dot(p[0], al), north); s.poly(v, M_COPPER); }
-    for (size_t j = 1; j + 1 < A.size(); j++) { const float a = A[j]; float lo = 1e9f, hi = -1e9f; for (size_t k = 0; k < p.size(); k++) { vec3 u = p[k] - p[0], v = p[(k + 1) % p.size()] - p[0]; float da = dot(u, al) - a, db = dot(v, al) - a; if (da * db < 0) { float t = dot(mix(u, v, da / (da - db)), dn); lo = std::min(lo, t); hi = std::max(hi, t); } } if (hi - lo < .2f) continue; vec3 b = p[0] + al * a, P = b + dn * lo, B = b + dn * hi, u = n * .045f, sd = al * .014f; s.tint = patina(P, a + dot(p[0], al), north); s.quad(P - sd + u, B - sd + u, B + sd + u, P + sd + u, M_COPPER); s.quad(P - sd, B - sd, B - sd + u, P - sd + u, M_COPPER); s.quad(B + sd, P + sd, P + sd + u, B + sd + u, M_COPPER); }
-    s.tint = {};
-}
+void slope(World& w, const std::vector<vec3>& p) { vec3 n = cross(p[1] - p[0], p.back() - p[0]); const bool north = n.y > .3f * length(n); halls::seamed(w.st, p, [&](vec3 q, float a) { return patina(q, a, north); }); }
 void roof(World& w) {
     const float yw = std::atan2(A5.y - A0.y, A5.x - A0.x), cs = std::cos(yw), sn = std::sin(yw), e = .55f, k = .685f, z0 = ZE + .22f; auto P = [&](float u, float v, float d) { return vec3{A0.x + u * cs - v * sn, A0.y + u * sn + v * cs, z0 + d * k}; };
     float U0 = -e, U1 = 10.30f + e, U2 = 50.42f - e, U3 = 62.16f + e, V0 = -e, V1 = 5.10f - e, V2 = 16.87f + e, a = (U1 - U0) / 2, c = (U3 - U2) / 2, b = (V2 - V1) / 2, ua = U0 + a, uc = U2 + c, vr = V1 + b;
