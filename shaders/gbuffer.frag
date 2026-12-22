@@ -52,6 +52,21 @@ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inou
 }
 #ifndef INST
 in vec4 vEd;
+// A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
+// joint at least 5 cm away up to the edge itself, takes the face of a stretcher or a header, whichever fits, and has no mortar on its outer end. Slim piers: whole bricks
+// throughout, breaking joint course by course. ed: metres to the edges at +T and -T. Returns the move on the sheet.
+vec2 quoin(vec2 st, float inv, vec2 bond, vec2 ed, inout vec2 id, inout float tone) {
+    float kd = floor(bond.y * .01), C = bond.y - kd * 100., P = bond.x, r = floor(st.y * C), pm = 1. / (P * inv), W = ed.x + ed.y, s = ed.x < ed.y ? 1. : -1., e = min(ed.x, ed.y), L, t, k = 0., n; bool in0 = false, in1 = true;
+    if (W < .52) { n = ceil(W / .235); float off = n > 1.5 ? .5 * mod(r, 2.) : 0., q = clamp(ed.y / W, 0., .9999) * n + off; k = floor(q); float lo = max(0., k - off), hi = min(n, k + 1. - off); L = (hi - lo) / n * W; t = (q - off - lo) / n * W; in0 = lo > 0.; in1 = hi < n; s = 1.; }
+    else {
+        float ph = .5 * mod(r, 2.), xe = (st.x + s * e * inv) * P - ph, y = xe - s * .05 / pm, c = floor(y), f = y - c, b = kd < 1.5 ? .6667 : kd > 2.5 && mod(r, 6.) > 4.5 ? .5 : 0.;
+        float j = s > 0. ? c + (b > 0. && f >= b ? b : 0.) : (b > 0. && f <= b ? c + b : c + 1.), x = st.x * P - ph; if ((x - j) * s < 0.) return vec2(0.);
+        L = (xe - j) * s * pm; t = clamp((x - j) * s * pm, 0., L); if (L > .225) { L *= .5; k = step(L, t); t -= k * L; } in0 = true; in1 = k < .5 && abs((xe - j) * s * pm - L) > .001; id = vec2(floor(j) * 2. + 40. * s + k * 2., r);
+    }
+    if (W < .52) id = vec2(floor(id.x * .02) + k * 2., r);
+    bool hdr = L < .15; vec2 h = hash22(id + 31.7); float dr = kd > 2.5 ? floor(h.y * C / 6.) * 6. + (hdr ? 5. : floor(fract(h.y * 57.) * 4.99)) : floor(h.y * C), ul = kd < 1.5 ? (hdr ? .3333 : .6667) : hdr ? .5 : 1., hj = min(.0045 / pm, ul * .2), a = in0 ? 0. : hj, z = in1 ? ul : ul - hj, u = mix(a, z, t / L);
+    if (s < 0.) u = ul - u; tone = hash12(id + 7.3) - .5; vec2 to = vec2(floor(h.x * P) + .5 * mod(dr, 2.) + (kd < 1.5 && hdr ? .6667 : 0.) + u, dr + fract(st.y * C)); return vec2(to.x / P, to.y / C) - st;
+}
 // Outside corners. Near an edge of its face the wall is the overlap of two displaced surfaces, this one and its neighbour round the corner, whose courses run on
 // at the same height. The eye's ray is followed into it: through the joints, a small round and chips, and out into the open where nothing is left (false).
 // p: depth below the face, e: distance from the edge, both in metres.
@@ -113,16 +128,25 @@ void main() {
     else {
         float inv = m1.x; vec2 st = uv * inv; float disp = m2.y * inv; vec2 gx = dFdx(st), gy = dFdy(st); float hgt = 1.; float pk = 0.; vec2 pr = vec2(.5);
         if (mat == HERRING || mat == HEXP || mat == PAVERM) { bool hexa = mat == HEXP; float PT = hexa ? 1.4245 : 1.5026; st += twin(st * PT, hexa, pr) / PT; pk = 1. - smoothstep(.25, 1., max(length(gx), length(gy)) * PT / (hexa ? .20 : .08)); }
-        vec2 bo = vec2(0.); float tone = 0.; vec2 jd = vec2(1.); bool ashlar = false;
+        vec2 bo = vec2(0.), bid = vec2(0.); float tone = 0.; vec2 jd = vec2(1.); bool ashlar = false, bond = m2.z > 0.;
         vec2 slab = vec2(0.); vec3 slT = T; float row = floor(vE.x * 255. + .5); bool laid = false;
-        if (m2.z > 0.) bo = brickPick(st, gx, gy, m2.zw, tone); else if (m0.w == 21.) bo = rubblePick(st);
+        if (bond) bo = brickPick(st, gx, gy, m2.zw, tone, bid); else if (m0.w == 21.) bo = rubblePick(st);
 #ifndef INST
         else if ((step1 || mat == GRANITEM || mat == PINKGRAN) && vE.w == 0. && vE.y > 0. && (step1 || vE.y < .999)) {      // steps, copings, kerbs: slabs end to end (stone.glsl, longStones() in world.cpp)
             laid = true; float u = uv.x; if (!step1) { float q = (vE.y * 255. - 1.) / 253. * 3.14159265 - .78539816; slT = abs(gN.z) > .72 ? vec3(cos(q), sin(q), 0.) : T.x + T.y < 0. ? -T : T; u = dot(vP.xy, slT.xy); row = 3.; } slab = slabAt(u, row, step1 ? 3.0 : 1.95); bo = hash22(vec2(slab.x, row) + 5.);
         }
         else if (vE.w > .02 && abs(gN.z) < .5) {            // ashlar: running-bond joints; each block is cut from its own place of the sheet
-            ashlar = true; vec2 q = vec2(dot(vP.xy, T.xy), vP.z); float ch = vE.w * 2.55, y = q.y / ch - vE.y, row = floor(y), L = ch * mix(1.7, 2.5, hash11(row * 1.7 + 3.)), x = q.x / L + .5 * mod(row, 2.) + .13 * hash11(row * 3.1); vec2 id = vec2(floor(x), row); tone = hash12(id + 17.); bo = hash22(id + 5.); jd = vec2((fract(x) - .5) * L, (fract(y) - .5) * ch); jd = vec2((.5 * L - abs(jd.x)) * (jd.x < 0. ? -1. : 1.), (.5 * ch - abs(jd.y)) * (jd.y < 0. ? -1. : 1.));
+            ashlar = true; vec2 q = vec2(dot(vP.xy, T.xy), vP.z); float ch = vE.w * 2.55, y = q.y / ch - vE.y, row = floor(y), L = ch * mix(1.7, 2.5, hash11(row * 1.7 + 3.)), x = q.x / L + .5 * mod(row, 2.) + .13 * hash11(row * 3.1); vec2 id = vec2(floor(x), row); jd = vec2((fract(x) - .5) * L, (fract(y) - .5) * ch); jd = vec2((.5 * L - abs(jd.x)) * (jd.x < 0. ? -1. : 1.), (.5 * ch - abs(jd.y)) * (jd.y < 0. ? -1. : 1.));
+#ifndef INST
+            if (min(vEd.x, vEd.y) < L * 1.3 && vEd.x + vEd.y > L * .6) {      // no slivers at the end of a wall: a last piece shorter than a third is one with the block before it
+                float s = vEd.x < vEd.y ? 1. : -1., xe = x + s * min(vEd.x, vEd.y) / L, je = s > 0. ? ceil(xe) - 1. : floor(xe) + 1., rest = (xe - je) * s; if (rest < .34) { float at = (x - je) * s; if (at > -1.) { id.x = je - (s > 0. ? 1. : 0.); jd.x = at < -.5 || rest > .0 ? -s * (at + 1.) * L : jd.x; } }
+            }
+#endif
+            tone = hash12(id + 17.); bo = hash22(id + 5.);
         }
+#endif
+#ifndef INST
+        if (bond && min(vEd.x, vEd.y) < .3) { float t0 = tone; vec2 b0 = quoin(st, inv, m2.zw, vEd.xy, bid, t0); if (b0 != vec2(0.)) { bo = b0; tone = t0 * smoothstep(1.2, 3., 1. / ((m2.w - floor(m2.w * .01) * 100.) * max(length(gx), length(gy)) + 1e-6)); } }
 #endif
         st += bo;
         vec3 cutN = vec3(0.); bool cut = false;
@@ -132,14 +156,15 @@ void main() {
             if (cut) { st += c.o; hgt = c.h; cutN = c.N; ao *= mix(1., .55, smoothstep(.001, .008, c.p)); }
         }
 #endif
-        if (!cut && disp > 0. && dist < 45.) {              // displacement: march the height field, refine by secant, then self-shadow toward the sun
-            float fade = smoothstep(45., 22., dist) * smoothstep(.0, .25, dot(N, V)); vec3 vt = vec3(dot(V, T), dot(V, B), max(dot(V, N), .18)); float lod = .5 * log2(max(max(dot(gx, gx), dot(gy, gy)) * 4194304., 1.)); float jit = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.));
+        float thin = bond ? 1. - smoothstep(.0015, .0042, max(length(gx), length(gy)) / inv) : 1.;      // brick joints are 6 to 10 mm wide and 3 deep: once a pixel is half as wide, shifting them only frays their edges
+        if (!cut && disp > 0. && dist < 45. && thin > 0.) {         // displacement: march the height field, refine by secant, then self-shadow toward the sun
+            float fade = smoothstep(45., 22., dist) * smoothstep(.0, .25, dot(N, V)) * thin; vec3 vt = vec3(dot(V, T), dot(V, B), max(dot(V, N), .18)); float lod = .5 * log2(max(max(dot(gx, gx), dot(gy, gy)) * 4194304., 1.)); float jit = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.));
             float n = mix(26., 9., vt.z) * mix(.5, 1., fade); vec2 step2 = -vt.xy / vt.z * disp * fade / n; float layer = 1. / n, z = 1. - layer * jit, hp = 1., zp = 1.; vec2 q = st + step2 * jit; float h = textureLod(uAlb, vec3(q, m0.w), lod).a;
             for (int i = 0; i < 28; i++) { if (h >= z || z <= 0.) break; hp = h; zp = z; q += step2; z -= layer; h = textureLod(uAlb, vec3(q, m0.w), lod).a; }
-            float a0 = h - z, a1 = zp - hp; float w = clamp(a0 / max(a0 + a1, 1e-4), 0., 1.); st = q - step2 * w; hgt = mix(h, hp, w); ao *= mix(1., .45 + .55 * smoothstep(.05, .75, hgt), fade);
+            float a0 = h - z, a1 = zp - hp; float w = clamp(a0 / max(a0 + a1, 1e-4), 0., 1.); st = q - step2 * w; hgt = mix(h, hp, w); ao *= mix(1., bond ? .84 + .16 * smoothstep(.2, .8, hgt) : .45 + .55 * smoothstep(.05, .75, hgt), fade);
             if (uSunCol.w > 0.) { vec3 lt = vec3(dot(uSunDir.xyz, T), dot(uSunDir.xyz, B), dot(uSunDir.xyz, N)); if (lt.z > .03) { vec2 ls = lt.xy / max(lt.z, .12) * disp * fade; float occ = 0.; for (int i = 1; i <= 7; i++) { float t = (float(i) - jit * .8) / 7.; occ = max(occ, (textureLod(uAlb, vec3(st + ls * t * (1. - hgt), m0.w), lod).a - mix(hgt, 1., t)) * (1.2 - t)); } sunVis = 1. - sat(occ * 7.) * fade; } }
         }
-        vec4 c = textureGrad(uAlb, vec3(st, m0.w), gx, gy); vec4 nt = nrmG(vec3(st, m0.w), gx, gy);
+        float sl = bond ? seamLod(bid, gx, gy) : -1.; vec4 c = sl < 0. ? textureGrad(uAlb, vec3(st, m0.w), gx, gy) : textureLod(uAlb, vec3(st, m0.w), sl), nt = sl < 0. ? nrmG(vec3(st, m0.w), gx, gy) : nrmL(vec3(st, m0.w), sl);
         if ((flags & 2) != 0) {                             // blend in a rotated, rescaled copy to break visible tiling
             mat2 rm = mat2(.62, .785, -.785, .62) * .83; vec2 s2 = rm * st + 3.7; float w = smoothstep(.35, .65, vnoise(vP.xy * .55) * .7 + vnoise(vP.xy * 2.3) * .3); c = mix(c, textureGrad(uAlb, vec3(s2, m0.w), rm * gx, rm * gy), w); nt = mix(nt, nrmG(vec3(s2, m0.w), rm * gx, rm * gy), w * .8);
         }
@@ -156,11 +181,15 @@ void main() {
             alb *= mix(1., .80 + .40 * h1, seen); if (mat == DECKBRICK) alb = mix(alb, alb * vec3(.72, .80, 1.02), step(.86, h2) * seen); if (mat == SETT) alb = mix(alb, alb * vec3(1.18, 1.1, .98), h2 * .6 * seen);
             alb = mix(alb, mat == SETT ? vec3(.115, .112, .105) : mat == DECKBRICK ? vec3(.035, .026, .025) : vec3(.05, .046, .042), j); rough = min(1., rough + .15 * j); vec2 rr = vec2(mat == SETT ? .030 : .008); vec2 nd = vec2(sign(fr.x - .5), sign(fr.y - .5)) * smoothstep(rr, vec2(0.), d) * clamp(rr / fw, 0., 1.); if (mat == DECKBRICK) nd = nd.yx; N = normalize(N + vec3(nd, 0.) * (mat == SETT ? .55 : .30)); vec2 tl = (vec2(h1, h2) - .5) * (mat == SETT ? .10 : .035) * seen; N = normalize(N + vec3(tl, 0.)); ao *= 1. - .35 * j;
         }
+        if (mat == STACKB && abs(gN.z) < .5) {              // plaza walls: smooth clay units of 4 by 8 inches set upright, joint over joint
+            const vec2 bs = vec2(.1016, .2134); vec2 q = vec2(uv.x, uv.y + vE.y * bs.y), id = floor(q / bs), fr = fract(q / bs), d = min(fr, 1. - fr) * bs, fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, h = hash22(id + 71.), cov = clamp((vec2(.0025) - d) / fw + .5, 0., 1.) * min(.0050 / fw, 1.); float j = max(cov.x * .55, cov.y), seen = clamp(1.4 - max(fw.x / bs.x, fw.y / bs.y) * 2., 0., 1.);
+            alb *= mix(vec3(1.), mix(vec3(.80, .84, .90), vec3(1.20, 1.10, 1.04), h.x), seen); alb = mix(alb, vec3(.19, .150, .145) * (.45 + 1.1 * vnoise(uv * vec2(2.3, 5.1))), j * (h.y > .25 ? .72 : .45)); rough = min(1., rough + .35 * j); vec2 nd = vec2(sign(fr.x - .5), sign(fr.y - .5)) * smoothstep(vec2(.0085), vec2(.0032), d) * clamp(.006 / fw, 0., 1.); N = normalize(N + (T * (nd.x * .28 + (h.x - .5) * .03) + B * (nd.y * .28 + (h.y - .5) * .02)) * (1. - j)); ao *= 1. - .2 * j;
+        }
         if ((flags & 1) != 0) {                             // large-scale weathering
-            bool wall = abs(gN.z) < .5, brick = m2.z > 0.; vec2 q = abs(gN.z) > .72 ? vP.xy : uv; float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * .45, .82, 1.15);
-            if (brick) alb *= 1. + tone * .26;
+            bool wall = abs(gN.z) < .5, brick = bond || mat == STACKB; vec2 q = abs(gN.z) > .72 ? vP.xy : uv; float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * .45, .82, 1.15);
+            if (bond) brickWear(q, bid, tone, nt.b, mat == HALLB || mat == CHAPELB ? 1. : .5, dist, alb);
             if (wall) {                                     // rain: long runs, stronger under the cornice; soot and splash at the foot
-                float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55)); bool clean = vE.w > 0. && vE.w < .02; if (clean) alb = mix(alb, vec3(.41, .337, .25) * m0.rgb * tint, .72); alb *= mix((.86 + .20 * runs) * (.95 + .10 * lay), 1., clean ? .7 : 0.);      // cleaned stone (Butler): mostly the mean of the scan
+                float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55)); bool clean = vE.w > 0. && vE.w < .02; if (clean) alb = mix(alb, vec3(.41, .337, .25) * m0.rgb * tint, bond ? .85 : .72); alb *= mix((.86 + .20 * runs) * (.95 + .10 * lay), 1., clean ? .7 : 0.);      // cleaned stone (Butler): mostly the mean of the scan
 #ifndef INST
                 float dl = vE.x * 255. / 127. * 8.; if (dl < 7.9) { float under = exp(-dl * 1.1), drip = smoothstep(.46, .80, r2 * .6 + r3 * .4 + .25 * exp(-dl * .5)) * exp(-dl * .42); alb *= 1. - (brick ? .30 : .36) * max(under * .7, drip); }
                 vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) { float hz = vP.z - textureLod(uGz, gu, 0.).r, e = hz + (runs - .5) * .7 + (r3 - .5) * .15; float foot = smoothstep(1.0, .05, e) * step(-1.5, hz); alb *= mix(vec3(1.), brick ? vec3(.74, .76, .76) : vec3(.70, .70, .66), foot * .75) * (1. - .22 * smoothstep(.12, .0, hz) * step(-1.5, hz)); rough = min(1., rough + .06 * foot); }

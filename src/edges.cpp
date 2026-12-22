@@ -17,10 +17,10 @@ bool wanted(int m) {
 }
 uint64_t cellOf(vec3 p) { return uint64_t(int(std::floor(p.x)) + 4096) << 40 | uint64_t(int(std::floor(p.y)) + 4096) << 20 | uint64_t(int(std::floor(p.z)) + 512); }
 float segDist(vec3 p, const Side& s) { vec3 d = s.b - s.a; float t = clampf(dot(p - s.a, d) / std::max(dot(d, d), 1e-9f), 0, 1); return length(p - (s.a + d * t)); }
-uint8_t code(float d) { return d < .0005f ? 1 : uint8_t(clampf(2 + std::log2(d / .001f) * 15.f, 2, 254)); }       // see edgeOf() in gbuffer.vert
+uint16_t code(float d) { return d < .0005f ? 1 : uint16_t(clampf(2 + std::log2(d / .001f) * 3000.f, 2, 65534)); }       // see edgeOf() in gbuffer.vert
 }
-std::vector<uint32_t> findCorners(const World& w) {
-    auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<uint32_t> ed(m.v.size(), 0); std::vector<FaceQ> F; std::vector<uint8_t> used(m.v.size(), 0); F.reserve(nt / 3);
+std::vector<uint64_t> findCorners(const World& w) {
+    auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<uint64_t> ed(m.v.size(), 0); std::vector<FaceQ> F; std::vector<uint8_t> used(m.v.size(), 0); F.reserve(nt / 3);
     // faces: a pair of triangles on four corners of their own, or one triangle strip shares nothing with others. Anything else is left alone.
     std::vector<uint8_t> cnt(m.v.size(), 0); for (uint32_t i : m.i) if (cnt[i] < 255) cnt[i]++;
     for (size_t t = 0; t + 1 < nt; t++) {
@@ -46,6 +46,6 @@ std::vector<uint32_t> findCorners(const World& w) {
             for (size_t i = it->second; i < C.size() && C[i].first == k; i++) { int o = int(C[i].second); if (o == self) continue; const Side& s = S[o]; if (segDist(p, s) > .004f) continue; float nn = dot(me.n, s.n); if (nn > .97f && dot(me.out, s.out) < -.9f) return -1; if (dot(s.n, me.out) > .5f && dot(s.out, me.n) > .5f) r = 1; } }
         return r; };
     std::vector<uint8_t> ok(S.size(), 0); parallelFor(int((S.size() + 4095) / 4096), [&](int b) { for (size_t i = size_t(b) * 4096; i < std::min(S.size(), size_t(b + 1) * 4096); i++) { int g = 0; for (float t : {.12f, .5f, .88f}) { int r = convexAt(S[i].a + (S[i].b - S[i].a) * t, int(i)); if (r < 0) { g = -9; break; } g += r; } ok[i] = g >= 2; } });
-    size_t n = 0; for (auto& f : F) for (int s = 0; s < 4; s++) if (f.side[s] >= 0 && ok[size_t(f.side[s])]) { n++; int a = s / 2; for (int j = 0; j < 4; j++) { float x = dot(m.v[f.v[j]].p, a ? f.B : f.T); ed[f.v[j]] |= uint32_t(code(s & 1 ? x - f.lo[a] : f.hi[a] - x)) << (8 * s); } }
+    size_t n = 0; for (auto& f : F) for (int s = 0; s < 4; s++) if (f.side[s] >= 0 && ok[size_t(f.side[s])]) { n++; int a = s / 2; for (int j = 0; j < 4; j++) { float x = dot(m.v[f.v[j]].p, a ? f.B : f.T); ed[f.v[j]] |= uint64_t(code(s & 1 ? x - f.lo[a] : f.hi[a] - x)) << (16 * s); } }
     fprintf(stderr, "corners: %zu faces, %zu sides, %zu outside edges\n", F.size(), S.size(), n); return ed;
 }
