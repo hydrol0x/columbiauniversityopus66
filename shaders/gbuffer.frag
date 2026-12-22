@@ -23,17 +23,48 @@ float spots(vec2 p, float cell, float r0, float r1, float dens, float px) {
     return (1. - smoothstep(r - e, r + e, length(d) + r * .5 * (vnoise(p * (1.6 / r)) - .5))) * min(1., r * r * 3. / (e * e));
 }
 // wear and dirt of the flat ground, kept faint: multiplies the albedo, a.w scales the roughness
+// a line w metres wide, d metres from its middle
+float line(float d, float w, float px) { return clamp((w * .5 - abs(d)) / px + .5, 0., 1.) * min(1., w / px); }
+// cast covers set in the ground: at most one in each cell, r metres in radius. x darkening of the iron, y ring of newer paving round it
+vec2 cover(vec2 p, float cell, float r, float dens, float px) {
+    vec2 c = floor(p / cell), h = hash22(c + 77.), g = hash22(c + 919.); if (g.x > dens) return vec2(0); r *= .8 + .4 * g.y; vec2 d = p - (c + mix(vec2(.2), vec2(.8), h)) * cell; float l = length(d); if (l > r * 2.) return vec2(0);
+    vec2 w = abs(fract(d * 21.) - .5); float wf = smoothstep(.26, .34, max(w.x, w.y)) * clamp(1.5 - px * 60., 0., 1.); float m = clamp((r - l) / px + .5, 0., 1.); return vec2(m * (.52 + .16 * wf) + line(l - r, .022, px) * .35, clamp((max(abs(d.x), abs(d.y)) < r * 1.45 ? 1. : 0.), 0., 1.) * (1. - m));
+}
+// it multiplies the albedo, a.w scales the roughness. px: size of a pixel on the ground
 vec4 wear(int mat, vec2 p, float px) {
     vec4 a = vec4(1); float n = vnoise(p * .31 + 3.) * .6 + vnoise(p * 1.13) * .4;
-    if (mat == WALKM) {                                      // cast flags of five feet, tooled joints, some renewed; dirt gathers at the joints, gum everywhere
-        vec2 q = p / 1.524, id = floor(q), d = min(fract(q), 1. - fract(q)) * 1.524, h = hash22(id + 303.); vec2 cov = clamp((.005 - d) / px + .5, 0., 1.) * min(.010 / px, 1.); float j = max(cov.x, cov.y);
-        a.rgb *= (.955 + .11 * h.x) * (h.y > .92 ? 1.10 : 1.) * (1. - .55 * j) * (1. - .10 * exp(-min(d.x, d.y) * 20.)); a.rgb *= 1. - .30 * spots(p, .42, .008, .019, .62, px) - .22 * spots(p + 7.7, .71, .010, .026, .5, px); a.rgb *= mix(vec3(1.05), vec3(.90, .89, .87), smoothstep(.35, .75, n));
-    } else if (mat == ASPH) {                                // wheel tracks polished along the traffic, utility cuts filled later, sealed cracks, oil between the tracks
-        bool ns = (p.x > -162. && p.x < -122.) || (p.x > 119. && p.x < 148.) || (p.x > -246. && p.x < -227.); vec2 q = ns ? p.yx : p; float tr = .5 + .5 * cos(q.y * 3.93 + .8 * vnoise(vec2(q.x * .03, 7.))); tr *= .4 + .6 * vnoise(vec2(q.x * .05, q.y * .6)); a.rgb *= 1.03 - .10 * tr; a.w = 1. - .20 * tr;
-        vec2 cs = vec2(13., 3.4), c = floor(q / cs), h = hash22(c + 401.), g = hash22(c + 433.); if (h.x < .17) { vec2 hs = cs * mix(vec2(.10, .16), vec2(.40, .42), g), d = abs(q - (c + .5) * cs) - hs; float e = max(d.x, d.y), w = .5 * vnoise(q * 3.) * .06; e += w; a.rgb *= mix(1., h.y < .6 ? .80 : 1.13, 1. - smoothstep(-px, px, e)); a.rgb *= 1. - .35 * (1. - smoothstep(.018, .018 + px, abs(e))) * min(1., .036 / px); }
-        float ck = abs(vnoise(q * vec2(.21, .45) + 1.6 * vnoise(q * .9)) - .5); a.rgb *= 1. - .30 * (1. - smoothstep(.0, 1., ck / (.004 + px * .35))) * step(.56, vnoise(q * .07 + 9.)) * min(1., .012 / px); a.rgb *= 1. - .22 * spots(q, 1.9, .05, .24, .30, px); a.rgb *= .94 + .12 * n;
-    } else if (mat == HERRING || mat == HEXP) { a.rgb *= 1. - .20 * spots(p, .8, .009, .018, .35, px) - .14 * spots(p + 3.3, 2.6, .05, .22, .30, px); a.rgb *= mix(vec3(1.06), vec3(.92, .925, .93), smoothstep(.30, .74, n)); }
+    if (mat == WALKM) {                                      // cast flags of five feet, scored joints with a tooled border, many renewed in other mixes; every fourth joint is an open one; gum everywhere
+        vec2 q = p / 1.524, id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h = hash22(id + 303.), run = hash22(vec2(floor(id.x * .5 + .5 * mod(floor(id.y / 3.), 2.)), floor(id.y / 3.)) + 61.); float t = h.x * .28 + run.x * .72, near = clamp(1.6 - px * 90., 0., 1.);
+        a.rgb *= mix(.76, 1.26, t) * mix(vec3(1.06, 1., .90), vec3(.96, 1., 1.05), run.y); if (h.y > .93) a.rgb *= vec3(1.30, 1.31, 1.34); else if (h.y < .07) a.rgb *= .74;
+        vec2 far = step(3.5, mod(id + step(.5, f) + .5, 4.)); float jx = line(d.x, mix(.009, .017, far.x), px), jy = line(d.y, mix(.009, .017, far.y), px); a.rgb *= 1. - .62 * max(jx, jy); a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * max(jx * far.x, jy * far.y) * smoothstep(.35, .5, vnoise(p * 3.1))); float e = min(d.x, d.y); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.);
+        if (h.x * h.y > .62) { float ck = (f.y - mix(h.x, 1. - h.y, f.x)) * 1.3 + .22 * (vnoise(vec2(f.x * 4.1, h.x * 40.)) - .5) + .05 * (vnoise(vec2(f.x * 27., 3.)) - .5); a.rgb *= 1. - .55 * line(ck, .005, px); }
+        float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
+        a.rgb *= 1. - .50 * spots(p, .47, .011, .030, .60, px) - .42 * spots(p + 7.7, .21, .005, .013, .34, px); vec2 cv = cover(p + 3.1, 8.3, .21, .26, px); a.rgb *= (1. - cv.x) * (1. + .10 * cv.y); a.w = 1. - .25 * step(.4, cv.x);
+    } else if (mat == SLABM) {                               // smooth poured concrete: slow clouds of tone, scored joints outside the engineering plaza, little gum, a run of dirt here and there
+        a.rgb *= .955 + .09 * smoothstep(.25, .75, n) - .045 * smoothstep(.60, .85, vnoise(p * vec2(.9, 2.7) + 13.)); a.rgb *= 1. - .30 * spots(p, .9, .008, .020, .30, px) - .09 * spots(p + 5.1, 1.7, .04, .16, .35, px);
+        if (p.y < 116.) { vec2 q = p / 1.524 + vec2(.31, .47), id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h = hash22(id + 303.); float e = min(d.x, d.y); a.rgb *= (.93 + .13 * h.x) * (1. - .55 * line(e, .009, px)) * (1. - .12 * exp(-e * 24.)); }
+    } else if (mat == ASPH) {                                // terraces keep only a broad unevenness; streets have wheel tracks along the traffic, paving seams, cuts filled later, tarred cracks, oil and covers
+        a.rgb *= .955 + .09 * smoothstep(.2, .8, n); if (p.x > -117. && p.x < 118. && p.y > -262. && p.y < 200.) { a.rgb *= 1. - .10 * spots(p, 1.3, .03, .12, .3, px); a.rgb *= 1. + .16 * spots(p + 9.1, .8, .05, .26, .30, px); return a; }
+        bool ns = (p.x > -162. && p.x < -122.) || (p.x > 119. && p.x < 148.) || (p.x > -246. && p.x < -227.); vec2 q = ns ? p.yx : p; float tr = (.5 + .5 * cos(q.y * 3.81 + .8 * vnoise(vec2(q.x * .03, 7.)))) * (.4 + .6 * vnoise(vec2(q.x * .05, q.y * .6))); a.rgb *= .965 + .09 * tr; a.w = 1. - .12 * tr;
+        a.rgb *= 1. - .13 * smoothstep(.55, .85, vnoise(vec2(q.x * .055, q.y * 1.7 + 9.))) * (1. - tr);
+        vec2 cs = vec2(13., 3.4), c = floor(q / cs), h = hash22(c + 401.), g = hash22(c + 433.); if (h.x < .20) { vec2 hs = cs * mix(vec2(.06, .14), vec2(.40, .44), g), dd = abs(q - (c + .5) * cs) - hs; float e = max(dd.x, dd.y) + .012 * (vnoise(q * 7.) - .5); a.rgb *= mix(1., h.y < .65 ? .74 : 1.17, clamp(.5 - e / px, 0., 1.)); a.rgb *= 1. - .55 * line(e, .030, px); }
+        float sm = (fract(q.y / 3.35 + .21) - .5) * 3.35 + .05 * (vnoise(vec2(q.x * 1.3, 3.)) - .5); a.rgb *= 1. - .45 * line(sm, .014, px) * smoothstep(.35, .5, vnoise(vec2(q.x * .33, floor(q.y / 3.35 + .21))));
+        float ck = floor(q.x / 9.3), xc = (ck + .25 + .5 * hash11(ck + 17.)) * 9.3 - q.x + 1.7 * (vnoise(vec2(q.y * .38, ck)) - .5) + .30 * (vnoise(vec2(q.y * 2.3, ck)) - .5) + .05 * (vnoise(vec2(q.y * 13., ck)) - .5), here = smoothstep(.40, .46, vnoise(vec2(q.y * .21 + 5., ck * 3.7)));
+        float tar = hash11(ck + 53.) < .55 ? line(xc, .045 * (.4 + vnoise(q * 5.)), px) * here : 0.; a.rgb *= 1. - .62 * tar; a.w *= 1. - .3 * tar; if (hash11(ck + 91.) < .5) a.rgb *= 1. - .45 * line(xc + 2.9 + .5 * vnoise(vec2(q.y * .9, ck + 8.)), .006, px) * smoothstep(.36, .44, vnoise(vec2(q.y * .33, ck * 5.1)));      // cracks across the road, some run full of tar
+        a.rgb *= 1. - .26 * spots(q, 1.9, .04, .22, .30, px) - .20 * spots(q + 3.7, .55, .008, .022, .25, px); vec2 cv = cover(q + 5.7, 7.1, .36, .20, px); a.rgb *= (1. - cv.x * .8) * (1. - .16 * cv.y); a.w *= 1. - .3 * step(.4, cv.x);
+    } else if (mat == RPAINT) {                              // rubbed off the stones of the asphalt under it, more where tyres run, and grey with dirt
+        float st = textureLod(uAlb, vec3(p / 2.6, 9.), max(0., log2(px * 788.))).a, thin = vnoise(p * 1.7) * .5 + vnoise(p * 6.3) * .3 + n * .2, k = clamp(1.7 - px * 60., 0., 1.), t = mix(.975, .885, smoothstep(.25, .78, thin)), off = mix(.30 * smoothstep(.36, .72, thin), smoothstep(t - .03, t + .02, st), k); a.rgb *= mix(vec3(1.), vec3(.16, .158, .155), off); a.rgb *= .86 + .14 * vnoise(p * 2.3 + 5.);
+    } else if (mat == HEXP || mat == HEXPL) { a.rgb *= 1. - .22 * spots(p, .8, .008, .018, .32, px) - .10 * spots(p + 3.3, 2.6, .05, .22, .30, px); a.rgb *= mix(vec3(1.045), vec3(.945, .945, .95), smoothstep(.30, .74, n));
+    } else if (mat == ABLOCK || mat == SETT) { a.rgb *= 1.04 - .09 * smoothstep(.3, .75, n); a.rgb *= 1. - .22 * spots(p, .9, .008, .018, .30, px); a.rgb *= 1. - .12 * spots(p + 3.3, 2.3, .05, .22, .30, px);
+    } else if (mat == HERRING) { a.rgb *= 1. - .20 * spots(p, .8, .009, .018, .35, px) - .14 * spots(p + 3.3, 2.6, .05, .22, .30, px); a.rgb *= mix(vec3(1.06), vec3(.92, .925, .93), smoothstep(.30, .74, n)); }
     return a;
+}
+// stones laid by hand or block by block: id of the stone, place in it from -1 to 1, half its size in metres.
+// setts: courses of 155 mm, stones 20 to 33 cm long; asphalt blocks: 5 by 12 inches in running bond, courses running uptown
+void stoneAt(int mat, vec2 p, out vec2 id, out vec2 f, out vec2 b) {
+    bool st = mat == SETT; vec2 q = st ? p : p.yx; float L = st ? .265 : .3075, H = st ? .155 : .1295, y = q.y / H, r = floor(y), x = q.x / L + .5 * mod(r, 2.) + (st ? .3 : .04) * hash11(r * 3.1), k = floor(x), j = st ? .28 : .012, e0 = (hash12(vec2(k, r)) - .5) * j, e1 = (hash12(vec2(k + 1., r)) - .5) * j; x -= k;
+    if (x < e0) { k -= 1.; x += 1.; e1 = e0; e0 = (hash12(vec2(k, r)) - .5) * j; } else if (x > 1. + e1) { k += 1.; x -= 1.; e0 = e1; e1 = (hash12(vec2(k + 1., r)) - .5) * j; }
+    id = vec2(k, r); f = vec2((x - e0) / (1. + e1 - e0), y - r) * 2. - 1.; b = vec2(L * (1. + e1 - e0), H) * .5;
 }
 // burlap: slack folds that run round the roll, small creases between them (height in metres)
 float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); return .016 * pow(1. - abs(2. * vnoise(q * vec2(5.5, 1.5)) - 1.), 4.) + .006 * pow(1. - abs(2. * vnoise(q * vec2(13., 4.) + 5.) - 1.), 3.) + .003 * vnoise(q * 31.); }
@@ -75,7 +106,8 @@ void main() {
     }
     else {
         float inv = m1.x; vec2 st = uv * inv; float disp = m2.y * inv; vec2 gx = dFdx(st), gy = dFdy(st); float hgt = 1.; float pk = 0.; vec2 pr = vec2(.5);
-        if (mat == HERRING || mat == HEXP || mat == PAVERM) { bool hexa = mat == HEXP; float PT = hexa ? 1.4245 : 1.5026; st += twin(st * PT, hexa, pr) / PT; pk = 1. - smoothstep(.25, 1., max(length(gx), length(gy)) * PT / (hexa ? .20 : .08)); }
+        bool hexa = mat == HEXP || mat == HEXPL, units = (mat == SETT || mat == ABLOCK) && gN.z > .7; vec2 sid, sf, sb; if (units) { stoneAt(mat, vP.xy, sid, sf, sb); st += hash22(sid + 71.) * 3.; }
+        if (mat == HERRING || hexa || mat == PAVERM) { float PT = hexa ? 1.4245 : 1.5026; st += twin(st * PT, hexa, pr) / PT; pk = 1. - smoothstep(.25, 1., max(length(gx), length(gy)) * PT / (hexa ? .20 : .08)); }
         vec2 bo = vec2(0.); float tone = 0.; vec2 jd = vec2(1.); bool ashlar = false;
         if (m2.z > 0.) bo = brickPick(st, gx, gy, m2.zw, tone);
 #ifndef INST
@@ -97,9 +129,21 @@ void main() {
         }
         alb = c.rgb * m0.rgb * tint; vec3 nn; nn.xy = (nt.xy * 2. - 1.) * m1.w; nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z);
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
-        if (pk > 0.) { alb *= 1. + pk * (mat == HEXP ? .08 : .20) * (pr.x - .5); if (mat == HERRING) alb = mix(alb, alb * vec3(1.20, 1.0, .92), pk * step(pr.y, .55) * smoothstep(.60, .68, vnoise(vP.xy * .23 + 31.))); }      // each paver its own tone; brighter bricks where the walk was mended
+        if (pk > 0.) { alb *= 1. + pk * (hexa ? .07 : .20) * (pr.x - .5); if (mat == HERRING) alb = mix(alb, alb * vec3(1.20, 1.0, .92), pk * step(pr.y, .55) * smoothstep(.60, .68, vnoise(vP.xy * .23 + 31.))); }      // each paver its own tone; brighter bricks where the walk was mended
+        if (hexa) { float j = 1. - smoothstep(.52, .74, c.a), open = smoothstep(.54, .66, vnoise(vP.xy * 9.7) * .55 + vnoise(vP.xy * 2.3) * .2 + vnoise(vP.xy * .5 + 3.) * .25); vec3 grit = m0.rgb * tint * vec3(.128, .117, .103); alb = mix(alb, mix(grit, alb * .42, open), j); ao = mix(ao, vE.z, j * .7 * (1. - open)); }      // joints packed with grit, washed out in places
+        if (units) {
+            vec2 e = abs(sf), fw = vec2(fwidth(vP.x), fwidth(vP.y)) + 1e-4; float h1 = hash12(sid + 5.), h2 = hash12(sid * 1.7 + 31.), seen, j; vec2 g;
+            if (mat == SETT) {                              // split granite, tops rounded by wear, dark dirt between
+                vec2 e2 = e * e, e4 = e2 * e2; float s = pow(e4.x * e.x + e4.y * e.y, .2), d = (1. - s) * sb.y - .006 - .011 * (vnoise(vP.xy * 23.) - .3) - .004 * vnoise(vP.xy * 61.); g = sign(sf) * vec2(e4.x / sb.x, e4.y / sb.y); g /= length(g) + 1e-4; float px = dot(abs(g), fw); seen = clamp(1.4 - max(fw.x / .26, fw.y / .155) * 1.7, 0., 1.);
+                alb *= mix(1., .72 + .56 * h1, seen) * mix(vec3(1), h2 < .5 ? vec3(.93, 1., 1.10) : vec3(1.08, 1., .93), .8 * seen); j = 1. - clamp(d / px + .5, 0., 1.); j = mix(.24, j, seen); float ed = smoothstep(.034, .0, d); alb *= 1. - .22 * ed * seen; alb = mix(alb, vec3(.040, .038, .033) * (.7 + .8 * vnoise(vP.xy * 90.)), j); N = normalize(N + vec3(g * (.85 * ed * ed + .10 * s) * (1. - j) + (vec2(h1, h2) - .5) * .12, 0.) * seen); ao *= 1. - .45 * j - .15 * ed * seen;
+            } else {                                        // asphalt blocks: joints of 4 mm, some gritty and pale
+                vec2 d = (1. - e) * sb - .0008 - .0022 * vnoise(vP.xy * 37.); d = d.yx; vec2 cv = clamp((.0022 - d) / fw + .5, 0., 1.) * min(.0044 / fw, 1.); seen = clamp(1.4 - max(fw.x / .13, fw.y / .30) * 2., 0., 1.); j = max(cv.x, cv.y); alb *= mix(1., .90 + .20 * h1, seen) * mix(vec3(1), h2 < .5 ? vec3(.97, 1., 1.03) : vec3(1.03, 1., .97), seen); alb = mix(alb, h2 > .86 ? alb * 1.15 : vec3(.036, .033, .030), j * .85);
+                g = sign(sf.yx) * smoothstep(.007, .001, d) * step(fw, vec2(.006)); N = normalize(N + vec3(g * .35 + (vec2(h1, h2) - .5) * .030 * seen, 0.)); ao *= 1. - .3 * j;
+            }
+            rough = min(1., rough + .12 * j);
+        }
         if ((flags & 8) != 0 && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; }
-        if (mat >= DECKBRICK && mat <= TANPAVER && gN.z > .7) {  // unit pavers in running bond: block tone, joints and arrises
+        if ((mat == DECKBRICK || mat == TANPAVER) && gN.z > .7) {  // unit pavers in running bond: block tone, joints and arrises
             vec2 q = mat == DECKBRICK ? vP.yx : vP.xy, bs = mat == DECKBRICK ? vec2(.203, .069) : mat == SETT ? vec2(.235, .135) : vec2(.305, .102); float jw = mat == SETT ? .013 : .005; float row = floor(q.y / bs.y), x = q.x / bs.x + .5 * mod(row, 2.) + (mat == SETT ? .16 * hash11(row * 3.1) : 0.); vec2 id = vec2(floor(x), row); float h1 = hash12(id + 5.), h2 = hash12(id * 1.7 + 31.);
             vec2 fr = vec2(fract(x), fract(q.y / bs.y)), d = min(fr, 1. - fr) * bs, fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4; vec2 cov = clamp((jw * .5 - d) / fw + .5, 0., 1.) * min(jw / fw, 1.); float j = max(cov.x, cov.y); float seen = clamp(1.3 - max(fw.x / bs.x, fw.y / bs.y) * 2., 0., 1.);
             alb *= mix(1., .80 + .40 * h1, seen); if (mat == DECKBRICK) alb = mix(alb, alb * vec3(.72, .80, 1.02), step(.86, h2) * seen); if (mat == SETT) alb = mix(alb, alb * vec3(1.18, 1.1, .98), h2 * .6 * seen);
@@ -119,7 +163,7 @@ void main() {
         }
         if ((flags & 4) != 0) { cls = 2. / 3.; if (mat == LAWN) { float v = vnoise(vP.xy * .09) * .6 + vnoise(vP.xy * .4) * .4; float gr = vnoise(vP.xy * .8 + 5.) * .5 + vnoise(vP.xy * 2.9) * .3 + vnoise(vP.xy * .21 + 9.) * .2; bool deck = vP.z > 48.5 && vP.x > 118. && vP.x < 205.; vec3 dorm = deck ? vec3(.61, .82, .35) : mix(vec3(1.26, 1.20, .57), vec3(1.88, 1.38, .84), smoothstep(.34, .66, gr)); alb = mix(alb, alb.g * dorm * (.86 + .3 * v), (.72 + .28 * sat((v - .35) * 1.6)) * (1. - .85 * SEASON)); float tw = vnoise(vP.xy * .8 + 5.) * .55 + vnoise(vP.xy * 2.9) * .45; alb *= mix(vec3(1.10, 1.09, 1.04), vec3(.90, .91, .96), smoothstep(.3, .7, tw)); alb = mix(alb, vec3(.105, .080, .046) * (.6 + .5 * hgt), .55 * smoothstep(.70, .82, tw * .5 + .5 * vnoise(vP.xy * .17 + 40.)) * (deck ? 0. : 1. - SEASON)); } }      // tufted, with worn spots
         if ((flags & 8) != 0 && gN.z > .7) {                // damp patches and puddles
-            float pud = smoothstep(.52, .72, vnoise(vP.xy * .33) * .65 + vnoise(vP.xy * 1.4) * .25 + (1. - nt.b) * .1); float w = WET * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * WET > .5) N = normalize(mix(N, gN, .85));
+            float pud = smoothstep(.52, .72, vnoise(vP.xy * .33) * .65 + vnoise(vP.xy * 1.4) * .25 + (1. - nt.b) * .1); if ((flags & 32) != 0) pud *= .15; float w = WET * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * WET > .5) N = normalize(mix(N, gN, .85));
         }
         if (mat == BURLAP) { float f0 = folds(uv), e = .006 + dist * .0012; vec2 dh = vec2(folds(uv + vec2(e, 0)), folds(uv + vec2(0, e))) - f0; N = normalize(gN - (T * dh.x + B * dh.y) / e); vec2 w = abs(fract(uv * 210.) - .5); alb *= (.80 + 22. * f0) * (1. - .35 * smoothstep(3., .8, dist) * smoothstep(.25, .5, max(w.x, w.y))) * (.9 + .2 * vnoise(uv * 1.7)); }
         if (mat == LEAFM) cls = 2. / 3.;

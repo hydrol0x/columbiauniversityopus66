@@ -126,28 +126,36 @@ def herringbone():
     b = wnoise(9, 51, 5, .6); m.c = m.c * (1 + .035 * b)[..., None]; save(7, "herringbone", m, T, 11., nk=.8, cav=.16, q=91)
 # asphalt block pavers, 203 mm across the flats (rectified frames: 191 to 217, mean 205), two flats facing across the walk
 HX_A = .2035; HX_T = 7 * HX_A
+def grain(name, relief, even, size=N, con=.24):
+    """an asphalt or concrete scan reduced to its grain: grey level with a fixed spread about 1, colour nearly neutral, so that several scans can be let into each other unseen"""
+    m = scan(name, relief, even, .95, size); L = np.log(np.maximum(lum(m.c), .02)); L = L - blurw(L, even); L = np.clip(L * (con / L.std()), -3.2 * con, 3.0 * con); g = np.exp(L); hue = m.c / np.maximum(lum(m.c), .02)[..., None]; hue = np.clip(1 + (hue / hue.reshape(-1, 3).mean(0) - 1) * .5, .8, 1.25); m.c = (.36 * g / g.mean())[..., None] * hue; m.r = np.clip(m.r - m.r.mean(), -.15, .15); return m
 def hexpaver():
+    """pressed asphalt blocks after decades of feet and service cars: faces rubbed smooth and even, edges round, joints packed with grey-brown grit almost level with the faces, open and dark only here and there"""
     T = HX_T; mm = T * 1000 / N; P = [((k + .5) * T / 8, ((q + .25 + .5 * (k & 1)) * HX_A) % T, 0.) for k in range(8) for q in range(7)]; w = int(HX_A * 1000 / mm * 1.2) + 6
-    a, b = scan("acg_asphalt_015", 2.6, 60, .9).scaled(1500), scan("st_asphalt_008", 1.6, 60, .9).scaled(1400); a.c = a.c * .75 + a.c.mean() * .25; f1, f2 = Faces(a, np.ones(a.h.shape, bool), w, w, 3), Faces(b, np.ones(b.h.shape, bool), w, w, 4)
+    a, b = grain("acg_asphalt_010", 1.5, 40, 1500, .17), grain("acg_asphalt_015", 1.8, 40, 1100, .15); f1, f2 = Faces(a, np.ones(a.h.shape, bool), w, w, 3), Faces(b, np.ones(b.h.shape, bool), min(w, 540), min(w, 540), 4)
     class Two:
         r = np.random.default_rng(8)
-        def cut(s): c, h, r = (f1 if s.r.random() < .6 else f2).cut(); c = c / c.reshape(-1, 3).mean(0) * .36; return c, h * .8, r
-    R = HX_A * 500 - 2.4
-    def sdf(u, v): x, y = np.abs(u), np.abs(v); return np.maximum(np.maximum(y, x * .8660254 + y * .5) - R, np.hypot(x, y) - R * 1.1547 + 3)      # corners rubbed off by 3 mm
-    def base(rg): t = math.exp(rg.normal(0, .05)); return np.array([t, t, t], F) * (1 + rg.normal(0, .005, 3))
-    m, D = lay(P, T, sdf, int(HX_A * 1000 / mm * .6) + 14, Two(), -.05, sand(33, (.275, .268, .258), mm), base, 10, 2., 2.8, (wnoise(30, 43, 4, .65), wnoise(200, 44, 3, .7)), .6, .6, 4., rot=.5, slip=1.)
-    b = wnoise(8, 52, 5, .6); m.c = m.c * (1 + .03 * b)[..., None]; save(8, "hexpaver", m, T, 10., nk=.75, cav=.16, q=90)
+        def cut(s): c, h, r = (f1 if s.r.random() < .7 else f2).cut(); c = c / c.reshape(-1, 3).mean(0) * .36; return c, h * .55, r * .4 + .66
+    R = HX_A * 500 - 2.6
+    def sdf(u, v): x, y = np.abs(u), np.abs(v); return np.maximum(np.maximum(y, x * .8660254 + y * .5) - R, np.hypot(x, y) - R * 1.1547 + 5.5)      # corners rubbed off by 5 mm
+    def base(rg): t = math.exp(rg.normal(0, .032)); return np.array([t, t, t], F) * (1 + rg.normal(0, .008, 3))
+    m, D = lay(P, T, sdf, int(HX_A * 1000 / mm * .6) + 14, Two(), .03, sand(33, (.285, .268, .245), mm), base, 10, 3.2, 3.2, (wnoise(26, 43, 4, .65), wnoise(170, 44, 3, .7)), .45, .5, 4.6, rot=.5, slip=1.)
+    b = wnoise(8, 52, 5, .6); m.c = m.c * (1 + .02 * b)[..., None]; save(8, "hexpaver", m, T, 10., nk=.8, cav=.13, q=90, rough=.70)
 AS_T = 2.6
 def asphalt():
-    """worn wearing course: one even grain of fine stone in dark binder, with some of the larger stones showing everywhere"""
-    a, b, c = scan("acg_asphalt_015", 2.6, 40, .95).scaled(640), scan("st_asphalt_008", 2., 40, .95).scaled(820), scan("th_asphalt_002", 2.2, 50, .95)
-    for q in (a, b, c): q.c = q.c / q.c.reshape(-1, 3).mean(0) * .3
-    a, b = tile(a, N), tile(b, N); m = weave([b, c, b, c], 5, 9, 1.2, .8); k = np.clip(lum(a.c) / .3 - 1.25, 0, 1.2)[..., None]; m.c = m.c * (1 + .55 * k); m.h = m.h + a.h * .35; x = wnoise(10, 61, 5, .6); m.c = m.c * (1 + .03 * x)[..., None]; save(9, "asphalt", m, AS_T, 6., nk=.7, cav=.22, q=88, nq=88)
-SW_T = 2.2
+    """worn wearing course: fine stone rubbed grey in dark binder, the same everywhere; what a street adds (seams, patches, tar, oil) is drawn by the shader so that it never repeats"""
+    a, b, c = grain("acg_asphalt_010", 1.6, 34, con=.30), grain("acg_asphalt_025_a", 1.4, 34, con=.24), tile(grain("acg_asphalt_015", 1.8, 30, 1024, .24), N)
+    m = weave([a, b, a, c, b], 5, 12, 1.1, .9); st = np.clip(lum(c.roll(300, 811).c) / .36 - 1.42, 0, 1.) + np.clip(lum(a.roll(911, 170).c) / .36 - 1.75, 0, .8); m.c = m.c * (1 + .5 * st)[..., None]; x = wnoise(9, 61, 5, .6); m.c = m.c * (1 + .022 * x)[..., None]; save(9, "asphalt", m, AS_T, 5., nk=.75, cav=.20, q=88, nq=88, rough=.80)
+SW_T = 1.8
 def sidewalk():
-    """city sidewalk: steel-trowelled concrete worn down to its sand and fine stone; the flag joints are drawn by the shader so that they never repeat"""
-    a = scan("th_brushed_concrete", 1.2, 90, .9); g = scan("acg_asphalt_015", 1., 40, .9).scaled(1024); g = tile(g, N); f = wnoise(420, 71, 3, .8); p = wnoise(260, 72, 2, .6); s = lum(g.c); s = s / s.mean() - 1; al = lum(a.c); al = al / al.mean() - 1; b = wnoise(5, 73, 5, .6); w = step(-.8, 1.2, b)
-    c = np.array([.60, .585, .555], F) * (1 + .34 * s * (.35 + .65 * w) + .22 * al + .025 * f + .03 * b - .16 * (p > 2.2))[..., None]; c[..., 2] *= 1 - .012 * b; h = .55 * g.h * w + .5 * a.h + .08 * f - 1.1 * blurw((p > 2.2).astype(F), 1.2); save(10, "sidewalk", Mat(c, h, .84 + .05 * al - .02 * w), SW_T, 3., nk=.8, cav=.2, q=88)
+    """city sidewalk: grey-olive concrete worn down to its sand and to a scatter of dark and tan stones 4 to 12 mm across (compare the pavements of Broadway at 110th Street in the C. J. Vergara photographs); joints, gum and patches are drawn by the shader"""
+    a = scan("th_granular_concrete", 1.0, 120, .95, 1920); a = tile(a, N) if a.h.shape[0] == N else Mat(*(cv2.resize(q, (N, N), interpolation=cv2.INTER_CUBIC) for q in (a.c, a.h, a.r))); m = weave([a, a, a], 71, 6, .8, .5); g = lum(m.c)[..., None]; m.c = g + (m.c - g) * .62; m.c = m.c / m.c.reshape(-1, 3).mean(0) * np.array([.60, .583, .548], F)
+    f = wnoise(420, 72, 3, .8); b = wnoise(5, 73, 5, .6); m.c = m.c * (1 + .03 * f + .02 * b)[..., None]; m.h = m.h + .06 * f; save(10, "sidewalk", m, SW_T, 3., nk=1., cav=.12, q=88, rough=.82)
+def slab():
+    """poured slabs of the engineering plaza and the ramps: floated smooth, drawn over once with a soft broom, a faint cloud from the curing; near neutral and pale, no stones showing"""
+    T = 2.4; a = scan("acg_concrete_016", .5, 46, .97); L = np.log(np.maximum(lum(a.c), .05)); L = L - blurw(L, 46); L = np.clip(L, -.22, .10); f = wnoise(500, 171, 3, .85); s = wnoise(230, 172, 3, .8); cl = wnoise(6, 173, 5, .55)
+    rg = np.random.default_rng(27); k = np.fft.rfft2(rg.standard_normal((N, N)).astype(F)); fy = np.abs(np.fft.fftfreq(N))[:, None] * N; fx = np.fft.rfftfreq(N)[None] * N; k *= np.exp(-(fx / 34.) ** 2) * np.exp(-((fy - 420.) / 260.) ** 2); br = np.fft.irfft2(k, (N, N)).astype(F); br /= br.std(); br *= .6 + .4 * np.clip(wnoise(7, 174, 3), -1, 1)      # broom strokes: long along x, 4 to 9 mm apart
+    pit = wnoise(300, 175, 2, .6) > 3.0; pit = blurw(pit.astype(F), .9); g = np.exp(.85 * L + .020 * f + .022 * s + .020 * br + .018 * cl) * (1 - .30 * np.clip(pit * 1.6, 0, 1)); c = np.array([.60, .60, .588], F) * g[..., None]; c[..., 2] *= 1 - .006 * cl; h = .05 * f + .09 * br + .5 * a.h * .5 + .05 * s - .8 * pit; save(27, "slab", Mat(c, h, .74 + .03 * f + .02 * br - .02 * cl), T, 2., mean=(.300, .300, .290), nk=1., cav=.05, q=90, nq=88)
 # ---- bark ---------------------------------------------------------------------------------------------------------------
 def desat(c, k): g = lum(c)[..., None]; return g + (c - g) * k
 def bark_plane():
@@ -257,7 +265,7 @@ def gravel():
     a = scan("th_gravel_stones", 12., 120, .9); b = a.turn(1).roll(700, 411); a.c = desat(a.c, .5); b.c = desat(b.c, .5); m = weave([a, b, a], 6, 4, 6., 1.); save(19, "gravel", m, 1.1, 14., nk=.55, cav=.35, q=88, nq=88)
 def wood():
     a = scan("acg_wood_053", 1.5, 300, .6); save(24, "wood", a, 1.6, 2., nk=1., cav=.2)
-LAYERS = [herringbone, hexpaver, asphalt, sidewalk, bark_plane, bark_rough, bark_smooth, lawn, ivy, litter, gravel, wood, hedge, cards]
+LAYERS = [herringbone, hexpaver, asphalt, sidewalk, slab, bark_plane, bark_rough, bark_smooth, lawn, ivy, litter, gravel, wood, hedge, cards]
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); sel = set(sys.argv[3:])
     for f in LAYERS:

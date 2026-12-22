@@ -11,11 +11,11 @@ enum Mat : uint8_t {
     M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_PAINT, M_SCHIST, M_ASHLAR, M_CONCRETE, M_WOOD, M_TERRACOTTA, M_LAYERS,
     // derived materials reusing a layer with other parameters
     M_IRON = M_LAYERS, M_BRONZE, M_VERDIGRIS, M_ALU, M_SASH, M_GLASS, M_CURTAINWALL, M_CITYWALL, M_CITYROOF, M_GLOBE, M_LAMPGLOW, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME,
-    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_COUNT
+    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_SLAB, M_ASPHBLOCK, M_COUNT
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
-enum { L_HEDGE = M_LAYERS, N_LAYERS };      // texture layers added later: models store material numbers, so nothing may be inserted before M_IRON
+enum { L_HEDGE = M_LAYERS, L_SLAB, N_LAYERS };      // texture layers added later: models store material numbers, so nothing may be inserted before M_IRON
 extern const char* kLayerName[N_LAYERS]; extern const float kDepth[N_LAYERS]; extern const float kBond[N_LAYERS][2];
 
 struct Vtx { vec3 p; uint32_t n; float u, v; uint8_t c[3]; uint8_t mat; uint8_t ex[4]; };   // 32 bytes
