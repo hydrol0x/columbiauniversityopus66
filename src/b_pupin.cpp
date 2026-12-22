@@ -113,7 +113,7 @@ void lower(Side& s, float zStreet, bool stone) {
 // one slope of the hipped roof: eave a-b, upper edge d-c, standing seams running up it
 void slope(MeshBuilder& b, vec3 p0, vec3 p1, vec3 p2, vec3 p3, bool seams = true) {
     b.quad(p0, p1, p2, p3, C); if (!seams) return; vec3 u = normalize(p1 - p0); vec3 n = normalize(cross(p1 - p0, p2 - p0)), up = cross(n, u); const float len = dot(p1 - p0, u), H = dot(p2 - p0, up), kl = dot(p3 - p0, u) / H, kr = dot(p2 - p1, u) / H; const float s0 = std::min(0.f, kl * H), s1 = std::max(len, len + kr * H);
-    for (float s = s0 + .28f; s < s1 - .1f; s += .56f) { float h0 = 0, h1 = H; if (s < 0) h0 = std::max(h0, s / kl); else if (kl > 0) h1 = std::min(h1, s / kl); if (s > len) h0 = std::max(h0, (s - len) / kr); else if (kr < 0) h1 = std::min(h1, (s - len) / kr); if (h1 - h0 < .3f) continue;
+    for (float s = s0 + seam0(s0 + dot(p0, u)); s < s1 - .1f; s += .56f) { float h0 = 0, h1 = H; if (s < 0) h0 = std::max(h0, s / kl); else if (kl > 0) h1 = std::min(h1, s / kl); if (s > len) h0 = std::max(h0, (s - len) / kr); else if (kr < 0) h1 = std::min(h1, (s - len) / kr); if (h1 - h0 < .3f) continue;
         vec3 a = p0 + u * s + up * h0, c = p0 + u * s + up * h1, e = u * .016f, t = n * .045f; b.quad(a + e, c + e, c + t, a + t, C); b.quad(c - e, a - e, a + t, c + t, C); }
 }
 void dormer(World& w, MeshBuilder& b, Face f, float x, float y, Rng& g) {            // copper box with a pair of small sashes under a low hipped lid

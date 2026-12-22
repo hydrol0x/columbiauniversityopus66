@@ -2,6 +2,7 @@
 // building (1983), with the high basement they share along the street. Wall planes, sills, ledges, window spacing and roof
 // levels are read off the city's 2017 lidar; stone, glass, joints and interiors follow the reference walk, seconds 440 to 760.
 #include "campus.h"
+#include "lettering.h"
 namespace {
 const float HP = PI / 2; const Mat ST = M_JURA, BK = M_BRICK_RED;
 const Tint PALE{222, 236, 250}, PALED{186, 194, 204}, JOINT{92, 94, 102}, JFINE{112, 116, 124}, JDEEP{62, 62, 68}, BRICK{224, 222, 232}, TEAL{104, 134, 132}, TRIM{206, 203, 198}, DK{34, 34, 36}, STUC{218, 236, 248}, ROSE{190, 191, 208};
@@ -80,13 +81,8 @@ void sashes(World& w) {
       for (int k = 0; k < 9; k++) { const float z = PI / 7.5f * (k + .5f); if (z > 3.8f) break; vec3 c{0, -.022f, z}; const float r = .034f; vec3 q[4] = {{-r, -.003f, z}, {0, -.003f, z - r * 1.6f}, {r, -.003f, z}, {0, -.003f, z + r * 1.6f}}; for (int i = 0; i < 4; i++) m.tri(q[i], q[(i + 1) % 4], c, ST); } m.tint = {};
       for (auto& v : m.v) { v.ex[1] = 0; v.ex[3] = 3; } Proto p; p.name = "mu_relief"; p.radius = 4.2f; p.dist[0] = 90; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
 }
-const char* glyph(char c) {      // strokes on a 4 x 6 grid
-    switch (c) { case 'A': return "00 26 40;12 32"; case 'C': return "45 36 16 05 01 10 30 41"; case 'H': return "00 06;40 46;03 43"; case 'I': return "20 26"; case 'M': return "00 06 22 46 40"; case 'O': return "10 01 05 16 36 45 41 30 10"; case 'P': return "00 06 36 45 44 33 03"; case 'R': return "00 06 36 45 44 33 03;23 40"; case 'S': return "45 36 16 05 04 13 33 42 41 30 10 01"; case '.': return "20 21"; default: return ""; }
-}
-void lettering(Wall& f, const char* s, float xc, float z, float h, float sq, Tint t) {
-    const float u = h / 6, sw = h * .055f; auto adv = [&](char c) { return u * 5.6f * sq * (c == ' ' ? .75f : c == 'I' ? .55f : c == '.' ? .5f : 1); }; float x = xc; for (const char* c = s; *c; c++) x -= adv(*c) / 2; f.on(t);
-    for (const char* c = s; *c; c++) { const float a = adv(*c), ox = x + (a - 4 * u * sq) / 2; vec2 pv{}; bool have = false; for (const char* g = glyph(*c); *g;) { if (*g == ' ') { g++; continue; } if (*g == ';') { have = false; g++; continue; } vec2 q{ox + (g[0] - '0') * u * sq, z + (g[1] - '0') * u}; g += 2; if (have) { vec2 d = normalize(q - pv), n{-d.y * sw, d.x * sw}, e = d * (sw * .8f), a0 = pv - e - n, b0 = q + e - n, c0 = q + e + n, d0 = pv - e + n; f.m.quad({a0.x, -.008f, a0.y}, {b0.x, -.008f, b0.y}, {c0.x, -.008f, c0.y}, {d0.x, -.008f, d0.y}, M_SASH); } pv = q; have = true; } x += a; }
-    f.off();
+void lettering(Wall& f, const char* s, float xc, float z, float h, float sq, Tint t) {      // letters of the type library, lying a little proud of the stone
+    f.on(); Type y; y.face = T_ROMAN; y.cap = h; y.sx = sq * 1.12f; y.ink = t; y.m = M_SASH; type(f.m, ahead(xc, -.008f, z), s, y); f.off();
 }
 // ==== Schapiro Center =================================================================================================
 // pale stone over a colonnade, nine bays to the plaza and to the street alike; lower side wings of brick framed in stone

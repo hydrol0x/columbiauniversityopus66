@@ -12,7 +12,7 @@ const float ZP = 47.50f, ZA = 54.50f, ZB = 54.97f, ZC = 58.20f, ZS = 59.50f, ZT 
 const float RS = .44f, RN = .19f, TC = 13.77f;                           // the middle of the south and north sides stands back behind the pavilions, which end at TC
 const float BAY[3] = {28.10f, 22.55f, 17.13f}, EDGE[6] = {29.90f, 26.30f, 25.00f, 20.10f, 18.92f, 15.35f}, SP = 4.36f;      // bay centres and edges from the middle; column spacing
 const float PED = .56f, ZL = 46.42f;                                     // podium in front of the wall; landing of the portico
-const Tint ST{228, 220, 212}, ST2{217, 209, 201}, STD{204, 195, 188}, STX{118, 110, 106}, STN{172, 160, 150}, STB{136, 124, 116}, GRB{255, 226, 206}, BK{255, 250, 236}, SA{184, 180, 170}, SU{146, 146, 140}, SAG{150, 152, 142}, DK{40, 40, 38}, CU{250, 226, 204}, BLK{26, 26, 28}, WINE{104, 42, 38}, BRASS{190, 150, 84};
+const Tint ST{228, 220, 212}, ST2{217, 209, 201}, STD{204, 195, 188}, STX{118, 110, 106}, STN{172, 160, 150}, STB{136, 124, 116}, GRB{255, 226, 206}, BK{255, 250, 236}, SA{184, 180, 170}, SU{146, 146, 140}, SAG{150, 152, 142}, DK{40, 40, 38}, CU{255, 234, 234}, BLK{26, 26, 28}, WINE{104, 42, 38}, BRASS{190, 150, 84};
 const Mat LM = M_LIMESTONE;
 enum { NOB = 8 };                                                        // boxes never show the side that is in the wall
 std::vector<float> joints(float z0, float z1) {                          // courses of the rusticated piers: joints of the photograph, .52 m apart, .45 beside the flat arches
