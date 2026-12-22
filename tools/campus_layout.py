@@ -380,7 +380,7 @@ def pt(kind, x, y, h=0, zone=None, both=False, **k):
 pt("alma_mater", XC, -53.4); pt("sundial", -.65, -120.7); pt("lion", -48.6, 61.4, 90)
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.4, -145.4, 0)
 pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True)
-pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.1, -39.9, 90);
+pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
 for x in (-97.6, -81, -64.4): pt("lamp", x, -94.7); pt("lamp", x, -115.4)      # the first pair measured at 2176 and 2196 s

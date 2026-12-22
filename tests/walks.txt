@@ -43,6 +43,7 @@ butler_west_bed      -48 -225 0 6 0
 pulitzer_ramp        -71 -139.7 180 6 0 11.2
 pulitzer_steps       -86.4 -143.4 90 6 0 4.9
 court_and_gate 86.3 62 270 26 0
+philosophy_steps     92 -39.75 0 12 0 8.9
 kent_ramp            106.5 -67.8 180 9 0
 kent_steps           84.6 -62.5 -90 5 0
 low_east_walk 40.5 -30 90 40 0
