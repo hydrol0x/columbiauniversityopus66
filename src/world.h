@@ -73,6 +73,7 @@ struct Terrain {
 struct SurfTri { vec3 a, b, c; };
 struct GroundEdge { vec2 a, b; float za, zb, dz; uint8_t ml, mr, kind; Tint tl, tr; uint8_t fall = 0; };      // borders.cpp: from a to b with material ml on the left and mr on the right, dz how much higher the right side is; kind 1: the foot of something upright on the right, 2: the rim of a step higher than 4.5 cm; fall: how many dead leaves come down here, 0 to 31
 void shrubNames(struct World& w); void resolveShrubs(World& w); void plant(World& w, const char* species, float x, float y, float r, float h, Tint t = {}, float z = -1e9f); void lilyturf(World& w, const std::vector<vec2>& outline, float gap = .34f, Tint t = {}, const char* species = "lilyturf");      // shrubs and bed plants by species, half width and height (area_shrubs.cpp)
+void ivyMat(World& w, vec3 p, float s, uint64_t seed); void paleHydrangea(World& w, vec3 p, float h, uint64_t seed); void ivyRim(World& w, vec3 a, vec3 b, float hang, float dens, uint64_t seed); void ivyTub(World& w, vec3 p, float yaw, float hx, float hy, float hang, float dens, uint64_t seed);      // b_planting.cpp: ivy in troughs and tubs
 bool frostCover(float x, float y);           // lawns under white blankets on the day of the tour, b_winter.cpp
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
