@@ -95,7 +95,7 @@ def sparse(seed):
     def leaf(t, x, y, a, side, u):
         if r.random() < .22: return
         L = r.uniform(66, 120); an = a + side * r.uniform(.5, 1.3) + r.normal(0, .3); b = r.uniform(.45, 1.); ex, ey = x + math.cos(an) * L, y + math.sin(an) * L
-        if inside(ex, ey, 14): t.leaf(x, y, an, L, L * r.uniform(.42, .60), ELLIPTIC, (.98 * b, (.86 + r.uniform(-.10, .08)) * b, (.62 + r.uniform(-.15, .1)) * b), .13, .06, .05, 0, .45, r.normal(0, .15))
+        if inside(ex, ey, 14): t.leaf(x, y, an, L, L * r.uniform(.42, .60), ELLIPTIC, (.96 * b, (.89 + r.uniform(-.08, .07)) * b, (.75 + r.uniform(-.13, .08)) * b), .13, .06, .05, 0, .45, r.normal(0, .15))
     return twiggy(r, [(.05, -1.0, .45), (.15, .95, .48), (.35, -.70, .52), (.45, .72, .50), (.65, -.45, .45), (.75, .42, .42), (.9, -.2, .3)], leaf, 58, (.52, .42, .32), 6)
 def hydrangea(seed):
     r = np.random.default_rng(seed); t = Tile(); t.stem(path(r, T / 2, T - 1, -math.pi / 2, T * .55, 8, .03), 15, 11, (.55, .44, .32)); t.leaf(T * .5, T * .84, -.6, 230, 74, ELLIPTIC, (.46, .33, .22), .2, .14, 0, 0, .5, .4); t.leaf(T * .5, T * .88, -2.5, 210, 66, ELLIPTIC, (.40, .29, .20), .2, .14, 0, 0, .5, -.4)
@@ -103,7 +103,7 @@ def hydrangea(seed):
     for _ in range(330):
         a, d = r.uniform(0, 2 * math.pi), math.sqrt(r.uniform(0, 1)); q.append((d, T * .5 + math.cos(a) * d * T * .36, T * .33 + math.sin(a) * d * T * .27, math.sin(a) * d))
     for d, x, y, v in sorted(q, key=lambda e: -e[0]):
-        lit = np.clip(.78 - .42 * v - .25 * d + r.normal(0, .10), .3, 1.05); c = tuple(e * lit for e in mixc((.80, .64, .46), (.66, .50, .38), r.uniform(0, 1))); a0 = r.uniform(0, 6)
+        lit = np.clip(.78 - .42 * v - .25 * d + r.normal(0, .10), .3, 1.05); c = tuple(e * lit for e in mixc((.76, .66, .54), (.62, .52, .44), r.uniform(0, 1))); a0 = r.uniform(0, 6)
         for j in range(4): t.leaf(x, y, a0 + j * 1.571 + r.normal(0, .12), 40, 34, OVAL, c, .12, .07, 0, 0, .30)
     return t
 def plume(seed):
@@ -112,11 +112,11 @@ def plume(seed):
         p = path(r, T / 2 + (s - 1) * 14, T - 1, -math.pi / 2 + lean, T * L, 40, .012, -.004); t.stem(p, 8, 4, (.72, .60, .42))
         for i in range(18, 41):
             u = (i - 18) / 22; w = math.sin(math.pi * min(1, u * .9 + .08)) ** .7
-            for _ in range(12): sd = r.choice([-1, 1]); q = p[i]; b = r.uniform(.62, 1.); t.leaf(q[0] + r.normal(0, 4), q[1] + r.normal(0, 9), q[2] + sd * r.uniform(.12, .55), r.uniform(60, 130) * w, 6.5, NEEDLE, (.90 * b, .76 * b, .56 * b), .05, 0, 0, 0, .22)
+            for _ in range(12): sd = r.choice([-1, 1]); q = p[i]; b = r.uniform(.62, 1.); t.leaf(q[0] + r.normal(0, 4), q[1] + r.normal(0, 9), q[2] + sd * r.uniform(.12, .55), r.uniform(60, 130) * w, 6.5, NEEDLE, (.88 * b, .79 * b, .65 * b), .05, 0, 0, 0, .22)
     return t
 def strap(t):
     """one blade the height of the picture at its left edge, for strap leaves and grass that are modelled as strips"""
-    v = (np.arange(0, 100) - 49.5) / 50; y = np.linspace(1, 0, T)[:, None]; lum = 1 - .16 * np.abs(v) ** 3 + .10 * np.exp(-(v / .10) ** 2) + .05 * np.cos(v * 40) + .06 * np.sign(v); lum = lum[None] * (.90 + .12 * y); t.c[:, :100] = np.clip(lum[..., None] * np.array([.70, .74, .44], np.float32), 0, 1); t.a[:, :100] = 1; return t
+    v = (np.arange(0, 100) - 49.5) / 50; y = np.linspace(1, 0, T)[:, None]; lum = 1 - .16 * np.abs(v) ** 3 + .10 * np.exp(-(v / .10) ** 2) + .05 * np.cos(v * 40) + .06 * np.sign(v); lum = lum[None] * (.90 + .12 * y); t.c[:, :100] = np.clip(lum[..., None] * np.array([.70, .75, .53], np.float32), 0, 1); t.a[:, :100] = 1; return t
 def pachysandra(seed):
     r = np.random.default_rng(seed); t = Tile(); cx, cy = T * .5, T * .5
     for ring, (k, L0) in enumerate(((8, 440), (7, 340), (5, 200))):
@@ -126,7 +126,7 @@ def longleaf(seed):
     r = np.random.default_rng(seed)
     def leaf(t, x, y, a, side, u):
         L = r.uniform(190, 270) * (1.05 - .3 * u); an = a + side * r.uniform(.55, 1.0) + r.normal(0, .15); b = r.uniform(.55, 1.); ex, ey = x + math.cos(an) * L, y + math.sin(an) * L
-        if inside(ex, ey, 12): t.leaf(x, y, an, L, L * r.uniform(.24, .32), LANCE, (.95 * b, .88 * b, .70 * b), .16, .10, .12, 0, .5, r.normal(0, .25))
+        if inside(ex, ey, 12): t.leaf(x, y, an, L, L * r.uniform(.24, .32), LANCE, (.93 * b, .88 * b, .77 * b), .16, .10, .12, 0, .5, r.normal(0, .25))
     return twiggy(r, [(.05, -.95, .46), (.15, .95, .46), (.40, -.62, .48), (.55, .60, .44), (.8, -.3, .3)], leaf, 62, (.60, .48, .38), 8)
 def mass(seed):
     r = np.random.default_rng(seed); o = []
@@ -151,7 +151,7 @@ def fill(c, a):
     return f
 def half(i): h, w = i.shape[:2]; return i.reshape(h // 2, 2, w // 2, 2, -1).mean((1, 3))
 def tile(t): a = t.a; m = np.maximum(half(a)[..., 0], 1e-4); return half(t.c * a[..., None]) / m[..., None], half(a)[..., 0]
-def soften(c): return np.clip((c * .86 + c.mean(-1, keepdims=True) * .14) * np.array([1.10, .97, 1.10], np.float32), 0, 1)          # winter leaves are duller and yellower than a pure green
+def soften(c): return np.clip((c * .86 + c.mean(-1, keepdims=True) * .14) * np.array([1.02, 1.06, 1.28], np.float32), 0, 1)          # real leaves are duller than a pure green: fitted to the beds of the film
 def save(name, tiles, green=(0, 1, 2, 3)):
     q = [(soften(c), a) if k in green else (c, a) for k, (c, a) in enumerate(tile(t) for t in tiles)]
     if len(q) == 4: c = np.vstack([np.hstack([fill(*q[0]), fill(*q[1])]), np.hstack([fill(*q[2]), fill(*q[3])])]); a = np.vstack([np.hstack([q[0][1], q[1][1]]), np.hstack([q[2][1], q[3][1]])])
