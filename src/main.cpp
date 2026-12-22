@@ -57,6 +57,9 @@ static void choosePreset(App& a, int k) {
 #endif
     a.r.setPreset(k);
 }
+static bool freeAt(App& a, vec3 p) {                    // can one walk off in at least three of eight directions?
+    int n = 0; for (int k = 0; k < 8; k++) { vec3 d{std::cos(k * PI / 4) * .1f, std::sin(k * PI / 4) * .1f, 0}, q = p; for (int i = 0; i < 4; i++) { vec3 r = slide(a, q, d); float g = floorAt(a, r, .55f, 60); if (g > q.z + .42f) break; r.z = g; q = r; } n += length(vec3{q.x - p.x, q.y - p.y, 0}) > .3f; } return n >= 3;
+}
 static void update(App& a, float dt) {
     auto K = [&](int k) { return down(a, k); }; Camera& c = a.cam; float f = (K(GLFW_KEY_W) || K(GLFW_KEY_UP)) - (K(GLFW_KEY_S) || K(GLFW_KEY_DOWN)), s = (K(GLFW_KEY_D) || K(GLFW_KEY_RIGHT)) - (K(GLFW_KEY_A) || K(GLFW_KEY_LEFT)); bool run = K(GLFW_KEY_LEFT_SHIFT);
     for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k)) choosePreset(a, k); if (pressed(a, GLFW_KEY_F)) { a.fly = !a.fly; a.vz = 0; } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_T)) a.r.dayOn = !a.r.showDay(); if (pressed(a, GLFW_KEY_TAB)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
@@ -65,6 +68,10 @@ static void update(App& a, float dt) {
     if (a.fly) { vec3 d = c.dir() * f + rt * s + vec3{0, 0, float(K(GLFW_KEY_E) || K(GLFW_KEY_SPACE)) - float(K(GLFW_KEY_Q))}; float sp = run ? 60.f : 14.f; a.vel = mix(a.vel, d * sp, 1 - std::exp(-dt * 6)); c.p += a.vel * dt; a.feet = c.p.z - a.eye; return; }
     float sp = run ? 5.2f : 1.9f; a.vel = mix(a.vel, want * sp, 1 - std::exp(-dt * (a.ground ? 10.f : 1.5f))); vec3 p{c.p.x, c.p.y, a.feet}; int n = std::max(1, int(length(a.vel) * dt / .12f) + 1);
     for (int i = 0; i < n; i++) { vec3 q = slide(a, p, vec3{a.vel.x, a.vel.y, 0} * (dt / n)); float g = floorAt(a, q, .55f, 60); if (a.ground && g > p.z - .45f && g < p.z + .42f) q.z = g; else if (g > p.z + .42f) q = p; p = q; }
+    // wedged between things that stop every step (a hedge and a trunk): after a second of trying, back to the last free place
+    { static vec3 good; static float tried = 0; static bool any = false; float gone = length(vec3{p.x - c.p.x, p.y - c.p.y, 0}), far = length(p - good); tried = l > .1f && a.ground && gone < .0015f ? tried + dt : 0; if (any && far > 6) any = false;
+      if ((!any || far > 1.2f) && a.ground && gone > .001f && freeAt(a, p)) { good = p; any = true; }
+      if (tried > 1.f) { tried = 0; if (!freeAt(a, p)) { vec3 to = any ? good : p; for (int k = 0; !any && k < 96; k++) { float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; float g = floorAt(a, q, .55f, 2); if (g > p.z - 1 && g < p.z + .42f) { q.z = g; if (freeAt(a, q)) { to = q; break; } } } p = to; c.p = {p.x, p.y, p.z + a.eye}; a.vel = {0, 0, 0}; } } }
     float g = floorAt(a, p, .55f, 200); if (g < -1e8f) g = a.w.terrain.at(p.x, p.y); if (p.z > g + .02f) { a.ground = p.z - g < .05f; a.vz -= 9.81f * dt; p.z += a.vz * dt; if (p.z <= g) { p.z = g; a.vz = 0; a.ground = true; } } else { p.z = g; a.vz = 0; a.ground = true; } if (a.ground && pressed(a, GLFW_KEY_SPACE)) { a.vz = 3.4f; p.z += .03f; a.ground = false; }
     float v = length(vec3{a.vel.x, a.vel.y, 0}); a.bob += v * dt * (run ? 1.05f : 1.35f); a.feet = p.z; float tz = p.z + a.eye + std::sin(a.bob * PI * 2 * .72f) * .018f * std::min(1.f, v / 1.9f); c.p.x = p.x; c.p.y = p.y; c.p.z = std::fabs(tz - c.p.z) > 1.2f ? tz : mixf(c.p.z, tz, 1 - std::exp(-dt * 14));
 }
