@@ -65,6 +65,12 @@ void stubRail(World& w, const std::vector<vec2>& p, float zf, float zt, float po
 void pipeRail(World& w, vec3 a, vec3 b, float h = .92f, Mat mt = M_IRON, float pitch = 1.8f, bool mid = false, Tint t = {}) {
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = t; vec3 d = normalize(vec3{b.x - a.x, b.y - a.y, 0}); vec3 U{0, 0, h}; m.tube({a + U - d * .22f + vec3{0, 0, -.26f}, a + U - d * .30f + vec3{0, 0, -.13f}, a + U - d * .22f + vec3{0, 0, -.02f}, a + U, b + U, b + U + d * .22f + vec3{0, 0, -.02f}, b + U + d * .30f + vec3{0, 0, -.13f}, b + U + d * .22f + vec3{0, 0, -.26f}}, .024f, 7, mt); if (mid) m.tube({a + U * .5f, b + U * .5f}, .018f, 6, mt); int n = std::max(1, int(length(b - a) / pitch + .5f)); for (int k = 0; k <= n; k++) { vec3 q = mix(a, b, float(k) / n); m.cyl(q - vec3{0, 0, .05f}, q + U, .022f, .022f, 7, mt, false); } m.tint = {};
 }
+// black bar fence between square posts, standing on a coping
+void barFence(World& w, const std::vector<vec2>& p, float z, float h) {
+    auto& m = w.st; const Tint K{30, 30, 32}; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 d = p[k + 1] - p[k]; float L = length(d); m.frame({p[k].x, p[k].y, z}, std::atan2(d.y, d.x)); m.tint = K; const bool last = k + 2 == p.size(); for (int e = 0; e < (last ? 2 : 1); e++) if (e || k % 2 == 0) { const float x = e ? L : 0; m.box({x - .07f, -.07f, 0}, {x + .07f, .07f, h + .06f}, M_IRON, 16); }
+        for (float r : {.10f, h - .20f, h - .04f}) m.box({0, -.022f, r}, {L, .022f, r + .04f}, M_IRON); int n = std::max(1, int(L / .115f + .5f)); for (int i = 0; i < n; i++) { const float x = L * (i + .5f) / n; m.box({x - .010f, -.010f, .10f}, {x + .010f, .010f, h}, M_IRON, 16 | 32); } }
+    m.tint = {}; m.frame({0, 0, 0});
+}
 std::vector<vec2> arc(vec2 c, float r, float a0, float a1, int n) { std::vector<vec2> p; for (int k = 0; k <= n; k++) { float a = (a0 + (a1 - a0) * k / n) * PI / 180; p.push_back({c.x + r * std::cos(a), c.y + r * std::sin(a)}); } return p; }
 }
 namespace {
@@ -366,7 +372,8 @@ void plazas(World& w) {
     // broad stone ledges either side of the ramp, brick on the ramp side; lamp piers at its foot
     for (auto& r : std::vector<std::array<float, 4>>{{17.3f, 156.35f, 31.0f, 157.33f}, {17.3f, 159.47f, 31.2f, 162.55f}}) { const float lo = r[1] > 158 ? .06f : 0, hi = r[1] > 158 ? 0 : .06f; groundBox(w, {r[0], r[1] - lo, 45.8f}, {r[2], r[3] + hi, 47.22f}, B, BT, 16 | 32); groundBox(w, {r[0] - .05f, r[1] - lo * 1.6f, 47.20f}, {r[2] + .05f, r[3] + hi * 1.6f, 47.33f}, M_JURA, STONE, 0); }
     for (vec2 q : {vec2{30.9f, 156.85f}, vec2{31.2f, 160.1f}, vec2{30.95f, 149.5f}, vec2{31.4f, 145.6f}}) { groundBox(w, {q.x - .6f, q.y - .5f, 45.9f}, {q.x + .6f, q.y + .5f, 47.30f}, B, BT, 16 | 32); groundBox(w, {q.x - .67f, q.y - .57f, 47.28f}, {q.x + .67f, q.y + .57f, 47.42f}, M_CONCRETE, COPE); } low({{19.3f, 147.2f}, {22.4f, 148.4f}, {26.6f, 148.2f}, {28.2f, 146.7f}, {30.9f, 146.3f}, {30.9f, 142.5f}, {23.4f, 142.5f}}, 47.3f);
-    low({{26.2f, 142.45f}, {37.15f, 142.45f}, {37.15f, 127.6f}, {31.6f, 127.6f}}, 46.88f); { auto a = arc(RC, 32.4f, 1.5f, 31, 12); copedWall(w, a, .36f, 36.5f, {47.2f}, M_CONCRETE, CONC, M_CONCRETE, COPE, .08f, .03f); }
+    low({{26.2f, 142.45f}, {37.15f, 142.45f}, {37.15f, 127.6f}, {31.6f, 127.6f}}, 46.88f); { auto a = arc(RC, 32.4f, -3.8f, 31, 14); copedWall(w, a, .36f, 36.5f, {47.2f}, M_CONCRETE, CONC, M_CONCRETE, COPE, .08f, .03f); barFence(w, a, 47.2f, 1.2f);
+      std::vector<vec2> n{{28.15f, 141.8f}, {23.2f, 141.8f}}; copedWall(w, n, .36f, 36.5f, {47.32f}, M_CONCRETE, CONC, M_CONCRETE, COPE, .08f, .03f); barFence(w, n, 47.32f, 1.08f); }
     groundBox(w, {-26.2f, 156.35f, 46.4f}, {-16.4f, 157.33f, 47.29f}, M_JURA, STONE, 16);
     // rail round the reading-room terrace, open to the west garden
     { auto a = arc(RC, 26.8f, -7, 176, 78); copedWall(w, a, .40f, 45.9f, {47.95f}, M_CONCRETE, CONC, M_CONCRETE, CONCD, .08f, .03f); stubRail(w, a, 47.95f, 48.66f, .72f, 2.0f, .36f); auto v = arc(RC, 28.95f, 0, 27, 12); std::vector<vec3> t; for (size_t k = 0; k + 1 < v.size(); k++) pipeRail(w, {v[k].x, v[k].y, 46.28f}, {v[k + 1].x, v[k + 1].y, 46.28f}, 1.1f, M_ALU, 1.2f, true); }
