@@ -22,7 +22,7 @@ void main() {
     float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
     if (uCar > 0) { p *= iS.z; L = p; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc.w < .37 || (sw & 8) != 0 && uMisc.w > .37) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
     else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p; }
-    else { p *= iS.z; L = p;
+    else { p *= vec3(vec2(1. + iS.x), 1. + iS.y) * iS.z; L = p;
         float wind = aE.y * (.018 + .05 * aE.y); vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(TIME * 1.3 + w0.x + iS.w * 40.) + .5 * sin(TIME * 2.9 + w0.y * 1.7), cos(TIME * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
     p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
     I = vec4(iS.x, iS.y, iS.w, iE.x * 255.); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
