@@ -272,7 +272,7 @@ void extension(World& w) {
 }
 void build(World& w) {
     Building *h = hero(w, 1084461), *x = hero(w, 1084463); if (!h || !x) return; h->hero = x->hero = true; h96::Spec s; protos(w);
-    for (int c = 1; c <= 4; c++) (void)c; h96::kit(w, s); const size_t TT = w.st.i.size(); south(w); ends(w); north(w); rotunda(w); ringRound(w); entrance(w); roof(w, *h); extension(w); fprintf(stderr, "SCHTRI %zu\n", (w.st.i.size() - TT) / 3);
+    h96::kit(w, s); south(w); ends(w); north(w); rotunda(w); ringRound(w); entrance(w); roof(w, *h); extension(w);
 }
 static Own reg({1084461, 1084463}, build);
 }
