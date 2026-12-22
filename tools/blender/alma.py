@@ -85,8 +85,8 @@ def body(G):
     for s in (1, -1):                                                                          # the wide sleeves are thrown back over the chair and hang down behind it like sacks
         C = spline([(s * .34, .22, 1.60), (s * .52, .38, 1.625), (s * .70, .54, 1.565), (s * .80, .60, 1.44), (s * .76, .62, 1.34)], 5); rr = np.interp(np.linspace(0, 1, len(C)), (0, .25, .55, .8, 1), (.12, .165, .195, .185, .11)); G.tube(C, rr, .08, sp=0); G.tube([(s * .44, .42, 1.60), (s * .52, .66, 1.46), (s * .50, .68, 1.34)], [.14, .14, .10], .10, sp=3); G.tube([(s * .74, .12, 1.60), (s * .83, .26, 1.52), (s * .85, .40, 1.42)], [.12, .14, .12], .08, sp=3)
         Tn = np.gradient(C, axis=0); Tn /= np.linalg.norm(Tn, axis=1, keepdims=True); A1 = np.cross(Tn, V(0, 1, .4)); A1 /= np.linalg.norm(A1, axis=1, keepdims=True); A2 = np.cross(Tn, A1); rs = np.random.RandomState(31 if s > 0 else 32); n = len(C); tt = np.linspace(0, 1, n)
-        for j in range(15):                                                                    # gathers running from the shoulder clasp round the sack
-            ph = 2 * PI * (j + rs.uniform(-.3, .3)) / 15 + .5 * np.sin(tt * rs.uniform(2, 5) + j) * tt; k0 = rs.randint(0, n // 3); q = C + (A1 * np.cos(ph)[:, None] + A2 * np.sin(ph)[:, None]) * (rr * 1.0)[:, None]; G.tube(q[k0:], rs.uniform(.024, .042) * np.sin(np.linspace(.35, PI - .15, n - k0)) ** .7, .012, sp=0)
+        for j in range(11):                                                                    # gathers running from the shoulder clasp round the sack
+            ph = 2 * PI * (j + rs.uniform(-.3, .3)) / 11 + .5 * np.sin(tt * rs.uniform(2, 5) + j) * tt; k0 = rs.randint(0, n // 3); q = C + (A1 * np.cos(ph)[:, None] + A2 * np.sin(ph)[:, None]) * (rr * 1.06)[:, None]; G.tube(q[k0:], rs.uniform(.034, .056) * np.sin(np.linspace(.35, PI - .15, n - k0)) ** .7, .016, sp=0)
     for x in np.linspace(-.42, .42, 9): G.tube([(x * .9, .28, 1.64 - .10 * abs(x)), (x, .52, 1.555), (x * 1.05, .70, 1.505), (x * 1.08, .750, 1.40), (x * 1.08, .745, 1.30)], [.10, .11, .095, .075, .065], .06, sp=3)          # the gown closes over the rim of the back rest
     t([(352, 548, -.03), (326, 552, -.04)], [.098, .11], .015, cut=True); t([(826, 550, -.03), (850, 555, -.04)], [.092, .105], .015, cut=True)
 def drape(G):
@@ -113,7 +113,7 @@ def drape(G):
     Y, Z = np.meshgrid(ys, zs, indexing="ij"); side = .030 * (np.abs(np.sin(PI * (Y / .17 + .35 * np.sin(Z * 3.1) + .25 * Z))) ** .7 - .5) + .012 * np.abs(np.sin(PI * (Y / .075 + .6 * np.sin(Z * 4.3)))); gx = np.zeros_like(f); gx[1:-1] = (f[2:] - f[:-2]) / (2 * G.h)
     lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * np.clip((ys + .34) / .2, .12, 1)[None, :, None].astype(np.float32) * lowz + np.clip(gy * 1.5 - .4, 0, 1) * back[:, None].astype(np.float32), 0)
 
-HK = .36; HT = V((588 - 603) * U, .050, 1.930); HR = rot((1, 0, 0), -4)
+HK = .36; HT = V((588 - 603) * U, .050, 1.955); HR = rot((1, 0, 0), -4)
 HAIR = A([  # guide curves of the left half, from the parting over the temple and the ear to the back; first the line round the face, last the one over the crown
     [(.004, -.335, .862), (.110, -.338, .802), (.222, -.270, .680), (.305, -.140, .560), (.332, .010, .455), (.292, .170, .375), (.160, .300, .345), (.010, .340, .350)],
     [(.004, -.290, .945), (.140, -.280, .900), (.285, -.180, .780), (.372, -.030, .640), (.378, .120, .510), (.305, .275, .425), (.160, .385, .400), (.010, .420, .405)],
@@ -162,7 +162,7 @@ def wreath(b, lod):
             for m, f, l in [(.85, -.10, .135), (.62, .62, .120), (.05, -.62, .098)][:(3, 2, 1)[lod]]:
                 d = tg * 1.0 + o * (m + rs.uniform(-.15, .15)) * (.25 if end else 1) + V(0, f + rs.uniform(-.15, .15), 0); leaf(b, C[i], d, V(s * .2 * rs.uniform(-1, 1), -1 if f < 0 else 1, .1) + o * .2, l * w * rs.uniform(.88, 1.12), .031, lod)
 def sceptre(b, lod):
-    top = V(*P(271, 208, -.165)); mid = V(*P(292, 356, -.178)); d = unit(mid - top); bot = mid + d * ((mid[2] - .0) / -d[2]); R = frame(-d); b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
+    top = V(*P(265, 158, -.165)); mid = V(*P(287, 330, -.178)); d = unit(mid - top); bot = mid + d * ((mid[2] - .0) / -d[2]); R = frame(-d); b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
     b.lathe([(.0195, -(np.linalg.norm(bot - top))), (.0175, z(300)), (.024, z(296)), (.024, z(292)), (.019, z(289)), (.022, z(284)), (.027, z(272)), (.026, z(264)), (.019, z(258)), (.021, z(254)), (.032, z(244)), (.040, z(228)), (.042, z(214)), (.036, z(211)), (.050, z(210)), (.052, z(204)), (.048, z(202)), (.030, z(200)), (.010, z(196))] if lod < 2 else [(.0195, -(np.linalg.norm(bot - top))), (.018, z(300)), (.026, z(270)), (.020, z(258)), (.042, z(214)), (.050, z(207)), (.02, z(199))], s, mod=(lambda a, r, q: r * (1 + .09 * np.cos(a * 8) * ((q > z(250)) & (q < z(216))))) if lod == 0 else None)
     k = (8, 6, 4)[lod]
     for i in range(k): a = 2 * PI * i / k; o = V(math.cos(a), math.sin(a), 0); b.tube(spline([o * .049 + V(0, 0, z(204)), o * .066 + V(0, 0, z(194)), o * .055 + V(0, 0, z(186)), o * .010 + V(0, 0, z(187))], (3, 2, 1)[lod]), .0075, (5, 4, 3)[lod]); lod < 2 and b.ball(o * .060 + V(0, 0, z(199)), .010, 6, 3)
@@ -253,9 +253,9 @@ def build(parts="all"):
     if parts in ("all", "head"):
         c = HT; G = Grid(c + V(-.205, -.20, -.13), c + V(.205, .25, .42), .0024); alma_head(G); put(G.mesh("head", br, T(9800, 2300, 420), weight=lambda p: np.clip((.03 - p[:, 1]) / .10, 0, 1) * .5 + .15))
         # right arm and sceptre hand
-        el, wr = V(*P(347, 546, -.05)), V(*P(288, 402, -.145)); G = Grid(np.minimum(el, wr) - V(.24, .24, .12), V(-.70, .14, wr[2] + .36), .0042); G.tube([el + (el - wr) * .12, el, lerp(el, wr, .28), lerp(el, wr, .7), wr], [.08, .084, .080, .056, .044], .03, sp=4); G.tube([lerp(el, wr, -.05) + V(-.03, -.01, 0), lerp(el, wr, .35) + V(-.02, -.01, 0), lerp(el, wr, .7)], [.055, .05, .03], .04, sp=3)
+        el, wr = V(*P(344, 546, -.05)), V(*P(283, 376, -.145)); G = Grid(np.minimum(el, wr) - V(.24, .24, .12), V(-.68, .14, wr[2] + .36), .0042); G.tube([el + (el - wr) * .12, el, lerp(el, wr, .28), lerp(el, wr, .7), wr], [.08, .084, .080, .056, .044], .03, sp=4); G.tube([lerp(el, wr, -.05) + V(-.03, -.01, 0), lerp(el, wr, .35) + V(-.02, -.01, 0), lerp(el, wr, .7)], [.055, .05, .03], .04, sp=3)
         hand(G, wr, unit(V(-.42, -.60, .68)), V(.92, -.10, .40), .32, curl=(.40, .62, .66, .70), spread=.05, thumb=(.15, .55), side=-1, wrist=.125, fat=1.06); put(G.mesh("armR", br, T(2600, 700, 150), weight=lambda p: (p[:, 2] > wr[2] - .02) * .7 + .1))
-        el, wr = V(*P(852, 552, -.04)), V(*P(926, 412, -.10)); G = Grid((.66, -.30, 1.40), (1.34, .16, 2.30), .0042); G.tube([el + (el - wr) * .12, el, lerp(el, wr, .28), lerp(el, wr, .7), wr], [.078, .082, .078, .055, .043], .03, sp=4); G.tube([lerp(el, wr, -.05) + V(.03, -.01, 0), lerp(el, wr, .35) + V(.02, -.01, 0), lerp(el, wr, .7)], [.055, .05, .03], .04, sp=3)
+        el, wr = V(*P(856, 552, -.04)), V(*P(940, 394, -.10)); G = Grid((.66, -.30, 1.40), (1.42, .16, 2.36), .0042); G.tube([el + (el - wr) * .12, el, lerp(el, wr, .28), lerp(el, wr, .7), wr], [.078, .082, .078, .055, .043], .03, sp=4); G.tube([lerp(el, wr, -.05) + V(.03, -.01, 0), lerp(el, wr, .35) + V(.02, -.01, 0), lerp(el, wr, .7)], [.055, .05, .03], .04, sp=3)
         hand(G, wr, unit(V(.93, -.12, .30)), V(-.30, -.16, .94), .325, curl=(.30, .42, .50, .46), spread=.07, thumb=(.95, .05), side=1, wrist=.125, fat=1.08); put(G.mesh("armL", br, T(2600, 700, 150), weight=lambda p: (p[:, 2] > wr[2] - .02) * .7 + .1))
     for lod in range(3):
         b = Build(); b.mat(br)
@@ -279,7 +279,7 @@ if __name__ == "__main__":
         import b_statues as bs
         def bronze(P, N, A):
             up = N[:, 2]; n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); fine = bs.fbm(P, (90, 90, 14), 2, 3); c = bs.mix(bs.rgb(62, 84, 142), bs.rgb(92, 116, 172), (n - .32) * 2.4); c = bs.mix(c, bs.rgb(78, 118, 146), np.clip((v - .54) * 5, 0, .40) * (A > .35)); c = bs.mix(c, bs.rgb(150, 158, 188), np.clip(A * 1.5 - .95, 0, .5) * np.clip(-N[:, 1] * .7 + up * .8, 0, 1)); c = bs.mix(c, bs.rgb(112, 160, 164), np.clip(up - .72, 0, .28) * 1.6 * (n > .5)); return np.clip(bs.mix(c * (.88 + .24 * fine[:, None]), bs.rgb(34, 42, 66), np.clip(.95 - A * 1.55, 0, .75)) * 1.55, 0, 1)
-        bs.MARK.clear(); bs.MARK[DARK] = bronze; bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9)
+        bs.MARK.clear(); bs.MARK[DARK] = bronze; bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9, stone=.28)
     else: print("INFO tris", [sum(len(o.data.polygons) for o in l) for l in L_])
     if shot:
         for m in bpy.data.materials:
