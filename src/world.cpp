@@ -118,11 +118,11 @@ static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::fu
 // Copings and kerbs of granite are laid in long stones: note on every long narrow face which way it runs, so that the shader can joint it (slabAt in stone.glsl).
 void longStones(Mesh& m) {
     for (size_t k = 0; k + 2 < m.i.size(); k += 3) {
-        Vtx* t[3] = {&m.v[m.i[k]], &m.v[m.i[k + 1]], &m.v[m.i[k + 2]]}; if (t[0]->mat != M_GRANITE && t[0]->mat != M_PINKGRANITE) continue; if (t[0]->ex[3] || t[1]->ex[3] || t[2]->ex[3] || t[0]->ex[2] < 2) continue;
+        Vtx* t[3] = {&m.v[m.i[k]], &m.v[m.i[k + 1]], &m.v[m.i[k + 2]]}; if (t[0]->mat != M_GRANITE && t[0]->mat != M_PINKGRANITE) continue; if (t[0]->ex[3] || t[1]->ex[3] || t[2]->ex[3] || t[0]->ex[2] < 2 || t[0]->ex[1] == 255) continue;      // 255: the model draws its own joints
         vec3 e[3] = {t[1]->p - t[0]->p, t[2]->p - t[1]->p, t[0]->p - t[2]->p}; int code = 0;
         if (std::fabs(unpackN(t[0]->n).z) > .72f) {        // the longest edge of a halved rectangle is its diagonal: the next one runs along the stone
             std::sort(e, e + 3, [](vec3 a, vec3 b) { return length(a) > length(b); }); float L = length(e[1]), s = length(e[2]); if (L > s * 2.2f && (L > 1.6f || s < .23f)) { float a = std::fmod(std::atan2(e[1].y, e[1].x) + PI * 2.25f, PI); code = 1 + int(a / PI * 253 + .5f); }
-        } else { float L = 0, h = 0; for (auto& q : e) L = std::max(L, length(vec2{q.x, q.y})), h = std::max(h, std::fabs(q.z)); if (L > 1.6f || (h < .3f && L > .4f)) code = 128; }
+        } else { float L = 0, h = 0; for (auto& q : e) L = std::max(L, length(vec2{q.x, q.y})), h = std::max(h, std::fabs(q.z)); if (h < 1.35f && (L > 1.6f || (h < .3f && L > .4f))) code = 128; }
         if (code) for (auto* v : t) v->ex[1] = uint8_t(code);
     }
 }
@@ -187,7 +187,7 @@ void buildGround(World& w) {
         for (int i = 0; i < n; i++) {
             vec3 a = mix(A, B, float(i) / n), c = mix(A, B, float(i + 1) / n); float e0 = std::min(.03f, L * .2f); vec2 pa{a.x + o.x * .06f + d.x * e0, a.y + o.y * .06f + d.y * e0}, pc{c.x + o.x * .06f - d.x * e0, c.y + o.y * .06f - d.y * e0};
             float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 148.7f && a.y > -71.5f && a.y < -12.9f) continue; if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue;
-            b.quad({a.x, a.y, za - .06f}, {c.x, c.y, zc - .06f}, c, a, M_GRANITE);
+            b.quad({a.x, a.y, za - .06f}, {c.x, c.y, zc - .06f}, c, a, M_GRANITE); if (std::max(a.z - za, c.z - zc) > 1.3f) for (size_t q = b.v.size() - 4; q < b.v.size(); q++) b.v[q].ex[3] = 60;      // coursed when tall
         }
     }
     b.tint = {};

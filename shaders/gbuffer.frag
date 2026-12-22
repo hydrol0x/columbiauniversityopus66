@@ -81,7 +81,7 @@ void main() {
         vec2 slab = vec2(0.); vec3 slT = T; float row = floor(vE.x * 255. + .5); bool laid = false;
         if (m2.z > 0.) bo = brickPick(st, gx, gy, m2.zw, tone); else if (m0.w == 21.) bo = rubblePick(st);
 #ifndef INST
-        else if ((step1 || mat == GRANITEM || mat == PINKGRAN) && vE.w == 0. && vE.y > 0.) {      // steps, copings, kerbs: slabs end to end (stone.glsl, longStones() in world.cpp)
+        else if ((step1 || mat == GRANITEM || mat == PINKGRAN) && vE.w == 0. && vE.y > 0. && (step1 || vE.y < .999)) {      // steps, copings, kerbs: slabs end to end (stone.glsl, longStones() in world.cpp)
             laid = true; float u = uv.x; if (!step1) { float q = (vE.y * 255. - 1.) / 253. * 3.14159265 - .78539816; slT = abs(gN.z) > .72 ? vec3(cos(q), sin(q), 0.) : T.x + T.y < 0. ? -T : T; u = dot(vP.xy, slT.xy); row = 3.; } slab = slabAt(u, row, step1 ? 3.0 : 1.95); bo = hash22(vec2(slab.x, row) + 5.);
         }
         else if (vE.w > .02 && abs(gN.z) < .5) {            // ashlar: running-bond joints; each block is cut from its own place of the sheet
