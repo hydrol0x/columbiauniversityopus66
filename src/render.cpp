@@ -7,13 +7,13 @@ extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, 
 // az: degrees from grid east (+X) counter-clockwise; the street grid is 28.85 degrees off true north.
 const Preset kPresets[] = {
     // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
-    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, .013f, .34f, .30f, .00015f, -.52f, 1, .97f, 900, .55f, {.96f, 1.0f, 1.16f}, -9, 9, 0},
-    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.35f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
-    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.25f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
+    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, .013f, .34f, .30f, .00015f, -.55f, 1, .97f, 900, .55f, {.96f, 1.0f, 1.16f}, -9, 9, 0},
+    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.45f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
+    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.36f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
     {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
-    {"summer", "June afternoon", 222.f, 44.f, {99, 91, 79}, 1, 0.0f, .12f, .0f, .00022f, -.40f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
+    {"summer", "June afternoon", 222.f, 44.f, {99, 91, 79}, 1, 0.0f, .12f, .0f, .00022f, -.50f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
     // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
-    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, .30f, .00015f, -.64f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
+    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, .30f, .00015f, -.68f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
@@ -181,9 +181,10 @@ void Renderer::shadows(const Camera& cam) {
 // PASSTIME=1: milliseconds spent per pass, printed every 8 frames (glFinish between passes, so only for profiling)
 static void tick(const char* nm) { static const bool on = getenv("PASSTIME") != nullptr; if (!on) return; static std::vector<std::pair<std::string, double>> T; static double last = nowSeconds(); static int n = 0; glFinish(); double t = nowSeconds(); if (nm) { size_t k = 0; while (k < T.size() && T[k].first != nm) k++; if (k == T.size()) T.push_back({nm, 0}); T[k].second += t - last; if (!strcmp(nm, "bloom+post") && ++n % 8 == 0) { for (auto& q : T) { printf("%s %.0f  ", q.first.c_str(), q.second / 8 * 1000); q.second = 0; } printf("ms\n"); } } last = t; }
 // The walk's camera as fitted to its film (tools/light_fit.py). One camera for every light; only the white balance goes with the hour.
-struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f, vignette = .45f, sharp = .04f, fade = .5f; vec3 wb{1, 1, 1}; };
+struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f, vignette = .45f, sharp = .04f, fade = .35f; vec3 wb{1, 1, 1}; };
 static Lens lensOf(const Preset& P, int preset, float dusk) {
     Lens L; L.wb = P.grade; if (P.base) L.wb = mix(kPresets[0].grade, P.grade, std::min(1.f, dusk / .35f)); (void)preset;
+    if (P.sun.x > 0) { L.shoulder = 5e-5f; L.sat = 1; L.vignette = .28f; L.fade = .15f; }      // sunshine: the film has none; a longer shoulder holds blue sky and sunlit stone together
     if (const char* e = getenv("LENS")) sscanf(e, "%f,%f,%f,%f,%f,%f,%f", &L.slope, &L.half, &L.shoulder, &L.sat, &L.vignette, &L.sharp, &L.fade); return L;
 }
 // Glare of the lens, as a share of the light at six widths: a tight halo and a faint wide one. The widths are parts of the picture's height, whatever its size in pixels.
