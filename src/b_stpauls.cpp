@@ -3,9 +3,10 @@
 // the frieze pattern were measured on the walk-through (seconds 324, 820, 854 to 864, 892 to 900, 936, 968, 970, 1136 to 1156) with
 // cameras adjusted to all of them together. Carved parts are models from tools/blender/b_stpauls.py (sp_*).
 #include "campus.h"
+void apseCourtProtos(World& w); void apseCourt(World& w);      // area_apsecourt.cpp
 namespace {
-const Mat L = M_LIMESTONE, B = M_BRICK_HALL, TILE = M_SLATE;
-const Tint ST{219, 208, 203}, STD{200, 188, 181}, STO{158, 150, 140}, STG{150, 137, 129}, STP{186, 178, 173}, STC{166, 152, 143}, CV{166, 153, 149}, BK{244, 236, 236}, BKF{212, 200, 202}, TL{146, 158, 122}, TLD{104, 102, 90}, WOOD{60, 46, 42}, MARB{196, 187, 179}, DK{26, 25, 26}, SKYG{60, 70, 75};
+const Mat L = M_LIMESTONE, B = M_BRICK_HALL, TILE = M_BRICK_BUFF;
+const Tint ST{219, 208, 203}, STD{200, 188, 181}, STO{158, 150, 140}, STG{150, 137, 129}, STP{186, 178, 173}, STC{166, 152, 143}, CV{166, 153, 149}, BK{244, 236, 236}, BKF{212, 200, 202}, TL{128, 148, 142}, TLD{92, 96, 92}, WOOD{60, 46, 42}, MARB{196, 187, 179}, DK{26, 25, 26}, SKYG{60, 70, 75};
 const float ZG = 43.6f, ZP = 46.81f, ZB = 54.60f, ZF = 55.05f, ZQ = 56.0f, ZC = 56.93f, ZK = 57.32f, ZR = 58.36f, ZE = 61.12f;      // foot, brick, stone band, frieze, cornice, its top, foot and top of the balustrades, upper eaves
 const float YC = -.30f, XT = 86.44f, CX = 86.15f, CY = -.12f;                                                                     // axis of nave, axis of transepts, centre of the dome
 
@@ -35,13 +36,13 @@ struct Wall {               // one wall seen from outside: x to the right, y int
 };
 const std::vector<Prof> BAND{{0, 0}, {.05f, 0}, {.05f, .11f}, {.09f, .13f}, {.09f, .31f}, {.15f, .36f}, {.15f, .42f}, {0, .46f}};
 const std::vector<Prof> CORN{{0, 0}, {.05f, 0}, {.05f, .08f}, {.10f, .12f}, {.14f, .20f}, {.15f, .27f}, {.32f, .32f}, {.32f, .36f}, {.36f, .38f}, {.36f, .56f}, {.39f, .60f}, {.46f, .78f}, {.47f, .87f}, {.44f, .88f}, {.06f, .96f}, {0, .96f}};
-const std::vector<Prof> FOOT{{.03f, 0}, {.03f, 2.84f}, {.10f, 2.87f}, {.15f, 2.93f}, {.15f, 2.98f}, {.09f, 3.02f}, {.07f, 3.04f}, {.07f, 3.20f}, {.04f, 3.22f}, {0, 3.23f}};      // plain foot, then the moulding under the brick
+const std::vector<Prof> FOOT{{.03f, -1.7f}, {.03f, 2.84f}, {.10f, 2.87f}, {.15f, 2.93f}, {.15f, 2.98f}, {.09f, 3.02f}, {.07f, 3.04f}, {.07f, 3.20f}, {.04f, 3.22f}, {0, 3.23f}};      // plain foot, then the moulding under the brick
 const std::vector<Prof> BLOCKING{{.05f, 0}, {.05f, .46f}, {0, .50f}};
 const std::vector<Prof> EAVE{{0, 0}, {.05f, .02f}, {.05f, .16f}, {.11f, .20f}, {.14f, .28f}, {.32f, .42f}, {.34f, .58f}, {.30f, .60f}}, GUTTER{{.28f, .58f}, {.46f, .58f}, {.50f, .66f}, {.50f, .74f}, {.40f, .80f}, {0, .98f}};
 const std::vector<Prof> THIN{{0, 0}, {.05f, .01f}, {.05f, .09f}, {0, .12f}};
 
-void quatrefoil(Wall& W, float x, float z = 55.53f, float y = 0) { W.put("sp_cross", x, y, z, CV); W.put("sp_dots", x, y, z, {150, 122, 118}); }
-void stud(Wall& W, float x, float z = 55.53f, float y = 0, float s = 1) { W.put("sp_stud", x, y, z, {206, 194, 188}, s); W.put("sp_dots", x, y, z, {150, 122, 118}); }
+void quatrefoil(Wall& W, float x, float z = 55.53f, float y = 0) { W.put("sp_cross", x, y, z, CV); W.put("sp_dots", x, y, z, {112, 84, 84}); }
+void stud(Wall& W, float x, float z = 55.53f, float y = 0, float s = 1) { W.put("sp_stud", x, y, z, {206, 194, 188}, s); W.put("sp_dots", x, y, z, {112, 84, 84}); }
 // plain brick wall between the stone foot and the band, darker patterned frieze above
 void flank(World& w, vec2 a, vec2 c, const std::vector<float>& cross, const std::vector<float>& studs, const std::vector<Opening>& op = {}, float rev = .3f) {
     Wall W(w, a, c); W.b.tint = BK; W.b.wall(0, W.f.len, ZP, ZB, op, rev, B); W.quad(0, W.f.len, ZF, ZQ, BKF, B); for (float x : cross) quatrefoil(W, x); for (float x : studs) stud(W, x);
@@ -175,10 +176,13 @@ void apse(World& w) {
             for (float z : {50.72f, 51.95f, 53.20f}) W.box(x - r1, x + r1, z, z + .055f, -yg + .05f, LEAD, M_IRON, yg); for (float q : {-.30f, .30f}) W.box(x + q - .012f, x + q + .012f, zg, zs + .75f, -yg + .025f, LEAD, M_IRON, yg, 8 | 16 | 32); }
           A.slab(x - .95f, x + .95f, 49.72f, 49.98f, .06f); b.tint = ST; b.quad({x - .95f, -.06f, 49.98f}, {x + .95f, -.06f, 49.98f}, {x + .86f, .42f, 50.02f}, {x - .86f, .42f, 50.02f}, L); A.slab(x - 1.31f, x + 1.31f, 49.46f, 49.74f, .15f); A.put("sp_shell", x, .05f, 48.28f); for (float u : {-.86f, .86f}) for (float z : {47.46f, 49.12f}) { A.put("sp_stud", x + u, .05f, z, 1.15f); A.put("sp_stud", x + u * .80f, .05f, 48.28f + (z - 48.28f) * .80f, .62f); }
       }
+      // crypt doors and windows under low pediments, open to the sunken court
+      for (int k = -1; k <= 1; k++) { const float x = k * 2 * P, zf = k ? 44.05f : 43.4f; const Tint t{198, 182, 174}; A.strip(x - .60f, x + .60f, zf, 45.70f, -.045f, k ? Tint{44, 48, 54} : Tint{52, 40, 38}, k ? M_CARPAINT : M_WOOD); if (k) A.slab(x - .92f, x + .92f, zf - .16f, zf, .16f, t); for (int s = -1; s <= 1; s += 2) A.slab(std::min(x + s * .60f, x + s * .86f), std::max(x + s * .60f, x + s * .86f), zf, 45.70f, .15f, t); if (!k) W.box(x - .02f, x + .02f, zf, 45.70f, .05f, {30, 26, 26}, M_WOOD, -.03f);
+          A.slab(x - .92f, x + .92f, 45.70f, 45.92f, .17f, t); A.slab(x - 1.06f, x + 1.06f, 45.92f, 46.01f, .27f, ST); b.tint = t; b.tri({x - 1.0f, -.13f, 46.01f}, {x + 1.0f, -.13f, 46.01f}, {x, -.13f, 46.28f}, L); b.tint = ST; for (int s = -1; s <= 1; s += 2) { vec3 p{x + s * 1.10f, -.28f, 46.01f}, q{x, -.28f, 46.31f}, u{0, 0, .09f}, d{0, .30f, 0}; if (s < 0) { b.quad(p, q, q + u, p + u, L); b.quad(p + u, q + u, q + u + d, p + u + d, L); b.quad(q, p, p + d, q + d, L); } else { b.quad(q, p, p + u, q + u, L); b.quad(q + u, p + u, p + u + d, q + u + d, L); b.quad(p, q, q + d, p + d, L); } } }
       // attic over the cornice: flat piers and a stone disc in each panel
       const float Y = AR - 5.72f; A.strip(-AEND, AEND, ZC, 59.72f, Y, BK, B); A.slab(-AEND, AEND, ZC - .05f, 57.26f, -Y + .10f); for (int k = -5; k <= 5; k++) { float x = k * P; A.slab(x - .22f, x + .22f, 57.2f, 59.72f, -Y + .07f, BK, B); A.slab(x - .30f, x + .30f, 57.2f, 57.42f, -Y + .16f); } for (int k = -5; k < 5; k++) { float x = (k + .5f) * P; W.disc(x, 58.40f, .27f, Y - .03f, {214, 200, 194}, L, 16); W.ring(x, 58.40f, .27f, .29f, Y - .03f, Y, ST, L, 16, 0, 2 * PI); }
     }
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float a0 = -PI / 2 - .10f, a1 = PI / 2 + .10f; vec3 c{AC.x, AC.y, 0}; b.tint = {70, 60, 58}; b.lathe({{5.7f, 59.70f}, {6.62f, 59.70f}}, 36, c, M_WOOD, a0, a1); b.tint = {84, 88, 92}; b.lathe({{6.60f, 59.68f}, {6.70f, 59.74f}, {6.70f, 59.86f}, {6.60f, 59.92f}}, 36, c, M_SLATE, a0, a1); b.tint = {150, 178, 206}; b.lathe({{6.62f, 59.92f}, {4.0f, 60.98f}, {0.f, 62.42f}}, 36, c, M_SLATE, a0, a1); b.tint = {};
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float a0 = -PI / 2 - .10f, a1 = PI / 2 + .10f; vec3 c{AC.x, AC.y, 0}; b.tint = {70, 60, 58}; b.lathe({{5.7f, 59.70f}, {6.62f, 59.70f}}, 36, c, M_WOOD, a0, a1); b.tint = {84, 88, 92}; b.lathe({{6.60f, 59.68f}, {6.70f, 59.74f}, {6.70f, 59.86f}, {6.60f, 59.92f}}, 36, c, M_SLATE, a0, a1); b.tint = {118, 144, 176}; b.lathe({{6.62f, 59.92f}, {4.0f, 60.98f}, {0.f, 62.42f}}, 36, c, M_SLATE, a0, a1); b.tint = {};
 }
 // ---- west porch --------------------------------------------------------------------------------------------------------------------------
 void porch(World& w) {
@@ -246,6 +250,7 @@ void build(World& w) {
     auto run = [&](const std::vector<vec2>& p, const std::vector<Prof>& pr, float z, Tint t = ST, Mat m = L) { b.tint = t; b.sweep(p, false, pr, z, m); b.tint = {}; };
     auto foot = [&](std::vector<vec2> p) { run(p, FOOT, ZG); }; { std::vector<vec2> e = E, n = Wn2, s = Ws2; e.front() = {XT, yS}; e.back() = {XT, yN}; e.erase(e.begin() + 1); e.erase(e.end() - 2); n.front() = {XT, yN}; n.erase(n.begin() + 1); s.back() = {XT, yS}; s.erase(s.end() - 2); foot(e); foot(n); foot(s); }
     for (auto* p : {&E, &Wn2, &Ws2}) run(*p, BAND, ZB); run(E, CORN, ZQ - .03f, STC); run(Wall_, CORN, ZQ - .03f, STC); run(E, BLOCKING, ZC - .10f); run(Wall_, BLOCKING, ZC - .10f, STP);
+    run(arc, {{.036f, -1.7f}, {.036f, 2.02f}, {.03f, 2.03f}}, ZG, {184, 168, 161});      // the crypt storey is grimy up to the old terrace level
     // walls, seen from outside going round from the north-west
     Opening dN{80.54f - 79.42f, ZP, 49.18f, .58f}, dNE{93.46f - xE, ZP, 49.18f, .58f};
     flank(w, {xW, yN}, {xW, 9.12f}, {1.6f}, {}); flank(w, {xW, 9.12f}, {77.77f, 9.12f}, {1.4f}, {}, {dN}, .24f); flank(w, {77.77f, 9.12f}, {77.14f, 8.48f}, {}, {}); flank(w, {77.14f, 8.48f}, {77.14f, 7.90f}, {}, {}); flank(w, {77.14f, 7.90f}, {70.81f, 7.90f}, {.95f, 5.25f}, {2.02f, 3.10f, 4.18f}); flank(w, {70.81f, 7.90f}, {70.81f, 8.80f}, {}, {});
@@ -259,11 +264,10 @@ void build(World& w) {
         for (int q = 0; q < 2; q++) { float z0 = q ? 51.22f : 48.30f, z1 = q ? 52.48f : 49.55f; Opening o{xo, z0, z1, .17f, true}; b.tint = BK; b.wall(xo - .17f, xo + .17f, q ? 50.4f : ZP, q ? 53.97f : 50.4f, {o}, .28f, B, .06f); W.lancet(xo, z0, z1 - .17f, .17f, .32f, {40, 46, 54}, M_CARPAINT, 8); W.box(xo - .28f, xo + .28f, z0 - .13f, z0, .0f, ST, L, .1f); }
         W.quad(0, n, ZF, ZQ, ST, L); W.box(0, n, ZF, 55.14f, .05f); W.box(0, n, 55.99f, ZQ + .02f, .05f); W.box(0, .82f, 55.14f, 55.99f, .05f); W.box(n - .82f, n, 55.14f, 55.99f, .05f); W.quad(.82f, n - .82f, 55.14f, 55.99f, BKF, B, -.006f); quatrefoil(W, xm, 55.56f); stud(W, xm - 1.0f, 55.56f); stud(W, xm + 1.0f, 55.56f);
     }
-    { std::vector<vec2> q = arc; for (size_t k = 0; k + 1 < q.size(); k++) { Wall W(w, q[k], q[k + 1]); W.quad(0, W.f.len, ZF, ZQ, BKF, B); } for (int k = -5; k <= 5; k++) { float t = k * 17.25f * PI / 180; vec3 p{AC.x + AR * std::cos(t), AC.y + AR * std::sin(t), 55.53f}; w.put(k & 1 ? "sp_cross" : "sp_stud", p, t + PI / 2, 0, 0, CV); w.put("sp_dots", p, t + PI / 2, 0, 0, {150, 122, 118}); } }
+    { std::vector<vec2> q = arc; for (size_t k = 0; k + 1 < q.size(); k++) { Wall W(w, q[k], q[k + 1]); W.quad(0, W.f.len, ZF, ZQ, BKF, B); } for (int k = -5; k <= 5; k++) { float t = k * 17.25f * PI / 180; vec3 p{AC.x + AR * std::cos(t), AC.y + AR * std::sin(t), 55.53f}; w.put(k & 1 ? "sp_cross" : "sp_stud", p, t + PI / 2, 0, 0, CV); w.put("sp_dots", p, t + PI / 2, 0, 0, {112, 84, 84}); } }
     apse(w); transept(w, {xE, yN}, {xW, yN}, gN); transept(w, {80.46f, yS}, {xE, yS}, gS); porch(w); drum(w);
     sideDoor(w, {xW, 9.12f}, {77.77f, 9.12f}, 80.54f - 79.42f, true, gN + .06f); sideDoor(w, {95.06f, 9.12f}, {xE, 9.12f}, 95.06f - 93.46f, false, gN); sideDoor(w, {77.83f, -9.58f}, {80.46f, -9.58f}, 79.42f - 77.83f, false, 46.05f); sideDoor(w, {xE, -9.60f}, {95.03f, -9.60f}, 93.46f - xE, true, 45.88f);
-    // the footage shows no trees before the apse (seconds 968, 970, 1136)
-    w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return t.p.x > 108 && t.p.x < 117 && t.p.y > -9 && t.p.y < 11; }), w.trees.end());
+    apseCourtProtos(w); apseCourt(w);
     // cellar lights in the foot of the aisles
     { Wall W(w, {77.14f, 7.90f}, {70.81f, 7.90f}); W.box(2.05f, 3.35f, 45.72f, 46.22f, .035f, DK, M_DARK); } { Wall W(w, {95.75f, -8.37f}, {102.74f, -8.37f}); W.box(2.2f, 3.4f, 45.92f, 46.30f, .035f, DK, M_DARK); W.box(4.4f, 5.6f, 45.92f, 46.30f, .035f, DK, M_DARK); }
     // upper walls of nave, crossing, transepts and choir; tiled eaves

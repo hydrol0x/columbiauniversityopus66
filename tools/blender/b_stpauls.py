@@ -69,10 +69,10 @@ def hood(lod):
     return b.obj("hood", 40)
 def shell(lod):
     """stone roundel of the apse, 1.46 across: a dish with upright flutes in a round frame, deepest under the top; origin at the wall"""
-    b = LS(Build()); S = (48, 24, 14)[lod]; an = np.linspace(0, 2 * PI, S, endpoint=False); pr = [(.75, .02), (.75, -.05), (.72, -.085), (.66, -.085), (.63, -.06), (.62, .0), (.61, .05)]; b.grid(A([[(r * math.cos(a), y, r * math.sin(a)) for r, y in pr] for a in an]), cu=True, flip=True)
+    b = LS(Build()); S = (48, 24, 14)[lod]; an = np.linspace(0, 2 * PI, S, endpoint=False); pr = [(.75, .02), (.75, -.09), (.72, -.125), (.66, -.125), (.63, -.10), (.62, -.04), (.61, .01)]; b.grid(A([[(r * math.cos(a), y, r * math.sin(a)) for r, y in pr] for a in an]), cu=True, flip=True)
     n, m = ((40, 12), (20, 6), (10, 4))[lod]; R = .625; rows = []
     for x in np.linspace(-R * .998, R * .998, n + 1):
-        h = math.sqrt(R * R - x * x); f = abs(math.cos(x / .25 * PI)); rows.append([(x, .055 - .06 * f * (1 - .75 * smooth((z / R + 1) / 2) ** 2) + .035 * smooth((z / R + 1) / 2), z) for z in np.linspace(-h, h, m + 1)])
+        h = math.sqrt(R * R - x * x); f = abs(math.cos(x / .25 * PI)); rows.append([(x, -.025 - .045 * f * (1 - .75 * smooth((z / R + 1) / 2) ** 2) + .018 * smooth((z / R + 1) / 2), z) for z in np.linspace(-h, h, m + 1)])
     b.grid(A(rows)); return b.obj("shell", 60)
 def finial(lod):
     """stone cross of the west gable, .92 high, arms flaring at their ends"""

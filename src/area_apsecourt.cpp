@@ -1,0 +1,80 @@
+// The sunken court round the apse of St Paul's Chapel, towards Amsterdam Avenue at 118th Street: two flights down beside the
+// church, a round walk behind a curved stone seat, two lawns, the street gate between urn piers, and Avery's granite podium.
+// Plan from the leaf-off aerial, levels from the 2017 lidar (walk 43.4, lawns 43.1 to 42.8, seat 44.2, podium 46.3, pavement
+// 41.9), checked in seconds 960 and 968 of the walk, where the church is seen standing on its crypt storey.
+#include "campus.h"
+namespace {
+const vec2 AC{103.2f, -.20f}; const float ZW = 43.4f, ZS = 44.2f, YN = 10.75f, YS = -12.1f, XE = 117.75f, PY = 14.25f, PZ = 46.3f, WY = -.05f;
+const Tint PINK{206, 184, 176}, PALE{226, 216, 206};
+// inner edge of the curved seat: distance east of the origin at height y of the plan, the same north and south of the axis
+float seat(float y) { static const float D[] = {1.9f, 2.9f, 4.2f, 5.4f, 6.6f, 9.4f, 15.f}, X[] = {112.0f, 111.7f, 111.0f, 110.1f, 109.5f, 109.3f, 109.1f}; float d = std::fabs(y - WY); int k = 1; while (k < 6 && d > D[k]) k++; return mixf(X[k - 1], X[k], clampf((d - D[k - 1]) / (D[k] - D[k - 1]), 0, 1)); }
+float seatW(float y) { return y > 10.6f ? 1.7f : 1.15f; }
+void quad(std::vector<SurfTri>& v, vec3 a, vec3 b, vec3 c, vec3 d) { v.push_back({a, b, c}); v.push_back({a, c, d}); }
+// what remains of triangle t outside the rectangle
+void outside(const SurfTri& t, vec4 r, std::vector<SurfTri>& o) {
+    if (std::max({t.a.x, t.b.x, t.c.x}) <= r.x || std::min({t.a.x, t.b.x, t.c.x}) >= r.z || std::max({t.a.y, t.b.y, t.c.y}) <= r.y || std::min({t.a.y, t.b.y, t.c.y}) >= r.w) { o.push_back(t); return; }
+    std::vector<vec3> p{t.a, t.b, t.c}; const vec3 pl[4] = {{-1, 0, -r.x}, {1, 0, r.z}, {0, -1, -r.y}, {0, 1, r.w}};      // outside: n.p > c
+    for (auto& e : pl) { std::vector<vec3> in, out; for (size_t k = 0; k < p.size(); k++) { vec3 a = p[k], b = p[(k + 1) % p.size()]; float da = a.x * e.x + a.y * e.y - e.z, db = b.x * e.x + b.y * e.y - e.z; (da > 0 ? out : in).push_back(a); if ((da > 0) != (db > 0)) { vec3 x = mix(a, b, da / (da - db)); in.push_back(x); out.push_back(x); } }
+        for (size_t k = 1; k + 1 < out.size(); k++) if (length(cross(out[k] - out[0], out[k + 1] - out[0])) > 1e-4f) o.push_back({out[0], out[k], out[k + 1]}); p.swap(in); if (p.size() < 3) return; }
+}
+const int NS = 13; const float TR = .32f;
+}
+// called while the world loads, before the walkable surface is indexed
+void apseCourtGround(World& w) {
+    float zn = w.groundZ(102.6f, 9.6f), zs = w.groundZ(102.8f, -10.f); if (zn < 45 || zs < 45) return;
+    for (auto& kv : w.ground) { const std::string& s = kv.first; if (s == "sidewalk" || s == "road" || s == "curb" || s == "yard" || s == "paint" || s == "crosswalk") continue; for (vec4 r : {vec4{103.f, YS - 1.5f, 118.6f, YN}, vec4{102.f, YN, 118.6f, PY}}) { std::vector<SurfTri> o; for (auto& t : kv.second) outside(t, r, o); kv.second.swap(o); } }
+    { std::vector<vec3> c; for (size_t k = 0; k + 3 < w.curbFaces.size(); k += 4) { vec3 m = (w.curbFaces[k] + w.curbFaces[k + 2]) * .5f; if (m.x > 103 && m.x < 118.7f && m.y > YS - 1.5f && m.y < PY && w.curbFaces[k + 2].z > 44.5f) continue; c.insert(c.end(), w.curbFaces.begin() + long(k), w.curbFaces.begin() + long(k) + 4); } w.curbFaces.swap(c); }
+    auto &P = w.ground["concrete"], &G = w.ground["granite"], &V = w.ground["lawn"], &I = w.ground["ivy"];
+    // flights: NS risers each, from the campus paving down to the walk
+    for (int s : {1, -1}) { float top = s > 0 ? zn : zs, y0 = s > 0 ? 4.5f : YS, y1 = s > 0 ? YN : -4.9f, h = (top - ZW) / NS; for (int k = 0; k < NS - 1; k++) { float x = 103 + k * TR, z = top - (k + 1) * h; quad(P, {x, y0, z}, {x + TR, y0, z}, {x + TR, y1, z}, {x, y1, z}); } }
+    // round walk in rows, the seat's top beside it, then the lawn
+    const float x0 = 103 + (NS - 1) * TR; std::vector<float> Y; for (float y = YS; y < PY - .3f; y += .55f) Y.push_back(y); Y.push_back(YN); Y.push_back(PY); std::sort(Y.begin(), Y.end());
+    for (size_t k = 0; k + 1 < Y.size(); k++) { float a = Y[k], b = Y[k + 1]; if (b - a < .02f) continue; float xa = a >= YN - .01f ? 107.f : x0; auto L = [&](float x, float y) { return mixf(43.12f, 42.82f, clampf((x - 111) / 5, 0, 1)); };
+        quad(P, {xa, a, ZW}, {seat(a), a, ZW}, {seat(b), b, ZW}, {xa, b, ZW}); const float hw = 1.85f; if (b > WY - hw && a < WY + hw) continue;
+        quad(P, {seat(a), a, ZS}, {seat(a) + seatW(b), a, ZS}, {seat(b) + seatW(b), b, ZS}, {seat(b), b, ZS}); const float g[4] = {0, .33f, .66f, 1}; for (int i = 0; i < 3; i++) { auto X = [&](float y, float u) { return mixf(seat(y) + seatW(b), XE, u); }; float p = X(a, g[i]), q = X(a, g[i + 1]), r = X(b, g[i + 1]), t = X(b, g[i]); quad(V, {p, a, L(p, a)}, {q, a, L(q, a)}, {r, b, L(r, b)}, {t, b, L(t, b)}); } }
+    // steps down to the street gate
+    { const int n = 10; const float a = 112.0f, b = 117.2f, z1 = w.groundZ(118.5f, WY) + .02f; for (int k = 0; k < n; k++) { float u = mixf(a, b, float(k) / n), v = k == n - 1 ? 118.05f : mixf(a, b, float(k + 1) / n), z = mixf(ZW, z1, float(k + 1) / n); quad(P, {u, WY - 2.4f, z}, {v, WY - 2.4f, z}, {v, WY + 2.4f, z}, {u, WY + 2.4f, z}); } }
+    // areaway along Avery's podium, 42.6 at the west end; the podium itself; planted ledge under the stairs to Revson Plaza
+    quad(P, {102, YN, 42.6f}, {104.5f, YN, 42.6f}, {104.5f, PY, 42.6f}, {102, PY, 42.6f}); quad(P, {104.5f, YN, 42.6f}, {107, YN, ZW}, {107, PY, ZW}, {104.5f, PY, 42.6f});
+    quad(G, {100.2f, PY, PZ}, {118.1f, PY, PZ}, {118.1f, 17.3f, PZ}, {100.2f, 17.3f, PZ}); quad(I, {103.f, YS - 1.5f, 45.1f}, {XE, YS - 1.5f, 45.1f}, {XE, YS, 45.1f}, {103.f, YS, 45.1f});
+    // the lamp, the litter bin and the trees of the old layout follow the new plan
+    for (auto& kv : w.feat.o) if (kv.first == "points") for (auto& q : kv.second.a) { auto at = [&](float x, float y) { return std::fabs(q["x"].f() - x) < .1f && std::fabs(q["y"].f() - y) < .1f; }; auto to = [&](float x, float y) { for (auto& e : q.o) { if (e.first == "x") e.second.n = x; if (e.first == "y") e.second.n = y; } }; if (at(104, 12)) to(110.6f, 8.4f); else if (at(103, 14)) to(100.8f, 12.6f); }
+    w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return t.p.x > 108 && t.p.x < 117 && t.p.y > -9 && t.p.y < 11; }), w.trees.end());
+    for (vec3 t : {vec3{113.4f, 8.3f, 4}, vec3{113.0f, -7.6f, 4}}) w.trees.push_back({{t.x, t.y, 42.9f}, t.z * .0254f, "Yoshino Cherry"});      // low crowns to 47.3 in the lidar
+}
+// stone, iron and planting of the court; called with the church
+void apseCourt(World& w) {
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const Mat G = M_GRANITE; auto wall = [&](vec2 a, vec2 c) { vec3 A{a.x, a.y, 41}, B{c.x, c.y, 41}, U{0, 0, 7}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); };
+    // curved seat: moulded face and pale coping towards the walk
+    for (int s : {1, -1}) { std::vector<vec2> p; for (float d = 1.9f; d < (s > 0 ? 14.3f : 12.1f); d += .5f) p.push_back({seat(WY + s * d), WY + s * d}); p.push_back({seat(s > 0 ? PY : YS), s > 0 ? PY : YS});
+        for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], c = p[k + 1], d = normalize(c - a), n{s > 0 ? d.y : -d.y, s > 0 ? -d.x : d.x}; auto q = [&](float u0, float z0, float u1, float z1, Tint t) { b.tint = t; vec3 A{a.x + n.x * u0, a.y + n.y * u0, z0}, B{c.x + n.x * u0, c.y + n.y * u0, z0}, C{c.x + n.x * u1, c.y + n.y * u1, z1}, D{a.x + n.x * u1, a.y + n.y * u1, z1}; if (s > 0) b.quad(B, A, D, C, G); else b.quad(A, B, C, D, G); };
+            q(-.02f, ZW - .1f, -.02f, ZW + .30f, PINK); q(-.02f, ZW + .30f, -.14f, ZW + .34f, PALE); q(-.14f, ZW + .34f, -.14f, ZW + .44f, PALE); q(-.14f, ZW + .44f, .24f, ZW + .46f, PALE); q(.24f, ZW + .46f, .24f, ZS + .03f, {150, 140, 134}); q(.24f, ZS + .03f, .42f, ZS + .03f, PALE); }
+        b.tint = PALE; float x = seat(WY + s * 1.9f), y = WY + s * 1.9f; b.box({x - .14f, std::min(y, y + s * .3f), ZW - .4f}, {x + 1.2f, std::max(y, y + s * .3f), ZS + .06f}, G, 16);
+        b.tint = PALE; float ya = WY + s * 1.85f, yb = WY + s * 2.1f; b.box({x + 1.2f, std::min(ya, yb), 41.6f}, {116.7f, std::max(ya, yb), 43.36f}, G, 16); }
+    // cheek walls of the two flights and the pipe rails on them
+    for (int s : {1, -1}) { float top = w.groundZ(102.6f, s > 0 ? 9.6f : -10.f), y0 = s > 0 ? YN : YS - .02f, y1 = y0 + (s > 0 ? .30f : .22f), xe = 103 + (NS - 1) * TR + .3f; b.tint = PINK; auto z = [&](float x) { return mixf(top, ZW, clampf((x - 103) / (NS * TR), 0, 1)) + .16f; };
+        vec3 a{102, y0, 42.4f}, c{xe, y0, 42.4f}, d{xe, y0, z(xe)}, e{103, y0, z(103)}, f{102, y0, z(102)}; vec3 o{0, y1 - y0, 0}; b.quad(a, c, d, e, G); b.quad(a, e, f, f, G); b.quad(c + o, a + o, e + o, d + o, G); b.quad(a + o, f + o, f + o, e + o, G); b.tint = PALE; b.quad(e, d, d + o, e + o, G); b.quad(f, e, e + o, f + o, G); b.quad(c, c + o, d + o, d, G);
+        if (s > 0) { b.tint = {52, 54, 54}; float y = y0 + .15f; std::vector<vec3> r{{102.5f, y, z(102.5f) + .80f}, {103, y, z(103) + .80f}, {xe - .1f, y, z(xe) + .80f}}; b.tube(r, .024f, 7, M_IRON); for (float x : {102.6f, 104.f, 105.4f, xe - .15f}) b.tube({{x, y, z(x)}, {x, y, z(x) + .80f}}, .02f, 6, M_IRON); }
+        if (s > 0) wall({102, y0}, {xe, y0}); }
+    // rail at the head of the areaway
+    { b.tint = {52, 54, 54}; float z = w.groundZ(101.8f, 12.5f); for (float h : {.50f, .98f}) b.tube({{101.9f, YN + .15f, z + h}, {101.9f, PY, z + h}}, .02f, 6, M_IRON); for (int k = 0; k < 4; k++) { float y = mixf(YN + .15f, PY - .05f, k / 3.f); b.tube({{101.9f, y, z}, {101.9f, y, z + .98f}}, .02f, 6, M_IRON); } wall({101.9f, YN}, {101.9f, PY}); }
+    // podium of Avery Hall: pink granite in long courses under a rounded coping
+    { const float z0 = 41.f, x0 = 100.2f, x1 = 118.12f, y = PY - .02f; const float zc[] = {z0, 42.75f, 43.55f, 44.35f, 45.15f, 45.92f}; for (int r = 0; r < 5; r++) for (int k = 0; k < 13; k++) { float a = x0 + (k - (r & 1) * .5f) * 1.42f, c = std::min(a + 1.42f, x1); a = std::max(a, x0); if (c - a < .05f) continue; int h = (k * 7 + r * 5) % 5; b.tint = {uint8_t(178 + h * 5), uint8_t(158 + h * 4), uint8_t(150 + h * 4)}; b.quad({a + .006f, y, zc[r] + .006f}, {c - .006f, y, zc[r] + .006f}, {c - .006f, y, zc[r + 1] - .006f}, {a + .006f, y, zc[r + 1] - .006f}, G); }
+      b.tint = {112, 102, 98}; b.quad({x0, y + .012f, z0}, {x1, y + .012f, z0}, {x1, y + .012f, 45.92f}, {x0, y + .012f, 45.92f}, G); b.tint = {186, 168, 160}; b.quad({x1, y, z0}, {x1, 17.3f, z0}, {x1, 17.3f, 45.92f}, {x1, y, 45.92f}, G); b.quad({x0, 17.3f, z0}, {x0, y, z0}, {x0, y, 45.92f}, {x0, 17.3f, 45.92f}, G);
+      b.tint = {204, 186, 178}; std::vector<vec2> p{{x0, 17.3f}, {x0, y}, {x1, y}, {x1, 17.3f}}; b.sweep(p, false, {{0, 0}, {.05f, .02f}, {.12f, .08f}, {.16f, .18f}, {.14f, .30f}, {.08f, .38f}, {0, .40f}, {-.4f, .40f}}, 45.92f, G); }
+    // wall and ivy under the stairs to the plaza
+    b.tint = {204, 190, 180}; b.box({103.f, YS - .02f, 42.4f}, {XE, YS + .16f, 45.12f}, G, 16); b.tint = PALE; b.box({103.f, YS - .1f, 45.12f}, {XE, YS + .22f, 45.22f}, G); b.tint = {204, 190, 180}; b.box({XE - .1f, YS - 1.5f, 41}, {XE + .3f, YS, 45.12f}, G, 16);
+    // street front: low wall with the iron fence, the gate piers with their urns, and two leaves standing open
+    { const float px = 117.35f, yn = 3.45f, ys = -3.4f; auto run = [&](float y0, float y1) { b.tint = PINK; b.box({XE - .1f, y0, 40.6f}, {XE + .30f, y1, 43.05f}, G, 16); int n = std::max(1, int((y1 - y0) / 2.48f + .5f)); for (int k = 0; k < n; k++) w.put("lw_fence", {XE + .1f, mixf(y0, y1, (k + .5f) / n), 43.05f}, -PI / 2); wall({XE + .1f, y0}, {XE + .1f, y1}); }; run(yn + .5f, PY); run(YS, ys - .5f);
+      for (float y : {yn, ys}) { b.frame({px, y, 0}); auto sq = [&](float r, float z0, float z1, Tint t, int skip = 0) { b.tint = t; b.box({-r, -r, z0}, {r, r, z1}, G, skip); }; sq(.62f, 41.f, 42.55f, PINK); sq(.56f, 42.55f, 42.67f, PALE); for (int k = 0; k < 5; k++) sq(.49f, 42.67f + k * .68f + .01f, 42.67f + (k + 1) * .68f - .01f, k & 1 ? Tint{198, 176, 168} : PINK); sq(.475f, 42.67f, 46.07f, {120, 106, 100}); sq(.54f, 46.05f, 46.15f, PALE); sq(.62f, 46.15f, 46.30f, PALE); b.tint = PALE; b.lathe({{.80f, 46.30f}, {.42f, 46.50f}, {0, 46.5f}}, 4, {0, 0, 0}, G, PI / 4, 2 * PI + PI / 4, false); b.frame({0, 0, 0}); w.put("ac_urn", {px, y, 46.50f}, 0);
+          vec3 A{px - .55f, y - .55f, 41}, B{px + .55f, y - .55f, 41}, C{px + .55f, y + .55f, 41}, D{px - .55f, y + .55f, 41}, U{0, 0, 5}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 q : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(q); }
+      for (int s : {1, -1}) { float y = s > 0 ? yn - .62f : ys + .62f, zg = w.groundZ(116.2f, WY) + .1f; b.tint = {}; for (float h : {.08f, 1.05f, 2.55f}) b.box({px - 2.55f, y - .02f, zg + h}, {px, y + .02f, zg + h + .045f}, M_IRON); for (int k = 0; k <= 18; k++) { float x = px - k * 2.55f / 18; b.box({x - .011f, y - .011f, zg + .1f}, {x + .011f, y + .011f, zg + 2.75f + .35f * std::sin(k / 18.f * PI / 2)}, M_IRON, 16); } b.box({px - .05f, y - .035f, zg}, {px + .02f, y + .035f, zg + 3.15f}, M_IRON); } }
+    b.tint = {}; b.frame({0, 0, 0});
+}
+// stone urn on the gate piers, 1.6 m high
+static void urn(World& w) {
+    Proto P; P.name = "ac_urn"; P.nlod = 2; P.dist[0] = 45; P.dist[1] = 500; const std::vector<vec2> r{{.30f, 0}, {.30f, .12f}, {.24f, .16f}, {.15f, .26f}, {.12f, .38f}, {.17f, .43f}, {.12f, .48f}, {.20f, .56f}, {.32f, .70f}, {.36f, .84f}, {.33f, .94f}, {.27f, 1.02f}, {.25f, 1.28f}, {.29f, 1.42f}, {.40f, 1.52f}, {.42f, 1.57f}, {.40f, 1.61f}, {.32f, 1.60f}, {.24f, 1.48f}, {0, 1.46f}};
+    for (int q = 0; q < 2; q++) { MeshBuilder m; m.tint = {206, 190, 182}; std::vector<vec2> p; for (size_t k = 0; k < r.size(); k += q ? 2 : 1) p.push_back(r[k]); m.lathe(p, q ? 10 : 22, {0, 0, 0}, M_GRANITE); if (!q) for (int s : {1, -1}) { std::vector<vec3> h; for (int k = 0; k <= 8; k++) { float a = -PI / 2 + PI * k / 8; h.push_back({s * (.33f + .13f * std::cos(a)), 0, 1.02f + .16f * std::sin(a)}); } m.tube(h, .03f, 6, M_GRANITE); } P.lod[q] = m; }
+    w.addProto(std::move(P));
+}
+void apseCourtProtos(World& w) { urn(w); }
