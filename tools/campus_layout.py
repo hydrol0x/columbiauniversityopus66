@@ -416,11 +416,11 @@ P = []      # kind, x, y, heading (deg, 0 = facing -Y / south), zone
 def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
-pt("alma_mater", XC, -53.4); pt("sundial", -.65, -120.7); pt("lion", -48.6, 61.4, 90)
+pt("alma_mater", XC, -53.4); pt("sundial", -.65, -120.7); pt("lion", -48.67, 61.4, 90)
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.4, -145.4, 0)
 pt("tempietto", 85.95, -191.02); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
-pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
+pt("reclining", -69.1, 58.3, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
 for x in (-97.6, -81, -64.4): pt("lamp", x, -94.7); pt("lamp", x, -115.4)      # the first pair measured at 2176 and 2196 s
 pt("lamp", -108, -99)
@@ -444,7 +444,7 @@ for x in (22, 29, 36): pt("bench_stone", x, -127.2, 0)
 for x, y, h in ((-33.6, -60.4, 0), (32.6, -60.4, 0), (-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90)): pt("bench_stone", x, y, h)
 for x, y in ((89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
-for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (-49.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-49.2, -146), (103, 14), (-101, 15.4)):
+for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (-49.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (40.6, 62), (-49.2, -146), (103, 14), (-101, 15.4)):
     pt("trash", x, y)
 for x, y in ((79.3, -153.6), (79.9, -153.0), (80.5, -152.4), (92.6, -153.6), (92.0, -153.0), (91.4, -152.4), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (74.6, -210.4), (47.9, -196)): pt("trash", x, y)      # Van Amringe court
 for x in (-24.0, 23.0):                                                                            # rows of three at the lawn corners of Low Plaza (seconds 200 to 208, and the aerial)

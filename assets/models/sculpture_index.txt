@@ -123,3 +123,5 @@ kt_key
 txt_kt_name
 txt_kt_ius
 txt_kt_return
+reclining_figure
+marteleur
