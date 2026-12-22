@@ -71,6 +71,8 @@ struct Terrain {
 struct SurfTri { vec3 a, b, c; };
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
+    MeshBuilder gl;                      // clear glass drawn over the lit picture: tint is what it lets through
+    std::vector<vec4> mirrorBox, mirrorTree;         // boxes seen reflected in that glass: low corner (w = top of the stone storeys), high corner
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces;
@@ -97,6 +99,8 @@ void buildKit(World& w);                     // window / ornament / prop prototy
 void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings
 void runOwn(World& w, int order);            // buildings and areas that live in their own files, see campus.h
+void lernerGround(World& w);                 // the sloping passage beside Lerner Hall and the paving round it (b_lerner.cpp)
+void chapelCourt(World& w);                  // St Paul's, Buell, Avery, Fayerweather, Schermerhorn, Philosophy, Kent (area_chapelcourt.cpp)
 bool overDeck(float x, float y); bool litterBed(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
