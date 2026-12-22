@@ -4,11 +4,11 @@ from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); O = os.path.join(R, 'build-web', 'site'); T = os.path.join(R, 'build-web', 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 SIZE, PART = 1024, 24 << 20
 core = []
-for n, st in (('terrain', 4), ('buildings', 12), ('ground', 36)):
+for n, st in (('terrain', 4), ('buildings', 12), ('ground', 36), ('riverpark', 12), ('riverside_z', 4)):
     dst = f'{T}/{n}.pak'; src = f'{R}/assets/world/{n}.bin'
     if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src): subprocess.run([f'{R}/build/morningside', '--pack', src, dst, str(st)], check=True)
     core.append((f'assets/world/{n}.pak', open(dst, 'rb').read()))
-core.append(('assets/world/features.json', open(f'{R}/assets/world/features.json', 'rb').read()))
+for n in ('features', 'riverside'): core.append((f'assets/world/{n}.json', open(f'{R}/assets/world/{n}.json', 'rb').read()))
 for d in ('shaders', 'assets/ui', 'assets/models'):
     for f in sorted(os.listdir(f'{R}/{d}')):
         if not f.endswith('.txt'): core.append((f'{d}/{f}', open(f'{R}/{d}/{f}', 'rb').read()))
