@@ -184,7 +184,7 @@ stair((78, 18.6, 98, 22), "N", 45.75, 46.75)
 stair((100.4, -15.8, 119.2, -13.6), "E", 45.6, Z_LAW); stair((108, -70.4, 119.2, -67), "E", 45.6, Z_LAW)
 stair((-26.3, 69.5, 27.5, 71.6), "N", 46.3, 47.2, "limestone")
 stair((-9.3, -201.8, 8.3, -200.2), "S", "south", 40.95)
-stair((77.1, -149.75, 94.7, -145.55), "N", "south", "south", "limestone")                      # Hamilton Hall's front steps
+stair((77.1, -149.75, 94.7, -145.55), "N", "south", "south", "limestone"); STAIRS[-1]["tint"] = [176, 169, 165]      # Hamilton Hall's front steps, darker and warmer than its walls
 stair((-43.6, 74, -40, 80), "E", 46.4, 48.4); stair((39.6, 77, 43.2, 83), "W", 46.4, 48.4)
 
 # ---- low walls: polyline, thickness, height above the higher side ------------
