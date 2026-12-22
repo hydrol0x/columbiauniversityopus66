@@ -36,7 +36,7 @@ static void film(World& w, const std::vector<vec2>& pts, float h, float s0, int 
 static void skirts(World& w) {
     Kinds K(w); auto& HG = w.feat["hedges"]; int id = 0;
     for (size_t k = 0; k < HG.size(); k++) {
-        std::vector<vec2> p; auto& a = HG[k]["p"]; for (size_t q = 0; q < a.size(); q++) p.push_back({a[q][0].f(), a[q][1].f()}); float wd = HG[k]["w"].f(1), h = HG[k]["h"].f(1); if (p.size() < 2 || h < .72f) continue;
+        std::vector<vec2> p; auto& a = HG[k]["p"]; for (size_t q = 0; q < a.size(); q++) p.push_back({a[q][0].f(), a[q][1].f()}); float wd = HG[k]["w"].f(1), h = HG[k]["h"].f(1); float total = 0; for (size_t q = 1; q < p.size(); q++) total += length(p[q] - p[q - 1]); if (p.size() < 2 || h < .72f || total < 4.5f) continue;
         vec2 c{0, 0}; for (auto& q : p) c = c + q * (1.f / p.size()); bool upper = c.x > -46 && c.x < 101 && c.y > -60 && c.y < 62, south = c.x > 41 && c.x < 77 && c.y > -212 && c.y < -140, field = std::fabs(c.x) < 46 && c.y < -127 && c.y > -206; if (!upper && !south && !(field && c.x > 0)) continue; if (c.x > -16 && c.x < 15 && c.y > 42.5f && c.y < 62) continue;       // none round Curl's lawn (372)
         bool ring = length(p.front() - p.back()) < .05f; if (ring) p.pop_back(); const int N = int(p.size()), E = ring ? N : N - 1; auto at = [&](int i) { return p[size_t(((i % N) + N) % N)]; };
         for (int side = -1; side <= 1; side += 2) {
