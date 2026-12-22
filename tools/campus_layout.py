@@ -150,7 +150,7 @@ for y0, y1 in ((-101.5, -94.5), (-115, -108)):
     add("lawn", "walk", R(-42.3, y0, -5.3, y1)); add("lawn", "walk", R(4.3, y0, 41.2, y1))
 
 # ---- Low Plaza --------------------------------------------------------------
-FOUNT = Point(-23.75, -71.25)                                                    # everything here measured in the leaf-off aerial: ten squares of nested frames, 9.16 m apart
+FOUNT = Point(-23.55, -71.0)                                                     # everything here measured in the leaf-off aerial: ten squares of nested frames, 9.16 m apart
 add("limestone", "plaza", R(-23.0, -81.4, 22.0, -61.7))
 for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
     for cy in (-66.25, -76.35):
@@ -161,9 +161,9 @@ for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
                 g = g.difference(f.buffer(4.35 + (3.88 - hx), 32))
             add(m, "plaza", g)
 W = []
-add("lawn", "slope", unary_union([R(-50.0, -60.5, -22.0, -50), R(-50.0, -68.7, -41.6, -60.5)]).difference(Point(-39.3, -62.9).buffer(2.4, 16)), True)
+add("lawn", "slope", Polygon([(-50, -50), (-22, -50), (-22, -60.5), (-39.2, -60.5), (-39.35, -61.9), (-40.3, -63.1), (-41.8, -63.7), (-41.8, -68.55), (-50, -68.55)]), True)
 ring = FOUNT.buffer(4.35, 32)
-for q in (R(-38.6, -69, -32.8, -61.6), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
+for q in (Polygon([(-32.8, -61.7), (-38.0, -61.7), (-38.6, -63.3), (-39.4, -64.1), (-40.6, -64.7), (-40.6, -69), (-32.8, -69)]), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
     add("lawn", "plaza", q.difference(ring), True)
 add("lawn", "plaza", R(-49.7, -81.3, -42, -73.9), True)
 add("brick", "plaza", R(-41, -69.9, -28.6, -69.1), True); add("brick", "plaza", R(-41, -72.9, -28.6, -72.1), True)
@@ -362,7 +362,7 @@ stair((-20.8, -61.7, 19.8, -56.82), "N", "plaza", Z_LAND, "limestone"); stair((-
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone"); STAIRS[-1]["tint"] = [255, 240, 224]
 stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
-stair((-50.1, -73.0, -41.6, -69.0), "W", 43.38, 46.6, "brick", both=True)                    # brick stairs from the plaza lawns to the terraces beside Dodge and Kent
+stair((-51.45, -73.42, -41.45, -68.58), "W", 43.42, 46.6, "own", both=True)                 # from the plaza lawns to the terraces beside Dodge and Kent: drawn by area_lowplaza.cpp
 stair((53.95, -228.1, 55.75, -224.7), "W", "jj", "south", "limestone"); stair((45.3, -259.55, 49.0, -254.7), "N", 38.02, "south", "granite"); STAIRS[-1]["tint"] = [200, 194, 206]        # from the library's side down to John Jay's lawn; the 114th Street gate
 stair((-47.5, -122.6, -42.8, -120.1), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
@@ -479,9 +479,6 @@ for x, y in ((89, 164), (91, 168), (95, 162)):
 for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (103, 14), (-101, 15.4)):
     pt("trash", x, y)
 for x, y in ((79.3, -153.6), (79.9, -153.0), (80.5, -152.4), (92.6, -153.6), (92.0, -153.0), (91.4, -152.4), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (74.6, -210.4), (47.9, -196)): pt("trash", x, y)      # Van Amringe court
-for x in (-24.0, 23.0):                                                                            # rows of three at the lawn corners of Low Plaza (seconds 200 to 208, and the aerial)
-    for y in (-78.0, -64.2):
-        for k in (-.82, 0, .82): pt("trash", x, y + k, 90)
 # low box between the benches of the middle walks, under burlap on the day of the tour
 for x in (-10.95, 9.95):
     for i in range(31):
