@@ -71,5 +71,7 @@ void pavingCovers(World& w) {
     for (vec4 p : {vec4{42.9f, -10.2f, .165f, 0}, vec4{41.8f, 3.4f, .165f, 0}, vec4{42.0f, 17.9f, .165f, 0}, vec4{-114.6f, -109.5f, .25f, 0}, vec4{66.9f, -138.2f, .13f, 0}}) {
         plate(p.x, p.y, p.z, p.z, M_ASPHALT, {176, 160, 156}, .004f); int n = p.z > .2f ? 7 : 5; for (int k = 0; k < n; k++) { float x = p.x + p.z * (-.78f + 1.56f * k / (n - 1)); plate(x, p.y, p.z * .055f + .004f, p.z * .82f, M_DARK, {}, .006f); }
     }
+    // three rows of pale setts along the plaza by the Law School (1134 to 1142)
+    for (int r = 0; r < 3; r++) { float x = 149.42f; for (int k = 0; x < 161.9f; k++) { uint32_t h = uint32_t(k * 7919 + r * 104729) * 2654435761u; float a = (h >> 24) / 255.f, l = .125f + .07f * a, t = 176 + 60 * (((h >> 12) & 255) / 255.f); plate(x + l * .5f, -24.30f + .138f * r, l * .5f - .008f, .060f, M_GRANITE, {uint8_t(t), uint8_t(t * 1.01f), uint8_t(t * 1.02f)}, .005f); x += l; } }
     m.tint = {};
 }
