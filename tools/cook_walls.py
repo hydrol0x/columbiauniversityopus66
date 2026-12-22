@@ -171,11 +171,27 @@ def limestone(i, name, T, rough, tool, seed, con=1.):
     big = noise(3, seed + 2, 4, .6); wm = noise(5, seed + 3, 4, .6); fleck = noise(330, seed + 4, 2); c = np.exp((mono(a[..., :3], .6) * 1.15 + mono(b[..., :3], .5) * .75) * con + (.022 * big + .012 * fleck)[..., None] + wm[..., None] * np.array([.006, 0, -.012]))
     x = np.arange(N) * 2 * np.pi; k = round(T / 5.); tl = np.sin(x * k / N + .8 * noise(24, seed + 5, 3, ax=8)) * np.clip(.5 + .7 * noise(5, seed + 6, 3), 0, 1); h = (a[..., 3] * 1. + b[..., 3] * .55) * mm + tl * .05 * tool + noise(256, seed + 7, 3) * .035
     return save(i, name, c, h, rough + .5 * a[..., 4] + .3 * b[..., 4] + .02 * big, mm, 0, nk=1., soft=.5, qc=90, qn=86, qh=60)
-def granite(i, name, T, tint, con, rough, seed, K, z=900):
-    """axed granite: crystals 3 to 8 mm, clouded a little; tint = cast of the feldspar, K = the layer's kMat multiplier, so that the dark crystals come out neutral on the wall"""
-    mm = T / N; a = weave(scanf("acg_granite_002_b", z, z / 12), None, seed, 380); a2 = weave(scanf("acg_granite_005_a", int(z * 1.3), z / 10), None, seed + 1, 380); g = np.clip(a[..., :3] @ LUM, -2., .55); g2 = a2[..., :3] @ LUM; cl = noise(6, seed + 2, 5, .6)
-    f = np.clip(.62 + g * 1.1 + .3 * g2, 0, 1)[..., None]; W = np.array(MEAN[i]) * np.array(K); W = W / (W @ LUM); c = np.exp((con * (.75 * g + .30 * g2) + .035 * cl)[..., None]) * (1 - f + f * W * (1 + np.array(tint) * (.6 + .4 * np.clip(noise(150, seed + 5, 2), -1, 1))[..., None])) / np.array(K); h = noise(520, seed + 3, 3, .7) * .10 + noise(130, seed + 4, 2) * .07 + np.clip(g, -1, .4) * .08
-    return save(i, name, c, h, rough - .10 * np.clip(-g, 0, 1) + .02 * cl, mm, 0, nk=1., soft=.6, qc=88, qn=80, qh=60)
+def cells(mm, cell, seed, warp=.25, ay=1.):
+    """periodic Voronoi cells about `cell` mm across (ay times as many rows as columns), edges roughened by warp: index and offset to the centre in mm"""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(seed); T = N * mm; nx, ny = int(round(T / cell)), int(round(T / cell * ay)); g = np.stack(np.meshgrid(np.arange(nx), np.arange(ny)), -1).reshape(-1, 2).astype(np.float64); P = ((g + .5 + r.uniform(-.5, .5, g.shape)) * T / np.array([nx, ny])) % T
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32) * mm; w = min(N // 4, max(8, int(T / cell * 1.6))); xx = (xx + noise(w, seed + 1, 4, .6) * cell * warp) % T; yy = (yy + noise(w, seed + 2, 4, .6) * cell * warp) % T
+    i = cKDTree(P * [1, ay], boxsize=[T, T * ay]).query(np.stack([xx.ravel(), yy.ravel() * ay], 1) % [T, T * ay], workers=2)[1].reshape(N, N); o = np.stack([xx, yy], -1) - P[i]; return i, ((o + T / 2) % T - T / 2).astype(np.float32), len(P)
+def granite(i, name, T, seed, big, feld, share, plag, quartz, bio, cover, K, rough):
+    """bush-hammered granite grown crystal by crystal, because no scan has the coarse salt-and-pepper grain of the campus stone: blocky feldspars of about `big` mm in a
+    matrix of quartz and white feldspar, and black mica threaded along their edges in ragged clots. Sizes, share of black (cover) and contrast at 1, 2.5, 5, 10 and
+    20 mm were fitted to a sharp photograph of Alma Mater's pedestal (Library of Congress, highsm 12463, 1.1 mm a pixel). Colours are linear and as seen on the wall:
+    K = the layer's kMat multiplier. The fine bruising comes from a scan."""
+    mm = T / N; r = np.random.default_rng(seed); at = lambda v, k: v.astype(np.float32)[k]
+    i1, o, n = cells(mm, big, seed + 10, .10); a = at(r.uniform(0, np.pi, n), i1); ex, ey = at(r.uniform(.34, .62, n), i1) * big, at(r.uniform(.26, .48, n), i1) * big; ca, sa = np.cos(a), np.sin(a); q = ((np.abs(o[..., 0] * ca + o[..., 1] * sa) / ex) ** 3 + (np.abs(o[..., 1] * ca - o[..., 0] * sa) / ey) ** 3) ** (1 / 3) + .13 * noise(260, seed + 3, 3, .7)
+    f = np.clip((1 - q) * big * .21 / mm + .5, 0, 1); C1 = at(np.array(feld)[r.choice(len(share), n, p=np.array(share) / sum(share))] * np.exp(r.normal(0, .07, n))[:, None], i1)
+    i2, o, n = cells(mm, big * .42, seed + 20, .22); C2 = at(np.where((r.random(n) < .55)[:, None], np.array(quartz) * np.exp(r.normal(0, .11, n))[:, None], np.array(plag) * np.exp(r.normal(0, .08, n))[:, None]), i2); c = C2 * (1 - f[..., None]) + C1 * f[..., None]
+    i3, o, n = cells(mm, 1.55, seed + 30, .35, 1.55); cnt = np.maximum(np.bincount(i3.ravel(), minlength=n), 1); av = lambda x: np.bincount(i3.ravel(), x.ravel(), minlength=n) / cnt
+    s = av(noise(int(T / 7.5), seed + 31, 2, .8, ax=.62) + .22 * noise(int(T / 70), seed + 32, 3) + .9 * np.exp(-((q - 1) / .22) ** 2) - .5 * f) + r.normal(0, .30, n); t0, t1 = np.quantile(s[cnt > 1], (1 - cover * 1.5, 1 - cover * .35)); m = blurw(at(np.clip((s - t0) / (t1 - t0), 0, 1) ** .8, i3), .62)[..., None]
+    c = np.exp(np.log(c) * (1 - m) + np.log(np.array(bio) * at(np.exp(r.normal(0, .35, n)), i3)[..., None]) * m); m = m[..., 0]
+    g = weave(scanf("acg_granite_005_a", 1200, 100), None, seed + 1, 380)[..., :3] @ LUM; pits = noise(int(T / 4.2), seed + 4, 3, .8); fine = noise(int(T / 1.9), seed + 5, 2, .8)
+    c = c * np.exp(.075 * fine + .05 * pits + .16 * np.clip(g, -.6, .5) + .03 * noise(6, seed + 6, 5, .6))[..., None] / np.array(K); h = .085 * fine + .13 * pits + .06 * noise(int(T / 26), seed + 7, 3) - .22 * m
+    return save(i, name, c, h, rough - .22 * m + .02 * pits - .05 * (1 - f), mm, 0, nk=1., soft=.6, qc=88, qn=80, qh=60)
 def concrete(i, name, T, seed):
     mm = T / N; a = weave(scanf("acg_concrete_040", 1700, 50), None, seed, 420); b = weave(scanf("acg_concrete_031", 2048, 110), None, seed + 1, 900, 1.5); p = weave(scanf("th_plaster_grey_004", 1800, 60), None, seed + 2, 420); g = a[..., :3]; g = np.clip(mono(g, .5), -.45, .22)
     c = np.exp(.75 * g + mono(b[..., :3], .5) * .7 + mono(p[..., :3], .4) * .45); return save(i, name, c, (a[..., 3] * .8 + p[..., 3] * .5 + b[..., 3] * .3) * mm, .80 + .5 * a[..., 4] + .2 * b[..., 4], mm, 0, nk=1., soft=.5, qc=88, qn=82, qh=60)
@@ -197,13 +213,67 @@ def blocks(i, name, src, T, depth, sat, con, even, gain=1., z=4096):
     """a scanned wall as it is, evened"""
     c, H, r = lin(rd(src, "basecolor", N)), integrate(rd(src, "normal", N), N / 5), rd(src, "roughness", N); h = rd(src, "displacement", N); lc = np.log(np.maximum(c, 1e-3)); lc = lc - blurw(lc @ LUM, even)[..., None]; lc = lc - lc.mean((0, 1)); mm = T / N; H = H * mm * gain
     H = H - blurw(H, N / 14); hi = np.percentile(H, 97); return save(i, name, np.exp(mono(lc, sat) * con), np.clip(H - hi, -depth, 0), .85 + .6 * (r - r.mean()), mm, depth, nk=.9, soft=.5, qc=88, qn=84)
+def faces(n, S=512, least=13, gap=1):
+    """the largest upright rectangles that fit inside the single stones of a scanned wall: x, y, w, h in S pixels"""
+    m = cv2.resize(segment(n)[0], (S, S), interpolation=cv2.INTER_AREA); m = cv2.morphologyEx(cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); m = cv2.erode(m, np.ones((2 * gap + 1,) * 2, np.uint8)); out = []
+    while len(out) < 90:
+        up = np.zeros(S, int); best = (0,)
+        for y in range(S):
+            up = np.where(m[y] > 0, up + 1, 0); st = []
+            for x in range(S + 1):
+                v = up[x] if x < S else 0; x0 = x
+                while st and st[-1][1] >= v:
+                    x0, q = st.pop(); w, h = x - x0, min(q, int((x - x0) / 1.1))
+                    if w <= 7 * h and w * h > best[0]: best = (w * h, x0, y - h + 1, w, h)
+                st.append((x0, v))
+        if best[0] == 0 or best[4] < least: break
+        _, x, y, w, h = best; m[y:y + h, x:x + w] = 0; out.append((x, y, w, h))
+    return out
+def rubble(i, name, src, T, bands, seed, depth, joint=13., unit=62.5, mortar=.45, even=.6, spread=.27, gneiss=.2):
+    """park and church walls of Manhattan schist: squared, split-faced stones of every size laid in broken courses with thin raked joints, as measured on the
+    retaining wall of Riverside Park (HAER NY-334): stones 12 to 38 cm high and 25 to 110 cm long, one in five a speckled gneiss. The sheet is `bands` strips that each close on a
+    level bed and at the sides, so the shader can lay them in any order and shift (rubblePick in facade.glsl) and the wall never repeats. Stone faces come out of scans; src maps each
+    to the faces that are free of mortar (none listed: all)."""
+    rg = np.random.default_rng(seed); mm = T / N; R = int(round(T / bands / unit)); U = int(round(T / unit)); lib = []; Z = {}
+    for n in src:
+        c = lin(rd(n, "basecolor", 4096)); H = integrate(rd(n, "normal", 4096), 700); r = rd(n, "roughness", 4096); f = [t for q, t in enumerate(faces(n)) if not src[n] or q in src[n]]; k = 8; print(n, len(f), "faces"); M = np.mean([np.log(c[y * k:(y + h) * k, x * k:(x + w) * k].reshape(-1, 3).mean(0)) for x, y, w, h in f], 0); Z[n] = (c, H, r)
+        lib += [(n, x * k, y * k, w * k, h * k, np.log(c[y * k:(y + h) * k, x * k:(x + w) * k].reshape(-1, 3).mean(0)) - M) for x, y, w, h in f]
+    col = np.zeros((N, N, 3), np.float32); hh = np.full((N, N), -99., np.float32); rr = np.full((N, N), .92, np.float32); al = np.zeros((N, N), np.float32); wob = [noise(int(T / 90), seed + k, 5, .6) for k in (1, 2, 3, 4)]; cnt = 0; used = np.zeros(len(lib)); grit = [noise(int(T / 5), seed + 5, 2, .8), noise(int(T / 11), seed + 6, 3, .7, ax=1.6)]
+    for b in range(bands):
+        G = np.zeros((R, U), bool); V = np.zeros((R, U), bool)             # taken cells; upright joints at their left
+        for row in range(R):
+            for x0 in range(U):
+                if G[row, x0]: continue
+                w = 0
+                while w < 18 and x0 + w < U and not G[row, x0 + w]: w += 1
+                left = R - row; h = int(rg.choice([2, 3, 4, 5, 6], p=[.32, .33, .21, .09, .05])); h = min(h, left); h = left if left - h == 1 else h
+                l = int(np.clip(round(h * rg.uniform(1.5, 4.8)), 4, 18)); l = min(l, w); l = w if w - l < 3 else l
+                h = min(h, max(2, l)); h -= 1 if left - h == 1 and h > 2 else 0
+                if row and l < w: l += next((q for q in (0, 1, -1, 2) if 3 <= l + q <= w and w - l - q != 1 and not V[row - 1, (x0 + l + q) % U]), 0)       # break the joint below
+                while any(G[row + a, (x0 + e) % U] for a in range(h) for e in range(l)): h -= 1
+                for a in range(h): G[row + a, [(x0 + e) % U for e in range(l)]] = True; V[row + a, [x0, (x0 + l) % U]] = True
+                W, Hh = l * unit, h * unit; X, Y = x0 * unit, (b * R + row) * unit; cnt += 1
+                asp = np.array([t[3] / t[4] for t in lib]); size = np.array([t[4] for t in lib]) * 1.; q = np.abs(np.log(asp / (W / Hh))) + .5 * np.maximum(0, np.log(Hh / mm / size)) + 1.1 * used + rg.uniform(0, .5, len(lib)); j = int(np.argmin(q)); used *= .97; used[j] += 1; n, fx, fy, fw, fh, tone = lib[j]; c, H, ro = Z[n]
+                m = 14; u0, v0 = int(X / mm) - m, int(Y / mm) - m; sw, sh = int(W / mm) + 2 * m, int(Hh / mm) + 2 * m; sc = min(1.6, fw / (W / mm), fh / (Hh / mm)); ox, oy = fx + (fw - W / mm * sc) * rg.random(), fy + (fh - Hh / mm * sc) * rg.random(); mir = rg.random() < .5
+                A = np.array([[sc * (-1 if mir else 1), 0, ox + (W / mm * sc if mir else 0) - (-1 if mir else 1) * m * sc], [0, sc, oy - m * sc]]); g = lambda a: cv2.warpAffine(a, A, (sw, sh), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
+                cc, hc, rc = g(c), g(H) * mm / sc * 1.0, g(ro); yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float32); xm, ym = (xx - m) * mm, (yy - m) * mm; I = np.ix_((v0 + np.arange(sh)) % N, (u0 + np.arange(sw)) % N)
+                e = np.minimum(np.minimum(xm + wob[0][I] * 2.2, W - xm + wob[1][I] * 2.2), np.minimum(ym + wob[2][I] * 1.8, Hh - ym + wob[3][I] * 1.8)) - joint / 2; f = np.clip(e / mm / 1.3 + .5, 0, 1); inn = np.clip(e / 30, 0, 1); hc = hc - np.median(hc); hc = np.clip(hc, -7, 7)
+                hc = hc + 5 * (1 - (1 - inn) ** 2.5) - 11 * np.exp(-np.maximum(e, 0) / 3.) + (xm / W - .5) * rg.normal(0, 4) + (ym / Hh - .5) * rg.normal(0, 4) + rg.normal(0, 2.); mu = cc[m:-m, m:-m].reshape(-1, 3).mean(0); d = rg.normal(0, spread); t = tone * even; t = t - (t @ LUM) * .35 + d
+                q = (cc / mu) ** .55; q = q * np.exp(.13 * grit[0][I] - .75 * np.clip(grit[1][I] * 2 - 2.6, 0, 1))[..., None] if rg.random() < gneiss else q; q = q * np.exp(-.10 * np.exp(-np.maximum(e, 0) / 9.))[..., None]; top = f > .5; ff = f[..., None]; col[I] = col[I] * (1 - ff) + q * np.exp(t) * ff; hh[I] = np.where(top, hc, hh[I]); rr[I] = rr[I] * (1 - f) + np.clip(.80 + (rc - rc.mean()) * .6, .5, 1) * f; al[I] = np.maximum(al[I], f)
+    print(name, cnt, "stones in", bands, "bands"); hi = np.percentile(hh[al > .5], 98); g = ratio("acg_concrete_040", N, 30); d = cv2.distanceTransform(np.pad((al < .5).astype(np.uint8), 40, mode="wrap"), cv2.DIST_L2, 5)[40:-40, 40:-40] * mm
+    hm = hi - depth * .80 - 2.5 * np.clip(d / 5, 0, 1) + .8 * wob[0] + 2.2 * noise(300, seed + 9, 2) * .3; h = np.where(al > .5, np.maximum(hh, hm - 1), hm); mc = mortar * np.array([1.0, .97, .90]) * np.clip(1 + (g - 1) * .8, .4, 1.6) * np.exp(.22 * noise(9, seed + 10, 4))[..., None]; f = al[..., None]; c = col * f + mc * (1 - f)
+    mica = blurw((np.random.default_rng(seed + 11).random((N, N)) < .012).astype(np.float32), .55); mica = mica / mica.max() * al; c = c * (1 + .9 * mica)[..., None]; ao = np.clip(1 - .30 * np.clip((blurw(h, 9 / mm) - h) / 9, 0, 1), .55, 1); r = rr - .35 * mica
+    return save(i, name, c * ao[..., None], np.clip(h - hi, -depth, 0), r, mm, depth, nk=.8, soft=.7, qc=88, qn=84)
+KPINK = (.81, .99, 1.42)
 HALLB = ["th_red_brick_003", "acg_bricks_026", "th_brick_004", "th_large_red_bricks", "acg_bricks_059"]
 J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.275, .192, .133), 2.7, 9, 7, 1.)),
      (lay, (1, "brick_red", ["acg_bricks_051", "th_large_red_bricks", "acg_bricks_028", "th_red_brick_003"], (7, 22, 2), (203.5, 58), 10, (.11, .10, .6), (.50, .25, .165), 2.8, 9, 17, .8, .01)),
      (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.31, .285, .24), 2.8, 9, 27, .8, .05)),
      (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_026", "th_church_bricks_003"], (11, 36, 3), (205, 56), 10, (.25, .20, .8), (.255, .168, .114), 3.6, 10, 37, 1., .14, .5)),
-     (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), (granite, (5, "granite", 1100, (.02, 0, -.02), .55, .64, 81, (.78, .90, 1.))), (granite, (6, "granite_pink", 1100, (.12, -.03, -.06), .50, .62, 91, (.80, 1.30, 1.50))),
-     (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (blocks, (21, "schist", "th_rock_wall_008", 3000, 45, .8, .9, 400)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
+     (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), 
+     (granite, (5, "granite", 1100, 81, 10., [(.66, .655, .64), (.67, .62, .585), (.62, .58, .51)], (.45, .45, .10), (.66, .655, .64), (.545, .555, .565), (.055, .055, .052), .042, (.78, .90, 1.), .80)),      # Milford and Mohegan stone: near white, a little rose
+     (granite, (6, "granite_pink", 1100, 91, 14., [(.560, .405, .375), (.600, .470, .435), (.580, .530, .490)], (.50, .32, .18), (.600, .540, .505), (.400, .368, .372), (.045, .042, .044), .070, KPINK, .74)),              # Stony Creek stone: rose feldspar up to 2 cm, smoky quartz, black mica
+     (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (rubble, (21, "schist", {"th_castle_wall_slates": (2, 3, 6, 8, 14, 17, 18, 19, 20, 22, 26, 27), "th_rock_wall_008": (1, 3, 4, 5, 6, 8, 9, 12, 15, 16, 19, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 34, 36, 38, 39, 40, 41, 42, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 72, 73, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 86, 87, 88)}, 3000, 4, 211, 28)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
 def run(j): return j[0](*j[1])
 if __name__ == "__main__":
     SCAN, OUT = sys.argv[1], sys.argv[2]
