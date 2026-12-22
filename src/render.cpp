@@ -181,10 +181,10 @@ void Renderer::shadows(const Camera& cam) {
 // PASSTIME=1: milliseconds spent per pass, printed every 8 frames (glFinish between passes, so only for profiling)
 static void tick(const char* nm) { static const bool on = getenv("PASSTIME") != nullptr; if (!on) return; static std::vector<std::pair<std::string, double>> T; static double last = nowSeconds(); static int n = 0; glFinish(); double t = nowSeconds(); if (nm) { size_t k = 0; while (k < T.size() && T[k].first != nm) k++; if (k == T.size()) T.push_back({nm, 0}); T[k].second += t - last; if (!strcmp(nm, "bloom+post") && ++n % 8 == 0) { for (auto& q : T) { printf("%s %.0f  ", q.first.c_str(), q.second / 8 * 1000); q.second = 0; } printf("ms\n"); } } last = t; }
 // The walk's camera as fitted to its film (tools/light_fit.py). One camera for every light; only the white balance goes with the hour.
-struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f, vignette = .45f, sharp = .12f; vec3 wb{1, 1, 1}; };
+struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f, vignette = .45f, sharp = .04f, fade = .5f; vec3 wb{1, 1, 1}; };
 static Lens lensOf(const Preset& P, int preset, float dusk) {
     Lens L; L.wb = P.grade; if (P.base) L.wb = mix(kPresets[0].grade, P.grade, std::min(1.f, dusk / .35f)); (void)preset;
-    if (const char* e = getenv("LENS")) sscanf(e, "%f,%f,%f,%f,%f,%f", &L.slope, &L.half, &L.shoulder, &L.sat, &L.vignette, &L.sharp); return L;
+    if (const char* e = getenv("LENS")) sscanf(e, "%f,%f,%f,%f,%f,%f,%f", &L.slope, &L.half, &L.shoulder, &L.sat, &L.vignette, &L.sharp, &L.fade); return L;
 }
 // Glare of the lens, as a share of the light at six widths: a tight halo and a faint wide one. The widths are parts of the picture's height, whatever its size in pixels.
 static void glareWeights(int rh, float w[6]) {
@@ -200,7 +200,6 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     F.vp = pj * view; F.invVP = inverse(F.vp); F.curVP = cur; F.prevVP = haveLast ? lastVP : cur; F.view = view; F.proj = proj; F.cam = {cam.p.x, cam.p.y, cam.p.z, accum >= 0 ? 0.f : float(nowSeconds() - t0)}; F.res = {float(rw), float(rh), 1.f / rw, 1.f / rh}; vec3 sd = sunDirOf(P); F.sunDir = {sd.x, sd.y, sd.z, P.disc > 0 ? .0062f : 0}; F.sunCol = {P.sun.x, P.sun.y, P.sun.z, P.sun.x > 0 ? 1.f : 0.f}; for (int k = 0; k < 9; k++) F.sh[k] = {sky.sh[k].x, sky.sh[k].y, sky.sh[k].z, k == 0 ? sky.light.x : k == 1 ? sky.light.y : k == 2 ? sky.light.z : k == 3 ? std::max(0.f, std::log2(sky.w / 2048.f)) : 0};
     F.v0a = {volOrg[0].x, volOrg[0].y, volOrg[0].z, volOn[0] ? 1.f : 0.f}; F.v0b = {volInv[0].x, volInv[0].y, volInv[0].z, 0}; F.v1a = {volOrg[1].x, volOrg[1].y, volOrg[1].z, volOn[1] ? 1.f : 0.f}; F.v1b = {volInv[1].x, volInv[1].y, volInv[1].z, 0}; F.fog = {P.fog, .008f, 20.f, P.disc}; vec3 vertE = sky.sh[0] + P.sun * (.25f / PI); F.fogCol = {vertE.x, vertE.y, vertE.z, 0}; F.misc = {float(frameNo % 4096), P.wet, P.lamps, P.lit}; F.misc2.x = float(P.season); F.misc2.y = overcast() ? 1.f : 0.f; F.misc2.w = dot(vertE, vec3{.3f, .55f, .15f}) * P.interior; F.jit = {j.x, j.y, 0, 0};
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (accum <= 0) { shadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
-    if (getenv("NOFOG")) F.fog.x = 0; if (getenv("NOLAMP")) F.misc.z = 0;
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
     tick("shadows");
     // geometry
@@ -230,7 +229,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h); }
     glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * 1.6f), 0); pass(pLum, fLumA[li ^ 1], 1, 1);
     glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); float gw[6]; glareWeights(rh, gw); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); glUniform2f(pUp.u("uW"), k == 4 ? gw[5] : 1.f, gw[k]); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
-    { Prog& p = pPost; const Lens L = lensOf(P, preset, dusk); glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uGrade"), L.wb.x, L.wb.y, L.wb.z, L.sharp); glUniform4f(p.u("uCurve"), L.slope, L.half, L.shoulder, L.sat); glUniform4f(p.u("uPost"), P.expo + expoBias, 0, L.vignette, .012f); pass(p, outFbo, W, H); }
+    { Prog& p = pPost; const Lens L = lensOf(P, preset, dusk); glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uGrade"), L.wb.x, L.wb.y, L.wb.z, L.sharp); glUniform4f(p.u("uCurve"), L.slope, L.half, L.shoulder, L.sat); glUniform4f(p.u("uPost"), P.expo + expoBias, L.fade, L.vignette, .012f); pass(p, outFbo, W, H); }
     tick("bloom+post");
     lastVP = cur; haveLast = true; frameNo++;
 }
