@@ -1,6 +1,12 @@
 // Rooms behind glass (interior mapping) and distant procedural facades.
 vec4 nrm(vec3 c) { vec4 t = texture(uNrm, c); return vec4(t.a, t.g, t.r, 1.); }   // stored as (rough, ny, rough, nx)
 vec4 nrmG(vec3 c, vec2 gx, vec2 gy) { vec4 t = textureGrad(uNrm, c, gx, gy); return vec4(t.a, t.g, t.r, 1.); }
+// Brickwork (kBond in world.cpp): every brick of a wall takes its face from some other brick of the sheet that sits the same way in the bond.
+vec2 brickPick(vec2 st, vec2 gx, vec2 gy, vec2 bond, out float tone) {
+    tone = 0.; if (bond.x <= 0.) return vec2(0.); float kd = floor(bond.y * .01), C = bond.y - kd * 100., r = floor(st.y * C), x = st.x * bond.x - .5 * mod(r, 2.), c = floor(x), f = x - c, part = kd < 1.5 ? step(.6667, f) : kd > 2.5 && mod(r, 6.) > 4.5 ? step(.5, f) : 0.;
+    vec2 id = vec2(c * 2. + part, r), h = hash22(id + 31.7); float dr = kd > 2.5 ? floor(h.y * C / 6.) * 6. : floor(h.y * C); tone = (hash12(id + 7.3) - .5) * smoothstep(1.2, 3., 1. / (C * max(length(gx), length(gy)) + 1e-6));
+    return vec2((floor(h.x * bond.x) + .5 * mod(dr, 2.)) / bond.x, dr / C);
+}
 vec3 lampTint(float s) { return s < .55 ? vec3(1., .78, .52) : s < .85 ? vec3(1., .9, .74) : vec3(.86, .95, 1.); }
 vec3 interiorRoom(vec2 p, vec2 size, vec3 d, float seed, float lit) {
     float depth = 3.2 + 3.5 * hash11(seed * 7.13 + 1.); d.y = max(d.y, .02);
@@ -27,8 +33,8 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 }
 void shadeCityWall(inout vec3 N, vec3 V, vec3 T, vec3 B, vec2 uv, float dist, vec3 tint, out vec3 alb, out float rough, out vec3 emit, out float ao, out float cls) {
     int st = int(vE.w * 255. + .5), kind = st & 7; bool shops = (st & 8) != 0, party = (st & 16) != 0; vec2 cellM = vec2(vE.x, vE.y) * 255. / 40.; vec2 m = vec2(dot(vP.xy, T.xy), vP.z); emit = vec3(0); ao = 1.; cls = 0.;
-    float layer = kind == 0 ? 1. : kind == 1 ? 2. : kind == 2 ? 4. : kind == 3 ? 3. : kind == 4 ? 23. : kind == 5 ? 25. : kind == 6 ? 0. : 22.; float sc = kind == 3 ? 2.7 : kind == 2 || kind == 5 || kind == 4 ? 3.2 : kind == 7 ? 4.6 : 1.05;
-    vec3 c = texture(uAlb, vec3(m / sc, layer)).rgb; vec4 nt = nrm(vec3(m / sc, layer)); float mv = texture(uAlb, vec3(m * .031, 23.)).g + texture(uAlb, vec3(m * .009 + .3, 23.)).g; alb = c * tint * clamp(1. + (mv / .53 - 1.) * .6, .8, 1.18); rough = nt.b;
+    float layer = kind == 0 ? 1. : kind == 1 ? 2. : kind == 2 ? 4. : kind == 3 ? 3. : kind == 4 ? 23. : kind == 5 ? 25. : kind == 6 ? 0. : 22.; vec2 st = m * texelFetch(uMat, ivec2(1, int(layer)), 0).x, gx = dFdx(st), gy = dFdy(st); float tone; st += brickPick(st, gx, gy, texelFetch(uMat, ivec2(2, int(layer)), 0).zw, tone);
+    vec3 c = textureGrad(uAlb, vec3(st, layer), gx, gy).rgb * (1. + tone * .26); vec4 nt = nrmG(vec3(st, layer), gx, gy); float mv = texture(uAlb, vec3(m * .031, 23.)).g + texture(uAlb, vec3(m * .009 + .3, 23.)).g; alb = c * tint * clamp(1. + (mv / .53 - 1.) * .6, .8, 1.18); rough = nt.b;
     vec3 gN = N; vec2 nn = nt.xy * 2. - 1.; N = normalize(N + T * nn.x + B * nn.y); if (party) return;
     vec2 cell = floor(uv), f = uv - cell; vec2 fw = fwidth(uv); float bseed = floor(tint.r * 917. + tint.g * 311.); bool gf = cell.y < .5; vec2 half2 = vec2(.5 * min(1.25 / cellM.x, .62), .5 * min(1.75 / cellM.y, .66)); vec2 ctr = vec2(.5, .53);
     if (gf && shops) { half2 = vec2(.45, .36); ctr = vec2(.5, .40); }
