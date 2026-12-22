@@ -21,14 +21,15 @@ def lerp(x, xs, ys):
     return ys[-1]
 
 # ---- elevations -------------------------------------------------------------
-Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7
+Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.24
 def z_walk(x, y):   return lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
 def z_south(x, y):  return lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93])
 def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
     return max(45.6, base)
-def z_plaza(x, y):  return Z_PLAZA
-def z_slope(x, y):  return lerp(y, [-68, -61, -50], [43.3, 43.5, 46.2])
+def z_plaza(x, y):  return Z_PLAZA + .0156 * (y + 84.2)       # drains toward College Walk: 43.15 at the head of the steps, 43.5 at the foot of the great stair (seconds 204 and 210)
+def z_land(x, y):   return Z_LAND            # the broad landing half way up the great stair, where Alma Mater sits
+def z_slope(x, y):  return lerp(y, [-68, -60.5, -50], [43.42, 43.55, 44.0])     # the sunken lawns
 def z_furnald(x, y):return 39.6
 def z_hamilton(x, y): return lerp(y, [-215, -190, -145], [39.5, 39.6, 40.7])
 def z_north(x, y):  return Z_NORTH
@@ -52,7 +53,7 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)])
+UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5))
 add("brick", "upper", UPPER)
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
@@ -72,25 +73,25 @@ for y0, y1 in ((-101.5, -94.5), (-115, -108)):
     add("lawn", "walk", R(-42.3, y0, -5.3, y1)); add("lawn", "walk", R(4.3, y0, 41.2, y1))
 
 # ---- Low Plaza --------------------------------------------------------------
-FOUNT = Point(-23.6, -70.6)
-add("granite", "plaza", R(-22.8, -81, 21.8, -61.5))
-for cx in (-18.6, -9.45, -0.5, 8.45, 17.6):
-    for cy in (-65.8, -76.2):
-        for h, m in ((4.05, "brick"), (3.0, "limestone"), (2.4, "brick"), (1.45, "limestone"), (0.95, "pinkgranite")):
-            g = R(cx - h, cy - h, cx + h, cy + h)
+FOUNT = Point(-23.75, -71.25)                                                    # everything here measured in the leaf-off aerial: ten squares of nested frames, 9.16 m apart
+add("limestone", "plaza", R(-23.0, -81.4, 22.0, -61.7))
+for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
+    for cy in (-66.25, -76.35):
+        for hx, hy, m in ((3.88, 4.35, "brick"), (2.72, 3.22, "limestone"), (1.85, 2.30, "brick"), (1.12, 1.62, "limestone")):
+            g = R(cx - hx, cy - hy, cx + hx, cy + hy)
             if abs(cx) > 15:
                 f = FOUNT if cx < 0 else mir(FOUNT)
-                g = g.difference(f.buffer(4.3 + (4.05 - h), 32))
+                g = g.difference(f.buffer(4.35 + (3.88 - hx), 32))
             add(m, "plaza", g)
 W = []
-add("lawn", "slope", unary_union([R(-49.8, -61, -21.9, -50), R(-49.8, -68, -41.6, -61)]), True)
-ring = FOUNT.buffer(5.0, 32)
-for q in (R(-38.6, -69, -32.8, -61.6), R(-31.2, -69, -23.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -23.0, -73)):
+add("lawn", "slope", unary_union([R(-50.0, -60.5, -22.0, -50), R(-50.0, -68.7, -41.6, -60.5)]).difference(Point(-39.3, -62.9).buffer(2.4, 16)), True)
+ring = FOUNT.buffer(4.35, 32)
+for q in (R(-38.6, -69, -32.8, -61.6), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
     add("lawn", "plaza", q.difference(ring), True)
 add("lawn", "plaza", R(-49.7, -81.3, -42, -73.9), True)
 add("brick", "plaza", R(-41, -69.9, -28.6, -69.1), True); add("brick", "plaza", R(-41, -72.9, -28.6, -72.1), True)
-add("brick", "plaza", ring.difference(FOUNT.buffer(4.2, 32)).difference(R(-22.8, -90, 21.8, -60)), True)
-add("pinkgranite", "plaza", FOUNT.buffer(4.2, 32), True)
+add("brick", "plaza", FOUNT.buffer(4.35, 32).difference(R(-23.0, -90, 22.0, -60)), True)
+add("limestone", "plaza", FOUNT.buffer(3.4, 32), True)
 
 # ---- upper campus: beds and lawns around Low --------------------------------
 def bed(*r, m="ivy", both=False): add(m, "upper", R(*r), both)
@@ -173,7 +174,7 @@ for y0, y1 in ((-133.3, -131.6), (-161.0, -159.2)): add("concrete", "south", R(-
 add("hex", "south", R(-9.3, -204, 8.3, -190))
 add("limestone", "south", R(-4.95, -190.5, 3.85, -130.0)); add("lawn", "south", R(-4.65, -190.2, 3.55, -130.35)); add("limestone", "south", R(-9.4, -130.35, 8.4, -130.0))
 for a, b in ((-131.6, -130.0), (-159.2, -133.3), (-201.8, -161.0)): add("limestone", "south", R(-9.5, a, -9.2, b)); add("limestone", "south", R(8.2, a, 8.5, b))
-add("granite", "upper", R(-21.8, -49.3, 20.8, -48.4))                                          # landing right behind the top step of the plaza stairs
+add("limestone", "land", R(-22.0, -57.0, 21.0, -54.2)); add("limestone", "upper", R(-22.0, -48.4, 21.0, -48.05))                                          # landing right behind the top step of the plaza stairs
 add("limestone", "south", R(-3.0, -126.75, 2.1, -125.65))                                     # inscribed slab
 add("lawn", "south", R(-44.6, -203.8, -10.6, -127.9)); add("lawn", "south", R(9.6, -203.8, 43.2, -127.9))
 add("granite", "south", R(-41, -210.5, 40, -201.8)); add("concrete", "south", R(-24.8, -206.5, 23.6, -201.8))
@@ -198,10 +199,11 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
-stair((-21.8, -61.5, 20.8, -49.2), "N", Z_PLAZA, 46.52, "limestone")
-stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO)
+stair((-20.8, -61.7, 19.8, -56.82), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (measured in seconds 254 and 264)
+stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone")
 stair((-54.4, -88.6, -51.2, -75.6), "N", "walk", 46.3, both=True)
+stair((-50.1, -73.0, -41.6, -69.0), "W", 43.38, 46.6, "brick", both=True)                    # brick stairs from the plaza lawns to the terraces beside Dodge and Kent
 stair((-49, -123.6, -43.2, -120.2), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
 stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 78.4, 36.4), "N", 46.1, 46.85, "brick"); stair((91.6, 35.9, 93.3, 43.3), "W", 46.1, 46.85, "brick")
@@ -214,10 +216,6 @@ WALLS = []
 def wall(pts, t, h, mat="granite", base=None, both=False, cap=0.12):
     WALLS.append(dict(p=pts, t=t, h=h, mat=mat, cap=cap))
     if both: WALLS.append(dict(p=[[2 * XC - x, y] for x, y in pts], t=t, h=h, mat=mat, cap=cap))
-wall([[-51, -68.6], [-51, -48.9], [-21.8, -48.9]], .7, .55, both=True)
-wall([[-21.8, -61.6], [-21.8, -48.9]], .9, .5, both=True)
-wall([[-51, -68.6], [-41.2, -68.6]], .5, .4, both=True)
-wall([[-51, -84], [-51, -73]], .6, .7, both=True)
 wall([[-42.4, -120.4], [-23.4, -120.4]], .5, .55); wall([[21.6, -120.4], [41.4, -120.4]], .5, .55)
 wall([[-16.6, -43], [-16.6, -31.6]], 1.5, 1.3, both=True)
 wall([[-42.4, -202], [-25, -202]], .5, .9); wall([[24, -202], [41, -202]], .5, .9)
@@ -263,8 +261,8 @@ P = []      # kind, x, y, heading (deg, 0 = facing -Y / south), zone
 def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
-pt("alma_mater", XC, -53.0); pt("sundial", -.65, -120.7); pt("curl", XC, 52.3); pt("lion", -48.6, 61.4, 0)
-pt("fountain", -23.6, -70.6, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.8, -146.6, 0)
+pt("alma_mater", XC, -53.4); pt("sundial", -.65, -120.7); pt("curl", XC, 52.3); pt("lion", -48.6, 61.4, 0)
+pt("fountain", -23.75, -71.25, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.8, -146.6, 0)
 pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.1, -39.9, 90);
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
@@ -291,6 +289,9 @@ for x, y in ((88, -165), (88, -172), (90, -212), (90, -220), (-88, -158), (-88, 
     pt("cafetable", x, y)
 for x, y in ((-49.6, -121), (47.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-64, 168), (-46, 136), (45, 88), (-49.2, -146), (48.6, -146), (-49.2, -192), (47.8, -192), (-96.5, -144), (96, -143), (103, 14), (-101, 15.4), (-38, 74)):
     pt("trash", x, y)
+for x in (-24.0, 23.0):                                                                            # rows of three at the lawn corners of Low Plaza (seconds 200 to 208, and the aerial)
+    for y in (-78.0, -64.2):
+        for k in (-.82, 0, .82): pt("trash", x, y + k, 90)
 # low box between the benches of the middle walks, under burlap on the day of the tour
 for x in (-10.95, 9.95):
     for i in range(31):
@@ -322,5 +323,5 @@ TREES += [(66.5, -149.3, 40, "London Planetree"), (82.4, -158.6, 22, "American E
           (-86.3, -165.7, 22, "American Elm"), (-86.6, -185.6, 26, "Spreading Elm"), (-87.7, -154.6, 15, "Japanese Maple"), (-57.5, -183, 17, "Copper Beech"), (-57, -152.5, 16, "Copper Beech"), (-73, -151.4, 9, "Yoshino Cherry"), (-72.5, -185, 9, "Yoshino Cherry")]
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
 TREES += [(-54.6, 163, 13, "Yoshino Cherry"), (-54.4, 154.6, 11, "Yoshino Cherry"), (-46, 162.4, 13, "Yoshino Cherry"), (-46.2, 154.4, 12, "Yoshino Cherry"), (-50.2, 158.6, 11, "Yoshino Cherry"), (-46, 143, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-60.2, 125.4, 11, "Crabapple"), (-61, 130.4, 12, "Crabapple")]
-# evergreens: x, y, height, kind (without a kind a loose cone). The clipped yews at the foot of Low's steps, the big hollies by the statues of Hamilton and Jefferson, a pair at John Jay's archway (frame 1504)
-CONIFERS = [(22.7, -52.2, 3.0, "yew"), (-22.9, -52.6, 3.2, "yew"), (75.2, -147, 4.9, "holly"), (-76.2, -146.7, 5.0, "holly"), (-96.2, -146.6, 4.7, "holly"), (100.4, -188.4, 4.4, "holly"), (99.5, -194.2, 4.3, "holly"), (-98, -156, 4), (-68, -6, 5), (-37, -45.5, 2.2, "yew"), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3)]      # the last: the dark spruce in the corner of Buell (916 to 920)
+# evergreens: x, y, height, kind (without a kind a loose cone). The big hollies by the statues of Hamilton and Jefferson, a pair at John Jay's archway (frame 1504)
+CONIFERS = [(75.2, -147, 4.9, "holly"), (-76.2, -146.7, 5.0, "holly"), (-96.2, -146.6, 4.7, "holly"), (100.4, -188.4, 4.4, "holly"), (99.5, -194.2, 4.3, "holly"), (-98, -156, 4), (-68, -6, 5), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3)]      # the last: the dark spruce in the corner of Buell (916 to 920)
