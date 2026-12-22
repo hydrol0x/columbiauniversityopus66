@@ -3,7 +3,8 @@ The front is laid out in a 2-D sheet of units ("u", 1u = 3.1 mm, x 603 = centre 
 view; volumes give the depth, then ridges, valleys and undercuts of the drapery are drawn as strokes on that sheet and pressed into the volume."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figurelib import *
-U = .0031; DARK = (150, 154, 148)                      # brown-black patina
+U = .0031; DARK = (74, 100, 168)                      # brown-black patina
+SIZE = .65  # modelled large; the bronze plinth is 1.70 m wide (published size, the 1923 photograph with people beside it, and the footage agree)
 def P(x, y, d): return ((x - 603) * U, d, (1075 - y) * U)
 X0 = (589 - 603) * U
 def stroke(D, pts, w, h, mode="r", sharp=1.6):
@@ -154,16 +155,19 @@ def furniture(b, lod):
 def pedestal(b, lod):
     """bronze plinth, veined marble slab with faint letters, granite block on a wider step. z=0 is the plinth top. Returns depth below 0"""
     g = mat("GRANITE"); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", DARK); e = .012; b.mat(br); b.rect([(0, -.105), (.0, -.03), (-.02, -.018), (-.02, 0)], 1.31, 1.15); z = -.105
-    b.mat(mb); b.rect([(0, z - .44), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - .44, z, lod); z -= .44; b.mat(g); b.rect([(0, z - .89), (0, z - e), (-e, z)], 1.555, 1.40); z -= .89; b.rect([(0, z - .39), (0, z - e), (-e, z)], 2.15, 1.80); bot = z - .39
+    b.mat(mb); b.rect([(0, z - .44), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - .44, z, lod); z -= .44; b.mat(g); b.rect([(0, z - 1.30), (0, z - e), (-e, z)], 1.555, 1.40); z -= 1.30; b.rect([(0, z - .60), (0, z - e), (-e, z)], 2.30, 1.80); bot = z - .60
+    for s in (1, -1):                                                                                                       # sloping shoulders either side of the block
+        P0, P1, P2 = [[V(s * x, y, zz) for y in (-1.33, 1.33)] for x, zz in ((1.54, z), (2.02, z), (1.54, z + .80))]
+        b.grid(A([P1, P2]), flip=s < 0); b.ngon(A([P0[0], P1[0], P2[0]]), flip=s < 0); b.ngon(A([P0[1], P1[1], P2[1]]), flip=s > 0)
     if lod < 2:
         zc = -.105 - .44; b.mat(mat("GRANITE", (150, 146, 140)))
-        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - .89), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
+        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - 1.30), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
         b.mat(mat("BRONZE", (120, 128, 118))); b.text("ALMA MATER", .30, (0, -1.40, zc - .60), .022, 1.10, dims=(1.98, .235), light=True, res=2)
         if lod == 0:
             b.mat(mat("BRONZE", (120, 150, 130)))
             for i, (t, w) in enumerate([("IN MEMORY OF", .82), ("ROBERT GOELET", .95), ("CLASS OF 1860", .82)]): b.text(t, .08, (0, -1.20, -.105 - .10 - .115 * i), .0065, 1.1, dims=(w * .92, .058), light=True, res=2)
     return -bot
-MARBLE_TINT = (122, 114, 106)
+MARBLE_TINT = (112, 95, 98)
 OFF = [.0014]
 def veins(b, hx, hy, z0, z1, lod):
     """white and grey-green branching veins laid 2 mm proud of the slab's four faces and top edge band"""
@@ -207,7 +211,7 @@ def build(parts="all"):
     if parts == "all":
         import mathutils
         for l in out:
-            for o in l: o.data.transform(mathutils.Matrix.Translation((0, 0, Zp)))
+            for o in l: o.data.transform(mathutils.Matrix.Scale(SIZE, 4) @ mathutils.Matrix.Translation((0, 0, Zp)))
         print("INFO pedestal height", Zp)
     return out
 if __name__ == "__main__":
