@@ -37,6 +37,11 @@ h96_boss
 h96_crestF
 h96_crestB
 h96_crestC
+lw_key
+lw_cart
+lw_col
+lw_fence
+lw_gate
 low_column
 low_egg
 low_leaf

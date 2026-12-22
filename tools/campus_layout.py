@@ -32,6 +32,8 @@ def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
     t = min(1, max(0, (y - 56) / 8))          # north of the walk behind Low the paving follows the 2017 lidar
     return max(45.6, base + (lerp(abs(x), [22, 40], [46.47, 46.25]) - base) * t)
+def z_earlw(x, y):  return lerp(x, [-118.4, -114.4, -110, -104.4], [41.35, 41.85, 43.0, 45.05])   # lawn and path climbing from Broadway to Earl Hall
+def z_earlt(x, y):  return lerp(x, [-104.4, -101.8], [45.5, max(45.76, z_upper(x, y))])   # the walk before its west door
 def z_plaza(x, y):  return Z_PLAZA + .0156 * (y + 84.2)       # drains toward College Walk: 43.15 at the head of the steps, 43.5 at the foot of the great stair (seconds 204 and 210)
 def z_land(x, y):   return Z_LAND            # the broad landing half way up the great stair, where Alma Mater sits
 def z_slope(x, y):  return lerp(y, [-68, -60.5, -50], [43.42, 43.55, 44.0])     # the sunken lawns
@@ -83,6 +85,7 @@ UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R
 BRICKWALK = R(-140, -120, -116.6, -62.2)          # Broadway's pavement by the gate is red brick up to the north end of that wall
 add("brick", "upper", UPPER)
 add("brick", "upper", R(-55.04, -73, -51, -70.6)); add("brick", "upper", R(-116.6, -71.7, -51, -70.6))      # landing of the plaza stair, and up to Dodge's north wall
+PAVE = unary_union([R(-119.4, -61.9, -117.0, -17.2), R(-119.4, -17.2, -117.0, -14.45), R(-119.4, -14.45, -118.35, 17.8)])   # Broadway's pavement reaches Lewisohn's base and the fence before Earl
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
@@ -140,10 +143,10 @@ add("lawn", "upper", R(-13.5, 43.5, 13.0, 60)); add("ivy", "upper", Polygon([(-.
 # west upper quad
 add("lawn", "upper", R(-84.7, 17.4, -44.4, 39.6)); add("lawn", "upper", R(-85, 41.2, -44.4, 58.2)); add("lawn", "upper", R(-85, 58, -53.6, 63))
 add("concrete", "upper", R(-85, 39.6, -44.4, 41.2)); add("concrete", "upper", R(-100, 14.6, -44, 16.6)); add("concrete", "upper", R(-88, -15.6, -44, -14.2))
-bed(-99, 45, -87.4, 63.2); bed(-99, 18.5, -87.6, 37); bed(-99.5, -42, -88.4, -16.5); bed(-100, -62, -86.4, -45, m="mulch")
+bed(-99, 45, -87.4, 63.2); bed(-99, 18.5, -87.6, 37); bed(-99.5, -35.6, -88.4, -16.5); bed(-100, -62, -86.4, -43.4, m="mulch")
 add("gravel", "upper", R(-84.5, -42, -45, -16.5)); add("gravel", "upper", R(-84.5, -59.6, -56.4, -44.6))
 bed(-50.5, -42.2, -44.8, -16.8)
-add("lawn", "upper", R(-117.5, 1.5, -102, 14)); add("lawn", "upper", R(-117.5, -15.5, -104, -2)); add("lawn", "upper", R(-96, -13.5, -76.5, -8.5))
+add("lawn", "earlw", R(-118.4, -14.4, -104.4, 17.8)); add("concrete", "earlw", R(-118.4, -.75, -114.4, 2.15)); add("brick", "earlt", R(-104.4, -16.9, -101.8, 17.8)); add("concrete", "earlt", R(-104.4, -8.6, -101.8, 10.2)); add("concrete", "upper", R(-101.8, -8.6, -99.4, 10.2)); add("lawn", "upper", R(-96, -13.5, -76.5, -8.5))
 bed(-75, -13.4, -57, -6); bed(-75, 6.5, -57, 13.6)
 for x in (-94, -80, -73.6, -55, -99.7): add("granite", "upper", R(x - .55, 63.4, x + .55, 74))
 # east upper quad
@@ -296,6 +299,7 @@ stair((-53.9, 99.0, -48.9, 106.4), "S", "dodge", 46.2, "concrete")
 stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
 stair((-27.2, 150.0, -26.2, 156.3), "E", "north", "cepsr", "limestone"); stair((27.4, 149.6, 27.9, 156.3), "W", "eland", "cepsr", "limestone"); stair((31.1, 146.6, 32.0, 156.3), "W", "eng", "eland", "limestone")
 stair((-4.4, -201.95, 4.95, -200.6), "S", "south", "butler", "limestone")
+stair((-114.4, -.75, -110.9, 2.15), "E", 41.85, 43.3); stair((-110.9, -.75, -109.8, 2.15), "E", 43.3, 43.3); stair((-109.8, -.75, -104.4, 2.15), "E", 43.3, 45.5)   # from the Broadway gate to Earl Hall
 
 # ---- low walls: polyline, thickness, height above the higher side ------------
 WALLS = []
