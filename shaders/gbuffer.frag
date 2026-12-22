@@ -47,9 +47,9 @@ void main() {
         if ((flags & 1) != 0) {                             // large-scale weathering
             vec2 q = abs(gN.z) > .72 ? vP.xy : vec2(dot(vP.xy, T.xy), vP.z); float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * .45, .82, 1.15); if (abs(gN.z) < .5) { float st2 = vnoise(vec2(q.x * 1.7, q.y * .06)) * .65 + vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)) * .35; alb *= .84 + .30 * st2; }
 #ifndef INST
-            if (vE.w > 0. && abs(gN.z) < .5) {               // ashlar: running-bond joints and block-to-block tone
+            if (vE.w > 0. && abs(gN.z) < .5) {               // ashlar: running-bond joints and block-to-block tone, fainter where a wall sets the first attribute below 128
                 float ch = vE.w * 2.55, y = q.y / ch - vE.y, row = floor(y); float L = ch * mix(1.7, 2.5, hash11(row * 1.7 + 3.)); float x = q.x / L + .5 * mod(row, 2.) + .13 * hash11(row * 3.1); vec2 id = vec2(floor(x), row); float h1 = hash12(id + 17.); vec2 d = vec2(min(fract(x), 1. - fract(x)) * L, min(fract(y), 1. - fract(y)) * ch), fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4; vec2 jw = vec2(.0045);
-                vec2 cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float j = max(cov.x, cov.y); alb *= mix(vec3(1.), mix(vec3(.90, .885, .86), vec3(1.09, 1.10, 1.115), h1), .9); alb *= 1. - .55 * j; rough = min(1., rough + .1 * j); vec2 nd = vec2(sign(fract(x) - .5), sign(fract(y) - .5)) * smoothstep(.012, .004, d) * step(fw, vec2(.012)); N = normalize(N + (T * nd.x + B * nd.y) * .35);
+                vec2 cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float js = min(1., vE.x * 1.992), j = max(cov.x, cov.y) * js; alb *= mix(vec3(1.), mix(vec3(.90, .885, .86), vec3(1.09, 1.10, 1.115), h1), .9 * js); alb *= 1. - .55 * j; rough = min(1., rough + .1 * j); vec2 nd = vec2(sign(fract(x) - .5), sign(fract(y) - .5)) * smoothstep(.012, .004, d) * step(fw, vec2(.012)); N = normalize(N + (T * nd.x + B * nd.y) * .35);
             }
 #endif
         }
