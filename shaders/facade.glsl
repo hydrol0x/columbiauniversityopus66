@@ -50,6 +50,7 @@ vec3 roomBehind(vec3 o, vec3 d, vec3 S, float seed, int kind, float sill, vec3 l
             if (kind == 2) { float y = fract(h.y / 3.7) * 3.7 - 1.85; c *= mix(1., .55 + .9 * smoothstep(-.35, .35, y), cov(y, .33, e)) * (1. - .5 * cov(fract(h.x / 2.7 + .4) * 2.7 - 1.35, .06, e)); }      // ducts and pipes
         } else { c = wall * .92; L = (.50 + .55 * smoothstep(.1, .85, h.z / S.z)) * (dk - .30 * exp(-ey * 2.5)); if (kind == 0 && r3 > .3) c = mix(c, mix(vec3(.10, .13, .20), vec3(.45, .30, .14), r5), cov(h.y - 1.9, .32, e) * cov(h.z - 1.6, .42, e)); }
     }
+    if (kind == 3) L *= .45 + 1.1 * vnoise(vec2(h.x * .33 + seed, h.y * .4 + h.z * .15));      // pools of light
     if (hang && d.z * (zl - o.z) > 0.) { float s = (zl - o.z) / d.z; if (s < t) {      // broken rows of tubes hung below the ceiling
         vec2 g = (vec2(o.x, 0.) + d.xy * s) / gp + vec2(r1, .35), k = floor(g), q = (g - k - .5) * gp; if (swap) q = q.yx; float on = step(hash12(k + seed), .86); if (kind == 1) { q.x = 0.; on = 1.; } if (kind == 2) on *= .7; float ew = px * (dist + s) * max(1., length(d.xy) / ad.z * .5); glow += lamp * cov(q.x, swap ? .62 : 1.15, ew) * cov(q.y, .055, ew) * on * 1.25; } }
     vec3 day = INTERIOR * (.045 * exp(-h.y * .5) * (h.z > S.z - .02 ? .5 : 1.) + .025) * dayTint(); return c * (day + lamp * .024 * L) + glow;
@@ -81,7 +82,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #ifdef INST
     if (vI.w > .5) { rs = floor(vI.w / 65536.) + float(kind) * 7. + floor(vP.z / 40.); lit = .95 * glare; }
 #endif
-    if (mat == CURTAIN) lit *= .35; vec3 lamp = (kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1., .82, .56) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
+    if (mat == CURTAIN) lit *= .35; vec3 lamp = (kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1.15, .80, .46) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
 #ifdef INST
     int coat = int(vE.w * 255. + .5); bool dim = coat == 17 || (vE.w > .2 && vE.w < .3); if (dim) lamp = vec3(0); room = coat != 14 && (vE.w < .1 || dim);      // 14-19: the blue coated glass of the Northwest Corner Building, before a plain colour (shade, ceiling), an unlit room, any room
 #endif
@@ -104,9 +105,9 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (vE.w > .1 && vE.w < .2) c = vec3(.37, .50, .60) * INTERIOR * .30;      // sash with its shade drawn
     if (coat == 14) c = vIC.rgb * vIC.rgb * INTERIOR * .75;
     if (vE.w > .3) { int k = vE.w > .7 ? 0 : vE.w > .5 ? 1 : 2; c = hallRoom(vec2(0., vL.z + vI.y + .9), k == 0 ? max(2. * vI.y, 3.5) + 1.9 : 5.2, k == 0 ? m.x : vL.x, d, k); }
-    if (big) pass = vec3(.70, .83, .76);
+    if (big) pass = vec3(.80, .79, .73);
 #endif
-    if (mat == CURTAIN) pass = vec3(.36, .60, .60); if (mat == LITROOM) pass = vec3(.76, .86, .80);      // thick panes are green
+    if (mat == CURTAIN) pass = vec3(.36, .60, .60); if (mat == LITROOM) pass = kind == 3 ? vec3(.92, .84, .74) : vec3(.84, .80, .72);      // thick panes are green
     alb = mat == CURTAIN ? vec3(.060, .095, .100) : vec3(.078, .077, .071); rough = .05;      // used as the mirror colour at right angles: a pane reflects from both faces
     float F = .08 + .92 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * pass;
 #ifdef INST
