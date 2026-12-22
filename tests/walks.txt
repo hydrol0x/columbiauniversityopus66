@@ -32,6 +32,7 @@ john_jay_dining      59 -230 270 8 0 7.2
 math_porch           -90 40.58 180 12 0 9.6
 math_broadway        -121 0 90 45 0 85.3
 earl_west_steps      -102.8 .7 180 14 0 15.2
+earl_east_steps      -56.8 .3 180 10 0 11.7
 lerner_passage       -58 -192.3 180 25 0 47.3
 lerner_handrail      -85 -193.5 270 6 0 1.4
 furnald_steps        -96.6 -190.4 135 14 0 13.7
