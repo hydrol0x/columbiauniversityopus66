@@ -1,10 +1,10 @@
-// What window panes mirror, added over the lit picture: every reflected ray is followed through the 1 m map of mirror.cpp (roof heights, wall colours, bare crowns); what is on screen comes from the screen.
+// What window panes and car paint mirror, added over the lit picture: every reflected ray is followed through the 1 m map of mirror.cpp (roof heights, wall colours, bare crowns); what is on screen comes from the screen.
 in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uDepth, uG0, uG1, uSSR, uHgt, uWall, uRoof; uniform vec4 uMap;
 #include "gi.glsl"
 float roofZ(vec2 p) { return textureLod(uHgt, (p - uMap.xy) * uMap.zw, 0.).r; }
 void main() {
     vec4 g1 = texelFetch(uG1, ivec2(gl_FragCoord.xy), 0); if (g1.w < .9 || g1.z > .1) discard; float d = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; if (d >= 1.) discard;
-    vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy), 0); vec3 P = worldPos(vUV, d), N = octDec(g1.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float nv = sat(dot(N, V)); vec3 f0 = max(g0.rgb * g0.rgb, vec3(.045)); vec3 F = f0 + (1. - f0) * pow(1. - nv, 5.);
+    vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy), 0); vec3 P = worldPos(vUV, d), N = octDec(g1.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float nv = sat(dot(N, V)); vec3 f0 = g1.z > .066 ? vec3(.045) : max(g0.rgb * g0.rgb, vec3(.045)); vec3 F = f0 + (1. - f0) * pow(1. - nv, 5.);
     vec3 R = reflect(-V, N); float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh; vec3 col; float t = .35, tp = 0., tau = 0.; bool hit = false, out_ = false; vec2 q = P.xy + N.xy * .7; float z = P.z, tb = 0.;
     for (int i = 0; i < 44; i++) {
         tp = t; t += max(.8, t * .115); vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;

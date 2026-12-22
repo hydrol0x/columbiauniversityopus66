@@ -29,7 +29,7 @@ static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.ci
 static void buildCollision(App& a) {
     std::vector<vec3> v; auto keep = [](vec3 p) { return std::fabs(p.x) < 640 && std::fabs(p.y) < 760; }; auto& m = a.w.st;
     for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || !keep(p.p) || p.p.z > 120) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); }
-    for (size_t k = 0; k < a.w.protos.size(); k++) if (a.w.protos[k].collide) { auto& P = a.w.protos[k]; const Mesh& g = P.lod[P.nlod > 1 ? 1 : 0]; for (auto& in : a.w.inst[k]) if (keep(in.p)) for (uint32_t i : g.i) { if (P.tree) { const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); } }
+    for (size_t k = 0; k < a.w.protos.size(); k++) if (a.w.protos[k].collide) { auto& P = a.w.protos[k]; const Mesh& g = P.lod[P.nlod > 1 ? 1 : 0]; for (auto& in : a.w.inst[k]) if (keep(in.p) && !(P.vehicle && (in.ex[0] & 12))) for (uint32_t i : g.i) { if (P.tree) { const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); } }
     v.insert(v.end(), a.w.colTri.begin(), a.w.colTri.end()); a.col.build(v, {});
 }
 // ---- walking ------------------------------------------------------------------------
