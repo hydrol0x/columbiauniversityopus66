@@ -83,9 +83,12 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
     if (mat == CURTAIN) lit *= .35; vec3 lamp = (kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1., .82, .56) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
 #ifdef INST
-    if (vE.w > .2 && vE.w < .3) lamp = vec3(0); room = vE.w < .1 || vE.w > .2;
+    int coat = int(vE.w * 255. + .5); bool dim = coat == 17 || (vE.w > .2 && vE.w < .3); if (dim) lamp = vec3(0); room = coat != 14 && (vE.w < .1 || dim);      // 14-19: the blue coated glass of the Northwest Corner Building, before a plain colour (shade, ceiling), an unlit room, any room
 #endif
     vec3 c = room ? roomBehind(o, d, S, rs, kind, sill, lamp, dist) : vec3(0); float b = hash11(seed * 2.17), px = dist * 1.1 / uRes.y; vec3 sky = INTERIOR * dayTint();
+#ifdef INST
+    if (dim) b = .8;      // and bare
+#endif
     if (b < blindP) {                                                     // a blind hangs a hand behind the glass: slats, or a roller shade with a bar in its hem; seldom quite level
         float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); vec2 q = lp + clamp(d.xz / d.y, vec2(-2.), vec2(2.)) * .05 / ps; float z = (q.y - (1. - cover) + (q.x - .5) * .05 * (r7 - .5)) * ps.y, in_ = cover > .99 ? 1. : sat(z / px + .5);
         if (in_ > 0.) { vec3 bc = mix(vec3(.50, .47, .40), vec3(.56, .57, .56), r8); float sh = .80 + .20 * smoothstep(0., .5, (1. - q.y) * ps.y), open = 0.;
@@ -99,6 +102,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     vec3 pass = vec3(.86);
 #ifdef INST
     if (vE.w > .1 && vE.w < .2) c = vec3(.37, .50, .60) * INTERIOR * .30;      // sash with its shade drawn
+    if (coat == 14) c = vIC.rgb * vIC.rgb * INTERIOR * .75;
     if (vE.w > .3) { int k = vE.w > .7 ? 0 : vE.w > .5 ? 1 : 2; c = hallRoom(vec2(0., vL.z + vI.y + .9), k == 0 ? max(2. * vI.y, 3.5) + 1.9 : 5.2, k == 0 ? m.x : vL.x, d, k); }
     if (big) pass = vec3(.70, .83, .76);
 #endif
@@ -106,6 +110,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     alb = mat == CURTAIN ? vec3(.060, .095, .100) : vec3(.078, .077, .071); rough = .05;      // used as the mirror colour at right angles: a pane reflects from both faces
     float F = .08 + .92 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * pass;
 #ifdef INST
+    if (coat > 13 && coat < 20) alb = vec3(.030, .055, .066);
     if (dist < 30. && vE.w < .3) { vec2 e = (.5 - abs(lp - .5)) * ps; float dirt = (.10 * exp(-min(e.x, lp.y * ps.y) * 28.) + .05 * exp(-lp.y * ps.y * 5.)) * (.4 + 1.2 * vnoise(vL.xz * 11. + seed)) + .012 * vnoise(vec2(vL.x * 23. + seed, vL.z * 1.3)); dirt *= sat(1.5 - dist / 20.); emit = mix(emit, vec3(.30, .29, .27) * sky * .5, dirt); alb *= 1. - dirt; }      // rain leaves its dust along the edges
 #endif
 }
