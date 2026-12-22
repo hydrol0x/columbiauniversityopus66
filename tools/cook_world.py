@@ -304,7 +304,7 @@ with open(f"{OUT}/ground.bin", "wb") as f:
     a = np.array(faces, np.float32); f.write(struct.pack("<i", len(a))); f.write(a.tobytes()); print("curbfaces", len(a))
 
 # ---------------------------------------------------------------- features
-F = dict(stairs=[], walls=C.WALLS, hedges=C.HEDGES, points=C.P, chains=C.CHAINS, conifers=C.CONIFERS, trees=[], street=[], names=[])
+F = dict(stairs=[], walls=C.WALLS, hedges=C.HEDGES, points=C.P, conifers=C.CONIFERS, trees=[], street=[], names=[])
 for l_ in layers: shapely.prepare(l_[2])
 def zcampus(x, y):
     p = Point(x, y)

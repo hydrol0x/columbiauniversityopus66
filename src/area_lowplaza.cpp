@@ -2,6 +2,7 @@
 // verdigris rails and globe lamps, the piers with urns by College Walk, and the great clipped yews beside the steps. Wall line from the city's survey
 // (retaining structures) and the leaf-off aerial; heights measured in seconds 192, 200, 204, 210 and 280 of the walk: lawn 44.0 at the wall, coping 47.8.
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const Tint WT{250, 226, 208}, CT{236, 214, 198};
 const float CH = .98f, CZ = 47.58f, TOP = 47.80f;                         // stone courses: joints at 47.58, 46.60, 45.62, 44.64
@@ -24,13 +25,6 @@ void globeLamp(World& w, vec2 c) {
     auto& m = w.st; float z = w.groundZ(c.x, c.y); m.frame({c.x, c.y, z}); m.tint = {150, 205, 176}; const Mat V = M_VERDIGRIS; m.box({-.24f, -.24f, -.1f}, {.24f, .24f, .10f}, V, 16); m.box({-.20f, -.20f, .10f}, {.20f, .20f, .74f}, V, 16 | 32); m.box({-.24f, -.24f, .74f}, {.24f, .24f, .82f}, V);
     m.lathe({{.15f, .82f}, {.15f, .88f}, {.09f, .96f}, {.07f, 1.10f}, {.06f, 1.14f}, {.05f, 1.2f}, {.042f, 3.02f}, {.07f, 3.05f}, {.07f, 3.09f}, {.045f, 3.13f}, {.10f, 3.20f}, {.12f, 3.24f}, {.10f, 3.27f}}, 12, {0, 0, 0}, V); m.tint = {}; m.sphere({0, 0, 3.47f}, {.225f, .225f, .225f}, 16, M_GLOBE); m.frame({0, 0, 0});
     light(w, {c.x, c.y, z + 3.47f}, WARM, 2600, 13); vec3 A{c.x - .24f, c.y - .24f, z}, B{c.x + .24f, c.y - .24f, z}, C{c.x + .24f, c.y + .24f, z}, D{c.x - .24f, c.y + .24f, z}, U{0, 0, 2}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 q : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(q);
-}
-// verdigris rail down a stair that climbs along x: flat bars with a lattice between them
-void lattice(World& w, float x0, float z0, float x1, float z1, float y) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {150, 205, 176}; const Mat V = M_VERDIGRIS; float L = std::fabs(x1 - x0); auto P = [&](float t, float h) { return vec3{mixf(x0, x1, t), y, mixf(z0, z1, t) + h}; };
-    m.tube({P(0, .98f), P(1, .98f)}, .032f, 7, V); m.tube({P(0, .14f), P(1, .14f)}, .02f, 5, V); m.tube({P(0, .84f), P(1, .84f)}, .014f, 4, V); int np = std::max(2, int(L / 1.9f + .5f)); for (int k = 0; k <= np; k++) { vec3 a = P(float(k) / np, -.02f), b = P(float(k) / np, .98f); m.tube({a, b}, .026f, 6, V); }
-    int n = int(L / .085f); for (int k = 0; k < n; k++) { float t = float(k) / n, u = t + .33f / L, v = t - .33f / L; if (u <= 1) m.tube({P(t, .14f), P(u, .84f)}, .0065f, 3, V); if (v >= 0) m.tube({P(t, .14f), P(v, .84f)}, .0065f, 3, V); }
-    m.tint = {}; vec3 A = P(0, 0), B = P(1, 0), U{0, 0, 1}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q);
 }
 void pier(World& w, vec2 c) {
     auto& b = w.st; b.frame({c.x, c.y, 0}); const float h = .84f; const Mat G = M_GRANITE; auto bx = [&](float r, float z0, float z1, int sk = 0) { size_t v0 = b.v.size(); b.box({-r, -r, z0}, {r, r, z1}, G, sk); tag(b, v0); }; b.tint = WT;
@@ -55,8 +49,11 @@ void build(World& w) {
     bool dodge = owned(1084457), kent = owned(1082159);
     for (int s = 0; s < 2; s++) {
         const float x0 = s ? 40.1f : -41.1f, x1 = s ? XE + .3f : XW - .3f, zf = 43.42f, zt = 46.62f; globeLamp(w, {s ? 40.0f : -41.0f, -73.55f}); globeLamp(w, {s ? 40.0f : -41.0f, -68.45f});
+        for (int e = -1; e <= 1; e += 2) {                                 // the brass handrail at the head of the stair, between the piers: down three steps, then square across to the verdigris rail (1248, 1252)
+            const float D = s ? 1.f : -1.f, X = s ? XE + .02f : XW - .02f, y = -70.95f + e * 1.33f; rk::Rail r = rk::brass(); r.e0 = rk::VOLUTE; r.e1 = rk::FLUSH; r.bend = .05f; auto L = rk::stairLine(w, {X + D * .55f, y}, {X - D * 1.32f, y}); L.back().z = L[L.size() - 2].z + (L.back().z - L[L.size() - 2].z); rk::rail(w, L, r, {.22f, .95f, length(L.back() - L.front()) - .03f});
+            auto& m = w.st; m.tint = r.tTop; size_t v0 = m.v.size(); vec3 c = L.back() + vec3{0, 0, r.h}; rk::sweep(m, {c + vec3{0, -e * .02f, 0}, c + vec3{0, e * .50f, 0}}, r.top, r.m); rk::quiet(m, v0); m.tint = {}; }
         if (s ? false : dodge) continue;                                   // b_dodge.cpp draws its own side of the stair, and the terrace south of it
-        for (float y : {-72.95f, -69.05f}) lattice(w, x0, zf, x1, zt, y);
+        for (float y : {-72.78f, -69.12f}) rk::verdigris(w, {s ? 40.05f : -41.05f, y}, {s ? 49.05f : -50.05f, y});
         if (s) run(w, {XE, -73.2f}, {XE, -88.3f}, 41.2f, 0, 0, {}); else run(w, {XW, -88.3f}, {XW, -73.2f}, 41.2f, 0, 0, {}); pier(w, {s ? XE + .3f : XW - .3f, -88.05f}); pier(w, {s ? XE + .3f : XW - .3f, -83.4f});
     }
     (void)kent; yew(w, {-23.75f, -51.95f}, 1.15f, 3.9f); yew(w, {22.75f, -51.95f}, 1.15f, 3.7f);

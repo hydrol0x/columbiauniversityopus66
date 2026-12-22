@@ -15,9 +15,6 @@ static void put(World& w, const std::string& n, float x, float y, float yaw = 0,
 // ---- road queries ----------------------------------------------------------------------
 static float faceTo(vec2 from, vec2 to) { vec2 d = to - from; return std::atan2(d.y, d.x) + PI / 2; }      // yaw that turns a model's -Y front toward a point
 // ---- custom pieces ---------------------------------------------------------------------
-static void chainRun(World& w, const std::vector<vec2>& p) {
-    auto& m = w.st; bool close = length(p.front() - p.back()) < .1f; vec2 last{1e9f, 0}; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], d = p[k + 1] - a; float L = length(d); int n = std::max(1, int(L / 2.5f + .5f)); for (int i = 0; i < n; i++) { vec2 q0 = a + d * (float(i) / n), q1 = a + d * (float(i + 1) / n); float z0 = w.groundZ(q0.x, q0.y), z1 = w.groundZ(q1.x, q1.y); if (length(q0 - last) > .3f || i) put(w, "chain_post", q0.x, q0.y); last = q1; std::vector<vec3> c; for (int s = 0; s <= 8; s++) { float t = s / 8.f; vec2 q = q0 + (q1 - q0) * t; c.push_back({q.x, q.y, mixf(z0, z1, t) + .925f - .26f * 4 * t * (1 - t)}); } m.frame({0, 0, 0}); m.tint = {}; const size_t v0 = m.v.size(); m.tube(c, .011f, 4, M_IRON); for (size_t v = v0; v < m.v.size(); v++) m.v[v].ex[1] = 77; } if (k + 2 == p.size() && !close) put(w, "chain_post", p[k + 1].x, p[k + 1].y); }
-}
 static void fenceRun(World& w, vec2 a, vec2 b, bool stoneBase = true) {   // iron fence on a granite curb, 2.4 m panels
     if (owned(1084465) && a.x < -118 && a.y > -17 && a.y < -16) return;          // Earl Hall's gate and fence: b_lewisohn.cpp
     float L = length(b - a); if (L < 1) return; vec2 d = normalize(b - a); int n = std::max(1, int(L / 2.4f + .5f)); float yaw = std::atan2(d.y, d.x); for (int k = 0; k < n; k++) { vec2 c = a + d * (L * (k + .5f) / n); float z = w.groundZ(c.x, c.y); if (stoneBase) { auto& m = w.st; m.frame({c.x, c.y, z}, yaw); m.tint = {225, 222, 214}; m.box({-L / n / 2, -.2f, -.6f}, {L / n / 2, .2f, .32f}, M_GRANITE, 1 | 2 | 16); m.tint = {}; m.frame({0, 0, 0}); } if (has(w, "fence_panel")) w.put("fence_panel", {c.x, c.y, z + (stoneBase ? .32f : 0)}, yaw); }
@@ -50,7 +47,6 @@ static void campusProps(World& w) {
         else if (s == "lion") put(w, "scholars_lion", x, y, h); else if (s == "points") put(w, "three_way_points", x, y, h); else if (s == "tightrope") put(w, "tightrope_walker", x, y, h, .0f); else if (s == "letrobe") { auto& m = w.st; m.frame({x, y, z}); m.tint = {236, 230, 218}; m.box({-.5f, -.5f, 0}, {.5f, .5f, .9f}, M_GRANITE, 16); m.lathe({{.34f, 0}, {.30f, .08f}, {.24f, .14f}, {.22f, 1.5f}, {.27f, 1.56f}, {.24f, 1.6f}, {.34f, 2.0f}, {.42f, 2.16f}, {.42f, 2.24f}, {0, 2.24f}}, 24, {0, 0, .9f}, M_LIMESTONE); m.tint = {}; m.frame({0, 0, 0}); }
         else if (s == "alma_mater") { if (has(w, s) && !owned(1084472)) w.put(s, {x, y, 45.14f}, 0); } else if (s == "reclining") { if (has(w, "great_pan")) put(w, "great_pan", x, y, h); } else put(w, s, x, y, h);
     }
-    auto& C = w.feat["chains"]; for (size_t k = 0; k < C.size(); k++) { std::vector<vec2> p; for (size_t i = 0; i < C[k].size(); i++) p.push_back({C[k][i][0].f(), C[k][i][1].f()}); if (p.size() > 1) chainRun(w, p); }
     gates(w);
 }
 // ---- streets ---------------------------------------------------------------------------

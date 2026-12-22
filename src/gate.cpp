@@ -1,6 +1,7 @@
 // Broadway gate at 116th Street. Every size here was measured from the opening shots of the walking tour (four frames
 // solved together against the surveyed kerbs and the corners of Dodge and Pulitzer Halls) and checked against street photographs.
 #include "roads.h"
+#include "railkit.h"
 static const Tint IRONT{255, 255, 255}, STONE{236, 224, 228};
 static void ring(MeshBuilder& m, vec3 c, vec3 u, vec3 v, float r, float t) { std::vector<vec3> p; for (int i = 0; i <= 12; i++) { float a = 2 * PI * i / 12; p.push_back(c + u * (r * std::cos(a)) + v * (r * std::sin(a))); } m.tube(p, t, 4, M_IRON); }
 static float topOf(World& w, const char* name) { int k = w.proto(name); float h = 0; if (k >= 0) for (auto& v : w.protos[k].lod[0].v) h = std::max(h, v.p.z); return h; }
@@ -136,12 +137,9 @@ void walkKerbs(World& w) {
 // The great stair before Low: thirteen steps, a landing, nine broad steps. Nosing line of the stair at y (metres above datum).
 static float nosing(float y) { const float P = 43.5f, L = 45.24f, T = 46.52f; if (y < -61.7f) return P; if (y < -57.2f) return mixf(P + .134f, L, (y + 61.7f) / 4.5f); if (y < -54.35f) return L; if (y < -48.91f) return mixf(L + .142f, T, (y + 54.35f) / 5.44f); return T; }
 void stepRails(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {255, 214, 150};
-    for (float x : {-17.5f, 16.5f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends
-        const float y0 = s ? -54.5f : -61.85f, y1 = s ? -48.75f : -57.05f; const int n = 4; auto Z = [&](float y) { return nosing(clampf(y, s ? -54.34f : -61.69f, s ? -48.92f : -57.21f)) + .90f; };
-        for (int k = 0; k <= n; k++) for (float o : {-.11f, .11f}) { float y = mixf(y0 + .18f, y1 - .18f, float(k) / n) + (k ? o : 0); if (!k && o > 0) continue; m.tube({{x, y, nosing(y) - .30f}, {x, y, Z(y)}}, .017f, 7, M_ALU); }
-        m.tube({{x, y0 - .22f, Z(y0) - .10f}, {x, y0 - .10f, Z(y0) - .01f}, {x, y0 + .16f, Z(y0 + .16f)}, {x, y1 - .16f, Z(y1 - .16f)}, {x, y1 + .22f, Z(y1)}}, .025f, 8, M_ALU);
-        vec3 A{x, y0, Z(y0) - .9f}, B{x, y1, Z(y1) - .9f}, U{0, 0, 1}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
+    auto& m = w.st; m.frame({0, 0, 0});
+    for (float x : {-17.5f, 16.5f}) { rk::brassStair(w, {x, -61.98f}, {x, -56.45f}); rk::brassStair(w, {x, -54.62f}, {x, -48.42f}); }      // moulded brass rails, one length on each flight
+    for (float x : {-32.9f, .05f, 32.1f}) rk::brassStair(w, {x, -89.22f}, {x, -83.65f});                                                // and three on the steps up from College Walk: 186, 192, 1254, 1278 and the aerial
     // the sloping cheeks either side: pink granite, a raised panel on each length, stepping down with the flights
     const Mat G = M_LIMESTONE; const Tint T{255, 236, 224};
     for (int s = 0; s < 2; s++) { const float a = s ? 19.8f : -22.05f, c = s ? 21.05f : -20.8f; const vec2 P[5] = {{-62.35f, 44.22f}, {-57.35f, 45.70f}, {-54.6f, 45.70f}, {-50.1f, 46.98f}, {-48.3f, 46.98f}};

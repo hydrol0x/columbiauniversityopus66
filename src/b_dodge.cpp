@@ -4,6 +4,7 @@
 //   string course 59.55-60.45 | third floor in stone frames 60.6-64.75 | attic 64.95-67.2 | cornice 67.1, copper gutter to 68.6, ridge 72.0
 // Long sides: 4 + 5 + 4 bays, the five in the middle faced in stone behind six fluted Doric columns. Ends: 3 bays.
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const float X0 = -117.8f, X1 = -55.04f, Y0 = -88.85f, Y1 = -71.5f, L = X1 - X0, D = Y1 - Y0;
 const float ZBELT = 46.06f, ZPED = 48.10f, ZSTR = 59.55f, ZCOR = 67.10f, ZEAVE = 68.50f;
@@ -229,7 +230,7 @@ void terrace(World& w) {                                                 // wall
     b.tint = STX; auto fl = [&](float x0, float y0, float x1, float y1, float z, Mat m) { b.quad({x0, y0, z}, {x1, y0, z}, {x1, y1, z}, {x0, y1, z}, m); }; fl(X1, ys, xe, yn, 42.0f, M_CONCRETE); b.tint = G; b.box({X1, -81.6f, 45.9f}, {xe - .4f, -76.2f, 46.3f}, M_GRANITE); b.quad({xe, yn, 41}, {X1, yn, 41}, {X1, yn, 46.6f}, {xe, yn, 46.6f}, M_GRANITE); b.quad({X1, yn - .3f, 41}, {xe, yn - .3f, 41}, {xe, yn - .3f, 47.2f}, {X1, yn - .3f, 47.2f}, M_GRANITE); b.box({X1, yn - .3f, 46.4f}, {xe - .4f, yn, 47.3f}, M_GRANITE, 16); b.tint = {92, 58, 60}; b.box({-54.1f, -79.4f, 46.3f}, {-51.55f, -76.4f, 49.75f}, M_PAINT, 16); b.tint = {78, 52, 54}; b.box({-54.2f, -79.5f, 49.75f}, {-51.45f, -76.3f, 49.95f}, M_PAINT); b.tint = {};
     // stair from the plaza up to the terrace: verdigris rails on both sides
     for (float y : {-73.0f, -68.75f}) { b.frame({0, 0, 0}); b.tint = G; const float t = .17f; std::vector<vec3> f{{-50.4f, y - t, 42.8f}, {-41.3f, y - t, 42.8f}, {-41.3f, y - t, 43.62f}, {-50.4f, y - t, 46.86f}}, k; for (auto it = f.rbegin(); it != f.rend(); ++it) k.push_back({it->x, y + t, it->z}); size_t v0 = b.v.size(); b.poly(f, M_GRANITE); b.poly(k, M_GRANITE); b.quad(f[1], {-41.3f, y + t, 42.8f}, {-41.3f, y + t, 43.62f}, f[2], M_GRANITE); tag(b, v0, CH, CZ); b.quad(f[3], f[2], {-41.3f, y + t, 43.62f}, {-50.4f, y + t, 46.86f}, M_GRANITE); }
-    for (float y : {-72.75f, -69.15f}) { std::vector<vec3> p{{-50.9f, y, 46.6f}, {-50.1f, y, 46.6f}, {-41.6f, y, 43.42f}, {-41.2f, y, 43.42f}}; b.railing(p, .95f, M_VERDIGRIS, 1.7f, 1); }
+    for (float y : {-72.78f, -69.12f}) rk::verdigris(w, {-41.05f, y}, {-50.05f, y});
 }
 }   // namespace
 static void build(World& w) {

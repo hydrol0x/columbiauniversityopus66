@@ -161,11 +161,11 @@ for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
                 g = g.difference(f.buffer(4.35 + (3.88 - hx), 32))
             add(m, "plaza", g)
 W = []
-add("lawn", "slope", unary_union([R(-50.0, -60.5, -22.0, -50), R(-50.0, -68.7, -41.6, -60.5)]).difference(Point(-39.3, -62.9).buffer(2.4, 16)), True)
+add("lawn", "slope", unary_union([R(-50.0, -60.5, -22.0, -50), R(-50.0, -68.7, -41.6, -60.5)]).difference(Point(-39.9, -62.6).buffer(2.1, 16)), True)
 ring = FOUNT.buffer(4.35, 32)
-for q in (R(-38.6, -69, -32.8, -61.6), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
+for q in (R(-40.4, -69.05, -33.0, -61.8).difference(Point(-39.9, -62.6).buffer(2.1, 16)), R(-31.4, -69.05, -23.9, -61.8), R(-38.9, -80.45, -33.0, -73.3), R(-31.4, -80.45, -23.9, -73.3)):      # edges from the leaf-off aerial and seconds 1254, 1266
     add("lawn", "plaza", q.difference(ring), True)
-add("lawn", "plaza", R(-49.7, -81.3, -42, -73.9), True)
+add("lawn", "plaza", R(-49.7, -81.6, -42.2, -73.8), True)
 add("brick", "plaza", R(-41, -69.9, -28.6, -69.1), True); add("brick", "plaza", R(-41, -72.9, -28.6, -72.1), True)
 add("brick", "plaza", FOUNT.buffer(4.35, 32).difference(R(-23.0, -90, 22.0, -60)), True)
 add("limestone", "plaza", FOUNT.buffer(3.4, 32), True)
@@ -487,10 +487,6 @@ for x in (-10.95, 9.95):
     for i in range(31):
         y = -131.0 - i * 2.33
         if min(abs(y - b) for b in (-136.6, -152, -167.6, -182.6)) > 2.0 and not -134.2 < y < -131.2 and not -162 < y < -158.2: pt("burlap", x, round(y, 2), 90)
-# chain-and-post edging round the lawns and beds: closed loops
-CHAINS = [[(-42.0, y0), (-5.6, y0), (-5.6, y1), (-42.0, y1), (-42.0, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
-         [[(4.6, y0), (40.9, y0), (40.9, y1), (4.6, y1), (4.6, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
-         [[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)] for x0, x1 in ((-112.7, -49.3), (47.7, 112.7)) for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))]
 # College Walk: two rows in each ivy bed, trunks triangulated from the tour's frames 36 to 74 on the Broadway half (x, trunk diameter in inches);
 # "old" are the dark, forked, twisted ones, "young" the slim ones with fine rising crowns planted between them. The Amsterdam half is only seen from far away and follows the same rhythm.
 TREES = []

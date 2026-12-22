@@ -1,6 +1,7 @@
 // Furniture and planting of the Avery-Fayerweather court, the chapel's surroundings and the lawn between Buell, Philosophy and Kent.
 // Ground levels and paving are authored in tools/campus_layout.py; sizes were read off the walk-through (seconds 288-345, 800-944, 1200-1240).
 #include "world.h"
+#include "railkit.h"
 namespace {
 const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{188, 150, 150};
 const vec3 WARM{1.f, .72f, .42f};
@@ -51,9 +52,10 @@ void planter(World& w, const std::vector<vec2>& p, float zt, float zb) {
 void stepLight(World& w, vec2 p, float z, float yaw) { MeshBuilder& m = w.st; m.frame({p.x, p.y, z}, yaw); m.tint = {200, 200, 196}; m.box({-.19f, -.035f, -.07f}, {.19f, .02f, .09f}, M_ALU, 8); m.tint = {120, 118, 112}; m.box({-.16f, -.04f, -.05f}, {.16f, -.03f, .03f}, M_ALU, 8); m.frame({0, 0, 0}); m.tint = {}; }
 void rail(World& w, const std::vector<vec3>& p, float r = .022f) { MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = BLACK; m.tube(p, r, 6, M_IRON); m.tint = {}; }
 void stairRail(World& w, vec3 top, vec3 foot) { vec3 u{0, 0, .92f}; vec3 d = top - foot; d.z = 0; d = normalize(d); rail(w, {foot, foot + u - vec3{0, 0, .08f}, foot + u + d * .06f, top + u - d * .06f, top + u - vec3{0, 0, .04f} + d * .02f, top + d * .02f}); }
-void chain(World& w, vec3 a, vec3 b, float sag) { std::vector<vec3> t; for (int k = 0; k <= 10; k++) { float u = k / 10.f; vec3 p = mix(a, b, u); p.z -= sag * 4 * u * (1 - u); t.push_back(p); } rail(w, t, .011f); }
+void chain(World& w, vec3 a, vec3 b, float sag) { vec3 d = b - a; d.z = 0; d = normalize(d) * .043f; rk::chain(w, a + d, b - d, sag); }
 void posts(World& w, const std::vector<vec2>& p, bool lawn = false) {      // .82 m high round the lawn, short and stout by the court
-    const float k = lawn ? .82f : 1.f, e = lawn ? .925f * k : .575f; vec3 last; for (size_t i = 0; i < p.size(); i++) { vec3 q{p[i].x, p[i].y, w.groundZ(p[i].x, p[i].y)}; w.put(lawn ? "chain_post" : "chain_bollard", q, 0, 0, 0, {}, k); if (i) chain(w, last + vec3{0, 0, e}, q + vec3{0, 0, e}, lawn ? .22f : .26f); last = q; }
+    if (lawn) { rk::ChainPost c; c.h = .78f; rk::chainLoop(w, p, false, 1.80f, c); return; }
+    const float k = 1.f, e = .575f; vec3 last; for (size_t i = 0; i < p.size(); i++) { vec3 q{p[i].x, p[i].y, w.groundZ(p[i].x, p[i].y)}; w.put(lawn ? "chain_post" : "chain_bollard", q, 0, 0, 0, {}, k); if (i) chain(w, last + vec3{0, 0, e}, q + vec3{0, 0, e}, lawn ? .22f : .26f); last = q; }
 }
 // sloping glass lantern over the library extension, set against a hall's wall
 void skylight(World& w, float xw, float xf, float y0, float y1, float zb, float zt, bool pale) {
