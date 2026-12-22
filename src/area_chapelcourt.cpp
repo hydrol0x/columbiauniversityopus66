@@ -158,4 +158,4 @@ void lowPilasters(World& w) {
 }
 }  // namespace
 bool owned(int); void chapelGrounds(World& w);      // planting and furniture, area_chapelcourt_grounds.cpp
-void chapelCourt(World& w) { philosophy(w); if (!owned(1084464)) chapel(w); lowPilasters(w); chapelGrounds(w); }
+void chapelCourt(World& w) { philosophy(w); if (!owned(1084464)) chapel(w); if (!owned(1084472)) lowPilasters(w); chapelGrounds(w); }
