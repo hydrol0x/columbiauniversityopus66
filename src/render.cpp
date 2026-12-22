@@ -98,7 +98,7 @@ static GLuint tex3D(GLenum ifmt, GLenum fmt, GLenum type, const Volume& v, const
 void Renderer::loadVolumes() {
     for (int k = 0; k < 2; k++) {
         for (int j = 0; j < 3; j++) if (vol[k * 3 + j]) { glDeleteTextures(1, &vol[k * 3 + j]); vol[k * 3 + j] = 0; }
-        Volume v; volOn[k] = loadVolume(assetPath("assets/bake/gi" + std::to_string(k) + "_" + kPresets[preset].id + ".pak"), v); if (!volOn[k]) { v.nx = v.ny = v.nz = 1; v.org = {0, 0, -9e5f}; v.cell = {1, 1, 1}; v.S = {128, 128, 128, 210}; v.D = {128, 128, 110, 0}; v.B = {rgb9e5({.2f, .2f, .2f})}; }
+        Volume v; volOn[k] = !getenv("NOBAKE") && loadVolume(assetPath("assets/bake/gi" + std::to_string(k) + "_" + kPresets[preset].id + ".pak"), v); if (!volOn[k]) { v.nx = v.ny = v.nz = 1; v.org = {0, 0, -9e5f}; v.cell = {1, 1, 1}; v.S = {128, 128, 128, 210}; v.D = {128, 128, 110, 0}; v.B = {rgb9e5({.2f, .2f, .2f})}; }
         volOrg[k] = v.org; volInv[k] = {1 / (v.cell.x * v.nx), 1 / (v.cell.y * v.ny), 1 / (v.cell.z * v.nz)}; vol[k * 3] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.S.data()); vol[k * 3 + 1] = tex3D(GL_RGB9_E5, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, v, v.B.data()); vol[k * 3 + 2] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.D.data());
     }
 }
