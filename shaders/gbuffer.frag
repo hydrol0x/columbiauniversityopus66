@@ -51,6 +51,11 @@ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inou
     N = normalize(mix(N, gN, .55 * (1. - w))); rough = mix(.80, .92, w); ao *= mix(.72, .80 + .15 * T.dry, deep); sunVis *= mix(.88, .60 + .25 * T.dry, deep); return a * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6);
 }
 // burlap: slack folds that run round the roll, small creases between them (height in metres)
+float crinkle(vec2 q) {      // relief of the hedge film in metres; q: along it, up from its foot (top about .72), a stake every 2.2 m
+    float k = floor(q.x / 2.2 + .5), dx = q.x - k * 2.2, dy = .75 - q.y, r = length(vec2(dx, dy)), a = atan(dx, dy + .04); float h = .016 * exp(-1.5 * r) * pow(1. - abs(2. * vnoise(vec2(a * 4.6 + k * 7.3, r * .8 + k)) - 1.), 3.) * smoothstep(.02, .15, r);
+    vec2 w = q + .14 * vec2(vnoise(q * 1.7), vnoise(q * 1.7 + 9.)); h += .015 * pow(1. - abs(2. * vnoise(vec2(w.x * .9, (w.y + .10 * cos(dx * 2.856)) * 6.5) + 3.) - 1.), 3.);
+    vec2 c = w * vec2(4.5, 9.); return h + .0038 * pow(1. - abs(2. * vnoise(c) - 1.), 2.) + .0009 * pow(1. - abs(2. * vnoise(c * 3.1 + 4.) - 1.), 2.);
+}
 float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); return .016 * pow(1. - abs(2. * vnoise(q * vec2(5.5, 1.5)) - 1.), 4.) + .006 * pow(1. - abs(2. * vnoise(q * vec2(13., 4.) + 5.) - 1.), 3.) + .003 * vnoise(q * 31.); }
 #include "bark.glsl"
 void main() {
@@ -59,13 +64,13 @@ void main() {
     if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
         float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); a *= 1. + lod * .22;
-        if (mat >= 8) {                                     // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
+        if (mat == 8 || mat == 9) {                         // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
             float id = floor(vE.x * 255. + .5) + vI.z * 71., du = length(vec2(dFdx(vUV.x), dFdy(vUV.x))), dv = length(vec2(dFdx(vUV.y), dFdy(vUV.y))); vec2 w = lod < 4.3 ? vec2(.125, .2) : vec2(exp2(floor(log2(max(du, .004)) + .4)), max(.36, 15. * dv));      // near: twig by twig of the picture; far, where the picture blurs: streaks a pixel wide
             float c = floor((vUV.x + .06 * sin(vUV.y * 6. + id)) / w.x); if (t.a * vE.w <= strand(hash12(vec2(c + id * 3.7, floor(vUV.y / w.y + hash11(c + id) * 5.))), mix(.4, 1., smoothstep(4.8, 6.6, lod)))) discard;
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.9)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, 1); return;
         }
         if (a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
-        if (!gl_FrontFacing) N = N; alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= mat == 7 ? 1. : .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), .62, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
+        if (mat > 9) { float nv = dot(N, V); if (nv < .15) N = normalize(N + V * (.15 - nv)); } alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= mat == 7 || mat > 9 ? 1. : .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), .62, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
     }
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;
@@ -84,6 +89,11 @@ void main() {
 #endif
     }
     else if (mat == CITYWALL) { shadeCityWall(N, V, T, B, uv, dist, tint, alb, rough, emit, ao, cls); }
+    else if (mat == PLASTIC) {                              // black film drawn round the hedges: taut folds from stake to stake, a crumpled skin, two printed red lines
+        float e = .004 + dist * .0011, f0 = crinkle(vUV), px = fwidth(vUV.y) + 1e-4; vec2 dh = vec2(crinkle(vUV + vec2(e, 0.)), crinkle(vUV + vec2(0., e))) - f0; N = normalize(gN - (T * dh.x + B * dh.y) / e); metal = 0.;
+        float l = min(abs(vUV.y - .59 - .012 * vnoise(vUV * vec2(1.3, 0.))), abs(vUV.y - .16 - .02 * vnoise(vUV * vec2(1.1, 0.) + 4.))), k = clamp((.0022 - l) / px + .5, 0., 1.) * min(1., .0044 / px), dirt = smoothstep(.16, .0, vUV.y) * vnoise(vUV * vec2(3., 9.));
+        alb = mix(m0.rgb * tint * (.75 + .5 * vnoise(vUV * vec2(1.7, 3.))), vec3(.13, .013, .042), .8 * k); alb = mix(alb, vec3(.05, .042, .035), .45 * dirt); rough = mix(.20, .40, vnoise(vUV * vec2(2.3, 4.1) + 7.)) + .25 * dirt;
+    }
     else if ((flags & 16) != 0) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (mat == GLOBE) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, LAMPS) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
             emit = vec3(1., .74, .46) * glow * 2500. * (.75 + .25 * pow(sat(dot(N, V)), .5)); }
