@@ -43,7 +43,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (vE.w > .1 && vE.w < .2) c = vec3(.37, .50, .60) * INTERIOR * .30; else if (vE.w > .2 && vE.w < .3) c = interiorRoom(clamp(p, vec2(.02), size - .02), size, d, seed, 0.);      // sash with its shade drawn, unlit sash
     if (vE.w > .3) { int k = vE.w > .7 ? 0 : vE.w > .5 ? 1 : 2; c = hallRoom(vec2(0., vL.z + vI.y + .9), k == 0 ? max(2. * vI.y, 3.5) + 1.9 : 5.2, k == 0 ? dot(vP.xy, T.xy) : vL.x, d, k); }
 #endif
-    float F = .04 + .96 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * .86; alb = vec3(.012, .014, .014); rough = .05;
+    float F = .083 + .917 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * .86; alb = vec3(.080, .086, .084); rough = .05;   // used as the mirror colour at right angles: a pane reflects from both faces
 }
 void shadeCityWall(inout vec3 N, vec3 V, vec3 T, vec3 B, vec2 uv, float dist, vec3 tint, out vec3 alb, out float rough, out vec3 emit, out float ao, out float cls) {
     int st = int(vE.w * 255. + .5), kind = st & 7; bool shops = (st & 8) != 0, party = (st & 16) != 0; vec2 cellM = vec2(vE.x, vE.y) * 255. / 40.; vec2 m = vec2(dot(vP.xy, T.xy), vP.z); emit = vec3(0); ao = 1.; cls = 0.;

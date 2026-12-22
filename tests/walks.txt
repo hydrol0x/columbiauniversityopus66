@@ -17,6 +17,10 @@ law_stairs           104 -68.7 0 20 0
 tree_trunk           -101 -99 0 12 0
 fall_off_nothing     300 -300 45 20 1
 subway_down -124.27 -92 90 4.5 0 8
+hamilton_steps       90.4 -155 90 14 0 15.9
+hamilton_statue      86 -155 90 14 0 8.7
+hamilton_ramp        47.8 -144 90 12 0 22.6
+hamilton_window      79.33 -117 270 5 0 3.6
 john_jay_doors       86 -226 270 8 0 7.2
 john_jay_street_door 86.1 -264.2 90 8 0 2.8
 john_jay_dining      59 -230 270 8 0 7.2
@@ -28,6 +32,8 @@ lerner_handrail      -85 -193.5 270 6 0 1.4
 furnald_steps        -98.6 -187.8 180 8 0 15.0
 lerner_door          -48 -198.5 180 6 0 8.3
 butler_west_bed      -48 -225 0 6 0
+pulitzer_ramp        -71 -139.7 180 6 0 11.2
+pulitzer_steps       -86.4 -143.4 90 6 0 4.9
 court_and_gate 86.3 62 270 26 0
 kent_ramp 106.5 -66.5 180 9 0
 low_east_walk 40.5 -30 90 40 0
