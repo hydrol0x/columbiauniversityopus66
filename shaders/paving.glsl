@@ -12,9 +12,10 @@ vec3 herring(vec2 p) {
     }
     return id;
 }
-// a brick lying along d (unit), local place l (along, across), number id; k: narrowness of the sheet's bricks against this one (those of the plaza lie flat, 102 mm wide)
+// a brick lying along d (unit), local place l (along, across), number id; k: narrowness of the sheet's bricks against this one (those of the plaza lie flat, 102 mm wide: the face is stretched, the joints are not)
 Brick single(vec2 l, vec2 d, vec2 id, float k) {
-    Brick b; b.r = hash22(id + 1031.); vec2 h = hash22(id + 1007.), g = hash22(id * 1.3 + 77.); vec2 e = sign(g - .5) + step(abs(g - .5), vec2(0.)); float i = floor(h.x * 14.), j = floor(h.y * 4.), ca = PL * .5 + i * PW + j * PL, cb = PW * .5 - i * PW + j * PL; const float s = .70710678;
+    Brick b; b.r = hash22(id + 1031.); vec2 h = hash22(id + 1007.), g = hash22(id * 1.3 + 77.); vec2 e = sign(g - .5) + step(abs(g - .5), vec2(0.)); float i = floor(h.x * 14.), j = floor(h.y * 4.), ca = PL * .5 + i * PW + j * PL, cb = PW * .5 - i * PW + j * PL; const float s = .70710678, J = .009;
+    if (k < 1.) { float H = .5 * PW / k, t = abs(l.y); k = t > H - J ? 1. : (.5 * PW - J) / (H - J); l.y = sign(l.y) * (k == 1. ? t - H + .5 * PW : t * k) / k; }
     mat2 A = mat2(vec2(s, s) * e.x, vec2(-s, s) * e.y * k); b.at = vec2(ca - cb, ca + cb) * s + A * l; b.M = A * transpose(mat2(d, vec2(-d.y, d.x))); b.gap = 9.; return b;
 }
 Brick running(float u, float v, vec2 d, float seed, float W) { float row = floor(v / W), x = u / PL + .5 * mod(row, 2.) + .06 * (hash11(row * 1.7 + seed) - .5); return single(vec2((fract(x) - .5) * PL, v - (row + .5) * W), d, vec2(floor(x) + seed * 13., row), PW / W); }
