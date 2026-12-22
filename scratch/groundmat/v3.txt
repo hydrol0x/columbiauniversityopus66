@@ -1,0 +1,2 @@
+relief golden -20 -72 1.2 90 -89 40
+barksun golden -52 -104.5 1.6 -50 0 40

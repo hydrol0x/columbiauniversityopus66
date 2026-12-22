@@ -1,0 +1,5 @@
+earl overcast -62 -5 96 90 -89 45
+uris overcast 0 48 82 90 -89 45
+kent overcast 78 -48 86 90 -89 45
+well overcast -45.5 -3.5 48.6 145 -14 50
+flags overcast 14.5 41.5 48.2 62 -12 60

@@ -1,0 +1,1 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a96b0cb63142c1c03; . /tmp/claude-0/s/948675706019/scratchpad/env.sh; export S=/tmp/claude-0/s/948675706019/scratchpad POSES=$PWD/poses_mine.json SLOT=/tmp/claude-0/s/948675706019/scratchpad/slot T=/tmp/claude-0/s/948675706019/scratchpad/trees

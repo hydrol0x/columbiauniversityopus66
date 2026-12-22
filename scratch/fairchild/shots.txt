@@ -1,0 +1,4 @@
+a_front overcast 46.8 131 47.9 62 -8 60
+b_front overcast 49.8 158 47.9 -92 -6 60
+c_pass overcast 46.0 137 47.9 -70 0 65
+d_name overcast 53 113.6 47.9 80 5 60

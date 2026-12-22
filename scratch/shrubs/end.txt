@@ -1,0 +1,9 @@
+ 1610s  colour  10.8  structure 0.77
+  852s  colour   9.6  structure 0.78
+  276s  colour  10.5  structure 0.72
+  300s  colour  11.5  structure 0.65
+ 1360s  colour   9.7  structure 0.69
+  350s  colour   8.2  structure 0.67
+ 1880s  colour   8.2  structure 0.61
+  872s  colour   6.6  structure 0.53
+mean of 8: colour 9.4, structure 0.677

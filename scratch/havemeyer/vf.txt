@@ -1,0 +1,6 @@
+south overcast -70 38 1.7 112 12 62
+porch overcast -86.2 64.5 1.7 90 14 50
+ped overcast -86.2 48 58 90 8 32
+bway overcast -150 70 9 30 12 60
+neair overcast -30 140 85 222 -26 55
+back overcast -88 150 80 -88 -30 60

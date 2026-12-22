@@ -1,0 +1,187 @@
+eastdown: 208 px
+      102 low_console m4 z56 at 16.96 -26.53 55.50
+       38 static m62 z47 at 33.00 -5.70 46.62
+       24 low_console m4 z55 at 16.94 -26.54 55.04
+       17 static m4 z51 at 16.83 -29.33 50.51
+        7 static m4 z50 at 16.86 -29.33 50.32
+        6 low_bay22 m4 z55 at 28.87 -0.91 55.19
+        4 static m67 z47 at 30.60 -18.00 47.02
+        3 low_bay21 m4 z55 at 28.87 2.72 55.19
+        2 low_wreath m4 z63 at 29.43 -16.05 62.77
+westdown: 161 px
+      113 low_console m4 z56 at -17.02 28.03 55.53
+       30 low_console m4 z55 at -17.03 28.04 55.07
+        6 low_bay21 m4 z55 at -28.87 0.91 55.19
+        3 static m67 z47 at -30.31 -11.83 47.43
+        3 low_bay22 m4 z55 at -28.87 -2.72 55.19
+        2 low_wreath m4 z63 at -29.43 16.05 62.77
+        1 static m62 z47 at -28.08 27.08 46.87
+        1 low_bay20 m4 z56 at -28.85 10.00 55.77
+        1 low_bars m26 z49 at -29.58 2.90 49.36
+owner: 1059 px
+      290 static m62 z47 at -38.25 27.08 46.69
+      257 low_console m4 z56 at -26.61 16.92 55.50
+      219 static m5 z46 at -37.13 -50.00 45.93
+       88 low_console m4 z55 at -26.60 16.88 55.05
+       62 low_urn m4 z50 at -22.83 -48.37 49.69
+       47 static m62 z46 at -46.03 17.17 46.40
+       35 static m67 z47 at -19.26 20.19 46.98
+       30 static m4 z47 at -20.80 -48.31 46.53
+       17 static m4 z46 at -20.80 -49.32 46.23
+south: 2034 px
+      298 low_column m4 z60 at 13.88 -31.37 60.48
+      295 low_column m4 z59 at 11.27 -30.63 59.49
+      253 low_lunette m30 z70 at 6.03 -16.23 69.52
+      214 low_lunette m30 z72 at 4.76 -16.21 71.51
+      194 low_lunette m30 z71 at 5.80 -16.21 70.53
+      159 low_lunette m30 z69 at 5.41 -16.21 68.52
+      157 low_lunette m30 z73 at 3.36 -16.21 72.51
+      116 low_lunette m30 z74 at 3.19 -16.21 73.53
+       84 low_lunette m30 z68 at 3.75 -16.21 68.12
+north: 1000 px
+      190 low_lunette m30 z70 at -4.20 16.21 69.50
+      166 low_lunette m30 z72 at 0.05 16.21 71.51
+      132 low_lunette m30 z69 at 0.58 16.20 68.51
+      113 low_lunette m30 z71 at -0.16 16.21 70.53
+       96 low_lunette m30 z73 at -3.37 16.21 72.52
+       66 low_crest_a m4 z68 at -11.72 29.91 67.52
+       65 low_lunette m30 z74 at -1.96 16.21 73.52
+       61 low_console m4 z56 at 11.39 29.81 55.51
+       42 low_lunette m30 z68 at -4.66 16.20 68.09
+top: 111 px
+       41 low_crest_a m4 z68 at 17.22 -27.75 68.44
+       37 low_crest_b m4 z78 at 10.37 -16.32 78.48
+       14 static m62 z47 at -27.03 -42.81 47.23
+        6 low_candelabrum m28 z50 at 14.37 -42.22 50.19
+        4 low_tiles m4 z83 at 7.44 -7.84 83.27
+        3 static m26 z80 at 4.49 -14.62 79.99
+        2 static m62 z46 at -28.07 38.62 46.40
+        2 low_crest_a m4 z69 at 17.21 27.84 68.51
+        1 static m62 z48 at -19.27 47.11 47.61
+ne: 1415 px
+      198 static m5 z46 at 33.17 -50.00 45.82
+      157 static m29 z68 at 19.83 -13.32 67.84
+      151 low_lunette m30 z70 at 5.18 16.21 69.53
+      148 low_console m4 z56 at 16.93 28.31 55.51
+      122 low_lunette m30 z71 at 16.21 4.99 70.52
+      108 low_lunette m30 z69 at 5.48 16.20 68.61
+       89 low_lunette m30 z72 at 16.22 3.12 71.52
+       83 low_lunette m30 z73 at 3.01 16.21 72.60
+       66 static m29 z69 at 19.60 -12.51 68.53
+sw: 746 px
+      252 static m67 z47 at -17.59 -29.75 46.53
+      188 low_console m4 z56 at -17.02 -26.81 55.50
+       69 low_console m4 z55 at -16.81 -26.80 55.03
+       55 low_column m4 z61 at 8.13 -30.38 60.50
+       51 low_crest_b m4 z78 at -17.35 10.12 77.61
+       40 static m67 z48 at -17.58 -29.75 47.50
+       19 low_octfrieze m4 z76 at -16.79 7.38 75.88
+       16 static m67 z46 at -17.69 -29.75 46.45
+       16 static m62 z47 at -23.81 -31.60 47.25
+drumE: 3530 px
+      971 low_lunette m30 z72 at 16.23 4.83 71.51
+      808 low_lunette m30 z70 at 16.20 5.63 69.51
+      744 low_lunette m30 z71 at 16.23 2.41 70.50
+      555 low_lunette m30 z73 at 16.21 3.85 72.50
+      224 low_crest_b m4 z78 at 17.40 6.96 77.73
+      150 low_lunette m30 z74 at 16.21 1.97 73.52
+       74 low_octfrieze m4 z76 at 16.77 -9.51 75.91
+        1 static m49 z55 at -15.29 29.09 54.93
+        1 static m49 z54 at -15.30 29.09 53.51
+drumS: 1564 px
+      748 low_lunette m30 z73 at 3.37 -16.21 72.51
+      468 low_lunette m30 z72 at 4.28 -16.21 72.22
+      273 low_lunette m30 z74 at 1.97 -16.21 73.50
+       38 low_octfrieze m4 z76 at -5.39 -16.79 75.98
+       27 low_crest_b m4 z78 at 6.46 -17.36 77.91
+        5 static m49 z82 at 7.32 -9.42 82.17
+        2 low_tiles m4 z87 at 0.69 -5.37 86.70
+        1 static m49 z56 at -28.51 7.82 56.37
+        1 static m4 z74 at -1.48 -16.82 74.29
+roofback: 18913 px
+     3561 low_lunette m30 z72 at -0.01 16.23 71.50
+     3222 low_lunette m30 z71 at -4.82 16.23 70.50
+     3142 low_lunette m30 z73 at -3.35 16.21 72.50
+     3074 low_lunette m30 z74 at -1.63 16.20 73.50
+     3047 low_lunette m30 z70 at -4.81 16.23 69.51
+     2236 low_lunette m30 z69 at -0.03 16.23 68.51
+      631 low_lunette m30 z68 at -4.90 16.21 68.03
+porchup: 525983 px
+   420694 static m67 z48 at 2.45 -38.01 48.36
+    94303 static m67 z49 at 5.70 -35.11 49.43
+    10484 static m67 z50 at 8.03 -33.02 50.20
+      445 static m27 z48 at -0.20 -37.93 48.36
+       47 static m27 z49 at -0.19 -34.98 49.45
+       10 static m27 z50 at -0.19 -33.50 50.00
+flankup: 132 px
+      121 static m62 z47 at 33.00 -5.00 46.61
+        8 low_bay22 m4 z55 at 28.87 6.36 55.18
+        2 low_bay22 m4 z56 at 28.85 -0.91 55.70
+        1 static m49 z64 at 28.17 16.29 63.88
+parapet: 346 px
+       57 low_lunette m30 z71 at -16.23 -2.42 70.62
+       54 low_lunette m30 z70 at -16.21 -2.75 69.50
+       45 low_lunette m30 z69 at -16.21 0.31 68.86
+       45 low_crest_b m4 z78 at 9.75 -17.40 77.96
+       44 low_lunette m30 z72 at -16.21 0.06 71.51
+       38 low_octfrieze m4 z76 at 9.32 -16.83 75.85
+       17 low_lunette m30 z73 at 1.03 -16.21 72.58
+       16 low_lunette m30 z68 at -16.21 5.39 68.10
+        7 low_lunette m30 z74 at 3.24 -16.21 73.58
+porchE: 1566 px
+     1238 static m67 z47 at 17.88 -29.75 46.51
+      235 static m67 z48 at 17.63 -29.75 47.51
+       64 static m67 z46 at 17.97 -29.75 46.43
+       22 static m62 z47 at 18.16 -22.64 46.76
+        2 low_column m4 z56 at 0.94 -30.59 55.94
+        2 low_column m4 z53 at 13.21 -30.65 53.27
+        1 static m67 z50 at 15.26 -31.24 50.01
+        1 low_column m50 z51 at 13.20 -30.50 50.81
+        1 low_column m4 z52 at 10.36 -30.34 51.75
+porchW: 4397 px
+     2187 static m67 z47 at -17.71 -29.75 46.51
+     1094 low_console m4 z55 at -17.90 -20.01 55.03
+      595 low_console m4 z56 at -17.88 -20.01 55.51
+      388 static m67 z48 at -17.60 -29.75 47.50
+      107 static m67 z46 at -17.69 -29.75 46.43
+       24 static m62 z47 at -17.12 -31.58 47.32
+        1 low_column m4 z53 at -11.10 -31.40 53.34
+        1 low_bars m26 z48 at -17.05 -25.94 48.03
+porchin: 69 px
+       33 low_doorcase m4 z55 at 1.58 -27.55 54.53
+       18 low_doorcase m4 z56 at 1.59 -27.55 55.56
+        9 low_doorcase m4 z54 at 1.58 -27.56 54.13
+        6 low_sconce m27 z55 at 4.62 -28.21 54.69
+        1 static m49 z61 at 16.29 -28.56 60.99
+        1 low_doorcase m4 z53 at 1.42 -27.55 52.73
+        1 low_door m20 z56 at 0.92 -27.34 55.64
+roofE: 115 px
+       99 low_crest_a m4 z68 at 20.20 -18.24 68.05
+        4 static m62 z47 at 43.60 -17.44 46.65
+        3 static m4 z61 at 28.85 -16.77 60.93
+        3 static m11 z70 at 17.22 -9.66 69.76
+        2 static m29 z69 at 20.02 -13.00 68.61
+        2 low_acro_a m4 z68 at 30.04 -17.44 68.26
+        1 static m11 z71 at 19.12 -3.83 70.52
+        1 low_crest_a m4 z69 at 27.46 17.23 68.51
+roofN: 105 px
+      105 low_crest_a m4 z68 at 3.98 30.00 68.32
+octin: 303 px
+      261 low_crest_b m4 z78 at 12.63 12.70 77.93
+       38 low_octfrieze m4 z76 at 9.76 16.29 76.07
+        4 static m26 z80 at 13.62 6.98 79.92
+doorN: 81 px
+       41 static m67 z47 at -3.13 30.27 47.36
+       24 static m67 z48 at -3.13 30.25 47.53
+       14 low_bay21 m4 z55 at 0.73 29.06 55.17
+        2 low_bay1 m4 z51 at 6.04 29.13 51.47
+under: 281 px
+      111 static m62 z47 at 27.97 -23.37 47.07
+       90 low_console m4 z56 at 23.87 -16.92 55.53
+       29 static m67 z47 at 20.13 -19.20 46.95
+       25 low_console m4 z55 at 23.86 -16.90 55.19
+       13 low_crest_a m4 z68 at 22.39 -17.12 67.90
+        4 static m67 z48 at 19.70 -18.77 47.50
+        4 low_fr1 m4 z51 at 23.58 -16.75 50.87
+        2 low_bars m26 z49 at 17.06 -24.96 49.06
+        1 static m4 z67 at 19.04 -19.58 67.40

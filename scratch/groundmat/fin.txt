@@ -1,0 +1,12 @@
+s154 overcast -0.3 -119.4 43.76 -89.76 5.24 55.5
+s42 overcast -104.38 -105.48 42.0 -41.7 4.2 55.5
+hedge2 overcast -47.0 -160 1.6 20 -14 55.5
+mid40 overcast -48 -122 6 -40 -10 55.5
+s204 overcast -26 -84 1.6 68 2 55.5
+s300 overcast 29.45 -26.64 48.09 19.4 -0.4 55.5
+road overcast -131 -150 1.7 60 -14 55.5
+walkside overcast -122 -140 1.6 95 -16 55.5
+ivyclose overcast -80 -106.2 1.6 60 -22 55.5
+mound overcast -6.2 -141.5 1.6 215 -14 55.5
+barkclose overcast -84 -101.4 1.6 40 0 55.5
+lawn2 overcast -30 -150 1.6 100 -30 55.5

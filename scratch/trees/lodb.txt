@@ -1,0 +1,10 @@
+overcast_52 overcast -91.36 -106.96 42.06 -4.0 6.0 55.5 0
+overcast_walk overcast -60 -104.75 42.06 0 8.0 55.5 0
+overcast_plane20 overcast 50 54 47.9 -128 14 55.5 0
+overcast_434 overcast -46.8 62.2 48.0 45 12 55.5 0
+overcast_1428 overcast 89.9 -153.3 41 -105 8 55.5 0
+clear_52 clear -91.36 -106.96 42.06 -4.0 6.0 55.5 0
+clear_walk clear -60 -104.75 42.06 0 8.0 55.5 0
+clear_plane20 clear 50 54 47.9 -128 14 55.5 0
+clear_434 clear -46.8 62.2 48.0 45 12 55.5 0
+clear_1428 clear 89.9 -153.3 41 -105 8 55.5 0

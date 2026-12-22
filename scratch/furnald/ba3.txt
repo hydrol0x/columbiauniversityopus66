@@ -1,0 +1,38 @@
+median px 0.9182088574253391 90% 2.093807925295807 n 746
+1886 pos [ -55.38 -140.43    8.99] yaw 172.5 pitch 3.8 roll -0.75 med 0.65 n 128
+1888 pos [ -57.96 -142.42    9.77] yaw 192.7 pitch 9.4 roll -0.59 med 0.80 n 132
+1914 pos [ -80.63 -146.2     9.13] yaw 182.7 pitch 8.0 roll -0.62 med 0.88 n 114
+1934 pos [ -87.17 -149.48    8.49] yaw 223.6 pitch 11.0 roll 0.87 med 1.20 n 123
+1954 pos [ -93.2  -164.74    8.46] yaw 196.6 pitch 37.9 roll -0.17 med 1.00 n 92
+1958 pos [ -92.97 -170.41    7.89] yaw 264.1 pitch 3.7 roll -0.66 med 0.66 n 25
+2014 pos [ -81.21 -190.77    7.94] yaw 117.6 pitch 12.9 roll 0.72 med 1.36 n 82
+2016 pos [ -80.45 -190.37    7.93] yaw 162.3 pitch 19.6 roll -0.55 med 1.32 n 50
+row 1 sill 7.92 head 9.61 h 1.68
+row 2 sill 10.77 head 12.31 h 1.53
+row 3 sill -55.38 head 15.53 h 70.90
+row 4 sill 16.64 head 18.64 h 2.00
+row 5 sill 19.64 head 21.56 h 1.91
+row 6 sill 22.58 head 24.43 h 1.85
+row 7 sill 25.74 head 27.46 h 1.72
+row 8 sill 28.65 head 30.38 h 1.73
+E1 1 -155.05 -153.91  centre -154.48 width 1.14
+E1 2 -152.18 -151.04  centre -151.61 width 1.14
+E1 3 -150.32 -149.15  centre -149.73 width 1.17
+E1 4 -147.38 -146.27  centre -146.83 width 1.11
+E2 1 -185.13 -184.00  centre -184.57 width 1.13
+E2 2 -182.28 -181.17  centre -181.72 width 1.11
+E2 3 -180.45 -179.33  centre -179.89 width 1.12
+E2 4 -177.69 -176.59  centre -177.14 width 1.10
+NR 1 -104.77 -103.85  centre -104.31 width 0.92
+P 1 -177.50 -176.48  centre -176.99 width 1.02
+P 2 -158.38 -157.27  centre -157.83 width 1.11
+R 1 -174.16 -173.11  centre -173.63 width 1.05
+R 2 -171.28 -170.23  centre -170.75 width 1.05
+R 3 -169.16 -168.08  centre -168.62 width 1.07
+R 4 -166.31 -165.25  centre -165.78 width 1.06
+R 5 -163.52 -162.45  centre -162.99 width 1.08
+R 6 -161.36 -160.34  centre -160.85 width 1.03
+R 7 -158.62 -157.62  centre -158.12 width 1.00
+SR 1 -103.71 -104.76  centre -104.24 width 1.06
+{'yN': np.float64(-144.86), 'yNs': np.float64(-156.62), 'ySn': np.float64(-174.89), 'ySs': np.float64(-186.67), 'xE': np.float64(-99.07), 'xR': np.float64(-105.71), 'xP': np.float64(-99.04), 'proj': np.float64(0.43), 'zEaveTop': np.float64(35.06), 'zEaveBot': np.float64(33.97)}
+eave res [[-2.0, -0.6], [2.4, -0.1], [1.1, 0.4], [-0.2, 1.7], [-0.6, -0.2], [-0.1, -0.7], [0.3, -0.3], [-1.0, -0.1], [-0.2, -1.8], [-1.7, -0.7], [0.8, 4.6], [0.6, 0.3], [-0.0, 1.9]]
