@@ -7,7 +7,7 @@ static const float OX = -470, OY = -780; static const int GW = 960, GH = 1420, A
 static float ringAt(int k) { return k < 90 ? 3.f + k * 1.5f : k < 170 ? 138.f + (k - 90) * 3.f : 378.f + (k - 170) * 6.f; }      // sample distances
 static int ringOf(float d) { return d < 138 ? int((d - 3.f) / 1.5f) : d < 378 ? 90 + int((d - 138.f) / 3.f) : 170 + int((d - 378.f) / 6.f); }  // last sample not beyond d
 void Occluder::build(const World& w) {
-    auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<float> top(size_t(GW) * GH, -1e9f); std::vector<uint8_t> wall(top.size(), 0), foot(top.size(), 0);
+    auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<float> top(size_t(GW) * GH, -1e9f); std::vector<uint8_t> wall(top.size(), 0), foot(top.size(), 0); std::vector<float> gz(top.size(), -1e9f);
     parallelFor(GH, [&](int j) { for (int i = 0; i < GW; i++) foot[size_t(j) * GW + i] = roofAt({OX + i + .5f, OY + j + .5f}, -1) > -1e8f; }, 32);
     for (size_t t = 0; t < nt; t++) {
         vec3 a = m.v[m.i[t * 3]].p, b = m.v[m.i[t * 3 + 1]].p, c = m.v[m.i[t * 3 + 2]].p; float x0 = std::min({a.x, b.x, c.x}) - OX, x1 = std::max({a.x, b.x, c.x}) - OX, y0 = std::min({a.y, b.y, c.y}) - OY, y1 = std::max({a.y, b.y, c.y}) - OY; if (x1 < 1 || y1 < 1 || x0 > GW - 2 || y0 > GH - 2) continue;
@@ -15,8 +15,9 @@ void Occluder::build(const World& w) {
         if (std::fabs(det) > .05f * area) {         // roofs and floors: highest surface over each cell centre
             for (int j = std::max(0, int(y0)); j <= std::min(GH - 1, int(y1)); j++) for (int i = std::max(0, int(x0)); i <= std::min(GW - 1, int(x1)); i++) { float px = OX + i + .5f - a.x, py = OY + j + .5f - a.y, u = (px * (c.y - a.y) - (c.x - a.x) * py) / det, v = ((b.x - a.x) * py - px * (b.y - a.y)) / det; if (u < 0 || v < 0 || u + v > 1) continue; float& z = top[size_t(j) * GW + i]; z = std::max(z, a.z + (b.z - a.z) * u + (c.z - a.z) * v); }
         } else {                                     // walls: the cells they cross between knee and head height
-            float g = w.terrain.at((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3); float lo = std::min({a.z, b.z, c.z}), hi = std::max({a.z, b.z, c.z}); if (lo > g + 3 || hi < g + 1) continue; vec3 e[3] = {a, b, c};
-            for (int k = 0; k < 3; k++) { vec3 p = e[k], q = e[(k + 1) % 3]; if (std::max(p.z, q.z) < g + 1 || std::min(p.z, q.z) > g + 3) continue; int n = 1 + int(length(vec2{q.x - p.x, q.y - p.y}) * 3); for (int s = 0; s <= n; s++) { float f = float(s) / n; int i = int(p.x + (q.x - p.x) * f - OX), j = int(p.y + (q.y - p.y) * f - OY); if (i >= 0 && j >= 0 && i < GW && j < GH) wall[size_t(j) * GW + i] = 1; } }
+            vec3 nn = cross(b - a, c - a); float nl = std::sqrt(nn.x * nn.x + nn.y * nn.y) + 1e-9f, mx = (a.x + b.x + c.x) / 3, my = (a.y + b.y + c.y) / 3; for (float sd : {1.6f, -1.6f}) { int gi = int(mx + nn.x / nl * sd - OX), gj = int(my + nn.y / nl * sd - OY); if (gi < 0 || gj < 0 || gi >= GW || gj >= GH) continue; float& g = gz[size_t(gj) * GW + gi]; if (g < -1e8f) g = w.groundZ(OX + gi + .5f, OY + gj + .5f);        // the pavement on either side of it
+            float lo = std::min({a.z, b.z, c.z}), hi = std::max({a.z, b.z, c.z}); if (lo > g + 3 || hi < g + 1) continue; vec3 e[3] = {a, b, c};
+            for (int k = 0; k < 3; k++) { vec3 p = e[k], q = e[(k + 1) % 3]; if (std::max(p.z, q.z) < g + 1 || std::min(p.z, q.z) > g + 3) continue; int n = 1 + int(length(vec2{q.x - p.x, q.y - p.y}) * 3); for (int s = 0; s <= n; s++) { float f = float(s) / n; int i = int(p.x + (q.x - p.x) * f - OX), j = int(p.y + (q.y - p.y) * f - OY); if (i >= 0 && j >= 0 && i < GW && j < GH) wall[size_t(j) * GW + i] = 1; } } }
         }
     }
     // porches, arcades and passages are reached from outside without crossing a wall, so they are not solid
