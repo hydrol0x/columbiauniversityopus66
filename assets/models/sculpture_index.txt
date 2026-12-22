@@ -47,3 +47,10 @@ low_txt_attic
 low_txt_frieze
 low_txt_date1
 low_txt_date2
+kt_column
+kt_gate
+kt_fan
+kt_key
+txt_kt_name
+txt_kt_ius
+txt_kt_return

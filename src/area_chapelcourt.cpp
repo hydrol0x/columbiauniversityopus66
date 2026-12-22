@@ -1,4 +1,4 @@
-// East side of the upper campus: Avery, Fayerweather, Schermerhorn's south front, St Paul's Chapel, Buell, Philosophy and Kent,
+// East side of the upper campus: Avery, Fayerweather, Schermerhorn's south front, St Paul's Chapel, Buell and Philosophy (Kent: b_kent.cpp),
 // with the raised Avery-Fayerweather court. Levels and bay spacings were measured on the reference walk-through against
 // cameras fitted to the surveyed outlines (video seconds 288-336, 744-860, 900-928, 1208-1228).
 #include "world.h"
@@ -163,15 +163,6 @@ void philosophy(World& w) {
     w.put("door_wood", fp(f, m, .32f, 49.0f), f.yaw, 1.1f, 1.6f); on(w, f, {}); for (int k = 0; k < 7; k++) w.st.box({m - 3.0f, -1.2f - k * .34f, 45.2f}, {m + 3.0f, .1f, 47.4f - k * .19f}, M_GRANITE, 8 | 16); for (int s = -1; s <= 1; s += 2) w.st.box({m + s * 3.45f - .45f, -3.6f, 45.2f}, {m + s * 3.45f + .45f, .1f, 46.9f}, M_GRANITE, 8 | 16); off(w); text3d(w, "txt_philosophy", fp(f, m, -.10f, 59.0f), f.yaw); light(w, fp(f, m, -1.0f, 51.5f), 900, 9);
     for (int s = -1; s <= 1; s += 2) { vec3 p = fp(f, m + s * 3.45f, -2.6f, 46.9f); w.put("campus_lamp_bronze", p, f.yaw); light(w, {p.x, p.y, p.z + 3.4f}, 2200, 14); }
 }
-void kent(World& w) {
-    const Tier t{39.4f, 47.0f, 47.25f, 53.95f, 54.5f, 57.25f, 59.05f, 59.2f, 62.7f, 63.45f, 65.1f, 66.5f, false}; Path P = rectPath(55.1f, -88.8f, 117.7f, -72.1f);
-    auto lng = mirror({{-2.35f, 2.35f, 'e'}}, {{2.35f, 7.0f, 'd'}, {7.0f, 14.5f, 'p'}, {14.5f, 19.8f, 's'}, {19.8f, 25.1f, 'a'}, {25.1f, 31.3f, 's'}}), sh = mirror({{-2.6f, 2.6f, 'a'}}, {{2.6f, 8.35f, 's'}}); auto lngS = lng; for (auto& b : lngS) if (b.t == 'e') b.t = 'a';
-    std::vector<vec3> pl{{2.35f, .5f, 0}, {7.0f, .55f, 0}, {14.5f, .85f, 13}, {19.8f, .55f, 0}, {25.1f, .55f, 0}, {30.55f, .78f, 13}}, ps{{2.6f, .5f, 0}, {7.6f, .8f, 13}}; tierHall(w, 1082159, P, t, {lngS, sh, lng, sh}, {pl, ps, pl, ps}); hipRoof(w, P, t.E + .1f, .6f, 7.4f, 4.6f, M_COPPER, M_COPPER, W0, W0); for (float x : {67.f, 86.f, 105.f}) chimney(w, x, -80.5f, 69, 73.8f, 1.2f, .55f);
-    band(w, P, 40.6f, .35f, .12f, L, LSD);
-    Face f = edge(P.p[2], P.p[3], 0); float m = f.len / 2; Portico o; o.xc = m; o.n = 4; o.spacing = 4.7f; o.r = .58f; o.zGround = o.zFloor = 47.45f; o.colH = 9.80f; o.entH = 1.95f; o.depth = 4.1f; o.col = "col_ionic_butler"; o.protoH = 9.6f; o.antae = 0; o.text = "txt_kent"; o.t = LS;
-    { on(w, f, LSD); MeshBuilder& b = w.st; const float X = 7.05f, yc = -4.1f + .58f * 1.4f; for (int k = 0; k < 4; k++) b.box({m - X - (k ? .34f * k + .1f : 0), yc - .85f - .34f * k, 45.3f}, {m + X + (k ? .34f * k + .1f : 0), .05f, 46.56f - .15f * k}, M_GRANITE, 8 | 16); b.tint = LS; for (int k = 0; k < 4; k++) { float x = m - 7.05f + k * 4.7f; b.box({x - .84f, yc - .84f, 46.56f}, {x + .84f, yc + .84f, 46.80f}, L, 8 | 16); b.box({x - .78f, yc - .78f, 46.80f}, {x + .78f, yc + .78f, 47.36f}, L, 8 | 16); b.box({x - .84f, yc - .84f, 47.36f}, {x + .84f, yc + .84f, 47.45f}, L, 8); pilaster(w, f, x, .56f, 46.56f, 57.25f, .14f); on(w, f, LS); } off(w); }
-    portico(w, f, o); w.put("door_wood", fp(f, m, .32f, 48.1f), f.yaw, 1.1f, 1.54f, SASHD); light(w, fp(f, m, -1.4f, 52.f), 1600, 12);
-}
 
 // ---- St Paul's Chapel -------------------------------------------------------------------
 const Mat CB = M_BRICK_RED; const Tint CBT{198, 194, 200};
@@ -281,4 +272,4 @@ void lowPilasters(World& w) {
 }
 }  // namespace
 void chapelGrounds(World& w);      // planting and furniture, area_chapelcourt_grounds.cpp
-void chapelCourt(World& w) { hallWindowProtos(w); avery(w); fayerweather(w); schermerhorn(w); philosophy(w); kent(w); chapel(w); buell(w); lowPilasters(w); chapelGrounds(w); }
+void chapelCourt(World& w) { hallWindowProtos(w); avery(w); fayerweather(w); schermerhorn(w); philosophy(w); chapel(w); buell(w); lowPilasters(w); chapelGrounds(w); }
