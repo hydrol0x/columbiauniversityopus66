@@ -21,7 +21,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
     /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
     /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16},
-    /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.65f, 2.25f, 3.3f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0},
+    /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.45f, 2.40f, 2.7f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.009f, .009f, .009f, .010f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .014f, .024f, .008f, .018f, .055f, .026f, .014f, .0f, .045f, .014f, .0f, .0f, .0f, .042f};

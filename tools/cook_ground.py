@@ -239,7 +239,7 @@ def sheet(i, name, sprites, mm, S, count, spread, seed, mean, droop=0., size=(.8
     for q in (2, 6, 20, 60): k = cv2.GaussianBlur(cb, (0, 0), q); g = cv2.GaussianBlur(ab, (0, 0), q); c = np.where((ab < .5)[..., None] & (g[..., None] > .003), k / np.maximum(g, 1e-4)[..., None], c)
     cv2.imwrite(f"{OUT}/leaf{i}_{name}.png", (np.clip(np.dstack([c[..., ::-1], a]), 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); L = lin(np.clip(c, 0, 1))[a > .5]; print(f"leaf{i}_{name}: cover {(a > .5).mean():.2f} mean {L.mean(0).round(4)} {os.path.getsize(f'{OUT}/leaf{i}_{name}.png') / 1e6:.1f}MB", flush=True)
 def cards():
-    rg = np.random.default_rng(6); mm = 210 / 1024; sheet(6, "yew", [yewshoot(rg, 320, mm, 54.) for _ in range(9)], mm, 1024, 46, .92, 61, (.099, .096, .060)); mm = 260 / 1024; sheet(7, "ivy", ivyset(rg, mm, 330), mm, 1024, 25, .98, 62, (.105, .150, .050), .6)
+    rg = np.random.default_rng(6); mm = 210 / 1024; sheet(6, "yew", [yewshoot(rg, 320, mm, 54.) for _ in range(9)], mm, 1024, 46, .92, 61, (.092, .103, .049)); mm = 260 / 1024; sheet(7, "ivy", ivyset(rg, mm, 330), mm, 1024, 25, .98, 62, (.105, .150, .050), .6)
 def gravel():
     a = scan("th_gravel_stones", 12., 120, .9); b = a.turn(1).roll(700, 411); a.c = desat(a.c, .5); b.c = desat(b.c, .5); m = weave([a, b, a], 6, 4, 6., 1.); save(19, "gravel", m, 1.1, 14., nk=.55, cav=.35, q=88, nq=88)
 def wood():
