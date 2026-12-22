@@ -56,6 +56,8 @@ add("concrete", "north", unary_union([R(-36.5, 124, 48, 200), R(48, 146, 117, 17
 
 # ---- College Walk -----------------------------------------------------------
 add("hex", "walk", R(-127, -108, 124, -101.5))
+add("concrete", "walk", R(-127.2, -108.4, -113.2, -101.1))                      # drive crossing at the Broadway gate
+for y0, y1 in ((-121, -108.4), (-101.1, -88.9)): add("granite", "walk", R(-118.75, y0, -118.45, y1))
 add("hex", "walk", R(-49, -115, -42.3, -94.5)); add("hex", "walk", R(41.2, -115, 47.4, -94.5))
 add("hex", "walk", R(-5.3, -115, 4.3, -94.5))
 for y0, y1 in ((-101.5, -94.5), (-115, -108)):
@@ -172,7 +174,7 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
-stair((-21.8, -61.5, 20.8, -49.2), "N", Z_PLAZA, 46.52)
+stair((-21.8, -61.5, 20.8, -49.2), "N", Z_PLAZA, 46.52, "limestone")
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO)
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone")
 stair((-54.4, -88.6, -51.2, -75.6), "N", "walk", 46.3, both=True)
@@ -228,8 +230,8 @@ P = []      # kind, x, y, heading (deg, 0 = facing -Y / south), zone
 def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
-pt("alma_mater", XC, -51.2); pt("sundial", -.65, -120.7); pt("curl", XC, 52.3); pt("lion", -48.6, 61.4, 0)
-pt("fountain", -23.6, -70.6, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.8, -146.6, 0)
+pt("alma_mater", XC, -53.0); pt("sundial", -.65, -120.7); pt("curl", XC, 52.3); pt("lion", -48.6, 61.4, 0)
+pt("fountain", -23.6, -70.6, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.4, -145.4, 0)
 pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", -45.4, -62, both=True)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 95.5, -40.5, 90); pt("points", 139.5, -17.5); pt("tightrope", 122.8, -19.1); pt("bellerophon", 152, -58, 90)
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
@@ -255,6 +257,11 @@ for x, y in ((211.6, 10), (211.6, 3.6), (211.6, -2.6), (211.6, -10), (218.6, 10)
     pt("cafetable", x, y)
 for x, y in ((-49.6, -121), (47.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-64, 168), (-46, 136), (45, 88), (-49.2, -146), (48.6, -146), (-49.2, -192), (47.8, -192), (-96.5, -144), (96, -143), (103, 14), (-101, 15.4), (-38, 74), (118.8, -30)):
     pt("trash", x, y)
+# low box between the benches of the middle walks, under burlap on the day of the tour
+for x in (-10.95, 9.95):
+    for i in range(31):
+        y = -131.0 - i * 2.33
+        if min(abs(y - b) for b in (-136.6, -152, -167.6, -182.6)) > 2.0 and not -134.2 < y < -131.2 and not -162 < y < -158.2: pt("burlap", x, round(y, 2), 90)
 # chain-and-post edging round the lawns and beds: closed loops
 CHAINS = [[(-42.0, y0), (-5.6, y0), (-5.6, y1), (-42.0, y1), (-42.0, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
          [[(4.6, y0), (40.9, y0), (40.9, y1), (4.6, y1), (4.6, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
