@@ -6,32 +6,38 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sculptlib import *
 import columns as C
 STONE = lambda: mat("LIMESTONE", (243, 234, 217))
-H = 10.42                                                                      # podium top to the soffit of the entablature
+H, HS = 10.42, 10.93                                                           # podium top to the soffit of the entablature: north, south
 
+def prism(b, poly, y0, y1, bevel=0.):
+    """poly [(x,z)] counter-clockwise seen from -Y, front at y0, back at y1; every face looks outwards"""
+    p = np.asarray(poly, float); n = len(p); at = lambda q, y: np.stack([q[:, 0], np.full(n, y), q[:, 1]], 1); f, k = at(p, y0 + bevel), at(p, y1); g, rows = f, [f, k]
+    if bevel:
+        e = np.roll(p, -1, 0) - p; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9); nr = np.stack([e[:, 1], -e[:, 0]], 1); m = nr + np.roll(nr, 1, 0); m /= np.maximum((m * m).sum(1, keepdims=True) / 2, .3); g = at(p - m * bevel, y0); rows = [g, f, k]
+    b.grid(np.stack(rows, 1), cu=True, flip=True); b.ngon(g); b.ngon(k, flip=True)
 def ionic(lod):
-    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_s", "ionic", H, .60, .505, True, "LIMESTONE", "LIMESTONE", lod)
+    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_s", "ionic", HS, .58, .485, True, "LIMESTONE", "LIMESTONE", lod)
 def slim(lod):
     C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_n", "ionic", H, .50, .425, True, "LIMESTONE", "LIMESTONE", lod)
 
 def shield(lod):
     """1.05 wide, 1.45 high, back on the wall at y = 0; keystone wedge behind it"""
     b = Build(); b.mat(STONE()); n = (40, 18, 10)[lod]; an = 2 * PI * np.arange(n) / n; z0 = .80
-    b.extrude([(-.26, 0), (.26, 0), (.36, .55), (-.36, .55)], -.16, .02, .02 if lod < 2 else 0)
+    prism(b, [(-.26, 0), (.26, 0), (.36, .55), (-.36, .55)], -.16, .02, .02 if lod < 2 else 0)
     ov = lambda f, y, up=0.: np.stack([.40 * f * np.sin(an), np.full(n, y), z0 + up + .54 * f * np.cos(an)], 1)
     prof = [(1.30, 0), (1.30, -.10), (1.18, -.17), (1.04, -.17), (.98, -.12), (.92, -.12), (.80, -.16), (.5, -.215), (.2, -.235)] if lod < 2 else [(1.3, 0), (1.25, -.14), (.9, -.14), (.4, -.22)]
-    b.grid(np.stack([ov(f, y) for f, y in prof], 1), cu=True, flip=False); b.ngon(ov(*prof[-1])[::-1] if True else [])
+    b.grid(np.stack([ov(f, y) for f, y in prof], 1), cu=True, flip=True); b.ngon(ov(*prof[-1])[::-1])
     if lod == 2: return b.obj("pz_shield", 40)
     m = 30 if lod == 0 else 16                                                 # laurel leaves laid round the rim
     for i in range(m):
         t = 2 * PI * (i + .5) / m; s = 1 if t < PI else -1; c = V(.40 * 1.19 * math.sin(t), -.17, z0 + .54 * 1.19 * math.cos(t)); d = unit(V(.40 * math.cos(t), 0, -.54 * math.sin(t))) * -s; o = unit(V(math.sin(t), 0, math.cos(t)))
-        for side in (-1, 1): e = unit(d + o * side * .55); q = np.cross(e, V(0, 1, 0)); L = .17 if lod == 0 else .22; b.grid(A([[c, c + V(0, -.03, 0), c], [c + e * L * .5 + q * .035, c + e * L * .5 + V(0, -.065, 0), c + e * L * .5 - q * .035], [c + e * L, c + e * L + V(0, -.02, 0), c + e * L]]))
+        for side in (-1, 1): e = unit(d + o * side * .55); q = np.cross(e, V(0, 1, 0)); L = .17 if lod == 0 else .22; b.grid(A([[c, c + V(0, -.03, 0), c], [c + e * L * .5 + q * .035, c + e * L * .5 + V(0, -.065, 0), c + e * L * .5 - q * .035], [c + e * L, c + e * L + V(0, -.02, 0), c + e * L]]), flip=True)
     for s in (-1, 1): b.tube([(s * .10, -.12, .20), (s * .30, -.14, .10), (s * .46, -.10, .17), (s * .44, -.08, .28)], [.035, .045, .04, .02], (8, 5)[lod])           # ribbon ends
     b.ball((0, -.17, z0 + .66), (.09, .08, .09), 10 if lod == 0 else 6, 5 if lod == 0 else 3); return b.obj("pz_shield", 40)
 
 def lantern(lod):
     """origin where the axis meets the top of the bracket; the wall is at y = +.56"""
     b = Build(); I = mat("IRON", (120, 122, 128)); G = mat("GLASS", (225, 232, 240)); b.mat(I); n = (12, 8, 6)[lod]; s8 = (8, 8, 4)[lod]
-    P = [(-.10, 0), (.56, .02), (.56, -.46), (.42, -.44), (.18, -.20), (-.02, -.12)]; b.at(rot((0, 0, 1), 90)); b.extrude([(x, z) for x, z in P][::-1], -.07, .07); b.at()                        # solid tapering bracket
+    P = [(-.10, 0), (.56, .02), (.56, -.46), (.42, -.44), (.18, -.20), (-.02, -.12)]; b.at(rot((0, 0, 1), 90)); prism(b, P[::-1], -.07, .07); b.at()                        # solid tapering bracket
     b.lathe([(.055, 0), (.055, .10), (.09, .14), (.05, .20), (.04, .28), (.075, .34), (.12, .40), (.05, .46), (.09, .50), (.21, .55), (.225, .60), (.20, .64), (.17, .64)], n)
     g0, g1 = V(0, 0, .64), V(0, 0, 1.18); an = 2 * PI * np.arange(8) / 8
     b.mat(G); b.lathe([(.155, .64), (.245, 1.18)], 8); b.mat(I)
@@ -45,8 +51,8 @@ def lantern(lod):
 def bracket(lod):
     """scroll console .26 wide, .95 high, .42 deep; top at z = 0, back at y = 0"""
     b = Build(); b.mat(STONE()); n = (14, 7, 3)[lod]
-    S = [(0, 0), (-.42, 0)] + [(-.42 + .11 * (1 - math.cos(t)), -.12 - .11 * math.sin(t)) for t in np.linspace(0, PI * .6, n)] + [(-.20 - .08 * t ** .5, -.30 - .45 * t) if False else (-.255 + .12 * math.sin(t * PI / 2), -.24 - .46 * t) for t in np.linspace(.1, 1, n)] + [(-.10 - .07 * math.sin(t), -.80 + .07 * math.cos(t)) for t in np.linspace(0, PI, n)] + [(0, -.93)]
-    b.at(rot((0, 0, 1), 90)); b.extrude([(y, z) for y, z in S], -.13, .13, .015 if lod == 0 else 0); b.at(); b.box((-.15, -.44, -.05), (.15, 0, 0)); return b.obj("pz_bracket", 35)
+    S = [(0, 0), (-.42, 0)] + [(-.42 + .11 * (1 - math.cos(t)), -.12 - .11 * math.sin(t)) for t in np.linspace(0, PI * .6, n)] + [(-.255 + .12 * math.sin(t * PI / 2), -.24 - .46 * t) for t in np.linspace(.1, 1, n)] + [(-.10 - .07 * math.sin(t), -.80 + .07 * math.cos(t)) for t in np.linspace(0, PI, n)] + [(0, -.93)]
+    b.at(rot((0, 0, 1), 90)); prism(b, S, -.13, .13, .015 if lod == 0 else 0); b.at(); b.box((-.15, -.44, -.05), (.15, 0, 0)); return b.obj("pz_bracket", 35)
 
 TABLE = {"pz_col_s": (ionic, (34, 110, 1e9)), "pz_col_n": (slim, (30, 100, 1e9)), "pz_shield": (shield, (22, 60, 260)), "pz_lantern": (lantern, (16, 45, 200)), "pz_bracket": (bracket, (14, 40, 200))}
 if __name__ == "__main__":
