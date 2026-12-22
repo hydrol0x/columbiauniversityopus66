@@ -1,6 +1,6 @@
 """Wrought-iron lanterns, the stone clock face over the gateway and the door names of Hartley and Wallach Halls:
    blender -b --python tools/blender/b_hartley.py -- assets/models [--shot DIR]
-Measured in the walking footage at 1402, 1504, 1524 and 1528 s."""
+Measured in the walking footage at 1402, 1448, 1504, 1524 and 1526 s."""
 import os, sys, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np, mexport as mx
 from mathutils import Vector as Vec
@@ -40,32 +40,29 @@ class B:
             bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(sharp)); o.select_set(False)
         return o
 def oct_ring(r, z, c, n=8, ph=.5): return [(c[0] + r * math.cos(2 * PI * (i + ph) / n), c[1] + r * math.sin(2 * PI * (i + ph) / n), z) for i in range(n)]
-AY = -.64                                                                                      # lantern axis in front of the wall
+AY = -.50                                                                                      # lantern axis in front of the wall
 def lantern(l):
-    b = B(); c = (0, AY, 0); IR = ("IRON", (92, 90, 90)); b.mat(*IR); s = (8, 8, 8)[l]
+    b = B(); c = (0, AY, 0); IR = ("IRON", (66, 63, 64)); b.mat(*IR); s = (8, 8, 8)[l]
     # bracket: heavy wedge, deep at the wall, curling up under the lantern
-    out = [(0, .02), (0, -.40), (-.05, -.43), (-.10, -.40), (-.14, -.33), (-.30, -.24), (-.50, -.17), (-.62, -.17), (-.70, -.13), (-.72, -.06), (-.68, 0), (-.60, .02)]
+    out = [(0, .02), (0, -.37), (-.05, -.39), (-.10, -.37), (-.14, -.32), (-.30, -.24), (-.50, -.17), (-.62, -.17), (-.70, -.13), (-.72, -.06), (-.68, 0), (-.60, .02)]; out = [(y * .79, z) for y, z in out]
     for w, g in ((.065, 1.), (.085, .72)):
         cy = sum(q[0] for q in out) / len(out); cz = sum(q[1] for q in out) / len(out); P = [(cy + (y - cy) * g, cz + (z - cz) * g) for y, z in out]; b.poly([(-w, y, z) for y, z in P]); b.poly([(w, y, z) for y, z in P[::-1]]); b.grid([[(-w, y, z), (w, y, z)] for y, z in P], cu=True, smooth=False)
-    b.box((-.13, -.035, -.46), (.13, 0, .06)); b.box((-.10, -.72, 0), (.10, -.02, .035))
+    b.box((-.13, -.035, -.42), (.13, 0, .06)); b.box((-.10, -.57, 0), (.10, -.02, .035))
     n0 = len(b.v)
     # stem: knop, open cage of eight little bars, collar with a leaf edge
     b.lathe([(0, .03), (.085, .03), (.095, .06), (.05, .09), (.045, .13), (.075, .16), (.075, .185), (.04, .21), (.03, .40)], (14, 8, 6)[l], c)
     if l < 2:
         for i in range(8): a = 2 * PI * (i + .5) / 8; b.tube([(c[0] + r * math.cos(a), c[1] + r * math.sin(a), z) for r, z in ((.07, .18), (.115, .22), (.125, .28), (.115, .35), (.15, .42))], .010, (5, 3)[l])
     else: b.lathe([(.07, .18), (.12, .24), (.12, .35), (.15, .42)], 8, c)
-    b.lathe([(.05, .40), (.15, .41), (.19, .45), (.235, .47), (.245, .50), (.235, .53), (.215, .55), (.225, .60), (.205, .62), (.05, .62)], 8, c, smooth=False, ph=.5)
-    if l == 0:
-        for i in range(16): a = 2 * PI * i / 16; b.lathe([(0, -.045), (.022, -.03), (.022, 0), (0, .012)], 5, (c[0] + .222 * math.cos(a), c[1] + .222 * math.sin(a), .465))
-    # glazing: eight tapering panes with stout ribs and a thin middle bar
+    b.lathe([(.05, .40), (.12, .405), (.145, .43), (.20, .505), (.255, .555), (.278, .575), (.278, .60), (.235, .625), (.05, .63)], 8, c, smooth=False, ph=.5)      # eight-sided dish, widest right under the glass
+    # glazing: eight tapering panes with stout ribs
     b.mat("LAMPGLOW"); g0 = oct_ring(.190, .62, c); g1 = oct_ring(.262, 1.19, c); b.grid([[p, q] for p, q in zip(g0, g1)], cu=True, smooth=False); b.mat(*IR)
     for i in range(8):
-        p, q = Vec(g0[i]), Vec(g1[i]); b.tube([p, q], .0165, (5, 4, 3)[l]); 
-        if l == 0: n = (i + 1) % 8; b.tube([(p + Vec(g0[n])) / 2 + Vec((0, 0, 0)), (q + Vec(g1[n])) / 2], .006, 4)
-    # crown: moulded cap with a scalloped lip
-    b.lathe([(.20, 1.17), (.275, 1.18), (.285, 1.21), (.325, 1.235), (.345, 1.27), (.345, 1.31), (.315, 1.335), (.30, 1.36), (.31, 1.40), (.285, 1.42), (.15, 1.47), (.05, 1.50), (0, 1.51)], (16, 8, 8)[l], c, smooth=l == 0, ph=.5)
+        p, q = Vec(g0[i]), Vec(g1[i]); b.tube([p, q], .0165, (5, 4, 3)[l])
+    # crown: eight-sided cap that flares to pointed corners, each with a small leaf
+    b.lathe([(.20, 1.17), (.272, 1.18), (.285, 1.205), (.335, 1.255), (.368, 1.29), (.368, 1.315), (.325, 1.335), (.30, 1.37), (.305, 1.40), (.28, 1.42), (.15, 1.47), (.05, 1.50), (0, 1.51)], 8, c, smooth=False, ph=.5)
     if l < 2:
-        for i in range((24, 12)[l]): a = 2 * PI * i / (24, 12)[l]; x, y = c[0] + .335 * math.cos(a), c[1] + .335 * math.sin(a); b.lathe([(0, -.05), (.03, -.028), (.034, .01), (.018, .045), (0, .055)], (6, 4)[l], (x, y, 1.285))
+        for i in range(8): a = 2 * PI * (i + .5) / 8; x, y = c[0] + .352 * math.cos(a), c[1] + .352 * math.sin(a); b.lathe([(0, -.03), (.022, -.015), (.026, .015), (.014, .05), (0, .075)], (6, 4)[l], (x, y, 1.30))
     # spikes: eight long flame-like points, alternately taller, bending out at the tip, and one in the middle
     for i in range(8):
         a = 2 * PI * (i + .5) / 8; h = (.40, .56)[i % 2]; d = Vec((math.cos(a), math.sin(a), 0)); P = []; R = []
@@ -88,18 +85,18 @@ def text(s, cap, depth, m, xf):
     for v in me.vertices: x, y, z = v.co; v.co = xf(x - xc, y - zc, z)
     me.materials.clear(); me.materials.append(m); return q
 def dial(l):
-    b = B(); st = ("LIMESTONE", (222, 214, 202)); b.mat("LIMESTONE", (244, 242, 236)); R = .73; cz = 1.03; n = (48, 24, 14)[l]; circ = lambda r, k=n: [(r * math.cos(2 * PI * i / k), cz + r * math.sin(2 * PI * i / k)) for i in range(k)]
+    b = B(); st = ("LIMESTONE", (222, 214, 202)); b.mat("LIMESTONE", (244, 242, 236)); R = .76; cz = .80; n = (48, 24, 14)[l]; circ = lambda r, k=n: [(r * math.cos(2 * PI * i / k), cz + r * math.sin(2 * PI * i / k)) for i in range(k)]
     # drum with a rolled rim, sunk ring for the hours, raised middle
-    pr = [(0, -.225), (.30, -.225), (.33, -.215), (.345, -.195), (.40, -.195), (.60, -.195), (.615, -.20), (.63, -.235), (.665, -.255), (.705, -.25), (R, -.22), (R, .16), (.62, .20), (0, .20)]
+    pr = [(0, -.225), (.30, -.225), (.33, -.215), (.345, -.195), (.40, -.195), (.60, -.195), (.615, -.20), (.63, -.235), (.665, -.255), (.73, -.25), (R, -.22), (R, .16), (.62, .20), (0, .20)]
     b.grid([[(r * math.cos(2 * PI * i / n), y, cz + r * math.sin(2 * PI * i / n)) for r, y in pr] for i in range(n)], cu=True)
     # plinth and shoulders: a scroll sweeps down from the dial to a little block at each end
-    b.mat(*st); b.slab([(-.66, 0), (.66, 0), (.62, .55), (-.62, .55)], -.20, .20); half = [(.55, 0), (1.45, 0), (1.45, .30), (1.40, .36), (1.33, .36), (1.29, .30), (1.29, .22), (1.18, .21), (1.05, .25), (.95, .34), (.88, .46), (.80, .55), (.70, .60), (.60, .60)]
-    b.slab(half, -.15, .17); b.slab([(-x, z) for x, z in half[::-1]], -.15, .17); b.box((-1.50, -.24, 0), (1.50, .22, .07))
+    b.mat(*st); b.slab([(-.66, 0), (.66, 0), (.62, .24), (-.62, .24)], -.20, .20); half = [(x, z * .76) for x, z in ((.55, 0), (1.45, 0), (1.45, .30), (1.40, .36), (1.33, .36), (1.29, .30), (1.29, .22), (1.18, .21), (1.05, .25), (.95, .34), (.88, .46), (.80, .55), (.70, .60), (.60, .60))]
+    b.slab(half, -.15, .17); b.slab([(-x, z) for x, z in half[::-1]], -.15, .17)
     if l < 2:
         for e in (-1, 1):                                                                      # volute on the face of each shoulder
             P = [];
-            for k in range((26, 12)[l]): t = k / ((26, 12)[l] - 1); a = t * 2 * PI * 1.35; r = .135 * (1 - t) ** .8 + .018; P.append((e * (.86 + r * math.cos(a)), -.155, .30 + r * math.sin(a)))
-            b.tube(P, .022, (6, 4)[l]); b.lathe([(0, 0), (.035, .0), (.03, .02), (0, .03)], 8, (e * .86, -.16, .30))
+            for k in range((26, 12)[l]): t = k / ((26, 12)[l] - 1); a = t * 2 * PI * 1.35; r = .135 * (1 - t) ** .8 + .018; P.append((e * (.86 + r * math.cos(a)), -.155, .22 + r * .8 * math.sin(a)))
+            b.tube(P, .022, (6, 4)[l]); b.lathe([(0, 0), (.035, .0), (.03, .02), (0, .03)], 8, (e * .86, -.16, .22))
     o = [b.obj(f"dial{l}")]
     if l < 2:
         dk = mx.mat("COPPERDARK", (120, 150, 142))
