@@ -124,7 +124,7 @@ def facet(G, c, r, n, seed, k=.02, lo=.72, hi=.95):
     rs = np.random.RandomState(seed); c = L(c); r = L(r)
     for i in range(n): d = unit(rs.randn(3) * V(1, 1, .7)); e = np.linalg.norm(d * r) * rs.uniform(lo, hi); G.box(c + d * (e + .5), (.9, .9, .5), 0, k, R=frame(d), cut=True)
 def thinker():
-    """seated on a rock, right elbow on the left thigh, chin on the back of the hand. 1.9 m from toes to crown."""
+    """seated on a rock, right elbow on the left thigh, chin on the back of the hand. 2.0 m from toes to crown."""
     S = Set(); br = mat("BRONZE", (128, 138, 130)); G = Grid((-.66, -.84, -.02), (.66, .80, 1.66), .0066); SOFT[0] = .62
     J = dict(pel=(0, .22, .82), che=(.02, -.06, 1.215), nec=(.03, -.215, 1.415), shL=(.300, -.07, 1.325), shR=(-.225, -.215, 1.275), hipL=(.150, .16, .775), hipR=(-.150, .16, .775), knL=(.225, -.42, .82), knR=(-.215, -.40, .74), anL=(.20, -.33, .20), anR=(-.20, -.12, .17), elR=(.140, -.415, .945), wrR=(.050, -.455, 1.250), elL=(.395, -.265, .985), wrL=(.290, -.560, .885)); J = {k: V(*v) for k, v in J.items()}
     rock = Grid((-.66, -.84, -.02), (.66, .80, 1.66), .0066); rock.ell((0, .29, .30), (.50, .44, .50), .05); rock.box((0, .30, .30), (.40, .36, .36), .10, .08, R=rot((0, 0, 1), 9)); facet(rock, (0, .30, .32), (.48, .43, .44), 30, 3, .010, .96, 1.10)      # boulder and ground slab are chiselled separately, then joined
@@ -143,8 +143,8 @@ def thinker():
         t = unit(np.cross(d, rs.randn(3))); H.tube([p - t * .055, p + d * .025, p + t * .055], [.022, .040, .022], .020, sp=3)
     H.world(); S.put(H.mesh("head", br, T3(5000, .2), weight=lambda p: .2 + .4 * (p[:, 1] < hd[1] + .02)))
     M = Grid(J["wrR"] - .29, J["wrR"] + .29, .0045); hand(M, J["wrR"], (.05, -.55, .62), (-.05, .62, .62), .265, (.95, 1.0, 1.05, 1.05), .02, (.2, .6), -1, wrist=.12, fat=1.15); S.put(M.mesh("hR", br, T3(1900))); M = Grid(J["wrL"] - .29, J["wrL"] + .29, .0045); hand(M, J["wrL"], (-.42, -.62, -.42), (-.10, .30, -.90), .265, (.25, .3, .35, .4), .04, (.3, .2), 1, wrist=.12, fat=1.15); S.put(M.mesh("hL", br, T3(1900)))
-    [o.data.transform(mathutils.Matrix.Scale(1.12, 4)) for l in S.l for o in l]                                                         # to 1.9 m
-    S.up(1.30); S.poly(block([(.10, 0), (.10, .16), (.08, .18), (.0, .19), (0, 1.285), (-.015, 1.30)], .72, .92, mat("GRANITE", (232, 226, 218)))); return S
+    [o.data.transform(mathutils.Matrix.Scale(1.18, 4)) for l in S.l for o in l]                                                         # to 2.0 m: lidar and the film put the crown 3.4 m above the lawn
+    S.up(1.39); S.poly(block([(.10, 0), (.10, .16), (.08, .18), (.0, .19), (0, 1.375), (-.015, 1.39)], .64, .86, mat("GRANITE", (240, 222, 206)))); return S
 
 # ---- Scholars' Lion ------------------------------------------------------------------------------------------------------------
 def lion():

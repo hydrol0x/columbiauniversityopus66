@@ -13,6 +13,7 @@ uint32_t rgb9e5(vec3 c); vec3 unrgb9e5(uint32_t v);
 struct Camera { vec3 p{0, -60, 45}; float yaw = PI / 2, pitch = 0, fov = 62, roll = 0; vec3 dir() const { return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)}; } };
 struct FrameData { mat4 vp, invVP, prevVP, curVP, view, proj, shadow[4]; vec4 cam, res, sunDir, sunCol, sh[9], v0a, v0b, v1a, v1b, fog, fogCol, misc, misc2, cascade, jit, grid; };
 struct Occluder { static const int RINGS = 260; bool on = false; vec3 eye{0, 0, 0}; std::vector<float> h, hz; void build(const World& w); void look(vec3 eye); bool hidden(vec3 lo, vec3 hi) const; };
+struct MirrorMap { std::vector<float> hgt; std::vector<uint8_t> wall, roof; void build(const World& w, const std::vector<vec3>& layerMean); vec4 rect() const; int nx() const; int ny() const; };
 struct Renderer {
     int W = 0, H = 0, texSize = 2048, shadowSize = 2048; float scale = 1; int rw = 0, rh = 0; bool web = false, bc = true; int preset = 0; int frameNo = 0; int accum = -1; float instRange = 1, lodPx = 1; Occluder occ; bool occOn = true; int dayOn = -1 /* tour-day tents: 1 on, 0 off, -1 with the overcast light only */; bool showDay() const { return dayOn < 0 ? preset == 0 : dayOn > 0; } bool ssrOn = true, aoOn = true; float expoBias = 0; int stats[4] = {0, 0, 0, 0};
     bool init(World& w); void resize(int w, int h, float scale); void setPreset(int k); void frame(const Camera& cam, float dt, GLuint outFbo); void uploadWorld(World& w); void capture(std::vector<uint8_t>& rgb); void measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector<float>& z);
@@ -21,7 +22,7 @@ struct Renderer {
 private:
     struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
     Prog build(const char* vs, const char* fs, const std::string& def = ""); std::string source(const std::string& f, int depth = 0);
-    Prog pGlass; GLuint vaoG = 0, fGlass = 0; int nGlass = 0;     // clear glass, see World::gl
+    Prog pGlass, pMirror; GLuint texHgt = 0, texWallC = 0, texRoofC = 0; vec4 mirR; GLuint vaoG = 0, fGlass = 0; int nGlass = 0;     // clear glass, see World::gl
     Prog pStat, pInst, pStatM, pInstM; bool idPass = false; Prog pShS, pShI, pLight, pAO, pBlur, pSSR, pTAA, pDown, pUp, pLum, pPost, pHud; GLuint ubo = 0, vaoS = 0, vboS = 0, iboS = 0, vaoP = 0, vboP = 0, iboP = 0, dyn = 0, vaoE = 0, vaoH = 0, vboH = 0; FrameData F; mat4 lastVP; bool haveLast = false;
     Tex target(GLenum ifmt, int w, int h, GLenum fmt, GLenum type, bool lin, bool mips = false); GLuint fbo(std::vector<Tex> c, GLuint depth = 0); void bind(int unit, GLenum t, GLuint id, Prog& p, const char* n); void pass(Prog& p, GLuint fb, int w, int h);
     Tex g0, g1, g2, depth, ao, aoB, ssr, lit, hist[2], ldr, bloom[6], lumT, lumA[2]; GLuint fG = 0, fAO = 0, fAOB = 0, fSSR = 0, fLit = 0, fHist[2] = {0, 0}, fBloom[6] = {0}, fLum = 0, fLumA[2] = {0, 0}; int hi = 0; std::vector<GLuint> owned, ownedF;

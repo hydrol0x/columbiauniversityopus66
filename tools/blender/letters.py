@@ -13,7 +13,7 @@ T = {
     "txt_kent": (["KENT HALL"], .46, 9, 1, 1.2, .015, "LIMESTONE"), "txt_hamilton": (["HAMILTON HALL"], .62, 12, 1, 1.2, .015, "LIMESTONE"), "txt_journalism": (["JOURNALISM"], .60, 12, 1, 1.25, .015, "LIMESTONE"), "txt_philosophy": (["PHILOSOPHY"], .50, 9, 1, 1.25, .015, "LIMESTONE"), "txt_avery": (["AVERY LIBRARY"], .48, 9, 1, 1.2, .015, "LIMESTONE"),
     "txt_schermerhorn": (["SCHERMERHORN"], .27, 3.1, 1, 1.1, .012, "LIMESTONE"), "txt_natural_science": (["FOR THE ADVANCEMENT", "OF NATURAL SCIENCE", "SPEAK TO THE EARTH AND", "IT SHALL TEACH THEE"], .17, 2.7, .34, 1.08, .01, "LIMESTONE"),
     "txt_lerner": (["ALFRED LERNER HALL"], .32, 7, 1, 1.15, .04, "BRONZE"), "txt_earl": (["ERECTED FOR THE STUDENTS THAT RELIGION AND LEARNING MAY GO HAND IN HAND"], .30, 12.6, 1, 1.05, .012, "LIMESTONE"), "txt_stpauls": (["PRO    ECCLESIA    DEI"], .60, 8.5, 1, 1.12, .014, "LIMESTONE"),
-    "txt_barnard": (["BARNARD COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_teachers": (["TEACHERS COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_grant": (["LET US HAVE PEACE"], .50, 7.5, 1, 1.15, .015, "LIMESTONE"),
+    "txt_barnard": (["BARNARD COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_teachers": (["TEACHERS COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_class1929": (["PRESENTED BY THE", "CLASS OF 1929"], .115, 2.5, .175, 1.35, .005, "PAINT"), "txt_grant": (["LET US HAVE PEACE"], .50, 7.5, 1, 1.15, .015, "LIMESTONE"),
 }
 def make(name, spec):
     lines, cap, maxw, pitch, sp, depth, m = spec; mx.reset(); em = cap / .70; P = []
