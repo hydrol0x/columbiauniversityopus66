@@ -22,7 +22,7 @@ void buildHorizon(World& w) {
     // New Jersey: flat shore road, wooded talus, basalt cliff, wooded plateau
     const float st = 45; for (float y = -8900; y < 8900; y += st) {
         auto prof = [&](float yy, vec3* o) { float x = shoreNJ(yy), h = palisade(yy), j = 24 * (n1(yy / 70, 9) - .5f); o[0] = {x + 5, yy, .2f}; o[1] = {x, yy, 3}; o[2] = {x - 150, yy, 5}; o[3] = {x - 235 + j, yy, h * .56f}; o[4] = {x - 252 + j, yy, h}; o[5] = {x - 330, yy, h + 7 * n1(yy / 60, 12)}; o[6] = {x - 1500, yy, h * .7f}; o[7] = {x - 6000, yy, 14}; };
-        vec3 a[8], b[8]; prof(y, a); prof(y + st, b); const Mat mt[7] = {M_SCHIST, M_ASPHALT, M_IVY, M_SCHIST, M_IVY, M_IVY, M_IVY}; const Tint tt[7] = {{150, 145, 138}, {150, 146, 140}, {190, 168, 140}, {158, 142, 128}, {186, 166, 140}, {180, 165, 145}, {180, 165, 145}};
+        vec3 a[8], b[8]; prof(y, a); prof(y + st, b); const Mat mt[7] = {M_SCHIST, M_ASPHALT, M_IVY, M_SCHIST, M_IVY, M_IVY, M_IVY}; const Tint tt[7] = {{150, 145, 138}, {150, 146, 140}, {141, 152, 94}, {158, 142, 128}, {138, 151, 94}, {133, 150, 97}, {133, 150, 97}};
         for (int k = 0; k < 7; k++) { m.tint = tt[k]; m.quad(b[k], b[k + 1], a[k + 1], a[k], mt[k]); }
     }
     Rng g(4242); const Tint pal[6] = {{214, 200, 180}, {196, 160, 140}, {180, 120, 98}, {226, 220, 210}, {170, 150, 132}, {206, 206, 204}};

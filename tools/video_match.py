@@ -134,7 +134,7 @@ def main(a):
         t = unproject(np.array([[u, vt]]), np.array([w.z[int(vt), int(u)]]), cam)[0]; print(f'model at the top pixel: x {t[0]:.2f} y {t[1]:.2f} z {t[2]:.2f} (sky if the camera position)'); eng.close()
 def colour(a, load, pic, work):
     import re
-    names = re.findall(r'M_[A-Z0-9_]+', re.search(r'enum Mat[^{]*\{(.*?)\}', open(R + '/src/world.h').read(), re.S).group(1)); eng = Engine(work, tex=512, frames=8); lin = lambda c: ((c / 255.) ** 2.2); S = {}
+    names = [n for n in re.findall(r'M_[A-Z0-9_]+', re.search(r'enum Mat[^{]*\{(.*?)\}', open(R + '/src/world.h').read(), re.S).group(1)) if n != 'M_LAYERS']; eng = Engine(work, tex=512, frames=8); lin = lambda c: ((c / 255.) ** 2.2); S = {}
     for s in a:
         cam = load()[s]; u = undistort(pic(s), FOV, K1); w = eng.shot('s', cam); e = cv2.dilate(outlines(w).astype(np.uint8), np.ones((3, 3))) > 0; ids = w.id[..., 0].astype(int) - 1; ids[w.z <= 0] = -2; u2, r2 = lin(cv2.GaussianBlur(u, (0, 0), 1.2).astype(float)), lin(w.rgb.astype(float))
         for m in np.unique(ids):
