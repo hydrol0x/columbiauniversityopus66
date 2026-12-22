@@ -57,11 +57,11 @@ def painted(f):
 MARK = {}                                          # material tints (r, g, b) that stand for a colouring function instead of a flat tint
 def mark(name, k, f): m = mat(name, (k, k, k)); MARK[k] = f; return m
 A3 = lambda k: np.asarray(k if isinstance(k, tuple) else (k, k, k))
-def ship2(name, lods, dist, ao=.8, collide=False, stone=1., bronze=1.):
-    """like sculptlib.ship, with the colouring functions applied per vertex: f(P, N, A) -> sRGB 0..1; stone: how much of the corner shade stays on masonry, whose big plain faces it would smear over; bronze: the same for bronze (the colouring still gets all of it)"""
+def ship2(name, lods, dist, ao=.8, collide=False, stone=1., bronze=1., soft=None):
+    """like sculptlib.ship, with the colouring functions applied per vertex: f(P, N, A) -> sRGB 0..1; stone: how much of the corner shade stays on masonry, whose big plain faces it would smear over; soft(P) 0..1 takes some of it off elsewhere; bronze: the same for bronze (the colouring still gets all of it)"""
     body = b""; counts = []; rad = 0
     for L in lods:
-        P, N, M = mx._gather(L, 1); A = mx._ao(P, N, ao, True); M = M.copy(); A = np.where(np.isin(M[:, 0], [mx.IDS[k] for k in ("LIMESTONE", "GRANITE", "PINKGRANITE", "MARBLE")]), 1 - (1 - A) * stone, A).astype(np.float32)
+        P, N, M = mx._gather(L, 1); A = mx._ao(P, N, ao, True); M = M.copy(); A = np.where(np.isin(M[:, 0], [mx.IDS[k] for k in ("LIMESTONE", "GRANITE", "PINKGRANITE", "MARBLE")]), 1 - (1 - A) * stone, A).astype(np.float32); A = A if soft is None else (1 - (1 - A) * (1 - soft(P))).astype(np.float32)
         for k, f in MARK.items():
             g = (M[:, 1:4] == A3(k)).all(1)
             if g.any(): M[g, 1:4] = np.clip(np.round(f(P[g], N[g], A[g]) * 255), 0, 255)
@@ -206,13 +206,14 @@ def patina(P, N, A, dark=1., green=0.):
     """weathered bronze: grey-green where rain washes, brown-black in hollows and under ledges, rubbed ridges, streaks down steep faces"""
     up = N[:, 2]; h1 = hollow(P, .014); h2 = hollow(P, .040); n = fbm(P, 5.5, 3); v = fbm(P, (34, 34, 4.5), 2, 5); c = mix(rgb(84, 104, 108), rgb(116, 126, 112), (n - .30) * 2.6); c = mix(c, rgb(120, 116, 80), (fbm(P, 3.2, 3, 9) - .52) * 4.5); c = mix(c, rgb(88, 124, 112), green)
     c = mix(c, rgb(42, 46, 46), np.clip((v - .50) * 5, 0, .8) * (1 - np.abs(up)) * dark); c = mix(c, rgb(134, 142, 128), np.clip(up * 1.2 - .35, 0, .55) * (.5 + v)); c = mix(c, rgb(150, 156, 142), np.clip(-h1 * .7, 0, .4)); c = mix(c, rgb(26, 28, 28), np.clip(h1 * 1.2 + h2 * .8, 0, .85)); c = mix(c, rgb(38, 40, 39), np.clip(-up * 1.1 - .25, 0, .8)); return mix(c, rgb(24, 25, 25), np.clip(1.05 - A * 1.35, 0, .85))
-def lift_(c): return np.clip(c, 0, 1) ** .80 * np.array([.70, .735, .735])[None]            # dark olive, more in the shadows than on the first castings: 434 to 446 s
+def lift_(c): return np.clip(c, 0, 1) ** .80 * np.array([.66, .69, .67])[None]            # dark olive, more in the shadows than on the first castings: 434 to 446 s
 def lion_colour(P, N, A):
     c = patina(P, N, A); m = on_mane(P); up = N[:, 2]; h1 = hollow(P, .012); h2 = hollow(P, .030); k = fbm(P, 9, 3, 3); q = mix(rgb(42, 43, 42), rgb(102, 103, 92), np.clip(-h1 * 1.7 - h2 * .5 + up * .35 + (k - .5) * 1.1 + .22, 0, 1)); q = mix(q, rgb(18, 19, 20), np.clip(h1 * 1.6 + h2 * 1.2, 0, .95)); q = mix(q, rgb(22, 23, 24), np.clip(-up * 1.3 + (1.0 - P[:, 2] + 1.25) * .9 - .15, 0, .85) * (P[:, 1] < -.7)); q = mix(q, rgb(20, 21, 22), np.clip(1.15 - A * 1.6, 0, .85)); c = mix(c, q, m)
+    w = fbm(P, (13, 13, 5), 3, 12); w2 = fbm(P, 4.5, 3, 14); st = (1 - np.abs(up)) * np.clip(1 - h1 * 1.2, 0, 1); c = mix(c, rgb(136, 132, 84), np.clip((w - .53) * 6, 0, .44) * st * (1 - .5 * m)); c = mix(c, rgb(84, 128, 116), np.clip((w2 - .52) * 6, 0, .38) * st * (1 - .5 * m))          # it is streaked with pale olive and green
     z = P[:, 2] - DZ; x = np.abs(P[:, 0] + .075); face = (P[:, 1] < -1.0) & (z > 2.02); f = face * (1 - m); g = mix(rgb(112, 124, 112), rgb(118, 118, 94), (k - .40) * 2.4); g = mix(g, rgb(30, 33, 33), np.clip(h1 * 1.5 + h2 * .9 - up * .35 * (up < 0), 0, .9)); g = mix(g, rgb(24, 25, 26), np.clip(1.05 - A * 1.35, 0, .9)); g = mix(g, rgb(58, 60, 58), ((z < 2.20) * .75)); c = mix(c, g, f)
     nose = (P[:, 1] < -1.345) & (z > 2.27) & (z < 2.35) & (x < .07); c = mix(c, rgb(62, 60, 50), nose * .75); mouth = (P[:, 1] < -1.10) & (z > 2.095) & (z < 2.225) & (x < .10) & (A < .62); c = c * (1 + (.24 * smooth((z - 1.72) / .16) * smooth((P[:, 1] + .45) / .12) * smooth((.78 - P[:, 1]) / .12) - .07 * smooth((1.72 - z) / .16)) * (1 - np.clip(up * 1.5 - .3, 0, 1)) * (1 - m))[:, None]; return lift_(mix(c, rgb(16, 17, 18), mouth * .85))
 def plinth_colour(P, N, A):
-    up = N[:, 2]; n = fbm(P, 4, 3, 2); v = fbm(P, (26, 26, 3), 2, 8); c = mix(rgb(96, 118, 84), rgb(138, 144, 96), (n - .3) * 2.2); c = mix(c, rgb(66, 70, 50), np.clip((v - .52) * 5, 0, .8)); t = mix(rgb(84, 112, 108), rgb(118, 134, 120), (fbm(P, 9, 3, 4) - .3) * 2.2); c = mix(c, t, np.clip(up * 2 - .6, 0, 1)); c = mix(c, rgb(40, 44, 40), np.clip(hollow(P, .012) * 1.4, 0, .7)); return lift_(mix(c, rgb(30, 33, 32), np.clip(1.0 - A * 1.4, 0, .8)))
+    up = N[:, 2]; n = fbm(P, 4, 3, 2); v = fbm(P, (26, 26, 3), 2, 8); c = mix(rgb(96, 118, 84), rgb(138, 144, 96), (n - .3) * 2.2); c = mix(c, rgb(66, 70, 50), np.clip((v - .52) * 5, 0, .8)); t = mix(rgb(84, 112, 108), rgb(118, 134, 120), (fbm(P, 9, 3, 4) - .3) * 2.2); c = mix(c, t, np.clip(up * 2 - .6, 0, 1)); c = mix(c, rgb(40, 44, 40), np.clip(hollow(P, .012) * 1.4, 0, .7)); return lift_(mix(c, rgb(30, 33, 32), np.clip(1.0 - A * 1.4, 0, .8))) * (1 + .26 * (np.abs(up) < .5))[:, None]
 def pedestal(lod):
     """pink-grey granite, half sizes .475 x 1.44, on a low rounded base, under a heavy round-nosed cap; panels a shade darker than their dressed margins"""
     b = Build(); hx, hy, y0 = .475, 1.44, .02; st = mat("PINKGRANITE", (232, 224, 216)); dk = mat("PINKGRANITE", (222, 212, 204)); seg = (9, 5, 3)[lod]
