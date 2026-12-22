@@ -4,7 +4,7 @@
 // C: rows, top of the seat backs, y behind which the glass is tinted, what it lets through; D: front and rear axle, height the spray reaches, wheel radius
 const vec4 CA[12] = vec4[12](vec4(1), vec4(.72, .3, 1.37, .96), vec4(.76, .45, 1.57, 1.11), vec4(.69, .3, 1.4, .97), vec4(.76, .45, 1.57, 1.12), vec4(.88, .62, 2.05, 1.24), vec4(.9, .7, 2.4, 1.26), vec4(1.17, .42, 2.44, 1.33), vec4(.84, .48, 1.76, 1.27), vec4(.88, .62, 2.05, 1.24), vec4(1.06, .8, 2.62, 1.46), vec4(.88, .62, 2.05, 1.24));
 const vec4 CB[12] = vec4[12](vec4(1), vec4(-.62, 1.62, .04, .92), vec4(-.58, 2., .05, .92), vec4(-.56, 1.62, -.02, .88), vec4(-.58, 2., .05, .92), vec4(-1.45, -.55, -.92, 9.), vec4(-1.45, 2.85, -.92, .88), vec4(-5.2, 5.75, -3.3, .78), vec4(-.8, 2.42, .1, .96), vec4(-1.45, -.55, -.92, 9.), vec4(-2.12, -1.3, -1.55, 9.), vec4(-1.45, -.55, -.92, 9.));
-const vec4 CC[12] = vec4[12](vec4(1), vec4(2., 1.08, 9., 1.), vec4(2., 1.27, .24, .3), vec4(2., 1.08, 9., 1.), vec4(2., 1.27, 9., 1.), vec4(1., 1.62, 9., 1.), vec4(5., 1.66, -.55, .28), vec4(9., 1.62, 9., 1.), vec4(3., 1.44, .04, .22), vec4(1., 1.62, 9., 1.), vec4(1., 1.85, 9., 1.), vec4(1., 1.62, 9., 1.));
+const vec4 CC[12] = vec4[12](vec4(1), vec4(2., 1.08, 9., 1.), vec4(2., 1.27, .24, .3), vec4(2., 1.08, 9., 1.), vec4(2., 1.27, 9., 1.), vec4(1., 1.62, 9., 1.), vec4(5., 1.66, -.55, .28), vec4(9., 1.62, -5.3, .55), vec4(3., 1.44, .04, .22), vec4(1., 1.62, 9., 1.), vec4(1., 1.85, 9., 1.), vec4(1., 1.62, 9., 1.));
 const vec4 CD[12] = vec4[12](vec4(1), vec4(-1.485, 1.34, .62, .335), vec4(-1.385, 1.305, .72, .362), vec4(-1.29, 1.31, .62, .325), vec4(-1.385, 1.305, .74, .362), vec4(-1.78, 1.52, .8, .345), vec4(-1.78, 1.7, .85, .345), vec4(-3.86, 3.34, .95, .485), vec4(-1.6, 1.48, .85, .41), vec4(-1.78, 2.02, 1., .345), vec4(-2.05, 1.85, 1., .39), vec4(-1.78, 2.02, 1., .345));
 const vec4 CE[12] = vec4[12](vec4(1., 1., 1., 1.), vec4(.6, .642, .68, .652), vec4(.635, .88, .755, .884), vec4(.6, .667, .69, .685), vec4(.66, .91, .77, .913), vec4(.72, .875, .82, .915), vec4(.72, .875, .82, .915), vec4(.8, .775, .985, .785), vec4(.7, 1.01, .83, 1.01), vec4(.72, .875, .82, .915), vec4(.78, .96, .78, .96), vec4(.72, .875, .82, .915));
 const float CR[12] = float[12](1., .03, .036, .03, .034, .044, .044, .06, .052, .044, .1, .044);      // CE, CR: height and place of the two projectors in each headlamp, their radius
@@ -36,7 +36,7 @@ vec3 cabin(vec3 o, vec3 d, int k, float seed) {
     else {
         bool open = false; if (te == e.z) c = d.z > 0. ? vec3(.34, .335, .32) * .7 : trim * .5;
         else if (te == e.x) { float bp = B.z + .16; open = p.z > A.w && p.z < A.z - .09 && (k == 7 ? abs(fract((p.y + .36) / 1.54) - .5) < .47 : abs(p.y - bp) > .05 && p.y < B.y - .12 && !(k == 5 || k >= 9 ? p.y > -.72 : false)); c = trim * (.5 + .4 * step(A.w - .22, p.z)); }
-        else open = p.z > A.w + (d.y < 0. ? -.02 : .06) && p.z < A.z - .06 && abs(p.x) < A.x - .12 && (d.y < 0. || !(k == 5 || k >= 9));
+        else open = !(k == 7 && d.y > 0.) && p.z > A.w + (d.y < 0. ? -.02 : .06) && p.z < A.z - .06 && abs(p.x) < A.x - .12 && (d.y < 0. || !(k == 5 || k >= 9));
         if (open) c = mix(vec3(.17), vec3(1.5), up * up) * mix(vec3(1), vec3(.93, .97, 1.), up) * (p.y > C.z ? C.w : 1.); else if (!(te == e.z)) c *= .8;
     }
     vec3 L = sky * .75; if (k == 7) L += vec3(.86, .95, 1.) * LAMPS * 46. * (t < te || te != e.z ? 1. : 2.) * step(0., float(k)); return c * L;
@@ -78,7 +78,7 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
         if (abs(p.y - CD[k].x) < (k > 4 && k != 8 ? .43 : CR[k] * 13.5)) alb = mix(alb, vec3(.42, .13, .012), .55);      // side marker
         emit = on ? glow * (in_ + .10 * bez + .02) : vec3(0); return true;
     }
-    if (mat == SIGNM && abs(n.y) > .8) { vec3 c = vC.rgb * 255.; if (abs(c.x - 237.) < 1.6 && (abs(c.z - 39.) < .5 || abs(c.z - 231.) < .5)) { alb = mix(alb, vec3(.006, .014, .075), plateText(p, n, k, seed, dist * 1.4 / uRes.y)); alb = mix(alb, film, f * .35); rough = .3; return false; } }
+    if (mat == SIGNM && abs(n.y) > .8) { vec3 c = vC.rgb * 255.; if (abs(c.x - 237.) < 1.6 && (abs(c.z - 39.) < .5 || abs(c.z - 231.) < .5)) { alb = mix(alb, vec3(.006, .014, .075), plateText(p, n, k, seed, dist * 1.4 / uRes.y)); alb = mix(alb, film, f * .35); rough = .3; emit = alb * (on && n.y > .5 ? LAMPS * 9. : 0.); return false; } }
     if (mat == SIGNM) { bool glow = k == 4 ? p.z > 1.69 && on : k == 7 ? p.z > 2. : k >= 10 ? p.z > 1.3 && p.z < 2.30 && n.x < -.5 && hash11(seed * 5.) > .35 : false; emit = alb * (glow ? LAMPS * 60. + (k == 7 ? day * .8 : .002) : on && n.y > .5 ? LAMPS * 9. : 0.); return false; }
     if (mat == RUBBERM && n.z > .9 && p.z < .06) {      // the dark under the car: covers fewer and fewer pixels toward the open road
         vec3 F = CF[k]; vec2 q = abs(p.xy - vec2(0., (F.x + F.y) * .5)) - vec2(F.z, (F.y - F.x) * .5); float sd = length(max(q, 0.)) + min(max(q.x, q.y), 0.); if (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) > .94 * (1. - smoothstep(-.40, .42, sd))) discard; alb = vec3(.012); rough = .95; return false; }

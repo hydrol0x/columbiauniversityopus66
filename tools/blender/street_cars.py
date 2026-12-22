@@ -190,7 +190,7 @@ def rails(s, b):
         for sg in (1, -1): p = s.sh.surf(np.linspace(*s.railx, 7), s.raily, .9, "z"); b.tube([(sg * c[1], -c[0], c[2] + e) for c, e in zip(p, (-.01, .032, .038, .038, .038, .032, -.01))], .014, 6, s.railm, tol=0)
 
 COMMON = dict(flush=[], novent=True, taper_r=.09, taper_f=.04, hbow=.10, hcrown=.055, hcrease=.007, wbow=.2, rbow=.15, gcrown=.11, tilt=-.012, pinch=.03, crease=.008, crz=.80, crt=-.028, scallop=.02, flare=.014, kh=.06, kg=.085, kf=.09, kr=.08, fsweep=.36, fpow=3.4, rsweep=.27, rpow=3.6, ztc=.30, wellx=.56, cladding=False, wstyle=0,
-    rimc=("ALU", (222, 224, 228)), rail=.062, rwside=.075, qpost=True, hatch=False, prec=None, recess=dict(grille=.03, vent=.012, prec=.02), pull=None, paint=CP, dltop=None, rwpoly=None, rhz=None, extra=None, reg="KRW 4817", regw=False, archp=2., cladw=.055, band=False, cutaway=False, eyer=.022, mirs=1, mirm=None, cowlx=.70, tailres=.15, apron=.03,  sill=.075, fin=-1.02)
+    rimc=("SASH", (222, 224, 228)), rail=.062, rwside=.075, qpost=True, hatch=False, prec=None, recess=dict(grille=.03, vent=.012, prec=.02), pull=None, paint=CP, dltop=None, rwpoly=None, rhz=None, extra=None, reg="KRW 4817", regw=False, archp=2., cladw=.055, band=False, cutaway=False, eyer=.022, mirs=1, mirm=None, cowlx=.70, tailres=.15, apron=.03,  sill=.075, fin=-1.02)
 SEDAN = dict(COMMON, L2=2.44, W2=.92, R=.335, arch=.378, wf=1.485, wr=-1.34, track=1.6, tw=.215, rim=.232, belt=.96,
     hood=[(2.62, .56), (2.46, .66), (2.32, .735), (2.1, .80), (1.8, .862), (1.5, .905), (1.2, .94), (.9, .955), (0, .96), (-1.2, .99), (-1.65, 1.045), (-2.0, 1.068), (-2.28, 1.07), (-2.4, 1.075), (-2.6, 1.02)],
     green=[(1.45, .72), (1.25, .865), (1.05, .985), (.8, 1.13), (.55, 1.262), (.35, 1.352), (.15, 1.413), (-.15, 1.443), (-.5, 1.438), (-.85, 1.4), (-1.15, 1.322), (-1.45, 1.205), (-1.7, 1.095), (-1.9, 1.0), (-2.1, .89)],
@@ -254,7 +254,7 @@ def cab(s, b):
                 c, t = skin(-.62, .84)
                 with b.at(sg * (c[1] + .003), .62, .84, rz=90 * sg):
                     with b.at(rx=t): b.text("7K42", .10, K, bold=True, z=.0015); [b.add([(-.13, -.07 - .022 * i, .001), (.13 - .05 * (i % 2), -.07 - .022 * i, .001), (.13 - .05 * (i % 2), -.062 - .022 * i, .001), (-.13, -.062 - .022 * i, .001)], [(0, 1, 2, 3)], K) for i in range(4)]
-TAXI = dict(SUV, extra=cab, reg="T684217C", regw=True, wstyle=0, rimc=("ALU", (176, 178, 182)), fin=None, archp=3.4, cladw=.075, arch=.40, sill=.17, apron=.13, crease=.017, scallop=.036, fbz=.60, kg=.075,
+TAXI = dict(SUV, extra=cab, reg="T684217C", regw=True, wstyle=0, rimc=("SASH", (176, 178, 182)), fin=None, archp=3.4, cladw=.075, arch=.40, sill=.17, apron=.13, crease=.017, scallop=.036, fbz=.60, kg=.075,
     hood=[(2.5, .86), (2.36, .985), (2.2, 1.035), (2.0, 1.058), (1.7, 1.078), (1.4, 1.095), (1.1, 1.11), (.8, 1.12), (0, 1.12), (-1.2, 1.13), (-2.4, 1.13)],
     head=[(.52, .885), (.72, .855), (.99, .865), (.99, .965), (.76, .965), (.54, .94)], drl=[(.4, .915), (.52, .905), (.72, .874), (.99, .884)], eyes=[(.66, .91), (.77, .913)],
     intakes=[([(-.1, .74), (.50, .74), (.50, .90), (-.1, .925)], "grille"), ([(-.1, .33), (.62, .33), (.54, .62), (-.1, .64)], "grille"), ([(.76, .47), (.84, .49), (.84, .66), (.78, .67)], "vent")],
@@ -311,7 +311,7 @@ def van_extra(s, b):
         c = s.sh.surf(-1., .09, 1.12, "s-")[0]; b.box((.05, -c[0] - .005, 1.02), (.10, -c[0] + .03, 1.22), K, .008)
         c = s.sh.surf(-1., 0, 2.40, "s-")[0]; b.box((-.16, -c[0] - .03, 2.385), (.16, -c[0] + .008, 2.42), "TAIL")
         c = s.sh.surf(-1., 0, .40, "s-")[0]; b.box((-.72, -c[0] - .06, .43), (.72, -c[0] + .11, .475), K, .012)     # step bumper
-VAN = dict(SEDAN, L2=2.68, W2=1.0, R=.345, arch=.405, wf=1.78, wr=-1.52, track=1.72, tw=.225, rim=.215, wstyle=3, rimc=("ALU", (150, 152, 156)), belt=1.24, hatch=True, qpost=False, crz=1.06, crt=0., crease=.004, hcrease=.006, scallop=.012, flare=.012, taper_r=0., taper_f=.05, tilt=0., pinch=.035, kh=.07, kg=.13, kf=.11, kr=.07, fsweep=.34, fpow=3., rsweep=.05, rpow=4., gcrown=.05, wbow=.16, rbow=0., sill=.12, apron=.12, wellx=.62,
+VAN = dict(SEDAN, L2=2.68, W2=1.0, R=.345, arch=.405, wf=1.78, wr=-1.52, track=1.72, tw=.225, rim=.215, wstyle=3, rimc=("SASH", (150, 152, 156)), belt=1.24, hatch=True, qpost=False, crz=1.06, crt=0., crease=.004, hcrease=.006, scallop=.012, flare=.012, taper_r=0., taper_f=.05, tilt=0., pinch=.035, kh=.07, kg=.13, kf=.11, kr=.07, fsweep=.34, fpow=3., rsweep=.05, rpow=4., gcrown=.05, wbow=.16, rbow=0., sill=.12, apron=.12, wellx=.62,
     hood=[(2.85, .85), (2.7, .99), (2.55, 1.07), (2.35, 1.13), (2.1, 1.19), (1.85, 1.24), (1.6, 1.28), (0, 1.3), (-2.9, 1.3)], green=[(2.35, .92), (2.1, 1.17), (1.85, 1.42), (1.6, 1.67), (1.4, 1.865), (1.2, 2.05), (1.0, 2.20), (.75, 2.34), (.4, 2.44), (0, 2.485), (-1, 2.51), (-2, 2.50), (-2.8, 2.47)],
     side=[(.2, .90), (.3, .955), (.42, .982), (.7, .998), (1.0, .998), (1.3, .985), (1.6, .965), (2.0, .935), (2.3, .91), (2.6, .885)], front=[(.2, 2.42), (.3, 2.55), (.42, 2.65), (.6, 2.68), (.8, 2.67), (.95, 2.63), (1.05, 2.56), (1.15, 2.42)], rear=[(.2, 2.5), (.35, 2.62), (.5, 2.665), (.8, 2.66), (1.5, 2.63), (2.2, 2.59), (2.6, 2.56)], under=[(-2.8, .36), (-2.2, .28), (-1, .25), (1, .25), (2.3, .24), (2.8, .27)],
     beltline=[(2.2, 1.15), (1.5, 1.21), (.6, 1.23)], cpillar=[(1.0, .62), (2.2, .62)], dlof=1.74, dltop=1.94, rail=.115, cowlx=.86, header=1.04, rwpoly=[(.13, 1.36), (.66, 1.36), (.63, 1.98), (.13, 1.98)], rwz=1.3, rhz=2., bootf=-2.2, bootz=.58, bonnet=[(2.6, .66), (2.2, .74), (1.8, .82)], hoodf=2.52, cowl=1.86, fbz=.70, fbs=2.12, rbz=.58,
@@ -428,7 +428,7 @@ Bus.MATS = dict(Car.MATS, **{f"g{i}": CG for i in range(8)}, drv=CG, stripe=(CP,
 bus = Bus(**BUS)
 
 def shuttle_extra(s, b): van_extra(s, b)
-shuttle = Van(**dict(VAN, L2=2.95, wr=-1.70, band=True, rear=[(z, q + .27) for z, q in VAN["rear"]], under=[(-3.05, .36)] + VAN["under"][1:], bootf=-2.5, tails=2.83, reg="48127 PB", rimc=("ALU", (196, 198, 202)), mirm=None, green=VAN["green"][:-1] + [(-3.05, 2.47)], hood=VAN["hood"][:-1] + [(-3.1, 1.3)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)],
+shuttle = Van(**dict(VAN, L2=2.95, wr=-1.70, band=True, rear=[(z, q + .27) for z, q in VAN["rear"]], under=[(-3.05, .36)] + VAN["under"][1:], bootf=-2.5, tails=2.83, reg="48127 PB", rimc=("SASH", (196, 198, 202)), mirm=None, green=VAN["green"][:-1] + [(-3.05, 2.47)], hood=VAN["hood"][:-1] + [(-3.1, 1.3)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)],
     grid=([-3.12, -2.9, -2.7, -2.42] + VAN["grid"][0][4:], *VAN["grid"][1:])))
 CV = [dict(d=(-.75, -1, .28), lens=60, r=2.6, res=(800, 480), sky=1), dict(d=(.8, 1, .3), lens=60, r=2.6, res=(800, 480), sky=1), dict(d=(1, 0, .04), lens=90, r=2.45, res=(800, 480), sky=1), dict(d=(-.2, -1, .12), lens=70, r=1.75, res=(800, 480), sky=1)]
 CD = dict(dist=(26, 75, 500), ao=1.2, views=CV); VV = [dict(v, r=v["r"] * 1.22) for v in CV]
