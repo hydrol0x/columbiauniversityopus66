@@ -6,11 +6,11 @@ extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, 
 // az: degrees from grid east (+X) counter-clockwise; the street grid is 28.85 degrees off true north.
 const Preset kPresets[] = {
     // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
-    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, 0.0f, .34f, .30f, .00060f, .25f, 1, .97f, 900, .55f, {1, 1, 1}, -9, 9, 0},
+    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, 0.0f, .34f, .30f, .00055f, -.30f, 1, .97f, 900, .55f, {1, 1, 1}, -9, 9, 0},
     {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, .05f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
-    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, .0f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
-    {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .16f, .50f, .55f, .00045f, -.75f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
-    {"summer", "June morning", 20.f, 30.f, {84, 74, 60}, 1, 0.0f, .12f, .0f, .00022f, .0f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
+    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.25f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
+    {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00045f, -.95f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
+    {"summer", "June morning", 20.f, 30.f, {84, 74, 60}, 1, 0.0f, .12f, .0f, .00022f, -.40f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
@@ -107,7 +107,7 @@ void Renderer::uploadWorld(World& w) {
     std::vector<Vtx> pv; std::vector<uint32_t> pi; pg.assign(w.protos.size(), {}); size_t ni = 0;
     for (size_t k = 0; k < w.protos.size(); k++) {
         auto& P = w.protos[k]; for (int l = 0; l < 3; l++) { pg[k].first[l] = uint32_t(pi.size()); pg[k].count[l] = l < P.nlod ? uint32_t(P.lod[l].i.size()) : 0; if (l < P.nlod) { uint32_t b = uint32_t(pv.size()); pv.insert(pv.end(), P.lod[l].v.begin(), P.lod[l].v.end()); for (uint32_t i : P.lod[l].i) pi.push_back(b + i); } }
-        auto& I = w.inst[k]; float cs = P.tree ? 32.f : 40.f; auto kk = [&](const Inst& i) { return uint64_t(int(std::floor(i.p.x / cs)) + 4000) << 20 | uint64_t(int(std::floor(i.p.y / cs)) + 4000); }; std::stable_sort(I.begin(), I.end(), [&](const Inst& a, const Inst& b) { return kk(a) < kk(b); }); uint64_t last = ~0ull; ni += I.size();
+        auto& I = w.inst[k]; float cs = P.tree || P.foliage ? 16.f : 32.f; auto kk = [&](const Inst& i) { return uint64_t(int(std::floor(i.p.x / cs)) + 4000) << 20 | uint64_t(int(std::floor(i.p.y / cs)) + 4000); }; std::stable_sort(I.begin(), I.end(), [&](const Inst& a, const Inst& b) { return kk(a) < kk(b); }); uint64_t last = ~0ull; ni += I.size();
         for (size_t j = 0; j < I.size(); j++) { uint64_t q = kk(I[j]); if (q != last) { pg[k].r.push_back({uint32_t(j), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}); last = q; } auto& r = pg[k].r.back(); r.count++; float R = P.radius * I[j].scale + I[j].hw + I[j].hh; r.lo = vmin(r.lo, I[j].p - vec3{R, R, R}); r.hi = vmax(r.hi, I[j].p + vec3{R, R, R}); }
     }
     glGenVertexArrays(1, &vaoP); glBindVertexArray(vaoP); glGenBuffers(1, &vboP); glBindBuffer(GL_ARRAY_BUFFER, vboP); glBufferData(GL_ARRAY_BUFFER, pv.size() * 32, pv.data(), GL_STATIC_DRAW); glGenBuffers(1, &iboP); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboP); glBufferData(GL_ELEMENT_ARRAY_BUFFER, pi.size() * 4, pi.data(), GL_STATIC_DRAW); vtxLayout(); glGenBuffers(1, &dyn); for (int k = 5; k < 9; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); }
@@ -170,7 +170,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h); }
     glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * 1.6f), 0); pass(pLum, fLumA[li ^ 1], 1, 1);
     glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
-    { Prog& p = pPost; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uPost"), P.expo + expoBias, P.lamps > 0 ? .035f : .018f, .22f, 1.12f); pass(p, outFbo, W, H); }
+    { Prog& p = pPost; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uPost"), P.expo + expoBias, P.lamps > 0 ? .05f : .018f, .22f, 1.20f); pass(p, outFbo, W, H); }
     lastVP = cur; haveLast = true; frameNo++;
 }
 void Renderer::drawHud(const std::vector<float>& v, int ow, int oh) {

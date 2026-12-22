@@ -1,39 +1,39 @@
 """Anatomy for the statues, sculpted into a sculptlib.Grid: head(), hand(), foot(), limb and torso muscles.  Lengths are metres in world space."""
 from sculptlib import *
 def L(p): return A(p, float)
-def head(G, R, t, k, fem=0., age=0., eyes=1., ears=True, mouth=0., gaze=(0, 0), neck=True, brow=0.):
-    """R: columns = figure's own left(+x), back(+y), up(+z) (the face looks along -y); t: chin point at the profile plane x=y=0; k: chin-to-crown height"""
+def head(G, R, t, k, fem=0., age=0., eyes=1., ears=True, mouth=0., gaze=(0, 0), neck=True, es=1., mw=1., bl=0.):
+    """R: columns = figure's own left(+x), back(+y), up(+z) (the face looks along -y); t: chin point at the profile plane x=y=0; k: chin-to-crown height; es, mw: eye and mouth size; bl lowers the brow"""
     G.local(R, t, k); e = lambda *a, **q: G.ell(*a, **q); T = lambda *a, **q: G.tube(*a, **q); S = (1, -1)
     e((0, .055, .655), (.312, .400, .345), k=.02); e((0, -.13, .665), (.250, .232, .215), k=.10)                              # cranium, forehead
-    e((0, -.10, .34), (.222 - .01 * fem, .235, .30), k=.10); e((0, -.205, .285), (.160, .160, .180), k=.08)                     # face block, muzzle
+    e((0, -.10, .345 + .015 * fem), (.222 - .014 * fem, .235, .30), k=.10); e((0, -.205, .285), (.160, .160, .180), k=.08)                     # face block, muzzle
     for s in S:
         e((s * .150, -.125, .245), (.100, .165, .180), k=.10)                                                                                                             # cheek mass
         T([(s * .245, .045, .40), (s * (.215 - .030 * fem), .010, .210), (s * (.125 - .02 * fem), -.170, .095), (0, -.275, .060)], [.050, .052 - .010 * fem, .055, .060], k=.12, seg_k=.05)       # jaw
         e((s * .165, -.215, .385), (.085, .080, .075), k=.09); T([(s * .19, -.195, .400), (s * .250, -.07, .430), (s * .270, .06, .45)], [.040, .030, .022], k=.10)                # cheekbone, zygomatic arch
-        T([(s * .030, -.343, .572), (s * .110, -.338, .600 + .012 * fem), (s * .195, -.280, .590), (s * .235, -.20, .545)], [.030, .032 - .010 * fem, .028 - .006 * fem, .020], k=.07, sp=3)   # brow
+        T([(s * .030, -.343, .572 - bl), (s * .110, -.340, .600 + .012 * fem - bl * 1.6), (s * .195, -.282, .590 - bl), (s * .235, -.20, .545)], [.030, .032 - .008 * fem, .028 - .006 * fem, .020], k=.07 - .3 * bl, sp=3)   # brow
         e((s * .130, -.385, .500), (.078, .072, .050), k=.06, cut=True); e((s * .062, -.375, .500), (.030, .042, .042), k=.04, cut=True)                                                    # orbit
         e((s * .105, -.262, .300), (.085, .075, .10), k=.08)                                                                       # front of the cheek
     e((0, -.292, .068), (.090 - .025 * fem, .068, .066), k=.08); T([(-.05, -.372, .132), (0, -.390, .136), (.05, -.372, .132)], .012, k=.05, cut=True)             # chin, mentolabial fold
-    T([(0, -.330, .590), (0, -.350, .540), (0, -.392, .455), (0, -.436, .378), (0, -.450, .348)], [.030, .025, .028, .034, .036], k=.04, seg_k=.02)                  # nose
+    T([(0, -.333, .590), (0, -.356, .540), (0, -.394, .455), (0, -.434, .378), (0, -.447, .348)], [.032, .029, .031, .035, .036], k=.04, seg_k=.02)                  # nose
     for s in S: T([(s * .012, -.33, .53), (s * .030, -.352, .44), (s * .042, -.368, .360)], [.022, .030, .034], k=.05); e((s * .043, -.402, .336), (.027, .037, .027), k=.02)
     e((0, -.457, .347), (.031, .024, .027), k=.03); T([(0, -.43, .320), (0, -.385, .302)], [.014, .016], k=.02)
-    for s in S: e((s * .022, -.426, .313), (.012, .020, .010), k=.010, cut=True); T([(s * .074, -.374, .350), (s * .082, -.360, .322)], .003, k=.014, cut=True)     # nostrils, wing crease
+    for s in S: e((s * .022, -.426, .313), (.012, .020, .010), k=.010, cut=True)     # nostrils
     T([(0, -.403, .296), (0, -.400, .254)], [.008, .011], k=.022, cut=True)                                                          # philtrum
     m = mouth * .5                                                                                                                     # lips
-    T([(-.090, -.318, .213), (-.048, -.362, .229 + m), (-.017, -.379, .237 + m), (0, -.379, .232 + m), (.017, -.379, .237 + m), (.048, -.362, .229 + m), (.090, -.318, .213)], [.006, .015, .018, .016, .018, .015, .006], k=.018, sp=3)
-    T([(-.080, -.322, .206), (-.043, -.361, .191 - m), (0, -.375, .186 - m), (.043, -.361, .191 - m), (.080, -.322, .206)], [.007, .019, .023, .019, .007], k=.022, sp=3)
-    T([(-.086, -.334, .211), (-.050, -.386, .209), (0, -.404, .211), (.050, -.386, .209), (.086, -.334, .211)], [.004, .004 + m, .004 + m, .004 + m, .004], k=.012, cut=True, sp=3)
+    T([(-.090 * mw, -.318, .213), (-.048 * mw, -.357, .228 + m), (-.017 * mw, -.371, .235 + m), (0, -.371, .230 + m), (.017 * mw, -.371, .235 + m), (.048 * mw, -.357, .228 + m), (.090 * mw, -.318, .213)], [.006, .014, .0165, .015, .0165, .014, .006], k=.016, sp=3)
+    T([(-.080 * mw, -.322, .206), (-.043 * mw, -.356, .192 - m), (0, -.368, .188 - m), (.043 * mw, -.356, .192 - m), (.080 * mw, -.322, .206)], [.007, .017, .021, .017, .007], k=.022, sp=3)
+    T([(-.086 * mw, -.334, .211), (-.050 * mw, -.380, .2095), (0, -.397, .211), (.050 * mw, -.380, .2095), (.086 * mw, -.334, .211)], [.004, .005 + m, .0055 + m, .005 + m, .004], k=.010, cut=True, sp=3)
     for s in S: T([(s * .078, -.345, .33), (s * .118, -.312, .25), (s * .122, -.28, .17)], [.003, .003 + .008 * age, .002], k=.03, cut=True, sp=3)
     if eyes:                                                                                                                              # eyeballs with lids cut to an almond opening
         for s in S:
-            c = L((s * .127, -.281, .497)); r = .057; G.ell(c, r, k=.004); g = L((gaze[0], 0, gaze[1])); p = c + unit(L((s * .06 + g[0], -1, .04 + g[2]))) * r
-            if eyes > 1: G.ell(p, (.021, .008, .021), k=.004, cut=True); G.ell(p + L((.006, -.001, .009)), .008, k=.003)
-            q = r + .009; w = G.tr(c); K = G.sc()
+            c = L((s * .127, -.281, .497)); r = .057 * es; G.ell(c, r, k=.004); g = L((gaze[0], 0, gaze[1])); p = c + unit(L((s * .06 + g[0], -1, .04 + g[2]))) * r
+            if eyes > 1: G.ell(p, A((.021, .008, .021)) * es, k=.004, cut=True); G.ell(p + L((.007, -.001, .009)) * es, .008 * es, k=.003)
+            q = r + .0105; w = G.tr(c); K = G.sc()
             def lid(P, s=s, c=c, q=q):
-                x, y, z = G.inv(P); u = (x - c[0]) * s; a = np.sqrt((x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2) - q; u0 = u / .064; up = .002 + .029 * (1 - np.abs(u0 + .1) ** 2.2) - .002 * u0; lo = -.001 - .019 * (1 - np.abs(u0 - .1) ** 2.4) - .002 * u0
-                op = np.maximum(np.maximum(z - c[2] - up, lo - z + c[2]), np.abs(u) - .062); return np.maximum(np.maximum(a, -np.maximum(op, y - c[1])), y - c[1] + .012) * K
+                x, y, z = G.inv(P); u = (x - c[0]) * s; a = np.sqrt((x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2) - q; u0 = u / (.064 * es); up = .002 + .029 * es * (1 - np.abs(u0 + .1) ** 2.2) - .002 * u0; lo = -.001 - .019 * es * (1 - np.abs(u0 - .1) ** 2.4) - .002 * u0
+                op = np.maximum(np.maximum(z - c[2] - up, lo - z + c[2]), np.abs(u) - .062 * es); return np.maximum(np.maximum(a, -np.maximum(op, y - c[1])), y - c[1] + .012) * K
             e2 = np.full(3, (q + .01) * K); G.apply(w - e2, w + e2, .014 * K, lid)
-            arc = [(s * (.127 + x), -.281 - math.sqrt(max(0, .0046 - x * x * .75 - z * z)), .497 + z) for x, z in [(-.058, .006), (-.03, .036), (.005, .043), (.04, .034), (.064, .008)]]; G.tube(arc, [.002, .004, .005, .004, .002], k=.014, cut=True, sp=3)
+            arc = [(s * (.127 + x * es), -.281 - es * math.sqrt(max(0, .0046 - x * x * .75 - z * z)), .497 + z * es) for x, z in [(-.058, .006), (-.03, .036), (.005, .043), (.04, .034), (.064, .008)]]; G.tube(arc, [.003, .006, .007, .006, .003], k=.012, cut=True, sp=3)
             G.tube([(s * .07, -.330, .464), (s * .125, -.340, .436), (s * .170, -.312, .454)], [.001, .001 + .008 * age, .001], k=.02, cut=True, sp=3)
     if ears:
         for s in S:
@@ -50,7 +50,7 @@ def neckmuscles(G, fem=0., drop=.42, back=.06):
 FING = [(.092, .030, .30, 1.00), (.030, .0, .335, 1.05), (-.034, .004, .31, 1.0), (-.092, .022, .245, .88)]       # knuckle x, set-back, length, thickness
 def hand(G, w, z, palm, k, curl=(.2, .2, .25, .3), spread=.0, thumb=(.4, .3), side=1, wrist=.105, fat=1.):
     """w: wrist point; z: direction the hand points; palm: direction the palm faces; k: hand length wrist-to-middle-fingertip (m)
-    side: +1 right hand (thumb at +x when the palm faces the viewer... x = z x palm), -1 left hand; curl per finger index..little 0 straight..1 fist; thumb = (abduction, curl)"""
+    side: +1 left hand, -1 right hand (thumb direction = side * palm x z); curl per finger index..little 0 straight..1 fist; thumb = (abduction, curl)"""
     Z = unit(z); Yp = unit(L(palm) - Z * (L(palm) @ Z)); X = np.cross(Z, -Yp) * side; R = np.stack([X, -Yp, Z], 1); M = np.stack([X, -Yp, Z], 1); s = G
     f = lambda p: L(w) + M @ (L(p) * k); tb = lambda P, r, kk, **q: G.tube([f(p) for p in P], [x * k * fat for x in np.atleast_1d(r) * np.ones(len(P))], k=kk * k, **q); fl = (X, 1.55)
     tb([(0, 0, -.12), (0, 0, .02)], [wrist * .78, wrist * .74], .04, flat=(X, 1.25)); tb([(0, .0, .02), (.0, -.004, .20), (0, .002, .40)], [.070, .083, .068], .05, flat=(X, 1.9), sp=3)

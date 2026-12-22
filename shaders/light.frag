@@ -19,7 +19,7 @@ float contact(vec3 P, vec3 L, float z, float rnd) {
 }
 vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool leaf) {
     vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
-    vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F) * nl; if (leaf) r += alb * vec3(.9, 1.1, .35) / PI * .45 * sat(-dot(N, L) * .8 + .2); return r;
+    vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 : 1.)) * nl; if (leaf) r += alb * vec3(.9, 1.1, .35) / PI * .45 * sat(-dot(N, L) * .8 + .2); return r;
 }
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
@@ -30,7 +30,7 @@ void main() {
     vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); col = E * alb * (1. - metal) * mb;
     float nv = sat(dot(N, V)); vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw; vec3 spec = f0 * ab.x + ab.y;
     vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyL(vec3(R.xy, abs(R.z)), 1. + rough * 6.5), vis * smoothstep(-.12, .06, R.z)); 
-    float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); col += env * spec;
+    float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); col += env * spec * (cls == 2 ? .22 : 1.);
     if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { float s = g2.a > 0. ? sunShadow(P, N, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60.) s *= contact(P + N * .01, uSunDir.xyz, dist, rnd); if (s > 0.) col += brdf(N, V, uSunDir.xyz, alb, f0, max(a, .004), metal, cls == 2) * uSunCol.rgb * s * mix(1., ao, .25); } }
     if (LAMPS > 0.) {
         ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (cell.x >= 0 && cell.y >= 0 && cell.x < textureSize(uLG, 0).x / 2 && cell.y < textureSize(uLG, 0).y) {

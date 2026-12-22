@@ -16,14 +16,14 @@ T = {
 def make(name, spec):
     lines, cap, maxw, pitch, sp, depth, m = spec; mx.reset(); f = bpy.data.fonts.load(FONT); objs = []; ws = []
     for k, s in enumerate(lines):
-        c = bpy.data.curves.new(f"t{k}", "FONT"); c.font = f; c.body = s; c.size = cap / .70; c.align_x = "CENTER"; c.align_y = "CENTER"; c.space_character = sp; c.extrude = depth; c.resolution_u = 3 if len(s) < 40 else 2; o = bpy.data.objects.new(f"t{k}", c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); ws.append(o.dimensions.x); objs.append(o)
+        c = bpy.data.curves.new(f"t{k}", "FONT"); c.font = f; c.body = s; c.size = cap / .70; c.align_x = "CENTER"; c.align_y = "CENTER"; c.space_character = sp; c.extrude = depth; c.resolution_u = 3 if len(s) < 14 else 2 if len(s) < 40 else 1; o = bpy.data.objects.new(f"t{k}", c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); ws.append(o.dimensions.x); objs.append(o)
     k = min(1, maxw / max(ws)); n = len(lines); dg = bpy.context.evaluated_depsgraph_get(); out = []
     for i, o in enumerate(objs):
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); q = bpy.data.objects.new(f"m{i}", me); bpy.context.collection.objects.link(q); bpy.data.objects.remove(o)
         zs = [v.co.y for v in me.vertices]; zc = (min(zs) + max(zs)) / 2
         for v in me.vertices: x, y, z = v.co; v.co = (x * k, -(z + depth) if z > 0 else 0, (y - zc) * k + ((n - 1) / 2 - i) * pitch * (k if n == 1 else 1))
         me.materials.clear(); me.materials.append(mx.mat(m)); out.append(q)
-    mx.export(name, out, lods=(1,), dist=(900 if cap > .4 else 420,), collide=False, shadow=False, ao=.05, ground=False)
+    mx.export(name, out, lods=(1,), dist=(900 if cap > .4 else 220,), collide=False, shadow=False, ao=.05, ground=False)
 only = os.environ.get("ONLY", "").split(",") if os.environ.get("ONLY") else None
 for n, s in T.items():
     if not only or n in only: make(n, s)

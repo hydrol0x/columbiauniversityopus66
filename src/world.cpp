@@ -6,9 +6,9 @@ const char* kLayerName[M_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
 const MatDef kMat[M_COUNT] = {
-    {M_BRICK_HALL, 1.02f, 1, 0, 1, 1.0f, 1.0f, 1.0f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .92f, .88f, .88f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .95f, .95f, .95f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1, 1, 1, 1},
-    {M_LIMESTONE, 3.2f, 1, 0, 1, 1, 1, 1, 1}, {M_GRANITE, 1.3f, 1, 0, 1, 1, 1, 1, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, 1, 1, 1, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .62f, .62f, .66f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, .8f, .8f, .82f, 9},
-    {M_ASPHALT, 4.f, 1, 0, 1, .9f, .9f, .92f, 9}, {M_SIDEWALK, 4.4f, 1, 0, 1, .92f, .92f, .92f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .95f, .95f, 1}, {M_SLATE, 3.f, 1, 0, 1, 1, 1, 1, 1},
+    {M_BRICK_HALL, 1.02f, 1, 0, 1, .92f, .76f, .70f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .80f, .74f, .72f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .95f, .95f, .95f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1, 1, 1, 1},
+    {M_LIMESTONE, 3.2f, 1, 0, 1, 1, 1, 1, 1}, {M_GRANITE, 1.3f, 1, 0, 1, 1, 1, 1, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, 1, 1, 1, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .50f, .42f, .42f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, .40f, .41f, .44f, 9},
+    {M_ASPHALT, 4.f, 1, 0, 1, .50f, .50f, .52f, 9}, {M_SIDEWALK, 4.4f, 1, 0, 1, .70f, .69f, .67f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .95f, .95f, 1}, {M_SLATE, 3.f, 1, 0, 1, 1, 1, 1, 1},
     {M_BARK_PLANE, 1.3f, 1, 0, 1, .9f, .9f, .9f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, .85f, .82f, .8f, 0}, {M_BARK_SMOOTH, 1.1f, 1, 0, 1, .9f, .9f, .9f, 0},
     {M_LAWN, 1.7f, 1, 0, 1, .62f, .66f, .62f, 7}, {M_IVY, 1.5f, 1, 0, 1.2f, .8f, .8f, .8f, 7}, {M_LITTER, 1.4f, 1, 0, 1, .8f, .8f, .8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
     {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.1f, 1.1f, 1.12f, 1}, {M_ASHLAR, 4.6f, 1, 0, 1, 1, 1, 1, 1}, {M_CONCRETE, 3.f, 1, 0, 1, 1, 1, 1, 9}, {M_WOOD, 1.6f, 1, 0, 1, 1, 1, 1, 0}, {M_TERRACOTTA, 3.f, .8f, 0, 1, 1, 1, 1, 1},
@@ -92,9 +92,10 @@ void buildGround(World& w) {
     std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge;
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
-        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" ? Tint{205, 203, 198} : kv.first == "parkgrass" ? Tint{215, 215, 200} : Tint{};
-        std::unordered_map<uint64_t, uint32_t> weld;
+        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{196, 192, 184} : kv.first == "parkgrass" ? Tint{215, 215, 200} : Tint{};
+        std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
+            m = m0; b.tint = t0; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});

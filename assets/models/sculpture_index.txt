@@ -16,3 +16,7 @@ wreath
 cartouche
 lionmask
 urn_garland
+alma_mater
+hamilton
+thinker
+jefferson

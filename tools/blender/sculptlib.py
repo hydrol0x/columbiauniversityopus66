@@ -96,9 +96,9 @@ class Build:
             e = np.roll(p, -1, 0) - p; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9); nr = np.stack([e[:, 1], -e[:, 0]], 1); m = nr + np.roll(nr, 1, 0); m /= np.maximum((m * m).sum(1, keepdims=True) / 2, .3); g = at(p - m * bevel, y0); rows = [g, f, b]
         s.grid(np.stack(rows, 1), cu=True); s.ngon(g)
         if back: s.ngon(b, flip=True)
-    def text(s, txt, size, c, depth, spacing=1.05, dims=None):
+    def text(s, txt, size, c, depth, spacing=1.05, dims=None, light=False, res=3):
         """raised capitals facing -Y, centred at c = (x, y of the wall, z)"""
-        cu = bpy.data.curves.new("t", "FONT"); cu.body = txt; cu.size = size; cu.extrude = depth / 2; cu.space_character = spacing; cu.resolution_u = 3; f = FONT()
+        cu = bpy.data.curves.new("t", "FONT"); cu.body = txt; cu.size = size; cu.extrude = depth / 2; cu.space_character = spacing; cu.resolution_u = res; f = FONT(light)
         if f: cu.font = f
         o = bpy.data.objects.new("t", cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); P = A([v.co for v in me.vertices]); lo, hi = P.min(0), P.max(0); P -= (lo + hi) / 2
         if dims: P[:, 0] *= dims[0] / (hi - lo)[0]; P[:, 1] *= dims[1] / (hi - lo)[1]
@@ -106,10 +106,11 @@ class Build:
         for p in me.polygons: s.face(*[b + i for i in p.vertices])
         bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
     def obj(s, name="m", angle=35): return mesh_obj(name, np.concatenate(s.P), s.F, s.mats, s.M, angle)
-def FONT():
-    if "ornfont" in bpy.data.fonts: return bpy.data.fonts["ornfont"]
-    for p in ("/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"):
-        if os.path.exists(p): f = bpy.data.fonts.load(p); f.name = "ornfont"; return f
+def FONT(light=False):
+    k = "ornlight" if light else "ornbold"
+    if k in bpy.data.fonts: return bpy.data.fonts[k]
+    for p in (("/usr/share/fonts/truetype/liberation/LiberationSerif-%s.ttf" % ("Regular" if light else "Bold")), "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"):
+        if os.path.exists(p): f = bpy.data.fonts.load(p); f.name = k; return f
 
 # ---- signed-distance sculpting ------------------------------------------------------------------------------------------------
 def smin(a, b, k):

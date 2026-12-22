@@ -22,11 +22,11 @@ void main() {
     if (mat == GLASS || mat == CURTAIN) { shadeGlass(mat, N, V, dist, alb, rough, emit, ao); cls = 1.; }
     else if (mat == CITYWALL) { shadeCityWall(N, V, T, B, uv, dist, tint, alb, rough, emit, ao, cls); }
     else if ((flags & 16) != 0) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
-        if (mat == GLOBE) { float glow = LAMPS; emit = vec3(1., .74, .46) * glow * 5.2 * (.75 + .25 * pow(sat(dot(N, V)), .5)); }
-        else if (mat == LAMPGLOW) emit = vec3(1., .72, .42) * LAMPS * 9.;
-        else if (mat == HEADLT) emit = vec3(1., .95, .85) * LAMPS * 2.; else if (mat == TAILLT) emit = vec3(1., .05, .03) * LAMPS * .8;
-        else if (mat == SIGNM) { emit = alb * (LAMPS * .55 + .002); }
-        else if (mat == CARPAINT || mat == CARGLASS) cls = 1.;
+        if (mat == GLOBE) { float glow = LAMPS; emit = vec3(1., .74, .46) * glow * 420. * (.75 + .25 * pow(sat(dot(N, V)), .5)); }
+        else if (mat == LAMPGLOW) emit = vec3(1., .72, .42) * LAMPS * 330.;
+        else if (mat == HEADLT) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (mat == TAILLT) emit = vec3(1., .05, .03) * LAMPS * 14.;
+        else if (mat == SIGNM) { emit = alb * (LAMPS * 60. + .002); }
+        else if (mat == CARPAINT || mat == CARGLASS) cls = 1.; else if (mat == LEAFM) cls = 2. / 3.;
         else if (mat == WATERM) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05; N = normalize(vec3(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1)), .9)); }
     }
     else {

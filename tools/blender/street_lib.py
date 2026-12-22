@@ -201,14 +201,18 @@ def index(name):
 def views(name, objs, vs, res=(520, 520), samples=12, lens=50):
     g = bpy.data.meshes.new("g"); g.from_pydata([(-60, -60, -.002), (60, -60, -.002), (60, 60, -.002), (-60, 60, -.002)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new("g", g); m = bpy.data.materials.new("gm"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.3, .29, .28, 1); m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .9; g.materials.append(m); bpy.context.scene.collection.objects.link(go); fs = []
     lo = np.min([np.min([list(o.matrix_world @ Vector(c)) for c in o.bound_box], 0) for o in objs], 0); hi = np.max([np.max([list(o.matrix_world @ Vector(c)) for c in o.bound_box], 0) for o in objs], 0); c = Vector((lo + hi) / 2); r = float(np.linalg.norm(hi - lo)) / 2
+    if any("sky" in v for v in vs):         # graded sky with a bright horizon so paint has something to reflect
+        w = bpy.data.worlds.new("w"); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree; tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); cr = nt.nodes.new("ShaderNodeValToRGB"); nt.links.new(tc.outputs["Generated"], sp.inputs[0]); mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = -1; nt.links.new(sp.outputs[2], mr.inputs[0]); nt.links.new(mr.outputs[0], cr.inputs[0]); e = cr.color_ramp.elements; e[0].position = .49; e[0].color = (.09, .085, .08, 1); e[1].position = .5; e[1].color = (.16, .15, .14, 1)
+        for ps, cc in ((.545, (.2, .18, .17, 1)), (.56, (.95, .97, 1, 1)), (.68, (.55, .68, .9, 1)), (1, (.16, .3, .62, 1))): e.new(ps).color = cc
+        nt.links.new(cr.outputs[0], nt.nodes["Background"].inputs[0])
     for i, v in enumerate(vs):
         ln = v.get("lens", lens); d = Vector(v.get("d", (-.55, -1, .28))).normalized(); look = Vector(v["look"]) if "look" in v else c; rr = v.get("r", r); f = os.path.join(PREV, f"{name}_{i}.png"); go.hide_render = v.get("nog", False) or d.z < 0
         mx.preview(f, objs, cam=look + d * rr * 2.05 * ln / 36 * 1.02, look=look, res=v.get("res", res), samples=v.get("samples", samples), lens=ln); fs.append(f)
     bpy.data.objects.remove(go)
     try:
         from PIL import Image
-        im = [Image.open(f) for f in fs]; W = Image.new("RGB", (sum(i.size[0] for i in im), max(i.size[1] for i in im))); x = 0
-        for i in im: W.paste(i, (x, 0)); x += i.size[0]
+        im = [Image.open(f) for f in fs]; nc = 2 if len(im) == 4 else len(im); cw, ch = max(i.size[0] for i in im), max(i.size[1] for i in im); W = Image.new("RGB", (cw * nc, ch * ((len(im) + nc - 1) // nc)))
+        for k, i in enumerate(im): W.paste(i, (k % nc * cw, k // nc * ch))
         W.save(os.path.join(PREV, name + ".jpg"), quality=90); [os.remove(f) for f in fs]
     except ImportError: pass
 
@@ -220,7 +224,7 @@ def run(table):
         t = table[n]; mx.reset(); L = []
         for q in range(t.get("lods", 3)):
             Q = q; sys.modules["street_lib"].Q = q; r = t["fn"](); r = r if isinstance(r, (list, tuple)) else [r]; L.append([x.obj(n) if isinstance(x, B) else x for x in r])
-        Q = 0; sys.modules["street_lib"].Q = 0; bpy.context.view_layer.update()
+        Q = 0; sys.modules["street_lib"].Q = 0; bpy.context.view_layer.update(); print("PARTS", [[sum(len(p.vertices) - 2 for p in o.data.polygons) for o in l] for l in L])
         mx.export(n, L[0], lods=tuple(L), dist=t.get("dist", (22, 65, 260)), collide=t.get("collide", True), ao=t.get("ao", 1.2)); index(n); P = np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in L[0]]); print("BOX %s min %s max %s" % (n, np.round(P.min(0), 3), np.round(P.max(0), 3)), flush=True)
         if PREV:
             k = int(os.environ.get("STREET_LOD", 0)); [bpy.data.objects.remove(o) for j, l in enumerate(L) if j != k for o in l]; views(n, L[k], t.get("views", [{}]))
