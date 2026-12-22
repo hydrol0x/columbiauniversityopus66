@@ -1,5 +1,5 @@
 // Winter dressing on the day of the walking tour, 27 December 2021: white frost blankets pegged over the upper lawns (seconds 316 to 436 and 910 to 1228) and black plastic film
-// stretched round the hedges on the side of the walks, against the salt (300 to 412, 744, 1336 to 1456). Shown with the tents, see b_tourday.cpp.
+// stretched round the hedges on the side of the walks, against the salt (300 to 412, 744, 1336 to 1456). Shown with the burlap of b_tourday.cpp.
 #include "campus.h"
 static const float COVER[][4] = {{43.3f, -14, 60.5f, 14}, {-14, 43, 13.5f, 60.5f}, {-85.5f, 17, -44, 63.3f}, {55, -59.3f, 95, -45}, {58, -43.5f, 95, -16}};
 bool frostCover(float x, float y) { for (auto& r : COVER) if (x > r[0] && y > r[1] && x < r[2] && y < r[3]) return true; return false; }
