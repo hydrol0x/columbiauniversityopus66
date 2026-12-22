@@ -130,7 +130,6 @@ void cornerBed(World& w) {
     const float x = -77.85f, y = -184.55f; w.put("sw_magnolia1", {x, y, w.groundZ(x, y) + .80f}, 2.1f, 0, 0, {}, .9f);
 }
 void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w);
-    { MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {206, 200, 190}; const float x0 = 41.6f, x1 = 47.02f, y0 = -120.62f, y1 = -120.16f, a = w.groundZ(x0, -119.6f) + .006f, c = w.groundZ(x1, -119.6f) + .006f; m.quad({x0, y0, a}, {x1, y0, c}, {x1, y1, c}, {x0, y1, a}, M_JURA); m.quad({x0, y0, a - .05f}, {x1, y0, c - .05f}, {x1, y0, c}, {x0, y0, a}, M_JURA); m.tint = {}; }      // the landing's last flags, down to the nosing of the eastern steps
     lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts
     ivy(w, {{-92.0f, -188.4f}, {-92.0f, -185.3f}, {-82.3f, -185.1f}, {-81.2f, -185.7f}, {-80.75f, -186.9f}, {-80.75f, -188.4f}}, 24.f, 0, 11); ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
