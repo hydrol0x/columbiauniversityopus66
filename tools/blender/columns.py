@@ -7,7 +7,8 @@ TABLE = [("col_ionic_low", "ionic", 11.2, .75, .655, True, "LIMESTONE", "LIMESTO
          ("col_ionic_butler", "ionic", 9.6, .62, .54, True, "LIMESTONE", "LIMESTONE"),
          ("col_ionic_earl", "ionic", 7.4, .42, .36, False, "LIMESTONE", "LIMESTONE"),
          ("col_ionic_small", "ionic", 4.2, .26, .22, False, "LIMESTONE", "LIMESTONE"),
-         ("col_corinthian_chapel", "corinthian", 6.2, .40, .35, False, "PINKGRANITE", "LIMESTONE")]
+         ("col_corinthian_chapel", "corinthian", 6.2, .40, .35, False, "PINKGRANITE", "LIMESTONE"),
+         ("col_corinthian_barnard", "corinthian", 13.0, .61, .54, False, "LIMESTONE", "LIMESTONE")]
 
 def arc(cx, cz, r, a0, a1, n, rz=None): return [(cx + r * math.cos(math.radians(a)), cz + (rz or r) * math.sin(math.radians(a))) for a in np.linspace(a0, a1, n + 1)]
 def attic(r, lod):
