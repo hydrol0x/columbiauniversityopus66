@@ -422,8 +422,8 @@ pt("tempietto", 85.95, -191.02); pt("urn", -41.4, -46, both=True); pt("urn", -22
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
-# Three patterns: the default is 5.1 m with a fluted casing at its foot (College Walk, South Field, the college courts); t="b" 3.8 m with two
-# stacked mouldings (Low, Butler, the upper campus); t="c" 3.8 m with a vase foot (Uris and the Pupin plaza)
+# Three patterns: the default is 5.1 m with a fluted casing at its foot (College Walk, South Field, the college courts); t="b" 4.2 m with two
+# stacked mouldings (Low, Butler, the upper campus); t="c" 4.2 m with a vase foot (Uris and Schapiro); t="d" the default with a shaft .9 m shorter (the courts of Furnald, Hartley and John Jay, the chapel)
 for x, y in ((-37.0, -100.5), (-23.4, -95.8), (-10.0, -100.3), (-37.0, -114.2), (-23.3, -109.2), (-10.1, -113.9), (9.1, -95.9), (23.3, -100.3), (9.0, -109.3), (23.3, -113.9), (36.4, -109.5)): pt("lamp", x, y)      # lawns of Low Plaza: feet of the shadows
 pt("lamp", 36.4, -95.8, off=1)                       # dark at 1284 while all the others burn
 for x in (-65.3, -78.1, -90.9, -103.7): pt("lamp", x, -100.4); pt("lamp", x, -109.3)          # the Broadway half zigzags between the road and the walls (seconds 40 to 160 and 2112 to 2176)
@@ -441,15 +441,18 @@ pt("lamp", 28.0, 60.3, t="b")
 for x, y in ((13.1, 58.7), (-12.5, 57.9), (-31.7, 59.9)): pt("lamp", x, y)      # before Uris: the tall pattern again (372 to 382)
 for x, y in ((-45.7, 38.7), (-45.7, 42.6)): pt("lamp", x, y, off=1)              # either side of the path to Mathematics, both dark at 412
 for x, y in ((-38.7, 21.6), (-38.7, 5.0), (-38.7, -8.0), (-38.2, -22.8)): pt("lamp", x, y, t="b")      # west of Low (404 to 408); none north of these, see 418
-pt("lamp", 98.3, -12.85, t="b")                       # at the foot of the stair to Revson Plaza (second 944)
-for x, y in ((37.5, -7.8), (37.9, 5.0), (37.9, 21.6), (36.4, -23.2), (24.9, -20.4), (61.4, -13.3)): pt("lamp", x, y, t="b")
-for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-90, 64), (61.8, 12.9), (74.9, 12.4), (89.8, -58.1), (70.5, -59.2), (66.7, -43.3), (55.0, -46.4), (83.5, -43.1), (104, 12), (-56.4, -46)): pt("lamp", x, y, t="b")
+pt("lamp", 98.3, -12.85, t="d")                       # at the foot of the stair to Revson Plaza (second 944)
+for x, y in ((37.5, -7.8), (37.9, 5.0), (37.9, 21.6), (36.4, -23.2), (24.9, -20.4)): pt("lamp", x, y, t="b")
+for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-90, 64), (55.0, -46.4), (-56.4, -46)): pt("lamp", x, y, t="b")
+for x, y in ((61.4, -13.3), (61.8, 12.9), (74.9, 12.4), (104, 12), (89.8, -58.1), (70.5, -59.2), (66.7, -43.3), (83.5, -43.1)): pt("lamp", x, y, t="d")      # round the chapel and the lawn before Kent: cased, 4.2 m (868, 880, 1216)
 for x, y in ((-40.56, 131.73), (-37.6, 138.9), (-29.9, 146.0), (-26.4, 149.65), (-26.5, 160.2), (-25.9, 156.8)): pt("lamp", x, y)      # on the brick piers of the Pupin plaza (516, 528, 534)
 for x, y in ((-15.9, 156.8), (16.7, 156.8), (30.9, 156.8), (30.95, 149.5), (31.4, 145.6), (31.2, 160.0), (30.9, 182.76), (36.95, 142.2)): pt("lamp", x, y, t="c")
-for x, y in ((-75.4, -150.0), (-75.5, -162.7), (-90.7, -178.0), (-90.0, -156.5), (-49.6, -200), (-49.6, -216), (51.0, -213.4),
-             (89.1, -205.2), (82.0, -205.2), (89.0, -221.3), (82.1, -221.3), (74.1, -164.2), (74.1, -178.8), (74.0, -188.1), (74.0, -201.0), (74.2, -212.4)):      # court and Hamilton's lawn: triangulated in seconds 1336 to 1576
+for x, y in ((-75.4, -150.0), (-75.5, -162.7), (-75.6, -174.8), (-76.3, -187.5), (-90.7, -178.0), (-90.0, -156.5)): pt("lamp", x, y, t="d")      # Furnald's court (1890, 1912, 1934, 1958)
+for x, y in ((-49.6, -200), (-49.6, -216), (51.0, -213.4),
+             (74.1, -164.2), (74.1, -178.8), (74.0, -188.1), (74.0, -201.0), (74.2, -212.4)):      # court and Hamilton's lawn: triangulated in seconds 1336 to 1576
     pt("lamp", x, y)
-for x, y in ((89.5, -160.8), (81.6, -160.8), (89.4, -177.0), (82.0, -176.6)): pt("lamp", x, y, off=1)      # the paved court before Hartley: still unlit from 1390 to 1488
+for x, y in ((89.1, -205.2), (82.0, -205.2), (89.0, -221.3), (82.1, -221.3)): pt("lamp", x, y, t="d")      # 1510 to 1576
+for x, y in ((88.8, -160.4), (81.5, -160.4), (89.4, -177.0), (82.0, -176.6)): pt("lamp", x, y, t="d", off=1)      # the paved court before Hartley: still unlit from 1390 to 1488
 # benches: long granite/wood benches by the lawns and walks
 for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
 for x in (-37, -30, -23): pt("bench_stone", x, -127.2, 0)

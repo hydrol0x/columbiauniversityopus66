@@ -12,8 +12,8 @@ const Preset kPresets[] = {
     {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.25f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
     {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
     {"summer", "June morning", 20.f, 30.f, {84, 74, 60}, 1, 0.0f, .12f, .0f, .00022f, -.40f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
-    // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell
-    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .013f, .40f, .30f, .00015f, -.38f, 1.8f, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
+    // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
+    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, .30f, .00015f, -.38f, 1.8f, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }

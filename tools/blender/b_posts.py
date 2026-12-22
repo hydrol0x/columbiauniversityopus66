@@ -1,5 +1,6 @@
 """Posts of the campus, measured in the film and in the aerial photograph's shadows.  blender -b --python tools/blender/b_posts.py -- OUTDIR [names]
 campus_lamp    5.10 m  College Walk and South Field: flanged foot, fluted casing 1.07 m high, collar, slim shaft, deep cup, ribbed glass acorn
+campus_lamp_d  4.20 m  the same with a shorter shaft: the courts of Furnald, Hartley and John Jay
 campus_lamp_b  4.20 m  Low, Butler, the upper campus: two stacked mouldings, one stout shaft, the same cup and glass
 campus_lamp_c  4.20 m  Uris and Schapiro: vase foot, slim shaft, shallow dish
 campus_lamp_bronze  4.1 m (globe at 3.20)  green standards of the chapel court, Schermerhorn, Philosophy
@@ -25,17 +26,20 @@ def cup(b, z, h, r0):
     p = [(r0, z - .03), (r0 + .012, z - .022), (r0 + .015, z - .010), (r0 + .012, z), (r0 + .004, z + .012), (r0 + .006, z + .05 * h / .4), (r0 + .020, z + .12 * h / .4), (r0 + .040, z + .20 * h / .4), (.103, z + .285 * h / .4), (.112, z + h - .075), (.114, z + h - .06), (.123, z + h - .052), (.127, z + h - .04), (.127, z + h - .008), (.122, z + h), (.114, z + h), (.108, z + h - .02), (.10, z + h - .05), (0, z + h - .055)]
     b.lathe(p, 28, I, tol=.5)
 
-def campus_lamp():
-    b = B(40); H = 5.10; zg = H - .42; hc = .41; zc = zg - hc
+def campus_lamp(H=5.10):
+    b = B(40); zg = H - .42; hc = .41; zc = zg - hc
     b.lathe([(0, 0), (.150, 0), (.153, .012), (.153, .045), (.146, .058), (.140, .066), (.142, .085), (.139, .105), (.130, .122), (.1235, .135), (.1215, .15)], 28, I)
-    b.lathe([(.1215, .15), (.1215, .175), (.1185, 1.0), (.1185, 1.03)], 72, I, rf=flutes(18, .0085, .165, 1.01), exact=L.Q == 0, tol=3)
-    b.lathe([(.1185, 1.03), (.125, 1.036), (.130, 1.046), (.130, 1.062), (.124, 1.072), (.108, 1.082), (.094, 1.098), (.087, 1.12), (.085, 1.16), (.088, 1.195), (.098, 1.21), (.104, 1.222), (.104, 1.24), (.097, 1.252), (.084, 1.262), (.078, 1.28)], 28, I)
-    b.lathe([(.078, 1.28), (.0775, 1.31), (.0505, zc - .06), (.050, zc - .03)], 48, I, rf=flutes(12, .0035, 1.30, zc - .05), exact=L.Q == 0, tol=3); cup(b, zc, hc, .050)
+    b.lathe([(.1215, .15), (.1215, .175), (.1185, .915), (.1185, .94)], 72, I, rf=flutes(18, .0085, .165, .925), exact=L.Q == 0, tol=3)
+    b.lathe([(.1185, .94), (.126, .946), (.131, .956), (.131, .974), (.125, .984), (.110, .992), (.103, 1.005), (.103, 1.027), (.112, 1.038), (.121, 1.046), (.121, 1.064), (.112, 1.073), (.092, 1.083), (.078, 1.10)], 28, I)      # two rings a hand apart (116, 1456, 1958)
+    b.lathe([(.078, 1.10), (.0775, 1.13), (.0505, zc - .06), (.050, zc - .03)], 48, I, rf=flutes(12, .0035, 1.12, zc - .05), exact=L.Q == 0, tol=3); cup(b, zc, hc, .050)
     if L.Q == 0:
         with b.at(0, -.1195, .60, rx=90): b.plate(rrect(.10, .34, .018, 2), .006, I, bev=.002)          # hand-hole cover
         for i in range(4):
             with b.at(rz=45 + i * 90): b.box((.128, -.012, .045), (.150, .012, .06), I, .004)
     glass(b, zg); return b
+
+def campus_lamp_d():
+    return campus_lamp(4.20)
 
 def campus_lamp_b():
     b = B(40); H = 4.20; zg = H - .42; hc = .39; zc = zg - hc
@@ -330,6 +334,7 @@ def crossing_sign():
 TOP = lambda z, r=.42: {"look": (0, 0, z), "r": r, "d": (-.5, -1, -.05)}
 T = dict(
     campus_lamp=dict(fn=campus_lamp, dist=(16, 48, 420), views=[{"r": 2.7}, {"look": (0, 0, .65), "r": .78, "d": (-.5, -1, .25)}, TOP(4.72)]),
+    campus_lamp_d=dict(fn=campus_lamp_d, dist=(16, 48, 420), views=[{"r": 2.2}, {"look": (0, 0, .65), "r": .78, "d": (-.5, -1, .25)}]),
     campus_lamp_b=dict(fn=campus_lamp_b, dist=(16, 48, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.4)]),
     campus_lamp_c=dict(fn=campus_lamp_c, dist=(16, 48, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.4)]),
     campus_lamp_bronze=dict(fn=campus_lamp_bronze, dist=(16, 48, 420), views=[{"r": 2.3}, {"look": (0, 0, .4), "r": .6, "d": (-.5, -1, .25)}, {"look": (0, 0, 3.4), "r": .85, "d": (-.5, -1, -.05)}]), chain_bollard=dict(fn=chain_bollard, dist=(9, 30, 200), views=[{}]), door_post=dict(fn=door_post, dist=(12, 40, 200), views=[{}]), pole_banner=dict(fn=pole_banner, dist=(25, 80, 300), collide=False, views=[{"look": (0, -.5, 6.4), "r": 1.4, "d": (-1, -.3, -.2)}]),
