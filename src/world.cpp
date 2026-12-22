@@ -2,35 +2,38 @@
 #include "world.h"
 #include <unordered_map>
 const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "brick_mixed", "limestone", "granite", "granite_pink", "herringbone", "hexpaver", "asphalt", "sidewalk", "copper", "slate",
-    "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta", "hedge", "mulch", "brick_chapel"};
+    "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta", "hedge", "mulch", "brick_chapel", "slab"};
 // layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
-// flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
+// flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)  32 sheds water: no puddles
+// the copper layer holds masks, not colours: shaders/metal.glsl colours all aged metals, and the multipliers here only give the light bake their mean albedo
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
     {M_BRICK_HALL, 1.770f, 1, 0, 1, 1.58f, 1.97f, 2.32f, 1}, {M_BRICK_RED, 1.6256f, 1, 0, 1, .80f, 1.60f, 2.30f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, .92f, 1.06f, 1.32f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
-    {M_LIMESTONE, 1.6f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, .82f, .89f, 1.0f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, .81f, .99f, 1.42f, 9}, {M_HERRINGBONE, 1.5026f, 1, 0, 1.f, .93f, 1.12f, 1.62f, 9}, {M_HEX, 1.4245f, 1, 0, 1.f, .76f, .80f, .79f, 9},
-    {M_ASPHALT, 2.6f, 1, 0, 1, 1.05f, .97f, .90f, 9}, {M_SIDEWALK, 2.2f, 1, 0, 1, 1.31f, 1.27f, 1.25f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .88f, .90f, 1}, {M_SLATE, 5.9f, 1, 0, 1, 1.3f, 1.3f, 1.32f, 1},
+    {M_LIMESTONE, 1.6f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, .82f, .89f, 1.0f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, .81f, .99f, 1.42f, 9}, {M_HERRINGBONE, 1.5026f, 1, 0, 1.f, .93f, 1.12f, 1.62f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, .91f, .80f, .68f, 40},
+    {M_ASPHALT, 2.6f, 1, 0, .7f, 1.42f, 1.38f, 1.30f, 40}, {M_SIDEWALK, 1.8f, 1, 0, 1, .68f, .66f, .645f, 40}, {M_COPPER, 1.6f, 1, 0, 1, .59f, 2.75f, .73f, 1}, {M_SLATE, 2.4f, 1, 0, 1, 1.38f, 1.42f, 1.55f, 1},
     {M_BARK_PLANE, 1.2f, 1, 0, 1, 1.14f, 1.11f, 1.30f, 0}, {M_BARK_ROUGH, 1.2f, 1, 0, 1, 1, 1, 1, 0}, {M_BARK_SMOOTH, 1.2f, 1, 0, 1, 1, 1, 1, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.55f, 1.45f, 1.62f, 7}, {M_IVY, 1.5f, 1.15f, 0, .8f, 1.02f, 1.08f, .86f, 7}, {M_LITTER, 2.f, 1, 0, 1, 1.75f, 1.55f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
     {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.4f, 1.4f, 1.45f, 1}, {M_ASHLAR, 2.6f, 1, 0, 1, 1.1f, 1.15f, 1.25f, 1}, {M_CONCRETE, 2.4f, 1, 0, 1, 1.05f, 1.07f, 1.1f, 9}, {M_WOOD, 1.6f, 1, 0, 1, 1.1f, 1.1f, 1.1f, 0}, {M_TERRACOTTA, 1.6f, .8f, 0, 1, 1, 1, 1, 1},
-    /* IRON */ {M_PAINT, 1.f, -.48f, 0, .8f, .018f, .019f, .020f, 0}, /* BRONZE */ {M_CONCRETE, 1.2f, -.42f, 1, .7f, 1.05f, .70f, .38f, 0}, /* VERDIGRIS */ {M_COPPER, 1.4f, -.62f, 0, 1.3f, .80f, .82f, .78f, 1},
+    /* IRON */ {M_PAINT, 1.f, -.48f, 0, .8f, .018f, .019f, .020f, 0}, /* BRONZE */ {M_COPPER, 1.6f, -.42f, 0, .7f, .16f, .42f, .12f, 0}, /* VERDIGRIS */ {M_COPPER, 1.6f, -.62f, 0, 1.3f, .45f, 1.75f, .45f, 1},
     /* ALU */ {M_PAINT, 1.f, -.36f, 1, .3f, .55f, .56f, .57f, 0}, /* SASH */ {M_PAINT, 1.f, -.5f, 0, .5f, .8f, .8f, .8f, 0}, /* GLASS */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* CURTAIN */ {M_PAINT, 1.f, -.08f, 0, 0, .03f, .035f, .04f, 16},
-    /* CITYWALL */ {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1, 1, 1, 1}, /* CITYROOF */ {M_CONCRETE, 5.f, 1, 0, 1, .80f, .80f, .82f, 1}, /* GLOBE */ {M_PAINT, 1.f, -.35f, 0, 0, .85f, .84f, .8f, 16}, /* LAMPGLOW */ {M_PAINT, 1.f, -.4f, 0, 0, .8f, .8f, .8f, 16},
+    /* CITYWALL */ {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1, 1, 1, 1}, /* CITYROOF */ {M_CONCRETE, 5.f, 1, 0, 1, .57f, .57f, .56f, 3}, /* GLOBE */ {M_PAINT, 1.f, -.35f, 0, 0, .85f, .84f, .8f, 16}, /* LAMPGLOW */ {M_PAINT, 1.f, -.4f, 0, 0, .8f, .8f, .8f, 16},
     /* CARPAINT */ {M_PAINT, 1.f, -.18f, 0, 0, 1, 1, 1, 16}, /* CARGLASS */ {M_PAINT, 1.f, -.04f, 0, 0, .02f, .022f, .024f, 16}, /* RUBBER */ {M_PAINT, 1.f, -.8f, 0, .5f, .02f, .02f, .02f, 16}, /* CHROME */ {M_PAINT, 1.f, -.12f, 1, 0, .8f, .8f, .8f, 16},
-    /* LEAF */ {M_PAINT, 1.f, -.62f, 0, 0, 1, 1, 1, 16}, /* FABRIC */ {M_PAINT, .8f, -.9f, 0, .5f, .9f, .9f, .9f, 0}, /* ROADPAINT */ {M_PAINT, 2.f, -.6f, 0, .6f, .68f, .68f, .66f, 8}, /* SIGN */ {M_PAINT, 1.f, -.5f, 0, 0, 1, 1, 1, 16},
+    /* LEAF */ {M_PAINT, 1.f, -.62f, 0, 0, 1, 1, 1, 16}, /* FABRIC */ {M_PAINT, .8f, -.9f, 0, .5f, .9f, .9f, .9f, 0}, /* ROADPAINT */ {M_PAINT, 2.f, -.6f, 0, .6f, .68f, .68f, .66f, 40}, /* SIGN */ {M_PAINT, 1.f, -.5f, 0, 0, 1, 1, 1, 16},
     /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.5026f, 1, 0, 1, 1.0f, 3.0f, 3.8f, 9}, /* BLUESTONE: fine sandstone, no pebbles in it */ {M_LIMESTONE, 1.3f, .9f, 0, 1, .411f, .545f, .792f, 9},
-    /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
-    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
-    /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 9}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 2.f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
+    /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .92f, .97f, .97f, 3}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
+    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 1.6f, .8f, 0, 1, .24f, .85f, .23f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
+    /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, .8f, .232f, .206f, .200f, 40}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 40}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 2.f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
     /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 2.f, 1, 0, .75f, 3.0f, 2.85f, 3.1f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .37f, .42f, .435f, 0},
     /* STEP: flights of worn granite, soiled warm */ {M_GRANITE, 1.1f, 1, 0, 1, 1.25f, 1.21f, 1.15f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, .96f, 1.27f, 1.78f, 8},
     /* MULCH */ {Mat(L_MULCH), 1.f, 1, 0, 1, 1.7f, 1.55f, 1.85f, 7}, /* SOIL: trodden earth and grey chips at the foot of the old planes */ {Mat(L_MULCH), 1.7f, 1, 0, 1.f, 2.35f, 3.2f, 3.2f, 7},
     /* BRICK_CHAPEL */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.35f, 1.57f, 1.83f, 1}, /* STACKBRICK: clay units set upright, joint over joint */ {M_TERRACOTTA, 1.24f, -.46f, 0, .5f, .126f, .059f, .090f, 1},
+    /* BRICK_PALE: cream and white-grey face brick of the apartment houses */ {M_BRICK_BUFF, 2.365f, 1, 0, 1, 1.10f, 1.52f, 2.24f, 1},
+    /* SLAB: poured concrete underfoot */ {Mat(L_SLAB), 2.4f, 1, 0, 1, .93f, .85f, .81f, 40}, /* ASPHBLOCK: pressed asphalt blocks, 5 x 12 inches */ {M_ASPHALT, 2.6f, .95f, 0, .6f, 1.03f, .95f, .89f, 40},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.36f, 1.49f, 1.87f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
-const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f};
+const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .011f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
 // brickwork sheets laid by tools/cook_walls.py: pairs (or bricks) across the sheet, then courses + 100 x bond (1 Flemish, 2 running, 3 running with a header course every sixth)
-const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
+const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {10, 214}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 static bool readWorld(const char* stem, std::vector<uint8_t>& d) { std::string p = assetPath(std::string("assets/world/") + stem); return readFile(p + ".bin", d) || packRead(p + ".pak", d); }      // the web bundle ships these packed
 bool loadWorld(World& w) {
@@ -75,7 +78,6 @@ float World::groundZ(float x, float y) const {
     for (auto& s : stairR) if (x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]) { float u = (x - s.r[0]) / (s.r[2] - s.r[0]), v = (y - s.r[1]) / (s.r[3] - s.r[1]); bool ns = s.d == 'N' || s.d == 'S'; float along = s.d == 'N' ? v : s.d == 'S' ? 1 - v : s.d == 'E' ? u : 1 - u, across = ns ? u : v; best = std::max(best, mixf(mixf(s.a[0], s.a[1], across), mixf(s.b[0], s.b[1], across), along)); }
     return best > -1e8f ? best : terrain.at(x, y);
 }
-bool litterBed(float x, float y) { if (y > -202.5f && y < -130 && ((x > -12.2f && x < -9.1f) || (x > 8.1f && x < 11.2f))) return true; return x > -50 && x < 42 && y > -46 && y < 63 && !(std::fabs(std::fabs(x) - 20.5f) < 4 && y > 42); }      // the plane-tree beds around Low hold fallen leaves, not ivy; so do the strips by South Field's walks, under the wrapped shrubs
 bool overDeck(float x, float y) { return x > 120.3f && x < 148.5f && y > -71.2f && y < -13.2f; }
 float World::streetZ(float x, float y) const {
     if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
@@ -92,11 +94,12 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
     // local frame: ascent along +Y, width along X
     float w = d == 'N' || d == 'S' ? x1 - x0 : y1 - y0, L = d == 'N' || d == 'S' ? y1 - y0 : x1 - x0; float top = std::max(b0, b1), bot = std::min(a0, a1);
     if (d == 'N') b.frame({x0, y0, 0}, 0); else if (d == 'S') { b.frame({x1, y1, 0}, PI); std::swap(a0, a1); } else if (d == 'E') { b.frame({x0, y1, 0}, -PI / 2); std::swap(a0, a1); } else b.frame({x1, y0, 0}, PI / 2);
-    int n = std::max(1, int((top - bot) / rise + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f; bool ns = d == 'N' || d == 'S'; Mat ms = m == M_JURA || m == M_GRANITE ? M_STEP : m == M_PINKGRANITE ? M_STEPPINK : m; int seed = int(std::fabs(x0 * 7.3f + y0 * 13.7f)); const Tint t0 = b.tint; if (ms == M_STEP && t0.r == 255 && t0.g == 255 && t0.b == 255) b.tint = {230, 230, 230};
+    // a very wide flight follows the fall of the pavement along its top or foot with the same number of steps from end to end (College Walk falls 85 cm along the steps up to Low Plaza, 36 along those to South Lawn)
+    const float da = std::fabs(a1 - a0), db = std::fabs(b1 - b0); const bool fall = d == 'N' && w > 20 && std::max(da, db) < .012f * w && std::max(da, db) > .05f; const float mean = (b0 + b1 - a0 - a1) / 2;
+    int n = std::max(1, int((fall ? mean / .143f : (top - bot) / rise) + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f; bool ns = d == 'N' || d == 'S'; Mat ms = m == M_JURA || m == M_GRANITE ? M_STEP : m == M_PINKGRANITE ? M_STEPPINK : m; int seed = int(std::fabs(x0 * 7.3f + y0 * 13.7f)); const Tint t0 = b.tint; if (ms == M_STEP && t0.r == 255 && t0.g == 255 && t0.b == 255) b.tint = {230, 230, 230};
     // dressed stone: the shader wants metres along the step and across its edge, the number of the step and its run (stepStone in shaders/stone.glsl)
     auto face = [&](int k, vec3 p, vec3 q, vec3 s, vec3 t, float v0, float v1) { size_t i = b.v.size(); b.quad(p, q, s, t, ms); if (ms != m) for (int e = 0; e < 4; e++) { Vtx& x = b.v[i + size_t(e)]; x.u = ns ? x.p.x : x.p.y; x.v = e < 2 ? v0 : v1; x.ex[0] = uint8_t((seed + k) % 251); x.ex[1] = uint8_t(clampf(run * 255, 1, 255)); } };
-    // a very wide flight follows the fall of the pavement along its top, so that no edge stands above it (College Walk falls 29 cm along the South Lawn steps)
-    const bool fall = d == 'N' && w > 20 && std::fabs(b1 - b0) < .012f * w && std::fabs(b1 - b0) > .05f; size_t first = b.v.size();
+    size_t first = b.v.size();
     for (int k = 0; k < n; k++) {
         float z = top - (n - 1 - k) * r, y = k * run, ye = k == n - 1 ? L : y + run + .02f; if (k == n - 1) z = top;
         face(k, {0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, -r - .03f, -ch); face(k, {0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, -ch, ch); face(k, {0, y + ch, z}, {w, y + ch, z}, {w, ye, z}, {0, ye, z}, ch, ye - y);
@@ -137,7 +140,7 @@ void longStones(Mesh& m) {
 static Mat parkland(float x, float y) {
     static const float E[14][2] = {{-700, -324}, {-600, -330}, {-500, -342}, {-400, -355}, {-300, -361}, {-200, -362}, {-100, -342}, {200, -341}, {300, -373}, {400, -418}, {500, -430}, {600, -443}, {640, -446}, {900, -450}};
     float e = E[0][1]; for (int k = 1; k < 14; k++) if (y > E[k - 1][0]) e = mixf(E[k - 1][1], E[k][1], clampf((y - E[k - 1][0]) / (E[k][0] - E[k - 1][0]), 0, 1)); if (x < -518 && x > -546) return M_ASPHALT;      // Henry Hudson Parkway
-    if (x < e) return M_LAWN; if (y > 300 && x > e + 3.5f && x < e + 14.5f) return M_ASPHALT; if (y > 350 && x < -334 && x > e + 18 && (std::fabs(y - 459) > 48 || std::fabs(x + 370) > 26)) return M_LAWN; return M_CONCRETE;
+    if (x < e) return M_LAWN; if (y > 300 && x > e + 3.5f && x < e + 14.5f) return M_ASPHALT; if (y > 350 && x < -334 && x > e + 18 && (std::fabs(y - 459) > 48 || std::fabs(x + 370) > 26)) return M_LAWN; return M_SLAB;
 }
 // openings cut through the pavement for the subway stairs (centre, axes, half-open model-space rectangle)
 struct Hole { vec2 c, ax, ay; float x0 = -.88f, x1 = .88f, y0 = -2.65f, y1 = 2.53f; };
@@ -170,19 +173,17 @@ static void streetFoot(World& w) {
 }
 void buildGround(World& w) {
     streetFoot(w); subwayHoles(w); if (!gHoles.empty()) for (auto& kv : w.ground) { std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) { bool done = false; for (auto& h : gHoles) { if (std::fabs(t.a.x - h.c.x) > 60 || std::fabs(t.a.y - h.c.y) > 60) continue; bool hit; auto r = cutHole(h, {t.a, t.b, t.c}, hit); if (!hit) continue; for (auto& p : r) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-4f) o.push_back(s); } done = true; break; } if (!done) o.push_back(t); } kv.second.swap(o); }
-    // the two beds beside the planters north of Low are open lawn with a tree at each end (footage at 360 to 370 and 420 s)
-    { auto &I = w.ground["ivy"], &G = w.ground["lawn"]; std::vector<SurfTri> o; for (auto& t : I) { float x = std::fabs((t.a.x + t.b.x + t.c.x) / 3), y = (t.a.y + t.b.y + t.c.y) / 3; (x > 26 && x < 40 && y > 42 && y < 61 ? G : o).push_back(t); } I.swap(o); }
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_MULCH}, {"gravel", M_GRAVEL},
-        {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"flagstone", M_ASPHALT}, {"panel", M_CONCRETE}, {"plaza", M_ASPHALT}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}, {"courtbrick", M_BRICK_HALL}, {"palestone", M_JURA}, {"deckbrick", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}};
+        {"concrete", M_SLAB}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"flagstone", M_ASPHALT}, {"panel", M_SLAB}, {"plaza", M_ASPHBLOCK}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_SLAB}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}, {"courtbrick", M_BRICK_HALL}, {"palestone", M_JURA}, {"deckbrick", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}, {"leafbed", M_LEAFBED}, {"litter", M_LITTER}};
     std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge;
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0) continue;      // drawn by area_riverside.cpp
-        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
-        std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
+        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_SLAB : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{242, 246, 246} : kv.first == "plaza" ? Tint{} : kv.first == "flagstone" ? Tint{76, 92, 108} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
+        std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; if (kv.first == "ivy") b.tint = {146, 142, 146}; const Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
-            m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
+            m = m0; b.tint = t0; if (kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
