@@ -14,7 +14,7 @@ from shapely import prepared, STRtree, set_precision
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from scipy.ndimage import gaussian_filter
 from frame import ll2loc, sp2loc, FT
-import campus_layout as C
+import campus_layout as C, broadway as BW
 import earcut
 
 T0 = time.time()
@@ -53,8 +53,43 @@ def grid(x0, y0, x1, y1, st, sig):
     z = np.where(np.isnan(z), n, z); return xs, ys, gaussian_filter(z, sig).astype(np.float32)
 NX0, NY0, NST = -700, -760, 4.0
 nx, ny, NZ = grid(NX0, NY0, 540, 700, NST, 1.6)
-# the spot heights leave Broadway's east side up to .47 m too high beside Furnald Hall: 2017 lidar minus this grid, across and along the street
-NZ -= (np.interp(nx, [-152, -146, -136, -130, -126, -120, -108, -98], [0, .1, .42, .65, .85, 1, 1, 0])[None, :] * np.interp(ny, [-228, -200, -190, -180, -160, -140, -136, -120], [0, .33, .42, .43, .47, .46, .43, 0])[:, None]).astype(np.float32)
+# Slow steps are remembered in RAWDIR/../cook_cache by what went into them, so a change to one corner of the campus takes seconds.
+import hashlib, pickle
+CACHE = os.path.join(RAW, "..", "cook_cache"); os.makedirs(CACHE, exist_ok=True)
+def memo(key, fn):
+    h = hashlib.sha1(repr(key).encode() if not isinstance(key, bytes) else key).hexdigest(); p = f"{CACHE}/{h}.pkl"
+    if os.path.exists(p):
+        try: return pickle.load(open(p, "rb"))
+        except Exception: pass
+    r = fn(); t = f"{p}.{os.getpid()}"; pickle.dump(r, open(t, "wb"), 4); os.replace(t, p); return r
+# The spot heights alone leave the streets up to half a metre off, over a metre in places, so the grid is fitted to the 2017 lidar
+# (tools/cook_lidar_ground.py) under every carriageway and pavement: robust least squares on the very bilinear surface the ground is draped on.
+# Along the streets a thin-plate term keeps the surface as even as asphalt; away from them the change is what is eased, and it dies out within about 20 m.
+def fit_streets(Z, stiff=2.0, ease=.5, hold=.025):
+    from scipy.sparse import coo_matrix, diags, eye, kron
+    from scipy.sparse.linalg import splu
+    L = np.load(f"{RAW}/lidar_ground.npy").astype(float); L = L[(L[:, 0] > -318) & (L[:, 0] < 536) & (L[:, 1] > NY0 + 4) & (L[:, 1] < 696)]; h, w = Z.shape
+    rd_ = unary_union([p for f in load("roadbed") for p in toloc(f["geometry"])]).buffer(0); wk_ = unary_union([p for f in load("sidewalk") for p in toloc(f["geometry"])]).difference(rd_).buffer(0)
+    camp = unary_union([s[2] for s in C.S if s[1] != "law"]).difference(unary_union([C.PAVE, C.BRICKWALK])).buffer(.5); rn, kn = rd_.buffer(-.3), wk_.buffer(-.4)
+    for g in (rn, kn, camp): shapely.prepare(g)
+    on = lambda g: shapely.contains_xy(g, L[:, 0], L[:, 1])
+    k = on(kn); m = (on(rn) | k) & ~on(camp); L, k = L[m], k[m]
+    u, v = (L[:, 0] - NX0) / NST, (L[:, 1] - NY0) / NST; i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; n = np.arange(len(L)); q = j * w + i
+    A = coo_matrix((np.r_[(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], (np.r_[n, n, n, n], np.r_[q, q + 1, q + w, q + w + 1])), (len(L), w * h)).tocsr()
+    D2 = lambda c: diags([1., -2., 1.], [0, 1, 2], (c - 2, c)); D1 = lambda c: diags([-1., 1.], [0, 1], (c - 1, c)); I = lambda c: eye(c)
+    hit = (np.asarray(A.sum(0)).ravel() > .5).astype(float); z0 = Z.astype(float).ravel(); t = L[:, 2] - .15 * k; S_, s0 = 0, 0      # pavements lie a kerb above the grid
+    for B, c, e in ((kron(I(h), D2(w)), 1, 4), (kron(D2(h), I(w)), 1, 4), (kron(D1(h), D1(w)), 2, 4)):
+        B = B.tocsr(); g = diags((abs(B) @ hit > e - .01).astype(float)); S_ = S_ + c * stiff * (B.T @ g @ B)
+    for B in (kron(I(h), D1(w)), kron(D1(h), I(w))):
+        B = B.tocsr(); g = diags((abs(B) @ hit < 1.99).astype(float)); Q = B.T @ g @ B; S_ = S_ + ease * Q; s0 = s0 + ease * (Q @ z0)
+    pin = np.where(hit > 0, 1e-6, hold); wt = np.ones(len(L))
+    for it in range(6):
+        z = splu((A.T @ diags(wt) @ A + S_ + diags(pin)).tocsc()).solve(A.T @ (wt * t) + s0 + pin * z0); e = A @ z - t; wt = 1 / (1 + (e / .08) ** 2)
+    f = A @ z0 - t; rep = lambda e: "median %+.3f, mean size %.3f, rms %.3f, over 25 cm %.1f%%" % (np.median(e), np.mean(np.abs(e)), np.sqrt(np.mean(e ** 2)), 100 * np.mean(np.abs(e) > .25))
+    return z.reshape(h, w).astype(np.float32), f"streets against {len(L)} square metres of lidar: before {rep(f)}; after {rep(e)}"
+if os.path.exists(f"{RAW}/lidar_ground.npy"):
+    NZ, rep_ = memo(hashlib.sha1(NZ.tobytes() + open(f"{RAW}/lidar_ground.npy", "rb").read() + C.PAVE.wkb + b"streets6").digest(), lambda: fit_streets(NZ)); print(rep_, round(time.time() - T0, 1), flush=True)
+else: print("no lidar_ground.npy: the streets stay on the spot heights")
 FX0, FY0, FST = -3000, -3300, 40.0
 fx, fy, FZ = grid(FX0, FY0, 3000, 3700, FST, .8)
 def H(x, y):
@@ -156,22 +191,14 @@ for surf, zone, g in reversed(C.S):
 streetcut = unary_union([s[2] for s in C.S if s[1] != "law"]).difference(C.PAVE).buffer(0)
 stairs = unary_union([box(*s["r"]) for s in C.STAIRS])
 layers = [(s, z, g.difference(stairs)) for s, z, g in layers]
-road_ = road.difference(streetcut)
+road_ = road.difference(streetcut).difference(BW.NOSES)
 curb = road_.buffer(.18, join_style=2).difference(road_).difference(streetcut).intersection(DET)
 walk_ = walk.difference(streetcut).difference(curb)
 rest = DET.difference(unary_union([road_, curb, walk_, streetcut, bf.buffer(-.3)]))
 river = box(-700, -760, -520, 700)
 parks_ = rest.intersection(parks)
+nose = parks_.intersection(BW.paved()).union(rest.intersection(BW.NOSES)); parks_ = parks_.difference(nose); rest = rest.difference(nose); walk_ = walk_.union(nose)          # the paved ends of Broadway's median
 yard = rest.difference(parks_)
-# Slow steps are remembered in RAWDIR/../cook_cache by what went into them, so a change to one corner of the campus takes seconds.
-import hashlib, pickle
-CACHE = os.path.join(RAW, "..", "cook_cache"); os.makedirs(CACHE, exist_ok=True)
-def memo(key, fn):
-    h = hashlib.sha1(repr(key).encode() if not isinstance(key, bytes) else key).hexdigest(); p = f"{CACHE}/{h}.pkl"
-    if os.path.exists(p):
-        try: return pickle.load(open(p, "rb"))
-        except Exception: pass
-    r = fn(); t = f"{p}.{os.getpid()}"; pickle.dump(r, open(t, "wb"), 4); os.replace(t, p); return r
 # road interior details: crosswalks, lane lines and stop bars from OSM centre lines
 paint = []
 ways = [(e, [ll2loc(p["lon"], p["lat"]) for p in e["geometry"]]) for e in osm if e["type"] == "way" and e.get("geometry")]
@@ -189,7 +216,7 @@ for e, L in ways:
                 paint.append(Polygon([c - d * .3 - n * 1.9, c + d * .3 - n * 1.9, c + d * .3 + n * 1.9, c - d * .3 + n * 1.9]))
 def markings():
     global paint, lanes
-    paint = [p.intersection(road_) for p in paint]; paintu = unary_union(paint).buffer(0)
+    paint = [p.intersection(road_).difference(BW.AREA) for p in paint] + [p.intersection(road_.buffer(-.1)) for p in BW.paint(road_)]; paintu = unary_union(paint).buffer(0)
     lanes = []
     for e, L in ways:
         t = e.get("tags", {})
@@ -211,14 +238,14 @@ def markings():
                         if dbl: lanes.append(("y", seg.parallel_offset(.13, "right").buffer(.055, cap_style=2)))
                     s += 12
     inter = unary_union([Point(ll2loc(e["lon"], e["lat"])).buffer(13) for e in osm if e["type"] == "node" and e.get("tags", {}).get("highway") == "traffic_signals"])
-    wl = unary_union([g for k, g in lanes if k == "w"]).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
+    wl = unary_union([g for k, g in lanes if k == "w"]).difference(BW.AREA).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
     yl = unary_union([g for k, g in lanes if k == "y"]).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
     return paintu, wl, yl, road_.difference(unary_union([paintu, wl, yl]))
-paintu, wl, yl, road_ = memo(hashlib.sha1(road_.wkb + b"".join(p.wkb for p in paint) + b"markings1").digest(), markings)
+paintu, wl, yl, road_ = memo(hashlib.sha1(road_.wkb + b"".join(p.wkb for p in paint) + open(BW.__file__, "rb").read() + b"markings2").digest(), markings)
 pathlines = [LineString(L).buffer(1.6 if e["tags"].get("highway") != "steps" else 1.4) for e, L in ways if e.get("tags", {}).get("highway") in ("footway", "path", "pedestrian", "cycleway", "steps") and len(L) > 1]
 ppath = unary_union(pathlines).intersection(parks_)
 kerb = [ll2loc(e["lon"], e["lat"]) for e in osm if e["type"] == "node" and e.get("tags", {}).get("barrier") == "kerb"]
-ramps = np.array(kerb + [q for e, L in ways if e.get("tags", {}).get("footway") == "crossing" for q in (L[0], L[-1])] or [(1e6, 1e6)])
+ramps = np.array(kerb + C.DROPKERB + [q for e, L in ways if e.get("tags", {}).get("footway") == "crossing" for q in (L[0], L[-1])] or [(1e6, 1e6)])
 def curbh(x, y):
     d = np.min(np.hypot(ramps[:, 0] - x, ramps[:, 1] - y)); return .15 * min(1, max(.1, (d - 1.0) / 1.4))
 ZC = {k: v for k, v in C.ZF.items()}
@@ -301,6 +328,8 @@ for f in sorted(load("forestry_trees"), key=lambda f: f["properties"].get("updat
     if streetcut.contains(Point(x, y)) or bf.contains(Point(x, y)) or road_.contains(Point(x, y)): continue
     if any(math.hypot(x - a, y - b) < .6 for a, b in C.STREET_GONE + [t[:2] for t in F["trees"][n0:]]): continue      # not in the film, or entered twice
     d = float(p.get("dbh") or 6)
+    if BW.AREA.contains(Point(x, y)) and (e := road_.distance(Point(x, y))) < 1: q = shapely.ops.nearest_points(road_, Point(x, y))[0]; x, y = q.x + (x - q.x) / max(e, 1e-3), q.y + (y - q.y) / max(e, 1e-3)      # the city's points west of Broadway stand on the kerb
+    if math.hypot(x + 142.71, y - 4.67) < .5: y += 1.9                  # stands behind the end wall by the Earl Hall crossing, not before it (2282 s)
     F["trees"].append([round(x, 2), round(y, 2), min(d, 60), sp_(p.get("genusspecies")), round(H(x, y) + .12, 2)])
 print("trees", n0, len(F["trees"]))
 for e in osm:
