@@ -265,12 +265,15 @@ for x in (-10.95, 9.95):
 CHAINS = [[(-42.0, y0), (-5.6, y0), (-5.6, y1), (-42.0, y1), (-42.0, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
          [[(4.6, y0), (40.9, y0), (40.9, y1), (4.6, y1), (4.6, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
          [[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)] for x0, x1 in ((-115.7, -49.3), (47.7, 112.7)) for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))]
-# College Walk tree rows (double rows of elm/plane/locust in the ivy beds)
+# College Walk: two rows in each ivy bed, trunks triangulated from the tour's frames 36 to 74 on the Broadway half (x, trunk diameter in inches);
+# "old" are the dark, forked, twisted ones, "young" the slim ones with fine rising crowns planted between them. The Amsterdam half is only seen from far away and follows the same rhythm.
 TREES = []
-for y in (-96.6, -99.9, -109.8, -113.1):
-    off = 3.6 if y in (-99.9, -113.1) else 0
-    for i in range(9): TREES.append((-112 + off + i * 7.2, y, 14, "Honeylocust" if y in (-96.6, -113.1) else "American Elm"))
-    for i in range(9): TREES.append((51 + off + i * 7.2, y, 14, "Honeylocust" if y in (-96.6, -113.1) else "American Elm"))
+for y, row in ((-95.5, "-110.8 29, -106 20, -95.7 17, -89.8 17, -83.9 16, -77.4 15, -73.6 18, -66.8 16, -60.2 15, -53.4 15, 52.2 16, 58.9 17, 65.4 15, 72.1 18, 78.6 16, 85.3 17, 92 15, 98.8 18, 105.3 20, 110.9 16"),
+               (-98.7, "-101.1 29, -94.1 13y, -87.1 11y, -78.6 17, -70.5 19, -65 11y, -59.6 10y, -53.9 9y, 50.4 9y, 55.9 10y, 61.7 11y, 67.8 9y, 73.9 16, 80.4 10y, 86.7 11y, 93.1 17, 99.4 10y, 105.9 12y, 111.2 18"),
+               (-111.0, "-105.7 20, -99.6 11y, -93.9 9y, -88.4 11y, -83 10y, -78.8 10y, -73.8 10y, -68.4 11y, -62.9 10y, -56.8 16, -51 9y, 50.8 10y, 56.6 15, 62.4 10y, 68.1 9y, 74 11y, 80.3 10y, 86.2 17, 92.3 10y, 98.1 11y, 104.3 10y, 110.3 20"),
+               (-114.1, "-111.3 13, -106 24, -100.6 6y, -95.9 18, -90.1 16, -84.6 21, -79.4 8y, -74.4 16, -68 16, -61.8 17, -55.2 15, 53.4 16, 59.8 15, 66.2 18, 72.5 16, 79 17, 85.4 15, 91.8 18, 98.5 16, 104.8 17")):
+    for q in row.split(","): x, d = q.split(); TREES.append((float(x), y, int(d.rstrip("y")), "Young Walk tree" if d[-1] == "y" else "Old Walk tree"))
+TREES += [(-112.3, -109.9, 26, "Old Walk tree"), (-112.6, -113.2, 37, "Old Walk tree")]      # the two giants behind the south lantern pier
 # specimen trees seen in the aerial: x, y, trunk diameter (in), species
 TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree"), (-33, 34, 36, "London Planetree"), (32.5, 33, 26, "London Planetree"), (33, -35, 24, "London Planetree"), (-33, -35, 22, "Magnolia"),
           (-79, 45, 22, "Japanese Zelkova"), (-74, 36, 26, "Japanese Zelkova"), (-80, 28, 18, "Honeylocust"), (-92, -30, 18, "Yoshino Cherry"), (-92, -54, 22, "Yoshino Cherry"), (-95, 52, 16, "Honeylocust"), (-94, 28, 16, "Saucer Magnolia"),
