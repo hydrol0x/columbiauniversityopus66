@@ -239,7 +239,7 @@ BROAD = {"laurel", "rhodo", "holly", "leaf_laurel", "leaf_rhodo", "leaf_holly", 
 def grade(c, k, t):
     """lighter by k, and the greens greyed towards blue: every leaf in the open carries a little of the sky"""
     c = 1 - (1 - np.clip(c, 0, 1)) ** k; d = np.maximum(0, c[..., 1:2] - np.minimum(c[..., 0:1], c[..., 2:3])) * (c[..., 1:2] > c[..., 0:1]); return c * np.array((1.04, .99, 1.10)) + d * np.array((.24, 0, .40) if t in BROAD else (.07, 0, .30))
-GAIN = {"yew": 1.95, "yewclip": 1.95, "box": 1.75, "juniper": 1.45, "hydrangea": 1.2, "golden": 1.7, "barberry": 1.9, "azalea": 1.55, "rose": 1.45, "leucothoe": 1.5}      # how much lighter than written above, 1 - (1 - c) ^ k: leaves in the open are paler and duller than a single leaf looks; fitted to the beds of the film
+GAIN = {"yew": 1.95, "yewclip": 1.95, "box": 1.75, "juniper": 1.45, "hydrangea": 1.2, "golden": 1.7, "barberry": 2.6, "azalea": 1.95, "rose": 1.45, "leucothoe": 1.5}      # how much lighter than written above, 1 - (1 - c) ^ k: leaves in the open are paler and duller than a single leaf looks; fitted to the beds of the film
 SETS = {"leaf15_ever": ("yew", "yewclip", "box", "holly"), "leaf16_leafy": ("laurel", "rhodo", "azalea", "leucothoe"), "leaf17_winter": ("juniper", "hydrangea", "golden", "barberry"), "leaf18_one": ("leaf_laurel", "leaf_rhodo", "leaf_holly", "rose")}
 if __name__ == "__main__":
     for name, tiles in SETS.items():
