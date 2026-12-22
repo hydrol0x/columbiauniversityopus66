@@ -93,3 +93,10 @@ butler_worn
 av_column
 av_key
 av_tablet
+kt_column
+kt_gate
+kt_fan
+kt_key
+txt_kt_name
+txt_kt_ius
+txt_kt_return

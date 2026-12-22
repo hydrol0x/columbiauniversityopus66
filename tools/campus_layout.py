@@ -31,6 +31,7 @@ def z_butler(x, y): return 41.18                       # terrace in front of But
 def z_ramp(x, y):   return lerp(abs(x - XC), [24.2, 42.6], [41.18, 40.2])       # brick ramps from the side paths up to that terrace
 def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
+    if x > 78 and y < -46: k = min(1, (-46 - y) / 13); base += k * (lerp(x, [78, 88, 101, 108], [45.95, 45.95, 46.22, 46.36]) - base) * min(1, (x - 78) / 8)      # the terrace between Kent and Philosophy climbs a little to the east (seconds 1204 to 1212)
     t = min(1, max(0, (y - 56) / 8))          # north of the walk behind Low the paving follows the 2017 lidar
     return max(45.6, base + (lerp(abs(x), [22, 40], [46.47, 46.25]) - base) * t)
 def z_earlw(x, y):  return lerp(x, [-118.4, -114.4, -110, -104.4], [41.35, 41.85, 43.0, 45.05])   # lawn and path climbing from Broadway to Earl Hall
@@ -160,7 +161,7 @@ AVERY_BEDS = [[(42.3, 17.4), (43.9, 15.9), (54.9, 15.9), (54.9, 33.2), (42.3, 33
 for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
 add("lawn", "upper", R(69.4, -43, 94.6, -16.6)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
 add("lawn", "upper", R(55.6, -58.9, 94.6, -45.3)); add("lawn", "upper", R(43.3, -42.7, 69.4, -17.2)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
-add("palestone", "upper", R(55.4, -60.6, 100.3, -58.9)); add("palestone", "upper", R(77.7, -67, 95.4, -66.0)); add("palestone", "upper", R(77.7, -72, 78.4, -66)); add("palestone", "upper", R(100.5, -66, 101.6, -58))
+add("palestone", "upper", R(55.4, -60.6, 100.3, -58.9)); add("palestone", "upper", R(77.7, -67, 89.4, -66.0)); add("palestone", "upper", R(77.7, -72, 78.4, -66)); add("palestone", "upper", R(54.0, -72.2, 78.4, -71.02)); add("palestone", "upper", R(94.6, -72.2, 117.9, -71.02)); add("palestone", "upper", R(100.5, -71.7, 101.6, -58))
 for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("palestone", "upper", R(x - .32, -71.5, x + .32, -60))
 add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(84.8, -54.5, 86.6, -44))
 bed(108.6, 2, 116.6, 14.2); bed(109.6, -9, 116.6, -2)
