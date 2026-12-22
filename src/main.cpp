@@ -1,3 +1,5 @@
+#include <iostream>
+#include <sstream>
 // Entry point: window, input, walking, HUD, and the headless --shots / --bake tools.
 #include "bake.h"
 #include "bvh.h"
@@ -74,9 +76,19 @@ static void tick() {
 }
 static void onMouse(GLFWwindow*, double x, double y) { App& a = *A; double dx = x - a.mx, dy = y - a.my; a.mx = x; a.my = y; if (!a.grabbed || std::fabs(dx) > 400 || std::fabs(dy) > 400) return; a.cam.yaw -= float(dx) * .0021f; a.cam.pitch = clampf(a.cam.pitch - float(dy) * .0021f, -1.5f, 1.5f); }
 static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS && !A->grabbed) { glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_DISABLED); glfwGetCursorPos(w, &A->mx, &A->my); A->grabbed = true; } }
+// Stills: each line is "name preset x y z yaw pitch fov [roll]", with z under 10 meaning height above the ground. "-" reads lines from standard input
+// and answers "done name" after each one. With MEASURE set, a .msr file with material, normal and depth per pixel goes beside each picture.
 static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) {
-    std::string s = readText(list); size_t p = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); p = e + 1; char nm[64], pr[32]; float x, y, z, yaw, pit, fov; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %31s %f %f %f %f %f %f", nm, pr, &x, &y, &z, &yaw, &pit, &fov) != 8) continue;
-        int k = 0; for (int i = 0; i < kPresetCount; i++) if (!strcmp(kPresets[i].id, pr)) k = i; if (k != a.r.preset || a.r.frameNo == 0) a.r.setPreset(k); a.cam.p = {x, y, z < 10 ? a.w.groundZ(x, y) + z : z}; a.cam.yaw = yaw * PI / 180; a.cam.pitch = pit * PI / 180; a.cam.fov = fov; double t = nowSeconds(); a.r.accum = frames > 0 ? 0 : -1; for (int f = 0; f < std::max(1, std::abs(frames)); f++) a.r.frame(a.cam, .016f, 0); std::vector<uint8_t> px; a.r.capture(px); stbi_write_jpg((dir + "/" + nm + ".jpg").c_str(), W, H, 3, px.data(), 93); fprintf(stderr, "%s: %.1fs, %d static + %d instanced tris, %d draws\n", nm, nowSeconds() - t, a.r.stats[0], a.r.stats[2], a.r.stats[1]); }
+    std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l;
+    while (std::getline(in, l)) {
+        char nm[64], pr[32]; float x, y, z, yaw, pit, fov, roll = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %31s %f %f %f %f %f %f %f", nm, pr, &x, &y, &z, &yaw, &pit, &fov, &roll) < 8) continue;
+        int k = 0; for (int i = 0; i < kPresetCount; i++) if (!strcmp(kPresets[i].id, pr)) k = i; if (k != a.r.preset || a.r.frameNo == 0) a.r.setPreset(k);
+        a.cam.p = {x, y, z < 10 ? a.w.groundZ(x, y) + z : z}; a.cam.yaw = yaw * PI / 180; a.cam.pitch = pit * PI / 180; a.cam.fov = fov; a.cam.roll = roll * PI / 180; double t = nowSeconds();
+        a.r.accum = frames > 0 ? 0 : -1; for (int f = 0; f < std::max(1, std::abs(frames)); f++) a.r.frame(a.cam, .016f, 0);
+        std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93);
+        if (getenv("MEASURE")) { std::vector<uint8_t> m; std::vector<float> d; a.r.measure(a.cam, m, d); if (FILE* o = fopen((out + ".msr").c_str(), "wb")) { int32_t hd[2] = {a.r.rw, a.r.rh}; float cm[8] = {a.cam.p.x, a.cam.p.y, a.cam.p.z, a.cam.yaw, a.cam.pitch, a.cam.fov, a.cam.roll, a.w.groundZ(a.cam.p.x, a.cam.p.y)}; fwrite(hd, 4, 2, o); fwrite(cm, 4, 8, o); fwrite(m.data(), 1, m.size(), o); fwrite(d.data(), 4, d.size(), o); fclose(o); } }
+        if (list == "-") { printf("done %s\n", nm); fflush(stdout); } else fprintf(stderr, "%s: %.1fs, %d static + %d instanced tris, %d draws\n", nm, nowSeconds() - t, a.r.stats[0], a.r.stats[2], a.r.stats[1]);
+    }
     return 0;
 }
 // Scripted walks without a window: each line is "name x y yawDeg seconds run(0/1)". Prints where the walker ends up and how the ground changed.

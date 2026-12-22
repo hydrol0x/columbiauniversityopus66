@@ -64,4 +64,7 @@ void main() {
     vec3 dx = dFdx(N), dy = dFdy(N); float var = .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
     float cl = cls > .99 ? 1. : cls;
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
+#ifdef MATID
+    o0 = vec4(float(mat + 1) / 255., N * .5 + .5);      // measurement pass: material number and normal
+#endif
 }
