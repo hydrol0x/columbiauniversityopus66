@@ -125,3 +125,14 @@ txt_kt_ius
 txt_kt_return
 reclining_figure
 marteleur
+sch_cap
+sch_swag
+sch_wreath
+sch_waves
+sch_crest
+sch_brk
+txt_sch_tablet
+txt_sch_erected
+txt_sch_name
+txt_sch_corner
+sch_dial

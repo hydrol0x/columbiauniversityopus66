@@ -78,7 +78,7 @@ struct World {
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces;
-    std::map<std::string, int> protoId; std::vector<vec3> colTri; std::vector<vec4> dayBox;            // extra collision triangles; ground rectangles closed while the tour-day things stand
+    std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
     int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
     int addProto(Proto p) { int k = int(protos.size()); protoId[p.name] = k; protos.push_back(std::move(p)); inst.emplace_back(); return k; }
     void put(int id, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0);
@@ -103,6 +103,7 @@ void buildCampus(World& w);                  // hero buildings
 void revsonGround(World& w); void revsonPlants(World& w, void (*hedge)(World&, const std::vector<vec2>&, float, float));   // Revson Plaza and the East Campus (area_revson.cpp)
 void buildUpperCampus(World& w); void upperCampusPlants(World& w);              // north of Low: Uris, Schapiro, Fairchild, Mudd and their plazas
 void runOwn(World& w, int order);            // buildings and areas that live in their own files, see campus.h
+void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
 void barnardGround(World& w);                // the yard of Barnard Hall and the street in front of it (b_barnard.cpp)
 void lernerGround(World& w);                 // the sloping passage beside Lerner Hall and the paving round it (b_lerner.cpp)
 void chapelCourt(World& w);                  // St Paul's, Buell, Avery, Fayerweather, Schermerhorn, Philosophy, Kent (area_chapelcourt.cpp)
