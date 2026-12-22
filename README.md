@@ -25,7 +25,7 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 | W A S D, mouse | Walk and look (click the window to capture the mouse, Esc to release) |
 | Shift, Space | Run, jump |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
-| 1 to 6 | Overcast December, winter afternoon, clear midday, dusk with lamps lit, June morning, blue hour after the overcast |
+| 1 to 6 | Overcast December, winter afternoon, clear midday, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
 | T | Put on or take off the winter covers: white blankets on the lawns, film and burlap round the hedges (on by default in the overcast light) |
 | + and - | Render scale |
