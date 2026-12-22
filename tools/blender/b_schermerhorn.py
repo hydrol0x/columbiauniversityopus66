@@ -88,21 +88,22 @@ def waves(l):
     return b.obj("waves", 45)
 
 def crest(l):
-    """middle of a crescent at x = 0, half a period to either side; z = 0 is the top of the stone cornice, y = 0 its outer edge"""
-    P = 1.362; h = P / 2; b = Build(); C = mat("COPPER", COPPER); b.mat(C); yf = .10
-    b.box((-h, yf, 0), (h, yf + .05, .37)); b.box((-h, yf - .045, 0), (h, yf, .045), "bd")                                                   # sheet and its foot
+    """middle of a bowl at x = 0, half a period to either side; z = 0 is the top of the stone cornice, y = 0 its outer edge. Drawn after 4K drone frames: shallow bowls with a small bud, and between them a disc in a sunk panel between two strips under one long cap"""
+    P = 1.362; h = P / 2; b = Build(); C = mat("COPPER", COPPER); D = mat("COPPER", (150, 158, 146)); yf = .10
+    b.mat(D); b.box((-h, yf, .05), (h, yf + .05, .50)); b.mat(C); b.box((-h, yf - .045, 0), (h, yf, .13), "bd"); b.box((-h, yf - .060, .115), (h, yf, .145), "b")      # sheet, plain foot, its bead
     for e in (1, -1):
-        a, c = e * .335, e * h; x0, x1 = min(a, c), max(a, c); b.box((x0, yf, .37), (x1, yf + .05, .50), "d"); b.box((x0, yf - .03, .47), (x1, yf + .06, .515), "")
-        x0, x1 = sorted((e * .36, e * .55)); b.box((x0, yf - .05, .045), (x1, yf, .50), "bd"); b.box((x0 - .025, yf - .075, .50), (x1 + .025, yf + .07, .565))
-        if l == 0: b.box((x0 + .045, yf - .062, .11), (x1 - .045, yf - .05, .43), "b")
-    m = (14, 8, 5)[l]; t = np.linspace(PI, 2 * PI, m + 1)                                                                                  # crescent: a deep moulded bowl with a bud on its rim
-    for r0, r1, y0, y1 in (((.335, .27, yf - .02, yf - .085), (.24, .19, yf - .01, yf - .05)) if l < 2 else ((.335, .25, yf - .02, yf - .07),)): b.grid(A([[(q * math.cos(g), y, .44 + q * math.sin(g)) for q, y in ((r0, yf), (r0, (y0 + y1) / 2), ((r0 + r1) / 2, y1), (r1, (y0 + y1) / 2), (r1, yf))] for g in t]), flip=False)
-    b.box((-.05, yf - .03, .36), (.05, yf + .06, .47)); b.ball((0, yf + .015, .52), (.075, .075, .05), (10, 6, 4)[l], (4, 3, 2)[l]); b.ball((0, yf + .015, .62), (.066, .066, .115), (10, 6, 4)[l], (6, 4, 3)[l])
+        x0, x1 = sorted((e * .375, e * h)); b.box((x0, yf - .085, .505), (x1, yf + .07, .560)); b.box((x0, yf - .055, .465), (x1, yf + .05, .505), "")
+        for u0, u1 in ((.385, .455),) + (((.500, .525),) if l < 2 else ()): x0, x1 = sorted((e * u0, e * u1)); b.box((x0, yf - (.055 if u1 < .47 else .028), .145), (x1, yf, .465), "b")
+        if l == 0: x0, x1 = sorted((e * .525, e * h)); b.box((x0, yf - .028, .44), (x1, yf, .465), "b"); b.box((x0, yf - .028, .145), (x1, yf, .17), "b"); b.ball((e * .372, yf - .03, .545), (.045, .045, .045), 8, 5)      # curl where the cap drops to the bowl
+    m = (18, 9, 5)[l]; t = np.linspace(PI, 2 * PI, m + 1)
+    for r0, r1, y0, y1 in (((.350, .275, yf - .03, yf - .10), (.235, .19, yf - .01, yf - .055)) if l < 2 else ((.350, .26, yf - .02, yf - .08),)): b.grid(A([[(q * math.cos(g), y, .475 + q * .92 * math.sin(g)) for q, y in ((r0, yf), (r0, (y0 + y1) / 2), ((r0 + r1) / 2, y1), (r1, (y0 + y1) / 2), (r1, yf))] for g in t]), flip=False)
+    b.box((-.045, yf - .035, .40), (.045, yf + .05, .50)); b.ball((0, yf + .005, .525), (.070, .070, .035), (10, 6, 4)[l], (4, 3, 2)[l]); b.ball((0, yf + .005, .595), (.052, .052, .062), (10, 6, 4)[l], (6, 4, 3)[l])
     if l < 2:
-        for i in range(3 if l == 0 else 1): lobe(b, (0, .22), 90 + (i - (1 if l == 0 else 0)) * 38, .17, .08, .035, 0, 4, yf)
-        b.at(); b.ball((h, yf - .005, .25), (.075, .045, .075), (12, 7)[l], (6, 4)[l]); b.ball((h, yf - .05, .25), (.03, .02, .03), 6, 3) if l == 0 else None
-        k = 12; b.mat(mat(LIME, STONE))
-        for i in range(k): x = -h + P * (i + .5) / k; b.ball((x, .045, -.085), (.037, .042, .058), (6, 4)[l], (4, 3)[l])
+        for i in range(5 if l == 0 else 3): lobe(b, (0, .33), 90 + (i - (2 if l == 0 else 1)) * (30 if l == 0 else 50), .15, .055, .030, 0, 4, yf)
+        n = (14, 8)[l]
+        for r0, r1, y1 in ((.115, .085, yf - .035), (.055, .0, yf - .045)): b.grid(A([[(h + q * math.cos(g), y, .305 + q * math.sin(g)) for q, y in ((r0, yf), ((r0 + r1) / 2 if r1 else r0 * .7, y1), (max(r1, .001), yf if r1 else y1 - .01))] for g in 2 * PI * np.arange(n) / n]), cu=True, flip=True)
+        b.mat(C); k = 22
+        for i in range(k): x = -h + P * (i + .5) / k; b.ball((x, .045, -.075), (.022, .036, .044), (6, 4)[l], (4, 3)[l])
     return b.obj("crest", 40)
 
 def brk(l): o = bracket(l, .34, (.085, .30), .078, (.085, .088), .078, .40, .18, .035, LIME, 9, False, True); o.data.transform(mathutils.Matrix.Translation((0, -.18, -.40))); return o
