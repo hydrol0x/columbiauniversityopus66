@@ -37,6 +37,7 @@ class Mat:
     """c colour (sRGB 0..1), h height in millimetres, r roughness"""
     def __init__(s, c, h, r): s.c, s.h, s.r = c.astype(F), h.astype(F), r.astype(F)
     def roll(s, dy, dx): return Mat(*(np.roll(q, (dy, dx), (0, 1)) for q in (s.c, s.h, s.r)))
+    def upright(s): return Mat(*(q[::-1].copy() for q in (s.c, s.h, s.r)))      # rows turned over, so that the top of the scan is up on a trunk or wall
     def turn(s, k, flip=False): return Mat(*((np.rot90(q[:, ::-1] if flip else q, k)).copy() for q in (s.c, s.h, s.r)))
     def scaled(s, n): f = lambda q: cv2.resize(q, (n, n), interpolation=cv2.INTER_AREA); return Mat(f(s.c), f(s.h), f(s.r))
 def scan(name, relief, even=90, evc=.85, size=N):
@@ -134,7 +135,7 @@ def hexpaver():
     R = HX_A * 500 - 2.4
     def sdf(u, v): x, y = np.abs(u), np.abs(v); return np.maximum(np.maximum(y, x * .8660254 + y * .5) - R, np.hypot(x, y) - R * 1.1547 + 3)      # corners rubbed off by 3 mm
     def base(rg): t = math.exp(rg.normal(0, .05)); return np.array([t, t, t], F) * (1 + rg.normal(0, .005, 3))
-    m, D = lay(P, T, sdf, int(HX_A * 1000 / mm * .6) + 14, Two(), -.10, sand(33, (.215, .205, .19), mm), base, 10, 2.4, 3.4, (wnoise(30, 43, 4, .65), wnoise(200, 44, 3, .7)), .7, .7, 6.5, rot=.5, slip=1.)
+    m, D = lay(P, T, sdf, int(HX_A * 1000 / mm * .6) + 14, Two(), -.05, sand(33, (.275, .268, .258), mm), base, 10, 2., 2.8, (wnoise(30, 43, 4, .65), wnoise(200, 44, 3, .7)), .6, .6, 4., rot=.5, slip=1.)
     b = wnoise(8, 52, 5, .6); m.c = m.c * (1 + .03 * b)[..., None]; save(8, "hexpaver", m, T, 10., nk=.75, cav=.16, q=90)
 AS_T = 2.6
 def asphalt():
@@ -151,12 +152,12 @@ def sidewalk():
 def desat(c, k): g = lum(c)[..., None]; return g + (c - g) * k
 def bark_plane():
     """London plane: pale olive and cream plates"""
-    a = scan("acg_bark_009", 9., 420, .7); a.c = desat(a.c, .8); save(13, "bark_plane", a, 1.3, 12., nk=.8, cav=.25, q=88, nq=88)
+    a = scan("acg_bark_009", 9., 420, .7); a.c = desat(a.c, .8); save(13, "bark_plane", a.upright(), 1.3, 12., nk=.8, cav=.25, q=88, nq=88)
 def bark_rough():
     """long broken ridges: elm, oak, locust"""
-    a = scan("acg_bark_007", 17., 300, .8); a.c = desat(a.c, .8); save(14, "bark_rough", a, 1.1, 24., nk=.6, cav=.40, q=88, nq=88)
+    a = scan("acg_bark_007", 17., 300, .8); a.c = desat(a.c, .8); save(14, "bark_rough", a.upright(), 1.1, 24., nk=.6, cav=.40, q=88, nq=88)
 def bark_smooth():
-    a = scan("acg_bark_006", 4., 200, .8); a.c = desat(a.c, .28); save(15, "bark_smooth", a, 1.0, 8., nk=.55, cav=.30, q=88, nq=88)
+    a = scan("acg_bark_006", 4., 200, .8); a.c = desat(a.c, .28); save(15, "bark_smooth", a.upright(), 1.0, 8., nk=.55, cav=.30, q=88, nq=88)
 # ---- planting -------------------------------------------------------------------------------------------------------------
 class Carpet:
     """leaves laid over each other: colour, height (mm), slopes and cover, on a canvas that wraps round (or not)"""
@@ -229,15 +230,16 @@ def hedge():
     for lv in range(4):
         for x, y in rg.random((620, 2)) * N: K.put(sp[rg.integers(16)], x, y, math.pi / 2 + rg.normal(0, .75) + (math.pi if rg.random() < .12 else 0), rg.uniform(.75, 1.15), 6 + 9 * lv + 6 * d[int(y), int(x)] + rg.normal(0, 3), rg.uniform(.0, .5), rg.normal(0, .25), rg.uniform(.82, 1.18) * (.66 + .115 * lv))
     w = K.a[..., None]; ao = K.ao((4, 11, 28), .66); c = np.array([.10, .085, .055], F) * (1 - w) + K.c * w; save(26, "hedge", Mat(c * (.18 + .82 * ao)[..., None], np.maximum(K.z, 0), .62 + .2 * (1 - K.a)), T, 42., mean=(.034, .039, .0165), cav=0., q=89, nq=88, n=K.normal(.7))
-def sheet(i, name, sprites, mm, S, count, spread, seed, droop=0., size=(.8, 1.1)):
+def sheet(i, name, sprites, mm, S, count, spread, seed, mean, droop=0., size=(.8, 1.1)):
     """alpha card 1024 px square: shoots fanned out from the bottom edge to a rounded outline"""
     rg = np.random.default_rng(seed); K = Carpet(S, mm, False)
     for k in range(count): r = math.sqrt(rg.random()) * spread; a = rg.normal(0, .62); x, y = S / 2 + math.sin(a) * r * S * .92, S * .94 - math.cos(a) * r * S * .86; m = .155 * S; K.put(sprites[rg.integers(len(sprites))], np.clip(x, m, S - m), np.clip(y, m, S - m), a - math.pi / 2 + rg.normal(0, .45 + droop), rg.uniform(*size), rg.uniform(0, 26), rg.normal(0, .3), rg.normal(0, .3), rg.uniform(.82, 1.16))
     c = K.c * (.30 + .70 * K.ao((3, 9), .6))[..., None]; a = K.a; ab = (a > .4).astype(F); cb = c / np.maximum(a, .4)[..., None] * ab[..., None]; c = np.where(ab[..., None] > 0, cb, 0)
+    L = lin(np.clip(cb, 0, 1)); cb = srgb(L * (np.array(mean, F) / L[ab > .5].mean(0))) * ab[..., None]; c = cb.copy()      # to the colour measured in the footage
     for q in (2, 6, 20, 60): k = cv2.GaussianBlur(cb, (0, 0), q); g = cv2.GaussianBlur(ab, (0, 0), q); c = np.where((ab < .5)[..., None] & (g[..., None] > .003), k / np.maximum(g, 1e-4)[..., None], c)
     cv2.imwrite(f"{OUT}/leaf{i}_{name}.png", (np.clip(np.dstack([c[..., ::-1], a]), 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); L = lin(np.clip(c, 0, 1))[a > .5]; print(f"leaf{i}_{name}: cover {(a > .5).mean():.2f} mean {L.mean(0).round(4)} {os.path.getsize(f'{OUT}/leaf{i}_{name}.png') / 1e6:.1f}MB", flush=True)
 def cards():
-    rg = np.random.default_rng(6); mm = 210 / 1024; sheet(6, "yew", [yewshoot(rg, 320, mm, 54.) for _ in range(9)], mm, 1024, 46, .92, 61); mm = 260 / 1024; sheet(7, "ivy", ivyset(rg, mm, 330), mm, 1024, 44, .90, 62, .6)
+    rg = np.random.default_rng(6); mm = 210 / 1024; sheet(6, "yew", [yewshoot(rg, 320, mm, 54.) for _ in range(9)], mm, 1024, 46, .92, 61, (.103, .094, .051)); mm = 260 / 1024; sheet(7, "ivy", ivyset(rg, mm, 330), mm, 1024, 44, .90, 62, (.105, .150, .050), .6)
 def gravel():
     a = scan("th_gravel_stones", 12., 120, .9); b = a.turn(1).roll(700, 411); a.c = desat(a.c, .5); b.c = desat(b.c, .5); m = weave([a, b, a], 6, 4, 6., 1.); save(19, "gravel", m, 1.1, 14., nk=.55, cav=.35, q=88, nq=88)
 def wood():

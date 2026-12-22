@@ -175,6 +175,6 @@ J = [(scan, (0, "brick_hall", "acg_bricks_054", (.37, .235, .205), 1.0, .85)), (
      (foliage, (3, "box", "small", [(.13, .20, .07), (.17, .25, .09), (.11, .17, .06), (.21, .28, .11)], 40, 330, 30, 8)), (foliage, (4, "autumn", "oval", [(.42, .24, .10), (.36, .19, .09), (.48, .31, .13)], 50, 34, 30, 9)), (foliage, (5, "magnolia", "oval", [(.12, .20, .08), (.16, .25, .10), (.22, .22, .10)], 96, 70, 50, 10))]
 def run(j): return j[0](*j[1])
 if __name__ == "__main__":
-    sel = set(sys.argv[3:])
+    sel = set(sys.argv[3:]); GROUND = {"herringbone", "hexpaver", "asphalt", "sidewalk", "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "wood"}      # made by cook_ground.py now
     with mp.Pool(4) as p:
-        for r in p.imap_unordered(run, [j for j in J if not sel or j[1][1] in sel]): print(r, end=" ", flush=True)
+        for r in p.imap_unordered(run, [j for j in J if j[1][1] not in GROUND and (not sel or j[1][1] in sel)]): print(r, end=" ", flush=True)

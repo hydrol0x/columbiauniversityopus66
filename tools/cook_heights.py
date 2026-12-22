@@ -15,7 +15,9 @@ def integrate(n):
     P, Q = np.fft.rfft2(p - p.mean()), np.fft.rfft2(q - q.mean()); d = np.abs(fx) ** 2 + np.abs(fy) ** 2; d[0, 0] = 1
     H = (np.conj(fx) * P + np.conj(fy) * Q) / d; H[0, 0] = 0; return np.fft.irfft2(H, p.shape)
 def one(f):
-    i = int(os.path.basename(f)[:2]); im = cv2.imread(f)[..., ::-1].astype(np.float32) / 255; h = None; src = "normal"
+    i = int(os.path.basename(f)[:2])
+    if i in (7, 8, 9, 10, 13, 14, 15, 16, 17, 18, 19, 24, 26): return f"{os.path.basename(f)[:-6]}:cook_ground"      # brings its own height
+    im = cv2.imread(f)[..., ::-1].astype(np.float32) / 255; h = None; src = "normal"
     if i in SRC:
         c = [x for x in glob.glob(f"{SCAN}/{SRC[i]}*") if re.search("disp|height", x)]
         if c: h = cv2.imread(c[0], cv2.IMREAD_UNCHANGED).astype(np.float32); h = h if h.ndim == 2 else h.mean(-1); h = cv2.resize(h, im.shape[:2][::-1], interpolation=cv2.INTER_AREA); src = "scan"
