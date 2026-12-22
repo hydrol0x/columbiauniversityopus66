@@ -50,7 +50,7 @@ void clad(Wall& f, const std::vector<float>& xs, const std::vector<float>& zs, f
 }
 std::vector<float> steps(float a, float b, int n) { std::vector<float> v; for (int k = 0; k <= n; k++) v.push_back(a + (b - a) * k / n); return v; }
 // a pair of lights with the wide double mullion between them; lower: height of the small lights at the foot
-void lights(Wall& f, float x0, float x1, float z0, float z1, float y, Rng& g, int n = 2, float lower = 0, float mw = .15f, float lit = .22f) {
+void lights(Wall& f, float x0, float x1, float z0, float z1, float y, Rng& g, int n = 2, float lower = 0, float mw = .15f, float lit = .28f) {
     for (int k = 0; k < n; k++) { float a = x0 + (x1 - x0) * k / n + (k ? mw : 0), b = x0 + (x1 - x0) * (k + 1) / n - (k + 1 < n ? mw : 0); int kind = g.f() < lit ? 2 : g.f() < .40f ? 1 : 0; float sd = roomSeed(g, kind); f.put("win_fixed", a, b, z0 + lower, z1, y, ALUM, sd); if (lower > 0) f.put("win_fixed", a, b, z0, z0 + lower, y, ALUM, roomSeed(g, 0));
         if (k) { float c = x0 + (x1 - x0) * k / n; f.box(c - mw, c - .025f, y - .05f, y + .05f, z0, z1, M_SASH, ALUM, NOB | 16 | 32); f.box(c + .025f, c + mw, y - .05f, y + .05f, z0, z1, M_SASH, ALUM, NOB | 16 | 32); f.quad(c - .025f, c + .025f, z0, z1, y - .01f, M_SASH, {120, 120, 120}); } }
 }
@@ -61,7 +61,7 @@ void screen(World& w, Wall& f, bool west, Rng& g) {
         if (pier) { panel(f, a, b, 50.40f, Z0); for (int k = 0; k < 8; k++) panel(f, a, b, zk(k), zk(k + 1)); continue; }
         panel(f, a, b, 50.40f, 52.05f); panel(f, a, b, 52.69f, Z0); panel(f, a, b, zk(7), zk(8));
         // the slot low down looks onto the back slope of the soffit, closed with sheet metal or with louvres
-        { well(f, a, b, 52.05f, 52.69f, .05f, .90f); f.on(bay >= 2 ? Tint{34, 31, 27} : Tint{98, 91, 74}); f.m.quad({a, .30f, 52.05f}, {b, .30f, 52.05f}, {b, .88f, 52.69f}, {a, .88f, 52.69f}, M_SASH); f.off(); if (bay >= 2) for (int q = 0; q < 4; q++) { float x0 = a + (b - a) * q / 4 + .012f, x1 = a + (b - a) * (q + 1) / 4 - .012f; f.on({62, 54, 44}); for (int s = 0; s < 6; s++) { float y = .33f + s * .092f, z = 52.05f + (y - .30f) * 1.103f; f.m.quad({x0, y, z + .02f}, {x1, y, z + .02f}, {x1, y + .03f, z + .10f}, {x0, y + .03f, z + .10f}, M_SASH); } f.off(); } }
+        { well(f, a, b, 52.05f, 52.69f, .05f, .90f); f.on(bay >= 2 ? Tint{34, 31, 27} : Tint{72, 65, 55}); f.m.quad({a, .30f, 52.05f}, {b, .30f, 52.05f}, {b, .88f, 52.69f}, {a, .88f, 52.69f}, M_SASH); f.off(); if (bay >= 2) for (int q = 0; q < 4; q++) { float x0 = a + (b - a) * q / 4 + .012f, x1 = a + (b - a) * (q + 1) / 4 - .012f; f.on({62, 54, 44}); for (int s = 0; s < 6; s++) { float y = .33f + s * .092f, z = 52.05f + (y - .30f) * 1.103f; f.m.quad({x0, y, z + .02f}, {x1, y, z + .02f}, {x1, y + .03f, z + .10f}, {x0, y + .03f, z + .10f}, M_SASH); } f.off(); } }
         for (int k = 0; k < 6; k++) { const float z = zk(k), h = z + 2.79f; panel(f, a, b, h, zk(k + 1)); well(f, a, b, z, h, .05f, .95f);
             f.box(a, b, .80f, .95f, z, z + .79f, M_SASH, mul(BAND, g.range(.96f, 1.f)), 1 | 2 | 8 | 16 | 32); f.box(a, b, .73f, .95f, z + .79f, z + .86f, M_SASH, ALUM, 1 | 2 | 8); f.on(REVEAL); f.m.quad({a, .05f, z}, {b, .05f, z}, {b, .80f, z}, {a, .80f, z}, M_SASH); f.off(); lights(f, a, b, z + .86f, h, .90f, g); f.box(a, b, .84f, .95f, h - .07f, h, M_SASH, ALUM, 1 | 2 | 8 | 32); }
         // plant storey: louvres over two white panels, or four white panels
@@ -93,7 +93,7 @@ void soffit(World& w) {
     vec2 d = normalize(P[2] - P[1]), n{-d.y, d.x}; if (n.y > 0) n = n * -1.f; m.tint = {64, 61, 58}; auto strip = [&](vec3 a, vec3 b, vec3 side) { vec3 o{n.x * .004f, 0, n.y * .004f}; m.quad(a - side + o, b - side + o, b + side + o, a + side + o, M_SASH); };
     { vec2 q = P[1] + d * 1.98f; strip({q.x, y0, q.y}, {q.x, y1, q.y}, {d.x * .007f, 0, d.y * .007f}); } for (int i = 1; i < 13; i++) { float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; strip({P[1].x, y, P[1].y}, {P[2].x, y, P[2].y}, {0, .007f, 0}); } m.tint = {};
     // white cylinders with the lamp sunk in them
-    const float Y[10] = {131.97f, 135.74f, 138.6f, 142.0f, 145.3f, 148.6f, 152.2f, 155.5f, 158.6f, 162.0f}; for (int k = 0; k < 10; k++) { float z = P[1].y + (50.2f - P[1].x) * d.y / d.x; w.put("fc_can", {50.2f, Y[k], z - .13f}, 0); light(w, {50.2f, Y[k], z - 1.5f}, LAMP, 170, 7.5f); }
+    const float Y[10] = {131.97f, 135.74f, 138.6f, 142.0f, 145.3f, 148.6f, 152.2f, 155.5f, 158.6f, 162.0f}; for (int k = 0; k < 10; k++) { float z = P[1].y + (50.2f - P[1].x) * d.y / d.x; w.put("fc_can", {50.2f, Y[k], z - .13f}, 0); light(w, {50.2f, Y[k], z - 1.5f}, LAMP, 90, 7.5f); }
 }
 
 // ---- ground floor to the plaza: broad piers, tall lights with the school's name on a white film --------------------------
@@ -102,18 +102,19 @@ void groundWest(World& w, Rng& g) {
     for (int k = 0; k < 6; k++) { const float y = 126.76f + 6.706f * k, a = X(y + .78f), b = X(y); f.box(a, b, XP - XG, .3f, 45.9f, 50.47f, M_SASH, STONEW, NOB | 16 | 32); f.box(a - .001f, b + .001f, XP - XG - .001f, .1f, 48.43f, 48.442f, M_SASH, {104, 100, 98}, NOB | 16 | 32); }
     for (int k = 0; k < 5; k++) {      // from the north
         const float a = .78f + 6.706f * k, b = a + 5.926f, c = (a + b) / 2; const bool film = true, shade = k < 2, warm = k == 4;
-        f.box(a, b, -.06f, .3f, 45.9f, zs - .06f, M_SASH, {126, 117, 108}, NOB | 1 | 2 | 16); f.box(a, b, -.09f, .06f, zs - .06f, zs, M_SASH, FR, 1 | 2 | 8); f.box(a, b, -.02f, .3f, zu + .035f, zh, M_SASH, {158, 158, 152}, 1 | 2 | 8 | 32); f.box(a, b, -.05f, .1f, zh - .05f, zh + .06f, M_SASH, FR, 1 | 2 | 8);
+        f.box(a, b, -.06f, .3f, 45.9f, zs - .06f, M_SASH, {126, 117, 108}, NOB | 1 | 2 | 16); f.box(a, b, -.09f, .06f, zs - .06f, zs, M_SASH, FR, 1 | 2 | 8); f.box(a, b, -.02f, .3f, zu + .035f, zh, M_SASH, {172, 172, 163}, 1 | 2 | 8 | 32); f.box(a, b, -.05f, .1f, zh - .05f, zh + .06f, M_SASH, FR, 1 | 2 | 8);
         for (float z : {zt, zu}) f.box(a, b, -.05f, .07f, z - .035f, z + .035f, M_SASH, FR, 1 | 2 | 8); for (float x : {a + .03f, c, b - .03f}) f.box(x - .03f, x + .03f, -.05f, .07f, zs, zh - .05f, M_SASH, FR, NOB | 16 | 32);
         f.clear(a, b, zs, zu, .0f, warm ? Tint{236, 236, 230} : Tint{214, 222, 226});
-        if (shade) { f.quad(a, b, zs, zt, .025f, M_SASH, {176, 186, 190}); f.quad(a, b, zt, zu, .05f, M_SASH, {166, 172, 166}); }
+        if (shade) { f.quad(a, b, zs, zt, .025f, M_SASH, {188, 196, 197}); f.put("fc_slats", a, b, zs, zt, .021f, {160, 170, 174}); f.quad(a, b, zt, zu, .05f, M_SASH, {194, 194, 184}); }
         else {
             Room r(w); const vec3 lo{XG + .08f, YB - b, 46.4f}, hi{XG + 5.6f, YB - a, 49.62f}; const float cy = (lo.y + hi.y) / 2; if (warm) { r.amb = .022f; r.day = .02f; for (float x : {53.3f, 55.6f}) for (float y : {-1.5f, 1.5f}) r.lamps.push_back({x, cy + y, 49.4f, .11f}); } else { r.amb = .004f; r.day = .008f; r.lamps.push_back({55.6f, cy + 1.6f, 49.4f, k == 3 ? .07f : .02f}); }
             r.shell(lo, hi, {96, 88, 80}, {206, 200, 188}, warm ? Tint{214, 196, 164} : Tint{150, 148, 146}); for (int q = 0; q < 3; q++) { float x = 53.0f + q * 1.6f; for (float y : {-1.5f, 1.5f}) if (warm || (k == 3 && q == 1)) r.glow({x - .09f, cy + y - .62f, 49.54f}, {x + .09f, cy + y + .62f, 49.60f}, warm ? Tint{255, 232, 186} : Tint{255, 244, 224}); }
             for (int q = 0; q < 4; q++) { float y = lo.y + .5f + q * 1.35f; r.box({53.1f, y, 46.4f}, {54.0f, y + 1.1f, 47.12f}, {120, 104, 86}, 16); r.box({53.45f, y + .3f, 47.12f}, {53.5f, y + .85f, 47.52f}, {24, 24, 26}, 16); } if (warm) r.box({57.0f, lo.y + .8f, 48.55f}, {57.6f, hi.y - .8f, 48.75f}, {150, 34, 40}); r.box({57.2f, lo.y + 1.2f, 46.4f}, {57.68f, hi.y - 2.f, 48.3f}, {110, 82, 56}, 16);
             // the film dims what is behind the lower light and carries the letters
-            size_t v0 = m.v.size(); f.quad(a, b, zs, zt, .025f, M_SASH, warm ? Tint{210, 176, 152} : Tint{62, 70, 80}); if (warm) for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[0] = i - v0 < 2 ? 54 : 70; m.v[i].ex[1] = 40; m.v[i].ex[2] = 0; m.v[i].ex[3] = 0; } }
-        if (warm) f.put("fc_slats", a, b, zs, zt, .021f, {176, 142, 120}); if (film) { const bool cs = k == 1 || k == 3; const Tint ink = shade ? INK : warm ? Tint{74, 62, 52} : Tint{44, 52, 66}; f.on(); Type t; t.face = T_ROMAN; t.ink = ink; t.m = M_SASH; t.align = -1; t.track = .035f; const float y = .018f, zb = 47.54f; auto line = [&](float x, const char* A, const char* B, float gap, bool draw, float C = .30f, float S = .235f) { float p = x; for (int q = 0; q < 2; q++) { const char* W = q ? B : A; for (int h = 0; h < 2; h++) { std::string v = h ? W + 1 : std::string(1, W[0]); t.cap = h ? S : C; if (draw) type(m, ahead(p, y, zb), v.c_str(), t); p += typeWidth(v.c_str(), t) + (h ? 0 : .012f); } if (!q) p += gap; } return p - x; };
-            if (cs) { float wd = line(0, "COMPUTER", "SCIENCE", .30f, false, .25f, .225f); line(c - wd / 2, "COMPUTER", "SCIENCE", .30f, true, .25f, .225f); } else { float wd = line(0, "COLUMBIA", "ENGINEERING", .20f, false); float x = c - wd / 2 + .32f; line(x, "COLUMBIA", "ENGINEERING", .20f, true); Type s; s.face = T_SERIF; s.ink = ink; s.m = M_SASH; s.cap = .10f; s.align = -1; s.fit = wd * .985f; type(m, ahead(x + .02f, y, 47.31f), "The Fu Foundation School of Engineering and Applied Science", s); f.off(); f.put("fc_crown", x - .58f, x - .12f, zb - .26f, zb + .325f, y, ink); }
+            size_t v0 = m.v.size(); f.quad(a, b, zs, zt, .025f, M_SASH, warm ? Tint{210, 176, 152} : Tint{86, 92, 95}); if (warm) for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[0] = i - v0 < 2 ? 54 : 70; m.v[i].ex[1] = 40; m.v[i].ex[2] = 0; m.v[i].ex[3] = 0; } }
+        if (warm) f.put("fc_slats", a, b, zs, zt, .021f, {176, 142, 120}); if (film) { const bool cs = k == 1 || k == 3; const Tint ink = shade ? INK : warm ? Tint{74, 62, 52} : Tint{30, 40, 70}; f.on(); Type t; t.face = T_ROMAN; t.ink = ink; t.m = M_SASH; t.align = -1; t.track = .035f; const float y = .018f, zb = 47.54f; // a word in small capitals, its left (e < 0) or right edge at x, stretched to the width L
+            auto word = [&](const char* W, float x, int e, float C, float S, float L) { t.sx = 1; t.cap = C; const std::string a(1, W[0]); float wd = typeWidth(a.c_str(), t) + .012f; t.cap = S; wd += typeWidth(W + 1, t); if (L > 0) t.sx = L / wd; else L = wd; if (e > 0) x -= L; t.cap = C; type(m, ahead(x, y, zb), a.c_str(), t); x += typeWidth(a.c_str(), t) + .012f * t.sx; t.cap = S; type(m, ahead(x, y, zb), W + 1, t); };
+            if (cs) { word("COMPUTER", c - .20f, 1, .25f, .225f, 0); word("SCIENCE", c + .18f, -1, .25f, .225f, 0); } else { word("COLUMBIA", c - .117f, 1, .30f, .235f, 1.92f); word("ENGINEERING", c + .183f, -1, .30f, .235f, 2.57f); Type s; s.face = T_SERIF; s.ink = ink; s.m = M_SASH; s.cap = .10f; s.align = -1; s.fit = 4.81f; type(m, ahead(c - 2.03f, y, 47.31f), "The Fu Foundation School of Engineering and Applied Science", s); f.off(); f.put("fc_crown", c - 2.616f, c - 2.158f, zb - .26f, zb + .325f, y, ink); }
             f.off(); }
     }
     // north of the glass: a blank wall with four cases for posters and a vent
@@ -121,6 +122,12 @@ void groundWest(World& w, Rng& g) {
       q.quad(V(164.75f), V(164.0f), 49.10f, 49.85f, .03f, M_SASH, {120, 118, 114}); for (int k = 0; k < 9; k++) q.box(V(164.72f), V(164.03f), -.004f, .03f, 49.13f + k * .078f, 49.17f + k * .078f, M_SASH, {158, 156, 151}, 1 | 2 | 8);
       static const float Y[4] = {166.15f, 165.00f, 163.45f, 162.25f}; static const Tint A[4][3] = {{{36, 62, 80}, {92, 142, 158}, {60, 96, 130}}, {{58, 66, 78}, {84, 94, 108}, {120, 128, 138}}, {{30, 26, 28}, {150, 44, 50}, {214, 206, 198}}, {{112, 34, 58}, {150, 60, 84}, {206, 150, 160}}}; static const char* const T[4][2] = {{"Water", "and Cities"}, {"Seminar", "Series"}, {"ROBOTS", ""}, {"Open House", ""}};
       for (int k = 0; k < 4; k++) { const float u = V(Y[k]); for (int e = 0; e < 2; e++) { q.box(e ? u + .395f : u - .455f, e ? u + .455f : u - .395f, -.05f, .0f, 47.0f, 48.56f, M_SASH, ALUM, 8); q.box(u - .395f, u + .395f, -.05f, .0f, e ? 48.50f : 47.0f, e ? 48.56f : 47.06f, M_SASH, ALUM, 1 | 2 | 8); } const std::string nm = "fc_bill" + std::to_string(k); bill(w, nm, A[k][0], A[k][1], A[k][2], k == 0 ? 3 : k == 1 ? 5 : k == 2 ? 4 : 1, T[k][0], T[k][1], .395f, -.72f, .72f); w.put(nm, q.at(u, -.02f, 47.78f), q.yaw); } }
+}
+
+// floor of the walk below the overhang (the city's plan leaves a hole there): slabs between brick bands that go on in line with those of the plaza
+void walkFloor(World& w) {
+    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {}; const float z = 46.286f, x0 = 48.60f, x1 = 52.2f, y0 = 126.8f, y1 = 161.2f, a = 48.66f, b = 51.06f; auto flat = [&](float xa, float ya, float xb, float yb, float h, Mat k) { m.quad({xa, ya, h}, {xb, ya, h}, {xb, yb, h}, {xa, yb, h}, k); };
+    flat(x0, y0, x1, y1, z, M_HERRINGBONE); for (int k = 0; k < 10; k++) { const float c = std::max(y0, 124.98f + 3.6f * k), d = 127.78f + 3.6f * k; flat(a, c, b, d, z + .004f, M_SLAB); }
 }
 
 // ---- the south tower -------------------------------------------------------------------------------------------------
@@ -195,7 +202,7 @@ void passage(World& w, Rng& g) {
 void body(World& w, Rng& g) {
     auto& m = w.st; std::vector<float> zn{50.0f, 53.83f}; for (int k = 1; k < 8; k++) zn.push_back(zk(k)); zn.push_back(85.30f); std::vector<float> zlow{35.5f, 38.5f, 42.3f, 46.2f}; std::vector<float> zall = zlow; zall.insert(zall.end(), zn.begin(), zn.end());
     { Wall a(w, 54.55f, 167.62f, PI); clad(a, steps(0, 6.65f, 4), zn, 0); for (int k = 0; k < 8; k++) a.box(0, 6.65f, -.05f, .02f, zk(k) - .03f, zk(k) + .03f, M_SASH, ALUM, 1 | 2 | 8); Wall b(w, 77.05f, 167.62f, PI); clad(b, steps(0, 6.6f, 4), zn, 0); for (int k = 0; k < 8; k++) b.box(0, 6.6f, -.05f, .02f, zk(k) - .03f, zk(k) + .03f, M_SASH, ALUM, 1 | 2 | 8); }
-    for (int e = 0; e < 2; e++) { Wall q(w, e ? 70.45f : 54.5f, e ? 167.62f : 173.42f, e ? PI / 2 : -PI / 2); std::vector<vec4> op; for (int k = 0; k < 7; k++) op.push_back({1.6f, 4.2f, zk(k) + .9f, zk(k) + 2.8f}); std::vector<float> z = zn; z.back() = 84.25f; clad(q, {0, 1.5f, 2.9f, 4.35f, 5.8f}, z, 0, op); for (auto& o : op) lights(q, o.x, o.y, o.z, o.w, .06f, g, 2, 0, .05f, .2f); }
+    for (int e = 0; e < 2; e++) { Wall q(w, e ? 70.45f : 54.5f, e ? 167.62f : 173.42f, e ? PI / 2 : -PI / 2); std::vector<vec4> op; for (int k = 0; e && k < 7; k++) op.push_back({1.6f, 4.2f, zk(k) + .9f, zk(k) + 2.8f}); std::vector<float> z = zn; z.back() = 84.25f; clad(q, e ? std::vector<float>{0, 1.5f, 2.9f, 4.35f, 5.8f} : std::vector<float>{0, .45f, 1.6f, 2.9f, 4.35f, 5.8f}, z, 0, op); for (int k = 0; !e && k < 8; k++) { q.box(0, 5.8f, -.045f, .01f, zk(k) - .02f, zk(k) + .05f, M_SASH, mul(METAL, .8f), 1 | 2 | 8); q.quad(0, 5.8f, zk(k) - .10f, zk(k) - .02f, -.004f, M_SASH, {52, 50, 50}); } for (auto& o : op) lights(q, o.x, o.y, o.z, o.w, .06f, g, 2, 0, .05f, .2f); }
     { Wall s(w, 47.9f, 126.5f, 0); std::vector<float> z(zn.begin() + 1, zn.end()); z.insert(z.begin(), 52.69f); clad(s, {0, 1.8f, 3.6f}, z, 0); m.tint = LINT; m.quad({47.86f, 126.76f, 50.375f}, {51.69f, 126.76f, 50.375f}, {51.69f, 126.76f, 53.0f}, {47.86f, 126.76f, 53.0f}, M_SASH); m.tint = {}; Wall q(w, 51.5f, 126.5f, -PI / 2); clad(q, {0, 1.1f, 2.17f}, z, 0); clad(q, {2.17f, 4.10f}, {77.4f, zk(7), 85.36f}, 0, {}, UPPER);; }
     { Wall s(w, 51.5f, 122.4f, 0); clad(s, steps(0, 22.8f, 17), {77.4f, zk(7), 85.36f}, 0, {}, UPPER); Wall e(w, 74.3f, 122.4f, PI / 2); clad(e, {0, 1.8f, 3.6f}, {49.0f, 53.83f, zk(1), zk(2), zk(3), zk(4), zk(5), 77.4f, zk(7), 85.36f}, 0); Wall t(w, 74.3f, 126.0f, 0); clad(t, {0, 1.4f, 2.8f}, zall, 0); Wall u(w, 74.3f, 123.05f, PI / 2); clad(u, {0, 2.95f}, {35.5f, 42.3f, 49.0f}, 0); }
     // towards the deep court on the east side nothing is on film: concrete with a row of windows to every storey
@@ -240,7 +247,7 @@ void plant(World& w) {
 void build(World& w) {
     if (Building* b = hero(w, 1089234)) b->hero = true;
     Rng g(1977); protos(w); { Wall f(w, XW, YN, -PI / 2); screen(w, f, true, g); } { Wall f(w, XE, YS, PI / 2); screen(w, f, false, g); }
-    soffit(w); groundWest(w, g); tower(w, g); passage(w, g); body(w, g); plant(w); w.st.frame({0, 0, 0}); w.st.tint = {};
+    soffit(w); groundWest(w, g); walkFloor(w); tower(w, g); passage(w, g); body(w, g); plant(w); w.st.frame({0, 0, 0}); w.st.tint = {};
 }
 }
 static Own reg({1089234}, build);
