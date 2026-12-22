@@ -68,7 +68,7 @@ pupin_porch_doors    -63.1 166 90 10 0 9.8
 schapiro_west_steps  -31 153 0 10 0
 schapiro_east_steps  24 153 0 9 0
 schapiro_street_stair 29.2 182 90 11 0
-down_to_fitness_door  -51.3 97 90 14 0 22.6
+down_to_fitness_door  -51.3 97 90 14 0 22.9
 up_from_fitness_door  -51.3 118 270 13 0 23
 over_fitness_hall     -51 124 270 5 0 4.6
 plaza_between_beds    -39.6 138 90 18 0 34

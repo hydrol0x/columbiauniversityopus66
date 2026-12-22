@@ -233,7 +233,7 @@ for i in range(8): add("limestone", "uris", R(-40, 80 + i * 5.4, -34.8, 80.45 + 
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("concrete", "void", R(-43.4, 98.6, -40.4, 124.4))                              # deep gap between the ramp and the terrace wall
-add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("deckbrick", "uramp", R(-53, 125.3, -43.6, 127.2)); add("granite", "uramp", R(-53, 127.2, -43.6, 127.42))
+add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("deckbrick", "uramp", R(-53, 125.3, -43.6, 127.2)); add("flagstone", "uramp", R(-53, 127.2, -43.6, 127.42))
 add("concrete", "void", unary_union([R(-54.76, 98.5, -53.7, 105.8), R(-54.76, 107.6, -53.6, 124.2), R(-77, 122.95, -54.7, 124.2)])); add("concrete", "dodge", unary_union([R(-53.75, 105.7, -48.95, 122.3), R(-54.76, 105.8, -53.6, 107.6)])); add("concrete", "dodgel", R(-53.75, 99.2, -48.95, 105.7)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
 for y, h, xb in ((68.7, .24, 53.4), (73.1, .27, 53.2), (81.9, .25, 53), (90.5, .25, 53), (99.1, .25, 53.6), (108.3, .25, 54.6), (118.4, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
 add("limestone", "upper", R(52.0, 64.4, 52.52, 99.1)); add("limestone", "upper", R(54.15, 99.1, 54.6, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
@@ -251,8 +251,8 @@ EBED = unary_union([R(-43.3, 125, -34.2, 129.5), R(-41.0, 129.4, -34.2, 132.0)])
 for (b, a, wd, m), g in zip(PBEDS, PSOIL): add("granite", "pkerb", R(*b)); add(m, "pbed", g); add(m, "pbed", g.buffer(-.8)); add(m, "pbed", g.buffer(-2.5))
 add("ivy", "wbed", WBED); add("ivy", "wbed", WBED.buffer(-.8)); add("ivy", "wbed", WBED.buffer(-1.8)); add("ivy", "pkerb", EBED)
 # Schapiro walk and the engineering plaza: brick bands framing pale concrete panels, 3.6 m grid
-WALK = R(-26.2, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
-add("panel", "north", unary_union([R(-36.6, 139.2, -27.2, 181), R(-27.3, 171, -25, 191)])); add("granite", "north", R(-37.0, 139.5, -36.45, 181))
+WALK = R(-26.0, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
+add("panel", "north", unary_union([R(-36.6, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161)])); add("flagstone", "north", R(-37.0, 139.5, -36.45, 181))
 for x in (-33.35, -29.75): add("deckbrick", "north", R(x - .46, 139.3, x + .46, 181))
 for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("deckbrick", "north", R(-36.45, y - .45, -27.2, y + .45))
 add("panel", "north", Point(-33.35, 153.3).buffer(2.75, 32).intersection(R(-36.45, 150.15, -30.21, 156.35))); add("deckbrick", "north", Point(-33.35, 153.3).buffer(2.43, 32)); add("panel", "north", Point(-33.35, 153.3).buffer(1.5, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
