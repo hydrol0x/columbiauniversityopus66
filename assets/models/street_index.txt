@@ -78,3 +78,8 @@ blade_old_broadway
 blade_west_127th_street
 car_taxi
 bus_mta
+campus_lamp_b
+campus_lamp_c
+bike_post
+phone_box
+camera_pole

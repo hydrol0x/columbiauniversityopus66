@@ -262,13 +262,11 @@ def notice_board():
 
 F = [{}, {"d": (-.5, -1, .12), "r": .55, "look": (0, 0, .6)}]
 T = dict(
-    campus_lamp=dict(fn=campus_lamp, dist=(22, 70, 400), collide=True, views=[{"r": 2.3}, {"look": (0, 0, .62), "r": .72, "d": (-.5, -1, .25)}, {"look": (0, 0, 3.8), "r": .5, "d": (-.5, -1, .05)}]),
     campus_bench=dict(fn=campus_bench, dist=(18, 55, 260), views=[{}, {"d": (1, .55, .3)}, {"d": (.95, -.35, .2), "r": .6}]),
     stone_bench=dict(fn=stone_bench, dist=(25, 70, 320), views=[{}, {"d": (1, -.35, .2), "r": .7}]),
     exedra_bench=dict(fn=exedra_bench, dist=(30, 80, 320), views=[{}, {"d": (.6, -1, .5)}]),
     cafe_set=dict(fn=cafe_set, dist=(16, 45, 220), views=[{}, {"d": (.3, -1, .9)}]),
     trash_campus=dict(fn=trash_campus, dist=(18, 50, 240), views=[{}, {"d": (.4, -1, .7)}]),
-    chain_post=dict(fn=chain_post, dist=(12, 40, 180), views=[{}]),
     bike_rack=dict(fn=bike_rack, dist=(18, 50, 200), views=[{}]),
     flagpole=dict(fn=flagpole, dist=(40, 140, 1200), views=[{"look": (0, 0, 1.2), "r": 1.5}, {"look": (0, 0, 23.3), "r": .8}, {}]),
     iron_gate_leaf=dict(fn=iron_gate_leaf, dist=(20, 60, 320), views=[{"d": (-.15, -1, .02)}, {"d": (-.6, -1, .1), "look": (-.2, 0, 1), "r": 1.1}, {"d": (.4, -1, .1), "look": (0, 0, 3.0), "r": .8}]),

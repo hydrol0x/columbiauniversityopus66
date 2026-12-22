@@ -117,8 +117,7 @@ void forecourt(World& w) {
     for (float x : {59.6f, 63.0f, 66.4f, 69.8f}) w.put("se_bench", {x, -229.0f, w.groundZ(x, -228.6f)}, 0);
     // along Hamilton's south wall: two dark pads framed in pale stone for the bicycles, a stone seat between them, round-headed bollards (1360)
     for (vec2 q : {vec2{57.6f, 66.1f}, vec2{69.2f, 74.9f}}) { const float z = std::max(w.groundZ(q.x, -138.1f), w.groundZ(q.y, -138.1f)) + .012f; bx(w, q.x, -137.95f, z - .1f, q.y, -136.84f, z, M_CONCRETE, {236, 232, 224}, 16); bx(w, q.x + .30f, -137.62f, z - .05f, q.y - .55f, -136.85f, z + .004f, M_ASPHALT, {110, 122, 138}, 16); }
-    for (int k = 0; k < 4; k++) w.put("bike_rack", {71.3f + .85f * k, -137.25f, w.groundZ(71.3f + .85f * k, -138.1f)}, PI / 2);
-    w.put("se_bench", {67.7f, -137.16f, w.groundZ(67.7f, -138.1f)}, 0, 0, 0, {}, 1.06f); for (float x : {65.1f, 70.25f}) { const float z = w.groundZ(x, -138.1f); m.frame({x, -137.56f, z}); m.tint = BLK; m.lathe({{.13f, 0}, {.13f, .03f}, {.085f, .05f}, {.085f, .10f}, {.055f, .14f}, {.055f, .70f}, {.075f, .74f}, {.075f, .80f}, {.055f, .84f}, {.045f, .92f}, {0, .95f}}, 14, {0, 0, 0}, M_IRON); m.frame({0, 0, 0}); m.tint = {}; }
+    w.put("se_bench", {67.7f, -137.16f, w.groundZ(67.7f, -138.1f)}, 0, 0, 0, {}, 1.06f);
 }
 
 // ---- 114th Street ----
@@ -159,7 +158,7 @@ void pavilion(World& w) {
     for (int k = 0; k < 2; k++) w.put("trash_campus", {X - .55f, -140.15f - 2.75f * k, w.groundZ(X - .8f, -141)}, PI / 2); w.put("se_bench", {105.6f, -143.6f, w.groundZ(105.6f, -142.6f)}, 0);
 }
 // the taller lamps along Hamilton's south walk, nine metres apart (1336 and 1360)
-void walkLamps(World& w) { for (float x : {51.0f, 60.0f, 69.0f}) { float z = w.groundZ(x, -145.1f); w.put("campus_lamp", {x, -145.1f, z}, 0, 0, 0, {}, 1.2f); light(w, {x, -145.1f, z + 4.3f}, WARM, 2600, 15); } }
+void walkLamps(World& w) { for (float x : {51.0f, 60.0f, 69.0f}) { float z = w.groundZ(x, -145.1f); w.put("campus_lamp", {x, -145.1f, z}, 0); light(w, {x, -145.1f, z + 4.88f}, WARM, 2600, 15); } }
 // white tapering flagpoles, 7.8 m: at the corner of Hamilton's lawn (1336) and at the north-east corner of South Field (1340)
 void poles(World& w) { auto& m = w.st; for (vec2 q : {vec2{53.6f, -145.8f}, vec2{41.0f, -135.0f}}) { float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {236, 238, 240}; m.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.085f, .12f}, {.082f, 2.6f}, {.045f, 7.62f}, {.06f, 7.64f}, {.03f, 7.68f}}, 16, {0, 0, 0}, M_PAINT); m.sphere({0, 0, 7.76f}, {.085f, .085f, .085f}, 12, M_PAINT); m.tint = {150, 152, 154}; m.box({.06f, -.03f, 1.15f}, {.12f, .03f, 1.30f}, M_IRON); m.cyl({.10f, 0, 1.2f}, {.075f, 0, 7.6f}, .006f, .006f, 4, M_IRON, false); m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 4; k++) { float a = k * PI / 2; solid(w, {q.x + .12f * std::cos(a), q.y + .12f * std::sin(a)}, {q.x + .12f * std::cos(a + PI / 2), q.y + .12f * std::sin(a + PI / 2)}, z, z + 2.5f); } } }
 void build(World& w) { protos(w); walkLamps(w); poles(w); memorial(w); court(w); forecourt(w); gate114(w); pavilion(w); }
