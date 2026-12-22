@@ -1,6 +1,6 @@
 """Wrought-iron lanterns, the stone clock face over the gateway and the door names of Hartley and Wallach Halls:
    blender -b --python tools/blender/b_hartley.py -- assets/models [--shot DIR]
-Measured in the walking footage at 1402, 1504, 1524 and 1528 s."""
+Measured in the walking footage at 1402, 1448, 1504, 1524 and 1526 s."""
 import os, sys, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np, mexport as mx
 from mathutils import Vector as Vec
@@ -40,14 +40,14 @@ class B:
             bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(sharp)); o.select_set(False)
         return o
 def oct_ring(r, z, c, n=8, ph=.5): return [(c[0] + r * math.cos(2 * PI * (i + ph) / n), c[1] + r * math.sin(2 * PI * (i + ph) / n), z) for i in range(n)]
-AY = -.64                                                                                      # lantern axis in front of the wall
+AY = -.50                                                                                      # lantern axis in front of the wall
 def lantern(l):
     b = B(); c = (0, AY, 0); IR = ("IRON", (92, 90, 90)); b.mat(*IR); s = (8, 8, 8)[l]
     # bracket: heavy wedge, deep at the wall, curling up under the lantern
-    out = [(0, .02), (0, -.40), (-.05, -.43), (-.10, -.40), (-.14, -.33), (-.30, -.24), (-.50, -.17), (-.62, -.17), (-.70, -.13), (-.72, -.06), (-.68, 0), (-.60, .02)]
+    out = [(0, .02), (0, -.37), (-.05, -.39), (-.10, -.37), (-.14, -.32), (-.30, -.24), (-.50, -.17), (-.62, -.17), (-.70, -.13), (-.72, -.06), (-.68, 0), (-.60, .02)]; out = [(y * .79, z) for y, z in out]
     for w, g in ((.065, 1.), (.085, .72)):
         cy = sum(q[0] for q in out) / len(out); cz = sum(q[1] for q in out) / len(out); P = [(cy + (y - cy) * g, cz + (z - cz) * g) for y, z in out]; b.poly([(-w, y, z) for y, z in P]); b.poly([(w, y, z) for y, z in P[::-1]]); b.grid([[(-w, y, z), (w, y, z)] for y, z in P], cu=True, smooth=False)
-    b.box((-.13, -.035, -.46), (.13, 0, .06)); b.box((-.10, -.72, 0), (.10, -.02, .035))
+    b.box((-.13, -.035, -.42), (.13, 0, .06)); b.box((-.10, -.57, 0), (.10, -.02, .035))
     n0 = len(b.v)
     # stem: knop, open cage of eight little bars, collar with a leaf edge
     b.lathe([(0, .03), (.085, .03), (.095, .06), (.05, .09), (.045, .13), (.075, .16), (.075, .185), (.04, .21), (.03, .40)], (14, 8, 6)[l], c)
