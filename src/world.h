@@ -108,7 +108,7 @@ bool overDeck(float x, float y); bool litterBed(float x, float y);              
 void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlant(World& w); bool inRiverside(float x, float y);      // area_riverside.cpp: the park's own ground, cut into the street data while it loads
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
-void buildTrees(World& w);
+void buildTrees(World& w); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed);   // "cherry0": trunk, twigs and summer leaves at every range
 
 // ---- facade grammar (facade.cpp) ----------------------------------------------
 struct Row {                                 // one horizontal band of a facade
