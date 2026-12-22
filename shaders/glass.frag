@@ -14,7 +14,7 @@ void main() {
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .095 : .08); F += (1. - F) * pow(1. - nv, 5.);     // the hall's glass is coated and green, other panes are plain
     if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F), 1.); return; }
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72)); float dist = length(uCam.xyz - vP);
-    vec3 R = normalize(reflect(-V, normalize(N + .010 * (vec3(hash22(pane), hash12(pane + 7.)) - .5) + .004 * (vnoise(vP.xz * 1.7 + vP.yy) - .5)))); bool hit; vec3 sky, col = mirrorTrace(vP, N, R, dist, hit, sky);
+    vec3 R = normalize(reflect(-V, normalize(N + .010 * (vec3(hash22(pane), hash12(pane + 7.)) - .5) + .004 * (vnoise(vP.xz * 1.7 + vP.yy) - .5)))); bool hit; float far; vec3 sky, col = mirrorTrace(vP, N, R, dist, hit, sky, far);
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
     for (int i = 0; i < 8; i++) { if (i >= uTrees) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
     col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? vec3(.58, 1., .98) : vec3(1), vec3(1), pow(1. - nv, 5.));

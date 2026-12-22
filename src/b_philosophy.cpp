@@ -95,7 +95,7 @@ enum View { DARK, HALF, FULL, LIT, LITHALF };
 float seedFor(View v, int k) {
     auto h = [](float p) { p = p * .1031f - std::floor(p * .1031f); p *= p + 33.33f; p *= p + p; return p - std::floor(p); }; float s = .07f + .0173f * k; s -= std::floor(s);
     for (int i = 0; i < 80000; i++, s += .013171f) { s -= std::floor(s); float q = s * 911 + 1, b = h(q * 2.17f), r = h(q * 1.93f), c = h(q * 6.31f), warm = h(q * 13.7f); bool lit = r > .96f, dark = r < .4f, none = b > .58f && b < .88f, half = b > .15f && b < .54f && c > .35f, full = b < .13f;
-        if ((v == DARK && dark && none) || (v == HALF && dark && half) || (v == FULL && dark && full) || (v == LIT && lit && none && warm < .5f && h(q * 4.7f) > .75f) || (v == LITHALF && lit && half && warm < .5f)) break; }
+        if ((v == DARK && dark && none) || (v == HALF && dark && half) || (v == FULL && dark && full && h(q * 3.3f) > .5f && h(q * 8.3f) < .35f) || (v == LIT && lit && none && warm < .5f && h(q * 4.7f) > .75f) || (v == LITHALF && lit && half && warm < .5f)) break; }
     return s;
 }
 struct Bay { float x; char k; };                                          // p, s plain sashes in brick (p with a mezzanine), a big arch with stone-framed pairs above, c middle arch, n sash in a stone frame

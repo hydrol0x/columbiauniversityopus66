@@ -244,7 +244,6 @@ void build(World& w) {
     run({{.18f, 0}, {.24f, .05f}, {.30f, .08f}, {.94f, .10f}, {.96f, .11f}, {.96f, .20f}, {1.0f, .22f}, {1.02f, .25f}}, ZE, L, T);
     run({{1.02f, .25f}, {1.05f, .25f}, {1.07f, .30f}, {1.07f, .52f}, {1.12f, .56f}, {1.18f, .68f}, {1.18f, .74f}, {1.13f, .76f}, {1.13f, .90f}, {1.15f, .91f}, {1.15f, .95f}, {1.0f, .96f}, {.9f, .90f}}, ZE, M_COPPER, CU);                       // gutter wall
     crestRow(w, P, ZE + .94f, 4.47f, .95f, "antefix_copper", {}, 1.08f); hipRoof(w, P, 67.38f, .92f, 8.2f, 4.65f, M_COPPER, M_COPPER, CU, CU);
-    // the neighbours as seen in the clear glass: Schermerhorn, Fayerweather and the low block of Uris (see glass.frag; it takes eight boxes)
     boxW(w, {66.7f, 38.9f, 69.f}, {69.4f, 41.9f, 72.45f}, M_COPPER, CU, 16);
 }
 static Own reg({1084460}, build);
