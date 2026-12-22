@@ -362,7 +362,7 @@ class Bus(Car):
             for (i, j), (p, q) in zip(e, e[1:] + e[:1]):
                 a, c = g[i][j], g[p][q]; r = [(sg * (a[1] + off), -a[0], a[2]), (sg * (c[1] + off), -c[0], c[2]), (sg * (c[1] - .004), -c[0], c[2]), (sg * (a[1] - .004), -a[0], a[2])]; b.add(r, [(0, 1, 2, 3)[::-1] if sg < 0 else (0, 1, 2, 3)], m)
     def parts(s):
-        b = B(38); q = L.Q; sf = s.sh.surf; shade(b, -6.2, 6.15, 1.28); K = BLK; WH = (CP, (18, 54, 128)); GR = ("SASH", (150, 152, 154))
+        b = B(38); q = L.Q; sf = s.sh.surf; shade(b, -6.2, 6.15, 1.28); K = BLK; WH = (CP, (10, 48, 98)); GR = ("SASH", (150, 152, 154))
         for w, dual in ((s.wf, 0), (s.wr, 1)):
             for sg in (1, -1):
                 with b.at(sg * (1.255 - s.tw / 2), -w, s.R, ry=90 * sg): wheel(b, s.R, s.tw, .292, 3, ("SASH", (200, 202, 206)), None); b.lathe([(.13, s.tw * .2), (.12, s.tw * .46), (.10, s.tw * .5), (0, s.tw * .5)], 14 if q == 0 else 7, ("SASH", (70, 72, 74)), exact=True, tol=0) if q < 2 else None
@@ -426,11 +426,11 @@ class Bus(Car):
                 c = sf(4., .89, .78, "s+")[0]; b.box((sg * .89 - .14, -c[0] - .02, .72), (sg * .89 + .14, -c[0] + .05, .84), "HEAD"); c = sf(-4., 1.10, 1.52, "s-")[0]; b.box((sg * 1.10 - .07, -c[0] - .05, 1.34), (sg * 1.10 + .07, -c[0] + .025, 1.70), "TAIL")
             c = sf(4., .8, 2.66, "s+")[0]; b.box((-.8, -c[0] - .07, 2.58), (.8, -c[0] + .1, 2.74), ("SIGN", (120, 76, 18)))
         return b
-BUS = dict(SEDAN, paint=(CP, (18, 62, 150)), L2=6.08, W2=1.285, R=.485, arch=.575, wf=3.86, wr=-3.34, tw=.29, belt=5., crease=0., hcrease=0., hbow=0., hcrown=.03, scallop=0., flare=.006, taper_r=0., taper_f=0., tilt=0., pinch=0., kh=.24, kg=.24, kf=.17, kr=.14, fsweep=.20, fpow=2.6, rsweep=.05, rpow=4., wellx=.86, ztc=.5,
+BUS = dict(SEDAN, paint=(CP, (10, 56, 112)), L2=6.08, W2=1.285, R=.485, arch=.575, wf=3.86, wr=-3.34, tw=.29, belt=5., crease=0., hcrease=0., hbow=0., hcrown=.03, scallop=0., flare=.006, taper_r=0., taper_f=0., tilt=0., pinch=0., kh=.24, kg=.24, kf=.17, kr=.14, fsweep=.20, fpow=2.6, rsweep=.05, rpow=4., wellx=.86, ztc=.5,
     hood=[(6.3, 3.02), (5, 3.05), (0, 3.06), (-5, 3.05), (-6.3, 3.03)], green=[(6.3, -3), (0, -3), (-6.3, -3)], side=[(.25, 1.25), (.42, 1.28), (.8, 1.285), (1.3, 1.284), (2.0, 1.275), (2.6, 1.257), (3.1, 1.235)], front=[(.3, 6.0), (.5, 6.07), (.8, 6.085), (1.15, 6.08), (1.8, 6.045), (2.4, 5.985), (3.05, 5.88)], rear=[(.3, 6.0), (.5, 6.06), (.8, 6.08), (1.5, 6.07), (2.5, 6.02), (3.05, 5.97)], under=[(-6.3, .40), (-5.4, .33), (0, .32), (5.4, .32), (6.3, .34)],
     head=[(.70, .68), (1.12, .70), (1.12, .87), (.72, .86)], novent=False, mull=(2.72, 1.18, -.36, -1.90, -3.42), flush=[("trim", "g0", "g1", "g2", "g3", "g4", "g5"), ("body", "stripe", "aqua")],
     grid=([-6.3, -6.05, -5.85, -5.5, -4.95, -4.3, -3.9, -3.34, -2.78, -1.9, -.36, 1.18, 2.72, 3.3, 3.86, 4.42, 4.95, 5.4, 5.65, 5.85, 6.0, 6.3], [0, .3, .6, .85, 1.08, 1.5], [0, lambda s: .50, lambda s: .72, lambda s: 1.0, lambda s: 1.28, lambda s: 1.9, lambda s: 2.45, .35, .62, .84, 1.0]))
-Bus.MATS = dict(Car.MATS, **{f"g{i}": CG for i in range(8)}, drv=CG, stripe=(CP, (246, 176, 22)), aqua=(CP, (72, 158, 208)), rpanel=GLS)
+Bus.MATS = dict(Car.MATS, **{f"g{i}": CG for i in range(8)}, drv=CG, stripe=(CP, (226, 146, 24)), aqua=(CP, (66, 146, 164)), rpanel=GLS)
 bus = Bus(**BUS)
 
 def shuttle_extra(s, b): van_extra(s, b)
