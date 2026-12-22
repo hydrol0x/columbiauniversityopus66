@@ -235,9 +235,10 @@ def spread(c, a):
     f = lv[-1][0] / max(1e-4, float(lv[-1][1].mean()))
     for p, q in lv[-2::-1]: f = f.repeat(2, 0).repeat(2, 1); k = np.minimum(1, q * 4)[..., None]; f = f * (1 - k) + p / np.maximum(q, 1e-4)[..., None] * k
     return f
-def grade(c, k):
+BROAD = {"laurel", "rhodo", "holly", "leaf_laurel", "leaf_rhodo", "leaf_holly", "box"}
+def grade(c, k, t):
     """lighter by k, and the greens greyed towards blue: every leaf in the open carries a little of the sky"""
-    c = 1 - (1 - np.clip(c, 0, 1)) ** k; d = np.maximum(0, c[..., 1:2] - np.minimum(c[..., 0:1], c[..., 2:3])) * (c[..., 1:2] > c[..., 0:1]); return c * np.array((1.04, .99, 1.10)) + d * np.array((.07, 0, .30))
+    c = 1 - (1 - np.clip(c, 0, 1)) ** k; d = np.maximum(0, c[..., 1:2] - np.minimum(c[..., 0:1], c[..., 2:3])) * (c[..., 1:2] > c[..., 0:1]); return c * np.array((1.04, .99, 1.10)) + d * np.array((.24, 0, .40) if t in BROAD else (.07, 0, .30))
 GAIN = {"yew": 1.95, "yewclip": 1.95, "box": 1.75, "juniper": 1.45, "hydrangea": 1.2, "golden": 1.2, "barberry": 1.25, "azalea": 1.35, "rose": 1.45, "leucothoe": 1.5}      # how much lighter than written above, 1 - (1 - c) ^ k: leaves in the open are paler and duller than a single leaf looks; fitted to the beds of the film
 SETS = {"leaf14_ever": ("yew", "yewclip", "box", "holly"), "leaf15_leafy": ("laurel", "rhodo", "azalea", "leucothoe"), "leaf16_winter": ("juniper", "hydrangea", "golden", "barberry"), "leaf17_one": ("leaf_laurel", "leaf_rhodo", "leaf_holly", "rose")}
 if __name__ == "__main__":
@@ -246,5 +247,5 @@ if __name__ == "__main__":
         if not todo: continue
         C, N = (cv2.imread(f"{OUT}/{f}.png", cv2.IMREAD_UNCHANGED) if len(todo) < 4 else None for f in (name, other)); C = np.zeros((KEEP * 2, KEEP * 2, 4), np.uint8) if C is None else C; N = np.zeros((KEEP * 2, KEEP * 2, 4), np.uint8) if N is None else N
         for t in todo:
-            c, n, a = smaller(*draw(TILES[t]())); i = tiles.index(t); y, x = (i >> 1) * KEEP, (i & 1) * KEEP; put = lambda P, q, b: P.__setitem__((slice(y, y + KEEP), slice(x, x + KEEP)), (np.clip(np.dstack([q[..., ::-1], b]), 0, 1) * 255 + .5).astype(np.uint8)); put(C, spread(grade(c, GAIN.get(t, 1.35)), a), np.clip(a * 1.12, 0, 1)); put(N, n, np.ones_like(a)); print(f"{name} {t}: covered {a.mean():.2f}", flush=True)
+            c, n, a = smaller(*draw(TILES[t]())); i = tiles.index(t); y, x = (i >> 1) * KEEP, (i & 1) * KEEP; put = lambda P, q, b: P.__setitem__((slice(y, y + KEEP), slice(x, x + KEEP)), (np.clip(np.dstack([q[..., ::-1], b]), 0, 1) * 255 + .5).astype(np.uint8)); put(C, spread(grade(c, GAIN.get(t, 1.35), t), a), np.clip(a * 1.12, 0, 1)); put(N, n, np.ones_like(a)); print(f"{name} {t}: covered {a.mean():.2f}", flush=True)
         cv2.imwrite(f"{OUT}/{name}.png", C); cv2.imwrite(f"{OUT}/{other}.png", N)
