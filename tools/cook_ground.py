@@ -72,7 +72,7 @@ def save(i, name, m, T, depth, mean=None, nk=1., cav=.25, q=90, nq=90, rough=Non
     cv2.imwrite(f"{OUT}/{i:02d}_{name}_h.jpg", (H * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
     print(f"{i:02d}_{name}: mean {np.round(t, 4)} height below 0: {(H <= 0).mean() * 100:.1f}% " + " ".join(f"{os.path.getsize(f'{OUT}/{i:02d}_{name}_{k}.jpg') / 1e6:.1f}MB" for k in "cnh"), flush=True)
 # linear mean albedo of the layers as they were matched to the footage on the 22nd of December
-MEAN = {7: (.18073, .05830, .04784), 8: (.10322, .10313, .10861), 9: (.09561, .09561, .09849), 10: (.32452, .30641, .27389), 13: (.32864, .30201, .18450), 14: (.11344, .09348, .07853), 15: (.10724, .09619, .08282), 16: (.08029, .09986, .02185), 17: (.02135, .04160, .00704), 18: (.05082, .02605, .00990), 19: (.39948, .38744, .36127), 24: (.11667, .04297, .02057)}
+MEAN = {7: (.15200, .07450, .08650), 8: (.10322, .10313, .10861), 9: (.09561, .09561, .09849), 10: (.32452, .30641, .27389), 13: (.32864, .30201, .18450), 14: (.11344, .09348, .07853), 15: (.10724, .09619, .08282), 16: (.08029, .09986, .02185), 17: (.02135, .04160, .00704), 18: (.05082, .02605, .00990), 19: (.39948, .38744, .36127), 24: (.11667, .04297, .02057)}
 
 # ---- faces cut from scans ----------------------------------------------------------------------------------------------
 class Faces:
@@ -103,27 +103,28 @@ def lay(pavers, T, sdf, pad, faces, tone, joint, base, seed, bevel, chip, chipN,
 def sand(seed, col, mm):
     f = wnoise(512, seed, 2, .8); g = wnoise(64, seed + 1, 4, .7); b = wnoise(7, seed + 2, 3); c = np.array(col, F) * (1 + .22 * f + .16 * g + .1 * b)[..., None]; return Mat(np.clip(c, .01, 1), .7 * f + 1.1 * g + 1.6 * b, .95 + .02 * f)
 # ---- paving ------------------------------------------------------------------------------------------------------------
-# College Walk's bricks stand on edge: rectified frames give a module of 62 x 212 mm (57 x 203 mm bricks), zigzag rows running along the walk
-HB_W, HB_L = .0625, .2125; HB_T = 17 * HB_W * math.sqrt(2)
+# College Walk's pavers (Pine Hall brick) stand on edge in a herringbone. A sharp photograph of the Broadway gate (Library of Congress vrg 21926), rectified on
+# the bond itself, gives length : height = 3.517 +- .01, that is bricks of 57 x 203 mm with joints of 2 to 3 mm; faces flat and even (one brick to the next +-3 %,
+# +-3 % in hue). The 4K film of 2021 (sec 190, 384, 392, 1284, 1866 set square on; its bond gives length : height = 3.44) shows how they have worn: corners rounded to about a
+# centimetre, arrises wavy, joints dark and uneven, shut in one place and open to 6 to 12 mm in the next, widest where three corners meet.
+HB_W, HB_L = .0590, .2065; HB_T = 14 * HB_W * math.sqrt(2)
 def herringbone():
     T = HB_T; mm = T * 1000 / N; s2 = math.sqrt(.5); P = []
-    for i in range(17):
-        for j in range(5):
+    for i in range(14):
+        for j in range(4):
             for t in (0, 1): a, b = (HB_L / 2 + i * HB_W + j * HB_L, HB_W / 2 - i * HB_W + j * HB_L) if t == 0 else (HB_L + HB_W / 2 + i * HB_W + j * HB_L, HB_L / 2 - i * HB_W + j * HB_L); P.append((((a - b) * s2) % T, ((a + b) * s2) % T, math.pi / 4 + t * math.pi / 2))
-    W, L = int(HB_W * 1000 / mm) + 2, int(HB_L * 1000 / mm) + 2; src = scan("acg_paving_stones_026", 9., 220, .7); u = N / 12; q = 13; B = []      # basket weave of 12 x 12 half bricks
+    W, L = int(HB_W * 1000 / mm) + 2, int(HB_L * 1000 / mm) + 2; src = scan("acg_paving_stones_026", 7., 60, .9).scaled(2460); u = 2460 / 12; q = 14; B = []      # basket weave of 12 x 12 half bricks
     for k in range(6):
         for m3 in range(4):
             o = 3 * m3 + (k & 1); v = 3 * m3 + (0 if k & 1 else 2); B += [(2 * k * u + q, o * u + q, u - 2 * q, 2 * u - 2 * q), ((2 * k + 1) * u + q, o * u + q, u - 2 * q, 2 * u - 2 * q), (2 * k * u + q, v * u + q, 2 * u - 2 * q, u - 2 * q)]
-    fc = Faces(src, None, L, W, 5, B); fc.m.h = (fc.m.h - blurw(fc.m.h, 30)) * .8; hw, hl = (HB_W * 1000 - 4.6) / 2, (HB_L * 1000 - 4.6) / 2
-    pit = wnoise(500, 45, 2, .8); fc.m.c = fc.m.c * (1 + .03 * pit - .12 * (pit > 2.3))[..., None]; fc.m.h -= .5 * blurw((pit > 2.3).astype(F), 1.)
-    def sdf(u, v): r = 2.2; qx, qy = np.abs(u) - hl + r, np.abs(v) - hw + r; return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+    fc = Faces(src, None, L, W, 5, B); fc.m.h = (fc.m.h - blurw(fc.m.h, 22)) * .55; fm = fc.m.c.reshape(-1, 3).mean(0); g = lum(fc.m.c)[..., None] / lum(fm); fc.m.c = fm * (1 + .62 * (.18 * (fc.m.c / fm - 1) + .82 * (g - 1))); hw, hl = (HB_W * 1000 - 3.0) / 2, (HB_L * 1000 - 3.6) / 2; ro = np.random.default_rng(77)
+    pit = wnoise(500, 45, 2, .8, 2460); fc.m.c = fc.m.c * (1 + .022 * pit - .10 * (pit > 2.5))[..., None]; fc.m.h -= .35 * blurw((pit > 2.5).astype(F), 1.); fc.m.r = .60 + .5 * (fc.m.r - fc.m.r.mean()) + .015 * pit
+    def sdf(u, v): r = ro.uniform(5, 11); qx, qy = np.abs(u) - hl + r, np.abs(v) - hw + r; return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r + ro.uniform(-.2, .7)
     def base(rg):
-        k = rg.random(); t = math.exp(rg.normal(0, .10)); q = np.array([1., 1., 1.], F) * t
-        if k < .10: q = q * [.80, .84, .92]          # overburnt, purplish
-        elif k < .22: q = q * [1.08, 1.02, .96]
-        return q * (1 + rg.normal(0, .02, 3))
-    m, D = lay(P, T, sdf, int(HB_L * 1000 / mm * .5) + 14, fc, -.16, sand(31, (.20, .165, .155), mm), base, 9, 2.0, 2.2, (wnoise(48, 41, 3, .6), wnoise(220, 42, 3, .7)), .8, .55, 6.5)
-    b = wnoise(9, 51, 5, .6); m.c = m.c * (1 + .035 * b)[..., None]; save(7, "herringbone", m, T, 11., nk=.8, cav=.16, q=91)
+        t = math.exp(rg.normal(0, .027)) * (1 if rg.random() > .03 else .88); h = rg.normal(0, .014); return np.array([1 + h, 1 - .1 * h, 1 - .9 * h], F) * t      # mauve to red
+    dirt = sand(31, (.19, .115, .115), mm); dirt.h *= .32; n2 = wnoise(130, 42, 3, .6) + 1.6 * wnoise(26, 43, 2, .6)
+    m, D = lay(P, T, sdf, int(HB_L * 1000 / mm * .5) + 14, fc, -.16, dirt, base, 9, 1.6, 1.1, (wnoise(30, 41, 3, .6) - .6, n2 * .7), .2, .22, 4., rot=.42, slip=.8)
+    m.r = np.where(D < -1., np.minimum(m.r, .9), np.maximum(m.r, .92)).astype(F); b = wnoise(7, 51, 5, .6); m.c = m.c * (1 + .02 * b)[..., None]; save(7, "herringbone", m, T, 4.5, nk=.8, cav=.10, q=91)
 # asphalt block pavers, 203 mm across the flats (rectified frames: 191 to 217, mean 205), two flats facing across the walk
 HX_A = .2035; HX_T = 7 * HX_A
 def grain(name, relief, even, size=N, con=.24):
