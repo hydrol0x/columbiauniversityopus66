@@ -1,7 +1,7 @@
 """Draws the shoots and leaves of the shrubs in src/area_shrubs.cpp: four pictures of 2 x 2 tiles, each tile one spray that grows from the middle of its lower edge.
 
-leaf10_broad  box, box again, cherry laurel, rhododendron      leaf11_fine  yew, clipped yew, juniper, sparse small leaves (pale, coloured by the plant)
-leaf12_dry    hydrangea head, grass plume, pachysandra, long leaves (pale)      leaf13_mass  what lies behind the sprays, opaque: broad leaves above, needles below (repeats sideways)"""
+leaf11_broad  box, box again, cherry laurel, rhododendron      leaf12_fine  yew, clipped yew, juniper, sparse small leaves (pale, coloured by the plant)
+leaf13_dry    hydrangea head, grass plume, pachysandra, long leaves (pale)      leaf14_mass  what lies behind the sprays, opaque: broad leaves above, needles below (repeats sideways)"""
 import math, os
 import cv2, numpy as np
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets/textures"); T = 1024          # a tile is drawn at 1024 and kept at 512
@@ -164,4 +164,4 @@ def save(name, tiles, green=(0, 1, 2, 3)):
     else: c = np.vstack([q[0][0], q[1][0]]); a = np.vstack([q[0][1], q[1][1]])
     cv2.imwrite(f"{OUT}/{name}.png", (np.clip(np.concatenate([c[..., ::-1], a[..., None]], -1), 0, 1) * 255 + .5).astype(np.uint8)); print(name, "covered", [round(float(e[1].mean()), 2) for e in q])
 if __name__ == "__main__":
-    save("leaf10_broad", [box(3), box(8), laurel(4), rhodo(6)]); save("leaf11_fine", [yew(2, 0), yew(7, 1), juniper(5), sparse(9)], (0, 1, 2)); save("leaf12_dry", [hydrangea(3), strap(plume(4)), pachysandra(5), longleaf(6)], (2,)); save("leaf13_mass", mass(11))
+    save("leaf11_broad", [box(3), box(8), laurel(4), rhodo(6)]); save("leaf12_fine", [yew(2, 0), yew(7, 1), juniper(5), sparse(9)], (0, 1, 2)); save("leaf13_dry", [hydrangea(3), strap(plume(4)), pachysandra(5), longleaf(6)], (2,)); save("leaf14_mass", mass(11))

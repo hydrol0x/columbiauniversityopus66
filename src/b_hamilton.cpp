@@ -273,7 +273,7 @@ void build(World& w) {
     roof(w, S); westEnd(w); forecourt(w);
     // the paving is cut along the survey's footprint, a hand's breadth or more in front of the north wall: carry the brick on to the wall
     { auto& b = w.st; b.frame({0, 0, 0}); b.tint = {}; for (int k = 0; k < 21; k++) { float x0 = 54.6f + 63.35f * k / 21, x1 = 54.6f + 63.35f * (k + 1) / 21, za = w.groundZ(x0, -119.8f) + .003f, zb = w.groundZ(x1, -119.8f) + .003f; b.quad({x0, -121.0f, za}, {x1, -121.0f, zb}, {x1, -119.95f, zb}, {x0, -119.95f, za}, M_HERRINGBONE); }
-      for (int k = 0; k < 8; k++) { float y0 = -137.0f + 2.f * k, y1 = y0 + 2.f, za = w.groundZ(118.3f, y0) - .004f, zb = w.groundZ(118.3f, y1) - .004f; b.quad({117.3f, y0, za}, {118.0f, y0, za}, {118.0f, y1, zb}, {117.3f, y1, zb}, M_SIDEWALK); } }
+      for (int k = 0; k < 8; k++) { float y0 = -137.0f + 2.f * k, y1 = y0 + 2.f, za = w.groundZ(118.3f, y0) - .004f, zb = w.groundZ(118.3f, y1) - .004f; b.quad({117.3f, y0, za}, {118.0f, y0, za}, {118.0f, y1, zb}, {117.3f, y1, zb}, M_SLAB); } }
 }
 Own own({1084846}, build);
 }
