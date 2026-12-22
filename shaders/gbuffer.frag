@@ -2,6 +2,9 @@ in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; flat in int vMat; in vec4 vE; i
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform vec4 uGzR; uniform int uKind;
 #include "facade.glsl"
+// Fine twigs cover only part of a pixel. They are kept or dropped strand by strand (h, the same along a strand), so a far crown is drawn as fewer whole lines
+// instead of dots; a share k of the pixel noise softens them, more with distance.
+float strand(float h, float k) { float t = h + k * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5); t = abs(t); return 1. - abs(1. - t); }
 // Paving laid paver by paver (tools/cook_ground.py): which paver holds the point p (metres on the pattern), two random numbers of its own in r, and the
 // step to one of its twins elsewhere in the tile, which is shown instead so that the pattern never repeats.
 vec2 twin(vec2 p, bool hexa, out vec2 r) {
@@ -37,9 +40,14 @@ float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); re
 void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
-    if (uKind == 1 && vC.a < 1.) { if (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) > vC.a) discard; }
+    if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
         float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); a *= 1. + lod * .22;
+        if (mat >= 8) {                                     // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
+            float id = floor(vE.x * 255. + .5) + vI.z * 71., du = length(vec2(dFdx(vUV.x), dFdy(vUV.x))), dv = length(vec2(dFdx(vUV.y), dFdy(vUV.y))); vec2 w = lod < 4.3 ? vec2(.125, .2) : vec2(exp2(floor(log2(max(du, .004)) + .4)), max(.36, 15. * dv));      // near: twig by twig of the picture; far, where the picture blurs: streaks a pixel wide
+            float c = floor((vUV.x + .06 * sin(vUV.y * 6. + id)) / w.x); if (t.a * vE.w <= strand(hash12(vec2(c + id * 3.7, floor(vUV.y / w.y + hash11(c + id) * 5.))), mix(.4, 1., smoothstep(4.8, 6.6, lod)))) discard;
+            o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.9)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, 1); return;
+        }
         if (a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
         if (!gl_FrontFacing) N = N; alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; alb *= mat == 7 ? 1. : .75 + .5 * hash11(floor(vI.z * 91.) + floor(vL.z * 2.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), .62, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
     }
