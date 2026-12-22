@@ -293,7 +293,7 @@ for y0, y1 in ((-133.3, -131.6), (-161.0, -159.2)): add("concrete", "south", R(-
 add("hex", "south", R(-9.3, -204, 8.3, -190))
 add("limestone", "south", R(-4.95, -190.5, 3.85, -130.0)); add("lawn", "south", R(-4.65, -190.2, 3.55, -130.35)); add("limestone", "south", R(-9.4, -130.35, 8.4, -130.0))
 for a, b in ((-131.6, -130.0), (-159.2, -133.3), (-201.8, -161.0)): add("limestone", "south", R(-9.5, a, -9.2, b)); add("limestone", "south", R(8.2, a, 8.5, b))
-add("limestone", "land", R(-22.0, -57.0, 21.0, -54.2)); add("limestone", "upper", R(-22.0, -48.4, 21.0, -48.05))                                          # landing right behind the top step of the plaza stairs
+add("limestone", "land", R(-22.0, -57.0, 21.0, -52.95)); add("limestone", "upper", R(-22.0, -48.4, 21.0, -48.05))                                          # landing right behind the top step of the plaza stairs
 add("limestone", "south", R(-3.0, -126.75, 2.1, -125.65))                                     # inscribed slab
 add("lawn", "south", unary_union([R(-45.5, -204.2, -10.6, -143.6), R(-42.5, -143.7, -10.6, -127.9)])); add("lawn", "south", R(9.6, -204.2, 41.0, -127.9)); add("lawn", "south", R(41.0, -203.4, 44.9, -142.6))
 add("granite", "south", R(-9.9, -201.95, 8.5, -195.8))                                        # Butler Library: apron, terrace, ramps with a planted bed against the wings
@@ -350,7 +350,7 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
-stair((-20.8, -61.7, 19.8, -56.82), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (measured in seconds 254 and 264)
+stair((-20.8, -61.7, 19.8, -56.82), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -53.1, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (seconds 254 and 264); the tread is 3.5 times the riser (16 edges in second 256)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone")
 stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
@@ -426,7 +426,7 @@ P = []      # kind, x, y, heading (deg, 0 = facing -Y / south), zone
 def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
-pt("alma_mater", XC, -53.4); pt("sundial", -.65, -120.7); pt("lion", -48.67, 61.4, 90)
+pt("alma_mater", XC, -52.1); pt("sundial", -.65, -120.7); pt("lion", -48.67, 61.4, 90)
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.32, -145.44, 0)
 pt("tempietto", 85.95, -191.02); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);

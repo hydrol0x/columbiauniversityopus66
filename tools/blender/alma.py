@@ -11,7 +11,7 @@ def true_shape(me):
     """figure only (above the plinth top)"""
     n = len(me.vertices); c = np.empty(n * 3); me.vertices.foreach_get("co", c); c = c.reshape(-1, 3); k = c[:, 2] > 1e-4
     t = np.linspace(-.5, 3.5, 801); f = np.interp(t, *ZMAP); w = np.hanning(37); w /= w.sum(); f[18:-18] = np.convolve(f, w, 'valid')
-    c[k, 0] *= 1.12; c[k, 1] *= 1.08; c[k, 2] = np.interp(c[k, 2], t, f); me.vertices.foreach_set("co", c.ravel()); me.update()
+    c[k, 0] *= 1.12; c[k, 1] *= 1.08; c[k, 2] = np.interp(c[k, 2], t, f) * TALL; me.vertices.foreach_set("co", c.ravel()); me.update()
 def P(x, y, d): return ((x - 603) * U, d, (1075 - y) * U)
 X0 = (589 - 603) * U
 def stroke(D, pts, w, h, mode="r", sharp=1.6):
@@ -159,17 +159,18 @@ def furniture(b, lod):
     for s in (1, -1):
         cx = c + s * (hx - .058); b.box((cx - .055, -1.040, .0), (cx + .055, -1.0, .118), skip="b"); lod < 2 and [b.tube([(cx - .05, -1.040, q), (cx + .05, -1.040, q)], .016, 8) for q in (.018, .098)]
     if lod < 2: b.box((c - hx * .72, -1.012, .025), (c + hx * .72, -.99, .095), skip="b")
+MH, BH, TALL = .46, 1.36, 1.07     # marble slab, granite block (units of SIZE) and the figure's stretch: head 3.9 m above the landing in second 256 and 4.0 m in the lidar
 def pedestal(b, lod):
     """bronze plinth, veined marble slab with faint letters, granite block on a wider step. z=0 is the plinth top. Returns depth below 0"""
     g = mat("GRANITE"); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", DARK); e = .012; b.mat(br); b.rect([(0, -.105), (.0, -.03), (-.02, -.018), (-.02, 0)], 1.31, 1.15); z = -.105
-    b.mat(mb); b.rect([(0, z - .50), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - .50, z, lod); z -= .50; b.mat(g); b.rect([(0, z - 1.14), (0, z - e), (-e, z)], 1.52, 1.40); z -= 1.14; b.rect([(0, z - .68), (0, z - e), (-e, z)], 2.25, 1.80); bot = z - .68
+    b.mat(mb); b.rect([(0, z - MH), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - MH, z, lod); z -= MH; b.mat(g); b.rect([(0, z - BH), (0, z - e), (-e, z)], 1.52, 1.40); z -= BH; b.rect([(0, z - .70), (0, z - e), (-e, z)], 2.25, 1.80); bot = z - .70
     for s in (1, -1):                                                                                                       # sloping shoulders either side of the block
-        P0, P1, P2 = [[V(s * x, y, zz) for y in (-1.33, 1.33)] for x, zz in ((1.51, z), (2.00, z), (1.51, z + .83))]
+        P0, P1, P2 = [[V(s * x, y, zz) for y in (-1.33, 1.33)] for x, zz in ((1.51, z), (2.00, z), (1.51, z + .92))]
         b.grid(A([P1, P2]), flip=s < 0); b.ngon(A([P0[0], P1[0], P2[0]]), flip=s < 0); b.ngon(A([P0[1], P1[1], P2[1]]), flip=s > 0)
     if lod < 2:
-        zc = -.105 - .50; b.mat(mat("GRANITE", (150, 146, 140)))
-        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - 1.14), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
-        b.mat(mat("BRONZE", (120, 128, 118))); b.text("ALMA MATER", .30, (0, -1.40, zc - .60), .022, 1.10, dims=(1.98, .235), light=True, res=2)
+        zc = -.105 - MH; b.mat(mat("GRANITE", (150, 146, 140)))
+        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - BH), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
+        b.mat(mat("BRONZE", (120, 128, 118))); b.text("ALMA MATER", .30, (0, -1.40, zc - .69), .022, 1.10, dims=(1.98, .235), light=True, res=2)
         if lod == 0:
             b.mat(mat("BRONZE", (120, 150, 130)))
             for i, (t, w) in enumerate([("IN MEMORY OF", .82), ("ROBERT GOELET", .95), ("CLASS OF 1860", .82)]): b.text(t, .08, (0, -1.20, -.105 - .10 - .115 * i), .0065, 1.1, dims=(w * .92, .058), light=True, res=2)
