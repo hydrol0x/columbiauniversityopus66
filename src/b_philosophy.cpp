@@ -11,7 +11,7 @@ const float XW = 100.05f, XE = 117.65f, YS = -61.95f, YN = -17.50f, XC = (XW + X
 const float Z_P = 46.48f, Z_D = 46.75f, Z_B = 47.50f, Z_I0 = 51.27f, Z_I1 = 51.53f, Z_S0 = 54.03f, Z_S1 = 54.38f, Z_A0 = 57.90f, Z_A1 = 58.42f, Z_F1 = 59.10f, Z_K = 59.74f;      // foot moulding, dado, foot of the lower order, impost band, second-floor sill band, architrave, frieze, middle cornice
 const float Z_T0 = 63.28f, Z_T1 = 63.71f, Z_AT = 66.08f, Z_SO = 66.36f, Z_CO = 66.80f, Z_G = 67.55f, Z_RIDGE = 72.15f;      // attic sill band, top of the upper order, soffit, top of the stone, gutter, ridge
 const float OUT = .12f, PIER = .10f, DADO = .20f, PLIN = .17f;            // how far pilasters, channelled piers, dado and base stand in front of the brick
-const Tint LT{206, 203, 199}, LP{213, 211, 208}, LE{160, 154, 149}, SO{136, 129, 126}, SW{226, 224, 212}, BK{255, 250, 255}, GN{214, 178, 166}, CU{218, 200, 210};      // trim, pilasters, middle cornice, sooty eaves, sashes, brick, granite of the steps, sheet copper
+const Tint LT{206, 203, 199}, LP{213, 211, 208}, LE{160, 154, 149}, SO{136, 129, 126}, SW{216, 214, 204}, BK{255, 250, 255}, GN{214, 178, 166}, CU{218, 200, 210};      // trim, pilasters, middle cornice, sooty eaves, sashes, brick, granite of the steps, sheet copper
 struct Op { float x, hw, z0, z1; bool arch; float rv; bool stone = false; };      // stone: the reveal is lined with limestone whatever the wall is made of
 // ---- mesh helpers ----------------------------------------------------------------------------------------------------
 // Wall at depth y cut by openings, sliced so arches and channelled joints come out as clean quads. ashlar > 0 lets the shader draw block joints.
@@ -102,7 +102,7 @@ struct Bay { float x; char k; };                                          // p, 
 View look(const Side& s, const Bay& q, int fl, int j) {                    // fl: 0 ground, 1 mezzanine, 2 second, 3 third, 4 attic storey; j: left or right of a pair
     float u = q.x; if (s.k == 3) { if (fl == 0 && u < -9) return LIT; if (fl == 0 && u < 0) return j ? DARK : HALF; }
     if (s.k == 1) { if (fl == 0 && u > 9) return LIT; if (fl == 3 && u > 14) return u < 17 ? LIT : LITHALF; if (fl == 2 && u > 9) return FULL; if (fl == 1) return u > 0 ? HALF : FULL; if (fl == 4 && u < -5 && u > -7) return LITHALF; }
-    static const View mix[11] = {DARK, DARK, HALF, DARK, DARK, HALF, DARK, DARK, HALF, DARK, FULL}; return mix[(s.k * 5 + fl * 7 + int(u * 1.7f + 60) * 3 + j * 4) % 11];
+    static const View mix[11] = {DARK, HALF, DARK, HALF, DARK, FULL, DARK, HALF, DARK, HALF, DARK}; return mix[(s.k * 5 + fl * 7 + int(u * 1.7f + 60) * 3 + j * 4) % 11];
 }
 void pilaster(Ctx& c, float x, float hw, float hu) {
     auto& b = c.b; const Mat M = M_LIMESTONE; c.in(LP); c.slab(x - hw, x + hw, OUT, Z_B + .44f, 57.42f, M, 8 | 16 | 32);
