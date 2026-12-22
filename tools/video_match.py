@@ -48,7 +48,11 @@ def _match(a, b):
 # The network crashes the process when two pictures share nothing, so it runs in a child that is restarted when that happens.
 _child = None
 def _serve(c):
-    while True: c.send(_match(*c.recv()))
+    while True:
+        a = c.recv()
+        try: r = _match(*a)
+        except Exception: r = (np.zeros((0, 2)), np.zeros((0, 2)), np.zeros(0))
+        c.send(r)
 def match(a, b):
     global _child
     if _child is None: import multiprocessing as mp; x, y = mp.Pipe(); p = mp.get_context('fork').Process(target=_serve, args=(y,), daemon=True); p.start(); y.close(); _child = (p, x)
@@ -113,7 +117,7 @@ def main(a):
     import json
     if len(a) < 2: print(USAGE); return
     F = os.environ.get('FRAMES', 'frames'); PF = os.environ.get('POSES', 'poses.json'); work = os.environ.get('WORK', '/tmp') + '/vm%d' % os.getpid(); load = lambda: json.load(open(PF)) if os.path.exists(PF) else {}
-    pic = lambda s: cv2.imread(f'{F}/f_{int(s) // 2 + 1:04d}.jpg')
+    def pic(s): i = cv2.imread(f'{F}/f_{int(s) // 2 + 1:04d}.jpg'); return i if i is None or i.shape[1] == 640 else cv2.resize(i, (640, 360), interpolation=cv2.INTER_AREA)
     def keep(s, cam): K = load(); K[str(s)] = [round(float(v), 3) for v in cam]; json.dump(dict(sorted(K.items(), key=lambda q: int(q[0]))), open(PF, 'w'), indent=0)
     global W, H
     if a[0] == 'solve':
