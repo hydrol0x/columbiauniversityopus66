@@ -327,6 +327,7 @@ for f in load("forestry_trees"):
     if not DET.contains(Point(x, y)) or "Stump" in (p.get("tpstructure") or "") or "Dead" in (p.get("tpcondition") or ""): continue
     if streetcut.contains(Point(x, y)) or bf.contains(Point(x, y)) or road_.contains(Point(x, y)): continue
     d = float(p.get("dbh") or 6)
+    if BW.AREA.contains(Point(x, y)) and (e := road_.distance(Point(x, y))) < 1: q = shapely.ops.nearest_points(road_, Point(x, y))[0]; x, y = q.x + (x - q.x) / max(e, 1e-3), q.y + (y - q.y) / max(e, 1e-3)      # the city's points west of Broadway stand on the kerb
     F["trees"].append([round(x, 2), round(y, 2), min(d, 60), sp_(p.get("genusspecies")), round(H(x, y) + .12, 2)])
 print("trees", n0, len(F["trees"]))
 for e in osm:

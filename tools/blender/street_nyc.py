@@ -10,27 +10,34 @@ def disc(b, r, n, m, z=.0015): b.face([(r * cos(2 * pi * i / n), r * sin(2 * pi 
 def quad(b, x0, y0, x1, y1, m, z=.0015): b.add([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], m)
 
 # ---- street light -----------------------------------------------------------------------------------------------
-LENS = (0, -2.565, 8.99)
-def nyc_lamp():
-    b = B(30); c = B(42)
-    octo(b, [(0, 0), (.225, 0), (.225, .03), (.2, .045), (.19, .06), (.176, .48), (.165, .56), (.142, .61), (.135, .64), (.14, .66), (.135, .69), (.118, .705)], GAL)
-    octo(b, [(.118, .7), (.112, 1.), (.066, 8.35), (.072, 8.36), (.072, 8.42), (.05, 8.45), (0, 8.46)], GAL, tol=.3)
-    if L.Q == 0:
-        with b.at(0, -.176, .3, rx=88): b.plate(rrect(.11, .24, .012, 2), .012, GAL, bev=.003)
-        for i in range(4):
-            with b.at(rz=45 + 90 * i): b.cbox((.202, 0, .052), (.026, .03, .024), 'ALU', .005)
-    # curved upsweep arm with a slender tie strut
-    c.tube(bez([(0, 0, 7.55), (0, -.16, 7.95), (0, -.48, 8.42), (0, -.98, 8.78), (0, -1.6, 8.97), (0, -2.14, 9.03)], (5, 2, 1)[L.Q]), .034, 10, GAL, tol=.8); c.lathe([(.075, 7.45), (.085, 7.47), (.085, 7.63), (.074, 7.65)], 12, GAL)
-    c.tube([(0, -.06, 8.28), (0, -.5, 8.4)], .016, 6, GAL)
-    # LED luminaire: tapered pan, finned top, lens underneath
+ARM = [(0, 8.35), (.05, 8.9), (.14, 9.4), (.29, 9.84), (.46, 10.14), (.69, 10.39), (1., 10.63), (1.4, 10.82), (1.9, 10.91), (2.42, 10.92)]        # measured in the walking tour at 10 s
+MAST = [(0, 9.95), (.35, 10.1), (.9, 10.24), (1.7, 10.33), (2.6, 10.32), (3.4, 10.24), (4.05, 10.15)]                                     # and at 2188 s
+def luminaire(c, y, z, s=1, glow="LAMPGLOW"):
+    """LED head: tapered pan, finned top, lens underneath; s -1 points it at the pavement"""
     o = [(-.055, .2), (-.06, .12), (-.12, .02), (-.135, -.1), (-.13, -.42), (-.1, -.5), (.1, -.5), (.13, -.42), (.135, -.1), (.12, .02), (.06, .12), (.055, .2)]; o = o if L.Q < 2 else [o[i] for i in (0, 3, 5, 6, 8, 11)]
-    with c.at(0, -2.3, 9.0):
+    with c.at(0, y, z, rz=0 if s > 0 else 180):
         c.plate(o, .062, GAL, bev=.014)
         if L.Q == 0:
             for i in range(6): c.box((-.095 + i * .035, -.38, .06), (-.083 + i * .035, -.06, .082), GAL)
             c.lathe([(.026, .06), (.03, .066), (.03, .1), (.02, .11), (0, .112)], 10, ("SASH", (70, 72, 74)))
-        with c.at(0, -.265, -.012): c.plate(rrect(.2, .36, .03, 2), .014, ("SASH", (60, 62, 64)), bev=0); c.box((-.082, -.155, -.004), (.082, .155, .002), "LAMPGLOW")
+        with c.at(0, -.265, -.012): c.plate(rrect(.2, .36, .03, 2), .014, ("SASH", (60, 62, 64)), bev=0); c.box((-.082, -.155, -.004), (.082, .155, .002), glow)
+def lamp_post(top=8.46, arm=ARM, back=0):
+    """octagonal city post; the street is at -y; back: height of a second, short arm over the pavement"""
+    b = B(30); c = B(42)
+    octo(b, [(0, 0), (.225, 0), (.225, .03), (.2, .045), (.19, .06), (.176, .48), (.165, .56), (.142, .61), (.135, .64), (.14, .66), (.135, .69), (.118, .705)], GAL)
+    octo(b, [(.118, .7), (.112, 1.), (.066, top - .11), (.072, top - .1), (.072, top - .04), (.05, top - .01), (0, top)], GAL, tol=.3)
+    if L.Q == 0:
+        with b.at(0, -.176, .3, rx=88): b.plate(rrect(.11, .24, .012, 2), .012, GAL, bev=.003)
+        for i in range(4):
+            with b.at(rz=45 + 90 * i): b.cbox((.202, 0, .052), (.026, .03, .024), 'ALU', .005)
+    a = arm if L.Q < 1 else arm[::2] + ([] if len(arm) % 2 else arm[-1:]) if L.Q < 2 else [arm[0], arm[len(arm) // 2], arm[-1]]; c.tube([(0, -y, z) for y, z in a], .034, 10, GAL, tol=0); c.lathe([(.075, arm[0][1] - .1), (.085, arm[0][1] - .08), (.085, arm[0][1] + .04), (.074, arm[0][1] + .06)], 12, GAL); luminaire(c, -arm[-1][0] - .16, arm[-1][1] - .03)
+    if back: c.tube([(0, 0, back - .45), (0, .3, back - .12), (0, .7, back + .02), (0, 1.1, back + .02)], .026, 8, GAL, tol=0); c.lathe([(.1, back - .55), (.108, back - .53), (.108, back - .36), (.098, back - .34)], 12, GAL); luminaire(c, 1.24, back, -1)
     return [b, c]
+def nyc_lamp(): return lamp_post()
+def nyc_lamp2(): return lamp_post(back=6.95)
+MED = [(0, 7.45), (.45, 7.8), (1., 8.2), (1.6, 8.5), (2.25, 8.62)]                                                                      # the posts on the median: 2292, 2344 s
+def nyc_lamp_med(): return lamp_post(9.35, MED)
+def nyc_mast(): return lamp_post(10.2, MAST, 8.1)
 
 # ---- traffic signal ---------------------------------------------------------------------------------------------
 def visor(b, r, d, m):
@@ -80,6 +87,64 @@ def nyc_signal():
         with c.at(0, -.108, 1.12, rx=90): c.box((-.05, -.08, -.02), (.05, .08, .04), YEL, .01); c.cyl(.024, .04, .055, 12, "CHROME", .003)
         with c.at(0, -.105, 1.36, rx=90): c.box((-.065, -.1, 0), (.065, .1, .006), "SIGN"); quad(c, -.05, -.02, .05, .085, BLK, .0075); quad(c, -.05, -.08, .05, -.04, ("SIGN", (30, 120, 60)), .0075)
     return [b, c]
+
+def bracket(c, r, z, w=.022):
+    c.tube([(0, 0, z), (0, -r, z)], w, 6, YEL); c.lathe([(.09, z - .03), (.1, z - .02), (.1, z + .02), (.09, z + .03)], 10, YEL) if L.Q < 2 else None
+def sig_head(lit):
+    """yellow three-section head on two brackets, for a post at the origin; faces -y, hangs to the left of it"""
+    c = B(42)
+    with c.at(rz=-32): bracket(c, .3, 5.15); bracket(c, .3, 6.12)
+    c.box((-.18, -.275, 5.13), (-.14, -.235, 6.14), YEL, .006)
+    with c.at(-.18, -.46, 5.64, rx=90): head(c, lit)
+    return c
+def sig_ped():
+    c = B(42); bracket(c, .34, 3.0); bracket(c, .34, 3.62)
+    with c.at(0, -.3, 3.31, rx=90):
+        c.box((-.23, -.23, -.02), (.23, .23, .14), YEL, .014); c.box((-.2, -.2, .14), (.2, .2, .146), BLK)
+        with c.at(0, 0, .146): c.face([(-.05, -.13), (.06, -.13), (.1, -.02), (.085, .0), (.055, -.03), (.055, .1), (.03, .1), (.025, .02), (.018, .13), (-.008, .13), (-.012, .02), (-.022, .12), (-.046, .12), (-.045, .0), (-.055, .06), (-.08, .055), (-.075, -.06)], ("SIGN", (255, 120, 40)), .002)
+        if L.Q < 2:
+            for q in ((-.23, .21, .23, .23), (-.23, -.21, -.21, .21), (.21, -.21, .23, .21)): c.box((q[0], q[1], .14), (q[2], q[3], .26), YEL)
+    return c
+def bus_pole():
+    """city bus stop: round bus disc over the route panel"""
+    b = B(42); BL = ("SIGN", (22, 76, 158)); b.cyl(.03, 0, 3.55, 10, GAL); b.lathe([(.03, 0), (.075, 0), (.075, .02), (.04, .05), (.03, .06)], 12, GAL); n = 24 if L.Q < 1 else 12
+    for s in (1, -1):
+        with b.at(0, 0, 3.4, rx=90, rz=0 if s > 0 else 180):
+            disc(b, .235, n, ("SIGN", (240, 240, 238)), .032); disc(b, .215, n, BL, .034)
+            if L.Q < 2: b.face([(-.11, -.07), (.11, -.07), (.11, .07), (.09, .09), (-.09, .09), (-.11, .07)], "SIGN", .036); quad(b, -.09, .0, .09, .06, BL, .038); [disc_at(b, x, -.07, .028) for x in (-.06, .06)]
+        with b.at(-.28 * s, 0, 2.86, rx=90, rz=0 if s > 0 else 180):
+            quad(b, -.25, -.2, .25, .2, BL, .012)
+            for t, y in (("M4", .11), ("M60 SBS", .0), ("M104", -.11)) if L.Q < 2 else ():
+                with b.at(-.2, y): b.text(t, .085, "SIGN", align="LEFT", bold=True, z=.014)
+    b.box((-.54, -.011, 2.65), (0, .011, 3.07), GAL); return b
+def disc_at(b, x, y, r):
+    with b.at(x, y): disc(b, r, 10, "SIGN", .037)
+def food_truck():
+    """step van turned kitchen: front at -y, serving hatch on the kerb side (-x)"""
+    b = B(40); P = ("CARPAINT", (255, 255, 255)); K = ("RUBBER", (255, 255, 255)); S = "ALU"; W, y0, y1 = 1.08, -2.3, 3.1; q0 = L.Q == 0
+    b.box((-W, y0, .55), (W, y1, 2.85), P, .06); b.box((-W + .06, y0 + .1, 2.85), (W - .06, y1 - .1, 2.92), ("SASH", (215, 215, 212)), .02); b.box((-W + .04, y0 - .85, .5), (W - .04, y0 + .02, 1.38), P, .09); b.box((-W, y0 - .97, .42), (W, y0 - .8, .66), ("SASH", (60, 62, 64)), .02); b.box((-W, y1, .42), (W, y1 + .14, .6), S, .02)
+    with b.at(0, y0, 0, rx=90): quad(b, -.93, 1.42, .93, 2.35, "CARGLASS", .012); quad(b, -.02, 1.42, .02, 2.35, P, .014)
+    with b.at(0, y0 - .85, 0, rx=90): quad(b, -.5, .82, .5, 1.2, ("SASH", (40, 42, 44)), .004); [quad(b, x - .12, .86, x + .12, 1.08, "HEAD", .006) for x in (-.76, .76)]
+    with b.at(0, y1, 0, rx=90, rz=180): quad(b, -.62, .8, .62, 2.5, ("SASH", (196, 198, 198)), .004); quad(b, -.45, 1.75, .45, 2.3, "CARGLASS", .008); [quad(b, x - .07, .8, x + .07, 1.05, "TAIL", .006) for x in (-.9, .9)]
+    for x in (-W + .13, W - .13):
+        for y in (y0 - .1, y1 - 1.0):
+            with b.at(x, y, .39, ry=90): b.cyl(.39, -.13, .13, 22 if q0 else 10, K); b.cyl(.2, -.135, .135, 12, ("SASH", (170, 172, 174))) if L.Q < 2 else None
+            b.box((x - .15 if x > 0 else x - .14, y - .47, .38), (x + .14 if x > 0 else x + .15, y + .47, .84), "DARK")
+    for s in (-1, 1):
+        with b.at(s * W, 0, 0, rx=90, rz=90 * s): quad(b, *((-.12, 1.45, .62, 2.3) if s < 0 else (-.62, 1.45, .12, 2.3)), "CARGLASS", .004) if False else None
+    with b.at(-W, .55, 0, rx=90, rz=-90):          # hatch: lit galley behind, shelf below, awning flap above, menus either side
+        quad(b, -1.15, 1.35, 1.15, 2.25, ("SIGN", (236, 220, 178)), .004); quad(b, -1.15, 1.35, 1.15, 1.62, ("SASH", (120, 122, 124)), .006)
+        for q in ((-1.85, 1.25, -1.28, 2.2), (1.28, 1.25, 1.75, 2.2)): quad(b, *q, ("SIGN", (238, 236, 228)), .004); quad(b, q[0] + .05, 1.75, q[2] - .05, 2.12, ("SIGN", (206, 60, 36)), .006); [quad(b, q[0] + .06, 1.66 - i * .06, q[2] - .06 - .05 * (i % 3), 1.68 - i * .06, ("SIGN", (80, 80, 82)), .006) for i in range(6 if q0 else 0)]
+        quad(b, -1.9, 2.42, 1.9, 2.74, ("SIGN", (250, 246, 236)), .005)
+        with b.at(0, 2.58): b.text("HALAL  GYRO  KEBAB", .2, ("SIGN", (200, 30, 28)), z=.008, bold=True) if L.Q < 2 else None
+    b.box((-W - .34, -.65, 1.27), (-W, 1.75, 1.31), S, .008); b.add([(-W, -.7, 2.32), (-W, 1.8, 2.32), (-W - .95, 1.8, 2.5), (-W - .95, -.7, 2.5), (-W, -.7, 2.29), (-W, 1.8, 2.29), (-W - .95, 1.8, 2.47), (-W - .95, -.7, 2.47)], [(0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7), (0, 3, 7, 4), (2, 1, 5, 6)], S)
+    with b.at(W, .5, 0, rx=90, rz=90):
+        quad(b, -1.9, 2.2, 1.9, 2.66, ("SIGN", (250, 246, 236)), .005); quad(b, -1.6, 1.1, .2, 2.0, ("SIGN", (244, 196, 70)), .004)
+        with b.at(0, 2.43): b.text("HALAL  FOOD", .3, ("SIGN", (200, 30, 28)), z=.008, bold=True) if L.Q < 2 else None
+    b.box((-.5, .4, 2.92), (.3, 1.3, 3.2), S, .02); b.box((-.4, -1.2, 2.92), (.4, -.5, 3.08), ("SASH", (220, 220, 216)), .02)
+    if L.Q < 2:
+        for s in (-1, 1): b.tube([(s * W, y0 + .1, 1.75), (s * (W + .2), y0 - .05, 1.8)], .014, 5, "SASH"); b.box((s * (W + .2) - .1, y0 - .1, 1.6), (s * (W + .2) + .1, y0 - .03, 2.0), ("SASH", (30, 30, 32)), .01)
+    return b
 
 # ---- signs ------------------------------------------------------------------------------------------------------
 GRN = ("SIGN", (0, 98, 62))
@@ -161,25 +226,19 @@ def mailbox():
             with b.at(s * W / 2 - s * .0, 0, .62, rx=90, rz=90 * s): quad(b, -.17, -.02, .17, .02, "SIGN", .004); quad(b, -.17, -.05, .17, -.03, ("SIGN", (190, 30, 40)), .004)
     return b
 def trash_nyc():
-    """flared wire basket with a liner bag"""
-    b = B(60); C = ("SASH", (28, 84, 56)); r = lambda z: .205 + .10 * (z / .88) ** 1.25; H = .88; n = (40, 20, 0)[L.Q]; zs = [.03, .3, .6, H]
+    """flared wire basket, black, .55 m across the rim (2268 s)"""
+    b = B(60); C = ("SASH", (30, 34, 33)); H = .95; r = lambda z: .195 + .07 * (z / H) ** 3; n = (40, 20, 0)[L.Q]; zs = [.03, .3, .6, H]
     for i in range(n):
         a = 2 * pi * i / n; b.tube([(r(z) * cos(a), r(z) * sin(a), z) for z in (zs if L.Q == 0 else (.03, H))], (.0032, .006, 0)[L.Q], 3, C, tol=0, caps=False)
     for i in range((13, 6, 0)[L.Q]):
         z = .06 + (H - .1) * i / (12, 5, 1)[L.Q]; b.tube([((r(z) + .003) * cos(t), (r(z) + .003) * sin(t), z) for t in [2 * pi * k / (24, 14, 1)[L.Q] for k in range((24, 14, 1)[L.Q])]], (.0032, .006, 0)[L.Q], 3, C, closed=True, tol=0)
     for z, w in ((H, .013), (.03, .011), (.5, .008)): b.lathe([(r(z) + .004 + w * cos(t), z + w * sin(t)) for t in [2 * pi * k / 6 for k in range(7)]], 26, C, tol=0) if L.Q < 2 else None
     if L.Q == 0:
-        for i in range(4): a = pi / 4 + i * pi / 2; b.tube([(r(z) * 1.012 * cos(a), r(z) * 1.012 * sin(a), z) for z in (0, .03, .3, .6, H)], 0, 4, C, flat=(.026, .005), tol=0)
-    if L.Q == 2: b.lathe([(0, 0), (r(0), 0), (r(.44), .44), (r(H) + .01, H), (r(H) - .02, H), (0, .55)], 8, ("SASH", (22, 60, 42)), exact=True, tol=0); return b
-    w = lambda a, R, z: R * (1 + .028 * sin(5 * a + z * 9) + .02 * sin(11 * a - z * 14)); bag = ("FABRIC", (52, 53, 56)); n = (32, 18)[L.Q]
-    b.lathe([(0, .035), (r(.04) * .9, .04), (r(.2) * .945, .2), (r(.45) * .95, .45), (r(.7) * .95, .7), (r(H) * .95, H - .03)], n, bag, rf=w, exact=True)
-    rows = [(r(H) - .02, H - .03, 0), (r(H) - .018, H + .014, .05), (r(H) + .006, H + .026, .08), (r(H) + .030, H + .012, .12), (r(H) + .029, H - .045, 1.)]; v = []     # cuff folded over the rim, uneven hem
-    for R, z, k in rows: v += [((R + k * .008 * sin(9 * a + 1)) * cos(a), (R + k * .008 * sin(9 * a + 1)) * sin(a), z - k * (.022 * sin(3 * a + .6) + .014 * sin(7 * a))) for a in [2 * pi * j / n for j in range(n)]]
-    f = [(i * n + (j + 1) % n, i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n) for i in range(4) for j in range(n)]; b.add(v, [q[::-1] for q in f], bag); m = 4 * n; b.add([(p[0] * .985, p[1] * .985, p[2]) for p in v[3 * n:]], [(j, n + j, n + (j + 1) % n, (j + 1) % n)[::-1] for j in range(n)], bag)
-    b.lathe([(r(H) - .02, H - .03), (r(.78) * .93, .78), (r(.7) * .9, .67), (.17, .64), (.1, .69), (0, .67)], n, bag, rf=None, tol=0, exact=True)
-    if L.Q == 0:            # litter showing above the liner
-        for x, y, z, s, m in ((.05, .06, .7, .05, ("FABRIC", (230, 226, 214))), (-.08, .02, .695, .06, ("FABRIC", (150, 104, 62))), (.02, -.09, .69, .045, ("FABRIC", (205, 60, 50)))): b.ball((x, y, z), s, 7, m)
-        with b.at(-.02, .1, .69, rx=24, ry=16): b.lathe([(0, 0), (.028, 0), (.04, .11), (.043, .113), (.036, .116), (0, .116)], 10, ("FABRIC", (238, 238, 232)))
+        for i in range(8): a = pi / 8 + i * pi / 4; b.tube([(r(z) * 1.012 * cos(a), r(z) * 1.012 * sin(a), z) for z in (0, .03, .3, .6, .8, H)], 0, 4, C, flat=(.026, .005), tol=0)
+    if L.Q == 2: b.lathe([(0, 0), (r(0), 0), (r(.44), .44), (r(H) + .01, H), (r(H) - .02, H), (0, .55)], 8, ("SASH", (26, 29, 28)), exact=True, tol=0); return b
+    b.lathe([(0, .03), (r(.03), .03)], 16, C, exact=True, tol=0); b.lathe([(0, .30), (.12, .31), (r(.3) * .93, .26), (r(.1) * .93, .05)], 16, ("FABRIC", (60, 60, 62)), rf=lambda a, R, z: R * (1 + .06 * sin(5 * a)), exact=True, tol=0)
+    if L.Q == 0:            # what has been thrown in
+        for x, y, z, k, m in ((.05, .06, .33, .05, ("FABRIC", (230, 226, 214))), (-.08, .02, .33, .06, ("FABRIC", (150, 104, 62))), (.02, -.09, .32, .045, ("FABRIC", (205, 60, 50)))): b.ball((x, y, z), k, 7, m)
     return b
 
 # ---- bus shelter ---------------------------------------------------------------------------------------------------
@@ -222,9 +281,21 @@ def bus_shelter():
     for i in range(3 if L.Q < 2 else 0): x = bx0 + .5 + .5 * i; b.tube([(x, yb - .47, .46), (x, yb - .47, .62), (x, yb - .18, .62), (x, yb - .18, .46)], .013, 6, S)
     # fascia lettering
     for s in (-1, 1) if L.Q < 2 else ():
-        with b.at(0, -D / 2 if s < 0 else D / 2, H + (.09 if s < 0 else .05), rx=90, rz=0 if s < 0 else 180): b.text("Broadway / W 116 St", .085, "SIGN", bold=False)
+        with b.at(0, -D / 2 if s < 0 else D / 2, H + (.09 if s < 0 else .05), rx=90, rz=0 if s < 0 else 180): pass          # the name of the stop is a model of its own: stop_*
     if L.Q == 0: b.box((-.6, -.2, H - .02), (.5, -.1, H + .01), "LAMPGLOW", 0)
     return b
+
+STOPS = {"Amsterdam Avenue & West %s Street" % n: "Amsterdam Av / W %s St" % n[:3] for n in ("109th", "112th", "114th", "116th", "118th", "119th", "120th", "123rd")} | {"Broadway & West %s" % n: "Broadway / W %s St" % n[:3] for n in ("112th Street", "113th Street", "114th St", "116th Street", "120th Street", "122nd Street")} | {"Riverside Drive & West %s Street" % n: "Riverside Dr / W %s St" % n[:3] for n in ("114th", "119th", "120th", "122nd")} | {
+    "Broadway / Cathedral Parkway": "Broadway / Cathedral Pkwy", "Cathedral Parkway & Amsterdam Avenue": "Cathedral Pkwy / Amsterdam Av", "Cathedral Parkway & Broadway": "Cathedral Pkwy / Broadway", "Cathedral Parkway & Columbus Avenue": "Cathedral Pkwy / Columbus Av", "Cathedral Parkway & Morningside Drive": "Cathedral Pkwy / Morningside Dr",
+    "Columbus Avenue & Cathedral Parkway": "Columbus Av / Cathedral Pkwy", "West 120 st/Amsterdam Avenue SB": "W 120 St / Amsterdam Av", "West 125th Street & Morningside Avenue": "W 125 St / Morningside Av"}
+def slug(t): return "stop_" + "".join(ch.lower() if ch.isalnum() else "_" for ch in t)
+def stop_name(t):
+    def f():
+        b = B(42)
+        for s in (-1, 1):
+            with b.at(0, s * .752, 2.5 + (.09 if s < 0 else .05), rx=90, rz=0 if s < 0 else 180): b.text(t, .085, "SIGN", bold=False)
+        return b
+    return f
 
 # ---- subway entrance ------------------------------------------------------------------------------------------------
 def subway_entrance():
@@ -233,7 +304,7 @@ def subway_entrance():
     # dark stone curb on three sides
     for s in (-1, 1): b.box((s * (W / 2), -D / 2, 0), (s * (W / 2 - .22), D / 2, .2), CB, .015)
     b.box((-W / 2 + .22, D / 2 - .22, 0), (W / 2 - .22, D / 2, .2), CB, .015); b.box((-W / 2 + .22, -D / 2, -.02), (W / 2 - .22, -D / 2 + .104, .012), ("CONCRETE", (210, 210, 205)))
-    def post(x, y, h=1.28, s=.075):
+    def post(x, y, h=1.5, s=.075):
         b.box((x - s, y - s, .2), (x + s, y + s, h - .1), C, .01); b.box((x - s - .018, y - s - .018, .2), (x + s + .018, y + s + .018, .34), C, .008); b.box((x - s - .022, y - s - .022, h - .1), (x + s + .022, y + s + .022, h - .055), C, .01)
         if q0: c.lathe([(s * 1.45, h - .055), (s * 1.05, h - .02), (.03, h), (0, h)], 4, C, a0=pi / 4, a1=2 * pi + pi / 4, exact=True, tol=0); [b.box((x + a * (s - .001) - (.0 if a else s - .025), y + d * (s - .001) - (.0 if d else s - .025), .4), (x + a * (s + .006) + (.0 if a else s - .025), y + d * (s + .006) + (.0 if d else s - .025), h - .16), C, .003) for a, d in ((1, 0), (-1, 0), (0, 1), (0, -1))]
     ys = [y0 + (y1 - y0) * i / 4 for i in range(5)]
@@ -243,8 +314,8 @@ def subway_entrance():
     def panel(p, d, n):
         L_ = hypot(d[0], d[1]); a = math.degrees(atan2(d[1], d[0]))
         with b.at(p[0], p[1], 0, rz=a):
-            e = .09; b.box((e, -.055, 1.12), (L_ - e, .055, 1.165), C, .012); b.box((e, -.03, 1.06), (L_ - e, .03, 1.12), C, .004); b.box((e, -.035, .26), (L_ - e, .035, .34), C, .006)
-            for i in range(n): x = e + (L_ - 2 * e) * (i + .5) / n; b.box((x - .009, -.009, .33), (x + .009, .009, 1.07), C, skip="-z+z")
+            e = .09; b.box((e, -.06, 1.34), (L_ - e, .06, 1.4), C, .012); b.box((e, -.03, 1.25), (L_ - e, .03, 1.34), C, .004); b.box((e, -.035, .26), (L_ - e, .035, .34), C, .006)
+            for i in range(n): x = e + (L_ - 2 * e) * (i + .5) / n; b.box((x - .009, -.009, .33), (x + .009, .009, 1.26), C, skip="-z+z")
     for s in (-1, 1):
         for a, d in zip(ys, ys[1:]): panel((s * xr, a), (0, d - a), (10, 6, 3)[L.Q])
     panel((-xr, y1), (2 * xr, 0), (13, 7, 4)[L.Q])
@@ -257,29 +328,29 @@ def subway_entrance():
                 with b.at(x, y): b.text(t, sz, "SIGN", align="LEFT")
             if bullet:
                 with b.at(*bullet[:2]): disc(b, bullet[2], (22, 14, 8)[L.Q], ("SIGN", (238, 53, 46)), .0015); b.text("1", bullet[2] * 1.5, "SIGN", z=.003, bold=True)
-    with b.at(0, D / 2 - .01, 0, rz=180): sign(1.72, .78, .37, (("116 Street Station", .165, -.8, .2), ("Columbia University", .165, -.8, .02)), (-.7, -.24, .105))
+    with b.at(0, D / 2 - .01, 0, rz=180): sign(1.72, .84, .42, (("116 Street Station", .165, -.8, .2), ("Columbia University", .165, -.8, .02)), (-.7, -.24, .105))
     for s in (-1, 1):
-        with b.at(s * (xr + .05), ys[2] + (ys[3] - ys[2]) / 2, 0, rz=90 * s): sign(.62, .24, .86, (("Subway", .13, -.26, -.012),))
+        with b.at(s * (xr + .05), ys[2] + (ys[3] - ys[2]) / 2, 0, rz=90 * s): sign(.9, .3, .93, (("Subway", .17, -.36, -.012),))
     # globe standards at the street end
     for s in (-1, 1):
-        with c.at(s * xr, y0, 0):
+        with c.at(s * xr, y0, .24):
             k = B(40); k.T = c.T.copy(); k.lathe([(.07, 1.23), (.085, 1.25), (.085, 1.29), (.06, 1.33), (.052, 1.38), (.045, 1.42), (.04, 2.72), (.05, 2.735), (.062, 2.75), (.062, 2.775), (.05, 2.79), (.055, 2.83), (.088, 2.865), (.098, 2.88), (.098, 2.905), (.085, 2.915), (0, 2.915)], 18, C)
             globes.append(k); z, R = 3.105, .2
             k.ball((0, 0, z), R, 22, "GLOBE", z1=0); k.ball((0, 0, z), R, 22, ("SIGN", (30, 168, 70)), z0=0); k.lathe([(R + .001, z - .012), (R + .007, z - .01), (R + .007, z + .01), (R + .001, z + .012)], 22, C)
             if q0: k.lathe([(.03, z + R - .004), (.034, z + R + .004), (.02, z + R + .02), (0, z + R + .035)], 10, C)
     # digital panel standing on the closed end
     with b.at(0, D / 2 - .16, 0):
-        for x in (-.7, .7): b.box((x - .05, -.05, 1.16), (x + .05, .05, 1.38), C, .006)
-        b.box((-.98, -.14, 1.36), (.98, .14, 2.46), ("SASH", (40, 42, 44)), .02)
+        for x in (-.7, .7): b.box((x - .05, -.05, 1.4), (x + .05, .05, 1.64), C, .006)
+        b.box((-1.1, -.15, 1.62), (1.1, .15, 2.74), ("SASH", (58, 50, 42)), .02)
         for s in (0, 180):
             with b.at(rz=s):
-                with b.at(0, -.14, 1.91, rx=90):
-                    quad(b, -.9, -.48, .9, .48, ("SIGN", (54, 92, 150)))
-                    if L.Q < 2: b.face([(-.9, -.48), (.9, -.48), (.9, -.1), (.4, .02), (-.1, -.18), (-.9, .1)], ("SIGN", (226, 232, 238)), .003); b.face([(-.9, .48), (-.9, .3), (-.2, .36), (.5, .22), (.9, .3), (.9, .48)], ("SIGN", (150, 186, 220)), .003)
+                with b.at(0, -.15, 2.18, rx=90):
+                    quad(b, -1.04, -.52, 1.04, .52, ("SASH", (16, 16, 18)), .001); quad(b, -.92, -.49, .92, .49, ("SIGN", (250, 250, 246)), .002)
+                    if L.Q < 2: b.face([(.2, .49), (.3, .3), (.55, .16), (.92, .08), (.92, .16), (.62, .24), (.42, .36), (.36, .49)], ("SIGN", (238, 190, 60)), .004); b.face([(.3, -.2), (.92, -.24), (.92, -.17), (.3, -.14)], ("SIGN", (232, 200, 80)), .004); quad(b, -.92, -.49, -.87, .49, ("SIGN", (238, 190, 60)), .004)
     # stairwell: tiled walls, treads with metal nosings, handrails
-    n = 20; run_ = (4.75) / n; rise = .17; X = W / 2 - .22; yb = -D / 2 + .1; T = ("SASH", (214, 212, 200)); zb = -n * rise
+    n = 20; run_ = (4.75) / n; rise = .17; X = W / 2 - .22; yb = -D / 2 + .1; T = ("SASH", (128, 112, 88)); zb = -n * rise
     for i in range(n if L.Q < 2 else 0):
-        y = yb + i * run_; z = -(i + 1) * rise; b.add([(-X, y, z + rise), (X, y, z + rise), (X, y, z), (-X, y, z), (-X, y + run_, z), (X, y + run_, z)], [(0, 1, 2, 3), (3, 2, 5, 4)], ("CONCRETE", (150, 150, 148)))
+        y = yb + i * run_; z = -(i + 1) * rise; b.add([(-X, y, z + rise), (X, y, z + rise), (X, y, z), (-X, y, z), (-X, y + run_, z), (X, y + run_, z)], [(0, 1, 2, 3), (3, 2, 5, 4)], ("CONCRETE", (110, 104, 94)))
         if q0: b.add([(-X, y + .001, z + rise + .0015), (X, y + .001, z + rise + .0015), (X, y - .04, z + rise + .0015), (-X, y - .04, z + rise + .0015)], [(3, 2, 1, 0)], ("SASH", (188, 160, 60)))
     if L.Q == 2: b.add([(-X, yb, 0), (X, yb, 0), (X, yb + n * run_, zb), (-X, yb + n * run_, zb)], [(0, 1, 2, 3)], ("CONCRETE", (90, 90, 90)))
     ye = D / 2 - .22; zd = zb - .02
@@ -292,7 +363,7 @@ globes = []
 
 # ---- small boxes and guards -----------------------------------------------------------------------------------------
 def newsbox():
-    b = B(42); C = ("SASH", (204, 34, 38)); K = ("SASH", (36, 36, 38)); b.box((-.2, -.18, 0), (.2, .18, .035), K, .008); b.box((-.12, -.11, .035), (.12, .11, .42), C, .012); b.box((-.225, -.2, .42), (.225, .2, 1.02), C, .02)
+    b = B(42); C = ("SASH", (250, 250, 250)); K = ("SASH", (36, 36, 38)); b.box((-.2, -.18, 0), (.2, .18, .035), K, .008); b.box((-.12, -.11, .035), (.12, .11, .42), C, .012); b.box((-.225, -.2, .42), (.225, .2, 1.02), C, .02)
     with b.at(-.225, 0, 0, rx=90, rz=90): b.plate([(-.2, 1.015), (.2, 1.015), (.2, 1.12), (.17, 1.15), (-.05, 1.15), (-.2, 1.05)], .45, C, bev=.008)
     b.box((-.185, -.209, .56), (.185, -.2, .985), C, .004); b.box((-.15, -.2115, .6), (.15, -.2085, .94), "CARGLASS")
     if L.Q < 2:
@@ -414,7 +485,7 @@ def halal_cart():
     return b
 
 T = dict(
-    nyc_lamp=dict(fn=nyc_lamp, dist=(35, 110, 700), views=[{"d": (-1, -.35, .02)}, {"look": (0, -1.4, 8.6), "r": 1.5, "d": (-1, -.6, -.35)}, {"look": (0, 0, .5), "r": .7}]),
+    nyc_lamp=dict(fn=nyc_lamp, dist=(35, 110, 700), views=[{"d": (-1, -.35, .02)}, {"look": (0, -1.4, 10.4), "r": 1.5, "d": (-1, -.6, -.35)}, {"look": (0, 0, .5), "r": .7}]),
     nyc_signal=dict(fn=nyc_signal, dist=(30, 100, 500), views=[{"d": (1, -.45, .02)}, {"look": (0, -4.7, 5.4), "r": .75, "d": (1, -.5, -.1)}, {"look": (0, -.1, 2.7), "r": .5, "d": (.5, -1, 0)}, {"look": (0, 0, .6), "r": .9}]),
     street_sign=dict(fn=street_sign, dist=(30, 80, 260), views=[{}, {"look": (0, 0, 3.25), "r": .55, "d": (.45, -1, .05)}]),
     parking_sign=dict(fn=parking_sign, dist=(20, 60, 220), views=[{}, {"look": (0, 0, 2.35), "r": .55, "d": (-.3, -1, 0)}]),
@@ -428,4 +499,7 @@ T = dict(
     muni_meter=dict(fn=muni_meter, dist=(20, 55, 240), views=[{}, {"look": (0, 0, 1.4), "r": .5}]),
     scaffold_bay=dict(fn=scaffold_bay, dist=(28, 80, 420), views=[{}, {"d": (.3, -1, -.22)}, {"d": (.5, 1, .1)}]),
     halal_cart=dict(fn=halal_cart, dist=(25, 70, 320), views=[{}, {"d": (.7, -1, .25)}, {"look": (0, -.6, 1.3), "r": 1.0, "d": (-.3, -1, .1)}]))
+T.update(nyc_lamp2=dict(fn=nyc_lamp2, dist=(35, 110, 700), views=[{"d": (-1, -.35, .02)}]), nyc_lamp_med=dict(fn=nyc_lamp_med, dist=(35, 110, 700), views=[{"d": (-1, -.35, .02)}]), nyc_mast=dict(fn=nyc_mast, dist=(35, 110, 700), views=[{"d": (-1, -.35, .02)}]), sig_red=dict(fn=lambda: sig_head(0), dist=(25, 80, 400), views=[{}]), sig_green=dict(fn=lambda: sig_head(2), dist=(25, 80, 400), views=[{}]),
+    sig_ped=dict(fn=sig_ped, dist=(25, 80, 300), views=[{}]), bus_pole=dict(fn=bus_pole, dist=(20, 60, 260), views=[{}]), food_truck=dict(fn=food_truck, dist=(28, 80, 700), views=[{"d": (-1, -.8, .3)}, {"d": (1, .8, .3)}]))
+T.update({slug(k): dict(fn=stop_name(v), lods=2, dist=(22, 90), views=[{}]) for k, v in STOPS.items()})
 if __name__ == "__main__": run(T)
