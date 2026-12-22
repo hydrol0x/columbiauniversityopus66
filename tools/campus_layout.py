@@ -293,9 +293,9 @@ for s in (0, 1):
 add("lawn", "eng", R(82, 156.4, 98.4, 171.6)); add("concrete", "eng", R(78, 146.9, 105, 156))
 
 # ---- south campus -----------------------------------------------------------
-add("limestone", "south", R(-23.2, -123.6, 21.4, -120))
+add("limestone", "south", R(-23.2, -123.4, 21.4, -120))
 add("ivy", "south", R(-42, -123.9, -23.6, -120.9)); add("ivy", "south", R(21.8, -124.1, 41, -121.2))
-add("hex", "south", R(-42.5, -128.6, 41, -123.8)); add("palestone", "south", R(-42.55, -127.7, -42.1, -123.6))
+add("hex", "south", unary_union([R(-42.5, -128.6, 41, -123.8), R(-23.2, -124, 21.4, -123.4)])); add("palestone", "south", R(-42.55, -127.7, -42.1, -123.6))
 add("hex", "south", R(-12.2, -130.4, 11.2, -123.8)); add("hex", "south", R(-9.3, -204, -4.7, -127)); add("hex", "south", R(3.6, -204, 8.3, -127))
 add("ivy", "south", R(-11.9, -201.8, -9.3, -130.4)); add("ivy", "south", R(8.3, -201.8, 10.9, -130.4))      # planted strips with benches, gaps at the two gates
 for y0, y1 in ((-133.3, -131.6), (-161.0, -159.2)): add("concrete", "south", R(-12.2, y0, -9.3, y1)); add("concrete", "south", R(8.3, y0, 11.2, y1))
