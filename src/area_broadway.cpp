@@ -27,24 +27,28 @@ static void banner(float x, float y, float dx) {          // blue campus banner 
     auto& m = W->st; float z = gz(x, y); m.frame({x, y, z}); m.tint = {150, 155, 158}; for (float h : {4.35f, 6.42f}) m.cyl({0, 0, h}, {dx * .82f, 0, h}, .014f, .014f, 5, M_SASH); auto Q = [&](float z0, float z1, Tint t) { m.tint = t; float a = std::min(dx * .1f, dx * .8f), b = std::max(dx * .1f, dx * .8f); m.quad({a, -.004f, z0}, {b, -.004f, z0}, {b, -.004f, z1}, {a, -.004f, z1}, M_FABRIC); m.quad({b, .004f, z0}, {a, .004f, z0}, {a, .004f, z1}, {b, .004f, z1}, M_FABRIC); };
     Q(4.36f, 4.78f, {232, 238, 246}); Q(4.78f, 6.40f, {38, 72, 176}); m.tint = {}; m.frame({0, 0, 0});
 }
+static void drumProto(World& w) {           // galvanised basket of perforated sheet, as at the south-east corner (10, 2184 s)
+    Proto p; p.name = "bw_drum"; p.nlod = 2; p.dist[0] = 30; p.dist[1] = 260; p.radius = .8f; p.collide = true; for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = {176, 182, 186}; m.lathe({{.27f, .04f}, {.285f, .06f}, {.30f, .93f}, {.325f, .95f}, {.325f, .99f}, {.29f, .99f}, {.275f, .55f}}, l ? 10 : 24, {0, 0, 0}, M_SASH); m.tint = {40, 42, 44}; m.lathe({{.28f, .56f}, {0, .60f}}, 10, {0, 0, 0}, M_SASH); m.tint = {128, 134, 138}; if (!l) for (int k = 0; k < 24; k++) { float a = k * PI / 12, c = std::cos(a), s = std::sin(a); m.cyl({.292f * c, .292f * s, .07f}, {.307f * c, .307f * s, .92f}, .010f, .010f, 4, M_SASH, false); } p.lod[l] = m; } w.addProto(std::move(p));
+}
 static void corners(World& w) {
     for (auto& j : J) {
-        const char* far_ = j.go ? "sig_green" : "sig_red"; const char* across = j.go ? "sig_red" : "sig_green"; bool gate = j.s0 == -118.3f; float ys = j.s0 + .9f, yn = j.n1 + 1.3f, xe = kerbE(ys) + .85f, xe2 = kerbE(yn) + .85f, xw = kerbW(ys) - .85f, xw2 = kerbW(yn) - .85f;
+        const char* far_ = j.go ? "sig_green" : "sig_red"; const char* across = j.go ? "sig_red" : "sig_green"; bool gate = j.s0 == -118.3f; const char* bin = gate ? "bw_drum" : "trash_nyc"; float ys = j.s0 + .9f, yn = j.n1 + 1.3f, xe = kerbE(ys) + .85f, xe2 = kerbE(yn) + .85f, xw = kerbW(ys) - .85f, xw2 = kerbW(yn) - .85f;
         // north-east: the tall mast over the northbound lanes, with the lights that face the traffic coming from the south
         lamp("nyc_mast", xe2, yn, TOW); put(far_, xe2, yn, TOS); put("sig_ped", xe2, yn, TOW); put("sig_ped", xe2, yn, TOS); names(j.side, xe2, yn, -1, 1, 4.25f);
         // south-east: post with the long curved arm (measured at 10 s by the gate)
-        lamp("nyc_lamp", xe, ys, TOW); put("sig_ped", xe, ys, TOW); put("sig_ped", xe, ys, TON); put(across, xe, ys, TOW); names(j.side, xe, ys, -1, -1, 4.25f);
+        lamp("nyc_lamp", xe, ys, TOW); put("sig_ped", xe, ys, TOW, {}, -.3f); put("sig_ped", xe, ys, TON, {}, -.3f); if (gate) names(j.side, xe, ys, 1, -1, 3.38f); else { put(across, xe, ys, TOW); names(j.side, xe, ys, -1, -1, 4.25f); }
         // the same two across Broadway, turned round
         lamp("nyc_mast", xw, ys, TOE); put(far_, xw, ys, TON); put("sig_ped", xw, ys, TOE); put("sig_ped", xw, ys, TON); names(j.side, xw, ys, 1, -1, 4.25f);
         lamp("nyc_lamp", xw2, yn, TOE); put("sig_ped", xw2, yn, TOE); put("sig_ped", xw2, yn, TOS); put(across, xw2, yn, TOE); names(j.side, xw2, yn, 1, 1, 4.25f);
         // posts behind the end walls of the median
         float mx = (kerbE(ys) + kerbW(ys)) / 2 + .2f; for (int k = 0; k < 2; k++) { float y = k ? j.n1 + 3.1f : j.s0 - 1.9f; put("street_pole", mx, y, 0, {}, 0, 1.45f); put(far_, mx, y, k ? TOS : TON, {}, -1.9f); }
         // wire baskets
-        put("trash_nyc", kerbE(ys) + .4f, ys - .4f, TOW); if (gate) put("trash_nyc", kerbE(ys) + .55f, -120.5f, .4f); put("trash_nyc", gate ? -124.76f : kerbE(yn) + .8f, gate ? -96.1f : j.n0 - .7f, TOW); put("trash_nyc", kerbW(yn) - .7f, j.n0 - .8f, TOE); put("trash_nyc", kerbW(ys) - .7f, j.s1 + .8f, TOE);
+        put(bin, kerbE(ys) + .42f, ys - .3f, TOW); if (gate) put(bin, kerbE(ys) + .50f, -120.5f, .4f); put("trash_nyc", gate ? -124.76f : kerbE(yn) + .8f, gate ? -96.1f : j.n0 - .7f, TOW); put("trash_nyc", kerbW(yn) - .7f, j.n0 - .8f, TOE); put("trash_nyc", kerbW(ys) - .7f, j.s1 + .8f, TOE);
     }
     // the crossing between the gates of Barnard and Earl Hall
-    { float e = -124.45f, wx = -157.0f; lamp("nyc_lamp", e, 5.2f, TOW); put("sig_green", e, 5.2f, TOS); put("sig_ped", e, 2.9f - .15f, TOW, {}, 0); put("street_pole", e, 2.75f, 0, {}, 0, 1.2f); names(nullptr, e, 5.2f, 0, 1, 4.3f); lamp("nyc_mast", wx, -1.2f, TOE); put("sig_green", wx, -1.2f, TON); put("sig_ped", wx, -1.2f, TOE); names(nullptr, wx, -1.2f, 0, -1, 4.3f); put("trash_nyc", -124.15f, -1.7f, TOW); put("trash_nyc", wx - .1f, 5.0f, TOE); }
-    { auto& m = w.st; float x = kerbE(-88) + .85f, y = -88; m.frame({x, y - .09f, gz(x, y)}); m.tint = {176, 186, 196}; m.box({-.30f, -.012f, 8.35f}, {.46f, .012f, 9.35f}, M_SASH); m.tint = {226, 230, 234}; m.box({-.27f, -.016f, 8.38f}, {.43f, -.010f, 9.32f}, M_SASH); m.tint = {40, 44, 50}; m.box({-.19f, -.019f, 8.98f}, {.35f, -.014f, 9.18f}, M_SASH); m.box({-.13f, -.019f, 8.47f}, {.03f, -.014f, 8.84f}, M_SASH); m.box({.12f, -.019f, 8.47f}, {.28f, -.014f, 8.84f}, M_SASH); m.tint = {}; m.frame({0, 0, 0}); }      // speed limit plate under the arm (2188)
+    { float e = -124.45f, wx = -157.0f; put("nyc_signal", e, 2.9f, TOW); names(nullptr, e, 2.9f, 0, 1, 4.3f); lamp("nyc_mast", wx, -1.2f, TOE); put("sig_green", wx, -1.2f, TON); put("sig_ped", wx, -1.2f, TOE); names(nullptr, wx, -1.2f, 0, -1, 4.3f); put("trash_nyc", -124.15f, -1.7f, TOW); put("trash_nyc", wx - .1f, 5.0f, TOE); }
+    { auto& m = w.st; float x = kerbE(-88) + .85f, y = -88; m.frame({x, y - .09f, gz(x, y)}); m.tint = {176, 186, 196}; m.box({-.30f, -.012f, 8.35f}, {.46f, .012f, 9.35f}, M_SASH); m.tint = {226, 230, 234}; m.box({-.27f, -.016f, 8.38f}, {.43f, -.010f, 9.32f}, M_SASH); m.tint = {40, 44, 50}; m.box({-.17f, -.019f, 9.10f}, {.33f, -.014f, 9.17f}, M_SASH); m.box({-.09f, -.019f, 8.98f}, {.25f, -.014f, 9.05f}, M_SASH);
+      auto seg = [&](float x, float z, float ww, float h) { m.box({x, -.019f, z}, {x + ww, -.014f, z + h}, M_SASH); }; for (int d = 0; d < 2; d++) { float x = d ? .11f : -.17f; for (float z : {8.46f, 8.655f, 8.85f}) seg(x, z, .22f, .055f); seg(d ? x : x + .165f, 8.655f, .055f, .25f); seg(d ? x + .165f : x, 8.46f, .055f, .25f); } m.tint = {}; m.frame({0, 0, 0}); }      // speed limit plate under the arm (2188)
 }
 static void pavement(World& w) {
     // lamp-posts beside Dodge and Lewisohn carry a second, warm lamp over the pavement (2220, 2244)
@@ -54,12 +58,12 @@ static void pavement(World& w) {
     // on the median the arms reach over one side and then the other; some posts carry banners (2256, 2292, 2344)
     int k = 0; for (float y : {-243.f, -215.f, -165.f, -137.f, -70.f, -40.f, -13.f, 30.3f, 90.f, 121.f, 162.f, 189.f, 247.f, 275.f, 327.f, 353.f}) { bool west = k++ % 2; if (y > 30 && y < 31) west = true; float x = (kerbE(y) + kerbW(y)) / 2 + (west ? -.7f : .7f); lamp("nyc_lamp_med", x, y, west ? TOE - PI : TOW + PI); if (y > -80 && y < 130) banner(x, y, west ? -1.f : 1.f); }
     // from the gate north: boxes by the kerb, the letter box behind the subway stair, hydrants and bollards
-    struct { float x, y; Tint t; } box[] = {{-125.02f, -84.75f, {232, 236, 240}}, {-125.05f, -84.15f, {70, 110, 180}}, {-125.06f, -83.55f, {246, 196, 40}}, {-125.07f, -82.95f, {236, 104, 34}}, {-124.72f, -85.35f, {214, 30, 40}}, {-123.35f, -77.2f, {240, 176, 40}}, {-124.95f, -75.6f, {214, 30, 40}}, {-124.95f, -75.0f, {214, 30, 40}}, {-124.85f, -56.9f, {214, 30, 40}}, {-124.85f, -57.5f, {214, 30, 40}}, {-124.55f, 9.2f, {60, 150, 90}}, {-124.55f, 9.8f, {50, 90, 170}},
+    struct { float x, y; Tint t; } box[] = {{-125.02f, -84.75f, {232, 236, 240}}, {-125.05f, -84.15f, {70, 110, 180}}, {-125.06f, -83.55f, {246, 196, 40}}, {-125.07f, -82.95f, {236, 104, 34}}, {-124.72f, -85.35f, {214, 30, 40}}, {-122.95f, -76.7f, {240, 176, 40}}, {-125.05f, -76.55f, {222, 34, 40}}, {-125.05f, -75.95f, {222, 34, 40}}, {-124.85f, -56.9f, {214, 30, 40}}, {-124.85f, -57.5f, {214, 30, 40}}, {-124.5f, 5.3f, {50, 130, 84}}, {-124.5f, 10.6f, {50, 96, 170}}, {-124.5f, 11.2f, {90, 130, 180}},
         {-157.1f, -91.2f, {214, 30, 40}}, {-157.1f, -90.6f, {232, 236, 240}}, {-157.1f, -122.2f, {246, 196, 40}}, {-157.1f, -122.8f, {214, 30, 40}}, {-157.1f, -123.4f, {50, 90, 170}}, {-124.2f, 152.6f, {214, 30, 40}}, {-124.2f, 153.2f, {232, 236, 240}}, {-124.7f, -178.6f, {246, 196, 40}}};
-    for (auto& b : box) put("newsbox", b.x, b.y, b.x < -140 ? TOW : TOE, b.t); put("mailbox", -124.75f, -76.75f, TOE);
+    for (auto& b : box) put("newsbox", b.x, b.y, b.x < -140 ? TOW : TOE, b.t); put("mailbox", -124.95f, -77.3f, TOE);
     for (int i = 0; i < 3; i++) put("bollard", -124.95f, -20.8f + i * .75f);
     put("bus_pole", kerbE(-121) + .5f, -121.6f, 0); put("bus_pole", kerbE(194) + .5f, 200.8f, 0); put("bus_pole", kerbW(176) - .5f, 169.0f, PI); put("bus_pole", kerbW(-143) - .5f, -142.8f, PI);
-    put("halal_cart", -158.4f, -86.9f, TOW); put("halal_cart", -123.7f, 156.5f, TOE);
+    put("halal_cart", -158.4f, -86.9f, TOW); put("halal_cart", -123.7f, 156.5f, TOE); for (float y : {36.4f, 25.f, 62.f}) put("parking_sign", kerbW(y) - .42f, y, 0);
 }
 static void vehicles() {
     static const Tint C[] = {{225, 226, 228}, {28, 30, 33}, {150, 153, 157}, {92, 96, 101}, {40, 58, 92}, {110, 24, 26}, {205, 203, 196}, {62, 66, 70}, {20, 21, 22}, {130, 136, 140}, {44, 62, 54}, {238, 238, 238}}; Rng g(1161); const Tint WH{255, 255, 255};
@@ -87,12 +91,12 @@ static void grating(float x0, float y0, float x1, float y1, bool rim) {         
 }
 static void inGround() {
     Rng g(77); const Tint IR{74, 74, 78}, DK{150, 150, 156}, LT{255, 252, 246};
-    cover(-120.84f, 1.83f, .40f, {104, 88, 84}); cover(-122.0f, -16.2f, .42f, {92, 82, 80}); cover(-121.9f, -101.0f, .38f, IR);
+    cover(-120.84f, 1.83f, .40f, {104, 88, 84}); cover(-122.0f, -16.2f, .42f, {92, 82, 80}); 
     for (float y : {-248.f, -222.f, -168.f, -146.f, -104.5f, -76.f, -52.f, -31.f, 12.f, 33.f, 61.f, 84.f, 111.f, 141.f, 166.f, 188.f, 215.f, 244.f, 271.f, 300.f, 332.f, 356.f}) for (int s = 0; s < 2; s++) if (g.f() < .8f) cover((s ? -132.8f : -149.4f) + g.range(-1.3f, 1.3f), y + g.range(-4, 4), g.f() < .3f ? .52f : .38f, IR);
     // repairs: the filled trench across 116th Street (10 s), a square by the kerb at Lewisohn (2256), long narrow strips where mains were opened
     decal(-133.8f, -111.0f, -129.9f, -108.6f, M_ASPHALT, {112, 112, 118}, .006f); decal(-139.5f, -108.2f, -127.f, -107.3f, M_ASPHALT, {132, 132, 138}, .006f); decal(-128.9f, -20.4f, -127.0f, -18.2f, M_ASPHALT, DK, .006f);
     for (int k = 0; k < 34; k++) { float y = -275 + 19.6f * k + g.range(-5, 5), x = (k & 1 ? -132.6f : -150.f) + g.range(-3.2f, 3.2f), wd = g.f() < .4f ? 1.f : g.range(1.3f, 2.6f), len = wd < 1.1f ? g.range(7, 16) : g.range(1.6f, 4.5f); Tint t = g.f() < .7f ? Tint{uint8_t(130 + g.i(50)), uint8_t(130 + g.i(50)), uint8_t(140 + g.i(46))} : LT; bool cross = false; for (auto& j : J) for (float c : {j.s0, j.n0}) cross |= y < c + 6.5f && y + len > c - 4; if (cross || (y < 5 && y + len > -9)) continue; decal(x - wd / 2, y, x + wd / 2, y + len, M_ASPHALT, t, .006f); }
-    for (float y : {-250.f, -160.f, -98.6f, -22.f, 40.f, 128.f, 196.f, 286.f}) for (int s = 0; s < 2; s++) { float x = s ? kerbE(y) : kerbW(y); grating(s ? x - .52f : x + .04f, y - .38f, s ? x - .04f : x + .52f, y + .38f, false); }       // storm drains at the kerb
+    for (float y : {-250.f, -160.f, -22.f, 40.f, 128.f, 196.f, 286.f}) for (int s = 0; s < 2; s++) { float x = s ? kerbE(y) : kerbW(y); grating(s ? x - .52f : x + .04f, y - .38f, s ? x - .04f : x + .52f, y + .38f, false); }       // storm drains at the kerb
     // areaway gratings along Lewisohn and Dodge (2226, 2236, 2244), vents of the subway in the median south of 116th Street
     for (float y : {-53.4f, -45.6f, -38.4f, -31.8f, -25.0f}) grating(-118.95f, y - 1.25f, -117.75f, y + 1.25f, true);
     for (int k = 0; k < 5; k++) grating(-143.2f, -141.8f + k * 4.9f, -139.9f, -137.5f + k * 4.9f, true);
@@ -107,16 +111,19 @@ static void ledge(vec2 a, vec2 b, float wd, float h, Tint t, Mat mat) {      // 
     vec3 A{a.x, a.y, za}, B{b.x, b.y, zb}, U{0, 0, h}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) W->colTri.push_back(q);
 }
 static void endWall(const std::vector<vec2>& p, float h) {         // painted concrete, 30 cm thick, ends battered down
-    auto& m = W->st; m.frame({0, 0, 0}); const Tint t{150, 156, 146}; const float th = .30f; std::vector<float> at{0}; for (size_t i = 1; i < p.size(); i++) at.push_back(at.back() + length(p[i] - p[i - 1])); float L = at.back(); std::vector<std::pair<vec2, float>> q; auto P = [&](float s) { size_t i = 1; while (i + 1 < p.size() && at[i] < s) i++; return p[i - 1] + (p[i] - p[i - 1]) * ((s - at[i - 1]) / (at[i] - at[i - 1])); };
+    auto& m = W->st; m.frame({0, 0, 0}); const Tint t{226, 234, 214}; const float th = .30f; std::vector<float> at{0}; for (size_t i = 1; i < p.size(); i++) at.push_back(at.back() + length(p[i] - p[i - 1])); float L = at.back(); std::vector<std::pair<vec2, float>> q; auto P = [&](float s) { size_t i = 1; while (i + 1 < p.size() && at[i] < s) i++; return p[i - 1] + (p[i] - p[i - 1]) * ((s - at[i - 1]) / (at[i] - at[i - 1])); };
     std::vector<float> S{0, .22f}; for (float a : at) if (a > .3f && a < L - .3f) S.push_back(a); S.push_back(L - .22f); S.push_back(L); std::vector<vec3> o0, i0, o1, i1; for (size_t k = 0; k < S.size(); k++) { vec2 c = P(S[k]), d = normalize(P(std::min(L, S[k] + .2f)) - P(std::max(0.f, S[k] - .2f))), n{-d.y, d.x}; float z = gz(c.x, c.y), top = k == 0 || k + 1 == S.size() ? .12f : h; vec2 a = c - n * (th / 2), b = c + n * (th / 2); o0.push_back({a.x, a.y, z - .3f}); i0.push_back({b.x, b.y, z - .3f}); o1.push_back({a.x, a.y, z + top}); i1.push_back({b.x, b.y, z + top}); }
     m.tint = t; for (size_t k = 0; k + 1 < S.size(); k++) { m.quad(o0[k], o0[k + 1], o1[k + 1], o1[k], M_CONCRETE); m.quad(i0[k + 1], i0[k], i1[k], i1[k + 1], M_CONCRETE); m.quad(o1[k], o1[k + 1], i1[k + 1], i1[k], M_CONCRETE); for (vec3 v : {o0[k], o0[k + 1], o1[k + 1], o0[k], o1[k + 1], o1[k]}) W->colTri.push_back(v); } size_t e = S.size() - 1; m.quad(i0[0], o0[0], o1[0], i1[0], M_CONCRETE); m.quad(o0[e], i0[e], i1[e], o1[e], M_CONCRETE); m.tint = {};
 }
 static void medianStone(World& w) {
-    auto T = medianBed(w); float a0 = 0, b0 = 0, y0 = 0; bool on = false; const Tint RO{206, 176, 158}; const float st = 2.f, in = .30f, wd = .58f, h = .34f; float lo, hi;
+    auto T = medianBed(w); float a0 = 0, b0 = 0, y0 = 0; bool on = false; const Tint RO{222, 204, 194}; const float st = 2.f, in = .30f, wd = .58f, h = .34f; float lo, hi;
     for (float y = Y0; y < Y1; y += st) { bool now = medianAt(T, y, lo, hi); lo += in; hi -= in; if (now && on) { ledge({b0, y0}, {hi, y}, wd, h, RO, M_LIMESTONE); ledge({lo, y}, {a0, y0}, wd, h, RO, M_LIMESTONE); } a0 = lo; b0 = hi; y0 = y; on = now; }
-    // end walls: one across the tip in front of the crossing, one where the bed begins behind it
-    auto tip = [&](float y, float bow, float r) { float c = (kerbE(y) + kerbW(y)) / 2 + .2f; std::vector<vec2> p; for (int k = -4; k <= 4; k++) { float u = k / 4.f; p.push_back({c + u * 2.55f, y + bow * (1 - u * u)}); } endWall(p, r); };
-    for (auto& j : J) { tip(j.s1 + .75f, j.s0 == -118.3f ? .1f : .7f, .62f); tip(j.n0 - .25f, -.9f, .62f); tip(j.s0 - .9f, 0, .66f); tip(j.n1 + 1.9f, 0, .66f); }
+    // end walls: one across the tip in front of the crossing, following the rounded kerb of the survey, one where the bed begins behind it
+    std::vector<SurfTri> N; for (const char* n : {"sidewalk", "brick", "parkgrass", "ivy"}) { auto it = w.ground.find(n); if (it != w.ground.end()) for (auto& t : it->second) if (std::min({t.a.x, t.b.x, t.c.x}) > -148 && std::max({t.a.x, t.b.x, t.c.x}) < -133) N.push_back(t); }
+    auto nose = [&](float x, float y, float dir) { float best = 1e9f; for (auto& t : N) { const vec3 v[3] = {t.a, t.b, t.c}; if (std::fabs(t.a.y - y) > 14) continue; for (int k = 0; k < 3; k++) { vec3 a = v[k], b = v[(k + 1) % 3]; if ((a.x > x) == (b.x > x)) continue; float q = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x); if ((q - y) * dir > -7) best = std::min(best, (q - y) * dir); } } return best > 1e8f ? 1e9f : y + dir * best; };
+    auto across = [&](float y) { float c = (kerbE(y) + kerbW(y)) / 2 + .2f; endWall({{c - 2.6f, y}, {c + 2.6f, y}}, .66f); };
+    auto tip = [&](float y, float dir) { float c = (kerbE(y) + kerbW(y)) / 2 + .2f; std::vector<vec2> p; for (int k = -5; k <= 5; k++) { float x = c + k * .49f, q = nose(x, y, dir); if (q < 1e8f) p.push_back({x, q + dir * .42f}); } if (p.size() > 6) endWall(p, .62f); };
+    for (auto& j : J) { tip(j.s1, -1); tip(j.n0, 1); across(j.s0 - .9f); across(j.n1 + 1.9f); for (float y : {(j.s0 + j.s1) / 2, (j.n0 + j.n1) / 2}) for (float s : {-1.f, 1.f}) { float lo, hi; if (medianAt(N, y, lo, hi) && hi - lo < 9) decal(s < 0 ? lo + .06f : hi - .66f, y - 1.f, s < 0 ? lo + .66f : hi - .06f, y + 1.f, M_PAINT, {168, 62, 58}, .008f); } }      // red warning strips at the ramps
     for (float s : {-1.f, 1.f}) { float c = -140.55f, x = c + s * 2.9f; endWall({{x, -7.7f}, {x, -1.2f}}, .62f); endWall({{x, 4.1f}, {x, 7.6f}}, .62f); for (float y : {-5.6f, -3.4f}) put("campus_bench", c + s * 2.15f, y, s > 0 ? TOW : TOE); } endWall({{-143.2f, -7.7f}, {-137.9f, -7.7f}}, .62f); endWall({{-143.2f, 7.6f}, {-137.9f, 7.6f}}, .62f);
     for (auto& j : J) for (float y : {j.s0 - 2.4f, j.n1 + 3.4f}) { float c = (kerbE(y) + kerbW(y)) / 2 + .2f; if (j.s0 != -118.3f || y > -100) for (float s : {-1.f, 1.f}) put("campus_bench", c + s * 1.1f, y, y < j.n0 ? TOS : TON); }
 }
@@ -131,5 +138,5 @@ void broadwayPlants(World& w) {
     for (auto& t : w.trees) if (t.p.x > -127 && t.p.x < -121.5f && t.p.y > -56 && t.p.y < 12) for (int k = 0; k < 9; k++) { vec2 q{t.p.x + g.range(-.5f, .5f), t.p.y + (k - 4) * .36f}; if (k == 4) q.x += .5f; float sd = g.f(), s = g.range(.26f, .36f); vec3 p{q.x, q.y, w.groundZ(q.x, q.y) - .03f}; w.put("bush", p, sd * 6, 0, 0, {230, 230, 230}, s, sd); w.put("bush_core", p, sd * 6, 0, 0, {}, s, sd); }
     fprintf(stderr, "broadway: %d shrubs in the median\n", c);
 }
-static void build(World& w) { W = &w; size_t n0 = w.st.i.size(); corners(w); pavement(w); vehicles(); inGround(); medianStone(w); w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "broadway: %zu static triangles\n", (w.st.i.size() - n0) / 3); }
+static void build(World& w) { W = &w; size_t n0 = w.st.i.size(); drumProto(w); corners(w); pavement(w); vehicles(); inGround(); medianStone(w); w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "broadway: %zu static triangles\n", (w.st.i.size() - n0) / 3); }
 static Own reg({}, build, 1);
