@@ -71,13 +71,14 @@ stairg = U(stairs)
 struct_ = U(P(s["rings"]) for s in R["structures"] if s["name"] == "123rd St shelter")
 paths = {}
 for q in R["paths"]: paths.setdefault(q["mat"], []).append(P(q["rings"]))
-paths = {k: U(v) for k, v in paths.items()}; cherry = P(R["paths"][5]["rings"])
+paths = {k: U(v) for k, v in paths.items()}; cherry = P(R["paths"][5]["rings"]); cherry = cherry.buffer(-1.1, quad_segs=6).buffer(1.1, quad_segs=6).union(cherry.buffer(.9, quad_segs=6).buffer(-.9, quad_segs=6)).simplify(.03)
 ballast = U(Polygon(r[0], r[1:]).buffer(0) for r in R["rail"]["ballast"])
 tennis = U(Polygon(f["p"]).buffer(0) for f in R["fences"] if f["kind"] == "chainlink" and f["p"][0] == f["p"][-1])
 ten = U(Polygon(c["p"]).buffer(0) for c in R["courts"] if c["kind"] == "tennis"); oth = [c for c in R["courts"] if c["kind"] != "tennis"]
 yardc = U(Polygon(c["p"]).buffer(0) for c in oth).buffer(6, join_style=2).buffer(-4.5, join_style=2)
 skate = P(R["skatepark"]["rings"]); play = U(P(q["rings"]) for q in R["playgrounds"] if q["name"] != "Sakura Park Playground")
 rip = U(Polygon(r[0], r[1:]).buffer(0) for r in R["shore"]["riprap"]); shore = LineString(R["shore"]["line"][0])
+rip = U([rip.difference(cherry.buffer(2.7)), rip.intersection(shore.buffer(3.2)).difference(cherry.buffer(.5))])      # a grass strip separates the walk from the stones (2024 photos)
 woods, lawns = U(P(q["rings"]) for q in R["woods"]), U(P(q["rings"]) for q in R["lawns"])
 rocks = U(P(q["rings"]) for q in R["rocks"])
 
@@ -201,8 +202,13 @@ for g, yel in ((sb, 1), (nb, -1), (ramp, 0)):
                 while s + 3 < l.length: hw.append(substring(l, s, s + 3).buffer(.055, cap_style=2)); s += 12.2
             else: (hy if (k == "Rr" and yel == 1) or (k == "L" and yel == -1) else hw).append(l.buffer(.055, cap_style=2))
 hw, hy = U(hw).intersection(hwy), U(hy).intersection(hwy)
-stop = []                                                    # stop bars before the crossings
-white = U([U(white).difference(xz), U(bars), hatchp.intersection(box(X0, 214, X1, Y1))]).intersection(road.buffer(-.15)).difference(U(yellow))
+stop = []                                                    # stop bars before the crossings, on the lane beside the island only
+for y, s in ((-424.2, 1), (-489.6, -1), (-336.2, 1), (-368, -1), (-255.4, 1), (-283.6, -1), (-178, 1), (-202, -1), (-87.4, 1), (-121.6, -1), (153.2, 1), (130.2, -1)):
+    r = rows(y, solid)
+    if not r: continue
+    a, b = r[0]; m = (a + b) / 2; J = isl.intersection(LineString([(a, y), (b, y)])); jb = [q.bounds for q in getattr(J, "geoms", [J]) if not q.is_empty]; m0, m1 = (min(q[0] for q in jb), max(q[2] for q in jb)) if jb else (m, m)
+    stop.append(box((a + 2.45 + m0 - .3) / 2, y - .16, m0 - .3, y + .16) if s > 0 else box(m1 + .3, y - .16, (b - 2.45 + m1 + .3) / 2, y + .16))
+white = U([U(white).difference(xz), U(bars), U(stop), hatchp.intersection(box(X0, 214, X1, Y1))]).intersection(road.buffer(-.15)).difference(U(yellow))
 yellow = U([U(yellow).difference(xz), hatchp.intersection(box(X0, Y0, X1, 214))]).intersection(road.buffer(-.1)).difference(white)
 
 # courts lines
@@ -236,7 +242,7 @@ cl = U(cl)
 # ------------------------------------------------------------------ stack: first claims win
 hexw = U([hexp, *walks["hex"]]); conc = U([paths["concrete"], *walks["concrete"]]); asp = U([paths["asphalt"], *walks["asphalt"]])
 kerb = road.buffer(.18, join_style=2).difference(allroad); hk = hwy.buffer(.16, join_style=2).difference(hwy)
-kerbh = hk.intersection(U([sb.buffer(.3)])).difference(sb.buffer(.01)).intersection(box(-535, -700, X1, 700)).intersection(U(LineString([(max(q.bounds[2] for q in polys(sb.intersection(box(X0, y, -480, y + 4)))) , y + 2)] * 2).buffer(2.6) for y in range(-700, 700, 4)))
+kerbh = hk.intersection(U([sb.buffer(.3)])).intersection(U(box(e - .12, y, e + .5, y + 1) for y in range(-700, 700) for e in [max([q.bounds[2] for q in polys(sb.intersection(box(X0, y + .4, -480, y + .6)))] or [-999])]))
 STACK = [("", U([wallg, stairg, struct_])), ("paint", white), ("rp_yellow", yellow), ("road", road), ("curb", U([kerb])), ("rp_isl", isl), ("rp_conc", islp),
          ("rp_hwpaint", hw), ("rp_yellow", hy), ("rp_hwy", hwy), ("rp_hkerb", kerbh), ("rp_ballast", ballast),
          ("rp_slab", slab), ("rp_cherry", cherry), ("rp_granite", paths["granite"]), ("rp_hex", hexw), ("rp_path", asp), ("rp_conc", conc), ("rp_gravel", paths["gravel"]),
