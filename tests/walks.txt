@@ -1,8 +1,10 @@
 # name  x y yawDeg seconds run [expected metres walked]
 gate_to_plaza        -126 -104.7 0 60 0 113.8
 walk_to_plaza        6 -92.5 90 22 0
-plaza_to_low_steps   12 -66 90 32 0
-low_steps_to_doors   0.5 -44 90 12 0
+plaza_to_low_steps   12 -66 90 32 0 38.2
+low_steps_to_doors   0.5 -44 90 12 0 16.4
+up_between_the_rails -1.1 -46 90 14 0 18.4
+stopped_by_alma      -.15 -62 90 16 0 7.6
 walk_to_south_lawn   -.5 -112 270 30 0 56.8
 into_dodge_wall      -80 -92 90 8 0 2.4
 butler_entry         -.5 -185 270 25 0
