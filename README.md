@@ -1,112 +1,31 @@
-# Morningside
+# Paused helpers and where to pick them up
 
-A walkable recreation of Columbia University's Morningside Heights campus and the Manhattan blocks around it, running on a renderer and engine written from scratch in C++17.
+Each parent of this commit is one helper's branch. `git fetch origin claude/vigilant-cori-keo2c1`, then `git branch <name> <hash>`. notes/<id>.md says what is done, what is good to merge and what comes next.
 
-Everything is placed from survey data: building shells and heights, street edges, trees, hydrants, bus stops and shop names come from public datasets. The campus buildings are then rebuilt in detail over those shells from photographs and a 2021 walking-tour video.
-
-## Build and run
-
-You need CMake 3.16 or newer, a C++17 compiler and a GPU with OpenGL 4.1. GLFW is used if installed and downloaded otherwise.
-
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
-```
-
-```bash
-./build/morningside
-```
-
-Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slower GPUs) as needed. The first seconds are spent compressing textures.
-
-## Controls
-
-| Key | Action |
-| --- | --- |
-| W A S D, mouse | Walk and look (click the window to capture the mouse, Esc to release) |
-| Shift, Space | Run, jump |
-| Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
-| 1 to 6 | Overcast December, winter afternoon, clear midday, dusk with lamps lit, June afternoon, blue hour after the overcast |
-| F, then E and Q | Fly, up and down |
-| T | Put on or take off the winter covers: white blankets on the lawns, film and burlap round the hedges (on by default in the overcast light) |
-| + and - | Render scale |
-| [ and ] | Exposure |
-| R, H | Toggle screen-space reflections, toggle help |
-
-## Renderer
-
-- Deferred physically based shading (GGX with energy-aware environment response) in linear light, with scanned albedo, normal, roughness and height maps.
-- Displacement: each masonry and paving material has a height map that is ray-marched per pixel (parallax occlusion mapping) with self-shadowing and height-based occlusion. Mortar joints, paver gaps and bark have real parallax; silhouettes stay on the base mesh.
-- Lawns of single blades (`src/grass.cpp`, `shaders/grass.vert`): half-metre patches of up to 7,500 blades, each a bent strip built in the vertex shader. With distance fewer and wider blades are drawn, ranked so that none pops in or out, and beyond about 30 m the turf's surface alone goes on; `shaders/lawn.glsl` decides colour, straw and wear for both. `GRASS=0` leaves the blades out, to compare the two.
-- Sun shadows from four cascades with variable penumbra plus screen-space contact shadows; ground-truth ambient occlusion; screen-space reflections.
-- Sky (`src/sky.cpp`) from a multiple-scattering atmosphere with cloud layers marched through procedural density (broken stratocumulus fitted to the video, cumulus, veils of cirrus), computed offline per preset into a 4096 x 1024 panorama of about 1 MB.
-- Bounce light from two baked volumes of light probes, path-traced on the CPU by the same program (`--bake`).
-- Brick paving laid brick by brick (`src/paving.cpp`, `shaders/paving.glsl`): the shader works out which brick of the bond a point belongs to and fetches it from a random brick of one scanned sheet, so herringbone, running bond and kerb courses share a texture and never repeat. A half-metre map holds the direction of each walk and its nearest edges.
-- Windows: rooms behind the glass by interior mapping; what the panes mirror comes from a height and colour map of the whole site (`src/mirror.cpp`, `shaders/mirror.frag`), so a window shows the building and trees across the way, and the sky between them.
-- Occlusion culling in software (`src/occlude.cpp`), levels of detail and instancing for everything that repeats.
-- Temporal anti-aliasing, then a camera fitted to the film of the walk (below).
-
-### The camera
-
-`shaders/post.frag` turns light into the picture; its numbers live in `kPresets`, `struct Lens` and `glareWeights` in `src/render.cpp`. They come from `tools/light_fit.py`, which compares distributions of colour (by hour, distance and material) in about 90 frames of the film with the same views rendered.
-
-| | overcast | evening | golden, clear, summer | dusk |
-|---|---|---|---|---|
-| exposure, stops | -.55 | -.68 | -.45, -.36, -.50 | -.85 |
-| white balance R G B | .96 1 1.16 | .945 1 1.24 | 1 1 1 | 1 1 1 |
-| saturation | .82 | .82 | 1 | .82 |
-| shoulder | 3.5e-4 | 3.5e-4 | 5e-5 | 3.5e-4 |
-| vignette | .45 | .45 | .28 | .45 |
-| bright blues fade to white by | .35 | .35 | .15 | .35 |
-
-- Curve per channel, in AgX's gamut: with y = (x / .18)^1.02, the output is y (1 + shoulder y^3) / (y + 1.45). The film's curve is the same at every hour. It shows no sunshine, so the sunny presets have a longer shoulder by eye.
-- Exposure follows the logarithmic mean of the picture, weighted to the centre. The evening's white balance comes in over the first third of its way.
-- Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
-- Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
-- `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade` and `GLARE=a,b,c` in the environment try other numbers without a build.
-
-## World
-
-- `src/b_<name>.cpp`: one file per building (Low, Butler, St Paul's Chapel, Kent, Philosophy, Hamilton, Pupin, Barnard Hall and so on), each fitted to the walking-tour video, lidar and photographs. `src/campus.h` explains how a file takes over a building from the generic model.
-- `src/area_*.cpp` and `tools/campus_layout.py`: the grounds, that is levels, paving, steps, lawns, walls, planting.
-- `src/campus.cpp`: the campus buildings that have no file of their own yet.
-- `src/street.cpp`: the neighbouring blocks with real openings, cornices and storefronts, Riverside Church, Grant's Tomb.
-- `src/props.cpp`: lamps, benches, statues, gates, chains, street furniture, parked cars, roof plant.
-- `src/trees.cpp`: procedural trees by species with bare winter and leafed summer crowns.
-- `tools/blender/`: scripts that model the sculpture, column capitals, lettering, street furniture and vehicles in Blender and export them to `assets/models`.
-
-## Checks
-
-```bash
-./build/morningside --walk tests/walks.txt
-```
-
-walks scripted routes without a window and reports where each one ends.
-
-```bash
-./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24
-```
-
-renders still views. `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
-
-`src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
-
-### Comparing with the video
-
-`tools/video_match.py` finds where a video frame was taken from by matching it with the engine's own render, then measures the difference:
-
-- `solve` refines a guessed camera; `rank` scores frames by colour and structure and draws them side by side; `colour` compares each material's colour; `size` measures the height of an object in metres.
-
-`tools/light_fit.py` does the same for the camera: `frames` renders the solved frames, `table` compares them with the film, `fit` finds the numbers.
-
-They need the video's frames and `video_match.py` the EfficientLoFTR weights, neither of which is in this repository.
-
-## Sources
-
-- Building shells: NYC 3D Building Model and building footprints (NYC Open Data). Street trees: NYC Parks. Terrain: NYC lidar elevation.
-- Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
-- Aerial used for layout only: New York State orthoimagery.
-- Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_ground.py` does the same for paving, bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
-- Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
-- Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
-
-The names and marks of Columbia University and of the businesses shown belong to their owners. This is an unofficial recreation.
+| branch | hash | last commit |
+|---|---|---|
+| gi | f9025758d273 | Merge commit '27ab217' into gi |
+| worktree-agent-a02f4b2ac68d92adf | 8565453f3f54 | PAUSED: brick relief and joints refitted to 4K flats, half done (albedo, red and painted brick still off) |
+| worktree-agent-a0587d1262d757e37 | efdf5660d8d2 | PAUSED: merge of origin/main (1814cd0) into the pale stone branch, conflicts settled by hand, shaders link in GLSL ES 3.0; not yet built or walk-tested |
+| worktree-agent-a0bfdba890d5ebb32 | f4d7d22082e0 | Fayerweather after the 4K film: pale trim stone, stained hoods and crowns, stair bays, attic wreaths, avenue side after the October frames; skylight with its wavy sheet |
+| worktree-agent-a2c7b5ea3477d2b4e | 9def982af126 | Merge origin/main into the small plants branch |
+| worktree-agent-a2c805cd46950d94d | ebf7e7bbd56b | PAUSED: Pupin walls moved onto the masonry kit; colours and small faults still open |
+| worktree-agent-a2d57a06d48bf86c0 | ced548f30361 | Merge origin/main into the statues branch |
+| worktree-agent-a3b7f88ae307fb35d | 66f2f3a02697 | Merge origin/main |
+| worktree-agent-a3d960e7f8a8ede3b | fe019e51e87a | PAUSED: tables, new places for Pupin plaza and the engineering walk typed in, not built; the other areas still to be moved |
+| worktree-agent-a4fee554b9c4a0d1a | c4fa344a29c2 | Schapiro: brick planter with step lights and camera post at the south-west corner, beds up to the walls, lobby a little brighter |
+| worktree-agent-a56a5d1cf919fb7a4 | b7f6973073d3 | Merge origin/main into the Butler branch: lamps by the terrace as measured there, world cooked again |
+| worktree-agent-a5752e68752e8706b | 2898f8bd75c5 | PAUSED: brick and unit paving, code complete, only the flicker check, last pictures and report are open |
+| worktree-agent-a5a7fd7eae456067e | 19f2e49fcff1 | North plaza: Schapiro bed in two steps, terrace rail, round bench, planters and tables measured in the film |
+| worktree-agent-a5cecfbed6d9a3b19 | ba2f0f30dc18 | PAUSED: benches: first draft of tools/blender/benches.py (15 kinds), never run to the end; no model exported, nothing placed |
+| worktree-agent-a71d6c6084a7b4be1 | 2a785622b78b | St Paul's: glazed roll tiles on every roof, drum rings, apse glass and attic, memorials, north gate, tan walk north of the chapel |
+| worktree-agent-a9e4e60d525aee707 | 3d20ee25cd87 | Uris Hall rebuilt: front of 1986, wings, tower with folded bays and egg-crate screens, glazed north storey, reading room (first build) |
+| worktree-agent-aa5636a3fb3c10fcb | b3707172375b | Merge origin/main; own glass coats 13 and 16, poster sheets and inscriptions from main |
+| worktree-agent-aa6c62d1c9f004472 | ee68a285ad5e | PAUSED: Northwest Corner Building rebuilt on measured planes; compiles, never rendered or walk-tested yet |
+| worktree-agent-ab50b650a88b29f02 | b2c7614e6b46 | PAUSED: railings, iron square-bar rails, chapel arch, pipe rails of Furnald, Pulitzer, Schermerhorn, Buell, Avery |
+| worktree-agent-ab7e04f6c18c6f8d2 | e525132a884d | Merge main (masonry, Kent terrace, Lewisohn) into the glass branch |
+| worktree-agent-abf2d63e7d6227ebd | 27ab217aba5d | Pale copper of Dodge has its own value: 255 is every tinted instance, so the gutters of other halls had been washed too |
+| worktree-agent-ad8c2b06a2be114b3 | 26799858fd9d | Chapel and Avery: stoop with gratings, ledge, slatted tubs, one lawn before Philosophy |
+| worktree-agent-ae980815f71cc2e63 | 8d9986dd01bb | PAUSED: south campus grounds, layout and kerbs of both lawn walks, half done |
+| worktree-agent-aec8cbed0a70f8ada | 43cfdaa708b7 | Computer Science: colours set against the film, floors closed at the bow, light wells kept open, lids found again |
+| worktree-agent-af87b543d1ea4b22e | e7193f0fab13 | Merge origin/main (Kent terrace, Fairchild, masonry); its bands laid as stones, doubled drains by Philosophy Hall removed; world cooked, lids found again |

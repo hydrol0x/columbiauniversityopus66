@@ -1,0 +1,7 @@
+d_lew overcast -84.0 -39.2 53.0 180 -4 34
+d_sch overcast 86.78 57.0 56.0 90 2 26
+d_bar overcast -150 62 58 180 0 50
+d_low overcast 0 -78 70 90 -6 24
+d_but overcast 0 -160 66 -90 0 50
+d_stp overcast 40 -0.3 57 0 0 40
+d_fay overcast 84 50.5 50 0 2 40

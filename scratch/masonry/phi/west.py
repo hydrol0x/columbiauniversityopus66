@@ -1,0 +1,6 @@
+exec(open('/tmp/claude-0/s/948675706019/scratchpad/masonry/phi/niche.py').read().split('F={')[0])
+print(P['924'])
+def w(uv,d): C,D=ray('924',uv); t=(100.05+d-C[0])/D[0]; q=C+D*t; return round(-(q[1]+39.725),3),round(q[2],3)
+G=lambda x,y:(1470-310+x*.5,1180-232.5+y*.5)
+for n,p,d in [('outer L',G(400,430),-.1),('inner L',G(455,430),0),('inner R',G(715,430),0),('outer R',G(795,430),-.1)]: print(n,w(p,d))
+for d in (0,.3,.5,.8,1.2): print(d,'frame R 650',w(G(650,600),d),'leaf mid 590?',w(G(590,700),d),'band1',w(G(600,285),d),w(G(600,335),d),'band2',w(G(600,590),d),w(G(600,622),d),'foot',w(G(560,915),d))

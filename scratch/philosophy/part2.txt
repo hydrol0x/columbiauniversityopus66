@@ -1,0 +1,102 @@
+// ---- the walls ---------------------------------------------------------------------------------------------------------
+struct Side { vec3 o; float yaw, half; bool lng; int k; float foot; };    // k: 0 south, 1 east, 2 north, 3 west; x runs left to right as seen from outside, from the middle of the wall
+struct Ctx { World& w; const Side& s; MeshBuilder& b; void in(Tint t = {}) { b.frame({s.o.x, s.o.y, 0}, s.yaw); b.tint = t; } vec3 at(float x, float y, float z) const { float c = std::cos(s.yaw), q = std::sin(s.yaw); return {s.o.x + x * c - y * q, s.o.y + x * q + y * c, z}; }
+    void put(const char* n, float x, float y, float z, float hw = 0, float hh = 0, Tint t = {}, float seed = -1, float sc = 1) { w.put(n, at(x, y, z), s.yaw, hw, hh, t, sc, seed); }
+    void slab(float x0, float x1, float out, float z0, float z1, Mat m, int skip = 8) { b.box({x0, -out, z0}, {x1, .02f, z1}, m, skip); } };
+void sweep(World& w, const Path& p, const std::vector<Prof>& pr, Mat m, Tint t, float ashlar = 0) { size_t v0 = w.st.v.size(); w.st.frame({0, 0, 0}); w.st.tint = t; w.st.sweep(p.p, p.closed, pr, 0, m); w.st.tint = {}; if (ashlar > 0) jointed(w.st, v0, ashlar, pr[0].z); }
+void mould(MeshBuilder& b, float x0, float x1, const std::vector<Prof>& pr, Mat m) { for (size_t k = 0; k + 1 < pr.size(); k++) b.quad({x0, -pr[k].o, pr[k].z}, {x1, -pr[k].o, pr[k].z}, {x1, -pr[k + 1].o, pr[k + 1].z}, {x0, -pr[k + 1].o, pr[k + 1].z}, m); }
+// what is behind a pane follows from the seed (see shadeGlass in facade.glsl): look for one that gives the room, blind or light seen in the film
+enum View { DARK, HALF, FULL, LIT, LITHALF };
+float seedFor(View v, int k) {
+    auto h = [](float p) { p = p * .1031f - std::floor(p * .1031f); p *= p + 33.33f; p *= p + p; return p - std::floor(p); }; float s = .07f + .0173f * k; s -= std::floor(s);
+    for (int i = 0; i < 80000; i++, s += .013171f) { s -= std::floor(s); float q = s * 911 + 1, b = h(q * 2.17f), r = h(q * 1.93f), c = h(q * 6.31f), warm = h(q * 13.7f); bool lit = r > .96f, dark = r < .4f, none = b > .58f && b < .88f, half = b > .15f && b < .54f && c > .35f, full = b < .13f;
+        if ((v == DARK && dark && none) || (v == HALF && dark && half) || (v == FULL && dark && full) || (v == LIT && lit && none && warm > .4f) || (v == LITHALF && lit && half)) break; }
+    return s;
+}
+struct Bay { float x; char k; };                                          // p, s plain sashes in brick (p with a mezzanine), a big arch with stone-framed pairs above, c middle arch, n sash in a stone frame
+View look(const Side& s, const Bay& q, int fl, int j) {                    // fl: 0 ground, 1 mezzanine, 2 second, 3 third, 4 attic storey; j: left or right of a pair
+    float u = q.x; if (s.k == 3) { if (fl == 0 && u < -9) return LIT; if (fl == 0 && u < 0) return j ? DARK : HALF; }
+    if (s.k == 1) { if (fl == 0 && u > 9) return LIT; if (fl == 3 && u > 14) return u < 17 ? LIT : LITHALF; if (fl == 2 && u > 9) return FULL; if (fl == 1) return u > 0 ? HALF : FULL; if (fl == 4 && u < -5 && u > -7) return LITHALF; }
+    static const View mix[11] = {DARK, HALF, DARK, HALF, FULL, HALF, DARK, DARK, HALF, FULL, HALF}; return mix[(s.k * 5 + fl * 7 + int(u * 1.7f + 60) * 3 + j * 4) % 11];
+}
+void pilaster(Ctx& c, float x, float hw, float hu) {
+    auto& b = c.b; const Mat M = M_LIMESTONE; c.in(LP); c.slab(x - hw, x + hw, OUT, Z_B + .44f, 57.42f, M, 8 | 16 | 32);
+    b.box({x - hw - .06f, -OUT - .07f, Z_B}, {x + hw + .06f, .02f, Z_B + .24f}, M, 8 | 16); for (auto p : {std::array<float, 4>{.05f, .24f, .055f, .30f}, {.055f, .30f, .025f, .36f}, {.025f, .36f, .02f, .41f}, {.02f, .41f, .0f, .44f}}) { auto V = [&](int i, float o, float z) { return vec3{x + (i == 0 || i == 3 ? -1 : 1) * (hw + o), i < 1 || i > 2 ? .0f : -OUT - o, Z_B + z}; }; auto W = [&](int i, float o, float z) { return i == 0 ? vec3{x - hw - o, 0, Z_B + z} : i == 1 ? vec3{x - hw - o, -OUT - o, Z_B + z} : i == 2 ? vec3{x + hw + o, -OUT - o, Z_B + z} : vec3{x + hw + o, 0, Z_B + z}; }; (void)V; for (int i = 0; i < 3; i++) b.quad(W(i, p[0], p[1]), W(i + 1, p[0], p[1]), W(i + 1, p[2], p[3]), W(i, p[2], p[3]), M); }
+    c.put("phi_cap", x, -OUT, 57.40f, 0, 0, LP, 0, hw / .52f); b.tint = LT; c.slab(x - hw + .02f, x + hw - .02f, .05f, Z_A1, Z_F1 + .02f, M, 8 | 16 | 32); c.put("phi_boss", x, -.05f, (Z_A1 + Z_F1) / 2 + .02f);
+    // upper order: a small splayed foot and a moulded cap
+    b.tint = LP; c.slab(x - hu, x + hu, OUT, Z_K + .22f, 65.72f, M, 8 | 16 | 32); auto ring = [&](float o0, float z0, float o1, float z1) { vec3 A[4] = {{x - hu - o0, 0, z0}, {x - hu - o0, -OUT - o0, z0}, {x + hu + o0, -OUT - o0, z0}, {x + hu + o0, 0, z0}}, B[4] = {{x - hu - o1, 0, z1}, {x - hu - o1, -OUT - o1, z1}, {x + hu + o1, -OUT - o1, z1}, {x + hu + o1, 0, z1}}; for (int i = 0; i < 3; i++) b.quad(A[i], A[i + 1], B[i + 1], B[i], M); };
+    ring(.10f, Z_K, .10f, Z_K + .10f); ring(.10f, Z_K + .10f, .03f, Z_K + .17f); ring(.03f, Z_K + .17f, 0, Z_K + .22f); ring(0, 65.72f, .03f, 65.73f); ring(.03f, 65.73f, .03f, 65.78f); ring(.03f, 65.78f, .0f, 65.80f); ring(0, 65.80f, .02f, 65.88f); ring(.02f, 65.88f, .10f, 65.98f); ring(.10f, 65.98f, .11f, Z_AT); b.tint = {};
+}
+void side(World& w, const Side& s, const std::vector<Bay>& B, const std::vector<vec2>& pil, const std::vector<vec2>& pier) {      // pil: middle and half width of the pilasters on the right half; pier: from, to of the channelled piers
+    Ctx c{w, s, w.st}; auto& b = w.st; const float H = s.half; const Mat ST = M_LIMESTONE; std::vector<Op> g, up, mz, base, dado;
+    for (auto& q : B) { bool W0 = s.k == 3 && q.k == 'c';
+        if (q.k == 'a') { g.push_back({q.x, AW, Z_B, AZ1, true, .42f, true}); base.push_back({q.x, .66f, 45.40f, 46.14f, false, .34f}); dado.push_back({q.x, 1.52f, Z_D + .07f, 47.32f, false, .34f}); }
+        if (q.k == 'c') { g.push_back({0, 1.5f, W0 ? 46.45f : Z_B, 53.02f, true, 0}); if (W0) { base.push_back({0, 2.12f, 0, 60, false, 0}); dado.push_back({0, 2.12f, 0, 60, false, .2f}); } }
+        if (q.k == 's') { g.push_back({q.x, .61f, Z_B, Z_I0, false, .28f}); base.push_back({q.x, .66f, 45.40f, 46.14f, false, .34f}); }
+        if (q.k == 'p') { g.push_back({q.x, .62f, Z_B, 49.80f, false, .28f}); g.push_back({q.x, .62f, Z_I1, 53.15f, false, .28f}); base.push_back({q.x, .66f, 45.40f, 46.14f, false, .34f}); }
+        if (q.k == 'n') g.push_back({q.x, .95f, Z_B, Z_I0, false, 0});
+        if (q.k == 'a' || q.k == 'c') { up.push_back({q.x, 1.7f, Z_S1, 57.7f, false, 0}); mz.push_back({q.x, 1.7f, Z_K + .05f, 62.8f, false, 0}); mz.push_back({q.x, 1.7f, Z_T1, 65.9f, false, 0}); }
+        else { if (q.k == 'n') up.push_back({q.x, .95f, Z_S1, 57.7f, false, 0}); else up.push_back({q.x, .615f, Z_S1, 57.50f, false, .28f}); mz.push_back({q.x, .615f, Z_K + .05f, 62.57f, false, .28f}); mz.push_back({q.x, .615f, Z_T1, 65.70f, false, .28f}); } }
+    // brick, floor by floor
+    c.in(BK); cut(b, -H, H, 0, Z_B - .1f, Z_S0 + .1f, g, M_BRICK_HALL); cut(b, -H, H, 0, Z_S0 + .1f, Z_K, up, M_BRICK_HALL); cut(b, -H, H, 0, Z_K, Z_AT + .1f, mz, M_BRICK_HALL);
+    // foot: ashlar down into the areaway, moulded plinth, plain dado open under the arches
+    c.in(LT); cut(b, -H - PLIN, H + PLIN, -PLIN, s.foot, 46.52f, base, ST, 0, 0, .56f); b.tint = LP; cut(b, -H - DADO, H + DADO, -DADO, Z_D - .02f, 47.34f, dado, ST, 0, 0, .70f);
+    // channelled piers: out at the corners, and one on each half of the long fronts
+    for (auto& p : pier) for (int m = -1; m <= 1; m += 2) { bool cor = p.y > H - .01f; float x0 = m > 0 ? p.x : -p.y - (cor ? PIER : 0), x1 = m > 0 ? p.y + (cor ? PIER : 0) : -p.x; c.in(LP); for (int k = 0; k < 2; k++) { float z0 = k ? Z_K : Z_B, z1 = k ? Z_AT : Z_A0 + .02f; cut(b, x0, x1, -PIER, z0, z1, {}, ST, k ? .424f : .52f, .042f); if (!(cor && m < 0)) b.quad({x0, 0, z0}, {x0, -PIER, z0}, {x0, -PIER, z1}, {x0, 0, z1}, ST); if (!(cor && m > 0)) b.quad({x1, -PIER, z0}, {x1, 0, z0}, {x1, 0, z1}, {x1, -PIER, z1}, ST); } b.tint = LT; b.box({x0 + (cor && m < 0 ? PIER - .05f : 0), -.05f, Z_A1}, {x1 - (cor && m > 0 ? PIER - .05f : 0), .02f, Z_F1 + .02f}, ST, 8 | 16 | 32); }
+    for (auto& p : pil) for (int m = -1; m <= 1; m += 2) pilaster(c, m * p.x, p.y, .40f);
+    // bands from pier to pilaster; the impost band also stops against the arches
+    auto bands = [&](std::vector<vec2> solid, const std::vector<Prof>& pr) { for (auto& p : pier) { solid.push_back({p.x, p.y + 1}); solid.push_back({-p.y - 1, -p.x}); } std::sort(solid.begin(), solid.end(), [](vec2 a, vec2 z) { return a.x < z.x; }); for (size_t k = 0; k + 1 < solid.size(); k++) if (solid[k + 1].x - solid[k].y > .02f) mould(b, solid[k].y, solid[k + 1].x, pr, ST); };
+    std::vector<vec2> lo, hi; for (auto& p : pil) for (int m = -1; m <= 1; m += 2) { lo.push_back({m * p.x - p.y, m * p.x + p.y}); hi.push_back({m * p.x - .40f, m * p.x + .40f}); } auto arches = lo; for (auto& q : B) if (q.k == 'a' || q.k == 'c') { float r = q.k == 'a' ? 1.85f : 2.08f; arches.push_back({q.x - r, q.x + r}); }
+    c.in(LT); bands(arches, {{0, Z_I0}, {.05f, Z_I0}, {.05f, Z_I1 - .06f}, {.075f, Z_I1 - .04f}, {.075f, Z_I1}, {-.1f, Z_I1 + .01f}}); bands(lo, {{0, Z_S0}, {.055f, Z_S0}, {.055f, Z_S0 + .15f}, {.075f, Z_S0 + .20f}, {.115f, Z_S0 + .25f}, {.115f, Z_S1 - .02f}, {-.26f, Z_S1 + .01f}}); bands(hi, {{0, Z_T0}, {.05f, Z_T0}, {.05f, Z_T0 + .27f}, {.075f, Z_T0 + .31f}, {.115f, Z_T0 + .36f}, {.115f, Z_T1 - .02f}, {-.26f, Z_T1 + .02f}});
+    // windows and their surrounds
+    int n = 0; auto win = [&](const char* nm, float x, float y, float z0, float z1, float hw, View v) { c.put(nm, x, y, (z0 + z1) / 2, hw, (z1 - z0) / 2, SW, seedFor(v, s.k * 97 + n++ * 7)); };
+    auto panel = [&](float x, float hw, float z0, float z1, const std::vector<Op>& o) { c.in(LT); cut(b, x - hw, x + hw, -.05f, z0, z1, o, ST); b.quad({x - hw, .02f, z0}, {x - hw, -.05f, z0}, {x - hw, -.05f, z1}, {x - hw, .02f, z1}, ST); b.quad({x + hw, -.05f, z0}, {x + hw, .02f, z0}, {x + hw, .02f, z1}, {x + hw, -.05f, z1}, ST); b.quad({x - hw, -.05f, z1}, {x + hw, -.05f, z1}, {x + hw, .02f, z1}, {x - hw, .02f, z1}, ST); archivolt(b, x, hw - .13f, z0, z1 - (z1 < 63.2f && z1 > 62 ? .13f : -.05f), false, {{0, -.0f}, {.02f, .03f}, {.08f, .035f}, {.10f, .05f}, {.13f, .05f}, {.13f, 0}}, -.05f, ST, 4); };
+    for (auto& q : B) { float x = q.x;
+        if (q.k == 'a') { c.put("phi_arch_tr", x, 0, Z_B, 0, 0, LP); c.put("phi_key", x, -.06f, 52.93f, 0, 0, LP); win("phi_arch", x, .36f, AZ0, AZ1, AW, look(s, q, 0, 0)); c.in(LT); b.box({x - AW, -.02f, Z_B - .12f}, {x + AW, .44f, AZ0}, ST, 8 | 16);
+            if (s.k == 0) for (int m = -1; m <= 1; m += 2) c.put("phi_disc", x + m * 2.3f, 0, 53.2f, 0, 0, LP); else for (int k = 0; k < 8; k++) c.put("baluster", x + (k - 3.5f) * .36f, -DADO + .13f, Z_D + .06f, 0, 0, LP, 0, .64f);
+            if (s.k == 2) for (int m = -1; m <= 1; m += 2) c.put("phi_disc", x + m * 2.3f, 0, 53.2f, 0, 0, LP); }
+        if (q.k == 's') win("phi_dh", x, .22f, Z_B + .02f, Z_I0, .61f, look(s, q, 0, 0)); if (q.k == 'p') { win("phi_dh", x, .22f, Z_B + .02f, 49.80f, .62f, look(s, q, 0, q.x > 6)); win("phi_sq", x, .22f, Z_I1 + .02f, 53.15f, .62f, look(s, q, 1, q.x > 6)); }
+        if (q.k == 'n') { panel(x, 1.10f, Z_B, Z_I0 + .01f, {{x, .625f, Z_B + .02f, 50.95f, false, .30f}}); win("phi_dh", x, .2f, Z_B + .04f, 50.95f, .625f, look(s, q, 0, 0)); panel(x, 1.10f, Z_S1, Z_A0 + .02f, {{x, .625f, Z_S1 + .01f, 57.50f, false, .30f}}); c.in(LT); b.box({x - .75f, -.045f, 52.83f}, {x + .75f, .02f, 53.38f}, ST, 8); }
+        if (q.k == 'a' || q.k == 'c') { const float z[3][4] = {{Z_S1, Z_A0 + .02f, Z_S1 + .01f, 57.50f}, {Z_K, 62.98f, Z_K + .05f, 62.57f}, {Z_T1, Z_AT, Z_T1 + .03f, 65.70f}}; for (int f = 0; f < 3; f++) { panel(x, 1.85f, z[f][0], z[f][1], {{x - .875f, .675f, z[f][2], z[f][3], false, .30f}, {x + .875f, .675f, z[f][2], z[f][3], false, .30f}}); for (int m = 0; m < 2; m++) win(f == 2 ? "phi_sq" : "phi_dh", x + (m ? .875f : -.875f), .2f, z[f][2], z[f][3], .675f, look(s, q, f + 2, m)); } }
+        else { win("phi_dh", x, .22f, Z_S1 + .01f, 57.50f, .615f, look(s, q, 2, q.x > 6)); win("phi_dh", x, .22f, Z_K + .05f, 62.57f, .615f, look(s, q, 3, q.x > 6)); win("phi_sq", x, .22f, Z_T1 + .02f, 65.70f, .615f, look(s, q, 4, q.x > 6)); }
+        if (q.k != 'c' && q.k != 'n') win("phi_sq", x, -PLIN + .30f, 45.40f, 46.14f, .66f, DARK); }
+    b.tint = {};
+}
+// The middle arch: a deep stone recess with a coffered vault. West: the doors; east: an arched window.
+void greatArch(World& w, const Side& s) {
+    Ctx c{w, s, w.st}; auto& b = w.st; const bool W = s.k == 3; const float R = 1.5f, zs = 51.52f, D = 1.20f, z0 = W ? 46.45f : Z_B, ri = 1.20f; const Mat M = M_LIMESTONE; c.put(W ? "phi_great_w" : "phi_great_e", 0, 0, W ? 46.31f : Z_B, 0, 0, LP); c.put("phi_key", 0, -.06f, 53.08f, 0, 0, LP); for (int m = -1; m <= 1; m += 2) c.put("phi_disc", m * 2.15f, 0, 53.42f, 0, 0, LP);
+    c.in({206, 203, 196}); size_t v0 = b.v.size(); b.quad({-R, -.02f, z0}, {-R, D, z0}, {-R, D, zs}, {-R, -.02f, zs}, M); b.quad({R, D, z0}, {R, -.02f, z0}, {R, -.02f, zs}, {R, D, zs}, M); jointed(b, v0, .56f, z0);
+    auto P = [&](float t, float r, float y) { return vec3{r * std::cos(t), y, zs + r * std::sin(t)}; }; auto strip = [&](float t0, float t1, float y0, float y1, float h, int n) { float r = R - h; for (int k = 0; k < n; k++) { float a = mixf(t0, t1, float(k) / n), e = mixf(t0, t1, float(k + 1) / n); b.quad(P(a, r, y0), P(a, r, y1), P(e, r, y1), P(e, r, y0), M); if (h > 0) { b.quad(P(a, R, y0), P(a, r, y0), P(e, r, y0), P(e, R, y0), M); b.quad(P(a, r, y1), P(a, R, y1), P(e, R, y1), P(e, r, y1), M); } } if (h > 0) for (int q = 0; q < 2; q++) { float a = q ? t1 : t0; if (q) b.quad(P(a, r, y0), P(a, r, y1), P(a, R, y1), P(a, R, y0), M); else b.quad(P(a, R, y0), P(a, R, y1), P(a, r, y1), P(a, r, y0), M); } };
+    strip(0, PI, -.02f, D, 0, 30); for (float y : {-.02f, .56f, D - .12f}) strip(0, PI, y, y + .12f, .06f, 30); for (int k = 0; k <= 5; k++) { float t = PI * k / 5, e = .045f; float t0 = std::max(0.f, t - e), t1 = std::min(PI, t + e); strip(t0, t1, .10f, .56f, .06f, 1); strip(t0, t1, .68f, D - .12f, .06f, 1); }
+    c.in({214, 211, 204}); cut(b, -R, R, D, z0, 53.1f, {{0, ri, z0 + (W ? 0 : .02f), zs + ri, true, .25f, true}}, M); archivolt(b, 0, ri, z0, zs + ri, true, {{0, 0}, {0, .03f}, {.10f, .04f}, {.13f, .02f}, {.13f, 0}}, D, M, 16); b.tint = {214, 204, 196}; b.box({-R, -.10f, z0 - .15f}, {R, D + .3f, z0}, W ? M_GRANITE : M, 1 | 2 | 8 | 16); b.tint = {};
+    if (!W) { c.put("phi_arch", 0, D + .2f, (z0 + .02f + zs + ri) / 2, ri, (zs + ri - z0 - .02f) / 2, SW, seedFor(DARK, 5)); return; }
+    c.put("phi_door", 0, D + .16f, z0); vec3 l = c.at(0, .7f, 52.3f); light(w, l, WARM, 260, 6);
+}
+void roof(World& w) {
+    auto& b = w.st; const Path wall = rectPath(XW, YS, XE, YN); const Mat M = M_LIMESTONE;
+    Path open; open.closed = false; for (vec2 q : {vec2{XW, YC - 2.12f}, vec2{XW, YS}, vec2{XE, YS}, vec2{XE, YN}, vec2{XW, YN}, vec2{XW, YC + 2.12f}}) open.p.push_back(q);      // the foot mouldings stop at the doors
+    sweep(w, open, {{PLIN, Z_P}, {.29f, Z_P + .02f}, {.29f, Z_P + .12f}, {.25f, Z_P + .19f}, {.22f, Z_P + .24f}, {DADO, Z_D}}, M, LT); sweep(w, open, {{DADO, 47.28f}, {.22f, 47.29f}, {.25f, 47.34f}, {.30f, 47.38f}, {.30f, 47.46f}, {.27f, 47.48f}, {-.02f, Z_B + .01f}}, M, LP);
+    sweep(w, wall, {{0, Z_A0 - .01f}, {.13f, Z_A0}, {.13f, Z_A0 + .17f}, {.155f, Z_A0 + .18f}, {.155f, Z_A0 + .33f}, {.18f, Z_A0 + .37f}, {.24f, Z_A0 + .43f}, {.24f, Z_A1 - .02f}, {0, Z_A1 + .01f}}, M, {206, 202, 196});
+    sweep(w, wall, {{.0f, Z_F1 - .02f}, {.07f, Z_F1}, {.07f, Z_F1 + .10f}, {.13f, Z_F1 + .18f}, {.15f, Z_F1 + .24f}, {.27f, Z_F1 + .26f}, {.27f, Z_F1 + .42f}, {.30f, Z_F1 + .47f}, {.345f, Z_F1 + .55f}, {.345f, Z_K - .04f}, {0, Z_K + .02f}}, M, LE);
+    sweep(w, wall, {{0, Z_AT - .02f}, {.14f, Z_AT}, {.14f, Z_AT + .12f}, {.18f, Z_AT + .16f}, {.27f, Z_AT + .25f}, {.29f, Z_SO}, {.95f, Z_SO}, {.95f, Z_SO - .03f}, {.98f, Z_SO - .03f}, {.98f, Z_CO - .12f}, {1.0f, Z_CO - .1f}, {1.0f, Z_CO}}, M, SO);
+    sweep(w, wall, {{.96f, Z_CO - .01f}, {1.01f, Z_CO}, {1.01f, Z_CO + .16f}, {1.04f, Z_CO + .28f}, {1.10f, Z_CO + .44f}, {1.14f, Z_CO + .50f}, {1.14f, Z_CO + .62f}, {1.10f, Z_CO + .64f}, {1.10f, Z_G - .04f}, {1.13f, Z_G - .02f}, {1.13f, Z_G}, {.70f, Z_G}, {.45f, Z_G - .42f}, {.02f, Z_G - .44f}, {-.25f, Z_G - .05f}}, M_COPPER, {});       // copper gutter
+    along(wall, .86f, 1.09f, [&](vec2 q, float yaw) { w.put("phi_crest", {q.x, q.y, Z_G - .01f}, yaw); });
+    hipRoof(w, wall, Z_G - .20f, -.20f, HX - .08f, Z_RIDGE - Z_G + .20f, M_COPPER, M_COPPER, {}, {});
+    const Tint BC{250, 244, 246}, CP{196, 190, 182}; for (float y : {-30.15f, -49.30f}) { const float x = 108.82f; boxW(w, {x - 1.45f, y - .93f, 70.0f}, {x + 1.45f, y + .93f, 73.62f}, M_BRICK_HALL, BC, 16 | 32); boxW(w, {x - 1.50f, y - .98f, 73.38f}, {x + 1.50f, y + .98f, 73.62f}, M_BRICK_HALL, BC, 32); boxW(w, {x - 1.58f, y - 1.06f, 73.62f}, {x + 1.58f, y + 1.06f, 73.80f}, M, CP); boxW(w, {x - 1.66f, y - 1.14f, 73.80f}, {x + 1.66f, y + 1.14f, 74.0f}, M, CP); boxW(w, {x - 1.45f, y - .93f, 74.0f}, {x + 1.45f, y + .93f, 74.14f}, M, CP, 16); boxW(w, {x - 1.1f, y - .6f, 74.14f}, {x + 1.1f, y + .6f, 74.17f}, M_DARK, {}, 16); }
+    boxW(w, {111.25f, -36.7f, 69.6f}, {113.4f, -35.05f, 71.62f}, M_COPPER, {}, 16); boxW(w, {116.0f, -40.65f, 67.9f}, {117.2f, -39.0f, 69.06f}, M_COPPER, {}, 16);                                                  // hatch and skylight (lidar)
+}
+// Granite steps, two-stage cheeks and the pair of bronze lamps (treads, cheeks: lidar; lamps: film, seconds 924 and 928).
+void steps(World& w) {
+    const float zg = std::min(w.groundZ(95.6f, YC), 45.6f), zl = 46.31f; const int N = 5; const float r = (zl - zg) / N; for (int k = 0; k < N; k++) boxW(w, {96.02f + .5f * k, YC - 2.85f, zg - .3f + (k ? r * k : 0)}, {k == N - 1 ? XW : 96.02f + .5f * (k + 1) + .02f, YC + 2.85f, zg + r * (k + 1)}, M_GRANITE, GN, 2 | 4 | 8 | 16);
+    for (int m = -1; m <= 1; m += 2) { float a = YC + m * 2.85f, c = YC + m * 3.95f, y0 = std::min(a, c), y1 = std::max(a, c); size_t v0 = w.st.v.size(); boxW(w, {96.38f, y0, zg - .4f}, {98.35f, y1, 46.13f}, M_GRANITE, GN, 16 | 2); boxW(w, {98.30f, y0, zg - .4f}, {XW - .1f, y1, 46.65f}, M_GRANITE, GN, 16 | 2); boxW(w, {96.34f, y0 - .04f, 46.11f}, {98.32f, y1 + .04f, 46.25f}, M_GRANITE, GN, 2); boxW(w, {98.26f, y0 - .04f, 46.63f}, {XW - .1f, y1 + .04f, 46.77f}, M_GRANITE, GN, 2);
+        float y = YC + m * 3.38f; w.put("campus_lamp_bronze", {96.95f, y, 46.25f}, 0, 0, 0, {}, .97f); light(w, {96.95f, y, 46.25f + 3.3f}, WARM, m < 0 ? 900.f : 60.f, 12); }
+}
+static void build(World& w) {
+    if (!hero(w, 1084458)) return; hero(w, 1084458)->hero = true; single(w, "phi_dh", 1.24f, 3.1f, .5f); single(w, "phi_sq", 1.24f, 1.95f, .5f); archWin(w); trims(w);
+    const Side S[4] = {{{XC, YS, 0}, 0, HX, false, 0, 40.0f}, {{XE, YC, 0}, PI / 2, HY, true, 1, 38.6f}, {{XC, YN, 0}, PI, HX, false, 2, 40.0f}, {{XW, YC, 0}, -PI / 2, HY, true, 3, 38.6f}};
+    const std::vector<Bay> L{{-20.05f, 's'}, {-15.72f, 'a'}, {-11.30f, 's'}, {-7.40f, 'p'}, {-5.56f, 'p'}, {0, 'c'}, {5.56f, 'p'}, {7.40f, 'p'}, {11.30f, 's'}, {15.72f, 'a'}, {20.05f, 's'}}, E{{-5.80f, 'n'}, {0, 'a'}, {5.80f, 'n'}};
+    for (auto& s : S) if (s.lng) { side(w, s, L, {{3.35f, .54f}, {12.75f, .52f}, {18.64f, .48f}}, {{9.07f, 10.37f}, {20.98f, HY}}); greatArch(w, s); } else side(w, s, E, {{3.575f, .525f}}, {{7.55f, HX}});
+    roof(w); steps(w);
+}
+static Own reg_({1084458}, build);
+}

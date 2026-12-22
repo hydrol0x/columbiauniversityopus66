@@ -1,0 +1,7 @@
+door overcast 121.5 160 1.65 235 6 65
+dock overcast 122 149.5 1.65 190 4 70
+under overcast 119.6 140 1.65 100 40 70
+end overcast 121 172 60 215 -35 60
+well overcast 113 133.9 60 -90 -80 60
+bow golden 90.5 165 48.2 -90 6 80
+link overcast 101 160 51.7 60 0 80

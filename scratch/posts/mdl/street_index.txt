@@ -1,0 +1,4 @@
+campus_lamp
+campus_lamp_b
+campus_lamp_c
+phone_box

@@ -1,0 +1,4 @@
+n overcast 2 78 48 268 12 50
+nw overcast -52 52 48 -45 12 55
+do overcast 26 -62 84 113 -8 32
+ne overcast 60 60 80 225 -12 45

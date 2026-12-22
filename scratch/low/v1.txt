@@ -1,0 +1,6 @@
+f1 overcast -0.3 -112 43.8 90 9 38
+se overcast 58 -88 43.8 131 9 40
+p1 overcast 7.4 -57 46.8 106 22 55
+ea overcast 62 -6 47.8 172 10 55
+nw overcast -32 74 47.8 -62 9 55
+ai overcast 60 -85 112 125 -32 45
