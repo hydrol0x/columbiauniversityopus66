@@ -143,8 +143,8 @@ add("ivy", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).bu
 add("hex", "walk", R(-125.46, -108, 124, -101.5))
 add("concrete", "walk", R(-125.46, -108.3, -114.8, -101.9))                      # drive crossing at the Broadway gate
 for y0, y1 in ((-121, -108.3), (-101.9, -88.9)): add("granite", "walk", R(-118.75, y0, -118.45, y1))
-add("hex", "walk", R(-49, -115, -42.3, -94.5)); add("hex", "walk", R(41.2, -115, 47.4, -94.5))
-add("hex", "walk", R(-5.3, -115, 4.3, -94.5))
+CROSS = ((-49, -42.3), (41.2, 47.4), (-5.3, 4.3)); HEX_S, HEX_N = -114.6275, -94.8725      # the hexagons end in a flush granite strip, set back one brick from the outer face of the kerbs (tour 1290, 1304)
+for x0, x1 in CROSS: add("hex", "walk", R(x0, HEX_S, x1, HEX_N))
 for y0, y1 in ((-101.5, -94.5), (-115, -108)):
     add("ivy", "walk", R(-113, y0, -49, y1)); add("ivy", "walk", R(47.4, y0, 113, y1))
     add("lawn", "walk", R(-42.3, y0, -5.3, y1)); add("lawn", "walk", R(4.3, y0, 41.2, y1))
@@ -527,3 +527,32 @@ add("ivy", "south", R(40, -214.9, 44.2, -210.9))      # the bed at the library's
 for x, y in [t[:2] for t in TREES] + [c[:2] for c in CONIFERS]:      # no tree grows out of paving: where a trunk meets it, an open pit of earth
     top = [(s, z) for s, z, g in S if g.intersects(R(x - .05, y - .05, x + .05, y + .05))][-1:]
     if top and top[0][0] not in ("lawn", "ivy", "mulch", "gravel"): add("mulch", top[0][1], R(x - .8, y - .8, x + .8, y + .8))
+
+# ---- edges between surfaces -------------------------------------------------
+# Laid by src/area_edging.cpp. k = "strip": flush granite slabs along the line p (x0, y0, x1, y1), w wide, slabs about l long, rows side by side; nb: no brick border
+# beside it. k = "band": courses of brick (s stretcher, S soldier) centred on the line, or to its left (at = 1) or right (at = -1). The border of stretcher, soldier,
+# stretcher along every strip and kerb that meets brick is added by the engine, and so are the kerbs (WALLS up to 12 cm high).
+# Every narrow pale band of the plan above becomes such a strip, whoever moves it.
+EDGING = []
+def strip(x0, y0, x1, y1, w, l=1.25, rows=1, **k): EDGING.append(dict(k="strip", p=[round(q, 3) for q in (x0, y0, x1, y1)], w=round(w, 3), l=l, rows=rows, **k))
+def band(x0, y0, x1, y1, c="sSssSs", **k): EDGING.append(dict(k="band", p=[round(q, 3) for q in (x0, y0, x1, y1)], c=c, **k))
+def pale_bands():
+    seen = None; stairs = unary_union([box(*s["r"]) for s in STAIRS]); polys = lambda g: [g] if g.geom_type == "Polygon" else [p for q in getattr(g, "geoms", []) for p in polys(q)]
+    WIDE = dict(palestone=1.36, limestone=1.12, granite=1.12, concrete=1.12)
+    def one(p, surf, zone):
+        q = p.minimum_rotated_rectangle
+        if q.geom_type != "Polygon" or q.is_empty or q.area < .05: return
+        c = list(q.exterior.coords); a = math.dist(c[0], c[1]); b = math.dist(c[1], c[2]); mid = lambda u, v: ((u[0] + v[0]) / 2, (u[1] + v[1]) / 2); w, L, (m, n) = (a, b, (mid(c[0], c[1]), mid(c[2], c[3]))) if a < b else (b, a, (mid(c[1], c[2]), mid(c[3], c[0])))
+        if p.area < .93 * q.area or not .16 < w < WIDE[surf] or L < max(1.0, 1.5 * w): return
+        strip(*m, *n, w, 1.25 if w < .75 else 1.0, 2 if w > .84 else 1)
+    for surf, zone, g in reversed(S):
+        vis = g if seen is None else g.difference(seen); seen = g if seen is None else seen.union(g)
+        if surf not in WIDE or zone in ("void", "pit", "sunk", "nramp"): continue
+        for p in polys(vis.difference(stairs)):
+            if len(p.interiors) == 1 and p.exterior.minimum_rotated_rectangle.area < 1.01 * Polygon(p.exterior).area and p.interiors[0].minimum_rotated_rectangle.area < 1.01 * Polygon(p.interiors[0]).area:
+                X0, Y0, X1, Y1 = p.bounds; x0, y0, x1, y1 = Polygon(p.interiors[0]).bounds
+                for r in ((X0, Y0, X1, y0), (X0, y1, X1, Y1), (X0, y0, x0, y1), (x1, y0, X1, y1)): one(box(*r), surf, zone)
+            else: one(p, surf, zone)
+pale_bands()
+for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27, b="SsSs"); strip(x1, HEX_S, x0, HEX_S, .32, 1.27, b="SsSs")
+for x in (-49, -42.3, -5.3, 4.3, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304)
