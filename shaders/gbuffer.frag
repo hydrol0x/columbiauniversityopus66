@@ -53,7 +53,7 @@ void main() {
             }
 #endif
         }
-        if ((flags & 4) != 0) { cls = 2. / 3.; if (mat == LAWN) { float v = vnoise(vP.xy * .09) * .6 + vnoise(vP.xy * .4) * .4; vec3 dorm = vec3(.23, .185, .085); alb = mix(alb, alb.g * vec3(1.9, 1.45, .85), sat((v - .35) * 1.3) * (1. - .8 * SEASON)); alb *= 1. - .25 * (1. - SEASON); } }
+        if ((flags & 4) != 0) { cls = 2. / 3.; if (mat == LAWN) { float v = vnoise(vP.xy * .09) * .6 + vnoise(vP.xy * .4) * .4; vec3 dorm = vec3(.23, .185, .085); alb = mix(alb, alb.g * vec3(1.15, 1.0, .52), (.45 + .4 * sat((v - .35) * 1.6)) * (1. - .85 * SEASON)); alb *= 1. - .30 * (1. - SEASON); } }
         if ((flags & 8) != 0 && gN.z > .7) {                // damp patches and puddles
             float pud = smoothstep(.52, .72, vnoise(vP.xy * .33) * .65 + vnoise(vP.xy * 1.4) * .25 + (1. - nt.b) * .1); float w = WET * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * WET > .5) N = normalize(mix(N, gN, .85));
         }

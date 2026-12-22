@@ -120,9 +120,14 @@ class Shell:
             if not len(e): return s
             lk = s.lock[e[:, 0]] & s.lock[e[:, 1]]; P = s.project((s.V[e[:, 0]] + s.V[e[:, 1]]) / 2); n0 = len(s.V); s.V = np.concatenate([s.V, P]); s.lock = np.concatenate([s.lock, lk]); s._split({(x, y): n0 + i for i, (x, y) in enumerate(e.tolist())}, np.ones(len(s.F), bool))
         return s
+    def copy(s): c = Shell(s.f); c.V, c.F, c.lab, c.names, c.lock = s.V.copy(), s.F.copy(), s.lab.copy(), list(s.names), s.lock.copy(); return c
+    def merge(s, into, names):
+        for n in names:
+            if n in s.names: s.lab[s.lab == s.lid(n)] = s.lid(into)
+        return s
     def simplify(s, tol=.0022, ang=2.6, seam=.0015, longest=.9, passes=4):
         """drop vertices that neither shape nor shading needs: free ones into any neighbour, seam ones along their seam; errors accumulate so nothing drifts"""
-        V = [Vector(p) for p in s.V]; N = [Vector(n) for n in s.normal(s.V, .012)]; T = [list(t) for t in s.F.tolist()]; lab = s.lab.tolist(); vt = [set() for _ in V]; ea = [0.] * len(V); ed = [0.] * len(V); ca = math.radians(ang)
+        V = [Vector(p) for p in s.V]; N = [Vector(n) for n in s.normal(s.V, .012)]; T = [list(t) for t in s.F.tolist()]; lab = s.lab.tolist(); vt = [set() for _ in V]; ea = [0.] * len(V); ed = [0.] * len(V); ca = math.radians(ang); face = 3 * math.cos(min(1.2, ca * 1.6 + .38)); thin = .012 if ang < 5 else .006; slim = .05 if ang < 5 else .02
         for i, t in enumerate(T):
             for v in t: vt[v].add(i)
         for _ in range(passes):
@@ -147,9 +152,9 @@ class Shell:
                         t = T[i]
                         if w in t: continue
                         q = [V[w] if x == v else V[x] for x in t]; n = (q[1] - q[0]).cross(q[2] - q[0]); l = max((q[1] - q[0]).length, (q[2] - q[1]).length, (q[0] - q[2]).length); A = n.length
-                        if A < 1e-7 or l > longest or A / l < .012 or A / (l * l) < .05: ok = False; break
+                        if A < 1e-7 or l > longest or A / l < thin or A / (l * l) < slim: ok = False; break
                         n /= A; old = (V[t[1]] - V[t[0]]).cross(V[t[2]] - V[t[0]]); k = [w if x == v else x for x in t]
-                        if n.dot(N[k[0]] + N[k[1]] + N[k[2]]) < 2.7 or old.dot(n) <= 0: ok = False; break
+                        if n.dot(N[k[0]] + N[k[1]] + N[k[2]]) < face or old.dot(n) <= 0: ok = False; break
                         new.append((q, n, k)); worst = max(worst, l)
                     if not ok: continue
                     if feat: cost = (V[w] - V[v]).length + worst * .3; er = (ed[v] + d, ea[v] + g)

@@ -32,3 +32,7 @@ def edge(G, prof, ang, z0, z1, r, n=14, off=0., k=.008, side=0, sp=2):
     """rolled hem or lapel edge: a cord following cloth(prof) at angle ang(z) from z0 to z1"""
     for s in ((1, -1) if side == 0 else (side,)):
         z = np.linspace(z0, z1, n); cx, cy, rx, ry = prof_at(prof, z); t = s * A([ang(q) for q in z]); d = np.stack([np.sin(t), -np.cos(t)], 1); rad = 1 / np.sqrt((d[:, 0] / rx) ** 2 + (d[:, 1] / ry) ** 2) + off; G.tube(np.stack([cx + d[:, 0] * rad, cy + d[:, 1] * rad, z], 1), r, k, sp=sp)
+def lock(G, pts, r, cen, n=4, k=.012, groove=.008, seed=0, sp=6, wave=.08):
+    """thick tress of hair scored with n strand lines on its outer side; works in the grid's local frame. cen = middle of the skull"""
+    rs = np.random.RandomState(seed); q = spline(np.column_stack([L(pts), r]), sp); m = len(q); c = q[:, :3]; rr = q[:, 3] * (1 + wave * np.sin(np.arange(m) * .8 + rs.uniform(0, 6))); G.tube(c, rr, k); T = np.gradient(c, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); O = c - L(cen); O -= T * (O * T).sum(1, keepdims=True); O /= np.maximum(np.linalg.norm(O, axis=1, keepdims=True), 1e-6); N = np.cross(T, O)
+    for i in range(n): ph = math.radians(-60 + 120 * (i + .5) / n + rs.uniform(-6, 6)) + .10 * np.sin(np.arange(m) * .5 + rs.uniform(0, 6)); G.tube((c + (O * np.cos(ph)[:, None] + N * np.sin(ph)[:, None]) * rr[:, None])[1:-1], groove, .012, cut=True)

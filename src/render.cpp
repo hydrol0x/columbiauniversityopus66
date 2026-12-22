@@ -6,7 +6,7 @@ extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, 
 // az: degrees from grid east (+X) counter-clockwise; the street grid is 28.85 degrees off true north.
 const Preset kPresets[] = {
     // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
-    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, 0.0f, .34f, .30f, .00055f, -.55f, 1, .97f, 900, .55f, {1, 1, 1}, -9, 9, 0},
+    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, 0.0f, .34f, .30f, .00034f, -.25f, 1, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0},
     {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.35f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
     {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.25f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
     {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00045f, -.95f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
@@ -170,7 +170,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h); }
     glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * 1.6f), 0); pass(pLum, fLumA[li ^ 1], 1, 1);
     glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
-    { Prog& p = pPost; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uPost"), P.expo + expoBias, P.lamps > 0 ? .05f : .018f, .22f, 1.20f); pass(p, outFbo, W, H); }
+    { Prog& p = pPost; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform3f(p.u("uGrade"), P.grade.x, P.grade.y, P.grade.z); glUniform4f(p.u("uPost"), P.expo + expoBias, P.lamps > 0 ? .05f : .018f, .22f, 1.20f); pass(p, outFbo, W, H); }
     lastVP = cur; haveLast = true; frameNo++;
 }
 void Renderer::drawHud(const std::vector<float>& v, int ow, int oh) {

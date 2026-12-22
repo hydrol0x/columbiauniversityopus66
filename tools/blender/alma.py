@@ -98,7 +98,7 @@ def drape(G):
     xs = G.lo[0] + G.h * np.arange(G.n[0]); zs = G.lo[2] + G.h * np.arange(G.n[2]); u = xs / U + 603 - OX; v = 1075 - zs / U - OY; iu = np.clip(u, 0, D.shape[1] - 1.01); iv = np.clip(v, 0, D.shape[0] - 1.01); a, b = iu.astype(int), iv.astype(int); fa, fb = (iu - a)[:, None], (iv - b)[None]; S = (D[b][:, a].T * (1 - fa) * (1 - fb) + D[b][:, a + 1].T * fa * (1 - fb) + D[b + 1][:, a].T * (1 - fa) * fb + D[b + 1][:, a + 1].T * fa * fb) * ((u >= 0) & (u < D.shape[1]))[:, None] * ((v >= 0) & (v < D.shape[0]))[None]
     ys = G.lo[1] + G.h * np.arange(G.n[1]); f = G.f; gy = np.zeros_like(f); gy[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / (2 * G.h); front = np.clip(-gy * 1.6 - .1, 0, 1); near = np.abs(f) < .12; f -= np.where(near, front * S[:, None, :].astype(np.float32), 0)
     Y, Z = np.meshgrid(ys, zs, indexing="ij"); side = .030 * (np.abs(np.sin(PI * (Y / .17 + .35 * np.sin(Z * 3.1) + .25 * Z))) ** .7 - .5) + .012 * np.abs(np.sin(PI * (Y / .075 + .6 * np.sin(Z * 4.3)))); gx = np.zeros_like(f); gx[1:-1] = (f[2:] - f[:-2]) / (2 * G.h); X, Z2 = np.meshgrid(xs, zs, indexing="ij"); back = .026 * (np.abs(np.sin(PI * (X / .15 + .4 * np.sin(Z2 * 2.7 + X * 2)))) ** .7 - .5)
-    lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * lowz + np.clip(gy * 1.5 - .4, 0, 1) * back[:, None].astype(np.float32), 0)
+    lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * np.clip((ys + .34) / .2, .12, 1)[None, :, None].astype(np.float32) * lowz + np.clip(gy * 1.5 - .4, 0, 1) * back[:, None].astype(np.float32), 0)
 
 HK = .36; HT = V((588 - 603) * U, .050, 1.930); HR = rot((1, 0, 0), -4)
 def headgear(G):
@@ -166,7 +166,7 @@ def pedestal(b, lod):
 MARBLE_TINT = (122, 114, 106)
 OFF = [.0014]
 def veins(b, hx, hy, z0, z1, lod):
-    """white branching veins and paler blotches laid 2 mm proud of the slab's four faces and top edge band"""
+    """white and grey-green branching veins laid 2 mm proud of the slab's four faces and top edge band"""
     rs = np.random.RandomState(23); H = z1 - z0; OFF[0] = .0014
     faces = [(V(1, 0, 0), V(0, -hy, 0), hx), (V(0, 1, 0), V(hx, 0, 0), hy), (V(-1, 0, 0), V(0, hy, 0), hx), (V(0, -1, 0), V(-hx, 0, 0), hy)]; cols = [mat("MARBLE", c) for c in ((236, 238, 228), (170, 178, 164), (130, 132, 118), (104, 92, 88))]
     def ribbon(u, o, half, p, ang, l, w, depth):
@@ -178,14 +178,13 @@ def veins(b, hx, hy, z0, z1, lod):
         if depth < 2:
             for _ in range(rs.randint(1, 4)): j = rs.randint(1, m); ribbon(u, o, half, pts[j], a + rs.choice((-1, 1)) * rs.uniform(.4, 1.1), l * rs.uniform(.3, .6), w * .5, depth + 1)
     for u, o, half in faces:
-        for i in range((7, 4)[lod]): b.mat(cols[2 + i % 2]); ribbon(u, o, half, (rs.uniform(-half, half), rs.uniform(0, H)), rs.uniform(-.5, .5), rs.uniform(.4, .9), rs.uniform(.04, .08), 2)
-        for i in range((17, 9)[lod]): b.mat(cols[0 if i % 3 else 1]); ribbon(u, o, half, (rs.uniform(-half, half), rs.uniform(0, H)), rs.choice((-1, 1)) * rs.uniform(.2, 1.2) + (PI if rs.rand() < .5 else 0), rs.uniform(.4, 1.2), rs.uniform(.003, .011), 0)
+        for i in range((18, 10)[lod]): b.mat(cols[(0, 0, 1, 0, 2)[i % 5]]); ribbon(u, o, half, (lerp(-half, half, (i + rs.rand()) / (18, 10)[lod]), H * rs.uniform(.1, .9)), rs.choice((-1, 1)) * rs.uniform(.2, 1.2) + (PI if rs.rand() < .5 else 0), rs.uniform(.4, 1.2), rs.uniform(.003, .011), 0)
 
 def build(parts="all"):
     br = mat("BRONZE", DARK); T = lambda *a: list(a); out = [[], [], []]
     def put(l): [out[i].append(o) for i, o in enumerate(l)]
     if parts in ("all", "body"):
-        G = Grid((-1.12, -1.12, -.02), (1.10, .72, 1.93), .0068); body(G); drape(G); foot(G, P(652, 966, -.74), P(636, 1001, -1.055), .37, 1); G.box(P(640, 1006, -.95), (.078, .125, .012), .01, .008, R=rot((0, 0, 1), 8)); put(G.mesh("body", br, T(27500, 6000, 1200), weight=lambda p: np.clip((-.05 - p[:, 1]) / .3, 0, 1) * .45 + .12)); G = Grid((-1.08, -.86, -.005), (1.08, -.40, .86), .006); throne_grid(G); put(G.mesh("legs", br, T(4000, 1100, 240)))
+        G = Grid((-1.12, -1.12, -.02), (1.10, .72, 1.93), .0068); body(G); drape(G); foot(G, P(652, 966, -.74), P(636, 1001, -1.055), .37, 1); G.box(P(642, 1006, -.93), (.070, .100, .010), .01, .008, R=rot((0, 0, 1), 8)); put(G.mesh("body", br, T(27500, 6000, 1200), weight=lambda p: np.clip((-.05 - p[:, 1]) / .3, 0, 1) * .45 + .12)); G = Grid((-1.08, -.86, -.005), (1.08, -.40, .86), .006); throne_grid(G); put(G.mesh("legs", br, T(4000, 1100, 240)))
         for x in (.925, -.925): G = Grid((x - .11, -.71, 1.12), (x + .11, -.49, 1.36), .0045); flame(G, x, -.60); put(G.mesh("flame", br, T(650, 180, 50)))
         fg = Grid((-.45, -1.08, .17), (.45, -.40, .55), .0045); foot(fg, P(648, 955, -.70), (P(628, 0, 0)[0], -1.03, .20), .36, 1); foot(fg, P(512, 948, -.60), (P(498, 0, 0)[0], -.93, .20), .35, -1); put(fg.mesh("feet", br, T(1000, 300, 80)))
     if parts in ("all", "head"):

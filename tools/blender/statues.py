@@ -268,13 +268,12 @@ def keck(who):
     fall = [(.62, .36, -.03, .115, .165), (1.05, .355, -.06, .105, .150), (1.45, .34, -.10, .100, .135), (1.70, .33, -.10, .100, .115)]; pf = pleats(11, lambda z: np.interp(z, [.62, 1.3, 1.7], [.050, .038, .018]), 5, .4, .62); cloth(G, fall, pf, None, None, lambda th: .07 * np.sin(th + .6) + .03 * np.sin(th * 4), k=.02)
     G.tube([shL + V(-.10, -.08, .06), shL + V(-.02, .02, .10), shL + V(-.04, .14, .02), V(.20, .19, 1.75)], [.05, .065, .075, .08], .03, sp=4)
     S.put(G.mesh("robe", st, T3(9000 if let else 8800, .24, .06), weight=lambda p: .25 + .25 * (p[:, 2] > 1.4)))
-    Rh = rot((0, 0, 1), -8 if let else 9) @ rot((1, 0, 0), 11 if let else 7); H = Grid(hd + V(-.215, -.26, -.24 if not let else -.13), hd + V(.215, .31, .45), .0040); head(H, Rh, hd, k, fem=1. if let else 0, age=0 if let else .55, eyes=1, es=1.12, ears=not let, neck=False, bl=.012); H.local(Rh, hd, k); H.tube([(0, .10, .34), (0, .13, -.08)], [.165 if let else .185, .18 if let else .20], .08); T = H.tube
+    Rh = rot((0, 0, 1), -8 if let else 9) @ rot((1, 0, 0), 11 if let else 7); H = Grid(hd + V(-.215, -.26, -.24 if not let else -.15), hd + V(.215, .31, .45), .0040); head(H, Rh, hd, k, fem=1. if let else 0, age=0 if let else .55, eyes=1, es=1.12, ears=not let, neck=False, bl=.012); H.tube([V(0, .045, 2.26), Rh @ (V(0, .11, .30) * k) + hd], [.078, .066] if let else [.086, .074], .05); H.local(Rh, hd, k); T = H.tube
     H.ell((0, .10, .70), (.335, .365, .335), .03); rs = np.random.RandomState(6)
     if let:
         for s in (1, -1):
             for P, r in [([(.01, -.300, .885), (.15, -.285, .815), (.285, -.190, .660), (.340, -.05, .50), (.28, .16, .38)], [.03, .055, .065, .065, .05]), ([(.01, -.23, .985), (.19, -.19, .92), (.35, -.06, .74), (.385, .08, .56), (.26, .28, .42)], [.035, .068, .08, .075, .05]), ([(.01, -.10, 1.05), (.22, -.04, .98), (.39, .10, .78), (.35, .24, .60), (.16, .38, .48)], [.04, .07, .085, .075, .05])]:
-                T([(s * x, y, z) for x, y, z in P], r, .014, sp=5); P2 = spline(P, 5)
-                for o in (-.028, .0, .028): T(np.stack([s * (P2[:, 0] * 1.10 + .01), P2[:, 1] - .035, P2[:, 2] + o + .03], 1), .007, .012, cut=True)
+                lock(H, [(s * x, y, z) for x, y, z in P], r, (0, .08, .62), 3, .014, .010, 5)
         H.ell((0, .45, .50), (.14, .13, .13), .03); T([(-.36, .02, .74), (-.24, -.16, .97), (0, -.245, 1.075), (.24, -.16, .97), (.36, .02, .74)], [.018, .026, .034, .026, .018], .010, sp=5)
     else:
         for i in range(90):                                                                                                       # hair and full beard in short curved locks

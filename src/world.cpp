@@ -6,10 +6,10 @@ const char* kLayerName[M_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
-    {M_BRICK_HALL, 1.02f, 1, 0, 1, 1.12f, .92f, .98f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .82f, .92f, 1.05f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
-    {M_LIMESTONE, 3.2f, 1, 0, 1, 1.10f, 1.26f, 1.58f, 1}, {M_GRANITE, 1.3f, 1, 0, 1, 1.12f, 1.18f, 1.24f, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, .92f, 1.12f, 1.30f, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .95f, 1.22f, 1.40f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, 1.05f, 1.08f, 1.16f, 9},
+    {M_BRICK_HALL, 1.02f, 1, 0, 1, .74f, .84f, 1.06f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .56f, .84f, 1.10f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
+    {M_LIMESTONE, 3.2f, 1, 0, 1, 1.10f, 1.26f, 1.58f, 1}, {M_GRANITE, 1.3f, 1, 0, 1, 1.12f, 1.18f, 1.24f, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, .92f, 1.12f, 1.30f, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .95f, 1.45f, 2.05f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, 1.05f, 1.08f, 1.16f, 9},
     {M_ASPHALT, 4.f, 1, 0, 1, 1.25f, 1.25f, 1.26f, 9}, {M_SIDEWALK, 4.4f, 1, 0, 1, 1.05f, 1.08f, 1.12f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .88f, .90f, 1}, {M_SLATE, 3.f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 1},
-    {M_BARK_PLANE, 1.3f, 1, 0, 1, .92f, .92f, .98f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 1.15f, 1.1f, 1.1f, 0}, {M_BARK_SMOOTH, 1.1f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
+    {M_BARK_PLANE, 1.3f, 1, 0, 1, .56f, .58f, .66f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 1.15f, 1.1f, 1.1f, 0}, {M_BARK_SMOOTH, 1.1f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.05f, 1.08f, 1.3f, 7}, {M_IVY, 1.5f, 1, 0, 1.2f, 2.0f, 2.0f, 2.2f, 7}, {M_LITTER, 1.4f, 1, 0, 1, 1.7f, 1.7f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
     {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.4f, 1.4f, 1.45f, 1}, {M_ASHLAR, 4.6f, 1, 0, 1, 1.1f, 1.15f, 1.25f, 1}, {M_CONCRETE, 3.f, 1, 0, 1, 1.05f, 1.07f, 1.1f, 9}, {M_WOOD, 1.6f, 1, 0, 1, 1.1f, 1.1f, 1.1f, 0}, {M_TERRACOTTA, 3.f, .8f, 0, 1, 1, 1, 1, 1},
     /* IRON */ {M_PAINT, 1.f, -.48f, 0, .8f, .018f, .019f, .020f, 0}, /* BRONZE */ {M_CONCRETE, 1.2f, -.42f, 1, .7f, 1.05f, .70f, .38f, 0}, /* VERDIGRIS */ {M_COPPER, 1.4f, -.62f, 0, 1.3f, .80f, .82f, .78f, 1},
@@ -60,6 +60,7 @@ float World::groundZ(float x, float y) const {
     for (auto& s : stairR) if (x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]) { float u = (x - s.r[0]) / (s.r[2] - s.r[0]), v = (y - s.r[1]) / (s.r[3] - s.r[1]); bool ns = s.d == 'N' || s.d == 'S'; float along = s.d == 'N' ? v : s.d == 'S' ? 1 - v : s.d == 'E' ? u : 1 - u, across = ns ? u : v; best = std::max(best, mixf(mixf(s.a[0], s.a[1], across), mixf(s.b[0], s.b[1], across), along)); }
     return best > -1e8f ? best : terrain.at(x, y);
 }
+bool litterBed(float x, float y) { return x > -50 && x < 42 && y > -46 && y < 63 && !(std::fabs(std::fabs(x) - 20.5f) < 4 && y > 42); }      // the plane-tree beds around Low hold fallen leaves, not ivy
 bool overDeck(float x, float y) { return x > 119.4f && x < 147 && y > -70.6f && y < -13.4f; }
 float World::streetZ(float x, float y) const {
     if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
@@ -101,14 +102,14 @@ static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::fu
 void buildGround(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_LITTER}, {"gravel", M_GRAVEL},
-        {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_BLUESTONE}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}};
+        {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}};
     std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge;
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
-            m = m0; b.tint = t0; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
+            m = m0; b.tint = t0; if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = M_LITTER; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
