@@ -26,7 +26,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* BRICK_CHAPEL */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.35f, 1.57f, 1.83f, 1}, /* STACKBRICK: clay units set upright, joint over joint */ {M_TERRACOTTA, 1.24f, -.46f, 0, .5f, .126f, .059f, .090f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
-const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .014f, .024f, .008f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .006f};
+const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .014f, .024f, .008f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .008f};
 // brickwork sheets laid by tools/cook_walls.py: pairs (or bricks) across the sheet, then courses + 100 x bond (1 Flemish, 2 running, 3 running with a header course every sixth)
 const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);

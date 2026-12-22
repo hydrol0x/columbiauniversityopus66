@@ -101,18 +101,22 @@ void main() {
 #endif
         st += bo;
         float thin = bond ? 1. - smoothstep(.0015, .0042, max(length(gx), length(gy)) / inv) : 1.;      // brick joints are 6 to 10 mm wide and 3 deep: once a pixel is half as wide, shifting them only frays their edges
+        float sky = 1., skyN = 0.; vec4 bw = vec4(bond ? m2.zw : vec2(0.), bo); if (bond) disp *= BK_DEPTH;
         if (disp > 0. && dist < 45. && thin > 0.) {         // displacement: march the height field, refine by secant, then self-shadow toward the sun
             float fade = smoothstep(45., 22., dist) * smoothstep(.0, .25, dot(N, V)) * thin; vec3 vt = vec3(dot(V, T), dot(V, B), max(dot(V, N), .18)); float lod = .5 * log2(max(max(dot(gx, gx), dot(gy, gy)) * 4194304., 1.)); float jit = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.));
-            float n = mix(26., 9., vt.z) * mix(.5, 1., fade); vec2 step2 = -vt.xy / vt.z * disp * fade / n; float layer = 1. / n, z = 1. - layer * jit, hp = 1., zp = 1.; vec2 q = st + step2 * jit; float h = textureLod(uAlb, vec3(q, m0.w), lod).a;
-            for (int i = 0; i < 28; i++) { if (h >= z || z <= 0.) break; hp = h; zp = z; q += step2; z -= layer; h = textureLod(uAlb, vec3(q, m0.w), lod).a; }
-            float a0 = h - z, a1 = zp - hp; float w = clamp(a0 / max(a0 + a1, 1e-4), 0., 1.); st = q - step2 * w; hgt = mix(h, hp, w); ao *= mix(1., bond ? .84 + .16 * smoothstep(.2, .8, hgt) : .45 + .55 * smoothstep(.05, .75, hgt), fade);
-            if (uSunCol.w > 0.) { vec3 lt = vec3(dot(uSunDir.xyz, T), dot(uSunDir.xyz, B), dot(uSunDir.xyz, N)); if (lt.z > .03) { vec2 ls = lt.xy / max(lt.z, .12) * disp * fade; float occ = 0.; for (int i = 1; i <= 7; i++) { float t = (float(i) - jit * .8) / 7.; occ = max(occ, (textureLod(uAlb, vec3(st + ls * t * (1. - hgt), m0.w), lod).a - mix(hgt, 1., t)) * (1.2 - t)); } sunVis = 1. - sat(occ * 7.) * fade; } }
+            float n = mix(26., 9., vt.z) * mix(.5, 1., fade); vec2 step2 = -vt.xy / vt.z * disp * fade / n; float layer = 1. / n, z = 1. - layer * jit, hp = 1., zp = 1.; vec2 q = st + step2 * jit; float h = relief(q, m0.w, lod, bw);
+            for (int i = 0; i < 28; i++) { if (h >= z || z <= 0.) break; hp = h; zp = z; q += step2; z -= layer; h = relief(q, m0.w, lod, bw); }
+            float a0 = h - z, a1 = zp - hp; float w = clamp(a0 / max(a0 + a1, 1e-4), 0., 1.); st = q - step2 * w; hgt = mix(h, hp, w); ao *= mix(1., bond ? 1. : .45 + .55 * smoothstep(.05, .75, hgt), fade);
+            if (bond && BK_SKY > 0.) { sky = jointSky(st, hgt, m0.w, lod, bw, disp / inv, inv); skyN = fade; }
+            if (uSunCol.w > 0.) { vec3 lt = vec3(dot(uSunDir.xyz, T), dot(uSunDir.xyz, B), dot(uSunDir.xyz, N)); if (lt.z > .03) { vec2 ls = lt.xy / max(lt.z, .12) * disp * fade; float occ = 0.; for (int i = 1; i <= 7; i++) { float t = (float(i) - jit * .8) / 7.; occ = max(occ, (relief(st + ls * t * (1. - hgt), m0.w, lod, bw) - mix(hgt, 1., t)) * (1.2 - t)); } sunVis = 1. - sat(occ * 7.) * fade; } }
         }
         float sl = bond ? seamLod(bid, gx, gy) : -1.; vec4 c = sl < 0. ? textureGrad(uAlb, vec3(st, m0.w), gx, gy) : textureLod(uAlb, vec3(st, m0.w), sl), nt = sl < 0. ? nrmG(vec3(st, m0.w), gx, gy) : nrmL(vec3(st, m0.w), sl);
+        if (bond) ao *= BK_SKY > 0. ? mix(1. - .44 * pow(sat(1. - c.a * 1.15), .5), sky, skyN) : .84 + .16 * smoothstep(.2, .8, c.a);
         if ((flags & 2) != 0) {                             // blend in a rotated, rescaled copy to break visible tiling
             mat2 rm = mat2(.62, .785, -.785, .62) * .83; vec2 s2 = rm * st + 3.7; float w = smoothstep(.35, .65, vnoise(vP.xy * .55) * .7 + vnoise(vP.xy * 2.3) * .3); c = mix(c, textureGrad(uAlb, vec3(s2, m0.w), rm * gx, rm * gy), w); nt = mix(nt, nrmG(vec3(s2, m0.w), rm * gx, rm * gy), w * .8);
         }
         alb = c.rgb * m0.rgb * tint; vec3 nn; nn.xy = (nt.xy * 2. - 1.) * m1.w; nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z);
+        if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
         if (pk > 0.) { alb *= 1. + pk * (mat == HEXP ? .08 : .20) * (pr.x - .5); if (mat == HERRING) alb = mix(alb, alb * vec3(1.20, 1.0, .92), pk * step(pr.y, .55) * smoothstep(.60, .68, vnoise(vP.xy * .23 + 31.))); }      // each paver its own tone; brighter bricks where the walk was mended
         if ((flags & 8) != 0 && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; }

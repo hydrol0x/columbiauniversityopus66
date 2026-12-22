@@ -54,7 +54,7 @@ def save(i, name, c, h, r, mm, depth, nk=1., soft=.6, qc=90, qn=90, qh=86, mean=
     p = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(r, .02, 1)], -1); cv2.imwrite(f"{OUT}/{i:02d}_{name}_n.jpg", (np.clip(p, 0, 1)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qn, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, 0x111111])
     cv2.imwrite(f"{OUT}/{i:02d}_{name}_h.jpg", (u * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qh]); return name
 # linear mean of every layer as calibrated against the footage (kMat in src/world.cpp multiplies these)
-MEAN = {0: (.1242, .0586, .0459), 1: (.2152, .0720, .0504), 2: (.4201, .2853, .1596), 3: (.1718, .0653, .0450), 4: (.4057, .3401, .2495), 5: (.3304, .3013, .2719), 6: (.4074, .2654, .1985), 11: (.1951, .3691, .2913), 12: (.0741, .0762, .0844), 21: (.1114, .0962, .0820), 22: (.3360, .2964, .2267), 23: (.2688, .2588, .2389), 25: (.4915, .4342, .3375), 27: (.1313, .0636, .0557)}
+MEAN = {0: (.1242, .0586, .0459), 1: (.2152, .0720, .0504), 2: (.4201, .2853, .1596), 3: (.1718, .0653, .0450), 4: (.4057, .3401, .2495), 5: (.3304, .3013, .2719), 6: (.4074, .2654, .1985), 11: (.1951, .3691, .2913), 12: (.0741, .0762, .0844), 21: (.1114, .0962, .0820), 22: (.3360, .2964, .2267), 23: (.2688, .2588, .2389), 25: (.4915, .4342, .3375), 27: (.158, .0666, .059)}
 
 # ---- cutting bricks out of scans --------------------------------------------------------------------------------------
 def segment(n, S=1024):
@@ -142,7 +142,8 @@ def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, rel
     dirt = noise(14, seed + 3, 5, .6); mc = np.array(mortar, np.float32) * (np.clip(1 + (g - 1) * .7, .55, 1.35)) * np.clip(1 + grime * dirt + .05 * grain, .55, 1.4)[..., None]
     f = al[..., None]; base = np.array(BASE[i], np.float32); h = al * (hh + face) + (1 - al) * hm; joints = mc * (1 - f); bricks_ = col * base * f; ao = np.clip(1 - .22 * np.clip((blurw(h, 3.5 / mm) - h) / 2.2, 0, 1), .6, 1)[..., None]
     if sooty > 0: up = np.roll(al, int(round(.45 * jb / mm)), 0); ao = ao * (1 - sooty * np.clip(blurw(up, .8 / mm), 0, 1) * (1 - al))[..., None]            # the bed joint lies in the shade of the brick above it
-    joints *= ao; bricks_ *= ao; M = np.array(MEAN[i])
+    bricks_ *= ao; M = np.array(MEAN[i])                             # joints get their shade from the shader (jointSky in facade.glsl)
+    if sooty > 0: joints *= ao
     k = (M - joints.reshape(-1, 3).mean(0)) / bricks_.reshape(-1, 3).mean(0); print(name, "brick", (k * base).round(4), "mortar", np.array(mortar), "joint share %.3f" % (1 - al.mean()), flush=True); c = joints + bricks_ * k.astype(np.float32); r = al * rr + (1 - al) * .93
     return save(i, name, c, h, r, mm, depth, nk=.8, soft=.55, qc=90, qn=86, qh=88)
 def blurbox(g): return cv2.blur(g, (9, 9))
@@ -277,14 +278,14 @@ def rubble(i, name, src, T, bands, seed, depth, joint=13., unit=62.5, mortar=.45
     return save(i, name, c * ao[..., None], np.clip(h - hi, -depth, 0), r, mm, depth, nk=.8, soft=.7, qc=88, qn=84)
 KPINK = (.81, .99, 1.42)
 CHAR = (.60, .86, .92)                                                 # over-burnt: charcoal, close to grey
-BURNT = [(.42, .38, (1.14, .90, .96), 0.), (.34, .28, (1.0, .96, 1.10), -.06), (.21, .21, (.92, .91, .92), 0.), (.03, .13, CHAR, -.16)]      # crimson, purple, maroon, charcoal: the hard-burnt brick of the halls
+BURNT = [(.42, .38, (1.14, .90, .96), 0.), (.34, .28, (1.0, .96, 1.10), -.06), (.21, .21, (.92, .91, .92), 0.), (.01, .17, CHAR, -.16)]      # crimson, purple, maroon, charcoal: the hard-burnt brick of the halls
 HARD = ["th_red_brick_003", "acg_bricks_059", "acg_bricks_051", "th_red_brick_003"]; HUE = (.20, -.15, -.50)
 # Sizes: courses and pairs were counted on glass plates of 1900 to 1906 (Fayerweather: 64.1 mm a course, 296 mm a pair) and on the walk-through (Avery 61 and 293 mm); joints on 4K footage of 2021: Fayerweather a tenth of a course, five times as light as the brick; the chapel, 4.64 courses a pair, a seventh and far lighter
-J = [(lay, (0, "brick_hall", HARD, (6, 28, 1), (189.7, 56.4), 7, (.10, .08, .30), (.365, .222, .155), 3.0, 5, 7, .45, .06, BURNT, .30, .68, .13, 0., .9, HUE)),
-     (lay, (27, "brick_chapel", HARD, (6, 28, 1), (194.5, 55.6), (10, 9.5), (.11, .08, .30), (.33, .205, .172), 3.4, 6, 57, .5, .10, [(.55, .40, (1.02, .97, .97), 0.), (.37, .24, (.95, 1.0, 1.07), 0.), (.08, .10, (1.32, 1.02, .88), 0.), (0., .26, (.42, .82, .92), -.10)], .25, .72, .15, 0., .9, HUE)),
-     (lay, (1, "brick_red", ["acg_bricks_051", "th_red_brick_003", "acg_bricks_028", "acg_bricks_051"], (8, 24, 2), (193.7, 58.2), 9.5, (.10, .10, .45), (.50, .25, .165), 2.8, 6, 17, .6, .08, None, .12, .78)),
-     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.10, .06, .40), (.31, .285, .24), 2.8, 6, 27, .55, .12, [(.46, .46, (1.05, 1.0, .96), 0.), (.34, .30, (.95, .97, .98), 0.), (.14, .14, (1.02, .93, .82), 0.), (.06, .10, (.74, .72, .72), -.06)], .10, .76, .13, 0., .9, (-.2, 0., .3))),
-     (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_051", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.15, .12, .55), (.255, .168, .114), 3.2, 7, 37, .7, .25, [(.44, .40, (1.08, .97, .92), 0.), (.30, .26, (.92, .98, 1.02), 0.), (.16, .14, (1.16, 1.06, .98), .03), (.10, .20, (.52, .82, .95), -.10)], .18, .80)),
+J = [(lay, (0, "brick_hall", HARD, (6, 28, 1), (189.7, 56.4), 7, (.09, .08, .30), (.26, .168, .1065), 4.9, 7, 7, .45, .06, BURNT, .30, .68, .13, 0., .9, HUE)),
+     (lay, (27, "brick_chapel", HARD, (6, 28, 1), (194.5, 55.6), (10, 9.5), (.09, .07, .30), (.37, .198, .166), 6.0, 8, 57, .5, .10, [(.58, .42, (1.02, .97, .97), 0.), (.42, .29, (.95, 1.0, 1.07), 0.), (0., .06, (1.15, 1.0, .95), 0.), (0., .23, (.42, .82, .92), -.10)], .25, .72, .15, 0., .9, HUE)),
+     (lay, (1, "brick_red", ["acg_bricks_051", "th_red_brick_003", "acg_bricks_028", "acg_bricks_051"], (8, 24, 2), (193.7, 58.2), 9.5, (.10, .10, .45), (.46, .23, .152), 3.8, 6, 17, .6, .08, None, .12, .78)),
+     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.10, .06, .40), (.28, .257, .216), 3.4, 6, 27, .55, .12, [(.46, .46, (1.05, 1.0, .96), 0.), (.34, .30, (.95, .97, .98), 0.), (.14, .14, (1.02, .93, .82), 0.), (.06, .10, (.74, .72, .72), -.06)], .10, .76, .13, 0., .9, (-.2, 0., .3))),
+     (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_051", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.15, .12, .55), (.242, .16, .108), 4.5, 7, 37, .7, .25, [(.44, .40, (1.08, .97, .92), 0.), (.30, .26, (.92, .98, 1.02), 0.), (.16, .14, (1.16, 1.06, .98), .03), (.10, .20, (.52, .82, .95), -.10)], .18, .80)),
      (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), 
      (granite, (5, "granite", 1100, 81, 10., [(.66, .655, .64), (.67, .62, .585), (.62, .58, .51)], (.45, .45, .10), (.66, .655, .64), (.545, .555, .565), (.055, .055, .052), .042, (.78, .90, 1.), .80)),      # Milford and Mohegan stone: near white, a little rose
      (granite, (6, "granite_pink", 1100, 91, 14., [(.560, .405, .375), (.600, .470, .435), (.580, .530, .490)], (.50, .32, .18), (.600, .540, .505), (.400, .368, .372), (.045, .042, .044), .070, KPINK, .74)),              # Stony Creek stone: rose feldspar up to 2 cm, smoky quartz, black mica
