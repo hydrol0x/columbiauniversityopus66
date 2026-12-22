@@ -40,16 +40,16 @@ void addKit(World& w, const char* nm, Kt* k, int n, float d0, float d1, float d2
 void sash(World& w, const char* nm, bool cap, bool arch, float fr, bool shade = false) {
     Kt k[3]; const Mat F = M_SASH; const Pt A{-1, 0}, B{1, 0}, C{-1, 0}, D{1, 0};
     for (int l = 0; l < 3; l++) {
-        Kt& q = k[l]; bool e = l < 2; auto bar = [&](Pt x0, Pt x1, Pt z0, Pt z1, float y0, float y1, bool ends) { if (e) q.bx(x0, x1, z0, z1, y0, y1, F, ends, !ends || l == 0); else q.fc(x0, x1, z0, z1, y0, F); };
+        Kt& q = k[l]; bool e = l < 2; const Tint far = l == 2 ? Tint{196, 194, 198} : Tint{}; q.tint = far; auto bar = [&](Pt x0, Pt x1, Pt z0, Pt z1, float y0, float y1, bool ends) { if (e) q.bx(x0, x1, z0, z1, y0, y1, F, ends, !ends || l == 0); else q.fc(x0, x1, z0, z1, y0, F); };
         bar(A, {-1, fr}, C, D, -.125f, .06f, false); bar({1, -fr}, B, C, D, -.125f, .06f, false); bar(A, B, C, {-1, fr * .9f}, -.125f, .06f, true); if (!arch) bar(A, B, {1, -fr}, D, -.125f, .06f, true);
         for (int u = 0; u < 2; u++) { Pt x0{-1, fr}, x1{1, -fr}, z0 = u ? Pt{0, -.03f} : Pt{-1, fr * .9f}, z1 = u ? Pt{1, arch ? 0 : -fr} : Pt{0, .03f}; float y0 = u ? -.045f : -.005f, y1 = y0 + .045f, s = .045f; if (l == 2) { if (u) q.fc(x0, x1, {0, -.035f}, {0, .035f}, y0, F); continue; }
             bar(x0, {-1, fr + s}, z0, z1, y0, y1, false); bar({1, -fr - s}, x1, z0, z1, y0, y1, false); bar(x0, x1, z0, {z0.a, z0.o + s * 1.2f}, y0, y1, true); if (!(u && arch)) bar(x0, x1, {z1.a, z1.o - s}, z1, y0, y1, true);
         }
         if (arch) { int S = l == 0 ? 14 : l == 1 ? 10 : 6; q.spring(0); q.ring(1, -fr, 0, -.125f, .06f, F, S, e); bar(A, B, {1, -.03f}, {1, .03f}, -.05f, .0f, true); for (auto it = q.v.end() - (e ? 16 : 4); it != q.v.end(); ++it) it->ex[0] = 1; if (l < 2 && !shade) for (int n = 1; n < 4; n++) q.spoke(PI * n / 4, 0, .9f, .012f, -.03f, F); }
-        if (cap) { q.tint = {224, 220, 214}; bar({-1, -.03f}, {1, .03f}, {1, -.02f}, {1, .06f}, -.15f, .02f, true); bar({-1, -.08f}, {1, .08f}, {1, .06f}, {1, .10f}, -.19f, .02f, true); q.tint = {}; bar({-1, -.05f}, {1, .05f}, {-1, -.07f}, C, -.175f, .02f, true); }
-        size_t g0 = q.v.size(); const Mat G = shade ? M_CARPAINT : M_GLASS; q.inst = shade; if (shade) q.tint = PANE; q.fc(A, B, {0, 0}, D, -.020f, G); q.fc(A, B, C, {0, 0}, .02f, G); if (arch) { q.spring(g0); q.lunette(-.01f, G, l == 2 ? 6 : 12); } q.tint = {}; q.inst = true;
+        if (cap) { q.tint = {224, 220, 214}; bar({-1, -.03f}, {1, .03f}, {1, -.02f}, {1, .06f}, -.15f, .02f, true); bar({-1, -.08f}, {1, .08f}, {1, .06f}, {1, .10f}, -.19f, .02f, true); q.tint = far; bar({-1, -.05f}, {1, .05f}, {-1, -.07f}, C, -.175f, .02f, true); }
+        size_t g0 = q.v.size(); const Mat G = shade ? M_CARPAINT : M_GLASS; q.inst = shade; if (shade) q.tint = l == 2 ? Tint{126, 129, 136} : PANE; q.fc(A, B, {0, 0}, D, -.020f, G); q.fc(A, B, C, {0, 0}, .02f, G); if (arch) { q.spring(g0); q.lunette(-.01f, G, l == 2 ? 6 : 12); } q.tint = {}; q.inst = true;
     }
-    addKit(w, nm, k, 3, 34, 120, 1200);
+    addKit(w, nm, k, 3, 34, 95, 1200);      // from far off the panes no longer mirror the sky, so the last level is duller
 }
 // dining-hall window: round head, broad transom at the springing, two leaves with a rail low down
 void dining(World& w) {
