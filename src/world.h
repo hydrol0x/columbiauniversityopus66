@@ -12,7 +12,7 @@ enum Mat : uint8_t {
     M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_PAINT, M_SCHIST, M_ASHLAR, M_CONCRETE, M_WOOD, M_TERRACOTTA, M_LAYERS,
     // derived materials reusing a layer with other parameters
     M_IRON = M_LAYERS, M_BRONZE, M_VERDIGRIS, M_ALU, M_SASH, M_GLASS, M_CURTAINWALL, M_CITYWALL, M_CITYROOF, M_GLOBE, M_LAMPGLOW, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME,
-    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_SLAB, M_ASPHBLOCK, M_FOUNT, M_FWATER, M_SUNDIAL, M_GRANITE_PALE, M_AGGREGATE, M_PLAZABRICK, M_QUARRY, M_COUNT
+    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_SLAB, M_ASPHBLOCK, M_FOUNT, M_FWATER, M_SUNDIAL, M_GRANITE_PALE, M_AGGREGATE, M_PLAZABRICK, M_QUARRY, M_PALESTONE, M_KERB, M_COUNT
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
@@ -72,12 +72,13 @@ struct Terrain {
 };
 struct SurfTri { vec3 a, b, c; };
 struct GroundEdge { vec2 a, b; float za, zb, dz; uint8_t ml, mr, kind; Tint tl, tr; uint8_t fall = 0; };      // borders.cpp: from a to b with material ml on the left and mr on the right, dz how much higher the right side is; kind 1: the foot of something upright on the right, 2: the rim of a step higher than 4.5 cm; fall: how many dead leaves come down here, 0 to 31
-void shrubNames(struct World& w); void resolveShrubs(World& w); void plant(World& w, const char* species, float x, float y, float r, float h, Tint t = {}, float z = -1e9f); void lilyturf(World& w, const std::vector<vec2>& outline, float gap = .34f, Tint t = {});      // shrubs and bed plants by species, half width and height (area_shrubs.cpp)
+void shrubNames(struct World& w); void resolveShrubs(World& w); void plant(World& w, const char* species, float x, float y, float r, float h, Tint t = {}, float z = -1e9f); void lilyturf(World& w, const std::vector<vec2>& outline, float gap = .34f, Tint t = {}, const char* species = "lilyturf");      // shrubs and bed plants by species, half width and height (area_shrubs.cpp)
+void ivyMat(World& w, vec3 p, float s, uint64_t seed); void paleHydrangea(World& w, vec3 p, float h, uint64_t seed); void ivyRim(World& w, vec3 a, vec3 b, float hang, float dens, uint64_t seed); void ivyTub(World& w, vec3 p, float yaw, float hx, float hy, float hang, float dens, uint64_t seed);      // b_planting.cpp: ivy in troughs and tubs
 bool frostCover(float x, float y);           // lawns under white blankets on the day of the tour, b_winter.cpp
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
     MeshBuilder gl;                      // clear glass drawn over the lit picture: tint is what it lets through
-    std::vector<vec4> mirrorBox, mirrorTree;         // boxes seen reflected in that glass: low corner (w = top of the stone storeys), high corner
+    std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces; std::vector<GroundEdge> edges;
@@ -86,6 +87,8 @@ struct World {
     int addProto(Proto p) { int k = int(protos.size()); protoId[p.name] = k; protos.push_back(std::move(p)); inst.emplace_back(); return k; }
     void put(int id, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0);
     void put(const std::string& n, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0) { int k = proto(n); if (k >= 0) put(k, p, yaw, hw, hh, t, scale, seed, e0, e1); else fprintf(stderr, "no proto %s\n", n.c_str()); }
+    // the window put last with this kit part looks into a room it shares with its neighbours: kind 0 office, 1 library, 2 studio, 3 lobby (roomBehind in facade.glsl)
+    void commonRoom(const std::string& n, int kind, float floor, float high) { int k = proto(n); if (k < 0 || inst[size_t(k)].empty()) return; Inst& q = inst[size_t(k)].back(); q.ex[0] = uint8_t(kind + 1); q.ex[1] = uint8_t(clampf((q.p.z - floor) * 20 + .5f, 0, 255)); q.ex[2] = uint8_t(clampf(high * 20 + .5f, 0, 255)); }
     Building* byBin(int bin) { for (auto& b : bld) if (b.bin == bin) return &b; return nullptr; }
     Rng rng{42};
     float cityRadius = 1e9f;             // buildings beyond this distance from campus are skipped (web build)
