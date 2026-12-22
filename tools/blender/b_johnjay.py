@@ -101,15 +101,10 @@ def drop(lod):
         for s in (-1, 1): b.tube([(s * (.14 + r * math.cos(a)), -.08, -.12 + r * math.sin(a)) for a, r in zip(np.linspace(1.2, 7.4, 10), np.linspace(.06, .012, 10))], .013, 4)
         for x in (-.05, 0, .05): b.tube([(x * 1.8, -.12 + abs(x), -.12), (x, -.07, -.30), (x * .3, -.03, -.42)], .012, 4, caps=False)
     return b.obj("drop", 40)
-def letters(txt, cap_h, maxw, sp=1.12, depth=.014):
-    f = bpy.data.fonts.load(os.path.join(mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf"), check_existing=True); c = bpy.data.curves.new("t", "FONT"); c.font = f; c.body = txt; c.size = cap_h / .70; c.align_x = "CENTER"; c.align_y = "CENTER"; c.space_character = sp; c.extrude = depth / 2; c.resolution_u = 3
-    o = bpy.data.objects.new("t", c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); P = A([v.co for v in me.vertices]); lo, hi = P.min(0), P.max(0); k = min(1, maxw / (hi - lo)[0]); P -= (lo + hi) / 2
-    b = Build(); b.mat(mat("LIMESTONE", (146, 146, 142))); v = b.verts(np.stack([P[:, 0] * k, -depth / 2 - P[:, 2], P[:, 1] * k], 1))
-    for p in me.polygons:
-        if p.normal.z > -.5: b.face(*[v + i for i in p.vertices])
-    bpy.data.objects.remove(o); return b.obj("t", 30)
+def letters(txt, h, w, depth=.014):
+    b = Build(); b.mat(mat("LIMESTONE", (146, 146, 142))); b.text(txt, h, (0, 0, 0), depth, spacing=1.12, dims=(w, h), light=True, res=2); return b.obj("t", 30)
 def ship(name, objs, dist, **kw): export(name, objs, lods=[[o] for o in objs], dist=dist, collide=False, **kw)
-P = {"txt_john_jay": lambda: ship("txt_john_jay", [letters("JOHN JAY", .125, .86)], (160,), shadow=False, ao=0, ground=False),
+P = {"txt_john_jay": lambda: ship("txt_john_jay", [letters("JOHN JAY", .125, .84)], (160,), shadow=False, ao=0, ground=False),
      "jj_lantern": lambda: ship("jj_lantern", [lantern(l) for l in range(3)], (18, 60, 900), ao=.25, ground=False),
      "jj_tracery3": lambda: ship("jj_tracery3", [tracery(1.325, 0, -.95, l) for l in range(3)], (24, 60, 700), ao=0, ground=False, shadow=False),
      "jj_tracery2": lambda: ship("jj_tracery2", [tracery(.95, 0, -.92, l) for l in range(3)], (24, 60, 700), ao=0, ground=False, shadow=False),
