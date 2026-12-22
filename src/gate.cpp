@@ -1,6 +1,7 @@
 // Broadway gate at 116th Street. Every size here was measured from the opening shots of the walking tour (four frames
 // solved together against the surveyed kerbs and the corners of Dodge and Pulitzer Halls) and checked against street photographs.
 #include "roads.h"
+Tint stoneTint(vec3 albedo);      // stonework.cpp
 static const Tint IRONT{255, 255, 255}, STONE{236, 224, 228};
 static void ring(MeshBuilder& m, vec3 c, vec3 u, vec3 v, float r, float t) { std::vector<vec3> p; for (int i = 0; i <= 12; i++) { float a = 2 * PI * i / 12; p.push_back(c + u * (r * std::cos(a)) + v * (r * std::sin(a))); } m.tube(p, t, 4, M_IRON); }
 static float topOf(World& w, const char* name) { int k = w.proto(name); float h = 0; if (k >= 0) for (auto& v : w.protos[k].lod[0].v) h = std::max(h, v.p.z); return h; }
@@ -130,11 +131,22 @@ void stepRails(World& w) {
         for (int k = 0; k < 2; k++) for (int q = 0; q < 12; q++) m.quad(at(k, q + 1), at(k, q), at(k + 1, q), at(k + 1, q + 1), M_ALU);
         for (int k : {0, 2}) for (int q = 1; q < 11; q += 2) { vec3 a = at(k, 0), b1 = at(k, q), b2 = at(k, q + 1), b3 = at(k, q + 2); if (k) m.quad(a, b3, b2, b1, M_ALU); else m.quad(a, b1, b2, b3, M_ALU); }
         vec3 A{x, y0, Z(y0) - .9f}, B{x, y1, Z(y1) - .9f}, U{0, 0, 1}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
-    // the sloping cheeks either side: pink granite, a raised panel on each length, stepping down with the flights
-    const Mat G = M_LIMESTONE; const Tint T{255, 236, 224};
-    for (int s = 0; s < 2; s++) { const float a = s ? 19.8f : -22.05f, c = s ? 21.05f : -20.8f; const vec2 P[5] = {{-62.35f, 44.22f}, {-57.35f, 45.55f}, {-54.6f, 45.55f}, {-50.1f, 46.98f}, {-48.3f, 46.98f}};
-        m.tint = T; for (int k = 0; k < 4; k++) { float y0 = P[k].x, z0 = P[k].y, y1 = P[k + 1].x, z1 = P[k + 1].y, B = 42.9f; m.quad({a, y0, z0}, {c, y0, z0}, {c, y1, z1}, {a, y1, z1}, G); m.quad({c, y0, B}, {c, y1, B}, {c, y1, z1}, {c, y0, z0}, G); m.quad({a, y1, B}, {a, y0, B}, {a, y0, z0}, {a, y1, z1}, G); auto q4 = [&](vec3 A, vec3 C, vec3 D, vec3 E) { for (vec3 q : {A, C, D, A, D, E}) w.colTri.push_back(q); }; q4({a, y0, z0}, {c, y0, z0}, {c, y1, z1}, {a, y1, z1}); q4({c, y0, B}, {c, y1, B}, {c, y1, z1}, {c, y0, z0}); q4({a, y1, B}, {a, y0, B}, {a, y0, z0}, {a, y1, z1}); if (!k) q4({a, y0, B}, {c, y0, B}, {c, y0, z0}, {a, y0, z0});
-            if (k == 1 || k == 3) continue; const float e = .15f, h = .035f; vec3 q[4] = {{a + e, y0 + e, mixf(z0, z1, e / (y1 - y0))}, {c - e, y0 + e, mixf(z0, z1, e / (y1 - y0))}, {c - e, y1 - e, mixf(z1, z0, e / (y1 - y0))}, {a + e, y1 - e, mixf(z1, z0, e / (y1 - y0))}}; vec3 U{0, 0, h}; m.quad(q[0] + U, q[1] + U, q[2] + U, q[3] + U, G); for (int i = 0; i < 4; i++) m.quad(q[i], q[(i + 1) % 4], q[(i + 1) % 4] + U, q[i] + U, G); }
-        m.quad({a, P[0].x, 42.9f}, {c, P[0].x, 42.9f}, {c, P[0].x, P[0].y}, {a, P[0].x, P[0].y}, G); }
+    // the low cheeks either side (seconds 200, 238 and 260, 2017 lidar): a broad kerb of pink granite that stands little above the nosings, a moulded slab on its
+    // back, both running past the landing without a break
+    const Mat G = M_GRANITE_PALE; const Tint T = stoneTint({.345f, .272f, .232f}), TJ = stoneTint({.115f, .092f, .080f}); const float P = 43.5f, L = 45.09f, E = 46.52f;
+    for (int s = 0; s < 2; s++) { const float a = s ? 20.2f : -22.02f, c = s ? 21.42f : -20.8f, ys = -61.92f, ye = -48.75f; const size_t v0 = m.v.size();
+        const vec2 K[6] = {{ys, P + .25f}, {-61.62f, P + .27f}, {-57.32f, L + .11f}, {-54.62f, L + .11f}, {-50.35f, E + .10f}, {ye, E + .10f}}; auto Z = [&](float y) { for (int k = 1; k < 6; k++) if (y <= K[k].x) return mixf(K[k - 1].y, K[k].y, clampf((y - K[k - 1].x) / (K[k].x - K[k - 1].x), 0, 1)); return K[5].y; };
+        m.tint = T; for (int k = 0; k < 5; k++) { float y0 = K[k].x, y1 = K[k + 1].x, z0 = K[k].y, z1 = K[k + 1].y, B = 42.9f; m.quad({a, y0, z0}, {c, y0, z0}, {c, y1, z1}, {a, y1, z1}, G); m.quad({c, y0, B}, {c, y1, B}, {c, y1, z1}, {c, y0, z0}, G); m.quad({a, y1, B}, {a, y0, B}, {a, y0, z0}, {a, y1, z1}, G);
+            auto q4 = [&](vec3 A, vec3 C, vec3 D, vec3 F) { for (vec3 q : {A, C, D, A, D, F}) w.colTri.push_back(q); }; const float h = .12f; q4({a, y0, z0 + h}, {c, y0, z0 + h}, {c, y1, z1 + h}, {a, y1, z1 + h}); q4({c, y0, B}, {c, y1, B}, {c, y1, z1 + h}, {c, y0, z0 + h}); q4({a, y1, B}, {a, y0, B}, {a, y0, z0 + h}, {a, y1, z1 + h}); if (!k) q4({a, y0, B}, {c, y0, B}, {c, y0, z0 + h}, {a, y0, z0 + h}); }
+        m.quad({a, ys, 42.9f}, {c, ys, 42.9f}, {c, ys, Z(ys)}, {a, ys, Z(ys)}, G); m.quad({c, ye, 42.9f}, {a, ye, 42.9f}, {a, ye, Z(ye)}, {c, ye, Z(ye)}, G);
+        // the slab: rings of its moulded edge (inset, height), then its flat back
+        const vec2 M[] = {{.185f, 0}, {.180f, .022f}, {.186f, .040f}, {.202f, .052f}, {.215f, .056f}, {.220f, .070f}, {.232f, .092f}, {.252f, .112f}, {.280f, .125f}, {.31f, .130f}}; const int N = 10; const float y0 = ys + .02f, y1 = -50.72f + .185f;
+        auto side = [&](int j, float x) { std::vector<vec3> o; auto put = [&](float y) { o.push_back({x, y, Z(y) + M[j].y}); }; put(y0 + M[j].x); for (int k = 2; k < 4; k++) put(K[k].x); put(y1 - M[j].x); o[0].z = mixf(P + .27f, L + .11f, (o[0].y + 61.62f) / 4.30f) + M[j].y; return o; };
+        for (int j = 0; j < N; j++) { auto l = side(j, a + M[j].x), r = side(j, c - M[j].x); const size_t n = l.size(); if (j + 1 == N) { for (size_t k = 0; k + 1 < n; k++) m.quad(l[k], r[k], r[k + 1], l[k + 1], G); continue; }
+            auto l2 = side(j + 1, a + M[j + 1].x), r2 = side(j + 1, c - M[j + 1].x); for (size_t k = 0; k + 1 < n; k++) { m.quad(r[k], r[k + 1], r2[k + 1], r2[k], G); m.quad(l[k + 1], l[k], l2[k], l2[k + 1], G); } m.quad(l[0], r[0], r2[0], l2[0], G); m.quad(r[n - 1], l[n - 1], l2[n - 1], r2[n - 1], G); }
+        // joints right through, 1.9 to 2.6 m apart
+        m.tint = TJ; for (float y : {-59.62f, -57.36f, -54.64f, -52.58f}) { const float w2 = .0035f, o = .0015f; std::vector<vec2> q{{a, -.6f}, {a, 0}}; for (vec2 k : M) q.push_back({a + k.x, k.y}); for (int j = N - 1; j >= 0; j--) q.push_back({c - M[j].x, M[j].y}); q.push_back({c, 0}); q.push_back({c, -.6f});
+            for (size_t j = 0; j + 1 < q.size(); j++) { vec2 d = q[j + 1] - q[j]; float len = length(d); if (len < 1e-4f) continue; vec2 n{-d.y / len * o, d.x / len * o}; auto V = [&](vec2 p, float dy) { return vec3{p.x + n.x, y + dy, Z(y + dy) + p.y + n.y}; }; m.quad(V(q[j], -w2), V(q[j + 1], -w2), V(q[j + 1], w2), V(q[j], w2), G); } }
+        for (size_t v = v0; v < m.v.size(); v++) m.v[v].ex[0] = 127; }
     m.tint = {};
 }

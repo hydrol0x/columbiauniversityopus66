@@ -9,22 +9,31 @@ vec2 slabAt(float u, float row, float Lm) {
 float slabJoint(float d, float w, float e, float k, vec3 T, inout vec3 alb, inout vec3 N) {
     float a = abs(d), j = clamp((w * .5 - a) / e + .5, 0., 1.) * min(w / e, 1.); alb *= 1. - .15 * k * exp(-a * 34.); alb = mix(alb, vec3(.074, .068, .058), .85 * k * j); N = normalize(N + T * (sign(d) * -.5 * smoothstep(.012, .003, a) * step(e, .010))); return j;
 }
-// Steps of Low Library and the other flights. uv: metres along the step, and across it (0 at the nosing, tread above, riser below); vE: step number, run in metres.
-void stepStone(vec2 uv, vec2 sl, float row, float run, vec2 e, vec3 T, inout vec3 alb, inout float rough, inout vec3 N, inout float ao, bool riser) {
-    vec2 id = vec2(sl.x, row), h = hash22(id + 71.), g = hash22(id * 1.3 + 9.); float v = uv.y, m = max(e.x, e.y), fine = clamp(1.6 - m * 45., 0., 1.);
-    float n1 = vnoise(vec2(uv.x * 1.7 + row * 3.1, v * 2.6 + row)), n2 = mix(.5, vnoise(vec2(uv.x * 7. + row, v * 9.)), fine), n3 = mix(.5, vnoise(vec2(uv.x * 23., v * 17. + row)), clamp(1.6 - m * 120., 0., 1.));
-    float soil = vnoise(vec2(uv.x * .42 + 3., row * .37)) * .6 + vnoise(vec2(uv.x * 1.3 + 9., row * .8)) * .4;       // stains run on over neighbouring steps
-    alb *= mix(vec3(.90, .895, .885), vec3(1.08, 1.085, 1.095), h.x) * mix(vec3(1), g.x < .3 ? vec3(1.05, .99, .92) : vec3(.98, 1., 1.02), g.y);        // no two slabs alike
-    if (riser) {                                            // soiled in long smears, ochre where the water stands behind the stone, black at the foot
-        float s = mix(.5, vnoise(vec2(uv.x * 1.3 + row * 5., v * 24.)), fine), r = mix(.5, vnoise(vec2(uv.x * 13., v * 1.6 + row)), fine), o = smoothstep(.40, .70, soil * .55 + vnoise(vec2(uv.x * .83 + row * 2.3, v * 5. + 3.)) * .25 + s * .20);
-        alb *= mix(vec3(.90, .90, .90), vec3(.76, .725, .645), o); alb *= .87 + .26 * (s * .45 + r * .30 + n1 * .25); alb *= 1. + .13 * exp(v * 70.) - .18 * smoothstep(.5, .85, r * .6 + n2 * .4); rough = min(1., rough + .04);
-    } else {                                                // the front of the tread worn pale and smooth by feet, dirt kept at the back
-        float s = v / max(run, .1), w = exp(-max(v, 0.) * 9.) * (.7 + .6 * n1); alb *= vec3(1.10, 1.12, 1.15) + .12 * w + .05 * exp(-v * 60.); alb *= mix(vec3(1.05), vec3(.87, .855, .82), smoothstep(.32, .70, soil * .4 + n1 * .30 + n2 * .20 + n3 * .10)); alb *= mix(vec3(1), vec3(.86, .85, .82), smoothstep(.52, 1.05, s + .5 * (n1 - .5) + .2 * (n2 - .5))); rough *= 1. - .10 * w;
-        float b = max(run - v, 0.); alb *= 1. - (.20 + .30 * n2) * exp(-b * 48.); ao *= 1. - .22 * exp(-b * 28.);
-        alb *= 1. - .34 * spots(uv + row * 3.7, .47, .007, .017, .5, m) - .20 * spots(uv + row * 5.1 + 7.7, .9, .012, .05, .45, m);
+// Steps, landings and borders built block by block (src/stonework.cpp). uv.x = 8 * number of the block + 1 + metres from its left end, uv.y = metres from the
+// nosing (tread above zero, riser below); ex: length / 5.1, depth of the tread / 2.04, -, stains and height of the riser. Stains lie in the world, so that they
+// run on over neighbouring blocks and up several steps. e = size of a pixel along u and v, P = the point.
+void stepStone(vec2 uv, vec4 ex, vec2 e, vec3 T, vec3 P, inout vec3 alb, inout float rough, inout vec3 N, inout float ao, bool riser, bool pink) {
+    float id = floor(uv.x / 8.), s = uv.x - id * 8. - 1., len = ex.x * 5.1, run = ex.y * 2.04, q = floor(ex.w * 255. + .5), hi = floor(q / 16.), lo = q - hi * 16., st = floor(hi * .5) / 7., rise = .10 + .005 * lo, v = uv.y, m = max(e.x, e.y); bool slab = lo > 14.5, cem = mod(hi, 2.) > .5;
+    vec2 p = abs(T.x) > abs(T.y) ? P.xy : P.yx; float f1 = clamp(1.6 - m * 45., 0., 1.), f2 = clamp(1.6 - m * 130., 0., 1.), z = riser ? v : 0.;
+    float n1 = vnoise(p * vec2(1.7, 2.9) + id * .37), n2 = mix(.5, vnoise(vec2(p.x * 7., (p.y + z) * 9.) + id), f1), n3 = mix(.5, vnoise(vec2(p.x * 26., (p.y + z) * 21.)), f2);
+    float big = vnoise(p * vec2(.43, .85) + 3.) * .50 + vnoise(p * vec2(1.15, 2.9) + 17.) * .32 + mix(.5, vnoise(vec2(p.x * 4.3, (p.y + z * 2.) * 5.) + 31.), f1) * .18, rust = st * smoothstep(.49, .67, big);
+    alb *= vec3(1.06, .97, .90);
+    if (riser) {                                            // rust and soil in patches several steps high, pits and short runs from the nosing down, a paler arris, black dirt in the ragged bed joint at the foot
+        float r = mix(.5, vnoise(vec2(p.x * 19., v * 3. + id)), f1), r2 = mix(.5, vnoise(vec2(p.x * 58., v * 24. + id)), f2), d = max(v + rise, 0.), k = hash12(vec2(id, 7.)), h = .002 + .013 * k * mix(.4, vnoise(vec2(p.x * 8. + 5., id)), f1);
+        alb *= (pink ? vec3(.93, .86, .93) : vec3(1.02, .965, .915)) * mix(vec3(1.03), vec3(.60, .50, .41), rust); alb *= 1.08 - .24 * smoothstep(.40, .76, r * .34 + r2 * .46 + n2 * .20) * (.6 + .4 * smoothstep(0., -.10, v)) - (pink ? .12 : .20) * smoothstep(.58, .86, n3); alb *= .86 + .28 * n1; alb *= 1. + .28 * exp(v * 60.) * (.3 + n1);
+        alb *= 1. - .24 * exp(-d * 42.) * (.4 + n2); alb = mix(alb, vec3(.030, .027, .023), (.20 + .65 * k * k) * smoothstep(h + e.y, h - e.y * .5, d) * min(1., h * 1.6 / e.y)); rough = min(1., rough + .05);
+        if (cem) { float u = vnoise(vec2(p.x * 2.7, id)), t = .011 + .014 * r; alb = mix(alb, u > .78 ? vec3(.022, .018, .017) : vec3(.165, .160, .165) * (.7 + .5 * n3), smoothstep(t + e.y, t - e.y, d)); }      // cement under the blocks, fallen out here and there
+    } else {
+        float b = slab ? 9. : max(run - v, 0.), t = v / max(run, .1), w = slab ? 0. : exp(-max(v, 0.) * 11.) * (.55 + .9 * n1), a = slab ? .5 : .25 + .75 * smoothstep(.05, .75, t), y = smoothstep(.40, .78, vnoise(vec2(p.x * .9 + 5., p.y * 1.7)) * .5 + n1 * .25 + n2 * .25) * (slab ? .6 : smoothstep(.05, .5, t));
+        alb *= .90 + .16 * n1 + .16 * (n2 - .5) + .12 * (n3 - .5); alb *= mix(vec3(1.05, 1.045, 1.04), vec3(.87, .79, .66), y * min(.45 + st, 1.2)); alb *= mix(vec3(1), vec3(.62, .52, .43), rust * a); alb *= mix(vec3(1.), pink ? vec3(1.20, 1.18, 1.04) : vec3(1.16, 1.14, 1.05), w); rough *= 1. - .12 * w;      // the front of the tread worn pale, rust and dirt kept at the back
+        alb *= 1. - (.14 + .34 * n2) * exp(-b * 20.); alb = mix(alb, vec3(.035, .031, .026), .75 * smoothstep(.011 + e.y, .003 - e.y * .3, b) * min(1., .012 / e.y)); ao *= 1. - .25 * exp(-b * 26.);
+        if (slab) { float c = length(vec2((s - len * .5) / (len * .36), (v - run * .52) / (run * .34))) + .9 * (n1 - .5) + .3 * (n2 - .5); alb *= mix(vec3(1), vec3(.80, .64, .47), st * step(.5, run) * smoothstep(1., .15, c) * (.35 + .65 * hash12(vec2(id, 91.)))); }      // puddles dry in the hollow of each slab
+        alb *= 1. - .42 * spots(p, .43, .006, .017, .42, m) - .22 * spots(p + 7.7, .9, .012, .05, .45, m) - .20 * f2 * spots(p + 3.1, .11, .002, .005, .55, m);
     }
-    float bite = smoothstep(.77, .90, vnoise(vec2(uv.x * 26., row * 7.3)) * .8 + n3 * .2) * smoothstep(.45, .8, n1); alb *= 1. - fine * (.30 * bite * smoothstep(.013, .004, abs(v + .004)) + .10 * exp(-abs(v) * 90.) * n3);       // chipped arris
-    float j = slabJoint(sl.y, .007, e.x, mix(.35, 1., hash12(vec2(sl.y > 0. ? sl.x : sl.x + 1., row + 40.))), T, alb, N); rough = min(1., rough + .1 * j); ao *= 1. - .3 * j; N = normalize(N + T * (g.x - .5) * .012);
+    // ends of the block: each side paints its own half of the joint, a little crooked, dark or silted up, with a halo of grime; a chipped or worn arris
+    float right = step(len * .5, s), h = hash12(vec2(id, right + 40.)), g = hash12(vec2(id, right + 60.)), d = min(s, len - s) + (mix(.5, vnoise(vec2(v * 21. + id * 3.7, right * 9.)), f1) - .5) * .007; if (slab) d = min(d, min(v, run - v) + (n2 - .5) * .005);
+    float hw = cem ? .006 : mix(.0020, .0080, h * h) * (riser ? 1.3 : 1.), j = clamp((hw - d) / e.x + .5, 0., 1.) * min(hw * 2. / e.x, 1.); alb *= 1. - (.08 + .22 * g) * exp(-max(d, 0.) * 38.); alb = mix(alb, cem ? vec3(.165, .160, .165) : h > .4 && g > mix(.15, .70, smoothstep(.30, .40, st)) ? vec3(.24, .20, .165) : pink ? vec3(.085, .062, .054) : vec3(.034, .031, .027), .92 * j); rough = min(1., rough + .1 * j); ao *= 1. - .3 * j;
+    if (!slab) { float bite = smoothstep(.74, .90, mix(.5, vnoise(vec2(p.x * 24., id)), f1) * .8 + n3 * .2) * smoothstep(.40, .8, n1); alb *= 1. - .30 * bite * smoothstep(.016, .004, abs(v + .003)); }
 }
 #ifdef INST
 // The 1885 sundial (tools/cook_sundial.py). p: metres from its axis, z from the top of its block. Weather follows the shape: the tops washed pale and grey, the sides brown and soiled, dark round the worn rim,
