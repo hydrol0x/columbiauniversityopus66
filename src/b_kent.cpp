@@ -1,7 +1,7 @@
 // Kent Hall with the Starr East Asian Library (McKim, Mead & White 1910), BIN 1082159: the brick hall north of College Walk at Amsterdam Avenue.
 // Bay edges and storey levels were solved from the reference walk (seconds 260, 924, 1024, 1028, 1204, 1228, 1232) and, for the College Walk
 // side that trees hide in the walk, from a c. 1916 bird's-eye photograph (Library of Congress) fitted to the same corners.
-//   belt 45.50 | ledge 46.45 | plinth cap 47.50 | main floor to 54.50 | sill course 54.97 | second floor 55.05-57.85 | flat arches 58.20-59.50 | string course to 60.20 |
+//   landing 46.42 | belt 45.50 | ledge 46.55 | plinth cap 47.50 | main floor to 54.50 | sill course 54.97 | second floor 55.05-57.85 | flat arches 58.20-59.50 | string course to 60.20 |
 //   third floor in stone frames 60.20-63.30 | sill course 64.00-64.50 | attic 64.62-65.92 | flat arches 66.00-66.95 | cornice, copper gutter to 68.35, ridge 71.8
 // Every bay is a brick panel between rusticated piers. South: 3 + 1 + 5 + 1 + 3 bays, the five behind six engaged Ionic columns. North: 3 + 1 bays either side of a free portico
 // of four columns. Ends: 3 bays, the middle one a Venetian window.
@@ -186,8 +186,8 @@ void blindBalustrade(Fc& F, float x, float W, float y, bool bal) {        // lit
     F.box({x - a - .05f, p - .05f, 47.32f}, {x + a + .05f, y + .2f, 47.44f}, LM, ST); F.box({x - a - .09f, p - .09f, 47.42f}, {x + a + .09f, y + .2f, ZP + .02f}, LM, ST);
 }
 // ---- mouldings that run round the building ---------------------------------------------------------------------------
-Path outline(float e = 0) {                                              // plan with the set-back middles, counter-clockwise from the south-west corner
-    const float a = XC - TC, c = XC + TC; Path p; p.p = {{X0, Y0}, {a, Y0}, {a, Y0 + RS}, {c, Y0 + RS}, {c, Y0}, {X1, Y0}, {X1, Y1}, {c, Y1}, {c, Y1 - RN}, {a, Y1 - RN}, {a, Y1}, {X0, Y1}}; (void)e; return p;
+Path outline() {                                              // plan with the set-back middles, counter-clockwise from the south-west corner
+    const float a = XC - TC, c = XC + TC; Path p; p.p = {{X0, Y0}, {a, Y0}, {a, Y0 + RS}, {c, Y0 + RS}, {c, Y0}, {X1, Y0}, {X1, Y1}, {c, Y1}, {c, Y1 - RN}, {a, Y1 - RN}, {a, Y1}, {X0, Y1}}; return p;
 }
 void upperTrim(World& w, const Path& p) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = ST; b.sweep(p.p, true, {{0, 0}, {.09f, .02f}, {.09f, .10f}, {.14f, .13f}}, ZS, LM); b.tint = STN; b.sweep(p.p, true, {{.14f, .13f}, {.36f, .17f}, {.36f, .34f}, {.42f, .42f}, {.45f, .52f}, {.45f, .57f}, {0, .72f}}, ZS, LM);
@@ -282,9 +282,11 @@ void southBase(Fc& F) {                                                  // Coll
     for (int k = 0; k < 13; k++) { float x = HL + xs[k]; if (k == 1 || k == 3) { float W = k == 1 ? 1.75f : 1.15f; o.push_back(op(x, 39.41f, 45.08f, W)); } else o.push_back(op(x, 42.84f, 45.09f, 1.30f)); }
     F.wall(-PED, L + PED, 39.4f, 45.52f, o, .45f, LM, STD, y, CH, CZ); for (int k = 0; k < 13; k++) { float x = HL + xs[k]; if (k == 1 || k == 3) streetDoor(F, x, k == 1 ? 1.75f : 1.15f, gz(x), 45.08f, y, 70 + k, k == 1); else F.put("kt_base", x, y, 43.965f, 1.3f, 2.25f, {}, bare(90 + k)); }
     { MeshBuilder& b = F.b; float x0 = HL + xs[1] + 1.15f, x1 = x0 + 3.6f; for (float q : {-.95f}) { std::vector<vec3> p; for (int k = 0; k <= 3; k++) { float x = x0 + (x1 - x0) * k / 3; p.push_back({x, y + q, gz(x)}); } F.in(BLK); b.railing(p, .95f, M_IRON, 1.2f, 1); } }
+    {   // bluestone ramp along the wall up to the west door (seconds 1290 and 1292)
+        MeshBuilder& b = F.b; const float x = HL + xs[1], a = x - 6.6f, c = x - 1.1f, d = x + 1.3f, yo = y - 1.45f, zt = std::max(42.14f, gz(x) + .035f), za = gz(a) + .012f; F.in({186, 200, 210}); b.quad({a, y, za}, {a, yo, za}, {c, yo, zt}, {c, y, zt}, M_BLUESTONE); b.quad({c, y, zt}, {c, yo, zt}, {d, yo, zt}, {d, y, zt}, M_BLUESTONE); b.quad({a, yo, za - .5f}, {c, yo, za - .5f}, {c, yo, zt}, {a, yo, za}, M_BLUESTONE); b.quad({c, yo, za - .5f}, {d, yo, za - .5f}, {d, yo, zt}, {c, yo, zt}, M_BLUESTONE); b.quad({d, yo, za - .5f}, {d, y, za - .5f}, {d, y, zt}, {d, yo, zt}, M_BLUESTONE); }
     for (int k = 0; k < 2; k++) {   // poster cases: black frame with a lit strip along the top
         float a = HL - 31.35f + k * 1.24f, c = a + 1.14f, z0 = 42.67f, z1 = 44.46f; F.box({a, y - .14f, z0}, {a + .09f, y, z1}, M_PAINT, BLK); F.box({c - .09f, y - .14f, z0}, {c, y, z1}, M_PAINT, BLK); F.box({a, y - .14f, z0}, {c, y, z0 + .10f}, M_PAINT, BLK); F.box({a, y - .16f, z1 - .06f}, {c, y, z1}, M_PAINT, BLK); auto q = [&](float u0, float u1, float v0, float v1, Tint t, float d) { F.in(t); F.b.quad({mixf(a + .09f, c - .09f, u0), y - .05f - d, mixf(z0 + .1f, z1 - .06f, v0)}, {mixf(a + .09f, c - .09f, u1), y - .05f - d, mixf(z0 + .1f, z1 - .06f, v0)}, {mixf(a + .09f, c - .09f, u1), y - .05f - d, mixf(z0 + .1f, z1 - .06f, v1)}, {mixf(a + .09f, c - .09f, u0), y - .05f - d, mixf(z0 + .1f, z1 - .06f, v1)}, v0 > .85f ? M_SIGN : M_PAINT); };
-        q(0, 1, .90f, 1, {244, 242, 236}, 0); if (k == 0) { q(0, 1, 0, .90f, {150, 108, 134}, 0); q(0, 1, 0, .42f, {104, 140, 152}, .003f); q(.12f, .88f, .55f, .82f, {132, 66, 90}, .003f); } else { q(0, 1, 0, .90f, {140, 152, 172}, 0); q(.1f, .9f, .12f, .60f, {176, 186, 198}, .003f); q(.1f, .62f, .68f, .82f, {70, 78, 108}, .003f); } light(w, fp(F.f, (a + c) / 2, y - .5f, 44.4f), {.9f, .92f, 1.f}, 34, 2.4f); }
+        q(0, 1, .90f, 1, {244, 242, 236}, 0); if (k == 0) { q(0, 1, 0, .90f, {128, 112, 124}, 0); q(0, 1, 0, .42f, {104, 120, 126}, .003f); q(.12f, .88f, .55f, .82f, {104, 82, 92}, .003f); } else { q(0, 1, 0, .90f, {122, 130, 142}, 0); q(.1f, .9f, .12f, .60f, {148, 156, 166}, .003f); q(.1f, .62f, .68f, .82f, {78, 84, 104}, .003f); } light(w, fp(F.f, (a + c) / 2, y - .5f, 44.4f), {.9f, .92f, 1.f}, 34, 2.4f); }
     { F.in(); vec3 p{.25f, y - .02f, 45.05f}; F.box({p.x - .12f, y - .34f, 44.98f}, {p.x + .12f, y - .10f, 45.16f}, M_PAINT, BLK, 0); F.box({p.x - .03f, y - .12f, 45.02f}, {p.x + .03f, y, 45.10f}, M_IRON, BLK, 0); }
 }
 }   // namespace
