@@ -78,8 +78,8 @@ def fence(lod):
         x = -W / 2 + p * (i + .5); b.box((x - .010, -.010, .02), (x + .010, .010, T - .22), "td")
         if lod == 2: b.box((x - .008, -.008, T - .24), (x + .008, .008, T - .02), "d")
         else: spear(b, x, T, lod); b.box((x - .018, -.018, T - .60), (x + .018, .018, T - .555), "")
-    x = -W / 2 + p * .5; b.box((x - .013, -.013, .0), (x + .013, .013, T - .45))
-    if lod < 2: b.tube([(x, .02, T * .52), (x, .22, T * .25), (x, .40, -.05)], .009, 5); b.box((x - .035, -.035, 0), (x + .035, .035, .07))            # stay behind one picket of each panel
+    x = -W / 2 + p; z = np.linspace(T * .54, -.05, 9)                                    # one thin stay a panel, leaning back from the pickets to the ground
+    if lod < 2: b.tube([(x, .03 + .37 * ((z[0] - q) / (z[0] - z[-1])) ** 1.3, q) for q in z], .009, 5)
     return b.obj("fence", 30)
 
 def gate(lod):
