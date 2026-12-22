@@ -287,7 +287,7 @@ for s in C.STAIRS:
     foot_ = {"N": [(r[0], r[1]), (r[2], r[1])], "S": [(r[0], r[3]), (r[2], r[3])], "E": [(r[0], r[1]), (r[0], r[3])], "W": [(r[2], r[1]), (r[2], r[3])]}[d]
     head_ = {"N": [(r[0], r[3]), (r[2], r[3])], "S": [(r[0], r[1]), (r[2], r[1])], "E": [(r[2], r[1]), (r[2], r[3])], "W": [(r[0], r[1]), (r[0], r[3])]}[d]
     ev = lambda z, q: ZC[z](*q) if isinstance(z, str) else z
-    F["stairs"].append(dict(r=r, d=d, a=[ev(s["z0"], q) for q in foot_], b=[ev(s["z1"], q) for q in head_], mat=s["mat"]))
+    F["stairs"].append(dict(r=r, d=d, a=[ev(s["z0"], q) for q in foot_], b=[ev(s["z1"], q) for q in head_], mat=s["mat"], **({"tint": s["tint"]} if "tint" in s else {})))
 sp_ = lambda s: re.sub(r"\s*-\s*", "|", s or "").split("|")[-1]
 ct = [(x, y) for x, y, *_ in C.TREES]
 for x, y, d, sp in C.TREES: F["trees"].append([round(x, 2), round(y, 2), d, sp, round(zcampus(x, y), 2)])

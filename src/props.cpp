@@ -57,7 +57,7 @@ static void campusProps(World& w) {
     auto& C = w.feat["chains"]; for (size_t k = 0; k < C.size(); k++) { std::vector<vec2> p; for (size_t i = 0; i < C[k].size(); i++) p.push_back({C[k][i][0].f(), C[k][i][1].f()}); if (p.size() > 1) chainRun(w, p); }
     for (vec2 q : {vec2{96, -118.6f}, vec2{-52, 14}, vec2{52, -66}, vec2{96, 66}}) put(w, "blue_light_phone", q.x, q.y, G.f() * 6.28f);
     for (float x : {-104.f, 96.f}) if (x > 0 || !owned(1082164)) put(w, "notice_board", x, -119.9f, PI);
-    for (vec2 q : {vec2{-104, 69}, vec2{95, 70}, vec2{50, -138}, vec2{-50, -138}, vec2{104, 8}, vec2{-66, -140}}) for (int k = 0; k < 4; k++) put(w, "bike_rack", q.x + k * .95f, q.y, PI / 2); gates(w);
+    for (vec2 q : {vec2{-104, 69}, vec2{95, 70}, vec2{57.5f, -138.6f}, vec2{-50, -138}, vec2{104, 8}, vec2{-66, -140}}) for (int k = 0; k < 4; k++) put(w, "bike_rack", q.x + k * .95f, q.y, PI / 2); gates(w);
 }
 // ---- streets ---------------------------------------------------------------------------
 static const Tint CAR[] = {{225, 226, 228}, {28, 30, 33}, {150, 153, 157}, {92, 96, 101}, {40, 58, 92}, {110, 24, 26}, {205, 203, 196}, {62, 66, 70}, {20, 21, 22}, {130, 136, 140}, {44, 62, 54}, {238, 238, 238}};
