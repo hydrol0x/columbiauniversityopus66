@@ -134,8 +134,8 @@ def main(a):
         t = unproject(np.array([[u, vt]]), np.array([w.z[int(vt), int(u)]]), cam)[0]; print(f'model at the top pixel: x {t[0]:.2f} y {t[1]:.2f} z {t[2]:.2f} (sky if the camera position)'); eng.close()
 def colour(a, load, pic, work):
     import re
-    names = re.findall(r'M_[A-Z0-9_]+', re.search(r'enum Mat[^{]*\{(.*?)\}', open(R + '/src/world.h').read(), re.S).group(1)); eng = Engine(work, tex=512, frames=8); lin = lambda c: ((c / 255.) ** 2.2); S = {}
-    for s in a:
+    names = [n for n in re.findall(r'M_[A-Z0-9_]+', re.search(r'enum Mat[^{]*\{(.*?)\}', open(R + '/src/world.h').read(), re.S).group(1)) if n != 'M_LAYERS']; eng = Engine(work, tex=512, frames=8); lin = lambda c: ((c / 255.) ** 2.2); S = {}
+    for s in [q for q in a if q in load()]:
         cam = load()[s]; u = undistort(pic(s), FOV, K1); w = eng.shot('s', cam); e = cv2.dilate(outlines(w).astype(np.uint8), np.ones((3, 3))) > 0; ids = w.id[..., 0].astype(int) - 1; ids[w.z <= 0] = -2; u2, r2 = lin(cv2.GaussianBlur(u, (0, 0), 1.2).astype(float)), lin(w.rgb.astype(float))
         for m in np.unique(ids):
             k = (ids == m) & ~e & (w.z < 260)
@@ -143,6 +143,14 @@ def colour(a, load, pic, work):
     g = lambda c: '%3d %3d %3d' % tuple((np.clip(c, 0, 1) ** (1 / 2.2) * 255).round())
     for m, rows in sorted(S.items()):
         for s, n, u, r in rows: print(f"{'sky' if m == -2 else names[m] if 0 <= m < len(names) else m:16} {s:>5}s {n:7d} px  footage {g(u)}   render {g(r)}   ratio " + ' '.join('%.2f' % q for q in u / np.maximum(r, 1e-4)))
+    # what is left of each material's error once every frame's own exposure and white balance are taken out (alternating medians)
+    R_ = {(m, s): np.log(np.maximum(u, 1e-4) / np.maximum(r, 1e-4)) for m, q in S.items() if m >= 0 for s, n, u, r in q}; Wt = {(m, s): n for m, q in S.items() for s, n, u, r in q}; F = {s: np.zeros(3) for _, s in R_}; M = {m: np.zeros(3) for m, _ in R_}
+    def med(v, w): v = np.array(v); w = np.sqrt(np.array(w, float)); return np.array([v[o := np.argsort(v[:, c]), c][np.searchsorted(np.cumsum(w[o]), w.sum() / 2)] for c in range(3)])
+    for _ in range(12):
+        for s in F: q = [k for k in R_ if k[1] == s]; F[s] = med([R_[k] - M[k[0]] for k in q], [Wt[k] for k in q])
+        for m in M: q = [k for k in R_ if k[0] == m]; M[m] = med([R_[k] - F[k[1]] for k in q], [Wt[k] for k in q]) * len(q) / (len(q) + 1.)
+    print('material: multiply the render by (R G B) to meet the footage; frames; spread')
+    for m in sorted(M): q = [k for k in R_ if k[0] == m]; e = np.exp(M[m]); print(f"{names[m]:14} {e[0]:.2f} {e[1]:.2f} {e[2]:.2f}   {len(q):2d}   {np.mean([np.abs(R_[k] - F[k[1]] - M[m]).mean() for k in q]):.2f}")
     eng.close()
 def score(u, r):
     """colour difference (CIE76, in 40 px blocks) and structure difference (1 - best correlation of edge maps within 6 px, in 80 px blocks); lens-black corners are left out"""

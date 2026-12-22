@@ -200,7 +200,7 @@ def blocks(i, name, src, T, depth, sat, con, even, gain=1., z=4096):
 HALLB = ["th_red_brick_003", "acg_bricks_026", "th_brick_004", "th_large_red_bricks", "acg_bricks_059"]
 J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.275, .192, .133), 2.7, 9, 7, 1.)),
      (lay, (1, "brick_red", ["acg_bricks_051", "th_large_red_bricks", "acg_bricks_028", "th_red_brick_003"], (7, 22, 2), (203.5, 58), 10, (.11, .10, .6), (.50, .25, .165), 2.8, 9, 17, .8, .01)),
-     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.37, .31, .21), 2.8, 9, 27, .8, .05)),
+     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.31, .285, .24), 2.8, 9, 27, .8, .05)),
      (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_026", "th_church_bricks_003"], (11, 36, 3), (205, 56), 10, (.25, .20, .8), (.255, .168, .114), 3.6, 10, 37, 1., .14, .5)),
      (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), (granite, (5, "granite", 1100, (.02, 0, -.02), .55, .64, 81, (.78, .90, 1.))), (granite, (6, "granite_pink", 1100, (.12, -.03, -.06), .50, .62, 91, (.80, 1.30, 1.50))),
      (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (blocks, (21, "schist", "th_rock_wall_008", 3000, 45, .8, .9, 400)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
