@@ -46,8 +46,8 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
     } else if (mat == VERDI || mat == COPPERM || mat == COPPERD) {
         bool sheet = mat != VERDI; float g = q.mot, wash = 1.; float brown = 0., tone = 0.; vec2 st = vec2(0);
 #ifndef INST
-        if (sheet && up > .10 && up < .9875 && abs(T.z) < .001 && B.z > 0.) {                                                       // a slope laid in sheets: 56 cm between the standing seams, cross-locked every 2.4 m
-            vec2 r = vec2(dot(vP.xy, T.xy), dot(vP, B)); float c = floor(r.x / .56), y = r.y / 2.4 + hash11(c * 1.7 + 3.), k = floor(y); vec2 h = hash22(vec2(c, k) + 61.); tone = (h.x - .5) * seen; vec2 e = vec2(fract(r.x / .56), fract(y)) * vec2(.56, 2.4), d = min(e, vec2(.56, 2.4) - e), fw = vec2(fwidth(r.x), fwidth(r.y)) + 1e-4;
+        if (sheet && up > .10 && up < .9875 && abs(T.z) < .001 && B.z > 0.) {                                                       // a slope laid in sheets: 56 cm between the standing seams (or ex[3] cm), cross-locked every 2.4 m
+            float P = vE.w > .1 ? vE.w * 2.55 : .56; vec2 r = vec2(dot(vP.xy, T.xy), dot(vP, B)); float c = floor(r.x / P), y = r.y / 2.4 + hash11(c * 1.7 + 3.), k = floor(y); vec2 h = hash22(vec2(c, k) + 61.); tone = (h.x - .5) * seen; vec2 e = vec2(fract(r.x / P), fract(y)) * vec2(P, 2.4), d = min(e, vec2(P, 2.4) - e), fw = vec2(fwidth(r.x), fwidth(r.y)) + 1e-4;
             float lock = clamp((.006 - d.y) / fw.y + .5, 0., 1.) * min(1., .012 / fw.y), foot = exp(-d.x * 28.); vec2 a = vec2(r.x * .625 + h.x * 5., r.y * .33 + h.y * 3.), gx = dFdx(r) * vec2(.625, .33), gy = dFdy(r) * vec2(.625, .33); vec4 s = textureGrad(uAlb, vec3(a, LAY_PAT), gx, gy); float run = sqrt(s.g); g = .5 + (sqrt(s.r) - .5) * .22 + (run - .3) * .30 + tone * .34 + (big - .5) * .16; brown = foot * .16 + lock * .30 + ramp(.35, .0, sqrt(s.r) + .5 * run) * .12; dn += (B * sign(e.y - 1.2) * lock * .5 + T * (h.y - .5) * .05) * seen;
         } else
 #endif
