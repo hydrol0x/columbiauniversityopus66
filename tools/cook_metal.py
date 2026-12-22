@@ -56,7 +56,7 @@ def slate(i, name, P, C, w, seed):
             d = rg.normal(0, .15); z = rg.random(); hue = np.array([.93, 1.03, 1.01]) if z < .16 else np.array([1.07, .975, 1.03]) if z < .20 else np.array([.97, 1., 1.05]) if z < .60 else np.array([1., 1., 1.]); tone = np.exp(d) * hue
             if rg.random() < .05: tone = tone * rg.choice([.62, 1.45])       # a new slate among the old, or a bleached one
             wash = 1 + .10 * np.clip(-dy / ch, 0, 1) - .20 * np.exp(-np.maximum(e, 0) / 5.); hs = top * (1 + dy / ch) + rg.normal(0, .5) + dx * rg.normal(0, .004) - .8 * np.exp(-np.maximum(e, 0) / 1.6); f0 = f[..., None]
-            col[J] = col[J] * (1 - f0) + q * tone * wash[..., None] * f0; hh[J] = hh[J] * (1 - f) + (hs + hc) * f; rr[J] = rr[J] * (1 - f) + (.56 + .7 * (g(ro) - ro.mean()) + .06 * d) * f
+            col[J] = col[J] * (1 - f0) + q * tone * wash[..., None] * f0; hh[J] = hh[J] * (1 - f) + (hs + hc) * f; rr[J] = rr[J] * (1 - f) + (.68 + .7 * (g(ro) - ro.mean()) + .06 * d) * f
     sh = np.clip((blurw(hh, 5 / mm) - hh - .5) / 4., 0, 1); drop = np.clip((np.maximum.reduce([np.roll(hh, k, 0) for k in range(1, int(9 / mm) + 1)]) - hh - 2.) / 4., 0, 1); drop = blurw(drop, 1.2); g = noise(3, seed + 5, 6, .6); run = np.clip(blurw(W.noise(60, seed + 6, 3, .6, ax=14), .8), -2, 2)
     col = np.where(col.sum(-1, keepdims=True) < 1e-4, .3, col) * (1 - .62 * drop - .25 * sh)[..., None] * np.clip(1 + .06 * g + .05 * run, .6, 1.4)[..., None] * np.array([.0741, .0762, .0844], np.float32)
     return W.save(i, name, col, hh - np.percentile(hh, 99.7), np.clip(rr + .05 * g, .35, .95), mm, 11, nk=.9, soft=.5, qc=88, qn=84, qh=84, mean=(.0741, .0762, .0844))
