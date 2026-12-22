@@ -67,8 +67,8 @@ vec3 roomBehind(vec3 o, vec3 d, vec3 S, float seed, int kind, float sill, vec3 l
     }
     if (kind == 3) L *= .45 + 1.1 * vnoise(vec2(h.x * .33 + seed, h.y * .4 + h.z * .15));      // pools of light
     if (hang && d.z * (zl - o.z) > 0.) { float s = (zl - o.z) / d.z; if (s < t) {      // broken rows of tubes hung below the ceiling
-        vec2 g = (vec2(o.x, 0.) + d.xy * s) / gp + vec2(r1, .35), k = floor(g), q = (g - k - .5) * gp; if (swap) q = q.yx; float on = step(hash12(k + seed), .86); if (kind == 1) { q.x = 0.; on = 1.; } if (kind == 2) on *= .7; float ew = px * (dist + s) * max(1., length(d.xy) / ad.z * .5); glow += lamp * cov(q.x, swap ? .62 : 1.15, ew) * cov(q.y, .055, ew) * on * 1.25; } }
-    vec3 day = INTERIOR * (.032 * exp(-h.y * .6) * (h.z > S.z - .02 ? .5 : 1.) + .018) * dayTint(); return c * (day + lamp * .024 * L) + glow;
+        vec2 g = (vec2(o.x, 0.) + d.xy * s) / gp + vec2(r1, .35), k = floor(g), q = (g - k - .5) * gp; if (swap) q = q.yx; float on = step(hash12(k + seed), .86); if (kind == 1) { q.x = 0.; on = 1.; } if (kind == 2) on *= .7; float ew = px * (dist + s) * max(1., length(d.xy) / ad.z * .5); glow += lamp * cov(q.x, swap ? .62 : 1.15, ew) * cov(q.y, .055, ew) * on * (kind == 1 ? .42 : 1.25); } }
+    vec3 day = INTERIOR * (.042 * exp(-h.y * .6) * (h.z > S.z - .02 ? .5 : 1.) + .030) * dayTint(); return c * (day + lamp * .024 * L) + glow;
 }
 vec3 interiorRoom(vec2 p, vec2 size, vec3 d, float seed, float lit, float dist) { return roomBehind(vec3(p.x, 0., p.y), d, vec3(size.x, 3.2 + 3.5 * hash11(seed * 7.13 + 1.), size.y), seed, 0, -1., lampTint(hash11(seed * 13.7)) * lit, dist); }
 // rooms that are more than a box behind the glass. kind 0: reading room, coffered and book-lined, two rows of hanging lamps; 1: dim panelled lobby with one globe; 2: the same, brightly lit. u runs along the wall
@@ -78,7 +78,7 @@ vec3 hallRoom(vec2 p, float H, float u, vec3 d, int kind) {
     else if (d.z > 0.) { vec2 q = abs(fract(vec2(h.x / 3.65, h.y / 2.75)) - .5); float beam = smoothstep(.36, .39, max(q.x, q.y)); c = mix(vec3(.56, .36, .29), vec3(.34, .19, .14), beam); lum = mix(.10, 1.15, smoothstep(.4, 5., h.y)); }
     else { c = vec3(.17, .10, .07); lum = .8; }
     vec3 glow = vec3(0); for (int k = 0; k < (kind == 0 ? 2 : 1); k++) { float y = kind > 0 ? 1.6 : k == 0 ? 3.4 : 7.6, s = y / d.y; if (s < t) { vec2 g = vec2(u + d.x * s, p.y + d.z * s); if (kind == 0) { g.x = (fract(g.x / 3.65 + .27) - .5) * 3.65; g.y -= H * .60; } else g.y -= 3.45; float r = length(g); glow += vec3(1., .82, .58) * (smoothstep(.27, .22, r) * 3.2 + (kind == 0 ? .05 : kind == 1 ? .07 : .35) * exp(-r * 1.6)); } }
-    float on = sat(LAMPS * 40.), a = kind == 1 ? .05 : 1.; vec3 tint = kind == 2 ? vec3(1.1, .74, .28) * 1.6 : kind == 1 ? vec3(1., .84, .74) : vec3(.56, .50, .50); return c * lum * tint * a * ((1. + LAMPS * 1100.) * .068 + INTERIOR * mix(.10, .008, on)) + glow * tint * ((1. + LAMPS * 1100.) * .075 + INTERIOR * mix(.10, 0., on)) + (kind == 1 ? vec3(.009, .008, .007) * INTERIOR : vec3(0));      // the lobby doors also mirror some sky
+    float on = sat(LAMPS * 40.), dl = smoothstep(1.1, 1.6, INTERIOR), a = kind == 1 ? .05 : kind == 0 ? mix(1.3, .16, dl) : mix(1., .14, dl); c = mix(c, vec3(dot(c, vec3(.3, .5, .2))), dl * .7); vec3 tint = kind == 2 ? vec3(1.1, .74, .28) * 1.6 : kind == 1 ? vec3(1., .84, .74) : mix(vec3(.76, .44, .27), vec3(.56, .50, .50), dl); return c * lum * tint * a * ((1. + LAMPS * 1100.) * .068 + INTERIOR * mix(.10, .008, on)) + glow * tint * ((1. + LAMPS * 1100.) * .075 + INTERIOR * mix(.10, 0., on)) + (kind == 1 ? vec3(.009, .008, .007) * INTERIOR : vec3(0));      // the lobby doors also mirror some sky
 }
 // What a pane shows of the room behind it. The seed of a window decides (buildings look for seeds that give what the film shows, so these hashes must stay):
 // 2.17: below .55 a blind (a quarter of them all the way down, the others over 6.31), above .9 curtains, between them bare; 1.93: lamps on; 4.7: how bright; 13.7: colour of the lamps; 9.1, 5.9: walls
@@ -90,6 +90,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #else
     ps = vec2(3.4, 3.9); if (mat == LITROOM) { ps = vec2(6.6, 3.5); m.y -= 49.75; } vec2 cell = floor(m / ps); lp = m / ps - cell; seed = hash12(cell + floor(N0.xy * 7. + .5)) * 911. + 1.; blindP = .15; o = vec3(lp.x * ps.x, 0., lp.y * ps.y); S = vec3(ps.x, 3.2 + 3.5 * hash11(seed * 7.13 + 1.), ps.y);
     if (mat == LITROOM && vP.z < 57.) { kind = abs(N0.x) > .7 ? 3 : 1; S.x = 600.; S.y = kind == 1 ? 7.5 : 6.; o.x = m.x + 300.; }      // Law School: library on the garden, lobby on the plaza
+    if (abs(vP.z - 52.) < 2.2 && vP.x > 155. && vP.x < 235. && vP.y < -14.) blindP = 0.;       // and no shades in its storey of glass (1080)
 #endif
     if (mat == LITROOM || mat == CURTAIN) blindP = 0.; else if (big) blindP = .22;   // shopfronts and studio glass are rarely covered
     float glare = 1. + LAMPS * 1100., lit = step(1. - LITFRAC * mix(.5, 1., smoothstep(.42, .6, LITFRAC)), hash11(seed * 1.93)) * (.5 + .8 * hash11(seed * 4.7)) * glare; if (mat == LITROOM) lit = kind == 0 ? (.8 + 1.0 * hash11(seed * 4.7)) * glare : kind == 1 ? .38 * glare : .8 * glare;
@@ -107,7 +108,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
     if (b < blindP) {                                                     // a blind hangs a hand behind the glass: slats, or a roller shade with a bar in its hem; seldom quite level
         float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); vec2 q = lp + clamp(d.xz / d.y, vec2(-2.), vec2(2.)) * .05 / ps; float z = (q.y - (1. - cover) + (q.x - .5) * .05 * (r7 - .5)) * ps.y, in_ = cover > .99 ? 1. : sat(z / px + .5); in_ *= sat((ps.x * .5 - .022 - abs(q.x - .5) * ps.x) / px + .5);      // a shade is a little narrower than its window
-        if (in_ > 0.) { vec3 bc = mix(vec3(.30, .36, .34), vec3(.46, .64, .74), r8); if (r7 >= .5 && r8 < .35) bc = vec3(.15, .23, .18); float sh = .80 + .20 * smoothstep(0., .5, (1. - q.y) * ps.y), open = 0.;
+        if (in_ > 0.) { vec3 bc = mix(vec3(.34, .42, .42), vec3(.48, .67, .77), smoothstep(.1, .6, r8)); if (r7 >= .5 && r8 < .16) bc = vec3(.15, .23, .18); float sh = .80 + .20 * smoothstep(0., .5, (1. - q.y) * ps.y), open = 0.;
             if (r7 < .5) { float y = z / .05, f = fract(y), near = sat(1.5 - px * 45.); sh *= mix(.86, .62 + .46 * f, near); open = .8 * near * cov(f - .03, .05 + .12 * step(.3, r7), px / .05); sh *= 1. - .3 * cov(abs(q.x - .5) * ps.x - ps.x * .32, .012, px); }
             else { sh *= .95 + .10 * vnoise(vec2(q.x * ps.x * 3. + seed, q.y * .7)); sh *= 1. - .30 * cov(z - .02, .014, px) * step(cover, .99); }
             vec3 bl = bc * sh * (sky * .32 + lamp * .030); in_ *= 1. - open; c = mix(c, bl, in_); byDay = bc * sh * sky * (.32 * in_); }

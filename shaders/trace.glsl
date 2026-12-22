@@ -2,9 +2,9 @@
 uniform sampler2D uHgt, uWall, uRoof; uniform vec4 uMap;
 float roofZ(vec2 p) { return textureLod(uHgt, (p - uMap.xy) * uMap.zw, 0.).r; }
 vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky, out float far) {
-    float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh; vec3 col; float t = .35, tp = 0., tau = 0.; hit = false; vec2 q = P.xy + N.xy * .7; bool out_ = P.z >= roofZ(q); float z = P.z, tb = 0., cover = 0., pn = max(dot(e, N.xy), .02);      // cover: how far from the wall the ray is when it comes out from under a roof: a portico, an arcade
+    float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh; vec3 col; float st = 4. / max(4., abs(s)), t = .35 * st, tp = 0., tau = 0.; hit = false; bool lean = N.z > .3 && N.z < .95; vec2 q = P.xy + N.xy * (lean ? .1 : .7); bool out_ = lean || P.z >= roofZ(q); float z = P.z, tb = 0., cover = 0., pn = max(dot(e, N.xy), .02);      // cover: how far from the wall the ray is when it comes out from under a roof: a portico, an arcade
     for (int i = 0; i < 44; i++) {
-        tp = t; t += max(.8, t * .115); vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;
+        tp = t; t += max(.8, t * .115) * st; vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;
         vec4 m = textureLod(uHgt, uv, 0.); if (z >= m.x) out_ = true; else if (out_) { hit = true; break; } else { cover = pn * t; if (cover > 14. || (cover > 3.4 && z > m.x - 2.4)) { cover = 99.; break; } } if (m.w > 0. && z < m.y && z > m.z) { tau += m.w * (t - tp); if (tb == 0.) tb = t; }
     }
     sky = skyPane(skyL(vec3(R.xy, abs(R.z) + .01), 0.));
