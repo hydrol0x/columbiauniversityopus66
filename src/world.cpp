@@ -20,6 +20,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.75f, 1, 0, 1, 1.0f, 3.0f, 3.8f, 9}, /* BLUESTONE */ {M_SIDEWALK, 3.4f, .9f, 0, 1, .52f, .60f, .72f, 9},
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 5.f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
     /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 2.8f, .9f, 0, .8f, 1.18f, 1.32f, 1.62f, 9},
+    /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .43f, .185f, .17f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .40f, .42f, .44f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .62f, .52f, .44f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[M_LAYERS] = {.013f, .012f, .012f, .012f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .022f, .012f, .035f, .008f, .035f, .055f, .022f, .012f, .0f, .055f, .030f, .0f, .0f, .0f};
@@ -46,7 +47,7 @@ bool loadWorld(World& w) {
     w.buildGroundIndex();
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
     auto patch = [&](const char* s, float x0, float y0, float x1, float y1, float dz) { auto& v = w.ground[s]; int nx = std::max(1, int((x1 - x0) / 3)), ny = std::max(1, int((y1 - y0) / 3)); auto P = [&](int i, int j) { float x = x0 + (x1 - x0) * i / nx, y = y0 + (y1 - y0) * j / ny; return vec3{x, y, w.groundZ(x, y) + dz}; }; std::vector<std::remove_reference_t<decltype(v)>::value_type> add; for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { add.push_back({P(i, j), P(i + 1, j), P(i + 1, j + 1)}); add.push_back({P(i, j), P(i + 1, j + 1), P(i, j + 1)}); } v.insert(v.end(), add.begin(), add.end()); };
-    patch("lawn", -191, 31, -166.4f, 79, .05f); patch("lawn", -183, 13, -166.4f, 28, .05f); patch("ivy", -181, -26, -166.4f, -9, .05f); patch("brick", -196.5f, 30, -191.2f, 97, .05f); patch("brick", -185, -8, -164.6f, 12, .05f); patch("brick", -191, 28, -166.4f, 31, .04f); w.buildGroundIndex(); return true;
+    patch("lawn", -191, 31, -166.4f, 79, .05f); patch("lawn", -183, 13, -166.4f, 28, .05f); patch("ivy", -181, -26, -166.4f, -9, .05f); patch("brick", -196.5f, 30, -191.2f, 97, .05f); patch("brick", -185, -8, -164.6f, 12, .05f); patch("brick", -191, 28, -166.4f, 31, .04f); revsonGround(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
@@ -66,13 +67,13 @@ float World::groundZ(float x, float y) const {
     return best > -1e8f ? best : terrain.at(x, y);
 }
 bool litterBed(float x, float y) { return x > -50 && x < 42 && y > -46 && y < 63 && !(std::fabs(std::fabs(x) - 20.5f) < 4 && y > 42); }      // the plane-tree beds around Low hold fallen leaves, not ivy
-bool overDeck(float x, float y) { return x > 119.4f && x < 147 && y > -70.6f && y < -13.4f; }
+bool overDeck(float x, float y) { return x > 120.3f && x < 148.5f && y > -71.2f && y < -13.2f; }
 float World::streetZ(float x, float y) const {
     if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
 }
 // Revson Plaza spans Amsterdam Avenue: fascia, soffit with cross beams, abutment walls and tunnel lights
 static void revsonDeck(World& w) {
-    MeshBuilder& b = w.st; const float x0 = 119.4f, x1 = 147, y0 = -70.6f, y1 = -13.4f, zt = 48.2f, zs = 47.0f; b.frame({0, 0, 0}); b.tint = {214, 210, 202}; b.quad({x0, y1, zs}, {x1, y1, zs}, {x1, y0, zs}, {x0, y0, zs}, M_CONCRETE); b.quad({x0, y0, zs}, {x1, y0, zs}, {x1, y0, zt}, {x0, y0, zt}, M_CONCRETE); b.quad({x1, y1, zs}, {x0, y1, zs}, {x0, y1, zt}, {x1, y1, zt}, M_CONCRETE);
+    MeshBuilder& b = w.st; const float x0 = 120.3f, x1 = 148.6f, y0 = -71.2f, y1 = -13.2f, zt = 48.39f, zs = 47.0f; b.frame({0, 0, 0}); b.tint = {214, 210, 202}; b.quad({x0, y1, zs}, {x1, y1, zs}, {x1, y0, zs}, {x0, y0, zs}, M_CONCRETE); b.quad({x0, y0, zs}, {x1, y0, zs}, {x1, y0, zt}, {x0, y0, zt}, M_CONCRETE); b.quad({x1, y1, zs}, {x0, y1, zs}, {x0, y1, zt}, {x1, y1, zt}, M_CONCRETE);
     for (float y = y0 + 2.4f; y < y1 - 1; y += 4.76f) b.box({x0, y - .28f, zs - .55f}, {x1, y + .28f, zs + .02f}, M_CONCRETE, 8); b.box({x0 - .1f, y0, 40}, {x0 + .5f, y1, zs}, M_CONCRETE, 16 | 32); b.box({x1 - .5f, y0, 40}, {x1 + .1f, y1, zs}, M_CONCRETE, 16 | 32);
     b.tint = {};
     for (float y = y0 + 4.8f; y < y1 - 2; y += 9.52f) for (float x : {123.4f, 133.2f, 143.0f}) { b.box({x - .09f, y - .6f, zs - .12f}, {x + .09f, y + .6f, zs - .02f}, M_LAMPGLOW); w.lights.push_back({{x, y, zs - .5f}, 15, {1.f, .86f, .68f}, 3600}); }
@@ -128,7 +129,7 @@ void buildGround(World& w) {
     subwayHoles(w); if (!gHoles.empty()) for (auto& kv : w.ground) { std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) { bool done = false; for (auto& h : gHoles) { if (std::fabs(t.a.x - h.c.x) > 60 || std::fabs(t.a.y - h.c.y) > 60) continue; bool hit; auto r = cutHole(h, {t.a, t.b, t.c}, hit); if (!hit) continue; for (auto& p : r) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-4f) o.push_back(s); } done = true; break; } if (!done) o.push_back(t); } kv.second.swap(o); }
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_LITTER}, {"gravel", M_GRAVEL},
-        {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}};
+        {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"deckbrick", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}};
     std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge;
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
@@ -150,7 +151,7 @@ void buildGround(World& w) {
         if (e.second.first != 1) continue; vec3 A = e.second.second.first, B = e.second.second.second; vec2 d = normalize(vec2{B.x - A.x, B.y - A.y}), o{d.y, -d.x}; float L = length(B - A); if (L < .01f) continue; int n = std::max(1, int(L / 2.5f));
         for (int i = 0; i < n; i++) {
             vec3 a = mix(A, B, float(i) / n), c = mix(A, B, float(i + 1) / n); float e0 = std::min(.03f, L * .2f); vec2 pa{a.x + o.x * .06f + d.x * e0, a.y + o.y * .06f + d.y * e0}, pc{c.x + o.x * .06f - d.x * e0, c.y + o.y * .06f - d.y * e0};
-            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 147.5f && a.y > -71 && a.y < -13) continue; if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue;
+            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 148.7f && a.y > -71.5f && a.y < -12.9f) continue; if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue;
             b.quad({a.x, a.y, za - .06f}, {c.x, c.y, zc - .06f}, c, a, M_GRANITE);
         }
     }
