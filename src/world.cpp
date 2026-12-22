@@ -20,7 +20,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.75f, 1, 0, 1, 1.0f, 3.0f, 3.8f, 9}, /* BLUESTONE */ {M_SIDEWALK, 3.4f, .9f, 0, 1, .52f, .60f, .72f, 9},
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 5.f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
     /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 2.8f, .9f, 0, .8f, 1.18f, 1.32f, 1.62f, 9},
-    /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .315f, .128f, .125f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .255f, .295f, .345f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .52f, .455f, .42f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16},
+    /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[M_LAYERS] = {.013f, .012f, .012f, .012f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .022f, .012f, .035f, .008f, .035f, .055f, .022f, .012f, .0f, .055f, .030f, .0f, .0f, .0f};

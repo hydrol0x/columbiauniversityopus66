@@ -11,7 +11,7 @@ vec3 interiorRoom(vec2 p, vec2 size, vec3 d, float seed, float lit) {
     else if (t == tz) c = vec3(.2, .15, .11);
     else if (t == ty) { c = wall; vec2 q = h.xz / vec2(size.x, size.y); float k = gStacks > .5 ? .2 : hash11(seed * 9.1); if (k < .45) { float sh = fract(q.y * 7.); float bk = hash12(vec2(floor(h.x * 22.), floor(q.y * 7.)) + seed); c = sh < .12 ? vec3(.2, .13, .08) : mix(vec3(.12, .09, .08), vec3(.45, .3, .2), bk) * step(.0, sh); c = q.y > .82 ? wall : c; } else if (k < .7) { float dr = step(.25, q.x) * step(q.x, .5) * step(q.y, .68); c = mix(c, vec3(.22, .13, .08), dr); } else c *= mix(.45, 1., smoothstep(.1, .12, abs(q.x - .5) - .2 + step(.72, q.y))); }
     else { c = wall * .9; }
-    float day = .035 * exp(-h.y * .38) + .004; vec3 L = INTERIOR * day * vec3(.95, 1., 1.05); vec3 lt = (gStacks > .5 ? vec3(1., .80, .50) : lampTint(hash11(seed * 13.7))) * lit; return c * (L + lt * .055 * (1. - .35 * h.y / depth)) + glow * lt * .8;
+    float day = .035 * exp(-h.y * .38) + .004; vec3 L = INTERIOR * day * vec3(.95, 1., 1.05); vec3 lt = (gStacks > .5 ? vec3(1., .72, .42) : lampTint(hash11(seed * 13.7))) * lit; return c * (L + lt * .055 * (1. - .35 * h.y / depth)) + glow * lt * .8;
 }
 void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float rough, out vec3 emit, out float ao) {
     vec3 T = normalize(vec3(-N0.y, N0.x, 0.) + vec3(1e-5, 0., 0.)); vec3 d = vec3(-dot(V, T), dot(V, N0), -V.z); vec2 size, p; float seed; float blindP = .55; ao = 1.;
@@ -21,7 +21,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     size = vec2(3.4, 3.9); vec2 m = vec2(dot(vP.xy, T.xy), vP.z); if (mat == LITROOM) { size = vec2(6.6, 3.5); m.y -= 49.75; gStacks = 1.; } vec2 cell = floor(m / size); p = m - cell * size; seed = hash12(cell + floor(N0.xy * 7.)) * 911. + 1.; vec2 lp = p / size; blindP = .35;
 #endif
     if (mat == CURTAIN) blindP = .4; if (mat == LITROOM) blindP = 0.; if (size.x > 4.6) blindP = .22;   // shopfronts and studio glass are rarely covered
-    float lit = step(1. - LITFRAC, hash11(seed * 1.93)) * (.5 + .8 * hash11(seed * 4.7)) * (1. + LAMPS * 1100.); if (mat == LITROOM) { float h = hash11(seed * 4.7); lit = (1. + 4.5 * h * h) * (1. + LAMPS * 1100.); } vec3 c = interiorRoom(clamp(p, vec2(.02), size - .02), size, d, seed, lit);
+    float lit = step(1. - LITFRAC, hash11(seed * 1.93)) * (.5 + .8 * hash11(seed * 4.7)) * (1. + LAMPS * 1100.); if (mat == LITROOM) { float h = hash11(seed * 4.7); lit = (6. + 10. * h * h) * (1. + LAMPS * 1100.); } vec3 c = interiorRoom(clamp(p, vec2(.02), size - .02), size, d, seed, lit);
     float b = hash11(seed * 2.17); if (b < blindP) { float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31); float edge = lp.y - (1. - cover); if (edge > 0.) { float sl = dist < 30. ? .82 + .18 * smoothstep(.1, .5, abs(fract(vP.z * 28.) - .5) * 2.) : .9; vec3 bc = mix(vec3(.46, .42, .35), vec3(.55), hash11(seed * 8.3)); c = bc * sl * (INTERIOR * .17 + lampTint(hash11(seed * 13.7)) * lit * .05); } }
     else if (b > .9 && mat != LITROOM) { float cu = abs(lp.x - .5) * 2.; if (cu > .62) c = vec3(.5, .42, .34) * (.7 + .3 * sin(vP.x * 50. + vP.y * 50.)) * (INTERIOR * .22 + lit * .04); }
     float F = .04 + .96 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * .86; alb = vec3(.012, .014, .014); rough = .05;
