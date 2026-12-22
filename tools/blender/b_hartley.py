@@ -48,6 +48,7 @@ def lantern(l):
     for w, g in ((.065, 1.), (.085, .72)):
         cy = sum(q[0] for q in out) / len(out); cz = sum(q[1] for q in out) / len(out); P = [(cy + (y - cy) * g, cz + (z - cz) * g) for y, z in out]; b.poly([(-w, y, z) for y, z in P]); b.poly([(w, y, z) for y, z in P[::-1]]); b.grid([[(-w, y, z), (w, y, z)] for y, z in P], cu=True, smooth=False)
     b.box((-.13, -.035, -.46), (.13, 0, .06)); b.box((-.10, -.72, 0), (.10, -.02, .035))
+    n0 = len(b.v)
     # stem: knop, open cage of eight little bars, collar with a leaf edge
     b.lathe([(0, .03), (.085, .03), (.095, .06), (.05, .09), (.045, .13), (.075, .16), (.075, .185), (.04, .21), (.03, .40)], (14, 8, 6)[l], c)
     if l < 2:
@@ -73,6 +74,13 @@ def lantern(l):
         if l == 0:                                                                             # small curled leaves at the root of each spike
             for e in (-1, 1): sd = Vec((-d.y, d.x, 0)) * e; b.tube([Vec((c[0], c[1], 1.39)) + d * .285 + sd * x + Vec((0, 0, z)) for x, z in ((0, 0), (.02, .06), (.055, .10), (.075, .085), (.066, .062))], [.012, .011, .009, .007, .004], 5)
     b.tube([(c[0], c[1], 1.48), (c[0], c[1], 1.70), (c[0], c[1], 1.86), (c[0], c[1], 2.08)], [.03, .018, .014, .003], (8, 5, 3)[l])
+    # heights and girth as measured at 1524 and 1528 s (glass .51 high, crown .55 across)
+    kz = [(0, 0), (.40, .17), (.62, .44), (1.19, .95), (1.31, 1.07), (1.51, 1.17), (1.95, 1.50), (2.08, 1.62)]
+    def fz(z):
+        for (a, p), (q, r) in zip(kz, kz[1:]):
+            if z <= q: return p + (z - a) / (q - a) * (r - p)
+        return kz[-1][1]
+    b.v[:] = [(x, y, z * .86) if i < n0 else (c[0] + (x - c[0]) * .80, c[1] + (y - c[1]) * .80, fz(z)) for i, (x, y, z) in enumerate(b.v)]
     return b.obj(f"lantern{l}")
 def text(s, cap, depth, m, xf):
     f = bpy.data.fonts.get("Cinzel-SemiBold") or bpy.data.fonts.load(FONT, check_existing=True); c = bpy.data.curves.new("t", "FONT"); c.font = f; c.body = s; c.size = cap / .70; c.align_x = "CENTER"; c.align_y = "CENTER"; c.space_character = 1.12; c.extrude = depth; c.resolution_u = 2; o = bpy.data.objects.new("t", c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update()
@@ -80,12 +88,12 @@ def text(s, cap, depth, m, xf):
     for v in me.vertices: x, y, z = v.co; v.co = xf(x - xc, y - zc, z)
     me.materials.clear(); me.materials.append(m); return q
 def dial(l):
-    b = B(); st = ("LIMESTONE", (214, 204, 190)); b.mat(*st); R = .73; cz = 1.03; n = (48, 24, 14)[l]; circ = lambda r, k=n: [(r * math.cos(2 * PI * i / k), cz + r * math.sin(2 * PI * i / k)) for i in range(k)]
+    b = B(); st = ("LIMESTONE", (222, 214, 202)); b.mat("LIMESTONE", (244, 242, 236)); R = .73; cz = 1.03; n = (48, 24, 14)[l]; circ = lambda r, k=n: [(r * math.cos(2 * PI * i / k), cz + r * math.sin(2 * PI * i / k)) for i in range(k)]
     # drum with a rolled rim, sunk ring for the hours, raised middle
     pr = [(0, -.225), (.30, -.225), (.33, -.215), (.345, -.195), (.40, -.195), (.60, -.195), (.615, -.20), (.63, -.235), (.665, -.255), (.705, -.25), (R, -.22), (R, .16), (.62, .20), (0, .20)]
     b.grid([[(r * math.cos(2 * PI * i / n), y, cz + r * math.sin(2 * PI * i / n)) for r, y in pr] for i in range(n)], cu=True)
     # plinth and shoulders: a scroll sweeps down from the dial to a little block at each end
-    b.slab([(-.66, 0), (.66, 0), (.62, .55), (-.62, .55)], -.20, .20); half = [(.55, 0), (1.45, 0), (1.45, .30), (1.40, .36), (1.33, .36), (1.29, .30), (1.29, .22), (1.18, .21), (1.05, .25), (.95, .34), (.88, .46), (.80, .55), (.70, .60), (.60, .60)]
+    b.mat(*st); b.slab([(-.66, 0), (.66, 0), (.62, .55), (-.62, .55)], -.20, .20); half = [(.55, 0), (1.45, 0), (1.45, .30), (1.40, .36), (1.33, .36), (1.29, .30), (1.29, .22), (1.18, .21), (1.05, .25), (.95, .34), (.88, .46), (.80, .55), (.70, .60), (.60, .60)]
     b.slab(half, -.15, .17); b.slab([(-x, z) for x, z in half[::-1]], -.15, .17); b.box((-1.50, -.24, 0), (1.50, .22, .07))
     if l < 2:
         for e in (-1, 1):                                                                      # volute on the face of each shoulder
@@ -94,8 +102,8 @@ def dial(l):
             b.tube(P, .022, (6, 4)[l]); b.lathe([(0, 0), (.035, .0), (.03, .02), (0, .03)], 8, (e * .86, -.16, .30))
     o = [b.obj(f"dial{l}")]
     if l < 2:
-        dk = mx.mat("LIMESTONE", (120, 114, 108))
-        for i, s in enumerate(["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]): a = PI / 2 - i * PI / 6; o.append(text(s, .135, .016, dk, lambda x, y, z, a=a: (x * .82 + .497 * math.cos(a), -.195 - max(0, z) * 1.2, y + cz + .497 * math.sin(a))))
+        dk = mx.mat("COPPERDARK", (120, 150, 142))
+        for i, s in enumerate(["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]): a = PI / 2 - i * PI / 6; o.append(text(s, .185, .016, dk, lambda x, y, z, a=a: (x * .74 + .490 * math.cos(a), -.195 - max(0, z) * 1.2, y + cz + .490 * math.sin(a))))
         g = B(); g.mat("BRONZE", (120, 130, 116)); g.tube([(0, -.22, cz), (.02, -.34, cz + .03), (.30, -.24, cz + .30)], .009, 5); g.lathe([(0, 0), (.05, 0), (.04, .03), (0, .04)], 10, (0, -.0, 0)); q = g.obj(f"gn{l}")
         o.append(q)
     return o
