@@ -68,7 +68,7 @@ void stubRail(World& w, const std::vector<vec2>& p, float zf, float zt, float po
 }
 // black pipe handrail with a rounded return at both ends
 void pipeRail(World& w, vec3 a, vec3 b, float h = .92f, Mat mt = M_IRON, float pitch = 1.8f, bool mid = false, Tint t = {}) {
-    w.st.frame({0, 0, 0}); rk::Rail r = rk::pipe(mt == M_IRON ? Tint{36, 37, 40} : t, .0235f, mt == M_IRON ? M_PAINT : mt); if (h < .7f) r.loop = .09f; else r.loop = .14f; r.ext = .12f; r.bend = .12f; r.h = h; r.pitch = pitch; r.ground = false; r.footR = .05f; if (mid) { r.mids = {h * .28f, h * .52f, h * .76f}; r.mid = rk::tube(.012f, 8); r.e0 = r.e1 = rk::FLUSH; r.post = rk::bar(.040f, .040f, .004f, 1); r.foot = 3; } rk::rail(w, {a, b}, r);
+    w.st.frame({0, 0, 0}); rk::Rail r = rk::pipe(mt == M_IRON ? Tint{36, 37, 40} : t, .0235f, mt == M_IRON ? M_SASH : mt); if (h < .7f) r.loop = .09f; else r.loop = .14f; r.ext = .12f; r.bend = .12f; r.h = h; r.pitch = pitch; r.ground = false; r.footR = .05f; if (mid) { r.mids = {h * .28f, h * .52f, h * .76f}; r.mid = rk::tube(.012f, 8); r.e0 = r.e1 = rk::FLUSH; r.post = rk::bar(.040f, .040f, .004f, 1); r.foot = 3; } rk::rail(w, {a, b}, r);
 }
 // black bar fence between square posts, standing on a coping
 void barFence(World& w, const std::vector<vec2>& p, float z, float h) {

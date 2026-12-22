@@ -2,6 +2,7 @@
 // Heights come from the walking tour (seconds 4, 36-42, 1800, 1880, 1924) and a photograph of about 1915, both fitted to
 // the surveyed footprint. The survey's 71.5 m is the ridge: the cornice ends at 67.5 m.
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const float X0 = -117.73f, Y0 = -137.05f, X1 = -55.0f, Y1 = -120.92f, D = .20f;      // footprint; the storeys above the base stand back by D
 const float ZF = 41.34f, ZL = 41.18f, ZP = 41.30f, ZBELT = 45.83f, ZA = 47.65f, SPR = 52.05f;                    // door sills, landing, its raised part by the east door, belt over the base, sill and springing of the great arches
@@ -194,8 +195,7 @@ void dormer(World& w, float x, float hw, bool north) {      // three lights unde
     w.put("win_tri", P(0, dw - .03f, (zb + .10f + zt - .05f) / 2), north ? PI : 0, hw - .10f, (zt - zb - .15f) / 2, {120, 142, 130});
 }
 void rail(World& w, const std::vector<vec3>& p, const std::vector<float>& xs) {      // pipe rail with a high and a low bar; posts at the given x
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = DK; auto zAt = [&](float x) { for (size_t k = 0; k + 1 < p.size(); k++) if (x <= p[k + 1].x) return mixf(p[k].z, p[k + 1].z, clampf((x - p[k].x) / (p[k + 1].x - p[k].x), 0, 1)); return p.back().z; };
-    for (float x : xs) { float z = zAt(x); b.box({x - .023f, p[0].y - .023f, z - .02f}, {x + .023f, p[0].y + .023f, z + .755f}, M_IRON, 16); } for (size_t k = 0; k + 1 < p.size(); k++) for (float h : {.74f, .095f}) b.cyl(p[k] + vec3{0, 0, h}, p[k + 1] + vec3{0, 0, h}, .016f, .016f, 6, M_IRON, false); b.tint = {};
+    w.st.frame({0, 0, 0}); rk::Rail r; r.m = M_SASH; r.t = {34, 35, 39}; r.h = .755f; r.top = rk::tube(.0165f, 10); r.mid = rk::tube(.0125f, 8); r.mids = {.095f}; r.post = rk::bar(.046f, .046f, .004f, 1); r.foot = 0; r.bend = .03f; std::vector<float> at; for (float x : xs) { float s = 0; for (size_t k = 0; k + 1 < p.size(); k++) { const float L = length(p[k + 1] - p[k]); if (x <= p[k + 1].x || k + 2 == p.size()) { s += L * clampf((x - p[k].x) / (p[k + 1].x - p[k].x), 0, 1); break; } s += L; } at.push_back(s); } rk::rail(w, p, r, at);      // stout square posts, two thin tubes (1902)
 }
 void lay(World& w, float x0, float y0, float x1, float y1, Mat m, Tint t) {      // thin paving that follows the ground
     MeshBuilder& b = w.st; int n = std::max(1, int(std::max(x1 - x0, y1 - y0) / 1.6f)); bool lx = x1 - x0 > y1 - y0; b.frame({0, 0, 0}); b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + .012f}; };
