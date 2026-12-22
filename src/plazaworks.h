@@ -3,4 +3,4 @@
 #include "world.h"
 const float PLAZA_T = .60f, PLAZA_TOP = 47.88f;                           // thickness of the parapet, top of its coping
 struct PlazaGap { float x, w; };                                          // an opening with balusters: centre along the wall, width
-void plazaWall(World& w, vec2 a, vec2 b, float zf, float e0, float e1, std::vector<PlazaGap> gaps, float soot0, float soot1, int seed);      // from a to b with the face on the right; e0, e1 run past the ends; soot at either end
+void plazaWall(World& w, vec2 a, vec2 b, float zf, float e0, float e1, std::vector<PlazaGap> gaps, float soot0, float soot1, int seed, float maj = -1);      // from a to b with the face on the right; e0, e1 run past the ends; soot at either end
