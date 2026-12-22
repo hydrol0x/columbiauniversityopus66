@@ -54,7 +54,7 @@ def save(i, name, c, h, r, mm, depth, nk=1., soft=.6, qc=90, qn=90, qh=86, mean=
     p = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(r, .02, 1)], -1); cv2.imwrite(f"{OUT}/{i:02d}_{name}_n.jpg", (np.clip(p, 0, 1)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qn, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, 0x111111])
     cv2.imwrite(f"{OUT}/{i:02d}_{name}_h.jpg", (u * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qh]); return name
 # linear mean of every layer as calibrated against the footage (kMat in src/world.cpp multiplies these)
-MEAN = {0: (.1242, .0586, .0459), 1: (.2152, .0720, .0504), 2: (.4201, .2853, .1596), 3: (.1718, .0653, .0450), 4: (.4057, .3401, .2495), 5: (.3304, .3013, .2719), 6: (.4074, .2654, .1985), 11: (.1951, .3691, .2913), 12: (.0741, .0762, .0844), 21: (.1114, .0962, .0820), 22: (.3360, .2964, .2267), 23: (.2688, .2588, .2389), 25: (.4915, .4342, .3375)}
+MEAN = {0: (.1242, .0586, .0459), 1: (.2152, .0720, .0504), 2: (.4201, .2853, .1596), 3: (.1718, .0653, .0450), 4: (.4057, .3401, .2495), 5: (.3304, .3013, .2719), 6: (.4074, .2654, .1985), 11: (.1951, .3691, .2913), 12: (.0741, .0762, .0844), 21: (.1114, .0962, .0820), 22: (.3360, .2964, .2267), 23: (.2688, .2588, .2389), 25: (.4915, .4342, .3375), 27: (.1313, .0636, .0557)}
 
 # ---- cutting bricks out of scans --------------------------------------------------------------------------------------
 def segment(n, S=1024):
@@ -88,16 +88,18 @@ def bricks(n, debug=None):
 def ratio(n, size, s, even=1.):
     """a scan's colour over its local mean, linear"""
     c = lin(rd(n, "basecolor", size)); return c / np.maximum(blurw(c, s), 1e-3) if even else c / c.reshape(-1, 3).mean(0)
-def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, relief=1., burnt=.09, ragged=.3):
+def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, relief=1., ragged=.3, kinds=None, flash=0., rough=.80, grime=.13, sooty=0., smear=.9, axis=(-.35, .25, -.55)):
     """bond (pairs, courses, kind): kind 1 Flemish, 2 running, 3 running with a header course every sixth (kBond in world.cpp);
-    brick (length, height) and joint in mm; look (lum spread, warm-cool spread, saturation of the scan's own variation);
-    ragged = how far a scan's worn arris may eat into the face, in joint widths"""
-    P, C, kind = bond; L, Hb = brick; rg = np.random.default_rng(seed); hd = (L - joint) / 2 if kind == 3 else (L - joint) / 2; pitch = L + hd + 2 * joint if kind == 1 else L + joint; T = P * pitch; mm = T / N; ch = T / C; bh = ch - joint
-    cells = []                                                          # centre x, centre y, length, header?
+    brick (length, height) and joint in mm, joint may be (bed joint, head joint); look (lum spread, warm-cool spread, saturation of the scan's own variation);
+    ragged = how far a scan's worn arris may eat into the face, in joint widths; kinds = the sorts of brick in the wall, a list of (share of the stretchers,
+    share of the headers, colour over the mean, gloss: added to the roughness); flash = darker bands and ends left by the kiln; sooty = dark dust on the bed joints; axis = the colour
+    in which one brick differs from the next besides its brightness"""
+    P, C, kind = bond; L, Hb = brick; jb, jh = joint if isinstance(joint, tuple) else (joint, joint); joint = min(jb, jh); rg = np.random.default_rng(seed); hd = (L - jh) / 2; pitch = L + hd + 2 * jh if kind == 1 else L + jh; T = P * pitch; mm = T / N; ch = T / C; bh = ch - jb
+    kinds = kinds or [(1., 1., (1., 1., 1.), 0.)]; cells = []            # centre x, centre y, length, header?
     for r in range(C):
         for p in range(P):
             o = (p + .5 * (r & 1)) * pitch; y = T - (r + .5) * ch
-            if kind == 1: cells += [(o + joint / 2 + L / 2, y, L, 0), (o + joint * 1.5 + L + hd / 2, y, hd, 1)]
+            if kind == 1: cells += [(o + jh / 2 + L / 2, y, L, 0), (o + jh * 1.5 + L + hd / 2, y, hd, 1)]
             elif kind == 3 and r % 6 == 5: cells += [(o + pitch * .25, y, hd, 1), (o + pitch * .75, y, hd, 1)]
             else: cells += [(o + pitch / 2, y, L, 0)]
     col = np.zeros((N, N, 3), np.float32); hh = np.zeros((N, N), np.float32); rr = np.full((N, N), .85, np.float32); al = np.zeros((N, N), np.float32); lib = {0: [], 1: []}; S = {}
@@ -115,27 +117,36 @@ def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, rel
             if asp > 2.6: lib[0].append(t); lib[1] += [(n, cx + e * w * .25, cy, w * .5, h, a, mu, sd, sdh) for e in (-1, 1)] if asp > 3 else []
             elif asp > 1.25: lib[1].append(t); lib[1].append(t)
     for k in (0, 1): v = np.array([t[7] for t in lib[k]]); g = np.array([t[8] for t in lib[k]]); lib[k] = [t for t in lib[k] if t[7] < np.percentile(v, 88) and t[8] < np.percentile(g, 90)]
-    bags = {0: [], 1: []}; print(name, f"tile {T:.0f} mm, {mm:.3f} mm per pixel, {len(cells)} bricks from {len(lib[0])} stretchers and {len(lib[1])} headers", flush=True)
+    bags = {0: [], 1: []}; sorts = {0: [], 1: []}; count = {h: sum(1 for c in cells if c[3] == h) for h in (0, 1)}; wob = noise(150, seed + 9, 3) * .22; print(name, f"tile {T:.0f} mm, {mm:.3f} mm per pixel, course {ch:.1f}, pitch {pitch:.1f}, {len(cells)} bricks from {len(lib[0])} stretchers and {len(lib[1])} headers", flush=True)
+    for h in (0, 1):                                                    # exact shares, shuffled, so that one sheet holds every sort in its due number
+        w = np.array([k[h] for k in kinds]); w = np.floor(np.cumsum(w) / w.sum() * count[h] + .5).astype(int); sorts[h] = [k for k in range(len(kinds)) for _ in range(w[k] - (w[k - 1] if k else 0))]; sorts[h] = [sorts[h][k] for k in rg.permutation(count[h])]
     for x, y, l, hdr in cells:
         if not bags[hdr]: bags[hdr] = list(rg.permutation(len(lib[hdr])))
-        n, cx, cy, w, h, a, mu, sd, sdh = lib[hdr][bags[hdr].pop()]; c, H, ro, fill = S[n]; x += rg.normal(0, .5); y += rg.normal(0, .4); l2 = l + rg.normal(0, .7); h2 = bh + rg.normal(0, .5); rot = rg.normal(0, .0022); fx, fy = rg.choice([-1, 1]), rg.choice([-1, 1])
-        mgx, mgy = l / 2 + joint * .8, bh / 2 + joint * .8; u0, u1, v0, v1 = int((x - mgx) / mm), int((x + mgx) / mm) + 1, int((y - mgy) / mm), int((y + mgy) / mm) + 1
+        n, cx, cy, w, h, a, mu, sd, sdh = lib[hdr][bags[hdr].pop()]; c, H, ro, fill = S[n]; x += rg.normal(0, .4); y += rg.normal(0, .3); l2 = l + rg.normal(0, .6); h2 = bh + rg.normal(0, .35); rot = rg.normal(0, .0018); fx, fy = rg.choice([-1, 1]), rg.choice([-1, 1]); sort = kinds[sorts[hdr].pop()]
+        mgx, mgy = l / 2 + jh * .8, bh / 2 + jb * .8; u0, u1, v0, v1 = int((x - mgx) / mm), int((x + mgx) / mm) + 1, int((y - mgy) / mm), int((y + mgy) / mm) + 1
         sx, sy = fx * w / l2 * mm, fy * h / h2 * mm; A = np.array([[sx, sx * rot], [-sy * rot, sy]]); A = np.array([[1, 0], [a, 1]]) @ A; o = np.array([cx, cy]) + A @ (np.array([u0, v0]) + .5 - np.array([x, y]) / mm) - .5; M = np.concatenate([A, o[:, None]], 1).astype(np.float64); sz = (u1 - u0, v1 - v0)
         W = lambda im: cv2.warpAffine(im, M, sz, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
-        cc, hc, rc, fc = W(c), W(H), W(ro), W(fill); yy, xx = np.mgrid[v0:v1, u0:u1].astype(np.float32); dx, dy = (xx + .5) * mm - x, (yy + .5) * mm - y; e = np.minimum(l2 / 2 + 1.2 - np.abs(dx), h2 / 2 + 1.0 - np.abs(dy)); box = np.clip(e / mm + .5, 0, 1); core = np.clip((np.minimum(l2 / 2 - np.abs(dx), h2 / 2 - np.abs(dy)) - joint * ragged) / 2, 0, 1)
-        f = np.maximum(np.clip((fc - .5) * 2.2 + .5, 0, 1), core) * box; w8 = core + 1e-4; hc = hc - (hc * w8).sum() / w8.sum(); hc = np.clip(hc, -2.6, 1.1) + rg.normal(0, .28) + dx * rg.normal(0, .0025) + dy * rg.normal(0, .006)
-        lum, wc, sat = look; q = cc / mu; g = (q @ LUM)[..., None]; q = g + (q - g) * sat; d = rg.normal(0, lum); t = rg.normal(0, wc) + .5 * d; tone = np.array([math.exp(d - .35 * t), math.exp(d + .25 * t), math.exp(d - .55 * t)]) if not i == 2 else np.array([math.exp(d - .2 * t), math.exp(d), math.exp(d + .3 * t)])
-        if rg.random() < (burnt if hdr else burnt * .22): k = rg.uniform(.6, 1.); grey = np.array(BASE[i]) @ LUM * rg.uniform(.75, 1.35); bt = np.array([1.08, 1.03, .90]) * grey if rg.random() < .7 else np.array([1., 1.02, 1.]) * grey; tone = tone * (1 - k) + bt / np.array(BASE[i]) * k
-        ix, iy = np.arange(u0, u1) % N, np.arange(v0, v1) % N; J = np.ix_(iy, ix); f0 = f[..., None]; col[J] = col[J] * (1 - f0) + q * tone * f0; hh[J] = hh[J] * (1 - f) + hc * f; rr[J] = rr[J] * (1 - f) + (.80 + (rc - rc.mean()) * .5) * f; al[J] = np.maximum(al[J], f)
+        ix, iy = np.arange(u0, u1) % N, np.arange(v0, v1) % N; J = np.ix_(iy, ix)
+        cc, hc, rc, fc = W(c), W(H), W(ro), W(fill); yy, xx = np.mgrid[v0:v1, u0:u1].astype(np.float32); dx, dy = (xx + .5) * mm - x, (yy + .5) * mm - y; rad = rg.uniform(1.2, 3.2); qx, qy = np.maximum(np.abs(dx) - (l2 / 2 - rad), 0), np.maximum(np.abs(dy) - (h2 / 2 - rad), 0); e = np.where((qx > 0) & (qy > 0), rad - np.hypot(qx, qy), np.minimum(l2 / 2 - np.abs(dx), h2 / 2 - np.abs(dy))) + wob[J]      # distance to the arris, corners a little rounded, edges not quite straight
+        box = np.clip(e / mm + .5, 0, 1); core = np.clip((e - joint * ragged) / 2, 0, 1) if ragged > .1 else box
+        f = np.maximum(np.clip((fc - .5) * 2.2 + .5, 0, 1), core) * box; w8 = core + 1e-4; hc = hc - (hc * w8).sum() / w8.sum(); hc = np.clip(hc, -2.6 * min(1, relief * 1.5), 1.1 * min(1, relief * 1.5)) + rg.normal(0, .25) + dx * rg.normal(0, .0025) + dy * rg.normal(0, .005) - .55 * np.exp(-np.maximum(e, 0) / 1.1)
+        lum, wc, sat = look; q = cc / mu; g = (q @ LUM)[..., None]; q = g + (q - g) * sat; d = rg.normal(0, lum); t = rg.normal(0, wc) + .5 * d; tone = np.exp(d + np.array(axis) * t)
+        tone = tone * np.array(sort[2])
+        if flash > 0:                                                   # kiln marks: one end, both ends or a band where the next brick lay across it burnt darker and less red
+            u, vv = dx / l2 + .5, dy / h2 + .5; s = rg.integers(0, 4 if not hdr else 3); lo = rg.uniform(.12, .42); sl = rg.uniform(-.06, .06); u = u + sl * vv; u = 1 - u if rg.random() < .5 else u; F = 1 - np.clip((u - lo) / .10 + .5, 0, 1) if s == 0 else np.maximum(np.clip((.13 - u) / .07 + .5, 0, 1), np.clip((u - .87) / .07 + .5, 0, 1)) if s == 1 else 1 - np.clip(e / 9., 0, 1) if s == 2 else np.clip((.16 - np.abs(u - .5)) / .06 + .5, 0, 1)
+            F = cv2.GaussianBlur(F.astype(np.float32), (0, 0), 3.5 / mm)[..., None] * rg.uniform(.15, 1.) * flash; q = q * (1 - F * np.array([.95, .62, .38]))
+        f0 = f[..., None]; col[J] = col[J] * (1 - f0) + q * tone * f0; hh[J] = hh[J] * (1 - f) + hc * f; rr[J] = rr[J] * (1 - f) + (rough + sort[3] + (rc - rc.mean()) * .5) * f; al[J] = np.maximum(al[J], f)
     # mortar bed: evened concrete grain, tooled a little hollow, dirtier in patches, smeared up against the bricks
-    g = ratio("acg_concrete_040", N, 30); gr = g @ LUM; grain = noise(420, seed + 1, 2) * .5 + (gr - blurw(gr, 3)) * 5; d = cv2.distanceTransform(np.pad((al < .5).astype(np.uint8), 40, mode="wrap"), cv2.DIST_L2, 5)[40:-40, 40:-40] * mm
-    hm = -recess - .5 * np.clip(d / (joint * .5), 0, 1) + grain * .16 + noise(40, seed + 2, 4) * .35 + .9 * np.exp(-d / 1.1); face = -.9
-    dirt = noise(14, seed + 3, 5, .6); mc = np.array(mortar, np.float32) * (np.clip(1 + (g - 1) * .8, .4, 1.5)) * np.clip(1 + .13 * dirt + .05 * grain, .55, 1.4)[..., None]
-    f = al[..., None]; base = np.array(BASE[i], np.float32); h = al * (hh + face) + (1 - al) * hm; joints = mc * (1 - f); bricks_ = col * base * f; ao = np.clip(1 - .22 * np.clip((blurw(h, 3.5 / mm) - h) / 2.2, 0, 1), .6, 1)[..., None]; joints *= ao; bricks_ *= ao; M = np.array(MEAN[i])
+    g = np.tile(cv2.resize(ratio("acg_concrete_040", N, 30), (N // 2, N // 2), interpolation=cv2.INTER_AREA), (2, 2, 1)); gr = g @ LUM; grain = noise(420, seed + 1, 2) * .5 + (gr - blurw(gr, 3)) * 5; d = cv2.distanceTransform(np.pad((al < .5).astype(np.uint8), 40, mode="wrap"), cv2.DIST_L2, 5)[40:-40, 40:-40] * mm
+    hm = -recess - .5 * np.clip(d / (joint * .5), 0, 1) + grain * .14 + noise(40, seed + 2, 4) * .25 + smear * np.exp(-d / 1.1); face = -.9
+    dirt = noise(14, seed + 3, 5, .6); mc = np.array(mortar, np.float32) * (np.clip(1 + (g - 1) * .7, .55, 1.35)) * np.clip(1 + grime * dirt + .05 * grain, .55, 1.4)[..., None]
+    f = al[..., None]; base = np.array(BASE[i], np.float32); h = al * (hh + face) + (1 - al) * hm; joints = mc * (1 - f); bricks_ = col * base * f; ao = np.clip(1 - .22 * np.clip((blurw(h, 3.5 / mm) - h) / 2.2, 0, 1), .6, 1)[..., None]
+    if sooty > 0: up = np.roll(al, int(round(.45 * jb / mm)), 0); ao = ao * (1 - sooty * np.clip(blurw(up, .8 / mm), 0, 1) * (1 - al))[..., None]            # the bed joint lies in the shade of the brick above it
+    joints *= ao; bricks_ *= ao; M = np.array(MEAN[i])
     k = (M - joints.reshape(-1, 3).mean(0)) / bricks_.reshape(-1, 3).mean(0); print(name, "brick", (k * base).round(4), "mortar", np.array(mortar), "joint share %.3f" % (1 - al.mean()), flush=True); c = joints + bricks_ * k.astype(np.float32); r = al * rr + (1 - al) * .93
     return save(i, name, c, h, r, mm, depth, nk=.8, soft=.55, qc=90, qn=86, qh=88)
 def blurbox(g): return cv2.blur(g, (9, 9))
-BASE = {0: (.075, .032, .034), 1: (.23, .062, .045), 2: (.42, .28, .16), 3: (.17, .055, .037)}          # first guess of the brick colour in layer space; the mean decides
+BASE = {0: (.075, .032, .034), 27: (.10, .042, .036), 1: (.23, .062, .045), 2: (.42, .28, .16), 3: (.17, .055, .037)}          # first guess of the brick colour in layer space; the mean decides
 
 # ---- stone, copper, slate --------------------------------------------------------------------------------------------
 def weave(F, ok, seed, patch=420, power=3.):
@@ -265,11 +276,15 @@ def rubble(i, name, src, T, bands, seed, depth, joint=13., unit=62.5, mortar=.45
     mica = blurw((np.random.default_rng(seed + 11).random((N, N)) < .012).astype(np.float32), .55); mica = mica / mica.max() * al; c = c * (1 + .9 * mica)[..., None]; ao = np.clip(1 - .30 * np.clip((blurw(h, 9 / mm) - h) / 9, 0, 1), .55, 1); r = rr - .35 * mica
     return save(i, name, c * ao[..., None], np.clip(h - hi, -depth, 0), r, mm, depth, nk=.8, soft=.7, qc=88, qn=84)
 KPINK = (.81, .99, 1.42)
-HALLB = ["th_red_brick_003", "acg_bricks_026", "th_brick_004", "th_large_red_bricks", "acg_bricks_059"]
-J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.275, .192, .133), 2.7, 9, 7, 1.)),
-     (lay, (1, "brick_red", ["acg_bricks_051", "th_large_red_bricks", "acg_bricks_028", "th_red_brick_003"], (7, 22, 2), (203.5, 58), 10, (.11, .10, .6), (.50, .25, .165), 2.8, 9, 17, .8, .01)),
-     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.31, .285, .24), 2.8, 9, 27, .8, .05)),
-     (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_026", "th_church_bricks_003"], (11, 36, 3), (205, 56), 10, (.25, .20, .8), (.255, .168, .114), 3.6, 10, 37, 1., .14, .5)),
+CHAR = (.60, .86, .92)                                                 # over-burnt: charcoal, close to grey
+BURNT = [(.42, .38, (1.14, .90, .96), 0.), (.34, .28, (1.0, .96, 1.10), -.06), (.21, .21, (.92, .91, .92), 0.), (.03, .13, CHAR, -.16)]      # crimson, purple, maroon, charcoal: the hard-burnt brick of the halls
+HARD = ["th_red_brick_003", "acg_bricks_059", "acg_bricks_051", "th_red_brick_003"]; HUE = (.20, -.15, -.50)
+# Sizes: courses and pairs were counted on glass plates of 1900 to 1906 (Fayerweather: 64.1 mm a course, 296 mm a pair) and on the walk-through (Avery 61 and 293 mm); joints on 4K footage of 2021: Fayerweather a tenth of a course, five times as light as the brick; the chapel, 4.64 courses a pair, a seventh and far lighter
+J = [(lay, (0, "brick_hall", HARD, (6, 28, 1), (189.7, 56.4), 7, (.10, .08, .30), (.365, .222, .155), 3.0, 5, 7, .45, .06, BURNT, .30, .68, .13, 0., .9, HUE)),
+     (lay, (27, "brick_chapel", HARD, (6, 28, 1), (194.5, 55.6), (10, 9.5), (.11, .08, .30), (.33, .205, .172), 3.4, 6, 57, .5, .10, [(.55, .40, (1.02, .97, .97), 0.), (.37, .24, (.95, 1.0, 1.07), 0.), (.08, .10, (1.32, 1.02, .88), 0.), (0., .26, (.42, .82, .92), -.10)], .25, .72, .15, 0., .9, HUE)),
+     (lay, (1, "brick_red", ["acg_bricks_051", "th_red_brick_003", "acg_bricks_028", "acg_bricks_051"], (8, 24, 2), (193.7, 58.2), 9.5, (.10, .10, .45), (.50, .25, .165), 2.8, 6, 17, .6, .08, None, .12, .78)),
+     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.10, .06, .40), (.31, .285, .24), 2.8, 6, 27, .55, .12, [(.46, .46, (1.05, 1.0, .96), 0.), (.34, .30, (.95, .97, .98), 0.), (.14, .14, (1.02, .93, .82), 0.), (.06, .10, (.74, .72, .72), -.06)], .10, .76, .13, 0., .9, (-.2, 0., .3))),
+     (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_051", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.15, .12, .55), (.255, .168, .114), 3.2, 7, 37, .7, .25, [(.44, .40, (1.08, .97, .92), 0.), (.30, .26, (.92, .98, 1.02), 0.), (.16, .14, (1.16, 1.06, .98), .03), (.10, .20, (.52, .82, .95), -.10)], .18, .80)),
      (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), 
      (granite, (5, "granite", 1100, 81, 10., [(.66, .655, .64), (.67, .62, .585), (.62, .58, .51)], (.45, .45, .10), (.66, .655, .64), (.545, .555, .565), (.055, .055, .052), .042, (.78, .90, 1.), .80)),      # Milford and Mohegan stone: near white, a little rose
      (granite, (6, "granite_pink", 1100, 91, 14., [(.560, .405, .375), (.600, .470, .435), (.580, .530, .490)], (.50, .32, .18), (.600, .540, .505), (.400, .368, .372), (.045, .042, .044), .070, KPINK, .74)),              # Stony Creek stone: rose feldspar up to 2 cm, smoky quartz, black mica
