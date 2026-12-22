@@ -109,6 +109,7 @@ void barnardGround(World& w);                // the yard of Barnard Hall and the
 void lernerGround(World& w);                 // the sloping passage beside Lerner Hall and the paving round it (b_lerner.cpp)
 void chapelCourt(World& w);                  // St Paul's, Buell, Avery, Fayerweather, Schermerhorn, Philosophy, Kent (area_chapelcourt.cpp)
 bool overDeck(float x, float y); bool litterBed(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
+std::vector<uint32_t> findCorners(const World& w);          // edges.cpp: how far each point of a flat masonry face lies from the face's outside edges
 void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlant(World& w); bool inRiverside(float x, float y);      // area_riverside.cpp: the park's own ground, cut into the street data while it loads
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars

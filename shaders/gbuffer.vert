@@ -2,6 +2,10 @@ layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(locatio
 #ifdef INST
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
 #endif
+#if !defined(INST) && !defined(SHADOW)
+layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the face's own outside edges: +T, -T, +B, -B (src/edges.cpp)
+vec4 edgeOf(vec4 a) { vec4 c = floor(a * 255. + .5); return mix(mix(.001 * exp2((c - 2.) / 15.), vec4(0.), lessThan(c, vec4(1.5))), vec4(1000.), lessThan(c, vec4(.5))); }
+#endif
 uniform int uKind;            // 0 kit part, 1 tree, 2 foliage cards
 #ifdef SHADOW
 uniform mat4 uLVP; uniform vec4 uLight;
@@ -32,6 +36,9 @@ void main() {
         float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
         if (r < px) { p += n * (px - r); cov = max(.12, r / px); }
     }
+  #endif
+  #ifndef INST
+    vEd = edgeOf(aEd);
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; vL = L; vI = I; vIC = IC; vLN = ln; vYaw = yw; gl_Position = uVP * vec4(p, 1.);
 #endif

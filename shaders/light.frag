@@ -21,13 +21,26 @@ vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool 
     vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
     vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 : 1.)) * nl; if (leaf) r += alb * vec3(.9, 1.1, .35) / PI * .45 * sat(-dot(N, L) * .8 + .2); return r;
 }
+bool haveBounce(vec4 a) { return a.g + a.b + a.a > 1e-6 || a.r > .97; }
+// No edge in the real world has a radius of zero. A point nearer than RB to a hard outside edge takes over part of the normal beyond it, as a round of that radius would
+// have; far away, where the round is smaller than a pixel, the same is done one pixel wide with less strength.
+vec3 rounded(vec3 N, vec3 P, float d, float dist) {
+    const float RB = .009; float px = dist / (uProj[1][1] * uRes.y * .5), r = RB / px; if (r < .22) return N; float k = min(1., r), rp = clamp(r, 1., 7.); ivec2 c = ivec2(gl_FragCoord.xy), hi = textureSize(uG1, 0) - 1; vec3 s = vec3(0); float a0 = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)) * .785;
+    for (int i = 0; i < 8; i++) {
+        float a = float(i) * .7854 + a0, q = i % 2 == 0 ? 1. : .55; ivec2 t = clamp(c + ivec2(round(vec2(cos(a), sin(a)) * rp * q)), ivec2(0), hi); vec4 g = texelFetch(uG1, t, 0); vec3 M = octDec(g.xy); float nm = dot(N, M); if (nm > .9) { s += N; continue; }
+        if (int(g.w * 3. + .5) > 1) { s += N; continue; } float dn = texelFetch(uDepth, t, 0).r; vec3 D = worldPos((vec2(t) + .5) / vec2(textureSize(uG1, 0)), dn) - P; float l = length(D), m = max(RB, px) * 3.; if (l > m || dot(D, N) > .1 * l || dot(D, M) < -.1 * l) { s += N; continue; } s += M;
+    }
+    return normalize(mix(N, s * .125 + N * .02, k));
+}
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { col = skyL(-V, 0.) * mix(vec3(1), mix(vec3(.97, 1.01, 1.04), vec3(.76, .96, 1.13), smoothstep(.03, .45, -V.z)), uMisc2.y); vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); col += uSunCol.rgb * disc * 900. * uFog.w; o = vec4(col, 1.); return; }
     vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); bool pane = cls == 3 && rough < .1; float metal = cls == 1 || pane ? 1. : 0.; vec3 f0 = mix(vec3(.04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
+    if (cls < 2) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
     GI g = giFetch(P + N * mix(.9, .35, sat(uV0a.w)) ); vec3 E = giE(g, N); if (cls == 2) E = mix(E, .5 * (giE(g, -N) + giE(g, vec3(0, 0, 1))), .35);
-    vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); col = E * alb * (1. - metal) * mb;
+    // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
+    vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; col = amb0 * alb * (1. - metal);
     float nv = sat(dot(N, V)); vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw; vec3 spec = f0 * ab.x + ab.y;
     vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyL(vec3(R.xy, abs(R.z)), 1. + rough * 6.5), vis * smoothstep(-.12, .06, R.z)); 
     float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); if (!pane) col += env * spec * (cls == 2 ? .22 : 1.);      // panes: mirror.frag
