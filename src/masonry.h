@@ -73,11 +73,11 @@ public:
         int kc = key > 0 ? key | 1 : 0; for (int k = 0; k < n; k++) { if (kc && std::abs(k - n / 2) <= kc / 2) continue; split(lo[size_t(k)], lo[size_t(k + 1)], hi[size_t(k + 1)], hi[size_t(k)], k, o); }
         r.p = lo; for (int k = n; k >= 0; k--) r.p.push_back(hi[size_t(k)]); box(r); regs.push_back(r);
     }
-    void rings(int o, int n = 2, float ring = 0) {              // round or segmental arch over the opening: n rings of headers on edge (0 < ring: height of one ring; over .15 it is laid of stretchers on end)
+    void rings(int o, int n = 2, float ring = 0, float step = 0) {      // round or segmental arch over the opening: n rings of headers on edge (0 < ring: height of one ring; over .15 it is laid of stretchers on end). step: each ring stands this much behind the one outside it (use plane() for the jambs below)
         Open& q = ops[size_t(o)]; if (q.rise <= 0) { jack(o); return; } float R = (q.hw * q.hw + q.rise * q.rise) / (2 * q.rise), a = std::asin(clampf(q.hw / R, 0, 1)); if (q.rise > q.hw) a = PI - a; float zc = q.z1 - R; if (ring <= 0) ring = s.hd / b.scl; const std::vector<vec2>& in = q.arc; int seg = int(in.size()) - 1;
-        std::vector<vec2> last = in; int id = o * 1301;
+        std::vector<vec2> last = in; int id = o * 1301; const size_t first = drawn.size(); (void)first;
         for (int k = 0; k < n; k++) { float r0 = R + k * ring, r1 = r0 + ring; int N = std::max(3, int(std::round(2 * a * (r0 + r1) / 2 * b.scl / s.course))); if (k == 0) N = std::max(1, N / seg) * seg; Reg g; g.kind = DRAWN; std::vector<vec2> A, B; auto P = [&](float r, float f) { float w = PI / 2 - a + 2 * a * f; return vec2{q.x + r * std::cos(w), zc + r * std::sin(w)}; };
-            for (int i = 0; i <= N; i++) { float f = float(i) / N; A.push_back(k ? P(r0, f) : chord(in, f)); B.push_back(P(r1, f)); } for (int i = 0; i < N; i++) quad(A[size_t(i)], B[size_t(i)], B[size_t(i + 1)], A[size_t(i + 1)], ring, s.course / b.scl, id++, k);
+            for (int i = 0; i <= N; i++) { float f = float(i) / N; A.push_back(k ? P(r0, f) : chord(in, f)); B.push_back(P(r1, f)); } for (int i = 0; i < N; i++) quad(A[size_t(i)], B[size_t(i)], B[size_t(i + 1)], A[size_t(i + 1)], ring, s.course / b.scl, id++, k), drawn.back().y = step * (n - k); if (step > 0) backs.push_back({B, step * (n - 1 - k), step});
             g.p = A; for (int i = N; i >= 0; i--) g.p.push_back(B[size_t(i)]); box(g); regs.push_back(g); if (k) { Reg h; h.kind = DRAWN; h.p = last; for (int i = N; i >= 0; i--) h.p.push_back(A[size_t(i)]); box(h); } last = B; }
     }
     void around(float x, float z, float rx, float rz, float ring, float a0, float a1) { float len = (a1 - a0) * std::sqrt((rx * rx + rz * rz) / 2 + ring * (rx + rz) / 2); int N = std::max(8, int(std::round(len * b.scl / s.course))); int seg = 28; if (a1 - a0 > 6.2f) N = std::max(seg, (N + seg / 2) / seg * seg); Reg g; g.kind = DRAWN; std::vector<vec2> A, B; for (int i = 0; i <= N; i++) { float a = a0 + (a1 - a0) * i / N, f = a / (2 * PI) * seg; int k = int(std::floor(f + 1e-4f)); float fr = clampf(f - k, 0, 1); auto P = [&](float c, float e) { return vec2{x + (rx + e) * std::cos(c), z + (rz + e) * std::sin(c)}; }; A.push_back(mix2(P(2 * PI * k / seg, 0), P(2 * PI * (k + 1) / seg, 0), fr)); B.push_back(P(a, ring)); }
@@ -94,7 +94,7 @@ private:
     struct Reg { std::vector<vec2> p; int kind = HOLE; float x0, x1, z0, z1, y = 0; Lin a{}, c{}; uint8_t e1 = 0, e3 = 0; Tint t{0, 0, 0}; int open = -1, base = 0; };
     struct Drawn { std::vector<vec2> p, uv; uint8_t e1, e3; Tint t; float y; };
     struct Stop { float x; int type, prio; float u = 0; int n = 0; };           // type 0: bricks begin here, 1: they end here, 2: they run on
-    std::vector<Reg> regs; std::vector<Open> ops; std::vector<Stop> stops; std::vector<Drawn> drawn; std::vector<std::pair<std::vector<vec2>, float>> holes; int bandNo = 0;
+    std::vector<Reg> regs; std::vector<Open> ops; std::vector<Stop> stops; std::vector<Drawn> drawn; std::vector<std::pair<std::vector<vec2>, float>> holes; struct Back { std::vector<vec2> p; float y, d; }; std::vector<Back> backs; int bandNo = 0;
     static vec2 mix2(vec2 a, vec2 c, float f) { return a * (1 - f) + c * f; }
     static void box(Reg& r) { r.x0 = r.z0 = FLT_MAX; r.x1 = r.z1 = -FLT_MAX; for (auto& q : r.p) { r.x0 = std::min(r.x0, q.x); r.x1 = std::max(r.x1, q.x); r.z0 = std::min(r.z0, q.y); r.z1 = std::max(r.z1, q.y); } }
     static Reg rect(float x0, float x1, float z0, float z1) { Reg r; r.p = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}}; box(r); return r; }
@@ -144,6 +144,17 @@ inline void quoins(MeshBuilder& b, float x, int dir, float z0, float z1, float h
 }
 // Blocks up the two jambs of an opening, long and short by turns
 inline void jambBlocks(MeshBuilder& b, float x, float hw, float z0, float z1, float h, float lng, float sht, float d, float bev, Mat m, Tint t, float y = 0) { int n = std::max(1, int(std::round((z1 - z0) / h))); h = (z1 - z0) / n; Tint t0 = b.tint; for (int k = 0; k < n; k++) for (int e = -1; e <= 1; e += 2) { float L = k & 1 ? sht : lng, a = x + e * hw, c = a + e * L; b.tint = vary(t, hash2(int(x * 37) + e, k)); block(b, std::min(a, c), std::max(a, c), z0 + k * h, z0 + (k + 1) * h, y, d, bev, m); } b.tint = t0; }
+// Stone pier of n courses parted by V channels (gh high, gd deep) that stop mL and mR before its edges. y: its face
+inline void channels(MeshBuilder& b, float x0, float x1, float z0, float z1, int n, float y, Mat m, float mL = .05f, float mR = .05f, float gh = .024f, float gd = .026f, float dirt = .62f) {      // dirt: how much darker the bottom of a channel is
+    const Tint t0 = b.tint, t1 = shade(t0, dirt); float h = (z1 - z0) / n, a = x0 + mL, c = x1 - mR, g = gh / 2; b.quad({x0, y, z0}, {a, y, z0}, {a, y, z1}, {x0, y, z1}, m); b.quad({c, y, z0}, {x1, y, z0}, {x1, y, z1}, {c, y, z1}, m);
+    for (int k = 0; k < n; k++) { float za = z0 + k * h + (k ? g : 0), zb = z0 + (k + 1) * h - (k + 1 < n ? g : 0), zm = zb + g; b.quad({a, y, za}, {c, y, za}, {c, y, zb}, {a, y, zb}, m); if (k + 1 == n) break; vec3 A{a + g, y + gd, zm}, C{c - g, y + gd, zm}; b.tint = t1; b.quad({a, y, zb}, {c, y, zb}, C, A, m); b.quad(A, C, {c, y, zb + gh}, {a, y, zb + gh}, m); b.tri({a, y, zb}, A, {a, y, zb + gh}, m); b.tri({c, y, zb}, {c, y, zb + gh}, C, m); b.tint = t0; }
+}
+// Face with a sunk panel: a margin all round (mb below, mt above), a slope of width w down to the field d deeper, a fillet in the slope
+inline void sunk(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, float mg, float mb, float mt, float w, float d, Mat m) {
+    struct R { float a, c, e, f, y; }; R r[5] = {{x0, x1, z0, z1, y}, {x0 + mg, x1 - mg, z0 + mb, z1 - mt, y}, {x0 + mg + w * .3f, x1 - mg - w * .3f, z0 + mb + w * .3f, z1 - mt - w * .3f, y + d * .55f}, {x0 + mg + w * .75f, x1 - mg - w * .75f, z0 + mb + w * .75f, z1 - mt - w * .75f, y + d * .62f}, {x0 + mg + w, x1 - mg - w, z0 + mb + w, z1 - mt - w, y + d}};
+    for (int k = 0; k < 4; k++) { const R &p = r[k], &q = r[k + 1]; b.quad({p.a, p.y, p.e}, {p.c, p.y, p.e}, {q.c, q.y, q.e}, {q.a, q.y, q.e}, m); b.quad({p.c, p.y, p.e}, {p.c, p.y, p.f}, {q.c, q.y, q.f}, {q.c, q.y, q.e}, m); b.quad({p.c, p.y, p.f}, {p.a, p.y, p.f}, {q.a, q.y, q.f}, {q.c, q.y, q.f}, m); b.quad({p.a, p.y, p.f}, {p.a, p.y, p.e}, {q.a, q.y, q.e}, {q.a, q.y, q.f}, m); }
+    b.quad({r[4].a, r[4].y, r[4].e}, {r[4].c, r[4].y, r[4].e}, {r[4].c, r[4].y, r[4].f}, {r[4].a, r[4].y, r[4].f}, m);
+}
 // ---- mouldings: a profile drawn from the wall outward, from the bottom up, with smooth curves
 struct Mould {
     struct P { float o, z; vec2 n0, n1; }; std::vector<P> p; float o = 0, z = 0;      // n0: normal of the piece below, n1: of the piece above
@@ -180,6 +191,14 @@ inline void run(MeshBuilder& b, const std::vector<vec2>& P, bool closed, const M
 }
 // A moulding along a wall from x0 to x1 on the plane y; retL, retR: it turns the corner there and runs back that far (0: it stops, closed)
 inline void run(MeshBuilder& b, float x0, float x1, float y, const Mould& M, float z, Mat m, float retL = 0, float retR = 0) { std::vector<vec2> p; if (retL > 0) p.push_back({x0, y + retL}); p.push_back({x0, y}); p.push_back({x1, y}); if (retR > 0) p.push_back({x1, y + retR}); run(b, p, false, M, z, m); }
+// Surround of an opening: a moulding laid on its side. It begins on the wall at the outer edge (half width hw, springing or head at zs); .up() goes forward, .in() towards the opening.
+// round: a half circle of radius hw stands on the jambs; otherwise a flat head with mitred corners
+inline void surround(MeshBuilder& b, float x, float hw, float z0, float zs, const Mould& M, float y, Mat m, bool round = true, int seg = 28) {
+    struct N { vec2 p, d; }; std::vector<N> n; n.push_back({{x - hw, z0}, {-1, 0}}); if (round) for (int k = 0; k <= seg; k++) { float t = PI - PI * k / seg; vec2 d{std::cos(t), std::sin(t)}; n.push_back({{x + hw * d.x, zs + hw * d.y}, d}); } else { n.push_back({{x - hw, zs}, {-1, 1}}); n.push_back({{x + hw, zs}, {1, 1}}); } n.push_back({{x + hw, z0}, {1, 0}});
+    float len = 0; for (size_t k = 0; k + 1 < n.size(); k++) { const N &A = n[k], &C = n[k + 1]; float dl = length(C.p - A.p); if (dl < 1e-4f) continue; vec2 t = normalize(C.p - A.p), f{-t.y, t.x}; float w = z0;
+        for (size_t q = 0; q + 1 < M.p.size(); q++) { const auto &P = M.p[q], &Q = M.p[q + 1]; float pl = length(vec2{Q.o - P.o, Q.z - P.z}); if (pl < 1e-5f) continue; auto at = [&](const N& g, const Mould::P& r) { return vec3{g.p.x + g.d.x * r.o, y - r.z, g.p.y + g.d.y * r.o}; }; auto nn = [&](const N& g, vec2 r) { vec2 d = round && k ? k + 2 < n.size() ? g.d : f : f; return normalize(vec3{d.x * r.x, -r.y, d.y * r.x}); };
+            uint32_t i0 = b.vert(at(A, P), nn(A, P.n1), len, w, m), i1 = b.vert(at(C, P), nn(C, P.n1), len + dl, w, m), i2 = b.vert(at(C, Q), nn(C, Q.n0), len + dl, w + pl, m), i3 = b.vert(at(A, Q), nn(A, Q.n0), len, w + pl, m); b.i.insert(b.i.end(), {i0, i2, i1, i0, i3, i2}); w += pl; } len += dl; }
+}
 // Stone sill under an opening: slopes to the outside from the frame (at depth rev), a drip under its nose, level seats (lugs) built into the wall at both ends
 inline void sill(MeshBuilder& b, float x, float hw, float z, float h, float rev, float proj, float lug, Mat m, float y = 0) {
     float rise = .10f * (rev + proj), a = x - hw, c = x + hw, yf = y - proj, zb = z - h; b.quad({a, yf, z}, {c, yf, z}, {c, y + rev, z + rise}, {a, y + rev, z + rise}, m); b.quad({a - lug, yf, zb}, {c + lug, yf, zb}, {c + lug, yf, z}, {a - lug, yf, z}, m);
