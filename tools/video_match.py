@@ -9,7 +9,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 640, 360
 class Engine:
     def __init__(s, out, tex=256, frames=1, env=None, disp=None):
-        s.out = out; os.makedirs(out, exist_ok=True); e = dict(os.environ, MEASURE='1', LP_NUM_THREADS='3')
+        s.out = out; os.makedirs(out, exist_ok=True); e = dict(os.environ, MEASURE=os.environ.get('MEASURE', '1'), LP_NUM_THREADS='3')
         s.p = subprocess.Popen(['xvfb-run', '-a', '-s', '-screen 0 1280x800x24', f'{R}/build/morningside', '--tex', str(tex), '--shots', '-', out, '--size', str(W), str(H), '--frames', str(frames)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=e)
     def shot(s, name, cam, preset='overcast'):
         s.p.stdin.write(f'{name} {preset} ' + ' '.join('%.4f' % v for v in cam) + '\n'); s.p.stdin.flush()
