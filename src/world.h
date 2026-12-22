@@ -3,6 +3,7 @@
 // +Y goes into the building (outward is -Y), +Z is up. Yaw 0 therefore faces south.
 #pragma once
 #include "core.h"
+#include <array>
 #include <functional>
 
 enum Mat : uint8_t {
