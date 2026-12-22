@@ -140,6 +140,7 @@ for y0, y1 in ((-133.3, -131.6), (-161.0, -159.2)): add("concrete", "south", R(-
 add("hex", "south", R(-9.3, -204, 8.3, -190))
 add("limestone", "south", R(-4.95, -190.5, 3.85, -130.0)); add("lawn", "south", R(-4.65, -190.2, 3.55, -130.35)); add("limestone", "south", R(-9.4, -130.35, 8.4, -130.0))
 for a, b in ((-131.6, -130.0), (-159.2, -133.3), (-201.8, -161.0)): add("limestone", "south", R(-9.5, a, -9.2, b)); add("limestone", "south", R(8.2, a, 8.5, b))
+add("granite", "upper", R(-21.8, -49.3, 20.8, -48.4))                                          # landing right behind the top step of the plaza stairs
 add("limestone", "south", R(-3.0, -126.75, 2.1, -125.65))                                     # inscribed slab
 add("lawn", "south", R(-44.6, -203.8, -10.6, -127.9)); add("lawn", "south", R(9.6, -203.8, 43.2, -127.9))
 add("granite", "south", R(-41, -210.5, 40, -201.8)); add("concrete", "south", R(-24.8, -206.5, 23.6, -201.8))
