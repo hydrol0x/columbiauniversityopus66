@@ -81,7 +81,7 @@ def z_earlw(x, y):  return lerp(x, [-118.4, -114.4, -110, -104.4], [41.35, 41.85
 def z_earlt(x, y):  return lerp(x, [-104.4, -101.8], [45.5, max(45.76, z_upper(x, y))])   # the walk before its west door
 def z_plaza(x, y):  return Z_PLAZA + .0156 * (y + 84.2)       # drains toward College Walk: 43.15 at the head of the steps, 43.5 at the foot of the great stair (seconds 204 and 210)
 def z_land(x, y):   return Z_LAND - .015            # the broad landing half way up the great stair, where Alma Mater sits
-def z_slope(x, y):  return lerp(y, [-68, -60.5, -50], [43.42, 43.55, 44.0])     # the sunken lawns
+def z_slope(x, y):  z = lerp(y, [-68, -60.5, -50], [43.42, 43.55, 44.0]); return z + lerp(abs(x), [41.6, 44.5, 48.8], [0, .3, 1]) * max(0, 44.08 - z)     # the sunken lawns, a bank before the walls (seconds 204 and 260)
 # Furnald court from the 2017 lidar: brick court, crowned lawn, grass bank up to the upper lawn, bed by the steps, ivy mound, and the lane beside Lerner falling to Broadway
 def z_furnald(x, y):return lerp(y, [-187, -178, -150], [39.37, 39.36, 39.49])
 def z_flawn(x, y):  return 39.50 + .20 * max(0, 1 - ((x + 86.4) / 5) ** 2)
@@ -133,7 +133,7 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35)).difference(R(72.5, 99, 99, 136))      # less a yard ten metres down between Schermerhorn and Fairchild, and the screen wall between Dodge and Lewisohn (b_dodge.cpp)
+UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.42, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35)).difference(R(72.5, 99, 99, 136))      # less a yard ten metres down between Schermerhorn and Fairchild, and the screen wall between Dodge and Lewisohn (b_dodge.cpp)
 DROPKERB = [(-125.5, y) for y in (-107.4, -106.3, -105.2, -104.1, -103.0)]          # the drive crossing at the Broadway gate
 BRICKWALK = broadway.BRICK
 add("brick", "upper", UPPER)
@@ -266,7 +266,7 @@ for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5,
 add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
 add("limestone", "upper", R(-54.7, 63.6, -54.1, 98.6)); add("limestone", "upper", R(-55, 73, -45, 73.5))
 # Pupin plaza: raised planting beds
-PBEDS = ((-83.5, 151, -67.5, 166.5, "lawn"), (-57.5, 151, -42.5, 166.5, "lawn"), (-83.5, 138.5, -67.5, 146, "lawn"), (-50.5, 138.5, -42.5, 146, "ivy"), (-80, 171.5, -72, 176, "ivy"), (-54.5, 171.5, -42.5, 176, "ivy"), (-68.5, 125.2, -57.2, 132.6, "ivy"), (-43.6, 125.3, -34.2, 132.6, "ivy"))
+PBEDS = ((-83.5, 151, -67.5, 166.5, "lawn"), (-57.5, 151, -42.5, 166.5, "lawn"), (-83.5, 138.5, -67.5, 146, "lawn"), (-50.5, 138.5, -42.5, 146, "mulch"), (-80, 171.5, -72, 176, "ivy"), (-54.5, 171.5, -42.5, 176, "ivy"), (-68.5, 125.2, -57.2, 132.6, "ivy"), (-43.6, 125.3, -34.2, 132.6, "ivy"))
 for x0, y0, x1, y1, m in PBEDS: add(m, "pbed", R(x0, y0, x1, y1))
 # Schapiro walk and the engineering plaza: brick bands framing pale concrete panels, 3.6 m grid
 WALK = R(-26.2, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
@@ -377,7 +377,7 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
-stair((-20.8, -61.7, 19.8, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -49.76), "N", Z_LAND, 46.52, "limestone")   # 10 risers, landing, 9 risers (counted in seconds 206 and 226, lidar)
+stair((-20.8, -61.7, 20.2, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 20.2, -49.76), "N", Z_LAND, 46.52, "limestone")   # 10 risers, landing, 9 risers (counted in seconds 206 and 226, lidar)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone"); STAIRS[-1]["tint"] = [255, 240, 224]
 stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
@@ -503,7 +503,7 @@ for x, y in ((88.8, -160.4), (81.5, -160.4), (89.4, -177.0), (82.0, -176.6)): pt
 for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
 for x in (-37, -30, -23): pt("bench_stone", x, -127.2, 0)
 for x in (22, 29, 36): pt("bench_stone", x, -127.2, 0)
-for x, y, h in ((-33.6, -60.4, 0), (32.6, -60.4, 0), (-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90)): pt("bench_stone", x, y, h)
+for x, y, h in ((-33.6, -60.4, 0), (32.6, -60.4, 0), (-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90), (20.35, -40.35, -24)): pt("bench_stone", x, y, h)
 for x, y in ((89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
 for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (-20, -92), (20, -92), (25.1, -45.9), (25.95, -45.9), (43.0, 14.6), (-44.7, 41.7), (-45.5, 41.75), (-46.3, 41.8), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (103, 14), (-101, 15.4)):
@@ -547,12 +547,11 @@ TREES += [(-54.6, 163, 13, "Yoshino Cherry"), (-54.4, 154.6, 11, "Yoshino Cherry
 # evergreens: x, y, height, kind (without a kind a loose cone). The big evergreens by the statue of Jefferson are in b_furnald.cpp, those of Hamilton Hall in b_hamilton.cpp, of Hartley in b_hartley.cpp
 CONIFERS = [(-41.05, -122.75, 3.05), (-24.5, -122.75, 3.05), (40.34, -122.7, 3.6), (23.5, -122.75, 3.05), (-68, -6, 5), (-24.6, 147, 4.6), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
 TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (29.6, 172.6, 4, "Saucer Magnolia")]
-# clipped evergreens and loose shrubs in the raised beds
+# clipped evergreens in the raised beds; the loose shrubs are planted in src/area_uppercampus.cpp
 hedge([[29.4, 164], [29.4, 175]], 1.7, .95); hedge([[22.5, 163.6], [28, 163.6]], 1.3, .7); hedge([[-25.6, 161.2], [-22, 161.2]], 1.2, .55)
 hedge([[round(35.2 + 6.3 * math.cos(a), 2), round(153 + 6.3 * math.sin(a), 2)] for a in (-1.02, -.7, -.35, 0, .35, .7, 1.02)], 1.3, .62)
 hedge([[38.2, 147.2], [46.9, 147.2]], .8, .22); hedge([[46.9, 147.2], [46.9, 158.7]], .8, .22); hedge([[39.4, 158.7], [46.9, 158.7]], .8, .22); hedge([[38.6, 157.6], [40.8, 157.6]], 1.6, .75); hedge([[44.1, 152.3], [46.1, 152.3]], .45, .22); hedge([[44.1, 154.1], [46.1, 154.1]], .45, .22); hedge([[44.1, 152.3], [44.1, 154.1]], .45, .22)
-for x, y, h in ((-45, 139.6, .8), (-47.4, 140.2, .6), (-49, 144, .7), (-44.2, 143.6, .9), (-39.5, 131.6, .8), (-37.6, 131.4, .7), (-59, 131.4, .8), (-61.6, 131.2, .7), (-52, 175, .7), (-48.4, 175, .8), (-78, 175, .7), (-74, 175, .7), (-22, 142.8, .6), (-20.2, 145.6, .55), (-15.8, 148.6, .5), (20.6, 147, .6), (28.5, 144, .6)): hedge([[x - .55, y], [x + .55, y]], 1.0, h)
-hedge([[-13.0, 45.2], [-13.0, 59.6]], 1.1, .75); hedge([[12.5, 44.4], [12.5, 59.6]], 1.1, .75); hedge([[18.6, 46.5], [19.9, 46.5]], 1.3, 1.05); hedge([[-20.5, 46.5], [-19.2, 46.5]], 1.3, 1.05)
+hedge([[-13.0, 45.2], [-13.0, 59.6]], 1.1, .75); hedge([[12.5, 44.4], [12.5, 59.6]], 1.1, .75)
 TREES += [(11.9, -199.4, 4, "Dogwood"), (-13.4, -199.4, 4, "Dogwood"), (28.4, -209.3, 3, "Dogwood"), (-28.6, -209.3, 3, "Dogwood")]      # small bare trees before the library windows
 add("ivy", "south", R(40, -214.9, 44.2, -210.9))      # the bed at the library's corner runs on to the end of the walk
 # a 20 inch oak on the Broadway median that the city survey of 2024 still lists, but where the film (2310, 2312) shows no trunk

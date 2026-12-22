@@ -119,6 +119,8 @@ static void slabRows(MeshBuilder& b, float x0, float y0, float x1, const std::ve
 // What lies between the flights: Low's landing and the border of its terrace, the pale strip at the foot of the pink steps;
 // and the block behind Alma Mater, whose sloping cheeks close the steps off on both sides (seconds 232, 240 and 266).
 Tint stoneTint(vec3 albedo) { return {enc(albedo.x), enc(albedo.y), enc(albedo.z)}; }      // the tint that gives M_STEP and M_GRANITE_PALE this colour
+// plain faces of M_STEP made since vertex v0 with an ordinary tint (1.25, 1.21, 1.15 times the sheet), brought to the measure of stoneTint
+void plainStep(MeshBuilder& b, size_t v0) { auto dec = [](uint8_t t) { float c = t / 255.f; return c * c * (c * .3f + .7f) * .5f; }; for (; v0 < b.v.size(); v0++) { auto& v = b.v[v0]; if (v.mat != M_STEP || v.ex[1]) continue; Tint t = stoneTint({dec(v.c[0]) * .842f, dec(v.c[1]) * .7455f, dec(v.c[2]) * .637f}); v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; } }
 // water runs down from the edge at height top over the faces of pale granite made since vertex v0
 void paleStone(MeshBuilder& b, size_t v0, float top) { for (; v0 < b.v.size(); v0++) if (b.v[v0].mat == M_GRANITE_PALE) b.v[v0].ex[0] = uint8_t(clampf((top - b.v[v0].p.z) * (127 / 8.f), 0, 127)); }
 // low sloping kerb beside a flight that climbs north from y0 to y1: along the nosings, level at its head, a short upright face at its foot (seconds 166 and 1882)
@@ -128,7 +130,7 @@ static void sideKerb(MeshBuilder& b, float xa, float xc, float y0, float y1, flo
     for (int k = 0; k < 3; k++) b.quad({xa, P[k].x, P[k].y}, {xc, P[k].x, P[k].y}, {xc, P[k + 1].x, P[k + 1].y}, {xa, P[k + 1].x, P[k + 1].y}, m); b.quad({xa, P[0].x, B}, {xc, P[0].x, B}, {xc, P[0].x, P[0].y}, {xa, P[0].x, P[0].y}, m); b.quad({xc, yh, B}, {xa, yh, B}, {xa, yh, P[3].y}, {xc, yh, P[3].y}, m); paleStone(b, v0, z1 + h); b.tint = {};
 }
 void stepSlabs(World& w) {
-    MeshBuilder& b = w.st; const float XA = -20.8f, XB = 19.8f; auto level = [](float z) { return [z](float, float) { return z; }; };
+    MeshBuilder& b = w.st; const float XA = -20.8f, XB = 20.2f; auto level = [](float z) { return [z](float, float) { return z; }; };
     slabRows(b, XA, -56.495f, XB, {1.655f, .495f}, 0, 11, 2.06f, 3.0f, level(45.093f)); slabRows(b, XA, -49.52f, XB, {1.07f}, 0, 9, 2.4f, 2.1f, level(46.522f));
     for (auto& s : w.stairR) {
         if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) { auto z = [&](float x, float y) { return w.groundZ(x, std::max(y, s.r[3] + .40f)) + .012f; }; slabRows(b, s.r[0], s.r[3] + .002f, s.r[2], {.77f}, 8, 6, 2.6f, 2.2f, z); for (int e = 0; e < 2; e++) { const float xo = e ? s.r[2] : s.r[0] - 2.4f; slabRows(b, xo, -120.50f, xo + 2.4f, {s.r[3] + 120.50f + .772f}, 8, 6, 1.4f, 1.0f, z); } }      // the band goes on before the piers (seconds 122 and 158)

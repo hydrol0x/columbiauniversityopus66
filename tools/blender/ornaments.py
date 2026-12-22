@@ -182,7 +182,7 @@ def lionmask(tris):
     for x in (-.032, 0, .032): G.tube([(x, -.13, -.130), (x * 1.3, -.12, -.170), (x * .8, -.08, -.205)], [.020, .020, .007], .006, sp=4)
     return G.mesh("lion", m, tris)
 
-# ---- Curl, sundial, fountain ----------------------------------------------------------------------------------------------
+# ---- Curl, fountain (the sundial: tools/cook_sundial.py) ----------------------------------------------------------------------------------------------
 def curl(lod):
     """square beams: a C-shaped curl cut flat at the upper right, running out along the ground into a short stub; the long bar flies off up to the left"""
     b = Build(); b.mat(mat("IRON", (235, 238, 255))); s = 1.12; R = .90; c = V(.35, 0, R + s / 2); n = (56, 24, 10)[lod]; ch = .012; vel = lambda a: V(-math.sin(a), 0, math.cos(a)); pt = lambda a: c + R * V(math.cos(a), 0, math.sin(a)); sec = [(-1, -1, 1, 0), (-1, -1, 0, 1), (-1, 1, 0, -1), (-1, 1, 1, 0), (1, 1, -1, 0), (1, 1, 0, -1), (1, -1, 0, 1), (1, -1, -1, 0)] if lod == 0 else [(-1, -1, 0, 0), (-1, 1, 0, 0), (1, 1, 0, 0), (1, -1, 0, 0)]
@@ -193,30 +193,6 @@ def curl(lod):
     Y = V(0, 1, 0); a0, a1 = math.radians(48), math.radians(302); an = np.linspace(a0, a1, n); P = [pt(a) for a in an]; T = [vel(a) for a in an]; W = [Y] * n; t = T[-1]; yaw = rot((0, 0, 1), -16); P += [P[-1] + t * .05, P[-1] + t * .05 + (yaw @ t) * 1.05]; T += [t, yaw @ t]; W += [Y, yaw @ Y]; beam(P, T, W)
     a = math.radians(236); d = -vel(a); yw = rot((0, 0, 1), -10); d = yw @ d; p = pt(a); beam([p - d * .55, p + d * 2.65], [d, d], [yw @ Y] * 2)
     o = b.obj("curl", 30); v = A([q.co for q in o.data.vertices]); recentre(o, (-(v[:, 0].min() + v[:, 0].max()) / 2, -(v[:, 1].min() + v[:, 1].max()) / 2, -v[:, 2].min())); return o
-def ringtext(b, txt, size, r, z, depth, a_mid=-90., spacing=1.12):
-    """raised letters bent round a vertical drum of radius r"""
-    k = len(b.P); b.text(txt, size, (0, 0, z), depth, spacing)
-    P = b.P[k]; a = math.radians(a_mid) + P[:, 0] / r; q = r - P[:, 1]; b.P[k] = np.stack([q * np.cos(a), q * np.sin(a), P[:, 2]], 1)
-def sundial(lod):
-    """what is left of the Class of 1885 sundial, measured from the video: a broad round step, a drum with twelve bronze reliefs and a flat top with hour arcs; front (-Y) faces Butler"""
-    b = Build(); s = (72, 36, 18)[lod]; top = mat("GRANITE", (236, 214, 208)); side = mat("PINKGRANITE", (176, 132, 122)); R, z0, z1 = 1.28, .30, .66
-    b.mat(side); b.lathe([(1.99, -1.4), (1.99, .245), (1.98, .268)], s); b.lathe([(R + .012, z0), (R, z0 + .02), (R, z1 - .03), (R - .008, z1 - .012)], s)
-    b.mat(top); b.lathe([(1.98, .268), (1.955, .284), (1.90, .29), (R, z0)], s); b.lathe([(R - .008, z1 - .012), (R - .03, z1), (1.0, z1), (.56, z1)], s)
-    b.mat(mat("PINKGRANITE", (255, 226, 214))); b.lathe([(.555, z1 - .004), (.30, z1 + .002), (0, z1 + .002)], s)
-    if lod == 2: return b.obj("sundial", 32)
-    def sector(r0, r1, a0, a1, z, n):
-        a = np.radians(np.linspace(a0, a1, n)); t = np.linspace(0, 1, n); w = np.minimum(1, np.minimum(t, 1 - t) * 14 + .55)[:, None]; mid = (r0 + r1) / 2; h = (r1 - r0) / 2 * w
-        o = np.stack([np.cos(a), np.sin(a), a * 0], 1); b.grid(A([o * (mid - h) + V(0, 0, z), o * (mid + h) + V(0, 0, z)]))
-    n = (24, 10)[lod]; g = mat("VERDIGRIS"); b.mat(mat("SLATE", (150, 156, 150))); sector(.74, 1.09, -20, 62, z1 + .003, n); sector(.74, 1.09, 170, 246, z1 + .003, n)
-    b.mat(g); sector(.735, .75, -20, 62, z1 + .005, n); sector(.735, .75, 170, 246, z1 + .005, n)
-    for a in (-90 + 14,): sector(.80, 1.08, a - 13, a + 13, z1 + .007, 7)                          # bronze plate
-    for k in range(16): a = 2 * PI * k / 16; b.mat(mat("IRON")); sector(.10, .552, math.degrees(a) - .35, math.degrees(a) + .35, z1 + .0035, 2) if lod == 0 else None
-    b.mat(g)
-    for k in range(24):                                                                                # reliefs: a small shield with a raised figure
-        a = 2 * PI * (k + .5) / 24; b.at(np.array([[-math.sin(a), math.cos(a) * -1, 0], [math.cos(a), math.sin(a) * -1, 0], [0, 0, 1.]]), (R * math.cos(a), R * math.sin(a), z0 + .19)); q = (14, 8)[lod]
-        th = np.linspace(0, 2 * PI, q + 1); rr = .078 * (1 + .14 * np.cos(3 * th + k)); b.grid(A([[(r * f * math.cos(t), -d, r * f * 1.12 * math.sin(t)) for t, r in zip(th, rr)] for f, d in ((1, -.002), (.94, .014), (.6, .017), (.01, .02))]), flip=True)
-        if lod == 0: b.ball((0, -.018, .034), (.026, .018, .030), 8, 5); b.ball((0, -.016, -.022), (.040, .016, .040), 8, 5); [b.ball((x, -.016, .004), (.022, .012, .013), 6, 4) for x in (-.05, .05)]
-    b.at(); return b.obj("sundial", 32)
 def fountain(lod):
     """Low Plaza fountain, dry as in winter: sandstone basin 4.8 m across, red granite drum and wide bowl with a ball on top (sizes from the aerial and seconds 204 and 208)"""
     b = Build(); tan = mat("LIMESTONE", (232, 208, 178)); red = mat("PINKGRANITE", (212, 146, 124)); s = (96, 48, 20)[lod]; b.mat(tan)
@@ -231,7 +207,7 @@ M = {"candelabra": (lambda: lods(candelabra), (22, 70, 1e9)), "urn_garland": (la
      "antefix": (lambda: lods(antefix, "LIMESTONE"), (22, 60, 1e9)), "antefix_copper": (lambda: lods(antefix, "COPPER"), (22, 60, 1e9)), "modillion": (lambda: lods(modillion), (18, 50, 1e9)),
      "baluster": (lambda: lods(baluster), (18, 50, 1e9)), "console": (lambda: lods(console), (18, 55, 1e9)), "keystone": (lambda: lods(keystone), (18, 55, 1e9)), "wreath": (lambda: lods(wreath), (18, 55, 1e9)),
      "cartouche": (lambda: cartouche([4000, 1100, 260]), (18, 55, 1e9)), "lionmask": (lambda: lionmask([1500, 450, 120]), (14, 40, 1e9)),
-     "curl": (lambda: lods(curl), (40, 120, 1e9)), "sundial": (lambda: lods(sundial), (22, 70, 1e9)), "fountain": (lambda: lods(fountain), (30, 90, 1e9))}
+     "curl": (lambda: lods(curl), (40, 120, 1e9)), "fountain": (lambda: lods(fountain), (30, 90, 1e9))}
 WALL = ("antefix", "antefix_copper", "modillion", "console", "keystone", "wreath", "cartouche", "lionmask")          # origin: bottom centre of the bounding box, back plane at +depth/2
 def recentre(o, d):
     import mathutils; o.data.transform(mathutils.Matrix.Translation(d))
@@ -242,7 +218,7 @@ if __name__ == "__main__":
         reset(); L = [l if isinstance(l, list) else [l] for l in f()]
         if name in WALL: P = A([v.co for o in L[0] for v in o.data.vertices]); lo, hi = P.min(0), P.max(0); [recentre(o, (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2])) for l in L for o in l]; print(name, "size", np.round(hi - lo, 3))
         if name == "wreath": import mathutils; [o.data.transform(mathutils.Matrix.Diagonal((.907, 1.12, .907, 1))) for l in L for o in l]                # .95 m across, .12 deep
-        ship(name, L, dist=dist, ao=.6 if name in ("candelabra", "urn_garland", "curl", "fountain", "sundial") else .3, ground=name in ("candelabra", "urn_garland", "curl", "fountain", "sundial", "baluster"))
+        ship(name, L, dist=dist, ao=.6 if name in ("candelabra", "urn_garland", "curl", "fountain") else .3, ground=name in ("candelabra", "urn_garland", "curl", "fountain", "sundial", "baluster"))
         if shot:
             for i in range(3):
                 for j, l in enumerate(L):
