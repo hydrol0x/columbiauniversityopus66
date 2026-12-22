@@ -2,6 +2,7 @@
 // ramps, walls and furniture between them. Levels, parapets, sills, wall lines and lamp positions come from the city's 2017 lidar,
 // paving from the 2025 orthophotos, bay layouts and colours from the reference walk.
 #include "world.h"
+bool owned(int bin);                                   // campus.h
 namespace {
 const Tint W0{255, 255, 255}, STONE{232, 230, 224}, CONC{236, 222, 210}, CONCD{150, 144, 134}, WEATHER{112, 106, 98}, ALUM{216, 220, 222}, REDP{255, 150, 158}, RUSTB{214, 196, 190}, COPE{226, 220, 208}, BLACK{16, 16, 17};
 const vec3 WARM{1.f, .74f, .46f}, INDOOR{1.f, .86f, .66f}, COOL{.92f, .97f, 1.f};
