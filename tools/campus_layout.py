@@ -133,7 +133,7 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35)).difference(R(72.5, 99, 99, 136))      # less a yard ten metres down between Schermerhorn and Fairchild, and the screen wall between Dodge and Lewisohn (b_dodge.cpp)
+UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69), R(49.9, -88.1, 55.2, -69)]).difference(R(-22.05, -50, 21.05, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35)).difference(R(72.5, 99, 99, 136))      # less a yard ten metres down between Schermerhorn and Fairchild, and the screen wall between Dodge and Lewisohn (b_dodge.cpp)
 DROPKERB = [(-125.5, y) for y in (-107.4, -106.3, -105.2, -104.1, -103.0)]          # the drive crossing at the Broadway gate
 BRICKWALK = broadway.BRICK
 add("brick", "upper", UPPER)
@@ -221,7 +221,7 @@ AVERY_BEDS = [[(43.2, 16.6), (44.4, 15.1), (54.9, 15.1), (54.9, 33.6), (43.2, 33
 for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
 add("lawn", "upper", R(69.4, -43, 94.6, -16.6)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
 add("lawn", "upper", unary_union([R(52.9, -61.2, 72.4, -45.0), R(72.3, -59.4, 85.4, -45.0)])); add("lawn", "upper", R(86.7, -59.3, 97.0, -45.0)); add("lawn", "upper", R(43.2, -43.4, 69.4, -15.6)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
-add("brick", "kterr", unary_union([R(50, -73, 117.9, -61.2), R(77.7, -61.3, 117.9, -59.3)])); add("brick", "kslope", R(72.4, -61.4, 77.7, -58.9))
+add("brick", "kterr", unary_union([R(50, -88.1, 55.2, -72.9), R(50, -73, 117.9, -61.2), R(77.7, -61.3, 117.9, -59.3)])); add("brick", "kslope", R(72.4, -61.4, 77.7, -58.9))
 add("palestone", "kterr", R(77.7, -60.6, 100.3, -59.3)); add("palestone", "kterr", R(77.7, -67, 89.4, -66.0)); add("palestone", "kterr", R(77.7, -72, 78.4, -66)); add("palestone", "kterr", R(54.0, -72.2, 78.4, -71.02)); add("palestone", "kterr", R(94.6, -72.2, 117.9, -71.02)); add("palestone", "kterr", R(100.5, -71.7, 101.6, -58))
 for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("palestone", "kterr", R(x - .32, -71.5, x + .32, -61.2))
 add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(85.4, -59.3, 86.7, -44));
@@ -380,8 +380,8 @@ stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
 stair((-20.8, -61.7, 19.8, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -49.76), "N", Z_LAND, 46.52, "limestone")   # 10 risers, landing, 9 risers (counted in seconds 206 and 226, lidar)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone"); STAIRS[-1]["tint"] = [255, 240, 224]
-stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
-stair((-51.45, -73.42, -41.45, -68.58), "W", round(z_plaza(-41.2, -71.0), 3), 46.27, "own", both=True)     # lidar: terrace 46.25 to 46.3; from the plaza lawns to the terraces beside Dodge and Kent: drawn by area_lowplaza.cpp
+# no stair by Kent: the terrace runs on behind a fence to a wall along College Walk (kid 2096, feb21 1206, lidar)
+stair((-51.555, -73.72, -41.58, -68.88), "W", round(z_plaza(-41.2, -71.3), 3), 46.27, "own"); stair((41.10, -73.72, 51.075, -68.88), "E", round(z_plaza(40.6, -71.3), 3), 46.27, "own")     # from the plaza lawns to the terraces beside Dodge and Kent: drawn by area_lowplaza.cpp; places and levels from the lidar
 stair((53.95, -228.1, 55.75, -224.7), "W", "jj", "south", "limestone"); stair((45.3, -259.55, 49.0, -254.7), "N", 38.02, "south", "granite"); STAIRS[-1]["tint"] = [200, 194, 206]        # from the library's side down to John Jay's lawn; the 114th Street gate
 stair((-47.5, -122.6, -42.8, -120.1), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
