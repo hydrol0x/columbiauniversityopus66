@@ -7,8 +7,8 @@ vec2 brickPick(vec2 st, vec2 gx, vec2 gy, vec2 bond, out float tone) {
     vec2 id = vec2(c * 2. + part, r), h = hash22(id + 31.7); float dr = kd > 2.5 ? floor(h.y * C / 6.) * 6. : floor(h.y * C); tone = (hash12(id + 7.3) - .5) * smoothstep(1.2, 3., 1. / (C * max(length(gx), length(gy)) + 1e-6));
     return vec2((floor(h.x * bond.x) + .5 * mod(dr, 2.)) / bond.x, dr / C);
 }
-// the four strips of the schist sheet (rubble in tools/cook_walls.py) stacked in a random order, each shifted
-vec2 rubblePick(vec2 st) { float r = floor(st.y * 4.); vec2 h = hash22(vec2(r, 7.)); return vec2(h.x, (floor(h.y * 4.) - r) * .25); }
+// The schist sheet (rubble in tools/cook_walls.py) is four strips that close on all sides: every row of a wall is shifted by its own amount and strings them together in another order.
+vec2 rubblePick(vec2 st) { float r = floor(st.y * 4.); vec2 h = hash22(vec2(r, 7.)); float b = mod(floor(h.y * 4.) + floor(st.x + h.x) * (fract(h.y * 37.) < .5 ? 1. : 3.), 4.); return vec2(h.x, (b - r) * .25); }
 vec3 lampTint(float s) { return s < .55 ? vec3(1., .78, .52) : s < .85 ? vec3(1., .9, .74) : vec3(.86, .95, 1.); }
 float gStacks = 0.;   // 1: a library reading room, always lit, books along the back wall
 vec3 interiorRoom(vec2 p, vec2 size, vec3 d, float seed, float lit) {
