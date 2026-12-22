@@ -45,9 +45,9 @@ def z_quad(x, y):
 def z_vam(x, y):    # paved middle of the court and its beds, a kerb higher than the walks round it; the paving runs down to them at both ends
     z = lerp(y, [-226.2, -222.5, -191, -157.5, -152.4], [39.42, 39.59, 39.64, 39.65, 39.46]); d = min(x - 79.1, 92.85 - x, math.hypot(x - 85.95, y + 191.02) - 9.0)      # the beds slope down to their kerbs
     return min(z, z_south(x, y) + lerp(d, [0, 1.3], [.06, .24]))
-def z_jj(x, y):     return lerp(x, [73, 78], [39.45, 39.40])          # the lower walk before John Jay Hall
+def z_jj(x, y):     return lerp(x, [73, 75.65], [39.45, z_quad(75.65, y)])          # the lower walk before John Jay Hall
 def z_jjlawn(x, y):
-    d = min(x - 58.5, 72.9 - x, y + 225.2, -215.3 - y); return 39.63 if d < 0 else z_jj(x, y) + lerp(d, [0, .46, 1.6], [.03, .03, .18])      # the lawn rises from its low kerb
+    d = min(x - 58.5, 72.9 - x, y + 225.2, -215.3 - y); return 39.63 if d < 0 else z_jj(x, y) + lerp(d, [0, .46, 1.6], [0, .015, .18])      # the lawn rises from its low kerb
 def z_jjbed(x, y):  return lerp(x, [52.6, 53.2, 53.8, 54.4, 55.3, 55.62], [40.38, 40.22, 40.1, 39.92, 39.65, 39.5])      # bed that slopes down beside the forecourt steps
 def z_gate114(x, y):return 38.0           # pavement level at the foot of the 114th Street gate
 def z_butler(x, y): return 41.18                       # terrace in front of Butler Library
@@ -321,7 +321,7 @@ add("granite", "south", MEM.buffer(4.06, 48))
 add("brick", "gate114", R(41.4, -262, 55.0, -259.55)); add("brick", "south", R(43.5, -260.75, 44.9, -259.3)); add("brick", "south", R(48.7, -260.75, 50.1, -259.3))     # the two gate piers stand on the upper level
 # before John Jay Hall
 JJL = Polygon([(58.5, -215.3), (72.9, -215.3), (72.9, -225.2), (58.5, -225.2)])
-add("brick", "jj", R(55.0, -262, 75.7, -211.4)); add("brick", "jj", R(54.5, -221.0, 55.1, -211.6)); add("mulch", "jjbed", R(52.6, -224.2, 55.62, -221.0)); add(PB, "jjlawn", JJL); add("lawn", "jjlawn", JJL.buffer(-.45, join_style=2)); add("lawn", "jjlawn", JJL.buffer(-1.6, join_style=2)); add("ivy", "jjlawn", R(55.4, -262, 73.9, -229.75)); add(PB, "jjlawn", R(55.4, -229.75, 74.2, -229.45)); add(PB, "jjlawn", R(73.9, -236, 74.2, -229.45))
+add("brick", "jj", R(55.0, -262, 75.7, -211.4)); add("brick", "jj", R(54.5, -221.0, 55.1, -211.6)); add("mulch", "jjbed", R(52.6, -224.2, 55.62, -221.0)); add(PB, "jjlawn", JJL); add("lawn", "jjlawn", JJL.buffer(-.45, join_style=2)); add("lawn", "jjlawn", JJL.buffer(-1.6, join_style=2)); add("ivy", "jjlawn", R(55.4, -262, 73.9, -229.75)); add("mulch", "jjlawn", R(55.4, -231.4, 73.9, -229.75)); add(PB, "jjlawn", R(55.4, -229.75, 74.2, -229.45)); add(PB, "jjlawn", R(73.9, -236, 74.2, -229.45))
 # Revson plaza over Amsterdam Avenue
 # (Revson Plaza and the East Campus terrace are paved, planted and furnished in src/area_revson.cpp)
 
@@ -377,7 +377,7 @@ hedge([[43.85, -203.0], [43.85, -160.3]], 1.7, 1.02); hedge([[43.85, -158.7], [4
 hedge([[-23.9, -201.1], [-12.4, -201.1]], 1.1, 1.0); hedge([[11.4, -201.1], [22.9, -201.1]], 1.1, 1.0); hedge([[-42.6, -203.4], [-25.4, -203.4]], 1.0, .75); hedge([[24.2, -203.4], [42.2, -203.4]], 1.0, .75)      # against the terrace wall of the library
 hedge([[44.0, -230.6], [44.0, -254.2]], 1.2, 1.03); hedge([[44.0, -213.0], [44.0, -222.4]], 1.2, 1.03)      # both sides of the walk between the library and John Jay Hall
 hedge([[49.85, -230.6], [49.85, -247.7], [53.4, -247.7]], .85, 1.0); hedge([[50.0, -229.0], [55.0, -229.0]], .9, .98); hedge([[50.0, -223.9], [50.0, -209.0]], 1.0, 1.05); hedge([[51.0, -223.9], [53.6, -223.9]], .85, .98)
-hedge([[55.6, -230.6], [73.75, -230.6], [73.75, -234.6]], .8, .86)
+hedge([[55.6, -230.75], [73.6, -230.75], [73.6, -234.6]], .8, 1.2)
 hedge([[-41.6, -122.4], [-24, -122.4]], 1.6, 1.0); hedge([[22.2, -122.6], [40.6, -122.6]], 1.6, 1.0)
 hedge([[-51.6, -188], [-51.6, -147.6]], 1.1, 1.0); hedge([[-76, -188], [-51.6, -188]], 1.1, 1.0); hedge([[-76.4, -147.4], [-57, -147.4]], 1.2, 1.0)
 hedge([[50.0, -188.9], [50.0, -160.3]], 1.2, 1.02); hedge([[50.0, -158.7], [50.0, -144.1], [72.9, -144.1]], 1.4, .97)          # Hamilton's lawn, cut across at the corner by the cross walk
@@ -433,7 +433,7 @@ for x, y in ((-88, -158), (-88, -166), (-88, -174), (89, 164), (91, 168), (95, 1
     pt("cafetable", x, y)
 for x, y in ((-49.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-49.2, -146), (-49.2, -192), (-96.5, -144), (103, 14), (-101, 15.4)):
     pt("trash", x, y)
-for x, y in ((79.3, -153.6), (79.9, -153.0), (80.5, -152.4), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (74.6, -210.4), (47.9, -196)): pt("trash", x, y)      # Van Amringe court
+for x, y in ((79.3, -153.6), (79.9, -153.0), (80.5, -152.4), (92.6, -153.6), (92.0, -153.0), (91.4, -152.4), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (74.6, -210.4), (47.9, -196)): pt("trash", x, y)      # Van Amringe court
 for x in (-24.0, 23.0):                                                                            # rows of three at the lawn corners of Low Plaza (seconds 200 to 208, and the aerial)
     for y in (-78.0, -64.2):
         for k in (-.82, 0, .82): pt("trash", x, y + k, 90)
@@ -463,7 +463,7 @@ TREES += [(-57.2, -49.3, 37, "American Elm"), (-65.6, -54.4, 37, "American Elm")
           (91.3, -26.9, 30, "Gnarled Elm"), (92, -56.5, 24, "Spreading Elm"), (82, -33.4, 29, "American Elm"), (68.5, -18.9, 28, "Spreading Elm"), (89, -48.6, 26, "Spreading Elm"), (57.4, 10.9, 24, "Fan Hornbeam"), (57.0, -12.2, 25, "Fan Hornbeam"),
           (48.6, 20.4, 16, "Japanese Maple"), (48.8, 30.0, 14, "Japanese Maple"), (48.6, 51.4, 15, "Japanese Maple"), (48.8, 58.4, 15, "Japanese Maple"), (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
 # before Hamilton, Hartley, Wallach and John Jay (frames 1336 to 1710), the court of Furnald and Journalism (1888 to 2016), the lawns
-TREES += [(66.5, -149.3, 40, "Gnarled Elm"), (80.4, -156.6, 22, "American Elm"), (91.6, -158.8, 28, "Spreading Elm"), (80.2, -165.6, 22, "American Elm"), (92.0, -168.9, 24, "Spreading Elm"), (79.95, -178.2, 22, "American Elm"), (91.6, -178.9, 20, "American Elm"), (80.1, -204.3, 17, "American Elm"), (91.1, -204.1, 24, "American Elm"), (79.9, -214.2, 18, "American Elm"), (90.9, -213.8, 26, "Spreading Elm"), (92.0, -221.6, 24, "American Elm"), (80.0, -222.2, 9, "Callery Pear"), (72.2, -210.0, 11, "Crabapple"),
+TREES += [(66.5, -149.3, 40, "Gnarled Elm"), (80.4, -156.6, 22, "American Elm"), (91.6, -158.8, 28, "Spreading Elm"), (80.2, -165.6, 22, "American Elm"), (92.0, -168.9, 24, "Spreading Elm"), (79.95, -178.2, 22, "American Elm"), (91.6, -178.9, 20, "American Elm"), (80.1, -204.3, 17, "American Elm"), (91.1, -204.1, 24, "American Elm"), (79.9, -214.2, 18, "American Elm"), (90.9, -213.8, 26, "Spreading Elm"), (91.5, -222.1, 17, "American Elm"), (80.0, -222.2, 9, "Callery Pear"), (72.2, -210.0, 11, "Crabapple"),
           (53.6, -196.5, 13, "Honeylocust"), (58.5, -211, 11, "Crabapple"), (43.3, -212.3, 15, "American Elm"), (51.8, -222, 9, "Crabapple"), (53, -234.6, 11, "Crabapple"), (51.8, -242.6, 22, "Spreading Elm"), (52.3, -239.2, 10, "Crabapple"),
           (-86.3, -165.7, 22, "American Elm"), (-86.6, -185.6, 26, "American Elm"), (-87.7, -154.6, 15, "Japanese Maple"), (-57.5, -183, 17, "Copper Beech"), (-57, -152.5, 16, "Copper Beech"), (-73, -151.4, 9, "Yoshino Cherry"), (-72.5, -185, 9, "Yoshino Cherry")]
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
