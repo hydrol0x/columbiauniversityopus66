@@ -37,8 +37,8 @@ void pier(World& w, vec2 c) {
     bx(h + .08f, 40.6f, 43.0f, 16); bx(h, 43.0f, 48.35f, 16); bx(h + .06f, 46.05f, 46.20f); bx(h + .06f, 48.35f, 48.48f); bx(h + .16f, 48.48f, 48.70f); bx(h + .06f, 48.70f, 48.78f); bx(h * .62f, 48.78f, 48.98f); w.put("urn_garland", {c.x, c.y, 48.98f}, 0, 0, 0, {118, 108, 102}, .86f); b.tint = {}; b.frame({0, 0, 0});
     const float r = h + .08f; vec3 A{c.x - r, c.y - r, 40}, B{c.x + r, c.y - r, 40}, C{c.x + r, c.y + r, 40}, D{c.x - r, c.y + r, 40}, U{0, 0, 9}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 q : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(q);
 }
-void yew(World& w, vec2 c, float r, float h) {                            // clipped to a tall egg
-    float z = w.groundZ(c.x, c.y); plant(w, "yewegg", c.x, c.y, r * 1.12f, h);
+void yew(World& w, vec2 c, float r, float h) {                            // a broad dark holly beside each urn, seen from above and below at 272 and 282
+    float z = w.groundZ(c.x, c.y); plant(w, "holly", c.x, c.y, r * 1.15f, h, {196, 206, 204});
     for (int k = 0; k < 8; k++) { float a = k * PI / 4, e = a + PI / 4; vec3 A{c.x + r * std::cos(a), c.y + r * std::sin(a), z}, B{c.x + r * std::cos(e), c.y + r * std::sin(e), z}, U{0, 0, 2.5f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
 void build(World& w) {
