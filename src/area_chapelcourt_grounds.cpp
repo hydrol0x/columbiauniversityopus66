@@ -2,7 +2,7 @@
 // Ground levels and paving are authored in tools/campus_layout.py; sizes were read off the walk-through (seconds 288-345, 800-944, 1200-1240).
 #include "world.h"
 namespace {
-const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{188, 150, 150};
+const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{188, 150, 150}, CLAY{250, 250, 250};
 const vec3 WARM{1.f, .72f, .42f};
 const float ZL = 46.1f, ZC = 46.85f, ZW = 47.43f, ZE = 47.20f, YC = 40.3f;      // walk, raised court, planter tops, axis of symmetry
 void card(Mesh& m, vec3 base, vec3 dir, vec3 side, float len, float wid, int layer, Tint t, vec3 n, float ao, float wind) {
@@ -45,7 +45,8 @@ void lamp(World& w, float x, float y, bool bronze = true) { float z = w.groundZ(
 std::vector<vec2> inset(const std::vector<vec2>& p, float d) { int n = int(p.size()); std::vector<vec2> r; for (int k = 0; k < n; k++) { vec2 a = p[(k + n - 1) % n], b = p[k], c = p[(k + 1) % n], u = normalize(b - a), v = normalize(c - b), nu{-u.y, u.x}, nv{-v.y, v.x}; vec2 m = nu + nv; float q = dot(m, nu); r.push_back(b + m * (d / std::max(.3f, q))); } return r; }
 // brick planter: walls down to the lower walk, soil just under the rim, recessed step lights
 void planter(World& w, const std::vector<vec2>& p, float zt, float zb) {
-    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = WALLT; auto q = inset(p, .30f); int n = int(p.size()); for (int k = 0; k < n; k++) { vec2 a = p[k], b = p[(k + 1) % n], c = q[k], d = q[(k + 1) % n]; float L = length(b - a), yaw = std::atan2(b.y - a.y, b.x - a.x); m.frame({a.x, a.y, 0}, yaw); m.quad({0, 0, zb}, {L, 0, zb}, {L, 0, zt}, {0, 0, zt}, M_BRICK_HALL); m.frame({0, 0, 0}); m.quad({d.x, d.y, zt - .25f}, {c.x, c.y, zt - .25f}, {c.x, c.y, zt}, {d.x, d.y, zt}, M_BRICK_HALL); m.quad({a.x, a.y, zt}, {b.x, b.y, zt}, {d.x, d.y, zt}, {c.x, c.y, zt}, M_BRICK_HALL); }
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = CLAY; const size_t v0 = m.v.size(); auto q = inset(p, .30f); int n = int(p.size()); for (int k = 0; k < n; k++) { vec2 a = p[k], b = p[(k + 1) % n], c = q[k], d = q[(k + 1) % n]; float L = length(b - a), yaw = std::atan2(b.y - a.y, b.x - a.x); m.frame({a.x, a.y, 0}, yaw); m.quad({0, 0, zb}, {L, 0, zb}, {L, 0, zt}, {0, 0, zt}, M_STACKBRICK); m.frame({0, 0, 0}); m.quad({d.x, d.y, zt - .25f}, {c.x, c.y, zt - .25f}, {c.x, c.y, zt}, {d.x, d.y, zt}, M_STACKBRICK); m.quad({a.x, a.y, zt}, {b.x, b.y, zt}, {d.x, d.y, zt}, {c.x, c.y, zt}, M_STACKBRICK); }
+    for (size_t k = v0; k < m.v.size(); k++) m.v[k].ex[1] = uint8_t(std::lround(255 * (std::ceil((zt - .33f) / .2134f) - (zt - .33f) / .2134f)));      // the first joint lies a unit and a half below the rim
     std::vector<vec3> s; for (auto& c : q) s.push_back({c.x, c.y, zt - .09f}); m.tint = {150, 130, 112}; m.poly(s, M_LITTER); m.tint = {};
 }
 void stepLight(World& w, vec2 p, float z, float yaw) { MeshBuilder& m = w.st; m.frame({p.x, p.y, z}, yaw); m.tint = {200, 200, 196}; m.box({-.19f, -.035f, -.07f}, {.19f, .02f, .09f}, M_ALU, 8); m.tint = {120, 118, 112}; m.box({-.16f, -.04f, -.05f}, {.16f, -.03f, .03f}, M_ALU, 8); m.frame({0, 0, 0}); m.tint = {}; }
