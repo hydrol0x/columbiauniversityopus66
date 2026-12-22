@@ -17,10 +17,10 @@ void stepStone(vec2 uv, vec2 sl, float row, float run, vec2 e, vec3 T, inout vec
     alb *= mix(vec3(.90, .895, .885), vec3(1.08, 1.085, 1.095), h.x) * mix(vec3(1), g.x < .3 ? vec3(1.05, .99, .92) : vec3(.98, 1., 1.02), g.y);        // no two slabs alike
     if (riser) {                                            // soiled in long smears, ochre where the water stands behind the stone, black at the foot
         float s = mix(.5, vnoise(vec2(uv.x * 1.3 + row * 5., v * 24.)), fine), r = mix(.5, vnoise(vec2(uv.x * 13., v * 1.6 + row)), fine), o = smoothstep(.40, .70, soil * .55 + vnoise(vec2(uv.x * .83 + row * 2.3, v * 5. + 3.)) * .25 + s * .20);
-        alb *= mix(vec3(.90, .89, .87), vec3(.70, .66, .54), o); alb *= .87 + .26 * (s * .45 + r * .30 + n1 * .25); alb *= 1. + .13 * exp(v * 70.) - .18 * smoothstep(.5, .85, r * .6 + n2 * .4); rough = min(1., rough + .04);
+        alb *= mix(vec3(.90, .90, .90), vec3(.76, .725, .645), o); alb *= .87 + .26 * (s * .45 + r * .30 + n1 * .25); alb *= 1. + .13 * exp(v * 70.) - .18 * smoothstep(.5, .85, r * .6 + n2 * .4); rough = min(1., rough + .04);
     } else {                                                // the front of the tread worn pale and smooth by feet, dirt kept at the back
-        float s = v / max(run, .1), w = exp(-max(v, 0.) * 9.) * (.7 + .6 * n1); alb *= vec3(1.10, 1.12, 1.15) + .12 * w + .05 * exp(-v * 60.); alb *= mix(vec3(1.05), vec3(.84, .82, .77), smoothstep(.32, .70, soil * .4 + n1 * .30 + n2 * .20 + n3 * .10)); alb *= mix(vec3(1), vec3(.74, .72, .67), smoothstep(.52, 1.05, s + .5 * (n1 - .5) + .2 * (n2 - .5))); rough *= 1. - .10 * w;
-        float b = max(run - v, 0.); alb *= 1. - (.30 + .35 * n2) * exp(-b * 42.); ao *= 1. - .30 * exp(-b * 24.);
+        float s = v / max(run, .1), w = exp(-max(v, 0.) * 9.) * (.7 + .6 * n1); alb *= vec3(1.10, 1.12, 1.15) + .12 * w + .05 * exp(-v * 60.); alb *= mix(vec3(1.05), vec3(.87, .855, .82), smoothstep(.32, .70, soil * .4 + n1 * .30 + n2 * .20 + n3 * .10)); alb *= mix(vec3(1), vec3(.86, .85, .82), smoothstep(.52, 1.05, s + .5 * (n1 - .5) + .2 * (n2 - .5))); rough *= 1. - .10 * w;
+        float b = max(run - v, 0.); alb *= 1. - (.20 + .30 * n2) * exp(-b * 48.); ao *= 1. - .22 * exp(-b * 28.);
         alb *= 1. - .34 * spots(uv + row * 3.7, .47, .007, .017, .5, m) - .20 * spots(uv + row * 5.1 + 7.7, .9, .012, .05, .45, m);
     }
     float bite = smoothstep(.77, .90, vnoise(vec2(uv.x * 26., row * 7.3)) * .8 + n3 * .2) * smoothstep(.45, .8, n1); alb *= 1. - fine * (.30 * bite * smoothstep(.013, .004, abs(v + .004)) + .10 * exp(-abs(v) * 90.) * n3);       // chipped arris
