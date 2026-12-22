@@ -116,7 +116,7 @@ def z_pbed(x, y):   p = Point(x, y); return 47.34 + lerp(max([g.exterior.distanc
 def z_wbed(x, y):   return 47.34 + min(lerp(WBED.exterior.distance(Point(x, y)), [0, .8, 2.5], [0, .20, .34]) + lerp(math.hypot((x + 60) / 1.6, y - 126.5), [0, 3, 5], [.42, .30, 0]), .9 * WBED.exterior.distance(Point(x, y)))
 def z_pkerb(x, y):  return 47.36
 def z_gwall(x, y):  return 47.20
-def z_term(x, y):   return lerp(y, [187.6, 191], [46.28, 46.2])
+def z_term(x, y):   return lerp(y, [185.7, 190], [46.28, 46.2])
 def z_nterr(x, y):  return 47.1
 def z_law(x, y):    return Z_LAW
 def z_uris(x, y):   return 47.8
@@ -289,13 +289,13 @@ add("ivy", "wbed", WBED); add("ivy", "wbed", WBED.buffer(-.8)); add("ivy", "wbed
 # Schapiro walk and the engineering plaza: brick bands framing pale concrete panels, 3.6 m grid
 WALK = R(-26.0, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
 add("panel", "north", unary_union([R(-36.6, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161)])); add("flagstone", "north", R(-37.0, 139.5, -36.45, 181))
-for x in (-33.35, -29.75): add("deckbrick", "north", R(x - .46, 139.3, x + .46, 181))
-for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("deckbrick", "north", R(-36.45, y - .45, -27.2, y + .45))
-add("panel", "north", Point(-33.35, 153.3).buffer(2.75, 32).intersection(R(-36.45, 150.15, -30.21, 156.35))); add("deckbrick", "north", Point(-33.35, 153.3).buffer(2.43, 32)); add("panel", "north", Point(-33.35, 153.3).buffer(1.5, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
+BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
+for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 181))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
+for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.45, bandc(y) - BW / 2, -27.2, bandc(y) + BW / 2))
+add("panel", "north", Point(-33.35, 153.3).buffer(2.75, 32).intersection(R(-36.45, 150.15, -30.21, 156.35))); add("bandr", "north", Point(-33.35, 153.35).buffer(2.47, 32)); add("panel", "north", Point(-33.35, 153.35).buffer(1.5, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
 add("panel", "cepsr", WALK)
-for x in (-23, -19.3, -16, -12.2, -8.6, -5, -1.4, 2.2, 5.8, 9.4, 13, 16.6, 20.2, 23.8): add("deckbrick", "cepsr", R(x - .4, 147, x + .4, 159.7).intersection(WALK))
-for y, xa, xb in ((156.7, -16.4, 17), (153.2, 17, 27.4), (149.6, 17, 27.4), (153.2, -26.2, -17)): add("deckbrick", "cepsr", R(xa, y - .4, xb, y + .4).intersection(WALK))
-add("deckbrick", "cepsr", R(-16.4, 159.55, 27.4, 160.0).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
+for x in (-23, -19.3, -16, -12.2, -8.6, -5, -1.4, 2.2, 5.8, 9.4, 13, 16.6, 20.2, 23.8): add("bandx", "cepsr", R(bandc(x) - BW / 2, 148.4 if x > 17 else 147, bandc(x) + BW / 2, 156.3 if x > 17 else 160).intersection(WALK))
+for y, xa, xb in ((156.75, -16.4, 17.1), (160.05, -16.4, 17.1), (153.2, -26.2, -17)): add("bandy", "cepsr", R(xa, bandc(y) - BW / 2, xb, bandc(y) + BW / 2).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
 add("concrete", "wramp", R(-27.3, 157.35, -16, 159.6)); add("concrete", "eramp", R(17.6, 157.35, 31.6, 159.45)); add("panel", "eland", unary_union([R(27.9, 146.4, 31.1, 156.3), R(27.3, 147.2, 28, 149.8)]))
 COPING_W = [(-22.6, 141), (-19.9, 145.0), (-17.4, 148.1), (-14.5, 150.3), (-11.5, 151.6), (-8, 152.7), (-5, 153.2), (-3.5, 153.3)]
 COPING_E = [(4.1, 153.3), (5.5, 153.2), (8.6, 152.6), (11.9, 151.4), (14.6, 149.8), (17, 148.1), (19.2, 146.2), (21.6, 143.4)]
@@ -304,23 +304,19 @@ add("mulch", "garden", poly((-36.6, 138.8), (-29.6, 138.8), (-29.6, 145.9), (-28
 add("ivy", "garden", poly((19.0, 147.4), (22.4, 148.3), (26.6, 148.1), (28.2, 146.6), (30.8, 146.2), (30.8, 142.6), (24.2, 142.6), (22.6, 143.6)))
 add("panel", "cepsr", R(-20.4, 164.3, -15.5, 165.9)); add("mulch", "cbed", R(-26.0, 160.8, -20.3, 173.4)); add("limestone", "cepsr", R(17.3, 159.5, 31.2, 162.6)); add("ivy", "cbed", unary_union([R(21, 162.6, 31.4, 164.4), R(27.9, 164.4, 31.4, 175.2)]))
 EGRID = R(28, 117.5, 47.6, 191).union(R(47, 128, 51.5, 174))
-for x in (31.75, 34.05, 37.9, 41.15, 44.7, 48.2): add("deckbrick", "eng", R(x - .47, 126.4, x + .47, 190.4 if x < 48 else 168))
-for y in (128.2, 131.8, 135.4, 139, 142.6, 146.1, 149.7, 156.7, 160.2, 163.7, 167.3, 170.9, 174.5, 178.1, 181.7, 185.3, 189.9): add("deckbrick", "eng", R(31.4, y - .42, 52.4 if y < 172 else 37.5, y + .42))
-add("deckbrick", "eng", Point(44, 172.5).buffer(8.9, 32).difference(R(20, 172.5, 70, 190))); add("brick", "eng", R(41, 117, 78, 126.4)); add("deckbrick", "eng", R(36.8, 178, 37.5, 190.4))
-SEAL = R(34.6, 150.3, 40, 156.2).intersection(Point(35.2, 153).buffer(4.4, 32))
-add("panel", "eng", SEAL); add("deckbrick", "eng", Polygon([(31.35, 150.0), (34.9, 150.0), (34.9, 150.35), (31.35, 150.35)])); add("deckbrick", "eng", R(31.0, 146, 31.9, 160))
+EX = (34.13, 37.81, 41.41, 45.0, 48.6); EY = (128.0, 131.55, 135.1, 138.7, 142.25, 145.9, 149.5, 156.72, 160.0, 163.4, 167.0, 170.7, 174.3, 177.95, 181.6, 185.21)      # from 584, 650, 660 and 676 straightened, and the aerial
+for x in EX: add("bandx", "eng", R(bandc(x) - BW / 2, 126.4, bandc(x) + BW / 2, 185.7 if x < 40 else 168))
+for y in EY: add("bandy", "eng", R(31.2, bandc(y) - BW / 2, 52.4 if y < 172 else 37.5, bandc(y) + BW / 2))
+DRUM = Point(42.41, 170.72); add("bandr", "eng", DRUM.buffer(6.81, 48).difference(R(47.9, 160, 60, 190))); add("brick", "eng", R(41, 117, 78, 126.4))
+SEAL = R(34.64, 150.01, 40, 156.21).intersection(Point(35.2, 153).buffer(4.4, 32))
+add("panel", "eng", SEAL)
 add("lawn", "lawnbed", R(37.5, 146.7, 47.5, 159.3).difference(Point(35.2, 153).buffer(5.3, 32)))
 add("lawn", "ebed", R(27, 127.7, 37.1, 142.3).difference(RC.buffer(32.3, 48))); add("concrete", "void", R(24, 123.4, 34, 141.6).intersection(RC.buffer(32.1, 48)).difference(RC.buffer(29, 48)))
 add("concrete", "ring", RC.buffer(27.0, 48).difference(R(-40, 90, 40, 117)))
-# terrace over 120th Street: square slabs, grey-white with scattered pink
-T0 = 187.655
+# terrace over 120th Street
+T0 = 185.72
 TERR = unary_union([R(30.6, T0, 37.5, 198.4), R(37.5, 195.3, 118, 198.4)])
-add("panel", "term", TERR)
-def slab(x, y):                             # which 2 ft slabs are pink: a border, then pale fields of three or four by five
-    r = int((198.4 - y) / .61)
-    if x < 37.5: i = int((x - 31.2) / .61); return x < 31.2 or i in (0, 5, 6, 10, 11) or r in (0, 3, 9, 15, 16, 17)
-    return r == 0 or r > 3 or int((x - 37.5) / .61) % 6 == 5
-add("pinkgranite", "term", unary_union([R(x, y, x + .611, y + .611) for x in [31.2 - .61 + k * .61 for k in range(144)] for y in [198.4 - .61 * (r + 1) for r in range(18)] if slab(x + .3, y + .3)]).intersection(TERR))
+add("flagstone", "term", TERR)      # the dark of the joints; the slabs, pink and cream, are laid one by one in src/area_northplaza.cpp
 add("concrete", "nterr", R(-27.6, 190.4, -19, 195.2)); add("concrete", "nterr", R(20.2, 189.6, 28.2, 195.2))
 # steps down from both sides of Schapiro to a landing and the ramps along its street front
 for s in (0, 1):
