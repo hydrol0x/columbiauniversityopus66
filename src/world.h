@@ -3,6 +3,7 @@
 // +Y goes into the building (outward is -Y), +Z is up. Yaw 0 therefore faces south.
 #pragma once
 #include "core.h"
+#include <array>
 #include <functional>
 
 enum Mat : uint8_t {
@@ -11,7 +12,7 @@ enum Mat : uint8_t {
     M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_PAINT, M_SCHIST, M_ASHLAR, M_CONCRETE, M_WOOD, M_TERRACOTTA, M_LAYERS,
     // derived materials reusing a layer with other parameters
     M_IRON = M_LAYERS, M_BRONZE, M_VERDIGRIS, M_ALU, M_SASH, M_GLASS, M_CURTAINWALL, M_CITYWALL, M_CITYROOF, M_GLOBE, M_LAMPGLOW, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME,
-    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_SLAB, M_ASPHBLOCK, M_COUNT
+    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_SLAB, M_ASPHBLOCK, M_FOUNT, M_FWATER, M_SUNDIAL, M_GRANITE_PALE, M_AGGREGATE, M_PLAZABRICK, M_COUNT
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
@@ -55,7 +56,7 @@ void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
 // Vertex = offset * scale + (ax*hw, 0, ay*hh + cy*hw): "nine-slice" stretch that keeps frame widths constant.
 struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
 static_assert(sizeof(Inst) == 40, "instance layout");
-struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */; };
+struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */, leafy = false /* only while the trees are in leaf */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */; };
 struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; };      // from: the strength of the evening at which this lamp is switched on
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
@@ -70,6 +71,8 @@ struct Terrain {
     Grid nearG, farG, parkG; float at(float x, float y) const { return !parkG.z.empty() && parkG.in(x, y) ? parkG.at(x, y) : nearG.in(x, y) ? nearG.at(x, y) : farG.at(x, y); }      // parkG: 2 m survey of Riverside Park
 };
 struct SurfTri { vec3 a, b, c; };
+struct GroundEdge { vec2 a, b; float za, zb, dz; uint8_t ml, mr, kind; Tint tl, tr; uint8_t fall = 0; };      // borders.cpp: from a to b with material ml on the left and mr on the right, dz how much higher the right side is; kind 1: the foot of something upright on the right, 2: the rim of a step higher than 4.5 cm; fall: how many dead leaves come down here, 0 to 31
+void shrubNames(struct World& w); void resolveShrubs(World& w); void plant(World& w, const char* species, float x, float y, float r, float h, Tint t = {}, float z = -1e9f); void lilyturf(World& w, const std::vector<vec2>& outline, float gap = .34f, Tint t = {});      // shrubs and bed plants by species, half width and height (area_shrubs.cpp)
 bool frostCover(float x, float y);           // lawns under white blankets on the day of the tour, b_winter.cpp
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
@@ -77,7 +80,7 @@ struct World {
     std::vector<vec4> mirrorBox, mirrorTree;         // boxes seen reflected in that glass: low corner (w = top of the stone storeys), high corner
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
-    std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces;
+    std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces; std::vector<GroundEdge> edges;
     std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
     int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
     int addProto(Proto p) { int k = int(protos.size()); protoId[p.name] = k; protos.push_back(std::move(p)); inst.emplace_back(); return k; }
@@ -97,6 +100,7 @@ vec3 instN(const Inst& i, const Vtx& v);
 void loadModels(World& w);                   // Blender-built parts from assets/models
 bool loadWorld(World& w);                    // cooked data
 void buildGround(World& w);                  // surfaces, curbs, stairs, walls, hedges
+struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t; }; void pavingMap(const World& w, PaveMap& m); void pavingCovers(World& w);      // nearest edges and the bond of the brick walks, paving.cpp
 void buildKit(World& w);                     // window / ornament / prop prototypes
 void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings
@@ -113,6 +117,7 @@ void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlan
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 std::vector<uint64_t> findCorners(const World& w);           // outside edges of masonry faces (edges.cpp)
 void addCaps(World& w); int findGaps(World& w);   // lids over gaps between roofs and parapets (gaps.cpp)
+void buildBorders(World& w); bool softMat(int m);      // where materials meet, borders.cpp; call when all static geometry stands
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
 void buildTrees(World& w); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed);   // "cherry0": trunk, twigs and summer leaves at every range
 
