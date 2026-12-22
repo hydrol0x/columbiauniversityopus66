@@ -245,7 +245,7 @@ for i in range(8): add("limestone", "uris", R(-40, 80 + i * 5.4, -34.8, 80.45 + 
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("concrete", "void", R(-43.4, 98.6, -40.4, 124.4))                              # deep gap between the ramp and the terrace wall
-add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("deckbrick", "uramp", R(-53, 125.3, -43.6, 127.2)); add("flagstone", "uramp", R(-53, 127.2, -43.6, 127.42))
+add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("deckbrick", "uramp", R(-53, 125.3, -43.6, 127.45))
 add("concrete", "void", unary_union([R(-54.76, 98.5, -53.7, 105.8), R(-54.76, 107.6, -53.6, 124.2), R(-77, 122.95, -54.7, 124.2)])); add("concrete", "dodge", unary_union([R(-53.75, 105.7, -48.95, 122.3), R(-54.76, 105.8, -53.6, 107.6)])); add("concrete", "dodgel", R(-53.75, 99.2, -48.95, 105.7)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
 for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5, .25, 54.6), (99.1, .25, 54.6), (108.3, .25, 54.6), (115.5, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
 add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
@@ -381,7 +381,7 @@ stair((-47.5, -122.6, -42.8, -120.1), "N", "south", "walk"); stair((41.6, -123.6
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
 stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 78.4, 36.4), "N", 46.1, 46.85, "brick"); stair((91.6, 35.9, 93.3, 43.3), "W", 46.1, 46.85, "brick")
 stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [233, 199, 216]
-stair((-53.15, 99.2, -49.4, 101.6), "S", 44.82, 46.24, "concrete"); stair((-53.15, 103.4, -49.4, 105.9), "S", 43.25, 44.82, "concrete")      # to the fitness centre: two flights and a landing
+stair((-53.15, 99.2, -49.12, 101.6), "S", 44.82, 46.24, "concrete"); stair((-53.15, 103.4, -49.12, 105.9), "S", 43.25, 44.82, "concrete")      # to the fitness centre: two flights and a landing
 stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
 stair((-26.1, 150.2, -24.85, 156.4), "E", "north", "cepsr", "limestone"); STAIRS[-1]["tint"] = [214, 206, 200]; stair((27.4, 149.6, 27.9, 156.3), "W", "eland", "cepsr", "limestone"); stair((31.1, 146.6, 32.0, 156.3), "W", "eng", "eland", "limestone")
 stair((-4.4, -201.95, 4.95, -200.6), "S", "south", "butler", "limestone")
