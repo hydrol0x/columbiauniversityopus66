@@ -70,7 +70,7 @@ struct Terrain {
     Grid nearG, farG, parkG; float at(float x, float y) const { return !parkG.z.empty() && parkG.in(x, y) ? parkG.at(x, y) : nearG.in(x, y) ? nearG.at(x, y) : farG.at(x, y); }      // parkG: 2 m survey of Riverside Park
 };
 struct SurfTri { vec3 a, b, c; };
-struct GroundEdge { vec2 a, b; float za, zb, dz; uint8_t ml, mr, kind; Tint tl, tr; };      // edges.cpp: from a to b with material ml on the left and mr on the right, dz how much higher the right side is; kind 1: the foot of something upright on the right, 2: the rim of a step higher than 4.5 cm
+struct GroundEdge { vec2 a, b; float za, zb, dz; uint8_t ml, mr, kind; Tint tl, tr; uint8_t fall = 0; };      // edges.cpp: from a to b with material ml on the left and mr on the right, dz how much higher the right side is; kind 1: the foot of something upright on the right, 2: the rim of a step higher than 4.5 cm; fall: how many dead leaves come down here, 0 to 31
 bool frostCover(float x, float y);           // lawns under white blankets on the day of the tour, b_winter.cpp
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)

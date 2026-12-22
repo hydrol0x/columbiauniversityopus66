@@ -8,16 +8,16 @@
 //   gutter                      grit and sand, 5 to 30 cm (oct23:3400)
 uniform usampler2D uEdC, uEdI, uEdS; uniform vec4 uEdR;      // squares (first << 8 | how many), lists, lines; corner and size of the table
 struct Rim { float d, dz; int o; vec3 tint; };               // nearest border on this level: distance, how much higher the other side is, its material (-1: none) and tint
-struct Foot { float d, h; vec2 n; };                         // nearest upright face: distance from its foot (on the ground) or height above it (on the face), direction towards it
+struct Foot { float d, h; vec2 n; float fall; };                         // nearest upright face: distance from its foot (on the ground) or height above it (on the face), direction towards it, dead leaves that gather there (0 to about 1.5)
 void edgesAt(vec3 p, int mat, bool ground, out Rim r, out Foot f) {
-    r = Rim(9., 0., -1, vec3(1)); f = Foot(9., 9., vec2(1, 0)); ivec2 c = ivec2(floor(p.xy - uEdR.xy)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(uEdR.zw)))) return;
+    r = Rim(9., 0., -1, vec3(1)); f = Foot(9., 9., vec2(1, 0), 0.); ivec2 c = ivec2(floor(p.xy - uEdR.xy)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(uEdR.zw)))) return;
     uint q = texelFetch(uEdC, c, 0).r; int n = int(q & 255u), k0 = int(q >> 8);
     for (int k = 0; k < n; k++) {
         int i = k0 + k, s = int(texelFetch(uEdI, ivec2(i & 2047, i >> 11), 0).r) * 2; vec4 a = uintBitsToFloat(texelFetch(uEdS, ivec2(s & 2047, s >> 11), 0)); vec2 ab = a.zw - a.xy, ap = p.xy - a.xy; float t = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-8), 0., 1.); vec2 v = ab * t - ap; float d = length(v);
         if (d > (ground ? min(.40, max(r.d, f.d)) : min(.05, f.d))) continue;
         uvec4 b = texelFetch(uEdS, ivec2((s & 2047) + 1, s >> 11), 0); float z = uintBitsToFloat(b.x) + float(int(b.y << 16) >> 16) * .001 * t, dz = float(int(b.y) >> 16) * .001; int ml = int(b.z & 127u), mr = int(b.z >> 7 & 127u); bool foot = (b.z >> 14 & 1u) == 1u;
         if (!ground) { float lo = foot ? z : min(z, z + dz), hi = foot ? z + dz : max(z, z + dz); if (p.z < lo - .05 || p.z > hi + .03) continue; f.d = d; f.h = p.z - lo; continue; }
-        if (foot) { if (d < f.d && abs(p.z - z) < .06) { f.d = d; f.n = v / max(d, 1e-4); f.h = dz; } continue; }
+        if (foot) { if (d < f.d && abs(p.z - z) < .06) { f.d = d; f.n = v / max(d, 1e-4); f.h = dz; f.fall = float(b.z >> 15 & 31u) / 20.; } continue; }
         bool left; if (mat == ml && mat != mr) left = true; else if (mat == mr && mat != ml) left = false; else if (mat == ml) left = ab.x * ap.y - ab.y * ap.x > 0.; else continue;
         float own = left ? z : z + dz, up = left ? dz : -dz; if (abs(p.z - own) > .06) continue;
         if (d < r.d) { r.d = d; r.dz = up; r.o = left ? mr : ml; uint tc = left ? b.w >> 16 : b.w & 65535u; vec3 g = vec3(float(tc >> 11), float(tc >> 5 & 63u), float(tc & 31u)) / vec3(31., 63., 31.); r.tint = g * g * (g * .3 + .7); }
@@ -37,7 +37,7 @@ void edgeSwap(inout int mat, inout vec3 tint, inout vec2 uv, vec2 p, Rim r) {
 float crumbs(vec2 p, float dens, float px) { return max(spots(p, .019, .0010, .0052, dens * .8, px), spots(p * vec2(1., -1.) + 3.7, .0085, .0007, .0026, dens * 1.3, px)); }
 // Dirt, joints and growth along the borders. hgt: height in the relief of the surface, 0 in its joints.
 void edgeWear(int mat, vec3 P, float px, float hgt, bool ground, Rim r, Foot f, inout vec3 alb, inout float rough, inout vec3 N, inout float ao) {
-    const vec3 DIRT = vec3(.050, .042, .032), GRIT = vec3(.125, .112, .092), MOSS = vec3(.052, .066, .021); vec2 p = P.xy; int kind = creep(mat);
+    const vec3 DIRT = vec3(.050, .042, .032), GRIT = vec3(.190, .170, .138), MOSS = vec3(.052, .066, .021); vec2 p = P.xy; int kind = creep(mat);
     if (!ground) {                                                                  // the foot of a face: splashed earth, green film, the last two centimetres black
         if (f.d > .045 || f.h > .4) return; float u = dot(p, normalize(vec2(-N.y, N.x) + 1e-5)), n1 = vnoise(vec2(u * 2.3, 3.)), n2 = vnoise(vec2(u * 11., f.h * 9.)), n3 = vnoise(vec2(u * 43., f.h * 37.)); float g = smoothstep(.50, .78, vnoise(p * .23 + 41.) * .6 + n1 * .4), w = .03 + .13 * n1 * n1 + .05 * (n2 - .5);
         float band = smoothstep(w, w * .15, f.h) * (.55 + .45 * n3), line = smoothstep(.009, .001, f.h + .008 * (n2 - .5)); alb *= mix(vec3(1), mix(vec3(.66, .59, .47), vec3(.62, .68, .40), g), band * .75); alb = mix(alb, DIRT * .8, line * .60); rough = mix(rough, .92, .6 * band); ao *= 1. - .25 * line; return;
@@ -52,8 +52,9 @@ void edgeWear(int mat, vec3 P, float px, float hgt, bool ground, Rim r, Foot f, 
             alb = mix(alb, soil * 1.5, sat(d * (.30 + .5 * low) * (.5 + n3))); alb = mix(alb, soil * (.8 + .7 * n3), crumbs(p, sat(d * .85), px)); float j = clamp((.004 + .006 * n2 - r.d) / px + .5, 0., 1.) * min(1., .012 / px); alb = mix(alb, DIRT * .6, j * .8); ao *= 1. - .3 * j; rough = mix(rough, .95, sat(d));
         }
         if (f.d < .40 && f.h > .03) {                                               // in the angle under a kerb, step or wall
-            float tall = smoothstep(.05, .5, f.h), fan = .018 + (.04 + .07 * tall) * smoothstep(.35, .9, n1 * .65 + n2 * .35) + (road ? .05 + .20 * n0 * n0 : 0.), d = smoothstep(fan * 1.6, fan * .15, f.d + .012 * (n3 - .5)), w = .003 + .008 * n2, j = clamp((w - f.d) / px + .5, 0., 1.) * min(1., w / px);
-            alb *= 1. - (.10 + .10 * tall) * exp(-f.d * 11.); alb = mix(alb, road ? mix(GRIT, soil, .35 + .4 * n2) : soil * 1.25, d * (.30 + .30 * low + .20 * n3)); alb = mix(alb, mix(GRIT, soil, step(.5, hash12(floor(p * 90.)))) * (.7 + .8 * n3), crumbs(p, sat(d * .55 + (road ? .10 : .02) * exp(-f.d * 9.)), px));
+            float tall = smoothstep(.05, .5, f.h), fan = .018 + (.04 + .07 * tall) * smoothstep(.35, .9, n1 * .65 + n2 * .35) + (road ? .04 + .22 * n0 * n1 : 0.), d = smoothstep(fan * 1.6, fan * .15, f.d + .012 * (n3 - .5)), w = .003 + .008 * n2, j = clamp((w - f.d) / px + .5, 0., 1.) * min(1., w / px);
+            alb *= 1. - (.10 + .10 * tall) * exp(-f.d * 11.); alb = mix(alb, road ? mix(GRIT, soil, .15 + .45 * n2) : soil * 1.25, d * (.30 + .30 * low + .20 * n3)); alb = mix(alb, mix(GRIT, soil, step(.5, hash12(floor(p * 90.)))) * (.7 + .8 * n3), crumbs(p, sat(d * .55 + (road ? .22 : .02) * exp(-f.d * 6.)), px));
+            float q = (road ? .05 + .42 * f.fall * n1 * (.4 + n0) : .02 + .11 * f.fall * n1) * (.7 + .5 * n2), m = smoothstep(q * 1.25, q * .35, f.d + .02 * (n3 - .5)) * min(1., f.fall * (road ? 2.4 : .9) * (.4 + n1)) * (.45 + .75 * vnoise(p * 71.)); alb = mix(alb, mix(vec3(.128, .084, .052), vec3(.060, .042, .030), n2) * (.55 + 1.0 * vnoise(p * 113.)), min(m, .92)); rough = mix(rough, .95, min(m, 1.));      // leaf mould and torn leaves trodden into the angle (tour 18 s, foot of the median)
             float mo = smoothstep(.52, .70, n0 * .55 + n1 * .30 + .15 * tall) * (road ? .3 : 1.) * smoothstep(.09, .01, f.d) * smoothstep(.35, .65, n3 * .5 + n2 * .5); alb = mix(alb, MOSS * (.6 + .9 * n3), mo * (.35 + .5 * low)); alb = mix(alb, DIRT * .45, j * .92); ao *= (1. - .45 * j) * (1. - .22 * exp(-f.d * 26.)); rough = mix(rough, .93, sat(d + mo)); N = normalize(N - vec3(f.n, 0.) * .5 * (1. - smoothstep(.0, .016, f.d)) * step(px, .008));
         }
     } else {
