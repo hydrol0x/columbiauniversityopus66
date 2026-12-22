@@ -70,11 +70,11 @@ def export(name, objs, lods=(1, .25, .05), dist=(25, 70, 400), collide=False, sh
     raw += b"\0" * (-len(raw) % 32); a = np.frombuffer(raw, np.uint8).reshape(-1, 32); dl = np.diff(a.astype(np.int16), axis=0, prepend=np.zeros((1, 32), np.int16)).astype(np.uint8); os.makedirs(OUT, exist_ok=True)
     open(os.path.join(OUT, name + ".mdl"), "wb").write(struct.pack("<II", len(raw), 32) + zlib.compress(dl.T.tobytes(), 9)); print(f"MODEL {name}: {counts} tris, radius {rad:.2f}, {os.path.getsize(os.path.join(OUT, name + '.mdl')) // 1024} KB", flush=True); return counts
 
-def preview(path, objs=None, cam=None, look=None, res=(900, 900), samples=24, lens=50):
+def preview(path, objs=None, cam=None, look=None, res=(900, 900), samples=24, lens=50, shift=0):
     """quick Cycles render for checking a model against reference photos"""
     sc = bpy.context.scene; objs = objs or [o for o in sc.objects if o.type != "CAMERA"]; lo = Vector((1e9,) * 3); hi = -lo
     for o in objs:
         for c in o.bound_box: w = o.matrix_world @ Vector(c); lo = Vector(map(min, lo, w)); hi = Vector(map(max, hi, w))
-    c = (lo + hi) / 2; r = (hi - lo).length / 2; cam = Vector(cam) if cam else c + Vector((-.55, -1, .28)).normalized() * r * 3.1; look = Vector(look) if look else c; cd = bpy.data.cameras.new("c"); cd.lens = lens; co = bpy.data.objects.new("c", cd); sc.collection.objects.link(co); co.location = cam; co.rotation_euler = (look - cam).to_track_quat("-Z", "Y").to_euler(); sc.camera = co
+    c = (lo + hi) / 2; r = (hi - lo).length / 2; cam = Vector(cam) if cam else c + Vector((-.55, -1, .28)).normalized() * r * 3.1; look = Vector(look) if look else c; cd = bpy.data.cameras.new("c"); shift and (setattr(cd, 'sensor_fit', 'HORIZONTAL'), setattr(cd, 'shift_y', shift)); cd.lens = lens; co = bpy.data.objects.new("c", cd); sc.collection.objects.link(co); co.location = cam; co.rotation_euler = (look - cam).to_track_quat("-Z", "Y").to_euler(); sc.camera = co
     w = sc.world or bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.55, .62, .72, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .8; sd = bpy.data.lights.new("s", "SUN"); sd.energy = 3.2; sd.angle = .03; so = bpy.data.objects.new("s", sd); so.rotation_euler = (math.radians(48), 0, math.radians(-38)); sc.collection.objects.link(so)
     sc.render.engine = "CYCLES"; sc.cycles.samples = samples; sc.cycles.use_denoising = False; sc.render.resolution_x, sc.render.resolution_y = res; sc.render.filepath = path; sc.view_settings.view_transform = "Filmic"; bpy.ops.render.render(write_still=True); bpy.data.objects.remove(co); bpy.data.objects.remove(so)

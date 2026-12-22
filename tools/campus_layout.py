@@ -13,6 +13,7 @@ def mir(g):
     from shapely.affinity import scale
     return scale(g, xfact=-1, origin=(XC, 0))
 def R(x0, y0, x1, y1): return box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+def pol(*c): return Polygon(c)
 def lerp(x, xs, ys):
     if x <= xs[0]: return ys[0]
     for a, b, c, d in zip(xs, xs[1:], ys, ys[1:]):
@@ -35,7 +36,14 @@ def z_hamilton(x, y): return lerp(y, [-215, -190, -145], [39.5, 39.6, 40.7])
 def z_north(x, y):  return Z_NORTH
 def z_law(x, y):    return Z_LAW
 def z_uris(x, y):   return 48.4
-def z_avery(x, y):  return 46.75
+def z_avery(x, y):  return lerp(y, [58.6, 64.2], [46.1, 45.96])   # walks round the Avery-Fayerweather court
+def z_schm(x, y):   return lerp(x, [72.6, 80, 100, 118], [45.9, 45.96, 45.95, 45.55])   # before Schermerhorn
+def z_court(x, y):  return 46.85             # its raised middle, five brick steps up
+def z_ct1(x, y):    return 46.25
+def z_ct2(x, y):    return 46.40
+def z_ct3(x, y):    return 46.55
+def z_ct4(x, y):    return 46.70
+def z_chapn(x, y):  return lerp(x, [57, 66, 80, 108], [46.33, 46.05, 45.45, 45.45])   # terrace and walk north of the chapel
 def z_lerner(x, y): return lerp(x, [-100, -50], [38.5, 40.2])
 
 ZF = {k[2:]: v for k, v in list(globals().items()) if k.startswith("z_")}
@@ -90,10 +98,13 @@ add("pinkgranite", "plaza", FOUNT.buffer(4.2, 32), True)
 def bed(*r, m="ivy", both=False): add(m, "upper", R(*r), both)
 bed(-38.6, -42.6, -27.2, -26); bed(-23.6, -42.6, -16.2, -31); bed(-38.6, -21.8, -28.5, -5)
 bed(-38.6, 5, -29, 38.6); bed(-56, -12.6, -44.2, 14.7)
-bed(15.8, -42.6, 23, -31); bed(26.4, -42.8, 39, -26.4)
-add("lawn", "upper", R(27, -23.5, 37.6, -4.2)); add("lawn", "upper", R(30.5, 4.2, 37.6, 23.6))
-bed(25.8, 27.2, 38, 38.4)
-bed(-38, 43.3, -27.5, 60, m="ivy"); bed(26.8, 43.3, 38, 60)
+BEDS_E = [[(15.8, -43), (23.6, -43), (23.6, -31.8), (18.2, -22.4), (15.8, -22.4)], [(26.3, -43), (38.3, -43), (38.3, -28.4), (37.0, -26.6), (28.4, -26.6), (26.3, -29.8)],
+          [(23.4, -19.3), (28.0, -23.7), (38.2, -23.7), (38.2, -4.7), (31.9, -4.7), (31.9, -19.3)], [(31.9, 4.7), (38.2, 4.7), (38.2, 23.8), (27.6, 23.8), (24.4, 20.2), (31.9, 19.3)],
+          [(26.0, 30.0), (28.9, 26.6), (38.2, 26.6), (38.2, 38.4), (26.0, 38.4)], [(17.4, 37.8), (17.4, 22.2), (23.4, 28.4), (23.4, 37.8)]]
+for k, c in enumerate(BEDS_E): add("lawn" if k in (2, 3) else "ivy", "upper", Polygon(c))
+add("concrete", "upper", unary_union([R(29.6, -19.3, 31.9, 19.3), R(16, -21, 30, -17.4)]))
+add("limestone", "upper", Point(38.3, 0).buffer(4.35, 32).intersection(R(33.5, -4.4, 38.3, 4.4)))
+bed(-38, 43.3, -27.5, 60, m="ivy"); bed(26.8, 43.3, 38.2, 60)
 add("bluestone", "upper", R(-27.5, 44, -14, 60)); add("bluestone", "upper", R(14, 44, 26.8, 60))
 bed(-23.8, 47, -18.2, 57); bed(18, 47, 23, 57)
 add("lawn", "upper", R(-13.5, 43.5, 13.3, 60))
@@ -108,21 +119,41 @@ add("lawn", "upper", R(-117.5, 1.5, -102, 14)); add("lawn", "upper", R(-117.5, -
 bed(-75, -13.4, -57, -6); bed(-75, 6.5, -57, 13.6)
 for x in (-94, -80, -73.6, -55, -99.7): add("granite", "upper", R(x - .55, 63.4, x + .55, 74))
 # east upper quad
-add("lawn", "upper", R(43.6, 3.5, 56.3, 13.4)); add("lawn", "upper", R(43.6, -13.4, 56.3, -3.7)); bed(60.8, -13.6, 75, -9.2)
-add("concrete", "upper", R(43, 13.9, 60, 15.4)); add("concrete", "upper", R(58.6, 4, 60.4, 15)); add("concrete", "upper", R(44, -15.8, 100, -14)); add("concrete", "upper", R(76, -15, 80.5, -9.5))
-add("lawn", "upper", R(44.5, 16.2, 53.5, 32)); bed(70, -43, 98, -16.4, m="ivy")
-add("lawn", "upper", R(55.6, -55.4, 84.5, -45.3)); bed(44, -42.4, 69, -20.5, m="mulch"); add("concrete", "upper", R(73.8, -43.6, 75.4, -38)); bed(86, -60, 98.6, -44)
-add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(84.8, -56, 86.6, -44))
+CHAPEL_LAWNS = [[(43.4, 3.6), (56.3, 3.6), (56.3, 8), (59.2, 8), (59.2, 13.6), (43.4, 13.6)], [(43.4, -13.6), (59.2, -13.6), (59.2, -7.8), (56.3, -7.8), (56.3, -3.6), (43.4, -3.6)]]
+for c in CHAPEL_LAWNS: add("lawn", "upper", Polygon(c))
+bed(60.8, -13.6, 75, -9.6)
+add("concrete", "upper", R(43, 13.9, 61, 15.5)); add("concrete", "upper", R(59.5, 8.2, 61, 15)); add("concrete", "upper", R(54, -16.6, 100.4, -13.4)); add("concrete", "upper", R(76, -15, 80.5, -9.5))
+AVERY_BEDS = [[(42.3, 17.4), (43.9, 15.9), (54.9, 15.9), (54.9, 33.2), (42.3, 33.2)], [(42.3, 47.4), (54.9, 47.4), (54.9, 62), (42.3, 62)]]
+for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
+add("lawn", "upper", R(69.4, -43, 94.6, -16.6)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
+add("lawn", "upper", R(55.6, -58.9, 94.6, -45.3)); add("lawn", "upper", R(43.3, -42.7, 69.4, -17.2)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
+add("palestone", "upper", R(55.4, -60.6, 100.3, -58.9)); add("palestone", "upper", R(77.7, -67, 95.4, -66.0)); add("palestone", "upper", R(77.7, -72, 78.4, -66)); add("palestone", "upper", R(100.5, -66, 101.6, -58))
+for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("palestone", "upper", R(x - .32, -71.5, x + .32, -60))
+add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(84.8, -54.5, 86.6, -44))
 bed(108.6, 2, 116.6, 14.2); bed(109.6, -9, 116.6, -2)
 add("concrete", "upper", R(100, 9, 108.6, 16))
-# Avery / Fayerweather court (roof of the Avery extension)
-add("brick", "avery", R(73.2, 22, 100, 63.5))
-for y in (28, 38, 42.8, 48, 57.4, 62): add("granite", "avery", R(73.2, y - .4, 99, y + .4))
-for x in (75.6, 78.4): add("granite", "avery", R(x - .35, 23, x + .35, 62))
-for y0, y1 in ((25.8, 38), (44.5, 58)): add("mulch", "avery", R(79.2, y0, 83.4, y1))
-add("mulch", "avery", R(86.4, 24, 92.6, 32.5))
-for y in (69, 64.2): add("granite", "upper", R(73, y - .4, 88, y + .4))
-add("granite", "upper", R(81.4, 63.5, 82.2, 74))
+# Avery / Fayerweather court: a raised middle (roof of the library extension) symmetrical about y = 40.3 and x = 86.3, with broad
+# brick steps north and south, a landing to Avery on the west and steps down to Fayerweather's walk on the east
+def ns(g):                                   # a shape and its mirror image across the court's east-west axis
+    from shapely.affinity import scale
+    return unary_union([g, scale(g, yfact=-1, origin=(0, 40.3))])
+add("concrete", "chapn", unary_union([R(57.5, 13.2, 73, 17.9), R(72.4, 8, 108.6, 19.4), R(100, 9, 108.6, 17.6)]))
+add("ivy", "chapn", pol((61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)))
+add("brick", "chapn", R(72.7, 17.9, 100, 19.4))
+add("courtbrick", "avery", R(72.6, 19.4, 100.4, 63.5)); add("palestone", "avery", R(72.6, 19.4, 100.4, 20.05))
+for y in (23.1, 28.0, 32.5, 48.1, 52.6, 57.5): add("palestone", "avery", R(72.6, y - .24, 100.4, y + .24))
+add("palestone", "avery", R(72.6, 60.2, 100.4, 60.95)); add("granite", "avery", R(72.6, 63.0, 100.4, 63.35)); add("palestone", "avery", R(72.6, 63.35, 100.4, 64.2))
+for x in (76.3, 96.3): add("palestone", "avery", R(x - .3, 20, x + .3, 60.2))
+for x in (81.5, 91.1): add("palestone", "avery", unary_union([R(x - .25, 57.7, x + .25, 60.2), R(x - .25, 20, x + .25, 22.9)]))
+for k, z in enumerate(("ct1", "ct2", "ct3", "ct4")): add("courtbrick", z, ns(R(81.0, 57.2 - 1.25 * k, 90.8, 45)))
+add("palestone", "ct3", ns(R(81.0, 54.7 - .2, 90.8, 54.7)))
+add("courtbrick", "court", R(78.4, 28.4, 93.2, 52.2)); add("courtbrick", "court", R(72.6, 36.4, 78.5, 44.2))
+for y in (32.5, 48.1): add("palestone", "court", R(78.4, y - .24, 93.2, y + .24))
+for y in (37.85, 42.75): add("palestone", "court", R(76.3, y - .27, 93.2, y + .27))
+add("palestone", "court", ns(R(85, 51.95, 87.6, 52.2)))
+add("courtbrick", "avery", R(91.6, 35.9, 93.3, 43.3))
+add("brick", "schm", R(72.6, 64.2, 118, 76.3)); add("palestone", "schm", R(72.6, 68.6, 101, 69.3))
+for x in (76.3, 81.5, 91.1, 96.3): add("palestone", "schm", R(x - .3, 64.2, x + .3, 74))
 # Uris side terraces, 1.9 m above the walks
 add("brick", "uris", R(-40, 70.6, -21, 118)); add("brick", "uris", R(21, 70.6, 39.6, 122))
 for i in range(12):
@@ -161,13 +192,7 @@ add("lawn", "south", R(58.6, -225, 73, -215)); add("ivy", "south", R(51, -211.4,
 add("ivy", "south", R(99, -174, 103.8, -158)); add("ivy", "south", R(99, -225, 103.8, -208.6))
 add("granite", "south", Point(84.9, -191.4).buffer(3.6, 32))
 # Revson plaza over Amsterdam Avenue
-add("brick", "law", R(119.4, -70.6, 147, -13.4))
-for y in (-21.2, -31.4, -41.2, -51.2, -61.4): add("granite", "law", R(121, y - .35, 145, y + .35))
-for x in (128.2, 138): add("granite", "law", R(x - .3, -70.6, x + .3, -13.4))
-add("granite", "law", R(128.7, -60.6, 137.4, -21.4)); add("lawn", "law", R(129.7, -59.8, 136.8, -22.4))
-add("pupinpav", "law", R(163.4, -24, 224.6, 27)); add("granite", "law", R(147, -26, 164, -13)); add("granite", "law", R(191, -64, 209, -20))
-add("ivy", "law", R(179, -3, 200, 13.6)); add("bluestone", "law", R(181.8, 0, 197.6, 11)); add("lawn", "law", R(178, -17, 201.6, -10.6))
-for y in (-31, -37, -43, -49, -55.6): add("ivy", "law", Point(200.2, y).buffer(2.3, 12))
+# (Revson Plaza and the East Campus terrace are paved, planted and furnished in src/area_revson.cpp)
 
 # ---- stairs: rect, direction of ascent, z at foot / head (function or const) -
 STAIRS = []
@@ -180,8 +205,8 @@ stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO)
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone")
 stair((-54.4, -88.6, -51.2, -75.6), "N", "walk", 46.3, both=True)
 stair((-49, -123.6, -43.2, -120.2), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
-stair((78, 18.6, 98, 22), "N", 45.75, 46.75)
-stair((100.4, -15.8, 119.2, -13.6), "E", 45.6, Z_LAW); stair((108, -70.4, 119.2, -67), "E", 45.6, Z_LAW)
+stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
+stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 78.4, 36.4), "N", 46.1, 46.85, "brick"); stair((91.6, 35.9, 93.3, 43.3), "W", 46.1, 46.85, "brick")
 stair((-26.3, 69.5, 27.5, 71.6), "N", 46.3, 47.2, "limestone")
 stair((-9.3, -201.8, 8.3, -200.2), "S", "south", 40.95)
 stair((77.1, -149.75, 94.7, -145.55), "N", "south", "south", "limestone"); STAIRS[-1]["tint"] = [176, 169, 165]      # Hamilton Hall's front steps, darker and warmer than its walls
@@ -203,8 +228,12 @@ wall([[-25, -201.6], [-9.6, -201.6]], .6, .9); wall([[8.6, -201.6], [23.8, -201.
 wall([[-40.4, 70.2], [-21, 70.2]], .5, .9); wall([[21, 70.2], [40, 70.2]], .5, .9)
 wall([[-40.4, 70.2], [-40.4, 73.6]], .5, .9); wall([[-40.4, 80.6], [-40.4, 118]], .5, .9)
 wall([[40, 70.2], [40, 76.6]], .5, .9); wall([[40, 83.4], [40, 122]], .5, .9)
-wall([[128.4, -61], [128.4, -21], [137.7, -21], [137.7, -61], [128.4, -61]], .5, .45)
-wall([[119.6, -13.2], [147, -13.2]], .4, 1.05); wall([[119.6, -71], [147, -71]], .4, 1.05)
+# pale stone kerbs round the beds beside Low, the chapel court lawns and the lawn between Buell, Philosophy and Kent
+def kerb(c, t=.24, h=.09): c = [list(q) for q in c]; WALLS.append(dict(p=c + [c[0]], t=t, h=h, mat="limestone", cap=.1))
+def inset(c, d): return [[round(x, 2), round(y, 2)] for x, y in Polygon(c).buffer(-d, join_style=2).exterior.coords]
+def box4(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+for c in BEDS_E + CHAPEL_LAWNS + AVERY_BEDS + [box4(43.3, -42.7, 69.4, -17.2), box4(26.8, 43.3, 38.2, 60)]: kerb(c)
+kerb(box4(69.4, -43, 94.6, -16.6), .3, .07); kerb(box4(55.6, -58.9, 94.6, -45.3)); kerb([(61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)]); kerb(box4(60.8, -13.6, 75, -9.6))
 
 # ---- clipped hedges: polyline, width, height ---------------------------------
 HEDGES = []
@@ -219,13 +248,18 @@ hedge([[-51.6, -188], [-51.6, -147.6]], 1.1, 1.0); hedge([[-76, -188], [-51.6, -
 hedge([[50.4, -188.6], [50.4, -144.4], [74.8, -144.4], [74.8, -188.6], [50.4, -188.6]], 1.0, 1.0)
 hring(50.4, -208, 74.8, -192.8)
 hring(-38.4, -42.4, -27.4, -26.2); hring(-23.4, -42.4, -17.2, -32); hedge([[-38.3, -5.6], [-38.3, -21.6], [-28.8, -21.6]], 1.0, 1.0)
-hring(26.6, -42.6, 38.8, -26.6); hring(16.6, -42.4, 22.8, -32); hedge([[37.4, -4.4], [37.4, -23.2], [27.4, -23.2]], 1.0, 1.0); hedge([[37.4, 4.4], [37.4, 23.4], [28, 23.4]], 1.0, 1.0)
-hring(26, 27.4, 37.8, 38.2); hring(-37.8, 27.5, -28.5, 38.2)
+for k in (0, 1, 4, 5): hedge(inset(BEDS_E[k], .62), .82, .84)
+hedge([[33.0, -5.35], [37.55, -5.35], [37.55, -23.05], [28.3, -23.05], [24.6, -19.9]], .82, .84); hedge([[33.0, 5.35], [37.55, 5.35], [37.55, 23.15], [28.1, 23.15]], .82, .84)
+hedge(inset(box4(26.8, 43.3, 38.2, 60), .62), .82, .84)
+hring(-37.8, 27.5, -28.5, 38.2)
 hring(-55.8, -12.4, -44.6, 14.4)
 hedge([[-84.4, 17.6], [-44.8, 17.6], [-44.8, 39.2]], 1.0, 1.0); hedge([[-44.8, 41.6], [-44.8, 57.6], [-53.2, 57.6]], 1.0, 1.0); hedge([[-84, 62.8], [-54.4, 62.8]], 1.4, 1.1); hedge([[-99, 62.8], [-87.8, 62.8]], 1.4, 1.1)
 hring(-84.2, -41.8, -45, -16.8); hring(-84.4, -60, -56.2, -44.6)
-hring(43.8, 3.7, 56.1, 13.2, .8, .8); hring(43.8, -13.2, 56.1, -3.9, .8, .8); hedge([[61, -13], [74.6, -13]], 1.2, 1.1)
-hedge([[55.8, -56], [55.8, -45.5], [84.3, -45.5]], 1.0, .9); hring(179.8, -2.2, 199.4, 12.8, 1.4, .9)
+for s in (1, -1): hedge([[44.0, s * 4.4], [44.0, s * 13.0], [58.6, s * 13.0], [58.6, s * 8.6]], .8, .8)
+for c in AVERY_BEDS: q = inset(c, .6); hedge(q, .8, .8)
+hedge([[43.9, -42], [43.9, -17.8], [58, -17.8]], .8, .8)
+hedge([[61.4, -13], [74.4, -13]], 1.0, .9)
+hedge([[84, -46], [56.3, -46], [56.3, -58], [71.4, -58]], .9, .95); hedge([[87.2, -46], [94, -46]], .9, .95); hedge([[73, -58], [77.2, -58]], .9, .95); hedge([[96, -58], [100, -58]], .9, .95)
 
 # ---- point features ----------------------------------------------------------
 P = []      # kind, x, y, heading (deg, 0 = facing -Y / south), zone
@@ -234,8 +268,8 @@ def pt(kind, x, y, h=0, zone=None, both=False, **k):
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
 pt("alma_mater", XC, -53.0); pt("sundial", -.65, -120.7); pt("curl", XC, 52.3); pt("lion", -48.6, 61.4, 0)
 pt("fountain", -23.6, -70.6, both=True); pt("jefferson", -86.8, -146.6, 0)
-pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", -45.4, -62, both=True)
-pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 95.5, -40.5, 90); pt("points", 139.5, -17.5); pt("tightrope", 122.8, -19.1); pt("bellerophon", 152, -58, 90)
+pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True)
+pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.1, -39.9, 90);
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
 for x in (-104, -90, -76, -62): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
@@ -243,9 +277,11 @@ for x in (57, 71, 85, 99): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
 for x in (-30.5, -11, 10, 29.5): pt("lamp", x, -94.9); pt("lamp", x, -114.6)
 for y in (-136, -152, -168, -184): pt("lamp", -45.6, y); pt("lamp", *((50.9, -130.8) if y == -136 else (44.0, y)))      # the first one stands in the bed at Hamilton's west end
 for y in (-138, -157, -176): pt("lamp", -12.4, y); pt("lamp", 11.6, y)                          # behind the hedges: positions measured in the video
-for y in (-34, -8, 22, 47): pt("lamp", -39.2, y); pt("lamp", 39.2, y)
-for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-60, 64), (-90, 64), (60, 15.8), (80, -16.2), (92, -16.2), (-52.6, 78), (-52.6, 92), (-88, 148), (-62, 148), (-62, 170), (-40, 156), (-34, 142), (34, 152), (34, 168), (46, 84), (46, 104), (104, 12), (-56.4, -46), (54.6, -46),
-             (-79, -152), (-79, -170), (-94, -142), (-60, -142), (77, -156), (77, -176), (77, -200), (77, -216), (60, -142), (-49.6, -200), (-49.6, -216), (-49.6, -236), (47, -216), (47, -236), (122.4, -34), (122.4, -50), (143.6, -34), (143.6, -50), (170, 4), (206, -4), (206, 16)):
+for y in (-34, -8, 22, 47): pt("lamp", -39.2, y)
+pt("lamp", 98.3, -12.85)                       # at the foot of the stair to Revson Plaza (second 944)
+for x, y in ((37.9, -8), (37.9, 5.0), (37.9, 21.6), (37.9, 47), (36.4, -23.2), (24.9, -20.4), (61.4, -14.2)): pt("lamp", x, y)
+for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-60, 64), (-90, 64), (61.8, 12.9), (82, -17.6), (96.6, -18.4), (74.9, 12.4), (96.6, -46.5), (89.8, -57.2), (70.5, -58.0), (66.7, -43.3), (55.0, -46.4), (83.5, -43.1), (-52.6, 78), (-52.6, 92), (-88, 148), (-62, 148), (-62, 170), (-40, 156), (-34, 142), (34, 152), (34, 168), (46, 84), (46, 104), (104, 12), (-56.4, -46), (54.6, -46),
+             (-79, -152), (-79, -170), (-94, -142), (-60, -142), (77, -156), (77, -176), (77, -200), (77, -216), (60, -142), (-49.6, -200), (-49.6, -216), (-49.6, -236), (47, -216), (47, -236)):
     pt("lamp", x, y)
 # benches: long granite/wood benches by the lawns and walks
 for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
@@ -253,11 +289,10 @@ for x in (-37, -30, -23): pt("bench_stone", x, -127.2, 0)
 for x in (22, 29, 36): pt("bench_stone", x, -127.2, 0)
 for y in (-152.6, -159, -165, -171, -178): pt("bench", -77.6, y, 90)
 for y in (-152, -160, -168, -176): pt("bench", 49.7, y, -90)
-for x, y, h in ((-33.6, -60.4, 0), (32.6, -60.4, 0), (-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (44.6, 26, 90), (-88.2, 22, 90)): pt("bench_stone", x, y, h)
-for y in (-24, -30, -36, -42, -48, -54): pt("bench", 122.0, y, -90); pt("bench", 144, y, 90)
-for x, y in ((211.6, 10), (211.6, 3.6), (211.6, -2.6), (211.6, -10), (218.6, 10), (218.6, 3.6), (218.6, -2.6), (218.6, -10), (186, 8), (193, 8), (88, -165), (88, -172), (90, -212), (90, -220), (-88, -158), (-88, -166), (-88, -174), (-28, 73), (-32, 76), (28, 73), (33, 75), (36, 90), (36, 104), (89, 164), (91, 168), (95, 162)):
+for x, y, h in ((-33.6, -60.4, 0), (32.6, -60.4, 0), (-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90)): pt("bench_stone", x, y, h)
+for x, y in ((88, -165), (88, -172), (90, -212), (90, -220), (-88, -158), (-88, -166), (-88, -174), (-28, 73), (-32, 76), (28, 73), (33, 75), (36, 90), (36, 104), (89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
-for x, y in ((-49.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-64, 168), (-46, 136), (45, 88), (-49.2, -146), (48.6, -146), (-49.2, -192), (47.8, -192), (-96.5, -144), (103, 14), (-101, 15.4), (-38, 74), (118.8, -30)):
+for x, y in ((-49.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-64, 168), (-46, 136), (45, 88), (-49.2, -146), (48.6, -146), (-49.2, -192), (47.8, -192), (-96.5, -144), (103, 14), (-101, 15.4), (-38, 74)):
     pt("trash", x, y)
 # low box between the benches of the middle walks, under burlap on the day of the tour
 for x in (-10.95, 9.95):
@@ -275,13 +310,12 @@ for y in (-96.6, -99.9, -109.8, -113.1):
     for i in range(9): TREES.append((-112 + off + i * 7.2, y, 14, "Honeylocust" if y in (-96.6, -113.1) else "American Elm"))
     for i in range(9): TREES.append((51 + off + i * 7.2, y, 14, "Honeylocust" if y in (-96.6, -113.1) else "American Elm"))
 # specimen trees seen in the aerial: x, y, trunk diameter (in), species
-TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree"), (-33, 34, 36, "London Planetree"), (32.5, 33, 26, "London Planetree"), (33, -35, 24, "London Planetree"), (-33, -35, 22, "Magnolia"),
+TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree"), (-33, 34, 36, "London Planetree"), (32.5, 33, 36, "Old Planetree"), (34.4, -33.8, 45, "Old Planetree"), (-33, -35, 22, "Magnolia"),
           (-79, 45, 22, "Japanese Zelkova"), (-74, 36, 26, "Japanese Zelkova"), (-80, 28, 18, "Honeylocust"), (-92, -30, 18, "Yoshino Cherry"), (-92, -54, 22, "Yoshino Cherry"), (-95, 52, 16, "Honeylocust"), (-94, 28, 16, "Saucer Magnolia"),
-          (-33, 52, 26, "London Planetree"), (31, 56, 26, "London Planetree"), (-45, 72, 20, "London Planetree"), (-84, 67, 18, "Honeylocust"), (-66, 68, 18, "Honeylocust"), (91, -26, 26, "American Elm"), (88, -52, 24, "American Elm"), (79, -26, 22, "Honeylocust"), (61, -54.5, 8, "Dogwood"),
+          (-33, 52, 26, "London Planetree"), (31, 56, 34, "Old Planetree"), (-45, 72, 20, "London Planetree"), (-84, 67, 18, "Honeylocust"), (-66, 68, 18, "Honeylocust"), (91.3, -26.9, 31, "Spreading Elm"), (92, -56.5, 24, "Spreading Elm"), (81.9, -32.8, 36, "Spreading Elm"),
           (-90, -158, 28, "American Elm"), (-87, -172, 26, "American Elm"), (-61, -178, 16, "Copper Beech"), (-93, -152, 16, "Yoshino Cherry"), (62.5, -148, 30, "London Planetree"), (72, -152, 22, "American Elm"), (83, -160, 24, "American Elm"), (88, -170, 26, "American Elm"), (81, -176, 22, "American Elm"), (58, -196, 16, "Yoshino Cherry"), (77, -204, 18, "American Elm"), (90, -205, 22, "American Elm"), (88, -222, 24, "American Elm"),
           (38, -196, 24, "American Elm"), (43.4, -212, 10, "Yoshino Cherry"), (-46, -216, 12, "Callery Pear"), (-46, -226, 12, "Callery Pear"), (-46, -237, 12, "Callery Pear"), (-54, -210, 6, "Callery Pear"),
-          (-76, 159, 12, "Yoshino Cherry"), (-50, 159, 16, "Honeylocust"), (-55, 155, 14, "Honeylocust"), (-46, 163, 14, "Honeylocust"), (-76, 143, 12, "Yoshino Cherry"), (-46, 142, 12, "Honeylocust"), (52, -9, 12, "Dogwood"), (52, 9, 12, "Dogwood"), (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
+          (-76, 159, 12, "Yoshino Cherry"), (-50, 159, 16, "Honeylocust"), (-55, 155, 14, "Honeylocust"), (-46, 163, 14, "Honeylocust"), (-76, 143, 12, "Yoshino Cherry"), (-46, 142, 12, "Honeylocust"), (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
 # second pass over the aerial
-TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (37.5, 47, 28, 'London Planetree'), (38, 63, 26, 'London Planetree'), (73, -16, 26, 'American Elm'), (91, -42, 24, 'American Elm'), (86, -36, 20, 'American Elm'), (57, 11, 12, 'Dogwood'), (57, -11, 12, 'Dogwood'), (27, -25, 9, 'Yoshino Cherry'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'), (81, 54, 8, 'Yoshino Cherry'), (81, 46.5, 8, 'Saucer Magnolia'), (80, 36, 9, 'Yoshino Cherry'), (-84, -156, 22, 'American Elm'), (-92, -176, 22, 'American Elm'), (-57, -152, 14, 'Copper Beech'), (-60, -144, 8, 'Yoshino Cherry'), (91.5, -158.5, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
-TREES += [(144.6, y, 8, "Callery Pear") for y in range(-58, -20, 5)]
-CONIFERS = [(-76.4, -146.6, 5), (-98, -146.6, 5), (22.6, -52.2, 4), (-22.8, -52.2, 4.6), (-98, -156, 4), (-68, -6, 5), (62, 8, 5.5), (75.8, -8, 5), (-37, -45.5, 2.2), (81.6, 53, 3), (81, 33, 2.6), (90.6, 27, 3), (-42, 176, 6), (-43, 170, 5)]
+TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (34.4, 47, 30, 'Old Planetree'), (38, 63, 26, 'London Planetree'), (68.5, -18.9, 28, 'Spreading Elm'), (89, -48.6, 26, 'Spreading Elm'), (57.4, 10.9, 24, 'Fan Hornbeam'), (57.4, -11.3, 24, 'Fan Hornbeam'), (48.6, 20.4, 12, 'Japanese Maple'), (48.8, 30.0, 11, 'Japanese Maple'), (48.6, 51.4, 12, 'Japanese Maple'), (48.8, 58.4, 11, 'Japanese Maple'), (33.4, -12.6, 8, 'Dogwood'), (33.6, 14, 8, 'Dogwood'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'),  (-84, -156, 22, 'American Elm'), (-92, -176, 22, 'American Elm'), (-57, -152, 14, 'Copper Beech'), (-60, -144, 8, 'Yoshino Cherry'), (91.5, -158.5, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
+CONIFERS = [(-76.4, -146.6, 5), (-98, -146.6, 5), (22.6, -52.2, 4), (-22.8, -52.2, 4.6), (-98, -156, 4), (-68, -6, 5), (-37, -45.5, 2.2), (-42, 176, 6), (-43, 170, 5)]

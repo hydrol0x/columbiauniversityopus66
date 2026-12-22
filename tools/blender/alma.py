@@ -4,7 +4,14 @@ view; volumes give the depth, then ridges, valleys and undercuts of the drapery 
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figurelib import *
 U = .0031; DARK = (74, 100, 168)                      # brown-black patina
-SIZE = .65  # modelled large; the bronze plinth is 1.70 m wide (published size, the 1923 photograph with people beside it, and the footage agree)
+SIZE = .664  # modelled large; the marble slab is 1.82 m wide (published size, and the cameras of two photographs, 1923 and 2010s, solved together from Low's columns and steps)
+# The sheet below was traced as seen from the front, which squashes whatever lies deeper than the feet when the camera is low. ZMAP puts the heights right.
+ZMAP = ((-1, 0, .92, 1.36, 1.72, 1.86, 2.35, 4), (-1.13, 0, 1.04, 1.53, 2.21, 2.40, 2.95, 4.80))
+def true_shape(me):
+    """figure only (above the plinth top)"""
+    n = len(me.vertices); c = np.empty(n * 3); me.vertices.foreach_get("co", c); c = c.reshape(-1, 3); k = c[:, 2] > 1e-4
+    t = np.linspace(-.5, 3.5, 801); f = np.interp(t, *ZMAP); w = np.hanning(37); w /= w.sum(); f[18:-18] = np.convolve(f, w, 'valid')
+    c[k, 0] *= 1.12; c[k, 1] *= 1.08; c[k, 2] = np.interp(c[k, 2], t, f); me.vertices.foreach_set("co", c.ravel()); me.update()
 def P(x, y, d): return ((x - 603) * U, d, (1075 - y) * U)
 X0 = (589 - 603) * U
 def stroke(D, pts, w, h, mode="r", sharp=1.6):
@@ -50,10 +57,10 @@ def lathe_leg(b, x, y, lod):
     at([(.075, z(765)), (.078, z(760)), (.060, z(755)), (.066, z(749)), (.105, z(744)), (.140, z(733)), (.146, z(727)), (.140, z(720)), (.118, z(716)), (.112, z(711)), (.118, z(707)), (.108, z(703)), (.070, z(700)), (.0, z(700))] if lod < 2 else [(.075, z(765)), (.146, z(728)), (.110, z(703)), (.0, z(700))]); n = (9, 6, 3)[lod]
 def flame(G, x, y):
     """lamp flame: a fat drop wound with three twisting tongues, the tip curling over"""
-    z0 = (1075 - 703) * U; G.ell((x, y, z0 + .030), (.072, .072, .050), .01); G.tube([(x, y, z0 + .03), (x, y, z0 + .075), (x + .012, y, z0 + .115)], [.066, .048, .022], .02)
+    z0 = (1075 - 703) * U; G.ell((x, y, z0 + .030), (.056, .056, .050), .01); G.tube([(x, y, z0 + .03), (x, y, z0 + .075), (x + .012, y, z0 + .115)], [.052, .038, .018], .02)
     for i in range(4):
         P_ = []; r_ = []
-        for t in np.linspace(0, 1, 12): a = i * PI / 2 + t * 4.2; q = .062 * (1 - t) ** .8 * (1 + .5 * t); P_.append((x + q * math.cos(a) + .020 * t * t, y + q * math.sin(a), z0 + .008 + t * .138)); r_.append(.026 * (1 - t) ** .7 + .006)
+        for t in np.linspace(0, 1, 12): a = i * PI / 2 + t * 4.2; q = .048 * (1 - t) ** .8 * (1 + .5 * t); P_.append((x + q * math.cos(a) + .020 * t * t, y + q * math.sin(a), z0 + .008 + t * .138)); r_.append(.021 * (1 - t) ** .7 + .005)
         G.tube(P_, r_, .005, sp=3)
     G.tube([(x + .016, y, z0 + .130), (x + .030, y - .004, z0 + .152), (x + .026, y - .012, z0 + .170)], [.014, .010, .004], .012, sp=4)
 def throne_grid(G):
@@ -123,9 +130,9 @@ def wreath(b, lod):
     """two laurel sprays springing from behind the ears and arching over the crown, open in the middle"""
     for s in (1, -1):
         T = lambda p: HR @ (L(p) * HK) + HT; C = spline([T((s * .36, .25, .44)), T((s * .465, .14, .66)), T((s * .455, .07, .88)), T((s * .345, .02, 1.08)), T((s * .185, -.01, 1.19))], 5); b.tube(C, np.linspace(.0075, .004, len(C)), (6, 4, 3)[lod]); rs = np.random.RandomState(5 if s > 0 else 6); cen = T((0, .08, .62)); Tn = np.gradient(C, axis=0); n = len(C)
-        for i in range(2, n, (2, 2, 3)[lod]):
+        for i in range(3, n, (4, 4, 5)[lod]):                                       # leaves stand apart: the sky shows between them
             o = unit(C[i] - cen); tg = unit(Tn[i]); end = i >= n - 2
-            for k, (m, f, l) in enumerate([(1.05, -.05, .112), (-.75, -.30, .092), (.35, -.62, .098)][:(3, 2, 1)[lod]]): d = tg + o * (m + rs.uniform(-.15, .15)) * (.4 if end else 1) + V(0, f + rs.uniform(-.12, .12), 0); leaf(b, C[i] + V(0, -.004 * k, 0), d, V(s * .25 * rs.uniform(-1, 1), -1, .15) + o * .25, l * rs.uniform(.92, 1.08), .042, lod)
+            for k, (m, f, l) in enumerate([(1.05, -.05, .112), (-.75, -.30, .092), (.35, -.62, .098)][:(3, 2, 2)[lod]]): d = tg + o * (m + rs.uniform(-.15, .15)) * (.4 if end else 1) + V(0, f + rs.uniform(-.12, .12), 0); leaf(b, C[i] + V(0, -.004 * k, 0), d, V(s * .25 * rs.uniform(-1, 1), -1, .15) + o * .25, l * rs.uniform(.92, 1.08), .042, lod)
             if lod == 0: b.ball(C[i - 1] + o * .012 - V(0, .014, 0), .010, 6, 4)
 def sceptre(b, lod):
     top = V(*P(271, 208, -.165)); mid = V(*P(292, 356, -.178)); d = unit(mid - top); bot = mid + d * ((mid[2] - .0) / -d[2]); R = frame(-d); b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
@@ -155,19 +162,19 @@ def furniture(b, lod):
 def pedestal(b, lod):
     """bronze plinth, veined marble slab with faint letters, granite block on a wider step. z=0 is the plinth top. Returns depth below 0"""
     g = mat("GRANITE"); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", DARK); e = .012; b.mat(br); b.rect([(0, -.105), (.0, -.03), (-.02, -.018), (-.02, 0)], 1.31, 1.15); z = -.105
-    b.mat(mb); b.rect([(0, z - .44), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - .44, z, lod); z -= .44; b.mat(g); b.rect([(0, z - 1.30), (0, z - e), (-e, z)], 1.555, 1.40); z -= 1.30; b.rect([(0, z - .60), (0, z - e), (-e, z)], 2.30, 1.80); bot = z - .60
+    b.mat(mb); b.rect([(0, z - .50), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - .50, z, lod); z -= .50; b.mat(g); b.rect([(0, z - 1.14), (0, z - e), (-e, z)], 1.52, 1.40); z -= 1.14; b.rect([(0, z - .68), (0, z - e), (-e, z)], 2.25, 1.80); bot = z - .68
     for s in (1, -1):                                                                                                       # sloping shoulders either side of the block
-        P0, P1, P2 = [[V(s * x, y, zz) for y in (-1.33, 1.33)] for x, zz in ((1.54, z), (2.02, z), (1.54, z + .80))]
+        P0, P1, P2 = [[V(s * x, y, zz) for y in (-1.33, 1.33)] for x, zz in ((1.51, z), (2.00, z), (1.51, z + .83))]
         b.grid(A([P1, P2]), flip=s < 0); b.ngon(A([P0[0], P1[0], P2[0]]), flip=s < 0); b.ngon(A([P0[1], P1[1], P2[1]]), flip=s > 0)
     if lod < 2:
-        zc = -.105 - .44; b.mat(mat("GRANITE", (150, 146, 140)))
-        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - 1.30), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
+        zc = -.105 - .50; b.mat(mat("GRANITE", (150, 146, 140)))
+        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - 1.14), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
         b.mat(mat("BRONZE", (120, 128, 118))); b.text("ALMA MATER", .30, (0, -1.40, zc - .60), .022, 1.10, dims=(1.98, .235), light=True, res=2)
         if lod == 0:
             b.mat(mat("BRONZE", (120, 150, 130)))
             for i, (t, w) in enumerate([("IN MEMORY OF", .82), ("ROBERT GOELET", .95), ("CLASS OF 1860", .82)]): b.text(t, .08, (0, -1.20, -.105 - .10 - .115 * i), .0065, 1.1, dims=(w * .92, .058), light=True, res=2)
     return -bot
-MARBLE_TINT = (112, 95, 98)
+MARBLE_TINT = (104, 94, 88)
 OFF = [.0014]
 def veins(b, hx, hy, z0, z1, lod):
     """white and grey-green branching veins laid 2 mm proud of the slab's four faces and top edge band"""
@@ -211,7 +218,7 @@ def build(parts="all"):
     if parts == "all":
         import mathutils
         for l in out:
-            for o in l: o.data.transform(mathutils.Matrix.Scale(SIZE, 4) @ mathutils.Matrix.Translation((0, 0, Zp)))
+            for o in l: true_shape(o.data); o.data.transform(mathutils.Matrix.Scale(SIZE, 4) @ mathutils.Matrix.Translation((0, 0, Zp)))
         print("INFO pedestal height", Zp)
     return out
 if __name__ == "__main__":
@@ -227,5 +234,7 @@ if __name__ == "__main__":
         if part == "body": preview(f"{shot}/al_f.png", L_[0], cam=(0, -8.5, .75), look=(0, 0, .82), res=(820, 800), samples=24, lens=110); preview(f"{shot}/al_q.png", L_[0], cam=(-5, -6, 1.6), look=(0, 0, .82), res=(640, 640), samples=16, lens=85)
         if part == "body": preview(f"{shot}/al_g.png", L_[0], cam=(1.2, -7, 1.3), look=(.05, -.4, .72), res=(820, 640), samples=24, lens=150)
         if part == "head": preview(f"{shot}/al_h.png", L_[0], cam=(-.04, -5, 1.7), look=(-.04, 0, 2.08), res=(600, 700), samples=24, lens=230); preview(f"{shot}/al_h2.png", L_[0], cam=(-2.6, -3.2, 1.9), look=(-.04, 0, 2.08), res=(560, 700), samples=20, lens=200); preview(f"{shot}/al_h3.png", L_[0], cam=(-1.0, -5, 1.7), look=(-1.0, -.1, 2.2), res=(480, 700), samples=16, lens=230); preview(f"{shot}/al_h4.png", L_[0], cam=(1.02, -5, 1.7), look=(1.02, -.1, 2.12), res=(480, 700), samples=16, lens=230)
+        if part == "all" and "--photo" in sys.argv:                                                                          # the camera of Highsmith's photograph (loc.gov highsm.12463), solved from Low's columns
+            preview(f"{shot}/al_photo.png", L_[0], cam=(-.01, -5.69, .60), look=(-.01, 0, .60), res=(924, 1150), samples=24, lens=70.4, shift=.671); sys.exit()
         if part == "all": preview(f"{shot}/al_d.png", L_[0], cam=(-.55, -4.2, 2.6), look=(-.02, -.3, 3.05), res=(820, 760), samples=28, lens=58); preview(f"{shot}/al_e.png", L_[0], cam=(1.3, -4.6, 2.2), look=(.45, -.6, 2.10), res=(820, 760), samples=24, lens=62)
         if part == "all": preview(f"{shot}/al_a.png", L_[0], cam=(0, -14, 1.4), look=(0, 0, 2.62), res=(730, 900), samples=28, lens=104); preview(f"{shot}/al_b.png", L_[0], cam=(-5.5, -6.5, 2.2), look=(0, 0, 2.45), res=(720, 900), samples=20, lens=70); preview(f"{shot}/al_c.png", L_[0], cam=(5, 6.5, 3.2), look=(0, 0, 2.6), res=(720, 900), samples=16, lens=70)
