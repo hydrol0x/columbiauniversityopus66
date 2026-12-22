@@ -102,7 +102,7 @@ def z_sramp(x, y):  return lerp(abs(x), [25, 40.4], [47.76, 46.3])
 def z_ring(x, y):   return 47.84
 def z_cepsr(x, y):  return 47.2
 def z_cbed(x, y):   return 47.38
-def z_wramp(x, y):  return lerp(x, [-27.3, -16], [46.92, 47.2])
+def z_wramp(x, y):  return lerp(x, [-26.6, -16], [46.9, 47.2])
 def z_eramp(x, y):  return lerp(x, [17.6, 31], [47.2, 46.3])
 def z_eland(x, y):  return 46.8
 def z_eng(x, y):    return 46.28
@@ -151,7 +151,7 @@ add("aggregate", "plaza", R(-51, -89, 50, -48.5))
 add("brick", "walk", R(-55.04, -89, -51, -88.3))
 add("panel", "eng", unary_union([R(28, 117, 48, 199), R(26.5, 142, 28.5, 190), R(48, 146.9, 117, 173)]))
 add("plaza", "north", unary_union([R(-99.5, 124.3, -28, 184), R(-79, 122.5, -54, 124.4), R(-28.5, 157, -25, 191)]))
-add("ivy", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).buffer(26.9, 48)))
+add("mulch", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).buffer(26.9, 48)))
 
 # ---- College Walk -----------------------------------------------------------
 add("hex", "walk", R(-125.46, -108, 124, -101.5))
@@ -292,12 +292,12 @@ WALK = R(-26.0, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
 add("panel", "north", unary_union([R(-36.6, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)])); add("flagstone", "north", R(-37.0, 139.5, -36.45, 181))
 BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
 for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 181))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
-for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.45, bandc(y) - BW / 2, -26.15 if y > 160 else -27.2, bandc(y) + BW / 2))
+for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.45, bandc(y) - BW / 2, -26.15 if y > 160 else -26.6, bandc(y) + BW / 2))
 add("panel", "north", Point(-33.35, 153.3).buffer(2.75, 32).intersection(R(-36.45, 150.15, -30.21, 156.35))); add("bandr", "north", Point(-33.35, 153.35).buffer(2.47, 32)); add("panel", "north", Point(-33.35, 153.35).buffer(1.5, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
 add("panel", "cepsr", WALK)
 for x in (-23, -19.3, -16, -12.2, -8.6, -5, -1.4, 2.2, 5.8, 9.4, 13, 16.6, 19.7, 23.2): add("bandx", "cepsr", R(bandc(x) - BW / 2, 148.4 if x > 17 else 147, bandc(x) + BW / 2, 156.3 if x > 17 else 160).intersection(WALK))
 for y, xa, xb in ((156.75, -16.4, 17.1), (160.05, -16.4, 17.1), (153.2, -26.2, -17)): add("bandy", "cepsr", R(xa, bandc(y) - BW / 2, xb, bandc(y) + BW / 2).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
-add("concrete", "wramp", R(-27.3, 157.35, -16, 159.6)); add("bandx", "wramp", R(-27.3, 157.35, -26.05, 159.6)); add("concrete", "eramp", R(17.6, 157.35, 31.6, 159.45)); add("panel", "eland", unary_union([R(27.9, 146.4, 31.1, 156.3), R(27.3, 147.2, 28, 149.8)]))
+add("concrete", "wramp", R(-26.6, 157.35, -16, 159.6)); add("bandx", "wramp", R(-26.6, 157.35, -25.05, 159.6)); add("concrete", "eramp", R(17.6, 157.35, 31.6, 159.45)); add("panel", "eland", unary_union([R(27.9, 146.4, 31.1, 156.3), R(27.3, 147.2, 28, 149.8)]))
 COPING_W = [(-22.6, 141), (-19.9, 145.0), (-17.4, 148.1), (-14.5, 150.3), (-11.5, 151.6), (-8, 152.7), (-5, 153.2), (-3.5, 153.3)]
 COPING_E = [(4.1, 153.3), (5.5, 153.2), (8.6, 152.6), (11.9, 151.4), (14.6, 149.8), (17, 148.1), (19.2, 146.2), (21.6, 143.4)]
 add("concrete", "cbed", Polygon(COPING_W + [(-3, 152), (-20, 140)]).difference(RC.buffer(27, 48))); add("concrete", "cbed", Polygon(COPING_E + [(20, 142), (4, 151)]).difference(RC.buffer(27, 48)))
@@ -406,7 +406,7 @@ stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 7
 stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [206, 190, 188]
 stair((-53.15, 99.2, -49.12, 101.6), "S", 44.82, 46.24, "concrete"); stair((-53.15, 103.4, -49.12, 105.9), "S", 43.25, 44.82, "concrete")      # to the fitness centre: two flights and a landing
 stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
-stair((-26.1, 150.2, -24.85, 156.4), "E", "north", "cepsr", "limestone"); STAIRS[-1]["tint"] = [166, 164, 174]; stair((26.93, 149.5, 28.03, 156.2), "W", "eland", "cepsr", "limestone"); STAIRS[-1]["tint"] = [196, 178, 176]; stair((30.6, 146.6, 32.0, 156.2), "W", "eng", "eland", "limestone"); STAIRS[-1]["tint"] = [196, 178, 176]      # broad treads of pinkish stone (578, 580)
+stair((-26.1, 150.2, -24.85, 156.4), "E", "north", "cepsr", "limestone"); STAIRS[-1]["tint"] = [166, 164, 174]; stair((26.93, 149.5, 28.03, 156.2), "W", "eland", "cepsr", "limestone"); STAIRS[-1]["tint"] = [180, 170, 176]; stair((30.6, 146.6, 32.0, 156.2), "W", "eng", "eland", "limestone"); STAIRS[-1]["tint"] = [180, 170, 176]      # broad treads of pinkish stone (578, 580)
 stair((-4.4, -201.95, 4.95, -200.6), "S", "south", "butler", "limestone")
 stair((-114.4, -.75, -110.9, 2.15), "E", 41.85, 43.3); stair((-110.9, -.75, -109.8, 2.15), "E", 43.3, 43.3); stair((-109.8, -.75, -104.4, 2.15), "E", 43.3, 45.5)   # from the Broadway gate to Earl Hall
 stair((77.1, -149.75, 94.7, -145.55), "N", "south", "south", "limestone"); STAIRS[-1]["tint"] = [176, 169, 165]      # Hamilton Hall's front steps, darker and warmer than its walls
@@ -510,7 +510,7 @@ pt("lamp", 21.95, -42.25, t="b")      # beside the great steps, behind the wrapp
 for x, y in ((37.72, -7.5), (37.74, 6.5), (37.9, 21.6), (36.4, -23.2), (24.55, -19.85)): pt("lamp", x, y, t="b")
 for x, y in ((-45.1, -16.87), (-45.14, -13.0), (-44.9, 13.2), (-45.2, -29.3), (-57.7, -13.0), (-57.5, 13.5), (-71.1, -16.8), (-58.1, -42.9), (-70.9, -42.7), (-84.3, -42.55), (-84.0, -51.8), (-75.9, 24.0), (-86.6, 32), (-86.6, 52), (-90, 64), (54.0, -46.4)): pt("lamp", x, y, t="b")      # round Earl Hall, Lewisohn and Dodge
 for x, y in ((98.3, -12.85), (61.4, -13.3), (61.8, 12.9), (74.6, 12.6), (104, 12), (84.2, -57.3), (84.25, -46.35), (69.2, -60.0), (69.1, -46.5)): pt("lamp", x, y)      # round the chapel; at the four corners of the lawn before Kent (868, 880, 924, 1216)
-for x, y in ((-40.48, 131.77), (-36.83, 138.89), (-29.69, 146.06), (-26.2, 149.6), (-26.45, 160.2), (-26.45, 156.95), (30.85, 156.70), (30.82, 149.60), (30.92, 145.84), (30.87, 159.99), (31.0, 175.35)): pt("lamp", x, y, top=51.26)      # on the brick piers of the Pupin plaza (516, 528, 534)
+for x, y in ((-40.90, 132.02), (-36.83, 138.89), (-29.69, 146.06), (-26.2, 149.6), (-26.45, 160.2), (-26.45, 156.95), (30.80, 156.86), (30.82, 149.60), (30.92, 145.84), (30.82, 159.92), (31.0, 175.35)): pt("lamp", x, y, top=51.26)      # on the brick piers of the Pupin plaza (516, 528, 534)
 for x, y in ((-15.8, 156.63), (16.62, 156.67), (36.92, 142.1)): pt("lamp", x, y, t="c", s=1.08)
 pt("lamp", 30.83, 182.76, top=50.14)
 for x, y in ((-75.46, -150.0), (-75.46, -162.3), (-75.44, -174.9), (-76.3, -187.5), (-90.7, -178.0), (-90.0, -156.5)): pt("lamp", x, y, s=.95)      # Furnald's court (1890, 1912, 1934, 1958)
@@ -560,7 +560,7 @@ TREES += [(49.5, -96, 24, "Pin Oak"), (65.5, -150, 34, "Old Planetree"), (73.2, 
           (53.6, -196.5, 13, "Honeylocust"), (58.5, -211, 11, "Crabapple"), (43.3, -212.3, 15, "American Elm"), (52.4, -222.8, 9, "Crabapple|h5.8"), (52.4, -233.4, 11, "Crabapple|h7.6"), (51.8, -242.6, 22, "Spreading Elm"), (52.3, -239.2, 10, "Crabapple"),
           (-86.3, -165.7, 22, "American Elm"), (-90.2, -182.6, 33, "American Elm"), (-86.9, -158.4, 15, "Japanese Maple"), (-57.5, -183, 17, "Copper Beech"), (-57, -152.5, 16, "Copper Beech"), (-73, -151.4, 9, "Yoshino Cherry"), (-72.5, -185, 9, "Yoshino Cherry")]
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
-TREES += [(-54, 163.5, 13, "Yoshino Cherry"), (-54, 158.6, 11, "Yoshino Cherry"), (-54, 154.0, 11, "Yoshino Cherry"), (-46.0, 164.0, 13, "Yoshino Cherry"), (-46.3, 159.0, 11, "Yoshino Cherry"), (-46.8, 153.6, 12, "Yoshino Cherry"), (24.44, 145.33, 5, "Dogwood"), (-46.4, 142.1, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-57.6, 128.2, 12, "Crabapple"), (-64.2, 128.4, 12, "Crabapple")]
+TREES += [(-54, 163.5, 13, "Yoshino Cherry"), (-54, 158.6, 11, "Yoshino Cherry"), (-54, 154.0, 11, "Yoshino Cherry"), (-46.0, 164.0, 13, "Yoshino Cherry"), (-46.3, 159.0, 11, "Yoshino Cherry"), (-46.8, 153.6, 12, "Yoshino Cherry"), (24.44, 145.33, 3, "Dogwood"), (-46.4, 142.1, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-57.6, 128.2, 12, "Crabapple"), (-64.2, 128.4, 12, "Crabapple")]
 # evergreens: x, y, height, kind (without a kind a loose cone). The big evergreens by the statue of Jefferson are in b_furnald.cpp, those of Hamilton Hall in b_hamilton.cpp, of Hartley in b_hartley.cpp
 CONIFERS = [(-41.05, -122.75, 3.05), (-24.5, -122.75, 3.05), (40.34, -122.7, 3.6), (23.5, -122.75, 3.05), (-68, -6, 5), (-24.1, 147.5, 3.1), (-20.7, 147.7, 2.7), (-22.7, 162.3, 4.8, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
 TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry")]
