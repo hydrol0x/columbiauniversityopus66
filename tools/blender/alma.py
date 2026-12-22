@@ -3,7 +3,7 @@ The front is laid out in a 2-D sheet of units ("u", 1u = 3.1 mm, x 603 = centre 
 view; volumes give the depth, then ridges, valleys and undercuts of the drapery are drawn as strokes on that sheet and pressed into the volume."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figurelib import *
-U = .0031; DARK = (74, 100, 168)                      # brown-black patina
+U = .0031; DARK = (74, 100, 168); FLAT = (74, 100, 167); LEAF = (74, 100, 166)            # keys of the colouring in bronze(): figure, plain blocks, laurel
 SIZE = .664  # modelled large; the marble slab is 1.82 m wide (published size, and the cameras of two photographs, 1923 and 2010s, solved together from Low's columns and steps)
 # The sheet below was traced as seen from the front, which squashes whatever lies deeper than the feet when the camera is low. ZMAP puts the heights right.
 ZMAP = ((-1, 0, .92, 1.36, 1.72, 1.86, 2.35, 4), (-1.13, 0, 1.04, 1.53, 2.21, 2.40, 2.95, 4.80))
@@ -22,10 +22,10 @@ def shaped(c):
 def rays(p, y): k = (y - EYE[1]) / (p[:, 1] - EYE[1]); q = EYE + (p - EYE) * k[:, None]; q[:, 1] = y; return q
 def seated(p):
     """gown, mantle and feet: hems and knees stay where they were, the body sits half a metre further back"""
-    x, y, z = p.T; lap = np.interp(y, (-.1, .30, .356, .385, .485, .564, .614, .686, .745, .81, 1.0, 1.6), (-.10, .30, .357, .385, .585, .667, .74, .885, 1.12, 1.38, 1.572, 2.21)); up = ss(1.44, 1.60, z); t = np.interp(y, (.4, 1.0, 1.2, 1.6), (.936, 1.560, 1.63, 1.72)) - .17 * ss(.30, .62, np.abs(x)) * (1 - ss(1.0, 1.2, y))
+    x, y, z = p.T; lap = np.interp(y, (-.1, .30, .356, .385, .485, .564, .614, .686, .745, .81, 1.0, 1.6), (-.10, .30, .357, .385, .585, .667, .74, .885, 1.12, 1.38, 1.572, 1.66)); up = ss(1.44, 1.60, z); t = np.interp(y, (.4, 1.0, 1.2, 1.6), (.936, 1.560, 1.63, 1.72)) - .17 * ss(.30, .62, np.abs(x)) * (1 - ss(1.0, 1.2, y))
     v = lap + (t - lap) * up; v = np.where((z < 1.27) & (np.abs(x) < .78), np.minimum(v, 1.44), v); q = rays(p, v); q[:, 2] = z + (q[:, 2] - z) * ss(.385, .80, z); q[:, 0] += .035 * up * (1 - ss(.30, .60, np.abs(x)))
-    sack = ss(1.08, 1.22, y) * ss(1.30, 1.45, z); q[:, 2] += (np.interp(q[:, 2], (1.5, 1.6, 2.4), (1.70, 1.80, 2.32)) - q[:, 2]) * sack; q[:, 0] *= 1 - .15 * sack; q[:, 2] -= .075 * ss(1.95, 2.25, q[:, 2]) * (1 - sack); return q
-def headed(p): c = V(-.037, .966, 2.40); q = c + (p - c) * V(1.20, 1.14, 1.24); return q + V(.030, .572, .205)
+    sack = ss(1.08, 1.22, y) * ss(1.30, 1.45, z); q[:, 2] += (np.interp(q[:, 2], (1.5, 1.6, 2.4), (1.70, 1.80, 2.32)) - q[:, 2]) * sack; q[:, 0] *= 1 - .15 * sack; q[:, 2] -= (.070 + .055 * (1 - ss(.12, .30, np.abs(x)))) * ss(1.85, 2.25, q[:, 2]) * (1 - sack); return q
+def headed(p): c = V(-.037, .966, 2.40); d = p - c; q = c + d * V(1.20, 1.14, 1.24); q[:, 0] = c[0] + d[:, 0] * (1.02 + .18 * ss(.010, .060, np.abs(d[:, 0]))); q[:, 2] += .012 * ss(2.30, 2.20, q[:, 2]); return q + V(.030, .572, .205)
 def armed(p, src, dst):
     """elbow, wrist and finger tips to the places measured, the arm a little thicker (it is further away than it was drawn); the hand turns as one piece"""
     a, b = np.array(src), np.array(dst); d = unit(a[1] - a[0]); s = (p - a[0]) @ d; l = np.linalg.norm(a[1] - a[0]); e = unit(b[1] - b[0]); q = b[0] + ((s / l) * np.linalg.norm(b[1] - b[0]))[:, None] * e; f = p - a[0] - s[:, None] * d
@@ -77,12 +77,12 @@ RIDGES = [
     (38, .034, [(2130, 1530), (2165, 1650), (2190, 1760), (2195, 1880), (2185, 1990)]), (8, .034, [(2110, 1560), (2130, 1640), (2145, 1700), (2130, 1780), (2118, 1805)]), (9, .030, [(2155, 1700), (2152, 1740), (2140, 1790), (2145, 1850), (2130, 1920), (2120, 1990), (2105, 2035)]), (13, .030, [(2200, 1620), (2220, 1700), (2245, 1770), (2262, 1850), (2285, 1930), (2315, 1995)]), (5, .024, [(2105, 2040), (2140, 2022), (2200, 2005), (2250, 2015), (2300, 2012), (2335, 1998)]),
     (14, .034, [(2150, 2060), (2190, 2075), (2215, 2120), (2235, 2150)]), (6, .034, [(2105, 2090), (2150, 2110), (2200, 2135)]), (14, .030, [(2255, 2060), (2270, 2110), (2290, 2150)]),
     # breast: the two bands of the mantle with fine folds beside them, the clasp in the middle
-    (6, .030, [(1778, 1200), (1760, 1235), (1742, 1290), (1737, 1350), (1730, 1405)]), (5, .018, [(1695, 1230), (1680, 1290), (1670, 1350), (1655, 1405)]), (4, .015, [(1712, 1235), (1698, 1300), (1685, 1360), (1668, 1408)]), (6, .015, [(1725, 1290), (1712, 1350), (1700, 1405)]), (6, .030, [(1910, 1198), (1932, 1240), (1945, 1290), (1952, 1350), (1960, 1400)]), (6, .020, [(1980, 1215), (1995, 1270), (2010, 1340), (2030, 1400)]), (5, .020, [(1995, 1205), (2015, 1260), (2035, 1330), (2055, 1410)]), (6, .015, [(1965, 1230), (1985, 1300), (1995, 1380)]), (5, .015, [(1820, 1222), (1855, 1214), (1888, 1222)]),
+    (6, .030, [(1778, 1200), (1760, 1235), (1742, 1290), (1737, 1350), (1730, 1405)]), (5, .018, [(1695, 1230), (1680, 1290), (1670, 1350), (1655, 1405)]), (4, .015, [(1712, 1235), (1698, 1300), (1685, 1360), (1668, 1408)]), (6, .015, [(1725, 1290), (1712, 1350), (1700, 1405)]), (6, .030, [(1910, 1198), (1932, 1240), (1945, 1290), (1952, 1350), (1960, 1400)]), (6, .020, [(1980, 1215), (1995, 1270), (2010, 1340), (2030, 1400)]), (5, .020, [(1995, 1205), (2015, 1260), (2035, 1330), (2055, 1410)]), (6, .015, [(1965, 1230), (1985, 1300), (1995, 1380)]), (6, .030, [(1805, 1226), (1850, 1212), (1898, 1224)]), (5, .022, [(1790, 1245), (1850, 1232), (1912, 1246)]), (4, .018, [(1845, 1240), (1835, 1290), (1838, 1340)]), (4, .016, [(1862, 1240), (1872, 1290), (1868, 1350)]),
     # sleeves: wide, gathered at the shoulder, the opening rolled back
     (8, .038, [(1500, 1235), (1560, 1235), (1605, 1262), (1640, 1300), (1655, 1340)]), (6, .030, [(1515, 1245), (1535, 1275), (1545, 1310), (1550, 1350), (1555, 1400), (1570, 1430)]), (6, .032, [(1560, 1400), (1575, 1432), (1605, 1425), (1630, 1395), (1632, 1370), (1600, 1350), (1570, 1345)]), (21, .030, [(1590, 1275), (1605, 1320), (1610, 1345)]), (10, .022, [(1600, 1225), (1650, 1205), (1700, 1200)]), (8, .032, [(1705, 1205), (1685, 1240), (1670, 1290), (1660, 1312)]),
     (10, .020, [(1985, 1200), (2050, 1210), (2120, 1215)]), (9, .034, [(2200, 1225), (2165, 1225), (2140, 1245), (2125, 1290), (2115, 1350), (2120, 1400)]), (10, .032, [(2195, 1240), (2175, 1290), (2160, 1350), (2165, 1410)]), (8, .024, [(2075, 1290), (2065, 1350), (2075, 1410)]), (6, .022, [(2100, 1240), (2085, 1290), (2090, 1360), (2105, 1400)]), (6, .020, [(2010, 1215), (2030, 1270), (2050, 1290)])]
 VALLEYS = [(7, .050, [(1500, 1620), (1492, 1700), (1490, 1760)]), (6, .034, [(1520, 1750), (1515, 1850), (1505, 1950)]), (5, .030, [(1585, 1900), (1580, 1980)]), (7, .036, [(1800, 1800), (1790, 1900), (1775, 1990)]), (8, .050, [(1730, 2000), (1725, 2100)]), (7, .030, [(1965, 1600), (1980, 1750), (1985, 1900)]), (3, .010, [(2155, 1905), (2200, 1901), (2240, 1905)]), (3, .010, [(2150, 1935), (2190, 1938), (2230, 1937)]), (3, .008, [(2158, 1920), (2210, 1919)]), (5, .034, [(2125, 1600), (2140, 1680), (2125, 1760)]),
-    (4, .022, [(1752, 1290), (1747, 1350), (1742, 1400)]), (4, .022, [(1936, 1320), (1945, 1400)]), (4, .020, [(1845, 1245), (1865, 1232), (1885, 1228)]), (6, .034, [(2142, 1300), (2137, 1380)])]
+    (4, .034, [(1770, 1225), (1752, 1290), (1747, 1350), (1742, 1400)]), (4, .034, [(1922, 1230), (1936, 1320), (1945, 1400)]), (4, .020, [(1845, 1245), (1865, 1232), (1885, 1228)]), (6, .034, [(2142, 1300), (2137, 1380)])]
 CUTS = [(9, .12, [(1640, 1580), (1645, 1700), (1652, 1800), (1650, 1950), (1640, 2100)]), (6, .10, [(1845, 1530), (1842, 1640), (1842, 1720)]), (8, .11, [(1862, 1800), (1847, 1900), (1822, 2000), (1800, 2060)]), (13, .12, [(2060, 1800), (2075, 1900), (2080, 2050)]), (7, .11, [(2100, 1640), (2103, 1750), (2093, 1900), (2095, 1990)]), (11, .07, [(1962, 2010), (1977, 2050), (1990, 2100)]), (6, .06, [(1650, 1345), (1648, 1400)]), (6, .06, [(2058, 1340), (2055, 1400)])]
 PXU = 1.7                                             # pixels of that frame to a unit of the drawing, near the knees
 def traced(G):
@@ -112,9 +112,10 @@ def throne_grid(G):
     for s in (1, -1):
         x = .925 * s; y = -.60; z = lambda v: (1075 - v) * U; G.tube([(x, y, z(855)), (x, y, z(905)), (x, y + .015, z(965)), (x, y + .02, z(1018)), (x, y + .0, z(1045))], [.118, .112, .090, .074, .080], .03, sp=4); G.tube([(x, y - .02, z(870)), (x, y - .035, z(940)), (x, y - .005, z(1015))], [.07, .05, .03], .03, sp=4); G.tube([(x, y + .07, z(900)), (x, y + .09, z(980)), (x, y + .08, z(1030))], [.05, .035, .03], .04)
         for i in range(4):                                                                                                                                             # calyx of broad petals, notched in front
-            a = PI / 2 * i; R_ = rot((0, 0, 1), math.degrees(a) - 45); a -= PI / 4; c = V(x + .078 * math.cos(a), y + .078 * math.sin(a), z(832)); G.ell(c, (.058, .088, .122), .003, R=R_); G.tube([V(x + .131 * math.cos(a + q * .74), y + .131 * math.sin(a + q * .74), z(822) - .105 * math.sqrt(max(0, 1 - q * q))) for q in np.linspace(-1, 1, 17)], .0085, .003, cut=True)
-        G.ell((x, y, z(812)), (.118, .118, .05), .01); G.ell((x, y - .05, z(1056)), (.105, .125, .055), .02); G.tube([(x, y + .02, z(1058)), (x, y + .10, z(1062))], [.07, .05], .03)
-        for i, (dx, dy) in enumerate([(-.082, -.105), (-.030, -.145), (.030, -.145), (.082, -.105)]): p = V(x + dx, y + dy, 0); G.tube([p + V(-dx * .2, .06, .072), p + V(0, .012, .066), p + V(dx * .05, -.030, .034)], [.034, .036, .024], .012, sp=3); G.tube([p + V(dx * .05, -.040, .042), p + V(dx * .08, -.066, .012)], [.012, .004], .004)
+            R_ = rot((0, 0, 1), 90 * i); [G.box(V(x, y, z(845)) + R_ @ V(e * .0655, -.094, 0), (.0650, .040, .098), .018, .003, R=R_) for e in (1, -1)]
+        G.ell((x, y, z(812)), (.118, .118, .05), .01); G.ell((x, y + .01, z(1050)), (.108, .110, .070), .03); G.tube([(x, y + .02, z(1058)), (x, y + .10, z(1062))], [.07, .05], .03)
+        for dx, dy in ((-.087, -.095), (-.030, -.135), (.030, -.135), (.087, -.095)): p = V(x + dx, y + dy, 0); G.tube([p + V(-dx * .25, .085, .100), p + V(0, .020, .098), p + V(dx * .05, -.030, .052)], [.034, .037, .031], .004, sp=4); G.tube([p + V(dx * .05, -.050, .058), p + V(dx * .08, -.078, .030), p + V(dx * .08, -.084, .010)], [.015, .010, .004], .004, sp=3)
+        for dx in (-.058, 0, .058): G.tube([(x + dx, y - .03, .140), (x + dx * 1.05, y - .11, .110), (x + dx * 1.1, y - .19, .02)], [.006, .010, .013], .006, cut=True, sp=3)
 def body(G):
     """volumes: lap, legs, torso, sleeves, mantle"""
     t = lambda pts, r, k=.06, **q: G.tube([P(*p) for p in pts], r, k, **q)
@@ -152,7 +153,8 @@ def drape(G):
         stroke(R, p, w, h * GAIN, sharp=1.8 if w > 12 else 1.55); q = np.asarray(p, float); ln = np.linalg.norm(np.diff(q, axis=0), axis=1).sum()
         if ln > 90 and w > 11:                                                                       # a crease or two in the broad planes
             for _ in range(2): i = rs.randint(0, len(q) - 2); stroke(D, q[i:i + 3] + rs.uniform(-.6, .6) * w * V(1, 0) + rs.uniform(-6, 6, (len(q[i:i + 3]), 2)), rs.uniform(3, 5), .007, "v")
-    for _ in range(26): x, y = rs.uniform(541, 640), rs.uniform(512, 560); stroke(R, [(x, y), (x + rs.uniform(-5, 5), y + 25), (x + rs.uniform(-8, 8), y + rs.uniform(45, 70))], rs.uniform(2.5, 4.5), rs.uniform(.006, .012))     # the thin gown crinkles over the breast
+    for _ in range(26): x, y = rs.uniform(541, 640), rs.uniform(512, 560); stroke(R, [(x, y), (x + rs.uniform(-5, 5), y + 25), (x + rs.uniform(-8, 8), y + rs.uniform(45, 70))], rs.uniform(2.5, 4.5), rs.uniform(.010, .020))     # the thin gown crinkles over the breast
+    for x in np.linspace(549, 632, 15): x = x + rs.uniform(-3, 3); stroke(R, [(x, 556), (x + rs.uniform(-3, 3), 590), (x + rs.uniform(-4, 4), 640)], rs.uniform(2., 3.4), rs.uniform(.014, .026))          # and hangs in fine pleats under it
     for w, h, p in seen_(VALLEYS): stroke(D, p, w, h, "v")
     D = D + R
     for _ in range(3): pad = np.pad(D, 1, "edge"); D = (pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:] + 4 * D) / 8
@@ -161,7 +163,7 @@ def drape(G):
     for _ in range(46): x, y = rs.uniform(490, 700), rs.uniform(586, 632); stroke(E, [(x, y), (x + rs.uniform(-4, 4), y + rs.uniform(8, 16))], rs.uniform(2.5, 4.5), rs.uniform(.008, .016))
     for _ in range(3): pad = np.pad(E, 1, "edge"); E = (pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:] + 4 * E) / 8
     back = pick(E)
-    ys = G.lo[1] + G.h * np.arange(G.n[1]); f = G.f; gy = np.zeros_like(f); gy[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / (2 * G.h); front = np.clip(-gy * 1.6 - .1, 0, 1); near = np.abs(f) < .12; f -= np.where(near, front * S[:, None, :].astype(np.float32), 0)
+    ys = G.lo[1] + G.h * np.arange(G.n[1]); f = G.f; gy = np.zeros_like(f); gy[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / (2 * G.h); front = np.clip(-gy * 1.9 - .45, 0, 1); near = np.abs(f) < .12; f -= np.where(near, front * S[:, None, :].astype(np.float32), 0)
     Y, Z = np.meshgrid(ys, zs, indexing="ij"); side = .030 * (np.abs(np.sin(PI * (Y / .17 + .35 * np.sin(Z * 3.1) + .25 * Z))) ** .7 - .5) + .012 * np.abs(np.sin(PI * (Y / .075 + .6 * np.sin(Z * 4.3)))); gx = np.zeros_like(f); gx[1:-1] = (f[2:] - f[:-2]) / (2 * G.h)
     lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * np.clip((ys + .12) / .2, 0, 1)[None, :, None].astype(np.float32) * lowz + np.clip(gy * 1.5 - .4, 0, 1) * back[:, None].astype(np.float32), 0)
 
@@ -200,7 +202,7 @@ def alma_head(G):
         G.tube([(s * .040, -.350, .572), (s * .105, -.353, .580), (s * .185, -.306, .572), (s * .242, -.205, .532)], [.012, .020, .021, .015], .030, sp=3); G.ell((s * .058, -.322, .520), (.022, .03, .04), .03)
         G.tube([(s * .070, -.302, .507), (s * .098, -.320, .529), (s * .135, -.321, .535), (s * .170, -.296, .522), (s * .194, -.262, .496)], [.005, .0075, .0085, .0075, .004], .006, sp=3)       # heavy upper lid
     G.tube([(0, -.350, .600), (0, -.376, .525), (0, -.413, .445), (0, -.449, .365)], [.022, .0185, .0195, .024], .014, sp=3)
-    G.tube([(-.060, -.345, .184), (0, -.366, .180), (.060, -.345, .184)], [.012, .022, .012], .020, sp=3)
+    G.tube([(-.060, -.345, .184), (0, -.366, .180), (.060, -.345, .184)], [.012, .022, .012], .020, sp=3); G.ell((0, -.300, .130), (.075, .050, .060), .06)
     headgear(G)
 def leaf(b, p, d, n, l, w, lod):
     """laurel leaf: pointed ellipse folded along the midrib, slightly recurved"""
@@ -208,24 +210,24 @@ def leaf(b, p, d, n, l, w, lod):
 def wreath(b, lod):
     """two laurel sprays fastened over the ears: they stand out from the hair, arch over the crown and stay a hand's breadth apart; long blunt leaves, the sky between them"""
     for s in (1, -1):
-        T = lambda p: HR @ (L(p) * HK) + HT; C = spline([T((s * .360, .17, .50)), T((s * .420, .145, .66)), T((s * .440, .120, .82)), T((s * .400, .095, .97)), T((s * .320, .070, 1.10)), T((s * .225, .045, 1.18))], 5); b.tube(C, np.linspace(.008, .004, len(C)), (6, 4, 3)[lod]); rs = np.random.RandomState(5 if s > 0 else 6); cen = T((0, .08, .62)); Tn = np.gradient(C, axis=0); n = len(C)
-        for i in range(1, n, 4):
+        T = lambda p: HR @ (L(p) * HK) + HT; C = spline([T((s * .335, .17, .54)), T((s * .385, .145, .68)), T((s * .395, .120, .82)), T((s * .370, .095, .96)), T((s * .315, .070, 1.08)), T((s * .245, .045, 1.17))], 5); b.tube(C, np.linspace(.008, .004, len(C)), (6, 4, 3)[lod]); rs = np.random.RandomState(5 if s > 0 else 6); cen = T((0, .08, .62)); Tn = np.gradient(C, axis=0); n = len(C)
+        for i in range(1, n, (3, 4, 5)[lod]):
             o = unit(C[i] - cen); tg = unit(Tn[i]); end = i >= n - 3; w = 1 - .22 * i / n
-            for m, f, l in [(.85, -.10, .135), (.62, .62, .120), (.05, -.62, .098)][:(3, 2, 1)[lod]]:
-                d = tg * 1.0 + o * (m + rs.uniform(-.15, .15)) * (.25 if end else 1) + V(0, f + rs.uniform(-.15, .15), 0); leaf(b, C[i], d, V(s * .2 * rs.uniform(-1, 1), -1 if f < 0 else 1, .1) + o * .2, l * w * rs.uniform(.88, 1.12), .031, lod)
+            for m, f, l in [(1.05, -.10, .122), (.80, .62, .104), (.05, -.62, .090)][:(3, 2, 1)[lod]]:
+                d = tg * .85 + o * (m + rs.uniform(-.15, .15)) * (.25 if end else 1) + V(0, f + rs.uniform(-.15, .15), 0); leaf(b, C[i], d, V(s * .2 * rs.uniform(-1, 1), -1 if f < 0 else 1, .1) + o * .2, l * w * rs.uniform(.88, 1.12), .036, lod)
 def sceptre(b, lod):
-    g = 1.22; e = B(-.840, .892, 3.031); mid = B(-.821, .989, 2.632); d = unit(mid - e); top = e + d * .118 * g; bot = top + d * ((top[2] - B(0, 0, 1.27)[2]) / -d[2]); L0 = np.linalg.norm(bot - top) / g; R = frame(-d) * g; b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
-    b.lathe([(.0195, -L0), (.0175, z(300)), (.024, z(296)), (.024, z(292)), (.019, z(289)), (.022, z(284)), (.027, z(272)), (.026, z(264)), (.019, z(258)), (.021, z(254)), (.032, z(244)), (.040, z(228)), (.042, z(214)), (.036, z(211)), (.050, z(210)), (.052, z(204)), (.048, z(202)), (.030, z(200)), (.010, z(196))] if lod < 2 else [(.0195, -L0), (.018, z(300)), (.026, z(270)), (.020, z(258)), (.042, z(214)), (.050, z(207)), (.02, z(199))], s, mod=(lambda a, r, q: r * (1 + .09 * np.cos(a * 8) * ((q > z(250)) & (q < z(216))))) if lod == 0 else None)
+    g = 1.38; e = B(-.840, .892, 3.031); mid = B(-.821, .989, 2.632); d = unit(mid - e); top = e + d * .118 * 1.22; bot = top + d * ((top[2] - B(0, 0, 1.27)[2]) / -d[2]); L0 = np.linalg.norm(bot - top) / g; R = frame(-d) * g; b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
+    b.lathe([(.0225, -L0), (.0205, z(300)), (.026, z(296)), (.024, z(292)), (.019, z(289)), (.022, z(284)), (.027, z(272)), (.026, z(264)), (.019, z(258)), (.021, z(254)), (.032, z(244)), (.040, z(228)), (.042, z(214)), (.036, z(211)), (.050, z(210)), (.052, z(204)), (.048, z(202)), (.030, z(200)), (.010, z(196))] if lod < 2 else [(.0195, -L0), (.018, z(300)), (.026, z(270)), (.020, z(258)), (.042, z(214)), (.050, z(207)), (.02, z(199))], s, mod=(lambda a, r, q: r * (1 + .09 * np.cos(a * 8) * ((q > z(250)) & (q < z(216))))) if lod == 0 else None)
     k = (8, 6, 4)[lod]
     for i in range(k): a = 2 * PI * i / k; o = V(math.cos(a), math.sin(a), 0); b.tube(spline([o * .049 + V(0, 0, z(204)), o * .066 + V(0, 0, z(194)), o * .055 + V(0, 0, z(186)), o * .010 + V(0, 0, z(187))], (3, 2, 1)[lod]), .0075, (5, 4, 3)[lod]); lod < 2 and b.ball(o * .060 + V(0, 0, z(199)), .010, 6, 3)
     b.ball((0, 0, z(181)), .019, (10, 6, 4)[lod], (6, 4, 2)[lod]); b.box((-.006, -.006, z(177)), (.006, .006, z(170))); b.box((-.015, -.005, z(174.5)), (.015, .005, z(172.5))); b.at(); return mid
 def book(b, lod):
     """open book lying on the lap, pages arching from the gutter; cover underneath"""
-    n = (14, 7, 3)[lod]; F = B(.004, .575, 1.548); q = B(.004, 1.02, 1.640) - F; up = unit(np.cross(V(1, 0, 0), q)); hw = .385 / SIZE; t = np.linspace(0, 1, n + 1); arch = lambda t: .012 + .090 * np.sin(np.clip(t * 1.05 + .02, 0, 1) * PI) ** .65 * (1 - .55 * t) + .014 * (1 - t); m = (5, 2, 1)[lod]
+    n = (14, 7, 3)[lod]; F = B(.004, .575, 1.524); q = B(.004, .92, 1.612) - F; up = unit(np.cross(V(1, 0, 0), q)); hw = .385 / SIZE; t = (np.linspace(0, 1, n + 1) if lod else np.r_[0, .04, .09, .15, .22, .32, .44, .57, .70, .80, .88, .915, .95, .975, 1]); arch = lambda t: np.interp(t, (0, .05, .13, .26, .45, .70, .88, .95, 1), (.050, .098, .126, .136, .128, .112, .094, .040, .014)); m = (5, 2, 1)[lod]
     for s in (1, -1):
-        x = t * hw * s; sag = -.030 * t ** 2 * (1 if s > 0 else .4) - .018 * t * (s > 0); top = [[F + V(a, 0, 0) + q * (v / m) + up * (h + g - .006 * (v == 0 or v == m)) for v in range(m + 1)] for a, h, g in zip(x, arch(t), sag)]; bot = [[F + V(a, 0, 0) + q * (v / m) + up * (.004 + g) for v in range(m + 1)] for a, g in zip(x, sag)]; T_, B_ = A(top), A(bot); fl = s < 0; b.grid(T_, flip=fl); w = (5, 2, 1)[lod]
-        lay = lambda e0, e1: A([[lerp(a, c, k / w) + (V(0, 0, 0) if k in (0, w) else d * .0035 * (k % 2)) for k in range(w + 1)] for a, c in zip(e0, e1) for d in [V(0, -1, 0)]]); b.grid(lay(B_[:, 0], T_[:, 0]), flip=fl); b.grid(lay(T_[:, -1], B_[:, -1]), flip=fl); b.grid(A([B_[-1], T_[-1]]), flip=not fl)
-        cv = [[F + V(a * 1.035, 0, 0) + q * (v * 1.06 - .03) + up * (o + g) for v, o in ((0, -.004), (0, .006), (1, .006), (1, -.004))] for a, g in zip(x, sag)]; b.grid(A(cv), cv=True, flip=not fl); b.ngon(cv[-1], flip=fl)
+        x = t * hw * s; sag = -.030 * t ** 2 * (1 if s > 0 else .4) - .018 * t * (s > 0); top = [[F + V(a, 0, 0) + q * (v / m) + up * (h + g - .006 * (v == 0 or v == m)) for v in range(m + 1)] for a, h, g in zip(x, arch(t), sag)]; bot = [[F + V(a, 0, 0) + q * (v / m) + up * (.004 + g) for v in range(m + 1)] for a, g in zip(x, sag)]; T_, B_ = A(top), A(bot); fl = s < 0; b.grid(T_, flip=fl); w = (11, 3, 1)[lod]
+        lay = lambda e0, e1: A([[lerp(a, c, k / w) + (V(0, 0, 0) if k in (0, w) else d * .0050 * (k % 2)) for k in range(w + 1)] for a, c in zip(e0, e1) for d in [V(0, -1, 0)]]); b.grid(lay(B_[:, 0], T_[:, 0]), flip=fl); b.grid(lay(T_[:, -1], B_[:, -1]), flip=fl); b.grid(A([B_[-1], T_[-1]]), flip=not fl)
+        cv = [[F + V(a * 1.035, 0, 0) + q * (v * 1.06 - .03) + up * (o + g) for v, o in ((0, -.022), (0, .006), (1, .006), (1, -.022))] for a, g in zip(x, sag)]; b.grid(A(cv), cv=True, flip=not fl); b.ngon(cv[-1], flip=fl)
 def furniture(b, lod):
     """throne, curved back rest and footstool, drawn in metres at the places measured (see B)"""
     M = lambda q: (np.asarray(q, float) - V(0, Y0, Z0)) / SIZE
@@ -253,7 +255,7 @@ def plate(b, s, lod):
 MH, BH, TALL = .474, 1.24, 1.096     # marble slab, granite block (units of SIZE) and the figure's stretch: head 3.9 m above the landing in second 256 and 4.0 m in the lidar
 def pedestal(b, lod):
     """bronze plinth, veined marble slab with faint letters, granite block on a wider step. z=0 is the plinth top. Returns depth below 0"""
-    g = mat("GRANITE", BLOCK); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", DARK); e = .012; b.mat(br); b.rect([(0, -.105), (.0, -.03), (-.012, -.018), (-.02, 0)], 1.297, 1.437, (0, .123, 0)); z = -.105
+    g = mat("GRANITE", BLOCK); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", FLAT); e = .012; b.mat(br); b.rect([(0, -.105), (0, -.050), (-.010, -.046), (-.010, -.038), (0, -.034), (.0, -.014), (-.008, -.004), (-.02, 0)] if lod < 2 else [(0, -.105), (0, 0)], 1.297, 1.437, (0, .123, 0)); z = -.105
     b.mat(mb); slab(b, 1.364, 1.407, z - MH, z, lod, .183); z -= MH; b.mat(g); m = (.22, .5, 9.)[lod]
     fine(b, 1.477, 1.521, z - BH, z, m, .121); z -= BH; b.ngon([(x, y, z) for x, y in ((-2.03, -1.95), (2.03, -1.95), (2.03, 1.95), (-2.03, 1.95))]); fine(b, 2.03, 1.95, z - .68, z, m); bot = z - .68
     if lod < 2:
@@ -275,9 +277,9 @@ def marble(P, N, A):
     """the ground of the breccia (4K film, seconds 240 and 256): dark maroon, green-black and grey, clouded, with a few flesh-coloured lumps"""
     import b_statues as bs
     q = P / SIZE; u = np.where(np.abs(N[:, 1]) > np.abs(N[:, 0]), q[:, 0], q[:, 1] + 3.7); z = q[:, 2] - q[:, 2].min(); a = np.stack([u * .85 + z * .55, z * 1.5 - u * .45, 0 * u], 1); n = bs.fbm(a, 3.1, 4, 3); k = bs.fbm(a, 4.3, 4, 21); g = bs.fbm(a, 26, 2, 9); w = bs.fbm(a, 9, 3, 33)
-    c = bs.mix(bs.rgb(112, 84, 88), bs.rgb(84, 84, 82), (n - .44) * 5); c = bs.mix(c, bs.rgb(150, 146, 146), np.clip((k - .50) * 6, 0, .8)); c = bs.mix(c, bs.rgb(62, 54, 57), np.clip((w - .56) * 5, 0, .75)); f = (N[:, 1] < -.5) & (P[:, 1] < 0)
+    c = bs.mix(bs.rgb(94, 74, 78), bs.rgb(70, 71, 69), (n - .40) * 6); c = bs.mix(c, bs.rgb(134, 130, 131), np.clip((k - .53) * 7, 0, .7)); c = bs.mix(c, bs.rgb(48, 45, 46), np.clip((w - .52) * 7, 0, .8)); f = (N[:, 1] < -.5) & (P[:, 1] < 0)
     for x, y, rx, ry in ((-1.02, .13, .09, .11), (-.16, .05, .11, .045), (.06, .05, .12, .04), (.52, .33, .16, .05), (.80, .38, .15, .06)): c = bs.mix(c, bs.rgb(176, 134, 136) if x < .7 else bs.rgb(140, 134, 142), np.clip(1.6 - 1.6 * np.hypot((u - x) / rx, (z - y) / ry) + (w - .5) * 3, 0, .75) * f)
-    return np.clip(c * (.62 + .76 * g[:, None]), 0, 1)
+    return np.clip(c * (.72 + .86 * g[:, None]), 0, 1)
 VEINS = [  # the front face in the film: width, points (x from the middle, height; units of SIZE); drawn by eye
     (.019, [(-.145, .47), (-.128, .36), (-.122, .26), (-.100, .14), (-.092, .0)]), (.017, [(-.38, .03), (-.29, .10), (-.23, .16), (-.12, .21)]), (.010, [(-.90, .02), (-.78, .08), (-.60, .09), (-.42, .06), (-.36, .08)]), (.018, [(.25, .01), (.42, .09), (.62, .19), (.78, .28), (.95, .34), (1.03, .45)]), (.012, [(.97, .46), (1.08, .33), (1.20, .20), (1.34, .10)]), (.009, [(.75, .0), (.86, .13), (.93, .25), (1.03, .34)]),
     (.008, [(-1.33, .16), (-1.16, .29), (-.90, .36), (-.66, .43)]), (.009, [(-1.36, .33), (-1.10, .27), (-.90, .20), (-.74, .0)]), (.007, [(-.07, .30), (.12, .36), (.28, .40), (.42, .46)]), (.012, [(-1.05, .46), (-.90, .44), (-.76, .46)]), (.007, [(1.36, .40), (1.18, .30), (1.02, .22), (.90, .10)]), (.006, [(-.60, .45), (-.46, .34), (-.30, .30), (-.13, .33)]), (.006, [(.05, .02), (.14, .16), (.13, .30), (.30, .45)]), (.007, [(-.80, .10), (-.60, .25), (-.44, .40), (-.36, .47)]), (.006, [(.45, .46), (.60, .36), (.80, .30), (.92, .18)])]
@@ -297,20 +299,23 @@ def slab(b, hx, hy, z0, z1, lod, cy=0.):
                 i = rs.randint(1, k - 1); a = math.atan2(d[i, 1], d[i, 0]) + rs.choice((-1, 1)) * rs.uniform(.25, .9) + (PI if rs.rand() < .4 else 0); l = rs.uniform(.08, .32); q = p[i] + l * V(math.cos(a), math.sin(a), 0)[:2]; vein([p[i], (p[i] + q) / 2 + rs.normal(0, .015, 2), q], max(w * rs.uniform(.18, .5), .0011), min(col % 3 + rs.randint(0, 2), 2), 1 if kids > 2 and rs.rand() < .6 else 0)
         big = VEINS if f_ == 0 else [(w, [(half / hx * x * (1 if f_ == 2 else -1), z) for x, z in q]) for w, q in VEINS]; big = big[::1 if lod == 0 else 2]
         for w, q in big: vein(q, w * .5, 3 if w > .015 else 0 if w > .008 else 1, (4, 0)[lod])
-        for _ in range(int((110, 10)[lod] * half / 1.37)): c = V(rs.uniform(-half, half), rs.uniform(0, H), 0)[:2]; a = rs.choice((-1, 1)) * rs.uniform(.2, 1.1); l = rs.uniform(.10, .45); v = V(math.cos(a), math.sin(a), 0)[:2] * l / 2; vein([c - v, c + rs.normal(0, .02, 2), c + v], rs.uniform(.0007, .0021), rs.choice(3, p=(.35, .4, .25)), (1, 0)[lod])
+        for _ in range(int((170, 12)[lod] * half / 1.37)): c = V(rs.uniform(-half, half), rs.uniform(0, H), 0)[:2]; a = rs.choice((-1, 1)) * rs.uniform(.2, 1.1); l = rs.uniform(.10, .45); v = V(math.cos(a), math.sin(a), 0)[:2] * l / 2; vein([c - v, c + rs.normal(0, .02, 2), c + v], rs.uniform(.0007, .0021), rs.choice(3, p=(.5, .35, .15)), (1, 0)[lod])
 ARM = {}
 def build(parts="all"):
     br = mat("BRONZE", DARK); T = lambda *a: list(a); out = [[], [], []]; arms = {}
     def put(l, kind="body"):
         for i, o in enumerate(l): o["kind"] = kind; out[i].append(o)
     if parts in ("all", "body"):
-        G = Grid((-1.18, -1.12, -.02), (1.18, .96, 1.93), .0070); body(G); drape(G); foot(G, P(652, 966, -.74), P(636, 1001, -1.055), .37, 1)
-        for i in range(5): G.tube([P(588 + 9 * i, 1008, -.80 - .035 * i), P(610 + 7 * i, 982 + 5 * i, -.85 - .038 * i), P(650 + i, 960 + 8.5 * i, -.86 - .040 * i), P(690 - 6 * i, 980 + 6 * i, -.85 - .036 * i), P(714 - 9 * i, 1010, -.80 - .032 * i)], [.022, .024, .021, .024, .022], .010, sp=4)          # the hem gathers over the foot in a fan of folds
+        G = Grid((-1.18, -1.12, -.02), (1.18, .96, 1.93), .0070); body(G); drape(G); G.rough(.0016, 34, 7)
         put(G.mesh("body", br, T(24500, 6000, 1200), weight=lambda p: np.clip((-.05 - p[:, 1]) / .3, 0, 1) * .45 + .12)); G = Grid((-1.08, -.86, -.005), (1.08, -.40, .86), .006); throne_grid(G); put(G.mesh("legs", br, T(4000, 1100, 240)), "lamp")
         for x in (.925, -.925): G = Grid((x - .11, -.71, 1.12), (x + .11, -.49, 1.36), .0045); flame(G, x, -.60); put(G.mesh("flame", br, T(650, 180, 50)), "lamp")
-        fg = Grid((-.45, -1.08, .17), (.45, -.40, .55), .0045); foot(fg, P(512, 948, -.60), (P(498, 0, 0)[0], -.93, .20), .35, -1); put(fg.mesh("feet", br, T(1000, 300, 80)))
+        q = lambda x, y, z: tuple(B(x, y, z)); m = lambda *r_: [k / SIZE for k in r_]; fg = Grid(B(-.14, .14, .530), B(.34, .52, .86), .0045)                                         # the foot that shows: sandal, five toes, the hem gathered over it in a fan of folds
+        fg.tube([q(.105, .245, .552), q(.112, .32, .556), q(.115, .44, .560)], m(.058, .062, .060), .01, flat=((0, 0, 1), .22)); fg.tube([q(.108, .270, .582), q(.112, .34, .605), q(.115, .44, .65)], m(.050, .060, .072), .02, flat=((0, 0, 1), .62))
+        for x, y, r_ in ((.054, .212, .0200), (.089, .205, .0155), (.115, .210, .0145), (.139, .220, .0135), (.160, .234, .0125)): fg.tube([q(x + (.11 - x) * .25, y + .060, .588), q(x, y + .022, .584), q(x, y, .574)], m(r_ * .85, r_ * .95, r_), .004, sp=3)
+        for i in range(6): k = i / 5; fg.tube([q(-.115 + .055 * k, .262 - .012 * k, .550), q(-.040 + .030 * k, .250 - .008 * k, .588 + .004 * k), q(.070 + .020 * k, .262 - .012 * k, .660 - .042 * k), q(.150 + .010 * k, .270 - .012 * k, .640 - .030 * k), q(.215 - .012 * k, .295 - .02 * k, .550)], m(.009, .013, .015, .013, .009), .003, sp=5)
+        fg.tube([q(-.07, .32, .56), q(.05, .315, .59), q(.12, .315, .60), q(.19, .325, .57)], m(.035, .046, .046, .035), .015, sp=4); fg.tube([q(.07, .385, .60), q(.10, .43, .72), q(.11, .47, .80)], m(.05, .07, .07), .03); put(fg.mesh("feet", br, T(2600, 700, 120)), "fixed")
     if parts in ("all", "head"):
-        c = HT; G = Grid(c + V(-.205, -.20, -.13), c + V(.205, .25, .42), .0024); alma_head(G); put(G.mesh("head", br, T(9800, 2300, 420), weight=lambda p: np.clip((.03 - p[:, 1]) / .10, 0, 1) * .5 + .15), "head")
+        c = HT; G = Grid(c + V(-.205, -.20, -.13), c + V(.205, .25, .42), .0024); alma_head(G); front = lambda p: np.minimum(np.minimum(c[1] - .035 - p[:, 1], .098 - np.abs(p[:, 0] - c[0])), np.minimum(p[:, 2] - c[2] + .035, c[2] + .315 - p[:, 2])); put(G.coarse("face", br, [.0045, .0095, .022], part=lambda p: front(p) + .004), "head"); put(G.mesh("head", br, T(8500, 2000, 360), part=lambda p: .004 - front(p)), "head")
         # right arm and sceptre hand
         el, wr = V(*P(344, 546, -.05)), V(*P(283, 376, -.145)); G = Grid(np.minimum(el, wr) - V(.24, .24, .12), V(-.68, .14, wr[2] + .36), .0042); G.tube([el + (el - wr) * .12, el, lerp(el, wr, .28), lerp(el, wr, .7), wr], [.08, .084, .080, .056, .044], .03, sp=4); G.tube([lerp(el, wr, -.05) + V(-.03, -.01, 0), lerp(el, wr, .35) + V(-.02, -.01, 0), lerp(el, wr, .7)], [.055, .05, .03], .04, sp=3)
         hand(G, wr, unit(V(-.42, -.60, .68)), V(.92, -.10, .40), .32, curl=(.40, .62, .66, .70), spread=.05, thumb=(.15, .55), side=-1, wrist=.125, fat=1.06); put(G.mesh("armR", br, T(2600, 700, 150), weight=lambda p: (p[:, 2] > wr[2] - .02) * .7 + .1), "armR"); arms["armR"] = ([el, wr, V(*P(287, 330, -.178))], [(-.672, 1.255, 2.110), (-.790, 1.080, 2.455), (-.8175, 1.007, 2.558)])
@@ -319,8 +324,8 @@ def build(parts="all"):
     for k, (a, c) in arms.items(): ARM[k] = ([shaped(p)[0] for p in a], [V(*p) for p in c])
     for lod in range(3):
         for kind, draw, w in (("lamp", lambda b, l: [lathe_leg(b, s * .925, -.60, l) for s in (1, -1)], "body"), ("fixed", book, "body"), ("head", wreath, "head")):
-            if parts in ("all", w): b = Build(); b.mat(br); draw(b, lod); o = b.obj(kind, 40); o["kind"] = kind; out[lod].append(o)
-        b = Build(); b.mat(br)
+            if parts in ("all", w): b = Build(); b.mat(mat("BRONZE", LEAF) if draw is wreath else br); draw(b, lod); o = b.obj(kind, 40); o["kind"] = kind; out[lod].append(o)
+        b = Build(); b.mat(mat("BRONZE", FLAT))
         if parts in ("all", "body"): furniture(b, lod)
         if parts in ("all", "head"): sceptre(b, lod)
         n0 = len(b.F)
@@ -339,10 +344,24 @@ if __name__ == "__main__":
     reset(); L_ = build(part)
     if part == "all":                                  # brown-black bronze with depth: bare metal on knees, breast and book, faint green runs, dull black folds
         import b_statues as bs
+        def bulge(P, N, r=.030):
+            """-1 in the folds .. +1 on their ridges, from the points of the mesh within r metres"""
+            q = np.unique(np.round(P, 4), axis=0); K = mathutils.kdtree.KDTree(len(q)); [K.insert(p, i) for i, p in enumerate(q)]; K.balance(); u, i = np.unique(np.round(np.concatenate([P, N], 1), 3), axis=0, return_inverse=True); o = np.zeros(len(u))
+            for k, a in enumerate(u):
+                f = K.find_range(a[:3], r)
+                if len(f) > 4: m = np.mean([c[0] for c in f], 0); o[k] = (a[:3] - m) @ a[3:]
+            return np.clip(o[i.ravel()] / r * 4., -1, 1)
         def bronze(P, N, A):
-            # the tint only sets how much the metal mirrors and how far it leans to green (metalwork() in shaders/metal.glsl): slate with a little green, measured at second 256
-            up = N[:, 2]; n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); fine = bs.fbm(P, (90, 90, 14), 2, 3); k = .34 + .26 * (n - .5) + .10 * np.clip((v - .5) * 4, -1, 1) * (np.abs(up) < .6) + .08 * (fine - .5); k = k + .12 * np.clip(A * 1.5 - .95, 0, 1) * np.clip(-N[:, 1], 0, 1); k = k * (1 - .55 * np.clip(.80 - A * 1.4, 0, 1)); g = 1.038 + .022 * np.clip((v - .45) * 5, 0, 1); k = np.clip(k, .06, .5); return np.stack([k / g, k, k / g], 1)
-        bs.MARK[DARK] = bronze; bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9, stone=.28, bronze=.55)
+            # measured at second 256: blue-black slate, 4 to 7 % where it faces the camera, 1.5 % in the lap; paler streaks down the cloth, a little olive in the hollows
+            up = N[:, 2]; n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); fine = bs.fbm(P, (90, 90, 14), 2, 3); o = bs.fbm(P, 2.1, 3, 17); st = 1 - np.abs(up); hd = np.clip((P[:, 2] - P[:, 2].max() + .70) / .05, 0, 1) * (np.abs(P[:, 0] + .008) < .19) * (P[:, 1] > .30); k = np.where(hd > .5, 0, bulge(P, N)); q = hd > .5; k[q] = np.minimum(bulge(P[q], N[q], .012), 0) * .5 if q.sum() > 200 else 0
+            c = bs.mix(bs.rgb(52, 57, 66), bs.rgb(76, 84, 96), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(56, 54, 46), np.clip((o - .50) * 5, 0, .8)); c = bs.mix(c, bs.rgb(94, 106, 116), np.clip((v - .54) * 5, 0, .30) * st); c = bs.mix(c, bs.rgb(34, 36, 40), np.clip((.44 - v) * 5, 0, .35) * st)
+            c = bs.mix(c, bs.rgb(118, 128, 136), np.clip(k * 1.6 - .42, 0, .70)); c = bs.mix(c, bs.rgb(24, 24, 24), np.clip(-k * 1.8 - .05, 0, .85)); zb = P[:, 2] - P[:, 2].max() + 3.031; c = c * ((.72 + .56 * fine) * np.interp(zb, (.4, 1.0, 1.7, 2.1, 2.4), (1.16, 1.14, .96, .80, .82)))[:, None]; c = c * (1 - .42 * np.clip(up * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.10 - A * 1.55, 0, .94))
+        def plain(P, N, A):
+            n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); c = bs.mix(bs.rgb(36, 37, 41), bs.rgb(52, 55, 61), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(70, 76, 80), np.clip((v - .55) * 5, 0, .5) * (1 - np.abs(N[:, 2]))); c = c * (1 - .30 * np.clip(N[:, 2] * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.0 - A * 1.4, 0, .9))
+        import mathutils.kdtree
+        slate = bs.painted
+        bs.MARK[FLAT] = slate(plain); bs.MARK[LEAF] = slate(lambda P, N, A: np.repeat(bs.rgb(30, 32, 34), len(P), 0) * (.8 + .5 * bs.fbm(P, 30, 2, 3))[:, None])
+        bs.MARK[DARK] = slate(bronze); bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9, stone=.28, bronze=1.)
     else: print("INFO tris", [sum(len(o.data.polygons) for o in l) for l in L_])
     if shot:
         for m in bpy.data.materials:
