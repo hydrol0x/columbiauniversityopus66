@@ -130,3 +130,8 @@ stop_cathedral_parkway___morningside_drive
 stop_columbus_avenue___cathedral_parkway
 stop_west_120_st_amsterdam_avenue_sb
 stop_west_125th_street___morningside_avenue
+car_suvl
+truck_box
+truck_kitchen
+van_shuttle
+low_flagpole
