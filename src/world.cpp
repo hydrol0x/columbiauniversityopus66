@@ -133,7 +133,7 @@ static void subwayHoles(World& w) {
 // Halls whose Broadway wall comes straight down to the pavement: the survey carries the campus terrace a little past them, so
 // that strip is cut out and paved at the level of the sidewalk beside it. (x of the sidewalk edge, x inside the wall, y0, y1)
 static void streetFoot(World& w) {
-    static const float F[][4] = {{-118.90f, -116.40f, 17.85f, 63.30f} /* Mathematics */};
+    static const float F[][4] = {{-118.90f, -116.40f, 17.85f, 63.30f} /* Mathematics */, {-118.90f, -116.40f, 63.30f, 133.90f} /* the wall north of it, Havemeyer, Chandler */};
     for (auto& f : F) {
         std::vector<vec2> e; for (auto& t : w.ground["sidewalk"]) for (vec3 p : {t.a, t.b, t.c}) if (std::fabs(p.x - f[0]) < .03f) e.push_back({p.y, p.z}); if (e.size() < 2) continue; std::sort(e.begin(), e.end(), [](vec2 a, vec2 b) { return a.x < b.x; });
         auto zAt = [&](float y) { size_t k = 1; while (k + 1 < e.size() && e[k].x < y) k++; float d = e[k].x - e[k - 1].x; return d < 1e-3f ? e[k].y : mixf(e[k - 1].y, e[k].y, clampf((y - e[k - 1].x) / d, 0, 1)); };
@@ -180,6 +180,6 @@ void buildGround(World& w) {
     auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; { bool owned(int); float x = s["p"][0][0].f(), y = s["p"][0][1].f(); if (y == -43 && std::fabs(x) < 17 && owned(1084472)) continue; } float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
         capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }
     // Riverside / Morningside Park perimeter walls: rough schist with a granite coping
-    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
+    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { bool owned(int); if (std::fabs(P[k][0][0].f() + 117.3f) < .1f && std::fabs(P[k][0][1].f() - 63.4f) < .1f && owned(1084468)) continue; auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
     b.tint = {};
 }
