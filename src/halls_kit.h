@@ -59,6 +59,11 @@ inline float glyph(char c, std::vector<Stroke>& s) {
     case 'T': s = {{K, true, {{.35f, 0}, {.35f, 1}}}, {H, false, {{.04f, .86f}, {.05f, .97f}, {.65f, .97f}, {.66f, .86f}}}}; return .70f;
     case 'V': s = {{K, true, {{.07f, 1}, {.42f, 0}}}, {H, true, {{.42f, 0}, {.75f, 1}}}}; return .82f;
     case 'W': s = {{K, true, {{.07f, 1}, {.36f, 0}}}, {H, false, {{.36f, 0}, {.60f, .96f}}}, {K, false, {{.60f, .96f}, {.86f, 0}}}, {H, true, {{.86f, 0}, {1.12f, 1}}}}; return 1.18f;
+    case 'F': s = {{K, true, {{.12f, 0}, {.12f, 1}}}, {H, false, {{.12f, .97f}, {.52f, .97f}, {.52f, .87f}}}, {H, false, {{.12f, .52f}, {.44f, .52f}}}}; return .56f;
+    case 'X': s = {{K, true, {{.08f, 1}, {.66f, 0}}}, {H, true, {{.64f, 1}, {.08f, 0}}}}; return .74f;
+    case '1': s = {{K, true, {{.22f, 0}, {.22f, 1}}}}; return .44f;
+    case '9': s = {{M, false, {{.50f, .62f}, {.40f, .44f}, {.24f, .42f}, {.10f, .54f}, {.07f, .72f}, {.14f, .92f}, {.28f, 1}, {.43f, .93f}, {.50f, .76f}, {.50f, .50f}, {.42f, .20f}, {.20f, 0}}}}; return .60f;
+    case '0': s = {{M, false, {{.30f, 1}, {.14f, .90f}, {.06f, .5f}, {.14f, .10f}, {.30f, 0}, {.46f, .10f}, {.54f, .5f}, {.46f, .90f}, {.30f, 1}}}}; return .62f;
     case 'Y': s = {{K, true, {{.07f, 1}, {.38f, .46f}}}, {H, true, {{.70f, 1}, {.38f, .46f}}}, {K, true, {{.38f, .47f}, {.38f, 0}}}}; return .76f; default: s.clear(); return .38f; }
 }
 inline void carve(MeshBuilder& b, const char* t, float cap, float gap, Tint c, const std::function<vec3(float, float)>& P, Mat m = M_LIMESTONE) {
