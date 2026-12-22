@@ -119,6 +119,7 @@ def rough(g, r):                                              # worn strip of un
             l = (k + 1) % n; z = Polygon([i_[k], i_[l], o[l], o[k]]); q.append(z if z.is_valid else z.convex_hull)
     return U(q)
 asph = paths["asphalt"]; hexp = paths["hex"]
+beside = U(LineString(w["p"]).buffer(w["w"] / 2 + 1.6, cap_style=2, join_style=2) for w in R["stairs"]); hexp = hexp.difference(beside)      # no paving squeezed between a stair and its bank
 verge = U([rough(cherry, .42), rough(asph.difference(cherry.buffer(1)), .5), rough(hexp, .3), rough(U(walks["asphalt"]), .45)])
 
 # concrete slabs let into Cherry Walk, read off the 2024 aerial (y from, y to)
@@ -242,7 +243,7 @@ for c in R["courts"]:
 cl = U(cl)
 
 # ------------------------------------------------------------------ stack: first claims win
-sh = polys(struct_)[0]; hexw = U([hexp, *walks["hex"], sh.buffer(9, join_style=2).intersection(box(-434.5, 438.5, -415, 462.5)).difference(U([road.buffer(.18, join_style=2), stairg]))]);      # the paving runs up to the shelter's step
+sh = polys(struct_)[0]; hexw = U([U(walks["hex"]).difference(beside), hexp, sh.buffer(9, join_style=2).intersection(box(-434.5, 438.5, -415, 462.5)).difference(U([road.buffer(.18, join_style=2), stairg]))]);      # the paving runs up to the shelter's step
 conc = U([paths["concrete"], *walks["concrete"]]); asp = U([paths["asphalt"], *walks["asphalt"]])
 kerb = road.buffer(.18, join_style=2).difference(allroad); hk = hwy.buffer(.16, join_style=2).difference(hwy)
 kerbh = hk.intersection(U([sb.buffer(.3)])).intersection(U(box(e - .12, y, e + .5, y + 1) for y in range(-700, 700) for e in [max([q.bounds[2] for q in polys(sb.intersection(box(X0, y + .4, -480, y + .6)))] or [-999])]))
