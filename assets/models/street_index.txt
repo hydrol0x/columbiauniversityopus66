@@ -96,3 +96,6 @@ campus_lamp_bronze
 chain_bollard
 door_post
 pole_banner
+avenue_pole
+avenue_pole_b
+crossing_sign
