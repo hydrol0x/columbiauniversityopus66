@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Wall materials: brickwork, dressed stone, copper and slate.
+"""Wall materials: brickwork and dressed stone (copper and slate: tools/cook_metal.py).
 
   cook_walls.py SCANDIR OUTDIR [layer names]
 
 Brick layers are laid, not tiled: single bricks are cut out of several CC0 scans (their colour over its mean, relief and
 roughness), graded, and set in the real bond at true size on a mortar bed. src/world.cpp (kBond) tells the shader the bond, so it
 can give every brick of a wall its own choice from the sheet and nothing repeats. Stone layers are woven from patches of
-one or two evened scans, copper and slate from graded ones. Heights are in millimetres until the last step, so relief, normals and
+one or two evened scans. Heights are in millimetres until the last step, so relief, normals and
 the parallax depth (kDepth) agree. SCANDIR holds NAME.basecolor.jpg, NAME.normal.jpg, NAME.roughness.jpg and
 NAME.displacement.png at 4096 (or 2048) from the MatSynth collection, CC0 entries only.
 Each layer becomes NN_name_c.jpg (albedo), _n.jpg (nx, ny, roughness) and _h.jpg (relief, 1 = highest).
@@ -54,7 +54,7 @@ def save(i, name, c, h, r, mm, depth, nk=1., soft=.6, qc=90, qn=90, qh=86, mean=
     p = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(r, .02, 1)], -1); cv2.imwrite(f"{OUT}/{i:02d}_{name}_n.jpg", (np.clip(p, 0, 1)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qn, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, 0x111111])
     cv2.imwrite(f"{OUT}/{i:02d}_{name}_h.jpg", (u * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qh]); return name
 # linear mean of every layer as calibrated against the footage (kMat in src/world.cpp multiplies these)
-MEAN = {0: (.1242, .0586, .0459), 1: (.2152, .0720, .0504), 2: (.4201, .2853, .1596), 3: (.1718, .0653, .0450), 4: (.4057, .3401, .2495), 5: (.3304, .3013, .2719), 6: (.4074, .2654, .1985), 11: (.1951, .3691, .2913), 12: (.0741, .0762, .0844), 21: (.1114, .0962, .0820), 22: (.3360, .2964, .2267), 23: (.2688, .2588, .2389), 25: (.4915, .4342, .3375)}
+MEAN = {0: (.1242, .0586, .0459), 1: (.2152, .0720, .0504), 2: (.4201, .2853, .1596), 3: (.1718, .0653, .0450), 4: (.4057, .3401, .2495), 5: (.3304, .3013, .2719), 6: (.4074, .2654, .1985), 21: (.1114, .0962, .0820), 22: (.3360, .2964, .2267), 23: (.2688, .2588, .2389), 25: (.4915, .4342, .3375)}
 
 # ---- cutting bricks out of scans --------------------------------------------------------------------------------------
 def segment(n, S=1024):
@@ -179,20 +179,6 @@ def granite(i, name, T, tint, con, rough, seed, K, z=900):
 def concrete(i, name, T, seed):
     mm = T / N; a = weave(scanf("acg_concrete_040", 1700, 50), None, seed, 420); b = weave(scanf("acg_concrete_031", 2048, 110), None, seed + 1, 900, 1.5); p = weave(scanf("th_plaster_grey_004", 1800, 60), None, seed + 2, 420); g = a[..., :3]; g = np.clip(mono(g, .5), -.45, .22)
     c = np.exp(.75 * g + mono(b[..., :3], .5) * .7 + mono(p[..., :3], .4) * .45); return save(i, name, c, (a[..., 3] * .8 + p[..., 3] * .5 + b[..., 3] * .3) * mm, .80 + .5 * a[..., 4] + .2 * b[..., 4], mm, 0, nk=1., soft=.5, qc=88, qn=82, qh=60)
-def copper(i, name, T, seed):
-    """verdigris: matte blue-green bloom over brown metal, washed down in runs; relief and mottling from flaking paint and rust scans"""
-    mm = T / N; A = scanf("acg_painted_metal_006", 2048, 90); c0 = lin(rd("acg_painted_metal_006", "basecolor", 2048)); rust = blurw((c0[..., 0] > c0[..., 1] * .8).astype(np.float32), 3) > .1; a = weave(A, ~rust, seed, 300); b = weave(scanf("acg_rust_002", 2048, 200), None, seed + 1, 700, 1.5)
-    p = weave(scanf("th_plaster_grey_004", 2048, 90), None, seed + 7, 420); s_ = weave(scanf("acg_concrete_031", 2048, 200), None, seed + 8, 900, 1.5); ga = np.clip(a[..., :3] @ LUM, -.9, .5); gb = np.clip(b[..., :3] @ LUM, -1.2, 1.2); gp = np.clip(p[..., :3] @ LUM, -.6, .6); gs = np.clip(s_[..., :3] @ LUM, -.6, .6)
-    m = noise(7, seed + 2, 7, .72, ax=2.5); run = noise(30, seed + 3, 5, .8, ax=22); fine = noise(170, seed + 4, 3, .8, ax=34); pale = np.clip(.52 + .10 * m + .55 * ga + .20 * gb + .7 * gp + .55 * gs + .06 * run + .05 * fine, 0, 1)[..., None]
-    c = np.array([.135, .262, .215]) * (1 - pale) + np.array([.285, .480, .385]) * pale; wash = np.clip(noise(4, seed + 5, 4, .6, ax=1.4) * .6 + .1, 0, 1); d = (np.clip(run * .7 + fine * .45 + gb * .9 - gs * .8 - 1.0, 0, 1.2) / 1.2 * wash * .75)[..., None]; c = c * (1 - d) + np.array([.110, .100, .066]) * d
-    d2 = (np.clip(-run * .6 + fine * .4 - 1.1, 0, 1) * .22)[..., None]; c = c * (1 - d2) + np.array([.36, .56, .47]) * d2
-    return save(i, name, c * np.exp(.35 * ga)[..., None], (a[..., 3] * .6 + b[..., 3] * .4) * mm - d[..., 0] * .05, .80 + .3 * a[..., 4] + .03 * m - .08 * d[..., 0], mm, 0, nk=.9, soft=.7, qc=90, qn=82, qh=60)
-def slate(i, name, T):
-    """a scanned slate roof below its ridge, cut on course lines"""
-    n = "th_roof_slates_003"; c, H, r = lin(rd(n, "basecolor", 4096)), integrate(rd(n, "normal", 4096), 420), rd(n, "roughness", 4096); e = -(np.diff(blurw(H, 2).mean(1), prepend=0)); e = blurw(np.repeat(e[:, None], 4096, 1), 6)[:, 0]; pk = [y for y in range(40, 4056) if e[y] == np.abs(e[y - 40:y + 41]).max()] if False else None
-    prof = np.abs(np.diff(H, axis=0, prepend=H[:1])).mean(1); prof = np.convolve(prof, np.ones(9) / 9, "same"); pk = [y for y in range(50, 4046) if prof[y] == prof[y - 45:y + 46].max() and prof[y] > np.median(prof) * 1.3]; y0 = [y for y in pk if y > 420][0]; y1 = pk[-1]; print("slate courses", len([y for y in pk if y0 <= y < y1]), y0, y1, flush=True)
-    q = lambda im: cv2.resize(im[y0 + 6:y1 + 6], (N, N), interpolation=cv2.INTER_AREA); lc = np.log(np.maximum(q(c), 1e-3)); g = lc @ LUM; G = np.pad(g, ((512, 512), (0, 0)), mode="reflect"); lc = lc - blurw(np.pad(g, 0), 160)[..., None]; lc = lc - lc.mean((0, 1)); mm = T / N; h = q(H) * (T / 4096); h = h - cv2.blur(np.pad(h, ((90, 90), (0, 0)), mode="wrap"), (1, 121))[90:-90]
-    return save(i, name, np.exp(np.clip(mono(lc, 1.), -1.6, 1.3) * .95), np.clip(h, -5, 5) - 5, .62 + .6 * (q(r) - r.mean()), mm, 10, nk=.8, soft=.5, qc=90, qn=86)
 def blocks(i, name, src, T, depth, sat, con, even, gain=1., z=4096):
     """a scanned wall as it is, evened"""
     c, H, r = lin(rd(src, "basecolor", N)), integrate(rd(src, "normal", N), N / 5), rd(src, "roughness", N); h = rd(src, "displacement", N); lc = np.log(np.maximum(c, 1e-3)); lc = lc - blurw(lc @ LUM, even)[..., None]; lc = lc - lc.mean((0, 1)); mm = T / N; H = H * mm * gain
@@ -203,7 +189,7 @@ J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.
      (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.31, .285, .24), 2.8, 9, 27, .8, .05)),
      (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_026", "th_church_bricks_003"], (11, 36, 3), (205, 56), 10, (.25, .20, .8), (.255, .168, .114), 3.6, 10, 37, 1., .14, .5)),
      (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), (granite, (5, "granite", 1100, (.02, 0, -.02), .55, .64, 81, (.78, .90, 1.))), (granite, (6, "granite_pink", 1100, (.12, -.03, -.06), .50, .62, 91, (.80, 1.30, 1.50))),
-     (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (blocks, (21, "schist", "th_rock_wall_008", 3000, 45, .8, .9, 400)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
+     (blocks, (21, "schist", "th_rock_wall_008", 3000, 45, .8, .9, 400)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
 def run(j): return j[0](*j[1])
 if __name__ == "__main__":
     SCAN, OUT = sys.argv[1], sys.argv[2]
