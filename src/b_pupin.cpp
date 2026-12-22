@@ -10,53 +10,54 @@ const Mat B = M_BRICK_HALL, L = M_LIMESTONE, C = M_COPPER;
 const float XC = -62.8f, XA = -90.65f, XB = -76.8f, YS = 179.85f, YM = 182.85f, YN = 199.15f, YNC = 198.75f, XNR = -76.5f;       // west half; the east is its mirror image about XC
 const float ZP = 47.6f, ZB = 51.1f, ZM = 67.7f, ZA = 68.9f, ZT = 75.2f, ZF = 78.15f, ZE = 79.45f;
 const float ROW[5] = {51.1f, 54.62f, 58.12f, 61.62f, 65.1f}, WH = 2.27f, HW = .76f;
-const Tint BK{202, 178, 178}, ST{216, 210, 201}, STD{190, 182, 170}, WHT{226, 224, 216}, CU{178, 188, 178}, PAN{172, 174, 174}, CREAM{214, 208, 190}, UPL{136, 151, 167}, LOL{100, 125, 152}, SKY{96, 124, 156}, PALE{152, 167, 179}, WS{255, 255, 255}, DKC{255, 226, 236};
+const Tint BK{208, 185, 182}, ST{216, 210, 201}, STD{190, 182, 170}, WHT{226, 224, 216}, CU{178, 188, 178}, PAN{172, 174, 174}, CREAM{214, 208, 190}, WS{255, 255, 255}, DKC{255, 226, 236};
 float mir(float x) { return 2 * XC - x; }
 
 // ---- parts ---------------------------------------------------------------------------
 // A vertex is anchor * half size + offset, so that one sash fits every opening without stretching its bars.
 struct P { float a, o; };
 struct Kit : MeshBuilder {
-    uint8_t ti = 255, room = 0;
-    uint32_t kv(float x, float y, float z, float ax, float az, vec3 n, Mat m) { Vtx t; t.p = {x, y, z}; t.n = packN(n); t.u = ax; t.v = az; t.c[0] = tint.r; t.c[1] = tint.g; t.c[2] = tint.b; t.mat = m; t.ex[0] = 128; t.ex[1] = ti; t.ex[2] = 255; t.ex[3] = room; v.push_back(t); return uint32_t(v.size() - 1); }
+    uint8_t ti = 255;
+    uint32_t kv(float x, float y, float z, float ax, float az, vec3 n, Mat m) { Vtx t; t.p = {x, y, z}; t.n = packN(n); t.u = ax; t.v = az; t.c[0] = tint.r; t.c[1] = tint.g; t.c[2] = tint.b; t.mat = m; t.ex[0] = 128; t.ex[1] = ti; t.ex[2] = 255; t.ex[3] = 0; v.push_back(t); return uint32_t(v.size() - 1); }
     void face(P x0, P x1, P z0, P z1, float y, Mat m) { vec3 n{0, -1, 0}; uint32_t a = kv(x0.o, y, z0.o, x0.a, z0.a, n, m), b = kv(x1.o, y, z0.o, x1.a, z0.a, n, m), c = kv(x1.o, y, z1.o, x1.a, z1.a, n, m), d = kv(x0.o, y, z1.o, x0.a, z1.a, n, m); i.insert(i.end(), {a, b, c, a, c, d}); }
     void side(P x, P z0, P z1, float y0, float y1, Mat m, bool right) { vec3 n{right ? 1.f : -1.f, 0, 0}; uint32_t a = kv(x.o, y0, z0.o, x.a, z0.a, n, m), b = kv(x.o, y1, z0.o, x.a, z0.a, n, m), c = kv(x.o, y1, z1.o, x.a, z1.a, n, m), d = kv(x.o, y0, z1.o, x.a, z1.a, n, m); if (right) i.insert(i.end(), {a, b, c, a, c, d}); else i.insert(i.end(), {a, c, b, a, d, c}); }
     void flat(P x0, P x1, P z, float y0, float y1, Mat m, bool up) { vec3 n{0, 0, up ? 1.f : -1.f}; uint32_t a = kv(x0.o, y0, z.o, x0.a, z.a, n, m), b = kv(x1.o, y0, z.o, x1.a, z.a, n, m), c = kv(x1.o, y1, z.o, x1.a, z.a, n, m), d = kv(x0.o, y1, z.o, x0.a, z.a, n, m); if (up) i.insert(i.end(), {a, b, c, a, c, d}); else i.insert(i.end(), {a, c, b, a, d, c}); }
     void bx(P x0, P x1, P z0, P z1, float y0, float y1, Mat m) { face(x0, x1, z0, z1, y0, m); side(x0, z0, z1, y0, y1, m, false); side(x1, z0, z1, y0, y1, m, true); flat(x0, x1, z1, y0, y1, m, true); flat(x0, x1, z0, y0, y1, m, false); }
 };
 void add(World& w, const char* n, Kit* k, int nlod, float d0, float d1, float d2, float rad = 1) { Proto p; p.name = n; p.nlod = nlod; p.dist[0] = d0; p.dist[1] = d1; p.dist[2] = d2; p.dist[nlod - 1] = 1e9f; p.radius = rad; for (int l = 0; l < nlod; l++) { p.lod[l].v = k[l].v; p.lod[l].i = k[l].i; } w.addProto(std::move(p)); }
-// double-hung sash in a broad white frame; `shade` 1: blind behind the upper light, 2: behind both. The film shows those panes as bright as the sky, so the blind hangs in the pane and takes the daylight (car paint: a flat colour under a clear reflecting coat)
-void sash(World& w, const char* n, int shade, Tint up = UPL, Tint lo = LOL) {
-    Kit k[3]; const P A{-1, 0}, D{1, 0}, E{0, 0}; const float f = .10f, s = .055f;
+// double-hung sash in a broad white frame, one light over one
+void sash(World& w, const char* n) {
+    Kit k[3]; const P A{-1, 0}, D{1, 0}, E{0, 0}; const float f = .10f, s = .055f; const Mat F = M_SASH;
     for (int l = 0; l < 3; l++) {
-        Kit& b = k[l]; const Mat F = M_SASH;
-        auto pane = [&](P x0, P x1, P z0, P z1, float y, bool drawn, Tint t) { b.ti = 0; b.tint = drawn ? t : Tint{}; b.face(x0, x1, z0, z1, y, drawn ? M_CARPAINT : M_GLASS); b.tint = {}; b.ti = 255; };
-        if (l == 2) { b.face(A, D, A, D, .0f, F); pane({-1, f + s}, {1, -f - s}, {0, .035f}, {1, -f - s}, -.004f, shade > 0, up); pane({-1, f + s}, {1, -f - s}, {-1, f + s}, {0, -.035f}, -.004f, shade > 1, lo); continue; }
+        Kit& b = k[l]; auto pane = [&](P x0, P x1, P z0, P z1, float y) { b.ti = 0; b.face(x0, x1, z0, z1, y, M_GLASS); b.ti = 255; };
+        if (l == 2) { b.face(A, D, A, D, .0f, F); pane({-1, f + s}, {1, -f - s}, {0, .035f}, {1, -f - s}, -.004f); pane({-1, f + s}, {1, -f - s}, {-1, f + s}, {0, -.035f}, -.004f); continue; }
         b.bx(A, {-1, f}, A, D, -.03f, .10f, F); b.bx({1, -f}, D, A, D, -.03f, .10f, F); b.bx({-1, f}, {1, -f}, {1, -f}, D, -.03f, .10f, F); b.bx({-1, f}, {1, -f}, A, {-1, f}, -.03f, .10f, F);
         for (int u = 0; u < 2; u++) { P z0 = u ? P{0, -.03f} : P{-1, f}, z1 = u ? P{1, -f} : P{0, .035f}; float y0 = u ? .02f : .06f, y1 = y0 + .035f; if (l == 0) { b.bx({-1, f}, {-1, f + s}, z0, z1, y0, y1, F); b.bx({1, -f - s}, {1, -f}, z0, z1, y0, y1, F); b.bx({-1, f + s}, {1, -f - s}, z0, {z0.a, z0.o + .06f}, y0, y1, F); b.bx({-1, f + s}, {1, -f - s}, {z1.a, z1.o - .06f}, z1, y0, y1, F); }
             else { b.face({-1, f}, {-1, f + s}, z0, z1, y0, F); b.face({1, -f - s}, {1, -f}, z0, z1, y0, F); b.face({-1, f + s}, {1, -f - s}, z0, {z0.a, z0.o + .06f}, y0, F); b.face({-1, f + s}, {1, -f - s}, {z1.a, z1.o - .06f}, z1, y0, F); } }
-        pane({-1, f}, {1, -f}, E, {1, -f}, .04f, shade > 0, up); pane({-1, f}, {1, -f}, {-1, f}, E, .08f, shade > 1, lo);
+        pane({-1, f}, {1, -f}, E, {1, -f}, .04f); pane({-1, f}, {1, -f}, {-1, f}, E, .08f);
     }
     add(w, n, k, 3, 30, 95, 1e9f);
 }
+// window seeds by what the glass shader will show behind the pane (facade.glsl): 0 dark room, 1 blind, 2 lit room
+float seedFor(Rng& g, int kind) { auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); }; for (int k = 0; k < 200; k++) { float s = g.f(), e = s * 911 + 1, b = h(e * 2.17f), l = h(e * 1.93f); if (kind == 1 ? b < .5f && l < .5f : b > .57f && b < .88f && (kind ? l > .93f : l < .5f)) return s; } return .3f; }
 // parts built at true size round their own middle; hw and hh only tell the room shader how large the window is
 void trueSize(Kit& b) { for (auto& v : b.v) { v.u = v.v = 0; v.ex[0] = 128; } }
-// upper half of the great arched windows: panel at the floor between, single light, fan. Origin at the spring line. kind & 1: the fan is boarded, & 2: blind in the light below it
+// upper half of the great arched windows: panel at the floor between, single light, fan. Origin at the spring line
 const float AR = .85f, ZS = 73.25f;                                     // radius and spring line of the arches
-void fan(World& w, const char* n, int kind) {
+void fan(World& w, const char* n, bool boarded) {
     Kit k[3]; for (int l = 0; l < 3; l++) {
         Kit& b = k[l]; const Mat F = M_SASH; const float r = AR, z0 = -2.2f, z1 = -1.15f; int S = l == 0 ? 16 : l == 1 ? 10 : 6; auto bx = [&](float x0, float x1, float a, float c, float y0, float y1, Mat m) { if (l == 2) b.quad({x0, y0, a}, {x1, y0, a}, {x1, y0, c}, {x0, y0, c}, m); else b.box({x0, y0, a}, {x1, y1, c}, m, 8); };
         b.tint = PAN; bx(-r, r, z0, z1, .06f, .12f, F); b.tint = {}; if (l < 2) { b.tint = {186, 188, 188}; bx(-r + .16f, r - .16f, z0 + .22f, z1 - .16f, .035f, .07f, F); }
         b.tint = WHT; bx(-r, r, z0, z0 + .09f, -.01f, .12f, F); bx(-r, r, z1 - .06f, z1 + .10f, -.02f, .12f, F); bx(-r, -r + .10f, z1, 0, -.03f, .12f, F); bx(r - .10f, r, z1, 0, -.03f, .12f, F); bx(-r, r, -.07f, .07f, -.03f, .12f, F);
         auto Q = [&](float t, float q, float y) { return vec3{std::cos(t) * q, y, std::sin(t) * q}; };
         for (int s = 0; s < S; s++) { float a = PI * s / S, c = PI * (s + 1) / S; b.quad(Q(c, r - .11f, -.03f), Q(a, r - .11f, -.03f), Q(a, r, -.03f), Q(c, r, -.03f), F); if (l < 2) b.quad(Q(a, r - .11f, -.03f), Q(c, r - .11f, -.03f), Q(c, r - .11f, .10f), Q(a, r - .11f, .10f), F); }
-        std::vector<vec3> lun; for (int s = 0; s <= S; s++) lun.push_back(Q(PI * s / S, r - .04f, .05f)); b.tint = kind & 1 ? CREAM : Tint{}; b.poly(lun, kind & 1 ? M_SASH : M_GLASS); b.tint = kind & 2 ? SKY : Tint{}; float y = l == 2 ? .02f : .06f; b.quad({-r + .09f, y, z1 + .09f}, {r - .09f, y, z1 + .09f}, {r - .09f, y, -.06f}, {-r + .09f, y, -.06f}, kind & 2 ? M_CARPAINT : M_GLASS); b.tint = {};
-        if (!(kind & 1) && l < 2) { b.tint = WHT; for (float t : {PI / 3, 2 * PI / 3}) { vec3 d{std::cos(t), 0, std::sin(t)}, e{d.z * .025f, 0, -d.x * .025f}, a = d * .02f, c = d * (r - .08f); a.y = c.y = .02f; b.quad(a + e, c + e, c - e, a - e, F); } b.tint = {}; }
+        std::vector<vec3> lun; for (int s = 0; s <= S; s++) lun.push_back(Q(PI * s / S, r - .04f, .05f)); b.tint = boarded ? CREAM : Tint{}; b.poly(lun, boarded ? M_SASH : M_GLASS); b.tint = {}; float y = l == 2 ? .02f : .06f; b.quad({-r + .09f, y, z1 + .09f}, {r - .09f, y, z1 + .09f}, {r - .09f, y, -.06f}, {-r + .09f, y, -.06f}, M_GLASS);
+        if (!boarded && l < 2) { b.tint = WHT; for (float t : {PI / 3, 2 * PI / 3}) { vec3 d{std::cos(t), 0, std::sin(t)}, e{d.z * .025f, 0, -d.x * .025f}, a = d * .02f, c = d * (r - .08f); a.y = c.y = .02f; b.quad(a + e, c + e, c - e, a - e, F); } b.tint = {}; }
         trueSize(b); for (auto& v : b.v) v.ex[1] = 0, v.ex[2] = 255, v.ex[3] = 0; }
     add(w, n, k, 3, 32, 100, 1e9f, 2.4f);
 }
 void parts(World& w) {
-    sash(w, "pu_sash", 0); sash(w, "pu_sash1", 1); sash(w, "pu_sash2", 2); sash(w, "pu_sash3", 2, UPL, PALE); fan(w, "pu_fan0", 0); fan(w, "pu_fan1", 1); fan(w, "pu_fan2", 2); fan(w, "pu_fan3", 3);
+    sash(w, "pu_sash"); fan(w, "pu_fan", false); fan(w, "pu_fanb", true);
     { Kit k[2]; for (int l = 0; l < 2; l++) { Kit& b = k[l];          // window cooler: pale case, dark louvred back; origin at the middle of its foot, y = 0 on the glass
           b.tint = {104, 106, 108}; b.box({-.33f, -.34f, 0}, {.33f, .08f, .42f}, M_SASH, 8 | 4); b.quad({-.33f, -.34f, 0}, {.33f, -.34f, 0}, {.33f, -.34f, .42f}, {-.33f, -.34f, .42f}, M_SASH); b.tint = {34, 35, 37}; b.quad({-.28f, -.345f, .05f}, {.28f, -.345f, .05f}, {.28f, -.345f, .37f}, {-.28f, -.345f, .37f}, M_PAINT); b.tint = {40, 41, 42}; b.quad({-.33f, .0f, -.003f}, {.33f, 0, -.003f}, {.33f, -.34f, -.003f}, {-.33f, -.34f, -.003f}, M_PAINT);
           if (!l) { b.tint = {74, 76, 78}; for (int q = 0; q < 7; q++) b.quad({-.28f, -.349f, .066f + q * .044f}, {.28f, -.349f, .066f + q * .044f}, {.28f, -.347f, .078f + q * .044f}, {-.28f, -.347f, .078f + q * .044f}, M_PAINT); }
@@ -64,9 +65,9 @@ void parts(World& w) {
 }
 
 // ---- walls ---------------------------------------------------------------------------
-// what stands in the windows of the south front, bay by bay: '#' cooler, '%' cooler over a drawn shade, '-' shades down, 'b' half down, 'd' dark, 'o' lower light open, '.' as it comes
+// what stands in the windows of the south front, bay by bay: '#' cooler in the upper light, 'b' blind, 'd' dark, 'c' boarded fan, '.' as it comes
 struct Look { const char *plaza, *row[5], *low, *fan, *attic; };
-const Look WEST{"dd--", {"--bb", "#%%#", ".b##", "bb.#", "-b-b"}, "b#.#", ".#.#", "bb%#"}, MAIN{"dd..ddddd", {"%-%dd...#", "%-##d.dd-", "%#%%%%#--", "%%%%%%%--", "-------b-"}, ".%%%%%-%-", "bcc######", "#%%%%%%%%"}, EAST{"---%", {"dd##", "%%%-", "--b-", "----", "-b--"}, "o--%", "####", "%%%-"};
+const Look WEST{"dd..", {"bbbb", "####", ".b##", "b..#", "...."}, "..#.", ".#.#", "..##"}, MAIN{"dd..ddddd", {"#b#dd...#", "#.##d.dd.", "#######..", "#######..", "........."}, ".#####.#.", ".cc######", "#########"}, EAST{"bbb#", {"dd##", "###.", "....", "....", "...."}, "d..#", "####", "###."};
 struct Side {
     World& w; MeshBuilder& b; Face f; std::vector<float> c, pier; const Look* look; Rng g; float zg; bool cl = true, cr = true;        // `cl`, `cr`: the wall ends at an outer corner; window centres; piers as pairs left, right; foot of the wall
     vec3 at(float x, float y, float z) const { return fp(f, x, y, z); }
@@ -75,15 +76,16 @@ struct Side {
     // wall band; `ledge` is the height of the moulding whose drips streak it, ch the course height of stone
     void wall(float x0, float x1, float z0, float z1, const std::vector<Opening>& op, float rev, Mat m, Tint t, float y, float ledge, float ch = 0) { in(t); size_t v0 = b.v.size(); b.wall(x0, x1, z0, z1, op, rev, m, y); streak(v0, ledge, ch); }
     void streak(size_t v0, float ledge, float ch) { for (size_t k = v0; k < b.v.size(); k++) { auto& v = b.v[k]; v.ex[0] = uint8_t(clampf((ledge - v.p.z) * (127 / 8.f), 0, 127)); if (ch > 0) { v.ex[3] = uint8_t(ch * 100); v.ex[1] = uint8_t(255 * (ZP / ch - std::floor(ZP / ch))); } } }
+    float seedOf(char k) { const float q = g.f(); return k == 'd' ? seedFor(g, 0) : k == 'b' ? seedFor(g, 1) : q < .08f ? seedFor(g, 2) : seedFor(g, q < .55f ? 0 : 1); }        // about one lit room in twelve, as in the film
     void window(float x, float z0, float z1, float hw, char k, bool lintel, bool sill) {
-        if (k == '.') { float q = g.f(); k = q < .10f ? '#' : q < .42f ? 'd' : q < .70f ? 'b' : '-'; } const bool cool = k == '#' || k == '%'; const char* n = k == '-' || k == '%' ? (z0 > ZM && z0 < ZT ? "pu_sash3" : "pu_sash2") : k == 'b' || k == '#' ? "pu_sash1" : "pu_sash"; const float zm = (z0 + z1) / 2;
-        w.put(n, at(x, .13f, zm), f.yaw, hw, (z1 - z0) / 2, WHT, 1, g.f()); if (cool) { box(x - hw + .10f, x + hw - .10f, .125f, .15f, z1 - .56f, z1 - .10f, M_SASH, CREAM, 8 | 1 | 2); w.put("pu_cooler", at(x, .13f, z1 - .54f), f.yaw); }
+        if (k == '.' && !look && g.f() < .10f) k = '#'; const bool cool = k == '#'; const float zm = (z0 + z1) / 2;
+        w.put("pu_sash", at(x, .13f, zm), f.yaw, hw, (z1 - z0) / 2, WHT, 1, seedOf(k)); if (cool) { box(x - hw + .10f, x + hw - .10f, .125f, .15f, z1 - .56f, z1 - .10f, M_SASH, CREAM, 8 | 1 | 2); w.put("pu_cooler", at(x, .13f, z1 - .54f), f.yaw); }
         if (lintel) box(x - hw - .16f, x + hw + .16f, -.035f, .06f, z1, z1 + .21f, L, WS); if (sill) { box(x - hw - .08f, x + hw + .08f, -.075f, .16f, z0 - .17f, z0, L, WS); }
     }
     void row(float x0, float x1, float z0, float z1, float sill, float h, float hw, const char* k, bool lintel, bool stoneSill, float ledge, Mat m = M_BRICK_HALL, Tint t = BK, float y = 0, float ch = 0) { std::vector<Opening> q; for (float x : c) if (x > x0 && x < x1) q.push_back({x, sill, sill + h, hw}); wall(x0, x1, z0, z1, q, .18f, m, t, y, ledge, ch); for (size_t i = 0; i < c.size(); i++) if (c[i] > x0 && c[i] < x1) window(c[i], sill, sill + h, hw, k ? k[i] : '.', lintel, stoneSill); }
     void arches(float x0, float x1) {
         std::vector<Opening> q; for (float x : c) q.push_back({x, ZA, ZS + AR, AR, true}); wall(x0, x1, ZA, ZT, q, .20f, B, BK, 0, ZT);
-        for (size_t i = 0; i < c.size(); i++) { const float x = c[i]; const char lo = look ? look->low[i] : '.', up = look ? look->fan[i] : g.f() < .4f ? '#' : '.'; window(x, ZA, 71.05f, AR, lo == 'o' ? 'd' : lo, false, false); const bool pale = look == &EAST || (look == &MAIN ? i > 2 && i != 5 : g.f() < .5f); w.put(std::string("pu_fan") + char('0' + (up == '#' || up == 'c' ? 1 : 0) + (pale ? 2 : 0)), at(x, .13f, ZS), f.yaw, AR, 1.5f, {}, 1, g.f()); if (up == '#') w.put("pu_cooler", at(x, .15f, ZS + .16f), f.yaw);
+        for (size_t i = 0; i < c.size(); i++) { const float x = c[i]; const char lo = look ? look->low[i] : '.', up = look ? look->fan[i] : g.f() < .4f ? '#' : '.'; window(x, ZA, 71.05f, AR, lo, false, false); w.put(up == '#' || up == 'c' ? "pu_fanb" : "pu_fan", at(x, .13f, ZS), f.yaw, AR, 1.5f, {}, 1, seedOf('.')); if (up == '#') w.put("pu_cooler", at(x, .15f, ZS + .16f), f.yaw);
             // a course of headers round the arch, stone imposts and key
             in({182, 150, 150}); const int S = 14; for (int s = 0; s < S; s++) { float a = PI * s / S, d = PI * (s + 1) / S; auto Q = [&](float t, float r) { return vec3{x + r * std::cos(t), -.012f, ZS + r * std::sin(t)}; }; b.quad(Q(d, AR), Q(a, AR), Q(a, AR + .22f), Q(d, AR + .22f), B); }
             for (float u : {-1.f, 1.f}) { box(x + u * (AR + .11f) - .16f, x + u * (AR + .11f) + .16f, -.07f, .05f, ZS - .10f, ZS + .10f, L, WS); box(x + u * (AR + .11f) - .18f, x + u * (AR + .11f) + .18f, -.09f, .05f, ZS + .06f, ZS + .12f, L, WS); }
@@ -144,10 +146,10 @@ void attic(World& w, Rng& g) {
     for (float y : {190.2f, 194.0f}) { b.tint = {196, 184, 162}; b.box({-58.5f, y, zr + .5f}, {-56.0f, y + 3.55f, 86.05f}, M_SASH, 0); b.tint = {70, 70, 68}; b.box({-58.55f, y + .25f, zr + .8f}, {-55.95f, y + 3.3f, 84.7f}, M_PAINT, 16 | 32 | 4 | 8); b.tint = {110, 108, 102}; for (float x : {-58.3f, -56.2f}) for (float q : {.2f, 3.3f}) b.box({x - .08f, y + q - .08f, zr}, {x + .08f, y + q + .08f, zr + .5f}, M_PAINT, 16 | 32); for (int k = 0; k < 4; k++) { vec3 c{-57.85f + 1.2f * (k % 2), y + .95f + 1.65f * (k / 2), 86.05f}; b.tint = {196, 184, 162}; b.lathe({{.56f, 0}, {.52f, .25f}, {.46f, .25f}, {.46f, .05f}}, 12, c, M_SASH); b.tint = {40, 40, 40}; b.lathe({{.46f, .08f}, {0, .08f}}, 12, c, M_PAINT); } }
     { const vec3 c{-57.2f, 185.5f, zr}; b.tint = {212, 212, 208}; b.lathe({{1.75f, 0}, {1.75f, 1.55f}, {1.82f, 1.56f}, {1.82f, 1.68f}}, 24, c, M_SASH); std::vector<vec2> q; for (int k = 0; k <= 8; k++) { float t = PI / 2 * k / 8; q.push_back({1.7f * std::cos(t), 1.68f + 1.67f * std::sin(t)}); } b.lathe(q, 24, c, M_SASH); }
     // the green dome: brick drum, flange with its shadow, ribbed copper shell, shutter over the slit
-    const vec3 c{-62.67f, 187.5f, 0}; const float R = 4.0f, zs = 86.6f; const Tint DG{198, 214, 240}, DD{168, 184, 204}; b.frame({0, 0, 0}); b.tint = {190, 160, 160}; { size_t v0 = b.v.size(); b.lathe({{3.95f, zr}, {3.95f, 86.45f}}, 40, c, B); for (size_t k = v0; k < b.v.size(); k++) b.v[k].ex[0] = uint8_t(clampf((86.5f - b.v[k].p.z) * 15.9f, 0, 127)); } b.tint = {92, 104, 98}; b.lathe({{3.95f, 86.42f}, {4.10f, 86.46f}}, 40, c, C); b.tint = DD; b.lathe({{4.10f, 86.46f}, {4.14f, 86.50f}, {4.14f, 86.76f}, {4.04f, 86.82f}, {4.0f, 86.82f}}, 40, c, C);
+    const vec3 c{-62.67f, 187.5f, 0}; const float R = 4.0f, zs = 86.6f; const Tint DG{154, 168, 186}, DD{132, 146, 160}; b.frame({0, 0, 0}); b.tint = {190, 160, 160}; { size_t v0 = b.v.size(); b.lathe({{3.95f, zr}, {3.95f, 86.45f}}, 40, c, B); for (size_t k = v0; k < b.v.size(); k++) b.v[k].ex[0] = uint8_t(clampf((86.5f - b.v[k].p.z) * 15.9f, 0, 127)); } b.tint = {92, 104, 98}; b.lathe({{3.95f, 86.42f}, {4.10f, 86.46f}}, 40, c, C); b.tint = DD; b.lathe({{4.10f, 86.46f}, {4.14f, 86.50f}, {4.14f, 86.76f}, {4.04f, 86.82f}, {4.0f, 86.82f}}, 40, c, C);
     std::vector<vec2> q; for (int k = 0; k <= 14; k++) { float t = PI / 2 * k / 14; q.push_back({R * std::cos(t), zs + .2f + (R - .2f) * std::sin(t)}); } b.tint = DG; b.lathe(q, 48, c, C);
     auto D = [&](float az, float el, float r) { return vec3{c.x + r * std::cos(el) * std::cos(az), c.y + r * std::cos(el) * std::sin(az), zs + .2f + (r - .2f) * std::sin(el)}; }; b.tint = DD; for (int k = 0; k < 28; k++) { float a = 2 * PI * k / 28, h = .02f / R; for (int e = 0; e < 7; e++) { float t0 = 1.35f * e / 7, t1 = 1.35f * (e + 1) / 7, w0 = h / std::cos(t0), w1 = h / std::cos(t1); vec3 p0 = D(a - w0, t0, R), p1 = D(a + w0, t0, R), p2 = D(a + w1, t1, R), p3 = D(a - w1, t1, R), m0 = D(a, t0, R + .05f), m1 = D(a, t1, R + .05f); b.quad(p0, m0, m1, p3, C); b.quad(m0, p1, p2, m1, C); } }
-    { const float hw = .68f; b.tint = {206, 222, 246}; const int n = 12; auto Z = [&](float t, float x, float r) { return vec3{c.x + x, c.y - r * std::cos(t), zs + .2f + (r - .2f) * std::sin(t)}; }; for (int k = 0; k < n; k++) { float t0 = .06f + 1.95f * k / n, t1 = .06f + 1.95f * (k + 1) / n; b.quad(Z(t0, -hw, R + .14f), Z(t0, hw, R + .14f), Z(t1, hw, R + .14f), Z(t1, -hw, R + .14f), C); for (float u : {-1.f, 1.f}) { float x = u * hw, y = u * (hw + .07f); vec3 a0 = Z(t0, x, R + .3f), a1 = Z(t1, x, R + .3f), b0 = Z(t0, y, R + .3f), b1 = Z(t1, y, R + .3f), d0 = Z(t0, y, R - .1f), d1 = Z(t1, y, R - .1f), e0 = Z(t0, x, R + .1f), e1 = Z(t1, x, R + .1f); if (u > 0) { b.quad(a0, b0, b1, a1, C); b.quad(b0, d0, d1, b1, C); b.quad(e0, a0, a1, e1, C); } else { b.quad(b0, a0, a1, b1, C); b.quad(d0, b0, b1, d1, C); b.quad(a0, e0, e1, a1, C); } } } }
+    { const float hw = .68f; b.tint = {162, 176, 194}; const int n = 12; auto Z = [&](float t, float x, float r) { return vec3{c.x + x, c.y - r * std::cos(t), zs + .2f + (r - .2f) * std::sin(t)}; }; for (int k = 0; k < n; k++) { float t0 = .06f + 1.95f * k / n, t1 = .06f + 1.95f * (k + 1) / n; b.quad(Z(t0, -hw, R + .14f), Z(t0, hw, R + .14f), Z(t1, hw, R + .14f), Z(t1, -hw, R + .14f), C); for (float u : {-1.f, 1.f}) { float x = u * hw, y = u * (hw + .07f); vec3 a0 = Z(t0, x, R + .3f), a1 = Z(t1, x, R + .3f), b0 = Z(t0, y, R + .3f), b1 = Z(t1, y, R + .3f), d0 = Z(t0, y, R - .1f), d1 = Z(t1, y, R - .1f), e0 = Z(t0, x, R + .1f), e1 = Z(t1, x, R + .1f); if (u > 0) { b.quad(a0, b0, b1, a1, C); b.quad(b0, d0, d1, b1, C); b.quad(e0, a0, a1, e1, C); } else { b.quad(b0, a0, a1, b1, C); b.quad(d0, b0, b1, d1, C); b.quad(a0, e0, e1, a1, C); } } } }
     b.tint = {};
 }
 
