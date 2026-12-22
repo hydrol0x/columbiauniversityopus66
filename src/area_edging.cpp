@@ -136,7 +136,7 @@ struct Work {
     }
     std::unordered_map<int, int> flush; int flushOf(int id) const { auto it = flush.find(id); return it == flush.end() ? 0 : it->second; } std::unordered_map<int, std::string> swapName; std::string swapTo(int id) const { auto it = swapName.find(id); return it == swapName.end() ? std::string() : it->second; }
 };
-const Tint PALE{212, 210, 204}, KERBT{234, 226, 212}, BEDT{212, 218, 216}, WALKW{180, 164, 154};      // strips; kerbs of the walks; WALKW: browner on the Broadway half of College Walk (tour 34); the weathered low kerbs of beds and lawns
+const Tint PALE{212, 210, 204}, KERBT{225, 218, 205}, BEDT{212, 218, 216}, WALKW{180, 164, 154};      // strips; kerbs of the walks; WALKW: browner on the Broadway half of College Walk (tour 34); the weathered low kerbs of beds and lawns
 }
 void edgingGround(World& w) {
     double t0 = nowSeconds(); size_t i0 = w.st.i.size(); w.st.frame({0, 0, 0}); Work W(w); auto pt = [](const Json& q) { return vec2{q[0].f(), q[1].f()}; };
