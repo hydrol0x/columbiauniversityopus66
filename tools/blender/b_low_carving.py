@@ -32,7 +32,7 @@ def acanthus(b, n, prof, wid, ph, nu, wave, c=(110, 168, 150)):
     """big leaves whose edges are lobed: prof [(r,z)] root to tip, resampled along a smooth curve"""
     pr = spline(np.asarray(prof, float), wave[0]); t = np.linspace(0, 1, len(pr)); w = np.interp(t, np.linspace(0, 1, len(wid)), wid) * (1 - wave[1] * (.5 + .5 * np.cos(t * wave[2] * 2 * PI))); w[-1] = .02; leafring(b, n, pr, w, ph, .012, .022, .014, nu)
 def candelabrum(l):
-    s = (40, 22, 12)[l]; vg = mat("VERDIGRIS", (206, 200, 200)); md = mat("VERDIGRIS", (160, 166, 160)); dk = mat("VERDIGRIS", (84, 90, 88)); b = Build(); b.mat(vg); nu = (5, 3, 3)[l]
+    s = (40, 22, 12)[l]; vg = mat("VERDIGRIS", (206, 200, 200)); md = mat("VERDIGRIS", (200, 196, 194)); dk = mat("VERDIGRIS", (112, 104, 100)); lt = mat("VERDIGRIS", (252, 244, 244)); b = Build(); b.mat(vg); nu = (5, 3, 3)[l]
     # pedestal: leafy foot, battered die, cove and carved cap; half width of the die .465 at the foot, .38 under the cap
     H = .465; foot = [(.135, 0), (.135, .045), (.115, .055), (.12, .075), (.10, .115), (.055, .150), (.03, .158), (.03, .172), (.0, .18)] if l < 2 else [(.135, 0), (.135, .05), (.0, .18)]
     b.rect(foot, H, H, top=False); b.rect([(.0, .18), (-.085, .86)], H, H, top=False); b.rect([(-.085, .86), (-.075, .868), (-.075, .885), (-.055, .892), (-.045, .93), (-.005, .965), (.0, .975), (.0, .985)] if l < 2 else [(-.085, .86), (0, .985)], H, H, top=False); b.rect([(.0, .985), (.012, .99), (.012, 1.0), (-.002, 1.005), (-.002, 1.10), (.022, 1.108), (.028, 1.13), (.0, 1.145), (-.16, 1.15)] if l < 2 else [(0, .985), (0, 1.10), (.025, 1.13), (-.16, 1.15)], H, H)
@@ -62,7 +62,7 @@ def candelabrum(l):
     b.mat(dk); b.lathe([(.16, 1.90), (.13, 1.99), (.125, 2.05), (.16, 2.10), (.25, 2.155), (.345, 2.185)][c], s); b.mat(vg); b.lathe([(.345, 2.185), (.372, 2.19), (.380, 2.205), (.374, 2.225), (.345, 2.245), (.26, 2.25), (.20, 2.255)][c] if l < 2 else [(.345, 2.185), (.38, 2.205), (.345, 2.245), (.2, 2.255)], s)       # first collar
     b.mat(dk); b.lathe([(.20, 2.25), (.175, 2.29), (.18, 2.36), (.215, 2.44), (.28, 2.52), (.37, 2.565)][c], s); b.mat(vg); b.lathe([(.37, 2.565), (.405, 2.57), (.418, 2.59), (.410, 2.615), (.375, 2.64), (.32, 2.645)] if l < 2 else [(.37, 2.565), (.418, 2.59), (.375, 2.64), (.32, 2.645)], s)      # second collar
     # dish: thirty-six gadroons under a rolled rim
-    ng = 36; g = [(.31, 2.645), (.375, 2.665), (.45, 2.71), (.505, 2.765), (.525, 2.80)]; b.mat(mat("VERDIGRIS", (104, 112, 108))); b.lathe(g if l < 2 else g[::2], (ng * 6, ng * 2, 14)[l], mod=(lambda a, r, z: r * (1 - .10 * (1 - np.sqrt(np.abs(np.cos(a * ng / 2)) + .02)) * smooth((z - 2.645) / .03))) if l == 0 else (lambda a, r, z: r * (1 - .05 * (np.cos(a * ng) < 0) * (z > 2.65))) if l == 1 else None)
+    ng = 36; g = [(.31, 2.645), (.375, 2.665), (.45, 2.71), (.505, 2.765), (.525, 2.80)]; b.mat(mat("VERDIGRIS", (156, 100, 86))); b.lathe(g if l < 2 else g[::2], (ng * 6, ng * 2, 14)[l], mod=(lambda a, r, z: r * (1 - .10 * (1 - np.sqrt(np.abs(np.cos(a * ng / 2)) + .02)) * smooth((z - 2.645) / .03))) if l == 0 else (lambda a, r, z: r * (1 - .05 * (np.cos(a * ng) < 0) * (z > 2.65))) if l == 1 else None)
     b.mat(vg); b.lathe([(.50, 2.80), (.535, 2.802), (.560, 2.815), (.568, 2.835), (.560, 2.855), (.535, 2.862), (.50, 2.85), (.42, 2.835), (.0, 2.83)] if l < 2 else [(.50, 2.80), (.565, 2.825), (.535, 2.862), (.0, 2.83)], s)
     if l < 2:
         b.mat(vg); f = lambda n: (n, max(6, n * 2 // 3))[l]
@@ -71,7 +71,7 @@ def candelabrum(l):
                 for i in range(n): a = 2 * PI * i / n; b.ball((r * math.cos(a), r * math.sin(a), z), (.016, .016, .021), 5, 3)
         leafring(b, f(14), [(.24, 1.248), (.29, 1.222), (.335, 1.18), (.352, 1.155)], [.05, .10, .10, .02], 0, .008, .012, .010, nu if l else 5)                 # leaves lying on the dome
         b.mat(md); acanthus(b, 12, [(.185, 1.31), (.205, 1.40), (.250, 1.49), (.305, 1.535), (.335, 1.520), (.330, 1.495)], [.075, .10, .115, .09, .05, .015], 0, (5, 3)[l], ((3, 1)[l], 0, 0)); acanthus(b, 12, [(.180, 1.31), (.195, 1.41), (.222, 1.50), (.268, 1.555), (.29, 1.55)], [.07, .09, .09, .06, .015], .5, (5, 3)[l], ((3, 1)[l], 0, 0))        # calyx
-        big = [(.15, 1.80), (.24, 1.868), (.36, 1.875), (.445, 1.80), (.470, 1.69), (.440, 1.585), (.385, 1.535), (.345, 1.545)]; b.mat(vg); acanthus(b, 8, big, [.10, .15, .19, .20, .19, .16, .11, .03], .5, nu, ((4, 2)[l], .10 * (l == 0), 6))      # the great drooping leaves ...
+        big = [(.15, 1.80), (.24, 1.868), (.36, 1.875), (.445, 1.80), (.470, 1.69), (.440, 1.585), (.385, 1.535), (.345, 1.545)]; b.mat(lt); acanthus(b, 8, big, [.10, .15, .19, .20, .19, .16, .11, .03], .5, nu, ((4, 2)[l], .10 * (l == 0), 6))      # the great drooping leaves ...
         pr = spline(A(big), 4); dr = np.gradient(pr, axis=0); dr /= np.linalg.norm(dr, axis=1, keepdims=True)
         for i in range(8):                                                                                                                                 # ... with leaflets fanning out on both sides
             a = 2 * PI * (i + .5) / 8; o = V(math.cos(a), math.sin(a), 0); sd = V(-o[1], o[0], 0)
@@ -86,11 +86,12 @@ def candelabrum(l):
         b.mat(dk); leafring(b, 8, [(.13, 2.04), (.18, 2.11), (.27, 2.165), (.33, 2.165), (.355, 2.13)], [.05, .10, .13, .09, .02], 0, .008, .01, .010, 3); leafring(b, 8, [(.18, 2.33), (.215, 2.44), (.285, 2.525), (.36, 2.555), (.395, 2.52)], [.05, .10, .13, .10, .02], .5, .008, .01, .010, 3)
     else: b.lathe([(.2, 1.35), (.32, 1.53), (.2, 1.52)], s); b.lathe([(.36, 1.54), (.46, 1.70), (.36, 1.86), (.16, 1.83)], s); b.lathe([(.13, 1.9), (.25, 1.99), (.14, 2.0)], s)
     # seven opal globes, six round the dish and a larger one raised in the middle
-    k = .80                                                                                                                                                # measured in December 2021: a fifth slimmer than it looks from below
-    for q in range(len(b.P)): b.P[q] = b.P[q] * [k, k, 1]
+    # measured in December 2021 (216 s): the pedestal is as wide as the bulb of leaves, the dish a fifth wider
+    wide = lambda z: np.interp(z, [1.15, 1.25, 2.62, 2.75], [.69, .80, .80, .92]); k = .69
+    for q in range(len(b.P)): P = np.asarray(b.P[q], float); b.P[q] = P * np.stack([wide(P[..., 2]), wide(P[..., 2]), np.ones_like(P[..., 2])], -1)
     for q in out: q.data.transform(mathutils.Matrix.Diagonal((k, k, 1, 1))) if q.data.users == 1 or not q.data.get("slim") else None; q.data["slim"] = 1; q.location.x *= k; q.location.y *= k
     for i in range(7):
-        a = PI / 6 + i * PI / 3; x, y, z, r = (.325 * math.cos(a), .325 * math.sin(a), 2.975, .100) if i < 6 else (0, 0, 3.165, .136); b.mat(dk)
+        a = PI / 6 + i * PI / 3; x, y, z, r = (.365 * math.cos(a), .365 * math.sin(a), 2.975, .104) if i < 6 else (0, 0, 3.165, .136); b.mat(dk)
         if l < 2: b.lathe([(r * .8, 2.835), (r * .5, 2.85), (r * .42, z - r * 1.10), (r * .66, z - r * .98), (r * .72, z - r * .84), (r * .62, z - r * .76)], (12, 7)[l], (x, y, 0))
         b.mat(mat("GLOBE")); b.ball((x, y, z), r, (20, 11, 7)[l], (12, 6, 4)[l], -.86 if l < 2 else -1)
     return out + [b.obj("cand", 45)]
