@@ -231,7 +231,7 @@ if __name__ == "__main__":
     if part == "all":                                  # brown-black bronze with depth: bare metal on knees, breast and book, faint green runs, dull black folds
         import b_statues as bs
         def bronze(P, N, A):
-            up = N[:, 2]; n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); fine = bs.fbm(P, (90, 90, 14), 2, 3); c = bs.mix(bs.rgb(62, 84, 142), bs.rgb(92, 116, 172), (n - .32) * 2.4); c = bs.mix(c, bs.rgb(70, 124, 142), np.clip((v - .54) * 5, 0, .55) * (A > .35)); c = bs.mix(c, bs.rgb(150, 158, 188), np.clip(A * 1.5 - .95, 0, .5) * np.clip(-N[:, 1] * .7 + up * .8, 0, 1)); c = bs.mix(c, bs.rgb(112, 160, 164), np.clip(up - .72, 0, .28) * 1.6 * (n > .5)); return bs.mix(c * (.88 + .24 * fine[:, None]), bs.rgb(34, 42, 66), np.clip(1.02 - A * 1.55, 0, .85))
+            up = N[:, 2]; n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); fine = bs.fbm(P, (90, 90, 14), 2, 3); c = bs.mix(bs.rgb(62, 84, 142), bs.rgb(92, 116, 172), (n - .32) * 2.4); c = bs.mix(c, bs.rgb(70, 124, 142), np.clip((v - .54) * 5, 0, .55) * (A > .35)); c = bs.mix(c, bs.rgb(150, 158, 188), np.clip(A * 1.5 - .95, 0, .5) * np.clip(-N[:, 1] * .7 + up * .8, 0, 1)); c = bs.mix(c, bs.rgb(112, 160, 164), np.clip(up - .72, 0, .28) * 1.6 * (n > .5)); return np.clip(bs.mix(c * (.88 + .24 * fine[:, None]), bs.rgb(34, 42, 66), np.clip(.95 - A * 1.55, 0, .75)) * 1.32, 0, 1)
         bs.MARK.clear(); bs.MARK[DARK] = bronze; bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9)
     else: print("INFO tris", [sum(len(o.data.polygons) for o in l) for l in L_])
     if shot:

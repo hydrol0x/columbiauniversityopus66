@@ -159,16 +159,17 @@ def patina(P, N, A, dark=1., green=0.):
     """weathered bronze: grey-green where rain washes, brown-black in hollows and under ledges, rubbed ridges, streaks down steep faces"""
     up = N[:, 2]; h1 = hollow(P, .014); h2 = hollow(P, .040); n = fbm(P, 5.5, 3); v = fbm(P, (34, 34, 4.5), 2, 5); c = mix(rgb(84, 104, 108), rgb(116, 126, 112), (n - .30) * 2.6); c = mix(c, rgb(120, 116, 80), (fbm(P, 3.2, 3, 9) - .52) * 4.5); c = mix(c, rgb(88, 124, 112), green)
     c = mix(c, rgb(42, 46, 46), np.clip((v - .50) * 5, 0, .8) * (1 - np.abs(up)) * dark); c = mix(c, rgb(134, 142, 128), np.clip(up * 1.2 - .35, 0, .55) * (.5 + v)); c = mix(c, rgb(150, 156, 142), np.clip(-h1 * .7, 0, .4)); c = mix(c, rgb(26, 28, 28), np.clip(h1 * 1.2 + h2 * .8, 0, .85)); c = mix(c, rgb(38, 40, 39), np.clip(-up * 1.1 - .25, 0, .8)); return mix(c, rgb(24, 25, 25), np.clip(1.05 - A * 1.35, 0, .85))
+def lift_(c): return np.clip(c, 0, 1) ** .72 * np.array([.86, .895, .875])[None]            # the film shows more in the shadows than the first castings did: 434 to 446 s
 def lion_colour(P, N, A):
     c = patina(P, N, A); m = on_mane(P); up = N[:, 2]; h1 = hollow(P, .012); h2 = hollow(P, .030); k = fbm(P, 9, 3, 3); q = mix(rgb(44, 43, 38), rgb(108, 104, 80), np.clip(-h1 * 1.7 - h2 * .5 + up * .35 + (k - .5) * 1.1 + .22, 0, 1)); q = mix(q, rgb(18, 19, 20), np.clip(h1 * 1.6 + h2 * 1.2, 0, .95)); q = mix(q, rgb(22, 23, 24), np.clip(-up * 1.3 + (1.0 - P[:, 2] + 1.25) * .9 - .15, 0, .85) * (P[:, 1] < -.7)); q = mix(q, rgb(20, 21, 22), np.clip(1.15 - A * 1.6, 0, .85)); c = mix(c, q, m)
     z = P[:, 2] - DZ; x = np.abs(P[:, 0] + .075); face = (P[:, 1] < -1.0) & (z > 2.02); f = face * (1 - m); g = mix(rgb(112, 124, 110), rgb(124, 116, 78), (k - .40) * 2.4); g = mix(g, rgb(30, 33, 33), np.clip(h1 * 1.5 + h2 * .9 - up * .35 * (up < 0), 0, .9)); g = mix(g, rgb(24, 25, 26), np.clip(1.05 - A * 1.35, 0, .9)); g = mix(g, rgb(58, 60, 58), ((z < 2.20) * .75)); c = mix(c, g, f)
-    nose = (P[:, 1] < -1.345) & (z > 2.27) & (z < 2.35) & (x < .07); c = mix(c, rgb(62, 60, 50), nose * .75); mouth = (P[:, 1] < -1.10) & (z > 2.095) & (z < 2.225) & (x < .10) & (A < .62); return mix(c, rgb(16, 17, 18), mouth * .85)
+    nose = (P[:, 1] < -1.345) & (z > 2.27) & (z < 2.35) & (x < .07); c = mix(c, rgb(62, 60, 50), nose * .75); mouth = (P[:, 1] < -1.10) & (z > 2.095) & (z < 2.225) & (x < .10) & (A < .62); return lift_(mix(c, rgb(16, 17, 18), mouth * .85))
 def plinth_colour(P, N, A):
-    up = N[:, 2]; n = fbm(P, 4, 3, 2); v = fbm(P, (26, 26, 3), 2, 8); c = mix(rgb(96, 118, 84), rgb(138, 144, 96), (n - .3) * 2.2); c = mix(c, rgb(66, 70, 50), np.clip((v - .52) * 5, 0, .8)); t = mix(rgb(84, 112, 108), rgb(118, 134, 120), (fbm(P, 9, 3, 4) - .3) * 2.2); c = mix(c, t, np.clip(up * 2 - .6, 0, 1)); c = mix(c, rgb(40, 44, 40), np.clip(hollow(P, .012) * 1.4, 0, .7)); return mix(c, rgb(30, 33, 32), np.clip(1.0 - A * 1.4, 0, .8))
+    up = N[:, 2]; n = fbm(P, 4, 3, 2); v = fbm(P, (26, 26, 3), 2, 8); c = mix(rgb(96, 118, 84), rgb(138, 144, 96), (n - .3) * 2.2); c = mix(c, rgb(66, 70, 50), np.clip((v - .52) * 5, 0, .8)); t = mix(rgb(84, 112, 108), rgb(118, 134, 120), (fbm(P, 9, 3, 4) - .3) * 2.2); c = mix(c, t, np.clip(up * 2 - .6, 0, 1)); c = mix(c, rgb(40, 44, 40), np.clip(hollow(P, .012) * 1.4, 0, .7)); return lift_(mix(c, rgb(30, 33, 32), np.clip(1.0 - A * 1.4, 0, .8)))
 def pedestal(lod):
     """pink-grey granite, half sizes .475 x 1.44, on a low rounded base, under a heavy round-nosed cap; panels a shade darker than their dressed margins"""
-    b = Build(); hx, hy, y0 = .475, 1.44, .02; st = mat("PINKGRANITE", (206, 196, 194)); dk = mat("PINKGRANITE", (182, 170, 168)); seg = (9, 5, 3)[lod]
-    b.mat(st).rect([(.085, -.35), (.085, .042), (.078, .054), (.062, .060), (0, .062)], hx, hy, (0, y0, 0), top=False); m = .055; z0, z1 = .062, .985
+    b = Build(); hx, hy, y0 = .475, 1.44, .02; st = mat("PINKGRANITE", (244, 230, 226)); dk = mat("PINKGRANITE", (232, 214, 212)); seg = (9, 5, 3)[lod]
+    b.mat(st).rect([(.085, -.35), (.085, .108), (.078, .120), (.062, .126), (0, .128)], hx, hy, (0, y0, 0), top=False); m = .055; z0, z1 = .128, .985            # the paving of the model lies 6.5 cm over the one measured, the step at the foot is kept clear of it
     for c, u, w in (((0, y0 - hy), (1, 0), hx), ((0, y0 + hy), (-1, 0), hx), ((hx, y0), (0, 1), hy), ((-hx, y0), (0, -1), hy)):
         q = lambda a, z: (c[0] + u[0] * a, c[1] + u[1] * a, z); X = [-w, -w + m, w - m, w]; Z = [z0, z0 + .02, z1 - m, z1]
         for i in range(3):
@@ -176,7 +177,7 @@ def pedestal(lod):
     a = np.linspace(-PI / 2, PI / 2, seg); b.mat(st).rect([(0, .985), (.012, .990), (.013, 1.022), (.026, 1.034)] + [(.026 + .064 * math.cos(t), 1.105 + .071 * math.sin(t)) for t in a] + [(-.030, 1.190)], hx, hy, (0, y0, 0)); o = [b.obj("ped", 40)]
     # plaque on the long north side with raised letters, a small second plate under it
     if lod < 2:
-        g = Build(); g.at(rot((0, 0, 1), 90), (hx, .038, 0)); pl = mark("SASH", 3, lambda P, N, A: mix(mix(rgb(104, 132, 100), rgb(136, 152, 116), (fbm(P, 14, 3, 6) - .3) * 2.2), rgb(40, 50, 40), np.clip(1 - A, 0, .5))); fr = mat("SASH", (70, 86, 66)); ink = mat("SASH", (44, 52, 42)); g.mat(pl).box((-.231, -.012, .597), (.231, .002, .885), "b"); g.mat(fr)
+        g = Build(); g.at(rot((0, 0, 1), 90), (hx, .038, 0)); pl = mark("SASH", 3, lambda P, N, A: mix(mix(rgb(152, 184, 146), rgb(182, 200, 160), (fbm(P, 14, 3, 6) - .3) * 2.2), rgb(40, 50, 40), np.clip(1 - A, 0, .5))); fr = mat("SASH", (70, 86, 66)); ink = mat("SASH", (44, 52, 42)); g.mat(pl).box((-.231, -.012, .597), (.231, .002, .885), "b"); g.mat(fr)
         for lo, hi in (((-.231, -.016, .597), (.231, -.010, .602)), ((-.231, -.016, .880), (.231, -.010, .885)), ((-.231, -.016, .602), (-.226, -.010, .880)), ((.226, -.016, .602), (.231, -.010, .880))): g.box(lo, hi, "b")
         g.mat(mat("SASH", (92, 92, 76))).box((-.083, -.008, .455), (.083, .002, .54), "b")
         if lod == 0:
@@ -209,7 +210,7 @@ def loft(G, z, c, r, k, lo=None, hi=None, mod=None, cut=False, power=2.):
     G.apply(lo, hi, k, fn, cut)
 def bronze_dark(P, N, A):
     """waxed dark brown bronze: handled ridges rubbed golden, hollows nearly black, faint green where water stands"""
-    up = N[:, 2]; h1 = hollow(P, .03); h2 = hollow(P, .08); n = fbm(P, 2.6, 4); v = fbm(P, (22, 22, 2.6), 2, 5); c = mix(rgb(104, 84, 66), rgb(168, 138, 104), (n - .32) * 2.2); c = mix(c, rgb(214, 178, 130), np.clip(-h1 * 1.0 - h2 * .6 - .05, 0, .55)); c = mix(c, rgb(60, 52, 46), np.clip((v - .52) * 5, 0, .55) * (1 - np.abs(up))); c = mix(c, rgb(128, 140, 118), np.clip(up - .55, 0, .4) * (n > .55)); return mix(c, rgb(44, 38, 34), np.clip(1.0 - A * 1.25 + h1 * .6, 0, .85))
+    up = N[:, 2]; h1 = hollow(P, .03); h2 = hollow(P, .08); n = fbm(P, 2.6, 4); v = fbm(P, (22, 22, 2.6), 2, 5); c = mix(rgb(68, 59, 50), rgb(108, 92, 74), (n - .32) * 2.2); c = mix(c, rgb(142, 120, 92), np.clip(-h1 * 1.0 - h2 * .6 - .05, 0, .55)); c = mix(c, rgb(60, 52, 46), np.clip((v - .52) * 5, 0, .55) * (1 - np.abs(up))); c = mix(c, rgb(128, 140, 118), np.clip(up - .55, 0, .4) * (n > .55)); return mix(c, rgb(44, 38, 34), np.clip(1.0 - A * 1.25 + h1 * .6, 0, .85))
 def reclining_figure(shot=None):
     """seen from the south: pointed neck and shoulder horn at the west end, saddle, one great leg on the ground, hip and knees at the east end. 3.4 m long, 2.25 m high"""
     reset(); GRIDS.clear(); MARK.clear(); G = Vol((-1.95, -1.15, .06), (1.95, 1.15, 2.42), .021); k = .16
@@ -230,7 +231,7 @@ def reclining_figure(shot=None):
 
 # ---- Constantin Meunier, Le Marteleur (1886) ------------------------------------------------------------------------------------------------------
 def marteleur_colour(P, N, A):
-    c = patina(P, N, A, .8, .25); n = fbm(P, 7, 3, 4); c = mix(c, rgb(58, 62, 62), .30 + .35 * n); up = N[:, 2]; c = mix(c, rgb(92, 128, 112), np.clip(up * .9 - .25 + (n - .5), 0, .6)); return c
+    c = patina(P, N, A, .8, .25); n = fbm(P, 7, 3, 4); c = mix(c, rgb(58, 62, 62), .30 + .35 * n); up = N[:, 2]; c = mix(c, rgb(92, 122, 110), np.clip(up * .9 - .35 + (n - .5), 0, .45)); return c * .46
 def marteleur(shot=None):
     """the hammerman at rest: cap with a broad brim, head bent to his left, left hand on the hip, the right on the long tongs, leather apron to the shins. 1.95 m on a rough tan stone block"""
     reset(); GRIDS.clear(); MARK.clear(); Z0 = 1.36; G = Vol((-.60, -.55, Z0 - .02), (.62, .50, Z0 + 2.06), .0125); G.local(np.eye(3), (0, 0, Z0)); k = .03
@@ -258,7 +259,7 @@ def marteleur(shot=None):
     G.tube([(.225, .04, 1.480), (.330, .085, 1.36), (.405, .115, 1.225)], [.082, .076, .066], .04, sp=3); G.tube([(.405, .115, 1.235), (.355, .075, 1.140), (.268, .010, 1.070)], [.060, .050, .037], .02, sp=3); G.tube([(.412, .118, 1.250), (.390, .105, 1.200)], [.074, .070], .015); G.ell((.222, -.030, 1.045), (.052, .046, .034), .02, rot((0, 0, 1), 30))
     for i in range(4): G.tube([(.215 - .004 * i, -.055, 1.065 - .018 * i), (.170, -.110 + .006 * i, 1.050 - .020 * i), (.130, -.130 + .010 * i, 1.035 - .020 * i)], [.013, .012, .009], .008, sp=3)
     G.world(); G.rough(.0022, 26, 2); G.f = redist(G.f, G.h); GRIDS.append(G); a = mark("SASH", 1, marteleur_colour); L = G.mesh("man", a, [21000, 5600, 1400]); lods = []
-    stone = mark("LIMESTONE", 2, lambda P, N, A: mix(mix(rgb(196, 176, 132), rgb(150, 126, 84), (fbm(P, 4, 4, 1) - .36) * 2.8), rgb(226, 214, 188), np.clip((.24 - P[:, 2]) * 9, 0, 1))); brz = mat("SASH", (46, 48, 46))
+    stone = mark("LIMESTONE", 2, lambda P, N, A: mix(mix(rgb(208, 198, 176), rgb(168, 154, 128), (fbm(P, 4, 4, 1) - .36) * 2.8), rgb(226, 214, 188), np.clip((.24 - P[:, 2]) * 9, 0, 1))); brz = mat("SASH", (46, 48, 46))
     for i in range(3):
         b = Build(); b.mat(stone); n = (14, 5, 1)[i]; b.rect([(.17, -.35), (.17, .085), (.155, .10), (.045, .185), (.04, .20)], .42, .42, top=False)
         if n > 1:                                                                                          # quarry-faced block, tapering
@@ -272,15 +273,48 @@ def marteleur(shot=None):
         else: b.rect([(.035, .20), (-.015, 1.27)], .42, .42)
         b.mat(brz).rect([(0, 1.27), (0, 1.355), (-.012, 1.366)], .385, .365, (0, -.02, 0)); lods.append([L[i], b.obj("block", 50)])
     ship2("marteleur", lods, (16, 45, 170), collide=True); return lods[0]
-# ---- Henry Moore, Three Way Piece: Points (form in statues.py) -----------------------------------------------------------------------------------
+# ---- Henry Moore, Three Way Piece: Points, Revson Plaza ----------------------------------------------------------------------------------------------
+# x runs to the right and y away from the walker at 1148 s; outline read off that frame and scaled by the camera's distance: 2.2 m across, 2.1 m high, drum 2.23 x .87 m
 def points_colour(P, N, A):
-    """bright verdigris on everything the rain reaches, nearly black bronze under the overhangs, the edge between them as sharp as in the film at 1149 s"""
-    up = N[:, 2]; n = fbm(P, 2.2, 4); v = fbm(P, (16, 16, 1.6), 2, 3); t = np.clip((up + .55 * (n - .5) + .05) / .42, 0, 1) * np.clip((P[:, 2] - 1.15) / .9 + .35, 0, 1); g = mix(rgb(112, 176, 168), rgb(150, 214, 200), (n - .3) * 2.2); d = mix(rgb(66, 58, 56), rgb(92, 76, 66), (n - .3) * 2.); d = mix(d, rgb(96, 142, 134), np.clip((v - .58) * 5, 0, .45) * np.clip(up + .75, 0, 1)); return mix(d, g, t)
+    """bright verdigris on everything the rain reaches, nearly black bronze under the overhangs"""
+    up = N[:, 2]; n = fbm(P, 2.2, 4); v = fbm(P, (16, 16, 1.6), 2, 3); t = np.clip((up + .5 * (n - .5) - .02) / .40, 0, 1); g = mix(rgb(78, 128, 122), rgb(104, 156, 146), (n - .3) * 2.2); d = mix(rgb(54, 52, 54), rgb(78, 68, 64), (n - .3) * 2.); d = mix(d, rgb(66, 100, 98), np.clip((v - .56) * 5, 0, .45) * np.clip(up + .8, 0, 1)); return mix(d, g, t)
+def points_volume(h=.0145):
+    lo, hi = (-1.34, -1.05, .78), (1.36, 1.12, 3.06); G = Vol(lo, hi, h); t = G.tube
+    t([(-.22, .20, 2.30), (-.46, .06, 1.62), (-.46, .02, 1.25), (-.40, -.02, .95), (-.39, -.02, .84)], [.40, .38, .33, .18, .10], .10, sp=4); t([(.36, .12, 2.12), (.50, .04, 1.62), (.54, .0, 1.16), (.53, -.02, .84)], [.56, .50, .26, .09], .12, sp=4); t([(.0, .25, 2.05), (-.12, .55, 1.45), (-.22, .72, .84)], [.45, .34, .10], .14, sp=4)
+    G.ell((.40, .10, 2.10), (.60, .62, .58), .16); t([(.45, .02, 2.12), (.78, -.02, 2.02), (1.06, -.03, 1.90)], [.44, .33, .085], .16, sp=4); t([(.10, .10, 2.35), (.25, .06, 2.80)], [.36, .10], .16)
+    t([(.09, -1.2, .74), (.09, .30, .80)], [.17, .13], .10, cut=True); G.ell((-.52, -.66, 1.88), (.52, .52, .40), .10, None, True); W = Vol(lo, hi, h); W.ell((-.36, -.06, 2.26), (.74, .86, .565), .02); W.tube([(-.30, -.05, 2.30), (.10, .0, 2.40)], [.46, .40], .12); q = -8.8; W.box((-.35, -.10, 1.62), (1.6, 1.6, .565), 0, .02, R=rot((0, 1, 0), q), cut=True)       # the overhanging cap, cut off sharp along its lower edge
+    W.tube([(-.30, -1.0, 2.86), (-.02, .0, 2.84), (.05, .9, 2.78)], [.05, .10, .06], .14, cut=True, sp=3); W.blur(1); a, b = G.f, W.f; k = .05; u = np.clip(.5 + .5 * (b - a) / k, 0, 1); G.f = b + (a - b) * u - k * u * (1 - u); G.f = redist(G.f, G.h); return G
 def three_way(shot=None):
-    import statues as st
-    reset(); GRIDS.clear(); MARK.clear(); MARK[1] = points_colour; plain = st.mat; st.mat = lambda name, c=(1, 1, 1): plain(name, c); S = st.points(); st.mat = plain; ship2("three_way_points", S.l, (22, 70, 1e9)); return S.l[0]
+    reset(); GRIDS.clear(); MARK.clear(); G = points_volume(); GRIDS.append(G); L = G.mesh("pts", mark("VERDIGRIS", 1, points_colour), [9000, 2400, 600]); lods = []; st = mat("LIMESTONE", (206, 202, 192))
+    for i in range(3): b = Build(); b.mat(st).lathe([(1.13, 0), (1.13, .02), (1.115, .03), (1.115, .85), (1.10, .87), (0, .87)], (56, 28, 14)[i]); lods.append([L[i], b.obj("drum", 40)])
+    ship2("three_way_points", lods, (22, 70, 1e9), collide=True); return lods[0]
 
-ALL = {"scholars_lion": scholars_lion, "reclining_figure": reclining_figure, "marteleur": marteleur, "three_way_points": three_way}
+# ---- Jacques Lipchitz, Bellerophon Taming Pegasus, over the door of the Law School ----------------------------------------------------------------------
+def belle_colour(P, N, A):
+    up = N[:, 2]; h1 = hollow(P, .10); n = fbm(P, 1.1, 4); v = fbm(P, (7, 7, .9), 2, 5); c = mix(rgb(62, 70, 76), rgb(92, 102, 104), (n - .32) * 2.4); c = mix(c, rgb(132, 144, 144), np.clip(up * .8 - .1, 0, .7)); c = mix(c, rgb(78, 104, 98), np.clip((v - .54) * 5, 0, .5)); c = mix(c, rgb(32, 36, 42), np.clip(h1 * 1.5, 0, .8)); return mix(c, rgb(24, 27, 32), np.clip(1.0 - A * 1.4, 0, .85))
+def belle_volume(h=.040):
+    """read off the frame at 1050 s: one pixel there is .0652 m at the figure; x to the right, y away from the walk, z above the disc"""
+    K = .0652; X = lambda x, y, d=0.: ((x - 349) * K, d, (129 - y) * K); G = Vol((-4.75, -2.1, -.12), (5.0, 2.1, 7.2), h)
+    def t(P, r, k=.10, sp=4, **q): G.tube([X(*p) for p in P], r, k, sp=sp, **q)
+    e = lambda c, r, k=.12, **q: G.ell(X(*c), r, k, **q)
+    t([(343, 128, -.45), (345, 116, -.5), (352, 107, -.3)], [.30, .26, .42]); t([(357, 128, -.35), (353, 114, -.45), (358, 104, -.2)], [.30, .25, .42]); t([(365, 126, .25), (367, 112, .2), (366, 98, 0)], [.34, .36, .62]); t([(349, 126, .55), (352, 108, .5), (356, 92, .3)], [.34, .42, .70])                                                                                  # what stands on the disc
+    e((357, 86, 0), (.95, 1.10, .95), .25); e((349, 68, .1), (1.45, 1.15, .72), .25); e((342, 57, .0), (1.00, .85, .42), .15); e((359, 58, .1), (.75, .85, .50), .15); t([(330, 62, .1), (345, 57, .1), (364, 60, .1)], [.42, .50, .45], .12)                                                                                                          # the horse's trunk
+    t([(334, 57, -.1), (326, 53, -.2), (320, 49, -.3), (312, 47, -.35)], [.42, .40, .42, .25], .10); t([(319, 47, -.3), (317, 39, -.2), (317, 34, -.1)], [.20, .13, .05], .05); t([(322, 47, .1), (321, 39, .15), (322, 36, .2)], [.18, .11, .04], .05); t([(313, 50, -.35), (316, 55, -.4)], [.24, .13], .06)                                    # hoof raised to the left
+    t([(340, 70, -.7), (328, 69, -.85), (317, 71, -.95)], [.50, .56, .50], .10); t([(317, 71, -.95), (308, 77, -.9), (300, 79, -.9)], [.46, .33, .36], .06); t([(300, 79, -.9), (292, 80, -.9), (287, 87, -.85), (287, 92, -.8)], [.34, .37, .36, .33], .05); e((301, 78, -.92), (.40, .42, .40), .05)                                              # foreleg like a jointed log
+    t([(336, 64, .6), (320, 63, .8), (308, 65, .8), (304, 69, .8)], [.36, .27, .24, .12], .08)
+    e((337, 75, -1.05), (.44, .46, .44), .06); t([(342, 80, -1.0), (352, 78, -1.05), (360, 76, -1.0)], [.40, .34, .26], .08); t([(338, 80, -.9), (346, 88, -.9), (352, 94, -.7)], [.42, .55, .50], .10); t([(341, 98, -1.1), (350, 94, -1.3), (359, 95, -1.2), (366, 99, -.8)], [.27, .32, .30, .20], .05); t([(344, 104, -.8), (356, 105, -.8), (366, 104, -.5)], [.22, .30, .26], .08)    # the man and his arms
+    for i in range(7): u = i / 6.; t([(326 + 9 * u, 84 + 2 * u, -.9 - .25 * math.sin(PI * u)), (322 + 13 * u, 98 + 1 * u, -1.1 - .3 * math.sin(PI * u)), (315 + 18 * u, 112 - 1.5 * u, -.95 - .2 * math.sin(PI * u))], [.13, .19, .15], .035)                                                                                                                                     # fluted cloth hanging at the left
+    t([(320, 108, -.8), (315, 114, -.7), (313, 121, -.6)], [.24, .17, .06], .06); t([(333, 108, -.7), (330, 116, -.6), (326, 121, -.5)], [.20, .13, .05], .06)
+    e((358, 82, -1.05), (.30, .42, .62), .06); t([(354, 71, -1.0), (353, 65, -1.0)], [.15, .04], .04); t([(362, 71, -1.0), (364, 65, -1.0)], [.15, .04], .04); t([(358, 88, -1.25), (358, 95, -1.25)], [.24, .19], .06)                                                                                                                                   # the horse's head turned to the front
+    for q in ([(350, 52, .1), (345, 44, 0), (343, 36, 0), (347, 32, 0)], [(354, 50, -.2), (351, 40, -.3), (350, 29, -.3), (353, 26, -.3)], [(357, 50, .2), (357, 38, .1), (356, 25, 0), (359, 21, 0)], [(361, 52, -.2), (364, 42, -.25), (361, 30, -.2), (364, 27, -.2)], [(364, 54, .1), (371, 47, .1), (369, 37, .1), (366, 36, .1)], [(352, 47, .5), (355, 37, .5), (352, 31, .5)]): t(q, [.30, .27, .22, .08][:len(q)] if len(q) > 3 else [.30, .26, .08], .06)
+    e((357, 44, 0), (.62, .55, .50), .15); t([(367, 40, -.2), (372, 44, -.3), (370, 50, -.2)], [.22, .24, .10], .05)                                                                                                                                                                                                                 # tips of the raised wing
+    for d0, F_ in ((-.75, [[(362, 57), (372, 55), (383, 64), (386, 67)], [(364, 64), (374, 61), (386, 69), (389, 73)], [(365, 70), (376, 67), (387, 74), (391, 79)], [(366, 76), (378, 73), (388, 80), (393, 84)], [(368, 82), (380, 79), (392, 84), (399, 90)], [(372, 88), (386, 84), (396, 82), (406, 90), (420, 93)], [(372, 95), (386, 93), (398, 92), (408, 95), (419, 95)], [(394, 98), (402, 103), (411, 107), (420, 110)], [(396, 103), (404, 110), (411, 113), (419, 115)]]), (.55, [[(364, 60), (376, 59), (388, 70)], [(366, 70), (380, 70), (394, 82)], [(370, 80), (386, 80), (402, 92)], [(372, 90), (388, 92), (410, 106)], [(388, 76), (394, 75), (401, 86), (409, 96)]])):   # wings swept to the right in rows of feathers
+        for i, q in enumerate(F_): n = len(q); t([(x, y, d0 + .25 * math.sin(i * 1.7) + .30 * k / n) for k, (x, y) in enumerate(q)], [.17, .20, .19, .17, .05][:n - 1] + [.05], .018, flat=((0, 0, 1), 1.12))
+    t([(371, 98, .3), (384, 97, .4), (398, 99, .4)], [.34, .30, .22], .08); G.rough(.030, 3.2, 9); G.f = redist(G.f, G.h); return G
+def bellerophon(shot=None):
+    reset(); GRIDS.clear(); MARK.clear(); G = belle_volume(); GRIDS.append(G); L = G.mesh("bel", mark("SASH", 1, belle_colour), [34000, 9000, 1800]); ship2("bellerophon", [[o] for o in L], (34, 110, 1e9)); return L[0]
+
+ALL = {"scholars_lion": scholars_lion, "reclining_figure": reclining_figure, "marteleur": marteleur, "three_way_points": three_way, "bellerophon": bellerophon}
 if __name__ == "__main__" and "--" in sys.argv:
     names, shot = args()
     for n in names or ALL: o = ALL[n](shot); shot and mx.preview(os.path.join(shot, n + '.png'), o, res=(700, 700), samples=16)

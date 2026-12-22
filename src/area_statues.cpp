@@ -28,7 +28,7 @@ void build(World& w) {
       for (auto& v : m.v) { float a = std::atan2(v.p.y, v.p.x); if (v.p.z > .59f) v.p.z += .008f * std::sin(a * 11); } m.tint = {60, 52, 44}; m.lathe({{.36f, .61f}, {.02f, .63f}}, 20, {0, 0, 0}, M_LITTER);
       size_t v0 = m.v.size(); m.tint = {86, 98, 70}; m.sphere({0, 0, .84f}, {.40f, .40f, .37f}, 20, M_HEDGE, -.6f); for (size_t i = v0; i < m.v.size(); i++) { auto& p = m.v[i].p; float n = 1 + .035f * std::sin(p.x * 23 + 1.3f) * std::sin(p.y * 19) * std::sin(p.z * 21); p.x *= n; p.y *= n; } addProto(w, "st_tub", m, 180, true); }
     lionCourt(w);
-    if (w.proto("marteleur") >= 0) w.put("marteleur", {45.1f, 153.2f, 46.66f}, -PI / 2);      // Meunier's hammerman on the lawn before the computer science floor
+    if (w.proto("marteleur") >= 0) w.put("marteleur", {45.21f, 152.99f, 46.68f}, -PI / 2);      // Meunier's hammerman on the lawn before the computer science floor
 }
 }  // namespace
 static Own reg({}, build, 2);
