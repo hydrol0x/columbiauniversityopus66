@@ -17,8 +17,7 @@ def cap(lod):
                 b.ball((0, -.625, -.245), (.018, .022, .024), 6, 4); [b.ball((s * .038, -.60, -.262), (.03, .025, .028), 6, 4) for s in (-1, 1)]; [b.ball((.085 * math.cos(q), -.545, -.225 + .10 * math.sin(q)), (.034, .05, .034), 6, 4) for q in np.linspace(.25, PI - .25, 7)]
             for s in (-1, 1):
                 for i, (dz, l, w) in enumerate(((0, .52, .036), (-.055, .42, .034), (-.10, .30, .030))[:3 if lod == 0 else 1]):
-                    p = [(s * .09, -.50, -.26 + dz * .8), (s * (.09 + l * .35), -.515 - .02, -.275 + dz), (s * (.09 + l * .72), -.55, -.215 + dz * .9), (s * (.09 + l), -.595, -.15 + dz * .8)]; b.tube(spline(p, 3), np.concatenate([np.linspace(w, w * 1.15, 6), np.linspace(w, .008, 4)]) if lod == 0 else np.linspace(.05, .02, 10), (6, 4)[lod], ell=1.4)
-            c = rot((0, 0, 1), 45); q = [c @ V(0, -.47, -.40), c @ V(0, -.57, -.30), c @ V(0, -.70, -.19), c @ V(0, -.80, -.13)]; b.tube(spline(q, 3), np.linspace(.055, .035, 10), (6, 4)[lod], ell=1.5); b.ball(tuple(c @ V(0, -.79, -.15)), .05, 8, 5)
+                    p = [(s * .09, -.49, -.25 + dz * .8), (s * (.09 + l * .35), -.505, -.255 + dz), (s * (.09 + l * .72), -.535, -.205 + dz * .9), (s * (.09 + l), -.58, -.15 + dz * .8)]; b.tube(spline(p, 3), np.concatenate([np.linspace(w, w * 1.15, 6), np.linspace(w, .008, 4)]) if lod == 0 else np.linspace(.05, .02, 10), (6, 4)[lod], ell=1.4)
         b.xf = None
     return b.obj("cap", 42)
 def lamp(lod):
@@ -50,14 +49,18 @@ def flower(lod):
     else: b.ngon([(.115 * math.cos(a), -.018, .115 * math.sin(a)) for a in np.linspace(0, 2 * PI, 7)[:6]]); b.ball((0, -.018, 0), (.05, .02, .05), 5, 3)
     return b.obj("fl", 50)
 def vine(lod):
-    """a turn of the carved stem on the door frame: rosette inside a scroll with leaves, half a metre square"""
-    b = LS(Build()); n = (26, 12, 7)[lod]; t = np.linspace(0, 1, n); a = -1.9 + 6.6 * t; r = .185 * (1 - .52 * t); p = [(rr * math.cos(q), -.018, rr * math.sin(q)) for q, rr in zip(a, r)]; b.tube(p, np.linspace(.024, .014, n), (6, 4, 3)[lod], caps=False)
-    if lod < 2:
-        for k in range(6 if lod == 0 else 4): q = 2 * PI * k / 6 + .3; b.ball((.05 * math.cos(q), -.02, .05 * math.sin(q)), (.034, .022, .034), 6, 4)
-        for q, s in ((-.6, 1), (.9, 1), (2.4, 1), (3.9, 1)): c = V(math.cos(q), 0, math.sin(q)); e = V(-math.sin(q), 0, math.cos(q)); o = c * .185; b.tube([o + V(0, -.015, 0), o + c * .05 + e * .03 + V(0, -.04, 0), o + c * .062 + e * .10 + V(0, -.012, 0)], (.018, .03, .006), 5, ell=.7)
-        b.tube([(-.24, -.014, -.23), (-.10, -.02, -.20), (.0, -.02, -.19)], (.014, .02, .02), 5)
-    else: b.ball((0, -.01, 0), (.07, .025, .07), 6, 3)
-    return b.obj("vn", 45)
+    """one motif of the door frame, a third of a metre long: a leaf between two curling stems over a sunk ground; origin on the face"""
+    b = LS(Build()); n = (12, 7, 4)[lod]; k = (6, 4, 3)[lod]
+    for s in (-1, 1):
+        t = np.linspace(0, 1, n); a = 2.6 - 4.6 * t; r = .062 * (1 - .45 * t); b.tube([(s * (.062 + rr * math.cos(q)), -.014, .045 + rr * math.sin(q)) for q, rr in zip(a, r)], np.linspace(.016, .010, n), k)
+        if lod < 2: b.tube([(s * .004, -.01, -.13), (s * .035, -.022, -.09), (s * .085, -.02, -.055), (s * .125, -.008, -.075)], (.014, .024, .022, .005), k, ell=1.4); b.ball((s * .062, -.016, .042), (.022, .018, .022), 6, 4)
+    b.tube([(0, -.012, -.15), (0, -.024, -.06), (0, -.03, .04), (0, -.012, .15)], (.012, .028, .034, .006), k, ell=1.5); return b.obj("vn", 45)
+def long_scroll(lod):
+    """flat bracket beside the great door, 1.9 high: scroll at the head, long tapering shaft, leaf drop at the foot; origin at the wall under the foot"""
+    b = LS(Build()); S = (16, 9, 6)[lod]; b.box((-.13, -.10, .42), (.13, .02, 1.70), "bt"); b.box((-.085, -.13, .50), (.085, -.09, 1.62), "b")
+    for zc, r, yc, h in ((1.74, .13, -.15, .16), (.47, .075, -.09, .145), (1.36, .035, -.12, .14)):
+        R = [(math.cos(q), math.sin(q)) for q in np.linspace(0, 2 * PI, S, endpoint=False)]; Lf = A([(-h, yc + r * p, zc + r * q) for p, q in R]); Rt = A([(h, yc + r * p, zc + r * q) for p, q in R]); b.grid(np.stack([Lf, Rt], 1), cu=True, flip=True); b.ngon(Lf); b.ngon(Rt, flip=True)
+    b.box((-.18, -.30, 1.86), (.18, .02, 1.92), "b"); b.tube([(0, .0, .42), (0, -.05, .32), (0, -.055, .18), (0, -.01, .02)], (.11, .115, .08, .02), (8, 6, 4)[lod], ell=2.0 if lod == 0 else 1.5); return b.obj("lcon", 42)
 def hood(lod):
     """semicircular stone hood over a side door: moulded arch ending on two scrolled brackets; origin at the springing"""
     b = LS(Build()); S = (28, 14, 8)[lod]; an = np.linspace(0, PI, S + 1); pr = [(.72, .02), (.72, -.16), (.76, -.22), (.84, -.25), (.88, -.33), (.99, -.36), (1.03, -.34), (1.03, .02)]; b.grid(A([[(r * math.cos(a), y, r * math.sin(a)) for r, y in pr] for a in an]), flip=True)
@@ -80,14 +83,14 @@ def finial(lod):
     P = A(P); ar = np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]); P = P if ar > 0 else P[::-1]; b.extrude([tuple(p) for p in P], -.09, .09, .02 if lod == 0 else 0); return b.obj("fin", 35)
 def relief(lod):
     """very low relief in the great roundel over the porch: a cross with flaring arms between four discs"""
-    b = LS(Build()); y = -.035
+    b = LS(Build()); y = -.012
     for k in range(4):
-        b.at(rot((0, 1, 0), 90 * k)); b.extrude([(-.10, .10), (.10, .10), (.20, 1.12), (-.20, 1.12)], y, .02, .012 if lod == 0 else 0, back=False); a = PI / 4; b.lathe([(.0, 0)], 4) if False else None
-        if lod < 2: b.ball((.52, 0, .52), (.20, .035, .20), 14, 5)
-    b.xf = None; b.ball((0, 0, 0), (.24, .06, .24), 16, 6); return b.obj("rel", 40)
+        b.at(rot((0, 1, 0), 90 * k)); b.extrude([(-.10, .10), (.10, .10), (.20, 1.12), (-.20, 1.12)], y, .02, .006 if lod == 0 else 0, back=False); a = PI / 4; b.lathe([(.0, 0)], 4) if False else None
+        if lod < 2: b.ball((.52, 0, .52), (.20, .014, .20), 14, 5)
+    b.xf = None; b.ball((0, 0, 0), (.24, .02, .24), 16, 6); return b.obj("rel", 40)
 def ship(name, f, dist, n=3, **kw): export(name, [], lods=[[f(l)] for l in range(n)], dist=dist, collide=False, **kw)
-P = {"sp_cap": lambda: ship("sp_cap", cap, (22, 60, 600), ao=.3, ground=False), "sp_lamp": lambda: ship("sp_lamp", lamp, (18, 55, 700), ao=.3), "sp_console": lambda: ship("sp_console", scroll, (18, 50, 400), ao=.15, ground=False),
-     "sp_flower": lambda: ship("sp_flower", flower, (18, 250), 2, ao=0, ground=False), "sp_vine": lambda: ship("sp_vine", vine, (16, 40, 220), ao=.1, ground=False), "sp_hood": lambda: ship("sp_hood", hood, (25, 70, 500), ao=.25, ground=False),
+P = {"sp_cap": lambda: ship("sp_cap", cap, (22, 60, 600), ao=0, ground=False), "sp_lamp": lambda: ship("sp_lamp", lamp, (18, 55, 700), ao=.3), "sp_console": lambda: ship("sp_console", scroll, (18, 50, 400), ao=.15, ground=False),
+     "sp_flower": lambda: ship("sp_flower", flower, (18, 250), 2, ao=0, ground=False), "sp_vine": lambda: ship("sp_vine", vine, (12, 30, 160), ao=.08, ground=False), "sp_longscroll": lambda: ship("sp_longscroll", long_scroll, (22, 60, 400), ao=.2, ground=False), "sp_hood": lambda: ship("sp_hood", hood, (25, 70, 500), ao=.25, ground=False),
      "sp_shell": lambda: ship("sp_shell", shell, (30, 80, 600), ao=.2, ground=False), "sp_finial": lambda: ship("sp_finial", finial, (40, 700), 2, ao=.1, ground=False), "sp_relief": lambda: ship("sp_relief", relief, (40, 500), 2, ao=.1, ground=False)}
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []; shot = a[a.index("--shot") + 1] if "--shot" in a else None; want = [q for q in a[1:] if not q.startswith("--") and q != shot]
