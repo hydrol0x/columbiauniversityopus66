@@ -130,14 +130,14 @@ def grain(name, relief, even, size=N, con=.24):
     """an asphalt or concrete scan reduced to its grain: grey level with a fixed spread about 1, colour nearly neutral, so that several scans can be let into each other unseen"""
     m = scan(name, relief, even, .95, size); L = np.log(np.maximum(lum(m.c), .02)); L = L - blurw(L, even); L = np.clip(L * (con / L.std()), -3.2 * con, 3.0 * con); g = np.exp(L); hue = m.c / np.maximum(lum(m.c), .02)[..., None]; hue = np.clip(1 + (hue / hue.reshape(-1, 3).mean(0) - 1) * .5, .8, 1.25); m.c = (.36 * g / g.mean())[..., None] * hue; m.r = np.clip(m.r - m.r.mean(), -.15, .15); return m
 def hexpaver():
-    """pressed asphalt blocks after decades of feet and service cars: faces rubbed smooth and even, edges round, joints packed with grey-brown grit almost level with the faces, open and dark only here and there"""
+    """pressed asphalt blocks after decades of feet and service cars: faces rubbed down to their pale chips, laid tight; how dark and wide a joint looks is set by the shader"""
     T = HX_T; mm = T * 1000 / N; P = [((k + .5) * T / 8, ((q + .25 + .5 * (k & 1)) * HX_A) % T, 0.) for k in range(8) for q in range(7)]; w = int(HX_A * 1000 / mm * 1.2) + 6
-    a, b = grain("acg_asphalt_010", 1.5, 40, 1500, .17), grain("acg_asphalt_015", 1.8, 40, 1100, .15); f1, f2 = Faces(a, np.ones(a.h.shape, bool), w, w, 3), Faces(b, np.ones(b.h.shape, bool), min(w, 540), min(w, 540), 4)
+    a, b = grain("acg_asphalt_010", 1.5, 40, 1500, .30), grain("acg_asphalt_015", 1.8, 40, 1100, .26); f1, f2 = Faces(a, np.ones(a.h.shape, bool), w, w, 3), Faces(b, np.ones(b.h.shape, bool), min(w, 540), min(w, 540), 4)
     class Two:
         r = np.random.default_rng(8)
-        def cut(s): c, h, r = (f1 if s.r.random() < .7 else f2).cut(); c = c / c.reshape(-1, 3).mean(0) * .36; return c, h * .55, r * .4 + .66
+        def cut(s): c, h, r = (f1 if s.r.random() < .7 else f2).cut(); c = c / c.reshape(-1, 3).mean(0); c = c * (1 + .8 * np.clip(lum(c) - 1.30, 0, .8))[..., None]; c = c / c.reshape(-1, 3).mean(0) * .36; return c, h * .55, r * .4 + .66
     R = HX_A * 500 - 2.6
-    def sdf(u, v): x, y = np.abs(u), np.abs(v); return np.maximum(np.maximum(y, x * .8660254 + y * .5) - R, np.hypot(x, y) - R * 1.1547 + 5.5)      # corners rubbed off by 5 mm
+    def sdf(u, v): x, y = np.abs(u), np.abs(v); return np.maximum(np.maximum(y, x * .8660254 + y * .5) - R, np.hypot(x, y) - R * 1.1547 + 3.)      # corners rubbed off by 3 mm
     def base(rg): t = math.exp(rg.normal(0, .032)); return np.array([t, t, t], F) * (1 + rg.normal(0, .008, 3))
     m, D = lay(P, T, sdf, int(HX_A * 1000 / mm * .6) + 14, Two(), .03, sand(33, (.285, .268, .245), mm), base, 10, 3.2, 3.2, (wnoise(26, 43, 4, .65), wnoise(170, 44, 3, .7)), .45, .5, 4.6, rot=.5, slip=1.)
     b = wnoise(8, 52, 5, .6); m.c = m.c * (1 + .02 * b)[..., None]; save(8, "hexpaver", m, T, 10., nk=.8, cav=.13, q=90, rough=.70)
