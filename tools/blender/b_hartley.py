@@ -42,7 +42,7 @@ class B:
 def oct_ring(r, z, c, n=8, ph=.5): return [(c[0] + r * math.cos(2 * PI * (i + ph) / n), c[1] + r * math.sin(2 * PI * (i + ph) / n), z) for i in range(n)]
 AY = -.50                                                                                      # lantern axis in front of the wall
 def lantern(l):
-    b = B(); c = (0, AY, 0); IR = ("IRON", (92, 90, 90)); b.mat(*IR); s = (8, 8, 8)[l]
+    b = B(); c = (0, AY, 0); IR = ("IRON", (66, 63, 64)); b.mat(*IR); s = (8, 8, 8)[l]
     # bracket: heavy wedge, deep at the wall, curling up under the lantern
     out = [(0, .02), (0, -.37), (-.05, -.39), (-.10, -.37), (-.14, -.32), (-.30, -.24), (-.50, -.17), (-.62, -.17), (-.70, -.13), (-.72, -.06), (-.68, 0), (-.60, .02)]; out = [(y * .79, z) for y, z in out]
     for w, g in ((.065, 1.), (.085, .72)):
@@ -54,18 +54,15 @@ def lantern(l):
     if l < 2:
         for i in range(8): a = 2 * PI * (i + .5) / 8; b.tube([(c[0] + r * math.cos(a), c[1] + r * math.sin(a), z) for r, z in ((.07, .18), (.115, .22), (.125, .28), (.115, .35), (.15, .42))], .010, (5, 3)[l])
     else: b.lathe([(.07, .18), (.12, .24), (.12, .35), (.15, .42)], 8, c)
-    b.lathe([(.05, .40), (.15, .41), (.19, .45), (.235, .47), (.245, .50), (.235, .53), (.215, .55), (.225, .60), (.205, .62), (.05, .62)], 8, c, smooth=False, ph=.5)
-    if l == 0:
-        for i in range(16): a = 2 * PI * i / 16; b.lathe([(0, -.045), (.022, -.03), (.022, 0), (0, .012)], 5, (c[0] + .222 * math.cos(a), c[1] + .222 * math.sin(a), .465))
-    # glazing: eight tapering panes with stout ribs and a thin middle bar
+    b.lathe([(.05, .40), (.12, .405), (.145, .43), (.20, .505), (.255, .555), (.278, .575), (.278, .60), (.235, .625), (.05, .63)], 8, c, smooth=False, ph=.5)      # eight-sided dish, widest right under the glass
+    # glazing: eight tapering panes with stout ribs
     b.mat("LAMPGLOW"); g0 = oct_ring(.190, .62, c); g1 = oct_ring(.262, 1.19, c); b.grid([[p, q] for p, q in zip(g0, g1)], cu=True, smooth=False); b.mat(*IR)
     for i in range(8):
-        p, q = Vec(g0[i]), Vec(g1[i]); b.tube([p, q], .0165, (5, 4, 3)[l]); 
-        if l == 0: n = (i + 1) % 8; b.tube([(p + Vec(g0[n])) / 2 + Vec((0, 0, 0)), (q + Vec(g1[n])) / 2], .006, 4)
-    # crown: moulded cap with a scalloped lip
-    b.lathe([(.20, 1.17), (.275, 1.18), (.285, 1.21), (.325, 1.235), (.345, 1.27), (.345, 1.31), (.315, 1.335), (.30, 1.36), (.31, 1.40), (.285, 1.42), (.15, 1.47), (.05, 1.50), (0, 1.51)], (16, 8, 8)[l], c, smooth=l == 0, ph=.5)
+        p, q = Vec(g0[i]), Vec(g1[i]); b.tube([p, q], .0165, (5, 4, 3)[l])
+    # crown: eight-sided cap that flares to pointed corners, each with a small leaf
+    b.lathe([(.20, 1.17), (.272, 1.18), (.285, 1.205), (.335, 1.255), (.368, 1.29), (.368, 1.315), (.325, 1.335), (.30, 1.37), (.305, 1.40), (.28, 1.42), (.15, 1.47), (.05, 1.50), (0, 1.51)], 8, c, smooth=False, ph=.5)
     if l < 2:
-        for i in range((24, 12)[l]): a = 2 * PI * i / (24, 12)[l]; x, y = c[0] + .335 * math.cos(a), c[1] + .335 * math.sin(a); b.lathe([(0, -.05), (.03, -.028), (.034, .01), (.018, .045), (0, .055)], (6, 4)[l], (x, y, 1.285))
+        for i in range(8): a = 2 * PI * (i + .5) / 8; x, y = c[0] + .352 * math.cos(a), c[1] + .352 * math.sin(a); b.lathe([(0, -.03), (.022, -.015), (.026, .015), (.014, .05), (0, .075)], (6, 4)[l], (x, y, 1.30))
     # spikes: eight long flame-like points, alternately taller, bending out at the tip, and one in the middle
     for i in range(8):
         a = 2 * PI * (i + .5) / 8; h = (.40, .56)[i % 2]; d = Vec((math.cos(a), math.sin(a), 0)); P = []; R = []
