@@ -3,7 +3,7 @@
 struct Foot { std::vector<vec2> p; float z1; int b; vec2 lo, hi; };
 static std::vector<Foot> gFoot; static std::vector<std::vector<int>> gCell; static const float FC = 24, FX = -2000, FY = -2400; static const int FW = 180, FH = 200;
 static bool inPoly(const std::vector<vec2>& p, vec2 q) { bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; return in; }
-static void footprints(World& w) {
+void footprints(World& w) {
     gFoot.clear(); gCell.assign(FW * FH, {});
     for (size_t k = 0; k < w.bld.size(); k++) { auto& b = w.bld[k]; for (auto& s : b.surf) if (s.t == 'R') { Foot f; f.b = int(k); f.z1 = -1e9f; f.lo = {1e9f, 1e9f}; f.hi = {-1e9f, -1e9f}; for (auto& p : s.p) { f.p.push_back({p.x, p.y}); f.z1 = std::max(f.z1, p.z); f.lo = {std::min(f.lo.x, p.x), std::min(f.lo.y, p.y)}; f.hi = {std::max(f.hi.x, p.x), std::max(f.hi.y, p.y)}; } int id = int(gFoot.size());
         for (int j = std::max(0, int((f.lo.y - FY) / FC)); j <= std::min(FH - 1, int((f.hi.y - FY) / FC)); j++) for (int i = std::max(0, int((f.lo.x - FX) / FC)); i <= std::min(FW - 1, int((f.hi.x - FX) / FC)); i++) gCell[j * FW + i].push_back(id); gFoot.push_back(std::move(f)); } }
@@ -18,7 +18,7 @@ static Style styleOf(const World& w, const Building& b, uint32_t h) {
 }
 void shell(World& w, const Building& b, Mat wm, Tint wt, Mat rm, Tint rt) { auto& m = w.st; m.frame({0, 0, 0}); for (auto& s : b.surf) { if (s.t == 'W') { m.tint = wt; m.poly(s.p, wm); } else if (s.t == 'R') { m.tint = rt; m.poly(s.p, rm); } } m.tint = {}; }
 void buildCity(World& w) {
-    footprints(w); auto& m = w.st; m.frame({0, 0, 0});
+    auto& m = w.st; m.frame({0, 0, 0});
     for (size_t k = 0; k < w.bld.size(); k++) {
         auto& b = w.bld[k]; if (b.hero) continue; float dc = length(vec2{std::max(0.f, std::fabs(b.c.x) - 120), std::max(0.f, std::fabs(b.c.y + 30) - 230)}); if (dc > w.cityRadius) continue; uint32_t h = hash2(b.bin, 77); Style st = styleOf(w, b, h);
         for (auto& s : b.surf) {

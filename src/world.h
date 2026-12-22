@@ -3,6 +3,7 @@
 // +Y goes into the building (outward is -Y), +Z is up. Yaw 0 therefore faces south.
 #pragma once
 #include "core.h"
+#include <functional>
 
 enum Mat : uint8_t {
     // textured layers (index == texture array layer)
@@ -110,7 +111,8 @@ struct FacadeSpec {
     std::vector<Row> rows; float bay = 3.6f; float margin = 1.6f; std::vector<float> centers;   // explicit bay centres override spacing
     std::vector<Prof> cornice; Mat corniceMat = M_LIMESTONE; float quoin = 0; Mat quoinMat = M_LIMESTONE; bool pilasters = false; float pilFrom = 0, pilTo = 0, pilW = .9f;
     Tint ct{255, 255, 255}; Tint sash{52, 58, 52}; std::vector<std::pair<float, float>> strings;  // string courses: height, projection
-    int seedBase = 0;
+    int seedBase = 0; bool evenQuoin = false; float quoinFrom = 0, quoinTo = 0;   // evenQuoin: constant-width rusticated corner pier
+    std::function<void(const struct Face&, int row, int bay, int n, Row&)> mod;   // per-bay override
 };
 struct Face { vec3 o; float yaw; float len; };                           // o = left end at the base, seen from outside
 void facade(World& w, const Face& f, const FacadeSpec& s);
@@ -121,3 +123,28 @@ void copperRoof(World& w, const Building& b, Mat m, bool seams, float zmin = -1e
 std::vector<Loop> wallLoops(const Building& b);                          // reconstruct outlines from the LoD2 shell
 void shell(World& w, const Building& b, Mat wallM, Tint wt, Mat roofM, Tint rt);   // plain LoD2 fallback
 void dentils(MeshBuilder& b, float x0, float x1, float z, float size, float proj, Mat m);
+
+// ---- architecture helpers (arch.cpp). Paths are world XY, counter-clockwise with the outside on the right. -----
+struct Path { std::vector<vec2> p; bool closed = true; };
+Path rectPath(float x0, float y0, float x1, float y1);
+Path inset(const Path& p, float d);                                       // positive d moves inward
+Path facePath(const Face& f, const std::vector<vec2>& local);             // wall-local points to world
+void along(const Path& p, float spacing, float out, const std::function<void(vec2, float yaw)>& fn);
+enum { CO_DENTIL = 1, CO_MOD = 2, CO_CREST = 4, CO_COPPER = 8 };
+void cornice(World& w, const Path& p, float zTop, float h, float proj, Mat m, Tint t, int flags, float modSpacing = .75f);
+void band(World& w, const Path& p, float z, float h, float proj, Mat m, Tint t);     // string course with a weathered top
+void entablature(World& w, const Path& p, float z, float h, float proj, Mat m, Tint t, int flags);
+void hipRoof(World& w, const Path& p, float z, float over, float in, float rise, Mat edge, Mat top, Tint te, Tint tt);
+void crestRow(World& w, const Path& p, float z, float spacing, float scale, const char* proto, Tint t, float out = 0);
+struct Portico { float xc = 0, spacing = 3; int n = 4; float zGround = 0, zFloor = 0, colH = 6, r = .4f, depth = 2, entH = 1.4f; const char* col = nullptr; int order = 1; bool flutes = true; const char* text = nullptr; int pediment = 0; float antae = 0; Mat m = M_LIMESTONE; Tint t{250, 244, 232}; bool steps = true; float protoH = 0; float scaleOf(const World&) const { return protoH > 0 ? colH / protoH : 1; } };
+void portico(World& w, const Face& f, const Portico& o);
+void pediment(World& w, const Face& f, float xc, float half, float y0, float y1, float z, float rise, Mat m, Tint t, Mat roof);
+void domeCap(World& w, vec2 c, float r, float z0, float z1, int steps, Mat m, Tint t, int seg = 96);
+void lanternTop(World& w, vec2 c, float r, float z0, float z1, Mat stone, Mat cap);
+struct WallFace { Face f; float z0, z1; int bld = -1; };
+std::vector<WallFace> wallFaces(const Building& b, std::vector<const Building::Surf*>* odd = nullptr);   // merged vertical LoD2 walls
+std::vector<std::pair<Path, float>> roofPaths(const std::vector<WallFace>& f, float minLen = 3);          // chains of equal-height wall tops
+void dress(World& w, const Building& b, const std::function<bool(const WallFace&, FacadeSpec&)>& spec, Mat wall, Tint wt, Mat roof, Tint rt);
+std::vector<Row> levels(float z0, const std::vector<std::pair<float, Row>>& lv);    // rows given as (absolute top, row with absolute sill)
+void footprints(World& w); float roofAt(vec2 q, int skip);
+void text3d(World& w, const std::string& proto, vec3 p, float yaw, Tint t = {92, 84, 72}, float scale = 1);

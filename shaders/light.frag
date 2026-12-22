@@ -14,7 +14,7 @@ float sunShadow(vec3 P, vec3 N, float z, float rnd) {
 }
 float contact(vec3 P, vec3 L, float z, float rnd) {
     float len = min(.5, .02 * z + .08); vec4 a = uVP * vec4(P, 1.), b = uVP * vec4(P + L * len, 1.); vec3 p0 = a.xyz / a.w * .5 + .5, p1 = b.xyz / b.w * .5 + .5; float o = 1.;
-    for (int i = 1; i <= 10; i++) { float t = (float(i) - 1. + rnd) / 10.; vec3 p = mix(p0, p1, t); if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) break; float d = textureLod(uDepth, p.xy, 0.).r; float zs = linZ(d), zr = linZ(p.z); float dz = zs - zr; if (dz > .004 * z + .004 && dz < .35) { o = smoothstep(.6, 1., t); break; } }
+    for (int i = 1; i <= 10; i++) { float t = (float(i) - 1. + rnd) / 10.; vec3 p = mix(p0, p1, t); if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) break; float d = textureLod(uDepth, p.xy, 0.).r; float zs = linZ(d), zr = linZ(p.z); float dz = zr - zs; if (dz > .004 * z + .004 && dz < .35) { o = smoothstep(.6, 1., t); break; } }
     return o;
 }
 vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool leaf) {

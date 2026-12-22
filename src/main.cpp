@@ -16,7 +16,7 @@ struct App {
 static App* A;
 static std::string gStage;
 static void stage(World& w) { float x = 0; size_t p = 0; while (p < gStage.size()) { size_t e = gStage.find(',', p); if (e == std::string::npos) e = gStage.size(); std::string n = gStage.substr(p, e - p); p = e + 1; int k = w.proto(n); if (k < 0) { fprintf(stderr, "no model %s\n", n.c_str()); continue; } float r = w.protos[k].radius * .8f; x += r; w.put(k, {x, -900, 200}); x += r + .5f; } w.st.frame({0, 0, 0}); w.st.tint = {150, 150, 150}; w.st.box({-20, -940, 199}, {x + 20, -860, 200}, M_CONCRETE); w.st.tint = {}; }
-static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.cityRadius = cityRadius; if (!loadWorld(w)) exit(1); buildKit(w); loadModels(w); buildGround(w); buildCampus(w); buildCity(w); buildProps(w); buildTrees(w); if (!gStage.empty()) stage(w); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t); }
+static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.cityRadius = cityRadius; if (!loadWorld(w)) exit(1); buildKit(w); loadModels(w); buildGround(w); footprints(w); buildCampus(w); buildCity(w); buildProps(w); buildTrees(w); if (!gStage.empty()) stage(w); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t); }
 static void buildCollision(App& a) {
     std::vector<vec3> v; auto keep = [](vec3 p) { return std::fabs(p.x) < 640 && std::fabs(p.y) < 760; }; auto& m = a.w.st;
     for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || !keep(p.p) || p.p.z > 120) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); }

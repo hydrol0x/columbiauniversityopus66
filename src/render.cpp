@@ -7,10 +7,10 @@ extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, 
 const Preset kPresets[] = {
     // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
     {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, 0.0f, .34f, .30f, .00060f, .25f, 1, .97f, 900, .55f, {1, 1, 1}, -9, 9, 0},
-    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, .05f, 1, .34f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
-    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, .0f, 1, .42f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
-    {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .16f, .50f, .55f, .00045f, -.75f, 1, .55f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
-    {"summer", "June morning", 20.f, 30.f, {84, 74, 60}, 1, 0.0f, .12f, .0f, .00022f, .0f, 1, .28f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
+    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, .05f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
+    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, .0f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
+    {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .16f, .50f, .55f, .00045f, -.75f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
+    {"summer", "June morning", 20.f, 30.f, {84, 74, 60}, 1, 0.0f, .12f, .0f, .00022f, .0f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
