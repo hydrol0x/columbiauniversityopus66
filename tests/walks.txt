@@ -70,3 +70,5 @@ butler_brick_ramp    45 -206.3 180 14 0
 avery_steps          44 40.3 0 14 0 11.2
 avery_ramp           51.97 33.6 90 8 0 8.0
 buell_ramp           57.9 -14 270 12 0 9.4
+barnard_gate         -163.4 2.3 225 5 0
+barnard_steps        -176 .6 180 9 0
