@@ -27,8 +27,8 @@ vec3 hallRoom(vec2 p, float H, float u, vec3 d, int kind) {
     if (t == ty) { float q = h.z / H; if (kind == 0) { vec3 bk = mix(vec3(.10, .045, .03), vec3(.30, .16, .10), hash12(vec2(floor(h.x * 14.), floor(h.z * 2.6)))); c = q < .42 ? bk * step(.1, fract(h.z * 2.6)) : vec3(.46, .27, .19) * (.75 + .25 * step(.12, abs(fract(h.x / 3.65) - .5))); } else c = vec3(.34, .19, .10) * (.6 + .4 * step(.06, abs(fract(h.x / 1.1) - .5))) * (q < .3 ? .6 : 1.); lum = .75; }
     else if (d.z > 0.) { vec2 q = abs(fract(vec2(h.x / 3.65, h.y / 2.75)) - .5); float beam = smoothstep(.36, .39, max(q.x, q.y)); c = mix(vec3(.56, .36, .29), vec3(.34, .19, .14), beam); lum = mix(.10, 1.15, smoothstep(.4, 5., h.y)); }
     else { c = vec3(.17, .10, .07); lum = .8; }
-    vec3 glow = vec3(0); for (int k = 0; k < (kind == 0 ? 2 : 1); k++) { float y = kind > 0 ? 1.6 : k == 0 ? 3.4 : 7.6, s = y / d.y; if (s < t) { vec2 g = vec2(u + d.x * s, p.y + d.z * s); if (kind == 0) { g.x = (fract(g.x / 3.65 + .27) - .5) * 3.65; g.y -= H * .60; } else g.y -= 3.45; float r = length(g); glow += vec3(1., .82, .58) * (smoothstep(.27, .22, r) * 3.2 + (kind == 0 ? .05 : kind == 1 ? .07 : .35) * exp(-r * 1.6)); } }
-    float on = sat(LAMPS * 40.), a = kind == 1 ? .05 : 1.; vec3 tint = kind == 2 ? vec3(1.1, .74, .28) * 1.6 : kind == 1 ? vec3(1., .84, .74) : vec3(.56, .50, .50); return c * lum * tint * a * ((1. + LAMPS * 1100.) * .068 + INTERIOR * mix(.10, .008, on)) + glow * tint * ((1. + LAMPS * 1100.) * .075 + INTERIOR * mix(.10, 0., on)) + (kind == 1 ? vec3(.009, .008, .007) * INTERIOR : vec3(0));      // the lobby doors also mirror some sky
+    vec3 glow = vec3(0); for (int k = 0; k < (kind == 0 ? 2 : 1); k++) { float y = kind > 0 ? 1.6 : k == 0 ? 3.4 : 7.6, s = y / d.y; if (s < t) { vec2 g = vec2(u + d.x * s, p.y + d.z * s); if (kind == 0) { g.x = (fract(g.x / 3.65 + .27) - .5) * 3.65; g.y -= H * .60; g *= 2.3; } else g.y -= 3.45; float r = length(g); glow += vec3(1., .82, .58) * (smoothstep(.27, .22, r) * 3.2 + (kind == 0 ? .05 : kind == 1 ? .07 : .35) * exp(-r * 1.6)); } }
+    float on = sat(LAMPS * 40.), a = kind == 1 ? .05 : 1.; vec3 tint = kind == 2 ? vec3(1.1, .74, .28) * 1.6 : kind == 1 ? vec3(1., .84, .74) : vec3(.64, .47, .38); return c * lum * tint * a * ((1. + LAMPS * 1100.) * .068 + INTERIOR * mix(.10, .008, on)) + glow * mix(.08, kind == 0 ? 1.6 : 1., sat((LAMPS - .0132) * 1500.)) * tint * ((1. + LAMPS * 1100.) * .075 + INTERIOR * mix(.10, 0., on)) + (kind == 1 ? vec3(.009, .008, .007) * INTERIOR : vec3(0));      // the lobby doors also mirror some sky
 }
 void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float rough, out vec3 emit, out float ao) {
     vec3 T = normalize(vec3(-N0.y, N0.x, 0.) + vec3(1e-5, 0., 0.)); vec3 d = vec3(-dot(V, T), dot(V, N0), -V.z); vec2 size, p; float seed; float blindP = .55; ao = 1.;
@@ -43,12 +43,13 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     else if (b > .9 && mat != LITROOM) { float cu = abs(lp.x - .5) * 2.; if (cu > .62) c = vec3(.5, .42, .34) * (.7 + .3 * sin(vP.x * 50. + vP.y * 50.)) * (INTERIOR * .22 + lit * .04); }
 #ifdef INST
     int coat = int(vE.w * 255. + .5); if (coat == 14) c = vIC.rgb * vIC.rgb * INTERIOR * .75; else if (coat == 17) c = interiorRoom(clamp(p, vec2(.02), size - .02), size, d, seed, 0.);       // 14-19: the blue coated glass of the Northwest Corner Building, before a plain colour (shade, ceiling), an unlit room, any room
-    if (vE.w > .1 && vE.w < .2) c = vec3(.37, .50, .60) * INTERIOR * .30; else if (vE.w > .2 && vE.w < .3) c = interiorRoom(clamp(p, vec2(.02), size - .02), size, d, seed, 0.);      // sash with its shade drawn, unlit sash
+    if (vE.w > .1 && vE.w < .2) c = vec3(.50, .52, .50) * INTERIOR * .46; else if (vE.w > .2 && vE.w < .3) c = interiorRoom(clamp(p, vec2(.02), size - .02), size, d, seed, 0.);      // sash with its shade drawn, unlit sash
     if (vE.w > .3) { int k = vE.w > .7 ? 0 : vE.w > .5 ? 1 : 2; c = hallRoom(vec2(0., vL.z + vI.y + .9), k == 0 ? max(2. * vI.y, 3.5) + 1.9 : 5.2, k == 0 ? dot(vP.xy, T.xy) : vL.x, d, k); }
 #endif
     float F = .11 + .89 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * .86; alb = vec3(.104, .112, .114); rough = .05;   // used as the mirror colour at right angles: a pane reflects from both faces
 #ifdef INST
     if (coat > 13 && coat < 20) alb = vec3(.030, .055, .066);
+    if (vE.w > .7) { alb *= .07; rough = .5; emit *= mix(.12, 2.6, sat((LAMPS - .0132) * 1500.)); }      // the great windows of Butler's reading room: small leaded panes behind a grille, black by day in every film
 #endif
 }
 void shadeCityWall(inout vec3 N, vec3 V, vec3 T, vec3 B, vec2 uv, float dist, vec3 tint, out vec3 alb, out float rough, out vec3 emit, out float ao, out float cls) {
