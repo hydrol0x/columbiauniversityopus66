@@ -1,13 +1,14 @@
 // How the brick walks are laid: which way the herringbone runs in each walk, and where its edges are. The zigzag rows go along the walk and are cut against a border: a course
-// of bricks set across the kerb, 20 cm deep (rectified frames 378, 1232, 1522, 1874); one course along it on College Walk (photograph vrg 21926), two on Low Plaza (vrg 15841).
+// set across between two along the kerb (4K film 300, 328, 344, 1252, 1726, 1874); one along it on College Walk (photograph vrg 21926), two on Low Plaza (vrg 15841), none against the steps (190).
+// North of Schermerhorn and Mathematics and in the court by John Jay the bricks lie flat, 102 x 203 mm, in herringbone (464, 480, 712, 744, 798) or running bond (550, 570, 692, 1442, 1508, 1580).
 // The shader needs the two nearest edges exactly, so each half-metre cell holds two straight lines rather than a distance.
 #include "world.h"
 #include <unordered_map>
 namespace {
 struct Seg { vec2 a, b; float th; int cls; };
-// places laid otherwise: x0, y0, x1, y1, pattern (1 herringbone with rows along x, 2 along y, 3 running bond along x, 4 along y)
-const float PLACES[][5] = {{-64, -147, -50.5f, -139.5f, 2}};       // by the south-west beds (1882)
-int border(vec2 p) { return p.y > -122 && p.y < -88 ? 1 : p.y >= -88 && p.y < -44 && std::fabs(p.x) < 46 ? 2 : 3; }      // courses along the kerb; 3: one course across it
+// places laid otherwise: x0, y0, x1, y1, pattern (1 herringbone with rows along x, 2 along y, 3 running bond along x, 4 along y; of bricks laid flat: 5 herringbone, rows along y, 6 running bond along x, 7 along y, 8 running bond along the walk)
+const float PLACES[][5] = {{-64, -147, -50.5f, -139.5f, 2}, {-120, 52, 112, 128, 5}, {-120, 128, 112, 214, 8}, {70, -236, 100, -154, 6}};       // by the south-west beds (1882); the north of the campus; the court by John Jay
+int border(vec2 p) { return p.y > 52 || (p.x > 70 && p.x < 100 && p.y > -236 && p.y < -154) ? 1 : p.y > -93.5f && p.y < -88 && std::fabs(p.x) < 46 ? 0 : p.y > -122 && p.y < -88 ? 1 : p.y >= -88 && p.y < -44 && std::fabs(p.x) < 46 ? 2 : 3; }      // courses along the kerb; 3: one along, one across, one along
 bool inside(const SurfTri& t, vec2 p, float z) {
     vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-7f) return false; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v;
     return u > -1e-3f && v > -1e-3f && q > -1e-3f && std::fabs(u * t.a.z + v * t.b.z + q * t.c.z - z) < .12f;
@@ -37,12 +38,13 @@ void pavingMap(const World& w, PaveMap& m) {
     // which way a walk goes: the longer of the two runs through each cell; scraps join their neighbour
     std::vector<uint8_t> zone(cls.size(), 0); std::vector<int> rx(cls.size(), 0); for (int j = 0; j < H; j++) for (int i = 0; i < W;) { int c = cls[size_t(j) * W + i], e = i; while (e < W && cls[size_t(j) * W + e] == c) e++; for (int q = i; q < e; q++) rx[size_t(j) * W + q] = e - i; i = e; }
     for (int i = 0; i < W; i++) for (int j = 0; j < H;) { int c = cls[size_t(j) * W + i], e = j; while (e < H && cls[size_t(e) * W + i] == c) e++; for (int q = j; q < e; q++) if (c) zone[size_t(q) * W + i] = e - j > rx[size_t(q) * W + i] ? 2 : 1; j = e; }
-    for (auto& z : PLACES) if (z[4] > 0) for (int j = std::max(0, int((z[1] - m.y0) / m.s)); j < std::min(H, int((z[3] - m.y0) / m.s)); j++) for (int i = std::max(0, int((z[0] - m.x0) / m.s)); i < std::min(W, int((z[2] - m.x0) / m.s)); i++) if (cls[size_t(j) * W + i]) zone[size_t(j) * W + i] = uint8_t(z[4]);
+    auto places = [&](bool late) { for (auto& z : PLACES) if ((z[4] == 8) == late) for (int j = std::max(0, int((z[1] - m.y0) / m.s)); j < std::min(H, int((z[3] - m.y0) / m.s)); j++) for (int i = std::max(0, int((z[0] - m.x0) / m.s)); i < std::min(W, int((z[2] - m.x0) / m.s)); i++) if (auto& o = zone[size_t(j) * W + i]; cls[size_t(j) * W + i]) o = uint8_t(z[4] < 8 ? z[4] : 5 + std::clamp<int>(o, 1, 2)); }; places(false);
     for (int it = 0; it < 3; it++) { std::vector<uint8_t> z2 = zone; for (int j = 1; j < H - 1; j++) for (int i = 1; i < W - 1; i++) { size_t k = size_t(j) * W + i; if (!zone[k] || zone[k] > 2) continue; int n = 0, a = 0; for (int d : {-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1}) if (cls[k + d] == cls[k] && zone[k + d] < 3) { n++; a += zone[k + d] != zone[k]; } if (a * 3 > n * 2) z2[k] = uint8_t(3 - zone[k]); } zone.swap(z2); }
     { std::vector<int> stack, part; std::vector<uint8_t> seen(cls.size(), 0); for (size_t k0 = 0; k0 < cls.size(); k0++) if (zone[k0] && zone[k0] < 3 && !seen[k0]) {
         part.clear(); stack.push_back(int(k0)); seen[k0] = 1; int touch = 0; while (!stack.empty()) { int k = stack.back(); stack.pop_back(); part.push_back(k); int i = k % W, j = k / W; for (int d = 0; d < 4; d++) { int x = i + (d == 0) - (d == 1), y = j + (d == 2) - (d == 3); if (x < 0 || y < 0 || x >= W || y >= H) continue; int q = y * W + x; if (cls[size_t(q)] != cls[k0]) continue; if (zone[size_t(q)] == zone[k0]) { if (!seen[size_t(q)]) { seen[size_t(q)] = 1; stack.push_back(q); } } else touch++; } }
         if (part.size() < 70 && touch * 3 > int(std::sqrt(float(part.size())) * 4)) for (int k : part) zone[size_t(k)] = uint8_t(3 - zone[size_t(k)]); } }
-    // where two directions meet, a band of two courses divides them, on the side of the rows along y
+    places(true);
+    // where two directions meet, a band divides them, on the side of the rows along y
     const size_t kerbs = seg.size(); auto other = [&](int i, int j, int di, int dj) { int x = i + di, y = j + dj; if (x < 0 || y < 0 || x >= W || y >= H) return false; size_t k = size_t(j) * W + i, q = size_t(y) * W + x; return zone[k] == 2 && cls[q] == cls[k] && zone[q] != 2; };
     for (int s = -1; s <= 1; s += 2) { for (int i = 0; i < W; i++) for (int j = 0; j < H; j++) if (other(i, j, s, 0)) { int e = j; while (e < H && other(i, e, s, 0)) e++; float x = m.x0 + (i + (s > 0)) * m.s, ya = m.y0 + j * m.s, yb = m.y0 + e * m.s; seg.push_back(s > 0 ? Seg{{x, ya}, {x, yb}, PI / 2, 9} : Seg{{x, yb}, {x, ya}, -PI / 2, 9}); j = e; }
         for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) if (other(i, j, 0, s)) { int e = i; while (e < W && other(e, j, 0, s)) e++; float y = m.y0 + (j + (s > 0)) * m.s, xa = m.x0 + i * m.s, xb = m.x0 + e * m.s; seg.push_back(s > 0 ? Seg{{xb, y}, {xa, y}, PI, 9} : Seg{{xa, y}, {xb, y}, 0, 9}); i = e; } }
@@ -57,7 +59,7 @@ void pavingMap(const World& w, PaveMap& m) {
         }
     }
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
-        size_t k = size_t(j) * W + i; vec2 p{m.x0 + (i + .5f) * m.s, m.y0 + (j + .5f) * m.s}; int zn = zone[k]; if (!zn) { int n[5] = {0}; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < W && y < H) n[zone[size_t(y) * W + x]]++; } zn = 1; for (int q = 2; q < 5; q++) if (n[q] > n[zn]) zn = q; }
+        size_t k = size_t(j) * W + i; vec2 p{m.x0 + (i + .5f) * m.s, m.y0 + (j + .5f) * m.s}; int zn = zone[k]; if (!zn) { int n[8] = {0}; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < W && y < H) n[zone[size_t(y) * W + x]]++; } zn = 1; for (int q = 2; q < 8; q++) if (n[q] > n[zn]) zn = q; }
         uint16_t* o = &m.t[k * 4]; o[0] = o[2] = 65535; o[1] = uint16_t(zn << 13); o[3] = uint16_t(border(p) << 14); auto put = [&](int q, int s) { auto& g = seg[size_t(s)]; o[q] = uint16_t(turn(g.th)); o[q + 1] = uint16_t((o[q + 1] & 0xE000) | std::clamp(int(std::lround((off(g, p) + 4) * 1000)), 0, 8191)); }; int a = best[k * 2].k, b = best[k * 2 + 1].k; if (a >= 0) put(0, a);
         if (a >= 0 && b >= 0) { put(2, b); auto &s = seg[size_t(a)], &t = seg[size_t(b)]; vec2 far = length(t.a - s.a) + length(t.a - s.b) > length(t.b - s.a) + length(t.b - s.b) ? t.a : t.b; if (off(s, far) < -.01f) o[3] |= 1 << 13; }      // a corner that points into the paving
     }
