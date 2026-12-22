@@ -33,6 +33,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* SUNDIAL: coloured in stone.glsl */ {M_PINKGRANITE, .85f, 1, 0, 1, 1, 1, 1, 8},
     /* GRANITE_PALE: dressed grey granite of cheek walls, bases and ramps; mean albedo .50, the tint gives the stone's own (stoneTint) */ {M_GRANITE, 1.1f, 1, 0, 1, 1.484f, 1.623f, 1.805f, 9},
     /* AGGREGATE: the slabs of Low Plaza, tan concrete with its gravel laid bare */ {M_SIDEWALK, 1.8f, 1, 0, 1, .65f, .586f, .466f, 40}, /* PLAZABRICK: its bricks (shaders/plaza.glsl) */ {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, .655f, .405f, .475f, 9},
+    /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, .225f, .060f, .070f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.28f, 1.35f, 1.69f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
