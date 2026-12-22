@@ -11,7 +11,7 @@ butler_entry         -.5 -185 270 25 0
 uris_curl            6 34 90 20 0
 van_am               84.9 -175 270 10 0
 broadway_run         -132 -80 90 20 1 103.5
-under_revson_deck    130.5 -80 90 20 1 103.5
+under_revson_deck    129.4 -80 90 20 1 103.5
 revson_stairs        96 -14.7 0 30 0
 law_stairs           104 -68.7 0 20 0
 tree_trunk           -101 -99 0 12 0
