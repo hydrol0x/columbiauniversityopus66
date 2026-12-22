@@ -21,7 +21,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
     /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
     /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 9}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 1.4f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
-    /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 1.4f, 1, 0, 1, 3.2f, 3.25f, 4.2f, 7},
+    /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 1.4f, 1, 0, 1, 3.2f, 3.25f, 4.2f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .49f, .51f, .55f, 0},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.009f, .009f, .009f, .010f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .014f, .024f, .008f, .018f, .032f, .026f, .014f, .0f, .045f, .014f, .0f, .0f, .0f, .042f};
@@ -52,8 +52,7 @@ bool loadWorld(World& w) {
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; }
     riversideLoad(w); w.buildGroundIndex(); riversideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    auto patch = [&](const char* s, float x0, float y0, float x1, float y1, float dz) { auto& v = w.ground[s]; int nx = std::max(1, int((x1 - x0) / 3)), ny = std::max(1, int((y1 - y0) / 3)); auto P = [&](int i, int j) { float x = x0 + (x1 - x0) * i / nx, y = y0 + (y1 - y0) * j / ny; return vec3{x, y, w.groundZ(x, y) + dz}; }; std::vector<std::remove_reference_t<decltype(v)>::value_type> add; for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { add.push_back({P(i, j), P(i + 1, j), P(i + 1, j + 1)}); add.push_back({P(i, j), P(i + 1, j + 1), P(i, j + 1)}); } v.insert(v.end(), add.begin(), add.end()); };
-    patch("lawn", -191, 31, -166.4f, 79, .05f); patch("lawn", -183, 13, -166.4f, 28, .05f); patch("ivy", -181, -26, -166.4f, -9, .05f); patch("brick", -196.5f, 30, -191.2f, 97, .05f); patch("brick", -185, -8, -164.6f, 12, .05f); patch("brick", -191, 28, -166.4f, 31, .04f); lernerGround(w); revsonGround(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
@@ -134,7 +133,7 @@ static void subwayHoles(World& w) {
 // Halls whose Broadway wall comes straight down to the pavement: the survey carries the campus terrace a little past them, so
 // that strip is cut out and paved at the level of the sidewalk beside it. (x of the sidewalk edge, x inside the wall, y0, y1)
 static void streetFoot(World& w) {
-    static const float F[][4] = {{-118.90f, -116.40f, 17.85f, 63.30f} /* Mathematics */};
+    static const float F[][4] = {{-118.90f, -116.40f, 17.85f, 63.30f} /* Mathematics */, {-118.90f, -116.40f, 63.30f, 133.90f} /* the wall north of it, Havemeyer, Chandler */};
     for (auto& f : F) {
         std::vector<vec2> e; for (auto& t : w.ground["sidewalk"]) for (vec3 p : {t.a, t.b, t.c}) if (std::fabs(p.x - f[0]) < .03f) e.push_back({p.y, p.z}); if (e.size() < 2) continue; std::sort(e.begin(), e.end(), [](vec2 a, vec2 b) { return a.x < b.x; });
         auto zAt = [&](float y) { size_t k = 1; while (k + 1 < e.size() && e[k].x < y) k++; float d = e[k].x - e[k - 1].x; return d < 1e-3f ? e[k].y : mixf(e[k - 1].y, e[k].y, clampf((y - e[k - 1].x) / d, 0, 1)); };
@@ -153,7 +152,7 @@ void buildGround(World& w) {
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0) continue;      // drawn by area_riverside.cpp
-        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
+        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
             m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
@@ -181,6 +180,6 @@ void buildGround(World& w) {
     auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; { bool owned(int); float x = s["p"][0][0].f(), y = s["p"][0][1].f(); if (y == -43 && std::fabs(x) < 17 && owned(1084472)) continue; } float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
         capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }
     // Riverside / Morningside Park perimeter walls: rough schist with a granite coping
-    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
+    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { bool owned(int); if (std::fabs(P[k][0][0].f() + 117.3f) < .1f && std::fabs(P[k][0][1].f() - 63.4f) < .1f && owned(1084468)) continue; auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
     b.tint = {};
 }
