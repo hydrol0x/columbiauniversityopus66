@@ -1,0 +1,98 @@
+// Entry point: window, input, walking, HUD, and the headless --shots / --bake tools.
+#include "bake.h"
+#include "bvh.h"
+#include "render.h"
+#include "stb_image_write.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <emscripten/html5.h>
+#endif
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+struct App {
+    World w; Renderer r; Camera cam; Bvh col; GLFWwindow* win = nullptr; double last = 0, mx = 0, my = 0; bool grabbed = false, fly = false, hud = true, help = true; float vz = 0, bob = 0, feet = 0; bool ground = true; vec3 vel; float fps = 60; int keyPrev[512] = {0}; float place = 0; std::string placeName; bool night = false;
+    float eye = 1.70f;
+};
+static App* A;
+static std::string gStage;
+static void stage(World& w) { float x = 0; size_t p = 0; while (p < gStage.size()) { size_t e = gStage.find(',', p); if (e == std::string::npos) e = gStage.size(); std::string n = gStage.substr(p, e - p); p = e + 1; int k = w.proto(n); if (k < 0) { fprintf(stderr, "no model %s\n", n.c_str()); continue; } float r = w.protos[k].radius * .8f; x += r; w.put(k, {x, -900, 200}); x += r + .5f; } w.st.frame({0, 0, 0}); w.st.tint = {150, 150, 150}; w.st.box({-20, -940, 199}, {x + 20, -860, 200}, M_CONCRETE); w.st.tint = {}; }
+static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.cityRadius = cityRadius; if (!loadWorld(w)) exit(1); buildKit(w); loadModels(w); buildGround(w); buildCampus(w); buildCity(w); buildProps(w); buildTrees(w); if (!gStage.empty()) stage(w); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t); }
+static void buildCollision(App& a) {
+    std::vector<vec3> v; auto keep = [](vec3 p) { return std::fabs(p.x) < 640 && std::fabs(p.y) < 760; }; auto& m = a.w.st;
+    for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || !keep(p.p) || p.p.z > 120) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); }
+    for (size_t k = 0; k < a.w.protos.size(); k++) if (a.w.protos[k].collide) { auto& P = a.w.protos[k]; const Mesh& g = P.lod[P.nlod > 1 ? 1 : 0]; for (auto& in : a.w.inst[k]) if (keep(in.p)) for (uint32_t i : g.i) { if (P.tree) { const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); } }
+    a.col.build(v, {});
+}
+// ---- walking ------------------------------------------------------------------------
+static float floorAt(App& a, vec3 p, float up, float down) { Bvh::Hit h; float best = -1e9f; for (int k = 0; k < 5; k++) { vec3 o{p.x + (k == 1 ? .16f : k == 2 ? -.16f : 0), p.y + (k == 3 ? .16f : k == 4 ? -.16f : 0), p.z + up}; if (a.col.trace(o, {0, 0, -1}, up + down, h) && std::fabs(h.n.z) > .5f) best = std::max(best, o.z - h.t); } return best; }
+static vec3 slide(App& a, vec3 p, vec3 d) {            // push a vertical capsule out of walls
+    const float R = .30f; vec3 q = p + d; for (int it = 0; it < 4; it++) { bool hit = false; for (float hz : {.55f, 1.0f, 1.55f}) { vec3 c{q.x, q.y, q.z + hz}; vec3 push{0, 0, 0}; float deep = 0; a.col.query(c - vec3{R, R, R}, c + vec3{R, R, R}, [&](const Bvh::Tri& t) {
+        vec3 ab = t.e1, ac = t.e2, ap = c - t.a; float d1 = dot(ab, ap), d2 = dot(ac, ap); vec3 cp; vec3 b = t.a + ab, e = t.a + ac; vec3 bp = c - b, ep = c - e; float d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, ep), d6 = dot(ac, ep), vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+        if (d1 <= 0 && d2 <= 0) cp = t.a; else if (d3 >= 0 && d4 <= d3) cp = b; else if (vc <= 0 && d1 >= 0 && d3 <= 0) cp = t.a + ab * (d1 / (d1 - d3)); else if (d6 >= 0 && d5 <= d6) cp = e; else if (vb <= 0 && d2 >= 0 && d6 <= 0) cp = t.a + ac * (d2 / (d2 - d6)); else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) cp = b + (e - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))); else { float dn = 1 / (va + vb + vc); cp = t.a + ab * (vb * dn) + ac * (vc * dn); }
+        vec3 dv = c - cp; dv.z = 0; vec3 fv = c - cp; float L = length(fv), Lh = length(dv); if (L < R && Lh > 1e-4f) { float dp = R - L; if (dp > deep) { deep = dp; push = dv * (dp / Lh); } } }); if (deep > 0) { q += push; hit = true; } } if (!hit) break; } return q;
+}
+static void teleport(App& a, float x, float y, float yawDeg) { float z = a.w.groundZ(x, y); a.cam.p = {x, y, z + a.eye}; a.feet = z; a.cam.yaw = yawDeg * PI / 180; a.cam.pitch = 0; a.vel = {0, 0, 0}; a.vz = 0; }
+static const struct { const char* n; float x, y, yaw; } kSpots[] = {{"College Walk, Broadway gate", -114, -104.7f, 0}, {"Low Library steps", -.5f, -96, 90}, {"Alma Mater", 6, -60, 110}, {"South Lawn and Butler Library", -.5f, -122, 270}, {"St Paul's Chapel", 60, 2, 0}, {"Uris Hall and the Curl", 6, 40, 90}, {"Van Am Quad", 78, -170, 200}, {"Broadway at 116th Street", -138, -100, 80}, {"Amsterdam Avenue at 116th", 128, -92, 100}, {"Riverside Church", -215, 150, 130}};
+static bool pressed(App& a, int k) { int s = glfwGetKey(a.win, k) == GLFW_PRESS; bool e = s && !a.keyPrev[k]; a.keyPrev[k] = s; return e; }
+static void update(App& a, float dt) {
+    auto K = [&](int k) { return glfwGetKey(a.win, k) == GLFW_PRESS; }; Camera& c = a.cam; float f = (K(GLFW_KEY_W) || K(GLFW_KEY_UP)) - (K(GLFW_KEY_S) || K(GLFW_KEY_DOWN)), s = (K(GLFW_KEY_D) || K(GLFW_KEY_RIGHT)) - (K(GLFW_KEY_A) || K(GLFW_KEY_LEFT)); bool run = K(GLFW_KEY_LEFT_SHIFT);
+    for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k)) a.r.setPreset(k); if (pressed(a, GLFW_KEY_F)) { a.fly = !a.fly; a.vz = 0; } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_TAB)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
+    if (pressed(a, GLFW_KEY_EQUAL)) a.r.resize(a.r.W, a.r.H, std::min(1.5f, a.r.scale + .1f)); if (pressed(a, GLFW_KEY_MINUS)) a.r.resize(a.r.W, a.r.H, std::max(.4f, a.r.scale - .1f)); if (pressed(a, GLFW_KEY_R)) a.r.ssrOn = !a.r.ssrOn; a.r.expoBias += dt * ((K(GLFW_KEY_RIGHT_BRACKET) ? 1.f : 0) - (K(GLFW_KEY_LEFT_BRACKET) ? 1.f : 0));
+    vec3 fw{std::cos(c.yaw), std::sin(c.yaw), 0}, rt{fw.y, -fw.x, 0}; vec3 want = fw * f + rt * s; float l = length(want); if (l > 1) want = want * (1 / l);
+    if (a.fly) { vec3 d = c.dir() * f + rt * s + vec3{0, 0, float(K(GLFW_KEY_E) || K(GLFW_KEY_SPACE)) - float(K(GLFW_KEY_Q))}; float sp = run ? 60.f : 14.f; a.vel = mix(a.vel, d * sp, 1 - std::exp(-dt * 6)); c.p += a.vel * dt; a.feet = c.p.z - a.eye; return; }
+    float sp = run ? 5.2f : 1.9f; a.vel = mix(a.vel, want * sp, 1 - std::exp(-dt * (a.ground ? 10.f : 1.5f))); vec3 p{c.p.x, c.p.y, a.feet}; int n = std::max(1, int(length(a.vel) * dt / .12f) + 1);
+    for (int i = 0; i < n; i++) { vec3 q = slide(a, p, vec3{a.vel.x, a.vel.y, 0} * (dt / n)); float g = floorAt(a, q, .55f, 60); if (a.ground && g > p.z - .45f && g < p.z + .42f) q.z = g; else if (g > p.z + .42f) q = p; p = q; }
+    float g = floorAt(a, p, .55f, 200); if (g < -1e8f) g = a.w.terrain.at(p.x, p.y); if (p.z > g + .02f) { a.ground = p.z - g < .05f; a.vz -= 9.81f * dt; p.z += a.vz * dt; if (p.z <= g) { p.z = g; a.vz = 0; a.ground = true; } } else { p.z = g; a.vz = 0; a.ground = true; } if (a.ground && pressed(a, GLFW_KEY_SPACE)) { a.vz = 3.4f; p.z += .03f; a.ground = false; }
+    float v = length(vec3{a.vel.x, a.vel.y, 0}); a.bob += v * dt * (run ? 1.05f : 1.35f); a.feet = p.z; float tz = p.z + a.eye + std::sin(a.bob * PI * 2 * .72f) * .018f * std::min(1.f, v / 1.9f); c.p.x = p.x; c.p.y = p.y; c.p.z = std::fabs(tz - c.p.z) > 1.2f ? tz : mixf(c.p.z, tz, 1 - std::exp(-dt * 14));
+}
+// ---- HUD ----------------------------------------------------------------------------
+static Json fontMeta;
+static float text(std::vector<float>& o, float x, float y, float px, const std::string& s, vec4 col, bool measure = false) {
+    if (fontMeta.t == Json::Null) fontMeta = Json::parse(readText(assetPath("assets/ui/font.json"))); float k = px / fontMeta["size"].f(48), W = fontMeta["w"].f(1), H = fontMeta["h"].f(1); auto& G = fontMeta["glyphs"]; float x0 = x;
+    for (unsigned char ch : s) { auto& g = G[size_t(std::min(94, std::max(0, ch - 32)))]; float gx = g[0].f(), gy = g[1].f(), gw = g[2].f(), gh = g[3].f(), ox = g[4].f(), oy = g[5].f(), ad = g[6].f(); if (!measure && gw > 0) { float X0 = x + ox * k, Y0 = y + oy * k, X1 = X0 + gw * k, Y1 = Y0 + gh * k, u0 = gx / W, v0 = gy / H, u1 = (gx + gw) / W, v1 = (gy + gh) / H; float q[6][4] = {{X0, Y0, u0, v0}, {X1, Y0, u1, v0}, {X1, Y1, u1, v1}, {X0, Y0, u0, v0}, {X1, Y1, u1, v1}, {X0, Y1, u0, v1}}; for (auto& r : q) o.insert(o.end(), {r[0], r[1], r[2], r[3], col.x, col.y, col.z, col.w}); } x += ad * k; } return x - x0;
+}
+static void drawHud(App& a, int w, int h, float dt) {
+    std::vector<float> v; float k = std::max(1.f, h / 900.f); vec4 c{1, 1, 1, .92f}, sh{0, 0, 0, .55f}; auto T = [&](float x, float y, float px, const std::string& s, float al = 1) { text(v, x + k, y + k, px, s, {0, 0, 0, sh.w * al}); text(v, x, y, px, s, {1, 1, 1, c.w * al}); };
+    if (a.help) { const char* L[] = {"W A S D to walk, mouse to look", "Shift to run, Space to jump", "F to fly (E up, Q down)", "Tab to jump between places", "1-5 to change the light", "+ and - for render scale", "H to hide this"}; float y = h - 34 * k - 7 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f); y += 22 * k; } char b[96]; snprintf(b, sizeof b, "%s   %.0f fps", kPresets[a.r.preset].name, a.fps); T(28 * k, 24 * k, 16 * k, b, .85f); }
+    if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } a.r.drawHud(v, w, h);
+}
+static void tick() {
+    App& a = *A; double t = glfwGetTime(); float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents(); int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.scale); if (pressed(a, GLFW_KEY_ESCAPE)) { glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); a.grabbed = false; }
+    update(a, dt); a.r.frame(a.cam, dt, 0); if (a.hud) drawHud(a, w, h, dt); glfwSwapBuffers(a.win);
+}
+static void onMouse(GLFWwindow*, double x, double y) { App& a = *A; double dx = x - a.mx, dy = y - a.my; a.mx = x; a.my = y; if (!a.grabbed || std::fabs(dx) > 400 || std::fabs(dy) > 400) return; a.cam.yaw -= float(dx) * .0021f; a.cam.pitch = clampf(a.cam.pitch - float(dy) * .0021f, -1.5f, 1.5f); }
+static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS && !A->grabbed) { glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_DISABLED); glfwGetCursorPos(w, &A->mx, &A->my); A->grabbed = true; } }
+static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) {
+    std::string s = readText(list); size_t p = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); p = e + 1; char nm[64], pr[32]; float x, y, z, yaw, pit, fov; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %31s %f %f %f %f %f %f", nm, pr, &x, &y, &z, &yaw, &pit, &fov) != 8) continue;
+        int k = 0; for (int i = 0; i < kPresetCount; i++) if (!strcmp(kPresets[i].id, pr)) k = i; if (k != a.r.preset || a.r.frameNo == 0) a.r.setPreset(k); a.cam.p = {x, y, z < 10 ? a.w.groundZ(x, y) + z : z}; a.cam.yaw = yaw * PI / 180; a.cam.pitch = pit * PI / 180; a.cam.fov = fov; double t = nowSeconds(); a.r.accum = frames > 0 ? 0 : -1; for (int f = 0; f < std::max(1, std::abs(frames)); f++) a.r.frame(a.cam, .016f, 0); std::vector<uint8_t> px; a.r.capture(px); stbi_write_jpg((dir + "/" + nm + ".jpg").c_str(), W, H, 3, px.data(), 93); fprintf(stderr, "%s: %.1fs, %d static + %d instanced tris, %d draws\n", nm, nowSeconds() - t, a.r.stats[0], a.r.stats[2], a.r.stats[1]); }
+    return 0;
+}
+int main(int argc, char** argv) {
+    static App app; A = &app; App& a = app; std::string shotList, shotDir = ".", bakeId; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 1; bool full = false;
+    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--bake") bakeId = nx(); else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; }
+#ifdef __EMSCRIPTEN__
+    setAssetRoot("/"); city = 900; tex = 1024;
+#endif
+    if (!bakeId.empty()) { World w; buildAll(w, 1e9f); return bake(w, bakeId); }
+    if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
+#ifndef __EMSCRIPTEN__
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);
+#else
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+#endif
+    glfwWindowHint(GLFW_VISIBLE, shotList.empty()); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
+    glfwMakeContextCurrent(a.win);
+#ifndef __EMSCRIPTEN__
+    if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1);
+#endif
+    a.r.texSize = tex; a.r.scale = scale; buildAll(a.w, city); a.r.init(a.w);
+    if (!shotList.empty()) { a.r.resize(W, H, scale); return shots(a, shotList, shotDir, W, H, frames); }
+    buildCollision(a); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -97, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); a.last = glfwGetTime();
+#ifdef __EMSCRIPTEN__
+    emscripten_set_main_loop(tick, 0, 0);
+#else
+    while (!glfwWindowShouldClose(a.win)) tick();
+    glfwTerminate();
+#endif
+    return 0;
+}

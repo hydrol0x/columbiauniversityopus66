@@ -1,0 +1,14 @@
+uniform sampler3D uS0, uB0, uD0, uS1, uB1, uD1; uniform sampler2D uSky;
+struct GI { float a0; vec3 a1; vec3 b0; vec3 d; };
+GI giFetch(vec3 p) {
+    GI g; vec3 q = (p - uV0a.xyz) * uV0b.xyz, r = (p - uV1a.xyz) * uV1b.xyz; vec3 e = min(q, 1. - q); float w0 = uV0a.w * smoothstep(0., .04, min(e.x, min(e.y, e.z * 2.))); vec3 e1 = min(r, 1. - r); float w1 = uV1a.w * smoothstep(0., .04, min(e1.x, min(e1.y, e1.z * 2.)));
+    vec4 S = vec4(.5, .5, .5, .82), D = vec4(.5, .5, .42, 0.); vec3 b = uFogCol.rgb * .32;
+    if (w1 > 0.) { S = mix(S, texture(uS1, r), w1); b = mix(b, texture(uB1, r).rgb, w1); D = mix(D, texture(uD1, r), w1); }
+    if (w0 > 0.) { S = mix(S, texture(uS0, q), w0); b = mix(b, texture(uB0, q).rgb, w0); D = mix(D, texture(uD0, q), w0); }
+    g.a0 = S.x; g.a1 = S.yzw * 2. - 1.; g.b0 = b; g.d = D.xyz * 4. - 2.; return g;
+}
+vec3 skyE(vec3 n) { return max(vec3(0), uSkySH[0].rgb + uSkySH[1].rgb * n.y + uSkySH[2].rgb * n.z + uSkySH[3].rgb * n.x + uSkySH[4].rgb * (n.x * n.y) + uSkySH[5].rgb * (n.y * n.z) + uSkySH[6].rgb * (3. * n.z * n.z - 1.) + uSkySH[7].rgb * (n.x * n.z) + uSkySH[8].rgb * (n.x * n.x - n.y * n.y)); }
+vec3 giE(GI g, vec3 n) {           // irradiance / pi arriving at a surface facing n
+    float f = sat(g.a0 + .667 * dot(g.a1, n)); vec3 bent = normalize(n * .7 + g.a1 + vec3(0, 0, .15)); vec3 sky = skyE(bent) * f / max(.5 + .5 * bent.z, .2); return sky + max(vec3(0), g.b0 * max(.12, 1. + .667 * dot(g.d, n)));
+}
+vec3 skyL(vec3 d, float lod) { return textureLod(uSky, skyUV(d), lod).rgb; }

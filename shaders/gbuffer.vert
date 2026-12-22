@@ -1,0 +1,38 @@
+layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+#ifdef INST
+layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
+#endif
+uniform int uKind;            // 0 kit part, 1 tree, 2 foliage cards
+#ifdef SHADOW
+uniform mat4 uLVP; uniform vec4 uLight;
+out vec2 vUV; flat out int vMat; out vec4 vC; out float vSeed;
+#else
+out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vC; flat out int vMat; out vec4 vE; out vec3 vL; flat out vec4 vI; flat out vec4 vIC; out vec3 vLN; flat out vec2 vYaw;
+#endif
+void main() {
+    int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0);
+#ifdef INST
+    float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
+    if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p; }
+    else { p *= iS.z; L = p;
+        float wind = aE.y * (.018 + .05 * aE.y); vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(TIME * 1.3 + w0.x + iS.w * 40.) + .5 * sin(TIME * 2.9 + w0.y * 1.7), cos(TIME * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
+    p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+    I = vec4(iS.x, iS.y, iS.w, iE.x * 255.); IC = iC; if (aE.y > .1 && uKind == 0) col.rgb *= iC.rgb;
+    if (uKind > 0) col.rgb *= iC.rgb;
+#endif
+#ifdef SHADOW
+  #ifdef INST
+    if (uKind == 1) p += n * max(0., .012 - aE.w * aE.w * .6);
+  #endif
+    vUV = uv; vMat = mat; vC = col; vSeed = I.z; gl_Position = uLVP * vec4(p, 1.);
+#else
+    float cov = 1.;
+  #ifdef INST
+    if (uKind == 1) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
+        float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
+        if (r < px) { p += n * (px - r); cov = max(.18, r / px); }
+    }
+  #endif
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; vL = L; vI = I; vIC = IC; vLN = ln; vYaw = yw; gl_Position = uVP * vec4(p, 1.);
+#endif
+}

@@ -59,11 +59,17 @@ struct JP {
         return j;
     }
 };
-std::string gRoot = ".";
 }
 Json Json::parse(const std::string& s) { JP q{s.data(), s.data() + s.size()}; return q.val(); }
+#ifndef ASSET_ROOT
+#define ASSET_ROOT "."
+#endif
+static std::string gRoot;
 void setAssetRoot(const std::string& r) { gRoot = r; }
-std::string assetPath(const std::string& r) { return gRoot + "/" + r; }
+std::string assetPath(const std::string& r) {      // working directory first (installed package), then the source tree
+    if (gRoot.empty()) { FILE* f = fopen("assets/world/terrain.bin", "rb"); gRoot = f ? "." : ASSET_ROOT; if (f) fclose(f); }
+    return gRoot + "/" + r;
+}
 bool readFile(const std::string& path, std::vector<uint8_t>& out) {
     FILE* f = fopen(path.c_str(), "rb"); if (!f) return false;
     fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET); out.resize(n); size_t r = n ? fread(out.data(), 1, n, f) : 0; fclose(f); return r == size_t(n);

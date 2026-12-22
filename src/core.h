@@ -76,6 +76,7 @@ struct Json {                            // small immutable JSON tree
     enum T { Null, Bool, Num, Str, Arr, Obj } t = Null;
     double n = 0; std::string s; std::vector<Json> a; std::vector<std::pair<std::string, Json>> o;
     const Json& operator[](size_t i) const { return a[i]; }
+    const Json& operator[](int i) const { return a[size_t(i)]; }
     const Json& operator[](const char* k) const { static Json nul; for (auto& p : o) if (p.first == k) return p.second; return nul; }
     bool has(const char* k) const { for (auto& p : o) if (p.first == k) return true; return false; }
     float f(float d = 0) const { return t == Num ? float(n) : t == Bool ? float(n) : d; }

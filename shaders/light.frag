@@ -1,0 +1,45 @@
+in vec2 vUV; layout(location = 0) out vec4 o;
+uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
+#include "gi.glsl"
+vec2 vogel(int i, int n, float r) { float a = float(i) * 2.39996 + r * 6.2832; return sqrt((float(i) + .5) / float(n)) * vec2(cos(a), sin(a)); }
+float shadowTap(vec3 c, float lay) { return step(c.z, texture(uSM, vec3(c.xy, lay)).r); }
+float sunShadow(vec3 P, vec3 N, float z, float rnd) {
+    for (int c = 0; c < 4; c++) {
+        float tx = uCascade[c]; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
+        float range = 2. / uShadow[c][2][2] ; range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * 2048.; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
+        for (int i = 0; i < 8; i++) { float d = texture(uSM, vec3(u.xy + vogel(i, 8, rnd) * search, float(c))).r; if (d < u.z) { b += d; bn += 1.; } }
+        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += shadowTap(vec3(u.xy + vogel(i, 12, rnd + .37) * rad, u.z), float(c)); return s2 / 12.;
+    }
+    return 1.;
+}
+float contact(vec3 P, vec3 L, float z, float rnd) {
+    float len = min(.5, .02 * z + .08); vec4 a = uVP * vec4(P, 1.), b = uVP * vec4(P + L * len, 1.); vec3 p0 = a.xyz / a.w * .5 + .5, p1 = b.xyz / b.w * .5 + .5; float o = 1.;
+    for (int i = 1; i <= 10; i++) { float t = (float(i) - 1. + rnd) / 10.; vec3 p = mix(p0, p1, t); if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) break; float d = textureLod(uDepth, p.xy, 0.).r; float zs = linZ(d), zr = linZ(p.z); float dz = zs - zr; if (dz > .004 * z + .004 && dz < .35) { o = smoothstep(.6, 1., t); break; } }
+    return o;
+}
+vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool leaf) {
+    vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
+    vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F) * nl; if (leaf) r += alb * vec3(.9, 1.1, .35) / PI * .45 * sat(-dot(N, L) * .8 + .2); return r;
+}
+void main() {
+    float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
+    if (d >= 1.) { col = skyL(-V, 0.); vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); col += uSunCol.rgb * disc * 900. * uFog.w; o = vec4(col, 1.); return; }
+    vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); float metal = cls == 1 ? 1. : 0.; vec3 f0 = mix(vec3(.04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
+    if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
+    GI g = giFetch(P + N * mix(.9, .35, sat(uV0a.w)) ); vec3 E = giE(g, N); if (cls == 2) E = mix(E, .5 * (giE(g, -N) + giE(g, vec3(0, 0, 1))), .35);
+    vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); col = E * alb * (1. - metal) * mb;
+    float nv = sat(dot(N, V)); vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw; vec3 spec = f0 * ab.x + ab.y;
+    vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyL(vec3(R.xy, abs(R.z)), 1. + rough * 6.5), vis * smoothstep(-.12, .06, R.z)); 
+    float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); col += env * spec;
+    if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { float s = g2.a > 0. ? sunShadow(P, N, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60.) s *= contact(P + N * .01, uSunDir.xyz, dist, rnd); if (s > 0.) col += brdf(N, V, uSunDir.xyz, alb, f0, max(a, .004), metal, cls == 2) * uSunCol.rgb * s * mix(1., ao, .25); } }
+    if (LAMPS > 0.) {
+        ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (cell.x >= 0 && cell.y >= 0 && cell.x < textureSize(uLG, 0).x / 2 && cell.y < textureSize(uLG, 0).y) {
+            uvec4 A = texelFetch(uLG, cell, 0), B = texelFetch(uLG, cell + ivec2(textureSize(uLG, 0).x / 2, 0), 0);
+            for (int i = 0; i < 8; i++) { uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), dl = sqrt(d2); L /= dl; float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float aa = min(1., sqrt(a * a) + .16 / (2. * dl)); col += brdf(N, V, L, alb, f0, max(a, aa), metal, cls == 2) * l1.rgb * LAMPS * w / max(d2, .06) * mix(1., ao, .6); }
+        }
+    }
+    col += g2.rgb;
+    // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
+    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = skyL(normalize(vec3(D.xy, max(D.z, .02) + .03)), 5.); col = mix(col, fc, f);
+    o = vec4(min(col, vec3(4000.)), 1.);
+}

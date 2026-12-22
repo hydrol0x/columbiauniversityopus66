@@ -1,0 +1,29 @@
+layout(std140) uniform Frame {
+    mat4 uVP, uInvVP, uPrevVP, uCurVP, uView, uProj;
+    mat4 uShadow[4];
+    vec4 uCam, uRes, uSunDir, uSunCol;
+    vec4 uSkySH[9];
+    vec4 uV0a, uV0b, uV1a, uV1b;
+    vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid;
+};
+#define TIME uCam.w
+#define FRAME uMisc.x
+#define WET uMisc.y
+#define LAMPS uMisc.z
+#define LITFRAC uMisc.w
+#define SEASON uMisc2.x
+#define INTERIOR uMisc2.w
+const float PI = 3.14159265;
+float sat(float x) { return clamp(x, 0., 1.); }
+vec3 sat3(vec3 x) { return clamp(x, 0., 1.); }
+float hash11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec2 hash22(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
+vec2 octEnc(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 e = n.z >= 0. ? n.xy : (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return e * .5 + .5; }
+vec3 octDec(vec2 e) { e = e * 2. - 1.; vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.); n.xy += vec2(n.x >= 0. ? -t : t, n.y >= 0. ? -t : t); return normalize(n); }
+vec3 worldPos(vec2 uv, float d) { vec4 p = uInvVP * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
+float linZ(float d) { float a = uProj[2][2], b = uProj[3][2]; return b / (d * 2. - 1. + a); }
+// sky panorama: azimuth x elevation, with elevation resolution concentrated at the horizon
+vec2 skyUV(vec3 d) { return vec2(atan(d.y, d.x) / (2. * PI) + .5, sqrt(max(asin(clamp(d.z, 0., 1.)) / (PI * .5), 0.))); }

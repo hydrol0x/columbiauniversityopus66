@@ -14,7 +14,7 @@ enum Mat : uint8_t {
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
-extern const char* kLayerName[M_LAYERS];
+extern const char* kLayerName[M_LAYERS]; extern const float kDepth[M_LAYERS];
 
 struct Vtx { vec3 p; uint32_t n; float u, v; uint8_t c[3]; uint8_t mat; uint8_t ex[4]; };   // 32 bytes
 static_assert(sizeof(Vtx) == 32, "vertex layout");
@@ -80,7 +80,7 @@ struct World {
     void put(const std::string& n, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0) { int k = proto(n); if (k >= 0) put(k, p, yaw, hw, hh, t, scale, seed, e0, e1); else fprintf(stderr, "no proto %s\n", n.c_str()); }
     Building* byBin(int bin) { for (auto& b : bld) if (b.bin == bin) return &b; return nullptr; }
     Rng rng{42};
-    int treeSeason = 0;
+    float cityRadius = 1e9f;             // buildings beyond this distance from campus are skipped (web build)
     // campus surface height from the cooked ground triangles (built on first use)
     float groundZ(float x, float y) const;
     std::vector<std::vector<int>> gIdx; std::vector<SurfTri> gAll; void buildGroundIndex();
@@ -88,6 +88,7 @@ struct World {
 vec3 instXf(const Inst& i, const Vtx& v);    // CPU version of the instance vertex shader
 vec3 instN(const Inst& i, const Vtx& v);
 
+void loadModels(World& w);                   // Blender-built parts from assets/models
 bool loadWorld(World& w);                    // cooked data
 void buildGround(World& w);                  // surfaces, curbs, stairs, walls, hedges
 void buildKit(World& w);                     // window / ornament / prop prototypes

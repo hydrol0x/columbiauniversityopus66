@@ -1,0 +1,124 @@
+// Loads the cooked survey data and builds the ground: paving, lawns, streets, curbs, stairs, terrace skirts, walls, hedges.
+#include "world.h"
+#include <unordered_map>
+const char* kLayerName[M_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "brick_mixed", "limestone", "granite", "granite_pink", "herringbone", "hexpaver", "asphalt", "sidewalk", "copper", "slate",
+    "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta"};
+// layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
+// flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
+const MatDef kMat[M_COUNT] = {
+    {M_BRICK_HALL, 1.02f, 1, 0, 1, 1.0f, 1.0f, 1.0f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .92f, .88f, .88f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .95f, .95f, .95f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1, 1, 1, 1},
+    {M_LIMESTONE, 3.2f, 1, 0, 1, 1, 1, 1, 1}, {M_GRANITE, 1.3f, 1, 0, 1, 1, 1, 1, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, 1, 1, 1, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .62f, .62f, .66f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, .8f, .8f, .82f, 9},
+    {M_ASPHALT, 4.f, 1, 0, 1, .9f, .9f, .92f, 9}, {M_SIDEWALK, 4.4f, 1, 0, 1, .92f, .92f, .92f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .95f, .95f, 1}, {M_SLATE, 3.f, 1, 0, 1, 1, 1, 1, 1},
+    {M_BARK_PLANE, 1.3f, 1, 0, 1, .9f, .9f, .9f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, .85f, .82f, .8f, 0}, {M_BARK_SMOOTH, 1.1f, 1, 0, 1, .9f, .9f, .9f, 0},
+    {M_LAWN, 1.7f, 1, 0, 1, .62f, .66f, .62f, 7}, {M_IVY, 1.5f, 1, 0, 1.2f, .8f, .8f, .8f, 7}, {M_LITTER, 1.4f, 1, 0, 1, .8f, .8f, .8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
+    {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.1f, 1.1f, 1.12f, 1}, {M_ASHLAR, 4.6f, 1, 0, 1, 1, 1, 1, 1}, {M_CONCRETE, 3.f, 1, 0, 1, 1, 1, 1, 9}, {M_WOOD, 1.6f, 1, 0, 1, 1, 1, 1, 0}, {M_TERRACOTTA, 3.f, .8f, 0, 1, 1, 1, 1, 1},
+    /* IRON */ {M_PAINT, 1.f, -.48f, 0, .8f, .018f, .019f, .020f, 0}, /* BRONZE */ {M_CONCRETE, 1.2f, -.42f, 1, .7f, .42f, .27f, .13f, 0}, /* VERDIGRIS */ {M_COPPER, 1.4f, -.62f, 0, 1.3f, .55f, .62f, .55f, 1},
+    /* ALU */ {M_PAINT, 1.f, -.36f, 1, .3f, .55f, .56f, .57f, 0}, /* SASH */ {M_PAINT, 1.f, -.5f, 0, .5f, .8f, .8f, .8f, 0}, /* GLASS */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* CURTAIN */ {M_PAINT, 1.f, -.08f, 0, 0, .03f, .035f, .04f, 16},
+    /* CITYWALL */ {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1, 1, 1, 1}, /* CITYROOF */ {M_CONCRETE, 5.f, 1, 0, 1, .42f, .42f, .42f, 1}, /* GLOBE */ {M_PAINT, 1.f, -.35f, 0, 0, .85f, .84f, .8f, 16}, /* LAMPGLOW */ {M_PAINT, 1.f, -.4f, 0, 0, .8f, .8f, .8f, 16},
+    /* CARPAINT */ {M_PAINT, 1.f, -.18f, 0, 0, 1, 1, 1, 16}, /* CARGLASS */ {M_PAINT, 1.f, -.04f, 0, 0, .02f, .022f, .024f, 16}, /* RUBBER */ {M_PAINT, 1.f, -.8f, 0, .5f, .02f, .02f, .02f, 16}, /* CHROME */ {M_PAINT, 1.f, -.12f, 1, 0, .8f, .8f, .8f, 16},
+    /* LEAF */ {M_PAINT, 1.f, -.62f, 0, 0, 1, 1, 1, 16}, /* FABRIC */ {M_PAINT, .8f, -.9f, 0, .5f, .9f, .9f, .9f, 0}, /* ROADPAINT */ {M_PAINT, 2.f, -.6f, 0, .6f, .68f, .68f, .66f, 8}, /* SIGN */ {M_PAINT, 1.f, -.5f, 0, 0, 1, 1, 1, 16},
+    /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.75f, 1, 0, 1, .75f, 1.1f, 1.35f, 9}, /* BLUESTONE */ {M_SIDEWALK, 3.4f, .9f, 0, 1, .42f, .47f, .52f, 9},
+    /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.25f, 1.3f, 1.42f, 1}, /* ROOFTAR */ {M_ASPHALT, 5.f, 1, 0, .8f, .55f, .55f, .56f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
+    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.6f, 1.6f, 1.6f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .16f, .13f, .11f, 1}, /* JURA */ {M_LIMESTONE, 2.8f, .9f, 0, .8f, 1.06f, 1.04f, 1.0f, 9},
+};
+// displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
+const float kDepth[M_LAYERS] = {.013f, .012f, .012f, .012f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .022f, .012f, .035f, .008f, .035f, .055f, .022f, .012f, .0f, .055f, .030f, .0f, .0f, .0f};
+bool loadWorld(World& w) {
+    Reader r;
+    if (!readFile(assetPath("assets/world/terrain.bin"), r.d)) { fprintf(stderr, "missing assets/world/terrain.bin\n"); return false; }
+    for (auto* g : {&w.terrain.nearG, &w.terrain.farG}) { g->x0 = r.get<float>(); g->y0 = r.get<float>(); g->st = r.get<float>(); g->w = r.get<int>(); g->h = r.get<int>(); g->z.resize(size_t(g->w) * g->h); memcpy(g->z.data(), &r.d[r.p], g->z.size() * 4); r.p += g->z.size() * 4; }
+    r = Reader(); if (!readFile(assetPath("assets/world/buildings.bin"), r.d)) return false;
+    int n = r.get<int>(); w.bld.resize(n);
+    for (auto& b : w.bld) {
+        b.bin = r.get<int>(); b.year = r.get<int>(); b.levels = r.get<int>(); b.z0 = r.get<float>(); b.z1 = r.get<float>(); b.c.x = r.get<float>(); b.c.y = r.get<float>(); b.name = r.str(); b.mat = r.str(); b.style = r.str(); b.type = r.str();
+        int m = r.get<int>(); b.surf.resize(m); b.lo = {1e9f, 1e9f, 1e9f}; b.hi = {-1e9f, -1e9f, -1e9f};
+        for (auto& s : b.surf) { s.t = char(r.get<uint8_t>()); int k = r.get<uint8_t>(); s.p.resize(k); for (auto& p : s.p) { p.x = r.get<int16_t>() * .01f + b.c.x; p.y = r.get<int16_t>() * .01f + b.c.y; p.z = r.get<int16_t>() * .01f + b.z0; b.lo = vmin(b.lo, p); b.hi = vmax(b.hi, p); } }
+    }
+    r = Reader(); if (!readFile(assetPath("assets/world/ground.bin"), r.d)) return false;
+    n = r.get<int>();
+    for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& v = w.ground[name]; v.resize(t); if (t) memcpy(v.data(), &r.d[r.p], size_t(t) * 36); r.p += size_t(t) * 36; }
+    n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); w.curbFaces.push_back({q[0], q[1], q[2]}); w.curbFaces.push_back({q[4], q[5], q[6]}); w.curbFaces.push_back({q[4], q[5], q[7]}); w.curbFaces.push_back({q[0], q[1], q[3]}); }
+    w.feat = Json::parse(readText(assetPath("assets/world/features.json")));
+    auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
+    w.buildGroundIndex(); return true;
+}
+static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
+void World::buildGroundIndex() {
+    gIdx.assign(size_t(GW) * GH, {}); gAll.clear();
+    for (auto& kv : ground) { if (kv.first == "paint" || kv.first == "crosswalk") continue; for (auto& t : kv.second) {
+        int id = int(gAll.size()); gAll.push_back(t); float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y});
+        for (int j = std::max(0, int((y0 - GY0) / GS)); j <= std::min(GH - 1, int((y1 - GY0) / GS)); j++) for (int i = std::max(0, int((x0 - GX0) / GS)); i <= std::min(GW - 1, int((x1 - GX0) / GS)); i++) gIdx[size_t(j) * GW + i].push_back(id);
+    } }
+}
+float World::groundZ(float x, float y) const {
+    int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return terrain.at(x, y);
+    for (int id : gIdx[size_t(j) * GW + i]) {
+        auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
+        float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
+    }
+    return best > -1e8f ? best : terrain.at(x, y);
+}
+static Mat matByName(const std::string& s) { return s == "limestone" ? M_JURA : s == "granite" ? M_GRANITE : s == "brick" ? M_BRICK_HALL : s == "pinkgranite" ? M_PINKGRANITE : s == "concrete" ? M_CONCRETE : M_GRANITE; }
+void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise = .152f) {
+    // local frame: ascent along +Y, width along X
+    float w = d == 'N' || d == 'S' ? x1 - x0 : y1 - y0, L = d == 'N' || d == 'S' ? y1 - y0 : x1 - x0; float top = std::max(b0, b1), bot = std::min(a0, a1);
+    if (d == 'N') b.frame({x0, y0, 0}, 0); else if (d == 'S') { b.frame({x1, y1, 0}, PI); std::swap(a0, a1); } else if (d == 'E') { b.frame({x0, y1, 0}, -PI / 2); std::swap(a0, a1); } else b.frame({x1, y0, 0}, PI / 2);
+    int n = std::max(1, int((top - bot) / rise + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f;
+    for (int k = 0; k < n; k++) {
+        float z = top - (n - 1 - k) * r, y = k * run; if (k == n - 1) z = top;
+        b.quad({0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, m); b.quad({0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, m); b.quad({0, y + ch, z}, {w, y + ch, z}, {w, L, z}, {0, L, z}, m);
+        b.quad({0, L, bot - .3f}, {0, y, bot - .3f}, {0, y, z}, {0, L, z}, m); b.quad({w, y, bot - .3f}, {w, L, bot - .3f}, {w, L, z}, {w, y, z}, m);
+    }
+    b.frame({0, 0, 0});
+}
+static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::function<float(vec2)>& zb, const std::function<float(vec2)>& zt, float t, float cap, Mat m) {
+    for (size_t k = 0; k + 1 < path.size(); k++) {
+        vec2 p = path[k], q = path[k + 1]; float L = length(q - p); if (L < .05f) continue; vec2 d = (q - p) * (1 / L), s{-d.y, d.x}; int n = std::max(1, int(L / 3)); vec2 e = d * (t / 2);
+        for (int i = 0; i < n; i++) {
+            vec2 a = p + d * (L * i / n) - (i ? vec2{0, 0} : e), c = p + d * (L * (i + 1) / n) + (i == n - 1 ? e : vec2{0, 0}); float zb0 = zb(a), zb1 = zb(c), z0 = zt(a), z1 = zt(c); float h = t / 2 - .04f, H = t / 2;
+            auto V = [&](vec2 o, float w, float z) { return vec3{o.x + s.x * w, o.y + s.y * w, z}; };
+            b.quad(V(a, -h, zb0 - .4f), V(c, -h, zb1 - .4f), V(c, -h, z1 - cap), V(a, -h, z0 - cap), m); b.quad(V(c, h, zb1 - .4f), V(a, h, zb0 - .4f), V(a, h, z0 - cap), V(c, h, z1 - cap), m);
+            b.quad(V(a, -H, z0 - cap), V(c, -H, z1 - cap), V(c, -H, z1 - .015f), V(a, -H, z0 - .015f), m); b.quad(V(c, H, z1 - cap), V(a, H, z0 - cap), V(a, H, z0 - .015f), V(c, H, z1 - .015f), m);
+            b.quad(V(a, -H, z0 - .015f), V(c, -H, z1 - .015f), V(c, -H + .015f, z1), V(a, -H + .015f, z0), m); b.quad(V(c, H, z1 - .015f), V(a, H, z0 - .015f), V(a, H - .015f, z0), V(c, H - .015f, z1), m);
+            b.quad(V(a, -H + .015f, z0), V(c, -H + .015f, z1), V(c, H - .015f, z1), V(a, H - .015f, z0), m); b.quad(V(c, -H, z1 - cap), V(a, -H, z0 - cap), V(a, H, z0 - cap), V(c, H, z1 - cap), m);
+            if (!i) b.quad(V(a, H, zb0 - .4f), V(a, -H, zb0 - .4f), V(a, -H, z0), V(a, H, z0), m); if (i == n - 1) b.quad(V(c, -H, zb1 - .4f), V(c, H, zb1 - .4f), V(c, H, z1), V(c, -H, z1), m);
+        }
+    }
+}
+void buildGround(World& w) {
+    MeshBuilder& b = w.st; b.frame({0, 0, 0});
+    static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_LITTER}, {"gravel", M_GRAVEL},
+        {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_BLUESTONE}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}};
+    std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge;
+    auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
+    for (auto& kv : w.ground) {
+        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" ? Tint{205, 203, 198} : kv.first == "parkgrass" ? Tint{215, 215, 200} : Tint{};
+        std::unordered_map<uint64_t, uint32_t> weld;
+        for (auto& t : kv.second) {
+            uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
+            for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
+            b.i.insert(b.i.end(), {id[0], id[1], id[2]});
+            if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; e.first++; e.second = {A, B}; }
+        }
+    }
+    b.tint = {};
+    for (size_t k = 0; k + 3 < w.curbFaces.size() + 0; k += 4) b.quad(w.curbFaces[k], w.curbFaces[k + 1], w.curbFaces[k + 2], w.curbFaces[k + 3], M_GRANITE);
+    // terrace skirts: any campus paving edge standing above what lies just outside it becomes a stone face
+    b.tint = {235, 232, 226};
+    for (auto& e : edge) {
+        if (e.second.first != 1) continue; vec3 A = e.second.second.first, B = e.second.second.second; vec2 d = normalize(vec2{B.x - A.x, B.y - A.y}), o{d.y, -d.x}; float L = length(B - A); if (L < .01f) continue; int n = std::max(1, int(L / 2.5f));
+        for (int i = 0; i < n; i++) {
+            vec3 a = mix(A, B, float(i) / n), c = mix(A, B, float(i + 1) / n); float e0 = std::min(.03f, L * .2f); vec2 pa{a.x + o.x * .06f + d.x * e0, a.y + o.y * .06f + d.y * e0}, pc{c.x + o.x * .06f - d.x * e0, c.y + o.y * .06f - d.y * e0};
+            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue;
+            b.quad({a.x, a.y, za - .06f}, {c.x, c.y, zc - .06f}, c, a, M_GRANITE);
+        }
+    }
+    b.tint = {};
+    auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s)); }
+    auto path = [](const Json& p) { std::vector<vec2> r; for (size_t i = 0; i < p.size(); i++) r.push_back({p[i][0].f(), p[i][1].f()}); return r; };
+    auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return z; };
+        capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }
+    // Riverside / Morningside Park perimeter walls: rough schist with a granite coping
+    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
+    b.tint = {};
+}
