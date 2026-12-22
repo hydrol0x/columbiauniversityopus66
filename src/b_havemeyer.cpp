@@ -202,9 +202,9 @@ void plinth(World& w) {                                                   // wat
 }
 // ---- roof -------------------------------------------------------------------------------------------------------------------------
 void seams(MeshBuilder& b, vec3 a, vec3 c, vec3 d, vec3 e, float step) {  // standing seams on the slope a-c (eave) to e-d (top), quadrilateral or triangle
-    int n = std::max(1, int(length(c - a) / step)); vec3 u = (c - a) * (1.f / n); vec3 nn = normalize(cross(c - a, d - a)); if (nn.z < 0) nn = nn * -1.f; vec3 ax = normalize(c - a), up = normalize(cross(nn, ax)); if (up.z < 0) up = up * -1.f;
+    vec3 nn = normalize(cross(c - a, d - a)); if (nn.z < 0) nn = nn * -1.f; vec3 ax = normalize(c - a), up = normalize(cross(nn, ax)); if (up.z < 0) up = up * -1.f;
     auto hit = [&](vec3 p, vec3 s, vec3 t) { vec3 q = t - s; float A = dot(q, ax), Bv = dot(q, up), C = dot(s - p, ax), D = dot(s - p, up); if (std::fabs(A) < 1e-4f) return -1.f; float k = -C / A; if (k < -.001f || k > 1.001f) return -1.f; return D + k * Bv; };
-    for (int k = 1; k < n; k++) { vec3 p = a + u * float(k); float t = 0; for (auto pr : {std::pair<vec3, vec3>{c, d}, {d, e}, {e, a}}) t = std::max(t, hit(p, pr.first, pr.second)); if (t < .3f) continue; vec3 q = p + up * t, h = nn * .045f, s = ax * .014f; b.quad(p - s, p - s + h, q - s + h, q - s, M_COPPER); b.quad(p + s + h, p + s, q + s, q + s + h, M_COPPER); b.quad(p - s + h, p + s + h, q + s + h, q - s + h, M_COPPER); }
+    for (float s0 = seam0(dot(a, ax)); s0 < length(c - a); s0 += step) { vec3 p = a + ax * s0; float t = 0; for (auto pr : {std::pair<vec3, vec3>{c, d}, {d, e}, {e, a}}) t = std::max(t, hit(p, pr.first, pr.second)); if (t < .3f) continue; vec3 q = p + up * t, h = nn * .045f, s = ax * .014f; b.quad(p - s, p - s + h, q - s + h, q - s, M_COPPER); b.quad(p + s + h, p + s, q + s, q + s + h, M_COPPER); b.quad(p - s + h, p + s + h, q + s + h, q - s + h, M_COPPER); }
 }
 void slope(MeshBuilder& b, vec3 a, vec3 c, vec3 d, vec3 e, float step = .56f) { vec3 n = cross(c - a, d - a); bool tri3 = length(e - d) < .01f; if (n.z < 0) { std::swap(a, c); std::swap(d, e); } if (tri3) b.tri(a, c, d, M_COPPER); else b.quad(a, c, d, e, M_COPPER); seams(b, a, c, d, e, step); }
 void stack(World& w, float x0, float y0, float x1, float y1, float zb, float zt) {      // plain rebuilt brick chimney
