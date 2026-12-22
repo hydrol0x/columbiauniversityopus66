@@ -10,7 +10,7 @@ namespace {
 const float XW = -117.95f, XE = -97.85f, XG = -97.20f, XL = -98.20f, YS = 139.4f, YN = 199.5f, YG = 138.75f, XC = -105.2f;      // walls; XG and YG: the glass wall stands proud of them; XL: lobby glazing under it
 const float ZT = 104.4f, ZR = 105.35f, ZF = 47.05f, GH = 5.7f, S0 = 56.4f;                        // head of the top band, roof edge, campus level, storey, first floor line of the truss
 const float PY[10] = {YS, 147.25f, 153.7f, 160.1f, 166.6f, 173.1f, 179.4f, 185.8f, 192.3f, YN}, PX[4] = {XW, -110.85f, -104.45f, XE};
-const Tint ALU{216, 224, 234}, PANEL{156, 176, 203}, SHADE{80, 126, 122}, SHADES{120, 160, 170}, GRAN{206, 192, 198}, MUL{146, 176, 184}, W1{255, 255, 255};
+const Tint ALU{216, 224, 234}, PANEL{156, 176, 203}, SHADE{80, 126, 122}, SHADES{120, 160, 170}, GRAN{206, 217, 203}, MUL{146, 176, 184}, W1{255, 255, 255};
 const int NOB = 8;
 
 struct Fr {     // one wall: x to the right seen from outside, y into the building
