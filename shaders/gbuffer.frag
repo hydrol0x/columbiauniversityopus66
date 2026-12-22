@@ -2,9 +2,13 @@ in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; flat in int vMat; in vec4 vE; i
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform vec4 uGzR; uniform int uKind;
 #include "facade.glsl"
+#include "metal.glsl"
 #ifdef INST
 uniform int uCar;
 #include "car.glsl"
+#define ONCAR (uCar > 0)
+#else
+#define ONCAR false
 #endif
 #include "lawn.glsl"
 // Fine twigs cover only part of a pixel. They are kept or dropped strand by strand (h, the same along a strand), so a far crown is drawn as fewer whole lines
@@ -78,19 +82,23 @@ void main() {
     bool step1 = mat == STEPM || mat == STEPPINK; if (uKind == 1 || step1) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(uv), dv = dFdy(uv); vec3 p2 = cross(dpy, N), p1 = cross(N, dpx); T = p2 * du.x + p1 * dv.x; B = p2 * du.y + p1 * dv.y; float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); T *= s; B *= s; }
     else if (abs(N.z) > .72) { T = normalize(vec3(1, 0, 0) - N * N.x); B = cross(N, T); if (N.z < 0.) B = -B; }
     else { T = normalize(vec3(-N.y, N.x, 0)); B = cross(N, T); }
+#ifndef INST
+    if (slopeFrame(mat, N, T, B)) uv = vec2(dot(vP.xy, T.xy), dot(vP, B));
+#endif
     if (mat == GLASS || mat == CURTAIN || mat == LITROOM) { shadeGlass(mat, N, V, dist, alb, rough, emit, ao); cls = 1.;
 #ifdef INST
         vec2 tl = hash22(vec2(floor(vI.z * 4093.), step(vL.z, 0.) + 2. * step(vL.x, 0.) * step(1.1, vI.x))) - .5; if (dist < 40.) tl += (vec2(vnoise(vec2(vL.x, vL.z) * 2.3 + vI.z * 40.), vnoise(vec2(vL.x, vL.z) * 2.3 + 60.)) - .5) * .5 * (1. - dist / 40.); N = normalize(N + (T * tl.x + B * tl.y) * .022);      // no two sashes hang quite in line, and old panes are not quite flat
 #endif
     }
     else if (mat == CITYWALL) { shadeCityWall(N, V, T, B, uv, dist, tint, alb, rough, emit, ao, cls); }
+   else if (isMetal(mat) && !ONCAR) metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal);
     else if ((flags & 16) != 0) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (mat == GLOBE) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, LAMPS) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
             emit = vec3(1., .74, .46) * glow * 2500. * (.75 + .25 * pow(sat(dot(N, V)), .5)); }
         else if (mat == LAMPGLOW) emit = vec3(1., .72, .42) * LAMPS * 330.;
         else if (mat == HEADLT) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (mat == TAILLT) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (mat == SIGNM) { emit = alb * (LAMPS * 60. + .002); }
-        else if (mat == CARPAINT || mat == CARGLASS) cls = 1.; else if (mat == LEAFM) { cls = 2. / 3.; if (tint.g > tint.r * .6) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
+        else if (mat == CARPAINT || mat == CARGLASS) { cls = 1.; if (mat == CARPAINT && !ONCAR) roadDust(gN, dist, alb, rough); } else if (mat == LEAFM) { cls = 2. / 3.; if (tint.g > tint.r * .6) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (mat == WATERM) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd); }
     }
     else {

@@ -1,19 +1,16 @@
-"""Carved inscriptions as letter meshes: blender -b --python tools/blender/letters.py -- assets/models"""
+"""Carved inscriptions as letter meshes: blender -b --python tools/blender/letters.py -- assets/models
+The engine takes only place and size from them: src/area_lettering.cpp sets the words again from the outlines of tools/cook_type.py."""
 import bpy, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import mexport as mx
 import glyphs
 FONT = os.path.join(mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf")
-LOW = ["KING’S COLLEGE FOUNDED IN THE PROVINCE OF NEW YORK", "BY ROYAL CHARTER IN THE REIGN OF GEORGE II", "PERPETUATED AS COLUMBIA COLLEGE BY THE PEOPLE OF THE STATE OF NEW YORK", "WHEN THEY BECAME FREE AND INDEPENDENT – MAINTAINED AND CHERISHED FROM GENERATION TO GENERATION", "FOR THE ADVANCEMENT OF THE PUBLIC GOOD AND THE GLORY OF ALMIGHTY GOD"]
 # name: (lines, cap height, max width, line pitch, letter spacing, depth, material)
 T = {
-    "txt_low_attic": (LOW, .34, 27.6, .56, 1.12, .012, "LIMESTONE"), "txt_low_frieze": (["THE LIBRARY OF COLUMBIA UNIVERSITY"], .72, 19.2, 1, 1.1, .02, "LIMESTONE"), "txt_low_date1": (["MDCCLIV"], .50, 3.2, 1, 1.05, .02, "LIMESTONE"), "txt_low_date2": (["MDCCCXCVII"], .50, 3.4, 1, 1.05, .02, "LIMESTONE"),
-    "txt_butler_frieze": (["HOMER     HERODOTUS     SOPHOCLES     PLATO     ARISTOTLE     DEMOSTHENES     CICERO     VERGIL"], .86, 57.0, 1, 1.08, .02, "LIMESTONE"), "txt_butler": (["BUTLER LIBRARY"], .34, 6, 1, 1.12, .015, "LIMESTONE"),
-    "txt_kent": (["KENT HALL"], .46, 9, 1, 1.2, .015, "LIMESTONE"), "txt_hamilton": (["HAMILTON HALL"], .62, 12, 1, 1.2, .015, "LIMESTONE"), "txt_journalism": (["JOURNALISM"], .60, 12, 1, 1.25, .015, "LIMESTONE"), "txt_philosophy": (["PHILOSOPHY"], .50, 9, 1, 1.25, .015, "LIMESTONE"), "txt_avery": (["AVERY LIBRARY"], .48, 9, 1, 1.2, .015, "LIMESTONE"),
-    "txt_schermerhorn": (["SCHERMERHORN"], .27, 3.1, 1, 1.1, .012, "LIMESTONE"), "txt_natural_science": (["FOR THE ADVANCEMENT", "OF NATURAL SCIENCE", "SPEAK TO THE EARTH AND", "IT SHALL TEACH THEE"], .17, 2.7, .34, 1.08, .01, "LIMESTONE"),
-    "txt_lerner": (["ALFRED LERNER HALL"], .32, 7, 1, 1.15, .04, "BRONZE"), "txt_earl": (["ERECTED FOR THE STUDENTS THAT RELIGION AND LEARNING MAY GO HAND IN HAND"], .30, 12.6, 1, 1.05, .012, "LIMESTONE"), "txt_stpauls": (["PRO    ECCLESIA    DEI"], .60, 8.5, 1, 1.12, .014, "LIMESTONE"),
-    "txt_barnard": (["BARNARD COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_teachers": (["TEACHERS COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_class1929": (["PRESENTED BY THE", "CLASS OF 1929"], .115, 2.5, .175, 1.35, .005, "PAINT"), "txt_grant": (["LET US HAVE PEACE"], .50, 7.5, 1, 1.15, .015, "LIMESTONE"),
+    "txt_journalism": (["JOURNALISM"], .60, 12, 1, 1.25, .015, "LIMESTONE"), "txt_philosophy": (["PHILOSOPHY"], .50, 9, 1, 1.25, .015, "LIMESTONE"), "txt_avery": (["AVERY LIBRARY"], .48, 9, 1, 1.2, .015, "LIMESTONE"),
+    "txt_lerner": (["ALFRED LERNER HALL"], .32, 7, 1, 1.15, .04, "BRONZE"), "txt_stpauls": (["PRO    ECCLESIA    DEI"], .60, 8.5, 1, 1.12, .014, "LIMESTONE"),
+    "txt_class1929": (["PRESENTED BY THE", "CLASS OF 1929"], .115, 2.5, .175, 1.35, .005, "PAINT"), "txt_grant": (["LET US HAVE PEACE"], .50, 7.5, 1, 1.15, .015, "LIMESTONE"),
     "txt_casa_south": (["“CHE LVME FIA TRA IL VERO E L’INTELLETTO” · DANTE"], .165, 9.55, 1, 1.22, .003, "LIMESTONE"),
 }
 def make(name, spec):
