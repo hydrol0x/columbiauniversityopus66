@@ -7,7 +7,7 @@
 namespace {
 const float X1 = -186.0f, X0 = -202.7f, Y0 = -22.75f, Y1 = 23.95f, YC = .60f, L = Y1 - Y0, D = X1 - X0;       // brick faces
 const float ZG = 41.4f, ZW = 42.45f, ZBELT = 57.4f, ZATT = 58.5f, ZENT = 61.95f, ZROOF = 62.6f, ZP = 42.70f;
-const Tint ST{226, 222, 214}, STD{208, 203, 194}, STX{146, 141, 134}, PS{236, 224, 200}, PSD{214, 202, 178}, BK{252, 208, 206}, DK{40, 44, 44}, TAN{178, 140, 98}, CU{240, 222, 216}, BLK{255, 255, 255};
+const Tint ST{226, 222, 214}, STD{208, 203, 194}, STX{146, 141, 134}, PS{236, 224, 200}, PSD{214, 202, 178}, BK{252, 208, 198}, DK{40, 44, 44}, TAN{178, 140, 98}, CU{240, 222, 216}, BLK{255, 255, 255};
 const float BAY[11] = {-20.40f, -16.88f, -13.36f, -9.84f, -4.92f, 0, 4.92f, 9.84f, 13.36f, 16.88f, 20.40f}, COL[4] = {-7.38f, -2.46f, 2.46f, 7.38f};
 enum { NOB = 8 };                                                       // boxes never show the side that is in the wall
 // ---- parts, built at real size round the middle of their opening --------------------------
@@ -135,7 +135,7 @@ void hall(World& w) {
     MeshBuilder& b = w.st; const float cw = 1.40f;
     { Fc F{{{X1, Y0, 0}, PI / 2, L}, w, b}; float c = YC - Y0; std::vector<float> l, r; for (int k = 0; k < 4; k++) l.push_back(c + BAY[k]), r.push_back(c + BAY[k + 7]); wing(F, cw, c - 7.95f, l); wing(F, c + 7.95f, L - cw, r); centre(F, c); }
     const float s = 4.45f, m = D / 2; { Fc F{{{X1, Y1, 0}, PI, D}, w, b}; wing(F, cw, D - cw, {m - s, m, m + s}, 1); } { Fc F{{{X0, Y0, 0}, 0, D}, w, b}; wing(F, cw, D - cw, {m - s, m, m + s}, 1); }
-    { Fc F{{{X0, Y1, 0}, -PI / 2, L}, w, b}; wing(F, cw, 7.2f, {3.2f}); wing(F, L - 7.3f, L - cw, {L - 3.2f}); }
+    { Fc F{{{X0, Y1, 0}, -PI / 2, L}, w, b}; wing(F, cw, 7.7f, {3.2f}); wing(F, L - 7.8f, L - cw, {L - 3.2f}); }
     for (int e = 0; e < 4; e++) corner(w, e & 1 ? X1 : X0, e & 2 ? Y1 : Y0, e & 1 ? -1.f : 1.f, e & 2 ? -1.f : 1.f);
     Path p = rectPath(X0 - .08f, Y0 - .08f, X1 + .08f, Y1 + .08f); b.frame({0, 0, 0}); b.tint = ST; b.sweep(p.p, true, {{-.1f, 0}, {.07f, 0}, {.07f, .24f}, {.10f, .26f}, {.10f, .50f}, {.15f, .56f}}, ZBELT, LM); b.tint = STD; b.sweep(p.p, true, {{.15f, .56f}, {.26f, .66f}, {.36f, .72f}, {.36f, .86f}, {.41f, .94f}, {.41f, 1.0f}, {-.1f, 1.10f}}, ZBELT, LM);
     b.tint = ST; b.sweep(p.p, true, {{-.1f, 0}, {.05f, 0}, {.05f, .17f}, {.09f, .19f}, {.09f, .36f}, {.14f, .42f}, {.14f, .80f}}, ZENT, LM); b.tint = STD; b.sweep(p.p, true, {{.14f, .80f}, {.42f, .82f}, {.46f, .90f}, {.50f, 1.0f}, {.78f, 1.02f}, {.78f, 1.22f}, {.82f, 1.26f}}, ZENT, LM);
@@ -239,7 +239,7 @@ void barnardGround(World& w) {                                           // call
         while (!q.empty()) { SurfTri s = q.back(); q.pop_back(); vec3 p[3] = {s.a, s.b, s.c}; int m = 0; float L2 = 0; for (int k = 0; k < 3; k++) { vec3 e = p[(k + 1) % 3] - p[k]; float l = e.x * e.x + e.y * e.y; if (l > L2 + 1e-4f) L2 = l, m = k; } if (L2 > 3.2f * 3.2f) { vec3 a = p[m], b = p[(m + 1) % 3], d = p[(m + 2) % 3], h = (a + b) * .5f; q.push_back({a, h, d}); q.push_back({h, b, d}); continue; } for (vec3* v : {&s.a, &s.b, &s.c}) v->z += lift(w, v->x, v->y); o.push_back(s); } kv.second.swap(o); }
     { std::vector<vec3> o; for (size_t k = 0; k + 3 < w.curbFaces.size(); k += 4) { vec3 q[4] = {w.curbFaces[k], w.curbFaces[k + 1], w.curbFaces[k + 2], w.curbFaces[k + 3]}; bool in = q[0].x > -230 && q[0].x < -130 && q[0].y > -110 && q[0].y < 130; int n = in ? std::max(1, int(length(q[1] - q[0]) / 3 + .99f)) : 1; for (int i = 0; i < n; i++) { vec3 e[4] = {mix(q[0], q[1], float(i) / n), mix(q[0], q[1], float(i + 1) / n), mix(q[3], q[2], float(i + 1) / n), mix(q[3], q[2], float(i) / n)}; if (in) for (vec3& v : e) v.z += lift(w, v.x, v.y); o.insert(o.end(), e, e + 4); } } w.curbFaces.swap(o); }
     w.buildGroundIndex();
-    lay(w, "lawn", {{-191, 31}, {-166.2f, 31}, {-166.2f, 79}, {-191, 79}}, .05f); lay(w, "lawn", {{-179.6f, 5}, {-168.4f, 5}, {-168.4f, 28}, {-179.6f, 28}}, .05f); lay(w, "ivy", {{-182, -27}, {-168.4f, -27}, {-168.4f, -4}, {-182, -4}}, .05f);
+    lay(w, "lawn", {{-191, 31}, {-166.2f, 31}, {-166.2f, 79}, {-191, 79}}, .05f); lay(w, "lawn", {{-179.6f, 5}, {-168.4f, 5}, {-168.4f, 28}, {-179.6f, 28}}, .05f); lay(w, "lawn", {{-182, -27}, {-168.4f, -27}, {-168.4f, -4}, {-182, -4}}, .05f);
     lay(w, "mulch", {{-168.5f, 5.2f}, {-164.7f, 5.2f}, {-164.7f, 30}, {-168.5f, 30}}, .055f); lay(w, "mulch", {{-168.5f, -28.8f}, {-164.7f, -28.8f}, {-164.7f, -4.3f}, {-168.5f, -4.3f}}, .055f); lay(w, "mulch", {{-168.2f, 30}, {-164.7f, 30}, {-164.7f, 79}, {-168.2f, 79}}, .06f);
     for (float s : {-1.f, 1.f}) { float a = s < 0 ? -22.6f : 10.2f, b = s < 0 ? -9.0f : 23.8f; lay(w, "ivy", {{-186.2f, a}, {-182, a}, {-182, b}, {-186.2f, b}}, .06f); }
     lay(w, "brick", {{-196.5f, 30}, {-191.2f, 30}, {-191.2f, 97}, {-196.5f, 97}}, .06f); lay(w, "brick", {{-191.2f, 28}, {-179.6f, 28}, {-179.6f, 31}, {-191.2f, 31}}, .07f); lay(w, "brick", {{-182, 10.7f}, {-179.6f, 10.7f}, {-179.6f, 28}, {-182, 28}}, .07f);
@@ -250,7 +250,10 @@ void barnardGround(World& w) {                                           // call
         ever(-169.6f, 17.4f, 2.4f, "yew"); if (kv.second.a.size() % 2) ever(-170.8f, 25.4f, 2.2f, "yew"); ever(-177.6f, 32.4f, 10.6f, nullptr); ever(-171.8f, 9.6f, 1.9f, "yew"); ever(-171.4f, 47.4f, 15.0f, nullptr); }
 }
 namespace {
-void build(World& w) { pane(w); hall(w); fenceParts(w); gate(w); }
+void apron(World& w) {                                                    // the survey leaves a slit of nothing between the paving and the walls: a narrow strip of paving closes it
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {222, 219, 212}; const vec2 c[4] = {{X0, Y0}, {X1, Y0}, {X1, Y1}, {X0, Y1}}, n[4] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}; for (int e = 0; e < 4; e++) { vec2 p = c[e], q = c[(e + 1) % 4]; float len = std::hypot(q.x - p.x, q.y - p.y); int k = int(len / 2) + 1; for (int i = 0; i < k; i++) { vec2 u = p + (q - p) * (float(i) / k), v = p + (q - p) * (float(i + 1) / k); auto P = [&](vec2 a, float d, float z) { vec2 o = a + n[e] * d; return vec3{o.x, o.y, z}; }; float zu = w.groundZ(u.x + n[e].x * .9f, u.y + n[e].y * .9f) + .012f, zv = w.groundZ(v.x + n[e].x * .9f, v.y + n[e].y * .9f) + .012f; b.quad(P(u, -.2f, zu), P(u, .55f, zu), P(v, .55f, zv), P(v, -.2f, zv), M_CONCRETE); } } b.tint = {};
+}
+void build(World& w) { pane(w); apron(w); hall(w); fenceParts(w); gate(w); }
 }
 static Own reg({1082351}, build);
 namespace {
