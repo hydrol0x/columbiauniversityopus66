@@ -38,7 +38,7 @@ void pier(World& w, vec2 c) {
     const float r = h + .08f; vec3 A{c.x - r, c.y - r, 40}, B{c.x + r, c.y - r, 40}, C{c.x + r, c.y + r, 40}, D{c.x - r, c.y + r, 40}, U{0, 0, 9}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 q : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(q);
 }
 void yew(World& w, vec2 c, float r, float h) {                            // a broad dark holly beside each urn, seen from above and below at 272 and 282
-    float z = w.groundZ(c.x, c.y); plant(w, "holly", c.x, c.y, r * 1.02f, h, {196, 206, 204}); const float o = c.x < 0 ? -1.f : 1.f; for (int k = 0; k < 9; k++) { const float x = c.x + o * (r * .75f + .30f * k), y = c.y - r * (.9f - .05f * k) + .55f * (k % 3); plant(w, k % 4 == 3 ? "juniper" : "lilyturf", x, y, .40f + .04f * (k % 3), .30f + .05f * (k & 1), {205, 220, 200}); }
+    float z = w.groundZ(c.x, c.y); plant(w, "holly", c.x, c.y, r * 1.02f, h, {196, 206, 204}); const float o = c.x < 0 ? -1.f : 1.f; for (int k = 0; k < 9; k++) { const float x = c.x + o * (r * .75f + .30f * k), y = c.y - r * (.9f - .05f * k) + .55f * (k % 3); plant(w, k % 4 == 3 ? "juniper" : "lilyturf", x, y, .40f + .04f * (k % 3), .26f + .05f * (k & 1), {176, 190, 176}); }
     for (int k = 0; k < 8; k++) { float a = k * PI / 4, e = a + PI / 4; vec3 A{c.x + r * std::cos(a), c.y + r * std::sin(a), z}, B{c.x + r * std::cos(e), c.y + r * std::sin(e), z}, U{0, 0, 2.5f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
 void build(World& w) {

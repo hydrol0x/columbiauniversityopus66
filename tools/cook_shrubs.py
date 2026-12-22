@@ -60,7 +60,7 @@ def laurel(seed):
     r = np.random.default_rng(seed)
     def leaf(t, x, y, a, side, u):
         L = r.uniform(230, 290) * (1.05 - .38 * u); an = a + side * r.uniform(.60, 1.05) + r.normal(0, .12); ex, ey = x + math.cos(an) * L, y + math.sin(an) * L
-        if inside(ex, ey, 12): t.leaf(x, y, an, L, L * r.uniform(.36, .44), ELLIPTIC, mixc((.22, .33, .14), (.44, .55, .22), np.clip(u * .7 + r.uniform(-.2, .3), 0, 1)), .12, .035, .12, .05, curl=r.normal(0, .10))
+        if inside(ex, ey, 12): t.leaf(x, y, an, L, L * r.uniform(.46, .56), ELLIPTIC, mixc((.27, .38, .15), (.54, .65, .27), np.clip(u * .7 + r.uniform(-.2, .3), 0, 1)), .12, .035, .26, .03, curl=r.normal(0, .10))
     return twiggy(r, [(.05, -1.0, .40), (.15, 1.0, .40), (.45, -.70, .42), (.6, .68, .40)], leaf, 74, (.30, .34, .17), 10)
 def rhodo(seed):
     r = np.random.default_rng(seed); t = Tile(); t.stem(path(r, T / 2, T - 1, -math.pi / 2, T * .55, 8, .03), 20, 13, (.34, .30, .20))
@@ -76,7 +76,7 @@ def shoot(t, r, x, y, a, reach, R, young, lean=.55):
     n = int(r.integers(44, 56)); tx, ty = x + math.cos(a) * reach, y + math.sin(a) * reach; t.stem([(x, y, a), (tx, ty, a)], 13, 8, mixc((.34, .30, .16), (.46, .50, .22), young))
     for k in range(n):
         u = k / n; q = r.uniform(0, 2 * math.pi) if k % 3 else a + r.choice([-1, 1]) * r.uniform(.5, 1.3); px, py = x + (tx - x) * u ** .8, y + (ty - y) * u ** .8; front = math.cos(q - a); L = R * (1.08 - .50 * u) * (lean + (1 - lean) * (.5 + .5 * front)) * r.uniform(.80, 1.12)
-        b = np.clip(young * (.10 + 1.0 * u ** 1.6) + r.uniform(-.10, .20), 0, 1); c = mixc(mixc((.17, .27, .10), (.36, .47, .17), min(1, b * 2)), (.66, .73, .29), max(0, b * 2 - 1)); s = .62 + .38 * u + r.normal(0, .06); t.leaf(px, py, q + r.normal(0, .08), L, r.uniform(12, 15.5), NEEDLE, tuple(e * s for e in c), .13, .06, .30 * r.random(), 0, .62, r.normal(0, .5))
+        b = np.clip(young * (.10 + 1.0 * u ** 1.6) + r.uniform(-.10, .20), 0, 1); c = mixc(mixc((.27, .34, .16), (.41, .48, .22), min(1, b * 2)), (.58, .63, .30), max(0, b * 2 - 1)); s = .74 + .26 * u + r.normal(0, .06); t.leaf(px, py, q + r.normal(0, .08), L, r.uniform(12, 15.5), NEEDLE, tuple(e * s for e in c), .13, .06, .20 * r.random(), 0, .44, r.normal(0, .5))
 def yew(seed, dense):
     """dense: a head of sheared shoots with dark gaps between them; else one open spray"""
     r = np.random.default_rng(seed); t = Tile(); P = []
