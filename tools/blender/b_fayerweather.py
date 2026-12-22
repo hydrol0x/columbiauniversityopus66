@@ -4,6 +4,7 @@ then remodelled on 4K film frames of the walk-through and of two drone flights (
   fw_horns    the two horns of plenty lying on the tablet                                    fw_scrolls  scrolled leaves at both ends of the tablet
   fw_shield   small oval shield over the narrow window                                       fw_crest    one length (1.38 m) of the copper cresting: palmette over a mask between two half piers
   fw_console  S-shaped bracket under the hood of the doors with its hanging leaf, 2.2 m; origin at the top of the wall plane
+  fw_rwreath, fw_ovalatt, fw_cart   carvings of the avenue front after frames 533 to 545 of the October 2023 film
   txt_fw_name the name on the frieze of the doors
 Everything faces -Y with the wall at y = 0; heights start at the bottom centre unless noted."""
 import sys, os
@@ -26,12 +27,12 @@ def petal(b, base, ang, l, w, h, n=5, y0=0., back=True, blunt=False):
 AX, AZ, BX, BZ = .70, 1.0, 1.02, 1.33          # half axes of the opening and of the outer edge
 def wreath(l):
     """a thick torus of small laurel leaves in rows that climb from the foot to the crown, a moulded stone ring set back in the opening"""
-    b = Build(); b.mat(L()); n = (42, 24, 18)[l]; q = np.linspace(0, 1, (22, 9, 6)[l]); S = ((0, .30, .62, .97), (0, .9), (0,))[l]; rows = []      # n rows on either side
+    b = Build(); b.mat(L()); n = (26, 20, 16)[l]; q = np.linspace(0, 1, (22, 9, 6)[l]); S = ((0, .30, .62, .97), (0, .9), (0,))[l]; rows = []      # n rows on either side
     for s in (1, -1):
         g = []
         for i in range(n):
             for f in S:
-                u = q * 5.5 + .5 * (i % 2); lf = 1 - np.abs(u % 1 * 2 - 1); tip = .35 * lf if l == 0 else 0 * u; a = -PI / 2 + PI * (i + (f + tip * f) * 1.0) / n; rel = (.004 + .021 * f + (.007 * lf if l == 0 else 0)) if l < 2 else .012 + 0 * u
+                u = q * 4.5 + .5 * (i % 2); lf = 1 - np.abs(u % 1 * 2 - 1); tip = .35 * lf if l == 0 else 0 * u; a = -PI / 2 + PI * (i + (f + tip * f) * 1.0) / n; rel = (.003 + .013 * f + (.006 * lf if l == 0 else 0)) if l < 2 else .008 + 0 * u
                 rx, rz = AX + (BX - AX) * q, AZ + (BZ - AZ) * q; h = .055 + (.115 + rel) * np.sin(PI * np.clip(q, .02, .98)) ** .62; h[0], h[-1] = -.03, 0; k = (1 - .5 * np.cos(q * PI)) * 0 + 1; g.append(np.stack([s * rx * np.cos(a) * k, -h, rz * np.sin(a) * k], 1))
         a = PI / 2; rx, rz = AX + (BX - AX) * q, AZ + (BZ - AZ) * q; g.append(np.stack([0 * q, -(.055 + .10 * np.sin(PI * np.clip(q, .02, .98)) ** .62) * (q > 0) * (q < 1), rz], 1)); b.grid(A(g), flip=s > 0)
     t = 2 * PI * np.arange((64, 32, 16)[l]) / (64, 32, 16)[l]; R = [(0, .03), (0, .13), (-.012, .15), (-.035, .155), (-.05, .175), (-.055, .235), (-.075, .25), (-.095, .255), (-.10, .27), (-.10, .345)] if l == 0 else [(0, .03), (0, .14), (-.05, .16), (-.055, .235), (-.10, .255), (-.10, .345)] if l == 1 else [(0, .03), (0, .15), (-.10, .25), (-.10, .345)]
@@ -115,9 +116,41 @@ def crest(tris=(2600, 620, 110)):
             if l == 0: Y = x(.560, .585); b.box((Y[0], -.072, .10), (Y[1], -.06, .50), "b"); Y = x(.63, .655); b.box((Y[0], -.072, .10), (Y[1], -.06, .50), "b")
             for o, z0, z1 in (((.012, .535, .56), (.030, .56, .60), (.018, .60, .635)) if l < 2 else ((.025, .54, .63),)): Y = x(.525 - o, h); b.box((Y[0], -.060 - o, z0), (Y[1], bk + o, z1))
             if l < 2:
-                Y = x(.40, .53); b.box((Y[0], -.030, .47), (Y[1], bk, .53), "")
-                for z in (.140, .235, .330): Y = x(.17, .525); b.box((Y[0], -.020, z), (Y[1], 0, z + .022), "b")
+                q = np.linspace(.16, .535, 9 if l == 0 else 4); top = lambda u: .455 + .125 * max(0, (u - .20) / .335) ** 2.4; b.grid(A([[(s * u, -.030, .085), (s * u, -.030, top(u) - .02), (s * u, -.045, top(u) - .015), (s * u, -.045, top(u)), (s * u, bk, top(u))] for u in q]), flip=s < 0)
         out.append([b.obj("wall", 30), rel[l]])
+    return out
+
+def ringed(G, rx, rz, tube, n, seed, y=-.10, z0=0.):
+    """wreath of fruit and leaves: lumps wound round an oval ring"""
+    rs = np.random.RandomState(seed)
+    for i in range(n):
+        a = 2 * PI * i / n; c = V(rx * math.cos(a), y, z0 + rz * math.sin(a)); G.ell(c, (tube * .95, tube * .80, tube * .95), .03)
+        for k in range(3): g = rs.uniform(0, 2 * PI); q = rs.uniform(.030, .050); e = rs.uniform(-.9, .9) * tube; G.ell(c + V(math.cos(a) * e, -tube * .72 * math.sqrt(1 - (e / tube) ** 2) - .008, math.sin(a) * e) + V(-math.sin(a), 0, math.cos(a)) * rs.uniform(-.04, .04), (q, q * .8, q), .008)
+def child(G, s, x, z, k):
+    """small winged figure crouching against the ring; s: side, k: size"""
+    e = lambda dx, y, dz, r, f=.02: G.ell((s * (x + dx * k), y, z + dz * k), tuple(q * k for q in r), f * k); e(0, -.16, .56, (.085, .085, .095)); e(.0, -.13, .36, (.11, .09, .15), .03); e(.03, -.13, .20, (.13, .10, .10), .03); G.tube([(s * (x + .02 * k), -.18, z + .17 * k), (s * (x - .16 * k), -.21, z + .17 * k), (s * (x - .18 * k), -.17, z + .02 * k)], [.06 * k, .055 * k, .04 * k], .02, sp=4); G.tube([(s * (x - .04 * k), -.17, z + .44 * k), (s * (x - .20 * k), -.17, z + .40 * k), (s * (x - .28 * k), -.14, z + .50 * k)], [.045 * k, .035 * k, .03 * k], .015, sp=4)
+    G.tube([(s * (x + .08 * k), -.08, z + .44 * k), (s * (x + .20 * k), -.07, z + .50 * k), (s * (x + .24 * k), -.05, z + .30 * k)], [.05 * k, .06 * k, .02 * k], .02, sp=4); rolled(G, (s * (x + .14 * k), z + .11 * k), .12 * k, .0, -.13, 1.3, 90, -s, .028 * k)
+def boss(b, rx, rz, y0, y1, l, z0=0.): n = (32, 20, 12)[l]; q = [(1, y0), (1, y1), (.93, y1 - .012), (.6, y1 - .035), (0, y1 - .045)]; b.grid(A([[(rx * r * math.cos(a), y, z0 + rz * r * math.sin(a)) for r, y in q] for a in np.linspace(0, 2 * PI, n + 1)]), cu=True)
+def rwreath(tris=(7000, 1500, 260)):
+    """round wreath about a plain boss over the window of the stair bays, a crouching child on either side; stands on the hood, 1.45 m high"""
+    G = Grid((-1.22, -.36, -.02), (1.22, .04, 1.50), .0125); ringed(G, .565, .545, .185, 30, 3, -.11, .72); child(G, 1, .90, .02, .92); child(G, -1, .90, .02, .92); G.box((0, -.10, .04), (.62, .10, .06), .02, .02); rel = G.mesh("rel", L(), list(tris)); out = []
+    for l in range(3): b = Build(); b.mat(L()); boss(b, .40, .39, .02, -.07, l, .72); out.append([b.obj("boss", 32), rel[l]])
+    return out
+def oval_att(tris=(9000, 1900, 320)):
+    """tall oval wreath in the middle of the attic on the avenue, 2.6 m high, with a child at either foot"""
+    G = Grid((-1.42, -.44, -.02), (1.42, .04, 2.72), .016); ringed(G, .80, 1.09, .19, 44, 5, -.17, 1.36); child(G, 1, 1.12, .0, 1.05); child(G, -1, 1.12, .0, 1.05); G.box((0, -.13, .05), (1.25, .13, .07), .02, .02); rel = G.mesh("rel", L(), list(tris)); out = []
+    for l in range(3): b = Build(); b.mat(L()); boss(b, .68, .97, .02, -.10, l, 1.36); out.append([b.obj("boss", 32), rel[l]])
+    return out
+def cart(tris=(6500, 1400, 260)):
+    """carving of the two panels between the third-floor windows on the avenue: a boss in a fruit wreath, ribbons above, fruit and scrolls below; origin at the boss"""
+    G = Grid((-.64, -.24, -1.0), (.64, .04, .98), .011); ringed(G, .37, .40, .125, 22, 9, -.07); rs = np.random.RandomState(4)
+    for s in (1, -1):
+        for z, w in ((.74, .56), (.60, .50)): G.tube([(s * .06, -.07, z - .03), (s * .20, -.10, z + .05), (s * .34, -.06, z - .02), (s * .46, -.10, z + .06), (s * w, -.05, z + .01)], [.040, .055, .035, .050, .015], .012, sp=5)
+        for z in (.36, .12, -.14, -.38): G.tube([(s * .44, -.06, z), (s * .55, -.10, z + .07), (s * .59, -.05, z + .16)], [.055, .045, .012], .015, sp=4)
+        rolled(G, (s * .42, -.80), .12, .0, -.14, 1.4, 90, -s, .026); G.tube([(s * .10, -.08, -.86), (s * .28, -.10, -.90), (s * .44, -.08, -.92)], [.05, .05, .03], .015, sp=4)
+    for i in range(34): x = rs.uniform(-.52, .52); q = rs.uniform(.035, .065); G.ell((x, -.08 - rs.uniform(0, .05), -.62 + .10 * math.cos(x * 5) + rs.uniform(-.06, .06)), (q, q, q), .008)
+    G.ell((0, -.08, .62), (.10, .07, .09), .02); rel = G.mesh("rel", L(), list(tris)); out = []
+    for l in range(3): b = Build(); b.mat(L()); boss(b, .27, .30, .02, -.08, l); out.append([b.obj("boss", 32), rel[l]])
     return out
 
 def name():
@@ -128,7 +161,7 @@ def soot(P, N, A_):
     f = np.clip(-P[:, 1] / .5, 0, 1) * np.clip(1 - np.maximum(N[:, 2], 0) * 1.6, 0, 1) * (P[:, 2] < -.12) * np.clip(np.maximum(-N[:, 1], .55), 0, 1); return 1 - (f * .72)[:, None] * (1 - A([.40, .33, .28]))
 D = dirt((.34, .30, .27), 1.7, .15)
 three = lambda f: (lambda: [f(l) for l in range(3)])
-M = {"fw_wreath": (three(wreath), (22, 60, 1e9), dict(ao=.3, paint=D)), "fw_garland": (garland, (22, 60, 1e9), dict(ao=.25, paint=D)), "fw_horns": (horns, (22, 60, 1e9), dict(ao=.35, paint=D)), "fw_scrolls": (three(scrolls), (22, 60, 1e9), dict(ao=.3, paint=D)), "fw_shield": (shield, (22, 60, 1e9), dict(ao=.3, paint=D)), "fw_console": (three(console), (22, 60, 1e9), dict(ao=.4, paint=dirt((.26, .22, .20), 1.5, .3, soot))),
+M = {"fw_wreath": (three(wreath), (22, 60, 1e9), dict(ao=.3, paint=D)), "fw_garland": (garland, (22, 60, 1e9), dict(ao=.25, paint=D)), "fw_horns": (horns, (22, 60, 1e9), dict(ao=.35, paint=D)), "fw_scrolls": (three(scrolls), (22, 60, 1e9), dict(ao=.3, paint=D)), "fw_rwreath": (rwreath, (26, 70, 1e9), dict(ao=.3, paint=D)), "fw_ovalatt": (oval_att, (30, 80, 1e9), dict(ao=.3, paint=D)), "fw_cart": (cart, (26, 70, 1e9), dict(ao=.3, paint=D)), "fw_shield": (shield, (22, 60, 1e9), dict(ao=.3, paint=D)), "fw_console": (three(console), (22, 60, 1e9), dict(ao=.4, paint=dirt((.26, .22, .20), 1.5, .3, soot))),
      "fw_crest": (crest, (24, 60, 1e9), dict(ao=.25, paint=dirt((.42, .50, .47), 1.5, .2))), "txt_fw_name": (lambda: [name()], (70,), dict(ao=0, shadow=False, ground=False))}
 if __name__ == "__main__":
     want, shot = args()

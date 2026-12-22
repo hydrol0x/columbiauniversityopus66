@@ -150,3 +150,6 @@ txt_fw_name
 low_wreath
 low_cresting
 low_candelabrum
+fw_rwreath
+fw_ovalatt
+fw_cart
