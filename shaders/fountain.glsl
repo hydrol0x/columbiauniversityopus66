@@ -9,7 +9,10 @@ void fountainStone(vec3 L, int part, float px, vec3 mean, inout vec3 alb, inout 
     alb = mix(mean, alb, part == 11 || part == 12 ? .75 : .36);                                        // fine grained: the crystals show only from close by
     alb *= .67 + .22 * m1 + .26 * m2 + .18 * m3; alb *= mix(vec3(1.05, .985, .93), vec3(.965, 1.005, 1.05), smoothstep(.25, .75, m1 * .5 + m2 * .5));
     float pit = smoothstep(.72, .90, mix(.4, n3(S * vec3(97., 97., 74.) + 5.), near) * .70 + m2 * .25 + m3 * .10) * near; h -= .0012 * pit; h += .0011 * m4 + .0022 * m3;
-    if (part < 11) alb *= 1. - .22 * pit;
+    if (part < 11) {                                        // blotches a hand wide, tan against red, scuffs and the lumps that the weather has left
+        float b1 = n3(S * 11. + 2.), b2 = mix(.5, n3(S * 29. + 7.), mid), hue = smoothstep(.28, .72, n3(S * 4.6 + 20.) * .7 + b1 * .3), sc = mix(0., smoothstep(.60, .86, n3(vec3(S.xy * 44., S.z * 60.) + 60.) * .75 + .25 * b1), mid) * (part < 3 ? 1. : .4), k = part == 8 || part == 4 || part == 3 ? .5 : 1.;
+        alb *= 1. - .22 * pit; alb *= mix(vec3(1.), mix(vec3(1.025, .985, .975), vec3(.975, 1.012, 1.01), hue), k); alb *= 1.02 - k * (.15 * smoothstep(.40, .85, b1 * .5 + b2 * .5) + .20 * sc); h += .0034 * b1 + .0022 * b2 - .0010 * sc;
+    }
     // hairline cracks, short and few: stretches of the contour lines of a coarse noise
     if (part < 4 || part == 5) { float v = n3(S * vec3(3.1, 3.1, 4.3) + 41.) + .16 * m2 + .05 * m3 - .60, g = length(vec2(dFdx(v), dFdy(v))) / px, d = abs(v) / max(g, .4), w = max(.0008, px * .5), cm = smoothstep(.70, .80, n3(S * 1.45 + 71.) * .8 + .2 * m2); float c = (1. - smoothstep(w * .7, w * 1.6, d)) * cm * min(1., .0016 / w); alb *= 1. - .55 * c; h -= .0015 * c * near; }
     float up = N.z;
@@ -39,8 +42,8 @@ void fountainStone(vec3 L, int part, float px, vec3 mean, inout vec3 alb, inout 
         alb *= 1. - .22 * smoothstep(.62, .85, m2 * .5 + m1 * .5);
     }
     if (part < 4) {                                         // the four stones of the basin: open joints, mortar smeared over them
-        float k, d = quarterJoint(a, r, k), e = abs(d), w = .0042, ragged = .030 + .030 * m2 + .016 * (m3 - .5), out1 = part == 3 ? .15 : part == 2 ? smoothstep(2.30, 2.50, r) : 1.; float sm = smoothstep(ragged + .004, ragged - .022, e) * out1 * (.25 + 1.1 * m3); alb = mix(alb, vec3(.112, .088, .085) * (.7 + .7 * m3), .66 * sat(sm));
-        float p = max(w, px * .5), c = (1. - smoothstep(p * .8, p * 1.5, e)) * min(1., w / p); alb = mix(alb, vec3(.045, .034, .030), .88 * c); ao *= 1. - .4 * c; float id = hash11(dot(vec2(k, d > 0. ? 1. : 0.), vec2(1., 1.)) * 1.7 + S.x * 0.); alb *= .97 + .06 * id;
+        float k, d = quarterJoint(a, r, k), e = abs(d), w = .0042, ragged = .030 + .030 * m2 + .016 * (m3 - .5), out1 = part == 3 ? .15 : part == 2 ? smoothstep(2.30, 2.50, r) : 1.; float sm = smoothstep(ragged + .004, ragged - .022, e) * out1 * (.45 + .9 * m3); alb = mix(alb, vec3(.100, .078, .080) * (.7 + .7 * m3), .66 * sat(sm));
+        float p = max(w, px * .5), c = (1. - smoothstep(p * .8, p * 1.5, e)) * min(1., w / p); alb = mix(alb, vec3(.070, .054, .054), .72 * c); ao *= 1. - .25 * c; float id = hash11(dot(vec2(k, d > 0. ? 1. : 0.), vec2(1., 1.)) * 1.7 + S.x * 0.); alb *= .97 + .06 * id;
     }
     if (part == 3 || part == 4) { float e = abs(r - 1.570 - .004 * (m2 - .5)), w = max(.0045, px * .5), c = (1. - smoothstep(w * .8, w * 1.5, e)) * min(1., .0045 / w); alb = mix(alb, vec3(.060, .042, .034), .85 * c); }
     // the fountain runs in the warm months: everything under the jet and the lip stays wet

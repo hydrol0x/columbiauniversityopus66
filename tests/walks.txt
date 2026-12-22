@@ -100,3 +100,4 @@ schermerhorn_yard    54 118 270 30 0 23.1
 mudd_street_terrace  40 197 0 40 0 75.8
 mudd_east_terrace    115 197 270 14 0 23.7
 drum_from_plaza      30 160 40 10 0 10.4
+into_the_fountain    -17.8 -71 180 8 0 2.9
