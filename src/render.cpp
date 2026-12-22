@@ -7,13 +7,13 @@ extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, 
 // az: degrees from grid east (+X) counter-clockwise; the street grid is 28.85 degrees off true north.
 const Preset kPresets[] = {
     // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
-    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, .013f, .34f, .30f, .00015f, -.38f, 1, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0},
-    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.35f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
-    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.25f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
+    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, .013f, .34f, .30f, .00015f, -.55f, 1, .97f, 900, .55f, {.96f, 1.0f, 1.16f}, -9, 9, 0},
+    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.45f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
+    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.36f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
     {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
-    {"summer", "June afternoon", 222.f, 44.f, {99, 91, 79}, 1, 0.0f, .12f, .0f, .00022f, -.40f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
+    {"summer", "June afternoon", 222.f, 44.f, {99, 91, 79}, 1, 0.0f, .12f, .0f, .00022f, -.50f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
     // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
-    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, .30f, .00015f, -.60f, 1.8f, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
+    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, .30f, .00015f, -.68f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
@@ -189,6 +189,19 @@ void Renderer::shadows(const Camera& cam) {
 }
 // PASSTIME=1: milliseconds spent per pass, printed every 8 frames (glFinish between passes, so only for profiling)
 static void tick(const char* nm) { static const bool on = getenv("PASSTIME") != nullptr; if (!on) return; static std::vector<std::pair<std::string, double>> T; static double last = nowSeconds(); static int n = 0; glFinish(); double t = nowSeconds(); if (nm) { size_t k = 0; while (k < T.size() && T[k].first != nm) k++; if (k == T.size()) T.push_back({nm, 0}); T[k].second += t - last; if (!strcmp(nm, "bloom+post") && ++n % 8 == 0) { for (auto& q : T) { printf("%s %.0f  ", q.first.c_str(), q.second / 8 * 1000); q.second = 0; } printf("ms\n"); } } last = t; }
+// The walk's camera as fitted to its film (tools/light_fit.py). One camera for every light; only the white balance goes with the hour.
+struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f, vignette = .45f, sharp = .04f, fade = .35f; vec3 wb{1, 1, 1}; };
+static Lens lensOf(const Preset& P, int preset, float dusk) {
+    Lens L; L.wb = P.grade; if (P.base) L.wb = mix(kPresets[0].grade, P.grade, std::min(1.f, dusk / .35f)); (void)preset;
+    if (P.sun.x > 0) { L.shoulder = 5e-5f; L.sat = 1; L.vignette = .28f; L.fade = .15f; }      // sunshine: the film has none; a longer shoulder holds blue sky and sunlit stone together
+    if (const char* e = getenv("LENS")) sscanf(e, "%f,%f,%f,%f,%f,%f,%f", &L.slope, &L.half, &L.shoulder, &L.sat, &L.vignette, &L.sharp, &L.fade); return L;
+}
+// Glare of the lens, as a share of the light at six widths: a tight halo and a faint wide one. The widths are parts of the picture's height, whatever its size in pixels.
+static void glareWeights(int rh, float w[6]) {
+    static float A[3] = {.070f, .016f, .003f}; static bool once = false; if (!once) { once = true; if (const char* e = getenv("GLARE")) sscanf(e, "%f,%f,%f", &A[0], &A[1], &A[2]); }
+    static const float S[3] = {.004f, .016f, .06f}; for (int k = 0; k < 6; k++) w[k] = 0;
+    for (int j = 0; j < 3; j++) { float t = std::log2(S[j] * rh) - 1; int k = int(std::floor(t)); float f = t - k; if (k < 0) { k = 0; f = 0; } if (k > 4) { k = 4; f = 1; } w[k] += A[j] * (1 - f); w[k + 1] += A[j] * f; }
+}
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     tick(nullptr);
     const Preset& P = kPresets[preset]; stats[0] = stats[1] = stats[2] = 0; static double t0 = nowSeconds(); auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
@@ -225,8 +238,8 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     // bloom, exposure
     glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h); }
     glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * 1.6f), 0); pass(pLum, fLumA[li ^ 1], 1, 1);
-    glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
-    { Prog& p = pPost; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uGrade"), P.grade.x, P.grade.y, P.grade.z, overcast() ? .85f : preset == 3 ? .5f : .25f); glUniform1f(p.u("uToe"), getenv("TOE") ? float(atof(getenv("TOE"))) : overcast() ? .85f : preset == 3 ? .7f : .35f); glUniform4f(p.u("uPost"), P.expo + expoBias, P.lamps > 0 ? .05f : .018f, .22f, 1.20f); pass(p, outFbo, W, H); }
+    glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); float gw[6]; glareWeights(rh, gw); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); glUniform2f(pUp.u("uW"), k == 4 ? gw[5] : 1.f, gw[k]); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
+    { Prog& p = pPost; const Lens L = lensOf(P, preset, dusk); glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uGrade"), L.wb.x, L.wb.y, L.wb.z, L.sharp); glUniform4f(p.u("uCurve"), L.slope, L.half, L.shoulder, L.sat); glUniform4f(p.u("uPost"), P.expo + expoBias, L.fade, L.vignette, .012f); pass(p, outFbo, W, H); }
     tick("bloom+post");
     lastVP = cur; haveLast = true; frameNo++;
 }
@@ -239,5 +252,13 @@ void Renderer::measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector
     if (!pStatM.id) { pStatM = build("gbuffer.vert", "gbuffer.frag", "#define MATID\n"); pInstM = build("gbuffer.vert", "gbuffer.frag", "#define INST\n#define MATID\n"); }
     idPass = true; int a = accum; accum = 0; frame(cam, .016f, 0); accum = a; idPass = false; glBindFramebuffer(GL_FRAMEBUFFER, fG); std::vector<uint8_t> t(size_t(rw) * rh * 4); std::vector<float> d(size_t(rw) * rh); glReadPixels(0, 0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); glReadPixels(0, 0, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, d.data()); glBindFramebuffer(GL_FRAMEBUFFER, 0);
     mat = t; z = d; for (int y = 0; y < rh; y++) { memcpy(&mat[size_t(y) * rw * 4], &t[size_t(rh - 1 - y) * rw * 4], size_t(rw) * 4); for (int x = 0; x < rw; x++) { float q = d[size_t(rh - 1 - y) * rw + x]; z[size_t(y) * rw + x] = q >= 1 ? 0 : F.proj.at(2, 3) / (q * 2 - 1 + F.proj.at(2, 2)); } }
+}
+// What the camera's curve is given: linear light, adaptation (log2), surface colour with baked occlusion, light of its own, screen-space occlusion; rows bottom first.
+void Renderer::linear(std::vector<float>& o) {
+    size_t n = size_t(rw) * rh; o.assign(1 + n * 12, 0); std::vector<float> t(n * 4); auto get = [&](GLuint fb, int att, int w, int h, float* d) { glBindFramebuffer(GL_FRAMEBUFFER, fb); glReadBuffer(GLenum(GL_COLOR_ATTACHMENT0 + att)); glReadPixels(0, 0, w, h, GL_RGBA, GL_FLOAT, d); };
+    float one[4]; get(fLumA[frameNo & 1], 0, 1, 1, one); o[0] = one[0]; get(fHist[hi], 0, rw, rh, t.data()); for (size_t i = 0; i < n; i++) for (int k = 0; k < 3; k++) o[1 + i * 12 + k] = t[i * 4 + k];
+    get(fG, 0, rw, rh, t.data()); for (size_t i = 0; i < n; i++) for (int k = 0; k < 4; k++) o[1 + i * 12 + 3 + k] = k < 3 ? t[i * 4 + k] * t[i * 4 + k] : t[i * 4 + 3]; get(fG, 2, rw, rh, t.data()); for (size_t i = 0; i < n; i++) for (int k = 0; k < 4; k++) o[1 + i * 12 + 7 + k] = t[i * 4 + k];
+    std::vector<float> a(size_t(aoB.w) * aoB.h * 4); get(fAOB, 0, aoB.w, aoB.h, a.data()); for (int y = 0; y < rh; y++) for (int x = 0; x < rw; x++) o[1 + (size_t(y) * rw + x) * 12 + 11] = a[(size_t(std::min(aoB.h - 1, y * aoB.h / rh)) * aoB.w + std::min(aoB.w - 1, x * aoB.w / rw)) * 4];
+    glBindFramebuffer(GL_FRAMEBUFFER, fG); glReadBuffer(GL_COLOR_ATTACHMENT0); glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 void Renderer::capture(std::vector<uint8_t>& rgb) { rgb.resize(size_t(W) * H * 3); std::vector<uint8_t> t(size_t(W) * H * 4); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) memcpy(&rgb[size_t(y * W + x) * 3], &t[size_t((H - 1 - y) * W + x) * 4], 3); }

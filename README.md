@@ -43,7 +43,26 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 - Brick paving laid brick by brick (`src/paving.cpp`, `shaders/paving.glsl`): the shader works out which brick of the bond a point belongs to and fetches it from a random brick of one scanned sheet, so herringbone, running bond and kerb courses share a texture and never repeat. A half-metre map holds the direction of each walk and its nearest edges.
 - Windows: rooms behind the glass by interior mapping; what the panes mirror comes from a height and colour map of the whole site (`src/mirror.cpp`, `shaders/mirror.frag`), so a window shows the building and trees across the way, and the sky between them.
 - Occlusion culling in software (`src/occlude.cpp`), levels of detail and instancing for everything that repeats.
-- Temporal anti-aliasing, bloom, automatic exposure and an AgX tone curve.
+- Temporal anti-aliasing, then a camera fitted to the film of the walk (below).
+
+### The camera
+
+`shaders/post.frag` turns light into the picture; its numbers live in `kPresets`, `struct Lens` and `glareWeights` in `src/render.cpp`. They come from `tools/light_fit.py`, which compares distributions of colour (by hour, distance and material) in about 90 frames of the film with the same views rendered.
+
+| | overcast | evening | golden, clear, summer | dusk |
+|---|---|---|---|---|
+| exposure, stops | -.55 | -.68 | -.45, -.36, -.50 | -.85 |
+| white balance R G B | .96 1 1.16 | .945 1 1.24 | 1 1 1 | 1 1 1 |
+| saturation | .82 | .82 | 1 | .82 |
+| shoulder | 3.5e-4 | 3.5e-4 | 5e-5 | 3.5e-4 |
+| vignette | .45 | .45 | .28 | .45 |
+| bright blues fade to white by | .35 | .35 | .15 | .35 |
+
+- Curve per channel, in AgX's gamut: with y = (x / .18)^1.02, the output is y (1 + shoulder y^3) / (y + 1.45). The film's curve is the same at every hour. It shows no sunshine, so the sunny presets have a longer shoulder by eye.
+- Exposure follows the logarithmic mean of the picture, weighted to the centre. The evening's white balance comes in over the first third of its way.
+- Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
+- Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
+- `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade` and `GLARE=a,b,c` in the environment try other numbers without a build.
 
 ## World
 
@@ -77,7 +96,9 @@ renders still views. `--bake all` recomputes the skies and light probes, `--bake
 
 - `solve` refines a guessed camera; `rank` scores frames by colour and structure and draws them side by side; `colour` compares each material's colour; `size` measures the height of an object in metres.
 
-It needs the video's frames and the EfficientLoFTR weights, neither of which is in this repository.
+`tools/light_fit.py` does the same for the camera: `frames` renders the solved frames, `table` compares them with the film, `fit` finds the numbers.
+
+They need the video's frames and `video_match.py` the EfficientLoFTR weights, neither of which is in this repository.
 
 ## Sources
 
