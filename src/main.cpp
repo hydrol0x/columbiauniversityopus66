@@ -1,3 +1,6 @@
+#ifdef __linux__
+#include <malloc.h>
+#endif
 #include <filesystem>
 #include <iostream>
 #include <sstream>
@@ -87,7 +90,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         int k = 0; float du = 1; if (char* c = strchr(pr, 58)) { du = float(atof(c + 1)); *c = 0; } for (int i = 0; i < kPresetCount; i++) if (!strcmp(kPresets[i].id, pr)) k = i; if (k != a.r.preset || du != a.r.dusk || a.r.frameNo == 0) a.r.setPreset(k, du);      // evening:0.5 is half way to the blue hour
         a.cam.p = {x, y, z < 10 ? a.w.groundZ(x, y) + z : z}; a.cam.yaw = yaw * PI / 180; a.cam.pitch = pit * PI / 180; a.cam.fov = fov; a.cam.roll = roll * PI / 180; double t = nowSeconds();
         a.r.accum = frames > 0 ? 0 : -1; for (int f = 0; f < std::max(1, std::abs(frames)); f++) a.r.frame(a.cam, .016f, 0);
-        std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93);
+        rss("frame drawn"); std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93);
         if (getenv("MEASURE")) { std::vector<uint8_t> m; std::vector<float> d; a.r.measure(a.cam, m, d); if (FILE* o = fopen((out + ".msr").c_str(), "wb")) { int32_t hd[2] = {a.r.rw, a.r.rh}; float cm[8] = {a.cam.p.x, a.cam.p.y, a.cam.p.z, a.cam.yaw, a.cam.pitch, a.cam.fov, a.cam.roll, a.w.groundZ(a.cam.p.x, a.cam.p.y)}; fwrite(hd, 4, 2, o); fwrite(cm, 4, 8, o); fwrite(m.data(), 1, m.size(), o); fwrite(d.data(), 4, d.size(), o); fclose(o); } }
         if (list == "-") { printf("done %s\n", nm); fflush(stdout); } else fprintf(stderr, "%s: %.1fs, %d static + %d instanced tris, %d draws\n", nm, nowSeconds() - t, a.r.stats[0], a.r.stats[2], a.r.stats[1]);
     }
@@ -112,7 +115,14 @@ static int robotWander(App& a, int robots, float seconds) {
 static int robotTest(App& a, const std::string& csv) {
     buildCollision(a); std::vector<vec2> st{{-.5f, -98}}; for (auto& s : kSpots) st.push_back({s.x, s.y}); RobotMove mv{[&](vec3 p, float u, float d) { return floorAt(a, p, u, d); }, [&](vec3 p, vec3 d) { return slide(a, p, d); }}; int bad = robotFlood(a.w, mv, st, csv); return robotWander(a, 150, 90) + bad;
 }
-static void enter(App& a, int preset, float scale) { buildCollision(a); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); a.last = glfwGetTime(); }
+// once the GPU and the collision tree have their copies, the program's own meshes only cost memory
+static void dropMeshes(World& w) {
+    auto drop = [](Mesh& m) { std::vector<Vtx>().swap(m.v); std::vector<uint32_t>().swap(m.i); }; drop(w.st); drop(w.gl); for (auto& p : w.protos) for (auto& l : p.lod) drop(l);
+#ifdef __GLIBC__
+    malloc_trim(0);
+#endif
+}
+static void enter(App& a, int preset, float scale) { buildCollision(a); dropMeshes(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); a.last = glfwGetTime(); }
 #ifdef __EMSCRIPTEN__
 extern "C" {
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tex, float city, float scale, float range, int shadow) {
@@ -135,8 +145,8 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_VISIBLE, shotList.empty()); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1);
-    a.r.texSize = tex; a.r.scale = scale; buildAll(a.w, city); a.r.init(a.w);
-    if (!shotList.empty()) { a.r.resize(W, H, scale); return shots(a, shotList, shotDir, W, H, frames); }
+    a.r.texSize = tex; a.r.scale = scale; buildAll(a.w, city); rss("world built"); a.r.init(a.w);
+    if (!shotList.empty()) { dropMeshes(a.w); rss("meshes dropped"); a.r.resize(W, H, scale); return shots(a, shotList, shotDir, W, H, frames); }
     enter(a, preset, scale); while (!glfwWindowShouldClose(a.win)) tick();
     glfwTerminate(); return 0;
 }

@@ -187,7 +187,7 @@ def limestone(i, name, T, seed):
     shell = flecks(7000, (.9, 4.2), seed + 7, tilt) * (.35 + .9 * coarse); dark = flecks(5200, (.8, 2.8), seed + 8, tilt) * (.4 + .8 * coarse); shard = flecks(520, (3., 8.5), seed + 9, tilt, (.12, .28)); shard = np.clip(shard - .4 * grain * shard, 0, 1)
     pit = flecks(2600, (.7, 2.8), seed + 10, tilt, (.35, .85)) * np.clip(noise(6, seed + 11, 3) * .8 + .55, 0, 1.); pit = np.maximum(pit, flecks(70, (2., 4.6), seed + 12, tilt, (.3, .7))); halo = blurw(pit, 2.2)
     sc = a[..., :3] @ LUM; big = noise(4, seed + 13, 4, .6); warm = noise(5, seed + 14, 4, .6) + .45 * bed * zone; rust = np.clip(flecks(60, (1.2, 3.), seed + 15) - .3, 0, 1); rust = blurw(rust, 1.5)
-    f = .040 * grain + .5 * np.clip(sc, -.22, .14) + .024 * bed * zone + .010 * big + .17 * shell - .16 * dark + .14 * shard - .50 * pit - .20 * halo; c = np.exp(np.clip(f, -.9, .32)[..., None] + (.0048 * warm)[..., None] * np.array([1., .1, -1.6]) + rust[..., None] * np.array([-.02, -.14, -.34]))
+    f = .056 * grain + .6 * np.clip(sc, -.22, .14) + .028 * bed * zone + .010 * big + .24 * shell - .24 * dark + .18 * shard - .60 * pit - .22 * halo; c = np.exp(np.clip(f, -.9, .32)[..., None] + (.0048 * warm)[..., None] * np.array([1., .1, -1.6]) + rust[..., None] * np.array([-.02, -.14, -.34]))
     h = .036 * grain + .4 * np.clip(a[..., 3] * mm, -.15, .10) + .022 * bed * zone + .10 * shell + .10 * shard - .06 * dark - .75 * blurw(pit, .8) + .05 * noise(40, seed + 16, 3); tool = noise(300, seed + 17, 2, ax=60) * np.clip(.4 + .8 * noise(4, seed + 18, 2), 0, 1); h += .022 * tool
     return save(i, name, c, h, .86 + .35 * a[..., 4] + .012 * grain + .05 * pit - .03 * shard, mm, 0, nk=.9, soft=.45, qc=90, qn=84, qh=60)
 def terracotta(i, name, T, seed):
