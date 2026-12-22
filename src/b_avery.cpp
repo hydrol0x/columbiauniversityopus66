@@ -5,7 +5,7 @@
 #include "campus.h"
 namespace {
 const Mat L = M_LIMESTONE, K = M_BRICK_HALL;
-const Tint T{219, 216, 215}, TP{214, 210, 208}, TW{190, 178, 166}, TD{166, 160, 160}, BK{219, 216, 219}, PT{138, 131, 124}, P2{168, 165, 163}, PU{140, 137, 131}, BAR{120, 128, 136}, DKF{46, 38, 40}, GR0{150, 152, 160}, CU{168, 164, 152};
+const Tint T{219, 216, 215}, TP{214, 210, 208}, TW{190, 178, 166}, TD{166, 160, 160}, BK{219, 216, 219}, PT{138, 131, 124}, P2{168, 165, 163}, PU{140, 137, 131}, BAR{120, 128, 136}, DKF{46, 38, 40}, GR0{150, 152, 160}, CU{244, 246, 236};
 const float X0 = 55.5f, Y0 = 17.7f, X1 = 72.6f, Y1 = 62.9f, YM = 40.3f, ZB = 43.f, ZP = 47.50f, ZS = 51.60f, ZD = 46.97f;      // footprint, middle bay, footing, plinth top, springing, entrance floor
 const float R0 = 1.62f, RW = 1.095f, YWIN = .32f, CH = .4617f;                                             // outer edge of the brick arches, window half width, depth of the frames, height of a stone course
 const float ZT = 58.12f, ZC = 59.45f, Z3 = 60.05f, ZA = 65.95f, ZE = 66.48f;                                // string course, second cornice, upper storeys, architrave, main cornice

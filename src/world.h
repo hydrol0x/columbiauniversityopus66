@@ -11,7 +11,7 @@ enum Mat : uint8_t {
     M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_PAINT, M_SCHIST, M_ASHLAR, M_CONCRETE, M_WOOD, M_TERRACOTTA, M_LAYERS,
     // derived materials reusing a layer with other parameters
     M_IRON = M_LAYERS, M_BRONZE, M_VERDIGRIS, M_ALU, M_SASH, M_GLASS, M_CURTAINWALL, M_CITYWALL, M_CITYROOF, M_GLOBE, M_LAMPGLOW, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME,
-    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_COUNT
+    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_COUNT
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
@@ -152,6 +152,7 @@ enum { CO_DENTIL = 1, CO_MOD = 2, CO_CREST = 4, CO_COPPER = 8 };
 void cornice(World& w, const Path& p, float zTop, float h, float proj, Mat m, Tint t, int flags, float modSpacing = .75f);
 void band(World& w, const Path& p, float z, float h, float proj, Mat m, Tint t);     // string course with a weathered top
 void entablature(World& w, const Path& p, float z, float h, float proj, Mat m, Tint t, int flags);
+inline float seam0(float a) { return .56f * std::ceil(a / .56f) - a; }     // to the next standing seam of a copper roof, a = place along the horizontal of the slope in the world: shaders/metal.glsl lays its sheets on the same grid
 void hipRoof(World& w, const Path& p, float z, float over, float in, float rise, Mat edge, Mat top, Tint te, Tint tt);
 void crestRow(World& w, const Path& p, float z, float spacing, float scale, const char* proto, Tint t, float out = 0);
 struct Portico { float xc = 0, spacing = 3; int n = 4; float zGround = 0, zFloor = 0, colH = 6, r = .4f, depth = 2, entH = 1.4f; const char* col = nullptr; int order = 1; bool flutes = true; const char* text = nullptr; int pediment = 0; float antae = 0; Mat m = M_LIMESTONE; Tint t{250, 244, 232}; bool steps = true; float protoH = 0; float scaleOf(const World&) const { return protoH > 0 ? colH / protoH : 1; } };
