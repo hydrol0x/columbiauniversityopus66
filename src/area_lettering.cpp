@@ -95,14 +95,13 @@ void fixtures(World& w) {
     for (int k = 0; k < 5; k++) art(w, k);
     const Tint kent = grime({228, 220, 212}), furn = grime({231, 235, 236}, .78f);
     inscribe(w, "stone_kent", {{"CORNER–STONE", .072f, 0, .264f, .75f}, {"LAID", .072f, 0, .176f, .20f}, {"OCTOBER FOURTH", .072f, 0, .088f, .83f}, {"MDCCCCIX", .072f, 0, 0, .485f}}, kent); inscribe(w, "stone_furnald", {{"CORNER·STONE·LAID", .076f, 0, .222f, 1.12f}, {"DECEMBER·SECOND", .076f, 0, .111f, .966f}, {"MDCCCCXII", .076f, 0, 0, .672f}}, furn);      // 1250 and 1978 s
-    inscribe(w, "txt_fairchild", {{"THE SHERMAN FAIRCHILD CENTER", .100f, 0, 0, 1.95f}}, {40, 42, 46}, M_PAINT, RAISED, 0, .015f, T_HELV);      // 716 s
     { const Tint J = grime({229, 214, 198}, .62f); inscribe(w, "txt_pz_founder", {{"FOUNDED BY", .078f, 0, .116f, .60f}, {"JOSEPH PULITZER", .078f, 0, .021f, .86f}, {"1912", .078f, 0, -.074f, .198f}}, J, M_LIMESTONE, INCISED, -.002f, .008f); inscribe(w, "txt_pz_school", {{"GRADUATE", .076f, 0, .116f, .590f}, {"SCHOOL OF", .076f, 0, .021f, .66f}, {"JOURNALISM", .076f, 0, -.074f, .76f}}, J, M_LIMESTONE, INCISED, -.002f, .008f); }      // on two blocks of the ashlar under the lanterns (1906, 1922 s)
     inscribe(w, "txt_lerner", {{"ALFRED LERNER HALL", .335f, 0, -.168f, 4.60f}}, {58, 54, 52}, M_PAINT, RAISED, 0, .035f);      // tall narrow capitals (1838, 2028 s); placed at .62
     inscribe(w, "txt_class1929", {{"PRESENTED  BY  THE", .080f, 0, .026f, 1.80f}, {"CLASS  OF  1929", .080f, 0, -.106f, 1.50f}}, {150, 142, 124}, M_PAINT, RAISED, -.002f, .008f);
 }
 void build(World& w) {
     auto at = [&](const char* n, float x, float y, float z, float yaw, float s = 1) { w.put(n, {x, y, z}, yaw, 0, 0, {}, s); };
-    at("stone_kent", 55.73f, -71.9985f, 46.878f, PI); at("stone_furnald", -98.917f, -186.02f, 40.99f, PI / 2); at("txt_fairchild", 56.392f, 121.33f, 48.33f, -PI / 2);
+    at("stone_kent", 55.73f, -71.9985f, 46.878f, PI); at("stone_furnald", -98.917f, -186.02f, 40.99f, PI / 2);
     for (int k = 0; k < 5; k++) { const float y = 35.7f + 4.9f * k; at(("fence_art" + std::to_string(k)).c_str(), -164.37f, y, w.groundZ(-163.3f, y) + .34f, PI / 2); }
     at("notice_paper", -117.330f, -79.66f, 42.92f, -PI / 2); at("notice_green", -117.330f, -80.42f, 42.54f, -PI / 2);      // Miller Theatre's doors
     auto& P = w.feat["points"]; for (size_t k = 0; k < P.size(); k++) if (P[k]["k"].s == "lion") { const float x = P[k]["x"].f(), y = P[k]["y"].f(), h = P[k]["h"].f() * PI / 180; at("lion_plaque", x + .472f * std::cos(h), y + .472f * std::sin(h), w.groundZ(x, y), h + PI / 2); }
