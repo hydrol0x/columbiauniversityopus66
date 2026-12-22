@@ -46,7 +46,6 @@ lw_gate
 low_column
 low_egg
 low_leaf
-low_cyma
 low_crest_a
 low_crest_b
 low_acro_a
@@ -56,7 +55,6 @@ low_key
 low_console
 low_door
 low_doorcase
-low_grille
 low_sconce
 low_urn
 low_txt_attic
@@ -134,3 +132,6 @@ txt_sch_erected
 txt_sch_name
 txt_sch_corner
 sch_dial
+low_wreath
+low_cresting
+low_candelabrum
