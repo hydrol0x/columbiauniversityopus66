@@ -18,11 +18,15 @@ Name nameOf(std::string s) {
     for (auto& t : w) { if (std::isdigit((unsigned char)t[0])) while (!t.empty() && !std::isdigit((unsigned char)t.back())) t.pop_back(); else if (t == "saint") t = "St"; else t[0] = char(std::toupper(t[0])); n.body += (n.body.empty() ? "" : " ") + t; } return n;
 }
 void blade(MeshBuilder& b, const Name& n, int l, bool caps) {
-    const float H = .23f, cap = caps ? .150f : .132f, sx = caps ? .80f : .74f, z0 = caps ? .040f : .052f; Type t = T(T_ROAD, cap, WHITE, sx, l, -1, .07f), s = T(T_ROAD, caps ? cap : cap * .56f, WHITE, sx, l, -1, .05f); std::string body = n.body, suf = n.suf; if (caps) { for (auto& c : body) c = char(std::toupper(c)); for (auto& c : suf) c = char(std::toupper(c)); }
+    const float H = .23f, cap = caps ? .150f : .132f, sx = caps ? .80f : .74f, z0 = caps ? .040f : .052f; Type t = T(T_ROAD, cap, WHITE, sx, l, -1, .07f), s = T(T_ROAD, caps ? cap : cap * .56f, WHITE, sx, l, -1, .05f); std::string body = n.body, suf = n.suf; for (auto& c : suf) c = char(std::toupper(c)); if (caps) for (auto& c : body) c = char(std::toupper(c));
     float wp = n.pre.empty() ? 0 : typeWidth(n.pre.c_str(), t) + .055f, wb = typeWidth(body.c_str(), t), ws = suf.empty() ? 0 : typeWidth(suf.c_str(), s) + (caps ? .055f : .035f), len = wp + wb + ws, W = std::max(.72f, len + .13f) / 2; plate(b, -W, W, 0, H, -.0025f, .0025f, M_SIGN, GREEN, l ? 0 : .012f);
     for (int f = 0; f < 2; f++) { Spot o; float e = f ? 1.f : -1.f; o.r = {-e, 0, 0}; o.n = {0, e, 0}; auto at = [&](float x, float z) { Spot q = o; q.o = {-e * x, e * .0036f, z}; return q; }; float x = -len / 2; if (wp > 0) type(b, at(x, z0), n.pre.c_str(), t); type(b, at(x + wp, z0), body.c_str(), t); if (ws > 0) type(b, at(x + len - ws + (caps ? .055f : .035f), caps ? z0 : z0 + cap - s.cap), suf.c_str(), s);
         if (l < 2) { b.tint = WHITE; auto Q = [&](float a, float c, float d, float g) { vec3 p[4] = {at(a, c).o, at(d, c).o, at(d, g).o, at(a, g).o}; b.quad(p[0], p[1], p[2], p[3], M_SIGN); }; float i = .009f, w = .006f; Q(-W + i, i, W - i, i + w); Q(-W + i, H - i - w, W - i, H - i); Q(-W + i, i + w, -W + i + w, H - i - w); Q(W - i - w, i + w, W - i, H - i - w); } }
     b.tint = {};
+}
+void armBlade(MeshBuilder& b, const Name& n, int l) {                    // the large plate that hangs from a mast arm: 46 cm high, a white edge, all letters of one height on one line (16 s)
+    const float H = .457f, cap = .245f; std::string s = n.pre.empty() ? n.body : n.pre + " " + n.body; if (!n.suf.empty()) s += " " + n.suf; Type t = T(T_ROAD, cap, WHITE, .80f, l, 0, n.suf.empty() ? .20f : .07f); const float len = typeWidth(s.c_str(), t), W = std::max(1.56f, len / .62f) / 2; plate(b, -W, W, 0, H, -.003f, .003f, M_PAINT, {222, 228, 226}, l ? 0 : .02f);
+    for (int f = 0; f < 2; f++) { Spot o; float e = f ? 1.f : -1.f; o.r = {-e, 0, 0}; o.n = {0, e, 0}; o.o = {0, e * .0050f, (H - cap) / 2}; b.tint = GREEN; const float i = .016f, y = e * .0040f; vec3 p[4] = {{-e * (-W + i), y, i}, {-e * (W - i), y, i}, {-e * (W - i), y, H - i}, {-e * (-W + i), y, H - i}}; b.quad(p[0], p[1], p[2], p[3], M_SIGN); type(b, o, s.c_str(), t); } b.tint = {};
 }
 // ---- rules for drivers
 void speed(MeshBuilder& b, int l) {                                      // 91 x 95 cm CITY SPEED LIMIT 25 over a plate of 34 cm PHOTO ENFORCED (16 s in 4K); weathered sheeting that the sky behind makes grey
@@ -52,7 +56,7 @@ void banner(MeshBuilder& b, int l) {                                     // blue
     b.tint = {};
 }
 void streets(World& w) {
-    for (size_t k = 0; k < w.protos.size(); k++) { std::string n = w.protos[k].name; if (n.compare(0, 6, "blade_") == 0) { Name q = nameOf(n.substr(6)); signProto(w, n, {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, q, l, false); }); } }
+    for (size_t k = 0, e = w.protos.size(); k < e; k++) { std::string n = w.protos[k].name; if (n.compare(0, 6, "blade_") == 0) { Name q = nameOf(n.substr(6)); signProto(w, n, {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, q, l, false); }); signProto(w, "arm" + n, {40, 100, 420}, [&](MeshBuilder& b, int l) { armBlade(b, q, l); }); } }
     signProto(w, "sign_speed", {45, 100, 320}, speed); signProto(w, "sign_standing", {14, 40, 200}, standing); signProto(w, "bw_banner", {30, 70, 420}, banner);
     { Name q{"", "Broadway", ""}, r{"W", "117", "St"}; signProto(w, "bladecaps_broadway", {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, q, l, true); }); signProto(w, "bladecaps_117", {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, r, l, true); }); }
     keepOld(w, "parking_sign", [](const Vtx& v) { return v.mat == M_SIGN; }, rules);
