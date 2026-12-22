@@ -88,7 +88,7 @@ void Renderer::loadGroundMap(World& w) {
 }
 void Renderer::loadMaterials() {
     std::vector<std::string> a, n, l; char b[160]; for (int k = 0; k < N_LAYERS; k++) { snprintf(b, sizeof b, "assets/textures/%02d_%s_c.jpg", k, kLayerName[k]); a.push_back(assetPath(b)); snprintf(b, sizeof b, "assets/textures/%02d_%s_n.jpg", k, kLayerName[k]); n.push_back(assetPath(b)); }
-    for (const char* s : {"leaf0_plane", "leaf1_elm", "leaf2_locust", "leaf3_box", "leaf4_autumn", "leaf5_magnolia", "leaf6_yew", "leaf7_ivy", "leaf8_twig", "leaf9_branch"}) l.push_back(assetPath(std::string("assets/textures/") + s + ".png"));
+    for (const char* s : {"leaf0_plane", "leaf1_elm", "leaf2_locust", "leaf3_box", "leaf4_autumn", "leaf5_magnolia", "leaf6_yew", "leaf7_ivy", "leaf8_twig", "leaf9_branch", "leaf10_bough"}) l.push_back(assetPath(std::string("assets/textures/") + s + ".png"));
     loadArray(texAlb, a, texSize, bc, 0); loadArray(texNrm, n, texSize, bc, 1); loadArray(texLeaf, l, std::min(1024, texSize), bc, 2);
     std::vector<float> m(M_COUNT * 12); for (int k = 0; k < M_COUNT; k++) { const MatDef& d = kMat[k]; float r[12] = {d.r, d.g, d.b, float(d.layer), 1 / d.scale, d.rough, d.metal, d.nstr, d.flags, kDepth[d.layer], kBond[d.layer][0], kBond[d.layer][1]}; memcpy(&m[k * 12], r, 48); }
     glGenTextures(1, &texMat); glBindTexture(GL_TEXTURE_2D, texMat); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 3, M_COUNT, 0, GL_RGBA, GL_FLOAT, m.data()); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -156,9 +156,9 @@ static void frustum(const mat4& m, vec4 p[6]) { for (int k = 0; k < 6; k++) { in
 static bool seen(const vec4 p[6], vec3 lo, vec3 hi, int skip = -1) { for (int k = 0; k < 6; k++) { if (k == skip) continue; float d = p[k].x * (p[k].x > 0 ? hi.x : lo.x) + p[k].y * (p[k].y > 0 ? hi.y : lo.y) + p[k].z * (p[k].z > 0 ? hi.z : lo.z) + p[k].w; if (d < 0) return false; } return true; }
 static float boxDist(vec3 e, vec3 lo, vec3 hi) { vec3 d{std::max(0.f, std::max(lo.x - e.x, e.x - hi.x)), std::max(0.f, std::max(lo.y - e.y, e.y - hi.y)), std::max(0.f, std::max(lo.z - e.z, e.z - hi.z))}; return length(d); }
 void Renderer::select(const vec4 pl[6], vec3 eye, float bias, bool sh, float maxD) {
-    stream.clear(); draws.clear(); int season = kPresets[preset].season;
+    stream.clear(); draws.clear(); int season = kPresets[preset].season; static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
     for (size_t k = 0; k < pg.size(); k++) {
-        auto& P = world->protos[k]; if (sh && !P.shadow) continue; if ((season && P.name.rfind("turf_leaf", 0) == 0) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && preset != 3)) continue; if (P.foliage && P.name.rfind(season ? "twig" : "leaf", 0) == 0) continue; std::vector<const Range*> by[3];
+        auto& P = world->protos[k]; if (sh && !P.shadow) continue; if (noTrees && (P.foliage || P.tree)) continue; if ((season && (P.name.rfind("turf_leaf", 0) == 0 || P.name.rfind("wire_", 0) == 0)) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && preset != 3)) continue; if (P.foliage && P.name.rfind(season ? "twig" : "leaf", 0) == 0) continue; std::vector<const Range*> by[3];
         for (auto& r : pg[k].r) { float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = 0; while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) continue; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; if (!seen(pl, r.lo, r.hi, sh ? 4 : -1) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue; by[l].push_back(&r); }
         for (int l = 0; l < P.nlod; l++) if (!by[l].empty() && pg[k].count[l]) { Draw d{int(k), l, uint32_t(stream.size()), 0}; for (auto* r : by[l]) stream.insert(stream.end(), world->inst[k].begin() + r->first, world->inst[k].begin() + r->first + r->count); d.count = uint32_t(stream.size()) - d.first; draws.push_back(d); }
     }
