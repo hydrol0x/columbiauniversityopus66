@@ -32,6 +32,7 @@ float spots(vec2 p, float cell, float r0, float r1, float dens, float px) {
     return (1. - smoothstep(r - e, r + e, length(d) + r * .5 * (vnoise(p * (1.6 / r)) - .5))) * min(1., r * r * 3. / (e * e));
 }
 #include "stone.glsl"
+#include "masonry.glsl"
 // wear and dirt of the flat ground, kept faint: multiplies the albedo, a.w scales the roughness
 // a line w metres wide, d metres from its middle
 float line(float d, float w, float px) { return clamp((w * .5 - abs(d)) / px + .5, 0., 1.) * min(1., w / px); }
@@ -200,6 +201,7 @@ void main() {
 #endif
             tone = hash12(id + 17.); bo = hash22(id + 5.);
         }
+        if (bond && (vE.y > 0. || vE.w > .02)) layBricks(floor(vE.yw * 255. + .5), m2, inv, gN, uv, st, gx, gy, bo, tone, bid, T, B);      // patterned brickwork, corners and jambs (masonry.glsl)
 #endif
 #ifndef INST
         if (bond && min(gEd.x, gEd.y) < .3) { float t0 = tone; vec2 b0 = quoin(st, inv, m2.zw, gEd.xy, bid, t0); if (b0 != vec2(0.)) { bo = b0; tone = t0 * smoothstep(1.2, 3., 1. / ((m2.w - floor(m2.w * .01) * 100.) * max(length(gx), length(gy)) + 1e-6)); } }
