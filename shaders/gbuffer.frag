@@ -139,7 +139,7 @@ void main() {
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
     if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
-        float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); a *= 1. + lod * (mat == 10 ? .06 : .22);
+        float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); bool crown = mat < 3 || mat == 10; a *= 1. + lod * .22;
         if (mat == 8 || mat == 9) {                                     // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
             float id = floor(vE.x * 255. + .5) + vI.z * 71., du = length(vec2(dFdx(vUV.x), dFdy(vUV.x))), dv = length(vec2(dFdx(vUV.y), dFdy(vUV.y))), h;
             if (lod < 4.3) h = fract(t.b + hash11(id * 1.7));               // near: shoot by shoot, as the picture's blue channel names them
@@ -147,17 +147,19 @@ void main() {
             if (t.a * vE.w <= strand(h, mix(.4, 1., smoothstep(4.8, 6.6, lod)))) discard; t.rgb = t.r * vec3(1., .909, .872);
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.9)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, 1); return;
         }
-        if (a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
-        if (mat < 3 || mat == 5 || mat == 10) { if (abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), V)) < .04 + .34 * ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.)) discard;      // a card seen from its edge shows leaves drawn out to needles: it fades
-            vec2 q = vUV * (mat == 10 ? 11. : 5.) + vI.z * 57. + vE.x * 31.; float gx = vnoise(q) - .5, gy = vnoise(q + 19.7) - .5; N = normalize(N + vec3(gx, gy, (gx - gy) * .7) * 1.3); }      // tufts within a spray face different ways
-        float gloss = .62; if (mat > 14) {                    // twigs modelled leaf by leaf (tools/cook_shrub_twigs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together
-            vec3 q = texture(uLeaf, vec3(vUV, layer + 4.)).xyz, dx = dFdx(vP), dy = dFdy(vP), Ng = normalize(cross(dx, dy)); vec2 du = dFdx(vUV), dv = dFdy(vUV); float f = dot(Ng, V) < 0. ? -1. : 1.; Ng *= f;
-            vec3 p2 = cross(dy, Ng), p1 = cross(Ng, dx), tx = (p2 * du.x + p1 * dv.x) * f, ty = (p2 * du.y + p1 * dv.y) * -f; float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); q.xy = (q.xy * 2. - 1.) * (dot(cross(tx, ty), Ng) < 0. ? -1. : 1.); float z = sqrt(max(.04, 1. - dot(q.xy, q.xy))); N = normalize((tx * q.x + ty * q.y) * k * 1.1 + normalize(mix(N, Ng, .35)) * z); gloss = mix(q.z, max(q.z, .55), smoothstep(1.5, 4.5, lod));
+        float far = smoothstep(1.4, 3.4, lod); vec2 cell = floor(ts / exp2(floor(lod + .5))) + floor(vE.x * 255. + .5) * 3.7 + vI.z * 71.;       // crowns: a grain as large as the pixel and fixed to the spray decides where the picture blurs, so an outline breaks up into single leaves and keeps its density at every distance
+        if (crown ? t.a <= mix(.45, strand(hash12(cell), .45), far) : a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
+        if (crown || mat == 5) { if (abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), V)) < (crown ? mix(.05, .16, far) + mix(.12, .20, far) * (lod > 1.5 ? strand(hash12(cell + 5.7), .6) : ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.)) : .04 + .34 * ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.))) discard;      // a card seen from its edge shows leaves drawn out to needles: it fades
         }
-        if (mat > 10) { float nv = dot(N, V); if (nv < .15) N = normalize(N + V * (.15 - nv)); }
+        float gloss = .62; if (mat > 14 || crown) {                    // twigs modelled leaf by leaf (tools/cook_shrub_twigs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together
+            vec3 q = texture(uLeaf, vec3(vUV, crown ? mat == 10 ? 26. : layer + 23. : layer + 4.)).xyz, dx = dFdx(vP), dy = dFdy(vP), Ng = normalize(cross(dx, dy)); vec2 du = dFdx(vUV), dv = dFdy(vUV); float f = dot(Ng, V) < 0. ? -1. : 1.; Ng *= f;
+            vec3 p2 = cross(dy, Ng), p1 = cross(Ng, dx), tx = (p2 * du.x + p1 * dv.x) * f, ty = (p2 * du.y + p1 * dv.y) * -f; float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); q.xy = (q.xy * 2. - 1.) * (dot(cross(tx, ty), Ng) < 0. ? -1. : 1.); float z = sqrt(max(.04, 1. - dot(q.xy, q.xy))); N = normalize((tx * q.x + ty * q.y) * k * 1.1 + (crown ? normalize(Ng + N * (.35 + .35 * far)) : normalize(mix(N, Ng, .35))) * z); if (crown) N = normalize(N + (vec3(hash12(cell + 7.1), hash12(cell + 3.3), hash12(cell + 11.9)) - .5) * .9 * far); gloss = mix(q.z, max(q.z, .55), smoothstep(1.5, 4.5, lod));
+        }
+        if (mat > 10 || crown) { float nv = dot(N, V); if (nv < .15) N = normalize(N + V * (.15 - nv)); }
         if (mat == 4) t.rgb = mix(vec3(dot(t.rgb, vec3(.35, .5, .15))) * 1.15, t.rgb, .35);      // withered leaves: the hue is the tree's, not the picture's
-        alb = pow(t.rgb, vec3(2.2)) * tint * 1.5; if (mat == 15 || mat == 16) alb *= mix(vec3(1.), vec3(.74, 1.10, .66), SEASON);      // the frost browns the evergreens, by June they are green
-        alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat < 3 || mat == 5 || mat == 10 ? .86 : gloss, 2. / 3.); o2 = vec4(0, 0, 0, 1); return;
+        if (crown) t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.35, .5, .15))), smoothstep(1.2, 1.6, tint.r / tint.g));      // purple plums and red maples
+        alb = pow(t.rgb, vec3(2.2)) * tint * (crown ? vec3(1.95, 1.82, 2.2) : vec3(1.5)); if (mat == 15 || mat == 16) alb *= mix(vec3(1.), vec3(.74, 1.10, .66), SEASON);      // the frost browns the evergreens, by June they are green
+        alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); o2 = vec4(0, 0, 0, crown && vE.y > .5 ? 2. : 1.); return;
     }
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;
@@ -206,8 +208,8 @@ void main() {
         vec2 slab = vec2(0.); vec3 slT = T; float row = floor(vE.x * 255. + .5); bool laid = false;
         if (bond) bo = brickPick(st, gx, gy, m2.zw, tone, bid); else if (m0.w == 21.) bo = rubblePick(st);
 #ifndef INST
-        else if ((step1 || mat == GRANITEM || mat == PINKGRAN) && vE.w == 0. && vE.y > 0. && (step1 || vE.y < .999)) {      // steps, copings, kerbs: slabs end to end (stone.glsl, longStones() in world.cpp)
-            laid = true; float u = uv.x; if (!step1) { float q = (vE.y * 255. - 1.) / 253. * 3.14159265 - .78539816; slT = abs(gN.z) > .72 ? vec3(cos(q), sin(q), 0.) : T.x + T.y < 0. ? -T : T; u = dot(vP.xy, slT.xy); row = 3.; } slab = slabAt(u, row, step1 ? 3.0 : 1.95); bo = hash22(vec2(slab.x, row) + 5.);
+        else if (vE.y > 0. && (step1 || ((mat == GRANITEM || mat == PINKGRAN || mat == PALEGR) && vE.w == 0. && vE.y < .999))) {      // steps, copings, kerbs: slabs end to end (stone.glsl, longStones() in world.cpp)
+            laid = true; if (step1) { slab.x = floor(uv.x / 8.); row = 0.; } else { float q = (vE.y * 255. - 1.) / 253. * 3.14159265 - .78539816; slT = abs(gN.z) > .72 ? vec3(cos(q), sin(q), 0.) : T.x + T.y < 0. ? -T : T; row = 3.; slab = slabAt(dot(vP.xy, slT.xy), row, 1.95); } bo = hash22(vec2(slab.x, row) + 5.);
         }
         else if (vE.w > .02 && abs(gN.z) < .5) {            // ashlar: running-bond joints; each block is cut from its own place of the sheet
             ashlar = true; vec2 q = vec2(dot(vP.xy, T.xy), vP.z); float ch = vE.w * 2.55, y = q.y / ch - vE.y, row = floor(y), L = ch * mix(1.7, 2.5, hash11(row * 1.7 + 3.)), x = q.x / L + .5 * mod(row, 2.) + .13 * hash11(row * 3.1); vec2 id = vec2(floor(x), row); jd = vec2((fract(x) - .5) * L, (fract(y) - .5) * ch); jd = vec2((.5 * L - abs(jd.x)) * (jd.x < 0. ? -1. : 1.), (.5 * ch - abs(jd.y)) * (jd.y < 0. ? -1. : 1.));
@@ -274,8 +276,8 @@ void main() {
             rough = min(1., rough + .12 * j);
         }
         if ((flags & 8) != 0 && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; }
-        if (step1) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint; float d = dot(alb, vec3(.3, .59, .11)) / dot(q, vec3(.3, .59, .11)); alb = mix(alb, q, laid ? .15 + .62 * smoothstep(.86, .45, d) : .52 + .30 * smoothstep(.86, .45, d)); }      // feet and grime even out the grain, the black mica most of all
-        if (laid && step1) stepStone(uv, slab, row, vE.y, vec2(length(vec2(dFdx(uv.x), dFdy(uv.x))), length(vec2(dFdx(uv.y), dFdy(uv.y)))) * .7 + 1e-4, T, alb, rough, N, ao, gN.z < .5);
+        if (step1 || mat == PALEGR) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint; float d = dot(alb, vec3(.3, .59, .11)) / dot(q, vec3(.3, .59, .11)); alb = mix(alb, q, laid || mat == PALEGR ? .15 + .62 * smoothstep(.86, .45, d) : .52 + .30 * smoothstep(.86, .45, d)); }      // feet and grime even out the grain, the black mica most of all
+        if (laid && step1) stepStone(uv, vE, vec2(length(vec2(dFdx(uv.x), dFdy(uv.x))), length(vec2(dFdx(uv.y), dFdy(uv.y)))) * .7 + 1e-4, T, vP, alb, rough, N, ao, uv.y < 0., mat == STEPPINK);
         else if (laid) { float u = dot(vP.xy, slT.xy); alb *= mix(vec3(.90, .89, .87), vec3(1.08, 1.08, 1.09), hash12(vec2(slab.x, 77.))); slabJoint(slab.y, .008, length(vec2(dFdx(u), dFdy(u))) * .7 + 1e-4, .8, slT, alb, N); }
         if (mat == STACKB && abs(gN.z) < .5) {              // plaza walls: smooth clay units of 4 by 8 inches set upright, joint over joint
             const vec2 bs = vec2(.1016, .2134); vec2 q = vec2(uv.x, uv.y + vE.y * bs.y), id = floor(q / bs), fr = fract(q / bs), d = min(fr, 1. - fr) * bs, fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, h = hash22(id + 71.), cov = clamp((vec2(.0025) - d) / fw + .5, 0., 1.) * min(.0050 / fw, 1.); float j = max(cov.x * .55, cov.y), seen = clamp(1.4 - max(fw.x / bs.x, fw.y / bs.y) * 2., 0., 1.);
@@ -291,7 +293,7 @@ void main() {
                 vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) { float hz = vP.z - textureLod(uGz, gu, 0.).r, e = hz + (runs - .5) * .7 + (r3 - .5) * .15; float foot = smoothstep(1.0, .05, e) * step(-1.5, hz); alb *= mix(vec3(1.), brick ? vec3(.74, .76, .76) : vec3(.70, .70, .66), foot * .75) * (1. - .22 * smoothstep(.12, .0, hz) * step(-1.5, hz)); rough = min(1., rough + .06 * foot); }
 #endif
             } else if (flags == 1 && abs(gN.z) > .5 && !brick) alb *= gN.z > 0. ? mix(vec3(.80, .80, .77), vec3(.62, .62, .57), sat(a * 1.9 - .5)) : vec3(.90, .89, .87);   // soot settles on ledges and keeps under them
-            if (ashlar) { vec2 fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, d = abs(jd), jw = vec2(mat == GRANITEM || mat == PINKGRAN ? .005 : .0026), cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float j = max(cov.x, cov.y); alb *= mix(vec3(.93, .92, .90), vec3(1.065, 1.07, 1.08), tone); alb *= 1. - .42 * j; if (jw.x > .003) alb *= .93 + .14 * hash11(tone * 91.); rough = min(1., rough + .1 * j); vec2 nd = sign(jd) * smoothstep(.009, .003, d) * step(fw, vec2(.010)); N = normalize(N + (T * nd.x + B * nd.y) * .35); }
+            if (ashlar) { vec2 fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, d = abs(jd), jw = vec2(mat == PALEGR ? .008 : mat == GRANITEM || mat == PINKGRAN ? .005 : .0026), cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float j = max(cov.x, cov.y); alb *= mix(vec3(.93, .92, .90), vec3(1.065, 1.07, 1.08), tone); alb *= 1. - (mat == PALEGR ? .74 : .42) * j; if (jw.x > .003) alb *= .93 + .14 * hash11(tone * 91.); rough = min(1., rough + .1 * j); vec2 nd = sign(jd) * smoothstep(.009, .003, d) * step(fw, vec2(.010)); N = normalize(N + (T * nd.x + B * nd.y) * .35); }
         }
         if ((flags & 4) != 0) { cls = 2. / 3.; if (mat == LAWN) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
         if ((flags & 8) != 0 && gN.z > .7) {                // damp patches and puddles

@@ -24,13 +24,14 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 1.6f, .8f, 0, 1, .24f, .85f, .23f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
     /* DECKBRICK */ {M_HERRINGBONE, 1.16814f, .66f, 0, 1, 1.12f, 1.05f, 1.10f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, .8f, .232f, .206f, .200f, 40}, /* TANPAVER */ {M_HERRINGBONE, 1.16814f, .75f, 0, 1, .90f, 1.40f, 1.15f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 40}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 2.f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
     /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 2.f, 1, 0, .75f, 3.0f, 2.85f, 3.1f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .37f, .42f, .435f, 0},
-    /* STEP: flights of worn granite, soiled warm */ {M_GRANITE, 1.1f, 1, 0, 1, 1.25f, 1.21f, 1.15f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, .96f, 1.27f, 1.78f, 8},
+    /* STEP: granite laid block by block (stonework.cpp); brought to a mean albedo of .50 in all colours, the tint of each block gives its own */ {M_GRANITE, 1.1f, 1, 0, 1, 1.484f, 1.623f, 1.805f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, 1.208f, 1.852f, 2.475f, 8},
     /* MULCH */ {Mat(L_MULCH), 1.f, 1, 0, 1, 1.7f, 1.55f, 1.85f, 7}, /* SOIL: trodden earth and grey chips at the foot of the old planes */ {Mat(L_MULCH), 1.7f, 1, 0, 1.f, 2.35f, 3.2f, 3.2f, 7},
     /* BRICK_CHAPEL */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.35f, 1.57f, 1.83f, 1}, /* STACKBRICK: clay units set upright, joint over joint */ {M_TERRACOTTA, 1.24f, -.46f, 0, .5f, .126f, .059f, .090f, 1},
     /* BRICK_PALE: cream and white-grey face brick of the apartment houses */ {M_BRICK_BUFF, 2.365f, 1, 0, 1, 1.10f, 1.52f, 2.24f, 1},
     /* SLAB: poured concrete underfoot */ {Mat(L_SLAB), 2.4f, 1, 0, 1, .93f, .85f, .81f, 40}, /* ASPHBLOCK: pressed asphalt blocks, 5 x 12 inches */ {M_ASPHALT, 2.6f, .95f, 0, .6f, 1.03f, .95f, .89f, 40},
     /* FOUNT: the fountains' granite, its mean brought to 1 so that the tint is the stone's colour (shaders/fountain.glsl) */ {M_PINKGRANITE, .40f, 1.05f, 0, .5f, 2.46f, 3.77f, 5.02f, 0}, /* FWATER: water in the fountains */ {M_PAINT, 1.f, -.05f, 0, 0, 1, 1, 1, 16},
     /* SUNDIAL: coloured in stone.glsl */ {M_PINKGRANITE, .85f, 1, 0, 1, 1, 1, 1, 8},
+    /* GRANITE_PALE: dressed grey granite of cheek walls, bases and ramps; mean albedo .50, the tint gives the stone's own (stoneTint) */ {M_GRANITE, 1.1f, 1, 0, 1, 1.484f, 1.623f, 1.805f, 9},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
@@ -92,24 +93,7 @@ static void revsonDeck(World& w) {
     for (float y = y0 + 4.8f; y < y1 - 2; y += 9.52f) for (float x : {123.4f, 133.2f, 143.0f}) { b.box({x - .09f, y - .6f, zs - .12f}, {x + .09f, y + .6f, zs - .02f}, M_LAMPGLOW); w.lights.push_back({{x, y, zs - .5f}, 15, {1.f, .86f, .68f}, 3600}); }
 }
 static Mat matByName(const std::string& s) { return s == "limestone" ? M_JURA : s == "granite" ? M_GRANITE : s == "brick" ? M_BRICK_HALL : s == "pinkgranite" ? M_PINKGRANITE : s == "concrete" ? M_CONCRETE : M_GRANITE; }
-void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise = .152f) {
-    // local frame: ascent along +Y, width along X
-    float w = d == 'N' || d == 'S' ? x1 - x0 : y1 - y0, L = d == 'N' || d == 'S' ? y1 - y0 : x1 - x0; float top = std::max(b0, b1), bot = std::min(a0, a1);
-    if (d == 'N') b.frame({x0, y0, 0}, 0); else if (d == 'S') { b.frame({x1, y1, 0}, PI); std::swap(a0, a1); } else if (d == 'E') { b.frame({x0, y1, 0}, -PI / 2); std::swap(a0, a1); } else b.frame({x1, y0, 0}, PI / 2);
-    // a very wide flight follows the fall of the pavement along its top or foot with the same number of steps from end to end (College Walk falls 85 cm along the steps up to Low Plaza, 36 along those to South Lawn)
-    const float da = std::fabs(a1 - a0), db = std::fabs(b1 - b0); const bool fall = d == 'N' && w > 20 && std::max(da, db) < .012f * w && std::max(da, db) > .05f; const float mean = (b0 + b1 - a0 - a1) / 2;
-    int n = std::max(1, int((fall ? mean / .143f : (top - bot) / rise) + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f; bool ns = d == 'N' || d == 'S'; Mat ms = m == M_JURA || m == M_GRANITE ? M_STEP : m == M_PINKGRANITE ? M_STEPPINK : m; int seed = int(std::fabs(x0 * 7.3f + y0 * 13.7f)); const Tint t0 = b.tint; if (ms == M_STEP && t0.r == 255 && t0.g == 255 && t0.b == 255) b.tint = {230, 230, 230};
-    // dressed stone: the shader wants metres along the step and across its edge, the number of the step and its run (stepStone in shaders/stone.glsl)
-    auto face = [&](int k, vec3 p, vec3 q, vec3 s, vec3 t, float v0, float v1) { size_t i = b.v.size(); b.quad(p, q, s, t, ms); if (ms != m) for (int e = 0; e < 4; e++) { Vtx& x = b.v[i + size_t(e)]; x.u = ns ? x.p.x : x.p.y; x.v = e < 2 ? v0 : v1; x.ex[0] = uint8_t((seed + k) % 251); x.ex[1] = uint8_t(clampf(run * 255, 1, 255)); } };
-    size_t first = b.v.size();
-    for (int k = 0; k < n; k++) {
-        float z = top - (n - 1 - k) * r, y = k * run, ye = k == n - 1 ? L : y + run + .02f; if (k == n - 1) z = top;
-        face(k, {0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, -r - .03f, -ch); face(k, {0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, -ch, ch); face(k, {0, y + ch, z}, {w, y + ch, z}, {w, ye, z}, {0, ye, z}, ch, ye - y);
-        b.quad({0, L, bot - .3f}, {0, y, bot - .3f}, {0, y, z}, {0, L, z}, ms); b.quad({w, y, bot - .3f}, {w, L, bot - .3f}, {w, L, z}, {w, y, z}, ms);
-    }
-    if (fall) for (size_t i = first; i < b.v.size(); i++) { vec3& p = b.v[i].p; float u = clampf((p.x - x0) / w, 0, 1), t = clampf((p.z - bot) / (top - bot), 0, 1); p.z = p.z - top * t - bot * (1 - t) + mixf(b0, b1, u) * t + mixf(a0, a1, u) * (1 - t); }
-    b.frame({0, 0, 0}); b.tint = t0;
-}
+void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise, const World* gw); void stepSlabs(World& w);      // src/stonework.cpp
 static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::function<float(vec2)>& zb, const std::function<float(vec2)>& zt, float t, float cap, Mat m, Mat mc = M_COUNT, Tint tc = {}) {
     if (mc == M_COUNT) { mc = m; tc = b.tint; } const Tint tm = b.tint; float run = 0; auto along = [&](float u0, float u1) { if (m == M_STONEWALL) { size_t k = b.v.size() - 4; b.v[k].u = b.v[k + 3].u = u0; b.v[k + 1].u = b.v[k + 2].u = u1; } };      // rubble runs on unbroken round the bends
     for (size_t k = 0; k + 1 < path.size(); k++) {
@@ -130,7 +114,7 @@ static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::fu
 // Copings and kerbs of granite are laid in long stones: note on every long narrow face which way it runs, so that the shader can joint it (slabAt in stone.glsl).
 void longStones(Mesh& m) {
     for (size_t k = 0; k + 2 < m.i.size(); k += 3) {
-        Vtx* t[3] = {&m.v[m.i[k]], &m.v[m.i[k + 1]], &m.v[m.i[k + 2]]}; if (t[0]->mat != M_GRANITE && t[0]->mat != M_PINKGRANITE) continue; if (t[0]->ex[3] || t[1]->ex[3] || t[2]->ex[3] || t[0]->ex[2] < 2 || t[0]->ex[1] == 255) continue;      // 255: the model draws its own joints
+        Vtx* t[3] = {&m.v[m.i[k]], &m.v[m.i[k + 1]], &m.v[m.i[k + 2]]}; if (t[0]->mat != M_GRANITE && t[0]->mat != M_PINKGRANITE && t[0]->mat != M_GRANITE_PALE) continue; if (t[0]->ex[3] || t[1]->ex[3] || t[2]->ex[3] || t[0]->ex[2] < 2 || t[0]->ex[1] == 255) continue;      // 255: the model draws its own joints
         vec3 e[3] = {t[1]->p - t[0]->p, t[2]->p - t[1]->p, t[0]->p - t[2]->p}; int code = 0;
         if (std::fabs(unpackN(t[0]->n).z) > .72f) {        // the longest edge of a halved rectangle is its diagonal: the next one runs along the stone
             std::sort(e, e + 3, [](vec3 a, vec3 b) { return length(a) > length(b); }); float L = length(e[1]), s = length(e[2]); if (L > s * 2.2f && (L > 1.6f || s < .23f)) { float a = std::fmod(std::atan2(e[1].y, e[1].x) + PI * 2.25f, PI); code = 1 + int(a / PI * 253 + .5f); }
@@ -207,9 +191,8 @@ void buildGround(World& w) {
         }
     }
     b.tint = {};
-    pavingCovers(w); revsonDeck(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; if (s.has("tint")) b.tint = {uint8_t(s["tint"][0].f()), uint8_t(s["tint"][1].f()), uint8_t(s["tint"][2].f())}; else b.tint = {}; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s)); b.tint = {};
-        // the band of pale granite between the South Lawn steps and the bricks of College Walk
-        if (std::fabs(r[1].f() + 123.4f) < .05f && s["d"].s[0] == 'N' && r[2].f() - r[0].f() > 40) { const float X0 = r[0].f(), X1 = r[2].f(), Y = r[3].f(), B0 = s["b"][0].f(), B1 = s["b"][1].f(); const int n = 15; b.tint = {255, 244, 234}; for (int i = 0; i < n; i++) { float xa = mixf(X0, X1, float(i) / n), xc = mixf(X0, X1, float(i + 1) / n), za = mixf(B0, B1, float(i) / n), zc = mixf(B0, B1, float(i + 1) / n), ya = w.groundZ(xa, Y + .66f) + .010f, yc = w.groundZ(xc, Y + .66f) + .010f; b.quad({xa, Y - .01f, za}, {xc, Y - .01f, zc}, {xc, Y + .64f, yc}, {xa, Y + .64f, ya}, M_GRANITE); for (size_t q = b.v.size() - 4; q < b.v.size(); q++) b.v[q].ex[1] = 64; b.quad({xc, Y + .64f, yc}, {xa, Y + .64f, ya}, {xa, Y + .64f, ya - .10f}, {xc, Y + .64f, yc - .10f}, M_GRANITE); } b.tint = {}; } }
+    pavingCovers(w); revsonDeck(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; if (s.has("tint")) b.tint = {uint8_t(s["tint"][0].f()), uint8_t(s["tint"][1].f()), uint8_t(s["tint"][2].f())}; else b.tint = {}; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s), .152f, &w); b.tint = {}; }
+    stepSlabs(w);
     auto path = [](const Json& p) { std::vector<vec2> r; for (size_t i = 0; i < p.size(); i++) r.push_back({p[i][0].f(), p[i][1].f()}); return r; };
     auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; { bool owned(int); float x = s["p"][0][0].f(), y = s["p"][0][1].f(); if (y == -43 && std::fabs(x) < 17 && owned(1084472)) continue; } float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
         capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }
