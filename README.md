@@ -67,7 +67,7 @@ renders still views. `--bake all` recomputes the skies and light probes.
 - Building shells: NYC 3D Building Model and building footprints (NYC Open Data). Street trees: NYC Parks. Terrain: NYC lidar elevation.
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
 - Aerial used for layout only: New York State orthoimagery.
-- Material scans: CC0 materials (MatSynth collection).
+- Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_textures.py` makes the rest.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 
