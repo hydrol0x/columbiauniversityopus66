@@ -12,7 +12,7 @@ static const Habit H[] = {
     {"magnolia", M_BARK_SMOOTH, 5, {250, 255, 240}, 6.2f, .28f, .10f, 9, 48, .66f, .24f, .0f, .55f, .30f, 8, 6, 4, .50f, .0f, {215, 210, 204}},
     {"oldplane", M_BARK_PLANE, 0, {240, 250, 225}, 18.5f, 1.02f, .15f, 9, 68, .64f, .16f, .12f, .10f, .50f, 9, 7, 5, .40f, .0f, {206, 196, 172}},      // the heavy low-limbed planes beside Low
     {"spread", M_BARK_ROUGH, 1, {225, 235, 215}, 16, .80f, .26f, 9, 54, .62f, .16f, .10f, .15f, .50f, 9, 7, 5, .48f, .0f, {150, 142, 136}},             // wide dark trees on the lawn by Philosophy
-    {"fan", M_BARK_SMOOTH, 1, {225, 240, 210}, 9.5f, .52f, .12f, 17, 42, .72f, .20f, .0f, 1.f, .13f, 12, 9, 5, .40f, .0f, {176, 164, 154}},          // dense multi-limbed crowns before the chapel
+    {"fan", M_BARK_SMOOTH, 1, {225, 240, 210}, 9.3f, .50f, .12f, 22, 40, .70f, .20f, .0f, .8f, .09f, 13, 9, 6, .40f, .0f, {176, 164, 154}},          // dense multi-limbed crowns before the chapel
     {"jmaple", M_BARK_SMOOTH, 1, {235, 150, 120}, 4.7f, .30f, .035f, 14, 60, .92f, .16f, .24f, .1f, .38f, 11, 9, 5, .50f, .0f, {190, 146, 146}},      // red-twigged Japanese maples along Avery
 };
 struct Seg { std::vector<vec3> p; std::vector<float> r; int level; };
