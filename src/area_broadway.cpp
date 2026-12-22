@@ -1,4 +1,4 @@
-// Broadway from W 114th to W 122nd Street: lamp-posts, signals, name signs, stops, boxes, baskets, parked cars, the planted median and the scars in the asphalt.
+// Broadway from W 114th to W 122nd Street: lamp-posts, signals, name signs, stops, boxes, baskets, the planted median and the scars in the asphalt.
 // Kerbs, crosswalks and stop bars come from the survey and the aerial (tools/broadway.py); furniture by the gate and up to Barnard stands where it was triangulated
 // in the walking tour (0 to 16 s and 2180 to 2344 s). The generic street code in props.cpp and trees.cpp leaves this stretch alone: see onBroadway().
 #include "campus.h"
@@ -70,19 +70,6 @@ static void pavement(World& w) {
     put("bus_pole", kerbE(-121) + .5f, -121.6f, 0); put("bus_pole", kerbE(194) + .5f, 200.8f, 0); put("bus_pole", kerbW(176) - .5f, 169.0f, PI); put("bus_pole", kerbW(-143) - .5f, -142.8f, PI);
     put("halal_cart", -158.4f, -86.9f, TOW); put("halal_cart", -123.7f, 156.5f, TOE); for (float y : {36.4f, 25.f, 62.f}) put("parking_sign", kerbW(y) - .42f, y, 0);
 }
-static void vehicles() {
-    static const Tint C[] = {{225, 226, 228}, {28, 30, 33}, {150, 153, 157}, {92, 96, 101}, {40, 58, 92}, {110, 24, 26}, {205, 203, 196}, {62, 66, 70}, {20, 21, 22}, {130, 136, 140}, {44, 62, 54}, {238, 238, 238}}; Rng g(1161); const Tint WH{255, 255, 255};
-    auto E = [&](const char* n, float y, Tint t) { put(n, kerbE(y) - 1.2f, y, PI, t); }; auto V = [&](const char* n, float y, Tint t) { put(n, kerbW(y) + 1.2f, y, 0, t); };
-    // seen in the footage: two cars by the northern stair, three food trucks up to Lewisohn's north end, then nothing but one blue truck before Earl Hall
-    E("car_suv", -62.6f, {176, 166, 150}); E("car_suv", -55.9f, {190, 194, 200}); E("food_truck", -41.2f, {214, 58, 34}); E("food_truck", -34.0f, {240, 172, 34}); E("food_truck", -27.0f, {240, 240, 238}); E("food_truck", 19.2f, {40, 128, 214});
-    V("van_delivery", -3.8f, WH); V("car_hatch", 8.5f, {18, 26, 50}); V("car_sedan", 13.3f, {16, 20, 32}); V("car_sedan", 44.6f, {30, 34, 40});
-    put("bus_mta", -149.0f, -40.f, 0, WH); put("bus_mta", -131.3f, -134.5f, PI, WH); put("car_suv", -135.9f, -125.6f, PI, {226, 228, 230});
-    // the other blocks
-    static const float F[][3] = {{1, -258, -204}, {1, -176, -141}, {1, 77, 127}, {1, 155, 183}, {1, 236, 284}, {1, 316, 362}, {0, -253, -206}, {0, -173, -150}, {0, -83, -14}, {0, 78, 127}, {0, 155, 162}, {0, 188, 194}, {0, 238, 284}, {0, 318, 362}}; std::vector<vec2> hyd; auto& S = W->feat["street"]; for (size_t k = 0; k < S.size(); k++) if (S[k][0].s == "hydrant") hyd.push_back({S[k][1].f(), S[k][2].f()});
-    for (auto& f : F) for (float y = f[1] + 2.6f; y < f[2] - 2.4f; y += 5.6f + g.f() * .7f) { float x = f[0] > 0 ? kerbE(y) : kerbW(y); bool bad = g.f() < .10f; for (auto h : hyd) bad |= std::fabs(h.x - x) < 5 && std::fabs(h.y - y) < 5.f; if (bad) continue; int k = g.i(100); const char* n = k < 40 ? "car_suv" : k < 74 ? "car_sedan" : k < 94 ? "car_hatch" : "van_delivery"; Tint t = k < 94 ? C[g.i(12)] : WH; if (f[0] > 0) E(n, y, t); else V(n, y, t); }
-    // traffic on its way
-    static const float T[][3] = {{-132.8f, -230, 0}, {-136, -214, 1}, {-149.5f, -222, 2}, {-146, -160, 0}, {-132.8f, 104, 2}, {-149.2f, 112, 1}, {-135.6f, 176, 0}, {-146, 262, 1}, {-132.4f, 254, 2}, {-149, 340, 0}, {-135, 330, 1}}; for (auto& t : T) { const char* n[] = {"car_taxi", "car_suv", "car_sedan"}; put(n[int(t[2])], t[0], t[1], t[0] > -140 ? PI : 0.f, t[2] == 0 ? WH : C[g.i(12)]); }
-}
 // ---- things that lie in the ground --------------------------------------------------------
 static void decal(float x0, float y0, float x1, float y1, Mat mat, Tint t, float lift) {      // follows the surface in half-metre steps
     auto& m = W->st; m.frame({0, 0, 0}); m.tint = t; int nx = std::max(1, int((x1 - x0) / 1.2f + .5f)), ny = std::max(1, int((y1 - y0) / 1.2f + .5f)); auto P = [&](int i, int j) { float x = mixf(x0, x1, float(i) / nx), y = mixf(y0, y1, float(j) / ny); return vec3{x, y, gz(x, y) + lift}; };
@@ -151,5 +138,5 @@ static void kerbBed(World& w) {
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = {190, 190, 192}; for (int s = 0; s < 2; s++) for (float y = -274; y < 390; y += 2) { auto K = [&](float q) { return s ? kerbE(q) : kerbW(q); }; float o = s ? 1.f : -1.f, a = K(y), b = K(y + 2); if (std::fabs(a - b) > .5f) continue;
         vec3 A{a - o * .4f, y, gz(a - o * .4f, y) - .07f}, B{b - o * .4f, y + 2, gz(b - o * .4f, y + 2) - .07f}, C{b + o * .5f, y + 2, gz(b + o * .5f, y + 2) - .12f}, D{a + o * .5f, y, gz(a + o * .5f, y) - .12f}; if (std::fabs(A.z - D.z) > .3f || std::fabs(B.z - C.z) > .3f) continue; if (s) m.quad(A, D, C, B, M_GRANITE); else m.quad(D, A, B, C, M_GRANITE); } m.tint = {};
 }
-static void build(World& w) { W = &w; size_t n0 = w.st.i.size(); drumProto(w); corners(w); pavement(w); vehicles(); inGround(); medianStone(w); kerbBed(w); w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "broadway: %zu static triangles\n", (w.st.i.size() - n0) / 3); }
+static void build(World& w) { W = &w; size_t n0 = w.st.i.size(); drumProto(w); corners(w); pavement(w); inGround(); medianStone(w); kerbBed(w); w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "broadway: %zu static triangles\n", (w.st.i.size() - n0) / 3); }
 static Own reg({}, build, 1);
