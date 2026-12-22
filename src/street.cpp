@@ -1,6 +1,6 @@
 // Street fronts of the blocks around campus: real openings, trim, cornices, storefronts with the businesses that are actually there,
 // plus the larger neighbourhood landmarks (Riverside Church, Grant's Tomb, Teachers College, Barnard, Union, St John the Divine).
-#include "roads.h"
+#include "blocks.h"
 static const Tint LS{238, 229, 212}, W0{255, 255, 255};
 static Row R(Mat m, Tint t, const char* win = nullptr, float ww = 0, float wh = 0, float sill = 0, const char* trim = nullptr, bool arch = false, float rev = .22f) { Row r{}; r.wall = m; r.wt = t; r.win = win; r.ww = ww; r.wh = wh; r.sill = sill; r.trim = trim; r.tt = LS; r.arch = arch; r.reveal = rev; return r; }
 static std::string slug(const std::string& s) { std::string o; bool us = false; for (size_t i = 0; i < s.size(); i++) { unsigned char c = (unsigned char)s[i]; if (c == 0xC3 && i + 1 < s.size()) { i++; c = 'e'; } c = (unsigned char)std::tolower(c); if (std::isalnum(c)) { if (us && !o.empty()) o += '_'; us = false; o += char(c); } else us = true; } return "sgn_" + o; }
@@ -64,6 +64,7 @@ static void grantsTomb(World& w) {
 }
 void buildStreets(World& w) {
     auto rd = roads(w); std::vector<Shop> shops; auto& N = w.feat["names"]; for (size_t k = 0; k < N.size(); k++) if (!N[k][0].s.empty() && N[k][0].s != "LinkNYC" && N[k][0].s.find("Halal") == std::string::npos) shops.push_back({N[k][0].s, {N[k][1].f(), N[k][2].f()}}); shops.push_back({"Tom's Restaurant", {-116, -416}}); if (w.cityRadius > 300) { riverside(w); grantsTomb(w); } int c = 0; size_t t0 = w.st.i.size();
-    for (auto& b : w.bld) { if (b.hero || b.z1 - b.z0 < 4) continue; float dc = length(vec2{std::max(0.f, std::fabs(b.c.x) - 120), std::max(0.f, std::fabs(b.c.y + 30) - 230)}); if (dc > std::min(150.f, w.cityRadius)) continue; dressBuilding(w, b, lookOf(b), rd, shops); c++; }
+    std::vector<vec2> at; for (auto& q : shops) at.push_back(q.p);
+    for (auto& b : w.bld) { if (b.hero || b.z1 - b.z0 < 4) continue; float dc = length(vec2{std::max(0.f, std::fabs(b.c.x) - 120), std::max(0.f, std::fabs(b.c.y + 30) - 230)}); if (dc > std::min(150.f, w.cityRadius)) continue; Rng sg(uint64_t(b.bin) + 5); if (!blockHouse(w, b, rd, at, [&](const Face& f, float g0, float g1, float top, const std::vector<std::pair<float, float>>& sp) { storefronts(w, f, g0, g1, top, shops, sg, sp); })) dressBuilding(w, b, lookOf(b), rd, shops); c++; }
     fprintf(stderr, "street fronts: %d buildings, %zuk triangles\n", c, (w.st.i.size() - t0) / 3000);
 }
