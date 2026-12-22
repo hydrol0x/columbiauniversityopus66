@@ -34,7 +34,7 @@ static const Habit H[] = {
 };
 enum { H_PLANE, H_ELM, H_OAK, H_LOCUST, H_GINKGO, H_PEAR, H_CHERRY, H_MAGNOLIA, H_OLD, H_YOUNG, H_COLUMN, H_SPREAD, H_FAN, H_JMAPLE, H_FRONT, H_OPLANE, H_CRAB, H_DMAPLE };
 static int variants(int s) { return s == H_DMAPLE ? 1 : s == H_GINKGO || s == H_MAGNOLIA || (s >= H_COLUMN && s < H_FRONT) ? 2 : 3; }
-struct Seg { std::vector<vec3> p; std::vector<float> r; int level; bool stub = false; float g0 = 0, g1 = 0; int gn = 0; std::vector<std::pair<int, int>> kids; };       // kids: node index, child segment; g0, g1: girth (radius) at both ends of the traced part of a limb (its first gn nodes)
+struct Seg { std::vector<vec3> p; std::vector<float> r; int level; bool stub = false; vec3 ax{}, ad{}; float aR = 0; float g0 = 0, g1 = 0; int gn = 0; std::vector<std::pair<int, int>> kids; };       // kids: node index, child segment; g0, g1: girth (radius) at both ends of the traced part of a limb (its first gn nodes); ax, ad, aR: the parent's axis and girth at the fork, for a seamless shading of the junction
 struct Grow {
     Habit h; Rng g; std::vector<Seg> s; std::vector<std::pair<vec3, vec3>> tips; vec2 off{}; float ex = 2.5f;
     Grow(const Habit& q, int seed) : h(q), g(uint64_t(seed) * 131 + 7) {}
