@@ -1,7 +1,8 @@
-// East side of the upper campus: Fayerweather, Schermerhorn's south front, St Paul's Chapel, Buell, Philosophy and Kent,
+// East side of the upper campus: Fayerweather, Schermerhorn's south front, St Paul's Chapel, Buell and Philosophy (Avery: b_avery.cpp, Kent: b_kent.cpp),
 // with the raised Avery-Fayerweather court. Levels and bay spacings were measured on the reference walk-through against
 // cameras fitted to the surveyed outlines (video seconds 288-336, 744-860, 900-928, 1208-1228).
 #include "world.h"
+bool owned(int bin);                                   // campus.h
 namespace {
 const Tint LS{243, 234, 217}, LSD{222, 211, 192}, LSG{214, 208, 192}, W0{255, 255, 255}, SASHD{34, 38, 36}, SASHW{205, 202, 190}, SASHG{62, 74, 70}, BR{232, 218, 218}, MARB{222, 206, 186};
 const Mat L = M_LIMESTONE, B = M_BRICK_HALL;
@@ -123,6 +124,7 @@ void tierHall(World& w, int bin, const Path& P, const Tier& t, const std::vector
 }
 std::vector<Bay> mirror(std::vector<Bay> c, const std::vector<Bay>& r) { std::vector<Bay> o; for (size_t k = r.size(); k-- > 0;) o.push_back({-r[k].x1, -r[k].x0, r[k].t}); for (auto& b : c) o.push_back(b); for (auto& b : r) o.push_back(b); return o; }
 void philosophy(World& w) {
+    if (owned(1084458)) return;                                           // src/b_philosophy.cpp
     const Tier t{38.6f, 47.45f, 47.8f, 54.45f, 54.95f, 58.1f, 59.95f, 60.15f, 63.6f, 64.3f, 66.3f, 67.7f, true}; Path P = rectPath(100.3f, -62.9f, 117.8f, -17.3f);
     auto lng = mirror({{-3.9f, 3.9f, 'e'}}, {{3.9f, 10.0f, 'p'}, {10.0f, 13.5f, 's'}, {13.5f, 18.6f, 'a'}, {18.6f, 22.8f, 's'}}), sh = mirror({{-2.7f, 2.7f, 'a'}}, {{2.7f, 8.75f, 's'}}); auto lngE = lng; for (auto& b : lngE) if (b.t == 'e') b.t = 'p';
     std::vector<vec3> pl{{3.9f, .55f, 0}, {10.0f, .8f, 13}, {13.5f, .5f, 0}, {18.6f, .5f, 0}, {22.1f, .72f, 13}}, ps{{2.7f, .5f, 0}, {8.0f, .8f, 13}}; tierHall(w, 1084458, P, t, {sh, lngE, sh, lng}, {ps, pl, ps, pl}); hipRoof(w, P, t.E + .1f, .6f, 7.6f, 4.2f, M_COPPER, M_COPPER, W0, W0); for (float y : {-55.f, -40.f, -25.f}) chimney(w, 109, y, 69, 74.6f, .55f, 1.2f);
@@ -130,15 +132,6 @@ void philosophy(World& w) {
     // the entrance: doors under the fanlight, a low flight of steps and two bronze lamps
     w.put("door_wood", fp(f, m, .32f, 49.0f), f.yaw, 1.1f, 1.6f); on(w, f, {}); for (int k = 0; k < 7; k++) w.st.box({m - 3.0f, -1.2f - k * .34f, 45.2f}, {m + 3.0f, .1f, 47.4f - k * .19f}, M_GRANITE, 8 | 16); for (int s = -1; s <= 1; s += 2) w.st.box({m + s * 3.45f - .45f, -3.6f, 45.2f}, {m + s * 3.45f + .45f, .1f, 46.9f}, M_GRANITE, 8 | 16); off(w); text3d(w, "txt_philosophy", fp(f, m, -.10f, 59.0f), f.yaw); light(w, fp(f, m, -1.0f, 51.5f), 900, 9);
     for (int s = -1; s <= 1; s += 2) { vec3 p = fp(f, m + s * 3.45f, -2.6f, 46.9f); w.put("campus_lamp_bronze", p, f.yaw); light(w, {p.x, p.y, p.z + 3.4f}, 2200, 14); }
-}
-void kent(World& w) {
-    const Tier t{39.4f, 47.0f, 47.25f, 53.95f, 54.5f, 57.25f, 59.05f, 59.2f, 62.7f, 63.45f, 65.1f, 66.5f, false}; Path P = rectPath(55.1f, -88.8f, 117.7f, -72.1f);
-    auto lng = mirror({{-2.35f, 2.35f, 'e'}}, {{2.35f, 7.0f, 'd'}, {7.0f, 14.5f, 'p'}, {14.5f, 19.8f, 's'}, {19.8f, 25.1f, 'a'}, {25.1f, 31.3f, 's'}}), sh = mirror({{-2.6f, 2.6f, 'a'}}, {{2.6f, 8.35f, 's'}}); auto lngS = lng; for (auto& b : lngS) if (b.t == 'e') b.t = 'a';
-    std::vector<vec3> pl{{2.35f, .5f, 0}, {7.0f, .55f, 0}, {14.5f, .85f, 13}, {19.8f, .55f, 0}, {25.1f, .55f, 0}, {30.55f, .78f, 13}}, ps{{2.6f, .5f, 0}, {7.6f, .8f, 13}}; tierHall(w, 1082159, P, t, {lngS, sh, lng, sh}, {pl, ps, pl, ps}); hipRoof(w, P, t.E + .1f, .6f, 7.4f, 4.6f, M_COPPER, M_COPPER, W0, W0); for (float x : {67.f, 86.f, 105.f}) chimney(w, x, -80.5f, 69, 73.8f, 1.2f, .55f);
-    band(w, P, 40.6f, .35f, .12f, L, LSD);
-    Face f = edge(P.p[2], P.p[3], 0); float m = f.len / 2; Portico o; o.xc = m; o.n = 4; o.spacing = 4.7f; o.r = .58f; o.zGround = o.zFloor = 47.45f; o.colH = 9.80f; o.entH = 1.95f; o.depth = 4.1f; o.col = "col_ionic_butler"; o.protoH = 9.6f; o.antae = 0; o.text = "txt_kent"; o.t = LS;
-    { on(w, f, LSD); MeshBuilder& b = w.st; const float X = 7.05f, yc = -4.1f + .58f * 1.4f; for (int k = 0; k < 4; k++) b.box({m - X - (k ? .34f * k + .1f : 0), yc - .85f - .34f * k, 45.3f}, {m + X + (k ? .34f * k + .1f : 0), .05f, 46.56f - .15f * k}, M_GRANITE, 8 | 16); b.tint = LS; for (int k = 0; k < 4; k++) { float x = m - 7.05f + k * 4.7f; b.box({x - .84f, yc - .84f, 46.56f}, {x + .84f, yc + .84f, 46.80f}, L, 8 | 16); b.box({x - .78f, yc - .78f, 46.80f}, {x + .78f, yc + .78f, 47.36f}, L, 8 | 16); b.box({x - .84f, yc - .84f, 47.36f}, {x + .84f, yc + .84f, 47.45f}, L, 8); pilaster(w, f, x, .56f, 46.56f, 57.25f, .14f); on(w, f, LS); } off(w); }
-    portico(w, f, o); w.put("door_wood", fp(f, m, .32f, 48.1f), f.yaw, 1.1f, 1.54f, SASHD); light(w, fp(f, m, -1.4f, 52.f), 1600, 12);
 }
 
 // ---- St Paul's Chapel -------------------------------------------------------------------
@@ -217,36 +210,10 @@ void chapel(World& w) {
     for (int s = 0; s < 2; s++) { Face f = s ? edge({65.7f, -9.4f}, {71.1f, -9.4f}, 0) : edge({70.8f, 8.8f}, {65.7f, 8.8f}, 0); for (float z : {48.4f, 50.9f}) { on(w, f, LS); b.box({2.3f, -.09f, z - .1f}, {3.1f, .02f, z}, L, 8); b.tint = {}; b.box({2.45f, -.012f, z}, {2.95f, .02f, z + 1.3f}, M_GLASS, 8); off(w); disc(w, f, 2.7f, z + 1.3f, .25f, .25f, -.013f, M_GLASS, {}); } }
 }
 
-// ---- Buell Hall (Maison Francaise): painted brick house of 1885 --------------------------------
-void buell(World& w) {
-    if (Building* b = w.byBin(1084471)) b->hero = true; MeshBuilder& b = w.st; const Mat K = M_BRICK_RED; const Tint t{238, 178, 176}, G{206, 202, 190}, SIL{176, 118, 106}; const float zg = 45.4f, zE = 54.3f, zC = 54.72f, zR = 56.75f;
-    std::vector<vec2> o{{46.8f, -37.5f}, {48.95f, -37.5f}, {48.95f, -42.1f}, {54.5f, -42.1f}, {54.5f, -43.3f}, {61.7f, -43.3f}, {61.7f, -42.0f}, {69.9f, -42.0f}, {69.9f, -29.4f}, {67.35f, -29.4f}, {67.35f, -24.85f}, {61.6f, -24.85f}, {61.6f, -23.45f}, {54.5f, -23.45f}, {54.5f, -24.85f}, {48.85f, -24.85f}, {48.85f, -29.4f}, {46.8f, -29.4f}}; Path P{o, true}; std::vector<Face> F; faces({o, zg, zE}, F);
-    auto win = [&](const Face& f, float x, float hw, float z0, float z1, bool pair, bool sill = true) { for (int q = 0; q < (pair ? 2 : 1); q++) { float h = pair ? hw / 2 : hw, xc = pair ? x + (q ? h : -h) : x; w.put("win_dh", fp(f, xc, .10f, (z0 + z1) / 2), f.yaw, h, (z1 - z0) / 2, {225, 222, 212}); } if (sill) slab(w, f, x - hw - .1f, x + hw + .1f, z0 - .2f, z0, .07f, SIL); };
-    for (size_t s = 0; s < F.size(); s++) {
-        const Face& f = F[s]; float len = f.len, m = len / 2; struct Q { float x, hw, z0, z1; bool pair; }; std::vector<Q> q; bool nc = std::fabs(f.o.y + 23.45f) < .02f && len > 7, sc = std::fabs(f.o.y + 43.3f) < .02f && len > 7, wc = s == F.size() - 1;
-        if (nc) { q = {{1.24f, .50f, 51.1f, 53.24f, false}, {6.03f, .49f, 51.1f, 53.24f, false}, {3.62f, .55f, 50.42f, 53.24f, false}, {1.35f, .52f, 46.9f, 49.3f, false}, {6.2f, .50f, 46.9f, 49.3f, false}}; }
-        else if (sc) q = {{1.3f, .5f, 51.1f, 53.24f, false}, {3.6f, .75f, 51.1f, 53.24f, true}, {5.9f, .5f, 51.1f, 53.24f, false}, {1.3f, .5f, 46.9f, 49.3f, false}, {3.6f, .75f, 46.9f, 49.3f, true}, {5.9f, .5f, 46.9f, 49.3f, false}};
-        else if (wc) q = {{1.48f, .48f, 51.1f, 53.3f, false}, {4.05f, .75f, 51.1f, 53.3f, true}, {6.62f, .48f, 51.1f, 53.3f, false}, {1.48f, .48f, 46.95f, 49.3f, false}, {4.05f, .75f, 46.95f, 49.3f, true}, {6.62f, .48f, 46.95f, 49.3f, false}};
-        else if (len > 12) { for (int k = 0; k < 4; k++) { float x = 1.75f + k * 3.05f; q.push_back({x, k & 1 ? .82f : .52f, 51.07f, 53.28f, bool(k & 1)}); q.push_back({x, k & 1 ? .82f : .52f, 46.75f, 49.2f, bool(k & 1)}); } } else if (len > 4) { bool pr = len > 5; q = {{m, pr ? .92f : .53f, pr ? 51.07f : 50.65f, 53.28f, pr}, {m, pr ? .92f : .53f, 46.75f, 49.2f, pr}}; if (len > 7) q = {{m - 2.1f, .52f, 51.07f, 53.28f, false}, {m + 1.7f, .92f, 51.07f, 53.28f, true}, {m - 2.1f, .52f, 46.75f, 49.2f, false}, {m + 1.7f, .92f, 46.75f, 49.2f, true}}; }
-        std::vector<Opening> op; for (auto& e : q) { Opening z; z.x = e.x; z.hw = e.hw; z.z0 = e.z0; z.z1 = e.z1; op.push_back(z); } if (nc) { Opening d; d.x = 3.8f; d.hw = .82f; d.z0 = 46.45f; d.z1 = 49.3f; op.push_back(d); } on(w, f, t); { std::vector<Opening> lo, hi; for (auto& z : op) (z.z1 < 50 ? lo : hi).push_back(z); for (auto* v : {&lo, &hi}) std::sort(v->begin(), v->end(), [](const Opening& a, const Opening& c) { return a.x < c.x; }); b.wall(0, len, zg, 49.8f, lo, .16f, K); b.wall(0, len, 49.8f, zE, hi, .16f, K); } b.tint = {}; b.quad({0, .45f, zg}, {len, .45f, zg}, {len, .45f, zE}, {0, .45f, zE}, M_DARK); off(w); for (auto& e : q) win(f, e.x, e.hw, e.z0, e.z1, e.pair);
-        // two-course string, corbelled courses under the eave
-        slab(w, f, 0, len, 50.4f, 50.5f, .05f, t, K); slab(w, f, 0, len, 50.55f, 50.66f, .06f, t, K); on(w, f, t); for (float x = .1f; x < len - .1f; x += .24f) b.box({x, -.06f, 53.86f}, {x + .12f, .02f, 53.98f}, K, 8); b.box({0, -.07f, 53.98f}, {len, .02f, 54.08f}, K, 8); b.box({0, -.12f, 54.08f}, {len, .02f, 54.3f}, K, 8); off(w); slab(w, f, 0, len, 46.05f, 46.2f, .06f, t, K);
-        bool gab = nc || sc || wc || (len > 12 && f.o.x > 69); if (gab) {     // gables: brick to the north, slate-hung elsewhere
-            float gm = len > 12 ? m : (wc ? 4.05f : m), hw = std::min(m, 4.05f), rise = nc || sc ? 3.65f : 4.35f; Mat gmT = nc || sc ? K : M_SLATE; Tint gt = nc || sc ? t : Tint{178, 188, 206}; on(w, f, gt); b.tri({gm - hw, .0f, zC}, {gm + hw, .0f, zC}, {gm, .0f, zC + rise}, gmT); off(w); rake(w, f, gm, hw + .40f, zC - .38f, rise + .36f, .40f, .40f, 7.f, L, G, M_SLATE, {190, 200, 220}); Face g{fp(f, 0, -.02f, 0), f.yaw, len}; float zw = nc || sc ? 54.86f : 55.05f, zt = nc || sc ? 56.35f : 56.95f; on(w, g, G); b.box({gm - .92f, -.05f, zw - .12f}, {gm + .92f, .1f, zt + .12f}, M_SASH, 8); off(w); for (float e : {-.40f, .40f}) w.put("win_dh", fp(g, gm + e, -.06f, (zw + zt) / 2), f.yaw, .38f, (zt - zw) / 2, {225, 222, 212}); }
-        else if (len > 4) { float x = m; auto dormer = [&](float x) { on(w, f, {226, 224, 214}); b.box({x - 1.12f, .22f, 54.62f}, {x + 1.12f, 2.6f, 56.42f}, M_SASH, 8 | 16); b.tint = {150, 160, 176}; b.box({x - 1.28f, .05f, 56.42f}, {x + 1.28f, 2.8f, 56.62f}, M_SLATE); off(w); for (float e : {-.49f, .49f}) w.put("win_dh", fp(f, x + e, .19f, 55.5f), f.yaw, .47f, .77f, {225, 222, 212}); }; if (len > 7) { dormer(m - 2.0f); dormer(m + 2.0f); } else dormer(x); }
-        if (nc) {      // entrance: glazed white doors under a slate canopy on scroll brackets
-            { on(w, f, {60, 62, 64}); const float x = 3.8f, z = 46.47f; b.box({x - .80f, .10f, z}, {x + .80f, .16f, z + 2.5f}, M_GLASS, 8); b.tint = {232, 230, 222}; for (float e : {-.80f, -.13f, .0f, .67f}) b.box({x + e, .02f, z}, {x + e + .13f, .12f, z + 2.5f}, M_PAINT, 8); for (vec2 r : {vec2{0, .42f}, vec2{1.98f, 2.12f}, vec2{2.38f, 2.5f}}) b.box({x - .80f, .03f, z + r.x}, {x + .80f, .12f, z + r.y}, M_PAINT, 8); off(w); } on(w, f, {235, 232, 222}); b.box({2.98f, .06f, 48.95f}, {4.62f, .12f, 49.3f}, M_SASH, 8); b.box({2.3f, -1.4f, 49.42f}, {5.3f, .02f, 49.56f}, M_SASH, 8); b.tint = {150, 160, 176}; b.quad({2.2f, -1.5f, 49.56f}, {5.4f, -1.5f, 49.56f}, {5.2f, .0f, 50.1f}, {2.4f, .0f, 50.1f}, M_SLATE); b.tri({2.2f, .0f, 49.56f}, {2.2f, -1.5f, 49.56f}, {2.4f, 0, 50.1f}, M_SLATE); b.tri({5.4f, -1.5f, 49.56f}, {5.4f, .0f, 49.56f}, {5.2f, 0, 50.1f}, M_SLATE); b.tint = {235, 232, 222}; for (float x : {2.5f, 5.1f}) { b.tube({{x, -1.25f, 49.4f}, {x, -.85f, 49.2f}, {x, -.35f, 48.7f}, {x, -.06f, 48.0f}}, .055f, 6, M_SASH); b.tube({{x, -.05f, 48.0f}, {x, -.05f, 49.4f}}, .05f, 6, M_SASH); } off(w); light(w, fp(f, 3.8f, -.9f, 49.0f), 700, 8);
-            slab(w, f, 2.1f, 4.75f, 50.12f, 50.4f, .055f, t, K); }
-    }
-    Path C = P; { w.st.frame({0, 0, 0}); cornice(w, P, zC, .42f, .42f, L, G, CO_DENTIL); }
-    Path a = inset(P, -.12f), c = inset(P, 1.35f); int n = int(o.size()); off(w); b.tint = {190, 200, 220}; for (int k = 0; k < n; k++) { int q = (k + 1) % n; b.quad({a.p[k].x, a.p[k].y, zC}, {a.p[q].x, a.p[q].y, zC}, {c.p[q].x, c.p[q].y, zR}, {c.p[k].x, c.p[k].y, zR}, M_SLATE); } b.tint = {}; std::vector<vec3> top; for (auto& q : c.p) top.push_back({q.x, q.y, zR}); b.poly(top, M_ROOFTAR); boxW(w, {57.85f, -43.0f, 58.2f}, {58.25f, -23.8f, 58.62f}, M_COPPER); boxW(w, {47.4f, -33.65f, 58.85f}, {69.4f, -33.25f, 59.15f}, M_COPPER);
-    for (int s = 0; s < 2; s++) { b.tint = {186, 196, 214}; float e = s ? -33.45f : 0; (void)e; } b.tint = {}; chimney(w, 60.3f, -31.0f, 56, 61.6f, .45f, .75f, K, t); chimney(w, 53.0f, -36.5f, 56, 61.6f, .75f, .45f, K, t); chimney(w, 65.5f, -36.0f, 56, 61.2f, .45f, .75f, K, t);
-}
-
 // giant pilasters on the flanks of Low's wings: eight to a side, framing both tiers of windows
 void lowPilasters(World& w) {
     const Tint T{236, 226, 208}; for (int s = 0; s < 2; s++) { Face f = s ? edge({-29.9f, 17.3f}, {-29.9f, -17.3f}, 0) : edge({29.9f, -17.3f}, {29.9f, 17.3f}, 0); float u = (f.len - 2.6f) / 7; for (int k = 0; k <= 7; k++) { float x = 1.3f + u * k; if (k == 0) x = .62f; if (k == 7) x = f.len - .62f; on(w, f, T); float hw = .55f; w.st.box({x - hw, -.24f, 50.95f}, {x + hw, .02f, 61.5f}, L, 8 | 16 | 32); w.st.box({x - hw - .10f, -.36f, 50.6f}, {x + hw + .10f, .02f, 50.95f}, L, 8); w.st.box({x - hw - .06f, -.31f, 50.95f}, {x + hw + .06f, .02f, 51.12f}, L, 8); w.st.box({x - hw - .04f, -.28f, 60.55f}, {x + hw + .04f, .02f, 60.65f}, L, 8); w.st.box({x - hw - .10f, -.36f, 61.2f}, {x + hw + .10f, .02f, 61.55f}, L, 8); for (int e = -1; e <= 1; e += 2) w.st.cyl({x + e * (hw - .08f), -.40f, 60.98f}, {x + e * (hw - .08f), .0f, 60.98f}, .20f, .20f, 14, L); off(w); } }
 }
 }  // namespace
 bool owned(int); void chapelGrounds(World& w);      // planting and furniture, area_chapelcourt_grounds.cpp
-void chapelCourt(World& w) { hallWindowProtos(w); fayerweather(w); schermerhorn(w); philosophy(w); kent(w); if (!owned(1084464)) chapel(w); buell(w); lowPilasters(w); chapelGrounds(w); }
+void chapelCourt(World& w) { hallWindowProtos(w); fayerweather(w); schermerhorn(w); philosophy(w); if (!owned(1084464)) chapel(w); lowPilasters(w); chapelGrounds(w); }

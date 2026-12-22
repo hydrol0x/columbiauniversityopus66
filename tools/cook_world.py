@@ -53,6 +53,8 @@ def grid(x0, y0, x1, y1, st, sig):
     z = np.where(np.isnan(z), n, z); return xs, ys, gaussian_filter(z, sig).astype(np.float32)
 NX0, NY0, NST = -700, -760, 4.0
 nx, ny, NZ = grid(NX0, NY0, 540, 700, NST, 1.6)
+# the spot heights leave Broadway's east side up to .47 m too high beside Furnald Hall: 2017 lidar minus this grid, across and along the street
+NZ -= (np.interp(nx, [-152, -146, -136, -130, -126, -120, -108, -98], [0, .1, .42, .65, .85, 1, 1, 0])[None, :] * np.interp(ny, [-228, -200, -190, -180, -160, -140, -136, -120], [0, .33, .42, .43, .47, .46, .43, 0])[:, None]).astype(np.float32)
 FX0, FY0, FST = -3000, -3300, 40.0
 fx, fy, FZ = grid(FX0, FY0, 3000, 3700, FST, .8)
 def H(x, y):
@@ -136,7 +138,7 @@ with open(f"{OUT}/buildings.bin", "wb") as f:
 print("buildings", round(time.time() - T0, 1), len(B), "post-survey", extra)
 
 # ---------------------------------------------------------------- ground surfaces
-SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick", "palestone", "panel", "plaza"]
+SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick", "palestone", "panel", "plaza", "flagstone"]
 SI = {s: i for i, s in enumerate(SURF)}
 road = unary_union([p for f in load("roadbed") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
 walk = unary_union([p for f in load("sidewalk") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)

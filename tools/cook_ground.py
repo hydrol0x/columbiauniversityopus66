@@ -201,7 +201,10 @@ def lobed(rg, S, mm, size, lobes, col, veincol, z=6., fold=.16, brown=0., stem=T
     if stem: Q = np.zeros_like(P); blade(Q, S / 2 - (.38 + .55) * size / mm, S / 2, 0, .62 * size / mm, max(.7, .9 / mm), np.array(veincol) * .9, -2, 3, 0, .5, 9); k = Q[..., 3:4] * (1 - P[..., 3:4]); P = P + Q * k
     return P
 IVYL = [(0, 1.0, .25, .75), (52, .74, .21, .75), (-52, .74, .21, .75), (108, .50, .20, .6), (-108, .50, .20, .6)]; OVAL = [(0, 1., .24, .55)]; PLANE = [(0, 1., .33, .62), (46, .88, .29, .66), (-46, .88, .29, .66), (102, .64, .23, .6), (-102, .64, .23, .6)]
-def ivyset(rg, mm, S0): return [lobed(rg, S0, mm, rg.uniform(34, 50), IVYL, np.array([.250, .315, .145]) * rg.uniform(.85, 1.15) * [rg.uniform(.92, 1.12), 1, rg.uniform(.85, 1.1)], (.46, .54, .31)) for _ in range(10)] + [lobed(rg, S0, mm, rg.uniform(46, 62), OVAL, np.array([.315, .375, .155]) * rg.uniform(.9, 1.12), (.42, .50, .24)) for _ in range(5)]
+def ivyset(rg, mm, S0):
+    """small leaved ground ivy, dull green: against the 0.45 m chain posts at 40 to 42 s a leaf is 25 to 35 mm wide"""
+    g = lambda: np.array([.262, .318, .178]) * rg.uniform(.88, 1.12) * [rg.uniform(.92, 1.10), 1, rg.uniform(.88, 1.1)]
+    return [lobed(rg, S0, mm, rg.uniform(17, 26), IVYL, g(), (.37, .42, .27), 4.) for _ in range(12)] + [lobed(rg, S0, mm, rg.uniform(22, 31), OVAL, g() * [1.05, 1.05, .95], (.36, .41, .25), 4.) for _ in range(4)]
 def lawn():
     """December turf: short blades standing in a felt of straw and moss, thin where it is walked on. Mean stays that of the summer layer; the shader turns it olive and straw in winter"""
     T = 1.7; mm = T * 1000 / N; s = scan("ms_ground_037__stylized_15_grass", 7., 110, .95); rg = np.random.default_rng(16); K = Carpet(N, mm); sp = []
@@ -215,31 +218,41 @@ def lawn():
         if rg.random() < step(-1.5, .7, d) * .97 + .03: K.put(sp[rg.integers(28)], x, y, rg.random() * 6.283, rg.uniform(.75, 1.2) * (.9 + .08 * min(d, 1.5)), rg.uniform(-1, 3), 0, 0, rg.uniform(.88, 1.1))
     w = K.a * step(-3, 2, K.z - s.h); W = w[..., None]; ao = K.ao((3, 9), .6); c = s.c / s.c.reshape(-1, 3).mean(0) * np.array([.37, .37, .19], F); c = c * (1 - W) * (.72 + .28 * ao)[..., None] + K.c * W * (.45 + .55 * ao)[..., None]; h = np.where(w > .5, K.z, s.h); n = normals(s.h, mm, .7) * (1 - W) + K.normal(.6) * W; save(16, "lawn", Mat(c, h, np.full((N, N), .88, F)), T, 18., cav=.08, q=87, nq=86, n=n)
 def ivy():
-    T = 1.5; mm = T * 1000 / N; rg = np.random.default_rng(17); K = Carpet(N, mm); sp = ivyset(rg, mm, 128); d = wnoise(6, 93, 4, .6)
+    """an even carpet, with the brown leaves it has grown through showing in the gaps"""
+    T = 1.5; mm = T * 1000 / N; rg = np.random.default_rng(17); K = Carpet(N, mm); sp = ivyset(rg, mm, 80); d = wnoise(11, 93, 4, .6); gap = np.percentile(d, [3, 5, 8, 14]); br = [(.27, .20, .15), (.22, .17, .14), (.34, .27, .20)]
+    dead = [lobed(rg, 128, mm, rg.uniform(34, 56), PLANE if k % 2 else OVAL, np.array(br[k % 3]) * rg.uniform(.9, 1.1), br[0], 7., .6, .3) for k in range(10)]
+    for x, y in rg.random((620, 2)) * N: K.put(dead[rg.integers(10)], x, y, rg.random() * 6.283, rg.uniform(.7, 1.1), rg.normal(0, 1), rg.normal(0, .15), rg.normal(0, .15), rg.uniform(.8, 1.15))
     for lv in range(4):
-        for x, y in rg.random((760, 2)) * N: K.put(sp[rg.integers(len(sp))], x, y, rg.random() * 6.283, rg.uniform(.72, 1.18), 6 + 13 * lv + 5 * d[int(y), int(x)] + rg.normal(0, 4), rg.normal(.05, .22), rg.normal(0, .25), rg.uniform(.80, 1.18) * (.80 + .07 * lv))
-    s = scan("ms_ground_037__stylized_15_grass", 8., 90, .9); w = K.a[..., None]; ao = K.ao((5, 14, 34), .62); c = s.c * .32 * (1 - w) + K.c * w; save(17, "ivy", Mat(c * (.22 + .78 * ao)[..., None], np.maximum(K.z, 0), .50 + .35 * (1 - K.a)), T, 55., mean=(.0215, .0375, .0080), cav=.0, q=89, nq=89, n=K.normal(.75))
+        for x, y in rg.random((2500, 2)) * N:
+            if d[int(y), int(x)] > gap[lv]: K.put(sp[rg.integers(len(sp))], x, y, rg.random() * 6.283, rg.uniform(.75, 1.15), 5 + 5 * lv + 3 * d[int(y), int(x)] + rg.normal(0, 2), rg.normal(.03, .18), rg.normal(0, .20), rg.uniform(.88, 1.12) * (.86 + .05 * lv))
+    s = scan("ms_ground_037__stylized_15_grass", 8., 90, .9); w = K.a[..., None]; ao = K.ao((3, 8, 20), .55); c = s.c * .32 * (1 - w) + K.c * w; save(17, "ivy", Mat(c * (.30 + .70 * ao)[..., None], np.maximum(K.z, 0), .66 + .22 * (1 - K.a)), T, 34., mean=(.090, .130, .046), cav=.0, q=89, nq=89, n=K.normal(.75))
 def litter():
-    T = 1.4; mm = T * 1000 / N; s = scan("th_wood_chips", 14., 90, .9); s.c = desat(s.c, .55) * .5; rg = np.random.default_rng(18); K = Carpet(N, mm); pal = [(.40, .31, .22), (.33, .25, .18), (.47, .39, .29), (.28, .21, .16), (.43, .36, .24)]; sp = [lobed(rg, 256, mm, rg.uniform(78, 105), PLANE, np.array(pal[rg.integers(5)]) * rg.uniform(.85, 1.1), np.array(pal[2]) * 1.05, 13., .3, .25) for _ in range(9)] + [lobed(rg, 128, mm, rg.uniform(44, 62), OVAL, np.array(pal[rg.integers(5)]) * rg.uniform(.85, 1.1), pal[2], 8., .3, .25) for _ in range(9)]
-    for lv in range(2):
-        for x, y in rg.random((150, 2)) * N: K.put(sp[rg.integers(len(sp))], x, y, rg.random() * 6.283, rg.uniform(.75, 1.15), 5 + 7 * lv + rg.normal(0, 2), rg.normal(0, .10), rg.normal(0, .10), rg.uniform(.8, 1.15))
-    w = K.a * step(-1, 1.5, K.z - s.h * .5 + 2); W = w[..., None]; ao = K.ao((5, 14), .5); n = normals(s.h, mm, .7) * (1 - W) + K.normal(.75) * W; save(18, "litter", Mat((s.c * (1 - W) + K.c * W) * (.45 + .55 * ao)[..., None], np.where(w > .5, K.z, s.h * .5), np.full((N, N), .9, F)), T, 26., mean=(.045, .0285, .0155), cav=.05, q=88, nq=88, n=n)
+    """the bed of fallen plane leaves at 356 s of the video: nearly closed, small curled leaves in greyish browns, soil showing in the gaps"""
+    T = 1.4; mm = T * 1000 / N; s = scan("th_wood_chips", 14., 90, .9); s.c = desat(s.c, .55) * .95; rg = np.random.default_rng(18); K = Carpet(N, mm); d = wnoise(3, 71, 4, .6); pal = [(.46, .35, .29), (.38, .28, .24), (.55, .45, .38), (.31, .23, .21), (.50, .37, .28), (.60, .51, .43)]
+    one = lambda n, a, b, shape, z: lobed(rg, n, mm, rg.uniform(a, b), shape, np.array(pal[rg.integers(6)]) * rg.uniform(.85, 1.12), np.array(pal[rg.integers(2)]) * 1.1, z, rg.uniform(.45, .85), .3); sp = [one(256, 58, 88, PLANE, 15.) for _ in range(12)] + [one(192, 38, 60, OVAL, 11.) for _ in range(12)]
+    for lv in range(6):
+        for x, y in rg.random((520, 2)) * N:
+            if rg.random() < .86 + .5 * d[int(y), int(x)]: K.put(sp[rg.integers(len(sp))], x, y, rg.random() * 6.283, rg.uniform(.7, 1.12), 3 + 4 * lv + rg.normal(0, 3), rg.normal(0, .30), rg.normal(0, .34), rg.uniform(.70, 1.22))
+    w = K.a * step(-1, 1.5, K.z - s.h * .5 + 2); W = w[..., None]; ao = K.ao((5, 14), .6); n = normals(s.h, mm, .7) * (1 - W) + K.normal(.75) * W; print("litter cover", round(float(w.mean()), 2)); save(18, "litter", Mat((s.c * (1 - W) + K.c * W) * (.46 + .54 * ao)[..., None], np.where(w > .5, np.percentile(K.z, 99) * (np.clip(K.z / np.percentile(K.z, 99), 0, 1.2) ** .6) * .5, s.h * .3), np.full((N, N), .9, F)), T, 26., mean=(.045, .0285, .0155), cav=.05, q=88, nq=88, n=n)
 def hedge():
     """clipped yew seen square on: shoots pointing up and outwards, cut to one face, dark gaps between"""
     T = .9; mm = T * 1000 / N; rg = np.random.default_rng(26); K = Carpet(N, mm); sp = [yewshoot(rg, 150, mm) for _ in range(16)]; d = wnoise(9, 94, 4, .6)
     for lv in range(4):
         for x, y in rg.random((620, 2)) * N: K.put(sp[rg.integers(16)], x, y, math.pi / 2 + rg.normal(0, .75) + (math.pi if rg.random() < .12 else 0), rg.uniform(.75, 1.15), 6 + 9 * lv + 6 * d[int(y), int(x)] + rg.normal(0, 3), rg.uniform(.0, .5), rg.normal(0, .25), rg.uniform(.82, 1.18) * (.66 + .115 * lv))
     w = K.a[..., None]; ao = K.ao((4, 11, 28), .66); c = np.array([.10, .085, .055], F) * (1 - w) + K.c * w; save(26, "hedge", Mat(c * (.18 + .82 * ao)[..., None], np.maximum(K.z, 0), .62 + .2 * (1 - K.a)), T, 42., mean=(.034, .039, .0165), cav=0., q=89, nq=88, n=K.normal(.7))
-def sheet(i, name, sprites, mm, S, count, spread, seed, mean, droop=0., size=(.8, 1.1)):
+def sheet(i, name, sprites, mm, S, count, spread, seed, mean, droop=0., size=(.8, 1.1), margin=.155):
     """alpha card 1024 px square: shoots fanned out from the bottom edge to a rounded outline"""
     rg = np.random.default_rng(seed); K = Carpet(S, mm, False)
-    for k in range(count): r = math.sqrt(rg.random()) * spread; a = rg.normal(0, .62); x, y = S / 2 + math.sin(a) * r * S * .92, S * .94 - math.cos(a) * r * S * .86; m = .155 * S; K.put(sprites[rg.integers(len(sprites))], np.clip(x, m, S - m), np.clip(y, m, S - m), a - math.pi / 2 + rg.normal(0, .45 + droop), rg.uniform(*size), rg.uniform(0, 26), rg.normal(0, .3), rg.normal(0, .3), rg.uniform(.82, 1.16))
+    for k in range(count):
+        r = math.sqrt(rg.random()) * spread; a = rg.normal(0, .62); x, y = S / 2 + math.sin(a) * r * S * .92, S * .94 - math.cos(a) * r * S * .86; m = margin * S
+        while margin != .155 and not (m < x < S - m and m < y < S - m and ((x / S - .5) / .44) ** 4 + ((y / S - .5) / .44) ** 4 < 1): x, y = rg.random(2) * S      # spread evenly, not fanned
+        K.put(sprites[rg.integers(len(sprites))], np.clip(x, m, S - m), np.clip(y, m, S - m), a - math.pi / 2 + rg.normal(0, .45 + droop), rg.uniform(*size), rg.uniform(0, 26), rg.normal(0, .3), rg.normal(0, .3), rg.uniform(.82, 1.16))
     c = K.c * (.30 + .70 * K.ao((3, 9), .6))[..., None]; a = K.a; ab = (a > .4).astype(F); cb = c / np.maximum(a, .4)[..., None] * ab[..., None]; c = np.where(ab[..., None] > 0, cb, 0)
     L = lin(np.clip(cb, 0, 1)); cb = srgb(L * (np.array(mean, F) / L[ab > .5].mean(0))) * ab[..., None]; c = cb.copy()      # to the colour measured in the footage
     for q in (2, 6, 20, 60): k = cv2.GaussianBlur(cb, (0, 0), q); g = cv2.GaussianBlur(ab, (0, 0), q); c = np.where((ab < .5)[..., None] & (g[..., None] > .003), k / np.maximum(g, 1e-4)[..., None], c)
     cv2.imwrite(f"{OUT}/leaf{i}_{name}.png", (np.clip(np.dstack([c[..., ::-1], a]), 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); L = lin(np.clip(c, 0, 1))[a > .5]; print(f"leaf{i}_{name}: cover {(a > .5).mean():.2f} mean {L.mean(0).round(4)} {os.path.getsize(f'{OUT}/leaf{i}_{name}.png') / 1e6:.1f}MB", flush=True)
 def cards():
-    rg = np.random.default_rng(6); mm = 210 / 1024; sheet(6, "yew", [yewshoot(rg, 320, mm, 54.) for _ in range(9)], mm, 1024, 46, .92, 61, (.092, .103, .049)); mm = 260 / 1024; sheet(7, "ivy", ivyset(rg, mm, 330), mm, 1024, 25, .98, 62, (.105, .150, .050), .6)
+    rg = np.random.default_rng(6); mm = 210 / 1024; sheet(6, "yew", [yewshoot(rg, 320, mm, 54.) for _ in range(9)], mm, 1024, 46, .92, 61, (.092, .103, .049)); mm = 95 / 1024; sheet(7, "ivy", ivyset(rg, mm, 460), mm, 1024, 15, 1.6, 62, (.128, .190, .067), .6, margin=.16)
 def gravel():
     a = scan("th_gravel_stones", 12., 120, .9); b = a.turn(1).roll(700, 411); a.c = desat(a.c, .5); b.c = desat(b.c, .5); m = weave([a, b, a], 6, 4, 6., 1.); save(19, "gravel", m, 1.1, 14., nk=.55, cav=.35, q=88, nq=88)
 def wood():
