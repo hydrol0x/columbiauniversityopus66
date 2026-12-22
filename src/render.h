@@ -2,7 +2,7 @@
 #pragma once
 #include "gl.h"
 #include "world.h"
-struct Preset { const char* id; const char* name; float az, el; vec3 sun; float disc; float lamps, lit, wet, fog, expo, interior; float cover, cloudBase, haze; vec3 grade; float minEV, maxEV; int season; };
+struct Preset { const char* id; const char* name; float az, el; vec3 sun; float disc; float lamps, lit, wet, fog, expo, interior; float cover, cloudBase, haze; vec3 grade; float minEV, maxEV; int season; const char* base = nullptr; vec3 tint{1, 1, 1}; };      // base: the preset whose baked sky and light it shares, with the sky's light multiplied by tint
 extern const Preset kPresets[]; extern const int kPresetCount;
 vec3 sunDirOf(const Preset& p);
 struct Volume { int nx = 0, ny = 0, nz = 0; vec3 org, cell; std::vector<uint8_t> S, D; std::vector<uint32_t> B; };   // sky visibility, bounce direction, bounce colour (RGB9E5)
@@ -15,8 +15,8 @@ struct FrameData { mat4 vp, invVP, prevVP, curVP, view, proj, shadow[4]; vec4 ca
 struct Occluder { static const int RINGS = 260; bool on = false; vec3 eye{0, 0, 0}; std::vector<float> h, hz; void build(const World& w); void look(vec3 eye); bool hidden(vec3 lo, vec3 hi) const; };
 struct MirrorMap { std::vector<float> hgt; std::vector<uint8_t> wall, roof; void build(const World& w, const std::vector<vec3>& layerMean); vec4 rect() const; int nx() const; int ny() const; };
 struct Renderer {
-    int W = 0, H = 0, texSize = 2048, shadowSize = 2048; float scale = 1; int rw = 0, rh = 0; bool web = false, bc = true; int preset = 0; int frameNo = 0; int accum = -1; float instRange = 1, lodPx = 1; Occluder occ; bool occOn = true; int dayOn = -1 /* tour-day tents: 1 on, 0 off, -1 with the overcast light only */; bool showDay() const { return dayOn < 0 ? preset == 0 : dayOn > 0; } bool ssrOn = true, aoOn = true; float expoBias = 0; int stats[4] = {0, 0, 0, 0};
-    bool init(World& w); void resize(int w, int h, float scale); void setPreset(int k); void frame(const Camera& cam, float dt, GLuint outFbo); void uploadWorld(World& w); void capture(std::vector<uint8_t>& rgb); void measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector<float>& z);
+    int W = 0, H = 0, texSize = 2048, shadowSize = 2048; float scale = 1; int rw = 0, rh = 0; bool web = false, bc = true; int preset = 0; float dusk = 1 /* how far a tinted preset has gone towards its tint */; vec3 tintNow() const { vec3 t = kPresets[preset].tint; return {std::pow(t.x, dusk), std::pow(t.y, dusk), std::pow(t.z, dusk)}; } bool overcast() const { return kPresets[preset].cover > .9f; } int frameNo = 0; int accum = -1; float instRange = 1, lodPx = 1; Occluder occ; bool occOn = true; int dayOn = -1 /* tour-day tents: 1 on, 0 off, -1 with the overcast light only */; bool showDay() const { return dayOn < 0 ? overcast() : dayOn > 0; } bool ssrOn = true, aoOn = true; float expoBias = 0; int stats[4] = {0, 0, 0, 0};
+    bool init(World& w); void resize(int w, int h, float scale); void setPreset(int k, float t = 1); void frame(const Camera& cam, float dt, GLuint outFbo); void uploadWorld(World& w); void capture(std::vector<uint8_t>& rgb); void measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector<float>& z);
     void drawHud(const std::vector<float>& verts, int ow, int oh);           // x,y,u,v,r,g,b,a per vertex, pixels
     struct Tex { GLuint id = 0; int w = 0, h = 0; };
 private:
