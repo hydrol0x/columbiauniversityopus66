@@ -62,6 +62,8 @@ for q in R["missing"]:
 hwy = U(Polygon(r[0], r[1:]).buffer(0) for q in R["parkway"] if q["name"] != "parkway median" for r in q["polys"]); hwy = hwy.buffer(.35, join_style=2).buffer(-.35, join_style=2)
 oldroad = oldpoly(["road", "paint", "median"]).intersection(box(-470, -760, X1 + 12, 760));      # the parkway lay-bys west of that are ours
 allroad = U([road, oldroad]).buffer(.03).buffer(-.03)
+seam = U([road, oldroad]).buffer(.2, join_style=2).buffer(-.2, join_style=2).difference(U([allroad, isl, islp])).intersection(road.buffer(.45)).intersection(oldroad.buffer(.45))      # hairline gaps where the survey's roadway meets the old one: road, not kerb
+road = U([road, seam, Polygon([(-337.32, 212.6), (-336, 212.6), (-336, 215.2), (-337.6, 215.2)]).difference(oldroad)]); road = U(g for g in polys(road) if g.area > .05); allroad = U([road, oldroad]).buffer(.03).buffer(-.03)
 wl = [w for w in R["walls"]]; wallg = U(LineString(w["p"]).buffer(w["t"] / 2, cap_style=2, join_style=2) for w in wl if len(w["p"]) > 1)
 stairs = []                                                  # outlines incl. 0.3 m cheek walls; the engine builds the steps
 for s in R["stairs"]:
@@ -80,7 +82,7 @@ skate = P(R["skatepark"]["rings"]); play = U(P(q["rings"]) for q in R["playgroun
 rip = U(Polygon(r[0], r[1:]).buffer(0) for r in R["shore"]["riprap"]); shore = LineString(R["shore"]["line"][0])
 rip = U([rip.difference(cherry.buffer(2.7)), rip.intersection(shore.buffer(3.2)).difference(cherry.buffer(.5))])      # a grass strip separates the walk from the stones (2024 photos)
 woods, lawns = U(P(q["rings"]) for q in R["woods"]), U(P(q["rings"]) for q in R["lawns"])
-rocks = U(P(q["rings"]) for q in R["rocks"])
+rocks = U(P(q["rings"]) for q in R["rocks"]).buffer(0)
 
 # the part of the plane that is ours: west of the drive's east kerb, all of the park side of the east branch north of 120th
 kerb0 = allroad.buffer(.18, join_style=2); full = box(X0 - 5, Y0, X1, Y1)
@@ -107,7 +109,7 @@ cw = R["paths"][5]["rings"][0]; ys = np.arange(-690, 455, 2.); wedge = []
 for y in ys:
     I = cherry.intersection(LineString([(-600, y), (-500, y)])); b = [q.bounds for q in getattr(I, "geoms", [I]) if not q.is_empty]
     wedge.append((min(q[0] for q in b), y) if b else None)
-wl_line = LineString([q for q in wedge if q]).simplify(.3); track = meander(wl_line, 1.5, .45, 17, .55).intersection(box(X0, -690, X1, 452))
+wl_line = LineString([q for q in wedge if q]).simplify(.3); track = meander(wl_line, 1.2, .3, 17, .5).intersection(box(X0, -690, X1, 452))
 def rough(g, r):                                              # worn strip of uneven width outside an edge
     q = []
     for e in [r_ for p_ in polys(g) for r_ in (p_.exterior, *p_.interiors)]:
@@ -117,7 +119,7 @@ def rough(g, r):                                              # worn strip of un
             l = (k + 1) % n; z = Polygon([i_[k], i_[l], o[l], o[k]]); q.append(z if z.is_valid else z.convex_hull)
     return U(q)
 asph = paths["asphalt"]; hexp = paths["hex"]
-verge = U([rough(cherry, .42), rough(asph.difference(cherry.buffer(1)), .5), rough(hexp, .45), rough(U(walks["asphalt"]), .45)])
+verge = U([rough(cherry, .42), rough(asph.difference(cherry.buffer(1)), .5), rough(hexp, .3), rough(U(walks["asphalt"]), .45)])
 
 # concrete slabs let into Cherry Walk, read off the 2024 aerial (y from, y to)
 SLABS = [(-619, -615), (-527.5, -519.5), (-477, -467.3), (-466.5, -465.4), (-413.6, -410.6), (-408.6, -407), (-403.6, -401.4), (-341, -338.4), (-315.2, -312), (-181.6, -179.4), (100.9, 102.3)]
@@ -240,14 +242,15 @@ for c in R["courts"]:
 cl = U(cl)
 
 # ------------------------------------------------------------------ stack: first claims win
-hexw = U([hexp, *walks["hex"]]); conc = U([paths["concrete"], *walks["concrete"]]); asp = U([paths["asphalt"], *walks["asphalt"]])
+sh = polys(struct_)[0]; hexw = U([hexp, *walks["hex"], sh.buffer(9, join_style=2).intersection(box(-434.5, 438.5, -415, 462.5)).difference(U([road.buffer(.18, join_style=2), stairg]))]);      # the paving runs up to the shelter's step
+conc = U([paths["concrete"], *walks["concrete"]]); asp = U([paths["asphalt"], *walks["asphalt"]])
 kerb = road.buffer(.18, join_style=2).difference(allroad); hk = hwy.buffer(.16, join_style=2).difference(hwy)
 kerbh = hk.intersection(U([sb.buffer(.3)])).intersection(U(box(e - .12, y, e + .5, y + 1) for y in range(-700, 700) for e in [max([q.bounds[2] for q in polys(sb.intersection(box(X0, y + .4, -480, y + .6)))] or [-999])]))
 STACK = [("", U([wallg, stairg, struct_])), ("paint", white), ("rp_yellow", yellow), ("road", road), ("curb", U([kerb])), ("rp_isl", isl), ("rp_conc", islp),
          ("rp_hwpaint", hw), ("rp_yellow", hy), ("rp_hwy", hwy), ("rp_hkerb", kerbh), ("rp_ballast", ballast),
          ("rp_slab", slab), ("rp_cherry", cherry), ("rp_granite", paths["granite"]), ("rp_hex", hexw), ("rp_path", asp), ("rp_conc", conc), ("rp_gravel", paths["gravel"]),
          ("rp_line", cl), ("rp_tennis", ten), ("rp_tennisg", tennis), ("rp_play", play), ("rp_skate", skate), ("rp_court", yardc),
-         ("rp_dirt", U([track, paths["dirt"]])), ("rp_rip", rip.union(LineString(shore.coords).buffer(1.3))), ("rp_dirt", verge), ("rp_rock", rocks), ("rp_wood", woods), ("rp_grass", D)]
+         ("rp_dirt", U([track, paths["dirt"]])), ("rp_rip", rip.union(LineString(shore.coords).buffer(1.3))), ("rp_edge", verge), ("rp_rock", rocks), ("rp_wood", woods), ("rp_grass", D)]
 left = D; LAY = []
 for nm, g in STACK:
     q = set_precision(g.intersection(left), .002); q = U(a for a in polys(q) if a.area > .004)
@@ -325,7 +328,7 @@ ends = np.array([q for a, b in XW for q in (a, b)] + [(-338.6, -91), (-337.4, 20
 def kh(x, y):
     e = np.min(np.hypot(ends[:, None, 0] - x[None], ends[:, None, 1] - y[None]), axis=0); return .15 * np.clip((e - 1.6) / 1.2, .1, 1)
 kfade = lambda x, y: np.clip(1.08 - shapely.distance(shapely.points(x, y), road) / 5, 0, 1)
-RAISE = {"curb", "rp_isl", "rp_conc", "rp_hex", "rp_path", "rp_grass", "rp_dirt", "rp_granite", "rp_wood", "rp_play"}
+RAISE = {"curb", "rp_isl", "rp_conc", "rp_hex", "rp_path", "rp_grass", "rp_dirt", "rp_edge", "rp_granite", "rp_wood", "rp_play"}
 oldz = None
 def old_top(x, y):
     """height of the kept ground just outside, so the drive's east kerb meets the pavement that is already there"""
@@ -381,7 +384,7 @@ with open(f"{OUT}/riverpark.bin", "wb") as f:
 print("kerb faces", len(F), "footprint", len(DT), "trees", len(TR), "of", len(R["trees"]), os.path.getsize(f"{OUT}/riverpark.bin") // 1024, "KB")
 if len(sys.argv) > 2:                                         # debug picture
     from PIL import Image, ImageDraw
-    COL = dict(paint=(255, 255, 255), rp_yellow=(255, 200, 0), road=(80, 80, 84), curb=(255, 0, 0), rp_isl=(90, 160, 60), rp_conc=(200, 200, 200), rp_hwpaint=(255, 255, 255), rp_hwy=(60, 60, 64), rp_hkerb=(255, 0, 0), rp_ballast=(120, 100, 90), rp_slab=(230, 225, 230), rp_cherry=(110, 90, 100), rp_granite=(220, 210, 200), rp_hex=(170, 165, 190), rp_path=(120, 120, 140), rp_gravel=(210, 190, 150), rp_line=(255, 255, 255), rp_tennis=(80, 90, 150), rp_tennisg=(60, 130, 80), rp_play=(150, 80, 60), rp_skate=(210, 210, 205), rp_court=(100, 105, 105), rp_dirt=(170, 140, 100), rp_rip=(140, 140, 150), rp_rock=(90, 80, 100), rp_wood=(110, 85, 55), rp_grass=(110, 170, 80))
+    COL = dict(paint=(255, 255, 255), rp_yellow=(255, 200, 0), road=(80, 80, 84), curb=(255, 0, 0), rp_isl=(90, 160, 60), rp_conc=(200, 200, 200), rp_hwpaint=(255, 255, 255), rp_hwy=(60, 60, 64), rp_hkerb=(255, 0, 0), rp_ballast=(120, 100, 90), rp_slab=(230, 225, 230), rp_cherry=(110, 90, 100), rp_granite=(220, 210, 200), rp_hex=(170, 165, 190), rp_path=(120, 120, 140), rp_gravel=(210, 190, 150), rp_line=(255, 255, 255), rp_tennis=(80, 90, 150), rp_tennisg=(60, 130, 80), rp_play=(150, 80, 60), rp_skate=(210, 210, 205), rp_court=(100, 105, 105), rp_dirt=(170, 140, 100), rp_edge=(150, 120, 80), rp_rip=(140, 140, 150), rp_rock=(90, 80, 100), rp_wood=(110, 85, 55), rp_grass=(110, 170, 80))
     S = 4; im = Image.new("RGB", (int((X1 - X0 + 10) * S), int((Y1 - Y0) * S)), (255, 0, 255)); dr = ImageDraw.Draw(im)
     for n, (v, t) in data.items():
         for a in v[t]: dr.polygon([((x - X0) * S, (Y1 - y) * S) for x, y, _ in a], fill=COL[n], outline=tuple(int(c * .8) for c in COL[n]))
