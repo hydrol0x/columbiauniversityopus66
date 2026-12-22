@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <iostream>
 #include <sstream>
 // Entry point: window, input, walking, HUD, and the headless --shots / --bake tools.
@@ -47,12 +48,12 @@ static void choosePreset(App& a, int k) {
 }
 static void update(App& a, float dt) {
     auto K = [&](int k) { return down(a, k); }; Camera& c = a.cam; float f = (K(GLFW_KEY_W) || K(GLFW_KEY_UP)) - (K(GLFW_KEY_S) || K(GLFW_KEY_DOWN)), s = (K(GLFW_KEY_D) || K(GLFW_KEY_RIGHT)) - (K(GLFW_KEY_A) || K(GLFW_KEY_LEFT)); bool run = K(GLFW_KEY_LEFT_SHIFT);
-    for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k)) choosePreset(a, k); if (pressed(a, GLFW_KEY_F)) { a.fly = !a.fly; a.vz = 0; } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_TAB)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
+    for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k)) choosePreset(a, k); if (pressed(a, GLFW_KEY_F)) { a.fly = !a.fly; a.vz = 0; } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_T)) a.r.dayOn = !a.r.showDay(); if (pressed(a, GLFW_KEY_TAB)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
     if (pressed(a, GLFW_KEY_EQUAL)) a.r.resize(a.r.W, a.r.H, std::min(1.5f, a.r.scale + .1f)); if (pressed(a, GLFW_KEY_MINUS)) a.r.resize(a.r.W, a.r.H, std::max(.4f, a.r.scale - .1f)); if (pressed(a, GLFW_KEY_R)) a.r.ssrOn = !a.r.ssrOn; a.r.expoBias += dt * ((K(GLFW_KEY_RIGHT_BRACKET) ? 1.f : 0) - (K(GLFW_KEY_LEFT_BRACKET) ? 1.f : 0));
     vec3 fw{std::cos(c.yaw), std::sin(c.yaw), 0}, rt{fw.y, -fw.x, 0}; vec3 want = fw * f + rt * s; float l = length(want); if (l > 1) want = want * (1 / l);
     if (a.fly) { vec3 d = c.dir() * f + rt * s + vec3{0, 0, float(K(GLFW_KEY_E) || K(GLFW_KEY_SPACE)) - float(K(GLFW_KEY_Q))}; float sp = run ? 60.f : 14.f; a.vel = mix(a.vel, d * sp, 1 - std::exp(-dt * 6)); c.p += a.vel * dt; a.feet = c.p.z - a.eye; return; }
     float sp = run ? 5.2f : 1.9f; a.vel = mix(a.vel, want * sp, 1 - std::exp(-dt * (a.ground ? 10.f : 1.5f))); vec3 p{c.p.x, c.p.y, a.feet}; int n = std::max(1, int(length(a.vel) * dt / .12f) + 1);
-    for (int i = 0; i < n; i++) { vec3 q = slide(a, p, vec3{a.vel.x, a.vel.y, 0} * (dt / n)); float g = floorAt(a, q, .55f, 60); if (a.ground && g > p.z - .45f && g < p.z + .42f) q.z = g; else if (g > p.z + .42f) q = p; p = q; }
+    for (int i = 0; i < n; i++) { vec3 q = slide(a, p, vec3{a.vel.x, a.vel.y, 0} * (dt / n)); if (a.r.showDay()) for (auto& b : a.w.dayBox) if (q.x > b.x - .3f && q.y > b.y - .3f && q.x < b.z + .3f && q.y < b.w + .3f) { float l = q.x - b.x + .3f, r = b.z + .3f - q.x, d = q.y - b.y + .3f, u = b.w + .3f - q.y, k = std::min({l, r, d, u}); if (k == l) q.x -= l; else if (k == r) q.x += r; else if (k == d) q.y -= d; else q.y += u; } float g = floorAt(a, q, .55f, 60); if (a.ground && g > p.z - .45f && g < p.z + .42f) q.z = g; else if (g > p.z + .42f) q = p; p = q; }
     float g = floorAt(a, p, .55f, 200); if (g < -1e8f) g = a.w.terrain.at(p.x, p.y); if (p.z > g + .02f) { a.ground = p.z - g < .05f; a.vz -= 9.81f * dt; p.z += a.vz * dt; if (p.z <= g) { p.z = g; a.vz = 0; a.ground = true; } } else { p.z = g; a.vz = 0; a.ground = true; } if (a.ground && pressed(a, GLFW_KEY_SPACE)) { a.vz = 3.4f; p.z += .03f; a.ground = false; }
     float v = length(vec3{a.vel.x, a.vel.y, 0}); a.bob += v * dt * (run ? 1.05f : 1.35f); a.feet = p.z; float tz = p.z + a.eye + std::sin(a.bob * PI * 2 * .72f) * .018f * std::min(1.f, v / 1.9f); c.p.x = p.x; c.p.y = p.y; c.p.z = std::fabs(tz - c.p.z) > 1.2f ? tz : mixf(c.p.z, tz, 1 - std::exp(-dt * 14));
 }
@@ -64,7 +65,7 @@ static float text(std::vector<float>& o, float x, float y, float px, const std::
 }
 static void drawHud(App& a, int w, int h, float dt) {
     std::vector<float> v; float k = std::max(1.f, h / 900.f); vec4 c{1, 1, 1, .92f}, sh{0, 0, 0, .55f}; auto T = [&](float x, float y, float px, const std::string& s, float al = 1) { text(v, x + k, y + k, px, s, {0, 0, 0, sh.w * al}); text(v, x, y, px, s, {1, 1, 1, c.w * al}); };
-    if (a.help) { const char* L[] = {"W A S D to walk, mouse to look", "Shift to run, Space to jump", "F to fly (E up, Q down)", "Tab to jump between places", "1-5 to change the light", "+ and - for render scale", "H to hide this"}; float y = h - 34 * k - 7 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f); y += 22 * k; } char b[96]; snprintf(b, sizeof b, "%s   %.0f fps", kPresets[a.r.preset].name, a.fps); T(28 * k, 24 * k, 16 * k, b, .85f); }
+    if (a.help) { const char* L[] = {"W A S D to walk, mouse to look", "Shift to run, Space to jump", "F to fly (E up, Q down)", "T to put up or strike the event tents", "Tab to jump between places", "1-5 to change the light", "+ and - for render scale", "H to hide this"}; float y = h - 34 * k - 8 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f); y += 22 * k; } char b[96]; snprintf(b, sizeof b, "%s   %.0f fps", kPresets[a.r.preset].name, a.fps); T(28 * k, 24 * k, 16 * k, b, .85f); }
     if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } a.r.drawHud(v, w, h);
 }
 static void tick() {
@@ -79,7 +80,7 @@ static void onMouse(GLFWwindow*, double x, double y) { App& a = *A; double dx = 
 static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS && !A->grabbed) { glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_DISABLED); glfwGetCursorPos(w, &A->mx, &A->my); A->grabbed = true; } }
 // Stills: each line is "name preset x y z yaw pitch fov [roll]", with z under 10 meaning height above the ground. "-" reads lines from standard input
 // and answers "done name" after each one. With MEASURE set, a .msr file with material, normal and depth per pixel goes beside each picture.
-static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) {
+static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) { { std::error_code ec; std::filesystem::create_directories(dir, ec); }
     std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l;
     while (std::getline(in, l)) {
         char nm[64], pr[32]; float x, y, z, yaw, pit, fov, roll = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %31s %f %f %f %f %f %f %f", nm, pr, &x, &y, &z, &yaw, &pit, &fov, &roll) < 8) continue;
