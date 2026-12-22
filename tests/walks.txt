@@ -60,3 +60,8 @@ butler_side_ramp     -5.1 -193 270 9 0
 butler_brick_ramp    45 -206.3 180 14 0
 avery_steps          44 40.3 0 14 0 11.2
 avery_ramp           51.97 33.6 90 8 0 8.0
+# St Paul's Chapel: down the north flight to the round walk, round the apse and up the south flight; the porch steps; in from the street
+apse_north_steps     100.5 9.0 0 5 0
+apse_south_steps     109.0 -9.0 180 7 0
+apse_gate            121 -.05 180 8 0
+stpauls_porch        55 -.3 0 12 0

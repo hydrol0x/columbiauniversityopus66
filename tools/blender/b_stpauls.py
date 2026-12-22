@@ -10,13 +10,13 @@ def cap(lod):
     b = LS(Build()); S = (48, 24, 12)[lod]; an = 2 * PI * np.arange(S) / S + PI / S; rows = []; b.lathe([(.455, -.33), (.49, -.32), (.515, -.29), (.505, -.255), (.47, -.24)], (32, 16, 10)[lod])
     sq = 1 / np.maximum(np.abs(np.cos(an)), np.abs(np.sin(an))); K = (7, 3, 2)[lod]
     for t in np.linspace(0, 1, K + 1): e = smooth(t) ** 1.1; r = .47 * (1 - e) + .595 * np.minimum(sq, 1.38) * e; rows.append(np.stack([r * np.cos(an), r * np.sin(an), np.full(S, -.25 + .205 * t ** .75)], 1))
-    b.grid(np.stack(rows, 1), cu=True); b.rect([(-.02, -.05), (.0, -.04), (.0, -.02), (.02, -.015), (.02, .06)], .60, .60, bottom=True, top=False)
+    b.grid(np.stack(rows, 1), cu=True); b.rect([(-.015, -.05), (.005, -.03), (.005, .06)], .60, .60, bottom=True, top=False)
     if lod < 2:
         for k in range(4):
             b.at(rot((0, 0, 1), 90 * k)); b.ball((0, -.575, -.06), (.05, .05, .055), (12, 7)[lod], (7, 4)[lod])
             for s in (-1, 1):
                 b.tube(spline([(s * .028, -.495, -.26), (s * .032, -.525, -.18), (s * .05, -.55, -.11), (s * .10, -.575, -.045)], 3), np.linspace(.024, .030, 10), (6, 4)[lod], ell=1.2)
-                for dz, l in ((0, .40), (-.045, .28))[:2 if lod == 0 else 1]: b.tube(spline([(s * .10, -.53, -.15 + dz), (s * (.10 + l * .5), -.545, -.15 + dz), (s * (.10 + l), -.575, -.105 + dz * .6)], 3), np.linspace(.026, .010, 7), (6, 4)[lod], ell=1.3)
+                for dz, l in ((0, .40), (-.045, .28))[:2 if lod == 0 else 1]: b.tube(spline([(s * .10, -.522, -.15 + dz), (s * (.10 + l * .5), -.535, -.15 + dz), (s * (.10 + l), -.568, -.105 + dz * .6)], 3), np.linspace(.020, .006, 7), (6, 4)[lod], ell=1.3)
         b.xf = None
     return b.obj("cap", 42)
 def lamp(lod):

@@ -27,7 +27,7 @@ void apseCourtGround(World& w) {
     float zn = w.groundZ(102.6f, 9.6f), zs = w.groundZ(102.8f, -10.f); if (zn < 45 || zs < 45) return; upright.clear();
     for (auto& kv : w.ground) { const std::string& s = kv.first; if (s == "sidewalk" || s == "road" || s == "curb" || s == "yard" || s == "paint" || s == "crosswalk") continue; for (vec4 r : {vec4{95.9f, -8.3f, 103.2f, 8.1f}, vec4{103.f, YS - 1.5f, 118.6f, YN}, vec4{102.f, YN, 118.6f, PY}}) { std::vector<SurfTri> o; for (auto& t : kv.second) outside(t, r, o); kv.second.swap(o); } }
     { std::vector<vec3> c; for (size_t k = 0; k + 3 < w.curbFaces.size(); k += 4) { vec3 m = (w.curbFaces[k] + w.curbFaces[k + 2]) * .5f; if (m.x > 103 && m.x < 118.7f && m.y > YS - 1.5f && m.y < PY && w.curbFaces[k + 2].z > 44.5f) continue; c.insert(c.end(), w.curbFaces.begin() + long(k), w.curbFaces.begin() + long(k) + 4); } w.curbFaces.swap(c); }
-    auto &P = w.ground["tanpaver"], &G = w.ground["granite"], &V = w.ground["lawn"], &I = w.ground["ivy"];
+    auto &P = w.ground["chapelwalk"], &G = w.ground["granite"], &V = w.ground["lawn"], &I = w.ground["ivy"];
     // flights: NS risers each, from the campus paving down to the walk
     for (int s : {1, -1}) { float top = s > 0 ? zn : zs, y0 = s > 0 ? 4.5f : YS, y1 = s > 0 ? YN : -4.9f, h = (top - ZW) / NS; for (int k = 0; k < NS; k++) face({103 + k * TR, y0}, {103 + k * TR, y1}, top - (k + 1) * h - .01f, top - k * h); for (int k = 0; k < NS - 1; k++) { float x = 103 + k * TR, z = top - (k + 1) * h; quad(P, {x, y0, z}, {x + TR, y0, z}, {x + TR, y1, z}, {x, y1, z}); } }
     // round walk in rows, the seat's top beside it, then the lawn
@@ -50,7 +50,7 @@ void apseCourtGround(World& w) {
 // stone, iron and planting of the court; called with the church
 void apseCourt(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); const Mat G = M_GRANITE; auto wall = [&](vec2 a, vec2 c) { vec3 A{a.x, a.y, 41}, B{c.x, c.y, 41}, U{0, 0, 7}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); };
-    b.tint = {206, 200, 192}; for (auto& f : upright) b.quad(f[0], f[1], f[2], f[3], M_TANPAVER);
+    b.tint = {206, 190, 174}; for (auto& f : upright) b.quad(f[0], f[1], f[2], f[3], M_CONCRETE);
     // curved seat: moulded face and pale coping towards the walk
     for (int s : {1, -1}) { std::vector<vec2> p; for (float d = 1.9f; d < (s > 0 ? 14.3f : 12.1f); d += .5f) p.push_back({seat(WY + s * d), WY + s * d}); p.push_back({seat(s > 0 ? PY : YS), s > 0 ? PY : YS});
         for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], c = p[k + 1], d = normalize(c - a), n{s > 0 ? d.y : -d.y, s > 0 ? -d.x : d.x}; auto q = [&](float u0, float z0, float u1, float z1, Tint t) { b.tint = t; vec3 A{a.x + n.x * u0, a.y + n.y * u0, z0}, B{c.x + n.x * u0, c.y + n.y * u0, z0}, C{c.x + n.x * u1, c.y + n.y * u1, z1}, D{a.x + n.x * u1, a.y + n.y * u1, z1}; if (s > 0) b.quad(B, A, D, C, G); else b.quad(A, B, C, D, G); };
