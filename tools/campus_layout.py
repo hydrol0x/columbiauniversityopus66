@@ -381,7 +381,7 @@ stair((-20.8, -61.7, 19.8, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone"); STAIRS[-1]["tint"] = [255, 240, 224]
 stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
-stair((-51.45, -73.42, -41.45, -68.58), "W", 43.42, 46.6, "own", both=True)                 # from the plaza lawns to the terraces beside Dodge and Kent: drawn by area_lowplaza.cpp
+stair((-51.45, -73.42, -41.45, -68.58), "W", round(z_plaza(-41.2, -71.0), 3), 46.27, "own", both=True)     # lidar: terrace 46.25 to 46.3; from the plaza lawns to the terraces beside Dodge and Kent: drawn by area_lowplaza.cpp
 stair((53.95, -228.1, 55.75, -224.7), "W", "jj", "south", "limestone"); stair((45.3, -259.55, 49.0, -254.7), "N", 38.02, "south", "granite"); STAIRS[-1]["tint"] = [200, 194, 206]        # from the library's side down to John Jay's lawn; the 114th Street gate
 stair((-47.5, -122.6, -42.8, -120.1), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
