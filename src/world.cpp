@@ -45,7 +45,8 @@ bool loadWorld(World& w) {
     for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& v = w.ground[name]; v.resize(t); if (t) memcpy(v.data(), &r.d[r.p], size_t(t) * 36); r.p += size_t(t) * 36; }
     n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); w.curbFaces.push_back({q[0], q[1], q[2]}); w.curbFaces.push_back({q[4], q[5], q[6]}); w.curbFaces.push_back({q[4], q[5], q[7]}); w.curbFaces.push_back({q[0], q[1], q[3]}); }
     w.feat = Json::parse(readText(assetPath("assets/world/features.json")));
-    auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
+    auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; bool twin = false; for (auto& o : w.trees) twin |= std::fabs(o.p.x - t[0].f()) < .9f && std::fabs(o.p.y - t[1].f()) < .9f; if (twin) continue;      // the registers list some trees twice
+        w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; }
