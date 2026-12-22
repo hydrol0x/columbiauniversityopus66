@@ -367,7 +367,7 @@ stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 7
 stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite")
 stair((-53.15, 99.2, -49.4, 101.6), "S", 44.82, 46.24, "concrete"); stair((-53.15, 103.4, -49.4, 105.9), "S", 43.25, 44.82, "concrete")      # to the fitness centre: two flights and a landing
 stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
-stair((-27.2, 150.0, -26.2, 156.3), "E", "north", "cepsr", "limestone"); stair((27.4, 149.6, 27.9, 156.3), "W", "eland", "cepsr", "limestone"); stair((31.1, 146.6, 32.0, 156.3), "W", "eng", "eland", "limestone")
+stair((-26.1, 150.2, -24.85, 156.4), "E", "north", "cepsr", "limestone"); STAIRS[-1]["tint"] = [214, 206, 200]; stair((27.4, 149.6, 27.9, 156.3), "W", "eland", "cepsr", "limestone"); stair((31.1, 146.6, 32.0, 156.3), "W", "eng", "eland", "limestone")
 stair((-4.4, -201.95, 4.95, -200.6), "S", "south", "butler", "limestone")
 stair((-114.4, -.75, -110.9, 2.15), "E", 41.85, 43.3); stair((-110.9, -.75, -109.8, 2.15), "E", 43.3, 43.3); stair((-109.8, -.75, -104.4, 2.15), "E", 43.3, 45.5)   # from the Broadway gate to Earl Hall
 stair((77.1, -149.75, 94.7, -145.55), "N", "south", "south", "limestone"); STAIRS[-1]["tint"] = [176, 169, 165]      # Hamilton Hall's front steps, darker and warmer than its walls
@@ -495,10 +495,10 @@ TREES += [(66.5, -149.3, 40, "Gnarled Elm"), (80.4, -156.6, 22, "American Elm"),
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
 TREES += [(-54, 163.5, 13, "Yoshino Cherry"), (-54, 158.6, 11, "Yoshino Cherry"), (-54, 154.0, 11, "Yoshino Cherry"), (-46.0, 164.0, 13, "Yoshino Cherry"), (-46.3, 159.0, 11, "Yoshino Cherry"), (-46.8, 153.6, 12, "Yoshino Cherry"), (-46.4, 142.1, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-57.6, 128.2, 12, "Crabapple"), (-64.2, 128.4, 12, "Crabapple")]
 # evergreens: x, y, height, kind (without a kind a loose cone). The big evergreens by the statue of Jefferson are in b_furnald.cpp, those of Hamilton Hall in b_hamilton.cpp, of Hartley in b_hartley.cpp
-CONIFERS = [(-68, -6, 5), (-24.6, 147, 4.6), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
+CONIFERS = [(-68, -6, 5), (-24.8, 147.6, 3.3), (-23.1, 161.9, 4.6, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
 TREES += [(-81.4, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (29.6, 172.6, 4, "Saucer Magnolia")]
 # clipped evergreens and loose shrubs in the raised beds
-hedge([[29.4, 164], [29.4, 175]], 1.7, .95); hedge([[22.5, 163.6], [28, 163.6]], 1.3, .7); hedge([[-25.6, 161.2], [-22, 161.2]], 1.2, .55)
+hedge([[29.4, 164], [29.4, 175]], 1.7, .95); hedge([[22.5, 163.6], [28, 163.6]], 1.3, .7)
 hedge([[round(35.2 + 6.3 * math.cos(a), 2), round(153 + 6.3 * math.sin(a), 2)] for a in (-1.02, -.7, -.35, 0, .35, .7, 1.02)], 1.3, .62)
 hedge([[38.2, 147.2], [46.9, 147.2]], .8, .22); hedge([[46.9, 147.2], [46.9, 158.7]], .8, .22); hedge([[39.4, 158.7], [46.9, 158.7]], .8, .22); hedge([[38.6, 157.6], [40.8, 157.6]], 1.6, .75); hedge([[44.1, 152.3], [46.1, 152.3]], .45, .22); hedge([[44.1, 154.1], [46.1, 154.1]], .45, .22); hedge([[44.1, 152.3], [44.1, 154.1]], .45, .22)
 for x, y, h in ((-22, 142.8, .6), (-20.2, 145.6, .55), (-15.8, 148.6, .5), (20.6, 147, .6), (28.5, 144, .6)): hedge([[x - .55, y], [x + .55, y]], 1.0, h)

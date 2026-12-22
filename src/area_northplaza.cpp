@@ -110,20 +110,33 @@ void liftHouse(World& w) {
     // its doors face the plaza on the north, under the canopy
     boxW(w, {-61.6f, y1 - .02f, 47.05f}, {-59.6f, y1 + .03f, 49.35f}, M_ALU, {150, 152, 156}); boxW(w, {-60.62f, y1 + .02f, 47.05f}, {-60.58f, y1 + .04f, 49.35f}, M_DARK, {}); boxW(w, {-59.35f, y1, 48.0f}, {-59.2f, y1 + .03f, 48.3f}, M_ALU, {190, 192, 196}); boxW(w, {-60.8f, y1 + .4f, 49.84f}, {-60.4f, y1 + .7f, 49.87f}, M_LAMPGLOW, {}); light(w, {-60.6f, y1 + .55f, 49.7f}, WARM, 420, 5);
 }
-// angular bronze abstract in the ring west of Schapiro: green folded plates on a round granite drum
+// two square plates of green bronze folded against each other like wings, on a low disc and a round drum of pinkish granite
 void sculpture(World& w) {
-    auto& m = w.st; const vec2 c{-33.45f, 153.45f}; const float z = w.groundZ(c.x, c.y); m.frame({c.x, c.y, z}, .35f); m.tint = {176, 172, 164}; m.box({-.46f, -.46f, -.05f}, {.46f, .46f, .38f}, M_GRANITE, 16); m.tint = {70, 66, 60}; m.box({-.24f, -.2f, .38f}, {.24f, .2f, .43f}, M_BRONZE, 16); m.tint = {122, 196, 190};
-    auto plate = [&](std::vector<vec3> a, vec3 t) { const size_t n = a.size(); std::vector<vec3> b, d; for (auto& q : a) { b.push_back(q + t); d.insert(d.begin(), q - t); } m.poly(b, M_VERDIGRIS); m.poly(d, M_VERDIGRIS); for (size_t k = 0; k < n; k++) { size_t e = (k + 1) % n; m.quad(a[k] - t, a[e] - t, a[e] + t, a[k] + t, M_VERDIGRIS); m.quad(a[e] - t, a[k] - t, a[k] + t, a[e] + t, M_VERDIGRIS); } };
-    plate({{-.10f, 0, .43f}, {.18f, 0, .43f}, {.46f, .03f, .80f}, {.24f, .06f, 1.16f}, {-.04f, .02f, 1.06f}, {-.20f, 0, .74f}}, {.0f, .07f, .0f}); plate({{-.12f, -.13f, .44f}, {.12f, -.15f, .48f}, {.18f, -.20f, .90f}, {-.08f, -.15f, .98f}, {-.28f, -.08f, .72f}}, {.02f, .06f, 0}); plate({{-.16f, -.02f, .76f}, {-.05f, -.02f, .90f}, {-.36f, -.05f, 1.10f}, {-.50f, -.06f, 1.12f}, {-.44f, -.05f, 1.00f}}, {0, .04f, .01f}); m.tint = {}; m.frame({0, 0, 0});
+    auto& m = w.st; const vec2 c{-33.4f, 153.45f}; const float z = w.groundZ(c.x, c.y); m.frame({c.x, c.y, z}, 0); m.tint = {206, 186, 178}; m.lathe({{.665f, -.05f}, {.665f, .315f}, {.65f, .33f}, {0, .33f}}, 40, {0, 0, 0}, M_GRANITE, 0, 2 * PI, false); m.tint = {92, 116, 104}; m.lathe({{.35f, .33f}, {.35f, .50f}, {.335f, .515f}, {0, .515f}}, 32, {0, 0, 0}, M_VERDIGRIS, 0, 2 * PI, false); m.tint = {112, 160, 146};
+    auto plate = [&](vec3 o, vec3 u, vec3 v, float t) { const vec3 n = normalize(cross(u, v)) * t, a = o, b = o + u, d = o + u + v, e = o + v; m.quad(a + n, b + n, d + n, e + n, M_VERDIGRIS); m.quad(b - n, a - n, e - n, d - n, M_VERDIGRIS); const vec3 q[4] = {a, b, d, e}; for (int k = 0; k < 4; k++) { const vec3 p = q[k], r = q[(k + 1) % 4]; m.quad(p - n, r - n, r + n, p + n, M_VERDIGRIS); } };
+    plate({-.03f, .10f, .52f}, {-.46f, .05f, .32f}, {.02f, -.30f, .42f}, .035f); plate({.03f, -.16f, .52f}, {.44f, .02f, .34f}, {-.05f, .32f, .40f}, .035f); plate({-.20f, -.10f, .515f}, {.40f, .04f, 0}, {-.02f, .10f, .36f}, .035f); m.tint = {}; m.frame({0, 0, 0});
 }
 void place(World& w, const char* n, float x, float y, float yawDeg = 0, float dz = 0, Tint t = {}, float s = 1) { w.put(n, {x, y, w.groundZ(x, y) + dz}, yawDeg * PI / 180, 0, 0, t, s); }
+void rail(World& w, vec3 a, vec3 b, float h, float pitch) { auto& m = w.st; m.frame({0, 0, 0}); m.tint = {}; const int n = std::max(1, int(length(b - a) / pitch + .5f)); m.tube({a + vec3{0, 0, h}, b + vec3{0, 0, h}}, .021f, 7, M_IRON); m.tube({a + vec3{0, 0, h * .55f}, b + vec3{0, 0, h * .55f}}, .014f, 6, M_IRON); for (int k = 0; k <= n; k++) { vec3 p = mix(a, b, float(k) / n); m.tube({p, p + vec3{0, 0, h}}, .021f, 7, M_IRON); } }
+// two risers up to Schapiro's terrace between brick piers with broad caps, bent black rails, the ramp beside them
+void schapiroSteps(World& w) {
+    auto& m = w.st; const Tint BT{196, 128, 116}, CAP{226, 218, 206}; auto pier = [&](float x0, float y0, float x1, float y1, float top) { boxW(w, {x0, y0, 46.6f}, {x1, y1, top - .09f}, M_BRICK_RED, BT, 16); boxW(w, {x0 - .05f, y0 - .05f, top - .09f}, {x1 + .05f, y1 + .05f, top}, M_CONCRETE, CAP); };
+    pier(-26.95f, 156.62f, -26.15f, 157.32f, 47.36f); pier(-26.95f, 159.85f, -26.15f, 160.65f, 47.40f); boxW(w, {-26.15f, 156.72f, 46.6f}, {-16.6f, 157.28f, 47.22f}, M_CONCRETE, CAP); boxW(w, {-26.15f, 159.92f, 46.6f}, {-17.6f, 160.75f, 47.23f}, M_CONCRETE, CAP);
+    // bed north of the ramp: brick wall under a broad cap, along the ramp and round to the plaza
+    { const float z = 47.86f; const std::vector<Rim> p{{{-26.95f, 172.1f}, {-26.35f, 172.1f}, z}, {{-26.95f, 160.7f}, {-26.35f, 161.35f}, z}, {{-20.3f, 160.7f}, {-20.3f, 161.35f}, z}}; rim(w, p, false, 46.6f, 47.3f, M_BRICK_RED, BT, M_CONCRETE, CAP, .012f, .09f); }
+    for (float y : {152.05f, 154.3f, 156.35f, 150.45f}) { const float g0 = 46.92f, g1 = 47.2f; m.frame({0, 0, 0}); m.tint = {}; for (float h : {.90f, .52f}) m.tube({{-26.36f, y, g0 + h}, {-26.05f, y, g0 + h + .02f}, {-24.95f, y, g1 + h + .02f}, {-24.62f, y, g1 + h}}, .021f, 7, M_IRON); m.tube({{-26.36f, y, g0}, {-26.36f, y, g0 + .84f}, {-26.33f, y, g0 + .90f}}, .021f, 7, M_IRON); m.tube({{-24.62f, y, g1}, {-24.62f, y, g1 + .84f}, {-24.65f, y, g1 + .90f}}, .021f, 7, M_IRON); }
+    for (float y : {157.55f, 159.7f}) rail(w, {-26.0f, y, 46.93f}, {-16.4f, y, 47.19f}, .92f, 1.9f);
+    for (vec2 q : {vec2{-30.7f, 156.05f}, vec2{-28.4f, 159.0f}}) { const float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {92, 90, 88}; m.lathe({{.34f, 0}, {.34f, .008f}, {0, .008f}}, 24, {0, 0, 0}, M_IRON, 0, 2 * PI, false); m.tint = {}; m.frame({0, 0, 0}); }
+}
 void furniture(World& w) {
     // round tables with four seats: where the film shows them (510 to 540), the rest as on the aerial
-    for (auto& q : std::vector<vec3>{{-41.2f, 142.2f, 35}, {-41.3f, 154.3f, 50}, {-41.35f, 165.0f, 15}, {-59.1f, 153.1f, 20}, {-59.1f, 164.6f, 60}, {-66.7f, 153.3f, 40}, {-67.0f, 164.4f, 5}, {-84.7f, 153.5f, 30}, {-84.7f, 164.2f, 70}, {-31.7f, 144.2f, 10}, {-31.7f, 141.2f, 40}, {-28.7f, 165.6f, 25}}) place(w, "uc_table", q.x, q.y, q.z);
-    for (auto& q : std::vector<vec3>{{-34.9f, 166.9f, 0}, {-33.0f, 168.8f, 0}, {-35.4f, 173.2f, 0}, {-32.6f, 173.6f, 0}, {-35.2f, 178.8f, 0}}) place(w, "uc_tablelong", q.x, q.y, q.z);
-    for (vec3 q : {vec3{-42.0f, 159.6f, 0}, vec3{-42.0f, 160.5f, 0}, vec3{-52.35f, 125.45f, 0}, vec3{-51.5f, 125.55f, 0}, vec3{-50.65f, 125.65f, 0}, vec3{-52.7f, 110.3f, 0}, vec3{-52.7f, 111.15f, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
+    for (auto& q : std::vector<vec3>{{-41.2f, 142.2f, 35}, {-41.1f, 152.75f, 50}, {-41.05f, 165.8f, 15}, {-59.1f, 153.1f, 20}, {-59.1f, 164.6f, 60}, {-66.7f, 153.3f, 40}, {-67.0f, 164.4f, 5}, {-84.7f, 153.5f, 30}, {-84.7f, 164.2f, 70}, {-31.7f, 144.2f, 10}, {-31.7f, 141.2f, 40}}) place(w, "uc_table", q.x, q.y, q.z);
+    for (auto& q : std::vector<vec3>{{-33.2f, 164.0f, 0}, {-33.35f, 168.1f, 0}, {-33.4f, 172.2f, 0}, {-33.6f, 176.6f, 0}, {-35.2f, 180.8f, 0}}) place(w, "uc_tablelong", q.x, q.y, q.z);
+    for (vec3 q : {vec3{-41.85f, 160.2f, 0}, vec3{-41.85f, 161.1f, 0}, vec3{-52.35f, 125.45f, 0}, vec3{-51.5f, 125.55f, 0}, vec3{-50.65f, 125.65f, 0}, vec3{-52.7f, 110.3f, 0}, vec3{-52.7f, 111.15f, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
     for (float y : {119.9f, 121.35f, 122.8f, 124.2f}) w.put("uc_bikepost", {-52.55f, y, rampZ(y)}, PI / 2);
-    place(w, "uc_mapstand", -43.55f, 151.95f, 0, .0f);
+    if (w.proto("map_stand") < 0) place(w, "uc_mapstand", -43.55f, 151.95f, 0, .0f);
+    place(w, "uc_planter", -27.1f, 168.5f); place(w, "uc_planter", -27.1f, 174.5f);
+    schapiroSteps(w);
 }
 void build(World& w) { rampAndPassage(w); beds(w); liftHouse(w); sculpture(w); furniture(w); }
 // ---- planting ----
