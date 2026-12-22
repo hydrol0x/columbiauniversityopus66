@@ -226,7 +226,7 @@ def pedestal(lod):
     # the lettered plaque on the north side is "lion_plaque" in src/area_plates.cpp
     return o
 def scholars_lion(shot=None):
-    reset(); GRIDS.clear(); MARK.clear(); G = lion_volume(float(os.environ.get("LIONH", ".0066"))); G.f = redist(G.f, G.h); y = G.lo[1] + G.h * np.arange(G.n[1]); n = int((y < -.40).sum()); c = closed(G.f[:, :n], G.h, .0065); x, y, z = np.meshgrid(*[G.lo[a] + G.h * np.arange(G.n[a]) for a in range(3)], indexing="ij", sparse=True); bare = (y[:, :n] < -1.16) & (np.abs(x + .075) < .17) & (z - DZ > 2.0); G.f[:, :n] = np.where(bare, G.f[:, :n], c); GRIDS.append(G)
+    reset(); GRIDS.clear(); MARK.clear(); G = lion_volume(float(os.environ.get("LIONH", ".0056"))); G.f = redist(G.f, G.h); y = G.lo[1] + G.h * np.arange(G.n[1]); n = int((y < -.40).sum()); c = closed(G.f[:, :n], G.h, .0065); x, y, z = np.meshgrid(*[G.lo[a] + G.h * np.arange(G.n[a]) for a in range(3)], indexing="ij", sparse=True); bare = (y[:, :n] < -1.16) & (np.abs(x + .075) < .17) & (z - DZ > 2.0); G.f[:, :n] = np.where(bare, G.f[:, :n], c); GRIDS.append(G)
     F = Vol((-.47, -1.36, 1.17), (.47, 1.44, 1.38), .011); F.box((0, .04, 1.250), (.420, 1.330, .060), .014, 0); F.rough(.0045, 22, 3, lo=(-.47, -1.36, 1.285), hi=(.47, 1.44, 1.38)); F.rough(.0018, 60, 4)
     for x, y, r in ((.198, -.80, .15), (-.21, -.17, .15), (.212, .40, .15), (-.19, 1.02, .15)): F.ell((x, y, 1.300), (r * .9, r * 1.4, .022), .05)
     F.f = redist(F.f, F.h); GRIDS.append(F); a = mark("BRONZE", 1, painted(lion_colour)); p = mark("BRONZE", 2, painted(plinth_colour))

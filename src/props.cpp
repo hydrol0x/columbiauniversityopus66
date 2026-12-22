@@ -27,9 +27,9 @@ static void pylon(World& w, float x, float y, const char* fig, float yaw, float 
     auto& m = w.st; float z = w.groundZ(x, y); m.frame({x, y, z - .3f}, yaw); const Tint t{236, 230, 218}; m.tint = t; const float r = .95f; m.box({-r - .15f, -r - .15f, 0}, {r + .15f, r + .15f, .75f}, M_GRANITE, 16); m.box({-r - .06f, -r - .06f, .75f}, {r + .06f, r + .06f, .9f}, M_GRANITE); for (int k = 0; k < 7; k++) m.box({-r, -r, .9f + k * .42f + .02f}, {r, r, .9f + (k + 1) * .42f - .02f}, M_GRANITE); m.box({-r + .05f, -r + .05f, .9f}, {r - .05f, r - .05f, 3.84f}, M_GRANITE); m.box({-r - .08f, -r - .08f, 3.84f}, {r + .08f, r + .08f, 4.0f}, M_GRANITE); m.box({-r - .25f, -r - .25f, 4.0f}, {r + .25f, r + .25f, 4.22f}, M_GRANITE); m.box({-r - .12f, -r - .12f, 4.22f}, {r + .12f, r + .12f, 4.34f}, M_GRANITE); m.box({-.7f, -.7f, 4.34f}, {.7f, .7f, 4.72f}, M_GRANITE);
     if (fig && has(w, fig)) w.put(fig, {x, y, z + 4.42f}, yaw); else { m.tint = {}; m.lathe({{.32f, 0}, {.30f, .1f}, {.16f, .2f}, {.13f, .55f}, {.2f, .62f}, {.2f, .68f}}, 20, {0, 0, 4.72f}, M_BRONZE); m.sphere({0, 0, 4.72f + .68f + ball}, {ball, ball, ball}, 24, M_GLOBE); w.lights.push_back({{x, y, z + 5.1f + ball}, 16, WARM, 2600}); } m.tint = {}; m.frame({0, 0, 0});
 }
-void broadwayGate(World& w); void walkKerbs(World& w); void stepRails(World& w);   // gate.cpp
+void broadwayGate(World& w); void stepRails(World& w);   // gate.cpp
 static void gates(World& w) {
-    broadwayGate(w); walkKerbs(w); stepRails(w);
+    broadwayGate(w); stepRails(w);
     // Amsterdam gate: globe piers, iron leaves folded open
     const float ax = 119.2f; for (float y : {-111.0f, -98.4f}) pylon(w, ax, y, nullptr, PI / 2, .34f);
     if (has(w, "iron_gate_leaf")) for (float y : {-109.7f, -99.7f}) w.put("iron_gate_leaf", {ax - 1.2f, y, w.groundZ(ax - 1.2f, y)}, 0.f);
