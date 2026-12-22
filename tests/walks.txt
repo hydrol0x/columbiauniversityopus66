@@ -1,8 +1,10 @@
 # name  x y yawDeg seconds run [expected metres walked]
 gate_to_plaza        -126 -104.7 0 60 0 113.8
 walk_to_plaza        6 -92.5 90 22 0
-plaza_to_low_steps   12 -66 90 32 0
-low_steps_to_doors   0.5 -44 90 12 0
+plaza_to_low_steps   12 -66 90 32 0 38.2
+low_steps_to_doors   0.5 -44 90 12 0 16.4
+up_between_the_rails -1.1 -46 90 14 0 18.4
+stopped_by_alma      -.15 -62 90 16 0 7.6
 walk_to_south_lawn   -.5 -112 270 30 0 56.8
 into_dodge_wall      -80 -92 90 8 0 2.4
 butler_entry         -.5 -185 270 25 0
@@ -22,3 +24,12 @@ lerner_handrail      -85 -193.5 270 6 0 1.4
 furnald_steps        -98.6 -187.8 180 8 0 15.0
 lerner_door          -48 -198.5 180 6 0 8.3
 butler_west_bed      -48 -225 0 6 0
+court_and_gate 86.3 62 270 26 0
+kent_ramp 106.5 -66.5 180 9 0
+low_east_walk 40.5 -30 90 40 0
+chapel_side_walk 74 14.8 180 18 0
+# Riverside Park: two flights from the drive's wall down to the lower promenade, back up, and over the parkway to Cherry Walk
+river_wall_stairs    -367.6 249.5 262 45 0 84.5
+river_stairs_down    -397 152 180 60 0 86.0
+river_stairs_up      -447.6 122.5 60 60 0 83.3
+river_to_cherry      -452 118 180 90 0 109.1
