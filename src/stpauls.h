@@ -4,8 +4,8 @@
 #include "masonry.h"
 namespace chapel {
 const Mat L = M_LIMESTONE, B = M_BRICK_CHAPEL, TILE = M_BRICK_BUFF;
-const Tint ST{190, 174, 165}, STD{176, 162, 153}, STO{170, 161, 150}, STG{174, 160, 151}, STP{182, 168, 160}, STC{150, 138, 131}, STI{201, 187, 176}, CV{130, 120, 115}, BK{152, 137, 140}, BKP{128, 114, 118}, BKI{186, 172, 177}, BKF{146, 122, 128}, TL{118, 136, 128}, TLD{92, 96, 92}, TLG{112, 131, 76}, TLB{78, 94, 54}, WOOD{80, 63, 60}, MARB{196, 187, 179}, DK{26, 25, 26};
-const Tint BLK{74, 72, 74}, RED{132, 108, 114}, MORT{150, 138, 134}, CREAM{176, 162, 154};                                              // single bricks laid in patterns: glazed black headers, red ones, their mortar, pale stone
+const Tint ST{190, 174, 165}, STD{176, 162, 153}, STO{170, 161, 150}, STG{174, 160, 151}, STP{182, 168, 160}, STC{150, 138, 131}, STI{201, 187, 176}, CV{130, 120, 115}, BK{152, 137, 140}, BKP{128, 114, 118}, BKI{186, 172, 177}, BKF{146, 122, 128}, TL{118, 136, 128}, TLD{92, 96, 92}, TLG{95, 109, 60}, TLB{60, 73, 40}, STU{224, 209, 198}, BKU{180, 168, 160}, WOOD{80, 63, 60}, MARB{196, 187, 179}, DK{26, 25, 26};
+const Tint BLK{90, 80, 82}, RED{132, 108, 114}, MORT{150, 138, 134}, CREAM{176, 162, 154};                                              // single bricks laid in patterns: glazed black headers, red ones, their mortar, pale stone
 const float ZG = 43.6f, ZP = 46.81f, ZB = 54.60f, ZF = 55.09f, ZQ = 56.08f, ZC = 56.87f, ZK = 57.56f, ZR = 58.52f, ZE = 61.12f;      // foot, brick, stone band, frieze, cornice, its top, foot and top of the balustrades, upper eaves
 const float YC = -.30f, XT = 86.44f, CX = 86.15f, CY = -.12f;                                                                     // axis of nave, axis of transepts, centre of the dome
 const float PX = 65.65f, PN = 8.80f, PS = -9.40f, PH = 5.62f, PIN = .22f, PD = 4.19f;                                                // porch: front, north and south corner, half width between the piers, set-back of the lintel, depth
@@ -39,6 +39,8 @@ struct Wall {               // one wall seen from outside: x to the right, y int
 };
 // Stone cut smooth and washed: hardly any run-off on it (the wall shader reads this from the spare byte). From vertex v0 on, joints already drawn stay.
 inline void washed(MeshBuilder& b, size_t v0) { for (; v0 < b.v.size(); v0++) { Vtx& q = b.v[v0]; if ((q.mat == L || q.mat == M_MARBLE) && q.ex[3] == 0) q.ex[3] = 3; } }
+// Rain and light keep the upper walls paler than those near the ground: stone and brick lighten from the foot of the blocking course to the height of the eaves (970, drone2 276).
+inline void lift(MeshBuilder& b, size_t v0) { for (; v0 < b.v.size(); v0++) { Vtx& q = b.v[v0]; if (q.mat != L && q.mat != B) continue; float f = clampf((q.p.z - 55.0f) / 2.6f, 0, 1); f *= f * (3 - 2 * f) / std::max(f, 1e-3f); const float k[3] = {.18f, q.mat == B ? .23f : .20f, q.mat == B ? .14f : .20f}; for (int e = 0; e < 3; e++) q.c[e] = uint8_t(std::min(255.f, q.c[e] * (1 + k[e] * f))); } }
 // A moulded surround round a rectangle, mitred at its corners: (t, p) from the edge outward, t distance from the edge, p how far it stands forward. at(x, z, p) places a point, x right and z up as seen from the front.
 struct FP { float t, p; };
 template <class F> void surround(MeshBuilder& b, float x0, float x1, float z0, float z1, const std::vector<FP>& f, Mat m, bool foot, F at) {
