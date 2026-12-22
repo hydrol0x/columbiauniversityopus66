@@ -1,0 +1,18 @@
+// The copper cresting that runs along the eaves of Havemeyer and Chandler: beaten sheet .9 m high, a scroll with a boss between acanthus leaves every 1.37 m, its upper edge curling
+// outwards in lobes. Drawn from tour 502 and drone2 110. crestProto(w) once, crestAlong(...) for every straight piece of eave (outside on the right of a to c).
+#pragma once
+#include "world.h"
+static const float CREST_L = 1.37f;
+static inline float crestTop(float u) { float s = std::fabs(std::sin(PI * u * 3)), c = std::exp(-std::pow((u - .5f) / .13f, 2.f)); return .70f + .08f * std::sqrt(s) + .11f * c; }      // height of the edge along one unit, u 0..1
+static inline float crestOut(float u, float v) {                          // relief: u along the unit, v 0..1 from foot to edge
+    float x = (u - .5f) * CREST_L, z = v * crestTop(u), o = .012f + .05f * v * v; auto g = [](float d, float s) { return std::exp(-d * d / (s * s)); };
+    float r = std::sqrt(x * x + (z - .36f) * (z - .36f)), th = std::atan2(z - .36f, x), R = .185f - .075f * (th + PI) / (2 * PI); o += .060f * g(r - R, .032f) + .055f * g(r, .05f);                                           // the scroll and its boss
+    float e = std::min(u, 1 - u) * CREST_L; float an = std::atan2(z - .02f, e + .06f), rad = std::sqrt((e + .06f) * (e + .06f) + z * z); if (rad < .62f && r > .2f) o += .040f * std::pow(std::fabs(std::sin(an * 6.5f)), .7f) * smoothstep(.62f, .35f, rad) * smoothstep(.2f, .27f, r);      // a leaf spread over the joint of two units
+    o += .075f * smoothstep(.80f, 1.f, v) * (.6f + .4f * std::fabs(std::sin(PI * u * 3))) - .05f * g(v - .80f, .05f); if (z < .10f) o = std::max(o, .045f - .02f * std::fabs(z - .05f) / .05f); o -= .03f * g(e, .012f) * (z > .1f); return o; }
+static void crestProto(World& w) {
+    if (w.proto("cu_crest") >= 0) return; Proto p; p.name = "cu_crest"; p.nlod = 3; p.dist[0] = 38; p.dist[1] = 110; p.dist[2] = 1e9f; p.radius = 1; const int nx[3] = {30, 14, 6}, nz[3] = {14, 7, 3};
+    for (int l = 0; l < 3; l++) { MeshBuilder b; int N = nx[l], M = nz[l]; auto P = [&](float i, float j) { float u = i / N, v = j / M; return vec3{(u - .5f) * CREST_L, -crestOut(clampf(u, 0, 1), v), v * crestTop(clampf(u, 0, 1))}; }; std::vector<uint32_t> id; for (int j = 0; j <= M; j++) for (int i = 0; i <= N; i++) { vec3 a = P(std::max(0.f, i - .5f), j), c = P(std::min(float(N), i + .5f), j), d = P(i, std::max(0.f, j - .5f)), e = P(i, std::min(float(M), j + .5f)); id.push_back(b.vert(P(i, j), normalize(cross(c - a, e - d)), 0, 0, M_COPPER)); }
+        for (int j = 0; j < M; j++) for (int i = 0; i < N; i++) { uint32_t q = uint32_t(j * (N + 1) + i); b.i.insert(b.i.end(), {id[q], id[q + 1], id[q + uint32_t(N) + 2], id[q], id[q + uint32_t(N) + 2], id[q + uint32_t(N) + 1]}); }
+        for (int i = 0; i < N; i++) { vec3 a = P(i, M), c = P(i + 1, M); vec3 t{0, .085f, -.05f}, k{0, .03f, -.25f}; b.quad(a, c, c + t, a + t, M_COPPER); b.quad(a + t, c + t, c + t + k, a + t + k, M_COPPER); }      // rolled edge and the back of the sheet
+        for (auto& v : b.v) { v.u = v.v = 0; v.ex[0] = 128; v.ex[1] = v.ex[2] = 255; v.ex[3] = 0; } p.lod[l].v = b.v; p.lod[l].i = b.i; } w.addProto(std::move(p)); }
+static void crestAlong(World& w, vec2 a, vec2 c, float out, float z, Tint t, bool turn = true) { vec2 d = c - a; float len = length(d); if (len < .4f) return; d = d * (1 / len); vec2 n{d.y, -d.x}; if (turn) { a = a - d * out; len += 2 * out; } int m = std::max(1, int(len / CREST_L + .5f)); float s = len / m; for (int k = 0; k < m; k++) { vec2 q = a + d * (s * (k + .5f)) + n * out; w.put("cu_crest", {q.x, q.y, z}, std::atan2(d.y, d.x), 0, 0, t, 1); } }
