@@ -130,7 +130,7 @@ AVERY_BEDS = [[(42.3, 17.4), (43.9, 15.9), (54.9, 15.9), (54.9, 33.2), (42.3, 33
 for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
 add("lawn", "upper", R(69.4, -43, 94.6, -16.6)); add("concrete", "upper", R(94.6, -44, 98.7, -16.5)); add("ivy", "upper", pol((69.4, -36.4), (69.4, -23.5), (72.6, -25), (73.8, -31), (72.4, -36.4)))
 add("lawn", "upper", R(55.6, -58.9, 94.6, -45.3)); add("lawn", "upper", R(43.3, -42.7, 69.4, -17.2)); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
-add("palestone", "upper", R(55.4, -60.6, 100.3, -58.9)); add("palestone", "upper", R(77.7, -67, 89.4, -66.0)); add("palestone", "upper", R(77.7, -72, 78.4, -66)); add("palestone", "upper", R(100.5, -71.7, 101.6, -58))
+add("palestone", "upper", R(55.4, -60.6, 100.3, -58.9)); add("palestone", "upper", R(77.7, -67, 89.4, -66.0)); add("palestone", "upper", R(77.7, -72, 78.4, -66)); add("palestone", "upper", R(54.0, -72.2, 78.4, -71.02)); add("palestone", "upper", R(94.6, -72.2, 117.9, -71.02)); add("palestone", "upper", R(100.5, -71.7, 101.6, -58))
 for x in (57.5, 62.9, 68.3, 73.7, 79.2, 86.5, 91.1, 95.5): add("palestone", "upper", R(x - .32, -71.5, x + .32, -60))
 add("concrete", "upper", R(55, -45, 86.4, -43.6)); add("concrete", "upper", R(84.8, -54.5, 86.6, -44))
 bed(108.6, 2, 116.6, 14.2); bed(109.6, -9, 116.6, -2)
