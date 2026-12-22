@@ -188,19 +188,19 @@ static void scatter(World& w, const char* surf, float dens, const std::vector<st
     for (auto& t : it->second) { vec3 c = (t.a + t.b + t.c) * (1 / 3.f); if (c.x < x0 - 30 || c.x > x1 + 30 || c.y < y0 - 30 || c.y > y1 + 30) continue; float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; carry += A * dens; int n = int(carry); carry -= n; for (int k = 0; k < n; k++) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 || (bed && (bed > 0) != litterBed(p.x, p.y)) || (bed < 0 && inMulch(w, p))) continue; float sz = 1; if (bed < 0) { bool kerb = std::fabs(p.y + 104.75f) < 10.6f && p.x > -117 && p.x < 114; bool dead = pr[0] == "litter_leaf"; float m = dead ? .62f : kerb ? .33f : .10f; if (!inBed(p, m)) continue; if (!dead && !inBed(p, m + .24f)) sz = .55f; if (kerb) { if (dead ? hash2(int(p.x + 500), int(p.y * 2 + 900)) % 5 > 2 || (g.f() < .93f && inBed(p, 1.05f)) : g.f() < .45f && !inBed(p, .75f)) continue; p.z += dead ? .075f : .04f; } }      // thin beside the kerb, where the fallen leaves gather
         uint8_t b = bed < 0 ? uint8_t(228 + g.i(27)) : uint8_t(205 + g.i(50)); Tint tn{b, b, b}; if (p.z > 48.5f && p.x > 118 && p.x < 205) tn = bed < 0 ? Tint{uint8_t(b * .80f), uint8_t(b * .94f), uint8_t(b * .66f)} : Tint{uint8_t(b * .7f), b, b}; w.put(id[size_t(g.i(int(id.size())))], p, g.f() * 6.283f, 0, 0, tn, g.range(s0, s1) * sz, g.f()); } }
 }
-// Broadway's median (2310 to 2344): banks of clipped evergreens behind a low stone kerb, higher at the ends of each bed. Low planting in the tree pits beside Lewisohn (2226).
+bool onBroadway(float x, float y); void broadwayPlants(World& w);      // area_broadway.cpp: the median from 114th to 122nd Street
+// The median further along: banks of clipped evergreens behind a low stone kerb, higher at the ends of each bed.
 static void median(World& w) {
     auto it = w.ground.find("parkgrass"); if (it == w.ground.end()) return; Rng g(88); auto& m = w.st; m.frame({0, 0, 0}); float a0 = 0, b0 = 0, y0 = 0; bool on = false; int c = 0;
     auto wall = [&](vec2 a, vec2 b, float h) { float z = std::min(w.groundZ(a.x, a.y), w.groundZ(b.x, b.y)); vec2 d = normalize(b - a), s{-d.y * .13f, d.x * .13f}; m.tint = {150, 136, 124}; vec2 q[4] = {a - s, b - s, b + s, a + s}; for (int k = 0; k < 4; k++) { vec2 e = q[k], f = q[(k + 1) & 3]; m.quad({e.x, e.y, z - .3f}, {f.x, f.y, z - .3f}, {f.x, f.y, z + h}, {e.x, e.y, z + h}, M_CONCRETE); } m.quad({q[0].x, q[0].y, z + h}, {q[1].x, q[1].y, z + h}, {q[2].x, q[2].y, z + h}, {q[3].x, q[3].y, z + h}, M_CONCRETE); m.tint = {}; };
     std::vector<SurfTri> T; for (auto& t : it->second) if (std::min({t.a.x, t.b.x, t.c.x}) > -148 && std::max({t.a.x, t.b.x, t.c.x}) < -133) T.push_back(t);
     const float st = 1.5f; for (float y = -640; y < 640; y += st) {
         float lo = 1e9f, hi = -1e9f; for (auto& t : T) { const vec3 v[3] = {t.a, t.b, t.c}; for (int k = 0; k < 3; k++) { vec3 a = v[k], b = v[(k + 1) % 3]; if ((a.y > y) == (b.y > y)) continue; float x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y); lo = std::min(lo, x); hi = std::max(hi, x); } }
-        bool now = hi - lo > 2.4f; lo += .22f; hi -= .22f;
+        bool now = hi - lo > 2.4f && !onBroadway(lo, y); lo += .22f; hi -= .22f;
         if (now && on) { wall({a0, y0}, {lo, y}, .22f); wall({b0, y0}, {hi, y}, .22f); } if (now != on) { if (now) wall({lo, y}, {hi, y}, .50f); else wall({a0, y0}, {b0, y0}, .50f); }
         if (now && std::sin(y * .19f + 2 * std::sin(y * .043f)) > -.35f) for (float x = lo + 1.25f; x < hi - .9f; x += 1.7f) if (g.f() < .86f) { vec2 q{x + g.gauss() * .22f, y + g.gauss() * .3f}; bool near = false; for (auto& t : w.trees) near |= std::fabs(t.p.x - q.x) < 1.1f && std::fabs(t.p.y - q.y) < 1.1f; if (near) continue; uint8_t b = uint8_t(205 + g.i(50)); Tint c0{b, b, b}; vec3 p{q.x, q.y, w.groundZ(q.x, q.y) - .05f}; float k = g.range(.62f, 1.02f), yaw = g.f() * 6.283f, sd = g.f(); w.put("bush", p, yaw, 0, 0, c0, k, sd); w.put("bush_core", p, yaw, 0, 0, {}, k, sd); c++; }
         a0 = lo; b0 = hi; y0 = y; on = now;
     }
-    for (auto& t : w.trees) if (t.p.x > -127 && t.p.x < -121.5f && std::fabs(t.p.y + 50) < 28) for (int k = 0; k < 7; k++) { vec2 q{t.p.x + g.range(-.45f, .45f), t.p.y + (k - 3) * .42f}; if (k == 3) q.x += .5f; float sd = g.f(), s = g.range(.26f, .36f); vec3 p{q.x, q.y, w.groundZ(q.x, q.y) - .03f}; w.put("bush", p, sd * 6, 0, 0, {230, 230, 230}, s, sd); w.put("bush_core", p, sd * 6, 0, 0, {}, s, sd); }
     fprintf(stderr, "median: %d shrubs\n", c);
 }
 void putTree(World& w, const std::string& n, vec3 p, float yaw, Tint wood, Tint leaf, float k, float sd) { for (const char* q : {"tree_", "trefar_", "twig_", "twigfar_"}) w.put(q + n, p, yaw, 0, 0, wood, k, sd); w.put("leaf_" + n, p, yaw, 0, 0, leaf, k, sd); }
@@ -215,8 +215,8 @@ void buildTrees(World& w) {
     }
     auto& C = w.feat["conifers"]; for (size_t k = 0; k < C.size(); k++) { float x = C[k][0].f(), y = C[k][1].f(), h = C[k][2].f(); std::string id = C[k].size() > 3 ? C[k][3].s : ""; float own = 5; for (auto& e : kEver) if (id == e.id) own = e.h; if (own == 5 && id != "arbor") id = k & 1 ? "conifer1" : "conifer0"; vec3 p{x, y, w.groundZ(x, y)}; float yaw = g.f() * 6, sd = g.f(); w.put(id, p, yaw, 0, 0, {}, h / own, sd); if (id[0] != 'c') w.put(id + "_core", p, yaw, 0, 0, {}, h / own, sd); }
     auto& HG = w.feat["hedges"]; for (size_t k = 0; k < HG.size(); k++) { std::vector<vec2> p; auto& a = HG[k]["p"]; for (size_t q = 0; q < a.size(); q++) p.push_back({a[q][0].f(), a[q][1].f()}); if (p.size() > 1) hedge(w, p, HG[k]["w"].f(1), HG[k]["h"].f(1)); }
-    revsonPlants(w, hedge); median(w);
     scatter(w, "ivy", 14.f, {"ivy_tuft"}, -190, -330, 190, 330, .7f, 1.2f, 6, -1); scatter(w, "ivy", 5.f, {"litter_leaf"}, -60, -60, 60, 70, .8f, 1.4f, 9, 1); scatter(w, "ivy", 12.f, {"litter_leaf"}, -117, -115.4f, 114, -94.1f, .8f, 1.3f, 15, -1); lawnLeaves(w); scatter(w, "brick", .03f, {"litter_leaf"}, -190, -330, 190, 330, .8f, 1.3f, 8);
+    revsonPlants(w, hedge); median(w); broadwayPlants(w);
     riversidePlant(w);
     size_t tr = 0, tn = 0; for (auto& p : w.protos) if (p.tree && p.name.rfind("tree_", 0) == 0) { tr += p.lod[0].i.size() / 3; tn++; } fprintf(stderr, "trees: %zu placed, %.0fk triangles per detailed tree, %.1fs\n", cnt, tr / 1000.f / tn, nowSeconds() - t0);
 }
