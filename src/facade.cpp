@@ -108,7 +108,7 @@ void dentils(MeshBuilder&, float, float, float, float, float, Mat) {}
 void facade(World& w, const Face& f, const FacadeSpec& s) {
     MeshBuilder& b = w.st; float cs = std::cos(f.yaw), sn = std::sin(f.yaw); auto W = [&](float x, float y, float z) { return vec3{f.o.x + x * cs - y * sn, f.o.y + x * sn + y * cs, z}; };
     std::vector<float> ctr = s.centers; if (ctr.empty() && s.bay > 0) { float use = f.len - 2 * s.margin; int n = std::max(use > s.bay * .55f ? 1 : 0, int(use / s.bay + .5f)); for (int k = 0; k < n; k++) ctr.push_back(s.margin + use * (k + .5f) / n); }
-    float z = f.o.z, zTop = z; Rng rng(hash2(int(f.o.x * 7) + s.seedBase, int(f.o.y * 13 + f.yaw * 100)));
+    size_t vw = b.v.size(); float z = f.o.z, zTop = z; Rng rng(hash2(int(f.o.x * 7) + s.seedBase, int(f.o.y * 13 + f.yaw * 100)));
     for (size_t r = 0; r < s.rows.size(); r++) {
         const Row& R = s.rows[r]; std::vector<Opening> op; std::vector<Row> ov; float ztop = z + R.h;
         for (size_t k = 0; k < ctr.size(); k++) { Row Q = R; if (Q.every > 1 && int(k) % Q.every != Q.phase) Q.win = nullptr; if (s.mod) s.mod(f, int(r), int(k), int(ctr.size()), Q); if (!Q.win) continue; if (Q.ww > 0 && (ctr[k] - Q.ww / 2 < .15f || ctr[k] + Q.ww / 2 > f.len - .15f)) continue; Opening o; o.x = ctr[k]; o.hw = Q.ww / 2; o.z0 = z + Q.sill; o.z1 = o.z0 + Q.wh; o.arch = Q.arch; vec3 g = W(o.x, -.9f, 0); if (o.z1 < w.groundZ(g.x, g.y) + .35f) continue; op.push_back(o); ov.push_back(Q); }
@@ -118,7 +118,8 @@ void facade(World& w, const Face& f, const FacadeSpec& s) {
         for (size_t q = 0; q < op.size(); q++) { auto& o = op[q]; Row& Q = ov[q]; float zc = (o.z0 + o.z1) / 2, hh = (o.z1 - o.z0) / 2; if (*Q.win) w.put(Q.win, W(o.x, Q.reveal - .06f, zc), f.yaw, o.hw, hh, s.sash, 1, rng.f()); if (Q.trim) w.put(Q.trim, W(o.x, 0, zc), f.yaw, o.hw, hh, Q.tt); if (Q.trim2) w.put(Q.trim2, W(o.x, 0, zc), f.yaw, o.hw, hh, Q.tt); }
         z = ztop;
     }
-    zTop = z; b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = {}; b.quad({0, .55f, f.o.z}, {f.len, .55f, f.o.z}, {f.len, .55f, zTop}, {0, .55f, zTop}, M_DARK);
+    zTop = z; for (size_t i = vw; i < b.v.size(); i++) b.v[i].ex[0] = uint8_t(clampf((zTop - b.v[i].p.z) * (127 / 8.f), 0, 127));      // distance below the cornice, for the rain runs in the wall shader
+    b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = {}; b.quad({0, .55f, f.o.z}, {f.len, .55f, f.o.z}, {f.len, .55f, zTop}, {0, .55f, zTop}, M_DARK);
     if (s.quoin > 0) { b.tint = s.ct; float qh = s.evenQuoin ? .56f : .42f, g = .022f, z0 = s.quoinFrom > 0 ? s.quoinFrom : f.o.z, z1 = s.quoinTo > 0 ? s.quoinTo : zTop; int n = std::max(1, int((z1 - z0) / qh + .5f)); qh = (z1 - z0) / n; for (int k = 0; k < n; k++) { float len = s.evenQuoin || (k & 1) ? s.quoin : s.quoin * .68f, a = z0 + k * qh + g, c = z0 + (k + 1) * qh - g; for (int e = 0; e < 2; e++) { float x0 = e ? f.len - len : -.045f, x1 = e ? f.len + .045f : len; b.box({x0, -.045f, a}, {x1, .02f, c}, s.quoinMat, 8); } } b.tint = {}; }
     if (s.pilasters) { b.tint = s.ct; std::vector<float> e; if (ctr.size() > 1) { e.push_back(ctr[0] - (ctr[1] - ctr[0]) / 2); for (size_t k = 0; k + 1 < ctr.size(); k++) e.push_back((ctr[k] + ctr[k + 1]) / 2); e.push_back(ctr.back() + (ctr.back() - ctr[ctr.size() - 2]) / 2); } for (float x : e) { x = clampf(x, s.pilW / 2, f.len - s.pilW / 2); float hw = s.pilW / 2, z0 = s.pilFrom, z1 = s.pilTo; b.box({x - hw, -.11f, z0}, {x + hw, .02f, z1}, s.quoinMat, 8 | 16 | 32); b.box({x - hw - .06f, -.17f, z0}, {x + hw + .06f, .02f, z0 + .32f}, s.quoinMat, 8); b.box({x - hw - .05f, -.16f, z1 - .30f}, {x + hw + .05f, .02f, z1}, s.quoinMat, 8); } b.tint = {}; }
     b.frame({0, 0, 0});
