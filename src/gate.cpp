@@ -72,17 +72,7 @@ static void booth(World& w, vec3 at) {
     m.tint = {30, 44, 92}; m.box({-.62f, .02f, 1.20f}, {-.40f, .52f, 1.36f}, M_FABRIC); m.tint = {38, 36, 34}; m.box({-.30f, -.60f, .9f}, {.3f, -.30f, 1.55f}, M_FABRIC);
     m.frame({0, 0, 0}); m.tint = {}; w.lights.push_back({at + vec3{0, 0, 2.0f}, 4.5f, {1.f, .90f, .72f}, 420}); { vec3 A = at + vec3{-a, -b, 0}, B = at + vec3{a, -b, 0}, C = at + vec3{a, b, 0}, D = at + vec3{-a, b, 0}, U{0, 0, 2.5f}; for (auto& k : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 v : {k.first, k.second, k.second + U, k.first, k.second + U, k.first + U}) w.colTri.push_back(v); }
 }
-// clipped yew of one planter: a soft-edged block of sprays, a little lumpy, overhanging its box; ball: the round ones by the side gates. Units are metres, origin at the middle of its foot
-static void yewProto(World& w, const char* name, vec3 half, float edge, uint64_t seed) {
-    if (w.proto(name) >= 0) return; Proto P; P.name = name; P.foliage = true; P.nlod = 3; P.dist[0] = 14; P.dist[1] = 45; P.dist[2] = 300; P.radius = 1.4f;
-    for (int l = 0; l < 3; l++) { Rng g(seed); const int n = l == 0 ? 2600 : l == 1 ? 800 : 240; const float sz = l == 0 ? .135f : l == 1 ? .235f : .42f; for (int k = 0; k < n; k++) {
-        float u = 1 - 1.96f * (k + .5f) / n, a = k * 2.39996f, rr = std::sqrt(1 - u * u); vec3 o{rr * std::cos(a), rr * std::sin(a), u}; float e = std::pow(std::pow(std::fabs(o.x), edge) + std::pow(std::fabs(o.y), edge) + std::pow(std::fabs(o.z), edge), -1 / edge), lump = 1 + .045f * std::sin(o.x * 5 + seed) * std::sin(o.y * 6 + 1) + .035f * std::sin(o.z * 7 + a) - .05f * g.f();
-        vec3 b{o.x * e * half.x * lump, o.y * e * half.y * lump, half.z + o.z * e * half.z * lump}; vec3 N = normalize(vec3{o.x / half.x, o.y / half.y, o.z / half.z}), d = normalize(N * .55f + vec3{g.gauss() * .38f, g.gauss() * .38f, .55f + g.gauss() * .30f}), t = normalize(cross(d, N + vec3{g.gauss(), g.gauss(), g.gauss()} * .4f)); float s = sz * g.range(.75f, 1.3f); b = b - d * (s * .45f);
-        uint32_t base = uint32_t(P.lod[l].v.size()); float up = clampf(.5f + .5f * N.z, 0, 1); float q8 = 142 + 60 * up + g.i(50); const vec3 q[4] = {b - t * (s / 2), b + t * (s / 2), b + t * (s / 2) + d * s, b - t * (s / 2) + d * s}; const float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
-        for (int i = 0; i < 4; i++) { Vtx v{}; v.p = q[i]; v.n = packN(normalize(N + (q[i] - b) * .5f)); v.u = uv[i][0]; v.v = uv[i][1]; v.c[0] = uint8_t(q8 * .98f); v.c[1] = uint8_t(q8); v.c[2] = uint8_t(q8 * .70f); v.mat = 3; v.ex[0] = 128; v.ex[1] = 6; v.ex[2] = uint8_t((i < 2 ? 130 : 245) * mixf(.66f, 1.f, up)); v.ex[3] = 255; P.lod[l].v.push_back(v); }
-        for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) P.lod[l].i.push_back(base + i); } }
-    w.addProto(std::move(P));
-}
+// the clipped yews in the planters are species of area_shrubs.cpp
 // variegated ivy hanging down the front of a planter
 static void ivySkirt(World& w) {
     if (w.proto("gate_ivy") >= 0) return; Proto P; P.name = "gate_ivy"; P.nlod = 2; P.dist[0] = 16; P.dist[1] = 60; P.radius = .9f; Rng g(17); MeshBuilder m, f; auto leafAt = [&](MeshBuilder& b, vec3 p, float s) { vec3 n = normalize(vec3{g.gauss() * .5f, -1.f, .35f + g.gauss() * .4f}), u = normalize(cross(n, vec3{g.gauss(), 0, 1})), v = cross(n, u); int c = 84 + g.i(84); b.tint = {uint8_t(c), uint8_t(c + 4), uint8_t(c * .84f)}; if (g.f() < .35f) b.tint = {uint8_t(c * .55f), uint8_t(c * .62f), uint8_t(c * .42f)}; vec3 q[4] = {p - u * s, p - v * (s * .8f), p + u * s, p + v * (s * .9f)}; b.quad(q[0], q[1], q[2], q[3], M_LEAF); };
@@ -90,9 +80,9 @@ static void ivySkirt(World& w) {
     for (auto* b : {&m, &f}) for (auto& v : b->v) { v.mat = M_PAINT; } P.lod[0].v = m.v; P.lod[0].i = m.i; P.lod[1].v = f.v; P.lod[1].i = f.i; w.addProto(std::move(P));
 }
 static void planter(World& w, vec2 c, float yaw, float W, bool ball, int k) {      // black box on four feet; front faces local -y
-    auto& m = w.st; ivySkirt(w); yewProto(w, "gate_yew", {.71f, .56f, .62f}, 6.f, 3); yewProto(w, "gate_yewball", {.50f, .50f, .56f}, 2.3f, 9); float z = w.groundZ(c.x, c.y), hx = W / 2, hy = .40f; m.frame({c.x, c.y, z}, yaw); m.tint = {28, 29, 32}; m.box({-hx, -hy, .09f}, {hx, hy, .90f}, M_SASH, 16); m.box({-hx - .02f, -hy - .02f, .84f}, {hx + .02f, hy + .02f, .92f}, M_SASH); m.box({-hx - .015f, -hy - .015f, .09f}, {hx + .015f, hy + .015f, .15f}, M_SASH);
+    auto& m = w.st; ivySkirt(w); float z = w.groundZ(c.x, c.y), hx = W / 2, hy = .40f; m.frame({c.x, c.y, z}, yaw); m.tint = {28, 29, 32}; m.box({-hx, -hy, .09f}, {hx, hy, .90f}, M_SASH, 16); m.box({-hx - .02f, -hy - .02f, .84f}, {hx + .02f, hy + .02f, .92f}, M_SASH); m.box({-hx - .015f, -hy - .015f, .09f}, {hx + .015f, hy + .015f, .15f}, M_SASH);
     for (float x : {-hx + .1f, hx - .1f}) for (float y : {-hy + .1f, hy - .1f}) m.box({x - .06f, y - .06f, 0}, {x + .06f, y + .06f, .09f}, M_SASH, 16); m.tint = {34, 44, 28}; m.sphere({0, 0, .92f + (ball ? .60f : .66f)}, {ball ? .36f : hx * .92f, ball ? .36f : .42f, ball ? .42f : .46f}, 12, M_IVY, -.05f); m.tint = {70, 56, 44}; for (float x : {-.2f, .1f, .3f}) m.tube({{x, .02f, .85f}, {x * .8f, 0, 1.25f}}, .025f, 5, M_BARK_ROUGH);
-    m.frame({0, 0, 0}); m.tint = {}; uint8_t v = uint8_t(236 - 9 * (k % 3)); w.put(ball ? "gate_yewball" : "gate_yew", {c.x, c.y, z + (ball ? .98f : 1.04f)}, yaw + (k & 1 ? PI : 0) + .03f * float(k % 3), 0, 0, {v, 236, uint8_t(v - 8)}, 1.f, .13f * k);
+    m.frame({0, 0, 0}); m.tint = {}; if (ball) plant(w, "yew", c.x, c.y, .52f, 1.12f, {}, z + .88f); else plant(w, "yew", c.x, c.y, .74f, 1.36f, {uint8_t(250 - 9 * (k % 3)), 250, 240}, z + .88f);
     vec3 o{c.x + std::sin(yaw) * (hy + .03f), c.y - std::cos(yaw) * (hy + .03f), z + .93f}; w.put("gate_ivy", o, yaw, 0, 0, {}, ball ? .9f : 1.f, .2f * k);
     vec2 e{std::cos(yaw), std::sin(yaw)}, h{-e.y, e.x}; vec2 q[4] = {c - e * hx - h * hy, c + e * hx - h * hy, c + e * hx + h * hy, c - e * hx + h * hy}; for (int i = 0; i < 4; i++) { vec3 A{q[i].x, q[i].y, z}, B{q[(i + 1) & 3].x, q[(i + 1) & 3].y, z}, U{0, 0, 1.2f}; for (vec3 p : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(p); }
 }
