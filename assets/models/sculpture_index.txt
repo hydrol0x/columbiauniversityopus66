@@ -27,3 +27,8 @@ tightrope_walker
 keck_letters
 keck_science
 antefix_copper
+lw_key
+lw_cart
+lw_col
+lw_fence
+lw_gate
