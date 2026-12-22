@@ -1,5 +1,5 @@
 01_low_plaza overcast -6 -78 1.7 84 7 72
-02_alma_mater golden 5.5 -52 1.7 118 14 50
+02_alma_mater golden 4.5 -60.5 1.7 121 14 50
 03_south_lawn_butler summer -14 -128 1.7 -72 5 74
 04_college_walk_dusk dusk -100 -104.7 1.7 0 4 70
 05_avery overcast 30 26 1.7 18 10 78
@@ -8,5 +8,5 @@
 08_broadway_gate dusk -146 -98 1.7 -28 6 72
 09_broadway golden -158 -140 1.7 82 5 72
 10_barnard overcast -148 -2 1.7 150 6 74
-11_grants_tomb clear -390 640 1.7 90 6 60
+11_grants_tomb clear -385 395 1.7 78 6 60
 12_aerial golden 40 -420 150 96 -14 62
