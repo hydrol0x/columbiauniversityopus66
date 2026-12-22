@@ -20,6 +20,7 @@ struct Renderer {
 private:
     struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
     Prog build(const char* vs, const char* fs, const std::string& def = ""); std::string source(const std::string& f, int depth = 0);
+    Prog pGlass; GLuint vaoG = 0, fGlass = 0; int nGlass = 0;     // clear glass, see World::gl
     Prog pStat, pInst, pStatM, pInstM; bool idPass = false; Prog pShS, pShI, pLight, pAO, pBlur, pSSR, pTAA, pDown, pUp, pLum, pPost, pHud; GLuint ubo = 0, vaoS = 0, vboS = 0, iboS = 0, vaoP = 0, vboP = 0, iboP = 0, dyn = 0, vaoE = 0, vaoH = 0, vboH = 0; FrameData F; mat4 lastVP; bool haveLast = false;
     Tex target(GLenum ifmt, int w, int h, GLenum fmt, GLenum type, bool lin, bool mips = false); GLuint fbo(std::vector<Tex> c, GLuint depth = 0); void bind(int unit, GLenum t, GLuint id, Prog& p, const char* n); void pass(Prog& p, GLuint fb, int w, int h);
     Tex g0, g1, g2, depth, ao, aoB, ssr, lit, hist[2], ldr, bloom[6], lumT, lumA[2]; GLuint fG = 0, fAO = 0, fAOB = 0, fSSR = 0, fLit = 0, fHist[2] = {0, 0}, fBloom[6] = {0}, fLum = 0, fLumA[2] = {0, 0}; int hi = 0; std::vector<GLuint> owned, ownedF;
