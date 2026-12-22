@@ -4,13 +4,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import street_lib as L
 from street_lib import *
 from street_body import Shell, smax, smin, step, curve, sdpoly
-CP = "CARPAINT"; CG = "CARGLASS"; RB = "RUBBER"; PL = ("SASH", (34, 35, 37)); GLS = ("SASH", (12, 12, 13)); TRM = ("SASH", (18, 18, 20)); AL = "ALU"
+CP = "CARPAINT"; CG = "CARGLASS"; RB = "RUBBER"; PL = ("SASH", (34, 35, 37)); GLS = ("SASH", (12, 12, 13)); TRM = ("SASH", (18, 18, 20)); AL = "ALU"; LENS = ("HEAD", (70, 72, 74))
 
 # ---- wheels --------------------------------------------------------------------------------------------------------
-def wheel(b, R=.335, w=.215, rr=.232, style=0, rim=("ALU", (225, 226, 230)), hub=None):
+def wheel(b, R=.335, w=.215, rr=.232, style=0, rim=("SASH", (208, 210, 214)), hub=None):
     """outer face toward local +z, centred on the tyre"""
-    n = (24, 14, 8)[L.Q]; h = w / 2; q0 = L.Q == 0
-    if L.Q == 2: b.lathe([(0, -h), (R * .97, -h), (R, 0), (R * .97, h), (rr, h), (0, h * .6)], n, RB, exact=True, tol=0); b.lathe([(rr * .97, h * 1.0), (0, h * .66)], n, ("ALU", (120, 122, 126)), exact=True, tol=0); return
+    n = (24, 14, 6)[L.Q]; h = w / 2; q0 = L.Q == 0
+    if L.Q == 2: b.lathe([(R, -h), (R, h), (rr, h)], n, RB, exact=True, tol=0); b.lathe([(rr, h), (0, h * .8)], n, ("SASH", (150, 152, 156)), exact=True, tol=0); return
     ty = [(rr - .004, -h * .82), (R - .05, -h), (R - .015, -h * .92), (R, -h * .7), (R, h * .7), (R - .015, h * .92), (R - .05, h), (rr + .02, h * .98), (rr - .004, h * .86)]
     b.lathe(ty if q0 else [ty[i] for i in (0, 1, 3, 4, 6, 8)], n, RB, exact=True, tol=0)
     b.lathe([(rr - .004, h * .86), (rr + .006, h * .9), (rr + .002, h * .8), (rr - .022, h * .66), (rr - .03, -h * .6)] if q0 else [(rr, h * .88), (rr - .025, h * .6), (rr - .03, -h * .5)], n, rim, exact=True, tol=0)      # rim lip and barrel, seen from inside
@@ -39,22 +39,21 @@ def wheel(b, R=.335, w=.215, rr=.232, style=0, rim=("ALU", (225, 226, 230)), hub
             a = 2 * pi * (i + .5) / 5
             with b.at(.047 * cos(a), .047 * sin(a), 0): b.lathe([(.0075, zf - .012), (.0075, zf + .003), (0, zf + .0035)], 6, ("SASH", (90, 92, 94)), exact=True, tol=0)
 
-def plate(b, x, y, z, front=True, txt="KRW 4817", tilt=0):
-    """NY-size licence plate standing on the y plane"""
-    with b.at(x, y, z, rx=90 + tilt if front else 90 - tilt, rz=0 if front else 180):
-        b.box((-.153, -.077, -.004), (.153, .077, .003), ("SIGN", (238, 238, 232)))
-        if L.Q == 0:
-            for q in ((-.147, .05, .147, .071), (-.147, -.071, .147, -.058)): b.add([(q[0], q[1], .0038), (q[2], q[1], .0038), (q[2], q[3], .0038), (q[0], q[3], .0038)], [(0, 1, 2, 3)], ("SIGN", (28, 48, 104)))
-            with b.at(0, -.004): b.text(txt, .08, ("SIGN", (28, 48, 104)), z=.0045, bold=True, sx=.72)
-        elif L.Q == 1: b.add([(-.11, -.03, .0045), (.11, -.03, .0045), (.11, .03, .0045), (-.11, .03, .0045)], [(0, 1, 2, 3)], ("SIGN", (120, 132, 160)))
+def shade(b, y0, y1, hw):
+    """flat dark patch on the road; shaders/car.glsl lets it fade out round the car"""
+    e = .45; b.add([(-hw - e, y0 - e, .03), (hw + e, y0 - e, .03), (hw + e, y1 + e, .03), (-hw - e, y1 + e, .03)], [(0, 1, 2, 3)], RB)
 
-def seats(b, rows, z=.52, w=.5, back=.62):
-    """simple cloth seats: list of (y of the hip point, x centres)"""
-    C = ("FABRIC", (58, 58, 62))
-    for y, xs in rows:
-        for x in xs:
-            b.box((x - w / 2, y - .42, z - .2), (x + w / 2, y + .08, z), C)
-            with b.at(x, y + .06, z - .06, rx=-16): b.box((-w / 2, -.06, 0), (w / 2, .06, back), C); b.box((-.13, -.05, back + .03), (.13, .05, back + .2), C)
+GOLD = ("SIGN", (238, 172, 39)); WPL = ("SIGN", (236, 236, 231)); NVY = ("SIGN", (18, 34, 84))
+def plate(b, x, y, z, front=True, txt="", tilt=0, white=False):
+    """New York plates: navy on gold, or the white ones of taxis, liveries and commercial vehicles. The two tints tell shaders/car.glsl to write an invented number on them, a different one for every car"""
+    with b.at(x, y, z, rx=90 + tilt if front else 90 - tilt, rz=0 if front else 180):
+        if L.Q == 2: b.add([(-.153, -.077, .003), (.153, -.077, .003), (.153, .077, .003), (-.153, .077, .003)], [(0, 1, 2, 3)], WPL if white else GOLD); return
+        b.box((-.158, -.082, -.006), (.158, .082, -.001), ("SASH", (30, 31, 33))); b.box((-.153, -.077, -.004), (.153, .077, .003), WPL if white else GOLD)
+        if L.Q == 0:
+            q = lambda x0, y0, x1, y1, m, h=.0038: b.add([(x0, y0, h), (x1, y0, h), (x1, y1, h), (x0, y1, h)], [(0, 1, 2, 3)], m)
+            if white: q(-.147, -.071, .147, -.060, ("SIGN", (236, 170, 40))); q(-.05, .052, .05, .066, NVY)
+            else: q(-.147, .049, .147, .071, NVY); q(-.05, .056, .05, .064, ("SIGN", (236, 170, 40)), .0042); q(-.06, -.066, .06, -.056, NVY)
+            for u in (-.12, .12): b.box((u - .005, .056, .003), (u + .005, .066, .006), ("ALU", (150, 150, 152)))
 
 class Car:
     """body recipe shared by the passenger cars; every number is a designer's curve in metres"""
@@ -85,7 +84,7 @@ class Car:
     # ---- outlines used for cutting; all take (n, 3) points
     def cuts(s, sh):
         Q = L.Q; X = lambda P: np.abs(P[:, 1]); S = lambda P: P[:, 0]; Z = lambda P: P[:, 2]; low = lambda P: s.top(S(P), X(P)) - Z(P)
-        arch = lambda w: (lambda P: np.maximum(np.hypot(S(P) - w, Z(P) - s.R) - s.arch, s.wellx - X(P)))
+        rad = s.rad = lambda P, w: np.where(Z(P) > s.R, (np.abs(S(P) - w) ** s.archp + np.maximum(Z(P) - s.R, 0) ** s.archp) ** (1 / s.archp), np.abs(S(P) - w)); arch = lambda w: (lambda P: np.maximum(rad(P, w) - s.arch, s.wellx - X(P)))
         for w in (s.wf, s.wr): sh.cut(arch(w), "hole", where=lambda c, n: (np.abs(c[:, 0] - w) < .7) & (c[:, 2] < 1.1))
         side = lambda c, n: (n[:, 1] > .45) & (c[:, 2] > s.belt - .2)
         belt = curve(s.beltline, .03); cp = curve(s.cpillar, .02); dlo = lambda P, m=0.: smax(smax(belt(S(P)) + m - Z(P), s.rail + m - low(P), .05), smax(cp(Z(P)) + m * 1.2 - S(P), S(P) - s.dlof + m, .02), .05)
@@ -106,7 +105,7 @@ class Car:
         if Q < 2:
             ap = lambda P: step(-S(P), s.L2 - .75, s.L2 - .3) * (s.apron + .06 * (1 - step(X(P), .5, .72))); sh.cut(lambda P: Z(P) - s.ZB(S(P)) - s.sill - ap(P), "sill")
         if s.cladding and Q < 2:
-            for w in (s.wf, s.wr): sh.cut(lambda P: np.hypot(S(P) - w, Z(P) - s.R) - s.arch - .055, "clad", labels=("body", "sill"), where=lambda c, n: (np.abs(c[:, 0] - w) < .7) & (n[:, 1] > .2))
+            for w in (s.wf, s.wr): sh.cut(lambda P: rad(P, w) - s.arch - s.cladw, "clad", labels=("body", "sill"), where=lambda c, n: (np.abs(c[:, 0] - w) < .7) & (n[:, 1] > .2) & (c[:, 2] < s.R + s.arch + .2))
         if Q == 0:
             # bonnet, doors, boot lid, bumpers
             xh = curve(s.bonnet, .05); sh.cut(lambda P: smax(smax(X(P) - xh(S(P)), S(P) + s.hbow * X(P) ** 2 - s.hoodf, .08), s.cowl - s.gs(S(P), X(P)), .03), "bonnet", where=lambda c, n: (c[:, 0] > .8) & (n[:, 2] > .25))
@@ -134,7 +133,7 @@ class Car:
         if Q == 0:
             sh.cut(lambda P: Z(P) - s.reverse[1], "tail2", ("tail",)); sh.cut(lambda P: X(P) - s.reverse[0], "rev", ("tail2",))
         if Q == 0 and s.prec: sh.cut(lambda P: sdpoly(X(P), Z(P), s.prec, .012), "prec", where=rr)
-    MATS = dict(track="DARK", trim=TRM, glass=CG, wtrim=GLS, wglass=CG, rtrim=GLS, rglass=CG, post=GLS, cowl=GLS, head=GLS, drl="HEAD", glass2=CG, glass3=CG, tail2="TAIL", grille="DARK", vent=PL, tail="TAIL", rev=("SASH", (214, 214, 214)), diff=PL, sill=PL, clad=PL)
+    MATS = dict(track="DARK", trim=TRM, glass=CG, wtrim=GLS, wglass=CG, rtrim=GLS, rglass=CG, post=GLS, cowl=GLS, head=LENS, drl="HEAD", glass2=CG, glass3=CG, tail2="TAIL", band=TRM, bg=CG, grille="DARK", vent=PL, tail="TAIL", rev=("SASH", (214, 214, 214)), diff=PL, sill=PL, clad=PL)
     SEAMS = ("door", "door2", "slide", "track", "bonnet", "boot", "fbump", "rbump", "flap")
     raw = None
     def shell(s):
@@ -142,18 +141,22 @@ class Car:
         q = L.Q
         if s.raw is None: L.Q = 0; sh = s.sh = Shell(s.field); sh.cage(*s.grid, s.top, (s.L2 + .15, s.W2 + .2), (s.L2 - .62, .40), ztc=s.ztc); s.cuts(sh); s.raw = sh; L.Q = q
         sh = s.sh = s.raw.copy()
-        if q: sh.merge("body", s.SEAMS); sh.merge("tail", ("tail2", "rev")); sh.merge("head", ("drl",) if q == 2 else ()); sh.merge("glass", ("glass2", "glass3") + (("trim", "post") if q == 2 else ())); sh.merge("wglass", ("wtrim", "cowl") if q == 2 else ()); sh.merge("rglass", ("rtrim",) if q == 2 else ()); sh.merge("body", ("prec",) + (("vent",) if q == 2 and s.novent else ()))
-        n0 = len(sh.F); sh.simplify(*((.0022, 2.6, .0015), (.007, 8, .005), (.022, 24, .018))[q]); print("  simplified", n0, len(sh.F))
+        if q: sh.merge("body", s.SEAMS); sh.merge("tail", ("tail2", "rev")); sh.merge("head", ("drl",) if q == 2 else ()); sh.merge("glass", ("glass2", "glass3") + (("trim", "post") if q == 2 else ())); sh.merge("glass", ("bg",)) if q else None; sh.merge("body", ("clad",)) if q == 2 else None; sh.merge("wglass", ("wtrim", "cowl") if q == 2 else ()); sh.merge("rglass", ("rtrim",) if q == 2 else ()); sh.merge("body", ("prec",) + (("vent",) if q == 2 and s.novent else ()))
+        n0 = len(sh.F); sh.simplify(*((.0022, 2.6, .0015), (.007, 8, .005), ((.09, 55, .08, 1.9), (.13, 62, .12, 4.5))[s.L2 > 4])[q]); print("  simplified", n0, len(sh.F))
         g = [("trim", "glass", "glass2", "glass3", "post"), ("wtrim", "wglass", "cowl"), ("rtrim", "rglass"), ("head", "drl"), ("tail", "tail2", "rev"), ("sill", "clad")] + s.flush
-        return sh.object(s.MATS, flush=g, holes=("hole",), recess=s.recess if q == 0 else {}, grooves=q == 0, well=dict(at=(s.wf, s.wr), x=s.wellx, z=s.R, lip=.03), lip=PL if s.cladding else None, paint=s.paint, creased=s.creased)
+        return sh.object(s.MATS, flush=g, holes=("hole",), recess=s.recess if q == 0 else {}, grooves=q == 0, well=dict(at=(s.wf, s.wr), x=s.wellx, z=s.R, lip=.03) if q < 2 else None, lip=PL if s.cladding else None, paint=s.paint, creased=s.creased)
     # ---- everything that is bolted on
     def parts(s):
-        b = B(38); q = L.Q; sf = s.sh.surf
+        b = B(38); q = L.Q; sf = s.sh.surf; shade(b, -s.L2, 3.7 if getattr(s, 'cutaway', 0) else s.L2, s.W2)
         for w in (s.wf, s.wr):
             for sg in (1, -1):
                 with b.at(sg * (s.track / 2), -w, s.R, ry=90 * sg, rz=0):
                     with b.at(rz=17 if w > 0 else 40): wheel(b, s.R, s.tw, s.rim, s.wstyle, s.rimc)
-        fl = s.FR(.42); plate(b, 0, -(s.sh.surf(1., 0, s.pfz, "s+")[0, 0] + .012), s.pfz, True, s.reg); plate(b, 0, -(s.sh.surf(-1., 0, s.prz, "s-")[0, 0] - .008 + (s.recess.get("prec", 0) if q == 0 and s.prec else 0)), s.prz, False, s.reg)
+        fl = s.FR(.42); plate(b, 0, -(s.sh.surf(1., 0, s.pfz, "s+")[0, 0] + .012), s.pfz, True, s.reg, white=s.regw); plate(b, 0, -(s.sh.surf(-1., 0, s.prz, "s-")[0, 0] - .008 + (s.recess.get("prec", 0) if q == 0 and s.prec else 0)), s.prz, False, s.reg, white=s.regw)
+        if q == 2:
+            for sg in (1, -1):          # one dark face stands for the wheel housing, one box for the mirror
+                for w in (s.wf, s.wr): b.add([(sg * s.wellx, -w - s.arch, .16), (sg * s.wellx, -w + s.arch, .16), (sg * s.wellx, -w + s.arch, s.R + s.arch), (sg * s.wellx, -w - s.arch, s.R + s.arch)], [(0, 1, 2, 3) if sg > 0 else (3, 2, 1, 0)], "DARK")
+                c = sf(s.mir[0], 0, s.mir[1], "x")[0]; b.box((sg * (c[1] + .01), -s.mir[0] - .07, s.mir[1]), (sg * (c[1] + .23 * min(s.mirs, 1.3)), -s.mir[0] + .05, s.mir[1] + .12 * s.mirs), s.mirm or s.paint)
         if q < 2:
             # grille bars that follow the nose
             for z, x1, h, m in s.bars if q == 0 else s.bars[::2]:
@@ -164,9 +167,9 @@ class Car:
                 with b.at(sg * (x + .125), y, z + .045 * s.mirs, sc=(sg, 1, s.mirs)):
                     n = 12 if q == 0 else 7; m = 6 if q == 0 else 3; v = []; f = []
                     for i in range(m + 1):          # housing: rounded box closing toward the front
-                        u = i / m; k = (1 - (1 - u) ** 2.4) ** .5 if i else 0; 
+                        u = i / m; k = (1 - (1 - u) ** 3.2) ** .42 if i else 0
                         for j in range(n): a = 2 * pi * j / n; ca, sa = cos(a), sin(a); e = .62; v.append((.112 * k * math.copysign(abs(ca) ** e, ca) + .012 * (1 - k), -.085 + .15 * u - .02 * ca * k * (1 - 0), .068 * k * math.copysign(abs(sa) ** e, sa) * (1 + .12 * ca)))
-                    f = [(i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n) for i in range(m) for j in range(n)]; b.add(v, f, s.mirm or s.paint); o = m * n; b.add([(p[0] * .93 + .0, p[1] - .004, p[2] * .9) for p in v[o:]], [tuple(range(n))], CG); b.add(v[o:] + [(p[0] * .93, p[1] - .004, p[2] * .9) for p in v[o:]], [(j, n + j, n + (j + 1) % n, (j + 1) % n) for j in range(n)], TRM)
+                    f = [(i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n) for i in range(m) for j in range(n)]; lo = [q for i, q in enumerate(f) if v[q[0]][2] + v[q[3]][2] < -.045]; b.add(v, [q for q in f if q not in lo], s.mirm or s.paint); b.add(v, lo, TRM); o = m * n; b.add([(p[0] * .93 + .0, p[1] - .004, p[2] * .9) for p in v[o:]], [tuple(range(n))], CG); b.add(v[o:] + [(p[0] * .93, p[1] - .004, p[2] * .9) for p in v[o:]], [(j, n + j, n + (j + 1) % n, (j + 1) % n) for j in range(n)], TRM)
                     b.box((-.16, -.02, -.075), (-.02, .035, -.045), TRM, .008)
             # door pulls
             for S0, Z0 in s.handles if q == 0 else ():
@@ -174,19 +177,15 @@ class Car:
                     p = sf([S0 - .1, S0 - .07, S0 + .07, S0 + .1], 0, [Z0 + .004, Z0, Z0, Z0 - .004], "x"); b.tube([(sg * (c[1] + e), -c[0], c[2]) for c, e in zip(p, (-.004, .03, .03, -.004))], 0, 4, s.pull or s.paint, flat=(.014, .026), tol=0); uw = ((-.055, -.018), (.055, -.018), (.055, .02), (-.055, .02)); c = sf([S0 + u for u, w in uw], 0, [Z0 + w for u, w in uw], "x")
                     b.add([(sg * (k[1] + .0045), -k[0], k[2]) for k in c], [(0, 1, 2, 3)[::-1] if sg > 0 else (0, 1, 2, 3)], ("SASH", (40, 40, 42)))
         if q == 0:
+            for poly, lab in s.intakes:      # fog lamps in the corners of the bumper, lens and bezel following its curve
+                if lab != "vent" or min(p[0] for p in poly) < .6: continue
+                X, Zc = (sum(p[i] for p in poly) / len(poly) for i in (0, 1)); r = .42 * min(max(p[0] for p in poly) - min(p[0] for p in poly), max(p[1] for p in poly) - min(p[1] for p in poly)); A = [2 * pi * i / 18 for i in range(18)]
+                def disc(k, d): c = sf(1.2, [X + r * k * cos(a) for a in A], [Zc + r * k * 1.15 * sin(a) for a in A], "s+"); return [(X + r * k * cos(a), -(p[0] - d), Zc + r * k * 1.15 * sin(a)) for a, p in zip(A, c)]
+                for sg in (1, -1):
+                    f = lambda P: [(sg * x, y, z) for x, y, z in P]; o = 1 if sg > 0 else -1; b.add(f(disc(.74, .006)), [tuple(range(18))[::o]], "HEAD"); b.add(f(disc(.74, .006) + disc(1., .002)), [(j, 18 + j, 18 + (j + 1) % 18, (j + 1) % 18)[::o] for j in range(18)], "CHROME")
             for sg, x0 in ((1, .52), (1, -.12)):     # wipers lying on the glass
                 xs = np.linspace(x0, x0 - .56, 6); p = [sf(s.wip + .22 * x * x * -1 - .02 * i, abs(x), .7, "z")[0] for i, x in enumerate(xs)]; b.tube([(x, -c[0], c[2] + .014) for x, c in zip(xs, p)], .007, 4, TRM, tol=0)
             c = sf(s.fin, 0, .8, "z")[0]; b.add([(-.02, -s.fin - .07, c[2] - .002), (.02, -s.fin - .07, c[2] - .002), (.026, -s.fin + .08, c[2] - .004), (-.026, -s.fin + .08, c[2] - .004), (0, -s.fin + .09, c[2] + .055), (0, -s.fin + .055, c[2] + .06)], [(1, 0, 5), (2, 1, 5), (2, 5, 4), (0, 3, 5), (3, 4, 5), (3, 2, 4)], s.paint) if s.fin is not None else None
-            seats(b, s.seats); b.box((-.68, -s.dash, .55), (.68, -s.dash + .3, .92), ("SASH", (30, 30, 32)))
-            with b.at(.36, -s.dash + .42, .86, rx=-68): b.lathe([(.17 + .014 * cos(t), .014 * sin(t)) for t in [2 * pi * i / 5 for i in range(6)]], 14, TRM, exact=True, tol=0); b.box((-.16, -.02, -.01), (.16, .02, .01), TRM)
-            b.box((-.7, -s.wf + .5, .24), (.7, -s.wr - .3, .3), ("SASH", (28, 28, 30)))
-            for x, z in s.eyes:         # projector lenses set into the dark lamp glass
-                for sg in (1, -1):
-                    c = sf(1.2, x, z, "s+"); n = s.sh.normal(c)[0]; c = c[0]; d = Vector((sg * n[1], -n[0], n[2])); r = d.to_track_quat("Z", "X").to_matrix().to_4x4(); o = b.T; b.T = Matrix.Translation((sg * c[1], -c[0], c[2])) @ r; b.lathe([(s.eyer * 1.25, .001), (s.eyer * 1.2, .004), (s.eyer * .98, .003)], 14, "CHROME", tol=0); b.lathe([(s.eyer, .003), (s.eyer * .6, .0065), (0, .008)], 12, "HEAD", tol=0); b.T = o
-        elif s.eyes:                # lit lenses for the far levels, so headlights do not vanish at night
-            for sg in (1, -1):
-                x0, x1 = s.eyes[0][0] - s.eyer * 1.3, s.eyes[-1][0] + s.eyer * 1.3; zz = (s.eyes[0][1] - s.eyer, s.eyes[-1][1] - s.eyer, s.eyes[-1][1] + s.eyer, s.eyes[0][1] + s.eyer); p = np.concatenate([sf(1.2, x, z, "s+") for x, z in zip((x0, x1, x1, x0), zz)])
-                b.add([(sg * c[1], -c[0] - .012, c[2]) for c in p], [(0, 1, 2, 3) if sg > 0 else (3, 2, 1, 0)], "HEAD")
         if s.extra: s.extra(s, b)
         return b
     def __call__(s): return [s.shell(), s.parts()]
@@ -197,7 +196,7 @@ def rails(s, b):
         for sg in (1, -1): p = s.sh.surf(np.linspace(*s.railx, 7), s.raily, .9, "z"); b.tube([(sg * c[1], -c[0], c[2] + e) for c, e in zip(p, (-.01, .032, .038, .038, .038, .032, -.01))], .014, 6, s.railm, tol=0)
 
 COMMON = dict(flush=[], novent=True, taper_r=.09, taper_f=.04, hbow=.10, hcrown=.055, hcrease=.007, wbow=.2, rbow=.15, gcrown=.11, tilt=-.012, pinch=.03, crease=.008, crz=.80, crt=-.028, scallop=.02, flare=.014, kh=.06, kg=.085, kf=.09, kr=.08, fsweep=.36, fpow=3.4, rsweep=.27, rpow=3.6, ztc=.30, wellx=.56, cladding=False, wstyle=0,
-    rimc=("ALU", (222, 224, 228)), rail=.062, rwside=.075, qpost=True, hatch=False, prec=None, recess=dict(grille=.03, vent=.012, prec=.02), pull=None, paint=CP, dltop=None, rwpoly=None, rhz=None, extra=None, reg="KRW 4817", eyer=.022, mirs=1, mirm=None, cowlx=.70, tailres=.15, apron=.03,  sill=.075, fin=-1.02)
+    rimc=("SASH", (222, 224, 228)), rail=.062, rwside=.075, qpost=True, hatch=False, prec=None, recess=dict(grille=.03, vent=.012, prec=.02), pull=None, paint=CP, dltop=None, rwpoly=None, rhz=None, extra=None, reg="KRW 4817", regw=False, archp=2., cladw=.055, band=False, cutaway=False, eyer=.022, mirs=1, mirm=None, cowlx=.70, tailres=.15, apron=.03,  sill=.075, fin=-1.02)
 SEDAN = dict(COMMON, L2=2.44, W2=.92, R=.335, arch=.378, wf=1.485, wr=-1.34, track=1.6, tw=.215, rim=.232, belt=.96,
     hood=[(2.62, .56), (2.46, .66), (2.32, .735), (2.1, .80), (1.8, .862), (1.5, .905), (1.2, .94), (.9, .955), (0, .96), (-1.2, .99), (-1.65, 1.045), (-2.0, 1.068), (-2.28, 1.07), (-2.4, 1.075), (-2.6, 1.02)],
     green=[(1.45, .72), (1.25, .865), (1.05, .985), (.8, 1.13), (.55, 1.262), (.35, 1.352), (.15, 1.413), (-.15, 1.443), (-.5, 1.438), (-.85, 1.4), (-1.15, 1.322), (-1.45, 1.205), (-1.7, 1.095), (-1.9, 1.0), (-2.1, .89)],
@@ -209,44 +208,76 @@ SEDAN = dict(COMMON, L2=2.44, W2=.92, R=.335, arch=.378, wf=1.485, wr=-1.34, tra
     intakes=[([(-.1, .27), (.50, .27), (.60, .38), (.52, .505), (-.1, .52)], "grille"), ([(-.1, .60), (.40, .60), (.39, .638), (-.1, .65)], "vent"), ([(.755, .30), (.80, .33), (.815, .47), (.785, .475)], "vent")],
     bars=[(.31, .53, .012, TRM), (.355, .56, .012, TRM), (.40, .57, .012, TRM), (.445, .55, .012, TRM), (.488, .52, .012, TRM), (.625, .39, .010, "CHROME")],
     tail=[(.40, .80), (.95, .765), (.95, .915), (.66, .925), (.42, .885)], tails=2.03, reverse=(.60, .812), prec=[(-.1, .625), (.27, .625), (.26, .775), (-.1, .775)],
-    pfz=.40, prz=.70, mir=(.80, 1.0), handles=[(-.10, .845), (-1.02, .862)], wip=1.03, seats=[(-.02, (-.37, .37)), (.88, (-.4, 0, .4))], dash=.92,
+    pfz=.40, prz=.70, mir=(.80, 1.0), handles=[(-.10, .845), (-1.02, .862)], wip=1.03,
     grid=([-2.6, -2.45, -2.34, -2.2, -2.04, -1.88, -1.72, -1.55, -1.38, -1.2, -1.02, -.84, -.62, -.36, -.1, .14, .32, .46, .62, .8, .96, 1.08, 1.2, 1.36, 1.55, 1.74, 1.92, 2.06, 2.18, 2.28, 2.36, 2.46, 2.6], [0, .2, .4, .6, .8, 1.1], [0, lambda s: .27, lambda s: .40, lambda s: .54, lambda s: .68, lambda s: .80 - .028 * s, lambda s: .86 - .02 * s, lambda s: .92 - .012 * s, lambda s: .975 - .01 * s, .25, .55, 1.0]))
 sedan = Car(**SEDAN)
 
-SUV = dict(SEDAN, L2=2.32, W2=.935, R=.365, arch=.412, wf=1.40, wr=-1.31, track=1.61, tw=.235, rim=.245, belt=1.08, cladding=True, hatch=True, crz=.93, sill=.10, apron=.10, scallop=.016, kg=.10, kr=.10, rsweep=.24, gcrown=.09, taper_r=.07, crease=.009, wellx=.58,
-    hood=[(2.5, .72), (2.36, .86), (2.22, .935), (2.0, .985), (1.7, 1.03), (1.4, 1.06), (1.1, 1.08), (.8, 1.09), (0, 1.09), (-1.2, 1.1), (-2.4, 1.1)],
-    green=[(1.5, .72), (1.25, .93), (1.0, 1.11), (.75, 1.29), (.5, 1.45), (.3, 1.55), (.1, 1.615), (-.2, 1.665), (-.6, 1.69), (-1.0, 1.688), (-1.4, 1.668), (-1.8, 1.635), (-2.05, 1.602), (-2.4, 1.54)],
-    side=[(.18, .82), (.25, .862), (.34, .898), (.46, .915), (.62, .928), (.78, .932), (.9, .922), (1.0, .90), (1.06, .876), (1.1, .85), (1.2, .812), (1.35, .752), (1.5, .685), (1.65, .60)],
-    front=[(.15, 2.08), (.25, 2.20), (.36, 2.28), (.5, 2.315), (.65, 2.32), (.78, 2.30), (.88, 2.25), (.98, 2.15), (1.1, 1.95)],
-    rear=[(.15, 2.05), (.28, 2.2), (.42, 2.30), (.55, 2.325), (.68, 2.32), (.8, 2.285), (.95, 2.27), (1.08, 2.255), (1.2, 2.215), (1.35, 2.15), (1.5, 2.075), (1.62, 2.005), (1.75, 1.92)], under=[(-2.4, .33), (-2.0, .25), (-1, .22), (1, .22), (2.0, .22), (2.4, .27)],
-    beltline=[(1.1, 1.065), (0, 1.085), (-.8, 1.105), (-1.5, 1.135), (-1.9, 1.17)], cpillar=[(1.0, -1.93), (1.14, -1.92), (1.28, -1.87), (1.42, -1.76), (1.56, -1.58)], dlof=.80, header=.22, rhz=1.52, rwz=1.17, rwside=.10, bootf=-1.93, bootx=.78, bootz=.60,
-    bonnet=[(2.3, .62), (2.0, .70), (1.6, .76), (1.1, .79)], hoodf=2.2, cowl=1.0, reardoor=[(.28, -.86), (.55, -.90), (.75, -1.0), (.95, -1.15), (1.1, -1.22), (1.25, -1.2), (1.4, -1.1), (1.55, -.95)], doorf=.90, bpost=-.22, fbz=.68, fbs=1.86, rbz=.63,
-    head=[(.47, .77), (.66, .755), (.97, .785), (.97, .87), (.74, .855), (.49, .805)], heads=1.88, drl=[(.4, .79), (.49, .782), (.66, .767), (.97, .797)], eyes=[(.62, .807), (.71, .815)], eyer=.024,
-    intakes=[([(-.1, .59), (.35, .59), (.42, .67), (.42, .80), (-.1, .81)], "grille"), ([(-.1, .30), (.56, .30), (.63, .37), (.59, .455), (-.1, .465)], "grille"), ([(.76, .36), (.805, .39), (.82, .55), (.79, .56)], "vent")],
-    bars=[(.625, .37, .014, TRM), (.665, .40, .014, TRM), (.705, .41, .014, TRM), (.745, .41, .014, TRM), (.782, .41, .010, "CHROME"), (.35, .58, .014, TRM), (.41, .59, .014, TRM)],
-    tail=[(.44, .945), (.70, .93), (.97, .90), (.97, 1.05), (.74, 1.065), (.46, 1.01)], tails=1.93, reverse=(.62, .965), prec=[(-.1, .705), (.26, .705), (.25, .865), (-.1, .865)], pfz=.525, prz=.785, mir=(.70, 1.12), handles=[(-.06, .965), (-.96, .985)], wip=.93, fin=-1.35, railx=(.05, -1.82), raily=.60, railm=("ALU", (150, 152, 156)), extra=rails, reg="LCB 7306", dash=.8,
-    seats=[(-.05, (-.38, .38)), (.85, (-.4, 0, .4))],
-    grid=([-2.5, -2.33, -2.2, -2.06, -1.9, -1.74, -1.56, -1.38, -1.2, -1.02, -.82, -.6, -.35, -.1, .12, .3, .45, .62, .8, .95, 1.08, 1.2, 1.34, 1.52, 1.7, 1.86, 1.98, 2.08, 2.17, 2.25, 2.35, 2.5], [0, .2, .4, .6, .8, 1.13], [0, lambda s: .32, lambda s: .46, lambda s: .62, lambda s: .78, lambda s: .93 - .028 * s, lambda s: .99 - .015 * s, lambda s: 1.04 - .01 * s, lambda s: 1.09 - .01 * s, .22, .45, .7, 1.0]))
+SUV = dict(SEDAN, L2=2.30, W2=.925, R=.362, arch=.405, archp=2.35, wf=1.385, wr=-1.305, track=1.60, tw=.23, rim=.258, belt=1.10, cladding=True, hatch=True, crz=.95, sill=.12, apron=.12, scallop=.026, kg=.085, kh=.07, kr=.085, kf=.10, fsweep=.30, rsweep=.17, rpow=4.2, gcrown=.075, taper_r=.055, crease=.013, hcrease=.012, wellx=.58,
+    hood=[(2.5, .82), (2.36, .945), (2.2, 1.0), (2.0, 1.03), (1.7, 1.057), (1.4, 1.08), (1.1, 1.10), (.8, 1.11), (0, 1.11), (-1.2, 1.12), (-2.4, 1.12)],
+    green=[(1.5, .80), (1.3, .955), (1.1, 1.095), (.85, 1.27), (.62, 1.425), (.42, 1.54), (.22, 1.612), (0, 1.65), (-.4, 1.678), (-.9, 1.682), (-1.4, 1.668), (-1.8, 1.644), (-2.05, 1.622), (-2.4, 1.585)],
+    side=[(.18, .835), (.25, .872), (.34, .903), (.46, .914), (.62, .920), (.78, .925), (.92, .921), (1.02, .903), (1.08, .878), (1.13, .850), (1.22, .815), (1.35, .765), (1.5, .705), (1.65, .632)],
+    front=[(.15, 2.09), (.25, 2.20), (.36, 2.265), (.5, 2.295), (.65, 2.30), (.80, 2.29), (.92, 2.255), (1.0, 2.19), (1.1, 2.02)],
+    rear=[(.15, 2.06), (.28, 2.19), (.42, 2.28), (.55, 2.30), (.68, 2.295), (.8, 2.27), (.95, 2.262), (1.08, 2.25), (1.2, 2.215), (1.35, 2.165), (1.5, 2.105), (1.62, 2.05), (1.75, 1.98)], under=[(-2.4, .35), (-2.0, .26), (-1, .23), (1, .23), (2.0, .23), (2.4, .29)],
+    beltline=[(1.1, 1.085), (0, 1.105), (-.8, 1.12), (-1.5, 1.14), (-2.0, 1.165)], cpillar=[(1.0, -2.0), (1.14, -1.99), (1.28, -1.93), (1.42, -1.80), (1.56, -1.60)], dlof=.84, header=.17, rhz=1.52, rwz=1.18, rwside=.12, bootf=-1.96, bootx=.79, bootz=.62,
+    bonnet=[(2.3, .66), (2.0, .73), (1.6, .775), (1.1, .80)], hoodf=2.2, cowl=1.05, reardoor=[(.28, -.86), (.55, -.90), (.75, -.99), (.95, -1.13), (1.1, -1.20), (1.25, -1.2), (1.4, -1.14), (1.55, -1.02)], doorf=.90, bpost=-.20, fbz=.70, fbs=1.84, rbz=.64,
+    head=[(.50, .845), (.70, .812), (.99, .835), (.99, .945), (.76, .94), (.53, .905)], heads=1.80, drl=[(.4, .872), (.50, .863), (.70, .830), (.99, .853)], eyes=[(.635, .880), (.755, .884)], eyer=.03,
+    intakes=[([(-.1, .575), (.36, .575), (.47, .67), (.455, .845), (-.1, .875)], "grille"), ([(-.1, .30), (.60, .30), (.68, .37), (.62, .45), (-.1, .46)], "grille"), ([(.74, .50), (.82, .52), (.83, .63), (.76, .64)], "vent")],
+    bars=[(.605, .36, .009, TRM), (.635, .39, .009, TRM), (.665, .43, .009, TRM), (.695, .43, .009, TRM), (.725, .43, .009, TRM), (.755, .43, .009, TRM), (.785, .43, .009, TRM), (.815, .42, .009, TRM), (.852, .43, .014, "CHROME"), (.34, .62, .012, TRM), (.38, .64, .012, TRM), (.42, .62, .012, TRM)],
+    tail=[(.50, .985), (.72, .965), (.99, .915), (.99, 1.085), (.80, 1.10), (.52, 1.055)], tails=1.90, reverse=(.66, 1.0), prec=[(-.1, .735), (.27, .735), (.26, .895), (-.1, .895)], pfz=.50, prz=.815, mir=(.74, 1.135), handles=[(-.05, .985), (-.96, 1.0)], wip=.99, fin=-1.35, railx=(.0, -1.85), raily=.60, railm=("ALU", (150, 152, 156)), extra=rails, reg="LCB 7306",
+    grid=([-2.5, -2.33, -2.2, -2.06, -1.9, -1.74, -1.56, -1.38, -1.2, -1.02, -.82, -.6, -.35, -.1, .12, .3, .45, .62, .8, .95, 1.08, 1.2, 1.34, 1.52, 1.7, 1.86, 1.98, 2.08, 2.17, 2.25, 2.35, 2.5], [0, .2, .4, .6, .8, 1.13], [0, lambda s: .32, lambda s: .46, lambda s: .62, lambda s: .78, lambda s: .95 - .028 * s, lambda s: 1.01 - .015 * s, lambda s: 1.06 - .01 * s, lambda s: 1.11 - .01 * s, .22, .45, .7, 1.0]))
 suv = Car(**SUV)
 
 def cab(s, b):
-    rails(s, b); y = .12; z = s.sh.surf(-.12, 0, 1., "z")[0, 2]; q = L.Q; Y = ("SIGN", (250, 196, 40)); K = ("SASH", (22, 22, 24)); 
-    b.box((-.46, y - .05, z - .012), (.46, y + .05, z + .022), K, .008 if q == 0 else 0)        # roof light: lit box between two amber off-duty ends
-    b.box((-.27, y - .06, z + .022), (.27, y + .06, z + .172), ("SIGN", (250, 236, 196)), .018 if q == 0 else 0)
-    for sg in (1, -1): b.box((sg * .36 - .085, y - .055, z + .022), (sg * .36 + .085, y + .055, z + .12), Y, .014 if q == 0 else 0)
+    """what makes it a New York cab: roof light with the medallion number, the T in a disc, NYC TAXI, fare notes, medallion on the bonnet, an advertising box"""
+    y = -.02; z = s.sh.surf(.02, 0, 1., "z")[0, 2]; q = L.Q; K = ("SASH", (22, 22, 24)); W = ("SIGN", (238, 238, 234))
+    b.box((-.30, y - .05, z - .012), (.30, y + .05, z + .020), K, .008 if q == 0 else 0)
+    b.box((-.255, y - .06, z + .020), (.255, y + .06, z + .150), ("SIGN", (250, 238, 204)), .018 if q == 0 else 0)
     if q == 0:
         for r in (0, 180):
-            with b.at(0, y, z + .098, rz=r):
-                with b.at(0, -.0605, 0, rx=90): b.text("7K42", .125, K, bold=True, z=.0012, sx=.95)
-    if q < 2:         # door lettering, laid on the skin
+            with b.at(0, y, z + .088, rz=r):
+                with b.at(0, -.0605, 0, rx=90): b.text("7K42", .115, K, bold=True, z=.0012, sx=.95)
+    b.box((-.24, .42, z + .02), (.24, 1.62, z + .40), K, .02 if q == 0 else 0)          # two-sided advertising box on its feet
+    for sg in (1, -1):
+        if q < 2: b.box((sg * .2 - .02, .5, z - .03), (sg * .2 + .02, .56, z + .03), K); b.box((sg * .2 - .02, 1.46, z - .04), (sg * .2 + .02, 1.52, z + .03), K)
+        with b.at(sg * .2405, 1.02, z + .21, rz=90 * sg, rx=0):
+            with b.at(rx=90): b.add([(-.56, -.15, 0), (.56, -.15, 0), (.56, .15, 0), (-.56, .15, 0)], [(0, 1, 2, 3)], ("SIGN", (226, 232, 238)))
+            if q == 0:
+                with b.at(rx=90): b.add([(-.56, -.15, .001), (-.10, -.15, .001), (.02, .15, .001), (-.56, .15, .001)], [(0, 1, 2, 3)], ("SIGN", (28, 92, 150)));
+                with b.at(.30, .0, 0, rx=90): b.text("museums", .10, ("SIGN", (28, 60, 110)), bold=True, z=.0015)
+                with b.at(-.30, .0, 0, rx=90): b.text("OPEN", .13, W, bold=True, z=.002)
+    if q < 2:
+        def skin(u, w): c = s.sh.surf(u, 0, w, "x")[0]; n = s.sh.normal(np.array([[u, c[1], w]]))[0]; return c, 90 - math.degrees(math.asin(n[2]))
         for sg in (1, -1):
-            c = s.sh.surf(.33, 0, .80, "x")[0]; n = s.sh.normal(np.array([[.33, c[1], .80]]))[0]
-            with b.at(sg * (c[1] + .003), -.33, .80, rz=90 * sg):
-                with b.at(rx=90 - math.degrees(math.asin(n[2]))):
-                    if q == 0: b.text("TAXI", .20, K, bold=True, z=.001)
-                    else: b.add([(-.24, -.07, .002), (.24, -.07, .002), (.24, .07, .002), (-.24, .07, .002)], [(0, 1, 2, 3)], ("SASH", (90, 72, 24)))
-YEL = (CP, (248, 178, 8))
-taxi = Car(**dict(SUV, paint=YEL, extra=cab, reg="T684217C", wstyle=3, rimc=("ALU", (176, 178, 182)), railm=TRM, fin=-1.5))
+            c, t = skin(.44, .80)
+            with b.at(sg * (c[1] + .003), -.44, .80, rz=90 * sg):
+                with b.at(rx=t):
+                    b.face([(.115 * cos(a), .115 * sin(a)) for a in [2 * pi * i / (24 if q == 0 else 10) for i in range(24 if q == 0 else 10)]], K, .001)
+                    if q == 0: b.text("T", .17, (CP, (250, 176, 6)), bold=True, z=.0022)
+            if q == 0:
+                c, t = skin(.12, .80)
+                with b.at(sg * (c[1] + .003), -.12 , .80, rz=90 * sg):
+                    with b.at(rx=t): b.text("NYC", .115, K, bold=True, z=.0015, sx=.9)
+                c, t = skin(-.62, .84)
+                with b.at(sg * (c[1] + .003), .62, .84, rz=90 * sg):
+                    with b.at(rx=t): b.text("7K42", .10, K, bold=True, z=.0015); [b.add([(-.13, -.07 - .022 * i, .001), (.13 - .05 * (i % 2), -.07 - .022 * i, .001), (.13 - .05 * (i % 2), -.062 - .022 * i, .001), (-.13, -.062 - .022 * i, .001)], [(0, 1, 2, 3)], K) for i in range(4)]
+TAXI = dict(SUV, extra=cab, reg="T684217C", regw=True, wstyle=0, rimc=("SASH", (176, 178, 182)), fin=None, archp=3.4, cladw=.075, arch=.40, sill=.24, mirm=TRM, apron=.13, crease=.017, scallop=.036, fbz=.60, kg=.075,
+    hood=[(2.5, .86), (2.36, .985), (2.2, 1.035), (2.0, 1.058), (1.7, 1.078), (1.4, 1.095), (1.1, 1.11), (.8, 1.12), (0, 1.12), (-1.2, 1.13), (-2.4, 1.13)],
+    head=[(.52, .885), (.72, .855), (.99, .865), (.99, .965), (.76, .965), (.54, .94)], drl=[(.4, .915), (.52, .905), (.72, .874), (.99, .884)], eyes=[(.66, .91), (.77, .913)],
+    intakes=[([(-.1, .74), (.50, .74), (.50, .90), (-.1, .925)], "grille"), ([(-.1, .33), (.62, .33), (.54, .62), (-.1, .64)], "grille"), ([(.76, .47), (.84, .49), (.84, .66), (.78, .67)], "vent")],
+    bars=[(.775, .47, .012, TRM), (.81, .47, .012, TRM), (.845, .47, .012, TRM), (.88, .47, .012, TRM), (.375, .59, .012, TRM), (.42, .58, .012, TRM), (.465, .57, .012, TRM), (.51, .56, .012, TRM), (.555, .55, .012, TRM), (.60, .53, .012, TRM)], pfz=.69)
+taxi = Car(**TAXI)
+
+SUVL = dict(SUV, L2=2.66, W2=1.015, R=.41, arch=.458, archp=2.7, cladding=False, wf=1.60, wr=-1.48, track=1.72, tw=.27, rim=.29, wstyle=2, belt=1.26, crz=1.08, sill=.10, apron=.10, scallop=.018, crease=.012, kg=.08, kh=.075, kf=.09, kr=.07, fsweep=.22, fpow=3.6, rsweep=.10, rpow=4.5, gcrown=.06, taper_r=.03, taper_f=.03, wellx=.62, qpost=True,
+    hood=[(2.9, 1.02), (2.72, 1.12), (2.55, 1.17), (2.3, 1.20), (2.0, 1.222), (1.6, 1.245), (1.2, 1.262), (0, 1.27), (-1.5, 1.28), (-2.8, 1.28)], green=[(1.75, .92), (1.55, 1.09), (1.35, 1.245), (1.12, 1.42), (.92, 1.57), (.74, 1.69), (.55, 1.775), (.3, 1.828), (-.1, 1.858), (-.7, 1.87), (-1.4, 1.865), (-2.0, 1.85), (-2.45, 1.83), (-2.8, 1.80)],
+    side=[(.22, .93), (.3, .968), (.4, .992), (.55, 1.005), (.75, 1.012), (.95, 1.012), (1.1, 1.002), (1.2, .984), (1.27, .955), (1.33, .925), (1.45, .885), (1.6, .835), (1.75, .78), (1.9, .71)],
+    front=[(.2, 2.44), (.3, 2.55), (.42, 2.62), (.6, 2.65), (.8, 2.66), (1.0, 2.645), (1.1, 2.61), (1.18, 2.54), (1.28, 2.35)], rear=[(.2, 2.45), (.32, 2.56), (.45, 2.64), (.6, 2.66), (.8, 2.645), (1.0, 2.635), (1.2, 2.62), (1.4, 2.59), (1.6, 2.545), (1.75, 2.50), (1.9, 2.43)], under=[(-2.8, .40), (-2.3, .29), (-1, .26), (1, .26), (2.2, .26), (2.8, .33)],
+    beltline=[(1.3, 1.245), (0, 1.262), (-1.5, 1.275), (-2.4, 1.285)], cpillar=[(1.1, -2.36), (1.3, -2.35), (1.5, -2.29), (1.7, -2.18)], dlof=1.08, header=.42, rhz=1.72, rwz=1.33, rwside=.12, bootf=-2.4, bootx=.86, bootz=.66, bonnet=[(2.7, .74), (2.3, .80), (1.8, .86), (1.3, .88)], hoodf=2.54, cowl=1.30, cowlx=.90,
+    reardoor=[(.3, -.88), (.6, -.93), (.85, -1.02), (1.05, -1.15), (1.25, -1.22), (1.45, -1.22), (1.7, -1.18)], doorf=1.14, bpost=-.02, fbz=.72, fbs=2.2, rbz=.66,
+    head=[(.60, .90), (1.07, .90), (1.07, 1.10), (.60, 1.10)], heads=2.18, drl=[(.5, .925), (1.1, .925)], eyes=[(.70, 1.01), (.83, 1.01)], eyer=.036, intakes=[([(-.1, .70), (.54, .70), (.56, 1.09), (-.1, 1.10)], "grille"), ([(-.1, .38), (.62, .38), (.68, .45), (.62, .54), (-.1, .54)], "grille"), ([(.80, .52), (.90, .53), (.90, .66), (.80, .66)], "vent")],
+    bars=[(z, .53, .012, "CHROME" if i in (0, 5, 10) else TRM) for i, z in enumerate([.715 + .036 * i for i in range(11)])] + [(.42, .62, .012, TRM), (.46, .64, .012, TRM), (.50, .62, .012, TRM)],
+    tail=[(.86, 1.02), (1.07, 1.02), (1.07, 1.52), (.90, 1.52)], tails=2.36, reverse=(.95, 1.10), tailres=.10, prec=[(-.1, .82), (.30, .82), (.29, .98), (-.1, .98)], pfz=.61, prz=.90, mir=(.98, 1.32), mirs=1.3, handles=[(.12, 1.12), (-.93, 1.13)], wip=1.24, fin=-1.6, railx=(.25, -2.25), raily=.66, reg="JTR 5520", regw=True,
+    grid=([-2.86, -2.66, -2.5, -2.32, -2.1, -1.9, -1.7, -1.5, -1.3, -1.05, -.8, -.5, -.2, .1, .35, .55, .75, .95, 1.12, 1.28, 1.42, 1.6, 1.78, 1.96, 2.1, 2.24, 2.38, 2.5, 2.6, 2.72, 2.86], [0, .22, .44, .66, .87, 1.22], [0, lambda s: .36, lambda s: .52, lambda s: .70, lambda s: .90, lambda s: 1.08 - .02 * s, lambda s: 1.15 - .012 * s, lambda s: 1.21 - .008 * s, lambda s: 1.27 - .006 * s, .22, .45, .7, 1.0]))
+suvl = Car(**SUVL)
 
 HATCH = dict(SEDAN, L2=2.13, W2=.895, R=.325, arch=.367, wf=1.29, wr=-1.31, track=1.55, tw=.205, rim=.222, wstyle=1, belt=.965, hatch=True, kr=.09, rsweep=.26, crz=.81, crease=.007, taper_r=.10,
     hood=[(2.3, .62), (2.16, .73), (2.0, .80), (1.8, .85), (1.5, .90), (1.2, .935), (.9, .95), (0, .96), (-1.2, .98), (-2.3, .98)],
@@ -256,7 +287,7 @@ HATCH = dict(SEDAN, L2=2.13, W2=.895, R=.325, arch=.367, wf=1.29, wr=-1.31, trac
     beltline=[(1.0, .955), (0, .975), (-.8, 1.0), (-1.5, 1.045)], cpillar=[(.95, -1.42), (1.06, -1.40), (1.2, -1.33), (1.32, -1.2), (1.42, -1.0)], dlof=.80, header=.22, rhz=1.335, rwz=1.03, rwside=.10, bootf=-1.70, bootx=.70, bootz=.58, bonnet=[(2.1, .58), (1.8, .65), (1.5, .70), (1.0, .74)], hoodf=2.02, cowl=1.0,
     reardoor=[(.25, -.84), (.5, -.87), (.7, -.98), (.85, -1.10), (.98, -1.16), (1.1, -1.12), (1.25, -.97), (1.4, -.75)], doorf=.90, bpost=-.24, fbz=.60, fbs=1.70, rbz=.60, head=[(.44, .635), (.62, .62), (.93, .67), (.93, .775), (.72, .735), (.46, .675)], heads=1.66, drl=[(.40, .652), (.46, .643), (.62, .630), (.93, .682)], eyes=[(.60, .667), (.69, .685)],
     intakes=[([(-.1, .25), (.52, .25), (.60, .34), (.50, .47), (-.1, .48)], "grille"), ([(-.1, .60), (.40, .605), (.39, .65), (-.1, .655)], "vent"), ([(.735, .29), (.78, .32), (.79, .45), (.762, .455)], "vent")], bars=[(.29, .54, .012, TRM), (.335, .57, .012, TRM), (.38, .55, .012, TRM), (.425, .52, .012, TRM), (.63, .39, .010, "CHROME")],
-    tail=[(.50, .80), (.72, .775), (.93, .765), (.93, .965), (.76, .965), (.54, .90)], tails=1.70, reverse=(.66, .815), prec=[(-.1, .655), (.26, .655), (.25, .80), (-.1, .80)], pfz=.375, prz=.728, mir=(.68, 1.0), handles=[(-.09, .85), (-.95, .87)], wip=.93, fin=-1.2, reg="HNP 2958", dash=.8,
+    tail=[(.50, .80), (.72, .775), (.93, .765), (.93, .965), (.76, .965), (.54, .90)], tails=1.70, reverse=(.66, .815), prec=[(-.1, .655), (.26, .655), (.25, .80), (-.1, .80)], pfz=.375, prz=.728, mir=(.68, 1.0), handles=[(-.09, .85), (-.95, .87)], wip=.93, fin=-1.2, reg="HNP 2958",
     grid=([-2.3, -2.15, -2.02, -1.88, -1.72, -1.55, -1.37, -1.18, -1.0, -.8, -.58, -.34, -.1, .12, .3, .45, .62, .8, .95, 1.08, 1.22, 1.4, 1.58, 1.74, 1.86, 1.96, 2.05, 2.15, 2.3], [0, .2, .4, .6, .8, 1.1], SEDAN["grid"][2]))
 hatch = Car(**HATCH)
 
@@ -270,6 +301,11 @@ class Van(Car):
             sh.cut(lambda P: smax(smax(s.ZB(S(P)) + s.sill + .05 - Z(P), Z(P) - 2.20, .05), smax(S(P) - .42, -.80 - S(P), .05), .05), "slide", where=sd)
             sh.rect((lambda P: -2.44 - S(P), lambda P: S(P) + .84, lambda P: 1.135 - Z(P), lambda P: Z(P) - 1.165), "track", where=lambda c, n: sd(c, n) & (c[:, 0] < -.2))
             sh.cut(lambda P: smax(smax(X(P) - (s.half(S(P), Z(P)) - .055), s.bootz - Z(P), .05), Z(P) + .05 * X(P) ** 2 - 2.36, .05), "boot", labels=("body",), where=lambda c, n: (c[:, 0] < -2.) & (n[:, 0] < -.12))
+        up = lambda c, n: (n[:, 1] > .3) & (c[:, 2] > 1.1)
+        if s.band and Q < 2:
+            sh.cut(lambda P: smax(smax(S(P) - .40, -2.46 - S(P), .10), smax(1.27 - Z(P), Z(P) - 2.03, .10), .10), "band", labels=("body", "slide"), where=up)
+            for a, c in ((-2.43, -1.62), (-1.58, -.62), (-.58, .37)): sh.rect((lambda P: a - S(P), lambda P: S(P) - c, lambda P: 1.30 - Z(P), lambda P: Z(P) - 2.0), "bg", labels=("band",), where=up)
+        if s.cutaway: sh.cut(lambda P: Z(P) - .84, None, labels=tuple(sh.names), where=lambda c, n: c[:, 0] < .8); sh.cut(lambda P: S(P) - .44, None, labels=tuple(sh.names), where=lambda c, n: c[:, 2] > .7); c = sh.V[sh.F].mean(1); k = ~((c[:, 0] < .44) & (c[:, 2] > .84)); sh.F = sh.F[k]; sh.lab = sh.lab[k]
         return sh
 def van_extra(s, b):
     q = L.Q; K = ("SASH", (30, 30, 32))
@@ -281,12 +317,12 @@ def van_extra(s, b):
         c = s.sh.surf(-1., .09, 1.12, "s-")[0]; b.box((.05, -c[0] - .005, 1.02), (.10, -c[0] + .03, 1.22), K, .008)
         c = s.sh.surf(-1., 0, 2.40, "s-")[0]; b.box((-.16, -c[0] - .03, 2.385), (.16, -c[0] + .008, 2.42), "TAIL")
         c = s.sh.surf(-1., 0, .40, "s-")[0]; b.box((-.72, -c[0] - .06, .43), (.72, -c[0] + .11, .475), K, .012)     # step bumper
-VAN = dict(SEDAN, L2=2.68, W2=1.0, R=.345, arch=.405, wf=1.78, wr=-1.52, track=1.72, tw=.225, rim=.215, wstyle=3, rimc=("ALU", (150, 152, 156)), belt=1.24, hatch=True, qpost=False, crz=1.06, crt=0., crease=.004, hcrease=.006, scallop=.012, flare=.012, taper_r=0., taper_f=.05, tilt=0., pinch=.035, kh=.07, kg=.13, kf=.11, kr=.07, fsweep=.34, fpow=3., rsweep=.05, rpow=4., gcrown=.05, wbow=.16, rbow=0., sill=.12, apron=.12, wellx=.62,
+VAN = dict(SEDAN, L2=2.68, W2=1.0, R=.345, arch=.405, wf=1.78, wr=-1.52, track=1.72, tw=.225, rim=.215, wstyle=3, rimc=("SASH", (150, 152, 156)), belt=1.24, hatch=True, qpost=False, crz=1.06, crt=0., crease=.004, hcrease=.006, scallop=.012, flare=.012, taper_r=0., taper_f=.05, tilt=0., pinch=.035, kh=.07, kg=.13, kf=.11, kr=.07, fsweep=.34, fpow=3., rsweep=.05, rpow=4., gcrown=.05, wbow=.16, rbow=0., sill=.12, apron=.12, wellx=.62,
     hood=[(2.85, .85), (2.7, .99), (2.55, 1.07), (2.35, 1.13), (2.1, 1.19), (1.85, 1.24), (1.6, 1.28), (0, 1.3), (-2.9, 1.3)], green=[(2.35, .92), (2.1, 1.17), (1.85, 1.42), (1.6, 1.67), (1.4, 1.865), (1.2, 2.05), (1.0, 2.20), (.75, 2.34), (.4, 2.44), (0, 2.485), (-1, 2.51), (-2, 2.50), (-2.8, 2.47)],
     side=[(.2, .90), (.3, .955), (.42, .982), (.7, .998), (1.0, .998), (1.3, .985), (1.6, .965), (2.0, .935), (2.3, .91), (2.6, .885)], front=[(.2, 2.42), (.3, 2.55), (.42, 2.65), (.6, 2.68), (.8, 2.67), (.95, 2.63), (1.05, 2.56), (1.15, 2.42)], rear=[(.2, 2.5), (.35, 2.62), (.5, 2.665), (.8, 2.66), (1.5, 2.63), (2.2, 2.59), (2.6, 2.56)], under=[(-2.8, .36), (-2.2, .28), (-1, .25), (1, .25), (2.3, .24), (2.8, .27)],
     beltline=[(2.2, 1.15), (1.5, 1.21), (.6, 1.23)], cpillar=[(1.0, .62), (2.2, .62)], dlof=1.74, dltop=1.94, rail=.115, cowlx=.86, header=1.04, rwpoly=[(.13, 1.36), (.66, 1.36), (.63, 1.98), (.13, 1.98)], rwz=1.3, rhz=2., bootf=-2.2, bootz=.58, bonnet=[(2.6, .66), (2.2, .74), (1.8, .82)], hoodf=2.52, cowl=1.86, fbz=.70, fbs=2.12, rbz=.58,
     head=[(.60, .80), (.74, .79), (1.03, .85), (1.03, 1.06), (.86, 1.02), (.64, .90)], heads=2.18, drl=[(.55, .835), (.64, .825), (.74, .815), (1.03, .872)], eyes=[(.72, .875), (.82, .915)], eyer=.032, intakes=[([(-.1, .60), (.50, .60), (.55, .70), (.50, .87), (-.1, .90)], "grille"), ([(-.1, .33), (.60, .33), (.64, .40), (.60, .46), (-.1, .46)], "grille")],
-    bars=[(.65, .51, .02, PL), (.71, .53, .02, PL), (.77, .52, .02, PL), (.83, .50, .02, PL), (.40, .60, .02, PL)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)], tails=2.56, reverse=(.99, 1.06), tailres=.075, prec=None, pfz=.53, prz=.80, mir=(1.60, 1.30), mirs=2.1, mirm=TRM, handles=[(.68, 1.08)], wip=1.86, fin=None, extra=van_extra, reg="76403 NC", dash=1.75, seats=[(-.98, (-.45, .45))],
+    bars=[(.65, .51, .02, PL), (.71, .53, .02, PL), (.77, .52, .02, PL), (.83, .50, .02, PL), (.40, .60, .02, PL)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)], tails=2.56, reverse=(.99, 1.06), tailres=.075, prec=None, pfz=.53, prz=.80, mir=(1.60, 1.30), mirs=2.1, mirm=TRM, handles=[(.68, 1.08)], wip=1.86, fin=None, extra=van_extra, reg="76403 NC", regw=True,
     grid=([-2.85, -2.62, -2.45, -2.2, -1.95, -1.72, -1.52, -1.3, -1.05, -.7, -.3, .1, .45, .75, 1.0, 1.2, 1.4, 1.58, 1.75, 1.92, 2.08, 2.22, 2.36, 2.48, 2.58, 2.7, 2.85], [0, .22, .44, .64, .84, 1.2], [0, lambda s: .36, lambda s: .5, lambda s: .7, lambda s: .88, lambda s: 1.06, lambda s: 1.17, .12, .35, .6, .82, 1.0]))
 van = Van(**VAN)
 
@@ -308,9 +344,12 @@ class Bus(Car):
         sh.rect(box(S, 4.66, 5.42, 1.33, 2.40), "drv", where=lambda c, n: up(c, n) & (c[:, 0] > 4.3))
         ws = lambda P, m=0.: smax(sdpoly(X(P), Z(P), [(-.1, 1.16), (1.14, 1.16), (1.12, 2.86), (-.1, 2.86)], .05 - m), 5.62 + m - S(P), .04); sh.cut(ws, "wtrim", where=fr)
         if Q < 2: sh.cut(lambda P: smax(ws(P, .035), Z(P) - 2.44, .05), "wglass", ("wtrim",))
-        if Q < 2: sh.rect((lambda P: X(P) - .88, lambda P: .72 - Z(P), lambda P: Z(P) - .96), "vent", where=rr); sh.rect((lambda P: X(P) - .97, lambda P: 1.42 - Z(P), lambda P: Z(P) - 2.62), "rpanel", where=rr)
+        if Q < 2: sh.rect((lambda P: X(P) - .88, lambda P: .72 - Z(P), lambda P: Z(P) - .96), "vent", labels=("body", "aqua"), where=rr); sh.rect((lambda P: X(P) - .97, lambda P: 1.42 - Z(P), lambda P: Z(P) - 2.62), "rpanel", labels=("body", "stripe"), where=rr)
         sh.cut(lambda P: smax(sdpoly(X(P), Z(P), s.head, .02), 5.5 - S(P), .02), "head", where=fr)
-        rnd = lambda c, n: (c[:, 2] < 2) & (np.abs(n[:, 2]) < .6); sh.rect((lambda P: 1.0 - Z(P), lambda P: Z(P) - 1.27), "stripe", where=rnd); sh.rect((lambda P: .955 - Z(P), lambda P: Z(P) - .98), "stripe", where=rnd) if Q < 2 else None
+        rnd = lambda c, n: np.abs(n[:, 2]) < .8; wave = lambda P: S(P) - 1.6 - 5.2 * np.maximum(Z(P) - .55, 0) ** 1.25
+        if Q == 0: sh.refine(.30, where=lambda c, n: rnd(c, n) & (np.abs(c[:, 0] - 1.6 - 5.2 * np.maximum(c[:, 2] - .55, 0) ** 1.25) < .35) & (c[:, 2] < 1.33), it=2)
+        sh.cut(lambda P: np.maximum(-wave(P), Z(P) - 1.30), "aqua", where=lambda c, n: rnd(c, n) & (c[:, 2] < 1.5)); sh.cut(lambda P: np.maximum(-.22 - wave(P), Z(P) - 1.30), "stripe", where=lambda c, n: rnd(c, n) & (c[:, 2] < 1.5)) if Q < 2 else None
+        tail = lambda P: S(P) + 4.25 + .9 * (Z(P) - 1.0); sh.cut(lambda P: np.maximum(tail(P), 1.0 - Z(P)), "stripe", where=rnd); sh.cut(lambda P: np.maximum(S(P) + 5.6, Z(P) - 1.0), "aqua", where=rnd)
         sh.cut(lambda P: Z(P) - .50 - .10 * step(np.abs(S(P)), 5.5, 5.75), "sill")
         if Q == 0:
             for a, c in ((-5.75, -4.2), (-.9, .5), (.56, 1.96)): sh.rect(box(S, a, c, .60, .93), "flap", where=sd)
@@ -323,10 +362,10 @@ class Bus(Car):
             for (i, j), (p, q) in zip(e, e[1:] + e[:1]):
                 a, c = g[i][j], g[p][q]; r = [(sg * (a[1] + off), -a[0], a[2]), (sg * (c[1] + off), -c[0], c[2]), (sg * (c[1] - .004), -c[0], c[2]), (sg * (a[1] - .004), -a[0], a[2])]; b.add(r, [(0, 1, 2, 3)[::-1] if sg < 0 else (0, 1, 2, 3)], m)
     def parts(s):
-        b = B(38); q = L.Q; sf = s.sh.surf; K = BLK; WH = ("SASH", (226, 228, 230)); GR = ("SASH", (150, 152, 154))
+        b = B(38); q = L.Q; sf = s.sh.surf; shade(b, -6.2, 6.15, 1.28); K = BLK; WH = (CP, (10, 48, 98)); GR = ("SASH", (150, 152, 154))
         for w, dual in ((s.wf, 0), (s.wr, 1)):
             for sg in (1, -1):
-                with b.at(sg * (1.255 - s.tw / 2), -w, s.R, ry=90 * sg): wheel(b, s.R, s.tw, .292, 3, ("ALU", (205, 207, 210)), None); b.lathe([(.13, s.tw * .2), (.12, s.tw * .46), (.10, s.tw * .5), (0, s.tw * .5)], 14 if q == 0 else 7, ("SASH", (70, 72, 74)), exact=True, tol=0) if q < 2 else None
+                with b.at(sg * (1.255 - s.tw / 2), -w, s.R, ry=90 * sg): wheel(b, s.R, s.tw, .292, 3, ("SASH", (200, 202, 206)), None); b.lathe([(.13, s.tw * .2), (.12, s.tw * .46), (.10, s.tw * .5), (0, s.tw * .5)], 14 if q == 0 else 7, ("SASH", (70, 72, 74)), exact=True, tol=0) if q < 2 else None
         # roof: rear air conditioning pack, front energy pack, hatches
         for a, c, h, w in ((-5.35, -2.5, .26, .98), (-1.3, 3.1, .21, .92)): b.box((-w, -c, 2.98), (w, -a, 3.045 + h), WH, (.07, .05, 0)[q])
         if q == 0:
@@ -335,7 +374,7 @@ class Bus(Car):
             b.box((-.4, 1.65, 3.02), (.4, 2.3, 3.09), WH, .02)
         # kerb-side doors: black frames, two glazed leaves each
         for a, c in ((4.62, 5.58), (-2.42, -1.16)):
-            s.skin(b, a, c, .36, 2.52, .012, K); m = (a + c) / 2
+            s.skin(b, a, c, .36, 2.52, .012 if q < 2 else .004, K, n=(1, 3 if q < 2 else 2)); m = (a + c) / 2
             if q < 2:
                 for u, w in ((a + .06, m - .03), (m + .03, c - .06)): s.skin(b, u, w, .52, 1.28, .016, CG, n=(1, 1)); s.skin(b, u, w, 1.36, 2.42, .016, CG, n=(1, 2))
                 if q == 0:
@@ -354,6 +393,11 @@ class Bus(Car):
             c = sf(-4., 0, 2.46, "s-")[0]
             with b.at(0, -c[0] + .004, 2.44, rz=180):
                 with b.at(rx=88): b.text("M104", .17, AMB, bold=True, z=.002)
+            c = sf(-4., 0, 1.8, "s-")[0]
+            with b.at(0, -c[0] + .010, 1.86, rz=180):          # advertising panel below the sign
+                with b.at(rx=88): b.add([(-.86, -.36, 0), (.86, -.36, 0), (.86, .36, 0), (-.86, .36, 0)], [(0, 1, 2, 3)], ("SIGN", (38, 74, 148))); b.add([(-.86, -.36, .001), (-.1, -.36, .001), (.2, .36, .001), (-.86, .36, .001)], [(0, 1, 2, 3)], ("SIGN", (196, 206, 220)))
+                with b.at(-.45, 0, 0, rx=88): b.text("winter", .20, ("SIGN", (30, 44, 90)), bold=True, z=.003)
+                with b.at(.48, 0, 0, rx=88): b.text("concerts", .17, ("SIGN", (236, 238, 240)), bold=True, z=.003)
             c = sf(4., 0, .87, "s+")[0]
             with b.at(0, -c[0] - .003, .835, rx=90): b.text("4182", .10, K, bold=True, z=.001)
         elif q == 1: b.add([(-.85, -(c[0] + .008), 2.58), (.75, -(c[0] + .008), 2.58), (.75, -(c[0] + .008), 2.74), (-.85, -(c[0] + .008), 2.74)], [(0, 1, 2, 3)], ("SIGN", (120, 76, 18)))
@@ -376,23 +420,26 @@ class Bus(Car):
             for sg in (1, -1):
                 b.tube([(sg * 1.16, -5.82, 2.55), (sg * 1.30, -6.10, 2.52), (sg * 1.40, -6.16, 2.40), (sg * 1.40, -6.16, 2.24)], .017, 6 if q == 0 else 4, K); b.cbox((sg * 1.40, -6.15, 2.02), (.23, .10, .44), K, .035 if q == 0 else 0); b.box((sg * 1.40 - .095, -6.099, 1.83), (sg * 1.40 + .095, -6.095, 2.21), CG)
             b.box((-1.05, 6.03, .40), (1.05, 6.14, .60), K, .025)
-            plate(b, .45, 6.146, .50, False, "14826 MB")
+            plate(b, .45, 6.146, .50, False, white=True)
         else:                       # far level keeps its lights and sign
             for sg in (1, -1):
                 c = sf(4., .89, .78, "s+")[0]; b.box((sg * .89 - .14, -c[0] - .02, .72), (sg * .89 + .14, -c[0] + .05, .84), "HEAD"); c = sf(-4., 1.10, 1.52, "s-")[0]; b.box((sg * 1.10 - .07, -c[0] - .05, 1.34), (sg * 1.10 + .07, -c[0] + .025, 1.70), "TAIL")
             c = sf(4., .8, 2.66, "s+")[0]; b.box((-.8, -c[0] - .07, 2.58), (.8, -c[0] + .1, 2.74), ("SIGN", (120, 76, 18)))
         return b
-BUS = dict(SEDAN, L2=6.08, W2=1.285, R=.485, arch=.575, wf=3.86, wr=-3.34, tw=.29, belt=5., crease=0., hcrease=0., hbow=0., hcrown=.03, scallop=0., flare=.006, taper_r=0., taper_f=0., tilt=0., pinch=0., kh=.24, kg=.24, kf=.17, kr=.14, fsweep=.20, fpow=2.6, rsweep=.05, rpow=4., wellx=.86, ztc=.5,
+BUS = dict(SEDAN, paint=(CP, (10, 56, 112)), L2=6.08, W2=1.285, R=.485, arch=.575, wf=3.86, wr=-3.34, tw=.29, belt=5., crease=0., hcrease=0., hbow=0., hcrown=.03, scallop=0., flare=.006, taper_r=0., taper_f=0., tilt=0., pinch=0., kh=.24, kg=.24, kf=.17, kr=.14, fsweep=.20, fpow=2.6, rsweep=.05, rpow=4., wellx=.86, ztc=.5,
     hood=[(6.3, 3.02), (5, 3.05), (0, 3.06), (-5, 3.05), (-6.3, 3.03)], green=[(6.3, -3), (0, -3), (-6.3, -3)], side=[(.25, 1.25), (.42, 1.28), (.8, 1.285), (1.3, 1.284), (2.0, 1.275), (2.6, 1.257), (3.1, 1.235)], front=[(.3, 6.0), (.5, 6.07), (.8, 6.085), (1.15, 6.08), (1.8, 6.045), (2.4, 5.985), (3.05, 5.88)], rear=[(.3, 6.0), (.5, 6.06), (.8, 6.08), (1.5, 6.07), (2.5, 6.02), (3.05, 5.97)], under=[(-6.3, .40), (-5.4, .33), (0, .32), (5.4, .32), (6.3, .34)],
-    head=[(.70, .68), (1.12, .70), (1.12, .87), (.72, .86)], novent=False, mull=(2.72, 1.18, -.36, -1.90, -3.42), flush=[("trim", "g0", "g1", "g2", "g3", "g4", "g5"), ("body", "stripe")],
+    head=[(.70, .68), (1.12, .70), (1.12, .87), (.72, .86)], novent=False, mull=(2.72, 1.18, -.36, -1.90, -3.42), flush=[("trim", "g0", "g1", "g2", "g3", "g4", "g5"), ("body", "stripe", "aqua")],
     grid=([-6.3, -6.05, -5.85, -5.5, -4.95, -4.3, -3.9, -3.34, -2.78, -1.9, -.36, 1.18, 2.72, 3.3, 3.86, 4.42, 4.95, 5.4, 5.65, 5.85, 6.0, 6.3], [0, .3, .6, .85, 1.08, 1.5], [0, lambda s: .50, lambda s: .72, lambda s: 1.0, lambda s: 1.28, lambda s: 1.9, lambda s: 2.45, .35, .62, .84, 1.0]))
-Bus.MATS = dict(Car.MATS, **{f"g{i}": CG for i in range(8)}, drv=CG, stripe=BLU, rpanel=GLS)
+Bus.MATS = dict(Car.MATS, **{f"g{i}": CG for i in range(8)}, drv=CG, stripe=(CP, (226, 146, 24)), aqua=(CP, (66, 146, 164)), rpanel=GLS)
 bus = Bus(**BUS)
 
+def shuttle_extra(s, b): van_extra(s, b)
+shuttle = Van(**dict(VAN, L2=2.95, wr=-1.70, band=True, rear=[(z, q + .27) for z, q in VAN["rear"]], under=[(-3.05, .36)] + VAN["under"][1:], bootf=-2.5, tails=2.83, reg="48127 PB", rimc=("SASH", (196, 198, 202)), mirm=None, green=VAN["green"][:-1] + [(-3.05, 2.47)], hood=VAN["hood"][:-1] + [(-3.1, 1.3)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)],
+    grid=([-3.12, -2.9, -2.7, -2.42] + VAN["grid"][0][4:], *VAN["grid"][1:])))
 CV = [dict(d=(-.75, -1, .28), lens=60, r=2.6, res=(800, 480), sky=1), dict(d=(.8, 1, .3), lens=60, r=2.6, res=(800, 480), sky=1), dict(d=(1, 0, .04), lens=90, r=2.45, res=(800, 480), sky=1), dict(d=(-.2, -1, .12), lens=70, r=1.75, res=(800, 480), sky=1)]
 CD = dict(dist=(26, 75, 500), ao=1.2, views=CV); VV = [dict(v, r=v["r"] * 1.22) for v in CV]
 BV = [dict(CV[0], d=(-1, -.95, .22), r=6), dict(CV[1], d=(.6, 1, .16), r=3.4, look=(0, 5, 1.5)), dict(CV[2], d=(-1, 0, .03), r=6), dict(CV[3], r=2.6, look=(0, -6, 1.6))]
-T = dict(car_sedan=dict(fn=sedan, **CD), car_suv=dict(fn=suv, **CD), car_taxi=dict(fn=taxi, **CD), car_hatch=dict(fn=hatch, **CD), van_delivery=dict(CD, fn=van, views=VV), bus_mta=dict(CD, fn=bus, dist=(35, 110, 700), views=BV))
+T = dict(car_sedan=dict(fn=sedan, **CD), car_suv=dict(fn=suv, **CD), car_taxi=dict(fn=taxi, **CD), car_suvl=dict(fn=suvl, **CD), car_hatch=dict(fn=hatch, **CD), van_delivery=dict(CD, fn=van, views=VV), van_shuttle=dict(CD, fn=shuttle, views=VV), bus_mta=dict(CD, fn=bus, dist=(35, 110, 700), views=BV))
 if __name__ == "__main__":
     if os.environ.get("STREET_PAINT"): L.SHOW["CARPAINT"] = tuple((int(v) / 255) ** 2.2 for v in os.environ["STREET_PAINT"].split(","))
     run(T)
