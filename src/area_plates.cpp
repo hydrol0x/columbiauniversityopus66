@@ -82,7 +82,7 @@ void build(World& w) {
     w.put("txt_pulitzer", {-117.12f, -120.90f, 42.02f}, PI); w.put("txt_pulitzer", {-117.75f, -121.72f, 42.02f}, -PI / 2);
     w.put("txt_fitness", {-51.55f, 118.195f, 48.05f}, 0); w.put("txt_fit_banner", {-48.91f, 112.9f, 44.70f}, -PI / 2, 0, 0, {}, 1.12f);
     w.put("txt_stabile", {-98.89f, -143.62f, 44.37f}, PI / 2);
-    w.put("mckim_stone", {-.45f, -74.84f, w.groundZ(-.45f, -75.9f) + .0156f * 1.06f}, 0);
+    w.put("mckim_stone", {-.45f, -64.74f, w.groundZ(-.45f, -65.8f) + .0156f * 1.06f}, 0);      // in the middle square of the row nearer to Low (feb21 314 to 320)
     { const float x = -86.32f, y = -145.44f; w.put("jefferson_back", {x, y + .44f, w.groundZ(x, y)}, PI); }
 }
 static Own reg({}, build, 1);

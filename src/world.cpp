@@ -30,6 +30,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* SLAB: poured concrete underfoot */ {Mat(L_SLAB), 2.4f, 1, 0, 1, .93f, .85f, .81f, 40}, /* ASPHBLOCK: pressed asphalt blocks, 5 x 12 inches */ {M_ASPHALT, 2.6f, .95f, 0, .6f, 1.03f, .95f, .89f, 40},
     /* FOUNT: the fountains' granite, its mean brought to 1 so that the tint is the stone's colour (shaders/fountain.glsl) */ {M_PINKGRANITE, .40f, 1.05f, 0, .5f, 2.46f, 3.77f, 5.02f, 0}, /* FWATER: water in the fountains */ {M_PAINT, 1.f, -.05f, 0, 0, 1, 1, 1, 16},
     /* SUNDIAL: coloured in stone.glsl */ {M_PINKGRANITE, .85f, 1, 0, 1, 1, 1, 1, 8},
+    /* AGGREGATE: the slabs of Low Plaza, tan concrete with its gravel laid bare */ {M_SIDEWALK, 1.8f, 1, 0, 1, .684f, .617f, .507f, 40}, /* PLAZABRICK: its bricks (shaders/plaza.glsl) */ {M_HERRINGBONE, 1.5026f, 1, 0, 1, .93f, 1.12f, 1.62f, 9},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .011f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
@@ -176,17 +177,17 @@ void buildGround(World& w) {
     streetFoot(w); subwayHoles(w); if (!gHoles.empty()) for (auto& kv : w.ground) { std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) { bool done = false; for (auto& h : gHoles) { if (std::fabs(t.a.x - h.c.x) > 60 || std::fabs(t.a.y - h.c.y) > 60) continue; bool hit; auto r = cutHole(h, {t.a, t.b, t.c}, hit); if (!hit) continue; for (auto& p : r) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-4f) o.push_back(s); } done = true; break; } if (!done) o.push_back(t); } kv.second.swap(o); }
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_MULCH}, {"gravel", M_GRAVEL},
-        {"concrete", M_SLAB}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"flagstone", M_ASPHALT}, {"panel", M_SLAB}, {"plaza", M_ASPHBLOCK}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_SLAB}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}, {"courtbrick", M_BRICK_HALL}, {"palestone", M_JURA}, {"deckbrick", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}, {"leafbed", M_LEAFBED}, {"litter", M_LITTER}};
+        {"concrete", M_SLAB}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"flagstone", M_ASPHALT}, {"panel", M_SLAB}, {"plaza", M_ASPHBLOCK}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_SLAB}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}, {"courtbrick", M_BRICK_HALL}, {"palestone", M_JURA}, {"deckbrick", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}, {"aggregate", M_AGGREGATE}, {"plazabrick", M_PLAZABRICK}, {"plazaflag", M_PINKGRANITE}, {"leafbed", M_LEAFBED}, {"litter", M_LITTER}};
     struct Edge { int n = 0; Mat me{}, mf{}; std::pair<vec3, vec3> e, f; }; std::unordered_map<uint64_t, Edge> edge;
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0) continue;      // drawn by area_riverside.cpp
         auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_SLAB : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{242, 246, 246} : kv.first == "plaza" ? Tint{} : kv.first == "flagstone" ? Tint{76, 92, 108} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
-        std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; if (kv.first == "ivy") b.tint = {146, 142, 146}; const Tint t0 = b.tint; bool med = kv.first == "median";
+        std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; if (kv.first == "ivy") b.tint = {146, 142, 146}; const Tint t0 = b.tint; bool med = kv.first == "median", flag = kv.first == "plazaflag" /* long stones end to end along the steps */;
         for (auto& t : kv.second) {
             m = m0; b.tint = t0; if (kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); const bool cw = n.z < 0; if (cw) n = -n;
-            for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
+            for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; if (flag) { b.v[id[k]].ex[0] = 1; b.v[id[k]].ex[1] = 64; } } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
             if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; e.n++; (e.n == 1 ? e.me : e.mf) = m; (e.n == 1 ? e.e : e.f) = cw ? std::make_pair(B, A) : std::make_pair(A, B); }
         }
@@ -201,7 +202,7 @@ void buildGround(World& w) {
         if (E.n == 2) {
             vec3 C = E.f.first, D = E.f.second; if (std::hypot(C.x - A.x, C.y - A.y) + std::hypot(D.x - B.x, D.y - B.y) > .03f) std::swap(C, D); Mat um = E.me; if (std::fabs(A.z - C.z) < .035f && std::fabs(B.z - D.z) < .035f) continue;
             if (A.z + B.z < C.z + D.z) { um = E.mf; A = E.f.first; B = E.f.second; C = E.e.first; D = E.e.second; if (std::hypot(C.x - A.x, C.y - A.y) + std::hypot(D.x - B.x, D.y - B.y) > .03f) std::swap(C, D); }
-            if (std::max(A.z - C.z, B.z - D.z) < 14) b.quad({A.x, A.y, std::min(A.z, C.z) - .02f}, {B.x, B.y, std::min(B.z, D.z) - .02f}, B, A, um == M_SLAB ? M_CONCRETE : M_GRANITE); continue;
+            if (std::max(A.z - C.z, B.z - D.z) < 14) b.quad({A.x, A.y, std::min(A.z, C.z) - .02f}, {B.x, B.y, std::min(B.z, D.z) - .02f}, B, A, um == M_SLAB || um == M_AGGREGATE ? M_CONCRETE : M_GRANITE); continue;
         }
         vec2 d = normalize(vec2{B.x - A.x, B.y - A.y}), o{d.y, -d.x}; float L = length(B - A); if (L < .01f) continue; int n = std::max(1, int(L / 2.5f));
         for (int i = 0; i < n; i++) {

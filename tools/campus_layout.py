@@ -143,7 +143,7 @@ PAVE = unary_union([R(-119.4, -61.9, -117.0, -17.2), R(-119.4, -17.2, -117.0, -1
 add("brick", "walk", R(-125.46, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("brick", "walk", R(-118.9, -121.2, -54.9, -119.9))          # the walk's paving falls with it right up to the wall of Journalism
-add("limestone", "plaza", R(-51, -89, 50, -48.5))
+add("aggregate", "plaza", R(-51, -89, 50, -48.5)); add("plazaflag", "plaza", R(-51, -89, 50, -81.95))
 add("brick", "walk", R(-55.04, -89, -51, -88.3))
 add("panel", "eng", unary_union([R(28, 117, 48, 199), R(26.5, 142, 28.5, 190), R(48, 146.9, 117, 173)]))
 add("plaza", "north", unary_union([R(-99.5, 124.3, -28, 184), R(-79, 122.5, -54, 124.4), R(-28.5, 157, -25, 191)]))
@@ -160,15 +160,14 @@ for y0, y1 in ((-101.5, -94.5), (-115, -108)):
     add("lawn", "walk", R(-42.3, y0, -5.3, y1)); add("lawn", "walk", R(4.3, y0, 41.2, y1))
 
 # ---- Low Plaza --------------------------------------------------------------
-FOUNT = Point(-23.75, -71.25)                                                    # everything here measured in the leaf-off aerial: ten squares of nested frames, 9.16 m apart
-add("limestone", "plaza", R(-23.0, -81.4, 22.0, -61.7))
+FOUNT = Point(-23.55, -71.0)                                                     # everything here measured in the leaf-off aerial: ten squares of nested frames, 9.16 m apart
+# The widths of the bands and the way the brick is laid come from the ground pictures of seconds 202 to 208 and of feb21 314 to 320; shaders/plaza.glsl finds every brick and slab from the same numbers.
+add("aggregate", "plaza", R(-23.0, -81.4, 22.0, -61.7))
 for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
     for cy in (-66.25, -76.35):
-        for hx, hy, m in ((3.88, 4.35, "brick"), (2.72, 3.22, "limestone"), (1.85, 2.30, "brick"), (1.12, 1.62, "limestone")):
-            g = R(cx - hx, cy - hy, cx + hx, cy + hy)
-            if abs(cx) > 15:
-                f = FOUNT if cx < 0 else mir(FOUNT)
-                g = g.difference(f.buffer(4.35 + (3.88 - hx), 32))
+        for d, m in ((0, "plazabrick"), (1.16, "aggregate"), (1.95, "plazabrick"), (2.78, "limestone" if cx == -.5 and cy > -70 else "aggregate")):      # limestone: McKim's stone
+            g = R(cx - 3.88 + d, cy - 4.35 + d, cx + 3.88 - d, cy + 4.35 - d)
+            if abs(cx) > 15: g = g.difference((FOUNT if cx < 0 else Point(-1 - FOUNT.x, FOUNT.y)).buffer(3.73 + d, 48))
             add(m, "plaza", g)
 W = []
 add("lawn", "slope", unary_union([R(-50.0, -60.5, -22.0, -50), R(-50.0, -68.7, -41.6, -60.5)]).difference(Point(-39.3, -62.9).buffer(2.4, 16)), True)
@@ -176,9 +175,8 @@ ring = FOUNT.buffer(4.35, 32)
 for q in (R(-38.6, -69, -32.8, -61.6), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
     add("lawn", "plaza", q.difference(ring), True)
 add("lawn", "plaza", R(-49.7, -81.3, -42, -73.9), True)
-add("brick", "plaza", R(-41, -69.9, -28.6, -69.1), True); add("brick", "plaza", R(-41, -72.9, -28.6, -72.1), True)
-add("brick", "plaza", FOUNT.buffer(4.35, 32).difference(R(-23.0, -90, 22.0, -60)), True)
-add("limestone", "plaza", FOUNT.buffer(3.4, 32), True)
+BACK = unary_union([FOUNT.buffer(4.89, 48), R(-40.6, -71, -23.55, -69.0), R(-38.9, -73.0, -23.55, -71)]).difference(unary_union([FOUNT.buffer(3.73, 48), R(-41, -71.72, -23.55, -70.28), R(-32.8, -80, -31.2, -60), R(-24.45, -80, 0, -60)]))
+add("aggregate", "plaza", FOUNT.buffer(3.73, 48).union(R(-24.45, -76.5, -22.7, -65.5)), True); add("plazabrick", "plaza", BACK, True)      # bricks round the back of the fountain and on both sides of the walk from it to the stair
 
 # ---- upper campus: beds and lawns around Low --------------------------------
 # Outlines from the hedges and walks in the 2017 lidar (.1 m), the leaf-off aerial and the tour's frames 278 to 404; the west side is the mirror image to .3 m.
