@@ -15,7 +15,7 @@ enum Mat : uint8_t {
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
-extern const char* kLayerName[M_LAYERS]; extern const float kDepth[M_LAYERS];
+extern const char* kLayerName[M_LAYERS]; extern const float kDepth[M_LAYERS]; extern const float kBond[M_LAYERS][2];
 
 struct Vtx { vec3 p; uint32_t n; float u, v; uint8_t c[3]; uint8_t mat; uint8_t ex[4]; };   // 32 bytes
 static_assert(sizeof(Vtx) == 32, "vertex layout");
