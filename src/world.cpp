@@ -22,9 +22,10 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
     /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 9}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 1.4f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
     /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 1.4f, 1, 0, 1, 3.2f, 3.25f, 4.2f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .49f, .51f, .55f, 0},
+    /* STEP: flights of worn granite, soiled warm */ {M_GRANITE, 1.1f, 1, 0, 1, 1.0f, .97f, .92f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, .84f, 1.00f, 1.40f, 8},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
-const float kDepth[N_LAYERS] = {.009f, .009f, .009f, .010f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .014f, .024f, .008f, .018f, .032f, .026f, .014f, .0f, .045f, .014f, .0f, .0f, .0f, .042f};
+const float kDepth[N_LAYERS] = {.009f, .009f, .009f, .010f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .014f, .024f, .008f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f};
 // brickwork sheets laid by tools/cook_walls.py: pairs (or bricks) across the sheet, then courses + 100 x bond (1 Flemish, 2 running, 3 running with a header course every sixth)
 const float kBond[N_LAYERS][2] = {{5, 124}, {7, 222}, {11, 336}, {11, 336}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
@@ -88,26 +89,41 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
     // local frame: ascent along +Y, width along X
     float w = d == 'N' || d == 'S' ? x1 - x0 : y1 - y0, L = d == 'N' || d == 'S' ? y1 - y0 : x1 - x0; float top = std::max(b0, b1), bot = std::min(a0, a1);
     if (d == 'N') b.frame({x0, y0, 0}, 0); else if (d == 'S') { b.frame({x1, y1, 0}, PI); std::swap(a0, a1); } else if (d == 'E') { b.frame({x0, y1, 0}, -PI / 2); std::swap(a0, a1); } else b.frame({x1, y0, 0}, PI / 2);
-    int n = std::max(1, int((top - bot) / rise + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f;
+    int n = std::max(1, int((top - bot) / rise + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f; bool ns = d == 'N' || d == 'S'; Mat ms = m == M_JURA || m == M_GRANITE ? M_STEP : m == M_PINKGRANITE ? M_STEPPINK : m; int seed = int(std::fabs(x0 * 7.3f + y0 * 13.7f));
+    // dressed stone: the shader wants metres along the step and across its edge, the number of the step and its run (stepStone in shaders/stone.glsl)
+    auto face = [&](int k, vec3 p, vec3 q, vec3 s, vec3 t, float v0, float v1) { size_t i = b.v.size(); b.quad(p, q, s, t, ms); if (ms != m) for (int e = 0; e < 4; e++) { Vtx& x = b.v[i + size_t(e)]; x.u = ns ? x.p.x : x.p.y; x.v = e < 2 ? v0 : v1; x.ex[0] = uint8_t((seed + k) % 251); x.ex[1] = uint8_t(clampf(run * 255, 1, 255)); } };
     for (int k = 0; k < n; k++) {
-        float z = top - (n - 1 - k) * r, y = k * run; if (k == n - 1) z = top;
-        b.quad({0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, m); b.quad({0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, m); b.quad({0, y + ch, z}, {w, y + ch, z}, {w, L, z}, {0, L, z}, m);
-        b.quad({0, L, bot - .3f}, {0, y, bot - .3f}, {0, y, z}, {0, L, z}, m); b.quad({w, y, bot - .3f}, {w, L, bot - .3f}, {w, L, z}, {w, y, z}, m);
+        float z = top - (n - 1 - k) * r, y = k * run, ye = k == n - 1 ? L : y + run + .02f; if (k == n - 1) z = top;
+        face(k, {0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, -r - .03f, -ch); face(k, {0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, -ch, ch); face(k, {0, y + ch, z}, {w, y + ch, z}, {w, ye, z}, {0, ye, z}, ch, ye - y);
+        b.quad({0, L, bot - .3f}, {0, y, bot - .3f}, {0, y, z}, {0, L, z}, ms); b.quad({w, y, bot - .3f}, {w, L, bot - .3f}, {w, L, z}, {w, y, z}, ms);
     }
     b.frame({0, 0, 0});
 }
-static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::function<float(vec2)>& zb, const std::function<float(vec2)>& zt, float t, float cap, Mat m) {
+static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::function<float(vec2)>& zb, const std::function<float(vec2)>& zt, float t, float cap, Mat m, Mat mc = M_COUNT, Tint tc = {}) {
+    if (mc == M_COUNT) { mc = m; tc = b.tint; } const Tint tm = b.tint;
     for (size_t k = 0; k + 1 < path.size(); k++) {
         vec2 p = path[k], q = path[k + 1]; float L = length(q - p); if (L < .05f) continue; vec2 d = (q - p) * (1 / L), s{-d.y, d.x}; int n = std::max(1, int(L / 3)); vec2 e = d * (t / 2);
         for (int i = 0; i < n; i++) {
             vec2 a = p + d * (L * i / n) - (i ? vec2{0, 0} : e), c = p + d * (L * (i + 1) / n) + (i == n - 1 ? e : vec2{0, 0}); float zb0 = zb(a), zb1 = zb(c), z0 = zt(a), z1 = zt(c); float h = t / 2 - .04f, H = t / 2;
             auto V = [&](vec2 o, float w, float z) { return vec3{o.x + s.x * w, o.y + s.y * w, z}; };
             b.quad(V(a, -h, zb0 - .4f), V(c, -h, zb1 - .4f), V(c, -h, z1 - cap), V(a, -h, z0 - cap), m); b.quad(V(c, h, zb1 - .4f), V(a, h, zb0 - .4f), V(a, h, z0 - cap), V(c, h, z1 - cap), m);
-            b.quad(V(a, -H, z0 - cap), V(c, -H, z1 - cap), V(c, -H, z1 - .015f), V(a, -H, z0 - .015f), m); b.quad(V(c, H, z1 - cap), V(a, H, z0 - cap), V(a, H, z0 - .015f), V(c, H, z1 - .015f), m);
-            b.quad(V(a, -H, z0 - .015f), V(c, -H, z1 - .015f), V(c, -H + .015f, z1), V(a, -H + .015f, z0), m); b.quad(V(c, H, z1 - .015f), V(a, H, z0 - .015f), V(a, H - .015f, z0), V(c, H - .015f, z1), m);
-            b.quad(V(a, -H + .015f, z0), V(c, -H + .015f, z1), V(c, H - .015f, z1), V(a, H - .015f, z0), m); b.quad(V(c, -H, z1 - cap), V(a, -H, z0 - cap), V(a, H, z0 - cap), V(c, H, z1 - cap), m);
+            b.tint = tc;
+            b.quad(V(a, -H, z0 - cap), V(c, -H, z1 - cap), V(c, -H, z1 - .015f), V(a, -H, z0 - .015f), mc); b.quad(V(c, H, z1 - cap), V(a, H, z0 - cap), V(a, H, z0 - .015f), V(c, H, z1 - .015f), mc);
+            b.quad(V(a, -H, z0 - .015f), V(c, -H, z1 - .015f), V(c, -H + .015f, z1), V(a, -H + .015f, z0), mc); b.quad(V(c, H, z1 - .015f), V(a, H, z0 - .015f), V(a, H - .015f, z0), V(c, H - .015f, z1), mc);
+            b.quad(V(a, -H + .015f, z0), V(c, -H + .015f, z1), V(c, H - .015f, z1), V(a, H - .015f, z0), mc); b.quad(V(c, -H, z1 - cap), V(a, -H, z0 - cap), V(a, H, z0 - cap), V(c, H, z1 - cap), mc); b.tint = tm;
             if (!i) b.quad(V(a, H, zb0 - .4f), V(a, -H, zb0 - .4f), V(a, -H, z0), V(a, H, z0), m); if (i == n - 1) b.quad(V(c, -H, zb1 - .4f), V(c, H, zb1 - .4f), V(c, H, z1), V(c, -H, z1), m);
         }
+    }
+}
+// Copings and kerbs of granite are laid in long stones: note on every long narrow face which way it runs, so that the shader can joint it (slabAt in stone.glsl).
+void longStones(Mesh& m) {
+    for (size_t k = 0; k + 2 < m.i.size(); k += 3) {
+        Vtx* t[3] = {&m.v[m.i[k]], &m.v[m.i[k + 1]], &m.v[m.i[k + 2]]}; if (t[0]->mat != M_GRANITE && t[0]->mat != M_PINKGRANITE) continue; if (t[0]->ex[3] || t[1]->ex[3] || t[2]->ex[3] || t[0]->ex[2] < 2) continue;
+        vec3 e[3] = {t[1]->p - t[0]->p, t[2]->p - t[1]->p, t[0]->p - t[2]->p}; int code = 0;
+        if (std::fabs(unpackN(t[0]->n).z) > .72f) {        // the longest edge of a halved rectangle is its diagonal: the next one runs along the stone
+            std::sort(e, e + 3, [](vec3 a, vec3 b) { return length(a) > length(b); }); float L = length(e[1]), s = length(e[2]); if (L > s * 2.2f && (L > 1.6f || s < .23f)) { float a = std::fmod(std::atan2(e[1].y, e[1].x) + PI * 2.25f, PI); code = 1 + int(a / PI * 253 + .5f); }
+        } else { float L = 0, h = 0; for (auto& q : e) L = std::max(L, length(vec2{q.x, q.y})), h = std::max(h, std::fabs(q.z)); if (L > 1.6f || (h < .3f && L > .4f)) code = 128; }
+        if (code) for (auto* v : t) v->ex[1] = uint8_t(code);
     }
 }
 // Riverside Park: everything between Riverside Drive's western sidewalk and the river, plus the green around Grant's Tomb
@@ -180,6 +196,6 @@ void buildGround(World& w) {
     auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; { bool owned(int); float x = s["p"][0][0].f(), y = s["p"][0][1].f(); if (y == -43 && std::fabs(x) < 17 && owned(1084472)) continue; } float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
         capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }
     // Riverside / Morningside Park perimeter walls: rough schist with a granite coping
-    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { bool owned(int); if (std::fabs(P[k][0][0].f() + 117.3f) < .1f && std::fabs(P[k][0][1].f() - 63.4f) < .1f && owned(1084468)) continue; auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
+    auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { bool owned(int); if (std::fabs(P[k][0][0].f() + 117.3f) < .1f && std::fabs(P[k][0][1].f() - 63.4f) < .1f && owned(1084468)) continue; auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL, M_GRANITE, {214, 208, 200}); }
     b.tint = {};
 }

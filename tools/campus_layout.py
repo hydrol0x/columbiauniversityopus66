@@ -359,7 +359,7 @@ stair((53.95, -228.1, 55.75, -224.7), "W", "jj", "south", "limestone"); stair((4
 stair((-47.5, -122.6, -42.8, -120.1), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
 stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 78.4, 36.4), "N", 46.1, 46.85, "brick"); stair((91.6, 35.9, 93.3, 43.3), "W", 46.1, 46.85, "brick")
-stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [233, 199, 216]
+stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [192, 170, 168]
 stair((-53.9, 99.0, -48.9, 106.4), "S", "dodge", 46.2, "concrete")
 stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
 stair((-27.2, 150.0, -26.2, 156.3), "E", "north", "cepsr", "limestone"); stair((27.4, 149.6, 27.9, 156.3), "W", "eland", "cepsr", "limestone"); stair((31.1, 146.6, 32.0, 156.3), "W", "eng", "eland", "limestone")

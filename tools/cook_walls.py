@@ -213,6 +213,57 @@ def blocks(i, name, src, T, depth, sat, con, even, gain=1., z=4096):
     """a scanned wall as it is, evened"""
     c, H, r = lin(rd(src, "basecolor", N)), integrate(rd(src, "normal", N), N / 5), rd(src, "roughness", N); h = rd(src, "displacement", N); lc = np.log(np.maximum(c, 1e-3)); lc = lc - blurw(lc @ LUM, even)[..., None]; lc = lc - lc.mean((0, 1)); mm = T / N; H = H * mm * gain
     H = H - blurw(H, N / 14); hi = np.percentile(H, 97); return save(i, name, np.exp(mono(lc, sat) * con), np.clip(H - hi, -depth, 0), .85 + .6 * (r - r.mean()), mm, depth, nk=.9, soft=.5, qc=88, qn=84)
+def faces(n, S=512, least=13, gap=1):
+    """the largest upright rectangles that fit inside the single stones of a scanned wall: x, y, w, h in S pixels"""
+    m = cv2.resize(segment(n)[0], (S, S), interpolation=cv2.INTER_AREA); m = cv2.morphologyEx(cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); m = cv2.erode(m, np.ones((2 * gap + 1,) * 2, np.uint8)); out = []
+    while len(out) < 90:
+        up = np.zeros(S, int); best = (0,)
+        for y in range(S):
+            up = np.where(m[y] > 0, up + 1, 0); st = []
+            for x in range(S + 1):
+                v = up[x] if x < S else 0; x0 = x
+                while st and st[-1][1] >= v:
+                    x0, q = st.pop(); w, h = x - x0, min(q, int((x - x0) / 1.1))
+                    if w <= 7 * h and w * h > best[0]: best = (w * h, x0, y - h + 1, w, h)
+                st.append((x0, v))
+        if best[0] == 0 or best[4] < least: break
+        _, x, y, w, h = best; m[y:y + h, x:x + w] = 0; out.append((x, y, w, h))
+    return out
+def rubble(i, name, src, T, bands, seed, depth, joint=11., unit=62.5, mortar=.62, even=.6, spread=.27):
+    """park and church walls of Manhattan schist: squared, split-faced stones of every size laid in broken courses with thin raked joints, as measured on the
+    retaining wall of Riverside Park (HAER NY-334): stones 12 to 38 cm high and 25 to 95 cm long. The sheet is `bands` strips that each close on a
+    level bed, so the shader can stack them in any order and shift (rubblePick in facade.glsl) and the wall never repeats. Stone faces come out of scans; src maps each
+    to the faces that are free of mortar (none listed: all)."""
+    rg = np.random.default_rng(seed); mm = T / N; R = int(round(T / bands / unit)); U = int(round(T / unit)); lib = []; Z = {}
+    for n in src:
+        c = lin(rd(n, "basecolor", 4096)); H = integrate(rd(n, "normal", 4096), 700); r = rd(n, "roughness", 4096); f = [t for q, t in enumerate(faces(n)) if not src[n] or q in src[n]]; k = 8; print(n, len(f), "faces"); M = np.mean([np.log(c[y * k:(y + h) * k, x * k:(x + w) * k].reshape(-1, 3).mean(0)) for x, y, w, h in f], 0); Z[n] = (c, H, r)
+        lib += [(n, x * k, y * k, w * k, h * k, np.log(c[y * k:(y + h) * k, x * k:(x + w) * k].reshape(-1, 3).mean(0)) - M) for x, y, w, h in f]
+    col = np.zeros((N, N, 3), np.float32); hh = np.full((N, N), -99., np.float32); rr = np.full((N, N), .92, np.float32); al = np.zeros((N, N), np.float32); wob = [noise(int(T / 90), seed + k, 5, .6) for k in (1, 2, 3, 4)]; cnt = 0; used = np.zeros(len(lib))
+    for b in range(bands):
+        G = np.zeros((R, U), bool); V = np.zeros((R, U), bool)             # taken cells; upright joints at their left
+        for row in range(R):
+            for x0 in range(U):
+                if G[row, x0]: continue
+                w = 0
+                while w < 15 and not G[row, (x0 + w) % U]: w += 1
+                left = R - row; h = int(rg.choice([2, 3, 4, 5, 6], p=[.24, .30, .24, .14, .08])); h = min(h, left); h = left if left - h == 1 else h
+                l = int(np.clip(round(h * rg.uniform(1.15, 3.6)), 4, 15)); l = min(l, w); l = w if w - l < 3 else l
+                h = min(h, max(2, l)); h -= 1 if left - h == 1 and h > 2 else 0
+                if row and l < w: l += next((q for q in (0, 1, -1, 2) if 3 <= l + q <= w and w - l - q != 1 and not V[row - 1, (x0 + l + q) % U]), 0)       # break the joint below
+                while any(G[row + a, (x0 + e) % U] for a in range(h) for e in range(l)): h -= 1
+                for a in range(h): G[row + a, [(x0 + e) % U for e in range(l)]] = True; V[row + a, [x0, (x0 + l) % U]] = True
+                W, Hh = l * unit, h * unit; X, Y = x0 * unit, (b * R + row) * unit; cnt += 1
+                asp = np.array([t[3] / t[4] for t in lib]); size = np.array([t[4] for t in lib]) * 1.; q = np.abs(np.log(asp / (W / Hh))) + .5 * np.maximum(0, np.log(Hh / mm / size)) + 1.1 * used + rg.uniform(0, .5, len(lib)); j = int(np.argmin(q)); used *= .97; used[j] += 1; n, fx, fy, fw, fh, tone = lib[j]; c, H, ro = Z[n]
+                m = 14; u0, v0 = int(X / mm) - m, int(Y / mm) - m; sw, sh = int(W / mm) + 2 * m, int(Hh / mm) + 2 * m; sc = min(1.6, fw / (W / mm), fh / (Hh / mm)); ox, oy = fx + (fw - W / mm * sc) * rg.random(), fy + (fh - Hh / mm * sc) * rg.random(); mir = rg.random() < .5
+                A = np.array([[sc * (-1 if mir else 1), 0, ox + (W / mm * sc if mir else 0) - (-1 if mir else 1) * m * sc], [0, sc, oy - m * sc]]); g = lambda a: cv2.warpAffine(a, A, (sw, sh), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
+                cc, hc, rc = g(c), g(H) * mm / sc * 1.0, g(ro); yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float32); xm, ym = (xx - m) * mm, (yy - m) * mm; I = np.ix_((v0 + np.arange(sh)) % N, (u0 + np.arange(sw)) % N)
+                e = np.minimum(np.minimum(xm + wob[0][I] * 2.2, W - xm + wob[1][I] * 2.2), np.minimum(ym + wob[2][I] * 1.8, Hh - ym + wob[3][I] * 1.8)) - joint / 2; f = np.clip(e / mm / 1.3 + .5, 0, 1); inn = np.clip(e / 30, 0, 1); hc = hc - np.median(hc); hc = np.clip(hc, -9, 9)
+                hc = hc + 5 * (1 - (1 - inn) ** 2.5) - 11 * np.exp(-np.maximum(e, 0) / 3.) + (xm / W - .5) * rg.normal(0, 4) + (ym / Hh - .5) * rg.normal(0, 4) + rg.normal(0, 2.); mu = cc[m:-m, m:-m].reshape(-1, 3).mean(0); d = rg.normal(0, spread); t = tone * even; t = t - (t @ LUM) * .35 + d
+                q = (cc / mu) ** .72; q = q * np.exp(-.10 * np.exp(-np.maximum(e, 0) / 9.))[..., None]; top = f > .5; ff = f[..., None]; col[I] = col[I] * (1 - ff) + q * np.exp(t) * ff; hh[I] = np.where(top, hc, hh[I]); rr[I] = rr[I] * (1 - f) + np.clip(.80 + (rc - rc.mean()) * .6, .5, 1) * f; al[I] = np.maximum(al[I], f)
+    print(name, cnt, "stones in", bands, "bands"); hi = np.percentile(hh[al > .5], 98); g = ratio("acg_concrete_040", N, 30); d = cv2.distanceTransform(np.pad((al < .5).astype(np.uint8), 40, mode="wrap"), cv2.DIST_L2, 5)[40:-40, 40:-40] * mm
+    hm = hi - depth * .80 - 2.5 * np.clip(d / 5, 0, 1) + .8 * wob[0] + 2.2 * noise(300, seed + 9, 2) * .3; h = np.where(al > .5, np.maximum(hh, hm - 1), hm); mc = mortar * np.array([1.0, .97, .90]) * np.clip(1 + (g - 1) * .8, .4, 1.6) * np.exp(.22 * noise(9, seed + 10, 4))[..., None]; f = al[..., None]; c = col * f + mc * (1 - f)
+    mica = blurw((np.random.default_rng(seed + 11).random((N, N)) < .012).astype(np.float32), .55); mica = mica / mica.max() * al; c = c * (1 + .9 * mica)[..., None]; ao = np.clip(1 - .30 * np.clip((blurw(h, 9 / mm) - h) / 9, 0, 1), .55, 1); r = rr - .35 * mica
+    return save(i, name, c * ao[..., None], np.clip(h - hi, -depth, 0), r, mm, depth, nk=.8, soft=.7, qc=88, qn=84)
 KPINK = (.81, .99, 1.42)
 HALLB = ["th_red_brick_003", "acg_bricks_026", "th_brick_004", "th_large_red_bricks", "acg_bricks_059"]
 J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.275, .192, .133), 2.7, 9, 7, 1.)),
@@ -222,7 +273,7 @@ J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.
      (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), 
      (granite, (5, "granite", 1100, 81, 10., [(.66, .655, .64), (.67, .62, .585), (.62, .58, .51)], (.45, .45, .10), (.66, .655, .64), (.545, .555, .565), (.055, .055, .052), .042, (.78, .90, 1.), .80)),      # Milford and Mohegan stone: near white, a little rose
      (granite, (6, "granite_pink", 1100, 91, 14., [(.560, .405, .375), (.600, .470, .435), (.580, .530, .490)], (.50, .32, .18), (.600, .540, .505), (.400, .368, .372), (.045, .042, .044), .070, KPINK, .74)),              # Stony Creek stone: rose feldspar up to 2 cm, smoky quartz, black mica
-     (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (blocks, (21, "schist", "th_rock_wall_008", 3000, 45, .8, .9, 400)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
+     (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (rubble, (21, "schist", {"th_castle_wall_slates": (2, 3, 5, 6, 8, 9, 14, 17, 18, 19, 20, 22, 26, 27), "th_rock_wall_008": ()}, 3000, 4, 211, 28)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
 def run(j): return j[0](*j[1])
 if __name__ == "__main__":
     SCAN, OUT = sys.argv[1], sys.argv[2]

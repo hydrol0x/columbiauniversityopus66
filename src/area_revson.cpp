@@ -146,7 +146,7 @@ void furnish(World& w) {
     for (vec2 q : {vec2{151.4f, -44.6f}, vec2{151.3f, -34.4f}, vec2{151.4f, -29.4f}, vec2{151.2f, -39.4f}, vec2{155.2f, -48.6f}, vec2{151.5f, -52.6f}}) put("rv_cafe", q.x, q.y, 60 * std::sin(q.y));
     for (vec2 q : {vec2{170.4f, 4}, vec2{206, -4}, vec2{206, 16}, vec2{206, -20.5f}, vec2{171.4f, 21}, vec2{190.7f, 13.6f}}) { put("campus_lamp", q.x, q.y); w.lights.push_back({{q.x, q.y, D + 3.9f}, 15, {1.f, .74f, .46f}, 2600}); }
     for (float y : {1.5f, 8.1f, 13.0f}) bx(w, {170.8f, y - 1.45f, D}, {171.8f, y + 1.45f, D + .45f}, M_CONCRETE, CONC);
-    if (int id = w.proto("tightrope_walker"); id >= 0) { for (auto& l : w.protos[id].lod) for (auto& v : l.v) if (v.mat == M_GRANITE) { v.mat = M_PINKGRANITE; v.c[0] = 176; v.c[1] = 150; v.c[2] = 162; } put("tightrope_walker", 122.8f, -19.2f, 90); }
+    if (int id = w.proto("tightrope_walker"); id >= 0) { for (auto& l : w.protos[id].lod) for (auto& v : l.v) if (v.mat == M_GRANITE) { v.mat = M_PINKGRANITE; v.c[0] = 176; v.c[1] = 166; v.c[2] = 166; } put("tightrope_walker", 122.8f, -19.2f, 90); }
 }
 }  // namespace
 namespace {
