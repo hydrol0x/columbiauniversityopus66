@@ -20,7 +20,7 @@ void main() {
     float tuft = step(.93, hash12(floor(root / .34) + 5.)) * smoothstep(.17, .10, length(fract(root / .34) - .5) * .34) * (1. - far);                      // now and then a tussock of coarse grass
     float h = mow * mix(.60, 1.12, sqrt(r.x)) * mix(.78, 1.08, hc.x) * mix(.62, 1.12, T.vig) * mix(1., .85, dead); h = min(h, mow * 1.08) * (1. + (.35 + .9 * r.y) * smoothstep(.10, .02, ew.x) + .55 * tuft) * mix(.35, 1., grow) * (1. - .6 * T.bare);
     float an = 6.28318 * fract(r.y * 3. + r.z), th = mix(.18, 1.02, r.z * r.z * .6 + .4 * fract(r.z * 9.)); if (dead > .5) th = mix(.75, 1.48, r4); vec2 dir = vec2(cos(an), sin(an)) + (cp - cc) * 1.5 + .7 * (hash22(cc * 3.1 + 9.) - .5); dir = normalize(dir + 1e-4);
-    float gust = vnoise(root * .33 - vec2(.9, .55) * TIME), sway = (.05 + .34 * gust * gust) * (.55 + .45 * sin(TIME * (4.6 + 2.4 * r4) + 6.28 * r.x + root.x * 1.9)) * (1. - .6 * dead) * step(1e-4, TIME); 
+    float gust = vnoise(root * .33 - vec2(.9, .55) * TIME), sway = (.05 + .34 * gust * gust) * (.55 + .45 * sin(TIME * (4.6 + 2.4 * r4) + 6.28 * r.x + root.x * 1.9)) * (1. - .6 * dead) * (1. - .7 * far) * step(1e-4, TIME);
     vec3 U = normalize(vec3(-sl, 1.)), D = vec3(dir, dot(dir, sl)), tip = (D * sin(th) + U * cos(th) + vec3(.85, .52, 0.) * sway) * h, mid = U * h * mix(.62, .10, th / 1.5) + D * h * .16 * sin(th); float t = aB.x, u = 1. - t;
     vec3 P = P0 + 2. * u * t * mid + t * t * tip - U * .003, tg = normalize(u * mid + t * (tip - mid) + U * 1e-5);
     // the strip: its own plane near the eye, turned to face it farther off; never thinner than a pixel
@@ -29,6 +29,7 @@ void main() {
     vec3 n = cross(s, tg); if (dot(n, V) < 0.) n = -n; n = normalize(n + s * x * .55); vN = normalize(mix(n, U, mix(.50, .95, smoothstep(.6, 7., de))));
     // colour: pale sheath at the foot, the clump's own green, withered tips, dead leaves of last summer between them
     vec3 live = T.live * mix(1., mix(.78, 1.26, hc.y), 1. - .6 * far) * mix(vec3(.82, .96, 1.10), vec3(1.18, 1.05, .88), r.y) * mix(.85, 1.15, r4); vec3 st = STRAW * mix(mix(.42, 1.02, r4), .70, far * .7) * mix(vec3(1.), vec3(.86, .80, .74), r.x); vec3 g = mix(live, st, dead); g = mix(g, st, (1. - dead) * smoothstep(.62, 1., t) * step(r.z, mix(.38, .06, SEASON)) * (.85 - .6 * far)); g = mix(g, mix(STRAW, live, .55) * .75, (1. - dead) * smoothstep(.34, .0, t) * .6 * (1. - far));
+    g = mix(g, mix(T.live, STRAW * .74, T.dry), .6 * far);      // a far blade stands for many
     vec3 tint = iT.rgb * iT.rgb * (iT.rgb * .3 + .7); vCol = g * mix(1.25, .92, far) * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6); float open = max(T.bare, T.dry * .35);      // light reaches the foot of a thin stand
     float hgt = t * mix(1., .55, th / 1.5), k = mix(hgt, .78, far * .8); vM = vec4(mix(.70 + .2 * open, 1., k), mix(.55 + .3 * open, 1., smoothstep(0., .8, k)), mix(.42, .72, smoothstep(.5, 8., de)) + .15 * dead, dead); vS = vec2(x, (1. - smoothstep(1., 2.5, de)) * (1. - tri)); gl_Position = uVP * vec4(P, 1.);
 }
