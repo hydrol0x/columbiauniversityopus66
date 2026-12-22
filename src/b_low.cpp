@@ -1,6 +1,7 @@
 // Low Memorial Library (BIN 1084472). Plan and storeys follow the published first floor plan and the 1901-1910 glass negatives (Library of Congress),
 // heights are tied to the lidar survey, colours and present condition to the December 2021 walk-through.
 #include "b_low_walls.h"
+Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top); void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 namespace {
 using namespace low; using low::L; const Tint TW{230, 227, 223}, TG{232, 222, 214}, TC{211, 211, 214}, TD{172, 170, 168}, CARVE{138, 133, 128}, GROUND{92, 88, 86}, SOF{112, 114, 124}, DOME{185, 185, 185};       // TC: the cheek walls
 // walls: arms 16.75 half wide, south pier front, north wall, wings to 29.35; the re-entrant corners are cut at 45 degrees
@@ -118,7 +119,7 @@ void roofs(World& w, const Path& C) {
     m.tint = {};
 }
 void build(World& w) {
-    Building* b = hero(w, 1084472); if (b) b->hero = true; MeshBuilder& m = w.st; const size_t i0 = m.i.size(); pieces(w); windows(w); bays(w);
+    Building* b = hero(w, 1084472); if (b) b->hero = true; MeshBuilder& m = w.st; const size_t i0 = m.i.size(), v00 = m.v.size(); pieces(w); windows(w); bays(w);
     const Path C{{{-XA, YS}, {XA, YS}, {XA, -DG}, {DG, -YW}, {XE, -YW}, {XE, YW}, {DG, YW}, {XA, DG}, {XA, YN}, {-XA, YN}, {-XA, DG}, {-DG, YW}, {-XE, YW}, {-XE, -YW}, {-DG, -YW}, {-XA, -DG}}, true}; const int n = int(C.p.size());
     const Path B = inset(C, -.30f);                                                     // granite basement stands proud
     std::vector<vec2> marks;                                                            // the middles of the barred windows: rust runs down the footing below them
@@ -239,14 +240,16 @@ void build(World& w) {
         for (int k = 0; k < 4; k += 1) { if (k == 2) continue; vec2 u = q[k], v = q[(k + 1) & 3], d = normalize(v - u); float len = length(v - u); m.frame({u.x, u.y, 0}, std::atan2(d.y, d.x)); for (float x = k ? 1.9f : 9.f; x < len; x += 2.f) { m.tint = {140, 142, 150}; rect(m, x - .003f, x + .003f, z4 + .12f, z4 + .27f, -.1415f, GS); m.quad({x - .004f, -.1665f, z4 + .335f}, {x + .004f, -.1665f, z4 + .335f}, {x + .004f, .3f, zt + .002f}, {x - .004f, .3f, zt + .002f}, GS); } m.tint = {}; m.frame({0, 0, 0}); grime(w, {{u, v}, false}, z4 - .30f, z4, 2, .10f, TC, GS, [&](float x, float h) { return 1 - .22f * h * h - .50f * smoothstep(.40f, .75f, noise2(x * .9f + 3 * k, 8) * .7f + .35f * runs(x, h, .6f)) * h * h; }); }
         vec3 p{s * 13.9f, -42.2f, zt}; w.put("low_candelabrum", p, 0, 0, 0, {136, 196, 216}, 1, -1, s < 0 ? 0 : 10); if (s < 0) light(w, {p.x, p.y, p.z + 3.1f}, WARM, 6500, 22);      // December 2021: the western one burns, the eastern one is dark
     }
-    for (float x : {-22.6f, 21.6f}) { const float y = -48.9f; float z = 46.46f; Path P = rectPath(x - .82f, y - .82f, x + .82f, y + .82f); box(w, {x - .82f, y - .82f, z}, {x + .82f, y + .82f, z + 1.05f}, G, TG, 16, .62f, z); ring(w, P, {{.40f, -.6f}, {.40f, .20f}, {.36f, .22f}, {.24f, .26f}, {.12f, .34f}, {.04f, .44f}, {0, .50f}}, z, G, TG); ring(w, P, {{0, 0}, {.03f, .01f}, {.05f, .05f}, {.13f, .08f}, {.13f, .19f}, {.10f, .22f}, {-.2f, .225f}}, z + .98f, G, TG); box(w, {x - .82f, y - .82f, z + 1.19f}, {x + .82f, y + .82f, z + 1.62f}, G, TG, 16); w.put("low_urn", {x, y, z + 1.62f}, x < 0 ? 0 : PI, 0, 0, {228, 224, 224}); }
+    for (float x : {-22.6f, 21.6f}) { const float y = -48.9f; const size_t v0 = w.st.v.size(); const Tint PG = stoneTint({.40f, .345f, .305f}); float z = 46.46f; Path P = rectPath(x - .82f, y - .82f, x + .82f, y + .82f); box(w, {x - .82f, y - .82f, z}, {x + .82f, y + .82f, z + 1.05f}, M_GRANITE_PALE, PG, 16, .62f, z); ring(w, P, {{.40f, -.6f}, {.40f, .20f}, {.36f, .22f}, {.24f, .26f}, {.12f, .34f}, {.04f, .44f}, {0, .50f}}, z, M_GRANITE_PALE, PG); ring(w, P, {{0, 0}, {.03f, .01f}, {.05f, .05f}, {.13f, .08f}, {.13f, .19f}, {.10f, .22f}, {-.2f, .225f}}, z + .98f, M_GRANITE_PALE, PG); box(w, {x - .82f, y - .82f, z + 1.19f}, {x + .82f, y + .82f, z + 1.62f}, M_GRANITE_PALE, PG, 16); paleStone(w.st, v0, z + 1.60f); w.put("low_urn", {x, y, z + 1.62f}, x < 0 ? 0 : PI, 0, 0, {228, 224, 224}); }
     // ---- the pair of brass handrails up the middle of the steps: one post at the foot, then posts in twos (264 s) -------------------------------------
     m.frame({0, 0, 0}); m.tint = {168, 150, 128}; for (float x : {-2.0f, -.2f}) { auto at = [&](float y) { return vec3{x, y, 46.52f + (y + 43) * .3683f + .90f}; }; auto post = [&](float y) { vec3 t = at(y); m.cyl({x, y, w.groundZ(x, y) - .02f}, t, .017f, .017f, 6, M_BRONZE, false); };
         vec3 a = at(-42.6f), c = at(-33.48f); m.cyl(a, c, .026f, .026f, 8, M_BRONZE, true); post(-42.58f); for (int k = 0; k < 6; k++) for (float o : {-.14f, .14f}) post(-41.05f + 1.48f * k + o); }
     m.tint = {};
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
+    if (int k = w.proto("alma_mater"); k >= 0) for (auto& l : w.protos[k].lod) for (auto& v : l.v) if (v.mat == M_GRANITE) {      // pale salt-and-pepper block (seconds 240 and 254), its darkest corners lifted; the film shows the cheeks of stepSlabs() beside it and no wedges
+        const bool joint = v.c[0] < 165; const float ax = std::fabs(v.p.x); if (std::fabs(std::fabs(v.p.y) - .883f) < .008f && (std::fabs(ax - 1.003f) < .008f || std::fabs(ax - 1.328f) < .008f)) v.p.x = v.p.x > 0 ? .95f : -.95f; v.mat = M_GRANITE_PALE; const Tint t = joint ? stoneTint({.17f, .215f, .19f}) : v.p.z < .46f ? stoneTint({.42f, .37f, .36f}) : stoneTint({.43f, .415f, .425f}); v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.ex[2] = uint8_t(150 + v.ex[2] * 105 / 255); }
     if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.645f, 45.249f}, 0); }
-    soil(w, i0);
+    soil(w, i0); plainStep(m, v00);
 }
 static Own reg({1084472}, build);
 }  // namespace

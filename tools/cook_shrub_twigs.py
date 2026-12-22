@@ -209,7 +209,7 @@ TILES = {"yew": yew_loose, "yewclip": yew_clipped, "box": box, "holly": holly, "
 def normals(P, close):
     e = np.concatenate([P[:, -1:], P, P[:, :1]], 1) if close else P; a, b = np.gradient(P, axis=0), np.gradient(e, axis=1); b = b[:, 1:-1] if close else b; n = np.cross(b, a); return n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
 def finer(n, m): x = np.linspace(0, n - 1, m); i = np.minimum(x.astype(int), n - 2); w = np.zeros((m, n), np.float32); w[np.arange(m), i] = 1 - (x - i); w[np.arange(m), i + 1] = x - i; return w
-def draw(t):
+def draw(t, deep=1.35):
     """colour, normal with roughness, alpha at PX pixels"""
     k = PX / t.size; zb = np.full(PX * PX, -9., np.float32); buf = np.zeros((PX * PX, 7), np.float32); hold = []; many = 0
     def flush():
@@ -225,7 +225,7 @@ def draw(t):
     flush(); z = zb.reshape(PX, PX); full = z > -8; occ = np.zeros((PX, PX), np.float32); tot = 0; e = np.arange(0, PX)
     for r in (.012, .03, .07):
         for j in range(12): x = (j + r * 40) * 2 * math.pi / 12; dx, dy = int(round(math.cos(x) * r * PX)), int(round(math.sin(x) * r * PX)); q = np.roll(z, (dy, dx), (0, 1)); h = (q - z) / (r * t.size); w = 1.25 if dy > 0 else .8; occ += w * np.where((q > -8) & full, np.clip(h * 1.6 - .1, 0, 1) * np.clip(2.6 - h * .5, 0, 1), 0); tot += w      # what lies above throws the longer shade
-    buf = buf.reshape(PX, PX, 7); shade = np.clip(1 - 1.35 * cv2.GaussianBlur(occ / tot, (0, 0), 2.), .16, 1) ** 1.15; c = buf[..., :3] * shade[..., None]; n = np.dstack([buf[..., 4] * .5 + .5, buf[..., 5] * .5 + .5, buf[..., 3]]); return c, n, full.astype(np.float32)
+    buf = buf.reshape(PX, PX, 7); shade = np.clip(1 - deep * cv2.GaussianBlur(occ / tot, (0, 0), 2.), .16, 1) ** 1.15; c = buf[..., :3] * shade[..., None]; n = np.dstack([buf[..., 4] * .5 + .5, buf[..., 5] * .5 + .5, buf[..., 3]]); return c, n, full.astype(np.float32)
 def smaller(c, n, a):
     f = PX // KEEP; m = lambda q: q.reshape(KEEP, f, KEEP, f, -1).mean((1, 3)); w = m(a[..., None]); return m(c * a[..., None]) / np.maximum(w, 1e-4), m(n * a[..., None]) + np.array((.5, .5, .6)) * (1 - w), w[..., 0]
 def spread(c, a):
