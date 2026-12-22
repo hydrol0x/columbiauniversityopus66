@@ -51,7 +51,7 @@ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inou
     N = normalize(mix(N, gN, .55 * (1. - w))); rough = mix(.80, .92, w); ao *= mix(.72, .80 + .15 * T.dry, deep); sunVis *= mix(.88, .60 + .25 * T.dry, deep); return a * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6);
 }
 #ifndef INST
-in vec4 vEd;
+in vec4 vEd; vec4 gEd;
 // A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
 // joint at least 5 cm away up to the edge itself, takes the face of a stretcher or a header, whichever fits, and has no mortar on its outer end. Slim piers: whole bricks
 // throughout, breaking joint course by course. ed: metres to the edges at +T and -T. Returns the move on the sheet.
@@ -72,11 +72,11 @@ vec2 quoin(vec2 st, float inv, vec2 bond, vec2 ed, inout vec2 id, inout float to
 // p: depth below the face, e: distance from the edge, both in metres.
 struct Cut { vec2 o; vec3 N; float p; float h; };
 bool cornerCut(vec2 st, float inv, float layer, float depth, float fe, vec3 T, vec3 B, vec3 N, vec3 vt, vec2 jd, bool ashlar, float jit, inout Cut c, out bool on) {
-    on = false; float D = max(depth, .012) * fe; vec2 sl = -vt.xy / max(vt.z, .07); float e0 = min(min(vEd.x, vEd.y), min(vEd.z, vEd.w)); if (e0 > D * length(sl) + D) return true; on = true;
+    on = false; float D = max(depth, .012) * fe; vec2 sl = -vt.xy / max(vt.z, .07); float e0 = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e0 > D * length(sl) + D) return true; on = true;
     float at = dot(vP, B), ax = dot(vP, T), p = 0., pp = 0., r = .003, dA = 0., dB = 0., e = e0; vec2 o = vec2(0.); vec3 O = T; bool hit = false; const int M = 18;
     for (int i = 0; i < M + 4; i++) {
         if (i >= M) { if (!hit) break; p = (p + pp) * .5; } else p = D * (float(i) + jit) / float(M);
-        o = sl * p; vec4 d = vEd + vec4(-o.x, o.x, -o.y, o.y); bool tb = min(d.x, d.y) > min(d.z, d.w); float s; if (!tb) { s = d.x < d.y ? 1. : -1.; e = min(d.x, d.y); O = T * s; } else { s = d.z < d.w ? 1. : -1.; e = min(d.z, d.w); O = B * s; } if (e < 0.) return false;
+        o = sl * p; vec4 d = gEd + vec4(-o.x, o.x, -o.y, o.y); bool tb = min(d.x, d.y) > min(d.z, d.w); float s; if (!tb) { s = d.x < d.y ? 1. : -1.; e = min(d.x, d.y); O = T * s; } else { s = d.z < d.w ? 1. : -1.; e = min(d.z, d.w); O = B * s; } if (e < 0.) return false;
         float al = tb ? ax + o.x : at + o.y; r = (.0025 + .010 * smoothstep(.60, .92, vnoise(vec2(al * 13., ax * .7 + at * .3 * float(tb)))) + .002 * vnoise(vec2(al * 70., 3.))) * fe; dA = dB = 0.;
         if (depth > 0.) { vec2 q = st + o * inv, w = (tb ? vec2(0., s) : vec2(s, 0.)) * inv; dA = depth * fe * (1. - textureLod(uAlb, vec3(q, layer), 0.).a); dB = depth * fe * (1. - max(textureLod(uAlb, vec3(q + w * (e - .018), layer), 0.).a, textureLod(uAlb, vec3(q + w * (e - (tb ? .030 : .055)), layer), 0.).a)); }
         if (ashlar) dB += .006 * fe * (1. - smoothstep(.0015, .006, abs(tb ? jd.x : jd.y)));
@@ -88,8 +88,13 @@ bool cornerCut(vec2 st, float inv, float layer, float depth, float fe, vec3 T, v
 #endif
 // burlap: slack folds that run round the roll, small creases between them (height in metres)
 float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); return .016 * pow(1. - abs(2. * vnoise(q * vec2(5.5, 1.5)) - 1.), 4.) + .006 * pow(1. - abs(2. * vnoise(q * vec2(13., 4.) + 5.) - 1.), 3.) + .003 * vnoise(q * 31.); }
+#include "bark.glsl"
 void main() {
-    vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
+    vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); bool back = !gl_FrontFacing && uKind == 0; if (back) N = -N;
+#ifndef INST
+    gEd = back ? vec4(1000.) : vEd;
+#endif
+    float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
     if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
@@ -106,6 +111,9 @@ void main() {
     vec3 T, B; vec2 uv = vUV;
 #ifdef INST
     if (uKind == 0) { vec3 a = abs(vLN); if (a.z > .72) uv = vL.xy; else { vec2 q = normalize(vLN.xy + vec2(0., 1e-6)); uv = vec2(dot(vL.xy, vec2(-q.y, q.x)) + atan(q.x, -q.y) * floor(dot(vL.xy, q) * 5. + .5) * .2, vL.z); } uv += hash22(floor(vP.xy * .02) + floor(vI.z * 37.)) * 3.; }
+#endif
+#ifdef INST
+    if (uKind == 1 && mat >= BARKP && mat <= BARKS) uv += hash22(vec2(floor(vE.x * 255. + .5), floor(vI.z * 997.)));      // every limb takes its bark from another place of the sheet
 #endif
     bool step1 = mat == STEPM || mat == STEPPINK; if (uKind == 1 || step1) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(uv), dv = dFdy(uv); vec3 p2 = cross(dpy, N), p1 = cross(N, dpx); T = p2 * du.x + p1 * dv.x; B = p2 * du.y + p1 * dv.y; float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); T *= s; B *= s; }
     else if (abs(N.z) > .72) { T = normalize(vec3(1, 0, 0) - N * N.x); B = cross(N, T); if (N.z < 0.) B = -B; }
@@ -138,20 +146,20 @@ void main() {
         else if (vE.w > .02 && abs(gN.z) < .5) {            // ashlar: running-bond joints; each block is cut from its own place of the sheet
             ashlar = true; vec2 q = vec2(dot(vP.xy, T.xy), vP.z); float ch = vE.w * 2.55, y = q.y / ch - vE.y, row = floor(y), L = ch * mix(1.7, 2.5, hash11(row * 1.7 + 3.)), x = q.x / L + .5 * mod(row, 2.) + .13 * hash11(row * 3.1); vec2 id = vec2(floor(x), row); jd = vec2((fract(x) - .5) * L, (fract(y) - .5) * ch); jd = vec2((.5 * L - abs(jd.x)) * (jd.x < 0. ? -1. : 1.), (.5 * ch - abs(jd.y)) * (jd.y < 0. ? -1. : 1.));
 #ifndef INST
-            if (min(vEd.x, vEd.y) < L * 1.3 && vEd.x + vEd.y > L * .6) {      // no slivers at the end of a wall: a last piece shorter than a third is one with the block before it
-                float s = vEd.x < vEd.y ? 1. : -1., xe = x + s * min(vEd.x, vEd.y) / L, je = s > 0. ? ceil(xe) - 1. : floor(xe) + 1., rest = (xe - je) * s; if (rest < .34) { float at = (x - je) * s; if (at > -1.) { id.x = je - (s > 0. ? 1. : 0.); jd.x = at < -.5 || rest > .0 ? -s * (at + 1.) * L : jd.x; } }
+            if (min(gEd.x, gEd.y) < L * 1.3 && gEd.x + gEd.y > L * .6) {      // no slivers at the end of a wall: a last piece shorter than a third is one with the block before it
+                float s = gEd.x < gEd.y ? 1. : -1., xe = x + s * min(gEd.x, gEd.y) / L, je = s > 0. ? ceil(xe) - 1. : floor(xe) + 1., rest = (xe - je) * s; if (rest < .34) { float at = (x - je) * s; if (at > -1.) { id.x = je - (s > 0. ? 1. : 0.); jd.x = at < -.5 || rest > .0 ? -s * (at + 1.) * L : jd.x; } }
             }
 #endif
             tone = hash12(id + 17.); bo = hash22(id + 5.);
         }
 #endif
 #ifndef INST
-        if (bond && min(vEd.x, vEd.y) < .3) { float t0 = tone; vec2 b0 = quoin(st, inv, m2.zw, vEd.xy, bid, t0); if (b0 != vec2(0.)) { bo = b0; tone = t0 * smoothstep(1.2, 3., 1. / ((m2.w - floor(m2.w * .01) * 100.) * max(length(gx), length(gy)) + 1e-6)); } }
+        if (bond && min(gEd.x, gEd.y) < .3) { float t0 = tone; vec2 b0 = quoin(st, inv, m2.zw, gEd.xy, bid, t0); if (b0 != vec2(0.)) { bo = b0; tone = t0 * smoothstep(1.2, 3., 1. / ((m2.w - floor(m2.w * .01) * 100.) * max(length(gx), length(gy)) + 1e-6)); } }
 #endif
         st += bo;
         vec3 cutN = vec3(0.); bool cut = false;
 #ifndef INST
-        float fe = smoothstep(34., 17., dist); if (fe > .02 && min(min(vEd.x, vEd.y), min(vEd.z, vEd.w)) < .25) {
+        float fe = smoothstep(34., 17., dist); if (fe > .02 && min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)) < .25) {
             Cut c; c.o = vec2(0.); if (!cornerCut(st, inv, m0.w, laid ? 0. : m2.y, fe, T, B, gN, vec3(dot(V, T), dot(V, B), dot(V, gN)), jd, ashlar, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), c, cut)) discard;
             if (cut) { st += c.o; hgt = c.h; cutN = c.N; ao *= mix(1., .55, smoothstep(.001, .008, c.p)); }
         }
@@ -170,6 +178,10 @@ void main() {
         }
         alb = c.rgb * m0.rgb * tint; vec3 nn; nn.xy = (nt.xy * 2. - 1.) * m1.w; nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN));
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
+#ifdef INST
+        if (uKind == 1 && mat >= BARKP && mat <= BARKS) bark(mat, st, m0, gx, gy, c, tint, T, B, gN, dist, alb, N, rough, ao);
+#endif
+        if (mat == IVY || mat == LEAFBED) { float t = vnoise(vP.xy * 6.3) * .55 + vnoise(vP.xy * 2.3 + 4.) * .45; t = smoothstep(.25, .75, t); alb *= mat == IVY ? mix(vec3(.80, .82, .88), vec3(1.16, 1.14, 1.10), t) : vec3(.84 + .32 * t) * mix(.90, 1.40, smoothstep(.34, .10, V.z)); }      // clumps of whorls stand taller and catch the light; seen flat, a leaf bed shows its upturned rims
         if (pk > 0.) { alb *= 1. + pk * (mat == HEXP ? .08 : .20) * (pr.x - .5); if (mat == HERRING) alb = mix(alb, alb * vec3(1.20, 1.0, .92), pk * step(pr.y, .55) * smoothstep(.60, .68, vnoise(vP.xy * .23 + 31.))); }      // each paver its own tone; brighter bricks where the walk was mended
         if ((flags & 8) != 0 && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; }
         if (laid && step1) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint; float d = dot(alb, vec3(.3, .59, .11)) / dot(q, vec3(.3, .59, .11)); alb = mix(alb, q, .15 + .62 * smoothstep(.86, .45, d)); }      // feet and grime even out the grain, the black mica most of all
