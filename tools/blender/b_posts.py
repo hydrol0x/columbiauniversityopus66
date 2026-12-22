@@ -3,6 +3,7 @@ campus_lamp    5.10 m  College Walk and South Field: flanged foot, fluted casing
 campus_lamp_b  4.20 m  Low, Butler, the upper campus: two stacked mouldings, one stout shaft, the same cup and glass
 campus_lamp_c  4.20 m  Uris and Schapiro: vase foot, slim shaft, shallow dish
 campus_lamp_bronze  4.1 m (globe at 3.20)  green standards of the chapel court, Schermerhorn, Philosophy
+avenue_pole    9.5 m   black street poles with bracket lamps at Amsterdam and 116th; avenue_pole_b the same with its signals on the pole
 plaza_lamp     3.75 m  the plaza before Pupin: square post, twin box lights
 chain_post 1.0 m, bike_post .92 m, phone_box (emergency telephone with its strobe, strapped to a pole of radius .057), camera_pole 3.4 m, arrow_stand 1.5 m, access_post 1.76 m, map_stand 2.05 m, lawn_light .62 m, cone_sign 1.56 m"""
 import os, sys
@@ -270,6 +271,62 @@ def pole_banner():
                         with b.at(0, 5.56): b.text("COLUMBIA", .085, ("SIGN", (60, 100, 170)), z=.001, font="/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf")
     return b
 
+def avenue_pole(arm=True):
+    """black ornamental street pole of W 116th Street and Amsterdam (1040 s: 9.5 m, lamp on a 3.1 m bracket at 8.7 m, foot .5 m); all arms on its -y side. arm: signal on a mast arm, else heads clamped to the pole"""
+    from street_nyc import head, walker, octo, YEL, BLK as BK
+    b = B(35); c = B(42)
+    octo(b, [(0, 0), (.262, 0), (.262, .10), (.250, .125), (.232, .150), (.226, .20), (.196, .98), (.200, 1.02), (.200, 1.08), (.184, 1.12), (.160, 1.17), (.152, 1.22), (.158, 1.25), (.158, 1.29), (.140, 1.33), (.112, 1.38)], I)
+    if L.Q == 0:
+        for i in range(8):                                                                         # sunk panels of the casing
+            with b.at(rz=i * 45 + 22.5): b.box((.188, -.052, .28), (.2015, .052, .30), I); b.box((.175, -.050, .86), (.1905, .050, .88), I)
+        with b.at(0, -.198, .52, rx=87): b.plate(rrect(.12, .30, .012, 2), .012, I, bev=.003)
+    b.lathe([(.110, 1.38), (.108, 1.42), (.076, 6.55)], 48, I, rf=flutes(16, .005, 1.46, 6.5), exact=L.Q == 0, tol=2)
+    b.lathe([(.076, 6.55), (.092, 6.58), (.100, 6.62), (.092, 6.66), (.078, 6.70), (.074, 6.74), (.066, 8.50), (.082, 8.53), (.092, 8.57), (.092, 8.83), (.080, 8.87), (.060, 8.92), (.046, 8.98), (.050, 9.04), (.066, 9.10), (.070, 9.16), (.058, 9.23), (.030, 9.29), (.016, 9.36), (0, 9.50)], 20, I, tol=.5)
+    # bracket: straight tube, brace below it, two scrolls
+    b.tube([(0, 0, 8.70), (0, -3.10, 8.70)], .030, 10, I); b.tube(bez([(0, -.06, 7.72), (0, -.16, 8.10), (0, -.46, 8.42), (0, -.98, 8.68)], (8, 4, 1)[L.Q]), .017, 6, I)
+    if L.Q < 2:
+        for y, z, r, k in ((-.30, 8.555, .115, 1), (-.62, 8.60, .072, -1)): b.tube([(0, y + k * r * (1 - .72 * i / 16) * cos(1.2 + i * .52), z + r * (1 - .72 * i / 16) * sin(1.2 + i * .52)) for i in range(17)], .010, 5, I, tol=1)
+    # pendent lantern: canopy, skirt, glass drop
+    with b.at(0, -3.06, 8.70):
+        b.lathe([(0, .16), (.022, .13), (.038, .08), (.050, .02), (.046, -.05), (.052, -.10), (.080, -.15), (.128, -.19), (.170, -.235), (.205, -.29), (.212, -.31), (.196, -.316), (0, -.316)], 24, I, tol=.5); b.lathe([(.186, -.312), (.190, -.36), (.180, -.43), (.150, -.505), (.100, -.565), (.045, -.595), (0, -.60)], 24, "GLOBE", tol=.5)
+    # walking figure in its box, push button
+    with c.at(0, -.30, 2.85, rx=90):
+        c.box((-.21, -.21, -.1), (.21, .21, .05), YEL, .014); c.box((-.185, -.185, .05), (.185, .185, .056), BK)
+        with c.at(0, 0, .056): walker(c, ("SIGN", (250, 250, 245)), 1.15)
+    for z in (2.7, 3.0): c.tube([(0, -.05, z), (0, -.24, z)], .02, 6, I)
+    if L.Q == 0:
+        with c.at(0, -.118, 1.62, rx=90): c.box((-.05, -.08, -.02), (.05, .08, .04), YEL, .01)
+    GR = ("SIGN", (0, 98, 62)); W = ("SIGN", (240, 244, 240)); F = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+    def name(t, w, h, size):
+        for s in (90, -90):
+            with c.at(rz=s):
+                with c.at(0, -.006, 0, rx=90):
+                    c.plate(rrect(w, h, .02, 2), .005, GR, bev=0)
+                    if L.Q < 2: c.text(t, size, W, z=.0065, font=F)
+    if arm:
+        c.tube([(0, 0, 5.75), (0, -1.2, 5.92), (0, -4.1, 6.05)], .042, 10, I, tol=0); c.tube([(0, 0, 6.60), (0, -2.6, 6.02)], .009, 5, I); c.lathe([(.088, 5.6), (.100, 5.62), (.100, 5.88), (.088, 5.9)], 14, I); c.box((-.05, -3.86, 6.09), (.05, -3.74, 5.96), I, .008); c.tube([(0, -3.8, 6.03), (0, -3.8, 5.2)], .024, 8, I)
+        for s in (1, -1):
+            with c.at(s * .2, -3.8, 5.58, rx=90, rz=90 * s): head(c, 0)
+        with c.at(0, -1.55, 5.62): name("W 116 St", 1.35, .36, .21)
+        for y in (-1.05, -2.05): c.tube([(0, y, 5.80), (0, y, 5.95)], .008, 4, I)
+    else:
+        for z in (4.72, 5.42): c.tube([(0, 0, z), (0, -.30, z)], .02, 6, I)
+        for s in (1, -1):
+            with c.at(s * .2, -.32, 5.08, rx=90, rz=90 * s): head(c, 0)
+        with c.at(0, -.62, 4.05): name("Amsterdam Av", 1.02, .23, .125)
+        for z in (3.97, 4.13): c.tube([(0, -.05, z), (0, -.14, z)], .012, 5, I)
+    return [b, c]
+
+def crossing_sign():
+    """yellow diamond with a walker for a pole of radius .1 (1040 s, north-west corner)"""
+    from street_nyc import walker
+    b = B(42); Y = ("SIGN", (250, 190, 20)); K = ("SIGN", (24, 24, 24))
+    with b.at(0, -.115, 5.45, rx=90):
+        with b.at(rz=45): b.plate(rrect(.76, .76, .04, 3), .003, Y, bev=0)
+        with b.at(0, 0, .0035): walker(b, K, 2.3)
+    for z in (5.3, 5.6): b.box((-.05, -.115, z - .015), (.05, -.05, z + .015), "ALU")
+    return b
+
 TOP = lambda z, r=.42: {"look": (0, 0, z), "r": r, "d": (-.5, -1, -.05)}
 T = dict(
     campus_lamp=dict(fn=campus_lamp, dist=(16, 48, 420), views=[{"r": 2.7}, {"look": (0, 0, .65), "r": .78, "d": (-.5, -1, .25)}, TOP(4.72)]),
@@ -277,6 +334,8 @@ T = dict(
     campus_lamp_c=dict(fn=campus_lamp_c, dist=(16, 48, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.4)]),
     campus_lamp_bronze=dict(fn=campus_lamp_bronze, dist=(16, 48, 420), views=[{"r": 2.3}, {"look": (0, 0, .4), "r": .6, "d": (-.5, -1, .25)}, {"look": (0, 0, 3.4), "r": .85, "d": (-.5, -1, -.05)}]), chain_bollard=dict(fn=chain_bollard, dist=(9, 30, 200), views=[{}]), door_post=dict(fn=door_post, dist=(12, 40, 200), views=[{}]), pole_banner=dict(fn=pole_banner, dist=(25, 80, 300), collide=False, views=[{"look": (0, -.5, 6.4), "r": 1.4, "d": (-1, -.3, -.2)}]),
     plaza_lamp=dict(fn=plaza_lamp, dist=(20, 70, 420), views=[{}, {"look": (0, 0, 3.5), "r": .9, "d": (-.5, -1, -.2)}]),
+    avenue_pole=dict(fn=avenue_pole, dist=(30, 100, 600), views=[{}, {"look": (0, -1.6, 8.6), "r": 1.9, "d": (1, -.3, -.1)}, {"look": (0, 0, .75), "r": 1.0}, {"look": (0, -2.4, 5.6), "r": 2.2, "d": (1, -.4, 0)}]),
+    avenue_pole_b=dict(fn=lambda: avenue_pole(False), dist=(30, 100, 600), views=[{}, {"look": (0, -.2, 4.4), "r": 1.6, "d": (1, -.5, 0)}]), crossing_sign=dict(fn=crossing_sign, dist=(30, 90, 300), collide=False, views=[{"look": (0, -.1, 5.45), "r": .7}]),
     chain_post=dict(fn=chain_post, dist=(9, 30, 220), views=[{}, {"look": (0, 0, .93), "r": .15}]),
     bike_post=dict(fn=bike_post, dist=(12, 40, 240), views=[{}, {"look": (0, 0, .1), "r": .22}]),
     phone_box=dict(fn=phone_box, dist=(14, 45, 260), collide=False, views=[{"r": .85}, {"look": (0, -.15, 1.08), "r": .42, "d": (-.5, -1, .1)}, {"look": (0, -.2, 2.0), "r": .25, "d": (-.7, -1, .1)}]),
