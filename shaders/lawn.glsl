@@ -9,7 +9,7 @@ Turf turf(vec2 p, vec2 ew) {
     float m = a * .30 + b * .38 + c * .22 + d * .10, w = ew.y * (.55 + .9 * c) + .10 * smoothstep(.12, .0, ew.x);
     float dry = smoothstep(.40, .80, m) * .44 + .13 + .30 * w; t.dry = mix(clamp(dry, .05, .75), clamp(.03 + .22 * smoothstep(.55, .85, m) + .25 * w, 0., .6), SEASON);
     t.bare = smoothstep(.56, .86, w + .40 * (d - .5) + .34 * smoothstep(.68, .84, m) * (1. - SEASON)); t.vig = (.72 + .56 * vnoise(q * .8 + 17.)) * (1. - .45 * w) * mix(1., 1.12, smoothstep(.55, .3, m));
-    vec3 g0 = mix(vec3(.040, .086, .0235), vec3(.077, .122, .028), smoothstep(.25, .75, vnoise(q * .29 + 23.) * .65 + d * .35)); t.live = mix(g0, mix(vec3(.045, .099, .023), vec3(.080, .136, .032), d * .4 + .6 * b), SEASON); return t;
+    vec3 g0 = mix(vec3(.042, .080, .0190), vec3(.080, .114, .023), smoothstep(.25, .75, vnoise(q * .29 + 23.) * .65 + d * .35)); t.live = mix(g0, mix(vec3(.045, .099, .023), vec3(.080, .136, .032), d * .4 + .6 * b), SEASON); return t;
 }
 // how much of the full stand of blades is drawn at a distance: in each patch the blades with a rank below this are, and they widen to make up for the others
 float stand(float de) { return pow(max(de, 1.), -1.5) * smoothstep(uGrass.z, uGrass.z * .72, de); }
