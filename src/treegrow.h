@@ -13,7 +13,7 @@ struct Habit {
     float haze, bare; Tint bt, tt;                      // how much sky the fine twigs hide: layers of twig over the crown outline; share of the inner crown that has lost its side branches; bark tint, twig tint
 };
 static const Habit H[] = {
-    {"plane", M_BARK_PLANE, 0, {240, 250, 225}, 18.5f, .84f, 2.9f, .60f, 12, 3, 82, 36, 10.0f, 2.2f, .46f, .0f, .92f, .74f, .13f, .08f, .53f, .30f, .175f, .48f, .0027f, .26f, .55f, {250, 244, 228}, {201, 150, 118}},
+    {"plane", M_BARK_PLANE, 0, {240, 250, 225}, 18.5f, .84f, 2.9f, .60f, 12, 3, 82, 36, 10.0f, 2.2f, .46f, .0f, .92f, .74f, .13f, .08f, .53f, .30f, .175f, .48f, .0027f, .26f, .55f, {250, 244, 228}, {172, 146, 126}},
     {"elm", M_BARK_ROUGH, 1, {225, 235, 215}, 19, .62f, 3.6f, .40f, 6, 4, 50, 22, 8.4f, 3.4f, .68f, .0f, .34f, .20f, .30f, .34f, .50f, .22f, .12f, .52f, .0021f, .32f, .55f, {188, 186, 186}, {87, 61, 55}},
     {"oak", M_BARK_ROUGH, 1, {215, 230, 200}, 17, .50f, 4.6f, .74f, 12, 4, 68, 24, 6.2f, 3.6f, .48f, .15f, .38f, .18f, .20f, .10f, .44f, .22f, .13f, .50f, .0022f, .30f, .45f, {188, 186, 186}, {85, 59, 51}},
     {"locust", M_BARK_ROUGH, 2, {255, 255, 225}, 13, .42f, 2.8f, .55f, 8, 3, 58, 30, 5.8f, 2.6f, .60f, .0f, .55f, .30f, .20f, .12f, .46f, .24f, .13f, .50f, .0024f, .28f, .50f, {170, 168, 168}, {82, 56, 49}},
@@ -28,7 +28,7 @@ static const Habit H[] = {
     {"fan", M_BARK_SMOOTH, 1, {225, 240, 210}, 11.2f, .50f, .9f, .40f, 14, 8, 58, 9, 4.8f, 1.3f, .64f, .0f, .16f, .05f, .22f, .0f, .30f, .18f, .12f, .46f, .0020f, .60f, .10f, {150, 140, 132}, {160, 116, 96}},      // the two hornbeams before the chapel: a sheaf of straight limbs from a short trunk
     {"jmaple", M_BARK_SMOOTH, 1, {235, 150, 120}, 5.1f, .32f, .30f, .12f, 3, 8, 80, 34, 4.7f, .9f, .52f, .0f, .52f, .34f, .16f, .10f, .26f, .14f, .085f, .56f, .0018f, .46f, .20f, {140, 122, 118}, {190, 112, 104}},      // the low wide Japanese maples along Avery: seven or eight limbs from a knee-high trunk, red-twigged
     {"front", M_BARK_ROUGH, 1, {240, 248, 225}, 9.2f, .29f, 1.55f, .30f, 4, 5, 56, 20, 4.0f, 1.7f, .60f, .0f, .44f, .30f, .20f, .06f, .36f, .18f, .105f, .54f, .0020f, .38f, .30f, {172, 168, 166}, {87, 60, 53}},      // the low forked trees along the kerbs of College Walk
-    {"oplane", M_BARK_PLANE, 0, {240, 250, 225}, 18.5f, .84f, 3.6f, .31f, 5, 4, 80, 24, 9.6f, 2.4f, .50f, .0f, .86f, .70f, .15f, .10f, .53f, .30f, .175f, .50f, .0027f, .26f, .60f, {250, 244, 228}, {201, 150, 118}},      // the old planes round Low: a clean trunk that breaks into a few great limbs
+    {"oplane", M_BARK_PLANE, 0, {240, 250, 225}, 18.5f, .84f, 3.6f, .31f, 5, 4, 80, 24, 9.6f, 2.4f, .50f, .0f, .86f, .70f, .15f, .10f, .53f, .30f, .175f, .50f, .0027f, .26f, .60f, {250, 244, 228}, {172, 146, 126}},      // the old planes round Low: a clean trunk that breaks into a few great limbs
     {"crab", M_BARK_SMOOTH, 1, {235, 190, 150}, 5.8f, .22f, .0f, .0f, 0, 8, 60, 12, 4.3f, .6f, .60f, .0f, .46f, .24f, .22f, .04f, .26f, .14f, .09f, .55f, .0021f, .36f, .28f, {150, 136, 130}, {150, 100, 86}},      // crab-apples: many stems out of one stool, a low wide bowl of fine twigs
 };
 enum { H_PLANE, H_ELM, H_OAK, H_LOCUST, H_GINKGO, H_PEAR, H_CHERRY, H_MAGNOLIA, H_OLD, H_YOUNG, H_COLUMN, H_SPREAD, H_FAN, H_JMAPLE, H_FRONT, H_OPLANE, H_CRAB };
@@ -58,7 +58,7 @@ struct Grow {
             p += d * ds; gone += ds; P.push_back(p); float left = L - gone;
             while (sp > 0 && gone >= nx && k < n) {                                        // side branches, left and right by turns, a few on top
                 nx += sp * g.range(.55f, 1.45f) * (lv == 1 ? mixf(1.15f, .8f, t) : 1); node++; vec3 u, v; basis(d, u, v); float az = (lv == 1 ? .35f : .20f) + g.gauss() * (lv == 1 ? .55f : .45f); vec3 o = u * (std::cos(az) * sd) + v * std::sin(az); if (g.f() < .9f) sd = -sd; float a = ((lv == 1 ? 50.f : 46.f) + g.gauss() * 10) * PI / 180; vec3 c = normalize(d * std::cos(a) + o * std::sin(a));
-                float l = lv == 1 ? std::min(h.l2 * left + .55f, room(p, c, 5.5f) + .3f) * g.range(.45f, 1.1f) : lv == 2 ? (.46f * left + .22f) * g.range(.55f, 1.15f) : (.34f * left + .07f) * g.range(.6f, 1.2f); if (l < (lv == 1 ? .4f : lv == 2 ? .16f : .06f) || (lv < 3 && g.f() > 1 - h.bare * smoothstep(.75f, .25f, edge(p)) * 1.35f)) continue; side.push_back({k, p, c, l, lv + 1});
+                float l = lv == 1 ? std::min(h.l2 * left + (way ? .11f * h.R + .35f : .55f), room(p, c, 5.5f) + .3f) * g.range(.45f, 1.1f) : lv == 2 ? (.46f * left + .22f) * g.range(.55f, 1.15f) : (.34f * left + .07f) * g.range(.6f, 1.2f); if (l < (lv == 1 ? .4f : lv == 2 ? .16f : .06f) || (lv < 3 && g.f() > 1 - h.bare * smoothstep(.75f, .25f, edge(p)) * 1.35f)) continue; side.push_back({k, p, c, l, lv + 1});
             }
         }
         int N = int(P.size()) - 1; s[id].p = P;
