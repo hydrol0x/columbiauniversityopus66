@@ -484,12 +484,11 @@ TREES += [(-54.6, 163, 13, "Yoshino Cherry"), (-54.4, 154.6, 11, "Yoshino Cherry
 # evergreens: x, y, height, kind (without a kind a loose cone). The big evergreens by the statue of Jefferson are in b_furnald.cpp, those of Hamilton Hall in b_hamilton.cpp, of Hartley in b_hartley.cpp
 CONIFERS = [(-68, -6, 5), (-24.6, 147, 4.6), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
 TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (29.6, 172.6, 4, "Saucer Magnolia")]
-# clipped evergreens and loose shrubs in the raised beds
+# clipped evergreens in the raised beds; the loose shrubs are planted in src/area_uppercampus.cpp
 hedge([[29.4, 164], [29.4, 175]], 1.7, .95); hedge([[22.5, 163.6], [28, 163.6]], 1.3, .7); hedge([[-25.6, 161.2], [-22, 161.2]], 1.2, .55)
 hedge([[round(35.2 + 6.3 * math.cos(a), 2), round(153 + 6.3 * math.sin(a), 2)] for a in (-1.02, -.7, -.35, 0, .35, .7, 1.02)], 1.3, .62)
 hedge([[38.2, 147.2], [46.9, 147.2]], .8, .22); hedge([[46.9, 147.2], [46.9, 158.7]], .8, .22); hedge([[39.4, 158.7], [46.9, 158.7]], .8, .22); hedge([[38.6, 157.6], [40.8, 157.6]], 1.6, .75); hedge([[44.1, 152.3], [46.1, 152.3]], .45, .22); hedge([[44.1, 154.1], [46.1, 154.1]], .45, .22); hedge([[44.1, 152.3], [44.1, 154.1]], .45, .22)
-for x, y, h in ((-45, 139.6, .8), (-47.4, 140.2, .6), (-49, 144, .7), (-44.2, 143.6, .9), (-39.5, 131.6, .8), (-37.6, 131.4, .7), (-59, 131.4, .8), (-61.6, 131.2, .7), (-52, 175, .7), (-48.4, 175, .8), (-78, 175, .7), (-74, 175, .7), (-22, 142.8, .6), (-20.2, 145.6, .55), (-15.8, 148.6, .5), (20.6, 147, .6), (28.5, 144, .6)): hedge([[x - .55, y], [x + .55, y]], 1.0, h)
-hedge([[-13.0, 45.2], [-13.0, 59.6]], 1.1, .75); hedge([[12.5, 44.4], [12.5, 59.6]], 1.1, .75); hedge([[18.6, 46.5], [19.9, 46.5]], 1.3, 1.05); hedge([[-20.5, 46.5], [-19.2, 46.5]], 1.3, 1.05)
+hedge([[-13.0, 45.2], [-13.0, 59.6]], 1.1, .75); hedge([[12.5, 44.4], [12.5, 59.6]], 1.1, .75)
 TREES += [(11.9, -199.4, 4, "Dogwood"), (-13.4, -199.4, 4, "Dogwood"), (28.4, -209.3, 3, "Dogwood"), (-28.6, -209.3, 3, "Dogwood")]      # small bare trees before the library windows
 add("ivy", "south", R(40, -214.9, 44.2, -210.9))      # the bed at the library's corner runs on to the end of the walk
 for x, y in [t[:2] for t in TREES] + [c[:2] for c in CONIFERS]:      # no tree grows out of paving: where a trunk meets it, an open pit of earth

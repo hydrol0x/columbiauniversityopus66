@@ -38,14 +38,7 @@ void pier(World& w, vec2 c) {
     const float r = h + .08f; vec3 A{c.x - r, c.y - r, 40}, B{c.x + r, c.y - r, 40}, C{c.x + r, c.y + r, 40}, D{c.x - r, c.y + r, 40}, U{0, 0, 9}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 q : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(q);
 }
 void yew(World& w, vec2 c, float r, float h) {                            // clipped to a tall egg
-    if (w.proto("yew_egg") < 0) { Proto P; P.name = "yew_egg"; P.foliage = true; P.nlod = 3; P.dist[0] = 16; P.dist[1] = 60; P.dist[2] = 400; P.radius = 2.4f;
-        for (int l = 0; l < 3; l++) { Rng g(91); const int n = l == 0 ? 5200 : l == 1 ? 1500 : 420; const float sz = l == 0 ? .17f : l == 1 ? .30f : .54f; for (int k = 0; k < n; k++) {
-            float u = (k + .5f) / n, a = k * 2.39996f, el = -.35f + u * 1.92f, lump = 1 + .035f * std::sin(a * 3 + el * 4) + .03f * std::sin(a * 7 + el * 9); vec3 o{std::cos(a) * std::cos(el), std::sin(a) * std::cos(el), std::sin(el)}; vec3 b{o.x * 1.3f * lump, o.y * 1.3f * lump, 1.15f + o.z * (o.z > 0 ? 2.65f : 3.2f) * lump}; if (b.z < .02f) b.z = .02f;
-            vec3 N = normalize(vec3{o.x, o.y, o.z * .5f + .1f}), d = normalize(N * .45f + vec3{g.gauss() * .3f, g.gauss() * .3f, .8f + g.gauss() * .3f}), t = normalize(cross(d, N + vec3{g.gauss(), g.gauss(), g.gauss()} * .35f)); b = b - d * (sz * .45f) - N * (sz * .12f); uint32_t base = uint32_t(P.lod[l].v.size()); uint8_t q8 = uint8_t(84 + g.i(58));
-            const vec3 q[4] = {b - t * (sz / 2), b + t * (sz / 2), b + t * (sz / 2) + d * sz, b - t * (sz / 2) + d * sz}; const float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}}; for (int i = 0; i < 4; i++) { Vtx v{}; v.p = q[i]; v.n = packN(normalize(N + (q[i] - b) * .5f)); v.u = uv[i][0]; v.v = uv[i][1]; v.c[0] = uint8_t(q8 * .92f); v.c[1] = q8; v.c[2] = uint8_t(q8 * .82f); v.mat = 3; v.ex[0] = 128; v.ex[1] = 6; v.ex[2] = uint8_t(i < 2 ? 120 : 235); v.ex[3] = 255; P.lod[l].v.push_back(v); }
-            for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) P.lod[l].i.push_back(base + i); } }
-        w.addProto(std::move(P)); }
-    float z = w.groundZ(c.x, c.y); w.put("yew_egg", {c.x, c.y, z}, c.x, 0, 0, {}, h / 3.8f, .4f); auto& m = w.st; m.frame({c.x, c.y, z}, 0, h / 3.8f); m.tint = {38, 56, 29}; m.lathe({{1.02f, 0}, {1.14f, .7f}, {1.16f, 1.3f}, {1.02f, 2.2f}, {.72f, 3.0f}, {.30f, 3.5f}, {0, 3.6f}}, 16, {0, 0, 0}, M_IVY); m.tint = {}; m.frame({0, 0, 0});
+    float z = w.groundZ(c.x, c.y); plant(w, "yewegg", c.x, c.y, r * 1.12f, h);
     for (int k = 0; k < 8; k++) { float a = k * PI / 4, e = a + PI / 4; vec3 A{c.x + r * std::cos(a), c.y + r * std::sin(a), z}, B{c.x + r * std::cos(e), c.y + r * std::sin(e), z}, U{0, 0, 2.5f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
 void build(World& w) {
