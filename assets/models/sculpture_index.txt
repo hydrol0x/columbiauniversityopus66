@@ -100,6 +100,15 @@ earl_text
 av_column
 av_key
 av_tablet
+col_corinthian_barnard
+bn_gate
+bn_leaf
+bn_side
+bn_lantern
+bn_pine
+bn_relief
+bn_key
+bn_text
 kt_column
 kt_gate
 kt_fan
