@@ -58,3 +58,4 @@ schapiro_street_stair 29.2 182 90 11 0
 mudd_terrace         35 178 90 13 0
 butler_side_ramp     -5.1 -193 270 9 0
 butler_brick_ramp    45 -206.3 180 14 0
+buell_ramp           57.9 -14 270 12 0 9.4

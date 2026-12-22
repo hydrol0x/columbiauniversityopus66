@@ -7,7 +7,7 @@ namespace {
 const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD = 58.17f;                 // centre, below ground, top of brick, top of cornice, roof deck
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
 const Mat K = M_BRICK_BUFF, T = M_SASH;                      // the brick is painted: a pale sheet takes the red from the tint
-const Tint RED{195, 117, 133}, BARE{194, 142, 158}, GREY{172, 142, 160}, MOSS{164, 172, 62}, MOSSD{92, 96, 50}, SOOT{112, 66, 68}, LINE{168, 90, 96}, SILL{124, 88, 82}, TRIM{178, 168, 157}, SASHC{190, 188, 183}, SLT{150, 162, 186}, CU{138, 186, 164}, BLK{34, 35, 37};
+const Tint RED{195, 117, 133}, BARE{194, 142, 158}, GREY{172, 142, 160}, MOSS{164, 172, 62}, MOSSD{92, 96, 50}, SOOT{112, 66, 68}, LINE{168, 90, 96}, SILL{124, 88, 82}, TRIM{164, 154, 143}, SASHC{190, 188, 183}, SLT{150, 162, 186}, CU{138, 186, 164}, BLK{34, 35, 37};
 struct Win { int face; float c, hw, z0, z1; char kind; int bl, br; };       // c along the wall in world coordinates; kind of sash; what is seen behind the left and right leaf
 enum { DARK, BLIND, HALF, LIT, NET };
 Face edge(vec2 a, vec2 b, float z = 0) { vec2 d = b - a; return {{a.x, a.y, z}, std::atan2(d.y, d.x), length(d)}; }
@@ -89,15 +89,16 @@ void litRoom(World& w, const Face& f, float x, float hw, float z0, float z1, flo
 }
 void pipe(World& w, std::vector<vec3> p, float r, Tint t, Mat m = M_PAINT) { w.st.frame({0, 0, 0}); w.st.tint = t; w.st.tube(p, r, 8, m); w.st.tint = {}; }
 
-void fireStair(World& w) {      // open iron stair in the south-east corner: ground, first landing, attic door
-    MeshBuilder& m = w.st; m.frame({0, 0, 0}); const float z0 = w.groundZ(72.8f, -38.7f), z1 = 51.02f, z2 = 54.66f; const Tint TR{120, 122, 124};
-    auto flight = [&](float xa, float xb, float y0, float y1, float za, float zb) { int n = int((zb - za) / .205f + .5f); for (int k = 1; k < n; k++) { float u = float(k) / n, x = mixf(xa, xb, u), z = mixf(za, zb, u); m.tint = TR; m.box({x - .14f, y0 + .04f, z - .035f}, {x + .14f, y1 - .04f, z}, M_IRON); }
-        for (float y : {y0, y1}) { m.tint = BLK; vec3 a{xa, y, za}, b{xb, y, zb}; for (float h : {-.12f, .04f}) m.tube({a + vec3{0, 0, h}, b + vec3{0, 0, h}}, .03f, 4, M_IRON); for (float h : {.52f, .98f}) m.tube({a + vec3{0, 0, h}, b + vec3{0, 0, h}}, .02f, 5, M_IRON); for (int k = 0; k <= 3; k++) { vec3 p = mix(a, b, k / 3.f); m.box({p.x - .02f, p.y - .02f, p.z}, {p.x + .02f, p.y + .02f, p.z + .98f}, M_IRON); } } };
-    auto deck = [&](float x0, float x1, float y0, float y1, float z) { m.tint = TR; m.box({x0, y0, z - .05f}, {x1, y1, z}, M_IRON); m.tint = BLK; m.box({x0, y0 - .03f, z - .16f}, {x1, y0, z + .02f}, M_IRON); m.box({x0, y1, z - .16f}, {x1, y1 + .03f, z + .02f}, M_IRON); m.box({x1, y0, z - .16f}, {x1 + .03f, y1, z + .02f}, M_IRON); };
+void fireStair(World& w) {      // open iron stair in the south-east corner; both long flights climb north, as the treads show at second 930
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); const float z0 = w.groundZ(69.1f, -42.9f), z1 = 49.95f, z2 = 51.02f, z3 = 54.66f, xa = 68.55f, xb = 69.70f, xi = 68.45f, S = -43.05f, N = -37.56f; const Tint TR{150, 152, 154};
+    auto flight = [&](float x0, float x1, float ya, float yb, float za, float zb) { int n = int((zb - za) / .205f + .5f); for (int k = 1; k < n; k++) { float u = float(k) / n, y = mixf(ya, yb, u), z = mixf(za, zb, u); m.tint = TR; m.box({x0 + .04f, y - .14f, z - .035f}, {x1 - .04f, y + .14f, z}, M_IRON); }
+        for (float x : {x0, x1}) { m.tint = BLK; vec3 a{x, ya, za}, b{x, yb, zb}; for (float h : {-.12f, .04f}) m.tube({a + vec3{0, 0, h}, b + vec3{0, 0, h}}, .03f, 4, M_IRON); for (float h : {.52f, .98f}) m.tube({a + vec3{0, 0, h}, b + vec3{0, 0, h}}, .02f, 5, M_IRON); int q = std::max(1, int(std::fabs(yb - ya) / 1.1f)); for (int k = 0; k <= q; k++) { vec3 p = mix(a, b, float(k) / q); m.box({p.x - .02f, p.y - .02f, p.z}, {p.x + .02f, p.y + .02f, p.z + .98f}, M_IRON); } } };
+    auto deck = [&](float x0, float x1, float y0, float y1, float z) { m.tint = {96, 98, 100}; m.box({x0, y0, z - .05f}, {x1, y1, z}, M_IRON); m.tint = BLK; m.box({x0, y0 - .03f, z - .17f}, {x1, y0, z + .02f}, M_IRON); m.box({x0, y1, z - .17f}, {x1, y1 + .03f, z + .02f}, M_IRON); m.box({x1, y0, z - .17f}, {x1 + .03f, y1, z + .02f}, M_IRON); };
     auto rail = [&](std::vector<vec3> p) { m.tint = BLK; m.railing(p, 1.0f, M_IRON, 1.1f); };
-    flight(72.55f, 68.55f, -38.75f, -37.80f, z0, z1); deck(XB, 71.15f, -41.30f, -38.80f, z1); deck(XB, 68.55f, -38.80f, -37.72f, z1); flight(70.55f, 68.15f, -41.30f, -40.35f, z1, z2); deck(XB, 68.15f, -41.30f, -38.7f, z2);
-    rail({{71.13f, -41.28f, z1}, {71.13f, -38.82f, z1}, {68.6f, -38.82f, z1}}); rail({{70.6f, -41.28f, z1}, {71.13f, -41.28f, z1}}); rail({{68.13f, -40.3f, z2}, {68.13f, -38.72f, z2}, {XB + .05f, -38.72f, z2}}); rail({{XB + .05f, -41.28f, z2}, {68.13f, -41.28f, z2}});
-    m.tint = BLK; for (vec2 p : {vec2{71.1f, -41.27f}, vec2{71.1f, -38.83f}, vec2{68.12f, -41.27f}, vec2{68.12f, -38.75f}}) { float zt = p.x > 70 ? z1 : z2; m.box({p.x - .04f, p.y - .04f, w.groundZ(p.x, p.y) - .1f}, {p.x + .04f, p.y + .04f, zt}, M_IRON); } m.tint = {}; m.tint = {186, 180, 168}; m.box({72.4f, -38.85f, z0 - .2f}, {73.1f, -37.7f, z0 + .05f}, M_CONCRETE, 16); m.tint = {};
+    flight(xa, xb, -42.55f, -38.75f, z0, z1); deck(XB, xb, -38.65f, N, z1); rail({{xb, -38.7f, z1}, {xb, N - .03f, z1}});
+    flight(XB + .08f, xi, -38.65f, -39.65f, z1, z2); deck(XB, xi, S, -39.65f, z2); deck(xi, xb, S, -41.95f, z2); rail({{XB + .05f, S, z2}, {xb, S, z2}, {xb, -41.95f, z2}}); rail({{xi, -41.9f, z2}, {xi, -39.7f, z2}});
+    flight(xa, xb, -41.95f, -38.45f, z2, z3); deck(XB, xb, -38.4f, N, z3); deck(XB, xi, -40.45f, -38.4f, z3); rail({{xb, -38.4f, z3}, {xb, N - .03f, z3}, {XB + .3f, N - .03f, z3}}); rail({{XB + .05f, -40.45f, z3}, {xi, -40.45f, z3}, {xi, -38.45f, z3}});
+    m.tint = BLK; for (vec2 p : {vec2{xb, S}, vec2{xb, -41.95f}, vec2{xi, -40.45f}, vec2{xb, -38.5f}, vec2{xb, N - .03f}, vec2{XB + .1f, S}}) m.box({p.x - .04f, p.y - .04f, w.groundZ(p.x, p.y) - .1f}, {p.x + .04f, p.y + .04f, p.y > -41 ? z3 : z2}, M_IRON); m.tint = {186, 180, 168}; m.box({68.4f, -43.2f, z0 - .2f}, {69.85f, -42.45f, z0 + .05f}, M_CONCRETE, 16); m.tint = {};
 }
 
 void build(World& w) {
@@ -177,8 +178,8 @@ void build(World& w) {
 }
 void plants(World& w) {          // the beds that touch the house
     Rng g(1885); auto G = [&](float x, float y) { return w.groundZ(x, y); }; auto P = [&](const char* n, float x, float y, float s, Tint t = {}) { w.put(n, {x, y, G(x, y) - .02f}, g.f() * 6, 0, 0, t, s, g.f()); };
-    for (int k = 0; k < 16; k++) P(k % 4 ? "shrub_low" : "shrub_strap", g.range(59.15f, 59.75f), -17.6f - k * .30f, g.range(.18f, .32f), {225, 220, 180}); for (int k = 0; k < 14; k++) P(k % 3 == 0 ? "shrub_low" : k % 3 == 1 ? "shrub_strap" : "shrub_twig0", k & 1 ? g.range(61.9f, 66.9f) : g.range(49.3f, 54.0f), YN + g.range(.5f, .95f), g.range(.3f, .5f));
-    for (int k = 0; k < 9; k++) P(k % 3 == 1 ? "shrub_dome" : "shrub_loose", g.range(70.5f, 71.6f), -29.6f - k * .92f, g.range(.8f, 1.15f), {176, 196, 160}); for (int k = 0; k < 8; k++) P(k & 1 ? "shrub_low" : "shrub_loose", g.range(45.7f, 46.3f), YB - .4f - k * 1.0f, g.range(.35f, .5f), {190, 205, 160});
+    for (int k = 0; k < 34; k++) P(k % 3 == 0 ? "shrub_low" : k % 3 == 1 ? "shrub_strap" : "shrub_loose", g.range(59.1f, 60.0f), -17.6f - k * .145f, g.range(.13f, .26f), {222, 224, 170}); for (int k = 0; k < 14; k++) P(k % 3 == 0 ? "shrub_low" : k % 3 == 1 ? "shrub_strap" : "shrub_twig0", k & 1 ? g.range(61.9f, 66.9f) : g.range(49.3f, 54.0f), YN + g.range(.5f, .95f), g.range(.3f, .5f));
+    for (int k = 0; k < 9; k++) P(k % 3 == 1 ? "shrub_dome" : "shrub_loose", g.range(70.4f, 71.1f), -29.4f - k * .9f, g.range(.65f, .95f), {172, 186, 140}); for (int k = 0; k < 9; k++) P(k % 3 ? "shrub_dome" : "shrub_loose", 70.6f + .7f * (k % 2) + g.range(-.1f, .1f), -37.6f - k * .62f, g.range(1.25f, 1.7f), {168, 176, 124}); for (int k = 0; k < 8; k++) P(k & 1 ? "shrub_low" : "shrub_loose", g.range(45.7f, 46.3f), YB - .4f - k * 1.0f, g.range(.35f, .5f), {190, 205, 160});
     for (int k = 0; k < 6; k++) P(k & 1 ? "shrub_low" : "shrub_dome", g.range(62.2f, 66.8f), YS - g.range(.4f, .7f), g.range(.35f, .5f), {190, 200, 170});
 }
 }
