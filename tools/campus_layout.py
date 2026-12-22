@@ -320,7 +320,8 @@ for x in (-24.6, 23.4): wall([[x, -203.88], [x, -203.82]], .95, 1.42, "granite",
 def kerb(c, t=.24, h=.09): c = [list(q) for q in c]; WALLS.append(dict(p=c + [c[0]], t=t, h=h, mat="limestone", cap=.1))
 def inset(c, d): return [[round(x, 2), round(y, 2)] for x, y in Polygon(c).buffer(-d, join_style=2).exterior.coords]
 def box4(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-for c in BEDS_E + CHAPEL_LAWNS + AVERY_BEDS + [box4(43.3, -42.7, 69.4, -17.2), box4(26.8, 43.3, 38.2, 60)]: kerb(c)
+for c in BEDS_E + CHAPEL_LAWNS + AVERY_BEDS + [box4(26.8, 43.3, 38.2, 60)]: kerb(c)
+WALLS.append(dict(p=[[56.8, -17.2], [43.3, -17.2], [43.3, -42.7], [69.4, -42.7], [69.4, -17.2], [58.95, -17.2]], t=.24, h=.09, mat="limestone", cap=.1))      # Buell's bed, open where the ramp to its north door leaves the walk
 kerb(box4(69.4, -43, 94.6, -16.6), .3, .07); kerb(box4(55.6, -58.9, 94.6, -45.3)); kerb([(61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)]); kerb(box4(60.8, -13.6, 75, -9.6))
 
 # ---- clipped hedges: polyline, width, height ---------------------------------
@@ -348,7 +349,7 @@ hedge([[-84.4, 17.6], [-44.8, 17.6], [-44.8, 39.2]], 1.0, 1.0); hedge([[-44.8, 4
 hring(-84.2, -41.8, -45, -16.8); hring(-84.4, -60, -56.2, -44.6)
 for s in (1, -1): hedge([[44.0, s * 4.4], [44.0, s * 13.0], [58.6, s * 13.0], [58.6, s * 8.6]], .8, .8)
 for c in AVERY_BEDS: q = inset(c, .6); hedge(q, .8, .8)
-hedge([[43.9, -42], [43.9, -17.8], [58, -17.8]], .8, .8)
+hedge([[43.9, -42], [43.9, -17.8], [56.2, -17.8]], .8, .8)
 hedge([[61.4, -13], [74.4, -13]], 1.0, .9)
 hedge([[84, -46], [56.3, -46], [56.3, -58], [71.4, -58]], .9, .95); hedge([[87.2, -46], [94, -46]], .9, .95); hedge([[73, -58], [77.2, -58]], .9, .95); hedge([[96, -58], [100, -58]], .9, .95)
 
@@ -423,7 +424,7 @@ TREES += [(66.5, -149.3, 40, "Gnarled Elm"), (82.4, -158.6, 22, "American Elm"),
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
 TREES += [(-54.6, 163, 13, "Yoshino Cherry"), (-54.4, 154.6, 11, "Yoshino Cherry"), (-46, 162.4, 13, "Yoshino Cherry"), (-46.2, 154.4, 12, "Yoshino Cherry"), (-50.2, 158.6, 11, "Yoshino Cherry"), (-46, 143, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-60.2, 125.4, 11, "Crabapple"), (-61, 130.4, 12, "Crabapple")]
 # evergreens: x, y, height, kind (without a kind a loose cone). The big hollies by the statue of Jefferson (those of Hamilton Hall are in b_hamilton.cpp, those of Hartley in b_hartley.cpp)
-CONIFERS = [(-76.2, -146.7, 5.0, "holly"), (-96.2, -146.6, 4.7, "holly"), (-98, -156, 4), (-68, -6, 5), (-24.6, 147, 4.6), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3)]      # the last: the dark spruce in the corner of Buell (916 to 920)
+CONIFERS = [(-76.2, -146.7, 5.0, "holly"), (-96.2, -146.6, 4.7, "holly"), (-98, -156, 4), (-68, -6, 5), (-24.6, 147, 4.6), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
 TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (29.6, 172.6, 4, "Saucer Magnolia")]
 # clipped evergreens and loose shrubs in the raised beds
 hedge([[29.4, 164], [29.4, 175]], 1.7, .95); hedge([[22.5, 163.6], [28, 163.6]], 1.3, .7); hedge([[-25.6, 161.2], [-22, 161.2]], 1.2, .55)
