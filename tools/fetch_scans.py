@@ -8,7 +8,7 @@ fragment boundary. Only entries whose own licence field says CC0 are taken. Writ
 keeps its 16 bits (as 8-bit pictures the height maps come out flat). An index of names is built once in OUTDIR/index.json (a few minutes)."""
 import concurrent.futures as cf, io, json, os, struct, sys, time
 import cv2, numpy as np, pyarrow.parquet as pq, requests
-NAMES = """acg_paving_stones_026 acg_asphalt_010 acg_asphalt_015 acg_asphalt_025_a th_asphalt_002 th_brushed_concrete acg_concrete_016 th_granular_concrete acg_bark_009 acg_bark_007 acg_bark_006
+NAMES = """acg_paving_stones_026 acg_asphalt_010 acg_asphalt_015 acg_asphalt_025_a th_asphalt_002 th_brushed_concrete acg_concrete_016 th_granular_concrete acg_bark_009 acg_bark_007 acg_bark_006 st_asphalt_008 acg_bark_010 st_tree_bark_011 st_bark_012 th_sakura_bark
 ms_ground_037__stylized_15_grass th_wood_chips th_gravel_stones acg_wood_053""".split()
 SIG = b'\x89PNG\r\n\x1a\n'; IDX = {}
 S=requests.Session()
