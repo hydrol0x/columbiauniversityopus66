@@ -23,6 +23,9 @@ class Engine:
         try: s.p.wait(5)
         except subprocess.TimeoutExpired: s.p.terminate()
 class View: pass
+# the camera's white balance and the falling light, fitted to the footage: how far the light has gone towards the blue hour at each second of the tour
+LIGHT = [(1000, 0), (1080, .36), (1200, .84), (1320, .56), (1440, .38), (1700, .30), (1920, .45), (2160, .45), (2280, .84), (2400, .9)]
+def light(sec): d = float(np.interp(float(sec), *zip(*LIGHT))); return 'overcast' if d < .05 else f'evening:{d:.2f}'
 def read(path):
     b = open(path + '.msr', 'rb').read(); w, h = np.frombuffer(b, '<i4', 2); v = View(); v.cam = np.frombuffer(b, '<f4', 7, 8).astype(float); v.ground = float(np.frombuffer(b, '<f4', 1, 36)[0]); v.id = np.frombuffer(b, 'u1', w * h * 4, 40).reshape(h, w, 4); v.z = np.frombuffer(b, '<f4', w * h, 40 + w * h * 4).reshape(h, w); v.rgb = cv2.imread(path + '.jpg'); return v
 # camera: x y z yaw pitch fov roll (degrees); pixel coordinates have y down
@@ -122,10 +125,10 @@ def main(a):
                 print(f"{s}s {'solved' if ok else 'NOT SOLVED (improve the guess)'}: {r['inl']} of {r['n']} points within 4 px, median {r['res']:.1f} px, x {cam[0]:.1f} y {cam[1]:.1f} yaw {cam[3]:.1f} pitch {cam[4]:.1f}, eye {e:.2f} m above ground", flush=True)
                 if ok: keep(s, cam)
             else: cam = np.array(load()[str(s)])
-            w = eng.shot('s', cam); u = undistort(img, FOV, K1); rows.append(np.hstack([u, overlay(u, w), w.rgb]))
+            w = eng.shot('s', cam, light(s)); u = undistort(img, FOV, K1); rows.append(np.hstack([u, overlay(u, w), w.rgb]))
         cv2.imwrite(a[1], np.vstack(rows)); eng.close()
     elif a[0] == 'big':
-        cam = load()[a[2]]; u = undistort(pic(a[2]), FOV, K1); W, H = 1280, 720; eng = Engine(work, tex=1024, frames=12); w = eng.shot('s', cam, a[3] if len(a) > 3 else 'overcast'); cv2.imwrite(a[1], np.vstack([cv2.resize(u, (W, H), interpolation=cv2.INTER_CUBIC), w.rgb])); eng.close()
+        cam = load()[a[2]]; u = undistort(pic(a[2]), FOV, K1); W, H = 1280, 720; eng = Engine(work, tex=1024, frames=12); w = eng.shot('s', cam, a[3] if len(a) > 3 else light(a[2])); cv2.imwrite(a[1], np.vstack([cv2.resize(u, (W, H), interpolation=cv2.INTER_CUBIC), w.rgb])); eng.close()
     elif a[0] == 'colour': colour(a[1:], load, pic, work)
     elif a[0] == 'rank': rank(a[1], a[2:], load, pic, work)
     elif a[0] == 'size':
@@ -136,7 +139,7 @@ def colour(a, load, pic, work):
     import re
     names = [n for n in re.findall(r'M_[A-Z0-9_]+', re.search(r'enum Mat[^{]*\{(.*?)\}', open(R + '/src/world.h').read(), re.S).group(1)) if n != 'M_LAYERS']; eng = Engine(work, tex=512, frames=8); lin = lambda c: ((c / 255.) ** 2.2); S = {}
     for s in [q for q in a if q in load()]:
-        cam = load()[s]; u = undistort(pic(s), FOV, K1); w = eng.shot('s', cam); e = cv2.dilate(outlines(w).astype(np.uint8), np.ones((3, 3))) > 0; ids = w.id[..., 0].astype(int) - 1; ids[w.z <= 0] = -2; u2, r2 = lin(cv2.GaussianBlur(u, (0, 0), 1.2).astype(float)), lin(w.rgb.astype(float))
+        cam = load()[s]; u = undistort(pic(s), FOV, K1); w = eng.shot('s', cam, light(s)); e = cv2.dilate(outlines(w).astype(np.uint8), np.ones((3, 3))) > 0; ids = w.id[..., 0].astype(int) - 1; ids[w.z <= 0] = -2; u2, r2 = lin(cv2.GaussianBlur(u, (0, 0), 1.2).astype(float)), lin(w.rgb.astype(float))
         for m in np.unique(ids):
             k = (ids == m) & ~e & (w.z < 260)
             if k.sum() > 250: S.setdefault(m, []).append((s, int(k.sum()), np.median(u2[k], 0)[::-1], np.median(r2[k], 0)[::-1]))
@@ -167,7 +170,7 @@ def score(u, r):
 def rank(out, secs, load, pic, work):
     os.makedirs(out, exist_ok=True); K = load(); eng = Engine(work, tex=512, frames=5); T = []
     for s in [q for q in secs or list(K) if q in K or print(f'{q}s has no solved camera, skipped')]:
-        u = undistort(pic(s), FOV, K1); r = eng.shot('s', K[s]).rgb; c, e, dE, S = score(u, r); T.append((c / 25 + e, int(s), c, e, np.hstack([u, r])))
+        u = undistort(pic(s), FOV, K1); r = eng.shot('s', K[s], light(s)).rgb; c, e, dE, S = score(u, r); T.append((c / 25 + e, int(s), c, e, np.hstack([u, r])))
         p = T[-1][4]
         for j in range(4):
             for i in range(8):
