@@ -49,7 +49,7 @@ def lamp(l):
         a = PI / 2 * i + PI / 4; o = V(math.cos(a), math.sin(a), 0)
         if l < 2: b.tube([o * .03 + V(0, 0, 2.17), o * .14 + V(0, 0, 2.13), o * .24 + V(0, 0, 2.15), o * R + V(0, 0, 2.215)], .014, 5 if l == 0 else 3)
         b.lathe([(.03, 2.195), (.06, 2.215), (.066, 2.235), (.05, 2.245)], (10, 6, 4)[l], c=tuple(o * R))
-    b.mat(mat("GLOBE"))
+    b.mat(mat("PAINT", (222, 218, 206)))                      # the film shows no light on these steps at dusk: opal globes, unlit
     for i in range(4): a = PI / 2 * i + PI / 4; b.ball((R * math.cos(a), R * math.sin(a), 2.35), .128, (16, 10, 6)[l], (10, 6, 4)[l])
     b.ball((0, 0, 2.70), .163, (18, 12, 8)[l], (12, 8, 5)[l]); return b.obj("lamp", 40)
 def letters(lines, cap, width, pitch, sp, depth=.0015):
@@ -57,7 +57,7 @@ def letters(lines, cap, width, pitch, sp, depth=.0015):
     for t in lines: v, T, e = glyphs.text_mesh(t, FONT_, sp, 1 if len(lines) > 1 else 3); v = v * em; P.append([v - (v.min(0) + v.max(0)) / 2, T, e])
     k = width / max(float(np.ptp(v[:, 0])) for v, _, _ in P); n = len(P); o = glyphs.slab("t", [([(x * k, y + ((n - 1) / 2 - i) * pitch) for x, y in v.tolist()], T, e) for i, (v, T, e) in enumerate(P)], 2 * depth); o.data.materials.append(mat("LIMESTONE")); return o
 TEXT = ["ERECTED FOR THE STUDENTS", "THAT RELIGION AND LEARNING", "MAY GO HAND IN HAND AND", "CHARACTER GROW WITH KNOWLEDGE"]
-M = {"earl_acro": (lambda: [acro(l) for l in range(3)], (30, 90, 1e9), {}), "earl_crest": (lambda: [crest(l) for l in range(3)], (20, 60, 400), dict(shadow=False)), "earl_lamp": (lambda: [lamp(l) for l in range(3)], (22, 70, 1e9), dict(ground=True)),
+M = {"earl_acro": (lambda: [acro(l) for l in range(3)], (30, 90, 1e9), {}), "earl_crest": (lambda: [crest(l) for l in range(3)], (20, 60, 400), dict(shadow=False, ao=.10)), "earl_lamp": (lambda: [lamp(l) for l in range(3)], (22, 70, 1e9), dict(ground=True)),
      "earl_name": (lambda: [letters(["EARL HALL"], .27, 1.92, 1, 1.12)], (260,), dict(shadow=False, ao=0)), "earl_text": (lambda: [letters(TEXT, .108, 2.36, .175, 1.08)], (70,), dict(shadow=False, ao=0))}
 if __name__ == "__main__":
     want, shot = args()
