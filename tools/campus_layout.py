@@ -4,7 +4,7 @@ Read off the 2025 NYS orthoimagery (0.5 ft/px) with NYC spot elevations. The pla
 is symmetric about x = -0.5, so most features are authored once and mirrored.
 Surfaces are listed in painter's order: later entries override earlier ones.
 """
-import math
+import math, broadway
 from shapely.geometry import Polygon, Point, box, LineString
 from shapely.ops import unary_union
 
@@ -22,7 +22,14 @@ def lerp(x, xs, ys):
 
 # ---- elevations -------------------------------------------------------------
 Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.24
-def z_walk(x, y):   return lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
+def z_walk(x, y):
+    z = lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
+    if x < -119.3:         # Broadway's pavement: from the gate's threshold down to the kerb, whose heights are the lidar's; the kerb is dropped at the drive
+        d = min(math.hypot(q[0] - x, q[1] - y) for q in DROPKERB + [(-126.6, -115.44), (-126.26, -91.96)])           # and at both crosswalks, with the slope cook_world.py gives its kerbs
+        k = lerp(y, [-121, -116, -110, -104, -98, -92, -88.5], [39.27, 39.40, 39.55, 39.69, 39.81, 39.93, 40.0]) - .15 * (1 - min(1, max(.1, (d - 1) / 1.4))) * lerp(x, [-125.0, -123.6], [1, 0])
+        t = min(1, (x + 119.3) / -6.1); return lerp(y, [-120.5, -114.9, -95.0, -88.9], [39.42, z_walk(-119.3, 0), z_walk(-119.3, 0), 40.02]) * (1 - t) + k * t
+    if x > 118.2: t = min(1, (x - 118.2) / 5.8); return z * (1 - t) + lerp(y, [-121, -116, -110, -104, -98, -88.5], [42.24, 42.41, 42.57, 42.70, 42.77, 42.82]) * t      # and Amsterdam Avenue's
+    return z
 def z_south(x, y):                                     # the middle walks stay nearly level up to the library, the lawns beside them drain to the side paths (city spot heights)
     if x > 48: return z_quad(x, y)
     a = lerp(y, EWALK_Y, EWALK_Z) if x > 0 else lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93]); c = lerp(y, [-230, -206, -193, -141, -125], [39.8, 40.58, 40.60, 40.72, 40.93])
@@ -99,8 +106,8 @@ def z_term(x, y):   return lerp(y, [187.6, 191], [46.28, 46.2])
 def z_nterr(x, y):  return 47.1
 def z_law(x, y):    return Z_LAW
 def z_uris(x, y):   return 47.8
-def z_avery(x, y):  return lerp(y, [58.6, 64.2], [46.1, 45.96])   # walks round the Avery-Fayerweather court
-def z_schm(x, y):   return lerp(x, [72.6, 80, 100, 118], [45.9, 45.96, 45.95, 45.55])   # before Schermerhorn
+def z_avery(x, y):  return lerp(y, [58.6, 64.2], [46.1, 46.28])   # walks round the Avery-Fayerweather court
+def z_schm(x, y):   return 46.28             # before Schermerhorn, level in the lidar points
 def z_court(x, y):  return 46.85             # its raised middle, five brick steps up
 def z_ct1(x, y):    return 46.25
 def z_ct2(x, y):    return 46.40
@@ -118,11 +125,12 @@ def add(surf, zone, g, both=False):
 
 # ---- base terraces ----------------------------------------------------------
 UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35)).difference(R(72.5, 99, 99, 136))      # less a yard ten metres down between Schermerhorn and Fairchild, and the screen wall between Dodge and Lewisohn (b_dodge.cpp)
-BRICKWALK = R(-140, -120, -116.6, -62.2)          # Broadway's pavement by the gate is red brick up to the north end of that wall
+DROPKERB = [(-125.5, y) for y in (-107.4, -106.3, -105.2, -104.1, -103.0)]          # the drive crossing at the Broadway gate
+BRICKWALK = broadway.BRICK
 add("brick", "upper", UPPER)
 add("brick", "upper", R(-55.04, -73, -51, -70.6)); add("brick", "upper", R(-116.6, -71.7, -51, -70.6))      # landing of the plaza stair, and up to Dodge's north wall
 PAVE = unary_union([R(-119.4, -61.9, -117.0, -17.2), R(-119.4, -17.2, -117.0, -14.45), R(-119.4, -14.45, -118.35, 17.8), R(-119.4, -187.4, -117.0, -120.9)])   # Broadway's pavement reaches Lewisohn's base, the fence before Earl and the walls of Pulitzer, the café and Furnald
-add("brick", "walk", R(-127, -120, 124, -89))
+add("brick", "walk", R(-125.46, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("brick", "walk", R(-118.9, -121.2, -54.9, -119.9))          # the walk's paving falls with it right up to the wall of Journalism
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
@@ -132,8 +140,8 @@ add("plaza", "north", unary_union([R(-99.5, 124.3, -28, 184), R(-79, 122.5, -54,
 add("ivy", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).buffer(26.9, 48)))
 
 # ---- College Walk -----------------------------------------------------------
-add("hex", "walk", R(-127, -108, 124, -101.5))
-add("concrete", "walk", R(-127.2, -108.3, -114.8, -101.9))                      # drive crossing at the Broadway gate
+add("hex", "walk", R(-125.46, -108, 124, -101.5))
+add("concrete", "walk", R(-125.46, -108.3, -114.8, -101.9))                      # drive crossing at the Broadway gate
 for y0, y1 in ((-121, -108.3), (-101.9, -88.9)): add("granite", "walk", R(-118.75, y0, -118.45, y1))
 add("hex", "walk", R(-49, -115, -42.3, -94.5)); add("hex", "walk", R(41.2, -115, 47.4, -94.5))
 add("hex", "walk", R(-5.3, -115, 4.3, -94.5))
@@ -220,8 +228,8 @@ for y in (32.5, 48.1): add("palestone", "court", R(78.4, y - .24, 93.2, y + .24)
 for y in (37.85, 42.75): add("palestone", "court", R(76.3, y - .27, 93.2, y + .27))
 add("palestone", "court", ns(R(85, 51.95, 87.6, 52.2)))
 add("courtbrick", "avery", R(91.6, 35.9, 93.3, 43.3))
-add("brick", "schm", R(72.6, 64.2, 118, 76.3)); add("palestone", "schm", R(72.6, 68.6, 101, 69.3))
-for x in (76.3, 81.5, 91.1, 96.3): add("palestone", "schm", R(x - .3, 64.2, x + .3, 74))
+add("brick", "schm", R(72.6, 64.2, 118, 76.3)); add("palestone", "schm", R(72.6, 73.9, 101.3, 76.3)); add("palestone", "schm", R(82.7, 71.5, 91.35, 74))      # strip along the wall and round the steps (second 816)
+for x in (72.95, 81.9, 91.05, 99.9, 108.55): add("palestone", "schm", R(x - .33, 64.2, x + .33, 74))
 # ---- Uris, the round reading room and the plazas to the north (levels from the 2017 city lidar) ----
 RC = Point(.27, 125.8)                     # centre of the reading room
 def poly(*p): return Polygon(p)
@@ -235,8 +243,8 @@ add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", 
 add("ivy", "north", R(-42.6, 97, -40.4, 124.3))                                   # planting between the ramp and the terrace wall
 add("concrete", "uramp", R(-48.4, 97.8, -44.0, 122.4)); add("brick", "uramp", R(-54.7, 122.4, -42.6, 124.3)); add("concrete", "uramp", R(-54.7, 119.0, -48.3, 122.4))
 add("concrete", "dodge", R(-54.7, 99, -48.9, 118.9)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
-for y, h, xb in ((68.7, .24, 53.4), (73.1, .27, 53.2), (81.9, .25, 53), (90.5, .25, 53), (99.1, .25, 53.6), (108.3, .25, 54.6), (118.4, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
-add("limestone", "upper", R(52.0, 64.4, 52.52, 99.1)); add("limestone", "upper", R(54.15, 99.1, 54.6, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
+for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5, .25, 54.6), (99.1, .25, 54.6), (108.3, .25, 54.6), (115.5, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
+add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
 add("limestone", "upper", R(-54.7, 63.6, -54.1, 98.6)); add("limestone", "upper", R(-55, 73, -45, 73.5))
 # Pupin plaza: raised planting beds
 PBEDS = ((-83.5, 151, -67.5, 166.5, "lawn"), (-57.5, 151, -42.5, 166.5, "lawn"), (-83.5, 138.5, -67.5, 146, "lawn"), (-50.5, 138.5, -42.5, 146, "ivy"), (-80, 171.5, -72, 176, "ivy"), (-54.5, 171.5, -42.5, 176, "ivy"), (-68.5, 125.2, -57.2, 132.6, "ivy"), (-43.6, 125.3, -34.2, 132.6, "ivy"))
