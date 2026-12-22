@@ -3,7 +3,7 @@
 #include "campus.h"
 void butlerTerrace(World&);
 namespace {
-const Mat L = M_LIMESTONE, G = M_GRANITE; const Tint TW{228, 219, 210}, GR{247, 229, 210}, GRD{98, 86, 82};
+const Mat L = M_LIMESTONE, G = M_GRANITE; const Tint TW{228, 219, 210}, GR{250, 224, 209}, GRD{42, 35, 33};
 const float ZT = 41.18f, XE = 39.5f, YF = -210.0f;
 void yew(World& w) {      // clipped yew cones either side of the front, 4.4 m high at scale 1
     if (w.proto("butler_yew") >= 0) return; Proto P; P.name = "butler_yew"; P.foliage = true; P.nlod = 3; P.dist[0] = 26; P.dist[1] = 90; P.dist[2] = 700; P.radius = 5;
@@ -15,9 +15,9 @@ void yew(World& w) {      // clipped yew cones either side of the front, 4.4 m h
     w.addProto(std::move(P));
 }
 // a wall of granite blocks n long: open joints of 9 mm with a dark core behind them, a coping course over a deeper joint
-void wall(World& w, vec2 a, vec2 b, float z0, float z1, float cop, int n, Tint t = GR, float gap = .016f) {
+void wall(World& w, vec2 a, vec2 b, float z0, float z1, float cop, int n, Tint t = GR, float gap = .018f) {
     const bool lx = b.x - a.x > b.y - a.y; Rng g(int(a.x * 13 + b.y * 7) & 1023); boxW(w, {a.x + .014f, a.y + .014f, z0}, {b.x - .014f, b.y - .014f, z1 - .02f}, M_CONCRETE, GRD, 16);
-    for (int c = 0; c < 2; c++) for (int k = 0; k < n; k++) { const float p = float(k) / n, q = float(k + 1) / n, e = .0045f, f0 = k ? e : 0, f1 = k + 1 < n ? e : 0; const int d = g.i(13) - 6; const Tint u{uint8_t(t.r + d), uint8_t(t.g + d), uint8_t(t.b + d)}; size_t v0 = w.st.v.size();
+    for (int c = 0; c < 2; c++) for (int k = 0; k < n; k++) { const float p = float(k) / n, q = float(k + 1) / n, e = .006f, f0 = k ? e : 0, f1 = k + 1 < n ? e : 0; const int d = g.i(13) - 6; auto lim = [&](int q) { return uint8_t(clampf(float(q + d), 0, 255)); }; const Tint u{lim(t.r), lim(t.g), lim(t.b)}; size_t v0 = w.st.v.size();
         vec3 lo{lx ? mixf(a.x, b.x, p) + f0 : a.x, lx ? a.y : mixf(a.y, b.y, p) + f0, c ? z1 - cop : z0}, hi{lx ? mixf(a.x, b.x, q) - f1 : b.x, lx ? b.y : mixf(a.y, b.y, q) - f1, c ? z1 : z1 - cop - gap}; boxW(w, lo, hi, G, u, c ? 0 : 16 | 32); for (; v0 < w.st.v.size(); v0++) w.st.v[v0].ex[1] = 255; }
 }
 void slab(World& w, float x0, float x1, float y0, float y1, float h, Tint t, Mat m = M_GRANITE) {      // one paving slab lying on the ground surface
@@ -28,6 +28,7 @@ void walls(World& w) {
         const float px0 = s ? 4.93f : -8.65f, px1 = s ? 7.87f : -5.67f, xo = s ? 23.65f : -24.36f, xi = s ? 22.96f : -23.76f, l = std::min(xo, xi), r = std::max(xo, xi);
         wall(w, {s ? px1 : xo, -202.07f}, {s ? xo : px0, -201.35f}, 39.9f, 42.38f, .13f, 8); wall(w, {px0, -202.75f}, {px1, -201.10f}, 39.9f, 42.50f, .18f, 1);      // terrace wall and the pier with the lion
         wall(w, {l, -204.35f}, {r, -202.07f}, 39.9f, 42.38f, .13f, 1); wall(w, {l, YF + .02f}, {r, -207.20f}, 39.9f, 42.38f, .13f, 2);                            // returns either side of the brick ramp
+        boxW(w, {s ? px1 : xi, -202.108f, 41.0f}, {s ? xi : px0, -202.04f, 41.255f}, G, {232, 204, 188}, 8 | 16); boxW(w, {s ? xi - .036f : xi, -204.35f, 41.0f}, {s ? xi : xi + .036f, -202.105f, 41.255f}, G, {232, 204, 188}, 16);      // low foot moulding on the terrace side
         const float c0 = s ? 7.95f : -9.57f, c1 = s ? 8.80f : -8.72f; wall(w, {c0, -201.30f}, {c1, -196.10f}, 39.9f, 41.15f, .15f, 2, {246, 230, 222});             // cheek blocks beside the apron
         w.put("butler_lion", {s ? 6.39f : -7.13f, -201.10f, 41.10f}, PI, 0, 0);
     }

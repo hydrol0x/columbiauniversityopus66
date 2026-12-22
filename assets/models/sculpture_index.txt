@@ -158,3 +158,5 @@ butler_endshell_e
 butler_endshell_w
 butler_return
 butler_swagend
+butler_sidedoor
+butler_slimconsole
