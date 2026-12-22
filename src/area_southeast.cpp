@@ -2,6 +2,7 @@
 // John Jay, and the walk down to 114th Street. Levels, paving, hedges, lamps and trees are authored in tools/campus_layout.py; this file has the stonework,
 // the edgings, the furniture and the planting. Read off seconds 1336 to 1640 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
+void amringe(World& w);      // the round memorial in the middle, area_amringe.cpp
 namespace {
 const Tint PS{232, 226, 214}, PSD{206, 200, 188}, BLK{28, 29, 31}, VG{150, 196, 176};
 const vec2 MEM{85.95f, -191.02f};
@@ -50,24 +51,6 @@ float edge(const std::vector<vec2>& p, vec2 q) { float d = 1e9f; for (size_t i =
 void strew(World& w, const std::vector<vec2>& bed, const char* n, float step, float margin, float s0, float s1, float sink, Tint t0, Tint t1, uint64_t seed, const std::vector<vec3>& keep = {}) {
     if (w.proto(n) < 0) return; Rng g(seed); vec2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f}; for (auto& p : bed) { lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)}; hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)}; }
     int r = 0; for (float y = lo.y; y < hi.y; y += step * .87f, r++) for (float x = lo.x + (r & 1) * step * .5f; x < hi.x; x += step) { vec2 q{x + g.gauss() * step * .16f, y + g.gauss() * step * .16f}; float u = g.f(), s = g.range(s0, s1), yaw = g.f() * 6.283f; if (!inside(bed, q) || edge(bed, q) < margin) continue; bool ok = true; for (auto& k : keep) ok &= length(q - vec2{k.x, k.y}) > k.z; if (!ok) continue; w.put(n, {q.x, q.y, w.groundZ(q.x, q.y) - sink * s}, yaw, 0, 0, {uint8_t(mixf(t0.r, t1.r, u)), uint8_t(mixf(t0.g, t1.g, u)), uint8_t(mixf(t0.b, t1.b, u))}, s, g.f()); }
-}
-
-// ---- the memorial to John Howard Van Amringe ----
-void memorial(World& w) {
-    auto& m = w.st; const float x = MEM.x, y = MEM.y, z = w.groundZ(x, y); const Tint t{238, 230, 216}; m.frame({x, y, z}); m.tint = t;
-    m.lathe({{3.75f, -.3f}, {3.75f, .15f}, {3.40f, .15f}, {3.40f, .30f}, {3.05f, .30f}, {3.05f, .45f}, {2.18f, .455f}}, 72, {0, 0, 0}, M_JURA, 0, 2 * PI, false); m.tint = {120, 118, 116}; m.lathe({{2.18f, .44f}, {.98f, .445f}}, 64, {0, 0, 0}, M_GRAVEL); m.tint = {244, 240, 230}; m.lathe({{.98f, .43f}, {.97f, .455f}, {0, .456f}}, 56, {0, 0, 0}, M_JURA);
-    m.tint = {70, 96, 88}; for (int k = 0; k < 7; k++) { float a = k * 2 * PI / 7 + .3f, r = 1.56f + .28f * std::sin(k * 2.4f); m.frame({x + r * std::cos(a), y + r * std::sin(a), z}, a + k); m.box({-.17f, -.09f, .43f}, {.17f, .09f, .449f}, M_SLATE, 16); } m.frame({x, y, z});
-    m.tint = {120, 114, 104}; for (int row = 0; row < 3; row++) { const float r = .86f - .155f * row; const int n = int(r * 38); for (int k = 0; k < n; k++) { if (hash2(uint32_t(k), uint32_t(row + 5)) % 7 == 0) continue; float a = k * 2 * PI / n; m.frame({x + r * std::cos(a), y + r * std::sin(a), z}, a + PI / 2); const int f = int(hash2(uint32_t(k * 3), uint32_t(row)) % 3); m.box({-.030f, -.04f, .4555f}, {-.018f, .04f, .4575f}, M_JURA, 16); if (f != 1) m.box({.014f, -.04f, .4555f}, {.026f, .04f, .4575f}, M_JURA, 16); if (f) m.box({-.022f, f == 1 ? -.04f : .028f, .4555f}, {.024f, f == 1 ? -.028f : .04f, .4575f}, M_JURA, 16); } } m.frame({x, y, z});   // the ring of cut letters, too small to read from standing height
-    const int N = 10; const float rc = 2.62f; for (int k = 0; k < N; k++) { float a = (k + .88f) * 2 * PI / N; if (w.proto("col_ionic_small") >= 0) w.put("col_ionic_small", {x + rc * std::cos(a), y + rc * std::sin(a), z + .45f}, a + PI / 2, 0, 0, t, 1.0f); else { m.tint = t; m.column({rc * std::cos(a), rc * std::sin(a), .45f}, 4.2f, .28f, 1, M_LIMESTONE); } }
-    const float zc = 4.65f; m.tint = t; m.lathe({{2.29f, 0}, {2.90f, 0}, {2.90f, .16f}, {2.94f, .18f}, {2.94f, .36f}, {2.98f, .40f}, {2.92f, .42f}, {2.92f, .74f}, {2.98f, .78f}, {3.05f, .82f}, {3.05f, .90f}, {3.24f, .96f}, {3.26f, 1.06f}, {3.36f, 1.12f}, {3.34f, 1.18f}, {2.94f, 1.24f}}, 72, {0, 0, zc}, M_LIMESTONE);
-    // the dome: courses of pale stone lapped like scales, 2.9 m in radius over the cornice, its top 8.1 m above the walk
-    m.tint = {214, 216, 214}; { std::vector<vec2> p; const int n = 13; auto R = [](float u) { return 2.90f * std::pow(std::max(0.f, 1 - std::pow(u, 1.62f)), .80f); }; for (int k = 0; k < n; k++) { float u0 = float(k) / n, u1 = float(k + 1) / n; p.push_back({R(u0), 1.24f + 2.14f * u0}); p.push_back({R(u1) + .028f, 1.24f + 2.14f * u1 - .012f}); } p.push_back({.14f, 3.38f}); m.lathe(p, 60, {0, 0, zc}, M_LIMESTONE, 0, 2 * PI, false); }
-    m.tint = {206, 208, 204}; m.lathe({{.16f, 3.36f}, {.12f, 3.44f}, {.17f, 3.52f}, {.10f, 3.60f}, {0, 3.63f}}, 16, {0, 0, zc}, M_LIMESTONE);
-    m.tint = {128, 168, 156}; m.lathe({{0, 1.95f}, {.92f, 1.78f}, {1.65f, 1.30f}, {2.10f, .60f}, {2.29f, .02f}}, 48, {0, 0, zc}, M_COPPER);       // blue-green underneath
-    // round pedestal of polished green marble, and the bust
-    m.tint = {30, 46, 40}; m.lathe({{.34f, .45f}, {.34f, .55f}, {.36f, .58f}, {.34f, .64f}, {.30f, .66f}, {.31f, .70f}, {.285f, .74f}, {.265f, .78f}, {.25f, 2.12f}, {.27f, 2.16f}, {.30f, 2.20f}, {.30f, 2.27f}, {.24f, 2.28f}}, 36, {0, 0, 0}, M_MARBLE); m.lathe({{.24f, 2.275f}, {0, 2.28f}}, 24, {0, 0, 0}, M_MARBLE);
-    m.tint = {}; m.lathe({{.13f, 0}, {.12f, .05f}, {.09f, .10f}, {.24f, .22f}, {.27f, .34f}, {.19f, .43f}, {.085f, .47f}, {.075f, .53f}}, 24, {0, 0, 2.28f}, M_BRONZE); m.sphere({0, -.01f, 2.94f}, {.105f, .125f, .15f}, 20, M_BRONZE); m.frame({0, 0, 0}); light(w, {x, y, z + 5.2f}, WARM, 700, 9);
-    for (int k = 0; k < 8; k++) { float a = k * PI / 4, b = a + PI / 4; solid(w, {x + .34f * std::cos(a), y + .34f * std::sin(a)}, {x + .34f * std::cos(b), y + .34f * std::sin(b)}, z, z + 2.6f); }
 }
 
 // ---- the court ----
@@ -161,6 +144,6 @@ void pavilion(World& w) {
 void walkLamps(World& w) { for (float x : {51.04f, 60.0f, 69.0f}) { float z = w.groundZ(x, -144.65f); w.put("campus_lamp", {x, -144.65f, z}, 0, 0, 0, {}, 1, -1, 9); light(w, {x, -144.65f, z + 3.95f}, WARM, 2600, 15); w.lights.back().from = .0135f; } }
 // white tapering flagpoles, 7.8 m: at the corner of Hamilton's lawn (1336) and at the north-east corner of South Field (1340)
 void poles(World& w) { auto& m = w.st; for (vec2 q : {vec2{53.6f, -145.8f}, vec2{39.8f, -129.95f}}) { float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {236, 238, 240}; m.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.085f, .12f}, {.082f, 2.6f}, {.045f, 7.62f}, {.06f, 7.64f}, {.03f, 7.68f}}, 16, {0, 0, 0}, M_PAINT); m.sphere({0, 0, 7.76f}, {.085f, .085f, .085f}, 12, M_PAINT); m.tint = {150, 152, 154}; m.box({.06f, -.03f, 1.15f}, {.12f, .03f, 1.30f}, M_IRON); m.cyl({.10f, 0, 1.2f}, {.075f, 0, 7.6f}, .006f, .006f, 4, M_IRON, false); m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 4; k++) { float a = k * PI / 2; solid(w, {q.x + .12f * std::cos(a), q.y + .12f * std::sin(a)}, {q.x + .12f * std::cos(a + PI / 2), q.y + .12f * std::sin(a + PI / 2)}, z, z + 2.5f); } } }
-void build(World& w) { protos(w); walkLamps(w); poles(w); memorial(w); court(w); forecourt(w); gate114(w); pavilion(w); }
+void build(World& w) { protos(w); walkLamps(w); poles(w); amringe(w); court(w); forecourt(w); gate114(w); pavilion(w); }
 }  // namespace
 static Own reg({}, build, 1);
