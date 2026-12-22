@@ -88,6 +88,7 @@ add("brick", "upper", R(-55.04, -73, -51, -70.6)); add("brick", "upper", R(-116.
 PAVE = unary_union([R(-119.4, -61.9, -117.0, -17.2), R(-119.4, -17.2, -117.0, -14.45), R(-119.4, -14.45, -118.35, 17.8)])   # Broadway's pavement reaches Lewisohn's base and the fence before Earl
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
+add("brick", "walk", R(-118.9, -121.2, -54.9, -119.9))          # the walk's paving falls with it right up to the wall of Journalism
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
 add("brick", "walk", R(-55.04, -89, -51, -88.3))
 add("panel", "eng", unary_union([R(28, 117, 48, 199), R(26.5, 142, 28.5, 190), R(48, 146.9, 117, 173)]))
@@ -354,7 +355,7 @@ def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
 pt("alma_mater", XC, -53.4); pt("sundial", -.65, -120.7); pt("lion", -48.6, 61.4, 90)
-pt("fountain", -23.75, -71.25, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.8, -146.6, 0)
+pt("fountain", -23.75, -71.25, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.4, -145.4, 0)
 pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.1, -39.9, 90);
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
