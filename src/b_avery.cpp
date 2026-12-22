@@ -7,7 +7,7 @@
 #include "court_kit.h"
 namespace {
 const Mat L = M_LIMESTONE, K = M_BRICK_HALL;
-const Tint T{252, 246, 238}, TP{246, 238, 226}, TW{214, 194, 168}, TD{206, 196, 186}, BK{219, 216, 219}, PT{214, 210, 202}, P2{222, 216, 206}, PU{232, 226, 210}, BAR{176, 182, 176}, DKF{46, 38, 40}, GR0{150, 152, 160}, CU{246, 218, 202};
+const Tint T{252, 246, 238}, TP{246, 238, 226}, TW{214, 194, 168}, TD{206, 196, 186}, BK{219, 216, 219}, PT{214, 210, 202}, P2{222, 216, 206}, PU{232, 226, 210}, BAR{176, 182, 176}, DKF{46, 38, 40}, GR0{150, 152, 160}, CU{244, 246, 236};
 const float X0 = 55.5f, Y0 = 17.7f, X1 = 72.6f, Y1 = 62.9f, YM = 40.3f, ZB = 43.f, ZP = 47.50f, ZS = 51.60f, ZD = 46.97f;      // footprint, middle bay, footing, plinth top, springing, entrance floor
 const float R0 = 1.955f, RS = 1.62f, RW = 1.095f, YWIN = .32f, CH = .4617f;                                             // outer edge of the brick arches (RS: the one between the narrow windows of the ends), window half width, depth of the frames, height of a stone course
 const float ZT = 58.12f, ZC = 59.45f, Z3 = 60.05f, ZA = 65.95f, ZE = 66.48f;                                // string course, second cornice, upper storeys, architrave, main cornice

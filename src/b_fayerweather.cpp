@@ -15,7 +15,7 @@ const Mat L = M_LIMESTONE, K = M_BRICK_HALL, C = M_COPPER;
 const float ZF = 47.22f, XW = 100.65f, XC = 100.09f, XE = 117.78f, XEC = 118.20f, YS = 17.17f, YN = 63.46f, Y1 = 27.76f, Y2 = 53.02f, YM = 40.39f;      // wall planes; the middle of both long fronts stands forward between Y1 and Y2
 const float SILL[4] = {.24f, 6.27f, 11.78f, 16.81f}, HIGH[4] = {3.65f, 3.31f, 3.06f, 2.24f}, HALF[4] = {.88f, .86f, .81f, .69f}, WTOP = 16.0f, ATT = 16.78f, EAVE = 19.15f;
 const float JT[] = {.24f, .77f, 1.30f, 1.79f, 2.32f, 2.82f, 3.35f, 3.84f, 4.37f, 4.87f, 5.39f, 5.89f, 6.42f, 6.92f, 7.45f, 7.95f, 8.48f, 8.98f, 9.52f, 10.01f, 10.54f, 11.04f, 11.51f, 11.94f, 12.41f, 12.84f, 13.30f, 13.73f, 14.21f, 14.64f, 15.10f, 15.55f, 16.0f}, JA[] = {16.80f, 17.24f, 17.66f, 18.04f, 18.43f, 18.81f, 19.20f};
-const Tint BK{246, 242, 242}, ST{248, 240, 226}, STD{208, 192, 168}, STB{245, 236, 222}, STP{238, 220, 204}, CU{250, 217, 199}, SA{216, 213, 206}, SAD{108, 103, 102}, PALE{212, 199, 181}, CROWN{255, 252, 246};
+const Tint BK{246, 242, 242}, ST{248, 240, 226}, STD{208, 192, 168}, STB{245, 236, 222}, STP{238, 220, 204}, CU{206, 198, 192}, SA{216, 213, 206}, SAD{108, 103, 102}, PALE{212, 199, 181}, CROWN{255, 252, 246};
 struct Win { float x; int st; float seed; int shade; int ac; bool tan = false; };           // position along the face, storey, seed of the room, quarters covered by a blind, air conditioner: 1 top, 2 at the foot, 4 top left and bottom right of a crossed window, 8 bottom right only
 struct Side { Face f; float p; std::vector<Win> w; };                                       // p: how far the middle stands forward
 void on(World& w, const Side& s, float x = 0, float y = 0, float z = 0, Tint t = ST) { w.st.frame(fp(s.f, x, y, ZF + z), s.f.yaw); w.st.tint = t; }
