@@ -60,7 +60,7 @@ def laurel(seed):
     r = np.random.default_rng(seed)
     def leaf(t, x, y, a, side, u):
         L = r.uniform(230, 290) * (1.05 - .38 * u); an = a + side * r.uniform(.60, 1.05) + r.normal(0, .12); ex, ey = x + math.cos(an) * L, y + math.sin(an) * L
-        if inside(ex, ey, 12): t.leaf(x, y, an, L, L * r.uniform(.36, .44), ELLIPTIC, mixc((.22, .33, .14), (.44, .55, .22), np.clip(u * .7 + r.uniform(-.2, .3), 0, 1)), .13, .09, .22, .05, curl=r.normal(0, .10))
+        if inside(ex, ey, 12): t.leaf(x, y, an, L, L * r.uniform(.36, .44), ELLIPTIC, mixc((.22, .33, .14), (.44, .55, .22), np.clip(u * .7 + r.uniform(-.2, .3), 0, 1)), .12, .035, .12, .05, curl=r.normal(0, .10))
     return twiggy(r, [(.05, -1.0, .40), (.15, 1.0, .40), (.45, -.70, .42), (.6, .68, .40)], leaf, 74, (.30, .34, .17), 10)
 def rhodo(seed):
     r = np.random.default_rng(seed); t = Tile(); t.stem(path(r, T / 2, T - 1, -math.pi / 2, T * .55, 8, .03), 20, 13, (.34, .30, .20))
@@ -68,17 +68,25 @@ def rhodo(seed):
         for j in sorted(range(k), key=lambda j: -math.sin(-math.pi / 2 + (j + .5 - k / 2) * 5.4 / k) * -1):
             a = -math.pi / 2 + (j + .5 - k / 2) * 5.4 / k + r.normal(0, .10); L = r.uniform(330, 400) * sc * (1 - .20 * max(0, math.sin(a))); ex = cx + math.cos(a) * L
             if not 14 < ex < T - 14: L *= (T / 2 - 16) / abs(ex - T / 2)
-            t.leaf(cx, cy, a, L, L * r.uniform(.27, .33), ELLIPTIC, mixc((.23, .34, .16), (.42, .53, .24), np.clip(r.uniform(0, .9) + .3 * (sc - .92) * 10 * .3, 0, 1)), .15, .10, .20, 0, .6, r.normal(0, .14))
+            t.leaf(cx, cy, a, L, L * r.uniform(.27, .33), ELLIPTIC, mixc((.23, .34, .16), (.42, .53, .24), np.clip(r.uniform(0, .9) + .3 * (sc - .92) * 10 * .3, 0, 1)), .13, .035, .10, 0, .6, r.normal(0, .14))
     for j in range(5): t.leaf(T * .5, T * .44, -math.pi / 2 + (j - 2) * .5, 62, 26, OVAL, (.55, .58, .30), .1, 0, .1)
     return t
+def shoot(t, r, x, y, a, reach, R, young, lean=.55):
+    """the end of a yew shoot seen half from the front: needles all round it, the old ones long and dark, the young ones at the tip short, upright and yellow-green"""
+    n = int(r.integers(44, 56)); tx, ty = x + math.cos(a) * reach, y + math.sin(a) * reach; t.stem([(x, y, a), (tx, ty, a)], 13, 8, mixc((.34, .30, .16), (.46, .50, .22), young))
+    for k in range(n):
+        u = k / n; q = r.uniform(0, 2 * math.pi) if k % 3 else a + r.choice([-1, 1]) * r.uniform(.5, 1.3); px, py = x + (tx - x) * u ** .8, y + (ty - y) * u ** .8; front = math.cos(q - a); L = R * (1.08 - .50 * u) * (lean + (1 - lean) * (.5 + .5 * front)) * r.uniform(.80, 1.12)
+        b = np.clip(young * (.10 + 1.0 * u ** 1.6) + r.uniform(-.10, .20), 0, 1); c = mixc(mixc((.17, .27, .10), (.36, .47, .17), min(1, b * 2)), (.66, .73, .29), max(0, b * 2 - 1)); s = .62 + .38 * u + r.normal(0, .06); t.leaf(px, py, q + r.normal(0, .08), L, r.uniform(12, 15.5), NEEDLE, tuple(e * s for e in c), .13, .06, .30 * r.random(), 0, .62, r.normal(0, .5))
 def yew(seed, dense):
-    r = np.random.default_rng(seed); t = Tile(); S = [(.0, -1.15, .46), (.05, 1.1, .46), (.2, -.80, .56), (.25, .82, .54), (.45, -.45, .52), (.5, .48, .50), (.7, -.16, .36), (.8, .22, .30)] if dense else [(.05, -.85, .55), (.1, .85, .55), (.35, -.48, .58), (.42, .50, .56), (.75, -.10, .34)]
-    main = path(r, T / 2, T - 1, -math.pi / 2, T * .62, 14, .04, .1)
-    for at, da, L in S:
-        q = main[min(14, int(at * 14))]; p = path(r, q[0], q[1], -math.pi / 2 + da, L * T, 14, .05, .10); young = r.uniform(.2, .9); t.stem(p, 11, 6, mixc((.40, .34, .18), (.50, .52, .24), young)); n = int(L * T / 9.5)
-        for k in range(n):
-            f = k / n * 14; i = min(13, int(f)); f -= i; x, y, a = p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f, p[i + 1][2]; u = k / n
-            for sd in (-1, 1): ln = r.uniform(66, 92) * min(1, .25 + (1 - u) * 2.4) * min(1, .5 + u * 4); t.leaf(x, y, a + sd * r.uniform(.72, 1.02) + r.normal(0, .06), ln, r.uniform(10.5, 13.5), NEEDLE, mixc((.26, .37, .17), (.58, .67, .28), np.clip(young * u * 1.1 + r.uniform(-.12, .22), 0, 1)), .10, .05, .10, 0, .40)
+    """dense: a head of sheared shoots with dark gaps between them; else one open spray"""
+    r = np.random.default_rng(seed); t = Tile(); P = []
+    for k in range(600):
+        if dense: a, d = r.uniform(0, 2 * math.pi), math.sqrt(r.random()); x, y = T * (.5 + .37 * d * math.cos(a)), T * (.50 + .37 * d * math.sin(a))
+        else: y = r.uniform(.14, .86); x = T * (.5 + r.uniform(-1, 1) * .36 * math.sin(math.pi * min(1, (1.03 - y) * 1.05)) ** .7); y *= T
+        if all(math.hypot(x - p, y - q) > T * (.128 if dense else .145) for p, q in P): P.append((x, y))
+    P.sort(key=lambda p: -p[1] + r.normal(0, 90)); hub = (T * .5, T * 1.0)
+    for x, y in P: t.stem([(hub[0] + (x - hub[0]) * f, hub[1] + (y - hub[1]) * f ** .8, 0) for f in np.linspace(.30, 1, 6)], 9, 7, (.20, .20, .11))
+    for x, y in P: a = math.atan2(y - hub[1] - T * .25, x - hub[0]) + r.normal(0, .25); shoot(t, r, x, y, a, T * r.uniform(.035, .085) * (1 if dense else 1.5), T * r.uniform(.128, .162), r.uniform(.25, 1.), .72 if dense else .5)
     return t
 def juniper(seed):
     r = np.random.default_rng(seed); t = Tile(); main = path(r, T / 2, T - 1, -math.pi / 2, T * .93, 22, .05, .05); t.stem(main, 13, 6, (.38, .36, .26))
@@ -132,14 +140,12 @@ def mass(seed):
     r = np.random.default_rng(seed); o = []
     for needles in (0, 1):
         t = Tile(2 * T, T, True, (.055, .075, .035) if not needles else (.05, .065, .035))
-        for k in range(1500 if not needles else 520):
-            x, y, d = r.uniform(0, 2 * T), r.uniform(-30, T + 30), k / (1500 if not needles else 520); dark = .34 + .66 * d ** 1.4
+        for k in range(1500 if not needles else 900):
+            x, y, d = r.uniform(0, 2 * T), r.uniform(-30, T + 30), k / (1500 if not needles else 900); dark = .34 + .66 * d ** 1.4
             if not needles: L = r.uniform(80, 120); t.leaf(x, y, r.uniform(0, 6.28), L, L * .56, OVAL, tuple(e * dark for e in mixc((.24, .34, .13), (.46, .54, .20), r.uniform(0, .8))), .12, .06, .12)
             else:
-                a = -math.pi / 2 + r.normal(0, .8); L = r.uniform(180, 300); c = r.uniform(0, .7); n = int(L / 11)
-                for j in range(n):
-                    px, py = (x + math.cos(a) * j * 11) % (2 * T), y + math.sin(a) * j * 11
-                    for sd in (-1, 1): t.leaf(px, py, a + sd * .85, 74, 13, NEEDLE, tuple(e * dark for e in mixc((.21, .31, .13), (.46, .54, .21), min(1, c * j / n + r.uniform(0, .2)))), .1, .05, .08, 0, .35)
+                a, L = r.uniform(0, 6.28), 118
+                for j in range(16): u = j / 16; t.leaf(x, y, a + j * 2.4, L * (1.05 - .5 * u), 17, NEEDLE, tuple(e * dark * (.6 + .4 * u) for e in mixc((.18, .28, .11), (.44, .52, .20), r.uniform(0, .5) + .5 * u)), .12, .05, .12, 0, .5)
         o.append(t)
     return o
 def fill(c, a):
