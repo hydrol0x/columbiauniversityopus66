@@ -187,7 +187,7 @@ def yewshoot(rg, S, mm, len_=46.):
     """a clipped yew shoot: flat needles in two ranks, bright midrib, paler new tips"""
     P = np.zeros((S, S, 7), F); L = len_ / mm; x0, y = S / 2 - L * .62, S / 2; n = int(len_ / 1.75); bend = rg.normal(0, .10); blade(P, x0, y, bend * .5, L * .97, 1.0 / mm, (.30, .25, .14), 0, .5, 0, .6, 3.)
     for k in rg.permutation(n * 2):
-        t = (k // 2 + rg.random()) / n; sd = 1 if k & 1 else -1; a = sd * math.radians(rg.normal(62 - 26 * t, 7)) + bend * t; l = rg.normal(20, 2.2) * (1 - .45 * abs(t - .45) ** 1.6 * 2) / mm; g = rg.random(); c = np.array([.225, .285, .125]) * rg.uniform(.78, 1.2) * (1 + .22 * max(0, t - .75) * 4 * np.array([1.25, 1.1, .7])); c = c if g > .05 else np.array([.42, .33, .17]) * rg.uniform(.8, 1.1)
+        t = (k // 2 + rg.random()) / n; sd = 1 if k & 1 else -1; a = sd * math.radians(rg.normal(62 - 26 * t, 7)) + bend * t; l = rg.normal(20, 2.2) * (1 - .45 * abs(t - .45) ** 1.6 * 2) / mm; g = rg.random(); c = np.array([.225, .285, .125]) * rg.uniform(.78, 1.2) * (1 + .22 * max(0, t - .75) * 4 * np.array([1.25, 1.1, .7])); c = c if g > .02 else np.array([.42, .33, .17]) * rg.uniform(.8, 1.1)
         blade(P, x0 + L * t * .97, y + L * t * bend * .5, a, l, 1.12 / mm, c, .8 + rg.random(), 3.5, 4.5 * rg.random(), .45, 1.9, .10, 0, .22)
     return P
 def lobed(rg, S, mm, size, lobes, col, veincol, z=6., fold=.16, brown=0., stem=True):
@@ -199,8 +199,8 @@ def lobed(rg, S, mm, size, lobes, col, veincol, z=6., fold=.16, brown=0., stem=T
     gy, gx = np.gradient(cv2.GaussianBlur(h, (0, 0), 1.)); P = np.dstack([c * A[..., None], A, h * A, gx / mm * A, gy / mm * A]).astype(F)
     if stem: Q = np.zeros_like(P); blade(Q, S / 2 - (.38 + .55) * size / mm, S / 2, 0, .62 * size / mm, max(.7, .9 / mm), np.array(veincol) * .9, -2, 3, 0, .5, 9); k = Q[..., 3:4] * (1 - P[..., 3:4]); P = P + Q * k
     return P
-IVYL = [(0, 1.0, .25, .75), (52, .74, .21, .75), (-52, .74, .21, .75), (108, .50, .20, .6), (-108, .50, .20, .6)]; OVAL = [(0, 1., .24, .55)]; PLANE = [(0, 1., .26, .9), (45, .86, .22, .95), (-45, .86, .22, .95), (100, .62, .18, .8), (-100, .62, .18, .8)]
-def ivyset(rg, mm, S0): return [lobed(rg, S0, mm, rg.uniform(34, 50), IVYL, np.array([.215, .315, .125]) * rg.uniform(.85, 1.15) * [rg.uniform(.92, 1.12), 1, rg.uniform(.85, 1.1)], (.46, .54, .31)) for _ in range(10)] + [lobed(rg, S0, mm, rg.uniform(46, 62), OVAL, np.array([.275, .375, .135]) * rg.uniform(.9, 1.12), (.42, .50, .24)) for _ in range(5)]
+IVYL = [(0, 1.0, .25, .75), (52, .74, .21, .75), (-52, .74, .21, .75), (108, .50, .20, .6), (-108, .50, .20, .6)]; OVAL = [(0, 1., .24, .55)]; PLANE = [(0, 1., .33, .62), (46, .88, .29, .66), (-46, .88, .29, .66), (102, .64, .23, .6), (-102, .64, .23, .6)]
+def ivyset(rg, mm, S0): return [lobed(rg, S0, mm, rg.uniform(34, 50), IVYL, np.array([.250, .315, .145]) * rg.uniform(.85, 1.15) * [rg.uniform(.92, 1.12), 1, rg.uniform(.85, 1.1)], (.46, .54, .31)) for _ in range(10)] + [lobed(rg, S0, mm, rg.uniform(46, 62), OVAL, np.array([.315, .375, .155]) * rg.uniform(.9, 1.12), (.42, .50, .24)) for _ in range(5)]
 def lawn():
     """December turf: short blades standing in a felt of straw and moss, thin where it is walked on. Mean stays that of the summer layer; the shader turns it olive and straw in winter"""
     T = 1.7; mm = T * 1000 / N; s = scan("ms_ground_037__stylized_15_grass", 7., 110, .95); rg = np.random.default_rng(16); K = Carpet(N, mm); sp = []
@@ -219,10 +219,10 @@ def ivy():
         for x, y in rg.random((760, 2)) * N: K.put(sp[rg.integers(len(sp))], x, y, rg.random() * 6.283, rg.uniform(.72, 1.18), 6 + 13 * lv + 5 * d[int(y), int(x)] + rg.normal(0, 4), rg.normal(.05, .22), rg.normal(0, .25), rg.uniform(.80, 1.18) * (.80 + .07 * lv))
     s = scan("ms_ground_037__stylized_15_grass", 8., 90, .9); w = K.a[..., None]; ao = K.ao((5, 14, 34), .62); c = s.c * .32 * (1 - w) + K.c * w; save(17, "ivy", Mat(c * (.22 + .78 * ao)[..., None], np.maximum(K.z, 0), .50 + .35 * (1 - K.a)), T, 55., mean=(.0215, .0375, .0080), cav=.0, q=89, nq=89, n=K.normal(.75))
 def litter():
-    T = 1.4; mm = T * 1000 / N; s = scan("th_wood_chips", 14., 90, .9); s.c = desat(s.c, .55) * .5; rg = np.random.default_rng(18); K = Carpet(N, mm); pal = [(.44, .32, .20), (.36, .25, .15), (.52, .41, .27), (.30, .21, .14), (.47, .38, .20)]; sp = [lobed(rg, 256, mm, rg.uniform(78, 105), PLANE, np.array(pal[rg.integers(5)]) * rg.uniform(.85, 1.1), np.array(pal[2]) * 1.05, 13., .3, .25) for _ in range(9)] + [lobed(rg, 128, mm, rg.uniform(44, 62), OVAL, np.array(pal[rg.integers(5)]) * rg.uniform(.85, 1.1), pal[2], 8., .3, .25) for _ in range(9)]
+    T = 1.4; mm = T * 1000 / N; s = scan("th_wood_chips", 14., 90, .9); s.c = desat(s.c, .55) * .5; rg = np.random.default_rng(18); K = Carpet(N, mm); pal = [(.40, .31, .22), (.33, .25, .18), (.47, .39, .29), (.28, .21, .16), (.43, .36, .24)]; sp = [lobed(rg, 256, mm, rg.uniform(78, 105), PLANE, np.array(pal[rg.integers(5)]) * rg.uniform(.85, 1.1), np.array(pal[2]) * 1.05, 13., .3, .25) for _ in range(9)] + [lobed(rg, 128, mm, rg.uniform(44, 62), OVAL, np.array(pal[rg.integers(5)]) * rg.uniform(.85, 1.1), pal[2], 8., .3, .25) for _ in range(9)]
     for lv in range(2):
-        for x, y in rg.random((190, 2)) * N: K.put(sp[rg.integers(len(sp))], x, y, rg.random() * 6.283, rg.uniform(.75, 1.15), 5 + 7 * lv + rg.normal(0, 2), rg.normal(0, .10), rg.normal(0, .10), rg.uniform(.8, 1.15))
-    w = K.a * step(-1, 1.5, K.z - s.h * .5 + 2); W = w[..., None]; ao = K.ao((5, 14), .5); n = normals(s.h, mm, .7) * (1 - W) + K.normal(.75) * W; save(18, "litter", Mat((s.c * (1 - W) + K.c * W) * (.45 + .55 * ao)[..., None], np.where(w > .5, K.z, s.h * .5), np.full((N, N), .9, F)), T, 26., cav=.05, q=88, nq=88, n=n)
+        for x, y in rg.random((150, 2)) * N: K.put(sp[rg.integers(len(sp))], x, y, rg.random() * 6.283, rg.uniform(.75, 1.15), 5 + 7 * lv + rg.normal(0, 2), rg.normal(0, .10), rg.normal(0, .10), rg.uniform(.8, 1.15))
+    w = K.a * step(-1, 1.5, K.z - s.h * .5 + 2); W = w[..., None]; ao = K.ao((5, 14), .5); n = normals(s.h, mm, .7) * (1 - W) + K.normal(.75) * W; save(18, "litter", Mat((s.c * (1 - W) + K.c * W) * (.45 + .55 * ao)[..., None], np.where(w > .5, K.z, s.h * .5), np.full((N, N), .9, F)), T, 26., mean=(.045, .0285, .0155), cav=.05, q=88, nq=88, n=n)
 def hedge():
     """clipped yew seen square on: shoots pointing up and outwards, cut to one face, dark gaps between"""
     T = .9; mm = T * 1000 / N; rg = np.random.default_rng(26); K = Carpet(N, mm); sp = [yewshoot(rg, 150, mm) for _ in range(16)]; d = wnoise(9, 94, 4, .6)
@@ -232,7 +232,7 @@ def hedge():
 def sheet(i, name, sprites, mm, S, count, spread, seed, droop=0., size=(.8, 1.1)):
     """alpha card 1024 px square: shoots fanned out from the bottom edge to a rounded outline"""
     rg = np.random.default_rng(seed); K = Carpet(S, mm, False)
-    for k in range(count): r = math.sqrt(rg.random()) * spread; a = rg.normal(0, .62); x, y = S / 2 + math.sin(a) * r * S * .92, S * .94 - math.cos(a) * r * S * .86; m = .09 * S; K.put(sprites[rg.integers(len(sprites))], np.clip(x, m, S - m), np.clip(y, m, S - m), a - math.pi / 2 + rg.normal(0, .45 + droop), rg.uniform(*size), rg.uniform(0, 26), rg.normal(0, .3), rg.normal(0, .3), rg.uniform(.82, 1.16))
+    for k in range(count): r = math.sqrt(rg.random()) * spread; a = rg.normal(0, .62); x, y = S / 2 + math.sin(a) * r * S * .92, S * .94 - math.cos(a) * r * S * .86; m = .155 * S; K.put(sprites[rg.integers(len(sprites))], np.clip(x, m, S - m), np.clip(y, m, S - m), a - math.pi / 2 + rg.normal(0, .45 + droop), rg.uniform(*size), rg.uniform(0, 26), rg.normal(0, .3), rg.normal(0, .3), rg.uniform(.82, 1.16))
     c = K.c * (.30 + .70 * K.ao((3, 9), .6))[..., None]; a = K.a; ab = (a > .4).astype(F); cb = c / np.maximum(a, .4)[..., None] * ab[..., None]; c = np.where(ab[..., None] > 0, cb, 0)
     for q in (2, 6, 20, 60): k = cv2.GaussianBlur(cb, (0, 0), q); g = cv2.GaussianBlur(ab, (0, 0), q); c = np.where((ab < .5)[..., None] & (g[..., None] > .003), k / np.maximum(g, 1e-4)[..., None], c)
     cv2.imwrite(f"{OUT}/leaf{i}_{name}.png", (np.clip(np.dstack([c[..., ::-1], a]), 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); L = lin(np.clip(c, 0, 1))[a > .5]; print(f"leaf{i}_{name}: cover {(a > .5).mean():.2f} mean {L.mean(0).round(4)} {os.path.getsize(f'{OUT}/leaf{i}_{name}.png') / 1e6:.1f}MB", flush=True)
