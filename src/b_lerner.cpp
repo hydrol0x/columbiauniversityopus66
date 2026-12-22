@@ -280,7 +280,7 @@ void lernerGround(World& w) {
     // trees and lamps where the walk shows them
     std::vector<Tree> T; for (auto& t : w.trees) { bool path = t.p.x > -55 && t.p.x < -45 && t.p.y < -205 && t.p.y > -240; if (path) continue; t.p.z += dz(t.p.x, t.p.y); T.push_back(t); } w.trees.swap(T);
     for (auto q : {vec4{-43.3f, -211.9f, .34f, 6}, vec4{-43.75f, -220.2f, .40f, 5}, vec4{-43.6f, -231.f, .36f, 5}, vec4{-43.6f, -241.5f, .36f, 5}}) { Tree b; b.p = {q.x, q.y, w.groundZ(-47.5f, q.y)}; b.dbh = q.z; b.species = q.w == 6 ? "crab apple" : "Callery pear"; w.trees.push_back(b); }
-    for (auto& f : w.feat.o) if (f.first == "points") for (auto& e : f.second.a) { auto is = [&](const char* k, float x, float y) { return e["k"].s == k && std::fabs(e["x"].f() - x) < .1f && std::fabs(e["y"].f() - y) < .1f; }; auto mv = [&](float x, float y) { for (auto& q : e.o) if (q.first == "x") q.second.n = x; else if (q.first == "y") q.second.n = y; }; if (is("lamp", -49.6f, -200)) mv(-50.3f, -189.9f); if (is("lamp", -49.6f, -216)) mv(-41.f, -204.3f); }
+    for (auto& f : w.feat.o) if (f.first == "points") for (auto& e : f.second.a) { auto is = [&](const char* k, float x, float y) { return e["k"].s == k && std::fabs(e["x"].f() - x) < .1f && std::fabs(e["y"].f() - y) < .1f; }; auto mv = [&](float x, float y) { for (auto& q : e.o) if (q.first == "x") q.second.n = x; else if (q.first == "y") q.second.n = y; }; if (is("lamp", -49.6f, -216)) mv(-41.f, -204.3f); }
 }
 static void lerner(World& w) {
     for (auto& t : w.trees) if (t.p.x > -112 && t.p.x < -20 && t.p.y > -194 && t.p.y < -140) w.mirrorTree.push_back({t.p.x, t.p.y, t.p.z, clampf(t.dbh * 26, 6.f, 13.f)});
