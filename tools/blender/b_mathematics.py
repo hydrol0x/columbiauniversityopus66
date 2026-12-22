@@ -12,7 +12,8 @@ from ornaments import lobe, spiral_relief, strip, bracket, UP
 import mathutils
 STONE = (235, 219, 205)          # the same tint as the walls (Spec::stone)
 L = lambda: mat("LIMESTONE", STONE)
-C = lambda: mat("COPPER")
+COPPER = (216, 218, 222)      # same as Spec::copper in src/hall1896.h
+C = lambda: mat("COPPER", COPPER)
 def fruit(G, path, rad, seed, n=7, k=.006):
     """bunch of fruit and leaves along a path; rad(t) gives its half-thickness"""
     rs = np.random.RandomState(seed); P = spline(A(path, float), 6); G.tube(P, [rad(i / (len(P) - 1)) * .8 for i in range(len(P))], .01)
