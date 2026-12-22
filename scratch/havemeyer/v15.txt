@@ -1,0 +1,2 @@
+slit dusk -146 48 1.7 24 6 12
+slit2 overcast -127 63 1.7 5 10 40

@@ -1,0 +1,3 @@
+#!/bin/bash
+# z.sh TAG SEC... : stacks of four, z1.jpg, z2.jpg ...
+S=/tmp/claude-0/s/948675706019/scratchpad; T=$1; shift; k=1; while [ $# -gt 0 ]; do a=(); for i in 1 2 3 4; do [ $# -gt 0 ] && a+=("$1:1920:1600") && shift; done; python3 $S/edging/mm.py z$k.jpg $T 3000 1200 "${a[@]}"; k=$((k+1)); done

@@ -1,0 +1,166 @@
+// World description: static geometry, instanced prototypes, lights, colliders.
+// Local building convention: +X runs right along the wall as seen from outside,
+// +Y goes into the building (outward is -Y), +Z is up. Yaw 0 therefore faces south.
+#pragma once
+#include "core.h"
+#include <functional>
+
+enum Mat : uint8_t {
+    // textured layers (index == texture array layer)
+    M_BRICK_HALL, M_BRICK_RED, M_BRICK_BUFF, M_BRICK_MIXED, M_LIMESTONE, M_GRANITE, M_PINKGRANITE, M_HERRINGBONE, M_HEX, M_ASPHALT, M_SIDEWALK, M_COPPER, M_SLATE,
+    M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_PAINT, M_SCHIST, M_ASHLAR, M_CONCRETE, M_WOOD, M_TERRACOTTA, M_LAYERS,
+    // derived materials reusing a layer with other parameters
+    M_IRON = M_LAYERS, M_BRONZE, M_VERDIGRIS, M_ALU, M_SASH, M_GLASS, M_CURTAINWALL, M_CITYWALL, M_CITYROOF, M_GLOBE, M_LAMPGLOW, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME,
+    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_COUNT
+};
+struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
+extern const MatDef kMat[M_COUNT];
+enum { L_HEDGE = M_LAYERS, N_LAYERS };      // texture layers added later: models store material numbers, so nothing may be inserted before M_IRON
+extern const char* kLayerName[N_LAYERS]; extern const float kDepth[N_LAYERS]; extern const float kBond[N_LAYERS][2];
+
+struct Vtx { vec3 p; uint32_t n; float u, v; uint8_t c[3]; uint8_t mat; uint8_t ex[4]; };   // 32 bytes
+static_assert(sizeof(Vtx) == 32, "vertex layout");
+uint32_t packN(vec3 n);
+vec3 unpackN(uint32_t n);
+struct Tint { uint8_t r = 255, g = 255, b = 255; };
+struct Mesh { std::vector<Vtx> v; std::vector<uint32_t> i; };
+
+struct Prof { float o, z; };             // moulding profile point: projection from wall, height
+struct Opening { float x, z0, z1, hw; bool arch = false; };   // centre x, sill, top (spring line + hw if arched)
+
+struct MeshBuilder : Mesh {
+    // local frame
+    vec3 org; float yaw = 0, cs = 1, sn = 0, scl = 1; Tint tint; bool flip = false;
+    void frame(vec3 o, float yawRad = 0, float s = 1) { org = o; yaw = yawRad; cs = std::cos(yaw); sn = std::sin(yaw); scl = s; }
+    vec3 xf(vec3 p) const { p = p * scl; return {org.x + p.x * cs - p.y * sn, org.y + p.x * sn + p.y * cs, org.z + p.z}; }
+    vec3 xn(vec3 n) const { return {n.x * cs - n.y * sn, n.x * sn + n.y * cs, n.z}; }
+    uint32_t vert(vec3 p, vec3 n, float u, float v, Mat m);                 // already-local input, transformed here
+    void tri(vec3 a, vec3 b, vec3 c, Mat m);
+    void quad(vec3 a, vec3 b, vec3 c, vec3 d, Mat m);                       // counter-clockwise seen from the front
+    void box(vec3 lo, vec3 hi, Mat m, int skip = 0);                        // skip bits: 1 -x 2 +x 4 -y 8 +y 16 -z 32 +z
+    void lathe(const std::vector<vec2>& prof, int seg, vec3 at, Mat m, float a0 = 0, float a1 = 2 * PI, bool smooth = true);
+    void cyl(vec3 a, vec3 b, float r0, float r1, int seg, Mat m, bool caps = true);
+    void tube(const std::vector<vec3>& path, float r, int seg, Mat m);
+    void sphere(vec3 c, vec3 r, int seg, Mat m, float zmin = -1);
+    void sweep(const std::vector<vec2>& path, bool closed, const std::vector<Prof>& prof, float z, Mat m);  // path CCW with outside on the right
+    void poly(const std::vector<vec3>& p, Mat m);                            // planar polygon, ear-clipped, CCW from the front
+    void wall(float x0, float x1, float z0, float z1, const std::vector<Opening>& op, float reveal, Mat m, float y = 0);
+    void column(vec3 base, float h, float r, int order, Mat m, bool flutes = true, int seg = 0);  // order 0 doric 1 ionic 2 corinthian
+    void balustrade(vec3 a, vec3 b, float h, Mat m, float pier = 0);         // stone balusters with rail
+    void railing(const std::vector<vec3>& p, float h, Mat m, float post = 2.f, int bars = 0);
+};
+void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
+
+// ---- instancing --------------------------------------------------------------
+// Vertex = offset * scale + (ax*hw, 0, ay*hh + cy*hw): "nine-slice" stretch that keeps frame widths constant.
+struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
+static_assert(sizeof(Inst) == 40, "instance layout");
+struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */; int nlod = 1; };
+struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; };      // from: the strength of the evening at which this lamp is switched on
+struct Building {
+    int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
+    struct Surf { char t; std::vector<vec3> p; }; std::vector<Surf> surf;    // world coordinates
+    vec3 lo, hi; bool hero = false;
+};
+struct Tree { vec3 p; float dbh; std::string species; };
+struct Terrain {
+    struct Grid { float x0, y0, st; int w, h; std::vector<float> z; bool in(float x, float y) const { return x >= x0 && y >= y0 && x < x0 + st * (w - 1) && y < y0 + st * (h - 1); }
+        float at(float x, float y) const { float u = clampf((x - x0) / st, 0, w - 1.001f), v = clampf((y - y0) / st, 0, h - 1.001f); int i = int(u), j = int(v); float a = u - i, b = v - j; auto Z = [&](int p, int q) { return z[q * w + p]; };
+            return mixf(mixf(Z(i, j), Z(i + 1, j), a), mixf(Z(i, j + 1), Z(i + 1, j + 1), a), b); } };
+    Grid nearG, farG, parkG; float at(float x, float y) const { return !parkG.z.empty() && parkG.in(x, y) ? parkG.at(x, y) : nearG.in(x, y) ? nearG.at(x, y) : farG.at(x, y); }      // parkG: 2 m survey of Riverside Park
+};
+struct SurfTri { vec3 a, b, c; };
+bool frostCover(float x, float y);           // lawns under white blankets on the day of the tour, b_winter.cpp
+struct World {
+    MeshBuilder st;                      // static geometry (chunked by the renderer)
+    MeshBuilder gl;                      // clear glass drawn over the lit picture: tint is what it lets through
+    std::vector<vec4> mirrorBox, mirrorTree;         // boxes seen reflected in that glass: low corner (w = top of the stone storeys), high corner
+    std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
+    std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
+    std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces;
+    std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
+    int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
+    int addProto(Proto p) { int k = int(protos.size()); protoId[p.name] = k; protos.push_back(std::move(p)); inst.emplace_back(); return k; }
+    void put(int id, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0);
+    void put(const std::string& n, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0) { int k = proto(n); if (k >= 0) put(k, p, yaw, hw, hh, t, scale, seed, e0, e1); else fprintf(stderr, "no proto %s\n", n.c_str()); }
+    Building* byBin(int bin) { for (auto& b : bld) if (b.bin == bin) return &b; return nullptr; }
+    Rng rng{42};
+    float cityRadius = 1e9f;             // buildings beyond this distance from campus are skipped (web build)
+    // campus surface height from the cooked ground triangles (built on first use)
+    float groundZ(float x, float y) const; float streetZ(float x, float y) const;   // walkable top surface; carriageway level (differs under the Revson deck)
+    struct StairR { float r[4]; char d; float a[2], b[2]; }; std::vector<StairR> stairR;
+    std::vector<std::vector<int>> gIdx; std::vector<SurfTri> gAll; void buildGroundIndex();
+};
+vec3 instXf(const Inst& i, const Vtx& v);    // CPU version of the instance vertex shader
+vec3 instN(const Inst& i, const Vtx& v);
+
+void loadModels(World& w);                   // Blender-built parts from assets/models
+bool loadWorld(World& w);                    // cooked data
+void buildGround(World& w);                  // surfaces, curbs, stairs, walls, hedges
+void buildKit(World& w);                     // window / ornament / prop prototypes
+void buildCity(World& w);                    // surrounding blocks and skyline
+void buildCampus(World& w);                  // hero buildings
+void revsonGround(World& w); void revsonPlants(World& w, void (*hedge)(World&, const std::vector<vec2>&, float, float));   // Revson Plaza and the East Campus (area_revson.cpp)
+void buildUpperCampus(World& w); void upperCampusPlants(World& w);              // north of Low: Uris, Schapiro, Fairchild, Mudd and their plazas
+void runOwn(World& w, int order);            // buildings and areas that live in their own files, see campus.h
+void muddGround(World& w);                   // the terrace strip between Mudd and Amsterdam Avenue (b_mudd.cpp)
+void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
+void barnardGround(World& w);                // the yard of Barnard Hall and the street in front of it (b_barnard.cpp)
+void lernerGround(World& w);                 // the sloping passage beside Lerner Hall and the paving round it (b_lerner.cpp)
+void chapelCourt(World& w);                  // St Paul's, Buell, Avery, Fayerweather, Schermerhorn, Philosophy, Kent (area_chapelcourt.cpp)
+bool overDeck(float x, float y); bool litterBed(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
+void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlant(World& w); bool inRiverside(float x, float y);      // area_riverside.cpp: the park's own ground, cut into the street data while it loads
+void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
+void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
+void buildTrees(World& w); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed);   // "cherry0": trunk, twigs and summer leaves at every range
+
+// ---- facade grammar (facade.cpp) ----------------------------------------------
+struct Row {                                 // one horizontal band of a facade
+    float h;                                 // band height
+    Mat wall = M_BRICK_HALL; Tint wt;
+    const char* win = nullptr; float ww = 1.2f, wh = 2.f, sill = .9f;   // window prototype, width, height, sill height above band base
+    const char* trim = nullptr; Tint tt{236, 226, 206};                  // surround prototype
+    bool arch = false; float reveal = .28f; int every = 1; int phase = 0; // place a window in every Nth bay
+    const char* trim2 = nullptr; int rust = 0;                           // rusticated courses (count) across the band
+};
+struct FacadeSpec {
+    std::vector<Row> rows; float bay = 3.6f; float margin = 1.6f; std::vector<float> centers;   // explicit bay centres override spacing
+    std::vector<Prof> cornice; Mat corniceMat = M_LIMESTONE; float quoin = 0; Mat quoinMat = M_LIMESTONE; bool pilasters = false; float pilFrom = 0, pilTo = 0, pilW = .9f;
+    Tint ct{255, 255, 255}; Tint sash{52, 58, 52}; std::vector<std::pair<float, float>> strings;  // string courses: height, projection
+    int seedBase = 0; bool evenQuoin = false; float quoinFrom = 0, quoinTo = 0;   // evenQuoin: constant-width rusticated corner pier
+    std::function<void(const struct Face&, int row, int bay, int n, Row&)> mod;   // per-bay override
+};
+struct Face { vec3 o; float yaw; float len; };                           // o = left end at the base, seen from outside
+void facade(World& w, const Face& f, const FacadeSpec& s);
+std::vector<Prof> corniceClassical(float h, float proj);
+struct Loop { std::vector<vec2> p; float z0, z1; };                      // CCW outline
+void faces(const Loop& l, std::vector<Face>& out);
+void copperRoof(World& w, const Building& b, Mat m, bool seams, float zmin = -1e9f, Tint t = {});   // LoD2 roof surfaces, optional standing seams
+std::vector<Loop> wallLoops(const Building& b);                          // reconstruct outlines from the LoD2 shell
+void shell(World& w, const Building& b, Mat wallM, Tint wt, Mat roofM, Tint rt);   // plain LoD2 fallback
+void dentils(MeshBuilder& b, float x0, float x1, float z, float size, float proj, Mat m);
+
+// ---- architecture helpers (arch.cpp). Paths are world XY, counter-clockwise with the outside on the right. -----
+struct Path { std::vector<vec2> p; bool closed = true; };
+Path rectPath(float x0, float y0, float x1, float y1);
+Path inset(const Path& p, float d);                                       // positive d moves inward
+Path facePath(const Face& f, const std::vector<vec2>& local);             // wall-local points to world
+void along(const Path& p, float spacing, float out, const std::function<void(vec2, float yaw)>& fn);
+enum { CO_DENTIL = 1, CO_MOD = 2, CO_CREST = 4, CO_COPPER = 8 };
+void cornice(World& w, const Path& p, float zTop, float h, float proj, Mat m, Tint t, int flags, float modSpacing = .75f);
+void band(World& w, const Path& p, float z, float h, float proj, Mat m, Tint t);     // string course with a weathered top
+void entablature(World& w, const Path& p, float z, float h, float proj, Mat m, Tint t, int flags);
+void hipRoof(World& w, const Path& p, float z, float over, float in, float rise, Mat edge, Mat top, Tint te, Tint tt);
+void crestRow(World& w, const Path& p, float z, float spacing, float scale, const char* proto, Tint t, float out = 0);
+struct Portico { float xc = 0, spacing = 3; int n = 4; float zGround = 0, zFloor = 0, colH = 6, r = .4f, depth = 2, entH = 1.4f; const char* col = nullptr; int order = 1; bool flutes = true; const char* text = nullptr; int pediment = 0; float antae = 0; Mat m = M_LIMESTONE; Tint t{250, 244, 232}; bool steps = true; float protoH = 0; float scaleOf(const World&) const { return protoH > 0 ? colH / protoH : 1; } };
+void portico(World& w, const Face& f, const Portico& o);
+void pediment(World& w, const Face& f, float xc, float half, float y0, float y1, float z, float rise, Mat m, Tint t, Mat roof);
+void domeCap(World& w, vec2 c, float r, float z0, float z1, int steps, Mat m, Tint t, int seg = 96);
+void lanternTop(World& w, vec2 c, float r, float z0, float z1, Mat stone, Mat cap);
+struct WallFace { Face f; float z0, z1; int bld = -1; };
+std::vector<WallFace> wallFaces(const Building& b, std::vector<const Building::Surf*>* odd = nullptr);   // merged vertical LoD2 walls
+std::vector<std::pair<Path, float>> roofPaths(const std::vector<WallFace>& f, float minLen = 3);          // chains of equal-height wall tops
+void dress(World& w, const Building& b, const std::function<bool(const WallFace&, FacadeSpec&)>& spec, Mat wall, Tint wt, Mat roof, Tint rt);
+std::vector<Row> levels(float z0, const std::vector<std::pair<float, Row>>& lv);    // rows given as (absolute top, row with absolute sill)
+void footprints(World& w); float roofAt(vec2 q, int skip);
+void text3d(World& w, const std::string& proto, vec3 p, float yaw, Tint t = {92, 84, 72}, float scale = 1);

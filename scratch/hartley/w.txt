@@ -1,0 +1,8 @@
+hartley_steps     93.5 -165.4 0 8 0
+wallach_steps     93.5 -215.82 0 8 0
+hartley_ramp      97.15 -176.5 90 9 0
+wallach_ramp      97.15 -204.0 270 9 0
+gate_in           95 -191.12 0 14 0
+gate_out          121.5 -191.12 180 14 0
+bed_n             93.5 -151 0 8 0
+avenue            119.8 -186 90 20 0

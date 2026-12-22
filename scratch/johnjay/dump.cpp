@@ -1,0 +1,4 @@
+#include "world.h"
+int main(){ World w; if(!loadWorld(w)) return 1; for(int bin:{1083301}){ Building*b=w.byBin(bin); int id=0; for(auto&s:b->surf){ if(s.t=='R'){printf("R");for(auto&p:s.p)printf(" (%.2f %.2f %.2f)",p.x,p.y,p.z);puts("");} }
+ for(auto&f:wallFaces(*b)){ float c=std::cos(f.f.yaw),n=std::sin(f.f.yaw); vec2 e{f.f.o.x+c*f.f.len,f.f.o.y+n*f.f.len}; printf("W%d yaw %.1f len %.2f z %.2f..%.2f (%.2f %.2f)->(%.2f %.2f) ground %.2f roofadj %.1f\n",id++,f.f.yaw*57.2958,f.f.len,f.z0,f.z1,f.f.o.x,f.f.o.y,e.x,e.y,w.groundZ((f.f.o.x+e.x)/2+n*.8f,(f.f.o.y+e.y)/2-c*.8f),0.f);} } 
+ auto P=[&](float x,float y){printf("ground(%.1f,%.1f)=%.2f street %.2f\n",x,y,w.groundZ(x,y),w.streetZ(x,y));}; for(float x=40;x<=125;x+=5){P(x,-230);P(x,-262.5);P(x,-266);} for(float y=-262;y<-225;y+=4)P(119,y); }

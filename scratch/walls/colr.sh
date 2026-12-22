@@ -1,0 +1,2 @@
+. /tmp/claude-0/s/948675706019/scratchpad/env.sh; export POSES=/home/user/columbiauniversityopus66/.claude/worktrees/agent-a8317a42a4ce8260a/poses_mine.json; cd $1; python3 tools/video_match.py colour 144 336 800 840 856 880 1228 1744 1760 > /tmp/claude-0/s/948675706019/scratchpad/walls/col_$2.txt 2>&1
+[ "$2" = new ] && bash /tmp/claude-0/s/948675706019/scratchpad/walls/rend.sh /tmp/claude-0/s/948675706019/scratchpad/walls/a4 "960 540" 4 /tmp/claude-0/s/948675706019/scratchpad/walls/views3.txt

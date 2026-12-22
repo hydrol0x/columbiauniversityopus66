@@ -1,0 +1,3 @@
+#!/bin/bash
+S=/tmp/claude-0/s/948675706019/scratchpad; . $S/env.sh; cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a2d57a06d48bf86c0
+LIONH=.0056 blender -b --python $S/st/lionc.py -- assets/models scholars_lion $1 2>&1 | grep "MODEL\|Error\|line \|INFO"; date

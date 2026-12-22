@@ -1,0 +1,1 @@
+drum_from_plaza      30 160 40 10 0

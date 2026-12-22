@@ -1,0 +1,2 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a0fdb3174ee1dd13a; . /tmp/claude-0/s/948675706019/scratchpad/env.sh; mkdir -p /tmp/claude-0/s/948675706019/scratchpad/shrubs/p3
+SHRUBSTATS=1 xvfb-run -a -s "-screen 0 1280x800x24" ./build/morningside --tex 2048 --shots /tmp/claude-0/s/948675706019/scratchpad/shrubs/all.list /tmp/claude-0/s/948675706019/scratchpad/shrubs/p3 --size 1600 900 --frames 12 > /tmp/claude-0/s/948675706019/scratchpad/shrubs/p3.shots.txt 2>&1

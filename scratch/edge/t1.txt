@@ -1,0 +1,8 @@
+warm overcast 0 -95 1.7 270 4 55
+plaza overcast 0 -95 1.7 90 4 55
+walk overcast -50 -104 1.7 0 0 60
+butler overcast 0 -190 1.7 90 6 55
+upper overcast 30 45 1.7 200 -4 60
+bway overcast -147 -110 1.7 80 0 60
+sky overcast -60 -260 120 60 -25 60
+warm2 overcast 0 -95 1.7 270 4 55

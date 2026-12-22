@@ -1,0 +1,4 @@
+leaf10_broad covered [0.3, 0.3, 0.35, 0.31]
+leaf11_fine covered [0.23, 0.29, 0.32, 0.18]
+leaf12_dry covered [0.35, 0.2, 0.37, 0.28]
+leaf13_mass covered [1.0, 1.0]

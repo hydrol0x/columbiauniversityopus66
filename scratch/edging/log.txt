@@ -1,0 +1,18 @@
+edging: 4547 m of kerb (3930 stones), 2509 m of strip (2272 slabs), 140 m of border (4178 bricks), 287589 triangles, 0.12s
+steps: 355k triangles, laid block by block
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 200 buildings, 761k triangles
+streets: 377 lamps, 43 junctions
+planting: 183 mulch rings
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+vehicles: 2913 parked, 346 under way
+no proto dry_crab2
+median: 77 shrubs
+broadway: 368 shrubs in the median
+lawns: 3803 fallen leaves
+trees: 4382 placed, 55k triangles per detailed tree, 2.0s
+winter: 125 lengths of film round the hedges
+planting: 15032 drifts of leaves
+hedges: 2099 lengths
+shrubs: 1540 asked for by species

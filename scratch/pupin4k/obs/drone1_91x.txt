@@ -1,0 +1,14 @@
+2789.6 1259.3 cx-4*SP-hw ya s2+hh
+2846.3 1257.5 cx-4*SP+hw ya s2+hh
+2899.7 1255.8 cx-3*SP-hw ya s2+hh
+2956.9 1254.0 cx-3*SP+hw ya s2+hh
+3010.1 1252.3 cx-2*SP-hw ya s2+hh
+3066.6 1250.6 cx-2*SP+hw ya s2+hh
+3119.7 1248.9 cx-1*SP-hw ya s2+hh
+3176.7 1247.1 cx-1*SP+hw ya s2+hh
+3229.6 1245.4 cx+0*SP-hw ya s2+hh
+3286.5 1243.7 cx+0*SP+hw ya s2+hh
+3340.0 1242.0 cx+1*SP-hw ya s2+hh
+3396.7 1240.2 cx+1*SP+hw ya s2+hh
+3449.4 1238.5 cx+2*SP-hw ya s2+hh
+3507.3 1236.7 cx+2*SP+hw ya s2+hh

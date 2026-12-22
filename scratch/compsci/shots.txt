@@ -1,0 +1,5 @@
+top overcast 97 148 118 90 -89 34
+court overcast 97 120 74 95 -38 55
+street overcast 132 158 36.5 165 14 60
+north overcast 131 186 36 212 16 55
+front overcast 150 153 50 180 -4 55
