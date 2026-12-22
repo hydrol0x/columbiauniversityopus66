@@ -4,51 +4,67 @@
   sch_wreath  laurel ring round the clock and the round windows, .74 to 1.20 m     sch_waves  running scrolls under the clock
   sch_dial    clock face with hands and numerals
   sch_crest   1.362 m of the copper gutter wall with the egg moulding under it     sch_brk    small scroll bracket under a ground-floor sill
+  sch_console S-shaped bracket with a hanging leaf beside the ground-floor windows, 1.25 m, origin at its top; it, the capital and the festoon follow 4K drone frames taken 20 m away
 Pieces on a wall have their back plane at y = 0 and face -Y."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); os.environ["ONLY"] = "-"
 from sculptlib import *
+from courtlib import *
+from b_mathematics import fruit
 import glyphs, bpy
 from ornaments import lobe, spiral_relief, strip, bracket
 import mathutils
 LIME = "LIMESTONE"
+STONE, COPPER = (250, 243, 232), (232, 226, 214)      # the tints ST and CU of src/b_schermerhorn.cpp
 def new(m=LIME, t=(255, 255, 255)): b = Build(); b.mat(mat(m, t)); return b
 three = lambda f: [f(i) for i in range(3)]
 
 def cap(l):
-    b = new(); R, H = .365, .56; n = (28, 14, 8)[l]; b.lathe([(R, -.02), (R + .035, 0), (R + .035, .025), (R - .01, .04), (R, .20), (R + .03, .40), (R + .09, H)], n)
-    k = (8, 4, 0)[l]
-    for tier, (h, w, ph) in enumerate(((.26, .27, 0), (.43, .25, .5))):                              # two rows of eight leaves that nod outwards
-        for i in range(8 if l < 2 else 0):
-            a = 2 * PI * (i + ph) / 8; o = V(math.cos(a), math.sin(a), 0); t = np.linspace(0, 1, k); out = R + .015 + .02 * tier + .02 * t + .12 * np.clip((t - .55) / .45, 0, 1) ** 1.6; z = .03 + h * np.sin(np.clip(t * 1.12, 0, 1.25) * PI / 2) - .05 * np.clip((t - .85) / .15, 0, 1)
-            P = [o * r + V(0, 0, q) for r, q in zip(out, z)]; T = np.gradient(np.array(P), axis=0); N = [unit(np.cross(V(-o[1], o[0], 0), q)) for q in T]; strip(b, P, A(N), w * (.80 + .20 * np.cos(t * 5 * PI) * (l == 0)) * (1 - .55 * t ** 3) + .004, .020, .025, .030 if l == 0 else .015, 5 if l == 0 else 3)
+    """Corinthian: two rows of eight acanthus leaves, corner volutes, small helices and a flower on each hollow side of the abacus; .70 m to the abacus, .81 in all"""
+    b = new(LIME, STONE); R, H = .335, .70; n = (32, 16, 8)[l]; b.lathe([(R + .03, -.04), (R + .045, -.02), (R + .03, .01), (R - .005, .02), (R - .005, .22), (R + .02, .46), (R + .085, H)] if l < 2 else [(R + .03, -.03), (R + .06, .30), (R + .13, H)], n); rot8 = lambda a: np.stack([V(-math.sin(a), math.cos(a), 0), V(math.cos(a), math.sin(a), 0), UP3], 1)
+    if l < 2:
+        for h, w, ph, o in ((.285, .27, 0, .0), (.50, .26, .5, .015)):
+            for i in range(8): a = 2 * PI * (i + ph) / 8; M = rot8(a); r = R + o; c = [M @ V(0, y, z) for y, z in ((r, .01), (r + .025, h * .45), (r + .045, h * .82), (r + .095, h * .99), (r + .150, h * .97), (r + .150, h * .86))]; N = [M @ V(0, y, z) for y, z in ((1, .1), (1, -.05), (1, -.2), (.6, -.8), (.7, .7), (1, .3))]; acan(b, c, N, A([.80, 1.0, .95, .70, .45, .10]) * w, 4, l, ser=.5, cup=.35, rel=1.2)
     for i in range(4):
-        ca = PI / 4 + i * PI / 2; o = V(math.cos(ca), math.sin(ca), 0); s = V(-o[1], o[0], 0); c = o * .56 + V(0, 0, .47); m = (22, 9, 5)[l]; P = [o * .40 + V(0, 0, .26), o * .45 + V(0, 0, .40)]
-        for t in np.linspace(0, 1, m): q = .105 * (1 - t) ** .8 + .016; g = PI * .8 - t * 2 * PI * (1.5 if l == 0 else .9); P.append(c + o * q * math.cos(g) + V(0, 0, q * math.sin(g)))
-        P = np.array(P); T = np.gradient(P, axis=0); N = np.array([unit(np.cross(s, q)) for q in T]); b.grid(A([[p - s * .05 + m_ * .012, p + s * .05 + m_ * .012, p + s * .05 - m_ * .012, p - s * .05 - m_ * .012] for p, m_ in zip(P, N)]), cv=True)
-        if l < 2:                                                                                        # helices and the flower of the abacus in the middle of each side
-            a = i * PI / 2; o = V(math.cos(a), math.sin(a), 0); s = V(-o[1], o[0], 0); b.at(np.stack([s, -o, V(0, 0, 1)], 1), o * (R + .075))
-            for e in (1, -1): spiral_relief(b, (e * .085, .47), .055, 1.2, .022, .03, (12, 6)[l], 90 + e * 60, -e, 0, l == 0)
-            b.at(); b.ball(o * (R + .15) + V(0, 0, H + .05), (.055, .055, .055), (8, 5)[l], (5, 3)[l])
+        ca = PI / 4 + i * PI / 2; M = rot8(ca); m = (24, 9, 5)[l]; c = V(0, R + .235, .575); P = [M @ V(0, R + .03, .34), M @ V(0, R + .07, .50), M @ V(0, R + .13, .62)]
+        for t in np.linspace(0, 1, m): q = .105 * (1 - t) ** .8 + .014; g = PI * .62 - t * 2 * PI * (1.6 if l == 0 else .9); P.append(M @ (c + V(0, q * math.cos(g), q * math.sin(g))))
+        P = A(P); T = np.gradient(P, axis=0); s = M @ V(1, 0, 0); N = A([unit(np.cross(s, q)) for q in T]); hw = np.interp(np.linspace(0, 1, len(P)), [0, .2, 1], [.030, .055, .042]); b.grid(A([[p - s * w + m_ * .012, p + s * w + m_ * .012, p + s * w - m_ * .012, p - s * w - m_ * .012] for p, m_, w in zip(P, N, hw)]), cv=True)
+        if l < 2:
+            M = rot8(i * PI / 2); b.at(np.stack([M[:, 0], -M[:, 1], M[:, 2]], 1), M @ V(0, R + .080, 0))
+            for e in (1, -1): spiral_relief(b, (e * .070, .590), .055, 1.2, .022, .035, (12, 6)[l], 90 + e * 60, -e, 0, l == 0); acan(b, [(e * .13, -.0, .36), (e * .115, -.03, .47), (e * .085, -.04, .545)], (0, -1, 0), [.05, .075, .02], 2, 1)
+            b.at(); c = M @ V(0, R + .150, H + .045)
+            for k in range(5 if l == 0 else 0): a = 2 * PI * k / 5; b.ball(c + M @ V(.045 * math.cos(a), 0, .045 * math.sin(a)), (.030, .030, .030), 6, 4)
+            b.ball(c + M @ V(0, .02, 0), (.028, .028, .028) if l == 0 else (.07, .05, .07), 6, 4)
     R_ = []; m = (7, 3, 1)[l]
-    for f, z in ([(.47, H - .01), (.49, H + .03), (.50, H + .05), (.535, H + .06), (.535, H + .11)] if l < 2 else [(.50, H - .01), (.535, H + .11)]):          # abacus with hollowed sides
+    for f, z in ([(.44, H - .01), (.475, H + .025), (.485, H + .045), (.52, H + .055), (.525, H + .11)] if l < 2 else [(.47, H - .01), (.52, H + .11)]):          # abacus with hollowed sides
         q = []
         for i in range(4):
             c0, c1 = [V(math.cos(u), math.sin(u)) * f * 1.38 for u in (-PI / 4 + i * PI / 2, PI / 4 + i * PI / 2)]; mid = V(math.cos(i * PI / 2), math.sin(i * PI / 2))
-            for t in np.linspace(.05, .95, m + 1): p = lerp(c0, c1, t) - mid * .075 * (1 - (2 * t - 1) ** 2); q.append((p[0], p[1], z))
+            for t in np.linspace(.05, .95, m + 1): p = lerp(c0, c1, t) - mid * .085 * (1 - (2 * t - 1) ** 2); q.append((p[0], p[1], z))
         R_.append(q)
     b.grid(A(R_).transpose(1, 0, 2), cu=True); b.ngon(R_[-1]); b.ngon(R_[0], flip=True); return b.obj("cap", 42)
+def capsoot(P, N, A_): f = np.clip(1.1 - P[:, 2] / .78, .0, 1) * .25 + .62; f = np.where((P[:, 2] > .70) | (P[:, 2] < .012), .12, f) * np.clip(1.15 - .7 * np.maximum(N[:, 2], 0), 0, 1); return 1 - f[:, None] * (1 - A([.24, .24, .245]))
 
-def swag(l):
-    b = new(); rs = np.random.RandomState(5); s, r = ((10, 6), (6, 4), (5, 3))[l]; n = (30, 16, 9)[l]
-    for i in range(n):
-        t = (i + .5) / n * 2 - 1; x = .60 * t; z = .15 - .33 * (1 - t * t); w = .035 + .062 * (1 - abs(t)) ** .7
-        for k in range(3 if l == 0 else 1): q = w * (.62 if l == 0 else 1); d = rs.uniform(-1, 1, 2) * w * .6 * (l == 0); b.ball((x + d[0], -.035 - .03 * (k == 1), z + d[1]), (q, q * .95, q), s, r)
-    for e in (1, -1):
-        for i in range(5 if l < 2 else 0): lobe(b, (e * .66 + .02 * math.cos(i * 1.2566), .19 + .02 * math.sin(i * 1.2566)), i * 72 + 18, .105, .085, .045, 0, 4 if l == 0 else 3)
-        b.ball((e * .66, -.03, .19), (.035 if l < 2 else .09, .04, .035 if l < 2 else .09), s, r)
-        for i in range((7, 4, 2)[l]): t = i / (7, 4, 2)[l]; q = .055 * (1 - .4 * t); b.ball((e * (.79 + .02 * math.sin(i * 2)), -.03, .06 - .38 * t), (q, .04, q * 1.15), s, r)                   # drops
-        if l == 0: strip(b, [V(e * (.60 - .14 * t), -.02 - .02 * math.sin(t * 7), .26 + .035 * math.sin(t * 8)) for t in np.linspace(0, 1, 7)], np.repeat(V(0, -1, 0)[None], 7, 0), .055 + 0 * np.linspace(0, 1, 7), .010)      # ribbon ends
-    return b.obj("swag", 45)
+def swag(tris=(5200, 1300, 260)):
+    """a cloth caught up by ribbons at two buttons, a heap of fruit and leaves in its lap, chains of bellflowers under two rosettes; 1.86 by .72 m about the origin"""
+    G = Grid((-.92, -.20, -.42), (.92, -.0, .36), .0085)
+    for s in (1, -1):
+        for r, w, y in ((.082, .016, -.045), (.046, .014, -.060)): G.tube([(s * .74 + r * math.cos(t), y, .20 + r * math.sin(t)) for t in np.linspace(0, 2 * PI, 25)], w, .004)
+        G.ell((s * .74, -.03, .20), (.070, .030, .070), .006); G.ell((s * .74, -.060, .20), (.024, .030, .024), .004)
+        for k, (z, q) in enumerate(((.075, .036), (.0, .046), (-.085, .050), (-.17, .046), (-.245, .034))):
+            G.ell((s * .74, -.045, z), (q * .62, .034, q * .95), .005)
+            for e in (1, -1): G.tube([(s * .74, -.035, z + .02), (s * .74 + e * q * .9, -.052, z - .012), (s * .74 + e * q * 1.35, -.040, z - .045)], [.016, .017, .006], .005, sp=3)
+        G.tube([(s * .74, -.03, .13), (s * .74, -.03, -.27)], .010, .004)
+        for k in range(5):                                                                     # folds of the cloth, gathered at the button
+            o = (k - 2) * .034; G.tube([(s * .50, -.055, .17 + o * .35), (s * .42, -.075, .10 + o * .8), (s * .31, -.082, .02 + o * 1.25), (s * .19, -.080, -.035 + o * 1.5), (s * .05, -.070, -.055 + o * 1.6)], [.017, .020, .022, .022, .018], .006, sp=5)
+        G.tube([(s * .52, -.03, .17), (s * .36, -.045, .05), (s * .18, -.045, -.045), (0, -.045, -.06)], [.03, .055, .075, .08], .01, sp=5)
+        fruit(G, [(s * .60, -.04, .245), (s * .54, -.055, .18), (s * .47, -.06, .12)], lambda t: .040 + .012 * math.sin(PI * t), 11 + s, 7, .004)                    # knots of leaves
+        for q in range(3): G.tube([(s * (.47 - .055 * q), -.03, .285 + .012 * q), (s * (.42 - .05 * q), -.060, .255 - .03 * q), (s * (.38 - .035 * q), -.045, .19 - .035 * q)], [.012, .026, .010], .006, sp=4)      # loops of the ribbon
+        G.tube([(s * .57, -.03, .15), (s * .585, -.045, .08), (s * .56, -.040, .02), (s * .60, -.045, -.05), (s * .575, -.03, -.09)], [.020, .024, .014, .022, .008], .005, sp=4)
+        for a, q in ((-150, .20), (-120, .19), (-95, .16)): a = math.radians(90 + s * (a + 90)) if False else math.radians(-90 - s * (abs(a) - 90)); G.tube([(s * .10, -.05, -.13), (s * .10 + q * .55 * math.cos(a), -.075, -.13 + q * .55 * math.sin(a)), (s * .10 + q * math.cos(a), -.05, -.13 + q * math.sin(a))], [.030, .042, .010], .005, sp=3)
+    fruit(G, [(-.17, -.07, -.085), (0, -.10, -.135), (.17, -.07, -.085)], lambda t: .045 + .055 * math.sin(PI * t), 5, 11, .004); fruit(G, [(-.09, -.09, -.19), (0, -.10, -.225), (.09, -.09, -.19)], lambda t: .035 + .03 * math.sin(PI * t), 8, 9, .004)
+    return G.mesh("swag", mat(LIME, STONE), list(tris))
+
+def console(l): b = new(LIME, STONE); sconsole(b, l, .285, .88, (.195, -.150), .150, (.205, -.785), .092, .40, 1.7, .10, xf=lambda p: np.asarray(p) * [1, -1, 1]); return b.obj("console", 40)
 
 def wreath(l):
     b = new(); seg = (40, 26, 18)[l]; R = .97; rs = np.random.RandomState(2)
@@ -71,7 +87,6 @@ def waves(l):
     if l < 2: lobe(b, (0, .08), 90, .36, .14, .08, 0, 5)
     return b.obj("waves", 45)
 
-STONE, COPPER = (235, 219, 205), (216, 218, 222)
 def crest(l):
     """middle of a crescent at x = 0, half a period to either side; z = 0 is the top of the stone cornice, y = 0 its outer edge"""
     P = 1.362; h = P / 2; b = Build(); C = mat("COPPER", COPPER); b.mat(C); yf = .10
@@ -110,7 +125,7 @@ def dial(l):
 CUT, OLD = (LIME, (150, 132, 116)), (LIME, (112, 100, 88))
 TX = dict(ao=0, shadow=False, ground=False)
 M = {
-    "sch_cap": (lambda: three(cap), (16, 45, 1e9), dict(ao=.4)), "sch_swag": (lambda: three(swag), (16, 45, 1e9), dict(ao=.3)), "sch_wreath": (lambda: three(wreath), (34, 80, 1e9), dict(ao=.3)), "sch_waves": (lambda: three(waves), (34, 80, 1e9), dict(ao=.3)),
+    "sch_cap": (lambda: three(cap), (22, 60, 1e9), dict(ao=.3, paint=dirt((.42, .40, .38), 1.5, 0, capsoot))), "sch_swag": (swag, (22, 60, 1e9), dict(ao=.22, paint=dirt((.24, .23, .22), 2.0))), "sch_console": (lambda: three(console), (22, 60, 1e9), dict(ao=.3, paint=dirt((.36, .33, .31), 1.6, .15))), "sch_wreath": (lambda: three(wreath), (34, 80, 1e9), dict(ao=.3)), "sch_waves": (lambda: three(waves), (34, 80, 1e9), dict(ao=.3)),
     "sch_crest": (lambda: three(crest), (30, 75, 1e9), dict(ao=0)), "sch_brk": (lambda: three(brk), (12, 40, 1e9), dict(ao=.3)),
     "sch_dial": (lambda: three(dial), (60, 200, 1e9), TX),
     "txt_sch_tablet": (lambda: [words("t", [("FOR·THE·ADVANCEMENT·OF", .18, 0, .425, 2.80), ("NATURAL·SCIENCE", .235, 0, .115, 2.56), ("“SPEAK TO THE EARTH", .13, 0, -.205, 1.97), ("AND IT SHALL TEACH THEE”", .13, 0, -.39, 2.48)], .004, CUT)], (90,), TX),
