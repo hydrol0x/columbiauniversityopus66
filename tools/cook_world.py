@@ -136,7 +136,7 @@ with open(f"{OUT}/buildings.bin", "wb") as f:
 print("buildings", round(time.time() - T0, 1), len(B), "post-survey", extra)
 
 # ---------------------------------------------------------------- ground surfaces
-SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint"]
+SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "panel", "plaza"]
 SI = {s: i for i, s in enumerate(SURF)}
 road = unary_union([p for f in load("roadbed") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
 walk = unary_union([p for f in load("sidewalk") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)

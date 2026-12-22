@@ -15,3 +15,9 @@ law_stairs           104 -68.7 0 20 0
 tree_trunk           -101 -99 0 12 0
 fall_off_nothing     300 -300 45 20 1
 subway_down -124.27 -92 90 4.5 0 8
+uris_front_steps     6 61 90 8 0
+pupin_plaza_ramp     -46 95 90 22 0
+schapiro_west_steps  -31 153 0 10 0
+schapiro_east_steps  24 153 0 9 0
+schapiro_street_stair 29.2 182 90 11 0
+mudd_terrace         35 178 90 13 0
