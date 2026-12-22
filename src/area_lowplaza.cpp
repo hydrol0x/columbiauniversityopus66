@@ -1,5 +1,5 @@
 // The works round Low Plaza: the coursed granite walls that hold up the upper campus with their balustrades, the two side stairs to the terraces by
-// Dodge and Kent (verdigris rails, granite pedestals, globe lamps with eagles), the fountains, the flagpoles, the chain fences round the lawns, the brass
+// Dodge and Kent (verdigris rails, granite pedestals, globe lamps with eagles), the flagpoles, the chain fences round the lawns, the brass
 // rails and Kent's ramp on the College Walk steps, the bins, and the great clipped yews beside the steps of Low.
 // Lines on plan from the leaf-off aerial; heights and courses from seconds 198 to 206 and 1252 to 1276 of the walk in 4K, colours by day from February 2021.
 #include "campus.h"
@@ -168,29 +168,6 @@ void sideStair(World& w, bool east) {
     for (int k = 0; k < 4; k++) { float y = -W1 + k * W1 * .5f; b.tint = mul({214, 208, 204}, .92f + .08f * h1(k, 77)); b.quad({N * t + .04f, y + W1 * .5f - .004f, z1 + .004f}, {N * t + .04f, y + .004f, z1 + .004f}, {N * t + .55f, y + .004f, z1 + .004f}, {N * t + .55f, y + W1 * .5f - .004f, z1 + .004f}, G); }
     b.tint = {}; b.frame({0, 0, 0});
 }
-// ---- fountain ----------------------------------------------------------------------------
-void fountainProto(World& w) {
-    if (w.proto("plaza_fountain") >= 0) return; Proto P; P.name = "plaza_fountain"; P.nlod = 3; P.dist[0] = 24; P.dist[1] = 75; P.dist[2] = 600; P.radius = 3.4f; P.collide = true;
-    const Tint tan{250, 220, 182}, rose{225, 170, 140}, terra{228, 154, 124}, brick{198, 92, 74}; const Mat S = M_JURA;
-    for (int l = 0; l < 3; l++) { MeshBuilder b; const int s = l == 0 ? 96 : l == 1 ? 40 : 18; auto say = [&](std::vector<vec2> p, int seg, Tint t, Carve c = nullptr, Paint q = nullptr) { b.tint = t; rev(b, p, seg, S, c, q); };
-        auto soil = [&](Tint t, std::vector<float> k) { return Paint([=](float a, int r) { float n = 1 - .10f * std::pow(.5f + .5f * std::sin(a * 3 + r), 4.f) - .06f * std::sin(a * 7 + 1.3f * r); return mul(t, k[std::min(size_t(r), k.size() - 1)] * n); }); };
-        say({{2.53f, -.05f}, {2.53f, .05f}, {2.50f, .065f}, {2.50f, .36f}, {2.525f, .372f}, {2.525f, .395f}, {2.50f, .405f}, {2.50f, .435f}}, s, tan, nullptr, soil(tan, {.72f, .80f, .82f, .97f, .80f, .92f, .72f, .60f}));
-        say({{2.46f, .432f}, {2.56f, .445f}, {2.595f, .49f}, {2.60f, .555f}, {2.575f, .625f}, {2.51f, .672f}, {2.42f, .685f}, {2.33f, .67f}, {2.27f, .625f}, {2.235f, .555f}}, s, tan, nullptr, soil(tan, {.55f, .72f, .90f, 1, 1.02f, 1.02f, .98f, .92f, .84f, .74f}));      // round lip
-        say({{2.24f, .56f}, {2.10f, .44f}, {1.85f, .33f}, {1.5f, .26f}, {1.0f, .225f}, {.52f, .22f}}, s, tan, nullptr, soil(tan, {.74f, .80f, .84f, .86f, .86f, .80f}));
-        if (l < 2) for (int k = 0; k < 6; k++) { float a = .35f + k * PI / 3, c = std::cos(a), q = std::sin(a), dx = -q * .007f, dy = c * .007f; b.tint = {110, 92, 74}; vec2 R[6] = {{2.24f, .565f}, {2.10f, .446f}, {1.85f, .336f}, {1.5f, .266f}, {1.0f, .231f}, {.55f, .226f}}; for (int j = 0; j < 5; j++) b.quad({R[j].x * c + dx, R[j].x * q + dy, R[j].y}, {R[j].x * c - dx, R[j].x * q - dy, R[j].y}, {R[j + 1].x * c - dx, R[j + 1].x * q - dy, R[j + 1].y}, {R[j + 1].x * c + dx, R[j + 1].x * q + dy, R[j + 1].y}, S); }
-        say({{.55f, .20f}, {.55f, .585f}, {.535f, .605f}, {.47f, .655f}, {.39f, .73f}, {.33f, .765f}}, s, tan, nullptr, soil(tan, {.70f, .92f, .98f, .95f, .88f, .70f})); say({{.31f, .762f}, {.345f, .770f}, {.360f, .80f}, {.345f, .832f}, {.31f, .84f}}, s, tan, nullptr, soil(tan, {.6f, .85f, 1, .95f, .7f}));
-        say({{.318f, .838f}, {.340f, .87f}, {.352f, .93f}, {.355f, 1.05f}, {.352f, 1.25f}, {.345f, 1.45f}, {.340f, 1.575f}, {.360f, 1.585f}, {.360f, 1.603f}, {.385f, 1.62f}, {.43f, 1.655f}, {.475f, 1.70f}, {.50f, 1.725f}, {.50f, 1.74f}, {.545f, 1.75f}, {.553f, 1.775f}, {.54f, 1.80f}}, s, rose, nullptr, Paint([=](float a, int r) { float u = r / 16.f; Tint A{232, 186, 152}, B{206, 134, 110}; return mul({uint8_t(mixf(A.r, B.r, u)), uint8_t(mixf(A.g, B.g, u)), uint8_t(mixf(A.b, B.b, u))}, (r == 0 ? .7f : 1) * (r > 6 && r < 9 ? .82f : 1) * (1 - .07f * std::sin(a * 5 + r) - .05f * std::sin(a * 11))); }));
-        const int e = l == 0 ? 58 * 8 : l == 1 ? 58 * 3 : 24;               // bowl: gadroons under it, eggs round its rim
-        say({{.52f, 1.79f}, {.75f, 1.815f}, {1.0f, 1.86f}, {1.18f, 1.91f}, {1.32f, 1.97f}, {1.385f, 2.015f}, {1.39f, 2.035f}}, l ? s : 58 * 4, terra, l ? Carve() : Carve([](float a, int r) { return r > 2 && r < 6 ? .006f * std::cos(a * 58) : 0; }), soil(terra, {.60f, .66f, .72f, .76f, .80f, .62f, .40f}));
-        say({{1.37f, 2.03f}, {1.435f, 2.045f}, {1.462f, 2.072f}, {1.470f, 2.105f}, {1.462f, 2.140f}, {1.435f, 2.168f}, {1.39f, 2.180f}, {1.30f, 2.172f}, {1.1f, 2.12f}, {.7f, 2.07f}, {.19f, 2.06f}}, e, terra, l == 2 ? Carve() : Carve([](float a, int r) { float c = std::cos(a * 58), g = r == 2 || r == 3 || r == 4 ? 1.f : r == 1 || r == 5 ? .5f : 0; return g * (c > .72f ? .000f : c < -.55f ? .001f : -.009f * (1 - std::fabs(c - .08f))); }), Paint([=](float a, int r) { float c = std::cos(a * 58), g = r > 0 && r < 6 && l < 2 && c < .72f && c > -.55f ? .87f : 1; float k[] = {.40f, .80f, .96f, 1.02f, 1.04f, 1.06f, 1.04f, .92f, .82f, .74f, .66f}; return mul(terra, k[r] * g * (1 - .06f * std::sin(a * 4 + r))); }));
-        say({{.21f, 2.05f}, {.205f, 2.08f}, {.200f, 2.14f}, {.198f, 2.40f}, {.200f, 2.56f}, {.215f, 2.60f}, {.225f, 2.625f}, {.16f, 2.635f}}, s, brick, nullptr, soil(brick, {.6f, .86f, 1, 1.02f, .98f, .82f, .70f, .5f}));
-        std::vector<vec2> ac; const int ar = l == 0 ? 24 : l == 1 ? 10 : 6; for (int k = 0; k <= ar; k++) { float u = float(k) / ar, z = 2.645f + .33f * u, r = .292f * std::pow(std::sin(PI * (.10f + .88f * (1 - std::pow(1 - u, .86f)) * .5f + .06f)), .8f); r = .292f * std::sqrt(std::max(0.f, 1 - std::pow(std::fabs(u - .34f) / (u < .34f ? .40f : .665f), 2.2f))); ac.push_back({r, z}); }      // cap of overlapping scales, five rows of twelve
-        say(ac, l == 0 ? 96 : s, terra, l ? Carve() : Carve([](float a, int k) { float v = k / 24.f * 5, f = v - std::floor(v), sh = int(v) & 1 ? PI / 12 : 0, c = std::fabs(std::sin((a + sh) * 6)); return k < 24 ? -.018f * f * (1 - .4f * c) - .012f * (1 - c) * f : 0; }), Paint([=](float a, int k) { if (l) return mul(terra, .9f); float v = k / 24.f * 5, f = v - std::floor(v), sh = int(v) & 1 ? PI / 12 : 0, c = std::fabs(std::sin((a + sh) * 6)); return mul({212, 112, 88}, (1.05f - .26f * f * (1 - .55f * c))); }));
-        b.tint = {150, 120, 90}; b.cyl({0, 0, 2.95f}, {0, 0, 3.10f}, .022f, .016f, l ? 5 : 10, M_BRONZE);
-        if (l < 2) { for (int k = 0; k < 4; k++) { float a = .5f + k * PI / 2; b.frame({.70f * std::cos(a), .70f * std::sin(a), .222f}, a + PI / 2); b.tint = {46, 58, 50}; b.box({-.09f, -.05f, .03f}, {.09f, .05f, .15f}, M_PAINT); b.box({-.03f, -.02f, 0}, {.03f, .02f, .04f}, M_PAINT, 16); } b.frame({0, 0, 0}); for (int k = 0; k < 3; k++) { float a0 = -2.42f + k * .06f - .09f, a1 = a0 + .06f; b.tint = {86, 80, 70}; auto Q = [&](float a, float r, float z) { return vec3{r * std::cos(a), r * std::sin(a), z}; }; b.quad(Q(a0, 2.512f, .125f), Q(a1, 2.512f, .125f), Q(a1, 2.512f, .315f), Q(a0, 2.512f, .315f), M_BRONZE); } }
-        P.lod[l] = std::move(static_cast<Mesh&>(b)); }
-    w.addProto(std::move(P));
-}
 // ---- flagpoles ---------------------------------------------------------------------------
 void flagpole(World& w, vec2 c, bool east) {                              // 25 m: octagonal bench and die, bronze base, white pole; gilt eagle (west) or the King's Crown (east)
     MeshBuilder& b = w.st; const float z = w.groundZ(c.x, c.y); b.frame({c.x, c.y, z}, PI / 8); const float q = 1 / std::cos(PI / 8); auto oct = [&](std::vector<vec2> p, Tint t, float k = 1) { for (auto& a : p) a.x *= q; b.tint = mul(t, k); size_t v0 = b.v.size(); b.lathe(p, 8, {0, 0, 0}, G, 0, 2 * PI, false); for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255; };
@@ -238,7 +215,7 @@ void build(World& w) {
     plazaWall(w, {XW, YS}, {XW, YB}, 41.0f, 0, 0, {}, .12f, 0, 5); plazaWall(w, {XE, YB}, {XE, YS}, 41.0f, 0, 0, {}, 0, .12f, 6);
     for (int s = 0; s < 2; s++) { sideStair(w, s); const float x = s ? 41.1f : -42.1f; globeLamp(w, {x, -73.80f}, s ? -1.45f : 1.45f, !s); globeLamp(w, {x, -68.25f}, s ? -1.5f : 1.7f, !s); }
     for (float x : {-50.1f, 49.1f}) for (float y : {-83.25f, -88.1f}) gatePier(w, {x, y}, int(y) + int(x));
-    fountainProto(w); for (float x : {-23.55f, 22.60f}) w.put("plaza_fountain", {x, -71.0f, 43.395f}, 0); flagpole(w, {-41.2f, -46.5f}, false); flagpole(w, {41.2f, -46.3f}, true);
+    flagpole(w, {-41.2f, -46.5f}, false); flagpole(w, {41.2f, -46.3f}, true);
     // lawns: posts stand a hand's breadth inside the edge of the grass
     for (int s = 0; s < 2; s++) { auto M = [&](std::vector<vec2> p) { if (s) for (auto& q : p) q.x = -1 - q.x; return p; };
         chains(w, M({{-22.6f, -60.35f}, {-39.4f, -60.35f}, {-39.6f, -61.7f}, {-40.5f, -62.9f}, {-42.0f, -63.5f}, {-42.0f, -68.3f}}), 2.05f);
