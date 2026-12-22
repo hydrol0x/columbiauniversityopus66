@@ -3,13 +3,15 @@ import io, json, os, subprocess, sys
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); O = os.path.join(R, 'build-web', 'site'); T = os.path.join(R, 'build-web', 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 SIZE, PART = 1024, 24 << 20
+HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
 core = []
 for n, st in (('terrain', 4), ('buildings', 12), ('ground', 36), ('riverpark', 12), ('riverside_z', 4)):
     dst = f'{T}/{n}.pak'; src = f'{R}/assets/world/{n}.bin'
     if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src): subprocess.run([f'{R}/build/morningside', '--pack', src, dst, str(st)], check=True)
     core.append((f'assets/world/{n}.pak', open(dst, 'rb').read()))
 for n in ('features', 'riverside'): core.append((f'assets/world/{n}.json', open(f'{R}/assets/world/{n}.json', 'rb').read()))
-for d in ('shaders', 'assets/ui', 'assets/models'):
+core.append(('assets/world/caps.txt', open(f'{R}/assets/world/caps.txt', 'rb').read()))
+for d in ('shaders', 'assets/ui', 'assets/models', 'assets/type'):
     for f in sorted(os.listdir(f'{R}/{d}')):
         if not f.endswith('.txt'): core.append((f'{d}/{f}', open(f'{R}/{d}/{f}', 'rb').read()))
 for f in sorted(os.listdir(f'{R}/assets/textures')):
@@ -21,9 +23,9 @@ for f in sorted(os.listdir(f'{R}/assets/textures')):
     else: core.append((f'assets/textures/{f}', open(p, 'rb').read()))
 index = {'core': {'files': [], 'parts': []}, 'lights': []}
 def write(name, items):
-    parts, files, cur = [], [], bytearray()
+    parts, files, cur = [], [], bytearray(HEAD)
     def flush():
-        if cur: fn = f'{name}{len(parts)}.bin'; open(f'{O}/{fn}', 'wb').write(cur); parts.append([fn, len(cur)]); cur.clear()
+        if len(cur) > len(HEAD): fn = f'{name}{len(parts)}.bin'; open(f'{O}/{fn}', 'wb').write(cur); parts.append([fn, len(cur)]); cur[:] = HEAD
     for path, data in items:
         if len(cur) + len(data) > PART: flush()
         files.append([path, len(parts), len(cur), len(data)]); cur.extend(data)

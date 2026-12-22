@@ -1,6 +1,7 @@
 // Broadway gate at 116th Street. Every size here was measured from the opening shots of the walking tour (four frames
 // solved together against the surveyed kerbs and the corners of Dodge and Pulitzer Halls) and checked against street photographs.
 #include "roads.h"
+Tint stoneTint(vec3 albedo);      // stonework.cpp
 static const Tint IRONT{255, 255, 255}, STONE{236, 224, 228};
 static void ring(MeshBuilder& m, vec3 c, vec3 u, vec3 v, float r, float t) { std::vector<vec3> p; for (int i = 0; i <= 12; i++) { float a = 2 * PI * i / 12; p.push_back(c + u * (r * std::cos(a)) + v * (r * std::sin(a))); } m.tube(p, t, 4, M_IRON); }
 static float topOf(World& w, const char* name) { int k = w.proto(name); float h = 0; if (k >= 0) for (auto& v : w.protos[k].lod[0].v) h = std::max(h, v.p.z); return h; }
@@ -72,17 +73,7 @@ static void booth(World& w, vec3 at) {
     m.tint = {30, 44, 92}; m.box({-.62f, .02f, 1.20f}, {-.40f, .52f, 1.36f}, M_FABRIC); m.tint = {38, 36, 34}; m.box({-.30f, -.60f, .9f}, {.3f, -.30f, 1.55f}, M_FABRIC);
     m.frame({0, 0, 0}); m.tint = {}; w.lights.push_back({at + vec3{0, 0, 2.0f}, 4.5f, {1.f, .90f, .72f}, 420}); { vec3 A = at + vec3{-a, -b, 0}, B = at + vec3{a, -b, 0}, C = at + vec3{a, b, 0}, D = at + vec3{-a, b, 0}, U{0, 0, 2.5f}; for (auto& k : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 v : {k.first, k.second, k.second + U, k.first, k.second + U, k.first + U}) w.colTri.push_back(v); }
 }
-// clipped yew of one planter: a soft-edged block of sprays, a little lumpy, overhanging its box; ball: the round ones by the side gates. Units are metres, origin at the middle of its foot
-static void yewProto(World& w, const char* name, vec3 half, float edge, uint64_t seed) {
-    if (w.proto(name) >= 0) return; Proto P; P.name = name; P.foliage = true; P.nlod = 3; P.dist[0] = 14; P.dist[1] = 45; P.dist[2] = 300; P.radius = 1.4f;
-    for (int l = 0; l < 3; l++) { Rng g(seed); const int n = l == 0 ? 2600 : l == 1 ? 800 : 240; const float sz = l == 0 ? .135f : l == 1 ? .235f : .42f; for (int k = 0; k < n; k++) {
-        float u = 1 - 1.96f * (k + .5f) / n, a = k * 2.39996f, rr = std::sqrt(1 - u * u); vec3 o{rr * std::cos(a), rr * std::sin(a), u}; float e = std::pow(std::pow(std::fabs(o.x), edge) + std::pow(std::fabs(o.y), edge) + std::pow(std::fabs(o.z), edge), -1 / edge), lump = 1 + .045f * std::sin(o.x * 5 + seed) * std::sin(o.y * 6 + 1) + .035f * std::sin(o.z * 7 + a) - .05f * g.f();
-        vec3 b{o.x * e * half.x * lump, o.y * e * half.y * lump, half.z + o.z * e * half.z * lump}; vec3 N = normalize(vec3{o.x / half.x, o.y / half.y, o.z / half.z}), d = normalize(N * .55f + vec3{g.gauss() * .38f, g.gauss() * .38f, .55f + g.gauss() * .30f}), t = normalize(cross(d, N + vec3{g.gauss(), g.gauss(), g.gauss()} * .4f)); float s = sz * g.range(.75f, 1.3f); b = b - d * (s * .45f);
-        uint32_t base = uint32_t(P.lod[l].v.size()); float up = clampf(.5f + .5f * N.z, 0, 1); float q8 = 142 + 60 * up + g.i(50); const vec3 q[4] = {b - t * (s / 2), b + t * (s / 2), b + t * (s / 2) + d * s, b - t * (s / 2) + d * s}; const float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
-        for (int i = 0; i < 4; i++) { Vtx v{}; v.p = q[i]; v.n = packN(normalize(N + (q[i] - b) * .5f)); v.u = uv[i][0]; v.v = uv[i][1]; v.c[0] = uint8_t(q8 * .98f); v.c[1] = uint8_t(q8); v.c[2] = uint8_t(q8 * .70f); v.mat = 3; v.ex[0] = 128; v.ex[1] = 6; v.ex[2] = uint8_t((i < 2 ? 130 : 245) * mixf(.66f, 1.f, up)); v.ex[3] = 255; P.lod[l].v.push_back(v); }
-        for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) P.lod[l].i.push_back(base + i); } }
-    w.addProto(std::move(P));
-}
+// the clipped yews in the planters are species of area_shrubs.cpp
 // variegated ivy hanging down the front of a planter
 static void ivySkirt(World& w) {
     if (w.proto("gate_ivy") >= 0) return; Proto P; P.name = "gate_ivy"; P.nlod = 2; P.dist[0] = 16; P.dist[1] = 60; P.radius = .9f; Rng g(17); MeshBuilder m, f; auto leafAt = [&](MeshBuilder& b, vec3 p, float s) { vec3 n = normalize(vec3{g.gauss() * .5f, -1.f, .35f + g.gauss() * .4f}), u = normalize(cross(n, vec3{g.gauss(), 0, 1})), v = cross(n, u); int c = 46 + g.i(74); b.tint = {uint8_t(c * .88f), uint8_t(c + 4), uint8_t(c * .70f)}; if (g.f() < .35f) b.tint = {uint8_t(c * .55f), uint8_t(c * .62f), uint8_t(c * .42f)}; vec3 q[4] = {p - u * s, p - v * (s * .8f), p + u * s, p + v * (s * .9f)}; b.quad(q[0], q[1], q[2], q[3], M_LEAF); };
@@ -90,9 +81,9 @@ static void ivySkirt(World& w) {
     for (auto* b : {&m, &f}) for (auto& v : b->v) { v.mat = M_PAINT; } P.lod[0].v = m.v; P.lod[0].i = m.i; P.lod[1].v = f.v; P.lod[1].i = f.i; w.addProto(std::move(P));
 }
 static void planter(World& w, vec2 c, float yaw, float W, bool ball, int k) {      // black box on four feet; front faces local -y
-    auto& m = w.st; ivySkirt(w); yewProto(w, "gate_yew", {.71f, .56f, .62f}, 6.f, 3); yewProto(w, "gate_yewball", {.50f, .50f, .56f}, 2.3f, 9); float z = w.groundZ(c.x, c.y), hx = W / 2, hy = .40f; m.frame({c.x, c.y, z}, yaw); m.tint = {28, 29, 32}; m.box({-hx, -hy, .09f}, {hx, hy, .90f}, M_SASH, 16); m.box({-hx - .02f, -hy - .02f, .84f}, {hx + .02f, hy + .02f, .92f}, M_SASH); m.box({-hx - .015f, -hy - .015f, .09f}, {hx + .015f, hy + .015f, .15f}, M_SASH);
+    auto& m = w.st; ivySkirt(w); float z = w.groundZ(c.x, c.y), hx = W / 2, hy = .40f; m.frame({c.x, c.y, z}, yaw); m.tint = {28, 29, 32}; m.box({-hx, -hy, .09f}, {hx, hy, .90f}, M_SASH, 16); m.box({-hx - .02f, -hy - .02f, .84f}, {hx + .02f, hy + .02f, .92f}, M_SASH); m.box({-hx - .015f, -hy - .015f, .09f}, {hx + .015f, hy + .015f, .15f}, M_SASH);
     for (float x : {-hx + .1f, hx - .1f}) for (float y : {-hy + .1f, hy - .1f}) m.box({x - .06f, y - .06f, 0}, {x + .06f, y + .06f, .09f}, M_SASH, 16); m.tint = {34, 44, 28}; m.sphere({0, 0, .92f + (ball ? .60f : .66f)}, {ball ? .36f : hx * .92f, ball ? .36f : .42f, ball ? .42f : .46f}, 12, M_IVY, -.05f); m.tint = {70, 56, 44}; for (float x : {-.2f, .1f, .3f}) m.tube({{x, .02f, .85f}, {x * .8f, 0, 1.25f}}, .025f, 5, M_BARK_ROUGH);
-    m.frame({0, 0, 0}); m.tint = {}; uint8_t v = uint8_t(236 - 9 * (k % 3)); w.put(ball ? "gate_yewball" : "gate_yew", {c.x, c.y, z + (ball ? .98f : 1.04f)}, yaw + (k & 1 ? PI : 0) + .03f * float(k % 3), 0, 0, {v, 236, uint8_t(v - 8)}, 1.f, .13f * k);
+    m.frame({0, 0, 0}); m.tint = {}; if (ball) plant(w, "yew", c.x, c.y, .52f, 1.12f, {}, z + .88f); else plant(w, "yew", c.x, c.y, .98f, 1.66f, {uint8_t(216 - 9 * (k % 3)), 220, 214}, z + .88f);
     vec3 o{c.x + std::sin(yaw) * (hy + .03f), c.y - std::cos(yaw) * (hy + .03f), z + .93f}; w.put("gate_ivy", o, yaw, 0, 0, {}, ball ? .9f : 1.f, .2f * k);
     vec2 e{std::cos(yaw), std::sin(yaw)}, h{-e.y, e.x}; vec2 q[4] = {c - e * hx - h * hy, c + e * hx - h * hy, c + e * hx + h * hy, c - e * hx + h * hy}; for (int i = 0; i < 4; i++) { vec3 A{q[i].x, q[i].y, z}, B{q[(i + 1) & 3].x, q[(i + 1) & 3].y, z}, U{0, 0, 1.2f}; for (vec3 p : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(p); }
 }
@@ -124,29 +115,38 @@ void broadwayGate(World& w) {
     { float zb = w.groundZ(-113.7f, -112.9f); m.frame({-113.72f, -112.9f, zb}); m.tint = {236, 230, 220}; m.box({-.27f, -1.45f, .38f}, {.27f, 1.45f, .48f}, M_LIMESTONE); m.box({-.25f, -1.43f, .355f}, {.25f, 1.43f, .38f}, M_LIMESTONE); for (float y : {-1.05f, 1.05f}) { m.box({-.21f, y - .11f, -.1f}, {.21f, y + .11f, .06f}, M_LIMESTONE); m.box({-.16f, y - .08f, .06f}, {.16f, y + .08f, .30f}, M_LIMESTONE); m.box({-.21f, y - .11f, .30f}, {.21f, y + .11f, .355f}, M_LIMESTONE); } }
     m.frame({0, 0, 0}); m.tint = {}; vec3 A{-116.68f, -109.8f, zc}, B{-115.64f, -109.8f, zc}, C{-115.64f, -108.5f, zc}, D{-116.68f, -108.5f, zc}, U{0, 0, 1.6f}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 p : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(p);
 }
-// raised stone kerb, 13 cm high and 26 cm wide, round the planted beds and lawns of College Walk
-void walkKerbs(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {222, 206, 188}; const float t = .26f, h = .13f;
-    auto run = [&](vec2 a, vec2 b) { vec2 d = normalize(b - a), s{-d.y, d.x}; float L = length(b - a); int n = std::max(1, int(L / 1.8f + .5f)); for (int k = 0; k < n; k++) { vec2 p = a + d * (L * k / n + .004f), q = a + d * (L * (k + 1) / n - .004f); float zp = w.groundZ(p.x, p.y), zq = w.groundZ(q.x, q.y); auto V = [&](vec2 o, float f, float z) { return vec3{o.x + s.x * f, o.y + s.y * f, z}; }; const float c = .015f;
-        m.quad(V(p, 0, zp - .2f), V(q, 0, zq - .2f), V(q, 0, zq + h - c), V(p, 0, zp + h - c), M_LIMESTONE); m.quad(V(p, 0, zp + h - c), V(q, 0, zq + h - c), V(q, c, zq + h), V(p, c, zp + h), M_LIMESTONE); m.quad(V(p, c, zp + h), V(q, c, zq + h), V(q, t, zq + h), V(p, t, zp + h), M_LIMESTONE); m.quad(V(q, t, zq - .2f), V(p, t, zp - .2f), V(p, t, zp + h), V(q, t, zq + h), M_LIMESTONE); } };
-    const float R[8][4] = {{-113, -101.5f, -49, -94.5f}, {47.4f, -101.5f, 113, -94.5f}, {-113, -115, -49, -108}, {47.4f, -115, 113, -108}, {-42.3f, -101.5f, -5.3f, -94.5f}, {4.3f, -101.5f, 41.2f, -94.5f}, {-42.3f, -115, -5.3f, -108}, {4.3f, -115, 41.2f, -108}};
-    for (auto& r : R) { vec2 A{r[0], r[1]}, B{r[2], r[1]}, C{r[2], r[3]}, D{r[0], r[3]}; run(A, B); run(B, C); run(C, D); run(D, A); } m.tint = {};
-}
 // brass handrails on Low's lower steps, at the places triangulated from the footage; the pair on the upper flight belongs to the building
-// The great stair before Low: thirteen steps, a landing, nine broad steps. Nosing line of the stair at y (metres above datum).
-static float nosing(float y) { const float P = 43.5f, L = 45.24f, T = 46.52f; if (y < -61.7f) return P; if (y < -57.2f) return mixf(P + .134f, L, (y + 61.7f) / 4.5f); if (y < -54.35f) return L; if (y < -48.91f) return mixf(L + .142f, T, (y + 54.35f) / 5.44f); return T; }
+// The great stair before Low: ten risers, a landing, nine risers. Nosing line of the stair at y (metres above datum).
+static float nosing(float y) { const float P = 43.5f, L = 45.09f, T = 46.52f; if (y < -61.7f) return P; if (y < -57.245f) return mixf(P + .159f, L, (y + 61.7f) / 4.455f); if (y < -54.35f) return L; if (y < -50.27f) return mixf(L + .159f, T, (y + 54.35f) / 4.08f); return T; }
 void stepRails(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {255, 214, 150};
+    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {252, 226, 182};          // satin brass, dulled by weather (216 s in 4K)
     for (float x : {-17.5f, 16.5f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends
-        const float y0 = s ? -54.5f : -61.85f, y1 = s ? -48.75f : -57.05f; const int n = 4; auto Z = [&](float y) { return nosing(clampf(y, s ? -54.34f : -61.69f, s ? -48.92f : -57.21f)) + .90f; };
-        for (int k = 0; k <= n; k++) for (float o : {-.11f, .11f}) { float y = mixf(y0 + .18f, y1 - .18f, float(k) / n) + (k ? o : 0); if (!k && o > 0) continue; m.tube({{x, y, nosing(y) - .30f}, {x, y, Z(y)}}, .017f, 7, M_ALU); }
-        m.tube({{x, y0 - .22f, Z(y0) - .10f}, {x, y0 - .10f, Z(y0) - .01f}, {x, y0 + .16f, Z(y0 + .16f)}, {x, y1 - .16f, Z(y1 - .16f)}, {x, y1 + .22f, Z(y1)}}, .025f, 8, M_ALU);
+        const float y0 = s ? -54.5f : -61.85f, y1 = s ? -50.11f : -57.08f; const int n = 4; auto Z = [&](float y) { return nosing(clampf(y, s ? -54.34f : -61.69f, s ? -50.28f : -57.255f)) + .90f; };
+        const float yb = s ? -54.35f : -61.7f, td = s ? .51f : .495f, rs = .159f, zb = s ? 45.09f : 43.5f;
+        for (int t : s ? std::vector<int>{1, 3, 4, 5, 6, 8} : std::vector<int>{2, 4, 5, 6, 7, 8, 9}) {      // flat posts on square feet, a round neck under the rail; treads counted at 216 s on the lower flight
+            const float y = yb + td * (t - .5f), z = zb + rs * t, top = Z(y); m.box({x - .036f, y - .036f, z - .01f}, {x + .036f, y + .036f, z + .012f}, M_ALU, 16); m.box({x - .028f, y - .028f, z + .012f}, {x + .028f, y + .028f, z + .034f}, M_ALU, 16);
+            m.box({x - .021f, y - .013f, z + .034f}, {x + .021f, y + .013f, top - .085f}, M_ALU, 16); m.tube({{x, y, top - .086f}, {x, y, top - .076f}}, .013f, 8, M_ALU); m.tube({{x, y, top - .085f}, {x, y, top}}, .009f, 8, M_ALU); }
+        std::vector<vec3> R = {{x, y0 + (s ? 0 : .55f), 0}, {x, y1 - .10f, 0}, {x, y1 + .22f, 0}}; for (auto& r : R) r.z = Z(r.y); R[2].z = R[1].z;      // a flat cap with rounded edges and a shallow groove either side of its middle
+        const vec2 pr[12] = {{-.018f, -.012f}, {.018f, -.012f}, {.025f, -.004f}, {.025f, .004f}, {.019f, .012f}, {.010f, .013f}, {.008f, .011f}, {-.008f, .011f}, {-.010f, .013f}, {-.019f, .012f}, {-.025f, .004f}, {-.025f, -.004f}}; auto at = [&](int k, int q) { q %= 12; return R[k] + vec3{pr[q].x * 1.25f, 0, pr[q].y * 1.2f}; };
+        for (int k = 0; k < 2; k++) for (int q = 0; q < 12; q++) m.quad(at(k, q + 1), at(k, q), at(k + 1, q), at(k + 1, q + 1), M_ALU);
+        for (int k : {0, 2}) for (int q = 1; q < 11; q += 2) { vec3 a = at(k, 0), b1 = at(k, q), b2 = at(k, q + 1), b3 = at(k, q + 2); if (k) m.quad(a, b3, b2, b1, M_ALU); else m.quad(a, b1, b2, b3, M_ALU); }
         vec3 A{x, y0, Z(y0) - .9f}, B{x, y1, Z(y1) - .9f}, U{0, 0, 1}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
-    // the sloping cheeks either side: pink granite, a raised panel on each length, stepping down with the flights
-    const Mat G = M_LIMESTONE; const Tint T{255, 236, 224};
-    for (int s = 0; s < 2; s++) { const float a = s ? 19.8f : -22.05f, c = s ? 21.05f : -20.8f; const vec2 P[5] = {{-62.35f, 44.22f}, {-57.35f, 45.70f}, {-54.6f, 45.70f}, {-50.1f, 46.98f}, {-48.3f, 46.98f}};
-        m.tint = T; for (int k = 0; k < 4; k++) { float y0 = P[k].x, z0 = P[k].y, y1 = P[k + 1].x, z1 = P[k + 1].y, B = 42.9f; m.quad({a, y0, z0}, {c, y0, z0}, {c, y1, z1}, {a, y1, z1}, G); m.quad({c, y0, B}, {c, y1, B}, {c, y1, z1}, {c, y0, z0}, G); m.quad({a, y1, B}, {a, y0, B}, {a, y0, z0}, {a, y1, z1}, G); auto q4 = [&](vec3 A, vec3 C, vec3 D, vec3 E) { for (vec3 q : {A, C, D, A, D, E}) w.colTri.push_back(q); }; q4({a, y0, z0}, {c, y0, z0}, {c, y1, z1}, {a, y1, z1}); q4({c, y0, B}, {c, y1, B}, {c, y1, z1}, {c, y0, z0}); q4({a, y1, B}, {a, y0, B}, {a, y0, z0}, {a, y1, z1}); if (!k) q4({a, y0, B}, {c, y0, B}, {c, y0, z0}, {a, y0, z0});
-            if (k == 1 || k == 3) continue; const float e = .15f, h = .035f; vec3 q[4] = {{a + e, y0 + e, mixf(z0, z1, e / (y1 - y0))}, {c - e, y0 + e, mixf(z0, z1, e / (y1 - y0))}, {c - e, y1 - e, mixf(z1, z0, e / (y1 - y0))}, {a + e, y1 - e, mixf(z1, z0, e / (y1 - y0))}}; vec3 U{0, 0, h}; m.quad(q[0] + U, q[1] + U, q[2] + U, q[3] + U, G); for (int i = 0; i < 4; i++) m.quad(q[i], q[(i + 1) % 4], q[(i + 1) % 4] + U, q[i] + U, G); }
-        m.quad({a, P[0].x, 42.9f}, {c, P[0].x, 42.9f}, {c, P[0].x, P[0].y}, {a, P[0].x, P[0].y}, G); }
+    // the low cheeks either side (seconds 200, 238 and 260, 2017 lidar): a broad kerb of pink granite that stands little above the nosings, a moulded slab on its
+    // back, both running past the landing without a break
+    const Mat G = M_GRANITE_PALE; const Tint T = stoneTint({.345f, .272f, .232f}), TJ = stoneTint({.115f, .092f, .080f}); const float P = 43.5f, L = 45.09f, E = 46.52f;
+    for (int s = 0; s < 2; s++) { const float a = s ? 20.2f : -22.02f, c = s ? 21.42f : -20.8f, ys = -61.92f, ye = -48.75f; const size_t v0 = m.v.size();
+        const vec2 K[6] = {{ys, P + .25f}, {-61.62f, P + .27f}, {-57.32f, L + .11f}, {-54.62f, L + .11f}, {-50.35f, E + .10f}, {ye, E + .10f}}; auto Z = [&](float y) { for (int k = 1; k < 6; k++) if (y <= K[k].x) return mixf(K[k - 1].y, K[k].y, clampf((y - K[k - 1].x) / (K[k].x - K[k - 1].x), 0, 1)); return K[5].y; };
+        m.tint = T; for (int k = 0; k < 5; k++) { float y0 = K[k].x, y1 = K[k + 1].x, z0 = K[k].y, z1 = K[k + 1].y, B = 42.9f; m.quad({a, y0, z0}, {c, y0, z0}, {c, y1, z1}, {a, y1, z1}, G); m.quad({c, y0, B}, {c, y1, B}, {c, y1, z1}, {c, y0, z0}, G); m.quad({a, y1, B}, {a, y0, B}, {a, y0, z0}, {a, y1, z1}, G);
+            auto q4 = [&](vec3 A, vec3 C, vec3 D, vec3 F) { for (vec3 q : {A, C, D, A, D, F}) w.colTri.push_back(q); }; const float h = .12f; q4({a, y0, z0 + h}, {c, y0, z0 + h}, {c, y1, z1 + h}, {a, y1, z1 + h}); q4({c, y0, B}, {c, y1, B}, {c, y1, z1 + h}, {c, y0, z0 + h}); q4({a, y1, B}, {a, y0, B}, {a, y0, z0 + h}, {a, y1, z1 + h}); if (!k) q4({a, y0, B}, {c, y0, B}, {c, y0, z0 + h}, {a, y0, z0 + h}); }
+        m.quad({a, ys, 42.9f}, {c, ys, 42.9f}, {c, ys, Z(ys)}, {a, ys, Z(ys)}, G); m.quad({c, ye, 42.9f}, {a, ye, 42.9f}, {a, ye, Z(ye)}, {c, ye, Z(ye)}, G);
+        // the slab: rings of its moulded edge (inset, height), then its flat back
+        const vec2 M[] = {{.185f, 0}, {.180f, .022f}, {.186f, .040f}, {.202f, .052f}, {.215f, .056f}, {.220f, .070f}, {.232f, .092f}, {.252f, .112f}, {.280f, .125f}, {.31f, .130f}}; const int N = 10; const float y0 = ys + .02f, y1 = -50.72f + .185f;
+        auto side = [&](int j, float x) { std::vector<vec3> o; auto put = [&](float y) { o.push_back({x, y, Z(y) + M[j].y}); }; put(y0 + M[j].x); for (int k = 2; k < 4; k++) put(K[k].x); put(y1 - M[j].x); o[0].z = mixf(P + .27f, L + .11f, (o[0].y + 61.62f) / 4.30f) + M[j].y; return o; };
+        for (int j = 0; j < N; j++) { auto l = side(j, a + M[j].x), r = side(j, c - M[j].x); const size_t n = l.size(); if (j + 1 == N) { for (size_t k = 0; k + 1 < n; k++) m.quad(l[k], r[k], r[k + 1], l[k + 1], G); continue; }
+            auto l2 = side(j + 1, a + M[j + 1].x), r2 = side(j + 1, c - M[j + 1].x); for (size_t k = 0; k + 1 < n; k++) { m.quad(r[k], r[k + 1], r2[k + 1], r2[k], G); m.quad(l[k + 1], l[k], l2[k], l2[k + 1], G); } m.quad(l[0], r[0], r2[0], l2[0], G); m.quad(r[n - 1], l[n - 1], l2[n - 1], r2[n - 1], G); }
+        // joints right through, 1.9 to 2.6 m apart
+        m.tint = TJ; for (float y : {-59.62f, -57.36f, -54.64f, -52.58f}) { const float w2 = .0035f, o = .0015f; std::vector<vec2> q{{a, -.6f}, {a, 0}}; for (vec2 k : M) q.push_back({a + k.x, k.y}); for (int j = N - 1; j >= 0; j--) q.push_back({c - M[j].x, M[j].y}); q.push_back({c, 0}); q.push_back({c, -.6f});
+            for (size_t j = 0; j + 1 < q.size(); j++) { vec2 d = q[j + 1] - q[j]; float len = length(d); if (len < 1e-4f) continue; vec2 n{-d.y / len * o, d.x / len * o}; auto V = [&](vec2 p, float dy) { return vec3{p.x + n.x, y + dy, Z(y + dy) + p.y + n.y}; }; m.quad(V(q[j], -w2), V(q[j + 1], -w2), V(q[j + 1], w2), V(q[j], w2), G); } }
+        for (size_t v = v0; v < m.v.size(); v++) m.v[v].ex[0] = 127; }
     m.tint = {};
 }

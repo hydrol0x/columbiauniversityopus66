@@ -1,7 +1,8 @@
 // Clear glass, drawn twice over the lit picture: first what it lets through (multiplied), then what it reflects (added).
 in vec3 vP; in vec3 vN; in vec4 vC; layout(location = 0) out vec4 o;
-uniform int uPass, uBoxes, uTrees; uniform vec4 uBox[16], uTree[8];
+uniform int uPass, uTrees; uniform vec4 uTree[8];
 #include "gi.glsl"
+#include "trace.glsl"
 // a bare tree seen edge on: folded branches, seven forks, stirred by noise so that the halves differ. p in units of the tree's height, px = size of a pixel
 float bareTree(vec2 p, float seed, float px) {
     if (abs(p.x) > .75 || p.y < 0. || p.y > 1.15) return 0.;
@@ -10,16 +11,13 @@ float bareTree(vec2 p, float seed, float px) {
     return c;
 }
 void main() {
-    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .095 : .06); F += (1. - F) * pow(1. - nv, 5.);     // the hall's glass is coated and green, other panes are plain
+    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .095 : .08); F += (1. - F) * pow(1. - nv, 5.);     // the hall's glass is coated and green, other panes are plain
     if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F), 1.); return; }
-    vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72)); vec3 R = reflect(-V, normalize(N + .006 * (vec3(hash22(pane), hash12(pane + 7.)) - .5)));
-    GI g = giFetch(vP + N * 1.5); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 far = skyPane(skyL(vec3(R.xy, abs(R.z)), 0.)); float az = atan(R.x, R.y); float up = smoothstep(.07, .15, R.z - .10 * vnoise(vec2(az * 9., 3.)) - .05 * vnoise(vec2(az * 40., R.z * 30.))); amb *= .35;   // trees and far buildings stand along the horizon
-    // the buildings opposite are given as boxes, so that their outline is sharp in the glass
-    float hit = 0., th = 1e6; vec3 hc = vec3(0);
-    for (int i = 0; i < 8; i++) { if (i >= uBoxes) break; vec3 a = (uBox[i * 2].xyz - vP) / R, b = (uBox[i * 2 + 1].xyz - vP) / R, lo = min(a, b), hi = max(a, b); float t0 = max(max(lo.x, lo.y), lo.z), t1 = min(min(hi.x, hi.y), hi.z); if (t0 > 0. && t0 < t1 && t0 < th) { vec3 q = vP + R * t0; vec3 n = lo.x >= t0 ? vec3(-sign(R.x), 0, 0) : lo.y >= t0 ? vec3(0, -sign(R.y), 0) : vec3(0, 0, 1); float u = abs(n.x) > .5 ? q.y : q.x; float win = step(.62, fract(u / 2.6)) * step(.45, fract(q.z / 3.7)); hc = skyE(n) * .10 * mix(q.z < uBox[i * 2].w ? vec3(.42, .40, .36) : vec3(.20, .10, .08), vec3(.03), win * .55); hit = 1.; th = t0; } }
-    vec3 col = mix(mix(amb, far, up * mix(vis, 1., .6)) * mix(coat ? vec3(.55, 1.02, 1.) : vec3(.86, .92, 1.), vec3(1.), pow(1. - nv, 5.)), hc, hit);
-    float rh = max(length(R.xy), 1e-3), path = length(uCam.xyz - vP), tr = 0.;
-    for (int i = 0; i < 8; i++) { if (i >= uTrees) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5 || t / rh > th) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (path + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
-    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85);
+    vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72)); float dist = length(uCam.xyz - vP);
+    vec3 R = normalize(reflect(-V, normalize(N + .010 * (vec3(hash22(pane), hash12(pane + 7.)) - .5) + .004 * (vnoise(vP.xz * 1.7 + vP.yy) - .5)))); bool hit; float far; vec3 sky, col = mirrorTrace(vP, N, R, dist, hit, sky, far);
+    if (vC.r > vC.g + .01 && vC.b > vC.g) col = mix(col, skyE(vec3(0, 0, 1)) * .05, smoothstep(.22, .40, R.z));      // a pinkish tint marks a pane below a ceiling: it gives back the ceiling
+    float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
+    for (int i = 0; i < 8; i++) { if (i >= uTrees) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
+    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? vec3(.50, 1.08, .96) : vec3(1), vec3(1), pow(1. - nv, 5.));
     o = vec4(min(col * F, vec3(4000.)), 1.);
 }
