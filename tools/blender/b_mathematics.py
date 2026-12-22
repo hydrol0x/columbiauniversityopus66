@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sculptlib import *
 from ornaments import lobe, spiral_relief, strip, bracket, UP
 import mathutils
-STONE = (239, 225, 211)          # the same tint as the walls (Spec::stone)
+STONE = (235, 219, 205)          # the same tint as the walls (Spec::stone)
 L = lambda: mat("LIMESTONE", STONE)
 C = lambda: mat("COPPER")
 def fruit(G, path, rad, seed, n=7, k=.006):
@@ -150,7 +150,7 @@ if __name__ == "__main__":
     want, shot = args()
     for name, (f, dist) in M.items():
         if want and name not in want: continue
-        reset(); lods = [l if isinstance(l, list) else [l] for l in f()]; print(name, "tris", [sum(len(p.vertices) - 2 for o in l for p in o.data.polygons) for l in lods]); ship(name, lods, dist=dist, ao=.35)
+        reset(); lods = [l if isinstance(l, list) else [l] for l in f()]; print(name, "tris", [sum(len(p.vertices) - 2 for o in l for p in o.data.polygons) for l in lods]); ship(name, lods, dist=dist, ao=0 if name[4:6] in ("cr", "ac") else .35)
         if shot:
             for i in range(3):
                 for j, l in enumerate(lods):

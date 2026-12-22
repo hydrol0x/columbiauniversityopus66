@@ -6,9 +6,10 @@
 static void build(World& w) {
     using namespace h96; hero(w, 1084467)->hero = true; Spec s; s.bin = 1084467; s.x0 = -117.36f; s.x1 = -100.20f; s.y0 = 17.81f; s.y1 = 63.35f; s.zf = 47.62f;
     // rooms as the walk-through shows them: x along the side from its left end as seen from outside. Closed and half drawn pale blinds, one lit office
-    s.rooms[h96::E] = {{0, 42.24f, .0244f}, {0, 37.92f, .0362f}, {0, 33.09f, .0004f}, {0, 30.41f, .0020f}, {0, 27.74f, .0001f}, {0, 17.80f, .0377f}, {0, 15.13f, .0108f}, {1, 42.24f, .0559f}, {1, 37.92f, .1646f}, {1, 33.09f, .0018f}, {1, 30.41f, .0553f}, {1, 27.74f, .0410f}, {1, 17.80f, .0041f}, {1, 15.13f, .1052f}, {2, 37.92f, .1143f}, {2, 27.74f, .0057f}};
-    s.rooms[h96::WE] = {{0, 22.77f, .0223f}, {0, 27.74f, .0784f}, {0, 30.41f, .0334f}, {0, 33.09f, .3816f}, {0, 42.24f, .0039f}, {1, 22.77f, .0067f}, {1, 30.41f, .1577f}, {1, 42.24f, .2212f}, {1, 33.09f, .0516f}, {2, 30.41f, .1275f}};
-    s.rooms[h96::S] = {{0, 3.30f, .1272f}, {0, 8.575f, .1646f}, {1, 8.575f, .0108f}, {1, 11.25f, .0018f}, {1, 13.85f, .0553f}};
+    // (storey, x, room seed, quarters covered by the blind)
+    s.rooms[h96::E] = {{0, 42.24f, .5349f, 4}, {0, 37.92f, .5349f, 4}, {0, 33.09f, .6425f, 0}, {0, 30.41f, .6425f, 1}, {0, 27.74f, .3462f, 2}, {0, 17.80f, .6008f, 4}, {0, 15.13f, .6008f, 3}, {1, 42.24f, .6425f, 2}, {1, 37.92f, .1646f, 0}, {1, 33.09f, .3462f, 0}, {1, 30.41f, .6008f, 4}, {1, 27.74f, .5249f, 3}, {1, 17.80f, .5249f, 0}, {1, 15.13f, .3857f, 3}, {2, 42.24f, .3724f, 2}, {2, 37.92f, .3724f, 3}, {2, 27.74f, .6425f, 2}};
+    s.rooms[h96::WE] = {{0, 22.77f, .6425f, 2}, {0, 27.74f, .6425f, 2}, {0, 30.41f, .1309f, 2}, {0, 33.09f, .1272f, 2}, {0, 37.92f, .3462f, 0}, {0, 42.24f, .0039f, 0}, {1, 22.77f, .5349f, 4}, {1, 27.74f, .5249f, 2}, {1, 30.41f, .5249f, 3}, {1, 42.24f, .5349f, 2}, {1, 37.92f, .5349f, 3}, {1, 33.09f, .3857f, 1}, {2, 30.41f, .3857f, 3}, {2, 42.24f, .3724f, 0}};
+    s.rooms[h96::S] = {{0, 3.30f, .1272f, 0}, {0, 8.575f, .1309f, 1}, {1, 3.30f, .5349f, 4}, {1, 5.90f, .5349f, 4}, {1, 8.575f, .6425f, 3}, {1, 11.25f, .3462f, 0}, {1, 13.85f, .5349f, 3}};
     walls(w, s); base(w, s); belts(w, s); cornice(w, s); roof(w, s, 72.00f);
     Face e = side(s, h96::E); vec3 g = fp(e, e.len / 2, -2.6f, 0); porchDoric(w, s, h96::E, w.groundZ(g.x, g.y));
     // Broadway side: two air conditioners in the narrow windows, small round lamps over the base windows and the green exit light by the service door
