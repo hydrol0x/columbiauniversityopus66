@@ -75,7 +75,7 @@ void main() {
         vec2 bo = vec2(0.); float tone = 0.; vec2 jd = vec2(1.); bool ashlar = false;
         if (m2.z > 0.) bo = brickPick(st, gx, gy, m2.zw, tone);
 #ifndef INST
-        else if (vE.w > 0. && abs(gN.z) < .5) {             // ashlar: running-bond joints; each block is cut from its own place of the sheet
+        else if (vE.w > .02 && abs(gN.z) < .5) {            // ashlar: running-bond joints; each block is cut from its own place of the sheet
             ashlar = true; vec2 q = vec2(dot(vP.xy, T.xy), vP.z); float ch = vE.w * 2.55, y = q.y / ch - vE.y, row = floor(y), L = ch * mix(1.7, 2.5, hash11(row * 1.7 + 3.)), x = q.x / L + .5 * mod(row, 2.) + .13 * hash11(row * 3.1); vec2 id = vec2(floor(x), row); tone = hash12(id + 17.); bo = hash22(id + 5.); jd = vec2((fract(x) - .5) * L, (fract(y) - .5) * ch); jd = vec2((.5 * L - abs(jd.x)) * (jd.x < 0. ? -1. : 1.), (.5 * ch - abs(jd.y)) * (jd.y < 0. ? -1. : 1.));
         }
 #endif
@@ -105,7 +105,7 @@ void main() {
             bool wall = abs(gN.z) < .5, brick = m2.z > 0.; vec2 q = abs(gN.z) > .72 ? vP.xy : uv; float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * .45, .82, 1.15);
             if (brick) alb *= 1. + tone * .26;
             if (wall) {                                     // rain: long runs, stronger under the cornice; soot and splash at the foot
-                float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55)); alb *= (.86 + .20 * runs) * (.95 + .10 * lay);
+                float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55)); bool clean = vE.w > 0. && vE.w < .02; if (clean) alb = mix(alb, vec3(.41, .337, .25) * m0.rgb * tint, .72); alb *= mix((.86 + .20 * runs) * (.95 + .10 * lay), 1., clean ? .7 : 0.);      // cleaned stone (Butler): mostly the mean of the scan
 #ifndef INST
                 float dl = vE.x * 255. / 127. * 8.; if (dl < 7.9) { float under = exp(-dl * 1.1), drip = smoothstep(.46, .80, r2 * .6 + r3 * .4 + .25 * exp(-dl * .5)) * exp(-dl * .42); alb *= 1. - (brick ? .30 : .36) * max(under * .7, drip); }
                 vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) { float hz = vP.z - textureLod(uGz, gu, 0.).r, e = hz + (runs - .5) * .7 + (r3 - .5) * .15; float foot = smoothstep(1.0, .05, e) * step(-1.5, hz); alb *= mix(vec3(1.), brick ? vec3(.74, .76, .76) : vec3(.70, .70, .66), foot * .75) * (1. - .22 * smoothstep(.12, .0, hz) * step(-1.5, hz)); rough = min(1., rough + .06 * foot); }
