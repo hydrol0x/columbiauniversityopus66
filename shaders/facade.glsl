@@ -52,7 +52,7 @@ vec3 roomBehind(vec3 o, vec3 d, vec3 S, float seed, int kind, float sill, vec3 l
     }
     if (hang && d.z * (zl - o.z) > 0.) { float s = (zl - o.z) / d.z; if (s < t) {      // broken rows of tubes hung below the ceiling
         vec2 g = (vec2(o.x, 0.) + d.xy * s) / gp + vec2(r1, .35), k = floor(g), q = (g - k - .5) * gp; if (swap) q = q.yx; float on = step(hash12(k + seed), .86); if (kind == 1) { q.x = 0.; on = 1.; } if (kind == 2) on *= .7; float ew = px * (dist + s) * max(1., length(d.xy) / ad.z * .5); glow += lamp * cov(q.x, swap ? .62 : 1.15, ew) * cov(q.y, .055, ew) * on * 1.25; } }
-    vec3 day = INTERIOR * (.045 * exp(-h.y * .5) * (h.z > S.z - .02 ? .5 : 1.) + .017) * dayTint(); return c * (day + lamp * .021 * L) + glow;
+    vec3 day = INTERIOR * (.045 * exp(-h.y * .5) * (h.z > S.z - .02 ? .5 : 1.) + .025) * dayTint(); return c * (day + lamp * .024 * L) + glow;
 }
 vec3 interiorRoom(vec2 p, vec2 size, vec3 d, float seed, float lit, float dist) { return roomBehind(vec3(p.x, 0., p.y), d, vec3(size.x, 3.2 + 3.5 * hash11(seed * 7.13 + 1.), size.y), seed, 0, -1., lampTint(hash11(seed * 13.7)) * lit, dist); }
 // rooms that are more than a box behind the glass. kind 0: reading room, coffered and book-lined, two rows of hanging lamps; 1: dim panelled lobby with one globe; 2: the same, brightly lit. u runs along the wall
@@ -72,11 +72,11 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     seed = vI.z * 911. + 1.; ps = max(vI.xy * 2., vec2(.1)); lp = vec2(vL.x, vL.z) / ps + .5; big = vI.x * 2.6 > 4.6; float r = hash11(seed * 6.9); S = vec3(big ? vI.x * 2.6 : max(ps.x + .7, 3.2 + 4.8 * r), 3.2 + 3.5 * hash11(seed * 7.13 + 1.), max(3., ps.y + .9)); o = vec3(vL.x + vI.x + mix(.3, S.x - ps.x - .3, hash11(seed * 8.7)), 0., vL.z + vI.y + .6); if (!big && ps.y > 1.2) sill = .6;
     if (vI.w > .5) { kind = int(mod(vI.w, 256.) + .5) - 1; sill = -1.; big = true; S = vec3(600., kind == 2 ? 14. : 8., floor(vI.w / 65536.) * .05); o = vec3(m.x + 300., 0., vL.z + mod(floor(vI.w / 256.), 256.) * .05); }      // panes that look into one common room, see World::commonRoom
 #else
-    ps = vec2(3.4, 3.9); if (mat == LITROOM) { ps = vec2(6.6, 3.5); m.y -= 49.75; } vec2 cell = floor(m / ps); lp = m / ps - cell; seed = hash12(cell + floor(N0.xy * 7.)) * 911. + 1.; blindP = .25; o = vec3(lp.x * ps.x, 0., lp.y * ps.y); S = vec3(ps.x, 3.2 + 3.5 * hash11(seed * 7.13 + 1.), ps.y);
+    ps = vec2(3.4, 3.9); if (mat == LITROOM) { ps = vec2(6.6, 3.5); m.y -= 49.75; } vec2 cell = floor(m / ps); lp = m / ps - cell; seed = hash12(cell + floor(N0.xy * 7.)) * 911. + 1.; blindP = .15; o = vec3(lp.x * ps.x, 0., lp.y * ps.y); S = vec3(ps.x, 3.2 + 3.5 * hash11(seed * 7.13 + 1.), ps.y);
     if (mat == LITROOM && vP.z < 57.) { kind = abs(N0.x) > .7 ? 3 : 1; S.x = 600.; S.y = kind == 1 ? 7.5 : 6.; o.x = m.x + 300.; }      // Law School: library on the garden, lobby on the plaza
 #endif
     if (mat == LITROOM || mat == CURTAIN) blindP = 0.; else if (big) blindP = .22;   // shopfronts and studio glass are rarely covered
-    float glare = 1. + LAMPS * 1100., lit = step(1. - LITFRAC, hash11(seed * 1.93)) * (.5 + .8 * hash11(seed * 4.7)) * glare; if (mat == LITROOM) lit = kind == 0 ? (.8 + 1.0 * hash11(seed * 4.7)) * glare : kind == 1 ? .5 * glare : .8 * glare;
+    float glare = 1. + LAMPS * 1100., lit = step(1. - LITFRAC, hash11(seed * 1.93)) * (.5 + .8 * hash11(seed * 4.7)) * glare; if (mat == LITROOM) lit = kind == 0 ? (.8 + 1.0 * hash11(seed * 4.7)) * glare : kind == 1 ? .38 * glare : .8 * glare;
     float rs = mat == LITROOM && kind > 0 ? 3. + float(kind) : seed;
 #ifdef INST
     if (vI.w > .5) { rs = floor(vI.w / 65536.) + float(kind) * 7. + floor(vP.z / 40.); lit = .95 * glare; }
@@ -103,7 +103,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (big) pass = vec3(.70, .83, .76);
 #endif
     if (mat == CURTAIN) pass = vec3(.36, .60, .60); if (mat == LITROOM) pass = vec3(.76, .86, .80);      // thick panes are green
-    alb = mat == CURTAIN ? vec3(.060, .095, .100) : vec3(.080, .082, .078); rough = .05;      // used as the mirror colour at right angles: a pane reflects from both faces
+    alb = mat == CURTAIN ? vec3(.060, .095, .100) : vec3(.078, .077, .071); rough = .05;      // used as the mirror colour at right angles: a pane reflects from both faces
     float F = .08 + .92 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * pass;
 #ifdef INST
     if (dist < 30. && vE.w < .3) { vec2 e = (.5 - abs(lp - .5)) * ps; float dirt = (.10 * exp(-min(e.x, lp.y * ps.y) * 28.) + .05 * exp(-lp.y * ps.y * 5.)) * (.4 + 1.2 * vnoise(vL.xz * 11. + seed)) + .012 * vnoise(vec2(vL.x * 23. + seed, vL.z * 1.3)); dirt *= sat(1.5 - dist / 20.); emit = mix(emit, vec3(.30, .29, .27) * sky * .5, dirt); alb *= 1. - dirt; }      // rain leaves its dust along the edges
