@@ -12,8 +12,8 @@ const Preset kPresets[] = {
     {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.25f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
     {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
     {"summer", "June morning", 20.f, 30.f, {84, 74, 60}, 1, 0.0f, .12f, .0f, .00022f, -.40f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
-    // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell
-    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .013f, .40f, .30f, .00015f, -.60f, 1.8f, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
+    // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
+    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, .30f, .00015f, -.60f, 1.8f, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
@@ -146,7 +146,7 @@ void Renderer::uploadWorld(World& w) {
     fprintf(stderr, "static %zu tris, %zu verts, %zu chunks; %zu prototypes, %zu instances, %zu lights\n", nt, m.v.size(), chunks.size(), w.protos.size(), ni, w.lights.size());
     // lamp lists: 8 m world cells holding up to eight light ids each
     const int GX = 160, GY = 200; const float cs = 8; vec2 o{-500, -900}; std::vector<uint16_t> a(GX * GY * 8); std::vector<float> lt(std::max<size_t>(1, w.lights.size()) * 8);
-    for (size_t k = 0; k < w.lights.size(); k++) { auto& l = w.lights[k]; float q[8] = {l.p.x, l.p.y, l.p.z, l.radius, l.color.x * l.lumens, l.color.y * l.lumens, l.color.z * l.lumens, 0}; memcpy(&lt[k * 8], q, 32); }
+    for (size_t k = 0; k < w.lights.size(); k++) { auto& l = w.lights[k]; float q[8] = {l.p.x, l.p.y, l.p.z, l.radius, l.color.x * l.lumens, l.color.y * l.lumens, l.color.z * l.lumens, l.from}; memcpy(&lt[k * 8], q, 32); }
     for (int j = 0; j < GY; j++) for (int i = 0; i < GX; i++) { vec2 c{o.x + (i + .5f) * cs, o.y + (j + .5f) * cs}; std::vector<std::pair<float, int>> n; for (size_t k = 0; k < w.lights.size(); k++) { auto& l = w.lights[k]; float dx = std::max(0.f, std::fabs(l.p.x - c.x) - cs / 2), dy = std::max(0.f, std::fabs(l.p.y - c.y) - cs / 2), d = std::sqrt(dx * dx + dy * dy); if (d < l.radius) n.push_back({d / l.lumens, int(k)}); } std::sort(n.begin(), n.end()); for (size_t k = 0; k < std::min<size_t>(8, n.size()); k++) a[size_t(j * GX * 2 + i + (k < 4 ? 0 : GX)) * 4 + k % 4] = uint16_t(n[k].second + 1); }
     auto mk = [&](GLuint& t, GLenum f, int W_, int H_, GLenum ff, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, f, W_, H_, 0, ff, ty, d); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); }; mk(texLights, GL_RGBA32F, 2, int(std::max<size_t>(1, w.lights.size())), GL_RGBA, GL_FLOAT, lt.data()); mk(texLG, GL_RGBA16UI, GX * 2, GY, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, a.data()); F.grid = {o.x, o.y, 1 / cs, 0};
 }
