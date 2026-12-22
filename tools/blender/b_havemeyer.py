@@ -10,8 +10,9 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sculptlib import *
 from ornaments import lobe, spiral_relief, UP
-from b_mathematics import fruit, plume, rolled, oval, L, C, STONE
+from b_mathematics import fruit, plume, rolled, oval, C, STONE
 import mexport as mx, glyphs
+L = lambda: mx.mat("LIMESTONE")      # white: the colour of the stone is given where the piece is placed
 
 def garland(tris=(3600, 900, 160)):
     G = Grid((-1.10, -.20, .05), (1.10, .0, .84), .0085); y = -.0

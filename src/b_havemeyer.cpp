@@ -13,7 +13,7 @@ const float X0 = -117.77f, X1 = -54.74f, Y0 = 73.95f, YN = 98.64f, ZF = 47.78f, 
 const float REC = 2.49f, CEN = 2.19f, PAV = 17.55f, CHALF = 7.53f;       // set-back of the wall between the pavilions and of the centre, width of a pavilion, half width of the centre
 const float SILL[4] = {.02f, 6.02f, 11.54f, 16.52f}, HIGH[4] = {3.67f, 3.37f, 2.95f, 2.16f}, HW = .75f, HN = .61f, WTOP = 15.22f, ATT = 16.42f, EAVE = 19.02f;
 const Mat L = M_LIMESTONE;
-static Spec sp; const Tint CARV{206, 226, 255};                             // the sculpted pieces carry their own stone colour
+static Spec sp;
 static std::vector<float> JT;                                             // joints of the rusticated stone: 17 courses of .5125, then lower ones
 float hz(float z) { return z - ZF; }
 // ---- parts of the old hall ------------------------------------------------------------------------------------------------
@@ -44,6 +44,8 @@ void frameWin(World& w, const char* nm, float hw, float H, float o, int fl) {
 }
 const float DENT = .17f;
 void parts(World& w) {
+    // the shared carvings carry a fixed stone colour; these copies take the colour of the wall they stand on
+    for (std::string n : {"carving", "console"}) if (w.proto("hv_" + n) < 0 && w.proto("h96_" + n) >= 0) { Proto p = w.protos[size_t(w.proto("h96_" + n))]; p.name = "hv_" + n; for (auto& l : p.lod) for (auto& v : l.v) { v.c[0] = v.c[1] = v.c[2] = 255; v.ex[1] = 255; } w.addProto(std::move(p)); }
     kit(w, Spec{});                                                       // shared pieces of the 1896 halls: blinds, round sash and frame, carved attic slab
     blockWin(w, "hv_W1", HW, 1.375f); blockWin(w, "hv_J1", .65f, 1.12f);
     frameWin(w, "hv_N1", HN, HIGH[0], .37f, 0); frameWin(w, "hv_N2", HN, HIGH[1], .37f, 1); frameWin(w, "hv_N3", HN, HIGH[2], .37f, 1);
@@ -72,7 +74,7 @@ void hpier(World& w, const std::vector<vec2>& path, float out = .035f) {  // smo
     std::vector<Prof> p{{out + .045f, 0}, {out + .045f, .34f}, {out, .355f}}; for (size_t k = 0; k < JT.size(); k++) { p.push_back({out, JT[k] - .024f}); p.push_back({out - .028f, JT[k]}); p.push_back({out, JT[k] + .024f}); } p.push_back({out, WTOP + .02f});
     w.st.frame({0, 0, ZF}); w.st.tint = sp.stone; run(w.st, path, false, p, 0, L); w.st.tint = {}; w.st.frame({0, 0, 0});
 }
-void slabs(World& w, const Face& f, float x, float y) { w.put("h96_carving", fp(f, x, y, ZF + ATT + .06f), f.yaw, 0, 0, CARV); }
+void slabs(World& w, const Face& f, float x, float y) { w.put("hv_carving", fp(f, x, y, ZF + ATT + .06f), f.yaw, 0, 0, sp.stone); }
 void field(World& w, int side, const Face& f, float a, float c, float y, const std::vector<B>& bays, const std::vector<B>& attic, Rng& r, float zb = 0, int st0 = 0) {      // brick between a and c with its windows
     MeshBuilder& b = w.st; std::vector<Op> op, at4;
     auto one = [&](float x, int t, float hw, const char* nm) { (t == 3 ? at4 : op).push_back({x, SILL[t], SILL[t] + HIGH[t] + .02f, hw + .02f, 0}); sashAt(w, sp, f, side, t, x, y, SILL[t], hw, HIGH[t], r); w.put(nm, fp(f, x, y, ZF + SILL[t]), f.yaw, 0, 0, sp.stone); };
@@ -95,7 +97,7 @@ void endFront(World& w, int side, const Face& f) {
     // first storey: flat frame under a stepped fan of long wedge stones
     b.frame(fp(f, m, y, ZF), f.yaw); const float H = HIGH[0]; frameOf(b, HW, H, {{0, -.24f}, {0, .05f}, {.20f, .05f}, {.22f, .03f}, {.22f, 0}}, L); slab(b, HW); const float zc = H - 1.75f, xs[4] = {0, .19f, .52f, .92f}, tp[4] = {4.95f, 4.95f, 4.74f, 4.42f}; auto rib = [&](float xb, float z) { return xb * (z - zc) / (H + .03f - zc); };
     prism(b, {{-.185f, H + .03f}, {.185f, H + .03f}, {rib(.19f, tp[1]) - .006f, tp[1]}, {-rib(.19f, tp[1]) + .006f, tp[1]}}, -.10f, .02f, .025f, L); for (int q = 1; q < 3; q++) for (int e = -1; e <= 1; e += 2) prism(b, mirror({{xs[q] + .006f, H + .03f}, {xs[q + 1] - .006f, H + .03f}, {rib(xs[q + 1], tp[q + 1]) - .006f, tp[q + 1]}, {rib(xs[q], tp[q + 1]) + .006f, tp[q + 1]}}, e), -.085f, .02f, .025f, L);
-    auto put = [&](const char* n, float x, float yy, float z) { w.put(n, fp(f, m + x, y + yy, ZF + z), f.yaw, 0, 0, sp.stone); }; put("hv_W2", 0, 0, SILL[1]); put("hv_P3", 0, 0, SILL[2]); w.put("hv_garland", fp(f, m, y, ZF + 10.03f), f.yaw, 0, 0, CARV);
+    auto put = [&](const char* n, float x, float yy, float z) { w.put(n, fp(f, m + x, y + yy, ZF + z), f.yaw, 0, 0, sp.stone); }; put("hv_W2", 0, 0, SILL[1]); put("hv_P3", 0, 0, SILL[2]); w.put("hv_garland", fp(f, m, y, ZF + 10.03f), f.yaw, 0, 0, sp.stone);
     // attic: window between short stone blocks, carved slabs at the ends
     b.frame(f.o, f.yaw); b.tint = sp.brick; Op o4{m, SILL[3], SILL[3] + HIGH[3] + .02f, HW - .03f, 0}; wall(b, c0, c1, ATT, EAVE + .1f, 0, {o4}, .26f, M_BRICK_HALL); sashAt(w, sp, f, side, 3, m, 0, SILL[3], .70f, HIGH[3], r); w.put("hv_C", fp(f, m, 0, ZF + SILL[3]), f.yaw, 0, 0, sp.stone); b.frame(f.o, f.yaw); b.tint = sp.stone; for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 5; k++) { float a = m + s * 1.44f - .40f, z = ATT + .02f + k * .515f; b.box({a, -.03f, z + .015f}, {a + .80f, .02f, z + .50f}, L, 8); }
     for (float x : {c0 + .50f, c1 - .50f}) slabs(w, f, x, 0); b.tint = {}; b.frame({0, 0, 0});
@@ -115,11 +117,11 @@ void southFront(World& w) {
     wall(b, -2.59f, 2.59f, -1.0f, WTOP + .02f, yo, op, .30f, L, JT); for (int s = -1; s <= 1; s += 2) { float a = s < 0 ? -3.73f : 2.61f; wall(b, a, a + 1.12f, -1.0f, WTOP + .02f, yo, {}, 0, L, JT); wall(b, s * 2.6f - .05f, s * 2.6f + .05f, -1.f, WTOP + .02f, yo + .031f, {}, 0, L); if (s < 0) b.quad({-3.73f, .03f, -1}, {-3.73f, yo, -1}, {-3.73f, yo, WTOP}, {-3.73f, .03f, WTOP}, L); else b.quad({3.73f, yo, -1}, {3.73f, .03f, -1}, {3.73f, .03f, WTOP}, {3.73f, yo, WTOP}, L); }
     // third storey window: consoles and a round pediment that breaks into the belt
     frameWin(w, "hv_M3", HW, HIGH[2], .55f, 1); auto put = [&](const char* n, float x, float yy, float z) { w.put(n, fp(f, XC + x, y + yy, ZF + z), f.yaw, 0, 0, sp.stone); }; put("hv_M3", 0, yo, SILL[2]); sashAt(w, sp, f, S, 2, XC, y + yo, SILL[2], HW, HIGH[2], r);
-    b.frame(fp(f, XC, y + yo, ZF), f.yaw); b.tint = sp.stone; b.box({-1.40f, -.06f, SILL[2] + HIGH[2] + .55f}, {1.40f, .02f, 15.42f}, L, 8 | 16 | 32); segPediment(b, 15.57f, 2.34f, 1.05f, true); for (int e = -1; e <= 1; e += 2) w.put("h96_console", fp(f, XC + e * 1.68f, y + yo, ZF + 15.40f), f.yaw, 0, 0, CARV);
+    b.frame(fp(f, XC, y + yo, ZF), f.yaw); b.tint = sp.stone; b.box({-1.40f, -.06f, SILL[2] + HIGH[2] + .55f}, {1.40f, .02f, 15.42f}, L, 8 | 16 | 32); segPediment(b, 15.57f, 2.34f, 1.05f, true); for (int e = -1; e <= 1; e += 2) w.put("hv_console", fp(f, XC + e * 1.68f, y + yo, ZF + 15.40f), f.yaw, 0, 0, sp.stone);
     // second storey: panelled pilasters, cornice and a leaning cartouche above it, door on to the balcony
     b.frame(fp(f, XC, y + yo, ZF), f.yaw); b.tint = sp.stone; const float z2 = hz(53.75f), h2 = hz(57.13f), zc = hz(58.19f); { b.frame(fp(f, XC, y + yo, ZF + z2), f.yaw); frameOf(b, .95f, h2 - z2, archi(.60f, .25f, true), L); b.frame(fp(f, XC, y + yo, ZF), f.yaw); }
     for (int s = -1; s <= 1; s += 2) { float a = s < 0 ? -2.33f : 1.60f; b.box({a, -.12f, z2}, {a + .73f, .02f, zc - .45f}, L, 8 | 16 | 32); prism(b, {{a + .12f, z2 + .9f}, {a + .61f, z2 + .9f}, {a + .61f, zc - .62f}, {a + .12f, zc - .62f}}, -.145f, -.12f, .02f, L); }
-    ledge(b, -2.33f, 2.33f, {{.10f, zc - .47f}, {.13f, zc - .45f}, {.13f, zc - .30f}, {.16f, zc - .27f}, {.18f, zc - .20f}, {.36f, zc - .17f}, {.37f, zc - .06f}, {.42f, zc}}, L); b.box({-1.84f, -.10f, zc - .01f}, {1.84f, .02f, hz(59.08f)}, L, 8 | 16); ledge(b, -1.80f, 1.80f, {{.10f, hz(59.04f)}, {.16f, hz(59.10f)}, {.18f, hz(59.20f)}}, L); w.put("hv_cartouche", fp(f, XC, y + yo - .10f, ZF + zc), f.yaw, 0, 0, CARV);
+    ledge(b, -2.33f, 2.33f, {{.10f, zc - .47f}, {.13f, zc - .45f}, {.13f, zc - .30f}, {.16f, zc - .27f}, {.18f, zc - .20f}, {.36f, zc - .17f}, {.37f, zc - .06f}, {.42f, zc}}, L); b.box({-1.84f, -.10f, zc - .01f}, {1.84f, .02f, hz(59.08f)}, L, 8 | 16); ledge(b, -1.80f, 1.80f, {{.10f, hz(59.04f)}, {.16f, hz(59.10f)}, {.18f, hz(59.20f)}}, L); w.put("hv_cartouche", fp(f, XC, y + yo - .10f, ZF + zc), f.yaw, 0, 0, sp.stone);
     sashAt(w, sp, f, S, 1, XC, y + yo + .02f, z2 + .05f, .95f, h2 - z2 - .05f, r);
     // attic: three windows between jointed piers
     b.frame(fp(f, XC, y, ZF), f.yaw); b.tint = sp.brick; { std::vector<Op> o4{{-1.41f, SILL[3] - .02f, SILL[3] + HIGH[3], .31f, 0}, {0, SILL[3] - .02f, SILL[3] + HIGH[3], .68f, 0}, {1.41f, SILL[3] - .02f, SILL[3] + HIGH[3], .31f, 0}}; wall(b, -3.73f, 3.73f, ATT, EAVE + .1f, 0, o4, .28f, M_BRICK_HALL); for (auto& o : o4) sashAt(w, sp, f, S, 3, XC + o.x, y + .02f, SILL[3], o.hw, HIGH[3], r); }
