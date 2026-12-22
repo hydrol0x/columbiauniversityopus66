@@ -57,7 +57,7 @@ def add(surf, zone, g, both=False):
 # ---- base terraces ----------------------------------------------------------
 UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)])
 add("brick", "upper", UPPER)
-PAVE = unary_union([R(-119.4, -61.9, -118.0, -14.45), R(-119.4, -14.45, -118.35, 17.8)])   # Broadway's pavement reaches Lewisohn's base and the fence before Earl
+PAVE = unary_union([R(-119.4, -61.9, -117.0, -17.2), R(-119.4, -17.2, -117.0, -14.45), R(-119.4, -14.45, -118.35, 17.8)])   # Broadway's pavement reaches Lewisohn's base and the fence before Earl
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
