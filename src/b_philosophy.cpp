@@ -101,7 +101,7 @@ float seedFor(View v, int k) {
 struct Bay { float x; char k; };                                          // p, s plain sashes in brick (p with a mezzanine), a big arch with stone-framed pairs above, c middle arch, n sash in a stone frame
 View look(const Side& s, const Bay& q, int fl, int j) {                    // fl: 0 ground, 1 mezzanine, 2 second, 3 third, 4 attic storey; j: left or right of a pair
     float u = q.x; if (s.k == 3) { if (fl == 0 && u < -9) return LIT; if (fl == 0 && u < 0) return j ? DARK : HALF; }
-    if (s.k == 1) { if (fl == 0 && u > 9) return LIT; if (fl == 3 && u > 14) return u < 17 ? LIT : LITHALF; if (fl == 2 && u > 9) return FULL; if (fl == 1) return u > 0 ? HALF : FULL; if (fl == 4 && u < -5 && u > -7) return LITHALF; }
+    if (s.k == 1) { if (fl == 0 && u > 9) return LIT; if (fl == 3 && u > 14) return u < 17 ? LIT : LITHALF; if (fl == 2 && u > 9) return FULL; if (fl == 1) return u > 5 && u < 6 ? LIT : u > 0 ? HALF : FULL; if (fl == 3 && u > 5 && u < 6) return LITHALF; if (fl == 4 && u < -5 && u > -7) return FULL; }
     static const View mix[11] = {DARK, HALF, DARK, HALF, DARK, FULL, DARK, HALF, DARK, HALF, DARK}; return mix[(s.k * 5 + fl * 7 + int(u * 1.7f + 60) * 3 + j * 4) % 11];
 }
 void pilaster(Ctx& c, float x, float hw, float hu) {
@@ -170,7 +170,7 @@ void roof(World& w) {
     along(wall, .86f, 1.09f, [&](vec2 q, float yaw) { w.put("phi_crest", {q.x, q.y, Z_G - .01f}, yaw, 0, 0, CU); });
     hipRoof(w, wall, Z_G - .20f, -.20f, HX - .08f, Z_RIDGE - Z_G + .20f, M_COPPER, M_COPPER, CU, CU);
     const Tint BC{250, 244, 246}, CP{196, 190, 182}; for (float y : {-30.15f, -49.30f}) { const float x = 108.82f; boxW(w, {x - 1.45f, y - .93f, 70.0f}, {x + 1.45f, y + .93f, 73.62f}, M_BRICK_HALL, BC, 16 | 32); boxW(w, {x - 1.50f, y - .98f, 73.38f}, {x + 1.50f, y + .98f, 73.62f}, M_BRICK_HALL, BC, 32); boxW(w, {x - 1.58f, y - 1.06f, 73.62f}, {x + 1.58f, y + 1.06f, 73.80f}, M, CP); boxW(w, {x - 1.66f, y - 1.14f, 73.80f}, {x + 1.66f, y + 1.14f, 74.0f}, M, CP); boxW(w, {x - 1.45f, y - .93f, 74.0f}, {x + 1.45f, y + .93f, 74.14f}, M, CP, 16); boxW(w, {x - 1.1f, y - .6f, 74.14f}, {x + 1.1f, y + .6f, 74.17f}, M_DARK, {}, 16); }
-    boxW(w, {111.25f, -36.7f, 69.6f}, {113.4f, -35.05f, 71.62f}, M_COPPER, CU, 16); boxW(w, {116.0f, -40.65f, 67.9f}, {117.2f, -39.0f, 69.06f}, M_COPPER, CU, 16);                                                  // hatch and skylight (lidar)
+    boxW(w, {111.3f, -36.45f, 69.6f}, {113.3f, -35.25f, 71.55f}, M_COPPER, {120, 118, 122}, 16); boxW(w, {111.2f, -36.55f, 71.55f}, {113.4f, -35.15f, 71.64f}, M_COPPER, {120, 118, 122}); boxW(w, {116.0f, -40.65f, 67.9f}, {117.2f, -39.0f, 69.06f}, M_COPPER, CU, 16);                                                  // hatch and skylight (lidar)
 }
 // Granite steps, two-stage cheeks and the pair of bronze lamps (treads, cheeks: lidar; lamps: film, seconds 924 and 928).
 void steps(World& w) {
