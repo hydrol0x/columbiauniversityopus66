@@ -271,21 +271,21 @@ add("panel", "north", Point(-33.35, 153.3).buffer(2.75, 32).intersection(R(-36.4
 add("panel", "cepsr", WALK)
 for x in (-23, -19.3, -16, -12.2, -8.6, -5, -1.4, 2.2, 5.8, 9.4, 13, 16.6, 20.2, 23.8): add("deckbrick", "cepsr", R(x - .4, 147, x + .4, 159.7).intersection(WALK))
 for y, xa, xb in ((156.7, -16.4, 17), (153.2, 17, 27.4), (149.6, 17, 27.4), (153.2, -26.2, -17)): add("deckbrick", "cepsr", R(xa, y - .4, xb, y + .4).intersection(WALK))
-add("deckbrick", "cepsr", R(-26.2, 159.55, 27.4, 160.0).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
+add("deckbrick", "cepsr", R(-16.4, 159.55, 27.4, 160.0).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
 add("concrete", "wramp", R(-27.3, 157.35, -16, 159.6)); add("concrete", "eramp", R(17.6, 157.35, 31.6, 159.45)); add("panel", "eland", unary_union([R(27.9, 146.4, 31.1, 156.3), R(27.3, 147.2, 28, 149.8)]))
 COPING_W = [(-22.6, 141), (-19.9, 145.0), (-17.4, 148.1), (-14.5, 150.3), (-11.5, 151.6), (-8, 152.7), (-5, 153.2), (-3.5, 153.3)]
 COPING_E = [(4.1, 153.3), (5.5, 153.2), (8.6, 152.6), (11.9, 151.4), (14.6, 149.8), (17, 148.1), (19.2, 146.2), (21.6, 143.4)]
 add("ivy", "cbed", Polygon(COPING_W + [(-3, 152), (-20, 140)]).difference(RC.buffer(27, 48))); add("ivy", "cbed", Polygon(COPING_E + [(20, 142), (4, 151)]).difference(RC.buffer(27, 48)))
 add("mulch", "garden", poly((-36.6, 138.8), (-29.6, 138.8), (-29.6, 145.9), (-28.3, 146.2), (-26.8, 147.4), (-26.3, 149.5), (-16.2, 149.5), (-17.4, 148.1), (-22.6, 141), (-27, 136), (-34.2, 134.2), (-36.6, 134.2)))
 add("ivy", "garden", poly((19.0, 147.4), (22.4, 148.3), (26.6, 148.1), (28.2, 146.6), (30.8, 146.2), (30.8, 142.6), (24.2, 142.6), (22.6, 143.6)))
-add("panel", "cepsr", R(-20.4, 164.3, -15.5, 165.9)); add("ivy", "cbed", R(-26.9, 159.8, -20.3, 165.9)); add("limestone", "cepsr", R(17.3, 159.5, 31.2, 162.6)); add("ivy", "cbed", unary_union([R(21, 162.6, 31.4, 164.4), R(27.9, 164.4, 31.4, 175.2)]))
+add("panel", "cepsr", R(-20.4, 164.3, -15.5, 165.9)); add("mulch", "cbed", R(-26.0, 160.8, -20.3, 173.4)); add("limestone", "cepsr", R(17.3, 159.5, 31.2, 162.6)); add("ivy", "cbed", unary_union([R(21, 162.6, 31.4, 164.4), R(27.9, 164.4, 31.4, 175.2)]))
 EGRID = R(28, 117.5, 47.6, 191).union(R(47, 128, 51.5, 174))
 for x in (31.75, 34.05, 37.9, 41.15, 44.7, 48.2): add("deckbrick", "eng", R(x - .47, 126.4, x + .47, 190.4 if x < 48 else 168))
 for y in (128.2, 131.8, 135.4, 139, 142.6, 146.1, 149.7, 156.7, 160.2, 163.7, 167.3, 170.9, 174.5, 178.1, 181.7, 185.3, 189.9): add("deckbrick", "eng", R(31.4, y - .42, 52.4 if y < 172 else 37.5, y + .42))
 add("deckbrick", "eng", Point(44, 172.5).buffer(8.9, 32).difference(R(20, 172.5, 70, 190))); add("brick", "eng", R(41, 117, 78, 126.4)); add("deckbrick", "eng", R(36.8, 178, 37.5, 190.4))
-SEAL = R(31.4, 150.3, 40, 156.2).intersection(Point(35.2, 153).buffer(4.4, 32).union(R(31, 150.3, 35.2, 156.2)))
+SEAL = R(34.6, 150.3, 40, 156.2).intersection(Point(35.2, 153).buffer(4.4, 32))
 add("panel", "eng", SEAL); add("deckbrick", "eng", Polygon([(31.35, 150.0), (34.9, 150.0), (34.9, 150.35), (31.35, 150.35)])); add("deckbrick", "eng", R(31.0, 146, 31.9, 160))
-add("lawn", "lawnbed", R(37.5, 146.5, 47.5, 159.4).difference(Point(35.2, 153).buffer(5.3, 32)))
+add("lawn", "lawnbed", R(37.5, 146.7, 47.5, 159.3).difference(Point(35.2, 153).buffer(5.3, 32)))
 add("lawn", "ebed", R(27, 127.7, 37.1, 142.3).difference(RC.buffer(32.3, 48))); add("concrete", "void", R(24, 123.4, 34, 141.6).intersection(RC.buffer(32.1, 48)).difference(RC.buffer(29, 48)))
 add("concrete", "ring", RC.buffer(27.0, 48).difference(R(-40, 90, 40, 117)))
 # terrace over 120th Street: square slabs, grey-white with scattered pink
@@ -527,10 +527,10 @@ TREES += [(66.5, -149.3, 40, "Gnarled Elm"), (80.4, -156.6, 22, "American Elm"),
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
 TREES += [(-54, 163.5, 13, "Yoshino Cherry"), (-54, 158.6, 11, "Yoshino Cherry"), (-54, 154.0, 11, "Yoshino Cherry"), (-46.0, 164.0, 13, "Yoshino Cherry"), (-46.3, 159.0, 11, "Yoshino Cherry"), (-46.8, 153.6, 12, "Yoshino Cherry"), (-46.4, 142.1, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-57.6, 128.2, 12, "Crabapple"), (-64.2, 128.4, 12, "Crabapple")]
 # evergreens: x, y, height, kind (without a kind a loose cone). The big evergreens by the statue of Jefferson are in b_furnald.cpp, those of Hamilton Hall in b_hamilton.cpp, of Hartley in b_hartley.cpp
-CONIFERS = [(-41.05, -122.75, 3.05), (-24.5, -122.75, 3.05), (40.34, -122.7, 3.6), (23.5, -122.75, 3.05), (-68, -6, 5), (-24.8, 147.6, 3.3), (-22.7, 162.3, 4.8, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
-TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (29.6, 172.6, 4, "Saucer Magnolia")]
+CONIFERS = [(-41.05, -122.75, 3.05), (-24.5, -122.75, 3.05), (40.34, -122.7, 3.6), (23.5, -122.75, 3.05), (-68, -6, 5), (-24.1, 147.5, 3.1), (-20.7, 147.7, 2.7), (-22.7, 162.3, 4.8, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
+TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry")]
 # clipped evergreens and loose shrubs in the raised beds
-hedge([[29.4, 164], [29.4, 175]], 1.7, .95); hedge([[22.5, 163.6], [28, 163.6]], 1.3, .7)
+
 for x, y, h in ((-22, 142.8, .6), (-20.2, 145.6, .55), (-15.8, 148.6, .5), (20.6, 147, .6), (28.5, 144, .6)): hedge([[x - .55, y], [x + .55, y]], 1.0, h)
 hedge([[-13.0, 45.2], [-13.0, 59.6]], 1.1, .75); hedge([[12.5, 44.4], [12.5, 59.6]], 1.1, .75); hedge([[18.6, 46.5], [19.9, 46.5]], 1.3, 1.05); hedge([[-20.5, 46.5], [-19.2, 46.5]], 1.3, 1.05)
 TREES += [(11.9, -199.4, 4, "Dogwood"), (-13.4, -199.4, 4, "Dogwood"), (28.4, -209.3, 3, "Dogwood"), (-28.6, -209.3, 3, "Dogwood")]      # small bare trees before the library windows
