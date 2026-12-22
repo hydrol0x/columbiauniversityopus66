@@ -7,10 +7,17 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); os.environ["ONLY"] = "-"
 from sculptlib import *
 import ornaments as orn, glyphs, bpy
-from ornaments import lobe, spiral_relief
-from b_low import palmette
+from ornaments import spiral_relief
 FONT_ = os.path.join(mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf"); SL = .378
 def new(m="LIMESTONE", t=(255, 255, 255)): b = Build(); b.mat(mat(m, t)); return b
+def petal(b, base, ang, l, w, h, n=5, y0=0.):
+    """petal with a central ridge on the plane y = y0, ang from +X in the XZ plane (ornaments.lobe winds the other way round and is culled when seen from the front)"""
+    a = math.radians(ang); t = np.linspace(0, 1, n); d = V(math.cos(a), 0, math.sin(a)); s = V(-math.sin(a), 0, math.cos(a)); p = V(base[0], y0, base[1]) + d * (t * l)[:, None]; wd = w * np.sin(np.clip(.12 + .80 * t ** 1.3, 0, 1) * PI) ** .8 * .5; wd[-1] = .001; hh = h * (.55 + .45 * np.sin(t * PI * .9)); hh[-1] *= .5; Y = V(0, -1, 0)
+    F = np.stack([p + s * wd[:, None], p + s * wd[:, None] * .35 + Y * hh[:, None], p - s * wd[:, None] * .35 + Y * hh[:, None], p - s * wd[:, None]], 1); b.grid(F, flip=True); b.grid(F * [1, 0, 1] + [0, y0 + .05, 0])
+def palmette(b, c, r, h, y0, lod, n=9, span=200):
+    """fan of petals on a smaller half disc; c is the foot of the fan"""
+    m = 14 if lod == 0 else 8; a = np.radians(np.linspace(-span / 2, span / 2, m + 1)); q = r * .74; b.extrude([(c[0] + q * math.sin(t) * .92, c[1] + r * .22 + q * .78 * math.cos(t)) for t in a][::-1], y0, y0 + .10, 0); k = n if lod < 2 else 5
+    for i in range(k): t = lerp(-span / 2, span / 2, (i + .5) / k); g = math.radians(90 - t); petal(b, (c[0] + r * .10 * math.cos(g), c[1] + r * .22 + r * .10 * math.sin(g)), 90 - t, r * (.88 - .10 * abs(t) / 100), r * 2.3 / k, h, (6, 4, 3)[lod], y0 - .004)
 def scroll(b, c, r, l, sgn, y0, h=.05):
     if l == 0: spiral_relief(b, c, r, 1.35, r * .42, h, 16, 200 if sgn > 0 else -20, sgn, y0)
     b.ball((c[0], y0 - h * .4, c[1]), (r * .30, h * 1.1, r * .30), (10, 6, 4)[l], (4, 3, 2)[l])
@@ -21,9 +28,9 @@ def acro(l):
         x = np.linspace(0, .98, m + 1); top = .27 - .30 * x - .07 * np.sin(np.clip((x - .30) / .68, 0, 1) * 2 * PI) - .04 * x; top = np.maximum(top, -SL * x + .055); P = [(s * a, -SL * a - .04) for a in x] + [(s * a, z) for a, z in zip(x[::-1], top[::-1])]; b.extrude(P if s > 0 else P[::-1], -.06, .16, .0)
         for c, r in (((s * .30, .115), .165), ((s * .60, -.085), .125), ((s * .86, -.215), .085)): disk(b, c, r, -.085, .16, n); scroll(b, c, r * .92, l, s, -.085, .045)
         if l < 2:
-            for a, L, w in ((150, .16, .09), (115, .13, .07), (40, .15, .07)): lobe(b, (s * .48, .02), a if s > 0 else 180 - a, L, w, .05, 0, 4 if l == 0 else 3, -.06)
+            for a, L, w in ((150, .16, .09), (115, .13, .07), (40, .15, .07)): petal(b, (s * .48, .02), a if s > 0 else 180 - a, L, w, .05, 4 if l == 0 else 3, -.06)
     b.extrude([(-.22, -.05), (.22, -.05), (.17, .24), (-.17, .24)], -.10, .16, .015); palmette(b, (0, .20), .58, .075, -.07, l, 9, 205)
-    if l == 0: lobe(b, (0, .05), 90, .24, .14, .06, 0, 5, -.10)
+    if l == 0: petal(b, (0, .05), 90, .24, .14, .06, 5, -.10)
     return b.obj("acro", 45)
 def crest(l):
     b = new(); n = (14, 8, 5)[l]; b.box((-1.0, -.07, 0), (1.0, 0, .035)); R = [(.16, .105, .085), (.36, .095, .075), (.58, .085, .062), (.88, .085, .068)]
@@ -31,7 +38,7 @@ def crest(l):
         for x, z, r in R: disk(b, (s * x, z), r, -.075, 0, n); scroll(b, (s * x, z), r * .92, l, s if x != .36 else -s, -.075, .03)
         for a, c in zip(R, R[1:]):
             t = np.linspace(0, 1, 5 if l == 0 else 3); p = np.stack([s * lerp(a[0], c[0], t), 0 * t - .045, lerp(a[1] + a[2] * .8, c[1] - c[2] * .7, t)], 1); b.tube(p, .020, 5 if l == 0 else 3)
-        if l < 2: lobe(b, (s * .94, .09), 25 if s > 0 else 155, .13, .07, .035, 0, 3, -.05)
+        if l < 2: petal(b, (s * .94, .09), 25 if s > 0 else 155, .13, .07, .035, 3, -.05)
     palmette(b, (0, .10), .29, .045, -.03, l, 9, 215); return b.obj("crest", 45)
 def lamp(l):
     b = new("VERDIGRIS", (150, 146, 134)); s = (28, 14, 8)[l]; b.box((-.27, -.27, 0), (.27, .27, .07)); b.box((-.24, -.24, .07), (.24, .24, .13)); wav = lambda n, h: (lambda a, r, z: r * (1 + h * np.cos(n * a)))
