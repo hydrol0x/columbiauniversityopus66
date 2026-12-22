@@ -40,6 +40,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     float b = hash11(seed * 2.17); if (b < blindP) { float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31); float edge = lp.y - (1. - cover); if (edge > 0.) { float sl = dist < 30. ? .82 + .18 * smoothstep(.1, .5, abs(fract(vP.z * 28.) - .5) * 2.) : .9; vec3 bc = mix(vec3(.46, .42, .35), vec3(.55), hash11(seed * 8.3)); c = bc * sl * (INTERIOR * .145 + lampTint(hash11(seed * 13.7)) * lit * .05); } }
     else if (b > .9 && mat != LITROOM) { float cu = abs(lp.x - .5) * 2.; if (cu > .62) c = vec3(.5, .42, .34) * (.7 + .3 * sin(vP.x * 50. + vP.y * 50.)) * (INTERIOR * .22 + lit * .04); }
 #ifdef INST
+    if (vE.w > .05 && vE.w < .08) c = vIC.rgb * vIC.rgb * INTERIOR * .30;       // one plain colour behind the pane: a shade, a ceiling
     if (vE.w > .1 && vE.w < .2) c = vec3(.37, .50, .60) * INTERIOR * .30; else if (vE.w > .2 && vE.w < .3) c = interiorRoom(clamp(p, vec2(.02), size - .02), size, d, seed, 0.);      // sash with its shade drawn, unlit sash
     if (vE.w > .3) { int k = vE.w > .7 ? 0 : vE.w > .5 ? 1 : 2; c = hallRoom(vec2(0., vL.z + vI.y + .9), k == 0 ? max(2. * vI.y, 3.5) + 1.9 : 5.2, k == 0 ? dot(vP.xy, T.xy) : vL.x, d, k); }
 #endif

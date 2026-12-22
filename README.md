@@ -42,7 +42,7 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 
 ## World
 
-- `src/campus.cpp`: Low Library, Butler, St Paul's Chapel, Earl, Buell and the McKim, Mead & White halls, the dormitories, Lerner, Uris, Mudd, the Northwest Corner Building, Law, SIPA and the rest of the campus.
+- `src/campus.cpp`: Low Library, Butler, St Paul's Chapel, Earl, Buell and the McKim, Mead & White halls, the dormitories, Lerner, Uris, Mudd, Law, SIPA and the rest of the campus.
 - `src/street.cpp`: the neighbouring blocks with real openings, cornices and storefronts, Riverside Church, Grant's Tomb.
 - `src/props.cpp`: lamps, benches, statues, gates, chains, street furniture, parked cars, roof plant.
 - `src/trees.cpp`: procedural trees by species with bare winter and leafed summer crowns.
