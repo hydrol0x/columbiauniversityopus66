@@ -1,0 +1,13 @@
+Blender 4.0.2
+low_urn
+turned 280 of 13198 faces
+turned 160 of 4327 faces
+turned 0 of 2214 faces
+MODEL low_urn: [18318, 6605, 2704] tris, radius 2.25, 321 KB
+low_candelabrum
+turned 9182 of 25345 faces
+turned 2603 of 6955 faces
+turned 48 of 625 faces
+MODEL low_candelabrum: [43346, 12379, 1140] tris, radius 3.30, 616 KB
+
+Blender quit

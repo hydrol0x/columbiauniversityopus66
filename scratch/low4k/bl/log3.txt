@@ -1,0 +1,105 @@
+Blender 4.0.2
+low_column
+turned 132 of 8223 faces
+turned 4 of 1683 faces
+turned 36 of 370 faces
+MODEL low_column: [16414, 3346, 744] tris, radius 10.82, 208 KB
+low_leaf
+turned 0 of 3168 faces
+turned 0 of 378 faces
+turned 0 of 3 faces
+MODEL low_leaf: [6336, 756, 6] tris, radius 0.56, 53 KB
+low_egg
+turned 0 of 2400 faces
+turned 0 of 360 faces
+turned 0 of 3 faces
+MODEL low_egg: [4800, 720, 6] tris, radius 0.61, 30 KB
+low_crest_a
+turned 303 of 3146 faces
+turned 141 of 815 faces
+turned 8 of 258 faces
+MODEL low_crest_a: [4484, 1208, 282] tris, radius 2.12, 87 KB
+low_crest_b
+turned 177 of 625 faces
+turned 87 of 236 faces
+turned 5 of 19 faces
+MODEL low_crest_b: [1132, 472, 40] tris, radius 1.17, 27 KB
+low_acro_a
+turned 19 of 367 faces
+turned 19 of 141 faces
+turned 1 of 37 faces
+MODEL low_acro_a: [706, 262, 76] tris, radius 1.16, 13 KB
+low_acro_b
+turned 144 of 546 faces
+turned 69 of 216 faces
+turned 0 of 50 faces
+MODEL low_acro_b: [1028, 390, 78] tris, radius 0.79, 17 KB
+low_octfrieze
+turned 54 of 240 faces
+turned 30 of 125 faces
+turned 0 of 10 faces
+MODEL low_octfrieze: [440, 226, 20] tris, radius 0.56, 11 KB
+low_key
+turned 0 of 744 faces
+turned 0 of 194 faces
+turned 0 of 20 faces
+MODEL low_key: [1488, 388, 40] tris, radius 1.57, 18 KB
+low_console
+turned 197 of 1089 faces
+turned 100 of 411 faces
+turned 5 of 30 faces
+MODEL low_console: [2272, 860, 78] tris, radius 1.62, 42 KB
+low_door
+turned 0 of 255 faces
+turned 0 of 215 faces
+turned 0 of 119 faces
+MODEL low_door: [518, 430, 238] tris, radius 6.65, 12 KB
+low_doorcase
+turned 2079 of 6834 faces
+turned 1028 of 2145 faces
+turned 10 of 111 faces
+MODEL low_doorcase: [12522, 4176, 258] tris, radius 8.71, 184 KB
+low_cresting
+turned 228 of 1240 faces
+turned 174 of 574 faces
+turned 26 of 30 faces
+MODEL low_cresting: [2548, 1192, 96] tris, radius 2.15, 54 KB
+low_sconce
+turned 130 of 969 faces
+turned 130 of 458 faces
+turned 10 of 86 faces
+MODEL low_sconce: [1948, 920, 176] tris, radius 1.23, 40 KB
+low_urn
+turned 280 of 13198 faces
+turned 160 of 4327 faces
+turned 0 of 2214 faces
+MODEL low_urn: [18318, 6605, 2704] tris, radius 2.25, 321 KB
+low_candelabrum
+turned 9182 of 25345 faces
+turned 2603 of 6955 faces
+turned 0 of 625 faces
+MODEL low_candelabrum: [43346, 12379, 1140] tris, radius 3.30, 616 KB
+low_wreath
+turned 1556 of 1762 faces
+turned 636 of 736 faces
+turned 0 of 47 faces
+MODEL low_wreath: [3518, 1460, 96] tris, radius 0.54, 80 KB
+Traceback (most recent call last):
+  File "/home/user/columbiauniversityopus66/.claude/worktrees/agent-a9d2152e9459de8b9/tools/blender/b_low.py", line 117, in <module>
+    reset(); L = [l if isinstance(l, list) else [l] for l in f()]; print(name); [cv.outward(l, name not in ("low_column", "low_urn", "low_candelabrum", "low_acro_a", "low_acro_b", "low_crest_a", "low_crest_b")) for l in L]; ship(name, L, dist=dist, **kw)
+                                                             ^^^
+  File "/home/user/columbiauniversityopus66/.claude/worktrees/agent-a9d2152e9459de8b9/tools/blender/b_low.py", line 110, in <lambda>
+    "low_txt_attic": (lambda: [cv.text(KINGS, 2), cv.text(KINGS, 0)], (45, 190, 1e9), dict(ao=0, shadow=False)), "low_txt_frieze": (lambda: [cv.text([("·THE·LIBRARY·OF·COLUMBIA·UNIVERSITY·", .50, 14.4, 0)], r) for r in (4, 1)], (45, 400, 1e9), dict(ao=0, shadow=False)),
+                                                  ^^^^^^^^^^^^^^^^^
+  File "/home/user/columbiauniversityopus66/.claude/worktrees/agent-a9d2152e9459de8b9/tools/blender/b_low_carving.py", line 249, in text
+    else: v, t, _ = glyphs.text_mesh(w, FONTF, 1.04, res); lo = v[:, 0].min(); v = v - [lo - x, 0]; adv = v[:, 0].max() - x + .17
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/columbiauniversityopus66/.claude/worktrees/agent-a9d2152e9459de8b9/tools/blender/glyphs.py", line 25, in text_mesh
+    C = contours(body, font, spacing, steps); V = [Vector(p) for c in C for p in c]; E = []; n = 0
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/columbiauniversityopus66/.claude/worktrees/agent-a9d2152e9459de8b9/tools/blender/glyphs.py", line 19, in contours
+    pts += [(v.x, v.y) for v in (interpolate_bezier(a.co, a.handle_right, b.handle_left, b.co, steps + 1)[:-1] if bend > .002 else [a.co])]
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: resolution must be 2 or over
+
+Blender quit

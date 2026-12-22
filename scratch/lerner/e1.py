@@ -1,0 +1,70 @@
+import re
+p='src/b_lerner.cpp'; s=open(p).read()
+def R(a,b,n=1):
+    global s
+    assert s.count(a)>=1,('missing',a[:90]); assert n==0 or s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+# tints
+R("ST{226, 228, 228}, SG{212, 214, 214}, BRK{206, 176, 178}","ST{243, 249, 255}, SG{226, 231, 237}, BRK{240, 212, 220}")
+R("PG{216, 210, 208},","PG{216, 210, 208}, PL{208, 201, 203},")
+s=re.sub(r"m\.tint = PG; m\.box\((\{[^{}]*\}, \{[^{}]*\}), M_GRANITE",r"m.tint = PL; m.box(\1, M_LIMESTONE",s)
+R("R(M_GRANITE, PG,","R(M_LIMESTONE, PL,",0)
+# glass block: single blocks over pale mortar
+a=s.index("            float a = panels[k].x, b = panels[k].y; size_t v0"); b=s.index("            g.frame(m.org, m.yaw); g.tint = {238, 246, 246}")
+s=s[:a]+"""            const float a = panels[k].x, b = panels[k].y; m.tint = {188, 200, 204}; m.quad({x0, yw, a}, {x1, yw, a}, {x1, yw, b}, {x0, yw, b}, M_SASH); const int cx = int((x1 - x0) / .235f + .5f), cz = int((b - a) / .235f + .5f); const float dx = (x1 - x0) / cx, dz = (b - a) / cz;
+            for (int j = 0; j < cz; j++) for (int i = 0; i < cx; i++) { const float x = x0 + i * dx, z = a + j * dz, u = (i + .5f) / cx, q = (j + .5f) / cz; const float glow = std::exp(-sqr((u - .52f - .18f * std::sin(k * 1.7f)) / .33f) - sqr((q - .42f) / .36f)), j2 = .92f + .16f * float((i * 7 + j * 13 + k * 5) % 11) / 11; size_t v0 = m.v.size(); m.tint = mix3(Tint{150, 178, 184}, Tint{250, 224, 164}, clampf(.12f + glow, 0, 1)); m.quad({x + .022f, yw - .004f, z + .012f}, {x + dx - .022f, yw - .004f, z + .012f}, {x + dx - .022f, yw - .004f, z + dz - .012f}, {x + .022f, yw - .004f, z + dz - .012f}, M_SASH);
+                for (size_t v = v0; v < m.v.size(); v++) { const bool side = m.v[v].p.z > a + (j + .5f) * dz; m.v[v].ex[0] = uint8_t(255 * std::sqrt(clampf((.015f + .15f * glow) * j2, 0, 1))); m.v[v].ex[1] = uint8_t(255 * std::sqrt(clampf((side ? .20f : .34f) * j2, 0, 1))); m.v[v].ex[2] = 0; m.v[v].ex[3] = 0; } }
+"""+s[b:]
+R("    // ---- glass-block strip:","    static float sqr(float a) { return a * a; } static Tint mix3(Tint a, Tint b, float t) { return {uint8_t(mixf(a.r, b.r, t)), uint8_t(mixf(a.g, b.g, t)), uint8_t(mixf(a.b, b.b, t))}; }\n    // dark glass that reflects the sky and the buildings opposite: a near-black pane with clear glass in front of it (current frame)\n    void pane(vec3 a, vec3 b, vec3 c, vec3 d, Tint t = {255, 255, 255}) { vec3 n = normalize(cross(b - a, d - a)) * .012f; m.tint = t; m.quad(a, b, c, d, M_RUBBER); m.tint = {}; g.frame(m.org, m.yaw); g.tint = {220, 228, 230}; g.quad(a + n, b + n, c + n, d + n, M_GLASS); g.tint = {}; g.frame({0, 0, 0}); }\n    void clear(vec3 a, vec3 b, vec3 c, vec3 d, Tint t = {206, 216, 222}) { g.frame(m.org, m.yaw); g.tint = t; g.quad(a, b, c, d, M_GLASS); g.tint = {}; g.frame({0, 0, 0}); }\n    // ---- glass-block strip:")
+# loggia: clear glass in front of a dim room
+R("        m.tint = {}; m.quad({xs.front(), y, zs.front()}, {xs.back(), y, zs.front()}, {xs.back(), y, zs.back()}, {xs.front(), y, zs.back()}, gm); m.tint = t; float h = bar / 2;","        if (gm == M_GLASS) clear({xs.front(), y, zs.front()}, {xs.back(), y, zs.front()}, {xs.back(), y, zs.back()}, {xs.front(), y, zs.back()}); else { m.tint = {}; m.quad({xs.front(), y, zs.front()}, {xs.back(), y, zs.front()}, {xs.back(), y, zs.back()}, {xs.front(), y, zs.back()}, gm); } m.tint = t; float h = bar / 2;")
+R("m.tint = {}; m.quad({-.42f, 0, ZB}, {-d, 0, ZB}, {-d, 0, ZA}, {-.42f, 0, ZA}, M_GLASS);","clear({-d, 0, ZB}, {-.42f, 0, ZB}, {-.42f, 0, ZA}, {-d, 0, ZA});")
+R("{ m.tint = {}; m.quad({q[s].x, q[s].y, ZB}, {q[s + 1].x, q[s + 1].y, ZB}, {q[s + 1].x, q[s + 1].y, ZA}, {q[s].x, q[s].y, ZA}, M_GLASS); }","clear({q[s].x, q[s].y, ZB}, {q[s + 1].x, q[s + 1].y, ZB}, {q[s + 1].x, q[s + 1].y, ZA}, {q[s].x, q[s].y, ZA});")
+R("        // north bay, flush with the wall and turning","""        // the lounge behind the glass, two storeys, dim, with rows of tube lights
+        { world(); const float xa = -66.f, xb = XR - .15f, ya = -209.3f, yb = YN - .35f, zm = 46.9f; for (int k = 0; k < 2; k++) { const float lo = k ? zm : ZB + .02f, hi = k ? ZA - .1f : zm - .32f; const int z = 30 + k; for (float x : {-58.f, -61.f, -64.f}) for (float y = -207.5f; y < -197; y += 2.6f) lamps.push_back({{x, y, hi - .25f}, .16f, z});
+              iquad({xa, ya, lo}, {xa, yb, lo}, {xa, yb, hi}, {xa, ya, hi}, M_SASH, {150, 126, 104}, z, .012f, .035f, 2.2f); iquad({xb, ya, lo}, {xa, ya, lo}, {xa, ya, hi}, {xb, ya, hi}, M_SASH, {120, 104, 92}, z, .012f, .035f, 2.4f); iquad({xa, yb, lo}, {-61.9f, yb, lo}, {-61.9f, yb, hi}, {xa, yb, hi}, M_SASH, {90, 84, 80}, z, .01f, .02f, 3);
+              iquad({xa, ya, lo}, {xb, ya, lo}, {xb, yb, lo}, {xa, yb, lo}, M_SASH, {70, 58, 54}, z, .012f, .05f, 2.6f); iquad({xa, yb, hi}, {xb, yb, hi}, {xb, ya, hi}, {xa, ya, hi}, M_SASH, {104, 104, 108}, z, .012f, .05f, 2.6f); if (k) ibox({xa, ya, zm - .32f}, {xb - .1f, yb, zm}, M_SASH, {110, 116, 122}, z, 16 | 32, .01f, .22f);
+              for (float x : {-57.6f, -60.4f, -63.2f}) for (float y = -208.4f; y < -197.4f; y += 1.62f) fixture({x - .05f, y, hi - .10f}, {x + .05f, y + 1.15f, hi - .05f}); for (float y : {-206.f, -201.2f}) ibox({-59.3f, y - .25f, lo}, {-58.8f, y + .25f, hi}, M_SASH, {150, 150, 150}, z, 16 | 32, .012f, .05f); } }
+        // north bay, flush with the wall and turning""")
+# doors and transoms
+R("m.tint = {}; m.quad({x0 + s, y + .03f, z0 + .16f}, {x1 - s, y + .03f, z0 + .16f}, {x1 - s, y + .03f, z1 - .1f}, {x0 + s, y + .03f, z1 - .1f}, M_CURTAINWALL);","pane({x0 + s, y + .03f, z0 + .16f}, {x1 - s, y + .03f, z0 + .16f}, {x1 - s, y + .03f, z1 - .1f}, {x0 + s, y + .03f, z1 - .1f});")
+s=re.sub(r"m\.tint = \{\}; m\.quad\((\{Y\(-200\.98f\), dE \+ \.04f, zd\}.*?), M_CURTAINWALL\); m\.quad\((\{e0 \+ 3 \* ew.*?), M_CURTAINWALL\);",r"pane(\1); pane(\2);",s,1)
+s=re.sub(r"m\.tint = \{\}; m\.quad\((\{n0 - \.6f, yN \+ \.04f, zd\}.*?), M_CURTAINWALL\); m\.quad\((\{n0 - \.6f, yN \+ \.04f, zf\}.*?), M_CURTAINWALL\);",r"pane(\1); pane(\2);",s,1)
+# shop rooms dimmer
+R("float lum = k >= 12 ? .35f : k >= 9 ? .8f : 1.5f;","float lum = k >= 12 ? .07f : k >= 9 ? .16f : .42f;")
+R("Tint{236, 186, 96} : k == 3 ? Tint{226, 210, 176} : Tint{240, 214, 140}","Tint{236, 170, 84} : k == 3 ? Tint{214, 176, 120} : Tint{232, 186, 108}")
+# hall lamps, walls, soffits
+R("lamps.push_back({{x, -203.2f, zc - .25f}, k ? 1.15f : 1.5f, k}); lamps.push_back({{x + 1, -206.4f, zc - .25f}, k ? 2.2f : 2.4f, k});","lamps.push_back({{x, -203.2f, zc - .25f}, k ? .28f : .34f, k}); lamps.push_back({{x + 1, -207.1f, zc - .45f}, k == 3 ? .3f : k ? .62f : .36f, k});")
+R("Tint YW{246, 226, 172}","Tint YW{244, 196, 112}")
+R("M_SASH, k ? YW : Tint{240, 206, 140}, k, .05f, .2f, 1.3f)","M_SASH, k ? YW : Tint{232, 176, 100}, k, .022f, .10f, .75f)")
+R("M_SASH, {238, 214, 160}, k, .10f, .2f, 1.5f); m.quad","M_SASH, {150, 112, 76}, k, .03f, .16f, 1.f); m.quad")
+R("M_WOOD, {150, 104, 78}, k, 8 | 16 | 32, .05f, .2f)","M_WOOD, {112, 72, 52}, k, 8 | 16 | 32, .02f, .10f)")
+# west end wall: painted plaster in shadow, stair flights against it, pale steel jamb beside the glass
+R("iquad({XG, YG, 37.95f}, {XG, YG, 54.9f}, {XG, yR1, 54.9f}, {XG, yR1, 37.95f}, M_BRICK_RED, RB, -1, .02f, .30f, 2.4f);","""iquad({XG, YG, 37.95f}, {XG, YG, 54.9f}, {XG, yR1, 54.9f}, {XG, yR1, 37.95f}, M_SASH, {96, 72, 62}, -1, .012f, .16f, 2.4f);
+        ibox({XG, YG - .55f, 37.95f}, {XG + .38f, YG - .05f, 54.6f}, M_SASH, {168, 192, 180}, -1, 1 | 16 | 32, .02f, .42f); for (int k = 0; k < 4; k++) { const float z = 38.6f + 3.55f * k, xs = XG + .12f, xe = XG + 1.75f; auto S = [&](float x, float y, float h) { return vec3{x, y, h}; }; iquad(S(xs, -206.9f, z), S(xe, -206.9f, z), S(xe, -200.9f, z + 3.2f), S(xs, -200.9f, z + 3.2f), M_SASH, {214, 196, 160}, k, .035f, .26f, 1.6f); iquad(S(xe, -206.9f, z), S(xe, -206.9f, z + .42f), S(xe, -200.9f, z + 3.62f), S(xe, -200.9f, z + 3.2f), M_SASH, {180, 172, 150}, k, .03f, .3f, 1.6f); for (int q = 1; q < 4; q++) itube({S(xe, -206.9f, z + .42f + .28f * q), S(xe, -200.9f, z + 3.62f + .28f * q)}, q == 3 ? .025f : .012f, 5, TEAL, k, .3f); fixture(S(xs + .5f, -203.4f, z + 1.55f), S(xs + .62f, -203.28f, z + 1.6f)); fixture(S(xs + 1.f, -199.6f, z + 3.0f), S(xs + 1.12f, -199.48f, z + 3.05f)); }""")
+R(", RB{150, 116, 108}","")
+# polished floor: patches of the lit cases mirrored in it
+R("        ibox({-98.9f, yR1 + .02f, 37.95f}, {-97.9f,","        for (int k = 0; k < 6; k++) { float x = -96.3f + 1.62f * k; size_t v0 = m.v.size(); m.tint = {236, 206, 140}; for (int q = 0; q < 3; q++) m.quad({x - .5f, -207.2f + 1.5f * q, 37.965f}, {x + .5f, -207.2f + 1.5f * q, 37.965f}, {x + .44f, -206.1f + 1.5f * q, 37.965f}, {x - .44f, -206.1f + 1.5f * q, 37.965f}, M_SASH); m.tint = {}; for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[0] = uint8_t(150 - 34 * ((i - v0) / 4)); m.v[i].ex[1] = 0; m.v[i].ex[2] = 0; m.v[i].ex[3] = 0; } }\n        ibox({-98.9f, yR1 + .02f, 37.95f}, {-97.9f,")
+# Carman: no tower; the strip of stair windows is on the east wall itself, a low canopy stands in front
+a=s.index("        // stair tower added against the east end"); b=s.index("        // sloping glazed screen between the two halls")
+s=s[:a]+"""        // stair windows on the east wall: a pale metal strip with two columns of lit slits, one per floor (1822 s, 144 s), and the low flat canopy of the entrance
+        m.frame({-55.2f, -259.25f, 0}, PI / 2); { const float a = -254.7f + 259.25f, c = -248.9f + 259.25f; m.tint = {190, 200, 206}; m.box({a, -.10f, 43.3f}, {c, 0, 87.5f}, M_SASH, 8 | 16); m.tint = {120, 130, 138}; for (float x : {a + 2.05f, c - 2.05f}) m.box({x - .05f, -.13f, 43.3f}, {x + .05f, -.09f, 87.5f}, M_SASH, 8 | 16);
+          for (float x : {-253.6f + 259.25f, -250.1f + 259.25f}) for (int k = 0; k < 14; k++) { const float z = 49.6f + 2.8f * k - (k == 0 ? 0 : 0); size_t v0 = m.v.size(); m.tint = {236, 246, 255}; m.quad({x - .42f, -.112f, z - .62f}, {x + .42f, -.112f, z - .62f}, {x + .42f, -.112f, z + .62f}, {x - .42f, -.112f, z + .62f}, M_SASH); for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[0] = 60; m.v[i].ex[1] = 235; m.v[i].ex[2] = 0; m.v[i].ex[3] = 0; } m.tint = {150, 160, 168}; m.box({x - .5f, -.15f, z - .72f}, {x + .5f, -.10f, z - .62f}, M_SASH, 8); } m.tint = {}; }
+        world(); m.tint = {244, 246, 246}; m.box({-55.2f, -255.5f, 42.9f}, {-51.1f, -244.3f, 43.3f}, M_SASH, 1); m.tint = {206, 206, 200}; m.box({-55.2f, -255.2f, 39.4f}, {-54.5f, -244.4f, 42.9f}, M_LIMESTONE, 1 | 16 | 32); m.frame({-54.5f, -255.2f, 0}, PI / 2); for (int k = 0; k < 4; k++) { float x = 1.2f + 2.4f * k; pane({x, -.02f, 40.1f}, {x + 1.9f, -.02f, 40.1f}, {x + 1.9f, -.02f, 42.6f}, {x, -.02f, 42.6f}); m.tint = BLK; m.box({x + .92f, -.06f, 40.1f}, {x + .98f, -.01f, 42.6f}, M_SASH, 8); } world(); m.tint = {150, 154, 156}; m.cyl({-51.5f, -255.0f, 39.4f}, {-51.5f, -255.0f, 42.9f}, .11f, .11f, 14, M_SASH, false); m.tint = {60, 62, 66}; m.cyl({-59.f, -249.5f, 87.4f}, {-59.f, -249.5f, 88.15f}, .5f, .5f, 14, M_ALU, false); m.cyl({-59.f, -249.5f, 88.1f}, {-59.f, -249.5f, 88.35f}, .85f, .7f, 14, M_ALU);
+"""+s[b:]
+R("const vec2 c{-52.62f, -242.5f};","const vec2 c{-52.6f, -243.3f};"); s=s.replace("43.44f}, 1.72f, 1.72f, 44","43.46f}, 1.64f, 1.64f, 44").replace("1.73f * std::","1.65f * std::")
+# paving
+R('strip("bluestone", -99.6f, XB, -197.f, blue)','strip("flagstone", -99.6f, XB, -197.f, blue)')
+R('if (is("bench", -77.6f, -178)) mv(-77.6f, -180.7f);','if (is("bench", -77.6f, -178)) { mv(-77.6f, -180.7f); for (auto& q : e.o) if (q.first == "k") q.second.s = "bench_stone"; }')
+R("        // terrace wall and steps up to Furnald's south side","        { const vec3 a{-92.96f, -187.62f, gz(-93.f, -187.6f)}, b{-92.98f, -188.85f, gz(-93.f, -188.9f)}, u{0, 0, 1}, d{0, -.22f, 0}; m.tint = BLK; m.tube({a - u * .05f, a + u * .80f, a + u * .9f + d * .4f, b + u * .9f - d * .4f, b + u * .80f, b - u * .05f}, .030f, 8, M_IRON); }\n        // terrace wall and steps up to Furnald's south side")
+# Butler's west wing in the glass
+R("w.mirrorBox.push_back({q.second.x, q.second.y, q.second.z, 0}); } }","w.mirrorBox.push_back({q.second.x, q.second.y, q.second.z, 0}); } w.mirrorBox.push_back({-40.7f, -260.8f, 38, 62}); w.mirrorBox.push_back({-30.2f, -210.9f, 61.6f, 0}); w.mirrorBox.push_back({-36.f, -260.8f, 38, 70}); w.mirrorBox.push_back({30.f, -217.8f, 67.f, 0}); }")
+# dark joint lines on the big stone faces near the walk
+R("        east(); stone({-200.98f - YS, 0, 42.89f}, {YN - YS - 1.0f","        north(); joints(sx, bx0, 40.86f, 50.4f, .985f, 2.02f); joints(bx1, ex, 40.86f, 50.4f, .985f, 9); m.frame({XE, YS, 0}, PI / 2);\n        east(); stone({-200.98f - YS, 0, 42.89f}, {YN - YS - 1.0f")
+R("    // glazing in the current frame:","    // open joints between the large slabs, drawn as hairlines on the current wall plane\n    void joints(float x0, float x1, float z0, float z1, float ch, float cw, float y = -.004f) { m.tint = {96, 98, 102}; const float h = .009f; int r = 0; for (float z = z0; z < z1; z += ch, r++) { m.quad({x0, y, z - h}, {x1, y, z - h}, {x1, y, z + h}, {x0, y, z + h}, M_SASH); float ze = std::min(z + ch, z1); for (float x = x0 + cw * ((r & 1) ? .5f : 1.f); x < x1 - .2f; x += cw) m.quad({x - h, y, z}, {x + h, y, z}, {x + h, y, ze}, {x - h, y, ze}, M_SASH); } m.tint = {}; }\n    // glazing in the current frame:")
+R("        std::vector<float> ea; for (int k = 0; k < 16; k++)","        m.frame({XG, YN + .09f, 0}, PI); joints(3.91f, XG - xc, 41.2f, 62.5f, .985f, 2.02f); joints(XG - xc, XG - XW, 41.2f, 49.1f, .985f, 2.02f);\n        std::vector<float> ea; for (int k = 0; k < 16; k++)")
+open(p,'w').write(s)
+p='src/world.cpp'; w=open(p).read(); a='{"bluestone", M_PAVER},'; assert w.count(a)==1; w=w.replace(a,a+' {"flagstone", M_BLUESTONE},'); open(p,'w').write(w)
+p='shaders/glass.frag'; f=open(p).read()
+for a,b in ((".10 + .90 * pow",".14 + .86 * pow"),("vec3(.60, .95, 1.)","vec3(.55, 1.02, 1.)"),("hc = skyE(n) * .5 *","hc = skyE(n) * .36 *"),("win * .8)","win * .55)")):
+    assert f.count(a)==1,a; f=f.replace(a,b)
+open(p,'w').write(f)

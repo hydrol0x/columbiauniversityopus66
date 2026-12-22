@@ -1,0 +1,3 @@
+#include "world.h"
+int main(int c, char** v) { World w; if (!loadWorld(w)) return 1; double t = nowSeconds(); PaveMap m; pavingMap(w, m); fprintf(stderr, "map %.2fs %dx%d\n", nowSeconds() - t, m.W, m.H); FILE* f = fopen(v[1], "wb"); fwrite(&m.x0, 4, 3, f); fwrite(&m.W, 4, 2, f); fwrite(m.t.data(), 2, m.t.size(), f); fclose(f);
+  f = fopen(v[2], "wb"); for (const char* n : {"brick", "deckbrick", "tanpaver", "bluestone", "pupinpav"}) { auto it = w.ground.find(n); int k = it == w.ground.end() ? 0 : int(it->second.size()); fwrite(&k, 4, 1, f); if (k) fwrite(it->second.data(), 36, k, f); } fclose(f); for (auto& g : w.ground) fprintf(stderr, "%s %zu; ", g.first.c_str(), g.second.size()); }

@@ -1,0 +1,229 @@
+{"search":{
+    "field": null, 
+    "hits": 4, 
+    "sort_order": null, 
+    "do_facets": true, 
+    "focus_item": null, 
+    "query": "broadway w. 115th manhattan", 
+    "type": "search", 
+    "sort_by": null
+},
+"focus":null,
+"views":{
+    "current": "list", 
+    "grid": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&st=grid", 
+    "list": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100", 
+    "gallery": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&st=gallery", 
+    "slideshow": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&st=slideshow"
+},
+"facets":[
+    {
+        "type": "displayed", 
+        "filters": [
+            {
+                "count": 4, 
+                "on": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&fa=displayed%3Aanywhere&c=100&sp=1&fo=json", 
+                "selected": false, 
+                "off": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&sp=1&fo=json", 
+                "title": "Larger image available anywhere"
+            }, 
+            {
+                "count": 0, 
+                "on": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&fa=displayed%3Alc_only&c=100&sp=1&fo=json", 
+                "selected": false, 
+                "off": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&sp=1&fo=json", 
+                "title": "Larger image available only at the Library of Congress"
+            }, 
+            {
+                "count": 0, 
+                "on": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&fa=displayed%3Anot_digitized&c=100&sp=1&fo=json", 
+                "selected": false, 
+                "off": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&sp=1&fo=json", 
+                "title": "Not Digitized"
+            }, 
+            {
+                "count": 0, 
+                "on": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&fa=displayed%3Asurveys_only&c=100&sp=1&fo=json", 
+                "selected": false, 
+                "off": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&sp=1&fo=json", 
+                "title": "Surveys only"
+            }
+        ], 
+        "title": "displayed"
+    }
+],
+"links":{
+    "json": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&fo=json", 
+    "html": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100", 
+    "rss": "https://www.loc.gov/pictures/search/?q=broadway+w.+115th+manhattan&c=100&fo=rss"
+},
+"suggestions":{
+    "possible": []
+},
+"pages":{
+    "current": 1, 
+    "next": null, 
+    "perpage": 100, 
+    "last": null, 
+    "page_list": [
+        {
+            "url": null, 
+            "number": 1
+        }
+    ], 
+    "previous": null, 
+    "total": 1, 
+    "results": "1 - 4", 
+    "first": null
+},
+"collection":null,
+"results":[
+    {
+        "source_created": "2024-06-28T00:00:00Z", 
+        "index": 1, 
+        "medium": "1 photograph : digital, tiff file, color.", 
+        "reproduction_number": "LC-DIG-vrg-21297 (original digital file)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2024706189/", 
+            "resource": "https://www.loc.gov/pictures/item/2024706189/resource/"
+        }, 
+        "title": "Protesters, police and Palestinian flags. Protest against the war in Gaza. Columbia University, Broadway and W. 115th St., Manhattan", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21297r.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21297_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21297_150px.jpg"
+        }, 
+        "created": "2024-08-13T06:14:16Z", 
+        "modified": "2024-08-13T06:14:17Z", 
+        "collection": [
+            "diof", 
+            "pp", 
+            "vrg"
+        ], 
+        "creator": "Vergara, Camilo J.", 
+        "call_number": "LC-DIG-vrg- 21297 (ONLINE)", 
+        "medium_brief": "1 photograph :", 
+        "source_modified": "2024-08-06T09:38:46Z", 
+        "pk": "2024706189", 
+        "created_published_date": "April 20, 2024.", 
+        "subjects": [
+            "United States--New York (State)--New York--Manhattan.", 
+            "Columbia", 
+            "Police", 
+            "Gaza", 
+            "Digital photographs--2020-2030."
+        ]
+    }, 
+    {
+        "source_created": "2024-06-28T00:00:00Z", 
+        "index": 2, 
+        "medium": "1 photograph : digital, tiff file, color.", 
+        "reproduction_number": "LC-DIG-vrg-21298 (original digital file)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2024706190/", 
+            "resource": "https://www.loc.gov/pictures/item/2024706190/resource/"
+        }, 
+        "title": "Protesters, police and Palestinian flags. Protest against the war in Gaza. Columbia University, Broadway and W. 115th St., Manhattan", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21298r.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21298_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21298_150px.jpg"
+        }, 
+        "created": "2024-08-13T06:11:51Z", 
+        "modified": "2024-08-13T06:11:52Z", 
+        "collection": [
+            "diof", 
+            "pp", 
+            "vrg"
+        ], 
+        "creator": "Vergara, Camilo J.", 
+        "call_number": "LC-DIG-vrg- 21298 (ONLINE)", 
+        "medium_brief": "1 photograph :", 
+        "source_modified": "2024-08-06T09:38:46Z", 
+        "pk": "2024706190", 
+        "created_published_date": "April 20, 2024.", 
+        "subjects": [
+            "United States--New York (State)--New York--Manhattan.", 
+            "Columbia", 
+            "Police", 
+            "Gaza", 
+            "Digital photographs--2020-2030."
+        ]
+    }, 
+    {
+        "source_created": "2024-06-28T00:00:00Z", 
+        "index": 3, 
+        "medium": "1 photograph : digital, tiff file, color.", 
+        "reproduction_number": "LC-DIG-vrg-21299 (original digital file)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2024706191/", 
+            "resource": "https://www.loc.gov/pictures/item/2024706191/resource/"
+        }, 
+        "title": "Students waving Palestinian flags. Protesting against the war in Gaza. Columbia University, Broadway and W. 115th St., Manhattan", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21299r.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21299_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/vrg/21200/21299_150px.jpg"
+        }, 
+        "created": "2024-08-13T06:06:48Z", 
+        "modified": "2024-08-13T06:06:48Z", 
+        "collection": [
+            "diof", 
+            "pp", 
+            "vrg"
+        ], 
+        "creator": "Vergara, Camilo J.", 
+        "call_number": "LC-DIG-vrg- 21299 (ONLINE)", 
+        "medium_brief": "1 photograph :", 
+        "source_modified": "2024-08-06T09:38:46Z", 
+        "pk": "2024706191", 
+        "created_published_date": "April 20, 2024.", 
+        "subjects": [
+            "United States--New York (State)--New York--Manhattan.", 
+            "Columbia", 
+            "Police", 
+            "Gaza", 
+            "Digital photographs--2020-2030."
+        ]
+    }, 
+    {
+        "source_created": "2024-06-28T00:00:00Z", 
+        "index": 4, 
+        "medium": "1 photograph : digital, tiff file, color.", 
+        "reproduction_number": "LC-DIG-vrg-21300 (original digital file)", 
+        "links": {
+            "item": "https://www.loc.gov/pictures/item/2024706192/", 
+            "resource": "https://www.loc.gov/pictures/item/2024706192/resource/"
+        }, 
+        "title": "Protesters, police and Palestinian flags. Protest against the war in Gaza. Columbia University, Broadway and W. 115th St., Manhattan", 
+        "image": {
+            "alt": "digitized item thumbnail", 
+            "full": "https://tile.loc.gov/storage-services/service/pnp/vrg/21300/21300r.jpg", 
+            "square": "https://tile.loc.gov/storage-services/service/pnp/vrg/21300/21300_75x75px.jpg", 
+            "thumb": "https://tile.loc.gov/storage-services/service/pnp/vrg/21300/21300_150px.jpg"
+        }, 
+        "created": "2024-08-13T05:44:56Z", 
+        "modified": "2024-08-13T05:44:57Z", 
+        "collection": [
+            "diof", 
+            "pp", 
+            "vrg"
+        ], 
+        "creator": "Vergara, Camilo J.", 
+        "call_number": "LC-DIG-vrg- 21300 (ONLINE)", 
+        "medium_brief": "1 photograph :", 
+        "source_modified": "2024-08-06T09:38:46Z", 
+        "pk": "2024706192", 
+        "created_published_date": "April 20, 2024.", 
+        "subjects": [
+            "United States--New York (State)--New York--Manhattan.", 
+            "Columbia", 
+            "Police", 
+            "Gaza", 
+            "Digital photographs--2020-2030."
+        ]
+    }
+]}

@@ -1,0 +1,8 @@
+Blender 4.0.2
+low_door
+turned 0 of 255 faces
+turned 0 of 215 faces
+turned 0 of 119 faces
+MODEL low_door: [518, 430, 238] tris, radius 6.65, 10 KB
+
+Blender quit

@@ -1,0 +1,18 @@
+streets against 273306 square metres of lidar: before median -0.026, mean size 0.399, rms 0.713, over 25 cm 47.9%; after median -0.002, mean size 0.066, rms 0.275, over 25 cm 3.3% 3.5
+buildings 31.5 13108 post-survey 4005
+overlay 85.3
+jobs 7634 96.2
+draped 223.3
+road:85207 sidewalk:66740 curb:50308 brick:7149 hex:466 granite:418 limestone:1965 pinkgranite:335 lawn:2705 ivy:1720 mulch:228 gravel:110 concrete:1201 pupinpav:0 bluestone:62 parkgrass:21913 parkpath:9946 water:0 yard:145897 median:7429 crosswalk:0 paint:15674 courtbrick:352 palestone:622 panel:2019 plaza:363 flagstone:114 deckbrick:1156 curbfaces 37319
+trees 175 4319
+riverpark.bin 3421 KB
+buildings.bin 8837 KB
+ground.bin 16076 KB
+riverside.json 298 KB
+features.json 298 KB
+riverside_z.bin 468 KB
+terrain.bin 548 KB
+
+real	3m59.227s
+user	2m12.628s
+sys	0m2.274s

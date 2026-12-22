@@ -1,0 +1,26 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 181 buildings, 525k triangles
+prop not available: tempietto
+streets: 2159 parked cars, 378 lamps, 43 junctions
+planting: 165 mulch rings
+broadway: 25108 static triangles
+south-west quad: 12k static triangles
+median: 77 shrubs
+broadway: 371 shrubs in the median
+trees: 4477 placed, 53k triangles per detailed tree, 0.6s
+winter: 139 lengths of film round the hedges
+hedges: 2344 lengths
+shrubs: 495 asked for by species
+world built in 2.3s
+static 3304806 tris, 5206878 verts, 1402 chunks; 1299 prototypes, 474156 instances, 1405 lights
+occluder: 28 ha of solid building
+occluder 0.19s
+mirror map 0.10s
+gpu setup 4.3s (materials 2.3s)
+court_overcast: 0.1s, 287425 static + 896553 instanced tris, 181 draws
+uris_overcast: 0.1s, 706157 static + 1595909 instanced tris, 281 draws
+court_summer: 0.1s, 287425 static + 930291 instanced tris, 177 draws
+uris_clear: 0.1s, 706157 static + 1750061 instanced tris, 263 draws
+hedge_overcast: 0.1s, 497500 static + 2746862 instanced tris, 273 draws
+revson_summer: 0.1s, 647961 static + 1510840 instanced tris, 241 draws
+butler_clear: 0.1s, 1261689 static + 2823147 instanced tris, 458 draws

@@ -1,0 +1,13 @@
+Blender 4.0.2
+low_column
+turned 132 of 10215 faces
+turned 4 of 1867 faces
+turned 36 of 390 faces
+MODEL low_column: [20398, 3714, 784] tris, radius 10.82, 256 KB
+low_door
+turned 0 of 255 faces
+turned 0 of 215 faces
+turned 0 of 119 faces
+MODEL low_door: [518, 430, 238] tris, radius 6.65, 10 KB
+
+Blender quit

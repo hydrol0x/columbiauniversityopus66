@@ -1,0 +1,41 @@
+exec(open('/tmp/claude-0/s/948675706019/scratchpad/masonry/earl/patch1.py').read().split("sub('#include")[0])
+# letters of the frieze wider, room cooler
+sub('''void pieces(World& w) {
+''','''void pieces(World& w) {
+    { static bool wide = false; int id = w.proto("earl_name"); if (id >= 0 && !wide) { wide = true; for (auto& l : w.protos[id].lod) for (auto& v : l.v) v.p.x *= 1.24f; } }      // the letters stand 2.2 m wide in the photograph of 1903
+    proto(w, "earl_ac", {40, 120, 500}, .7f, true, [&](MeshBuilder& m, int l) { const float a = .33f, h = .215f, f = -.42f; m.box({-a, f, -h}, {a, .10f, h}, M_PLASTIC); m.tint = {}; if (l > 1) return; m.box({-a + .05f, f - .006f, -h + .05f}, {a - .05f, f + .01f, h - .05f}, M_RUBBER, 8); if (l == 0) for (int k = 0; k < 9; k++) { float z = -h + .075f + k * .036f; m.box({-a + .055f, f - .012f, z}, {a - .055f, f, z + .012f}, M_SASH, 8); } for (float s : {-1.f, 1.f}) m.cyl({s * (a - .06f), f + .06f, -h}, {s * (a - .06f), -.02f, -h - .30f}, .010f, .010f, 5, M_SASH, false); });
+''')
+# dome: panels
+i=s.index('    k.at(RIB); for (int j = 0; j < 40; j++)'); j=s.index('\n',i)
+s=s[:i]+'''    // the covering of today: four broad and four narrow panels with raised borders, plain bands between them (azimuths from the drone film, 288 s and 300 s)
+    { std::vector<float> L0{0}; for (size_t q = 1; q < pt.size(); q++) L0.push_back(L0.back() + length(pt[q] - pt[q - 1])); auto at = [&](float t, float az, float off) { size_t q = 0; while (q + 2 < pt.size() && L0[q + 1] < t) q++; float f = (t - L0[q]) / (L0[q + 1] - L0[q]); vec2 p = pt[q] + (pt[q + 1] - pt[q]) * f, e = normalize(pt[q + 1] - pt[q]), n{e.y, -e.x}; p = p + n * off; return vec3{p.x * std::cos(az), p.x * std::sin(az), p.y}; }; auto rad = [&](float t) { vec3 p = at(t, 0, 0); return p.x; };
+      for (int j = 0; j < 8; j++) { const bool wide = j % 2 == 0; const float c = j * PI / 4, t0 = .12f, t1 = wide ? 3.72f : 4.18f, a0 = (wide ? 28.5f : 6.3f) * PI / 180, a1 = (wide ? 22.5f : 6.3f) * PI / 180; const int nu = wide ? 14 : 4, nv = 12; auto A = [&](float t) { return mixf(a0, a1, (t - t0) / (t1 - t0)); };
+        auto G = [&](float u, float v, float in, float off) { float t = mixf(t0 + in, t1 - in, v), h = A(t) - in / rad(t); return at(t, c + (2 * u - 1) * h, off); }; auto ring = [&](float i0, float o0, float i1, float o1) { for (int q = 0; q < nu; q++) { float u = float(q) / nu, w = float(q + 1) / nu; b.quad(G(u, 0, i0, o0), G(w, 0, i0, o0), G(w, 0, i1, o1), G(u, 0, i1, o1), PC); b.quad(G(u, 1, i1, o1), G(w, 1, i1, o1), G(w, 1, i0, o0), G(u, 1, i0, o0), PC); } for (int q = 0; q < nv; q++) { float u = float(q) / nv, w = float(q + 1) / nv; b.quad(G(0, u, i0, o0), G(0, u, i1, o1), G(0, w, i1, o1), G(0, w, i0, o0), PC); b.quad(G(1, u, i1, o1), G(1, u, i0, o0), G(1, w, i0, o0), G(1, w, i1, o1), PC); } };
+        k.at(RIB); ring(0, -.01f, .02f, .05f); ring(.02f, .05f, .13f, .05f); ring(.13f, .05f, .16f, .012f); k.at(DOME); for (int q = 0; q < nu; q++) for (int r = 0; r < nv; r++) { float u = float(q) / nu, w = float(q + 1) / nu, y = float(r) / nv, z = float(r + 1) / nv; b.quad(G(u, y, .16f, .012f), G(w, y, .16f, .012f), G(w, z, .16f, .012f), G(u, z, .16f, .012f), PC); } } }'''+s[j:]
+# blocks under the drum pilasters
+sub("k.at(ST); const float hc = ha + .006f;","k.at(ST); { const float hf = ha + .010f, r1 = R1 + .04f; b.lathe({{r1, 66.55f}, {r1, 66.76f}, {R1 - .01f, 66.78f}}, 2, {0, 0, 0}, L, a - hf, a + hf); for (float s : {-1.f, 1.f}) { float c = std::cos(a + s * hf), t = std::sin(a + s * hf); vec3 p{(R0 - .02f) * c, (R0 - .02f) * t, 66.55f}, q{r1 * c, r1 * t, 66.55f}, u{0, 0, .21f}; if (s < 0) b.quad(p, q, q + u, p + u, L); else b.quad(q, p, p + u, q + u, L); } } const float hc = ha + .006f;")
+# porch
+i=s.index('    // doorcase filling the middle bay'); j=s.index('    light(w, fp(f, 0, -.9f, 57.8f), WARM, 900, 9);',i)
+s=s[:i]+'''    // doorcase filling the middle bay: jambs and lintel, a cornice with shell and scrolls, the dedication in four lines
+    const float DH = .94f, zd = 53.38f; auto st = [&](float x0, float x1, float y0, float z0, float z1) { bx({x0, y0, z0}, {x1, .3f, z1}, L, ST, 8, 2.5f, Z_FL); }; for (float s : {-1.f, 1.f}) { st(s > 0 ? DH : -1.40f, s > 0 ? 1.40f : -DH, -.05f, Z_FL, zd); st(s > 0 ? DH + .30f : -1.40f, s > 0 ? 1.40f : -DH - .30f, -.075f, Z_FL, zd + .24f); } st(-1.40f, 1.40f, -.05f, zd, 53.80f); st(-1.40f, 1.40f, -.075f, zd + .24f, 53.80f); st(-1.40f, 1.40f, -.03f, 53.86f, 55.01f);
+    k.in(f, ST); b.sweep({{-1.33f, .1f}, {-1.33f, -.05f}, {1.33f, -.05f}, {1.33f, .1f}}, false, {{0, 53.58f}, {.03f, 53.60f}, {.05f, 53.68f}, {.13f, 53.71f}, {.14f, 53.80f}, {.18f, 53.86f}, {.19f, 53.90f}, {0, 53.94f}}, 0, L); b.tint = {};
+    k.put(f, "earl_crest", 0, -.08f, 53.93f, 0, 0, ST, .85f); k.put(f, "earl_text", 0, -.034f, 54.66f, 0, 0, {196, 188, 172}); k.put(f, "earl_name", 0, -out - .024f, 59.715f, 0, 0, {150, 138, 118});
+    // the name stands on a plain slab, its ends dovetailed by a few cut lines
+    { k.in(f, FRZ); const float px = -out - .022f, a = 1.32f, z0 = 59.44f, z1 = 60.02f; b.box({-a, px, z0}, {a, -out + .02f, z1}, L, 8); b.tint = {120, 104, 84}; for (float s : {-1.f, 1.f}) for (int e = 0; e < 2; e++) { vec3 p{s * a, -out - .003f, e ? z1 - .13f : z0 + .13f}, q{s * (a + .13f), -out - .003f, e ? z1 : z0}, u{0, 0, .012f}; if (s > 0) b.quad(p, q, q + u, p + u, L); else b.quad(q, p, p + u, q + u, L); } b.tint = {}; }
+    // paired black doors, dark glass with brass bars, a pale blind behind the light above them
+    { const Tint BL{44, 44, 48}, BR{214, 186, 120}; const float y0 = .16f, hw = DH, zt = 51.72f, z2 = zd; auto d = [&](float x0, float x1, float ya, float yb, float z0, float z1, Tint t, Mat m = M_PAINT) { bx({x0, ya, z0}, {x1, yb, z1}, m, t); };
+      for (float s : {-1.f, 1.f}) d(s > 0 ? hw - .07f : -hw, s > 0 ? hw : -hw + .07f, y0 - .05f, .3f, Z_FL, z2, BL); d(-hw, hw, y0 - .05f, .3f, zt, zt + .16f, BL); d(-hw, hw, y0 - .07f, .3f, zt + .16f, zt + .20f, BL); d(-hw, hw, y0 - .05f, .3f, z2 - .12f, z2, BL);
+      k.in(f); b.quad({-hw, y0 + .05f, zt + .1f}, {hw, y0 + .05f, zt + .1f}, {hw, y0 + .05f, z2}, {-hw, y0 + .05f, z2}, M_GLASS); d(-hw + .09f, hw - .09f, y0 + .035f, y0 + .045f, zt + .26f, zt + .92f, {190, 220, 216});
+      for (float s : {-1.f, 1.f}) { float a = s > 0 ? .006f : -hw + .07f, c = s > 0 ? hw - .07f : -.006f; d(a, a + .10f, y0, y0 + .05f, Z_FL + .02f, zt, BL); d(c - .10f, c, y0, y0 + .05f, Z_FL + .02f, zt, BL); d(a, c, y0, y0 + .05f, Z_FL + .02f, Z_FL + .27f, BL); d(a, c, y0, y0 + .05f, zt - .11f, zt, BL); d(a + .02f, c - .02f, y0 - .055f, y0 - .03f, Z_FL + .98f, Z_FL + 1.025f, BR, M_BRONZE); for (float x : {a + .06f, c - .06f}) d(x - .015f, x + .015f, y0 - .035f, y0 + .01f, Z_FL + .97f, Z_FL + 1.035f, BR, M_BRONZE); float x = s * .055f; d(x - .025f, x + .025f, y0 - .012f, y0 + .01f, Z_FL + .82f, Z_FL + 1.42f, BR, M_BRONZE); }
+      k.in(f); b.quad({-hw + .05f, y0 + .03f, Z_FL}, {hw - .05f, y0 + .03f, Z_FL}, {hw - .05f, y0 + .03f, zt + .02f}, {-hw + .05f, y0 + .03f, zt + .02f}, M_GLASS); b.tint = {}; }
+'''+s[j:]
+sub('light(w, fp(f, 0, -.9f, 57.8f), WARM, 900, 9);','light(w, fp(f, 0, -.9f, 57.8f), WARM, 260, 8);')
+sub(' const Tint GS{236, 230, 220};','')
+sub('{x0 + run, cy + Yi, z}, L, GS, 1 | 4 | 8 | 16, .5f, 0); }','{x0 + run, cy + Yi, z}, M_STEP, GS, 1 | 4 | 8 | 16, .5f, 0); }')
+sub('{xt, cy + Yi, Z_FL}, {xt, cy - Yi, Z_FL}, L); b.tint = {};','{xt, cy + Yi, Z_FL}, {xt, cy - Yi, Z_FL}, M_STEP); b.tint = {};')
+# granite cheeks
+s=s.replace("Z_FL - .16f}, L, STB, 1 | 16 | 32, 1.1f, 48.40f)","Z_FL - .16f}, M_GRANITE, CH, 1 | 16 | 32, 1.1f, 48.40f)").replace("Z_FL}, L, GS, 1 | 2);","Z_FL}, M_GRANITE, CH, 1 | 2);").replace("zs[j] - .17f}, L, STB, 1 | 16 | 32, 1.05f, zs[j] - .17f)","zs[j] - .17f}, M_GRANITE, CH, 1 | 16 | 32, 1.05f, zs[j] - .17f)").replace("zs[j]}, L, GS, j ? 1 : 1)","zs[j]}, M_GRANITE, CH, 1)").replace("Z_FL + .15f}, L, GS, 16)","Z_FL + .15f}, M_GRANITE, CH, 16)")
+sub('    const float Yo = 5.35f,','    const Tint CH{244, 238, 226}; const float Yo = 5.35f,')
+# low acroteria
+s=s.replace('float H = PY + .58f; k.put(g, "earl_acro", 0, -.36f, Z_EV + H * SL + .03f);','float H = PY + .58f; k.put(g, "earl_acro", 0, -.30f, Z_EV + H * SL + .03f, 0, 0, COR);').replace('PI / 2 + s * .5f, 0, 0, ST, .92f)','PI / 2 + s * .5f, 0, 0, COR, .72f)')
+open(p,'w').write(s)

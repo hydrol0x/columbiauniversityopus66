@@ -1,0 +1,3 @@
+door overcast 95.0 50.4 47.9 -2 24 62
+east overcast 140 24 49 150 4 45
+se overcast 130 -4 49 114 -2 40

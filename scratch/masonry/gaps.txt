@@ -1,0 +1,60 @@
+1057045  open to the ground 2.6 m2, more than 4 m below the survey 0 m2  
+1057044  open to the ground 2.6 m2, more than 4 m below the survey 0 m2  
+1057042  open to the ground 2.6 m2, more than 4 m below the survey 0 m2  
+1057025  open to the ground 2.6 m2, more than 4 m below the survey 0 m2  
+1059648  open to the ground 2.6 m2, more than 4 m below the survey 0 m2  
+1084469  open to the ground 2.5 m2, more than 4 m below the survey 2 m2  Chandler Hall
+1059833  open to the ground 2.3 m2, more than 4 m below the survey 0 m2  
+1057381  open to the ground 2.2 m2, more than 4 m below the survey 0 m2  
+1059510  open to the ground 2.1 m2, more than 4 m below the survey 0 m2  
+1059506  open to the ground 2.1 m2, more than 4 m below the survey 0 m2  Butler Hall
+1057018  open to the ground 2.1 m2, more than 4 m below the survey 0 m2  Broadway Residence Hall
+1056054  open to the ground 2.0 m2, more than 4 m below the survey 0 m2  
+1089760  open to the ground 2.0 m2, more than 4 m below the survey 0 m2  
+0  open to the ground 1.8 m2, more than 4 m below the survey 0 m2  
+1000000  open to the ground 1.8 m2, more than 4 m below the survey 1 m2  
+1057048  open to the ground 1.6 m2, more than 4 m below the survey 0 m2  
+1057387  open to the ground 1.5 m2, more than 4 m below the survey 0 m2  
+1081791  open to the ground 1.4 m2, more than 4 m below the survey 0 m2  
+1059514  open to the ground 1.4 m2, more than 4 m below the survey 0 m2  The Poinciana
+1057378  open to the ground 1.4 m2, more than 4 m below the survey 0 m2  
+1084471  open to the ground 1.3 m2, more than 4 m below the survey 11 m2  Buell Hall
+1057039  open to the ground 1.2 m2, more than 4 m below the survey 0 m2  
+1056036  open to the ground 1.2 m2, more than 4 m below the survey 0 m2  
+1084466  open to the ground 1.1 m2, more than 4 m below the survey 1 m2  Earl Hall
+1057006  open to the ground 1.1 m2, more than 4 m below the survey 0 m2  
+1084459  open to the ground 1.1 m2, more than 4 m below the survey 0 m2  Fayerweather Hall
+1059520  open to the ground 1.1 m2, more than 4 m below the survey 0 m2  
+1059515  open to the ground 1.1 m2, more thgaps: 10092 lids written
+an 4 m below the survey 0 m2  
+1057046  open to the ground 1.1 m2, more than 4 m below the survey 0 m2  
+1084465  open to the ground 1.0 m2, more than 4 m below the survey 213 m2  Lewisohn Hall
+1082163  open to the ground 1.0 m2, more than 4 m below the survey 0 m2  Furnald Hall
+1059654  open to the ground 1.0 m2, more than 4 m below the survey 0 m2  
+1056999  open to the ground 1.0 m2, more than 4 m below the survey 0 m2  FDNY Engine 47
+1056996  open to the ground 1.0 m2, more than 4 m below the survey 0 m2  San Marino
+1059828  open to the ground 0.9 m2, more than 4 m below the survey 0 m2  
+1059816  open to the ground 0.9 m2, more than 4 m below the survey 0 m2  Milbank Hall
+1057379  open to the ground 0.9 m2, more than 4 m below the survey 0 m2  Regnor Court
+1056998  open to the ground 0.9 m2, more than 4 m below the survey 0 m2  Amsterdam Nursing Home
+1059830  open to the ground 0.8 m2, more than 4 m below the survey 0 m2  Oxford Hall
+1059649  open to the ground 0.8 m2, more than 4 m below the survey 0 m2  
+1057032  open to the ground 0.8 m2, more than 4 m below the survey 0 m2  
+1084470  open to the ground 0.8 m2, more than 4 m below the survey 0 m2  
+1057043  open to the ground 0.7 m2, more than 4 m below the survey 0 m2  
+1087387  open to the ground 0.7 m2, more than 4 m below the survey 0 m2  Robert K Kraft Center for Jewish Student Life
+1083610  open to the ground 0.7 m2, more than 4 m below the survey 0 m2  Faculty House
+1083643  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  Grace Dodge
+1059521  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  Plimpton Hall
+1057380  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  
+1056997  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  
+1079205  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  Altschul Hall
+1059513  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  
+1056989  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  Armstrong Hall
+1059818  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  
+1059508  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  
+1059507  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  
+1057031  open to the ground 0.6 m2, more than 4 m below the survey 0 m2  
+1084467  open to the ground 0.5 m2, more than 4 m below the survey 275 m2  Mathematics
+1057350  open to the ground 0.5 m2, more than 4 m below the survey 0 m2  Forest Chambers
+1057391  open to the ground 0.0 m2, more than 4 m below the survey 137 m2  General Grant National Memorial

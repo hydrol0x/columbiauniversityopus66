@@ -1,0 +1,3 @@
+#!/bin/bash
+# go.sh PRESET W frames...
+cd /tmp/claude-0/s/948675706019/scratchpad/sky; ./mk.sh 2>&1 | grep -E "error" -A3 | head -20; nice -n 4 ./tool $1 $2 $1.pak; p=$1; shift 2; [ "$p" = overcast ] && python3 ov.py overcast.pak ov.jpg $*

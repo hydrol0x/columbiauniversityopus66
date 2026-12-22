@@ -1,0 +1,66 @@
+with
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+static 3873470 tris, 6306730 verts, 1402 chunks; 1732 prototypes, 1460073 instances, 1643 lights
+shadows 0.97  grass 1.62  gbuffer 12.20  ao 1.99  ssr 0.37  light 2.24  glass 0.23  taa 3.18  bloom+post 0.77  ms
+shadows 1.67  grass 1.03  gbuffer 9.71  ao 2.18  ssr 1.56  light 3.26  glass 1.86  taa 2.28  bloom+post 1.44  ms
+shadows 0.02  grass 0.27  gbuffer 4.44  ao 0.51  ssr 0.08  light 0.48  glass 0.05  taa 0.07  bloom+post 0.42  ms
+shadows 0.02  grass 1.49  gbuffer 3.79  ao 0.61  ssr 0.08  light 0.43  glass 0.06  taa 0.08  bloom+post 0.40  ms
+shadows 0.02  grass 0.55  gbuffer 3.86  ao 0.61  ssr 0.07  light 0.43  glass 0.05  taa 0.08  bloom+post 0.40  ms
+shadows 0.02  grass 0.54  gbuffer 3.83  ao 0.61  ssr 0.07  light 0.43  glass 0.05  taa 0.08  bloom+post 0.40  ms
+shadows 0.02  grass 1.42  gbuffer 3.67  ao 0.73  ssr 0.07  light 0.40  glass 0.05  taa 0.07  bloom+post 0.45  ms
+shadows 0.02  grass 0.67  gbuffer 3.60  ao 0.76  ssr 0.07  light 0.40  glass 0.04  taa 0.07  bloom+post 0.41  ms
+shadows 0.02  grass 0.35  gbuffer 3.61  ao 0.75  ssr 0.06  light 0.40  glass 0.05  taa 0.07  bloom+post 0.43  ms
+shadows 0.02  grass 3.10  gbuffer 2.95  ao 0.75  ssr 0.07  light 0.47  glass 0.06  taa 0.07  bloom+post 0.37  ms
+shadows 0.02  grass 0.17  gbuffer 2.90  ao 0.77  ssr 0.07  light 0.47  glass 0.06  taa 0.07  bloom+post 0.42  ms
+shadows 0.02  grass 0.22  gbuffer 3.32  ao 0.78  ssr 0.08  light 0.50  glass 0.07  taa 0.08  bloom+post 0.54  ms
+shadows 0.02  grass 1.38  gbuffer 5.21  ao 0.51  ssr 0.08  light 0.55  glass 0.04  taa 0.07  bloom+post 0.40  ms
+shadows 0.02  grass 0.41  gbuffer 6.38  ao 0.51  ssr 0.08  light 0.53  glass 0.04  taa 0.07  bloom+post 0.36  ms
+shadows 0.02  grass 0.41  gbuffer 3.92  ao 0.51  ssr 0.08  light 0.53  glass 0.04  taa 0.07  bloom+post 0.39  ms
+shadows 0.02  grass 1.14  gbuffer 4.99  ao 0.53  ssr 0.11  light 0.65  glass 0.04  taa 0.07  bloom+post 0.35  ms
+shadows 0.02  grass 0.26  gbuffer 5.82  ao 0.54  ssr 0.11  light 0.64  glass 0.04  taa 0.07  bloom+post 0.35  ms
+shadows 0.02  grass 0.24  gbuffer 7.39  ao 0.54  ssr 0.11  light 0.64  glass 0.04  taa 0.07  bloom+post 0.35  ms
+no edges
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+static 3873470 tris, 6306730 verts, 1402 chunks; 1732 prototypes, 1460073 instances, 1643 lights
+shadows 0.38  grass 1.93  gbuffer 6.66  ao 1.00  ssr 0.51  light 1.03  glass 0.47  taa 0.42  bloom+post 0.88  ms
+shadows 0.02  grass 0.30  gbuffer 4.88  ao 0.52  ssr 0.08  light 0.49  glass 0.06  taa 0.08  bloom+post 0.52  ms
+shadows 0.33  grass 0.50  gbuffer 5.30  ao 0.79  ssr 0.44  light 0.85  glass 0.34  taa 0.43  bloom+post 0.78  ms
+shadows 0.02  grass 1.64  gbuffer 3.66  ao 0.59  ssr 0.07  light 0.43  glass 0.05  taa 0.08  bloom+post 0.45  ms
+shadows 0.13  grass 0.65  gbuffer 3.78  ao 0.61  ssr 0.28  light 0.61  glass 0.19  taa 0.29  bloom+post 0.58  ms
+shadows 0.63  grass 1.19  gbuffer 5.53  ao 1.05  ssr 0.74  light 0.98  glass 0.50  taa 0.76  bloom+post 0.89  ms
+shadows 0.02  grass 1.46  gbuffer 3.58  ao 0.72  ssr 0.06  light 0.40  glass 0.04  taa 0.07  bloom+post 0.46  ms
+shadows 0.34  grass 0.94  gbuffer 4.14  ao 0.89  ssr 0.38  light 0.71  glass 0.37  taa 0.36  bloom+post 0.76  ms
+shadows 0.32  grass 0.65  gbuffer 3.90  ao 0.91  ssr 0.21  light 0.57  glass 0.19  taa 0.24  bloom+post 0.62  ms
+shadows 0.03  grass 0.99  gbuffer 3.33  ao 0.73  ssr 0.06  light 0.47  glass 0.05  taa 0.07  bloom+post 0.45  ms
+shadows 0.02  grass 0.18  gbuffer 2.97  ao 0.75  ssr 0.20  light 0.51  glass 0.04  taa 0.06  bloom+post 0.39  ms
+shadows 0.02  grass 0.21  gbuffer 3.20  ao 0.76  ssr 0.06  light 0.47  glass 0.05  taa 0.07  bloom+post 0.49  ms
+shadows 0.33  grass 1.43  gbuffer 4.47  ao 0.66  ssr 0.23  light 0.70  glass 0.19  taa 0.22  bloom+post 0.55  ms
+shadows 0.04  grass 0.49  gbuffer 4.88  ao 0.70  ssr 0.25  light 0.72  glass 0.09  taa 0.10  bloom+post 0.51  ms
+shadows 0.02  grass 0.44  gbuffer 4.18  ao 0.52  ssr 0.08  light 0.54  glass 0.04  taa 0.07  bloom+post 0.43  ms
+shadows 0.65  grass 1.81  gbuffer 7.69  ao 1.32  ssr 0.85  light 1.28  glass 0.68  taa 0.71  bloom+post 0.98  ms
+shadows 0.02  grass 0.32  gbuffer 5.65  ao 0.56  ssr 0.12  light 0.67  glass 0.05  taa 0.08  bloom+post 0.48  ms
+shadows 0.02  grass 0.31  gbuffer 5.56  ao 0.56  ssr 0.12  light 0.66  glass 0.05  taa 0.08  bloom+post 0.45  ms
+no litter
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+static 3873470 tris, 6306730 verts, 1402 chunks; 1716 prototypes, 454601 instances, 1643 lights
+shadows 0.03  grass 1.27  gbuffer 7.48  ao 0.58  ssr 0.12  light 0.76  glass 0.17  taa 0.12  bloom+post 0.65  ms
+shadows 0.02  grass 0.30  gbuffer 4.28  ao 0.52  ssr 0.08  light 0.49  glass 0.06  taa 0.09  bloom+post 0.53  ms
+shadows 0.02  grass 0.28  gbuffer 3.97  ao 0.52  ssr 0.08  light 0.48  glass 0.05  taa 0.08  bloom+post 0.49  ms
+shadows 0.02  grass 2.12  gbuffer 4.46  ao 0.61  ssr 0.08  light 0.44  glass 0.06  taa 0.09  bloom+post 0.52  ms
+shadows 0.02  grass 0.58  gbuffer 3.59  ao 0.61  ssr 0.08  light 0.43  glass 0.05  taa 0.08  bloom+post 0.45  ms
+shadows 0.02  grass 0.56  gbuffer 3.30  ao 0.60  ssr 0.07  light 0.42  glass 0.05  taa 0.08  bloom+post 0.40  ms
+shadows 0.02  grass 1.48  gbuffer 3.57  ao 0.73  ssr 0.11  light 0.41  glass 0.05  taa 0.08  bloom+post 0.52  ms
+shadows 0.33  grass 0.40  gbuffer 3.49  ao 0.76  ssr 0.07  light 0.41  glass 0.05  taa 0.08  bloom+post 0.52  ms
+shadows 0.02  grass 0.39  gbuffer 3.44  ao 0.76  ssr 0.07  light 0.41  glass 0.05  taa 0.08  bloom+post 0.52  ms
+shadows 0.02  grass 1.26  gbuffer 2.92  ao 0.73  ssr 0.06  light 0.47  glass 0.05  taa 0.07  bloom+post 0.49  ms
+shadows 0.02  grass 0.21  gbuffer 2.81  ao 0.76  ssr 0.06  light 0.47  glass 0.05  taa 0.07  bloom+post 0.50  ms
+shadows 0.02  grass 0.18  gbuffer 2.59  ao 0.75  ssr 0.06  light 0.46  glass 0.04  taa 0.06  bloom+post 0.36  ms
+shadows 0.02  grass 1.54  gbuffer 4.31  ao 0.52  ssr 0.09  light 0.56  glass 0.05  taa 0.08  bloom+post 0.52  ms
+shadows 0.02  grass 0.46  gbuffer 3.89  ao 0.52  ssr 0.08  light 0.55  glass 0.05  taa 0.07  bloom+post 0.46  ms
+shadows 0.02  grass 0.48  gbuffer 4.83  ao 0.52  ssr 0.08  light 0.55  glass 0.04  taa 0.07  bloom+post 0.46  ms
+shadows 0.02  grass 1.02  gbuffer 4.57  ao 0.52  ssr 0.11  light 0.64  glass 0.04  taa 0.07  bloom+post 0.38  ms
+shadows 0.02  grass 0.23  gbuffer 4.40  ao 0.53  ssr 0.11  light 0.64  glass 0.04  taa 0.07  bloom+post 0.37  ms
+shadows 0.02  grass 0.24  gbuffer 4.43  ao 0.53  ssr 0.11  light 0.64  glass 0.03  taa 0.07  bloom+post 0.37  ms

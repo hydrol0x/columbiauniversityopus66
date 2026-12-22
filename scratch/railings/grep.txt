@@ -1,0 +1,231 @@
+src/area_apsecourt.cpp:60:    // cheek walls of the two flights and the pipe rails on them
+src/area_apsecourt.cpp:65:    // rail at the head of the areaway
+src/area_apsecourt.cpp:73:    // street front: low wall with the iron fence, the gate piers with their urns, and two leaves standing open
+src/area_apsecourt.cpp:74:    { const float px = 117.35f, yn = 3.45f, ys = -3.4f; auto run = [&](float y0, float y1) { b.tint = PINK; b.box({XE - .1f, y0, 40.6f}, {XE + .30f, y1, 43.05f}, G, 16); int n = std::m
+src/area_chapelcourt.cpp:140:      // cornice across the front, parapet with balustered openings, steps, stone cheeks and lamps
+src/area_chapelcourt_grounds.cpp:52:void rail(World& w, const std::vector<vec3>& p, float r = .022f) { MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = BLACK; m.tube(p, r, 6, M_IRON); m.tint = {}; }
+src/area_chapelcourt_grounds.cpp:53:void stairRail(World& w, vec3 top, vec3 foot) { vec3 u{0, 0, .92f}; vec3 d = top - foot; d.z = 0; d = normalize(d); rail(w, {foot, foot + u - vec3{0, 0, .08f}, foot + u + d *
+src/area_chapelcourt_grounds.cpp:54:void chain(World& w, vec3 a, vec3 b, float sag) { std::vector<vec3> t; for (int k = 0; k <= 10; k++) { float u = k / 10.f; vec3 p = mix(a, b, u); p.z -= sag * 4 * u * (1 - u)
+src/area_chapelcourt_grounds.cpp:56:    const float k = lawn ? .82f : 1.f, e = lawn ? .925f * k : .575f; vec3 last; for (size_t i = 0; i < p.size(); i++) { vec3 q{p[i].x, p[i].y, w.groundZ(p[i].x, p[i].y)}; w.p
+src/area_chapelcourt_grounds.cpp:65:void railFence(World& w, vec2 a, vec2 b, float z, float h = 1.07f) { vec2 d = b - a; float L = length(d); int n = std::max(1, int(L / 1.25f + .5f)); MeshBuilder& m = w.st; m.
+src/area_chapelcourt_grounds.cpp:95:        // rails on the short flights along Avery's wall
+src/area_chapelcourt_grounds.cpp:96:        for (float x : {73.1f, 78.0f}) stairRail(w, {x, Y(44.3f), ZC}, {x, Y(45.8f), ZL});
+src/area_chapelcourt_grounds.cpp:99:    for (float y : {37.3f, 39.75f, 42.25f}) stairRail(w, {91.7f, y, ZC}, {93.35f, y, ZL});
+src/area_chapelcourt_grounds.cpp:100:    skylight(w, 99.7f, 97.0f, 37.7f, 42.9f, ZL - .1f, 50.1f, false); railFence(w, {96.88f, 37.6f}, {96.88f, 43.0f}, ZL); railFence(w, {96.9f, 43.0f}, {99.6f, 43.0f}, ZL); ra
+src/area_chapelcourt_grounds.cpp:102:    // south edge: chained posts on the pale kerb, brick steps down to the chapel, iron arch on the axis
+src/area_chapelcourt_grounds.cpp:103:    const float Y0 = 19.72f; posts(w, {{78.4f, Y0}, {80.25f, Y0}, {82.1f, Y0}, {84.1f, Y0}}); posts(w, {{88.5f, Y0}, {90.3f, Y0}, {92.15f, Y0}, {94.0f, Y0}}); posts(w, {{73.
+src/area_chapelcourt_grounds.cpp:129:    // chained posts along the lawn's north and east edges
+src/area_chapelcourt_grounds.cpp:143:    // the one pole at the end of the rail (1216): post and emergency telephone come from area_posts.cpp, here the arm with its two cameras
+src/area_lowplaza.cpp:2:// verdigris rails and globe lamps, the piers with urns by College Walk, and the great clipped yews beside the steps. Wall line from the city's survey
+src/area_lowplaza.cpp:18:    int id = w.proto("baluster"); vec2 d = normalize(b - a), n{-d.y, d.x}; for (auto& g : gaps) { int c = std::max(2, int(g.w / .335f + .5f)); for (int k = 0; k < c && id >= 0; k++) { v
+src/area_lowplaza.cpp:28:// verdigris rail down a stair that climbs along x: flat bars with a lattice between them
+src/area_posts.cpp:31:    phone(w, 94.7f, -65.4f, 180, &BLACK);                                                        // 1216: at the end of Kent's area rail
+src/area_revson.cpp:63:    // pale stone bands: the grid lines read off the aerial, and the strips each side of the west railing
+src/area_revson.cpp:81:// ---- kerbs, railings, steps ----------------------------------------------------------------
+src/area_revson.cpp:89:// Revson's black steel railing: twin flat posts, a framed panel and a broad flat grey top rail 1.02 m above the paving
+src/area_revson.cpp:90:void rail(World& w, const std::vector<vec3>& p, float H = 1.02f, bool glassy = false) {
+src/area_revson.cpp:98:void handrail(World& w, const std::vector<vec3>& p, float H = .92f) { auto& m = w.st; m.frame({0, 0, 0}); m.tint = {}; for (size_t k = 0; k + 1 < p.size(); k++) { vec3 A = p[k], B = p[k +
+src/area_revson.cpp:129:    // the railings of the deck, its two stairs and the Casa Italiana area way
+src/area_revson.cpp:131:    rail(w, {V(97.8f, N, 45.9f), V(116.6f, N), V(145.2f, N), V(149.2f, N), V(149.2f, -14.45f), V(156.8f, -14.45f)}); rail(w, {V(153.85f, -14.3f), V(153.85f, -10.7f)}); rail(w, {V(97.8f, 
+src/area_revson.cpp:132:    bigStair(w, 98, 116.8f, -16.25f, -13.7f, 45.85f, D, 15, M_CONCRETE, {206, 200, 194}); stairFlight(w.st, 110.6f, -68.6f, 116.4f, -65.7f, 'E', 45.75f, 45.75f, D, D, M_GRANITE, .17f); s
+src/area_revson.cpp:137:    // picnic tables: along the west railing, the north-west corner and the south railing
+src/area_revson.cpp:189:    { const float cy = -64.6f, z1 = D + .6f; const Tint ST{186, 180, 172}; m.tint = ST; for (int k = 0; k < 4; k++) { float x = 152.6f + k * .42f, z = D + (k + 1) * .15f; m.box({x, cy - 
+src/area_riverside.cpp:2:// wooded bank, the lower promenade on the rail tunnel with the 116th Street arcade, the courts, the parkway, Cherry Walk and the river's edge.
+src/area_riverside.cpp:52:struct Tread { float d0, d1, z0, z1; }; struct Stair { std::vector<vec2> p; float w, L; bool rail; std::vector<Tread> t; };
+src/area_riverside.cpp:58:    stairs.clear(); auto& out = w.ground["rp_step"]; auto& A = J["stairs"]; for (size_t k = 0; k < A.size(); k++) { auto& s = A[k]; auto& P = s["p"]; if (P[0][0].f() > -330 && P[0][1].
+src/area_riverside.cpp:71:        m.tint = {}; if (s.rail) for (float o : {-h + .12f, h - .12f}) { std::vector<vec3> r0, r1; float ph = -9; for (size_t i = 0; i < c.size(); i++) { vec3 p = V(clampf(c[i].x, .05f
+src/area_riverside.cpp:72:                // a flush collision strip: without it a walker sliding along the rail catches on every post
+src/area_riverside.cpp:118:    { Proto P; P.name = "rp_chain"; P.tree = true; P.shadow = false; P.dist[0] = 26; P.dist[1] = 140; const float L = 3, H = 3; for (int l = 0; l < 2; l++) { m.tint = {150, 156, 158};
+src/area_riverside.cpp:119:    { Proto P; P.name = "rp_chainpost"; P.collide = false; P.dist[0] = 30; P.dist[1] = 300; for (int l = 0; l < 2; l++) { m.tint = {120, 126, 126}; m.cyl({-1.5f, 0, -.2f}, {-1.5f, 0, 
+src/area_riverside.cpp:165:static void rails(World& w) {
+src/area_riverside.cpp:166:    auto& m = w.st; auto& R = J["guardrails"]; for (size_t k = 0; k < R.size(); k++) { auto p = pts(R[k]["p"]); std::string sd = R[k]["side"].s; bool east = sd.find("east") != std::st
+src/area_riverside.cpp:168:        // W-beam rails are instances without collision, so a walker can step over them: there is no gap or crossing anywhere along this stretch
+src/area_riverside.cpp:172:static void fences(World& w) {
+src/area_riverside.cpp:173:    auto& m = w.st; auto& F = J["fences"]; for (size_t k = 0; k < F.size(); k++) { auto p = pts(F[k]["p"]); std::string kd = F[k]["kind"].s; float H = F[k]["h"].f(1); if (p[0].x > -33
+src/area_riverside.cpp:175:        else if (kd == "chainlink") every(p, 3.f, [&](vec2 q, vec2 d, int) { float z = w.groundZ(q.x, q.y), s = H / 3; float yaw = std::atan2(d.y, d.x); if (s > .9f) { w.put("rp_chain
+src/area_riverside.cpp:177:        else if (kd == "rail2") { float L = lenOf(p); int n = std::max(1, int(L / 2.f)); std::vector<vec3> r[2]; for (int i = 0; i <= n; i++) { vec2 q, d; at(p, L * i / n, q, d); floa
+src/area_riverside.cpp:183:    // ventilation gratings of the rail tunnel in the lower lawns
+src/area_riverside.cpp:184:    auto& m = w.st; auto& G = J["rail"]["grates"]; for (size_t k = 0; k < G.size(); k++) { auto p = pts(G[k][0]); if (p.size() < 4) continue; vec2 c = (p[0] + p[1] + p[2] + p[3]) * .2
+src/area_riverside.cpp:240:static void playgrounds(World& w) {     // iron fence and one green timber-and-pipe play unit each, as at the 112th Street tot lot
+src/area_riverside.cpp:244:static void railway(World& w) {         // two tracks in the open cut north of the portal
+src/area_riverside.cpp:245:    auto& m = w.st; auto& T = J["rail"]["open_tracks"]; for (size_t k = 0; k < T.size(); k++) { auto p = pts(T[k]); float L = lenOf(p); for (float o : {-.7175f, .7175f}) { std::vector
+src/area_riverside.cpp:250:    arcade(w); size_t n2 = w.st.i.size(); rails(w); fences(w); furniture(w); shelter(w); monuments(w); courts(w); playgrounds(w); railway(w); riprap(w); traffic(w); size_t n3 = w.st.i
+src/area_southeast.cpp:98:    for (int s = 0; s < 2; s++) {                                             // cheeks that slope with the steps, a thin rail on each
+src/area_southeast.cpp:126:    for (float x : {XL, XR}) { const float e = x < 46 ? 1.f : -1.f;            // parapets either side of the steps: solid below, balusters under a level coping, a square pedestal at 
+src/area_southeast.cpp:129:        int id = w.proto("baluster"); const int n = 9; const float ya = y + .72f; if (id >= 0) for (int k = 0; k < n; k++) w.put(id, {(xa + xb) / 2, mixf(ya, yp, (k + .5f) / n), ZH + 
+src/area_southwest.cpp:59:void ramp(World& w) {      // concrete, 1 in 13, between two granite kerbs with bronze railings, beside the steps
+src/area_southwest.cpp:62:    b.tint = {206, 186, 140}; const float r = xb + .21f; b.railing({{r, ys + .12f, zr(ys) + .15f}, {r, yn, zr(yn) + .15f}, {r, -119.95f, zr(yn) + .15f}}, .90f, M_BRONZE, 1.6f, 1); b.ra
+src/area_uppercampus.cpp:63:// Uris parapet: a heavy weathered rail carried on wide stub posts
+src/area_uppercampus.cpp:64:void stubRail(World& w, const std::vector<vec2>& p, float zf, float zt, float post = 1.0f, float pitch = 2.2f, float t = .42f, Tint rail = WEATHER) {
+src/area_uppercampus.cpp:65:    auto& m = w.st; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 d = p[k + 1] - p[k]; float L = length(d), yaw = std::atan2(d.y, d.x); if (L < .2f) continue; m.frame({p[k].x, p[k
+src/area_uppercampus.cpp:68:// black pipe handrail with a rounded return at both ends
+src/area_uppercampus.cpp:69:void pipeRail(World& w, vec3 a, vec3 b, float h = .92f, Mat mt = M_IRON, float pitch = 1.8f, bool mid = false, Tint t = {}) {
+src/area_uppercampus.cpp:72:// black bar fence between square posts, standing on a coping
+src/area_uppercampus.cpp:73:void barFence(World& w, const std::vector<vec2>& p, float z, float h) {
+src/area_uppercampus.cpp:158:      // the bridge deck's rail, the white-clad corner shaft and the broad pier below it
+src/area_uppercampus.cpp:159:      pipeRail(w, {41.7f, 125.95f, 50.45f}, {46.1f, 125.95f, 50.45f}, .55f, M_SASH, 1.5f); pipeRail(w, {46.4f, 126.7f, 50.42f}, {51.8f, 126.7f, 50.42f}, .55f, M_SASH, 1.5f); m.frame
+src/area_uppercampus.cpp:185:        auto p1 = L({{-40.5f, 67.55f}, {-24.5f, 67.55f}}); copedWall(w, p1, .42f, 45.9f, {zf}, C, CONC, C, CONCD, .10f, .04f); stubRail(w, p1, zf, zt); auto p2 = L({{-39.9f, 69.75f}
+src/area_uppercampus.cpp:186:        for (auto& r : std::vector<vec2>{{69.9f, s ? 97.0f : 82.3f}, {s ? 99.6f : 96.6f, s ? 103.4f : 123.7f}}) { auto p = L({{-40.35f, r.x}, {-40.35f, r.y}}); copedWall(w, p, .42f,
+src/area_uppercampus.cpp:187:        auto p3 = L({{-40.35f, 123.7f}, {-26.4f, 123.7f}}); copedWall(w, p3, .42f, 45.6f, {zf}, C, CONC, C, CONCD, .10f, .04f); stubRail(w, p3, zf, zt); }
+src/area_uppercampus.cpp:198:    { m.tint = STONE; vec3 a{-54.35f, 99.4f, 0}; m.box({-54.6f, 99.4f, 43.4f}, {-54.0f, 107.0f, 45.0f}, C, 16); m.quad({-54.0f, 99.4f, 47.15f}, {-54.0f, 106.8f, 44.95f}, {-54.6f, 10
+src/area_uppercampus.cpp:205:    copedWall(w, {{72.45f, 98.9f}, {72.45f, 118.3f}}, .5f, 36.0f, {47.22f}, C, BM, C, {190, 184, 172}, .05f, .0f); pipeRail(w, {72.45f, 99.2f, 47.3f}, {72.45f, 118.0f, 47.3f}, .45f,
+src/area_uppercampus.cpp:206:    // open concrete stair on the east side, up to the terrace and on to the raised deck: a folded slab whose steps show at the sides, five-bar rails
+src/area_uppercampus.cpp:209:        for (float x : {x0 - .10f, x1 + .10f}) { pipeRail(w, {x, ya, za + .1f}, {x, yb, zb + .02f}, 1.02f, M_ALU, 1.2f); for (float q : {.26f, .50f, .76f}) m.tube({{x, ya, za + .1f 
+src/area_uppercampus.cpp:210:      flight(41.9f, 44.2f, 93.0f, 96.9f, 46.24f, 47.82f); groundBox(w, {40.3f, 96.9f, 47.46f}, {44.36f, 99.6f, 47.82f}, UC, ST); flight(41.9f, 44.2f, 99.6f, 103.4f, 47.82f, 49.2f); 
+src/area_uppercampus.cpp:211:      groundBox(w, {40.3f, 103.4f, 48.85f}, {44.95f, 117.4f, 49.2f}, C, WEATHER); for (auto& e : std::vector<std::pair<vec3, vec3>>{{{44.85f, 103.5f, 49.2f}, {44.85f, 117.2f, 49.2f}
+src/area_uppercampus.cpp:226:    low({{26.2f, 142.45f}, {37.15f, 142.45f}, {37.15f, 127.6f}, {31.6f, 127.6f}}, 46.88f); { auto a = arc(RC, 32.4f, -3.8f, 31, 14); copedWall(w, a, .36f, 36.5f, {47.2f}, M_CONCRETE
+src/area_uppercampus.cpp:227:      std::vector<vec2> n{{28.15f, 141.8f}, {23.2f, 141.8f}}; copedWall(w, n, .36f, 36.5f, {47.32f}, M_CONCRETE, CONC, M_CONCRETE, COPE, .08f, .03f); barFence(w, n, 47.32f, 1.08f); 
+src/area_uppercampus.cpp:229:    // rail round the reading-room terrace, open to the west garden
+src/area_uppercampus.cpp:230:    { auto a = arc(RC, 26.8f, -7, 176, 78); copedWall(w, a, .40f, 45.9f, {47.95f}, M_CONCRETE, CONC, M_CONCRETE, CONCD, .08f, .03f); stubRail(w, a, 47.95f, 48.66f, .72f, 2.0f, .36f)
+src/area_uppercampus.cpp:231:    // handrails at the steps and ramps
+src/area_uppercampus.cpp:232:    for (float y : {150.35f, 151.85f, 153.35f, 154.85f, 156.2f}) pipeRail(w, {-27.45f, y, 46.93f}, {-25.9f, y, 47.2f}, .92f, M_IRON, 1.5f); for (float y : {157.5f, 159.45f}) { pipeR
+src/area_uppercampus.cpp:233:    for (float y : {149.9f, 151.5f, 153.1f, 154.7f, 156.1f}) { pipeRail(w, {26.9f, y, 47.2f}, {28.35f, y, 46.8f}, .92f, M_IRON, 1.4f); pipeRail(w, {30.7f, y, 46.8f}, {32.4f, y, 46.2
+src/area_uppercampus.cpp:236:    groundBox(w, {-33.2f, 124.6f, 46.0f}, {-27.6f, 135.0f, 50.55f}, M_BRICK_HALL, {235, 222, 240}, 16); const Tint RU{86, 54, 50}; for (int k = 0; k < 3; k++) { const float y = 126.
+src/area_uppercampus.cpp:249:    // terrace over 120th Street: brown granite parapet with a white pipe rail on brackets
+src/area_uppercampus.cpp:255:        pipeRail(w, {X(29.9f), 197.3f, 43.02f}, {X(22.6f), 197.3f, 43.02f}, .95f, M_IRON); pipeRail(w, {X(22.4f), 197.3f, 43.02f}, {X(16.5f), 197.3f, 39.4f}, .95f, M_IRON); pipeRail
+src/b_avery.cpp:78:    // the two tall leaves under it: broad frame, thin rail at half height
+src/b_avery.cpp:204:    // landing and five steps of dark granite, a ramp to the south behind the planting, iron handrails
+src/b_avery.cpp:228:    // light well: brick kerb, white boards inside it, five clear panes across with one cross bar, black rail in front
+src/b_barnard.cpp:1:// Barnard Hall (Arnold W. Brunner with Buchman & Fox, 1917), BIN 1082351, with Barnard College's main gate, the fence along Broadway and the yard between them.
+src/b_barnard.cpp:100:        b.tint = {}; b.railing({{x - 1.2f, 0, 48.2f}, {x - 1.2f, -.9f, 48.2f}, {x + 1.2f, -.9f, 48.2f}, {x + 1.2f, 0, 48.2f}}, .95f, M_IRON, 1.2f, 10); }
+src/b_barnard.cpp:147:// ---- main gate, fence, booth ---------------------------------------------------------------
+src/b_barnard.cpp:149:const float FX = -164.5f, GY = .43f;                                     // fence line; middle of the gate
+src/b_barnard.cpp:154:void fenceParts(World& w) {
+src/b_barnard.cpp:155:    {   // .99 m of iron fence, six round pickets with collars and spear heads; z = 0 is the top of the stone kerb, y = 0 the middle
+src/b_barnard.cpp:160:        reg3(w, "bn_fence", P, 14, 45, 400, 1.7f); }
+src/b_barnard.cpp:166:    for (int k = 0; k < n; k++) { float y = mixf(a, c, (k + .5f) / n), z = mixf(fz(w, a), fz(w, c), (k + .5f) / n) + h + (stone ? .18f : 0); w.put("bn_fence", {FX, y, z}, PI / 2, 0, 0, {},
+src/b_barnard.cpp:168:void lamp(World& w, float x, float y, float z, float dir) {              // glass lantern on a scrolled bracket that springs along the fence, with the hanging B
+src/b_barnard.cpp:171:void fencePier(World& w, float y, int lampDir) {                         // square pier of seven courses, moulded cap, ball
+src/b_barnard.cpp:177:void gatePier(World& w, float y, float out, bool plaque) {               // channelled pier with a raised panel to the street and a slimmer attached one on the fence side (out = +1 north)
+src/b_barnard.cpp:211:    const float ps[3] = {14.4f, 21.9f, 29.4f}; for (int s = -1; s <= 1; s += 2) { auto Y = [&](float y) { return s > 0 ? y : 2 * GY - y; }; float last = s > 0 ? 7.16f : Y(7.10f); for (int 
+src/b_barnard.cpp:215:// what the lidar shows, on a coarse grid; rows from south to north, columns from the hall to the fence
+src/b_barnard.cpp:219:float lift(const World& w, float x, float y) {                         // the street itself follows the lidar since cook_world.py fits it; only the yard behind the fence is set here
+src/b_barnard.cpp:243:    // trees and evergreens inside the fence, from the frames at 2282, 2316, 2320 and 2338 and the aerial
+src/b_barnard.cpp:252:void build(World& w) { pane(w); apron(w); hall(w); fenceParts(w); gate(w); }
+src/b_barnard.cpp:256:void shrubs(World& w) {                                                  // dark clipped and loose evergreens behind the fence, along the walk and under the windows
+src/b_buell.cpp:97:    auto rail = [&](std::vector<vec3> p) { m.tint = BLK; m.railing(p, 1.0f, M_IRON, 1.1f); };
+src/b_buell.cpp:98:    flight(xa, xb, -42.55f, -38.75f, z0, z1); deck(XB, xb, -38.65f, N, z1); rail({{xb, -38.7f, z1}, {xb, N - .03f, z1}});
+src/b_buell.cpp:99:    flight(XB + .08f, xi, -38.65f, -39.65f, z1, z2); deck(XB, xi, S, -39.65f, z2); deck(xi, xb, S, -41.95f, z2); rail({{XB + .05f, S, z2}, {xb, S, z2}, {xb, -41.95f, z2}}); rail({{xi, -41.9f,
+src/b_buell.cpp:100:    flight(xa, xb, -41.95f, -38.45f, z2, z3); deck(XB, xb, -38.4f, N, z3); deck(XB, xi, -40.45f, -38.4f, z3); rail({{xb, -38.4f, z3}, {xb, N - .03f, z3}, {XB + .3f, N - .03f, z3}}); rail({{X
+src/b_buell.cpp:173:    // ---- ramp to the north door, straight up from the walk, black pipe rails
+src/b_butler.cpp:96:    m.tint = {66, 66, 70}; for (int s = -1; s <= 1; s += 2) for (float y : {-204.24f, -208.23f}) {      // handrails of the ramps
+src/b_casa.cpp:80:    add(w, "ci_balc", 58.45f, [&](MeshBuilder& b, int l) {      // balcony on two scrolled corbels: seven balusters, solid ends
+src/b_casa.cpp:123:    if (s == 0) { const float lo[7] = {0, 55.05f, 54.92f, 54.70f, 54.95f, 54.92f, 55.0f}; F.in({146, 152, 156}); for (int i = 1; i < 7; i++) { bool a = arch(all[i]); float h = a ? .82f : .54f
+src/b_dodge.cpp:3://   base granite to the belt 46.06 | pedestals with blind balusters to 48.10 | main floor arches to 54.7 | second floor 55.6-58.5 |
+src/b_dodge.cpp:91:    { Part P; P.n = 2; for (int l = 0; l < 2; l++) { MeshBuilder& b = P.k[l]; b.tint = ST; float r = .085f; std::vector<vec2> p{{r * .8f, 0}, {r * .8f, .06f}, {r * .5f, .1f}, {r * 1.05f, .27f
+src/b_dodge.cpp:119:void balusters(Fc& F, float x, float W, float y, float z0 = 47.14f) {    // sunk panel with half balusters
+src/b_dodge.cpp:120:    F.in(STX); F.b.quad({x - W / 2, y - .005f, z0}, {x + W / 2, y - .005f, z0}, {x + W / 2, y - .005f, z0 + .78f}, {x - W / 2, y - .005f, z0 + .78f}, M_DARK); int n = int(W / .235f); for (in
+src/b_dodge.cpp:124:    (void)v0; F.b.box({x - W / 2 - .05f, p - .06f, 47.92f}, {x + W / 2 + .05f, y + .4f, ZPED}, M_LIMESTONE, NOB); F.b.box({x - W / 2 - .04f, p - .05f, z0}, {x + W / 2 + .04f, y + .05f, z0 + 
+src/b_dodge.cpp:126:void wing(Fc& F, float x0, float x1, const std::vector<float>& c, int kind, const std::function<int(int)>& bay) {   // brick bays from the belt to the cornice. bay(): 1 blind attic panel, 2 
+src/b_dodge.cpp:148:        balusters(F, x, 2.7f, yb + .06f); }
+src/b_dodge.cpp:230:    // stair from the plaza up to the terrace: verdigris rails on both sides
+src/b_dodge.cpp:232:    for (float y : {-72.75f, -69.15f}) { std::vector<vec3> p{{-50.9f, y, 46.6f}, {-50.1f, y, 46.6f}, {-41.6f, y, 43.42f}, {-41.2f, y, 43.42f}}; b.railing(p, .95f, M_VERDIGRIS, 1.7f, 1); }
+src/b_earl.cpp:198:      auto rail = [&](std::vector<vec3> p, float gap) { for (size_t j = 0; j + 1 < p.size(); j++) { for (float h : {.10f, 1.05f}) bar(p[j] + vec3{0, 0, h}, p[j + 1] + vec3{0, 0, h}, h > 1 ? .
+src/b_earl.cpp:200:      const float z1 = 54.45f, z2 = 49.75f, y0 = -.10f, y1 = -1.0f, y2 = -1.08f, y3 = -1.95f, xa = 4.75f, xb = 8.6f; land(-1.0f, 1.9f, y1, y0, z1); rail({{-1.0f, y0, z1}, {-1.0f, y1, z1}, {1.
+src/b_earl.cpp:201:      { std::vector<vec3> t{{xa, y3, z2}, {xb, y3, z2}, {xb, 1.78f, z2}, {X2, BP - B - .02f, z2}, {PV, BP - B - .02f, z2}, {PV, -.02f, z2}, {xa, -.02f, z2}}, u(t.rbegin(), t.rend()); for (aut
+src/b_fayerweather.cpp:110:    for (int e = -1; e <= 1; e += 2) { float a = e < 0 ? -hw + .13f : .008f, c = e < 0 ? -.008f : hw - .13f; b.tint = WD; auto rail = [&](float u0, float u1, float g0, float g1) { b.b
+src/b_furnald.cpp:30:    {   // security grille: eleven bars held by three rails, standing just clear of the wall
+src/b_furnald.cpp:65:    { std::vector<MeshBuilder> B; for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = {236, 228, 212}; m.lathe({{.066f, 0}, {.066f, .045f}, {.042f, .065f}, {.045f, .085f}, {.074f, .13f}, 
+src/b_furnald.cpp:251:    // accessibility ramp along the south half of the pavilion, stone kerb, black rails on both sides
+src/b_furnald.cpp:253:    b.tint = IRON; auto zr = [&](float y) { return mixf(z1, ZL, clampf((y - s0) / (ya - s0), 0, 1)); }; for (int s = 0; s < 2; s++) { float x = s ? xr - .15f : x0 + .22f; vec3 P{x, s0 + .1
+src/b_furnald.cpp:254:    // handrails down the steps, and the black post by the door
+src/b_furnald.cpp:255:    for (float y : {-167.85f, -166.55f}) { vec3 T{x1 - .15f, y, ZL}, B{x1 + 3 * tr + .12f, y, 39.41f}, O = B + vec3{.42f, 0, 0}, up{0, 0, .92f}, lo{0, 0, .20f}; b.railing({{x1 - 1.4f, y, Z
+src/b_furnald.cpp:260:    // south wing: hoop rail, then the sunk area with its guard rail, steps and the camera pole at the corner
+src/b_furnald.cpp:262:        const float ga = 39.38f, y0 = -184.55f, y1 = -180.9f, xo = -97.40f; std::vector<vec3> c{{XSL + .06f, y0, ga}, {xo, y0, ga}, {xo, y1 - .1f, ga}};       // area steps down to the bas
+src/b_furnald.cpp:276:    // the court: lawn kerb and hoop edging, hoops round the ivy mound, benches, piers and handrail of the broad steps, yews
+src/b_furnald.cpp:290:        const int n = 12; for (int k = 0; k < n; k++) w.put("fu_baluster", {x0 + .16f + (x1 - x0 - .32f) * (k + .5f) / n, y, 41.02f}, 0, 0, 0, {}); }
+src/b_hamilton.cpp:230:    // ramp: brick between two granite kerbs with double rails, 1 in 13
+src/b_hamilton.cpp:233:    b.tint = {196, 190, 172}; for (float x : {xa - .15f, xb + .08f}) b.railing({{x, ys + .15f, zr(ys) + .13f}, {x, yn, zr(yn) + .13f}, {x, x < xa ? -120.1f : -122.95f, zr(yn) + .13f}}, .8
+src/b_hamilton.cpp:235:// The approach: nine steps up from the sunken court between cheek walls with handrails, square piers and parapets at the head, the statue set into the top steps.
+src/b_hamilton.cpp:243:        b.tint = {120, 150, 132}; float xr = (x0 + x1) / 2; b.railing({{xr, YF - .15f, zf}, {xr, YF + .1f, zf}, {xr, ya - .02f, zh}}, .62f, M_BRONZE, 1.5f, 0); b.tint = {};
+src/b_hamilton.cpp:248:    // clipped evergreens beside the piers, two pots at the doors, the ramp's railing
+src/b_hamilton.cpp:256:    b.tint = {60, 60, 62}; b.railing({{91.9f, -141.35f, Z_T}, {97.2f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.railing({{91.9f, -139.6f, Z_T}, {91.9f, -141.35f, Z_T}}, .95f, M_IRON, 1.6
+src/b_hartley.cpp:208:    // granite steps between two cheek blocks (not quite symmetrical, measured at 1402, 1524 and 1528 s); a long low ledge on either side, behind one of them a ramp with an iron rail along
+src/b_hartley.cpp:293:    // avenue: iron railing on a low curb in front of the walls (panels follow the falling pavement)
+src/b_hartley.cpp:294:    { std::vector<Mesh> L; for (int l = 0; l < 2; l++) { MeshBuilder b; b.tint = IR; const float W = 1.5f; b.box({-W / 2, -.02f, .98f}, {W / 2, .02f, 1.01f}, M_IRON); b.box({-W / 2, -.015f
+src/b_hartley.cpp:295:    MeshBuilder& b = w.st; b.frame({0, 0, 0}); for (vec2 r : {vec2{-187.2f, -145.0f}, vec2{-237.3f, -195.2f}}) { int k = int((r.y - r.x) / 1.5f); for (int q = 0; q < k; q++) { float y = r.
+src/b_havemeyer.cpp:144:    for (int k = 0; k < 15; k++) w.put("baluster", fp(f, XC + (k - 7) * .285f, CEN + yo + .20f, ZF + z0 + .30f), f.yaw, 0, 0, st, .84f); for (int e = -1; e <= 1; e += 2) for (int k = 0; 
+src/b_johnjay.cpp:8:const float ZB = 36.6f, ZG = 39.80f, ZM = 45.80f, ZF = 46.18f, ZL = 46.92f, ZT = 47.25f, ZR = 47.70f;      // footing, campus paving, moulding, frieze, ledge, belt top, balustrade rail
+src/b_johnjay.cpp:39:// is how most of them look in the footage (pale and blank, only the meeting rail shows)
+src/b_johnjay.cpp:54:// dining-hall window: round head, broad transom at the springing, two leaves with a rail low down
+src/b_johnjay.cpp:115:// parapet: solid dies with groups of balusters between them; the pattern is given as (centre, length) of the open parts
+src/b_johnjay.cpp:118:    int id = w.proto("baluster"); (void)id; for (auto& q : o) { int n = std::max(1, int(q.y / .21f + .5f)); for (int k = 0; k < n; k++) w.put("jj_balus", fp(f, q.x + q.y * ((k + .5f) / n -
+src/b_kent.cpp:29:void sash(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, int l, Tint t, float zm = -99, float fr = .055f) {   // one double-hung pair; y = outer face of the frame, zm the mee
+src/b_kent.cpp:120:    { Part P; P.n = 2; for (int l = 0; l < 2; l++) { MeshBuilder& b = P.k[l]; b.tint = ST; float r = .075f; std::vector<vec2> p{{r * .8f, 0}, {r * .8f, .05f}, {r * .5f, .08f}, {r * 1.05f, .20
+src/b_kent.cpp:186:void blindBalustrade(Fc& F, float x, float W, float y, bool bal) {        // little balcony front under a main-floor window: end blocks, half balusters, moulded cap
+src/b_kent.cpp:187:    const float z0 = 46.52f, a = W / 2, p = y - .30f, in = a - .36f; F.box({x - a, p, z0}, {x + a, y + .05f, 46.74f}, LM, ST, NOB | 32); for (int e = -1; e <= 1; e += 2) F.box({x + e * in, p,
+src/b_kent.cpp:267:    {   // book drop of the library behind the railing: white steel box, disc with a reading figure, rounded top
+src/b_kent.cpp:270:    {   // railing on the platform of the ramp
+src/b_kent.cpp:271:        F.in(BLK); const float xa = X1 - 93.8f, xb = X1 - 89.62f, y = Y1 + 66.88f; std::vector<vec3> p{{xa, y, ZL + .16f}, {xb, y, ZL + .16f}, {xb, y + 1.2f, ZL + .16f}}; b.railing(p, .88f, M
+src/b_kent.cpp:272:        // corner between ramp and wall: a railing with a gate, and the kerb of a sunken window well beyond it
+src/b_kent.cpp:273:        auto gz = [&](float lx, float ly) { return w.groundZ(X1 - lx, Y1 - ly); }; float q = X1 - 98.6f, u = X1 - 95.35f; F.in(BLK); std::vector<vec3> r{{q, -3.12f, gz(q, -3.f)}, {q, -.44f, g
+src/b_kent.cpp:286:    { MeshBuilder& b = F.b; float x0 = HL + xs[1] + 1.15f, x1 = x0 + 3.6f; for (float q : {-.95f}) { std::vector<vec3> p; for (int k = 0; k <= 3; k++) { float x = x0 + (x1 - x0) * k / 3; p.pu
+src/b_lerner.cpp:144:        const int NP = 17; const float pw = (XB - XG) / NP, yR0 = -201.1f, yR1 = -208.f; auto rail = [](int k, float x) { return 41.05f + 2.72f * k + .055f * (x + 84); };
+src/b_lerner.cpp:149:        world(); m.tint = {30, 36, 38}; for (int i = 0; i <= NP; i++) { float x = XB - i * pw; m.box({x - .011f, YG - .02f, base(x) - .1f}, {x + .011f, YG + .008f, ztop(x)}, M_RUBBER, 16 | 
+src/b_lerner.cpp:160:        for (int i = 0; i <= NP; i++) { float x = XB - i * pw; for (float q : {0.f, .11f}) itube({{x, YG - .06f, ztop(x) - .12f - q}, {x, YR, zridge(x) - .48f - q}}, .062f, 4, {44, 58, 60},
+src/b_lerner.cpp:161:        for (float q : {.33f, .66f}) itube({{XB, mixf(YG, YR, q), mixf(ztop(XB), zridge(XB), q) - .07f}, {XG, mixf(YG, YR, q), mixf(ztop(XG), zridge(XG), q) - .07f}}, .03f, 4, {44, 58, 60},
+src/b_lerner.cpp:165:        // front ramps: translucent decks on a lattice of dark steel, with post-and-rail guards
+src/b_lerner.cpp:173:        const float ym = -197.2f, z0 = 41.86f; const Tint MT{158, 182, 180}; itube({{XB, ym, z0 + .1f}, {XG, ym, z0 - .05f}}, .085f, 8, MT, -1, .42f); for (int q = 0; q < 5; q++) { float x 
+src/b_lerner.cpp:174:        for (int k = 0; k < 5; k++) for (int i = 0; i < NP; i += 1) { float x = XB - i * pw, xc = x - pw / 2, z = rail(k, x); if (z < z0 + .3f || z > ztop(x) - .3f) continue; itube({{x, YG 
+src/b_lerner.cpp:175:        for (int k = 1; k < 5; k++) { float a = rail(k, XB) - .6f, b = rail(k, XG) - .6f; itube({{XB, ym - .3f, a}, {XG, ym - .3f, b}}, .03f, 5, MT, -1, .35f); }
+src/b_lerner.cpp:176:        // ground floor: cafe wall with glowing displays, teal concrete columns, counter rail, tables, dark doors, exit sign
+src/b_lerner.cpp:226:    // ---- outside: handrail, planter, steps, bins and tables -----------------------------------------------------------------------
+src/b_lerner.cpp:246:        // the bed's kerb, the steps, terrace, gate, area fence and camera pole at Furnald's south end, and its lawn edging are in b_furnald.cpp
+src/b_lewisohn.cpp:4:// 1915 (campus and south fronts) and 1923 (porch); base, grilles, areaways, fence and colours follow the walk-through.
+src/b_lewisohn.cpp:201:// Between Lewisohn and Mathematics: spear-headed fence on a smooth stone base, a double gate between two piers with urns, and
+src/b_lewisohn.cpp:206:    auto run = [&](float y0, float y1) { low(y0, y1, .58f, .17f); int n = std::max(1, int((y1 - y0) / 2.48f + .5f)); for (int k = 0; k < n; k++) { float y = mixf(y0, y1, (k + .5f) / n); w
+src/b_low.cpp:164:    // ---- drum, stepped rings, safety rail and the tiled cap ---------------------------------------------------------------------------------------
+src/b_low.cpp:171:    // ---- the pair of brass handrails up the middle of the steps: one post at the foot, then posts in twos (264 s) -------------------------------------
+src/b_mudd.cpp:102:    // open loggia under the eave: dark bronze windows set far back over a low stone rail
+src/b_noco.cpp:160:    auto glazed = [&](Fr f, float L, float z0, float z1, int n, const std::vector<float>& rails, Tint gl) { float p = L / n; for (int k = 0; k < n; k++) f.put("nc_tint", p * k, p * (k + 1), z
+src/b_philosophy.cpp:142:            if (s.k == 0) for (int m = -1; m <= 1; m += 2) c.put("phi_disc", x + m * 2.3f, 0, 53.2f, 0, 0, LP); else for (int k = 0; k < 8; k++) c.put("baluster", x + (k - 3.5f) * .36f,
+src/b_philosophy.cpp:178:    w.st.frame({0, 0, 0}); w.st.tint = {70, 70, 72}; { const float y = YC - 2.72f, R = .024f; const vec3 q[3] = {{99.55f, y, zl}, {98.08f, y, zl}, {96.10f, y, zg}}; const vec3 u{0, 0, .
+src/b_pulitzer.cpp:28:// one pair of double-hung sashes either side of the mullion between z0 and z1, meeting rail at zm (0: none)
+src/b_pulitzer.cpp:99:    fixedProto(w, "pz_dhb", {{45, [](MeshBuilder& m) {            // base window: painted box lining the reveal, thin dark sashes, pale meeting rail
+src/b_pulitzer.cpp:196:void rail(World& w, const std::vector<vec3>& p, const std::vector<float>& xs) {      // pipe rail with a high and a low bar; posts at the given x
+src/b_pulitzer.cpp:220:    rail(w, {{-83.25f, ys + .09f, n0}, {xr, ys + .09f, n0}, {-73.85f, ys + .09f, n1 + .03f}}, {-83.25f, -81.45f, -79.65f, -77.92f, -76.2f, -74.2f, -73.85f}); rail(w, {{-79.82f, yn, f0 - .
+src/b_pulitzer.cpp:309:    auto balusters = [&](float q, float yo, int n) { b.tint = {96, 88, 76}; b.quad({q - bw, yo + .24f, b0}, {q + bw, yo + .24f, b0}, {q + bw, yo + .24f, b1}, {q - bw, yo + .24f, b1}, LIM)
+src/b_pulitzer.cpp:312:        b.tint = LID; b.box({a - .06f, yo - .07f, b1}, {c + .06f, .26f, ZA + .01f}, LIM, 8); for (float q : open) balusters(q, yo, 8); };
+src/b_pupin.cpp:168:    auto screen = [&](vec2 p, vec2 q, const std::vector<float>& posts, float pw, float rail, bool dark) { vec2 d = q - p; const float len = length(d), yaw = std::atan2(d.y, d.x); b.frame({p.
+src/b_pupin.cpp:174:    // green site fence that stood east of it on the day of the tour
+src/b_schermerhorn.cpp:178:    // granite steps that return at both ends, the ramp along the wall to the east with its rails
+src/b_schermerhorn.cpp:181:    auto zr = [&](float x) { return zl + (zg + .02f - zl) * clampf((x - x0) / (x1 - x0), 0, 1); }; const Tint IR{42, 43, 48}; auto rails = [&](float yy, float a, float c, const std::f
+src/b_schermerhorn.cpp:182:    rails(73.48f, 88.80f, 94.65f, zr, 6); rails(74.25f, 88.72f, 94.65f, zr, 6); rails(74.27f, 84.72f, 83.35f, [&](float x) { return x > 84.7f ? zl : x > 84.2f ? zl - r : x > 83.6f ? z
+src/b_stpauls.cpp:147:    for (int s = -1; s <= 1; s += 2) { float p = m + s * 1.95f, q = m + s * X; float lo = std::min(p, q), hi = std::max(p, q); par(lo, hi, y0, zb, gz + .16f, .03f); par(lo, hi, y0, zt - .1
+src/b_stpauls.cpp:240:// parapet with groups of balusters: `open` lists (centre, half width) along the run
+src/b_stpauls.cpp:291:    // parapets: porch front in three balustered lengths between dies, small openings over the piers and flanks, aisles in three bays
+src/b_uris.cpp:73:    // the green grille: nine deep fins on five rails before two storeys of glass
+src/gate.cpp:7:// row of cast C-scrolls between two rails, in the plane through o along u
+src/gate.cpp:11:// tall fence: square pickets with spear tips and cast feet on a stone kerb, two rails near the top, balls between them
+src/gate.cpp:12:static void tallFence(World& w, vec2 a, vec2 b, float z, float zk, float zr, float zt) {
+src/gate.cpp:35:// one leaf of the carriage gate, standing open straight into the walk: spears through two rails that sag from the hinge and climb to a filigree stile, a scrolled lock band,
+src/gate.cpp:99:// side gate between a pylon and the hall: fence, two square posts with openwork capitals, a pair of leaves under a fixed row of spears. u runs from the pylon to the wall
+src/gate.cpp:101:    auto& m = w.st; vec2 d = normalize(b - a); float L = length(b - a), yaw = std::atan2(d.y, d.x); auto P = [&](float u) { return a + d * u; }; const float p0 = 1.62f, p1 = 4.52f; tallFence(w,
+src/gate.cpp:114:        tallFence(w, {X, q.pier + q.s * .38f}, {X, q.pylon - q.s * .65f}, z, .33f, 3.21f, 3.60f); wicket(w, {XP + .15f, q.pylon + q.s * .65f}, {XP + .15f, q.wall}, z); }
+src/gate.cpp:120:    // behind the south fence: a black cabinet, two bollards, a bicycle post and the drain
+src/gate.cpp:135:// brass handrails on Low's lower steps, at the places triangulated from the footage; the pair on the upper flight belongs to the building
+src/gate.cpp:138:void stepRails(World& w) {
+src/gate.cpp:140:    for (float x : {-17.5f, 16.5f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends
+src/main.cpp:32:    for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || (p.mat == M_IRON && p.ex[1] == 77) /* a h
+src/mesh.cpp:170:    auto rail = [&](float z0, float z1, float hw) { vec3 A = a - s * hw + vec3{0, 0, z0}, B = b - s * hw + vec3{0, 0, z0}, C = b + s * hw + vec3{0, 0, z0}, D = a + s * hw + vec3{0, 0, z0}; vec3
+src/mesh.cpp:171:    rail(0, h * .14f, w); rail(h * .84f, h, w * 1.1f); int n = std::max(1, int(L / (h * .26f))); float r = h * .085f, bz = h * .14f, bh = h * .7f;
+src/mesh.cpp:174:void MeshBuilder::railing(const std::vector<vec3>& p, float h, Mat m, float post, int bars) {
+src/props.cpp:18:static void chainRun(World& w, const std::vector<vec2>& p) {
+src/props.cpp:19:    auto& m = w.st; bool close = length(p.front() - p.back()) < .1f; vec2 last{1e9f, 0}; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], d = p[k + 1] - a; float L = length(d); int n 
+src/props.cpp:21:static void fenceRun(World& w, vec2 a, vec2 b, bool stoneBase = true) {   // iron fence on a granite curb, 2.4 m panels
+src/props.cpp:22:    if (owned(1084465) && a.x < -118 && a.y > -17 && a.y < -16) return;          // Earl Hall's gate and fence: b_lewisohn.cpp
+src/props.cpp:23:    float L = length(b - a); if (L < 1) return; vec2 d = normalize(b - a); int n = std::max(1, int(L / 2.4f + .5f)); float yaw = std::atan2(d.y, d.x); for (int k = 0; k < n; k++) { vec2 c = a +
+src/props.cpp:30:void broadwayGate(World& w); void walkKerbs(World& w); void stepRails(World& w);   // gate.cpp
+src/props.cpp:32:    broadwayGate(w); walkKerbs(w); stepRails(w);
+src/props.cpp:36:    fenceRun(w, {ax, -120.2f}, {ax, -112.2f}); fenceRun(w, {ax, -97.2f}, {ax, -89.2f});
+src/props.cpp:37:    // Barnard: iron fence between granite piers with lanterns, open at the main gate
+src/props.cpp:39:      for (auto s : {vec2{-29, -3.4f}, vec2{4.6f, 79.5f}}) { int n = std::max(1, int((s.y - s.x) / 9.4f + .5f)); for (int k = 0; k <= n; k++) { float y = mixf(s.x, s.y, float(k) / n); pier(y, k
+src/props.cpp:41:    // perimeter fences between the outer halls
+src/props.cpp:42:    for (auto& s : std::vector<std::pair<vec2, vec2>>{{{-118.8f, -16.4f}, {-118.8f, 17.3f}}, {{-118.8f, 63.8f}, {-118.8f, 84}}, {{118.8f, 63.5f}, {118.8f, 82}}, {{118.8f, -160}, {118.8f, -137.4
+src/props.cpp:53:    auto& C = w.feat["chains"]; for (size_t k = 0; k < C.size(); k++) { std::vector<vec2> p; for (size_t i = 0; i < C[k].size(); i++) p.push_back({C[k][i][0].f(), C[k][i][1].f()}); if (p.size()
+src/world.cpp:151:    // the map marks the open end of a stair; the middle of each railing was measured in the aerial and at 2204 and 2218 s
+src/hall1896.h:260:    for (int e = -1; e <= 1; e += 2) { float a = e < 0 ? -dh + .02f : .012f, c = e < 0 ? -.012f : dh - .02f, z0 = foot + .02f, z1 = .60f; b.tint = {58, 46, 38}; auto rail = [&](float x0, floa
+src/hall1896.h:269:    b.box({-cu + .3f, yo + .12f, zr}, {cu - .3f, yo + .50f, 7.15f}, L); b.box({-cu + .3f, yo + .14f, zp - .16f}, {cu - .3f, yo + .46f, zp - .10f}, L, 16); for (int q = 0; q < 11; q++) put("ba
+src/world.h:49:    void balustrade(vec3 a, vec3 b, float h, Mat m, float pier = 0);         // stone balusters with rail
+src/world.h:50:    void railing(const std::vector<vec3>& p, float h, Mat m, float post = 2.f, int bars = 0);
+src/world.h:162:std::vector<std::pair<Path, float>> roofPaths(const std::vector<WallFace>& f, float minLen = 3);          // chains of equal-height wall tops
