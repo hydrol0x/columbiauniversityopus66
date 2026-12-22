@@ -4,7 +4,14 @@ view; volumes give the depth, then ridges, valleys and undercuts of the drapery 
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figurelib import *
 U = .0031; DARK = (74, 100, 168)                      # brown-black patina
-SIZE = .65  # modelled large; the bronze plinth is 1.70 m wide (published size, the 1923 photograph with people beside it, and the footage agree)
+SIZE = .664  # modelled large; the marble slab is 1.82 m wide (published size, and the cameras of two photographs, 1923 and 2010s, solved together from Low's columns and steps)
+# The sheet below was traced as seen from the front, which squashes whatever lies deeper than the feet when the camera is low. ZMAP puts the heights right.
+ZMAP = ((-1, 0, .92, 1.36, 1.72, 1.86, 2.35, 4), (-1.13, 0, 1.04, 1.53, 2.21, 2.40, 2.95, 4.80))
+def true_shape(me):
+    """figure only (above the plinth top)"""
+    n = len(me.vertices); c = np.empty(n * 3); me.vertices.foreach_get("co", c); c = c.reshape(-1, 3); k = c[:, 2] > 1e-4
+    t = np.linspace(-.5, 3.5, 801); f = np.interp(t, *ZMAP); w = np.hanning(37); w /= w.sum(); f[18:-18] = np.convolve(f, w, 'valid')
+    c[k, 0] *= 1.12; c[k, 1] *= 1.08; c[k, 2] = np.interp(c[k, 2], t, f); me.vertices.foreach_set("co", c.ravel()); me.update()
 def P(x, y, d): return ((x - 603) * U, d, (1075 - y) * U)
 X0 = (589 - 603) * U
 def stroke(D, pts, w, h, mode="r", sharp=1.6):
@@ -155,13 +162,13 @@ def furniture(b, lod):
 def pedestal(b, lod):
     """bronze plinth, veined marble slab with faint letters, granite block on a wider step. z=0 is the plinth top. Returns depth below 0"""
     g = mat("GRANITE"); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", DARK); e = .012; b.mat(br); b.rect([(0, -.105), (.0, -.03), (-.02, -.018), (-.02, 0)], 1.31, 1.15); z = -.105
-    b.mat(mb); b.rect([(0, z - .44), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - .44, z, lod); z -= .44; b.mat(g); b.rect([(0, z - 1.30), (0, z - e), (-e, z)], 1.555, 1.40); z -= 1.30; b.rect([(0, z - .60), (0, z - e), (-e, z)], 2.30, 1.80); bot = z - .60
+    b.mat(mb); b.rect([(0, z - .50), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - .50, z, lod); z -= .50; b.mat(g); b.rect([(0, z - 1.14), (0, z - e), (-e, z)], 1.52, 1.40); z -= 1.14; b.rect([(0, z - .68), (0, z - e), (-e, z)], 2.25, 1.80); bot = z - .68
     for s in (1, -1):                                                                                                       # sloping shoulders either side of the block
-        P0, P1, P2 = [[V(s * x, y, zz) for y in (-1.33, 1.33)] for x, zz in ((1.54, z), (2.02, z), (1.54, z + .80))]
+        P0, P1, P2 = [[V(s * x, y, zz) for y in (-1.33, 1.33)] for x, zz in ((1.51, z), (2.00, z), (1.51, z + .83))]
         b.grid(A([P1, P2]), flip=s < 0); b.ngon(A([P0[0], P1[0], P2[0]]), flip=s < 0); b.ngon(A([P0[1], P1[1], P2[1]]), flip=s > 0)
     if lod < 2:
-        zc = -.105 - .44; b.mat(mat("GRANITE", (150, 146, 140)))
-        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - 1.30), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
+        zc = -.105 - .50; b.mat(mat("GRANITE", (150, 146, 140)))
+        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - 1.14), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
         b.mat(mat("BRONZE", (120, 128, 118))); b.text("ALMA MATER", .30, (0, -1.40, zc - .60), .022, 1.10, dims=(1.98, .235), light=True, res=2)
         if lod == 0:
             b.mat(mat("BRONZE", (120, 150, 130)))
@@ -211,7 +218,7 @@ def build(parts="all"):
     if parts == "all":
         import mathutils
         for l in out:
-            for o in l: o.data.transform(mathutils.Matrix.Scale(SIZE, 4) @ mathutils.Matrix.Translation((0, 0, Zp)))
+            for o in l: true_shape(o.data); o.data.transform(mathutils.Matrix.Scale(SIZE, 4) @ mathutils.Matrix.Translation((0, 0, Zp)))
         print("INFO pedestal height", Zp)
     return out
 if __name__ == "__main__":
@@ -227,5 +234,7 @@ if __name__ == "__main__":
         if part == "body": preview(f"{shot}/al_f.png", L_[0], cam=(0, -8.5, .75), look=(0, 0, .82), res=(820, 800), samples=24, lens=110); preview(f"{shot}/al_q.png", L_[0], cam=(-5, -6, 1.6), look=(0, 0, .82), res=(640, 640), samples=16, lens=85)
         if part == "body": preview(f"{shot}/al_g.png", L_[0], cam=(1.2, -7, 1.3), look=(.05, -.4, .72), res=(820, 640), samples=24, lens=150)
         if part == "head": preview(f"{shot}/al_h.png", L_[0], cam=(-.04, -5, 1.7), look=(-.04, 0, 2.08), res=(600, 700), samples=24, lens=230); preview(f"{shot}/al_h2.png", L_[0], cam=(-2.6, -3.2, 1.9), look=(-.04, 0, 2.08), res=(560, 700), samples=20, lens=200); preview(f"{shot}/al_h3.png", L_[0], cam=(-1.0, -5, 1.7), look=(-1.0, -.1, 2.2), res=(480, 700), samples=16, lens=230); preview(f"{shot}/al_h4.png", L_[0], cam=(1.02, -5, 1.7), look=(1.02, -.1, 2.12), res=(480, 700), samples=16, lens=230)
+        if part == "all" and "--photo" in sys.argv:                                                                          # the camera of Highsmith's photograph (loc.gov highsm.12463), solved from Low's columns
+            preview(f"{shot}/al_photo.png", L_[0], cam=(-.01, -5.69, .60), look=(-.01, 0, .60), res=(924, 1150), samples=24, lens=70.4, shift=.671); sys.exit()
         if part == "all": preview(f"{shot}/al_d.png", L_[0], cam=(-.55, -4.2, 2.6), look=(-.02, -.3, 3.05), res=(820, 760), samples=28, lens=58); preview(f"{shot}/al_e.png", L_[0], cam=(1.3, -4.6, 2.2), look=(.45, -.6, 2.10), res=(820, 760), samples=24, lens=62)
         if part == "all": preview(f"{shot}/al_a.png", L_[0], cam=(0, -14, 1.4), look=(0, 0, 2.62), res=(730, 900), samples=28, lens=104); preview(f"{shot}/al_b.png", L_[0], cam=(-5.5, -6.5, 2.2), look=(0, 0, 2.45), res=(720, 900), samples=20, lens=70); preview(f"{shot}/al_c.png", L_[0], cam=(5, 6.5, 3.2), look=(0, 0, 2.6), res=(720, 900), samples=16, lens=70)

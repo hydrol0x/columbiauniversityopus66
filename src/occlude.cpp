@@ -21,7 +21,7 @@ void Occluder::build(const World& w) {
     }
     // porches, arcades and passages are reached from outside without crossing a wall, so they are not solid
     std::vector<uint8_t> open(top.size(), 0); std::vector<int> q; for (int j = 1; j < GH - 1; j++) for (int i = 1; i < GW - 1; i++) { int k = j * GW + i; if (!foot[k]) { open[k] = 1; if (wall[k]) continue; if (foot[k - 1] || foot[k + 1] || foot[k - GW] || foot[k + GW]) q.push_back(k); } }
-    for (size_t s = 0; s < q.size(); s++) for (int d : {-1, 1, -GW, GW}) { int k = q[s] + d; if (!open[k] && foot[k] && !wall[k]) { open[k] = 1; q.push_back(k); } }
+    for (size_t s = 0; s < q.size(); s++) for (int d : {-1, 1, -GW, GW}) { int k = q[s] + d; if (k < 0 || k >= GW * GH) continue; if (!open[k] && foot[k] && !wall[k]) { open[k] = 1; q.push_back(k); } }
     h.assign(top.size(), -1e9f); size_t n = 0; for (int j = 2; j < GH - 2; j++) for (int i = 2; i < GW - 2; i++) { float z = 1e9f; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { int k = (j + y) * GW + i + x; if (open[k] || !foot[k]) { z = -1e9f; break; } z = std::min(z, top[k]); } if (z > -1e8f) { h[size_t(j) * GW + i] = z - .4f; n++; } }
     if (getenv("OCCMAP")) { FILE* f = fopen(getenv("OCCMAP"), "wb"); fprintf(f, "P6 %d %d 255\n", GW, GH); for (int j = GH - 1; j >= 0; j--) for (int i = 0; i < GW; i++) { size_t k = size_t(j) * GW + i; uint8_t c[3] = {uint8_t(foot[k] ? 90 + 90 * open[k] : 0), uint8_t(h[k] > -1e8f ? 200 : 0), uint8_t(wall[k] ? 255 : 0)}; fwrite(c, 1, 3, f); } fclose(f); }
     hz.assign(size_t(AZ) * RINGS, -1e9f); fprintf(stderr, "occluder: %.0f ha of solid building\n", n / 1e4);
