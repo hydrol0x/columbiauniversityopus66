@@ -90,4 +90,4 @@ static void roofs(World& w) {
             auto place = [&](const char* nme, float r, float dz = 0) { if (!has(w, nme)) return false; for (int t = 0; t < 10; t++) { vec2 q{g.range(lo.x, hi.x), g.range(lo.y, hi.y)}; if (!inside(q, r) || roofAt(q, -1) > c.z + .3f) continue; w.put(nme, {q.x, q.y, c.z + dz}, float(g.i(4)) * PI / 2); return true; } return false; };
             float H = b.z1 - b.z0; if (H > 19 && b.year < 1960 && A > 80 && tanks < 1 && g.f() < .62f && place("water_tower", 2.6f)) tanks++; int nA = std::min(5, int(A / 190)); for (int k = 0; k < nA; k++) place("ac_unit_roof", 1.4f); for (int k = 0; k < std::min(6, 1 + int(A / 120)); k++) place("roof_vent", .5f); if (b.year < 1935 && g.f() < .6f) place("chimney_pots", .8f); } }
 }
-void buildProps(World& w) { campusProps(w); streets(w); roofs(w); }
+void buildProps(World& w) { campusProps(w); streets(w); roofs(w); runOwn(w, 1); }

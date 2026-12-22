@@ -1,24 +1,13 @@
 // Hero buildings of the Morningside campus. Footprints, eaves and ridges come from the 2014-17 aerial survey (LoD2);
 // bay counts, orders, storey levels and trim were read off photographs and the reference walk-through.
-#include "world.h"
-static const Tint LS{243, 234, 217}, LSD{226, 214, 194}, GR{238, 234, 228}, W0{255, 255, 255}, SASHG{70, 78, 70}, SASHW{205, 202, 190}, SASHD{34, 38, 36}, BR{238, 226, 226};
-static Row R(Mat m, Tint t, const char* win = nullptr, float ww = 0, float wh = 0, float sill = 0, const char* trim = nullptr, bool arch = false, float rev = .30f) { Row r{}; r.h = 1; r.wall = m; r.wt = t; r.win = win; r.ww = ww; r.wh = wh; r.sill = sill; r.trim = trim; r.tt = LS; r.arch = arch; r.reveal = rev; return r; }
-static Row RU(Mat m, Tint t, int rust, const char* win = nullptr, float ww = 0, float wh = 0, float sill = 0, const char* trim = nullptr) { Row r = R(m, t, win, ww, wh, sill, trim); r.rust = rust; return r; }
-static std::vector<float> bays(float len, int n, float margin) { std::vector<float> c; float u = len - 2 * margin; for (int k = 0; k < n; k++) c.push_back(margin + u * (k + .5f) / n); return c; }
-static int sideOf(const Face& f) { float a = std::remainder(f.yaw, 2 * PI); return std::fabs(a) < .5f ? 0 : std::fabs(a - PI / 2) < .5f ? 1 : std::fabs(a + PI / 2) < .5f ? 3 : 2; }   // 0 S, 1 E, 2 N, 3 W
-static Building* hero(World& w, int bin) { Building* b = w.byBin(bin); if (!b) fprintf(stderr, "campus: missing BIN %d\n", bin); return b; }
-static void boxW(World& w, vec3 a, vec3 b, Mat m, Tint t = {}, int skip = 0) { w.st.frame({0, 0, 0}); w.st.tint = t; w.st.box(a, b, m, skip); w.st.tint = {}; }
-static vec3 fp(const Face& f, float x, float y, float z) { float c = std::cos(f.yaw), s = std::sin(f.yaw); return {f.o.x + x * c - y * s, f.o.y + x * s + y * c, z}; }
-static void light(World& w, vec3 p, vec3 c, float lm, float r) { w.lights.push_back({p, r, c, lm}); }
-static const vec3 WARM{1.f, .72f, .42f};
-static void lanternSconce(World& w, const Face& f, float x, float z, float s = 1) {   // iron bracket lantern
-    MeshBuilder& b = w.st; b.frame({f.o.x, f.o.y, 0}, f.yaw); b.box({x - .05f * s, -.10f, z - .35f * s}, {x + .05f * s, .02f, z + .25f * s}, M_IRON); b.cyl({x, -.05f, z - .25f * s}, {x, -.42f * s, z - .1f * s}, .025f, .025f, 6, M_IRON); vec3 c{x, -.42f * s, z}; b.lathe({{.05f * s, -.12f * s}, {.12f * s, -.05f * s}, {.13f * s, 0}}, 8, c, M_IRON); b.lathe({{.12f * s, 0}, {.17f * s, .48f * s}}, 8, c, M_LAMPGLOW); for (int k = 0; k < 8; k++) { float a = k * PI / 4; b.cyl(c + vec3{.125f * s * std::cos(a), .125f * s * std::sin(a), 0}, c + vec3{.178f * s * std::cos(a), .178f * s * std::sin(a), .5f * s}, .010f, .010f, 4, M_IRON, false); } b.lathe({{.20f * s, .48f * s}, {.20f * s, .52f * s}, {.12f * s, .62f * s}, {.05f * s, .72f * s}, {.02f * s, .88f * s}, {0, .92f * s}}, 8, c, M_IRON); b.frame({0, 0, 0}); light(w, fp(f, x, -.55f * s, z + .3f), WARM, 900, 9);
-}
-static void chimney(World& w, float x, float y, float z0, float z1, float sx, float sy) { boxW(w, {x - sx, y - sy, z0}, {x + sx, y + sy, z1 - .4f}, M_BRICK_HALL, W0, 16); boxW(w, {x - sx - .1f, y - sy - .1f, z1 - .4f}, {x + sx + .1f, y + sy + .1f, z1 - .15f}, M_LIMESTONE, LS); boxW(w, {x - sx + .05f, y - sy + .05f, z1 - .15f}, {x + sx - .05f, y + sy - .05f, z1}, M_BRICK_HALL, W0, 16); }
-// ---- the McKim, Mead & White halls -------------------------------------------------------
-struct Hall { int bin; float x0, y0, x1, y1, z0, eave; int nLong, nEnd; int kind; Portico po; int poSide = -1; const char* name = nullptr; int endArch = 0; bool pil = false; int doorSide = -1; };
-static void entryDoor(Row& q, const char* d, float ww, float wh, float sill, const char* trim) { q.win = d; q.ww = ww; q.wh = wh; q.sill = sill; q.arch = false; q.trim = trim; q.trim2 = nullptr; q.reveal = .55f; }
+#include "campus.h"
+struct OwnRec { std::vector<int> bins; void (*fn)(World&); int order; };
+static std::vector<OwnRec>& ownList() { static std::vector<OwnRec> v; return v; }
+Own::Own(std::initializer_list<int> bins, void (*fn)(World&), int order) { ownList().push_back({bins, fn, order}); }
+bool owned(int bin) { for (auto& o : ownList()) for (int b : o.bins) if (b == bin) return true; return false; }
+void runOwn(World& w, int order) { auto v = ownList(); std::sort(v.begin(), v.end(), [](const OwnRec& a, const OwnRec& b) { return (a.bins.empty() ? 1 << 30 : a.bins[0]) < (b.bins.empty() ? 1 << 30 : b.bins[0]); }); for (auto& o : v) if (o.order == order) o.fn(w); }
 static void hall(World& w, const Hall& h) {
+    if (owned(h.bin)) return;
     Building* b = hero(w, h.bin); if (b) b->hero = true; Path p = rectPath(h.x0, h.y0, h.x1, h.y1); std::vector<Face> F; faces({p.p, h.z0, h.eave}, F); float cor = h.kind == 1 ? 1.7f : 2.3f, zc = h.eave - cor; std::vector<Row> rows; float E = h.eave; float baseTop = 47.0f;
     if (h.kind == 0) rows = levels(h.z0, {{baseTop, RU(M_LIMESTONE, LS, 12, "win_dh", 1.35f, 1.9f, 42.7f, "tr_sill")}, {55.2f, R(M_BRICK_HALL, BR, "win_tritrans", 2.0f, 4.7f, 47.8f, "tr_flat")}, {60.6f, R(M_BRICK_HALL, BR, "win_dh", 1.55f, 3.0f, 56.2f, "tr_sill")}, {61.4f, R(M_LIMESTONE, LS)}, {66.1f, R(M_BRICK_HALL, BR, "win_dh", 1.55f, 3.2f, 62.0f, "tr_flat")}, {zc, R(M_BRICK_HALL, BR, "win_dh4", 1.3f, 1.75f, 66.9f, "tr_plain")}, {E, R(M_LIMESTONE, LS)}});
     else if (h.kind == 1) rows = levels(h.z0, {{47.5f, RU(M_LIMESTONE, LS, 0, "win_dh", 1.3f, 1.6f, 43.0f, "tr_sill")}, {53.3f, R(M_BRICK_HALL, BR, "win_pair", 1.75f, 3.6f, 47.9f, "tr_order")}, {58.8f, R(M_BRICK_HALL, BR, "win_dh", 1.45f, 2.85f, 54.6f, "tr_hood")}, {63.3f, R(M_BRICK_HALL, BR, "win_dh", 1.45f, 2.75f, 59.7f, "tr_flat")}, {63.6f, R(M_LIMESTONE, LS)}, {zc, R(M_BRICK_HALL, BR, "win_dh4", 1.2f, 1.7f, 64.2f, "tr_plain")}, {E, R(M_LIMESTONE, LS)}});
@@ -68,14 +57,9 @@ static void halls(World& w) {
     { Hall h{1084460, 55.5f, 17.7f, 72.6f, 62.9f, 42.9f, 68.2f, 9, 3, 3}; h.po = ph; h.po.zGround = 46.5f; h.po.zFloor = 48.0f; h.po.colH = 9.9f; h.po.r = .56f; h.po.entH = 2.1f; h.po.depth = 1.9f; h.po.col = nullptr; h.po.flutes = false; h.po.text = "txt_avery"; h.poSide = 3; h.name = "avery"; hall(w, h); }
 }
 // ---- buildings dressed straight on their surveyed walls ----------------------------------
-static void copperTop(World& w, const Building& b, float zMin, float h, float pr, bool crest, float minLen = 6) { for (auto& rp : roofPaths(wallFaces(b), minLen)) if (rp.second > zMin) cornice(w, rp.first, rp.second, h, pr, M_LIMESTONE, LS, CO_DENTIL | CO_MOD | CO_COPPER | (crest ? CO_CREST : 0)); }
-static void stoneBand(World& w, const Building& b, float z, float h, float pr, float zMin, Tint t = LS) { for (auto& rp : roofPaths(wallFaces(b), 3)) if (rp.second > std::max(zMin, z + 1)) band(w, rp.first, z, h, pr, M_LIMESTONE, t); }
-static std::vector<Row> floors(float z0, float z1, float first, int n, const Row& base, const Row& typ, const Row& top) {   // n equal storeys between `first` and the parapet; sills are relative to each floor
-    std::vector<Row> r; if (z0 > first - .5f) { float fh = (z1 - first) / n; n = std::max(1, int((z1 - z0) / fh + .5f)); first = z0; } Row q = base; q.h = first - z0; if (q.h > .05f) r.push_back(q); float fh = (z1 - first) / n; for (int k = 0; k < n; k++) { q = k == n - 1 ? top : typ; q.h = fh; r.push_back(q); } return r;
-}
 static void scienceBlocks(World& w) {      // Havemeyer, Schermerhorn, Chandler, Schermerhorn Extension
     for (int bin : {1084468, 1084461, 1084469, 1084463}) {
-        Building* b = hero(w, bin); if (!b) continue; b->hero = true; bool tall = bin == 1084469 || bin == 1084463, sch = bin == 1084461;
+        if (owned(bin)) continue; Building* b = hero(w, bin); if (!b) continue; b->hero = true; bool tall = bin == 1084469 || bin == 1084463, sch = bin == 1084461;
         dress(w, *b, [&](const WallFace& f, FacadeSpec& S) {
             float E = f.z1, top = E - 1.7f; S.sash = SASHD; S.ct = LS; S.quoin = f.f.len > 7 ? 1.0f : 0; S.quoinFrom = 47.6f; S.quoinTo = top; S.seedBase = bin; float L = f.f.len; int n = std::max(1, int((L - 3.2f) / 4.4f + .5f)); if (L > 30 && n % 2 == 0) n++; S.centers = L < 3.5f ? std::vector<float>{} : bays(L, n, std::min(1.7f, L * .12f));
             if (E < 60) { S.rows = levels(f.z0, {{47.2f, R(M_LIMESTONE, LS)}, {E, R(M_BRICK_HALL, BR, "win_arch", 1.9f, 4.6f, 48.6f, "tr_arch", true)}}); return true; }
@@ -89,7 +73,7 @@ static void scienceBlocks(World& w) {      // Havemeyer, Schermerhorn, Chandler,
 }
 static void dorms(World& w) {
     for (int bin : {1082163, 1084845, 1082160, 1083301}) {      // Furnald, Hartley, Wallach, John Jay
-        Building* b = hero(w, bin); if (!b) continue; b->hero = true; bool jj = bin == 1083301;
+        if (owned(bin)) continue; Building* b = hero(w, bin); if (!b) continue; b->hero = true; bool jj = bin == 1083301;
         dress(w, *b, [&](const WallFace& f, FacadeSpec& S) {
             float E = f.z1, L = f.f.len; S.seedBase = bin; S.sash = SASHW; S.ct = LS; if (L < 2) { S.rows = levels(f.z0, {{std::min(E, 50.4f), R(M_LIMESTONE, LS)}, {E, R(M_BRICK_HALL, BR)}}); return true; }
             int n = std::max(1, int((L - 1.6f) / 2.95f + .5f)); S.centers = bays(L, n, std::min(1.1f, L * .1f));
@@ -100,11 +84,11 @@ static void dorms(World& w) {
         copperTop(w, *b, 60, 1.7f, 1.1f, true); stoneBand(w, *b, 50.1f, .4f, .2f, 60); stoneBand(w, *b, 46.2f, .3f, .12f, 60);
         for (auto& rp : roofPaths(wallFaces(*b), 12)) if (rp.first.closed) { Path o = inset(rp.first, -.5f), i = inset(rp.first, 2.4f); if (rp.second > 60) { MeshBuilder& m = w.st; m.frame({0, 0, 0}); int c = int(o.p.size()); for (int k = 0; k < c; k++) { int q = (k + 1) % c; m.quad({o.p[k].x, o.p[k].y, rp.second + .15f}, {o.p[q].x, o.p[q].y, rp.second + .15f}, {i.p[q].x, i.p[q].y, rp.second + 1.7f}, {i.p[k].x, i.p[k].y, rp.second + 1.7f}, M_COPPER); } std::vector<vec3> t; for (auto& a : i.p) t.push_back({a.x, a.y, rp.second + 1.7f}); m.poly(t, M_ROOFTAR); } }
     }
-    if (Building* b = hero(w, 1000000)) (void)b;
-    for (auto& b : w.bld) if (b.name == "Pupin Hall") { b.hero = true; dress(w, b, [&](const WallFace& f, FacadeSpec& S) { float E = f.z1, L = f.f.len; S.sash = SASHD; S.seedBase = 9; S.ct = LS; if (E < 60 || L < 2.5f) { S.rows = levels(f.z0, {{E, R(M_LIMESTONE, LS)}}); return true; } S.centers = bays(L, std::max(1, int((L - 2) / 3.7f + .5f)), std::min(1.4f, L * .1f)); S.quoin = 1.1f; S.quoinFrom = 51; S.quoinTo = E - 2; int k = std::max(1, int((E - 2 - 51.2f) / 3.75f)); std::vector<std::pair<float, Row>> lv{{46.8f, RU(M_LIMESTONE, LS, 0, "win_dh", 1.5f, 2.2f, 42.5f, "tr_sill")}, {51.2f, R(M_LIMESTONE, LS, "win_pair", 1.9f, 2.6f, 47.8f, "tr_plain")}}; float fh = (E - 2 - 51.2f) / k; for (int q = 0; q < k; q++) lv.push_back({51.2f + (q + 1) * fh, R(M_BRICK_HALL, BR, "win_pair", 1.8f, 2.2f, 51.2f + q * fh + .95f, q == 0 ? "tr_key" : q == k - 1 ? "tr_flat" : "tr_sill")}); lv.push_back({E, R(M_LIMESTONE, LS)}); S.rows = levels(f.z0, lv); return true; }, M_BRICK_HALL, BR, M_ROOFTAR, W0); copperTop(w, b, 60, 1.8f, 1.1f, true); stoneBand(w, b, 51, .4f, .2f, 60); }
+    for (auto& b : w.bld) if (b.name == "Pupin Hall" && !owned(b.bin)) { b.hero = true; dress(w, b, [&](const WallFace& f, FacadeSpec& S) { float E = f.z1, L = f.f.len; S.sash = SASHD; S.seedBase = 9; S.ct = LS; if (E < 60 || L < 2.5f) { S.rows = levels(f.z0, {{E, R(M_LIMESTONE, LS)}}); return true; } S.centers = bays(L, std::max(1, int((L - 2) / 3.7f + .5f)), std::min(1.4f, L * .1f)); S.quoin = 1.1f; S.quoinFrom = 51; S.quoinTo = E - 2; int k = std::max(1, int((E - 2 - 51.2f) / 3.75f)); std::vector<std::pair<float, Row>> lv{{46.8f, RU(M_LIMESTONE, LS, 0, "win_dh", 1.5f, 2.2f, 42.5f, "tr_sill")}, {51.2f, R(M_LIMESTONE, LS, "win_pair", 1.9f, 2.6f, 47.8f, "tr_plain")}}; float fh = (E - 2 - 51.2f) / k; for (int q = 0; q < k; q++) lv.push_back({51.2f + (q + 1) * fh, R(M_BRICK_HALL, BR, "win_pair", 1.8f, 2.2f, 51.2f + q * fh + .95f, q == 0 ? "tr_key" : q == k - 1 ? "tr_flat" : "tr_sill")}); lv.push_back({E, R(M_LIMESTONE, LS)}); S.rows = levels(f.z0, lv); return true; }, M_BRICK_HALL, BR, M_ROOFTAR, W0); copperTop(w, b, 60, 1.8f, 1.1f, true); stoneBand(w, b, 51, .4f, .2f, 60); }
 }
 // ---- Low Library ------------------------------------------------------------------------
 static void lowLibrary(World& w) {
+    if (owned(1084472)) return;
     Building* b = hero(w, 1084472); if (b) b->hero = true; const Mat L = M_LIMESTONE; const Tint T{236, 226, 208}; MeshBuilder& m = w.st; const float X = 17.3f, Y = 17.3f, XE = 29.9f, YS = -28.9f, YN = 30.1f, ZF = 50.35f, ZC = 61.55f, ZE = 65.05f;
     std::vector<vec2> cross_{{-X, YS}, {X, YS}, {X, -Y}, {XE, -Y}, {XE, Y}, {X, Y}, {X, YN}, {-X, YN}, {-X, Y}, {-XE, Y}, {-XE, -Y}, {-X, -Y}}; Path C{cross_, true}; std::vector<Face> F; faces({cross_, 45.4f, 68.4f}, F);
     auto rows = [&] { return levels(45.4f, {{50.6f, RU(L, T, 7, "win_dh", 1.35f, 1.35f, 48.1f)}, {57.4f, R(L, T, "win_dh", 1.75f, 3.7f, 52.3f, "tr_hood")}, {63.2f, R(L, T, "win_dh", 1.7f, 2.9f, 58.8f, "tr_flat")}, {ZE, R(L, T)}, {68.4f, R(L, T, "win_dh", 1.55f, 1.55f, 65.75f, "tr_plain")}}); };
@@ -138,6 +122,7 @@ static void lowLibrary(World& w) {
 }
 // ---- Butler Library -----------------------------------------------------------------------
 static void butler(World& w) {
+    if (owned(1082165)) return;
     Building* b = hero(w, 1082165); if (b) b->hero = true; const Mat L = M_LIMESTONE; const Tint T{240, 231, 214}; MeshBuilder& m = w.st; const float X0 = -30.6f, X1 = 29.8f, YF = -210.0f, G = 39.6f, ZB = 50.2f, ZC = 59.8f, ZE = 62.7f;
     // rusticated ground storey
     { Face f{{X1, YF, G}, PI, X1 - X0}; FacadeSpec S; float len = f.len; for (int k = 0; k < 15; k++) S.centers.push_back(len / 2 + (k - 7) * 3.62f); S.sash = SASHD; S.rows = levels(G, {{41.9f, R(M_GRANITE, GR)}, {48.6f, RU(L, T, 9, "win_grid23", 1.7f, 2.9f, 43.6f, nullptr)}, {ZB, R(L, T)}}); S.mod = [](const Face&, int r, int k, int, Row& q) { if (r == 1 && k == 7) { q.win = "door_bronze"; q.ww = 3.0f; q.wh = 5.3f; q.sill = 41.95f - 41.9f; q.trim = "tr_flat"; q.reveal = .9f; } if (r == 1 && (k == 6 || k == 8)) q.win = nullptr; }; facade(w, f, S); for (float dx : {-3.4f, 3.4f}) lanternSconce(w, f, len / 2 + dx, 45.6f, 1.6f); text3d(w, "txt_butler", fp(f, len / 2, -.03f, 49.35f), PI); }
@@ -159,6 +144,7 @@ static void butler(World& w) {
 }
 // ---- St Paul's Chapel, Earl Hall, Buell Hall ------------------------------------------------
 static void chapel(World& w) {
+    if (owned(1084464)) return;
     Building* b = hero(w, 1084464); if (b) b->hero = true; if (!b) return; for (auto& q : b->surf) for (auto& v : q.p) if (std::fabs(v.z - 57.6f) < .15f) v.z = 56.55f; const Mat B = M_BRICK_RED, L = M_LIMESTONE; const Tint bt{236, 214, 206}; MeshBuilder& m = w.st; const float cx = 86.35f, cy = -.2f;
     dress(w, *b, [&](const WallFace& f, FacadeSpec& S) { float E = f.z1, len = f.f.len; if (f.z0 > 60) return false; if (sideOf(f.f) == 3 && std::fabs(f.f.o.x - 66.1f) < .3f && len > 9 && f.z0 < 50) { S.seedBase = -1; return true; } S.sash = SASHD; S.ct = LS; std::vector<std::pair<float, Row>> lv{{48.4f, RU(L, LS, 0)}, {E, R(B, bt)}}; if (E < 59 && len > 5.9f) { S.centers = bays(len, std::max(1, int(len / 5.2f)), 1.2f); lv = {{48.4f, RU(L, LS, 0)}, {55.6f, R(B, bt, "win_arch", 1.1f, 3.3f, 51.2f, "tr_arch", true)}, {E, R(B, bt)}}; } else if (len > 9 && (sideOf(f.f) == 0 || sideOf(f.f) == 2)) { S.centers = {len / 2}; lv = {{48.4f, RU(L, LS, 0)}, {60.8f, R(B, bt, "win_archgrid", 5.4f, 9.6f, 51.0f, "tr_archwide", true, .7f)}, {E, R(B, bt)}}; } S.rows = levels(f.z0, lv); return true; }, B, bt, M_TERRACOTTA, {190, 200, 180});
     for (auto& rp : roofPaths(wallFaces(*b), 5)) if (rp.second < 63) { cornice(w, rp.first, rp.second + .05f, 1.0f, .55f, L, LS, CO_DENTIL | CO_MOD); // the string courses stop at the open loggia
@@ -178,6 +164,7 @@ static void chapel(World& w) {
       Face n{{69.3f, 8.0f, 46.3f}, -PI / 2, 16.4f}; pediment(w, n, n.len / 2, 6.5f, -.4f, 1, 61.8f, 2.7f, L, LS, M_TERRACOTTA); }
 }
 static void earl(World& w) {
+    if (owned(1084466)) return;
     Building* b = hero(w, 1084466); if (b) b->hero = true; const Mat L = M_LIMESTONE; MeshBuilder& m = w.st; const float cx = -86.5f, cy = .4f;
     auto box = [&](float x0, float y0, float x1, float y1, float E, int nx, int ny, bool tall) { Path p = rectPath(x0, y0, x1, y1); std::vector<Face> F; faces({p.p, 45.6f, E}, F); for (auto& f : F) { FacadeSpec S; S.sash = SASHD; S.ct = LS; S.centers = bays(f.len, f.len > (x1 - x0) - .01f && std::fabs(f.len - (x1 - x0)) < .02f ? nx : ny, 1.2f); S.quoin = 1.0f; S.evenQuoin = true; S.quoinFrom = 49.7f; S.quoinTo = E - 1.5f; S.rows = levels(45.6f, {{49.7f, RU(L, LS, 0, "win_dh", 1.1f, 1.3f, 47.3f)}, {54.6f, R(M_BRICK_HALL, BR, "win_dh", 1.35f, 3.0f, 50.6f, "tr_flat")}, {E - 1.5f, R(M_BRICK_HALL, BR, "win_dh", 1.35f, 2.6f, 55.3f, "tr_sill")}, {E, R(L, LS)}}); facade(w, f, S); } (void)tall; cornice(w, p, E, 1.5f, .8f, L, LS, CO_DENTIL | CO_MOD); band(w, p, 49.5f, .35f, .15f, L, LS); std::vector<vec3> t; for (auto& q : p.p) t.push_back({q.x, q.y, E}); m.tint = LS; m.poly(t, L); m.tint = {}; };
     box(-99.7f, -6.5f, -70.0f, 7.2f, 60.6f, 6, 3, false); box(-93.7f, -8.5f, -79.1f, 9.4f, 60.6f, 3, 4, false);
@@ -187,13 +174,14 @@ static void earl(World& w) {
     boxW(w, {-70.2f, -6.4f, 60.4f}, {-69.9f, 7.1f, 60.6f}, L, LS);
 }
 static void buell(World& w) {
+    if (owned(1084471)) return;
     Building* b = hero(w, 1084471); if (b) b->hero = true; const Mat B = M_BRICK_RED; const Tint t{226, 196, 186}; MeshBuilder& m = w.st; const float zE = 55.2f; std::vector<vec2> o{{46.8f, -37.5f}, {48.9f, -37.5f}, {48.9f, -42.2f}, {54.5f, -42.2f}, {54.5f, -43.3f}, {61.7f, -43.3f}, {61.7f, -42.0f}, {69.9f, -42.0f}, {69.9f, -29.4f}, {67.4f, -29.4f}, {67.4f, -24.9f}, {48.9f, -24.9f}, {48.9f, -29.4f}, {46.8f, -29.4f}}; Path p{o, true}; std::vector<Face> F; faces({o, 45.8f, zE}, F);
     for (auto& f : F) { FacadeSpec S; S.sash = SASHW; S.rows = levels(45.8f, {{46.9f, R(M_SCHIST, {200, 170, 160})}, {51.2f, R(B, t, "win_dh4", 1.2f, 2.5f, 47.9f, "tr_sill")}, {zE, R(B, t, "win_dh4", 1.2f, 2.2f, 52.0f, "tr_sill")}}); if (f.len > 3) S.centers = bays(f.len, std::max(1, int(f.len / 2.7f)), .5f); bool front = std::fabs(f.len - 8.1f) < .2f && sideOf(f) == 3; if (front) S.mod = [](const Face&, int r, int k, int, Row& q) { if (k == 1 && r == 1) { q.win = "door_wood"; q.ww = 1.6f; q.wh = 2.9f; q.sill = 0; } }; facade(w, f, S); if (front) { m.frame({f.o.x, f.o.y, 0}, f.yaw); m.tint = t; m.tri({0, 0, zE}, {f.len, 0, zE}, {f.len / 2, 0, zE + 4.4f}, B); m.tint = {}; m.frame({0, 0, 0}); pediment(w, f, f.len / 2, f.len / 2 + .5f, -.5f, 6, zE, 4.4f, M_LIMESTONE, {190, 176, 160}, M_SLATE); w.put("win_dh4", fp(f, f.len / 2, .0f, zE + 1.5f), f.yaw, .6f, .85f, SASHW); w.put("tr_plain", fp(f, f.len / 2, 0, zE + 1.5f), f.yaw, .6f, .85f, LS); m.frame({f.o.x, f.o.y, 0}, f.yaw); m.box({f.len / 2 - 1.5f, -1.5f, 50.6f}, {f.len / 2 + 1.5f, 0, 50.85f}, M_SASH); for (float x : {-1.3f, 1.3f}) m.cyl({f.len / 2 + x, -1.35f, 46.5f}, {f.len / 2 + x, -1.35f, 50.6f}, .09f, .08f, 10, M_SASH); m.frame({0, 0, 0}); light(w, fp(f, f.len / 2, -1.f, 50.2f), WARM, 700, 8); } }
     band(w, p, 51.1f, .22f, .06f, M_LIMESTONE, {200, 150, 130}); cornice(w, p, zE + .1f, .6f, .45f, M_LIMESTONE, {170, 140, 126}, CO_DENTIL); Path o1 = inset(p, -.3f), o2 = inset(p, 1.5f); int n = int(o.size()); m.frame({0, 0, 0}); for (int k = 0; k < n; k++) { int q = (k + 1) % n; m.quad({o1.p[k].x, o1.p[k].y, zE + .1f}, {o1.p[q].x, o1.p[q].y, zE + .1f}, {o2.p[q].x, o2.p[q].y, zE + 3.6f}, {o2.p[k].x, o2.p[k].y, zE + 3.6f}, M_SLATE); } std::vector<vec3> top; for (auto& q : o2.p) top.push_back({q.x, q.y, zE + 3.6f}); m.poly(top, M_ROOFTAR); for (auto& f : F) if (f.len > 4 && f.len < 20 && std::fabs(f.len - 8.1f) > .2f) for (float x = f.len / 4; x < f.len; x += f.len / 2) { m.frame({f.o.x, f.o.y, 0}, f.yaw); m.box({x - .85f, .35f, zE + .5f}, {x + .85f, 2.4f, zE + 2.7f}, M_SASH, 8 | 16); m.box({x - 1.0f, .2f, zE + 2.7f}, {x + 1.0f, 2.6f, zE + 2.9f}, M_SLATE); m.frame({0, 0, 0}); w.put("win_dh4", fp(f, x, .32f, zE + 1.6f), f.yaw, .6f, .85f, SASHW); } chimney(w, 60, -34, 58, 62.2f, .9f, .5f); chimney(w, 53, -27.5f, 58, 62.2f, .5f, .8f);
 }
 // ---- post-war buildings --------------------------------------------------------------------
 static void modern(World& w) {
-    auto D = [&](int bin, const std::function<bool(const WallFace&, FacadeSpec&)>& s, Mat m, Tint t, Mat rm = M_ROOFTAR, Tint rt = W0) { Building* b = hero(w, bin); if (!b) return (Building*)nullptr; b->hero = true; dress(w, *b, s, m, t, rm, rt); return b; };
+    auto D = [&](int bin, const std::function<bool(const WallFace&, FacadeSpec&)>& s, Mat m, Tint t, Mat rm = M_ROOFTAR, Tint rt = W0) { if (owned(bin)) return (Building*)nullptr; Building* b = hero(w, bin); if (!b) return (Building*)nullptr; b->hero = true; dress(w, *b, s, m, t, rm, rt); return b; };
     auto cap = [&](Building* b, float zMin, float h, float pr, Mat m, Tint t) { if (b) for (auto& rp : roofPaths(wallFaces(*b), 3)) if (rp.second > zMin) { w.st.frame({0, 0, 0}); w.st.tint = t; w.st.sweep(rp.first.p, rp.first.closed, {{0, 0}, {pr, 0}, {pr, h}, {-.3f, h}, {-.3f, 0}}, rp.second - h * .4f, m); w.st.tint = {}; } };
     const Tint UL{236, 230, 216}, AL{205, 208, 210};
     // Uris Hall: limestone podium with punched windows, slab tower of close-set piers
@@ -224,7 +212,7 @@ static void modern(World& w) {
 // ---- Barnard College along Broadway ----------------------------------------------------------
 static void barnard(World& w) {
     // Barnard Hall: limestone basement, two brick storeys behind a giant colonnade, an attic storey and a crested cornice
-    if (Building* b = hero(w, 1082351)) {
+    if (Building* b = owned(1082351) ? nullptr : hero(w, 1082351)) {
         const float X0 = -203.0f, X1 = -185.3f, Y0 = -22.9f, Y1 = 24.6f, E = 62.6f, G = 39.0f, B = 45.0f, zc = E - 1.9f; b->hero = true;
         dress(w, *b, [&](const WallFace& f, FacadeSpec& S) { S.seedBase = 1351; vec2 d{std::cos(f.f.yaw), std::sin(f.f.yaw)}; float mx = f.f.o.x + d.x * f.f.len / 2, L = f.f.len, H = f.z1; if (mx > X0 - .4f) { S.seedBase = -1; return true; } S.sash = SASHD; S.ct = LS; if (L < 3 || H - f.z0 < 5) { S.rows = levels(f.z0, {{H, R(M_BRICK_HALL, BR)}}); return true; } S.bay = 3.9f; S.margin = 1.2f; int n = std::max(1, int((H - 1.2f - B) / 4.0f + .5f)); Row t = R(M_BRICK_HALL, BR, "win_dh", 1.35f, 2.4f, .9f, "tr_sill"), c = R(M_LIMESTONE, LS); S.rows = floors(f.z0, H - 1.2f, B, n, R(M_LIMESTONE, LS, "win_dh", 1.2f, 1.8f, 42.0f - f.z0), t, t); c.h = 1.2f; S.rows.push_back(c); return true; }, M_BRICK_HALL, BR, M_ROOFTAR, W0);
         Path p = rectPath(X0, Y0, X1, Y1); std::vector<Face> F; faces({p.p, G, E}, F);
@@ -238,7 +226,7 @@ static void barnard(World& w) {
         std::vector<vec3> t; for (auto& q : p.p) t.push_back({q.x, q.y, E}); w.st.frame({0, 0, 0}); w.st.tint = {}; w.st.poly(t, M_ROOFTAR);
     }
     // The Diana Center: storey-high panels of clear and copper-coloured etched glass
-    if (Building* b = hero(w, 1082348)) { b->hero = true; const Tint AL{96, 92, 90}, CU[4] = {{148, 92, 68}, {128, 74, 54}, {164, 110, 86}, {112, 68, 54}};
+    if (Building* b = owned(1082348) ? nullptr : hero(w, 1082348)) { b->hero = true; const Tint AL{96, 92, 90}, CU[4] = {{148, 92, 68}, {128, 74, 54}, {164, 110, 86}, {112, 68, 54}};
         dress(w, *b, [&](const WallFace& f, FacadeSpec& S) { S.seedBase = 1348; S.rows = levels(f.z0, {{f.z1, R(M_CURTAINWALL, W0)}}); return true; }, M_CURTAINWALL, W0, M_ROOFTAR, W0);
         Rng g(1348); MeshBuilder& m = w.st; for (auto& f : wallFaces(*b)) { if (f.f.len < 3 || f.z1 - f.z0 < 6) continue; m.frame({f.f.o.x, f.f.o.y, 0}, f.f.yaw); const float g0 = std::max(f.z0, 41.0f), top = f.z1 - .5f; int n = std::max(1, int((top - g0 - 4.6f) / 3.7f + .5f)); float fh = (top - g0 - 4.6f) / n;
             for (int k = 0; k <= n; k++) { float z = g0 + 4.6f + k * fh; m.tint = AL; m.box({0, -.12f, z - .16f}, {f.f.len, .02f, z + .16f}, M_ALU); if (k == n) break; for (float x = 0; x < f.f.len - .2f;) { float ww = std::min(g.range(.55f, 1.65f), f.f.len - x); if (g.f() < .56f) { m.tint = CU[g.i(4)]; m.box({x + .02f, -.07f, z + .16f}, {x + ww - .02f, .01f, z + fh - .16f}, M_CARPAINT, 8); } m.tint = AL; m.box({x - .02f, -.10f, z + .16f}, {x + .02f, .01f, z + fh - .16f}, M_ALU, 8); x += ww; } }
@@ -246,4 +234,4 @@ static void barnard(World& w) {
     // The Milstein Center tower, zinc over ribbon glazing, with terraces stepping down towards the lawn
     { const Tint ZN{120, 122, 124}; float Y[4] = {78, 82.5f, 88, 94}, Z0 = 57.6f; for (int k = 0; k < 6; k++) { float y0 = Y[std::min(3, k / 2)], z0 = Z0 + k * 3.75f, z1 = z0 + 3.75f; Path p = rectPath(-219.5f, y0, -201.3f, 106.5f); std::vector<Face> F; faces({p.p, z0, z1}, F); for (auto& f : F) { FacadeSpec S; S.seedBase = 1350 + k; S.sash = {70, 72, 74}; S.bay = 3.0f; S.margin = .7f; S.rows = levels(z0, {{z1, R(M_ALU, ZN, "win_fixed2", 2.5f, 1.9f, z0 + 1.1f, nullptr, false, .22f)}}); facade(w, f, S); } std::vector<vec3> t; for (auto& q : p.p) t.push_back({q.x, q.y, z1}); w.st.frame({0, 0, 0}); w.st.tint = {}; w.st.poly(t, M_ROOFTAR); if (k & 1) for (float x = -219.3f; x < -201.4f; x += 1.2f) boxW(w, {x, y0 + .1f, z1}, {x + 1.14f, y0 + .13f, z1 + 1.1f}, M_GLASS); } }
 }
-void buildCampus(World& w) { lowLibrary(w); halls(w); scienceBlocks(w); dorms(w); butler(w); chapel(w); earl(w); buell(w); modern(w); barnard(w); }
+void buildCampus(World& w) { lowLibrary(w); halls(w); scienceBlocks(w); dorms(w); butler(w); chapel(w); earl(w); buell(w); modern(w); barnard(w); runOwn(w, 0); }
