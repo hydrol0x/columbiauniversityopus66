@@ -122,12 +122,13 @@ enum View { DARK, HALF, FULL, LIT, LITHALF };
 float seedFor(View v, int k) {
     auto h = [](float p) { p = p * .1031f - std::floor(p * .1031f); p *= p + 33.33f; p *= p + p; return p - std::floor(p); }; float s = .07f + .0173f * k; s -= std::floor(s);
     for (int i = 0; i < 80000; i++, s += .013171f) { s -= std::floor(s); float q = s * 911 + 1, b = h(q * 2.17f), r = h(q * 1.93f), c = h(q * 6.31f), warm = h(q * 13.7f); bool lit = r > .96f, dark = r < .4f, none = b > .58f && b < .88f, half = b > .15f && b < .54f && c > .35f, full = b < .13f;
-        if ((v == DARK && dark && none) || (v == HALF && dark && half) || (v == FULL && dark && full) || (v == LIT && lit && none && warm < .5f && h(q * 4.7f) > .75f) || (v == LITHALF && lit && half && warm < .5f)) break; }
+        if ((v == DARK && dark && none) || (v == HALF && dark && half) || (v == FULL && dark && full && h(q * 3.3f) > .5f && h(q * 8.3f) < .35f) || (v == LIT && lit && none && warm < .5f && h(q * 4.7f) > .75f) || (v == LITHALF && lit && half && warm < .5f)) break; }
     return s;
 }
 struct Bay { float x; char k; };                                          // p, s plain sashes in brick (p with a mezzanine), a big arch with stone-framed pairs above, c middle arch, n sash in a stone frame
 View look(const Side& s, const Bay& q, int fl, int j) {                    // fl: 0 ground, 1 mezzanine, 2 second, 3 third, 4 attic storey; j: left or right of a pair
     float u = q.x; if (s.k == 3) { if (fl == 0 && u < -9) return LIT; if (fl == 0 && u < 0) return j ? DARK : HALF; }
+    if (s.k == 0 && fl == 0 && q.k == 'a') return FULL;
     if (s.k == 1) { if (fl == 0 && u > 9) return LIT; if (fl == 3 && u > 14) return u < 17 ? LIT : LITHALF; if (fl == 2 && u > 9) return FULL; if (fl == 1) return u > 5 && u < 6 ? LIT : u > 0 ? HALF : FULL; if (fl == 3 && u > 5 && u < 6) return LITHALF; if (fl == 4 && u < -5 && u > -7) return FULL; }
     static const View mix[11] = {DARK, HALF, DARK, HALF, DARK, FULL, DARK, HALF, DARK, HALF, DARK}; return mix[(s.k * 5 + fl * 7 + int(u * 1.7f + 60) * 3 + j * 4) % 11];
 }
