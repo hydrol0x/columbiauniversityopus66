@@ -319,7 +319,8 @@ for x in (-24.6, 23.4): wall([[x, -203.88], [x, -203.82]], .95, 1.42, "granite",
 def kerb(c, t=.24, h=.09): c = [list(q) for q in c]; WALLS.append(dict(p=c + [c[0]], t=t, h=h, mat="limestone", cap=.1))
 def inset(c, d): return [[round(x, 2), round(y, 2)] for x, y in Polygon(c).buffer(-d, join_style=2).exterior.coords]
 def box4(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-for c in BEDS_E + CHAPEL_LAWNS + AVERY_BEDS + [box4(43.3, -42.7, 69.4, -17.2), box4(26.8, 43.3, 38.2, 60)]: kerb(c)
+for c in BEDS_E + CHAPEL_LAWNS + AVERY_BEDS + [box4(26.8, 43.3, 38.2, 60)]: kerb(c)
+WALLS.append(dict(p=[[56.8, -17.2], [43.3, -17.2], [43.3, -42.7], [69.4, -42.7], [69.4, -17.2], [58.95, -17.2]], t=.24, h=.09, mat="limestone", cap=.1))      # Buell's bed, open where the ramp to its north door leaves the walk
 kerb(box4(69.4, -43, 94.6, -16.6), .3, .07); kerb(box4(55.6, -58.9, 94.6, -45.3)); kerb([(61, 9.2), (76.6, 9.2), (77.6, 10.2), (77.6, 12.4), (76.8, 13.2), (61, 13.2)]); kerb(box4(60.8, -13.6, 75, -9.6))
 
 # ---- clipped hedges: polyline, width, height ---------------------------------
@@ -347,7 +348,7 @@ hedge([[-84.4, 17.6], [-44.8, 17.6], [-44.8, 39.2]], 1.0, 1.0); hedge([[-44.8, 4
 hring(-84.2, -41.8, -45, -16.8); hring(-84.4, -60, -56.2, -44.6)
 for s in (1, -1): hedge([[44.0, s * 4.4], [44.0, s * 13.0], [58.6, s * 13.0], [58.6, s * 8.6]], .8, .8)
 for c in AVERY_BEDS: q = inset(c, .6); hedge(q, .8, .8)
-hedge([[43.9, -42], [43.9, -17.8], [58, -17.8]], .8, .8)
+hedge([[43.9, -42], [43.9, -17.8], [56.2, -17.8]], .8, .8)
 hedge([[61.4, -13], [74.4, -13]], 1.0, .9)
 hedge([[84, -46], [56.3, -46], [56.3, -58], [71.4, -58]], .9, .95); hedge([[87.2, -46], [94, -46]], .9, .95); hedge([[73, -58], [77.2, -58]], .9, .95); hedge([[96, -58], [100, -58]], .9, .95)
 
@@ -413,7 +414,7 @@ TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree
           (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
 # second pass over the aerial
 TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (34.4, 47, 30, 'Old Planetree'), (38, 63, 26, 'London Planetree'), (68.5, -18.9, 28, 'Spreading Elm'), (89, -48.6, 26, 'Spreading Elm'), (57.4, 10.9, 24, 'Fan Hornbeam'), (57.4, -11.3, 24, 'Fan Hornbeam'), (48.6, 20.4, 12, 'Japanese Maple'), (48.8, 30.0, 11, 'Japanese Maple'), (48.6, 51.4, 12, 'Japanese Maple'), (48.8, 58.4, 11, 'Japanese Maple'), (33.4, -12.6, 8, 'Dogwood'), (33.6, 14, 8, 'Dogwood'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'),  (-84, -156, 22, 'American Elm'), (-92, -176, 22, 'American Elm'), (-57, -152, 14, 'Copper Beech'), (-60, -144, 8, 'Yoshino Cherry'), (91.5, -158.5, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
-CONIFERS = [(-76.4, -146.6, 5), (-98, -146.6, 5), (-98, -156, 4), (-68, -6, 5), (-24.6, 147, 4.6)]
+CONIFERS = [(-76.4, -146.6, 5), (-98, -146.6, 5), (-98, -156, 4), (-68, -6, 5), (-24.6, 147, 4.6), (68.75, -26.9, 6.6), (60.35, -22.75, 1.45), (55.5, -22.7, 1.5)]
 # north plazas: tree rows read off the lidar canopy
 TREES += [(-53.5, 163, 12, "Yoshino Cherry"), (-46.5, 163, 12, "Yoshino Cherry"), (-53.5, 159, 12, "Yoshino Cherry"), (-46.5, 159, 12, "Yoshino Cherry"), (-53.5, 153, 12, "Yoshino Cherry"), (-46.5, 153.5, 12, "Yoshino Cherry"), (-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (-78, 160, 13, "Yoshino Cherry"), (-72, 156, 12, "Yoshino Cherry"), (-78, 142, 14, "Honeylocust"),
           (29.6, 172.6, 4, "Saucer Magnolia")]
