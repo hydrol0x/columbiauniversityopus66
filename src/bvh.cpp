@@ -3,7 +3,7 @@
 void Bvh::build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids) {
     size_t n = v.size() / 3; struct P { vec3 lo, hi, c; }; std::vector<P> pr(n); std::vector<uint32_t> ix(n); std::iota(ix.begin(), ix.end(), 0u);
     for (size_t i = 0; i < n; i++) { P& p = pr[i]; p.lo = vmin(v[i * 3], vmin(v[i * 3 + 1], v[i * 3 + 2])); p.hi = vmax(v[i * 3], vmax(v[i * 3 + 1], v[i * 3 + 2])); p.c = (p.lo + p.hi) * .5f; }
-    nodes.clear(); nodes.reserve(n * 2 + 2); nodes.push_back({}); if (!n) { nodes.clear(); return; }
+    nodes.clear(); nodes.reserve(n + 64); nodes.push_back({}); if (!n) { nodes.clear(); return; }
     struct Job { uint32_t node, a, b; }; std::vector<Job> st{{0, 0, uint32_t(n)}}; auto ax = [](vec3 p, int k) { return k == 0 ? p.x : k == 1 ? p.y : p.z; };
     while (!st.empty()) {
         Job j = st.back(); st.pop_back(); vec3 lo{1e30f, 1e30f, 1e30f}, hi = -lo, cl = lo, ch = hi; for (uint32_t i = j.a; i < j.b; i++) { P& p = pr[ix[i]]; lo = vmin(lo, p.lo); hi = vmax(hi, p.hi); cl = vmin(cl, p.c); ch = vmax(ch, p.c); }
