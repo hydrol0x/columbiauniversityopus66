@@ -6,10 +6,10 @@ const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
-    {M_BRICK_HALL, 1.59f, 1, 0, 1, .78f, .99f, 1.18f, 1}, {M_BRICK_RED, 1.4945f, 1, 0, 1, .43f, .90f, 1.16f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
+    {M_BRICK_HALL, 1.59f, 1, 0, 1, 1.31f, 1.84f, 2.12f, 1}, {M_BRICK_RED, 1.4945f, 1, 0, 1, .80f, 1.55f, 2.10f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
     {M_LIMESTONE, 1.6f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, .78f, .90f, 1.0f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, .80f, 1.30f, 1.50f, 9}, {M_HERRINGBONE, 1.5026f, 1, 0, 1.f, .93f, 1.12f, 1.62f, 9}, {M_HEX, 1.4245f, 1, 0, 1.f, .84f, .84f, .79f, 9},
     {M_ASPHALT, 2.6f, 1, 0, 1, 1.05f, .97f, .90f, 9}, {M_SIDEWALK, 2.2f, 1, 0, 1, 1.31f, 1.27f, 1.25f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .88f, .90f, 1}, {M_SLATE, 5.9f, 1, 0, 1, 1.3f, 1.3f, 1.32f, 1},
-    {M_BARK_PLANE, 1.3f, 1, 0, 1, .56f, .58f, .66f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 1.35f, 1.42f, 1.42f, 0}, {M_BARK_SMOOTH, 1.0f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
+    {M_BARK_PLANE, 1.3f, 1, 0, 1, .66f, .70f, .90f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 2.65f, 2.95f, 2.75f, 0}, {M_BARK_SMOOTH, 1.0f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.22f, 1.25f, 1.45f, 7}, {M_IVY, 1.5f, 1, 0, 1.f, 3.85f, 2.75f, 4.6f, 7}, {M_LITTER, 1.4f, 1, 0, 1, 1.7f, 1.7f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
     {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.4f, 1.4f, 1.45f, 1}, {M_ASHLAR, 2.6f, 1, 0, 1, 1.1f, 1.15f, 1.25f, 1}, {M_CONCRETE, 2.4f, 1, 0, 1, 1.05f, 1.07f, 1.1f, 9}, {M_WOOD, 1.6f, 1, 0, 1, 1.1f, 1.1f, 1.1f, 0}, {M_TERRACOTTA, 1.6f, .8f, 0, 1, 1, 1, 1, 1},
     /* IRON */ {M_PAINT, 1.f, -.48f, 0, .8f, .018f, .019f, .020f, 0}, /* BRONZE */ {M_CONCRETE, 1.2f, -.42f, 1, .7f, 1.05f, .70f, .38f, 0}, /* VERDIGRIS */ {M_COPPER, 1.4f, -.62f, 0, 1.3f, .80f, .82f, .78f, 1},
@@ -45,7 +45,8 @@ bool loadWorld(World& w) {
     for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& v = w.ground[name]; v.resize(t); if (t) memcpy(v.data(), &r.d[r.p], size_t(t) * 36); r.p += size_t(t) * 36; }
     n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); w.curbFaces.push_back({q[0], q[1], q[2]}); w.curbFaces.push_back({q[4], q[5], q[6]}); w.curbFaces.push_back({q[4], q[5], q[7]}); w.curbFaces.push_back({q[0], q[1], q[3]}); }
     w.feat = Json::parse(readText(assetPath("assets/world/features.json")));
-    auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
+    auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; bool twin = false; for (auto& o : w.trees) twin |= std::fabs(o.p.x - t[0].f()) < .9f && std::fabs(o.p.y - t[1].f()) < .9f; if (twin) continue;      // the registers list some trees twice
+        w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; }
