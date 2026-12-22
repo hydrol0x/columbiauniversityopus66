@@ -41,12 +41,17 @@ def tablet(l):
     """bronze memorial in the south bay of the portico: an upright oval in a scrolled frame, .95 wide and 1.80 high"""
     br = (92, 90, 96); b = new("BRONZE", br); n = (40, 20, 10)[l]; a = 2 * PI * np.arange(n) / n; c = 1.0; R = lambda k, y: np.stack([.36 * k * np.cos(a), np.full(n, y), c + .60 * k * np.sin(a)], 1)
     prof = [(1.24, 0), (1.24, -.05), (1.16, -.09), (1.04, -.085), (1.0, -.045), (.96, -.04), (.55, -.055), (.02, -.06)] if l < 2 else [(1.24, 0), (1.16, -.09), (.96, -.05), (.02, -.06)]
-    b.grid(np.stack([R(k, y) for k, y in prof], 1)[:, ::-1], cu=True)
+    b.grid(np.stack([R(k, y) for k, y in prof], 1), cu=True)
     b.box((-.30, -.10, 1.66), (.30, 0, 1.80)); b.box((-.24, -.07, 1.58), (.24, 0, 1.66)); b.box((-.34, -.09, .10), (.34, 0, .24)); b.box((-.20, -.06, 0), (.20, 0, .10))
     if l < 2:
-        for s in (1, -1): spiral_relief(b, (s * .36, 1.60), .11, 1.2, .05, .05, (10, 6)[l], 90, -s, -.05, l == 0); spiral_relief(b, (s * .38, .32), .11, 1.2, .05, .05, (10, 6)[l], 90, s, -.05, l == 0)
-        # head in relief: a profile reads as a soft oval at the distance it is seen from
-        b.ball((0, -.055, 1.10), (.15, .06, .22), (14, 8)[l], (8, 5)[l]); b.ball((0, -.05, .78), (.24, .05, .16), (14, 8)[l], (8, 5)[l])
+        for s in (1, -1): spiral_relief(b, (s * .31, 1.63), .11, 1.2, .05, .05, (18, 7)[l], 90, -s, -.05, l == 0); spiral_relief(b, (s * .31, .33), .11, 1.2, .05, .05, (18, 7)[l], 90, s, -.05, l == 0)
+        if l == 0:
+            for r in range(9):      # low lettering, too small to read: words as short raised strips
+                z = 1.42 - .10 * r; w = .30 * math.sqrt(max(.1, 1 - ((z - 1.0) / .56) ** 2)); x = -w + .03 * (r % 3)
+                for q in range(6):
+                    L = .05 + .035 * ((r * 5 + q * 3) % 4)
+                    if x + L > w: break
+                    b.box((x, -.0665, z), (x + L, -.05, z + .042), "b"); x += L + .025
     return b.obj("tab", 40)
 
 three = lambda f: [f(i) for i in range(3)]
