@@ -3,7 +3,8 @@
 //               fraction: where in it). Whatever way the brick lies (upright, slanting, splayed in an arch), it shows the face of a brick of the sheet with its own joints.
 //   ex[3] == 0: the running wall. ex[1] bit 0: a strip of half a pair right of a corner or jamb, bit 1: the same left of one. Flemish bond puts the narrow closer behind the
 //               header there, not on the edge. Bits 2 to 6: a diaper of dark headers, so many courses high.
-float sliceTo(float a, float len, float src) { return len > src ? a * src / len : a < len * .5 ? a : src - (len - a); }      // a brick shorter than its model keeps both its ends
+// place a on a brick of length len -> place on a brick of the sheet of length src: the joint and arris at both ends keep their width, the face between is pressed together or drawn out
+float sliceTo(float a, float len, float src) { float e = min(.007, len * .2), t = clamp((a - e) / (len - 2. * e), 0., 1.); return a < e ? a : a > len - e ? src - (len - a) : e + t * (src - 2. * e); }
 void layBricks(vec2 code, vec4 mt, float inv, vec3 gN, inout vec2 uv, inout vec2 st, inout vec2 gx, inout vec2 gy, inout vec2 bo, inout float tone, inout vec2 id, inout vec3 T, inout vec3 B) {
     vec2 bond = mt.zw; float kd = floor(bond.y * .01), C = bond.y - kd * 100., pair = 1. / (inv * bond.x), crs = 1. / (inv * C);
     if (code.y > 5.5) {
@@ -17,9 +18,9 @@ void layBricks(vec2 code, vec4 mt, float inv, vec3 gN, inout vec2 uv, inout vec2
     }
     int k = int(code.x + .5), side = k & 3, dia = k >> 2; float r = floor(st.y * C), x = st.x * bond.x - .5 * mod(r, 2.), f = fract(x), g = f;
     if (kd < 1.5) {
-        if (side == 1 && f > .5) g = f < .83333 ? f + .16667 : f < .91667 ? f - .83333 : f - .33333;
-        if (side == 2 && (f > .66667 || f < .16667)) { float p = fract(f - .66667); g = (p < .08333 ? p : p + .5) - (f < .5 ? 1. : 0.); }
-        if (g != f) { st.x += (g - f) / bond.x; bo = brickPick(st, gx, gy, bond, tone, id); id.x += 977.; }
+        bool near = false; float cl = pair / 6., hd = pair / 3.; if (side == 1 && f > .5) g = f < .83333 ? f + .16667 : .66667 + sliceTo((f - .83333) * pair, cl, hd) / pair;
+        if (side == 2 && (f > .66667 || f < .16667)) { float p = fract(f - .66667); g = (p < .16667 ? .66667 + sliceTo(p * pair, cl, hd) / pair : p + .5) - (f < .5 ? 1. : 0.); near = p < .16667; }
+        if (side == 1 && f > .83333) near = true; if (g != f) { st.x += (g - f) / bond.x; float add = near ? 5. : 0.; bo = brickPick(st + vec2(add / bond.x, 0.), gx, gy, bond, tone, id); id.x += 977.; }      // the closer is another brick than the header
     }
     if (dia > 0) {                                          // lozenges: the headers of a course lie one half pair further each course up
         bool head = kd < 1.5 ? fract(g) > .66667 : kd > 2.5 ? mod(r, 6.) > 4.5 : false; float hx = 2. * floor(x) + mod(r, 2.), P = float(dia); if (head && (mod(hx + r, P * 2.) < .5 || mod(hx - r, P * 2.) < .5)) tone = -2.4;
