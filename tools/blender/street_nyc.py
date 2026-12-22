@@ -119,33 +119,6 @@ def bus_pole():
     b.box((-.54, -.011, 2.65), (0, .011, 3.07), GAL); return b
 def disc_at(b, x, y, r):
     with b.at(x, y): disc(b, r, 10, "SIGN", .037)
-def food_truck():
-    """step van turned kitchen: front at -y, serving hatch on the kerb side (-x)"""
-    b = B(40); P = ("CARPAINT", (255, 255, 255)); K = ("RUBBER", (255, 255, 255)); S = "ALU"; W, y0, y1 = 1.08, -2.3, 3.1; q0 = L.Q == 0
-    b.box((-W, y0, .55), (W, y1, 2.85), P, .06); b.box((-W + .06, y0 + .1, 2.85), (W - .06, y1 - .1, 2.92), ("SASH", (215, 215, 212)), .02); b.box((-W + .04, y0 - .85, .5), (W - .04, y0 + .02, 1.38), P, .09); b.box((-W, y0 - .97, .42), (W, y0 - .8, .66), ("SASH", (60, 62, 64)), .02); b.box((-W, y1, .42), (W, y1 + .14, .6), S, .02)
-    with b.at(0, y0, 0, rx=90): quad(b, -.93, 1.42, .93, 2.35, "CARGLASS", .012); quad(b, -.02, 1.42, .02, 2.35, P, .014)
-    with b.at(0, y0 - .85, 0, rx=90): quad(b, -.5, .82, .5, 1.2, ("SASH", (40, 42, 44)), .004); [quad(b, x - .12, .86, x + .12, 1.08, "HEAD", .006) for x in (-.76, .76)]
-    with b.at(0, y1, 0, rx=90, rz=180): quad(b, -.62, .8, .62, 2.5, ("SASH", (196, 198, 198)), .004); quad(b, -.45, 1.75, .45, 2.3, "CARGLASS", .008); [quad(b, x - .07, .8, x + .07, 1.05, "TAIL", .006) for x in (-.9, .9)]
-    for x in (-W + .13, W - .13):
-        for y in (y0 - .1, y1 - 1.0):
-            with b.at(x, y, .39, ry=90): b.cyl(.39, -.13, .13, 22 if q0 else 10, K); b.cyl(.2, -.135, .135, 12, ("SASH", (170, 172, 174))) if L.Q < 2 else None
-            b.box((x - .15 if x > 0 else x - .14, y - .47, .38), (x + .14 if x > 0 else x + .15, y + .47, .84), "DARK")
-    for s in (-1, 1):
-        with b.at(s * W, 0, 0, rx=90, rz=90 * s): quad(b, *((-.12, 1.45, .62, 2.3) if s < 0 else (-.62, 1.45, .12, 2.3)), "CARGLASS", .004) if False else None
-    with b.at(-W, .55, 0, rx=90, rz=-90):          # hatch: lit galley behind, shelf below, awning flap above, menus either side
-        quad(b, -1.15, 1.35, 1.15, 2.25, ("SIGN", (236, 220, 178)), .004); quad(b, -1.15, 1.35, 1.15, 1.62, ("SASH", (120, 122, 124)), .006)
-        for q in ((-1.85, 1.25, -1.28, 2.2), (1.28, 1.25, 1.75, 2.2)): quad(b, *q, ("SIGN", (238, 236, 228)), .004); quad(b, q[0] + .05, 1.75, q[2] - .05, 2.12, ("SIGN", (206, 60, 36)), .006); [quad(b, q[0] + .06, 1.66 - i * .06, q[2] - .06 - .05 * (i % 3), 1.68 - i * .06, ("SIGN", (80, 80, 82)), .006) for i in range(6 if q0 else 0)]
-        quad(b, -1.9, 2.42, 1.9, 2.74, ("SIGN", (250, 246, 236)), .005)
-        with b.at(0, 2.58): b.text("HALAL  GYRO  KEBAB", .2, ("SIGN", (200, 30, 28)), z=.008, bold=True) if L.Q < 2 else None
-    b.box((-W - .34, -.65, 1.27), (-W, 1.75, 1.31), S, .008); b.add([(-W, -.7, 2.32), (-W, 1.8, 2.32), (-W - .95, 1.8, 2.5), (-W - .95, -.7, 2.5), (-W, -.7, 2.29), (-W, 1.8, 2.29), (-W - .95, 1.8, 2.47), (-W - .95, -.7, 2.47)], [(0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7), (0, 3, 7, 4), (2, 1, 5, 6)], S)
-    with b.at(W, .5, 0, rx=90, rz=90):
-        quad(b, -1.9, 2.2, 1.9, 2.66, ("SIGN", (250, 246, 236)), .005); quad(b, -1.6, 1.1, .2, 2.0, ("SIGN", (244, 196, 70)), .004)
-        with b.at(0, 2.43): b.text("HALAL  FOOD", .3, ("SIGN", (200, 30, 28)), z=.008, bold=True) if L.Q < 2 else None
-    b.box((-.5, .4, 2.92), (.3, 1.3, 3.2), S, .02); b.box((-.4, -1.2, 2.92), (.4, -.5, 3.08), ("SASH", (220, 220, 216)), .02)
-    if L.Q < 2:
-        for s in (-1, 1): b.tube([(s * W, y0 + .1, 1.75), (s * (W + .2), y0 - .05, 1.8)], .014, 5, "SASH"); b.box((s * (W + .2) - .1, y0 - .1, 1.6), (s * (W + .2) + .1, y0 - .03, 2.0), ("SASH", (30, 30, 32)), .01)
-    return b
-
 # ---- signs ------------------------------------------------------------------------------------------------------
 GRN = ("SIGN", (0, 98, 62))
 def blade(b, t, w, h, m=GRN):
@@ -500,6 +473,6 @@ T = dict(
     scaffold_bay=dict(fn=scaffold_bay, dist=(28, 80, 420), views=[{}, {"d": (.3, -1, -.22)}, {"d": (.5, 1, .1)}]),
     halal_cart=dict(fn=halal_cart, dist=(25, 70, 320), views=[{}, {"d": (.7, -1, .25)}, {"look": (0, -.6, 1.3), "r": 1.0, "d": (-.3, -1, .1)}]))
 T.update(nyc_lamp2=dict(fn=nyc_lamp2, dist=(35, 110, 700), views=[{"d": (-1, -.35, .02)}]), nyc_lamp_med=dict(fn=nyc_lamp_med, dist=(35, 110, 700), views=[{"d": (-1, -.35, .02)}]), nyc_mast=dict(fn=nyc_mast, dist=(35, 110, 700), views=[{"d": (-1, -.35, .02)}]), sig_red=dict(fn=lambda: sig_head(0), dist=(25, 80, 400), views=[{}]), sig_green=dict(fn=lambda: sig_head(2), dist=(25, 80, 400), views=[{}]),
-    sig_ped=dict(fn=sig_ped, dist=(25, 80, 300), views=[{}]), bus_pole=dict(fn=bus_pole, dist=(20, 60, 260), views=[{}]), food_truck=dict(fn=food_truck, dist=(28, 80, 700), views=[{"d": (-1, -.8, .3)}, {"d": (1, .8, .3)}]))
+    sig_ped=dict(fn=sig_ped, dist=(25, 80, 300), views=[{}]), bus_pole=dict(fn=bus_pole, dist=(20, 60, 260), views=[{}]))
 T.update({slug(k): dict(fn=stop_name(v), lods=2, dist=(22, 90), views=[{}]) for k, v in STOPS.items()})
 if __name__ == "__main__": run(T)
