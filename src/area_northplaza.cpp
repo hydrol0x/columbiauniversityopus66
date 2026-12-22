@@ -151,6 +151,7 @@ void furniture(World& w) {
     { const Tint BRZ{74, 66, 60}; MeshBuilder b; b.tint = BRZ; b.box({-.07f, -.07f, 0}, {.07f, .07f, 3.5f}, M_PAINT); b.box({-.46f, -.46f, 3.5f}, {.46f, .46f, 3.64f}, M_PAINT); b.tint = {}; b.box({-.36f, -.36f, 3.49f}, {.36f, .36f, 3.5f}, M_GLOBE, 32); for (auto& v : b.v) { v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = 255; v.ex[3] = 0; } Proto p; p.name = "np_lamp"; p.nlod = 1; static_cast<Mesh&>(p.lod[0]) = std::move(b); p.dist[0] = 400; p.radius = 3.7f; p.collide = true; w.addProto(std::move(p)); }
     for (vec2 q : {vec2{-55.4f, 149.5f}, vec2{-80.2f, 149.5f}, vec2{-70.1f, 149.5f}, vec2{-45.1f, 167.9f}, vec2{-55.4f, 168.0f}, vec2{-80.2f, 177.6f}, vec2{-45.2f, 177.5f}}) { w.put("np_lamp", {q.x, q.y, w.groundZ(q.x, q.y)}, 0, 0, 0, {}, 1, -1, 9); light(w, {q.x, q.y, w.groundZ(q.x, q.y) + 3.4f}, WARM, 1200, 12); w.lights.back().from = .0135f; }      // dark while the globes burn (500 to 528)
     place(w, "uc_planter", -27.1f, 168.5f); place(w, "uc_planter", -27.1f, 174.5f);
+    quadW(w, {30.6f, 187.635f, 46.285f}, {37.5f, 187.635f, 46.285f}, {37.5f, 187.675f, 46.285f}, {30.6f, 187.675f, 46.285f}, C, {96, 92, 92});      // joint between the brick and the slabs over 120th Street (640)
     schapiroSteps(w);
 }
 void build(World& w) { rampAndPassage(w); beds(w); liftHouse(w); sculpture(w); furniture(w); }
