@@ -138,7 +138,7 @@ void lawnCourt(World& w) {
       m.box({x - .03f, y - .30f, z + 2.55f}, {x + .03f, y + .30f, z + 2.61f}, M_IRON); for (int e = -1; e <= 1; e += 2) m.box({x - .07f, y + e * .36f - .09f, z + 2.50f}, {x + .07f, y + e * .36f + .09f, z + 2.67f}, M_IRON); }
     m.tint = {};
     // weeping evergreen on the south lawn
-    plant(w, "weeping", 61.2f, -55.0f, 3.5f, 3.9f, {225, 235, 225});
+    plant(w, "weeping", 60.4f, -55.3f, 3.9f, 3.8f, {255, 255, 255});
 }
 }
 void chapelGrounds(World& w) {
