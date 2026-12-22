@@ -150,7 +150,7 @@ static int species(const std::string& s0) {
 // Clipped yew: a rounded, slightly uneven body carrying the shoot texture; the sprays that cover it come from area_shrubs.cpp, metre by metre.
 void hedgeRow(vec2 a, vec2 d, float L, float wd, float h);
 static void hedge(World& w, const std::vector<vec2>& p, float wd, float h) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {150, 150, 138}; const float hw = wd / 2 - .11f, H = h - .11f; bool ring = length(p.front() - p.back()) < .05f;
+    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {172, 172, 158}; const float hw = wd / 2 - .11f, H = h - .11f; bool ring = length(p.front() - p.back()) < .05f;
     auto lump = [&](vec2 q, float z) { return .022f * std::sin(q.x * 2.3f + q.y * 2.9f + z * 3) + .016f * std::sin(q.x * 5.7f - q.y * 6.3f + z * 7.1f) + .010f * std::sin(q.x * 11.f + q.y * 12.7f - z * 9); };
     const vec2 pr[8] = {{-hw + .03f, -.04f}, {-hw, .30f * H}, {-hw + .01f, .80f * H}, {-hw + .10f, H - .012f}, {hw - .10f, H - .012f}, {hw - .01f, .80f * H}, {hw, .30f * H}, {hw - .03f, -.04f}}; vec2 pn[8]; for (int k = 0; k < 8; k++) { vec2 d = normalize(pr[std::min(7, k + 1)] - pr[std::max(0, k - 1)]); pn[k] = {-d.y, d.x}; } float arc[8] = {}; for (int k = 1; k < 8; k++) arc[k] = arc[k - 1] + length(pr[k] - pr[k - 1]);
     for (size_t k = 0; k + 1 < p.size(); k++) {
