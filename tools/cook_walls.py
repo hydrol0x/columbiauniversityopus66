@@ -273,7 +273,7 @@ J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.
      (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), 
      (granite, (5, "granite", 1100, 81, 10., [(.66, .655, .64), (.67, .62, .585), (.62, .58, .51)], (.45, .45, .10), (.66, .655, .64), (.545, .555, .565), (.055, .055, .052), .042, (.78, .90, 1.), .80)),      # Milford and Mohegan stone: near white, a little rose
      (granite, (6, "granite_pink", 1100, 91, 14., [(.560, .405, .375), (.600, .470, .435), (.580, .530, .490)], (.50, .32, .18), (.600, .540, .505), (.400, .368, .372), (.045, .042, .044), .070, KPINK, .74)),              # Stony Creek stone: rose feldspar up to 2 cm, smoky quartz, black mica
-     (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (rubble, (21, "schist", {"th_castle_wall_slates": (2, 3, 5, 6, 8, 9, 14, 17, 18, 19, 20, 22, 26, 27), "th_rock_wall_008": ()}, 3000, 4, 211, 28)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
+     (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (rubble, (21, "schist", {"th_castle_wall_slates": (2, 3, 6, 8, 14, 17, 18, 19, 20, 22, 26, 27), "th_rock_wall_008": (1, 3, 4, 5, 6, 8, 9, 12, 15, 16, 19, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 34, 36, 38, 39, 40, 41, 42, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 72, 73, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 86, 87, 88)}, 3000, 4, 211, 28)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
 def run(j): return j[0](*j[1])
 if __name__ == "__main__":
     SCAN, OUT = sys.argv[1], sys.argv[2]

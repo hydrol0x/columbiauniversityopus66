@@ -21,8 +21,8 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
     /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
     /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 9}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 1.4f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
-    /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 1.4f, 1, 0, 1, 3.2f, 3.25f, 4.2f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .49f, .51f, .55f, 0},
-    /* STEP: flights of worn granite, soiled warm */ {M_GRANITE, 1.1f, 1, 0, 1, 1.25f, 1.21f, 1.15f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, .84f, 1.00f, 1.40f, 8},
+    /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 1.4f, 1, 0, 1, 3.2f, 3.25f, 4.2f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .37f, .42f, .435f, 0},
+    /* STEP: flights of worn granite, soiled warm */ {M_GRANITE, 1.1f, 1, 0, 1, 1.25f, 1.21f, 1.15f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, .96f, 1.27f, 1.78f, 8},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.009f, .009f, .009f, .010f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .014f, .024f, .008f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f};
@@ -53,7 +53,7 @@ bool loadWorld(World& w) {
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; }
     riversideLoad(w); w.buildGroundIndex(); riversideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
@@ -92,27 +92,31 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
     int n = std::max(1, int((top - bot) / rise + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f; bool ns = d == 'N' || d == 'S'; Mat ms = m == M_JURA || m == M_GRANITE ? M_STEP : m == M_PINKGRANITE ? M_STEPPINK : m; int seed = int(std::fabs(x0 * 7.3f + y0 * 13.7f)); const Tint t0 = b.tint; if (ms == M_STEP && t0.r == 255 && t0.g == 255 && t0.b == 255) b.tint = {230, 230, 230};
     // dressed stone: the shader wants metres along the step and across its edge, the number of the step and its run (stepStone in shaders/stone.glsl)
     auto face = [&](int k, vec3 p, vec3 q, vec3 s, vec3 t, float v0, float v1) { size_t i = b.v.size(); b.quad(p, q, s, t, ms); if (ms != m) for (int e = 0; e < 4; e++) { Vtx& x = b.v[i + size_t(e)]; x.u = ns ? x.p.x : x.p.y; x.v = e < 2 ? v0 : v1; x.ex[0] = uint8_t((seed + k) % 251); x.ex[1] = uint8_t(clampf(run * 255, 1, 255)); } };
+    // a very wide flight follows the fall of the pavement along its top, so that no edge stands above it (College Walk falls 29 cm along the South Lawn steps)
+    const bool fall = d == 'N' && w > 20 && std::fabs(b1 - b0) < .012f * w && std::fabs(b1 - b0) > .05f; size_t first = b.v.size();
     for (int k = 0; k < n; k++) {
         float z = top - (n - 1 - k) * r, y = k * run, ye = k == n - 1 ? L : y + run + .02f; if (k == n - 1) z = top;
         face(k, {0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, -r - .03f, -ch); face(k, {0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, -ch, ch); face(k, {0, y + ch, z}, {w, y + ch, z}, {w, ye, z}, {0, ye, z}, ch, ye - y);
         b.quad({0, L, bot - .3f}, {0, y, bot - .3f}, {0, y, z}, {0, L, z}, ms); b.quad({w, y, bot - .3f}, {w, L, bot - .3f}, {w, L, z}, {w, y, z}, ms);
     }
+    if (fall) for (size_t i = first; i < b.v.size(); i++) { vec3& p = b.v[i].p; float u = clampf((p.x - x0) / w, 0, 1), t = clampf((p.z - bot) / (top - bot), 0, 1); p.z = p.z - top * t - bot * (1 - t) + mixf(b0, b1, u) * t + mixf(a0, a1, u) * (1 - t); }
     b.frame({0, 0, 0}); b.tint = t0;
 }
 static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::function<float(vec2)>& zb, const std::function<float(vec2)>& zt, float t, float cap, Mat m, Mat mc = M_COUNT, Tint tc = {}) {
-    if (mc == M_COUNT) { mc = m; tc = b.tint; } const Tint tm = b.tint;
+    if (mc == M_COUNT) { mc = m; tc = b.tint; } const Tint tm = b.tint; float run = 0; auto along = [&](float u0, float u1) { if (m == M_STONEWALL) { size_t k = b.v.size() - 4; b.v[k].u = b.v[k + 3].u = u0; b.v[k + 1].u = b.v[k + 2].u = u1; } };      // rubble runs on unbroken round the bends
     for (size_t k = 0; k + 1 < path.size(); k++) {
         vec2 p = path[k], q = path[k + 1]; float L = length(q - p); if (L < .05f) continue; vec2 d = (q - p) * (1 / L), s{-d.y, d.x}; int n = std::max(1, int(L / 3)); vec2 e = d * (t / 2);
         for (int i = 0; i < n; i++) {
             vec2 a = p + d * (L * i / n) - (i ? vec2{0, 0} : e), c = p + d * (L * (i + 1) / n) + (i == n - 1 ? e : vec2{0, 0}); float zb0 = zb(a), zb1 = zb(c), z0 = zt(a), z1 = zt(c); float h = t / 2 - .04f, H = t / 2;
             auto V = [&](vec2 o, float w, float z) { return vec3{o.x + s.x * w, o.y + s.y * w, z}; };
-            b.quad(V(a, -h, zb0 - .4f), V(c, -h, zb1 - .4f), V(c, -h, z1 - cap), V(a, -h, z0 - cap), m); b.quad(V(c, h, zb1 - .4f), V(a, h, zb0 - .4f), V(a, h, z0 - cap), V(c, h, z1 - cap), m);
+            const float u0 = run + dot(a - p, d), u1 = run + dot(c - p, d); b.quad(V(a, -h, zb0 - .4f), V(c, -h, zb1 - .4f), V(c, -h, z1 - cap), V(a, -h, z0 - cap), m); along(u0, u1); b.quad(V(c, h, zb1 - .4f), V(a, h, zb0 - .4f), V(a, h, z0 - cap), V(c, h, z1 - cap), m); along(7.3f - u1, 7.3f - u0);
             b.tint = tc;
             b.quad(V(a, -H, z0 - cap), V(c, -H, z1 - cap), V(c, -H, z1 - .015f), V(a, -H, z0 - .015f), mc); b.quad(V(c, H, z1 - cap), V(a, H, z0 - cap), V(a, H, z0 - .015f), V(c, H, z1 - .015f), mc);
             b.quad(V(a, -H, z0 - .015f), V(c, -H, z1 - .015f), V(c, -H + .015f, z1), V(a, -H + .015f, z0), mc); b.quad(V(c, H, z1 - .015f), V(a, H, z0 - .015f), V(a, H - .015f, z0), V(c, H - .015f, z1), mc);
             b.quad(V(a, -H + .015f, z0), V(c, -H + .015f, z1), V(c, H - .015f, z1), V(a, H - .015f, z0), mc); b.quad(V(c, -H, z1 - cap), V(a, -H, z0 - cap), V(a, H, z0 - cap), V(c, H, z1 - cap), mc); b.tint = tm;
             if (!i) b.quad(V(a, H, zb0 - .4f), V(a, -H, zb0 - .4f), V(a, -H, z0), V(a, H, z0), m); if (i == n - 1) b.quad(V(c, -H, zb1 - .4f), V(c, H, zb1 - .4f), V(c, H, z1), V(c, -H, z1), m);
         }
+        run += L;
     }
 }
 // Copings and kerbs of granite are laid in long stones: note on every long narrow face which way it runs, so that the shader can joint it (slabAt in stone.glsl).
@@ -144,7 +148,9 @@ static std::vector<Hole> gHoles;
 static void subwayHoles(World& w) {
     // Broadway's 1 train: each pair of stairs starts at its outer ends and descends towards the other
     gHoles.clear(); if (w.proto("subway_entrance") < 0) return; auto& S = w.feat["street"]; std::vector<vec2> q; for (size_t k = 0; k < S.size(); k++) if (S[k][0].s == "subway") q.push_back({S[k][1].f(), S[k][2].f()});
-    for (auto& p : q) { float yaw = 0; for (auto& o : q) if (&o != &p && std::fabs(o.x - p.x) < 4 && std::fabs(o.y - p.y) < 45) yaw = o.y > p.y ? 0 : PI; if (length(p) > w.cityRadius + 300) continue; float z = w.groundZ(p.x, p.y); w.put("subway_entrance", {p.x, p.y, z}, yaw); for (float e : {-.99f, .99f}) w.lights.push_back({{p.x + e * std::cos(yaw) + 2.64f * std::sin(yaw), p.y + e * std::sin(yaw) - 2.64f * std::cos(yaw), z + 3.1f}, 9, {.55f, 1.f, .62f}, 260}); w.lights.push_back({{p.x, p.y, z - .4f}, 6, {1.f, .93f, .8f}, 500}); gHoles.push_back({p, {std::cos(yaw), std::sin(yaw)}, {-std::sin(yaw), std::cos(yaw)}}); }
+    // the map marks the open end of a stair; the middle of each railing was measured in the aerial and at 2204 and 2218 s
+    static const vec2 AT[] = {{-123.85f, -80.8f}, {-123.85f, -67.f}, {-158.4f, -80.75f}, {-158.4f, -67.1f}, {-124.35f, -156.7f}}; for (auto& p : q) for (vec2 a : AT) if (std::fabs(p.x - a.x) < 2 && std::fabs(p.y - a.y) < 5) { p = a; break; }
+    for (auto& p : q) { float yaw = p.y < -150 && p.y > -160 && p.x < -120 ? PI : 0; for (auto& o : q) if (&o != &p && std::fabs(o.x - p.x) < 4 && std::fabs(o.y - p.y) < 45) yaw = o.y > p.y ? 0 : PI; if (length(p) > w.cityRadius + 300) continue; float z = w.groundZ(p.x, p.y); w.put("subway_entrance", {p.x, p.y, z}, yaw); for (float e : {-.99f, .99f}) w.lights.push_back({{p.x + e * std::cos(yaw) + 2.64f * std::sin(yaw), p.y + e * std::sin(yaw) - 2.64f * std::cos(yaw), z + 3.34f}, 9, {.55f, 1.f, .62f}, 260}); w.lights.push_back({{p.x, p.y, z - 1.5f}, 5, {1.f, .84f, .58f}, 260}); gHoles.push_back({p, {std::cos(yaw), std::sin(yaw)}, {-std::sin(yaw), std::cos(yaw)}}); }
 }
 // Halls whose Broadway wall comes straight down to the pavement: the survey carries the campus terrace a little past them, so
 // that strip is cut out and paved at the level of the sidewalk beside it. (x of the sidewalk edge, x inside the wall, y0, y1)
@@ -168,10 +174,10 @@ void buildGround(World& w) {
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0) continue;      // drawn by area_riverside.cpp
-        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
+        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
-            m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
+            m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
@@ -191,7 +197,9 @@ void buildGround(World& w) {
         }
     }
     b.tint = {};
-    revsonDeck(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; if (s.has("tint")) b.tint = {uint8_t(s["tint"][0].f()), uint8_t(s["tint"][1].f()), uint8_t(s["tint"][2].f())}; else b.tint = {}; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s)); b.tint = {}; }
+    revsonDeck(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; if (s.has("tint")) b.tint = {uint8_t(s["tint"][0].f()), uint8_t(s["tint"][1].f()), uint8_t(s["tint"][2].f())}; else b.tint = {}; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s)); b.tint = {};
+        // the band of pale granite between the South Lawn steps and the bricks of College Walk
+        if (std::fabs(r[1].f() + 123.4f) < .05f && s["d"].s[0] == 'N' && r[2].f() - r[0].f() > 40) { const float X0 = r[0].f(), X1 = r[2].f(), Y = r[3].f(), B0 = s["b"][0].f(), B1 = s["b"][1].f(); const int n = 15; b.tint = {255, 244, 234}; for (int i = 0; i < n; i++) { float xa = mixf(X0, X1, float(i) / n), xc = mixf(X0, X1, float(i + 1) / n), za = mixf(B0, B1, float(i) / n), zc = mixf(B0, B1, float(i + 1) / n), ya = w.groundZ(xa, Y + .66f) + .010f, yc = w.groundZ(xc, Y + .66f) + .010f; b.quad({xa, Y - .01f, za}, {xc, Y - .01f, zc}, {xc, Y + .64f, yc}, {xa, Y + .64f, ya}, M_GRANITE); for (size_t q = b.v.size() - 4; q < b.v.size(); q++) b.v[q].ex[1] = 64; b.quad({xc, Y + .64f, yc}, {xa, Y + .64f, ya}, {xa, Y + .64f, ya - .10f}, {xc, Y + .64f, yc - .10f}, M_GRANITE); } b.tint = {}; } }
     auto path = [](const Json& p) { std::vector<vec2> r; for (size_t i = 0; i < p.size(); i++) r.push_back({p[i][0].f(), p[i][1].f()}); return r; };
     auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; { bool owned(int); float x = s["p"][0][0].f(), y = s["p"][0][1].f(); if (y == -43 && std::fabs(x) < 17 && owned(1084472)) continue; } float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
         capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }

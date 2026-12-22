@@ -23,6 +23,6 @@ void stepStone(vec2 uv, vec2 sl, float row, float run, vec2 e, vec3 T, inout vec
         float b = max(run - v, 0.); alb *= 1. - (.30 + .35 * n2) * exp(-b * 42.); ao *= 1. - .30 * exp(-b * 24.);
         alb *= 1. - .34 * spots(uv + row * 3.7, .47, .007, .017, .5, m) - .20 * spots(uv + row * 5.1 + 7.7, .9, .012, .05, .45, m);
     }
-    float bite = smoothstep(.70, .80, vnoise(vec2(uv.x * 7., row * 7.3)) * .75 + n2 * .25); alb *= 1. - fine * (.55 * bite * smoothstep(.030, .010, abs(v + .006)) + .10 * exp(-abs(v) * 90.) * n3);       // chipped arris
+    float bite = smoothstep(.77, .90, vnoise(vec2(uv.x * 26., row * 7.3)) * .8 + n3 * .2) * smoothstep(.45, .8, n1); alb *= 1. - fine * (.30 * bite * smoothstep(.013, .004, abs(v + .004)) + .10 * exp(-abs(v) * 90.) * n3);       // chipped arris
     float j = slabJoint(sl.y, .007, e.x, mix(.35, 1., hash12(vec2(sl.y > 0. ? sl.x : sl.x + 1., row + 40.))), T, alb, N); rough = min(1., rough + .1 * j); ao *= 1. - .3 * j; N = normalize(N + T * (g.x - .5) * .012);
 }
