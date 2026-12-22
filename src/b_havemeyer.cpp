@@ -8,7 +8,8 @@
 #include "campus.h"
 #include "hall1896.h"
 #include "copper.h"
-namespace hvw { void build(World& w); }                                // the wing: b_havemeyer_wing.cpp
+namespace hvw { void build(World& w); }
+namespace hvr { void eave(World& w, const std::vector<vec2>& P, float z); void build(World& w); }                                // the wing: b_havemeyer_wing.cpp
 namespace hv {
 using namespace h96;
 const float X0 = -117.77f, X1 = -54.74f, Y0 = 73.95f, YN = 98.64f, ZF = 47.78f, LEN = X1 - X0, DEP = YN - Y0, XC = 31.515f;      // XC: axis of the south front from its west corner
@@ -152,7 +153,6 @@ void porch(World& w, const Face& f) {
 std::vector<vec2> outlineH(bool centre) {                                 // from the north end of the Broadway side round the south front to the wing
     std::vector<vec2> p{{X0, YN}, {X0, Y0}, {X0 + PAV, Y0}, {X0 + PAV, Y0 + REC}}; if (centre) for (vec2 q : {vec2{X0 + XC - CHALF, Y0 + REC}, vec2{X0 + XC - CHALF, Y0 + CEN}, vec2{X0 + XC + CHALF, Y0 + CEN}, vec2{X0 + XC + CHALF, Y0 + REC}}) p.push_back(q); for (vec2 q : {vec2{X1 - PAV, Y0 + REC}, vec2{X1 - PAV, Y0}, vec2{X1, Y0}, vec2{X1, YN}, vec2{X1 - 1.35f, YN}}) p.push_back(q); return p;
 }
-void crestRun(World& w, vec2 a, vec2 c, float pr = .55f) { float len = length(c - a); vec2 d = (c - a) * (1 / len), n{d.y, -d.x}; int m = std::max(1, int(len / 1.32f + .5f)); float yaw = std::atan2(d.y, d.x), s = len / m; for (int k = 0; k < m; k++) { vec2 q = a + d * (s * (k + .5f)) + n * pr; w.put("hv_crest", {q.x, q.y, ZF + 19.86f}, yaw); } }
 void bands(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, ZF}); b.tint = sp.stone; const float lo = WTOP, hi = ATT; auto O = outlineH(true); std::vector<vec2> NS{{-74.1f, YN}, {-97.0f, YN}}; const std::vector<Prof> belt{{0, lo - .02f}, {.03f, lo - .01f}, {.045f, lo + .05f}, {.09f, lo + .10f}, {.11f, lo + .17f}, {.12f, lo + .30f}, {.03f, lo + .345f}, {.02f, lo + .35f}, {.02f, hi - .30f}, {.04f, hi - .28f}, {.07f, hi - .20f}, {.16f, hi - .16f}, {.19f, hi - .05f}, {.16f, hi - .015f}, {-.02f, hi + .01f}};
     const std::vector<Prof> cor{{0, EAVE - .20f}, {.03f, EAVE - .19f}, {.03f, EAVE - .02f}, {.05f, EAVE + .03f}, {.06f, EAVE + .04f}, {.06f, EAVE + .24f}, {.17f, EAVE + .25f}, {.19f, EAVE + .30f}, {.46f, EAVE + .31f}, {.47f, EAVE + .33f}, {.485f, EAVE + .50f}, {.52f, EAVE + .53f}, {.565f, EAVE + .57f}, {.59f, EAVE + .65f}, {.59f, EAVE + .68f}};
@@ -160,9 +160,7 @@ void bands(World& w) {
     // dentils and eggs
     auto dent = [&](const std::vector<vec2>& P) { for (size_t k = 0; k + 1 < P.size(); k++) { vec2 a = P[k], c = P[k + 1]; float l = length(c - a); if (l < .5f) continue; vec2 d = (c - a) * (1 / l); int m = std::max(1, int(l / .85f + .5f)); for (int q = 0; q < m; q++) { vec2 v = a + d * (l * (q + .5f) / m); w.put("hv_dent", {v.x, v.y, ZF + EAVE}, std::atan2(d.y, d.x), 0, 0, sp.stone); } } }; dent(O); dent(NS);
     // copper gutter and cresting; the pediment takes their place over the centre
-    b.tint = sp.copper; const std::vector<Prof> gut{{.59f, ct}, {.62f, ct + .01f}, {.625f, ct + .05f}, {.645f, ct + .07f}, {.655f, ct + .14f}, {.55f, ct + .16f}, {.55f, ct + .60f}, {.43f, ct + .60f}, {.43f, ct + .20f}, {0, ct + .24f}}; auto U = outlineH(false); std::vector<vec2> G1(U.begin(), U.begin() + 4), G2(U.begin() + 4, U.end()); G1.push_back({X0 + XC - CHALF - .3f, Y0 + REC}); G2.insert(G2.begin(), {X0 + XC + CHALF + .3f, Y0 + REC}); for (auto& P : {G1, G2, NS}) run(b, P, false, gut, 0, M_COPPER);
-    crestRun(w, {X0, YN + .3f}, {X0, Y0 - .5f}); crestRun(w, {X0 - .5f, Y0}, {X0 + PAV + .5f, Y0}); crestRun(w, {X1 - PAV - .5f, Y0}, {X1 + .5f, Y0}); crestRun(w, {X1, Y0 - .5f}, {X1, YN}); crestRun(w, {X0 + PAV + .8f, Y0 + REC}, {X0 + XC - CHALF - .8f, Y0 + REC}); crestRun(w, {X0 + XC + CHALF + .8f, Y0 + REC}, {X1 - PAV - .8f, Y0 + REC}); crestRun(w, {-74.1f, YN}, {-97.f, YN}); crestRun(w, {X0 + PAV, Y0 - .3f}, {X0 + PAV, Y0 + REC - .5f}); crestRun(w, {X1 - PAV, Y0 + REC - .5f}, {X1 - PAV, Y0 - .3f});
-    auto acro = [&](float x, float y, float yaw) { w.put("h96_acro", {x, y, ZF + 19.86f}, yaw); }; acro(X0 - .56f, Y0 - .56f, -PI / 2); acro(X0 + PAV + .56f, Y0 - .56f, 0); acro(X1 - PAV - .56f, Y0 - .56f, -PI / 2); acro(X1 + .56f, Y0 - .56f, 0);
+    auto U = outlineH(false); std::vector<vec2> G1(U.begin(), U.begin() + 4), G2(U.begin() + 4, U.end()); G1.push_back({X0 + XC - CHALF - .3f, Y0 + REC}); G2.insert(G2.begin(), {X0 + XC + CHALF + .3f, Y0 + REC}); for (auto& P : {G1, G2, NS}) hvr::eave(w, P, ZF + ct);
     b.tint = {}; b.frame({0, 0, 0});
 }
 void pediment(World& w) {                                                 // over the centre of the south front; the rough blocks in it were never carved
@@ -198,24 +196,6 @@ void plinth(World& w) {                                                   // wat
     b.tint = {}; b.frame({0, 0, 0});
 }
 // ---- roof -------------------------------------------------------------------------------------------------------------------------
-void stack(World& w, float x0, float y0, float x1, float y1, float zb, float zt) {      // plain rebuilt brick chimney
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = sp.brick; b.box({x0, y0, zb}, {x1, y1, zt - .16f}, M_BRICK_HALL, 16 | 32); b.box({x0 - .05f, y0 - .05f, zt - .55f}, {x1 + .05f, y1 + .05f, zt - .38f}, M_BRICK_HALL); b.tint = {186, 178, 170}; b.box({x0 - .07f, y0 - .07f, zt - .16f}, {x1 + .07f, y1 + .07f, zt}, M_CONCRETE); b.tint = {}; for (int k = 0; k < 3; k++) { float y = mixf(y0, y1, (k + .5f) / 3); b.box({(x0 + x1) / 2 - .35f, y - .5f, zt}, {(x0 + x1) / 2 + .35f, y + .5f, zt + .012f}, M_DARK, 16); }
-}
-void oldRoof(World& w) {
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = sp.copper; const float ze = ZF + EAVE + .92f, zr = 72.90f, yr = (Y0 + YN) / 2, h = DEP / 2, xw = X0 + h, xe = X1 - h, a0 = X0 + PAV, a1 = X1 - PAV, o = .44f; vec3 W{xw, yr, zr}, E{xe, yr, zr};
-    vec3 A0{a0, yr, zr}, A1{a1, yr, zr}; slope(b, {X0 - o, YN, ze}, {X0 - o, Y0 - o, ze}, W, W); slope(b, {X1 + o, Y0 - o, ze}, {X1 + o, YN, ze}, E, E); slope(b, {X0 - o, Y0 - o, ze}, {a0 + o, Y0 - o, ze}, {a0 + o, yr, zr}, W); slope(b, {a1 - o, Y0 - o, ze}, {X1 + o, Y0 - o, ze}, E, {a1 - o, yr, zr});
-    slope(b, {a0, Y0 + REC - o, ze}, {a1, Y0 + REC - o, ze}, A1, A0); b.tri({a0 + o, Y0 - o, ze}, {a0 + o, Y0 + REC + .2f, ze}, {a0 + o, yr, zr}, M_COPPER); b.tri({a1 - o, Y0 + REC + .2f, ze}, {a1 - o, Y0 - o, ze}, {a1 - o, yr, zr}, M_COPPER); slope(b, {X1, YN, ze}, {X0, YN, ze}, W, E); b.box({xw, yr - .10f, zr - .05f}, {xe, yr + .10f, zr + .06f}, M_COPPER, 16); b.tint = {}; b.box({X0 + 1.2f, Y0 + 3.6f, 60.f}, {X1 - 1.2f, YN - 1.2f, ze - .3f}, M_DARK, 16);
-    for (float x : {-109.0f, -63.95f}) {     // the two copper ventilators astride the ridge: five louvred bays on the long sides, low hipped cap
-        const float a = 1.45f, l = 2.45f, y = 86.6f, zb = 70.6f, zt = 74.25f; b.frame({x, y, 0}); b.tint = sp.copper; b.box({-a + .08f, -l + .08f, zb}, {a - .08f, l - .08f, zt}, M_COPPER, 16 | 32); b.box({-a - .05f, -l - .05f, zb}, {a + .05f, l + .05f, 71.95f}, M_COPPER, 16); b.box({-a - .08f, -l - .08f, zt - .22f}, {a + .08f, l + .08f, zt}, M_COPPER, 32); b.box({-a - .24f, -l - .24f, zt}, {a + .24f, l + .24f, zt + .12f}, M_COPPER);
-        for (int e = -1; e <= 1; e += 2) { for (int k = 0; k <= 5; k++) { float v = -l + .06f + (2 * l - .12f) * k / 5; b.box({e * a - .05f, v - .06f, 71.95f}, {e * a + .05f, v + .06f, zt}, M_COPPER, 16 | 32); } for (int k = 0; k <= 3; k++) { float v = -a + .06f + (2 * a - .12f) * k / 3; b.box({v - .06f, e * l - .05f, 71.95f}, {v + .06f, e * l + .05f, zt}, M_COPPER, 16 | 32); } }
-        b.tint = {176, 200, 192}; for (int k = 0; k < 12; k++) { float z = 72.02f + k * .172f; b.box({-a - .01f, -l - .01f, z}, {a + .01f, l + .01f, z + .07f}, M_COPPER); } b.tint = {}; b.frame({0, 0, 0}); hipRoof(w, rectPath(x - a, y - l, x + a, y + l), zt + .12f, .24f, a * .9f, .55f, M_COPPER, M_COPPER, sp.copper, sp.copper); } b.frame({0, 0, 0});
-    stack(w, -71.85f, 76.4f, -69.95f, 81.05f, 67.5f, 75.4f); stack(w, -102.55f, 76.4f, -100.65f, 81.05f, 67.5f, 75.4f); stack(w, -102.55f, 91.3f, -100.75f, 94.6f, 67.5f, 74.9f); stack(w, -72.4f, 91.2f, -70.6f, 94.5f, 67.5f, 74.9f);
-    // long roof light over the middle, vents and hatches seen from the air
-    b.frame({0, 0, 0}); b.tint = {170, 176, 174}; b.box({-93.f, 86.0f, 71.9f}, {-80.1f, 89.0f, 73.0f}, M_COPPERDARK, 16 | 32); b.tint = {}; b.quad({-93.f, 86.0f, 73.0f}, {-80.1f, 86.0f, 73.0f}, {-80.1f, 87.5f, 73.65f}, {-93.f, 87.5f, 73.65f}, M_GLASS); b.quad({-93.f, 87.5f, 73.65f}, {-80.1f, 87.5f, 73.65f}, {-80.1f, 89.0f, 73.0f}, {-93.f, 89.0f, 73.0f}, M_GLASS); b.tri({-93.f, 89.f, 73.f}, {-93.f, 86.f, 73.f}, {-93.f, 87.5f, 73.65f}, M_COPPERDARK); b.tri({-80.1f, 86.f, 73.f}, {-80.1f, 89.f, 73.f}, {-80.1f, 87.5f, 73.65f}, M_COPPERDARK);
-    b.tint = sp.copper; for (int k = 0; k <= 13; k++) { float x = -93.f + k * .992f; b.box({x - .03f, 86.0f, 72.98f}, {x + .03f, 86.06f, 73.06f}, M_COPPER); for (int s = 0; s < 2; s++) { float y0 = s ? 87.5f : 86.f, z0 = s ? 73.65f : 73.f, z1 = s ? 73.f : 73.65f; b.quad({x - .03f, y0, z0 + .03f}, {x + .03f, y0, z0 + .03f}, {x + .03f, y0 + 1.5f, z1 + .03f}, {x - .03f, y0 + 1.5f, z1 + .03f}, M_COPPER); } }
-    auto sz = [&](float y) { return ze + (y - Y0) * (zr - ze) / h; }; for (vec2 q : {vec2{-109.9f, 78.3f}, vec2{-97.3f, 82.4f}, vec2{-62.1f, 78.3f}, vec2{-82.f, 80.4f}, vec2{-79.1f, 78.7f}, vec2{-77.7f, 80.2f}}) { float z = sz(q.y) - .5f; b.box({q.x - .38f, q.y - .30f, z}, {q.x + .38f, q.y + .30f, z + 1.05f}, M_COPPERDARK, 16); } b.tint = {}; b.frame({0, 0, 0});
-}
-// ---- north side of the old hall with the big lecture theatre ----------------------------------------------------------------------------
 void northSide(World& w) {
     Face f{{X1, YN, ZF}, PI, LEN}; Rng r(hash2(sp.bin, 46)); field(w, N, f, 19.35f, 42.4f, 0, {{LEN - XC - 9.0f, 'N'}, {LEN - XC - 5.6f, 'N'}, {LEN - XC - 1.6f, 'N'}, {LEN - XC + 1.6f, 'N'}, {LEN - XC + 5.6f, 'N'}, {LEN - XC + 9.0f, 'N'}}, {{LEN - XC - 9.0f, 'a'}, {LEN - XC - 5.6f, 'a'}, {LEN - XC - 1.6f, 'a'}, {LEN - XC + 1.6f, 'a'}, {LEN - XC + 5.6f, 'a'}, {LEN - XC + 9.0f, 'a'}}, r, -8.f, 1);
     MeshBuilder& b = w.st; const vec2 c{-86.15f, 99.28f}; const float R = 9.75f, zw = 55.10f; const int n = 36; b.frame({0, 0, 0}); b.tint = sp.brick; auto P = [&](int k, float rr) { float a = PI * k / n; return vec2{c.x + std::cos(a) * rr, c.y + std::sin(a) * rr}; };
@@ -231,7 +211,7 @@ static void build(World& w) {
     hpier(w, {at(fw, DEP - q, .06f), at(fw, DEP - q, 0), at(fw, DEP, 0), at(f, q, 0), at(f, q, .06f)}); hpier(w, {at(f, LEN - q, .06f), at(f, LEN - q, 0), at(f, LEN, 0), at(fe, q, 0), at(fe, q, .06f)}); hpier(w, {at(fe, DEP - q, .06f), at(fe, DEP - q, 0), at(fe, DEP, 0), at(fe, DEP, 1.6f)}); hpier(w, {at(fw, 0, 1.6f), at(fw, 0, 0), at(fw, q, 0), at(fw, q, .06f)});
     hpier(w, {at(f, PAV - q, .06f), at(f, PAV - q, 0), at(f, PAV, 0), at(f, PAV, .72f)}); hpier(w, {at(f, LEN - PAV, .72f), at(f, LEN - PAV, 0), at(f, LEN - PAV + q, 0), at(f, LEN - PAV + q, .06f)}); hpier(w, {at(f, XC - CHALF, REC), at(f, XC - CHALF, CEN), at(f, XC - CHALF + 1.f, CEN), at(f, XC - CHALF + 1.f, CEN + .06f)}); hpier(w, {at(f, XC + CHALF - 1.f, CEN + .06f), at(f, XC + CHALF - 1.f, CEN), at(f, XC + CHALF, CEN), at(f, XC + CHALF, REC)});
     for (float x : {.515f, DEP - .515f}) { slabs(w, fe, x, 0); slabs(w, fw, x, 0); } MeshBuilder& b = w.st; b.tint = sp.brick; b.frame(f.o, 0); for (int s = 0; s < 2; s++) { float x = s ? XC + CHALF : XC - CHALF; if (s) b.quad({x, CEN, ATT}, {x, REC, ATT}, {x, REC, EAVE}, {x, CEN, EAVE}, M_BRICK_HALL); else b.quad({x, REC, ATT}, {x, CEN, ATT}, {x, CEN, EAVE}, {x, REC, EAVE}, M_BRICK_HALL); } b.quad({LEN, DEP, 0}, {LEN - 1.6f, DEP, 0}, {LEN - 1.6f, DEP, EAVE}, {LEN, DEP, EAVE}, M_BRICK_HALL); b.quad({1.6f, DEP, 0}, {0, DEP, 0}, {0, DEP, EAVE}, {1.6f, DEP, EAVE}, M_BRICK_HALL); b.tint = {}; b.frame({0, 0, 0});
-    bands(w); pediment(w); plinth(w); oldRoof(w); hvw::build(w); northSide(w);
+    bands(w); pediment(w); plinth(w); hvr::build(w); hvw::build(w); northSide(w);
 }
 }
 static Own reg({1084468}, hv::build);
