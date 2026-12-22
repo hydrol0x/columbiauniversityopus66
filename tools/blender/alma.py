@@ -81,7 +81,7 @@ def body(G):
     t([(735, 705, -.38), (730, 800, -.52), (726, 900, -.55), (724, 1000, -.57)], [.13, .115, .10, .10], .06, sp=3); t([(764, 706, -.34), (792, 780, -.475), (820, 870, -.555), (832, 990, -.62)], [.052, .070, .080, .084], .04, sp=5, flat=((1, 0, 0), 2.75)); t([(800, 730, -.20), (835, 800, -.32), (856, 880, -.40), (872, 935, -.43), (884, 962, -.44)], [.08, .10, .105, .085, .05], .06, sp=3); t([(752, 900, -.50), (756, 984, -.60)], [.05, .06], .05)
     G.box(P(836, 1030, -.50), (.36, .40, .1500), .0, .010, R=rot((0, 1, 0), 5), cut=True); t([(790, 940, -.34), (792, 1020, -.40), (792, 1066, -.44)], [.14, .145, .15], .05); t([(850, 940, -.34), (862, 1070, -.40)], [.10, .11], .05); t([(752, 985, -.54), (786, 1012, -.565), (822, 1040, -.56), (842, 1068, -.55)], [.040, .052, .055, .050], .035, sp=4); t([(838, 975, -.50), (850, 1020, -.52), (864, 1070, -.53)], [.05, .05, .05], .035, sp=3)
     for sx in (1, -1): G.tube([(sx * .62, .05, 1.0), (sx * .68, .02, .5), (sx * .70, .0, .06)], [.12, .16, .18], .08, flat=((0, 1, 0), 2.2))                                             # cloth down the chair sides
-    G.tube([(X0, .12, 1.15), (X0, .08, 1.45), (X0, .09, 1.66)], [.27, .245, .25], .10, flat=((1, 0, 0), 1.25)); G.tube([(X0, .08, 1.62), (X0, .12, 1.74)], [.15, .085], .08)
+    G.tube([(X0, .12, 1.15), (X0, .08, 1.45), (X0, .09, 1.66)], [.27, .245, .25], .10, flat=((1, 0, 0), 1.25)); G.tube([(X0, .09, 1.575), (X0, .12, 1.655)], [.15, .085], .08); G.tube([(X0, .115, 1.58), (X0 + .002, .095, 1.72), (X0 + .004, .070, 1.925)], [.112, .092, .088], .05, sp=3); G.tube([(X0 - .055, -.060, 1.655), (X0 - .02, -.030, 1.72), (X0 - .070, .030, 1.86)], [.010, .013, .008], .03, sp=3); G.tube([(X0 + .055, -.060, 1.655), (X0 + .02, -.030, 1.72), (X0 + .070, .030, 1.86)], [.010, .013, .008], .03, sp=3)
     for bx in (549, 629): G.ell(P(bx, 549, -.125), (.108, .105, .115), .07)
     t([(478, 548, .08), (589, 548, .11), (700, 548, .08)], [.128, .135, .128], .10); t([(500, 515, -.02), (497, 570, -.09), (490, 625, -.12)], [.08, .075, .08], .05, flat=((1, 0, 0), 1.5)); t([(678, 515, -.02), (684, 570, -.09), (692, 625, -.12)], [.08, .075, .08], .05, flat=((1, 0, 0), 1.5))
     t([(480, 540, .06), (415, 548, .01), (366, 541, -.02)], [.145, .15, .118], .08); t([(698, 540, .06), (770, 548, .01), (816, 546, -.02)], [.145, .15, .118], .08)
@@ -129,10 +129,10 @@ def leaf(b, p, d, n, l, w, lod):
 def wreath(b, lod):
     """two laurel sprays springing from behind the ears and arching over the crown, open in the middle"""
     for s in (1, -1):
-        T = lambda p: HR @ (L(p) * HK) + HT; C = spline([T((s * .36, .25, .44)), T((s * .465, .14, .66)), T((s * .455, .07, .88)), T((s * .345, .02, 1.08)), T((s * .185, -.01, 1.19))], 5); b.tube(C, np.linspace(.0075, .004, len(C)), (6, 4, 3)[lod]); rs = np.random.RandomState(5 if s > 0 else 6); cen = T((0, .08, .62)); Tn = np.gradient(C, axis=0); n = len(C)
-        for i in range(3, n, (4, 4, 5)[lod]):                                       # leaves stand apart: the sky shows between them
+        T = lambda p: HR @ (L(p) * HK) + HT; C = spline([T((s * .36, .25, .44)), T((s * .465, .14, .66)), T((s * .455, .07, .90)), T((s * .385, .03, 1.08)), T((s * .285, .0, 1.20))], 5); b.tube(C, np.linspace(.0075, .004, len(C)), (6, 4, 3)[lod]); rs = np.random.RandomState(5 if s > 0 else 6); cen = T((0, .08, .62)); Tn = np.gradient(C, axis=0); n = len(C)
+        for i in range(3, n, (5, 5, 5)[lod]):                                       # leaves stand apart: the sky shows between them
             o = unit(C[i] - cen); tg = unit(Tn[i]); end = i >= n - 2
-            for k, (m, f, l) in enumerate([(1.05, -.05, .112), (-.75, -.30, .092), (.35, -.62, .098)][:(3, 2, 2)[lod]]): d = tg + o * (m + rs.uniform(-.15, .15)) * (.4 if end else 1) + V(0, f + rs.uniform(-.12, .12), 0); leaf(b, C[i] + V(0, -.004 * k, 0), d, V(s * .25 * rs.uniform(-1, 1), -1, .15) + o * .25, l * rs.uniform(.92, 1.08), .042, lod)
+            for k, (m, f, l) in enumerate([(1.05, -.05, .100), (-.75, -.30, .084), (.35, -.62, .088)][:(3, 2, 2)[lod]]): d = tg + o * (m + rs.uniform(-.15, .15)) * (.4 if end else 1) + V(0, f + rs.uniform(-.12, .12), 0); leaf(b, C[i] + V(0, -.004 * k, 0), d, V(s * .25 * rs.uniform(-1, 1), -1, .15) + o * .25, l * rs.uniform(.92, 1.08) * (.82 if end else 1), .054, lod)
             if lod == 0: b.ball(C[i - 1] + o * .012 - V(0, .014, 0), .010, 6, 4)
 def sceptre(b, lod):
     top = V(*P(271, 208, -.165)); mid = V(*P(292, 356, -.178)); d = unit(mid - top); bot = mid + d * ((mid[2] - .0) / -d[2]); R = frame(-d); b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
@@ -225,7 +225,11 @@ if __name__ == "__main__":
     a, shot = args(); part = "all"
     if "--part" in a: part = a[a.index("--part") + 1]
     reset(); L_ = build(part)
-    if part == "all": ship("alma_mater", L_, dist=(28, 80, 1e9), ao=.9, collide=False)
+    if part == "all":                                  # brown-black bronze with depth: bare metal on knees, breast and book, faint green runs, dull black folds
+        import b_statues as bs
+        def bronze(P, N, A):
+            up = N[:, 2]; n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); fine = bs.fbm(P, (90, 90, 14), 2, 3); c = bs.mix(bs.rgb(62, 84, 142), bs.rgb(92, 116, 172), (n - .32) * 2.4); c = bs.mix(c, bs.rgb(70, 124, 142), np.clip((v - .54) * 5, 0, .55) * (A > .35)); c = bs.mix(c, bs.rgb(150, 158, 188), np.clip(A * 1.5 - .95, 0, .5) * np.clip(-N[:, 1] * .7 + up * .8, 0, 1)); c = bs.mix(c, bs.rgb(112, 160, 164), np.clip(up - .72, 0, .28) * 1.6 * (n > .5)); return bs.mix(c * (.88 + .24 * fine[:, None]), bs.rgb(34, 42, 66), np.clip(1.02 - A * 1.55, 0, .85))
+        bs.MARK.clear(); bs.MARK[DARK] = bronze; bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9)
     else: print("INFO tris", [sum(len(o.data.polygons) for o in l) for l in L_])
     if shot:
         for m in bpy.data.materials:
