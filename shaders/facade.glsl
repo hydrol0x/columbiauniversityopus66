@@ -19,7 +19,7 @@ vec3 hallRoom(vec2 p, float H, float u, vec3 d, float amt) {
     else if (d.z > 0.) { vec2 q = abs(fract(vec2(h.x / 3.65, h.y / 2.75)) - .5); float beam = smoothstep(.36, .39, max(q.x, q.y)); c = mix(vec3(.56, .36, .29), vec3(.34, .19, .14), beam); lum = mix(.10, 1.15, smoothstep(.4, 5., h.y)); }
     else { c = vec3(.17, .10, .07); lum = .8; }
     vec3 glow = vec3(0); for (int k = 0; k < 2; k++) { float y = k == 0 ? 3.4 : 7.6, s = y / d.y; if (s < t) { vec2 g = vec2(u + d.x * s, p.y + d.z * s); g.x = (fract(g.x / 3.65 + .27) - .5) * 3.65; g.y -= H * .60; float r = length(g); glow += vec3(1., .82, .58) * (smoothstep(.30, .22, r) * 3.2 + .05 * exp(-r * 1.6)); } }
-    vec3 warm = vec3(1., .66, .42) * (1. + LAMPS * 1100.) * amt; return c * lum * (warm * .060 + INTERIOR * .008) + glow * warm * .075;
+    float on = sat(LAMPS * 40.); vec3 tint = vec3(1., .78, .64) * amt; return c * lum * tint * ((1. + LAMPS * 1100.) * .068 + INTERIOR * mix(.10, .008, on)) + glow * tint * ((1. + LAMPS * 1100.) * .075 + INTERIOR * mix(.10, 0., on));
 }
 void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float rough, out vec3 emit, out float ao) {
     vec3 T = normalize(vec3(-N0.y, N0.x, 0.) + vec3(1e-5, 0., 0.)); vec3 d = vec3(-dot(V, T), dot(V, N0), -V.z); vec2 size, p; float seed; float blindP = .55; ao = 1.;
@@ -33,7 +33,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     float b = hash11(seed * 2.17); if (b < blindP) { float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31); float edge = lp.y - (1. - cover); if (edge > 0.) { float sl = dist < 30. ? .82 + .18 * smoothstep(.1, .5, abs(fract(vP.z * 28.) - .5) * 2.) : .9; vec3 bc = mix(vec3(.46, .42, .35), vec3(.55), hash11(seed * 8.3)); c = bc * sl * (INTERIOR * .17 + lampTint(hash11(seed * 13.7)) * lit * .05); } }
     else if (b > .9) { float cu = abs(lp.x - .5) * 2.; if (cu > .62) c = vec3(.5, .42, .34) * (.7 + .3 * sin(vP.x * 50. + vP.y * 50.)) * (INTERIOR * .22 + lit * .04); }
 #ifdef INST
-    if (vE.w > .5) c = hallRoom(vec2(0., vL.z + vI.y + .9), max(2. * vI.y, 3.5) + 1.9, dot(vP.xy, T.xy), d, vE.w > .9 ? 1. : .9);
+    if (vE.w > .5) c = hallRoom(vec2(0., vL.z + vI.y + .9), max(2. * vI.y, 3.5) + 1.9, dot(vP.xy, T.xy), d, vE.w > .9 ? 1. : vE.w > .7 ? .9 : .28);
 #endif
     float F = .04 + .96 * pow(1. - sat(dot(N0, V)), 5.); emit = c * (1. - F) * .86; alb = vec3(.012, .014, .014); rough = .05;
 }

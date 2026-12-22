@@ -62,11 +62,11 @@ PW = 1.23
 def swag(lod):
     """crescent of overlapping leaves and fruit hung from two ribbon bows (each unit carries half of both bows)"""
     b = Build(); b.mat(mat("LIMESTONE")); rs = np.random.RandomState(7); up = V(0, 0, 1)
-    cen = lambda u: V(u * .425, 0, .105 - .215 * (1 - abs(u) ** 2.2)); th = lambda u: .020 + .100 * max(0, 1 - u * u) ** .55
+    hm = lambda u: max(0, 1 - u * u) ** .60; cen = lambda u: V(u * .455, 0, .115 - .150 * hm(u)); th = lambda u: .018 + .142 * hm(u)      # nearly level along the top, round below
     U = np.linspace(-1, 1, (17, 11, 7)[lod]); sec = np.linspace(-PI / 2, PI / 2, (7, 5, 3)[lod])
     b.grid(A([[cen(u) + V(0, -.012 - .058 * math.cos(t) * (th(u) / .12) ** .6, .045 + th(u) * math.sin(t)) for t in sec] for u in U]), flip=False)
     if lod < 2:
-        for r, (n, off, l, w, h) in enumerate([(15, -.80, .105, .060, .050), (13, -.35, .110, .064, .070), (11, .15, .100, .060, .072), (13, .68, .075, .048, .052)][:4 if lod == 0 else 3]):
+        for r, (n, off, l, w, h) in enumerate([(17, -.82, .100, .056, .040), (15, -.46, .105, .060, .056), (13, -.08, .105, .060, .062), (13, .30, .095, .056, .058), (15, .74, .075, .046, .042)][:5 if lod == 0 else 4]):
             for i in range(n if lod == 0 else n * 2 // 3):
                 nn = n if lod == 0 else n * 2 // 3; u = -.93 + 1.86 * (i + .5 * (r % 2) + .25) / nn; T = unit(cen(min(1, u + .02)) - cen(max(-1, u - .02))); k = th(u); o = cen(u) + V(0, -h * (k / .12) ** .5, .045 + k * off); a = math.radians(rs.uniform(-16, 16) + (-62 if u < 0 else 62) * (abs(u) ** .6) + 0)
                 d = unit(V(math.sin(-a), 0, -math.cos(a)) * (1 if off < .3 else -.8)); q = V(d[2], 0, -d[0]); t = np.linspace(0, 1, 5 if lod == 0 else 4); z = k / .12 * .5 + .5
@@ -75,10 +75,10 @@ def swag(lod):
             u = rs.uniform(-.8, .8); k = th(u); r = rs.uniform(.017, .026); c = cen(u) + V(0, -.078 * (k / .12) ** .5, .045 + k * rs.uniform(-.55, .75)); b.ball(c, r, 7 if lod == 0 else 5, 3)
     for s in (-1, 1):
         n = (9, 6, 3)[lod]; ex = lambda pts, w: strip(b, spline(A(pts, float), max(1, n // len(pts) + 1)), np.repeat(V(0, -1, 0)[None], len(spline(A(pts, float), max(1, n // len(pts) + 1))), 0), w, .010, .006, .0, 3)
-        ex([(s * .425, -.03, .135), (s * .50, -.035, .150), (s * .612, -.03, .172)], .022)
+        ex([(s * .455, -.024, .150), (s * .53, -.026, .152), (s * .612, -.022, .152)], .016)
         if lod < 2:
-            b.ball((s * .608, -.030, .172), (.020, .026, .026), 8, 4); ex([(s * .608, -.03, .175), (s * .56, -.045, .222), (s * .50, -.045, .235), (s * .47, -.03, .215), (s * .53, -.030, .190), (s * .60, -.03, .172)], .030)
-            ex([(s * .605, -.03, .165), (s * .555, -.034, .085), (s * .585, -.030, .0), (s * .530, -.034, -.085), (s * .44, -.030, -.118), (s * .36, -.034, -.105), (s * .30, -.026, -.128)], .034)
+            b.ball((s * .608, -.020, .150), (.022, .022, .024), 8, 4)
+            ex([(s * .605, -.018, .145), (s * .560, -.022, .06), (s * .590, -.018, -.05), (s * .540, -.022, -.130), (s * .46, -.018, -.165), (s * .38, -.022, -.155), (s * .30, -.016, -.172)], .020)
     return b.obj("swag", 40)
 
 # ---- wrought-iron lantern on its bracket; z = 0 is the foot of the wall bracket ---------------------------------------------------------
@@ -95,7 +95,7 @@ def lantern(lod):
         for i in range(6): a = math.radians(60 * i + 30); d = V(math.cos(a), math.sin(a), 0); t = np.linspace(0, 1, 9 if lod == 0 else 5); b.tube(np.stack([V(0, Y, 1.02) + d * (.04 + .22 * math.sin(q * PI * .62)) + V(0, 0, .26 * q ** 1.2) for q in t]), .018, 5 if lod == 0 else 4, False)
     hexl([(.10, 1.20), (.25, 1.26), (.27, 1.30), (.255, 1.33), (.30, 1.38), (.315, 1.42), (.30, 1.46), (.265, 1.47), (.265, 1.56)])
     R0, R1, z0, z1 = .262, .292, 1.56, 2.30
-    b.mat(mat("LAMPGLOW", (255, 250, 238))); b.grid(np.stack([A(hexring(R0 - .03, z0, Y)), A(hexring(R1 - .03, z1 + .1, Y))], 1), cu=True); b.mat(I); lo, hi = A(hexring(R0, z0, Y)), A(hexring(R1, z1 + .12, Y)); C = lambda z: V(0, Y, z)
+    b.mat(mat("PAINT", (236, 242, 250))); b.grid(np.stack([A(hexring(R0 - .03, z0, Y)), A(hexring(R1 - .03, z1 + .1, Y))], 1), cu=True); b.mat(I); lo, hi = A(hexring(R0, z0, Y)), A(hexring(R1, z1 + .12, Y)); C = lambda z: V(0, Y, z)
     for i in range(6):
         b.tube([lo[i], hi[i]], .026, 4 if lod else 6, False); j = (i + 1) % 6
         if lod < 2:                                                                                                    # arched head of each pane
@@ -136,7 +136,7 @@ def door(lod):
     # hood on consoles: fillets, bead row, soffit and a leafy cyma with a stone gutter edge
     hw = OW + .74; z = OH + .73; pr = [(0, 0), (.06, .0), (.06, .05), (.10, .055), (.10, .12), (.15, .13), (.15, .20), (.22, .215), (.44, .225), (.44, .27), (.47, .285), (.50, .34), (.53, .43), (.565, .54), (.565, .60), (.0, .66)]
     if lod == 2: pr = [(0, 0), (.10, .1), (.15, .21), (.44, .225), (.5, .34), (.565, .6), (0, .66)]
-    b.grid(A([[(-hw - o, 0, z + h), (-hw - o, -o, z + h), (hw + o, -o, z + h), (hw + o, 0, z + h)] for o, h in pr]).transpose(1, 0, 2), flip=False)
+    b.mat(mat("LIMESTONE", (226, 220, 208))); b.grid(A([[(-hw - o, 0, z + h), (-hw - o, -o, z + h), (hw + o, -o, z + h), (hw + o, 0, z + h)] for o, h in pr]).transpose(1, 0, 2), flip=False)
     if lod < 2:
         n = 60 if lod == 0 else 30
         for k in range(n): bead(b, -hw - .1 + (2 * hw + .2) * (k + .5) / n, -.10, z + .088, .024 if lod == 0 else .03)
@@ -149,7 +149,7 @@ def door(lod):
         for k in range(-4, 5):                                                                                          # anthemion in the middle of the hood
             if lod == 0: a = math.radians(k * 21); L = .27 - .016 * abs(k); d = V(math.sin(a), 0, math.cos(a)); q = V(d[2], 0, -d[0]); o = V(0, -.60, z + .30); b.grid(A([[o + d * L * t - q * w, o + d * L * t + V(0, -.03, 0), o + d * L * t + q * w] for t, w in ((0, .008), (.4, .02), (.75, .034), (.95, .02), (1, .002))]))
     # ---- bronze work
-    B = mat("BRONZE", (120, 108, 98)); b.mat(B); y = .42; w = .135
+    B = mat("BRONZE", (92, 82, 76)); b.mat(B); y = .42; w = .135
     for s in (-1, 1):
         x0, x1 = (OW - w, OW) if s > 0 else (-OW, -OW + w); box(b, x0, x1, y - .10, y + .1, 0, 3.27, "btd"); box(b, x0 - .02, x1 + .02, y - .13, y, 0, .22); box(b, x0 + .035, x1 - .035, y - .115, y - .10, .34, 2.86); box(b, x0, x1, y, y + .06, 3.27, OH, "btd")
         x0, x1 = (OW - w - .13, OW - w) if s > 0 else (-OW + w, -OW + w + .13); box(b, x0, x1, y - .02, y + .1, 0, 3.0, "btd")
@@ -166,7 +166,7 @@ def door(lod):
     b.mat(mat("VERDIGRIS", (128, 140, 144)))
     for s in (-1, 1): a, c = (.055, xi) if s > 0 else (-xi, -.055); box(b, a + .01, c - .01, y - .02, y + .0, .03, .30)
     # transom screen: fish-scale lattice before a dark board, gilt name
-    zt0, zt1 = 3.285, OH; b.mat(mat("DARK")); b.ngon([(-OW, y + .06, zt0), (OW, y + .06, zt0), (OW, y + .06, zt1), (-OW, y + .06, zt1)]); b.mat(B); box(b, -OW + w, OW - w, y - .02, y + .04, zt1 - .07, zt1); box(b, -OW + w, OW - w, y - .02, y + .04, zt0, zt0 + .04); X = OW - w; nx, nz = 17, 9; dx = 2 * X / nx; dz = (zt1 - zt0 - .11) / nz
+    zt0, zt1 = 3.285, OH; b.mat(mat("PAINT", (150, 143, 134))); b.ngon([(-OW, y + .06, zt0), (OW, y + .06, zt0), (OW, y + .06, zt1), (-OW, y + .06, zt1)]); b.mat(B); box(b, -OW + w, OW - w, y - .02, y + .04, zt1 - .07, zt1); box(b, -OW + w, OW - w, y - .02, y + .04, zt0, zt0 + .04); X = OW - w; nx, nz = 17, 9; dx = 2 * X / nx; dz = (zt1 - zt0 - .11) / nz
     if lod == 0:
         for j in range(nz + 1):
             for i in range(nx + (j % 2)):
@@ -182,7 +182,7 @@ def door(lod):
     if lod < 2:
         for x in (-.63, .63): box(b, x - .02, x + .02, y - .03, y + .04, zt0, zt1, "btd")
         b.mat(mat("PAINT", (214, 166, 92))); b.text("BUTLER", .26, (0, y - .035, 3.94), .02, 1.10, (.90, .175), res=2); b.text("LIBRARY", .26, (0, y - .035, 3.69), .02, 1.10, (.98, .175), res=2)
-        for x, zz, wd, h, c in ((-.46, 1.52, .13, .16, (170, 40, 44)), (-.46, 1.24, .10, .13, (228, 226, 220)), (.40, 1.42, .13, .16, (70, 150, 60)), (.40, 1.13, .12, .09, (232, 230, 226))): b.mat(mat("PAINT", c)); b.ngon([(x - wd, y + .012, zz - h), (x + wd, y + .012, zz - h), (x + wd, y + .012, zz + h), (x - wd, y + .012, zz + h)])      # notices taped inside the glass
+        for x, zz, wd, h, c in ((-.46, 1.52, .13, .20, (52, 66, 120)), (.40, 1.42, .13, .20, (52, 66, 120)), (-.46, 1.52, .13, .16, (170, 40, 44)), (-.46, 1.24, .10, .13, (228, 226, 220)), (.40, 1.42, .13, .16, (70, 150, 60)), (.40, 1.13, .12, .09, (232, 230, 226))): b.mat(mat("PAINT", c)); q = y + (.014 if c[2] == 120 else .010); b.ngon([(x - wd, q, zz - h), (x + wd, q, zz - h), (x + wd, q, zz + h), (x - wd, q, zz + h)])      # notices taped inside the glass
     b.mat(mat("GRANITE")); box(b, -OW, OW, -.02, .52, -.05, .02)
     return b.obj("door", 32)
 def length2(p, q): return math.hypot(q[0] - p[0], q[1] - p[1])
@@ -200,7 +200,6 @@ def rosette(b, x, y, z, r, lod):
 def seal(tris):
     W, H = 2.05, 1.62; G = Grid((-W / 2 - .02, -.16, -.02), (W / 2 + .02, .02, H + .02), .0105); m = mat("LIMESTONE")
     G.apply((-W / 2, -.03, 0), (W / 2, .015, H), 0, lambda P: np.maximum(np.maximum(np.abs(P[0]) - W / 2, np.abs(P[2] - H / 2) - H / 2), np.abs(P[1]) - .012))
-    G.apply((-W / 2, -.08, 0), (W / 2, .015, H), .004, lambda P: np.maximum(np.abs(np.maximum(np.abs(P[0]) - W / 2, np.abs(P[2] - H / 2) - H / 2) + .05) - .038, np.abs(P[1] + .02) - .035))
     c = (0, .84); G.apply((-.6, -.1, .2), (.6, .01, 1.5), .006, lambda P: np.maximum(np.abs(np.hypot(P[0] - c[0], P[2] - c[1]) - .53) - .030, np.abs(P[1] + .02) - .045))
     G.apply((-.6, -.1, .2), (.6, .01, 1.5), .006, lambda P: np.maximum(np.abs(np.hypot(P[0] - c[0], P[2] - c[1]) - .37) - .012, np.abs(P[1] + .015) - .035))
     for i in range(34): a = 2 * PI * i / 34; G.ell((c[0] + .45 * math.cos(a), -.018, c[1] + .45 * math.sin(a)), (.016, .014, .034), .003, rot((0, -1, 0), math.degrees(a) - 90) if True else None)
@@ -222,10 +221,10 @@ def drop(tris):
 
 # ---- stone bench beside the door ---------------------------------------------------------------------------------------------------------------------
 def bench(lod):
-    b = Build(); b.mat(mat("LIMESTONE", (212, 206, 196))); L = 1.10
+    b = Build(); b.mat(mat("LIMESTONE", (176, 164, 150))); L = 1.32
     b.rect([(-.06, .36), (-.02, .375), (.0, .40), (.0, .47), (-.015, .485)] if lod < 2 else [(0, .37), (0, .485)], L, .24, (0, -.36, 0), bottom=True)
     for s in (-1, 1):
-        x = s * .74; pr = [(-.20, 0), (.20, 0), (.20, .06), (.13, .09), (.10, .18), (.15, .29), (.20, .33), (.20, .37), (-.20, .37), (-.20, .33), (-.15, .29), (-.10, .18), (-.13, .09), (-.20, .06)]
+        x = s * .92; pr = [(-.20, 0), (.20, 0), (.20, .06), (.13, .09), (.10, .18), (.15, .29), (.20, .33), (.20, .37), (-.20, .37), (-.20, .33), (-.15, .29), (-.10, .18), (-.13, .09), (-.20, .06)]
         f = [[(x + e, -.36 + y, z) for y, z in pr] for e in (-.09, .09)]; b.ngon(f[0], flip=True); b.ngon(f[1]); b.grid(np.stack([A(f[0]), A(f[1])], 1), cu=True)
     return b.obj("bench", 35)
 
@@ -237,17 +236,30 @@ def letters(txt, cap, maxw, sp=1.10, depth=.014):
     for p in me.polygons:
         if p.normal.z > -.5: b.face(*[v + i for i in p.vertices])
     bpy.data.objects.remove(o); return b.obj("t", 30)
+def worn(lod):
+    """two lines of small worn capitals under each reading-room window: strokes only, because the footage does not resolve the names"""
+    b = Build(); b.mat(mat("LIMESTONE", (138, 132, 122))); rs = np.random.RandomState(11); cap = .125
+    for z, words in ((.21, (4, 8)), (0., (3, 7))):
+        n = sum(words) + 1; x = -n * .118 / 2
+        for wd in words:
+            for k in range(wd):
+                g = rs.randint(5); bars = ((0, .02, 0, 1), (.055, .075, 0, 1), (0, .075, .42, .56)) if g == 0 else ((0, .02, 0, 1), (0, .07, 0, .14), (0, .06, .86, 1), (0, .05, .43, .57)) if g == 1 else ((.03, .05, 0, 1), (0, .08, .86, 1)) if g == 2 else ((0, .02, 0, 1), (.055, .075, 0, 1), (0, .075, 0, .13), (0, .075, .87, 1)) if g == 3 else ((0, .02, 0, 1), (0, .07, 0, .14))
+                for a, c, lo, hi in bars: b.ngon([(x + a, -.004, z + lo * cap), (x + c, -.004, z + lo * cap), (x + c, -.004, z + hi * cap), (x + a, -.004, z + hi * cap)])
+                x += .118
+            x += .118
+    return b.obj("worn", 30)
 FRONT = ["HOMER", "HERODOTUS", "SOPHOCLES", "PLATO", "ARISTOTLE", "DEMOSTHENES", "CICERO", "VERGIL"]
 SIDES = ["HORACE", "TACITUS", "ST AUGUSTINE", "AQUINAS", "DANTE", "CERVANTES", "SHAKESPEARE", "MILTON", "VOLTAIRE", "GOETHE"]
 
 def one(name, f, dist, **kw): ship(name, f, dist=dist, **kw)
 P = {"butler_col": lambda: one("butler_col", [columns.column("butler_col", "ionic", 11.0, .62, .535, True, "LIMESTONE", "LIMESTONE", l) for l in range(3)], (34, 115, 1e9), ao=.8),
      "butler_grille": lambda: one("butler_grille", [grille(l) for l in range(3)], (24, 75, 1e9), ao=0, shadow=False),
-     "butler_swag": lambda: one("butler_swag", [swag(l) for l in range(3)], (14, 42, 1e9), ao=.12, ground=False, shadow=False),
+     "butler_swag": lambda: one("butler_swag", [swag(l) for l in range(3)], (14, 42, 1e9), ao=.04, ground=False, shadow=False),
      "butler_lantern": lambda: one("butler_lantern", [lantern(l) for l in range(3)], (16, 60, 1e9), ao=.4, ground=False),
      "butler_door": lambda: one("butler_door", [door(l) for l in range(3)], (15, 50, 1e9), ao=.5, collide=True),
      "butler_seal": lambda: one("butler_seal", [seal(t) for t in (5000, 1500, 400)], (22, 60, 1e9), ao=.15, ground=False, shadow=False),
      "butler_drop": lambda: one("butler_drop", [drop(t) for t in (900, 250)], (25, 1e9), ao=.12, ground=False, shadow=False),
+     "butler_worn": lambda: one("butler_worn", [worn(0)], (60,), ao=0, ground=False, shadow=False),
      "butler_bench": lambda: one("butler_bench", [bench(l) for l in (0, 2)], (20, 1e9), ao=.5, collide=True)}
 for n in FRONT + SIDES: P["butler_n_" + n.replace(" ", "_").lower()] = (lambda n=n: one("butler_n_" + n.replace(" ", "_").lower(), [letters(n, .62, 9.0)], (700,), ao=0, ground=False, shadow=False))
 if __name__ == "__main__":
