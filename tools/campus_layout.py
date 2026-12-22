@@ -71,8 +71,9 @@ add("brick", "upper", UPPER)
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
-add("panel", "eng", unary_union([R(28, 117, 48, 199), R(48, 146.9, 117, 173)]))
-add("plaza", "north", R(-99.5, 124.3, -28, 184))
+add("panel", "eng", unary_union([R(28, 117, 48, 199), R(26.5, 142, 28.5, 190), R(48, 146.9, 117, 173)]))
+add("plaza", "north", unary_union([R(-99.5, 124.3, -28, 184), R(-79, 122.5, -54, 124.4), R(-28.5, 157, -25, 191)]))
+add("ivy", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).buffer(26.9, 48)))
 
 # ---- College Walk -----------------------------------------------------------
 add("hex", "walk", R(-127, -108, 124, -101.5))
@@ -151,8 +152,8 @@ for i in range(8): add("limestone", "uris", R(-40, 80 + i * 5.4, -34.8, 80.45 + 
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("ivy", "north", R(-42.6, 97, -40.4, 124.3))                                   # planting between the ramp and the terrace wall
-add("concrete", "ramp", R(-48.4, 97.8, -44.0, 122.4)); add("brick", "ramp", R(-54.7, 122.4, -42.6, 124.3)); add("concrete", "ramp", R(-54.7, 119.0, -48.6, 122.4))
-add("concrete", "dodge", R(-54.7, 99, -48.9, 118.9)); add("concrete", "pit", R(-96, 104, -78, 130.6))
+add("concrete", "ramp", R(-48.4, 97.8, -44.0, 122.4)); add("brick", "ramp", R(-54.7, 122.4, -42.6, 124.3)); add("concrete", "ramp", R(-54.7, 119.0, -48.3, 122.4))
+add("concrete", "dodge", R(-54.7, 99, -48.9, 118.9)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
 for y, h, xb in ((68.7, .24, 53.4), (73.1, .27, 53.2), (81.9, .25, 53), (90.5, .25, 53), (99.1, .25, 53.6), (108.3, .25, 54.6), (118.4, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
 add("limestone", "upper", R(52.0, 64.4, 52.52, 99.1)); add("limestone", "upper", R(54.15, 99.1, 54.6, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
 add("limestone", "upper", R(-54.7, 63.6, -54.1, 98.6)); add("limestone", "upper", R(-55, 73, -45, 73.5))
@@ -183,7 +184,7 @@ add("brick", "eng", Point(44, 172.5).buffer(8.9, 32).difference(R(20, 172.5, 70,
 SEAL = R(31.4, 150.3, 40, 156.2).intersection(Point(35.2, 153).buffer(4.4, 32).union(R(31, 150.3, 35.2, 156.2)))
 add("panel", "eng", SEAL); add("brick", "eng", Polygon([(31.35, 150.0), (34.9, 150.0), (34.9, 150.35), (31.35, 150.35)])); add("brick", "eng", R(31.0, 146, 31.9, 160))
 add("lawn", "lawnbed", R(37.5, 146.5, 47.5, 159.4).difference(Point(35.2, 153).buffer(5.3, 32)))
-add("lawn", "ebed", R(27, 127.7, 37.1, 142.3).difference(RC.buffer(32.3, 48))); add("concrete", "void", R(24, 117.2, 34, 141.6).intersection(RC.buffer(32.1, 48)).difference(RC.buffer(29, 48)))
+add("lawn", "ebed", R(27, 127.7, 37.1, 142.3).difference(RC.buffer(32.3, 48))); add("concrete", "void", R(24, 123.4, 34, 141.6).intersection(RC.buffer(32.1, 48)).difference(RC.buffer(29, 48)))
 add("concrete", "ring", RC.buffer(27.0, 48).difference(R(-40, 90, 40, 117)))
 # terrace over 120th Street: square slabs, grey-white with scattered pink
 T0 = 187.655
@@ -194,7 +195,7 @@ def slab(x, y):                             # which 2 ft slabs are pink: a borde
     if x < 37.5: i = int((x - 31.2) / .61); return x < 31.2 or i in (0, 5, 6, 10, 11) or r in (0, 3, 9, 15, 16, 17)
     return r == 0 or r > 3 or int((x - 37.5) / .61) % 6 == 5
 add("pinkgranite", "term", unary_union([R(x, y, x + .611, y + .611) for x in [31.2 - .61 + k * .61 for k in range(144)] for y in [198.4 - .61 * (r + 1) for r in range(18)] if slab(x + .3, y + .3)]).intersection(TERR))
-add("concrete", "nterr", R(-27.4, 190.4, -19, 195.2)); add("concrete", "nterr", R(21, 190.4, 28.2, 195.2))
+add("concrete", "nterr", R(-27.6, 190.4, -19, 195.2)); add("concrete", "nterr", R(20.2, 189.6, 28.2, 195.2))
 # steps down from both sides of Schapiro to a landing and the ramps along its street front
 for s in (0, 1):
     X = lambda a, b: (.6 - b, .6 - a) if s else (a, b)
