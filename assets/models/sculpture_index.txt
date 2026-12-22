@@ -27,3 +27,13 @@ tightrope_walker
 keck_letters
 keck_science
 antefix_copper
+butler_grille
+butler_swag
+butler_lantern
+butler_door
+butler_col
+butler_seal
+butler_drop
+butler_bench
+butler_n_homer
+butler_n_cervantes

@@ -22,7 +22,11 @@ def lerp(x, xs, ys):
 # ---- elevations -------------------------------------------------------------
 Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7
 def z_walk(x, y):   return lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
-def z_south(x, y):  return lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93])
+def z_south(x, y):                                     # the middle walks stay nearly level up to the library, the lawns beside them drain to the side paths (city spot heights)
+    a = lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93]); c = lerp(y, [-230, -206, -193, -141, -125], [39.8, 40.58, 40.60, 40.72, 40.93])
+    return a + (c - a) * lerp(abs(x - XC), [10, 40], [1, 0])
+def z_butler(x, y): return 41.18                       # terrace in front of Butler Library
+def z_ramp(x, y):   return lerp(abs(x - XC), [24.2, 42.6], [41.18, 40.2])       # brick ramps from the side paths up to that terrace
 def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
     return max(45.6, base)
@@ -142,8 +146,11 @@ add("limestone", "south", R(-4.95, -190.5, 3.85, -130.0)); add("lawn", "south", 
 for a, b in ((-131.6, -130.0), (-159.2, -133.3), (-201.8, -161.0)): add("limestone", "south", R(-9.5, a, -9.2, b)); add("limestone", "south", R(8.2, a, 8.5, b))
 add("granite", "upper", R(-21.8, -49.3, 20.8, -48.4))                                          # landing right behind the top step of the plaza stairs
 add("limestone", "south", R(-3.0, -126.75, 2.1, -125.65))                                     # inscribed slab
-add("lawn", "south", R(-44.6, -203.8, -10.6, -127.9)); add("lawn", "south", R(9.6, -203.8, 43.2, -127.9))
-add("granite", "south", R(-41, -210.5, 40, -201.8)); add("concrete", "south", R(-24.8, -206.5, 23.6, -201.8))
+add("lawn", "south", R(-44.6, -204.2, -10.6, -127.9)); add("lawn", "south", R(9.6, -204.2, 43.2, -127.9))
+add("granite", "south", R(-9.9, -201.95, 8.5, -195.8))                                        # Butler Library: apron, terrace, ramps with a planted bed against the wings
+add("bluestone", "butler", R(-24.7, -210.6, 23.5, -201.9))
+for x0, x1 in ((-43.4, -24.7), (23.5, 43.0)): add("brick", "ramp", R(x0, -208.1, x1, -204.4)); add("ivy", "ramp", R(x0, -211.4, x1, -208.1))
+
 # Furnald side
 add("lawn", "south", R(-76, -187.8, -51.6, -147.6)); add("gravel", "south", R(-91.6, -181.4, -81.6, -153.6))
 add("limestone", "south", R(-96, -149.8, -78.6, -144.8)); add("limestone", "south", R(-98.6, -165.6, -95, -162.4))
@@ -179,7 +186,7 @@ stair((-49, -123.6, -43.2, -120.2), "N", "south", "walk"); stair((41.6, -123.6, 
 stair((78, 18.6, 98, 22), "N", 45.75, 46.75)
 stair((100.4, -15.8, 119.2, -13.6), "E", 45.6, Z_LAW); stair((108, -70.4, 119.2, -67), "E", 45.6, Z_LAW)
 stair((-26.3, 69.5, 27.5, 71.6), "N", 46.3, 47.2, "limestone")
-stair((-9.3, -201.8, 8.3, -200.2), "S", "south", 40.95)
+stair((-5.7, -201.95, 4.95, -200.6), "S", "south", "butler", "limestone")
 stair((-43.6, 74, -40, 80), "E", 46.4, 48.4); stair((39.6, 77, 43.2, 83), "W", 46.4, 48.4)
 
 # ---- low walls: polyline, thickness, height above the higher side ------------
@@ -193,8 +200,8 @@ wall([[-51, -68.6], [-41.2, -68.6]], .5, .4, both=True)
 wall([[-51, -84], [-51, -73]], .6, .7, both=True)
 wall([[-42.4, -120.4], [-23.4, -120.4]], .5, .55); wall([[21.6, -120.4], [41.4, -120.4]], .5, .55)
 wall([[-16.6, -43], [-16.6, -31.6]], 1.5, 1.3, both=True)
-wall([[-42.4, -202], [-25, -202]], .5, .9); wall([[24, -202], [41, -202]], .5, .9)
-wall([[-25, -201.6], [-9.6, -201.6]], .6, .9); wall([[8.6, -201.6], [23.8, -201.6]], .6, .9)
+for x0, x1 in ((-43.0, -24.9), (23.7, 42.6)): wall([[x0, -204.2], [x1, -204.2]], .45, .32, "limestone"); wall([[x0, -208.25], [x1, -208.25]], .35, .30, "limestone")
+wall([[-24.6, -204.4], [-24.6, -202.0], [-5.75, -202.0]], .5, 1.0, "limestone"); wall([[5.0, -202.0], [23.4, -202.0], [23.4, -204.4]], .5, 1.0, "limestone")
 wall([[-40.4, 70.2], [-21, 70.2]], .5, .9); wall([[21, 70.2], [40, 70.2]], .5, .9)
 wall([[-40.4, 70.2], [-40.4, 73.6]], .5, .9); wall([[-40.4, 80.6], [-40.4, 118]], .5, .9)
 wall([[40, 70.2], [40, 76.6]], .5, .9); wall([[40, 83.4], [40, 122]], .5, .9)
@@ -209,6 +216,7 @@ def hedge(pts, w=1.1, h=1.0, both=False):
 def hring(x0, y0, x1, y1, w=1.0, h=.95): hedge([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], w, h)
 hedge([[-44, -203], [-44, -128.6], [-11.4, -128.6], [-11.4, -131.5]], 1.2, .95); hedge([[-11.4, -133.4], [-11.4, -159.1]], 1.2, .95); hedge([[-11.4, -161.1], [-11.4, -203]], 1.2, .95)
 hedge([[42.6, -203], [42.6, -128.6], [10.4, -128.6], [10.4, -131.5]], 1.2, .95); hedge([[10.4, -133.4], [10.4, -159.1]], 1.2, .95); hedge([[10.4, -161.1], [10.4, -203]], 1.2, .95)
+hedge([[-23.9, -201.1], [-10.6, -201.1]], 1.1, 1.0); hedge([[9.6, -201.1], [22.9, -201.1]], 1.1, 1.0)      # against the terrace wall of the library
 hedge([[-41.6, -122.4], [-24, -122.4]], 1.6, 1.0); hedge([[22.2, -122.6], [40.6, -122.6]], 1.6, 1.0)
 hedge([[-51.6, -188], [-51.6, -147.6]], 1.1, 1.0); hedge([[-76, -188], [-51.6, -188]], 1.1, 1.0); hedge([[-76.4, -147.4], [-57, -147.4]], 1.2, 1.0)
 hedge([[50.4, -188.6], [50.4, -144.4], [74.8, -144.4], [74.8, -188.6], [50.4, -188.6]], 1.0, 1.0)
@@ -274,4 +282,5 @@ TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree
 # second pass over the aerial
 TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (37.5, 47, 28, 'London Planetree'), (38, 63, 26, 'London Planetree'), (73, -16, 26, 'American Elm'), (91, -42, 24, 'American Elm'), (86, -36, 20, 'American Elm'), (57, 11, 12, 'Dogwood'), (57, -11, 12, 'Dogwood'), (27, -25, 9, 'Yoshino Cherry'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'), (81, 54, 8, 'Yoshino Cherry'), (81, 46.5, 8, 'Saucer Magnolia'), (80, 36, 9, 'Yoshino Cherry'), (-84, -156, 22, 'American Elm'), (-92, -176, 22, 'American Elm'), (-57, -152, 14, 'Copper Beech'), (-60, -144, 8, 'Yoshino Cherry'), (92, -154, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (66, -143, 26, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
 TREES += [(144.6, y, 8, "Callery Pear") for y in range(-58, -20, 5)]
+TREES += [(11.9, -199.4, 4, "Dogwood"), (-13.4, -199.4, 4, "Dogwood"), (28.4, -209.3, 3, "Dogwood"), (-28.6, -209.3, 3, "Dogwood")]      # small bare trees before the library windows
 CONIFERS = [(76, -147.6, 5.5), (-76.4, -146.6, 5), (-98, -146.6, 5), (22.6, -52.2, 4), (-22.8, -52.2, 4.6), (-98, -156, 4), (-68, -6, 5), (62, 8, 5.5), (75.8, -8, 5), (-37, -45.5, 2.2), (81.6, 53, 3), (81, 33, 2.6), (90.6, 27, 3), (-42, 176, 6), (-43, 170, 5)]
