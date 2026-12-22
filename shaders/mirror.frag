@@ -10,7 +10,7 @@ void main() {
         tp = t; t += max(.8, t * .115); vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;
         vec4 m = textureLod(uHgt, uv, 0.); if (z >= m.x) out_ = true; else if (out_ || t > 4.5) { hit = true; break; } if (m.w > 0. && z < m.y && z > m.z) { tau += m.w * (t - tp); if (tb == 0.) tb = t; }
     }
-    vec3 sky = skyL(vec3(R.xy, abs(R.z) + .01), 1.) * mix(vec3(1), mix(vec3(.94, 1.0, 1.05), vec3(.80, .94, 1.07), smoothstep(.03, .5, R.z)), uMisc2.y);
+    vec3 sky = skyL(vec3(R.xy, abs(R.z) + .01), 1.) * mix(vec3(1), mix(vec3(.94, 1.0, 1.05), vec3(.80, .94, 1.07), smoothstep(.03, .5, R.z)), uMisc2.y) * mix(vec3(.92, 1., 1.06), vec3(1), smoothstep(1.1, 1.6, uMisc2.w));
     if (hit) {
         for (int i = 0; i < 6; i++) { float m = .5 * (t + tp); if (P.z + s * m < roofZ(q + e * m)) t = m; else tp = m; }
         vec2 h = q + e * t, sg = sign(e) * 1.2; z = P.z + s * t; float zx = roofZ(h - vec2(sg.x, 0.)), zy = roofZ(h - vec2(0., sg.y)), zt = max(roofZ(h + e * .8), max(roofZ(h + vec2(sg.x, 0.)), roofZ(h + vec2(0., sg.y)))); bool wall = min(zx, zy) < zt - 1.5 && z < zt - .3; vec3 n = !wall ? vec3(0, 0, 1) : zx < zy ? vec3(-sign(e.x), 0, 0) : vec3(0, -sign(e.y), 0);
