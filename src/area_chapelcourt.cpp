@@ -280,5 +280,5 @@ void lowPilasters(World& w) {
     const Tint T{236, 226, 208}; for (int s = 0; s < 2; s++) { Face f = s ? edge({-29.9f, 17.3f}, {-29.9f, -17.3f}, 0) : edge({29.9f, -17.3f}, {29.9f, 17.3f}, 0); float u = (f.len - 2.6f) / 7; for (int k = 0; k <= 7; k++) { float x = 1.3f + u * k; if (k == 0) x = .62f; if (k == 7) x = f.len - .62f; on(w, f, T); float hw = .55f; w.st.box({x - hw, -.24f, 50.95f}, {x + hw, .02f, 61.5f}, L, 8 | 16 | 32); w.st.box({x - hw - .10f, -.36f, 50.6f}, {x + hw + .10f, .02f, 50.95f}, L, 8); w.st.box({x - hw - .06f, -.31f, 50.95f}, {x + hw + .06f, .02f, 51.12f}, L, 8); w.st.box({x - hw - .04f, -.28f, 60.55f}, {x + hw + .04f, .02f, 60.65f}, L, 8); w.st.box({x - hw - .10f, -.36f, 61.2f}, {x + hw + .10f, .02f, 61.55f}, L, 8); for (int e = -1; e <= 1; e += 2) w.st.cyl({x + e * (hw - .08f), -.40f, 60.98f}, {x + e * (hw - .08f), .0f, 60.98f}, .20f, .20f, 14, L); off(w); } }
 }
 }  // namespace
-void chapelGrounds(World& w);      // planting and furniture, area_chapelcourt_grounds.cpp
-void chapelCourt(World& w) { hallWindowProtos(w); avery(w); fayerweather(w); schermerhorn(w); philosophy(w); kent(w); chapel(w); buell(w); lowPilasters(w); chapelGrounds(w); }
+bool owned(int); void chapelGrounds(World& w);      // planting and furniture, area_chapelcourt_grounds.cpp
+void chapelCourt(World& w) { hallWindowProtos(w); avery(w); fayerweather(w); schermerhorn(w); philosophy(w); kent(w); if (!owned(1084464)) chapel(w); buell(w); lowPilasters(w); chapelGrounds(w); }
