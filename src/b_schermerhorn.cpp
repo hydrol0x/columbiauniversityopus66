@@ -132,13 +132,13 @@ void ringRound(World& w) {
 }
 void basement(World& w, const Face& f, const std::vector<float>& xs, bool stone, Rng& r, float hw = .62f) {      // two rows of plain windows below the water table
     std::vector<Op> op; for (float x : xs) for (auto& q : {vec2{-3.5f, 2.1f}, vec2{-7.3f, 2.4f}}) { op.push_back({x, q.x, q.x + q.y, hw, 0}); sash(w, f, x, .24f, q.x, hw, q.y, r, SN); bx(w, f, {x - hw - .1f, -.14f, q.x - .16f}, {x + hw + .1f, .20f, q.x}, L, ST, 8 | 16); }
-    if (!stone) { brick(w, f, 0, f.len, -11.6f, -.2f, 0, op, .26f); return; } std::vector<float> j; for (float z = -11.2f; z < -.4f; z += .55f) j.push_back(z); on(w, f, {226, 212, 198}); h96::wall(w.st, 0, f.len, -11.6f, -.2f, -.08f, op, .34f, L, j); off(w);
+    if (!stone) { brick(w, f, 0, f.len, -11.6f, -.2f, 0, op, .26f); return; } std::vector<float> j; for (float z = -11.2f; z < -.4f; z += .55f) j.push_back(z); on(w, f, {226, 212, 198}); h96::wall(w.st, -.08f, f.len + .08f, -11.6f, -.2f, -.08f, op, .34f, L, j); off(w);
 }
 
 // ---- the entrance ---------------------------------------------------------------------------------------------------------------------------
 struct Glow {      // surfaces behind clear glass carry their own light (see gbuffer.frag)
     MeshBuilder& m; std::vector<vec3> lamps;
-    void light(size_t v0, float amb = .03f) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; vec3 n = unpackN(v.n); float e = amb; for (vec3 l : lamps) { vec3 d = l - v.p; float r2 = dot(d, d); e += .21f * std::max(.10f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + 1.2f); } v.ex[0] = uint8_t(255 * std::sqrt(clampf(1 - std::exp(-e), 0, 1))); v.ex[1] = 40; v.ex[2] = 0; v.ex[3] = 0; } }
+    void light(size_t v0, float amb = .03f) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; vec3 n = unpackN(v.n); float e = amb; for (vec3 l : lamps) { vec3 d = l - v.p; float r2 = dot(d, d); e += .21f * std::max(.10f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + 1.2f); } v.ex[0] = uint8_t(255 * std::sqrt(clampf(.35f * (1 - std::exp(-e)), 0, 1))); v.ex[1] = 24; v.ex[2] = 0; v.ex[3] = 0; } }
     void quad(vec3 a, vec3 b, vec3 c, vec3 d, Tint t, float cell = .9f) { size_t v0 = m.v.size(); m.tint = t; int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto Q = [&](int i, int j) { float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); }; for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(Q(i, j), Q(i + 1, j), Q(i + 1, j + 1), Q(i, j + 1), M_SASH); m.tint = {}; light(v0); }
     void box(vec3 a, vec3 b, Tint t, int skip = 0) { size_t v0 = m.v.size(); m.tint = t; m.box(a, b, M_SASH, skip); m.tint = {}; light(v0); }
     void lamp(vec3 c, float r, Tint t = {255, 240, 200}) { size_t v0 = m.v.size(); m.tint = t; m.sphere(c, {r, r * .8f, r}, 10, M_SASH); m.tint = {}; for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; v.ex[0] = uint8_t(255 * std::sqrt(.55f)); v.ex[1] = 0; v.ex[2] = 0; v.ex[3] = 255; } }

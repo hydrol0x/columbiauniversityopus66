@@ -1,4 +1,4 @@
-// Broadway from W 114th to W 122nd Street: lamp-posts, signals, name signs, stops, boxes, baskets, parked cars, the planted median and the scars in the asphalt.
+// Broadway from W 114th to W 122nd Street: lamp-posts, signals, name signs, stops, boxes, baskets, the planted median and the scars in the asphalt.
 // Kerbs, crosswalks and stop bars come from the survey and the aerial (tools/broadway.py); furniture by the gate and up to Barnard stands where it was triangulated
 // in the walking tour (0 to 16 s and 2180 to 2344 s). The generic street code in props.cpp and trees.cpp leaves this stretch alone: see onBroadway().
 #include "campus.h"
@@ -25,11 +25,10 @@ static void lamp(float h, float x, float y, float yaw) {
     float k = fit("nyc_lamp", h); put("nyc_lamp", x, y, yaw, {}, 0, k); for (int half : {-1, 1}) { vec3 l = glow("nyc_lamp", half) * k; if (l.z < 1) continue; float c = std::cos(yaw), s = std::sin(yaw); W->lights.push_back({{x + l.x * c - l.y * s, y + l.x * s + l.y * c, gz(x, y) + l.z - .15f}, half < 0 ? 24.f : 17.f, half < 0 ? vec3{1.f, .80f, .56f} : vec3{1.f, .66f, .34f}, half < 0 ? 9500.f : 4200.f}); }
 }
 static void names(const char* side, float x, float y, float dx, float dy, float z) {        // the blade along Broadway points dy, the one along the side street dx
-    put("blade_broadway", x, y + dy * .55f, PI / 2, {}, z); if (side) put(side, x + dx * .55f, y, 0, {}, z + .30f);
+    put("blade_broadway", x, y + dy * .55f, PI / 2, {}, z); if (side) put(side, x + dx * .55f, y, 0, {}, z - .25f);
 }
 static void banner(float x, float y, float dx) {          // blue campus banner on two arms
-    auto& m = W->st; float z = gz(x, y); m.frame({x, y, z}); m.tint = {150, 155, 158}; for (float h : {4.35f, 6.42f}) m.cyl({0, 0, h}, {dx * .82f, 0, h}, .014f, .014f, 5, M_SASH); auto Q = [&](float z0, float z1, Tint t) { m.tint = t; float a = std::min(dx * .1f, dx * .8f), b = std::max(dx * .1f, dx * .8f); m.quad({a, -.004f, z0}, {b, -.004f, z0}, {b, -.004f, z1}, {a, -.004f, z1}, M_FABRIC); m.quad({b, .004f, z0}, {a, .004f, z0}, {a, .004f, z1}, {b, .004f, z1}, M_FABRIC); };
-    Q(4.36f, 4.78f, {232, 238, 246}); Q(4.78f, 6.40f, {38, 72, 176}); m.tint = {}; m.frame({0, 0, 0});
+    auto& m = W->st; float z = gz(x, y); m.frame({x, y, z}); m.tint = {150, 155, 158}; for (float h : {4.35f, 6.42f}) m.cyl({0, 0, h}, {dx * .82f, 0, h}, .014f, .014f, 5, M_SASH); m.tint = {}; m.frame({0, 0, 0}); put("bw_banner", x, y, dx < 0 ? PI : 0);
 }
 static void drumProto(World& w) {           // galvanised basket of perforated sheet, as at the south-east corner (10, 2184 s)
     Proto p; p.name = "bw_drum"; p.nlod = 2; p.dist[0] = 30; p.dist[1] = 260; p.radius = .8f; p.collide = true; for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = {176, 182, 186}; m.lathe({{.27f, .04f}, {.285f, .06f}, {.30f, .93f}, {.325f, .95f}, {.325f, .99f}, {.29f, .99f}, {.275f, .55f}}, l ? 10 : 24, {0, 0, 0}, M_SASH); m.tint = {40, 42, 44}; m.lathe({{.28f, .56f}, {0, .60f}}, 10, {0, 0, 0}, M_SASH); m.tint = {128, 134, 138}; if (!l) for (int k = 0; k < 24; k++) { float a = k * PI / 12, c = std::cos(a), s = std::sin(a); m.cyl({.292f * c, .292f * s, .07f}, {.307f * c, .307f * s, .92f}, .010f, .010f, 4, M_SASH, false); } p.lod[l] = m; } w.addProto(std::move(p));
@@ -45,15 +44,14 @@ static void corners(World& w) {
         lamp(CORNER_LAMP, xw, ys, TOE); put(far_, xw, ys, TON); put("sig_ped", xw, ys, TOE); put("sig_ped", xw, ys, TON); names(j.side, xw, ys, 1, -1, 4.25f);
         lamp(KERB_LAMP, xw2, yn, TOE); put("sig_ped", xw2, yn, TOE); put("sig_ped", xw2, yn, TOS); put(across, xw2, yn, TOE); names(j.side, xw2, yn, 1, 1, 4.25f);
         // on either nose of the median, behind the end wall, a pole whose arm carries lights and street name over the lanes (14, 16, 2188)
-        for (int k = 0; k < 2; k++) { float y = k ? j.n0 + 1.55f : j.s1 - 1.0f, x = (kerbE(y) + kerbW(y)) / 2 - (k ? .15f : -.15f), d = k ? 1.f : -1.f, r = 0; if (gate && !k) { x = -142.8f; y = -112.75f; r = -.17f; } put("nyc_signal", x, y, (k ? TOE : TOW) + r, {}, 0, fit("nyc_signal", SIGNAL)); put(across, x, y, k ? TOW : TOE, {}, -.70f); put("sig_ped", x, y, k ? TOW : TOE, {}, -.55f); if (j.side) put(j.side, x + d * 2.9f * std::cos(r), y + d * 2.9f * std::sin(r), r, {}, 5.72f, 1.6f);
+        for (int k = 0; k < 2; k++) { float y = k ? j.n0 + 1.55f : j.s1 - 1.0f, x = (kerbE(y) + kerbW(y)) / 2 - (k ? .15f : -.15f), d = k ? 1.f : -1.f, r = 0; if (gate && !k) { x = -142.8f; y = -112.75f; r = -.17f; } put("nyc_signal", x, y, (k ? TOE : TOW) + r, {}, 0, fit("nyc_signal", SIGNAL)); put(across, x, y, k ? TOW : TOE, {}, -.70f); put("sig_ped", x, y, k ? TOW : TOE, {}, -.55f); if (j.side) put(("arm" + std::string(j.side)).c_str(), x + d * 2.9f * std::cos(r), y + d * 2.9f * std::sin(r), r, {}, 5.63f);
             auto& m = w.st; m.frame({x, y, gz(x, y)}); float q = k ? -.115f : .115f; for (int f = 0; f < 2; f++) { float a = f ? q * 1.1f : q, r = f ? .27f : .30f; m.tint = f ? Tint{238, 240, 240} : Tint{60, 62, 64}; m.box({-r, std::min(a, a + q * .1f), 3.42f - r * 1.2f}, {r, std::max(a, a + q * .1f), 3.42f + r * 1.2f}, M_SASH); } m.tint = {}; m.frame({0, 0, 0}); }
         // wire baskets
         put(bin, kerbE(ys) + .42f, ys - .3f, TOW); if (gate) put(bin, kerbE(ys) + .50f, -120.5f, .4f); put("trash_nyc", gate ? -124.76f : kerbE(yn) + .8f, gate ? -96.1f : j.n0 - .7f, TOW); put("trash_nyc", kerbW(yn) - .7f, j.n0 - .8f, TOE); put("trash_nyc", kerbW(ys) - .7f, j.s1 + .8f, TOE);
     }
     // the crossing between the gates of Barnard and Earl Hall
-    { float e = -124.45f, wx = -157.0f; put("nyc_signal", e, 2.9f, TOW); names(nullptr, e, 2.9f, 0, 1, 4.3f); put("street_pole", -142.55f, .49f, 0, {}, 0, 1.2f); put("sig_red", -142.55f, .49f, TON, {}, -2.2f); put("sig_ped", -142.55f, .49f, TOW, {}, -.85f); put("newsbox", wx - .75f, -2.6f, TOW, {240, 180, 40}); lamp(CORNER_LAMP, wx, -1.2f, TOE); put("sig_red", wx, -1.2f, TON); put("sig_ped", wx, -1.2f, TOE); names(nullptr, wx, -1.2f, 0, -1, 4.3f); put("trash_nyc", -124.15f, -1.7f, TOW); put("trash_nyc", wx - .1f, 5.0f, TOE); }
-    { auto& m = w.st; float x = kerbE(-88) + .85f, y = -88; m.frame({x, y - .09f, gz(x, y)}); m.tint = {176, 186, 196}; m.box({-.30f, -.012f, 8.35f}, {.46f, .012f, 9.35f}, M_SASH); m.tint = {226, 230, 234}; m.box({-.27f, -.016f, 8.38f}, {.43f, -.010f, 9.32f}, M_SASH); m.tint = {40, 44, 50}; m.box({-.17f, -.019f, 9.10f}, {.33f, -.014f, 9.17f}, M_SASH); m.box({-.09f, -.019f, 8.98f}, {.25f, -.014f, 9.05f}, M_SASH);
-      auto seg = [&](float x, float z, float ww, float h) { m.box({x, -.019f, z}, {x + ww, -.014f, z + h}, M_SASH); }; for (int d = 0; d < 2; d++) { float x = d ? .11f : -.17f; for (float z : {8.46f, 8.655f, 8.85f}) seg(x, z, .22f, .055f); seg(d ? x : x + .165f, 8.655f, .055f, .25f); seg(d ? x + .165f : x, 8.46f, .055f, .25f); } m.tint = {}; m.frame({0, 0, 0}); }      // speed limit plate under the arm (2188)
+    { float e = -124.45f, wx = -157.0f; put("nyc_signal", e, 2.9f, TOW); put("bladecaps_broadway", e, 3.47f, PI / 2, {}, 4.46f); put("bladecaps_117", e - .52f, 2.9f, 0, {}, 4.16f); put("street_pole", -142.55f, .49f, 0, {}, 0, 1.2f); put("sig_red", -142.55f, .49f, TON, {}, -2.2f); put("sig_ped", -142.55f, .49f, TOW, {}, -.85f); put("newsbox", wx - .75f, -2.6f, TOW, {240, 180, 40}); lamp(CORNER_LAMP, wx, -1.2f, TOE); put("sig_red", wx, -1.2f, TON); put("sig_ped", wx, -1.2f, TOE); put("bladecaps_broadway", wx, -.55f, PI / 2, {}, 4.3f); put("trash_nyc", -124.15f, -1.7f, TOW); put("trash_nyc", wx - .1f, 5.0f, TOE); }
+    put("sign_speed", kerbE(-88) + .93f, -88.11f, TOS, {}, 7.80f); put("sign_standing", kerbE(-88) + .77f, -88.f, PI, {}, 3.62f);      // under the arm (16, 2188) and below the blades (2202)
 }
 static void pavement(World& w) {
     // lamp-posts beside Dodge and Lewisohn carry a second, warm lamp over the pavement (2220, 2244)
@@ -69,19 +67,6 @@ static void pavement(World& w) {
     for (int i = 0; i < 3; i++) put("bollard", -124.95f, -20.8f + i * .75f);
     put("bus_pole", kerbE(-121) + .5f, -121.6f, 0); put("bus_pole", kerbE(194) + .5f, 200.8f, 0); put("bus_pole", kerbW(176) - .5f, 169.0f, PI); put("bus_pole", kerbW(-143) - .5f, -142.8f, PI);
     put("halal_cart", -158.4f, -86.9f, TOW); put("halal_cart", -123.7f, 156.5f, TOE); for (float y : {36.4f, 25.f, 62.f}) put("parking_sign", kerbW(y) - .42f, y, 0);
-}
-static void vehicles() {
-    static const Tint C[] = {{225, 226, 228}, {28, 30, 33}, {150, 153, 157}, {92, 96, 101}, {40, 58, 92}, {110, 24, 26}, {205, 203, 196}, {62, 66, 70}, {20, 21, 22}, {130, 136, 140}, {44, 62, 54}, {238, 238, 238}}; Rng g(1161); const Tint WH{255, 255, 255};
-    auto E = [&](const char* n, float y, Tint t) { put(n, kerbE(y) - 1.2f, y, PI, t); }; auto V = [&](const char* n, float y, Tint t) { put(n, kerbW(y) + 1.2f, y, 0, t); };
-    // seen in the footage: two cars by the northern stair, three food trucks up to Lewisohn's north end, then nothing but one blue truck before Earl Hall
-    E("car_suv", -62.6f, {176, 166, 150}); E("car_suv", -55.9f, {190, 194, 200}); E("food_truck", -41.2f, {214, 58, 34}); E("food_truck", -34.0f, {240, 172, 34}); E("food_truck", -27.0f, {240, 240, 238}); E("food_truck", 19.2f, {40, 128, 214});
-    V("van_delivery", -3.8f, WH); V("car_hatch", 8.5f, {18, 26, 50}); V("car_sedan", 13.3f, {16, 20, 32}); V("car_sedan", 44.6f, {30, 34, 40});
-    put("bus_mta", -149.0f, -40.f, 0, WH); put("bus_mta", -131.3f, -134.5f, PI, WH); put("car_suv", -135.9f, -125.6f, PI, {226, 228, 230});
-    // the other blocks
-    static const float F[][3] = {{1, -258, -204}, {1, -176, -141}, {1, 77, 127}, {1, 155, 183}, {1, 236, 284}, {1, 316, 362}, {0, -253, -206}, {0, -173, -150}, {0, -83, -14}, {0, 78, 127}, {0, 155, 162}, {0, 188, 194}, {0, 238, 284}, {0, 318, 362}}; std::vector<vec2> hyd; auto& S = W->feat["street"]; for (size_t k = 0; k < S.size(); k++) if (S[k][0].s == "hydrant") hyd.push_back({S[k][1].f(), S[k][2].f()});
-    for (auto& f : F) for (float y = f[1] + 2.6f; y < f[2] - 2.4f; y += 5.6f + g.f() * .7f) { float x = f[0] > 0 ? kerbE(y) : kerbW(y); bool bad = g.f() < .10f; for (auto h : hyd) bad |= std::fabs(h.x - x) < 5 && std::fabs(h.y - y) < 5.f; if (bad) continue; int k = g.i(100); const char* n = k < 40 ? "car_suv" : k < 74 ? "car_sedan" : k < 94 ? "car_hatch" : "van_delivery"; Tint t = k < 94 ? C[g.i(12)] : WH; if (f[0] > 0) E(n, y, t); else V(n, y, t); }
-    // traffic on its way
-    static const float T[][3] = {{-132.8f, -230, 0}, {-136, -214, 1}, {-149.5f, -222, 2}, {-146, -160, 0}, {-132.8f, 104, 2}, {-149.2f, 112, 1}, {-135.6f, 176, 0}, {-146, 262, 1}, {-132.4f, 254, 2}, {-149, 340, 0}, {-135, 330, 1}}; for (auto& t : T) { const char* n[] = {"car_taxi", "car_suv", "car_sedan"}; put(n[int(t[2])], t[0], t[1], t[0] > -140 ? PI : 0.f, t[2] == 0 ? WH : C[g.i(12)]); }
 }
 // ---- things that lie in the ground --------------------------------------------------------
 static void decal(float x0, float y0, float x1, float y1, Mat mat, Tint t, float lift) {      // follows the surface in half-metre steps
@@ -151,5 +136,5 @@ static void kerbBed(World& w) {
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = {190, 190, 192}; for (int s = 0; s < 2; s++) for (float y = -274; y < 390; y += 2) { auto K = [&](float q) { return s ? kerbE(q) : kerbW(q); }; float o = s ? 1.f : -1.f, a = K(y), b = K(y + 2); if (std::fabs(a - b) > .5f) continue;
         vec3 A{a - o * .4f, y, gz(a - o * .4f, y) - .07f}, B{b - o * .4f, y + 2, gz(b - o * .4f, y + 2) - .07f}, C{b + o * .5f, y + 2, gz(b + o * .5f, y + 2) - .12f}, D{a + o * .5f, y, gz(a + o * .5f, y) - .12f}; if (std::fabs(A.z - D.z) > .3f || std::fabs(B.z - C.z) > .3f) continue; if (s) m.quad(A, D, C, B, M_GRANITE); else m.quad(D, A, B, C, M_GRANITE); } m.tint = {};
 }
-static void build(World& w) { W = &w; size_t n0 = w.st.i.size(); drumProto(w); corners(w); pavement(w); vehicles(); inGround(); medianStone(w); kerbBed(w); w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "broadway: %zu static triangles\n", (w.st.i.size() - n0) / 3); }
+static void build(World& w) { W = &w; size_t n0 = w.st.i.size(); drumProto(w); corners(w); pavement(w); inGround(); medianStone(w); kerbBed(w); w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "broadway: %zu static triangles\n", (w.st.i.size() - n0) / 3); }
 static Own reg({}, build, 1);
