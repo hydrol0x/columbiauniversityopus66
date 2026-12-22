@@ -5,7 +5,7 @@
 namespace {
 const Mat C = M_CONCRETE;
 const Tint WHITE{236, 238, 236}, PALE{250, 250, 242}, BOARD{250, 248, 236}, BLACK{22, 22, 24}, KTOP{222, 206, 196}, DARKB{116, 84, 92}, WASH{198, 201, 200}, BARE{144, 143, 130}, WEATH{158, 162, 156};
-const Tint CREAM{214, 204, 190}, PINK{204, 172, 172};
+const Tint CREAM{238, 240, 230}, PINK{226, 203, 208};
 Tint mul(Tint t, float k) { auto f = [&](uint8_t c) { return uint8_t(clampf(c * k, 0, 255)); }; return {f(t.r), f(t.g), f(t.b)}; }
 void quadW(World& w, vec3 a, vec3 b, vec3 c, vec3 d, Mat m, Tint t) { w.st.frame({0, 0, 0}); w.st.tint = t; w.st.quad(a, b, c, d, m); w.st.tint = {}; }
 // a kerb or wall given by matching points of its outer and inner outline (counter-clockwise, outer edge on the right hand); zt may slope from point to point
@@ -162,7 +162,6 @@ void schapiroSteps(World& w) {
     { const float z = 47.86f; const std::vector<Rim> p{{{-26.05f, 173.6f}, {-25.45f, 173.6f}, z}, {{-26.05f, 160.7f}, {-25.45f, 161.35f}, z}, {{-20.3f, 160.7f}, {-20.3f, 161.35f}, z}}; rim(w, p, false, 46.6f, 47.3f, M_BRICK_RED, BT, M_CONCRETE, CAP, .012f, .10f, .03f); rimJoints(w, p, z - .11f, 1.5f, .03f, 2); }
     for (float y : {152.05f, 154.3f, 156.35f, 150.45f}) { const float g0 = 46.92f, g1 = 47.2f; m.frame({0, 0, 0}); m.tint = {}; for (float h : {.90f, .52f}) m.tube({{-26.36f, y, g0 + h}, {-26.05f, y, g0 + h + .02f}, {-24.95f, y, g1 + h + .02f}, {-24.62f, y, g1 + h}}, .021f, 7, M_IRON); m.tube({{-26.36f, y, g0}, {-26.36f, y, g0 + .84f}, {-26.33f, y, g0 + .90f}}, .021f, 7, M_IRON); m.tube({{-24.62f, y, g1}, {-24.62f, y, g1 + .84f}, {-24.65f, y, g1 + .90f}}, .021f, 7, M_IRON); }
     for (float y : {157.55f, 159.7f}) rail(w, {-26.0f, y, 46.93f}, {-16.4f, y, 47.19f}, .92f, 1.9f);
-    for (vec2 q : {vec2{-30.7f, 156.05f}, vec2{-28.4f, 159.0f}}) { const float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {150, 146, 142}; m.lathe({{.26f, 0}, {.26f, .006f}, {0, .006f}}, 24, {0, 0, 0}, M_CONCRETE, 0, 2 * PI, false); m.tint = {}; m.frame({0, 0, 0}); }
 }
 Vtx leafVtx(vec3 p, vec3 n, Tint t, float wind, float occ, uint8_t mat = M_LEAF) { Vtx v{}; v.p = p; v.n = packN(n); v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.mat = mat; v.ex[0] = 128; v.ex[1] = uint8_t(wind); v.ex[2] = uint8_t(clampf(occ, 0, 1) * 255); v.ex[3] = 255; return v; }
 void shapes(World& w) {
@@ -198,9 +197,9 @@ void seams(World& w) {
     auto line = [&](std::vector<vec2> p, float hw, Mat m, Tint t, float up) { for (size_t k = 0; k + 1 < p.size(); k++) { const vec2 e = normalize(p[k + 1] - p[k]), n{-e.y * hw, e.x * hw}; auto P = [&](vec2 q) { return vec3{q.x, q.y, w.groundZ(q.x, q.y) + up}; }; quadW(w, P(p[k] - n), P(p[k + 1] - n), P(p[k + 1] + n), P(p[k] + n), m, t); } };
     const Tint CK{232, 232, 226}; auto caulk = [&](std::vector<vec2> p, float hw = .008f) { line(p, hw, C, CK, .004f); }; const vec2 D{42.41f, 170.72f}; auto arc = [&](float r, float a0, float a1) { std::vector<vec2> p; const int n = 28; for (int k = 0; k <= n; k++) { const float a = mixf(a0, a1, float(k) / n) * PI / 180; p.push_back(D + vec2{std::cos(a), std::sin(a)} * r); } return p; };
     caulk(arc(6.81f, 153, 318), .009f); caulk(arc(6.135f, 152, 322), .016f);
-    for (float y : {171.22f, 173.78f}) caulk({{34.66f, y}, {35.95f, y}}); for (float y : {170.19f, 171.22f, 173.78f}) caulk({{31.25f, y}, {33.60f, y}}); caulk({{34.66f, 171.22f}, {34.66f, 173.78f}}); caulk({{38.34f, 163.92f}, {40.86f, 163.92f}}); caulk({{41.96f, 159.48f}, {41.96f, 162.86f}}, .006f);
-    line({{34.7f, 173.40f}, {36.1f, 173.40f}}, .003f, C, {104, 100, 98}, .003f); line({{31.25f, 173.41f}, {33.6f, 173.40f}}, .003f, C, {104, 100, 98}, .003f); line({{31.9f, 159.6f}, {31.9f, 184.7f}}, .005f, C, {92, 88, 86}, .003f);
-    for (vec2 q : {vec2{43.1f, 161.97f}, vec2{-30.8f, 155.3f}}) { const float h = .175f, z = w.groundZ(q.x, q.y) + .005f; quadW(w, {q.x - h, q.y - h, z}, {q.x + h, q.y - h, z}, {q.x + h, q.y + h, z}, {q.x - h, q.y + h, z}, M_PAINT, q.x < 0 ? Tint{128, 98, 100} : Tint{58, 56, 56}); }
+    for (float y : {171.22f, 173.78f}) caulk({{34.66f, y}, {35.95f, y}}); for (float y : {170.19f, 171.22f, 173.78f}) caulk({{31.74f, y}, {33.60f, y}}); caulk({{34.66f, 171.22f}, {34.66f, 173.78f}}); caulk({{38.34f, 163.92f}, {40.86f, 163.92f}}); caulk({{34.65f, 159.47f}, {37.25f, 159.47f}}); caulk({{34.66f, 159.5f}, {34.66f, 160.5f}}, .006f); caulk({{37.255f, 157.2f}, {37.255f, 159.4f}}); caulk({{41.96f, 159.48f}, {41.96f, 162.86f}}, .006f);
+    line({{34.7f, 173.40f}, {36.1f, 173.40f}}, .003f, C, {104, 100, 98}, .003f); line({{31.74f, 173.41f}, {33.6f, 173.40f}}, .003f, C, {104, 100, 98}, .003f); line({{31.9f, 159.6f}, {31.9f, 184.7f}}, .005f, C, {92, 88, 86}, .003f);
+    for (vec2 q : {vec2{43.1f, 161.97f}, vec2{-30.8f, 155.3f}, vec2{-28.3f, 159.0f}}) { const float h = .175f, z = w.groundZ(q.x, q.y) + .005f; quadW(w, {q.x - h, q.y - h, z}, {q.x + h, q.y - h, z}, {q.x + h, q.y + h, z}, {q.x - h, q.y + h, z}, M_PAINT, q.x < -30 ? Tint{128, 98, 100} : Tint{70, 64, 64}); }
 }
 void furniture(World& w) {
     shapes(w); auto stand = [&](const char* n, float x, float y, float deg) { w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180); };
