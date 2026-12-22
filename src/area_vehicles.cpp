@@ -8,7 +8,7 @@ enum { LIGHTS = 1, BRAKE = 2, DUSK = 4 /* only in the evening */, NOON = 8 /* on
 namespace {
 struct Kind { const char* n; float hl, hw; }; enum { SEDAN, SUV, HATCH, CAB, VAN, SHUTTLE, BUS, SUVL, TRUCK, FOOD, KITCHEN, KINDS };
 const Kind K[KINDS] = {{"car_sedan", 2.45f, .93f}, {"car_suv", 2.32f, .93f}, {"car_hatch", 2.15f, .90f}, {"car_taxi", 2.32f, .93f}, {"van_delivery", 2.95f, 1.03f}, {"van_shuttle", 3.0f, 1.03f}, {"bus_mta", 6.15f, 1.29f}, {"car_suvl", 2.65f, 1.02f}, {"truck_box", 3.75f, 1.15f}, {"food_truck", 3.45f, 1.12f}, {"truck_kitchen", 3.75f, 1.15f}};
-const Tint WHITE{232, 233, 234}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{168, 171, 175}, YELLOW{250, 176, 6}, GREEN{118, 182, 58}, BLUE{26, 42, 84}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
+const Tint WHITE{232, 233, 234}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{168, 171, 175}, YELLOW{232, 154, 10}, GREEN{118, 182, 58}, BLUE{26, 42, 84}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
 struct Spot { vec2 p, d; float hl; }; World* W; std::vector<Spot> taken; FILE* dump; int parked, moving;
 std::vector<vec2> hyd, stops, sig; RoadMask M; std::vector<uint8_t> bars;      // cells painted as crossings
 Tint paintOf(Rng& g) { int k = g.i(100); return k < 25 ? BLACK : k < 47 ? WHITE : k < 60 ? GREY : k < 68 ? DARK : k < 79 ? SILVER : k < 86 ? BLUE : k < 89 ? NAVY : k < 94 ? RED : k < 97 ? TAUPE : Tint{38, 58, 50}; }
@@ -41,7 +41,7 @@ int parkKind(Rng& g) { int k = g.i(1000); return k < 420 ? SUV : k < 690 ? SEDAN
 Tint tintOf(int k, Rng& g) { return k == CAB ? (g.f() < .7f ? YELLOW : GREEN) : k == VAN ? (g.f() < .8f ? WHITE : g.f() < .5f ? DARK : SILVER) : k == TRUCK || k == SHUTTLE ? WHITE : k == SUVL ? (g.f() < .72f ? BLACK : g.f() < .5f ? WHITE : GREY) : paintOf(g); }
 float gapOf(Rng& g) { return g.f() < .13f ? g.range(3.f, 9.f) : .55f + g.f() * g.f() * 1.5f; }      // a space just left, or as little as the driver dared
 struct Way { const std::vector<vec2>& p; std::vector<float> s{0}; explicit Way(const std::vector<vec2>& q) : p(q) { for (size_t k = 0; k + 1 < p.size(); k++) s.push_back(s.back() + length(p[k + 1] - p[k])); } void at(float u, vec2& c, vec2& d) const { size_t k = 0; while (k + 2 < p.size() && s[k + 1] < u) k++; d = normalize(p[k + 1] - p[k]); c = p[k] + d * (u - s[k]); } };
-bool ours(vec2 p) { if (p.x > 118 && p.x < 147 && p.y > -14 && p.y < 53) return false;      // Amsterdam below the plaza is laid out by hand
+bool ours(vec2 p) { if (p.x > 118 && p.x < 147 && ((p.y > -14 && p.y < 53) || (p.y > -96 && p.y < -72))) return false;      // Amsterdam below the plaza is laid out by hand
     return !((std::fabs(p.y + 104.7f) < 12 && std::fabs(p.x) < 165) || onBroadway(p.x, p.y)); }
 void row(const Rd& r, const Way& w, float side, Rng& g) {
     float end = w.s.back(); int k = parkKind(g); for (float u = g.range(2.f, 7.f); u < end - 2;) {
@@ -66,10 +66,12 @@ void broadway() {
     // 2280 to 2346 s: minibus, hatchback at the stop line, dark sedan, and the one that has pulled in with its lights on; no one else between 118th and 116th Street that would hide the campus
     V(SHUTTLE, -4.7f, {240, 240, 240}); V(HATCH, 7.2f, {22, 36, 70}); V(SEDAN, 13.2f, {14, 18, 30}); V(SEDAN, 43.9f, {22, 28, 48}, LIGHTS);
     // traffic by day (10 to 16 s) and in the evening
-    set(CAB, {-136.6f, -113.2f}, {-.54f, .84f}, YELLOW, LIGHTS | NOON); set(CAB, {-141.4f, -97.6f}, {-.94f, .34f}, YELLOW, LIGHTS | NOON); set(CAB, {-149.4f, -79.6f}, S, YELLOW, LIGHTS | NOON); E(SUV, -85.4f, {30, 32, 36}, LIGHTS | BRAKE | NOON);
+    set(CAB, {-136.45f, -113.6f}, {-.10f, .995f}, YELLOW, LIGHTS | NOON); set(CAB, {-141.4f, -97.6f}, {-.94f, .34f}, YELLOW, LIGHTS | NOON); set(CAB, {-149.4f, -79.6f}, S, YELLOW, LIGHTS | NOON); E(SUV, -85.4f, {30, 32, 36}, LIGHTS | BRAKE | NOON);
     set(BUS, {-129.0f, -130.4f}, N, {255, 255, 255}, LIGHTS | DUSK); set(SUV, {-135.6f, -124.4f}, {-.33f, .94f}, SILVER, LIGHTS | DUSK); set(BUS, {-147.7f, -36.f}, S, {255, 255, 255}, LIGHTS | BRAKE | DUSK); set(CAB, {-150.6f, 61.f}, S, YELLOW, LIGHTS | DUSK); set(BUS, {-150.4f, 112.f}, S, {255, 255, 255}, LIGHTS | DUSK); set(SUV, {-147.2f, 90.f}, S, WHITE, LIGHTS | DUSK);
     // Amsterdam Avenue below the plaza (960 to 968 s): the kerb by Casa Italiana, and nothing at the stop across
-    set(SUVL, {141.6f, 16.4f}, N, GREY); set(SUVL, {141.6f, 22.6f}, N, WHITE); set(SUV, {141.3f, 35.4f}, N, SILVER);
+    set(SUV, {141.7f, 13.0f}, N, {92, 106, 106}); set(SUVL, {141.6f, 18.7f}, N, WHITE); set(SUV, {141.3f, 36.6f}, N, SILVER);
+    // and its crossing with 116th Street, seen from the plaza (1038 to 1042 s): white cars at the western kerb, a cab and a dark sedan on 116th, a hatchback parked beyond them
+    set(SUVL, {124.8f, -82.2f}, S, WHITE); set(SEDAN, {125.5f, -99.9f}, S, WHITE); set(SEDAN, {126.f, -111.8f}, S, WHITE); set(SUV, {130.4f, -119.9f}, S, WHITE, LIGHTS | BRAKE); set(CAB, {151.6f, -103.7f}, {-1.f, .04f}, YELLOW, LIGHTS); set(SEDAN, {150.3f, -108.f}, {1.f, .16f}, NAVY, LIGHTS); set(HATCH, {158.4f, -113.1f}, {1.f, -.03f}, WHITE); set(SUV, {163.6f, -113.3f}, {1.f, -.03f}, DARK); set(CAB, {137.7f, -128.8f}, N, YELLOW, LIGHTS);
     // the other blocks
     static const float F[][3] = {{1, -258, -204}, {1, -176, -152}, {1, 77, 127}, {1, 155, 183}, {1, 236, 284}, {1, 316, 362}, {0, -253, -206}, {0, -173, -160}, {0, -83, -14}, {0, 78, 127}, {0, 155, 160}, {0, 188, 194}, {0, 238, 284}, {0, 318, 362}};
     for (auto& f : F) { bool e = f[0] > 0; for (float y = f[1] + .4f; y < f[2];) { int k = parkKind(g); if (k == SHUTTLE) k = SUV; float hl = K[k].hl, yc = y + hl; if (y + 2 * hl > f[2]) break; vec2 p{broadwayKerb(e, yc), yc}; bool bad = false; for (auto h : hyd) bad |= std::fabs(h.x - p.x) < 5 && std::fabs(h.y - yc) < hl + 3.3f; if (bad) { y += 1.6f; continue; } Tint t = !e && yc < 0 && yc > -40 ? (k == VAN || k == TRUCK ? (k = SUV, DARK) : g.f() < .5f ? BLACK : DARK) : tintOf(k, g); float x = p.x + (e ? -1 : 1) * (K[k].hw + g.range(.12f, .32f)); set(k, {x, yc}, (e ? N : S) + vec2{g.gauss() * .010f, 0}, t); parked++; y += 2 * hl + gapOf(g); } }

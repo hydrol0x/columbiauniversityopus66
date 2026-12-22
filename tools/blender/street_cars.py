@@ -177,6 +177,12 @@ class Car:
                     p = sf([S0 - .1, S0 - .07, S0 + .07, S0 + .1], 0, [Z0 + .004, Z0, Z0, Z0 - .004], "x"); b.tube([(sg * (c[1] + e), -c[0], c[2]) for c, e in zip(p, (-.004, .03, .03, -.004))], 0, 4, s.pull or s.paint, flat=(.014, .026), tol=0); uw = ((-.055, -.018), (.055, -.018), (.055, .02), (-.055, .02)); c = sf([S0 + u for u, w in uw], 0, [Z0 + w for u, w in uw], "x")
                     b.add([(sg * (k[1] + .0045), -k[0], k[2]) for k in c], [(0, 1, 2, 3)[::-1] if sg > 0 else (0, 1, 2, 3)], ("SASH", (40, 40, 42)))
         if q == 0:
+            for poly, lab in s.intakes:      # fog lamps in the corners of the bumper, lens and bezel following its curve
+                if lab != "vent" or min(p[0] for p in poly) < .6: continue
+                X, Zc = (sum(p[i] for p in poly) / len(poly) for i in (0, 1)); r = .42 * min(max(p[0] for p in poly) - min(p[0] for p in poly), max(p[1] for p in poly) - min(p[1] for p in poly)); A = [2 * pi * i / 18 for i in range(18)]
+                def disc(k, d): c = sf(1.2, [X + r * k * cos(a) for a in A], [Zc + r * k * 1.15 * sin(a) for a in A], "s+"); return [(X + r * k * cos(a), -(p[0] - d), Zc + r * k * 1.15 * sin(a)) for a, p in zip(A, c)]
+                for sg in (1, -1):
+                    f = lambda P: [(sg * x, y, z) for x, y, z in P]; o = 1 if sg > 0 else -1; b.add(f(disc(.74, .006)), [tuple(range(18))[::o]], "HEAD"); b.add(f(disc(.74, .006) + disc(1., .002)), [(j, 18 + j, 18 + (j + 1) % 18, (j + 1) % 18)[::o] for j in range(18)], "CHROME")
             for sg, x0 in ((1, .52), (1, -.12)):     # wipers lying on the glass
                 xs = np.linspace(x0, x0 - .56, 6); p = [sf(s.wip + .22 * x * x * -1 - .02 * i, abs(x), .7, "z")[0] for i, x in enumerate(xs)]; b.tube([(x, -c[0], c[2] + .014) for x, c in zip(xs, p)], .007, 4, TRM, tol=0)
             c = sf(s.fin, 0, .8, "z")[0]; b.add([(-.02, -s.fin - .07, c[2] - .002), (.02, -s.fin - .07, c[2] - .002), (.026, -s.fin + .08, c[2] - .004), (-.026, -s.fin + .08, c[2] - .004), (0, -s.fin + .09, c[2] + .055), (0, -s.fin + .055, c[2] + .06)], [(1, 0, 5), (2, 1, 5), (2, 5, 4), (0, 3, 5), (3, 4, 5), (3, 2, 4)], s.paint) if s.fin is not None else None
@@ -254,7 +260,7 @@ def cab(s, b):
                 c, t = skin(-.62, .84)
                 with b.at(sg * (c[1] + .003), .62, .84, rz=90 * sg):
                     with b.at(rx=t): b.text("7K42", .10, K, bold=True, z=.0015); [b.add([(-.13, -.07 - .022 * i, .001), (.13 - .05 * (i % 2), -.07 - .022 * i, .001), (.13 - .05 * (i % 2), -.062 - .022 * i, .001), (-.13, -.062 - .022 * i, .001)], [(0, 1, 2, 3)], K) for i in range(4)]
-TAXI = dict(SUV, extra=cab, reg="T684217C", regw=True, wstyle=0, rimc=("SASH", (176, 178, 182)), fin=None, archp=3.4, cladw=.075, arch=.40, sill=.17, apron=.13, crease=.017, scallop=.036, fbz=.60, kg=.075,
+TAXI = dict(SUV, extra=cab, reg="T684217C", regw=True, wstyle=0, rimc=("SASH", (176, 178, 182)), fin=None, archp=3.4, cladw=.075, arch=.40, sill=.24, mirm=TRM, apron=.13, crease=.017, scallop=.036, fbz=.60, kg=.075,
     hood=[(2.5, .86), (2.36, .985), (2.2, 1.035), (2.0, 1.058), (1.7, 1.078), (1.4, 1.095), (1.1, 1.11), (.8, 1.12), (0, 1.12), (-1.2, 1.13), (-2.4, 1.13)],
     head=[(.52, .885), (.72, .855), (.99, .865), (.99, .965), (.76, .965), (.54, .94)], drl=[(.4, .915), (.52, .905), (.72, .874), (.99, .884)], eyes=[(.66, .91), (.77, .913)],
     intakes=[([(-.1, .74), (.50, .74), (.50, .90), (-.1, .925)], "grille"), ([(-.1, .33), (.62, .33), (.54, .62), (-.1, .64)], "grille"), ([(.76, .47), (.84, .49), (.84, .66), (.78, .67)], "vent")],
