@@ -21,15 +21,15 @@ def lerp(x, xs, ys):
     return ys[-1]
 
 # ---- elevations -------------------------------------------------------------
-Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.14
+Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.24
 def z_walk(x, y):   return lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
 def z_south(x, y):  return lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93])
 def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
     return max(45.6, base)
-def z_plaza(x, y):  return Z_PLAZA
+def z_plaza(x, y):  return Z_PLAZA + .0156 * (y + 84.2)       # drains toward College Walk: 43.15 at the head of the steps, 43.5 at the foot of the great stair (seconds 204 and 210)
 def z_land(x, y):   return Z_LAND            # the broad landing half way up the great stair, where Alma Mater sits
-def z_slope(x, y):  return lerp(y, [-68, -61, -50], [43.3, 43.5, 46.2])
+def z_slope(x, y):  return lerp(y, [-68, -60.5, -50], [43.42, 43.55, 44.0])     # the sunken lawns
 # Furnald court from the 2017 lidar: brick court, crowned lawn, grass bank up to the upper lawn, bed by the steps, ivy mound, and the lane beside Lerner falling to Broadway
 def z_furnald(x, y):return lerp(y, [-187, -178, -150], [39.37, 39.36, 39.49])
 def z_flawn(x, y):  return 39.50 + .20 * max(0, 1 - ((x + 86.4) / 5) ** 2)
@@ -60,11 +60,14 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)])
+UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35))      # less the screen wall between Dodge and Lewisohn (b_dodge.cpp)
+BRICKWALK = R(-140, -120, -116.6, -62.2)          # Broadway's pavement by the gate is red brick up to the north end of that wall
 add("brick", "upper", UPPER)
+add("brick", "upper", R(-55.04, -73, -51, -70.6)); add("brick", "upper", R(-116.6, -71.7, -51, -70.6))      # landing of the plaza stair, and up to Dodge's north wall
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
+add("brick", "walk", R(-55.04, -89, -51, -88.3))
 add("pupinpav", "north", unary_union([R(-97.5, 124, -36.5, 181), R(-54, 99, -43.8, 135)]))
 add("concrete", "north", R(-54, 99, -43.8, 128))
 add("concrete", "north", unary_union([R(-36.5, 124, 48, 200), R(48, 146, 117, 173)]))
@@ -91,7 +94,7 @@ for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
                 g = g.difference(f.buffer(4.35 + (3.88 - hx), 32))
             add(m, "plaza", g)
 W = []
-add("lawn", "slope", unary_union([R(-49.8, -61, -21.9, -50), R(-49.8, -68, -41.6, -61)]), True)
+add("lawn", "slope", unary_union([R(-50.0, -60.5, -22.0, -50), R(-50.0, -68.7, -41.6, -60.5)]).difference(Point(-39.3, -62.9).buffer(2.4, 16)), True)
 ring = FOUNT.buffer(4.35, 32)
 for q in (R(-38.6, -69, -32.8, -61.6), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
     add("lawn", "plaza", q.difference(ring), True)
@@ -190,13 +193,13 @@ add("brick", "flane", R(-118.9, -198.6, -70, -185.9)); add("brick", "furnald", R
 add("lawn", "fbank", R(-76.62, -189.2, -51.6, -146)); add("limestone", "south", R(-94.19, -145.4, -77, -143.95)); add("limestone", "south", R(-77, -146.0, -53, -143.95)); add("limestone", "south", R(-74.85, -143.95, -74.6, -136.2)); add("ivy", "south", R(-73, -147.8, -52.4, -146.0))
 add("lawn", "flawn", Polygon([(-91.3, -155.4), (-89.6, -153.6), (-83.1, -153.6), (-81.6, -155.2), (-81.6, -180.0), (-83.2, -181.6), (-89.4, -181.6), (-91.3, -179.6)]))
 add("limestone", "flawn", R(-90.1, -156.4, -88.8, -155.8))                                     # flat stone in the lawn beside the lamp
-add("ivy", "fbed", R(-98.9, -149.8, -94.19, -143.95)); add("mulch", "furnald", R(-98.9, -157.4, -95.2, -149.8)); add("ivy", "fbed", R(-78.71, -149.8, -73, -144.2))
+add("ivy", "fbed", R(-98.9, -149.8, -94.19, -145.4)); add("mulch", "furnald", R(-98.9, -157.4, -95.2, -149.8)); add("ivy", "fbed", R(-78.71, -149.8, -73, -145.44))
 add("ivy", "fivy", Polygon([(-92.2, -188.7), (-92.2, -185.1), (-82.2, -184.9), (-81.0, -185.5), (-80.5, -186.8), (-80.5, -188.7)]))
 # Hamilton side
 add("lawn", "south", R(50.6, -188.4, 74.6, -144.4)); add("lawn", "south", R(50.6, -207.8, 74.6, -193))
-add("limestone", "south", R(77.6, -153, 88.8, -144.6)); add("ivy", "south", R(79.4, -183.4, 97, -153))
-add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -230, 97, -199))
-add("bluestone", "south", R(85, -226, 95, -206))
+add("limestone", "south", R(77.6, -153, 88.8, -144.6)); add("ivy", "south", R(79.4, -183.4, 92.9, -153))
+add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -224, 92.9, -199))
+add("bluestone", "south", R(85, -222.4, 91.2, -206))
 add("lawn", "south", R(58.6, -225, 73, -215)); add("ivy", "south", R(51, -211.4, 74.6, -208.6))
 add("ivy", "south", R(99, -174, 103.8, -158)); add("ivy", "south", R(99, -225, 103.8, -208.6))
 add("granite", "south", Point(84.9, -191.4).buffer(3.6, 32))
@@ -209,10 +212,11 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
-stair((-20.8, -61.7, 19.8, -56.82), "N", Z_PLAZA, Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (measured in seconds 254 and 264)
+stair((-20.8, -61.7, 19.8, -56.82), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (measured in seconds 254 and 264)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone")
-stair((-54.4, -88.6, -51.2, -75.6), "N", "walk", 46.3, both=True)
+stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
+stair((-50.1, -73.0, -41.6, -69.0), "W", 43.38, 46.6, "brick", both=True)                    # brick stairs from the plaza lawns to the terraces beside Dodge and Kent
 stair((-49, -123.6, -43.2, -120.2), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
 stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 78.4, 36.4), "N", 46.1, 46.85, "brick"); stair((91.6, 35.9, 93.3, 43.3), "W", 46.1, 46.85, "brick")
@@ -226,9 +230,6 @@ WALLS = []
 def wall(pts, t, h, mat="granite", base=None, both=False, cap=0.12):
     WALLS.append(dict(p=pts, t=t, h=h, mat=mat, cap=cap))
     if both: WALLS.append(dict(p=[[2 * XC - x, y] for x, y in pts], t=t, h=h, mat=mat, cap=cap))
-wall([[-51, -68.6], [-51, -48.9], [-21.8, -48.9]], .7, .55, both=True)
-wall([[-51, -68.6], [-41.2, -68.6]], .5, .4, both=True)
-wall([[-51, -84], [-51, -73]], .6, .7, both=True)
 wall([[-42.4, -120.4], [-23.4, -120.4]], .5, .55); wall([[21.6, -120.4], [41.4, -120.4]], .5, .55)
 wall([[-16.6, -43], [-16.6, -31.6]], 1.5, 1.3, both=True)
 wall([[-42.4, -202], [-25, -202]], .5, .9); wall([[24, -202], [41, -202]], .5, .9)
@@ -252,7 +253,7 @@ def hring(x0, y0, x1, y1, w=1.0, h=.95): hedge([[x0, y0], [x1, y0], [x1, y1], [x
 hedge([[-44, -203], [-44, -128.6], [-11.4, -128.6], [-11.4, -131.5]], 1.2, .95); hedge([[-11.4, -133.4], [-11.4, -159.1]], 1.2, .95); hedge([[-11.4, -161.1], [-11.4, -203]], 1.2, .95)
 hedge([[42.6, -203], [42.6, -128.6], [10.4, -128.6], [10.4, -131.5]], 1.2, .95); hedge([[10.4, -133.4], [10.4, -159.1]], 1.2, .95); hedge([[10.4, -161.1], [10.4, -203]], 1.2, .95)
 hedge([[-41.6, -122.4], [-24, -122.4]], 1.6, 1.0); hedge([[22.2, -122.6], [40.6, -122.6]], 1.6, 1.0)
-hedge([[-51.6, -188], [-51.6, -147.6]], 1.1, 1.0); hedge([[-76, -188], [-51.6, -188]], 1.1, 1.0); hedge([[-73, -147.2], [-52, -147.2]], 1.4, 1.0); hedge([[-97.15, -157.0], [-97.15, -150.7]], 1.9, .98); hedge([[-70.4, -187.4], [-70.4, -154.6]], 1.2, 1.2)
+hedge([[-51.6, -188], [-51.6, -147.6]], 1.1, 1.0); hedge([[-76, -188], [-51.6, -188]], 1.1, 1.0); hedge([[-73, -147.2], [-52, -147.2]], 1.4, 1.0); hedge([[-97.15, -157.0], [-97.15, -149.9]], 1.9, .98); hedge([[-70.4, -187.4], [-70.4, -154.6]], 1.2, 1.2)
 hedge([[50.4, -188.6], [50.4, -144.4], [74.8, -144.4], [74.8, -188.6], [50.4, -188.6]], 1.0, 1.0)
 hring(50.4, -208, 74.8, -192.8)
 hring(-38.4, -42.4, -27.4, -26.2); hring(-23.4, -42.4, -17.2, -32); hedge([[-38.3, -5.6], [-38.3, -21.6], [-28.8, -21.6]], 1.0, 1.0)
@@ -275,7 +276,7 @@ def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
 pt("alma_mater", XC, -53.4); pt("sundial", -.65, -120.7); pt("curl", XC, 52.3); pt("lion", -48.6, 61.4, 0)
-pt("fountain", -23.75, -71.25, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.3, -144.7, 0)
+pt("fountain", -23.75, -71.25, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.4, -145.4, 0)
 pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.1, -39.9, 90);
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
@@ -297,7 +298,7 @@ for x in (-37, -30, -23): pt("bench_stone", x, -127.2, 0)
 for x in (22, 29, 36): pt("bench_stone", x, -127.2, 0)
 for y in (-152, -160, -168, -176): pt("bench", 49.7, y, -90)
 for x, y, h in ((-33.6, -60.4, 0), (32.6, -60.4, 0), (-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90)): pt("bench_stone", x, y, h)
-for x, y in ((88, -165), (88, -172), (90, -212), (90, -220), (-80.6, -157), (-80.6, -164.7), (-80.6, -170.8), (-92.3, -162.8), (-28, 73), (-32, 76), (28, 73), (33, 75), (36, 90), (36, 104), (89, 164), (91, 168), (95, 162)):
+for x, y in ((88, -165), (88, -172), (90, -212), (90, -220), (-28, 73), (-32, 76), (28, 73), (33, 75), (36, 90), (36, 104), (89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
 for x, y in ((-49.6, -121), (47.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-64, 168), (-46, 136), (45, 88), (-49.2, -146), (48.6, -146), (47.8, -192), (-91.8, -175.6), (-91.95, -176.6), (-92.05, -177.6), (96, -143), (103, 14), (-101, 15.4), (-38, 74)):
     pt("trash", x, y)
@@ -323,9 +324,9 @@ for y in (-96.6, -99.9, -109.8, -113.1):
 TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree"), (-33, 34, 36, "London Planetree"), (32.5, 33, 36, "Old Planetree"), (34.4, -33.8, 45, "Old Planetree"), (-33, -35, 22, "Magnolia"),
           (-79, 45, 22, "Japanese Zelkova"), (-74, 36, 26, "Japanese Zelkova"), (-80, 28, 18, "Honeylocust"), (-92, -30, 18, "Yoshino Cherry"), (-92, -54, 22, "Yoshino Cherry"), (-95, 52, 16, "Honeylocust"), (-94, 28, 16, "Saucer Magnolia"),
           (-33, 52, 26, "London Planetree"), (31, 56, 34, "Old Planetree"), (-45, 72, 20, "London Planetree"), (-84, 67, 18, "Honeylocust"), (-66, 68, 18, "Honeylocust"), (91.3, -26.9, 31, "Spreading Elm"), (92, -56.5, 24, "Spreading Elm"), (81.9, -32.8, 36, "Spreading Elm"),
-          (-85.6, -166, 14, "Spreading Elm"), (-86.9, -185.8, 16, "Spreading Elm"), (-61, -178, 16, "Copper Beech"), (-85.4, -155.7, 10, "Yoshino Cherry"), (-91.9, -159.7, 4, "Dogwood"), (62, -148, 24, "American Elm"), (72, -152, 22, "American Elm"), (83, -160, 24, "American Elm"), (88, -170, 26, "American Elm"), (81, -176, 22, "American Elm"), (58, -196, 16, "Yoshino Cherry"), (77, -204, 18, "American Elm"), (90, -205, 22, "American Elm"), (88, -222, 24, "American Elm"),
+          (-85.6, -166, 25, "Spreading Elm"), (-86.9, -185.8, 25, "Spreading Elm"), (-61, -178, 16, "Copper Beech"), (-86.6, -156.4, 12, "Yoshino Cherry"), (-91.83, -160.0, 4, "Dogwood"), (62, -148, 24, "American Elm"), (72, -152, 22, "American Elm"), (83, -160, 24, "American Elm"), (88, -170, 26, "American Elm"), (81, -176, 22, "American Elm"), (58, -196, 16, "Yoshino Cherry"), (77, -204, 18, "American Elm"), (90, -205, 22, "American Elm"), (88, -222, 24, "American Elm"),
           (38, -196, 24, "American Elm"), (43.4, -212, 10, "Yoshino Cherry"), (-46, -216, 12, "Callery Pear"), (-46, -226, 12, "Callery Pear"), (-46, -237, 12, "Callery Pear"), (-54, -210, 6, "Callery Pear"),
           (-76, 159, 12, "Yoshino Cherry"), (-50, 159, 16, "Honeylocust"), (-55, 155, 14, "Honeylocust"), (-46, 163, 14, "Honeylocust"), (-76, 143, 12, "Yoshino Cherry"), (-46, 142, 12, "Honeylocust"), (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
 # second pass over the aerial
-TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (34.4, 47, 30, 'Old Planetree'), (38, 63, 26, 'London Planetree'), (68.5, -18.9, 28, 'Spreading Elm'), (89, -48.6, 26, 'Spreading Elm'), (57.4, 10.9, 24, 'Fan Hornbeam'), (57.4, -11.3, 24, 'Fan Hornbeam'), (48.6, 20.4, 12, 'Japanese Maple'), (48.8, 30.0, 11, 'Japanese Maple'), (48.6, 51.4, 12, 'Japanese Maple'), (48.8, 58.4, 11, 'Japanese Maple'), (33.4, -12.6, 8, 'Dogwood'), (33.6, 14, 8, 'Dogwood'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'),  (-57, -152, 14, 'Copper Beech'), (92, -154, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (66, -143, 26, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
-CONIFERS = [(76, -147.6, 5.5), (22.6, -52.2, 4), (-22.8, -52.2, 4.6), (-68, -6, 5), (-37, -45.5, 2.2), (-42, 176, 6), (-43, 170, 5)]
+TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (34.4, 47, 30, 'Old Planetree'), (38, 63, 26, 'London Planetree'), (68.5, -18.9, 28, 'Spreading Elm'), (89, -48.6, 26, 'Spreading Elm'), (57.4, 10.9, 24, 'Fan Hornbeam'), (57.4, -11.3, 24, 'Fan Hornbeam'), (48.6, 20.4, 12, 'Japanese Maple'), (48.8, 30.0, 11, 'Japanese Maple'), (48.6, 51.4, 12, 'Japanese Maple'), (48.8, 58.4, 11, 'Japanese Maple'), (33.4, -12.6, 8, 'Dogwood'), (33.6, 14, 8, 'Dogwood'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'), (-57, -152, 14, 'Copper Beech'), (92, -154, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (66, -143, 26, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
+CONIFERS = [(76, -147.6, 5.5), (-68, -6, 5), (-42, 176, 6), (-43, 170, 5)]

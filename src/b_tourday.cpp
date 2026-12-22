@@ -9,7 +9,7 @@ static void day(World& w, const char* name, MeshBuilder (*f)(int), int nlod, flo
 // 40 by 100 foot frame tent: hipped vinyl roof over aluminium rafters, walls of clear panes with white glazing bars, a ballast block in a white cover at every leg
 static const float TL = 15.24f, TW = 6.1f, TE = 2.5f, TR = 4.95f;
 static MeshBuilder frameTent(int lod) {
-    MeshBuilder m; m.tint = VINYL; const int bays = 10, ends = 4; const float bx = 2 * TL / bays, by = 2 * TW / ends;
+    MeshBuilder m; m.tint = VINYL; const int bays = 10, ends = 3; const float bx = 2 * TL / bays, by = 2 * TW / ends;
     auto roofZ = [&](float x, float y) { float d = std::min(TL - std::fabs(x), TW - std::fabs(y)); return TE + (TR - TE) * std::min(1.f, d / TW); };
     auto sag = [&](float x, float y, bool side) { float t = side ? (x + TL) / bx : (y + TW) / by; t -= std::floor(t); float d = std::min(TL - std::fabs(x), TW - std::fabs(y)) / TW; return roofZ(x, y) - .22f * t * (1 - t) * 4 * d * (1 - d) * 1.6f; };
     int sx = lod == 0 ? 6 : lod == 1 ? 3 : 1, sd = lod == 0 ? 6 : lod == 1 ? 3 : 1;
@@ -20,12 +20,13 @@ static MeshBuilder frameTent(int lod) {
     vec3 o{0, 0, 0}; for (int side = 0; side < 4; side++) {
         const float half = side & 1 ? TW : TL, off = side & 1 ? TL : TW; const int n = side & 1 ? ends : bays; m.frame(o, side * PI / 2); const float b = 2 * half / n;
         m.tint = VINYL; m.box({-half - .02f, -off - .03f, TE - .27f}, {half + .02f, -off, TE + .015f}, M_FABRIC, 8 | 32);           // valance
-        for (int k = 0; k < n; k++) {
-            float c = -half + (k + .5f) * b, w0 = c - .80f, w1 = c + .80f, z0 = .62f, z1 = 2.10f; m.tint = VINYL; float y = -off + .04f;
+        const int nw = side & 1 ? 2 * n : n; const float b0 = b; for (int k = 0; k < nw; k++) {                  // the ends have two taller windows between legs, the long sides one
+            const float b = side & 1 ? b0 / 2 : b0, c = -half + (k + .5f) * b, hw = side & 1 ? .70f : .82f, w0 = c - hw, w1 = c + hw, z0 = side & 1 ? .36f : .55f, z1 = side & 1 ? 2.14f : 2.12f; m.tint = VINYL; float y = -off + .04f;
             m.quad({c - b / 2, y, 0}, {w0, y, 0}, {w0, y, TE}, {c - b / 2, y, TE}, M_FABRIC); m.quad({w1, y, 0}, {c + b / 2, y, 0}, {c + b / 2, y, TE}, {w1, y, TE}, M_FABRIC); m.quad({w0, y, 0}, {w1, y, 0}, {w1, y, z0}, {w0, y, z0}, M_FABRIC); m.quad({w0, y, z1}, {w1, y, z1}, {w1, y, TE}, {w0, y, TE}, M_FABRIC);
             m.tint = {}; m.quad({w0, y + .02f, z0}, {w1, y + .02f, z0}, {w1, y + .02f, z1}, {w0, y + .02f, z1}, M_GLASS); m.tint = VINYL;
             if (lod < 2) { for (int i = 1; i < 4; i++) { float x = mixf(w0, w1, i / 4.f); m.quad({x - .016f, y + .012f, z0}, {x + .016f, y + .012f, z0}, {x + .016f, y + .012f, z1}, {x - .016f, y + .012f, z1}, M_FABRIC); } for (int i = 1; i < 5; i++) { float z = mixf(z0, z1, i / 5.f); m.quad({w0, y + .010f, z - .016f}, {w1, y + .010f, z - .016f}, {w1, y + .010f, z + .016f}, {w0, y + .010f, z + .016f}, M_FABRIC); } }
         }
+        if (lod < 2) for (int k = 0; k <= n; k++) for (int s = -1; s <= 1; s += 2) { if ((k == 0 && s < 0) || (k == n && s > 0)) continue; float x = -half + k * b; m.tint = {226, 229, 234}; vec3 A{x, -off - .015f, TE - .26f}, B{x + s * .42f, -off - .015f, TE - .26f}, C{x, -off - .015f, TE - .72f}; if (s > 0) m.tri(A, C, B, M_FABRIC); else m.tri(A, B, C, M_FABRIC); }        // corner gussets under the eave
         for (int k = 0; k <= n; k++) { float x = -half + k * b; if (k == n) continue; m.tint = {214, 216, 220}; m.cyl({x, -off - .02f, 0}, {x, -off - .02f, TE}, .035f, .035f, lod ? 5 : 10, M_FABRIC, false);
             if (side == 2 && (k == 4 || k == 5)) continue; m.tint = {240, 241, 243}; float r = .46f; m.box({x - r, -off - 1.12f, 0}, {x + r, -off - .16f, .56f}, M_FABRIC, 16); if (!lod) { m.box({x - r - .012f, -off - 1.13f, .50f}, {x + r + .012f, -off - .15f, .575f}, M_FABRIC, 16); m.tint = STRAP; m.cyl({x, -off - .62f, .57f}, {x, -off - .05f, TE - .28f}, .012f, .012f, 4, M_FABRIC, false); m.tint = {60, 60, 62}; m.box({x - .03f, -off - .52f, .80f}, {x + .03f, -off - .46f, 1.0f}, M_ALU); } }
     }
@@ -48,8 +49,8 @@ static MeshBuilder poleTent(int lod) {
 // low box hedge under burlap, laced with twine: about 2.6 m long, knee high
 static MeshBuilder burlap(int lod) {
     MeshBuilder m; const Tint B{206, 178, 132}; m.tint = B; const int nu = lod ? 14 : 44, nv = lod ? 6 : 16; Rng r(77); float ph[6]; for (float& p : ph) p = r.range(0, 6.28f); const float L = 1.32f, W = .42f, H = .52f;
-    auto P = [&](float a, float b) { float x = -L + 2 * L * a, end = std::pow(std::max(0.f, 1 - std::pow(std::fabs(x / L), 5.f)), .4f), t = PI * b; float lump = 1 + .10f * std::sin(x * 4.1f + ph[0]) + .06f * std::sin(x * 9.3f + ph[1] + t) + .03f * std::sin(x * 21 + ph[2] + 3 * t); float ty = std::cos(t), tz = std::pow(std::sin(t), .62f); float twine = 0; for (float c : {-.72f, -.05f, .66f}) twine = std::max(twine, std::exp(-std::pow((x - c) / .05f, 2.f))); float k = lump * (1 - .10f * twine); return vec3{x + .02f * std::sin(t * 7 + ph[3]), -ty * W * (.35f + .65f * end) * k, H * tz * (.45f + .55f * end) * k}; };
-    std::vector<uint32_t> id; for (int j = 0; j <= nv; j++) for (int i = 0; i <= nu; i++) { float a = float(i) / nu, b = float(j) / nv, e = .01f; vec3 p = P(a, b), du = P(std::min(1.f, a + e), b) - P(std::max(0.f, a - e), b), dv = P(a, std::min(1.f, b + e)) - P(a, std::max(0.f, b - e)); vec3 n = cross(du, dv); n = length(n) > 1e-7f ? normalize(n) : vec3{a < .5f ? -1.f : 1.f, 0, 0}; id.push_back(m.vert(p, n, p.x, p.z + p.y, M_FABRIC)); }
+    auto P = [&](float a, float b) { float x = -L + 2 * L * a, end = std::pow(std::max(0.f, 1 - std::pow(std::fabs(x / L), 5.f)), .4f), t = PI * b; float lump = 1 + .10f * std::sin(x * 4.1f + ph[0]) + .06f * std::sin(x * 9.3f + ph[1] + t) + .03f * std::sin(x * 21 + ph[2] + 3 * t); float ty = std::cos(t), tz = std::pow(std::max(0.f, std::sin(t)), .62f); float twine = 0; for (float c : {-.72f, -.05f, .66f}) twine = std::max(twine, std::exp(-std::pow((x - c) / .05f, 2.f))); float k = lump * (1 - .10f * twine); return vec3{x + .02f * std::sin(t * 7 + ph[3]), -ty * W * (.35f + .65f * end) * k, H * tz * (.45f + .55f * end) * k}; };
+    std::vector<uint32_t> id; for (int j = 0; j <= nv; j++) for (int i = 0; i <= nu; i++) { float a = float(i) / nu, b = float(j) / nv, e = .01f; vec3 p = P(a, b), du = P(std::min(1.f, a + e), b) - P(std::max(0.f, a - e), b), dv = P(a, std::min(1.f, b + e)) - P(a, std::max(0.f, b - e)); vec3 n = cross(du, dv); n = length(n) > 1e-7f ? normalize(n) : vec3{a < .5f ? -1.f : 1.f, 0, 0}; id.push_back(m.vert(p, n, p.x, p.z + p.y, M_BURLAP)); }
     for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) { uint32_t a = id[size_t(j) * (nu + 1) + i], b = id[size_t(j) * (nu + 1) + i + 1], c = id[size_t(j + 1) * (nu + 1) + i + 1], d = id[size_t(j + 1) * (nu + 1) + i]; for (uint32_t q : {a, b, c, a, c, d}) m.i.push_back(q); }
     m.tint = {150, 120, 80}; if (!lod) for (float c : {-.72f, -.05f, .66f}) { std::vector<vec3> t; for (int j = 0; j <= 14; j++) t.push_back(P((c + L) / (2 * L), j / 14.f) * 1.012f); m.tube(t, .008f, 4, M_FABRIC); } return m;
 }
