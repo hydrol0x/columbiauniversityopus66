@@ -95,7 +95,7 @@ void court(World& w) {
       b.tint = {28, 118, 214}; b.box({-.24f, -.045f, 1.28f}, {.24f, -.02f, 1.60f}, M_PAINT); b.box({-.24f, -.045f, 1.63f}, {.24f, -.02f, 2.02f}, M_PAINT); b.tint = {150, 200, 240}; b.box({-.17f, -.05f, 1.36f}, {.17f, -.045f, 1.50f}, M_PAINT); b.frame({0, 0, 0}); b.tint = {}; }      // blue sign on a stand before the glass link (seconds 1916, 1920)
     for (vec2 q : {vec2{-76.95f, -151.05f}, vec2{-77.05f, -151.72f}}) w.put("trash_campus", {q.x, q.y, g(q.x, q.y)}, q.y);
     struct Q { const char* n; float x, y, a; }; for (Q q : {Q{"sw_bike3", -96.90f, -160.20f, .10f}, Q{"sw_bike1", -97.25f, -159.86f, PI + .12f}, Q{"sw_bike2", -97.02f, -157.98f, PI - .10f}}) w.put(q.n, {q.x, q.y, g(q.x, q.y)}, q.a);      // cycles by the hall's door (seconds 1936 to 1940), one with a yellow child's seat
-    { const float x = -96.62f, y = -157.99f, z = g(x, y) + .80f; b.frame({x, y, z}, -.10f); b.tint = {226, 206, 40}; b.box({-.12f, -.14f, 0}, {.16f, .14f, .07f}, M_PAINT); b.box({.10f, -.14f, .07f}, {.17f, .14f, .40f}, M_PAINT); b.frame({0, 0, 0}); b.tint = {}; }
+    { const float x = -96.62f, y = -157.99f, z = g(x, y) + .80f; b.frame({x, y, z}, -.10f); b.tint = {176, 156, 38}; b.box({-.12f, -.14f, 0}, {.16f, .14f, .07f}, M_PAINT); b.box({.10f, -.14f, .07f}, {.17f, .14f, .40f}, M_PAINT); b.frame({0, 0, 0}); b.tint = {}; }
     struct T { float x, y; int n; float a[3]; }; for (const T& t : {T{-80.72f, -156.0f, 2, {-.35f, -2.5f, 0}}, T{-80.80f, -164.5f, 3, {.3f, -.9f, -2.4f}}}) { w.put("fu_table", {t.x, t.y, g(t.x, t.y)}, t.x); for (int k = 0; k < t.n; k++) { const float a = t.a[k]; vec2 q{t.x + .74f * std::cos(a), t.y + .74f * std::sin(a)}; w.put("fu_chair", {q.x, q.y, g(q.x, q.y)}, a - PI / 2 + .2f * float(k)); } }
 }
 // Planting: the bed between Journalism's east windows and the walk (clipped box at the corner, a thicket of dark red twigs, an evergreen and bare climbers on the wall
@@ -112,7 +112,7 @@ void beds(World& w) {
 // (40.12) and climbing to the lawn's level where the lane has risen; low evergreens inside. A bare magnolia stands in Furnald's planter at its north end.
 void ivy(World& w, const std::vector<vec2>& p, float n, float z, uint64_t seed) {      // winter ivy, greyer than the summer sort: tufts n to the square metre
     if (w.proto("ivy_tuft") < 0) return; Rng r(seed); vec2 lo = p[0], hi = p[0]; for (vec2 q : p) { lo.x = std::min(lo.x, q.x); lo.y = std::min(lo.y, q.y); hi.x = std::max(hi.x, q.x); hi.y = std::max(hi.y, q.y); }
-    for (int k = 0; k < int((hi.x - lo.x) * (hi.y - lo.y) * n); k++) { vec2 q{r.range(lo.x, hi.x), r.range(lo.y, hi.y)}; bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; if (!in) continue; const uint8_t g = uint8_t(150 + r.i(50)); w.put("ivy_tuft", {q.x, q.y, z > 0 ? z : w.groundZ(q.x, q.y)}, r.f() * 6.28f, 0, 0, {uint8_t(g), uint8_t(g * .93f), uint8_t(g * .95f)}, r.range(.7f, 1.2f), r.f()); }
+    for (int k = 0; k < int((hi.x - lo.x) * (hi.y - lo.y) * n); k++) { vec2 q{r.range(lo.x, hi.x), r.range(lo.y, hi.y)}; bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; if (!in) continue; const uint8_t g = uint8_t(205 + r.i(50)); w.put("ivy_tuft", {q.x, q.y, z > 0 ? z : w.groundZ(q.x, q.y)}, r.f() * 6.28f, 0, 0, {uint8_t(g), uint8_t(g * .93f), uint8_t(g * .95f)}, r.range(.7f, 1.2f), r.f()); }
 }
 // Earth showing under the edge of a lawn that lies a little higher than the kerb or path beside it.
 void lip(World& w, const std::vector<vec2>& p, float in, float deep) {
@@ -130,7 +130,7 @@ void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ra
     { MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {206, 200, 190}; const float x0 = 41.6f, x1 = 47.02f, y0 = -120.62f, y1 = -120.16f, a = w.groundZ(x0, -119.6f) + .006f, c = w.groundZ(x1, -119.6f) + .006f; m.quad({x0, y0, a}, {x1, y0, c}, {x1, y1, c}, {x0, y1, a}, M_JURA); m.quad({x0, y0, a - .05f}, {x1, y0, c - .05f}, {x1, y0, c}, {x0, y0, a}, M_JURA); m.tint = {}; }      // the landing's last flags, down to the nosing of the eastern steps
     lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts
-    ivy(w, {{-92.0f, -188.4f}, {-92.0f, -185.3f}, {-82.3f, -185.1f}, {-81.2f, -185.7f}, {-80.75f, -186.9f}, {-80.75f, -188.4f}}, 15.f, 0, 11); ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
+    ivy(w, {{-92.0f, -188.4f}, {-92.0f, -185.3f}, {-82.3f, -185.1f}, {-81.2f, -185.7f}, {-80.75f, -186.9f}, {-80.75f, -188.4f}}, 24.f, 0, 11); ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
 }
 }  // namespace
 static Own reg({}, build, 1), late({}, creepers, 2);
