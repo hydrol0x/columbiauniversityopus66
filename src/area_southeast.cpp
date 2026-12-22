@@ -3,6 +3,7 @@
 // the edgings, the furniture and the planting. Read off seconds 1336 to 1640 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
 #include "lettering.h"
+Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
 namespace {
 const Tint PS{232, 226, 214}, PSD{206, 200, 188}, BLK{28, 29, 31}, VG{150, 196, 176};
 const vec2 MEM{85.95f, -191.02f};
@@ -87,10 +88,13 @@ void court(World& w) {
 // ---- between Butler and John Jay ----
 void forecourt(World& w) {
     auto& m = w.st; const float ZU = w.groundZ(53.7f, -226.4f), ZL = w.groundZ(56.6f, -226.4f), XT = 53.95f, XF = 55.75f, SL = (ZL - ZU) / (XF - XT);
-    for (int s = 0; s < 2; s++) {                                             // cheeks that slope with the steps, a thin rail on each
-        const float y0 = s ? -224.70f : -228.55f, y1 = s ? -224.25f : -228.10f; m.frame({0, 0, 0}); m.tint = PS; const float zt = ZU + .16f, zf = ZL + .16f; vec3 a{XT - .35f, y0, zt}, b{XT, y0, zt}, c{XF + .10f, y0, zf}, A{XT - .35f, y1, zt}, B{XT, y1, zt}, C{XF + .10f, y1, zf}, D{0, 0, 0};
-        m.quad(a, b, B, A, M_JURA); m.quad(b, c, C, B, M_JURA); m.quad({c.x, y0, ZL - .3f}, {c.x, y1, ZL - .3f}, C, c, M_JURA); m.quad({a.x, y0, ZL - .3f}, {c.x, y0, ZL - .3f}, c, b, M_JURA); m.tri({a.x, y0, ZL - .3f}, b, a, M_JURA); m.quad({c.x, y1, ZL - .3f}, {a.x, y1, ZL - .3f}, B, C, M_JURA); m.tri({a.x, y1, ZL - .3f}, A, B, M_JURA); (void)D;
-        const float yr = (y0 + y1) / 2; m.tint = {126, 140, 134}; auto Z = [&](float x) { return (x < XT ? ZU : ZU + SL * (x - XT)) + .16f; }; m.tube({{XT - .25f, yr, Z(XT - .25f) + .80f}, {XT, yr, Z(XT) + .80f}, {XF, yr, Z(XF) + .80f}, {XF + .06f, yr, Z(XF) + .70f}}, .021f, 7, M_IRON); for (float x : {XT - .1f, (XT + XF) / 2, XF - .05f}) m.cyl({x, yr, Z(x) - .02f}, {x, yr, Z(x) + .80f}, .017f, .017f, 6, M_IRON, false); m.tint = {}; solid(w, {XT - .35f, s ? y0 : y1}, {XF + .1f, s ? y0 : y1}, ZL, ZU + 1.1f);
+    for (int s = 0; s < 2; s++) {                                             // broad granite cheeks in one slope from the walk down to an upright foot; green posts with a rail on the steps beside them (second 1592)
+        const float y0 = s ? -224.70f : -228.95f, y1 = s ? -223.85f : -228.10f, xa = XT - .35f, xc = XF + .12f, h = .10f; m.frame({0, 0, 0}); m.tint = stoneTint({.190f, .190f, .188f}); const size_t v0 = m.v.size();
+        const vec2 P[4] = {{xa, ZU + h}, {XT - .02f, ZU + h}, {XF - .16f, ZL + .30f}, {xc, ZL + .28f}}; for (int k = 0; k < 3; k++) m.quad({P[k].x, y0, P[k].y}, {P[k + 1].x, y0, P[k + 1].y}, {P[k + 1].x, y1, P[k + 1].y}, {P[k].x, y1, P[k].y}, M_GRANITE_PALE);
+        m.quad({xc, y0, ZL - .3f}, {xc, y1, ZL - .3f}, {xc, y1, P[3].y}, {xc, y0, P[3].y}, M_GRANITE_PALE); m.quad({xa, y1, ZL - .3f}, {xa, y0, ZL - .3f}, {xa, y0, P[0].y}, {xa, y1, P[0].y}, M_GRANITE_PALE);
+        for (int q = 0; q < 2; q++) { const float y = q ? y1 : y0; std::vector<vec3> f{{xa, y, ZL - .3f}, {xc, y, ZL - .3f}}; for (int k = 3; k >= 0; k--) f.push_back({P[k].x, y, P[k].y}); if (q) std::reverse(f.begin(), f.end()); m.poly(f, M_GRANITE_PALE); }
+        paleStone(m, v0, ZU + h);
+        const float yr = s ? y0 - .14f : y1 + .14f; m.tint = {126, 140, 134}; auto Z = [&](float x) { return x < XT ? ZU : ZU + SL * (x - XT); }; m.tube({{XT - .25f, yr, Z(XT - .25f) + .92f}, {XT, yr, Z(XT) + .92f}, {XF, yr, Z(XF) + .92f}, {XF + .06f, yr, Z(XF) + .84f}}, .021f, 7, M_IRON); m.tint = {150, 205, 176}; for (float x : {XT - .1f, (XT + XF) / 2, XF - .05f}) m.cyl({x, yr, Z(x) - .16f}, {x, yr, Z(x) + .92f}, .019f, .019f, 8, M_VERDIGRIS, false); m.tint = {}; solid(w, {XT - .35f, s ? y0 : y1}, {XF + .1f, s ? y0 : y1}, ZL, ZU + 1.1f);
     }
     bx(w, XF + .12f, -228.5f, ZL - .1f, XF + .42f, -224.3f, ZL + .006f, M_IRON, {70, 72, 74}); bx(w, XF + .12f, -224.6f, ZL - .1f, 58.4f, -224.3f, ZL + .006f, M_IRON, {70, 72, 74});     // drain at the foot
     // the wall that holds up the forecourt's beds, a deep stone seat on brackets before it, a pier at its south end (lidar: coping 40.57, seat 39.86, walk 39.45)

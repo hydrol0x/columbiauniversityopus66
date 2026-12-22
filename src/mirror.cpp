@@ -8,7 +8,7 @@ static vec3 colourOf(const Vtx& a, const std::vector<vec3>& mean) {
     static const vec3 cw[8] = {{.20f, .09f, .07f}, {.36f, .28f, .2f}, {.45f, .40f, .33f}, {.27f, .16f, .12f}, {.4f, .38f, .35f}, {.38f, .2f, .14f}, {.19f, .10f, .09f}, {.34f, .3f, .26f}};
     if (a.mat == M_CITYWALL) return cw[a.ex[3] & 7]; const MatDef& d = kMat[a.mat]; vec3 m = d.flags == 16 || d.metal > .5f ? vec3{1, 1, 1} : mean[d.layer]; auto t = [](uint8_t c) { return c / 255.f * (c / 255.f); }; return {std::min(.85f, m.x * d.r * t(a.c[0])), std::min(.85f, m.y * d.g * t(a.c[1])), std::min(.85f, m.z * d.b * t(a.c[2]))};
 }
-static bool masonry(int m) { for (int k : {M_BRICK_CHAPEL, M_STACKBRICK, M_PALESTONE, M_BRICK_HALL, M_BRICK_RED, M_BRICK_BUFF, M_BRICK_PALE, M_BRICK_MIXED, M_LIMESTONE, M_GRANITE, M_PINKGRANITE, M_SCHIST, M_ASHLAR, M_CONCRETE, M_TERRACOTTA, M_MARBLE, M_STONEWALL, M_CITYWALL}) if (m == k) return true; return false; }
+static bool masonry(int m) { for (int k : {M_BRICK_CHAPEL, M_STACKBRICK, M_PALESTONE, M_BRICK_HALL, M_BRICK_RED, M_BRICK_BUFF, M_BRICK_PALE, M_BRICK_MIXED, M_LIMESTONE, M_GRANITE, M_GRANITE_PALE, M_PINKGRANITE, M_SCHIST, M_ASHLAR, M_CONCRETE, M_TERRACOTTA, M_MARBLE, M_STONEWALL, M_CITYWALL}) if (m == k) return true; return false; }
 void MirrorMap::build(const World& w, const std::vector<vec3>& mean) {
     const size_t N = size_t(GW) * GH; auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<float> top(N, -1e9f); std::vector<vec3> tc(N, vec3{.2f, .19f, .18f}); std::vector<vec4> wc(N, vec4{0, 0, 0, 0});
     const int B = 4; parallelFor(B, [&](int b) {        // each thread keeps one band of the map
