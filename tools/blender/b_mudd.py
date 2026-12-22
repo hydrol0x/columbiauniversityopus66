@@ -17,5 +17,4 @@ letters.make("txt_mudd_fu2", (["ENGINEERING"], .094, 1.02, 1, 1.02, .003, "BRONZ
 letters.make("txt_mudd_fu3", (["APPLIED SCIENCE"], .094, 1.02, 1, 1.02, .003, "BRONZE"))
 letters.make("txt_mudd_of", (["OF"], .050, 1, 1, 1.02, .003, "BRONZE"))
 letters.make("txt_mudd_and", (["AND"], .050, 1, 1, 1.02, .003, "BRONZE"))
-letters.make("txt_mudd_dock", (["LOADING DOCK", "NO PARKING"], .16, 2.4, .27, 1.05, .002, "SIGN"))
 letters.make("txt_mudd_500", (["500 WEST 120TH STREET"], .16, 3.3, 1, 1.15, .012, "SIGN"))
