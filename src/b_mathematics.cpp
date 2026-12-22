@@ -12,10 +12,7 @@ static void cupola(World& w, const h96::Spec& s, float x, float y) {
 }
 // carved work as the drone film shows it (172 and 202 s): low relief on the attic slabs, the oval shield on its scrolled keystone over the arch, the stepped rings of the round windows, the small blocks under the cornice
 static void carvings(World& w) {
-    using namespace h96; const Mat L = M_PALESTONE; struct R { float t, y; };
-    static auto ell = [](MeshBuilder& b, float cx, float cz, float rx, float rz, const std::vector<R>& p, int n, Mat m) { for (size_t i = 0; i + 1 < p.size(); i++) for (int k = 0; k < n; k++) { float a = 2 * PI * k / n, c = 2 * PI * (k + 1) / n; auto P = [&](float g, R q) { return vec3{cx + rx * q.t * std::cos(g), -q.y, cz + rz * q.t * std::sin(g)}; }; if (p[i + 1].t < .001f) b.tri(P(a, p[i]), P(c, p[i]), P(a, p[i + 1]), m); else b.quad(P(a, p[i]), P(c, p[i]), P(c, p[i + 1]), P(a, p[i + 1]), m); } };
-    static auto leaf = [](MeshBuilder& b, vec2 p, float ang, float len, float wd, float h, float bend, Mat m) { const int n = 5; vec3 l0{}, m0{}, r0{}; for (int i = 0; i <= n; i++) { float t = float(i) / n, a = ang + bend * t, q = wd * std::sin(PI * std::min(1.f, .22f + .78f * t)); vec2 d{std::sin(a), std::cos(a)}; if (i) p = p + d * (len / n); vec3 c{p.x, -h * (.6f + .8f * t * t), p.y}, l{p.x - d.y * q, 0, p.y + d.x * q}, r{p.x + d.y * q, 0, p.y - d.x * q}; if (i) { b.quad(l0, m0, c, l, m); b.quad(m0, r0, r, c, m); } l0 = l; m0 = c; r0 = r; } };
-    static auto roll = [](MeshBuilder& b, float x, float z, float r, float d, int n, Mat m) { b.cyl({x, 0, z}, {x, -d, z}, r, r * .97f, n, m); ell(b, x, z, r, r, {{.97f, d}, {.97f, d + .02f}, {.74f, d + .02f}, {.70f, d - .01f}, {.46f, d - .01f}, {.42f, d + .03f}, {0, d + .045f}}, n, m); };
+    using namespace h96; using mas::ell; using mas::leaf; using mas::roll; const Mat L = M_PALESTONE;
     proto(w, "pale_h96_carving", [&](MeshBuilder& b, int l) { const int n = l == 0 ? 28 : l == 1 ? 14 : 8;
         ell(b, 0, 1.13f, .285f, .275f, {{1.14f, 0}, {1.14f, .055f}, {1.04f, .070f}, {.98f, .025f}, {.90f, .025f}, {.86f, .055f}, {.45f, .075f}, {0, .080f}}, n, L);      // the disc
         for (int k = -3; k <= 3; k++) leaf(b, {k * .030f, 1.76f}, k * .30f, .36f - .025f * std::abs(k), .062f, .075f, k * .22f, L);                         // the plume over it

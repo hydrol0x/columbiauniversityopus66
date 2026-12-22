@@ -91,6 +91,14 @@ inline void segPediment(MeshBuilder& b, float z, float half, float rise, bool fi
     for (int k = 0; k < n; k++) { float t0 = -a + 2 * a * k / n, t1 = -a + 2 * a * (k + 1) / n; auto P = [&](float th, float r, float y) { return vec3{std::sin(th) * r, y, std::max(z + .02f, zc + std::cos(th) * r)}; }; const float r[4] = {R - t, R - t * .55f, R - t * .5f, R}, y[4] = {-.12f, -.16f, -.24f, -.27f}; b.quad(P(t0, r[0], .0f), P(t1, r[0], .0f), P(t1, r[0], y[0]), P(t0, r[0], y[0]), look.stone); for (int q = 0; q < 3; q++) b.quad(P(t0, r[q], y[q]), P(t1, r[q], y[q]), P(t1, r[q + 1], y[q + 1]), P(t0, r[q + 1], y[q + 1]), look.stone); b.quad(P(t0, R, -.27f), P(t1, R, -.27f), P(t1, R, .02f), P(t0, R, .02f), look.stone); vec3 a0 = P(t0, r[0], -.05f), a1 = P(t1, r[0], -.05f); b.quad({a0.x, -.05f, z + .01f}, {a1.x, -.05f, z + .01f}, a1, a0, look.stone); }
 }
 inline std::string key(const char* a, int st) { return std::string("h96_") + a + char('1' + st); }
+inline void shades(World& w) {
+    for (int c = 1; c <= 4; c++) if (w.proto("h96_shade" + std::to_string(c)) < 0) {                          // pale blind right behind the glass of win_dh, c quarters of the way down
+        Proto p; p.name = "h96_shade" + std::to_string(c); p.nlod = 1; p.shadow = false; p.radius = 2; MeshBuilder b; auto pane = [&](float z0, float o0, float z1, float o1, float y) { uint32_t n = uint32_t(b.v.size()); b.quad({-1, y, 0}, {1, y, 0}, {1, y, 1}, {-1, y, 1}, M_PAINT); for (uint32_t i = n; i < b.v.size(); i++) { auto& v = b.v[i]; bool up = v.p.z > .5f; v.u = v.p.x; v.v = up ? z1 : z0; v.p.x *= -.105f; v.p.z = up ? o1 : o0; v.ex[0] = 128; v.ex[1] = 255; v.ex[2] = 255; v.ex[3] = 0; } };
+        pane(c > 1 ? 0.f : .5f, c > 1 ? .025f : 0.f, 1, -.105f, -.012f); if (c > 2) pane(c == 4 ? -1.f : -.5f, c == 4 ? .105f : 0.f, 0, -.025f, .022f); p.lod[0].v = b.v; p.lod[0].i = b.i; w.addProto(std::move(p));
+    }
+}
+// copy of a stone model in another stone, coloured by the tint it is put with
+inline std::string pale(World& w, const std::string& a, Mat m = M_PALESTONE) { const std::string n = "pale_" + a; int k = w.proto(a); if (k < 0 || w.proto(n) >= 0) return k < 0 ? a : n; Proto p = w.protos[size_t(k)]; p.name = n; for (auto& l : p.lod) for (auto& v : l.v) if (v.mat == M_LIMESTONE) { v.mat = m; v.ex[1] = 255; } w.addProto(std::move(p)); return n; }
 inline void kit(World& w, const Spec& s) {
     const Mat L = look.stone;
     {   // first storey: blocks with rounded edges beside the window, five wedge stones over it
@@ -117,10 +125,7 @@ inline void kit(World& w, const Spec& s) {
     if (w.proto("h96_eye") < 0) {       // round sash, stretched like the other windows so that the room behind it is drawn the same way
         Proto p; p.name = "h96_eye"; p.nlod = 1; p.shadow = false; p.radius = 1; MeshBuilder b; ringOf(b, 0, {{.86f, -.02f}, {.88f, .02f}, {1.f, .02f}}, 24, M_SASH); b.quad({-1, 0, -.03f}, {1, 0, -.03f}, {1, 0, .03f}, {-1, 0, .03f}, M_SASH); ringOf(b, 0, {{0, -.02f}, {.88f, -.02f}}, 24, M_GLASS); for (auto& v : b.v) { v.u = v.p.x; v.v = v.p.z; v.p.x = v.p.z = 0; v.ex[0] = 128; v.ex[1] = v.mat == M_GLASS ? 0 : 255; v.ex[2] = 255; v.ex[3] = 0; } p.lod[0].v = b.v; p.lod[0].i = b.i; w.addProto(std::move(p));
     }
-    for (int c = 1; c <= 4; c++) if (w.proto("h96_shade" + std::to_string(c)) < 0) {                          // pale blind right behind the glass of win_dh, c quarters of the way down
-        Proto p; p.name = "h96_shade" + std::to_string(c); p.nlod = 1; p.shadow = false; p.radius = 2; MeshBuilder b; auto pane = [&](float z0, float o0, float z1, float o1, float y) { uint32_t n = uint32_t(b.v.size()); b.quad({-1, y, 0}, {1, y, 0}, {1, y, 1}, {-1, y, 1}, M_PAINT); for (uint32_t i = n; i < b.v.size(); i++) { auto& v = b.v[i]; bool up = v.p.z > .5f; v.u = v.p.x; v.v = up ? z1 : z0; v.p.x *= -.105f; v.p.z = up ? o1 : o0; v.ex[0] = 128; v.ex[1] = 255; v.ex[2] = 255; v.ex[3] = 0; } };
-        pane(c > 1 ? 0.f : .5f, c > 1 ? .025f : 0.f, 1, -.105f, -.012f); if (c > 2) pane(c == 4 ? -1.f : -.5f, c == 4 ? .105f : 0.f, 0, -.025f, .022f); p.lod[0].v = b.v; p.lod[0].i = b.i; w.addProto(std::move(p));
-    }
+    shades(w);
     proto(w, "h96_block", [&](MeshBuilder& b, int l) { b.box({-.16f, -.40f, .20f}, {.16f, .10f, .33f}, L, 8 | 32); if (!l) b.box({-.175f, -.415f, .28f}, {.175f, .10f, .33f}, L, 8 | 32); b.box({-.125f, -.29f, 0}, {.125f, .10f, .20f}, L, 8 | 32); }, 40);      // bracket of the main cornice
     proto(w, "h96_grille", [&](MeshBuilder& b, int l) { float hw = .97f, h = 1.37f; for (int k = 0; k <= 3; k++) b.box({-hw + k * hw * 2 / 3 - .02f, -.03f, 0}, {-hw + k * hw * 2 / 3 + .02f, .03f, h}, M_IRON, 8); for (int k = 0; k <= 2; k++) b.box({-hw, -.03f, k * h / 2 - .02f}, {hw, .03f, k * h / 2 + .02f}, M_IRON, 8); for (int i = 0; i < 3; i++) for (int j = 0; j < 2; j++) { vec3 c{-hw + (i + .5f) * hw * 2 / 3, 0, (j + .5f) * h / 2}; float a = hw / 3, e = h / 4; for (int q = 0; q < 4; q++) { vec3 d = q == 0 ? vec3{a, 0, e} : q == 1 ? vec3{a, 0, -e} : q == 2 ? vec3{a, 0, 0} : vec3{0, 0, e}; b.cyl(c - d, c + d, .014f, .014f, l ? 3 : 5, M_IRON, false); } if (!l) b.sphere(c, {.035f, .03f, .035f}, 6, M_IRON); } }, 25);
 }
