@@ -1,4 +1,4 @@
-"""Draws the two bare-twig cards used by src/trees.cpp: leaf6_twig (a shoot about a metre long with its side twigs) and leaf7_branch (a whole small branch, for trees seen from far away).
+"""Draws the two bare-twig cards used by src/trees.cpp: leaf8_twig (a shoot about a metre long with its side twigs) and leaf9_branch (a whole small branch, for trees seen from far away).
 
 The alpha channel is coverage: the shader keeps that share of the pixels, so its mip levels turn into the soft haze of a winter crown."""
 import math, os
@@ -19,5 +19,5 @@ def cook(name, seed, orders):
     shoot(S / 2, S - 1, -math.pi / 2, S * .93, 0)
     c = cv2.resize(a, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; sh = cv2.resize(cv2.GaussianBlur(shade, (0, 0), 3), (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 128
     rgb = np.array([.36, .30, .27], np.float32) * (.75 + .25 * sh)[..., None]; cv2.imwrite(f"{OUT}/{name}.png", (np.clip(np.concatenate([rgb[..., ::-1], c[..., None]], -1), 0, 1) * 255 + .5).astype(np.uint8)); print(name, "coverage %.3f" % c.mean())
-cook("leaf6_twig", 5, [(6.2, 2.8, .045, .05, 30, .80, .60), (3.6, 2.2, .06, .08, 32, .78, .50), (2.4, 1.8, .07, .2, 34, .7, .5)])
-cook("leaf7_branch", 9, [(11., 3.4, .050, .05, 30, .84, .68), (5.0, 2.2, .06, .06, 22, .80, .55), (2.6, 1.7, .07, .08, 17, .78, .5), (1.8, 1.4, .08, .2, 24, .7, .5)])
+cook("leaf8_twig", 5, [(6.2, 2.8, .045, .05, 30, .80, .60), (3.6, 2.2, .06, .08, 32, .78, .50), (2.4, 1.8, .07, .2, 34, .7, .5)])
+cook("leaf9_branch", 9, [(11., 3.4, .050, .05, 30, .84, .68), (5.0, 2.2, .06, .06, 22, .80, .55), (2.6, 1.7, .07, .08, 17, .78, .5), (1.8, 1.4, .08, .2, 24, .7, .5)])

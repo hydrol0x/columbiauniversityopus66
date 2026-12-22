@@ -53,11 +53,14 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5))
+UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35))      # less the screen wall between Dodge and Lewisohn (b_dodge.cpp)
+BRICKWALK = R(-140, -120, -116.6, -62.2)          # Broadway's pavement by the gate is red brick up to the north end of that wall
 add("brick", "upper", UPPER)
+add("brick", "upper", R(-55.04, -73, -51, -70.6)); add("brick", "upper", R(-116.6, -71.7, -51, -70.6))      # landing of the plaza stair, and up to Dodge's north wall
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
+add("brick", "walk", R(-55.04, -89, -51, -88.3))
 add("pupinpav", "north", unary_union([R(-97.5, 124, -36.5, 181), R(-54, 99, -43.8, 135)]))
 add("concrete", "north", R(-54, 99, -43.8, 128))
 add("concrete", "north", unary_union([R(-36.5, 124, 48, 200), R(48, 146, 117, 173)]))
@@ -184,9 +187,9 @@ add("limestone", "south", R(-96, -149.8, -78.6, -144.8)); add("limestone", "sout
 add("brick", "south", R(-76.5, -167, -70.4, -163)); add("ivy", "south", R(-73, -147.4, -56.8, -144.6))
 # Hamilton side
 add("lawn", "south", R(50.6, -188.4, 74.6, -144.4)); add("lawn", "south", R(50.6, -207.8, 74.6, -193))
-add("limestone", "south", R(77.6, -153, 88.8, -144.6)); add("ivy", "south", R(79.4, -183.4, 97, -153))
-add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -230, 97, -199))
-add("bluestone", "south", R(85, -226, 95, -206))
+add("limestone", "south", R(77.6, -153, 88.8, -144.6)); add("ivy", "south", R(79.4, -183.4, 92.9, -153))
+add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -224, 92.9, -199))
+add("bluestone", "south", R(85, -222.4, 91.2, -206))
 add("lawn", "south", R(58.6, -225, 73, -215)); add("ivy", "south", R(51, -211.4, 74.6, -208.6))
 add("ivy", "south", R(99, -174, 103.8, -158)); add("ivy", "south", R(99, -225, 103.8, -208.6))
 add("granite", "south", Point(84.9, -191.4).buffer(3.6, 32))
@@ -202,7 +205,7 @@ stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
 stair((-20.8, -61.7, 19.8, -56.82), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (measured in seconds 254 and 264)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone")
-stair((-54.4, -88.6, -51.2, -75.6), "N", "walk", 46.3, both=True)
+stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
 stair((-50.1, -73.0, -41.6, -69.0), "W", 43.38, 46.6, "brick", both=True)                    # brick stairs from the plaza lawns to the terraces beside Dodge and Kent
 stair((-49, -123.6, -43.2, -120.2), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
@@ -324,4 +327,4 @@ TREES += [(66.5, -149.3, 40, "London Planetree"), (82.4, -158.6, 22, "American E
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
 TREES += [(-54.6, 163, 13, "Yoshino Cherry"), (-54.4, 154.6, 11, "Yoshino Cherry"), (-46, 162.4, 13, "Yoshino Cherry"), (-46.2, 154.4, 12, "Yoshino Cherry"), (-50.2, 158.6, 11, "Yoshino Cherry"), (-46, 143, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-60.2, 125.4, 11, "Crabapple"), (-61, 130.4, 12, "Crabapple")]
 # evergreens: x, y, height, kind (without a kind a loose cone). The big hollies by the statues of Hamilton and Jefferson, a pair at John Jay's archway (frame 1504)
-CONIFERS = [(75.2, -147, 4.9, "holly"), (-76.2, -146.7, 5.0, "holly"), (-96.2, -146.6, 4.7, "holly"), (100.4, -188.4, 4.4, "holly"), (99.5, -194.2, 4.3, "holly"), (-98, -156, 4), (-68, -6, 5), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3)]      # the last: the dark spruce in the corner of Buell (916 to 920)
+CONIFERS = [(75.2, -147, 4.9, "holly"), (-76.2, -146.7, 5.0, "holly"), (-96.2, -146.6, 4.7, "holly"), (-98, -156, 4), (-68, -6, 5), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3)]      # the last: the dark spruce in the corner of Buell (916 to 920)

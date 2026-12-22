@@ -1,7 +1,9 @@
 """Carved inscriptions as letter meshes: blender -b --python tools/blender/letters.py -- assets/models"""
 import bpy, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
 import mexport as mx
+import glyphs
 FONT = os.path.join(mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf")
 LOW = ["KING’S COLLEGE FOUNDED IN THE PROVINCE OF NEW YORK", "BY ROYAL CHARTER IN THE REIGN OF GEORGE II", "PERPETUATED AS COLUMBIA COLLEGE BY THE PEOPLE OF THE STATE OF NEW YORK", "WHEN THEY BECAME FREE AND INDEPENDENT – MAINTAINED AND CHERISHED FROM GENERATION TO GENERATION", "FOR THE ADVANCEMENT OF THE PUBLIC GOOD AND THE GLORY OF ALMIGHTY GOD"]
 # name: (lines, cap height, max width, line pitch, letter spacing, depth, material)
@@ -14,16 +16,12 @@ T = {
     "txt_barnard": (["BARNARD COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_teachers": (["TEACHERS COLLEGE"], .42, 8, 1, 1.15, .012, "LIMESTONE"), "txt_grant": (["LET US HAVE PEACE"], .50, 7.5, 1, 1.15, .015, "LIMESTONE"),
 }
 def make(name, spec):
-    lines, cap, maxw, pitch, sp, depth, m = spec; mx.reset(); f = bpy.data.fonts.load(FONT); objs = []; ws = []
-    for k, s in enumerate(lines):
-        c = bpy.data.curves.new(f"t{k}", "FONT"); c.font = f; c.body = s; c.size = cap / .70; c.align_x = "CENTER"; c.align_y = "CENTER"; c.space_character = sp; c.extrude = depth; c.resolution_u = 3 if len(s) < 14 else 2 if len(s) < 40 else 1; o = bpy.data.objects.new(f"t{k}", c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); ws.append(o.dimensions.x); objs.append(o)
-    k = min(1, maxw / max(ws)); n = len(lines); dg = bpy.context.evaluated_depsgraph_get(); out = []
-    for i, o in enumerate(objs):
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); q = bpy.data.objects.new(f"m{i}", me); bpy.context.collection.objects.link(q); bpy.data.objects.remove(o)
-        zs = [v.co.y for v in me.vertices]; zc = (min(zs) + max(zs)) / 2
-        for v in me.vertices: x, y, z = v.co; v.co = (x * k, -(z + depth) if z > 0 else 0, (y - zc) * k + ((n - 1) / 2 - i) * pitch * (k if n == 1 else 1))
-        me.materials.clear(); me.materials.append(mx.mat(m)); out.append(q)
-    mx.export(name, out, lods=(1,), dist=(900 if cap > .4 else 220,), collide=False, shadow=False, ao=.05, ground=False)
+    lines, cap, maxw, pitch, sp, depth, m = spec; mx.reset(); em = cap / .70; P = []
+    for s in lines:                                                      # outlines are triangulated in glyphs.py: Blender's own fill smears Cinzel's H, E, A, K, N
+        v, t, e = glyphs.text_mesh(s, FONT, sp, 3 if len(s) < 14 else 2 if len(s) < 40 else 1); v = v * em; P.append((v - (v.min(0) + v.max(0)) / 2, t, e))
+    k = min(1, maxw / max(float(np.ptp(v[:, 0])) for v, _, _ in P)); n = len(P)
+    o = glyphs.slab(name, [([(x * k, y * k + ((n - 1) / 2 - i) * pitch * (k if n == 1 else 1)) for x, y in v.tolist()], t, e) for i, (v, t, e) in enumerate(P)], 2 * depth); o.data.materials.append(mx.mat(m))
+    mx.export(name, [o], lods=(1,), dist=(900 if cap > .4 else 220,), collide=False, shadow=False, ao=.05, ground=False)
 only = os.environ.get("ONLY", "").split(",") if os.environ.get("ONLY") else None
 for n, s in T.items():
     if not only or n in only: make(n, s)

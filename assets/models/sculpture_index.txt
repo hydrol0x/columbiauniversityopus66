@@ -27,6 +27,16 @@ tightrope_walker
 keck_letters
 keck_science
 antefix_copper
+h96_carving
+h96_shield
+h96_lunette
+h96_acro
+h96_doric
+h96_console
+h96_boss
+h96_crestF
+h96_crestB
+h96_crestC
 low_column
 low_egg
 low_leaf
