@@ -23,7 +23,11 @@ def lerp(x, xs, ys):
 # ---- elevations -------------------------------------------------------------
 Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.24
 def z_walk(x, y):   return lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
-def z_south(x, y):  return lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93])
+def z_south(x, y):                                     # the middle walks stay nearly level up to the library, the lawns beside them drain to the side paths (city spot heights)
+    a = lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93]); c = lerp(y, [-230, -206, -193, -141, -125], [39.8, 40.58, 40.60, 40.72, 40.93])
+    return a + (c - a) * lerp(abs(x - XC), [10, 40], [1, 0])
+def z_butler(x, y): return 41.18                       # terrace in front of Butler Library
+def z_ramp(x, y):   return lerp(abs(x - XC), [24.2, 42.6], [41.18, 40.2])       # brick ramps from the side paths up to that terrace
 def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
     t = min(1, max(0, (y - 56) / 8))          # north of the walk behind Low the paving follows the 2017 lidar
@@ -251,8 +255,13 @@ add("limestone", "south", R(-4.95, -190.5, 3.85, -130.0)); add("lawn", "south", 
 for a, b in ((-131.6, -130.0), (-159.2, -133.3), (-201.8, -161.0)): add("limestone", "south", R(-9.5, a, -9.2, b)); add("limestone", "south", R(8.2, a, 8.5, b))
 add("limestone", "land", R(-22.0, -57.0, 21.0, -54.2)); add("limestone", "upper", R(-22.0, -48.4, 21.0, -48.05))                                          # landing right behind the top step of the plaza stairs
 add("limestone", "south", R(-3.0, -126.75, 2.1, -125.65))                                     # inscribed slab
-add("lawn", "south", R(-44.6, -203.8, -10.6, -127.9)); add("lawn", "south", R(9.6, -203.8, 43.2, -127.9))
-add("granite", "south", R(-41, -210.5, 40, -201.8)); add("concrete", "south", R(-24.8, -206.5, 23.6, -201.8))
+add("lawn", "south", R(-44.6, -204.2, -10.6, -127.9)); add("lawn", "south", R(9.6, -204.2, 43.2, -127.9))
+add("granite", "south", R(-9.9, -201.95, 8.5, -195.8))                                        # Butler Library: apron, terrace, ramps with a planted bed against the wings
+add("bluestone", "butler", R(-24.7, -210.6, 23.5, -201.9))
+for x0, x1, xc in ((39.4, 44.2, 44.2), (48.8, 53.9, 48.5)):      # planted beds along the walk east of the library, edged in stone
+    for y0, y1 in ((-258.2, -229.0), (-222.3, -214.2)): add("ivy", "south", R(x0, y0, x1, y1)); add("limestone", "south", R(xc, y0, xc + .3, y1))
+for x0, x1 in ((-43.4, -24.7), (23.5, 43.0)): add("brick", "ramp", R(x0, -208.1, x1, -204.4)); add("ivy", "ramp", R(x0, -211.4, x1, -208.1))
+
 # Furnald side
 add("lawn", "south", R(-76, -187.8, -51.6, -147.6)); add("gravel", "south", R(-91.6, -181.4, -81.6, -153.6))
 add("limestone", "south", R(-96, -149.8, -78.6, -144.8)); add("limestone", "south", R(-98.6, -165.6, -95, -162.4))
@@ -286,7 +295,7 @@ stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite")
 stair((-53.9, 99.0, -48.9, 106.4), "S", "dodge", 46.2, "concrete")
 stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
 stair((-27.2, 150.0, -26.2, 156.3), "E", "north", "cepsr", "limestone"); stair((27.4, 149.6, 27.9, 156.3), "W", "eland", "cepsr", "limestone"); stair((31.1, 146.6, 32.0, 156.3), "W", "eng", "eland", "limestone")
-stair((-9.3, -201.8, 8.3, -200.2), "S", "south", 40.95)
+stair((-4.4, -201.95, 4.95, -200.6), "S", "south", "butler", "limestone")
 
 # ---- low walls: polyline, thickness, height above the higher side ------------
 WALLS = []
@@ -295,8 +304,10 @@ def wall(pts, t, h, mat="granite", base=None, both=False, cap=0.12):
     if both: WALLS.append(dict(p=[[2 * XC - x, y] for x, y in pts], t=t, h=h, mat=mat, cap=cap))
 wall([[-42.4, -120.4], [-23.4, -120.4]], .5, .55); wall([[21.6, -120.4], [41.4, -120.4]], .5, .55)
 wall([[-16.6, -43], [-16.6, -31.6]], 1.5, 1.3, both=True)
-wall([[-42.4, -202], [-25, -202]], .5, .9); wall([[24, -202], [41, -202]], .5, .9)
-wall([[-25, -201.6], [-9.6, -201.6]], .6, .9); wall([[8.6, -201.6], [23.8, -201.6]], .6, .9)
+for x0, x1 in ((-43.0, -24.9), (23.7, 42.6)): wall([[x0, -204.2], [x1, -204.2]], .40, .11, "granite", cap=.05); wall([[x0, -208.25], [x1, -208.25]], .34, .11, "granite", cap=.05)
+wall([[-24.6, -203.4], [-24.6, -202.0], [-6.8, -202.0]], .5, 1.30, "granite", cap=.05); wall([[6.1, -202.0], [23.4, -202.0], [23.4, -203.4]], .5, 1.30, "granite", cap=.05)
+for x in (-6.225, 5.525): wall([[x, -202.67], [x, -202.28]], 1.15, 1.42, "granite", cap=.05)                     # piers at the head of the steps and of the ramps
+for x in (-24.6, 23.4): wall([[x, -203.88], [x, -203.82]], .95, 1.42, "granite", cap=.05); wall([[x, -208.73], [x, -208.67]], .95, 1.42, "granite", cap=.05); wall([[x, -210.5], [x, -209.2]], .5, 1.30, "granite", cap=.05)
 # pale stone kerbs round the beds beside Low, the chapel court lawns and the lawn between Buell, Philosophy and Kent
 def kerb(c, t=.24, h=.09): c = [list(q) for q in c]; WALLS.append(dict(p=c + [c[0]], t=t, h=h, mat="limestone", cap=.1))
 def inset(c, d): return [[round(x, 2), round(y, 2)] for x, y in Polygon(c).buffer(-d, join_style=2).exterior.coords]
@@ -310,8 +321,10 @@ def hedge(pts, w=1.1, h=1.0, both=False):
     HEDGES.append(dict(p=pts, w=w, h=h))
     if both: HEDGES.append(dict(p=[[2 * XC - x, y] for x, y in pts], w=w, h=h))
 def hring(x0, y0, x1, y1, w=1.0, h=.95): hedge([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], w, h)
-hedge([[-44, -203], [-44, -128.6], [-11.4, -128.6], [-11.4, -131.5]], 1.2, .95); hedge([[-11.4, -133.4], [-11.4, -159.1]], 1.2, .95); hedge([[-11.4, -161.1], [-11.4, -203]], 1.2, .95)
-hedge([[42.6, -203], [42.6, -128.6], [10.4, -128.6], [10.4, -131.5]], 1.2, .95); hedge([[10.4, -133.4], [10.4, -159.1]], 1.2, .95); hedge([[10.4, -161.1], [10.4, -203]], 1.2, .95)
+hedge([[-44, -203], [-44, -128.6], [-11.4, -128.6], [-11.4, -131.5]], 1.2, .95); hedge([[-11.4, -133.4], [-11.4, -159.1]], 1.2, .95); hedge([[-11.4, -161.1], [-11.4, -202.2]], 1.2, .95)
+hedge([[42.6, -203], [42.6, -128.6], [10.4, -128.6], [10.4, -131.5]], 1.2, .95); hedge([[10.4, -133.4], [10.4, -159.1]], 1.2, .95); hedge([[10.4, -161.1], [10.4, -202.2]], 1.2, .95)
+hedge([[-23.9, -201.1], [-12.4, -201.1]], 1.1, 1.0); hedge([[11.4, -201.1], [22.9, -201.1]], 1.1, 1.0); hedge([[-42.6, -203.4], [-25.4, -203.4]], 1.0, .75); hedge([[24.2, -203.4], [42.2, -203.4]], 1.0, .75)      # against the terrace wall of the library
+hedge([[43.5, -229.4], [43.5, -257.6]], 1.4, 1.0); hedge([[43.5, -215.0], [43.5, -221.8]], 1.4, 1.0); hedge([[49.6, -229.4], [49.6, -257.6]], 1.5, 1.0); hedge([[49.6, -214.6], [49.6, -222.6]], 1.4, 1.0)      # both sides of the walk between the library and John Jay Hall
 hedge([[-41.6, -122.4], [-24, -122.4]], 1.6, 1.0); hedge([[22.2, -122.6], [40.6, -122.6]], 1.6, 1.0)
 hedge([[-51.6, -188], [-51.6, -147.6]], 1.1, 1.0); hedge([[-76, -188], [-51.6, -188]], 1.1, 1.0); hedge([[-76.4, -147.4], [-57, -147.4]], 1.2, 1.0)
 hedge([[50.4, -188.6], [50.4, -144.4], [74.8, -144.4], [74.8, -188.6], [50.4, -188.6]], 1.0, 1.0)
@@ -347,12 +360,13 @@ for x in (57, 71, 85, 99): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
 for x in (-30.5, -11, 10, 29.5): pt("lamp", x, -94.9); pt("lamp", x, -114.6)
 for y in (-136, -152, -168, -184): pt("lamp", -45.6, y); pt("lamp", 44.0, y)
 for y in (-138, -157, -176): pt("lamp", -12.4, y); pt("lamp", 11.6, y)                          # behind the hedges: positions measured in the video
+pt("lamp", 10.2, -200.9); pt("lamp", -11.0, -200.9)
 for x, y in ((14.2, 57.0), (20.7, 35.0), (28.0, 43.4), (28.0, 60.3), (11.0, 33.9)): pt("lamp", x, y); pt("lamp", round(-.4 - x, 1), y)      # north of Low, placed from the walk film
 for y in (-34, -8, 22, 47): pt("lamp", -39.2, y)
 pt("lamp", 98.3, -12.85)                       # at the foot of the stair to Revson Plaza (second 944)
 for x, y in ((37.9, -8), (37.9, 5.0), (37.9, 21.6), (37.9, 47), (36.4, -23.2), (24.9, -20.4), (61.4, -14.2)): pt("lamp", x, y)
 for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-60, 64), (-90, 64), (-40.56, 131.73), (-37.6, 138.9), (-29.9, 146.0), (-26.4, 149.65), (-26.5, 160.2), (-25.9, 156.8), (-15.9, 156.8), (16.7, 156.8), (30.9, 156.8), (30.95, 149.5), (31.4, 145.6), (31.2, 160.0), (30.9, 182.76), (36.95, 142.2), (61.8, 12.9), (82, -17.6), (96.6, -18.4), (74.9, 12.4), (96.6, -46.5), (89.8, -57.2), (70.5, -58.0), (66.7, -43.3), (55.0, -46.4), (83.5, -43.1), (104, 12), (-56.4, -46), (54.6, -46),
-             (-79, -152), (-79, -170), (-94, -142), (-60, -142), (77, -156), (77, -176), (77, -200), (77, -216), (60, -142), (96, -142), (-49.6, -200), (-49.6, -216), (-49.6, -236), (47, -216), (47, -236)):
+             (-79, -152), (-79, -170), (-94, -142), (-60, -142), (77, -156), (77, -176), (77, -200), (77, -216), (60, -142), (96, -142), (-49.6, -200), (-49.6, -216), (-49.6, -236), (50.4, -213.4)):
     pt("lamp", x, y)
 # benches: long granite/wood benches by the lawns and walks
 for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
@@ -402,3 +416,4 @@ hedge([[round(35.2 + 6.3 * math.cos(a), 2), round(153 + 6.3 * math.sin(a), 2)] f
 hedge([[38.2, 147.2], [46.9, 147.2]], .8, .22); hedge([[46.9, 147.2], [46.9, 158.7]], .8, .22); hedge([[39.4, 158.7], [46.9, 158.7]], .8, .22); hedge([[38.6, 157.6], [40.8, 157.6]], 1.6, .75); hedge([[44.1, 152.3], [46.1, 152.3]], .45, .22); hedge([[44.1, 154.1], [46.1, 154.1]], .45, .22); hedge([[44.1, 152.3], [44.1, 154.1]], .45, .22)
 for x, y, h in ((-45, 139.6, .8), (-47.4, 140.2, .6), (-49, 144, .7), (-44.2, 143.6, .9), (-39.5, 131.6, .8), (-37.6, 131.4, .7), (-59, 131.4, .8), (-61.6, 131.2, .7), (-52, 175, .7), (-48.4, 175, .8), (-78, 175, .7), (-74, 175, .7), (-22, 142.8, .6), (-20.2, 145.6, .55), (-15.8, 148.6, .5), (20.6, 147, .6), (28.5, 144, .6)): hedge([[x - .55, y], [x + .55, y]], 1.0, h)
 hedge([[-13.0, 45.2], [-13.0, 59.6]], 1.1, .75); hedge([[12.5, 44.4], [12.5, 59.6]], 1.1, .75); hedge([[18.6, 46.5], [19.9, 46.5]], 1.3, 1.05); hedge([[-20.5, 46.5], [-19.2, 46.5]], 1.3, 1.05)
+TREES += [(11.9, -199.4, 4, "Dogwood"), (-13.4, -199.4, 4, "Dogwood"), (28.4, -209.3, 3, "Dogwood"), (-28.6, -209.3, 3, "Dogwood")]      # small bare trees before the library windows
