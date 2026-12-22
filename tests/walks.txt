@@ -18,3 +18,8 @@ subway_down -124.27 -92 90 4.5 0 8
 john_jay_doors       86 -226 270 8 0 7.2
 john_jay_street_door 86.1 -266 90 8 0 4.5
 john_jay_dining      59 -230 270 8 0 7.2
+lerner_passage       -58 -192.3 180 25 0 47.3
+lerner_handrail      -85 -193.5 270 6 0 1.4
+furnald_steps        -98.6 -187.8 180 8 0 15.0
+lerner_door          -48 -198.5 180 6 0 8.3
+butler_west_bed      -48 -225 0 6 0
