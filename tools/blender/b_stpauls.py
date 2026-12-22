@@ -68,12 +68,12 @@ def hood(lod):
         S2 = (14, 8, 5)[lod]; R = [(math.cos(q), math.sin(q)) for q in np.linspace(0, 2 * PI, S2, endpoint=False)]; Lf = A([(x - .15, -.24 + .10 * p, -.21 + .10 * q) for p, q in R]); Rt = A([(x + .15, -.24 + .10 * p, -.21 + .10 * q) for p, q in R]); b.grid(np.stack([Lf, Rt], 1), cu=True, flip=True); b.ngon(Lf); b.ngon(Rt, flip=True)
     return b.obj("hood", 40)
 def shell(lod):
-    """stone roundel of the apse, 1.46 across: a fluted shell in a round frame; origin at the wall"""
-    b = LS(Build()); S = (48, 24, 14)[lod]; an = np.linspace(0, 2 * PI, S, endpoint=False); pr = [(.75, .02), (.75, -.05), (.72, -.085), (.66, -.085), (.625, -.06), (.61, -.0), (.60, .03)]; b.grid(A([[(r * math.cos(a), y, r * math.sin(a)) for r, y in pr] for a in an]), cu=True, flip=True)
-    F = 9; n = (F * 6, F * 2, F)[lod]; m = (8, 4, 3)[lod]; fan = np.linspace(-1.22, 1.22, n + 1); rows = []
-    for f in fan:
-        d = V(math.sin(f), math.cos(f)); o = V(0, -.60); L = -(o @ d) + math.sqrt(max(0, (o @ d) ** 2 - (o @ o) + .605 ** 2)); u = np.linspace(.04, 1, m); q = (f + 1.22) / 2.44 * F; rib = abs(math.sin(q * PI)) ; rows.append([(o[0] + d[0] * L * k, .035 - .075 * math.sin(min(1, k * 1.02) * PI) ** .8 * (.55 + .45 * rib) - .02 * rib * k, o[1] + d[1] * L * k) for k in u])
-    b.grid(A(rows), flip=False); b.ngon([(.61 * math.cos(a), .045, .61 * math.sin(a)) for a in np.linspace(0, 2 * PI, 25)[:24]]); b.ball((0, .0, -.54), (.10, .06, .07), 8, 5); return b.obj("shell", 60)
+    """stone roundel of the apse, 1.46 across: a dish with upright flutes in a round frame, deepest under the top; origin at the wall"""
+    b = LS(Build()); S = (48, 24, 14)[lod]; an = np.linspace(0, 2 * PI, S, endpoint=False); pr = [(.75, .02), (.75, -.05), (.72, -.085), (.66, -.085), (.63, -.06), (.62, .0), (.61, .05)]; b.grid(A([[(r * math.cos(a), y, r * math.sin(a)) for r, y in pr] for a in an]), cu=True, flip=True)
+    n, m = ((40, 12), (20, 6), (10, 4))[lod]; R = .625; rows = []
+    for x in np.linspace(-R * .998, R * .998, n + 1):
+        h = math.sqrt(R * R - x * x); f = abs(math.cos(x / .25 * PI)); rows.append([(x, .055 - .06 * f * (1 - .75 * smooth((z / R + 1) / 2) ** 2) + .035 * smooth((z / R + 1) / 2), z) for z in np.linspace(-h, h, m + 1)])
+    b.grid(A(rows)); return b.obj("shell", 60)
 def finial(lod):
     """stone cross of the west gable, .92 high, arms flaring at their ends"""
     b = LS(Build()); hw = lambda t: .085 + .055 * t ** 2; q = []; c = .50
