@@ -58,7 +58,7 @@ def gentleman(who):
     for i in range(8): z = 1.43 + i * .064; p, ok = G.hit(V(.016, -1, z), (0, 1, 0)); G.ell(p[0], (.0125, .008, .0125), .002)
     for s in (1, -1): p, ok = G.hit(V(s * .125, -1, 1.345), (0, 1, 0)); G.box(p[0], (.058, .012, .024), .004, .004, R=rot((0, 0, 1), s * 38) @ rot((0, 1, 0), s * 5))                 # pocket flaps
     # coat: fitted to the waist, skirts flaring in pleats to just above the knee
-    hem = .80 if ham else .84; sc = (1.0, 1.0) if ham else (1.03, 1.05)
+    hem = .87 if ham else .84; sc = (1.0, 1.0) if ham else (1.03, 1.05)
     coat = [(hem, 0, .055, .325 * sc[0], .270 * sc[1]), (1.05, 0, .040, .295 * sc[0], .238 * sc[1]), (1.32, 0, .018, .262, .200), (1.60, 0, .012, .226, .172), (1.82, 0, .005, .252, .180), (2.00, 0, .018, .255, .160), (2.10, 0, .035, .205, .125), (2.17, 0, .045, .125, .105)]
     op = (lambda z: np.interp(z, [.8, 1.1, 1.45, 1.62, 1.9, 2.08], [.36, .26, .12, .10, .22, .60])) if ham else (lambda z: np.interp(z, [.8, 1.1, 1.45, 1.70, 1.9, 2.08], [1.05, .95, .78, .62, .50, .62]))
     pl = pleats(15, lambda z: np.interp(z, [.8, 1.25, 1.55, 1.75, 2.1], [.044, .028, .010, .006, .004]), 2 if ham else 9, .30, .7)
@@ -79,10 +79,10 @@ def gentleman(who):
         for i in range(3): p = lerp(c0, c1, .2 + .3 * i) - up * .094; G.ell(p, .0125, .003)
         G.tube([lerp(el, wr, .86), lerp(el, wr, .95)], [.055, .062], .004)
         for i in range(9): a = i * 2 * PI / 9; d = Rm @ V(math.cos(a), math.sin(a), 0); G.tube([lerp(el, wr, .88) + d * .050, lerp(el, wr, .99) + d * .066], [.010, .018], .006)
-    if ham:                                                                                                                                                                                # cloak thrown back over the left shoulder
+    if who == "cloaked":                                                                                                                                                                    # cloak thrown back over the left shoulder; Hamilton at Columbia has none (alumni film, 3:12)
         cl = [(.70, .10, .20, .40, .135), (1.10, .10, .19, .36, .125), (1.60, .08, .16, .29, .100), (1.95, .06, .12, .27, .095), (2.12, .05, .07, .235, .10), (2.19, .03, .06, .15, .10)]; pc = pleats(16, lambda z: np.interp(z, [.7, 1.5, 2.1], [.052, .036, .012]), 7, .4, .7); cloth(G, cl, pc, lambda z: (np.full_like(z, .95), np.full_like(z, 3.6)), None, lambda th: .03 * np.sin(th * 4), sym=False)
         for i in range(5): t = i / 4; G.tube([V(.10 + .17 * t, -.105 + .06 * t, 2.12 - .03 * t), V(.17 + .13 * t, .02 + .03 * t, 2.185 - .025 * t), V(.16 + .15 * t, .15 + .02 * t, 2.13 - .03 * t)], [.012, .024, .020], .014, sp=4)
-    else:                                                                                                                                                                                  # long cloak gathered over the left arm
+    elif not ham:                                                                                                                                                                                  # long cloak gathered over the left arm
         cl = [(.42, .385, .05, .165, .225), (.78, .385, .03, .155, .210), (1.20, .375, -.01, .135, .185), (1.55, .37, -.05, .125, .180), (1.80, .33, -.05, .150, .190), (1.93, .30, -.03, .130, .165), (2.05, .27, .02, .10, .12)]; pc = pleats(13, lambda z: np.interp(z, [.42, 1.2, 1.7, 2.0], [.056, .050, .034, .012]), 4, .5, .62, .4); cloth(G, cl, pc, None, None, lambda th: .05 * np.sin(th + 1.) + .03 * np.sin(th * 3), k=.012)
         for i in range(6): t = i / 5; G.tube([V(.12 + .10 * t, -.31 + .02 * t, 1.88 - .05 * t), V(.30 + .10 * t, -.27 + .05 * t, 1.84 - .06 * t), V(.44 + .05 * t, -.12 + .10 * t, 1.93 - .10 * t), V(.36, .10 + .08 * t, 2.08 - .10 * t)], [.014, .030, .032, .018], .012, sp=4)
         for i in range(4): t = i / 3; G.tube([V(.17 + .06 * t, -.33 + .02 * t, 1.78), V(.24 + .10 * t, -.31 + .05 * t, 1.45), V(.28 + .13 * t, -.26 + .06 * t, .95), V(.29 + .14 * t, -.22 + .05 * t, .52)], [.018, .030, .034, .024], .020, sp=4)
