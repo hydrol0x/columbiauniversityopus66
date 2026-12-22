@@ -308,13 +308,9 @@ void forecourt(World& w) {
     if (int id = w.proto("hamilton"); id >= 0) { Proto q = w.protos[id]; q.name = "ham_statue"; for (auto& L : q.lod) for (auto& v : L.v) if (v.mat == M_BRONZE) { v.p = {v.p.x * .89f, v.p.y * .89f, 1.606f + (v.p.z - 2.20f) * .89f}; v.mat = M_VERDIGRIS; v.c[0] = uint8_t(v.c[0] * .40f); v.c[1] = uint8_t(v.c[1] * .32f); v.c[2] = uint8_t(v.c[2] * .37f); } else { v.p = v.p * .73f; if (v.mat == M_GRANITE) { v.mat = M_LIMESTONE; v.c[0] = 226; v.c[1] = 222; v.c[2] = 212; } } w.addProto(std::move(q)); w.put("ham_statue", {85.95f, -145.52f, ZH - .12f}); }      // the block measures 1.6 m in the film, the figure 2.05 m, nearly black
     b.box({85.95f - .41f, -145.52f - .38f, ZH - .1f}, {85.95f + .41f, -145.52f + .38f, ZH + 1.3f}, M_GRANITE, 16 | 32);      // the block inside the pedestal is what one bumps into
     // clipped evergreens beside the piers, two pots at the doors, the ramp's railing
-    { std::vector<Mesh> L(3); Proto P; P.name = "ham_shrub"; P.foliage = true; P.nlod = 3; P.dist[0] = 30; P.dist[1] = 90; P.dist[2] = 700; P.radius = 2.2f;
-      for (int l = 0; l < 3; l++) { Rng g(uint64_t(91)); int n = l == 0 ? 1500 : l == 1 ? 520 : 150; float sz = l == 0 ? .34f : l == 1 ? .56f : 1.0f; for (int k = 0; k < n; k++) { float u = -.92f + 1.92f * (k + .5f) / n, a = k * 2.39996f, q = std::sqrt(std::max(0.f, 1 - u * u)); vec3 o{q * std::cos(a), q * std::sin(a), u}; float th = std::atan2(o.y, o.x), lump = 1 + .09f * std::sin(th * 3 + u * 4) + .07f * std::sin(th * 5 - u * 7 + 1) + .09f * g.gauss(), wide = 1.30f * (1 - .22f * std::max(0.f, u)); vec3 c{o.x * wide * lump, o.y * wide * lump, 1.42f + o.z * 1.48f * (1 + .5f * (lump - 1))}; vec3 d = normalize(o * .55f + vec3{g.gauss() * .5f, g.gauss() * .5f, .55f + g.gauss() * .4f}), s = normalize(cross(d, vec3{g.gauss(), g.gauss(), .3f})); uint8_t t = uint8_t(150 + g.i(95)); vec3 n0 = normalize(o + vec3{0, 0, .35f});
-              uint32_t b0 = uint32_t(P.lod[l].v.size()); vec3 e = c - d * (sz * .55f); vec3 v4[4] = {e - s * (sz / 2), e + s * (sz / 2), e + s * (sz / 2) + d * sz, e - s * (sz / 2) + d * sz}; float uv[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}}; for (int i = 0; i < 4; i++) { Vtx v{}; v.p = v4[i]; v.n = packN(n0); v.u = uv[i][0]; v.v = uv[i][1]; v.c[0] = uint8_t(t * .66f); v.c[1] = uint8_t(t * .86f); v.c[2] = uint8_t(t * .62f); v.mat = 3; v.ex[0] = 128; v.ex[1] = 40; v.ex[2] = uint8_t(255 * clampf(.35f + .3f * (u + 1) + .2f * g.f(), 0, 1)); v.ex[3] = 255; P.lod[l].v.push_back(v); } for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) P.lod[l].i.push_back(b0 + i); } }
-      w.addProto(std::move(P)); }
-    for (vec2 q : {vec2{75.35f, -147.6f}, vec2{96.0f, -147.7f}}) { float z = w.groundZ(q.x, q.y); w.put("ham_shrub", {q.x, q.y, z - .1f}, q.x, 0, 0, {}, 1.f); b.tint = {60, 66, 52}; b.sphere({q.x, q.y, z + 1.2f}, {.86f, .86f, 1.15f}, 10, M_IVY); b.tint = {}; }
-    for (float x : {83.82f, 88.23f}) { const float zl = Z_DOOR - .02f; b.tint = {40, 40, 42}; b.box({x - .27f, -140.05f, zl - .02f}, {x + .27f, -139.51f, zl + .42f}, M_IRON, 16); b.tint = {}; w.put("ham_shrub", {x, -139.78f, zl + .36f}, x, 0, 0, {}, .24f); }
-    for (int k = 0; k < 3; k++) if (w.proto("trash_campus") >= 0) w.put("trash_campus", {75.6f + .74f * k, -137.95f, Z_T});
+    plant(w, "yewegg", 75.35f, -147.8f, 1.90f, 3.9f); plant(w, "yewegg", 96.0f, -147.9f, 1.75f, 3.9f);
+    for (float x : {83.82f, 88.23f}) { const float zl = Z_DOOR - .02f; b.tint = {40, 40, 42}; b.box({x - .27f, -140.05f, zl - .02f}, {x + .27f, -139.51f, zl + .42f}, M_IRON, 16); b.tint = {}; plant(w, "box", x, -139.78f, .29f, .56f, {}, zl + .36f); }
+    for (int k = 0; k < 3; k++) if (w.proto("trash_campus") >= 0) w.put("trash_campus", {75.6f + .74f * k, -137.85f, Z_T});
     b.tint = {60, 60, 62}; b.railing({{91.9f, -141.35f, Z_T}, {97.2f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.railing({{91.9f, -139.6f, Z_T}, {91.9f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.tint = {};
 }
 void build(World& w) {
@@ -339,7 +335,7 @@ void build(World& w) {
     roof(w, S); westEnd(w); forecourt(w);
     // the paving is cut along the survey's footprint, a hand's breadth or more in front of the north wall: carry the brick on to the wall
     { auto& b = w.st; b.frame({0, 0, 0}); b.tint = {}; for (int k = 0; k < 21; k++) { float x0 = 54.6f + 63.35f * k / 21, x1 = 54.6f + 63.35f * (k + 1) / 21, za = w.groundZ(x0, -119.8f) + .003f, zb = w.groundZ(x1, -119.8f) + .003f; b.quad({x0, -121.0f, za}, {x1, -121.0f, zb}, {x1, -119.95f, zb}, {x0, -119.95f, za}, M_HERRINGBONE); }
-      for (int k = 0; k < 8; k++) { float y0 = -137.0f + 2.f * k, y1 = y0 + 2.f, za = w.groundZ(118.3f, y0) - .004f, zb = w.groundZ(118.3f, y1) - .004f; b.quad({117.3f, y0, za}, {118.0f, y0, za}, {118.0f, y1, zb}, {117.3f, y1, zb}, M_SIDEWALK); } }
+      for (int k = 0; k < 8; k++) { float y0 = -137.0f + 2.f * k, y1 = y0 + 2.f, za = w.groundZ(118.3f, y0) - .004f, zb = w.groundZ(118.3f, y1) - .004f; b.quad({117.3f, y0, za}, {118.0f, y0, za}, {118.0f, y1, zb}, {117.3f, y1, zb}, M_SLAB); } }
 }
 Own own({1084846}, build);
 }
