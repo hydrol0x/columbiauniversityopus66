@@ -136,22 +136,22 @@ with open(f"{OUT}/buildings.bin", "wb") as f:
 print("buildings", round(time.time() - T0, 1), len(B), "post-survey", extra)
 
 # ---------------------------------------------------------------- ground surfaces
-SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick","palestone"]
+SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick", "palestone", "panel", "plaza"]
 SI = {s: i for i, s in enumerate(SURF)}
 road = unary_union([p for f in load("roadbed") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
 walk = unary_union([p for f in load("sidewalk") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
-walk = walk.difference(road)
+walk = unary_union([walk, C.PAVE]).difference(road)
 parks = unary_union([p for f in load("openspace") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
 bf = unary_union([b["foot"].buffer(-.05) for b in B if abs(b["cx"]) < 800 and abs(b["cy"]) < 800 and b["bin"] not in ()]).buffer(0)
 campus = unary_union([s[2] for s in C.S]).buffer(.01).buffer(-.01)
 layers = []                                  # (surface, zone, geom), non-overlapping
-claimed = None
+claimed = C.PAVE
 for surf, zone, g in reversed(C.S):
     g = g if claimed is None else g.difference(claimed)
     claimed = g if claimed is None else claimed.union(g)
     if not g.is_empty: layers.append((surf, zone, g))
 # the law-school deck floats over Amsterdam Avenue, so streets continue beneath it
-streetcut = unary_union([s[2] for s in C.S if s[1] != "law"]).buffer(0)
+streetcut = unary_union([s[2] for s in C.S if s[1] != "law"]).difference(C.PAVE).buffer(0)
 stairs = unary_union([box(*s["r"]) for s in C.STAIRS])
 layers = [(s, z, g.difference(stairs)) for s, z, g in layers]
 road_ = road.difference(streetcut)
@@ -221,7 +221,7 @@ def curbh(x, y):
     d = np.min(np.hypot(ramps[:, 0] - x, ramps[:, 1] - y)); return .15 * min(1, max(.1, (d - 1.0) / 1.4))
 ZC = {k: v for k, v in C.ZF.items()}
 print("overlay", round(time.time() - T0, 1), flush=True)
-STREET = [("road", 0, road_), ("paint", .004, unary_union([paintu, wl])), ("median", .004, yl), ("curb", 1, curb), ("sidewalk", 1, walk_), ("yard", 1, yard),
+STREET = [("road", 0, road_), ("paint", .004, unary_union([paintu, wl])), ("median", .004, yl), ("curb", 1, curb), ("sidewalk", 1, walk_.difference(C.BRICKWALK)), ("yard", 1, yard.difference(C.BRICKWALK)), ("brick", 1, walk_.union(yard).intersection(C.BRICKWALK)),
           ("parkgrass", 1, parks_.difference(ppath)), ("parkpath", 1, ppath)]
 tri = {i: [] for i in range(len(SURF))}
 def tiles(p, size):
@@ -309,7 +309,7 @@ for e in osm:
     if k and not (k in ("trash", "bench", "streetlamp") and streetcut.contains(Point(x, y))): F["street"].append([k, round(x, 2), round(y, 2), round(H(x, y), 2), t.get("name", "")])
     if t.get("shop") or t.get("amenity") in ("restaurant", "cafe", "fast_food", "bank", "bar", "pharmacy"): F["names"].append([t.get("name", ""), round(x, 1), round(y, 1), t.get("shop") or t.get("amenity")])
 F["roads"] = [[e["tags"].get("name", ""), e["tags"]["highway"], int(e["tags"].get("lanes", 2)) if str(e["tags"].get("lanes", 2)).isdigit() else 2, e["tags"].get("oneway") == "yes", [[round(x, 1), round(y, 1)] for x, y in L]] for e, L in ways if e.get("tags", {}).get("highway") in ("primary", "secondary", "tertiary", "residential", "unclassified")]
-F["parkwalls"] = [[[round(x, 1), round(y, 1)] for x, y in L] for e, L in ways if e.get("tags", {}).get("barrier") in ("wall", "retaining_wall", "city_wall")]
+F["parkwalls"] = [[[round(x, 1), round(y, 1)] for x, y in L] for e, L in ways if e.get("tags", {}).get("barrier") in ("wall", "retaining_wall", "city_wall") and not (len(L) > 1 and LineString(L).within(C.BRICKWALK.buffer(3)))]      # the one by the Broadway gate is modelled in b_dodge.cpp
 F["retaining"] = [[[round(v, 2) for v in ll2loc(*c[:2])] for c in ring] for f in load("retaining") for p in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] in ("LineString", "Polygon") else f["geometry"]["coordinates"]) for ring in ([p] if not hasattr(p[0][0], "__len__") else p)]
 json.dump(F, open(f"{OUT}/features.json", "w"), separators=(",", ":"))
 for n in os.listdir(OUT): print(n, os.path.getsize(f"{OUT}/{n}") // 1024, "KB")

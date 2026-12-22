@@ -158,7 +158,7 @@ def score(u, r):
     return float(np.nanmean(dE)), float(np.nanmean(S)) if np.isfinite(S).any() else 0., dE, S
 def rank(out, secs, load, pic, work):
     os.makedirs(out, exist_ok=True); K = load(); eng = Engine(work, tex=512, frames=5); T = []
-    for s in secs or list(K):
+    for s in [q for q in secs or list(K) if q in K or print(f'{q}s has no solved camera, skipped')]:
         u = undistort(pic(s), FOV, K1); r = eng.shot('s', K[s]).rgb; c, e, dE, S = score(u, r); T.append((c / 25 + e, int(s), c, e, np.hstack([u, r])))
         p = T[-1][4]
         for j in range(4):
