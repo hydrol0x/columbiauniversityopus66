@@ -4,6 +4,7 @@
 namespace {
 const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{188, 150, 150}, CLAY{250, 250, 250};
 const vec3 WARM{1.f, .72f, .42f};
+void tubSlat(World& w);
 const float ZL = 46.1f, ZC = 46.85f, ZW = 47.43f, ZE = 47.20f, YC = 40.3f;      // walk, raised court, planter tops, axis of symmetry
 void furniture(World& w) {
     { MeshBuilder m; m.tint = BLACK;       // steel strap bench, 1.85 m
@@ -16,7 +17,7 @@ void furniture(World& w) {
     { MeshBuilder m; m.tint = BLACK; m.box({-.42f, -.42f, 0}, {.42f, .42f, .08f}, M_IRON); m.box({-.40f, -.40f, .08f}, {.40f, .40f, .74f}, M_IRON); m.box({-.44f, -.44f, .74f}, {.44f, .44f, .82f}, M_IRON, 32); m.tint = {90, 72, 58}; m.quad({-.42f, -.42f, .78f}, {.42f, -.42f, .78f}, {.42f, .42f, .78f}, {-.42f, .42f, .78f}, M_LITTER); m.tint = BLACK; for (int s = 0; s < 4; s++) { m.frame({0, 0, 0}, s * PI / 2); m.box({-.34f, -.425f, .14f}, {.34f, -.40f, .68f}, M_IRON, 8); } m.frame({0, 0, 0});
       Proto p; p.name = "box_planter"; p.collide = true; p.radius = .8f; p.dist[0] = 200; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
     { MeshBuilder m; m.tint = {255, 255, 255}; m.lathe({{.24f, 0}, {.29f, .82f}, {.31f, .84f}, {.31f, .88f}, {.22f, .95f}, {0, .97f}}, 18, {0, 0, 0}, M_PAINT); m.tint = {30, 30, 30}; m.box({-.16f, -.315f, .72f}, {.16f, -.20f, .80f}, M_IRON); for (auto& v : m.v) v.ex[1] = 255; Proto p; p.name = "cart_bin"; p.collide = true; p.radius = .7f; p.dist[0] = 160; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
-    { MeshBuilder m; m.tint = BLACK; m.lathe({{.41f, 0}, {.43f, .03f}, {.42f, .10f}, {.44f, .74f}, {.48f, .78f}, {.48f, .86f}, {.43f, .86f}, {.42f, .80f}, {0, .80f}}, 24, {0, 0, 0}, M_IRON); Proto p; p.name = "tub_planter"; p.collide = true; p.radius = .6f; p.dist[0] = 160; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
+    tubSlat(w);
 }
 }
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t, float z);      // area_shrubs.cpp
@@ -86,19 +87,58 @@ void court(World& w) {
     const float Y0 = 19.72f; posts(w, {{78.4f, Y0}, {80.25f, Y0}, {82.1f, Y0}, {84.1f, Y0}}); posts(w, {{88.5f, Y0}, {90.3f, Y0}, {92.15f, Y0}, {94.0f, Y0}}); posts(w, {{73.0f, Y0}, {75.2f, Y0}}); posts(w, {{97.3f, Y0}, {99.5f, Y0}}); ironArch(w, 86.3f, 19.9f, ZL); for (float x : {76.0f, 78.0f, 94.5f, 96.6f}) stairRail(w, {x, 19.35f, ZL}, {x, 17.9f, 45.45f});
     for (vec3 t : {vec3{91.6f, 47.4f, 7}, vec3{93.8f, 35.2f, 5}, vec3{80.8f, 32.2f, 6}}) w.trees.push_back({{t.x, t.y, ZW - .1f}, t.z * .0254f, "Yoshino Cherry"});
 }
-void topiary(World& w, float x, float y, float z, float k = 1) { w.put("tub_planter", {x, y, z}, 0, 0, 0, {}, k); for (int q = 0; q < 3; q++) w.put("shrub_dome", {x, y, z + (.76f + q * .24f) * k}, q * 1.3f, 0, 0, {232, 246, 220}, (.45f - q * .08f) * k, .3f); }
+// a cone of clipped box in a slatted steel bin (880 to 886: rim .70 m across and .62 high, the box .55 more)
+void topiary(World& w, float x, float y, float z, float turn) { w.put("tub_slat", {x, y, z}, turn); plant(w, "yewcone", x, y, .27f, .64f, {250, 246, 214}, z + .52f); }
+void tubSlat(World& w) {
+    Proto p; p.name = "tub_slat"; p.collide = true; p.radius = .8f; p.nlod = 2; p.dist[0] = 26; p.dist[1] = 170;
+    for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = BLACK; const int n = l ? 16 : 32; m.lathe({{.23f, 0}, {.235f, .07f}, {.285f, .075f}, {.295f, .09f}, {.295f, .15f}, {.27f, .16f}, {.27f, .47f}, {.292f, .475f}, {.295f, .485f}, {.295f, .53f}, {.27f, .54f}, {.27f, .57f}, {0, .55f}}, n, {0, 0, 0}, M_IRON); m.lathe({{.325f, .595f}, {.352f, .60f}, {.356f, .612f}, {.350f, .625f}, {.322f, .625f}, {.318f, .61f}, {.325f, .595f}}, n, {0, 0, 0}, M_IRON); m.tint = {92, 80, 70}; m.lathe({{.31f, .560f}, {0, .585f}}, n, {0, 0, 0}, M_MULCH); m.tint = BLACK;
+        for (int k = 0; k < 26; k++) { m.frame({0, 0, 0}, 2 * PI * k / 26); if (!l) { m.box({-.022f, -.297f, .15f}, {.022f, -.268f, .48f}, M_IRON, 48); m.quad({-.022f, -.297f, .52f}, {.022f, -.297f, .52f}, {.026f, -.340f, .60f}, {-.026f, -.340f, .60f}, M_IRON); m.quad({.022f, -.285f, .52f}, {-.022f, -.285f, .52f}, {-.026f, -.328f, .60f}, {.026f, -.328f, .60f}, M_IRON); } } if (l) { m.frame({0, 0, 0}); m.lathe({{.297f, .52f}, {.340f, .60f}}, n, {0, 0, 0}, M_IRON); } m.frame({0, 0, 0}); p.lod[l].v = m.v; p.lod[l].i = m.i; }
+    w.addProto(std::move(p));
+}
+// The stoop and the areaway along Avery: a border of tan granite, gratings between cross pieces under each group of windows, and the long low ledge at the foot of the wall.
+// Plan from the lidar points that fell through the gratings, heights and widths from seconds 336, 340 and 880 to 886.
+void averyAreaway(World& w) {
+    MeshBuilder& m = w.st; const Tint TAN{206, 184, 164}, TAN2{198, 172, 154}; Rng g(884);
+    // u runs along the wall, d away from it: the front of the ledge is at d = 0
+    struct Run { bool south; float u0, u1, top; }; const float C[3] = {64.0f, 25.75f, 54.85f};
+    for (int k = 0; k < 3; k++) {
+        const float c = C[k], top = k == 0 ? 46.25f : w.groundZ(52.3f, c) + .015f; auto P = [&](float u, float d) { return k ? vec2{54.32f - d, u} : vec2{u, 16.55f - d}; };
+        auto slab = [&](float u0, float u1, float d0, float d1, float z0, float z1, Mat mat, int skip) { vec2 a = P(u0, d0), b = P(u1, d1); m.box({std::min(a.x, b.x), std::min(a.y, b.y), z0}, {std::max(a.x, b.x), std::max(a.y, b.y), z1}, mat, skip); };
+        m.frame({0, 0, 0}); const float X[4][2] = {{-6.6f, -5.8f}, {-2.9f, -2.45f}, {2.45f, 2.9f}, {5.8f, 6.4f}};
+        // the border in blocks with fine joints; the course below it shows at the low end
+        for (float u = c - 6.6f; u < c + 6.39f;) { const float e = std::min(c + 6.4f, u + g.range(1.75f, 2.25f)), v = e > c + 5.6f ? c + 6.4f : e; m.tint = g.f() < .5f ? TAN : TAN2; slab(u + .002f, v - .002f, 1.13f, 1.72f, top - .19f, top + g.range(-.002f, .002f), M_GRANITE, 16); m.tint = {176, 164, 150}; if (!k) slab(u + .3f, std::min(c + 6.4f, v + .3f), 1.13f, 1.715f, 45.2f, top - .194f, M_GRANITE, 16 | 32); u = v; }
+        for (auto& q : X) { m.tint = TAN; slab(c + q[0], c + q[1], -.02f, 1.128f, 45.2f, top - .002f, M_GRANITE, 16); }
+        for (int j = 0; j < 3; j++) {
+            const float a = c + X[j][1], b = c + X[j + 1][0]; m.tint = {30, 31, 34}; slab(a, b, 0, 1.13f, top - .075f, top - .055f, M_DARK, 0); m.tint = {74, 80, 92};
+            const int n = int((b - a) / .034f); for (int i = 0; i <= n; i++) { const float u = mixf(a + .012f, b - .012f, float(i) / n); slab(u - .0035f, u + .0035f, .01f, 1.12f, top - .034f, top - .006f, M_SASH, 16); }
+            for (float d = .05f; d < 1.12f; d += .104f) slab(a, b, d - .004f, d + .004f, top - .016f, top - .0085f, M_SASH, 16);
+            const int parts = std::max(2, int((b - a) / 1.0f + .5f)); m.tint = {60, 64, 72}; for (int i = 0; i <= parts; i++) { const float u = mixf(a + .006f, b - .006f, float(i) / parts); slab(u - .006f, u + .006f, 0, 1.13f, top - .04f, top - .003f, M_SASH, 16); } for (float d : {.006f, 1.124f}) slab(a, b, d - .006f, d + .006f, top - .04f, top - .003f, M_SASH, 16);
+        }
+    }
+    // the ledge: granite face, a rounded nose with a shadow under it, the top sloping gently up to the wall
+    m.frame({0, 0, 0}); m.tint = TAN2; const std::vector<Prof> L{{1.16f, -1.0f}, {1.16f, .485f}, {1.13f, .49f}, {1.13f, .505f}, {1.18f, .515f}, {1.205f, .54f}, {1.21f, .575f}, {1.20f, .615f}, {1.17f, .645f}, {1.13f, .655f}, {.0f, .70f}};
+    const float X0 = 55.5f, Y0 = 17.7f; m.sweep({{X0, 33.55f}, {X0, Y0}, {72.70f, Y0}}, false, L, 46.08f, M_GRANITE); m.sweep({{X0, 63.2f}, {X0, 47.05f}}, false, L, 46.08f, M_GRANITE);
+    m.box({72.66f, Y0 - 1.19f, 45.1f}, {72.73f, Y0 + .1f, 46.745f}, M_GRANITE, 16); m.box({X0 - 1.19f, 63.18f, 45.6f}, {X0 + .1f, 63.24f, 46.745f}, M_GRANITE, 16); m.tint = {};
+    // a gutter of odd slabs at the foot of the stoop, broken and patched with mortar (880)
+    for (float x = 57.36f; x < 72.55f;) { const float e = std::min(72.6f, x + g.range(.28f, .95f)), z = w.groundZ((x + e) / 2, 14.6f) + g.range(.006f, .014f), dz = w.groundZ(e, 14.6f) - w.groundZ(x, 14.6f); const uint8_t t = uint8_t(150 + g.i(34)); m.tint = {t, uint8_t(t - 3), uint8_t(t - 9)}; if (e < 70.5f && g.f() < .20f) m.tint = {226, 226, 224}; m.quad({x + .006f, 14.485f, z - dz / 2}, {e - .006f, 14.485f, z + dz / 2}, {e - .006f, 14.828f, z + dz / 2}, {x + .006f, 14.828f, z - dz / 2}, M_GRANITE); x = e; } m.tint = {};
+    for (float x : {58.1f, 61.8f, 66.3f, 69.8f}) topiary(w, x, 15.12f, 46.25f, x);
+}
 // openwork iron gate post on a granite block, 3.3 m tall
 void ironPier(World& w, float x, float y) {
     MeshBuilder& m = w.st; float z = w.groundZ(x, y); m.frame({x, y, z}); m.tint = {150, 138, 126}; m.box({-.36f, -.36f, -.1f}, {.36f, .36f, .62f}, M_GRANITE, 16); m.tint = BLACK; for (int k = 0; k < 4; k++) { m.frame({x, y, z}, k * PI / 2); for (int q = 0; q < 5; q++) { float u = -.25f + .125f * q; m.box({u - .012f, -.262f, .62f}, {u + .012f, -.238f, q % 4 ? 2.0f : 2.2f}, M_IRON); } for (float h : {.68f, 1.3f, 1.88f}) m.box({-.262f, -.268f, h}, {.262f, -.232f, h + .035f}, M_IRON); m.box({-.14f, -.14f, 1.9f}, {-.118f, -.118f, 2.75f}, M_IRON); for (int q = 0; q < 3; q++) { float a = 1.95f + q * .26f; m.tube({{-.13f, -.13f, a}, {.13f, -.13f, a + .26f}}, .009f, 4, M_IRON); m.tube({{.13f, -.13f, a}, {-.13f, -.13f, a + .26f}}, .009f, 4, M_IRON); } m.tube({{-.13f, -.13f, 2.75f}, {-.03f, -.03f, 3.05f}, {0, 0, 3.3f}}, .012f, 5, M_IRON); } m.frame({0, 0, 0}); m.tint = {};
 }
+// the round granite footing that shows where a lamp stands in soil (876, 884)
+void m0(World& w, float x, float y) { MeshBuilder& m = w.st; m.frame({x, y, w.groundZ(x, y)}); m.tint = {196, 194, 188}; m.lathe({{.33f, -.1f}, {.33f, .025f}, {.315f, .04f}, {0, .045f}}, 28, {0, 0, 0}, M_GRANITE); m.tint = {}; m.frame({0, 0, 0}); }
 void lowSide(World& w) {
     Rng g(23); auto G = [&](float x, float y) { return w.groundZ(x, y); };
     // walk between the chapel and Avery: stone stoop with topiary tubs, planting under the chapel wall, magnolia at the corner
-    { MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = STONE; m.box({54.2f, 16.3f, 45.2f}, {67.6f, 17.68f, 46.17f}, M_GRANITE, 16); m.tint = {}; for (float x : {54.9f, 60.8f, 66.7f}) topiary(w, x, 16.92f, 46.17f); }
+    averyAreaway(w);
+    // the bed at the low end of the stoop: lilyturf under the bare stems of a dogwood (878, 880)
+    lilyturf(w, {{70.55f, 15.1f}, {72.45f, 15.1f}, {72.45f, 16.5f}, {70.55f, 16.5f}}, .27f, {205, 225, 205}); plant(w, "open", 71.7f, 15.9f, 1.25f, 2.5f, {190, 142, 132});
+    lilyturf(w, {{59.9f, 11.45f}, {61.6f, 11.4f}, {61.65f, 12.7f}, {59.85f, 12.65f}}, .27f, {205, 225, 205}); m0(w, 60.5f, 12.1f); m0(w, 74.6f, 12.65f);
     // under the chapel's north wall: the young magnolia of 860 and 866 with low evergreens round it
-    { auto P = [&](const char* n, float x, float y, float r, float h, Tint t = {255, 255, 255}) { plant(w, n, x, y, r, h, t); }; P("magnolia", 73.7f, 11.0f, 1.55f, 4.7f); const char* sp[6] = {"yew", "box", "laurel", "yew", "rhodo", "canes"}; for (int k = 0; k < 14; k++) { float x = 61.6f + k * 1.0f + g.range(-.2f, .2f), y = 10.25f + (k % 3) * .75f; if (std::fabs(x - 73.7f) > 1.5f) P(sp[(k * 5) % 6], x, y, g.range(.5f, .78f), g.range(.5f, .92f), k & 1 ? Tint{240, 245, 215} : Tint{215, 225, 210}); } P("rhodo", 71.2f, 11.6f, .52f, .72f, {200, 215, 200}); P("rhodo", 70.0f, 11.8f, .50f, .68f, {200, 215, 200}); P("euonymus", 75.9f, 11.0f, .62f, .72f); P("euonymus", 69.0f, 11.0f, .7f, .85f); P("yewcone", 71.9f, 10.2f, .62f, 1.9f, {250, 245, 200}); for (int k = 0; k < 16; k++) P("juniper", 62.f + k * .95f, 12.55f + g.range(-.2f, .15f), .55f, .24f, {250, 245, 175}); }
+    { auto P = [&](const char* n, float x, float y, float r, float h, Tint t = {255, 255, 255}) { plant(w, n, x, y, r, h, t); }; P("magnolia", 73.7f, 11.0f, 1.55f, 4.7f); const char* sp[6] = {"yew", "box", "laurel", "yew", "rhodo", "canes"}; for (int k = 0; k < 14; k++) { float x = 62.95f + k * .92f + g.range(-.2f, .2f), y = 10.25f + (k % 3) * .75f; if (std::fabs(x - 73.7f) > 1.5f) P(sp[(k * 5) % 6], x, y, g.range(.5f, .78f), g.range(.5f, .92f), k & 1 ? Tint{240, 245, 215} : Tint{215, 225, 210}); } P("rhodo", 71.2f, 11.6f, .52f, .72f, {200, 215, 200}); P("rhodo", 70.0f, 11.8f, .50f, .68f, {200, 215, 200}); P("euonymus", 74.0f, 10.6f, .55f, .62f); P("euonymus", 69.0f, 11.0f, .7f, .85f); P("yewcone", 71.9f, 10.2f, .62f, 1.9f, {250, 245, 200}); for (int k = 0; k < 16; k++) P("juniper", 62.9f + k * .72f, 11.72f + g.range(-.2f, .1f), .55f, .24f, {250, 245, 175}); }
     for (int s = -1; s <= 1; s += 2) { const float x = 60.0f, a = -.3f + s * 8.5f, b = -.3f + s * 10.0f, z = G(x, a); ironPier(w, x, a); ironPier(w, x, b); MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = BLACK; for (float d : {0.f, .2f}) for (float e : {-.1f, .1f}) { std::vector<vec3> t; for (int k = 0; k <= 16; k++) { float u = PI * k / 16; t.push_back({x + e, (a + b) / 2 - (.70f - d) * std::cos(u), z + 2.75f + (.80f - d) * std::sin(u)}); } m.tube(t, .016f, 5, M_IRON); } for (int k = 1; k < 16; k += 2) { float u = PI * k / 16; m.sphere({x, (a + b) / 2 - .6f * std::cos(u), z + 2.75f + .7f * std::sin(u)}, {.02f, .055f, .055f}, 6, M_IRON); } m.tube({{x, (a + b) / 2, z + 3.5f}, {x, (a + b) / 2, z + 3.95f}}, .015f, 5, M_IRON); m.tint = {}; }
-    { w.put("trash_campus", {46.4f, 14.5f, G(46.4f, 14.5f)}, 0); }
     // black steel access ramp along the front of the north cheek, turning on to the porch
     { MeshBuilder& m = w.st; const float xa = 61.55f, xb = 62.55f, xe = 64.4f, y0 = 9.0f, y1 = 5.75f, y2 = 2.85f, za = G(62, 9.0f), zb = 46.68f; m.frame({0, 0, 0}); auto plate = [&](vec3 p0, vec3 p1, vec3 p2, vec3 p3) { m.tint = {78, 78, 80}; m.quad(p0, p1, p2, p3, M_ALU); }; plate({xa, y1, zb}, {xb, y1, zb}, {xb, y0, za + .02f}, {xa, y0, za + .02f}); plate({xa, y2, zb}, {xe, y2, zb}, {xe, y1 - .45f, zb}, {xa, y1 - .45f, zb}); plate({xa, y1 - .45f, zb}, {xb, y1 - .45f, zb}, {xb, y1, zb}, {xa, y1, zb});
       m.tint = BLACK; auto skirt = [&](vec3 p, vec3 q) { float g = std::min(p.z, q.z) - 1.0f; m.quad({p.x, p.y, g}, {q.x, q.y, g}, q, p, M_IRON); m.quad({q.x, q.y, g}, {p.x, p.y, g}, p, q, M_IRON); }; skirt({xa, y0, za + .02f}, {xa, y1, zb}); skirt({xa, y1, zb}, {xa, y2, zb}); skirt({xa, y2, zb}, {xe, y2, zb}); skirt({xb, y0, za + .02f}, {xb, y1, zb});
@@ -117,7 +157,7 @@ void lowSide(World& w) {
 void lawnCourt(World& w) {
     Rng g(31); auto G = [&](float x, float y) { return w.groundZ(x, y); };
     // chained posts along the lawn's north and east edges
-    std::vector<vec2> p; for (int k = 0; k <= 16; k++) p.push_back({71.1f + k * 1.5f, -16.85f}); posts(w, p, true);      // 914, 916, 924, 936
+    std::vector<vec2> p; for (int k = -7; k <= 15; k++) p.push_back({71.1f + k * 1.5f, -16.75f}); posts(w, p, true);      // 914, 916, 924, 936
     { MeshBuilder& m = w.st; const float z = 45.9f; m.frame({0, 0, 0}); m.tint = {222, 210, 192}; m.box({80.6f, -14.05f, z - .3f}, {92.2f, -13.70f, z + .82f}, M_LIMESTONE, 16); m.box({80.5f, -14.12f, z + .82f}, {92.3f, -13.62f, z + .95f}, M_LIMESTONE); m.box({80.6f, -14.32f, z - .3f}, {91.2f, -14.05f, z + .22f}, M_LIMESTONE, 16); m.box({91.7f, -14.18f, z - .3f}, {92.4f, -13.56f, z + 1.02f}, M_LIMESTONE, 16);
       m.tint = BLACK;      // the campus map and the blue sign beside the steps: area_lettering.cpp
       for (int k = 0; k < 40; k++) { float y = -18.6f - k * .42f; for (int e = 0; e < 1; e++) { std::vector<vec3> t; for (int q = 0; q <= 6; q++) { float a = PI * q / 6; t.push_back({94.85f, y - .21f + .21f * std::cos(a) * -1, G(94.4f, y) + .22f + .16f * std::sin(a)}); } t.insert(t.begin(), {94.85f, y - .42f, G(94.4f, y)}); t.push_back({94.85f, y, G(94.4f, y)}); m.tube(t, .009f, 4, M_IRON); } } m.tint = {}; for (float y : {-21.5f, -26.5f}) w.put("stone_bench", {99.1f, y, G(98.4f, y)}, PI / 2, 0, 0, STONE); }
