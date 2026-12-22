@@ -177,6 +177,12 @@ class Grid:
             q = o + d * t; h = (s.sample(q) < 0) & ~done & np.all((q >= s.lo) & (q <= s.lo + s.h * (s.n - 1)), 1); out[h] = q[h]; done |= h
             if done.all(): break
         return out, done
+    def rough(s, amp, freq, seed=0, lo=None, hi=None):
+        """hand-modelled surface: smooth lumps of three sizes added to the distance field"""
+        rs = np.random.RandomState(seed); w, P = s.win(s.lo if lo is None else lo, s.lo + s.h * s.n if hi is None else hi, 0); d = 0
+        for i in range(3):
+            F = freq * 2.1 ** i; R = np.linalg.qr(rs.randn(3, 3))[0] * F; ph = rs.uniform(0, 6, 3); q = [P[0] * R[j, 0] + P[1] * R[j, 1] + P[2] * R[j, 2] + ph[j] for j in range(3)]; d = d + np.sin(q[0]) * np.sin(q[1]) * np.sin(q[2]) / 1.7 ** i
+        s.f[w] += (amp * d).astype(np.float32)
     def blur(s, n=1):
         for _ in range(n):
             for ax in range(3): a, b, c = ([slice(None)] * 3 for _ in range(3)); a[ax] = slice(0, -2); b[ax] = slice(1, -1); c[ax] = slice(2, None); f = s.f; g = f.copy(); m = f[tuple(b)]; g[tuple(b)] = np.where(np.abs(m) < 8 * s.h, .25 * f[tuple(a)] + .5 * m + .25 * f[tuple(c)], m); s.f = g

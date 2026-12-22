@@ -6,8 +6,8 @@ const char* kLayerName[M_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
 const MatDef kMat[M_COUNT] = {
-    {M_BRICK_HALL, 1.02f, 1, 0, 1, .92f, .76f, .70f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .80f, .74f, .72f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .95f, .95f, .95f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1, 1, 1, 1},
-    {M_LIMESTONE, 3.2f, 1, 0, 1, 1, 1, 1, 1}, {M_GRANITE, 1.3f, 1, 0, 1, 1, 1, 1, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, 1, 1, 1, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .50f, .42f, .42f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, .40f, .41f, .44f, 9},
+    {M_BRICK_HALL, 1.02f, 1, 0, 1, .52f, .36f, .34f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .56f, .46f, .44f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .80f, .79f, .78f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, .72f, .66f, .64f, 1},
+    {M_LIMESTONE, 3.2f, 1, 0, 1, .76f, .78f, .82f, 1}, {M_GRANITE, 1.3f, 1, 0, 1, 1, 1, 1, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, .66f, .78f, .84f, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .50f, .42f, .42f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, .40f, .41f, .44f, 9},
     {M_ASPHALT, 4.f, 1, 0, 1, .50f, .50f, .52f, 9}, {M_SIDEWALK, 4.4f, 1, 0, 1, .70f, .69f, .67f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .95f, .95f, 1}, {M_SLATE, 3.f, 1, 0, 1, 1, 1, 1, 1},
     {M_BARK_PLANE, 1.3f, 1, 0, 1, .9f, .9f, .9f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, .85f, .82f, .8f, 0}, {M_BARK_SMOOTH, 1.1f, 1, 0, 1, .9f, .9f, .9f, 0},
     {M_LAWN, 1.7f, 1, 0, 1, .62f, .66f, .62f, 7}, {M_IVY, 1.5f, 1, 0, 1.2f, .8f, .8f, .8f, 7}, {M_LITTER, 1.4f, 1, 0, 1, .8f, .8f, .8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},

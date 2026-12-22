@@ -114,6 +114,58 @@ class Shell:
             if not len(e): return s
             lk = s.lock[e[:, 0]] & s.lock[e[:, 1]]; P = s.project((s.V[e[:, 0]] + s.V[e[:, 1]]) / 2); n0 = len(s.V); s.V = np.concatenate([s.V, P]); s.lock = np.concatenate([s.lock, lk]); s._split({(x, y): n0 + i for i, (x, y) in enumerate(e.tolist())}, np.ones(len(s.F), bool))
         return s
+    def simplify(s, tol=.0022, ang=2.6, seam=.0015, longest=.9, passes=4):
+        """drop vertices that neither shape nor shading needs: free ones into any neighbour, seam ones along their seam; errors accumulate so nothing drifts"""
+        V = [Vector(p) for p in s.V]; N = [Vector(n) for n in s.normal(s.V, .012)]; T = [list(t) for t in s.F.tolist()]; lab = s.lab.tolist(); vt = [set() for _ in V]; ea = [0.] * len(V); ed = [0.] * len(V); ca = math.radians(ang)
+        for i, t in enumerate(T):
+            for v in t: vt[v].add(i)
+        for _ in range(passes):
+            done = 0; order = sorted((v for v in range(len(V)) if vt[v]), key=lambda v: min((V[v] - V[w]).length for i in vt[v] for w in T[i] if w != v))
+            for v in order:
+                ts = vt[v]; nb = {}
+                for i in ts:
+                    for w in T[i]:
+                        if w != v: nb.setdefault(w, []).append(i)
+                feat = [w for w, q in nb.items() if len(q) == 1 or lab[q[0]] != lab[q[1]]]
+                if len(feat) not in (0, 2): continue
+                if feat:
+                    a, b = V[feat[0]], V[feat[1]]; e = b - a; t = min(1, max(0, (V[v] - a).dot(e) / max(e.length_squared, 1e-12))); d = (a + e * t - V[v]).length; n = N[feat[0]].lerp(N[feat[1]], t); g = n.angle(N[v], 9)
+                    if ed[v] + d > seam or ea[v] + g > ca * 1.4 or e.length > longest: continue
+                best = None
+                for w in feat or nb:
+                    if (V[w] - V[v]).length > longest * .6: continue
+                    common = {x for i in vt[w] for x in T[i]} & set(nb); common.discard(w); common.discard(v)
+                    if len(common) != len(nb[w]): continue
+                    ok = True; new = []; worst = 0
+                    for i in ts:
+                        t = T[i]
+                        if w in t: continue
+                        q = [V[w] if x == v else V[x] for x in t]; n = (q[1] - q[0]).cross(q[2] - q[0]); l = max((q[1] - q[0]).length, (q[2] - q[1]).length, (q[0] - q[2]).length); A = n.length
+                        if A < 1e-7 or l > longest or A / l < .012 or A / (l * l) < .05: ok = False; break
+                        n /= A; old = (V[t[1]] - V[t[0]]).cross(V[t[2]] - V[t[0]]); k = [w if x == v else x for x in t]
+                        if n.dot(N[k[0]] + N[k[1]] + N[k[2]]) < 2.7 or old.dot(n) <= 0: ok = False; break
+                        new.append((q, n, k)); worst = max(worst, l)
+                    if not ok: continue
+                    if feat: cost = (V[w] - V[v]).length + worst * .3; er = (ed[v] + d, ea[v] + g)
+                    else:
+                        er = None
+                        for q, n, k in new:
+                            p = V[v] - n * (V[v] - q[0]).dot(n); A = (q[1] - q[0]).cross(q[2] - q[0]).dot(n); u = [(q[(j + 2) % 3] - q[(j + 1) % 3]).cross(p - q[(j + 1) % 3]).dot(n) / A for j in range(3)]
+                            if min(u) < -.02: continue
+                            m = N[k[0]] * u[0] + N[k[1]] * u[1] + N[k[2]] * u[2]; c = (ed[v] + abs((V[v] - q[0]).dot(n)), ea[v] + m.angle(N[v], 9)); er = c if er is None or c[1] < er[1] else er
+                        if er is None or er[0] > tol or er[1] > ca: continue
+                        cost = er[1] / ca + er[0] / tol + worst * .5
+                    if best is None or cost < best[0]: best = (cost, w, er)
+                if best is None: continue
+                _, w, er = best; ed[w] = max(ed[w], er[0]); ea[w] = max(ea[w], er[1]); done += 1
+                for i in list(ts):
+                    if w in T[i]:
+                        for x in T[i]: vt[x].discard(i)
+                        T[i] = None
+                    else: T[i] = [w if x == v else x for x in T[i]]; vt[w].add(i)
+                vt[v] = set()
+            if done < 20: break
+        k = [i for i, t in enumerate(T) if t]; F = np.array([T[i] for i in k]); used, inv = np.unique(F, return_inverse=True); s.V = s.V[used]; s.lock = s.lock[used]; s.F = inv.reshape(-1, 3); s.lab = np.array([lab[i] for i in k]); return s
     def _onto(s, P, g):
         """nudge points sideways within the surface until g = 0"""
         P = P.copy(); h = .002; z = np.abs(P[:, 1]) < 1e-7; G = np.empty_like(P)

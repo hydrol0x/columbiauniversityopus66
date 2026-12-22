@@ -112,7 +112,9 @@ void facade(World& w, const Face& f, const FacadeSpec& s) {
     for (size_t r = 0; r < s.rows.size(); r++) {
         const Row& R = s.rows[r]; std::vector<Opening> op; std::vector<Row> ov; float ztop = z + R.h;
         for (size_t k = 0; k < ctr.size(); k++) { Row Q = R; if (Q.every > 1 && int(k) % Q.every != Q.phase) Q.win = nullptr; if (s.mod) s.mod(f, int(r), int(k), int(ctr.size()), Q); if (!Q.win) continue; if (Q.ww > 0 && (ctr[k] - Q.ww / 2 < .15f || ctr[k] + Q.ww / 2 > f.len - .15f)) continue; Opening o; o.x = ctr[k]; o.hw = Q.ww / 2; o.z0 = z + Q.sill; o.z1 = o.z0 + Q.wh; o.arch = Q.arch; vec3 g = W(o.x, -.9f, 0); if (o.z1 < w.groundZ(g.x, g.y) + .35f) continue; op.push_back(o); ov.push_back(Q); }
-        b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = R.wt; slicedWall(b, f.len, z, ztop, op, R.reveal, R.wall, R.rust, .035f);
+        b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = R.wt; size_t v0 = b.v.size(); slicedWall(b, f.len, z, ztop, op, R.reveal, R.wall, R.rust, .035f);
+        if (R.wall == M_LIMESTONE || R.wall == M_GRANITE) {              // ashlar course height and phase, read by the wall shader to draw block joints
+            float ch = R.rust > 0 ? R.h / R.rust : R.h / std::max(1.f, std::round(R.h / .58f)); if (ch > .2f && ch < 2.5f) { float ph = z / ch - std::floor(z / ch); for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[i].ex[1] = uint8_t(ph * 255); } } }
         for (size_t q = 0; q < op.size(); q++) { auto& o = op[q]; Row& Q = ov[q]; float zc = (o.z0 + o.z1) / 2, hh = (o.z1 - o.z0) / 2; if (*Q.win) w.put(Q.win, W(o.x, Q.reveal - .06f, zc), f.yaw, o.hw, hh, s.sash, 1, rng.f()); if (Q.trim) w.put(Q.trim, W(o.x, 0, zc), f.yaw, o.hw, hh, Q.tt); if (Q.trim2) w.put(Q.trim2, W(o.x, 0, zc), f.yaw, o.hw, hh, Q.tt); }
         z = ztop;
     }

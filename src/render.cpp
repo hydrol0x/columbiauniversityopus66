@@ -6,8 +6,8 @@ extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, 
 // az: degrees from grid east (+X) counter-clockwise; the street grid is 28.85 degrees off true north.
 const Preset kPresets[] = {
     // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
-    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, 0.0f, .34f, .30f, .00055f, -.30f, 1, .97f, 900, .55f, {1, 1, 1}, -9, 9, 0},
-    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, .05f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
+    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, 0.0f, .34f, .30f, .00055f, -.55f, 1, .97f, 900, .55f, {1, 1, 1}, -9, 9, 0},
+    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.35f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
     {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.25f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
     {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00045f, -.95f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
     {"summer", "June morning", 20.f, 30.f, {84, 74, 60}, 1, 0.0f, .12f, .0f, .00022f, -.40f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
@@ -155,7 +155,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     int jn = accum >= 0 ? 64 : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, .15f, 6000); mat4 view = lookDir(cam.p, cam.dir(), {0, 0, 1}); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
     F.vp = pj * view; F.invVP = inverse(F.vp); F.curVP = cur; F.prevVP = haveLast ? lastVP : cur; F.view = view; F.proj = proj; F.cam = {cam.p.x, cam.p.y, cam.p.z, accum >= 0 ? 0.f : float(nowSeconds() - t0)}; F.res = {float(rw), float(rh), 1.f / rw, 1.f / rh}; vec3 sd = sunDirOf(P); F.sunDir = {sd.x, sd.y, sd.z, P.disc > 0 ? .0062f : 0}; F.sunCol = {P.sun.x, P.sun.y, P.sun.z, P.sun.x > 0 ? 1.f : 0.f}; for (int k = 0; k < 9; k++) F.sh[k] = {sky.sh[k].x, sky.sh[k].y, sky.sh[k].z, 0};
     F.v0a = {volOrg[0].x, volOrg[0].y, volOrg[0].z, volOn[0] ? 1.f : 0.f}; F.v0b = {volInv[0].x, volInv[0].y, volInv[0].z, 0}; F.v1a = {volOrg[1].x, volOrg[1].y, volOrg[1].z, volOn[1] ? 1.f : 0.f}; F.v1b = {volInv[1].x, volInv[1].y, volInv[1].z, 0}; F.fog = {P.fog, .008f, 20.f, P.disc}; vec3 vertE = sky.sh[0] + P.sun * (.25f / PI); F.fogCol = {vertE.x, vertE.y, vertE.z, 0}; F.misc = {float(frameNo % 4096), P.wet, P.lamps, P.lit}; F.misc2.x = float(P.season); F.misc2.y = 0; F.misc2.w = dot(vertE, vec3{.3f, .55f, .15f}) * P.interior; F.jit = {j.x, j.y, 0, 0};
-    glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); if (P.sun.x > 0) shadows(cam);
+    glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (accum <= 0) { shadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
     // geometry
     glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); vec4 pl[6]; frustum(cur, pl);

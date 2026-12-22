@@ -76,10 +76,11 @@ def shoe(G, ankle, toe, k, side=1, buckle=True, up=(0, 0, 1)):
     tb([(0, 0, H), (0, .05, H * .75), (-.01, .30, .17), (-.03, .52, .11), (-.03, .70, .085)], [.115, .135, .125, .105, .065], .05, sp=3, flat=(lat, 1.25)); tb([(0, -.17, .13), (0, -.08, .13)], [.10, .115], .05); G.box(P(0, -.14, .035), (.105 * k, .095 * k, .035 * k), .02 * k, .01 * k, R=R); tb([(0, .12, .035), (-.02, .45, .03), (-.03, .70, .035)], [.05, .045, .03], .015, flat=(lat, 3.0), sp=3)
     if buckle: G.box(P(-.005, .30, .305), (.085 * k, .055 * k, .018 * k), .01 * k, .01 * k, R=R @ rot((1, 0, 0), -28)); G.box(P(-.005, .305, .318), (.055 * k, .03 * k, .02 * k), .008 * k, .006 * k, R=R @ rot((1, 0, 0), -28), cut=True)
 
+SOFT = [1.]                                                                       # lower = harder muscle definition
 def limb(G, a, b, muscles, up, k=.03, rad=None):
     """muscles: list of (t0, side, front, t1, side, front, r0, rm, r1) bellies along the bone a->b; up = front direction. Units: fractions of the bone length"""
     a, b, up = L(a), L(b), L(up); ax = b - a; ln = np.linalg.norm(ax); z = ax / ln; f = unit(up - z * (up @ z)); s = np.cross(z, f)
-    for t0, s0, f0, t1, s1, f1, r0, rm, r1 in muscles: p0 = a + ax * t0 + (s * s0 + f * f0) * ln; p1 = a + ax * t1 + (s * s1 + f * f1) * ln; m = (p0 + p1) / 2; G.tube([p0, lerp(p0, p1, .3), lerp(p0, p1, .6), p1], A([r0, rm, rm * .92, r1]) * ln, k=k * ln / .4, sp=3)
+    for t0, s0, f0, t1, s1, f1, r0, rm, r1 in muscles: p0 = a + ax * t0 + (s * s0 + f * f0) * ln; p1 = a + ax * t1 + (s * s1 + f * f1) * ln; m = (p0 + p1) / 2; G.tube([p0, lerp(p0, p1, .3), lerp(p0, p1, .6), p1], A([r0, rm, rm * .92, r1]) * ln, k=k * ln / .4 * SOFT[0], sp=3)
 def arm(G, sh, el, wr, m=1., inner=(0, 0, 1), fore=None):
     """bare arm; inner = side of the elbow crease; m = muscularity"""
     q = .55 + .45 * m; limb(G, sh, el, [(-.02, 0, 0, 1.0, 0, 0, .165 * q, .135 * q, .125), (.12, .0, .075, .92, 0, .035, .07, .125 * q, .05), (.05, 0, -.08, .90, 0, -.05, .09, .125 * q, .07), (-.06, .05, 0, .48, .06, .02, .15 * q, .175 * q, .05)], inner, .03)
