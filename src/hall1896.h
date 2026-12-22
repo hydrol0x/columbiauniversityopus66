@@ -237,13 +237,13 @@ inline void ventilator(World& w, const Spec& s, float x, float y, float zb, floa
 // the campus porch: two fluted Doric columns before a solid stone block, balustrade on top, bronze lattice over the door
 // The pair of bronze lamp standards in front of the porch (profile and place from the 1903 photograph; both globes still show in the walk-through at 412 s).
 // gz: height of the ground, half: distance from the axis of the door, out: distance in front of the wall
-inline void porchLamps(World& w, const Spec& s, int k, float gz, float half, float out) {
-    if (w.proto("h96_lamp") < 0) {
+inline void porchLamps(World& w, const Spec& s, int k, float gz, float half, float out, bool dark = false) {      // dark: switched on only when the light has gone
+    const bool cast = w.proto("campus_lamp_bronze") >= 0; if (!cast && w.proto("h96_lamp") < 0) {
         MeshBuilder m; m.tint = {}; m.lathe({{.335f, 0}, {.31f, .10f}, {.275f, .13f}, {.263f, .26f}, {.215f, .29f}, {.13f, .34f}, {.12f, .38f}, {.19f, .43f}, {.20f, .48f}, {.145f, .56f}, {.085f, .60f}, {.085f, .76f}, {.066f, .78f}, {.058f, 2.64f}, {.075f, 2.67f}, {.085f, 2.82f}, {.17f, 2.92f}, {.16f, 2.96f}, {.10f, 3.05f}}, 16, {0, 0, 0}, M_VERDIGRIS);
         m.sphere({0, 0, 3.27f}, {.237f, .237f, .237f}, 18, M_GLOBE); m.lathe({{.11f, 3.46f}, {.12f, 3.53f}, {.05f, 3.56f}, {.03f, 3.75f}, {.045f, 3.81f}, {.024f, 3.90f}, {.05f, 3.99f}, {.055f, 4.12f}, {.012f, 4.21f}}, 10, {0, 0, 0}, M_VERDIGRIS);
         Proto p; p.name = "h96_lamp"; p.nlod = 1; p.dist[0] = 400; p.radius = 4.3f; p.collide = true; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p));
     }
-    Face f = side(s, k); MeshBuilder& b = w.st; for (float e : {-half, half}) { vec3 q = fp(f, f.len / 2 + e, -out, gz); b.frame({q.x, q.y, gz}, f.yaw); b.tint = s.stone; b.box({-.42f, -.42f, -.5f}, {.42f, .42f, .07f}, M_LIMESTONE, 16); q.z += .07f; w.put("h96_lamp", q, f.yaw); light(w, {q.x, q.y, q.z + 3.27f}, WARM, 2200, 14); }
+    Face f = side(s, k); MeshBuilder& b = w.st; for (float e : {-half, half}) { vec3 q = fp(f, f.len / 2 + e, -out, gz); b.frame({q.x, q.y, gz}, f.yaw); b.tint = s.stone; b.box({-.42f, -.42f, -.5f}, {.42f, .42f, .07f}, M_LIMESTONE, 16); q.z += .07f; w.put(cast ? "campus_lamp_bronze" : "h96_lamp", q, f.yaw, 0, 0, {}, 1, -1, dark ? 9 : 0); light(w, {q.x, q.y, q.z + 3.22f}, WARM, 2200, 14); if (dark) w.lights.back().from = .0135f; }
 }
 inline void porchDoric(World& w, const Spec& s, int k, float zGround) {
     Face f = side(s, k); float m = f.len / 2; MeshBuilder& b = w.st; const Mat L = M_LIMESTONE; Tint st = s.stone; b.frame(fp(f, m, 0, s.zf), f.yaw); b.tint = st; const float bh = 3.10f, by = -.65f, back = s.rec - s.cen, cu = 2.31f, cy = -1.20f, dh = 1.065f, foot = zGround - s.zf + .16f, dt = 1.48f, low = foot - .8f; auto put = [&](const char* n, float x, float y, float z, float sc = 1) { w.put(n, fp(f, m + x, y, s.zf + z), f.yaw, 0, 0, st, sc); };
