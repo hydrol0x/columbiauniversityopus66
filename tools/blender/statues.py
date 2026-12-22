@@ -102,6 +102,17 @@ def gentleman(who):
 def cuff(P, c, R, h, r0, r1): x, y, z = loc(P, c, R); r = np.sqrt(x * x + y * y); return np.maximum(r - (r1 + (r0 - r1) * (z / h + 1) / 2 * .5), np.abs(z) - h)
 def scrollroll(m, c, lod): b = Build(); b.mat(m); d = unit(V(.55, -.75, .10)); b.tube([c - d * .19, c + d * .19], .032, (12, 8, 5)[lod]); return b.obj("roll", 40)
 def statue_on_block(who):
+    if who == "jefferson":                                                     # low pale die with a recessed panel, measured at 1904, 1920 and 1922 s: 1.50 m to the bronze, 1.26 m across the cap
+        S = gentleman(who); br = mat("BRONZE", DARK); g = mat("LIMESTONE", (246, 240, 230)); S.poly(block([(.02, 0), (.02, .035), (.005, .04), (.005, .07), (-.01, .075), (-.01, .105), (-.025, .11), (-.025, .13)], .42, .47, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108)); S.up(1.50)
+        S.poly(block([(.16, -.3), (.16, .12), (.145, .135), (.05, .14), (.045, .17), (.015, .20), (.0, .21), (.0, 1.10), (.012, 1.11), (.012, 1.135), (.03, 1.15), (.06, 1.19), (.115, 1.235), (.175, 1.255), (.19, 1.265), (.19, 1.33), (.17, 1.345), (.06, 1.45), (.04, 1.50)], .44, .44, g, ("\u00b7JEFFERSON\u00b7", .60, .70, .088, -.437)))
+        def panel(l):                                                          # raised border round the inscription side and its opposite
+            b = Build(); b.mat(g)
+            if l < 2:
+                for sy in (-1, 1):
+                    for lo, hi in (((-.44, .24), (-.35, 1.06)), ((.35, .24), (.44, 1.06)), ((-.35, .97), (.35, 1.06)), ((-.35, .24), (.35, .33))): b.box((lo[0], min(sy * .44, sy * .452), lo[1]), (hi[0], max(sy * .44, sy * .452), hi[1]))
+            else: b.box((-.1, -.1, .5), (.1, .1, .6))
+            return b.obj("pedpanel", 35)
+        S.poly(panel); return S
     S = gentleman(who); top = 2.20; br = mat("BRONZE", DARK); g = mat("LIMESTONE", (246, 240, 230)) if False else mat("GRANITE", (236, 228, 214)); S.poly(block([(0, 0), (0, .10), (-.03, .115), (-.03, .13)] if who == "hamilton" else [(.02, 0), (.02, .05), (0, .055), (0, .10), (-.03, .105), (-.03, .13)], .56, .50, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108)); S.up(top)
     S.poly(block([(.27, 0), (.27, .24), (.255, .255), (.20, .26), (.20, .36), (.14, .40), (.12, .43), (.085, .46), (.06, .48), (.0, 1.78), (.01, 1.80), (.035, 1.82), (.045, 1.86), (.14, 1.93), (.15, 1.95), (.15, 2.04), (.13, 2.06), (.03, 2.17), (.0, 2.20)], .60, .56, g, ({"hamilton": "HAMILTON", "jefferson": "\u00b7JEFFERSON\u00b7"}[who], 1.18, .66, .085, -.56 - .06 * (1.78 - 1.18) / 1.30 + .0)))
     return S
