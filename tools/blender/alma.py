@@ -3,7 +3,7 @@ The front is laid out in a 2-D sheet of units ("u", 1u = 3.1 mm, x 603 = centre 
 view; volumes give the depth, then ridges, valleys and undercuts of the drapery are drawn as strokes on that sheet and pressed into the volume."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figurelib import *
-U = .0031; DARK = (150, 154, 148)                      # brown-black patina
+U = .0031; DARK = (84, 98, 118)                       # black patina (cool, to cancel the yellow of the bronze sheet)
 def P(x, y, d): return ((x - 603) * U, d, (1075 - y) * U)
 X0 = (589 - 603) * U
 def stroke(D, pts, w, h, mode="r", sharp=1.6):
@@ -152,33 +152,40 @@ def furniture(b, lod):
         cx = c + s * (hx - .058); b.box((cx - .055, -1.040, .0), (cx + .055, -1.0, .118), skip="b"); lod < 2 and [b.tube([(cx - .05, -1.040, q), (cx + .05, -1.040, q)], .016, 8) for q in (.018, .098)]
     if lod < 2: b.box((c - hx * .72, -1.012, .025), (c + hx * .72, -.99, .095), skip="b")
 def pedestal(b, lod):
-    """bronze plinth, veined marble slab with faint letters, granite block on a wider step. z=0 is the plinth top. Returns depth below 0"""
-    g = mat("GRANITE"); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", DARK); e = .012; b.mat(br); b.rect([(0, -.105), (.0, -.03), (-.02, -.018), (-.02, 0)], 1.31, 1.15); z = -.105
-    b.mat(mb); b.rect([(0, z - .44), (0, z - .008), (-.008, z)], 1.37, 1.20); lod < 2 and veins(b, 1.37, 1.20, z - .44, z, lod); z -= .44; b.mat(g); b.rect([(0, z - .89), (0, z - e), (-e, z)], 1.555, 1.40); z -= .89; b.rect([(0, z - .39), (0, z - e), (-e, z)], 2.15, 1.80); bot = z - .39
+    """bronze plinth, veined marble slab with faint letters, granite block between sloping wings, step. Sizes are metres on site (the figure is placed at scale S). z=0 is the plinth top.
+    Sizes: a calibrated 1900s front view and the reference video at 254 s. Returns depth below 0"""
+    k = 1 / S; g = mat("GRANITE"); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", DARK); e = .012; cy = -.16
+    R = lambda prof, hx, y0, y1: b.rect([(o * k, q * k) for o, q in prof], hx * k, (y1 - y0) / 2 * k, (0, cy + (y0 + y1) / 2 * k, 0))
+    b.mat(br); R([(0, -.075), (0, -.02), (-.012, -.012), (-.012, 0)], .90, -.87, .80); b.mat(mb); R([(0, -.425), (0, -.083), (-.008, -.075)], .925, -.90, .83)
+    b.mat(g); R([(0, -1.28), (0, -.425 - e), (-e, -.425)], 1.015, -.985, .92); R([(0, -1.70), (0, -1.265 - e), (-e, -1.265)], 1.43, -1.22, .92)
+    for s in (1, -1):                                                                                                                                       # wings: battered blocks whose tops fall with the steps
+        q = [(s * x * k, cy + y * k, z * k) for x, y, z in ((1.0, -.96, -1.27), (1.37, -.96, -1.27), (1.35, -.96, -1.20), (1.0, -.96, -1.20), (1.0, .92, -1.27), (1.37, .92, -1.27), (1.32, .92, -.545), (1.0, .92, -.545))]
+        for f in ((0, 1, 2, 3), (3, 2, 6, 7), (1, 5, 6, 2), (5, 4, 7, 6)): b.ngon([q[i] for i in f], flip=s < 0)
     if lod < 2:
-        zc = -.105 - .44; b.mat(mat("GRANITE", (150, 146, 140)))
-        for s in (1, -1): b.box((s * 1.035 - .008, -1.4025, zc - .89), (s * 1.035 + .008, -1.39, zc), skip="bd")                                                                          # block joints
-        b.mat(mat("BRONZE", (120, 128, 118))); b.text("ALMA MATER", .30, (0, -1.40, zc - .60), .022, 1.10, dims=(1.98, .235), light=True, res=2)
+        veins(b, .925 * k, .865 * k, -.425 * k, -.075 * k, lod, cy - .035 * k); fy = cy - .985 * k; b.mat(mat("GRANITE", (176, 172, 166)))
+        for s in (1, -1): b.box((s * .67 * k - .006, fy - .0025, -1.265 * k), (s * .67 * k + .006, fy + .01, -.43 * k), skip="bd")                                # block joints
+        b.mat(mat("BRONZE", (70, 78, 90))); b.text("ALMA MATER", .30, (0, fy, -.975 * k), .012, 1.10, dims=(1.32 * k, .150 * k), light=True, res=2)
         if lod == 0:
-            b.mat(mat("BRONZE", (120, 150, 130)))
-            for i, (t, w) in enumerate([("IN MEMORY OF", .82), ("ROBERT GOELET", .95), ("CLASS OF 1860", .82)]): b.text(t, .08, (0, -1.20, -.105 - .10 - .115 * i), .0065, 1.1, dims=(w * .92, .058), light=True, res=2)
-    return -bot
-MARBLE_TINT = (122, 114, 106)
+            b.mat(mat("MARBLE", (84, 74, 74)))
+            for i, (t, w) in enumerate([("IN MEMORY OF", .50), ("ROBERT GOELET", .58), ("CLASS OF 1860", .50)]): b.text(t, .08, (0, cy - .90 * k, (-.17 - .085 * i) * k), .002, 1.1, dims=(w * k, .042 * k), light=True, res=2)
+    return 1.70 * k
+S = .87                                                # scale at which b_low.cpp places the whole piece: the bronze is 2.5 m high
+MARBLE_TINT = (112, 102, 106)
 OFF = [.0014]
-def veins(b, hx, hy, z0, z1, lod):
+def veins(b, hx, hy, z0, z1, lod, cy=0.):
     """white and grey-green branching veins laid 2 mm proud of the slab's four faces and top edge band"""
-    rs = np.random.RandomState(23); H = z1 - z0; OFF[0] = .0014
+    rs = np.random.RandomState(23); H = z1 - z0; OFF[0] = .0014; C = V(0, cy, 0)
     faces = [(V(1, 0, 0), V(0, -hy, 0), hx), (V(0, 1, 0), V(hx, 0, 0), hy), (V(-1, 0, 0), V(0, hy, 0), hx), (V(0, -1, 0), V(-hx, 0, 0), hy)]; cols = [mat("MARBLE", c) for c in ((236, 238, 228), (170, 178, 164), (130, 132, 118), (104, 92, 88))]
     def ribbon(u, o, half, p, ang, l, w, depth):
         n = unit(o); pts = [L(p)]; a = ang; m = max(4, int(l / .055)); ws = []
-        for i in range(m): a += rs.normal(0, .34); pts.append(pts[-1] + V(math.cos(a), math.sin(a)) * l / m)
+        for i in range(m): a += rs.normal(0, .11) + (rs.rand() < .14) * rs.choice((-1, 1)) * rs.uniform(.3, .8); pts.append(pts[-1] + V(math.cos(a), math.sin(a)) * l / m)
         OFF[0] += .00002; pts = A(pts); T = np.gradient(pts, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([-T[:, 1], T[:, 0]], 1); t = np.linspace(0, 1, m + 1); ws = w * (.35 + .65 * rs.rand(m + 1)) * np.minimum(1, np.minimum(t, 1 - t) * 6 + .12); q = np.stack([pts + N * ws[:, None], pts - N * ws[:, None]], 1); ok = (np.abs(q[:, :, 0]) < half - .004).all(1) & (q[:, :, 1] > .004).all(1) & (q[:, :, 1] < H - .010).all(1)
         for i in range(m):
-            if ok[i] and ok[i + 1]: e = [o + u * a_ + V(0, 0, z0 + b_) + n * OFF[0] for a_, b_ in (q[i, 0], q[i + 1, 0], q[i + 1, 1], q[i, 1])]; b.ngon(e, flip=np.cross(e[1] - e[0], e[3] - e[0]) @ n < 0)
+            if ok[i] and ok[i + 1]: e = [C + o + u * a_ + V(0, 0, z0 + b_) + n * OFF[0] for a_, b_ in (q[i, 0], q[i + 1, 0], q[i + 1, 1], q[i, 1])]; b.ngon(e, flip=np.cross(e[1] - e[0], e[3] - e[0]) @ n < 0)
         if depth < 2:
             for _ in range(rs.randint(1, 4)): j = rs.randint(1, m); ribbon(u, o, half, pts[j], a + rs.choice((-1, 1)) * rs.uniform(.4, 1.1), l * rs.uniform(.3, .6), w * .5, depth + 1)
     for u, o, half in faces:
-        for i in range((18, 10)[lod]): b.mat(cols[(0, 0, 1, 0, 2)[i % 5]]); ribbon(u, o, half, (lerp(-half, half, (i + rs.rand()) / (18, 10)[lod]), H * rs.uniform(.1, .9)), rs.choice((-1, 1)) * rs.uniform(.2, 1.2) + (PI if rs.rand() < .5 else 0), rs.uniform(.4, 1.2), rs.uniform(.003, .011), 0)
+        for i in range((24, 12)[lod]): b.mat(cols[(0, 0, 1, 0, 2)[i % 5]]); ribbon(u, o, half, (lerp(-half, half, (i + rs.rand()) / (24, 12)[lod]), H * rs.uniform(.1, .9)), rs.choice((-1, 1)) * rs.uniform(.25, 1.1) + (PI if rs.rand() < .5 else 0), rs.uniform(.5, 1.4), rs.uniform(.004, .017), 0)
 
 def build(parts="all"):
     br = mat("BRONZE", DARK); T = lambda *a: list(a); out = [[], [], []]
