@@ -35,7 +35,7 @@ void main() {
     if (LAMPS > 0.) {
         ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (cell.x >= 0 && cell.y >= 0 && cell.x < textureSize(uLG, 0).x / 2 && cell.y < textureSize(uLG, 0).y) {
             uvec4 A = texelFetch(uLG, cell, 0), B = texelFetch(uLG, cell + ivec2(textureSize(uLG, 0).x / 2, 0), 0);
-            for (int i = 0; i < 8; i++) { uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), dl = sqrt(d2); L /= dl; float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float aa = min(1., sqrt(a * a) + .16 / (2. * dl)); col += brdf(N, V, L, alb, f0, max(a, aa), metal, cls == 2) * l1.rgb * LAMPS * w / max(d2, .06) * mix(1., ao, .6); }
+            for (int i = 0; i < 8; i++) { uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), dl = sqrt(d2); L /= dl; float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0. || l1.w > LAMPS) continue; float aa = min(1., sqrt(a * a) + .16 / (2. * dl)); col += brdf(N, V, L, alb, f0, max(a, aa), metal, cls == 2) * l1.rgb * LAMPS * w / max(d2, .06) * mix(1., ao, .6); }
         }
     }
     col += g2.rgb;
