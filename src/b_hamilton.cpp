@@ -246,7 +246,7 @@ void forecourt(World& w) {
     if (int id = w.proto("hamilton"); id >= 0) { Proto q = w.protos[id]; q.name = "ham_statue"; for (auto& L : q.lod) for (auto& v : L.v) if (v.mat == M_BRONZE) { v.p = {v.p.x * .89f, v.p.y * .89f, 1.606f + (v.p.z - 2.20f) * .89f}; v.mat = M_VERDIGRIS; v.c[0] = uint8_t(v.c[0] * .40f); v.c[1] = uint8_t(v.c[1] * .32f); v.c[2] = uint8_t(v.c[2] * .37f); } else { v.p = v.p * .73f; if (v.mat == M_GRANITE) { v.mat = M_LIMESTONE; v.c[0] = 226; v.c[1] = 222; v.c[2] = 212; } } w.addProto(std::move(q)); w.put("ham_statue", {85.95f, -145.52f, ZH - .12f}); }      // the block measures 1.6 m in the film, the figure 2.05 m, nearly black
     b.box({85.95f - .41f, -145.52f - .38f, ZH - .1f}, {85.95f + .41f, -145.52f + .38f, ZH + 1.3f}, M_GRANITE, 16 | 32);      // the block inside the pedestal is what one bumps into
     // clipped evergreens beside the piers, two pots at the doors, the ramp's railing
-    plant(w, "yew", 75.35f, -147.6f, 1.38f, 2.45f); plant(w, "yew", 96.0f, -147.7f, 1.38f, 2.45f);
+    plant(w, "yewegg", 75.35f, -147.8f, 1.90f, 3.9f); plant(w, "yewegg", 96.0f, -147.9f, 1.75f, 3.9f);
     for (float x : {83.82f, 88.23f}) { const float zl = Z_DOOR - .02f; b.tint = {40, 40, 42}; b.box({x - .27f, -140.05f, zl - .02f}, {x + .27f, -139.51f, zl + .42f}, M_IRON, 16); b.tint = {}; plant(w, "box", x, -139.78f, .29f, .56f, {}, zl + .36f); }
     for (int k = 0; k < 3; k++) if (w.proto("trash_campus") >= 0) w.put("trash_campus", {75.6f + .74f * k, -137.85f, Z_T});
     b.tint = {60, 60, 62}; b.railing({{91.9f, -141.35f, Z_T}, {97.2f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.railing({{91.9f, -139.6f, Z_T}, {91.9f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.tint = {};
