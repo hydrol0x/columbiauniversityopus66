@@ -1,5 +1,6 @@
 // Loads the cooked survey data and builds the ground: paving, lawns, streets, curbs, stairs, terrace skirts, walls, hedges.
 #include "world.h"
+#include <array>
 #include <unordered_map>
 const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "brick_mixed", "limestone", "granite", "granite_pink", "herringbone", "hexpaver", "asphalt", "sidewalk", "copper", "slate",
     "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta", "hedge", "mulch", "brick_chapel", "slab"};
@@ -175,22 +176,24 @@ void buildGround(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_MULCH}, {"gravel", M_GRAVEL},
         {"concrete", M_SLAB}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"flagstone", M_ASPHALT}, {"panel", M_SLAB}, {"plaza", M_ASPHBLOCK}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_SLAB}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}, {"courtbrick", M_BRICK_HALL}, {"palestone", M_JURA}, {"deckbrick", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}, {"leafbed", M_LEAFBED}, {"litter", M_LITTER}};
-    std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge;
+    std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge; std::vector<std::array<vec3, 4>> step;      // step: an edge two surfaces share in plan but not in height, the upper one first
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0) continue;      // drawn by area_riverside.cpp
         auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_SLAB : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{242, 246, 246} : kv.first == "plaza" ? Tint{} : kv.first == "flagstone" ? Tint{76, 92, 108} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
+        const bool kerbed = kv.first == "road" || kv.first == "curb" || kv.first == "sidewalk" || kv.first == "yard" || kv.first == "parkgrass" || kv.first == "parkpath";      // their faces are cooked
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; if (kv.first == "ivy") b.tint = {146, 142, 146}; const Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
             m = m0; b.tint = t0; if (kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (med) { m = M_ROADPAINT; b.tint = {250, 196, 60}; }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
-            if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; e.first++; e.second = {A, B}; }
+            if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; if (e.first == 1 && !kerbed) { vec3 P = e.second.first, Q = e.second.second; if (length(vec2{P.x - A.x, P.y - A.y}) > .02f) std::swap(P, Q); float da = A.z - P.z, db = B.z - Q.z; if (std::max(da, db) > .035f && std::max(da, db) < 1.2f && std::min(da, db) > -.01f) step.push_back({A, B, P, Q}); else if (std::min(da, db) < -.035f && std::min(da, db) > -1.2f && std::max(da, db) < .01f) step.push_back({Q, P, B, A}); } e.first++; e.second = {A, B}; }
         }
     }
     b.tint = {};
     for (size_t k = 0; k + 3 < w.curbFaces.size() + 0; k += 4) b.quad(w.curbFaces[k], w.curbFaces[k + 1], w.curbFaces[k + 2], w.curbFaces[k + 3], M_GRANITE);
+    b.tint = {235, 232, 226}; for (auto& q : step) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); vec3 in{-d.y * .002f, d.x * .002f, 0}, dn{0, 0, -.10f}; b.quad(q[2] + in + dn, q[3] + in + dn, q[1] + in, q[0] + in, M_GRANITE); }
     // terrace skirts: any campus paving edge standing above what lies just outside it becomes a stone face
     b.tint = {235, 232, 226};
     for (auto& e : edge) {
