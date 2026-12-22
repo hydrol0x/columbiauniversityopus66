@@ -126,7 +126,7 @@ void centre(Fc& F, float xc) {                                           // thre
         for (int k = -8; k <= 8; k++) F.put("bn_modillion", X(k * .895f), yf + .12f, z0 + 2.095f, 0, 0, k & 1 ? PSD : Tint{190, 178, 156}); for (float s : {-1.f, 1.f}) for (int k = 0; k < 3; k++) w.put("bn_modillion", fp(F.f, X(s * (H - .12f)), yf + .12f + k * .82f, z0 + 2.095f), F.f.yaw + s * PI / 2, 0, 0, PSD); }
     F.in(PSD); b.quad({X(-H), yf, 55.74f}, {X(-H), .1f, 55.74f}, {X(H), .1f, 55.74f}, {X(H), yf, 55.74f}, LM);       // soffit
     F.in(PS); for (float o : COL) b.box({X(o) - .5f, yf + .02f, 55.5f}, {X(o) + .5f, .1f, 55.76f}, LM, NOB | 32); F.in({150, 146, 138}); b.quad({X(-H) - .84f, yf - .84f, ZATT}, {X(H) + .84f, yf - .84f, ZATT}, {X(H) + .84f, .05f, ZATT + .12f}, {X(-H) - .84f, .05f, ZATT + .12f}, M_COPPER);
-    if (w.proto("bn_text") >= 0) w.put("bn_text", fp(F.f, xc, yf - .012f, 56.75f), F.f.yaw, 0, 0, {128, 122, 114});
+    if (w.proto("bn_text") >= 0) w.put("bn_text", fp(F.f, xc, yf - .035f, 56.75f), F.f.yaw, 0, 0, {128, 122, 114});
     for (float o : {-4.92f, 0.f, 4.92f}) light(w, fp(F.f, X(o), -1.2f, 54.6f), WARM, 300, 5.f);      // floodlit soffit
 }
 void corner(World& w, float cx, float cy, float sx, float sy) {          // limestone pier round a corner, each course of its own stones; sx, sy point into the building
