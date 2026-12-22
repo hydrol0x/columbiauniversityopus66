@@ -33,8 +33,8 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 }
 void shadeCityWall(inout vec3 N, vec3 V, vec3 T, vec3 B, vec2 uv, float dist, vec3 tint, out vec3 alb, out float rough, out vec3 emit, out float ao, out float cls) {
     int st = int(vE.w * 255. + .5), kind = st & 7; bool shops = (st & 8) != 0, party = (st & 16) != 0; vec2 cellM = vec2(vE.x, vE.y) * 255. / 40.; vec2 m = vec2(dot(vP.xy, T.xy), vP.z); emit = vec3(0); ao = 1.; cls = 0.;
-    float layer = kind == 0 ? 1. : kind == 1 ? 2. : kind == 2 ? 4. : kind == 3 ? 3. : kind == 4 ? 23. : kind == 5 ? 25. : kind == 6 ? 0. : 22.; vec2 st = m * texelFetch(uMat, ivec2(1, int(layer)), 0).x, gx = dFdx(st), gy = dFdy(st); float tone; st += brickPick(st, gx, gy, texelFetch(uMat, ivec2(2, int(layer)), 0).zw, tone);
-    vec3 c = textureGrad(uAlb, vec3(st, layer), gx, gy).rgb * (1. + tone * .26); vec4 nt = nrmG(vec3(st, layer), gx, gy); float mv = texture(uAlb, vec3(m * .031, 23.)).g + texture(uAlb, vec3(m * .009 + .3, 23.)).g; alb = c * tint * clamp(1. + (mv / .53 - 1.) * .6, .8, 1.18); rough = nt.b;
+    float layer = kind == 0 ? 1. : kind == 1 ? 2. : kind == 2 ? 4. : kind == 3 ? 3. : kind == 4 ? 23. : kind == 5 ? 25. : kind == 6 ? 0. : 22.; vec2 suv = m * texelFetch(uMat, ivec2(1, int(layer)), 0).x, gx = dFdx(suv), gy = dFdy(suv); float tone; suv += brickPick(suv, gx, gy, texelFetch(uMat, ivec2(2, int(layer)), 0).zw, tone);
+    vec3 c = textureGrad(uAlb, vec3(suv, layer), gx, gy).rgb * (1. + tone * .26); vec4 nt = nrmG(vec3(suv, layer), gx, gy); float mv = texture(uAlb, vec3(m * .031, 23.)).g + texture(uAlb, vec3(m * .009 + .3, 23.)).g; alb = c * tint * clamp(1. + (mv / .53 - 1.) * .6, .8, 1.18); rough = nt.b;
     vec3 gN = N; vec2 nn = nt.xy * 2. - 1.; N = normalize(N + T * nn.x + B * nn.y); if (party) return;
     vec2 cell = floor(uv), f = uv - cell; vec2 fw = fwidth(uv); float bseed = floor(tint.r * 917. + tint.g * 311.); bool gf = cell.y < .5; vec2 half2 = vec2(.5 * min(1.25 / cellM.x, .62), .5 * min(1.75 / cellM.y, .66)); vec2 ctr = vec2(.5, .53);
     if (gf && shops) { half2 = vec2(.45, .36); ctr = vec2(.5, .40); }

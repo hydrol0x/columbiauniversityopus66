@@ -49,6 +49,7 @@ def save(i, name, c, h, r, mm, depth, nk=1., soft=.6, qc=90, qn=90, qh=86, mean=
     for _ in range(3): c *= M / lin(srgb(c)).reshape(-1, 3).mean(0)                  # the colours were matched to the footage: keep every layer's mean
     n = h2n(blurw(h, soft) if soft else h, nk / mm)
     lo, hi = (-depth, 0) if depth else np.percentile(h, (.5, 99.5)); u = np.clip((h - lo) / (hi - lo), 0, 1)
+    c, n, r, u = c[::-1], n[::-1], r[::-1], u[::-1]                                  # the renderer puts the first row at the foot of the wall
     cv2.imwrite(f"{OUT}/{i:02d}_{name}_c.jpg", (srgb(c)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qc])
     p = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(r, .02, 1)], -1); cv2.imwrite(f"{OUT}/{i:02d}_{name}_n.jpg", (np.clip(p, 0, 1)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qn, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, 0x111111])
     cv2.imwrite(f"{OUT}/{i:02d}_{name}_h.jpg", (u * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qh]); return name
@@ -123,7 +124,7 @@ def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, rel
         cc, hc, rc, fc = W(c), W(H), W(ro), W(fill); yy, xx = np.mgrid[v0:v1, u0:u1].astype(np.float32); dx, dy = (xx + .5) * mm - x, (yy + .5) * mm - y; e = np.minimum(l2 / 2 + 1.2 - np.abs(dx), h2 / 2 + 1.0 - np.abs(dy)); box = np.clip(e / mm + .5, 0, 1); core = np.clip((np.minimum(l2 / 2 - np.abs(dx), h2 / 2 - np.abs(dy)) - joint * .55) / 3, 0, 1)
         f = np.maximum(np.clip((fc - .5) * 2.2 + .5, 0, 1), core) * box; w8 = core + 1e-4; hc = hc - (hc * w8).sum() / w8.sum(); hc = np.clip(hc, -2.6, 1.1) + rg.normal(0, .28) + dx * rg.normal(0, .0025) + dy * rg.normal(0, .006)
         lum, wc, sat = look; q = cc / mu; g = (q @ LUM)[..., None]; q = g + (q - g) * sat; d = rg.normal(0, lum); t = rg.normal(0, wc) + .5 * d; tone = np.array([math.exp(d - .35 * t), math.exp(d + .25 * t), math.exp(d - .55 * t)]) if not i == 2 else np.array([math.exp(d - .2 * t), math.exp(d), math.exp(d + .3 * t)])
-        if rg.random() < (burnt if hdr else burnt * .22): k = rg.uniform(.6, 1.); grey = np.array(BASE[i]) @ LUM * rg.uniform(.75, 1.35); bt = np.array([1.08, 1.03, .92]) * grey if rg.random() < .6 else np.array([.92, 1., 1.12]) * grey; tone = tone * (1 - k) + bt / np.array(BASE[i]) * k
+        if rg.random() < (burnt if hdr else burnt * .22): k = rg.uniform(.6, 1.); grey = np.array(BASE[i]) @ LUM * rg.uniform(.75, 1.35); bt = np.array([1.08, 1.03, .90]) * grey if rg.random() < .7 else np.array([1., 1.02, 1.]) * grey; tone = tone * (1 - k) + bt / np.array(BASE[i]) * k
         ix, iy = np.arange(u0, u1) % N, np.arange(v0, v1) % N; J = np.ix_(iy, ix); f0 = f[..., None]; col[J] = col[J] * (1 - f0) + q * tone * f0; hh[J] = hh[J] * (1 - f) + hc * f; rr[J] = rr[J] * (1 - f) + (.80 + (rc - rc.mean()) * .5) * f; al[J] = np.maximum(al[J], f)
     # mortar bed: evened concrete grain, tooled a little hollow, dirtier in patches, smeared up against the bricks
     g = ratio("acg_concrete_040", N, 30); gr = g @ LUM; grain = noise(420, seed + 1, 2) * .5 + (gr - blurw(gr, 3)) * 5; d = cv2.distanceTransform(np.pad((al < .5).astype(np.uint8), 40, mode="wrap"), cv2.DIST_L2, 5)[40:-40, 40:-40] * mm
@@ -159,6 +160,7 @@ def joints(h, reach=16):
     Z = h.shape[0]; dip = lambda v: np.median(np.stack([np.roll(v, k) for k in range(-40, 41, 8)]), 0) - np.minimum(np.roll(v, 1), np.minimum(v, np.roll(v, -1))); out = np.zeros((Z, Z), np.uint8); v = dip(np.median(h, 1)); rows = [y for y in range(Z) if v[y] > .12 and v[y] == v[max(0, y - Z // 12):y + Z // 12].max()]; print("  courses at", rows)
     for y in rows: out[max(0, y - reach):y + reach] = 1
     for a, b in zip(rows, rows[1:] + [rows[0] + Z]):
+        if b - a < 120: continue
         t = np.take(h, np.arange(a + 30, b - 30) % Z, 0); u = dip(np.median(t, 0)); cols = np.flatnonzero(u > .10)
         for x in cols: out[np.ix_(np.arange(a, b) % Z, np.arange(x - reach, x + reach) % Z)] = 1
     return out.astype(bool)
@@ -195,10 +197,10 @@ def blocks(i, name, src, T, depth, sat, con, even, gain=1., z=4096):
     c, H, r = lin(rd(src, "basecolor", N)), integrate(rd(src, "normal", N), N / 5), rd(src, "roughness", N); h = rd(src, "displacement", N); lc = np.log(np.maximum(c, 1e-3)); lc = lc - blurw(lc @ LUM, even)[..., None]; lc = lc - lc.mean((0, 1)); mm = T / N; H = H * mm * gain
     H = H - blurw(H, N / 14); hi = np.percentile(H, 97); return save(i, name, np.exp(mono(lc, sat) * con), np.clip(H - hi, -depth, 0), .85 + .6 * (r - r.mean()), mm, depth, nk=.9, soft=.5, qc=88, qn=84)
 HALLB = ["th_red_brick_003", "acg_bricks_026", "th_brick_004", "th_large_red_bricks", "acg_bricks_059"]
-J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.20, .13, .6), (.257, .1845, .127), 4.2, 7, 7, 1.)),
-     (lay, (1, "brick_red", ["acg_bricks_051", "th_large_red_bricks", "acg_bricks_028", "th_red_brick_003"], (7, 22, 2), (203.5, 58), 10, (.11, .10, .6), (.50, .25, .165), 4.5, 7, 17, .8, .01)),
-     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.36, .30, .20), 4.5, 7, 27, .8, .05)),
-     (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_026", "th_church_bricks_003"], (11, 36, 3), (205, 56), 10, (.25, .20, .8), (.24, .155, .105), 5.0, 8, 37, 1., .14)),
+J = [(lay, (0, "brick_hall", HALLB, (5, 24, 1), (203, 57), 9, (.23, .13, .6), (.29, .20, .138), 4.0, 9, 7, 1.)),
+     (lay, (1, "brick_red", ["acg_bricks_051", "th_large_red_bricks", "acg_bricks_028", "th_red_brick_003"], (7, 22, 2), (203.5, 58), 10, (.11, .10, .6), (.55, .275, .18), 4.2, 9, 17, .8, .01)),
+     (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56), 10, (.13, .14, .5), (.38, .32, .22), 4.2, 9, 27, .8, .05)),
+     (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_026", "th_church_bricks_003"], (11, 36, 3), (205, 56), 10, (.25, .20, .8), (.28, .185, .125), 4.8, 10, 37, 1., .14)),
      (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), (granite, (5, "granite", 1100, (.02, 0, -.02), .55, .64, 81, (.78, .90, 1.))), (granite, (6, "granite_pink", 1100, (.12, -.03, -.06), .50, .62, 91, (.80, 1.30, 1.50))),
      (copper, (11, "copper", 2400, 71)), (slate, (12, "slate", 5900)), (blocks, (21, "schist", "th_rock_wall_008", 3000, 45, .8, .9, 400)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
 def run(j): return j[0](*j[1])
