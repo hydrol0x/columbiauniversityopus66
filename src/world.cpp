@@ -25,6 +25,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 2.f, 1, 0, .75f, 3.0f, 2.85f, 3.1f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .37f, .42f, .435f, 0},
     /* STEP: flights of worn granite, soiled warm */ {M_GRANITE, 1.1f, 1, 0, 1, 1.25f, 1.21f, 1.15f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, .96f, 1.27f, 1.78f, 8},
     /* MULCH */ {Mat(L_MULCH), 1.f, 1, 0, 1, 1.7f, 1.55f, 1.85f, 7}, /* SOIL: trodden earth and grey chips at the foot of the old planes */ {Mat(L_MULCH), 1.7f, 1, 0, 1.f, 2.35f, 3.2f, 3.2f, 7},
+    /* BRICK_PALE: cream and white-grey face brick of the apartment houses */ {M_BRICK_BUFF, 2.365f, 1, 0, 1, 1.10f, 1.52f, 2.24f, 1},
     /* BRICK_CHAPEL */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.35f, 1.57f, 1.83f, 1}, /* STACKBRICK: clay units set upright, joint over joint */ {M_TERRACOTTA, 1.24f, -.46f, 0, .5f, .126f, .059f, .090f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
@@ -92,11 +93,12 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
     // local frame: ascent along +Y, width along X
     float w = d == 'N' || d == 'S' ? x1 - x0 : y1 - y0, L = d == 'N' || d == 'S' ? y1 - y0 : x1 - x0; float top = std::max(b0, b1), bot = std::min(a0, a1);
     if (d == 'N') b.frame({x0, y0, 0}, 0); else if (d == 'S') { b.frame({x1, y1, 0}, PI); std::swap(a0, a1); } else if (d == 'E') { b.frame({x0, y1, 0}, -PI / 2); std::swap(a0, a1); } else b.frame({x1, y0, 0}, PI / 2);
-    int n = std::max(1, int((top - bot) / rise + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f; bool ns = d == 'N' || d == 'S'; Mat ms = m == M_JURA || m == M_GRANITE ? M_STEP : m == M_PINKGRANITE ? M_STEPPINK : m; int seed = int(std::fabs(x0 * 7.3f + y0 * 13.7f)); const Tint t0 = b.tint; if (ms == M_STEP && t0.r == 255 && t0.g == 255 && t0.b == 255) b.tint = {230, 230, 230};
+    // a very wide flight follows the fall of the pavement along its top or foot with the same number of steps from end to end (College Walk falls 85 cm along the steps up to Low Plaza, 36 along those to South Lawn)
+    const float da = std::fabs(a1 - a0), db = std::fabs(b1 - b0); const bool fall = d == 'N' && w > 20 && std::max(da, db) < .012f * w && std::max(da, db) > .05f; const float mean = (b0 + b1 - a0 - a1) / 2;
+    int n = std::max(1, int((fall ? mean / .143f : (top - bot) / rise) + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f; bool ns = d == 'N' || d == 'S'; Mat ms = m == M_JURA || m == M_GRANITE ? M_STEP : m == M_PINKGRANITE ? M_STEPPINK : m; int seed = int(std::fabs(x0 * 7.3f + y0 * 13.7f)); const Tint t0 = b.tint; if (ms == M_STEP && t0.r == 255 && t0.g == 255 && t0.b == 255) b.tint = {230, 230, 230};
     // dressed stone: the shader wants metres along the step and across its edge, the number of the step and its run (stepStone in shaders/stone.glsl)
     auto face = [&](int k, vec3 p, vec3 q, vec3 s, vec3 t, float v0, float v1) { size_t i = b.v.size(); b.quad(p, q, s, t, ms); if (ms != m) for (int e = 0; e < 4; e++) { Vtx& x = b.v[i + size_t(e)]; x.u = ns ? x.p.x : x.p.y; x.v = e < 2 ? v0 : v1; x.ex[0] = uint8_t((seed + k) % 251); x.ex[1] = uint8_t(clampf(run * 255, 1, 255)); } };
-    // a very wide flight follows the fall of the pavement along its top, so that no edge stands above it (College Walk falls 29 cm along the South Lawn steps)
-    const bool fall = d == 'N' && w > 20 && std::fabs(b1 - b0) < .012f * w && std::fabs(b1 - b0) > .05f; size_t first = b.v.size();
+    size_t first = b.v.size();
     for (int k = 0; k < n; k++) {
         float z = top - (n - 1 - k) * r, y = k * run, ye = k == n - 1 ? L : y + run + .02f; if (k == n - 1) z = top;
         face(k, {0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, -r - .03f, -ch); face(k, {0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, -ch, ch); face(k, {0, y + ch, z}, {w, y + ch, z}, {w, ye, z}, {0, ye, z}, ch, ye - y);
