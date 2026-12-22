@@ -31,5 +31,8 @@ private:
     GLuint texAlb = 0, texNrm = 0, texLeaf = 0, texMat = 0, texGz = 0, texSky = 0, texLights = 0, texLG = 0, shadowTex = 0, shadowFbo[4] = {0}, vol[6] = {0}, texFont = 0; bool volOn[2] = {false, false}; SkyMap sky; vec3 volOrg[2], volInv[2];
     struct Chunk { uint32_t first, count; vec3 lo, hi; }; std::vector<Chunk> chunks; struct Range { uint32_t first, count; vec3 lo, hi; }; struct PG { uint32_t first[3], count[3]; std::vector<Range> r; }; std::vector<PG> pg; World* world = nullptr;
     struct Draw { int proto, lod; uint32_t first, count; }; std::vector<Inst> stream; std::vector<Draw> draws; std::vector<vec4> sunPlanes;
+    // blades of grass (grass.cpp): half-metre patches on every lawn, in blocks of four metres, and a map of how far the edge of the turf is
+    struct TurfPatch { float x, y, z; int8_t slope[2]; uint8_t day, pad; uint8_t tint[3], seed; }; struct TurfBlock { uint32_t first, count; vec3 lo, hi; };
+    struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, map = 0; vec4 r; uint32_t first[6], count[6]; std::vector<TurfPatch> patch; std::vector<TurfBlock> block; bool on = true; } turf; void loadGrass(World& w); void drawGrass(const vec4 pl[6], const Camera& c); void grassUniforms(Prog& p, const Camera& c, int unit, bool tip);
     vec4 gzR; void loadGroundMap(World& w); void loadMaterials(); void loadVolumes(); void select(const vec4 planes[6], vec3 eye, float lodBias, bool shadow, float maxDist); void drawInst(Prog& p); void shadows(const Camera& c);
 };
