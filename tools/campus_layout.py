@@ -98,12 +98,12 @@ add("ivy", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).bu
 
 # ---- College Walk -----------------------------------------------------------
 add("hex", "walk", R(-127, -108, 124, -101.5))
-add("concrete", "walk", R(-127.2, -108.4, -113.2, -101.1))                      # drive crossing at the Broadway gate
-for y0, y1 in ((-121, -108.4), (-101.1, -88.9)): add("granite", "walk", R(-118.75, y0, -118.45, y1))
+add("concrete", "walk", R(-127.2, -108.3, -114.8, -101.9))                      # drive crossing at the Broadway gate
+for y0, y1 in ((-121, -108.3), (-101.9, -88.9)): add("granite", "walk", R(-118.75, y0, -118.45, y1))
 add("hex", "walk", R(-49, -115, -42.3, -94.5)); add("hex", "walk", R(41.2, -115, 47.4, -94.5))
 add("hex", "walk", R(-5.3, -115, 4.3, -94.5))
 for y0, y1 in ((-101.5, -94.5), (-115, -108)):
-    add("ivy", "walk", R(-116, y0, -49, y1)); add("ivy", "walk", R(47.4, y0, 113, y1))
+    add("ivy", "walk", R(-113, y0, -49, y1)); add("ivy", "walk", R(47.4, y0, 113, y1))
     add("lawn", "walk", R(-42.3, y0, -5.3, y1)); add("lawn", "walk", R(4.3, y0, 41.2, y1))
 
 # ---- Low Plaza --------------------------------------------------------------
@@ -362,7 +362,8 @@ pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.1, -39.9, 90);
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
-for x in (-104, -90, -76, -62): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
+for x in (-97.6, -81, -64.4): pt("lamp", x, -94.7); pt("lamp", x, -115.4)      # the first pair measured at 2176 and 2196 s
+pt("lamp", -108, -99)
 for x in (57, 71, 85, 99): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
 for x in (-30.5, -11, 10, 29.5): pt("lamp", x, -94.9); pt("lamp", x, -114.6)
 for y in (-136, -152, -168, -184): pt("lamp", -45.6, y); pt("lamp", *((50.9, -130.8) if y == -136 else (44.0, y)))      # the first one stands in the bed at Hamilton's west end
@@ -397,7 +398,7 @@ for x in (-10.95, 9.95):
 # chain-and-post edging round the lawns and beds: closed loops
 CHAINS = [[(-42.0, y0), (-5.6, y0), (-5.6, y1), (-42.0, y1), (-42.0, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
          [[(4.6, y0), (40.9, y0), (40.9, y1), (4.6, y1), (4.6, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
-         [[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)] for x0, x1 in ((-115.7, -49.3), (47.7, 112.7)) for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))]
+         [[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)] for x0, x1 in ((-112.7, -49.3), (47.7, 112.7)) for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))]
 # College Walk: two rows in each ivy bed, trunks triangulated from the tour's frames 36 to 74 on the Broadway half (x, trunk diameter in inches);
 # "old" are the dark, forked, twisted ones, "young" the slim ones with fine rising crowns planted between them. The Amsterdam half is only seen from far away and follows the same rhythm.
 TREES = []
