@@ -94,8 +94,8 @@ def sparse(seed):
     r = np.random.default_rng(seed)
     def leaf(t, x, y, a, side, u):
         if r.random() < .22: return
-        L = r.uniform(66, 120); an = a + side * r.uniform(.5, 1.3) + r.normal(0, .3); b = r.uniform(.45, 1.); ex, ey = x + math.cos(an) * L, y + math.sin(an) * L
-        if inside(ex, ey, 14): t.leaf(x, y, an, L, L * r.uniform(.42, .60), ELLIPTIC, (.96 * b, (.89 + r.uniform(-.08, .07)) * b, (.75 + r.uniform(-.13, .08)) * b), .13, .06, .05, 0, .45, r.normal(0, .15))
+        L = r.uniform(66, 120); an = a + side * r.uniform(.5, 1.3) + r.normal(0, .3); b = r.uniform(.60, 1.); ex, ey = x + math.cos(an) * L, y + math.sin(an) * L
+        if inside(ex, ey, 14): t.leaf(x, y, an, L, L * r.uniform(.42, .60), ELLIPTIC, (.96 * b, (.89 + r.uniform(-.08, .07)) * b, (.81 + r.uniform(-.13, .08)) * b), .13, .06, .05, 0, .45, r.normal(0, .15))
     return twiggy(r, [(.05, -1.0, .45), (.15, .95, .48), (.35, -.70, .52), (.45, .72, .50), (.65, -.45, .45), (.75, .42, .42), (.9, -.2, .3)], leaf, 58, (.52, .42, .32), 6)
 def hydrangea(seed):
     r = np.random.default_rng(seed); t = Tile(); t.stem(path(r, T / 2, T - 1, -math.pi / 2, T * .55, 8, .03), 15, 11, (.55, .44, .32)); t.leaf(T * .5, T * .84, -.6, 230, 74, ELLIPTIC, (.46, .33, .22), .2, .14, 0, 0, .5, .4); t.leaf(T * .5, T * .88, -2.5, 210, 66, ELLIPTIC, (.40, .29, .20), .2, .14, 0, 0, .5, -.4)
@@ -151,7 +151,7 @@ def fill(c, a):
     return f
 def half(i): h, w = i.shape[:2]; return i.reshape(h // 2, 2, w // 2, 2, -1).mean((1, 3))
 def tile(t): a = t.a; m = np.maximum(half(a)[..., 0], 1e-4); return half(t.c * a[..., None]) / m[..., None], half(a)[..., 0]
-def soften(c): return np.clip((c * .86 + c.mean(-1, keepdims=True) * .14) * np.array([1.02, 1.06, 1.28], np.float32), 0, 1)          # real leaves are duller than a pure green: fitted to the beds of the film
+def soften(c): return np.clip((c * .86 + c.mean(-1, keepdims=True) * .14) * np.array([1.12, 1.06, 1.52], np.float32), 0, 1)          # real leaves are duller than a pure green: fitted to the beds of the film
 def save(name, tiles, green=(0, 1, 2, 3)):
     q = [(soften(c), a) if k in green else (c, a) for k, (c, a) in enumerate(tile(t) for t in tiles)]
     if len(q) == 4: c = np.vstack([np.hstack([fill(*q[0]), fill(*q[1])]), np.hstack([fill(*q[2]), fill(*q[3])])]); a = np.vstack([np.hstack([q[0][1], q[1][1]]), np.hstack([q[2][1], q[3][1]])])
