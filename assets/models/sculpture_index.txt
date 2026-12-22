@@ -24,3 +24,5 @@ scholars_lion
 three_way_points
 bellerophon
 tightrope_walker
+keck_letters
+keck_science

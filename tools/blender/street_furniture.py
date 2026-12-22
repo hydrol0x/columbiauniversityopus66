@@ -27,7 +27,7 @@ def campus_lamp():
             with b.at(rz=i * 45): b.tube([(.053, 0, 3.385), (.066, 0, 3.425), (.083, 0, 3.475), (.101, 0, 3.53), (.114, 0, 3.572), (.112, 0, 3.588)], 0, 4, I, flat=(.016, .012))
         with b.at(0, -.114, .62, rx=88.7): b.plate(rrect(.105, .42, .02, 2), .007, I, bev=.003)
         for i in range(4):
-            with b.at(rz=45 + i * 90): b.cyl(.012, .012, .036, 6, I) if False else b.box((.158, -.014, .012), (.186, .014, .03), I, .004)
+            with b.at(rz=45 + i * 90): b.box((.158, -.014, .012), (.186, .014, .03), I, .004)
     globe(b, 3.757, ACORN); return b
 
 def campus_lamp_green():
@@ -73,7 +73,7 @@ def stone_bench():
     return b
 
 def exedra_bench():
-    b = B(46); R = 5.; half = math.asin(2. / R); n = (18, 9, 4)[L.Q]; cy = R - .35; P = lambda a, r: (r * sin(a), cy - r * cos(a)) if False else (r * sin(a), r * cos(a) - cy)
+    b = B(46); R = 5.; half = math.asin(2. / R); n = (18, 9, 4)[L.Q]; cy = R - .35; P = lambda a, r: (r * sin(a), r * cos(a) - cy)
     # concave side toward -y: radii grow toward the back
     sec = [(-.30, 0), (-.30, .075), (-.27, .085), (-.255, .11), (-.245, .30), (-.262, .335), (-.315, .36), (-.33, .375), (-.335, .42), (-.322, .445), (-.295, .452), (.02, .44), (.055, .452), (.075, .48), (.125, .80), (.135, .83), (.158, .846), (.27, .85), (.29, .838), (.30, .815), (.30, 0)]
     sec = sec if L.Q == 0 else [sec[i] for i in (0, 1, 4, 7, 9, 10, 11, 13, 14, 16, 17, 20)] if L.Q == 1 else [sec[i] for i in (0, 9, 11, 14, 17, 20)]
@@ -121,7 +121,7 @@ def trash_campus():
     b.lathe([(.35, .876), (.362, .88), (.364, .892), (.352, .9), (.34, .893), (.342, .88), (.35, .876)], 30, I); b.lathe([(.298, .735), (.309, .735), (.312, .8), (.3, .8), (.298, .735)], 30, I)
     b.lathe([(.25, .02), (.272, .02), (.3, .04), (.302, .085), (.29, .095), (.25, .06), (.25, .02)], 28, I)
     for i in range(3):
-        with b.at(rz=120 * i): b.cyl(.0, 0, 0, 4, I) if False else b.box((.18, -.03, 0), (.25, .03, .03), I)
+        with b.at(rz=120 * i): b.box((.18, -.03, 0), (.25, .03, .03), I)
     if L.Q == 0:            # lettering wrapped round the band
         for k in range(2):
             for i, c in enumerate("TRASH"):
@@ -257,7 +257,7 @@ def notice_board():
                     for i, t in enumerate(["Low Library", "Butler Library", "College Walk", "Lewisohn Hall", "Avery Hall"] if L.Q == 0 else []):
                         y = 1.79 - i * .145
                         with b.at(-.33, y): b.text(t, .066, T, align="LEFT", res=2)
-                        b.add([(-.44 + u, y + v, .0015) for u, v in ((0, -.008), (.045, -.008), (.045, -.03), (.08, 0), (.045, .03), (.045, .008), (0, .008))], [(0, 1, 5, 6), (2, 3, 4), (1, 2, 4, 5)] if False else [(0, 1, 5, 6), (2, 3, 4)], T)
+                        b.add([(-.44 + u, y + v, .0015) for u, v in ((0, -.008), (.045, -.008), (.045, -.03), (.08, 0), (.045, .03), (.045, .008), (0, .008))], [(0, 1, 5, 6), (2, 3, 4)], T)
     return b
 
 F = [{}, {"d": (-.5, -1, .12), "r": .55, "look": (0, 0, .6)}]

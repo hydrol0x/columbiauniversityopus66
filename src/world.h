@@ -83,7 +83,8 @@ struct World {
     Rng rng{42};
     float cityRadius = 1e9f;             // buildings beyond this distance from campus are skipped (web build)
     // campus surface height from the cooked ground triangles (built on first use)
-    float groundZ(float x, float y) const;
+    float groundZ(float x, float y) const; float streetZ(float x, float y) const;   // walkable top surface; carriageway level (differs under the Revson deck)
+    struct StairR { float r[4]; char d; float a[2], b[2]; }; std::vector<StairR> stairR;
     std::vector<std::vector<int>> gIdx; std::vector<SurfTri> gAll; void buildGroundIndex();
 };
 vec3 instXf(const Inst& i, const Vtx& v);    // CPU version of the instance vertex shader
@@ -95,6 +96,7 @@ void buildGround(World& w);                  // surfaces, curbs, stairs, walls, 
 void buildKit(World& w);                     // window / ornament / prop prototypes
 void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings
+bool overDeck(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
 void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
 void buildTrees(World& w);

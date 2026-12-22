@@ -35,7 +35,7 @@ def water_tower():
     if L.Q < 2:
         for i in range(m if q0 else 0): a = 2 * pi * (i + .5) / m; k = cos(pi / m); rf.tube([(Rr * cos(2 * pi * i / m), Rr * sin(2 * pi * i / m), z1 + .035), (.04 * cos(2 * pi * i / m), .04 * sin(2 * pi * i / m), zt - .012)], 0, 4, ("SASH", (84, 82, 80)), flat=(.03, .024))
         b.lathe([(.1, zt - .08), (.1, zt + .06), (.16, zt + .06), (.16, zt + .1), (0, zt + .2)], 12, GAL)
-        with b.at(0, -.95, z1 + .465, rx=-30.5 if False else 29.2): b.box((-.3, -.3, 0), (.3, .3, .09), ("SASH", (110, 108, 104)), .01)
+        with b.at(0, -.95, z1 + .465, rx=29.2): b.box((-.3, -.3, 0), (.3, .3, .09), ("SASH", (110, 108, 104)), .01)
         # ladder with rails, riser pipes
         for x in (-.2, .2): b.tube([(x, -R - .14, .0), (x, -R - .14, z1 + .1), (x, -R + .2, z1 + .42)], .017, 6, RST)
         for i in range(18 if q0 else 8): z = .3 + i * (.33 if q0 else .75); b.tube([(-.2, -R - .14, z), (.2, -R - .14, z)], .01, 4, RST, caps=False)
@@ -112,23 +112,23 @@ def fire_escape():
     if L.Q == 2: b.box((o1, -D, -.03), (-x0, 0, 0), I); b.box((x0, yo[1], -.03), (o1, 0, 0), I)
     for a, c in (((o0 - .02, yo[0]), (o0 + .02, yo[1] + .02)), ((o1 - .02, yo[0]), (o1 + .02, yo[1] + .02)), ((o0, yo[1] - .01), (o1, yo[1] + .03))): b.box((*a, -.06), (*c, 0), I)
     # brackets
-    for x in (x0 + .12, 0, -x0 - .12): b.tube([(x, 0, -.8), (x, -.35, -.52), (x, -D + .1, -.09)], 0, 4, I, flat=(.018, .035), tol=0); (b.tube([(x + .0, -.3 + .1 * cos(a), -.25 + .1 * sin(a)) for a in [2 * pi * i / 9 for i in range(9)]], 0, 4, I, flat=(.01, .02), closed=True, tol=0) if q0 else None); b.box((x - .03, -.012, -.86), (x + .03, 0, -.0), I)
+    for x in (x0 + .12, 0, -x0 - .12): b.tube([(x, 0, -.8), (x, -.35, -.52), (x, -D + .1, -.09)], 0, 4, I, flat=(.018, .035), tol=0); (b.tube([(x, -.2395 + .221 * cos(a), -.3175 + .221 * sin(a)) for a in [2 * pi * i / 14 for i in range(14)]], 0, 4, I, flat=(.01, .02), closed=True, tol=0) if q0 else None); b.box((x - .03, -.012, -.86), (x + .03, 0, -.0), I)
     # railing on three sides
     H = .92; path = [(x0 + .02, 0), (x0 + .02, -D + .02), (-x0 - .02, -D + .02), (-x0 - .02, 0)]
     for z, r in ((H, .017), (H * .5, .01) if L.Q == 2 else (H - .14, .01), (.1, .01)): b.tube([(*p, z) for p in path], 0, 4, I, flat=(r * 2, r * 1.3), tol=0)
-    for (xa, ya), (xb, yb) in zip(path, path[1:]):
+    for side, ((xa, ya), (xb, yb)) in enumerate(zip(path, path[1:])):
         ln = hypot(xb - xa, yb - ya); k = int(ln / (.125 if q0 else .3)) if L.Q < 2 else 0
-        for i in range(k + 1 if k else 0): u = i / k; x, y = xa + (xb - xa) * u, ya + (yb - ya) * u; s = .016 if i in (0, k) else .0065; b.box((x - s, y - s, 0), (x + s, y + s, H - .01), I, skip="-z+z")
+        for i in range(side > 0, k + 1 if k else 0): u = i / k; x, y = xa + (xb - xa) * u, ya + (yb - ya) * u; s = .016 if i in (0, k) else .0065; b.box((x - s, y - s, 0), (x + s, y + s, H - .01), I, skip="-z+z")
     if q0:          # diamond ornament in the frieze
         for i in range(12): x = x0 + .02 + (W - .04) * (i + .5) / 12; b.tube([(x + .06 * cos(a), -D + .02, H - .07 + .055 * sin(a)) for a in (0, pi / 2, pi, 3 * pi / 2)], 0, 4, I, flat=(.008, .008), closed=True, tol=0)
     # stair to the balcony above: arrives through its opening at the same x range
     xa, xb = -x0 - .5, o0 + .1; ys = ((yo[0] + yo[1]) / 2 - .23, (yo[0] + yo[1]) / 2 + .23)
-    for y in ys: b.tube([(xa, y, 0), (xb, y, F - .02)], 0, 4, I, flat=(.03, .15) if False else (.15, .012), tol=0)
+    for y in ys: b.tube([(xa, y, 0), (xb, y, F - .02)], 0, 4, I, flat=(.15, .012), tol=0)
     n = (14, 7, 0)[L.Q]
     for i in range(n): u = (i + 1) / (n + 1); x = xa + (xb - xa) * u; z = (F - .02) * u; b.box((x - .09, ys[0], z - .012), (x + .09, ys[1], z + .01), I)
     for y in (ys if L.Q < 2 else ys[:1]):
-        off = -.025 if y == ys[0] else .025; b.tube([(xa + .02, y + off, 0), (xa, y + off, .8), (xb + .28, y + off, F - .3), (xb + .1, y + off, F + .3), (xb + .1, y + off, F + .0)] if L.Q < 2 else [(xa, y, .8), (xb + .2, y, F - .2)], .013, 5, I)
-        for i in range(4 if L.Q < 2 else 0): u = (i + 1) / 5.; x = xa + (xb - xa) * u; b.tube([(x, y + off, F * u), (x + .02, y + off, F * u + .78)], .009, 4, I)
+        off = -.025 if y == ys[0] else .025; b.tube([(xa, y + off, 0), (xa, y + off, .8), (xb, y + off, F + .78), (xb, y + off, F)] if L.Q < 2 else [(xa, y, .8), (xb, y, F + .78)], .013, 5, I, tol=0)
+        for i in range(4 if L.Q < 2 else 0): u = (i + 1) / 5.; x = xa + (xb - xa) * u; b.tube([(x, y + off, (F - .02) * u), (x, y + off, .8 + (F - .02) * u)], .009, 4, I)
     return b
 
 T = dict(

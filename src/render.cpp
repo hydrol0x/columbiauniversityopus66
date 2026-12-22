@@ -63,7 +63,7 @@ static void loadArray(GLuint& tex, const std::vector<std::string>& files, int si
     });
     glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D_ARRAY, tex);
     for (int l = 0; l < levels; l++) { int s = std::max(1, size >> l); if (bc) { int bs = (dx5 ? 16 : 8) * std::max(1, s / 4) * std::max(1, s / 4); std::vector<uint8_t> all(size_t(bs) * n); for (int k = 0; k < n; k++) memcpy(&all[size_t(bs) * k], out[k][l].data(), bs); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, int(all.size()), all.data()); } else { glTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); for (int k = 0; k < n; k++) glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, out[k][l].data()); } }
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); if (kind == 2) { glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); }
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); 
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, levels - 1); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8); while (glGetError()) {}
 }
 void Renderer::loadMaterials() {

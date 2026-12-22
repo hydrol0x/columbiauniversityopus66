@@ -10,7 +10,7 @@ def disc(b, r, n, m, z=.0015): b.face([(r * cos(2 * pi * i / n), r * sin(2 * pi 
 def quad(b, x0, y0, x1, y1, m, z=.0015): b.add([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], m)
 
 # ---- street light -----------------------------------------------------------------------------------------------
-LENS = (0, -2.62, 8.985)
+LENS = (0, -2.565, 8.99)
 def nyc_lamp():
     b = B(30); c = B(42)
     octo(b, [(0, 0), (.225, 0), (.225, .03), (.2, .045), (.19, .06), (.176, .48), (.165, .56), (.142, .61), (.135, .64), (.14, .66), (.135, .69), (.118, .705)], GAL)
@@ -173,7 +173,7 @@ def trash_nyc():
     if L.Q == 2: b.lathe([(0, 0), (r(0), 0), (r(.44), .44), (r(H) + .01, H), (r(H) - .02, H), (0, .55)], 8, ("SASH", (22, 60, 42)), exact=True, tol=0); return b
     w = lambda a, R, z: R * (1 + .028 * sin(5 * a + z * 9) + .02 * sin(11 * a - z * 14)); bag = ("FABRIC", (52, 53, 56)); n = (32, 18)[L.Q]
     b.lathe([(0, .035), (r(.04) * .9, .04), (r(.2) * .945, .2), (r(.45) * .95, .45), (r(.7) * .95, .7), (r(H) * .95, H - .03)], n, bag, rf=w, exact=True)
-    rows = [(r(H) - .02, H - .03, 0), (r(H) - .018, H + .012, .2), (r(H) + .006, H + .022, .3), (r(H) + .026, H + .008, .5), (r(H) + .024, H - .045, 1.)]; v = []     # cuff folded over the rim, uneven hem
+    rows = [(r(H) - .02, H - .03, 0), (r(H) - .018, H + .014, .05), (r(H) + .006, H + .026, .08), (r(H) + .030, H + .012, .12), (r(H) + .029, H - .045, 1.)]; v = []     # cuff folded over the rim, uneven hem
     for R, z, k in rows: v += [((R + k * .008 * sin(9 * a + 1)) * cos(a), (R + k * .008 * sin(9 * a + 1)) * sin(a), z - k * (.022 * sin(3 * a + .6) + .014 * sin(7 * a))) for a in [2 * pi * j / n for j in range(n)]]
     f = [(i * n + (j + 1) % n, i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n) for i in range(4) for j in range(n)]; b.add(v, [q[::-1] for q in f], bag); m = 4 * n; b.add([(p[0] * .985, p[1] * .985, p[2]) for p in v[3 * n:]], [(j, n + j, n + (j + 1) % n, (j + 1) % n)[::-1] for j in range(n)], bag)
     b.lathe([(r(H) - .02, H - .03), (r(.78) * .93, .78), (r(.7) * .9, .67), (.17, .64), (.1, .69), (0, .67)], n, bag, rf=None, tol=0, exact=True)
@@ -228,7 +228,7 @@ def bus_shelter():
 
 # ---- subway entrance ------------------------------------------------------------------------------------------------
 def subway_entrance():
-    """116 Street kiosk-less stair: opening 1.76 x 4.95 m (x -0.88..0.88, y -2.66..2.29); street end at -y; needs a hole in the pavement"""
+    """116 Street kiosk-less stair: opening 1.76 x 4.95 m (x -0.88..0.88, y -2.65..2.53); street end at -y; needs a hole in the pavement"""
     b = B(40); c = B(30); C = ("SASH", (22, 78, 52)); CB = ("SASH", (44, 44, 46)); W, D = 2.2, 5.5; xr = W / 2 - .11; y0, y1 = -D / 2 + .11, D / 2 - .11; q0 = L.Q == 0
     # dark stone curb on three sides
     for s in (-1, 1): b.box((s * (W / 2), -D / 2, 0), (s * (W / 2 - .22), D / 2, .2), CB, .015)

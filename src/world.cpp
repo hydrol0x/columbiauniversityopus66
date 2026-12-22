@@ -40,6 +40,7 @@ bool loadWorld(World& w) {
     n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); w.curbFaces.push_back({q[0], q[1], q[2]}); w.curbFaces.push_back({q[4], q[5], q[6]}); w.curbFaces.push_back({q[4], q[5], q[7]}); w.curbFaces.push_back({q[0], q[1], q[3]}); }
     w.feat = Json::parse(readText(assetPath("assets/world/features.json")));
     auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
+    auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
@@ -56,7 +57,19 @@ float World::groundZ(float x, float y) const {
         auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
         float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
     }
+    for (auto& s : stairR) if (x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]) { float u = (x - s.r[0]) / (s.r[2] - s.r[0]), v = (y - s.r[1]) / (s.r[3] - s.r[1]); bool ns = s.d == 'N' || s.d == 'S'; float along = s.d == 'N' ? v : s.d == 'S' ? 1 - v : s.d == 'E' ? u : 1 - u, across = ns ? u : v; best = std::max(best, mixf(mixf(s.a[0], s.a[1], across), mixf(s.b[0], s.b[1], across), along)); }
     return best > -1e8f ? best : terrain.at(x, y);
+}
+bool overDeck(float x, float y) { return x > 119.4f && x < 147 && y > -70.6f && y < -13.4f; }
+float World::streetZ(float x, float y) const {
+    if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
+}
+// Revson Plaza spans Amsterdam Avenue: fascia, soffit with cross beams, abutment walls and tunnel lights
+static void revsonDeck(World& w) {
+    MeshBuilder& b = w.st; const float x0 = 119.4f, x1 = 147, y0 = -70.6f, y1 = -13.4f, zt = 48.2f, zs = 47.0f; b.frame({0, 0, 0}); b.tint = {214, 210, 202}; b.quad({x0, y1, zs}, {x1, y1, zs}, {x1, y0, zs}, {x0, y0, zs}, M_CONCRETE); b.quad({x0, y0, zs}, {x1, y0, zs}, {x1, y0, zt}, {x0, y0, zt}, M_CONCRETE); b.quad({x1, y1, zs}, {x0, y1, zs}, {x0, y1, zt}, {x1, y1, zt}, M_CONCRETE);
+    for (float y = y0 + 2.4f; y < y1 - 1; y += 4.76f) b.box({x0, y - .28f, zs - .55f}, {x1, y + .28f, zs + .02f}, M_CONCRETE, 8); b.box({x0 - .1f, y0, 40}, {x0 + .5f, y1, zs}, M_CONCRETE, 16 | 32); b.box({x1 - .5f, y0, 40}, {x1 + .1f, y1, zs}, M_CONCRETE, 16 | 32);
+    b.tint = {};
+    for (float y = y0 + 4.8f; y < y1 - 2; y += 9.52f) for (float x : {123.4f, 133.2f, 143.0f}) { b.box({x - .09f, y - .6f, zs - .12f}, {x + .09f, y + .6f, zs - .02f}, M_LAMPGLOW); w.lights.push_back({{x, y, zs - .5f}, 15, {1.f, .86f, .68f}, 3600}); }
 }
 static Mat matByName(const std::string& s) { return s == "limestone" ? M_JURA : s == "granite" ? M_GRANITE : s == "brick" ? M_BRICK_HALL : s == "pinkgranite" ? M_PINKGRANITE : s == "concrete" ? M_CONCRETE : M_GRANITE; }
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise = .152f) {
@@ -110,14 +123,14 @@ void buildGround(World& w) {
         if (e.second.first != 1) continue; vec3 A = e.second.second.first, B = e.second.second.second; vec2 d = normalize(vec2{B.x - A.x, B.y - A.y}), o{d.y, -d.x}; float L = length(B - A); if (L < .01f) continue; int n = std::max(1, int(L / 2.5f));
         for (int i = 0; i < n; i++) {
             vec3 a = mix(A, B, float(i) / n), c = mix(A, B, float(i + 1) / n); float e0 = std::min(.03f, L * .2f); vec2 pa{a.x + o.x * .06f + d.x * e0, a.y + o.y * .06f + d.y * e0}, pc{c.x + o.x * .06f - d.x * e0, c.y + o.y * .06f - d.y * e0};
-            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue;
+            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 147.5f && a.y > -71 && a.y < -13) continue; if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue;
             b.quad({a.x, a.y, za - .06f}, {c.x, c.y, zc - .06f}, c, a, M_GRANITE);
         }
     }
     b.tint = {};
-    auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s)); }
+    revsonDeck(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s)); }
     auto path = [](const Json& p) { std::vector<vec2> r; for (size_t i = 0; i < p.size(); i++) r.push_back({p[i][0].f(), p[i][1].f()}); return r; };
-    auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return z; };
+    auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
         capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }
     // Riverside / Morningside Park perimeter walls: rough schist with a granite coping
     auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }

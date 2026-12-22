@@ -112,6 +112,7 @@ def FONT(light=False):
     for p in (("/usr/share/fonts/truetype/liberation/LiberationSerif-%s.ttf" % ("Regular" if light else "Bold")), "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"):
         if os.path.exists(p): f = bpy.data.fonts.load(p); f.name = k; return f
 
+WF = float(os.environ.get('SCULPT_WF', .0006))                     # weight of Grid.mesh(weight=) against curvature: the term is added to the collapse cost, so it must stay small
 # ---- signed-distance sculpting ------------------------------------------------------------------------------------------------
 def smin(a, b, k):
     if k <= 0: return np.minimum(a, b)
@@ -211,7 +212,7 @@ class Grid:
                 if weight is not None:
                     g = o.vertex_groups.new(name="w"); w = np.round(np.clip(weight(P), 0, 1) * 8) / 8
                     for v in np.unique(w): g.add(np.nonzero(w == v)[0].tolist(), float(v), "REPLACE")
-                    d.vertex_group = "w"; d.invert_vertex_group = True; d.vertex_group_factor = 1.
+                    d.vertex_group = "w"; d.invert_vertex_group = True; d.vertex_group_factor = WF
             bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); p = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", p); p = p.reshape(-1, 3); q = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", q); bpy.data.meshes.remove(me); bpy.data.objects.remove(o); out.append(mesh_obj(f"{name}_{len(out)}", p, q.reshape(-1, 3), m, normals=s.normal(p, max(s.h, .2 * math.sqrt(2 * area / t)))))
         return out if isinstance(tris, (list, tuple)) else out[0]
 
