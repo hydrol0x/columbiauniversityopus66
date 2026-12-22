@@ -10,7 +10,7 @@ const float ZSOF = 58.58f, ZENT = 60.74f, ZSON = ZA + 10.42f, ZENN = 60.40f;    
 const float JZ[15] = {39.6f, 41.755f, 42.08f, 42.57f, 42.90f, 43.385f, 43.71f, 44.20f, 44.525f, 45.01f, 45.34f, ZBELT, 46.65f, 47.16f, 47.46f};      // bed joints of the channelled base: deep and shallow courses in turn
 const float BX[13] = {-113.6f, -109.3f, -105.0f, -100.8f, -96.5f, -90.8f, -86.4f, -82.0f, -76.3f, -72.0f, -67.7f, -63.4f, -59.1f};    // bays of the south front, from the west
 const float NX[13] = {-113.6f, -109.3f, -105.0f, -100.8f, -96.1f, -91.45f, -86.4f, -81.35f, -76.7f, -72.0f, -67.7f, -63.4f, -59.1f};    // and of the north front
-const Tint WHT{255, 255, 255}, SOOT{176, 160, 138}, SOOTD{134, 120, 102}, MUL{208, 205, 205}, SASH{58, 66, 66}, PANEL{150, 144, 147}, IRONB{120, 122, 128}, DOOR{138, 108, 91}, DK{34, 36, 40}, BRK{255, 255, 242}, LS{247, 234, 222}, LSD{229, 214, 198};      // LS, LSD: this stone photographs a little pinker than the campus default
+const Tint WHT{255, 255, 255}, SOOT{176, 160, 138}, SOOTD{134, 120, 102}, MUL{208, 205, 205}, SASH{58, 66, 66}, PANEL{150, 144, 147}, IRONB{120, 122, 128}, DOOR{204, 152, 106}, DK{34, 36, 40}, BRK{255, 255, 242}, LS{247, 234, 222}, LSD{229, 214, 198};      // LS, LSD: this stone photographs a little pinker than the campus default
 const Mat LIM = M_LIMESTONE, BRICK = M_BRICK_HALL;
 using Fn = std::function<void(MeshBuilder&)>;
 // a prototype of fixed size, origin where the caller likes it; glass still learns its opening from the hw, hh given to put()
@@ -66,10 +66,10 @@ void oneOverOne(MeshBuilder& m, float a, float h, int l, Tint t) {      // plain
 void jambs(MeshBuilder& m, float a, float h, float depth, Tint t, float y0 = .005f, float e = .05f) { m.tint = t; m.box({-a, y0, -h}, {-a + e, depth, h}, LIM, 8 | 16 | 32 | 1); m.box({a - e, y0, -h}, {a, depth, h}, LIM, 8 | 16 | 32 | 2); }
 void grille(MeshBuilder& m, float a, float h, int nx, int nz, float y) { m.tint = {50, 50, 52}; float r = .011f; for (int k = 0; k <= nx; k++) { float x = -a + 2 * a * k / nx; m.box({x - r, y - r, -h}, {x + r, y + r, h}, M_IRON, 8 | 16 | 32); } for (int k = 0; k <= nz; k++) { float z = -h + 2 * h * k / nz; m.box({-a, y - r * 1.3f, z - r}, {a, y + r, z + r}, M_IRON, 8 | 1 | 2); } m.tint = {}; }
 void vestibule(MeshBuilder& m, float a, float H, int l) {      // seen through the door glass: a dark lobby whose inner doors stand under a round fanlight with the lit hall behind it
-    const float D = 1.60f, y0 = .055f, W = a + .10f, r = .60f, zs = 2.87f; m.tint = {40, 30, 25};
+    const float D = 1.60f, y0 = .055f, W = a + .10f, r = .60f, zs = 2.87f; m.tint = {28, 21, 18};
     m.quad({-W, y0, 0}, {-W, D, 0}, {-W, D, H}, {-W, y0, H}, M_SIGN); m.quad({W, D, 0}, {W, y0, 0}, {W, y0, H}, {W, D, H}, M_SIGN); m.quad({-W, D, H}, {W, D, H}, {W, y0, H}, {-W, y0, H}, M_SIGN); m.quad({-W, y0, .01f}, {W, y0, .01f}, {W, D, .01f}, {-W, D, .01f}, M_SIGN); m.quad({-W, D, 0}, {W, D, 0}, {W, D, H}, {-W, D, H}, M_SIGN);
     const float y = D - .02f; auto q = [&](float x0, float z0, float x1, float z1, Tint t, float e = 0) { m.tint = t; m.quad({x0, y - e, z0}, {x1, y - e, z0}, {x1, y - e, z1}, {x0, y - e, z1}, M_SIGN); };
-    q(-r, .10f, r, .95f, {66, 38, 22}); q(-r, .95f, r, 1.75f, {146, 84, 33}); q(-r, 1.75f, r, zs, {184, 112, 40}); const int n = l ? 6 : 12; m.tint = {158, 88, 38}; for (int k = 0; k < n; k++) { float p = PI * k / n, t = PI * (k + 1) / n; m.tri({0, y, zs}, {r * std::cos(p), y, zs + r * std::sin(p)}, {r * std::cos(t), y, zs + r * std::sin(t)}, M_SIGN); }
+    q(-r, .10f, r, .95f, {40, 24, 16}); q(-r, .95f, r, 1.75f, {94, 57, 28}); q(-r, 1.75f, r, zs, {116, 73, 34}); const int n = l ? 6 : 12; m.tint = {102, 60, 32}; for (int k = 0; k < n; k++) { float p = PI * k / n, t = PI * (k + 1) / n; m.tri({0, y, zs}, {r * std::cos(p), y, zs + r * std::sin(p)}, {r * std::cos(t), y, zs + r * std::sin(t)}, M_SIGN); }
     const Tint bar{52, 32, 22}; q(-r, zs - .05f, r, zs + .05f, bar, .02f); q(-.055f, .1f, .055f, zs + r, bar, .02f); if (!l) { m.tint = bar; for (float g : {PI / 4, 3 * PI / 4}) { vec3 d{std::cos(g), 0, std::sin(g)}, t{-d.z * .018f, 0, d.x * .018f}, o{0, y - .01f, zs}; m.quad(o - t, o + d * r - t, o + d * r + t, o + t, M_SIGN); } }
     m.tint = {};
 }
