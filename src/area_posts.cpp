@@ -28,7 +28,7 @@ void build(World& w) {
     avenue(w);
     phone(w, -55.6f, 132.5f, 58, nullptr, .10f);                                                      // 508: strapped to a lamp of the Pupin plaza
     phone(w, 43.2f, -234.5f, 105, &GREY);                                                        // 1608: behind the hedge at the library's side
-    phone(w, 94.7f, -65.4f, 180, &BLACK);                                                        // 1216: at the end of Kent's area rail
+    phone(w, 91.7f, -67.25f, 180, &BLACK);                                                        // 1216: at the end of Kent's area rail
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
     put(w, "camera_tree", -53.9f, 98.9f, 40); put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
     // bicycle bollards
