@@ -2,14 +2,15 @@ in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; flat in int vMat; in vec4 vE; i
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform vec4 uGzR; uniform int uKind;
 #include "facade.glsl"
+vec2 twigSalt(vec3 p) { vec3 c = floor(p * 2.); return hash22(c.xy + c.z * 17.3) * 61.; }      // twigs behind one another get thresholds of their own, so their coverage adds up
 void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
-    if (uKind == 1 && vC.a < 1.) { if (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) > vC.a) discard; }
+    if (uKind == 1 && vC.a < 1.) { if (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.) + twigSalt(vP)) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
         float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); a *= 1. + lod * .22;
         if (mat >= 6) {                                     // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
-            if (t.a * vE.w <= ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.))) discard;
+            if (t.a * vE.w <= ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.) + twigSalt(vP))) discard;
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.9)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, 1); return;
         }
         if (a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
