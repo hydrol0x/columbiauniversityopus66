@@ -7,7 +7,7 @@ namespace {
 const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD = 58.17f;                 // centre, below ground, top of brick, top of cornice, roof deck
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
 const Mat K = M_BRICK_BUFF, T = M_SASH;                      // the brick is painted: a pale sheet takes the red from the tint
-const Tint RED{195, 117, 133}, BARE{194, 142, 158}, GREY{172, 142, 160}, MOSS{164, 172, 62}, MOSSD{92, 96, 50}, SOOT{112, 66, 68}, LINE{168, 90, 96}, SILL{124, 88, 82}, TRIM{164, 154, 143}, SASHC{190, 188, 183}, SLT{150, 162, 186}, CU{138, 186, 164}, BLK{34, 35, 37};
+const Tint RED{193, 122, 135}, BARE{194, 142, 158}, GREY{172, 142, 160}, MOSS{164, 172, 62}, MOSSD{92, 96, 50}, SOOT{112, 66, 68}, LINE{168, 90, 96}, SILL{124, 88, 82}, TRIM{164, 154, 143}, SASHC{181, 179, 175}, SLT{150, 162, 186}, CU{138, 186, 164}, BLK{34, 35, 37};
 struct Win { int face; float c, hw, z0, z1; char kind; int bl, br; };       // c along the wall in world coordinates; kind of sash; what is seen behind the left and right leaf
 enum { DARK, BLIND, HALF, LIT, NET };
 Face edge(vec2 a, vec2 b, float z = 0) { vec2 d = b - a; return {{a.x, a.y, z}, std::atan2(d.y, d.x), length(d)}; }
@@ -47,7 +47,7 @@ void sashProtos(World& w) {
 // ---- paint and weather, by place on the wall ----
 struct Skin { vec3 n; };
 Tint paint(vec3 p, vec3 n) {
-    float u = std::fabs(n.x) > .5f ? p.y : p.x, a = vn(u * .9f + 7, p.z * .8f), b = vn(u * 3.1f + 3, p.z * 2.6f), c = vn(u * .35f + 1, p.z * .30f + 5); Tint t = mixT(RED, {186, 107, 121}, a * .8f); t = mixT(t, {210, 130, 141}, c * .7f - .15f); bool north = n.y > .5f, wing = p.x < XA - .1f || p.x > XB + .1f;
+    float u = std::fabs(n.x) > .5f ? p.y : p.x, a = vn(u * .9f + 7, p.z * .8f), b = vn(u * 3.1f + 3, p.z * 2.6f), c = vn(u * .35f + 1, p.z * .30f + 5); Tint t = mixT(RED, {180, 109, 122}, a * .8f); t = mixT(t, {208, 136, 143}, c * .7f - .15f); bool north = n.y > .5f, wing = p.x < XA - .1f || p.x > XB + .1f;
     if (!wing) { float band = ss(49.75f, 50.0f, p.z) * (1 - ss(50.85f, 50.98f, p.z)); t = mixT(t, BARE, band * (.45f + .5f * b)); }                                   // the paint is gone below the string course
     if (north && !wing) { float e = ss(59.5f, 61.2f, p.x) * (1 - ss(48.4f, 49.2f, p.z)) * (p.y > YN + .3f ? 1.f : .25f); t = mixT(t, GREY, e * (.35f + .65f * a)); t = mixT(t, GREY, .55f * ss(.62f, .8f, a * .6f + b * .4f) * ss(52, 54, p.z)); }
     float m = 0, d = 0; if (p.x < XA + .5f) {        // the wet corner behind the west wing: a green-yellow stripe down the wing's edge, black-green in the angle
@@ -135,7 +135,7 @@ void build(World& w) {
         // string course of two moulded brick lines; it steps down round the tall windows
         auto line = [&](float x0, float x1, float z, float pr) { bx(w, f, x0, x1, -pr, .02f, z, z + .075f, K, LINE, 8); bx(w, f, x0, x1, -pr * .55f, .02f, z - .035f, z, K, SOOT, 8); }; auto belt = [&](float x0, float x1) { line(x0, x1, 50.93f, .045f); line(x0, x1, 51.065f, .075f); };
         if (k == 2 || k == 6 || k == 12 || k == 16) belt(0, f.len); if (k == 3 || k == 5 || k == 13 || k == 15) belt(-.07f, f.len + .07f);
-        if (k == 4 || k == 14) { belt(-.07f, 2.32f); belt(f.len - 2.41f, f.len + .07f); if (k == 14) line(2.37f, 4.97f, 50.56f, .07f); else line(2.37f, 4.97f, 50.56f, .07f); }
+        if (k == 4 || k == 14) { belt(-.07f, 2.32f); belt(f.len - 2.41f, f.len + .07f); line(2.37f, 4.97f, 50.56f, .07f); }
         if (k == 1 || k == 7 || k == 11 || k == 17) { float c = lx(f, k == 1 || k == 7 ? -39.80f : -27.20f); belt(0, c - 1.0f); belt(c + 1.08f, f.len); line(c - 1.05f, c + 1.1f, 50.56f, .07f); line(c - 1.0f, c + 1.0f, 54.16f, .05f); }
     }
     { Path P{o, true}; b.frame({0, 0, 0}); cornice(w, P, ZC, .40f, .34f, T, TRIM, 0); band(w, P, 46.42f, .10f, .05f, K, {160, 92, 96}); }
@@ -178,7 +178,7 @@ void build(World& w) {
 }
 void plants(World& w) {          // the beds that touch the house
     Rng g(1885); auto G = [&](float x, float y) { return w.groundZ(x, y); }; auto P = [&](const char* n, float x, float y, float s, Tint t = {}) { w.put(n, {x, y, G(x, y) - .02f}, g.f() * 6, 0, 0, t, s, g.f()); };
-    for (int k = 0; k < 34; k++) P(k % 3 == 0 ? "shrub_low" : k % 3 == 1 ? "shrub_strap" : "shrub_loose", g.range(59.1f, 60.0f), -17.6f - k * .145f, g.range(.13f, .26f), {222, 224, 170}); for (int k = 0; k < 14; k++) P(k % 3 == 0 ? "shrub_low" : k % 3 == 1 ? "shrub_strap" : "shrub_twig0", k & 1 ? g.range(61.9f, 66.9f) : g.range(49.3f, 54.0f), YN + g.range(.5f, .95f), g.range(.3f, .5f));
+    for (int k = 0; k < 44; k++) P(k % 9 == 4 ? "shrub_loose" : "shrub_strap", g.range(59.1f, 60.1f), -17.5f - k * .115f, k % 9 == 4 ? g.range(.16f, .24f) : g.range(.32f, .50f), k & 1 ? Tint{150, 176, 96} : Tint{176, 186, 110}); for (int k = 0; k < 14; k++) P(k % 3 == 0 ? "shrub_low" : k % 3 == 1 ? "shrub_strap" : "shrub_twig0", k & 1 ? g.range(61.9f, 66.9f) : g.range(49.3f, 54.0f), YN + g.range(.5f, .95f), g.range(.3f, .5f));
     for (int k = 0; k < 9; k++) P(k % 3 == 1 ? "shrub_dome" : "shrub_loose", g.range(70.4f, 71.1f), -29.4f - k * .9f, g.range(.65f, .95f), {172, 186, 140}); for (int k = 0; k < 9; k++) P(k % 3 ? "shrub_dome" : "shrub_loose", 70.6f + .7f * (k % 2) + g.range(-.1f, .1f), -37.6f - k * .62f, g.range(1.25f, 1.7f), {168, 176, 124}); for (int k = 0; k < 8; k++) P(k & 1 ? "shrub_low" : "shrub_loose", g.range(45.7f, 46.3f), YB - .4f - k * 1.0f, g.range(.35f, .5f), {190, 205, 160});
     for (int k = 0; k < 6; k++) P(k & 1 ? "shrub_low" : "shrub_dome", g.range(62.2f, 66.8f), YS - g.range(.4f, .7f), g.range(.35f, .5f), {190, 200, 170});
 }
