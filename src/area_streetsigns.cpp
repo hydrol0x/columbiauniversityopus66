@@ -25,9 +25,9 @@ void blade(MeshBuilder& b, const Name& n, int l, bool caps) {
     b.tint = {};
 }
 // ---- rules for drivers
-void speed(MeshBuilder& b, int l) {                                      // 76 x 104 cm: SPEED LIMIT, the number, a rule, a line of small print
-    plate(b, -.38f, .38f, -.52f, .52f, -.004f, .004f, M_SIGN, SHEET, l ? 0 : .035f); if (l < 2) border(b, -.38f, -.52f, .38f, .52f, .018f, .012f, -.0055f, INKD); const float y = -.0060f;
-    type(b, {{0, y, .335f}}, "SPEED", T(T_ROAD, .100f, INKD, .95f, l, 0, .05f)); type(b, {{0, y, .190f}}, "LIMIT", T(T_ROAD, .100f, INKD, .95f, l, 0, .05f)); { Type t = T(T_ROAD, .300f, INKD, 1.16f, l ? 1 : 0, 0, .03f); type(b, {{0, y, -.180f}}, "25", t); } rect(b, -.35f, -.262f, .35f, -.250f, y, INKD); type(b, {{0, y, -.410f}}, "PHOTO ENFORCED", T(T_ROAD, .066f, INKD, .80f, l, 0, .04f)); b.tint = {};
+void speed(MeshBuilder& b, int l) {                                      // the 36 by 48 inch plate over a panel of 12 inches: 91 x 152 cm in all, as wide to high as at 16 and 2188 s; what the panel says cannot be read there
+    plate(b, -.457f, .457f, -.452f, .762f, -.004f, .004f, M_SIGN, SHEET, l ? 0 : .045f); plate(b, -.457f, .457f, -.762f, -.462f, -.004f, .004f, M_SIGN, SHEET, l ? 0 : .030f); if (l < 2) { border(b, -.457f, -.452f, .457f, .762f, .020f, .015f, -.0055f, INKD); border(b, -.457f, -.762f, .457f, -.462f, .018f, .010f, -.0055f, INKD); } const float y = -.0060f;
+    type(b, {{0, y, .505f}}, "SPEED", T(T_ROAD, .150f, INKD, .92f, l, 0, .05f)); type(b, {{0, y, .285f}}, "LIMIT", T(T_ROAD, .150f, INKD, .92f, l, 0, .05f)); { Type t = T(T_ROAD, .375f, INKD, 1.10f, l ? 1 : 0, 0, .03f); type(b, {{0, y, -.250f}}, "25", t); } if (l < 2) type(b, {{0, y, -.645f}}, "a line of print", T(T_ROAD, .070f, INKD, .90f, 2, 0, .04f)); b.tint = {104, 108, 114}; b.quad({.45f, .0046f, -.755f}, {-.45f, .0046f, -.755f}, {-.45f, .0046f, .755f}, {.45f, .0046f, .755f}, M_SIGN); b.tint = {};      // bare aluminium behind
 }
 void rules(MeshBuilder& b, int l) {                                      // the two plates of a parking post, in the frame of the model parking_sign
     const float y = -.0190f, x0 = -.152f, x1 = .152f; for (int k = 0; k < 2; k++) { float z = k ? 1.90f : 2.42f; Tint c = k ? PGREEN : RED; plate(b, x0, x1, z, z + .457f, -.018f, -.0135f, M_SIGN, SHEET, l ? 0 : .02f); if (l > 1) { rect(b, -.12f, z + .13f, .12f, z + .40f, y, Tint{uint8_t(k ? 150 : 214), uint8_t(k ? 190 : 150), uint8_t(k ? 172 : 152)}); continue; }

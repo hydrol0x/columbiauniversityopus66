@@ -51,7 +51,7 @@ static void corners(World& w) {
     }
     // the crossing between the gates of Barnard and Earl Hall
     { float e = -124.45f, wx = -157.0f; put("nyc_signal", e, 2.9f, TOW); put("bladecaps_broadway", e, 3.47f, PI / 2, {}, 4.46f); put("bladecaps_117", e - .52f, 2.9f, 0, {}, 4.16f); put("street_pole", -142.55f, .49f, 0, {}, 0, 1.2f); put("sig_red", -142.55f, .49f, TON, {}, -2.2f); put("sig_ped", -142.55f, .49f, TOW, {}, -.85f); put("newsbox", wx - .75f, -2.6f, TOW, {240, 180, 40}); lamp(CORNER_LAMP, wx, -1.2f, TOE); put("sig_red", wx, -1.2f, TON); put("sig_ped", wx, -1.2f, TOE); names(nullptr, wx, -1.2f, 0, -1, 4.3f); put("trash_nyc", -124.15f, -1.7f, TOW); put("trash_nyc", wx - .1f, 5.0f, TOE); }
-    put("sign_speed", kerbE(-88) + .93f, -88.11f, TOS, {}, 8.85f); put("sign_standing", kerbE(-88) + .77f, -88.f, PI, {}, 3.62f);      // under the arm (16, 2188) and below the blades (2202)
+    put("sign_speed", kerbE(-88) + .93f, -88.11f, TOS, {}, 7.80f); put("sign_standing", kerbE(-88) + .77f, -88.f, PI, {}, 3.62f);      // under the arm (16, 2188) and below the blades (2202)
 }
 static void pavement(World& w) {
     // lamp-posts beside Dodge and Lewisohn carry a second, warm lamp over the pavement (2220, 2244)
