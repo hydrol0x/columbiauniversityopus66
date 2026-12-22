@@ -76,3 +76,5 @@ gate114_steps        47.6 -263.2 90 10 0
 alley_pavilion       102.5 -141.8 0 8 0
 court_terrace        85.0 -150.2 270 14 0
 cross_walk_east      70 -191.1 0 9 0
+fayerweather_door    96.5 50.5 0 5 0 3.6
+fayerweather_front   99.3 62.5 -90 12 0 14.7

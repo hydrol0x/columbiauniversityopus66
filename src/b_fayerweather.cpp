@@ -69,7 +69,7 @@ void light(World& w, const Side& s, int st, float x, float y, float z0, float hw
     float sd = r.f(); int sh = 0, ac = r.f() < .40f ? 1 : 0; bool tan = false; if (st == 0) ac = 0; for (auto& q : s.w) if (q.st == st && std::fabs(q.x - x) < .4f) { sd = q.seed; sh = q.shade; ac = q.ac; tan = q.tan; }
     vec3 p = fp(s.f, x, y + .20f, ZF + z0 + h / 2); bool dh = !strcmp(nm, "win_dh"); w.put(nm, p, s.f.yaw, hw, h / 2, !strcmp(nm, "fw_cross") ? PALE : SA, 1, sd);
     if (dh && sh) { w.put(std::string("h96_shade") + char('0' + sh), p, s.f.yaw, hw, h / 2, tan ? TANB : BLIND); }
-    if (ac & 1) w.put("ac_window", fp(s.f, x + .10f * (r.f() - .5f), y + (dh ? .20f : .16f), ZF + z0 + h - (dh ? .44f : .60f)), s.f.yaw); if (ac & 2) w.put("ac_window", fp(s.f, x + .38f, y + .16f, ZF + z0 + .10f), s.f.yaw); if (ac & 4) { w.put("ac_window", fp(s.f, x - .42f, y + .16f, ZF + z0 + h - .62f), s.f.yaw); w.put("ac_window", fp(s.f, x + .42f, y + .16f, ZF + z0 + .20f), s.f.yaw); }
+    if (ac & 1) w.put("ac_window", fp(s.f, x + .10f * (r.f() - .5f), y + (dh ? .20f : .16f), ZF + z0 + h - (dh ? .50f : .60f)), s.f.yaw); if (ac & 2) w.put("ac_window", fp(s.f, x + .38f, y + .16f, ZF + z0 + .10f), s.f.yaw); if (ac & 4) { w.put("ac_window", fp(s.f, x - .42f, y + .16f, ZF + z0 + h - .62f), s.f.yaw); w.put("ac_window", fp(s.f, x + .42f, y + .16f, ZF + z0 + .20f), s.f.yaw); }
 }
 // a stretch of brick wall with ordinary windows in all four storeys. mid: the three bays in the middle of a long front
 void bays(World& w, const Side& s, float x0, float x1, float y, const std::vector<float>& ax, bool court, bool mid, Rng& r) {
@@ -108,7 +108,7 @@ void doorBay(World& w, const Side& s, float x, float x0, float x1, float y, Rng&
     // doors: broad lit transom over two glazed leaves of dark red-brown wood
     const float dy = .40f, zt = 2.52f; const Tint WD{92, 58, 46}; b.tint = WD; b.box({-hw, dy - .06f, foot}, {-hw + .13f, dy + .06f, dt}, M_WOOD, 8 | 16 | 32); b.box({hw - .13f, dy - .06f, foot}, {hw, dy + .06f, dt}, M_WOOD, 8 | 16 | 32); b.box({-hw, dy - .06f, dt - .16f}, {hw, dy + .06f, dt}, M_WOOD, 8 | 32); b.box({-hw, dy - .09f, zt}, {hw, dy + .06f, zt + .20f}, M_WOOD, 8);
     for (int e = -1; e <= 1; e += 2) { float a = e < 0 ? -hw + .13f : .008f, c = e < 0 ? -.008f : hw - .13f; b.tint = WD; auto rail = [&](float u0, float u1, float g0, float g1) { b.box({u0, dy - .02f, g0}, {u1, dy + .03f, g1}, M_WOOD, 8); }; rail(a, a + .13f, foot + .02f, zt); rail(c - .13f, c, foot + .02f, zt); rail(a + .13f, c - .13f, zt - .15f, zt); rail(a + .13f, c - .13f, .02f, .20f); rail(a + .13f, c - .13f, foot + .02f, foot + .28f); b.tint = {78, 48, 40}; b.box({a + .13f, dy + .01f, foot + .28f}, {c - .13f, dy + .03f, .02f}, M_WOOD, 8); b.tint = {104, 84, 58}; b.box({e < 0 ? c - .10f : a + .05f, dy - .09f, -.05f}, {e < 0 ? c - .05f : a + .10f, dy - .06f, .45f}, M_BRONZE); b.tint = {}; w.put("fw_doorglass", fp(s.f, x + (a + c) / 2, y + dy, ZF + 1.285f), s.f.yaw, (c - a) / 2 - .13f, 1.085f, {}, 1, .5349f); }
-    w.put("fw_doorglass", fp(s.f, x, y + dy, ZF + 2.995f), s.f.yaw, hw - .13f, .275f, {}, 1, .5349f); b.tint = {178, 150, 96}; b.box({-hw + .13f, dy + .05f, 2.72f}, {hw - .13f, dy + .07f, 3.06f}, M_PAINT, 8); b.tint = {214, 212, 204}; b.box({-.52f, dy - .024f, .42f}, {-.32f, dy - .02f, .68f}, M_PAINT, 8);
+    w.put("fw_doorglass", fp(s.f, x, y + dy, ZF + 2.995f), s.f.yaw, hw - .13f, .275f, {}, 1, .5349f); b.tint = {214, 212, 204}; b.box({-.52f, dy - .024f, .42f}, {-.32f, dy - .02f, .68f}, M_PAINT, 8);
     b.tint = STB; vec3 g = fp(s.f, x, y - .6f, 0); float gz = w.groundZ(g.x, g.y) - ZF; b.box({-1.5f, -.52f, -1.6f}, {1.5f, .50f, std::max(foot, gz + .015f)}, L, 16); off(w); ::light(w, fp(s.f, x, y + .15f, ZF + 2.4f), WARM, 260, 4);
 }
 // bay on the avenue in front of a stair: the windows lie between the floors, with panels of stone over them
@@ -160,7 +160,7 @@ void top(World& w) {
 }
 
 void build(World& w) {
-    hero(w, 1084459)->hero = true; protos(w); if (w.proto("fw_doorglass") < 0) { Proto p; p.name = "fw_doorglass"; p.nlod = 1; p.shadow = false; p.radius = 1; MeshBuilder b; b.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); for (auto& v : b.v) { v.u = v.p.x; v.v = v.p.z; v.p.x = v.p.z = 0; v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = 255; v.ex[3] = 0; } p.lod[0].v = b.v; p.lod[0].i = b.i; w.addProto(std::move(p)); }
+    hero(w, 1084459)->hero = true; protos(w); if (w.proto("fw_doorglass") < 0) { Proto p; p.name = "fw_doorglass"; p.nlod = 1; p.shadow = false; p.radius = 1; MeshBuilder b; b.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); for (auto& v : b.v) { v.u = v.p.x; v.v = v.p.z; v.p.x = v.p.z = 0; v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = 255; v.ex[3] = 102 /* the lit, panelled lobby of facade.glsl */; } p.lod[0].v = b.v; p.lod[0].i = b.i; w.addProto(std::move(p)); }
     { Spec k; if (w.proto("h96_eye") < 0 || w.proto("h96_shade1") < 0) kit(w, k); }
     Side W = sideW(), E = sideE(), S = sideS(), N = sideN(); const float sky = .6425f, dark = .5349f, room = .3462f;
     // Rooms as the film shows them (798, 800, 850, 852, 872 s on the court, 960 and 1150 s at the south end). A blind stands here only where two frames from different places show the same edge,
