@@ -132,20 +132,20 @@ def grain(name, relief, even, size=N, con=.24):
 def hexpaver():
     """pressed asphalt blocks after decades of feet and service cars: faces rubbed down to their pale chips, laid tight; how dark and wide a joint looks is set by the shader"""
     T = HX_T; mm = T * 1000 / N; P = [((k + .5) * T / 8, ((q + .25 + .5 * (k & 1)) * HX_A) % T, 0.) for k in range(8) for q in range(7)]; w = int(HX_A * 1000 / mm * 1.2) + 6
-    a, b = grain("acg_asphalt_010", 1.5, 40, 1500, .30), grain("acg_asphalt_015", 1.8, 40, 1100, .26); f1, f2 = Faces(a, np.ones(a.h.shape, bool), w, w, 3), Faces(b, np.ones(b.h.shape, bool), min(w, 540), min(w, 540), 4)
+    a, b = grain("acg_asphalt_010", 1.5, 40, 1500, .20), grain("acg_asphalt_015", 1.8, 40, 1100, .18); f1, f2 = Faces(a, np.ones(a.h.shape, bool), w, w, 3), Faces(b, np.ones(b.h.shape, bool), min(w, 540), min(w, 540), 4)
     class Two:
         r = np.random.default_rng(8)
-        def cut(s): c, h, r = (f1 if s.r.random() < .7 else f2).cut(); c = c / c.reshape(-1, 3).mean(0); c = c * (1 + .8 * np.clip(lum(c) - 1.30, 0, .8))[..., None]; c = c / c.reshape(-1, 3).mean(0) * .36; return c, h * .55, r * .4 + .66
+        def cut(s): c, h, r = (f1 if s.r.random() < .7 else f2).cut(); c = c / c.reshape(-1, 3).mean(0); c = c * (1 + .5 * np.clip(lum(c) - 1.20, 0, .8))[..., None]; c = c / c.reshape(-1, 3).mean(0) * .36; return c, h * .55, r * .4 + .66
     R = HX_A * 500 - 2.6
     def sdf(u, v): x, y = np.abs(u), np.abs(v); return np.maximum(np.maximum(y, x * .8660254 + y * .5) - R, np.hypot(x, y) - R * 1.1547 + 3.)      # corners rubbed off by 3 mm
-    def base(rg): t = math.exp(rg.normal(0, .032)); return np.array([t, t, t], F) * (1 + rg.normal(0, .008, 3))
+    def base(rg): t = math.exp(rg.normal(0, .020)); return np.array([t, t, t], F) * (1 + rg.normal(0, .004, 3))
     m, D = lay(P, T, sdf, int(HX_A * 1000 / mm * .6) + 14, Two(), .03, sand(33, (.285, .268, .245), mm), base, 10, 3.2, 3.2, (wnoise(26, 43, 4, .65), wnoise(170, 44, 3, .7)), .45, .5, 4.6, rot=.5, slip=1.)
     b = wnoise(8, 52, 5, .6); m.c = m.c * (1 + .02 * b)[..., None]; save(8, "hexpaver", m, T, 10., nk=.8, cav=.13, q=90, rough=.70)
 AS_T = 2.6
 def asphalt():
     """worn wearing course: fine stone rubbed grey in dark binder, the same everywhere; what a street adds (seams, patches, tar, oil) is drawn by the shader so that it never repeats"""
-    a, b, c = grain("acg_asphalt_010", 1.6, 34, con=.25), grain("acg_asphalt_025_a", 1.4, 34, con=.24), tile(grain("acg_asphalt_015", 1.8, 30, 1024, .24), N)
-    m = weave([a, b, a, c, b], 5, 12, 1.1, .9); st = np.clip(lum(c.roll(300, 811).c) / .36 - 1.42, 0, 1.) + np.clip(lum(a.roll(911, 170).c) / .36 - 1.75, 0, .8); m.c = m.c * (1 + .28 * st)[..., None]; x = wnoise(9, 61, 5, .6); m.c = m.c * (1 + .022 * x)[..., None]; save(9, "asphalt", m, AS_T, 5., nk=.75, cav=.20, q=88, nq=88, rough=.80)
+    a, b, c = grain("acg_asphalt_010", 1.6, 34, con=.15), grain("acg_asphalt_025_a", 1.4, 34, con=.15), tile(grain("acg_asphalt_015", 1.8, 30, 1024, .15), N)
+    m = weave([a, b, a, c, b], 5, 12, 1.1, .9); st = np.clip(lum(c.roll(300, 811).c) / .36 - 1.42, 0, 1.) + np.clip(lum(a.roll(911, 170).c) / .36 - 1.75, 0, .8); m.c = m.c * (1 + .20 * st)[..., None]; x = wnoise(9, 61, 5, .6); m.c = m.c * (1 + .022 * x)[..., None]; save(9, "asphalt", m, AS_T, 5., nk=.75, cav=.20, q=88, nq=88, rough=.80)
 SW_T = 1.8
 def sidewalk():
     """city sidewalk: grey-olive concrete worn down to its sand and to a scatter of dark and tan stones 4 to 12 mm across (compare the pavements of Broadway at 110th Street in the C. J. Vergara photographs); joints, gum and patches are drawn by the shader"""
