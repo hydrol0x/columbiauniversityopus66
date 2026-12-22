@@ -46,7 +46,9 @@ def z_vam(x, y):    # paved middle of the court and its beds, a kerb higher than
     z = lerp(y, [-226.2, -222.5, -191, -157.5, -152.4], [39.42, 39.59, 39.64, 39.65, 39.46]); d = min(x - 79.1, 92.85 - x, math.hypot(x - 85.95, y + 191.02) - 9.0)      # the beds slope down to their kerbs
     return min(z, z_south(x, y) + lerp(d, [0, 1.3], [.06, .24]))
 def z_jj(x, y):     return lerp(x, [73, 78], [39.45, 39.40])          # the lower walk before John Jay Hall
-def z_jjlawn(x, y): return 39.63
+def z_jjlawn(x, y):
+    d = min(x - 58.5, 72.9 - x, y + 225.2, -215.3 - y); return 39.63 if d < 0 else z_jj(x, y) + lerp(d, [0, .46, 1.6], [.03, .03, .18])      # the lawn rises from its low kerb
+def z_jjbed(x, y):  return lerp(x, [52.6, 53.2, 53.8, 54.4, 55.3, 55.62], [40.38, 40.22, 40.1, 39.92, 39.65, 39.5])      # bed that slopes down beside the forecourt steps
 def z_gate114(x, y):return 38.0           # pavement level at the foot of the 114th Street gate
 def z_butler(x, y): return 41.18                       # terrace in front of Butler Library
 def z_ramp(x, y):   return lerp(abs(x - XC), [24.2, 42.6], [41.18, 40.36 if x > 0 else 40.2])       # brick ramps from the side paths up to that terrace
@@ -304,7 +306,7 @@ add("ivy", "south", R(55.0, -211.4, 74.9, -207.9))
 add("ivy", "south", R(99, -174, 103.8, -158)); add("ivy", "south", R(99, -225, 103.8, -208.6))
 for x in (45.1, 49.2):                                          # pale borders of the walk, and the strips across it
     add(PB, "south", R(x - .2, -254.6, x + .2, -138.6))
-add("brick", "south", R(48.9, -192.6, 49.5, -189.6)); add("brick", "south", R(48.9, -160.1, 50.7, -158.9)); add("brick", "south", R(48.9, -227.9, 55.4, -224.6)); add("brick", "south", R(44.8, -227.9, 45.4, -223.3))
+add("brick", "south", R(48.9, -192.6, 49.5, -189.6)); add("brick", "south", R(48.9, -160.1, 50.7, -158.9)); add("brick", "south", R(48.9, -227.9, 55.4, -224.6)); add("brick", "south", R(41.2, -229.4, 45.4, -223.3)); add(PB, "south", R(46.35, -226.0, 47.85, -224.8))
 add(PB, "south", R(44.9, -143.4, 75.6, -143.05)); add(PB, "south", R(44.9, -139.35, 54.6, -139.0)); add(PB, "south", R(49.0, -189.65, 75.6, -189.3)); add(PB, "south", R(49.0, -192.95, 75.6, -192.6))
 for y0, y1 in ((-189.3, -145.6), (-262, -192.95)): add(PB, "south", R(75.35, max(y0, -207.9), 75.65, y1))
 add("concrete", "south", R(46.4, -250.6, 47.8, -249.5))         # slab set in the brick (second 1616)
@@ -319,7 +321,7 @@ add("granite", "south", MEM.buffer(4.06, 48))
 add("brick", "gate114", R(41.4, -262, 55.0, -259.55)); add("brick", "south", R(43.5, -260.75, 44.9, -259.3)); add("brick", "south", R(48.7, -260.75, 50.1, -259.3))     # the two gate piers stand on the upper level
 # before John Jay Hall
 JJL = Polygon([(58.5, -215.3), (72.9, -215.3), (72.9, -225.2), (58.5, -225.2)])
-add("brick", "jj", R(55.0, -262, 75.7, -211.4)); add(PB, "jjlawn", JJL); add("lawn", "jjlawn", JJL.buffer(-.36, join_style=2)); add("ivy", "jjlawn", R(55.4, -262, 73.9, -229.75)); add(PB, "jjlawn", R(55.4, -229.75, 74.2, -229.45)); add(PB, "jjlawn", R(73.9, -236, 74.2, -229.45))
+add("brick", "jj", R(55.0, -262, 75.7, -211.4)); add("brick", "jj", R(54.5, -221.0, 55.1, -211.6)); add("mulch", "jjbed", R(52.6, -224.2, 55.62, -221.0)); add(PB, "jjlawn", JJL); add("lawn", "jjlawn", JJL.buffer(-.45, join_style=2)); add("lawn", "jjlawn", JJL.buffer(-1.6, join_style=2)); add("ivy", "jjlawn", R(55.4, -262, 73.9, -229.75)); add(PB, "jjlawn", R(55.4, -229.75, 74.2, -229.45)); add(PB, "jjlawn", R(73.9, -236, 74.2, -229.45))
 # Revson plaza over Amsterdam Avenue
 # (Revson Plaza and the East Campus terrace are paved, planted and furnished in src/area_revson.cpp)
 
@@ -403,7 +405,7 @@ def pt(kind, x, y, h=0, zone=None, both=False, **k):
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
 pt("alma_mater", XC, -53.4); pt("sundial", -.65, -120.7); pt("lion", -48.6, 61.4, 90)
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.4, -145.4, 0)
-pt("tempietto", 85.95, -191.02); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True); pt("flagpole", 53.4, -146.0)
+pt("tempietto", 85.95, -191.02); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 42.6, -46.6, both=True)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.1, -39.9, 90);
 pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90); pt("letrobe", -49.8, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
