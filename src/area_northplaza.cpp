@@ -134,7 +134,7 @@ void furniture(World& w) {
     // round tables with four seats: where the film shows them (510 to 540), the rest as on the aerial
     for (auto& q : std::vector<vec3>{{-41.2f, 142.2f, 35}, {-41.1f, 152.75f, 50}, {-41.05f, 165.8f, 15}, {-59.1f, 153.1f, 20}, {-59.1f, 164.6f, 60}, {-66.7f, 153.3f, 40}, {-67.0f, 164.4f, 5}, {-84.7f, 153.5f, 30}, {-84.7f, 164.2f, 70}, {-31.7f, 144.2f, 10}, {-31.7f, 141.2f, 40}}) place(w, "uc_table", q.x, q.y, q.z);
     for (auto& q : std::vector<vec3>{{-33.2f, 164.0f, 0}, {-33.35f, 168.1f, 0}, {-33.4f, 172.2f, 0}, {-33.6f, 176.6f, 0}, {-35.2f, 180.8f, 0}}) place(w, "uc_tablelong", q.x, q.y, q.z);
-    for (vec3 q : {vec3{-41.85f, 160.2f, 0}, vec3{-41.85f, 161.1f, 0}, vec3{-52.35f, 125.45f, 0}, vec3{-51.5f, 125.55f, 0}, vec3{-50.65f, 125.65f, 0}, vec3{-52.7f, 110.3f, 0}, vec3{-52.7f, 111.15f, 0}, vec3{-48.75f, 119.75f, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
+    for (vec3 q : {vec3{-41.85f, 160.2f, 0}, vec3{-41.85f, 161.1f, 0}, vec3{-52.35f, 125.45f, 0}, vec3{-51.5f, 125.55f, 0}, vec3{-50.65f, 125.65f, 0}, vec3{-52.7f, 110.3f, 0}, vec3{-52.7f, 111.15f, 0}, vec3{-48.75f, 119.75f, 0}, vec3{.25f, 153.8f, 0}, vec3{1.05f, 153.8f, 0}, vec3{1.85f, 153.8f, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
     for (float y : {119.9f, 121.35f, 122.8f, 124.2f}) w.put("uc_bikepost", {-52.55f, y, rampZ(y)}, PI / 2);
     if (w.proto("map_stand") < 0) place(w, "uc_mapstand", -43.55f, 151.95f, 0, .0f);
     // single lamps of the inner plaza: a thin square head flat on the post (the two with twin heads by the ramp are in area_uppercampus.cpp)
