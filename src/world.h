@@ -96,6 +96,7 @@ vec3 instN(const Inst& i, const Vtx& v);
 
 void loadModels(World& w);                   // Blender-built parts from assets/models
 bool loadWorld(World& w);                    // cooked data
+void jointStyle(World& w);                   // which walls have open joints
 void buildGround(World& w);                  // surfaces, curbs, stairs, walls, hedges
 void buildKit(World& w);                     // window / ornament / prop prototypes
 void buildCity(World& w);                    // surrounding blocks and skyline

@@ -159,7 +159,7 @@ void buildGround(World& w) {
             m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
             int sL = 0, sN = 0; if (m == M_JURA) {      // bands in the brickwork and the landing before Low: stones end to end along the band
-                float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx > -21 && cx < 20 && cy > -56.9f && cy < -54.3f) { sL = 255; sN = 40; }
+                float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx > -21 && cx < 20 && cy > -57.4f && cy < -54.2f) { sL = 255; sN = 40; }
                 else { vec3 e; for (int k = 0; k < 3; k++) { vec3 g = q[(k + 1) % 3] - q[k]; if (dot(g, g) > dot(e, e)) e = g; } float l = length(e), h = length(cross(t.b - t.a, t.c - t.a)) / l; bool ns = std::fabs(e.y) > std::fabs(e.x); if (h < 1.3f && l > 2.2f * h && std::min(std::fabs(e.x), std::fabs(e.y)) < .2f * l) { sL = 160; sN = 60 + ns; } } }
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000) + uint64_t(sN) * 7919; auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); b.v[id[k]].ex[3] = uint8_t(sL); if (sL) b.v[id[k]].ex[1] = uint8_t(sN); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
@@ -187,4 +187,10 @@ void buildGround(World& w) {
     // Riverside / Morningside Park perimeter walls: rough schist with a granite coping
     auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { bool owned(int); if (std::fabs(P[k][0][0].f() + 117.3f) < .1f && std::fabs(P[k][0][1].f() - 63.4f) < .1f && owned(1084468)) continue; auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
     b.tint = {};
+}
+// Dressed pale stone is laid with joints so fine that the footage does not show them beyond a few paces (dormitories, Kent, Butler, John Jay). Only the walls
+// listed here have open dark ones. The lowest bit of the course phase tells the shader which (it moves the course by 4 mm at most).
+void jointStyle(World& w) {
+    static const struct { float x0, x1, y0, y1, z1; } open[] = {{-121, -112, -92, -15, 53} /* Dodge and Miller Theatre to Broadway */, {4, 62, 150, 215, 62} /* Schapiro */};
+    for (auto& v : w.st.v) if ((v.mat == M_LIMESTONE || v.mat == M_TERRACOTTA || v.mat == M_MARBLE) && v.ex[3] > 5) { bool o = false; for (auto& b : open) o |= v.p.x > b.x0 && v.p.x < b.x1 && v.p.y > b.y0 && v.p.y < b.y1 && v.p.z < b.z1; v.ex[1] = uint8_t((v.ex[1] & 254) | int(o)); }
 }
