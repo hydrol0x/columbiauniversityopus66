@@ -202,11 +202,21 @@ class Grid:
         for ax in range(3):
             du, dv = np.eye(3, dtype=int)[(ax + 1) % 3], np.eye(3, dtype=int)[(ax + 2) % 3]; a = [slice(1, -1)] * 3; b = a[:]; a[ax] = slice(0, -1); b[ax] = slice(1, None); off = np.ones(3, int); off[ax] = 0; e = np.argwhere(I[tuple(a)] != I[tuple(b)]) + off; ins = I[tuple(e.T)]; q = np.stack([idx[tuple((e - du - dv).T)], idx[tuple((e - dv).T)], idx[tuple(e.T)], idx[tuple((e - du).T)]], 1); q[~ins] = q[~ins][:, ::-1]; Q.append(q)
         return P, np.concatenate(Q)
-    def mesh(s, name, m, tris, weight=None):
-        """object (or list of objects when tris is a list) decimated to the triangle counts given; weight(P) 0..1 keeps more triangles where high"""
+    def shell(s, st=1):
+        """surface nets without loose crumbs and without the walls of cavities inside, which would eat the triangles of the decimation"""
+        P, Q = s.nets(st); l = np.arange(len(P)); e = np.concatenate([Q[:, :2], Q[:, 1:3], Q[:, 2:4], Q[:, [3, 0]]])
+        while True:
+            m = np.minimum(l[e[:, 0]], l[e[:, 1]]); n = l.copy(); np.minimum.at(n, l[e[:, 0]], m); np.minimum.at(n, l[e[:, 1]], m); n = n[n]; n = n[n]
+            if (n == l).all(): break
+            l = n
+        q = l[Q[:, 0]]; u, c = np.unique(q, return_counts=True); keep = u[c > max(60 // st ** 2, .02 * c.max())]; a = np.isin(q, keep)
+        if st == 1 and len(u) > len(keep): print("INFO", len(u) - len(keep), "loose or hidden shells dropped,", int((~a).sum()) * 2, "of", len(Q) * 2, "triangles")
+        Q = Q[a]; v = np.unique(Q); i = np.full(len(P), -1); i[v] = np.arange(len(v)); return P[v], i[Q]
+    def mesh(s, name, m, tris, weight=None, part=None):
+        """object (or list of objects when tris is a list) decimated to the triangle counts given; weight(P) 0..1 keeps more triangles where high; part(P) in metres: only the faces where it is above 0 (two parts that overlap by a hand share a rough and a smooth half between them, each with its own count)"""
         out = []; full = None
         for t in (tris if isinstance(tris, (list, tuple)) else [tris]):
-            st = 1 if full is None else int(np.clip(math.sqrt(full / (t * 9)), 1, 5)); P, Q = s.nets(st); full = full or len(Q) * 2; n = len(Q) * 2; a = P[Q[:, 2]] - P[Q[:, 0]]; b = P[Q[:, 3]] - P[Q[:, 1]]; area = float(np.linalg.norm(np.cross(a, b), axis=1).sum() / 2); o = mesh_obj(name, P, Q, m, angle=180); o.modifiers.new("t", "TRIANGULATE")
+            st = 1 if full is None else int(np.clip(math.sqrt(full / (t * 9)), 1, 5)); P, Q = s.shell(st); Q = Q if part is None else Q[part(P[Q].mean(1)) > 0]; v = np.unique(Q); i = np.full(len(P), -1); i[v] = np.arange(len(v)); P, Q = P[v], i[Q]; full = full or len(Q) * 2; n = len(Q) * 2; a = P[Q[:, 2]] - P[Q[:, 0]]; b = P[Q[:, 3]] - P[Q[:, 1]]; area = float(np.linalg.norm(np.cross(a, b), axis=1).sum() / 2); o = mesh_obj(name, P, Q, m, angle=180); o.modifiers.new("t", "TRIANGULATE")
             if t < n:
                 d = o.modifiers.new("d", "DECIMATE"); d.ratio = t / n; d.use_collapse_triangulate = True
                 if weight is not None:

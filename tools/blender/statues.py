@@ -102,21 +102,30 @@ def gentleman(who):
     return S
 def cuff(P, c, R, h, r0, r1): x, y, z = loc(P, c, R); r = np.sqrt(x * x + y * y); return np.maximum(r - (r1 + (r0 - r1) * (z / h + 1) / 2 * .5), np.abs(z) - h)
 def scrollroll(m, c, lod): b = Build(); b.mat(m); d = unit(V(.55, -.75, .10)); b.tube([c - d * .19, c + d * .19], .032, (12, 8, 5)[lod]); return b.obj("roll", 40)
+PIER = [(.165, -.3), (.165, .185), (.155, .200), (.085, .222), (.045, .262), (.020, .305), (.012, .318), (.0, .330), (.0, 1.178), (.016, 1.184), (.018, 1.196), (.002, 1.206), (.006, 1.285), (.020, 1.305), (.125, 1.318), (.140, 1.326), (.140, 1.378), (.120, 1.388), (.060, 1.410), (.020, 1.445), (-.005, 1.485), (-.010, 1.500)]      # half die .44: margin, height
+def pier(S, g, name):
+    """the twin pedestals of Hamilton and Jefferson (4K film, seconds 1374, 1904, 1914): a straight die 1.50 m to the bronze, broad foot, frieze under a spreading cap, the same frame on every side, a lozenge in those left and right"""
+    S.poly(block(PIER, .44, .44, g, ("\u00b7%s\u00b7" % name, .755, .70, .088, -.438)))
+    def panel(l):
+        b = Build(); b.mat(g)
+        if l > 1: b.box((-.1, -.1, .5), (.1, .1, .6)); return b.obj("pedpanel", 35)
+        def bar(R, p, q, w, h):                                                 # moulding on the face: p, q = (across, height)
+            p, q = V(p[0], 0, p[1]), V(q[0], 0, q[1]); u = unit(q - p); n = np.cross(V(0, -1, 0), u); o = V(0, -.44, 0); P_ = lambda a, s_, d: R @ (a + n * s_ + o + V(0, -d, 0)); pr = [(-w / 2, 0), (-w / 2 + .004, h), (w / 2 - .004, h), (w / 2, 0)]
+            b.grid(A([[P_(a, *c) for c in pr] for a in (p, q)]), flip=True)
+        for k in range(4):
+            R = rot((0, 0, 1), 90 * k)
+            for x0, x1, z0, z1, w, h in ((-.405, .405, .372, 1.142, .020, .006), (-.335, .335, .452, 1.052, .016, .007)):
+                for p, q in (((x0, z0), (x1, z0)), ((x1, z0), (x1, z1)), ((x1, z1), (x0, z1)), ((x0, z1), (x0, z0))): bar(R, p, q, w, h)
+            if k % 2:
+                for m, w, h in ((1., .012, .007), (.90, .008, .004)):
+                    D = [(0, .752 - .292 * m), (.327 * m, .752), (0, .752 + .292 * m), (-.327 * m, .752)]
+                    for a in range(4): bar(R, D[a], D[(a + 1) % 4], w, h)
+        return b.obj("pedpanel", 35)
+    S.poly(panel)
 def statue_on_block(who):
-    if who == "jefferson":                                                     # low pale die with a recessed panel, measured at 1904, 1920 and 1922 s: 1.50 m to the bronze, 1.26 m across the cap
-        S = gentleman(who); [d.transform(mathutils.Matrix.Diagonal((1, 1, 1.0, 1))) for d in {o.data.name: o.data for l in S.l for o in l}.values()]; br = mat("BRONZE", BLACKENED); g = mat("LIMESTONE", (246, 240, 230)); S.poly(block([(.02, 0), (.02, .035), (.005, .04), (.005, .07), (-.01, .075), (-.01, .105), (-.025, .11), (-.025, .13)], .40, .425, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108)); S.up(1.50)
-        S.poly(block([(.16, -.3), (.16, .12), (.145, .135), (.05, .14), (.045, .17), (.015, .20), (.0, .21), (.0, 1.10), (.012, 1.11), (.012, 1.135), (.03, 1.15), (.06, 1.19), (.115, 1.235), (.175, 1.255), (.19, 1.265), (.19, 1.33), (.17, 1.345), (.06, 1.45), (.04, 1.50)], .44, .44, g, ("\u00b7JEFFERSON\u00b7", .60, .70, .088, -.437)))
-        def panel(l):                                                          # raised border round the inscription side and its opposite
-            b = Build(); b.mat(g)
-            if l < 2:
-                for sy in (-1, 1):
-                    for lo, hi in (((-.44, .24), (-.35, 1.06)), ((.35, .24), (.44, 1.06)), ((-.35, .97), (.35, 1.06)), ((-.35, .24), (.35, .33))): b.box((lo[0], min(sy * .44, sy * .452), lo[1]), (hi[0], max(sy * .44, sy * .452), hi[1]))
-            else: b.box((-.1, -.1, .5), (.1, .1, .6))
-            return b.obj("pedpanel", 35)
-        S.poly(panel); return S
-    S = gentleman(who); top = 2.20; br = mat("BRONZE", DARK); g = mat("LIMESTONE", (246, 240, 230)) if False else mat("GRANITE", (236, 228, 214)); S.poly(block([(0, 0), (0, .10), (-.03, .115), (-.03, .13)] if who == "hamilton" else [(.02, 0), (.02, .05), (0, .055), (0, .10), (-.03, .105), (-.03, .13)], .56, .50, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108)); S.up(top)
-    S.poly(block([(.27, 0), (.27, .24), (.255, .255), (.20, .26), (.20, .36), (.14, .40), (.12, .43), (.085, .46), (.06, .48), (.0, 1.78), (.01, 1.80), (.035, 1.82), (.045, 1.86), (.14, 1.93), (.15, 1.95), (.15, 2.04), (.13, 2.06), (.03, 2.17), (.0, 2.20)], .60, .56, g, ({"hamilton": "HAMILTON", "jefferson": "\u00b7JEFFERSON\u00b7"}[who], 1.18, .66, .085, -.56 - .06 * (1.78 - 1.18) / 1.30 + .0)))
-    return S
+    S = gentleman(who); jeff = who == "jefferson"; br = mat("BRONZE", BLACKENED if jeff else DARK); g = mat("LIMESTONE", (246, 240, 230))
+    if not jeff: [d.transform(mathutils.Matrix.Scale(.89, 4)) for d in {o.data.name: o.data for l in S.l for o in l}.values()]             # 2.05 m tall in the film
+    S.poly(block([(.02, 0), (.02, .035), (.005, .04), (.005, .07), (-.01, .075), (-.01, .105), (-.025, .11), (-.025, .13)] if jeff else [(.0, 0), (.0, .105), (-.012, .118), (-.02, .12)], .40, .425 if jeff else .40, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108 if jeff else .100)); S.up(1.50); pier(S, g, who.upper()); return S
 
 # ---- The Thinker ---------------------------------------------------------------------------------------------------------------
 def facet(G, c, r, n, seed, k=.02, lo=.72, hi=.95):

@@ -32,6 +32,13 @@ def redist(f, h, r=7):
     for _ in range(r):
         for ax in range(3): a = np.moveaxis(d, ax, 0); a[1:] = np.minimum(a[1:], a[:-1] + h); a[:-1] = np.minimum(a[:-1], a[1:] + h)
     return np.where(f < 0, f, np.maximum(d, 0))
+def closed(f, h, r):
+    """fills the gaps narrower than 2r: grown by r, then shrunk by the true distance. Curls laid over one another leave tunnels nobody sees, which eat the triangles"""
+    e = r - f; d = np.where(e > 1.2 * h, 1e3, e).astype(np.float32); D = [(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (a, b, c) > (0, 0, 0)]
+    for _ in range(int(math.ceil(r / h)) + 3):
+        for v in D:
+            i = tuple(slice(max(0, k), None if k >= 0 else k) for k in v); j = tuple(slice(max(0, -k), None if k <= 0 else -k) for k in v); w = h * math.sqrt(sum(k * k for k in v)); d[i] = np.minimum(d[i], d[j] + w); d[j] = np.minimum(d[j], d[i] + w)
+    return np.minimum(f, r - d)
 def relief(G, pts, w=None, s=.012, lim=.07, keep=.35):
     """pulls the surface to measured points: the distances found there are spread over s metres and taken off the volume; keep: weight at which the sculpted form wins"""
     d = G.sample(pts); g = np.abs(d) < lim; p = pts[g]; d = d[g]; i = np.round((p - G.lo) / G.h).astype(int); m = ((i >= 0) & (i < G.n)).all(1); i = i[m]; d = d[m]; W = np.zeros(G.n, np.float32); D = np.zeros(G.n, np.float32); np.add.at(W, tuple(i.T), 1); np.add.at(D, tuple(i.T), d.astype(np.float32)); q = s / G.h; norm = (2 * PI) ** 1.5 * q ** 3; W = gsmooth(W, q) * norm; D = gsmooth(D, q) * norm; G.f -= D / (W + keep)
@@ -46,15 +53,15 @@ def hollow(p, e=.02):
 MARK = {}                                          # material tints (r, g, b) that stand for a colouring function instead of a flat tint
 def mark(name, k, f): m = mat(name, (k, k, k)); MARK[k] = f; return m
 A3 = lambda k: np.asarray(k if isinstance(k, tuple) else (k, k, k))
-def ship2(name, lods, dist, ao=.8, collide=False, stone=1.):
-    """like sculptlib.ship, with the colouring functions applied per vertex: f(P, N, A) -> sRGB 0..1; stone: how much of the corner shade stays on masonry, whose big plain faces it would smear over"""
+def ship2(name, lods, dist, ao=.8, collide=False, stone=1., bronze=1.):
+    """like sculptlib.ship, with the colouring functions applied per vertex: f(P, N, A) -> sRGB 0..1; stone: how much of the corner shade stays on masonry, whose big plain faces it would smear over; bronze: the same for bronze (the colouring still gets all of it)"""
     body = b""; counts = []; rad = 0
     for L in lods:
         P, N, M = mx._gather(L, 1); A = mx._ao(P, N, ao, True); M = M.copy(); A = np.where(np.isin(M[:, 0], [mx.IDS[k] for k in ("LIMESTONE", "GRANITE", "PINKGRANITE", "MARBLE")]), 1 - (1 - A) * stone, A).astype(np.float32)
         for k, f in MARK.items():
             g = (M[:, 1:4] == A3(k)).all(1)
             if g.any(): M[g, 1:4] = np.clip(np.round(f(P[g], N[g], A[g]) * 255), 0, 255)
-        v, i = mx._pack(P, N, M, A); rad = max(rad, float(np.linalg.norm(P, axis=1).max())); body += struct.pack("<ii", len(v), len(i)) + v.tobytes() + i.astype("<u4").tobytes(); counts.append(len(i) // 3)
+        A = np.where(M[:, 0] == mx.IDS['BRONZE'], 1 - (1 - A) * bronze, A).astype(np.float32); v, i = mx._pack(P, N, M, A); rad = max(rad, float(np.linalg.norm(P, axis=1).max())); body += struct.pack("<ii", len(v), len(i)) + v.tobytes() + i.astype("<u4").tobytes(); counts.append(len(i) // 3)
     d = list(dist) + [1e9] * 3; raw = struct.pack("<iffffii", len(lods), rad, d[0], d[1], d[2], int(collide), 1) + struct.pack("<i", 0) + body; raw += b"\0" * (-len(raw) % 32); a = np.frombuffer(raw, np.uint8).reshape(-1, 32); dl = np.diff(a.astype(np.int16), axis=0, prepend=np.zeros((1, 32), np.int16)).astype(np.uint8); p = os.path.join(mx.OUT, name + ".mdl")
     open(p, "wb").write(struct.pack("<II", len(raw), 32) + zlib.compress(dl.T.tobytes(), 9)); print(f"MODEL {name}: {counts} tris, radius {rad:.2f}, {os.path.getsize(p) // 1024} KB", flush=True); names = open(INDEX).read().split() if os.path.exists(INDEX) else []
     if name not in names: open(INDEX, "a").write(name + "\n")
@@ -195,7 +202,7 @@ def patina(P, N, A, dark=1., green=0.):
     """weathered bronze: grey-green where rain washes, brown-black in hollows and under ledges, rubbed ridges, streaks down steep faces"""
     up = N[:, 2]; h1 = hollow(P, .014); h2 = hollow(P, .040); n = fbm(P, 5.5, 3); v = fbm(P, (34, 34, 4.5), 2, 5); c = mix(rgb(84, 104, 108), rgb(116, 126, 112), (n - .30) * 2.6); c = mix(c, rgb(120, 116, 80), (fbm(P, 3.2, 3, 9) - .52) * 4.5); c = mix(c, rgb(88, 124, 112), green)
     c = mix(c, rgb(42, 46, 46), np.clip((v - .50) * 5, 0, .8) * (1 - np.abs(up)) * dark); c = mix(c, rgb(134, 142, 128), np.clip(up * 1.2 - .35, 0, .55) * (.5 + v)); c = mix(c, rgb(150, 156, 142), np.clip(-h1 * .7, 0, .4)); c = mix(c, rgb(26, 28, 28), np.clip(h1 * 1.2 + h2 * .8, 0, .85)); c = mix(c, rgb(38, 40, 39), np.clip(-up * 1.1 - .25, 0, .8)); return mix(c, rgb(24, 25, 25), np.clip(1.05 - A * 1.35, 0, .85))
-def lift_(c): return np.clip(c, 0, 1) ** .72 * np.array([.86, .895, .875])[None]            # the film shows more in the shadows than the first castings did: 434 to 446 s
+def lift_(c): return np.clip(c, 0, 1) ** .80 * np.array([.62, .665, .555])[None]            # dark olive, more in the shadows than on the first castings: 434 to 446 s
 def lion_colour(P, N, A):
     c = patina(P, N, A); m = on_mane(P); up = N[:, 2]; h1 = hollow(P, .012); h2 = hollow(P, .030); k = fbm(P, 9, 3, 3); q = mix(rgb(44, 43, 38), rgb(108, 104, 80), np.clip(-h1 * 1.7 - h2 * .5 + up * .35 + (k - .5) * 1.1 + .22, 0, 1)); q = mix(q, rgb(18, 19, 20), np.clip(h1 * 1.6 + h2 * 1.2, 0, .95)); q = mix(q, rgb(22, 23, 24), np.clip(-up * 1.3 + (1.0 - P[:, 2] + 1.25) * .9 - .15, 0, .85) * (P[:, 1] < -.7)); q = mix(q, rgb(20, 21, 22), np.clip(1.15 - A * 1.6, 0, .85)); c = mix(c, q, m)
     z = P[:, 2] - DZ; x = np.abs(P[:, 0] + .075); face = (P[:, 1] < -1.0) & (z > 2.02); f = face * (1 - m); g = mix(rgb(112, 124, 110), rgb(124, 116, 78), (k - .40) * 2.4); g = mix(g, rgb(30, 33, 33), np.clip(h1 * 1.5 + h2 * .9 - up * .35 * (up < 0), 0, .9)); g = mix(g, rgb(24, 25, 26), np.clip(1.05 - A * 1.35, 0, .9)); g = mix(g, rgb(58, 60, 58), ((z < 2.20) * .75)); c = mix(c, g, f)
@@ -214,13 +221,14 @@ def pedestal(lod):
     # the lettered plaque on the north side is "lion_plaque" in src/area_plates.cpp
     return o
 def scholars_lion(shot=None):
-    reset(); GRIDS.clear(); MARK.clear(); G = lion_volume(float(os.environ.get("LIONH", ".0066"))); G.f = redist(G.f, G.h); GRIDS.append(G)
+    reset(); GRIDS.clear(); MARK.clear(); G = lion_volume(float(os.environ.get("LIONH", ".0066"))); G.f = redist(G.f, G.h); y = G.lo[1] + G.h * np.arange(G.n[1]); n = int((y < -.40).sum()); c = closed(G.f[:, :n], G.h, .0065); x, y, z = np.meshgrid(*[G.lo[a] + G.h * np.arange(G.n[a]) for a in range(3)], indexing="ij", sparse=True); face = (y[:, :n] < -1.16) & (np.abs(x + .075) < .17) & (z - DZ > 2.0); G.f[:, :n] = np.where(face, G.f[:, :n], c); GRIDS.append(G)
     F = Vol((-.47, -1.36, 1.17), (.47, 1.44, 1.38), .011); F.box((0, .04, 1.250), (.420, 1.330, .060), .014, 0); F.rough(.0045, 22, 3, lo=(-.47, -1.36, 1.285), hi=(.47, 1.44, 1.38)); F.rough(.0018, 60, 4)
     for x, y, r in ((.198, -.80, .15), (-.21, -.17, .15), (.212, .40, .15), (-.19, 1.02, .15)): F.ell((x, y, 1.300), (r * .9, r * 1.4, .022), .05)
-    F.f = redist(F.f, F.h); GRIDS.append(F); a = mark("SASH", 1, lion_colour); p = mark("SASH", 2, plinth_colour); head = lambda P: .30 + .40 * np.clip(1.35 - np.linalg.norm(P - V(-.08, -1.18, 2.50), axis=1) / .42, 0, 1)
-    L = G.mesh("lion", a, [52000, 15000, 3600], weight=head); Q = F.mesh("plinth", p, [4500, 1300, 300]); lods = []
+    F.f = redist(F.f, F.h); GRIDS.append(F); a = mark("SASH", 1, lion_colour); p = mark("SASH", 2, plinth_colour)
+    fur = lambda P: np.minimum(-.50 - P[:, 1], P[:, 2] - 1.93)                                                     # head and mane: many small folds, they would take all triangles from the smooth body
+    M_ = G.mesh("mane", a, [60000, 14000, 2600], part=lambda P: fur(P) + .015); L = G.mesh("lion", a, [30000, 8000, 1900], part=lambda P: .015 - fur(P)); Q = F.mesh("plinth", p, [4500, 1300, 300]); lods = []
     for i in range(3):
-        g = Build(); g.mat(p).rect([(.012, 1.176), (.014, 1.200), (0, 1.206)], .42, 1.33, (0, .04, 0), top=False); lods.append([L[i], Q[i], g.obj("lip")] + pedestal(i))
+        g = Build(); g.mat(p).rect([(.012, 1.176), (.014, 1.200), (0, 1.206)], .42, 1.33, (0, .04, 0), top=False); lods.append([M_[i], L[i], Q[i], g.obj("lip")] + pedestal(i))
     ship2("scholars_lion", lods, (16, 45, 160), collide=False)
     return lods[0]
 # ---- Henry Moore, Reclining Figure (1969-70), on the lawn south of Havemeyer Hall ------------------------------------------------------------------
@@ -411,6 +419,9 @@ def weathered(dark, mid, high, brown, k=1.):
         up = N[:, 2]; h1 = hollow(P, .014); h2 = hollow(P, .040); n = fbm(P, 3.3, 4); v = fbm(P, (34, 34, 3.2), 2, 5); g = fbm(P, 24, 2, 9); c = mix(rgb(*dark), rgb(*mid), (n - .30) * 2.4); r = np.clip((-h1 * 1.5 - h2 * .9 + np.clip(up, -.3, 1) * .55 + (v - .5) * 1.3 + (g - .5) * .6 + .02) * k, 0, 1); c = mix(c, rgb(*high), r * .9)
         c = mix(c, rgb(*brown), np.clip(h1 * 1.6 + h2 * 1.0 + .85 - A * 1.15, 0, .95)); return mix(c, rgb(14, 14, 15), np.clip(.80 - A * 1.5, 0, .8))
     return f
+def stained(P, N, A):
+    """buff limestone, greyer where the rain runs, pale green under the bronze: on the slope of the cap and in a few runs below it"""
+    n = fbm(P, 2.6, 4, 2); v = fbm(P, (9, 9, .8), 3, 5); up = N[:, 2]; c = mix(rgb(238, 224, 204), rgb(214, 208, 196), (n - .36) * 3); cap = np.clip((P[:, 2] - 1.38) / .03, 0, 1); c = mix(c, rgb(196, 212, 200), cap * np.clip(.25 + (v - .4) * 3, 0, .8)); c = mix(c, rgb(190, 206, 192), (1 - cap) * np.clip((v - .60) * 5, 0, .5) * (P[:, 2] < 1.3)); c = mix(c, rgb(206, 178, 150), np.clip((fbm(P, 3.7, 3, 8) - .55) * 4, 0, .5) * (P[:, 2] > 1.19) * (P[:, 2] < 1.33)); return mix(c, rgb(150, 138, 122), np.clip((.22 - P[:, 2]) * 3 + (n - .5), 0, .4))
 def gentleman_(who, colour):
     import statues as st, sculptlib
     reset(); GRIDS.clear(); MARK.clear(); reg = []
@@ -418,6 +429,7 @@ def gentleman_(who, colour):
         def __init__(s, *a, **q): super().__init__(*a, **q); reg.append(s)
     st.Grid = Kept; S = st.statue_on_block(who); P0 = reg[0].nets(2)[0]; o = [o for o in S.l[0] if o.name.startswith("coat")][0]; dz = min(v.co.z for v in o.data.vertices) - P0[:, 2].min(); print("figure lifted", round(float(dz), 3))
     for g in reg: g.world(); g.f = redist(g.f, g.h); g.lo = g.lo + V(0, 0, dz); GRIDS.append(g)
+    MARK[(246, 240, 230)] = lambda P, N, A: stained(P, N, A)
     MARK[st.BLACKENED if who == "jefferson" else st.DARK] = colour; ship2(who, S.l, (26, 80, 1e9), stone=.5); return S.l[0]
 def jefferson(shot=None): return gentleman_("jefferson", weathered((44, 47, 50), (60, 70, 74), (122, 156, 160), (50, 36, 30)))
 def hamilton(shot=None): return gentleman_("hamilton", weathered((52, 54, 46), (74, 78, 64), (138, 150, 124), (38, 36, 30)))
