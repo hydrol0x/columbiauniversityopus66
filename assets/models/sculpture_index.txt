@@ -57,3 +57,10 @@ low_txt_attic
 low_txt_frieze
 low_txt_date1
 low_txt_date2
+hv_garland
+hv_cartouche
+hv_name
+hv_crest
+hv_crestU
+hv_crestD
+hv_peak

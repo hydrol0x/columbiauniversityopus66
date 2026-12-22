@@ -133,7 +133,7 @@ static void subwayHoles(World& w) {
 // Halls whose Broadway wall comes straight down to the pavement: the survey carries the campus terrace a little past them, so
 // that strip is cut out and paved at the level of the sidewalk beside it. (x of the sidewalk edge, x inside the wall, y0, y1)
 static void streetFoot(World& w) {
-    static const float F[][4] = {{-118.90f, -116.40f, 17.85f, 63.30f} /* Mathematics */};
+    static const float F[][4] = {{-118.90f, -116.40f, 17.85f, 63.30f} /* Mathematics */, {-118.90f, -116.40f, 73.40f, 133.90f} /* Havemeyer and Chandler */};
     for (auto& f : F) {
         std::vector<vec2> e; for (auto& t : w.ground["sidewalk"]) for (vec3 p : {t.a, t.b, t.c}) if (std::fabs(p.x - f[0]) < .03f) e.push_back({p.y, p.z}); if (e.size() < 2) continue; std::sort(e.begin(), e.end(), [](vec2 a, vec2 b) { return a.x < b.x; });
         auto zAt = [&](float y) { size_t k = 1; while (k + 1 < e.size() && e[k].x < y) k++; float d = e[k].x - e[k - 1].x; return d < 1e-3f ? e[k].y : mixf(e[k - 1].y, e[k].y, clampf((y - e[k - 1].x) / d, 0, 1)); };
