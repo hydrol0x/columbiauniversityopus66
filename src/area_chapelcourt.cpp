@@ -77,7 +77,7 @@ void philosophy(World& w) {
 }
 
 // ---- St Paul's Chapel -------------------------------------------------------------------
-const Mat CB = M_BRICK_RED; const Tint CBT{198, 194, 200};
+const Mat CB = M_BRICK_CHAPEL; const Tint CBT{198, 194, 200};
 void crosses(World& w, const Face& f, float z) {       // terracotta crosses and bosses in the brick frieze
     int n = std::max(1, int(f.len / 1.9f + .3f)); if (f.len < 1.2f) return; on(w, f, {232, 222, 206}); MeshBuilder& b = w.st; for (int k = 0; k < n; k++) { float x = f.len * (k + .5f) / n; for (int s = 0; s < 4; s++) { float dx = (s & 1 ? 1 : -1) * .16f, dz = (s & 2 ? 1 : -1) * .16f; b.box({x + dx - .10f, -.045f, z + dz - .10f}, {x + dx + .10f, .01f, z + dz + .10f}, L, 8); } if (k + 1 < n) { float u = f.len * (k + 1) / n; b.box({u - .07f, -.045f, z - .07f}, {u + .07f, .01f, z + .07f}, L, 8); } } off(w);
 }
