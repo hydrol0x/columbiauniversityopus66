@@ -182,6 +182,16 @@ inline Mould profile(const char* nm, float h, float d) { std::string s = nm; Mou
     if (s == "cornice") return m.reversa(d * .12f, h * .10f).out(d * .02f).up(h * .04f).up(h * .15f).out(d * .04f).ovolo(d * .10f, h * .09f).out(d * .30f).drip().out(d * .08f - .02f).up(h * .20f).out(d * .03f).up(h * .035f).cyma(d * .31f, h * .27f).up(h * .06f).slope(-d, h * .055f);
     return m.out(d).up(h * .8f).slope(-d, h * .2f); }
 // Sweeps a moulding along a path (outside on the right: left to right along a wall seen from outside), mitred at the corners. The ends are closed
+// cornice or coping laid of stones about len metres long: soot has settled at their joints and faded towards the middle of each, undersides stay darker (soot 0 .. 1; .5 is a cornice that was never washed)
+inline void stones(MeshBuilder& b, const std::vector<vec2>& P, bool closed, const std::vector<Prof>& pr, Mat m, float len = 1.3f, float soot = .4f, int seed = 1) {
+    std::vector<vec2> Q; std::vector<float> f; const size_t n = P.size(), e = closed ? n : n - 1; int id = seed * 977; const Tint t = b.tint;
+    for (size_t k = 0; k < e; k++) { vec2 a = P[k], c = P[(k + 1) % n]; float L = length(c - a); int c2 = L < .5f ? 1 : 2 * std::max(1, int(std::round(L / len))); for (int j = 0; j < c2; j++, id++) { float h = hashf(id, 17); Q.push_back(a + (c - a) * (float(j) / c2)); f.push_back(j & 1 ? 1 - soot * .15f * h : 1 - soot * (.20f + .80f * h * std::sqrt(h))); } }
+    if (!closed) { Q.push_back(P.back()); f.push_back(1 - soot * .4f); }
+    const size_t v0 = b.v.size(); b.sweep(Q, closed, pr, 0, m); size_t rows = 0; for (size_t q = 0; q + 1 < pr.size(); q++) if (std::hypot(pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z) >= 1e-5f) rows++;
+    const size_t per = rows * 4, N = Q.size(), segs = closed ? N : N - 1; if (b.v.size() - v0 != per * segs) return;      // a degenerate piece was left out: keep the plain tint
+    for (size_t i = v0; i < b.v.size(); i++) { size_t s = (i - v0) / per, c = (i - v0) % 4; float k = f[(s + (c == 1 || c == 2 ? 1 : 0)) % N]; size_t r = ((i - v0) % per) / 4, q = 0; for (size_t w = 0; q + 1 < pr.size(); q++) if (std::hypot(pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z) >= 1e-5f && w++ == r) break;
+        float dz = pr[q + 1].z - pr[q].z, dq = pr[q + 1].o - pr[q].o, up = -dq / std::hypot(dz, dq); if (up < -.35f) k *= 1 - soot * .5f; Tint c3 = shade(t, k); b.v[i].c[0] = c3.r; b.v[i].c[1] = c3.g; b.v[i].c[2] = c3.b; }
+}
 inline void run(MeshBuilder& b, const std::vector<vec2>& P, bool closed, const Mould& M, float z, Mat m) {
     int n = int(P.size()); auto nrm = [&](int a, int c) { vec2 d = normalize(P[size_t(c)] - P[size_t(a)]); return vec2{d.y, -d.x}; }; std::vector<vec2> mit(static_cast<size_t>(n)); for (int k = 0; k < n; k++) { vec2 a = closed || k ? nrm((k + n - 1) % n, k) : nrm(k, k + 1), c = closed || k + 1 < n ? nrm(k, (k + 1) % n) : a, h = normalize(a + c); mit[size_t(k)] = h * (1 / std::max(.3f, dot(h, a))); }
     for (int k = 0; k < (closed ? n : n - 1); k++) { int j = (k + 1) % n; vec2 fn = nrm(k, j), t = normalize(P[size_t(j)] - P[size_t(k)]); if (length(P[size_t(j)] - P[size_t(k)]) < 1e-4f) continue; auto at = [&](int c, const Mould::P& q) { return vec3{P[size_t(c)].x + mit[size_t(c)].x * q.o, P[size_t(c)].y + mit[size_t(c)].y * q.o, z + q.z}; }; float len = z;

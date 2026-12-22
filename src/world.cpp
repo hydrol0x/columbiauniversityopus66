@@ -25,6 +25,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* STEP: flights of worn granite, soiled warm */ {M_GRANITE, 1.1f, 1, 0, 1, 1.25f, 1.21f, 1.15f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, .96f, 1.27f, 1.78f, 8},
     /* MULCH */ {Mat(L_MULCH), 1.f, 1, 0, 1, 1.7f, 1.55f, 1.85f, 7}, /* SOIL: trodden earth and grey chips at the foot of the old planes */ {Mat(L_MULCH), 1.7f, 1, 0, 1.f, 2.35f, 3.2f, 3.2f, 7},
     /* BRICK_CHAPEL */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.35f, 1.57f, 1.83f, 1}, /* STACKBRICK: clay units set upright, joint over joint */ {M_TERRACOTTA, 1.24f, -.46f, 0, .5f, .126f, .059f, .090f, 1},
+    /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.36f, 1.49f, 1.87f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f};
