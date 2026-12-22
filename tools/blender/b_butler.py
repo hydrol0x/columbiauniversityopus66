@@ -79,7 +79,7 @@ def swag(lod):
         if lod < 2:
             b.ball((s * .608, -.020, .150), (.022, .022, .024), 8, 4)
             ex([(s * .605, -.018, .145), (s * .560, -.022, .06), (s * .590, -.018, -.05), (s * .540, -.022, -.130), (s * .46, -.018, -.165), (s * .38, -.022, -.155), (s * .30, -.016, -.172)], .020)
-    for q in b.P: q[:, 1] = np.minimum(q[:, 1] * .5, 0)                                                                     # shallow relief
+    for q in b.P: q[:, 1] = q[:, 1] * .55 - .012                                                                     # shallow relief
     return b.obj("swag", 40)
 
 # ---- wrought-iron lantern on its bracket; z = 0 is the foot of the wall bracket ---------------------------------------------------------
@@ -148,9 +148,9 @@ def door(lod):
         n = 25                                                                                                          # upright leaves on the cyma
         if lod == 0:
             for k in range(n):
-                x = -hw - .42 + (2 * hw + .84) * (k + .5) / n; w = .085; t = np.linspace(0, 1, 5); b.grid(A([[(x + u * w * math.sin(min(1, q * 1.05 + .18) * PI * .86), -.500 - .062 * q - .036 * (1 - u * u) * math.sin(q * PI * .8 + .4), z + .30 + .235 * q) for u in (-1, -.5, 0, .5, 1)] for q in t]), flip=False)
+                x = -hw - .42 + (2 * hw + .84) * (k + .5) / n; w = .085; t = np.linspace(0, 1, 5); b.grid(A([[(x + u * w * math.sin(min(1, q * 1.05 + .18) * PI * .86), -.500 - .062 * q - .036 * (1 - u * u) * math.sin(q * PI * .8 + .4), z + .30 + .235 * q) for u in (-1, -.5, 0, .5, 1)] for q in t]), flip=True)
         for k in range(-4, 5):                                                                                          # anthemion in the middle of the hood
-            if lod == 0: a = math.radians(k * 21); L = .27 - .016 * abs(k); d = V(math.sin(a), 0, math.cos(a)); q = V(d[2], 0, -d[0]); o = V(0, -.60, z + .30); b.grid(A([[o + d * L * t - q * w, o + d * L * t + V(0, -.03, 0), o + d * L * t + q * w] for t, w in ((0, .008), (.4, .02), (.75, .034), (.95, .02), (1, .002))]))
+            if lod == 0: a = math.radians(k * 21); L = .27 - .016 * abs(k); d = V(math.sin(a), 0, math.cos(a)); q = V(d[2], 0, -d[0]); o = V(0, -.60, z + .30); b.grid(A([[o + d * L * t - q * w, o + d * L * t + V(0, -.03, 0), o + d * L * t + q * w] for t, w in ((0, .008), (.4, .02), (.75, .034), (.95, .02), (1, .002))]), flip=True)
     # ---- bronze work
     B = mat("BRONZE", (92, 82, 76)); b.mat(B); y = .42; w = .135
     for s in (-1, 1):
@@ -175,7 +175,7 @@ def door(lod):
             for i in range(nx + (j % 2)):
                 cx = -X + dx * (i + (.5 if j % 2 == 0 else 0)); cz = zt0 + .04 + dz * j; an = np.linspace(PI * .5, -PI * .5, 7) if False else np.linspace(0, PI, 7); r0, r1 = dx * .50, dx * .50 - .020
                 P = [[(cx + r * math.cos(a), y - .012, cz + r * math.sin(a) * dz / dx * 2 * .98) for r in (r0, r1)] for a in an]; P = A(P)
-                P[:, :, 0] = np.clip(P[:, :, 0], -X, X); P[:, :, 2] = np.clip(P[:, :, 2], zt0, zt1 - .02); b.grid(P, flip=True)
+                P[:, :, 0] = np.clip(P[:, :, 0], -X, X); P[:, :, 2] = np.clip(P[:, :, 2], zt0, zt1 - .02); b.grid(P, flip=False)
     else:
         for i in range(-nz // 2, nx + nz // 2 + 1, 1 if lod == 1 else 2):
             for s in (-1, 1):
