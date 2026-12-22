@@ -7,6 +7,12 @@ vec2 brickPick(vec2 st, vec2 gx, vec2 gy, vec2 bond, out float tone) {
     vec2 id = vec2(c * 2. + part, r), h = hash22(id + 31.7); float dr = kd > 2.5 ? floor(h.y * C / 6.) * 6. : floor(h.y * C); tone = (hash12(id + 7.3) - .5) * smoothstep(1.2, 3., 1. / (C * max(length(gx), length(gy)) + 1e-6));
     return vec2((floor(h.x * bond.x) + .5 * mod(dr, 2.)) / bond.x, dr / C);
 }
+// Dressed stones laid end to end, no two quite the same length (x counted in mean lengths): number of the stone that holds x, and how far x is from its two ends
+vec2 stoneIn(float x, float row, out vec2 e) {
+    float c = floor(x), f = x - c, a = .42 * (hash12(vec2(c, row) + 3.7) - .5), b = 1. + .42 * (hash12(vec2(c + 1., row) + 3.7) - .5);
+    if (f < a) { c -= 1.; f += 1.; b = a + 1.; a = .42 * (hash12(vec2(c, row) + 3.7) - .5); } else if (f > b) { c += 1.; f -= 1.; a = b - 1.; b = 1. + .42 * (hash12(vec2(c + 1., row) + 3.7) - .5); }
+    e = vec2(f - a, b - f); return vec2(c, row);
+}
 vec3 lampTint(float s) { return s < .55 ? vec3(1., .78, .52) : s < .85 ? vec3(1., .9, .74) : vec3(.86, .95, 1.); }
 float gStacks = 0.;   // 1: a library reading room, always lit, books along the back wall
 vec3 interiorRoom(vec2 p, vec2 size, vec3 d, float seed, float lit) {

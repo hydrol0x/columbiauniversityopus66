@@ -19,7 +19,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* LEAF */ {M_PAINT, 1.f, -.62f, 0, 0, 1, 1, 1, 16}, /* FABRIC */ {M_PAINT, .8f, -.9f, 0, .5f, .9f, .9f, .9f, 0}, /* ROADPAINT */ {M_PAINT, 2.f, -.6f, 0, .6f, .68f, .68f, .66f, 8}, /* SIGN */ {M_PAINT, 1.f, -.5f, 0, 0, 1, 1, 1, 16},
     /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.5026f, 1, 0, 1, 1.0f, 3.0f, 3.8f, 9}, /* BLUESTONE */ {M_SIDEWALK, 1.7f, .9f, 0, 1, .52f, .60f, .72f, 9},
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
-    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
+    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA: the pale granite of steps, landings, copings and paving bands */ {M_GRANITE, 1.1f, 1, 0, 1, 1.277f, 1.264f, 1.21f, 9},
     /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 9}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 1.4f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
     /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 1.4f, 1, 0, 1, 3.2f, 3.25f, 4.2f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .49f, .51f, .55f, 0},
 };
@@ -90,9 +90,10 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
     if (d == 'N') b.frame({x0, y0, 0}, 0); else if (d == 'S') { b.frame({x1, y1, 0}, PI); std::swap(a0, a1); } else if (d == 'E') { b.frame({x0, y1, 0}, -PI / 2); std::swap(a0, a1); } else b.frame({x1, y0, 0}, PI / 2);
     int n = std::max(1, int((top - bot) / rise + .5f)); float r = (top - bot) / n, run = L / n; const float ch = .012f;
     for (int k = 0; k < n; k++) {
-        float z = top - (n - 1 - k) * r, y = k * run; if (k == n - 1) z = top;
+        float z = top - (n - 1 - k) * r, y = k * run; if (k == n - 1) z = top; const size_t v0 = b.v.size();
         b.quad({0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, m); b.quad({0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, m); b.quad({0, y + ch, z}, {w, y + ch, z}, {w, L, z}, {0, L, z}, m);
         b.quad({0, L, bot - .3f}, {0, y, bot - .3f}, {0, y, z}, {0, L, z}, m); b.quad({w, y, bot - .3f}, {w, L, bot - .3f}, {w, L, z}, {w, y, z}, m);
+        if (m == M_JURA) for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[3] = 185; b.v[i].ex[1] = uint8_t((k * 2 + int(std::fabs(x0) * 7) * 2 + (d == 'E' || d == 'W')) & 255); }      // the shader lays the step out of stones this long (cm)
     }
     b.frame({0, 0, 0});
 }
@@ -152,12 +153,15 @@ void buildGround(World& w) {
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0) continue;      // drawn by area_riverside.cpp
-        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
+        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{255, 249, 236} : kv.first == "plaza" ? Tint{255, 232, 228} : kv.first == "flagstone" ? Tint{66, 90, 114} : kv.first == "palestone" ? Tint{206, 200, 190} : kv.first == "limestone" ? Tint{241, 232, 231} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
             m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = t.a.y < -100 ? M_LITTER : M_LEAFBED; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
-            for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
+            int sL = 0, sN = 0; if (m == M_JURA) {      // bands in the brickwork and the landing before Low: stones end to end along the band
+                float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx > -21 && cx < 20 && cy > -56.9f && cy < -54.3f) { sL = 255; sN = 40; }
+                else { vec3 e; for (int k = 0; k < 3; k++) { vec3 g = q[(k + 1) % 3] - q[k]; if (dot(g, g) > dot(e, e)) e = g; } float l = length(e), h = length(cross(t.b - t.a, t.c - t.a)) / l; bool ns = std::fabs(e.y) > std::fabs(e.x); if (h < 1.3f && l > 2.2f * h && std::min(std::fabs(e.x), std::fabs(e.y)) < .2f * l) { sL = 160; sN = 60 + ns; } } }
+            for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000) + uint64_t(sN) * 7919; auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); b.v[id[k]].ex[3] = uint8_t(sL); if (sL) b.v[id[k]].ex[1] = uint8_t(sN); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
             if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; e.first++; e.second = {A, B}; }
         }
@@ -175,10 +179,11 @@ void buildGround(World& w) {
         }
     }
     b.tint = {};
-    revsonDeck(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; if (s.has("tint")) b.tint = {uint8_t(s["tint"][0].f()), uint8_t(s["tint"][1].f()), uint8_t(s["tint"][2].f())}; else b.tint = {}; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s)); b.tint = {}; }
+    revsonDeck(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; if (s.has("tint")) b.tint = {uint8_t(s["tint"][0].f()), uint8_t(s["tint"][1].f()), uint8_t(s["tint"][2].f())}; else b.tint = s["mat"].s == "limestone" ? Tint{241, 232, 231} : Tint{}; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s)); b.tint = {}; }
     auto path = [](const Json& p) { std::vector<vec2> r; for (size_t i = 0; i < p.size(); i++) r.push_back({p[i][0].f(), p[i][1].f()}); return r; };
     auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; { bool owned(int); float x = s["p"][0][0].f(), y = s["p"][0][1].f(); if (y == -43 && std::fabs(x) < 17 && owned(1084472)) continue; } float h = s["h"].f(), t = s["t"].f(); auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
-        capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); }
+        if (s["mat"].s == "limestone") b.tint = {200, 200, 198};      // low kerbs of the beds: grey stone, much darker than the steps in the footage
+        capWall(b, path(s["p"]), zl, [&](vec2 p) { return zg(p) + h; }, t, s["cap"].f(.1f), matByName(s["mat"].s)); b.tint = {}; }
     // Riverside / Morningside Park perimeter walls: rough schist with a granite coping
     auto& P = w.feat["parkwalls"]; for (size_t k = 0; k < P.size(); k++) { bool owned(int); if (std::fabs(P[k][0][0].f() + 117.3f) < .1f && std::fabs(P[k][0][1].f() - 63.4f) < .1f && owned(1084468)) continue; auto zg = [&](vec2 p) { return w.groundZ(p.x, p.y); }; b.tint = {220, 220, 220}; capWall(b, path(P[k]), zg, [&](vec2 p) { return w.groundZ(p.x, p.y) + 1.05f; }, .5f, .14f, M_STONEWALL); }
     b.tint = {};
