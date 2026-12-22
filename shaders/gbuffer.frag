@@ -14,7 +14,7 @@ void main() {
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;
 #ifdef INST
-    if (uKind == 0) { vec3 a = abs(vLN); if (a.z > .72) uv = vL.xy; else uv = vec2(dot(vL.xy, normalize(vec2(-vLN.y, vLN.x) + vec2(1e-6, 0.))), vL.z); uv += hash22(floor(vP.xy * .02) + floor(vI.z * 37.)) * 3.; }
+    if (uKind == 0) { vec3 a = abs(vLN); if (a.z > .72) uv = vL.xy; else { vec2 q = normalize(vLN.xy + vec2(0., 1e-6)); uv = vec2(dot(vL.xy, vec2(-q.y, q.x)) + atan(q.x, -q.y) * floor(dot(vL.xy, q) * 5. + .5) * .2, vL.z); } uv += hash22(floor(vP.xy * .02) + floor(vI.z * 37.)) * 3.; }
 #endif
     if (uKind == 1) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(uv), dv = dFdy(uv); vec3 p2 = cross(dpy, N), p1 = cross(N, dpx); T = p2 * du.x + p1 * dv.x; B = p2 * du.y + p1 * dv.y; float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); T *= s; B *= s; }
     else if (abs(N.z) > .72) { T = normalize(vec3(1, 0, 0) - N * N.x); B = cross(N, T); if (N.z < 0.) B = -B; }
@@ -26,7 +26,7 @@ void main() {
         else if (mat == LAMPGLOW) emit = vec3(1., .72, .42) * LAMPS * 330.;
         else if (mat == HEADLT) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (mat == TAILLT) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (mat == SIGNM) { emit = alb * (LAMPS * 60. + .002); }
-        else if (mat == CARPAINT || mat == CARGLASS) cls = 1.; else if (mat == LEAFM) cls = 2. / 3.;
+        else if (mat == CARPAINT || mat == CARGLASS) cls = 1.; else if (mat == LEAFM) { cls = 2. / 3.; if (tint.g > tint.r * .6) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (mat == WATERM) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd); }
     }
     else {
@@ -59,7 +59,7 @@ void main() {
             }
 #endif
         }
-        if ((flags & 4) != 0) { cls = 2. / 3.; if (mat == LAWN) { float v = vnoise(vP.xy * .09) * .6 + vnoise(vP.xy * .4) * .4; vec3 dorm = vec3(.23, .185, .085); alb = mix(alb, alb.g * vec3(1.15, 1.0, .52), (.45 + .4 * sat((v - .35) * 1.6)) * (1. - .85 * SEASON)); alb *= 1. - .30 * (1. - SEASON); } }
+        if ((flags & 4) != 0) { cls = 2. / 3.; if (mat == LAWN) { float v = vnoise(vP.xy * .09) * .6 + vnoise(vP.xy * .4) * .4; vec3 dorm = vec3(1.27, 1.05, .40); alb = mix(alb, alb.g * dorm * (.86 + .3 * v), (.72 + .28 * sat((v - .35) * 1.6)) * (1. - .85 * SEASON)); } }
         if ((flags & 8) != 0 && gN.z > .7) {                // damp patches and puddles
             float pud = smoothstep(.52, .72, vnoise(vP.xy * .33) * .65 + vnoise(vP.xy * 1.4) * .25 + (1. - nt.b) * .1); float w = WET * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * WET > .5) N = normalize(mix(N, gN, .85));
         }

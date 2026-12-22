@@ -161,6 +161,15 @@ rest = DET.difference(unary_union([road_, curb, walk_, streetcut, bf.buffer(-.3)
 river = box(-700, -760, -520, 700)
 parks_ = rest.intersection(parks)
 yard = rest.difference(parks_)
+# Slow steps are remembered in RAWDIR/../cook_cache by what went into them, so a change to one corner of the campus takes seconds.
+import hashlib, pickle
+CACHE = os.path.join(RAW, "..", "cook_cache"); os.makedirs(CACHE, exist_ok=True)
+def memo(key, fn):
+    h = hashlib.sha1(repr(key).encode() if not isinstance(key, bytes) else key).hexdigest(); p = f"{CACHE}/{h}.pkl"
+    if os.path.exists(p):
+        try: return pickle.load(open(p, "rb"))
+        except Exception: pass
+    r = fn(); t = f"{p}.{os.getpid()}"; pickle.dump(r, open(t, "wb"), 4); os.replace(t, p); return r
 # road interior details: crosswalks, lane lines and stop bars from OSM centre lines
 paint = []
 ways = [(e, [ll2loc(p["lon"], p["lat"]) for p in e["geometry"]]) for e in osm if e["type"] == "way" and e.get("geometry")]
@@ -176,31 +185,34 @@ for e, L in ways:
             for i in range(k):                # NYC high-visibility ladder: 0.6 m bars
                 c = a + d * (i + .5) * np.linalg.norm(b - a) / k
                 paint.append(Polygon([c - d * .3 - n * 1.9, c + d * .3 - n * 1.9, c + d * .3 + n * 1.9, c - d * .3 + n * 1.9]))
-paint = [p.intersection(road_) for p in paint]; paintu = unary_union(paint).buffer(0)
-lanes = []
-for e, L in ways:
-    t = e.get("tags", {})
-    if t.get("highway") not in ("primary", "secondary", "tertiary", "residential", "unclassified"): continue
-    l = LineString(L); n = int(t.get("lanes", "2") or 2) if str(t.get("lanes", "2")).isdigit() else 2
-    one = t.get("oneway") == "yes"; w = 3.2
-    offs = [(-n / 2 + i) * w for i in range(1, n)]
-    for o in offs:
-        try: m = l.parallel_offset(abs(o), "left" if o > 0 else "right") if abs(o) > .05 else l
-        except Exception: continue
-        for q in (m.geoms if hasattr(m, "geoms") else [m]):
-            dbl = (not one) and abs(o) < .1; s = 0
-            if q.is_empty: continue
-            while s < q.length:               # 3 m dash, 9 m gap; solid double yellow
-                a, b = q.interpolate(s), q.interpolate(min(q.length, s + (12 if dbl else 3)))
-                if a.distance(b) > .5:
-                    seg = LineString([a, b])
-                    lanes.append((("y" if dbl else "w"), seg.parallel_offset(.13, "left").buffer(.055, cap_style=2) if dbl else seg.buffer(.06, cap_style=2)))
-                    if dbl: lanes.append(("y", seg.parallel_offset(.13, "right").buffer(.055, cap_style=2)))
-                s += 12
-inter = unary_union([Point(ll2loc(e["lon"], e["lat"])).buffer(13) for e in osm if e["type"] == "node" and e.get("tags", {}).get("highway") == "traffic_signals"])
-wl = unary_union([g for k, g in lanes if k == "w"]).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
-yl = unary_union([g for k, g in lanes if k == "y"]).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
-road_ = road_.difference(unary_union([paintu, wl, yl]))
+def markings():
+    global paint, lanes
+    paint = [p.intersection(road_) for p in paint]; paintu = unary_union(paint).buffer(0)
+    lanes = []
+    for e, L in ways:
+        t = e.get("tags", {})
+        if t.get("highway") not in ("primary", "secondary", "tertiary", "residential", "unclassified"): continue
+        l = LineString(L); n = int(t.get("lanes", "2") or 2) if str(t.get("lanes", "2")).isdigit() else 2
+        one = t.get("oneway") == "yes"; w = 3.2
+        offs = [(-n / 2 + i) * w for i in range(1, n)]
+        for o in offs:
+            try: m = l.parallel_offset(abs(o), "left" if o > 0 else "right") if abs(o) > .05 else l
+            except Exception: continue
+            for q in (m.geoms if hasattr(m, "geoms") else [m]):
+                dbl = (not one) and abs(o) < .1; s = 0
+                if q.is_empty: continue
+                while s < q.length:               # 3 m dash, 9 m gap; solid double yellow
+                    a, b = q.interpolate(s), q.interpolate(min(q.length, s + (12 if dbl else 3)))
+                    if a.distance(b) > .5:
+                        seg = LineString([a, b])
+                        lanes.append((("y" if dbl else "w"), seg.parallel_offset(.13, "left").buffer(.055, cap_style=2) if dbl else seg.buffer(.06, cap_style=2)))
+                        if dbl: lanes.append(("y", seg.parallel_offset(.13, "right").buffer(.055, cap_style=2)))
+                    s += 12
+    inter = unary_union([Point(ll2loc(e["lon"], e["lat"])).buffer(13) for e in osm if e["type"] == "node" and e.get("tags", {}).get("highway") == "traffic_signals"])
+    wl = unary_union([g for k, g in lanes if k == "w"]).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
+    yl = unary_union([g for k, g in lanes if k == "y"]).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
+    return paintu, wl, yl, road_.difference(unary_union([paintu, wl, yl]))
+paintu, wl, yl, road_ = memo(hashlib.sha1(road_.wkb + b"".join(p.wkb for p in paint) + b"markings1").digest(), markings)
 pathlines = [LineString(L).buffer(1.6 if e["tags"].get("highway") != "steps" else 1.4) for e, L in ways if e.get("tags", {}).get("highway") in ("footway", "path", "pedestrian", "cycleway", "steps") and len(L) > 1]
 ppath = unary_union(pathlines).intersection(parks_)
 kerb = [ll2loc(e["lon"], e["lat"]) for e in osm if e["type"] == "node" and e.get("tags", {}).get("barrier") == "kerb"]
@@ -238,8 +250,13 @@ jobs = []
 for surf, zone, g in layers: jobs += [(SI[surf], t, "zone", zone, 6.0) for p in polys(set_precision(g, .005)) for t in tiles(p, 48)]
 for surf, dz, g in STREET: jobs += [(SI[surf], t, "street", dz, 4.0 if surf not in ("yard", "parkgrass") else 6.0) for p in polys(set_precision(g, .005)) for t in tiles(p, 48)]
 print("jobs", len(jobs), round(time.time() - T0, 1), flush=True)
+def zprobe(job):                              # heights at a few points stand for the height function in the key
+    si, p, mode, arg, cell = job; zf = ZC[arg] if mode == "zone" else (lambda x, y: H(x, y) + curbh(x, y)) if arg == 1 else (lambda x, y: H(x, y) + arg); x0, y0, x1, y1 = p.bounds; return [round(float(zf(x, y)), 4) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), ((x0 + x1) / 2, (y0 + y1) / 2))]
+def emit_batch(b):
+    key = hashlib.sha1(b"".join(p.wkb + repr((si, mode, arg, cell)).encode() + repr(zprobe((si, p, mode, arg, cell))).encode() for si, p, mode, arg, cell in b) + b"emit1").digest(); return memo(key, lambda: [emit_one(j) for j in b])
 with mp.get_context("fork").Pool(4) as pool:
-    for si, o in pool.imap_unordered(emit_one, jobs, chunksize=16): tri[si] += o
+    for r in pool.imap_unordered(emit_batch, [jobs[k:k + 8] for k in range(0, len(jobs), 8)]):
+        for si, o in r: tri[si] += o
 print("draped", round(time.time() - T0, 1), flush=True)
 # curb faces and the vertical skirts where campus terraces meet lower ground
 faces = []; curbz = curb.buffer(.03); shapely.prepare(curbz)

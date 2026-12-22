@@ -6,8 +6,8 @@ const char* kLayerName[M_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
-    {M_BRICK_HALL, 1.02f, 1, 0, 1, .74f, .84f, 1.06f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .56f, .84f, 1.10f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
-    {M_LIMESTONE, 3.2f, 1, 0, 1, 1.10f, 1.26f, 1.58f, 1}, {M_GRANITE, 1.3f, 1, 0, 1, 1.12f, 1.18f, 1.24f, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, .92f, 1.12f, 1.30f, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .95f, 1.45f, 2.05f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, 1.05f, 1.08f, 1.16f, 9},
+    {M_BRICK_HALL, 1.02f, 1, 0, 1, .74f, .84f, 1.06f, 1}, {M_BRICK_RED, 1.05f, 1, 0, 1, .40f, .80f, 1.10f, 1}, {M_BRICK_BUFF, 1.05f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
+    {M_LIMESTONE, 3.2f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.3f, 1, 0, 1, .78f, .90f, 1.0f, 9}, {M_PINKGRANITE, 1.2f, 1, 0, 1, .80f, 1.30f, 1.50f, 9}, {M_HERRINGBONE, 1.75f, 1, 0, 1.1f, .93f, 1.12f, 1.62f, 9}, {M_HEX, 1.72f, 1, 0, 1.1f, 1.05f, 1.08f, 1.16f, 9},
     {M_ASPHALT, 4.f, 1, 0, 1, 1.25f, 1.25f, 1.26f, 9}, {M_SIDEWALK, 4.4f, 1, 0, 1, 1.05f, 1.08f, 1.12f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .88f, .90f, 1}, {M_SLATE, 3.f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 1},
     {M_BARK_PLANE, 1.3f, 1, 0, 1, .56f, .58f, .66f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 1.15f, 1.1f, 1.1f, 0}, {M_BARK_SMOOTH, 1.1f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.05f, 1.08f, 1.3f, 7}, {M_IVY, 1.5f, 1, 0, 1.2f, 2.0f, 2.0f, 2.2f, 7}, {M_LITTER, 1.4f, 1, 0, 1, 1.7f, 1.7f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
@@ -19,7 +19,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* LEAF */ {M_PAINT, 1.f, -.62f, 0, 0, 1, 1, 1, 16}, /* FABRIC */ {M_PAINT, .8f, -.9f, 0, .5f, .9f, .9f, .9f, 0}, /* ROADPAINT */ {M_PAINT, 2.f, -.6f, 0, .6f, .68f, .68f, .66f, 8}, /* SIGN */ {M_PAINT, 1.f, -.5f, 0, 0, 1, 1, 1, 16},
     /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.75f, 1, 0, 1, 1.0f, 3.0f, 3.8f, 9}, /* BLUESTONE */ {M_SIDEWALK, 3.4f, .9f, 0, 1, .52f, .60f, .72f, 9},
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 5.f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
-    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 2.8f, .9f, 0, .8f, 1.18f, 1.32f, 1.62f, 9},
+    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 2.8f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
     /* DECKBRICK */ {M_CONCRETE, 2.6f, 1, 0, .6f, .355f, .134f, .130f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_CONCRETE, 2.6f, 1, 0, .6f, .41f, .372f, .365f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
