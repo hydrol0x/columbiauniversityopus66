@@ -1,9 +1,10 @@
 // Minimal OpenGL 4.1 core / WebGL2 function loader.
 #pragma once
+#define GLSL_ES "#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp sampler2DArrayShadow;precision highp usampler2D;\n#define WEB 1\n"
 #ifdef __EMSCRIPTEN__
 #include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
-#define GLSL_HEADER "#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp sampler2DArrayShadow;precision highp usampler2D;\n#define WEB 1\n"
+#define GLSL_HEADER GLSL_ES
 inline bool glLoad(void* (*)(const char*)) { return true; }
 #else
 #include "GL/glcorearb.h"
