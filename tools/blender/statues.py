@@ -113,12 +113,10 @@ def facet(G, c, r, n, seed, k=.02, lo=.72, hi=.95):
     for i in range(n): d = unit(rs.randn(3) * V(1, 1, .7)); e = np.linalg.norm(d * r) * rs.uniform(lo, hi); G.box(c + d * (e + .5), (.9, .9, .5), 0, k, R=frame(d), cut=True)
 def thinker():
     """seated on a rock, right elbow on the left thigh, chin on the back of the hand. 1.9 m from toes to crown."""
-    S = Set(); br = mat("BRONZE", (128, 138, 130)); G = Grid((-.66, -.84, -.02), (.66, .72, 1.66), .0066); SOFT[0] = .62
+    S = Set(); br = mat("BRONZE", (128, 138, 130)); G = Grid((-.66, -.84, -.02), (.66, .80, 1.66), .0066); SOFT[0] = .62
     J = dict(pel=(0, .22, .82), che=(.02, -.06, 1.215), nec=(.03, -.215, 1.415), shL=(.300, -.07, 1.325), shR=(-.225, -.215, 1.275), hipL=(.150, .16, .775), hipR=(-.150, .16, .775), knL=(.225, -.42, .82), knR=(-.215, -.40, .74), anL=(.20, -.33, .20), anR=(-.20, -.12, .17), elR=(.140, -.415, .945), wrR=(.050, -.455, 1.250), elL=(.395, -.265, .985), wrL=(.290, -.560, .885)); J = {k: V(*v) for k, v in J.items()}
-    rs = np.random.RandomState(4); G.ell((0, .27, .34), (.43, .38, .42), .05); G.box((0, .27, .32), (.38, .33, .36), .08, .08, R=rot((0, 0, 1), 9)); G.ell((-.12, -.02, .20), (.26, .24, .24), .08); facet(G, (0, .27, .33), (.42, .37, .41), 30, 3, .010, .88, 1.04); G.ell((0, -.20, -.02), (.52, .52, .16), .03); facet(G, (0, -.2, -.04), (.52, .52, .16), 14, 8, .02, .8, 1.); G.box((0, 0, -.05), (2, 2, .05), 0, .004, cut=True)
-    G.rough(.009, 17, 3); G.ell((0, .27, .665), (.37, .335, .055), .05)
-    for i in range(11):                                                                                                           # the cloth he sits on, sagging over the edge
-        a = lerp(-.1, PI + .1, i / 10); r = V(math.cos(a), math.sin(a), 0); z = -.10 - .10 * rs.rand(); o = V(0, .27, .655); G.tube([o + r * V(.26, .24, 0), o + r * V(.36, .325, 0) - V(0, 0, .012), o + r * V(.392, .352, 0) + V(0, 0, z * .5), o + r * V(.396, .356, 0) + V(0, 0, z)], [.03, .042, .044, .028], .055, sp=4)
+    rock = Grid((-.66, -.84, -.02), (.66, .80, 1.66), .0066); rock.ell((0, .29, .30), (.50, .44, .50), .05); rock.box((0, .30, .30), (.40, .36, .36), .10, .08, R=rot((0, 0, 1), 9)); facet(rock, (0, .30, .32), (.48, .43, .44), 30, 3, .010, .96, 1.10)      # boulder and ground slab are chiselled separately, then joined
+    G.ell((0, -.20, -.02), (.52, .52, .16), .03); facet(G, (0, -.2, -.04), (.52, .52, .16), 14, 8, .02, .8, 1.); G.f = smin(G.f, rock.f, .03); G.box((0, 0, -.05), (2, 2, .05), 0, .004, cut=True); G.rough(.009, 17, 3)
     torso(G, J["pel"], J["che"], J["nec"], J["shL"], J["shR"], J["hipL"], J["hipR"], (0, -.88, -.47), 1.25); G.ell((.015, .00, 1.27), (.25, .17, .17), .10); G.ell((.0, .14, 1.04), (.22, .16, .20), .10)                                                                                            # rounded back
     leg(G, J["hipL"], J["knL"], J["anL"], (0, -.35, 1), 1.12); leg(G, J["hipR"], J["knR"], J["anR"], (0, -.4, 1), 1.12); foot(G, J["anL"], (.23, -.69, .055), .37, 1); foot(G, J["anR"], (-.25, -.44, .045), .37, -1)
     arm(G, J["shR"], J["elR"], J["wrR"], 1.1, inner=(-.4, -.3, .8)); arm(G, J["shL"], J["elL"], J["wrL"], 1.2, inner=(-.3, -.6, .6))
@@ -171,7 +169,7 @@ def lion():
             if d[2] > .85 and row == 0: l *= .8
             H.tube([p - d * .035, p + fl * l * .35 + d * .030, p + fl * l * .72 + if_ * l * .30 + d * .022, p + fl * l + if_ * l * .75 + d * .035], [r * .75, r, r * .72, .008], .012, sp=5)
     for j in range(4):                                                                                                                                                                         # crest standing up over the brow
-        for i in range(7): x = (i - 3) * .055 + (j % 2) * .02; q = 1 - (x / .24) ** 2; p = V(x, -.865 + .095 * j, 1.335 + .045 * q - .010 * j); l = .17 * rs.uniform(.85, 1.15); H.tube([p - V(0, 0, .05), p + V(x * .25, .02, .055 * q), p + V(x * .5, .10, .075 * q), p + V(x * .7 + rs.uniform(-.03, .03), l + .03, .015)], [.036, .046, .036, .008], .012, sp=5)
+        for i in range(7): x = (i - 3) * .055 + (j % 2) * .02; q = 1 - (x / .24) ** 2; p = V(x, -.850 + .090 * j, 1.300 + .040 * q - .020 * j - .05 * (1 - q)); l = .15 * rs.uniform(.85, 1.15); H.tube([p - V(0, 0, .04), p + V(x * .25, .02, .040 * q), p + V(x * .6, .08, .035 * q - .02), p + V(x * 1.0 + rs.uniform(-.03, .03), l, -.075)], [.034, .044, .036, .008], .014, sp=5)
     for j in range(5):
         for i in range(5): x = (i - 2) * .075 + (j % 2) * .03; p = V(x, -.80 + .055 * j + abs(x) * .4, .92 - .085 * j); l = .19; H.tube([p + V(0, .03, .02), p + V(0, -.025, -.07), p + V(rs.uniform(-.03, .03), -.01, -.14), p + V(rs.uniform(-.05, .05), -.005, -l)], [.030, .044, .032, .007], .012, sp=5)
     H.rough(.0025, 40, 5); S.put(H.mesh("mane", br, T3(10800, .22, .05), weight=lambda p: .2 + .5 * (p[:, 1] < -.98))); S.up(.10); S.up(1.12)
@@ -266,7 +264,7 @@ def keck(who):
         else: wrap(G, el, lerp(el, wr, .82), (.112, .105, .118), .030, 4, inn, (1.2, .8), sd + 1, .03); G.tube([lerp(el, wr, .75), wr], [.058, .046], .006)
         for i in range(5): t = i / 4; p = lerp(el, lerp(el, wr, .5), t); G.tube([p + V(0, 0, -.06), p + V(s * .01, .015, -.20), p + V(s * .02, .03, -.34 - .10 * math.sin(t * PI))], [.040, .038, .022], .030, sp=4)                      # sleeve hanging from the forearm
     fall = [(.62, .36, -.03, .115, .165), (1.05, .355, -.06, .105, .150), (1.45, .34, -.10, .100, .135), (1.70, .33, -.10, .100, .115)]; pf = pleats(11, lambda z: np.interp(z, [.62, 1.3, 1.7], [.050, .038, .018]), 5, .4, .62); cloth(G, fall, pf, None, None, lambda th: .07 * np.sin(th + .6) + .03 * np.sin(th * 4), k=.02)
-    G.tube([shL + V(-.10, -.08, .06), shL + V(-.02, .02, .10), shL + V(-.04, .14, .02), V(.20, .19, 1.75)], [.05, .065, .075, .08], .03, sp=4)
+    G.tube([shL + V(-.10, -.08, .06), shL + V(-.02, .02, .10), shL + V(-.04, .14, .02), V(.20, .19, 1.75)], [.05, .065, .060, .02], .08, sp=4)
     S.put(G.mesh("robe", st, T3(9000 if let else 8800, .24, .06), weight=lambda p: .25 + .25 * (p[:, 2] > 1.4)))
     Rh = rot((0, 0, 1), -8 if let else 9) @ rot((1, 0, 0), 11 if let else 7); H = Grid(hd + V(-.215, -.26, -.24 if not let else -.15), hd + V(.215, .31, .45), .0040); head(H, Rh, hd, k, fem=1. if let else 0, age=0 if let else .55, eyes=1, es=1.12, ears=not let, neck=False, bl=.012); H.tube([V(0, .045, 2.26), Rh @ (V(0, .11, .30) * k) + hd], [.078, .066] if let else [.086, .074], .05); H.local(Rh, hd, k); T = H.tube
     H.ell((0, .10, .70), (.335, .365, .335), .03); rs = np.random.RandomState(6)

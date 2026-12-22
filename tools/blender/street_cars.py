@@ -10,7 +10,7 @@ CP = "CARPAINT"; CG = "CARGLASS"; RB = "RUBBER"; PL = ("SASH", (34, 35, 37)); GL
 def wheel(b, R=.335, w=.215, rr=.232, style=0, rim=("ALU", (225, 226, 230)), hub=None):
     """outer face toward local +z, centred on the tyre"""
     n = (24, 14, 8)[L.Q]; h = w / 2; q0 = L.Q == 0
-    if L.Q == 2: b.lathe([(0, -h), (R * .97, -h), (R, 0), (R * .97, h), (rr, h), (0, h * .6)], n, RB, exact=True, tol=0); b.lathe([(rr * .97, h * 1.0), (0, h * .66)], n, rim, exact=True, tol=0); return
+    if L.Q == 2: b.lathe([(0, -h), (R * .97, -h), (R, 0), (R * .97, h), (rr, h), (0, h * .6)], n, RB, exact=True, tol=0); b.lathe([(rr * .97, h * 1.0), (0, h * .66)], n, ("ALU", (120, 122, 126)), exact=True, tol=0); return
     ty = [(rr - .004, -h * .82), (R - .05, -h), (R - .015, -h * .92), (R, -h * .7), (R, h * .7), (R - .015, h * .92), (R - .05, h), (rr + .02, h * .98), (rr - .004, h * .86)]
     b.lathe(ty if q0 else [ty[i] for i in (0, 1, 3, 4, 6, 8)], n, RB, exact=True, tol=0)
     b.lathe([(rr - .004, h * .86), (rr + .006, h * .9), (rr + .002, h * .8), (rr - .022, h * .66), (rr - .03, -h * .6)] if q0 else [(rr, h * .88), (rr - .025, h * .6), (rr - .03, -h * .5)], n, rim, exact=True, tol=0)      # rim lip and barrel, seen from inside
@@ -24,7 +24,7 @@ def wheel(b, R=.335, w=.215, rr=.232, style=0, rim=("ALU", (225, 226, 230)), hub
                 for sg in ((-1, 1) if style == 0 else (0,)):
                     y0, y1 = sg * .018, sg * (.052 if style == 0 else 0); w0, w1 = (.011, .013) if style == 0 else (.032, .024); r0, r1 = .045, rr - .012; z0, z1 = zf - .012, zf + .006; t = .026
                     v = [(r0, y0 - w0, z0 - t), (r0, y0 + w0, z0 - t), (r0, y0 + w0 * .8, z0), (r0, y0 - w0 * .8, z0), (r1, y1 - w1, z1 - t), (r1, y1 + w1, z1 - t), (r1, y1 + w1 * .8, z1), (r1, y1 - w1 * .8, z1)]; b.add(v, [(3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)], rim)
-                    if style == 1 and q0: b.add([(r0 + .03, -.006, z0 + .0035), (r1 - .03, -.004, z1 + .0025), (r1 - .03, .004, z1 + .0025), (r0 + .03, .006, z0 + .0035)], [(0, 1, 2, 3)], TRM)
+                    if style == 1 and q0: zs = lambda r: z0 + (z1 - z0) * (r - r0) / (r1 - r0) + .003; b.add([(r0 + .03, -.006, zs(r0 + .03)), (r1 - .03, -.004, zs(r1 - .03)), (r1 - .03, .004, zs(r1 - .03)), (r0 + .03, .006, zs(r0 + .03))], [(0, 1, 2, 3)], TRM)
     elif style == 2:          # ten spoke
         for i in range(k):
             with b.at(rz=36 * i): v = [(.045, -.012, zf - .03), (.045, .012, zf - .03), (.045, .009, zf - .01), (.045, -.009, zf - .01), (rr - .012, -.014, zf - .02), (rr - .012, .014, zf - .02), (rr - .012, .01, zf + .006), (rr - .012, -.01, zf + .006)]; b.add(v, [(3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)], rim)
@@ -157,7 +157,7 @@ class Car:
         if q < 2:
             # grille bars that follow the nose
             for z, x1, h, m in s.bars if q == 0 else s.bars[::2]:
-                xs = np.linspace(-x1, x1, 9 if q == 0 else 5); p = sf(1.2, np.abs(xs), z, "s+"); b.tube([(x, -(c[0] - .012), z) for x, c in zip(xs, p)], 0, 4, m, flat=(.016, h), tol=0)
+                xs = np.linspace(-x1, x1, 9 if q == 0 else 5); p = sf(1.2, np.abs(xs), z, "s+"); b.tube([(x, -(c[0] - (.012 if q == 0 else -.004)), z) for x, c in zip(xs, p)], 0, 4, m, flat=(.016, h), tol=0)
             # mirrors
             for sg in (1, -1):
                 c = sf(s.mir[0], 0, s.mir[1], "x")[0]; x = c[1]; y = -s.mir[0]; z = s.mir[1]
@@ -171,8 +171,8 @@ class Car:
             # door pulls
             for S0, Z0 in s.handles if q == 0 else ():
                 for sg in (1, -1):
-                    p = sf([S0 - .1, S0 - .07, S0 + .07, S0 + .1], 0, [Z0 + .004, Z0, Z0, Z0 - .004], "x"); b.tube([(sg * (c[1] + e), -c[0], c[2]) for c, e in zip(p, (-.004, .03, .03, -.004))], 0, 4, s.pull or s.paint, flat=(.014, .026), tol=0); c = sf(S0, 0, Z0, "x")[0]
-                    b.add([(sg * (c[1] + .0035 - .0), -(S0 + u), Z0 + w) for u, w in ((-.055, -.018), (.055, -.018), (.055, .02), (-.055, .02))], [(0, 1, 2, 3)[::-1] if sg > 0 else (0, 1, 2, 3)], ("SASH", (40, 40, 42)))
+                    p = sf([S0 - .1, S0 - .07, S0 + .07, S0 + .1], 0, [Z0 + .004, Z0, Z0, Z0 - .004], "x"); b.tube([(sg * (c[1] + e), -c[0], c[2]) for c, e in zip(p, (-.004, .03, .03, -.004))], 0, 4, s.pull or s.paint, flat=(.014, .026), tol=0); uw = ((-.055, -.018), (.055, -.018), (.055, .02), (-.055, .02)); c = sf([S0 + u for u, w in uw], 0, [Z0 + w for u, w in uw], "x")
+                    b.add([(sg * (k[1] + .0045), -k[0], k[2]) for k in c], [(0, 1, 2, 3)[::-1] if sg > 0 else (0, 1, 2, 3)], ("SASH", (40, 40, 42)))
         if q == 0:
             for sg, x0 in ((1, .52), (1, -.12)):     # wipers lying on the glass
                 xs = np.linspace(x0, x0 - .56, 6); p = [sf(s.wip + .22 * x * x * -1 - .02 * i, abs(x), .7, "z")[0] for i, x in enumerate(xs)]; b.tube([(x, -c[0], c[2] + .014) for x, c in zip(xs, p)], .007, 4, TRM, tol=0)
@@ -377,6 +377,10 @@ class Bus(Car):
                 b.tube([(sg * 1.16, -5.82, 2.55), (sg * 1.30, -6.10, 2.52), (sg * 1.40, -6.16, 2.40), (sg * 1.40, -6.16, 2.24)], .017, 6 if q == 0 else 4, K); b.cbox((sg * 1.40, -6.15, 2.02), (.23, .10, .44), K, .035 if q == 0 else 0); b.box((sg * 1.40 - .095, -6.099, 1.83), (sg * 1.40 + .095, -6.095, 2.21), CG)
             b.box((-1.05, 6.03, .40), (1.05, 6.14, .60), K, .025)
             plate(b, .45, 6.146, .50, False, "14826 MB")
+        else:                       # far level keeps its lights and sign
+            for sg in (1, -1):
+                c = sf(4., .89, .78, "s+")[0]; b.box((sg * .89 - .14, -c[0] - .02, .72), (sg * .89 + .14, -c[0] + .05, .84), "HEAD"); c = sf(-4., 1.10, 1.52, "s-")[0]; b.box((sg * 1.10 - .07, -c[0] - .05, 1.34), (sg * 1.10 + .07, -c[0] + .025, 1.70), "TAIL")
+            c = sf(4., .8, 2.66, "s+")[0]; b.box((-.8, -c[0] - .07, 2.58), (.8, -c[0] + .1, 2.74), ("SIGN", (120, 76, 18)))
         return b
 BUS = dict(SEDAN, L2=6.08, W2=1.285, R=.485, arch=.575, wf=3.86, wr=-3.34, tw=.29, belt=5., crease=0., hcrease=0., hbow=0., hcrown=.03, scallop=0., flare=.006, taper_r=0., taper_f=0., tilt=0., pinch=0., kh=.24, kg=.24, kf=.17, kr=.14, fsweep=.20, fpow=2.6, rsweep=.05, rpow=4., wellx=.86, ztc=.5,
     hood=[(6.3, 3.02), (5, 3.05), (0, 3.06), (-5, 3.05), (-6.3, 3.03)], green=[(6.3, -3), (0, -3), (-6.3, -3)], side=[(.25, 1.25), (.42, 1.28), (.8, 1.285), (1.3, 1.284), (2.0, 1.275), (2.6, 1.257), (3.1, 1.235)], front=[(.3, 6.0), (.5, 6.07), (.8, 6.085), (1.15, 6.08), (1.8, 6.045), (2.4, 5.985), (3.05, 5.88)], rear=[(.3, 6.0), (.5, 6.06), (.8, 6.08), (1.5, 6.07), (2.5, 6.02), (3.05, 5.97)], under=[(-6.3, .40), (-5.4, .33), (0, .32), (5.4, .32), (6.3, .34)],

@@ -41,7 +41,10 @@ bool loadWorld(World& w) {
     w.feat = Json::parse(readText(assetPath("assets/world/features.json")));
     auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
-    w.buildGroundIndex(); return true;
+    w.buildGroundIndex();
+    // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
+    auto patch = [&](const char* s, float x0, float y0, float x1, float y1, float dz) { auto& v = w.ground[s]; int nx = std::max(1, int((x1 - x0) / 3)), ny = std::max(1, int((y1 - y0) / 3)); auto P = [&](int i, int j) { float x = x0 + (x1 - x0) * i / nx, y = y0 + (y1 - y0) * j / ny; return vec3{x, y, w.groundZ(x, y) + dz}; }; std::vector<std::remove_reference_t<decltype(v)>::value_type> add; for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { add.push_back({P(i, j), P(i + 1, j), P(i + 1, j + 1)}); add.push_back({P(i, j), P(i + 1, j + 1), P(i, j + 1)}); } v.insert(v.end(), add.begin(), add.end()); };
+    patch("lawn", -191, 31, -166.4f, 79, .05f); patch("lawn", -183, 13, -166.4f, 28, .05f); patch("ivy", -181, -26, -166.4f, -9, .05f); patch("brick", -196.5f, 30, -191.2f, 97, .05f); patch("brick", -185, -8, -164.6f, 12, .05f); patch("brick", -191, 28, -166.4f, 31, .04f); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
@@ -99,6 +102,12 @@ static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::fu
         }
     }
 }
+// Riverside Park: everything between Riverside Drive's western sidewalk and the river, plus the green around Grant's Tomb
+static Mat parkland(float x, float y) {
+    static const float E[14][2] = {{-700, -324}, {-600, -330}, {-500, -342}, {-400, -355}, {-300, -361}, {-200, -362}, {-100, -342}, {200, -341}, {300, -373}, {400, -418}, {500, -430}, {600, -443}, {640, -446}, {900, -450}};
+    float e = E[0][1]; for (int k = 1; k < 14; k++) if (y > E[k - 1][0]) e = mixf(E[k - 1][1], E[k][1], clampf((y - E[k - 1][0]) / (E[k][0] - E[k - 1][0]), 0, 1)); if (x < -518 && x > -546) return M_ASPHALT;      // Henry Hudson Parkway
+    if (x < e) return M_LAWN; if (y > 300 && x > e + 3.5f && x < e + 14.5f) return M_ASPHALT; if (y > 350 && x < -334 && x > e + 18 && (std::fabs(y - 459) > 48 || std::fabs(x + 370) > 26)) return M_LAWN; return M_CONCRETE;
+}
 void buildGround(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_LITTER}, {"gravel", M_GRAVEL},
@@ -109,7 +118,7 @@ void buildGround(World& w) {
         auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_CONCRETE : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk"; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
-            m = m0; b.tint = t0; if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = M_LITTER; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
+            m = m0; b.tint = t0; if (m0 == M_CONCRETE && kv.first == "yard") { float cx = (t.a.x + t.b.x + t.c.x) / 3, cy = (t.a.y + t.b.y + t.c.y) / 3; if (cx < -601) continue; m = parkland(cx, cy); if (m == M_LAWN) b.tint = {235, 235, 225}; else if (m == M_ASPHALT) b.tint = {}; } if (m0 == M_IVY && litterBed((t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3)) m = M_LITTER; if (med) { float cx = (t.a.x + t.b.x + t.c.x) / 3; if (cx > 112 && cx < 165) { m = M_ROADPAINT; b.tint = {250, 196, 60}; } }
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
             for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
