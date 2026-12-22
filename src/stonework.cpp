@@ -16,10 +16,11 @@ const Bond BOND[] = {
     {45.3f, -259.55f, 10, 1.75f, 1.55f, .85f, .24f, .016f, .012f, .008f, .0060f, 6, 0},      // up from John Jay's door: old brown blocks set in cement
     {77.1f, -149.75f, 11, 2.60f, 2.30f, 1.2f, .15f, .006f, .012f, .004f, .0030f, 5, .62f}, {-4.4f, -201.95f, 12, 2.40f, 2.10f, 1.1f, .20f, .005f, .010f, .003f, .0025f, 5, 0},      // Hamilton, with a broad head slab; Butler
     {53.95f, -228.1f, 13, 9.f, 9.f, 0, 0, .005f, .010f, .003f, .0025f, 6, 0},      // John Jay's forecourt: dark, a single stone to each step
+    {-94.2f, -149.45f, 14, 2.30f, 2.00f, 1.1f, .20f, .006f, .012f, .004f, .0030f, 9, 0},      // Furnald: blue-grey and pinkish slabs, ochre along the joints
     {0, 0, 5, 2.30f, 2.00f, 1.1f, .20f, .006f, .012f, .004f, .0030f, 8, 0} };
 struct Tone { float share; vec3 a; };
 // albedo of the kinds of granite, most common first
-const Tone TONE[14][5] = {
+const Tone TONE[15][5] = {
     {{1.f, {.332f, .316f, .284f}}, {.17f, {.335f, .311f, .267f}}, {.12f, {.332f, .305f, .282f}}, {.045f, {.280f, .292f, .305f}}, {.06f, {.365f, .358f, .335f}}},
     {{1.f, {.316f, .197f, .170f}}, {.24f, {.311f, .211f, .155f}}, {.20f, {.287f, .167f, .144f}}, {.06f, {.322f, .222f, .188f}}, {.03f, {.266f, .194f, .163f}}},
     {{1.f, {.342f, .270f, .198f}}, {.18f, {.342f, .257f, .202f}}, {.09f, {.303f, .281f, .256f}}, {.10f, {.318f, .239f, .184f}}, {.06f, {.364f, .311f, .247f}}},
@@ -33,7 +34,8 @@ const Tone TONE[14][5] = {
     {{1.f, {.200f, .172f, .166f}}, {.22f, {.188f, .167f, .166f}}, {.18f, {.216f, .182f, .166f}}, {.06f, {.178f, .150f, .148f}}, {0, {}}},
     {{1.f, {.281f, .280f, .254f}}, {.20f, {.270f, .274f, .256f}}, {.15f, {.296f, .287f, .251f}}, {0, {}}, {0, {}}},
     {{1.f, {.335f, .280f, .252f}}, {.20f, {.322f, .276f, .256f}}, {.15f, {.345f, .278f, .245f}}, {0, {}}, {0, {}}},
-    {{1.f, {.182f, .170f, .170f}}, {.30f, {.168f, .160f, .164f}}, {.20f, {.196f, .180f, .174f}}, {0, {}}, {0, {}}} };
+    {{1.f, {.182f, .170f, .170f}}, {.30f, {.168f, .160f, .164f}}, {.20f, {.196f, .180f, .174f}}, {0, {}}, {0, {}}},
+    {{1.f, {.312f, .264f, .232f}}, {.30f, {.290f, .262f, .248f}}, {.18f, {.335f, .270f, .220f}}, {.08f, {.270f, .246f, .238f}}, {0, {}}} };
 const float BASE = .50f;           // mean albedo of M_STEP and M_STEPPINK at full tint (world.cpp)
 uint8_t enc(float lin) { float L = clampf(lin / BASE, 0, 1), c = std::sqrt(L); for (int i = 0; i < 6; i++) { float f = c * c * (c * .3f + .7f) - L, d = .9f * c * c + 1.4f * c; c -= f / std::max(d, .05f); } return uint8_t(clampf(c, 0, 1) * 255 + .5f); }      // the shader's tint curve, backwards
 vec3 gTone{1, 1, 1};              // the tint of the flight in the layout, on the general kind
@@ -125,7 +127,7 @@ void stepSlabs(World& w) {
     for (auto& s : w.stairR) {
         if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) { auto z = [&](float x, float y) { return w.groundZ(x, std::max(y, s.r[3] + .40f)) + .012f; }; slabRows(b, s.r[0], s.r[3] + .002f, s.r[2], {.77f}, 8, 6, 2.6f, 2.2f, z); for (int e = 0; e < 2; e++) { const float xo = e ? s.r[2] : s.r[0] - 2.4f; slabRows(b, xo, -120.50f, xo + 2.4f, {s.r[3] + 120.50f + .772f}, 8, 6, 1.4f, 1.0f, z); } }      // the band goes on before the piers (seconds 122 and 158)
         if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) for (int e = 0; e < 2; e++) sideKerb(b, e ? s.r[2] - .04f : s.r[0] - .28f, e ? s.r[2] + .28f : s.r[0] + .04f, s.r[1], s.r[3], s.r[3] - .05f, s.a[e], s.b[e], stoneTint({.40f, .325f, .275f}));
-        if (s.d == 'N' && std::fabs(s.r[1] + 122.6f) < .1f && s.r[0] < -40) sideKerb(b, s.r[2] - .02f, s.r[2] + .62f, s.r[1], s.r[3], s.r[3] + .5f, s.a[1], s.b[1], stoneTint({.33f, .27f, .23f}));
+        if (s.d == 'N' && std::fabs(s.r[1] + 122.6f) < .1f && s.r[0] < -40) sideKerb(b, s.r[2] - .02f, s.r[2] + .62f, s.r[1], s.r[3], s.r[3] + .5f, s.a[1], s.b[1], stoneTint({.200f, .178f, .150f}));
         if (s.d == 'N' && std::fabs(s.r[1] + 89) < .1f && s.r[2] - s.r[0] > 60) slabRows(b, s.r[0], s.r[1] - .47f, s.r[2], {.485f}, 6, 4, 2.9f, 3.4f, [&](float x, float y) { return std::max(w.groundZ(x, y - .02f), w.groundZ(x, s.r[1] - .5f)) + .009f; });
     }
     b.frame({0, 0, 0}); b.tint = stoneTint({.36f, .325f, .30f}); const float XC = -.5f, y0 = -52.60f, y1 = -50.02f, z0 = 45.72f, z1 = 46.66f, yb = -49.78f; b.box({XC - 1.12f, -52.0f, 45.0f}, {XC + 1.12f, yb, 46.52f}, M_GRANITE_PALE, 16);
