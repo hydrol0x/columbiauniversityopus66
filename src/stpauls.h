@@ -4,8 +4,8 @@
 #include "masonry.h"
 namespace chapel {
 const Mat L = M_LIMESTONE, B = M_BRICK_CHAPEL, TILE = M_BRICK_BUFF;
-const Tint ST{212, 222, 236}, STD{190, 196, 206}, STO{158, 150, 140}, STG{150, 137, 129}, STP{186, 188, 194}, STC{166, 160, 158}, CV{130, 120, 115}, BK{190, 180, 186}, BKI{200, 188, 194}, BKF{168, 156, 161}, TL{118, 136, 128}, TLD{92, 96, 92}, WOOD{80, 63, 60}, MARB{196, 187, 179}, DK{26, 25, 26};
-const Tint BLK{58, 62, 74}, RED{196, 176, 182}, MORT{196, 190, 188}, CREAM{232, 232, 226};                                              // single bricks laid in patterns: glazed black headers, red ones, their mortar, pale stone
+const Tint ST{178, 162, 154}, STD{164, 150, 142}, STO{158, 150, 140}, STG{150, 137, 129}, STP{162, 148, 141}, STC{136, 124, 118}, STI{201, 187, 176}, CV{130, 120, 115}, BK{102, 90, 94}, BKI{186, 172, 177}, BKF{112, 92, 98}, TL{118, 136, 128}, TLD{92, 96, 92}, WOOD{80, 63, 60}, MARB{196, 187, 179}, DK{26, 25, 26};
+const Tint BLK{74, 72, 74}, RED{132, 108, 114}, MORT{150, 138, 134}, CREAM{176, 162, 154};                                              // single bricks laid in patterns: glazed black headers, red ones, their mortar, pale stone
 const float ZG = 43.6f, ZP = 46.81f, ZB = 54.60f, ZF = 55.09f, ZQ = 56.08f, ZC = 56.87f, ZK = 57.56f, ZR = 58.52f, ZE = 61.12f;      // foot, brick, stone band, frieze, cornice, its top, foot and top of the balustrades, upper eaves
 const float YC = -.30f, XT = 86.44f, CX = 86.15f, CY = -.12f;                                                                     // axis of nave, axis of transepts, centre of the dome
 const float PX = 65.65f, PN = 8.80f, PS = -9.40f, PH = 5.62f, PIN = .22f, PD = 4.19f;                                                // porch: front, north and south corner, half width between the piers, set-back of the lintel, depth
@@ -59,8 +59,8 @@ void blackRow(MeshBuilder& b, float x0, float x1, float z, float y, float h = 0)
 void roundel(MeshBuilder& b, float x, float z, float y, bool square, float r = .372f);                  // wheel of black headers round four pale quadrants, or round a white square
 void lozenge(MeshBuilder& b, float x, float z, float y, float h = .30f);                                // white square set cornerwise between black and red bricks
 void littleCross(MeshBuilder& b, float x, float z, float y);
-void smallDoor(Wall& W, float x, float zf, float dy);                                                  // panelled oak door between moulded jambs under its shelf; the wall must be left open
+void smallDoor(Wall& W, float x, float zf, float dy, Tint t = ST);                                                  // panelled oak door between moulded jambs under its shelf; the wall must be left open
 void own(World& w, const char* n, float rad, std::vector<float> dist, std::vector<MeshBuilder> l);
 void stoneBand(MeshBuilder& b, const std::vector<vec2>& p, float z = ZB); void stoneCornice(MeshBuilder& b, const std::vector<vec2>& p, float z = ZQ); void blocking(MeshBuilder& b, const std::vector<vec2>& p, float z0, float z1);      // the mouldings that run round the whole church
-void porch(World& w);
+void porch(World& w); void tintModels(World& w);
 }  // namespace chapel

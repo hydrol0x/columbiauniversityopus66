@@ -166,7 +166,7 @@ void downpipe(World& w, float x, float y, float z0, float z1, vec2 out) {      /
     MeshBuilder& b = w.st; b.frame({x + out.x * .09f, y + out.y * .09f, 0}, std::atan2(out.x, -out.y)); b.tint = {70, 38, 40}; b.box({-.065f, -.055f, z0}, {.065f, .075f, z1 - .3f}, M_PAINT, 8); b.box({-.15f, -.12f, z1 - .34f}, {.15f, .08f, z1}, M_PAINT); b.box({-.18f, -.15f, z1 - .06f}, {.18f, .08f, z1}, M_PAINT); for (float z = z0 + 1.4f; z < z1 - 1; z += 1.9f) b.box({-.09f, -.07f, z}, {.09f, .08f, z + .07f}, M_PAINT, 8); b.frame({0, 0, 0}); b.tint = {};
 }
 void build(World& w) {
-    Building* bl = hero(w, 1084464); if (!bl) return; bl->hero = true; smallProtos(w); drumProto(w); MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float gN = 45.45f, gS = clampf(w.groundZ(86.4f, -15.6f), 45.3f, 46.05f);      // the south walk follows the ground model (lidar: 45.47)
+    Building* bl = hero(w, 1084464); if (!bl) return; bl->hero = true; tintModels(w); smallProtos(w); drumProto(w); MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float gN = 45.45f, gS = clampf(w.groundZ(86.4f, -15.6f), 45.3f, 46.05f);      // the south walk follows the ground model (lidar: 45.47)
     const float xW = 80.54f, xE = 92.37f, yN = 12.32f, yS = -12.70f, R = 3.55f;
     // outline of the lower church in two runs, broken at the porch front and in the arches of the transepts
     std::vector<vec2> arc; for (int k = 0; k <= 36; k++) { float a = (-AEND + 2 * AEND * k / 36) / AR; arc.push_back({AC.x + AR * std::cos(a), AC.y + AR * std::sin(a)}); }
