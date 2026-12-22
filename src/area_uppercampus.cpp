@@ -2,6 +2,7 @@
 // ramps, walls and furniture between them. Levels, parapets, sills, wall lines and lamp positions come from the city's 2017 lidar,
 // paving from the 2025 orthophotos, bay layouts and colours from the reference walk.
 #include "world.h"
+#include "railkit.h"
 bool owned(int bin);                                   // campus.h
 namespace {
 const Tint W0{255, 255, 255}, STONE{232, 230, 224}, CONC{236, 222, 210}, CONCD{150, 144, 134}, WEATHER{112, 106, 98}, ALUM{216, 220, 222}, REDP{255, 150, 158}, RUSTB{214, 196, 190}, COPE{226, 220, 208}, BLACK{16, 16, 17};
@@ -67,7 +68,7 @@ void stubRail(World& w, const std::vector<vec2>& p, float zf, float zt, float po
 }
 // black pipe handrail with a rounded return at both ends
 void pipeRail(World& w, vec3 a, vec3 b, float h = .92f, Mat mt = M_IRON, float pitch = 1.8f, bool mid = false, Tint t = {}) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = t; vec3 d = normalize(vec3{b.x - a.x, b.y - a.y, 0}); vec3 U{0, 0, h}; m.tube({a + U - d * .22f + vec3{0, 0, -.26f}, a + U - d * .30f + vec3{0, 0, -.13f}, a + U - d * .22f + vec3{0, 0, -.02f}, a + U, b + U, b + U + d * .22f + vec3{0, 0, -.02f}, b + U + d * .30f + vec3{0, 0, -.13f}, b + U + d * .22f + vec3{0, 0, -.26f}}, .024f, 7, mt); if (mid) m.tube({a + U * .5f, b + U * .5f}, .018f, 6, mt); int n = std::max(1, int(length(b - a) / pitch + .5f)); for (int k = 0; k <= n; k++) { vec3 q = mix(a, b, float(k) / n); m.cyl(q - vec3{0, 0, .05f}, q + U, .022f, .022f, 7, mt, false); } m.tint = {};
+    w.st.frame({0, 0, 0}); rk::Rail r = rk::pipe(mt == M_IRON ? Tint{36, 37, 40} : t, .0235f, mt == M_IRON ? M_PAINT : mt); if (h < .7f) r.loop = .09f; else r.loop = .14f; r.ext = .12f; r.bend = .12f; r.h = h; r.pitch = pitch; r.ground = false; r.footR = .05f; if (mid) { r.mids = {h * .28f, h * .52f, h * .76f}; r.mid = rk::tube(.012f, 8); r.e0 = r.e1 = rk::FLUSH; r.post = rk::bar(.040f, .040f, .004f, 1); r.foot = 3; } rk::rail(w, {a, b}, r);
 }
 // black bar fence between square posts, standing on a coping
 void barFence(World& w, const std::vector<vec2>& p, float z, float h) {

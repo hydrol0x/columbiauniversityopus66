@@ -1,4 +1,5 @@
 #include "world.h"
+#include "railkit.h"
 uint32_t packN(vec3 n) { auto q = [](float f) { return uint32_t(int(std::lround(clampf(f, -1, 1) * 511)) & 1023); }; return q(n.x) | q(n.y) << 10 | q(n.z) << 20; }
 vec3 unpackN(uint32_t n) { auto q = [](uint32_t u) { int i = int(u & 1023); if (i > 511) i -= 1024; return i / 511.f; }; return normalize({q(n), q(n >> 10), q(n >> 20)}); }
 uint32_t MeshBuilder::vert(vec3 p, vec3 n, float u, float vv, Mat m) {
@@ -171,12 +172,12 @@ void MeshBuilder::balustrade(vec3 a, vec3 b, float h, Mat m, float pier) {
     rail(0, h * .14f, w); rail(h * .84f, h, w * 1.1f); int n = std::max(1, int(L / (h * .26f))); float r = h * .085f, bz = h * .14f, bh = h * .7f;
     for (int k = 0; k < n; k++) { vec3 c = a + t * ((k + .5f) * L / n) + vec3{0, 0, bz}; lathe({{r * .9f, 0}, {r * .9f, bh * .08f}, {r * .55f, bh * .14f}, {r * 1.05f, bh * .34f}, {r * .95f, bh * .46f}, {r * .5f, bh * .8f}, {r * .85f, bh * .9f}, {r * .85f, bh}}, 8, c, m); }
 }
-void MeshBuilder::railing(const std::vector<vec3>& p, float h, Mat m, float post, int bars) {
-    for (size_t k = 0; k + 1 < p.size(); k++) {
-        vec3 a = p[k], b = p[k + 1], u{0, 0, h}; float L = length(b - a); int n = std::max(1, int(L / post + .5f)); cyl(a + u, b + u, .024f, .024f, 8, m); if (!bars) cyl(a + u * .5f, b + u * .5f, .014f, .014f, 6, m); else cyl(a + u * .12f, b + u * .12f, .014f, .014f, 6, m);
-        for (int q = 0; q <= n; q++) { vec3 c = mix(a, b, float(q) / n); cyl(c, c + u, .022f, .022f, 8, m); }
-        if (bars) { int B = int(L / .13f); for (int q = 1; q < B; q++) { vec3 c = mix(a, b, float(q) / B); cyl(c + u * .12f, c + u, .008f, .008f, 4, m, false); } }
-    }
+void MeshBuilder::railing(const std::vector<vec3>& p, float h, Mat m, float post, int bars) {      // tube rail with rounded bends on tube posts in flanges (railkit.h has the finer kinds)
+    using namespace rk; if (p.size() < 2) return; auto up = [&](float z) { std::vector<vec3> q; for (auto& a : p) q.push_back(a + vec3{0, 0, z}); return fillet(q, .07f, 4); };
+    rk::sweep(*this, up(h), rk::tube(.021f, 10), m); rk::sweep(*this, up(bars ? h * .12f : h * .5f), rk::tube(.0135f, 7), m);
+    for (size_t k = 0; k + 1 < p.size(); k++) { vec3 a = p[k], b = p[k + 1]; float L = length(b - a); int n = std::max(1, int(L / post + .5f));
+        for (int q = k ? 1 : 0; q <= n; q++) { vec3 c = mix(a, b, float(q) / n); rk::sweep(*this, {c - vec3{0, 0, .02f}, c + vec3{0, 0, h - .008f}}, rk::tube(.019f, 9), m, 0); foot(*this, c, .042f, m, 1); }
+        if (bars) { int B = int(L / .13f); for (int q = 1; q < B; q++) { vec3 c = mix(a, b, float(q) / B); rk::sweep(*this, {c + vec3{0, 0, h * .12f}, c + vec3{0, 0, h - .01f}}, bar(.014f, .014f, .002f, 0), m, 0); } } }
 }
 void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m) { for (size_t k = 0; k + 1 < p.size(); k++) { vec3 s = normalize(cross(p[k + 1] - p[k], {0, 0, 1})) * (w / 2); b.quad(p[k] - s, p[k] + s, p[k + 1] + s, p[k + 1] - s, m); } }
 vec3 instXf(const Inst& i, const Vtx& v) {

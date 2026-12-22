@@ -3,6 +3,7 @@
 // cycle posts and lamps, and the row of benches and tubs before Journalism. Levels, paving and hedges are authored in tools/campus_layout.py.
 // Read off seconds 74 to 100, 1304 to 1320 and 1868 to 1914 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const Mat LIM = M_LIMESTONE;
 const Tint LS{247, 234, 222}, LID{206, 194, 172}, SOOT{134, 120, 102}, GRA{226, 220, 210}, IRON{40, 42, 44}, BLACK{30, 32, 33};      // the first three as on Journalism, which the corner continues
@@ -59,7 +60,7 @@ void corner(World& w) {
 void ramp(World& w) {      // concrete, 1 in 13, between two granite kerbs with bronze railings, beside the steps
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float xa = -49.30f, xb = -47.92f, ys = -129.30f, yn = -121.30f, zs = w.groundZ(-48.6f, -130.f) + .012f, zn = w.groundZ(-48.6f, -119.6f) + .012f; auto zr = [&](float y) { return mixf(zs, zn, clampf((y - ys) / (yn - ys), 0, 1)); }; const float Y[6] = {ys, -127.3f, -125.3f, -123.3f, yn, -119.80f};
     for (int k = 0; k < 5; k++) { const float a = Y[k], c = Y[k + 1], za = zr(a), zc = zr(c), ha = k == 4 ? .05f : .15f, hc = k >= 3 ? .05f : .15f; b.tint = {236, 230, 218}; b.quad({xa, a, za}, {xb, a, za}, {xb, c, zc}, {xa, c, zc}, M_SIDEWALK); b.tint = GRA; for (vec2 x : {vec2{xa - .33f, xa}, vec2{xb, xb + .42f}}) { b.quad({x.x, c, 40.3f}, {x.x, a, 40.3f}, {x.x, a, za + ha}, {x.x, c, zc + hc}, M_GRANITE); b.quad({x.y, a, 40.3f}, {x.y, c, 40.3f}, {x.y, c, zc + hc}, {x.y, a, za + ha}, M_GRANITE); b.quad({x.x, a, za + ha}, {x.y, a, za + ha}, {x.y, c, zc + hc}, {x.x, c, zc + hc}, M_GRANITE); if (!k) b.quad({x.x, a, 40.3f}, {x.y, a, 40.3f}, {x.y, a, za + ha}, {x.x, a, za + ha}, M_GRANITE); if (k == 4) b.quad({x.y, c, 40.3f}, {x.x, c, 40.3f}, {x.x, c, zc + hc}, {x.y, c, zc + hc}, M_GRANITE); } }
-    b.tint = {206, 186, 140}; const float r = xb + .21f; b.railing({{r, ys + .12f, zr(ys) + .15f}, {r, yn, zr(yn) + .15f}, {r, -119.95f, zr(yn) + .15f}}, .90f, M_BRONZE, 1.6f, 1); b.railing({{xa - .16f, ys + .12f, zr(ys) + .15f}, {xa - .16f, -127.6f, zr(-127.6f) + .15f}}, .90f, M_BRONZE, 1.6f, 0); b.tint = {};
+    const float r = xb + .21f, yb = -126.2f; rk::Rail R = rk::goldBars(false); R.e0 = rk::BEND; R.pitch = 1.6f; rk::rail(w, {{r, ys + .12f, zr(ys) + .15f}, {r, yb - .06f, zr(yb) + .15f}}, R); rk::rail(w, {{r, yb, zr(yb) + .15f}, {r, yn, zr(yn) + .15f}, {r, -119.95f, zr(yn) + .15f}}, rk::goldBars(true)); R.e1 = rk::BEND; rk::rail(w, {{xa - .16f, ys + .12f, zr(ys) + .15f}, {xa - .16f, -127.6f, zr(-127.6f) + .15f}}, R); b.tint = {};
 }
 // Balustraded wall along the edge of College Walk, west and east of the middle steps: 1.42 m high, stone benches and three bins before it (seconds 96, 100 and 1306).
 void lowWall(World& w, float xa, float xb, bool east) {

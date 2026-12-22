@@ -20,12 +20,13 @@ void strip(World& w, const std::vector<vec3>& p, float h);         // the walker
 
 enum End { FLUSH, LOOP, BEND, LEVEL, VOLUTE, WALL };               // stops on its post | turns back to the post under itself | bends down and becomes the post | runs on level by ext | curls | runs on to a wall
 struct Rail {
-    Mat m = M_IRON; Tint t, tPost{0, 0, 0}, tTop{0, 0, 0};         // tPost, tTop: 0 = as t
+    Mat m = M_IRON; Tint t, tPost{0, 0, 0}, tTop{0, 0, 0}, tMid{0, 0, 0};         // tPost, tTop, tMid: 0 = as t
     float h = .92f; Sec top = tube(.021f), post = tube(.019f), mid = tube(.0125f), pick = bar(.016f, .016f, .002f);
     std::vector<float> mids;                                       // heights of the lower rails
     float pitch = 1.5f, bend = .05f, ext = .15f; int foot = 1; float footR = .045f;
     float bars = 0, barLo = 0, barHi = 0;                          // spacing of the upright bars and the heights between which they stand
     End e0 = FLUSH, e1 = FLUSH; bool collide = true, ends = true;  // ends: posts at both ends
+    float loop = .11f;                                             // half the height of the loop at a LOOP end
     float inset = 0;                                               // the posts stand this far in from the ends of the rail
     bool ground = false;                                           // the posts reach down to the tread or pavement under them instead of to the line
 };
@@ -37,6 +38,7 @@ float treadZ(World& w, float x, float y);
 std::vector<vec3> stairLine(World& w, vec2 a, vec2 b);
 Rail brass();                                                      // Low's moulded brass handrail on square posts in moulded shoes, curled at both ends
 Rail pipe(Tint t, float r = .021f, Mat m = M_IRON);                // round tube on round posts, both ends looped back
+Rail goldBars(bool bars);                                          // the ramps beside the steps from College Walk: golden brass, square posts, a second rail for children, round bars where the drop is deep
 void brassStair(World& w, vec2 a, vec2 b);                         // that rail along one flight, with the posts where the film has them
 void verdigris(World& w, vec2 foot, vec2 top);                     // cast railing of the stairs from Low Plaza to Dodge and Kent: arched bars, scroll panels, broad moulded cap
 

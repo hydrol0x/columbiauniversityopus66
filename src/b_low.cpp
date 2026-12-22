@@ -1,6 +1,7 @@
 // Low Memorial Library (BIN 1084472). Plan and storeys follow the published first floor plan and the 1901-1910 glass negatives (Library of Congress),
 // heights are tied to the lidar survey, colours and present condition to the December 2021 walk-through.
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const Mat L = M_LIMESTONE, G = M_GRANITE; const Tint T{232, 226, 232}, TW{255, 249, 240}, TG{230, 214, 207}, TB{247, 249, 255}, TD{164, 160, 162}, SASHL{148, 143, 136}, CARVE{148, 145, 146};
 // walls: arms 16.75 half wide, south pier front, north wall, wings to 29.35; the re-entrant corners are cut at 45 degrees
@@ -169,8 +170,8 @@ void build(World& w) {
     for (int s = -1; s <= 1; s += 2) { float a = s < 0 ? sx0 : 12.65f, c = s < 0 ? -12.95f : sx1; const float y0 = -43.3f, y1 = -31.4f, zt = 50.10f; box(w, {a, y0, ZG}, {c, y1, zt - .38f}, G, TG, 16 | 32, .92f, 49.40f); Path P = rectPath(a, y0, c, y1); ring(w, P, {{0, 0}, {.03f, .02f}, {.10f, .10f}, {.14f, .12f}, {.14f, .34f}, {.12f, .38f}, {-.3f, .385f}}, zt - .38f, G, TG); ring(w, P, {{.20f, -1.6f}, {.20f, .42f}, {.17f, .46f}, {.10f, .52f}, {.04f, .64f}, {0, .72f}}, 46.5f, G, TG); m.frame({0, 0, 0}); m.tint = TG; m.quad({a, y0, zt}, {c, y0, zt}, {c, y1, zt}, {a, y1, zt}, G); m.tint = {}; vec3 q{s * 13.9f, -42.2f, zt}; w.put("candelabra", q, 0, 0, 0, {190, 181, 206}, .87f); light(w, {q.x, q.y, q.z + 2.7f}, WARM, 6500, 22); }
     for (float x : {-22.6f, 21.6f}) { const float y = -48.9f; float z = 46.46f; Path P = rectPath(x - .82f, y - .82f, x + .82f, y + .82f); box(w, {x - .82f, y - .82f, z}, {x + .82f, y + .82f, z + 1.05f}, G, TG, 16, .62f, z); ring(w, P, {{.40f, -.6f}, {.40f, .20f}, {.36f, .22f}, {.24f, .26f}, {.12f, .34f}, {.04f, .44f}, {0, .50f}}, z, G, TG); ring(w, P, {{0, 0}, {.03f, .01f}, {.05f, .05f}, {.13f, .08f}, {.13f, .19f}, {.10f, .22f}, {-.2f, .225f}}, z + .98f, G, TG); box(w, {x - .82f, y - .82f, z + 1.19f}, {x + .82f, y + .82f, z + 1.62f}, G, TG, 16); w.put("low_urn", {x, y, z + 1.62f}, 0, 0, 0, {228, 220, 220}); }
     // ---- the pair of brass handrails up the middle of the steps: one post at the foot, then posts in twos (264 s) -------------------------------------
-    m.frame({0, 0, 0}); m.tint = {168, 150, 128}; for (float x : {-2.0f, -.2f}) { auto at = [&](float y) { return vec3{x, y, 46.52f + (y + 43) * .3683f + .90f}; }; auto post = [&](float y) { vec3 t = at(y); m.cyl({x, y, w.groundZ(x, y) - .02f}, t, .017f, .017f, 6, M_BRONZE, false); };
-        vec3 a = at(-42.6f), c = at(-33.48f); m.cyl(a, c, .026f, .026f, 8, M_BRONZE, true); post(-42.58f); for (int k = 0; k < 6; k++) for (float o : {-.14f, .14f}) post(-41.05f + 1.48f * k + o); }
+    for (float x : {-2.0f, -.2f}) { m.frame({0, 0, 0}); auto at = [&](float y) { return vec3{x, y, 46.52f + (y + 43) * .3683f}; }; rk::Rail r; r.m = M_PAINT; r.t = {92, 101, 90}; r.tTop = {82, 72, 66}; r.h = .90f; r.top = rk::bar(.046f, .034f, .012f, 3); r.post = rk::tube(.0155f, 9); r.foot = 1; r.footR = .034f; r.ext = .085f; r.bend = .05f; r.ground = true; r.pitch = 9; r.collide = false;
+        float y0 = -42.58f; for (int k = 0; k < 7; k++) { const float y1 = k < 6 ? -41.19f + 1.48f * k : -33.30f; if (y1 - y0 < .4f) break; r.e0 = k ? rk::LEVEL : rk::VOLUTE; r.e1 = rk::LEVEL; rk::rail(w, {at(y0), at(y1)}, r); y0 = y1 + .28f; if (k == 5) break; } rk::strip(w, {at(-42.6f), at(-33.5f)}, .9f); }      // six lengths, each from the upper post of one pair to the lower post of the next, with level ends
     m.tint = {};
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
     if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -53.4f, 45.24f}, 0); }
