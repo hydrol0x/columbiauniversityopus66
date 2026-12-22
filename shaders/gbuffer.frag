@@ -113,6 +113,14 @@ void main() {
         }
         alb = c.rgb * m0.rgb * tint; vec3 nn; nn.xy = (nt.xy * 2. - 1.) * m1.w; nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z);
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
+#ifdef INST
+        if (vE.w > .003 && vE.w < .005) {                   // tables and chairs (area_tables.cpp): powder coat with dust, scuffs and dried drops; boards gone silver, grain along the piece
+            vec3 q = vL + vI.z * 17.; float up = smoothstep(.55, .95, vLN.z), n = vnoise(q.xy * 9. + q.z * 5.), n2 = vnoise(q.xy * 2.3 + 11.), px = dist * .0005;
+            if (m0.w == 24.) { float g = vnoise(vec2(uv.x * 150., uv.y * 4.)), g2 = vnoise(vec2(uv.x * 37., uv.y * 1.3)), ck = smoothstep(.20, .06, vnoise(vec2(uv.x * 210., uv.y * 2.2))), f = 1. - smoothstep(.002, .010, px); alb = tint * .62 * mix(1., pow(dot(c.rgb, vec3(.3, .59, .11)) / .061, 1.1), .8) * mix(vec3(.84, .86, .90), vec3(1.06, 1.02, .97), g2) * mix(1., (.80 + .40 * g) * (1. - .45 * ck), f); rough = .82; }
+            else { N = normalize(mix(N, gN, .6)); alb += vec3(.0125, .0118, .0102) * up * smoothstep(.32, .80, n * .55 + n2 * .45); alb = mix(alb, vec3(.075, .064, .050), .40 * smoothstep(.17, .0, vL.z) * (.3 + .7 * n));
+                float sc = smoothstep(.84, .90, vnoise(vec2(q.x + q.z * .7, q.y - q.z * .7) * 58.) * .5 + vnoise(q.yx * 7. + q.z * 4.) * .5); alb = mix(alb, vec3(.105, .088, .070), .7 * sc * (1. - smoothstep(.003, .012, px))); rough = mix(.36, .24, up * smoothstep(.40, .66, n2)) + .16 * sc + .10 * (n - .5); }
+        }
+#endif
         if (pk > 0.) { alb *= 1. + pk * (mat == HEXP ? .08 : .20) * (pr.x - .5); if (mat == HERRING) alb = mix(alb, alb * vec3(1.20, 1.0, .92), pk * step(pr.y, .55) * smoothstep(.60, .68, vnoise(vP.xy * .23 + 31.))); }      // each paver its own tone; brighter bricks where the walk was mended
         if ((flags & 8) != 0 && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; }
         if (laid && step1) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint; float d = dot(alb, vec3(.3, .59, .11)) / dot(q, vec3(.3, .59, .11)); alb = mix(alb, q, .15 + .62 * smoothstep(.86, .45, d)); }      // feet and grime even out the grain, the black mica most of all

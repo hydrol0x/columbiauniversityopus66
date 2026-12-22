@@ -96,7 +96,6 @@ void court(World& w) {
     for (vec2 q : {vec2{-76.95f, -151.05f}, vec2{-77.05f, -151.72f}}) w.put("trash_campus", {q.x, q.y, g(q.x, q.y)}, q.y);
     struct Q { const char* n; float x, y, a; }; for (Q q : {Q{"sw_bike3", -96.90f, -160.20f, .10f}, Q{"sw_bike1", -97.25f, -159.86f, PI + .12f}, Q{"sw_bike2", -97.02f, -157.98f, PI - .10f}}) w.put(q.n, {q.x, q.y, g(q.x, q.y)}, q.a);      // cycles by the hall's door (seconds 1936 to 1940), one with a yellow child's seat
     { const float x = -96.62f, y = -157.99f, z = g(x, y) + .80f; b.frame({x, y, z}, -.10f); b.tint = {176, 156, 38}; b.box({-.12f, -.14f, 0}, {.16f, .14f, .07f}, M_PAINT); b.box({.10f, -.14f, .07f}, {.17f, .14f, .40f}, M_PAINT); b.frame({0, 0, 0}); b.tint = {}; }
-    struct T { float x, y; int n; float a[3]; }; for (const T& t : {T{-80.72f, -156.0f, 2, {-.35f, -2.5f, 0}}, T{-80.80f, -164.5f, 3, {.3f, -.9f, -2.4f}}}) { w.put("fu_table", {t.x, t.y, g(t.x, t.y)}, t.x); for (int k = 0; k < t.n; k++) { const float a = t.a[k]; vec2 q{t.x + .74f * std::cos(a), t.y + .74f * std::sin(a)}; w.put("fu_chair", {q.x, q.y, g(q.x, q.y)}, a - PI / 2 + .2f * float(k)); } }
 }
 // Planting: the bed between Journalism's east windows and the walk (clipped box at the corner, a thicket of dark red twigs, an evergreen and bare climbers on the wall
 // by the pier; seconds 1876 to 1882), and the beds behind the two balustraded walls (the spruces at their ends are among CONIFERS in the layout; clumps of yellow-green bushes; seconds 94 to 100, 1308, 1878).
