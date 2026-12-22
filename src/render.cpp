@@ -13,7 +13,7 @@ const Preset kPresets[] = {
     {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
     {"summer", "June morning", 20.f, 30.f, {84, 74, 60}, 1, 0.0f, .12f, .0f, .00022f, -.40f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
     // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
-    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, .30f, .00015f, -.38f, 1.8f, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
+    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, .30f, .00015f, -.60f, 1.8f, .97f, 900, .55f, {.95f, 1.0f, 1.11f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
@@ -107,7 +107,9 @@ void Renderer::loadVolumes() {
     }
 }
 void Renderer::setPreset(int k, float t) {
-    preset = k; dusk = t; const Preset& P = kPresets[k]; if (loadSky(P.base ? P.base : P.id, sky)) { if (P.base) { vec3 c = tintNow(); for (size_t i = 0; i < sky.px.size(); i++) sky.px[i] *= i % 3 == 0 ? c.x : i % 3 == 1 ? c.y : c.z; finishSky(sky); } } else { sky.w = 64; sky.h = 32; sky.px.resize(64 * 32 * 3); for (int i = 0; i < 64 * 32; i++) { float t = float(i / 64) / 32; sky.px[i * 3] = mixf(3.4f, 2.4f, t); sky.px[i * 3 + 1] = mixf(3.6f, 2.8f, t); sky.px[i * 3 + 2] = mixf(3.9f, 3.4f, t); } finishSky(sky); }
+    preset = k; dusk = t; const Preset& P = kPresets[k]; if (loadSky(P.base ? P.base : P.id, sky)) { if (P.base) { vec3 c = tintNow(); for (size_t i = 0; i < sky.px.size(); i++) sky.px[i] *= i % 3 == 0 ? c.x : i % 3 == 1 ? c.y : c.z; finishSky(sky);
+        // what is seen of the sky is bluer still than the light on the walls: gaps in the cloud
+        const float e[3] = {std::pow(.50f, t), std::pow(.88f, t), 1}; for (size_t i = 0; i < sky.px.size(); i++) sky.px[i] *= e[i % 3]; } } else { sky.w = 64; sky.h = 32; sky.px.resize(64 * 32 * 3); for (int i = 0; i < 64 * 32; i++) { float t = float(i / 64) / 32; sky.px[i * 3] = mixf(3.4f, 2.4f, t); sky.px[i * 3 + 1] = mixf(3.6f, 2.8f, t); sky.px[i * 3 + 2] = mixf(3.9f, 3.4f, t); } finishSky(sky); }
     if (texSky) glDeleteTextures(1, &texSky); glGenTextures(1, &texSky); glBindTexture(GL_TEXTURE_2D, texSky); std::vector<uint32_t> px(size_t(sky.w) * sky.h); std::vector<float> cur = sky.px; int w = sky.w, h = sky.h, l = 0;
     while (true) { px.resize(size_t(w) * h); for (size_t i = 0; i < px.size(); i++) px[i] = rgb9e5({cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]}); glTexImage2D(GL_TEXTURE_2D, l++, GL_RGB9_E5, w, h, 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, px.data()); if (w == 1 && h == 1) break; int nw = std::max(1, w / 2), nh = std::max(1, h / 2); std::vector<float> nx(size_t(nw) * nh * 3); for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) for (int c = 0; c < 3; c++) { int y1 = std::min(h - 1, y * 2 + 1), x1 = std::min(w - 1, x * 2 + 1); nx[size_t(y * nw + x) * 3 + c] = .25f * (cur[size_t(y * 2 % h * w + x * 2) * 3 + c] + cur[size_t(y * 2 % h * w + x1) * 3 + c] + cur[size_t(y1 * w + x * 2) * 3 + c] + cur[size_t(y1 * w + x1) * 3 + c]); } cur.swap(nx); w = nw; h = nh; }
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, l - 1);
