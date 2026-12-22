@@ -94,6 +94,12 @@ class Shell:
         NM = s._split(mid, M); v = val[s.F].sum(1); ins = NM & (v < 0)
         if name: s.lab[ins] = s.lid(name)
         z = val == 0; on = np.zeros(len(s.V), bool); on[np.unique(s.F[NM])] = True; s.lock |= z & on; return s
+    def rect(s, gs, name, labels=("body",), where=None):
+        """exact cut along several straight lines: split along each, then label what lies on the negative side of all"""
+        for g in gs: s.cut(g, None, labels, where)
+        c = s.V[s.F].mean(1); m = s.mask(where, labels)
+        for g in gs: m &= g(c) < 0
+        s.lab[m] = s.lid(name)
     def _split(s, mid, M):
         NF, NL, NM = [], [], []
         for (a, b, c), l, m in zip(s.F.tolist(), s.lab.tolist(), M.tolist()):

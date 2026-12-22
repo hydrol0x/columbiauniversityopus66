@@ -45,7 +45,7 @@ void main() {
         alb = c.rgb * m0.rgb * tint; vec3 nn; nn.xy = (nt.xy * 2. - 1.) * m1.w; nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z);
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
         if ((flags & 1) != 0) {                             // large-scale weathering
-            vec2 q = abs(gN.z) > .72 ? vP.xy : vec2(dot(vP.xy, T.xy), vP.z); float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(.56 + a * 1.35, .72, 1.28); if (abs(gN.z) < .5) { float st2 = vnoise(vec2(q.x * 1.7, q.y * .06)) * .65 + vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)) * .35; alb *= .84 + .30 * st2; }
+            vec2 q = abs(gN.z) > .72 ? vP.xy : vec2(dot(vP.xy, T.xy), vP.z); float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * .45, .82, 1.15); if (abs(gN.z) < .5) { float st2 = vnoise(vec2(q.x * 1.7, q.y * .06)) * .65 + vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)) * .35; alb *= .84 + .30 * st2; }
 #ifndef INST
             if (vE.w > 0. && abs(gN.z) < .5) {               // ashlar: running-bond joints and block-to-block tone
                 float ch = vE.w * 2.55, y = q.y / ch - vE.y, row = floor(y); float L = ch * mix(1.7, 2.5, hash11(row * 1.7 + 3.)); float x = q.x / L + .5 * mod(row, 2.) + .13 * hash11(row * 3.1); vec2 id = vec2(floor(x), row); float h1 = hash12(id + 17.); vec2 d = vec2(min(fract(x), 1. - fract(x)) * L, min(fract(y), 1. - fract(y)) * ch), fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4; vec2 jw = vec2(.0045);

@@ -22,3 +22,5 @@ thinker
 jefferson
 scholars_lion
 three_way_points
+bellerophon
+tightrope_walker
