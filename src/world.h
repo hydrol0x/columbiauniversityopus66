@@ -108,6 +108,7 @@ void revsonGround(World& w); void revsonPlants(World& w, void (*hedge)(World&, c
 void buildUpperCampus(World& w); void upperCampusPlants(World& w);              // north of Low: Uris, Schapiro, Fairchild, Mudd and their plazas
 void runOwn(World& w, int order);            // buildings and areas that live in their own files, see campus.h
 void muddGround(World& w);                   // the terrace strip between Mudd and Amsterdam Avenue (b_mudd.cpp)
+void cepsrGround(World& w);                  // the edges of the two street terraces of the Schapiro Center (b_cepsr.cpp)
 void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
 void barnardGround(World& w);                // the yard of Barnard Hall and the street in front of it (b_barnard.cpp)
 void lernerGround(World& w);                 // the sloping passage beside Lerner Hall and the paving round it (b_lerner.cpp)
