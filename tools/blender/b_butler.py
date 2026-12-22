@@ -79,6 +79,7 @@ def swag(lod):
         if lod < 2:
             b.ball((s * .608, -.020, .150), (.022, .022, .024), 8, 4)
             ex([(s * .605, -.018, .145), (s * .560, -.022, .06), (s * .590, -.018, -.05), (s * .540, -.022, -.130), (s * .46, -.018, -.165), (s * .38, -.022, -.155), (s * .30, -.016, -.172)], .020)
+    for q in b.P: q[:, 1] = np.minimum(q[:, 1] * .5, 0)                                                                     # shallow relief
     return b.obj("swag", 40)
 
 # ---- wrought-iron lantern on its bracket; z = 0 is the foot of the wall bracket ---------------------------------------------------------
@@ -136,7 +137,9 @@ def door(lod):
     # hood on consoles: fillets, bead row, soffit and a leafy cyma with a stone gutter edge
     hw = OW + .74; z = OH + .73; pr = [(0, 0), (.06, .0), (.06, .05), (.10, .055), (.10, .12), (.15, .13), (.15, .20), (.22, .215), (.44, .225), (.44, .27), (.47, .285), (.50, .34), (.53, .43), (.565, .54), (.565, .60), (.0, .66)]
     if lod == 2: pr = [(0, 0), (.10, .1), (.15, .21), (.44, .225), (.5, .34), (.565, .6), (0, .66)]
-    b.mat(mat("LIMESTONE", (226, 220, 208))); b.grid(A([[(-hw - o, 0, z + h), (-hw - o, -o, z + h), (hw + o, -o, z + h), (hw + o, 0, z + h)] for o, h in pr]).transpose(1, 0, 2), flip=False)
+    cut = [pr] if lod == 2 else [pr[:11], pr[10:14], pr[13:]]
+    for q, tn in zip(cut, ((255, 255, 255), (150, 143, 133), (204, 198, 188))): b.mat(mat("LIMESTONE", tn)); b.grid(A([[(-hw - o, 0, z + h), (-hw - o, -o, z + h), (hw + o, -o, z + h), (hw + o, 0, z + h)] for o, h in q]).transpose(1, 0, 2), flip=False)      # the hollow behind the leaves is darker with age
+    b.mat(S)
     if lod < 2:
         n = 60 if lod == 0 else 30
         for k in range(n): bead(b, -hw - .1 + (2 * hw + .2) * (k + .5) / n, -.10, z + .088, .024 if lod == 0 else .03)
@@ -145,7 +148,7 @@ def door(lod):
         n = 25                                                                                                          # upright leaves on the cyma
         if lod == 0:
             for k in range(n):
-                x = -hw - .42 + (2 * hw + .84) * (k + .5) / n; w = .085; t = np.linspace(0, 1, 5); b.grid(A([[(x + u * w * math.sin(min(1, q * 1.05 + .18) * PI * .86), -.505 - .055 * q - .030 * (1 - u * u) * math.sin(q * PI * .8 + .4), z + .30 + .235 * q) for u in (-1, -.5, 0, .5, 1)] for q in t]), flip=False)
+                x = -hw - .42 + (2 * hw + .84) * (k + .5) / n; w = .085; t = np.linspace(0, 1, 5); b.grid(A([[(x + u * w * math.sin(min(1, q * 1.05 + .18) * PI * .86), -.500 - .062 * q - .036 * (1 - u * u) * math.sin(q * PI * .8 + .4), z + .30 + .235 * q) for u in (-1, -.5, 0, .5, 1)] for q in t]), flip=False)
         for k in range(-4, 5):                                                                                          # anthemion in the middle of the hood
             if lod == 0: a = math.radians(k * 21); L = .27 - .016 * abs(k); d = V(math.sin(a), 0, math.cos(a)); q = V(d[2], 0, -d[0]); o = V(0, -.60, z + .30); b.grid(A([[o + d * L * t - q * w, o + d * L * t + V(0, -.03, 0), o + d * L * t + q * w] for t, w in ((0, .008), (.4, .02), (.75, .034), (.95, .02), (1, .002))]))
     # ---- bronze work
@@ -166,7 +169,7 @@ def door(lod):
     b.mat(mat("VERDIGRIS", (128, 140, 144)))
     for s in (-1, 1): a, c = (.055, xi) if s > 0 else (-xi, -.055); box(b, a + .01, c - .01, y - .02, y + .0, .03, .30)
     # transom screen: fish-scale lattice before a dark board, gilt name
-    zt0, zt1 = 3.285, OH; b.mat(mat("PAINT", (150, 143, 134))); b.ngon([(-OW, y + .06, zt0), (OW, y + .06, zt0), (OW, y + .06, zt1), (-OW, y + .06, zt1)]); b.mat(B); box(b, -OW + w, OW - w, y - .02, y + .04, zt1 - .07, zt1); box(b, -OW + w, OW - w, y - .02, y + .04, zt0, zt0 + .04); X = OW - w; nx, nz = 17, 9; dx = 2 * X / nx; dz = (zt1 - zt0 - .11) / nz
+    zt0, zt1 = 3.285, OH; b.mat(mat("PAINT", (222, 216, 210))); b.ngon([(-OW, y + .025, zt0), (OW, y + .025, zt0), (OW, y + .025, zt1), (-OW, y + .025, zt1)]); b.mat(B); box(b, -OW + w, OW - w, y - .02, y + .04, zt1 - .07, zt1); box(b, -OW + w, OW - w, y - .02, y + .04, zt0, zt0 + .04); X = OW - w; nx, nz = 17, 9; dx = 2 * X / nx; dz = (zt1 - zt0 - .11) / nz
     if lod == 0:
         for j in range(nz + 1):
             for i in range(nx + (j % 2)):
@@ -238,7 +241,7 @@ def letters(txt, cap, maxw, sp=1.10, depth=.014):
     bpy.data.objects.remove(o); return b.obj("t", 30)
 def worn(lod):
     """two lines of small worn capitals under each reading-room window: strokes only, because the footage does not resolve the names"""
-    b = Build(); b.mat(mat("LIMESTONE", (138, 132, 122))); rs = np.random.RandomState(11); cap = .125
+    b = Build(); b.mat(mat("LIMESTONE", (206, 199, 186))); rs = np.random.RandomState(11); cap = .125
     for z, words in ((.21, (4, 8)), (0., (3, 7))):
         n = sum(words) + 1; x = -n * .118 / 2
         for wd in words:
@@ -254,9 +257,9 @@ SIDES = ["HORACE", "TACITUS", "ST AUGUSTINE", "AQUINAS", "DANTE", "CERVANTES", "
 def one(name, f, dist, **kw): ship(name, f, dist=dist, **kw)
 P = {"butler_col": lambda: one("butler_col", [columns.column("butler_col", "ionic", 11.0, .62, .535, True, "LIMESTONE", "LIMESTONE", l) for l in range(3)], (34, 115, 1e9), ao=.8),
      "butler_grille": lambda: one("butler_grille", [grille(l) for l in range(3)], (24, 75, 1e9), ao=0, shadow=False),
-     "butler_swag": lambda: one("butler_swag", [swag(l) for l in range(3)], (14, 42, 1e9), ao=.04, ground=False, shadow=False),
-     "butler_lantern": lambda: one("butler_lantern", [lantern(l) for l in range(3)], (16, 60, 1e9), ao=.4, ground=False),
-     "butler_door": lambda: one("butler_door", [door(l) for l in range(3)], (15, 50, 1e9), ao=.5, collide=True),
+     "butler_swag": lambda: one("butler_swag", [swag(l) for l in range(3)], (14, 42, 1e9), ao=0, ground=False, shadow=False),
+     "butler_lantern": lambda: one("butler_lantern", [lantern(l) for l in range(3)], (16, 60, 1e9), ao=.10, ground=False),
+     "butler_door": lambda: one("butler_door", [door(l) for l in range(3)], (15, 50, 1e9), ao=.16, collide=True),
      "butler_seal": lambda: one("butler_seal", [seal(t) for t in (5000, 1500, 400)], (22, 60, 1e9), ao=.15, ground=False, shadow=False),
      "butler_drop": lambda: one("butler_drop", [drop(t) for t in (900, 250)], (25, 1e9), ao=.12, ground=False, shadow=False),
      "butler_worn": lambda: one("butler_worn", [worn(0)], (60,), ao=0, ground=False, shadow=False),
