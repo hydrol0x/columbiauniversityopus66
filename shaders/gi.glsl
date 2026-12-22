@@ -11,4 +11,5 @@ vec3 skyE(vec3 n) { return max(vec3(0), uSkySH[0].rgb + uSkySH[1].rgb * n.y + uS
 vec3 giE(GI g, vec3 n) {           // irradiance / pi arriving at a surface facing n
     float f = sat(g.a0 + .667 * dot(g.a1, n)); vec3 bent = normalize(n * .7 + g.a1 + vec3(0, 0, .15)); vec3 sky = skyE(bent) * f / max(.5 + .5 * bent.z, .2); return sky + max(vec3(0), g.b0 * max(.12, 1. + .667 * dot(g.d, n)));
 }
-vec3 skyL(vec3 d, float lod) { return textureLod(uSky, skyUV(d), lod).rgb; }
+vec3 skyL(vec3 d, float lod) { return textureLod(uSky, skyUV(d), lod > 0. ? lod + uSkySH[3].w : 0.).rgb; }      // the sky as it is seen; lod counts from a panorama 2048 wide
+vec3 skyK() { return vec3(uSkySH[0].w, uSkySH[1].w, uSkySH[2].w); }      // the light it sheds is whiter than the blue that the camera of the walk makes of it
