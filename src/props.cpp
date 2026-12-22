@@ -38,7 +38,7 @@ static void gates(World& w) {
       for (auto s : {vec2{-29, -3.4f}, vec2{4.6f, 79.5f}}) { int n = std::max(1, int((s.y - s.x) / 9.4f + .5f)); for (int k = 0; k <= n; k++) { float y = mixf(s.x, s.y, float(k) / n); pier(y, k % 2 == 0 || s.y - y < 1 || y - s.x < 1); if (k < n) fenceRun(w, {X, y + .42f}, {X, mixf(s.x, s.y, float(k + 1) / n) - .42f}); } }
       if (has(w, "iron_gate_leaf")) for (float y : {-2.2f, 3.4f}) w.put("iron_gate_leaf", {X - 1.0f, y, w.groundZ(X - 1, y)}, 0); }
     // perimeter fences between the outer halls
-    for (auto& s : std::vector<std::pair<vec2, vec2>>{{{-118.8f, -16.4f}, {-118.8f, 17.3f}}, {{118.8f, -12.6f}, {118.8f, 17}}, {{-118.8f, 63.8f}, {-118.8f, 84}}, {{118.8f, 63.5f}, {118.8f, 82}}, {{118.8f, -160}, {118.8f, -137.4f}}}) { vec2 c = (s.first + s.second) * .5f; if (roofAt(c, -1) > -1e8f) continue; fenceRun(w, s.first, s.second); }
+    for (auto& s : std::vector<std::pair<vec2, vec2>>{{{-118.8f, -16.4f}, {-118.8f, 17.3f}}, {{-118.8f, 63.8f}, {-118.8f, 84}}, {{118.8f, 63.5f}, {118.8f, 82}}, {{118.8f, -160}, {118.8f, -137.4f}}}) { vec2 c = (s.first + s.second) * .5f; if (roofAt(c, -1) > -1e8f) continue; fenceRun(w, s.first, s.second); }
 }
 bool owned(int bin);
 static void campusProps(World& w) {
@@ -52,7 +52,7 @@ static void campusProps(World& w) {
     auto& C = w.feat["chains"]; for (size_t k = 0; k < C.size(); k++) { std::vector<vec2> p; for (size_t i = 0; i < C[k].size(); i++) p.push_back({C[k][i][0].f(), C[k][i][1].f()}); if (p.size() > 1) chainRun(w, p); }
     for (vec2 q : {vec2{96, -118.6f}, vec2{-52, 14}, vec2{52, -66}, vec2{96, 66}}) put(w, "blue_light_phone", q.x, q.y, G.f() * 6.28f);
     for (float x : {-104.f, 96.f}) if (x > 0 || !owned(1082164)) put(w, "notice_board", x, -119.9f, PI);
-    for (vec2 q : {vec2{-104, 69}, vec2{95, 70}, vec2{59.6f, -137.3f}, vec2{-50, -138}, vec2{104, 8}, vec2{-66, -140}}) for (int k = 0; k < 4; k++) put(w, "bike_rack", q.x + k * .95f, q.y, PI / 2); gates(w);
+    for (vec2 q : {vec2{-104, 69}, vec2{95, 70}, vec2{59.6f, -137.3f}, vec2{-50, -138}, vec2{-66, -140}}) for (int k = 0; k < 4; k++) put(w, "bike_rack", q.x + k * .95f, q.y, PI / 2); gates(w);
 }
 // ---- streets ---------------------------------------------------------------------------
 static const Tint CAR[] = {{225, 226, 228}, {28, 30, 33}, {150, 153, 157}, {92, 96, 101}, {40, 58, 92}, {110, 24, 26}, {205, 203, 196}, {62, 66, 70}, {20, 21, 22}, {130, 136, 140}, {44, 62, 54}, {238, 238, 238}};
