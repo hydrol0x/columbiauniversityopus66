@@ -188,7 +188,7 @@ static Lens lensOf(const Preset& P, int preset, float dusk) {
 }
 // Glare of the lens, as a share of the light at six widths: a tight halo and a faint wide one. The widths are parts of the picture's height, whatever its size in pixels.
 static void glareWeights(int rh, float w[6]) {
-    static float A[3] = {.030f, .008f, .010f}; static bool once = false; if (!once) { once = true; if (const char* e = getenv("GLARE")) sscanf(e, "%f,%f,%f", &A[0], &A[1], &A[2]); }
+    static float A[3] = {.070f, .016f, .003f}; static bool once = false; if (!once) { once = true; if (const char* e = getenv("GLARE")) sscanf(e, "%f,%f,%f", &A[0], &A[1], &A[2]); }
     static const float S[3] = {.004f, .016f, .06f}; for (int k = 0; k < 6; k++) w[k] = 0;
     for (int j = 0; j < 3; j++) { float t = std::log2(S[j] * rh) - 1; int k = int(std::floor(t)); float f = t - k; if (k < 0) { k = 0; f = 0; } if (k > 4) { k = 4; f = 1; } w[k] += A[j] * (1 - f); w[k + 1] += A[j] * f; }
 }
