@@ -152,7 +152,7 @@ add("limestone", "south", R(-96, -149.8, -78.6, -144.8)); add("limestone", "sout
 add("brick", "south", R(-76.5, -167, -70.4, -163)); add("ivy", "south", R(-73, -147.4, -56.8, -144.6))
 # Hamilton side
 add("lawn", "south", R(50.6, -188.4, 74.6, -144.4)); add("lawn", "south", R(50.6, -207.8, 74.6, -193))
-add("ivy", "south", R(74.9, -152.4, 76.2, -146)); add("ivy", "south", R(95.6, -152.8, 98.5, -146)); add("ivy", "south", R(79.4, -183.4, 97, -153))
+add("ivy", "south", R(74.9, -152.4, 76.2, -146)); add("ivy", "south", R(95.6, -152.8, 98.5, -146)); add("ivy", "south", R(48.8, -138, 54.4, -127.7)); add("ivy", "south", R(79.4, -183.4, 97, -153))
 add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -230, 97, -199))
 add("bluestone", "south", R(85, -226, 95, -206))
 add("lawn", "south", R(58.6, -225, 73, -215)); add("ivy", "south", R(51, -211.4, 74.6, -208.6))
@@ -182,7 +182,7 @@ stair((78, 18.6, 98, 22), "N", 45.75, 46.75)
 stair((100.4, -15.8, 119.2, -13.6), "E", 45.6, Z_LAW); stair((108, -70.4, 119.2, -67), "E", 45.6, Z_LAW)
 stair((-26.3, 69.5, 27.5, 71.6), "N", 46.3, 47.2, "limestone")
 stair((-9.3, -201.8, 8.3, -200.2), "S", "south", 40.95)
-stair((77.1, -149.75, 94.7, -145.55), "N", "south", "south", "pinkgranite")                      # Hamilton Hall's front steps
+stair((77.1, -149.75, 94.7, -145.55), "N", "south", "south", "limestone")                      # Hamilton Hall's front steps
 stair((-43.6, 74, -40, 80), "E", 46.4, 48.4); stair((39.6, 77, 43.2, 83), "W", 46.4, 48.4)
 
 # ---- low walls: polyline, thickness, height above the higher side ------------
@@ -239,7 +239,7 @@ pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 
 for x in (-104, -90, -76, -62): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
 for x in (57, 71, 85, 99): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
 for x in (-30.5, -11, 10, 29.5): pt("lamp", x, -94.9); pt("lamp", x, -114.6)
-for y in (-136, -152, -168, -184): pt("lamp", -45.6, y); pt("lamp", 44.0, y)
+for y in (-136, -152, -168, -184): pt("lamp", -45.6, y); pt("lamp", *((50.9, -130.8) if y == -136 else (44.0, y)))      # the first one stands in the bed at Hamilton's west end
 for y in (-138, -157, -176): pt("lamp", -12.4, y); pt("lamp", 11.6, y)                          # behind the hedges: positions measured in the video
 for y in (-34, -8, 22, 47): pt("lamp", -39.2, y); pt("lamp", 39.2, y)
 for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-60, 64), (-90, 64), (60, 15.8), (80, -16.2), (92, -16.2), (-52.6, 78), (-52.6, 92), (-88, 148), (-62, 148), (-62, 170), (-40, 156), (-34, 142), (34, 152), (34, 168), (46, 84), (46, 104), (104, 12), (-56.4, -46), (54.6, -46),
@@ -255,7 +255,7 @@ for x, y, h in ((-33.6, -60.4, 0), (32.6, -60.4, 0), (-14.2, 50, 90), (-14.2, 56
 for y in (-24, -30, -36, -42, -48, -54): pt("bench", 122.0, y, -90); pt("bench", 144, y, 90)
 for x, y in ((211.6, 10), (211.6, 3.6), (211.6, -2.6), (211.6, -10), (218.6, 10), (218.6, 3.6), (218.6, -2.6), (218.6, -10), (186, 8), (193, 8), (88, -165), (88, -172), (90, -212), (90, -220), (-88, -158), (-88, -166), (-88, -174), (-28, 73), (-32, 76), (28, 73), (33, 75), (36, 90), (36, 104), (89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
-for x, y in ((-49.6, -121), (47.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-64, 168), (-46, 136), (45, 88), (-49.2, -146), (48.6, -146), (-49.2, -192), (47.8, -192), (-96.5, -144), (103, 14), (-101, 15.4), (-38, 74), (118.8, -30)):
+for x, y in ((-49.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-64, 168), (-46, 136), (45, 88), (-49.2, -146), (48.6, -146), (-49.2, -192), (47.8, -192), (-96.5, -144), (103, 14), (-101, 15.4), (-38, 74), (118.8, -30)):
     pt("trash", x, y)
 # chain-and-post edging round the lawns and beds: closed loops
 CHAINS = [[(-42.0, y0), (-5.6, y0), (-5.6, y1), (-42.0, y1), (-42.0, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
@@ -271,10 +271,10 @@ for y in (-96.6, -99.9, -109.8, -113.1):
 TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree"), (-33, 34, 36, "London Planetree"), (32.5, 33, 26, "London Planetree"), (33, -35, 24, "London Planetree"), (-33, -35, 22, "Magnolia"),
           (-79, 45, 22, "Japanese Zelkova"), (-74, 36, 26, "Japanese Zelkova"), (-80, 28, 18, "Honeylocust"), (-92, -30, 18, "Yoshino Cherry"), (-92, -54, 22, "Yoshino Cherry"), (-95, 52, 16, "Honeylocust"), (-94, 28, 16, "Saucer Magnolia"),
           (-33, 52, 26, "London Planetree"), (31, 56, 26, "London Planetree"), (-45, 72, 20, "London Planetree"), (-84, 67, 18, "Honeylocust"), (-66, 68, 18, "Honeylocust"), (91, -26, 26, "American Elm"), (88, -52, 24, "American Elm"), (79, -26, 22, "Honeylocust"), (61, -54.5, 8, "Dogwood"),
-          (-90, -158, 28, "American Elm"), (-87, -172, 26, "American Elm"), (-61, -178, 16, "Copper Beech"), (-93, -152, 16, "Yoshino Cherry"), (62, -148, 24, "American Elm"), (72, -152, 22, "American Elm"), (83, -160, 24, "American Elm"), (88, -170, 26, "American Elm"), (81, -176, 22, "American Elm"), (58, -196, 16, "Yoshino Cherry"), (77, -204, 18, "American Elm"), (90, -205, 22, "American Elm"), (88, -222, 24, "American Elm"),
+          (-90, -158, 28, "American Elm"), (-87, -172, 26, "American Elm"), (-61, -178, 16, "Copper Beech"), (-93, -152, 16, "Yoshino Cherry"), (62.5, -148, 30, "London Planetree"), (72, -152, 22, "American Elm"), (83, -160, 24, "American Elm"), (88, -170, 26, "American Elm"), (81, -176, 22, "American Elm"), (58, -196, 16, "Yoshino Cherry"), (77, -204, 18, "American Elm"), (90, -205, 22, "American Elm"), (88, -222, 24, "American Elm"),
           (38, -196, 24, "American Elm"), (43.4, -212, 10, "Yoshino Cherry"), (-46, -216, 12, "Callery Pear"), (-46, -226, 12, "Callery Pear"), (-46, -237, 12, "Callery Pear"), (-54, -210, 6, "Callery Pear"),
           (-76, 159, 12, "Yoshino Cherry"), (-50, 159, 16, "Honeylocust"), (-55, 155, 14, "Honeylocust"), (-46, 163, 14, "Honeylocust"), (-76, 143, 12, "Yoshino Cherry"), (-46, 142, 12, "Honeylocust"), (52, -9, 12, "Dogwood"), (52, 9, 12, "Dogwood"), (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
 # second pass over the aerial
-TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (37.5, 47, 28, 'London Planetree'), (38, 63, 26, 'London Planetree'), (73, -16, 26, 'American Elm'), (91, -42, 24, 'American Elm'), (86, -36, 20, 'American Elm'), (57, 11, 12, 'Dogwood'), (57, -11, 12, 'Dogwood'), (27, -25, 9, 'Yoshino Cherry'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'), (81, 54, 8, 'Yoshino Cherry'), (81, 46.5, 8, 'Saucer Magnolia'), (80, 36, 9, 'Yoshino Cherry'), (-84, -156, 22, 'American Elm'), (-92, -176, 22, 'American Elm'), (-57, -152, 14, 'Copper Beech'), (-60, -144, 8, 'Yoshino Cherry'), (91.5, -158.5, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (66, -143, 26, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
+TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (37.5, 47, 28, 'London Planetree'), (38, 63, 26, 'London Planetree'), (73, -16, 26, 'American Elm'), (91, -42, 24, 'American Elm'), (86, -36, 20, 'American Elm'), (57, 11, 12, 'Dogwood'), (57, -11, 12, 'Dogwood'), (27, -25, 9, 'Yoshino Cherry'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'), (81, 54, 8, 'Yoshino Cherry'), (81, 46.5, 8, 'Saucer Magnolia'), (80, 36, 9, 'Yoshino Cherry'), (-84, -156, 22, 'American Elm'), (-92, -176, 22, 'American Elm'), (-57, -152, 14, 'Copper Beech'), (-60, -144, 8, 'Yoshino Cherry'), (91.5, -158.5, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
 TREES += [(144.6, y, 8, "Callery Pear") for y in range(-58, -20, 5)]
 CONIFERS = [(-76.4, -146.6, 5), (-98, -146.6, 5), (22.6, -52.2, 4), (-22.8, -52.2, 4.6), (-98, -156, 4), (-68, -6, 5), (62, 8, 5.5), (75.8, -8, 5), (-37, -45.5, 2.2), (81.6, 53, 3), (81, 33, 2.6), (90.6, 27, 3), (-42, 176, 6), (-43, 170, 5)]
