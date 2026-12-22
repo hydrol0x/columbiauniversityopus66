@@ -229,6 +229,7 @@ if __name__ == "__main__":
         if want and name not in want: continue
         reset(); L = [l if isinstance(l, list) else [l] for l in f()]
         if name in WALL: P = A([v.co for o in L[0] for v in o.data.vertices]); lo, hi = P.min(0), P.max(0); [recentre(o, (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2])) for l in L for o in l]; print(name, "size", np.round(hi - lo, 3))
+        if name == "wreath": import mathutils; [o.data.transform(mathutils.Matrix.Diagonal((.907, 1.12, .907, 1))) for l in L for o in l]                # .95 m across, .12 deep
         ship(name, L, dist=dist, ao=.6 if name in ("candelabra", "urn_garland", "curl", "fountain", "sundial") else .3, ground=name in ("candelabra", "urn_garland", "curl", "fountain", "sundial", "baluster"))
         if shot:
             for i in range(3):

@@ -23,18 +23,20 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[M_LAYERS] = {.013f, .012f, .012f, .012f, .0f, .0f, .0f, .011f, .010f, .006f, .0f, .0f, .022f, .012f, .035f, .008f, .035f, .055f, .022f, .012f, .0f, .055f, .030f, .0f, .0f, .0f};
+bool packRead(const std::string& path, std::vector<uint8_t>& raw);
+static bool readWorld(const char* stem, std::vector<uint8_t>& d) { std::string p = assetPath(std::string("assets/world/") + stem); return readFile(p + ".bin", d) || packRead(p + ".pak", d); }      // the web bundle ships these packed
 bool loadWorld(World& w) {
     Reader r;
-    if (!readFile(assetPath("assets/world/terrain.bin"), r.d)) { fprintf(stderr, "missing assets/world/terrain.bin\n"); return false; }
+    if (!readWorld("terrain", r.d)) { fprintf(stderr, "missing assets/world/terrain.bin\n"); return false; }
     for (auto* g : {&w.terrain.nearG, &w.terrain.farG}) { g->x0 = r.get<float>(); g->y0 = r.get<float>(); g->st = r.get<float>(); g->w = r.get<int>(); g->h = r.get<int>(); g->z.resize(size_t(g->w) * g->h); memcpy(g->z.data(), &r.d[r.p], g->z.size() * 4); r.p += g->z.size() * 4; }
-    r = Reader(); if (!readFile(assetPath("assets/world/buildings.bin"), r.d)) return false;
+    r = Reader(); if (!readWorld("buildings", r.d)) return false;
     int n = r.get<int>(); w.bld.resize(n);
     for (auto& b : w.bld) {
         b.bin = r.get<int>(); b.year = r.get<int>(); b.levels = r.get<int>(); b.z0 = r.get<float>(); b.z1 = r.get<float>(); b.c.x = r.get<float>(); b.c.y = r.get<float>(); b.name = r.str(); b.mat = r.str(); b.style = r.str(); b.type = r.str();
         int m = r.get<int>(); b.surf.resize(m); b.lo = {1e9f, 1e9f, 1e9f}; b.hi = {-1e9f, -1e9f, -1e9f};
         for (auto& s : b.surf) { s.t = char(r.get<uint8_t>()); int k = r.get<uint8_t>(); s.p.resize(k); for (auto& p : s.p) { p.x = r.get<int16_t>() * .01f + b.c.x; p.y = r.get<int16_t>() * .01f + b.c.y; p.z = r.get<int16_t>() * .01f + b.z0; b.lo = vmin(b.lo, p); b.hi = vmax(b.hi, p); } }
     }
-    r = Reader(); if (!readFile(assetPath("assets/world/ground.bin"), r.d)) return false;
+    r = Reader(); if (!readWorld("ground", r.d)) return false;
     n = r.get<int>();
     for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& v = w.ground[name]; v.resize(t); if (t) memcpy(v.data(), &r.d[r.p], size_t(t) * 36); r.p += size_t(t) * 36; }
     n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); w.curbFaces.push_back({q[0], q[1], q[2]}); w.curbFaces.push_back({q[4], q[5], q[6]}); w.curbFaces.push_back({q[4], q[5], q[7]}); w.curbFaces.push_back({q[0], q[1], q[3]}); }
@@ -108,7 +110,22 @@ static Mat parkland(float x, float y) {
     float e = E[0][1]; for (int k = 1; k < 14; k++) if (y > E[k - 1][0]) e = mixf(E[k - 1][1], E[k][1], clampf((y - E[k - 1][0]) / (E[k][0] - E[k - 1][0]), 0, 1)); if (x < -518 && x > -546) return M_ASPHALT;      // Henry Hudson Parkway
     if (x < e) return M_LAWN; if (y > 300 && x > e + 3.5f && x < e + 14.5f) return M_ASPHALT; if (y > 350 && x < -334 && x > e + 18 && (std::fabs(y - 459) > 48 || std::fabs(x + 370) > 26)) return M_LAWN; return M_CONCRETE;
 }
+// openings cut through the pavement for the subway stairs (centre, axes, half-open model-space rectangle)
+struct Hole { vec2 c, ax, ay; float x0 = -.88f, x1 = .88f, y0 = -2.65f, y1 = 2.53f; };
+static std::vector<std::vector<vec3>> cutHole(const Hole& h, std::vector<vec3> t, bool& hit) {
+    std::vector<std::vector<vec3>> out; const vec2 n[4] = {h.ax * -1.f, h.ax, h.ay * -1.f, h.ay}; const float d[4] = {-h.x0, h.x1, -h.y0, h.y1}; hit = false;
+    auto side = [&](vec3 p, int k) { return (p.x - h.c.x) * n[k].x + (p.y - h.c.y) * n[k].y - d[k]; }; for (int k = 0; k < 4; k++) { bool all = true; for (auto& p : t) all = all && side(p, k) >= 0; if (all) return out; }
+    for (int k = 0; k < 4 && t.size() > 2; k++) { std::vector<vec3> a, b; for (size_t i = 0; i < t.size(); i++) { vec3 p = t[i], q = t[(i + 1) % t.size()]; float s = side(p, k), e = side(q, k); (s >= 0 ? a : b).push_back(p); if ((s >= 0) != (e >= 0)) { vec3 m = p + (q - p) * (s / (s - e)); a.push_back(m); b.push_back(m); } } if (a.size() > 2) out.push_back(a); t = b; }
+    hit = true; return out;
+}
+static std::vector<Hole> gHoles;
+static void subwayHoles(World& w) {
+    // Broadway's 1 train: each pair of stairs starts at its outer ends and descends towards the other
+    gHoles.clear(); if (w.proto("subway_entrance") < 0) return; auto& S = w.feat["street"]; std::vector<vec2> q; for (size_t k = 0; k < S.size(); k++) if (S[k][0].s == "subway") q.push_back({S[k][1].f(), S[k][2].f()});
+    for (auto& p : q) { float yaw = 0; for (auto& o : q) if (&o != &p && std::fabs(o.x - p.x) < 4 && std::fabs(o.y - p.y) < 45) yaw = o.y > p.y ? 0 : PI; if (length(p) > w.cityRadius + 300) continue; float z = w.groundZ(p.x, p.y); w.put("subway_entrance", {p.x, p.y, z}, yaw); for (float e : {-.99f, .99f}) w.lights.push_back({{p.x + e * std::cos(yaw) + 2.64f * std::sin(yaw), p.y + e * std::sin(yaw) - 2.64f * std::cos(yaw), z + 3.1f}, 9, {.55f, 1.f, .62f}, 260}); w.lights.push_back({{p.x, p.y, z - .4f}, 6, {1.f, .93f, .8f}, 500}); gHoles.push_back({p, {std::cos(yaw), std::sin(yaw)}, {-std::sin(yaw), std::cos(yaw)}}); }
+}
 void buildGround(World& w) {
+    subwayHoles(w); if (!gHoles.empty()) for (auto& kv : w.ground) { std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) { bool done = false; for (auto& h : gHoles) { if (std::fabs(t.a.x - h.c.x) > 60 || std::fabs(t.a.y - h.c.y) > 60) continue; bool hit; auto r = cutHole(h, {t.a, t.b, t.c}, hit); if (!hit) continue; for (auto& p : r) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-4f) o.push_back(s); } done = true; break; } if (!done) o.push_back(t); } kv.second.swap(o); }
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_LITTER}, {"gravel", M_GRAVEL},
         {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_PAVER}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}};
