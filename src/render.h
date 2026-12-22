@@ -6,8 +6,9 @@ struct Preset { const char* id; const char* name; float az, el; vec3 sun; float 
 extern const Preset kPresets[]; extern const int kPresetCount;
 vec3 sunDirOf(const Preset& p);
 struct Volume { int nx = 0, ny = 0, nz = 0; vec3 org, cell; std::vector<uint8_t> S, D; std::vector<uint32_t> B; };   // sky visibility, bounce direction, bounce colour (RGB9E5)
-struct SkyMap { int w = 0, h = 0; std::vector<float> px; vec3 sh[9]; vec3 avgE; };                                 // upper hemisphere radiance
-bool loadSky(const char* id, SkyMap& s); void finishSky(SkyMap& s); bool loadVolume(const std::string& path, Volume& v); bool saveVolume(const std::string& path, const Volume& v);
+struct SkyMap { int w = 0, h = 0; std::vector<uint32_t> px; vec3 sh[9]; vec3 avgE; vec3 light{1, 1, 1}; };      // upper hemisphere radiance as seen (RGB9E5); sh is the light it sends down: the picture times `light`
+bool loadSky(const char* id, SkyMap& s); void finishSky(SkyMap& s); void lateSky(SkyMap& s, float t, vec3 tint); void bakeSky(int preset, int W = 4096, int H = 1024, const char* to = nullptr);      // sky.cpp
+bool loadVolume(const std::string& path, Volume& v); bool saveVolume(const std::string& path, const Volume& v);
 bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int stride); bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 uint32_t rgb9e5(vec3 c); vec3 unrgb9e5(uint32_t v);
 struct Camera { vec3 p{0, -60, 45}; float yaw = PI / 2, pitch = 0, fov = 62, roll = 0; vec3 dir() const { return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)}; } };

@@ -30,7 +30,7 @@ static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.ci
 static void buildCollision(App& a) {
     std::vector<vec3> v; auto keep = [](vec3 p) { return std::fabs(p.x) < 640 && std::fabs(p.y) < 760; }; auto& m = a.w.st;
     for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || (p.mat == M_IRON && p.ex[1] == 77) /* a hanging chain: one steps over it */ || !keep(p.p) || p.p.z > 120) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); }
-    for (size_t k = 0; k < a.w.protos.size(); k++) if (a.w.protos[k].collide) { auto& P = a.w.protos[k]; const Mesh& g = P.lod[P.nlod > 1 ? 1 : 0]; for (auto& in : a.w.inst[k]) if (keep(in.p)) for (uint32_t i : g.i) { if (P.tree) { const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); } }
+    for (size_t k = 0; k < a.w.protos.size(); k++) if (a.w.protos[k].collide) { auto& P = a.w.protos[k]; const Mesh& g = P.lod[P.nlod > 1 ? 1 : 0]; for (auto& in : a.w.inst[k]) if (keep(in.p) && !(P.vehicle && (in.ex[0] & 12))) for (uint32_t i : g.i) { if (P.tree) { const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); } }
     v.insert(v.end(), a.w.colTri.begin(), a.w.colTri.end()); a.col.build(v, {});
 }
 // ---- walking ------------------------------------------------------------------------
@@ -46,7 +46,8 @@ static const struct { const char* n; float x, y, yaw; } kSpots[] = {{"College Wa
 static bool pressed(App& a, int k) { int s = down(a, k); bool e = s && !a.keyPrev[k]; a.keyPrev[k] = s; return e; }
 static void choosePreset(App& a, int k) {
 #ifdef __EMSCRIPTEN__
-    if (EM_ASM_INT({ return Module.needLight($0) ? 1 : 0; }, k)) return;      // the page downloads this light and calls web_light when it is here
+    int need = k; if (kPresets[k].base) for (int i = 0; i < kPresetCount; i++) if (!strcmp(kPresets[i].id, kPresets[k].base)) need = i;      // a preset that shares another's files
+    if (EM_ASM_INT({ return Module.needLight($0) ? 1 : 0; }, need)) return;      // the page downloads this light and calls web_light when it is here
 #endif
     a.r.setPreset(k);
 }
@@ -141,7 +142,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--robot") robotCsv = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; }
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!walkFile.empty()) { buildAll(a.w, city); return walkTest(a, walkFile); }
-    if (!bakeId.empty()) { World w; buildAll(w, 1e9f); return bake(w, bakeId); }
+    if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }
     if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);
     glfwWindowHint(GLFW_VISIBLE, shotList.empty()); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
