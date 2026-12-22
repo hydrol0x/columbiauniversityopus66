@@ -173,7 +173,10 @@ void Renderer::shadows(const Camera& cam) {
     }
     glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);
 }
+// PASSTIME=1: milliseconds spent per pass, printed every 8 frames (glFinish between passes, so only for profiling)
+static void tick(const char* nm) { static const bool on = getenv("PASSTIME") != nullptr; if (!on) return; static std::vector<std::pair<std::string, double>> T; static double last = nowSeconds(); static int n = 0; glFinish(); double t = nowSeconds(); if (nm) { size_t k = 0; while (k < T.size() && T[k].first != nm) k++; if (k == T.size()) T.push_back({nm, 0}); T[k].second += t - last; if (!strcmp(nm, "bloom+post") && ++n % 8 == 0) { for (auto& q : T) { printf("%s %.0f  ", q.first.c_str(), q.second / 8 * 1000); q.second = 0; } printf("ms\n"); } } last = t; }
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
+    tick(nullptr);
     const Preset& P = kPresets[preset]; stats[0] = stats[1] = stats[2] = 0; static double t0 = nowSeconds(); auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     int jn = accum >= 0 ? 64 : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, .15f, 6000); mat4 view = lookDir(cam.p, cam.dir(), vec3{0, 0, 1} * std::cos(cam.roll) + vec3{std::sin(cam.yaw), -std::cos(cam.yaw), 0} * std::sin(cam.roll)); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
     lodPx = std::max(1.f, 720.f / rh * std::tan(cam.fov * PI / 360) / .52f);          // a small picture needs no more detail than its pixels can show
@@ -181,24 +184,32 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     F.v0a = {volOrg[0].x, volOrg[0].y, volOrg[0].z, volOn[0] ? 1.f : 0.f}; F.v0b = {volInv[0].x, volInv[0].y, volInv[0].z, 0}; F.v1a = {volOrg[1].x, volOrg[1].y, volOrg[1].z, volOn[1] ? 1.f : 0.f}; F.v1b = {volInv[1].x, volInv[1].y, volInv[1].z, 0}; F.fog = {P.fog, .008f, 20.f, P.disc}; vec3 vertE = sky.sh[0] + P.sun * (.25f / PI); F.fogCol = {vertE.x, vertE.y, vertE.z, 0}; F.misc = {float(frameNo % 4096), P.wet, P.lamps, P.lit}; F.misc2.x = float(P.season); F.misc2.y = preset == 0 ? 1.f : 0.f; F.misc2.w = dot(vertE, vec3{.3f, .55f, .15f}) * P.interior; F.jit = {j.x, j.y, 0, 0};
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (accum <= 0) { shadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
+    tick("shadows");
     // geometry
     glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); vec4 pl[6]; frustum(cur, pl);
     std::vector<std::pair<float, const Chunk*>> vis; if (occOn) occ.look(cam.p); for (auto& c : chunks) if (seen(pl, c.lo, c.hi) && !(occOn && occ.hidden(c.lo, c.hi))) vis.push_back({boxDist(cam.p, c.lo, c.hi), &c}); std::sort(vis.begin(), vis.end(), [](auto& a, auto& b) { return a.first < b.first; }); glEnable(GL_CULL_FACE);
     for (int k = 0; k < 2; k++) { Prog& p = idPass ? (k ? pInstM : pStatM) : k ? pInst : pStat; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, texNrm, p, "uNrm"); bind(2, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); bind(3, GL_TEXTURE_2D, texMat, p, "uMat"); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); glUniform1i(p.u("uKind"), 0); if (!k) { glBindVertexArray(vaoS); for (auto& v : vis) { glDrawElements(GL_TRIANGLES, int(v.second->count), GL_UNSIGNED_INT, (void*)(size_t(v.second->first) * 4)); stats[0] += int(v.second->count / 3); } } else { select(pl, cam.p, cam.fov / 62.f, false, 1e9f); drawInst(p); } }
+    tick("gbuffer");
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int w2 = ao.w, h2 = ao.h;
     glUseProgram(pAO.id); bind(0, GL_TEXTURE_2D, depth.id, pAO, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pAO, "uG1"); pass(pAO, fAO, w2, h2); glUseProgram(pBlur.id); bind(0, GL_TEXTURE_2D, ao.id, pBlur, "uTex"); pass(pBlur, fAOB, w2, h2);
+    tick("ao");
     if (ssrOn && haveLast) { glUseProgram(pSSR.id); bind(0, GL_TEXTURE_2D, depth.id, pSSR, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pSSR, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pSSR, "uPrev"); pass(pSSR, fSSR, w2, h2); } else { glBindFramebuffer(GL_FRAMEBUFFER, fSSR); glClearBufferfv(GL_COLOR, 0, z4); }
+    tick("ssr");
     { Prog& p = pLight; glUseProgram(p.id); int u = 0; bind(u++, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(u++, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(u++, GL_TEXTURE_2D, g2.id, p, "uG2"); bind(u++, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(u++, GL_TEXTURE_2D, aoB.id, p, "uAO"); bind(u++, GL_TEXTURE_2D, ssr.id, p, "uSSR"); bind(u++, GL_TEXTURE_2D, texLights, p, "uLights"); bind(u++, GL_TEXTURE_2D_ARRAY, shadowTex, p, "uSM"); bind(u++, GL_TEXTURE_2D, texLG, p, "uLG"); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(u++, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(u++, GL_TEXTURE_2D, texSky, p, "uSky"); pass(p, fLit, rw, rh); }
+    tick("light");
     if (nGlass) {   // clear glass: darken what is behind it, then add what it reflects
         Prog& p = pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, texSky, p, "uSky"); glUniform1i(p.u("uKind"), 0); auto& B = world->mirrorBox; int nb = int(std::min<size_t>(8, B.size() / 2)); glUniform1i(p.u("uBoxes"), nb); if (nb) glUniform4fv(p.u("uBox"), nb * 2, &B[0].x); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x);
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = 0; k < 2; k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);
     }
+    tick("glass");
     { Prog& p = pTAA; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], rw, rh); if (accum >= 0) accum++; }
+    tick("taa");
     // bloom, exposure
     glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h); }
     glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * 1.6f), 0); pass(pLum, fLumA[li ^ 1], 1, 1);
     glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
     { Prog& p = pPost; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform4f(p.u("uGrade"), P.grade.x, P.grade.y, P.grade.z, preset == 0 ? .85f : preset == 3 ? .5f : .25f); glUniform1f(p.u("uToe"), getenv("TOE") ? float(atof(getenv("TOE"))) : preset == 0 ? .85f : preset == 3 ? .7f : .35f); glUniform4f(p.u("uPost"), P.expo + expoBias, P.lamps > 0 ? .05f : .018f, .22f, 1.20f); pass(p, outFbo, W, H); }
+    tick("bloom+post");
     lastVP = cur; haveLast = true; frameNo++;
 }
 void Renderer::drawHud(const std::vector<float>& v, int ow, int oh) {
