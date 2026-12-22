@@ -85,18 +85,18 @@ def text(s, cap, depth, m, xf):
     for v in me.vertices: x, y, z = v.co; v.co = xf(x - xc, y - zc, z)
     me.materials.clear(); me.materials.append(m); return q
 def dial(l):
-    b = B(); st = ("LIMESTONE", (222, 214, 202)); b.mat("LIMESTONE", (244, 242, 236)); R = .73; cz = 1.03; n = (48, 24, 14)[l]; circ = lambda r, k=n: [(r * math.cos(2 * PI * i / k), cz + r * math.sin(2 * PI * i / k)) for i in range(k)]
+    b = B(); st = ("LIMESTONE", (222, 214, 202)); b.mat("LIMESTONE", (244, 242, 236)); R = .76; cz = .80; n = (48, 24, 14)[l]; circ = lambda r, k=n: [(r * math.cos(2 * PI * i / k), cz + r * math.sin(2 * PI * i / k)) for i in range(k)]
     # drum with a rolled rim, sunk ring for the hours, raised middle
-    pr = [(0, -.225), (.30, -.225), (.33, -.215), (.345, -.195), (.40, -.195), (.60, -.195), (.615, -.20), (.63, -.235), (.665, -.255), (.705, -.25), (R, -.22), (R, .16), (.62, .20), (0, .20)]
+    pr = [(0, -.225), (.30, -.225), (.33, -.215), (.345, -.195), (.40, -.195), (.60, -.195), (.615, -.20), (.63, -.235), (.665, -.255), (.73, -.25), (R, -.22), (R, .16), (.62, .20), (0, .20)]
     b.grid([[(r * math.cos(2 * PI * i / n), y, cz + r * math.sin(2 * PI * i / n)) for r, y in pr] for i in range(n)], cu=True)
     # plinth and shoulders: a scroll sweeps down from the dial to a little block at each end
-    b.mat(*st); b.slab([(-.66, 0), (.66, 0), (.62, .55), (-.62, .55)], -.20, .20); half = [(.55, 0), (1.45, 0), (1.45, .30), (1.40, .36), (1.33, .36), (1.29, .30), (1.29, .22), (1.18, .21), (1.05, .25), (.95, .34), (.88, .46), (.80, .55), (.70, .60), (.60, .60)]
-    b.slab(half, -.15, .17); b.slab([(-x, z) for x, z in half[::-1]], -.15, .17); b.box((-1.50, -.24, 0), (1.50, .22, .07))
+    b.mat(*st); b.slab([(-.66, 0), (.66, 0), (.62, .55), (-.62, .55)], -.20, .20); half = [(x, z * .76) for x, z in ((.55, 0), (1.45, 0), (1.45, .30), (1.40, .36), (1.33, .36), (1.29, .30), (1.29, .22), (1.18, .21), (1.05, .25), (.95, .34), (.88, .46), (.80, .55), (.70, .60), (.60, .60))]
+    b.slab(half, -.15, .17); b.slab([(-x, z) for x, z in half[::-1]], -.15, .17)
     if l < 2:
         for e in (-1, 1):                                                                      # volute on the face of each shoulder
             P = [];
-            for k in range((26, 12)[l]): t = k / ((26, 12)[l] - 1); a = t * 2 * PI * 1.35; r = .135 * (1 - t) ** .8 + .018; P.append((e * (.86 + r * math.cos(a)), -.155, .30 + r * math.sin(a)))
-            b.tube(P, .022, (6, 4)[l]); b.lathe([(0, 0), (.035, .0), (.03, .02), (0, .03)], 8, (e * .86, -.16, .30))
+            for k in range((26, 12)[l]): t = k / ((26, 12)[l] - 1); a = t * 2 * PI * 1.35; r = .135 * (1 - t) ** .8 + .018; P.append((e * (.86 + r * math.cos(a)), -.155, .22 + r * .8 * math.sin(a)))
+            b.tube(P, .022, (6, 4)[l]); b.lathe([(0, 0), (.035, .0), (.03, .02), (0, .03)], 8, (e * .86, -.16, .22))
     o = [b.obj(f"dial{l}")]
     if l < 2:
         dk = mx.mat("COPPERDARK", (120, 150, 142))
