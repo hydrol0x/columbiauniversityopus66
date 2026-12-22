@@ -38,9 +38,9 @@ def shaft(b, r0, r1, z0, z1, fluted, lod):
     ring(z1, 0, .05 * r0); b.grid(np.stack(rows, 1), cu=True)
 
 def volute_radius(t, R, turns, eye): return (R - eye) * (1 - t / (2 * PI * turns)) ** 1.35 + eye      # t: angle swept from the top
-def ionic_capital(b, r, z0, lod):
-    """r: upper shaft radius; z0: volute bottom. Volutes on the front and back faces, bolsters at the sides. Returns top z."""
-    R = .60 * r; eye = .095 * r; turns = 2.55; ex = 1.12 * r; yf = 1.06 * r; n = (20, 10, 6)[lod]; rr = lambda t: volute_radius(t, R, turns, eye); ez = z0 + rr(PI); T = np.arange(0, 2 * PI * turns + 1e-6, 2 * PI / n); top = ez + R
+def ionic_capital(b, r, z0, lod, seg=(20, 10, 6), bol=(24, 12, 7), eh=.42):
+    """r: upper shaft radius; z0: volute bottom; seg, bol: points on one turn of a volute and round a bolster; eh: height of the echinus in r. Volutes on the front and back faces, bolsters at the sides. Returns top z."""
+    R = .60 * r; eye = .095 * r; turns = 2.55; ex = 1.12 * r; yf = 1.06 * r; n = seg[lod]; rr = lambda t: volute_radius(t, R, turns, eye); ez = z0 + rr(PI); T = np.arange(0, 2 * PI * turns + 1e-6, 2 * PI / n); top = ez + R
     band = lambda t: rr(t) - max(rr(t + 2 * PI) if t < 2 * PI * (turns - 1) else eye * .8, eye * .8)
     # cross-section across the band: (fraction inward, relief): raised fillet, hollow channel, next fillet
     prof = ([(0, 0), (.0, 1), (.17, 1), (.24, .35), (.52, .0), (.86, .42), (1.0, .62)], [(0, 0), (0, 1), (.5, .1), (1., .62)], [(0, 0), (0, .6), (1, .5)])[lod]; dep = .085 * r
@@ -60,7 +60,7 @@ def ionic_capital(b, r, z0, lod):
             c = V(ex, -yf - dep * 1.15, ez); k = (12, 6)[lod]; e = eye * 1.0                                                                                          # eye boss
             ring = lambda q, y: [(c[0] + q * math.sin(2 * PI * i / k), c[1] + y, c[2] + q * math.cos(2 * PI * i / k)) for i in range(k)]; b.grid(A([ring(e, .10 * r), ring(e, 0), ring(e * .72, -.025 * r)]).transpose(1, 0, 2), cu=True, flip=True); b.ngon(ring(e * .72, -.025 * r))
     # bolsters: outer turn of the volute carried from front to back with a belted waist
-    m = (24, 12, 7)[lod]; tt = np.linspace(0, 2 * PI, m + 1)[:-1]; ys = [(-1, 1), (-.92, .985), (-.90, .95), (-.78, .87), (-.55, .75), (-.30, .69), (-.19, .68), (-.18, .76), (-.12, .79), (-.06, .76), (-.05, .73), (0, .73)] if lod == 0 else [(-1, 1), (-.6, .72), (0, .70)] if lod == 1 else [(-1, 1), (0, .8)]; ys = ys + [(-y, q) for y, q in ys[-2::-1]]
+    m = bol[lod]; tt = np.linspace(0, 2 * PI, m + 1)[:-1]; ys = [(-1, 1), (-.92, .985), (-.90, .95), (-.78, .87), (-.55, .75), (-.30, .69), (-.19, .68), (-.18, .76), (-.12, .79), (-.06, .76), (-.05, .73), (0, .73)] if lod == 0 else [(-1, 1), (-.6, .72), (0, .70)] if lod == 1 else [(-1, 1), (0, .8)]; ys = ys + [(-y, q) for y, q in ys[-2::-1]]
     for sx in (1, -1):
         b.at(np.diag([sx, 1., 1.])); P = []
         for t in tt:
@@ -70,7 +70,7 @@ def ionic_capital(b, r, z0, lod):
         b.grid(A(P), cu=True)
     b.at()
     # echinus with egg-and-dart, astragal below it
-    ze = ez - .22 * r; ne = 16; hw = .42 * r
+    ze = ez - .22 * r; ne = 16; hw = eh * r
     if lod == 0:
         seg = ne * 9
         def eggs(a, rad, z):

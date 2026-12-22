@@ -4,14 +4,14 @@ walk_to_plaza        6 -92.5 90 22 0
 plaza_to_low_steps   12 -66 90 32 0 38.2
 low_steps_to_doors   0.5 -44 90 12 0 16.4
 up_between_the_rails -1.1 -46 90 14 0 18.4
-stopped_by_alma      -.15 -62 90 16 0 7.6
+stopped_by_alma      -.15 -62 90 16 0 8.0
 walk_to_south_lawn   -.5 -112 270 30 0 56.8
 into_dodge_wall      -80 -92 90 8 0 2.4
 butler_entry         -.5 -185 270 25 0
 uris_curl            6 34 90 20 0
 van_am               84.9 -175 270 10 0
 broadway_run         -132 -80 90 20 1 103.5
-under_revson_deck    130.5 -80 90 20 1 103.5
+under_revson_deck    129.4 -80 90 20 1 103.5
 revson_stairs        96 -14.7 0 30 0
 law_stairs           104 -68.7 0 20 0
 tree_trunk           -101 -99 0 12 0
@@ -57,6 +57,8 @@ river_stairs_up      -447.6 122.5 60 60 0 83.3
 river_to_cherry      -452 118 180 90 0 109.1
 plaza_to_dodge_terrace -38 -70.4 180 14 0 26.4
 dodge_terrace_to_plaza -53 -70.4 0 14 0
+plaza_to_kent_terrace 38 -71.3 0 14.5 0
+kent_terrace_to_plaza 53.2 -71.3 180 14 0
 hartley_steps        93.5 -165.4 0 8 0
 wallach_steps        93.5 -215.82 0 8 0
 hartley_ramp         98.05 -175.0 90 9 0
@@ -100,3 +102,4 @@ schermerhorn_yard    54 118 270 30 0 23.1
 mudd_street_terrace  40 197 0 40 0 75.8
 mudd_east_terrace    115 197 270 14 0 23.7
 drum_from_plaza      30 160 40 10 0 10.4
+into_the_fountain    -17.8 -71 180 8 0 2.9
