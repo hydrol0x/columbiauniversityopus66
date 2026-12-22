@@ -63,7 +63,7 @@ void broadway() {
     // 2212 to 2248 s: an old and a new SUV by the northern stair, three kitchens nose to tail as far as Lewisohn's north end, then an open kerb with one blue van before Earl Hall
     E(SUV, -57.2f, TAUPE); E(SUV, -50.9f, SILVER); E(KITCHEN, -39.4f, {255, 255, 255}); E(FOOD, -31.4f, {242, 172, 20}); E(FOOD, -23.9f, {44, 46, 52}); E(FOOD, 16.4f, {44, 126, 206}); E(SUV, -80.6f, SILVER, DUSK);
     // 2280 to 2346 s: minibus, hatchback at the stop line, dark sedan, and the one that has pulled in with its lights on; no one else between 118th and 116th Street that would hide the campus
-    V(SHUTTLE, -4.7f, {240, 240, 240}); V(HATCH, 7.2f, NAVY); V(SEDAN, 13.2f, {14, 18, 30}); V(SEDAN, 43.9f, {22, 28, 48}, LIGHTS);
+    V(SHUTTLE, -4.7f, {240, 240, 240}); V(HATCH, 7.2f, {22, 36, 70}); V(SEDAN, 13.2f, {14, 18, 30}); V(SEDAN, 43.9f, {22, 28, 48}, LIGHTS);
     // traffic by day (10 to 16 s) and in the evening
     set(CAB, {-136.2f, -112.4f}, {-.80f, .60f}, YELLOW, LIGHTS | NOON); set(CAB, {-141.4f, -97.6f}, {-.94f, .34f}, YELLOW, LIGHTS | NOON); set(CAB, {-149.4f, -79.6f}, S, YELLOW, LIGHTS | NOON); E(SUV, -85.4f, {30, 32, 36}, LIGHTS | BRAKE | NOON);
     set(BUS, {-129.0f, -130.4f}, N, {255, 255, 255}, LIGHTS | DUSK); set(SUV, {-131.3f, -117.2f}, {-.30f, .95f}, SILVER, LIGHTS | DUSK); set(BUS, {-147.7f, -36.f}, S, {255, 255, 255}, LIGHTS | BRAKE | DUSK); set(CAB, {-150.6f, 61.f}, S, YELLOW, LIGHTS | DUSK); set(BUS, {-150.4f, 112.f}, S, {255, 255, 255}, LIGHTS | DUSK); set(SUV, {-147.2f, 90.f}, S, WHITE, LIGHTS | DUSK);

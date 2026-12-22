@@ -81,7 +81,7 @@ kit = Cab(**dict(CUT, extra=kitchen, paint=(CP, (244, 178, 22)), reg="90316 FD")
 
 def stepvan():
     """walk-in van turned kitchen; paint takes the tint of the instance, the roof stays white"""
-    b = B(40); q = L.Q; W, y0, y1, z0, z1, R = 1.10, -2.55, 3.15, .58, 2.92, .39; P = (CP, (255, 255, 255)); K = BKS; ya, yb = -2.05, 1.85; ar = .50; n = (12, 6, 4)[q]
+    b = B(40); q = L.Q; shade(b, -3.2, 3.3, 1.1); W, y0, y1, z0, z1, R = 1.10, -2.55, 3.15, .58, 2.92, .39; P = (CP, (255, 255, 255)); K = BKS; ya, yb = -2.05, 1.85; ar = .50; n = (12, 6, 4)[q]
     for sg in (1, -1):          # flanks with true wheel openings
         u = lambda y: y * sg; pts = [(u(y0), z0), (u(y0), 2.74), (u(y1), 2.74), (u(y1), z0)]; arc = lambda c: [(u(c + ar * cos(t)), max(z0, R + ar * sin(t))) for t in [math.asin((z0 - R) / ar) + (pi - 2 * math.asin((z0 - R) / ar)) * i / n for i in range(n + 1)]]
         pts += arc(yb) + arc(ya)
@@ -90,7 +90,7 @@ def stepvan():
             a, c = sorted((u(y0 + .12), u(y0 + .95))); q4(b, a, .74, c, 2.42, P, .010) if q < 2 else None; q4(b, a + .08, 1.45, c - .06, 2.28, K, .012); q4(b, a + .11, 1.48, c - .09, 2.25, CG, .014)
             if q == 0: b.box((c - .05 if sg < 0 else a + .02, 1.25, .010), (c - .02 if sg < 0 else a + .05, 1.42, .04), ST); b.box((min(u(y0 + 1.05), u(y1 - .06)), z0 + .46, 0), (max(u(y0 + 1.05), u(y1 - .06)), z0 + .50, .014), ST)
         for y in (ya, yb):
-            with b.at(sg * (W - .155), y, R, ry=90 * sg): wheel(b, R, .25, .222, 3, ("ALU", (214, 214, 210)))
+            with b.at(sg * (W - .155), y, R, ry=90 * sg): wheel(b, R, .25, .222, 3, ("SASH", (206, 206, 202)))
             b.box((sg * (W - .34), y - ar, R - .02), (sg * (W - .35), y + ar, R + ar), "DARK"); v = [(sg * k, y + ar * cos(t), R + ar * sin(t)) for t in [pi * i / n for i in range(n + 1)] for k in (W, W - .34)]; b.add(v, [((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) if sg < 0 else (2 * i + 2, 2 * i + 3, 2 * i + 1, 2 * i)) for i in range(n)], "DARK")
     k = (5, 3, 1)[q]; sec = [(W, 2.74)] + [(W - .16 + .16 * cos(t), 2.76 + (z1 - 2.76) * sin(t)) for t in [pi / 2 * i / k for i in range(1, k + 1)]]; sec = sec + [(-x, z) for x, z in sec[::-1]]; m = len(sec); v = [(x, y, z) for y in (y0, y1) for x, z in sec]; b.add(v, [(m + i, m + i + 1, i + 1, i) for i in range(m - 1)], ("SASH", (232, 232, 228)))
     for y, rz in ((y0, 0), (y1, 180)):

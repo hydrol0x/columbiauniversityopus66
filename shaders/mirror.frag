@@ -23,6 +23,7 @@ void main() {
         float c = 1. - exp(-tau * mix(1., 5., SEASON)), az = atan(e.y, e.x) * tb, el = s * tb; vec2 b = vec2(az, el * .8); vec2 wv = vec2(vnoise(b * .55), vnoise(b * .55 + 17.)) * 2.2; float px = (dist + tb) * 1.4 / uRes.y, r1 = abs(vnoise(b * .62 + wv) - .5), r2 = abs(vnoise(b * 1.9 + wv * 1.6 + 5.) - .5), r3 = abs(vnoise(b * 5.1 + wv * 2.3 + 9.) - .5); float br = max(max(smoothstep(.055, .02, r1), .9 * smoothstep(.09, .04, r2)), .75 * smoothstep(.13, .05, r3)); br = mix(br, .62, sat(px * 4.)); br = mix(br, 1., SEASON * .7);
         col = mix(col, mix(vec3(.085, .075, .07), vec3(.05, .09, .02), SEASON) * giE(giFetch(P + N * 2.), vec3(0, 0, 1)), sat(c * 1.55 * br));
     }
+    if (hit && s < 0. && g1.z > .066) col *= mix(.22, 1., smoothstep(.2, 3.4, t));      // a car keeps the light off the ground it stands on
     vec4 ss = texture(uSSR, vUV); if (hit || ss.a > .7) col = mix(col, ss.rgb, ss.a);
     float h0 = uCam.z - uFog.z, dh = (P.z - uCam.z) * uFog.y, od = uFog.x * dist * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); o = vec4(min(col * F * exp(-od) * mix(1., g0.a, .3), vec3(4000.)), 1.);
 }

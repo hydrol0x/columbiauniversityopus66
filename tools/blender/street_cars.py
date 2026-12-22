@@ -7,10 +7,10 @@ from street_body import Shell, smax, smin, step, curve, sdpoly
 CP = "CARPAINT"; CG = "CARGLASS"; RB = "RUBBER"; PL = ("SASH", (34, 35, 37)); GLS = ("SASH", (12, 12, 13)); TRM = ("SASH", (18, 18, 20)); AL = "ALU"; LENS = ("HEAD", (70, 72, 74))
 
 # ---- wheels --------------------------------------------------------------------------------------------------------
-def wheel(b, R=.335, w=.215, rr=.232, style=0, rim=("ALU", (225, 226, 230)), hub=None):
+def wheel(b, R=.335, w=.215, rr=.232, style=0, rim=("SASH", (208, 210, 214)), hub=None):
     """outer face toward local +z, centred on the tyre"""
-    n = (24, 14, 7)[L.Q]; h = w / 2; q0 = L.Q == 0
-    if L.Q == 2: b.lathe([(R, -h), (R, h), (rr, h)], n, RB, exact=True, tol=0); b.lathe([(rr, h), (0, h * .8)], n, ("ALU", (168, 170, 174)), exact=True, tol=0); return
+    n = (24, 14, 6)[L.Q]; h = w / 2; q0 = L.Q == 0
+    if L.Q == 2: b.lathe([(R, -h), (R, h), (rr, h)], n, RB, exact=True, tol=0); b.lathe([(rr, h), (0, h * .8)], n, ("SASH", (150, 152, 156)), exact=True, tol=0); return
     ty = [(rr - .004, -h * .82), (R - .05, -h), (R - .015, -h * .92), (R, -h * .7), (R, h * .7), (R - .015, h * .92), (R - .05, h), (rr + .02, h * .98), (rr - .004, h * .86)]
     b.lathe(ty if q0 else [ty[i] for i in (0, 1, 3, 4, 6, 8)], n, RB, exact=True, tol=0)
     b.lathe([(rr - .004, h * .86), (rr + .006, h * .9), (rr + .002, h * .8), (rr - .022, h * .66), (rr - .03, -h * .6)] if q0 else [(rr, h * .88), (rr - .025, h * .6), (rr - .03, -h * .5)], n, rim, exact=True, tol=0)      # rim lip and barrel, seen from inside
@@ -38,6 +38,10 @@ def wheel(b, R=.335, w=.215, rr=.232, style=0, rim=("ALU", (225, 226, 230)), hub
         for i in range(5):
             a = 2 * pi * (i + .5) / 5
             with b.at(.047 * cos(a), .047 * sin(a), 0): b.lathe([(.0075, zf - .012), (.0075, zf + .003), (0, zf + .0035)], 6, ("SASH", (90, 92, 94)), exact=True, tol=0)
+
+def shade(b, y0, y1, hw):
+    """flat dark patch on the road; shaders/car.glsl lets it fade out round the car"""
+    e = .45; b.add([(-hw - e, y0 - e, .03), (hw + e, y0 - e, .03), (hw + e, y1 + e, .03), (-hw - e, y1 + e, .03)], [(0, 1, 2, 3)], RB)
 
 GOLD = ("SIGN", (238, 172, 39)); WPL = ("SIGN", (236, 236, 231)); NVY = ("SIGN", (18, 34, 84))
 def plate(b, x, y, z, front=True, txt="", tilt=0, white=False):
@@ -138,12 +142,12 @@ class Car:
         if s.raw is None: L.Q = 0; sh = s.sh = Shell(s.field); sh.cage(*s.grid, s.top, (s.L2 + .15, s.W2 + .2), (s.L2 - .62, .40), ztc=s.ztc); s.cuts(sh); s.raw = sh; L.Q = q
         sh = s.sh = s.raw.copy()
         if q: sh.merge("body", s.SEAMS); sh.merge("tail", ("tail2", "rev")); sh.merge("head", ("drl",) if q == 2 else ()); sh.merge("glass", ("glass2", "glass3") + (("trim", "post") if q == 2 else ())); sh.merge("glass", ("bg",)) if q else None; sh.merge("body", ("clad",)) if q == 2 else None; sh.merge("wglass", ("wtrim", "cowl") if q == 2 else ()); sh.merge("rglass", ("rtrim",) if q == 2 else ()); sh.merge("body", ("prec",) + (("vent",) if q == 2 and s.novent else ()))
-        n0 = len(sh.F); sh.simplify(*((.0022, 2.6, .0015), (.007, 8, .005), (.06, 44, .05, (1.6, 3.2)[s.L2 > 4]))[q]); print("  simplified", n0, len(sh.F))
+        n0 = len(sh.F); sh.simplify(*((.0022, 2.6, .0015), (.007, 8, .005), ((.09, 55, .08, 1.9), (.13, 62, .12, 4.5))[s.L2 > 4])[q]); print("  simplified", n0, len(sh.F))
         g = [("trim", "glass", "glass2", "glass3", "post"), ("wtrim", "wglass", "cowl"), ("rtrim", "rglass"), ("head", "drl"), ("tail", "tail2", "rev"), ("sill", "clad")] + s.flush
         return sh.object(s.MATS, flush=g, holes=("hole",), recess=s.recess if q == 0 else {}, grooves=q == 0, well=dict(at=(s.wf, s.wr), x=s.wellx, z=s.R, lip=.03) if q < 2 else None, lip=PL if s.cladding else None, paint=s.paint, creased=s.creased)
     # ---- everything that is bolted on
     def parts(s):
-        b = B(38); q = L.Q; sf = s.sh.surf
+        b = B(38); q = L.Q; sf = s.sh.surf; shade(b, -s.L2, 3.7 if getattr(s, 'cutaway', 0) else s.L2, s.W2)
         for w in (s.wf, s.wr):
             for sg in (1, -1):
                 with b.at(sg * (s.track / 2), -w, s.R, ry=90 * sg, rz=0):
@@ -352,10 +356,10 @@ class Bus(Car):
             for (i, j), (p, q) in zip(e, e[1:] + e[:1]):
                 a, c = g[i][j], g[p][q]; r = [(sg * (a[1] + off), -a[0], a[2]), (sg * (c[1] + off), -c[0], c[2]), (sg * (c[1] - .004), -c[0], c[2]), (sg * (a[1] - .004), -a[0], a[2])]; b.add(r, [(0, 1, 2, 3)[::-1] if sg < 0 else (0, 1, 2, 3)], m)
     def parts(s):
-        b = B(38); q = L.Q; sf = s.sh.surf; K = BLK; WH = (CP, (18, 54, 128)); GR = ("SASH", (150, 152, 154))
+        b = B(38); q = L.Q; sf = s.sh.surf; shade(b, -6.2, 6.15, 1.28); K = BLK; WH = (CP, (18, 54, 128)); GR = ("SASH", (150, 152, 154))
         for w, dual in ((s.wf, 0), (s.wr, 1)):
             for sg in (1, -1):
-                with b.at(sg * (1.255 - s.tw / 2), -w, s.R, ry=90 * sg): wheel(b, s.R, s.tw, .292, 3, ("ALU", (205, 207, 210)), None); b.lathe([(.13, s.tw * .2), (.12, s.tw * .46), (.10, s.tw * .5), (0, s.tw * .5)], 14 if q == 0 else 7, ("SASH", (70, 72, 74)), exact=True, tol=0) if q < 2 else None
+                with b.at(sg * (1.255 - s.tw / 2), -w, s.R, ry=90 * sg): wheel(b, s.R, s.tw, .292, 3, ("SASH", (200, 202, 206)), None); b.lathe([(.13, s.tw * .2), (.12, s.tw * .46), (.10, s.tw * .5), (0, s.tw * .5)], 14 if q == 0 else 7, ("SASH", (70, 72, 74)), exact=True, tol=0) if q < 2 else None
         # roof: rear air conditioning pack, front energy pack, hatches
         for a, c, h, w in ((-5.35, -2.5, .26, .98), (-1.3, 3.1, .21, .92)): b.box((-w, -c, 2.98), (w, -a, 3.045 + h), WH, (.07, .05, 0)[q])
         if q == 0:
@@ -364,7 +368,7 @@ class Bus(Car):
             b.box((-.4, 1.65, 3.02), (.4, 2.3, 3.09), WH, .02)
         # kerb-side doors: black frames, two glazed leaves each
         for a, c in ((4.62, 5.58), (-2.42, -1.16)):
-            s.skin(b, a, c, .36, 2.52, .012, K); m = (a + c) / 2
+            s.skin(b, a, c, .36, 2.52, .012 if q < 2 else .004, K, n=(1, 3 if q < 2 else 2)); m = (a + c) / 2
             if q < 2:
                 for u, w in ((a + .06, m - .03), (m + .03, c - .06)): s.skin(b, u, w, .52, 1.28, .016, CG, n=(1, 1)); s.skin(b, u, w, 1.36, 2.42, .016, CG, n=(1, 2))
                 if q == 0:
