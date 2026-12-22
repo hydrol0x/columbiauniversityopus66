@@ -21,15 +21,15 @@ def lerp(x, xs, ys):
     return ys[-1]
 
 # ---- elevations -------------------------------------------------------------
-Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.14
+Z_PLAZA, Z_UPPER, Z_PORTICO, Z_LAW, Z_NORTH = 43.15, 46.5, 50.35, 48.2, 46.7; Z_LAND = 45.24
 def z_walk(x, y):   return lerp(x, [-127, -95, -47, -21, 0, 45, 122], [40.05, 40.55, 41.7, 41.97, 42.1, 42.38, 42.5])
 def z_south(x, y):  return lerp(y, [-262, -230, -200, -190, -157, -141, -125], [39.7, 39.8, 40.15, 40.25, 40.5, 40.75, 40.93])
 def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
     return max(45.6, base)
-def z_plaza(x, y):  return Z_PLAZA
+def z_plaza(x, y):  return Z_PLAZA + .0156 * (y + 84.2)       # drains toward College Walk: 43.15 at the head of the steps, 43.5 at the foot of the great stair (seconds 204 and 210)
 def z_land(x, y):   return Z_LAND            # the broad landing half way up the great stair, where Alma Mater sits
-def z_slope(x, y):  return lerp(y, [-68, -61, -50], [43.3, 43.5, 46.2])
+def z_slope(x, y):  return lerp(y, [-68, -60.5, -50], [43.42, 43.55, 44.0])     # the sunken lawns
 def z_furnald(x, y):return 39.6
 def z_hamilton(x, y): return lerp(y, [-215, -190, -145], [39.5, 39.6, 40.7])
 def z_north(x, y):  return Z_NORTH
@@ -53,12 +53,15 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)])
+UPPER = unary_union([R(-118.9, -70.6, -50.4, 135), R(-50.4, -49.6, 49.4, 135), R(49.4, -71, 117.9, 135), R(-55.04, -73, -50.05, -69), R(49.05, -73, 54.04, -69)]).difference(R(-22.05, -50, 21.05, -48.5)).difference(R(-119.5, -71.4, -116.6, -61.35))      # less the screen wall between Dodge and Lewisohn (b_dodge.cpp)
+BRICKWALK = R(-140, -120, -116.6, -62.2)          # Broadway's pavement by the gate is red brick up to the north end of that wall
 add("brick", "upper", UPPER)
+add("brick", "upper", R(-55.04, -73, -51, -70.6)); add("brick", "upper", R(-116.6, -71.7, -51, -70.6))      # landing of the plaza stair, and up to Dodge's north wall
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("brick", "walk", R(-118.9, -121.2, -54.9, -119.9))          # the walk's paving falls with it right up to the wall of Journalism
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
+add("brick", "walk", R(-55.04, -89, -51, -88.3))
 add("pupinpav", "north", unary_union([R(-97.5, 124, -36.5, 181), R(-54, 99, -43.8, 135)]))
 add("concrete", "north", R(-54, 99, -43.8, 128))
 add("concrete", "north", unary_union([R(-36.5, 124, 48, 200), R(48, 146, 117, 173)]))
@@ -85,7 +88,7 @@ for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
                 g = g.difference(f.buffer(4.35 + (3.88 - hx), 32))
             add(m, "plaza", g)
 W = []
-add("lawn", "slope", unary_union([R(-49.8, -61, -21.9, -50), R(-49.8, -68, -41.6, -61)]), True)
+add("lawn", "slope", unary_union([R(-50.0, -60.5, -22.0, -50), R(-50.0, -68.7, -41.6, -60.5)]).difference(Point(-39.3, -62.9).buffer(2.4, 16)), True)
 ring = FOUNT.buffer(4.35, 32)
 for q in (R(-38.6, -69, -32.8, -61.6), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
     add("lawn", "plaza", q.difference(ring), True)
@@ -185,9 +188,9 @@ add("limestone", "south", R(-96, -149.8, -78.6, -144.8)); add("limestone", "sout
 add("brick", "south", R(-76.5, -167, -70.4, -163)); add("ivy", "south", R(-73, -147.4, -56.8, -144.6))
 # Hamilton side
 add("lawn", "south", R(50.6, -188.4, 74.6, -144.4)); add("lawn", "south", R(50.6, -207.8, 74.6, -193))
-add("limestone", "south", R(77.6, -153, 88.8, -144.6)); add("ivy", "south", R(79.4, -183.4, 97, -153))
-add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -230, 97, -199))
-add("bluestone", "south", R(85, -226, 95, -206))
+add("limestone", "south", R(77.6, -153, 88.8, -144.6)); add("ivy", "south", R(79.4, -183.4, 92.9, -153))
+add("bluestone", "south", R(83, -178, 92, -158)); add("ivy", "south", R(82.6, -224, 92.9, -199))
+add("bluestone", "south", R(85, -222.4, 91.2, -206))
 add("lawn", "south", R(58.6, -225, 73, -215)); add("ivy", "south", R(51, -211.4, 74.6, -208.6))
 add("ivy", "south", R(99, -174, 103.8, -158)); add("ivy", "south", R(99, -225, 103.8, -208.6))
 add("granite", "south", Point(84.9, -191.4).buffer(3.6, 32))
@@ -200,10 +203,11 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50, -89, 49, -84.2), "N", "walk", Z_PLAZA, "limestone")
-stair((-20.8, -61.7, 19.8, -56.82), "N", Z_PLAZA, Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (measured in seconds 254 and 264)
+stair((-20.8, -61.7, 19.8, -56.82), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 19.8, -48.23), "N", Z_LAND, 46.52, "limestone")   # 13 risers, landing, 9 broad ones (measured in seconds 254 and 264)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.4, 21.4, -120.3), "N", "south", "walk", "limestone")
-stair((-54.4, -88.6, -51.2, -75.6), "N", "walk", 46.3, both=True)
+stair((50.2, -88.6, 53.4, -75.6), "N", "walk", 46.3)          # by Kent; Dodge's side has a door and sunken yards there
+stair((-50.1, -73.0, -41.6, -69.0), "W", 43.38, 46.6, "brick", both=True)                    # brick stairs from the plaza lawns to the terraces beside Dodge and Kent
 stair((-49, -123.6, -43.2, -120.2), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
 stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 78.4, 36.4), "N", 46.1, 46.85, "brick"); stair((91.6, 35.9, 93.3, 43.3), "W", 46.1, 46.85, "brick")
@@ -216,9 +220,6 @@ WALLS = []
 def wall(pts, t, h, mat="granite", base=None, both=False, cap=0.12):
     WALLS.append(dict(p=pts, t=t, h=h, mat=mat, cap=cap))
     if both: WALLS.append(dict(p=[[2 * XC - x, y] for x, y in pts], t=t, h=h, mat=mat, cap=cap))
-wall([[-51, -68.6], [-51, -48.9], [-21.8, -48.9]], .7, .55, both=True)
-wall([[-51, -68.6], [-41.2, -68.6]], .5, .4, both=True)
-wall([[-51, -84], [-51, -73]], .6, .7, both=True)
 wall([[-42.4, -120.4], [-23.4, -120.4]], .5, .55); wall([[21.6, -120.4], [41.4, -120.4]], .5, .55)
 wall([[-16.6, -43], [-16.6, -31.6]], 1.5, 1.3, both=True)
 wall([[-42.4, -202], [-25, -202]], .5, .9); wall([[24, -202], [41, -202]], .5, .9)
@@ -319,4 +320,4 @@ TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree
           (-76, 159, 12, "Yoshino Cherry"), (-50, 159, 16, "Honeylocust"), (-55, 155, 14, "Honeylocust"), (-46, 163, 14, "Honeylocust"), (-76, 143, 12, "Yoshino Cherry"), (-46, 142, 12, "Honeylocust"), (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
 # second pass over the aerial
 TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (34.4, 47, 30, 'Old Planetree'), (38, 63, 26, 'London Planetree'), (68.5, -18.9, 28, 'Spreading Elm'), (89, -48.6, 26, 'Spreading Elm'), (57.4, 10.9, 24, 'Fan Hornbeam'), (57.4, -11.3, 24, 'Fan Hornbeam'), (48.6, 20.4, 12, 'Japanese Maple'), (48.8, 30.0, 11, 'Japanese Maple'), (48.6, 51.4, 12, 'Japanese Maple'), (48.8, 58.4, 11, 'Japanese Maple'), (33.4, -12.6, 8, 'Dogwood'), (33.6, 14, 8, 'Dogwood'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'),  (-84, -156, 22, 'American Elm'), (-92, -176, 22, 'American Elm'), (-57, -152, 14, 'Copper Beech'), (-60, -144, 8, 'Yoshino Cherry'), (92, -154, 24, 'American Elm'), (93, -166, 22, 'American Elm'), (80, -168, 18, 'American Elm'), (66, -143, 26, 'American Elm'), (80, -196, 20, 'American Elm'), (95, -198, 22, 'American Elm'), (53, -206, 9, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (90, -215, 20, 'American Elm'), (-56, -184, 14, 'Yoshino Cherry')]
-CONIFERS = [(76, -147.6, 5.5), (-76.4, -146.6, 5), (-98, -146.6, 5), (22.6, -52.2, 4), (-22.8, -52.2, 4.6), (-98, -156, 4), (-68, -6, 5), (-37, -45.5, 2.2), (-42, 176, 6), (-43, 170, 5)]
+CONIFERS = [(76, -147.6, 5.5), (-76.4, -146.6, 5), (-98, -146.6, 5), (-98, -156, 4), (-68, -6, 5), (-42, 176, 6), (-43, 170, 5)]

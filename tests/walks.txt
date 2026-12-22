@@ -17,6 +17,11 @@ law_stairs           104 -68.7 0 20 0
 tree_trunk           -101 -99 0 12 0
 fall_off_nothing     300 -300 45 20 1
 subway_down -124.27 -92 90 4.5 0 8
+john_jay_doors       86 -226 270 8 0 7.2
+john_jay_street_door 86.1 -264.2 90 8 0 2.8
+john_jay_dining      59 -230 270 8 0 7.2
+math_porch           -90 40.58 180 12 0 9.6
+math_broadway        -121 0 90 45 0 85.3
 lerner_passage       -58 -192.3 180 25 0 47.3
 lerner_handrail      -85 -193.5 270 6 0 1.4
 furnald_steps        -98.6 -187.8 180 8 0 15.0
@@ -33,3 +38,10 @@ river_wall_stairs    -367.6 249.5 262 45 0 84.5
 river_stairs_down    -397 152 180 60 0 86.0
 river_stairs_up      -447.6 122.5 60 60 0 83.3
 river_to_cherry      -452 118 180 90 0 109.1
+plaza_to_dodge_terrace -38 -70.4 180 14 0 26.4
+dodge_terrace_to_plaza -53 -70.4 0 14 0
+hartley_steps        93.5 -165.4 0 8 0
+wallach_steps        93.5 -215.82 0 8 0
+hartley_ramp         98.05 -175.0 90 9 0
+wallach_ramp         98.05 -206.3 270 9 0
+hartley_gateway      95 -191.12 0 14 0

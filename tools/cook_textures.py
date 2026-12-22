@@ -177,6 +177,6 @@ WALLS = {"brick_hall", "brick_red", "brick_buff", "brick_mixed", "limestone", "g
 J = [j for j in J if j[1][1] not in WALLS]
 def run(j): return j[0](*j[1])
 if __name__ == "__main__":
-    sel = set(sys.argv[3:])
+    sel = set(sys.argv[3:]); GROUND = {"herringbone", "hexpaver", "asphalt", "sidewalk", "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "wood"}      # made by cook_ground.py now
     with mp.Pool(4) as p:
-        for r in p.imap_unordered(run, [j for j in J if not sel or j[1][1] in sel]): print(r, end=" ", flush=True)
+        for r in p.imap_unordered(run, [j for j in J if j[1][1] not in GROUND and (not sel or j[1][1] in sel)]): print(r, end=" ", flush=True)
