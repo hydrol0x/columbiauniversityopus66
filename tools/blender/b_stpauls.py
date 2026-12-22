@@ -150,19 +150,24 @@ def vineh():
     for s in (-1, 1): vleaf(g, (s * .165, .035), 90 - s * 74, .125); vleaf(g, (s * .19, -.062), -90 + s * 80, .100, .003); g.tube([(0, -.012, .12), (s * .10, -.022, .125), (s * .345, -.012, .10)], (.010, .012, .009), .004, sp=3); g.tube([(s * .34, -.015, .02), (s * .29, -.022, .0), (s * .31, -.018, -.045), (s * .345, -.015, -.03)], .011, .003, sp=3); g.ell((s * .325, -.014, -.095), (.024, .016, .022), .003); g.ell((s * .275, -.012, -.11), (.016, .014, .016), .003)
     g.tube([(0, -.012, .125), (.004, -.03, .085), (0, -.022, .05)], (.018, .016, .010), .004, sp=2); return [[o] for o in g.mesh("vh", mat("LIMESTONE"), [5000, 1250, 210])]
 def long_scroll(lod):
-    """console beside the great door, 1.38 high and .28 wide: shaft with rows of scales and beaded edges bending outward to a block under the cornice, roll, hanging leaf; origin at the wall under the foot"""
-    b = LS(Build()); q0 = lod == 0; n = (14, 7, 3)[lod]; t = np.linspace(0, 1, n + 1); y = -.10 - .16 * smooth(t) ** 1.5; z = .52 + .70 * t; h = .115 + .025 * t
-    us = (-1, -.8, -.74, .74, .8, 1) if q0 else (-1, 1); yo = (0, 0, .014, .014, 0, 0) if q0 else (0, 0); b.grid(A([[(u * hh, yy + o, zz) for u, o in zip(us, yo)] for yy, zz, hh in zip(y, z, h)]).transpose(1, 0, 2))
+    """console beside the great door, 1.78 high and .28 wide: a shaft with rows of scales between beaded edges bending outward to a block under the cornice, a roll under it, and a leaf hanging from the roll with its tip curled up; origin at the wall under the foot"""
+    b = LS(Build()); q0 = lod == 0; n = (16, 8, 4)[lod]; t = np.linspace(0, 1, n + 1); Y = lambda q: -.115 - .165 * smooth(q) ** 1.6; Z0, Z1 = .63, 1.52; z = Z0 + (Z1 - Z0) * t; H = lambda q: .116 + .022 * q; y, h = Y(t), H(t)
+    us = (-1, -.80, -.74, .74, .80, 1) if lod < 2 else (-1, 1); yo = (0, 0, .016, .016, 0, 0) if lod < 2 else (0, 0); b.grid(A([[(u * hh, yy + o, zz) for u, o in zip(us, yo)] for yy, zz, hh in zip(y, z, h)]).transpose(1, 0, 2))
     for s in (-1, 1): b.grid(np.stack([A([(s * hh, .02, zz) for zz, hh in zip(z, h)]), A([(s * hh, yy, zz) for yy, zz, hh in zip(y, z, h)])], 1), flip=s < 0)
     if q0:
-        for i in range(9):
-            tt = (i + .5) / 9; [b.ball((u, -.092 - .16 * smooth(tt) ** 1.5 + .0, .53 + .69 * tt), (.030, .014, .034), 6, 4) for u in ((-.058, 0, .058) if i % 2 else (-.03, .03))]
-        for i in range(16): tt = (i + .5) / 16; hh = .115 + .025 * tt; [b.ball((s * hh * .9, -.102 - .16 * smooth(tt) ** 1.5, .53 + .69 * tt), .010, 5, 3) for s in (-1, 1)]
-    b.rect([(0, 1.22), (.012, 1.225), (.012, 1.245), (-.005, 1.25), (-.005, 1.30), (.02, 1.33), (.03, 1.335), (.03, 1.38)] if lod < 2 else [(0, 1.22), (.0, 1.30), (.03, 1.34), (.03, 1.38)], .15, .15, (0, -.13, 0)); S = (16, 9, 6)[lod]
-    for zc, r, yc, hw in ((.47, .062, -.105, .145),):
-        R = [(math.cos(q), math.sin(q)) for q in np.linspace(0, 2 * PI, S, endpoint=False)]; Lf = A([(-hw, yc + r * p, zc + r * q) for p, q in R]); Rt = A([(hw, yc + r * p, zc + r * q) for p, q in R]); b.grid(np.stack([Lf, Rt], 1), cu=True, flip=True); b.ngon(Lf); b.ngon(Rt, flip=True); q0 and [b.tube([(x, yc + r * 1.05 * p, zc + r * 1.05 * q) for p, q in R], .010, 5, caps=False) for x in (-.04, .04)]
-    b.tube([(0, -.05, .43), (0, -.085, .33), (0, -.085, .20), (0, -.06, .10)], (.10, .085, .06, .035), (8, 6, 4)[lod], ell=.8); b.ball((0, -.055, .055), (.05, .045, .055), (10, 6, 4)[lod], (6, 4, 3)[lod])
-    if q0: [b.tube([(s * x, -.10, .42), (s * x * 1.05, -.135, .32), (s * x * .55, -.115, .15)], (.022, .026, .010), 5) for s in (-1, 1) for x in (.028, .075)]
+        for i in range(12):
+            q = (i + .5) / 12; [b.ball((u, Y(q) + .010, Z0 + .01 + .87 * q), (.030, .014, .036), 6, 4) for u in ((-.058, 0, .058) if i % 2 else (-.03, .03))]
+        for i in range(22): q = (i + .5) / 22; [b.ball((s * H(q) * .9, Y(q) - .001, Z0 + .01 + .87 * q), .010, 5, 3) for s in (-1, 1)]
+    b.rect([(0, 1.50), (.012, 1.505), (.012, 1.53), (-.006, 1.54), (-.006, 1.62), (.004, 1.635), (.022, 1.665), (.034, 1.70), (.036, 1.735), (.044, 1.74), (.044, 1.78)] if lod < 2 else [(0, 1.50), (0, 1.63), (.04, 1.72), (.04, 1.78)], .142, .15, (0, -.135, 0)); S = (18, 10, 6)[lod]
+    zc, r, yc, hw = .565, .075, -.105, .150; R = [(math.cos(q), math.sin(q)) for q in np.linspace(0, 2 * PI, S, endpoint=False)]; Lf = A([(-hw, yc + r * p, zc + r * q) for p, q in R]); Rt = A([(hw, yc + r * p, zc + r * q) for p, q in R]); b.grid(np.stack([Lf, Rt], 1), cu=True, flip=True); b.ngon(Lf); b.ngon(Rt, flip=True)
+    if q0:
+        [b.tube([(x, yc + r * 1.04 * p, zc + r * 1.04 * q) for p, q in R], .010, 5, caps=False) for x in (-.05, .05)]
+        for s in (-1, 1): b.tube([(s * (hw + .004), yc + (.058 - .0042 * k) * math.cos(k * .62), zc + (.058 - .0042 * k) * math.sin(k * .62)) for k in range(13)], .007, 5)      # the volute seen from the side
+    b.tube([(0, -.05, .53), (0, -.092, .43), (0, -.096, .28), (0, -.075, .15), (0, -.062, .09)], (.112, .104, .088, .060, .050), (10, 6, 4)[lod], ell=.62)
+    b.ball((0, -.075, .060), (.062, .050, .058), (12, 6, 4)[lod], (8, 4, 3)[lod])
+    if q0:
+        [b.tube([(s * x, -.105, .50), (s * x * 1.08, -.150, .40), (s * x * .85, -.152, .26), (s * x * .5, -.128, .13)], (.020, .026, .022, .012), 6) for s in (-1, 1) for x in (.034, .088)]; b.tube([(0, -.115, .50), (0, -.162, .38), (0, -.160, .24), (0, -.132, .12)], (.014, .018, .015, .010), 6)
+        [b.ball((s * .036, -.108, .052), (.022, .020, .030), 6, 4) for s in (-1, 1)]; b.ball((0, -.118, .052), (.016, .016, .032), 6, 4)
     return b.obj("lcon", 42)
 def drops():
     """a metre of the fruit hanging on the mullions of the great windows: two bunches, pears and grapes over leaves, tied to a cord; origin in the middle, on the face"""
