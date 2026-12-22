@@ -152,7 +152,7 @@ const Old kOld[] = {
     {"rv_ever0", "arbor", "arbor", 1, .165f, 1, {}, false}, {"rv_ever1", "box", "laurel", .8f, .66f, 1, {}, false}, {"rv_ever2", "arbor", "arbor", 1, .17f, 1, {}, false}, {"rv_russet", "canes", "haze", .35f, .66f, .92f, {172, 128, 114}, false}, {"rv_lime", "strap", "strap", 1, .56f, .50f, {235, 255, 215}, false}, {"rv_buff", "grass", "strap", .6f, .46f, .72f, {225, 220, 190}, false}, {"rv_redtwig", "canes", "canes", 1, .42f, 1.28f, {190, 92, 86}, false}};
 void resolve(World& w) {
     for (auto& o : kOld) { int k = w.proto(o.n); if (k < 0) continue; auto I = std::move(w.inst[size_t(k)]); w.inst[size_t(k)].clear(); if (!o.a[0]) continue;
-        for (auto& i : I) { const bool a = hashf(int(i.p.x * 97), int(i.p.y * 89)) < o.share; auto c = [&](int e, uint8_t t) { return uint8_t((o.own ? i.c[e] : 170 + i.c[e] / 3) * t / 255); }; Ask q{a ? o.a : o.b, i.p, i.scale * o.r, i.scale * o.h, i.yaw, i.seed, {c(0, o.t.r), c(1, o.t.g), c(2, o.t.b)}}; if (q.sp == "yew" && q.h > 2.2f) q.sp = "yewcone"; set(w, q); } }
+        for (auto& i : I) { const bool a = hashf(int(i.p.x * 97), int(i.p.y * 89)) < o.share; auto c = [&](int e, uint8_t t) { return uint8_t((o.own || i.c[0] > i.c[1] + 60 ? i.c[e] : 170 + i.c[e] / 3) * t / 255); }; Ask q{a ? o.a : o.b, i.p, i.scale * o.r, i.scale * o.h, i.yaw, i.seed, {c(0, o.t.r), c(1, o.t.g), c(2, o.t.b)}}; if (q.sp == "yew" && q.h > 2.2f) q.sp = "yewcone"; set(w, q); } }
     for (auto& a : gAsk) set(w, a); fprintf(stderr, "shrubs: %zu asked for by species\n", gAsk.size());
 }
 }
