@@ -233,7 +233,7 @@ for i in range(8): add("limestone", "uris", R(-40, 80 + i * 5.4, -34.8, 80.45 + 
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("concrete", "void", R(-43.4, 98.6, -40.4, 124.4))                              # deep gap between the ramp and the terrace wall
-add("slab", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("deckbrick", "uramp", R(-53, 125.3, -43.6, 127.2)); add("granite", "uramp", R(-53, 127.2, -43.6, 127.42))
+add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("deckbrick", "uramp", R(-53, 125.3, -43.6, 127.2)); add("granite", "uramp", R(-53, 127.2, -43.6, 127.42))
 add("concrete", "void", unary_union([R(-54.76, 98.5, -53.7, 105.8), R(-54.76, 107.6, -53.6, 124.2), R(-77, 122.95, -54.7, 124.2)])); add("concrete", "dodge", unary_union([R(-53.75, 105.7, -48.95, 122.3), R(-54.76, 105.8, -53.6, 107.6)])); add("concrete", "dodgel", R(-53.75, 99.2, -48.95, 105.7)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
 for y, h, xb in ((68.7, .24, 53.4), (73.1, .27, 53.2), (81.9, .25, 53), (90.5, .25, 53), (99.1, .25, 53.6), (108.3, .25, 54.6), (118.4, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
 add("limestone", "upper", R(52.0, 64.4, 52.52, 99.1)); add("limestone", "upper", R(54.15, 99.1, 54.6, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
@@ -260,7 +260,7 @@ add("panel", "cepsr", WALK)
 for x in (-23, -19.3, -16, -12.2, -8.6, -5, -1.4, 2.2, 5.8, 9.4, 13, 16.6, 20.2, 23.8): add("deckbrick", "cepsr", R(x - .4, 147, x + .4, 159.7).intersection(WALK))
 for y, xa, xb in ((156.7, -16.4, 17), (153.2, 17, 27.4), (149.6, 17, 27.4), (153.2, -26.2, -17)): add("deckbrick", "cepsr", R(xa, y - .4, xb, y + .4).intersection(WALK))
 add("deckbrick", "cepsr", R(-26.2, 159.55, 27.4, 160.0).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
-add("slab", "wramp", R(-27.3, 157.35, -16, 159.6)); add("slab", "eramp", R(17.6, 157.35, 31.6, 159.45)); add("panel", "eland", unary_union([R(27.9, 146.4, 31.1, 156.3), R(27.3, 147.2, 28, 149.8)]))
+add("concrete", "wramp", R(-27.3, 157.35, -16, 159.6)); add("concrete", "eramp", R(17.6, 157.35, 31.6, 159.45)); add("panel", "eland", unary_union([R(27.9, 146.4, 31.1, 156.3), R(27.3, 147.2, 28, 149.8)]))
 COPING_W = [(-22.6, 141), (-19.9, 145.0), (-17.4, 148.1), (-14.5, 150.3), (-11.5, 151.6), (-8, 152.7), (-5, 153.2), (-3.5, 153.3)]
 COPING_E = [(4.1, 153.3), (5.5, 153.2), (8.6, 152.6), (11.9, 151.4), (14.6, 149.8), (17, 148.1), (19.2, 146.2), (21.6, 143.4)]
 add("ivy", "cbed", Polygon(COPING_W + [(-3, 152), (-20, 140)]).difference(RC.buffer(27, 48))); add("ivy", "cbed", Polygon(COPING_E + [(20, 142), (4, 151)]).difference(RC.buffer(27, 48)))
