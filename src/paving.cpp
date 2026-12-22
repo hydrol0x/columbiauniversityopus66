@@ -69,7 +69,7 @@ void pavingCovers(World& w) {
     for (vec2 p : {vec2{-5.9f, -115.6f}, vec2{-.1f, -119.6f}, vec2{41.6f, -115.7f}, vec2{98.0f, -62.5f}, vec2{103.6f, -65.2f}, vec2{76.6f, -62.0f}}) { plate(p.x, p.y, .215f, .215f, M_DARK, {}, .003f); plate(p.x, p.y, .205f, .205f, M_CONCRETE, p.y < -100 ? Tint{120, 136, 138} : Tint{186, 190, 190}, .005f); } plate(94.0f, -63.4f, .32f, .22f, M_CONCRETE, {176, 180, 182}, .005f);
     // cast drains along the walk by Philosophy Hall (312, 328, 336), behind the Broadway gate (2172) and by Hamilton (1360)
     for (vec4 p : {vec4{42.9f, -10.2f, .165f, 0}, vec4{41.8f, 3.4f, .165f, 0}, vec4{42.0f, 17.9f, .165f, 0}, vec4{-114.6f, -109.5f, .25f, 0}, vec4{66.9f, -138.2f, .13f, 0}}) {
-        plate(p.x, p.y, p.z, p.z, M_SASH, {112, 88, 82}, .004f); int n = p.z > .2f ? 7 : 5; for (int k = 0; k < n; k++) { float x = p.x + p.z * (-.78f + 1.56f * k / (n - 1)); plate(x, p.y, p.z * .055f + .004f, p.z * .82f, M_SASH, {58, 46, 44}, .006f); }
+        plate(p.x, p.y, p.z, p.z, M_SASH, {98, 78, 74}, .004f); int n = p.z > .2f ? 7 : 5; for (int k = 0; k < n; k++) { float x = p.x + p.z * (-.78f + 1.56f * k / (n - 1)); plate(x, p.y, p.z * .055f + .004f, p.z * .82f, M_SASH, {44, 36, 35}, .006f); }
     }
     m.tint = {};
 }

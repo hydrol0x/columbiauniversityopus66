@@ -116,13 +116,13 @@ def herringbone():
     for k in range(6):
         for m3 in range(4):
             o = 3 * m3 + (k & 1); v = 3 * m3 + (0 if k & 1 else 2); B += [(2 * k * u + q, o * u + q, u - 2 * q, 2 * u - 2 * q), ((2 * k + 1) * u + q, o * u + q, u - 2 * q, 2 * u - 2 * q), (2 * k * u + q, v * u + q, 2 * u - 2 * q, u - 2 * q)]
-    fc = Faces(src, None, L, W, 5, B); fc.m.h = (fc.m.h - blurw(fc.m.h, 22)) * .55; fm = fc.m.c.reshape(-1, 3).mean(0); g = lum(fc.m.c)[..., None] / lum(fm); fc.m.c = fm * (1 + .62 * (.18 * (fc.m.c / fm - 1) + .82 * (g - 1))); hw, hl = (HB_W * 1000 - 3.3) / 2, (HB_L * 1000 - 3.6) / 2
+    fc = Faces(src, None, L, W, 5, B); fc.m.h = (fc.m.h - blurw(fc.m.h, 22)) * .55; fm = fc.m.c.reshape(-1, 3).mean(0); g = lum(fc.m.c)[..., None] / lum(fm); fc.m.c = fm * (1 + .62 * (.18 * (fc.m.c / fm - 1) + .82 * (g - 1))); hw, hl = (HB_W * 1000 - 2.4) / 2, (HB_L * 1000 - 2.8) / 2
     pit = wnoise(500, 45, 2, .8, 2460); fc.m.c = fc.m.c * (1 + .022 * pit - .10 * (pit > 2.5))[..., None]; fc.m.h -= .35 * blurw((pit > 2.5).astype(F), 1.); fc.m.r = .60 + .5 * (fc.m.r - fc.m.r.mean()) + .015 * pit
     def sdf(u, v): r = 2.6; qx, qy = np.abs(u) - hl + r, np.abs(v) - hw + r; return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
     def base(rg):
-        t = math.exp(rg.normal(0, .030)) * (1 if rg.random() > .03 else .88); h = rg.normal(0, .014); return np.array([1 + h, 1 - .1 * h, 1 - .9 * h], F) * t      # mauve to red
-    dirt = sand(31, (.17, .14, .122), mm); dirt.h *= .32; n2 = wnoise(130, 42, 3, .6)
-    m, D = lay(P, T, sdf, int(HB_L * 1000 / mm * .5) + 14, fc, -.16, dirt, base, 9, 1.25, .75, (wnoise(30, 41, 3, .6) - .6, n2 * .7), .16, .16, 3.4, rot=.16, slip=.28)
+        t = math.exp(rg.normal(0, .027)) * (1 if rg.random() > .03 else .88); h = rg.normal(0, .014); return np.array([1 + h, 1 - .1 * h, 1 - .9 * h], F) * t      # mauve to red
+    dirt = sand(31, (.30, .19, .18), mm); dirt.h *= .32; n2 = wnoise(130, 42, 3, .6)
+    m, D = lay(P, T, sdf, int(HB_L * 1000 / mm * .5) + 14, fc, -.16, dirt, base, 9, 1.25, .75, (wnoise(30, 41, 3, .6) - .6, n2 * .7), .16, .16, 3.4, rot=.24, slip=.45)
     m.r = np.where(D < -1., np.minimum(m.r, .9), np.maximum(m.r, .92)).astype(F); b = wnoise(7, 51, 5, .6); m.c = m.c * (1 + .02 * b)[..., None]; save(7, "herringbone", m, T, 4.5, nk=.8, cav=.10, q=91)
 # asphalt block pavers, 203 mm across the flats (rectified frames: 191 to 217, mean 205), two flats facing across the walk
 HX_A = .2035; HX_T = 7 * HX_A

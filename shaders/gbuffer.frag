@@ -97,7 +97,7 @@ void main() {
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
         if (mat == HEXP) alb *= 1. + pk * .08 * (pr.x - .5);      // each paver its own tone
         if (brk) {                                          // bricks: +-3 % one to the next, a darker one here and there; mauve and red drift into each other over a few metres; dark joints where the bond changes and along kerbs
-            float drift = vnoise(vP.xy * .42 + 31.) * .55 + vnoise(vP.xy * 1.3 + 7.) * .45 - .5; alb *= (1. + pk * (.05 * (pr.x - .5) - .10 * step(.985, pr.y))) * (1. + drift * vec3(.26, .17, .04)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
+            float drift = vnoise(vP.xy * .42 + 31.) * .48 + vnoise(vP.xy * 1.3 + 7.) * .37 + vnoise(vP.xy * 3.7 + 3.) * .3 - .575; alb *= (1. + pk * (.05 * (pr.x - .5) - .10 * step(.985, pr.y))) * (1. + drift * vec3(.28, .20, .07)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
             N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026);      // the bed has settled in long shallow waves; they show in the sheen
             if (mat == TANPAVER) alb *= 1. + pk * (.18 * (pr.x - .5) + (pr.y - .5) * vec3(.17, .03, -.12));                            // buff, pinkish and grey units mixed
             if (mat == DECKBRICK) alb = mix(alb, vec3(.20, .175, .17), .34 * smoothstep(.66, .92, vnoise(vP.xy * vec2(1.5, .9) + 3.) * .65 + vnoise(vP.xy * 6.3) * .35));      // lime bloom on the bridge
