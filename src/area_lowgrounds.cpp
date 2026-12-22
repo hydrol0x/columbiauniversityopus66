@@ -36,8 +36,14 @@ void slot(World& w, vec2 a, vec2 b, float wd = .16f) {
 void cover(World& w, float x, float y, float s = .58f) {      // pale chequer plate in a dark frame
     MeshBuilder& m = w.st; m.frame({x, y, w.groundZ(x, y)}); const float h = s / 2, k = s * .39f; m.tint = GAP; m.quad({-h, -k, .003f}, {h, -k, .003f}, {h, k, .003f}, {-h, k, .003f}, M_DARK); m.tint = {196, 204, 206}; const float e = .012f; m.quad({-h + e, -k + e, .007f}, {h - e, -k + e, .007f}, {h - e, k - e, .007f}, {-h + e, k - e, .007f}, M_CONCRETE); m.frame({0, 0, 0}); m.tint = {};
 }
+// steel lids over the pumps' pits by the fountains of Low Plaza, painted grey: .87 x .69 m south of each (204, drone1 44, drone2 36), a larger one turned with the ring of the west one, bedded in pale concrete on that side (206, 208)
+void hatches(World& w) {
+    MeshBuilder& m = w.st; auto lid = [&](float x, float y, float deg, float hx, float hy) { m.frame({x, y, w.groundZ(x, y)}, deg * PI / 180); auto q = [&](float e, float z, Mat k, Tint t) { m.tint = t; m.quad({-hx - e, -hy - e, z}, {hx + e, -hy - e, z}, {hx + e, hy + e, z}, {-hx - e, hy + e, z}, k); }; q(.012f, .003f, M_DARK, GAP); q(0, .006f, M_PAINT, {101, 104, 109}); };
+    lid(-23.565f, -75.36f, 0, .435f, .345f); lid(22.565f, -75.36f, 0, .435f, .345f); m.frame({-19.44f, -69.41f, w.groundZ(-19.44f, -69.41f)}, 23 * PI / 180); m.tint = {206, 204, 198}; m.quad({-.76f, -.74f, .002f}, {.3f, -.74f, .002f}, {.3f, .66f, .002f}, {-.76f, .66f, .002f}, M_CONCRETE); lid(-19.44f, -69.41f, 23, .60f, .57f); m.tint = {};
+}
 void flags(World& w); void limpFlags(World& w); void stands(World& w); void wellhead(World& w, float x, float y);
 void ironwork(World& w) {
+    hatches(w);
     slope(w); flags(w); wellhead(w, -49.3f, -.2f); limpFlags(w); stands(w);
     for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.7f, 37.3f, 90}, {42.2f, 4.2f, 90}, {43.0f, -10.4f, 90}, {43.0f, -4.9f, 90}, {42.5f, 18.9f, 90}, {42.9f, -16.4f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
     slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f});

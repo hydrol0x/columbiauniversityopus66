@@ -143,7 +143,7 @@ PAVE = unary_union([R(-119.4, -61.9, -117.0, -17.2), R(-119.4, -17.2, -117.0, -1
 add("brick", "walk", R(-125.46, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("brick", "walk", R(-118.9, -121.2, -54.9, -119.9))          # the walk's paving falls with it right up to the wall of Journalism
-add("aggregate", "plaza", R(-51, -89, 50, -48.5)); add("plazaflag", "plaza", R(-51, -89, 50, -81.95))
+add("aggregate", "plaza", R(-51, -89, 50, -48.5))
 add("brick", "walk", R(-55.04, -89, -51, -88.3))
 add("panel", "eng", unary_union([R(28, 117, 48, 199), R(26.5, 142, 28.5, 190), R(48, 146.9, 117, 173)]))
 add("plaza", "north", unary_union([R(-99.5, 124.3, -28, 184), R(-79, 122.5, -54, 124.4), R(-28.5, 157, -25, 191)]))
