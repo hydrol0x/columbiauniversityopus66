@@ -1,18 +1,19 @@
-// The sunken lawns either side of Low Plaza: the panelled granite wall that holds up the upper campus, with its blind balustrades, the brick stairs with
+// The sunken lawns either side of Low Plaza: the panelled granite wall that holds up the upper campus, with its blind balustrades, the granite stairs with
 // verdigris rails and globe lamps, the piers with urns by College Walk, and the great clipped yews beside the steps. Wall line from the city's survey
 // (retaining structures) and the leaf-off aerial; heights measured in seconds 192, 200, 204, 210 and 280 of the walk: lawn 44.0 at the wall, coping 47.8.
 #include "campus.h"
+Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
 namespace {
-const Tint WT{250, 226, 208}, CT{236, 214, 198};
+const Tint WT = stoneTint({.250f, .208f, .190f}), CT = stoneTint({.240f, .203f, .187f});
 const float CH = .98f, CZ = 47.58f, TOP = 47.80f;                         // stone courses: joints at 47.58, 46.60, 45.62, 44.64
 void tag(MeshBuilder& b, size_t v0) { float ph = CZ / CH - std::floor(CZ / CH); for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[3] = uint8_t(CH * 100); b.v[i].ex[1] = uint8_t(ph * 255); } }
 struct Gap { float x, w; };                                               // a balustrade panel: centre along the wall, width
 // wall from a to b, its face to the right of that direction, .75 m thick behind it
 void run(World& w, vec2 a, vec2 b, float zf, float e0, float e1, std::vector<Gap> gaps) {
-    auto& m = w.st; float L = length(b - a); m.frame({a.x, a.y, 0}, std::atan2(b.y - a.y, b.x - a.x)); const float T = .75f; m.tint = WT; size_t v0 = m.v.size(); const Mat G = M_GRANITE;
+    auto& m = w.st; float L = length(b - a); m.frame({a.x, a.y, 0}, std::atan2(b.y - a.y, b.x - a.x)); const float T = .75f; m.tint = WT; size_t v0 = m.v.size(); const Mat G = M_GRANITE_PALE;
     m.box({-e0, 0, zf}, {L + e1, T, 46.05f}, G, 16 | 32); m.box({0, -.055f, zf}, {L, .02f, 44.30f}, G, 16 | 8); m.box({-e0, -.045f, 46.20f}, {L + e1, T, 46.60f}, G, 16);
     std::sort(gaps.begin(), gaps.end(), [](Gap p, Gap q) { return p.x < q.x; }); float x = -e0; for (size_t k = 0; k <= gaps.size(); k++) { float x1 = k < gaps.size() ? gaps[k].x - gaps[k].w / 2 : L + e1; m.box({x, .03f, 46.60f}, {x1, T - .03f, 47.58f}, G, 16 | 32); if (k < gaps.size()) x = gaps[k].x + gaps[k].w / 2; }
-    tag(m, v0); m.tint = CT;
+    tag(m, v0); paleStone(m, v0, 47.58f); m.tint = CT;
     for (float s : {0.f, 1.f}) { float h = .05f; m.box({-e0, -.09f - .04f * s, 46.07f + h * s}, {L + e1, .1f, 46.12f + h * s + .035f * s}, G, 8); }                                        // the shadow-casting moulding
     m.box({-e0, -.05f, 47.56f}, {L + e1, T + .05f, 47.62f}, G); m.box({-e0, -.11f, 47.62f}, {L + e1, T + .11f, TOP}, G);
     int id = w.proto("baluster"); vec2 d = normalize(b - a), n{-d.y, d.x}; for (auto& g : gaps) { int c = std::max(2, int(g.w / .335f + .5f)); for (int k = 0; k < c && id >= 0; k++) { vec2 p = a + d * (g.x - g.w / 2 + g.w * (k + .5f) / c) + n * (T / 2); w.put(id, {p.x, p.y, 46.60f}, std::atan2(d.y, d.x), 0, 0, {206, 192, 184}, 1.196f); } }
@@ -33,9 +34,15 @@ void lattice(World& w, float x0, float z0, float x1, float z1, float y) {
     m.tint = {}; vec3 A = P(0, 0), B = P(1, 0), U{0, 0, 1}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q);
 }
 void pier(World& w, vec2 c) {
-    auto& b = w.st; b.frame({c.x, c.y, 0}); const float h = .84f; const Mat G = M_GRANITE; auto bx = [&](float r, float z0, float z1, int sk = 0) { size_t v0 = b.v.size(); b.box({-r, -r, z0}, {r, r, z1}, G, sk); tag(b, v0); }; b.tint = WT;
+    auto& b = w.st; b.frame({c.x, c.y, 0}); const float h = .84f; const Mat G = M_GRANITE_PALE; auto bx = [&](float r, float z0, float z1, int sk = 0) { size_t v0 = b.v.size(); b.box({-r, -r, z0}, {r, r, z1}, G, sk); tag(b, v0); paleStone(b, v0, 48.6f); }; b.tint = WT;
     bx(h + .08f, 40.6f, 43.0f, 16); bx(h, 43.0f, 48.35f, 16); bx(h + .06f, 46.05f, 46.20f); bx(h + .06f, 48.35f, 48.48f); bx(h + .16f, 48.48f, 48.70f); bx(h + .06f, 48.70f, 48.78f); bx(h * .62f, 48.78f, 48.98f); w.put("urn_garland", {c.x, c.y, 48.98f}, 0, 0, 0, {118, 108, 102}, .86f); b.tint = {}; b.frame({0, 0, 0});
     const float r = h + .08f; vec3 A{c.x - r, c.y - r, 40}, B{c.x + r, c.y - r, 40}, C{c.x + r, c.y + r, 40}, D{c.x - r, c.y + r, 40}, U{0, 0, 9}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 q : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(q);
+}
+// pier at the head of a stair: a high base with a heavy roll, two courses, cornice and block (second 1252; plan and heights from the 2017 lidar)
+void stairPier(World& w, vec2 c, float zt) {
+    auto& b = w.st; b.frame({c.x, c.y, 0}); b.tint = WT; const Mat G = M_GRANITE_PALE; const float h = .93f; auto sq = [](float r) { return std::vector<vec2>{{-r, -r}, {r, -r}, {r, r}, {-r, r}}; }; auto bx = [&](float r, float z0, float z1) { size_t v0 = b.v.size(); b.box({-r, -r, z0}, {r, r, z1}, G, 16); for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[3] = 48; b.v[i].ex[1] = uint8_t(((zt + .84f) / .48f - std::floor((zt + .84f) / .48f)) * 255); } paleStone(b, v0, zt + 1.28f); };
+    bx(h + .20f, zt - 3.4f, zt + .20f); size_t v0 = b.v.size(); b.sweep(sq(h), true, {{.20f, 0}, {.215f, .03f}, {.20f, .08f}, {.15f, .115f}, {.115f, .13f}, {.07f, .16f}, {.03f, .21f}, {0, .23f}}, zt + .19f, G); b.sweep(sq(h), true, {{0, 0}, {.03f, .01f}, {.045f, .05f}, {.09f, .08f}, {.12f, .13f}, {.12f, .20f}, {.10f, .22f}, {-.2f, .235f}}, zt + 1.05f, G); paleStone(b, v0, zt + 1.28f); bx(h, zt + .40f, zt + 1.06f); bx(h - .05f, zt + 1.24f, zt + 1.48f); b.tint = {}; b.frame({0, 0, 0});
+    const float r = h + .2f; vec3 A{c.x - r, c.y - r, 42}, B{c.x + r, c.y - r, 42}, C{c.x + r, c.y + r, 42}, D{c.x - r, c.y + r, 42}, U{0, 0, zt + 1.5f - 42}; for (auto& e : {std::pair<vec3, vec3>{A, B}, {B, C}, {C, D}, {D, A}}) for (vec3 q : {e.first, e.second, e.second + U, e.first, e.second + U, e.first + U}) w.colTri.push_back(q);
 }
 void yew(World& w, vec2 c, float r, float h) {                            // clipped to a tall egg
     if (w.proto("yew_egg") < 0) { Proto P; P.name = "yew_egg"; P.foliage = true; P.nlod = 3; P.dist[0] = 16; P.dist[1] = 60; P.dist[2] = 400; P.radius = 2.4f;
@@ -54,9 +61,9 @@ void build(World& w) {
     run(w, {XW, YS}, {XW, YN}, 43.1f, 0, 0, {{8.4f, 3.0f}}); run(w, {XE, YN}, {XE, YS}, 43.1f, 0, 0, {{10.35f, 3.0f}});
     bool dodge = owned(1084457), kent = owned(1082159);
     for (int s = 0; s < 2; s++) {
-        const float x0 = s ? 40.1f : -41.1f, x1 = s ? XE + .3f : XW - .3f, zf = 43.42f, zt = 46.62f; globeLamp(w, {s ? 40.0f : -41.0f, -73.55f}); globeLamp(w, {s ? 40.0f : -41.0f, -68.45f});
+        const float x0 = s ? 41.15f : -41.40f, x1 = s ? 48.95f : -49.85f, zf = w.groundZ(s ? 40.4f : -40.7f, -71.f) + .13f, zt = w.groundZ(s ? 51.6f : -51.8f, -71.f), zr = zf + (zt - zf) * std::fabs(x1 - x0) / 9.4f; for (float y : {-73.80f, -68.65f}) globeLamp(w, {s ? 40.75f : -41.05f, y}); for (float y : {-73.90f, -68.60f}) stairPier(w, {s ? 50.02f : -51.0f, y}, zt);
+        for (float y : {-73.65f, -68.85f}) lattice(w, x0, zf, x1, zr, y);
         if (s ? false : dodge) continue;                                   // b_dodge.cpp draws its own side of the stair, and the terrace south of it
-        for (float y : {-72.95f, -69.05f}) lattice(w, x0, zf, x1, zt, y);
         if (s) run(w, {XE, -73.2f}, {XE, -88.3f}, 41.2f, 0, 0, {}); else run(w, {XW, -88.3f}, {XW, -73.2f}, 41.2f, 0, 0, {}); pier(w, {s ? XE + .3f : XW - .3f, -88.05f}); pier(w, {s ? XE + .3f : XW - .3f, -83.4f});
     }
     (void)kent; yew(w, {-23.75f, -51.95f}, 1.15f, 3.9f); yew(w, {22.75f, -51.95f}, 1.15f, 3.7f);

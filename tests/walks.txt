@@ -57,6 +57,8 @@ river_stairs_up      -447.6 122.5 60 60 0 83.3
 river_to_cherry      -452 118 180 90 0 109.1
 plaza_to_dodge_terrace -38 -70.4 180 14 0 26.4
 dodge_terrace_to_plaza -53 -70.4 0 14 0
+plaza_to_kent_terrace 38 -71.3 0 14.5 0
+kent_terrace_to_plaza 53.2 -71.3 180 14 0
 hartley_steps        93.5 -165.4 0 8 0
 wallach_steps        93.5 -215.82 0 8 0
 hartley_ramp         98.05 -175.0 90 9 0
