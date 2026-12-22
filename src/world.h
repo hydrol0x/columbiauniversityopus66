@@ -97,6 +97,7 @@ void buildKit(World& w);                     // window / ornament / prop prototy
 void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings
 void buildUpperCampus(World& w); void upperCampusPlants(World& w);              // north of Low: Uris, Schapiro, Fairchild, Mudd and their plazas
+void runOwn(World& w, int order);            // buildings and areas that live in their own files, see campus.h
 bool overDeck(float x, float y); bool litterBed(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars

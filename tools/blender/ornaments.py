@@ -198,13 +198,25 @@ def ringtext(b, txt, size, r, z, depth, a_mid=-90., spacing=1.12):
     k = len(b.P); b.text(txt, size, (0, 0, z), depth, spacing)
     P = b.P[k]; a = math.radians(a_mid) + P[:, 0] / r; q = r - P[:, 1]; b.P[k] = np.stack([q * np.cos(a), q * np.sin(a), P[:, 2]], 1)
 def sundial(lod):
-    b = Build(); m = mat("GRANITE"); b.mat(m); s = (64, 32, 16)[lod]; b.lathe([(1.10, 0), (1.10, .15), (1.085, .165), (.98, .165), (.98, .20), (.955, .245), (.90, .275), (.86, .31), (.845, .36)] + [(.83, .40), (.83, .78)] + [(.845, .80), (.87, .82), (.90, .855), (.955, .875), (.985, .90), (.99, .95), (.985, .985), (.965, 1.0), (.80, 1.02), (.78, 1.035)] if lod < 2 else [(1.10, 0), (1.10, .165), (.98, .165), (.83, .38), (.83, .8), (.99, .92), (.965, 1.0), (.78, 1.035)], s)
-    b.lathe([(.78, 1.035), (.60, 1.04), (.585, 1.075), (.55, 1.10), (.0, 1.10)] if lod < 2 else [(.78, 1.035), (0, 1.09)], s)
-    if lod < 2:
-        b.mat(mat("GRANITE", (92, 88, 82)))
-        if lod == 0: ringtext(b, "HORAM \u00b7 EXPECTA \u00b7 VENIET", .13, .83, .59, .006); ringtext(b, "CLASS OF 1885", .13, .83, .59, .006, 90)
-        b.mat(mat("BRONZE")); b.lathe([(.34, 1.10), (.34, 1.112), (.33, 1.118), (.0, 1.118)], (32, 16)[lod])
-    return b.obj("sundial", 32)
+    """what is left of the Class of 1885 sundial, measured from the video: a broad round step, a drum with twelve bronze reliefs and a flat top with hour arcs; front (-Y) faces Butler"""
+    b = Build(); s = (72, 36, 18)[lod]; top = mat("GRANITE", (236, 214, 208)); side = mat("PINKGRANITE", (176, 132, 122)); R, z0, z1 = 1.28, .30, .66
+    b.mat(side); b.lathe([(1.99, -1.4), (1.99, .245), (1.98, .268)], s); b.lathe([(R + .012, z0), (R, z0 + .02), (R, z1 - .03), (R - .008, z1 - .012)], s)
+    b.mat(top); b.lathe([(1.98, .268), (1.955, .284), (1.90, .29), (R, z0)], s); b.lathe([(R - .008, z1 - .012), (R - .03, z1), (1.0, z1), (.56, z1)], s)
+    b.mat(mat("PINKGRANITE", (255, 226, 214))); b.lathe([(.555, z1 - .004), (.30, z1 + .002), (0, z1 + .002)], s)
+    if lod == 2: return b.obj("sundial", 32)
+    def sector(r0, r1, a0, a1, z, n):
+        a = np.radians(np.linspace(a0, a1, n)); t = np.linspace(0, 1, n); w = np.minimum(1, np.minimum(t, 1 - t) * 14 + .55)[:, None]; mid = (r0 + r1) / 2; h = (r1 - r0) / 2 * w
+        o = np.stack([np.cos(a), np.sin(a), a * 0], 1); b.grid(A([o * (mid - h) + V(0, 0, z), o * (mid + h) + V(0, 0, z)]))
+    n = (24, 10)[lod]; g = mat("VERDIGRIS"); b.mat(mat("SLATE", (150, 156, 150))); sector(.74, 1.09, -20, 62, z1 + .003, n); sector(.74, 1.09, 170, 246, z1 + .003, n)
+    b.mat(g); sector(.735, .75, -20, 62, z1 + .005, n); sector(.735, .75, 170, 246, z1 + .005, n)
+    for a in (-90 + 14,): sector(.80, 1.08, a - 13, a + 13, z1 + .007, 7)                          # bronze plate
+    for k in range(16): a = 2 * PI * k / 16; b.mat(mat("IRON")); sector(.10, .552, math.degrees(a) - .35, math.degrees(a) + .35, z1 + .0035, 2) if lod == 0 else None
+    b.mat(g)
+    for k in range(24):                                                                                # reliefs: a small shield with a raised figure
+        a = 2 * PI * (k + .5) / 24; b.at(np.array([[-math.sin(a), math.cos(a) * -1, 0], [math.cos(a), math.sin(a) * -1, 0], [0, 0, 1.]]), (R * math.cos(a), R * math.sin(a), z0 + .19)); q = (14, 8)[lod]
+        th = np.linspace(0, 2 * PI, q + 1); rr = .078 * (1 + .14 * np.cos(3 * th + k)); b.grid(A([[(r * f * math.cos(t), -d, r * f * 1.12 * math.sin(t)) for t, r in zip(th, rr)] for f, d in ((1, -.002), (.94, .014), (.6, .017), (.01, .02))]), flip=True)
+        if lod == 0: b.ball((0, -.018, .034), (.026, .018, .030), 8, 5); b.ball((0, -.016, -.022), (.040, .016, .040), 8, 5); [b.ball((x, -.016, .004), (.022, .012, .013), 6, 4) for x in (-.05, .05)]
+    b.at(); return b.obj("sundial", 32)
 def fountain(lod):
     """South Court fountain: low sandstone-coloured basin, pink granite tazza with a capped finial"""
     b = Build(); tan = mat("LIMESTONE", (238, 214, 178)); pink = mat("PINKGRANITE", (255, 214, 196)); s = (72, 36, 16)[lod]; b.mat(tan)

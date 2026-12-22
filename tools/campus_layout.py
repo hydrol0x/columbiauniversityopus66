@@ -66,13 +66,13 @@ def add(surf, zone, g, both=False):
     if both: S.append((surf, zone, mir(g)))
 
 # ---- base terraces ----------------------------------------------------------
-UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)])
+UPPER = unary_union([R(-118.9, -70.6, -51, 135), R(-51, -48.5, 50, 135), R(50, -71, 117.9, 135)]).difference(R(72.5, 99, 99, 136))      # a yard ten metres down between Schermerhorn and Fairchild
 add("brick", "upper", UPPER)
 add("brick", "walk", R(-127, -120, 124, -89))
 add("brick", "south", R(-118.9, -262, 117.9, -120))
 add("limestone", "plaza", R(-51, -89, 50, -48.5))
-add("panel", "eng", unary_union([R(28, 117, 48, 199), R(48, 146, 117, 173)]))
-add("plaza", "north", R(-97.5, 124.3, -28, 184))
+add("panel", "eng", unary_union([R(28, 117, 48, 199), R(48, 146.9, 117, 173)]))
+add("plaza", "north", R(-99.5, 124.3, -28, 184))
 
 # ---- College Walk -----------------------------------------------------------
 add("hex", "walk", R(-127, -108, 124, -101.5))
@@ -199,15 +199,20 @@ add("concrete", "nterr", R(-27.4, 190.4, -19, 195.2)); add("concrete", "nterr", 
 for s in (0, 1):
     X = lambda a, b: (.6 - b, .6 - a) if s else (a, b)
     for x0, y0, x1, y1, z in ((28.2, 185, 30.25, 199, "sunk"), (22.5, 195.2, 28.2, 199, "sunk"), (8.6, 195.2, 22.5, 197.4, "nramp")): a, b = X(x0, x1); add("concrete", z, R(a, y0, b, y1))
-add("lawn", "eng", R(82, 156.4, 98.4, 171.6)); add("concrete", "eng", R(78, 146, 105, 156))
+add("lawn", "eng", R(82, 156.4, 98.4, 171.6)); add("concrete", "eng", R(78, 146.9, 105, 156))
 
 # ---- south campus -----------------------------------------------------------
 add("limestone", "south", R(-23.2, -123.6, 21.4, -120))
 add("ivy", "south", R(-42, -123.9, -23.6, -120.9)); add("ivy", "south", R(21.8, -124.1, 41, -121.2))
-add("hex", "south", R(-43, -127.6, 41, -123.8))
-add("hex", "south", R(-9.3, -204, -4.7, -127)); add("hex", "south", R(3.6, -204, 8.3, -127))
+add("hex", "south", R(-43, -128.6, 41, -123.8))
+add("hex", "south", R(-12.2, -130.4, 11.2, -123.8)); add("hex", "south", R(-9.3, -204, -4.7, -127)); add("hex", "south", R(3.6, -204, 8.3, -127))
+add("ivy", "south", R(-11.9, -201.8, -9.3, -130.4)); add("ivy", "south", R(8.3, -201.8, 10.9, -130.4))      # planted strips with benches, gaps at the two gates
+for y0, y1 in ((-133.3, -131.6), (-161.0, -159.2)): add("concrete", "south", R(-12.2, y0, -9.3, y1)); add("concrete", "south", R(8.3, y0, 11.2, y1))
 add("hex", "south", R(-9.3, -204, 8.3, -190))
-add("lawn", "south", R(-4.6, -190.2, 3.5, -130.2))
+add("limestone", "south", R(-4.95, -190.5, 3.85, -130.0)); add("lawn", "south", R(-4.65, -190.2, 3.55, -130.35)); add("limestone", "south", R(-9.4, -130.35, 8.4, -130.0))
+for a, b in ((-131.6, -130.0), (-159.2, -133.3), (-201.8, -161.0)): add("limestone", "south", R(-9.5, a, -9.2, b)); add("limestone", "south", R(8.2, a, 8.5, b))
+add("granite", "upper", R(-21.8, -49.3, 20.8, -48.4))                                          # landing right behind the top step of the plaza stairs
+add("limestone", "south", R(-3.0, -126.75, 2.1, -125.65))                                     # inscribed slab
 add("lawn", "south", R(-44.6, -203.8, -10.6, -127.9)); add("lawn", "south", R(9.6, -203.8, 43.2, -127.9))
 add("granite", "south", R(-41, -210.5, 40, -201.8)); add("concrete", "south", R(-24.8, -206.5, 23.6, -201.8))
 # Furnald side
@@ -272,8 +277,8 @@ def hedge(pts, w=1.1, h=1.0, both=False):
     HEDGES.append(dict(p=pts, w=w, h=h))
     if both: HEDGES.append(dict(p=[[2 * XC - x, y] for x, y in pts], w=w, h=h))
 def hring(x0, y0, x1, y1, w=1.0, h=.95): hedge([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]], w, h)
-hedge([[-44, -203], [-44, -128.6], [-11.2, -128.6], [-11.2, -161.0]], 1.2, .95); hedge([[-11.2, -162.6], [-11.2, -203]], 1.2, .95)
-hedge([[42.6, -203], [42.6, -128.6], [10.2, -128.6], [10.2, -161.0]], 1.2, .95); hedge([[10.2, -162.6], [10.2, -203]], 1.2, .95)
+hedge([[-44, -203], [-44, -128.6], [-11.4, -128.6], [-11.4, -131.5]], 1.2, .95); hedge([[-11.4, -133.4], [-11.4, -159.1]], 1.2, .95); hedge([[-11.4, -161.1], [-11.4, -203]], 1.2, .95)
+hedge([[42.6, -203], [42.6, -128.6], [10.4, -128.6], [10.4, -131.5]], 1.2, .95); hedge([[10.4, -133.4], [10.4, -159.1]], 1.2, .95); hedge([[10.4, -161.1], [10.4, -203]], 1.2, .95)
 hedge([[-41.6, -122.4], [-24, -122.4]], 1.6, 1.0); hedge([[22.2, -122.6], [40.6, -122.6]], 1.6, 1.0)
 hedge([[-51.6, -188], [-51.6, -147.6]], 1.1, 1.0); hedge([[-76, -188], [-51.6, -188]], 1.1, 1.0); hedge([[-76.4, -147.4], [-57, -147.4]], 1.2, 1.0)
 hedge([[50.4, -188.6], [50.4, -144.4], [74.8, -144.4], [74.8, -188.6], [50.4, -188.6]], 1.0, 1.0)
@@ -293,7 +298,7 @@ P = []      # kind, x, y, heading (deg, 0 = facing -Y / south), zone
 def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
-pt("alma_mater", XC, -51.2); pt("sundial", XC, -119.6); pt("lion", -48.6, 61.4, 90)
+pt("alma_mater", XC, -51.2); pt("sundial", -.65, -120.7); pt("lion", -48.6, 61.4, 90)
 pt("fountain", -23.6, -70.6, both=True); pt("hamilton", 84.6, -146.6, 0); pt("jefferson", -86.8, -146.6, 0)
 pt("tempietto", 84.9, -191.4); pt("urn", -41.4, -46, both=True); pt("urn", -22.6, -48.9, both=True); pt("flagpole", -45.4, -62, both=True)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 95.5, -40.5, 90); pt("points", 139.5, -17.5); pt("tightrope", 122.8, -19.1); pt("bellerophon", 152, -58, 90)
@@ -303,14 +308,14 @@ for x in (-104, -90, -76, -62): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
 for x in (57, 71, 85, 99): pt("lamp", x, -94.2); pt("lamp", x, -115.3)
 for x in (-30.5, -11, 10, 29.5): pt("lamp", x, -94.9); pt("lamp", x, -114.6)
 for y in (-136, -152, -168, -184): pt("lamp", -45.6, y); pt("lamp", 44.0, y)
-for y in (-146, -170, -194): pt("lamp", -4.6, y); pt("lamp", 3.6, y)
+for y in (-138, -157, -176): pt("lamp", -12.4, y); pt("lamp", 11.6, y)                          # behind the hedges: positions measured in the video
 for y in (-34, -8, 22, 47): pt("lamp", -39.2, y); pt("lamp", 39.2, y)
 for x, y in ((14.2, 57.0), (20.7, 35.0), (28.0, 43.4), (28.0, 60.3), (11.0, 33.9)): pt("lamp", x, y); pt("lamp", round(-.4 - x, 1), y)      # north of Low, placed from the walk film
 for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-60, 64), (-90, 64), (60, 15.8), (80, -16.2), (92, -16.2), (-40.56, 131.73), (-37.6, 138.9), (-29.9, 146.0), (-26.4, 149.65), (-26.5, 160.2), (-25.9, 156.8), (-15.9, 156.8), (16.7, 156.8), (30.9, 156.8), (30.95, 149.5), (31.4, 145.6), (31.2, 160.0), (30.9, 182.76), (36.95, 142.2), (104, 12), (-56.4, -46), (54.6, -46),
              (-79, -152), (-79, -170), (-94, -142), (-60, -142), (77, -156), (77, -176), (77, -200), (77, -216), (60, -142), (96, -142), (-49.6, -200), (-49.6, -216), (-49.6, -236), (47, -216), (47, -236), (122.4, -34), (122.4, -50), (143.6, -34), (143.6, -50), (170, 4), (206, -4), (206, 16)):
     pt("lamp", x, y)
 # benches: long granite/wood benches by the lawns and walks
-for y in (-152, -167, -182): pt("bench_stone", -9.9, y, 90); pt("bench_stone", 9.0, y, -90)
+for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
 for x in (-37, -30, -23): pt("bench_stone", x, -127.2, 0)
 for x in (22, 29, 36): pt("bench_stone", x, -127.2, 0)
 for y in (-152.6, -159, -165, -171, -178): pt("bench", -77.6, y, 90)
