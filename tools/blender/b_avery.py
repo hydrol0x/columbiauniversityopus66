@@ -40,7 +40,7 @@ def key(l):
 def tablet(l):
     """bronze memorial in the south bay of the portico: an upright oval in a scrolled frame, .95 wide and 1.80 high"""
     br = (92, 90, 96); b = new("BRONZE", br); n = (40, 20, 10)[l]; a = 2 * PI * np.arange(n) / n; c = 1.0; R = lambda k, y: np.stack([.36 * k * np.cos(a), np.full(n, y), c + .60 * k * np.sin(a)], 1)
-    prof = [(1.24, 0), (1.24, -.05), (1.16, -.09), (1.04, -.085), (1.0, -.045), (.96, -.04), (.55, -.055), (.02, -.06)] if l < 2 else [(1.24, 0), (1.16, -.09), (.96, -.05), (.02, -.06)]
+    prof = [(1.24, 0), (1.24, -.05), (1.16, -.09), (1.04, -.085), (1.0, -.045), (.96, -.04), (.80, -.046), (.62, -.052), (.44, -.056), (.24, -.058), (0, -.06)] if l < 2 else [(1.24, 0), (1.16, -.09), (.96, -.05), (.02, -.06)]
     b.grid(np.stack([R(k, y) for k, y in prof], 1), cu=True)
     b.box((-.30, -.10, 1.66), (.30, 0, 1.80)); b.box((-.24, -.07, 1.58), (.24, 0, 1.66)); b.box((-.34, -.09, .10), (.34, 0, .24)); b.box((-.20, -.06, 0), (.20, 0, .10))
     if l < 2:
@@ -57,7 +57,7 @@ def tablet(l):
 three = lambda f: [f(i) for i in range(3)]
 M = {"av_column": (lambda: [col.column("av_column", "ionic", 10.62, .565, .485, True, LIME, LIME, lod=i) for i in range(3)], (30, 110, 1e9), dict(ao=.8)),
      "av_key": (lambda: three(key), (22, 70, 1e9), dict(ao=.4, ground=False)),
-     "av_tablet": (lambda: three(tablet), (18, 60, 1e9), dict(ao=.3, ground=False))}
+     "av_tablet": (lambda: three(tablet), (18, 60, 1e9), dict(ao=0, ground=False))}
 if __name__ == "__main__":
     want, shot = args()
     for n, (f, d, o) in M.items():
