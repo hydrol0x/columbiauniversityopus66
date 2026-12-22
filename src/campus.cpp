@@ -44,7 +44,7 @@ static void hall(World& w, const Hall& h) {
     cornice(w, p, E, cor, h.kind == 1 ? 1.05f : 1.15f, M_LIMESTONE, LS, CO_DENTIL | CO_MOD | CO_COPPER | CO_CREST); bool lowHip = h.kind == 1 || h.kind == 3; hipRoof(w, p, E + .1f, .6f, lowHip ? 7.6f : 5.5f, lowHip ? 4.2f : 1.7f, M_COPPER, lowHip ? M_COPPER : M_ROOFTAR, W0, W0);
     float cx = (h.x0 + h.x1) / 2, cy = (h.y0 + h.y1) / 2; bool ew = h.x1 - h.x0 > h.y1 - h.y0; for (float t : {-.62f, -.12f, .55f}) chimney(w, cx + (ew ? t * (h.x1 - h.x0) / 2 : 5.6f), cy + (ew ? 5.0f : t * (h.y1 - h.y0) / 2), E, E + 2.6f, ew ? .9f : .5f, ew ? .5f : .9f);
 }
-static void halls(World& w) {      // Avery, Fayerweather, Philosophy and Kent are in area_chapelcourt.cpp
+static void halls(World& w) {      // Fayerweather, Philosophy and Kent are in area_chapelcourt.cpp, Avery in b_avery.cpp
     Portico ph; ph.n = 4; ph.spacing = 4.55f; ph.r = .55f; ph.col = "col_ionic_butler"; ph.protoH = 9.6f; ph.antae = 0;
     { Hall h{1084457, -117.8f, -88.9f, -55.0f, -71.5f, 39.4f, 72.0f, 13, 3, 2}; hall(w, h); }
     { Hall h{1084846, 55.0f, -136.9f, 117.7f, -120.6f, 39.4f, 71.8f, 13, 3, 0}; h.po = ph; h.po.zGround = 46.8f; h.po.zFloor = 47.35f; h.po.colH = 12.6f; h.po.r = .72f; h.po.entH = 2.6f; h.po.depth = 1.25f; h.po.steps = false; h.po.text = "txt_hamilton"; h.poSide = 0; h.pil = true; h.endArch = 1; h.name = "hamilton"; hall(w, h); }

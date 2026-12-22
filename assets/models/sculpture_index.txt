@@ -95,3 +95,6 @@ earl_crest
 earl_lamp
 earl_name
 earl_text
+av_column
+av_key
+av_tablet
