@@ -83,3 +83,11 @@ campus_lamp_c
 bike_post
 phone_box
 camera_pole
+map_stand
+arrow_stand
+access_post
+cone_sign
+lawn_light
+tree_spot
+camera_tree
+phone_pole

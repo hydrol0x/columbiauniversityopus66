@@ -424,25 +424,31 @@ pt("reclining", -72.6, 59.8, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 
 # lamp posts along the walks (positions of the shadows in the aerial)
 # Three patterns: the default is 5.1 m with a fluted casing at its foot (College Walk, South Field, the college courts); t="b" 3.8 m with two
 # stacked mouldings (Low, Butler, the upper campus); t="c" 3.8 m with a vase foot (Uris and the Pupin plaza)
-for x, y in ((-37.0, -100.5), (-23.4, -95.8), (-10.0, -100.3), (-37.0, -114.2), (-23.3, -109.2), (-10.1, -113.9), (9.1, -95.9), (23.3, -100.3), (36.4, -95.8), (9.0, -109.3), (23.3, -113.9), (36.4, -109.5)): pt("lamp", x, y)      # lawns of Low Plaza: feet of the shadows
+for x, y in ((-37.0, -100.5), (-23.4, -95.8), (-10.0, -100.3), (-37.0, -114.2), (-23.3, -109.2), (-10.1, -113.9), (9.1, -95.9), (23.3, -100.3), (9.0, -109.3), (23.3, -113.9), (36.4, -109.5)): pt("lamp", x, y)      # lawns of Low Plaza: feet of the shadows
+pt("lamp", 36.4, -95.8, off=1)                       # dark at 1284 while all the others burn
 for x in (-65.3, -78.1, -90.9, -103.7): pt("lamp", x, -100.4); pt("lamp", x, -109.3)          # the Broadway half zigzags between the road and the walls (seconds 40 to 160 and 2112 to 2176)
 for x in (-59.0, -71.8, -84.6, -97.5, -110.0): pt("lamp", x, -95.6); pt("lamp", x, -114.3)
-pt("lamp", -52.5, -109.3)
-for x, y in ((67.0, -95.6), (74.3, -100.4), (81.5, -95.6), (88.6, -100.4), (96.0, -95.6), (103.2, -100.4), (53.6, -109.3), (67.0, -114.3), (82.0, -114.3), (96.3, -114.3), (103.2, -109.3)): pt("lamp", x, y)      # the Amsterdam half, from seconds 1290 to 1300 only
-for x, y in ((-43.7, -129.7), (-32.5, -129.4), (-20.9, -129.4), (-10.9, -129.1), (9.5, -129.4), (19.6, -129.4), (31.0, -129.4), (38.1, -129.4), (50.9, -130.8)): pt("lamp", x, y)      # South Field: along the north hedge, behind the benches of the middle walks, and in the hedges of the side walks
+pt("lamp", -55.3, -109.1)
+for x, y in ((67.0, -95.6), (74.3, -100.4), (81.5, -95.6), (88.6, -100.4), (96.0, -95.6), (103.2, -100.4), (55.0, -109.3), (67.0, -114.3), (82.0, -114.3), (96.3, -114.3), (103.2, -109.3)): pt("lamp", x, y)      # the Amsterdam half, from seconds 1290 to 1300 only
+for x, y in ((-43.7, -129.7), (-32.5, -129.4), (-20.9, -129.4), (-10.9, -129.1), (9.5, -129.4), (19.6, -129.4), (30.4, -129.0), (50.9, -130.8)): pt("lamp", x, y)      # South Field: along the north hedge, behind the benches of the middle walks, and in the hedges of the side walks
 for y in (-136.8, -152.1, -167.5, -182.8): pt("lamp", -11.9, y); pt("lamp", 10.9, y)
-for y in (-147.4, -162.7, -180.5): pt("lamp", -52.2, y)
+for y in (-148.0, -162.7, -180.5): pt("lamp", -52.2, y)
+pt("lamp", -51.6, -124.4, t="b")                    # between the two stone piers at the end of Journalism (1868 to 1878)
 for y in (-157.6, -175.7, -188.5): pt("lamp", 50.9, y)
 pt("lamp", 10.2, -200.9, t="b"); pt("lamp", -11.0, -200.9, t="b")
-for x, y in ((14.2, 57.0), (20.7, 35.0), (28.0, 43.4), (28.0, 60.3), (11.0, 33.9)): pt("lamp", x, y, t="b"); pt("lamp", round(-.4 - x, 1), y, t="b")      # north of Low, placed from the walk film
-for y in (-34, -8, 22, 47): pt("lamp", -39.2, y, t="b")
+for x, y in ((20.7, 35.0), (28.0, 43.4), (11.0, 33.9)): pt("lamp", x, y, t="b"); pt("lamp", round(-.4 - x, 1), y, t="b")      # north of Low, placed from the walk film (348, 352, 390 to 398)
+pt("lamp", 28.0, 60.3, t="b")
+for x, y in ((13.1, 58.7), (-12.5, 57.9), (-31.7, 59.9)): pt("lamp", x, y)      # before Uris: the tall pattern again (372 to 382)
+for x, y in ((-45.7, 38.7), (-45.7, 42.6)): pt("lamp", x, y, off=1)              # either side of the path to Mathematics, both dark at 412
+for x, y in ((-38.7, 21.6), (-38.7, 5.0), (-38.7, -8.0), (-38.2, -22.8)): pt("lamp", x, y, t="b")      # west of Low (404 to 408); none north of these, see 418
 pt("lamp", 98.3, -12.85, t="b")                       # at the foot of the stair to Revson Plaza (second 944)
-for x, y in ((37.9, -8), (37.9, 5.0), (37.9, 21.6), (37.9, 47), (36.4, -23.2), (24.9, -20.4), (61.4, -14.2)): pt("lamp", x, y, t="b")
-for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-60, 64), (-90, 64), (61.8, 12.9), (74.9, 12.4), (89.8, -57.2), (70.5, -58.0), (66.7, -43.3), (55.0, -46.4), (83.5, -43.1), (104, 12), (-56.4, -46)): pt("lamp", x, y, t="b")
+for x, y in ((37.9, -8), (37.9, 5.0), (37.9, 21.6), (36.4, -23.2), (24.9, -20.4), (61.4, -14.2)): pt("lamp", x, y, t="b")
+for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-90, 64), (61.8, 12.9), (74.9, 12.4), (89.8, -57.2), (70.5, -58.0), (66.7, -43.3), (55.0, -46.4), (83.5, -43.1), (104, 12), (-56.4, -46)): pt("lamp", x, y, t="b")
 for x, y in ((-40.56, 131.73), (-37.6, 138.9), (-29.9, 146.0), (-26.4, 149.65), (-26.5, 160.2), (-25.9, 156.8), (-15.9, 156.8), (16.7, 156.8), (30.9, 156.8), (30.95, 149.5), (31.4, 145.6), (31.2, 160.0), (30.9, 182.76), (36.95, 142.2)): pt("lamp", x, y, t="c")
 for x, y in ((-75.4, -150.0), (-75.5, -162.7), (-90.7, -178.0), (-90.0, -156.5), (-49.6, -200), (-49.6, -216), (51.0, -213.4),
-             (89.5, -160.8), (81.6, -160.8), (89.4, -177.0), (82.0, -176.6), (89.1, -205.2), (82.0, -205.2), (89.0, -221.3), (82.1, -221.3), (74.1, -164.2), (74.1, -178.8), (74.0, -188.1), (74.0, -201.0), (74.2, -212.4)):      # court and Hamilton's lawn: triangulated in seconds 1336 to 1576
+             (89.1, -205.2), (82.0, -205.2), (89.0, -221.3), (82.1, -221.3), (74.1, -164.2), (74.1, -178.8), (74.0, -188.1), (74.0, -201.0), (74.2, -212.4)):      # court and Hamilton's lawn: triangulated in seconds 1336 to 1576
     pt("lamp", x, y)
+for x, y in ((89.5, -160.8), (81.6, -160.8), (89.4, -177.0), (82.0, -176.6)): pt("lamp", x, y, off=1)      # the paved court before Hartley: still unlit from 1390 to 1488
 # benches: long granite/wood benches by the lawns and walks
 for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
 for x in (-37, -30, -23): pt("bench_stone", x, -127.2, 0)

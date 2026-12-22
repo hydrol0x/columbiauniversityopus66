@@ -1,7 +1,7 @@
 """Posts of the campus, measured in the film and in the aerial photograph's shadows.  blender -b --python tools/blender/b_posts.py -- OUTDIR [names]
 campus_lamp    5.10 m  College Walk and South Field: flanged foot, fluted casing 1.07 m high, collar, slim shaft, deep cup, ribbed glass acorn
-campus_lamp_b  3.78 m  Low, Butler, the upper campus: two stacked mouldings, one stout shaft, the same cup and glass
-campus_lamp_c  3.78 m  Uris and the Pupin plaza: vase foot, slim shaft, shallow dish
+campus_lamp_b  4.20 m  Low, Butler, the upper campus: two stacked mouldings, one stout shaft, the same cup and glass
+campus_lamp_c  4.20 m  Uris and the Pupin plaza: vase foot, slim shaft, shallow dish
 chain_post 1.0 m, bike_post .92 m, phone_box (emergency telephone with its strobe, strapped to a pole of radius .057), camera_pole 3.4 m, arrow_stand 1.5 m, access_post 1.76 m, map_stand 2.05 m, lawn_light .62 m, cone_sign 1.56 m"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,7 +35,7 @@ def campus_lamp():
     glass(b, zg); return b
 
 def campus_lamp_b():
-    b = B(40); H = 3.78; zg = H - .42; hc = .39; zc = zg - hc
+    b = B(40); H = 4.20; zg = H - .42; hc = .39; zc = zg - hc
     b.lathe([(0, 0), (.150, 0), (.153, .01), (.153, .035), (.147, .05), (.139, .058), (.137, .075), (.146, .088), (.150, .104), (.147, .122), (.136, .134), (.122, .146), (.113, .165), (.110, .19), (.113, .212), (.122, .222), (.128, .236), (.128, .254), (.121, .266), (.114, .272), (.119, .28), (.121, .292), (.117, .304), (.104, .314), (.094, .33), (.088, .35)], 28, I)
     b.lathe([(.088, .35), (.0865, .38), (.060, zc - .06), (.0595, zc - .03)], 64, I, rf=flutes(16, .004, .37, zc - .05), exact=L.Q == 0, tol=3); cup(b, zc, hc, .0595)
     if L.Q == 0:
@@ -44,7 +44,7 @@ def campus_lamp_b():
     glass(b, zg); return b
 
 def campus_lamp_c():
-    b = B(40); H = 3.78; k = 1.06; zg = H - .42 * k; hc = .15; zc = zg - hc
+    b = B(40); H = 4.20; k = 1.06; zg = H - .42 * k; hc = .15; zc = zg - hc
     b.lathe([(0, 0), (.178, 0), (.182, .012), (.182, .055), (.176, .066), (.160, .074), (.146, .088), (.134, .115), (.127, .145), (.124, .165), (.130, .176), (.134, .19), (.131, .205), (.118, .215), (.103, .228), (.09, .25), (.081, .285), (.077, .33), (.075, .36)], 32, I)
     b.lathe([(.075, .36), (.0745, .385), (.044, zc - .10), (.0435, zc - .07)], 48, I, rf=flutes(12, .0035, .38, zc - .09), exact=L.Q == 0, tol=3)
     b.lathe([(.0435, zc - .07), (.053, zc - .064), (.058, zc - .054), (.056, zc - .042), (.047, zc - .03), (.047, zc - .005), (.06, zc + .02), (.085, zc + .05), (.103, zc + .078), (.112, zc + .105), (.120, zc + .112), (.123, zc + .122), (.123, zc + hc - .006), (.117, zc + hc), (.108, zc + hc), (0, zc + hc - .03)], 28, I, tol=.6)
@@ -119,6 +119,21 @@ def camera_pole():
             if L.Q == 0: [b.box((-.07 + .02 * i, .058, -.028), (-.062 + .02 * i, .085, .028), I) for i in range(8)]
     z = 3.12; b.rod((0, -.05, z), (0, -.22, z), .019, 10, "SASH"); b.box((-.05, -.075, z - .07), (.05, -.05, z + .07), "SASH", .004)
     with b.at(0, -.24, 0): b.lathe([(0, z - .115), (.03, z - .108), (.055, z - .085), (.066, z - .05)], 18, "GLASS"); b.lathe([(.066, z - .05), (.085, z - .05), (.09, z - .04), (.09, z + .02), (.078, z + .045), (.04, z + .055), (0, z + .056)], 20, "SASH")
+    return b
+
+def camera_tree(low=True):
+    """black post crowned with a ring of bullet cameras, two more a metre below (476 and 480 s: 3.35 m; 1318 s)"""
+    b = B(42); H = 3.35; b.lathe([(0, 0), (.13, 0), (.13, .018), (.07, .022), (.0585, .035), (.057, .05), (.057, H - .20), (.068, H - .19), (.068, H - .07), (.05, H - .05), (.05, H - .02), (0, H)], 18, I)
+    def cam(a, z, dn, l=.17, r0=.06, r1=.20):
+        ca, sa = cos(a), sin(a); b.rod((r0 * ca, r0 * sa, z), (r1 * ca, r1 * sa, z + .02), .014, 8, I)
+        with b.at(r1 * ca, r1 * sa, z + .005, rz=a * 180 / pi + 90):
+            with b.at(rx=90 + dn): b.lathe([(0, -.05), (.036, -.05), (.043, -.04), (.043, l - .03), (.050, l - .03), (.050, l), (.040, l)], 12, I); b.lathe([(.040, l - .004), (0, l - .002)], 12, "GLASS")
+            if L.Q < 2: b.box((-.052, -l - .03, .040), (.052, .02, .050), I, .003)
+    for i, a in enumerate((20, 95, 160, 215, 290)): cam(radians(a), H - .13 - .03 * (i % 2), 18 + 9 * (i % 3))
+    cam(radians(205), 2.62, 20); cam(radians(-20), 2.32, 32)
+    if L.Q == 0:
+        for i in range(4):
+            with b.at(.1 * cos(pi / 4 + i * pi / 2), .1 * sin(pi / 4 + i * pi / 2), .018): b.cyl(.013, 0, .014, 6, "CHROME", .002)
     return b
 
 def arrow_stand():
@@ -200,6 +215,7 @@ T = dict(
     chain_post=dict(fn=chain_post, dist=(9, 30, 220), views=[{}, {"look": (0, 0, .93), "r": .15}]),
     bike_post=dict(fn=bike_post, dist=(12, 40, 240), views=[{}, {"look": (0, 0, .1), "r": .22}]),
     phone_box=dict(fn=phone_box, dist=(14, 45, 260), collide=False, views=[{"r": .85}, {"look": (0, -.15, 1.08), "r": .42, "d": (-.5, -1, .1)}, {"look": (0, -.2, 2.0), "r": .25, "d": (-.7, -1, .1)}]),
+    camera_tree=dict(fn=camera_tree, dist=(16, 50, 300), views=[{}, {"look": (0, 0, 3.1), "r": .5, "d": (-.5, -1, -.1)}]),
     phone_pole=dict(fn=phone_pole, dist=(14, 45, 260), views=[{}]), camera_pole=dict(fn=camera_pole, dist=(16, 50, 300), views=[{}, {"look": (0, -.1, 2.9), "r": .5, "d": (-.5, -1, -.1)}]),
     map_stand=dict(fn=map_stand, dist=(16, 50, 280), views=[{}, {"look": (0, 0, 1.6), "r": .5, "d": (-.3, -1, .05)}]), tree_spot=dict(fn=tree_spot, dist=(9, 28, 90), collide=False, views=[{}]), lawn_light=dict(fn=lawn_light, dist=(12, 40, 160), collide=False, views=[{}]),
     arrow_stand=dict(fn=arrow_stand, dist=(14, 45, 200), views=[{}]), access_post=dict(fn=access_post, dist=(14, 45, 200), views=[{}, {"look": (0, 0, 1.5), "r": .22, "d": (-.2, -1, 0)}]), cone_sign=dict(fn=cone_sign, dist=(14, 45, 200), views=[{}]))
