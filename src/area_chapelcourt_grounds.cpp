@@ -108,7 +108,7 @@ void lowSide(World& w) {
         for (int k = 0; k < 4; k++) P("haze", 36.35f + g.range(-.1f, .1f), s * (6.2f + k * .7f), .34f, .42f, {196, 132, 163}); for (int k = 0; k < 4; k++) P("fall", 36.1f, s * (9.0f + k * .5f), .4f, .7f, {196, 167, 144}); }
       for (int k = 0; k < 16; k++) { float x = 29.3f + (k % 8) * .95f + g.range(-.2f, .2f), y = -21.7f + (k / 8) * 1.35f + g.range(-.25f, .25f); P("open", x, y, g.range(.75f, 1.0f), g.range(1.15f, 1.65f), {250, 235, 217}); }
       // the bed south-east of Low, behind the bronze lamp (276): russet canes, clipped-back yews, lower russet stems at the corner
-      for (int k = 0; k < 9; k++) P(k % 4 == 3 ? "haze" : "canes", 16.2f + (k % 5) * .52f + g.range(-.1f, .1f), -39.3f + (k / 5) * 1.25f + g.range(-.15f, .15f), g.range(.62f, .8f), g.range(1.3f, 1.6f), {196, 160, 152}); for (int k = 0; k < 5; k++) P(k == 3 ? "rhodo" : "yew", 19.2f + (k % 3) * 1.15f, -38.9f + (k / 3) * 1.3f, .85f, g.range(1.2f, 1.42f));
+      for (int k = 0; k < 9; k++) P(k % 4 == 3 ? "haze" : "canes", 16.2f + (k % 5) * .52f + g.range(-.1f, .1f), -39.3f + (k / 5) * 1.25f + g.range(-.15f, .15f), g.range(.62f, .8f), g.range(1.3f, 1.6f), {168, 138, 134}); for (int k = 0; k < 5; k++) P(k == 3 ? "rhodo" : "yew", 19.2f + (k % 3) * 1.15f, -38.9f + (k / 3) * 1.3f, .85f, g.range(1.2f, 1.42f));
       for (int k = 0; k < 6; k++) P(k & 1 ? "canes" : "open", 21.9f + (k % 3) * .55f, -40.6f + (k / 3) * .9f, .48f, g.range(.8f, 1.05f), {214, 174, 153}); for (int k = 0; k < 9; k++) P("cover", g.range(16.6f, 20.5f), g.range(-40.3f, -39.6f), .55f, .16f, {200, 200, 190}); }
 }
 void lawnCourt(World& w) {
