@@ -6,16 +6,17 @@
   fetch_refs.py OUTDIR "Subcats:Columbia University"        lists the sub-categories, to find the right names
 Saves NN.jpg plus a contact sheet (sheet.jpg) and index.txt with titles, dates and licences."""
 import sys, os, json, time, fcntl, urllib.parse, urllib.request, urllib.error, numpy as np, cv2
-UA = {"User-Agent": "reference-photo-fetch/1.0"}
-LOCK = os.environ.get("REFS_LOCK", "/tmp/fetch_refs.lock")           # one polite queue for everybody on this machine
+UA = {"User-Agent": "campus-recreation/1.0"}
+LOCK = os.environ.get("REFS_LOCK", "/tmp/fetch_refs.lock")           # one polite queue per service for everybody on this machine: questions 20 s apart, pictures 1.5 s
 def get(u):
-    for k in range(6):
-        with open(LOCK, "a+") as l:
-            fcntl.flock(l, fcntl.LOCK_EX); l.seek(0); t = l.read().strip(); time.sleep(max(0, min(60, float(t or 0) - time.time()))); wait = 1.5
+    api = "api.php" in u
+    for k in range(8):
+        with open(LOCK + (".api" if api else ""), "a+") as l:
+            fcntl.flock(l, fcntl.LOCK_EX); l.seek(0); t = l.read().strip(); time.sleep(max(0, min(600, float(t or 0) - time.time()))); wait = 20 if api else 1.5
             try: r = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30).read(); return r
             except urllib.error.HTTPError as e:
                 if e.code not in (429, 500, 502, 503, 504): print("failed", e.code, u[:90]); return b""
-                wait = float(e.headers.get("retry-after") or 5) + 3 * (k + 1)
+                wait = float(e.headers.get("retry-after") or 5) + (75 + 60 * k if api else 5 * (k + 1))
             except Exception as e: print("retry", str(e)[:80])
             finally: l.seek(0); l.truncate(); l.write(str(time.time() + wait))
     return b""

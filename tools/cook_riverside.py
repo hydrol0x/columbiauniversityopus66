@@ -137,14 +137,14 @@ BL = [(g.buffer(0), p) for g, p in layer("buildings") if g.intersects(BB)]; bld 
 d = open(os.path.join(HERE, "..", "assets", "world", "ground.bin"), "rb").read(); n, = struct.unpack_from("<i", d, 0); o = 4; have = []
 for _ in range(n):
     k = d[o]; nm = d[o + 1:o + 1 + k].decode(); o += 1 + k; t, = struct.unpack_from("<i", d, o); o += 4; T = np.frombuffer(d, np.float32, t * 9, o).reshape(-1, 3, 3).astype(float); o += t * 36
-    if nm in ("road", "sidewalk", "curb", "brick", "median", "parkpath"):
+    if nm in ("road", "sidewalk", "curb", "brick", "median", "parkpath", "paint", "crosswalk"):
         c = T.mean(1); T = T[(c[:, 0] > -660) & (c[:, 0] < -280) & (abs(c[:, 1]) < 720)]; P = shapely.polygons(T[:, :, :2]); P = P[shapely.is_valid(P) & (shapely.area(P) > 1e-4)]; have += list(shapely.set_precision(P, 1e-3))
 have = shapely.union_all(have).buffer(.03)
 def lacking(g): return unary_union(polys(g.intersection(BB).difference(have).buffer(-.12).buffer(.12), 1.5))
 HHP = [g for g, _ in RB if g.intersects(box(-565, -650, -505, 480)) and g.intersection(box(-565, -700, -488, 700)).area > .8 * g.intersection(BB).area]
 hhp = unary_union(HHP); streets = unary_union([g for g, _ in RB if not any(g is q for q in HHP)])
 missing = []
-missing += [{"mat": "road", "rings": ringset(p)} for p in polys(lacking(streets).difference(med), 2)]
+missing += [{"mat": "road", "rings": ringset(p)} for p in polys(lacking(streets).difference(med).buffer(-.4).buffer(.4), 6)]
 parkwalk = [g for g, p in SW if g.intersects(box(-520, -700, -345, 700)) and g.centroid.x < -345 and not g.equals(BB)]
 rsdwest = [g for g in parkwalk if 2000 < g.intersection(BB).area < 2300 and g.bounds[1] > 200 and g.centroid.x < -385]      # curb walk of the west branch
 streetwalk = unary_union([g for g, p in SW if not any(g is q for q in parkwalk)] + rsdwest)
@@ -152,8 +152,11 @@ walkgap = polys(lacking(streetwalk).difference(road), 2)
 isl = [(g, p) for g, p in MED if g.intersection(BB).centroid.x > -460]
 for g, p in isl:
     pk = code(p) == "360020" or code(p) == "360060"
-    for q in polys(g.intersection(BB).difference(have) if g.intersection(have).area < .3 * g.area else lacking(g), 2): missing.append({"mat": "island", "top": "planted" if pk else "paved", "rings": ringset(q)})
-R["missing"] = missing; doc["missing"] = "street surfaces absent from ground.bin: Riverside Drive south of 120th, its west branch past Grant's Tomb, their kerb walk and islands. top: planted (kerbed bed, grass/shrubs) or paved; surf: paving of a sidewalk piece from the nearest OSM way"
+    for q in polys(g.intersection(BB).difference(have) if g.intersection(have).area < .3 * g.area else lacking(g), 2):
+        c = q.centroid; tri = g.intersects(box(-326, 522, -314, 541)); mid116 = -108 < c.y < -100 and c.x > -320      # read off the aerial: mulched triangle; raised W 116th median
+        if pk or tri or mid116: missing.append({"mat": "island", "top": "planted" if pk or tri else "paved", "rings": ringset(q)})
+        else: missing.append({"mat": "road", "top": "hatch", "rings": ringset(q)})
+R["missing"] = missing; doc["missing"] = "street surfaces absent from ground.bin: Riverside Drive south of 120th, its west branch past Grant's Tomb, their kerb walk and islands. top: planted (kerbed bed, grass/shrubs) or paved (raised). road with top=hatch is a flush painted buffer (white edge lines and diagonal bars, flexible posts on the west branch), NOT a kerbed island; surf: paving of a sidewalk piece from the nearest OSM way"
 
 # ---- park paths, split by surface with the nearest OpenStreetMap way
 net = unary_union([g for g in parkwalk if not any(g is q for q in rsdwest)]).intersection(BB).difference(unary_union([road, bld]))
@@ -232,7 +235,7 @@ for y in np.arange(-699, 700, 3.):
     if n_: rails["nb_west"].append((n_[0][0] - 1.0, y))
     if n_ and y > 95 and (not r_ or r_[0][0] - n_[-1][1] > 1.6): rails["nb_east"].append((n_[-1][1] + .55, y))
     if r_: rails["ramp_east"].append((r_[-1][1] + .55, y)); (rails["ramp_west"].append((r_[0][0] - .55, y)) if n_ and r_[0][0] - n_[-1][1] > 3 else 0)
-G_ = []; WHY = dict(sb_west="2024 photos", nb_west="2002 HAER photo, aerial", nb_east="lidar y>200, aerial", ramp_east="aerial", ramp_west="aerial")
+G_ = []; WHY = dict(sb_west="2024 photos", nb_west="2012 HAER photo, aerial", nb_east="lidar y>200, aerial", ramp_east="aerial", ramp_west="aerial")
 for k, v in rails.items():
     run = []
     for q in v + [None]:
@@ -273,7 +276,7 @@ for g, p in layer("openpark"):
     if code(p) in KIND and g.intersects(BB) and g.centroid.x < -430: q, yaw, a, b = rect(g); courts.append({"kind": KIND[code(p)], "p": pl(q), "yaw": yaw, "l": a, "w": b, "z": r2(np.median(zat(*np.array(g.buffer(0).representative_point().coords).T)))})
 for e, c, t in W:
     if t.get("sport") == "pickleball": q, yaw, a, b = rect(Polygon(c)); courts.append({"kind": "pickleball", "p": pl(q), "yaw": yaw, "l": a, "w": b, "z": r2(zat(*q.mean(0))[0])})
-    if t.get("leisure") == "skate_park": R["skatepark"] = {"name": t["name"], "mat": "concrete", "rings": [pl(c)[:-1]]}
+    if t.get("leisure") == "skate_park": R["skatepark"] = {"name": t["name"], "mat": "concrete", "rings": [pl(c)[:-1]], "bowl": {"c": [-473, -628], "r": [9, 12], "deep_c": [-472, -632], "deep_r": 3.5}, "note": "pale new concrete street plaza y -700..-644, oval bowl north of it (bowl outline read off the aerial, +-1 m)"}
 R["courts"] = courts
 R["playgrounds"] = [{"name": re.sub(r"[()]|Children's Play Area", "", t["name"]).strip(), "rings": [pl(c)[:-1]], "z": r2(zat(*Polygon(c).centroid.coords[0])[0])} for e, c, t in W if t.get("leisure") == "playground"]
 R["areas"] = [{"kind": "goat paddock" if t.get("landuse") == "animal_keeping" else "pollinator garden", "rings": [pl(c)[:-1]]} for e, c, t in W if t.get("landuse") == "animal_keeping" or t.get("leisure") == "garden" and c[0][0] < -330]
@@ -290,9 +293,12 @@ def westside(g, y0, y1, off):               # polyline along the west edge of a 
     return out
 F_ += [{"kind": "pipe", "h": 1.1, "p": l, "src": "photo 2024"} for l in westside(bw, 462, 700, .25)]
 F_ += [{"kind": "picket", "h": 1.1, "p": l, "src": "photo 2024"} for a, b in ((352, 430), (466, 576), (586, 700)) for l in westside(unary_union(rsdwest), a, b, .3)]
-F_ += [{"kind": "picket", "h": 1.1, "p": l, "src": "photo 2002"} for l in westside(net.intersection(box(-460, 428, -432, 500)), 430, 500, .3)] + [{"kind": "picket", "h": 1.1, "p": l, "src": "inferred"} for l in westside(net.intersection(box(-460, 500, -440, 584)), 500, 584, .3)]
+F_ += [{"kind": "picket", "h": 1.1, "p": l, "src": "photo 2012"} for l in westside(net.intersection(box(-460, 428, -432, 500)), 430, 500, .3)] + [{"kind": "picket", "h": 1.1, "p": l, "src": "inferred"} for l in westside(net.intersection(box(-460, 500, -440, 584)), 500, 584, .3)]
+for q in polys(net.intersection(box(-349.6, 100, -338.6, 222)), 8):      # low two-rail fences down both sides of the walks crossing the grass strip
+    x0, y0, x1, y1 = q.bounds
+    if x1 - x0 > 6 and y1 - y0 < 8: F_ += [{"kind": "rail2", "h": .85, "p": pl([(x0, v), (x1 - .8, v)]), "src": "photo 2024"} for v in (y0 - .15, y1 + .15)]
 F_ += [{"kind": "picket", "h": 1.1, "p": w["p"], "src": "inferred"} for w in walls if w["para"] == 0 and w["p"][0][0] < -455]
-R["fences"] = F_; doc["fences"] = "picket = black iron pickets through two rails, h 1.1; pipe = black round-tube post and four rails on a concrete kerb; chainlink = court cage or railway cut. src: osm mapped line (kind/height inferred), photo (seen, line taken from the path edge), inferred (same detail assumed to continue)"; doc["courts"] = "p corners, l x w metres, yaw = long axis in degrees; handball courts have one wall"
+R["fences"] = F_; doc["fences"] = "picket = black iron pickets through two rails, h 1.1; pipe = black round-tube post and four rails on a concrete kerb; rail2 = low black posts with two rails round the grass panels; chainlink = court cage or railway cut. src: osm mapped line (kind/height inferred), photo (seen, line taken from the path edge), inferred (same detail assumed to continue)"; doc["courts"] = "p corners, l x w metres, yaw = long axis in degrees; handball courts have one wall"
 blk = unary_union([Polygon(c["p"]) for c in courts] + [Polygon(p["rings"][0]) for p in R["playgrounds"]] + ([Polygon(R["skatepark"]["rings"][0])] if "skatepark" in R else []))
 
 # ---- shore: water line and riprap belt between it and the first flat ground
@@ -359,7 +365,7 @@ for Ln in (4.9, 2.3) if not os.path.exists(BC) else ():                       # 
     i, j = np.nonzero((best == maximum_filter(best, int(1.8 / res))) & (best > 5 * Ln / 2.3) & (N_ >= 7))
     for x, y, s, t in zip(bx + (j + .5) * res, by + (i + .5) * res, best[i, j] * 2.3 / Ln, ang[i, j]):
         p = Point(x, y); de = edge.distance(p)
-        if de > 1.6 or road.distance(p) < .6 or wl.distance(p) < 1 or blk.contains(p): continue
+        if de > 3.3 or road.distance(p) < .6 or wl.distance(p) < 1 or blk.contains(p): continue
         a0 = edge.interpolate(edge.project(p) - 1.2); a1 = edge.interpolate(edge.project(p) + 1.2); e_ = math.degrees(math.atan2(a1.y - a0.y, a1.x - a0.x)) % 180; df = abs((t - e_ + 90) % 180 - 90)
         if df > 16: continue
         u_ = np.array((math.cos(math.radians(e_)), math.sin(math.radians(e_)))); ends = [lo[int((y + d_ * u_[1] - by) / res) - 3:int((y + d_ * u_[1] - by) / res) + 4, int((x + d_ * u_[0] - bx) / res) - 3:int((x + d_ * u_[0] - bx) / res) + 4].sum() for d_ in np.arange(-Ln / 2 + .4, Ln / 2 - .3, .8)]
@@ -368,12 +374,16 @@ for Ln in (4.9, 2.3) if not os.path.exists(BC) else ():                       # 
 if cand: json.dump([[float(v) for v in c] for c in cand], open(BC, "w"))
 cand = sorted(json.load(open(BC)), key=lambda c: (-c[5], -c[0])); ben = []
 def face(x, y, e_):                         # a bench looks at the paving it stands beside
+    if -359.4 < x < -357.2 and -90 < y < 222: return 180.
     n = (-math.sin(math.radians(e_)), math.cos(math.radians(e_))); a = sum(net.contains(Point(x + n[0] * k, y + n[1] * k)) for k in (.8, 1.4, 2., 2.8)); b = sum(net.contains(Point(x - n[0] * k, y - n[1] * k)) for k in (.8, 1.4, 2., 2.8)); s = 1 if a >= b else -1; return math.degrees(math.atan2(s * n[1], s * n[0]))
 for s, x, y, e_, de, Ln in cand:
     if s >= (9 if Ln > 3 else 13) and de < 1.1 and all(math.hypot(x - b[0], y - b[1]) > (Ln + b[4]) / 2 - .8 for b in ben): ben.append((x, y, e_, "lidar", Ln))
+row2 = lambda x, y: -359.4 < x < -357.2 and -90 < y < 222      # second row, 3 m in front of the parapet, turned to the river view
+for s, x, y, e_, de, Ln in cand:
+    if Ln < 3 and s >= 7 and row2(x, y) and all(math.hypot(x - b[0], y - b[1]) > 3.5 or abs(x - b[0]) > 1.2 for b in ben): ben.append((x, y, e_, "lidar", Ln))
 strong = list(ben)                          # a weak return counts only where it continues the spacing of two strong neighbours in line
 for s, x, y, e_, de, Ln in cand:
-    if Ln > 3 or s >= 13 or any(math.hypot(x - b[0], y - b[1]) < b[4] / 2 + .8 for b in ben): continue
+    if Ln > 3 or s >= 13 or de > 1.6 or any(math.hypot(x - b[0], y - b[1]) < b[4] / 2 + .8 for b in ben): continue
     u = (math.cos(math.radians(e_)), math.sin(math.radians(e_))); al = [((b[0] - x) * u[0] + (b[1] - y) * u[1], abs(-(b[0] - x) * u[1] + (b[1] - y) * u[0])) for b in strong]; al = [a for a, o_ in al if o_ < .7 and abs(a) < 24]
     if len(al) >= 2 and any(abs(abs(a) - m_) < .7 for a in al for m_ in (2.6, 4.6, 10.3, 20.6)): ben.append((x, y, e_, "lidar weak", 2.3))
 osm_b = [(n[0], n[1], float(n[2]["direction"]) if n[2].get("direction", "").replace(".", "").isdigit() else None) for n in NODES if n[2].get("amenity") == "bench"]
@@ -381,11 +391,11 @@ R["benches"] = [{"x": r2(x), "y": r2(y), "yaw": r2((face(x, y, e_) + 90) % 360),
 for x, y, dr in osm_b:
     if all(math.hypot(x - b[0], y - b[1]) > 2 for b in ben):
         p = Point(x, y); a0, a1 = edge.interpolate(edge.project(p) - 1.2), edge.interpolate(edge.project(p) + 1.2); e_ = math.degrees(math.atan2(a1.y - a0.y, a1.x - a0.x)); R["benches"].append({"x": r2(x), "y": r2(y), "yaw": r2((face(x, y, e_) + 90) % 360), "len": 2.1, "src": "osm"})
-doc["benches"] = "yaw in degrees as props.cpp put() takes it (model front is -Y), so the sitter faces yaw-90. len 5.0 = continuous five-metre unit (or two seats end to end), 2.1 = single bench. src lidar = clear seat-shaped return; lidar weak = fainter return on the same spacing; osm = mapped node"
+doc["benches"] = "yaw in degrees as props.cpp put() takes it (model front is -Y), so the sitter faces yaw-90. len 5.0 = continuous five-metre unit (or two seats end to end), 2.1 = single bench. src lidar = clear seat-shaped return; lidar weak = fainter return on the same spacing; osm = mapped node. The row at x -358 between 116th and 120th faces the parapet and river (facing inferred from the back-to-back layout)"
 say("benches", collections.Counter((b["src"], b["len"]) for b in R["benches"]))
 
 # ---- lamps
-lam = [[n[0], n[1], "osm"] for n in NODES if n[2].get("highway") == "street_lamp"]; cw = sorted([l for l in lam if l[0] < -528], key=lambda l: l[1]); xs_, ys_ = np.array([l[0] for l in cw]), np.array([l[1] for l in cw]); sp = float(np.median(np.diff(ys_)[np.diff(ys_) < 30])) if len(cw) > 3 else 21.3
+lam = [[n[0], n[1], "osm"] for n in NODES if n[2].get("highway") == "street_lamp"] + [[-495.6, y, "photo"] for y in (-70., -91., -106.)]; cw = sorted([l for l in lam if l[0] < -528], key=lambda l: l[1]); xs_, ys_ = np.array([l[0] for l in cw]), np.array([l[1] for l in cw]); sp = float(np.median(np.diff(ys_)[np.diff(ys_) < 30])) if len(cw) > 3 else 21.3
 def cwx(y): q = bw.intersection(LineString([(-640, y), (-480, y)])); return q.bounds[2] + .6 if not q.is_empty else None
 y = ys_[0] if len(ys_) else -690
 for a, b in zip(list(ys_[:-1]) + [ys_[-1]], list(ys_[1:]) + [700]):
@@ -402,17 +412,17 @@ def along(l, spc, off, side):               # B-pole lanterns at a regular spaci
 for e, c, t in W:
     if e["id"] in (760880914, 224160377, 850598578, 850598581, 850598580, 224147629, 366453956, 815950309, 1098142228): 
         for l in lines(LineString(c).intersection(BB)): along(l, 30., .5, 1)
-R["lamps"] = [{"x": r2(x), "y": r2(y), "src": s} for x, y, s in lam]; doc["lamps"] = "park B-pole: fluted black cast-iron post about 3.7 m to the lantern. osm = mapped; inferred = spacing rule (Cherry Walk continues the mapped spacing, other paths 30 m alternating sides) and NOT surveyed"
+R["lamps"] = [{"x": r2(x), "y": r2(y), "src": s} for x, y, s in lam]; doc["lamps"] = "park B-pole: fluted black cast-iron post about 3.7 m to the lantern. osm = mapped; photo = the crook-neck lanterns on the walk in front of the 116th arcade (HAER NY-334-26, y +-2 m); inferred = spacing rule (Cherry Walk continues the mapped spacing, other paths 30 m alternating sides) and NOT surveyed"
 say("lamps", collections.Counter(l["src"] for l in R["lamps"]))
 def yaw_to(x, y, a, b): return r2((math.degrees(math.atan2(b - y, a - x)) + 90) % 360)
 
 # ---- monuments and park buildings
-MON = [("Grant's Tomb", -369.5, 458.6, 0, "granite mausoleum, front faces south down the mall"), ("Sakura / General Horace Porter flagpole", -352.4, 425.4, 0, "steel flagpole on granite pedestal"), ("Frederick D. Grant flagpole", -379.9, 421.4, 0, "steel flagpole on granite pedestal"),
+MON = [("Grant's Tomb", -369.5, 458.6, 0, "granite mausoleum, front faces south down the mall"), ("General Horace Porter flagpole", -352.4, 425.4, 0, "steel flagpole on granite pedestal"), ("Frederick D. Grant flagpole", -379.9, 421.4, 0, "steel flagpole on granite pedestal"),
        ("Amiable Child Monument", -451.6, 585.9, 90, "granite urn on a 1.4 m pedestal inside an iron fence, beside the west branch walk"), ("Woman's Health Protective Association Fountain", -355, -85, 90, "1910 white marble stele with a curved exedra bench and drinking bowl, faces east to the drive"),
        ("Samuel J. Tilden", -312, -429, 270, "bronze on granite, faces west along 112th"), ("Lajos Kossuth", -326, -367, 270, "bronze group on granite"), ("Rolling Bench (mosaic) east", -354, 472, 0, "undulating mosaic concrete bench, 1972-74"), ("Rolling Bench (mosaic) west", -390, 467, 0, "undulating mosaic concrete bench"),
        ("Chinese tablet (Li Hongzhang tree)", -378, 521, 0, "bronze tablet by a ginkgo behind the tomb"), ("Claremont Inn tablet", -399, 694, 0, "bronze tablet in the paving")]
 R["monuments"] = [{"name": n, "x": x, "y": y, "yaw": w, "z": r2(zat(x, y)[0]), "note": t} for n, x, y, w, t in MON]; doc["monuments"] = "positions from the Parks monuments layer or OSM; yaw (same convention as benches) is from photographs or inferred, see NOTES"
-R["structures"] = [{"name": nm, "rings": ringset(q, .1), "z": r2(np.median(zat(*np.array(q.exterior.coords).T))), "note": t} for g, p in BL for q in polys(g.intersection(BB)) for nm, b, t in (("123rd St shelter", (-441, 439, -429, 463), "1912 open pavilion: stone piers and fluted columns, hipped red-tile roof on exposed rafters, floor level with the west-branch walk, stairs down at both ends"), ("119th St tennis comfort station", (-453, 141, -443, 151), "1937 brick"), ("Claremont comfort station", (-393, 626, -383, 636), "1937 stone"), ("108th St ring structure", (-460, -700, -448, -678), "flat roof at promenade level")) if box(*b).contains(q.centroid)]
+R["structures"] = [{"name": nm, "rings": ringset(q, .1), "z": r2(np.median(zat(*np.array(q.exterior.coords).T))), "note": t} for g, p in BL for q in polys(g.intersection(BB)) for nm, b, t in (("123rd St shelter", (-441, 439, -429, 463), "1912 open pavilion: stone piers and fluted columns, hipped red-tile roof on exposed rafters, floor level with the west-branch walk, stairs down at both ends"), ("119th St tennis comfort station", (-453, 141, -443, 151), "built 1937 (city data); walls not photographed"), ("Claremont comfort station", (-393, 626, -383, 636), "built 1937 (city data); walls not photographed"), ("108th St skate park building", (-460, -700, -448, -678), "built against the tunnel wall, roof near promenade level")) if box(*b).contains(q.centroid)]
 R["structures"] += [{"name": "116th St overlook arcade", "face": [[-488.0, -115.8], [-488.0, -84.9]], "arches": 5, "pitch": 6.2, "arch_w": 4.0, "z": 6.1, "z_top": 11.4, "note": "wall face looks west (-X). Five segmental-to-semicircular arches springing from the lower walk, pale granite voussoir rings, dark vertical-bar iron grilles, random ashlar granite/schist between, granite string and coping, 0.9 m parapet; projecting plain wall blocks at both ends with pairs of small square grilles. Arch count and pitch from HAER NY-334-26 and the wall length, width estimated"}]
 for q in R["structures"]:
     if q["name"].startswith("123rd"): q["note"] = "1912 open pavilion about 21.5 x 8.5 m: square ashlar piers at the corners, six fluted Doric columns between them on the street side, matching columns to the river, pierced star-pattern stone balustrade, low hipped dark roof with exposed bracketed rafter ends, coffered ceiling with globe lights; floor level with the hex-paved walk, one storey of plain stone below on the river side (HAER NY-334-27/28)"
