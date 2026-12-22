@@ -90,7 +90,7 @@ def solve(eng, img, cam, k=0., free_fov=0, preset='overcast', rounds=3, name='pr
         if verbose: print(f'   round {it}: {g.sum()} matches, {inl.sum()} inliers, median {np.median(r):.2f}px, moved {d:.2f} m, cam {np.round(cam2, 2)}, k {k2:.4f}')
         best = dict(cam=cam2, ground=v.ground, k=k2, n=int(g.sum()), inl=int(inl.sum()), res=float(np.median(r)), view=v, P=P, uv=uv, r=r, at=at, ok=inl.sum() > 60 and inl.mean() > .3)
         cam = cam2; k = k2 if free_fov == 2 else k
-        if d < .06 and it: break
+        if d < (.12 if it else .05): break
     return best
 def outlines(v):
     """where the model's depth, normal or material changes: the lines to lay over the picture"""
@@ -104,6 +104,7 @@ video_match.py big    OUT.jpg SEC [PRESET]                      a larger side by
 video_match.py size   SEC U VBASE VTOP [U2]                     how tall (and, with U2, how wide) something is in the picture in metres, if its foot stands on the model's ground at pixel U, VBASE
                                                                 (pixels in the 640x360 left panel of "solve"); also what the model has at those pixels
 video_match.py colour SEC [SEC ...]                             average colour of each material in the footage and in the render, over the pixels where the two agree, and the linear ratio
+video_match.py rank   OUTDIR [SEC ...]                          renders every solved frame (or the ones named), scores it against the footage and writes numbered pairs, worst first, as contact sheets
 Environment: FRAMES (folder of f_%04d.jpg, one every 2 s), POSES (json of solved cameras), ELOFTR (weights), WORK (scratch folder)"""
 def main(a):
     import json
@@ -126,6 +127,7 @@ def main(a):
     elif a[0] == 'big':
         cam = load()[a[2]]; u = undistort(pic(a[2]), FOV, K1); W, H = 1280, 720; eng = Engine(work, tex=1024, frames=12); w = eng.shot('s', cam, a[3] if len(a) > 3 else 'overcast'); cv2.imwrite(a[1], np.vstack([cv2.resize(u, (W, H), interpolation=cv2.INTER_CUBIC), w.rgb])); eng.close()
     elif a[0] == 'colour': colour(a[1:], load, pic, work)
+    elif a[0] == 'rank': rank(a[1], a[2:], load, pic, work)
     elif a[0] == 'size':
         cam = load()[a[1]]; u, vb, vt = map(float, a[2:5]); eng = Engine(work); w = eng.shot('s', cam); ray = lambda x, y: np.array([(x - W / 2) / focal(cam[5]), (y - H / 2) / focal(cam[5]), 1]) @ basis(cam[3], cam[4], cam[6]); foot = unproject(np.array([[u, vb]]), np.array([w.z[int(vb), int(u)]]), cam)[0]
         d = np.linalg.norm(foot[:2] - cam[:2]); r = ray(u, vt); top = cam[2] + r[2] * d / np.linalg.norm(r[:2]); print(f'foot at x {foot[0]:.2f} y {foot[1]:.2f} z {foot[2]:.2f}, {d:.1f} m away; height {top - foot[2]:.2f} m' + (f'; width {abs(float(a[5]) - u) / focal(cam[5]) * w.z[int(vb), int(u)]:.2f} m' if len(a) > 5 else ''))
@@ -142,4 +144,29 @@ def colour(a, load, pic, work):
     for m, rows in sorted(S.items()):
         for s, n, u, r in rows: print(f"{'sky' if m == -2 else names[m] if 0 <= m < len(names) else m:16} {s:>5}s {n:7d} px  footage {g(u)}   render {g(r)}   ratio " + ' '.join('%.2f' % q for q in u / np.maximum(r, 1e-4)))
     eng.close()
+def score(u, r):
+    """colour difference (CIE76, in 40 px blocks) and structure difference (1 - best correlation of edge maps within 6 px, in 80 px blocks); lens-black corners are left out"""
+    ok = cv2.erode((u.max(-1) > 4).astype(np.uint8), np.ones((5, 5))).astype(np.float32); lab = lambda i: cv2.cvtColor(i.astype(np.float32) / 255, cv2.COLOR_BGR2LAB); box = lambda i: cv2.resize(i, (16, 9), interpolation=cv2.INTER_AREA)
+    k = box(ok) > .7; dE = np.sqrt(((box(lab(u)) - box(lab(r))) ** 2).sum(-1)); dE[~k] = np.nan
+    def edge(i): g = cv2.GaussianBlur(cv2.cvtColor(i, cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), 1.2); m = np.hypot(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1)); return cv2.GaussianBlur(m, (0, 0), 1.)
+    a, b = edge(u) * ok, edge(r) * ok; S = np.full((4, 8), np.nan)
+    for j in range(4):
+        for i in range(8):
+            y, x = j * 90, i * 80; t = b[y + 6:y + 84, x + 6:x + 74]
+            if ok[y:y + 90, x:x + 80].mean() < .8 or (t.std() < 3 and a[y:y + 90, x:x + 80].std() < 3): continue
+            S[j, i] = 1 - max(0., float(cv2.matchTemplate(a[y:y + 90, x:x + 80], t, cv2.TM_CCOEFF_NORMED).max()) if t.std() > .5 else 0.)
+    return float(np.nanmean(dE)), float(np.nanmean(S)) if np.isfinite(S).any() else 0., dE, S
+def rank(out, secs, load, pic, work):
+    os.makedirs(out, exist_ok=True); K = load(); eng = Engine(work, tex=512, frames=5); T = []
+    for s in secs or list(K):
+        u = undistort(pic(s), FOV, K1); r = eng.shot('s', K[s]).rgb; c, e, dE, S = score(u, r); T.append((c / 25 + e, int(s), c, e, np.hstack([u, r])))
+        p = T[-1][4]
+        for j in range(4):
+            for i in range(8):
+                if np.isfinite(S[j, i]) and S[j, i] > .8: cv2.rectangle(p, (W + i * 80 + 2, j * 90 + 2), (W + i * 80 + 77, j * 90 + 87), (60, 60, 255), 1)
+        cv2.putText(p, f'{s}s  colour {c:.0f}  structure {e:.2f}', (8, 20), 0, .55, (0, 255, 255), 2)
+    eng.close(); T.sort(key=lambda t: -t[0])
+    for t in T: print(f'{t[1]:5d}s  colour {t[2]:5.1f}  structure {t[3]:.2f}')
+    print(f'mean of {len(T)}: colour {np.mean([t[2] for t in T]):.1f}, structure {np.mean([t[3] for t in T]):.3f}')
+    for k in range(0, len(T), 5): cv2.imwrite(f'{out}/rank_{k // 5:02d}.jpg', np.vstack([t[4] for t in T[k:k + 5]]))
 if __name__ == '__main__': main(sys.argv[1:])
