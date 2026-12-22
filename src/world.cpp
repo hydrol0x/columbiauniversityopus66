@@ -7,7 +7,7 @@ const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
     {M_BRICK_HALL, 1.59f, 1, 0, 1, 1.31f, 1.84f, 2.12f, 1}, {M_BRICK_RED, 1.4945f, 1, 0, 1, .80f, 1.55f, 2.10f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, .92f, 1.02f, 1.20f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
-    {M_LIMESTONE, 1.6f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, .78f, .90f, 1.0f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, .80f, 1.30f, 1.50f, 9}, {M_HERRINGBONE, 1.16814f, .66f, 0, 1.f, 1.f, 1.f, 1.f, 9}, {M_HEX, 1.4245f, 1, 0, 1.f, .76f, .80f, .79f, 9},
+    {M_LIMESTONE, 1.6f, 1, 0, 1, .94f, 1.02f, 1.20f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, .78f, .90f, 1.0f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, .80f, 1.30f, 1.50f, 9}, {M_HERRINGBONE, 1.16814f, .66f, 0, 1.f, .95f, .87f, .90f, 9}, {M_HEX, 1.4245f, 1, 0, 1.f, .76f, .80f, .79f, 9},
     {M_ASPHALT, 2.6f, 1, 0, 1, 1.05f, .97f, .90f, 9}, {M_SIDEWALK, 2.2f, 1, 0, 1, 1.31f, 1.27f, 1.25f, 9}, {M_COPPER, 2.4f, 1, 0, 1, .92f, .88f, .90f, 1}, {M_SLATE, 5.9f, 1, 0, 1, 1.3f, 1.3f, 1.32f, 1},
     {M_BARK_PLANE, 1.3f, 1, 0, 1, .66f, .70f, .90f, 0}, {M_BARK_ROUGH, 1.1f, 1, 0, 1, 2.65f, 2.95f, 2.75f, 0}, {M_BARK_SMOOTH, 1.0f, 1, 0, 1, 1.2f, 1.2f, 1.2f, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.55f, 1.45f, 1.62f, 7}, {M_IVY, 1.5f, 1, 0, 1.f, 1.24f, 1.26f, 1.20f, 7}, {M_LITTER, 1.4f, 1, 0, 1, 1.75f, 1.55f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
@@ -20,8 +20,8 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.16814f, .68f, 0, 1, 1.2f, 2.4f, 2.45f, 9}, /* BLUESTONE */ {M_SIDEWALK, 1.7f, .9f, 0, 1, .52f, .60f, .72f, 9},
     /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.6f, 1.9f, 2.5f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .95f, .95f, .97f, 1}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
     /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 2.4f, .8f, 0, 1, .30f, .16f, .14f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 1.04f, 1.12f, 1.32f, 9},
-    /* DECKBRICK */ {M_HERRINGBONE, 1.16814f, .66f, 0, 1, .98f, .87f, .89f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_HERRINGBONE, 1.16814f, .75f, 0, 1, .93f, 1.52f, 1.27f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 9}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 1.4f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
-    /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 1.4f, 1, 0, 1, 3.2f, 3.25f, 4.2f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .49f, .51f, .55f, 0},
+    /* DECKBRICK */ {M_HERRINGBONE, 1.16814f, .66f, 0, 1, .97f, .84f, .88f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, 1, .170f, .200f, .240f, 9}, /* TANPAVER */ {M_HERRINGBONE, 1.16814f, .75f, 0, 1, .97f, 1.50f, 1.20f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 9}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 1.4f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
+    /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 1.4f, 1, 0, 1, 3.2f, 3.25f, 4.2f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, .012f, .013f, .018f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, .37f, .42f, .435f, 0},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.009f, .009f, .009f, .010f, .0f, .0f, .0f, .0045f, .010f, .006f, .0f, .0f, .010f, .014f, .024f, .008f, .018f, .032f, .026f, .014f, .0f, .045f, .014f, .0f, .0f, .0f, .042f};
@@ -52,7 +52,7 @@ bool loadWorld(World& w) {
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; }
     riversideLoad(w); w.buildGroundIndex(); riversideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
@@ -147,6 +147,8 @@ static void streetFoot(World& w) {
 }
 void buildGround(World& w) {
     streetFoot(w); subwayHoles(w); if (!gHoles.empty()) for (auto& kv : w.ground) { std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) { bool done = false; for (auto& h : gHoles) { if (std::fabs(t.a.x - h.c.x) > 60 || std::fabs(t.a.y - h.c.y) > 60) continue; bool hit; auto r = cutHole(h, {t.a, t.b, t.c}, hit); if (!hit) continue; for (auto& p : r) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-4f) o.push_back(s); } done = true; break; } if (!done) o.push_back(t); } kv.second.swap(o); }
+    // the two beds beside the planters north of Low are open lawn with a tree at each end (footage at 360 to 370 and 420 s)
+    { auto &I = w.ground["ivy"], &G = w.ground["lawn"]; std::vector<SurfTri> o; for (auto& t : I) { float x = std::fabs((t.a.x + t.b.x + t.c.x) / 3), y = (t.a.y + t.b.y + t.c.y) / 3; (x > 26 && x < 40 && y > 42 && y < 61 ? G : o).push_back(t); } I.swap(o); }
     MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_LITTER}, {"gravel", M_GRAVEL},
         {"concrete", M_CONCRETE}, {"pupinpav", M_PAVER}, {"bluestone", M_BLUESTONE}, {"flagstone", M_ASPHALT}, {"panel", M_CONCRETE}, {"plaza", M_ASPHALT}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"water", M_WATER}, {"yard", M_CONCRETE}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}, {"courtbrick", M_BRICK_HALL}, {"palestone", M_JURA}, {"deckbrick", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}};
