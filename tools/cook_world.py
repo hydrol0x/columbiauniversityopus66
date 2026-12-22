@@ -305,6 +305,7 @@ with open(f"{OUT}/ground.bin", "wb") as f:
 
 # ---------------------------------------------------------------- features
 F = dict(stairs=[], walls=C.WALLS, hedges=C.HEDGES, points=C.P, chains=C.CHAINS, conifers=C.CONIFERS, trees=[], street=[], names=[])
+F["edging"] = C.EDGING                       # strips, kerbs and brick bands between surfaces, see src/area_edging.cpp
 for l_ in layers: shapely.prepare(l_[2])
 def zcampus(x, y):
     p = Point(x, y)

@@ -9,7 +9,7 @@
 #include "world.h"
 struct Own { Own(std::initializer_list<int> bins, void (*fn)(World&), int order = 0); };      // order: 0 with the buildings, 1 after the street furniture (props already placed), 2 after the trees (their prototypes and the evergreens exist)
 static const float KENT_PORTICO = 46.42f;      // floor of Kent's north portico: ZL of b_kent.cpp has to be the same number; the access ramp in area_chapelcourt_grounds.cpp climbs to it (lidar: 46.86)
-void ivyTub(World& w, float x, float y, float z, float half, float h, float seed);      // coat of ivy and a bare shrub for a square tub (area_chapelcourt_grounds.cpp)
+void tubPlant(World& w, float x, float y, float z, float half, float h, float seed);      // hanging ivy and a bare shrub for a square tub (area_chapelcourt_grounds.cpp)
 bool owned(int bin);                 // some file has registered this BIN
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic ignored "-Wunused-function"
