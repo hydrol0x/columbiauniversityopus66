@@ -29,6 +29,9 @@ void lightAt(World& w, vec3 p, vec3 c, float lm, float r) { w.lights.push_back({
 void addProto(World& w, const char* name, MeshBuilder& m, float dist, bool collide, bool tinted = false) {
     Proto p; p.name = name; p.nlod = 1; p.dist[0] = dist; p.collide = collide; p.radius = 0; for (auto& v : m.v) { p.radius = std::max(p.radius, length(v.p)); v.ex[0] = 128; v.ex[2] = 255; v.ex[3] = 0; v.ex[1] = tinted ? 255 : 0; } p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p));
 }
+void farther(World& w, const char* name, MeshBuilder& m, float from) {       // the cheaper version drawn beyond `from` metres
+    Proto& p = w.protos[size_t(w.proto(name))]; for (auto& v : m.v) { v.ex[0] = 128; v.ex[2] = 255; v.ex[3] = 0; v.ex[1] = p.lod[0].v[0].ex[1]; } p.dist[p.nlod] = p.dist[p.nlod - 1]; p.dist[p.nlod - 1] = from; p.lod[p.nlod].v = m.v; p.lod[p.nlod].i = m.i; p.nlod++;
+}
 void place(World& w, const char* n, float x, float y, float yawDeg = 0, float dz = 0, Tint t = {}, float s = 1) { w.put(n, {x, y, w.groundZ(x, y) + dz}, yawDeg * PI / 180, 0, 0, t, s); }
 
 // ---- lettering: a small stroke font, each glyph a list of polylines on a 4 x 6 grid ----
@@ -75,16 +78,16 @@ void barFence(World& w, const std::vector<vec2>& p, float z, float h) {
 std::vector<vec2> arc(vec2 c, float r, float a0, float a1, int n) { std::vector<vec2> p; for (int k = 0; k <= n; k++) { float a = (a0 + (a1 - a0) * k / n) * PI / 180; p.push_back({c.x + r * std::cos(a), c.y + r * std::sin(a)}); } return p; }
 }
 namespace {
-void shrub(MeshBuilder& m, vec3 at, float h, float spread, int stems, uint64_t seed) {   // bare multi-stem winter shrub
+void shrub(MeshBuilder& m, vec3 at, float h, float spread, int stems, uint64_t seed, int lod = 0) {   // bare multi-stem winter shrub; further off the finest twigs go and the ones left are drawn thicker
     Rng g(seed); m.tint = {150, 128, 112}; std::function<void(vec3, vec3, float, float, int)> grow = [&](vec3 p, vec3 d, float len, float r, int lv) {
         vec3 q = p; int n = 3; std::vector<vec3> path{q}; for (int k = 0; k < n; k++) { d = normalize(d + vec3{g.gauss() * .13f, g.gauss() * .13f, .06f}); q = q + d * (len / n); path.push_back(q); if (lv < 3 && k > 0) for (int e = 0; e < 2; e++) { vec3 s = normalize(d + vec3{g.gauss() * .55f, g.gauss() * .55f, g.gauss() * .2f}); grow(q, s, len * g.range(.5f, .72f), r * .6f, lv + 1); } }
-        m.tube(path, r, lv ? 3 : 5, M_BARK_SMOOTH); };
+        if (lv <= 3 - lod) { if (lod) path = {path[0], path[2], path[3]}; m.tube(path, lv == 3 - lod && lod ? r * 2.f : r, lv || lod ? 3 : 5, M_BARK_SMOOTH); } };
     for (int k = 0; k < stems; k++) { float a = g.f() * 2 * PI, l = g.range(.25f, 1.f) * spread; grow(at + vec3{std::cos(a) * .12f, std::sin(a) * .12f, 0}, normalize(vec3{std::cos(a) * l, std::sin(a) * l, 1}), h * g.range(.42f, .6f), .014f * h / 1.6f, 0); } m.tint = {};
 }
 void ownProtos(World& w) {
-    { MeshBuilder m; m.tint = {30, 29, 30}; const float s = .62f; m.box({-s + .03f, -s + .03f, .07f}, {s - .03f, s - .03f, 1.0f}, M_PAINT); for (float x : {-s, s}) for (float y : {-s, s}) m.box({x - .045f, y - .045f, 0}, {x + .045f, y + .045f, 1.05f}, M_PAINT); m.box({-s - .05f, -s - .05f, .98f}, {s + .05f, s + .05f, 1.08f}, M_PAINT, 32); m.tint = {92, 74, 58}; m.quad({-s, -s, 1.03f}, {s, -s, 1.03f}, {s, s, 1.03f}, {-s, s, 1.03f}, M_LITTER); shrub(m, {0, 0, 1.0f}, 2.5f, .30f, 7, 11); addProto(w, "uc_planter", m, 220, true); }
-    { MeshBuilder m; m.tint = {30, 29, 30}; const float s = .62f; m.box({-s + .03f, -s + .03f, .07f}, {s - .03f, s - .03f, 1.0f}, M_PAINT); for (float x : {-s, s}) for (float y : {-s, s}) m.box({x - .045f, y - .045f, 0}, {x + .045f, y + .045f, 1.05f}, M_PAINT); m.box({-s - .05f, -s - .05f, .98f}, {s + .05f, s + .05f, 1.08f}, M_PAINT, 32); m.tint = {92, 74, 58}; m.quad({-s, -s, 1.03f}, {s, -s, 1.03f}, {s, s, 1.03f}, {-s, s, 1.03f}, M_LITTER); shrub(m, {0, 0, 1.0f}, 1.05f, .45f, 7, 23); addProto(w, "uc_planterlow", m, 220, true); }
-    { MeshBuilder m; shrub(m, {0, 0, 0}, 1.35f, .42f, 16, 5); shrub(m, {.25f, .1f, 0}, 1.1f, .5f, 12, 6); addProto(w, "uc_bush", m, 120, true); }
+    for (int l = 0; l < 3; l++) { MeshBuilder m; m.tint = {30, 29, 30}; const float s = .62f; m.box({-s + .03f, -s + .03f, .07f}, {s - .03f, s - .03f, 1.0f}, M_PAINT); for (float x : {-s, s}) for (float y : {-s, s}) m.box({x - .045f, y - .045f, 0}, {x + .045f, y + .045f, 1.05f}, M_PAINT); m.box({-s - .05f, -s - .05f, .98f}, {s + .05f, s + .05f, 1.08f}, M_PAINT, 32); m.tint = {92, 74, 58}; m.quad({-s, -s, 1.03f}, {s, -s, 1.03f}, {s, s, 1.03f}, {-s, s, 1.03f}, M_LITTER); shrub(m, {0, 0, 1.0f}, 2.5f, .30f, 7, 11, l); if (!l) addProto(w, "uc_planter", m, 220, true); else farther(w, "uc_planter", m, l == 1 ? 14.f : 40.f); }
+    for (int l = 0; l < 3; l++) { MeshBuilder m; m.tint = {30, 29, 30}; const float s = .62f; m.box({-s + .03f, -s + .03f, .07f}, {s - .03f, s - .03f, 1.0f}, M_PAINT); for (float x : {-s, s}) for (float y : {-s, s}) m.box({x - .045f, y - .045f, 0}, {x + .045f, y + .045f, 1.05f}, M_PAINT); m.box({-s - .05f, -s - .05f, .98f}, {s + .05f, s + .05f, 1.08f}, M_PAINT, 32); m.tint = {92, 74, 58}; m.quad({-s, -s, 1.03f}, {s, -s, 1.03f}, {s, s, 1.03f}, {-s, s, 1.03f}, M_LITTER); shrub(m, {0, 0, 1.0f}, 1.05f, .45f, 7, 23, l); if (!l) addProto(w, "uc_planterlow", m, 220, true); else farther(w, "uc_planterlow", m, l == 1 ? 14.f : 40.f); }
+    for (int l = 0; l < 3; l++) { MeshBuilder m; shrub(m, {0, 0, 0}, 1.35f, .42f, 16, 5, l); shrub(m, {.25f, .1f, 0}, 1.1f, .5f, 12, 6, l); if (!l) addProto(w, "uc_bush", m, 120, true); else farther(w, "uc_bush", m, l == 1 ? 10.f : 30.f); }
     { MeshBuilder m; m.tint = {30, 29, 30}; m.box({-1.15f, -.42f, .06f}, {1.15f, .42f, .86f}, M_PAINT); m.box({-1.2f, -.47f, .8f}, {1.2f, .47f, .88f}, M_PAINT); addProto(w, "uc_planterlong", m, 220, true); }
     // picnic table: round top, four seats on bent tube arms
     { MeshBuilder m; const Tint BK{30, 30, 32}, SL{38, 38, 41}; m.tint = BK; for (int k = 0; k < 4; k++) { float a = k * PI / 2, c = std::cos(a), z = std::sin(a); m.box({.09f * c - .02f, .09f * z - .02f, .03f}, {.09f * c + .02f, .09f * z + .02f, .72f}, M_PAINT); } m.lathe({{0, .705f}, {.56f, .705f}, {.60f, .72f}, {.61f, .742f}, {.59f, .762f}, {.02f, .764f}, {0, .764f}}, 32, {0, 0, 0}, M_PAINT); m.cyl({0, 0, .28f}, {0, 0, .33f}, .16f, .16f, 12, M_PAINT);

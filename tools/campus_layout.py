@@ -43,7 +43,8 @@ def z_quad(x, y):
     z = lerp(y, QY, [lerp(x, QX, r) for r in QZ]) if y < -139 else lerp(y, [-139, -125], [40.71, 40.93])
     return z if x < 75.6 else z + (t - z) * lerp(x, [75.6, 77], [0, 1])
 def z_vam(x, y):    # paved middle of the court and its beds, a kerb higher than the walks round it; the paving runs down to them at both ends
-    return lerp(y, [-226.2, -222.5, -191, -157.5, -152.4], [39.42, 39.59, 39.64, 39.65, 39.46])
+    z = lerp(y, [-226.2, -222.5, -191, -157.5, -152.4], [39.42, 39.59, 39.64, 39.65, 39.46]); d = min(x - 79.1, 92.85 - x, math.hypot(x - 85.95, y + 191.02) - 9.0)      # the beds slope down to their kerbs
+    return min(z, z_south(x, y) + lerp(d, [0, 1.3], [.06, .24]))
 def z_jj(x, y):     return lerp(x, [73, 78], [39.45, 39.40])          # the lower walk before John Jay Hall
 def z_jjlawn(x, y): return 39.63
 def z_gate114(x, y):return 38.0           # pavement level at the foot of the 114th Street gate
@@ -290,7 +291,7 @@ add("lawn", "south", R(-76, -187.8, -51.6, -147.6)); add("gravel", "south", R(-9
 add("limestone", "south", R(-96, -149.8, -78.6, -144.8)); add("limestone", "south", R(-98.6, -165.6, -95, -162.4))
 add("brick", "south", R(-76.5, -167, -70.4, -163)); add("ivy", "south", R(-73, -147.4, -56.8, -144.6))
 # South-east quadrangle: Hamilton's lawn, the court of the Van Amringe memorial and the ground between Butler and John Jay (furniture and planting in src/area_southeast.cpp)
-MEM = Point(85.95, -191.02); PB = "limestone"
+MEM = Point(85.95, -191.02); PB = "concrete"
 def line(p, t=.32): return LineString(p).buffer(t / 2, cap_style=2, join_style=2)
 HLAWN = Polygon([(50.6, -144.3), (74.9, -144.3), (74.9, -185.2), (71.6, -188.9), (50.6, -188.9)]); SLAWN = Polygon([(50.6, -193.1), (71.8, -193.1), (74.9, -196.6), (74.9, -207.9), (50.6, -207.9)])
 add("ivy", "south", R(39.4, -258.2, 44.6, -211.4)); add("ivy", "south", R(49.4, -224.2, 55.0, -207.9)); add("ivy", "south", R(49.4, -254.4, 55.4, -228.9))
@@ -313,8 +314,8 @@ NCOURT = Polygon([(79.1, -155.6), (81.9, -152.6), (90.1, -152.6), (92.85, -155.6
 SCOURT = Polygon([(79.1, -201.8)] + arc(9.0, 243, 297) + [(92.85, -201.8), (92.85, -223.2), (90.1, -226.2), (81.9, -226.2), (79.1, -223.2)])
 NPAVE = Polygon([(83.7, -152.5), (87.9, -152.5), (90.1, -156.6), (90.7, -159), (90.7, -179.0), (89.5, -180.4), (82.4, -180.4), (81.25, -179.0), (81.25, -159), (81.8, -156.6)])
 SPAVE = Polygon([(82.4, -201.7), (89.5, -201.7), (90.7, -203.2), (90.7, -220.5), (89.6, -223.2), (88.2, -226.3), (83.4, -226.3), (82.2, -223.2), (81.25, -220.5), (81.25, -203.2)])
-add("ivy", "vam", NCOURT); add("ivy", "vam", SCOURT); add("plaza", "vam", NPAVE); add("plaza", "vam", SPAVE)
-add("granite", "south", MEM.buffer(4.45, 48))
+add("ivy", "vam", NCOURT); add("ivy", "vam", SCOURT); add("ivy", "vam", NCOURT.buffer(-1.3)); add("ivy", "vam", SCOURT.buffer(-1.3)); add("flagstone", "vam", NPAVE); add("flagstone", "vam", SPAVE)
+add("granite", "south", MEM.buffer(4.06, 48))
 add("brick", "gate114", R(41.4, -262, 55.0, -259.55)); add("brick", "south", R(43.5, -260.75, 44.9, -259.3)); add("brick", "south", R(48.7, -260.75, 50.1, -259.3))     # the two gate piers stand on the upper level
 # before John Jay Hall
 JJL = Polygon([(58.5, -215.3), (72.9, -215.3), (72.9, -225.2), (58.5, -225.2)])
@@ -418,7 +419,7 @@ pt("lamp", 98.3, -12.85)                       # at the foot of the stair to Rev
 for x, y in ((37.9, -8), (37.9, 5.0), (37.9, 21.6), (37.9, 47), (36.4, -23.2), (24.9, -20.4), (61.4, -14.2)): pt("lamp", x, y)
 for x, y in ((-86, -14), (-70, 16.8), (-86.6, 32), (-86.6, 52), (-60, 64), (-90, 64), (-40.56, 131.73), (-37.6, 138.9), (-29.9, 146.0), (-26.4, 149.65), (-26.5, 160.2), (-25.9, 156.8), (-15.9, 156.8), (16.7, 156.8), (30.9, 156.8), (30.95, 149.5), (31.4, 145.6), (31.2, 160.0), (30.9, 182.76), (36.95, 142.2), (61.8, 12.9), (82, -17.6), (96.6, -18.4), (74.9, 12.4), (96.6, -46.5), (89.8, -57.2), (70.5, -58.0), (66.7, -43.3), (55.0, -46.4), (83.5, -43.1), (104, 12), (-56.4, -46), (54.6, -46),
              (-79, -152), (-79, -170), (-94, -142), (-60, -142), (-49.6, -200), (-49.6, -216), (-49.6, -236), (51.0, -213.4),
-             (88.5, -158.9), (81.7, -159.2), (88.8, -176.8), (82.2, -176.4), (88.4, -205.3), (82.0, -205.3), (88.6, -221.0), (82.1, -221.0), (74.1, -164.2), (74.1, -178.8), (74.0, -188.1), (74.0, -201.0), (74.2, -212.4), (52.1, -145.7), (62.4, -145.7), (71.9, -145.7)):      # court and Hamilton's lawn: triangulated in seconds 1336 to 1576
+             (89.5, -160.8), (81.6, -160.8), (89.4, -177.0), (82.0, -176.6), (89.1, -205.2), (82.0, -205.2), (89.0, -221.3), (82.1, -221.3), (74.1, -164.2), (74.1, -178.8), (74.0, -188.1), (74.0, -201.0), (74.2, -212.4)):      # court and Hamilton's lawn: triangulated in seconds 1336 to 1576
     pt("lamp", x, y)
 # benches: long granite/wood benches by the lawns and walks
 for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
@@ -430,7 +431,7 @@ for x, y in ((-88, -158), (-88, -166), (-88, -174), (89, 164), (91, 168), (95, 1
     pt("cafetable", x, y)
 for x, y in ((-49.6, -121), (-20, -92), (20, -92), (-41.8, -44), (41, -44), (-46, 60.5), (-43, 64), (40.6, 62), (-55, 66), (-49.2, -146), (-49.2, -192), (-96.5, -144), (103, 14), (-101, 15.4)):
     pt("trash", x, y)
-for x, y in ((79.3, -154.5), (79.85, -153.9), (80.4, -153.3), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (74.6, -210.4), (47.9, -196)): pt("trash", x, y)      # Van Amringe court
+for x, y in ((79.3, -153.6), (79.9, -153.0), (80.5, -152.4), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (74.6, -210.4), (47.9, -196)): pt("trash", x, y)      # Van Amringe court
 for x in (-24.0, 23.0):                                                                            # rows of three at the lawn corners of Low Plaza (seconds 200 to 208, and the aerial)
     for y in (-78.0, -64.2):
         for k in (-.82, 0, .82): pt("trash", x, y + k, 90)
@@ -443,29 +444,31 @@ for x in (-10.95, 9.95):
 CHAINS = [[(-42.0, y0), (-5.6, y0), (-5.6, y1), (-42.0, y1), (-42.0, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
          [[(4.6, y0), (40.9, y0), (40.9, y1), (4.6, y1), (4.6, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
          [[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)] for x0, x1 in ((-115.7, -49.3), (47.7, 112.7)) for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))]
-# College Walk tree rows (double rows of elm/plane/locust in the ivy beds)
+# College Walk: two rows in each ivy bed, trunks triangulated from the tour's frames 36 to 74 on the Broadway half (x, trunk diameter in inches);
+# "old" are the dark, forked, twisted ones, "young" the slim ones with fine rising crowns planted between them. The Amsterdam half is only seen from far away and follows the same rhythm.
 TREES = []
-for y in (-96.6, -99.9, -109.8, -113.1):
-    off = 3.6 if y in (-99.9, -113.1) else 0
-    for i in range(9): TREES.append((-112 + off + i * 7.2, y, 14, "Honeylocust" if y in (-96.6, -113.1) else "American Elm"))
-    for i in range(9): TREES.append((51 + off + i * 7.2, y, 14, "Honeylocust" if y in (-96.6, -113.1) else "American Elm"))
-# specimen trees seen in the aerial: x, y, trunk diameter (in), species
-TREES += [(-67, -53.5, 38, "London Planetree"), (-61, -30, 34, "London Planetree"), (-33, 34, 36, "London Planetree"), (32.5, 33, 36, "Old Planetree"), (34.4, -33.8, 45, "Old Planetree"), (-33, -35, 22, "Magnolia"),
-          (-79, 45, 22, "Japanese Zelkova"), (-74, 36, 26, "Japanese Zelkova"), (-80, 28, 18, "Honeylocust"), (-92, -30, 18, "Yoshino Cherry"), (-92, -54, 22, "Yoshino Cherry"), (-95, 52, 16, "Honeylocust"), (-94, 28, 16, "Saucer Magnolia"),
-          (-33, 52, 26, "London Planetree"), (31, 56, 34, "Old Planetree"), (-84, 67, 18, "Honeylocust"), (-66, 68, 18, "Honeylocust"), (91.3, -26.9, 31, "Spreading Elm"), (92, -56.5, 24, "Spreading Elm"), (81.9, -32.8, 36, "Spreading Elm"),
-          (-90, -158, 28, "American Elm"), (-87, -172, 26, "American Elm"), (-61, -178, 16, "Copper Beech"), (-93, -152, 16, "Yoshino Cherry"), (62.5, -148, 30, "London Planetree"), 
-          (38, -196, 24, "American Elm"), (-46, -216, 12, "Callery Pear"), (-46, -226, 12, "Callery Pear"), (-46, -237, 12, "Callery Pear"), (-54, -210, 6, "Callery Pear"),
-          (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
-# second pass over the aerial
-TREES += [(-37, 62.5, 30, 'London Planetree'), (-41, 45.5, 24, 'London Planetree'), (34.4, 47, 30, 'Old Planetree'), (38, 63, 26, 'London Planetree'), (68.5, -18.9, 28, 'Spreading Elm'), (89, -48.6, 26, 'Spreading Elm'), (57.4, 10.9, 24, 'Fan Hornbeam'), (57.4, -11.3, 24, 'Fan Hornbeam'), (48.6, 20.4, 12, 'Japanese Maple'), (48.8, 30.0, 11, 'Japanese Maple'), (48.6, 51.4, 12, 'Japanese Maple'), (48.8, 58.4, 11, 'Japanese Maple'), (33.4, -12.6, 8, 'Dogwood'), (33.6, 14, 8, 'Dogwood'), (-21, -34, 8, 'Saucer Magnolia'), (20.5, -34, 8, 'Saucer Magnolia'),  (-84, -156, 22, 'American Elm'), (-92, -176, 22, 'American Elm'), (-57, -152, 14, 'Copper Beech'), (-60, -144, 8, 'Yoshino Cherry'), (40, -190, 16, 'Yoshino Cherry'), (-56, -184, 14, 'Yoshino Cherry')]
-# the south-east quadrangle: trunks triangulated in seconds 1396 to 1576 and checked against the lidar
-TREES += [(80.4, -156.6, 20, "American Elm"), (80.2, -165.4, 18, "American Elm"), (79.95, -178.2, 20, "American Elm"), (91.6, -158.6, 26, "American Elm"), (91.7, -169.8, 20, "American Elm"), (91.6, -178.7, 18, "American Elm"),
-          (80.1, -204.3, 18, "American Elm"), (79.9, -214.2, 18, "American Elm"), (91.1, -204.3, 20, "American Elm"), (90.9, -213.8, 20, "American Elm"), (91.4, -221.2, 20, "American Elm"),
-          (72.6, -170, 16, "Yoshino Cherry"), (53.6, -196.3, 14, "Yoshino Cherry"), (52.6, -222.6, 9, "Dogwood"), (52.2, -229.9, 9, "Dogwood"), (42.2, -218.6, 10, "Yoshino Cherry"), (42.0, -232.6, 10, "Yoshino Cherry"), (57.0, -210.0, 9, "Yoshino Cherry"), (72.2, -210.2, 12, "Yoshino Cherry")]
-CONIFERS = [(-76.4, -146.6, 5), (-98, -146.6, 5), (-98, -156, 4), (-68, -6, 5), (-24.6, 147, 4.6)]
-# north plazas: tree rows read off the lidar canopy
-TREES += [(-53.5, 163, 12, "Yoshino Cherry"), (-46.5, 163, 12, "Yoshino Cherry"), (-53.5, 159, 12, "Yoshino Cherry"), (-46.5, 159, 12, "Yoshino Cherry"), (-53.5, 153, 12, "Yoshino Cherry"), (-46.5, 153.5, 12, "Yoshino Cherry"), (-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (-78, 160, 13, "Yoshino Cherry"), (-72, 156, 12, "Yoshino Cherry"), (-78, 142, 14, "Honeylocust"),
-          (29.6, 172.6, 4, "Saucer Magnolia")]
+for y, row in ((-95.5, "-110.8 29, -106 20, -95.7 17, -89.8 17, -83.9 16, -77.4 15, -73.6 18, -66.8 16, -60.2 15, -53.4 15, 52.2 16, 58.9 17, 65.4 15, 72.1 18, 78.6 16, 85.3 17, 92 15, 98.8 18, 105.3 20, 110.9 16"),
+               (-98.7, "-101.1 29, -94.1 13y, -87.1 11y, -78.6 17, -70.5 19, -65 11y, -59.6 10y, -53.9 9y, 50.4 9y, 55.9 10y, 61.7 11y, 67.8 9y, 73.9 16, 80.4 10y, 86.7 11y, 93.1 17, 99.4 10y, 105.9 12y, 111.2 18"),
+               (-111.0, "-105.7 20, -99.6 11y, -93.9 9y, -88.4 11y, -83 10y, -78.8 10y, -73.8 10y, -68.4 11y, -62.9 10y, -56.8 16, -51 9y, 50.8 10y, 56.6 15, 62.4 10y, 68.1 9y, 74 11y, 80.3 10y, 86.2 17, 92.3 10y, 98.1 11y, 104.3 10y, 110.3 20"),
+               (-114.1, "-111.3 13, -106 24, -100.6 6y, -95.9 18, -90.1 16, -84.6 21, -79.4 8y, -74.4 16, -68 16, -61.8 17, -55.2 15, 53.4 16, 59.8 15, 66.2 18, 72.5 16, 79 17, 85.4 15, 91.8 18, 98.5 16, 104.8 17")):
+    for q in row.split(","): x, d = q.split(); TREES.append((float(x), y, int(d.rstrip("y")), "Young Walk tree" if d[-1] == "y" else "Old Walk tree"))
+TREES += [(-112.3, -109.9, 26, "Old Walk tree"), (-112.6, -113.2, 37, "Old Walk tree")]      # the two giants behind the south lantern pier
+# specimen trees: trunks from the solved frames of the tour, checked against the ends of their shadows on the leaf-off aerial: x, y, trunk diameter (in), species
+TREES += [(-57.2, -49.3, 37, "American Elm"), (-65.6, -54.4, 37, "American Elm"), (-55.7, -36.4, 49, "London Planetree"), (-58.2, -24.3, 48, "London Planetree"), (-89, -27.1, 34, "American Elm"), (-87.5, -58, 36, "American Elm"),      # lawn below Lewisohn, seen over the steps at 188 s
+          (-34.1, -32.9, 45, "Old Planetree"), (34.4, -33.8, 45, "Old Planetree"), (-33, 34, 38, "Old Planetree"), (32.5, 33, 36, "Old Planetree"), (-33, 47.8, 30, "Old Planetree"), (-33, 57.6, 30, "Old Planetree"), (32.8, 46.5, 34, "Old Planetree"), (30.6, 57.3, 32, "Old Planetree"),      # planes round Low and Uris
+          (-19.7, -33.8, 11, "Fastigiate Hornbeam"), (19.6, -33.8, 11, "Fastigiate Hornbeam"), (33.4, -12.6, 8, "Dogwood"), (33.6, 14, 8, "Dogwood"), (33.7, -6.6, 6, "Dogwood"), (50.8, -17.9, 13, "Dogwood"), (20.1, 51, 12, "Purple Plum"), (-20.5, 52.4, 11, "Purple Plum"),
+          (-79, 45, 24, "Japanese Zelkova"), (-74, 36, 26, "Japanese Zelkova"), (-72.1, 53, 22, "Honeylocust"), (-59, 51.2, 24, "American Elm"), (-62.7, 25, 31, "Spreading Elm"), (-53.6, 31.5, 9, "Yoshino Cherry"), (-95, 52, 16, "Honeylocust"), (-94, 28, 14, "Saucer Magnolia"),
+          (91.3, -26.9, 30, "Gnarled Elm"), (92, -56.5, 24, "Spreading Elm"), (82, -33.4, 29, "American Elm"), (68.5, -18.9, 28, "Spreading Elm"), (89, -48.6, 26, "Spreading Elm"), (57.4, 10.9, 24, "Fan Hornbeam"), (57.0, -12.2, 25, "Fan Hornbeam"),
+          (48.6, 20.4, 16, "Japanese Maple"), (48.8, 30.0, 14, "Japanese Maple"), (48.6, 51.4, 15, "Japanese Maple"), (48.8, 58.4, 15, "Japanese Maple"), (113, 8, 16, "Honeylocust"), (113, -6, 14, "Honeylocust"), (-50, -5, 12, "Saucer Magnolia"), (-50, 8, 12, "Saucer Magnolia"), (-110, 8, 10, "Dogwood")]
+# before Hamilton, Hartley, Wallach and John Jay (frames 1336 to 1710), the court of Furnald and Journalism (1888 to 2016), the lawns
+TREES += [(66.5, -149.3, 40, "Gnarled Elm"), (80.4, -156.6, 22, "American Elm"), (91.6, -158.8, 28, "Spreading Elm"), (80.2, -165.6, 22, "American Elm"), (92.0, -168.9, 24, "Spreading Elm"), (79.95, -178.2, 22, "American Elm"), (91.6, -178.9, 20, "American Elm"), (80.1, -204.3, 17, "American Elm"), (91.1, -204.1, 24, "American Elm"), (79.9, -214.2, 18, "American Elm"), (90.9, -213.8, 26, "Spreading Elm"), (92.0, -221.6, 24, "American Elm"), (80.0, -222.2, 9, "Callery Pear"), (72.2, -210.0, 11, "Crabapple"),
+          (53.6, -196.5, 13, "Honeylocust"), (58.5, -211, 11, "Crabapple"), (43.3, -212.3, 15, "American Elm"), (51.8, -222, 9, "Crabapple"), (53, -234.6, 11, "Crabapple"), (51.8, -242.6, 22, "Spreading Elm"), (52.3, -239.2, 10, "Crabapple"),
+          (-86.3, -165.7, 22, "American Elm"), (-86.6, -185.6, 26, "American Elm"), (-87.7, -154.6, 15, "Japanese Maple"), (-57.5, -183, 17, "Copper Beech"), (-57, -152.5, 16, "Copper Beech"), (-73, -151.4, 9, "Yoshino Cherry"), (-72.5, -185, 9, "Yoshino Cherry")]
+# the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
+TREES += [(-54.6, 163, 13, "Yoshino Cherry"), (-54.4, 154.6, 11, "Yoshino Cherry"), (-46, 162.4, 13, "Yoshino Cherry"), (-46.2, 154.4, 12, "Yoshino Cherry"), (-50.2, 158.6, 11, "Yoshino Cherry"), (-46, 143, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-60.2, 125.4, 11, "Crabapple"), (-61, 130.4, 12, "Crabapple")]
+# evergreens: x, y, height, kind (without a kind a loose cone). The big hollies by the statue of Jefferson (those of Hamilton Hall are in b_hamilton.cpp, those of Hartley in b_hartley.cpp)
+CONIFERS = [(-76.2, -146.7, 5.0, "holly"), (-96.2, -146.6, 4.7, "holly"), (-98, -156, 4), (-68, -6, 5), (-24.6, 147, 4.6), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3)]      # the last: the dark spruce in the corner of Buell (916 to 920)
+TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (29.6, 172.6, 4, "Saucer Magnolia")]
 # clipped evergreens and loose shrubs in the raised beds
 hedge([[29.4, 164], [29.4, 175]], 1.7, .95); hedge([[22.5, 163.6], [28, 163.6]], 1.3, .7); hedge([[-25.6, 161.2], [-22, 161.2]], 1.2, .55)
 hedge([[round(35.2 + 6.3 * math.cos(a), 2), round(153 + 6.3 * math.sin(a), 2)] for a in (-1.02, -.7, -.35, 0, .35, .7, 1.02)], 1.3, .62)
@@ -473,3 +476,7 @@ hedge([[38.2, 147.2], [46.9, 147.2]], .8, .22); hedge([[46.9, 147.2], [46.9, 158
 for x, y, h in ((-45, 139.6, .8), (-47.4, 140.2, .6), (-49, 144, .7), (-44.2, 143.6, .9), (-39.5, 131.6, .8), (-37.6, 131.4, .7), (-59, 131.4, .8), (-61.6, 131.2, .7), (-52, 175, .7), (-48.4, 175, .8), (-78, 175, .7), (-74, 175, .7), (-22, 142.8, .6), (-20.2, 145.6, .55), (-15.8, 148.6, .5), (20.6, 147, .6), (28.5, 144, .6)): hedge([[x - .55, y], [x + .55, y]], 1.0, h)
 hedge([[-13.0, 45.2], [-13.0, 59.6]], 1.1, .75); hedge([[12.5, 44.4], [12.5, 59.6]], 1.1, .75); hedge([[18.6, 46.5], [19.9, 46.5]], 1.3, 1.05); hedge([[-20.5, 46.5], [-19.2, 46.5]], 1.3, 1.05)
 TREES += [(11.9, -199.4, 4, "Dogwood"), (-13.4, -199.4, 4, "Dogwood"), (28.4, -209.3, 3, "Dogwood"), (-28.6, -209.3, 3, "Dogwood")]      # small bare trees before the library windows
+add("ivy", "south", R(40, -214.9, 44.2, -210.9))      # the bed at the library's corner runs on to the end of the walk
+for x, y in [t[:2] for t in TREES] + [c[:2] for c in CONIFERS]:      # no tree grows out of paving: where a trunk meets it, an open pit of earth
+    top = [(s, z) for s, z, g in S if g.intersects(R(x - .05, y - .05, x + .05, y + .05))][-1:]
+    if top and top[0][0] not in ("lawn", "ivy", "mulch", "gravel"): add("mulch", top[0][1], R(x - .8, y - .8, x + .8, y + .8))

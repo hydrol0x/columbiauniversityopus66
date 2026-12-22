@@ -77,7 +77,8 @@ static void streets(World& w) {
     for (vec2 q : {vec2{-126, -75}, vec2{-126, -124}, vec2{122, -84}, vec2{122, -126}, vec2{-126, 168}, vec2{122, 172}}) { vec2 c, d; if (nearestRoad(R, q, c, d)) { vec2 p = toCurb(q, c, 1.35f); if (roofAt(p, -1) < -1e8f) put(w, "halal_cart", p.x, p.y, faceTo(c, p)); } }
     for (vec2 q : {vec2{-126, -90.5f}, vec2{-126, -118.5f}, vec2{122, -90}, vec2{-168, -120}, vec2{-168, -88}, vec2{-126, 176}}) { vec2 c, d; if (!nearestRoad(R, q, c, d)) continue; vec2 p = toCurb(q, c, .75f); float yaw = faceTo(c, p); for (int k = 0; k < 4; k++) put(w, "newsbox", p.x + d.x * k * .56f, p.y + d.y * k * .56f, yaw, 0, CAR[(k * 5 + int(q.y + 300)) % 12]); }
     // tree pits where a street tree stands in the sidewalk
-    if (has(w, "planter_tree_pit")) for (auto& t : w.trees) { if (std::fabs(t.p.x) > 420 || std::fabs(t.p.y) > 640 || inRiverside(t.p.x, t.p.y)) continue; vec2 c, d; if (!nearestRoad(R, {t.p.x, t.p.y}, c, d, 13)) continue; if (std::fabs(t.p.x) < 119 && std::fabs(t.p.y) < 185) continue; put(w, "planter_tree_pit", t.p.x, t.p.y, std::atan2(d.y, d.x)); }
+    if (has(w, "planter_tree_pit")) for (auto& t : w.trees) { if (std::fabs(t.p.x) > 420 || std::fabs(t.p.y) > 640 || inRiverside(t.p.x, t.p.y)) continue; vec2 c, d; if (!nearestRoad(R, {t.p.x, t.p.y}, c, d, 13)) continue; if (std::fabs(t.p.x) < 119 && std::fabs(t.p.y) < 185) continue; if (t.p.x > -147 && t.p.x < -121.5f && (t.p.x < -134 || std::fabs(t.p.y + 50) < 28)) continue;      // Broadway's median and the planted pits by Lewisohn: median() in trees.cpp
+            put(w, "planter_tree_pit", t.p.x, t.p.y, std::atan2(d.y, d.x)); }
     gStreet = false; fprintf(stderr, "streets: %d parked cars, %zu lamps, %zu junctions\n", cars, lampAt.size(), done.size());
 }
 // ---- roofs of the surrounding blocks -----------------------------------------------------
