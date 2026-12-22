@@ -20,3 +20,7 @@ lerner_handrail      -85 -193.5 270 6 0 1.4
 furnald_steps        -98.6 -187.8 180 8 0 15.0
 lerner_door          -48 -198.5 180 6 0 8.3
 butler_west_bed      -48 -225 0 6 0
+court_and_gate 86.3 62 270 26 0
+kent_ramp 106.5 -66.5 180 9 0
+low_east_walk 40.5 -30 90 40 0
+chapel_side_walk 74 14.8 180 18 0

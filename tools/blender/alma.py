@@ -57,10 +57,10 @@ def lathe_leg(b, x, y, lod):
     at([(.075, z(765)), (.078, z(760)), (.060, z(755)), (.066, z(749)), (.105, z(744)), (.140, z(733)), (.146, z(727)), (.140, z(720)), (.118, z(716)), (.112, z(711)), (.118, z(707)), (.108, z(703)), (.070, z(700)), (.0, z(700))] if lod < 2 else [(.075, z(765)), (.146, z(728)), (.110, z(703)), (.0, z(700))]); n = (9, 6, 3)[lod]
 def flame(G, x, y):
     """lamp flame: a fat drop wound with three twisting tongues, the tip curling over"""
-    z0 = (1075 - 703) * U; G.ell((x, y, z0 + .030), (.072, .072, .050), .01); G.tube([(x, y, z0 + .03), (x, y, z0 + .075), (x + .012, y, z0 + .115)], [.066, .048, .022], .02)
+    z0 = (1075 - 703) * U; G.ell((x, y, z0 + .030), (.056, .056, .050), .01); G.tube([(x, y, z0 + .03), (x, y, z0 + .075), (x + .012, y, z0 + .115)], [.052, .038, .018], .02)
     for i in range(4):
         P_ = []; r_ = []
-        for t in np.linspace(0, 1, 12): a = i * PI / 2 + t * 4.2; q = .062 * (1 - t) ** .8 * (1 + .5 * t); P_.append((x + q * math.cos(a) + .020 * t * t, y + q * math.sin(a), z0 + .008 + t * .138)); r_.append(.026 * (1 - t) ** .7 + .006)
+        for t in np.linspace(0, 1, 12): a = i * PI / 2 + t * 4.2; q = .048 * (1 - t) ** .8 * (1 + .5 * t); P_.append((x + q * math.cos(a) + .020 * t * t, y + q * math.sin(a), z0 + .008 + t * .138)); r_.append(.021 * (1 - t) ** .7 + .005)
         G.tube(P_, r_, .005, sp=3)
     G.tube([(x + .016, y, z0 + .130), (x + .030, y - .004, z0 + .152), (x + .026, y - .012, z0 + .170)], [.014, .010, .004], .012, sp=4)
 def throne_grid(G):
@@ -130,9 +130,9 @@ def wreath(b, lod):
     """two laurel sprays springing from behind the ears and arching over the crown, open in the middle"""
     for s in (1, -1):
         T = lambda p: HR @ (L(p) * HK) + HT; C = spline([T((s * .36, .25, .44)), T((s * .465, .14, .66)), T((s * .455, .07, .88)), T((s * .345, .02, 1.08)), T((s * .185, -.01, 1.19))], 5); b.tube(C, np.linspace(.0075, .004, len(C)), (6, 4, 3)[lod]); rs = np.random.RandomState(5 if s > 0 else 6); cen = T((0, .08, .62)); Tn = np.gradient(C, axis=0); n = len(C)
-        for i in range(2, n, (2, 2, 3)[lod]):
+        for i in range(3, n, (4, 4, 5)[lod]):                                       # leaves stand apart: the sky shows between them
             o = unit(C[i] - cen); tg = unit(Tn[i]); end = i >= n - 2
-            for k, (m, f, l) in enumerate([(1.05, -.05, .112), (-.75, -.30, .092), (.35, -.62, .098)][:(3, 2, 1)[lod]]): d = tg + o * (m + rs.uniform(-.15, .15)) * (.4 if end else 1) + V(0, f + rs.uniform(-.12, .12), 0); leaf(b, C[i] + V(0, -.004 * k, 0), d, V(s * .25 * rs.uniform(-1, 1), -1, .15) + o * .25, l * rs.uniform(.92, 1.08), .042, lod)
+            for k, (m, f, l) in enumerate([(1.05, -.05, .112), (-.75, -.30, .092), (.35, -.62, .098)][:(3, 2, 2)[lod]]): d = tg + o * (m + rs.uniform(-.15, .15)) * (.4 if end else 1) + V(0, f + rs.uniform(-.12, .12), 0); leaf(b, C[i] + V(0, -.004 * k, 0), d, V(s * .25 * rs.uniform(-1, 1), -1, .15) + o * .25, l * rs.uniform(.92, 1.08), .042, lod)
             if lod == 0: b.ball(C[i - 1] + o * .012 - V(0, .014, 0), .010, 6, 4)
 def sceptre(b, lod):
     top = V(*P(271, 208, -.165)); mid = V(*P(292, 356, -.178)); d = unit(mid - top); bot = mid + d * ((mid[2] - .0) / -d[2]); R = frame(-d); b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
@@ -174,7 +174,7 @@ def pedestal(b, lod):
             b.mat(mat("BRONZE", (120, 150, 130)))
             for i, (t, w) in enumerate([("IN MEMORY OF", .82), ("ROBERT GOELET", .95), ("CLASS OF 1860", .82)]): b.text(t, .08, (0, -1.20, -.105 - .10 - .115 * i), .0065, 1.1, dims=(w * .92, .058), light=True, res=2)
     return -bot
-MARBLE_TINT = (112, 95, 98)
+MARBLE_TINT = (104, 94, 88)
 OFF = [.0014]
 def veins(b, hx, hy, z0, z1, lod):
     """white and grey-green branching veins laid 2 mm proud of the slab's four faces and top edge band"""
