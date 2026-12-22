@@ -4,6 +4,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clothlib import *
 import mathutils
 DARK = (150, 150, 150)
+BLACKENED = (88, 113, 154)                          # Jefferson reads blue-black in the footage (1904-1924 s)
 def move(objs, d):
     done = set()
     for o in objs:
@@ -39,7 +40,7 @@ def block(prof, hx, hy, m, text=None, tint=None):
 # ---- 18th-century gentlemen ------------------------------------------------------------------------------------------------
 def gentleman(who):
     """standing figure 2.6 m tall in coat, waistcoat, breeches and buckled shoes. Viewer's left = the figure's right (-x)."""
-    S = Set(); br = mat("BRONZE", DARK); k = .335; ham = who == "hamilton"
+    S = Set(); br = mat("BRONZE", BLACKENED if who == "jefferson" else DARK); k = .335; ham = who == "hamilton"
     hipR, hipL = V(-.115, .02, 1.34), V(.115, .02, 1.34); shR, shL = V(-.250, .035, 2.085), V(.250, .035, 2.085); hd = V(.0, -.035, 2.262)
     if ham: knR, anR, toeR = V(-.150, -.085, .735), V(-.165, -.02, .135), V(-.27, -.40, .035); knL, anL, toeL = V(.130, -.05, .735), V(.145, .07, .135), V(.27, -.29, .035)
     else: knR, anR, toeR = V(-.165, -.13, .74), V(-.215, -.12, .14), V(-.33, -.50, .035); knL, anL, toeL = V(.125, -.045, .735), V(.130, .08, .135), V(.24, -.29, .035)
@@ -82,9 +83,9 @@ def gentleman(who):
         cl = [(.70, .10, .20, .40, .135), (1.10, .10, .19, .36, .125), (1.60, .08, .16, .29, .100), (1.95, .06, .12, .27, .095), (2.12, .05, .07, .235, .10), (2.19, .03, .06, .15, .10)]; pc = pleats(16, lambda z: np.interp(z, [.7, 1.5, 2.1], [.052, .036, .012]), 7, .4, .7); cloth(G, cl, pc, lambda z: (np.full_like(z, .95), np.full_like(z, 3.6)), None, lambda th: .03 * np.sin(th * 4), sym=False)
         for i in range(5): t = i / 4; G.tube([V(.10 + .17 * t, -.105 + .06 * t, 2.12 - .03 * t), V(.17 + .13 * t, .02 + .03 * t, 2.185 - .025 * t), V(.16 + .15 * t, .15 + .02 * t, 2.13 - .03 * t)], [.012, .024, .020], .014, sp=4)
     else:                                                                                                                                                                                  # long cloak gathered over the left arm
-        cl = [(.36, .46, .05, .185, .235), (.75, .44, .03, .165, .215), (1.20, .40, -.01, .135, .185), (1.55, .37, -.05, .125, .180), (1.80, .33, -.05, .150, .190), (1.93, .30, -.03, .130, .165), (2.05, .27, .02, .10, .12)]; pc = pleats(13, lambda z: np.interp(z, [.36, 1.2, 1.7, 2.0], [.060, .050, .034, .012]), 4, .5, .62, .4); cloth(G, cl, pc, None, None, lambda th: .05 * np.sin(th + 1.) + .03 * np.sin(th * 3), k=.012)
+        cl = [(.42, .385, .05, .165, .225), (.78, .385, .03, .155, .210), (1.20, .375, -.01, .135, .185), (1.55, .37, -.05, .125, .180), (1.80, .33, -.05, .150, .190), (1.93, .30, -.03, .130, .165), (2.05, .27, .02, .10, .12)]; pc = pleats(13, lambda z: np.interp(z, [.42, 1.2, 1.7, 2.0], [.056, .050, .034, .012]), 4, .5, .62, .4); cloth(G, cl, pc, None, None, lambda th: .05 * np.sin(th + 1.) + .03 * np.sin(th * 3), k=.012)
         for i in range(6): t = i / 5; G.tube([V(.12 + .10 * t, -.31 + .02 * t, 1.88 - .05 * t), V(.30 + .10 * t, -.27 + .05 * t, 1.84 - .06 * t), V(.44 + .05 * t, -.12 + .10 * t, 1.93 - .10 * t), V(.36, .10 + .08 * t, 2.08 - .10 * t)], [.014, .030, .032, .018], .012, sp=4)
-        for i in range(4): t = i / 3; G.tube([V(.17 + .06 * t, -.33 + .02 * t, 1.78), V(.24 + .10 * t, -.31 + .05 * t, 1.45), V(.30 + .14 * t, -.26 + .06 * t, .95), V(.34 + .16 * t, -.22 + .05 * t, .46)], [.018, .030, .034, .024], .020, sp=4)
+        for i in range(4): t = i / 3; G.tube([V(.17 + .06 * t, -.33 + .02 * t, 1.78), V(.24 + .10 * t, -.31 + .05 * t, 1.45), V(.28 + .13 * t, -.26 + .06 * t, .95), V(.29 + .14 * t, -.22 + .05 * t, .52)], [.018, .030, .034, .024], .020, sp=4)
     S.put(G.mesh("coat", br, T3(12000), weight=lambda p: .25 + .35 * (p[:, 2] > 1.5)))
     Rh = rot((0, 0, 1), 16 if ham else -8) @ rot((1, 0, 0), -7 if ham else 9); H = Grid(hd + V(-.21, -.25, -.10), hd + V(.21, .30, .42), .0036); head(H, Rh, hd, k, fem=0, age=.25, eyes=2, es=1.08, neck=False); H.local(Rh, hd, k); H.tube([(0, .10, .34), (0, .13, -.05)], [.185, .20], .08); rs = np.random.RandomState(1)
     H.ell((0, .10, .70), (.325, .35, .325), .03)
@@ -102,6 +103,17 @@ def gentleman(who):
 def cuff(P, c, R, h, r0, r1): x, y, z = loc(P, c, R); r = np.sqrt(x * x + y * y); return np.maximum(r - (r1 + (r0 - r1) * (z / h + 1) / 2 * .5), np.abs(z) - h)
 def scrollroll(m, c, lod): b = Build(); b.mat(m); d = unit(V(.55, -.75, .10)); b.tube([c - d * .19, c + d * .19], .032, (12, 8, 5)[lod]); return b.obj("roll", 40)
 def statue_on_block(who):
+    if who == "jefferson":                                                     # low pale die with a recessed panel, measured at 1904, 1920 and 1922 s: 1.50 m to the bronze, 1.26 m across the cap
+        S = gentleman(who); [d.transform(mathutils.Matrix.Diagonal((1, 1, 1.055, 1))) for d in {o.data.name: o.data for l in S.l for o in l}.values()]; br = mat("BRONZE", BLACKENED); g = mat("LIMESTONE", (246, 240, 230)); S.poly(block([(.02, 0), (.02, .035), (.005, .04), (.005, .07), (-.01, .075), (-.01, .105), (-.025, .11), (-.025, .13)], .40, .425, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108)); S.up(1.50)
+        S.poly(block([(.16, -.3), (.16, .12), (.145, .135), (.05, .14), (.045, .17), (.015, .20), (.0, .21), (.0, 1.10), (.012, 1.11), (.012, 1.135), (.03, 1.15), (.06, 1.19), (.115, 1.235), (.175, 1.255), (.19, 1.265), (.19, 1.33), (.17, 1.345), (.06, 1.45), (.04, 1.50)], .44, .44, g, ("\u00b7JEFFERSON\u00b7", .60, .70, .088, -.437)))
+        def panel(l):                                                          # raised border round the inscription side and its opposite
+            b = Build(); b.mat(g)
+            if l < 2:
+                for sy in (-1, 1):
+                    for lo, hi in (((-.44, .24), (-.35, 1.06)), ((.35, .24), (.44, 1.06)), ((-.35, .97), (.35, 1.06)), ((-.35, .24), (.35, .33))): b.box((lo[0], min(sy * .44, sy * .452), lo[1]), (hi[0], max(sy * .44, sy * .452), hi[1]))
+            else: b.box((-.1, -.1, .5), (.1, .1, .6))
+            return b.obj("pedpanel", 35)
+        S.poly(panel); return S
     S = gentleman(who); top = 2.20; br = mat("BRONZE", DARK); g = mat("LIMESTONE", (246, 240, 230)) if False else mat("GRANITE", (236, 228, 214)); S.poly(block([(0, 0), (0, .10), (-.03, .115), (-.03, .13)] if who == "hamilton" else [(.02, 0), (.02, .05), (0, .055), (0, .10), (-.03, .105), (-.03, .13)], .56, .50, br)); S.up(0); move([o for l in S.l for o in l if not o.name.startswith("ped")], (0, 0, .108)); S.up(top)
     S.poly(block([(.27, 0), (.27, .24), (.255, .255), (.20, .26), (.20, .36), (.14, .40), (.12, .43), (.085, .46), (.06, .48), (.0, 1.78), (.01, 1.80), (.035, 1.82), (.045, 1.86), (.14, 1.93), (.15, 1.95), (.15, 2.04), (.13, 2.06), (.03, 2.17), (.0, 2.20)], .60, .56, g, ({"hamilton": "HAMILTON", "jefferson": "\u00b7JEFFERSON\u00b7"}[who], 1.18, .66, .085, -.56 - .06 * (1.78 - 1.18) / 1.30 + .0)))
     return S

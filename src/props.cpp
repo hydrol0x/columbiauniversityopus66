@@ -1,5 +1,6 @@
 // Placement of statues, campus furniture, gates, street furniture, parked cars, rooftop plant and the lamps that light the evening.
 #include "roads.h"
+bool owned(int bin);                                   // campus.h
 static Rng G(2024);
 static bool has(World& w, const std::string& n) { return w.proto(n) >= 0; }
 static vec3 lampPoint(World& w, const std::string& n) {      // centre of the emissive part of a model
@@ -22,6 +23,7 @@ static void chainRun(World& w, const std::vector<vec2>& p) {
     auto& m = w.st; bool close = length(p.front() - p.back()) < .1f; vec2 last{1e9f, 0}; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], d = p[k + 1] - a; float L = length(d); int n = std::max(1, int(L / 2.5f + .5f)); for (int i = 0; i < n; i++) { vec2 q0 = a + d * (float(i) / n), q1 = a + d * (float(i + 1) / n); float z0 = w.groundZ(q0.x, q0.y), z1 = w.groundZ(q1.x, q1.y); if (length(q0 - last) > .3f || i) put(w, "chain_post", q0.x, q0.y); last = q1; std::vector<vec3> c; for (int s = 0; s <= 8; s++) { float t = s / 8.f; vec2 q = q0 + (q1 - q0) * t; c.push_back({q.x, q.y, mixf(z0, z1, t) + .52f - .16f * 4 * t * (1 - t)}); } m.frame({0, 0, 0}); m.tint = {}; m.tube(c, .011f, 4, M_IRON); } if (k + 2 == p.size() && !close) put(w, "chain_post", p[k + 1].x, p[k + 1].y); }
 }
 static void fenceRun(World& w, vec2 a, vec2 b, bool stoneBase = true) {   // iron fence on a granite curb, 2.4 m panels
+    if (owned(1084465) && a.x < -118 && a.y > -17 && a.y < -16) return;          // Earl Hall's gate and fence: b_lewisohn.cpp
     float L = length(b - a); if (L < 1) return; vec2 d = normalize(b - a); int n = std::max(1, int(L / 2.4f + .5f)); float yaw = std::atan2(d.y, d.x); for (int k = 0; k < n; k++) { vec2 c = a + d * (L * (k + .5f) / n); float z = w.groundZ(c.x, c.y); if (stoneBase) { auto& m = w.st; m.frame({c.x, c.y, z}, yaw); m.tint = {225, 222, 214}; m.box({-L / n / 2, -.2f, -.6f}, {L / n / 2, .2f, .32f}, M_GRANITE, 1 | 2 | 16); m.tint = {}; m.frame({0, 0, 0}); } if (has(w, "fence_panel")) w.put("fence_panel", {c.x, c.y, z + (stoneBase ? .32f : 0)}, yaw); }
     vec3 A{a.x, a.y, w.groundZ(a.x, a.y)}, B{b.x, b.y, w.groundZ(b.x, b.y)}, U{0, 0, 2.6f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q);
 }
@@ -41,7 +43,7 @@ static void gates(World& w) {
       for (auto s : {vec2{-29, -3.4f}, vec2{4.6f, 79.5f}}) { int n = std::max(1, int((s.y - s.x) / 9.4f + .5f)); for (int k = 0; k <= n; k++) { float y = mixf(s.x, s.y, float(k) / n); pier(y, k % 2 == 0 || s.y - y < 1 || y - s.x < 1); if (k < n) fenceRun(w, {X, y + .42f}, {X, mixf(s.x, s.y, float(k + 1) / n) - .42f}); } }
       if (has(w, "iron_gate_leaf")) for (float y : {-2.2f, 3.4f}) w.put("iron_gate_leaf", {X - 1.0f, y, w.groundZ(X - 1, y)}, 0); }
     // perimeter fences between the outer halls
-    for (auto& s : std::vector<std::pair<vec2, vec2>>{{{-118.8f, -16.4f}, {-118.8f, 17.3f}}, {{118.8f, -12.6f}, {118.8f, 17}}, {{-118.8f, 63.8f}, {-118.8f, 84}}, {{118.8f, 63.5f}, {118.8f, 82}}, {{118.8f, -160}, {118.8f, -137.4f}}, {{-118.8f, -160}, {-118.8f, -137.6f}}}) { vec2 c = (s.first + s.second) * .5f; if (roofAt(c, -1) > -1e8f) continue; fenceRun(w, s.first, s.second); }
+    for (auto& s : std::vector<std::pair<vec2, vec2>>{{{-118.8f, -16.4f}, {-118.8f, 17.3f}}, {{118.8f, -12.6f}, {118.8f, 17}}, {{-118.8f, 63.8f}, {-118.8f, 84}}, {{118.8f, 63.5f}, {118.8f, 82}}, {{118.8f, -160}, {118.8f, -137.4f}}}) { vec2 c = (s.first + s.second) * .5f; if (roofAt(c, -1) > -1e8f) continue; fenceRun(w, s.first, s.second); }
 }
 bool owned(int bin);
 static void campusProps(World& w) {
@@ -53,9 +55,9 @@ static void campusProps(World& w) {
         else if (s == "alma_mater") { if (has(w, s) && !owned(1084472)) w.put(s, {x, y, 45.14f}, 0); } else if (s == "reclining") { if (has(w, "great_pan")) put(w, "great_pan", x, y, h); } else put(w, s, x, y, h);
     }
     auto& C = w.feat["chains"]; for (size_t k = 0; k < C.size(); k++) { std::vector<vec2> p; for (size_t i = 0; i < C[k].size(); i++) p.push_back({C[k][i][0].f(), C[k][i][1].f()}); if (p.size() > 1) chainRun(w, p); }
-    for (vec2 q : {vec2{96, -118.6f}, vec2{-52, 14}, vec2{52, -66}, vec2{-6, 66}, vec2{96, 66}}) put(w, "blue_light_phone", q.x, q.y, G.f() * 6.28f);
-    for (float x : {-104.f, 96.f}) put(w, "notice_board", x, -119.9f, PI);
-    for (vec2 q : {vec2{-104, 69}, vec2{95, 70}, vec2{-46, 70}, vec2{50, -138}, vec2{-50, -138}, vec2{104, 8}, vec2{-66, -140}}) for (int k = 0; k < 4; k++) put(w, "bike_rack", q.x + k * .95f, q.y, PI / 2); gates(w);
+    for (vec2 q : {vec2{96, -118.6f}, vec2{-52, 14}, vec2{52, -66}, vec2{96, 66}}) put(w, "blue_light_phone", q.x, q.y, G.f() * 6.28f);
+    for (float x : {-104.f, 96.f}) if (x > 0 || !owned(1082164)) put(w, "notice_board", x, -119.9f, PI);
+    for (vec2 q : {vec2{-104, 69}, vec2{95, 70}, vec2{57.5f, -138.6f}, vec2{-50, -138}, vec2{104, 8}, vec2{-66, -140}}) for (int k = 0; k < 4; k++) put(w, "bike_rack", q.x + k * .95f, q.y, PI / 2); gates(w);
 }
 // ---- streets ---------------------------------------------------------------------------
 static const Tint CAR[] = {{225, 226, 228}, {28, 30, 33}, {150, 153, 157}, {92, 96, 101}, {40, 58, 92}, {110, 24, 26}, {205, 203, 196}, {62, 66, 70}, {20, 21, 22}, {130, 136, 140}, {44, 62, 54}, {238, 238, 238}};

@@ -136,22 +136,22 @@ with open(f"{OUT}/buildings.bin", "wb") as f:
 print("buildings", round(time.time() - T0, 1), len(B), "post-survey", extra)
 
 # ---------------------------------------------------------------- ground surfaces
-SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick","palestone"]
+SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick", "palestone", "panel", "plaza"]
 SI = {s: i for i, s in enumerate(SURF)}
 road = unary_union([p for f in load("roadbed") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
 walk = unary_union([p for f in load("sidewalk") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
-walk = walk.difference(road)
+walk = unary_union([walk, C.PAVE]).difference(road)
 parks = unary_union([p for f in load("openspace") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
 bf = unary_union([b["foot"].buffer(-.05) for b in B if abs(b["cx"]) < 800 and abs(b["cy"]) < 800 and b["bin"] not in ()]).buffer(0)
 campus = unary_union([s[2] for s in C.S]).buffer(.01).buffer(-.01)
 layers = []                                  # (surface, zone, geom), non-overlapping
-claimed = None
+claimed = C.PAVE
 for surf, zone, g in reversed(C.S):
     g = g if claimed is None else g.difference(claimed)
     claimed = g if claimed is None else claimed.union(g)
     if not g.is_empty: layers.append((surf, zone, g))
 # the law-school deck floats over Amsterdam Avenue, so streets continue beneath it
-streetcut = unary_union([s[2] for s in C.S if s[1] != "law"]).buffer(0)
+streetcut = unary_union([s[2] for s in C.S if s[1] != "law"]).difference(C.PAVE).buffer(0)
 stairs = unary_union([box(*s["r"]) for s in C.STAIRS])
 layers = [(s, z, g.difference(stairs)) for s, z, g in layers]
 road_ = road.difference(streetcut)
@@ -287,7 +287,7 @@ for s in C.STAIRS:
     foot_ = {"N": [(r[0], r[1]), (r[2], r[1])], "S": [(r[0], r[3]), (r[2], r[3])], "E": [(r[0], r[1]), (r[0], r[3])], "W": [(r[2], r[1]), (r[2], r[3])]}[d]
     head_ = {"N": [(r[0], r[3]), (r[2], r[3])], "S": [(r[0], r[1]), (r[2], r[1])], "E": [(r[2], r[1]), (r[2], r[3])], "W": [(r[0], r[1]), (r[0], r[3])]}[d]
     ev = lambda z, q: ZC[z](*q) if isinstance(z, str) else z
-    F["stairs"].append(dict(r=r, d=d, a=[ev(s["z0"], q) for q in foot_], b=[ev(s["z1"], q) for q in head_], mat=s["mat"]))
+    F["stairs"].append(dict(r=r, d=d, a=[ev(s["z0"], q) for q in foot_], b=[ev(s["z1"], q) for q in head_], mat=s["mat"], **({"tint": s["tint"]} if "tint" in s else {})))
 sp_ = lambda s: re.sub(r"\s*-\s*", "|", s or "").split("|")[-1]
 ct = [(x, y) for x, y, *_ in C.TREES]
 for x, y, d, sp in C.TREES: F["trees"].append([round(x, 2), round(y, 2), d, sp, round(zcampus(x, y), 2)])

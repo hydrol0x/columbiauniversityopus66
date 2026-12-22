@@ -22,16 +22,23 @@ furnald_door         -89 -166.2 180 10 0
 furnald_ramp         -98.4 -178.6 90 14 0
 furnald_area         -98.3 -180.1 270 10 0
 furnald_lane         -94.5 -192.5 180 6 0
+hamilton_steps       90.4 -155 90 14 0 15.9
+hamilton_statue      86 -155 90 14 0 8.7
+hamilton_ramp        47.8 -144 90 12 0 22.6
+hamilton_window      79.33 -117 270 5 0 3.6
 john_jay_doors       86 -226 270 8 0 7.2
 john_jay_street_door 86.1 -264.2 90 8 0 2.8
 john_jay_dining      59 -230 270 8 0 7.2
 math_porch           -90 40.58 180 12 0 9.6
 math_broadway        -121 0 90 45 0 85.3
+earl_west_steps      -102.8 .7 180 14 0 15.2
 lerner_passage       -58 -192.3 180 25 0 47.3
 lerner_handrail      -85 -193.5 270 6 0 1.4
 furnald_steps        -96.6 -190.4 135 14 0 13.7
 lerner_door          -48 -198.5 180 6 0 8.3
 butler_west_bed      -48 -225 0 6 0
+pulitzer_ramp        -71 -139.7 180 6 0 11.2
+pulitzer_steps       -86.4 -143.4 90 6 0 4.9
 court_and_gate 86.3 62 270 26 0
 kent_ramp 106.5 -66.5 180 9 0
 low_east_walk 40.5 -30 90 40 0
@@ -48,3 +55,11 @@ wallach_steps        93.5 -215.82 0 8 0
 hartley_ramp         98.05 -175.0 90 9 0
 wallach_ramp         98.05 -206.3 270 9 0
 hartley_gateway      95 -191.12 0 14 0
+uris_front_steps     6 61 90 8 0
+pupin_plaza_ramp     -46 95 90 22 0
+schapiro_west_steps  -31 153 0 10 0
+schapiro_east_steps  24 153 0 9 0
+schapiro_street_stair 29.2 182 90 11 0
+mudd_terrace         35 178 90 13 0
+butler_side_ramp     -5.1 -193 270 9 0
+butler_brick_ramp    45 -206.3 180 14 0
