@@ -17,5 +17,10 @@ inline void light(Wall& f, float x0, float x1, float z0, float z1, float y, floa
 inline float cover(Rng& g, float drawn, float part) { const float r = g.f(); return r < drawn ? 1.f : r < drawn + part ? g.range(.12f, .75f) : 0.f; }
 inline void roof(World& w, const std::vector<vec2>& p, float z, Mat m, Tint t = {}) { std::vector<vec3> q; for (auto& a : p) q.push_back({a.x, a.y, z}); w.st.frame({0, 0, 0}); w.st.tint = t; w.st.poly(q, m); w.st.tint = {}; }
 inline void soffit(World& w, const std::vector<vec2>& p, float z, Mat m, Tint t = {}) { std::vector<vec3> q; for (size_t k = p.size(); k--;) q.push_back({p[k].x, p[k].y, z}); w.st.frame({0, 0, 0}); w.st.tint = t; w.st.poly(q, m); w.st.tint = {}; }
+// a closed ring of low quads inside the walls, never in view: it tells the occluder (occlude.cpp) that the building is solid although its fronts are instanced panes
+inline void core(World& w, const std::vector<vec2>& p) {
+    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {60, 58, 56}; for (size_t k = 0; k < p.size(); k++) { const vec2 a = p[k], b = p[(k + 1) % p.size()], d = b - a, o = normalize(vec2{d.y, -d.x}); const int n = std::max(1, int(length(d) / 9)); for (int i = 0; i < n; i++) { const vec2 s = a + d * (float(i) / n), e = a + d * (float(i + 1) / n), c = (s + e) * .5f; const float g = std::max(w.groundZ(c.x + o.x * 1.6f, c.y + o.y * 1.6f), w.groundZ(c.x - o.x * 1.6f, c.y - o.y * 1.6f)) + 1.5f; m.quad({s.x, s.y, g}, {e.x, e.y, g}, {e.x, e.y, g + 1}, {s.x, s.y, g + 1}, M_SASH); } } m.tint = {};
+}
+inline void core(World& w, float x0, float y0, float x1, float y1) { core(w, {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}); }
 void cafeTable(World& w, float x, float y, float z, float yaw);      // round metal table and four chairs (b_diana.cpp)
 }

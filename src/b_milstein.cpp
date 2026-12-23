@@ -23,7 +23,7 @@ void strip(Wall& f, float x0, float x1, float z0, float z1, float y, float p, fl
 void door(Wall& f, float x, float z, float y) { f.box(x - .62f, x + .62f, y - .10f, y + .04f, z, z + 2.55f, M_SASH, {74, 64, 60}, 8 | 16); put(f, "bc_dim", x - .36f, x + .36f, z + .25f, z + 2.3f, y - .11f, {}, .4f); f.box(x + .42f, x + .46f, y - .16f, y - .10f, z + .8f, z + 1.4f, M_ALU, {190, 190, 188}, 8); }
 void guard(Wall& f, float x0, float x1, float y, float z) { f.clear(x0, x1, z, z + .85f, y, {214, 222, 222}); f.box(x0, x1, y - .015f, y + .015f, z + .83f, z + .86f, M_ALU, {150, 152, 152}, 16); }
 // moss and gravel of a terrace: white gravel along the edges, sedum within, a path of white pavers from the door
-void garden(World& w, float x0, float x1, float y0, float y1, float z, float gx, float gy, bool red) { uris::slab(w, x0, y0, x1, y1, z, M_GRAVEL, {236, 236, 232}); uris::slab(w, x0, y0 + gy, x1 - gx, y1, z + .04f, red ? M_LITTER : M_LAWN, red ? Tint{170, 116, 92} : Tint{196, 176, 116}); }
+void garden(World& w, float x0, float x1, float y0, float y1, float z, float gx, float gy, bool red) { uris::slab(w, x0, y0, x1, y1, z, M_GRAVEL, {236, 236, 232}); uris::slab(w, x0, y0 + gy, x1 - gx, y1, z + .04f, red ? M_LITTER : M_LAWN, red ? Tint{190, 140, 112} : Tint{246, 226, 150}); }
 void bench(World& w, float x, float y, float z, float len) { auto& m = w.st; m.frame({x, y, z}); const Tint T{150, 152, 152}; const int n = int(len / 1.05f); m.tint = mul(T, .5f); m.box({-.33f, -len / 2 + .05f, .37f}, {.33f, len / 2 - .05f, .41f}, M_ALU, 32); m.tint = T; for (int k = 0; k < 4; k++) m.box({-.36f + .185f * k, -len / 2, .41f}, {-.21f + .185f * k, len / 2, .45f}, M_ALU, 16); for (int k = 0; k <= n; k++) for (float s : {-.3f, .3f}) { const float yy = -len / 2 + .1f + (len - .2f) * k / n; m.box({s - .03f, yy - .03f, 0}, {s + .03f, yy + .03f, .41f}, M_ALU, 48); } m.tint = {}; m.frame({0, 0, 0}); }
 Wall E(World& w, float x, float y0) { return Wall(w, x, y0, H90); }      // faces east; along it x runs north from y0
 Wall So(World& w, float x0, float y) { return Wall(w, x0, y, 0); }
@@ -70,7 +70,7 @@ void tower(World& w, Rng& g) {
     roof(w, {{x0, ys}, {x1, ys}, {x1, yn}, {x0, yn}}, zt - .3f, M_ROOFTAR, {180, 176, 172}); roof(w, {{x1, y0}, {X, y0}, {X, yn}, {x1, yn}}, 88.4f, M_ROOFTAR, {180, 176, 172}); uris::body(w, -214.5f, -209.f, 90, 101, zt - .3f, zt + 1.7f, M_ALU, {150, 152, 152}); for (int k = 0; k < 3; k++) uris::body(w, -206.f, -202.f, 86.f + 5 * k, 89.2f + 5 * k, 88.4f, 89.9f, M_ALU, {160, 160, 158});
 }
 void altschul(World& w, Rng& g) {
-    Building* b = hero(w, 1079205); if (!b) return; b->hero = true; b->surf.clear(); const Tint C{250, 238, 226}, P{214, 206, 200}, DK{40, 38, 38}, G{70, 70, 72}; const float zb = 38.f, zr = 94.8f, z9 = 46.1f; auto head = [](int k) { return 90.15f - 4.02f * k; };
+    Building* b = hero(w, 1079205); if (!b) return; b->hero = true; b->surf.clear(); const Tint C{255, 240, 220}, P{222, 210, 196}, DK{40, 38, 38}, G{70, 70, 72}; const float zb = 38.f, zr = 94.8f, z9 = 46.1f; auto head = [](int k) { return 90.15f - 4.02f * k; };
     auto wall = [&](vec2 a, vec2 b, float z0, float z1, Tint t) { float L; Wall f = between(w, a, b, &L); f.quad(0, L, z0, z1, 0, M_CONCRETE, t); };
     // end piers
     for (int s = 0; s < 2; s++) { const float a = s ? 131.9f : 102.7f, b = s ? 135.8f : 106.7f, z = s ? 99.4f : 99.7f; wall({-201, a}, {-201, b}, zb, z, P); wall({-201, b}, {-222, b}, zb, z, P); wall({-222, b}, {-222, a}, zb, z, P); wall({-222, a}, {-201, a}, zb, z, P); roof(w, {{-222, a}, {-201, a}, {-201, b}, {-222, b}}, z, M_CONCRETE, P); Wall e = E(w, -201, a); for (int k = 1; k < 5; k++) e.quad(0, b - a, zb + 12.2f * k, zb + 12.2f * k + .03f, -.004f, M_CONCRETE, mul(P, .7f)); }
@@ -86,6 +86,6 @@ void altschul(World& w, Rng& g) {
     // plant and the two white ducts on the roof
     uris::body(w, -219, -206, 112, 126, zr, zr + 2.4f, M_CONCRETE, P); auto& m = w.st; m.tint = {232, 232, 230}; for (int k = 0; k < 2; k++) { m.cyl({-206.f + 1.9f * k, 106.9f, 99.6f}, {-203.8f + 1.9f * k, 113.2f, 95.4f}, .42f, .42f, 14, M_SASH); m.cyl({-203.8f + 1.9f * k, 113.2f, 95.9f}, {-203.8f + 1.9f * k, 113.2f, zr}, .5f, .5f, 14, M_SASH); } m.tint = {};
 }
-void build(World& w) { Building* b = hero(w, 1082350); if (!b) return; b->hero = true; b->surf.clear(); glass(w); Rng g(1350); terraces(w, g); tower(w, g); altschul(w, g); w.st.frame({0, 0, 0}); }
+void build(World& w) { Building* b = hero(w, 1082350); if (!b) return; b->hero = true; b->surf.clear(); glass(w); Rng g(1350); core(w, {{-223.7f, 31.6f}, {-216.f, 31.6f}, {-216.f, 44.9f}, {-206.3f, 44.9f}, {-206.3f, 39.7f}, {-200.1f, 39.7f}, {-200.1f, 101.9f}, {-223.7f, 101.9f}}); core(w, -221.4f, 103.3f, -204.f, 135.2f); terraces(w, g); tower(w, g); altschul(w, g); w.st.frame({0, 0, 0}); }
 }
 static Own reg({1082350, 1079205}, build);

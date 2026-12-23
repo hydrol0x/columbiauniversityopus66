@@ -6,7 +6,7 @@ using namespace bc;
 namespace {
 const float ZB[6] = {40.95f, 45.05f, 49.0f, 53.05f, 57.0f, 61.0f}, ZT = 62.55f, BH = .15f;      // middle of the bands, roof edge, half a band
 const vec2 SW{-176.8f, 81.7f}, SE{-164.8f, 81.5f}, NE{-163.8f, 141.2f}, NW{-184.6f, 141.2f}, WM{-178.6f, 95.3f};
-const Tint BAND{122, 84, 74}, RED{160, 67, 50}, JOINT{44, 30, 28}, OX{94, 40, 40}, FASC{206, 206, 200};
+const Tint BAND{108, 76, 68}, RED{133, 60, 46}, JOINT{44, 30, 28}, OX{94, 40, 40}, FASC{206, 206, 200};
 Tint red(Rng& g, float k = 1) { const float q = k * g.range(.94f, 1.06f), h = g.range(-3, 3); return mul({uint8_t(RED.r), uint8_t(RED.g + h), uint8_t(RED.b + h * .5f)}, q); }
 void pane(Wall& f, float a, float b, float z0, float z1, Rng& g, float k = 1) { f.quad(a + .012f, b - .012f, z0 + .012f, z1 - .012f, 0, M_CARPAINT, red(g, k)); }
 // red pane, divided over the bottom hopper line
@@ -66,13 +66,13 @@ void top(World& w, Rng& g) {
     const vec2 H[4] = {{-172.6f, 95.2f}, {-169.4f, 141.1f}, {-184.5f, 141.1f}, {-178.5f, 95.2f}}; const float z1 = 65.6f; for (int k = 0; k < 4; k++) { float L; Wall f = between(w, H[k], H[(k + 1) % 4], &L); f.quad(0, L, ZT - .12f, z1, 0, M_SASH, OX); const int n = int(L / 3.05f); for (int i = 1; i < n; i++) f.quad(L * i / n - .012f, L * i / n + .012f, ZT, z1 - .1f, -.004f, M_SASH, mul(OX, .55f)); f.box(0, L, -.06f, .1f, z1 - .16f, z1 + .05f, M_SASH, mul(OX, 1.15f), 16 | 3 | 8);
         if (k == 0) for (int i = 0; i < 3; i++) { put(f, "bc_dim", 3.6f + 1.4f * i, 4.95f + 1.4f * i, ZT + .1f, z1 - .5f, -.02f, {}, g.f()); } }
     roof(w, {H[0], H[1], H[2], H[3]}, z1, M_ROOFTAR, {150, 146, 142}); uris::body(w, -178.5f, -175.f, 118, 126, z1, z1 + 1.5f, M_ALU, {150, 152, 152});
-    roof(w, {{-165.5f, 88.f}, {-164.6f, 140.8f}, {-168.9f, 140.8f}, {-172.1f, 95.2f}, {-171.6f, 88.f}}, ZT - .02f, M_LITTER, {176, 150, 116});      // sedum, brown in winter
+    roof(w, {{-165.5f, 88.f}, {-164.6f, 140.8f}, {-168.9f, 140.8f}, {-172.1f, 95.2f}, {-171.6f, 88.f}}, ZT - .02f, M_LITTER, {206, 184, 140});      // sedum, brown in winter
     // guard rail along the edge and little white lights in it
     m.tint = {150, 150, 148}; std::vector<vec3> r{{-176.3f, 82.2f, ZT}, {-165.3f, 82.0f, ZT}, {-164.35f, 140.6f, ZT}}; m.railing(r, 1.05f, M_ALU, 2.4f, 0); m.tint = {};
     for (int k = 0; k < 12; k++) { const float y = 84 + 3.6f * k, x = -165.75f + (y - 82) * .0163f; m.tint = {236, 236, 228}; m.box({x - .05f, y - .05f, ZT}, {x + .05f, y + .05f, ZT + .75f}, M_SASH, 16); m.box({x - .07f, y - .07f, ZT + .55f}, {x + .07f, y + .07f, ZT + .85f}, M_GLOBE); m.tint = {}; }
 }
 void build(World& w) {
-    Building* b = hero(w, 1082348); if (!b) return; b->hero = true; b->surf.clear(); glass(w); Rng g(1348); float Ls, Le, Ln, Lw, Lv; Wall s = between(w, SW, SE, &Ls), e = between(w, SE, NE, &Le), n = between(w, NE, NW, &Ln), v = between(w, NW, WM, &Lw), u = between(w, WM, SW, &Lv);
+    Building* b = hero(w, 1082348); if (!b) return; b->hero = true; b->surf.clear(); glass(w); core(w, {{-176.2f, 82.4f}, {-173.f, 82.4f}, {-173.f, 89.9f}, {-165.2f, 89.9f}, {-164.4f, 140.6f}, {-184.f, 140.6f}, {-178.f, 95.4f}}); Rng g(1348); float Ls, Le, Ln, Lw, Lv; Wall s = between(w, SW, SE, &Ls), e = between(w, SE, NE, &Le), n = between(w, NE, NW, &Ln), v = between(w, NW, WM, &Lw), u = between(w, WM, SW, &Lv);
     southStorey(s, 0, Ls, ZB[5] + BH, ZT, {{1.35f, 2.1f, 1}, {4.4f, 5.2f, 1}, {5.8f, 6.7f, 1}, {7.4f, 8.2f, 1}, {9.35f, 9.9f, 1}, {10.95f, 11.4f, 1}}, g); southStorey(s, 0, Ls, ZB[4] + BH, ZB[5] - BH, {{1.35f, 2.1f, 1}, {4.4f, 5.2f, .55f}, {5.8f, 6.7f, .97f}, {7.4f, 8.2f, 1}, {9.35f, 9.9f, .24f}, {10.95f, 11.4f, .22f}, {11.75f, Ls, 0}}, g);
     southStorey(s, 3.9f, Ls, ZB[3] + BH, ZB[4] - BH, {{3.92f, 4.6f, .58f}, {5.4f, 6.4f, .55f}, {6.9f, 7.7f, .56f}, {8.5f, 9.3f, .92f}, {10.0f, 11.1f, 1}, {11.6f, Ls - .05f, .95f}}, g); southStorey(s, 0, Ls, ZB[2] + BH, ZB[3] - BH, {{1.45f, 2.2f, .95f}, {4.5f, 5.4f, .2f}, {6.1f, 6.9f, .2f}, {7.6f, 8.5f, .2f}, {9.5f, 10.f, .2f}, {11.1f, 11.6f, .2f}, {11.8f, Ls, 0}}, g);
     southStorey(s, 0, 4.2f, ZB[1] + BH, ZB[2] - BH, {{.9f, 1.35f, .78f}, {2.4f, 2.9f, .7f}}, g); southStorey(s, 0, 4.2f, 40.7f, ZB[1] - BH, {{.95f, 1.8f, .97f}, {2.5f, 3.25f, .45f}}, g); s.box(3.42f, 3.95f, -.03f, .01f, 42.55f, 42.85f, M_ALU, {190, 184, 170}, 8);

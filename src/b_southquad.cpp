@@ -6,7 +6,7 @@
 #include "hall1896.h"
 using namespace bc;
 namespace {
-Mat BR = M_BRICK_RED; Tint BT{232, 196, 172}; const Tint WHT{226, 222, 212}, DKB{124, 112, 108}, SASH{46, 48, 46}, GRN{52, 84, 74}, GLZ{60, 84, 80}; const float FH = 2.965f, HEAD = 62.3f;      // storey, head of the seventh storey's windows
+Mat BR = M_BRICK_RED; Tint BT{236, 206, 186}; const Tint WHT{226, 222, 212}, DKB{124, 112, 108}, SASH{46, 48, 46}, GRN{52, 84, 74}, GLZ{60, 84, 80}; const float FH = 2.965f, HEAD = 62.3f;      // storey, head of the seventh storey's windows
 struct Win { float x, hw; };
 void dot(Wall& f, float x, float z) { f.box(x - .11f, x + .11f, -.035f, 0, z - .11f, z + .11f, M_LIMESTONE, WHT, 8); }
 // brick wall with the same windows in every storey: n storeys down from the head zh; soldier course over the windows, small pale stones between the bays
@@ -48,12 +48,12 @@ void tower(World& w, Rng& g) {
     auto block = [&](float x0, float x1, float y0, float y1, float z0, float z1) { uris::body(w, x0, x1, y0, y1, z0, z1 - .3f, BR, BT); uris::body(w, x0 - .06f, x1 + .06f, y0 - .06f, y1 + .06f, z1 - .3f, z1, M_LIMESTONE, WHT, 0); }; block(-182.8f, -173.7f, -47.6f, -42.2f, 89.6f, 97.6f); block(-181.8f, -173.1f, -42.2f, -27.62f, 89.6f, 101.4f);
     Wall q = uris::Wall(w, -173.1f, -42.2f, PI / 2); for (float z : {95.6f, 98.6f}) q.quad(3.0f, 3.9f, z - .5f, z + .5f, -.02f, M_SASH, SASH); q.box(0, 7.f, -.05f, 0, 100.4f, 100.75f, M_LIMESTONE, WHT, 8); w.st.tint = {214, 216, 214}; for (float y : {-40.2f, -38.2f}) w.st.cyl({-172.8f, y, 98.f}, {-172.8f, y, 107.f}, .06f, .045f, 6, M_SASH); w.st.tint = {};
     // lantern: dark ribbed copper with a bell in an opening
-    uris::body(w, -178.7f, -171.9f, -35.25f, -27.65f, 89.6f, 103.7f, M_COPPERDARK, GRN, 16); uris::body(w, -178.85f, -171.75f, -35.4f, -27.5f, 103.65f, 103.9f, M_COPPER, {200, 220, 206}, 0); Wall a = uris::Wall(w, -171.9f, -35.25f, PI / 2), b2 = uris::Wall(w, -178.7f, -35.25f, 0); for (auto* f : {&a, &b2}) for (float x = .35f; x < (f == &a ? 7.5f : 6.7f); x += .55f) f->box(x - .03f, x + .03f, -.06f, 0, 91.f, 103.65f, M_COPPERDARK, mul(GRN, 1.15f), 8 | 48);
+    uris::body(w, -178.7f, -171.9f, -35.25f, -27.65f, 89.6f, 103.7f, M_COPPER, {150, 164, 158}, 16); uris::body(w, -178.85f, -171.75f, -35.4f, -27.5f, 103.65f, 103.9f, M_COPPER, {200, 220, 206}, 0); Wall a = uris::Wall(w, -171.9f, -35.25f, PI / 2), b2 = uris::Wall(w, -178.7f, -35.25f, 0); for (auto* f : {&a, &b2}) for (float x = .35f; x < (f == &a ? 7.5f : 6.7f); x += .55f) f->box(x - .03f, x + .03f, -.06f, 0, 91.f, 103.65f, M_COPPERDARK, mul(GRN, 1.15f), 8 | 48);
     a.quad(4.6f, 6.2f, 100.9f, 103.0f, -.07f, M_DARK); w.st.tint = {200, 204, 196}; w.st.lathe({{.02f, 1.0f}, {.22f, .95f}, {.30f, .6f}, {.36f, .3f}, {.55f, 0}}, 14, {-171.78f, -29.85f, 101.35f}, M_ALU); w.st.tint = {};
 }
 void arm(World& w, Rng& g) { std::vector<Win> W; for (int k = 0; k < 8; k++) W.push_back({1.9f + 3.75f * k, .92f}); for (int s = 0; s < 2; s++) { float L; Wall f = s ? between(w, {-211.9f, -39.8f}, {-187.25f, -39.75f}, &L) : between(w, {-181.8f, -28.85f}, {-212.f, -28.95f}, &L); std::vector<Win> V(W.begin(), W.begin() + (s ? 6 : 8)); house(f, L, 36.5f, 66.1f, HEAD + FH, 8, V, g); coping(f, L, 66.4f); } roof(w, {{-212.f, -39.8f}, {-187.2f, -39.8f}, {-187.2f, -28.9f}, {-212.f, -28.9f}}, 66.1f, M_ROOFTAR, {170, 160, 150}); uris::slab(w, -187.3f, -29.95f, -181.7f, -28.85f, 66.1f, M_ROOFTAR, {170, 160, 150}); for (int k = 0; k < 3; k++) uris::body(w, -210.f + 4.2f * k, -207.4f + 4.2f * k, -37.f, -33.f, 66.1f, 68.f, M_ALU, {176, 178, 178}); }
 // ---- the old halls: dark red brick with flat arches of keyed stone; rows of Reid from the drone film, those of Brooks and Hewitt as blocks_plans.inl had them
-const Tint OLD{186, 158, 152}, OST{206, 192, 176}, COP{214, 236, 222};
+const Tint OLD{208, 178, 170}, OST{206, 192, 176}, COP{246, 255, 240};
 struct Rows { std::vector<vec2> z; float base, top; bool stone; };      // sill and head of every storey
 void oldWall(World& w, vec2 a, vec2 b, const Rows& R, const std::vector<float>& x, Rng& g, bool plain = false) {
     float L; Wall f = between(w, a, b, &L); f.quad(0, L, 34.5f, R.base, -.05f, M_LIMESTONE, OST); f.flat(0, L, -.05f, .02f, R.base, M_LIMESTONE, OST); float z0 = R.base; for (size_t k = 0; k < R.z.size(); k++) { const float z1 = k + 1 < R.z.size() ? R.z[k + 1].x - .3f : R.top; std::vector<Opening> op; for (float q : x) op.push_back({q, R.z[k].x, R.z[k].y, .535f}); f.on(OLD); f.m.wall(0, L, z0, z1, op, .18f, M_BRICK_RED); f.off(); z0 = z1;
@@ -81,6 +81,6 @@ void oldHalls(World& w) {
     const float s = 4.35f / 6.65f, dz = zc + .1f + s * 1.25f; for (float x : {-208.4f, -203.9f, -199.1f, -196.1f, -193.f, -188.2f, -183.9f, -180.3f}) dormer(w, x, -87.3f, dz, 0); for (float x : {-179.6f, -186.4f, -201.4f, -206.2f}) dormer(w, x, -76.1f, dz, PI); for (float y = -84.6f; y < -33; y += 3.62f) { dormer(w, -224.15f, y, dz, -PI / 2); if (y > -73.5f) dormer(w, -212.75f, y, dz, PI / 2); }
     stack(w, -196.9f, -76.2f, .85f, .95f, 63.5f, 70.6f); stack(w, -192.3f, -76.2f, .85f, .95f, 63.5f, 70.6f); stack(w, -181.2f, -83.4f, .8f, .8f, 65.f, 70.4f); stack(w, -216.6f, -78.5f, 1.05f, 1.05f, 65.f, 72.2f); stack(w, -207.8f, -77.8f, .8f, .8f, 64.f, 70.8f); uris::body(w, -202.3f, -200.3f, -79.6f, -77.8f, 65.f, 69.4f, M_COPPER, COP, 16);
 }
-void build(World& w) { Building* b = hero(w, 1082347); if (!b) return; b->hero = true; b->surf.clear(); glass(w); oldHalls(w); Rng g(1347); broadway(w, g); tower(w, g); arm(w, g); w.st.frame({0, 0, 0}); w.st.tint = {}; }
+void build(World& w) { Building* b = hero(w, 1082347); if (!b) return; b->hero = true; b->surf.clear(); glass(w); core(w, -175.f, -87.9f, -164.9f, -60.f); core(w, -224.4f, -88.2f, -212.6f, -29.6f); core(w, -212.6f, -87.6f, -175.f, -75.9f); core(w, -186.f, -47.f, -172.f, -30.f); core(w, -174.f, -58.8f, -166.f, -36.f); core(w, -211.4f, -39.2f, -187.8f, -29.5f); oldHalls(w); Rng g(1347); broadway(w, g); tower(w, g); arm(w, g); w.st.frame({0, 0, 0}); w.st.tint = {}; }
 }
 static Own reg({1082347, 1079204, 1082349}, build);
