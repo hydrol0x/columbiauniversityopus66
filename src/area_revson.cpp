@@ -12,7 +12,7 @@ void revsonCourtGround(World& w); void revsonCourtPlants(World& w); void greenTu
 namespace {
 const float D = 48.4f;                                          // plaza level
 const float RTX = 121.55f, RTUB[] = {-25.3f, -31.4f, -37.2f, -43.3f, -49.1f, -55.1f};      // tubs along the west railing, from the cameras of tour 974, 1000, 1002 and 1008
-const Tint CONC{202, 204, 208}, KERB{194, 178, 170}, FIN{140, 142, 147}, CASA{211, 211, 225}, SIPA{134, 134, 129}, SASHB{26, 30, 34};
+const Tint CONC{202, 204, 208}, KERB{146, 134, 129}, FIN{140, 142, 147}, CASA{211, 211, 225}, SIPA{134, 134, 129}, SASHB{26, 30, 34};
 struct Pv { float x0, y0, x1, y1; const char* s; };              // paving rectangle; later entries win, nullptr leaves a hole
 inline float sq(float x) { return x * x; }
 Row Rv(Mat m, Tint t, const char* win = nullptr, float ww = 0, float wh = 0, float sill = 0, const char* trim = nullptr, bool arch = false, float rev = .30f) { Row r{}; r.h = 1; r.wall = m; r.wt = t; r.win = win; r.ww = ww; r.wh = wh; r.sill = sill; r.trim = trim; r.tt = t; r.arch = arch; r.reveal = rev; return r; }
