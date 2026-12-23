@@ -123,7 +123,7 @@ void addCaps(World& w); int findGaps(World& w);   // lids over gaps between roof
 void markHomes(World& w);      // facade.cpp: windows of flats and student rooms
 void buildBorders(World& w); bool softMat(int m);      // where materials meet, borders.cpp; call when all static geometry stands
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
-void buildTrees(World& w); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed);   // "cherry0": trunk, twigs and summer leaves at every range
+void buildTrees(World& w); void treeCrown(const Tree& t, float& R, float& seed); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed, int kind = 0);   // "cherry0": trunk, twigs and summer leaves at every range
 
 // ---- facade grammar (facade.cpp) ----------------------------------------------
 struct Row {                                 // one horizontal band of a facade

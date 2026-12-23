@@ -9,6 +9,7 @@ vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5); return mix(mix(.001 * exp
 uniform int uKind;            // 0 kit part, 1 tree, 2 foliage cards
 #ifdef INST
 uniform int uCar;             // kind of vehicle, 0 for everything else
+#include "season.glsl"
 #endif
 #ifdef SHADOW
 uniform mat4 uLVP; uniform vec4 uLight;
@@ -17,7 +18,7 @@ out vec2 vUV; flat out int vMat; out vec4 vC; out float vSeed;
 out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vC; flat out int vMat; out vec4 vE; out vec3 vL; flat out vec4 vI; flat out vec4 vIC; out vec3 vLN; flat out vec2 vYaw;
 #endif
 void main() {
-    int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0);
+    int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1.; bool gone = false;
 #ifdef INST
     float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
     if (uCar > 0) { p *= iS.z; L = p; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc.w < .37 || (sw & 8) != 0 && uMisc.w > .37) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
@@ -27,12 +28,13 @@ void main() {
     p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
     I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
     if (uKind > 0) col.rgb *= iC.rgb;
+    if (uKind == 2 && (mat < 3 || mat == 10)) { gone = !seasonCard(mat, uv, IC, L, keep); ln = vec3(keep); }      // the leaves of the trees
 #endif
 #ifdef SHADOW
   #ifdef INST
     if (uKind == 1) p += n * max(0., .012 - aE.w * aE.w * .6);
   #endif
-    vUV = uv; vMat = mat; vC = vec4(col.rgb, aE.w); vSeed = I.z; gl_Position = uLVP * vec4(p, 1.);
+    vUV = uv; vMat = mat; vC = vec4(col.rgb, mat < 3 || mat == 10 || mat > 26 ? keep : aE.w); vSeed = I.z; gl_Position = uLVP * vec4(p, 1.);
 #else
     float cov = 1.;
   #ifdef INST
@@ -45,5 +47,8 @@ void main() {
     vEd = edgeOf(aEd);
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; vL = L; vI = I; vIC = IC; vLN = ln; vYaw = yw; gl_Position = uVP * vec4(p, 1.);
+#endif
+#ifdef INST
+    if (gone) gl_Position = vec4(2., 2., 2., 1.);      // a card without leaves: no surface
 #endif
 }
