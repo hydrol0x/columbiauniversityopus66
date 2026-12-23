@@ -1,6 +1,7 @@
 in vec3 vN; in vec3 vW; in vec2 vL; in vec4 vM; flat in vec4 vR; flat in int vK;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 uniform highp sampler2DArray uAbove; uniform vec4 uCov;
+#include "litter.glsl"
 // how far inside the outline of its leaf the point x (-1..1 across), t (0..1 along) lies; the same as outline() in src/cover.cpp
 float outline(int k, float x, float t) {
     x = abs(x);
@@ -18,10 +19,11 @@ void main() {
     int sp = int(uCov.z + .5), la = sp; if (sp == 3) sp = 0; vec3 N = normalize(vN), a; float ao = vM.x, rough = sp == 0 ? .54 : .60, sun = vM.y;
     if (vK == 1) {                                      // the sheet: the plant seen from above, in two turned copies so that the picture is never seen to repeat
         if (vM.w < -.005) discard; vec2 p = vW.xy; mat2 rm = mat2(.62, .785, -.785, .62); vec4 t = texture(uAbove, vec3(p, float(la))), u = texture(uAbove, vec3(rm * p * .93 + .37, float(la))); float w = smoothstep(.35, .65, vnoise(p * .8 + 3.)); vec4 c = mix(t, u, w); vec2 g = mix(t.ba * 2. - 1., (u.ba * 2. - 1.) * rm, w);
-        a = leafColour(sp, vM.z, .30 + .40 * c.g, .85) * c.r * 1.42; if (la == 3) a *= vec3(.95, .74, .95); N = normalize(N + vec3(g * .7, 0.)); ao *= mix(.75, 1., sat(c.r * 1.6)); rough = .62;
+        a = leafColour(sp, vM.z, .30 + .40 * c.g, .85) * c.r * 1.42; if (la == 3) a *= vec3(.95, .74, .95); float ly = lying(vW.xy); if (ly > .01) a = mix(a, pow(textureLod(uLitter, (vW.xy - uLitterR.xy) * uLitterR.zw, 0.).rgb, vec3(2.2)) * .6, ly * .75 * vM.x * smoothstep(.35, .65, vnoise(vW.xy * 7.) * .6 + ly * .5)); N = normalize(N + vec3(g * .7, 0.)); ao *= mix(.75, 1., sat(c.r * 1.6)); rough = .62;
     } else if (vK == 2) { a = mix(vec3(.060, .075, .030), vec3(.085, .055, .035), vR.x); rough = .7; }
     else if (vK == 3) {                               // plane, oak and zelkova leaves of the autumn
         if (uCov.w < 2.5 && outline(1, vL.x, vL.y) < -.12 * step(.6, fract(vR.x * 3.3))) discard; a = mix(mix(vec3(.250, .145, .070), vec3(.400, .290, .160), fract(vR.x * 5.1)), vec3(.130, .070, .040), smoothstep(.50, .75, vR.x)); a *= 1. + .25 * exp(-vL.x * vL.x * 160.); rough = .8;
+        if (uLitterR.w > 0.) { vec3 lf = texelFetch(uLitter, ivec2((vW.xy + (hash22(vR.xz * 91.) - .5) * .8 - uLitterR.xy) * uLitterR.zw * vec2(textureSize(uLitter, 0))), 0).rgb; if (lf.r > .02 && vR.x < .75) a = pow(lf, vec3(2.2)) * (.45 + .5 * fract(vR.x * 5.1)); }
     } else {
         float in0 = 1.; if (uCov.w < 1.5) { in0 = outline(sp, vL.x, vL.y); if (in0 < 0.) discard; }
         a = leafColour(sp, vM.z, vR.x, vR.y); if (la == 3) a *= vec3(.95, .74, .95); float x = abs(vL.x), t = vL.y, near = vR.w;

@@ -3,6 +3,7 @@
 // cycle posts and lamps, and the row of benches and tubs before Journalism. Levels, paving and hedges are authored in tools/campus_layout.py.
 // Read off seconds 74 to 100, 1304 to 1320 and 1868 to 1914 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const Mat LIM = M_LIMESTONE;
 const Tint LS{247, 234, 222}, LID{206, 194, 172}, SOOT{134, 120, 102}, GRA{226, 220, 210}, IRON{40, 42, 44}, BLACK{30, 32, 33};      // the first three as on Journalism, which the corner continues
@@ -59,7 +60,8 @@ void corner(World& w) {
 void ramp(World& w) {      // concrete, 1 in 13, between two granite kerbs with bronze railings, beside the steps
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float xa = -49.30f, xb = -47.92f, ys = -129.30f, yn = -121.30f, zs = w.groundZ(-48.6f, -130.f) + .012f, zn = w.groundZ(-48.6f, -119.6f) + .012f; auto zr = [&](float y) { return mixf(zs, zn, clampf((y - ys) / (yn - ys), 0, 1)); }; const float Y[6] = {ys, -127.3f, -125.3f, -123.3f, yn, -119.80f};
     for (int k = 0; k < 5; k++) { const float a = Y[k], c = Y[k + 1], za = zr(a), zc = zr(c), ha = k == 4 ? .05f : .15f, hc = k >= 3 ? .05f : .15f; b.tint = {236, 230, 218}; b.quad({xa, a, za}, {xb, a, za}, {xb, c, zc}, {xa, c, zc}, M_SIDEWALK); b.tint = GRA; for (vec2 x : {vec2{xa - .33f, xa}, vec2{xb, xb + .42f}}) { b.quad({x.x, c, 40.3f}, {x.x, a, 40.3f}, {x.x, a, za + ha}, {x.x, c, zc + hc}, M_GRANITE); b.quad({x.y, a, 40.3f}, {x.y, c, 40.3f}, {x.y, c, zc + hc}, {x.y, a, za + ha}, M_GRANITE); b.quad({x.x, a, za + ha}, {x.y, a, za + ha}, {x.y, c, zc + hc}, {x.x, c, zc + hc}, M_GRANITE); if (!k) b.quad({x.x, a, 40.3f}, {x.y, a, 40.3f}, {x.y, a, za + ha}, {x.x, a, za + ha}, M_GRANITE); if (k == 4) b.quad({x.y, c, 40.3f}, {x.x, c, 40.3f}, {x.x, c, zc + hc}, {x.y, c, zc + hc}, M_GRANITE); } }
-    b.tint = {206, 186, 140}; const float r = xb + .21f; b.railing({{r, ys + .12f, zr(ys) + .15f}, {r, yn, zr(yn) + .15f}, {r, -119.95f, zr(yn) + .15f}}, .90f, M_BRONZE, 1.6f, 1); b.railing({{xa - .16f, ys + .12f, zr(ys) + .15f}, {xa - .16f, -127.6f, zr(-127.6f) + .15f}}, .90f, M_BRONZE, 1.6f, 0); b.tint = {};
+    const float y0 = ys + .20f, z0 = zr(ys) + .15f, z1 = zr(yn) + .05f; const rk::Rail R = rk::slateBars(); for (int e = 0; e < 2; e++) { const float x = e ? xa - .16f : xb + .17f, o = e ? x - .15f : x + .17f, y1 = e ? -127.6f : yn - .05f, zq = e ? zr(y1) + .15f : z1; std::vector<vec3> p{{o, y0, z0}, {x, y0, z0}}; if (!e) p.push_back({x, -123.3f, zr(-123.3f) + .15f}); p.push_back({x, y1, zq}); rk::rail(w, p, R); }      // each turns away from the ramp at its foot (1882)
+    { rk::Rail q = R; q.h = .78f; q.mids.clear(); q.bars = 0; q.pitch = .65f; q.post = rk::tube(.017f, 9); q.foot = 1; q.footR = .040f; q.tTop = {168, 172, 172}; q.e0 = q.e1 = rk::VOLUTE; q.ext = .09f; auto Z = [](float y) { return 41.45f + (y + 120.56f) * .316f; }; rk::rail(w, {{-42.52f, -121.92f, Z(-121.92f)}, {-42.52f, -120.60f, Z(-120.60f)}}, q); } b.tint = {};      // on the cheek of the steps
 }
 // Balustraded wall along the edge of College Walk, west and east of the middle steps: 1.42 m high, stone benches and three bins before it (seconds 96, 100 and 1306).
 void lowWall(World& w, float xa, float xb, bool east) {
@@ -75,7 +77,7 @@ void lowWall(World& w, float xa, float xb, bool east) {
 }
 // ---- the walk south, the cycle stand and the row before Journalism ----------------------------------------------
 void flagpole(World& w, float x, float y, float h) {      // white tapering pole standing in the hedge, a furled flag and a camera near its top
-    MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {236, 238, 240}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .16f}, {.065f, h - .14f}, {.03f, h - .10f}}, 16, {0, 0, 0}, M_PAINT); b.sphere({0, 0, h - .04f}, {.085f, .085f, .085f}, 12, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
+    MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {158, 161, 166}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .16f}, {.065f, h - .14f}, {.03f, h - .10f}}, 16, {0, 0, 0}, M_PAINT); b.sphere({0, 0, h - .04f}, {.085f, .085f, .085f}, 12, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
     b.tint = {34, 58, 110}; for (int k = 0; k < 9; k++) { float a = k * .7f, z0 = z + h - .35f - k * .17f; b.quad({x + .06f, y, z0 - .19f}, {x + .06f + .16f * std::cos(.5f * std::sin(a)), y + .10f * std::sin(a), z0 - .21f}, {x + .06f + .16f * std::cos(.5f * std::sin(a - .7f)), y + .10f * std::sin(a - .7f), z0 - .02f}, {x + .06f, y, z0}, M_FABRIC); } b.tint = {214, 216, 218}; b.box({x + .06f, y - .22f, z + h - 2.05f}, {x + .20f, y - .06f, z + h - 1.93f}, M_PAINT); b.tint = {}; 
 }
 void walk(World& w) {
@@ -86,23 +88,28 @@ void walk(World& w) {
     { const float x = -55.6f, y = -148.3f, z = g(x, y); b.frame({x, y, z}, .4f); b.tint = {222, 226, 228}; b.box({-.23f, -.14f, .32f}, {.23f, .14f, 1.02f}, M_PAINT); b.box({-.04f, -.04f, -.1f}, {.04f, .04f, .32f}, M_ALU, 16 | 32); b.frame({0, 0, 0}); b.tint = {}; w.put("bike_rack", {-53.9f, -149.3f, g(-53.9f, -149.3f)}, .5f); }      // white service cabinet by the gap in the hedge
     int k = 0; for (float x : {-62.0f, -66.8f}) { const float y = -145.82f, z = g(x, y); w.put("sw_tub", {x, y, z}, .02f * (k ? 1 : -1), 0, 0, {}, 1.04f); w.put(k ? "sw_magnolia1" : "sw_magnolia0", {x, y, z + .86f}, .6f * float(k), 0, 0, {}); ivyTub(w, {x, y, z + .955f}, .02f * (k ? 1 : -1), .60f, .60f, .20f, 5, 71 + uint64_t(k)); k++; }
     for (vec2 q : {vec2{-55.45f, -143.75f}, vec2{-55.45f, -144.50f}, vec2{-55.45f, -145.25f}}) w.put("trash_campus", {q.x, q.y, g(q.x, q.y)}, q.x);
-    b.tint = BLACK; for (vec2 q : {vec2{-45.72f, -161.44f}, vec2{-44.48f, -161.44f}, vec2{-45.72f, -163.26f}, vec2{-44.48f, -163.26f}}) { const float z = g(q.x, q.y); b.box({q.x - .03f, q.y - .03f, z - .1f}, {q.x + .03f, q.y + .03f, z + 1.18f}, M_IRON); b.sphere({q.x, q.y, z + 1.21f}, {.045f, .045f, .045f}, 8, M_IRON); }      // iron posts closing the hedge ends at the gap into the lawn (seconds 1862, 1864)
+    b.tint = BLACK; for (vec2 q : {vec2{-45.18f, -161.2f}, vec2{-44.05f, -161.2f}, vec2{-45.18f, -163.65f}, vec2{-44.05f, -163.65f}}) { const float z = g(q.x, q.y); b.box({q.x - .03f, q.y - .03f, z - .1f}, {q.x + .03f, q.y + .03f, z + 1.18f}, M_IRON); b.sphere({q.x, q.y, z + 1.21f}, {.045f, .045f, .045f}, 8, M_IRON); }      // iron posts closing the hedge ends at the gap into the lawn (seconds 1862, 1864)
     { const float z = g(-53.0f, -164.0f); b.cyl({-53.0f, -163.9f, z - .1f}, {-53.0f, -163.9f, z + .82f}, .045f, .045f, 10, M_IRON); b.cyl({-53.0f, -163.9f, z + .74f}, {-51.8f, -162.5f, z + .74f}, .025f, .025f, 8, M_IRON); } b.tint = {};
     w.put("trash_campus", {-45.36f, -142.95f, g(-45.36f, -142.95f)}, 1.f);
 }
 // Furnald's court, its east path (second 1912): notice board on two posts and two bins at the head of the row of benches, garden tables with chairs by the lawn.
 void court(World& w) {
-    MeshBuilder& b = w.st; auto g = [&](float x, float y) { return w.groundZ(x, y); }; { const float x = -77.62f, z = g(x + .4f, -149.6f); b.tint = {34, 36, 38}; for (float y : {-149.32f, -149.98f}) b.box({x - .02f, y - .02f, g(x, y) - .2f}, {x + .02f, y + .02f, z + 1.88f}, M_IRON); b.box({x - .03f, -149.98f, z + 1.28f}, {x + .03f, -149.32f, z + 1.86f}, M_IRON); b.tint = {112, 100, 108}; b.box({x - .036f, -149.93f, z + 1.33f}, {x + .036f, -149.37f, z + 1.81f}, M_PAINT); b.tint = {}; }
+    MeshBuilder& b = w.st; auto g = [&](float x, float y) { return w.groundZ(x, y); }; { const float x = -76.36f, y = -152.65f; b.frame({x, y, g(x, y)}, 1.45f); b.tint = {34, 36, 38}; for (float s : {-.25f, .25f}) b.box({s - .018f, -.018f, -.2f}, {s + .018f, .018f, 1.05f}, M_IRON); b.box({-.25f, -.022f, .45f}, {.25f, .022f, 1.03f}, M_IRON); b.tint = {60, 57, 63}; b.box({-.22f, -.028f, .49f}, {.22f, .028f, .99f}, M_PAINT); b.frame({0, 0, 0}); b.tint = {}; }      // low board in the lawn behind the bins
     if (w.proto("cone_sign") < 0) { const float x = -96.2f, y = -143.65f, z = g(x, y); b.frame({x, y, z}, -.75f); b.tint = {30, 32, 36}; b.quad({-.36f, -.36f, 0}, {.36f, -.36f, 0}, {.05f, -.05f, .50f}, {-.05f, -.05f, .50f}, M_RUBBER); b.quad({.36f, -.36f, 0}, {.36f, .36f, 0}, {.05f, .05f, .50f}, {.05f, -.05f, .50f}, M_RUBBER); b.quad({.36f, .36f, 0}, {-.36f, .36f, 0}, {-.05f, .05f, .50f}, {.05f, .05f, .50f}, M_RUBBER); b.quad({-.36f, .36f, 0}, {-.36f, -.36f, 0}, {-.05f, -.05f, .50f}, {-.05f, .05f, .50f}, M_RUBBER); b.cyl({0, 0, .45f}, {0, 0, 1.95f}, .025f, .025f, 8, M_IRON);
       b.tint = {28, 118, 214}; b.box({-.24f, -.045f, 1.28f}, {.24f, -.02f, 1.60f}, M_PAINT); b.box({-.24f, -.045f, 1.63f}, {.24f, -.02f, 2.02f}, M_PAINT); b.tint = {150, 200, 240}; b.box({-.17f, -.05f, 1.36f}, {.17f, -.045f, 1.50f}, M_PAINT); b.frame({0, 0, 0}); b.tint = {}; }      // blue sign on a stand before the glass link (seconds 1916, 1920)
     for (vec2 q : {vec2{-76.95f, -151.05f}, vec2{-77.05f, -151.72f}}) w.put("trash_campus", {q.x, q.y, g(q.x, q.y)}, q.y);
     struct Q { const char* n; float x, y, a; }; for (Q q : {Q{"sw_bike3", -96.90f, -160.20f, .10f}, Q{"sw_bike1", -97.25f, -159.86f, PI + .12f}, Q{"sw_bike2", -97.02f, -157.98f, PI - .10f}}) w.put(q.n, {q.x, q.y, g(q.x, q.y)}, q.a);      // cycles by the hall's door (seconds 1936 to 1940), one with a yellow child's seat
     { const float x = -96.62f, y = -157.99f, z = g(x, y) + .80f; b.frame({x, y, z}, -.10f); b.tint = {176, 156, 38}; b.box({-.12f, -.14f, 0}, {.16f, .14f, .07f}, M_PAINT); b.box({.10f, -.14f, .07f}, {.17f, .14f, .40f}, M_PAINT); b.frame({0, 0, 0}); b.tint = {}; }
-    struct T { float x, y; int n; float a[3]; }; for (const T& t : {T{-80.72f, -156.0f, 2, {-.35f, -2.5f, 0}}, T{-80.80f, -164.5f, 3, {.3f, -.9f, -2.4f}}}) { w.put("fu_table", {t.x, t.y, g(t.x, t.y)}, t.x); for (int k = 0; k < t.n; k++) { const float a = t.a[k]; vec2 q{t.x + .74f * std::cos(a), t.y + .74f * std::sin(a)}; w.put("fu_chair", {q.x, q.y, g(q.x, q.y)}, a - PI / 2 + .2f * float(k)); } }
 }
 // Planting: the bed between Journalism's east windows and the walk (clipped box at the corner, a thicket of dark red twigs, an evergreen and bare climbers on the wall
 // by the pier; seconds 1876 to 1882), and the beds behind the two balustraded walls (the spruces at their ends are among CONIFERS in the layout; clumps of yellow-green bushes; seconds 94 to 100, 1308, 1878).
-void beds(World& w) {
+// lilyturf along the kerbs of the middle walks and in front of the hedges south of the walk under College Walk; red twigs at the feet of its lamps (tour 146 to 162, 1316)
+void middleBeds(World& w) {
+    const Tint T{200, 220, 200}; auto rect = [&](float x0, float y0, float x1, float y1) { lilyturf(w, {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}, .28f, T); };
+    for (auto& q : {vec2{-191.0f, -184.0f}, vec2{-181.2f, -168.7f}, vec2{-165.9f, -161.4f}, vec2{-159.3f, -153.7f}, vec2{-150.9f, -138.4f}, vec2{-135.6f, -133.8f}, vec2{-131.8f, -129.6f}}) { rect(-9.45f, q.x, -8.92f, q.y); rect(8.02f, q.x, 8.95f, q.y); }
+    rect(-41.8f, -128.2f, -10.9f, -127.55f); rect(10.0f, -128.35f, 40.9f, -127.55f);
+}
+void beds(World& w) { middleBeds(w);
     MeshBuilder& b = w.st; auto g = [&](float x, float y) { return w.groundZ(x, y); }; Rng r(63); auto put = [&](const char* n, float x, float y, float s, Tint t) { if (w.proto(n) >= 0) w.put(n, {x, y, g(x, y) - .05f}, r.f() * 6.28f, 0, 0, t, s, r.f()); };
     // the thicket before the windows, the sacking round it and the plants behind the two balustrades: area_beds.cpp
     put("shrub_dome", -53.1f, -125.9f, 1.3f, {170, 200, 160}); put("shrub_loose", -53.9f, -124.3f, 1.5f, {190, 200, 180}); put("shrub_loose", -52.6f, -123.6f, 1.2f, {200, 205, 185});

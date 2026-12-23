@@ -1,10 +1,12 @@
 // What stands on and round the terrace of Butler Library. Every position was triangulated between the drone films (drone1 at 14 s, drone2 at 20 and 22 s)
 // and the walking tour (1734 to 1764 s), errors of 2 cm or less. The ground, the steps and the brick ramps are in tools/campus_layout.py.
 #include "campus.h"
+#include "railkit.h"
 void butlerTerrace(World&);
 namespace {
 const Mat L = M_LIMESTONE, G = M_GRANITE; const Tint TW{228, 219, 210}, GR{250, 224, 209}, GRD{42, 35, 33};
 const float ZT = 41.18f, XE = 39.5f, YF = -210.0f;
+rk::Rail butlerRail() { rk::Rail r; r.m = M_SASH; r.t = {66, 68, 72}; r.tTop = {92, 95, 100}; r.h = .91f; r.top = rk::cap(.056f, .036f); r.post = rk::bar(.032f, .032f, .004f, 1); r.foot = 1; r.footR = .045f; r.bend = .06f; r.e0 = r.e1 = rk::LEVEL; r.ext = .30f; return r; }      // moulded grey rail on slender square posts (1692 to 1728)
 // a wall of granite blocks n long: open joints of 9 mm with a dark core behind them, a coping course over a deeper joint
 void wall(World& w, vec2 a, vec2 b, float z0, float z1, float cop, int n, Tint t = GR, float gap = .018f) {
     const bool lx = b.x - a.x > b.y - a.y; Rng g(int(a.x * 13 + b.y * 7) & 1023); boxW(w, {a.x + .014f, a.y + .014f, z0}, {b.x - .014f, b.y - .014f, z1 - .02f}, M_CONCRETE, GRD, 16);
@@ -29,7 +31,7 @@ void walls(World& w) {
     // step-free way up to the terrace beside the west pier: two kerbs, a smooth floor and black rails
     auto top = [&](float y) { return mixf(ZT, 40.71f, clampf((y + 202.0f) / 5.9f, 0, 1)); }; const float y0 = -202.0f, y1 = -196.1f; m.tint = {226, 212, 204}; for (int k = 0; k < 4; k++) { float a = mixf(y0, y1, k / 4.f), b = mixf(y0, y1, (k + 1) / 4.f) - .006f; m.quad({-5.68f, a, top(a) + .006f}, {-4.30f, a, top(a) + .006f}, {-4.30f, b, top(b) + .006f}, {-5.68f, b, top(b) + .006f}, M_GRANITE); }
     for (float a : {-5.95f, -4.30f}) { const float b = a + (a < -5 ? .27f : .29f); m.tint = {246, 230, 222}; for (int k = 0; k < 2; k++) { float c = mixf(-201.60f, y1, k / 2.f), d = mixf(-201.60f, y1, (k + 1) / 2.f) - (k ? 0 : .008f), zc = std::min(top(c) + .10f, 41.24f), zd = top(d) + .10f; if (a < -5) c = std::max(c, -201.09f); m.quad({a, c, zc}, {b, c, zc}, {b, d, zd}, {a, d, zd}, G); m.quad({b, c, 40}, {b, d, 40}, {b, d, zd}, {b, c, zc}, G); m.quad({a, d, 40}, {a, c, 40}, {a, c, zc}, {a, d, zd}, G); m.quad({b, d, 40}, {a, d, 40}, {a, d, zd}, {b, d, zd}, G); m.quad({a, c, 40}, {b, c, 40}, {b, c, zc}, {a, c, zc}, G); } }
-    m.tint = {44, 44, 48}; for (float x : {-5.54f, -4.42f}) { std::vector<vec3> p; for (int k = 0; k < 5; k++) { const float y = mixf(-201.55f, -196.3f, k / 4.f), z = top(y); p.push_back({x, y, z + .86f}); m.cyl({x, y, z}, {x, y, z + .85f}, .021f, .021f, 8, M_IRON, false); m.cyl({x, y, z}, {x, y, z + .02f}, .05f, .05f, 10, M_IRON); } p.insert(p.begin(), {x, p[0].y - .30f, p[0].z}); p.push_back({x, p.back().y + .38f, p.back().z - .02f}); m.tube(p, .022f, 8, M_IRON); std::vector<vec3> q; for (int k = 0; k < 5; k++) q.push_back(p[size_t(k + 1)] - vec3{0, 0, .34f}); m.tube(q, .018f, 6, M_IRON); } m.tint = {};
+    for (float x : {-5.54f, -4.42f}) { rk::Rail r = butlerRail(); r.h = .86f; r.mids = {.52f}; r.mid = rk::tube(.016f, 9); r.pitch = 1.3f; rk::rail(w, {{x, -201.55f, top(-201.55f)}, {x, -196.3f, top(-196.3f)}}, r); } m.tint = {};
 }
 void paving(World& w) {
     Rng g(23); auto tone = [&](int c, float r, float gg, float b, int d) { const int q = c + g.i(2 * d) - d; return Tint{uint8_t(std::min(255.f, q * r * 1.04f)), uint8_t(std::min(255.f, q * gg * 1.02f)), uint8_t(q * b * .93f)}; }; MeshBuilder& m = w.st;
@@ -55,19 +57,16 @@ void paving(World& w) {
     for (float x : {4.3f, 10.33f, 19.31f, -5.04f, -11.07f, -20.05f}) for (float y : {-209.09f, -203.44f}) { if (y > -206 && std::abs(x) < 6) continue; boxW(w, {x - .17f, y, ZT}, {x + .17f, y + .33f, ZT + .014f}, M_IRON, {70, 68, 66}, 16); for (int k = 0; k < 7; k++) boxW(w, {x - .145f, y + .03f + .041f * k, ZT + .012f}, {x + .145f, y + .048f + .041f * k, ZT + .016f}, M_DARK, {24, 24, 24}, 16); }      // drain gratings
 }
 void things(World& w) {
-    MeshBuilder& m = w.st; plant(w, "yewcone", 32.5f, -209.3f, 1.28f, 4.3f); plant(w, "yewcone", -32.9f, -209.3f, 1.05f, 3.5f);
+    MeshBuilder& m = w.st; plant(w, "yewegg", 31.9f, -209.5f, 1.25f, 4.2f); plant(w, "yewcone", -32.9f, -209.3f, 1.05f, 3.5f);
     for (float x : {5.85f, -6.72f}) w.put("butler_return", {x, -203.30f, ZT}, 0, 0, 0, {});      // book returns behind the piers
-    m.tint = {40, 40, 43}; for (int s = -1; s <= 1; s += 2) {                // iron gates that stand open before the east door: openwork posts with a caged finial, leaves of spears
-        const float x = 48.9f, y = -225.6f + s * 1.75f, z = w.groundZ(x, y), h = 2.05f; m.frame({x, y, z}); for (int i = 0; i < 4; i++) { float a = i & 1 ? .15f : -.15f, b = i & 2 ? .15f : -.15f; m.box({a - .02f, b - .02f, 0}, {a + .02f, b + .02f, h}, M_IRON, 16); m.lathe({{0, 0}, {.03f, .02f}, {.035f, .06f}, {.015f, .10f}, {0, .20f}}, 8, {a, b, h + .06f}, M_IRON); }
-        for (float q : {.05f, .95f, h}) m.box({-.18f, -.18f, q}, {.18f, .18f, q + .05f}, M_IRON); for (int f = 0; f < 4; f++) for (int k = 0; k < 9; k++) { std::vector<vec3> c; const float zc = .20f + .215f * k, sg = k & 1 ? -1.f : 1.f; for (int q = 0; q <= 14; q++) { float t = q / 14.f, u = sg * .115f * std::cos(t * 1.5f * PI) * (1 - .45f * t), v = .11f * std::sin(t * 1.5f * PI) * (1 - .45f * t); c.push_back(f < 2 ? vec3{u, f ? .15f : -.15f, zc + v} : vec3{f == 2 ? .15f : -.15f, u, zc + v}); } m.tube(c, .017f, 5, M_IRON); }
-        for (int k = 0; k < 8; k++) { std::vector<vec3> c; const float t = k * PI / 4; for (int q = 0; q <= 6; q++) { float u = q / 6.f; c.push_back({.15f * std::cos(t) * std::sqrt(std::max(0.f, 1 - u * u)), .15f * std::sin(t) * std::sqrt(std::max(0.f, 1 - u * u)), h + .05f + .42f * u}); } m.tube(c, .013f, 5, M_IRON); } m.lathe({{.03f, .45f}, {.05f, .50f}, {.02f, .56f}, {.05f, .64f}, {.02f, .74f}, {0, .80f}}, 10, {0, 0, h}, M_IRON);
-        m.frame({x + .22f, y + s * .20f, z}, s * .32f); for (float q : {.12f, .95f, 1.80f}) m.box({0, -.015f, q}, {1.75f, .015f, q + .045f}, M_IRON); for (int k = 0; k <= 13; k++) { const float u = .04f + 1.67f * k / 13, t = k & 1 ? 1.98f : 2.16f; m.cyl({u, 0, .10f}, {u, 0, t}, .013f, .013f, 6, M_IRON, false); m.lathe({{.013f, 0}, {.032f, .05f}, {.024f, .10f}, {0, .19f}}, 6, {u, 0, t}, M_IRON); } m.frame({0, 0, 0});
+    for (int s = -1; s <= 1; s += 2) {                // before the east door; the iron gates there are in area_railings.cpp
         plant(w, "rhodo", 41.6f, -225.78f + s * 4.75f, .98f, s < 0 ? 1.65f : 1.15f, {208, 216, 204}); plant(w, "yew", 40.6f, -225.78f + s * 5.8f, .65f, s < 0 ? 1.45f : 1.0f, {215, 220, 212}); }
     for (float x : {44.2f, 49.4f}) {                                        // piers with urns where the walk meets 114th Street, low walls beside them
         const float y = -260.0f, z = w.groundZ(x, y - .5f) - .1f; boxW(w, {x - .72f, y - .72f, z}, {x + .72f, y + .72f, z + .55f}, L, TW, 16); boxW(w, {x - .62f, y - .62f, z + .55f}, {x + .62f, y + .62f, z + 2.95f}, L, TW, 16); boxW(w, {x - .72f, y - .72f, z + 2.95f}, {x + .72f, y + .72f, z + 3.07f}, L, TW); boxW(w, {x - .80f, y - .80f, z + 3.07f}, {x + .80f, y + .80f, z + 3.25f}, L, TW); boxW(w, {x - .45f, y - .45f, z + 3.25f}, {x + .45f, y + .45f, z + 3.5f}, L, TW, 16);
         m.tint = TW; m.lathe({{.34f, 0}, {.34f, .08f}, {.16f, .16f}, {.13f, .30f}, {.24f, .40f}, {.42f, .55f}, {.50f, .78f}, {.46f, .95f}, {.58f, 1.02f}, {.58f, 1.08f}, {.40f, 1.09f}, {0, 1.02f}}, 20, {x, y, z + 3.5f}, L); m.tint = {}; const float a = x < 46 ? XE + .1f : x + .6f, b = x < 46 ? x - .6f : 54.0f; boxW(w, {a, y - .22f, z}, {b, y + .22f, z + 1.35f}, L, TW, 16); boxW(w, {a, y - .30f, z + 1.35f}, {b, y + .30f, z + 1.5f}, L, TW); }
     m.tint = {58, 58, 62}; for (int s = -1; s <= 1; s += 2) for (float y : {-204.24f, -207.50f}) {      // handrails on the kerbs of the brick ramps
-        const float a = s < 0 ? -25.2f : 24.4f, e = s < 0 ? -43.2f : 42.8f; std::vector<vec3> p; for (int k = 0; k <= 9; k++) { float x = mixf(a, e, k / 9.f), z = w.groundZ(x, y > -205 ? y - .35f : y + .35f); if (z < 39.5f || z > 41.5f) z = 40.2f; p.push_back({x, y, z + .91f}); m.cyl({x, y, z - .02f}, {x, y, z + .90f}, .021f, .021f, 8, M_IRON, false); } p.insert(p.begin(), {a - s * .30f, y, p[0].z}); p.push_back({e + s * .30f, y, p.back().z}); m.tube(p, .024f, 8, M_IRON); }
+        const float a = s < 0 ? -25.2f : 24.4f, e = s < 0 ? -43.2f : 42.8f; std::vector<vec3> p; for (int k = 0; k <= 9; k++) { float x = mixf(a, e, k / 9.f), z = w.groundZ(x, y > -205 ? y - .35f : y + .35f); if (z < 39.5f || z > 41.5f) z = 40.2f; p.push_back({x, y, z}); }
+        rk::Rail r = butlerRail(); std::vector<float> at; for (int k = 0; k <= 12; k++) at.push_back(std::fabs(e - a) * k / 12.f); rk::rail(w, p, r, at); }
     m.tint = {};
 }
 }  // namespace

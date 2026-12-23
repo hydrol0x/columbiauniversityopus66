@@ -1,6 +1,6 @@
 """Twigs of the campus shrubs, modelled leaf by leaf in metres and drawn for the leaf cards of src/area_shrubs.cpp.
 
-    python3 tools/cook_twigs.py [name ...]        # no name: all; writes assets/textures/leaf15 .. leaf22 and leaf27 .. leaf32
+    python3 tools/cook_twigs.py [name ...]        # no name: all; writes assets/textures/leaf15 .. leaf22 and leaf33 .. leaf38
 
 Every spray grows from the middle of the lower edge of its picture along +Y, the viewer looks down -Z. The surfaces are sampled more finely than the pixels and kept by depth; the shade the
 leaves throw on each other is taken from the depths. Colour with alpha goes into layers 14 to 17, the normal (x right, y up: red, green) and the roughness (blue) four layers further on.
@@ -327,7 +327,7 @@ def grade(c, k, t):
     c = 1 - (1 - np.clip(c, 0, 1)) ** k; d = np.maximum(0, c[..., 1:2] - np.minimum(c[..., 0:1], c[..., 2:3])) * (c[..., 1:2] > c[..., 0:1]); return c * np.array((1.04, .99, 1.10)) + d * np.array((.24, 0, .40) if t in BROAD else (.07, 0, .30))
 GAIN = {"yew": 1.95, "yewclip": 1.95, "box": 1.75, "juniper": 1.45, "hydrangea": 1.2, "golden": 1.7, "barberry": 2.6, "azalea": 1.95, "rose": 1.45, "leucothoe": 1.5, "yewtuft": 1.6, "yewface": 1.6, "boxtuft": 1.55, "bark": 1., "cedar": 1.35, "cedartip": 1.35, "seagreen": 1.35, "variegated": 1.15, "kale": 1.2, "lettuce": 1.2, "deadstalk": 1.1, "fallen": 1.}      # how much lighter than written above, 1 - (1 - c) ^ k: leaves in the open are paler and duller than a single leaf looks; fitted to the beds of the film
 SETS = {"leaf15_ever": ("yew", "yewclip", "box", "holly"), "leaf16_leafy": ("laurel", "rhodo", "azalea", "leucothoe"), "leaf17_winter": ("juniper", "hydrangea", "golden", "barberry"), "leaf18_one": ("leaf_laurel", "leaf_rhodo", "leaf_holly", "rose"),
-    "leaf27_tuft": ("yewtuft", "yewface", "boxtuft", "bark"), "leaf28_conifer": ("cedar", "cedartip", "seagreen", "variegated"), "leaf29_garden": ("kale", "lettuce", "deadstalk", "fallen")}
+    "leaf33_tuft": ("yewtuft", "yewface", "boxtuft", "bark"), "leaf34_conifer": ("cedar", "cedartip", "seagreen", "variegated"), "leaf35_garden": ("kale", "lettuce", "deadstalk", "fallen")}
 if __name__ == "__main__":
     for name, tiles in SETS.items():
         todo = [t for t in tiles if not sys.argv[1:] or t in sys.argv[1:]]; other = f"leaf{int(name[4:6]) + (3 if name > 'leaf2' else 4)}{name[6:]}_n"

@@ -133,6 +133,11 @@ truck_box
 truck_kitchen
 van_shuttle
 low_flagpole
+tb_strap3
+tb_cafe
+tb_chair
+tb_plank
+tb_pbench
 cu_bench
 cu_bench3
 cu_butler_bench

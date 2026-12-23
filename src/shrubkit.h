@@ -3,7 +3,7 @@
 #include "campus.h"
 #include <functional>
 namespace shrub {
-enum { L_TWIG = 8, L_BRANCH = 9, L_BROAD = 11, L_FINE = 12, L_DRY = 13, L_MASS = 14, L_EVER = 15, L_LEAFY = 16, L_WINTER = 17, L_ONE = 18, L_TUFT = 27, L_CONIF = 28, L_GARDEN = 29 };      // leaf layers, see Renderer::loadMaterials
+enum { L_TWIG = 8, L_BRANCH = 9, L_BROAD = 11, L_FINE = 12, L_DRY = 13, L_MASS = 14, L_EVER = 15, L_LEAFY = 16, L_WINTER = 17, L_ONE = 18, L_TUFT = 33, L_CONIF = 34, L_GARDEN = 35 };      // leaf layers, see Renderer::loadMaterials
 struct C3 { float r, g, b; };
 inline C3 mixc(C3 a, C3 b, float t) { return {mixf(a.r, b.r, t), mixf(a.g, b.g, t), mixf(a.b, b.b, t)}; }
 inline uint8_t u8(float v) { return uint8_t(clampf(v, 0, 1) * 255 + .5f); }

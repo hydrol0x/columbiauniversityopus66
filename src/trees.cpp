@@ -1,6 +1,7 @@
 // Trees in triangles: wood from the skeletons of treegrow.h, twig cards for the haze of a bare winter crown, leaf cards for summer; shrubs, hedges, ivy and grass.
 #include "treegrow.h"
 #include "cover.h"
+#include "seasons.h"
 #include <array>
 #include <map>
 struct Bump { float z, a, r, h; };      // knots and old pruning scars on the trunk: height, angle, reach, swelling
@@ -85,7 +86,8 @@ static void makeTree(World& w, const Habit& h, int var, const Shape* shape = nul
           for (int k : order) { auto& q = C.cells[size_t(k)]; carry += n * (.30f + .70f * std::sqrt(q.light)) * C.c * C.c * C.c / room; for (; carry > r.f(); carry -= 1) {
               vec3 p = q.p + vec3{r.range(-.5f, .5f), r.range(-.5f, .5f), r.range(-.5f, .5f)} * C.c, d = q.n; float foot = .5f; if (!q.twigs.empty() && r.f() < .85f) { foot = .16f; auto& t = on[size_t(q.twigs[size_t(r.i(int(q.twigs.size())))])]; p = mix(p, t.first, .92f); d = normalize(q.n * .6f + t.second); }
               d = normalize(d + vec3{r.gauss(), r.gauss(), r.gauss()} * .30f - vec3{0, 0, .18f + h.droop}); vec3 face = normalize(q.n * .75f + vec3{0, 0, .55f} + vec3{r.gauss(), r.gauss(), r.gauss()} * loose), s = normalize(cross(d, face)); float l = len * r.range(.82f, 1.2f); float b = r.range(.80f, 1.f) * (.92f + .08f * std::min(1.f, q.light * 1.6f)), y = r.range(-.05f, .05f);
-              card(m, p - d * (l * foot), d, s, l, l, layer, {uint8_t(h.lt.r * std::min(1.f, b * (1 + y))), uint8_t(h.lt.g * b), uint8_t(h.lt.b * b * (1 - .5f * std::fabs(y)))}, q.n, clampf(.12f + q.light * 1.4f, .20f, 1), .75f, tile + r.i(tiles), uint8_t(r.i(256))); } }
+              card(m, p - d * (l * foot), d, s, l, l, layer, {uint8_t(h.lt.r * std::min(1.f, b * (1 + y))), uint8_t(h.lt.g * b), uint8_t(h.lt.b * b * (1 - .5f * std::fabs(y)))}, q.n, clampf(.12f + q.light * 1.4f, .20f, 1), .75f, tile + r.i(tiles), uint8_t(r.i(256)));
+              const float f = 2.6f / h.R, w = .5f + .5f * std::sin(p.x * f + 2 * std::sin(p.y * f * .8f + p.z * f * .5f)) * std::sin(p.y * f * 1.1f + p.z * f * .9f + 1.7f * std::sin(p.x * f * .7f + 2)); const uint8_t place = uint8_t(clampf(.60f * w + .40f * (p.z - h.base) / std::max(1.f, h.height - h.base), 0, 1) * 255); for (size_t e = m.v.size() - 4; e < m.v.size(); e++) m.v[e].ex[3] = place; } }      // where the card hangs: by it whole boughs turn and thin out together (season.glsl)
       };
       fill(L.lod[0], K.size, K.cover * .62f, K.layer, K.tile, K.tiles, .42f); fill(L.lod[1], s1, K.far ? .20f : .21f, 10, K.far, 2, .60f); fill(L.lod[2], s2, K.far ? .20f : .21f, 10, K.far, 2, .75f);
       if (getenv("TREESTATS")) fprintf(stderr, "%-10s leaves: %zu cells of %.2f m, %.0f m2, cards %zu %zu %zu\n", id.c_str(), C.cells.size(), C.c, area, L.lod[0].i.size() / 6, L.lod[1].i.size() / 6, L.lod[2].i.size() / 6); w.addProto(std::move(L)); }
@@ -112,6 +114,27 @@ static void makeTree(World& w, const Habit& h, int var, const Shape* shape = nul
     }
     // festoon lights wound around trunk and limbs (College Walk, winter)
     if (kin("old") || kin("front")) { Proto F; F.name = std::string("xmas_") + h.id + char('0' + var); F.tree = true; F.eve = true; F.shadow = false; F.nlod = 2; F.dist[0] = 60; F.dist[1] = 260; for (int l = 0; l < 2; l++) { MeshBuilder m; Rng r(3); int c = 0; for (size_t me = 0; me < G.s.size(); me++) { const Seg& s0 = G.s[me]; if (s0.level > 2 || s0.stub) continue; const Seg s = s0.level ? shaped(s0, root[me].first < 0 ? nullptr : &G.s[size_t(root[me].first)], root[me].second) : s0; float turns = 0; int n2 = int(s.p.size()); for (int k = 0; k + 1 < n2; k++) { float sl = length(s.p[k + 1] - s.p[k]); int q = std::max(1, int(sl / (s.level == 0 ? .045f : s.level == 1 ? .085f : .17f))); for (int j = 0; j < q; j++) { float t = (j + .5f) / q; vec3 p = mix(s.p[k], s.p[k + 1], t); if (p.z < .3f) continue; if (l && c++ % 4) continue; if (!l) c++; float rr = mixf(s.r[k], s.r[k + 1], t); turns += 2.4f; if (!s.level) rr = swell(s, .36f, bumps, turns, p.z, rr); vec3 e{std::cos(turns), std::sin(turns), .1f}; m.tint = {}; float b = l ? .022f : .011f; vec3 o = p + e * (rr + .012f); m.box(o - vec3{b, b, b}, o + vec3{b, b, b}, M_LAMPGLOW, l ? 48 : 0); } } } for (auto& v : m.v) { v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = 255; v.ex[3] = 255; } F.lod[l].v = m.v; F.lod[l].i = m.i; } F.radius = h.height; w.addProto(std::move(F)); }
+    // the strings of December 2026: wound from the foot of the trunk to the tips of the shoots, some three thousand small white bulbs in a tree. A bulb is a grain of eight faces near by, of four farther off, where one stands for several
+    if (kin("old") || kin("front")) {
+        Proto F; F.name = std::string("lite_") + h.id + char('0' + var); F.tree = true; F.eve = true; F.shadow = false; F.nlod = 3; F.dist[0] = 12; F.dist[1] = 55; F.dist[2] = 340; const float gap[4] = {.045f, .070f, .10f, .16f}, rad[3] = {.012f, .020f, .050f}; const int every[3] = {1, 2, 9}; size_t cnt = 0;
+        for (int l = 0; l < 3; l++) {
+            auto& m = F.lod[l]; Rng r(31); int c = 0;
+            for (size_t me = 0; me < G.s.size(); me++) {
+                const Seg& s0 = G.s[me]; if (s0.level > 3 || s0.stub) continue; const Seg s = s0.level && s0.level < 3 ? shaped(s0, root[me].first < 0 ? nullptr : &G.s[size_t(root[me].first)], root[me].second) : s0; float turns = r.f() * 6, left = r.f() * gap[s.level]; const float upTo = h.height * .93f;
+                for (size_t k = 0; k + 1 < s.p.size(); k++) {
+                    const float sl = length(s.p[k + 1] - s.p[k]);
+                    for (; left < sl; left += gap[s.level] * r.range(.8f, 1.2f)) {
+                        turns += s.level ? 1.9f : 2.4f; const float t = left / sl, a = r.f(); vec3 p = mix(s.p[k], s.p[k + 1], t); if (p.z < .22f || p.z > upTo || c++ % every[l]) continue; float rr = mixf(s.r[k], s.r[k + 1], t); if (!s.level) rr = swell(s, .36f, bumps, turns, p.z, rr);
+                        const vec3 o = p + vec3{std::cos(turns), std::sin(turns), .1f} * (rr + .010f); const float b = rad[l]; const uint32_t v0 = uint32_t(m.v.size()); auto vx = [&](vec3 d) { Vtx v{}; v.p = o + d * b; v.n = packN(normalize(d)); v.c[0] = v.c[1] = v.c[2] = 255; v.mat = M_LAMPGLOW; v.ex[0] = 250; v.ex[2] = uint8_t(150 + 105 * a); v.ex[3] = uint8_t(b * 2550); m.v.push_back(v); };      // 250: a bulb, its radius in tenths of a millimetre (gbuffer.vert)
+                        if (l) { vx({0, 0, 1}); vx({.94f, 0, -.33f}); vx({-.47f, .82f, -.33f}); vx({-.47f, -.82f, -.33f}); for (uint32_t q : {0u, 1u, 2u, 0u, 2u, 3u, 0u, 3u, 1u, 1u, 3u, 2u}) m.i.push_back(v0 + q); }
+                        else { vx({0, 0, 1}); vx({1, 0, 0}); vx({0, 1, 0}); vx({-1, 0, 0}); vx({0, -1, 0}); vx({0, 0, -1}); for (uint32_t q = 0; q < 4; q++) for (uint32_t e : {0u, 1 + q, 1 + (q + 1) % 4, 5u, 1 + (q + 1) % 4, 1 + q}) m.i.push_back(v0 + e); cnt++; }
+                    }
+                    left -= sl;
+                }
+            }
+        }
+        if (getenv("TREESTATS")) fprintf(stderr, "%s: %zu bulbs\n", F.name.c_str(), cnt); F.radius = h.height; w.addProto(std::move(F));
+    }
 }
 // Evergreens: open cones for the spruces. Yews, hollies and arborvitae are asked for by name and height and drawn by area_shrubs.cpp.
 struct Ever { const char* id; float h; };
@@ -142,6 +165,22 @@ static void smallPlants(World& w) {
     { Proto P; P.name = "ivy_tuft"; P.foliage = true; P.nlod = 2; P.dist[0] = 16; P.dist[1] = 45; P.radius = .5f; P.shadow = false; Rng g(8); for (int l = 0; l < 2; l++) for (int k = 0; k < (l ? 3 : 7); k++) { float a = g.f() * 6.283f, sz = l ? .125f : g.range(.075f, .105f); vec3 o{std::cos(a), std::sin(a), 0}; vec3 d = normalize(o + vec3{0, 0, g.range(.08f, .50f)}), s = normalize(cross(d, vec3{g.gauss() * .25f, g.gauss() * .25f, 1})); uint8_t b = uint8_t(182 + g.i(73)); card(P.lod[l], vec3{g.range(-.17f, .17f), g.range(-.17f, .17f), .004f}, d, s, sz, sz, 7, {b, b, b}, normalize(vec3{g.gauss() * .28f, g.gauss() * .28f, 1}), 1.f, .06f); auto& V = P.lod[l].v; V[V.size() - 4].ex[2] = V[V.size() - 3].ex[2] = 228; } w.addProto(std::move(P)); }
     { Proto P; P.name = "litter_leaf"; P.tree = true; P.nlod = 1; P.dist[0] = 22; P.radius = .6f; P.shadow = false; Rng g(12); deadLeaves(P.lod[0], g, 5, .034f, .066f, .2f, .004f, false); w.addProto(std::move(P)); }
 }
+// Five fallen leaves for the ground near the eye, some curled up, in a neutral colour that every copy tints. 0 lobed like a maple's, 1 oval, 2 narrow
+static void fallenLeaves(World& w) {
+    for (int form = 0; form < 3; form++) {
+        Proto P; P.name = "fall_leaves" + std::to_string(form); P.tree = true; P.shadow = false; P.nlod = 2; P.dist[0] = 6; P.dist[1] = 20; P.radius = .5f; Rng g0(uint64_t(form) + 300);
+        for (int k = 0; k < 5; k++) {
+            const vec3 o{g0.range(-.42f, .42f), g0.range(-.42f, .42f), 0}; const float yaw = g0.f() * 6.283f, L = form ? g0.range(.030f, .046f) : g0.range(.036f, .058f), curl = g0.range(1.f, 7.f) * (g0.f() < .3f ? 2.f : 1.f), roll = g0.range(-.25f, .9f), ph = g0.f() * 6, tone = g0.range(.74f, 1.f), tilt = g0.range(-.22f, .22f), ca = std::cos(yaw), sa = std::sin(yaw);
+            auto at = [&](float a, float t) { const float c = std::cos(a), s = std::sin(a), r = L * t * (form == 0 ? (.56f + .44f * std::pow(std::fabs(std::cos(a * 2.5f)), .8f)) * (.82f + .22f * c) : 1 / std::sqrt(c * c + s * s * (form == 1 ? 3.2f : 7.f))); vec3 q{r * c, r * s, 0}; q.z = curl * q.x * q.x * .6f + roll * std::fabs(q.y) * .7f + tilt * q.y + .0025f * std::sin(a * 4 + ph) * t; return vec3{o.x + q.x * ca - q.y * sa, o.y + q.x * sa + q.y * ca, o.z + .003f + std::max(0.f, q.z)}; };
+            for (int l = 0; l < 2; l++) {
+                auto& m = P.lod[l]; const int n = l ? 5 : form ? 8 : 10; const uint32_t b = uint32_t(m.v.size());
+                for (int i = 0; i <= n; i++) { const float a = 6.28319f * (i - 1) / n, t = i ? 1.f : 0.f; const vec3 p = at(a, t), e = at(a + .3f, std::max(t, .4f)), q = at(a - .3f, std::max(t, .4f)); vec3 nn = i ? normalize(cross(q - at(0, 0), e - at(0, 0))) : vec3{0, 0, 1}; if (nn.z < 0) nn = nn * -1.f; Vtx v{}; v.p = p; v.n = packN(nn); const float c = tone * (i ? .90f + .10f * std::sin(a * 3 + ph) : 1.f); v.c[0] = uint8_t(255 * clampf(c, 0, 1)); v.c[1] = uint8_t(250 * clampf(c, 0, 1)); v.c[2] = uint8_t(240 * clampf(c, 0, 1)); v.mat = M_LEAF; v.ex[0] = 128; v.ex[2] = uint8_t(i ? 240 : 205); v.ex[3] = 255; m.v.push_back(v); }
+                for (uint32_t i = 0; i < uint32_t(n); i++) { const uint32_t j = (i + 1) % uint32_t(n); m.i.insert(m.i.end(), {b, b + 1 + i, b + 1 + j, b, b + 1 + j, b + 1 + i}); }
+            }
+        }
+        w.addProto(std::move(P));
+    }
+}
 float mulchR(const Tree& t);      // b_planting.cpp
 static bool inMulch(const World& w, vec3 p) {      // the ring of bark round a trunk stays free of ivy
     static std::vector<vec3> T; static bool once = false; if (!once) { once = true; for (auto& t : w.trees) if (std::fabs(t.p.x) < 190 && std::fabs(t.p.y) < 330) T.push_back({t.p.x, t.p.y, mulchR(t) + .10f}); } for (auto& t : T) if (std::fabs(t.x - p.x) < t.z && std::fabs(t.y - p.y) < t.z && length(vec2{t.x - p.x, t.y - p.y}) < t.z) return true; return false;
@@ -169,14 +208,15 @@ static void median(World& w) {
     }
     fprintf(stderr, "median: %d shrubs\n", c);
 }
-void putTree(World& w, const std::string& n, vec3 p, float yaw, Tint wood, Tint leaf, float k, float sd) { for (const char* q : {"tree_", "trefar_", "twig_", "twigfar_"}) w.put(q + n, p, yaw, 0, 0, wood, k, sd); w.put("leaf_" + n, p, yaw, 0, 0, leaf, k, sd); }
+void putTree(World& w, const std::string& n, vec3 p, float yaw, Tint wood, Tint leaf, float k, float sd, int kind) { for (const char* q : {"tree_", "trefar_"}) w.put(q + n, p, yaw, 0, 0, wood, k, sd); for (const char* q : {"twig_", "twigfar_"}) w.put(q + n, p, yaw, 0, 0, wood, k, sd, kind); w.put("leaf_" + n, p, yaw, 0, 0, leaf, k, sd, kind); }
+void treeCrown(const Tree& t, float& R, float& seed) { const Stand q = stand(t); seed = q.seed; R = (q.shape ? q.shape->R : H[q.s].R) * q.k; }      // half width of the crown, and the number that sets a tree's calendar
 void buildTrees(World& w) {
-    double t0 = nowSeconds(); for (auto& h : H) for (int v = 0; v < variants(int(&h - H)); v++) makeTree(w, h, v); for (auto& f : kShapes) if (std::fabs(f.x) < 5000) makeTree(w, shapeHabit(f), 0, &f); coniferProtos(w); smallPlants(w); Rng g(77); size_t cnt = 0;
+    double t0 = nowSeconds(); for (auto& h : H) for (int v = 0; v < variants(int(&h - H)); v++) makeTree(w, h, v); for (auto& f : kShapes) if (std::fabs(f.x) < 5000) makeTree(w, shapeHabit(f), 0, &f); coniferProtos(w); smallPlants(w); fallenLeaves(w); Rng g(77); size_t cnt = 0;
     for (auto& t : w.trees) {
         if (length(vec2{t.p.x, t.p.y}) > w.cityRadius + 200 || (overDeck(t.p.x, t.p.y) && t.p.z < 46)) continue; Stand q0 = stand(t); int s = q0.s; const Habit& h = H[s]; const float k = q0.k; const std::string& n = q0.name; vec3 p = t.p; if (std::fabs(p.x) < 700) p.z = w.groundZ(p.x, p.y);
-        const float yaw = q0.yaw, sd = q0.seed; uint8_t b = uint8_t(225 + int(sd * 997) % 30); Tint c{b, b, b}; Tint lf{uint8_t(215 + int(sd * 1201) % 40), uint8_t(225 + int(sd * 1511) % 30), uint8_t(210 + int(sd * 1801) % 40)}; if (t.species.find("urple") != std::string::npos) lf = {168, uint8_t(92 + lf.g % 12), 110}; putTree(w, n, p, yaw, c, lf, k, sd);
+        const float yaw = q0.yaw, sd = q0.seed; uint8_t b = uint8_t(225 + int(sd * 997) % 30); Tint c{b, b, b}; Tint lf{uint8_t(215 + int(sd * 1201) % 40), uint8_t(225 + int(sd * 1511) % 30), uint8_t(210 + int(sd * 1801) % 40)}; if (t.species.find("urple") != std::string::npos) lf = {168, uint8_t(92 + lf.g % 12), 110}; const int kind = leafKind(t.species); putTree(w, n, p, yaw, c, lf, k, sd, kind);
         // on Broadway one red oak in the footage (2308) still holds leaves, the pin oaks none
-        bool river = inRiverside(p.x, p.y), dry = s == H_PLANE || s == H_OPLANE || s == H_JMAPLE || t.species.find("urple") != std::string::npos || (s == H_OAK && (river ? t.species.find("oak") != std::string::npos && hash2(int(p.x * 8), int(p.y * 8)) % 3 == 0 : t.species.find("red oak") != std::string::npos)); if (dry) w.put("dry_" + n, p, yaw, 0, 0, river && s == H_OAK ? Tint{165, 190, 215} : Tint{}, k, sd); if ((s == H_OLD || s == H_FRONT) && std::fabs(p.y + 104.7f) < 11 && std::fabs(p.x) < 118) for (const char* q : {"xmas_", "wire_"}) w.put(q + n, p, yaw, 0, 0, {}, k, sd); cnt++;
+        bool river = inRiverside(p.x, p.y), dry = s == H_PLANE || s == H_OPLANE || s == H_JMAPLE || t.species.find("urple") != std::string::npos || (s == H_OAK && (river ? t.species.find("oak") != std::string::npos && hash2(int(p.x * 8), int(p.y * 8)) % 3 == 0 : t.species.find("red oak") != std::string::npos)); if (dry) w.put("dry_" + n, p, yaw, 0, 0, river && s == H_OAK ? Tint{165, 190, 215} : Tint{}, k, sd, kind); if ((s == H_OLD || s == H_FRONT) && std::fabs(p.y + 104.7f) < 11 && std::fabs(p.x) < 118) { for (const char* q : {"xmas_", "lite_", "wire_"}) w.put(q + n, p, yaw, 0, 0, {}, k, sd); } cnt++;
         float r = q0.shape ? q0.shape->dbh * .54f : h.bole > 0 ? h.dbh * k * .54f : .22f; auto& m = w.colTri; for (int q = 0; q < 6; q++) { float a = q * PI / 3, a2 = a + PI / 3; vec3 A{p.x + r * std::cos(a), p.y + r * std::sin(a), p.z - .2f}, B{p.x + r * std::cos(a2), p.y + r * std::sin(a2), p.z - .2f}, U{0, 0, 2.6f}; for (vec3 x : {A, B, B + U, A, B + U, A + U}) m.push_back(x); }
     }
     auto& C = w.feat["conifers"]; for (size_t k = 0; k < C.size(); k++) { float x = C[k][0].f(), y = C[k][1].f(), h = C[k][2].f(); std::string id = C[k].size() > 3 ? C[k][3].s : ""; float own = 5; for (auto& e : kEver) if (id == e.id) own = e.h; if (own == 5 && id != "arbor" && id != "hollytree") id = k & 1 ? "conifer1" : "conifer0"; vec3 p{x, y, w.groundZ(x, y)}; float yaw = g.f() * 6, sd = g.f(); w.put(id, p, yaw, 0, 0, {}, h / own, sd); if (id[0] != 'c' && id != "hollytree") w.put(id + "_core", p, yaw, 0, 0, {}, h / own, sd); }

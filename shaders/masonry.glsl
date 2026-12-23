@@ -2,7 +2,7 @@
 //   ex[3] >= 6: a cell mode. ex[3] is the height of one brick with its joint in millimetres, ex[1] its length in units of 2 mm, and uv counts bricks (whole part: which one,
 //               fraction: where in it). Whatever way the brick lies (upright, slanting, splayed in an arch), it shows the face of a brick of the sheet with its own joints.
 //   ex[3] == 0: the running wall. ex[1] bit 0: a strip of half a pair right of a corner or jamb, bit 1: the same left of one. Flemish bond puts the narrow closer behind the
-//               header there, not on the edge. Bits 2 to 6: a diaper of dark headers, so many courses high.
+//               header there, not on the edge. Bits 2 to 6: a diaper of dark headers, so many courses high; 31: a grid of glazed headers, one to two pairs and two courses.
 // place a on a brick of length len -> place on a brick of the sheet of length src: the joint and arris at both ends keep their width, the face between is pressed together or drawn out
 float sliceTo(float a, float len, float src) { float e = min(.007, len * .2), t = clamp((a - e) / (len - 2. * e), 0., 1.); return a < e ? a : a > len - e ? src - (len - a) : e + t * (src - 2. * e); }
 void layBricks(vec2 code, vec4 mt, float inv, vec3 gN, inout vec2 uv, inout vec2 st, inout vec2 gx, inout vec2 gy, inout vec2 bo, inout float tone, inout vec2 id, inout vec3 T, inout vec3 B) {
@@ -22,7 +22,8 @@ void layBricks(vec2 code, vec4 mt, float inv, vec3 gN, inout vec2 uv, inout vec2
         if (side == 2 && (f > .66667 || f < .16667)) { float p = fract(f - .66667); g = (p < .16667 ? .66667 + sliceTo(p * pair, cl, hd) / pair : p + .5) - (f < .5 ? 1. : 0.); near = p < .16667; }
         if (side == 1 && f > .83333) near = true; if (g != f) { st.x += (g - f) / bond.x; float add = near ? 5. : 0.; bo = brickPick(st + vec2(add / bond.x, 0.), gx, gy, bond, tone, id); id.x += 977.; }      // the closer is another brick than the header
     }
-    if (dia > 0) {                                          // lozenges: the headers of a course lie one half pair further each course up
+    if (dia == 31) { if (kd < 1.5 && fract(g) > .66667 && mod(r, 2.) < .5 && mod(floor(x) + r * .5, 2.) < .5) tone = -4.; }
+    else if (dia > 0) {                                          // lozenges: the headers of a course lie one half pair further each course up
         bool head = kd < 1.5 ? fract(g) > .66667 : kd > 2.5 ? mod(r, 6.) > 4.5 : false; float hx = 2. * floor(x) + mod(r, 2.), P = float(dia); if (head && (mod(hx + r, P * 2.) < .5 || mod(hx - r, P * 2.) < .5)) tone = -2.4;
     }
 }
