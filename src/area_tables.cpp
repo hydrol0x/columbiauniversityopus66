@@ -16,7 +16,7 @@ void cafe(World& w, float x, float y, float deg, std::initializer_list<Chair> ch
     put(w, "tb_cafe", x, y, deg); for (const Chair& k : ch) { const float a = k.dir * PI / 180, r = .52f + k.out; put(w, "tb_chair", x + r * std::cos(a), y + r * std::sin(a), k.dir - 90 + 9 * jit(x, y, k.dir)); }
 }
 void build(World& w) {
-    for (auto& P : w.protos) if (P.name.compare(0, 3, "tb_") == 0) for (auto& l : P.lod) for (auto& v : l.v) if (v.mat == M_IRON || v.mat == M_WOOD) v.ex[3] = 1;      // gbuffer.frag: powder coat with dust, scuffs and dried drops
+    for (auto& P : w.protos) if (P.name.compare(0, 3, "tb_") == 0) for (auto& l : P.lod) for (auto& v : l.v) if (v.mat == M_IRON || v.mat == M_WOOD) { v.ex[3] = 1; if (v.mat == M_WOOD) v.ex[1] = 255; }      // gbuffer.frag: powder coat with dust, scuffs and dried drops
     // round tables with three strap seats
     for (At q : {
         At{-41.1f, 152.75f, 35}, {-41.2f, 143.55f, 75}, {-41.2f, 163.3f, 50}, {-58.75f, 152.8f, 10}, {-65.95f, 152.9f, 80}, {-60.2f, 164.3f, 30}, {-66.55f, 163.9f, 65}, {-84.95f, 153.3f, 40}, {-84.95f, 162.5f, 85}, {-71.0f, 173.5f, 20}, {-32.2f, 141.95f, 35},      // Pupin plaza: drone1:184 seen from straight above; tour 520, 526; kid 936, 942

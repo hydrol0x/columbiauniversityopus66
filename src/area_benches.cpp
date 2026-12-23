@@ -14,7 +14,7 @@ const Bench B[] = {
     // beside Earl Hall's steps (February film 386 to 394)
     {"cu_bench", -60.3f, 9.3f, 90},
     // engineering terrace and Schapiro (566 to 704)
-    {"cu_strap_bench", 43.4f, 145.75f, 0}, {"cu_strap_bench", 35.2f, 143.5f, 0}, {"cu_strap_bench", 35.75f, 157.2f, -90}, {"cu_strap_bench", 43.15f, 159.8f, 180},
+    {"cu_strap_bench", 43.4f, 145.75f, 0}, {"cu_strap_bench", 35.2f, 143.5f, 0}, {"cu_strap_bench", 43.15f, 159.8f, 180},
     // court behind the chapel (804, 844 to 872)
     {"cu_bench", 79.95f, 22.7f, 0}, {"cu_bench", 92.7f, 22.7f, 0}, {"cu_bench", 79.9f, 58.1f, 0}, {"cu_bench", 92.65f, 58.1f, 0}, {"cu_strap_long", 84.3f, 32.25f, 180, 46.85f}, {"cu_strap_long", 88.4f, 32.25f, 180, 46.85f}, {"cu_strap_long", 84.1f, 48.35f, 0, 46.85f}, {"cu_strap_long", 88.2f, 48.35f, 0, 46.85f},
     // Philosophy's walk (938), the lawns before Kent (kid 1724 to 1780) and the long three-legged slabs by the lawns of the lower plaza (1256, 1272)
