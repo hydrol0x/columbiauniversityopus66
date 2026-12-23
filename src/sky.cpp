@@ -1,5 +1,5 @@
-// The sky, computed offline for each preset by our own method: clear air with a multiple-scattering table (after Hillaire 2020), up to three
-// cloud layers marched through procedural density (stratocumulus with gaps, fair-weather cumulus, thin veils), and the compact file it is kept in.
+// The overcast sky of the walk, computed offline by our own method: a broken deck and a thin veil marched through procedural density,
+// and the compact file it is kept in. Every other sky is drawn while the program runs (daylight.cpp).
 #include "render.h"
 #include "stb_image.h"
 #include "stb_image_write.h"
@@ -8,23 +8,6 @@ static vec3 exp3(vec3 a) { return {std::exp(a.x), std::exp(a.y), std::exp(a.z)};
 static float lum(vec3 c) { return c.x * .2126f + c.y * .7152f + c.z * .0722f; }
 static float hg(float mu, float g) { float d = 1 + g * g - 2 * g * mu; return (1 - g * g) / (4 * PI * d * std::sqrt(d)); }
 static float sat(float x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-// ---- atmosphere (kilometres) ---------------------------------------------------------
-struct Atmo {
-    static constexpr float R0 = 6360, R1 = 6460; float haze = .3f; vec3 E0{134, 127, 121}; vec3 sun; std::vector<vec3> tr, ms;
-    vec3 ext(float h, vec3& sr, float& sm) const { float r = std::exp(-h / 8), m = std::exp(-h / 1.2f) * (.4f + 3.2f * haze), o = std::max(0.f, 1 - std::fabs(h - 25) / 15); sr = vec3{5.802e-3f, 13.558e-3f, 33.1e-3f} * r; sm = 3.996e-3f * m; float am = 4.4e-4f * m; return sr + vec3{sm + am, sm + am, sm + am} + vec3{1.15e-3f, 1.38e-3f, .085e-3f} * o; }
-    static float exitD(float r, float mu, bool& ground) { float b = r * mu, dg = b * b - r * r + R0 * R0; ground = dg >= 0 && mu < 0; if (ground) return -b - std::sqrt(dg); return -b + std::sqrt(std::max(0.f, b * b - r * r + R1 * R1)); }
-    vec3 trans(float r, float mu) const { bool g; exitD(r, mu, g); if (g) return {0, 0, 0}; float h = clampf((r - R0) / (R1 - R0), 0, 1), u = clampf((mu + .3f) / 1.3f, 0, 1); float x = std::sqrt(h) * 63, y = u * 255; int i = std::min(62, int(x)), j = std::min(254, int(y)); float a = x - i, b = y - j; auto T = [&](int p, int q) { return tr[q * 64 + p]; }; return mix(mix(T(i, j), T(i + 1, j), a), mix(T(i, j + 1), T(i + 1, j + 1), a), b); }
-    vec3 multi(float r, float mus) const { float x = clampf((r - R0) / (R1 - R0), 0, 1) * 31, y = clampf(mus * .5f + .5f, 0, 1) * 31; int i = std::min(30, int(x)), j = std::min(30, int(y)); float a = x - i, b = y - j; auto T = [&](int p, int q) { return ms[q * 32 + p]; }; return mix(mix(T(i, j), T(i + 1, j), a), mix(T(i, j + 1), T(i + 1, j + 1), a), b); }
-    void init() {
-        tr.assign(64 * 256, {}); for (int j = 0; j < 256; j++) for (int i = 0; i < 64; i++) { float h = float(i) / 63; h = h * h * (R1 - R0); float r = R0 + std::max(h, .001f), mu = j / 255.f * 1.3f - .3f; float b = r * mu, d = -b + std::sqrt(std::max(0.f, b * b - r * r + R1 * R1)); vec3 od; const int N = 64; for (int k = 0; k < N; k++) { float t0 = float(k) / N, t = (k + .5f) / N; (void)t0; float s = t * t * d, ds = d * 2 * t / N; float rr = std::sqrt(r * r + s * s + 2 * r * s * mu); vec3 sr; float sm; od += ext(std::max(0.f, rr - R0), sr, sm) * ds; } tr[j * 64 + i] = exp3(-od); }
-        ms.assign(32 * 32, {}); for (int j = 0; j < 32; j++) for (int i = 0; i < 32; i++) { float r = R0 + .01f + (R1 - R0 - .02f) * i / 31, mus = j / 31.f * 2 - 1; vec3 L2, f; vec3 s{std::sqrt(std::max(0.f, 1 - mus * mus)), 0, mus}; const int N = 64; for (int k = 0; k < N; k++) { float z = 1 - 2 * (k + .5f) / N, ph = k * 2.39996f, q = std::sqrt(1 - z * z); vec3 d{q * std::cos(ph), q * std::sin(ph), z}; vec3 L, F; march(r, d, s, 20, L, F, true); L2 += L * (1.f / N); f += F * (1.f / N); } ms[j * 32 + i] = {L2.x / (1 - f.x), L2.y / (1 - f.y), L2.z / (1 - f.z)}; }
-    }
-    void march(float r, vec3 d, vec3 s, int N, vec3& L, vec3& F, bool iso) const {   // radiance per unit solar illuminance
-        bool g; float D = exitD(r, d.z, g); vec3 T{1, 1, 1}; L = F = {}; float mu = dot(d, s); float pr = 3 / (16 * PI) * (1 + mu * mu), pm = hg(mu, .8f) * .92f + hg(mu, -.3f) * .08f; if (iso) pr = pm = 1 / (4 * PI);
-        for (int k = 0; k < N; k++) { float t = (k + .5f) / N, x = t * t * D, dx = 2 * t * D / N; vec3 p = vec3{0, 0, r} + d * x; float rr = length(p); vec3 up = p * (1 / rr); vec3 sr; float sm; vec3 e = ext(std::max(0.f, rr - R0), sr, sm); vec3 st = exp3(-e * dx); float mus = dot(up, s); vec3 ts = trans(rr, mus); vec3 S = ts * (sr * pr + vec3{sm, sm, sm} * pm); vec3 sc = sr + vec3{sm, sm, sm}; if (!iso) S += multi(rr, mus) * sc; auto I = [&](vec3 q) { return vec3{q.x * (1 - st.x) / e.x, q.y * (1 - st.y) / e.y, q.z * (1 - st.z) / e.z}; }; L += T * I(S); F += T * I(sc); T = T * st; }
-        if (g) { vec3 p = vec3{0, 0, r} + d * D; vec3 up = normalize(p); float m = std::max(0.f, dot(up, s)); L += T * trans(R0 + .001f, dot(up, s)) * (m * .22f / PI); }
-    }
-};
 // ---- noise ---------------------------------------------------------------------------
 static inline uint32_t h3(int x, int y, int z) { uint32_t h = uint32_t(x) * 374761393u ^ uint32_t(y) * 668265263u ^ uint32_t(z) * 2147483647u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; h *= 2246822519u; return h ^ (h >> 13); }
 static inline int fl(float x) { int i = int(x); return i - (x < i); }
@@ -57,33 +40,6 @@ struct Deck {
     Out march(vec3 d) const {
         Out o; float s0 = shell(d.z, base), s1 = shell(d.z, base + thick); if (s0 > 90000) return o; s1 = std::min(s1, s0 + 14000); int N = std::min(90, std::max(26, int((s1 - s0) / 28))); float ds = (s1 - s0) / N, w = 0; o.L = {};
         for (int k = 0; k < N && o.T > .012f; k++) { float t = s0 + (k + .5f) * ds; vec3 p = d * t; float h = (altOf(p) - base) / thick; float C = plan(p.x, p.y), dn = dens(C, h, p); if (dn <= 0) continue; float ta = above(C, h), st = std::exp(-dn * sig * ds), tr = 1 / (1 + .27f * ta), a = o.T * (1 - st); o.L += mix(dark, lit, tr) * a; o.dist += t * a; w += a; o.T *= st; }
-        if (w > 0) o.dist /= w; return o;
-    }
-};
-// Fair-weather cumulus: every cloud is a cell with its own size, flat below at the condensation level, domed and lobed above.
-struct Heap {
-    float base = 1400, thick = 900, sig = .045f, cell = 1900, cover = .4f, shear = 0; int seed = 0; vec3 sun, sunE, sky, ground;
-    float cells(float x, float y, float c, int s, float keep) const { x /= c; y /= c; int i = fl(x), j = fl(y); float m = 0; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { uint32_t h = h3(i + a, j + b, s), g = h3(i + a, j + b, s + 77); float r = (g & 1023) / 1023.f; if ((g >> 10 & 1023) / 1023.f > keep) continue; r = .22f + .52f * r * r; float X = i + a + .2f + .6f * (h & 1023) / 1023.f - x, Y = j + b + .2f + .6f * (h >> 10 & 1023) / 1023.f - y; float an = (h >> 20) * .0015f, ca = std::cos(an), sa = std::sin(an), U = X * ca + Y * sa, V = (Y * ca - X * sa) * 1.45f; m = std::max(m, r * (1 - std::sqrt(U * U + V * V) / r)); } return m; }
-    // the plan of the whole field is drawn once, 46 km each way, with a coarse map of where there is nothing at all
-    static constexpr int NP = 2048, NC = 256; static constexpr float CP = 45; std::vector<float> map; std::vector<uint8_t> some;
-    void draw() { map.assign(size_t(NP) * NP, 0); some.assign(NC * NC, 0); parallelFor(NP, [&](int j) { for (int i = 0; i < NP; i++) map[size_t(j) * NP + i] = planAt((i - NP / 2) * CP, (j - NP / 2) * CP); }); std::vector<uint8_t> s0(NC * NC, 0); const int q = NP / NC; for (int j = 0; j < NP; j++) for (int i = 0; i < NP; i++) if (map[size_t(j) * NP + i] > 0) s0[j / q * NC + i / q] = 1; for (int j = 1; j < NC - 1; j++) for (int i = 1; i < NC - 1; i++) for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) some[j * NC + i] |= s0[(j + b) * NC + i + a]; }
-    bool empty(vec3 p) const { int i = int(p.x / (CP * NP / NC) + NC / 2), j = int(p.y / (CP * NP / NC) + NC / 2); return i < 1 || j < 1 || i >= NC - 1 || j >= NC - 1 || !some[j * NC + i]; }
-    float plan(float x, float y) const { x = x / CP + NP / 2; y = y / CP + NP / 2; if (x < 0 || y < 0 || x >= NP - 1 || y >= NP - 1) return 0; int i = int(x), j = int(y); float a = x - i, b = y - j; const float* q = &map[size_t(j) * NP + i]; return mixf(mixf(q[0], q[1], a), mixf(q[NP], q[NP + 1], a), b); }
-    float planAt(float x, float y) const { float open = 1; if (sun.z > .1f) { vec2 e{sun.x / sun.z, sun.y / sun.z}; float L = length(e), t = clampf((x * e.x + y * e.y) / (L * L), base, base + thick); open = smoothstep(.10f, .26f, length(vec2{x - e.x * t, y - e.y * t}) / (t * std::sqrt(1 + L * L))); if (open <= 0) return 0; }      // no cloud before the sun: its disc and shadows are drawn by the engine
-        float g = sat(.5f + .75f * gn2(x / 9000, y / 9000, seed + 5)); x += 260 * gn2(x / 900, y / 900, seed + 6); y += 260 * gn2(x / 860, y / 940, seed + 7); float k = cover * (.35f + 1.3f * g); float a = cells(x, y, cell, seed + 8, k), b = cells(x + 300, y, cell * .47f, seed + 9, k * .8f) * .47f; return open * (std::max(a, b) + .35f * std::min(a, b)); }
-    float dens(vec3 p, bool fine) const {
-        float h = (altOf(p) - base) / thick; if (h < -.10f || h > 1) return 0; float c = plan(p.x - shear * h * thick, p.y); if (c <= 0) return 0; h += .055f * gn2(p.x / 330, p.y / 310, seed + 12) + .03f * gn2(p.x / 120, p.y / 120, seed + 13); if (h < -.02f) return 0; float top = std::min(1.f, 1.42f * std::sqrt(c)); float e = (1 - h / top) * std::min(1.f, c * 3.6f); if (e < -.20f) return 0; if (e < 0) e *= 3.5f;
-        float n = puff(p.x / 520, p.y / 520, p.z / 470) - .52f; const float k = std::min(1.f, .2f + c * 8); e += k * (.78f * n * smoothstep(-.02f, .10f, h) + .14f * n) - .135f; if (fine) { float n2 = puff(p.x / 190 + 5, p.y / 190, p.z / 180) - .52f, n3 = puff(p.x / 74, p.y / 74 + 5, p.z / 74) - .52f; e += k * (.46f * n2 + .24f * n3 + .09f * gn(p.x / 28, p.y / 28, p.z / 28)); }
-        return sat(e * 3.4f - .06f) * smoothstep(-.02f, .035f + .03f * n, h);
-    }
-    Out march(vec3 d, float jit) const {
-        Out o; float s0 = shell(d.z, base - .1f * thick), s1 = shell(d.z, base + thick); if (s0 > 60000) return o; s1 = std::min(s1, s0 + 9000); float mu = dot(d, sun), w = 0; o.L = {}; float step = std::max(24.f, std::min(110.f, s0 * .006f)), t = s0 + jit * step; bool in = false;
-        while (t < s1 && o.T > .012f) {
-            vec3 p = d * t; if (empty(p)) { t += 300; continue; } float dn = dens(p, true); if (dn <= 0) { t += step; in = false; continue; }
-            if (!in) { in = true; float a = t - step, b = t; for (int m = 0; m < 5; m++) { float c = .5f * (a + b); (dens(d * c, true) > 0 ? b : a) = c; } t = b; continue; }
-            float ds = std::min(step, std::max(9.f, s0 * .0018f)), od = 0, sl = 26; vec3 q = p; for (int m = 0; m < 6; m++) { q += sun * sl; od += dens(q, m < 2) * sl * sig; sl *= 1.75f; }
-            float S = 0, aa = 1, bb = 1, cc = 1; for (int k = 0; k < 5; k++) { S += bb * std::exp(-od * aa) * (hg(mu, .80f * cc) * .6f + hg(mu, -.3f * cc) * .4f); aa *= .28f; bb *= .52f; cc *= .5f; } float h = sat((altOf(p) - base) / thick); float up = std::exp(-1.6f * std::max(0.f, 1.42f * std::sqrt(std::max(0.f, plan(p.x, p.y))) - h)), dnw = std::exp(-3.f * h);
-            vec3 Ls = sunE * (S * 2.1f) + sky * (.12f + .38f * up) + ground * (.45f * dnw); float st = std::exp(-dn * sig * ds), a = o.T * (1 - st); o.L += Ls * a; o.dist += t * a; w += a; o.T *= st; t += ds; }
         if (w > 0) o.dist /= w; return o;
     }
 };
@@ -126,10 +82,6 @@ void finishSky(SkyMap& s) {       // project the upper hemisphere onto SH and co
 // Light that each sky sends down (nine coefficients, irradiance / pi). It was tuned with the walls and pavements against the film, so it stays as it is when the clouds are drawn anew.
 static const struct { const char* id; vec3 sh[9]; } kGround[] = {
     {"overcast", {{1.651f, 1.729f, 1.841f}, {-0.1048f, -0.1097f, -0.1167f}, {1.845f, 1.932f, 2.058f}, {-0.01791f, -0.01878f, -0.02002f}, {0.04832f, 0.05054f, 0.05377f}, {-0.09679f, -0.1013f, -0.1079f}, {0.09884f, 0.1035f, 0.1103f}, {-0.009902f, -0.01038f, -0.01107f}, {-0.0307f, -0.03211f, -0.03414f}}},
-    {"golden", {{2.479f, 2.558f, 2.671f}, {-0.9226f, -0.7673f, -0.5894f}, {2.024f, 2.066f, 2.284f}, {-0.3772f, -0.3009f, -0.2048f}, {0.5417f, 0.4682f, 0.3532f}, {-0.5163f, -0.4548f, -0.3919f}, {-0.2092f, -0.2222f, -0.1838f}, {-0.2416f, -0.198f, -0.1419f}, {-0.3233f, -0.2829f, -0.2188f}}},
-    {"clear", {{3.079f, 3.354f, 3.933f}, {-1.002f, -0.9266f, -0.8279f}, {3.02f, 3.171f, 3.695f}, {-0.06801f, -0.01361f, 0.08938f}, {-0.02107f, -0.04127f, -0.07268f}, {-1.073f, -0.9773f, -0.8518f}, {0.01118f, -0.04686f, -0.08988f}, {-0.134f, -0.07117f, 0.0513f}, {-0.2187f, -0.1942f, -0.1503f}}},
-    {"dusk", {{2.143f, 2.54f, 2.908f}, {-1.423f, -1.269f, -0.8259f}, {1.197f, 1.724f, 2.501f}, {-0.9072f, -0.7697f, -0.4143f}, {0.6275f, 0.501f, 0.2132f}, {-0.3041f, -0.4f, -0.4471f}, {-0.3528f, -0.3199f, -0.1777f}, {-0.1546f, -0.1829f, -0.148f}, {-0.1306f, -0.1085f, -0.05456f}}},
-    {"summer", {{2.808f, 3.096f, 3.612f}, {-0.7676f, -0.7086f, -0.644f}, {2.408f, 2.596f, 3.127f}, {-0.8795f, -0.8278f, -0.7888f}, {0.804f, 0.7786f, 0.7346f}, {-0.6041f, -0.5619f, -0.5193f}, {-0.1945f, -0.2349f, -0.2386f}, {-0.697f, -0.6703f, -0.6718f}, {-5.553e-05f, 0.01122f, 0.02911f}}},
 };
 // ---- one sky -------------------------------------------------------------------------
 void bakeSky(int k, int W, int H, const char* to) {
@@ -149,28 +101,6 @@ void bakeSky(int k, int W, int H, const char* to) {
             Out o = D.march(d); if (o.T < 1) { float f = std::exp(-o.dist / 15000); vec3 l = o.L * ((1 + .22f * fs) / std::max(1e-4f, 1 - o.T)); c = mix(mix(hz, l * mixf(.80f, 1.12f, smoothstep(.15f, .75f, el)), f), c, o.T); }
             c = mix(hz, c, smoothstep(-.02f, .13f, el)); float gap = 1 - smoothstep(.15f, .85f, c.x / c.z), k = std::pow(lum(c) / 2.5f, .62f);      // contrast between deck and gaps as measured in eleven frames of the film
             out[size_t(y) * W + x] = c * vec3{.92f * (1 + .06f * gap), .95f * (1 + .17f * gap), .97f * (1 - .06f * gap)} * k; } });
-    } else {
-        Atmo A; A.haze = P.haze; A.sun = sun; A.init(); const float gain = P.disc > 0 ? 1.f : 120.f; const int w = 384, h = 192; (void)gain;
-        std::vector<vec3> clr(size_t(w) * h); parallelFor(h, [&](int y) { for (int x = 0; x < w; x++) { vec3 L, F; A.march(A.R0 + .06f, dirAt((x + .5f) / w, (y + .5f) / h), A.sun, 48, L, F, false); float e = (y + .5f) / h; e = std::sin(e * e * PI / 2); clr[size_t(y) * w + x] = L * A.E0 * gain * (P.disc <= 0 ? vec3{1, 1, 1} : mix(vec3{1.14f, 1.05f, 1.27f}, vec3{1.05f, 1.05f, 1.0f}, smoothstep(.0f, .30f, e))); } });
-        auto sky = [&](float u, float v) { float x = u * w - .5f, y = clampf(v * h - .5f, 0, h - 1.001f); int i = fl(x), j = int(y); float a = x - i, b = y - j; auto C = [&](int p, int q) { return clr[size_t(q) * w + (p % w + w) % w]; }; return mix(mix(C(i, j), C(i + 1, j), a), mix(C(i, std::min(h - 1, j + 1)), C(i + 1, std::min(h - 1, j + 1)), a), b); };
-        vec3 avg; float ws = 0; for (int y = 0; y < h; y++) { float v = (y + .5f) / h, el = v * v * PI / 2, q = std::cos(el) * v; for (int x = 0; x < w; x += 4) { avg += clr[size_t(y) * w + x] * q; ws += q; } } avg = avg * (1 / ws); const vec3 zen = clr[size_t(h - 1) * w]; const float az = P.az * PI / 180; const bool night = P.disc <= 0;
-        // cameras and memory draw a clean sky deeper than the sum of its scattered light: measured in the walk filmed on a cloudless summer day
-        const vec2 viv = id == "clear" ? vec2{1.60f, 1.45f} : id == "summer" ? vec2{1.38f, 1.22f} : id == "golden" ? vec2{1.15f, 1.06f} : vec2{1, 1}; for (vec3& c : clr) { float l = lum(c); vec3 q = vec3{l, l, l} + (c - vec3{l, l, l}) * viv.x; c = vmax(q, c * .30f) * viv.y; }
-        // after sunset the clouds are lit by the bright band that is left over the western horizon
-        vec3 band; for (int j = 0; j < 12; j++) for (int i = 0; i < 9; i++) band += sky((az + (i - 4) * .16f) / (2 * PI) + .5f, .06f + j * .028f) * (1 / 108.f); const vec3 key = night ? normalize(vec3{sun.x, sun.y, .06f}) : sun;
-        Heap C; C.sun = key; Veil V, V2; float ci = 1, hazeK = .010f + .055f * P.haze; bool two = false, heap = true;
-        if (id == "golden") { C.base = 1900; C.thick = 560; C.cell = 2300; C.cover = .24f; C.shear = .5f; C.seed = 11; C.sig = .035f; V.alt = 8800; V.amount = .62f; V.dir = .55f; V.sx = 15000; V.sy = 3300; V.cut = .22f; V.fib = .62f; V.gam = 1.5f; V.seed = 21; V2 = V; V2.alt = 6200; V2.dir = 1.0f; V2.sx = 5200; V2.sy = 3400; V2.amount = .55f; V2.cut = .52f; V2.fib = .75f; V2.gam = 1.2f; V2.seed = 33; two = true; }
-        if (id == "clear") { C.base = 1450; C.thick = 1050; C.cell = 2300; C.cover = .13f; C.seed = 5; V.alt = 9500; V.amount = .10f; V.dir = 2.6f; V.sx = 17000; V.sy = 3600; V.cut = .40f; V.fib = .60f; V.seed = 43; }
-        if (id == "summer") { C.base = 1100; C.thick = 460; C.cell = 1500; C.cover = .17f; C.seed = 27; V.alt = 9800; V.amount = .44f; V.dir = 2.2f; V.sx = 14000; V.sy = 2700; V.cut = .30f; V.fib = .70f; V.gam = 1.6f; V.seed = 53; V2 = V; V2.alt = 7200; V2.dir = 2.35f; V2.sx = 4200; V2.sy = 2600; V2.amount = .26f; V2.cut = .60f; V2.fib = .9f; V2.gam = 1.1f; V2.seed = 65; two = true; }
-        if (id == "dusk") { C.base = 2100; C.thick = 520; C.cell = 3600; C.cover = .34f; C.seed = 71; C.sig = .03f; C.shear = .8f; V.alt = 9000; V.amount = .55f; V.dir = 2.9f; V.sx = 17000; V.sy = 3000; V.cut = .24f; V.fib = .6f; V.gam = 1.4f; V.seed = 75; V2 = V; V2.alt = 5200; V2.dir = 2.6f; V2.sx = 7000; V2.sy = 2600; V2.amount = .9f; V2.cut = .50f; V2.fib = .7f; V2.seed = 87; two = true; }
-        const float rc = A.R0 + (C.base + C.thick * .5f) / 1000; C.sunE = night ? band * 1.6f : A.trans(rc, sun.z) * A.E0; C.sky = night ? avg * .75f + zen * .25f : zen * 1.4f + vec3{1, 1, 1} * (lum(avg) * .40f); C.draw(); C.ground = night ? avg * .10f : (A.trans(A.R0 + .1f, sun.z) * A.E0 * (std::max(0.f, sun.z) / PI) + avg) * .19f;
-        parallelFor(H, [&](int y) { for (int x = 0; x < W; x++) {
-            float u = (x + .5f) / W, v = (y + .5f) / H; if (skip(u, v)) { out[size_t(y) * W + x] = avg; continue; } vec3 d = dirAt(u, v), air = sky(u, v), bg = air; float mu = dot(d, key); auto fade = [&](float m) { return std::exp(-m * .001f * hazeK); };
-            auto veil = [&](const Veil& q, float alt) { float m, t = q.tau(d, m) * ci / std::max(.30f, std::sqrt(d.z)) * smoothstep(.0f, .10f, d.z); if (t <= .002f) return; vec3 E = night ? band * (1.15f * (.16f + .84f * smoothstep(-.3f, .95f, mu))) : A.trans(A.R0 + alt / 1000, sun.z) * A.E0; vec3 L = E * (.075f + .16f * hg(mu, .75f) * 4) + (night ? zen * .75f : avg * .55f); bg = mix(bg, mix(bg, L, std::exp(-m * .001f * hazeK * .35f)), 1 - std::exp(-t)); };
-            veil(V, V.alt); if (two) veil(V2, V2.alt);
-            const vec3 shade = night ? mix(vec3{.55f, .98f, 1.06f}, vec3{1.05f, 1, .95f}, smoothstep(-.1f, 1.f, mu) * (1 - .55f * smoothstep(.15f, .75f, d.z))) : vec3{1, 1, 1}; bg = bg * shade; air = air * shade;      // after sunset the glow stays in the west, the rest is blue
-            if (heap && d.z > .010f) { Out o = C.march(d, .35f + .3f * bayer(x, y)); if (o.T < 1) { vec3 c = o.L * (1 / std::max(1e-4f, 1 - o.T)) * mix(vec3{1, 1, 1}, shade, .45f); bg = mix(mix(air, c, fade(o.dist) * smoothstep(.010f, .045f, d.z)), bg, o.T); } }
-            out[size_t(y) * W + x] = bg; } });
     }
     std::string path = to ? std::string(to) : assetPath("assets/light/sky_" + id + ".pak"); vec3 E; double ws = 0; for (int y = 0; y < H; y++) { float v = (y + .5f) / H, el = v * v * PI / 2, q = std::cos(el) * std::sin(el) * v; vec3 r; for (int x = 0; x < W; x++) r += vmin(out[size_t(y) * W + x], {400, 400, 400}); E += r * (q / W); ws += q; } E = E * float(1 / ws);
     if (want.x <= 0) { G.w = W; G.h = H; for (vec3 c : out) G.px.push_back(pack9(c, .5f)); finishSky(G); }      // a preset without tuned light takes that of its own sky

@@ -34,7 +34,8 @@ static void sillRuns(World& w, const std::vector<DirtFace>& F, size_t nq, const 
             const bool brick = mat <= M_BRICK_MIXED || mat == M_BRICK_CHAPEL || mat == M_BRICK_WING || mat == M_ECBRICK || mat == M_STACKBRICK || mat == M_BRICK_PALE, clean = !brick && on.ex[3] > 0 && on.ex[3] < 6; if (lot > (brick ? .30f : clean ? .35f : .62f)) continue;
             const vec3 a = p - f.n * q.t; const float hw = g.range(.05f, .13f); float L = .30f + 1.1f * g.f() * g.f(), ok = 0; auto wall = [&](vec3 x) { Bvh::Hit k; return bv.trace(x + f.n * .03f, f.n * -1.f, .04f, k) && std::fabs(k.t - .03f) < .004f; };
             if (!wall(a + f.T * hw) || !wall(a - f.T * hw)) continue; for (float t = .06f; t <= L; t += .06f) { if (!wall(a - f.B * t)) break; ok = t; } if (ok < .22f) continue;
-            static const Tint C[4] = {{140, 138, 112}, {122, 122, 114}, {132, 142, 112}, {150, 132, 104}}; stain(w, a, std::atan2(f.n.x, -f.n.y), hw, L, g.f() < .35f ? STAIN_DRIPS : STAIN_RUN, (brick ? .38f : clean ? .35f : .72f) * g.range(.5f, 1.1f), C[int(g.f() * 3.99f)], int(g.f() * 255), 0, ok); n++;
+            static const Tint C[5] = {{140, 138, 112}, {122, 122, 114}, {132, 142, 112}, {150, 132, 104}, {158, 162, 100}};      // the last: the yellow-green one at Hartley (tour 1400)
+            stain(w, a, std::atan2(f.n.x, -f.n.y), hw, L, g.f() < .35f ? STAIN_DRIPS : STAIN_RUN, (brick ? .38f : clean ? .35f : .72f) * g.range(.5f, 1.1f), C[int(g.f() * (brick ? 3.99f : 4.99f))], int(g.f() * 255), 0, ok); n++;
         }
     }
     fprintf(stderr, "weather: %zu runs under the ends of sills\n", n);
