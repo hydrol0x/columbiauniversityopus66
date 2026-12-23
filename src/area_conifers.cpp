@@ -6,7 +6,7 @@ using namespace shrub;
 namespace {
 struct Needles { int layer, tile, tip; float L, perM, droop, roll; C3 in, side, top; float taper = .80f; };      // spray, its picture for the ends of boughs, length, sprays to a metre of bough, sag, how far sprays turn about their axis; colours inside, outside, on top
 const Needles CEDAR{L_CONIF, 0, 1, .40f, 13, .14f, .42f, {.62f, .52f, .40f}, {.80f, .86f, .84f}, {.98f, 1.f, .90f}}, ARBOR{L_CONIF, 1, 1, .22f, 26, .0f, 1.1f, {.50f, .46f, .34f}, {.62f, .70f, .60f}, {.80f, .86f, .66f}},
-    SEA{L_CONIF, 2, 2, .155f, 26, .16f, .80f, {.56f, .50f, .46f}, {.94f, .95f, 1.f}, {1.f, 1.f, 1.f}}, HOLLYTWIG{L_EVER, 3, 3, .30f, 20, .10f, 1.0f, {.46f, .46f, .38f}, {.86f, .88f, .80f}, {1.f, 1.f, .94f}, .20f}, YEWTWIG{L_EVER, 0, 0, .21f, 22, .06f, .70f, {.50f, .48f, .44f}, {.78f, .80f, .76f}, {.98f, 1.f, .86f}}, HEMLOCK{L_CONIF, 0, 0, .21f, 27, .75f, .55f, {.50f, .46f, .40f}, {.80f, .84f, .78f}, {1.f, 1.f, .90f}};
+    SEA{L_CONIF, 2, 2, .155f, 26, .16f, .80f, {.84f, .70f, .54f}, {1.f, .94f, .82f}, {1.f, .96f, .78f}}, HOLLYTWIG{L_EVER, 3, 3, .30f, 20, .10f, 1.0f, {.46f, .46f, .38f}, {.86f, .88f, .80f}, {1.f, 1.f, .94f}, .20f}, YEWTWIG{L_EVER, 0, 0, .21f, 22, .06f, .70f, {.50f, .48f, .44f}, {.78f, .80f, .76f}, {.98f, 1.f, .86f}}, HEMLOCK{L_CONIF, 0, 0, .21f, 27, .75f, .55f, {.50f, .46f, .40f}, {.80f, .84f, .78f}, {1.f, 1.f, .90f}};
 const float SC[3] = {1.f, 1.65f, 2.7f};
 // one bough: t its points; open(p) says how much light reaches a place and how far out it lies
 template <class Open> void bough(Mesh& m, Rng& g, int lod, const std::vector<vec3>& t, float r, const Needles& K, float from, const Open& open, float size = 1) {
