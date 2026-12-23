@@ -190,12 +190,6 @@ void sideStair(World& w, bool east) {
         colQuad(w, at(x3, yb, z1 - .6f), at(x1 + .3f, yb, z1), at(x1 + .3f, yb, z1 + .9f), at(x3, yb, ze)); }
     b.tint = {}; b.frame({0, 0, 0});
 }
-void bench(World& w, vec2 c) {                                             // 4 m of stone on three waisted blocks
-    MeshBuilder& b = w.st; const float z = w.groundZ(c.x, c.y); const Tint S{196, 192, 190}; const size_t v0 = b.v.size(); b.frame({c.x, c.y, z - .02f}); b.tint = S;
-    b.sweep({{-2.02f, -.28f}, {2.02f, -.28f}, {2.02f, .28f}, {-2.02f, .28f}}, true, {{-.14f, .355f}, {-.05f, .36f}, {-.03f, .385f}, {.0f, .40f}, {.012f, .43f}, {.012f, .465f}, {-.005f, .485f}, {-.03f, .49f}}, 0, G); b.quad({-2.0f, -.26f, .49f}, {2.0f, -.26f, .49f}, {2.0f, .26f, .49f}, {-2.0f, .26f, .49f}, G);
-    for (float x : {-1.42f, 0.f, 1.42f}) { b.tint = mul(S, .86f); b.sweep({{x - .19f, -.15f}, {x + .19f, -.15f}, {x + .19f, .15f}, {x - .19f, .15f}}, true, {{.075f, 0}, {.08f, .035f}, {.065f, .06f}, {.030f, .09f}, {.0f, .14f}, {-.012f, .20f}, {.0f, .26f}, {.022f, .30f}, {.030f, .325f}, {.030f, .37f}}, 0, G); }
-    b.frame({0, 0, 0}); for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255; b.tint = {}; colBox(w, {c.x - 2.02f, c.y - .28f, z}, {c.x + 2.02f, c.y + .28f, z + .48f});
-}
 // ---- flagpoles ---------------------------------------------------------------------------
 void flagpole(World& w, vec2 c, bool east) {                              // 25 m: octagonal bench and die, bronze base, white pole; gilt eagle (west) or the King's Crown (east)
     MeshBuilder& b = w.st; const float z = w.groundZ(c.x, c.y); b.frame({c.x, c.y, z}, PI / 8); const float q = 1 / std::cos(PI / 8); auto oct = [&](std::vector<vec2> p, Tint t, float k = 1) { for (auto& a : p) a.x *= q; b.tint = mul(t, k); size_t v0 = b.v.size(); b.lathe(p, 8, {0, 0, 0}, G, 0, 2 * PI, false); for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255; };
@@ -244,7 +238,7 @@ void build(World& w) {
     plazaWall(w, {XW, YS}, {XW, YB}, 41.0f, 0, 0, {}, .12f, 0, 5, 1.6f); plazaWall(w, {XE, YB}, {XE, YS}, 41.0f, 0, 0, {}, 0, .12f, 6, 1.6f);
     for (int s = 0; s < 2; s++) { sideStair(w, s); const float x = s ? 41.1f : -41.4f; globeLamp(w, {x, -73.90f}, s ? -1.45f : 1.45f, !s); globeLamp(w, {x, -68.72f}, s ? -1.5f : 1.7f, !s); }
     for (auto& s : std::vector<std::array<float, 4>>{{48.87f, -68.3f, 49.38f, -50.55f}, {-50.03f, -60.6f, -49.6f, -57.4f}, {-50.03f, -55.2f, -49.55f, -51.0f}, {-48.2f, -50.55f, -43.0f, -50.12f}, {-37.2f, -50.55f, -32.6f, -50.12f}}) lilyturf(w, {{s[0], s[1]}, {s[2], s[1]}, {s[2], s[3]}, {s[0], s[3]}}, .22f, {132, 146, 128});      // dark ground cover along the foot of the walls
-    kentYard(w); bench(w, {-32.1f, -60.0f}); bench(w, {31.6f, -60.0f});
+    kentYard(w);      // the long stone benches: area_benches.cpp
     for (float x : {-50.40f, 49.68f}) for (float y : {-83.30f, -88.05f}) gatePier(w, {x, y}, int(y) + int(x));
     flagpole(w, {-41.5f, -46.3f}, false); flagpole(w, {41.5f, -46.4f}, true);
     // lawns: posts stand a hand's breadth inside the edge of the grass
