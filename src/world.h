@@ -77,6 +77,7 @@ void ivyMat(World& w, vec3 p, float s, uint64_t seed, float shade = 1); void pal
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
     MeshBuilder gl;                      // clear glass drawn over the lit picture: tint is what it lets through
+    MeshBuilder stains;                  // leaks and runs drawn over walls (weather.h)
     std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
@@ -120,7 +121,7 @@ void chapelCourt(World& w);                  // St Paul's, Buell, Avery, Fayerwe
 void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse); bool overDeck(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
 void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlant(World& w); bool inRiverside(float x, float y);      // area_riverside.cpp: the park's own ground, cut into the street data while it loads
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
-std::vector<uint64_t> findCorners(const World& w);           // outside edges of masonry faces (edges.cpp)
+std::vector<uint64_t> findCorners(World& w);                 // outside edges of masonry faces (edges.cpp)
 void addCaps(World& w); int findGaps(World& w);   // lids over gaps between roofs and parapets (gaps.cpp)
 void markHomes(World& w);      // facade.cpp: windows of flats and student rooms
 void buildBorders(World& w); bool softMat(int m), groundMat(int m);      // where materials meet, borders.cpp; call when all static geometry stands
