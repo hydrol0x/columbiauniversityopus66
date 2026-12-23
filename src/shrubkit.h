@@ -34,9 +34,9 @@ inline void face(Mesh& m, vec3 c, vec3 n, vec3 up, float L, int layer, int tile,
     for (uint32_t i : {0u, 1u, 3u, 0u, 3u, 2u}) m.i.push_back(o + i);
 }
 // the same bent into a low roof, so that it is never seen edge on as one flat sheet
-inline void cap(Mesh& m, vec3 c, vec3 n, vec3 up, float L, float rise, int layer, int tile, C3 mid, C3 rim, float ao, float edge, float wind) {
+inline void cap(Mesh& m, vec3 c, vec3 n, vec3 up, float L, float rise, int layer, int tile, C3 mid, C3 rim, float ao, float edge, float wind, float bend = 1.5f) {
     const uint32_t o = uint32_t(m.v.size()); const vec3 s = normalize(cross(up, n)), t = cross(n, s); const float U = (tile & 1) * .5f + .003f, V = (tile >> 1) * .5f + .003f; const int id = int(o * 37 & 255);
-    vtx(m, c + n * (rise * L), n, U + .247f, V + .247f, layer, mid, ao, wind, 1, id); for (int k = 0; k < 4; k++) { const float x = k == 1 || k == 2 ? .5f : -.5f, y = k > 1 ? .5f : -.5f; const vec3 q = s * x + t * y; vtx(m, c + q * L, n * .7f + q * 1.5f, U + .494f * (x + .5f), V + .494f * (.5f - y), layer, rim, edge, wind, 1, id); }
+    vtx(m, c + n * (rise * L), n, U + .247f, V + .247f, layer, mid, ao, wind, 1, id); for (int k = 0; k < 4; k++) { const float x = k == 1 || k == 2 ? .5f : -.5f, y = k > 1 ? .5f : -.5f; const vec3 q = s * x + t * y; vtx(m, c + q * L, n * .7f + q * bend, U + .494f * (x + .5f), V + .494f * (.5f - y), layer, rim, edge, wind, 1, id); }
     for (uint32_t k = 0; k < 4; k++) for (uint32_t i : {0u, 1 + k, 1 + (k + 1) % 4}) m.i.push_back(o + i);
 }
 // a stick with bark, drawn among leaf cards
@@ -46,16 +46,22 @@ inline void stick(Mesh& m, const std::vector<vec3>& p, float r0, float r1, C3 c,
 }
 // what the shears leave: the skin of a clipped hedge is a crowd of bosses four to eight centimetres wide, each a tuft of short shoots out of one cut twig, dark between them
 struct Skin { int layer, tuft, face; float L; C3 deep, side, top; float dark, tight = 1 /* distance between the bosses in hands */; int farLayer = -1, farTile = 0; float farL = 0; /* further off: a finer crowd in one picture */ };
-const Skin YEWSKIN{L_TUFT, 0, 1, .142f, {.50f, .50f, .52f}, {.86f, .86f, .90f}, {1.f, 1.f, .86f}, .032f, .80f, L_EVER, 1, .190f}, BOXSKIN{L_TUFT, 2, 2, .098f, {.60f, .54f, .52f}, {.98f, .88f, .82f}, {1.f, .95f, .80f}, .032f}, HOLLYSKIN{L_EVER, 3, 3, .17f, {.54f, .54f, .48f}, {.86f, .84f, .76f}, {1.f, .98f, .84f}, .035f};
+const Skin YEWSKIN{L_TUFT, 0, 1, .084f, {.50f, .50f, .52f}, {.86f, .86f, .90f}, {1.f, 1.f, .86f}, .032f, .88f, L_EVER, 1, .190f}, BOXSKIN{L_TUFT, 2, 2, .098f, {.60f, .54f, .52f}, {.98f, .88f, .82f}, {1.f, .95f, .80f}, .032f}, HOLLYSKIN{L_EVER, 3, 3, .17f, {.54f, .54f, .48f}, {.86f, .84f, .76f}, {1.f, .98f, .84f}, .035f};
 // c: the cut twig, n: outwards, open: share of the light that gets here, young: 1 new growth on top; lod 0 leaves by twos and threes, 1 and 2 fewer and larger
 inline void boss(Mesh& m, Rng& g, vec3 c, vec3 n, const Skin& K, float sc, int lod, float open, float young) {
     const vec3 a = normalize(n + vec3{0, 0, .22f * (1 - std::fabs(n.z))} + rnd3(g) * .16f), e = normalize(cross(a, std::fabs(a.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), f = cross(a, e); const float L = K.L * sc * g.range(.80f, 1.18f), ph = g.f() * 6.283f, tone = g.range(.82f, 1.14f); const int N = lod == 0 ? 4 : lod == 1 ? 2 : 1;
     auto tint = [&](float y) { C3 q = mixc(K.side, K.top, clampf(y, 0, 1)); return C3{q.r * tone, q.g * tone, q.b * tone}; };
-    const bool star = K.farLayer >= 0; const float FL = star && lod ? K.farL * sc * .80f * g.range(.85f, 1.15f) : L * 1.02f; const int fl = star && lod ? K.farLayer : K.layer, ft = star && lod ? K.farTile : K.face;
-    for (int k = 0; k < N - (star && !lod ? 1 : 0); k++) { const float p = ph + k * 6.283f / N + g.gauss() * .25f, th = g.range(.55f, 1.0f) * (lod ? .8f : star ? .75f : 1.f); const vec3 o = e * std::cos(p) + f * std::sin(p), d = normalize(a * std::cos(th) + o * std::sin(th) + vec3{0, 0, star ? .35f * a.z : 0}), s = normalize(cross(d, a)); const float up = clampf(.62f + .55f * d.z, .30f, 1.05f), ao = open * up; const C3 t = tint(young + .25f * d.z + g.gauss() * .16f);
+    if (K.farLayer >= 0) {      // yew: every shoot is a card of its own, a star seen end on with the same shoot from the side standing through it; further off a crowd of them in one picture
+        if (lod) { const float q = K.farL * sc * .62f * g.range(.85f, 1.15f), r = g.f() * 6.283f; const C3 t = tint(young + g.gauss() * .16f); cap(m, c + a * (L * g.range(.30f, .50f)), normalize(a + rnd3(g) * .24f), e * std::cos(r) + f * std::sin(r), q, .16f, K.farLayer, K.farTile, t, mixc(K.deep, t, .6f), std::max(K.dark, open * .92f), std::max(K.dark, open * .60f), .05f, .5f); if (lod == 2) return; }
+        const float r = g.f() * 6.283f; const vec3 o = e * std::cos(r) + f * std::sin(r), d = normalize(a + rnd3(g) * .40f + vec3{0, 0, .30f}), s = normalize(cross(d, o)); const C3 t = tint(young + g.gauss() * .22f), u = mixc(K.deep, t, .35f); const float l = L * (young > .5f && g.f() < .12f ? 1.35f : g.range(.82f, 1.16f));
+        spray(m, c - d * (l * .10f), d, s, normalize(a + o * .3f), l, l, K.layer, K.tuft, 1, 0, u, t, std::max(K.dark, open * .22f), std::max(K.dark, open), .05f); if (lod) return;
+        face(m, c + d * (l * .74f), d, o, l, K.layer, K.face, t, std::max(K.dark, open), .05f, .22f);
+        if (g.f() < .55f) { const vec3 v = normalize(a + rnd3(g) * .35f); face(m, c + (e * g.gauss() + f * g.gauss()) * (.35f * L) + a * (L * .22f), v, f, L * 1.05f, K.layer, K.face, K.deep, std::max(K.dark, open * .34f), .05f, .22f); }      // darker ones between and behind
+        return; }
+    for (int k = 0; k < N; k++) { const float p = ph + k * 6.283f / N + g.gauss() * .25f, th = g.range(.55f, 1.0f) * (lod ? .8f : 1.f); const vec3 o = e * std::cos(p) + f * std::sin(p), d = normalize(a * std::cos(th) + o * std::sin(th)), s = normalize(cross(d, a)); const float up = clampf(.62f + .55f * d.z, .30f, 1.05f), ao = open * up; const C3 t = tint(young + .25f * d.z + g.gauss() * .16f);
         spray(m, c - d * (L * .10f), d, s, normalize(a * .8f + o * .45f + vec3{0, 0, .15f}), L, L, K.layer, K.tuft, 1, 0, mixc(K.deep, t, .4f), t, std::max(K.dark, ao * .28f), std::max(K.dark, ao), .05f); }
-    if (K.face >= 0) for (int q = 0; q < (star && !lod ? 2 : 1); q++) { const float r = g.f() * 6.283f; const C3 t = tint(young + g.gauss() * .16f); const vec3 o = e * std::cos(r) + f * std::sin(r);
-        if (K.face != K.tuft) cap(m, c + a * (L * (q ? g.range(.10f, .30f) : g.range(.34f, .54f))) + (e * g.gauss() + f * g.gauss()) * (q ? .22f * L : 0), normalize(a + rnd3(g) * (star ? .30f : .22f)), o, FL, star ? .16f : .30f, fl, ft, t, mixc(K.deep, t, .6f), std::max(K.dark, open * (q ? .60f : .95f)), std::max(K.dark, open * (q ? .30f : .55f)), .05f);
+    if (K.face >= 0) { const float r = g.f() * 6.283f; const C3 t = tint(young + g.gauss() * .16f); const vec3 o = e * std::cos(r) + f * std::sin(r);
+        if (K.face != K.tuft) cap(m, c + a * (L * g.range(.34f, .50f)), normalize(a + rnd3(g) * .22f), o, L * 1.02f, .30f, K.layer, K.face, t, mixc(K.deep, t, .6f), std::max(K.dark, open * .95f), std::max(K.dark, open * .55f), .05f);
         else { const vec3 d = normalize(o + a * .55f); spray(m, c + a * (L * .45f) - d * (L * .5f), d, normalize(cross(d, a)), a, L, L, K.layer, K.tuft, 1, 0, t, t, std::max(K.dark, open * .75f), std::max(K.dark, open), .05f); } }
 }
 // a prototype with three levels of detail; wood is drawn as wood, all else as leaf cards

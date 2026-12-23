@@ -213,16 +213,11 @@ def star(t, p, d, L, reach, young, step=.00095, wide=.0027, flat=0.):
         k += 1; o = around(e, k * 2.39996 + r.normal(0, .22)); f = .10 + 1.7 * u ** 3.; l = reach * r.uniform(.86, 1.10) * (1 - .42 * max(0, u - .80) / .20); g = np.clip(young * u ** 2 + r.normal(0, .08), 0, 1)
         t.leaf(q, unit(o + e * f + r.normal(0, .07, 3)), unit(e * (1 - flat) + Z * flat * 1.4 + r.normal(0, .16, 3)), l, wide * r.uniform(.9, 1.1), NEEDLE, mix(mix((.120, .205, .090), (.205, .315, .125), r.random()), (.43, .53, .19), g) * own, (.27, .37, .18), -.12, r.normal(.16, .14), vein=-.22, rough=.33, blot=.07, nu=6, wide=(-1, -.45, 0, .45, 1))
 def yewtuft():
-    """what stands up out of the top and the rim of a clipped yew: a few whole shoots seen from the side"""
-    t = Twig(.140, 41); r = t.r; w = t.way(V(0, -.006, -.03), V(0, 1, .1), .05, 5, .05); t.stem(w, .0024, .0016, (.33, .25, .16))
-    for a, y, z, L in ((-1.05, .040, -.030, .040), (1.02, .044, -.028, .040), (-.62, .072, -.020, .055), (.66, .076, -.018, .055), (.05, .086, -.024, .060), (-.88, .058, .000, .036), (.86, .055, .004, .036), (-.26, .084, .004, .050), (.34, .080, .010, .050), (.02, .058, .020, .040)):
-        d = unit(V(math.sin(a) * .9 + r.normal(0, .06), math.cos(a) + .25, r.normal(.10, .15) + z * 6)); star(t, V(.040 * math.sin(a) + r.normal(0, .003), y + .010, z) + d * .012, d, L, r.uniform(.021, .026), r.uniform(.15, .9), .00085, .0027, .75)
-    return t
+    """one shoot from the side with a short one beside it: it stands through the middle of the star below, so that a shoot has depth"""
+    t = Twig(.088, 41); star(t, V(.002, .074, 0), V(.03, 1, .05), .074, .025, .75, .00085, .0026, .75); star(t, V(-.022, .050, -.012), V(-.62, 1, 0), .042, .019, .35, .00095, .0025, .75); star(t, V(.024, .040, -.014), V(.70, 1, 0), .034, .018, .2, .00095, .0025, .75); return t
 def yewface():
-    """the clipped side of the same seen from outside: a dozen stars at several depths, the dark between them"""
-    t = Twig(.150, 43); r = t.r; c = V(0, .075, 0)
-    for k in range(15): q = math.sqrt((k + .35) / 15); a = k * 2.39996 + r.normal(0, .16); o = V(math.cos(a), math.sin(a), 0); star(t, c + o * (q * .055) + V(0, 0, r.uniform(-.034, .004)), unit(o * (.15 + .75 * q) + V(0, .12, 1) + r.normal(0, .14, 3)), r.uniform(.026, .040), r.uniform(.020, .026), r.uniform(.05, .85))
-    return t
+    """the same from outside, end on: one star of flat needles seven centimetres wide, a younger one half behind it"""
+    t = Twig(.084, 43); star(t, V(.001, .043, .010), V(.16, .28, 1), .050, .032, .7, .00125, .0026); star(t, V(-.019, .024, -.014), V(-.55, -.40, 1), .034, .023, .2, .0013, .0025); star(t, V(.021, .060, -.018), V(.6, .35, 1), .034, .022, .1, .0013, .0025); return t
 def boxtuft():
     t = Twig(.095, 45); r = t.r
     def leaf(p, d, k, u):
