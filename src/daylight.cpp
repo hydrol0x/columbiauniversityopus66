@@ -95,6 +95,7 @@ void Daylight::set(Renderer& R, const Moment& to, bool snap) {
     clouds(R, fSm, SMW, SMH + 1, -1, 1, 0, true); std::vector<float> px(SMW * (SMH + 1) * 4); glBindFramebuffer(GL_FRAMEBUFFER, fSm); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, px.data()); readback(R, px.data(), 1); look(R);
     if (snap) { R.bounce.step(R, 1000); R.bounce.step(R, 1000); for (int k = 0; k < 4; k++) clouds(R, fHi, wHi, wHi / 4, -1, 1.f / (k + 1), float(k), false); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tHi); glGenerateMipmap(GL_TEXTURE_2D); fine = true; dirty = false; phase = 1 << 20; R.sky.w = wHi; }
 }
+void Daylight::picture(Renderer& R, SkyMap& s) { s = R.sky; s.w = wHi; s.h = wHi / 4; s.px.resize(size_t(s.w) * s.h); std::vector<float> t(s.px.size() * 4); glBindFramebuffer(GL_FRAMEBUFFER, fHi); glReadPixels(0, 0, s.w, s.h, GL_RGBA, GL_FLOAT, t.data()); for (size_t i = 0; i < s.px.size(); i++) s.px[i] = rgb9e5({t[i * 4], t[i * 4 + 1], t[i * 4 + 2]}); }
 static bool fetchBack(GLuint b, std::vector<float>& px) {
     glBindBuffer(GL_PIXEL_PACK_BUFFER, b); const size_t n = px.size() * 4;
 #ifdef __EMSCRIPTEN__

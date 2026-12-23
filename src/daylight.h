@@ -9,7 +9,7 @@ bool parseMoment(const char* s, Moment& m);                           // at:0925
 vec3 moonAt(const Moment& m, float& phase);                           // direction as sunAt; phase: 0 new, 1 full
 struct Daylight {
     Moment m; bool on = false; struct Air { float v[34] = {0}; } wx, wxTo;      // the state of the air now and where it is going
-    void set(Renderer& R, const Moment& to, bool snap); void step(Renderer& R, float dt); GLuint tex() const { return fine ? tHi : tLo; }
+    void set(Renderer& R, const Moment& to, bool snap); void step(Renderer& R, float dt); void picture(Renderer& R, struct SkyMap& s) /* the whole sky read back, for the tracer in bake.cpp */; GLuint tex() const { return fine ? tHi : tLo; }
     float visible = 1, rooms = 1;                                                // share of the sunlight that finds its way through the clouds
     float dim() const { return std::log2(gain); } vec3 disc{0, 0, 0}, bounce{1, 1, 1};
 private:
