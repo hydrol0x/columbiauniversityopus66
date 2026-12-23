@@ -86,11 +86,25 @@ static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS &
 // Stills: each line is "name preset x y z yaw pitch fov [roll]", with z under 10 meaning height above the ground. "-" reads lines from standard input
 // and answers "done name" after each one. With LOSSLESS set, a .png goes beside each picture. With MEASURE set, a .msr file with material, normal and depth per pixel goes beside each picture.
 static float dayOf(const std::string& s) { static const int m[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}; int v = atoi(s.c_str()); return v < 101 || v > 1231 ? -1.f : float(m[std::min(12, v / 100) - 1] + v % 100); }
+// In a list of --shots:  act name preset x y yaw keys from step pictures side distance height fov      the player walks by the real rules and is photographed from beside (side: degrees from ahead, anticlockwise; distance 0: through its own eyes).
+// keys: W@0-9,SHIFT@1-3,SPACE@2-2.1,TURN90@1-2 ... with seconds; prints how far the soles slide while they are down
+static bool act(App& a, const std::string& l, const std::string& dir, int W, int H) {
+    char nm[64], pr[40], keys[200]; float x, y, yaw, from, step, side, dist, high, fov; int n; if (sscanf(l.c_str(), "act %63s %39s %f %f %f %199s %f %f %d %f %f %f %f", nm, pr, &x, &y, &yaw, keys, &from, &step, &n, &side, &dist, &high, &fov) < 13) return false; { Moment mo; if (!strncmp(pr, "at:", 3)) { if (!parseMoment(pr, mo)) return false; a.r.setMoment(mo, true); } else for (int i = 0; i < kPresetCount; i++) if (!strcmp(kPresets[i].id, pr)) { a.r.dayForced = gDay; a.r.setPreset(i); } }
+    struct Key { int k; float a, b, v; }; std::vector<Key> ks; for (std::stringstream ss(keys); ss.good();) { std::string t; std::getline(ss, t, ','); char k[24]; float u = 0, v = 1e9f; if (sscanf(t.c_str(), "%23[A-Z0-9.-]@%f-%f", k, &u, &v) < 1) continue; std::string s = k; ks.push_back({s == "SHIFT" ? GLFW_KEY_LEFT_SHIFT : s == "CTRL" ? GLFW_KEY_LEFT_CONTROL : s == "SPACE" ? GLFW_KEY_SPACE : s.rfind("TURN", 0) == 0 ? -1 : s.rfind("LOOK", 0) == 0 ? -2 : int(s[0]), u, v, s.size() > 4 ? float(atof(s.c_str() + 4)) : 0}); }
+    gHeadless = true; teleport(a, x, y, yaw); a.body = {}; a.r.forget(); a.r.accum = -1; a.r.still = false; float t = 0, sum = 0, worst = 0, run[4] = {0}; int stances = 0, shot = 0; bool on[4] = {false}; const float dt = 1 / 60.f; std::string way;
+    for (int f = 0; shot < n; f++) { for (auto& k : ks) { const bool in = t >= k.a && t < k.b; if (k.k > 0) gFake[k.k] = in; else if (in && k.k == -1) a.cam.yaw += k.v * PI / 180 * dt; else if (in) a.cam.pitch += k.v * PI / 180 * dt; }
+        update(a, dt); Walker w = a.me.s; if (dist > 0) { w.first = false; w.camera = dist; } a.body.day = a.r.dayShown; a.body.step(w, dt);
+        for (int k = 0; k < 4; k++) { const vec3 p = a.body.sole(k / 2, k & 1), q = a.body.sole(k / 2, k & 1, true); const float g = floorUnder({p.x, p.y, p.z}, .25f, .3f), g2 = floorUnder({q.x, q.y, q.z}, .25f, .3f); const bool down = p.z - g < .012f && q.z - g2 < .012f; if (down && on[k]) run[k] += length(vec2{p.x - q.x, p.y - q.y}); else if (!down && on[k] && run[k] >= 0) { sum += run[k]; worst = std::max(worst, run[k]); stances++; } if (!down) run[k] = 0; on[k] = down; }
+        const bool take = t + 1e-4f >= from + shot * step;
+        if (t > from + shot * step - .14f) { Camera c = a.cam; if (dist > 0) { const float q = a.me.s.heading + side * PI / 180; const vec3 to{std::cos(q), std::sin(q), 0}; c.p = a.me.s.feet + to * dist + vec3{0, 0, high}; c.yaw = q + PI; c.pitch = std::atan2(.92f - high, dist); c.fov = fov; } a.r.people = {a.body.d}; a.r.frame(c, dt, 0); if (take) { std::vector<uint8_t> px; a.r.capture(px); char o[24]; snprintf(o, sizeof o, "_%02d.jpg", shot); stbi_write_jpg((dir + "/" + nm + o).c_str(), W, H, 3, px.data(), 93); } }
+        if (take) { char o[90]; snprintf(o, sizeof o, " %.2f:v%.1f p%.2f%s", t, a.me.s.speed, a.me.s.phase, a.me.s.onGround() ? "" : " air"); way += o; shot++; } t += dt; if (t > 60) break; }
+    std::fill(gFake, gFake + 512, 0); gHeadless = false; a.r.people.clear(); fprintf(stderr, "act %s: soles slide %.1f cm a stance on average, %.1f at most (%d);%s\n", nm, stances ? sum / stances * 100 : 0, worst * 100, stances, way.c_str()); return true;
+}
 static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) { { std::error_code ec; std::filesystem::create_directories(dir, ec); }
     std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l;
     while (std::getline(in, l)) {
         if (l == "reload") { a.r.reload(); continue; }
-        if (personLine(l, a.r.people, a.w)) continue;
+        if (personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("tune ", 0) == 0) { float* q = a.r.tune; sscanf(l.c_str() + 5, "%f %f %f %f %f %f %f %f", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6, q + 7); continue; }
         if (l.rfind("scale ", 0) == 0) { a.r.resize(W, H, float(atof(l.c_str() + 6))); continue; } if (l.rfind("move", 0) == 0) { if (l.size() > 5) setenv("MOVE", l.c_str() + 5, 1); else unsetenv("MOVE"); continue; }
         char nm[64], pr[40]; float x, y, z, yaw, pit, fov, roll = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %39s %f %f %f %f %f %f %f", nm, pr, &x, &y, &z, &yaw, &pit, &fov, &roll) < 8) continue;
@@ -157,7 +171,7 @@ int main(int argc, char** argv) {
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1);
     a.r.texSize = tex; a.r.scale = a.r.ask = scale; buildAll(a.w, city); rss("world built"); if (const char* e = getenv("TRUTHAT")) { vec2 at{0, 0}; sscanf(e, "%f,%f", &at.x, &at.y); truthInit(a.w, at); }      // before the renderer sorts the props into cells of its own
-    if (shotList.empty() && !speed) { a.me.build(a.w); rss("collision"); }      // needs the meshes, which init() gives away
+    if ((shotList.empty() && !speed) || readText(shotList).find("act ") != std::string::npos) { a.me.build(a.w); rss("collision"); }      // needs the meshes, which init() gives away
     a.r.init(a.w);
     if (!shotList.empty()) { dropPlans(a.w); rss("ready"); a.r.resize(W, H, scale > 0 ? scale : 1); return shots(a, shotList, shotDir, W, H, frames); }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }

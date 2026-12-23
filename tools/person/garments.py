@@ -1,6 +1,6 @@
 """Sews the clothes: each begins as a loose shell round the spread body, is cut at neck, hem and cuffs, and hangs by itself (Blender's cloth) while the arms come down. The folds are those of the cloth.
 usage: blender -b -P garments.py -- base.npz OUTDIR name...      names: tee jeans hoodie puffer; needs base.npz of base.py"""
-import bpy, bmesh, sys, os, numpy as np
+import bpy, bmesh, sys, os, time, numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pose; from skeleton import *
@@ -71,11 +71,14 @@ def hang(o, spec, layers=()):
             for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
     m = c.modifiers.new('c', 'COLLISION'); c.collision.thickness_outer = spec.get('gap', .004); c.collision.thickness_inner = .02; c.collision.cloth_friction = spec.get('friction', 15)
     if 'pin' in spec: g = o.vertex_groups.new(name='pin'); p = pts(o.data); [g.add([int(i)], float(x), 'REPLACE') for i, x in enumerate(spec['pin'](p)) if x > 0]
-    m = o.modifiers.new('cloth', 'CLOTH'); s = m.settings; q = m.collision_settings; s.quality = 7; s.mass = spec.get('mass', .15); s.tension_stiffness = s.compression_stiffness = spec.get('stiff', 15); s.compression_stiffness = spec.get('press', s.tension_stiffness); s.shear_stiffness = spec.get('shear', 5); s.bending_stiffness = spec.get('bend', .3); s.air_damping = 1.5; s.tension_damping = s.compression_damping = 8; s.shear_damping = 5; s.bending_damping = .6
-    s.shrink_min = spec.get('shrink', 0); q.collision_quality = 4; q.distance_min = spec.get('gap', .004); q.use_self_collision = True; q.self_distance_min = .003; q.friction = 12
+    m = o.modifiers.new('cloth', 'CLOTH'); s = m.settings; q = m.collision_settings; s.quality = 5; s.mass = spec.get('mass', .15); s.tension_stiffness = s.compression_stiffness = spec.get('stiff', 15); s.compression_stiffness = spec.get('press', s.tension_stiffness); s.shear_stiffness = spec.get('shear', 5); s.bending_stiffness = spec.get('bend', .3); s.air_damping = 1.5; s.tension_damping = s.compression_damping = 8; s.shear_damping = 5; s.bending_damping = .6
+    s.shrink_min = spec.get('shrink', 0); q.collision_quality = 2; q.distance_min = spec.get('gap', .004); q.use_self_collision = True; q.self_distance_min = .003; q.friction = 12
     if 'pin' in spec: s.vertex_group_mass = 'pin'; s.pin_stiffness = 1
     end = T + spec.get('settle', 60); m.point_cache.frame_end = end; sc.frame_end = end
-    for f in range(1, end + 1): sc.frame_set(f)
+    t0 = time.time()
+    for f in range(1, end + 1):
+        sc.frame_set(f)
+        if f % 10 == 0: print(o.name, f, '%.0f s' % (time.time() - t0), flush=True)
     v = pts(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data); print(o.name, 'hung', len(v), 'moved up to %.3f' % np.abs(v - go(pts(o.data), o_w[o.name], 1)).max()); bpy.data.objects.remove(c); return v
 o_w = {}
 J = {b: H0[ID[b]] for b in BONES}; sh = J['upperarm_l']; el = J['lowerarm_l']; ha = J['hand_l']; print({k: np.round(J[k], 3).tolist() for k in ('neck_01', 'head', 'upperarm_l', 'lowerarm_l', 'hand_l', 'thigh_l', 'calf_l', 'foot_l')})
@@ -89,7 +92,7 @@ def build(name):
             a, b, c = sh * s, el * s, ha * s; r = dict(tee=(.062, .058, .054, .05), hoodie=(.060, .055, .046, .034), puffer=(.064, .060, .052, .040))[name]; parts.append(rings([a + (b - a) * .12, (a + b) / 2, b, b + (c - b) * .98], r))
         o = shell(parts, vox, ease, soft, name); hem = dict(tee=.855, hoodie=.865, puffer=.835)[name]; cut(o, (0, 0, hem), (.03, 0, -1))
         cut(o, nk + np.array([0, 0, dict(tee=-.012, hoodie=.02, puffer=.055)[name]]), (.42 if name == 'tee' else .25, 0, 1), lambda c: np.abs(c[:, 1]) < .13)
-        for s in (1, M1): a, b, c = sh * s, el * s, ha * s; p, n = (a + (b - a) * .72, b - a) if name == 'tee' else (b + (c - b) * .97, c - b); cut(o, p, n, lambda q: (q[:, 1] * s[1] if s is not 1 else q[:, 1]) > .2)
+        for s in (1, M1): a, b, c = sh * s, el * s, ha * s; p, n = (a + (b - a) * .72, b - a) if name == 'tee' else (b + (c - b) * .97, c - b); cut(o, p, n, lambda q: (q[:, 1] * -1 if s is M1 else q[:, 1]) > .2)
     else:
         L = B0[torso & (z < 1.03) & (z > .80)]; parts = [(B0, F)]; hip = hull(L); parts.append(hip)
         for s in (1, M1): a, b, c = J['thigh_l'] * s, J['calf_l'] * s, J['foot_l'] * s; parts.append(rings([a + (b - a) * .35, a + (b - a) * .7, b, b + (c - b) * .45, c + [0, 0, .045], c + [.01, 0, -.09]], [.078, .074, .068, .068, .070, .073]))

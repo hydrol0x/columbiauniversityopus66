@@ -1,0 +1,68 @@
+"""Takes the draped clothes to what the engine draws: seams and uv, three ranges, folds as a normal map, openness, and the cloth itself painted by its measures in metres.
+usage: blender -b -P tailor.py -- base.npz CLOTHDIR OUTDIR name...      writes OUTDIR/name.npz (ranges), name_c.png (alpha: openness), name_n.png"""
+import bpy, bmesh, sys, os, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pose, raster, pack; from skeleton import *
+A = sys.argv[sys.argv.index('--') + 1:]; d = pose.bound(A[0]); CL, OUT = A[1], A[2]; J = {b: d['joints'][ID[b]] for b in BONES}; H0 = d['H0'] + d['off']; R = {b: H0[ID[b]] for b in BONES}
+G = list(d['groups']); BF = [[int(q[0]) for q in e if q[0] >= 0] for e, g in zip(d['f'], d['g']) if G[g] == 'body']
+RANGES = dict(tee=(5200, 1500, 420), jeans=(5600, 1500, 420), hoodie=(7000, 1900, 480), puffer=(6500, 1900, 480)); UNDER = dict(tee=['jeans'], hoodie=['jeans'], puffer=['jeans'], jeans=[])
+from sew import *
+line = lambda x, at, w: np.exp(-((x - at) / w) ** 2)
+trees = {'body': BVHTree.FromPolygons(d['vp'].tolist(), BF)}
+def load(n): c = np.load('%s/%s.npz' % (CL, n)); return c['v'], c['rest'], c['w'], [[int(x) for x in q if x >= 0] for q in c['f']]
+def paint(name, g, h):
+    """colour (nearly white, or denim), roughness and a small relief in metres. g: pictures of the measures"""
+    z, y, x = g['rest'][..., 2], g['rest'][..., 1], g['rest'][..., 0]; c = np.ones((N, N, 3)); rough = np.full((N, N), .86); H = np.zeros((N, N)); n1, n2, n3 = noise(N, 6, 1), noise(N, 40, 2), noise(N, 300, 3); px = g['px']; warp, weft = g['uv'][..., 0] * N, g['uv'][..., 1] * N
+    if name == 'jeans':
+        thigh = np.exp(-((z - .68) / .13) ** 2) * np.clip(x * 14 + .1, 0, 1) + .8 * np.exp(-((z - .50) / .06) ** 2) * np.clip(x * 14, 0, 1) + .5 * np.exp(-((z - .80) / .08) ** 2) * np.clip(-x * 10 - .3, 0, 1); fade = np.clip(.30 + .55 * thigh + .05 * n1 + .05 * n2 + .55 * np.clip(g['bump'], -.5, .9), 0, 1)[..., None]; dark, pale = np.array([.030, .042, .075]), np.array([.150, .195, .275]); c = dark * (1 - fade) + pale * fade; c *= (1 + .13 * n3[..., None] + .05 * np.random.default_rng(5).normal(size=(N, N, 1))); s = np.zeros((N, N)); seam = g['seam']
+        edge = line(seam, 0, .0016); H -= .0009 * edge; H += .0007 * np.clip(1 - seam / .009, 0, 1); s = np.maximum(s, line(seam, .0075, .0009) * (np.sin(g['along'] * 2 * np.pi / .0032) > -.3)); hem = g['ring_low']; s = np.maximum(s, line(hem, .018, .0009)); H -= .0010 * line(hem, .0195, .0012); band = g['ring_top']; s = np.maximum(s, np.maximum(line(band, .038, .0009), line(band, .003, .0009))); H += .0012 * (band < .040); H -= .0012 * line(band, .0405, .0012); c = c * (1 - .35 * edge[..., None])
+        for sg in (1, -1):      # pockets behind, the slanted ones in front, the fly
+            u, v = (y * sg - .083) / .072, (z - .905) / .078; q = np.maximum(np.maximum(np.abs(u), v), -v - .22 * (1 - np.abs(u))) ; back = g['nx'] < -.15; s = np.maximum(s, back * line(q, .95, .016)); H += .0011 * back * (q < 1); H -= .0011 * back * line(q, 1.02, .02); r = np.hypot((y * sg - .150) * 1.0, z - 1.0) ; f = (g['nx'] > .05) & (z < .985); s = np.maximum(s, f * line(r, .088, .0010) * (y * sg > .045)); H -= .0013 * f * line(r, .082, .0014)
+        f = (g['nx'] > .3); s = np.maximum(s, f * line(y, .036 - .036 * np.clip((.885 - z) / .035, 0, 1) ** 2, .0010) * (z > .85) * (z < .985)); H -= .0011 * f * line(y, 0, .0013) * (z > .84) * (z < .985); c = c * (1 - s[..., None] * .8) + np.array([.42, .27, .11]) * s[..., None] * .8; H += .0005 * s; H += .00007 * np.sin((warp + weft) * np.pi / 1.5); rough = .83 - .05 * fade[..., 0]
+        bt = np.hypot(y, z - .995); b = (bt < .0085) & (g['nx'] > .3); c[b] = (.30, .25, .19); rough[b] = .42; H += .0025 * np.sqrt(np.clip(1 - (bt / .0085) ** 2, 0, 1)) * (g['nx'] > .3)
+    else:
+        c = np.full((N, N, 3), .80) * (1 + .018 * n2[..., None] + .02 * n3[..., None]); rough[:] = dict(tee=.88, hoodie=.93, puffer=.52)[name]; hem, top, cuff, seam = g['ring_low'], g['ring_top'], g['ring_arm'], g['seam']
+        if name == 'tee':
+            H += .0010 * (top < .021); H -= .0009 * line(top, .0215, .0010); H += .00035 * (top < .020) * np.sin(g['along'] * 2 * np.pi / .0030); 
+            for r in (hem, cuff): H -= .0005 * line(r, .0205, .0008); H -= .0004 * line(r, .0235, .0007); H += .0004 * (r < .022)
+            H -= .0006 * line(seam, 0, .0014)
+        if name == 'hoodie':
+            for r, w in ((hem, .058), (cuff, .062)): H += .0013 * (r < w) * np.sin(g['along'] * 2 * np.pi / .0062); H -= .0020 * line(r, w, .0022)
+            H -= .0011 * line(seam, 0, .0020); a, b = np.abs(y), z - .895; pk = np.maximum((a - np.where(b < .10, .155, .155 - (b - .10) * .75)) / .010, np.maximum(b - .175, -b) / .010); f = g['nx'] > .1; H += .0016 * f * np.clip(-pk, 0, 1); H -= .0011 * f * line(pk, -.9, .22); c *= (1 - .06 * np.clip(n1, 0, 2))[..., None]
+        if name == 'puffer': H -= .0006 * line(seam, 0, .0020)
+        c *= (1 - .10 * line(seam, 0, .0012))[..., None]
+    return np.clip(c, 0, 1), rough, H
+for name in A[3:]:
+    v, rest, w, f = load(name); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
+    side = nf[:, 0] > 0
+    if name == 'jeans': side = majority((cf[:, 0] > R['thigh_l'][0] - .005 - .05 * np.clip((.9 - cf[:, 2]), 0, .2)).astype(int), adj, 30) + 2 * (cf[:, 1] > 0)
+    else:
+        ax = lambda s: (R['hand' + s] - R['upperarm' + s]) / np.linalg.norm(R['hand' + s] - R['upperarm' + s]); arm = np.zeros(len(cf), int)
+        for s, k in (('_l', 1), ('_r', 2)): p = cf - R['upperarm' + s]; arm[(p @ ax(s) > .015) & (p @ (np.array([0, 1, 0]) * (1 if k == 1 else -1)) > .015)] = k
+        mid = R['upperarm_l'][0] - .01; side = majority((cf[:, 0] > mid).astype(int), adj, 30); low = np.zeros(len(cf), bool)
+        for s, k in (('_l', 1), ('_r', 2)): p = cf - R['upperarm' + s]; a = ax(s); q = arm == k; side[q] = 0; dn = np.cross(a, [1, 0, 0]); dn *= np.sign(-dn[2]); 
+        side = side + 2 * arm; # a sleeve is one piece, open underneath
+    uvl = unwrap(o, side); lp = tris(m); vi = np.zeros(len(m.loops), int); m.loops.foreach_get('vertex_index', vi); uv = np.stack([uvl[:, 0], 1 - uvl[:, 1]], 1)
+    b = bmesh.new(); b.from_mesh(m); sv = sorted({x.index for e in b.edges if e.seam for x in e.verts}); b.free(); rings = loops_of(m); cen = [rest[r].mean(0) for r in rings]; g = {}
+    if name == 'jeans': k = int(np.argmax([c[2] for c in cen])); top = rings[k]; low = sum([r for i, r in enumerate(rings) if i != k], []); arms = []
+    else: arms = sum([r for r, c in zip(rings, cen) if abs(c[1]) > .25], []); mids = [(c[2], r) for r, c in zip(rings, cen) if abs(c[1]) <= .25]; top = max(mids)[1]; low = min(mids)[1]
+    D = {n: away(m, rest, r) if len(r) else np.full(len(rest), 9.) for n, r in (('ring_top', top), ('ring_low', low), ('ring_arm', arms), ('seam', sv))}
+    if name == 'puffer':      # down in tubes, sewn through every 8 cm: round the body, and round the sleeves
+        q = rest[:, 2].copy()
+        for s_ in ('_l', '_r'): a_ = R['upperarm' + s_]; dx_ = R['hand' + s_] - a_; dx_ /= np.linalg.norm(dx_); t_ = (rest - a_) @ dx_; on = np.clip((np.abs(rest[:, 1]) - abs(a_[1]) - .0) / .02, 0, 1) * (np.sign(rest[:, 1]) == np.sign(a_[1])); q = q * (1 - on) + (t_ + R['upperarm_l'][2] % .08) * on
+        q += .004 * np.sin(rest[:, 1] * 31) * np.sin(rest[:, 2] * 17 + 1); tube = np.abs(np.sin(np.pi * q / .08)) ** .55; ends = np.clip(np.minimum(np.minimum(D['ring_low'], D['ring_top']), D['ring_arm']) / .05, .25, 1); n0 = pack.normals(v, vi[lp]); lump = np.sin(rest[:, 1] * 95 + 3 * np.sin(rest[:, 2] * 41)) * np.sin(rest[:, 2] * 78 + 2 * np.sin(rest[:, 1] * 37)); v = v + n0 * ((tube * (.017 + .0022 * lump) - .004) * ends)[:, None]; D['quilt'] = np.minimum(q % .08, .08 - q % .08)
+    # the draped shape is the fine one
+    tri_v = vi[lp]; hn = pack.normals(v, tri_v); own = BVHTree.FromPolygons(v.tolist(), f); others = [trees['body']]
+    for u in UNDER[name]:
+        if os.path.exists('%s/%s.npz' % (CL, u)): vv, _, _, ff = load(u); others.append(BVHTree.FromPolygons(vv.tolist(), ff))
+    ao = open_(v, hn, [own] + others); e = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); sm = v.copy(); cnt = np.bincount(e.ravel(), minlength=len(v))[:, None]
+    for _ in range(12): s_ = np.zeros_like(sm); np.add.at(s_, e[:, 0], sm[e[:, 1]]); np.add.at(s_, e[:, 1], sm[e[:, 0]]); sm = sm * .5 + .5 * s_ / cnt
+    bump = np.clip(((v - sm) * hn).sum(1) / .004, -1, 1); at = np.concatenate([hn, ao[:, None], rest, D['ring_top'][:, None], D['ring_low'][:, None], D['ring_arm'][:, None], D['seam'][:, None], bump[:, None], pack.normals(rest, tri_v)[:, :1]], 1)[vi]; img, hit = raster.draw(uv, lp, np.concatenate([at, uv], 1), N); hnm = img[..., :3] / np.maximum(np.linalg.norm(img[..., :3], axis=-1, keepdims=True), 1e-9)
+    g = dict(ao=img[..., 3], rest=img[..., 4:7], ring_top=img[..., 7], ring_low=img[..., 8], ring_arm=img[..., 9], seam=img[..., 10], bump=img[..., 11], nx=img[..., 12], uv=img[..., 13:15]); E = np.linalg.norm(rest[tri_v[:, 1]] - rest[tri_v[:, 0]], axis=1).sum() / np.linalg.norm(uv[lp[:, 1]] - uv[lp[:, 0]], axis=1).sum() / N; g['px'] = E; print(name, '%.2f mm a texel, %.0f %% of the square used' % (E * 1000, hit.mean() * 100), len(rings), 'openings')
+    p_ = g['rest']; g['along'] = np.where(np.abs(g['nx']) > .75, p_[..., 1], np.where(p_[..., 2] < 9, np.arctan2(p_[..., 1], p_[..., 0] + 1e-6) * .16, 0)); c, rough, H = paint(name, g, hit)
+    # ranges
+    lods = ranges(o, v, hn, w, RANGES[name])
+    L = lods[0]; nm, ok = raster.bake(L['v'], L['n'], L['uv'], L['tri'], hnm, hit, N); gy, gx = np.gradient(H, E); nm[..., 0] -= gx * nm[..., 2]; nm[..., 1] += gy * nm[..., 2]; nm /= np.linalg.norm(nm, axis=-1, keepdims=True); A8 = np.clip(raster.spread(np.dstack([np.power(np.clip(c, 0, 1), 1 / 2.2), np.clip(.18 + .92 * g['ao'], 0, 1)]), hit), 0, 1); B8 = np.clip(raster.spread(np.dstack([nm[..., 0] * .5 + .5, nm[..., 1] * .5 + .5, rough]), ok), 0, 1)
+    save('%s/%s_c.png' % (OUT, name), A8); save('%s/%s_n.png' % (OUT, name), B8); np.savez_compressed('%s/%s.npz' % (OUT, name), n=len(lods), **{k + str(i): x[k] for i, x in enumerate(lods) for k in x}); print(name, [len(x['tri']) for x in lods], 'triangles'); bpy.data.objects.remove(o)
