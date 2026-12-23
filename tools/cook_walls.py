@@ -54,7 +54,7 @@ def save(i, name, c, h, r, mm, depth, nk=1., soft=.6, qc=90, qn=90, qh=86, mean=
     p = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(r, .02, 1)], -1); cv2.imwrite(f"{OUT}/{i:02d}_{name}_n.jpg", (np.clip(p, 0, 1)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qn, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, 0x111111])
     cv2.imwrite(f"{OUT}/{i:02d}_{name}_h.jpg", (u * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, qh]); return name
 # linear mean of every layer as calibrated against the footage (kMat in src/world.cpp multiplies these)
-MEAN = {0: (.1105, .0443, .0360), 1: (.2152, .0720, .0504), 2: (.4201, .2853, .1596), 3: (.1718, .0653, .0450), 4: (.4057, .3401, .2495), 5: (.3304, .3013, .2719), 6: (.4074, .2654, .1985), 21: (.1114, .0962, .0820), 22: (.3360, .2964, .2267), 23: (.2688, .2588, .2389), 25: (.4915, .4342, .3375), 28: (.1063, .0521, .0465)}
+MEAN = {0: (.1160, .0490, .0385), 1: (.2152, .0610, .0435), 2: (.4201, .2853, .1596), 3: (.1718, .0653, .0450), 4: (.4057, .3401, .2495), 5: (.3304, .3013, .2719), 6: (.4074, .2654, .1985), 21: (.1114, .0962, .0820), 22: (.3360, .2964, .2267), 23: (.2688, .2588, .2389), 25: (.4915, .4342, .3375), 28: (.1280, .0575, .0505)}
 
 # ---- cutting bricks out of scans --------------------------------------------------------------------------------------
 def segment(n, S=1024):
@@ -294,7 +294,7 @@ HARD = ["th_red_brick_003", "acg_bricks_059", "acg_bricks_051", "th_red_brick_00
 # Sizes: courses and pairs were counted on glass plates of 1900 to 1906 (Fayerweather: 64.1 mm a course, 296 mm a pair) and on the walk-through (Avery 61 and 293 mm); joints on 4K footage of 2021: Fayerweather a tenth of a course, five times as light as the brick; the chapel, 4.64 courses a pair, a seventh and far lighter
 J = [(lay, (0, "brick_hall", HARD, (6, 28, 1), (189.7, 56.4), 7, (.10, .08, .30), (.268, .133, .098), 4.9, 7, 7, .45, .06, BURNT, .30, .68, .13, 0., .9, HUE)),
      (lay, (28, "brick_chapel", HARD, (6, 28, 1), (194.5, 55.6), (10, 9.5), (.10, .08, .30), (.213, .128, .103), 5.6, 8, 57, .5, .10, [(.57, .42, (1.02, .97, .97), 0.), (.40, .29, (.95, 1.0, 1.07), 0.), (.03, .05, (1.18, 1.0, .93), 0.), (0., .24, (.50, .90, .80), -.08)], .25, .72, .15, 0., .9, HUE)),
-     (lay, (1, "brick_red", ["acg_bricks_051", "th_red_brick_003", "acg_bricks_028", "acg_bricks_051"], (8, 24, 2), (193.7, 58.2), 9.5, (.12, .11, .50), (.54, .265, .18), 2.6, 6, 17, .6, .08, None, .12, .78)),
+     (lay, (1, "brick_red", ["acg_bricks_051", "th_red_brick_003", "acg_bricks_028", "acg_bricks_051"], (8, 24, 2), (193.7, 58.2), 9.5, (.12, .11, .50), (.57, .190, .124), 2.6, 6, 17, .6, .08, None, .12, .78)),
      (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.10, .06, .40), (.31, .285, .24), 2.8, 6, 27, .55, .12, [(.46, .46, (1.05, 1.0, .96), 0.), (.34, .30, (.95, .97, .98), 0.), (.14, .14, (1.02, .93, .82), 0.), (.06, .10, (.74, .72, .72), -.06)], .10, .76, .13, 0., .9, (-.2, 0., .3))),
      (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_051", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.15, .12, .55), (.255, .168, .114), 3.2, 7, 37, .7, .25, [(.44, .40, (1.08, .97, .92), 0.), (.30, .26, (.92, .98, 1.02), 0.), (.16, .14, (1.16, 1.06, .98), .03), (.10, .20, (.52, .82, .95), -.10)], .18, .80)),
      (limestone, (4, "limestone", 1600, 11)), (terracotta, (25, "terracotta", 1600, 61)), 
