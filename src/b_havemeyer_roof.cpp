@@ -7,9 +7,9 @@
 #include "masonry.h"
 #include "copper.h"
 namespace hvr {
-const Tint CU{255, 253, 243}, CUS{232, 246, 240}, CD{120, 138, 126}, DIRT{176, 190, 176}, GLZ{98, 112, 108}, BAR{160, 180, 172}, ST{232, 222, 208}, BK{222, 206, 204}, CST{208, 194, 184};
+const Tint CU{255, 253, 243}, CUS{232, 246, 240}, CD{120, 138, 126}, DIRT{176, 190, 176}, GLZ{98, 112, 108}, BAR{160, 180, 172}, ST{232, 222, 208}, BK{214, 199, 200}, CST{208, 194, 184};
 const Mat C = M_COPPER, L = M_LIMESTONE, CP = M_PAINT;       // CP: upright sheets washed even and pale
-const Tint UP{158, 186, 172}, HS{116, 152, 138}, CKB{240, 232, 206};      // curbs, sides of the exhaust housings, brick of the stacks
+const Tint UP{158, 186, 172}, HS{116, 152, 138}, CKB{218, 198, 182};      // curbs, sides of the exhaust housings, brick of the stacks
 void eave(World& w, const std::vector<vec2>& P, float z) {               // z: top of the stone cornice. A dark roll in the shade of the cresting, and behind it the smooth foot of the slope, closed over the gutter
     crestProto(w, CR_HAVEMEYER); MeshBuilder& b = w.st; b.frame({0, 0, 0}); mas::Mould r; r.o = r.p.front().o = .58f; r.out(.03f).ovolo(.035f, .07f).up(.05f).to(.55f, .15f).to(.53f, .24f); b.tint = CD; mas::run(b, P, false, r, z, C);
     mas::Mould g; g.o = .53f; g.z = .22f; g.p.front() = {.53f, .22f, {}, {}}; g.to(.50f, .42f).to(.46f, .47f).to(0, .69f); b.tint = CUS; mas::run(b, P, false, g, z, C); crestPath(w, CR_HAVEMEYER, P, false, .545f, z + .12f, CU);

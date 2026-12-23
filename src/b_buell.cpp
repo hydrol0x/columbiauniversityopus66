@@ -9,7 +9,7 @@ namespace {
 const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD = 58.17f;                 // centre, below ground, top of brick, top of cornice, roof deck
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
 const Mat K = M_BRICK_BUFF, T = M_SASH, S = M_FABRIC;                      // the brick is painted: a pale sheet takes the red from the tint
-const Tint RED{169, 90, 96}, BARE{170, 106, 112}, GREY{160, 126, 132}, MOSS{128, 124, 54}, MOSSD{92, 94, 46}, LINE{160, 86, 91}, PLINTH{138, 92, 90}, SILL{114, 90, 82}, TRIM{142, 133, 129}, SASHC{180, 175, 172}, CU{250, 234, 222}, BLK{34, 35, 37};
+const Tint RED{171, 102, 102}, BARE{172, 121, 119}, GREY{161, 143, 141}, MOSS{128, 124, 54}, MOSSD{92, 94, 46}, LINE{161, 98, 97}, PLINTH{139, 105, 96}, SILL{114, 90, 82}, TRIM{142, 133, 129}, SASHC{180, 175, 172}, CU{250, 234, 222}, BLK{34, 35, 37};
 const Tint SL{66, 75, 86}, SLB{44, 48, 55}, FLAT{136, 141, 145}, LEAD{88, 82, 82};      // slate, what lies under it, roof membrane, its metal edge
 struct Win { int face; float c, hw, z0, z1; char kind; int bl, br; };       // c along the wall in world coordinates; kind of sash; what is seen behind the left and right leaf
 enum { DARK, BLIND, HALF, LIT, NET };
