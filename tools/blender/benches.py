@@ -4,10 +4,11 @@ Metres, front faces -Y, origin on the ground in the middle of the footprint (the
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import street_lib as L
+import glyphs
 from street_lib import B, bez, arc, rdp, offset, pi, sin, cos, hypot, radians
 SERIF = os.path.join(L.mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf")
-CAST, LEG = ("JURA", (244, 238, 228)), ("JURA", (238, 230, 218))          # the pale cast limestone of the campus benches; the legs are a little browner under the slab
-MARB, MARBD = ("MARBLE", (236, 233, 226)), ("MARBLE", (150, 142, 132))
+CAST, LEG = ("JURA", (220, 218, 217)), ("JURA", (244, 233, 220))          # the pale cast limestone of the campus benches; the legs are a little browner under the slab
+MARB, MARBD = ("MARBLE", (232, 232, 238)), ("MARBLE", (150, 146, 142))
 DARKM = ("CONCRETE", (92, 86, 80)); BLK = ("IRON", (255, 255, 255))
 
 def loft(b, W, D, rows, m, z0=0, caps=(True, True)):
@@ -32,41 +33,31 @@ def scroll_leg(b, x, h, d, t=.165):
     k = d / .65; q = lambda p: [(y * k, z) for y, z in p]
     side = q([(.292, .070), (.292, .094), (.284, .098)] + bez([(.262, .106), (.243, .132), (.236, .165), (.241, .200), (.262, .235), (.294, .264), (.322, .292), (.335, .324), (.328, .357), (.306, .381), (.284, .392)], 3)[1:])
     side = [(y, z * h / .392) for y, z in side]; side = rdp(side, (.0012, .008, .03)[L.Q]); prism(b, mirror(side), x - t / 2, x + t / 2, LEG, .005)
-    b.box((x - .0975, -d / 2, 0), (x + .0975, d / 2, .071), LEG, .007)
+    b.box((x - t / 2 - .006, -d / 2, 0), (x + t / 2 + .006, d / 2, .071), LEG, .007)
 def cu_bench(W=2.44, legs=(-.74, .74), D=.705, H=.49):
     b = B(38)
     with b.at(0, 0, H - .10): loft(b, W, D, SLAB, CAST)
     for x in legs: scroll_leg(b, x, H - .10 + .001, .65)
     return b
-def cu_bench3(): return cu_bench(3.55, (-1.27, 0, 1.27))
+def cu_bench3(): return cu_bench(4.0, (-1.42, 0, 1.42))
 
 # ---- polished granite against Butler's front: bullnosed slab, three console legs ---------------------------------------------------------------------------
-BGR, BGL = ("GRANITE", (178, 160, 148)), ("GRANITE", (160, 146, 134))
+BGR, BGL = ("GRANITE", (208, 180, 157)), ("GRANITE", (196, 170, 146))
 def butler_bench():
     b = B(40); W, D, H = 2.74, .72, .46
-    with b.at(0, 0, H - .145): loft(b, W, D, [(.075, 0), (.070, .004), (.066, .022), (.050, .030), (.028, .036), (.012, .050), (.002, .070), (0, .088), (.004, .108), (.016, .127), (.034, .139), (.056, .145)], BGR)
+    with b.at(0, 0, H - .110): loft(b, W, D, [(.060, 0), (.055, .004), (.052, .016), (.038, .021), (.018, .026), (.006, .038), (0, .058), (.004, .078), (.016, .095), (.034, .106), (.052, .110)], BGR)
     y1 = D / 2 - .03
     for x in (-1.13, 0, 1.13):
-        front = [(-.275, 0), (-.275, .055), (-.262, .064), (-.232, .078), (-.205, .108), (-.196, .145), (-.206, .180), (-.232, .206), (-.262, .226), (-.280, .252), (-.282, .280), (-.268, .302), (-.250, .316)]
-        prism(b, rdp(front, (.001, .01, .04)[L.Q]) + [(y1, .316), (y1, 0)], x - .10, x + .10, BGL, .005)
+        front = [(-.290, 0), (-.290, .055), (-.278, .066), (-.250, .082), (-.226, .116), (-.218, .158), (-.228, .200), (-.254, .232), (-.284, .254), (-.300, .282), (-.300, .312), (-.286, .336), (-.268, .351)]
+        prism(b, rdp(front, (.001, .01, .04)[L.Q]) + [(y1, .351), (y1, 0)], x - .10, x + .10, BGL, .005)
         if L.Q == 0:
-            for s in (-1, 1): b.tube([(x + s * .101, -.243 + .022 * cos(a), .264 + .022 * sin(a)) for a in [i * pi / 5 for i in range(10)]], .005, 4, BGL, closed=True)      # eye of the volute
-            b.box((x - .108, -.285, 0), (x + .108, y1, .05), BGL, .005)
-    return b
-
-# ---- St Paul's: slab with a rolled edge on four blocks in two pairs ----------------------------------------------------------------------------------------
-SPS, SPL = ("JURA", (240, 214, 192)), ("JURA", (232, 220, 200))
-def stpaul_bench():
-    b = B(40); W, D, H = 3.55, .60, .46
-    with b.at(0, 0, H - .15): loft(b, W, D, [(.070, 0), (.066, .004), (.064, .030), (.048, .038), (.040, .052), (.022, .060), (.006, .074), (0, .094), (.004, .116), (.018, .136), (.036, .147), (.05, .150)], SPS)
-    for x in (-1.30, -.93, .93, 1.30):
-        front = [(-.235, 0), (-.235, .05), (-.215, .062), (-.190, .10), (-.186, .15), (-.200, .20), (-.225, .235), (-.236, .27), (-.226, .30), (-.215, .311)]
-        prism(b, rdp(front, (.001, .01, .04)[L.Q]) + [(.26, .311), (.26, 0)], x - .09, x + .09, SPL, .006)
+            for s in (-1, 1): b.tube([(x + s * .101, -.262 + .022 * cos(a), .297 + .022 * sin(a)) for a in [i * pi / 5 for i in range(10)]], .005, 4, BGL, closed=True)      # eye of the volute
+            b.box((x - .104, -.300, 0), (x + .104, y1, .05), BGL, .005)
     return b
 
 # ---- Revson Plaza: thick speckled granite slab on two concrete blocks -------------------------------------------------------------------------------------
 def slab_bench():
-    b = B(35); W, D, H = 2.74, .80, .475; G, C = ("GRANITE", (212, 200, 190)), ("CONCRETE", (176, 168, 156))
+    b = B(35); W, D, H = 2.74, .80, .475; G, C = ("GRANITE", (186, 182, 182)), ("CONCRETE", (196, 186, 174))
     b.box((-W / 2, -D / 2, H - .115), (W / 2, D / 2, H), G, .006)
     for x in (-.83, .83):
         b.box((x - .20, -.26, .012), (x + .20, .26, H - .121), C, .010); b.box((x - .215, -.275, 0), (x + .215, .275, .014), ("CONCRETE", (210, 206, 198)), .004); b.box((x - .185, -.245, H - .125), (x + .185, .245, H - .112), DARKM)
@@ -98,7 +89,7 @@ def rosette(b, m, r=.085):
         a = k * 2 * pi / 5 + .3
         with b.at(r * .52 * cos(a), r * .52 * sin(a), 0, rz=math.degrees(a), sc=(1, .86, .42)): b.ball((0, 0, 0), r * .36, 8, m, z0=0)
     b.ball((0, 0, 0), r * .2, 8, m, rz=r * .14, z0=0)
-def end_piece(b, t, m, face):
+def end_piece(b, t, m, face, rose=True):
     """in the local frame x = d, y = z, extruded from z = 0 to t; `face`: +1 mouldings on top, -1 underneath, 0 both"""
     o = end_outline(); o = rdp(o + o[:1], (0, .006, .03)[L.Q])[:-1] if L.Q else o; b.plate(o, t, m, bev=.005)
     for a, r in ((.690, .110),): pass
@@ -108,19 +99,22 @@ def end_piece(b, t, m, face):
             P = [(p[0], p[1]) for p in ES]; N = []
             for i in range(len(P)): a, c = P[max(0, i - 1)], P[min(len(P) - 1, i + 1)]; l = hypot(c[0] - a[0], c[1] - a[1]); N.append(((c[1] - a[1]) / l, -(c[0] - a[0]) / l))
             for e, r in ((.012, .0075), (.029, .0075), (.045, .006)): b.tube([(p[0] + q[0] * e, p[1] + q[1] * e, .001) for p, q in zip(P, N)][0:], r, 6, m, tol=0)
-            with b.at(.690, 1.070, 0): rosette(b, m, .092)
+            if rose:
+                with b.at(.690, 1.070, 0): rosette(b, m, .092)
+            else: b.tube([(.690 + r_ * cos(a), 1.070 + r_ * sin(a), .001) for r_, a in [(.098 - .040 * i / 26, pi / 2 - i * pi / 13) for i in range(27)]], .010, 5, m); b.ball((.690, 1.070, 0), .040, 10, m, rz=.034, z0=0)
             for r in (.054, .034): b.tube([(.075 + r * cos(a), .535 + r * sin(a), .001) for a in [i * 2 * pi / 16 for i in range(16)]], .007, 5, m, closed=True)
             b.ball((.075, .535, 0), .018, 8, m, rz=.012, z0=0)
 def back_at(v):
     """point (d, z) on the sloping back at height v along it"""
     a, c = (.506, .575), (.604, 1.030); u = (v - a[1]) / (c[1] - a[1]); return a[0] + (c[0] - a[0]) * u, v
-def carve(b, txt, size, z, put, m, sx=1.):
-    """cut lettering: flat dark letter shapes laid on the back; put(s, v) -> point"""
-    if L.Q > 1: return
-    t = B(); t.text(txt, size, m, z=0, font=SERIF, res=2, sx=sx); b.add([put(p.x, z + p.y) for p in t.v], t.f, m)
-def arcbody(b, R, sec, a0, a1, joints, m, seg, core=DARKM):
+def carve(b, txt, size, z, put, m, sx=1., fit=0):
+    """cut lettering: flat dark letter shapes laid just before the back; put(s, v) -> point; fit: longest line in metres"""
+    if L.Q or not txt: return
+    v, t, _ = glyphs.text_mesh(txt, SERIF, 1.04, 2); x0, x1 = v[:, 0].min(), v[:, 0].max(); k = size * sx; k = min(k, fit / (x1 - x0)) if fit else k
+    b.add([put((x - (x0 + x1) / 2) * k, z + (y - .36) * size) for x, y in v.tolist()], [tuple(q) for q in t.tolist()], m)
+def arcbody(b, R, sec, a0, a1, joints, m, seg, core=("MARBLE", (150, 146, 142))):
     """section revolved about the origin; angle 0 looks along +y; stones parted by fine joints over a dark core"""
-    sec = rdp(sec + sec[:1], (0, .006, .025)[L.Q])[:-1]; ks = [a0] + (joints if L.Q < 2 else []) + [a1]; g = .003 / R if L.Q < 2 else 0
+    sec = rdp(sec + sec[:1], (0, .006, .025)[L.Q])[:-1]; ks = [a0] + (joints if L.Q < 2 else []) + [a1]; g = .0012 / R if L.Q < 2 else 0
     def piece(s2, u0, u1, n, mm):
         v, f = [], []; k = len(s2)
         for i in range(n + 1): a = u0 + (u1 - u0) * i / n; v += [((R + d) * sin(a), (R + d) * cos(a), z) for d, z in s2]
@@ -130,64 +124,63 @@ def arcbody(b, R, sec, a0, a1, joints, m, seg, core=DARKM):
 EXR = 3.42
 def exedra_bench():
     b = B(40); A = pi / 2 - .050; n = 9; J = [-A + 2 * A * i / n for i in range(1, n)]; arcbody(b, EXR, BODY, -A, A, J, MARB, .05)
-    put = lambda s, v: (lambda q: ((EXR + q[0] - .0025) * sin(s / (EXR + .56)), (EXR + q[0] - .0025) * cos(s / (EXR + .56)), q[1]))(back_at(v))
+    put = lambda s, v: (lambda q: ((EXR + q[0] - .006) * sin(s / (EXR + .56)), (EXR + q[0] - .006) * cos(s / (EXR + .56)), q[1]))(back_at(v))
     carve(b, "TO \u00b7 FELLOWSHIP \u00b7 AND \u00b7 LOVE \u00b7 OF \u00b7 ALMA \u00b7 MATER", .205, .905, put, MARBD, 1.12); carve(b, "CLASS OF 1886 ARTS MINES POLITICAL SCIENCE 25TH ANNIVERSARY 1911", .108, .745, put, MARBD, 1.08)
     for s in (-1, 1):           # the ends stand square to the walk: d runs outwards along x, the moulded face looks to -y
         with b.at(s * EXR, 0, 0, rx=90, sc=(s, 1, 1)):
-            with b.at(0, 0, -.30): end_piece(b, .30, MARB, 1)
+            with b.at(0, 0, -.23): end_piece(b, .23, MARB, 1)
     return b
-PW = ("JURA", (176, 170, 160)); PWD = ("JURA", (112, 106, 98))
-PEW = [["", ""], ["", ""]]
+PW = ("JURA", (184, 185, 182)); PWD = ("JURA", (112, 106, 98))
+PEW = [[], []]          # four worn lines are cut in the south one; the films do not show them well enough to read, so they are left out
 def pew_bench(lines=()):
     b = B(40); W = 4.70; t = .20; x1 = W / 2 - t; y0 = -.41; sec = [(d * 1.06, z) for d, z in BODY]; s2 = rdp(sec + sec[:1], (0, .006, .025)[L.Q])[:-1]; ks = [-x1, -.02, x1] if L.Q < 2 else [-x1, x1]
     for u0, u1 in zip(ks, ks[1:]):
         k = len(s2); v = [(u, y0 + d, z) for u in (u0 + (.0015 if u0 > -x1 else -.02), u1 - (.0015 if u1 < x1 else -.02)) for d, z in s2]; b.add(v, [(j, (j + 1) % k, k + (j + 1) % k, k + j) for j in range(k)] + [tuple(range(k)), tuple(k + j for j in reversed(range(k)))], PW)
-    put = lambda s, v: (s, y0 + back_at(v)[0] * 1.06 - .002, v)
+    put = lambda s, v: (s, y0 + back_at(v)[0] * 1.06 - .004, v)
     for i, l in enumerate(lines): carve(b, l, .092, .985 - .105 * i, put, PWD, 1.06)
     for s in (-1, 1):
-        with b.at(s * (W / 2), y0, 0, rx=90, rz=90, sc=(1.06, 1, 1)):
-            with b.at(0, 0, -t if s > 0 else 0): end_piece(b, t, PW, s)
-    return b
+        with b.at(s * (W / 2), y0 - .050, 0, rx=90, rz=90, sc=(1.06, 1, 1)):
+            with b.at(0, 0, -t if s > 0 else 0): end_piece(b, t, PW, s, False)
+    b.v = [type(p)((p[0], p[1], p[2] * .96)) for p in b.v]; return b
 
 # ---- the Goetze memorial bench on Low's west walk: white marble, three curved stones with a back on four legs --------------------------------------------
-GO = dict(R=5.2, da=.355)
+GO = dict(R=2.55, da=.508)
 GSEC = [(.055, .352), (.024, .354), (.008, .364), (0, .388), (.003, .418), (.016, .440), (.042, .450), (.350, .440)] + bez([(.405, .448), (.450, .478), (.478, .530)], 2) + [(.560, .872)] + [(.566, .892), (.580, .902), (.658, .902), (.672, .892), (.676, .872), (.655, .700), (.625, .520), (.600, .420), (.575, .352)]
 def goetze_bench():
     b = B(40); R, da = GO["R"], GO["da"]; A = 1.5 * da + .035; arcbody(b, R, GSEC, -A, A, [-da / 2, da / 2], MARB, .04)
     for i in range(4):
-        a = (i - 1.5) * da; side = [(.035, 0), (.035, .040), (.050, .052)] + bez([(.078, .110), (.096, .185), (.098, .250), (.088, .310), (.070, .353)], 2); back = [(.585, .353)] + bez([(.566, .310), (.552, .250), (.556, .185), (.580, .110), (.610, .052)], 2) + [(.625, .040), (.625, 0)]
+        a = (i - 1.5) * da; side = [(-.025, 0), (-.025, .040), (-.008, .052)] + bez([(.052, .110), (.096, .185), (.098, .250), (.088, .310), (.070, .353)], 2); back = [(.585, .353)] + bez([(.566, .310), (.552, .250), (.556, .185), (.580, .110), (.610, .052)], 2) + [(.625, .040), (.625, 0)]
         o = rdp(side, (.001, .008, .03)[L.Q]) + rdp(back, (.001, .008, .03)[L.Q])
         with b.at(R * sin(a), R * cos(a), 0, rz=-math.degrees(a)): prism(b, o, -.105, .105, MARB, .006)
     d0, d1 = (.478, .530), (.560, .872)
-    def put(s, v): d = d0[0] + (d1[0] - d0[0]) * (v - d0[1]) / (d1[1] - d0[1]) - .002; a = s / (R + .52); return (R + d) * sin(a), (R + d) * cos(a), v
-    for i, (l, h) in enumerate((("IN MEMORY OF FREDERICK ARTHUR GOETZE Sc D", .080), ("1870 \u2014 1950", .060), ("A CHAMPION AND GUARDIAN OF THE UNIVERSITY FOR FIFTY THREE YEARS", .060), ("AS DEAN OF THE FACULTY OF APPLIED SCIENCE AND TREASURER OF THE UNIVERSITY", .060))): carve(b, l, h, (.800, .728, .664, .600)[i], put, ("MARBLE", (120, 112, 104)), 1.1)
+    def put(s, v): d = d0[0] + (d1[0] - d0[0]) * (v - d0[1]) / (d1[1] - d0[1]) - .005; a = s / (R + .52); return (R + d) * sin(a), (R + d) * cos(a), v
+    for i, (l, h) in enumerate((("IN MEMORY OF FREDERICK ARTHUR GOETZE Sc D", .080), ("1870 \u2014 1950", .060), ("A CHAMPION AND GUARDIAN OF THE UNIVERSITY FOR FIFTY THREE YEARS", .060), ("AS DEAN OF THE FACULTY OF APPLIED SCIENCE AND TREASURER OF THE UNIVERSITY", .060))): carve(b, l, h, (.800, .728, .664, .600)[i], put, ("MARBLE", (120, 112, 104)), 1.1, 4.45)
     return b
 
 # ---- black steel strap benches: round tube frame, flat upright straps that run from the back through the seat ---------------------------------------------
-def strap_bench(W=1.83, n=29, sw=.036, long=False):
+def strap_bench(W=1.83, n=29, sw=.034, long=False):
     b = B(50); yb = .235; xe = W / 2 - .020
-    prof = [(.352, .868), (.300, .700), (.246, .520), (.232, .478), (.206, .446), (.168, .430), (.120, .426), (-.120, .440), (-.185, .440), (-.215, .430), (-.232, .408), (-.234, .388)]
+    top = .866 if long else .884; prof = [(.356 if not long else .352, top + .002), (.300, .700), (.246, .520), (.232, .478), (.206, .446), (.168, .430), (.120, .426), (-.120, .440), (-.185, .440), (-.215, .430), (-.232, .408), (-.234, .388)]
     if L.Q == 2: b.add([(s * (W / 2 - .06), y, z) for y, z in (prof[0], prof[4], prof[-3]) for s in (-1, 1)] , [(0, 1, 3, 2), (2, 3, 5, 4), (2, 3, 1, 0), (4, 5, 3, 2)], BLK)
     else:
-        p = prof if L.Q == 0 else [prof[i] for i in (0, 3, 5, 8, 11)]; m = n if L.Q == 0 else n // 2; w = sw if L.Q == 0 else sw * 2.1; x0 = xe - .055
-        for i in range(m): x = -x0 + 2 * x0 * i / (m - 1); b.tube([(x, y, z) for y, z in p], 0, 4, BLK, flat=(w, .0065), tol=0)
-    for y, z, r in ((.360, .866, .0165), (.258, .500, .0125), (-.218, .392, .0165)): b.tube([(-xe, y, z), (xe, y, z)], r, 8, BLK)        # top rail and the bars the straps are welded to
+        p = prof if L.Q == 0 else [prof[i] for i in (0, 3, 5, 8, 11)]; m = n if L.Q == 0 else n // 2; w = sw if L.Q == 0 else sw * 1.9; x0 = xe - .055
+        for i in range(m): x = -x0 + 2 * x0 * i / (m - 1); b.tube([(x, y, z) for y, z in p], 0, 4, BLK, flat=(.0065, w), tol=0)      # flat side up
+    for y, z, r in ((.360 if long else .364, top, .0185), (.258, .500, .0125), (-.218, .392, .0165)): b.tube([(-xe, y, z), (xe, y, z)], r, 8, BLK)        # top rail and the bars the straps are welded to
     if L.Q < 2: b.tube([(-xe, .03, .418), (xe, .03, .418)], .011, 6, BLK)
-    r = .0205
+    r = .0170
     for s in (-1, 1):
         x = s * xe
         if long: front = [(x, -.300, .010), (x, -.272, .390), (x, -.262, .600)] + [(x, -.262 + .062 * (1 - cos(a)), .600 + .066 * sin(a)) for a in [pi / 2 * i / 5 for i in range(1, 6)]] + [(x, .02, .660), (x, .312, .640)]
-        else: front = bez([(x, -.330, .010), (x, -.296, .200), (x, -.258, .400), (x, -.244, .540), (x, -.226, .620), (x, -.176, .668), (x, -.100, .682), (x, .060, .676), (x, .306, .668)], 3)
-        b.tube(front, r, 10, BLK, tol=.3); b.tube([(x, .372 if not long else .340, .010), (x, .286, .230), (x, .240, .420), (x, .250, .500), (x, .358, .866)] if not long else [(x, .330, .010), (x, .262, .400), (x, .262, .500), (x, .358, .866)], r, 10, BLK, tol=.3)
+        else: front = bez([(x, -.330, .010), (x, -.296, .200), (x, -.258, .400), (x, -.246, .525), (x, -.230, .598), (x, -.182, .643), (x, -.105, .656), (x, .060, .650), (x, .300, .641)], 3)
+        b.tube(front, r, 10, BLK, tol=.3); b.tube([(x, .372 if not long else .340, .010), (x, .286, .230), (x, .240, .420), (x, .250, .500), (x, .362, .884)] if not long else [(x, .330, .010), (x, .262, .400), (x, .262, .500), (x, .358, .866)], r, 10, BLK, tol=.3)
         b.box((x - .006, -.262, .384), (x + .006, .245, .440), BLK, .002)                                       # side plate that carries the seat
-        if L.Q == 0: b.box((x + s * .0055, -.05, .400), (x + s * .0070, .03, .422), ("PAINT", (170, 172, 172)))       # maker's label
+        if L.Q == 0: b.box((x + s * .0055, -.05, .400), (x + s * .0070, .03, .422), ("PAINT", (128, 130, 130)))       # maker's label
         for y in (-.330 if not long else -.300, .372 if not long else .330):
-            with b.at(x, y + (.012 if y > 0 else -.012), 0): b.cyl(.040, 0, .009, 14, BLK, .002)
-            if L.Q == 0: b.cyl(.026, .008, .022, 10, BLK, .003) if False else None
+            with b.at(x, y + (.012 if y > 0 else -.012), 0): b.box((-.024, -.062, 0), (.024, .062, .009), BLK, .003)
             if L.Q == 0:
                 with b.at(x, y + (.034 if y > 0 else -.034), .009): b.cyl(.008, 0, .008, 6, ("ALU", (120, 118, 114)), .002)
     return b
-def strap_long(): return strap_bench(2.44, 25, .051, True)
+def strap_long(): return strap_bench(2.44, 25, .052, True)
 
 # ---- the 1939 World's Fair bench of the parks and Broadway: dark slats, cast frames with a hoop for an arm ------------------------------------------------
 WD, WI = ("WOOD", (74, 66, 58)), ("IRON", (255, 255, 250))
@@ -253,12 +246,12 @@ def settee_bench(W=2.74, frames=(-1.30, 0, 1.30)):
 def settee_long(): return settee_bench(5.0, (-2.40, -1.2, 0, 1.2, 2.40))
 
 V = [dict(d=(-.6, -1, .45)), dict(d=(-1, -.12, .15))]
-T = {
-    "cu_bench": dict(fn=cu_bench, dist=(20, 60, 260), views=V + [dict(d=(-.8, -1, .25), look=(-.9, -.25, .3), r=.42)]), "cu_bench3": dict(fn=cu_bench3, dist=(22, 65, 280), views=V),
-    "cu_butler_bench": dict(fn=butler_bench, dist=(18, 55, 220), views=V), "cu_stpaul_bench": dict(fn=stpaul_bench, dist=(18, 55, 220), views=V), "cu_slab_bench": dict(fn=slab_bench, dist=(18, 55, 260), views=V),
+T = {      # ao: how far the baked occlusion looks, in metres
+    "cu_bench": dict(ao=0.4, fn=cu_bench, dist=(20, 60, 260), views=V + [dict(d=(-.8, -1, .25), look=(-.9, -.25, .3), r=.42)]), "cu_bench3": dict(ao=0.4, fn=cu_bench3, dist=(22, 65, 280), views=V),
+    "cu_butler_bench": dict(ao=0.4, fn=butler_bench, dist=(18, 55, 220), views=V), "cu_slab_bench": dict(ao=0.4, fn=slab_bench, dist=(18, 55, 260), views=V),
     "cu_wall_seat": dict(fn=wall_seat, dist=(20, 60, 260), views=V), "exedra_bench": dict(fn=exedra_bench, dist=(24, 70, 320), views=[dict(d=(-.25, -1, .42), res=(900, 600)), dict(d=(.5, -1, .3), look=(3.8, 0, .6), r=.9), dict(d=(0, -1, .1), look=(0, 3.9, .75), r=1.4, res=(900, 520))]),
-    "cu_pew_s": dict(fn=lambda: pew_bench(PEW[0]), dist=(22, 65, 280), views=V + [dict(d=(-1, -.6, .4), look=(-2.2, 0, .7), r=.8)]), "cu_pew_n": dict(fn=lambda: pew_bench(PEW[1]), dist=(22, 65, 280), views=V),
-    "goetze_bench": dict(fn=goetze_bench, dist=(22, 65, 280), views=[dict(d=(-.3, -1, .4), res=(900, 600)), dict(d=(-1, -.4, .3), look=(-2.2, 5, .5), r=1.)]),
+    "cu_pew_s": dict(ao=0.7, fn=lambda: pew_bench(PEW[0]), dist=(22, 65, 280), views=V + [dict(d=(-1, -.6, .4), look=(-2.2, 0, .7), r=.8)]), "cu_pew_n": dict(ao=0.7, fn=lambda: pew_bench(PEW[1]), dist=(22, 65, 280), views=V),
+    "goetze_bench": dict(fn=goetze_bench, dist=(22, 65, 280), views=[dict(d=(-.3, -1, .4), res=(900, 600)), dict(d=(-1, -.4, .3), look=(-2.0, 1.9, .5), r=1.), dict(d=(0, -1, .1), look=(0, 3, .75), r=1.2, res=(900, 520))]),
     "cu_strap_bench": dict(fn=strap_bench, dist=(16, 50, 220), views=V), "cu_strap_long": dict(fn=strap_long, dist=(16, 50, 220), views=V),
     "wf_bench": dict(fn=worldsfair_bench, dist=(16, 50, 220), views=V), "wf_bench_long": dict(fn=worldsfair_long, dist=(16, 50, 240), views=V),
     "rp_settee": dict(fn=settee_bench, dist=(16, 50, 220), views=V), "rp_settee_long": dict(fn=settee_long, dist=(16, 50, 240), views=V),
