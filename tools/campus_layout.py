@@ -313,7 +313,7 @@ SEAL = R(31.4, 150.3, 40, 156.2).intersection(Point(35.2, 153).buffer(4.4, 32).u
 add("panel", "eng", SEAL); add("brick", "eng", Polygon([(31.35, 150.0), (34.9, 150.0), (34.9, 150.35), (31.35, 150.35)])); add("brick", "eng", R(31.0, 146, 31.9, 160))
 add("lawn", "lawnbed", R(37.5, 146.5, 47.5, 159.4).difference(Point(35.2, 153).buffer(5.3, 32)))
 add("lawn", "ebed", R(27, 127.7, 37.1, 142.3).difference(RC.buffer(32.3, 48))); add("concrete", "void", R(24, 123.4, 34, 141.6).intersection(RC.buffer(32.1, 48)).difference(RC.buffer(29, 48)))
-add("concrete", "ring", RC.buffer(27.0, 48).difference(R(-40, 90, 40, 117)))
+add("brick", "ring", RC.buffer(26.9, 48).difference(R(-40, 90, 40, 117)))
 # terrace over 120th Street: square slabs, grey-white with scattered pink
 T0 = 187.655
 TERR = unary_union([R(30.6, T0, 37.5, 198.4), R(37.5, 195.3, 118, 198.4)])

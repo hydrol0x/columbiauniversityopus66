@@ -59,6 +59,8 @@ void terrace(World& w) {
     parapet(w, {xw - .15f, ys}, {-24.32f, ys}, 45.9f, true, STAINED, 1.95f, 101); parapet(w, {xw, yr}, {-26.4f, yr}, 45.9f, true, STAINED, 1.98f, 111, .002f, true, false); parapet(w, {24.53f, ys}, {M(xw) + .15f, ys}, 45.9f, true, STAINED, 1.95f, 121); parapet(w, {26.6f, yr}, {M(xw), yr}, 45.9f, true, STAINED, 1.98f, 131, .002f, false, true);
     parapet(w, {xw, 82.34f}, {xw, yr + .42f}, 45.9f, true, STAINED, 1.80f, 141, .004f, false, false); parapet(w, {xw, yn}, {xw, 95.5f}, 45.2f, true, BRICK, 1.72f, 151, .004f); parapet(w, {-26.2f, yn}, {xw + .42f, yn}, 45.2f, true, BRICK, 1.72f, 161, .002f, false, false);
     parapet(w, {M(xw), yr + .42f}, {M(xw), 97.0f}, 45.9f, false, SLABS, 1.72f, 171, .004f, false, true); parapet(w, {M(xw), 99.6f}, {M(xw), 103.38f}, 45.9f, false, SLABS, 1.72f, 181, .004f); parapet(w, {M(xw), 117.42f}, {M(xw), yn}, 45.2f, false, SLABS, 1.72f, 191, .004f, true, false); parapet(w, {M(xw) - .42f, yn}, {26.4f, yn}, 45.2f, false, SLABS, 1.72f, 201, .002f, false, false);
+    // the wall goes on below the landing of the outside stair (724)
+    { Wall f(w, M(xw), 97.0f, PI / 2); Laying q; q.c = {{1.27f, 1.68f}}; q.z0 = 46.78f; q.t = {186, 180, 194}; q.bed = mul(q.t, .5f); q.vary = .03f; q.random = true; stone(f, 0, 2.6f, 46.78f, 47.5f, q, {}, 176); f.box(0, 2.6f, -.03f, 0, 45.9f, 46.78f, M_GRANITE, {92, 96, 104}, 8 | 16); }
     for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? M(x) : x; }; pipe(w, {X(-40.2f), 68.0f, 46.35f}, {X(-26), 68.0f, 47.68f}, .9f, 2.4f); pipe(w, {X(-40.2f), 69.35f, 46.35f}, {X(-26), 69.35f, 47.68f}, .9f, 2.4f); }
     lodge(w);
 }
