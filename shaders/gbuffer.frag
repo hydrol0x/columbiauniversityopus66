@@ -205,6 +205,9 @@ void tableBoards(float layer, vec3 tint, float dist, inout vec3 alb, inout vec3 
 #endif
 #endif
 #include "litter.glsl"
+#if KIND == 2 || KIND == 0
+#include "leaf.glsl"
+#endif
 #include "silt.glsl"
 // share of the fallen leaves that is left on paving: people and brooms clear the open walk and the wind heaps the rest up at the foot of kerbs and walls (oct23 2222: a drift of 20 to 40 cm, one leaf to some three square metres in
 // the open); only right under a tree that is shedding, where few walk, does the ground stay covered
@@ -251,14 +254,12 @@ void main() {
         alb = pow(t.rgb, vec3(2.2)) * tint * (crown ? vec3(2.40, 1.92, 2.7) : vec3(1.5)); if (mat == 15 || mat == 16 || mat == 34 || (mat == 33 && (vUV.x < .5 || vUV.y < .5))) alb *= mix(vec3(1.), mat == 33 ? vec3(.88, 1.34, 1.60) : vec3(.74, 1.10, .66), SEASON) * mix(vec3(1.), vec3(.64, .62, .74), uHour.w * SUNNY);      // the frost browns the evergreens, by June they are green
         if (mat == 15 && vUV.x > .5 && vUV.y < .5) alb *= mix(vec3(.72, .98, 1.08), vec3(.75, .99, 1.45), SEASON);      // yew seen from farther off: the picture of many shoots is redder than the single ones
         if (vIC.w != 0. && (crown || mat == 11 || mat == 14)) {      // the seasons (season.glsl): every leaf goes its own way from green through the first colour to the full one, and browns at last
-            float w = vIC.w, l = pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 14.);
-            if (w > 8.) alb = pow(pic, vec3(2.2)) * mix(vec3(1.), vL, smoothstep(.02, .10, pic.r - pic.g + (vL.g > .99 || vL.b < .05 ? 1. : 0.)));
-            else if (w < 0.) alb = mix(alb * (mat > 26 ? .55 : 1.), vIC.rgb * l * .62, w < -1. ? .75 : -w * .7);
-            else { float e = w + (mix(own, hash12(cell + 2.9), far) - .5) * .85 * min(1., w * 4.); alb = mix(alb, vIC.rgb * l * .70, smoothstep(.10, .45, e)); float hu = mix(fract(own * 7.31 + .17), hash12(cell + 6.7), far); vec3 fu = mix(vL, vIC.rgb * .92, .85 * smoothstep(.42, .12, hu)); fu *= mix(vec3(1.), vec3(1.02, .60, .95), smoothstep(.62, .92, hu) * smoothstep(1.6, 3.4, vL.r / max(vL.g, .001)));      // yellow, olive and red leaves hang side by side; a ginkgo is all one gold
-                alb = mix(alb, fu * l * .70, smoothstep(.45, .90, e)); alb = mix(alb, vL * l * vec3(.40, .32, .29), smoothstep(1.08, 1.45, e)); }
+            alb = leafYear(alb, pic, pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 14.), mix(own, hash12(cell + 2.9), far), mix(fract(own * 7.31 + .17), hash12(cell + 6.7), far), vIC, vL, mat > 26 ? .55 : 1.);
         }
-        if (crown) alb *= mix(.60, 1.40, mix(own, hash12(cell + 4.1), far)) * mix(.55, 1.06, smoothstep(.10, .85, vE.z));      // no two leaves are alike, and those inside the crown see little but other leaves
-        alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); o2 = vec4(0, 0, 0, crown && vE.y > .5 ? 2. : 1.); return;
+        if (crown) alb *= leafOwn(mix(own, hash12(cell + 4.1), far), mix(fract(own * 13.7), hash12(cell + 8.3), far)) * mix(.62, 1.06, smoothstep(.10, .85, vE.z));      // no two leaves are alike, and those inside the crown see little but other leaves
+        alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); 
+        float thin = crown ? mix(smoothstep(.02, .07, own), 1., far) : mat == 14 || mat == 15 || mat == 33 || mat == 34 || mat == 3 || mat == 6 ? .20 : mat == 16 || mat == 18 || mat == 7 ? .34 : mat == 17 ? .5 : .85; if (!crown && dist < 5.) thin *= 1. - .6 * sat(1.6 * (dot(pic, vec3(.33)) / max(.02, dot(textureLod(uLeaf, vec3(vUV, layer), lod + 3.).rgb, vec3(.33))) - 1.05));      // the ribs of the pictures are lighter than their blades: they let less through
+        o2 = vec4(vIC.w > 8. ? alb * .85 : through(alb, thin), crown && vE.y > .5 ? 2. : 1.); return;
     }
     int skin = uKind == 1 && mat == BARKP ? BARKSC : mat;      // planes: the old bark first, bark() sheds it here and there
     vec4 m0 = texelFetch(uMat, ivec2(0, skin), 0), m1 = texelFetch(uMat, ivec2(1, skin), 0), m2 = texelFetch(uMat, ivec2(2, skin), 0); int flags = int(m2.x + .5);
@@ -541,6 +542,9 @@ void main() {
     if (uCar > 0 && mat == CARGLASS && rough < .22) rough = .05;
 #endif
     float cl = cls > .99 ? 1. : cls;
+#if KIND == 0
+    if (cls > .6 && cls < .7) emit = alb * vec3(.41, .50, .16);      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
+#endif
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
 #ifdef MATID
     o0 = vec4(float(mat + 1) / 255., N * .5 + .5);      // measurement pass: material number and normal
