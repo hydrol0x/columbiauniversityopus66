@@ -19,13 +19,14 @@ Brick single(vec2 l, vec2 d, vec2 id, float k) {
     mat2 A = mat2(vec2(s, s) * e.x, vec2(-s, s) * e.y * k); b.at = vec2(ca - cb, ca + cb) * s + A * l; b.M = A * transpose(mat2(d, vec2(-d.y, d.x))); b.gap = 9.; return b;
 }
 Brick running(float u, float v, vec2 d, float seed, float W) { float row = floor(v / W), x = u / PL + .5 * mod(row, 2.) + .06 * (hash11(row * 1.7 + seed) - .5); return single(vec2((fract(x) - .5) * PL, v - (row + .5) * W), d, vec2(floor(x) + seed * 13., row), PW / W); }
-// the bands between the slabs of the north plaza, five flat bricks wide: 1 bricks along x, 2 along y; 3 rings of headers round the foot of Mudd's drum (650), 4 round the sculpture, headers outside (536); 5 as 1 with a course along either edge
+// the bands between the slabs of the north plaza, five flat bricks wide: 1 bricks along x, 2 along y; 3 rings of headers round the foot of Mudd's drum (650), 4 round the sundial, a ring of headers outside and inside; 5 as 1 with a course along either edge
 Brick band(vec2 p, int k) {
+    const float B = 5. * PL; if (k == 2 && p.x < 0.) { const int K[10] = int[10](688, 705, 722, 757, 773, 790, 808, 825, 842, 859); for (int i = 0; i < 10; i++) { float e = p.y - float(K[i]) * PL; if (e > 0. && e < B) return e < FW ? running(p.x, e, vec2(1, 0), 5., FW) : e > B - FW ? running(p.x, e, vec2(1, 0), 6., FW) : running(e - FW, -p.x, vec2(0, 1), 4., FW); } }      // beside the deck: a course along either edge here too
     if (k == 2) return running(p.y, -p.x, vec2(0, 1), 4., FW); if (k < 2) return running(p.x, p.y, vec2(1, 0), 3., FW);
-    if (k == 5) { float e = p.x + 30.3555; const float B = 5. * PL; return e < FW ? running(p.y, e, vec2(0, 1), 5., FW) : e > B - FW ? running(p.y, e, vec2(0, 1), 6., FW) : running(e - FW, p.y, vec2(1, 0), 3., FW); }
-    vec2 q = p - (k == 4 ? vec2(-33.35, 153.35) : vec2(42.41, 170.72)); float r = length(q), a = atan(-q.y, -q.x), R = k == 4 ? 2.47 : 6.81, v = R - r, row = k == 3 ? floor(v / PL) : v < PL ? 0. : 9.; vec2 n = q / r;
+    if (k == 5) { float e = p.x + (p.x < -31.5 ? 33.866 : 30.3555); return e < FW ? running(p.y, e, vec2(0, 1), 5., FW) : e > B - FW ? running(p.y, e, vec2(0, 1), 6., FW) : running(e - FW, p.y, vec2(1, 0), 3., FW); }
+    vec2 q = p - (k == 4 ? vec2(-33.35, 153.21) : vec2(42.41, 170.72)); float r = length(q), a = atan(-q.y, -q.x), R = k == 4 ? 2.52 : 6.81, v = R - r, row = k == 3 ? floor(v / PL) : v < PL ? 0. : v > 1.033 - PL ? (1.033 / PL - 1.) : 9.; vec2 n = q / r;
     if (row < 9.) { float m = R - (row + .5) * PL, u = a * m / FW + .37 * row, i = floor(u); return single(vec2(v - (row + .5) * PL, (i + .5 - u) * FW), -n, vec2(i, row + 40.), PW / FW); }
-    v -= PL; return running(a * (R - PL - (floor(v / FW) + .5) * FW), v, vec2(-n.y, n.x), 7., FW);
+    return running(p.x, p.y, vec2(1, 0), 7., FW);      // between the two rings of headers the bricks lie straight, cut to the curve
 }
 // kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x with pavers of mixed length (1094, 1134, 1138)
 // zones of the walks: 1, 2 herringbone of bricks on edge, rows along x or y; 3, 4 running bond of the same; 5 herringbone of bricks laid flat, rows along y; 6, 7 running bond of flat bricks along x or y

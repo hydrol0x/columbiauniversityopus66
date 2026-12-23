@@ -299,11 +299,11 @@ for (b, a, wd, m), g in zip(PBEDS, PSOIL): add("granite", "pkerb", R(*b)); add(m
 add("ivy", "wbed", WBED); add("ivy", "wbed", WBED.buffer(-.8)); add("ivy", "wbed", WBED.buffer(-1.8)); add("ivy", "pkerb", EBED)
 # Schapiro walk and the engineering plaza: brick bands framing pale concrete panels, 3.6 m grid
 WALK = R(-26.0, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
-add("panel", "north", unary_union([R(-36.6, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)])); add("flagstone", "north", R(-37.0, 139.5, -36.45, 181))
+add("panel", "north", unary_union([R(-36.17, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)])); add("flagstone", "north", R(-37.2, 139.5, -36.17, 181))      # dark ground under the grey planks and their pale edge (area_northplaza.cpp)
 BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
 for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 181))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
-for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.45, bandc(y) - BW / 2, -26.15 if y > 160 else -26.6, bandc(y) + BW / 2))
-add("panel", "north", Point(-33.35, 153.3).buffer(2.75, 32).intersection(R(-36.45, 150.15, -30.21, 156.35))); add("bandr", "north", Point(-33.35, 153.35).buffer(2.47, 32)); add("panel", "north", Point(-33.35, 153.35).buffer(1.5, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
+for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.17, bandc(y) - BW / 2, -26.15 if y > 160 else -26.6, bandc(y) + BW / 2))
+add("panel", "north", Point(-33.35, 153.21).buffer(2.78, 32).intersection(R(-36.17, 150.13, -30.21, 156.32))); add("bandr", "north", Point(-33.35, 153.21).buffer(2.52, 32)); add("panel", "north", Point(-33.35, 153.21).buffer(1.487, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
 add("panel", "cepsr", WALK)
 for x in (-23, -19.3, -16, -12.2, -8.6, -5, -1.4, 2.2, 5.8, 9.4, 13, 16.6, 19.7, 23.2): add("bandx", "cepsr", R(bandc(x) - BW / 2, 148.4 if x > 17 else 147, bandc(x) + BW / 2, 156.3 if x > 17 else 160).intersection(WALK))
 for y, xa, xb in ((156.75, -16.4, 17.1), (160.05, -16.4, 17.1), (153.2, -26.2, -17)): add("bandy", "cepsr", R(xa, bandc(y) - BW / 2, xb, bandc(y) + BW / 2).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
@@ -687,7 +687,6 @@ for x, y in ((42, -103.3), (-42.6, -103.9), (-52, -107.7), (48.8, -189.3), (48.8
 for x, y in ((43.6, -17),): iron("grate", x, y, .3, .6)
 iron("grate", 47.9, -139.1, 1.2, .45)                                               # at the foot of the ramp beside Hamilton Hall (tour 1336)
 for x, y, w, d in ((43.8, -142.1, .6, .45), (53.3, -143, .6, .45), (91.3, -64.8, 1.0, .8), (91.7, -63.6, .6, .45), (86.1, -64.8, 1.0, .8), (86.4, -63.6, .6, .45)): iron("cover", x, y, w, d)
-strip(-36.725, 139.5, -36.725, 181, .55, 1.5, 1, t=[102, 112, 126])                 # bluestone between the brown pavers and the panels before Pupin (tour 522)
 for y in (60.9, 64.1): iron("drain", 86.5, y, 27.4, .13)
 iron("drain", 86.5, 20.15, 27.4, .19)                                               # inside the pale band at the south end of Avery court (tour 868)
 # the pale bands of Revson Plaza (src/area_revson.cpp lays their ground): slabs with joints, no border of brick (tour 1160, 1186, 1194)

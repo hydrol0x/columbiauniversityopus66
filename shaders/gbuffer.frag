@@ -87,8 +87,9 @@ vec4 wear(int mat, vec2 p, float px) {
     return a;
 }
 // stones laid by hand or block by block: id of the stone, place in it from -1 to 1, half its size in metres.
-// setts: courses of 166 mm, stones 26 to 40 cm long; asphalt blocks: 5 by 12 inches in running bond, courses running uptown
+// setts: courses of 166 mm, stones 26 to 40 cm long; the deck before Pupin: boards 15 cm wide running uptown, four wider ones along its grey edge
 void stoneAt(int mat, vec2 p, out vec2 id, out vec2 f, out vec2 b) {
+    if (mat == ABLOCK) { float u = -37.2 - p.x, w = u > 0. && u < .82 ? .205 : .1495, v = w > .2 ? u : u - .82, r = floor(v / w), x = p.y / 3.66 + hash11(r * 3.1 + w), k = floor(x); id = vec2(k, r + 900. * w); f = vec2(x - k, .5 - v / w + r + .5) * 2. - 1.; b = vec2(3.66, w) * .5; return; }
     bool st = mat == SETT; vec2 q = st ? p : p.yx; float L = st ? .33 : .3075, H = st ? .166 : .1295, y = q.y / H, r = floor(y), x = q.x / L + .5 * mod(r, 2.) + (st ? .3 : .04) * hash11(r * 3.1), k = floor(x), j = st ? .28 : .012, e0 = (hash12(vec2(k, r)) - .5) * j, e1 = (hash12(vec2(k + 1., r)) - .5) * j; x -= k;
     if (x < e0) { k -= 1.; x += 1.; e1 = e0; e0 = (hash12(vec2(k, r)) - .5) * j; } else if (x > 1. + e1) { k += 1.; x -= 1.; e0 = e1; e1 = (hash12(vec2(k + 1., r)) - .5) * j; }
     id = vec2(k, r); f = vec2((x - e0) / (1. + e1 - e0), y - r) * 2. - 1.; b = vec2(L * (1. + e1 - e0), H) * .5;
@@ -300,9 +301,11 @@ void main() {
             if (mat == SETT) {                              // split granite, tops rounded by wear, dark dirt between
                 vec2 e2 = e * e, e4 = e2 * e2; float s = pow(e4.x * e.x + e4.y * e.y, .2), d = (1. - s) * sb.y - .002 - .009 * (vnoise(vP.xy * 17.) - .3) - .006 * (vnoise(vP.xy * 43. + 9.) - .4); g = sign(sf) * vec2(e4.x / sb.x, e4.y / sb.y); g /= length(g) + 1e-4; float px = dot(abs(g), fw); seen = clamp(1.4 - max(fw.x / .33, fw.y / .166) * 1.7, 0., 1.);
                 alb *= mix(1., .82 + .36 * h1, seen) * mix(vec3(1), mix(vec3(.95, 1., 1.06), vec3(1.06, 1., .94), h2), .8 * seen); j = 1. - clamp(d / px + .5, 0., 1.); j = mix(.22, j, seen); float ed = smoothstep(.046, -.004, d), gr = vnoise(vP.xy * 140.), pk2 = vnoise(vP.xy * 5.1); alb *= 1. - (.18 + .26 * pk2) * ed * seen; alb = mix(alb, mix(vec3(.026, .025, .023), vec3(.054, .051, .045), pk2) * (.55 + .9 * gr), j * .9); N = normalize(N + vec3(g * (.60 * ed * ed + .12 * s) * (1. - j) + (vec2(h1, h2) - .5) * .12, 0.) * seen); ao *= 1. - .25 * j - .10 * ed * seen;
-            } else {                                        // asphalt blocks: the joints between courses run clear through, those inside a course are pressed almost shut
-                vec2 d = (1. - e) * sb - .0008 - .0022 * vnoise(vP.xy * 37.); d = d.yx; vec2 cv = clamp((.0022 - d) / fw + .5, 0., 1.) * min(.0044 / fw, 1.); seen = clamp(1.4 - max(fw.x / .13, fw.y / .30) * 2., 0., 1.); j = max(cv.x, cv.y * .32); alb *= mix(1., .965 + .07 * h1, seen) * mix(vec3(1), mix(vec3(.985, 1., 1.015), vec3(1.015, 1., .985), h2), seen); alb = mix(alb, vec3(.040, .037, .033), j * .75);
-                g = sign(sf.yx) * smoothstep(.007, .001, d) * step(fw, vec2(.006)); N = normalize(N + vec3(g * .35 + (vec2(h1, h2) - .5) * .030 * seen, 0.)); ao *= 1. - .3 * j;
+            } else {                                        // boards: open gaps between them, their ends butted; grey-brown with age, the soft grain washed out, an edge standing up here and there
+                vec2 d = ((1. - e) * sb).yx; float lift = smoothstep(.72, .90, vnoise(vec2(vP.y * .31, sid.y * 7.3))), g0 = .0031 + .0030 * lift; vec2 cv = clamp((vec2(g0, .0014) - d) / fw + .5, 0., 1.) * min(vec2(2. * g0, .0028) / fw, 1.); seen = clamp(1.4 - max(fw.x / .15, fw.y / 1.5) * 2., 0., 1.); j = max(cv.x, cv.y * .8);
+                vec3 q = textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint; float gr = dot(alb / q, vec3(.3, .5, .2)), fine = vnoise(vec2(vP.x * 210. + h1 * 60., vP.y * 3.1)), run = vnoise(vec2(vP.x * 38. + h2 * 40., vP.y * .9)); gr = mix(1., gr, .55 * clamp(1.6 - fw.x * 260., 0., 1.)) * (1. + .22 * (fine - .5) * clamp(1.5 - fw.x * 300., 0., 1.) + .16 * (run - .5));
+                alb = q * gr * mix(1., .955 + .09 * h1, seen) * mix(vec3(1.), mix(vec3(.99, 1., 1.012), vec3(1.012, 1., .985), h2), seen); alb *= 1. - .20 * smoothstep(.60, .92, vnoise(vec2(vP.x * 2.3 + sid.y, vP.y * .8))) - .13 * smoothstep(.016, .0, d.x); alb = mix(alb, vec3(.012, .011, .010), j * .92);
+                g = vec2(-sign(sf.y), sign(sf.x)) * smoothstep(.009, .001, d) * step(fw, vec2(.008)); N = normalize(N + vec3(g * .45 + vec2(h1 - .5, h2 - .5) * vec2(.050, .012) * seen, 0.)); ao *= 1. - .45 * j;
             }
             rough = min(1., rough + .12 * j);
         }
