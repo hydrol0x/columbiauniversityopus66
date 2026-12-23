@@ -144,3 +144,7 @@ jj_lawn_kerb         65 -227.6 90 9 0
 hamilton_balustrade  74.9 -141 270 6 0
 hamilton_burlap      51.5 -141 90 6 0
 butler_steel_ramp    44.8 -218.6 270 6 0 6.2
+cathedral_steps      146 -433.5 0 14 0 17.7
+cathedral_to_doors   150 -429.0 0 30 0 13.8
+close_north_drive    146 -478 0 70 0
+fountain_gate        146 -510 0 20 0 10.2
