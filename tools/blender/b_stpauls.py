@@ -98,7 +98,7 @@ def caps():
 def lamp(lod):
     """bronze candelabrum gone green, 2.70 m high: paws and a spreading square base with rams' heads and a wreathed shield, crouching beasts, a tabernacle
     with a seated figure in each niche, a stack of vases and rings, four branched globes and a larger one above"""
-    b = VG(Build()); S = (24, 12, 7)[lod]; D = mat("DARK"); q0 = lod == 0
+    GREEN = mat("VERDIGRIS", (186, 224, 214)); b = Build(); b.mat(GREEN); S = (24, 12, 7)[lod]; D = mat("DARK"); q0 = lod == 0
     base = [(.50, 0), (.50, .035), (.455, .06), (.435, .10), (.38, .16), (.325, .24), (.29, .33), (.30, .42), (.355, .455), (.355, .485), (.335, .50)]
     def sq(prof, n=0):
         R = A([[(r, -r, z), (r, r, z), (-r, r, z), (-r, -r, z)] for r, z in prof], float)
@@ -113,7 +113,7 @@ def lamp(lod):
         b.at(rot((0, 0, 1), 90 * k)); n = (12, 6, 3)[lod]; r = .088; zs = 1.03; an = np.linspace(PI, 0, n + 1); arc = [(r * math.cos(a), zs + r * math.sin(a)) for a in an]
         for i in range(n): (x0, z0), (x1, z1) = arc[i], arc[i + 1]; b.ngon([(x0, -.185, z0), (x1, -.185, z1), (x1, -.185, h1), (x0, -.185, h1)]); b.ngon([(x1, -.185, z1), (x0, -.185, z0), (x0, -.06, z0), (x1, -.06, z1)])
         for s in (-1, 1): b.box((min(s * .088, s * .122), -.185, h0), (max(s * .088, s * .122), -.06, h1), "tdb")
-        b.mat(D); b.box((-.09, -.07, h0), (.09, -.06, h1), "tdbrl"); b.mat(mat("VERDIGRIS"))
+        b.mat(D); b.box((-.09, -.07, h0), (.09, -.06, h1), "tdbrl"); b.mat(GREEN)
         if lod < 2:      # the seated elder: head with a long beard, shoulders, knees under a robe, one hand raised
             m = (8, 5) if q0 else (6, 4); b.ball((0, -.128, 1.045), (.024, .026, .031), *m); b.ball((0, -.145, 1.00), (.016, .014, .036), *m); b.ball((0, -.115, .945), (.052, .036, .062), *m); b.ball((0, -.128, .88), (.062, .05, .035), *m)
             for s in (-1, 1): b.tube([(s * .032, -.12, .885), (s * .040, -.178, .872), (s * .036, -.182, .80), (s * .034, -.188, .725)], (.030, .034, .028, .024), 6 if q0 else 4); b.tube([(s * .05, -.115, .97), (s * .062, -.15, .92), (s * .022, -.172, .925 + .06 * (s > 0))], (.018, .017, .011), 5 if q0 else 4)
@@ -145,7 +145,10 @@ def lamp(lod):
         if lod < 2: b.tube(spline([(0, -.085, 2.25), (0, -.15, 2.265), (0, -.19, 2.30), (0, -.20, 2.345)], 3), .017, 6 if q0 else 4); b.lathe([(.018, 2.33), (.045, 2.345), (.055, 2.365), (.05, 2.38), (0, 2.38)], (12, 7)[lod], (0, -.20, 0)); q0 and b.tube([(0, -.10, 2.23), (0, -.14, 2.205), (0, -.175, 2.225), (0, -.165, 2.25)], (.016, .014, .012, .008), 5)
     b.mat(mat("GLOBE")); sg = ((16, 10), (9, 6), (6, 4))[lod]; r = .105
     for k in range(4): b.at(rot((0, 0, 1), 45 + 90 * k)); b.ball((0, -.20, 2.47), r, *sg)
-    b.xf = None; b.ball((0, 0, 2.59), .135, *sg); return b.obj("lamp", 42)
+    b.xf = None; b.ball((0, 0, 2.59), .135, *sg); o = b.obj("lamp", 42)
+    for v in o.data.vertices:      # slimmer than first drawn, the shaft most of all (measured at second 896)
+        z = v.co.z; k = float(np.interp(z, (0, .30, .56, .72, 1.25, 2.20, 2.32), (.82, .82, .74, .66, .66, .64, .93))); v.co.x *= k; v.co.y *= k; v.co.z = z * .935 if z < 2.33 else z - 2.33 * .065
+    return o
 def vleaf(g, c, th, r, y=0.):
     """five-lobed vine leaf lying on the field: middle c, tip towards the angle th, drilled holes between the lobes, cut veins"""
     c = V(c[0], y, c[1]); D = lambda q: V(math.cos(math.radians(q)), 0, math.sin(math.radians(q))); g.ell(c + V(0, -.008, 0), (r * .50, .012, r * .50), .006)

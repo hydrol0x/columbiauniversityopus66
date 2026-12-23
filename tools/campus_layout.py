@@ -73,6 +73,7 @@ BOWLX = [56, 60, 64, 68, 72, 76, 80, 84, 88, 95, 101]
 def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
     if x > 54 and -60.6 < y < -5: k = min(1, (x - 54) / 4) * min(1, (-5 - y) / 6); base += k * (lerp(-y, [-q[0] for q in BOWL], [lerp(x, BOWLX, q[1]) for q in BOWL]) - base)
+    if x > 56 and -11.5 < y < 11: base += min(1, (x - 56) / 6.6) * min(1, (y + 11.5) / 3) * min(1, (11 - y) / 2.6) * (46.05 - base)      # falls to the foot of the chapel's four steps (892, 896)
     t = min(1, max(0, (y - 56) / 8))          # north of the walk behind Low the paving follows the 2017 lidar
     return max(45.4, base + (lerp(abs(x), [22, 40], [46.47, 46.25]) - base) * t)
 def z_mwbed(x, y): return z_south(x, y) + .13      # soil of the kerbed beds along the middle walks

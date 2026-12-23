@@ -117,7 +117,7 @@ static void litter(World& w, const Grid& G) {
 void buildBorders(World& w) {
     double t0 = nowSeconds(); w.edges.clear(); auto& V = w.st.v; auto& I = w.st.i; Grid G; const float R = 760;
     auto nz = [](vec3 a, vec3 b, vec3 c) { vec3 n = cross(b - a, c - a); float l = length(n); return l > 1e-8f ? n.z / l : 0.f; };
-    for (size_t k = 0; k + 2 < I.size(); k += 3) { const Vtx &a = V[I[k]], &b = V[I[k + 1]], &c = V[I[k + 2]]; if (!groundMat(a.mat) || std::fabs(a.p.x) > R || std::fabs(a.p.y) > R + 40 || nz(a.p, b.p, c.p) < .80f) continue; vec3 m = (a.p + b.p + c.p) * (1 / 3.f); float g = w.groundZ(m.x, m.y); if (m.z > g + 1.1f || m.z < g - 1.5f) continue; G.add({a.p, b.p, c.p, a.mat, {a.c[0], a.c[1], a.c[2]}}); }
+    for (size_t k = 0; k + 2 < I.size(); k += 3) { const Vtx &a = V[I[k]], &b = V[I[k + 1]], &c = V[I[k + 2]]; if (!groundMat(a.mat) || (a.mat == M_LIMESTONE && a.ex[3] == 3) /* washed ledges of the chapel are no floor */ || std::fabs(a.p.x) > R || std::fabs(a.p.y) > R + 40 || nz(a.p, b.p, c.p) < .80f) continue; vec3 m = (a.p + b.p + c.p) * (1 / 3.f); float g = w.groundZ(m.x, m.y); if (m.z > g + 1.1f || m.z < g - 1.5f) continue; G.add({a.p, b.p, c.p, a.mat, {a.c[0], a.c[1], a.c[2]}}); }
     double t1 = nowSeconds(); size_t raw = 0;
     // sides of triangles that have no neighbour of their own material
     std::unordered_map<uint64_t, uint8_t> side; side.reserve(G.t.size() * 3); auto pk = [](vec3 p) { return uint64_t(uint32_t(std::lround(p.x * 200))) * 0x9E3779B97F4A7C15ull ^ uint64_t(uint32_t(std::lround(p.y * 200))) * 0xC2B2AE3D27D4EB4Full ^ uint64_t(uint32_t(std::lround(p.z * 40))) * 0x165667B19E3779F9ull; };

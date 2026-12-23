@@ -146,7 +146,7 @@ def lay(i, name, src, bond, brick, joint, look, mortar, recess, depth, seed, rel
     k = (M - joints.reshape(-1, 3).mean(0)) / bricks_.reshape(-1, 3).mean(0); print(name, "brick", (k * base).round(4), "mortar", np.array(mortar), "joint share %.3f" % (1 - al.mean()), flush=True); c = joints + bricks_ * k.astype(np.float32); r = al * rr + (1 - al) * .93
     return save(i, name, c, h, r, mm, depth, nk=.8, soft=.55, qc=90, qn=86, qh=88)
 def blurbox(g): return cv2.blur(g, (9, 9))
-BASE = {0: (.075, .032, .034), 27: (.10, .042, .036), 1: (.23, .062, .045), 2: (.42, .28, .16), 3: (.17, .055, .037)}          # first guess of the brick colour in layer space; the mean decides
+BASE = {0: (.075, .032, .034), 28: (.10, .042, .036), 1: (.23, .062, .045), 2: (.42, .28, .16), 3: (.17, .055, .037)}          # first guess of the brick colour in layer space; the mean decides
 
 # ---- stone, copper, slate --------------------------------------------------------------------------------------------
 def weave(F, ok, seed, patch=420, power=3.):
@@ -267,7 +267,7 @@ BURNT = [(.42, .38, (1.14, .90, .96), 0.), (.34, .28, (1.0, .96, 1.10), -.06), (
 HARD = ["th_red_brick_003", "acg_bricks_059", "acg_bricks_051", "th_red_brick_003"]; HUE = (.20, -.15, -.50)
 # Sizes: courses and pairs were counted on glass plates of 1900 to 1906 (Fayerweather: 64.1 mm a course, 296 mm a pair) and on the walk-through (Avery 61 and 293 mm); joints on 4K footage of 2021: Fayerweather a tenth of a course, five times as light as the brick; the chapel, 4.64 courses a pair, a seventh and far lighter
 J = [(lay, (0, "brick_hall", HARD, (6, 28, 1), (189.7, 56.4), 7, (.10, .08, .30), (.365, .222, .155), 3.0, 5, 7, .45, .06, BURNT, .30, .68, .13, 0., .9, HUE)),
-     (lay, (28, "brick_chapel", HARD, (6, 28, 1), (194.5, 55.6), (10, 9.5), (.11, .08, .30), (.33, .205, .172), 3.4, 6, 57, .5, .10, [(.55, .40, (1.02, .97, .97), 0.), (.37, .24, (.95, 1.0, 1.07), 0.), (.08, .10, (1.32, 1.02, .88), 0.), (0., .26, (.42, .82, .92), -.10)], .25, .72, .15, 0., .9, HUE)),
+     (lay, (28, "brick_chapel", HARD, (6, 28, 1), (194.5, 55.6), (10, 9.5), (.11, .08, .30), (.295, .182, .146), 3.4, 6, 57, .5, .10, [(.55, .40, (1.02, .97, .97), 0.), (.37, .24, (.95, 1.0, 1.07), 0.), (.08, .10, (1.32, 1.02, .88), 0.), (0., .26, (.42, .82, .92), -.10)], .25, .72, .15, 0., .9, HUE)),
      (lay, (1, "brick_red", ["acg_bricks_051", "th_red_brick_003", "acg_bricks_028", "acg_bricks_051"], (8, 24, 2), (193.7, 58.2), 9.5, (.10, .10, .45), (.50, .25, .165), 2.8, 6, 17, .6, .08, None, .12, .78)),
      (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.10, .06, .40), (.31, .285, .24), 2.8, 6, 27, .55, .12, [(.46, .46, (1.05, 1.0, .96), 0.), (.34, .30, (.95, .97, .98), 0.), (.14, .14, (1.02, .93, .82), 0.), (.06, .10, (.74, .72, .72), -.06)], .10, .76, .13, 0., .9, (-.2, 0., .3))),
      (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_051", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.15, .12, .55), (.255, .168, .114), 3.2, 7, 37, .7, .25, [(.44, .40, (1.08, .97, .92), 0.), (.30, .26, (.92, .98, 1.02), 0.), (.16, .14, (1.16, 1.06, .98), .03), (.10, .20, (.52, .82, .95), -.10)], .18, .80)),
