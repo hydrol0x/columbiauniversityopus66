@@ -101,4 +101,10 @@ inline void flat(World& w, const std::vector<vec2>& p, float z, Mat m, Tint t) {
 inline void rect(World& w, float x0, float y0, float x1, float y1, float z, Mat m, Tint t) { flat(w, {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}, z, m, t); }
 // window air conditioner: a pale metal box with a louvred back, half out of the sash
 inline void cooler(World& w, const Face& f, float x, float z, float y = 0) { MeshBuilder& b = w.st; frame(w, f); b.tint = {176, 178, 176}; b.box({x - .25f, y - .24f, z}, {x + .25f, y + .16f, z + .35f}, M_PAINT); b.tint = {104, 106, 108}; for (int k = 0; k < 6; k++) b.quad({x - .21f, y - .243f, z + .04f + k * .046f}, {x + .21f, y - .243f, z + .04f + k * .046f}, {x + .21f, y - .243f, z + .078f + k * .046f}, {x - .21f, y - .243f, z + .078f + k * .046f}, M_PAINT); done(w); }
+const Skin SK; const Tint STN{250, 247, 241}, STD{222, 219, 212}, CORN{236, 234, 229};
+inline uint32_t cell(const Face& f, float x, int r) { vec3 p = fp(f, x, 0, 0); return hash2(int(std::floor(p.x * 7.3f)) * 13 + int(std::floor(p.y * 7.1f)), r * 31 + 5); }
+inline void pane(World& w, const Face& f, const char* nm, float x, float y, float z0, float z1, float hw, Tint t = WHITE) { w.put(nm, fp(f, x, y, (z0 + z1) / 2), f.yaw, hw, (z1 - z0) / 2, t, 1, hashf(int(cell(f, x, int(z0 * 10)) & 0xffff), 77)); }
+inline void ledge(World& w, const std::vector<vec2>& p, bool closed, float z, float h, float d, Tint t) { w.st.frame({0, 0, 0}); w.st.tint = t; mas::run(w.st, p, closed, mas::profile("string", h, d), z, LI); done(w); }
+// weathered cornice with its architrave: z0 to z1, projection d
+inline void crown(World& w, const std::vector<vec2>& p, bool closed, float z0, float z1, float d, int seed, float soot = .42f) { const float h = z1 - z0; std::vector<Prof> q{{0, z0}, {.05f, z0}, {.05f, z0 + h * .26f}, {.10f, z0 + h * .32f}, {.12f, z0 + h * .42f}, {d * .72f, z0 + h * .46f}, {d * .72f, z0 + h * .66f}, {d * .80f, z0 + h * .68f}, {d * .92f, z0 + h * .80f}, {d, z0 + h * .86f}, {d, z0 + h * .94f}, {0, z1}}; w.st.frame({0, 0, 0}); w.st.tint = CORN; mas::stones(w.st, p, closed, q, LI, 1.5f, soot, seed); done(w); }
 }  // namespace wn

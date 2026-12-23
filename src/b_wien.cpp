@@ -5,13 +5,10 @@
 #include "wienkit.h"
 using namespace wn;
 namespace {
-const Skin SK; const Tint STN{250, 247, 241}, STD{222, 219, 212}, CORN{236, 234, 229};
 struct RowW { float z0, z1; int kind; float foot, crown; };      // kind 0: flat arch with a keystone and a sill, 1: in a round-headed recess, 2: on a string course between brick panels
 const std::vector<RowW> LOW{{51.18f, 52.72f, 1, 50.95f, 53.53f}, {54.12f, 55.75f, 0, 0, 0}, {57.0f, 58.56f, 1, 56.95f, 59.42f}, {59.98f, 61.60f, 0, 0, 0}, {62.83f, 64.40f, 1, 62.78f, 65.26f}, {65.85f, 67.45f, 0, 0, 0}, {68.76f, 70.32f, 2, 0, 0}};
 const std::vector<RowW> HIGH{{72.32f, 73.98f, 1, 71.70f, 74.90f}, {75.42f, 77.05f, 0, 0, 0}, {78.42f, 79.98f, 2, 0, 0}};
 const float HW = .50f;
-uint32_t cell(const Face& f, float x, int r) { vec3 p = fp(f, x, 0, 0); return hash2(int(std::floor(p.x * 7.3f)) * 13 + int(std::floor(p.y * 7.1f)), r * 31 + 5); }
-void pane(World& w, const Face& f, const char* nm, float x, float y, float z0, float z1, float hw, Tint t = WHITE) { w.put(nm, fp(f, x, y, (z0 + z1) / 2), f.yaw, hw, (z1 - z0) / 2, t, 1, hashf(int(cell(f, x, int(z0 * 10)) & 0xffff), 77)); }
 // One wall of the upper storeys, z0 to z1, with its rows of windows at the distances c from its left end. flat: no recesses (the short returns towards the court)
 void shaft(World& w, const Face& f, float z0, float z1, const std::vector<float>& c, const std::vector<RowW>& rows, bool plain = false, bool rail = false, float x0 = 0, float x1 = -1) {
     if (x1 < 0) x1 = f.len; frame(w, f); MeshBuilder& b = w.st; mas::Wall W(b, SK.m, SK.t, x0, x1, z0, z1); W.rainZ = z1; struct Rec { float x, z0, z1, foot, crown; }; std::vector<Rec> rec; std::vector<std::array<float, 3>> keys, sills;
@@ -35,9 +32,6 @@ void ground(World& w, const Face& f, float zg, float zf, float zt, const std::ve
     for (auto& s : strips) strip(b, s.x <= 0 ? -.045f : s.x, s.y >= f.len ? f.len + .045f : s.y, zf, zt, .51f, mas::vary(STN, cell(f, s.x, 9), .03f)); for (auto& q : keys) key(b, q[0], q[1] + .02f, .33f, .080f, .115f, .045f, SK.ls);
     if (footOn) foot(b, 0, f.len, zg, zf, .075f, fm, ft, .52f); done(w);
 }
-void ledge(World& w, const std::vector<vec2>& p, bool closed, float z, float h, float d, Tint t) { w.st.frame({0, 0, 0}); w.st.tint = t; mas::run(w.st, p, closed, mas::profile("string", h, d), z, LI); done(w); }
-// weathered cornice with its architrave: z0 to z1, projection d
-void crown(World& w, const std::vector<vec2>& p, bool closed, float z0, float z1, float d, int seed, float soot = .42f) { const float h = z1 - z0; std::vector<Prof> q{{0, z0}, {.05f, z0}, {.05f, z0 + h * .26f}, {.10f, z0 + h * .32f}, {.12f, z0 + h * .42f}, {d * .72f, z0 + h * .46f}, {d * .72f, z0 + h * .66f}, {d * .80f, z0 + h * .68f}, {d * .92f, z0 + h * .80f}, {d, z0 + h * .86f}, {d, z0 + h * .94f}, {0, z1}}; w.st.frame({0, 0, 0}); w.st.tint = CORN; mas::stones(w.st, p, closed, q, LI, 1.5f, soot, seed); done(w); }
 // ---- iron: guards before the low windows, rails before the first row over the arcade ----------------------------------------------------------
 void iron(World& w) {
     if (w.proto("wn_guard") >= 0) return; Proto p; p.name = "wn_guard"; p.nlod = 3; p.dist[0] = 18; p.dist[1] = 45; p.dist[2] = 300; p.radius = 1; p.collide = false;
@@ -205,6 +199,6 @@ void wien(World& w) {
 }  // namespace
 void facultyHouse(World& w); void wienCourt(World& w);
 namespace {
-void build(World& w) { Building* q = hero(w, 1083610); if (!q) return; q->hero = true; wn::protos(w); halls::Panes g(w, "wn_dh"); wien(w); g.set(.36f, .36f, .04f, 8); wienCourt(w); }
+void build(World& w) { Building* q = hero(w, 1083610); if (!q) return; q->hero = true; wn::protos(w); halls::Panes g(w, "wn_dh"); wien(w); g.set(.36f, .36f, .04f, 8); facultyHouse(w); wienCourt(w); }
 }  // namespace
 static Own reg({1083610}, build);
