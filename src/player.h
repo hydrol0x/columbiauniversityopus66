@@ -12,6 +12,7 @@ struct Walker {
     float air = 0;                       // seconds since the ground was left, 0 on it
     bool jumped = false, landed = false; float landSpeed = 0;     // true in the one frame in which it happens; landSpeed (metres a second, downwards) keeps the last value
     float sinceLand = 9, jumpIn = 0;     // seconds since that landing; seconds since the jump was asked for, while the knees still bend, else 0
+    float climb = 0;                     // 0, or how far one has come (0..1) in pulling oneself up over an edge of up to 1.3 m, hands on it: about half a second
     float slope = 0;                     // rise per metre in the direction of travel (of the hips when standing); steps count as the slope of the flight
     vec3 normal{0, 0, 1};                // of the ground
     float step = 0;                      // height of the step taken in this frame, up is positive, 0 on the level
@@ -20,21 +21,37 @@ struct Walker {
     uint32_t footfalls = 0, jumps = 0, landings = 0; bool leftFoot = false;      // the same as counters that only go up, for whoever does not look at every frame; leftFoot: which foot came down last
     int mat = M_SIDEWALK;                // Mat of the surface underfoot (world.h)
     bool first = true, flying = false;   // first person: the eye is in the head; flying: nobody to be seen or heard
-    float eye = 1.70f;                   // height of the eye over the soles, as it is in this frame
+    float eye = 1.63f;                   // height of the eye over the soles, as it is in this frame
     float ground = 0;                    // height of the ground without its steps, for hips and camera; feet.z is the true floor
     float camera = 0;                    // metres from the camera to the head, 0 in first person: hide the body when it is under about .5
 };
-struct Intent { float ahead = 0, aside = 0, up = 0; bool run = false, jump = false; float yaw = 0, pitch = 0; };     // what the player wants, from keys or from a script
+// What the player wants, from keys, a gamepad or a script. ahead and aside: -1..1, together no more than 1; fast: Shift, twice in quick succession to sprint; duck: held down to crouch.
+struct Intent { float ahead = 0, aside = 0, up = 0; bool fast = false, sprint = false, slow = false, jump = false, duck = false; float yaw = 0, pitch = 0; };
+// How to walk and to look, for the keys and the settings panel.
+struct WalkSet {
+    bool third = false;                  // the camera behind the shoulder
+    float far = 2.6f;                    // how many metres behind
+    bool hurry = false;                  // everything a gear faster, to cross the map: jog, sprint, and 12 m/s
+    bool crouch = false;
+    float sway = 1;                      // motion of the head: 0 none, 1 as in life
+    float mouse = 1, fov = 62;           // turning speed of mouse and stick; degrees from the foot to the top of the picture, 45 to 80
+    bool flipY = false;
+};
 struct Player {
-    World* w = nullptr; Bvh col; Walker s; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
+    World* w = nullptr; Bvh col; Walker s; WalkSet set; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
     void build(World& w);                                    // collision, from the finished world
-    void teleport(float x, float y, float yawDeg);
+    void teleport(float x, float y, float yawDeg, float z = -1e9f /* on the ground */);
     void fly(bool on);
-    void update(const Intent& in, float dt);
-    void look(Camera& c) const;                              // puts the camera where the eye is
+    void update(const Intent& in, float dt);                 // moves in steps of 1/120 s whatever the frame rate, and shows the state between the last two
+    void look(Camera& c, float dt);                          // puts the camera where the eye is
+    void zoom(float clicks);                                 // the wheel: away from the head, or back into it
+    float asked = 0;                                         // metres the walker would have covered with nothing in the way (tests)
     // the walker's own ground probe and pushing out of walls, also for the robot
-    float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d) const; bool freeAt(vec3 p) const;
+    float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const;
 private:
-    float vz = 0, bob = 0, from = 0, tried = 0; bool any = false, jumpHeld = false; vec3 good; void report(const Intent& in, vec3 was, float dt);
+    struct Pose { vec3 p; float lift = 0 /* smooth ground less true ground */, dip = 0 /* knees */, duck = 0, phase = 0, amp = 0 /* how much the head moves */; } now, last;
+    vec3 v, good, edge0, edge1; float climbFor = 1; float vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0;
+    bool ground = true, any = false, jumpHeld = false, fastHeld = false, dash = false, leapt = false, turning = false; void tick(const Intent& in, vec3 want, float along); bool step(vec3 d); bool climb(vec3 dir, float least); void unwedge(float gone, bool trying); void ahead(vec3 dir, float reach); vec3 eye(const Pose& q) const; float clear(vec3 a, vec3 d, float far, float r) const;
 };
 float floorUnder(vec3 p, float up, float down);      // the floor below p, looked for from so much above it to so much below it; -1e9: none. One ray against the collision mesh.
+int moveTest(World& w);                             // speeds, jumps, stairs, walls and frame rates on a test floor of its own (movetest.cpp); how many failed

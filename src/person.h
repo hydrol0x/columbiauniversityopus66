@@ -20,9 +20,11 @@ int personClip(const char* name); float personClipTime(int clip);      // -1: no
 bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w);      // "person ..." in lists of --shots, see person.cpp
 // The player's own body: reads the Walker once a frame and keeps what it needs from frame to frame.
 struct Figure {
-    bool show = true;                                   // a switch for the settings panel
-    int outfit = -1;                                    // -1: what the day of the year asks for (0..364, set below)
-    float day = 0; PersonDraw d; void step(const Walker& w, float dt); bool seen(const Walker& w) const { return show && !hidden; }
+    bool show = true; int outfit = -1 /* PersonPart; -1: what the day of the year asks for */; float day = 0;      // for the settings panel; day 0..364
+    PersonDraw d; void step(const Walker& w, float dt); bool seen(const Walker&) const { return show && !hidden; }
+    vec3 sole(int foot, bool ball, bool before = false) const;      // where the shoe touches the ground: tests measure with it how far feet slide
 private:
-    bool any = false, hidden = false; float time = 0, speed = 0, yaw = 0, back = 0;
+    struct Foot { vec3 at; float yaw = 0, off = 0 /* how far the lock drew the foot from its clip */; vec3 pull; bool down = false; float t = 1 /* of a small step on the spot */; vec3 from; float fromYaw = 0, z = 0, z0 = 0; } foot[2];
+    struct Swing { vec3 at, v; bool on = false; } bag, hair;
+    bool any = false, hidden = false, back = false; float time = 0, speed = 0, dir = 0, turn = 0, base = 0, drop = 0, dip = 0, dipV = 0, air = 0, airPhase = 0, crouch = 0, lean = 0, bank = 0, lookYaw = 0, lookPitch = 0, breath = 0; vec3 vel, eye; uint32_t steps = 0;
 };
