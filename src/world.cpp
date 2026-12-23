@@ -39,7 +39,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.8658f, 0.854f, 0.9424f, 8},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
-const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
+const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .008f, .0f};
 // brickwork sheets laid by tools/cook_walls.py: pairs (or bricks) across the sheet, then courses + 100 x bond (1 Flemish, 2 running, 3 running with a header course every sixth)
 const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {10, 214}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
