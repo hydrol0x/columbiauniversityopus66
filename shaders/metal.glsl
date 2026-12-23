@@ -31,6 +31,14 @@ void furrows(vec2 uv, float px, out float h, out vec3 slope) {
     if (kind < 2.5) { float W = kind < 1.5 ? .0165 : .0130, far = clamp(1.6 - 2.6 * px / W, 0., 1.), y = (uv.y + bend * 1.5 + .004 * vnoise(vec2(u * 11., uv.y * 9.))) / W, i = floor(y), q = 2. * (y - i) - 1., o = hash11(i * 2.17 + 11.), b = smoothstep(.10, .55, vnoise(vec2(u * 15. + o * 60., i * 2.3))) * far;      // strands of a finger's width, each with its own height
         h = clamp(h * mix(1., .60 + .50 * (1. - q * q * q * q) * (.45 + .90 * o), b), 0., 1.2); slope += g * (-4. * q * q * q / W * 2. * (kind < 1.5 ? .0018 : .0012)) * b * step(length(g), 4.); }
 }
+// Cloth modelled in clay and cast (Alma Mater): the marks of the tool run down it as broken fibres 1 to 3 cm wide, with a crumple of a hand's breadth between them (feb21 248, tour 256).
+// k: how much of it (vUV.y); h: 0 in a groove .. 1 on a ridge, slope as in furrows()
+void toolMarks(vec3 p, vec3 n, float k, float px, out float h, out vec3 slope) {
+    vec2 q = abs(n.x) > max(abs(n.y), abs(n.z)) * 1.15 ? vec2(p.y * 1.02 + 7., p.z) : vec2(p.x, p.z - .62 * p.y); q += .034 * (vec2(vnoise(q * vec2(7., 5.)), vnoise(q * vec2(6., 8.) + 17.)) - .5) + .013 * (vec2(vnoise(q * 23. + 5.), vnoise(q * 21. + 41.)) - .5);
+    float a = vnoise(vec2(q.x * 52., q.y * 13.)), b = vnoise(vec2(q.x * 118. + 9., q.y * 34.)), c = vnoise(q * vec2(17., 11.) + 31.), e = vnoise(q * vec2(31., 38.) + 57.), on = smoothstep(.25, .62, vnoise(q * vec2(7., 5.) + 3.)), f1 = clamp(1.5 - px * 80., 0., 1.), f2 = clamp(1.5 - px * 190., 0., 1.);
+    a = 1. - abs(2. * a - 1.); b = 1. - abs(2. * b - 1.); c = 1. - abs(2. * c - 1.); e = 1. - abs(2. * e - 1.); c *= c; h = mix(.5, a * .40 + c * .34 + e * .26, f1) + (b - .5) * .26 * f2; float z = (.0021 * a + .0056 * c + .0024 * e * e) * f1 * (.45 + .55 * on) + .0011 * b * f2; h = mix(.5, clamp(h, 0., 1.), .45 + .55 * on);
+    vec3 dx = dFdx(vP), dy = dFdy(vP), m = normalize(cross(dx, dy)), r1 = cross(dy, m), r2 = cross(m, dx); float det = dot(dx, r1); slope = (dFdx(z) * r1 + dFdy(z) * r2) / (abs(det) < 1e-12 ? 1e-12 : det) * k; slope *= min(1., .9 / max(length(slope), 1e-4));
+}
 #endif
 bool isMetal(int m) { return m == BRONZE || m == VERDI || m == IRONM || m == SASHM || m == PAINTM || m == ALUM || m == COPPERM || m == COPPERD || m == CHROME || m == RUBBER; }
 // gN: normal of the mesh, vE.z: its baked occlusion (hollows). Leaves albedo, roughness, metalness and the tilted normal.
@@ -56,7 +64,8 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
             alb = mix(alb, vec3(.105, .150, .128), run * .30); rough = .53 - .17 * ramp(.2, .9, wax) + .34 * (q.rgh - .5) + .12 * hol + .16 * (1. - sqrt(tl)); }       // where the wax is thick the metal shows through it and mirrors the sky
         if (tint.b > 1.32 * max(tint.r, tint.g)) { alb = tint * vec3(1., 1., .2857) * (.62 + 1.25 * smoothstep(-.10, 1.05, wax)); alb = mix(alb, vec3(.062, .080, .078), run * .30); metal = .45; worn *= .15;
 #ifdef INST
-            if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .74 : vUV.x < 30. ? .62 : .14; alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
+            if (vUV.x > 44.) { float h; vec3 sl; toolMarks(vL, vLN, vUV.y, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.y, g = smoothstep(.30, .85, h); alb *= mix(1., .66 + .74 * g, k); rough += (.04 - .16 * g) * k; ao *= mix(1., .72 + .28 * smoothstep(.1, .5, h), k); }
+            else if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .74 : vUV.x < 30. ? .62 : .14; alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
 #endif
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges

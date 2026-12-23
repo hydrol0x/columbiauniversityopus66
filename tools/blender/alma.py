@@ -291,10 +291,13 @@ if __name__ == "__main__":
         A3 = lambda *a: np.array([a], float)
         def plain(P, N, A):
             n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); c = bs.mix(bs.rgb(40, 41, 46), bs.rgb(58, 61, 68), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(70, 76, 80), np.clip((v - .55) * 5, 0, .5) * (1 - np.abs(N[:, 2]))); c = c * (1 - .30 * np.clip(N[:, 2] * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.0 - A * 1.4, 0, .9))
+        def cloth(P, N, M):                            # u 45 marks cast cloth for toolMarks() in shaders/metal.glsl, v how much of it: none on the head and the bare arms
+            t = P[:, 2].max(); d = (M[:, 1:4] == bs.A3(DARK)).all(1); x = np.abs(P[:, 0] + .008); hd = (P[:, 2] > t - .70) * (x < .19) * (P[:, 1] > .30); arm = (x > .60) * (P[:, 2] > t - 3.031 + 1.74); k = np.where(d, np.where(hd | arm, 0., np.where(P[:, 2] > t - .85, .5, 1.)), 0.)
+            return np.stack([np.where(k > 0, 45., 0.), k], 1)
         import mathutils.kdtree
         slate = bs.painted
         bs.MARK[FLAT] = slate(plain); bs.MARK[LEAF] = slate(lambda P, N, A: np.repeat(bs.rgb(30, 32, 34), len(P), 0) * (.8 + .5 * bs.fbm(P, 30, 2, 3))[:, None])
-        bs.MARK[DARK] = slate(bronze); bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9, stone=.28, soft=lambda P: .6 * np.clip((P[:, 2] - P[:, 2].max() + .70) / .05, 0, 1) * (np.abs(P[:, 0] + .008) < .19) * (P[:, 1] > .30))
+        bs.MARK[DARK] = slate(bronze); bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9, stone=.28, comb=cloth, soft=lambda P: .6 * np.clip((P[:, 2] - P[:, 2].max() + .70) / .05, 0, 1) * (np.abs(P[:, 0] + .008) < .19) * (P[:, 1] > .30))
     else: print("INFO tris", [sum(len(o.data.polygons) for o in l) for l in L_])
     if shot:
         for m in bpy.data.materials:
