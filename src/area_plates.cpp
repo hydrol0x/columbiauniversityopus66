@@ -37,7 +37,7 @@ void models(World& w) {
     board(w, "way_philosophy", {"COLUMBIA", .50f, {{1.5f, {"AMSTERDAM AVENUE"}}, {0, {"PHILOSOPHY", "KENT"}}, {1, {"GREENE", "INTERNATIONAL AFFAIRS", "EAST CAMPUS", "FACULTY HOUSE"}}}}, none);      // 940
     board(w, "way_revson", revson, none); board(w, "way_pupin", {"WEST WALK", .467f, {}}, none);      // 984; of the board by Pupin only the heading can be read (516)
     board(w, "way_avery", {"EAST WALK", .50f, {{-1, {""}}, {-1, {""}}, {1, {"SCHERMERHORN &", "   WALLACH GALLERY", "FAYERWEATHER"}}, {-1, {"", "", "ST. PAUL’S CHAPEL", "BUELL & ROSS GALLERY"}}}}, none);      // 360: the other lines are too blurred
-    signProto(w, "access_revson", {9, 30, 160}, [](MeshBuilder& b, int l) {               // 944
+    signProto(w, "access_revson", {5, 58, 92}, [](MeshBuilder& b, int l) {               // 944
         const float y = -.0462f; const float t = 1.76f; if (l < 2) { bars(b, -.148f, t - .030f, .008f, .105f, y, {150, 176, 214}); bars(b, -.136f, t - .040f, .006f, .070f, y, {130, 160, 204}); wheel(b, .112f, t - .076f, .098f, y, WHITE); plate(b, -.145f, .155f, t - .150f, t - .1485f, y, y, M_PAINT, WHITE); }
         const char* H[3] = {"ACCESS TO ANCEL", "AND REVSON", "PLAZAS"}; const float HW[3] = {.190f, .138f, .078f}, PW[6] = {.247f, .247f, .118f, .290f, .288f, .270f}; auto fit = [&](const char* s, float z, float x, int f, float cap, float len) { Type q = paint(face(f, cap, WHITE, l)); q.fit = len; type(b, ahead(x, y, z), s, q); }; for (int k = 0; k < 3; k++) fit(H[k], t - .080f - .028f * k, -.148f, T_GILLB, .0195f, HW[k]); const char* P[6] = {"Access via Wheelchair Lift", "in Jerome Greene Hall on", "116th Street", "Note: Public Safety Assistance", "or CUID Card Authorization is", "Required for Wheelchair Lift"}; for (int k = 0; k < 6; k++) fit(P[k], t - .180f - .0275f * k - (k > 2 ? .027f : 0), -.143f, T_HELV, .0150f, PW[k]); b.tint = {}; });
     signProto(w, "access_fayer", {9, 30, 160}, [](MeshBuilder& b, int l) {                // 338: only the heading can be read
@@ -76,7 +76,7 @@ void models(World& w) {
 }
 void build(World& w) {
     auto on = [&](const char* n, float x, float y, float deg, float s = 1, float z = 0) { if (w.proto(n) >= 0) w.put(n, {x, y, z > 0 ? z : w.groundZ(x, y)}, deg * PI / 180, 0, 0, {}, s); };
-    on("way_revson", 130.5f, -23.4f, -90, 1, 48.35f); on("way_pupin", -44.0f, 151.9f, 45); on("way_avery", 38.0f, 44.4f, 12); on("way_philosophy", 93.0f, -18.8f, -87, 1, 45.2f); on("access_revson", 96.6f, -17.3f, -89); on("access_cone", -96.2f, -143.65f, 37);      // on the stands that area_posts.cpp has set
+    on("way_revson", 130.5f, -23.4f, -90, 1, 48.35f); on("way_pupin", -44.0f, 151.9f, 45); on("way_avery", 38.0f, 44.4f, 12); on("way_philosophy", 93.0f, -18.8f, -87, 1, 45.2f); on("access_revson", 97.7f, -17.4f, -89); on("access_cone", -96.2f, -143.65f, 37);      // on the stands that area_posts.cpp has set
     on("map_stand", 38.81f, 147.34f, 5, 1, 46.25f); on("way_east", 38.81f, 147.34f, 5, 1, 46.25f); on("map_stand", -37.3f, -39.9f, 0); on("way_west", -37.3f, -39.9f, 0); on("access_post", 43.4f, 17.4f, -60, .72f); on("access_fayer", 43.4f, 17.4f, -60, .72f); on("access_post", -54.3f, 9.9f, 90, .72f);
     if (w.proto("low_tablet") >= 0) w.put("low_tablet", {-.15f - 3.0f, -27.503f, 50.35f + 1.27f}, 0, 0, 0, {}, .85f);
     w.put("txt_pulitzer", {-117.12f, -120.90f, 42.02f}, PI); w.put("txt_pulitzer", {-117.75f, -121.72f, 42.02f}, -PI / 2);

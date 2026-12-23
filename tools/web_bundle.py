@@ -1,5 +1,5 @@
 """Packs the runtime assets for the browser: 1K textures, packed world data, and one download per lighting preset."""
-import io, json, os, subprocess, sys
+import hashlib, io, json, os, subprocess, sys
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); O = os.path.join(R, 'build-web', 'site'); T = os.path.join(R, 'build-web', 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 SIZE, PART = 1024, 24 << 20
@@ -25,12 +25,14 @@ index = {'core': {'files': [], 'parts': []}, 'lights': []}
 def write(name, items):
     parts, files, cur = [], [], bytearray(HEAD)
     def flush():
-        if len(cur) > len(HEAD): fn = f'{name}{len(parts)}.bin'; open(f'{O}/{fn}', 'wb').write(cur); parts.append([fn, len(cur)]); cur[:] = HEAD
+        if len(cur) > len(HEAD): fn = f'{name}{len(parts)}-{hashlib.sha1(cur).hexdigest()[:6]}.bin'; open(f'{O}/{fn}', 'wb').write(cur); parts.append([fn, len(cur)]); cur[:] = HEAD
     for path, data in items:
         if len(cur) + len(data) > PART: flush()
         files.append([path, len(parts), len(cur), len(data)]); cur.extend(data)
     flush(); return {'files': files, 'parts': parts}
 index['core'] = write('core', core)
 for p in ('overcast', 'golden', 'clear', 'dusk', 'summer'): index['lights'].append(write('light-' + p, [(f'assets/bake/{k}_{p}.pak', open(f'{R}/assets/bake/{k}_{p}.pak', 'rb').read()) for k in ('sky', 'gi0', 'gi1')]))
-json.dump(index, open(f'{O}/index.json', 'w'))
+json.dump(index, open(f'{O}/index.json', 'w')); keep = {p[0] for q in [index['core']] + index['lights'] for p in q['parts']}      # named by content: a new version can be uploaded beside the running one, its index last
+for f in os.listdir(O):
+    if f.endswith('.bin') and f not in keep: os.remove(f'{O}/{f}')
 print('core %.1f MB, each light about %.1f MB' % (sum(p[1] for p in index['core']['parts']) / 1e6, sum(p[1] for p in index['lights'][0]['parts']) / 1e6))
