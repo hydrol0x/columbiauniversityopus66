@@ -6,7 +6,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sculptlib import *
 import columns as C; C.PLAIN = True
 STONE = lambda: mat("LIMESTONE", (243, 234, 217))
-H, HS = 10.42, 10.93                                                           # podium top to the soffit of the entablature: north, south
+H, HS = 10.65, 10.77                                                           # podium top to the soffit of the entablature: north, south
 
 def prism(b, poly, y0, y1, bevel=0.):
     """poly [(x,z)] counter-clockwise seen from -Y, front at y0, back at y1; every face looks outwards"""
@@ -17,7 +17,7 @@ def prism(b, poly, y0, y1, bevel=0.):
 def ionic(lod):
     C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_s", "ionic", HS, .628, .542, True, "LIMESTONE", "LIMESTONE", lod)
 def slim(lod):
-    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_n", "ionic", H, .50, .425, True, "LIMESTONE", "LIMESTONE", lod)
+    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_n", "ionic", H, .525, .46, True, "LIMESTONE", "LIMESTONE", lod)
 
 def smoothed(P, k):
     """points of a Catmull-Rom curve through P, k steps to a span"""

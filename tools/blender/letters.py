@@ -14,7 +14,6 @@ T = {
     "txt_casa_south": (["“CHE LVME FIA TRA IL VERO E L’INTELLETTO” · DANTE"], .165, 9.55, 1, 1.22, .003, "LIMESTONE"),
     
     "txt_fu_tablet": (["FURNALD"], .300, 2.00, 1, 1.18, .010, "LIMESTONE"), "txt_fu_stabile": (["The Stabile", "Student Center"], .10, .98, .15, 1.0, .001, "PAINT"),
-    "txt_pz_corner": (["PULITZER"], .11, .62, 1, 1.05, .002, "IRON"),
 }
 def make(name, spec):
     lines, cap, maxw, pitch, sp, depth, m = spec; mx.reset(); em = cap / .70; P = []
