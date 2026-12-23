@@ -1,27 +1,9 @@
-// Winter dressing on the day of the walking tour, 27 December 2021: white frost blankets pegged over the upper lawns (seconds 316 to 436 and 910 to 1228) and black plastic film
-// stretched round the hedges on the side of the walks, against the salt (300 to 412, 744, 1336 to 1456). Shown with the burlap of b_tourday.cpp.
+// Winter dressing on the day of the walking tour, 27 December 2021: black plastic film stretched round the hedges on the side of the walks, against the salt (300 to 412, 744,
+// 1336 to 1456). Shown with the burlap of b_tourday.cpp. The white blankets that lay on the lawns that week are left out on purpose: the lawns are always grass.
 #include "campus.h"
-static const float COVER[][4] = {{43.3f, -14, 60.5f, 14}, {-14, 43, 13.5f, 60.5f}, {-85.5f, 17, -44, 63.3f}, {55, -59.3f, 86, -45}, {59.5f, -43.5f, 95, -16}, {-55.3f, -14, -44, 14.6f}, {-85.6f, -43.4f, -53.2f, -15.4f}, {-84.5f, -59.6f, -56.4f, -44.6f}};
-bool frostCover(float x, float y) { for (auto& r : COVER) if (x > r[0] && y > r[1] && x < r[2] && y < r[3]) return true; return false; }
 static float n2(float x, float y, uint32_t s) { int i = int(std::floor(x)), j = int(std::floor(y)); float u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); auto h = [&](int a, int b) { uint32_t q = uint32_t(a) * 374761393u + uint32_t(b) * 668265263u + s * 2246822519u; q = (q ^ (q >> 13)) * 1274126177u; return float((q ^ (q >> 16)) & 0xffff) / 65535.f - .5f; }; return mixf(mixf(h(i, j), h(i + 1, j), u), mixf(h(i, j + 1), h(i + 1, j + 1), u), v); }
 static void add(World& w, const std::string& name, MeshBuilder* m, int nlod, vec3 o, float d0) {
     Proto p; p.name = name; p.nlod = nlod; p.dist[0] = nlod > 1 ? d0 : 1e9f; p.dist[1] = p.dist[2] = 1e9f; p.radius = 0; p.day = true; for (int l = 0; l < nlod; l++) { p.lod[l] = m[l]; for (auto& v : p.lod[l].v) p.radius = std::max(p.radius, length(v.p)); } w.addProto(std::move(p)); w.put(name, o);
-}
-static void blankets(World& w) {
-    auto& T = w.ground["lawn"]; int k = 0; for (auto& r : COVER) {
-        vec3 o{(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 46.5f}; MeshBuilder m; std::map<std::pair<int, int>, uint32_t> at;
-        auto H = [](vec2 q) { return .030f * n2(q.x * .55f, q.y * .55f, 1) + .020f * n2(q.x * 1.7f + q.y * .6f, q.y * 1.3f, 2) + .010f * n2(q.x * 4.3f, q.y * 3.7f + q.x, 3); };
-        // the sheet leaves the planted corner of the lawn before Philosophy free and lies bunched up along it (936): below 0 inside that corner
-        auto corner = [](vec3 p) { const float x = (94.6f - p.x) / 2.9f, y = (-16.6f - p.y) / 4.4f; if (p.y > -10 || p.x < 80) return 9.f; const float r = std::sqrt(x * x + y * y); return r - 1 + .07f * n2(p.x * 1.6f, p.y * 1.6f, 9) + .025f * n2(p.x * 5.f, p.y * 5.f, 11); };
-        auto fold = [&](vec2 q) { const float f = corner({q.x, q.y, 0}); return f > .22f ? 0.f : .085f * smoothstep(.22f, .05f, f) * (.55f + .9f * n2(q.x * 5.f, q.y * 5.f, 13)); };
-        auto V = [&](vec3 p) { auto key = std::make_pair(int(std::lround(p.x * 200)), int(std::lround(p.y * 200))); auto it = at.find(key); if (it != at.end()) return it->second; vec2 q{p.x, p.y}; auto G = [&](vec2 a) { return H(a) + fold(a); }; float e = .12f, gx = (G({q.x + e, q.y}) - G({q.x - e, q.y})) / (2 * e), gy = (G({q.x, q.y + e}) - G({q.x, q.y - e})) / (2 * e); int g = int(236 + 26 * n2(q.x * .23f, q.y * .23f, 5) + 16 * n2(q.x * 1.1f, q.y * 1.1f, 6)); m.tint = {uint8_t(g), uint8_t(g), uint8_t(std::min(255, g + 3))}; return at[key] = m.vert({p.x - o.x, p.y - o.y, p.z - o.z + .050f + H(q) + fold(q)}, normalize(vec3{-gx, -gy, 1}), p.x, p.y, M_FROST); };
-        std::function<void(vec3, vec3, vec3)> split = [&](vec3 a, vec3 b, vec3 c) { float ab = length(b - a), bc = length(c - b), ca = length(a - c); if (std::max({ab, bc, ca}) < (corner((a + b + c) * (1 / 3.f)) < .8f ? .16f : .75f)) { const float fa = corner(a), fb = corner(b), fc = corner(c); if (fa <= 0 && fb <= 0 && fc <= 0) return; std::vector<vec3> q; const vec3 p[3] = {a, b, c}; const float f[3] = {fa, fb, fc}; for (int e = 0; e < 3; e++) { const int n = (e + 1) % 3; if (f[e] > 0) q.push_back(p[e]); if ((f[e] > 0) != (f[n] > 0)) q.push_back(p[e] + (p[n] - p[e]) * (f[e] / (f[e] - f[n]))); } for (size_t e = 1; e + 1 < q.size(); e++) { uint32_t i = V(q[0]), j = V(q[e]), l = V(q[e + 1]); if (i != j && j != l && l != i) m.i.insert(m.i.end(), {i, j, l}); } return; } if (ab >= bc && ab >= ca) { vec3 h = (a + b) * .5f; split(a, h, c); split(h, b, c); } else if (bc >= ca) { vec3 h = (b + c) * .5f; split(a, b, h); split(a, h, c); } else { vec3 h = (c + a) * .5f; split(a, b, h); split(h, b, c); } };
-        // each piece of lawn is cut at the edge of the sheet: chosen by its middle alone, the border would run in teeth
-        auto cut = [](std::vector<vec3>& p, int ax, float lim, float sg) { std::vector<vec3> o2; for (size_t i = 0; i < p.size(); i++) { vec3 a = p[i], b = p[(i + 1) % p.size()]; float da = ((ax ? a.y : a.x) - lim) * sg, db = ((ax ? b.y : b.x) - lim) * sg; if (da >= 0) o2.push_back(a); if ((da > 0 && db < 0) || (da < 0 && db > 0)) o2.push_back(a + (b - a) * (da / (da - db))); } p.swap(o2); };
-        for (auto& t : T) { if (std::max({t.a.x, t.b.x, t.c.x}) <= r[0] || std::min({t.a.x, t.b.x, t.c.x}) >= r[2] || std::max({t.a.y, t.b.y, t.c.y}) <= r[1] || std::min({t.a.y, t.b.y, t.c.y}) >= r[3]) continue; std::vector<vec3> p{t.a, t.b, t.c}; if (cross(t.b - t.a, t.c - t.a).z < 0) std::swap(p[1], p[2]);
-            cut(p, 0, r[0], 1); cut(p, 0, r[2], -1); cut(p, 1, r[1], 1); cut(p, 1, r[3], -1); for (size_t i = 1; i + 1 < p.size(); i++) if (length(cross(p[i] - p[0], p[i + 1] - p[0])) > 1e-4f) split(p[0], p[i], p[i + 1]); }
-        if (!m.i.empty()) add(w, "frost_" + std::to_string(k++), &m, 1, o, 0);
-    }
 }
 struct Kinds {      // is a spot paved?
     static const int GX = 170, GY = 260; const World& w; std::vector<std::vector<const SurfTri*>> g; Kinds(const World& w) : w(w), g(size_t(GX) * GY) {
@@ -63,5 +45,5 @@ static void skirts(World& w) {
         float s0 = 0, run = 0; std::vector<vec2> piece{q[0]}; for (size_t i = 1; i < q.size(); i++) { const vec2 d = q[i] - q[i - 1]; const float L = length(d); const int n = int(std::ceil(L / 7.5f)); for (int e = 1; e <= n; e++) { piece.push_back(q[i - 1] + d * (float(e) / n)); run += L / n; if (run - s0 > 5) { film(w, piece, 1.02f, s0, id++); piece = {piece.back()}; s0 = run; } } } if (piece.size() > 1) film(w, piece, 1.02f, s0, id++); }
     fprintf(stderr, "winter: %d lengths of film round the hedges\n", id);
 }
-static void build(World& w) { blankets(w); skirts(w); }
+static void build(World& w) { skirts(w); }
 static Own reg({}, build, 2);
