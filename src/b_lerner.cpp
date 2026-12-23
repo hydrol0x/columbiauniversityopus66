@@ -29,9 +29,9 @@ struct Lerner {
     void north() { m.frame({XE, YN, 0}, PI); }              // local x = XE - world x
     void ashlar(size_t v0, float ch, float z0 = 0) { float ph = z0 / ch - std::floor(z0 / ch); for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); m.v[i].ex[1] = uint8_t(ph * 255); } }
     // glazing in the current frame: opaque reflecting glass with a grid of bars standing proud of it
-    void grid(const std::vector<float>& xs, const std::vector<float>& zs, float y, float bar = .07f, float deep = .12f, Tint t = FR, Mat gm = M_GLASS) {
+    void grid(const std::vector<float>& xs, const std::vector<float>& zs, float y, float bar = .07f, float deep = .12f, Tint t = FR, Mat gm = M_GLASS, int open = 0) {      // open: 1 no upright at the first line and rails run on past it, 2 no upright at the last (panes that meet at a corner)
         if (gm == M_GLASS) clear({xs.front(), y, zs.front()}, {xs.back(), y, zs.front()}, {xs.back(), y, zs.back()}, {xs.front(), y, zs.back()}); else { m.tint = {}; m.quad({xs.front(), y, zs.front()}, {xs.back(), y, zs.front()}, {xs.back(), y, zs.back()}, {xs.front(), y, zs.back()}, gm); } m.tint = t; float h = bar / 2;
-        for (float x : xs) m.box({x - h, y - deep, zs.front()}, {x + h, y + .01f, zs.back()}, M_SASH, 8 | 16 | 32); for (float z : zs) m.box({xs.front(), y - deep * .85f, z - h}, {xs.back(), y + .01f, z + h}, M_SASH, 8 | 1 | 2); m.tint = {};
+        for (size_t k = open == 1; k < xs.size() - (open == 2); k++) m.box({xs[k] - h, y - deep, zs.front()}, {xs[k] + h, y + .01f, zs.back()}, M_SASH, 8 | 16 | 32); for (float z : zs) m.box({xs.front() - (open == 1 ? deep * .85f : 0), y - deep * .85f, z - h}, {xs.back(), y + .01f, z + h}, M_SASH, open == 1 ? 0 : 8 | 1 | 2); m.tint = {};
     }
     static std::vector<float> steps(float a, float b, int n) { std::vector<float> v; for (int k = 0; k <= n; k++) v.push_back(a + (b - a) * k / n); return v; }
 
