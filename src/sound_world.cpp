@@ -7,10 +7,18 @@
 #include "seasons.h"
 #include "sound_mixer.h"
 #include <ctime>
+#if __has_include("fall.h")      // the settings menu and the weather in numbers
+#include "panel.h"
+#define HAVE_WEATHER
+#endif
+#if __has_include("traffic.h")    // cars that drive
+#include "traffic.h"
+#define HAVE_TRAFFIC
+#endif
 #include <sstream>
 namespace {
 constexpr float FULL = 86, SHOT = -20, LOOP = -26;      // the levels to which tools/cook_sound.py brings every sound
-float row[SND_ROWS] = {.7f, .7f, .7f, 0};
+float hush = 1; float row[SND_ROWS] = {.7f, .7f, .7f, 0};
 float gainOf(float db) { return std::pow(10.f, db / 20); }
 float lg(float x) { return 10 * std::log10(std::max(x, 1e-6f)); }
 float fall(float hour, float a, float b, float soft = .5f) { const float h = hour < a - 12 ? hour + 24 : hour; return smoothstep(a - soft, a + soft, h) * (1 - smoothstep(b - soft, b + soft, h)); }      // 1 between two hours
@@ -18,8 +26,12 @@ float season(float day, float a, float b, float soft = 8) { if (b < a) return st
 
 struct Air { float rain = 0, snow = 0, cover = 0, wet = 0, wind = 2, mean = 2, blow = .4f; int bolts = 0; float boltDist = 0, boltDir = 0; };
 Air forced; bool force = false;      // --listen brings its own weather
-Air airNow(const Moment& m, double t) {      // until the weather of the renderer tells it
-    if (force) { Air q = forced; q.wind = q.mean * (.45f + 1.1f * fbm2(float(t) * .11f, 4.2f, 3) * (.7f + .6f * fbm2(float(t) * .5f, 8.7f, 2))); return q; } Air a; static const float W[W_COUNT] = {2.2f, 2.f, 3.4f, 5.2f, 3.f, 3.6f}; a.mean = W[std::max(0, std::min(int(W_COUNT) - 1, m.weather))]; const float g = fbm2(float(t) * .11f, 4.2f, 3), q = fbm2(float(t) * .5f, 8.7f, 2);
+bool offline = false;
+Air airNow(const Moment& m, double t) {
+#ifdef HAVE_WEATHER
+    if (!offline) { const WeatherNow& n = weatherNow(); Air q; q.rain = n.rain; q.snow = n.snow; q.cover = n.cover; q.wet = n.wet; q.wind = n.wind; q.mean = n.mean; q.blow = n.blow; q.bolts = n.bolts; q.boltDist = n.boltDist; q.boltDir = n.boltDir; return q; }
+#endif
+    if (force) { Air q = forced; q.wind = q.mean * (.45f + 1.1f * fbm2(float(t) * .11f, 4.2f, 3) * (.7f + .6f * fbm2(float(t) * .5f, 8.7f, 2))); return q; } Air a; static const float W[6] = {2.2f, 2.f, 3.4f, 5.2f, 3.f, 3.6f}; a.mean = W[std::max(0, std::min(5, m.weather))]; const float g = fbm2(float(t) * .11f, 4.2f, 3), q = fbm2(float(t) * .5f, 8.7f, 2);
     a.wind = a.mean * (.45f + 1.1f * g * (.7f + .6f * q)); a.wet = m.weather == W_WET ? 1.f : 0.f; return a;
 }
 
@@ -29,7 +41,7 @@ struct Site { vec3 p; uint8_t kind; float spl, size; float seed; };      // size
 struct Near { const Way* w; vec2 c, d; float e, z; };
 struct Occ { float o = 0, to = 0; };
 struct Want { uint32_t key; int clip; vec3 p; float spl; float size; bool diffuse; float cut; float rate; };      // a sound that goes on. spl: a metre away; diffuse, or size below 0: at the ear
-struct Held { uint32_t key; int v; Occ occ; bool seen; int clip; float db; };      // db: at the ear, for the list
+struct Held { uint32_t key; int v; Occ occ; bool seen; int clip; float db; double again; };      // db: at the ear, for the list
 struct Shot { int v; vec3 p, vel; float spl, t, len, in, out; Occ occ; float cut; bool amb; };
 struct Later { double t; std::string fam; vec3 p; float spl, rate; int pick; };
 struct Singer { const char* fam; vec3 p; float spl, gap, next, left; int last; };
@@ -40,7 +52,7 @@ struct Sound {
     double now = 0, clock = -1; float lastHour = -1, lastDay = -1; Rng g{77}; vec3 ear; float yaw = 0; vec3 F, R; const Walker* s = nullptr; Air a; Moment m; float adapt = 0, amb = 50, master = -1;
     std::vector<Held> held; std::vector<Shot> shots; std::vector<Later> later; std::vector<Singer> singers; size_t turn = 0; std::map<std::string, int> lastPick;
     static constexpr int ND = 16; float dist[ND] = {}; int hitMat[ND] = {}; float up[4] = {99, 99, 99, 99}; int probe = 0; float cover = 0, shut = 0, rtNow = .4f, wetNow = 0; double roomAt = 0; bool probed = false;      // the walls around, ray by ray
-    uint32_t feet = 0, jumps = 0, lands = 0; bool any = false; int bolts = 0; bool anyBolt = false; vec3 was; float light = 1; bool settled = false;
+    uint32_t feet = 0, jumps = 0, lands = 0; bool any = false; int bolts = 0; bool anyBolt = false; vec3 was; float light = 1; bool settled = false; float often = 1, frameDt = .016f;
 
     void note(const char* what, float spl, vec3 p) { if (!logging) return; char b[200]; const vec2 d{p.x - ear.x, p.y - ear.y}; snprintf(b, sizeof b, "%8.2f  %-14s %5.1f dB  %6.1f m  at (%.0f, %.0f, %.0f)\n", now, what, spl, length(d), p.x, p.y, p.z); log += b; }
     int pick(const std::string& fam) { auto& f = mixer().bank.of(fam); if (f.empty()) return -1; auto it = lastPick.find(fam); int k = g.i(int(f.size())); if (it != lastPick.end() && f.size() > 1) { const int l1 = it->second & 255, l2 = it->second >> 8; for (int q = 0; q < 6 && (k == l1 || (f.size() > 3 && k == l2)); q++) k = g.i(int(f.size())); lastPick[fam] = k | (l1 << 8); } else lastPick[fam] = k | (255 << 8); return f[size_t(k)]; }
@@ -98,7 +110,8 @@ struct Sound {
         // streets: the nearest point of each, for the avenues also a stretch to both sides; lights hold and release the cars
         for (auto& r : nearWays) { const uint32_t key = 1000 + 8 * uint32_t(std::hash<std::string>()(r.w->name) % 100000); const float d = std::max(r.e, 22.f), ph = hashf(int(key), 3) * 90, wave = 2.4f * std::sin(2 * PI * (float(std::fmod(now, 90.)) + ph) / 90) + 5 * (fbm2(float(now) * .14f, ph, 2) - .5f), l = r.w->spl + (r.w->kind == 1 ? 1.4f : 1.f) * T + damp + lower - 10 * std::log10(d / 10) - .012f * d + (r.w->kind == 3 ? 0 : wave);
             if (l < 22) continue; const bool three = r.w->kind == 2 && r.e < 160; const int cl = r.w->kind == 3 ? one("bed_fast") : one("bed_street"); auto put = [&](int k, vec2 c, float x) { const vec3 p{c.x, c.y, r.z}; add(key + uint32_t(k), cl, p, l + x, -1, false, r.w->kind == 1 ? 6000.f : 20000.f, 1 + .03f * float(k - 1)); if (k == 0 && a.wet > .05f) add(key + 4, one("bed_wet"), p, l - 1 + 6 * (a.wet - 1), -1, false); };
-            put(0, r.c, three ? -4.f : 0.f); if (three) { const float s2 = 24 + .8f * r.e; put(1, r.c + r.d * s2, -5); put(2, r.c - r.d * s2, -5); } }
+            put(0, r.c, (three ? -4.f : 0.f) - (r.e < 70 ? 5 * driving : 0.f)); if (three) { const float s2 = 24 + .8f * r.e; put(1, r.c + r.d * s2, -5); put(2, r.c - r.d * s2, -5); } }
+        cars(add, one);
         // things with a place of their own
         const float warm = season(m.day, 135, 288, 15), dayl = smoothstep(-.05f, .12f, light), hot = season(m.day, 190, 252, 10), late = season(m.day, 208, 276, 10), calm = 1 - smoothstep(5, 11, a.wind), dry = 1 - smoothstep(.2f, 2, a.rain), nite = 1 - smoothstep(-.12f, .02f, light);
         for (int i : nearSites) { const Site& s = sites[size_t(i)]; float l = -99; int c = -1; float cut = 20000, rate = 1 + .05f * (s.seed - .5f); const uint32_t key = 2000000 + uint32_t(i); auto on = [&](const char* f, float share, int k = 0) { if (share > .003f) { c = one(f, k); l = s.spl + lg(share); } };
@@ -120,12 +133,26 @@ struct Sound {
         // the wind at one's own ear, also that of running
         { const vec3 v = vec3{std::cos(a.blow), std::sin(a.blow), 0} * (a.wind * .55f * (1 - .7f * shut) * (1 - .6f * cover) * (1 + 1.2f * height)) - s->vel; const float u = length(v); if (u > .8f) { const vec3 from = normalize(v) * -1; const vec3 side = from + R * (.5f * std::copysign(1.f, dot(from, R))); add(240, one("wind_ear"), ear + side * 2, 24 + 36 * std::log10(u), 1, true, 400 + 90 * u); add(241, one("wind_ear"), ear - side * 2, 20 + 36 * std::log10(u), 1, true, 300 + 70 * u, .9f); } }
     }
-    void goOn(float dt) {
+    std::vector<float> carV, carA; float driving = 0;      // speeds a frame ago, pull of the engine; how much of the street is played car by car
+    template <class A, class O> void cars(A add, O one) {
+#ifdef HAVE_TRAFFIC
+        const auto& C = movingCars(); if (carV.size() != C.size()) { carV.assign(C.size(), -1); carA.assign(C.size(), 0); } struct N { float d; size_t i; }; std::vector<N> n; const float dt = std::max(frameDt, .001f);
+        for (size_t i = 0; i < C.size(); i++) { const float acc = carV[i] < 0 ? 0 : (C[i].v - carV[i]) / dt; carA[i] += (clampf(acc, -4, 4) - carA[i]) * std::min(1.f, dt / .25f); const bool halts = carV[i] > .4f && C[i].v <= .4f; carV[i] = C[i].v; const float d = length(C[i].p - ear); if (d < 95) { n.push_back({d, i}); if (halts && C[i].hl > 4.5f && d < 80) shot("air", C[i].p + vec3{0, 0, .8f}, 86); } }
+        std::sort(n.begin(), n.end(), [](const N& x, const N& y) { return x.d < y.d; }); if (n.size() > 7) n.resize(7); driving += ((n.empty() ? 0.f : 1.f) - driving) * std::min(1.f, dt / 2);
+        for (auto& q : n) { const Moving& c = C[q.i]; const float big = c.hl > 3.4f ? 8.f : c.hl > 2.7f ? 2.f : 0.f, v = c.v, dop = 1 / (1 + dot(vec3{c.d.x * v, c.d.y * v, 0}, c.p - ear) / std::max(q.d, 1.f) / 343), gear = v < 5 ? v / 5 : std::fmod(v - 5, 5.f) / 5 * .5f + .5f, pull = clampf(carA[q.i] / 2, 0, 1); const uint32_t key = 5000000 + 4 * uint32_t(q.i);
+            if (v > .8f) { add(key, one("tyre"), c.p + vec3{0, 0, .3f}, 84 + big * .5f + 32 * std::log10(v / 14), 1.8f, false, 20000, dop * (.75f + .025f * v)); if (a.wet > .1f) add(key + 1, one("bed_wet"), c.p + vec3{0, 0, .3f}, 85 + 5 * a.wet + 34 * std::log10(v / 14), 1.8f, false, 20000, dop); }
+            add(key + 2, one("engine"), c.p + vec3{0, 0, .6f}, 63 + big + 9 * std::min(1.f, v / 10) + 7 * pull, 1.6f, false, big > 4 ? 2600.f : 5200.f, dop * (big > 4 ? .55f : .72f) * (1 + .5f * gear + .25f * pull)); }
+#else
+        (void)add; (void)one;
+#endif
+    }
+    void goOn(float dt) { frameDt = dt;
         std::vector<Want> W; wants(W); const float amb0 = gainOf(20 * std::log10(std::max(1e-6f, row[SND_AMBIENCE] / .7f)) * 2);
         for (auto& h : held) h.seen = false; struct Q { float db; size_t i; }; std::vector<Q> q; for (size_t i = 0; i < W.size(); i++) { Want& x = W[i]; if (!x.diffuse && x.size > 0) x.spl -= 20 * std::log10(std::max(length(x.p - ear), x.size)); if (x.spl > std::max(14.f, amb - 24)) q.push_back({x.spl, i}); }
         for (auto& e : q) for (auto& h : held) if (h.key == W[e.i].key) e.db += 3 - 8 * h.occ.o; std::sort(q.begin(), q.end(), [](const Q& x, const Q& y) { return x.db > y.db; }); if (q.size() > 24) q.resize(24); float sum = 1e3f;
-        for (auto& e : q) { const Want& x = W[e.i]; Held* h = nullptr; for (auto& k : held) if (k.key == x.key) h = &k; const bool fresh = !h; if (fresh) { held.push_back({x.key, -1, {}, true, x.clip, -60}); h = &held.back(); if (!x.diffuse) h->occ.o = h->occ.to = blocked(x.p); } h->seen = true; h->db = x.spl - 8 * h->occ.o; h->occ.o += (h->occ.to - h->occ.o) * std::min(1.f, dt / .45f);
-            sum += std::pow(10.f, (x.spl - 8 * h->occ.o) / 10); Ears E = hear(x.p, amp(x.clip, x.spl) * amb0, x.diffuse ? 0 : h->occ.o, x.cut, x.diffuse); E.rate = x.rate; if (h->v < 0 || !mixer().busy(h->v)) { const Clip& c = mixer().bank.clips[size_t(x.clip)]; h->v = mixer().play(x.clip, E, now < 1.5 ? .4f : 1.5f, hashf(int(x.key), 17) * c.count / 32000.); if (h->v < 0) h->seen = false; } else mixer().set(h->v, E); }
+        for (auto& e : q) { const Want& x = W[e.i]; Held* h = nullptr; for (auto& k : held) if (k.key == x.key) h = &k; const bool fresh = !h; if (fresh) { held.push_back({x.key, -1, {}, true, x.clip, -60, now + g.range(20, 60)}); h = &held.back(); if (!x.diffuse) h->occ.o = h->occ.to = blocked(x.p); } h->seen = true; h->db = x.spl - 8 * h->occ.o; h->occ.o += (h->occ.to - h->occ.o) * std::min(1.f, dt / .45f);
+            sum += std::pow(10.f, (x.spl - 8 * h->occ.o) / 10); Ears E = hear(x.p, amp(x.clip, x.spl) * amb0, x.diffuse ? 0 : h->occ.o, x.cut, x.diffuse); E.rate = x.rate; if (h->v < 0 || !mixer().busy(h->v)) { const Clip& c = mixer().bank.clips[size_t(x.clip)]; h->v = mixer().play(x.clip, E, now < 1.5 ? .4f : 1.5f, hashf(int(x.key), 17) * c.count / 32000.); if (h->v < 0) h->seen = false; } else mixer().set(h->v, E);
+            if (now > h->again && h->v >= 0) { h->again = now + g.range(25, 60); const Clip& c = mixer().bank.clips[size_t(x.clip)]; const int nv = c.count > 32000 * 9 ? mixer().play(x.clip, E, 2.5f, g.f() * c.count / 32000.) : -1; if (nv >= 0) { mixer().stop(h->v, 2.5f); h->v = nv; } } }      // goes on from another place of the recording, so that its forty seconds never come round again in the same order
         for (size_t i = 0; i < held.size();) if (!held[i].seen) { if (held[i].v >= 0) mixer().stop(held[i].v, .9f); held[i] = held.back(); held.pop_back(); } else i++;
         if (!held.empty()) { Held& h = held[turn++ % held.size()]; for (auto& x : W) if (x.key == h.key && !x.diffuse) h.occ.to = blocked(x.p); }      // one ray a frame goes round among them
         const float L = lg(sum); amb = now < 2 ? L : amb + (L - amb) * std::min(1.f, dt / 2.5f); adapt = clampf(.42f * (51 - amb), -11, 6);
@@ -145,10 +172,10 @@ struct Sound {
         if (!shots.empty()) { Shot& S = shots[size_t(now * 60) % shots.size()]; if (S.vel.x != 0 || S.vel.y != 0) S.occ.to = blocked(S.p); }
         for (size_t i = 0; i < later.size();) if (now >= later[i].t) { const Later l = later[i]; later[i] = later.back(); later.pop_back(); shot(l.fam, l.p, l.spl, {}, 0, 0, .3f, l.rate, 20000, l.pick); } else i++;
     }
-    bool chance(float perMinute, float dt) { return perMinute > 0 && g.f() < perMinute * dt / 60; }
+    bool chance(float perMinute, float dt) { return perMinute > 0 && g.f() < perMinute * often * dt / 60; }
     vec3 treeSpot(float lo, float hi) { for (int k = 0; k < 24 && !nearTrees.empty(); k++) { const vec4 t = trees[size_t(nearTrees[size_t(g.i(int(nearTrees.size())))])]; const float d = length(vec2{t.x - ear.x, t.y - ear.y}); if (d > lo && d < hi) return {t.x + g.range(-2, 2), t.y + g.range(-2, 2), t.z + 3 + g.range(4, 12) * std::min(t.w * 1.4f, 1.f)}; } const float an = g.f() * 2 * PI, d = g.range(lo, hi); return ear + vec3{std::cos(an) * d, std::sin(an) * d, 8}; }
     void vehicle(const Way& w, vec2 q, bool bus) {      // passes at a distance, for none is to be seen moving: never within 35 m of the ear
-        vec2 dir{1, 0}; const vec2 c = closest(w.p, q, dir); const float d = length(c - q); if (g.f() < .5f) dir = dir * -1; const float v = w.kind == 3 ? 24.f : bus ? 7.5f : w.kind == 2 ? 11.f : 8.f, len = bus ? 13.f : g.range(9, 14); vec2 a0; if (d > 35) a0 = c - dir * (v * len / 2) + dir * g.range(-60, 60); else a0 = c + dir * (g.range(0, 60) + std::sqrt(45 * 45 - d * d));
+        if (driving > .3f && w.kind != 3) return; vec2 dir{1, 0}; const vec2 c = closest(w.p, q, dir); const float d = length(c - q); if (g.f() < .5f) dir = dir * -1; const float v = w.kind == 3 ? 24.f : bus ? 7.5f : w.kind == 2 ? 11.f : 8.f, len = bus ? 13.f : g.range(9, 14); vec2 a0; if (d > 35) a0 = c - dir * (v * len / 2) + dir * g.range(-60, 60); else a0 = c + dir * (g.range(0, 60) + std::sqrt(45 * 45 - d * d));
         { const vec2 a1 = a0 + dir * (v * len); if (!paved(w.name, a0) || !paved(w.name, (a0 + a1) * .5f) || !paved(w.name, a1)) return; } const vec3 p{a0.x, a0.y, this->w->streetZ(a0.x, a0.y) + 1}; const vec3 vel{dir.x * v, dir.y * v, 0}; if (bus) shot("bus", p, 91, vel, len, 2.5f, 3); else { shot("tyre", p, w.kind == 3 ? 95.f : w.kind == 2 ? 87.f : 82.f, vel, len, 2.5f, 3, g.range(.9f, 1.15f)); if (g.f() < .5f) shot("engine", p, w.kind == 2 ? 82.f : 80.f, vel, len, 2.5f, 3, g.range(.8f, 1.2f)); } if (a.wet > .3f) shot("bed_wet", p, 84, vel, len, 2.5f, 3); 
     }
     void events(float dt) {
@@ -182,7 +209,7 @@ struct Sound {
     }
     // ---- bells: Riverside Church strikes the hour on the great bell; St Paul's Chapel rings a short peal of its own at noon and at six ----
     void bells(float dt) {
-        const float day = m.day, hour = m.hour; if (clock < 0 || std::fabs(hour - lastHour) > 1e-5f || day != lastDay) { const double c = hour, d = c - (clock < 0 ? c : clock); if (clock < 0 || std::fabs(d) > .03) clock = c; else if (d > 0) { strike(clock, c); clock = c; } lastHour = hour; lastDay = day; } else { const double c = clock + dt / 3600.; strike(clock, c); clock = c; }      // where the clock of the light stands still, this one runs on
+        const float day = m.day, hour = m.hour; if (clock < 0 || std::fabs(hour - lastHour) > 1e-5f || day != lastDay) { const double c = hour, d = c - (clock < 0 ? c : clock); if (clock < 0 || std::fabs(d) > .03) clock = c; else { if (d > 0) strike(clock, c); clock = c; } lastHour = hour; lastDay = day; } else { const double c = clock + dt / 3600.; strike(clock, c); clock = c; }      // where the clock of the light stands still, this one runs on
     }
     void strike(double a0, double a1) {
         const int h0 = int(std::floor(a0)), h1 = int(std::floor(a1)); const vec3 T{-285, 295, 128}, C{47, 2, 66}; if (h1 == h0) { const int q0 = int(std::floor(a0 * 4)), q1 = int(std::floor(a1 * 4)); if (q1 != q0 && h1 >= 7 && h1 < 23) { static const float N[4] = {.75f, .63f, .561f, .5f}; const int n = q1 % 4; for (int k = 0; k < 2 * n + 1; k++) later.push_back({now + .2 + k * 1.35, "bell", T, 104, N[(k * 3 + n) % 4], 0}); } return; }
@@ -237,7 +264,7 @@ struct Sound {
     void frame(const Walker& S, vec3 eye, float yw, const Moment& mo, float dt) {
         if (!started) return; if (!open.load(std::memory_order_acquire)) return; if (!threaded) mixer().bank.step(.002);      // on the web a little of the recordings is unpacked in every frame
         dt = clampf(dt, .0005f, .1f); now += dt; s = &S; ear = eye; yaw = yw; F = {std::cos(yaw), std::sin(yaw), 0}; R = {F.y, -F.x, 0}; m = mo; a = airNow(mo, now); light = sunAt(mo).z; if (length(ear - was) > 25) { probed = false; roomAt = 0; nearAt = {1e9f, 1e9f}; waysAt = -9; singers.clear(); settled = false; } was = ear;
-        const float g0 = row[SND_MUTE] > .5f ? 0.f : (row[SND_MASTER] / .7f) * (row[SND_MASTER] / .7f); if (g0 != master) { master = g0; mixer().gain(g0); }
+        const float g0 = row[SND_MUTE] > .5f ? 0.f : hush * (row[SND_MASTER] / .7f) * (row[SND_MASTER] / .7f); if (g0 != master) { master = g0; mixer().gain(g0); }
         around(); streets(); look(dt); goOn(dt); events(dt); birds(dt); bells(dt); thunder(); moveShots(dt); walkerSounds();
     }
 } S;
@@ -246,8 +273,14 @@ struct Sound {
 float soundGet(int r) { return r >= 0 && r < SND_ROWS ? row[r] : 0; }
 void soundSet(int r, float v) { if (r >= 0 && r < SND_ROWS) row[r] = r == SND_MUTE ? float(v > .5f) : clampf(v, 0, 1); }
 const char* soundRowName(int r) { static const char* N[SND_ROWS] = {"Volume", "Ambience", "Footsteps", "Mute"}; return r >= 0 && r < SND_ROWS ? N[r] : ""; }
+static void menu() {
+#ifdef HAVE_WEATHER
+    static bool done = false; if (done) return; done = true; for (int k = 0; k < SND_MUTE; k++) panel::slider("Sound", soundRowName(k), [k] { return soundGet(k); }, [k](float v) { soundSet(k, v); }, 0, 1, .05f, panel::percent);
+    panel::toggle("Sound", soundRowName(SND_MUTE), [] { return soundGet(SND_MUTE) > .5f; }, [](bool on) { soundSet(SND_MUTE, on); }, "N");
+#endif
+}
 void soundStart(World& w, const Bvh& walls, bool device) {
-    if (S.started) return; S.walls = &walls; S.w = &w; S.collect(w); S.started = true;
+    if (S.started) return; menu(); S.walls = &walls; S.w = &w; S.collect(w); S.started = true;
 #ifdef __EMSCRIPTEN__
     if (mixer().bank.open()) { S.open = true; deviceOpen(); }
 #else
@@ -256,18 +289,19 @@ void soundStart(World& w, const Bvh& walls, bool device) {
 #endif
 }
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { S.frame(s, eye, yaw, m, dt); }
+void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }
 
-// Script, a line each: "at X Y YAW", "light at:0925-1430:fair", "air rain|snow|cover|wet|wind VALUE", "bolt METRES", "walk|run|stand SECONDS", "turn DEGREES SECONDS", "jump", "clock HOUR", "seed N", "set ROW VALUE". Sixty frames a second.
+// Script, a line each: "at X Y YAW", "light at:0925-1430:fair", "air rain|snow|cover|wet|wind VALUE", "bolt METRES", "walk|run|stand SECONDS", "turn DEGREES SECONDS", "jump", "clock HOUR", "often FACTOR" (more or fewer passing things), "seed N", "set ROW VALUE". Sixty frames a second.
 bool parseMoment(const char* s, Moment& m);
 static double cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return double(t.tv_sec) + 1e-9 * double(t.tv_nsec); }      // of this thread alone, whatever else the machine does
 int soundListen(World& w, const std::string& script, const std::string& wav) {
-    Player me; me.build(w); double t0 = nowSeconds(); soundStart(w, me.col, false); fprintf(stderr, "sound: %zu sounds, %zu places, %zu roads, ready in %.1f s\n", mixer().bank.clips.size(), S.sites.size(), S.ways.size(), nowSeconds() - t0); S.logging = true;
+    Player me; me.build(w); double t0 = nowSeconds(); soundStart(w, me.col, false); fprintf(stderr, "sound: %zu sounds, %zu places, %zu roads, ready in %.1f s\n", mixer().bank.clips.size(), S.sites.size(), S.ways.size(), nowSeconds() - t0); S.logging = offline = true;
     Moment m; float yaw = 0; std::vector<int16_t> pcm; std::vector<float> b(size_t(800 * 2)); double tf = 0, tm = 0, worst = 0; int nf = 0, most = 0; std::string rep; std::istringstream in(readText(script)); std::string l;
     auto go = [&](float sec, float ahead, bool run, float turn, bool jump) { const int n = int(sec * 60 + .5f); double e = 0; float pk = 0; for (int k = 0; k < n; k++) { yaw += turn / n * PI / 180; Intent i; i.ahead = ahead; i.run = run; i.jump = jump && k < 3; i.yaw = yaw; me.update(i, 1 / 60.f); double t = cpu(); soundFrame(me.s, me.s.feet + vec3{0, 0, me.s.eye}, yaw, m, 1 / 60.f); double u = cpu(); mixer().process(b.data(), 800); const double x = cpu(); tf += u - t; tm += x - u; worst = std::max(worst, u - t); nf++; most = std::max(most, mixer().voices.load()); for (float f : b) { e += double(f) * f; pk = std::max(pk, std::fabs(f)); pcm.push_back(int16_t(clampf(f, -1, 1) * 32767)); } }
         char o[200]; snprintf(o, sizeof o, "%7.1f s  %-28s %6.1f dB rms %6.1f dB peak  outside %.0f dB(A)  closed %.2f roof %.2f tail %.1f s\n", S.now, l.c_str(), 10 * std::log10(e / std::max<size_t>(1, size_t(n) * b.size()) + 1e-12), 20 * std::log10(pk + 1e-6), S.amb, S.shut, S.cover, S.rtNow); rep += o; std::sort(S.held.begin(), S.held.end(), [](const Held& p, const Held& q2) { return p.db > q2.db; }); rep += "           "; for (size_t k = 0; k < S.held.size() && k < 9; k++) { auto& h = S.held[k]; snprintf(o, sizeof o, " %s %.0f%s", mixer().bank.files[size_t(mixer().bank.clips[size_t(h.clip)].file)]->name.c_str(), h.db, h.occ.o > .5f ? "*" : ""); rep += o; } rep += "   (* behind a wall)\n"; };
     while (std::getline(in, l)) { std::istringstream q(l); std::string c; if (!(q >> c) || c[0] == '#') continue; float x = 0, y = 0, z = 0;
-        if (c == "at") { q >> x >> y >> z; me.teleport(x, y, z); yaw = z * PI / 180; } else if (c == "light") { std::string n; q >> n; if (!parseMoment(n.c_str(), m)) fprintf(stderr, "no moment %s\n", n.c_str()); } else if (c == "clock") { q >> m.hour; } else if (c == "seed") { q >> x; S.g = Rng(uint64_t(x)); } else if (c == "set") { int r; q >> r >> x; soundSet(r, x); }
+        if (c == "at") { q >> x >> y >> z; me.teleport(x, y, z); yaw = z * PI / 180; } else if (c == "light") { std::string n; q >> n; if (!parseMoment(n.c_str(), m)) fprintf(stderr, "no moment %s\n", n.c_str()); } else if (c == "clock") { q >> m.hour; } else if (c == "often") { q >> S.often; } else if (c == "seed") { q >> x; S.g = Rng(uint64_t(x)); } else if (c == "set") { int r; q >> r >> x; soundSet(r, x); }
         else if (c == "air") { std::string n; q >> n >> x; force = true; (n == "rain" ? forced.rain : n == "snow" ? forced.snow : n == "cover" ? forced.cover : n == "wet" ? forced.wet : forced.mean) = x; if (n == "calm") { forced = {}; force = false; } } else if (c == "bolt") { q >> x; force = true; forced.bolts++; forced.boltDist = x; forced.boltDir = 1; }
         else if (c == "walk" || c == "run" || c == "stand") { q >> x; go(x, c == "stand" ? 0.f : 1.f, c == "run", 0, false); } else if (c == "turn") { q >> x >> y; go(y, 0, false, x, false); } else if (c == "jump") go(1.5f, 0, false, 0, true); else fprintf(stderr, "what is %s?\n", c.c_str()); }
     FILE* f = fopen(wav.c_str(), "wb"); if (!f) return 1; const uint32_t bytes = uint32_t(pcm.size() * 2), h1 = 36 + bytes, sixteen = 16, rate = Mixer::FS, bps = rate * 4; const uint16_t h2[] = {1, 2}, h3[] = {4, 16}; fwrite("RIFF", 1, 4, f); fwrite(&h1, 4, 1, f); fwrite("WAVEfmt ", 1, 8, f); fwrite(&sixteen, 4, 1, f); fwrite(h2, 2, 2, f); fwrite(&rate, 4, 1, f); fwrite(&bps, 4, 1, f); fwrite(h3, 2, 2, f); fwrite("data", 1, 4, f); fwrite(&bytes, 4, 1, f); fwrite(pcm.data(), 2, pcm.size(), f); fclose(f);

@@ -5,6 +5,7 @@
 struct Bvh; struct Walker; struct World;
 void soundStart(World& w, const Bvh& walls, bool device = true);      // before the plans of the world are dropped (roads); returns at once: recordings and loudspeaker are fetched behind its back
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt);
+void soundHush(float level);      // 1 as it is, 0 nothing: fades there in a third of a second (menu open, window not in front)
 void soundStop();
 enum { SND_MASTER, SND_AMBIENCE, SND_STEPS, SND_MUTE, SND_ROWS };      // the first three 0..1, .7 being as recorded; mute 0 or 1
 float soundGet(int row); void soundSet(int row, float v); const char* soundRowName(int row);

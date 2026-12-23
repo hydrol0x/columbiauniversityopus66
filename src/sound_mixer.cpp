@@ -63,12 +63,13 @@ void Mixer::add(Voice& v, float* L, float* R, float* S, float* O, int n) {
     auto go = [&](float& x, float to) { x += (to - x) * q; }; go(v.now.gl, v.to.gl); go(v.now.gr, v.to.gr); go(v.now.dl, v.to.dl); go(v.now.dr, v.to.dr); go(v.now.cl, v.to.cl); go(v.now.cr, v.to.cr); go(v.now.send, v.to.send); go(v.now.rate, v.to.rate);
     const double inc = v.inc * v.now.rate; if (v.left > 0 && (v.left -= n) <= 0) { v.end = true; v.dfade = -1.f / (.05f * FS); }
     float f0 = v.fade, f1 = clampf(v.fade + v.dfade * n, 0, 1); v.fade = f1; if (v.end && f1 <= 0) v.on = false;
+    const float e0 = f0 * (1.83f - .83f * f0), e1 = f1 * (1.83f - .83f * f1);      // two crossing fades keep the loudness
     const float loud = std::max(std::max(std::max(a.gl, a.gr), std::max(v.now.gl, v.now.gr)), v.now.send) * std::max(f0, f1);
     if (loud < 1e-5f) { v.pos += inc * n; if (v.loop) { while (v.pos >= v.n) v.pos -= v.n; } else if (v.pos >= v.n) v.on = false; memset(v.h, 0, sizeof v.h); return; }
     float x[H + B]; memcpy(x, v.h, sizeof v.h); const int16_t* s = v.s; double p = v.pos; const float to1 = 1 / 32768.f;
     if (int(p) >= 1 && p + inc * n + 3 < v.n) { const int b = int(p); const float fr = float(p - b), in = float(inc); const int16_t* d = s + b; for (int i = 0; i < n; i++) { const float u = fr + in * i; const int j = int(u); const float t = u - j, y0 = d[j - 1], y1 = d[j], y2 = d[j + 1], y3 = d[j + 2]; const float c1 = .5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2 * y2 - .5f * y3, c3 = .5f * (y3 - y0) + 1.5f * (y1 - y2); x[H + i] = (((c3 * t + c2) * t + c1) * t + y1) * to1; } p += inc * n; }
     else for (int i = 0; i < n; i++) { const int j = int(p); const float t = float(p - j); auto at = [&](int q2) -> float { if (v.loop) { q2 = q2 < 0 ? q2 + v.n : q2 >= v.n ? q2 - v.n : q2; return s[q2]; } return q2 < 0 || q2 >= v.n ? 0.f : float(s[q2]); }; const float y0 = at(j - 1), y1 = at(j), y2 = at(j + 1), y3 = at(j + 2); const float c1 = .5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2 * y2 - .5f * y3, c3 = .5f * (y3 - y0) + 1.5f * (y1 - y2); x[H + i] = (((c3 * t + c2) * t + c1) * t + y1) * to1; p += inc; if (p >= v.n) { if (v.loop) p -= v.n; else { p = v.n + 8; } } }
-    v.pos = p; if (!v.loop && p >= v.n) { v.on = false; } for (int i = 0; i < n; i++) x[H + i] *= f0 + (f1 - f0) * k * i; memcpy(v.h, x + n, sizeof v.h);
+    v.pos = p; if (!v.loop && p >= v.n) { v.on = false; } for (int i = 0; i < n; i++) x[H + i] *= e0 + (e1 - e0) * k * i; memcpy(v.h, x + n, sizeof v.h);
     if (v.own) { const float g = .5f * (v.now.gl + v.now.gr), c = pole(v.now.cl); float z = v.zl[0]; for (int i = 0; i < n; i++) { z += c * (x[H + i] - z); const float y = z * g; O[i] += y; S[i] += y * v.now.send; L[i] += z * v.now.gl; R[i] += z * v.now.gr; } v.zl[0] = z; return; }
     // two ears: each hears the sound later or sooner and through two poles
     const float dl0 = a.dl * FS, dr0 = a.dr * FS, ddl = (v.now.dl - a.dl) * FS * k, ddr = (v.now.dr - a.dr) * FS * k, cl = pole(v.now.cl), cr = pole(v.now.cr), gl0 = a.gl, gr0 = a.gr, dgl = (v.now.gl - a.gl) * k, dgr = (v.now.gr - a.gr) * k; float l1 = v.zl[0], l2 = v.zl[1], r1 = v.zr[0], r2 = v.zr[1]; const float sd = v.now.send;
@@ -79,6 +80,7 @@ void Mixer::add(Voice& v, float* L, float* R, float* S, float* O, int n) {
     v.zl[0] = l1; v.zl[1] = l2; v.zr[0] = r1; v.zr[1] = r2;
 }
 void Mixer::block(float* out, int n) {
+    quiet = tail.load(std::memory_order_relaxed) != head.load(std::memory_order_acquire) ? 0 : std::min(quiet, 1 << 29) + n; const float wake0 = awake; awake = clampf(awake + (quiet < FS * 3 / 4 ? n / (1.2f * FS) : -n / (.5f * FS)), 0, 1);
     for (uint32_t t = tail.load(std::memory_order_relaxed); t != head.load(std::memory_order_acquire); tail.store(++t, std::memory_order_release)) {
         const Order& o = ring[t % RING]; Voice* v = o.v >= 0 && o.v < NV ? &vo[o.v] : nullptr;
         if (o.what == 1) { const Clip& c = bank.clips[size_t(o.clip)]; const SoundFile& f = *bank.files[size_t(c.file)]; *v = Voice(); v->on = true; v->own = o.own; v->s = f.s.data() + c.first; v->n = c.count; v->loop = c.loop; v->inc = double(f.rate) / FS; v->pos = std::fmod(std::max(0., o.start) * f.rate, double(c.count)); v->now = v->to = o.e; v->fade = o.a > 0 ? 0.f : 1.f; v->dfade = o.a > 0 ? 1 / (o.a * FS) : 0; v->left = int(o.b * FS); live[o.v].store(true, std::memory_order_release); gen[o.v].store(o.g, std::memory_order_release); }
@@ -103,7 +105,7 @@ void Mixer::block(float* out, int n) {
         for (int k = 0; k < 8; k++) fdn[k][fw & 8191] = o[k] * in8 + x * (k & 1 ? -.5f : .5f); fw++;
     }
     // loudness, and a hand on the knob when something comes too near full scale
-    float pk = 0; const float dg = (mgTo - mg) * .08f; for (int i = 0; i < n; i++) { const float g = mg + dg * i / n; hpL += .0026f * (L[i] - hpL); hpR += .0026f * (R[i] - hpR); L[i] = (L[i] - hpL) * g; R[i] = (R[i] - hpR) * g; pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i]))); } mg += dg;
+    float pk = 0; const float dg = (mgTo - mg) * .08f; for (int i = 0; i < n; i++) { const float g = (mg + dg * i / n) * (wake0 + (awake - wake0) * i / n); hpL += .0026f * (L[i] - hpL); hpR += .0026f * (R[i] - hpR); L[i] = (L[i] - hpL) * g; R[i] = (R[i] - hpR) * g; pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i]))); } mg += dg;
     const float want = pk > .7f ? .7f / pk : 1, l0 = lim; lim = want < lim ? want : std::min(want, lim + (1 - lim) * float(n) / (.35f * FS)); auto soft = [](float x) { const float a = std::fabs(x); return a < .7f ? x : std::copysign(.7f + .28f * std::tanh((a - .7f) / .28f), x); };
     for (int i = 0; i < n; i++) { const float g = l0 + (lim - l0) * std::min(1.f, i * 4.f / n); out[2 * i] = soft(L[i] * g); out[2 * i + 1] = soft(R[i] * g); } peak.store(std::max(pk, peak.load(std::memory_order_relaxed) * .995f), std::memory_order_relaxed);
 }

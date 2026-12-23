@@ -27,7 +27,8 @@ private:
     uint32_t asked[NV] = {0}; std::atomic<uint32_t> gen[NV] = {}; std::atomic<bool> live[NV] = {};
     struct Voice { bool on = false, own = false, end = false; const int16_t* s = nullptr; int n = 0; bool loop = false; double pos = 0, inc = 1; Ears now, to; float fade = 1, dfade = 0; int left = 0; float h[H] = {0}, zl[2] = {0}, zr[2] = {0}; } vo[NV];
     void block(float* out, int n); void add(Voice& v, float* L, float* R, float* S, float* O, int n);
-    float mg = 0, mgTo = 1, lim = 1; float ownLine[1 << 15] = {0}; int ow = 0; Tap tap[2][NT]; float tz[2][NT] = {{0}}, tx = 1; int tnow = 0;
+    float mg = 0, mgTo = 1, lim = 1, awake = 0; int quiet = 1 << 30;      // awake: rises over a second when the game begins to speak, falls when it falls silent (hidden page, stalled frame)
+    float ownLine[1 << 15] = {0}; int ow = 0; Tap tap[2][NT]; float tz[2][NT] = {{0}}, tx = 1; int tnow = 0;
     float fdn[8][8192] = {{0}}, fz[8] = {0}, ap[2][1024] = {{0}}, preL[8192] = {0}; int fw = 0; float fg[8] = {0}, fgTo[8] = {0}, fd = .3f, wet = 0, wetTo = 0; int pre = 500; float hpL = 0, hpR = 0; double busySec = 0, realSec = 0;
 };
 Mixer& mixer();
