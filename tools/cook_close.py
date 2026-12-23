@@ -17,7 +17,7 @@ def flat(nm, x0, y0, x1, y1):
     P = [Polygon(t[:, :2]) for t in T[q]]; return unary_union([a.buffer(.004, join_style=2) for a in P if a.area > 1e-6]) if P else Polygon()
 # ground.bin is cut into tiles of 4 m; the tiles of the close are taken out whole, so nothing has to be cut (the same test stands in closeTile() of b_close.cpp)
 def tile(cx, cy): return cx > (144 if -552 < cy < -484 else 148) and -416 > cy > (-576 if cx < 290 else -552) and cx < 338 - (cy + 386) * .25
-ins = lambda x, y: x > 148.5 and -583 < y < -386 and x < 345.5 - (y + 386) * .25       # inClose() of b_close.cpp: yard outside the tiles
+ins = lambda x, y: x > 146.45 and -583 < y < -386 and x < 345.5 - (y + 386) * .25       # inClose() of b_close.cpp: yard outside the tiles
 yard = [Polygon(t[:, :2]).buffer(.004, join_style=2) for t in G['yard'] if ins(*t.mean(0)[:2]) and Polygon(t[:, :2]).area > 1e-6]
 tiles = unary_union([box(i, j, i + 4, j + 4) for i in range(144, 400, 4) for j in range(-580, -380, 4) if tile(i + 2, j + 2)])
 def flat(nm):
@@ -42,15 +42,16 @@ bowl = fc.buffer(7.1, 48)
 paths = unary_union([box(150.3, -485.9, 238, -484.6).difference(plaza), P((264.6, -490), (270.6, -490), (271.4, -541.8), (265.4, -541.8)), LineString([(238.6, -484), (238.6, -541.9)]).buffer(.85, cap_style=2), LineString([(300.6, -494.4), (307.4, -505)]).buffer(.55, cap_style=2), LineString([(309, -507.4), (312, -513.6)]).buffer(.5, cap_style=2), Point(308.2, -506.4).buffer(1.5, 24), LineString([(301, -520), (301, -541.8)]).buffer(1.1, cap_style=2), LineString([(314.2, -534.5), (314.2, -541.8)]).buffer(1.2, cap_style=2), LineString([(292.5, -465), (296, -464.6), (300.5, -475), (300.5, -484.8)]).buffer(.8, cap_style=2),
     P((222.4, -470), (225.4, -470), (225.4, -476.6), (222.4, -476.6)), LineString([(272, -553), (272, -577)]).buffer(.9, cap_style=2)])
 g = Point(310.4, -475.2); knot = unary_union([g.buffer(5.6, 32).difference(g.buffer(4.4, 32)), LineString([(301, -475.2), (319.8, -475.2)]).buffer(.5, cap_style=2), LineString([(310.4, -484.8), (310.4, -466)]).buffer(.5, cap_style=2)])
-garden = box(301.2, -484.6, 321.4, -465); turf = box(181.4, -467.6, 228, -451.4)
+garden = box(301.2, -484.6, 321.4, -465); turf = box(181.4, -467.6, 228, -451.4); play = P((183, -453.4), (210.6, -453.4), (211, -467.6), (181.4, -467.6), (181.4, -462))      # green court of the school
 court = unary_union([box(140, -471, 162.5, -384), P((162.5, -458.5), (166, -459.8), (180, -461.5), (180.5, -467), (164, -470.6), (162.5, -470.8)), box(232, -466.6, 262, -440), box(279, -466.4, 294, -440), box(140, -412, 260, -380), P((290, -408), (290, -380), (352, -380), (352, -478), (347.6, -481), (347.6, -470.4), (333, -462), (333, -440))])
 beds = unary_union([box(148, -541.8, 262, -537.6), fc.buffer(20, 48).difference(fc.buffer(14.2, 48)).difference(P((172, -504), (192, -504), (192, -514), (172, -520))), box(164, -471.6, 236, -467.6), box(266, -497.6, 300, -490), Point(309, -497).buffer(8.5, 24).intersection(box(300, -496, 325, -488)), P((347.6, -470), (357, -470), (372, -540), (354.4, -517)), box(215, -578, 233, -549.3), box(214, -578, 276, -571.5), garden])
 SHELF = box(236, -390.1, 337, -378)      # behind the flats of 113th Street the ground keeps the level of their yard; one straight wall stands along it
-LAY = [('shelf', SHELF), ('sidewalk', kerbside), ('brick', plaza), ('concrete', paths), ('closedrive', drive), ('brick', knot), ('lawn', turf), ('yard', court), ('leafbed', beds), ('lawn', block.buffer(3, join_style=2))]      # the first one wins
+LAY = [('shelf', SHELF), ('sidewalk', kerbside), ('brick', plaza), ('concrete', paths), ('closedrive', drive), ('brick', knot), ('playcourt', play), ('lawn', turf), ('yard', court), ('leafbed', beds), ('lawn', block.buffer(3, join_style=2))]      # the first one wins
 g0 = np.frombuffer(open(A + '/close_z.bin', 'rb').read(), '<f4', 3); zd = open(A + '/close_z.bin', 'rb').read(); W, H = struct.unpack_from('<ii', zd, 12); Z = np.frombuffer(zd, '<i2', W * H, 20).reshape(H, W) * .01
 def soft(a, r):                                             # the survey is ragged in the alley between the nave and the houses of 113th Street: smoothed there
     k = np.exp(-.5 * (np.arange(-3 * r, 3 * r + 1) / r) ** 2); k /= k.sum(); q = np.pad(a, 3 * r, mode='edge'); q = np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), 0, q); return np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), 1, q)
 yy = g0[1] + g0[2] * np.arange(H); m = np.clip((yy + 419) / 5, 0, 1)[:, None] * np.clip((g0[0] + g0[2] * np.arange(W) - 172) / 10, 0, 1)[None]; Z = Z * (1 - m) + soft(Z, 3) * m
+m = np.clip((151 - (g0[0] + g0[2] * np.arange(W))) / 3, 0, 1)[None]; Z = Z * (1 - m) + soft(Z, 2) * m      # and the pavement of the avenue lies in an even plane
 def z(x, y):
     u = min(max((x - g0[0]) / g0[2], 0), W - 1.001); v = min(max((y - g0[1]) / g0[2], 0), H - 1.001); i, j = int(u), int(v); a, b = u - i, v - j
     return (Z[j, i] * (1 - a) + Z[j, i + 1] * a) * (1 - b) + (Z[j + 1, i] * (1 - a) + Z[j + 1, i + 1] * a) * b

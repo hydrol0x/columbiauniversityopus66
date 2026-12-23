@@ -259,10 +259,10 @@ def lion_colour(P, N, A):
         o = np.array([s * .128, -.040, -.002]); d = u - o; n_ = np.linalg.norm(d, axis=1); c = mix(c, rgb(26, 25, 20), np.clip((.050 - n_) / .012, 0, .85) * (u[:, 1] < .0) * np.clip((n_ - .029) / .003, 0, 1)); ball = n_ < .0315; g_ = unit(np.array([s * .22, -1., -.10])); w_ = np.degrees(np.arccos(np.clip((d / np.maximum(n_, 1e-6)[:, None]) @ g_, -1, 1))); c = np.where(ball[:, None], mix(mix(rgb(112, 112, 84), rgb(54, 52, 40), np.clip((30 - w_) / 5, 0, 1)), rgb(12, 12, 12), np.clip((15 - w_) / 4, 0, 1) + np.clip(1 - np.abs(w_ - 31) / 4, 0, 1) * .6), c)
     c = c * (1 + (.24 * smooth((z - 1.72) / .16) * smooth((P[:, 1] + .45) / .12) * smooth((.78 - P[:, 1]) / .12) - .07 * smooth((1.72 - z) / .16)) * (1 - np.clip(up * 1.5 - .3, 0, 1)) * (1 - m))[:, None]; return lift_(c)
 def plinth_colour(P, N, A):
-    up = N[:, 2]; n = fbm(P, 4, 3, 2); v = fbm(P, (26, 26, 3), 2, 8); c = mix(rgb(96, 118, 84), rgb(138, 144, 96), (n - .3) * 2.2); c = mix(c, rgb(66, 70, 50), np.clip((v - .52) * 5, 0, .8)); t = mix(rgb(84, 112, 108), rgb(118, 134, 120), (fbm(P, 9, 3, 4) - .3) * 2.2); c = mix(c, t, np.clip(up * 2 - .6, 0, 1)); c = mix(c, rgb(40, 44, 40), np.clip(hollow(P, .012) * 1.4, 0, .7)); return lift_(mix(c, rgb(30, 33, 32), np.clip(1.0 - A * 1.4, 0, .8))) * (1 + .26 * (np.abs(up) < .5))[:, None]
+    up = N[:, 2]; n = fbm(P, 4, 3, 2); v = fbm(P, (26, 26, 3), 2, 8); c = mix(rgb(96, 118, 84), rgb(138, 144, 96), (n - .3) * 2.2); c = mix(c, rgb(66, 70, 50), np.clip((v - .52) * 5, 0, .8)); t = mix(rgb(84, 112, 108), rgb(118, 134, 120), (fbm(P, 9, 3, 4) - .3) * 2.2); c = mix(c, t, np.clip(up * 2 - .6, 0, 1)); c = mix(c, rgb(40, 44, 40), np.clip(hollow(P, .012) * 1.4, 0, .7)); return lift_(mix(c, rgb(30, 33, 32), np.clip(1.0 - A * 1.4, 0, .8))) * (.80 + .22 * (np.abs(up) < .5))[:, None]
 def pedestal(lod):
     """pink-grey granite, half sizes .475 x 1.44, on a low rounded base, under a heavy round-nosed cap; panels a shade darker than their dressed margins"""
-    b = Build(); hx, hy, y0 = .475, 1.44, .02; st = mat("PINKGRANITE", (222, 206, 178)); dk = mat("PINKGRANITE", (210, 194, 166)); seg = (9, 5, 3)[lod]
+    b = Build(); hx, hy, y0 = .475, 1.44, .02; st = mat("PINKGRANITE", (204, 206, 172)); dk = mat("PINKGRANITE", (192, 194, 160)); seg = (9, 5, 3)[lod]
     b.mat(st).rect([(.085, -.35), (.085, .108), (.078, .120), (.062, .126), (0, .128)], hx, hy, (0, y0, 0), top=False); m = .055; z0, z1 = .128, .985            # the paving of the model lies 6.5 cm over the one measured, the step at the foot is kept clear of it
     for c, u, w in (((0, y0 - hy), (1, 0), hx), ((0, y0 + hy), (-1, 0), hx), ((hx, y0), (0, 1), hy), ((-hx, y0), (0, -1), hy)):
         q = lambda a, z: (c[0] + u[0] * a, c[1] + u[1] * a, z); X = [-w, -w + m, w - m, w]; Z = [z0, z0 + .02, z1 - m, z1]
@@ -376,7 +376,7 @@ def three_way(shot=None):
 def belle_colour(P, N, A):
     """grey-green patina, teal where water runs, washed pale on the backs, brown-black in the hollows and on the undersides (1046 s; in the sun of the 4K summer film an even grey-green)"""
     up = N[:, 2]; h1 = hollow(P, .06); h2 = hollow(P, .16); n = fbm(P, 1.3, 4); v = fbm(P, (6, 6, .8), 3, 5); g = fbm(P, 9, 3, 7); c = mix(rgb(38, 45, 43), rgb(66, 74, 68), (n - .30) * 2.0 + (g - .5) * .9); c = mix(c, rgb(104, 112, 102), np.clip(up * .60 - .16 + (g - .5) * .8, 0, .50)); c = mix(c, rgb(40, 74, 68), np.clip((v - .52) * 5, 0, .50) * (1 - np.abs(up)))
-    c = mix(c, rgb(22, 25, 24), np.clip((fbm(P, (8, 8, 1.1), 3, 15) - .56) * 6, 0, .55) * (1 - np.abs(up))); c = mix(c, rgb(20, 23, 23), np.clip(-up * .9 - .25, 0, .60)); c = mix(c, rgb(15, 17, 17), np.clip(h1 * 1.6 + h2 * 1.1, 0, .88)); return mix(c, rgb(11, 13, 13), np.clip(1.0 - A * 1.35, 0, .85))
+    c = mix(c, rgb(22, 25, 24), np.clip((fbm(P, (8, 8, 1.1), 3, 15) - .56) * 6, 0, .55) * (1 - np.abs(up))); c = mix(c, rgb(20, 23, 23), np.clip(-up * .9 - .25, 0, .60)); c = mix(c, rgb(15, 17, 17), np.clip(h1 * 1.6 + h2 * 1.4 + .8 * hollow(P, .30), 0, .90)); return mix(c, rgb(11, 13, 13), np.clip(1.0 - A * 1.35, 0, .85)) * .82
 def belle_volume(h=.034):
     """read off the walk at 1046 s (from the west) as points X, Z on the upright plane through the shaft (metres to the right, metres over the plate) and d, metres behind that plane, estimated from 994, 996
     and 1012 s (from the north-west). x to the right, y away from the walk, z over the plate"""
@@ -429,7 +429,9 @@ def belle_volume(h=.034):
     e(-1.50, 1.98, -1.04, (.66, .24, .92), .04, ry=24)
     # square tie to the tower
     G.box(tuple(V(.0, 1.6, 3.62)), (.075, 1.09, .075), .01, .01)
-    G.rough(.042, 1.8, 9); G.rough(.024, 4.6, 5); G.rough(.010, 9.5, 3); G.f = redist(G.f, G.h); return G
+    G.rough(.042, 1.8, 9); G.rough(.020, 4.6, 5); G.f = redist(G.f, G.h); crest = lambda P, f, k: 1 - np.abs(2 * fbm(P, f, 2, k) - 1) * 2.4
+    def slabs(P): return .034 * (np.clip(crest(P, 1.3, 31), 0, 1) ** 3 - .25) - .028 * np.clip(crest(P, 1.9, 37), 0, 1) ** 5 + .009 * (np.clip(crest(P, 5.5, 41), 0, 1) ** 2 - .4)          # clay put on in slabs: blunt ridges and sharp seams between flats
+    press(G, slabs, .12); G.f = redist(G.f, G.h); return G
 def bellerophon(shot=None):
     reset(); GRIDS.clear(); MARK.clear(); G = belle_volume(); GRIDS.append(G); L = G.mesh("bel", mark("BRONZE", 1, painted(belle_colour)), [44000, 11000, 2200]); ship2("bellerophon", [[o] for o in L], (34, 110, 1e9)); return L[0]
 

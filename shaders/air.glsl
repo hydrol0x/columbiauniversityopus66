@@ -1,6 +1,6 @@
 // Clear air over the campus (after Hillaire 2020), in kilometres: the same model as src/sky.cpp, drawn on the graphics card for any place of the sun. Used by air.frag and clouds.frag.
 const float R0 = 6360., R1 = 6460.; uniform float uHaze; uniform sampler2D uTr, uMs; uniform vec4 uSun; uniform vec3 uE0;      // towards the sun; its light above the air (klux, times the gain of the hour)
-vec3 airExt(float h, out vec3 sr, out float sm) { float r = exp(-h / 8.), m = exp(-h / 1.2) * (.4 + 3.2 * uHaze), oz = max(0., 1. - abs(h - 25.) / 15.); sr = vec3(5.802e-3, 13.558e-3, 33.1e-3) * r; sm = 3.996e-3 * m; return sr + vec3(sm + 4.4e-4 * m) + vec3(1.15e-3, 1.38e-3, .085e-3) * oz; }
+vec3 airExt(float h, out vec3 sr, out float sm) { float r = exp(-h / 8.), m = exp(-h / 1.2) * (.4 + 3.2 * uHaze), oz = max(0., 1. - abs(h - 25.) / 15.); sr = vec3(5.802e-3, 13.558e-3, 33.1e-3) * r; sm = 3.996e-3 * m; return sr + vec3(sm + 4.4e-4 * m) + vec3(.650e-3, 1.881e-3, .085e-3) * oz; }
 float airExit(float r, float mu, out bool ground) { float b = r * mu, dg = b * b - r * r + R0 * R0; ground = dg >= 0. && mu < 0.; return ground ? -b - sqrt(dg) : -b + sqrt(max(0., b * b - r * r + R1 * R1)); }
 vec3 airTrans(float r, float mu) {      // what is left of the sunlight at height r, with the sun at cosine mu; the disc of half a degree goes down behind the horizon by and by
     float hz = -sqrt(max(0., 1. - R0 * R0 / (r * r))), k = smoothstep(hz - .0046, hz + .0046, mu); if (k <= 0.) return vec3(0); mu = max(mu, hz + .0005);
