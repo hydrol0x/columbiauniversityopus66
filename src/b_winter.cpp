@@ -44,7 +44,7 @@ static void skirts(World& w) {
     for (std::vector<vec2> q : {std::vector<vec2>{{-44.55f, 42.2f}, {-43.95f, 42.8f}, {-43.74f, 43.4f}, {-43.74f, 56.3f}, {-44.35f, 57.1f}, {-45.0f, 57.23f}, {-45.85f, 57.23f}}, {{-44.55f, 16.3f}, {-43.9f, 16.95f}, {-43.62f, 17.6f}, {-43.62f, 38.75f}, {-44.3f, 38.77f}}}) {
         float s0 = 0, run = 0; std::vector<vec2> piece{q[0]}; for (size_t i = 1; i < q.size(); i++) { const vec2 d = q[i] - q[i - 1]; const float L = length(d); const int n = int(std::ceil(L / 7.5f)); for (int e = 1; e <= n; e++) { piece.push_back(q[i - 1] + d * (float(e) / n)); run += L / n; if (run - s0 > 5) { film(w, piece, 1.02f, s0, id++); piece = {piece.back()}; s0 = run; } } } if (piece.size() > 1) film(w, piece, 1.02f, s0, id++); }
     // before the chapel's gates the film goes on along beds without a hedge (886, 888)
-    film(w, {{58.12f, 8.3f}, {58.12f, 12.45f}}, .86f, 0, id++); film(w, {{59.1f, -13.9f}, {59.1f, -8.1f}}, .86f, 0, id++);
+    film(w, {{58.12f, 8.3f}, {58.12f, 12.45f}}, .86f, 0, id++); film(w, {{58.8f, -13.9f}, {58.8f, -10.6f}, {58.5f, -10.1f}, {58.0f, -9.7f}}, .86f, 0, id++);
     fprintf(stderr, "winter: %d lengths of film round the hedges\n", id);
 }
 static void build(World& w) { skirts(w); }

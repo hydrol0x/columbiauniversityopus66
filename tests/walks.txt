@@ -130,9 +130,9 @@ faculty_house_ramp   253 -27.6 0 20 0
 court_east_steps     95.4 39.1 180 16 0 18.3
 court_west_steps     77.6 48.6 270 13 0 23.9
 court_door_landing   74.6 50.0 270 9 0 6.6
-chapel_walk          41 -.3 0 14 0 17.5
-chapel_north_mouth   41.5 13.9 0 12 0 14
-chapel_south_mouth   41.5 -15.3 0 12 0 14
+chapel_walk          41 -.3 0 14 0 26.4
+chapel_north_mouth   41.5 13.9 0 12 0 22.6
+chapel_south_mouth   41.5 -15.3 0 12 0 22.6
 # East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center
 ec_steps             228 -17.85 0 16 0 19.7
 ec_stair             228 -20.85 0 16 0 30.2
