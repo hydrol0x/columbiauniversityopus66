@@ -46,7 +46,7 @@ void flags(World& w); void limpFlags(World& w); void stands(World& w);
 void ironwork(World& w) {
     hatches(w);
     slope(w); flags(w); limpFlags(w); stands(w);
-    for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.7f, 37.3f, 90}, {42.2f, 4.2f, 90}, {43.0f, -10.4f, 90}, {43.0f, -4.9f, 90}, {42.5f, 18.9f, 90}, {42.9f, -16.4f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
+    for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.7f, 37.3f, 90}, {42.85f, 4.1f, 90}, {42.8f, -13.3f, 90}, {42.8f, 16.6f, 90}, {42.8f, 11.3f, 90}, {42.8f, -18.0f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
     slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f});
     for (vec2 q : {vec2{70.3f, -63.4f}, vec2{76.1f, -63.5f}, vec2{96.5f, -63.6f}, vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}, vec2{52.6f, -72.7f}}) cover(w, q.x, q.y);
 }
@@ -79,7 +79,7 @@ void stands(World& w) {
           for (float q : {-.31f, -.10f, .12f, .30f}) pl(q - .012f, q + .012f, 1.45f, 2.21f, -.0222f, {232, 234, 226}); for (float q : {1.52f, 1.70f, 1.86f, 2.0f, 2.13f}) pl(-.385f, .385f, q - .010f, q + .010f, -.0224f, {232, 234, 226});
           for (int k = 0; k < 34; k++) { const float a = -.36f + .72f * g.f(), b = 1.47f + .70f * g.f(), c = g.range(.02f, .07f), d = g.range(.018f, .05f); pl(a, std::min(.38f, a + c), b, std::min(2.2f, b + d), -.0228f, k % 3 ? Tint{96, 112, 126} : Tint{150, 116, 104}); }
           for (int c = 0; c < 4; c++) for (int k = 0; k < 13; k++) pl(-.35f + .18f * c, -.35f + .18f * c + g.range(.06f, .14f), 1.38f - .033f * k, 1.394f - .033f * k, -.0222f, {212, 218, 224}); } }
-    { const float x = 44.1f, y = 3.85f; m.frame({x, y, w.groundZ(x, y)}, -1.05f); m.tint = BK; m.box({-.018f, -.012f, -.05f}, {.018f, .012f, .62f}, M_PAINT, 16); m.box({-.16f, -.018f, .36f}, {.16f, -.010f, .78f}, M_PAINT); pl(-.155f, .155f, .365f, .775f, -.0185f, {40, 44, 66}); pl(-.13f, .13f, .70f, .735f, -.019f, {214, 218, 226});
+    { const float x = 44.65f, y = 3.75f; m.frame({x, y, w.groundZ(x, y) + .56f}, -1.05f); const size_t v0 = m.v.size(); struct Shrink { MeshBuilder& m; size_t v0; vec3 o; ~Shrink() { for (; v0 < m.v.size(); v0++) m.v[v0].p = o + (m.v[v0].p - o) * .70f; } } shrink{m, v0, {x, y, w.groundZ(x, y) + .56f}}; m.tint = BK; m.box({-.05f, -.008f, -.85f}, {.05f, .092f, .46f}, M_PAINT, 16); m.box({-.16f, -.018f, .36f}, {.16f, -.010f, .78f}, M_PAINT); pl(-.155f, .155f, .365f, .775f, -.0185f, {40, 44, 66}); pl(-.13f, .13f, .70f, .735f, -.019f, {214, 218, 226});
       m.tint = {226, 228, 232}; std::vector<vec3> ring; for (int k = 0; k <= 20; k++) ring.push_back({.105f * std::cos(k * PI / 10), -.020f, .53f + .105f * std::sin(k * PI / 10)}); m.tube(ring, .009f, 4, M_PAINT); m.tube({{-.075f, -.020f, .605f}, {.075f, -.020f, .455f}}, .009f, 4, M_PAINT); pl(-.055f, .045f, .505f, .555f, -.0195f, {226, 228, 232}); pl(.03f, .07f, .54f, .585f, -.0195f, {226, 228, 232}); pl(-.05f, -.03f, .465f, .505f, -.0195f, {226, 228, 232}); pl(.02f, .04f, .465f, .505f, -.0195f, {226, 228, 232}); }
     m.frame({0, 0, 0}); m.tint = {};
 }
