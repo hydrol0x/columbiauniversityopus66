@@ -16,8 +16,8 @@ void stepStone(vec2 uv, vec4 ex, vec2 e, vec3 T, vec3 P, inout vec3 alb, inout f
     float id = floor(uv.x / 8.), s = uv.x - id * 8. - 1., len = ex.x * 5.1, run = ex.y * 2.04, q = floor(ex.w * 255. + .5), hi = floor(q / 16.), lo = q - hi * 16., st = floor(hi * .5) / 7., rise = .10 + .005 * lo, v = uv.y, m = max(e.x, e.y); bool slab = lo > 14.5, cem = mod(hi, 2.) > .5;
     vec2 p = abs(T.x) > abs(T.y) ? P.xy : P.yx; float f1 = clamp(1.6 - m * 45., 0., 1.), f2 = clamp(1.6 - m * 130., 0., 1.), z = riser ? v : 0.;
     float n1 = vnoise(p * vec2(1.7, 2.9) + id * .37), n2 = mix(.5, vnoise(vec2(p.x * 7., (p.y + z) * 9.) + id), f1), n3 = mix(.5, vnoise(vec2(p.x * 26., (p.y + z) * 21.)), f2);
-    float big = vnoise(p * vec2(.43, .85) + 3.) * .50 + vnoise(p * vec2(1.15, 2.9) + 17.) * .32 + mix(.5, vnoise(vec2(p.x * 4.3, (p.y + z * 2.) * 5.) + 31.), f1) * .18, rust = st * smoothstep(.49, .67, big);
-    alb *= vec3(1.06, .97, .90);
+    float big = vnoise(p * vec2(.43, .85) + 3.) * .50 + vnoise(p * vec2(1.15, 2.9) + 17.) * .32 + mix(.5, vnoise(vec2(p.x * 4.3, (p.y + z * 2.) * 5.) + 31.), f1) * .18, rust = mix(1.15 * smoothstep(.30, .85, vnoise(p * vec2(.23, .31) + 60.)) * mix(.55, st, .4), st, .15) * smoothstep(.49, .67, big);      // stains belong to the flight, not to single blocks
+    alb *= vec3(1.055, .962, .925);
     if (riser) {                                            // rust and soil in patches several steps high, pits and short runs from the nosing down, a paler arris, black dirt in the ragged bed joint at the foot
         float r = mix(.5, vnoise(vec2(p.x * 19., v * 3. + id)), f1), r2 = mix(.5, vnoise(vec2(p.x * 58., v * 24. + id)), f2), d = max(v + rise, 0.), k = hash12(vec2(id, 7.)), h = .002 + .013 * k * mix(.4, vnoise(vec2(p.x * 8. + 5., id)), f1);
         alb *= (pink ? vec3(.93, .86, .93) : vec3(1.02, .965, .915)) * mix(vec3(1.03), vec3(.60, .50, .41), rust); alb *= 1.08 - .24 * smoothstep(.40, .76, r * .34 + r2 * .46 + n2 * .20) * (.6 + .4 * smoothstep(0., -.10, v)) - (pink ? .12 : .20) * smoothstep(.58, .86, n3); alb *= .86 + .28 * n1; alb *= 1. + .28 * exp(v * 60.) * (.3 + n1);
