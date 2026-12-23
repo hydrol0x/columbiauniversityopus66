@@ -189,7 +189,7 @@ void Renderer::select(const vec4 pl[6], vec3 eye, float bias, bool sh, float max
     stream.clear(); draws.clear(); static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
     for (size_t k = 0; k < pg.size(); k++) {
         auto& P = world->protos[k]; if (sh && !P.shadow) continue; if (noTrees && (P.foliage || P.tree)) continue; if (!live[k] || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon())) continue; std::vector<const Range*> by[3];
-        for (auto& r : pg[k].r) { if (!r.on) continue; float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = 0; while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) continue; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; if (!seen(pl, r.lo, r.hi, sh ? 4 : -1) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue; by[l].push_back(&r); }
+        for (auto& r : pg[k].r) { if (!r.on) continue; float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = sh ? P.shadowLod : 0; while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) continue; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; if (!seen(pl, r.lo, r.hi, sh ? 4 : -1) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue; by[l].push_back(&r); }
         for (int l = 0; l < P.nlod; l++) if (!by[l].empty() && pg[k].count[l]) { Draw d{int(k), l, uint32_t(stream.size()), 0}; for (auto* r : by[l]) stream.insert(stream.end(), world->inst[k].begin() + r->first, world->inst[k].begin() + r->first + r->on); d.count = uint32_t(stream.size()) - d.first; draws.push_back(d); }
     }
     if (gMeter.on) gMeter.cull += nowSeconds() - t0;

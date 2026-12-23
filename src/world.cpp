@@ -4,7 +4,7 @@
 #include <array>
 #include <unordered_map>
 const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "brick_mixed", "limestone", "granite", "granite_pink", "herringbone", "hexpaver", "asphalt", "sidewalk", "copper", "slate",
-    "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta", "hedge", "mulch", "brick_chapel", "slab"};
+    "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta", "hedge", "mulch", "brick_chapel", "slab", "bark_shag"};
 // layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)  32 sheds water: no puddles
 // the copper layer holds masks, not colours: shaders/metal.glsl colours all aged metals, and the multipliers here only give the light bake their mean albedo
@@ -12,7 +12,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     {M_BRICK_HALL, 1.770f, 1, 0, 1, 1.291f, 1.539f, 1.793f, 1}, {M_BRICK_RED, 1.6256f, 1, 0, 1, 0.72f, 1.424f, 1.84f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, 0.9231f, 1.083f, 1.321f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
     {M_LIMESTONE, 1.6f, 1, 0, 1, 0.8449f, 0.9543f, 1.113f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 1.073f, 1.13f, 1.238f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.8179f, 1.245f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.7275f, 0.5985f, 0.6365f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, 0.9318f, 0.8382f, 0.792f, 40},
     {M_ASPHALT, 2.6f, 1, 0, .7f, 1.42f, 1.38f, 1.30f, 40}, {M_SIDEWALK, 1.8f, 1, 0, 1, .68f, .66f, .645f, 40}, {M_COPPER, 1.6f, 1, 0, 1, .59f, 2.75f, .73f, 1}, {M_SLATE, 2.4f, 1, 0, 1, 1.38f, 1.42f, 1.55f, 1},
-    {M_BARK_PLANE, 1.2f, 1, 0, 1, 1.14f, 1.11f, 1.30f, 0}, {M_BARK_ROUGH, 1.2f, 1, 0, 1, 1.44f, 1.485f, 1.62f, 0}, {M_BARK_SMOOTH, 1.2f, 1, 0, 1, 1, 1, 1, 0},
+    {M_BARK_PLANE, 1.2f, 1, 0, 1, 1.14f, 1.11f, 1.30f, 0}, {M_BARK_ROUGH, 1.2f, 1, 0, 1, 1.36f, 1.30f, 1.14f, 0}, {M_BARK_SMOOTH, 1.2f, 1, 0, 1, 1, 1, 1, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.457f, 1.363f, 1.49f, 7}, {M_IVY, 1.5f, 1.15f, 0, .8f, 2.698f, 2.565f, 1.892f, 7}, {M_LITTER, 2.f, 1, 0, 1, 1.75f, 1.55f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
     {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.4f, 1.4f, 1.45f, 1}, {M_ASHLAR, 2.6f, 1, 0, 1, 1.1f, 1.15f, 1.25f, 1}, {M_CONCRETE, 2.4f, 1, 0, 1, 1.05f, 1.07f, 1.1f, 9}, {M_WOOD, 1.6f, 1, 0, .34f, 1.28f, 1.08f, 1.45f, 0}, {M_TERRACOTTA, 1.6f, .8f, 0, 1, 0.7726f, 0.781f, 0.7214f, 1},
     /* IRON */ {M_PAINT, 1.f, -.48f, 0, .8f, 0.02546f, 0.02521f, 0.02993f, 0}, /* BRONZE */ {M_COPPER, 1.6f, -.42f, 0, .7f, 0.2372f, 0.7374f, 0.2606f, 0}, /* VERDIGRIS */ {M_COPPER, 1.6f, -.62f, 0, 1.3f, .45f, 1.75f, .45f, 1},
@@ -37,9 +37,10 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2621f, 0.06613f, 0.08366f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.297f, 1.353f, 1.683f, 1},
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.8658f, 0.854f, 0.9424f, 8},
+    /* BARK_SHAG: bark that comes off in long upright strips */ {L_BARK_SHAG, 1.2f, 1, 0, 1, 2.2f, 2.2f, 2.3f, 0},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
-const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
+const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f, .026f};
 // brickwork sheets laid by tools/cook_walls.py: pairs (or bricks) across the sheet, then courses + 100 x bond (1 Flemish, 2 running, 3 running with a header course every sixth)
 const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {10, 214}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);

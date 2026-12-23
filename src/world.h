@@ -12,11 +12,11 @@ enum Mat : uint8_t {
     M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_PAINT, M_SCHIST, M_ASHLAR, M_CONCRETE, M_WOOD, M_TERRACOTTA, M_LAYERS,
     // derived materials reusing a layer with other parameters
     M_IRON = M_LAYERS, M_BRONZE, M_VERDIGRIS, M_ALU, M_SASH, M_GLASS, M_CURTAINWALL, M_CITYWALL, M_CITYROOF, M_GLOBE, M_LAMPGLOW, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME,
-    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_SLAB, M_ASPHBLOCK, M_FOUNT, M_FWATER, M_SUNDIAL, M_GRANITE_PALE, M_AGGREGATE, M_PLAZABRICK, M_QUARRY, M_PALESTONE, M_KERB, M_COUNT
+    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_SLAB, M_ASPHBLOCK, M_FOUNT, M_FWATER, M_SUNDIAL, M_GRANITE_PALE, M_AGGREGATE, M_PLAZABRICK, M_QUARRY, M_PALESTONE, M_KERB, M_BARK_SHAG, M_COUNT
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
-enum { L_HEDGE = M_LAYERS, L_MULCH, L_BRICK_CHAPEL, L_SLAB, N_LAYERS };      // texture layers added later: models store material numbers, so nothing may be inserted before M_IRON
+enum { L_HEDGE = M_LAYERS, L_MULCH, L_BRICK_CHAPEL, L_SLAB, L_BARK_SHAG, N_LAYERS };      // texture layers added later: models store material numbers, so nothing may be inserted before M_IRON
 extern const char* kLayerName[N_LAYERS]; extern const float kDepth[N_LAYERS]; extern const float kBond[N_LAYERS][2];
 
 struct Vtx { vec3 p; uint32_t n; float u, v; uint8_t c[3]; uint8_t mat; uint8_t ex[4]; };   // 32 bytes
@@ -56,7 +56,7 @@ void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
 // Vertex = offset * scale + (ax*hw, 0, ay*hh + cy*hw): "nine-slice" stretch that keeps frame widths constant.
 struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
 static_assert(sizeof(Inst) == 40, "instance layout");
-struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */, leafy = false /* only while the trees are in leaf */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */; };
+struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */, leafy = false /* only while the trees are in leaf */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */, shadowLod = 0 /* finest level that casts shadows */; };
 struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; };      // from: the strength of the evening at which this lamp is switched on
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
