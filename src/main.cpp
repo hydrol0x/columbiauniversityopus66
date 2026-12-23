@@ -84,7 +84,10 @@ static void update(App& a, float dt) {
     vec3 fw{std::cos(c.yaw), std::sin(c.yaw), 0}, rt{fw.y, -fw.x, 0}; vec3 want = fw * f + rt * s; float l = length(want); if (l > 1) want = want * (1 / l);
     if (a.fly) { vec3 d = c.dir() * f + rt * s + vec3{0, 0, float(K(GLFW_KEY_E) || K(GLFW_KEY_SPACE)) - float(K(GLFW_KEY_Q))}; float sp = run ? 60.f : 14.f; a.vel = mix(a.vel, d * sp, 1 - std::exp(-dt * 6)); c.p += a.vel * dt; a.feet = c.p.z - a.eye; return; }
     float sp = run ? 5.2f : 1.9f; a.vel = mix(a.vel, want * sp, 1 - std::exp(-dt * (a.ground ? 10.f : 1.5f))); vec3 p{c.p.x, c.p.y, a.feet}; int n = std::max(1, int(length(a.vel) * dt / .12f) + 1);
-    for (int i = 0; i < n; i++) { vec3 q = slide(a, p, vec3{a.vel.x, a.vel.y, 0} * (dt / n)); float g = floorAt(a, q, .55f, 60); if (a.ground && g > p.z - .45f && g < p.z + .42f) q.z = g; else if (g > p.z + .42f) q = p; p = q; }
+    static float from = 0; if (a.ground) from = p.z;      // the ground last stood on
+    for (int i = 0; i < n; i++) { const vec3 step = vec3{a.vel.x, a.vel.y, 0} * (dt / n); vec3 q = slide(a, p, step); float g = floorAt(a, q, .55f, 60);
+        for (int e = 0; e < 3 && g > -1e8f && g < from - LEDGE; e++) { if (e == 2) { q = p; g = p.z; break; } q = slide(a, p, e ? vec3{0, step.y, 0} : vec3{step.x, 0, 0}); g = floorAt(a, q, .55f, 60); }      // nobody walks or jumps off a ledge into a light well: along its edge instead
+        if (a.ground && g > p.z - .45f && g < p.z + .42f) q.z = g; else if (g > p.z + .42f) q = p; p = q; }
     // wedged between things that stop every step (a hedge and a trunk): after a second of trying, back to the last free place
     { static vec3 good; static float tried = 0; static bool any = false; float gone = length(vec3{p.x - c.p.x, p.y - c.p.y, 0}), far = length(p - good); tried = l > .1f && a.ground && gone < .0015f ? tried + dt : 0; if (any && far > 6) any = false;
       if ((!any || far > 1.2f) && a.ground && gone > .001f && freeAt(a, p)) { good = p; any = true; }
@@ -162,7 +165,7 @@ static int robotWander(App& a, int robots, float seconds) {
         far += length(vec2{a.cam.p.x - s.x, a.cam.p.y - s.y}); } std::fill(gFake, gFake + 512, 0); printf("robots: %d wandered %.0f s each, %.0f m from their start on average; %d stuck, %d lost\n", robots, seconds, far / robots, stuck, lost); return stuck + lost;
 }
 static int robotTest(App& a, const std::string& csv) {
-    buildCollision(a); std::vector<vec2> st{{-.5f, -98}}; for (auto& s : kSpots) st.push_back({s.x, s.y}); RobotMove mv{[&](vec3 p, float u, float d) { return floorAt(a, p, u, d); }, [&](vec3 p, vec3 d) { return slide(a, p, d); }}; int bad = robotFlood(a.w, mv, st, csv); return robotWander(a, 150, 90) + bad;
+    buildCollision(a); std::vector<vec2> st{{-.5f, -98}}; for (auto& s : kSpots) st.push_back({s.x, s.y}); RobotMove mv{[&](vec3 p, float u, float d) { return floorAt(a, p, u, d); }, [&](vec3 p, vec3 d) { return slide(a, p, d); }}; int bad = robotFlood(a.w, mv, st, csv); return (getenv("NOWANDER") ? 0 : robotWander(a, 150, 90)) + bad;
 }
 // what only the building of the world needs, and nothing afterwards
 static void dropPlans(World& w) { std::vector<GroundEdge>().swap(w.edges); std::vector<vec3>().swap(w.curbFaces); std::vector<vec3>().swap(w.colTri); w.feat = {}; for (auto& b : w.bld) std::vector<Building::Surf>().swap(b.surf); w.gAll.shrink_to_fit(); giveBack(); }
