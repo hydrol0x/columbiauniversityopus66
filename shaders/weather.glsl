@@ -14,7 +14,8 @@ Wx wxOf(int mat, bool brick, bool pale) {
     if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);
     if (pale) return Wx(vec3(.28, .055, .17), .85, .40, .55, 0., .6, 1.05);
     if (mat == STEPM || mat == STEPPINK) return Wx(vec3(.22, .06, .10), .75, .12, .5, .7, .3, 1.05);      // risers show dark flecks and dirt under the nosing, no runs (tour 240); stonework.cpp gives each block its tone
-    if (mat == CONCR || mat == PRECAST) return Wx(vec3(.42, .045, .12), .9, .9, .8, .5, .3, 1.07);
+    if (mat == PRECAST) return Wx(vec3(.15, .025, .06), .45, .26, .30, .3, .25, 1.04);      // smooth panels cast in the works stay far cleaner: faint marks under the sills (drone1:282, tour 1112)
+    if (mat == CONCR) return Wx(vec3(.42, .045, .12), .9, .9, .8, .5, .3, 1.07);
     if (mat == PINKGRAN) return Wx(vec3(.40, .09, .16), .9, 1.25, .7, .6, .8, 1.09);
     return Wx(vec3(.42, .055, .16), .9, 1.15, .8, .7, .8, 1.08);      // grey and pale granite, steps, schist
 }
