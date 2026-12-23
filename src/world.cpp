@@ -45,6 +45,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* ALMASTONE: granite and breccia under Alma Mater, drawn in shaders/pedestal.glsl; the tint is the mean colour */ {M_PINKGRANITE, .40f, 1, 0, .5f, 1.722f, 2.639f, 3.313f, 0},
     /* BARK_SHAG: bark that comes off in long upright strips */ {L_BARK_SHAG, 1.2f, 1, 0, 1, 2.2f, 2.2f, 2.3f, 0},
     /* BARK_SCALE: the old bark low on a London plane; the shader lays it under the pale skins of BARK_PLANE */ {L_BARK_SCALE, 1.2f, 1, 0, 1, 1.62f, 1.58f, 1.95f, 0},
+    /* BRICK_PRESSED: Lerner's smooth crimson brick, Flemish bond, course 67 mm, pair 310 (feb21 1586); gbuffer.frag evens its bricks and gives it its mortar */ {Mat(L_BRICK_CHAPEL), 1.86f, 1, 0, .8f, 1, 1, 1, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .008f, .0f, .026f, .0125f};

@@ -10,7 +10,7 @@
 #define DMIN 0
 #endif
 vec4 gIn = vec4(99.);
-bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || m == PALEGR || m == CONCR || m == PRECAST || m == QUARRY || m == CHAPELB || m == WINGB || m == ECBRICK || m == STACKB || m == PALEBR || m == SCHISTM || m == RUBBLE || m == BLUEST || m == STEPM || m == STEPPINK; }      // walls, trim and bases; paving and metals have their own
+bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || m == PALEGR || m == CONCR || m == PRECAST || m == QUARRY || m == CHAPELB || m == WINGB || m == PRESSB || m == ECBRICK || m == STACKB || m == PALEBR || m == SCHISTM || m == RUBBLE || m == BLUEST || m == STEPM || m == STEPPINK; }      // walls, trim and bases; paving and metals have their own
 float heightAbove(vec3 gN, float dist) { vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; return dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.))) ? max(vP.z - textureLod(uGz, gu, 0.).r, -.2) : 99.; }
 struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches (lightness, pink against green, warm against blue), strength of soot, of runs, of green films, of specks, of pale arrises; gain keeps the mean colour
 Wx wxOf(int mat, bool brick, bool pale) {
