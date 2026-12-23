@@ -19,7 +19,7 @@ void build(World& w) {
     for (auto& P : w.protos) if (P.name.compare(0, 3, "tb_") == 0) for (auto& l : P.lod) for (auto& v : l.v) if (v.mat == M_IRON || v.mat == M_WOOD) v.ex[3] = 1;      // gbuffer.frag: powder coat with dust, scuffs and dried drops
     // round tables with three strap seats
     for (At q : {
-        At{-41.1f, 152.75f, 35}, {-41.2f, 142.2f, 75}, {-41.2f, 163.3f, 50}, {-58.75f, 152.8f, 10}, {-65.95f, 152.9f, 80}, {-60.2f, 164.3f, 30}, {-66.55f, 163.9f, 65}, {-84.95f, 153.3f, 40}, {-84.95f, 162.5f, 85}, {-71.0f, 173.5f, 20}, {-32.2f, 141.95f, 35},      // Pupin plaza: drone1:184 seen from straight above; tour 520, 526; kid 936, 942
+        At{-41.1f, 152.75f, 35}, {-41.2f, 143.55f, 75}, {-41.2f, 163.3f, 50}, {-58.75f, 152.8f, 10}, {-65.95f, 152.9f, 80}, {-60.2f, 164.3f, 30}, {-66.55f, 163.9f, 65}, {-84.95f, 153.3f, 40}, {-84.95f, 162.5f, 85}, {-71.0f, 173.5f, 20}, {-32.2f, 141.95f, 35},      // Pupin plaza: drone1:184 seen from straight above; tour 520, 526; kid 936, 942
         {-58.85f, 71.95f, 12}, {-65.25f, 71.95f, 40}, {-71.75f, 71.95f, 70},                                                                                      // under the south front of Havemeyer: 430
         {-7.4f, 154.6f, 55}, {20.0f, 150.3f, 12}, {30.2f, 148.0f, 40},                                                                                              // north of Uris: 552, 568, 576
         {35.2f, 184.1f, 78}, {35.6f, 180.4f, 30}, {35.6f, 176.0f, 62}, {32.72f, 171.6f, 90}, {38.9f, 129.8f, 20}, {38.75f, 133.9f, 45}, {38.8f, 138.4f, 75}, {46.76f, 133.9f, 95}, {46.75f, 129.3f, 65},          // engineering walk: 600, 636, 648, 704 to 708
