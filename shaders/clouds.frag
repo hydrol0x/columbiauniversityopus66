@@ -6,6 +6,7 @@ uniform vec4 uVeil[2];     // height, amount, threshold, direction | shift x y, 
 uniform vec4 uSee;        // seed of the dither; w > 0: rows above w look past the sun
 uniform vec3 uBlue;        // the clear sky as a telephone draws it: deeper than it is
 uniform float uClear;      // what the veil above leaves of the sun for the clouds under it
+uniform float uGround;     // share of the low sun that reaches the ground, whose light then comes back to the foot of the clouds
 uniform float uHole;       // fair weather keeps the clouds away from the sun
 uniform vec3 uTint;        // a closed deck as the camera draws it
 uniform vec3 uCity;        // light of the city on the clouds from below
@@ -48,10 +49,10 @@ float veil(vec3 d, float cone, out float dist) {      // optical depth of long s
 void main() {
     if (uPick.x >= 0.) { ivec2 c = ivec2(gl_FragCoord.xy) & 3; const int B[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5); if (B[c.y * 4 + c.x] != int(uPick.x)) discard; }
     float rnd = fract(ign(gl_FragCoord.xy) + uSee.x * .61803); vec3 d = skyDirOf(vUV); bool look = uSee.w > 0. && gl_FragCoord.y > uSee.w; if (look) { float a = gl_FragCoord.x * 2.39996, r = sqrt(gl_FragCoord.x / 64.) * .035; vec3 S = normalize(vec3(uSun.xy, max(uSun.z, .004))), X = normalize(vec3(-S.y, S.x, 0)), Y = cross(S, X); d = normalize(S + X * (cos(a) * r) + Y * (sin(a) * r)); d.z = max(d.z, .002); }
-    vec3 air = textureLod(uAir, skyUV(d), 0.).rgb, bg = air; float T = 1., mu = dot(d, uSun.xyz); bg = air * uBlue + uCity * vec3(.62, .85, 1.25) * (.10 + .55 * exp(-d.z * 5.)); vec3 clear = bg;      // over New York the night air itself glows, most over the roofs
+    vec3 air = textureLod(uAir, skyUV(d), 0.).rgb, bg = air; float T = 1., mu = dot(d, uSun.xyz); bg = air * uBlue + uCity * vec3(.58, .86, 1.28) * (.10 + .55 * exp(-d.z * 5.)); vec3 clear = bg;      // over New York the night air itself glows, most over the roofs
    
     // light from the whole sky on top of the clouds, from the ground and the low sky underneath
-    vec3 zen = textureLod(uAir, vec2(.5, .80), 5.).rgb, hz = (textureLod(uAir, vec2(.125, .30), 6.).rgb + textureLod(uAir, vec2(.375, .30), 6.).rgb + textureLod(uAir, vec2(.625, .30), 6.).rgb + textureLod(uAir, vec2(.875, .30), 6.).rgb) * .25; vec3 up = zen * .62 + hz * .38, Eg = airTrans(R0 + .05, uSun.z) * uE0 * max(uSun.z, 0.) / PI, dn = (Eg + up) * .16 + hz * .10 + uCity;
+    vec3 zen = textureLod(uAir, vec2(.5, .80), 5.).rgb, hz = (textureLod(uAir, vec2(.125, .30), 6.).rgb + textureLod(uAir, vec2(.375, .30), 6.).rgb + textureLod(uAir, vec2(.625, .30), 6.).rgb + textureLod(uAir, vec2(.875, .30), 6.).rgb) * .25; vec3 up = mix(zen * .62 + hz * .38, zen * .88 + hz * .12, uLow), Eg = airTrans(R0 + .05, uSun.z) * uE0 * (uGround * max(uSun.z, 0.) / PI), dn = (Eg + up) * .16 + hz * mix(.10, .05, uLow) + uCity;      // the glow of dusk lies in the last few degrees, from which a flat sheet of cloud gets next to nothing
     float haze = .010 + .055 * uHaze, m;
     if (uVeil[0].y > 0.) { float t = veil(d, uPick.y, m) / max(.22, sqrt(d.z)) * smoothstep(0., .08, d.z); if (t > .002) {
             vec3 E = sunAtCloud(d * m, uVeil[0].x); float low = max(.03, abs(dot(normalize(vec3(d.xy * m, d.z * m + RE)), uSun.xyz))); E /= 1. + .75 * t * sqrt(d.z) / low;      // the same light, spread along a sheet that it only grazes
