@@ -19,7 +19,7 @@ void main() {
     float edge = smoothstep(-.03, .20, d), tall = H * mix(.82, 1.12, n1) * mix(.90, 1.08, n2) * mix(.74, 1., edge);
     if (sheet) {
         float up = mix(.30, .88, far) * smoothstep(.04, .24, d); vec2 e = vec2(.06, 0.); float b0 = vnoise(root * 9.), bx = vnoise((root + e.xy) * 9.), by = vnoise((root + e.yx) * 9.); vec3 P = P0 + vec3(0, 0, tall * up * mix(.82, 1.12, b0) - .02);
-        vN = normalize(vec3((b0 - bx) * .8, (b0 - by) * .8, 1.)); vW = P; vK = 1; vM = vec4(mix(.42, 1., far), mix(.35, .95, far), tone, d); vR = vec4(.5, 1., 0., 0.); gl_Position = uVP * vec4(P, 1.); return;
+        vN = normalize(vec3((b0 - bx) * .8, (b0 - by) * .8, 1.)); vW = P; vK = 1; vM = vec4(mix(.74, 1., far), mix(.62, .95, far), tone, d); vR = vec4(.5, 1., 0., 0.); gl_Position = uVP * vec4(P, 1.); return;
     }
     vec4 r = fract(vec4(aR.w, aR.w * 7.31, aR.w * 23.7, aR.w * 61.3) + iT.x * vec4(7.13, 11.7, 5.3, 3.9)); float f = min(1.3, 1.3 * pow(max(de, 11.) / 11., -1.30)), grow = clamp((f - aR.z) / .3, 0., 1.);
     float bare = smoothstep(.36, .62, vnoise(root * 1.35 + 77.)) * (low ? .5 : 1.), gap = smoothstep(.72, .88, vnoise(root * 2.3 + 41.) * .7 + n2 * .3 + (low ? .10 : 0.)) * (low ? .9 : .75) + (1. - smoothstep(.10, .15 + .27 * bare, d)) * .95 * bare;      // thin places, more of them along the kerb
