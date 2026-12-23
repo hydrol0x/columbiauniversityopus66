@@ -3,6 +3,7 @@ The front is laid out in a 2-D sheet of units ("u", 1u = 3.1 mm, x 603 = centre 
 view; volumes give the depth, then ridges, valleys and undercuts of the drapery are drawn as strokes on that sheet and pressed into the volume."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figurelib import *
+import alma_head, alma_bust
 U = .0031; DARK = (74, 100, 168); FLAT = (74, 100, 167); LEAF = (74, 100, 166)            # keys of the colouring in bronze(): figure, plain blocks, laurel
 SIZE = .664  # modelled large; the marble slab is 1.82 m wide (published size, and the cameras of two photographs, 1923 and 2010s, solved together from Low's columns and steps)
 # The sheet below was traced as seen from the front, which squashes whatever lies deeper than the feet when the camera is low. ZMAP puts the heights right.
@@ -25,7 +26,6 @@ def seated(p):
     x, y, z = p.T; lap = np.interp(y, (-.1, .30, .356, .385, .485, .564, .614, .686, .745, .81, 1.0, 1.6), (-.10, .30, .357, .385, .585, .667, .74, .885, 1.12, 1.38, 1.572, 1.66)); up = ss(1.44, 1.60, z); t = np.interp(y, (.4, 1.0, 1.2, 1.6), (.936, 1.560, 1.63, 1.72)) - .17 * ss(.30, .62, np.abs(x)) * (1 - ss(1.0, 1.2, y))
     v = lap + (t - lap) * up; v = np.where((z < 1.27) & (np.abs(x) < .78), np.minimum(v, 1.44), v); q = rays(p, v); q[:, 2] = z + (q[:, 2] - z) * ss(.385, .80, z); q[:, 0] += .035 * up * (1 - ss(.30, .60, np.abs(x)))
     sack = ss(1.08, 1.22, y) * ss(1.30, 1.45, z); q[:, 2] += (np.interp(q[:, 2], (1.5, 1.6, 2.4), (1.70, 1.80, 2.32)) - q[:, 2]) * sack; q[:, 0] *= 1 - .15 * sack; q[:, 2] -= (.070 + .055 * (1 - ss(.12, .30, np.abs(x)))) * ss(1.85, 2.25, q[:, 2]) * (1 - sack); return q
-def headed(p): c = V(-.037, .966, 2.40); d = p - c; q = c + d * V(1.20, 1.14, 1.24); q[:, 0] = c[0] + d[:, 0] * (1.02 + .18 * ss(.010, .060, np.abs(d[:, 0]))); q[:, 2] += .012 * ss(2.30, 2.20, q[:, 2]); return q + V(.030, .572, .205)
 def armed(p, src, dst):
     """elbow, wrist and finger tips to the places measured, the arm a little thicker (it is further away than it was drawn); the hand turns as one piece"""
     a, b = np.array(src), np.array(dst); d = unit(a[1] - a[0]); s = (p - a[0]) @ d; l = np.linalg.norm(a[1] - a[0]); e = unit(b[1] - b[0]); q = b[0] + ((s / l) * np.linalg.norm(b[1] - b[0]))[:, None] * e; f = p - a[0] - s[:, None] * d
@@ -35,10 +35,10 @@ def lamped(c):
     """lion posts with their lamps: drawn round (+-.925, -.60)"""
     c = np.asarray(c, float); s = np.sign(c[:, 0]); return np.stack([s * .718 + (c[:, 0] - s * .925) * .846, .86 + (c[:, 1] + .60) * .846, Z0 + heights(c[:, 2]) * SIZE * 1.17], 1)
 def settle(o):
-    """moves the points of one object from the drawing to their place; "fixed" is drawn there already"""
+    """moves the points of one object from the drawing to their place; "fixed" is drawn there already, "metres" too but in the metres of B()"""
     k = o.get("kind", "fixed")
     if k == "fixed": return
-    me = o.data; n = len(me.vertices); c = np.empty(n * 3); me.vertices.foreach_get("co", c); c = c.reshape(-1, 3); F = lamped if k == "lamp" else lambda c: seated(shaped(c)) if k == "body" else headed(shaped(c)) if k == "head" else armed(shaped(c), *ARM[k])
+    me = o.data; n = len(me.vertices); c = np.empty(n * 3); me.vertices.foreach_get("co", c); c = c.reshape(-1, 3); F = lamped if k == "lamp" else lambda c: c if k == "metres" else alma_bust.aside(seated(shaped(c))) if k == "body" else armed(shaped(c), *ARM[k])
     N = None
     if me.has_custom_normals:                         # the normals of the volume follow the change of shape
         me.calc_normals_split(); l = np.empty(len(me.loops) * 3, np.float32); me.loops.foreach_get("normal", l); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", vi); N = np.zeros((n, 3)); N[vi] = l.reshape(-1, 3); e = 2e-3
@@ -167,54 +167,9 @@ def drape(G):
     Y, Z = np.meshgrid(ys, zs, indexing="ij"); side = .030 * (np.abs(np.sin(PI * (Y / .17 + .35 * np.sin(Z * 3.1) + .25 * Z))) ** .7 - .5) + .012 * np.abs(np.sin(PI * (Y / .075 + .6 * np.sin(Z * 4.3)))); gx = np.zeros_like(f); gx[1:-1] = (f[2:] - f[:-2]) / (2 * G.h)
     lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * np.clip((ys + .12) / .2, 0, 1)[None, :, None].astype(np.float32) * lowz + np.clip(gy * 1.5 - .4, 0, 1) * back[:, None].astype(np.float32), 0)
 
-HK = .36; HT = V((588 - 603) * U, .050, 1.955); HR = rot((1, 0, 0), -4)
-HAIR = A([  # guide curves of the left half, from the parting over the temple and the ear to the back; first the line round the face, last the one over the crown
-    [(.004, -.335, .862), (.110, -.338, .802), (.222, -.270, .680), (.305, -.140, .560), (.332, .010, .455), (.292, .170, .375), (.160, .300, .345), (.010, .340, .350)],
-    [(.004, -.290, .945), (.140, -.280, .900), (.285, -.180, .780), (.372, -.030, .640), (.378, .120, .510), (.305, .275, .425), (.160, .385, .400), (.010, .420, .405)],
-    [(.004, -.165, 1.020), (.170, -.140, .985), (.325, -.020, .865), (.385, .110, .710), (.350, .255, .585), (.250, .370, .500), (.130, .445, .470), (.010, .465, .470)],
-    [(.004, -.010, 1.058), (.150, .010, 1.030), (.270, .100, .940), (.315, .220, .805), (.255, .345, .690), (.165, .425, .610), (.080, .465, .575), (.010, .480, .570)]])
-def hair_path(u, n=30):
-    v = np.clip(u, 0, 1) * 3; i = min(int(v), 2); g = lerp(HAIR[i], HAIR[i + 1], v - i); return spline(g, max(2, n // 7))
-def headgear(G):
-    """hair parted in the middle, combed back in broad waves over the tips of the ears, rolled up at the nape, a knot high at the back"""
-    G.local(HR, HT, HK); rs = np.random.RandomState(4); cen = L((0, .08, .62)); G.ell((0, .10, .70), (.345, .375, .335), .03); G.ell((0, .27, .50), (.250, .17, .14), .05)
-    for s in (1, -1):
-        n = 21
-        for j in range(n):
-            u = (j + rs.uniform(-.35, .35)) / (n - 1); q = hair_path(u); m = len(q); t = np.linspace(0, 1, m); O = q - cen; O /= np.linalg.norm(O, axis=1, keepdims=True); T = np.gradient(q, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); W = np.cross(T, O); amp = np.clip(t / .12, 0, 1) * np.clip((1 - t) / .15, 0, 1)
-            ph = 2 * PI * (t * 3.1 + .7 * u) + .6 * (s > 0); q = q + W * (.024 * amp * np.sin(ph))[:, None] + O * (.017 * amp * np.cos(ph + 1.0) + rs.uniform(-.014, .014) + .004)[:, None]
-            r = rs.uniform(.024, .042) * (.50 + .60 * np.sin(PI * np.clip(.12 + .80 * t, 0, 1)) ** .6); G.tube(q * V(s, 1, 1), r, .006)
-            for _ in range(2):                                         # looser strands riding on the lock
-                k0 = rs.randint(0, m // 2); k1 = min(m, k0 + rs.randint(m // 4, m // 2 + 2)); d = rs.uniform(-.8, .8); e = O * (r * (1 - .25 * d * d))[:, None] + W * (d * r)[:, None]; z = np.sin(np.linspace(0, PI, k1 - k0)) ** .5; G.tube((q + e * .92)[k0:k1] * V(s, 1, 1), .003 + rs.uniform(.007, .012) * z, .005)
-    for i in range(16):                                                # the back of the head: waves gathered up to the knot
-        x = lerp(-.30, .30, i / 15) + rs.uniform(-.01, .01); q = spline([(x * .98, .36 - .6 * abs(x) ** 1.6, .50), (x * 1.0, .478 - 1.1 * x * x, .64 + .02 * rs.randn()), (x * .66, .487 - .5 * x * x, .77), (x * .30, .45, .87)], 5); G.tube(q + V(0, .010, 0) * np.sin(np.arange(len(q)) * .9 + i * .8)[:, None], rs.uniform(.020, .034), .007)
-    for f, z, r in ((1.0, .345, .030), (1.09, .375, .040), (1.05, .425, .034)):                                      # the roll at the nape
-        a = np.linspace(.12, PI - .12, 15); G.tube(np.stack([.262 * f * np.cos(a), .150 + .225 * f * np.sin(a) ** .8, z + .016 * np.sin(a * 6 + 9 * f)], 1), r * (1 + .18 * np.sin(a * 5 + 4 * f)), .008)
-    G.ell((0, .365, .905), (.160, .130, .110), .02)                    # the knot: a coil laid flat
-    for j, (rx, y, z, r) in enumerate(((.150, .345, .890, .046), (.115, .430, .900, .044), (.055, .480, .915, .042))):
-        a = np.linspace(0, 2 * PI, 17); G.tube(np.stack([rx * np.cos(a), y + .02 * np.sin(a * 2 + j), z + rx * .72 * np.sin(a)], 1), r * (1 + .16 * np.sin(3 * a + j)), .008)
-    G.world()
-def alma_head(G):
-    """a broad quiet classical face: straight nose out of the forehead, deep-set eyes under level brows, full mouth, strong round chin"""
-    head(G, HR, HT, HK, fem=.9, eyes=1, ears=True, es=1.0, mw=1.04, bl=.010, deep=.016, jaw=.84); G.local(HR, HT, HK)
-    for s in (1, -1):
-        G.ell((s * .125, -.150, .345), (.125, .155, .150), .08); G.ell((s * .068, -.235, .255), (.075, .075, .080), .06)                                             # full cheeks, no furrow beside the mouth
-        G.tube([(s * .040, -.350, .572), (s * .105, -.353, .580), (s * .185, -.306, .572), (s * .242, -.205, .532)], [.012, .020, .021, .015], .030, sp=3); G.ell((s * .058, -.322, .520), (.022, .03, .04), .03)
-        G.tube([(s * .070, -.302, .507), (s * .098, -.320, .529), (s * .135, -.321, .535), (s * .170, -.296, .522), (s * .194, -.262, .496)], [.005, .0075, .0085, .0075, .004], .006, sp=3)       # heavy upper lid
-    G.tube([(0, -.350, .600), (0, -.376, .525), (0, -.413, .445), (0, -.449, .365)], [.022, .0185, .0195, .024], .014, sp=3)
-    G.tube([(-.060, -.345, .184), (0, -.366, .180), (.060, -.345, .184)], [.012, .022, .012], .020, sp=3); G.ell((0, -.300, .130), (.075, .050, .060), .06)
-    headgear(G)
-def leaf(b, p, d, n, l, w, lod):
-    """laurel leaf: pointed ellipse folded along the midrib, slightly recurved"""
-    d = unit(d); n = unit(L(n) - d * (L(n) @ d)); s = np.cross(d, n); t = np.linspace(0, 1, (6, 4, 3)[lod]); wd = w * np.sin(np.clip(.06 + .90 * t ** 1.15, 0, 1) * PI) ** .65 * .5; wd[-1] = .0008; c = [L(p) + d * l * q + n * l * .16 * math.sin(q * PI * .9) for q in t]; b.grid(A([[m + s * k + n * k * .30, m + n * .0045, m - s * k + n * k * .30, m - n * .0045] for m, k in zip(c, wd)]), cv=True)
 def wreath(b, lod):
-    """two laurel sprays fastened over the ears: they stand out from the hair, arch over the crown and stay a hand's breadth apart; long blunt leaves, the sky between them"""
-    for s in (1, -1):
-        T = lambda p: HR @ (L(p) * HK) + HT; C = spline([T((s * .335, .17, .54)), T((s * .385, .145, .68)), T((s * .395, .120, .82)), T((s * .370, .095, .96)), T((s * .315, .070, 1.08)), T((s * .245, .045, 1.17))], 5); b.tube(C, np.linspace(.008, .004, len(C)), (6, 4, 3)[lod]); rs = np.random.RandomState(5 if s > 0 else 6); cen = T((0, .08, .62)); Tn = np.gradient(C, axis=0); n = len(C)
-        for i in range(1, n, (3, 4, 5)[lod]):
-            o = unit(C[i] - cen); tg = unit(Tn[i]); end = i >= n - 3; w = 1 - .22 * i / n
-            for m, f, l in [(1.05, -.10, .122), (.80, .62, .104), (.05, -.62, .090)][:(3, 2, 1)[lod]]:
-                d = tg * .85 + o * (m + rs.uniform(-.15, .15)) * (.25 if end else 1) + V(0, f + rs.uniform(-.15, .15), 0); leaf(b, C[i], d, V(s * .2 * rs.uniform(-1, 1), -1 if f < 0 else 1, .1) + o * .2, l * w * rs.uniform(.88, 1.12), .036, lod)
+    R, t, k = alma_head.place()
+    for g in alma_head.wreath((7, 4, 2)[lod], (1, 1, 2)[lod]): b.grid((g[:, ::(1, 2, 2)[lod]] * k) @ R.T + t, cv=True, flip=np.linalg.det(np.stack([g[1, 0] - g[0, 0], g[0, 1] - g[0, 0], g[0, 0] - g[0].mean(0)])) < 0)
 def sceptre(b, lod):
     g = 1.38; e = B(-.840, .892, 3.031); mid = B(-.821, .989, 2.632); d = unit(mid - e); top = e + d * .118 * 1.22; bot = top + d * ((top[2] - B(0, 0, 1.27)[2]) / -d[2]); L0 = np.linalg.norm(bot - top) / g; R = frame(-d) * g; b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
     b.lathe([(.0225, -L0), (.0205, z(300)), (.026, z(296)), (.024, z(292)), (.019, z(289)), (.022, z(284)), (.027, z(272)), (.026, z(264)), (.019, z(258)), (.021, z(254)), (.032, z(244)), (.040, z(228)), (.042, z(214)), (.036, z(211)), (.050, z(210)), (.052, z(204)), (.048, z(202)), (.030, z(200)), (.010, z(196))] if lod < 2 else [(.0195, -L0), (.018, z(300)), (.026, z(270)), (.020, z(258)), (.042, z(214)), (.050, z(207)), (.02, z(199))], s, mod=(lambda a, r, q: r * (1 + .09 * np.cos(a * 8) * ((q > z(250)) & (q < z(216))))) if lod == 0 else None)
@@ -223,10 +178,10 @@ def sceptre(b, lod):
     b.ball((0, 0, z(181)), .019, (10, 6, 4)[lod], (6, 4, 2)[lod]); b.box((-.006, -.006, z(177)), (.006, .006, z(170))); b.box((-.015, -.005, z(174.5)), (.015, .005, z(172.5))); b.at(); return mid
 def book(b, lod):
     """open book lying on the lap, pages arching from the gutter; cover underneath"""
-    n = (14, 7, 3)[lod]; F = B(.004, .575, 1.524); q = B(.004, .92, 1.612) - F; up = unit(np.cross(V(1, 0, 0), q)); hw = .385 / SIZE; t = (np.linspace(0, 1, n + 1) if lod else np.r_[0, .04, .09, .15, .22, .32, .44, .57, .70, .80, .88, .915, .95, .975, 1]); arch = lambda t: np.interp(t, (0, .05, .13, .26, .45, .70, .88, .95, 1), (.050, .098, .126, .136, .128, .112, .094, .040, .014)); m = (5, 2, 1)[lod]
+    n = (14, 7, 3)[lod]; F = B(.004, .575, 1.570); q = B(.004, .92, 1.655) - F; up = unit(np.cross(V(1, 0, 0), q)); hw = .385 / SIZE; t = (np.linspace(0, 1, n + 1) if lod else np.r_[0, .04, .09, .15, .22, .32, .44, .57, .70, .80, .88, .915, .95, .975, 1]); arch = lambda t: np.interp(t, (0, .05, .13, .26, .45, .70, .88, .95, 1), (.050, .098, .126, .136, .128, .112, .094, .040, .014)); m = (5, 2, 1)[lod]
     for s in (1, -1):
-        x = t * hw * s; sag = -.030 * t ** 2 * (1 if s > 0 else .4) - .018 * t * (s > 0); top = [[F + V(a, 0, 0) + q * (v / m) + up * (h + g - .006 * (v == 0 or v == m)) for v in range(m + 1)] for a, h, g in zip(x, arch(t), sag)]; bot = [[F + V(a, 0, 0) + q * (v / m) + up * (.004 + g) for v in range(m + 1)] for a, g in zip(x, sag)]; T_, B_ = A(top), A(bot); fl = s < 0; b.grid(T_, flip=fl); w = (11, 3, 1)[lod]
-        lay = lambda e0, e1: A([[lerp(a, c, k / w) + (V(0, 0, 0) if k in (0, w) else d * .0050 * (k % 2)) for k in range(w + 1)] for a, c in zip(e0, e1) for d in [V(0, -1, 0)]]); b.grid(lay(B_[:, 0], T_[:, 0]), flip=fl); b.grid(lay(T_[:, -1], B_[:, -1]), flip=fl); b.grid(A([B_[-1], T_[-1]]), flip=not fl)
+        x = t * hw * s; sag = -.030 * t ** 2 * (1 if s > 0 else .4) - .018 * t * (s > 0); top = [[F + V(a, 0, 0) + q * (v / m) + up * (h + g - .006 * (v == 0 or v == m)) for v in range(m + 1)] for a, h, g in zip(x, arch(t), sag)]; bot = [[F + V(a, 0, 0) + q * (v / m) + up * (.004 + g) for v in range(m + 1)] for a, g in zip(x, sag)]; T_, B_ = A(top), A(bot); fl = s < 0; b.grid(T_, flip=fl); w = (9, 3, 1)[lod]
+        lay = lambda e0, e1: A([[lerp(a, c, k / w) + (V(0, 0, 0) if k in (0, w) else d * .0026 * (k % 2)) for k in range(w + 1)] for a, c in zip(e0, e1) for d in [V(0, -1, 0)]]); b.grid(lay(B_[:, 0], T_[:, 0]), flip=fl); b.grid(lay(T_[:, -1], B_[:, -1]), flip=fl); b.grid(A([B_[-1], T_[-1]]), flip=not fl)
         cv = [[F + V(a * 1.035, 0, 0) + q * (v * 1.06 - .03) + up * (o + g) for v, o in ((0, -.022), (0, .006), (1, .006), (1, -.022))] for a, g in zip(x, sag)]; b.grid(A(cv), cv=True, flip=not fl); b.ngon(cv[-1], flip=fl)
 def furniture(b, lod):
     """throne, curved back rest and footstool, drawn in metres at the places measured (see B)"""
@@ -315,7 +270,8 @@ def build(parts="all"):
         for i in range(6): k = i / 5; fg.tube([q(-.115 + .055 * k, .262 - .012 * k, .550), q(-.040 + .030 * k, .250 - .008 * k, .588 + .004 * k), q(.070 + .020 * k, .262 - .012 * k, .660 - .042 * k), q(.150 + .010 * k, .270 - .012 * k, .640 - .030 * k), q(.215 - .012 * k, .295 - .02 * k, .550)], m(.009, .013, .015, .013, .009), .003, sp=5)
         fg.tube([q(-.07, .32, .56), q(.05, .315, .59), q(.12, .315, .60), q(.19, .325, .57)], m(.035, .046, .046, .035), .015, sp=4); fg.tube([q(.07, .385, .60), q(.10, .43, .72), q(.11, .47, .80)], m(.05, .07, .07), .03); put(fg.mesh("feet", br, T(2600, 700, 120)), "fixed")
     if parts in ("all", "head"):
-        c = HT; G = Grid(c + V(-.205, -.20, -.13), c + V(.205, .25, .42), .0024); alma_head(G); front = lambda p: np.minimum(np.minimum(c[1] - .035 - p[:, 1], .098 - np.abs(p[:, 0] - c[0])), np.minimum(p[:, 2] - c[2] + .035, c[2] + .315 - p[:, 2])); put(G.coarse("face", br, [.0045, .0095, .022], part=lambda p: front(p) + .004), "head"); put(G.mesh("head", br, T(8500, 2000, 360), part=lambda p: .004 - front(p)), "head")
+        R, t, k = alma_head.place(); G = Grid(t + k * V(-150, -125, -118), t + k * V(150, 160, 245), .0019); alma_head.sculpt(G, R, t, k); fc = lambda p: np.clip((1.64 - p[:, 1]) / .05, 0, 1) * .8 + .1; put(G.mesh("head", br, T(38000, 7500, 1000), weight=fc, part=lambda p: p[:, 2] - 2.27), "metres")
+        G = alma_bust.grid(.0026); alma_bust.sculpt(G); put(G.mesh("bust", br, T(17000, 3600, 500), part=lambda p: 1.74 - p[:, 1]), "metres")
         # right arm and sceptre hand
         el, wr = V(*P(344, 546, -.05)), V(*P(283, 376, -.145)); G = Grid(np.minimum(el, wr) - V(.24, .24, .12), V(-.68, .14, wr[2] + .36), .0042); G.tube([el + (el - wr) * .12, el, lerp(el, wr, .28), lerp(el, wr, .7), wr], [.08, .084, .080, .056, .044], .03, sp=4); G.tube([lerp(el, wr, -.05) + V(-.03, -.01, 0), lerp(el, wr, .35) + V(-.02, -.01, 0), lerp(el, wr, .7)], [.055, .05, .03], .04, sp=3)
         hand(G, wr, unit(V(-.42, -.60, .68)), V(.92, -.10, .40), .32, curl=(.40, .62, .66, .70), spread=.05, thumb=(.15, .55), side=-1, wrist=.125, fat=1.06); put(G.mesh("armR", br, T(2600, 700, 150), weight=lambda p: (p[:, 2] > wr[2] - .02) * .7 + .1), "armR"); arms["armR"] = ([el, wr, V(*P(287, 330, -.178))], [(-.672, 1.255, 2.110), (-.790, 1.080, 2.455), (-.8175, 1.007, 2.558)])
@@ -323,7 +279,7 @@ def build(parts="all"):
         hand(G, wr, unit(V(.93, -.12, .30)), V(-.30, -.16, .94), .325, curl=(.30, .42, .50, .46), spread=.07, thumb=(.95, .05), side=1, wrist=.125, fat=1.08); put(G.mesh("armL", br, T(2600, 700, 150), weight=lambda p: (p[:, 2] > wr[2] - .02) * .7 + .1), "armL"); arms["armL"] = ([el, wr, wr + unit(V(.93, -.12, .30)) * .325], [(.668, 1.235, 2.070), (.862, 1.125, 2.415), (1.032, 1.020, 2.540)])
     for k, (a, c) in arms.items(): ARM[k] = ([shaped(p)[0] for p in a], [V(*p) for p in c])
     for lod in range(3):
-        for kind, draw, w in (("lamp", lambda b, l: [lathe_leg(b, s * .925, -.60, l) for s in (1, -1)], "body"), ("fixed", book, "body"), ("head", wreath, "head")):
+        for kind, draw, w in (("lamp", lambda b, l: [lathe_leg(b, s * .925, -.60, l) for s in (1, -1)], "body"), ("fixed", book, "body"), ("metres", wreath, "head")):
             if parts in ("all", w): b = Build(); b.mat(mat("BRONZE", LEAF if draw is wreath else FLAT if kind == "lamp" else DARK)); draw(b, lod); o = b.obj(kind, 40); o["kind"] = kind; out[lod].append(o)
         b = Build(); b.mat(mat("BRONZE", FLAT))
         if parts in ("all", "body"): furniture(b, lod)
