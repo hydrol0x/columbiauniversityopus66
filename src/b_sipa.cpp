@@ -130,7 +130,7 @@ void shaft(World& w, Rng& g, float x0, float x1, int lit) {
     }
     // the two slits: panes 1.23 high one over the other, a pipe in the corner of each; at dusk some of the lower ones are lit from the stair
     for (int s = 0; s < 2; s++) { const float u = s ? e : a, v = s ? h : c; m.tint = CON; f.left(u, 0, u, d, zs, SHAFT - .35f); f.left(v, d, v, 0, zs, SHAFT - .35f); f.face(u, v, z0, zs, 0); f.face(u, v, SHAFT - .35f, SHAFT, 0); f.up(u, v, 0, u, v, d, zs); f.down(u, v, 0, u, v, d, SHAFT - .35f);
-        int k = 0; for (float z = zs; z < SHAFT - .4f; z += DZ / 3, k++) { const float z1 = std::min(z + DZ / 3, SHAFT - .35f); f.put("si_tall", u, v, d - .12f, z, z1, BZ, roomSeed(g, 0)); if (lit == s && (k == 1 || k == 2 || k == 7 || k == 14)) { m.tint = {138, 88, 34}; f.face(u + .035f, v - .035f, z + .035f, z1 - .035f, d - .075f, M_LAMPGLOW); m.tint = CON; } }
+        int k = 0; for (float z = zs; z < SHAFT - .4f; z += DZ / 3, k++) { const float z1 = std::min(z + DZ / 3, SHAFT - .35f); f.put("si_tall", u, v, d - .12f, z, z1, BZ, roomSeed(g, 0)); if (lit == s && (k == 1 || k == 2 || k == 7 || k == 14)) { m.tint = {255, 192, 84}; const size_t v0 = m.v.size(); f.face(u + .035f, v - .035f, z + .035f, z1 - .035f, d - .075f, M_SASH); for (size_t q = v0; q < m.v.size(); q++) { m.v[q].ex[0] = 95; m.v[q].ex[1] = m.v[q].ex[2] = m.v[q].ex[3] = 0; } m.tint = CON; } }
         m.tint = {58, 54, 52}; m.cyl({v - .05f, .16f, zs}, {v - .05f, .16f, SHAFT - .4f}, .035f, .035f, 6, M_IRON, false); m.tint = CON; }
     f.up(0, W, 0, 0, W, B, SHAFT); m.quad({W, B, 88}, {0, B, 88}, {0, B, SHAFT}, {W, B, SHAFT}, PC); f.off();
 }

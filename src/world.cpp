@@ -91,13 +91,6 @@ bool overDeck(float x, float y) { return x > 120.3f && x < 148.5f && y > -71.2f 
 float World::streetZ(float x, float y) const {
     if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
 }
-// Revson Plaza spans Amsterdam Avenue: fascia, soffit with cross beams, abutment walls and tunnel lights
-static void revsonDeck(World& w) {
-    MeshBuilder& b = w.st; const float x0 = 120.3f, x1 = 148.6f, y0 = -71.2f, y1 = -13.2f, zt = 48.39f, zs = 47.0f; b.frame({0, 0, 0}); b.tint = {214, 210, 202}; b.quad({x0, y1, zs}, {x1, y1, zs}, {x1, y0, zs}, {x0, y0, zs}, M_CONCRETE); b.quad({x0, y0, zs}, {x1, y0, zs}, {x1, y0, zt}, {x0, y0, zt}, M_CONCRETE); b.quad({x1, y1, zs}, {x0, y1, zs}, {x0, y1, zt}, {x1, y1, zt}, M_CONCRETE);
-    for (float y = y0 + 2.4f; y < y1 - 1; y += 4.76f) b.box({x0, y - .28f, zs - .55f}, {x1, y + .28f, zs + .02f}, M_CONCRETE, 8); b.box({x0 - .1f, y0, 40}, {x0 + .5f, y1, zs}, M_CONCRETE, 16 | 32); b.box({x1 - .5f, y0, 40}, {x1 + .1f, y1, zs}, M_CONCRETE, 16 | 32);
-    b.tint = {};
-    for (float y = y0 + 4.8f; y < y1 - 2; y += 9.52f) for (float x : {123.4f, 133.2f, 143.0f}) { b.box({x - .09f, y - .6f, zs - .12f}, {x + .09f, y + .6f, zs - .02f}, M_LAMPGLOW); w.lights.push_back({{x, y, zs - .5f}, 15, {1.f, .86f, .68f}, 3600}); }
-}
 static Mat matByName(const std::string& s) { return s == "limestone" ? M_JURA : s == "granite" ? M_GRANITE : s == "brick" ? M_BRICK_HALL : s == "pinkgranite" ? M_PINKGRANITE : s == "concrete" ? M_CONCRETE : M_GRANITE; }
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise, const World* gw); void stepSlabs(World& w);      // src/stonework.cpp
 static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::function<float(vec2)>& zb, const std::function<float(vec2)>& zt, float t, float cap, Mat m, Mat mc = M_COUNT, Tint tc = {}) {
@@ -204,7 +197,7 @@ void buildGround(World& w) {
         }
     }
     b.tint = {};
-    pavingCovers(w); revsonDeck(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; if (s.has("tint")) b.tint = {uint8_t(s["tint"][0].f()), uint8_t(s["tint"][1].f()), uint8_t(s["tint"][2].f())}; else b.tint = {}; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s), .152f, &w); b.tint = {}; }
+    pavingCovers(w); auto& S = w.feat["stairs"]; for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; auto& r = s["r"]; if (s.has("tint")) b.tint = {uint8_t(s["tint"][0].f()), uint8_t(s["tint"][1].f()), uint8_t(s["tint"][2].f())}; else b.tint = {}; stairFlight(b, r[0].f(), r[1].f(), r[2].f(), r[3].f(), s["d"].s[0], s["a"][0].f(), s["a"][1].f(), s["b"][0].f(), s["b"][1].f(), matByName(s["mat"].s), .152f, &w); b.tint = {}; }
     stepSlabs(w);
     auto path = [](const Json& p) { std::vector<vec2> r; for (size_t i = 0; i < p.size(); i++) r.push_back({p[i][0].f(), p[i][1].f()}); return r; };
     auto& W = w.feat["walls"]; for (size_t k = 0; k < W.size(); k++) { auto& s = W[k]; { bool owned(int); float x = s["p"][0][0].f(), y = s["p"][0][1].f(); if (y == -43 && std::fabs(x) < 17 && owned(1084472)) continue; } float h = s["h"].f(), t = s["t"].f(); if (h <= .125f && t <= .41f) continue; /* a kerb: area_edging.cpp */ auto zg = [&](vec2 p) { float z = -1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::max(z, w.groundZ(p.x + dx, p.y + dy)); return z; }; auto zl = [&](vec2 p) { float z = 1e9f; for (float dx : {-.6f, 0.f, .6f}) for (float dy : {-.6f, 0.f, .6f}) z = std::min(z, w.groundZ(p.x + dx, p.y + dy)); return p.x > 119 && p.x < 147.5f && p.y > -71.5f && p.y < -12.5f ? std::max(z, 48.f) : z; };
