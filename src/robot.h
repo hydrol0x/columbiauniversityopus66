@@ -1,6 +1,6 @@
 #pragma once
 #include "world.h"
 const float LEDGE = 1.25f;      // metres; a walker stops before a deeper drop (main.cpp, update)
-struct RobotMove { std::function<float(vec3, float, float)> floor; std::function<vec3(vec3, vec3)> slide; };    // the player's own ground probe and wall sliding
+struct RobotMove { std::function<float(vec3, float, float)> floor; std::function<vec3(vec3, vec3)> slide; std::function<float(vec3)> over; std::function<bool(vec3)> shell; };    // the player's own ground probe and wall sliding
 int robotFlood(World& w, const RobotMove& mv, const std::vector<vec2>& starts, const std::string& csv);
 float roofAt(vec2 q, int skip);
