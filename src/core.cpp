@@ -1,6 +1,8 @@
 #include "core.h"
 #include <chrono>
+#include <condition_variable>
 #include <fstream>
+#include <mutex>
 #include <sstream>
 mat4 inverse(const mat4& M) {
     const float* m = M.m; float inv[16];
@@ -75,15 +77,27 @@ bool readFile(const std::string& path, std::vector<uint8_t>& out) {
     fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET); out.resize(n); size_t r = n ? fread(out.data(), 1, n, f) : 0; fclose(f); return r == size_t(n);
 }
 std::string readText(const std::string& p) { std::vector<uint8_t> d; if (!readFile(p, d)) { fprintf(stderr, "cannot read %s\n", p.c_str()); return ""; } return std::string(d.begin(), d.end()); }
+// The helpers are started once and sleep between calls: starting a thread for every core in every frame took longer than the work it was for.
+#ifndef __EMSCRIPTEN__
+namespace {
+struct Pool {
+    std::mutex call, m; std::condition_variable go, done; const std::function<void()>* job = nullptr; int open = 0, busy = 0;      // open: how many helpers may still join the present job
+    explicit Pool(int helpers) { for (int t = 0; t < helpers; t++) std::thread([this] { inside() = true; std::unique_lock<std::mutex> l(m); for (;;) { go.wait(l, [this] { return open > 0; }); open--; busy++; const std::function<void()>* j = job; l.unlock(); (*j)(); l.lock(); if (!--busy) done.notify_one(); } }).detach(); }
+    static bool& inside() { static thread_local bool in = false; return in; }
+    void run(const std::function<void()>& j, int helpers) {
+        { std::lock_guard<std::mutex> l(m); job = &j; open = helpers; } if (helpers > 4) go.notify_all(); else for (int k = 0; k < helpers; k++) go.notify_one();
+        inside() = true; j(); inside() = false; std::unique_lock<std::mutex> l(m); open = 0; done.wait(l, [this] { return !busy; });
+    }
+};
+}
+#endif
 void parallelFor(int n, const std::function<void(int)>& fn, int grain) {
 #ifdef __EMSCRIPTEN__
     for (int i = 0; i < n; i++) fn(i);
 #else
-    int T = std::max(1u, std::thread::hardware_concurrency()); if (n <= grain || T == 1) { for (int i = 0; i < n; i++) fn(i); return; }
-    std::atomic<int> next{0}; std::vector<std::thread> th;
-    auto w = [&] { for (;;) { int a = next.fetch_add(grain); if (a >= n) return; for (int i = a; i < std::min(n, a + grain); i++) fn(i); } };
-    for (int t = 1; t < T; t++) th.emplace_back(w);
-    w(); for (auto& t : th) t.join();
+    static const int T = int(std::max(1u, std::thread::hardware_concurrency())); if (n <= grain || T == 1 || Pool::inside()) { for (int i = 0; i < n; i++) fn(i); return; }
+    static Pool& pool = *new Pool(T - 1); std::unique_lock<std::mutex> one(pool.call, std::try_to_lock); if (!one) { for (int i = 0; i < n; i++) fn(i); return; }      // never deleted: the helpers sleep in it until the program ends
+    std::atomic<int> next{0}; pool.run([&] { for (;;) { int a = next.fetch_add(grain); if (a >= n) return; for (int i = a; i < std::min(n, a + grain); i++) fn(i); } }, std::min(T - 1, (n + grain - 1) / grain - 1));
 #endif
 }
 double nowSeconds() { using namespace std::chrono; return duration<double>(steady_clock::now().time_since_epoch()).count(); }

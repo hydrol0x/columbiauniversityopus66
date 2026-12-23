@@ -24,7 +24,7 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 ./build/morningside --bench
 ```
 
-opens the window as usual, visits eight places by itself for about two minutes, prints a table and writes it to `bench.txt`: frame time, CPU time, GPU time and triangles of every pass, the same at half the pixels, and the frame with single passes left out. Leave the window in front while it runs, plug a laptop in and switch its low power mode off; Esc stops early. The table is short enough to paste into a message. `--size` and `--scale` work here too.
+opens the window as usual, visits twelve places by itself for about three minutes, prints a table and writes it to `bench.txt`: frame time, CPU time, GPU time and triangles of every pass, the same at half the pixels, and the frame with single passes left out. Leave the window in front while it runs, plug a laptop in and switch its low power mode off; Esc stops early. The table is short enough to paste into a message. `--size` and `--scale` work here too.
 
 ## Controls
 

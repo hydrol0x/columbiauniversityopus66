@@ -222,9 +222,6 @@ void addCrack(vec2 a, vec2 b, float stray, float width, bool tar) { put({(a + b)
 void addDrain(float x, float y, float hx, float hy) { put({{x, y}, {0, 1}, hx, hy, DRAIN, 0, {.075f, 0, 0, 0}, {}, 4}); }
 void zebras(World& w, const std::function<void(vec2, vec2, float, float)>& f) { make(w); for (auto& r : runs) f(r.o, r.a, r.hu, r.hv); }
 void angledBays(const std::function<void(vec2, vec2)>& f) { for (auto& l : LOTS) for (float x = l.x0; x < l.x1 - 2; x += 2.9f) if (l.bay(x) && l.bay(x + 2.9f)) f({x + 1.45f, l.y0}, normalize(vec2{LEAN, 1})); }
-void plainRoad(World& w) {      // a ground.bin cooked before the paint moved here still has it as surfaces of its own, 4 mm up: they are road again
-    auto& out = w.ground["road"]; for (const char* n : {"paint", "crosswalk", "median"}) { auto it = w.ground.find(n); if (it == w.ground.end()) continue; for (SurfTri t : it->second) { for (vec3* p : {&t.a, &t.b, &t.c}) p->z -= .004f; out.push_back(t); } w.ground.erase(it); }
-}
 void zebraGround(World& w) {
     auto it = w.ground.find("paint"); if (it == w.ground.end()) return; std::vector<SurfTri> keep; auto& out = w.ground["road"];
     for (auto& t : it->second) { vec2 c{(t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3}; bool bar = false; for (auto& f : FITS) { vec2 q = c - vec2{f.x, f.y}, a = normalize(vec2{f.dx, f.dy}); bar |= std::fabs(dot(q, a)) < f.s + 3 && std::fabs(cross(a, q)) < f.half + 1.1f; } (bar ? out : keep).push_back(t); } it->second.swap(keep);
