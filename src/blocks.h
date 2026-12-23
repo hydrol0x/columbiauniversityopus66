@@ -3,3 +3,4 @@
 #pragma once
 #include "roads.h"
 bool blockHouse(World& w, Building& b, const std::vector<Rd>& rd, const std::vector<vec2>& shops);
+void footing(const World& w, std::vector<WallFace>& F);      // street.cpp: the walls go down to the pavement
