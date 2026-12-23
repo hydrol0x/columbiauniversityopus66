@@ -1,4 +1,4 @@
-"""Packs the runtime assets for the browser: 1K textures, packed world data, and one download per lighting preset."""
+"""Packs the runtime assets for the browser: 1K textures, packed world data, one download for the overcast light and one for every other hour."""
 import hashlib, io, json, os, subprocess, sys
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); O = os.path.join(R, 'build-web', 'site'); T = os.path.join(R, 'build-web', 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
@@ -33,8 +33,9 @@ def write(name, items):
 for k in (0, 1): core.append((f'assets/light/gi{k}_open.pak', open(f'{R}/assets/light/gi{k}_open.pak', 'rb').read()))      # shared by every light
 core.append(('assets/light/open.pak', open(f'{R}/assets/light/open.pak', 'rb').read()))      # how open the sky is over the ground
 index['core'] = write('core', core)
-for p in ('overcast', 'golden', 'clear', 'dusk', 'summer'): index['lights'].append(write('light-' + p, [(f'assets/light/{k}_{p}.pak', open(f'{R}/assets/light/{k}_{p}.pak', 'rb').read()) for k in ('sky', 'gi0', 'gi1')]))
+for p, names in (('overcast', ('sky_overcast', 'gi0_overcast', 'gi1_overcast')), ('day', ('gi1_sky', 'gi1_lamps', 'sun1', 'gi0_sky', 'gi0_lamps', 'sun0'))):      # the overcast looks; every other hour and weather
+    index['lights'].append(write('light-' + p, [(f'assets/light/{n}.pak', open(f'{R}/assets/light/{n}.pak', 'rb').read()) for n in names]))
 json.dump(index, open(f'{O}/index.json', 'w')); keep = {p[0] for q in [index['core']] + index['lights'] for p in q['parts']}      # named by content: a new version can be uploaded beside the running one, its index last
 for f in os.listdir(O):
     if f.endswith('.bin') and f not in keep: os.remove(f'{O}/{f}')
-print('core %.1f MB, each light about %.1f MB' % (sum(p[1] for p in index['core']['parts']) / 1e6, sum(p[1] for p in index['lights'][0]['parts']) / 1e6))
+print('core %.1f MB, overcast light %.1f MB, any hour %.1f MB' % tuple(sum(p[1] for p in q['parts']) / 1e6 for q in [index['core']] + index['lights']))

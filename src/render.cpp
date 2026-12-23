@@ -8,13 +8,13 @@
 #include "stb_image_write.h"
 extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, int* out_len, int quality);
 // az: degrees from grid east (+X) counter-clockwise; the street grid is 28.85 degrees off true north.
-const Preset kPresets[] = {
+const Preset kPresets[] = {      // two looks baked from the film of the walk; the others are moments of the free clock (daylight.cpp)
     // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
     {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, .013f, .52f, 0, .00015f, -.55f, 1, .97f, 900, .55f, {.96f, 1.0f, 1.16f}, -9, 9, 0},
-    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.45f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
-    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.36f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
-    {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .60f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
-    {"summer", "June afternoon", 222.f, 44.f, {99, 91, 79}, 1, 0.0f, .12f, .0f, .00022f, -.50f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
+    {"golden", "Golden hour, 3 November", 0, 0, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, {1, 1, 1}, -9, 9, 0, nullptr, {1, 1, 1}, "at:1103-1545:clear"},
+    {"clear", "Clear midday, 25 September", 0, 0, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, {1, 1, 1}, -9, 9, 0, nullptr, {1, 1, 1}, "at:0925-1230:clear"},
+    {"dusk", "Dusk, lamps lit, 22 December", 0, 0, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, {1, 1, 1}, -9, 9, 0, nullptr, {1, 1, 1}, "at:1222-1655:veil"},
+    {"summer", "June afternoon", 0, 0, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, {1, 1, 1}, -9, 9, 0, nullptr, {1, 1, 1}, "at:0620-1640:fair"},
     // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
     {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .58f, 0, .00015f, -.68f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
 };
@@ -140,7 +140,7 @@ void Renderer::loadVolumes() {
     if (day.on && bounce.have() && volOn[0] && volOn[1]) bounce.enter(*this);
 }
 void Renderer::setPreset(int k, float t) {
-    preset = k; dusk = t; look = kPresets[k]; day.on = false; const Preset& P = look; if (!loadSky(P.base ? P.base : P.id, sky)) { sky.w = 64; sky.h = 16; sky.px.resize(64 * 16); for (int i = 0; i < 64 * 16; i++) { float t = float(i / 64) / 16; sky.px[i] = rgb9e5({mixf(3.4f, 2.4f, t), mixf(3.6f, 2.8f, t), mixf(3.9f, 3.4f, t)}); } sky.light = {1, 1, 1}; finishSky(sky); }
+    preset = k; dusk = t; if (kPresets[k].moment) { Moment m; if (parseMoment(kPresets[k].moment, m)) setMoment(m, true); return; } look = kPresets[k]; day.on = false; const Preset& P = look; if (!loadSky(P.base ? P.base : P.id, sky)) { sky.w = 64; sky.h = 16; sky.px.resize(64 * 16); for (int i = 0; i < 64 * 16; i++) { float t = float(i / 64) / 16; sky.px[i] = rgb9e5({mixf(3.4f, 2.4f, t), mixf(3.6f, 2.8f, t), mixf(3.9f, 3.4f, t)}); } sky.light = {1, 1, 1}; finishSky(sky); }
     if (P.base) lateSky(sky, t, tintNow());
     if (texSky) glDeleteTextures(1, &texSky); glGenTextures(1, &texSky); glBindTexture(GL_TEXTURE_2D, texSky); int w = sky.w, h = sky.h, l = 0; std::vector<uint32_t> px; px.swap(sky.px); std::vector<float> cur;      // the picture itself is not kept: only its projection and the texture
     while (true) { glTexImage2D(GL_TEXTURE_2D, l++, GL_RGB9_E5, w, h, 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, px.data()); if (w == 1 && h == 1) break; int nw = std::max(1, w / 2), nh = std::max(1, h / 2); std::vector<float> nx(size_t(nw) * nh * 3); auto at = [&](int x, int y) { size_t i = size_t(std::min(y, h - 1)) * w + std::min(x, w - 1); return cur.empty() ? unrgb9e5(px[i]) : vec3{cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]}; }; for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) { vec3 c = (at(x * 2, y * 2) + at(x * 2 + 1, y * 2) + at(x * 2, y * 2 + 1) + at(x * 2 + 1, y * 2 + 1)) * .25f; float* q = &nx[size_t(y * nw + x) * 3]; q[0] = c.x; q[1] = c.y; q[2] = c.z; } cur.swap(nx); w = nw; h = nh; px.resize(size_t(w) * h); for (size_t i = 0; i < px.size(); i++) px[i] = rgb9e5({cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]}); }
