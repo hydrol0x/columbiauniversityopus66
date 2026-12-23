@@ -35,7 +35,7 @@ void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all 
     glBindBuffer(GL_ARRAY_BUFFER, to); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(at) * 40, stream.data(), GL_STREAM_DRAW);
 }
 void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
-    const double t0 = gMeter.on ? nowSeconds() : 0; if (occOn) occ.look(cam.p); const bool things = !(gMeter.skip & SKIP_INST);
+    const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); const bool things = !(gMeter.skip & SKIP_INST);
     parallelFor(5, [&](int c) {      // the picture, and what the square of each map holds
         if (c == 4) { seenList.pick.clear(); seenList.draws.clear(); seenList.n = 0; if (things) { choose(seenList.pick, pl, cam.p, cam.fov / 62.f, false, 1e9f); arrange(seenList, seenList.pick, nullptr); } return; }
         bool any = false; for (size_t k = 0; k < nCast; k++) any |= casts[k].map == c; if (!any) return; auto& W = wide[c]; W.pick.clear(); W.chunk.clear(); vec4 q[6]; frustum(F.shadow[c], q);
@@ -43,7 +43,7 @@ void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
         choose(W.pick, q, cam.p, c == 0 ? 1.f : c == 1 ? 1.4f : 2.f, true, 400.f); });
     parallelFor(int(nCast), [&](int k) { auto& t = casts[size_t(k)]; vec4 q[6]; frustum(t.part, q); auto& W = wide[t.map]; t.list.runs.clear(); for (int i : W.chunk) if (seen(q, chunks[size_t(i)].lo, chunks[size_t(i)].hi, 4)) t.list.runs.add(chunks[size_t(i)]); arrange(t.list, W.pick, q); });
     std::vector<List*> all; for (size_t k = 0; k < nCast; k++) all.push_back(&casts[k].list); all.push_back(&seenList); send(all.data(), all.size(), dyn);
-    if (gMeter.on) gMeter.cull += nowSeconds() - t0;
+    if (gMeter.on) gMeter.cull += nowSeconds() - t0, gMeter.cullCpu += cpuSeconds() - c0;
 }
 void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)>& ready) {      // kinds: a program for each kind of thing
     auto& draws = list.draws; int now = -1;
