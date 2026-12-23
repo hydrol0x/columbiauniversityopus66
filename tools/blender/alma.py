@@ -268,7 +268,7 @@ def build(parts="all"):
         import mathutils
         for l in out:
             for o in l: settle(o); o.data.transform(mathutils.Matrix.Scale(SIZE, 4) @ mathutils.Matrix.Translation((0, 0, Zp)))
-        print("INFO pedestal height", Zp)
+        print("INFO pedestal height", Zp); global ZP; ZP = Zp
     return out
 if __name__ == "__main__":
     a, shot = args(); part = "all"
@@ -293,7 +293,8 @@ if __name__ == "__main__":
             n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); c = bs.mix(bs.rgb(40, 41, 46), bs.rgb(58, 61, 68), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(70, 76, 80), np.clip((v - .55) * 5, 0, .5) * (1 - np.abs(N[:, 2]))); c = c * (1 - .30 * np.clip(N[:, 2] * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.0 - A * 1.4, 0, .9))
         def cloth(P, N, M):                            # u 45 marks cast cloth for toolMarks() in shaders/metal.glsl, v how much of it: none on the head and the bare arms
             t = P[:, 2].max(); d = (M[:, 1:4] == bs.A3(DARK)).all(1); x = np.abs(P[:, 0] + .008); hd = (P[:, 2] > t - .70) * (x < .19) * (P[:, 1] > .30); arm = (x > .60) * (P[:, 2] > t - 3.031 + 1.74); k = np.where(d, np.where(hd | arm, 0., np.where(P[:, 2] > t - .85, .5, 1.)), 0.)
-            return np.stack([np.where(k > 0, 45., 0.), k], 1)
+            F = np.asarray(B(.004, .575, 1.570), float); q = np.asarray(B(.004, .92, 1.655), float) - F; u = np.cross((1., 0, 0), q); u /= np.linalg.norm(u); e = P / SIZE - (0, 0, ZP) - F; v = e @ q / (q @ q); bk = (np.abs(e[:, 0]) < .42 / SIZE) & (v > -.09) & (v < 1.09) & (e @ u > -.045) & (e @ u < .20)      # nor on the book
+            return np.stack([np.where(M[:, 0] == bs.mx.IDS['BRONZE'], 45., 0.), np.where(bk, 0., k)], 1)
         import mathutils.kdtree
         slate = bs.painted
         bs.MARK[FLAT] = slate(plain); bs.MARK[LEAF] = slate(lambda P, N, A: np.repeat(bs.rgb(30, 32, 34), len(P), 0) * (.8 + .5 * bs.fbm(P, 30, 2, 3))[:, None])
