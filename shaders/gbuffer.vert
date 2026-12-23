@@ -1,4 +1,5 @@
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+// KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
 #ifdef INST
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
 #endif
@@ -6,15 +7,25 @@ layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(locatio
 layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the face's own outside edges: +T, -T, +B, -B (src/edges.cpp)
 vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5); return mix(mix(.001 * exp2((c - 2.) / 3000.), vec4(0.), lessThan(c, vec4(1.5))), vec4(1000.), lessThan(c, vec4(.5))); }
 #endif
-uniform int uKind;            // 0 kit part, 1 tree, 2 foliage cards
-#ifdef INST
-uniform int uCar;             // kind of vehicle, 0 for everything else
+const int uKind = KIND == 3 ? 0 : KIND;
+#if KIND == 3
+uniform int uCar;             // kind of vehicle
+#else
+const int uCar = 0;
 #endif
 #ifdef SHADOW
-uniform mat4 uLVP; uniform vec4 uLight;
-out vec2 vUV; flat out int vMat; out vec4 vC; out float vSeed;
+uniform mat4 uLVP;
+#if KIND == 2
+out vec2 vUV; flat out int vMat; out float vCa;
+#endif
 #else
-out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vC; flat out int vMat; out vec4 vE; out vec3 vL; flat out vec4 vI; flat out vec4 vIC; out vec3 vLN; flat out vec2 vYaw;
+out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vC; flat out int vMat; out vec4 vE;      // every value given on costs memory for each corner of each triangle on a tile-based chip: static geometry has no use for the second set, foliage only for half of it
+#ifdef INST
+out vec3 vL; flat out vec4 vI;
+#if KIND != 2
+flat out vec4 vIC; out vec3 vLN; flat out vec2 vYaw;
+#endif
+#endif
 #endif
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0);
@@ -32,7 +43,10 @@ void main() {
   #ifdef INST
     if (uKind == 1) p += n * max(0., .012 - aE.w * aE.w * .6);
   #endif
-    vUV = uv; vMat = mat; vC = vec4(col.rgb, aE.w); vSeed = I.z; gl_Position = uLVP * vec4(p, 1.);
+  #if KIND == 2
+    vUV = uv; vMat = mat; vCa = aE.w;
+  #endif
+    gl_Position = uLVP * vec4(p, 1.);
 #else
     float cov = 1.;
   #ifdef INST
@@ -44,6 +58,12 @@ void main() {
   #ifndef INST
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; vL = L; vI = I; vIC = IC; vLN = ln; vYaw = yw; gl_Position = uVP * vec4(p, 1.);
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; gl_Position = uVP * vec4(p, 1.);
+  #ifdef INST
+    vL = L; vI = I;
+  #if KIND != 2
+    vIC = IC; vLN = ln; vYaw = yw;
+  #endif
+  #endif
 #endif
 }
