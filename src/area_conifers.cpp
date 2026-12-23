@@ -6,7 +6,7 @@ using namespace shrub;
 namespace {
 struct Needles { int layer, tile, tip; float L, perM, droop, roll; C3 in, side, top; float taper = .80f; };      // spray, its picture for the ends of boughs, length, sprays to a metre of bough, sag, how far sprays turn about their axis; colours inside, outside, on top
 const Needles CEDAR{L_CONIF, 0, 1, .40f, 13, .14f, .42f, {.62f, .52f, .40f}, {.80f, .86f, .84f}, {.98f, 1.f, .90f}}, ARBOR{L_CONIF, 1, 1, .22f, 26, .0f, 1.1f, {.50f, .46f, .34f}, {.62f, .70f, .60f}, {.80f, .86f, .66f}},
-    SEA{L_CONIF, 2, 2, .25f, 24, .20f, .55f, {.60f, .50f, .38f}, {.86f, .96f, .82f}, {1.f, 1.f, .84f}}, HOLLYTWIG{L_EVER, 3, 3, .30f, 20, .10f, 1.0f, {.46f, .46f, .38f}, {.86f, .88f, .80f}, {1.f, 1.f, .94f}, .20f}, HEMLOCK{L_CONIF, 0, 0, .30f, 17, .45f, .50f, {.50f, .46f, .36f}, {.66f, .70f, .58f}, {.84f, .84f, .66f}};
+    SEA{L_CONIF, 2, 2, .25f, 24, .20f, .55f, {.60f, .50f, .38f}, {.86f, .96f, .82f}, {1.f, 1.f, .84f}}, HOLLYTWIG{L_EVER, 3, 3, .30f, 20, .10f, 1.0f, {.46f, .46f, .38f}, {.86f, .88f, .80f}, {1.f, 1.f, .94f}, .20f}, YEWTWIG{L_EVER, 0, 0, .21f, 22, .06f, .70f, {.50f, .48f, .44f}, {.78f, .80f, .76f}, {.98f, 1.f, .86f}}, HEMLOCK{L_CONIF, 0, 0, .30f, 17, .45f, .50f, {.50f, .46f, .36f}, {.66f, .70f, .58f}, {.84f, .84f, .66f}};
 const float SC[3] = {1.f, 1.65f, 2.7f};
 // one bough: t its points; open(p) says how much light reaches a place and how far out it lies
 template <class Open> void bough(Mesh& m, Rng& g, int lod, const std::vector<vec3>& t, float r, const Needles& K, float from, const Open& open, float size = 1) {
@@ -39,4 +39,6 @@ void coniferProtos(World& w) {
 void coniferSpecies(World& w) {
     const float R[3] = {.80f, 1.25f, 1.9f}, H[3] = {.45f, .75f, 1.15f}; const int n[3] = {60, 110, 190}; for (int k = 0; k < 3; k++) { const std::string id = "shrub_juniper_" + std::to_string(k); add(w, id, false, 12, 38, 420, [&](Mesh& m, int l) { spread(m, l, 61 + uint64_t(k), R[k], H[k], n[k], SEA, .13f); }); library("juniper", id, R[k], H[k]); }
     add(w, "shrub_arbor_0", false, 16, 50, 500, [&](Mesh& m, int l) { fir(m, l, 81, {3.5f, .66f, 260, .25f, 1.25f, .45f, .60f, .0f, .12f, .035f}, ARBOR); }); library("arbor", "shrub_arbor_0", .66f, 3.5f);
+    for (int k = 0; k < 2; k++) { const std::string id = "shrub_yewloose_" + std::to_string(k); add(w, id, false, 12, 38, 420, [&](Mesh& m, int l) { spread(m, l, 87 + uint64_t(k), 1.15f, 1.35f, 170, YEWTWIG, .15f); }); library("yewloose", id, 1.18f, 1.38f); }      // yew that is never clipped (650)
+    library("hollytree", "hollytree", 2.45f, 6.3f);
 }

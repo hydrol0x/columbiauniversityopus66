@@ -176,6 +176,7 @@ const Old kOld[] = {
 void resolve(World& w) {
     for (auto& o : kOld) { int k = w.proto(o.n); if (k < 0) continue; auto I = std::move(w.inst[size_t(k)]); w.inst[size_t(k)].clear(); if (!o.a[0]) continue;
         for (auto& i : I) { const bool a = hashf(int(i.p.x * 97), int(i.p.y * 89)) < o.share; auto c = [&](int e, uint8_t t) { return uint8_t((o.own || i.c[0] > i.c[1] + 60 ? i.c[e] : 170 + i.c[e] / 3) * t / 255); }; Ask q{a ? o.a : o.b, i.p, i.scale * o.r, i.scale * o.h, i.yaw, i.seed, {c(0, o.t.r), c(1, o.t.g), c(2, o.t.b)}}; if (q.sp == "yew" && q.h > 2.2f) q.sp = "yewcone"; set(w, q); } }
+    if (const char* q = getenv("SHRUBAT")) { float x, y, r; if (sscanf(q, "%f,%f,%f", &x, &y, &r) == 3) for (auto& a : gAsk) if (length(vec2{a.p.x - x, a.p.y - y}) < r) fprintf(stderr, "%s %.2f %.2f %.2f r %.2f h %.2f\n", a.sp.c_str(), a.p.x, a.p.y, a.p.z, a.r, a.h); }      // which plants stand here?
     for (auto& a : gAsk) set(w, a); fprintf(stderr, "shrubs: %zu asked for by species\n", gAsk.size());
 }
 }
