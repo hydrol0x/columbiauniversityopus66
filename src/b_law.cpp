@@ -57,7 +57,7 @@ struct Gal { int side; float x0, x1, z0, more; };               // reading galle
 const Gal GAL[2] = {{3, 8.80f, 25.45f, 53.15f, 0}, {1, 7.14f, 22.07f, 63.85f, .45f}};
 
 void tower(World& w) {
-    auto& m = w.st; Rng g(1076); static const Tint BLIND[6] = {{118, 116, 84}, {60, 124, 118}, {52, 114, 112}, {74, 132, 124}, {58, 118, 118}, {84, 128, 118}};
+    auto& m = w.st; Rng g(1076); static const Tint BLIND[6] = {{118, 116, 84}, {46, 120, 114}, {40, 110, 110}, {62, 128, 120}, {46, 114, 116}, {74, 124, 114}};
     for (int e = 0; e < 4; e++) { const Side& s = SIDE[e]; const float yaw = s.f.yaw;
         for (int k = 0; k < s.n; k++) { const float x = s.first + k * s.pitch; w.put(e == 3 && x > GAL[0].x0 + .2f && x < GAL[0].x1 - .2f ? std::string("law_finshort") : std::string("law_fin") + char('0' + hash2(k, e) % 3), s.f.at(x, 0, 64), yaw); }
         // lowest spandrel, a hand further out than the glass above; its ledge
@@ -71,7 +71,7 @@ void tower(World& w) {
         for (int k = 0; k + 1 < s.n; k++) for (int f = 0; f < 6; f++) {
             const float x = s.first + (k + .5f) * s.pitch, z = BAND + f * STOREY; bool hid = false; for (auto& q : GAL) hid |= q.side == e && x > q.x0 + .4f && x < q.x1 - .4f && z > q.z0 - .1f && z + STOREY < q.z0 + 4.65f; if (hid) continue;
             w.put("law_bay", s.f.at(x, GLS, z), yaw); w.put("law_shade", s.f.at(x, GLS, z + (2.34f + STOREY) / 2), yaw, .535f, (STOREY - 2.34f) / 2, SPANDREL); const float z0 = z + .05f, z1 = z + 2.32f, hw = .50f, r = g.f(), run = noise2(k * .21f + e * 9, f * 3.7f); float cov = 0; if (r < .30f + .50f * smoothstep(.36f, .66f, run)) cov = g.f() < .45f ? 1.f : g.range(.18f, .8f); if (f == 0 && run > .5f) cov = std::max(cov, r < .6f ? 1.f : 0.f);      // blinds hang in runs, room by room; curtains in the lowest storey
-            const float zs = z1 - cov * (z1 - z0); if (cov > .01f) w.put("law_shade", s.f.at(x, GLS - .005f, (zs + z1) / 2), yaw, hw, (z1 - zs) / 2, cloth(shade(BLIND[g.f() < .07f ? 0 : 1 + g.i(5)], g.f() < .4f ? g.range(.90f, 1.08f) : g.range(.62f, .88f))));
+            const float zs = z1 - cov * (z1 - z0); if (cov > .01f) w.put("law_shade", s.f.at(x, GLS - .005f, (zs + z1) / 2), yaw, hw, (z1 - zs) / 2, cloth(shade(BLIND[g.f() < .07f ? 0 : 1 + g.i(5)], g.f() < .4f ? g.range(.84f, 1.02f) : g.range(.54f, .80f))));
             if (cov < .99f) { const bool lit = !cov && hashf(k / 3 + e * 31, f * 17 + 5) < .07f; w.put(lit ? "law_lit" : "law_pane", s.f.at(x, GLS - .005f, (z0 + zs) / 2), yaw, hw, (zs - z0) / 2, {}, 1, paneSeed(g, lit)); } }
     }
     m.tint = shade(CONC, .55f); m.quad({LX0 + .4f, LY1 - .4f, SOF}, {LX1 - .4f, LY1 - .4f, SOF}, {LX1 - .4f, LY0 + .4f, SOF}, {LX0 + .4f, LY0 + .4f, SOF}, M_CONCRETE); off(m);
