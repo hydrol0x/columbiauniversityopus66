@@ -12,7 +12,7 @@ float bareTree(vec2 p, float seed, float px) {
 }
 // A hung unit of coated double glass (vE.w = 1): vE.xy how it leans, vE.z how it bulges (two sheets with a sealed space between them follow the weather), vUV -1..1 across it.
 // Reflectance: measured on the Northwest Corner's wall in the film of December 2021, panes that mirror the sky against neighbours of the same kind that mirror Pupin.
-const vec3 UNIT_F = vec3(.042, .094, .119);
+const vec3 UNIT_F = vec3(.040, .094, .128);
 void unitPane(vec3 V, vec3 N0) {
     vec3 T = normalize(vec3(-N0.y, N0.x, 0.)), B = cross(N0, T); vec2 lean = (vE.xy * 255. - 128.) / 127. * .0125, q = vUV; float bow = (vE.z * 255. - 128.) / 127. * .0070; vec2 id = floor(vE.xy * 255. + .5); float dist = length(uCam.xyz - vP);
     lean += q * bow + (vec2(vnoise(q * 2.1 + id), vnoise(q * 2.1 + id.yx + 31.)) - .5) * .0014; vec3 N = normalize(N0 + T * lean.x + B * lean.y); float c = pow(1. - sat(dot(N0, V)), 3.6); vec3 F = UNIT_F + (1. - UNIT_F) * c;

@@ -10,7 +10,7 @@ namespace {
 const float XW = -117.9f, XE = -98.0f, XG = -97.37f, XL = -98.2f, YS = 139.63f, YN = 199.51f, YG = 138.73f, XC = -104.97f, GE = 172.76f;      // walls; XG YG XC GE: the glass wall hung in front of them; XL: glazing of the campus level
 const float Z0 = 53.28f, GH = 5.68f, ZT = 104.34f, ZR = 105.64f, ZF = 47.05f, TH = 2.84f, T0 = 59.32f;      // middle of the lowest ledge, storey, head of the top bays, roof edge, campus level, half storey of the glass wall and its foot
 const std::vector<float> PE{YS, 146.64f, 153.13f, 159.65f, 166.34f, 173.15f, 179.38f, 185.87f, 192.3f, YN}, PV{YS, 147.25f, 153.78f, 160.44f, 167.0f, 173.65f, 180.0f, 186.1f, 192.64f, YN}, PS{XW, -110.89f, -104.82f, XE};
-const Tint ALU{227, 228, 227}, SHADE{170, 174, 172}, PALE{222, 226, 224}, FRIT{178, 180, 177}, GRAN{188, 175, 164}, MUL{238, 242, 241}, W1{255, 255, 255}, STEEL{222, 226, 224}, INK{38, 42, 46}, HUNG{120, 165, 171};
+const Tint ALU{227, 228, 227}, SHADE{164, 168, 166}, PALE{222, 226, 224}, FRIT{178, 180, 177}, GRAN{188, 175, 164}, MUL{238, 242, 241}, W1{255, 255, 255}, STEEL{222, 226, 224}, INK{38, 42, 46}, HUNG{127, 163, 161};
 const int NOB = 8;
 
 struct Fr {     // one wall: x to the right seen from outside, y into the building
