@@ -311,7 +311,7 @@ def marteleur(shot=None):
     import gents, mathutils
     reset(); GRIDS.clear(); MARK.clear(); Z0 = 1.366; G = Vol((-.62, -.52, -.01), (.64, .46, 1.98), .0085); G.box((0, 0, 0), (.3, .3, .004)); gents.hammerman(G); G.f = redist(G.f, G.h); G.box((0, 0, -.30), (3, 3, .30), 0, .002, cut=True); G.rough(.0018, 26, 2); G.f = redist(G.f, G.h); R = rot((0, 0, 1), MARTYAW); GRIDS.append(G)
     a = mark("SASH", 1, lambda P, N, A: marteleur_colour((P - V(0, 0, Z0)) @ R, N, A)); L = G.mesh("man", a, [24000, 6000, 1500], weight=lambda p: .2 + .5 * (p[:, 2] > 1.5)); [m.data.transform(mathutils.Matrix.Translation((0, 0, Z0)) @ mathutils.Matrix.Rotation(math.radians(MARTYAW), 4, "Z")) for m in L]; lods = []
-    stone = mark("LIMESTONE", 2, lambda P, N, A: mix(mix(rgb(208, 198, 176), rgb(168, 154, 128), (fbm(P, 4, 4, 1) - .36) * 2.8), rgb(226, 214, 188), np.clip((.24 - P[:, 2]) * 9, 0, 1))); brz = mat("SASH", (46, 48, 46))
+    stone = mark("LIMESTONE", 2, lambda P, N, A: mix(mix(mix(rgb(186, 170, 130), rgb(118, 106, 78), (fbm(P, 4, 4, 1) - .36) * 3.2), rgb(84, 84, 58), np.clip((fbm(P, 9, 4, 6) - .52) * 5, 0, .7)), rgb(206, 192, 160), np.clip((.24 - P[:, 2]) * 9, 0, .9))); brz = mat("SASH", (46, 48, 46))
     for i in range(3):
         b = Build(); b.mat(stone); n = (14, 5, 1)[i]; b.rect([(.17, -.35), (.17, .085), (.155, .10), (.045, .185), (.04, .20)], .42, .42, top=False)
         if n > 1:                                                                                          # quarry-faced block, tapering
@@ -329,7 +329,7 @@ def marteleur(shot=None):
 # x runs to the right and y away from the walker at 1148 s; outline read off that frame and scaled by the camera's distance: 2.2 m across, 2.1 m high, drum 2.23 x .87 m
 def points_colour(P, N, A):
     """bright verdigris on everything the rain reaches, nearly black bronze under the overhangs"""
-    up = N[:, 2]; n = fbm(P, 2.2, 4); v = fbm(P, (16, 16, 1.6), 2, 3); t = np.clip((up + .5 * (n - .5) - .02) / .40, 0, 1); g = mix(rgb(78, 128, 122), rgb(104, 156, 146), (n - .3) * 2.2); d = mix(rgb(54, 52, 54), rgb(78, 68, 64), (n - .3) * 2.); d = mix(d, rgb(66, 100, 98), np.clip((v - .56) * 5, 0, .45) * np.clip(up + .8, 0, 1)); return mix(d, g, t)
+    up = N[:, 2]; n = fbm(P, 2.2, 4); v = fbm(P, (16, 16, 1.6), 2, 3); t = np.clip((up + .5 * (n - .5) - .02) / .40, 0, 1); g = mix(rgb(66, 116, 108), rgb(94, 146, 134), (n - .3) * 2.2); d = mix(rgb(40, 38, 40), rgb(62, 54, 51), (n - .3) * 2.); d = mix(d, rgb(66, 100, 98), np.clip((v - .56) * 5, 0, .45) * np.clip(up + .8, 0, 1)); e = np.clip((P[:, 0] + .1) / .7, 0, 1); d = mix(d, mix(rgb(62, 82, 82), rgb(84, 104, 102), (n - .3) * 2.), e * .75); c = mix(d, g, t); return mix(c, rgb(22, 21, 22), np.clip((1.05 - A * 1.5) + np.clip(-up - .15, 0, 1) * .55, 0, .85) * (1 - .35 * e))          # brown-black to the west, grey-green to the east (1138)
 # outlines against the sky and the houses behind, read by eye from the 4K film: direction of view (degrees from east), distance, middle of the drum and pixels per metre (its diameter is 2.46 m), height of its top, points
 POINTS = [
     (-4.8, 32.5, 456, 188, 598, [(212, 385), (215, 360), (225, 338), (250, 326), (290, 322), (330, 300), (365, 262), (400, 235), (430, 226), (470, 217), (520, 211), (553, 222), (572, 250), (578, 285), (620, 290), (655, 320), (673, 365), (672, 395), (640, 410), (610, 440), (590, 500), (560, 560), (530, 595), (485, 595), (470, 578), (440, 562), (410, 580), (385, 596), (340, 594), (322, 560), (300, 495), (270, 450), (235, 425)]),
@@ -352,8 +352,8 @@ def points_volume(h=.0145):
     e((-.66, -.06, 1.34), (.50, .60, .66), .05); t([(-.64, -.05, 1.20), (-.69, -.08, .72), (-.73, -.10, .30), (-.745, -.12, .02)], [.50, .40, .22, .06], .14, sp=4)                       # the tall dome on its sharp point (west)
     e((.12, .16, 1.16), (.56, .60, .48), .16); t([(.16, .20, 1.30), (.21, .25, 1.62), (.23, .27, 1.93)], [.44, .27, .09], .12, sp=4); t([(.18, .40, 1.22), (.18, .80, 1.18), (.18, 1.06, 1.16)], [.46, .36, .30], .14, sp=4)      # body, its peak, the blunt snout to the north
     e((.52, .46, .98), (.56, .54, .44), .12); t([(.36, .30, 1.0), (.42, .42, .55), (.44, .47, .20), (.43, .48, .02)], [.46, .38, .22, .09], .14, sp=4); t([(.30, -.22, 1.10), (.44, -.36, .60), (.54, -.44, .22), (.57, -.46, .02)], [.42, .30, .18, .07], .14, sp=4)      # the bulge to the east, east and south points
-    e((-.22, -.66, 1.15), (.32, .44, .62), .08, None, True)          # hollow between dome and head: leaves the ridge of the dome sharp on that side
-    C = Vol(lo, hi, h); C.local(np.eye(3), (0, 0, Z0)); C.ell((.50, -.62, 1.10), (.86, .70, .54), .02, rot((0, 0, 1), -8.)); C.box((.5, -.6, .60), (1.3, 1.3, .50), 0, .025, R=rot((1, 0, 0), -7.) @ rot((0, 1, 0), -4.), cut=True); M.f = smin(M.f - .035, C.f, .05)       # the flat-bottomed head to the south
+    e((-.02, .06, .52), (.52, .46, .34), .16); t([(-.42, .02, .62), (.0, .10, .50), (.34, .06, .60)], [.24, .22, .24], .14, sp=4); e((-.22, -.66, 1.15), (.32, .44, .62), .08, None, True)          # hollow between dome and head: leaves the ridge of the dome sharp on that side
+    C = Vol(lo, hi, h); C.local(np.eye(3), (0, 0, Z0)); C.ell((.48, -.60, 1.08), (.84, .70, .60), .02, rot((0, 0, 1), -8.)); C.box((.5, -.6, .53), (1.3, 1.3, .50), 0, .05, R=rot((1, 0, 0), -7.) @ rot((0, 1, 0), -4.), cut=True); M.f = smin(M.f - .035, C.f, .05)       # the flat-bottomed head to the south
     M.f = redist(M.f, h); G.f = redist(G.f, h); G.f = -smin(-G.f, -M.f, .05); G.f = redist(G.f, h); G.f = np.where(np.abs(G.f) < .08, gsmooth(np.clip(G.f, -.1, .1), .014 / h), G.f); return G
 def three_way(shot=None):
     reset(); GRIDS.clear(); MARK.clear(); G = points_volume(); GRIDS.append(G); L = G.mesh("pts", mark("VERDIGRIS", 1, points_colour), [12000, 2800, 700]); lods = []; st = mat("LIMESTONE", (206, 202, 192))
@@ -448,8 +448,8 @@ def thinker(shot=None):
         g.rough(.0016, 40, 5); g.f = redist(g.f, g.h); [o[i].append(m) for i, m in enumerate(g.mesh(n, a, q, weight=w) if w else g.mesh(n, a, q))]
     import mathutils; [m.data.transform(mathutils.Matrix.Translation((0, 0, THZ))) for l in o for m in l]; GRIDS.append(H); GRIDS.append(G)
     for g in GRIDS: g.lo = g.lo + V(0, 0, THZ)
-    st = mat("GRANITE", (168, 164, 156))                # coarse pale grey granite, stained; darker than the wall behind it in the film (928 s)
-    for i in range(3): b = Build(); b.mat(st).rect([(.135, -.3), (.135, .085), (.120, .100), (.070, .108), (.070, .165), (.052, .182), (.012, .196), (0, .215), (0, .60), (0, 1.0), (-.010, 1.372), (-.024, 1.39)][:: 1 if i < 2 else 11], .47, .67, (0, .06, 0)); o[i].append(b.obj("block", 40))
+    st = mat("GRANITE", (160, 158, 144))                # coarse pale grey granite, stained; darker than the wall behind it in the film (928 s)
+    for i in range(3): b = Build(); b.mat(st).rect([(.215, -.55), (.215, -.040), (.205, -.030), (.115, .012), (.115, .042), (.100, .050), (.100, .080), (.080, .090), (.066, .112), (.040, .132), (.030, .150), (.026, .30), (.004, 1.297), (-.001, 1.300), (-.001, 1.304), (.003, 1.307), (.001, 1.378), (-.011, 1.39)][:: 1 if i < 2 else 17], .47, .67, (0, .06, 0)); o[i].append(b.obj("block", 40))
     ship2("thinker", o, (18, 55, 220), collide=True, stone=.3); return o[0]
 # ---- Hamilton (W. O. Partridge, 1908) and Jefferson (the same, 1914): the figures come from statues.py, here they get their weathering ----------------
 def weathered(dark, mid, high, brown, k=1.):
@@ -470,8 +470,8 @@ def gentleman_(who, colour):
     for g in reg: g.world(); g.f = redist(g.f, g.h); g.lo = g.lo + V(0, 0, dz); GRIDS.append(g)
     MARK[(246, 240, 230)] = lambda P, N, A: stained(P, N, A)
     MARK[st.BLACKENED if who == "jefferson" else st.DARK] = colour; ship2(who, S.l, (26, 80, 1e9), stone=.5); return S.l[0]
-def jefferson(shot=None): return gentleman_("jefferson", painted(weathered((44, 47, 50), (60, 70, 74), (122, 156, 160), (50, 36, 30))))
-def hamilton(shot=None): return gentleman_("hamilton", painted(weathered((52, 54, 46), (74, 78, 64), (138, 150, 124), (38, 36, 30))))
+def jefferson(shot=None): return gentleman_("jefferson", painted(weathered((34, 35, 36), (47, 52, 54), (84, 104, 106), (46, 35, 30), .8)))
+def hamilton(shot=None): return gentleman_("hamilton", painted(weathered((34, 37, 34), (47, 52, 48), (86, 98, 90), (30, 29, 26), .8)))
 # ---- George Grey Barnard, The Great God Pan (1899), on the lawn west of Low ------------------------------------------------------------------------
 PZ = .82                                           # top of the bronze plinth above the gravel; the knee stands 1.96 m high in the lidar and in the picture
 def pan_volume(h=.009):
