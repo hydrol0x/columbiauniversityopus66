@@ -4,7 +4,7 @@
 #include "barnard.h"
 using namespace bc;
 namespace {
-const Tint ZN{126, 106, 98}, SMOOTH{120, 101, 94}, DKZ{66, 56, 53}, PALE{190, 206, 200}, GAP{26, 25, 25}; const float LAP = .305f, H90 = PI / 2;
+const Tint ZN{122, 108, 95}, SMOOTH{116, 103, 90}, DKZ{66, 56, 53}, PALE{170, 188, 180}, GAP{26, 25, 25}; const float LAP = .305f, H90 = PI / 2;
 using Holes = std::vector<uris::Hole>;
 Tint zinc(Tint t, uint32_t a, uint32_t b, float v) { const float k = 1 + v * (2 * h01(a, b) - 1), h = v * .6f * (2 * h01(b, a + 7) - 1); return {uint8_t(clampf(t.r * (k + h), 0, 255)), uint8_t(clampf(t.g * k, 0, 255)), uint8_t(clampf(t.b * (k - h * .5f), 0, 255))}; }
 // shingles: every course leans out over the one below, which leaves a dark line under its edge
