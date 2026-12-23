@@ -370,7 +370,7 @@ for x0, x1 in ((-43.4, -24.36), (23.65, 43.0)): add("brick", "ramp", R(x0, -207.
 
 # Furnald side
 add("brick", "flane", R(-118.9, -198.6, -70, -185.9)); add("brick", "furnald", R(-99.3, -187.2, -76.6, -149.45)); add("brick", "furnald", R(-100.3, -166.9, -99.25, -164.4)); add("brick", "furnald", R(-80.6, -188.9, -76.6, -186))
-add("lawn", "fbank", R(-76.62, -189.2, -51.45, -146.2)); add("mulch", "south", R(-51.45, -189.2, -50.74, -148.3)); add("palestone", "south", R(-94.19, -145.4, -73, -144.45)); add("palestone", "south", R(-77, -146.0, -73, -145.4)); add("limestone", "south", R(-94.19, -144.95, -56.9, -144.5)); add("ivy", "south", R(-73, -148.0, -54.6, -146.7))
+add("lawn", "fbank", R(-76.62, -189.2, -51.45, -146.2)); add("mulch", "south", R(-51.45, -189.2, -50.74, -148.3)); add("palestone", "south", R(-94.19, -145.4, -73, -144.45)); add("palestone", "south", R(-77, -146.0, -73, -145.4)); add("limestone", "south", R(-94.19, -144.95, -56.9, -144.5)); add("limestone", "south", R(-72.95, -144.5, -72.5, -136.88)); add("ivy", "south", R(-73, -148.0, -54.6, -146.7))
 add("concrete", "south", R(-73, -146.8, -54.9, -144.95)); add("concrete", "south", R(-56.9, -144.95, -54.9, -138.3)); add("limestone", "south", R(-57.0, -144.5, -56.5, -137.05))      # flags under the benches before Journalism and the band that crosses to its corner (aerial, seconds 1884 to 1888)
 add("palestone", "south", R(-54.9, -143.5, -45.4, -143.15)); add("palestone", "south", R(-46.75, -141.45, -45.2, -139.95)); add("palestone", "south", R(-54.9, -138.85, -50.4, -138.3)); add("mulch", "south", R(-54.95, -138.3, -49.65, -127.4)); add("palestone", "south", R(-50.75, -190.0, -50.45, -138.3)); add("palestone", "south", R(-50.45, -138.3, -49.25, -137.9)); add("palestone", "south", R(-49.65, -137.9, -49.25, -129.2)); add("palestone", "south", R(-45.4, -189.6, -45.08, -143.3)); add("palestone", "south", R(-45.4, -203.4, -44.3, -189.3))      # stone margins of the walk south
 add("palestone", "south", R(-52.0, -164.1, -50.75, -162.9)); add("palestone", "south", R(-45.1, -163.7, -43.6, -161.1))      # sills of the two gaps in its hedges
@@ -696,6 +696,7 @@ for e in EDGING:      # Furnald's court: one pale band before the brick, then th
 for q in MIDKERBS: kerb_(q, .19, .20, .03); EDGING[-1].update(taper=.5, t=[203, 199, 194])
 for e in EDGING:      # the stone of the south lawns is a pinker granite (tour 152, 156)
     if e["k"] == "strip" and "t" not in e and -206 < e["p"][1] < -123 and -46 < e["p"][0] < 45: e["t"] = [186, 182, 178]
+    if e["k"] == "strip" and "t" not in e and -95 < e["p"][0] < -72 and -145.5 < e["p"][1] < -136: e["t"] = [236, 240, 238]      # before Journalism: bleached almost white (tour 1898)
     if e["k"] == "strip" and "t" not in e and 72 < e["p"][0] < 119 and 19 < e["p"][1] < 77: e["t"] = [240, 238, 232]
 for e in EDGING:      # the band across the walk by the Scholars' Lion is a darker stone than the slabs of the court (tour 440 to 446)
     if e["k"] == "strip" and -44.2 < e["p"][0] < -38 and -44.2 < e["p"][2] < -38 and 57 < e["p"][1] < 59: e["t"] = [150, 152, 152]

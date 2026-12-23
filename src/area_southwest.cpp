@@ -48,7 +48,7 @@ void urnPier(World& w, float x, float y) {
     b.tint = LS; b.box({x - .46f, y - .46f, zt - .03f}, {x + .46f, y + .46f, zt + .20f}, LIM, 16); b.tint = {}; if (int id = w.proto("urn_garland"); id >= 0) { float h = .1f; for (auto& q : w.protos[size_t(id)].lod[0].v) h = std::max(h, q.p.z); w.put(id, {x, y, zt + .20f}, 0, 0, 0, {172, 164, 152}, 1.52f / h); }
 }
 void corner(World& w) {
-    MeshBuilder& b = w.st; const float px = -50.50f, ys = -126.32f, yn = -121.62f, X1 = -55.02f, wN = -121.00f, wS = -122.05f, xr = px - .67f; urnPier(w, px, yn); urnPier(w, px, ys); b.frame({0, 0, 0});
+    MeshBuilder& b = w.st; const float px = -50.50f, ys = -126.32f, yn = -121.62f, X1 = -55.02f, wN = -121.20f, wS = -122.05f, xr = px - .67f; urnPier(w, px, yn); urnPier(w, px, ys); b.frame({0, 0, 0});
     const std::vector<Prof> ent{{0, -.02f}, {.05f, 0}, {.05f, .40f}, {.09f, .42f}, {.09f, .74f}, {.12f, .77f}, {.19f, .83f}, {.21f, .85f}, {.21f, .97f}, {.18f, .99f}, {-.12f, 1.02f}};      // carries on Journalism's belt between z 45.72 and 46.72
     const float ze = 45.72f, z0 = 46.72f, z1 = 46.90f, z2 = 47.40f; b.tint = LS; size_t v = b.v.size(); b.box({X1, wS, 40.0f}, {xr, wN, ze + .1f}, LIM, 1 | 2 | 16 | 32); joint(b, v, .80f, 40.0f); b.sweep({{xr, wN}, {X1, wN}}, false, ent, ze, LIM); b.sweep({{X1, wS}, {xr, wS}}, false, ent, ze, LIM);
     b.box({X1, wS + .13f, z0}, {xr, wN - .05f, z1}, LIM, 1 | 2 | 16); for (vec2 r : {vec2{X1, X1 + .62f}, vec2{xr - .22f, xr}}) b.box({r.x, wS + .13f, z1}, {r.y, wN - .05f, z2}, LIM, 16 | 32); b.tint = LID; b.box({X1, wS + .06f, z2}, {xr, wN + .02f, z2 + .18f}, LIM, 1 | 2);
