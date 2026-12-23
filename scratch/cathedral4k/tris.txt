@@ -1,0 +1,76 @@
+edging: 4463 m of kerb (3859 stones), 2438 m of strip (2232 slabs), 148 m of border (4255 bricks), 283439 triangles, 0.12s
+steps: 342k triangles, laid block by block
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+cath_portal0      211696   51200    8379 triangles
+cath_portal1      107195   29113    5771 triangles
+cath_portal2       15139    5727    1325 triangles
+cath_pin           23584    8530     872 triangles
+cath_pinsaint      31984    9830    1092 triangles
+cath_uniche         7712    3072     306 triangles
+cath_gallery        3854    1666     210 triangles
+cath_rose          43526    9030    1328 triangles
+cath_grisaille      2669     577     125 triangles
+cath_roundelg        854     518     142 triangles
+cath_roundel        1154     598     180 triangles
+cath_parapet         206     118      54 triangles
+cath_cornice         272     120      32 triangles
+cath_aislebay       4767    1549     319 triangles
+cath_clerebay       4424    1538     300 triangles
+cath_pierone       12219    4621     433 triangles
+cath_piertwo       26078    9628    1080 triangles
+cath_choirwin       2185     717     127 triangles
+cath_apsewin        2185     717     127 triangles
+cath_jameswin       2185     717     127 triangles
+cath_chapwin        2185     717     127 triangles
+cath_apsepier      11748    2736     470 triangles
+cath_stairturret    8746    2863     295 triangles
+cath_chapier        1401     149      94 triangles
+cl_single             68      38      18 triangles
+cl_pair              118      70      24 triangles
+cl_cross             142      76      30 triangles
+cl_tall              172      82      36 triangles
+cl_lancet            117      59      33 triangles
+cl_slit              147      59      33 triangles
+cl_hall              105      77      51 triangles
+cl_arch              141      65      39 triangles
+cl_sash              110      62      48 triangles
+cl_great             845     241      39 triangles
+cl_dormer             69      69      49 triangles
+cl_turret            192     160     176 triangles
+cl_fence            1592     174      74 triangles
+cl_gatepier           98      34      34 triangles
+street fronts: 200 buildings, 761k triangles
+streets: 377 lamps, 43 junctions
+planting: 183 mulch rings
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+vehicles: 2913 parked, 346 under way
+no proto dry_crab2
+median: 77 shrubs
+broadway: 368 shrubs in the median
+lawns: 5052 fallen leaves
+trees: 4415 placed, 55k triangles per detailed tree, 2.0s
+planting: 47007 drifts of leaves
+winter: 123 lengths of film round the hedges
+hedges: 2097 lengths
+shrubs: 3143 asked for by species
+homes: 19668 windows
+borders: 831177 ground triangles, 164667 rims (486296 raw, 229.2 km), 171512 feet (210.7 km), 0.77 + 2.18 + 0.66s
+borders: 51236 small steps closed, 21359 had a face
+borders: 1013945 leaves, twigs and crumbs, 0.75s
+world built in 10.2s
+paving 0.08s
+corners: 776725 faces, 2335380 sides, 651996 outside edges
+corners 1.20s
+static 5485153 tris, 8603427 verts, 1402 chunks; 2245 prototypes, 1380707 instances, 1641 lights
+grass: 147540 m2 of lawn, 49698 triangles, 43998 m of edge, 619555 patches in 14209 blocks, 117389 covered cells, 0.90s
+borders: 332892 lines, 1389048 entries, at most 207 in a square (7973 left out), 35.7 MB, 0.15s
+ground cover: 7870 patches in 196 blocks, 670 m of edge, 94491 vertices, 0.33s
+occluder: 27 ha of solid building
+occluder 0.30s
+mirror map 0.11s
+gpu setup 9.8s (materials 4.8s)
+g1: 3.4s, 285188 static + 3412411 instanced tris, 438 draws
+g2: 0.5s, 337202 static + 2101569 instanced tris, 315 draws
+g3: 0.5s, 410298 static + 1780284 instanced tris, 336 draws
+g4: 0.6s, 289923 static + 3034905 instanced tris, 359 draws

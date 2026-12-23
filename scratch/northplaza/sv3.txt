@@ -1,0 +1,8 @@
+476s solved: 545 of 1655 points within 4 px, median 6.1 px, x -47.9 y 89.2 yaw 98.3 pitch 4.5, eye 1.57 m above ground
+488s solved: 669 of 1721 points within 4 px, median 5.8 px, x -48.4 y 104.7 yaw 100.9 pitch -2.3, eye 1.64 m above ground
+498s solved: 620 of 1428 points within 4 px, median 6.7 px, x -46.9 y 118.2 yaw 111.7 pitch 0.3, eye 1.48 m above ground
+472s solved: 604 of 1499 points within 4 px, median 5.6 px, x -47.8 y 83.5 yaw 76.0 pitch 8.9, eye 1.50 m above ground
+480s solved: 656 of 1576 points within 4 px, median 5.7 px, x -49.6 y 94.0 yaw 101.9 pitch 0.4, eye 1.40 m above ground
+484s solved: 553 of 1453 points within 4 px, median 6.2 px, x -47.7 y 99.2 yaw 73.3 pitch -0.5, eye 1.46 m above ground
+506s NOT SOLVED (improve the guess): 89 of 725 points within 4 px, median 14.7 px, x -48.6 y 126.4 yaw 167.8 pitch 8.9, eye 1.54 m above ground
+512s NOT SOLVED (improve the guess): 335 of 1168 points within 4 px, median 8.7 px, x -47.5 y 133.0 yaw 30.1 pitch 0.3, eye 1.58 m above ground

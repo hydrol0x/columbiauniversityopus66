@@ -1,0 +1,14 @@
+top_00 overcast -62 -235 125 90 -89 52
+top_01 overcast 58 -235 125 90 -89 52
+top_10 overcast -62 -170 125 90 -89 52
+top_11 overcast 58 -170 125 90 -89 52
+top_20 overcast -62 -105 125 90 -89 52
+top_21 overcast 58 -105 125 90 -89 52
+top_30 overcast -62 -40 125 90 -89 52
+top_31 overcast 58 -40 125 90 -89 52
+top_40 overcast -62 25 125 90 -89 52
+top_41 overcast 58 25 125 90 -89 52
+top_50 overcast -62 90 125 90 -89 52
+top_51 overcast 58 90 125 90 -89 52
+top_60 overcast -62 155 125 90 -89 52
+top_61 overcast 58 155 125 90 -89 52

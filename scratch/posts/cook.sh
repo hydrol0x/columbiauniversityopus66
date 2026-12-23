@@ -1,0 +1,1 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-ad4dcfa6aab18a94c; timeout 900 python3 tools/cook_world.py /tmp/claude-0/s/948675706019/scratchpad/raw assets/world > /tmp/claude-0/s/948675706019/scratchpad/posts/cook.log 2>&1; tail -3 /tmp/claude-0/s/948675706019/scratchpad/posts/cook.log; git status --short | head

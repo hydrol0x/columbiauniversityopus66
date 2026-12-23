@@ -1,2 +1,0 @@
-in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uTex, uOld; uniform vec3 uP;   // mode, adaptation, unused
-void main() { if (uP.x < .5) { vec3 c = texture(uTex, vUV).rgb; float l = dot(c, vec3(.2126, .7152, .0722)); vec2 e = vUV - vec2(.5, .42); float w = exp(-dot(e, e) * 3.); o = vec4(log2(clamp(l, 1e-4, 60.)) * w, w, 0, 1); } else { vec2 t = textureLod(uTex, vec2(.5), 12.).rg; float l = t.x / max(t.y, 1e-3), p = texelFetch(uOld, ivec2(0), 0).r; o = vec4(uP.y >= 1. ? l : mix(p, l, uP.y), 0, 0, 1); } }

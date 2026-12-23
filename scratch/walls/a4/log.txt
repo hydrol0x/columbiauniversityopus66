@@ -1,0 +1,18 @@
+street fronts: 185 buildings, 538k triangles
+streets: 2008 parked cars, 357 lamps, 52 junctions
+trees: 4307 placed, 97k triangles per detailed tree, 0.8s
+world built in 3.5s
+static 2436347 tris, 3987466 verts, 1400 chunks; 319 prototypes, 338802 instances, 894 lights
+occluder: 28 ha of solid building
+occluder 0.24s
+gpu setup 4.2s (materials 2.6s)
+cop: 5.8s, 139943 static + 1653818 instanced tris, 18 draws
+cop2: 14.3s, 154504 static + 1888614 instanced tris, 42 draws
+tan3: 2.9s, 6453 static + 187752 instanced tris, 1 draws
+tan12: 7.0s, 107346 static + 2244337 instanced tris, 72 draws
+long60: 22.2s, 216081 static + 4830814 instanced tris, 84 draws
+hart5: 10.4s, 78743 static + 1197470 instanced tris, 18 draws
+low3: 8.6s, 412546 static + 2335647 instanced tris, 118 draws
+bu3: 7.1s, 61716 static + 559972 instanced tris, 34 draws
+slate: 10.6s, 500867 static + 1816635 instanced tris, 103 draws
+sch10: 9.6s, 642343 static + 2749864 instanced tris, 102 draws

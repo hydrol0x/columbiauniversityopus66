@@ -1,0 +1,16 @@
+p='src/b_fayerweather.cpp'; t=open(p).read()
+def R(a,b,n=1):
+    global t
+    assert a in t,a[:100]; t=t.replace(a,b,n)
+R('auto hood = [](float z0, float z1, float zs, float ztop) { return [=](vec3 p) { if (p.z > ztop) return CLEAN; if (p.z > zs) return Tint{214, 204, 190}; if (p.z > z1) return SOOT; return p.z > z0 ? blend(OC,','auto hood = [](float z0, float z1, float zs, float ztop, bool rust) { return [=](vec3 p) { if (p.z > ztop) return CLEAN; if (p.z > zs) return Tint{214, 204, 190}; if (p.z > z1) return rust ? SOOT : Tint{140, 130, 118}; return !rust ? Tint{232, 218, 194} : p.z > z0 ? blend(OC,')
+R('proto(w, "fw_crown", [=]','for (bool rust : {false, true}) proto(w, rust ? "fw_crownr" : "fw_crown", [=]')
+R('hood(4.03f, 4.455f, 4.585f, 4.72f)','hood(4.01f, 4.455f, 4.585f, 4.72f, rust)')
+R('if (!l) { crust(b, -1.55f','if (!l && rust) { crust(b, -1.55f')
+R('proto(w, "fw_hood", [=]','for (bool rust : {false, true}) proto(w, rust ? "fw_hoodr" : "fw_hood", [=]')
+R('if (!l) { crust(b, -1.3f','if (!l && rust) { crust(b, -1.3f')
+R('z > 1.03f ? SOOT : blend(','z > 1.03f ? rust ? SOOT : Tint{140, 130, 118} : !rust ? Tint{238, 228, 208} : blend(')
+R('t == 0 ? "fw_order" : t == 1 ? "fw_hood" : "fw_flat"','t == 0 ? "fw_order" : t == 1 ? court ? "fw_hood" : "fw_hoodr" : "fw_flat"')
+R('put(w, s, "fw_crown", x, y, SILL[0], CROWN)','put(w, s, court ? "fw_crown" : "fw_crownr", x, y, SILL[0], court ? Tint{226, 215, 197} : CROWN)')
+R('.4f, .74f) :','.4f, .86f) :'); R('b.tint = {120, 111, 102}; run(b, around()','b.tint = {158, 148, 136}; run(b, around()')
+R('b.tint = {226, 220, 206}; mas::stones(b, O, true,','b.tint = {214, 215, 199}; mas::stones(b, O, true,'); R('L, 1.4f, .6f, 7);','L, 1.4f, .32f, 7);')
+open(p,'w').write(t)

@@ -1,0 +1,42 @@
+  556s  colour  19.0  structure 0.82
+  584s  colour  16.3  structure 0.83
+  532s  colour  13.7  structure 0.81
+  600s  colour  15.1  structure 0.67
+  512s  colour  11.1  structure 0.73
+  562s  colour  12.0  structure 0.69
+  640s  colour  10.4  structure 0.71
+  552s  colour  10.7  structure 0.67
+  542s  colour  10.1  structure 0.67
+  572s  colour  10.0  structure 0.65
+  576s  colour  10.2  structure 0.64
+  564s  colour  10.9  structure 0.59
+  516s  colour  11.0  structure 0.58
+  528s  colour   9.8  structure 0.62
+  558s  colour  10.5  structure 0.59
+  560s  colour  10.0  structure 0.60
+  498s  colour   8.8  structure 0.65
+  500s  colour   9.4  structure 0.62
+  568s  colour  10.5  structure 0.57
+  660s  colour   9.8  structure 0.60
+  508s  colour   8.7  structure 0.63
+  480s  colour  10.0  structure 0.57
+  524s  colour  11.4  structure 0.52
+  496s  colour  10.0  structure 0.57
+  538s  colour  10.1  structure 0.55
+  476s  colour   9.0  structure 0.56
+  536s  colour   9.8  structure 0.52
+  492s  colour   9.4  structure 0.52
+  522s  colour   8.4  structure 0.55
+  518s  colour   8.2  structure 0.55
+  656s  colour   8.6  structure 0.51
+  580s  colour   7.7  structure 0.54
+  514s  colour   8.1  structure 0.51
+  488s  colour   7.9  structure 0.51
+  484s  colour   7.8  structure 0.48
+  520s  colour   7.4  structure 0.41
+  510s  colour   7.6  structure 0.40
+mean of 37: colour 10.3, structure 0.600
+
+real	1m23.837s
+user	0m0.493s
+sys	0m0.107s

@@ -1,0 +1,19 @@
+300 hedge L top  film  75  78  56   ours  58  55  43   std 23 24
+300 hedge R top  film  48  51  35   ours  97  91  72   std 26 21
+350 hedge front  film  52  61  39   ours  65  68  51   std 21 20
+350 hedge back   film  46  51  36   ours  65  69  56   std 21 16
+338 hedge        film  67  76  54   ours  95  97  79   std 23 20
+372 ball         film  31  32  25   ours  53  57  47   std 18 27
+1610 hedge L     film  34  46  36   ours  46  48  39   std 15 21
+1610 hedge R     film 142 128 146   ours 122  93 115   std  7  5
+1862 hedge       film  25  25  21   ours  43  46  38   std  8 20
+1880 hedge       film  54  56  53   ours  70  76  65   std 37 37
+852 block        film  48  62  29   ours  67  67  25   std 25 23
+852 mound        film  53  58  38   ours  48  38  24   std 22 24
+852 straw        film 119 107  74   ours  52  50  27   std 19 19
+848 block        film  48  54  30   ours  37  44  17   std 20 15
+848 box          film  56  60  33   ours  37  37  20   std 24 25
+528 yew R        film  55  57  42   ours  75  76  69   std 15 23
+510 bed          film  56  54  47   ours  53  53  49   std 17 29
+1360 hedge       film  17  16  23   ours  54  54  54   std 15 35
+1456 hedge       film  52  70  49   ours  38  47  39   std 27 15

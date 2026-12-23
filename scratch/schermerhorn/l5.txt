@@ -1,0 +1,7 @@
+a_gable overcast 86.8 62 66 90 14 40
+b_rot overcast 60 118 60 -45 -5 60
+c_door overcast 86.8 67.5 48 90 8 55.5
+d_swc overcast 49 66 48 45 18 60
+e_east overcast 136 84 40 180 22 75
+f_ext overcast 140 150 40 215 25 70
+g_yard overcast 74 110 50 -10 10 80

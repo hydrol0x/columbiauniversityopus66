@@ -1,0 +1,1 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a178c82f1f8dffae2; g++ -std=c++17 -fsyntax-only -Wall -DASSET_ROOT=\"x\" -Isrc -Ithird_party $(grep -o 'isystem [^ ]*\|-I[^ "]*' build/build.ninja | sort -u | sed 's/^isystem/-isystem/' | tr '\n' ' ') src/b_lerner.cpp 2>&1 | grep -E "error|b_lerner.*warning" | head

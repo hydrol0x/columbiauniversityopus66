@@ -1,0 +1,33 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.2s
+street fronts: 181 buildings, 525k triangles
+prop not available: tempietto
+streets: 2159 parked cars, 378 lamps, 43 junctions
+planting: 165 mulch rings
+broadway: 25108 static triangles
+south-west quad: 12k static triangles
+median: 77 shrubs
+broadway: 371 shrubs in the median
+trees: 4477 placed, 53k triangles per detailed tree, 0.9s
+winter: 139 lengths of film round the hedges
+hedges: 2344 lengths
+shrubs: 495 asked for by species
+world built in 3.8s
+static 3304806 tris, 5206878 verts, 1402 chunks; 1299 prototypes, 474156 instances, 1405 lights
+occluder: 28 ha of solid building
+occluder 0.61s
+mirror map 0.29s
+gpu setup 25.0s (materials 13.7s)
+hc1: 0.2s, 1212799 static + 4543583 instanced tris, 453 draws
+hc2: 0.2s, 1212799 static + 4474157 instanced tris, 532 draws
+hc3: 0.2s, 1107101 static + 4463089 instanced tris, 466 draws
+pupin: 0.1s, 304406 static + 636521 instanced tris, 128 draws
+pupin_s: 0.1s, 304406 static + 667973 instanced tris, 131 draws
+lowbed: 0.2s, 441723 static + 1676181 instanced tris, 231 draws
+gate: 0.1s, 435656 static + 1670178 instanced tris, 241 draws
+buell: 0.1s, 484216 static + 1420109 instanced tris, 249 draws
+buell_s: 0.2s, 484216 static + 2499701 instanced tris, 218 draws
+eastq: 0.1s, 317322 static + 1643869 instanced tris, 184 draws
+lerner: 0.1s, 306070 static + 3234214 instanced tris, 142 draws
+revson: 0.1s, 647961 static + 1423186 instanced tris, 249 draws
+urisb: 0.2s, 487272 static + 1943058 instanced tris, 187 draws
+median: 0.1s, 726556 static + 2523023 instanced tris, 305 draws

@@ -1,0 +1,394 @@
+edging: 4463 m of kerb (3859 stones), 2438 m of strip (2232 slabs), 148 m of border (4255 bricks), 283439 triangles, 0.15s
+steps: 342k triangles, laid block by block
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 200 buildings, 761k triangles
+streets: 377 lamps, 43 junctions
+planting: 183 mulch rings
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+vehicles: 2913 parked, 346 under way
+plane0     segs   5463 tips   5182  twig area 14.6 m2  wood 94202 17886 3948 384  cards 6334 1770 964 586
+plane0     leaves: 2237 cells of 0.80 m, 715 m2, cards 2725 3273 1279
+plane1     segs   6415 tips   6129  twig area 19.0 m2  wood 107610 19728 4008 384  cards 5732 1770 964 606
+plane1     leaves: 2450 cells of 0.80 m, 767 m2, cards 2921 3509 1370
+plane2     segs   4902 tips   4653  twig area 14.1 m2  wood 87220 16086 3564 384  cards 6396 1770 964 582
+plane2     leaves: 2323 cells of 0.80 m, 732 m2, cards 2790 3352 1309
+elm0       segs   5807 tips   5632  twig area 13.2 m2  wood 83322 12882 2496 264  cards 9000 2298 1252 706
+elm0       leaves: 2030 cells of 0.71 m, 552 m2, cards 6118 2956 1155
+elm1       segs   3519 tips   3371  twig area 7.8 m2  wood 57762 9648 2172 264  cards 9000 2298 1252 684
+elm1       leaves: 1293 cells of 0.71 m, 358 m2, cards 3975 1920 750
+elm2       segs   4517 tips   4352  twig area 10.0 m2  wood 68376 10848 2376 264  cards 9000 2298 1252 694
+elm2       leaves: 1761 cells of 0.71 m, 483 m2, cards 5358 2588 1011
+oak0       segs   2832 tips   2656  twig area 4.8 m2  wood 47010 9386 2724 408  cards 4232 1040 566 318
+oak0       leaves: 1897 cells of 0.53 m, 287 m2, cards 2179 2691 1051
+oak1       segs   3265 tips   3074  twig area 5.6 m2  wood 52096 10118 2904 408  cards 4134 1040 566 320
+oak1       leaves: 2276 cells of 0.53 m, 344 m2, cards 2611 3226 1260
+oak2       segs   3359 tips   3166  twig area 5.8 m2  wood 53524 10334 2928 408  cards 4102 1040 566 322
+oak2       leaves: 2446 cells of 0.53 m, 362 m2, cards 2742 3388 1323
+locust0    segs   2442 tips   2291  twig area 4.4 m2  wood 38628 7646 2244 288  cards 2722 704 384 222
+locust0    leaves: 2122 cells of 0.49 m, 278 m2, cards 4173 3128 1222
+locust1    segs   2349 tips   2210  twig area 4.6 m2  wood 37184 7208 2100 288  cards 2694 704 384 220
+locust1    leaves: 1813 cells of 0.49 m, 240 m2, cards 3602 2700 1055
+locust2    segs   2713 tips   2560  twig area 5.1 m2  wood 41870 8144 2268 288  cards 2618 704 384 226
+locust2    leaves: 2134 cells of 0.49 m, 283 m2, cards 4245 3183 1243
+ginkgo0    segs   1637 tips   1503  twig area 3.1 m2  wood 24482 5804 2172 414  cards 1996 514 280 154
+ginkgo0    leaves: 1770 cells of 0.34 m, 121 m2, cards 1546 1568 612
+ginkgo1    segs   2049 tips   1897  twig area 4.0 m2  wood 30154 6812 2416 444  cards 1882 514 280 160
+ginkgo1    leaves: 2121 cells of 0.34 m, 140 m2, cards 1798 1824 713
+pear0      segs   3227 tips   3047  twig area 4.0 m2  wood 38890 7242 2772 408  cards 1896 518 282 162
+pear0      leaves: 1847 cells of 0.34 m, 129 m2, cards 1583 1675 654
+pear1      segs   4009 tips   3807  twig area 5.1 m2  wood 47386 8700 3036 408  cards 1742 518 282 166
+pear1      leaves: 2555 cells of 0.34 m, 175 m2, cards 2155 2279 891
+pear2      segs   4106 tips   3911  twig area 5.3 m2  wood 48634 8718 2952 408  cards 1722 518 282 166
+pear2      leaves: 2397 cells of 0.34 m, 162 m2, cards 1990 2106 823
+cherry0    segs   1755 tips   1668  twig area 2.3 m2  wood 20928 3792 1332 192  cards 1004 278 152 88
+cherry0    leaves: 1779 cells of 0.34 m, 113 m2, cards 1258 1475 576
+cherry1    segs   2127 tips   2029  twig area 2.8 m2  wood 25124 4632 1464 192  cards 938 278 152 90
+cherry1    leaves: 1665 cells of 0.34 m, 107 m2, cards 1183 1386 541
+cherry2    segs   1774 tips   1687  twig area 2.3 m2  wood 21160 3894 1332 192  cards 994 278 152 88
+cherry2    leaves: 1498 cells of 0.34 m, 95 m2, cards 1053 1234 482
+magnolia0  segs    502 tips    477  twig area 0.8 m2  wood 5164 744 372 106  cards 1446 330 180 92
+magnolia0  leaves: 227 cells of 0.34 m, 17 m2, cards 156 227 88
+magnolia1  segs    341 tips    321  twig area 0.5 m2  wood 3638 552 312 106  cards 1480 330 180 92
+magnolia1  leaves: 211 cells of 0.34 m, 16 m2, cards 145 210 83
+old0       segs   2490 tips   2392  twig area 6.1 m2  wood 35990 6312 1428 168  cards 3864 1000 544 312
+old0       leaves: 1586 cells of 0.54 m, 261 m2, cards 3919 2413 943
+old0       wires 27190 8568
+old1       segs   1760 tips   1674  twig area 4.1 m2  wood 27336 4944 1284 168  cards 4146 1000 544 300
+old1       leaves: 1247 cells of 0.54 m, 207 m2, cards 3107 1913 747
+old1       wires 27262 8590
+old2       segs   2381 tips   2280  twig area 5.3 m2  wood 34606 5868 1464 168  cards 3974 1000 544 306
+old2       leaves: 1527 cells of 0.54 m, 254 m2, cards 3815 2349 918
+old2       wires 28006 8812
+young0     segs   3903 tips   3695  twig area 4.5 m2  wood 48768 9350 3180 456  cards 1824 516 282 162
+young0     leaves: 3000 cells of 0.34 m, 192 m2, cards 2359 2495 975
+young1     segs   4956 tips   4728  twig area 6.0 m2  wood 60060 11066 3420 456  cards 1620 516 282 168
+young1     leaves: 3206 cells of 0.34 m, 204 m2, cards 2514 2659 1039
+young2     segs   4038 tips   3832  twig area 4.8 m2  wood 49832 9752 3156 456  cards 1784 516 282 162
+young2     leaves: 2749 cells of 0.34 m, 176 m2, cards 2170 2296 897
+column0    segs   9044 tips   8551  twig area 8.2 m2  wood 98486 17006 7552 1278  cards 1796 620 338 198
+column0    leaves: 879 cells of 0.34 m, 68 m2, cards 834 882 345
+column1    segs   8262 tips   7794  twig area 7.4 m2  wood 89010 15368 7252 1278  cards 1904 620 338 194
+column1    leaves: 907 cells of 0.34 m, 70 m2, cards 859 909 354
+spread0    segs   2937 tips   2800  twig area 8.0 m2  wood 48858 8700 2004 240  cards 5862 1480 806 470
+spread0    leaves: 1175 cells of 0.80 m, 412 m2, cards 4572 1981 774
+spread1    segs   3694 tips   3539  twig area 9.6 m2  wood 57534 10038 2220 240  cards 5644 1480 806 476
+spread1    leaves: 1289 cells of 0.80 m, 457 m2, cards 5072 2198 858
+fan0       segs   7504 tips   7095  twig area 11.9 m2  wood 111920 22284 5760 552  cards 3976 1190 648 400
+fan0       leaves: 4546 cells of 0.41 m, 369 m2, cards 4089 4794 1873
+fan1       segs   6750 tips   6363  twig area 10.6 m2  wood 101906 20418 5496 552  cards 4150 1190 648 392
+fan1       leaves: 3546 cells of 0.41 m, 297 m2, cards 3295 3864 1510
+jmaple0    segs   3333 tips   3184  twig area 4.0 m2  wood 39868 7206 2208 264  cards 1004 328 178 112
+jmaple0    leaves: 1575 cells of 0.42 m, 151 m2, cards 3212 1872 731
+jmaple1    segs   3198 tips   3052  twig area 3.8 m2  wood 38204 6864 2208 288  cards 1024 328 178 110
+jmaple1    leaves: 1523 cells of 0.42 m, 145 m2, cards 3079 1794 701
+front0     segs   3154 tips   3029  twig area 4.6 m2  wood 39146 6702 1824 216  cards 1604 476 258 152
+front0     leaves: 2917 cells of 0.34 m, 174 m2, cards 1925 2257 882
+front0     wires 15938 4876
+front1     segs   2963 tips   2838  twig area 4.3 m2  wood 36504 6342 1824 216  cards 1654 476 258 150
+front1     leaves: 2440 cells of 0.34 m, 149 m2, cards 1654 1940 757
+front1     wires 15110 4676
+front2     segs   3651 tips   3502  twig area 5.1 m2  wood 45160 7878 2148 240  cards 1538 476 258 154
+front2     leaves: 2919 cells of 0.34 m, 173 m2, cards 1923 2254 880
+front2     wires 17206 5188
+oplane0    segs   4585 tips   4389  twig area 14.9 m2  wood 75892 13770 2712 240  cards 5856 1678 914 566
+oplane0    leaves: 1820 cells of 0.80 m, 610 m2, cards 2324 2792 1090
+oplane1    segs   4852 tips   4648  twig area 15.6 m2  wood 78618 14136 2808 240  cards 5762 1678 914 562
+oplane1    leaves: 1740 cells of 0.80 m, 586 m2, cards 2234 2684 1048
+oplane2    segs   5557 tips   5349  twig area 18.4 m2  wood 88294 15264 2856 240  cards 5374 1678 914 578
+oplane2    leaves: 1921 cells of 0.80 m, 648 m2, cards 2469 2966 1158
+crab0      segs   2210 tips   2131  twig area 3.0 m2  wood 25370 4200 1152 184  cards 1172 336 182 104
+crab0      leaves: 1058 cells of 0.37 m, 77 m2, cards 951 1006 393
+crab1      segs   2844 tips   2748  twig area 3.8 m2  wood 31904 5118 1380 190  cards 1058 336 182 106
+crab1      leaves: 1625 cells of 0.37 m, 116 m2, cards 1429 1512 591
+crab2      segs   3031 tips   2929  twig area 4.0 m2  wood 34184 5304 1452 190  cards 1032 336 182 108
+crab2      leaves: 1591 cells of 0.37 m, 115 m2, cards 1409 1491 583
+dmaple0    segs   2232 tips   2131  twig area 1.5 m2  wood 19638 2184 1464 276  cards 60 46 24 16
+dmaple0    leaves: 408 cells of 0.34 m, 33 m2, cards 696 405 158
+cwA0       segs   2014 tips   1945  twig area 5.1 m2  wood 28432 4854 1032 120  cards 4686 1144 622 340
+cwA0       leaves: 841 cells of 0.60 m, 178 m2, cards 2663 1371 535
+cwA0       wires 18250 5970
+cwB0       segs   1823 tips   1766  twig area 4.4 m2  wood 24408 4068 852 96  cards 2846 732 398 216
+cwB0       leaves: 1395 cells of 0.47 m, 173 m2, cards 2588 2158 843
+cwB0       wires 10918 3464
+cwC0       segs   3202 tips   3091  twig area 7.1 m2  wood 44626 7614 1608 168  cards 3466 944 514 296
+cwC0       leaves: 1753 cells of 0.55 m, 291 m2, cards 4357 2601 1016
+cwC0       wires 20568 6536
+cwD0       segs    616 tips    574  twig area 1.0 m2  wood 8976 2046 708 120  cards 1510 350 190 100
+cwD0       leaves: 789 cells of 0.36 m, 59 m2, cards 890 771 301
+cwD0       wires 6672 2108
+cwN10      segs   3270 tips   3183  twig area 8.8 m2  wood 44768 7206 1248 120  cards 5034 1326 722 414
+cwN10      leaves: 1361 cells of 0.68 m, 352 m2, cards 5277 2079 813
+cwN10      wires 20576 6432
+cwJ0       segs   1175 tips   1118  twig area 2.2 m2  wood 16452 3054 888 120  cards 2408 574 312 166
+cwJ0       leaves: 729 cells of 0.43 m, 79 m2, cards 1185 1028 401
+cwJ0       wires 12744 4110
+cwL0       segs    866 tips    821  twig area 1.5 m2  wood 13118 2580 744 120  cards 2068 482 262 136
+cwL0       leaves: 675 cells of 0.41 m, 67 m2, cards 1005 872 341
+cwL0       wires 5664 1784
+plP10      segs   5254 tips   5046  twig area 15.9 m2  wood 86510 15834 2988 312  cards 5104 1546 842 524
+plP10      leaves: 2101 cells of 0.80 m, 707 m2, cards 2694 3236 1264
+plP20      segs   4015 tips   3862  twig area 12.0 m2  wood 63228 11526 2220 240  cards 6026 1630 888 510
+plP20      leaves: 1606 cells of 0.80 m, 570 m2, cards 2172 2608 1019
+plP40      segs   4000 tips   3838  twig area 12.9 m2  wood 66782 12276 2400 288  cards 5322 1506 820 496
+plP40      leaves: 1773 cells of 0.80 m, 612 m2, cards 2332 2802 1095
+plP50      segs   5489 tips   5293  twig area 15.7 m2  wood 88482 15936 2772 264  cards 5802 1688 920 540
+plP50      leaves: 2502 cells of 0.72 m, 690 m2, cards 2629 3439 1343
+plP60      segs   4858 tips   4682  twig area 13.2 m2  wood 76006 13662 2496 240  cards 6602 1788 974 554
+plP60      leaves: 2212 cells of 0.76 m, 701 m2, cards 2673 3211 1254
+buA0       segs   2245 tips   2126  twig area 4.3 m2  wood 34848 7110 1872 288  cards 2772 712 388 222
+buA0       leaves: 1786 cells of 0.53 m, 281 m2, cards 3119 2765 1080
+buB0       segs   3899 tips   3801  twig area 9.8 m2  wood 51676 7926 1452 168  cards 6702 1710 930 516
+buB0       leaves: 1767 cells of 0.64 m, 395 m2, cards 4376 2651 1036
+buC0       segs   5363 tips   5215  twig area 11.2 m2  wood 73948 11600 2160 240  cards 6878 1788 974 544
+buC0       leaves: 1557 cells of 0.72 m, 461 m2, cards 5108 2410 941
+haP0       segs   2644 tips   2525  twig area 7.6 m2  wood 44878 8310 1776 216  cards 5610 1414 770 432
+haP0       leaves: 1208 cells of 0.80 m, 425 m2, cards 1621 1947 761
+haG0       segs   2267 tips   2162  twig area 4.5 m2  wood 31980 6138 1680 264  cards 1542 456 248 148
+haG0       leaves: 1809 cells of 0.46 m, 210 m2, cards 3146 2721 1063
+haG0       wires 20390 6544
+haE0       segs   5098 tips   4934  twig area 9.8 m2  wood 71540 11706 2424 288  cards 7636 1908 1038 572
+haE0       leaves: 2088 cells of 0.68 m, 527 m2, cards 5848 3114 1216
+haL0       segs   2926 tips   2843  twig area 6.6 m2  wood 39832 6312 1272 168  cards 7304 1746 950 502
+haL0       leaves: 1511 cells of 0.65 m, 350 m2, cards 3881 2290 895
+haM0       segs   3341 tips   3234  twig area 6.2 m2  wood 45226 7710 1596 192  cards 6310 1522 828 440
+haM0       leaves: 1846 cells of 0.60 m, 352 m2, cards 3907 2717 1061
+haR0       segs   3260 tips   3135  twig area 6.6 m2  wood 48592 7690 1884 240  cards 7014 1682 916 496
+haR0       leaves: 1331 cells of 0.66 m, 341 m2, cards 3783 2119 828
+eaQ0       segs  11736 tips  11463  twig area 27.3 m2  wood 158216 23208 3876 384  cards 9000 3388 1846 1064
+eaQ0       leaves: 3641 cells of 0.80 m, 1132 m2, cards 12554 5440 2125
+eaV0       segs   3820 tips   3714  twig area 8.4 m2  wood 52366 8190 1548 168  cards 7692 1880 1024 554
+eaV0       leaves: 1417 cells of 0.68 m, 371 m2, cards 4110 2189 855
+eaE0       segs    850 tips    793  twig area 1.3 m2  wood 12444 2736 996 192  cards 1432 342 186 100
+eaE0       leaves: 958 cells of 0.34 m, 76 m2, cards 840 985 385
+eaC0       segs   8019 tips   7870  twig area 15.2 m2  wood 90382 12660 2088 192  cards 1178 690 376 258
+eaC0       leaves: 2804 cells of 0.53 m, 411 m2, cards 4563 4046 1581
+bwP0       segs   3712 tips   3568  twig area 5.6 m2  wood 51654 9384 2220 312  cards 3990 1010 550 298
+bwP0       leaves: 2072 cells of 0.54 m, 338 m2, cards 3744 3116 1217
+loC0       segs    933 tips    878  twig area 1.1 m2  wood 10812 2148 972 192  cards 426 122 66 38
+loC0       leaves: 694 cells of 0.34 m, 55 m2, cards 614 720 281
+phT0       segs   5118 tips   4949  twig area 11.1 m2  wood 71280 11130 2484 288  cards 8278 2084 1134 626
+phT0       leaves: 1815 cells of 0.76 m, 582 m2, cards 6452 2796 1092
+noP0       segs   1070 tips   1008  twig area 1.5 m2  wood 12512 2406 1032 192  cards 418 130 70 42
+noP0       leaves: 1014 cells of 0.34 m, 79 m2, cards 882 1034 404
+keK0       segs   4940 tips   4792  twig area 9.5 m2  wood 65314 10932 2160 240  cards 4310 1192 648 358
+keK0       leaves: 2365 cells of 0.60 m, 455 m2, cards 3447 3340 1304
+fuR0       segs   8314 tips   8150  twig area 12.6 m2  wood 95490 13974 2232 184  cards 1320 644 350 222
+fuR0       leaves: 2442 cells of 0.48 m, 293 m2, cards 6221 3359 1312
+fuE0       segs   3834 tips   3703  twig area 7.2 m2  wood 53944 8844 1920 216  cards 7092 1718 936 506
+fuE0       leaves: 1941 cells of 0.60 m, 380 m2, cards 4214 2932 1145
+fuV0       segs   3517 tips   3404  twig area 7.9 m2  wood 50304 8046 1704 216  cards 9000 2162 1176 634
+fuV0       leaves: 1361 cells of 0.72 m, 396 m2, cards 4396 2074 811
+plSE0      segs   9521 tips   9115  twig area 24.1 m2  wood 159222 29056 5904 672  cards 5592 1888 1028 644
+plSE0      leaves: 4134 cells of 0.78 m, 1286 m2, cards 4901 5887 2300
+plSW0      segs   4935 tips   4749  twig area 14.3 m2  wood 83170 14280 2652 264  cards 7506 2010 1094 630
+plSW0      leaves: 1697 cells of 0.80 m, 615 m2, cards 2343 2814 1099
+buT0       segs    872 tips    824  twig area 2.2 m2  wood 16238 3028 816 144  cards 3768 866 470 252
+buT0       leaves: 452 cells of 0.55 m, 85 m2, cards 1273 760 297
+bole bole_plane0 dbh 0.84, mesh 0.89; tris 30907 4706 942
+bole bole_plane1 dbh 0.84, mesh 0.87; tris 30735 4597 905
+bole bole_plane2 dbh 0.84, mesh 0.89; tris 31275 4367 885
+bole bole_elm0 dbh 0.62, mesh 0.62; tris 21451 2952 797
+bole bole_elm1 dbh 0.62, mesh 0.63; tris 21481 2927 803
+bole bole_elm2 dbh 0.62, mesh 0.63; tris 21625 3168 831
+bole bole_oak0 dbh 0.50, mesh 0.50; tris 17824 2577 611
+bole bole_oak1 dbh 0.50, mesh 0.50; tris 17846 2578 612
+bole bole_oak2 dbh 0.50, mesh 0.49; tris 17924 2610 627
+bole bole_locust0 dbh 0.42, mesh 0.42; tris 19650 3665 1016
+bole bole_locust1 dbh 0.42, mesh 0.42; tris 20378 3939 1093
+bole bole_locust2 dbh 0.42, mesh 0.42; tris 19218 3061 888
+bole bole_ginkgo0 dbh 0.36, mesh 0.36; tris 12636 1750 592
+bole bole_ginkgo1 dbh 0.36, mesh 0.36; tris 12981 2130 656
+bole bole_pear0 dbh 0.30, mesh 0.30; tris 16279 3549 1719
+bole bole_pear1 dbh 0.30, mesh 0.30; tris 16155 3610 1720
+bole bole_pear2 dbh 0.30, mesh 0.30; tris 15729 3556 1718
+bole bole_cherry0 dbh 0.28, mesh 0.28; tris 11958 2284 776
+bole bole_cherry1 dbh 0.28, mesh 0.28; tris 12408 2745 840
+bole bole_cherry2 dbh 0.28, mesh 0.28; tris 11889 2259 776
+bole bole_magnolia0 dbh 0.20, mesh 0.00; tris 4796 905 621
+bole bole_magnolia1 dbh 0.20, mesh 0.00; tris 4426 903 623
+bole bole_old0 dbh 0.52, mesh 0.53; tris 20502 4113 1200
+bole bole_old1 dbh 0.52, mesh 0.51; tris 20026 3990 1184
+bole bole_old2 dbh 0.52, mesh 0.54; tris 20121 3773 1177
+bole bole_young0 dbh 0.27, mesh 0.26; tris 12135 2605 992
+bole bole_young1 dbh 0.27, mesh 0.26; tris 12503 2767 1072
+bole bole_young2 dbh 0.27, mesh 0.26; tris 12502 2763 1072
+bole bole_column0 dbh 0.22, mesh 0.20; tris 8750 1889 544
+bole bole_column1 dbh 0.22, mesh 0.21; tris 9033 2073 624
+bole bole_spread0 dbh 0.80, mesh 0.84; tris 31961 5321 1463
+bole bole_spread1 dbh 0.80, mesh 0.82; tris 32167 5298 1498
+bole bole_fan0 dbh 0.50, mesh 0.47; tris 23869 5235 2219
+bole bole_fan1 dbh 0.50, mesh 0.47; tris 22646 4849 2137
+bole bole_jmaple0 dbh 0.32, mesh 1.16; tris 9774 2375 1048
+bole bole_jmaple1 dbh 0.32, mesh 1.10; tris 10079 2588 1138
+bole bole_front0 dbh 0.29, mesh 0.28; tris 11820 2421 888
+bole bole_front1 dbh 0.29, mesh 0.28; tris 11970 2462 888
+bole bole_front2 dbh 0.29, mesh 0.28; tris 12263 2613 968
+bole bole_oplane0 dbh 0.84, mesh 0.88; tris 32666 5630 1457
+bole bole_oplane1 dbh 0.84, mesh 0.87; tris 32618 5501 1446
+bole bole_oplane2 dbh 0.84, mesh 0.89; tris 32568 5497 1435
+bole bole_crab0 dbh 0.22, mesh 0.63; tris 7127 1416 586
+bole bole_crab1 dbh 0.22, mesh 1.23; tris 8332 2102 774
+bole bole_crab2 dbh 0.22, mesh 1.03; tris 7670 1625 698
+bole bole_dmaple0 dbh 0.13, mesh 0.11; tris 2528 496 136
+bole bole_cwA0 dbh 0.72, mesh 0.67; tris 23782 4050 928
+bole bole_cwB0 dbh 0.44, mesh 0.36; tris 12760 1984 584
+bole bole_cwC0 dbh 0.58, mesh 0.64; tris 22156 3693 1007
+bole bole_cwD0 dbh 0.32, mesh 0.26; tris 9594 1584 536
+bole bole_cwN10 dbh 0.84, mesh 0.86; tris 29757 4955 985
+bole bole_cwJ0 dbh 0.42, mesh 0.39; tris 16690 3233 830
+bole bole_cwL0 dbh 0.34, mesh 0.20; tris 7376 1392 440
+bole bole_plP10 dbh 0.88, mesh 0.86; tris 32030 5608 1521
+bole bole_plP20 dbh 0.80, mesh 0.80; tris 31709 5559 1391
+bole bole_plP40 dbh 0.92, mesh 1.05; tris 37624 6031 1174
+bole bole_plP50 dbh 0.64, mesh 0.51; tris 23019 4460 1280
+bole bole_plP60 dbh 0.74, mesh 0.85; tris 31406 6269 1313
+bole bole_buA0 dbh 0.60, mesh 0.65; tris 24301 5100 1219
+bole bole_buB0 dbh 0.70, mesh 0.78; tris 27434 4521 915
+bole bole_buC0 dbh 0.62, mesh 0.78; tris 26280 3528 552
+bole bole_haP0 dbh 0.86, mesh 0.89; tris 32405 4987 1176
+bole bole_haG0 dbh 0.58, mesh 0.62; tris 24519 4007 1134
+bole bole_haE0 dbh 0.64, mesh 0.70; tris 25429 4240 931
+bole bole_haL0 dbh 0.60, mesh 0.50; tris 18755 3143 992
+bole bole_haM0 dbh 0.50, mesh 0.49; tris 19913 3249 1108
+bole bole_haR0 dbh 0.66, mesh 0.85; tris 29360 3672 584
+bole bole_eaQ0 dbh 0.92, mesh 0.85; tris 35597 6296 1673
+bole bole_eaV0 dbh 0.62, mesh 0.64; tris 23920 4161 1164
+bole bole_eaE0 dbh 0.33, mesh 0.30; tris 11359 2273 664
+bole bole_eaC0 dbh 0.70, mesh 0.94; tris 27803 5681 1088
+bole bole_bwP0 dbh 0.38, mesh 0.32; tris 12438 1898 664
+bole bole_loC0 dbh 0.20, mesh 0.19; tris 7043 1568 488
+bole bole_phT0 dbh 0.70, mesh 0.69; tris 28964 5727 1397
+bole bole_noP0 dbh 0.30, mesh 0.82; tris 7731 2015 664
+bole bole_keK0 dbh 0.60, mesh 0.45; tris 20196 3404 1181
+bole bole_fuR0 dbh 0.34, mesh 1.04; tris 11502 2928 896
+bole bole_fuE0 dbh 0.60, mesh 0.68; tris 27005 5169 1366
+bole bole_fuV0 dbh 0.84, mesh 0.89; tris 34261 4660 1040
+bole bole_plSE0 dbh 0.84, mesh 0.81; tris 28599 4791 1063
+bole bole_plSW0 dbh 0.80, mesh 0.61; tris 20888 2544 520
+bole bole_buT0 dbh 0.60, mesh 0.61; tris 24696 2512 520
+trunks: 82, 1623k 285k 81k triangles, 0.59s
+no proto dry_crab2
+median: 77 shrubs
+broadway: 368 shrubs in the median
+lawns: 3741 fallen leaves
+trees: 4382 placed, 53k triangles per detailed tree, 2.7s
+planting: 15032 drifts of leaves
+winter: 123 lengths of film round the hedges
+hedges: 2097 lengths
+shrubs: 2966 asked for by species
+homes: 19668 windows
+borders: 829337 ground triangles, 164598 rims (485585 raw, 228.9 km), 169966 feet (209.3 km), 0.78 + 2.40 + 0.82s
+borders: 51164 small steps closed, 21921 had a face
+borders: 995930 leaves, twigs and crumbs, 0.85s
+world built in 11.7s
+gate_to_plaza          ok   walked 113.8 m to (-12.2, -104.7), feet 39.51 -> 41.54 (min 39.51 max 41.54), biggest step down 0.00, 0.00 ms/step
+walk_to_plaza          ok   walked 41.6 m to (6.0, -50.9), feet 41.77 -> 46.35 (min 41.77 max 46.35), biggest step down 0.00, 0.00 ms/step
+plaza_to_low_steps     ok   walked 38.1 m to (12.0, -27.9), feet 43.43 -> 50.35 (min 43.44 max 50.35), biggest step down 0.16, 0.01 ms/step
+low_steps_to_doors     ok   walked 16.4 m to (0.5, -27.6), feet 46.37 -> 50.35 (min 46.37 max 50.35), biggest step down 0.00, 0.01 ms/step
+up_between_the_rails   ok   walked 18.4 m to (-1.1, -27.6), feet 46.37 -> 50.35 (min 46.37 max 50.35), biggest step down 0.00, 0.01 ms/step
+stopped_by_alma        ok   walked 7.9 m to (-0.2, -54.1), feet 43.50 -> 45.25 (min 43.50 max 45.25), biggest step down 0.00, 0.00 ms/step
+walk_to_south_lawn     ok   walked 56.8 m to (-0.5, -168.8), feet 41.68 -> 40.66 (min 40.66 max 42.35), biggest step down 0.38, 0.00 ms/step
+into_dodge_wall        ok   walked 2.2 m to (-80.0, -89.8), feet 40.66 -> 40.68 (min 40.66 max 40.68), biggest step down 0.00, 0.01 ms/step
+butler_entry           ok   walked 25.3 m to (-0.7, -210.3), feet 40.63 -> 41.45 (min 40.63 max 41.45), biggest step down 0.00, 0.01 ms/step
+uris_curl              ok   walked 0.9 m to (5.9, 34.9), feet 46.41 -> 46.41 (min 46.41 max 46.41), biggest step down 0.00, 0.01 ms/step
+van_am                 ok   walked 7.3 m to (84.9, -182.3), feet 39.64 -> 39.46 (min 39.46 max 39.64), biggest step down 0.06, 0.01 ms/step
+broadway_run           ok   walked 103.5 m to (-132.0, 23.5), feet 40.13 -> 41.60 (min 40.13 max 41.61), biggest step down 0.00, 0.01 ms/step
+under_revson_deck      ok   walked 103.5 m to (129.4, 23.5), feet 42.89 -> 40.88 (min 40.88 max 42.93), biggest step down 0.04, 0.01 ms/step
+revson_stairs          ok   walked 31.5 m to (127.5, -14.7), feet 45.45 -> 48.40 (min 45.45 max 48.40), biggest step down 0.01, 0.01 ms/step
+law_stairs             ok   walked 31.7 m to (135.7, -68.8), feet 46.32 -> 48.40 (min 46.33 max 49.44), biggest step down 0.07, 0.01 ms/step
+tree_trunk             ok   walked 0.1 m to (-101.1, -99.1), feet 40.18 -> 40.26 (min 40.26 max 40.26), biggest step down 0.00, 0.14 ms/step
+fall_off_nothing       ok   walked 21.4 m to (309.6, -280.9), feet 37.33 -> 37.43 (min 37.14 max 37.43), biggest step down 0.00, 0.01 ms/step
+subway_down            ok   walked 8.4 m to (-124.2, -83.6), feet 39.92 -> 40.17 (min 39.92 max 40.17), biggest step down 0.03, 0.00 ms/step
+furnald_court          ok   walked 53.9 m to (-93.7, -194.9), feet 40.74 -> 38.52 (min 38.52 max 41.01), biggest step down 0.20, 0.00 ms/step
+furnald_door           ok   walked 10.1 m to (-99.1, -166.2), feet 39.61 -> 40.06 (min 39.42 max 40.06), biggest step down 0.12, 0.01 ms/step
+furnald_ramp           ok   walked 26.2 m to (-98.2, -152.4), feet 39.37 -> 39.48 (min 39.37 max 40.05), biggest step down 0.16, 0.01 ms/step
+furnald_area           ok   walked 3.8 m to (-98.3, -183.9), feet 39.36 -> 37.11 (min 37.11 max 39.37), biggest step down 0.15, 0.01 ms/step
+furnald_lane           ok   walked 11.2 m to (-105.7, -192.5), feet 38.44 -> 37.95 (min 37.95 max 38.45), biggest step down 0.00, 0.01 ms/step
+hamilton_steps         ok   walked 15.9 m to (90.4, -139.1), feet 39.56 -> 41.15 (min 39.47 max 41.15), biggest step down 0.11, 0.01 ms/step
+hamilton_statue        ok   walked 8.8 m to (86.0, -146.2), feet 39.56 -> 40.68 (min 39.47 max 40.68), biggest step down 0.00, 0.01 ms/step
+hamilton_ramp          ok   walked 22.6 m to (47.8, -121.4), feet 40.74 -> 42.13 (min 40.74 max 42.13), biggest step down 0.00, 0.01 ms/step
+hamilton_window        ok   walked 3.4 m to (79.3, -120.4), feet 42.40 -> 42.43 (min 42.40 max 42.43), biggest step down 0.00, 0.00 ms/step
+john_jay_doors         ok   walked 7.2 m to (86.0, -233.2), feet 39.43 -> 39.38 (min 39.38 max 39.44), biggest step down 0.04, 0.00 ms/step
+john_jay_street_door   ok   walked 2.7 m to (86.1, -261.5), feet 37.68 -> 38.46 (min 37.68 max 38.46), biggest step down 0.00, 0.01 ms/step
+john_jay_dining        ok   walked 4.5 m to (59.0, -237.1), feet 39.63 -> 39.63 (min 39.63 max 39.63), biggest step down 0.00, 0.01 ms/step
+math_porch             ok   walked 9.6 m to (-99.6, 40.6), feet 45.81 -> 45.88 (min 45.71 max 45.88), biggest step down 0.00, 0.01 ms/step
+math_broadway          ok   walked 85.3 m to (-121.0, 85.3), feet 41.60 -> 40.54 (min 40.54 max 41.68), biggest step down 0.01, 0.00 ms/step
+havemeyer_porch        ok   walked 11.9 m to (-86.3, 75.9), feet 46.16 -> 47.00 (min 46.17 max 47.00), biggest step down 0.00, 0.01 ms/step
+havemeyer_broadway     ok   walked 94.8 m to (-121.0, 154.8), feet 41.37 -> 37.85 (min 37.85 max 41.37), biggest step down 0.00, 0.00 ms/step
+earl_west_steps        ok   walked 15.2 m to (-118.0, 0.7), feet 45.70 -> 41.41 (min 41.41 max 45.72), biggest step down 0.21, 0.01 ms/step
+earl_east_steps        ok   walked 11.7 m to (-68.5, 0.3), feet 46.37 -> 49.48 (min 46.37 max 49.48), biggest step down 0.00, 0.01 ms/step
+lerner_passage         ok   walked 47.3 m to (-105.3, -192.3), feet 40.23 -> 37.95 (min 37.95 max 40.23), biggest step down 0.00, 0.00 ms/step
+lerner_handrail        ok   walked 1.4 m to (-85.0, -194.9), feet 38.95 -> 38.96 (min 38.96 max 38.96), biggest step down 0.00, 0.01 ms/step
+furnald_steps          ok   walked 13.7 m to (-109.9, -187.2), feet 38.28 -> 39.42 (min 38.25 max 39.92), biggest step down 0.17, 0.01 ms/step
+furnald_gate           ok   walked 16.9 m to (-124.9, -191.2), feet 37.92 -> 37.72 (min 37.70 max 37.92), biggest step down 0.05, 0.00 ms/step
+furnald_broadway       ok   walked 64.4 m to (-120.6, -124.6), feet 37.75 -> 39.22 (min 37.75 max 39.22), biggest step down 0.00, 0.00 ms/step
+lerner_door            ok   walked 8.3 m to (-56.3, -198.5), feet 40.08 -> 40.16 (min 40.08 max 40.16), biggest step down 0.01, 0.01 ms/step
+butler_west_bed        ok   walked 7.0 m to (-41.0, -225.0), feet 39.86 -> 39.97 (min 39.86 max 40.13), biggest step down 0.16, 0.00 ms/step
+pulitzer_ramp          ok   walked 11.2 m to (-82.2, -139.7), feet 40.76 -> 41.30 (min 40.76 max 41.30), biggest step down 0.01, 0.01 ms/step
+pulitzer_steps         ok   walked 4.9 m to (-86.4, -138.4), feet 40.71 -> 41.34 (min 40.71 max 41.34), biggest step down 0.00, 0.01 ms/step
+court_and_gate         ok   walked 47.0 m to (86.3, 15.0), feet 46.21 -> 45.45 (min 45.45 max 46.85), biggest step down 0.15, 0.01 ms/step
+philosophy_steps       ok   walked 8.2 m to (100.2, -39.8), feet 45.52 -> 46.45 (min 45.51 max 46.45), biggest step down 0.08, 0.01 ms/step
+kent_ramp              ok   walked 15.9 m to (90.6, -68.1), feet 46.35 -> 46.86 (min 46.30 max 46.86), biggest step down 0.00, 0.01 ms/step
+kent_steps             ok   walked 6.0 m to (84.6, -68.5), feet 46.20 -> 46.60 (min 46.20 max 46.60), biggest step down 0.00, 0.01 ms/step
+low_east_walk          ok   walked 75.8 m to (40.5, 45.8), feet 46.43 -> 46.37 (min 46.37 max 46.55), biggest step down 0.00, 0.00 ms/step
+chapel_side_walk       ok   walked 3.6 m to (70.4, 14.8), feet 45.62 -> 45.81 (min 45.63 max 45.81), biggest step down 0.01, 0.01 ms/step
+river_wall_stairs      ok   walked 84.5 m to (-384.0, 166.6), feet 36.22 -> 25.48 (min 25.48 max 36.22), biggest step down 0.16, 0.01 ms/step
+river_stairs_down      ok   walked 86.0 m to (-478.5, 124.3), feet 23.79 -> 9.94 (min 9.94 max 23.81), biggest step down 0.17, 0.01 ms/step
+river_stairs_up        ok   walked 83.3 m to (-383.9, 176.1), feet 12.30 -> 26.10 (min 12.31 max 26.10), biggest step down 0.02, 0.01 ms/step
+river_to_cherry        ok   walked 109.0 m to (-561.0, 118.1), feet 12.18 -> 0.45 (min 0.22 max 12.31), biggest step down 0.29, 0.00 ms/step
+plaza_to_dodge_terrace ok   walked 26.4 m to (-64.4, -70.4), feet 43.37 -> 46.00 (min 43.37 max 46.16), biggest step down 0.02, 0.01 ms/step
+dodge_terrace_to_plaza ok   walked 26.4 m to (-26.6, -70.4), feet 46.14 -> 43.37 (min 43.37 max 46.16), biggest step down 0.14, 0.01 ms/step
+plaza_to_kent_terrace  ok   walked 23.1 m to (61.1, -71.3), feet 43.35 -> 46.20 (min 43.35 max 46.28), biggest step down 0.01, 0.01 ms/step
+kent_terrace_to_plaza  ok   walked 26.4 m to (26.8, -71.3), feet 46.27 -> 43.35 (min 43.35 max 46.28), biggest step down 0.14, 0.01 ms/step
+hartley_steps          ok   walked 5.1 m to (98.6, -165.4), feet 39.47 -> 40.06 (min 39.47 max 40.06), biggest step down 0.00, 0.01 ms/step
+wallach_steps          ok   walked 5.1 m to (98.6, -215.8), feet 39.39 -> 40.06 (min 39.40 max 40.06), biggest step down 0.00, 0.01 ms/step
+hartley_ramp           ok   walked 16.9 m to (98.1, -158.1), feet 39.46 -> 39.52 (min 39.47 max 40.16), biggest step down 0.28, 0.01 ms/step
+wallach_ramp           ok   walked 16.8 m to (97.9, -223.1), feet 39.43 -> 39.90 (min 39.42 max 40.16), biggest step down 0.13, 0.01 ms/step
+hartley_gateway        ok   walked 14.1 m to (109.1, -191.1), feet 39.46 -> 39.81 (min 39.46 max 39.81), biggest step down 0.00, 0.01 ms/step
+uris_front_steps       ok   walked 8.2 m to (6.0, 69.2), feet 46.41 -> 47.80 (min 46.41 max 47.80), biggest step down 0.00, 0.00 ms/step
+pupin_plaza_ramp       ok   walked 41.6 m to (-46.0, 136.6), feet 46.25 -> 47.00 (min 46.23 max 47.00), biggest step down 0.02, 0.00 ms/step
+pupin_porch_doors      ok   walked 9.8 m to (-63.2, 175.8), feet 47.02 -> 47.02 (min 47.02 max 47.02), biggest step down 0.00, 0.01 ms/step
+schapiro_west_steps    ok   walked 18.8 m to (-12.2, 153.0), feet 46.92 -> 47.20 (min 46.90 max 47.20), biggest step down 0.00, 0.00 ms/step
+schapiro_east_steps    ok   walked 15.3 m to (39.3, 152.8), feet 47.20 -> 46.28 (min 46.28 max 47.20), biggest step down 0.17, 0.01 ms/step
+schapiro_street_stair  ok   walked 15.0 m to (29.2, 197.0), feet 46.28 -> 43.02 (min 43.02 max 46.28), biggest step down 0.16, 0.01 ms/step
+mudd_terrace           ok   walked 2.3 m to (35.1, 180.3), feet 46.28 -> 46.28 (min 46.28 max 46.74), biggest step down 0.05, 0.01 ms/step
+butler_side_ramp       ok   walked 16.1 m to (-5.1, -209.1), feet 40.68 -> 41.20 (min 40.68 max 41.20), biggest step down 0.01, 0.01 ms/step
+butler_brick_ramp      ok   walked 26.4 m to (18.6, -206.3), feet 40.35 -> 41.19 (min 40.35 max 41.19), biggest step down 0.00, 0.00 ms/step
+avery_steps            ok   walked 11.4 m to (55.4, 40.3), feet 46.36 -> 46.97 (min 46.30 max 46.97), biggest step down 0.00, 0.01 ms/step
+avery_ramp             ok   walked 8.0 m to (52.0, 41.6), feet 46.30 -> 46.97 (min 46.30 max 46.97), biggest step down 0.10, 0.01 ms/step
+buell_ramp             ok   walked 9.4 m to (57.7, -23.3), feet 46.22 -> 46.74 (min 46.23 max 46.74), biggest step down 0.09, 0.01 ms/step
+sw_ramp_up             ok   walked 26.4 m to (-48.6, -113.6), feet 40.76 -> 41.27 (min 40.75 max 41.33), biggest step down 0.01, 0.00 ms/step
+sw_ramp_down           ok   walked 26.4 m to (-48.6, -144.4), feet 41.31 -> 40.78 (min 40.75 max 41.33), biggest step down 0.01, 0.00 ms/step
+sw_steps_up            ok   walked 18.8 m to (-45.2, -115.2), feet 40.76 -> 41.32 (min 40.76 max 41.38), biggest step down 0.02, 0.00 ms/step
+sw_low_wall            ok   walked 8.2 m to (-33.0, -120.2), feet 41.40 -> 41.48 (min 41.40 max 41.56), biggest step down 0.12, 0.00 ms/step
+sw_walk_south          ok   walked 75.8 m to (-46.6, -199.8), feet 40.83 -> 40.07 (min 40.07 max 40.83), biggest step down 0.00, 0.00 ms/step
+sw_hedge_gap           ok   walked 18.8 m to (-29.4, -162.0), feet 40.82 -> 40.74 (min 40.74 max 40.97), biggest step down 0.15, 0.00 ms/step
+barnard_gate           ok   walked 9.3 m to (-170.0, -4.3), feet 41.50 -> 41.72 (min 41.50 max 41.74), biggest step down 0.03, 0.00 ms/step
+barnard_steps          ok   walked 16.9 m to (-192.9, 0.6), feet 41.83 -> 38.86 (min 38.86 max 42.70), biggest step down 0.14, 0.00 ms/step
+forecourt_steps        ok   walked 18.8 m to (69.3, -226.4), feet 40.19 -> 39.45 (min 39.45 max 40.21), biggest step down 0.13, 0.00 ms/step
+gate114_steps          ok   walked 18.8 m to (47.6, -244.4), feet 37.89 -> 40.14 (min 37.88 max 40.27), biggest step down 0.00, 0.01 ms/step
+alley_pavilion         ok   walked 7.6 m to (110.1, -141.8), feet 40.72 -> 40.72 (min 40.72 max 40.72), biggest step down 0.00, 0.00 ms/step
+court_terrace          ok   walked 26.4 m to (85.0, -176.6), feet 39.47 -> 39.64 (min 39.47 max 39.65), biggest step down 0.00, 0.00 ms/step
+cross_walk_east        ok   walked 16.1 m to (86.1, -191.6), feet 39.64 -> 39.92 (min 39.46 max 40.00), biggest step down 0.09, 0.01 ms/step
+fayerweather_door      ok   walked 3.9 m to (100.4, 50.5), feet 46.10 -> 46.36 (min 46.10 max 46.36), biggest step down 0.00, 0.01 ms/step
+fayerweather_front     ok   walked 14.7 m to (99.2, 47.8), feet 46.23 -> 46.10 (min 46.10 max 46.23), biggest step down 0.01, 0.01 ms/step
+apse_north_steps       ok   walked 8.5 m to (109.0, 9.0), feet 45.45 -> 43.40 (min 43.40 max 45.45), biggest step down 0.16, 0.00 ms/step
+apse_south_steps       ok   walked 12.8 m to (96.2, -9.0), feet 43.40 -> 45.63 (min 43.40 max 45.63), biggest step down 0.00, 0.01 ms/step
+apse_gate              ok   walked 11.5 m to (109.5, 0.1), feet 41.85 -> 43.40 (min 41.82 max 43.40), biggest step down 0.00, 0.01 ms/step
+stpauls_porch          ok   walked 14.8 m to (69.8, -0.3), feet 46.39 -> 46.67 (min 46.30 max 46.68), biggest step down 0.00, 0.01 ms/step
+schermerhorn_steps     ok   walked 6.4 m to (86.8, 75.4), feet 46.28 -> 46.78 (min 46.28 max 46.78), biggest step down 0.00, 0.01 ms/step
+schermerhorn_ramp      ok   walked 14.9 m to (82.3, 73.7), feet 46.28 -> 46.28 (min 46.28 max 46.78), biggest step down 0.21, 0.02 ms/step
+schermerhorn_yard      ok   walked 23.1 m to (54.0, 94.9), feet 46.28 -> 46.25 (min 46.25 max 46.28), biggest step down 0.03, 0.01 ms/step
+mudd_street_terrace    ok   walked 75.8 m to (115.8, 197.0), feet 46.20 -> 46.20 (min 46.20 max 46.25), biggest step down 0.05, 0.01 ms/step
+mudd_east_terrace      ok   walked 23.4 m to (115.0, 173.6), feet 46.20 -> 46.20 (min 46.20 max 46.21), biggest step down 0.01, 0.00 ms/step
+drum_from_plaza        ok   walked 10.4 m to (38.5, 165.9), feet 47.20 -> 46.29 (min 46.28 max 47.42), biggest step down 0.09, 0.01 ms/step
+into_the_fountain      ok   walked 2.9 m to (-20.7, -71.0), feet 43.36 -> 43.36 (min 43.36 max 43.36), biggest step down 0.00, 0.01 ms/step
+kent_lawn_steps        ok   walked 13.1 m to (86.0, -69.6), feet 45.53 -> 46.75 (min 45.52 max 46.75), biggest step down 0.01, 0.00 ms/step
+kent_balustrade        ok   walked 3.1 m to (99.0, -61.9), feet 46.26 -> 46.27 (min 46.26 max 46.27), biggest step down 0.00, 0.01 ms/step
+fairchild_front        ok   walked 30.2 m to (50.6, 158.2), feet 46.28 -> 46.29 (min 46.29 max 46.29), biggest step down 0.00, 0.01 ms/step
+fairchild_passage      ok   walked 37.8 m to (44.9, 92.2), feet 46.28 -> 46.25 (min 46.25 max 46.28), biggest step down 0.03, 0.01 ms/step
+fairchild_to_wall      ok   walked 5.8 m to (51.8, 139.9), feet 46.28 -> 46.29 (min 46.28 max 46.29), biggest step down 0.00, 0.01 ms/step
+bridge_from_campus     ok   walked 37.5 m to (127.5, -15.0), feet 45.42 -> 48.40 (min 45.42 max 48.40), biggest step down 0.01, 0.01 ms/step
+avery_south_walk       ok   walked 34.0 m to (78.5, 14.2), feet 46.45 -> 45.50 (min 45.50 max 46.45), biggest step down 0.00, 0.00 ms/step
+walk test passed

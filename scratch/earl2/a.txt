@@ -1,0 +1,8 @@
+t_stair overcast -90.5 24 2.2 -80 12 50 0
+t_door overcast -86.5 20 10 -90 0 26 0
+t_porch at:0411-1148:clear -57 -9 1.65 168 14 50 0
+t_porch2 overcast -62 0.4 1.65 180 13 55 0
+t_corner at:0411-1148:clear -76 -13.5 1.65 118 25 60 0
+t_dome overcast -86.5 -45 70 90 -4 26 0
+t_west overcast -128 30 62 -38 -6 34 0
+t_attic at:0411-1148:clear -72 -26 66 118 -8 30 0
