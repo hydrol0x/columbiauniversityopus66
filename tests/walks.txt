@@ -122,3 +122,7 @@ wien_past_the_beds   212.5 -86 90 25 0
 presidents_door      288 -78.1 180 8 0
 faculty_house_steps  282.55 -47.5 90 8 0
 faculty_house_ramp   253 -27.6 0 20 0
+# the court between Avery and Fayerweather: up its east steps, over the raised middle beside Avery, onto the landing before a door
+court_east_steps     95.4 39.1 180 16 0 18.3
+court_west_steps     77.6 48.6 270 13 0 23.9
+court_door_landing   74.6 50.0 270 9 0 6.6
