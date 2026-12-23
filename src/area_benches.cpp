@@ -8,7 +8,7 @@ const Bench B[] = {
     // Low: the exedra of the class of 1886 and the Goetze bench, both with their circle's centre as origin (seconds 316, 472, 1012)
     {"exedra_bench", 38.1f, 0, 90}, {"goetze_bench", -37.5f, .1f, -90},
     // by the great steps (276), before the hedges north of Low (376, 392 to 400), the walk by Buell (290, 296)
-    {"cu_bench", 19.4f, -42.3f, 0}, {"cu_bench", -19.65f, -42.3f, 0}, {"cu_bench", 24.6f, -21.8f, -46}, {"cu_bench", 10.6f, 36.95f, 180}, {"cu_bench", -19.9f, 37.0f, 180}, {"cu_bench", 14.0f, 48.0f, -90}, {"cu_bench", 14.4f, 55.1f, -90},
+    {"cu_bench", 19.4f, -42.3f, 0}, {"cu_bench", -19.65f, -42.3f, 0}, {"cu_bench", 24.6f, -21.8f, -46}, {"cu_bench", 10.6f, 36.95f, 180}, {"cu_bench", -19.9f, 37.0f, 180}, {"cu_bench", 14.55f, 47.95f, -90}, {"cu_bench", 14.55f, 55.1f, -90}, {"cu_bench", -14.55f, 47.95f, 90}, {"cu_bench", -14.55f, 55.1f, 90}, {"cu_bench", 26.95f, 47.95f, -90}, {"cu_bench", 26.95f, 55.1f, -90}, {"cu_bench", -26.95f, 47.95f, 90}, {"cu_bench", -26.95f, 55.1f, 90},
     // Havemeyer's walk and the court of the Lion (436)
     {"cu_bench", -40.85f, 71.5f, -90}, {"cu_bench", -54.6f, 94.6f, 90}, {"cu_bench", -54.4f, 60.95f, 90}, {"cu_bench", -51.5f, 57.9f, 180}, {"cu_bench", -47.0f, 57.95f, 180}, {"cu_bench", -68.2f, 62.8f, 180}, {"cu_strap_bench", -54.8f, 82.3f, 90}, {"cu_strap_bench", -42.85f, 90.1f, -90}, {"cu_strap_bench", -42.85f, 93.6f, -90},
     // beside Earl Hall's steps (February film 386 to 394)
