@@ -10,32 +10,32 @@ const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // the copper layer holds masks, not colours: shaders/metal.glsl colours all aged metals, and the multipliers here only give the light bake their mean albedo
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
     {M_BRICK_HALL, 1.770f, 1, 0, 1, 1.291f, 1.539f, 1.793f, 1}, {M_BRICK_RED, 1.6256f, 1, 0, 1, 0.72f, 1.424f, 1.84f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, 0.9231f, 1.083f, 1.321f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.05f, 1.15f, 1.2f, 1},
-    {M_LIMESTONE, 1.6f, 1, 0, 1, 0.8648f, 0.9486f, 1.116f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 1.073f, 1.13f, 1.238f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.8179f, 1.245f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.7275f, 0.5985f, 0.6365f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, 0.9318f, 0.8382f, 0.792f, 40},
+    {M_LIMESTONE, 1.6f, 1, 0, 1, 0.8449f, 0.9543f, 1.113f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 1.073f, 1.13f, 1.238f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.8179f, 1.245f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.7275f, 0.5985f, 0.6365f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, 0.9318f, 0.8382f, 0.792f, 40},
     {M_ASPHALT, 2.6f, 1, 0, .7f, 1.42f, 1.38f, 1.30f, 40}, {M_SIDEWALK, 1.8f, 1, 0, 1, .68f, .66f, .645f, 40}, {M_COPPER, 1.6f, 1, 0, 1, .59f, 2.75f, .73f, 1}, {M_SLATE, 2.4f, 1, 0, 1, 1.38f, 1.42f, 1.55f, 1},
     {M_BARK_PLANE, 1.2f, 1, 0, 1, 1.14f, 1.11f, 1.30f, 0}, {M_BARK_ROUGH, 1.2f, 1, 0, 1, 1.44f, 1.485f, 1.62f, 0}, {M_BARK_SMOOTH, 1.2f, 1, 0, 1, 1, 1, 1, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.457f, 1.363f, 1.49f, 7}, {M_IVY, 1.5f, 1.15f, 0, .8f, 2.698f, 2.565f, 1.892f, 7}, {M_LITTER, 2.f, 1, 0, 1, 1.75f, 1.55f, 1.8f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
-    {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.4f, 1.4f, 1.45f, 1}, {M_ASHLAR, 2.6f, 1, 0, 1, 1.1f, 1.15f, 1.25f, 1}, {M_CONCRETE, 2.4f, 1, 0, 1, 1.05f, 1.07f, 1.1f, 9}, {M_WOOD, 1.6f, 1, 0, .34f, 1.28f, 1.08f, 1.45f, 0}, {M_TERRACOTTA, 1.6f, .8f, 0, 1, 0.7627f, 0.7794f, 0.7243f, 1},
+    {M_PAINT, 2.f, 1, 0, .6f, 1, 1, 1, 0}, {M_SCHIST, 3.f, 1, 0, 1.2f, 1.4f, 1.4f, 1.45f, 1}, {M_ASHLAR, 2.6f, 1, 0, 1, 1.1f, 1.15f, 1.25f, 1}, {M_CONCRETE, 2.4f, 1, 0, 1, 1.05f, 1.07f, 1.1f, 9}, {M_WOOD, 1.6f, 1, 0, .34f, 1.28f, 1.08f, 1.45f, 0}, {M_TERRACOTTA, 1.6f, .8f, 0, 1, 0.7726f, 0.781f, 0.7214f, 1},
     /* IRON */ {M_PAINT, 1.f, -.48f, 0, .8f, 0.02546f, 0.02521f, 0.02993f, 0}, /* BRONZE */ {M_COPPER, 1.6f, -.42f, 0, .7f, 0.2372f, 0.7374f, 0.2606f, 0}, /* VERDIGRIS */ {M_COPPER, 1.6f, -.62f, 0, 1.3f, .45f, 1.75f, .45f, 1},
     /* ALU */ {M_PAINT, 1.f, -.36f, 1, .3f, 0.7186f, 0.915f, 1.072f, 0}, /* SASH */ {M_PAINT, 1.f, -.5f, 0, .5f, 0.5791f, 0.6178f, 0.5626f, 0}, /* GLASS */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* CURTAIN */ {M_PAINT, 1.f, -.08f, 0, 0, .03f, .035f, .04f, 16},
     /* CITYWALL */ {M_BRICK_MIXED, 2.7f, 1, 0, 1, 1, 1, 1, 1}, /* CITYROOF */ {M_CONCRETE, 5.f, 1, 0, 1, .57f, .57f, .56f, 3}, /* GLOBE */ {M_PAINT, 1.f, -.35f, 0, 0, .85f, .84f, .8f, 16}, /* LAMPGLOW */ {M_PAINT, 1.f, -.4f, 0, 0, .8f, .8f, .8f, 16},
     /* CARPAINT */ {M_PAINT, 1.f, -.18f, 0, 0, 1, 1, 1, 16}, /* CARGLASS */ {M_PAINT, 1.f, -.04f, 0, 0, .02f, .022f, .024f, 16}, /* RUBBER */ {M_PAINT, 1.f, -.8f, 0, .5f, .02f, .02f, .02f, 16}, /* CHROME */ {M_PAINT, 1.f, -.12f, 1, 0, .8f, .8f, .8f, 16},
     /* LEAF */ {M_PAINT, 1.f, -.62f, 0, 0, 1, 1, 1, 16}, /* FABRIC */ {M_PAINT, .8f, -.9f, 0, .5f, .9f, .9f, .9f, 0}, /* ROADPAINT */ {M_PAINT, 2.f, -.6f, 0, .6f, .68f, .68f, .66f, 40}, /* SIGN */ {M_PAINT, 1.f, -.5f, 0, 0, 1, 1, 1, 16},
-    /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.16814f, .68f, 0, 1, 1.2f, 2.4f, 2.45f, 9}, /* BLUESTONE: fine sandstone, no pebbles in it */ {M_LIMESTONE, 1.3f, .9f, 0, 1, .411f, .545f, .792f, 9},
-    /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE */ {M_LIMESTONE, 5.f, -.45f, 0, .4f, 1.192f, 1.335f, 1.577f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .92f, .97f, .97f, 3}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
-    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 1.6f, .8f, 0, 1, .24f, .85f, .23f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 0.7381f, 0.7869f, 0.9826f, 9},
+    /* TAIL */ {M_PAINT, 1.f, -.2f, 0, 0, .35f, .02f, .02f, 16}, /* HEAD */ {M_PAINT, 1.f, -.1f, 0, 0, .8f, .8f, .8f, 16}, /* PAVER */ {M_HERRINGBONE, 1.16814f, .68f, 0, 1, 1.2f, 2.4f, 2.45f, 9}, /* BLUESTONE: fine sandstone, no pebbles in it */ {M_LIMESTONE, 1.3f, .9f, 0, 1, 0.4015f, 0.5483f, 0.7896f, 9},
+    /* DARK */ {M_PAINT, 1.f, -.9f, 0, 0, .008f, .008f, .008f, 16}, /* MARBLE: veined by the shader */ {M_TERRACOTTA, 1.6f, -.45f, 0, .5f, 1.018f, 1.033f, 1.178f, 1}, /* ROOFTAR */ {M_ASPHALT, 3.2f, 1, 0, .8f, .92f, .97f, .97f, 3}, /* WATER */ {M_PAINT, 1.f, -.08f, 0, 0, .02f, .03f, .03f, 16},
+    /* STONEWALL */ {M_SCHIST, 3.f, 1, 0, 1.2f, 1.9f, 1.9f, 1.95f, 1}, /* COPPERDARK */ {M_COPPER, 1.6f, .8f, 0, 1, .24f, .85f, .23f, 1}, /* JURA */ {M_LIMESTONE, 1.6f, .9f, 0, .8f, 0.7211f, 0.7916f, 0.9797f, 9},
     /* DECKBRICK */ {M_HERRINGBONE, 1.16814f, .66f, 0, 1, 1.322f, 1.124f, 1.177f, 9}, /* SETT */ {M_GRANITE, 1.6f, 1, 0, .8f, 0.2753f, 0.2542f, 0.2319f, 40}, /* TANPAVER */ {M_HERRINGBONE, 1.16814f, .75f, 0, 1, 0.81f, 1.148f, 0.92f, 9}, /* LITROOM */ {M_PAINT, 1.f, -.06f, 0, 0, .02f, .024f, .024f, 16}, /* HEXPALE: worn asphalt block of the park promenades */ {M_HEX, 1.4245f, 1, 0, .9f, 2.6f, 2.5f, 2.42f, 40}, /* BANK: trodden litter and bare soil under the park's trees */ {M_LITTER, 2.f, 1, 0, 1, 1.98f, 1.97f, 2.30f, 3},
     /* HEDGE */ {Mat(L_HEDGE), .9f, 1.25f, 0, 1, 2.50f, 2.35f, 2.8f, 6}, /* BURLAP */ {M_PAINT, .8f, -.95f, 0, .5f, .56f, .65f, .80f, 0}, /* LEAFBED: the closed cover of plane leaves in the beds round Low */ {M_LITTER, 2.f, 1, 0, .75f, 3.0f, 2.85f, 3.1f, 7}, /* PLASTIC: black film */ {M_PAINT, 1.f, -.24f, 0, 0, 0.0132f, 0.013f, 0.0144f, 16}, /* FROST: spun white fleece */ {M_PAINT, .8f, -.92f, 0, .5f, 0.2621f, 0.3049f, 0.3044f, 0},
     /* STEP: granite laid block by block (stonework.cpp); brought to a mean albedo of .50 in all colours, the tint of each block gives its own */ {M_GRANITE, 1.1f, 1, 0, 1, 1.484f, 1.623f, 1.805f, 8}, /* STEPPINK */ {M_PINKGRANITE, 1.1f, 1, 0, 1, 1.208f, 1.852f, 2.475f, 8},
     /* MULCH */ {Mat(L_MULCH), 1.f, 1, 0, 1, 1.7f, 1.55f, 1.85f, 7}, /* SOIL: trodden earth and grey chips at the foot of the old planes */ {Mat(L_MULCH), 1.7f, 1, 0, 1.f, 2.35f, 3.2f, 3.2f, 7},
-    /* BRICK_CHAPEL */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.886f, 2.137f, 2.627f, 1}, /* STACKBRICK: clay units set upright, joint over joint */ {M_TERRACOTTA, 1.24f, -.46f, 0, .5f, 0.1943f, 0.09436f, 0.1306f, 1},
+    /* BRICK_CHAPEL */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.886f, 2.137f, 2.627f, 1}, /* STACKBRICK: clay units set upright, joint over joint */ {M_TERRACOTTA, 1.24f, -.46f, 0, .5f, 0.1968f, 0.09455f, 0.1301f, 1},
     /* BRICK_PALE: cream and white-grey face brick of the apartment houses */ {M_BRICK_BUFF, 2.365f, 1, 0, 1, 1.10f, 1.52f, 2.24f, 1},
     /* SLAB: poured concrete underfoot */ {Mat(L_SLAB), 2.4f, 1, 0, 1, 0.7596f, 0.6785f, 0.7042f, 40}, /* ASPHBLOCK: pressed asphalt blocks, 5 x 12 inches */ {M_ASPHALT, 2.6f, .95f, 0, .6f, 0.8095f, 0.7142f, 0.6995f, 40},
     /* FOUNT: the fountains' granite, its mean brought to 1 so that the tint is the stone's colour (shaders/fountain.glsl) */ {M_PINKGRANITE, .40f, 1.05f, 0, .5f, 2.46f, 3.77f, 5.02f, 0}, /* FWATER: water in the fountains */ {M_PAINT, 1.f, -.05f, 0, 0, 1, 1, 1, 16},
     /* SUNDIAL: coloured in stone.glsl */ {M_PINKGRANITE, .85f, 1, 0, 1, 1, 1, 1, 8},
     /* GRANITE_PALE: dressed grey granite of cheek walls, bases and ramps; mean albedo .50, the tint gives the stone's own (stoneTint) */ {M_GRANITE, 1.1f, 1, 0, 1, 1.484f, 1.623f, 1.805f, 9},
     /* AGGREGATE: the slabs of Low Plaza, tan concrete with its gravel laid bare */ {M_SIDEWALK, 1.8f, 1, 0, 1, .65f, .586f, .466f, 40}, /* PLAZABRICK: its bricks (shaders/plaza.glsl) */ {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, .655f, .405f, .475f, 9},
-    /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2587f, 0.066f, 0.084f, 1},
-    /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.28f, 1.35f, 1.69f, 1},
+    /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2621f, 0.06613f, 0.08366f, 1},
+    /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.297f, 1.353f, 1.683f, 1},
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.8658f, 0.854f, 0.9424f, 8},
     /* CATHSTONE: limestone of St John the Divine, coloured in shaders/cathedral.glsl; the numbers here serve the light bake */ {M_LIMESTONE, 1.6f, 1, 0, .8f, .70f, .74f, .80f, 0},
 };
@@ -116,6 +116,12 @@ static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::fu
         }
         run += L;
     }
+}
+// Dressed pale stone is laid with joints so fine that the footage does not show them beyond a few paces (dormitories, Kent, Butler, John Jay). Only the walls
+// listed here have open dark ones. The lowest bit of the course phase tells the shader which (it moves the course by 4 mm at most).
+void jointStyle(Mesh& m) {
+    static const struct { float x0, x1, y0, y1, z1; } open[] = {{-121, -112, -92, -15, 53} /* Dodge, Lewisohn to Broadway */, {4, 62, 150, 215, 62} /* Schapiro */};
+    for (auto& v : m.v) if ((v.mat == M_LIMESTONE || v.mat == M_TERRACOTTA || v.mat == M_PALESTONE || v.mat == M_MARBLE) && v.ex[3] > 5) { bool o = false; for (auto& b : open) o |= v.p.x > b.x0 && v.p.x < b.x1 && v.p.y > b.y0 && v.p.y < b.y1 && v.p.z < b.z1; v.ex[1] = uint8_t((v.ex[1] & 254) | int(o)); }
 }
 // Copings and kerbs of granite are laid in long stones: note on every long narrow face which way it runs, so that the shader can joint it (slabAt in stone.glsl).
 void longStones(Mesh& m) {

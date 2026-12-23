@@ -121,6 +121,7 @@ void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlan
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 std::vector<uint64_t> findCorners(const World& w);           // outside edges of masonry faces (edges.cpp)
 void addCaps(World& w); int findGaps(World& w);   // lids over gaps between roofs and parapets (gaps.cpp)
+void markHomes(World& w);      // facade.cpp: windows of flats and student rooms
 void buildBorders(World& w); bool softMat(int m);      // where materials meet, borders.cpp; call when all static geometry stands
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
 void buildTrees(World& w); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed);   // "cherry0": trunk, twigs and summer leaves at every range
