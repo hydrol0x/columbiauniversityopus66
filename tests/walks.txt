@@ -112,9 +112,9 @@ fairchild_to_wall    46.0 140 0 8 0 5.8
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
 # East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center
-ec_steps             228 -17.85 0 16 0
-ec_stair             228 -20.85 0 16 0
-ec_lane              222 -25.8 0 46 0
-ec_lookout           210.5 -25.0 -48 8 0
-ec_ramp              228 45.4 0 16 0
-ec_court             253 -12.5 90 38 0
+ec_steps             228 -17.85 0 16 0 19.7
+ec_stair             228 -20.85 0 16 0 30.2
+ec_lane              222 -25.8 0 46 0 59.6
+ec_lookout           210.5 -25.0 -48 8 0 6.9
+ec_ramp              228 45.4 0 16 0 18.1
+ec_court             253 -12.5 90 38 0 48.4
