@@ -4,6 +4,7 @@
 // scaled by the 21 courses of 0.496 m in the corner piers); wall planes, eaves, ridge, chimneys and steps come from the city's 2017 lidar. The west and east fronts are alike except
 // for the middle arch, which holds the doors on the west side and a window on the east.
 #include "campus.h"
+#include "railkit.h"
 #include "masonry.h"
 #include <array>
 namespace {
@@ -235,7 +236,7 @@ void roof(World& w) {
 // Granite steps, two-stage cheeks and the pair of bronze lamps (treads, cheeks: lidar; lamps: film, seconds 924 and 928).
 void steps(World& w) {
     const float zg = std::min(w.groundZ(95.6f, YC), 45.6f), zl = 46.31f; const int N = 5; const float r = (zl - zg) / N; for (int k = 0; k < N; k++) boxW(w, {96.02f + .5f * k, YC - 2.85f, zg - .3f + (k ? r * k : 0)}, {k == N - 1 ? XW : 96.02f + .5f * (k + 1) + .02f, YC + 2.85f, zg + r * (k + 1)}, M_GRANITE, GN, 2 | 4 | 8 | 16);
-    w.st.frame({0, 0, 0}); w.st.tint = {70, 70, 72}; { const float y = YC - 2.72f, R = .024f; const vec3 q[3] = {{99.55f, y, zl}, {98.08f, y, zl}, {96.10f, y, zg}}; const vec3 u{0, 0, .92f}; w.st.tube({q[0] + u, q[1] + u, q[2] + u}, R, 6, M_IRON); w.st.tube({q[0] + u * .5f, q[1] + u * .5f, q[2] + u * .5f}, R * .7f, 5, M_IRON); for (vec3 p : {q[0], q[1], mix(q[1], q[2], .5f), q[2]}) w.st.cyl(p - u * .1f, p + u, R, R, 6, M_IRON); } w.st.tint = {};      // one handrail, on the south side
+    w.st.frame({0, 0, 0}); w.st.tint = {70, 70, 72}; { const float y = YC - 2.72f; rk::Rail r = rk::pipe({52, 54, 58}, .022f, M_SASH); r.mids = {.50f}; r.mid = rk::tube(.016f, 9); r.e0 = r.e1 = rk::BEND; r.bend = .08f; r.pitch = 1.3f; rk::rail(w, {{99.55f, y, zl}, {98.08f, y, zl}, {96.10f, y, zg}}, r); } w.st.tint = {};      // one handrail, on the south side
     for (int m = -1; m <= 1; m += 2) { float a = YC + m * 2.85f, c = YC + m * 3.95f, y0 = std::min(a, c), y1 = std::max(a, c); size_t v0 = w.st.v.size(); boxW(w, {96.38f, y0, zg - .4f}, {98.35f, y1, 46.13f}, M_GRANITE, GN, 16 | 2); boxW(w, {98.30f, y0, zg - .4f}, {XW - .1f, y1, 46.65f}, M_GRANITE, GN, 16 | 2); boxW(w, {96.34f, y0 - .04f, 46.11f}, {98.32f, y1 + .04f, 46.25f}, M_GRANITE, GN, 2); boxW(w, {98.26f, y0 - .04f, 46.63f}, {XW - .1f, y1 + .04f, 46.77f}, M_GRANITE, GN, 2);
         float y = YC + m * 3.38f; w.put("campus_lamp_bronze", {96.95f, y, 46.25f}, 0, 0, 0, {}, 1, -1, m < 0 ? 0.f : 10.f); if (m < 0) light(w, {96.95f, y, 46.25f + 3.2f}, WARM, 900, 12); }
 }
