@@ -124,6 +124,9 @@ Form mound(int seed, float R, float H, int lobes, float rough, float fine = .02f
 void shrub::library(const char* sp, const std::string& proto, float R, float H, const std::string& with) { gLib[sp].push_back({proto, R, H, with}); }
 void coniferSpecies(World& w);      // area_conifers.cpp
 namespace {
+void place(Mesh& m, int lod, float H) {      // season.glsl wants to know of every spray how high it sits: the tips turn first
+    const size_t n = lod == 0 ? 6 : 4; for (size_t k = 0; k + n <= m.v.size() && m.v[k].mat != L_MASS; k += n) { const uint8_t q = uint8_t(clampf(m.v[k].p.z / H, .1f, 1) * 255); for (size_t j = 0; j < n; j++) m.v[k + j].ex[3] = q; }
+}
 void build(World& w) {
     coniferSpecies(w);
     ever(w, "yew", 0, .48f, .62f, YEW, mound(3, .48f, .62f, 0, .025f, .012f), 11); auto dome = [](int seed, float R, float H) { Form F; F.seed = seed; F.zc = H * .45f; F.rough = .030f; F.fine = .012f; F.l = {{{0, 0, H * .56f}, {R, R * .96f, H * .44f}}, {{R * .16f, R * .10f, H * .50f}, {R * .82f, R * .86f, H * .42f}}, {{0, 0, H * .25f}, {R * .74f, R * .74f, H * .30f}}}; return F; };      // shorn round and overhanging, the foot drawn in and dark (846)
@@ -183,20 +186,22 @@ void build(World& w) {
         add(w, "shrub_cover_" + k, false, 12, 34, 130, [&](Mesh& m, int l) { Rng g(uint64_t(v) + 141); int n = l == 0 ? 95 : l == 1 ? 42 : 16; float sc = l == 0 ? 1.f : l == 1 ? 1.5f : 2.3f; for (int q = 0; q < n; q++) { float a = q * 2.39996f, z = std::sqrt((q + .5f) / n); vec3 o{std::cos(a), std::sin(a), 0}, n2 = normalize(vec3{0, 0, 1} + rnd3(g) * .28f + o * (.3f * z)), s = normalize(cross(n2, rnd3(g))), d = cross(s, n2); float L = .17f * sc * g.range(.75f, 1.2f); C3 c = mixc({.42f, .48f, .42f}, {.64f, .67f, .56f}, g.f()); vec3 p = o * (z * .5f) + vec3{0, 0, .16f * (1 - .55f * z * z) * g.range(.55f, 1.f)}; spray(m, p - d * (L * .5f), d, s, n2, L, L, L_DRY, 2, 1, .05f, c, c, .85f, .85f, .08f); } }, false); gLib["cover"].push_back({"shrub_cover_" + k, .55f, .17f, ""});
     }
     for (int v = 0; v < 3; v++) add(w, "leaf_shrub" + std::to_string(v), false, 12, 36, 420, [&](Mesh& m, int l) { summerleaf(m, l, 151 + uint64_t(v) * 6, .75f, 1.05f); });
+{ Kind K = LAUREL; K.one = -1; K.layer = L_BROAD; K.tile[0] = K.tile[1] = 0; K.tile[2] = K.tile[3] = 1; K.L = .19f; K.cover = 1.7f; K.stray = .16f; K.side = {.60f, .74f, .50f}; K.top = {.74f, .85f, .56f}; K.dark = .28f;
+       const Form D = mound(161, .86f, .86f, 4, .05f, .03f); K.L = .15f; K.cover = 2.4f; add(w, "leaf_azalea", false, 13, 42, 300, [&](Mesh& m, int l) { leaves(m, l, D, K, 161, .08f); place(m, l, .86f); size_t n = m.v.size(); while (n && m.v[n - 1].mat == L_MASS) n--; m.v.resize(n); m.i.erase(std::remove_if(m.i.begin(), m.i.end(), [&](uint32_t i) { return i >= n; }), m.i.end()); }); }      // the flowers that cover an azalea at the end of April
 }
 const Size& pick(const std::string& sp, float r, float h, float u) {      // the size built nearest to the one asked for; seeds of about the same size take turns
     auto it = gLib.find(sp); if (it == gLib.end()) { fprintf(stderr, "shrubs: no species %s\n", sp.c_str()); it = gLib.find("yew"); } auto& v = it->second; auto miss = [&](const Size& s) { return std::fabs(std::log(r / s.R)) + .7f * std::fabs(std::log(h / s.H)); }; float best = 1e9f; for (auto& s : v) best = std::min(best, miss(s)); std::vector<const Size*> c; for (auto& s : v) if (miss(s) < best + .22f) c.push_back(&s); return *c[std::min(c.size() - 1, size_t(u * c.size()))];
 }
-// What a bare shrub turns into in spring: neighbours are mostly of one sort (kid:476, oct23:900, the photographs of April)
-int springKind(const Ask& a) {
-    static const int K[5] = {shrubKind("shrub"), shrubKind("spirea"), shrubKind("forsythia"), shrubKind("azalea"), shrubKind("japanese maple")}; if (a.sp == "barberry" && a.p.x > 140) return K[4]; if (a.sp == "azalea") return K[3]; if (a.sp == "spirea") return K[1]; if (a.sp == "dogwood" || a.sp == "mophead" || a.sp == "hydrangea" || a.sp == "grass") return K[0];
-    const float u = .5f + .8f * n3(a.p * .19f, 23) + .10f * (a.seed - .5f); return u < .50f ? K[0] : u < .74f ? K[1] : u < .87f ? K[3] : K[2];
+int yearOf(const Ask& a) {      // which calendar a bush that drops its leaves keeps (seasons.cpp)
+    static const char* const M[][2] = {{"canes", "hydrangea"}, {"open", "spirea"}, {"pruned", "hydrangea"}, {"haze", "spirea"}, {"fall", "red osier"}, {"spirea", "spirea"}, {"tan", "red osier"}, {"nandina", "barberry"}, {"dogwood", "red osier"}, {"golden", "forsythia"}, {"barberry", "barberry"}, {"rose", "rose"}, {"hydrangea", "hydrangea"}};
+    for (auto& m : M) if (a.sp == m[0]) return leafKind(m[1]); return 0;
 }
 void set(World& w, const Ask& a) {
     static const char* const at = getenv("SHRUBAT"); if (at) { float x, y, r; if (sscanf(at, "%f,%f,%f", &x, &y, &r) == 3 && length(vec2{a.p.x - x, a.p.y - y}) < r) fprintf(stderr, "plant %s %.2f %.2f %.2f r %.2f h %.2f\n", a.sp.c_str(), a.p.x, a.p.y, a.p.z, a.r, a.h); }      // which plants stand here?
-    const Size& s = pick(a.sp, a.r, a.h, std::fmod(a.seed * 7.31f, 1.f)); const float kr = a.r / s.R, kh = a.h / s.H, k = std::cbrt(kr * kr * kh); w.put(s.proto, a.p, a.yaw, kr / k - 1, kh / k - 1, a.t, k, a.seed);
-    auto leafy = [&](float q) { w.put("leaf_shrub" + std::to_string(int(a.seed * 97) % 3), a.p, a.yaw + 1, 0, a.h / 1.05f / q - 1, {225, 236, 196}, q, a.seed, springKind(a)); };
-    if (s.with == "leaf_shrub") leafy(a.r / .75f * 1.10f); else if (!s.with.empty()) w.put(s.with, a.p, a.yaw, kr / k - 1, kh / k - 1, {}, k, a.seed, springKind(a)); if (s.proto.rfind("twig_", 0) == 0 && a.sp != "grass") leafy(a.r / .75f * 1.05f);
+    const int year = yearOf(a); if (a.sp == "azalea") { const float q = a.r / .86f * 1.04f; w.put("leaf_azalea", a.p, a.yaw, 0, a.h / .86f / q - 1, {}, q, a.seed, leafKind(std::fabs(a.p.x) < 26 && a.p.y > 44 && a.p.y < 60 ? "white azalea" : "pink azalea")); }
+    const Size& s = pick(a.sp, a.r, a.h, std::fmod(a.seed * 7.31f, 1.f)); const float kr = a.r / s.R, kh = a.h / s.H, k = std::cbrt(kr * kr * kh); w.put(s.proto, a.p, a.yaw, kr / k - 1, kh / k - 1, a.t, k, a.seed, s.proto.rfind("twig_", 0) == 0 ? year : 0);
+    auto leafy = [&](float q) { w.put("leaf_shrub" + std::to_string(int(a.seed * 97) % 3), a.p, a.yaw + 1, 0, a.h / 1.05f / q - 1, {225, 236, 196}, q, a.seed, year ? year : leafKind("red osier")); };
+    if (s.with == "leaf_shrub") leafy(a.r / .75f * 1.10f); else if (!s.with.empty()) w.put(s.with, a.p, a.yaw, kr / k - 1, kh / k - 1, {}, k, a.seed); if (s.proto.rfind("twig_", 0) == 0 && a.sp != "grass") leafy(a.r / .75f * 1.05f);
 }
 // ---- requests under the older names: scale s of a plant one metre in radius and height --------------------------------------------------
 struct Old { const char* n; const char* a; const char* b; float share, r, h; Tint t; bool own; };      // species a for `share` of the plants and b for the others, half width and height per unit of scale; own: the caller's tint counts in full
@@ -221,4 +226,5 @@ void lilyturf(World& w, const std::vector<vec2>& p, float gap, Tint t, const cha
         uint8_t b = uint8_t(214 + 40 * u); plant(w, species, q.x, q.y, gap * (.95f + .3f * v), gap * (.66f + .24f * u), {uint8_t(b * t.r / 255), uint8_t(b * t.g / 255), uint8_t(b * t.b / 255)}); } }
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t, float z) { vec2 d = b - a; float L = length(d), yaw = std::atan2(d.y, d.x); int n = std::max(1, int(L / (wd * 2) + .5f)); for (int k = 0; k < n; k++) { vec2 p = a + d * ((k + .5f) / n); float u = hashf(int(p.x * 131), int(p.y * 173)); gAsk.push_back({species, {p.x, p.y, z > -1e8f ? z : w.groundZ(p.x, p.y)}, L / n * .5f + (n > 1 ? .04f : 0), h, yaw + (u < .5f ? PI : 0), std::fmod(u * 91, 1.f), t}); } }
 void buildHedges(World& w);      // area_hedges.cpp
-void resolveShrubs(World& w) { build(w); buildHedges(w); resolve(w); }
+void seasonBeds(World& w);      // season_beds.cpp
+void resolveShrubs(World& w) { build(w); buildHedges(w); resolve(w); seasonBeds(w); }

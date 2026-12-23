@@ -26,9 +26,9 @@ void build(World& w) {
         {60.3f, 65.0f, 100}, {67.8f, 64.9f, 40}, {60.4f, 71.9f, 0}, {67.6f, 71.8f, 65}, {108.5f, 71.5f, 25}, {116.5f, 71.9f, 80}, {116.5f, 65.9f, 10}, {105.0f, 65.4f, 55}, {74.5f, 58.2f, 100},      // between Avery and Schermerhorn: 744, 748, 798, 804, 826
         {90.3f, 36.45f, 90}, {89.85f, 43.0f, 75}, {82.4f, 37.15f, 90}, {81.9f, 43.45f, 30}, {98.65f, 45.65f, 60},                                                          // courts of the chapel: 832, 842 to 852
         {58.4f, -63.4f, 50}, {63.7f, -62.95f, 85}, {69.4f, -62.8f, 20}, {60.2f, -69.6f, 5}, {69.6f, -70.0f, 40}, {74.6f, -69.4f, 90}, {103.5f, -62.8f, 30}, {109.1f, -63.1f, 60}, {102.8f, -70.6f, 70},      // Kent: 1200 to 1240, kid 2080, 2086
-        {151.0f, -16.4f, 20}, {160.3f, -16.1f, 90}, {165.9f, -16.1f, 60}, {176.6f, -19.8f, 100}, {184.6f, -19.6f, 10}, {189.2f, -19.4f, 50}, {177.4f, 7.4f, 30}, {178.0f, 4.6f, 70}, {177.8f, .4f, 0}, {178.0f, -2.6f, 100}, {182.7f, -5.0f, 45}, {191.6f, -4.6f, 80}, {195.0f, -4.9f, 15},
-        {204.1f, -33.9f, 75}, {204.1f, -40.1f, 20}, {204.3f, -46.5f, 55}, {204.3f, -54.9f, 95}, {195.2f, -34.4f, 40}, {194.5f, -19.9f, 10},      // before the east side of the Law School: drone 270
-        {211.6f, 10, 0}, {211.6f, 3.6f, 40}, {211.6f, -2.6f, 80}, {211.6f, -10, 20}, {218.6f, 10, 60}, {218.6f, 3.6f, 100}, {218.6f, -2.6f, 10}, {218.6f, -10, 50}, {204.4f, 12, 30}, {204.4f, 5, 90},      // terrace of the International Affairs building
+        {151.0f, -16.4f, 20}, {160.3f, -16.1f, 90}, {165.9f, -16.1f, 60}, {188.1f, -19.9f, 10}, {195.5f, -20.0f, 50},      // the last two behind the raised lawn: drone 282
+        {204.1f, -33.9f, 75}, {204.1f, -40.1f, 20}, {204.3f, -46.5f, 55}, {204.3f, -54.9f, 95}, {195.2f, -34.4f, 40},      // before the east side of the Law School: drone 270
+        {218.6f, 10, 60}, {218.6f, 3.6f, 100}, {218.6f, -2.6f, 10}, {218.6f, -10, 50},      // terrace of the International Affairs building: from the aerial; a tent hides the place in the films
         {83.3f, -157.0f, 0}, {82.9f, -161.6f, 69}, {83.1f, -167.6f, 0}, {83.4f, -174.2f, 52}, {88.4f, -158.2f, 104}, {88.3f, -166.2f, 35}, {88.3f, -172.0f, 87}, {87.8f, -177.6f, 20},      // before Hartley: 1392, 1400
         {88.1f, -211.0f, 18}, {88.1f, -215.6f, 70}, {88.2f, -220.8f, 105}, {82.8f, -213.3f, 1}, {82.9f, -216.4f, 53}, {84.45f, -221.2f, 40},                                                   // before Wallach and John Jay: 1520 to 1538
         {-50.9f, -205.2f, 20}, {-52.6f, -211.9f, 80}, {-52.6f, -221.0f, 40}, {-52.6f, -224.2f, 0}, {-52.6f, -230.5f, 60},                         // before Lerner Hall
@@ -39,9 +39,13 @@ void build(World& w) {
     for (At q : {At{123.4f, -55.25f, 0}, {128.1f, -16.2f, 1}, {131.1f, -16.05f, -4}, {135.3f, -15.7f, 0}, {127.45f, -68.7f, -1}, {130.3f, -68.05f, -3}, {133.4f, -67.75f, -1.6f}, {137.85f, -67.9f, -1}, {141.0f, -68.05f, 0}}) picnic(w, q.x, q.y, q.deg, .75f);
     put(w, "tb_chair", -31.6f, 166.4f, -80);      // one left beside them (520, 536)
     // round tables with loose armchairs: setts before Greene Hall (1072 to 1088, 1144), Furnald's garden (1912), the glass link (1920)
-    cafe(w, 150.4f, -53.2f, 30, {{-100, .12f}, {38, .2f}}); cafe(w, 150.8f, -43.3f, 10, {{80, .1f}}); cafe(w, 150.6f, -35.5f, 0, {{-104, .1f}, {74, .12f}, {-14, .3f}}); cafe(w, 151.0f, -28.9f, 70, {{6, .25f}}); cafe(w, 156.6f, -49.9f, 45, {{140, .18f}, {-12, .22f}});
+    cafe(w, 150.4f, -53.2f, 30, {{-100, .12f}, {38, .2f}}); cafe(w, 150.8f, -43.3f, 10, {{80, .1f}}); cafe(w, 150.6f, -35.5f, 0, {{-104, .1f}, {74, .12f}, {-14, .3f}}); cafe(w, 151.0f, -28.9f, 70, {{6, .25f}}); cafe(w, 155.5f, -51.35f, 45, {{112, .16f}, {-78, .3f}});
     cafe(w, -80.75f, -156.6f, 20, {{8, .26f}, {93, .16f}}); cafe(w, -80.95f, -163.9f, 50, {{12, .24f}}); cafe(w, -81.0f, -169.0f, 75, {{25, .22f}}); cafe(w, -91.75f, -161.7f, 0, {{-128, .2f}, {-20, .16f}}); 
     { const float z = 41.18f; w.put("tb_cafe", {-94.2f, -138.76f, z}, .6f); w.put("tb_chair", {-94.35f, -139.66f, z}, 220 * PI / 180); w.put("tb_chair", {-95.2f, -139.55f, z}, 138 * PI / 180); }      // on the landing of Pulitzer Hall (b_pulitzer.cpp, terrace), which groundZ does not know
+    // Revson Plaza (drone 282): long tables east of the sunken court, some with a bench across their end; small tables with loose chairs round its railing and by the yew hedge
+    for (At q : {At{207.8f, 14.2f, 91.8f}, {207.8f, 9.0f, 90}, {207.9f, 2.95f, 89.7f}, {207.85f, -.05f, 90}}) picnic(w, q.x, q.y, q.deg, .93f);
+    put(w, "tb_plank", 208.0f, 16.15f, 91); put(w, "tb_pbench", 208.0f, 17.05f, 90); put(w, "tb_pbench", 206.6f, 16.1f, 4); put(w, "tb_plank", 207.9f, 11.3f, 89.4f); put(w, "tb_pbench", 206.5f, 9.3f, -2); put(w, "tb_pbench", 209.2f, 8.8f, -4);
+    cafe(w, 178.95f, 2.5f, 20, {{-112, .24f}, {86, .30f}}); cafe(w, 178.6f, 8.2f, 65, {{-114, .22f}, {106, .30f}}); cafe(w, 182.8f, -4.45f, 40, {{178, .30f}, {-14, .18f}}); cafe(w, 196.9f, -4.45f, 10, {{-8, .24f}}); cafe(w, 201.35f, 1.5f, 75, {{96, .28f}, {20, .32f}, {-84, .30f}}); cafe(w, 201.35f, 7.8f, 30, {{98, .30f}, {-88, .20f}, {-10, .26f}}); cafe(w, 171.95f, -8.9f, 0, {{12, .20f}, {188, .16f}});
     // court of the engineering terrace: seen in no film, the same set as elsewhere
     cafe(w, 89, 164, 15, {{100, .1f}, {205, .22f}, {330, .14f}}); cafe(w, 91, 168, 50, {{20, .12f}, {190, .18f}}); cafe(w, 95, 162, 70, {{60, .16f}, {170, .1f}, {285, .24f}});
 }
