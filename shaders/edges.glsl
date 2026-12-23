@@ -12,7 +12,10 @@ struct Foot { float d, h; vec2 n; float fall; };                         // near
 void edgesAt(vec3 p, int mat, bool ground, out Rim r, out Foot f) {
     r = Rim(9., 0., -1, vec3(1)); f = Foot(9., 9., vec2(1, 0), 0.); ivec2 c = ivec2(floor(p.xy - uEdR.xy)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(uEdR.zw)))) return;
     uvec2 q = texelFetch(uEdC, c, 0).rg; int n = int(q.r & 255u), k0 = int(q.r >> 8); float h = (p.z + 200.) * 50.; if (n == 0 || h < float(q.g & 65535u) || h > float(q.g >> 16)) return;      // nothing here, or far above or below it
-    for (int k = 0; k < n; k++) {
+    uint m0 = n > 31 ? 4294967295u : (1u << uint(n)) - 1u, m1 = n > 32 ? 255u : 0u;      // the lines still to ask, one bit each; where there are many, a quarter of a metre knows which are out of reach
+    if (n > 4) { ivec2 q4 = ivec2(fract(p.xy - uEdR.xy) * 4.); int w = n > 32 ? 2 : 1, at = k0 + (q4.y * 4 + q4.x + (ground ? 0 : 16)) * w; m0 = texelFetch(uEdI, ivec2(at & 2047, at >> 11), 0).r; if (w == 2) m1 = texelFetch(uEdI, ivec2((at + 1) & 2047, (at + 1) >> 11), 0).r; k0 += 32 * w; }
+    for (int turn = 0; turn < 40 && (m0 | m1) != 0u; turn++) {
+        uint m = m0 != 0u ? m0 : m1, bit = m & (~m + 1u); int k = int(floatBitsToUint(float(bit)) >> 23) - (m0 != 0u ? 127 : 95); if (m0 != 0u) m0 ^= bit; else m1 ^= bit;      // the lowest bit set, and its number
         int i = k0 + k, s = int(texelFetch(uEdI, ivec2(i & 2047, i >> 11), 0).r) * 2; vec4 a = uintBitsToFloat(texelFetch(uEdS, ivec2(s & 2047, s >> 11), 0)); vec2 ab = a.zw - a.xy, ap = p.xy - a.xy; float t = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-8), 0., 1.); vec2 v = ab * t - ap; float d = length(v);
         if (d > (ground ? min(.40, max(r.d, f.d)) : min(.05, f.d))) continue;
         uvec4 b = texelFetch(uEdS, ivec2((s & 2047) + 1, s >> 11), 0); float z = uintBitsToFloat(b.x) + float(int(b.y << 16) >> 16) * .001 * t, dz = float(int(b.y) >> 16) * .001; int ml = int(b.z & 127u), mr = int(b.z >> 7 & 127u); bool foot = (b.z >> 14 & 1u) == 1u;
