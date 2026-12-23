@@ -1,0 +1,4 @@
+door overcast 95.0 50.4 47.9 -2 24 62
+door2 overcast 94.3 46.6 48.0 32 12 45
+crest overcast 92 62 66 -10 5 14
+base overcast 95.5 41.5 48 14 -2 60

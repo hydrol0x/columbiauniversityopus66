@@ -1,0 +1,5 @@
+g0 overcast 0 -196 66 180 -35 60
+g1 overcast -8 -199 72 180 -40 50
+g2 overcast -66 -196 72 215 -42 60
+g3 overcast -52 -10 66 60 -38 60
+g4 overcast 0 -224 95 180 -60 60

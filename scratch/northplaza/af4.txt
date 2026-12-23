@@ -1,0 +1,13 @@
+534s has no solved camera, skipped
+  552s  colour  11.5  structure 0.68
+  528s  colour  10.4  structure 0.62
+  500s  colour   9.5  structure 0.66
+  516s  colour  10.0  structure 0.60
+  498s  colour   9.0  structure 0.63
+  508s  colour   8.8  structure 0.62
+  480s  colour   9.1  structure 0.57
+  536s  colour   9.8  structure 0.52
+  522s  colour   8.5  structure 0.55
+  472s  colour   8.2  structure 0.56
+  476s  colour   8.6  structure 0.54
+mean of 11: colour 9.4, structure 0.594

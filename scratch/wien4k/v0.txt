@@ -1,0 +1,10 @@
+court_gate overcast 218 -100 1.7 80 4 55
+court_mid overcast 212 -62 1.7 5 10 60
+court_n overcast 205 -38 8 -35 0 55
+north_pass overcast 214 -25 1.7 -5 5 60
+east_dr overcast 300 -60 1.7 180 8 65
+south_st overcast 262 -112 1.7 100 10 65
+pres overcast 298 -104 1.7 140 8 60
+air_nw overcast 185 5 75 -45 -18 50
+air_se overcast 330 -130 95 140 -28 50
+top overcast 250 -58 150 90 -89 40

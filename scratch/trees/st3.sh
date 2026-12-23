@@ -1,0 +1,1 @@
+T=$1; cd $2; ninja -C build 2>&1 | grep -E "error"; TREESTATS=1 ./build/morningside --walk /dev/null 2>&1 | grep -E "segs|wires"; xvfb-run -a -s '-screen 0 1280x800x24' ./build/morningside --tex 256 --shots $T/tris.txt $T/tt_a --size 640 360 --frames 1 2>&1 | grep instanced > $T/tris2_a.log

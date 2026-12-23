@@ -1,0 +1,16 @@
+// ras TRIS OUT.ppm W H x y z yaw pitch fov roll
+#include <cstdio>
+#include <cstdlib>
+#include <cmath>
+#include <vector>
+#include <algorithm>
+int main(int c,char**v){ FILE*f=fopen(v[1],"rb"); std::vector<float> d; fseek(f,0,2); long n=ftell(f)/4; rewind(f); d.resize(n); if(!fread(d.data(),4,n,f))return 1; int W=atoi(v[3]),H=atoi(v[4]); double C[3]={atof(v[5]),atof(v[6]),atof(v[7])},k=M_PI/180,a=atof(v[8])*k,b=atof(v[9])*k,F=H/2/tan(atof(v[10])*k/2),r=atof(v[11])*k;
+ double fw[3]={cos(b)*cos(a),cos(b)*sin(a),sin(b)},u0[3]={sin(a)*sin(r),-cos(a)*sin(r),cos(r)},s[3]={fw[1]*u0[2]-fw[2]*u0[1],fw[2]*u0[0]-fw[0]*u0[2],fw[0]*u0[1]-fw[1]*u0[0]}; double L=sqrt(s[0]*s[0]+s[1]*s[1]+s[2]*s[2]); for(double&q:s)q/=L; double up[3]={s[1]*fw[2]-s[2]*fw[1],s[2]*fw[0]-s[0]*fw[2],s[0]*fw[1]-s[1]*fw[0]};
+ std::vector<float> Z(W*H,1e9f); std::vector<unsigned char> I(W*H*3); for(int i=0;i<W*H;i++){I[i*3]=205;I[i*3+1]=212;I[i*3+2]=222;}
+ for(long t=0;t+15<n;t+=16){ float*q=&d[t]; double P[4][3]; int m=0; double cam[3][3]; for(int j=0;j<3;j++){ double e[3]={q[j*3]-C[0],q[j*3+1]-C[1],q[j*3+2]-C[2]}; cam[j][0]=e[0]*s[0]+e[1]*s[1]+e[2]*s[2]; cam[j][1]=-(e[0]*up[0]+e[1]*up[1]+e[2]*up[2]); cam[j][2]=e[0]*fw[0]+e[1]*fw[1]+e[2]*fw[2]; }
+  const double N=.08; for(int j=0;j<3;j++){ double*A=cam[j],*B=cam[(j+1)%3]; if(A[2]>N){for(int x=0;x<3;x++)P[m][x]=A[x];m++;} if((A[2]>N)!=(B[2]>N)){double u=(N-A[2])/(B[2]-A[2]);for(int x=0;x<3;x++)P[m][x]=A[x]+(B[x]-A[x])*u;m++;} } if(m<3)continue;
+  double e1[3]={q[3]-q[0],q[4]-q[1],q[5]-q[2]},e2[3]={q[6]-q[0],q[7]-q[1],q[8]-q[2]},nn[3]={e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]}; double nl=sqrt(nn[0]*nn[0]+nn[1]*nn[1]+nn[2]*nn[2]); if(nl<1e-12)continue; double nz=nn[2]/nl, side=nn[0]*(C[0]-q[0])+nn[1]*(C[1]-q[1])+nn[2]*(C[2]-q[2]); if(side<0)continue; double sh=.72+.28*nz+.06*nn[0]/nl; int mat=(int)q[12]; double al[3]={q[9]/255,q[10]/255,q[11]/255}; static const double T[4][3]={{.92,.92,.94},{.55,.36,.36},{.62,.72,.74},{.8,.78,.76}}; int K=mat==MB?1:mat==MG?2:mat==MJ||mat==MS?0:3; double col[3]; for(int x=0;x<3;x++)col[x]=(mat==MG?1:al[x])*T[K][x]*sh*255; if(q[14]==0){ double e=q[13]/255*q[13]/255; for(int x=0;x<3;x++)col[x]=std::min(255.,al[x]*(e*(x==0?420:x==1?370:270)+18)); }
+  double X[4],Y[4],iz[4]; for(int j=0;j<m;j++){X[j]=P[j][0]/P[j][2]*F+W/2.;Y[j]=P[j][1]/P[j][2]*F+H/2.;iz[j]=1/P[j][2];}
+  for(int g=1;g+1<m;g++){ int J[3]={0,g,g+1}; double x0=X[J[0]],y0=Y[J[0]],x1=X[J[1]],y1=Y[J[1]],x2=X[J[2]],y2=Y[J[2]],A=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0); if(fabs(A)<1e-9)continue; int xa=std::max(0,(int)floor(std::min({x0,x1,x2}))),xb=std::min(W-1,(int)ceil(std::max({x0,x1,x2}))),ya=std::max(0,(int)floor(std::min({y0,y1,y2}))),yb=std::min(H-1,(int)ceil(std::max({y0,y1,y2})));
+   for(int y=ya;y<=yb;y++)for(int x=xa;x<=xb;x++){ double px=x+.5,py=y+.5,w1=((px-x0)*(y2-y0)-(x2-x0)*(py-y0))/A,w2=((x1-x0)*(py-y0)-(px-x0)*(y1-y0))/A,w0=1-w1-w2; if(w0<0||w1<0||w2<0)continue; float z=1/(w0*iz[J[0]]+w1*iz[J[1]]+w2*iz[J[2]]); int i=y*W+x; if(z<Z[i]){Z[i]=z;for(int k=0;k<3;k++)I[i*3+k]=(unsigned char)std::min(255.,std::max(0.,col[k]));} } } }
+ FILE*o=fopen(v[2],"wb"); fprintf(o,"P6\n%d %d\n255\n",W,H); fwrite(I.data(),1,I.size(),o); fclose(o); }

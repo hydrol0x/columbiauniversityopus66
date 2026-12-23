@@ -1,0 +1,7 @@
+# low
+plaza_to_low_steps   12 -66 90 32 0
+low_steps_to_doors   0.5 -44 90 12 0
+alma_mater_stops     -.15 -62 90 16 0
+alma_mater_side      -4 -53 0 10 0
+steps_between_rails  -1.1 -46 90 14 0
+round_the_east_wing  33 -30 90 40 0

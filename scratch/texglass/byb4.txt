@@ -1,0 +1,38 @@
+== day
+  not mirroring sky film          [0.034 0.075 0.161 0.287 0.433] share >.13: 0.59 | mirroring sky [0.143 0.278 0.4   0.554 0.641]
+  not mirroring sky ours          [0.042 0.066 0.154 0.258 0.398] share >.13: 0.60 | mirroring sky [0.616 0.646 0.703 0.772 1.013]
+  not mirroring sky ours blurred  [0.047 0.08  0.159 0.263 0.396] share >.13: 0.62 | mirroring sky [0.485 0.577 0.655 0.724 0.854]
+  -                            px  74642 fr  67  share bright film 0.58 ours 0.63 | median 0.163 0.162 x1.01 | mean 0.220 0.219 x1.00
+  Fairchild Hall               px  36808 fr  13  share bright film 0.49 ours 0.66 | median 0.129 0.187 x0.69 | mean 0.163 0.232 x0.70
+  University Hall              px  32255 fr  10  share bright film 0.75 ours 0.73 | median 0.290 0.301 x0.96 | mean 0.329 0.341 x0.97
+  Fayerweather Hall            px  19753 fr  12  share bright film 0.67 ours 0.64 | median 0.159 0.144 x1.11 | mean 0.176 0.170 x1.03
+  Philosophy Hall              px  16505 fr   7  share bright film 0.75 ours 0.87 | median 0.218 0.230 x0.95 | mean 0.233 0.283 x0.82
+  Schapiro Center (CEPSR)      px   7797 fr   5  share bright film 0.84 ours 0.67 | median 0.274 0.201 x1.37 | mean 0.287 0.272 x1.05
+  Mudd Hall                    px   7223 fr   4  share bright film 0.07 ours 0.08 | median 0.062 0.050 x1.26 | mean 0.069 0.062 x1.11
+  Saint Paul's Chapel          px   7212 fr  14  share bright film 0.61 ours 0.66 | median 0.177 0.178 x1.00 | mean 0.204 0.222 x0.92
+  Schermerhorn Hall            px   5977 fr  10  share bright film 0.44 ours 0.33 | median 0.107 0.087 x1.23 | mean 0.166 0.125 x1.33
+  Jerome Greene Hall           px   5190 fr   5  share bright film 0.38 ours 0.37 | median 0.079 0.075 x1.06 | mean 0.135 0.148 x0.91
+  Casa Italiana                px   3840 fr   3  share bright film 0.66 ours 0.14 | median 0.199 0.082 x2.42 | mean 0.208 0.086 x2.43
+  Computer Science             px   3238 fr   4  share bright film 0.53 ours 0.41 | median 0.142 0.110 x1.28 | mean 0.201 0.161 x1.24
+  1084846                      px   1528 fr   9  share bright film 0.38 ours 0.78 | median 0.101 0.160 x0.63 | mean 0.192 0.220 x0.87
+  Kent Hall                    px   1129 fr   9  share bright film 0.51 ours 0.79 | median 0.143 0.185 x0.77 | mean 0.200 0.230 x0.87
+  Buell Hall                   px   1089 fr   3  share bright film 0.59 ours 0.75 | median 0.140 0.180 x0.78 | mean 0.163 0.245 x0.66
+  Avery Hall                   px   1073 fr   5  share bright film 0.44 ours 0.37 | median 0.110 0.103 x1.07 | mean 0.136 0.136 x1.00
+  1059497                      px   1000 fr   4  share bright film 0.62 ours 0.20 | median 0.180 0.076 x2.36 | mean 0.189 0.099 x1.91
+== evening
+  not mirroring sky film          [0.024 0.055 0.122 0.233 0.335] share >.13: 0.48 | mirroring sky [0.09  0.22  0.442 0.552 0.644]
+  not mirroring sky ours          [0.031 0.056 0.135 0.243 0.348] share >.13: 0.52 | mirroring sky [0.63  0.693 0.782 0.949 2.153]
+  not mirroring sky ours blurred  [0.035 0.062 0.135 0.232 0.334] share >.13: 0.52 | mirroring sky [0.321 0.481 0.633 0.78  0.928]
+  -                            px  76755 fr  54  share bright film 0.48 ours 0.56 | median 0.124 0.156 x0.79 | mean 0.170 0.182 x0.94
+  Jerome Greene Hall           px  30955 fr  17  share bright film 0.46 ours 0.36 | median 0.118 0.098 x1.21 | mean 0.147 0.120 x1.22
+  1059497                      px  10752 fr   9  share bright film 0.48 ours 0.56 | median 0.126 0.141 x0.89 | mean 0.140 0.154 x0.91
+  Wallach Hall                 px   9187 fr  10  share bright film 0.39 ours 0.42 | median 0.096 0.110 x0.87 | mean 0.163 0.141 x1.15
+  Hartley Hall                 px   8589 fr  11  share bright film 0.29 ours 0.55 | median 0.082 0.141 x0.58 | mean 0.123 0.148 x0.83
+  John Jay Hall                px   6345 fr  13  share bright film 0.64 ours 0.57 | median 0.193 0.163 x1.19 | mean 0.175 0.159 x1.10
+  Pulitzer Hall                px   5928 fr   2  share bright film 0.67 ours 0.61 | median 0.162 0.200 x0.81 | mean 0.164 0.218 x0.75
+  1084846                      px   4347 fr   7  share bright film 0.66 ours 0.70 | median 0.207 0.169 x1.22 | mean 0.195 0.204 x0.96
+  Kent Hall                    px    744 fr   3  share bright film 0.15 ours 0.15 | median 0.084 0.100 x0.84 | mean 0.099 0.098 x1.00
+
+real	2m59.684s
+user	1m36.689s
+sys	0m14.350s

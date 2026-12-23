@@ -1,0 +1,4 @@
+se overcast 20 -36 76 90 -89 45
+ne overcast 20 28 76 90 -89 45
+seam overcast -34 -10 48 0 -25 60
+nw overcast -24 32 76 90 -89 45

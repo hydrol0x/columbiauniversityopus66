@@ -1,0 +1,8 @@
+air_nw overcast 170 95 50 -45 -25 50
+air_sw overcast 190 -75 90 45 -25 60
+air_se overcast 340 -60 90 145 -25 55
+air_ne overcast 335 95 85 -140 -25 55
+top overcast 245 10 170 90 -89 60
+drive overcast 305 10 1.7 180 15 80
+ancel overcast 205 -20 1.7 10 8 75
+court overcast 257 -10 51.3 90 8 80

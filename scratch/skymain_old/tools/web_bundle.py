@@ -1,0 +1,34 @@
+"""Packs the runtime assets for the browser: 1K textures, packed world data, and one download per lighting preset."""
+import io, json, os, subprocess, sys
+from PIL import Image
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); O = os.path.join(R, 'build-web', 'site'); T = os.path.join(R, 'build-web', 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
+SIZE, PART = 1024, 24 << 20
+core = []
+for n, st in (('terrain', 4), ('buildings', 12), ('ground', 36), ('riverpark', 12), ('riverside_z', 4)):
+    dst = f'{T}/{n}.pak'; src = f'{R}/assets/world/{n}.bin'
+    if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src): subprocess.run([f'{R}/build/morningside', '--pack', src, dst, str(st)], check=True)
+    core.append((f'assets/world/{n}.pak', open(dst, 'rb').read()))
+for n in ('features', 'riverside'): core.append((f'assets/world/{n}.json', open(f'{R}/assets/world/{n}.json', 'rb').read()))
+for d in ('shaders', 'assets/ui', 'assets/models'):
+    for f in sorted(os.listdir(f'{R}/{d}')):
+        if not f.endswith('.txt'): core.append((f'{d}/{f}', open(f'{R}/{d}/{f}', 'rb').read()))
+for f in sorted(os.listdir(f'{R}/assets/textures')):
+    p = f'{R}/assets/textures/{f}'
+    if f.endswith('.jpg'):
+        im = Image.open(p)
+        if im.size[0] > SIZE: im = im.resize((SIZE, SIZE), Image.BOX)
+        b = io.BytesIO(); im.save(b, 'JPEG', quality=80 if '_n.' in f else 78, subsampling=2); core.append((f'assets/textures/{f}', b.getvalue()))
+    else: core.append((f'assets/textures/{f}', open(p, 'rb').read()))
+index = {'core': {'files': [], 'parts': []}, 'lights': []}
+def write(name, items):
+    parts, files, cur = [], [], bytearray()
+    def flush():
+        if cur: fn = f'{name}{len(parts)}.bin'; open(f'{O}/{fn}', 'wb').write(cur); parts.append([fn, len(cur)]); cur.clear()
+    for path, data in items:
+        if len(cur) + len(data) > PART: flush()
+        files.append([path, len(parts), len(cur), len(data)]); cur.extend(data)
+    flush(); return {'files': files, 'parts': parts}
+index['core'] = write('core', core)
+for p in ('overcast', 'golden', 'clear', 'dusk', 'summer'): index['lights'].append(write('light-' + p, [(f'assets/bake/{k}_{p}.pak', open(f'{R}/assets/bake/{k}_{p}.pak', 'rb').read()) for k in ('sky', 'gi0', 'gi1')]))
+json.dump(index, open(f'{O}/index.json', 'w'))
+print('core %.1f MB, each light about %.1f MB' % (sum(p[1] for p in index['core']['parts']) / 1e6, sum(p[1] for p in index['lights'][0]['parts']) / 1e6))

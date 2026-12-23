@@ -1,0 +1,4 @@
+air_nw overcast 170 95 50 -45 -25 50
+air_sw overcast 190 -75 90 45 -25 60
+air_se overcast 340 -60 90 145 -25 55
+ancel overcast 205 -20 1.7 10 8 75

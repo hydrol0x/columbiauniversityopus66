@@ -1,0 +1,163 @@
+sky                446s   38409 px  footage 234 251 249   render 232 242 251   ratio 1.02 1.08 0.98
+sky                910s    1149 px  footage 213 226 233   render 243 249 254   ratio 0.75 0.81 0.83
+sky               1306s   84883 px  footage 160 205 243   render 203 218 233   ratio 0.59 0.87 1.10
+sky               1456s   40303 px  footage 249 252 252   render 233 242 252   ratio 1.16 1.09 1.00
+sky               1800s   68425 px  footage 175 210 243   render 231 241 251   ratio 0.54 0.74 0.93
+sky               2264s   31615 px  footage 211 253 252   render 234 243 253   ratio 0.80 1.09 0.99
+sky                332s   39885 px  footage 252 253 253   render 233 243 252   ratio 1.19 1.09 1.01
+sky                328s   11845 px  footage 252 254 253   render 239 246 254   ratio 1.12 1.07 0.99
+sky               1444s   15422 px  footage 247 250 251   render 241 248 254   ratio 1.06 1.02 0.97
+sky                418s   17281 px  footage 240 240 243   render 236 245 253   ratio 1.04 0.96 0.92
+M_BRICK_HALL       446s     736 px  footage  65  55  61   render  77  65  72   ratio 0.69 0.69 0.69
+M_BRICK_HALL      1306s    3367 px  footage  52  54  76   render  64  55  59   ratio 0.63 0.96 1.75
+M_BRICK_HALL      1456s    4517 px  footage  93  88 109   render  91  77  84   ratio 1.05 1.34 1.77
+M_BRICK_HALL      1800s    3010 px  footage  72  66  83   render 101  90  95   ratio 0.47 0.51 0.74
+M_BRICK_HALL      2264s   24011 px  footage  61  66  95   render  89  74  79   ratio 0.44 0.78 1.50
+M_BRICK_HALL       332s    1606 px  footage  78  68  74   render  73  60  66   ratio 1.16 1.32 1.29
+M_BRICK_HALL       328s    8084 px  footage  90  73  82   render  86  69  75   ratio 1.11 1.13 1.22
+M_BRICK_HALL      1444s   10360 px  footage  88  86 106   render 110  92  99   ratio 0.61 0.86 1.16
+M_BRICK_HALL       418s   32266 px  footage  86  76  89   render 106  86  92   ratio 0.63 0.76 0.93
+M_BRICK_RED        684s    6648 px  footage  66  54  59   render  83  61  63   ratio 0.60 0.76 0.87
+M_BRICK_RED       1306s    1543 px  footage  55  59  88   render  72  62  71   ratio 0.55 0.90 1.60
+M_BRICK_RED       1456s     252 px  footage 103 147 163   render 109  96 106   ratio 0.88 2.55 2.58
+M_BRICK_BUFF       910s   70234 px  footage 125  83  87   render 125  80  85   ratio 1.00 1.08 1.05
+M_BRICK_BUFF      1456s     890 px  footage  97 100 118   render  82  72  77   ratio 1.45 2.06 2.56
+M_BRICK_BUFF      1444s     649 px  footage  94 101 120   render  99  91  97   ratio 0.89 1.26 1.60
+M_LIMESTONE        446s    6452 px  footage  70  65  70   render 103  95  95   ratio 0.43 0.43 0.51
+M_LIMESTONE        684s   10080 px  footage  90  94  96   render 126 115 103   ratio 0.48 0.64 0.86
+M_LIMESTONE        910s    1435 px  footage 112 104  94   render  87  70  65   ratio 1.74 2.39 2.25
+M_LIMESTONE       1306s    7879 px  footage  66  74  96   render  90  86  85   ratio 0.51 0.72 1.31
+M_LIMESTONE       1456s    8421 px  footage 103 114 130   render 117 113 114   ratio 0.76 1.02 1.34
+M_LIMESTONE       1800s     908 px  footage  95  97 111   render 132 130 133   ratio 0.48 0.53 0.67
+M_LIMESTONE       2264s   37789 px  footage  49  65  73   render 116 106  94   ratio 0.15 0.34 0.57
+M_LIMESTONE        332s   22256 px  footage 105  99 105   render 107 102 103   ratio 0.96 0.94 1.04
+M_LIMESTONE        328s    8076 px  footage 139 138 141   render 123 119 119   ratio 1.31 1.39 1.45
+M_LIMESTONE       1444s   15187 px  footage 103 113 129   render 133 130 129   ratio 0.57 0.73 1.00
+M_LIMESTONE        418s    4313 px  footage  89  86  95   render 133 127 122   ratio 0.41 0.42 0.58
+M_GRANITE          446s    8555 px  footage  75  61  72   render  44  35  36   ratio 3.23 3.39 4.59
+M_GRANITE          684s   16043 px  footage  69  83  48   render 152 144 142   ratio 0.18 0.30 0.09
+M_GRANITE          910s     386 px  footage 140 129 130   render 134 130 136   ratio 1.10 0.98 0.91
+M_GRANITE         1306s    4974 px  footage  42  44  60   render  49  51  55   ratio 0.71 0.72 1.21
+M_GRANITE         2264s    1473 px  footage  64  80  99   render  91  93  95   ratio 0.46 0.72 1.09
+M_HERRINGBONE      446s   31226 px  footage  95  78 100   render 124 106 118   ratio 0.56 0.51 0.69
+M_HERRINGBONE      910s    1827 px  footage  23  22  26   render 132 103 114   ratio 0.02 0.03 0.04
+M_HERRINGBONE     1306s   31661 px  footage  84  69 104   render 104  85  97   ratio 0.63 0.63 1.17
+M_HERRINGBONE     1456s   49939 px  footage 104 103 108   render 135 110 122   ratio 0.56 0.87 0.76
+M_HERRINGBONE      332s    7790 px  footage 123 105 116   render 123  94 107   ratio 1.00 1.28 1.19
+M_HERRINGBONE      328s   51205 px  footage 143 119 132   render 152 121 135   ratio 0.87 0.96 0.95
+M_HERRINGBONE     1444s   20520 px  footage 134 129 147   render 170 144 156   ratio 0.59 0.79 0.88
+M_HERRINGBONE      418s   23517 px  footage 130 113 130   render 145 115 130   ratio 0.79 0.96 1.00
+M_HEX             1306s    6130 px  footage  29  39  30   render  74  78  87   ratio 0.13 0.22 0.10
+M_ASPHALT         1444s    7464 px  footage  48  60  70   render  60  61  64   ratio 0.61 0.96 1.22
+M_COPPER          1456s     428 px  footage 238 252 251   render 123 160 157   ratio 4.27 2.74 2.81
+M_SLATE            910s    1614 px  footage 105 107 127   render 100 106 121   ratio 1.11 1.02 1.11
+M_BARK_PLANE       446s    1051 px  footage  73  71  70   render  45  43  37   ratio 2.90 3.01 4.07
+M_BARK_PLANE       910s     507 px  footage 105  93  94   render  91  90  82   ratio 1.37 1.07 1.35
+M_BARK_PLANE       328s     360 px  footage  83  78  80   render  79  77  66   ratio 1.11 1.03 1.53
+M_BARK_PLANE       418s    3790 px  footage  67  60  70   render  55  52  40   ratio 1.54 1.37 3.43
+M_BARK_ROUGH      1456s     618 px  footage  97 101 117   render  53  49  44   ratio 3.78 4.91 8.60
+M_BARK_ROUGH      1444s    2438 px  footage  50  58  56   render 100  94  85   ratio 0.22 0.35 0.40
+M_BARK_SMOOTH      910s     843 px  footage 109 107 118   render  56  58  64   ratio 4.33 3.85 3.84
+M_LAWN             684s    3553 px  footage  94 117  56   render 137 134  99   ratio 0.44 0.74 0.29
+M_LAWN             910s    8816 px  footage 164 165 175   render 135 131  98   ratio 1.53 1.66 3.58
+M_LAWN            1306s    5886 px  footage  44  55  42   render  76  75  51   ratio 0.30 0.51 0.65
+M_LAWN            1456s     440 px  footage  68  91  62   render 116 112  87   ratio 0.31 0.63 0.47
+M_LAWN            2264s   12290 px  footage  55  74  66   render 105 102  73   ratio 0.24 0.49 0.80
+M_LAWN             332s     887 px  footage  68  71  46   render 102 100  71   ratio 0.41 0.47 0.38
+M_LAWN            1444s     342 px  footage  26  29  33   render 134 134  98   ratio 0.03 0.03 0.09
+M_LAWN             418s     651 px  footage  61  60  48   render 127 123  95   ratio 0.20 0.21 0.22
+M_IVY             1444s     446 px  footage  50  58  60   render  93 111  73   ratio 0.26 0.24 0.65
+M_PAINT            684s   50378 px  footage 130  85  93   render 125  70  82   ratio 1.09 1.53 1.32
+M_PAINT            910s     312 px  footage 122 117 121   render 114 114 124   ratio 1.15 1.06 0.95
+M_CONCRETE         684s    2512 px  footage 151 154 151   render 151 150 147   ratio 1.00 1.06 1.06
+M_CONCRETE         910s    7715 px  footage 145 134 126   render 143 140 132   ratio 1.03 0.91 0.90
+M_CONCRETE        1800s  119468 px  footage  67  58  63   render  99  88  91   ratio 0.42 0.40 0.45
+M_CONCRETE         332s     955 px  footage 109  88 103   render 109 110 113   ratio 1.00 0.61 0.82
+M_CONCRETE         418s    6003 px  footage  80  72  83   render  96  92  90   ratio 0.67 0.58 0.84
+M_TERRACOTTA       684s   29030 px  footage  95  91  78   render 117 107  99   ratio 0.63 0.70 0.59
+M_TERRACOTTA       332s    1737 px  footage 114 113 121   render 128 123 126   ratio 0.78 0.83 0.91
+M_TERRACOTTA       328s    1245 px  footage  95  94 102   render 147 141 143   ratio 0.38 0.41 0.48
+M_TERRACOTTA       418s    5554 px  footage  88  88  99   render 114 107 110   ratio 0.57 0.65 0.79
+M_IRON             446s     454 px  footage  69  73  68   render  15  12  15   ratio 28.71 53.10 27.80
+M_IRON            1456s     894 px  footage  13  11  17   render  24  22  24   ratio 0.26 0.22 0.47
+M_IRON            1800s     304 px  footage  79  80  85   render  12  12  13   ratio 63.18 64.07 62.24
+M_IRON            2264s     537 px  footage  59  79  89   render  29  29  27   ratio 4.77 9.07 13.79
+M_IRON             328s     769 px  footage  71  72  54   render  29  26  27   ratio 7.17 9.40 4.59
+M_IRON             418s    3208 px  footage 126 111 128   render  35  33  37   ratio 16.74 14.42 15.34
+M_BRONZE           684s     276 px  footage 104 103  96   render  32  28  25   ratio 13.37 17.56 19.30
+M_VERDIGRIS        446s    3472 px  footage  57  47  55   render  53  75  70   ratio 1.17 0.35 0.59
+M_ALU              332s     456 px  footage 139 157 178   render 175 183 192   ratio 0.60 0.71 0.85
+M_ALU              328s     371 px  footage 162 177 198   render 211 218 226   ratio 0.56 0.63 0.75
+M_SASH             684s   17112 px  footage 138 142 139   render 136 136 134   ratio 1.03 1.10 1.08
+M_SASH             910s   12734 px  footage 149 141 139   render 142 138 141   ratio 1.11 1.05 0.97
+M_SASH            1306s     313 px  footage  60  72  94   render  79  79  80   ratio 0.55 0.82 1.43
+M_SASH            1456s     799 px  footage  90  84 105   render 118 117 125   ratio 0.55 0.48 0.68
+M_SASH             332s    3510 px  footage  97  78  90   render 175 183 194   ratio 0.27 0.15 0.18
+M_SASH             328s    3464 px  footage 106  93 103   render 201 209 219   ratio 0.24 0.17 0.19
+M_SASH            1444s    1010 px  footage  94  90 110   render 133 131 139   ratio 0.47 0.44 0.60
+M_SASH             418s     277 px  footage  99  98 110   render 114 110 115   ratio 0.73 0.78 0.91
+M_GLASS            446s     385 px  footage  69  60  62   render  35  33  36   ratio 4.45 3.73 3.31
+M_GLASS            684s   10817 px  footage  46  48  50   render  50  50  44   ratio 0.83 0.91 1.32
+M_GLASS            910s    5223 px  footage  61  52  58   render  40  31  34   ratio 2.53 3.12 3.24
+M_GLASS           1306s    1750 px  footage  61  67  88   render  58  62  71   ratio 1.12 1.19 1.60
+M_GLASS           1456s     844 px  footage  99 107 119   render 100  97  93   ratio 0.99 1.24 1.72
+M_GLASS           1800s     551 px  footage  80  85 102   render 110 115 126   ratio 0.50 0.51 0.63
+M_GLASS           2264s    1993 px  footage  57  75 100   render  33  33  31   ratio 3.33 6.09 13.15
+M_GLASS            332s    2769 px  footage  87  77  87   render 118 119 132   ratio 0.51 0.38 0.40
+M_GLASS            328s    1294 px  footage 115 101 110   render 146 157 171   ratio 0.59 0.38 0.38
+M_GLASS           1444s    1190 px  footage  80  92 110   render  96  91  90   ratio 0.67 1.04 1.55
+M_GLASS            418s    3172 px  footage  90  90 102   render 121 131 146   ratio 0.52 0.44 0.45
+M_GLOBE           1444s     301 px  footage  86  89 104   render 252 250 245   ratio 0.09 0.10 0.15
+M_CARPAINT        1456s    1106 px  footage  91  87 109   render 110 117 128   ratio 0.66 0.53 0.70
+M_CARPAINT         332s     610 px  footage 109 112 115   render 104 121 136   ratio 1.11 0.84 0.69
+M_CARPAINT         328s     684 px  footage 103 105 112   render 133 151 166   ratio 0.57 0.45 0.42
+M_CARPAINT        1444s    1326 px  footage  97  90 111   render 141 147 158   ratio 0.44 0.34 0.46
+M_DARK             446s     372 px  footage  74  74  73   render  11   8  10   ratio 66.26 133.51 79.31
+M_DARK            1456s    1344 px  footage  12  12  16   render  12   9  10   ratio 1.00 1.88 2.81
+M_JURA             910s     923 px  footage  52  60  42   render 185 183 183   ratio 0.06 0.09 0.04
+M_JURA            1456s     267 px  footage  39  55  38   render  72  63  57   ratio 0.26 0.74 0.41
+M_JURA             328s    6287 px  footage 133 121 129   render 208 203 202   ratio 0.37 0.32 0.37
+M_JURA            1444s    1452 px  footage  65  69  74   render 147 139 129   ratio 0.17 0.22 0.29
+M_HEDGE            446s    3996 px  footage  74  66  70   render  28  28  22   ratio 8.48 6.60 12.76
+M_HEDGE            684s   14358 px  footage  88 113  54   render  89  94  70   ratio 0.98 1.50 0.57
+M_HEDGE            910s    4377 px  footage  40  42  31   render  48  49  37   ratio 0.67 0.71 0.68
+M_HEDGE           1306s     622 px  footage  55  51  62   render  17  18  14   ratio 13.24 9.89 26.41
+M_HEDGE           1456s   10295 px  footage  62  92  53   render  37  38  27   ratio 3.11 7.00 4.41
+M_HEDGE            332s    3645 px  footage  37  37  29   render  32  33  24   ratio 1.38 1.29 1.52
+M_HEDGE            328s   10305 px  footage  71  68  51   render  47  47  35   ratio 2.48 2.25 2.29
+M_HEDGE           1444s    8975 px  footage  64  72  59   render  49  50  35   ratio 1.80 2.23 3.15
+M_HEDGE            418s    7462 px  footage  19  17  22   render  51  52  38   ratio 0.11 0.09 0.30
+M_LEAFBED          446s    1492 px  footage  98  89 102   render  84  66  60   ratio 1.42 1.93 3.21
+M_LEAFBED          332s     467 px  footage  70  76  42   render  59  44  36   ratio 1.46 3.33 1.40
+M_LEAFBED          418s    5104 px  footage  79  77  83   render 111  90  82   ratio 0.47 0.71 1.03
+material: multiply the render by (R G B) to meet the footage; frames; spread
+M_BRICK_HALL   1.11 1.24 1.14    9   0.11
+M_BRICK_RED    0.95 1.00 1.00    3   0.24
+M_BRICK_BUFF   0.98 1.00 1.00    3   0.36
+M_LIMESTONE    0.87 0.98 1.00   11   0.29
+M_GRANITE      1.18 1.00 0.88    5   0.68
+M_HERRINGBONE  1.00 1.00 1.00    8   0.60
+M_HEX          0.47 0.55 0.29    1   0.87
+M_ASPHALT      1.02 1.13 1.10    1   0.08
+M_COPPER       2.22 1.62 1.45    1   0.55
+M_SLATE        1.04 0.97 1.03    1   0.03
+M_BARK_PLANE   2.06 1.89 3.09    4   0.53
+M_BARK_ROUGH   0.51 0.59 0.54    2   1.26
+M_BARK_SMOOTH  2.05 1.88 1.91    1   0.67
+M_LAWN         0.70 0.95 0.60    8   0.74
+M_IVY          0.66 0.56 0.81    1   0.40
+M_PAINT        1.42 1.58 1.32    2   0.28
+M_CONCRETE     1.00 1.00 1.00    5   0.15
+M_TERRACOTTA   0.98 0.93 0.74    4   0.25
+M_IRON         15.49 14.90 12.10    6   1.46
+M_BRONZE       4.54 4.78 4.72    1   1.54
+M_VERDIGRIS    1.00 0.83 0.92    1   0.09
+M_ALU          0.71 0.82 0.87    2   0.13
+M_SASH         1.07 0.97 0.93    8   0.62
+M_GLASS        1.26 1.17 1.48   11   0.68
+M_GLOBE        0.40 0.37 0.39    1   0.95
+M_CARPAINT     0.79 0.54 0.54    4   0.18
+M_DARK         1.10 1.48 1.64    2   2.31
+M_JURA         0.38 0.41 0.39    4   0.68
+M_HEDGE        2.55 2.15 2.20    9   1.06
+M_LEAFBED      0.87 1.11 1.17    3   0.54

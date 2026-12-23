@@ -1,0 +1,19 @@
+// The Schapiro Center for Engineering (CEPSR, 1992) on 120th Street: a pale stone block of nine bays with an open loggia under the eave and
+// a green metal roof, two lower wings of brick framed in stone, and the glass bridges that tie it to Pupin and to Mudd.
+// Every height and width comes from 24 frames of the 4K films solved together (kid 1060 to 1130 s, feb21 596 to 624 s, tour 542 to 548 s,
+// drone1 180 s; the known lines lie within 2 to 3 px of the pictures) and from those pictures laid flat on the walls:
+//   paving 47.25 | roll 47.95-48.25 | courses of .617 m | beam 53.1-53.85 | five storeys of 4.65 m, sills 55.59 to 74.17 | loggia 79.65-84.55 |
+//   cornice 86.25-87.15 | roof 88.4-96.85.   Wings: brick 54.4-72.8 and 74.2-78.5, parapet 80.2, bay thrown out 1.02 m
+// Joints are cut: every panel stands free of the groove round it (Wall::blocks)
+#include "campus.h"
+namespace {
+const float HP = PI / 2; const Mat ST = M_JURA, BK = M_BRICK_RED;
+const Tint PALE{238, 234, 226}, SHADE{204, 200, 192}, BRICK{236, 206, 196}, WHITE{238, 239, 238}, TEAL{58, 74, 72}, MULL{226, 228, 226}, LEDGE{186, 184, 178}, ROSE{214, 204, 196}, JFINE{84, 80, 74}, JMAIN{52, 49, 45}, STEEL{176, 174, 168}, STEELD{124, 120, 112};
+const vec3 INDOOR{1.f, .86f, .66f};
+const float SC = .35f, SP = 3.573f, SH = 20.03f, SYS = 160.51f, SYN = 194.65f, S0 = 55.587f, FL = 4.6465f, SG = 47.25f, BEAM = 53.11f, BTOP = 53.85f, SZL = 79.65f, SZE = 86.25f, EX = 17.67f, EW = .868f;      // centre, bay, half width, walls, first sill, storey, paving, beam, loggia floor, cornice; windows of the corners
+const float YB = 164.62f, YN = 190.53f, YP = 171.28f, YQ = 183.69f;      // wings: south end, north end, the projecting bay
+float J(int k) { return 48.25f + .617f * k; }                      // courses of the base
+float roomSeed(Rng& g, int kind) { auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); }; for (int k = 0; k < 200; k++) { float s = g.f(), e = s * 911 + 1, b = h(e * 2.17f), l = h(e * 1.93f); if (kind == 0 ? b > .57f && b < .88f && l < .5f : kind == 1 ? b < .5f && l < .5f : b > .57f && b < .88f && l > .93f) return s; } return .3f; }      // 0 dark room, 1 blind, 2 lit (the hashes of shaders/facade.glsl)
+float anySeed(Rng& g, float blind = .0f, float lit = .08f) { float r = g.f(); return roomSeed(g, r < blind ? 1 : r < blind + lit ? 2 : 0); }
+struct ivec2 { int x, y; };
+

@@ -1,0 +1,5 @@
+#pragma once
+#include "world.h"
+struct RobotMove { std::function<float(vec3, float, float)> floor; std::function<vec3(vec3, vec3)> slide; };    // the player's own ground probe and wall sliding
+int robotFlood(World& w, const RobotMove& mv, const std::vector<vec2>& starts, const std::string& csv);
+float roofAt(vec2 q, int skip);

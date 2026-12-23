@@ -1,1 +1,0 @@
-layout(location = 0) in vec4 a; layout(location = 1) in vec4 c; out vec2 vUV; out vec4 vC; uniform vec2 uSize; void main() { vUV = a.zw; vC = c; gl_Position = vec4(a.x / uSize.x * 2. - 1., 1. - a.y / uSize.y * 2., 0., 1.); }

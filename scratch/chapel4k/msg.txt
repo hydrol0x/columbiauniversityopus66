@@ -1,0 +1,4 @@
+Merge origin/main (Law School, SIPA, East Campus, Wien; measured kerbs, granite and lawn) into the chapel and Buell branch
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Fjy2mUfLM7nZf5imBHqjLw

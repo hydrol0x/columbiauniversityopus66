@@ -1,0 +1,4 @@
+# rend.sh OUTDIR SIZE FRAMES LISTFILE : render a list with the worktree's build
+. /tmp/claude-0/s/948675706019/scratchpad/env.sh; cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a8317a42a4ce8260a; mkdir -p $1
+if [ -f /tmp/claude-0/s/948675706019/scratchpad/walls/RECOOK ]; then rm /tmp/claude-0/s/948675706019/scratchpad/walls/RECOOK; python3 tools/cook_walls.py /tmp/claude-0/s/948675706019/scratchpad/walls/src /tmp/claude-0/s/948675706019/scratchpad/walls/out > /tmp/claude-0/s/948675706019/scratchpad/walls/cook.log 2>&1 && cp /tmp/claude-0/s/948675706019/scratchpad/walls/out/*.jpg assets/textures/ && echo FINISHED >> /tmp/claude-0/s/948675706019/scratchpad/walls/cook.log; fi
+xvfb-run -a -s "-screen 0 1280x800x24" ./build/morningside --tex 2048 --shots $4 $1 --size $2 --frames $3 > $1/log.txt 2>&1

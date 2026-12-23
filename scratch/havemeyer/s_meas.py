@@ -1,0 +1,17 @@
+from m import m
+O={'w1':(2080,1000,1.75),'w2':(2080,1750,1.55),'w3':(1360,1300,1.85),'w4':(1360,2050,1.85),'w5':(860,1800,2.2),'w6':(860,2300,2.2)}
+def M(s,pl,name,x,y,off=0): o=O[s]; print(f'{name:34s}',*m('A',pl,o[0]+x/o[2],o[1]+y/o[2],off))
+print('E pavilion south (x from SE corner)')
+for a in (('quoin L',118,1000),('quoin R',182,1000),('1F w1 outer L',262,1070),('1F w1 outer R',485,1052),('1F w1 open TL',300,1145),('1F w1 open TR',440,1137),('1F w2 outer L',606,1040),('1F w2 outer R',857,1020),('1F w2 open TL',651,1118),('1F w2 open TR',807,1110),('1F w3 outer L',994,1005),('1F w3 outer R',1277,985),('1F w3 open TL',1042,1088),('1F w3 open TR',1223,1082),
+ ('2F w1 outer L',264,495),('2F w1 outer R',459,460),('2F w1 open TL',305,540),('2F w1 open TR',430,522),('2F w2 outer L',610,430),('2F w2 outer R',828,392),('2F w3 outer L',1000,355),('2F w3 outer R',1246,312),('2F w3 BR',1210,800),('base',400,1536)): M('w2','S',*a)
+for a in (('3F w1 outer L',299,1270),('3F w1 outer R',506,1200),('3F w1 open TL',340,1300),('3F w1 open TR',470,1262),('3F w2 outer L',687,1150),('3F w2 outer R',917,1080),('3F w3 outer L',1129,1025),('3F w3 outer R',1390,950),
+ ('ped L',645,1062,.45),('ped R',932,990,.45),('ped apex',770,942,.45),('hood1 L',258,1185,.35),('hood1 R',515,1112,.35),
+ ('at pier L',122,860),('at pier R',192,1000),('at1 outer L',318,900),('at1 outer R',486,850),('at1 open TL',355,785),('at1 open TR',468,740),('at2 outer L',510,850),('at2 outer R',686,800),('at3 outer L',710,800),('at3 outer R',900,740),('at4 outer L',927,700),('at4 outer R',1128,600),('at5 outer L',1154,600),('at5 outer R',1370,500),('sunkL L',215,850),('sunkL R',305,820),('sunkR L',1408,430),('sunkR R',1527,390)): M('w1','S',*a)
+print('W pavilion')
+for a in (('1F w1 outer L',242,560),('1F w1 outer R',380,546),('1F w2 outer L',452,540),('1F w2 outer R',598,527),('1F w3 outer L',676,519),('1F w3 outer R',835,505),('quoin1 L',155,500),('quoin1 R',195,500),('quoin2 L',892,500),('corner',947,500)): M('w6','S',*a)
+print('Centre: x from SE corner X1, plane C')
+for a in (('pair at outer L',122,900),('pair at mid',223,900),('pair at mid2',230,900),('pair at outer R',326,850),('pair at open L1',160,930),('pair at open R1',210,910),('pair at open L2',266,890),('pair at open R2',318,878),('pair 3F outer L',115,1290),('pair 3F mid',217,1270),('pair 3F outer R',328,1240),('pair 3F open TL',145,1325),('pair 3F open R1',206,1310),('pair3F open L2',252,1300),('pair3F open R2',315,1285),('E pair 3F outer L',1302,975),('E pair 3F outer R',1450,935),('E pair 3F open TL',1340,1012),('E pair 3F open TR',1433,985)): M('w3','C',*a)
+for f in (.3,.4,.5):
+  print('  pavilion off',f)
+  for a in (('pav L edge',355,1200),('pilL R',405,1200),('n1 3F outer L',417,1200),('n1 3F outer R',533,1170),('n1 3F open TL',448,1235),('n1 3F open TR',511,1222),('strip2 L',548,1200),('strip2 mid',605,1200),('surr L',660,1200),('surr mid outer L',668,1140),('surr mid outer R',818,1095),('3F mid open TL',702,1170),('3F mid open TR',809,1150),('strip3 L',850,1200),('strip3 mid',910,1200),('strip3 R',975,1200),('n2 outer L',987,1050),('n2 outer R',1120,1013),('pilR L',1148,1200),('pav R edge',1218,1200),
+   ('at tri L',650,900),('at tri R',889,850),('at p1 L',360,900),('at p1 R',406,900),('at p2 L',552,900),('at p2 R',603,900),('at p3 L',917,800),('at p3 R',975,800),('at p4 L',1150,700),('at p4 R',1215,700)): M('w3','C',a[0],a[1],a[2],f)
