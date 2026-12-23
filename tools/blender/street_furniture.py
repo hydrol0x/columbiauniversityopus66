@@ -38,54 +38,6 @@ def campus_lamp_green():
     b.lathe([(.086, .83), (.086, .87), (.062, 2.72), (.062, 2.75)], 48, V, rf=flutes(12, .009, .85, 2.73), exact=L.Q == 0, tol=3)
     b.lathe([(.062, 2.75), (.075, 2.76), (.08, 2.775), (.07, 2.79), (.066, 2.82), (.08, 2.87), (.12, 2.91), (.165, 2.93), (.172, 2.945), (.165, 2.96), (.11, 2.97), (.1, 2.99), (0, 2.99)], 28, V); b.ball((0, 0, 3.165), .19, 24, "GLOBE"); b.lathe([(.055, 3.345), (.06, 3.35), (.055, 3.365), (.03, 3.385), (.02, 3.41), (0, 3.43)], 14, "BRONZE"); return [b, o]
 
-def campus_bench():
-    b = B(50); W = 1.8
-    prof = [(.33, .872), (.305, .815), (.248, .575), (.218, .478), (.165, .43), (.08, .425), (-.15, .443), (-.205, .432), (-.232, .4), (-.228, .372)]     # (y, z): back top to seat nose
-    n = (27, 12, 1)[L.Q]; w = (.042, .1, W - .12)[L.Q]; x0 = W / 2 - .085
-    for i in range(n):
-        x = -x0 + 2 * x0 * (i / (n - 1) if n > 1 else .5); p = prof if L.Q == 0 else [prof[j] for j in ((0, 2, 3, 4, 6, 9) if L.Q == 1 else (0, 4, 7))]; b.tube([(x, y, z) for y, z in p], 0, 4, I, flat=(w, .006) if True else None, tol=0)
-    for y, z in ((.327, .838), (.222, .475), (-.214, .39)): b.tube([(-W / 2 + .05, y + .012, z), (W / 2 - .05, y + .012, z)], .016, 8, I)
-    b.box((-W / 2 + .05, -.02, .392), (W / 2 - .05, .02, .43), I, .005); b.tube([(-W / 2 + .06, .03, .2), (W / 2 - .06, .03, .2)], .012, 6, I)
-    for s in (-1, 1):
-        for x in (s * (W / 2 - .045),):
-            b.tube([(x, .43, .012), (x, .36, .12), (x, .30, .3), (x, .262, .47), (x, .3, .64), (x, .345, .86), (x, .352, .885)], [.024, .023, .022, .022, .02, .018, .014], 8, I, tol=0)
-            b.tube(bez([(x, -.27, .012), (x, -.245, .14), (x, -.215, .29), (x, -.225, .43), (x, -.262, .56), (x, -.25, .635), (x, -.18, .66), (x, -.02, .655), (x, .14, .655), (x, .29, .69)], 3), .019, 8, I)
-            b.tube([(x, -.22, .40), (x, 0, .385), (x, .27, .42)], .017, 8, I); b.tube([(x, -.225, .18), (x, .34, .18)], .013, 6, I)
-            if L.Q < 2: b.tube([(x, .01 + .11 * cos(a), .522 + .122 * sin(a)) for a in [i * 2 * pi / 14 for i in range(14)]], .01, 5, I, closed=True); b.tube([(x, -.205, .5), (x, -.1, .522)], .009, 5, I); b.tube([(x, .12, .522), (x, .262, .53)], .009, 5, I)
-            for y in (.43, -.27):
-                with b.at(x, y, 0): b.cyl(.036, 0, .018, 12, I, .004)
-    return b
-
-def stone_bench():
-    b = B(48); W, D = 2.2, .72
-    if L.Q == 0: b.sweep([(-W / 2 + .03, -D / 2 + .03), (W / 2 - .03, -D / 2 + .03), (W / 2 - .03, D / 2 - .03), (-W / 2 + .03, D / 2 - .03)], [(-.2, .355), (-.012, .355), (0, .362), (.012, .372), (.024, .378), (.03, .388), (.03, .444), (.024, .452), (.012, .458), (-.2, .458)], G, closed=True); b.box((-W / 2 + .23, -D / 2 + .23, .355), (W / 2 - .23, D / 2 - .23, .458), G)
-    else: b.box((-W / 2, -D / 2, .365), (W / 2, D / 2, .458), G)
-    # console legs: volute under the slab, waisted middle, flared foot
-    side = [(.31, 0), (.31, .062), (.302, .07), (.27, .078), (.238, .1), (.214, .14), (.206, .19), (.216, .225), (.236, .246), (.262, .252), (.284, .262), (.296, .285), (.294, .312), (.28, .332), (.262, .345), (.262, .356)]
-    side = side if L.Q == 0 else [side[i] for i in (0, 2, 5, 9, 12, 15)] if L.Q == 1 else [side[i] for i in (0, 5, 15)]; out = side + [(-y, z) for y, z in reversed(side)]
-    for s in (-1, 1):
-        with b.at(s * .72 - .13, 0, 0, rx=90, rz=90): b.plate(out, .26, G, bev=.008)
-        if L.Q == 0:
-            for t in (-1, 1):
-                with b.at(s * .72 - .137, t * .262, .3, ry=90): b.lathe([(0, 0), (.024, 0), (.03, .006), (.03, .268), (.024, .274), (0, .274)], 12, G)
-            for e in (-.13, .13):
-                with b.at(s * .72 + e, 0, .19, rx=90, rz=90 if e > 0 else -90): b.plate([(-.13, -.07), (.13, -.07), (.115, .06), (-.115, .06)], .01, G, bev=.004)
-    return b
-
-def exedra_bench():
-    b = B(46); R = 5.; half = math.asin(2. / R); n = (18, 9, 4)[L.Q]; cy = R - .35; P = lambda a, r: (r * sin(a), r * cos(a) - cy)
-    # concave side toward -y: radii grow toward the back
-    sec = [(-.30, 0), (-.30, .075), (-.27, .085), (-.255, .11), (-.245, .30), (-.262, .335), (-.315, .36), (-.33, .375), (-.335, .42), (-.322, .445), (-.295, .452), (.02, .44), (.055, .452), (.075, .48), (.125, .80), (.135, .83), (.158, .846), (.27, .85), (.29, .838), (.30, .815), (.30, 0)]
-    sec = sec if L.Q == 0 else [sec[i] for i in (0, 1, 4, 7, 9, 10, 11, 13, 14, 16, 17, 20)] if L.Q == 1 else [sec[i] for i in (0, 9, 11, 14, 17, 20)]
-    k = 4; g = .004 if L.Q == 0 else 0            # four stones with open 8 mm joints on a recessed core
-    for j in range(k):
-        a0 = -half + 2 * half * j / k + g / R; a1 = -half + 2 * half * (j + 1) / k - g / R; m = max(1, round(n / k)); path = [P(a0 + (a1 - a0) * i / m, R) for i in range(m + 1)]; b.sweep([(p[0], p[1]) for p in path], [(-u, z) for u, z in reversed(sec)], G, tol=0)
-    if L.Q == 0: b.sweep([P(-half * .99 + 2 * half * .99 * i / 8, R) for i in range(9)], [(.24, .01), (.24, .42), (-.1, .42), (-.13, .82), (-.28, .82), (-.28, .01)], G, tol=0)
-    for s in (-1, 1):       # wing blocks closing the ends
-        a = s * (half + .13 / R + .001); x, y = P(a, R)
-        with b.at(x, y, 0, rz=-math.degrees(a)): b.box((-.13, -.36, 0), (.13, .32, .87), G, .018); (b.box((-.15, -.38, 0), (.15, .34, .1), G, .012) if L.Q < 2 else None)
-    return b
-
 def cafe_set():
     """round table on a strapped pedestal with four curved strap seats on tube loops, as on the Mudd and Avery plazas"""
     b = B(50); R = .56
@@ -291,9 +243,6 @@ def notice_board():
 
 F = [{}, {"d": (-.5, -1, .12), "r": .55, "look": (0, 0, .6)}]
 T = dict(
-    campus_bench=dict(fn=campus_bench, dist=(18, 55, 260), views=[{}, {"d": (1, .55, .3)}, {"d": (.95, -.35, .2), "r": .6}]),
-    stone_bench=dict(fn=stone_bench, dist=(25, 70, 320), views=[{}, {"d": (1, -.35, .2), "r": .7}]),
-    exedra_bench=dict(fn=exedra_bench, dist=(30, 80, 320), views=[{}, {"d": (.6, -1, .5)}]),
     cafe_set=dict(fn=cafe_set, dist=(16, 45, 220), views=[{}, {"d": (.3, -1, .9)}]),
     trash_campus=dict(fn=trash_campus, dist=(18, 50, 240), views=[{}, {"d": (.4, -1, .7)}]),
     bike_rack=dict(fn=bike_rack, dist=(18, 50, 200), views=[{}]),
