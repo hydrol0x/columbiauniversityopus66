@@ -100,7 +100,7 @@ walks scripted routes without a window and reports where each one ends.
 ./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24
 ```
 
-renders still views. The baked light is in `assets/light`; after changing buildings, `--bake gi` and `--bake basis` make it anew (a few minutes each on many cores) and `python3 tools/pack_light.py` packs it. `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
+renders still views. The baked light is in `assets/light`; after changing buildings, `--bake gi` and `--bake basis` make it anew (a few minutes each on many cores) and `python3 tools/pack_light.py` packs it. `--bake all` recomputes the overcast sky as well, `--bake sky` only that (no world needed).
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
 
