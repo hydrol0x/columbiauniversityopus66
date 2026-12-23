@@ -17,18 +17,20 @@ void Meter::drain(bool) {}
 #include <sys/sysctl.h>
 #endif
 struct Pending { Meter::Run* run; size_t pass; GLuint id; bool time; };
-static std::deque<Pending> gWait; static std::vector<GLuint> gFree;
-static GLuint freshQuery() { if (gFree.empty()) { gFree.resize(16); glGenQueries(16, gFree.data()); } GLuint q = gFree.back(); gFree.pop_back(); return q; }
+static std::deque<Pending> gWait; static std::vector<GLuint> gFree[2];      // a query stays with the kind of its first use
+static GLuint freshQuery(bool time) { auto& F = gFree[time]; if (F.empty()) { F.resize(16); glGenQueries(16, F.data()); } GLuint q = F.back(); F.pop_back(); return q; }
 int Meter::bits() const { static int b = -1; if (b < 0) { b = 0; glGetQueryiv(GL_TIME_ELAPSED, GL_QUERY_COUNTER_BITS, &b); while (glGetError()) {} } return b; }
 void Meter::drain(bool wait) {      // results are fetched some frames later, so that asking for them never makes the GPU wait
     while (!gWait.empty()) { Pending& q = gWait.front(); GLint ok = 0; if (!wait) { glGetQueryObjectiv(q.id, GL_QUERY_RESULT_AVAILABLE, &ok); if (!ok) return; }
-        GLuint64 v = 0; glGetQueryObjectui64v(q.id, GL_QUERY_RESULT, &v); if (q.run) { auto& p = q.run->pass[q.pass]; if (q.time) p.gpu.push_back(float(v * 1e-6)); else { p.fill += float(v); p.nf++; } } gFree.push_back(q.id); gWait.pop_front(); }
+        GLuint64 v = 0; glGetQueryObjectui64v(q.id, GL_QUERY_RESULT, &v); if (q.run) { auto& p = q.run->pass[q.pass]; if (q.time) p.gpu.push_back(float(v * 1e-6)); else { p.fill += float(v); p.nf++; } } gFree[q.time].push_back(q.id); gWait.pop_front(); }
 }
+// QUICK=n: only n timed frames at each place, for comparing two versions; COUNT=0x82F4 counts fragments shaded instead of pixels passed, 0x82F0 vertices, 0x82F7 triangles left after clipping (where the driver knows ARB_pipeline_statistics_query)
+static GLenum counted() { static const char* e = getenv("COUNT"); static const GLenum c = e ? GLenum(strtoul(e, nullptr, 0)) : GL_SAMPLES_PASSED; return c; }
 void Meter::mark(const char* name) {
-    static GLuint qt = 0, qf = 0; static double last = 0; if (qt) glEndQuery(GL_TIME_ELAPSED); if (qf) glEndQuery(GL_SAMPLES_PASSED); if (sync) glFinish(); const double t = nowSeconds();
+    static GLuint qt = 0, qf = 0; static double last = 0; if (qt) glEndQuery(GL_TIME_ELAPSED); if (qf) glEndQuery(counted()); if (sync) glFinish(); const double t = nowSeconds();
     if (name && run) { size_t k = 0; while (k < run->pass.size() && run->pass[k].name != name) k++; if (k == run->pass.size()) { run->pass.emplace_back(); run->pass[k].name = name; } auto& p = run->pass[k]; p.tris += float(tris); p.draws += float(draws); p.n++; if (sync) p.wall.push_back(float((t - last) * 1000)); if (qt) gWait.push_back({run, k, qt, true}); if (qf) gWait.push_back({run, k, qf, false}); } else { if (qt) gWait.push_back({nullptr, 0, qt, true}); if (qf) gWait.push_back({nullptr, 0, qf, false}); }
     qt = qf = 0; tris = draws = 0; if (!name) drain(false); if (name && !strcmp(name, "post")) return;
-    if (time && bits()) { qt = freshQuery(); glBeginQuery(GL_TIME_ELAPSED, qt); } if (fill) { qf = freshQuery(); glBeginQuery(GL_SAMPLES_PASSED, qf); } last = nowSeconds();
+    if (time && bits()) { qt = freshQuery(true); glBeginQuery(GL_TIME_ELAPSED, qt); } if (fill) { qf = freshQuery(false); glBeginQuery(counted(), qf); } last = nowSeconds();
 }
 static double cpuSeconds() {        // what this thread itself has worked, without the time it waited
 #if defined(__unix__) || defined(__APPLE__)
@@ -63,6 +65,7 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
         glFinish(); gMeter.drain(true); gMeter.run = nullptr; };
     auto light = [&](const char* id) { for (int k = 0; k < kPresetCount; k++) if (!strcmp(kPresets[k].id, id) && (k != r.preset || !r.frameNo)) r.setPreset(k); };
     std::vector<Meter::Run> A(NP), B(NP), C(NP); char title[160]; auto tell = [&](const char* what) { snprintf(title, sizeof title, "Morningside speed test: %s (about two minutes in all; leave this window in front, Esc stops)", what); glfwSetWindowTitle(win, title); };
+    if (const char* e = getenv("QUICK")) { const int n = std::max(1, atoi(e)); say("%-13s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s | cull, other CPU\n", "GPU ms", "all", "shadows", "grass", "static", "things", "ao", "ssr", "light", "mirror", "glass", "taa", "bloom", "post"); for (int p = 0; p < NP; p++) { light(kPlaces[p].light); gMeter.time = true; play(p, &A[p], 12, n, 60); gMeter.time = false; float all = 0; for (auto& q : A[p].pass) all += pick(q.gpu, .3f); say("%-13s%8.2f", kPlaces[p].n, all); for (const char* m : {"shadows", "grass", "static", "things", "ao", "ssr", "light", "mirror", "glass", "taa", "bloom", "post"}) { float v = 0; for (auto& q : A[p].pass) if (q.name == m) v = pick(q.gpu, .3f); say("%8.2f", v); } say(" | %.2f %.2f\n", pick(A[p].cull, .3f), pick(A[p].cpu, .3f)); if (getenv("COUNT")) { gMeter.sync = gMeter.fill = true; play(p, &B[p], 2, 4, 9); gMeter.sync = gMeter.fill = false; say("%-21s", "  counted, millions"); for (const char* m : {"shadows", "grass", "static", "things"}) { float v = 0; for (auto& q : B[p].pass) if (q.name == m && q.nf) v = q.fill / q.nf; say("%8.2f", v * 1e-6); } say("\n"); } } return 0; }
     for (int p = 0; p < NP && !stop; p++) { snprintf(title, sizeof title, "place %d of %d", p + 1, NP); tell(std::string(title).c_str()); light(kPlaces[p].light);
         play(p, &A[p], 12, 48, 6); Meter::Run t; gMeter.time = true; play(p, &t, 2, 16, 3); gMeter.time = false; A[p].pass = t.pass;      // the frame is timed without queries, which can cut a pass in two on some chips
         gMeter.sync = gMeter.fill = true; play(p, &B[p], 2, 10, 3); gMeter.sync = gMeter.fill = false; r.resize(fw, fh, S * .70711f); play(p, &C[p], 6, 24, 3); t = {}; gMeter.time = true; play(p, &t, 2, 10, 3); gMeter.time = false; C[p].pass = t.pass; r.resize(fw, fh, S); }
