@@ -24,7 +24,7 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 ./build/morningside --bench
 ```
 
-opens the window as usual, visits eight places by itself for about two minutes, prints a table and writes it to `bench.txt`: frame time, CPU time, GPU time and triangles of every pass, the same at half the pixels, and the frame with single passes left out. Leave the window in front while it runs, plug a laptop in and switch its low power mode off; Esc stops early. The table is short enough to paste into a message. `--size` and `--scale` work here too.
+opens the window as usual, visits twelve places by itself for about three minutes, prints a table and writes it to `bench.txt`: frame time, CPU time, GPU time and triangles of every pass, the same at half the pixels, and the frame with single passes left out. Leave the window in front while it runs, plug a laptop in and switch its low power mode off; Esc stops early. The table is short enough to paste into a message. `--size` and `--scale` work here too.
 
 ## Controls
 
@@ -37,7 +37,9 @@ opens the window as usual, visits eight places by itself for about two minutes, 
 | F, then E and Q | Fly, up and down |
 | T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (on by default in the overcast light) |
 | + and - | Render scale |
-| [ and ] | Exposure |
+| [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
+| V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain |
+| , and . | Exposure |
 | R, H | Toggle screen-space reflections, toggle help |
 
 ## Renderer
@@ -47,6 +49,7 @@ opens the window as usual, visits eight places by itself for about two minutes, 
 - Lawns of single blades (`src/grass.cpp`, `shaders/grass.vert`): half-metre patches of up to 7,500 blades, each a bent strip built in the vertex shader. With distance fewer and wider blades are drawn, ranked so that none pops in or out, and beyond about 30 m the turf's surface alone goes on; `shaders/lawn.glsl` decides colour, straw and wear for both. `GRASS=0` leaves the blades out, to compare the two.
 - Sun shadows from four cascades with variable penumbra plus screen-space contact shadows; ground-truth ambient occlusion; screen-space reflections.
 - Sky (`src/sky.cpp`) from a multiple-scattering atmosphere with cloud layers marched through procedural density (broken stratocumulus fitted to the video, cumulus, veils of cirrus), computed offline per preset into a 4096 x 1024 panorama of about 1 MB.
+- Any day and hour (`src/moment.h`, `src/daylight.cpp`): the sun by the almanac, its light through a table of the air, and a sky drawn while the program runs (`shaders/air.frag`, `shaders/clouds.frag`): clear air with multiple scattering, high veils and two layers of cloud marched through noise. While the clock moves the panorama is drawn small every frame; once it stands, the full one is filled in over about a second and then nothing more is drawn. For stills, `--shots` takes `at:MMDD-HHMM:weather` where the name of a light stands, for example `at:0925-1856:veil` (weather: clear, veil, fair, broken, overcast, wet).
 - Bounce light from two baked volumes of light probes, path-traced on the CPU by the same program (`--bake`).
 - Brick paving laid brick by brick (`src/paving.cpp`, `shaders/paving.glsl`): the shader works out which brick of the bond a point belongs to and fetches it from a random brick of one scanned sheet, so herringbone, running bond and kerb courses share a texture and never repeat. A half-metre map holds the direction of each walk and its nearest edges.
 - Windows: rooms behind the glass by interior mapping; what the panes mirror comes from a height and colour map of the whole site (`src/mirror.cpp`, `shaders/mirror.frag`), so a window shows the building and trees across the way, and the sky between them.

@@ -15,7 +15,7 @@ const Bond BOND[] = {
     {-24.3f, 65, 3, 2.60f, 2.40f, 1.25f, .15f, .006f, .012f, .003f, .0025f, 5, 0},          // Uris
     {-47.5f, -122.6f, 4, 2.40f, 2.30f, 1.2f, .15f, .006f, .012f, .003f, .0025f, 4, 0}, {41.6f, -123.6f, 9, 2.70f, 2.70f, 1.35f, .10f, .006f, .012f, .003f, .0025f, 4, 0},
     {45.3f, -259.55f, 10, 1.75f, 1.55f, .85f, .24f, .016f, .012f, .008f, .0060f, 6, 0},      // up from John Jay's door: old brown blocks set in cement
-    {77.1f, -149.75f, 11, 2.60f, 2.30f, 1.2f, .15f, .006f, .012f, .004f, .0030f, 5, .62f}, {-4.4f, -201.95f, 12, 2.40f, 2.10f, 1.1f, .20f, .005f, .010f, .003f, .0025f, 5, 0},      // Hamilton, with a broad head slab; Butler
+    {77.95f, -149.75f, 11, 2.60f, 2.30f, 1.2f, .15f, .006f, .012f, .004f, .0030f, 5, .62f}, {-4.4f, -201.95f, 12, 2.40f, 2.10f, 1.1f, .20f, .005f, .010f, .003f, .0025f, 5, 0},      // Hamilton, with a broad head slab; Butler
     {53.95f, -228.1f, 13, 9.f, 9.f, 0, 0, .005f, .010f, .003f, .0025f, 6, 0, .122f},      // John Jay's forecourt: dark, a single stone to each step
     {-94.2f, -149.45f, 14, 2.30f, 2.00f, 1.1f, .20f, .006f, .012f, .004f, .0030f, 9, 0},      // Furnald: blue-grey and pinkish slabs, ochre along the joints
     {-51.1f, -73.7f, 15, 2.60f, 2.30f, 1.1f, .20f, .006f, .016f, .005f, .0035f, 5, 1.05f, .133f}, {41.0f, -73.8f, 15, 2.60f, 2.30f, 1.1f, .20f, .006f, .016f, .005f, .0035f, 5, 1.05f, .133f},      // from the plaza's lawns up to the terraces at Dodge and Kent: 22 risers
@@ -139,8 +139,8 @@ void stepSlabs(World& w) {
         if (s.d == 'N' && std::fabs(s.r[1] + 122.6f) < .1f && s.r[0] < -40) sideKerb(b, s.r[2] - .02f, s.r[2] + .62f, s.r[1], s.r[3], s.r[3] + .5f, s.a[1], s.b[1], stoneTint({.200f, .178f, .150f}));
         if (s.d == 'N' && std::fabs(s.r[1] + 89) < .1f && s.r[2] - s.r[0] > 60) slabRows(b, s.r[0], s.r[1] - .47f, s.r[2], {.485f}, 6, 4, 2.9f, 3.4f, [&](float x, float y) { return std::max(w.groundZ(x, y - .02f), w.groundZ(x, s.r[1] - .5f)) + .009f; });
     }
-    b.frame({0, 0, 0}); b.tint = stoneTint({.36f, .325f, .30f}); const float XC = -.5f, y0 = -52.60f, y1 = -50.02f, z0 = 45.72f, z1 = 46.66f, yb = -49.78f; b.box({XC - 1.12f, -52.0f, 45.0f}, {XC + 1.12f, yb, 46.52f}, M_GRANITE_PALE, 16);
-    for (int s = -1; s <= 1; s += 2) { const float a = XC + s * 1.10f, c = XC + s * 1.50f, l = std::min(a, c), h = std::max(a, c); auto side = [&](float x, bool east) { vec3 p{x, y0, 45.0f}, q{x, yb, 45.0f}, r{x, yb, z1}, t{x, y1, z1}, u{x, y0, z0}; std::vector<vec3> f = east ? std::vector<vec3>{p, q, r, t, u} : std::vector<vec3>{q, p, u, t, r}; b.poly(f, M_GRANITE_PALE); };
+    b.frame({0, 0, 0}); b.tint = stoneTint({.36f, .325f, .30f}); const float XC = -.15f, y0 = -53.095f, y1 = -50.25f, z0 = 45.757f, z1 = 46.55f, yb = -49.78f; b.box({XC - .98f, -52.0f, 45.0f}, {XC + .98f, yb, 46.522f}, M_GRANITE_PALE, 16);
+    for (int s = -1; s <= 1; s += 2) { const float a = XC + s * .97f, c = XC + s * 1.31f, l = std::min(a, c), h = std::max(a, c); auto side = [&](float x, bool east) { vec3 p{x, y0, 45.0f}, q{x, yb, 45.0f}, r{x, yb, z1}, t{x, y1, z1}, u{x, y0, z0}; std::vector<vec3> f = east ? std::vector<vec3>{p, q, r, t, u} : std::vector<vec3>{q, p, u, t, r}; b.poly(f, M_GRANITE_PALE); };
         b.tint = stoneTint({.36f, .325f, .30f}); side(l, false); side(h, true); b.quad({l, y0, 45.0f}, {h, y0, 45.0f}, {h, y0, z0}, {l, y0, z0}, M_GRANITE_PALE); b.tint = stoneTint({.41f, .335f, .285f}); b.quad({l, y0, z0}, {h, y0, z0}, {h, y1, z1}, {l, y1, z1}, M_GRANITE_PALE); b.quad({l, y1, z1}, {h, y1, z1}, {h, yb, z1}, {l, yb, z1}, M_GRANITE_PALE); b.quad({h, yb, 46.4f}, {l, yb, 46.4f}, {l, yb, z1}, {h, yb, z1}, M_GRANITE_PALE); }
     b.tint = {};
     size_t n = 0; for (size_t k = 0; k + 2 < b.i.size(); k += 3) { int m = b.v[b.i[k]].mat; n += m == M_STEP || m == M_STEPPINK; } fprintf(stderr, "steps: %zuk triangles, laid block by block\n", n / 1000);

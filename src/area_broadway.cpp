@@ -2,6 +2,7 @@
 // Kerbs, crosswalks and stop bars come from the survey and the aerial (tools/broadway.py); furniture by the gate and up to Barnard stands where it was triangulated
 // in the walking tour (0 to 16 s and 2180 to 2344 s). The generic street code in props.cpp and trees.cpp leaves this stretch alone: see onBroadway().
 #include "campus.h"
+#include "markings.h"
 #include "roads.h"
 static const float Y0 = -284.5f, Y1 = 396.f;
 bool onBroadway(float x, float y) { return x > -162 && x < -120.5f && y > Y0 && y < Y1; }
@@ -83,12 +84,12 @@ static void inGround() {
     // open tree pits with litter, edged in steel and level with the flags (2318, 2326, 2340); guards stand only south of 116th Street
     for (auto& t : W->trees) if (onBroadway(t.p.x, t.p.y) && t.p.y > -62 && (t.p.x < -156 || t.p.x > -124.8f)) { float x = t.p.x, y = t.p.y; bool dup = false; for (auto& u : W->trees) dup |= &u < &t && std::fabs(u.p.x - x) < 1 && std::fabs(u.p.y - y) < 1.5f; if (dup) continue; float a = x < -140 ? x - .85f : x - .62f, b = x < -140 ? x + .62f : x + .85f; decal(a - .035f, y - 1.285f, b + .035f, y + 1.285f, M_SASH, {92, 88, 84}, .004f); decal(a, y - 1.25f, b, y + 1.25f, M_LITTER, {200, 194, 188}, .012f); }
     cover(-158.6f, 21.9f, .36f, {92, 88, 86}); cover(-158.9f, -6.2f, .30f, {92, 88, 86}); decal(-157.6f, 33.2f, -156.8f, 34.6f, M_CONCRETE, {150, 146, 142}, .006f);      // covers in Barnard's pavement (2322, 2330)
-    Rng g(77); const Tint IR{74, 74, 78}, DK{150, 150, 156}, LT{255, 252, 246};
+    Rng g(77);
     cover(-120.84f, 1.83f, .40f, {104, 88, 84}); cover(-122.0f, -16.2f, .42f, {92, 82, 80}); 
-    for (float y : {-248.f, -222.f, -168.f, -146.f, -104.5f, -76.f, -52.f, -31.f, 12.f, 33.f, 61.f, 84.f, 111.f, 141.f, 166.f, 188.f, 215.f, 244.f, 271.f, 300.f, 332.f, 356.f}) for (int s = 0; s < 2; s++) if (g.f() < .8f) cover((s ? -132.8f : -149.4f) + g.range(-1.3f, 1.3f), y + g.range(-4, 4), g.f() < .3f ? .52f : .38f, IR);
+    for (float y : {-248.f, -222.f, -168.f, -146.f, -104.5f, -76.f, -52.f, -31.f, 12.f, 33.f, 61.f, 84.f, 111.f, 141.f, 166.f, 188.f, 215.f, 244.f, 271.f, 300.f, 332.f, 356.f}) for (int s = 0; s < 2; s++) if (g.f() < .8f) { float x = (s ? -132.8f : -149.4f) + g.range(-1.3f, 1.3f), q = y + g.range(-4, 4); addCover(x, q, g.f() < .3f ? .50f : .37f, s ^ (int(y) & 1), int(y) % 3 ? 0 : -.6f, .76f); }
     // repairs: the filled trench across 116th Street (10 s), a square by the kerb at Lewisohn (2256), long narrow strips where mains were opened
-    decal(-133.8f, -111.0f, -129.9f, -108.6f, M_ASPHALT, {112, 112, 118}, .006f); decal(-149.5f, -108.2f, -127.f, -107.3f, M_ASPHALT, {132, 132, 138}, .006f); decal(-128.9f, -20.4f, -127.0f, -18.2f, M_ASPHALT, DK, .006f);
-    for (int k = 0; k < 34; k++) { float y = -275 + 19.6f * k + g.range(-5, 5), x = (k & 1 ? -132.6f : -150.f) + g.range(-3.2f, 3.2f), wd = g.f() < .4f ? 1.f : g.range(1.3f, 2.6f), len = wd < 1.1f ? g.range(7, 16) : g.range(1.6f, 4.5f); Tint t = g.f() < .7f ? Tint{uint8_t(130 + g.i(50)), uint8_t(130 + g.i(50)), uint8_t(140 + g.i(46))} : LT; bool cross = false; for (auto& j : J) for (float c : {j.s0, j.n0}) cross |= y < c + 6.5f && y + len > c - 4; if (cross || (y < 5 && y + len > -9)) continue; decal(x - wd / 2, y, x + wd / 2, y + len, M_ASPHALT, t, .006f); }
+    addPatch(-146.f, -110.2f, -125.9f, -108.8f, .60f, .02f, false, .075f); addPatch(-128.9f, -20.4f, -127.0f, -18.2f, .66f, .03f);
+    for (int k = 0; k < 34; k++) { float y = -275 + 19.6f * k + g.range(-5, 5), x = (k & 1 ? -132.6f : -150.f) + g.range(-3.2f, 3.2f), wd = g.f() < .4f ? 1.f : g.range(1.3f, 2.6f), len = wd < 1.1f ? g.range(7, 16) : g.range(1.6f, 4.5f); float t = g.f() < .7f ? g.range(.56f, .80f) : 1.16f; bool cross = false; for (auto& j : J) for (float c : {j.s0, j.n0}) cross |= y < c + 6.5f && y + len > c - 4; if (cross || (y < 5 && y + len > -9)) continue; addPatch(x - wd / 2, y, x + wd / 2, y + len, t, g.range(.02f, .045f), g.f() < .5f); }
     for (float y : {-250.f, -160.f, -22.f, 40.f, 128.f, 196.f, 286.f}) for (int s = 0; s < 2; s++) { float x = s ? kerbE(y) : kerbW(y); grating(s ? x - .52f : x + .04f, y - .38f, s ? x - .04f : x + .52f, y + .38f, false); }       // storm drains at the kerb
     // areaway gratings along Lewisohn and Dodge (2226, 2236, 2244), vents of the subway in the median south of 116th Street
     for (float y : {-53.4f, -45.6f, -38.4f, -31.8f, -25.0f}) grating(-118.95f, y - 1.25f, -117.75f, y + 1.25f, true);
