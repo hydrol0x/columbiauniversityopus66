@@ -1,0 +1,21 @@
+// The moment that is shown: day of the year, clock time in New York, weather. Everything that depends on them (sun, sky, lamps, leaves, lawns) asks here.
+#pragma once
+#include "world.h"
+enum Weather { W_CLEAR, W_VEIL, W_FAIR, W_BROKEN, W_OVERCAST, W_WET, W_COUNT };      // high veils, fair-weather clouds, broken grey, closed cloud, just after rain
+struct Moment { float day = 361, hour = 15.25f; int weather = W_OVERCAST; };      // day 1 is 1 January; hour is what a clock on campus shows, summer time included
+// Direction to the sun in the campus frame (+Y runs 28.85 degrees east of north) after the usual almanac formulas; good to about a tenth of a degree. 2026 for the dates of summer time.
+inline bool summerTime(float day) { return day >= 67 && day < 305; }
+inline vec3 skyDir(float azN, float el) { const float a = azN - 28.85f * PI / 180; return {std::cos(el) * std::sin(a), std::cos(el) * std::cos(a), std::sin(el)}; }      // azimuth clockwise from true north
+inline vec3 sunAt(const Moment& m) {
+    const float ut = m.hour + (summerTime(m.day) ? 4.f : 5.f), n = m.day - 1 + ut / 24, g = (357.05f + .98560f * n) * PI / 180, L = (279.89f + .985647f * n) * PI / 180;      // days since the turn of the year, mean anomaly, mean longitude
+    const float lam = L + (1.915f * std::sin(g) + .020f * std::sin(2 * g)) * PI / 180, eps = 23.436f * PI / 180, dec = std::asin(std::sin(eps) * std::sin(lam)), ra = std::atan2(std::cos(eps) * std::sin(lam), std::cos(lam));
+    float eot = L - ra; eot -= 2 * PI * std::round(eot / (2 * PI)); const float ha = (ut - 12) / 12 * PI + eot - 73.9626f * PI / 180, lat = 40.8078f * PI / 180;
+    const float el = std::asin(std::sin(lat) * std::sin(dec) + std::cos(lat) * std::cos(dec) * std::cos(ha)), az = std::atan2(-std::sin(ha) * std::cos(dec), std::cos(lat) * std::sin(dec) - std::sin(lat) * std::cos(dec) * std::cos(ha));
+    const float deg = el * 180 / PI, lift = deg > -.9f ? 1.02f / std::tan((deg + 10.3f / (deg + 5.11f)) * PI / 180) / 60 : 0; return skyDir(az, el + lift * PI / 180);      // refraction lifts a setting sun by half a degree
+}
+// What the season has done to the plants: x day / 365, y leaves 0 bare .. 1 full, z autumn 0 green .. 1 turned .. 2 fallen, w blossom 0..1. An average street tree here; single species run
+// earlier or later (src/seasons.cpp). Dates read off dated photographs: first leaves about 8 April, full by 12 May, turning from 10 October, most down by 25 November.
+inline vec4 yearAt(float day) {
+    const float in = smoothstep(96, 134, day), out = smoothstep(305, 334, day), turn = smoothstep(278, 310, day);
+    return {day / 365, in * (1 - out), day < 180 ? 0.f : turn + out, smoothstep(94, 106, day) * (1 - smoothstep(118, 134, day))};
+}
