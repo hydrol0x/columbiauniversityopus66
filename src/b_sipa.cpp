@@ -60,6 +60,11 @@ struct Wall {
     void up(float a0, float b0, float y0, float a1, float b1, float y1, float z, Mat t = PC) { m.quad({a0, y0, z}, {b0, y0, z}, {b1, y1, z}, {a1, y1, z}, t); }
     void down(float a0, float b0, float y0, float a1, float b1, float y1, float z, Mat t = PC) { m.quad({a1, y1, z}, {b1, y1, z}, {b0, y0, z}, {a0, y0, z}, t); }
     void put(const char* n, float a, float b, float y, float z0, float z1, Tint t, float seed) { w.put(n, at((a + b) / 2, y, (z0 + z1) / 2), yaw, (b - a) / 2, (z1 - z0) / 2, t, 1, seed); }
+    // a run of dirt below an edge: dark at its head, gone at its foot and at both sides (946: under every mullion, black where the ledges end)
+    void run(float x, float hw, float zt, float len, float y, vec3 dirt, float wet, float y1 = 1e9f) {
+        const Tint t = m.tint; const float X[5] = {-1, -.38f, .05f, .5f, 1}, K[5] = {0, .72f, 1, .6f, 0}, Z[4] = {0, .22f, .58f, 1}, Q[4] = {1, .74f, .30f, 0}; if (y1 > 1e8f) y1 = y; auto C = [&](int i, int j) { const float k = K[i] * Q[j]; return vec3{t.r * mixf(1, dirt.x, k), t.g * mixf(1, dirt.y, k), t.b * mixf(1, dirt.z, k)}; };
+        for (int j = 0; j < 3; j++) for (int i = 0; i < 4; i++) { const size_t v0 = m.v.size(); const float ya = mixf(y, y1, Z[j]) - .0025f, yb = mixf(y, y1, Z[j + 1]) - .0025f; m.quad({x + hw * X[i], yb, zt - len * Z[j + 1]}, {x + hw * X[i + 1], yb, zt - len * Z[j + 1]}, {x + hw * X[i + 1], ya, zt - len * Z[j]}, {x + hw * X[i], ya, zt - len * Z[j]}, PC); const vec3 c[4] = {C(i, j + 1), C(i + 1, j + 1), C(i + 1, j), C(i, j)}; for (size_t q = 0; q < 4; q++) { auto& v = m.v[v0 + q]; v.c[0] = uint8_t(c[q].x); v.c[1] = uint8_t(c[q].y); v.c[2] = uint8_t(c[q].z); } if (wet > 0) mas::rain(m, v0, wet); }
+    }
     void hj(float a, float b, float z, float y) { Tint t = m.tint; m.tint = DARKJ; face(a, b, z - .007f, z + .007f, y - .004f, PC); m.tint = t; }      // open joints
     void vj(float x, float z0, float z1, float y) { Tint t = m.tint; m.tint = DARKJ; face(x - .007f, x + .007f, z0, z1, y - .004f, PC); m.tint = t; }
 };
@@ -69,7 +74,7 @@ const float SL = (HB - HF) / DP;
 void bay(Wall& f, Rng& g, Edge l, Edge r, bool sideL, bool sideR, bool apron, bool loggia, float jx) {
     MeshBuilder& m = f.m; const float xl = l.at(SP), xr = r.at(SP), gl = l.at(DP), gr = r.at(DP);
     if (apron) {        // the first apron leans in towards its foot; under the lip hang a hundred storms' worth of dirt
-        const float ya = .36f, zl = SHELF + .055f; m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .035f); size_t v0 = m.v.size(); m.quad({l.at(ya), ya, zl}, {r.at(ya), ya, zl}, {xr, SP, SILL}, {xl, SP, SILL}, PC); mas::rain(m, v0, SILL + 2.5f); f.face(l.at(ya), r.at(ya), SHELF, zl, ya); m.tint = CON; f.up(l.at(0), r.at(0), 0, l.at(ya), r.at(ya), ya, SHELF);
+        const float ya = .36f, zl = SHELF + .055f; m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .035f); size_t v0 = m.v.size(); m.quad({l.at(ya), ya, zl}, {r.at(ya), ya, zl}, {xr, SP, SILL}, {xl, SP, SILL}, PC); mas::rain(m, v0, SILL + 2.5f); for (int e = 0; e < 3; e++) { const float hw = g.range(.14f, .30f), u = e == 0 ? xl + hw + .05f : e == 1 ? xr - hw - .05f : mixf(xl, xr, g.range(.3f, .7f)); if (e < 2 || g.i(2)) f.run(u, hw, SILL - .01f, g.range(.6f, .97f) * (SILL - zl), SP, vec3{.62f, .59f, .57f} * g.range(.85f, 1.35f), SILL + 2.5f, mixf(SP, ya, .8f)); } f.face(l.at(ya), r.at(ya), SHELF, zl, ya); m.tint = CON; f.up(l.at(0), r.at(0), 0, l.at(ya), r.at(ya), ya, SHELF);
         if (sideL) m.poly({{l.at(ya), ya, SHELF}, {l.at(0), 0, SHELF}, {l.at(0), 0, SILL}, {l.at(SP), SP, SILL}}, PC); if (sideR) m.poly({{r.at(0), 0, SHELF}, {r.at(ya), ya, SHELF}, {r.at(SP), SP, SILL}, {r.at(0), 0, SILL}}, PC);
         if (jx > 0) { Tint t = m.tint; m.tint = DARKJ; m.quad({jx - .006f, ya - .004f, zl}, {jx + .006f, ya - .004f, zl}, {jx + .006f, SP - .004f, SILL}, {jx - .006f, SP - .004f, SILL}, PC); m.tint = t; }
     }
@@ -77,7 +82,7 @@ void bay(Wall& f, Rng& g, Edge l, Edge r, bool sideL, bool sideR, bool apron, bo
         const float zs = SILL + k * DZ, zt = zs + DZ, zh = zt - BAND, zc = k == 8 ? COPE : zt; m.tint = CON; const bool open = loggia && k == 8; const float dp = open ? 2.4f : DP;
         if (sideL) { f.left(l.at(0), 0, gl, DP, zs, zh); f.left(l.at(0), 0, xl, SP, zh, zc); } if (sideR) { f.left(gr, DP, r.at(0), 0, zs, zh); f.left(xr, SP, r.at(0), 0, zh, zc); }
         f.up(xl, xr, SP, gl, gr, DP, zs); f.down(xl, xr, SP, gl, gr, DP, zh);
-        m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .035f); f.wet(xl, xr, zh, zc, SP, zc + (k == 8 ? .3f : 1.1f)); m.tint = CON;
+        m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .035f); f.wet(xl, xr, zh, zc, SP, zc + (k == 8 ? .3f : 1.1f)); if (k < 8) for (int e = 0; e < 2; e++) if (g.i(100) < (k < 3 ? 62 : 40)) { const float hw = g.range(.07f, .22f); const bool rust = g.i(100) < 9; f.run(e ? xr - hw - .01f : xl + hw + .01f, hw, zc, g.range(.25f, .88f), SP, rust ? vec3{.86f, .66f, .46f} : vec3{.60f, .57f, .55f} * g.range(.85f, 1.3f), zc + 1.1f); } m.tint = CON;
         if (k == 8) f.hj(xl, xr, zt, SP); else if (g.i(100) < 36) f.vj(xl + (xr - xl) * (.38f + .1f * g.f()), zh, zc, SP);
         if (open) { m.tint = CON; f.face(xl - .3f, xr + .3f, zs, zh, dp); f.up(gl, gr, DP, gl, gr, dp, zs + .01f); f.down(gl, gr, DP, gl, gr, dp, zh); m.tint = {60, 56, 52}; for (float z : {zs + .55f, zs + 1.05f}) m.box({gl - .02f, .30f, z}, {gr + .02f, .34f, z + .05f}, SA, 1 | 2); m.tint = CON; continue; }
         const int q = g.i(100); f.put("si_win", gl, gr, DP - .10f, zs, zh, BZ, roomSeed(g, q < 46 ? 1 : q < 58 ? 2 : 0));
@@ -90,14 +95,18 @@ void mullion(Wall& f, float c, float from) {      // the narrow front of a mulli
 void beam(Wall& f, const std::vector<float>& c, float x0, float x1, const std::vector<float>& jt, float from, float to) {
     std::vector<float> e{x0}; for (float x : c) { e.push_back(x - HF); e.push_back(x + HF); } e.push_back(x1); f.m.tint = CON;
     for (size_t k = 0; k + 1 < e.size(); k++) { const float a = e[k], b = e[k + 1]; if (b - a < .01f) continue; if ((k & 1) || a < from || b > to) f.face(a, b, BEAM, SHELF, 0); else f.wet(a, b, BEAM, SHELF, 0, SHELF); }
-    for (float x : jt) f.vj(x, BEAM, SHELF, 0);
+    Rng g(uint64_t(x1 * 100) + c.size()); for (size_t k = 0; k + 1 < e.size(); k++) {      // dirt washed off the shelf: a thin dark lip, a few long runs; the strips under the mullions stay clean
+        const float a = e[k] + .01f, b = e[k + 1] - .01f; const bool dry = (k & 1) || a < from || b > to; if (b - a < .5f) continue; const float wt = dry ? 0 : SHELF;
+        for (float x = a; x < b - .1f;) { const float hw = std::min(g.range(.18f, .55f), (b - x) / 2); if (g.i(100) < 62) f.run(x + hw, hw, SHELF - .003f, g.i(4) ? g.range(.16f, .42f) : g.range(.7f, 1.6f), 0, g.i(100) < 7 ? vec3{.90f, .74f, .54f} : vec3{.58f, .55f, .53f} * g.range(.85f, 1.45f), wt); x += hw * 1.7f; } }
+    for (int k = 0; k < int((x1 - x0) / 6.5f); k++) { const float a = x0 + (x1 - x0) * g.range(.05f, .86f), wd = g.range(.5f, 1.5f), z = BEAM + g.range(.35f, .8f), h = g.range(.45f, 1.05f); f.m.tint = mas::vary({255, 252, 248}, uint32_t(k * 91), .05f); f.wet(a, std::min(a + wd, x1 - .1f), z, z + h, -.0015f, SHELF); }      // mended with a paler mix
+    f.m.tint = CON; for (float x : jt) f.vj(x, BEAM, SHELF, 0);
     f.m.tint = CON;
 }
 // panels at a corner of the building: recessed between ledges that run out past them. a, b: from the free end to the first mullion (or the other way round); lo: outer end of the ledges, pn: of the panels
 void corner(Wall& f, Rng& g, float lo, float pn, float mu, bool atLeft) {
     MeshBuilder& m = f.m; auto F = [&](float o, float z0, float z1, float y) { if (atLeft) f.face(o, mu, z0, z1, y); else f.face(mu, o, z0, z1, y); };
     for (int k = 0; k < 9; k++) {
-        const float zs = SILL + k * DZ, zt = zs + DZ, zh = zt - BAND, zc = k == 8 ? ENDS : zt; m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .03f); F(pn, zs, zh, PNL); m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .04f); size_t v0 = m.v.size(); F(lo, zh, zc, SP); mas::rain(m, v0, zc + .9f); m.tint = CON;
+        const float zs = SILL + k * DZ, zt = zs + DZ, zh = zt - BAND, zc = k == 8 ? ENDS : zt; m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .03f); F(pn, zs, zh, PNL); m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .04f); size_t v0 = m.v.size(); F(lo, zh, zc, SP); mas::rain(m, v0, zc + .9f); { const float sg = atLeft ? 1.f : -1.f; for (int e = 0; e < 4; e++) { const float hw = g.range(.12f, .34f), u = lo + sg * (hw + .01f + (e ? g.range(0, std::fabs(mu - lo) * .7f) : 0)); if (std::fabs(u - mu) < hw) continue; f.run(u, hw, zc, g.range(.35f, .95f) * (zc - zh), SP, vec3{.34f, .32f, .31f} * (e ? g.range(1.1f, 2.f) : g.range(.7f, 1.4f)), zc + .9f); } } m.tint = CON;
         const float a = atLeft ? lo : mu, b = atLeft ? mu : lo; f.up(a, b, SP, a, b, PNL + .3f, zc); f.down(a, b, SP, a, b, PNL + .3f, zh); if (atLeft) f.left(mu, PNL, mu, 0, zs, zh); else f.left(mu, 0, mu, PNL, zs, zh); if (atLeft) f.left(mu, SP, mu, 0, zh, zc); else f.left(mu, 0, mu, SP, zh, zc);
         m.tint = {46, 42, 38}; for (int e = 0; e < 3; e++) { const float x = (pn + mu) / 2 + (atLeft ? .12f : -.12f), z = zs + .42f + e * .92f; m.box({x - .016f, PNL - .003f, z - .016f}, {x + .016f, PNL + .01f, z + .016f}, SA, 1 | 2 | 8 | 16 | 32); } m.tint = CON;
     }
@@ -130,7 +139,7 @@ void shaft(World& w, Rng& g, float x0, float x1, int lit) {
     }
     // the two slits: panes 1.23 high one over the other, a pipe in the corner of each; at dusk some of the lower ones are lit from the stair
     for (int s = 0; s < 2; s++) { const float u = s ? e : a, v = s ? h : c; m.tint = CON; f.left(u, 0, u, d, zs, SHAFT - .35f); f.left(v, d, v, 0, zs, SHAFT - .35f); f.face(u, v, z0, zs, 0); f.face(u, v, SHAFT - .35f, SHAFT, 0); f.up(u, v, 0, u, v, d, zs); f.down(u, v, 0, u, v, d, SHAFT - .35f);
-        int k = 0; for (float z = zs; z < SHAFT - .4f; z += DZ / 3, k++) { const float z1 = std::min(z + DZ / 3, SHAFT - .35f); f.put("si_tall", u, v, d - .12f, z, z1, BZ, roomSeed(g, 0)); if (lit == s && (k == 1 || k == 2 || k == 7 || k == 14)) { m.tint = {255, 192, 84}; const size_t v0 = m.v.size(); f.face(u + .035f, v - .035f, z + .035f, z1 - .035f, d - .075f, M_SASH); for (size_t q = v0; q < m.v.size(); q++) { m.v[q].ex[0] = 95; m.v[q].ex[1] = m.v[q].ex[2] = m.v[q].ex[3] = 0; } m.tint = CON; } }
+        int k = 0; for (float z = zs; z < SHAFT - .4f; z += DZ / 3, k++) { const float z1 = std::min(z + DZ / 3, SHAFT - .35f); f.put("si_tall", u, v, d - .12f, z, z1, BZ, roomSeed(g, 0)); if (lit == s && (k == 1 || k == 2 || k == 7 || k == 14)) { m.tint = {255, 180, 66}; const size_t v0 = m.v.size(); f.face(u + .035f, v - .035f, z + .035f, z1 - .035f, d - .075f, M_SASH); for (size_t q = v0; q < m.v.size(); q++) { m.v[q].ex[0] = 95; m.v[q].ex[1] = m.v[q].ex[2] = m.v[q].ex[3] = 0; } m.tint = CON; } }
         m.tint = {58, 54, 52}; m.cyl({v - .05f, .16f, zs}, {v - .05f, .16f, SHAFT - .4f}, .035f, .035f, 6, M_IRON, false); m.tint = CON; }
     f.up(0, W, 0, 0, W, B, SHAFT); m.quad({W, B, 88}, {0, B, 88}, {0, B, SHAFT}, {W, B, SHAFT}, PC); f.off();
 }
