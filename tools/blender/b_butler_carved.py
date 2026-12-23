@@ -218,13 +218,6 @@ def drop(tris):
     G.tube([(0, -.02, .80), (0, -.03, .92), (0, -.02, .99)], [.020, .016, .012], .006); G.ell((0, -.03, .97), (.032, .028, .032), .006); return G.mesh("drop", m, tris)
 
 # ---- stone bench by the door: 2.8 m slab on three scrolled legs, seat .39 above the terrace ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-def bench(l):
-    b = new("LIMESTONE", (188, 170, 152)); L = 1.40; b.rect([(-.05, .27), (-.02, .285), (.0, .305), (.0, .37), (-.012, .385)] if l < 2 else [(0, .28), (0, .385)], L, .235, (0, -.30, 0), bottom=True)
-    for x in (-1.22, 0, 1.22):
-        n = (10, 5, 2)[l]; half = [(.19, 0), (.19, .045)] + [(.115 + .055 * math.cos(t), .10 + .055 * math.sin(t)) for t in np.linspace(-PI * .4, PI * .75, n)] + [(.085, .19)] + [(.13 + .05 * math.cos(t), .225 + .04 * math.sin(t)) for t in np.linspace(-PI * .9, PI * .3, n)] + [(.17, .27)]; pr = [(-y, z) for y, z in half] + [(y, z) for y, z in half[::-1]]
-        f = [[(x + e, -.30 + y, z) for y, z in pr] for e in (-.085, .085)]; b.ngon(f[0], flip=True); b.ngon(f[1]); b.grid(np.stack([A(f[0]), A(f[1])], 1), cu=True)
-    return b.obj("bench", 35)
-
 # ---- wrought-iron lantern: z = 0 is 43.00 m, the foot of its bracket plate is at .28 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def lantern(l):
     b = new("IRON", (150, 152, 158)); I = mat("IRON", (150, 152, 158)); Y = -.98; HX = lambda r, z, off=0.: [(r * math.cos(math.radians(60 * i + 30 + off)), Y + r * math.sin(math.radians(60 * i + 30 + off)), z) for i in range(6)]
@@ -594,7 +587,6 @@ P = {"butler_col": lambda: one("butler_col", [col(l) for l in range(3)], (30, 11
      "butler_crest_s": lambda: one("butler_crest_s", [crest(l, False) for l in range(3)], (30, 80, 700), ao=0, ground=False, shadow=False),
      "butler_wreath": lambda: one("butler_wreath", wreath([4500, 1200, 260]), (30, 80, 1e9), ao=.12, ground=False, shadow=False),
      "butler_drop": lambda: one("butler_drop", drop([2600, 700, 160]), (22, 60, 1e9), ao=.12, ground=False, shadow=False),
-     "butler_bench": lambda: one("butler_bench", [bench(l) for l in range(3)], (14, 45, 1e9), ao=.4, collide=True),
      "butler_return": lambda: one("butler_return", [bookreturn(l) for l in range(3)], (14, 45, 1e9), ao=.5, collide=True),
      "butler_grille": lambda: one("butler_grille", [grille(l) for l in range(3)], (26, 85, 1e9), ao=0, ground=False),
      "butler_spears": lambda: one("butler_spears", [spears(l) for l in range(3)], (14, 45, 1e9), ao=0, ground=False),
