@@ -16,6 +16,7 @@ void main() {
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72)); float dist = length(uCam.xyz - vP);
     vec3 R = normalize(reflect(-V, normalize(N + (coat ? 0. : .010) * (vec3(hash22(pane), hash12(pane + 7.)) - .5) + .004 * (vnoise(vP.xz * 1.7 + vP.yy) - .5)))); bool hit; float far; vec3 sky, col = mirrorTrace(vP, N, R, dist, hit, sky, far);
     if (vC.r > vC.g + .01 && vC.b > vC.g) col = mix(col, skyE(vec3(0, 0, 1)) * .05, smoothstep(.22, .40, R.z));      // a pinkish tint marks a pane below a ceiling: it gives back the ceiling
+    if (coat) col *= mix(1., .22, smoothstep(.01, -.05, R.z));      // the paving and the lawn in front lie in the shade of the building
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
     for (int i = 0; i < 8; i++) { if (i >= uTrees) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
     col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? vec3(.50, 1.08, .96) : vec3(1), vec3(1), pow(1. - nv, 5.));
