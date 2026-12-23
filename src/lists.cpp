@@ -19,7 +19,7 @@ void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
 void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float bias, bool sh, float maxD) const {
     static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
     const int skip = sh ? 4 : -1; for (size_t k = 0; k < pg.size(); k++) {
-        auto& G = pg[k]; auto& P = world->protos[k]; if ((sh && !P.shadow) || !live[k] || ((noTrees || !crowns) && (P.foliage || P.tree)) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon())) continue; if (boxDist(eye, G.lo, G.hi) * bias > std::min(maxD, P.dist[P.nlod - 1] * instRange) || !seen(pl, G.lo, G.hi, skip)) continue;
+        auto& G = pg[k]; auto& P = world->protos[k]; if ((sh && !P.shadow) || !live[k] || ((noTrees || !crowns) && (P.foliage || P.tree)) || (crowns > 1 && ((P.foliage || P.tree) && P.radius > 2.f) != (crowns == 2)) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon())) continue; if (boxDist(eye, G.lo, G.hi) * bias > std::min(maxD, P.dist[P.nlod - 1] * instRange) || !seen(pl, G.lo, G.hi, skip)) continue;
         for (auto& r : G.r) { if (!r.on) continue; float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = sh ? P.shadowLod : 0; while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) continue; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; if (!G.count[l] || !seen(pl, r.lo, r.hi, skip) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue; out.push_back({uint32_t(k), l, &r}); }
     }
 }

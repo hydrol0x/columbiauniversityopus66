@@ -150,7 +150,7 @@ void glassWall(World& w) {
         r.quad({xb, yb, z0}, {xf, yb, z0}, {xf, yb, z1}, {xb, yb, z1}, M_SASH, {178, 184, 180}); r.box({xb, ya - .42f, z0}, {xf - .1f, ya, z1}, M_SASH, {184, 190, 186}, 1 | 48);
         for (size_t c = 2; c < 6; c++) if (PE[c] > ya + .4f) r.box({-98.85f, PE[c] - .22f, z0}, {-98.35f, PE[c] + .22f, z1}, M_SASH, STEEL, 48);
         if (k % 2 == 0) for (size_t c = 1; c < 5; c++) { const char b = BRACE[k / 2][c]; const float ta = TR(k) + .1f, tb = TR(k + 2) - .1f; if (b != ' ') r.bar(e, {PE[c] - YG + .1f, b == 'Z' ? ta : tb}, {PE[c + 1] - YG - .1f, b == 'Z' ? tb : ta}, .21f, .92f, 1.25f, STEEL); }
-        for (float y = ya + .8f + 1.2f * (k & 1); y < yb - .4f; y += 2.4f) for (float x : {-98.8f, -100.9f}) if (q.f() < .8f) r.glow({x - .07f, y - .07f, z1 - .03f}, {x + .07f, y + .07f, z1 - .005f}, {255, 246, 226});
+        for (float y = ya + .8f + 1.2f * (k & 1); y < yb - .4f; y += 2.4f) for (float x : {-98.8f, -100.9f}) { const float c = q.f(); if (c < .62f) r.glow({x - .15f, y - .17f, z1 - .04f}, {x + .15f, y + .17f, z1 - .005f}, c < .40f ? Tint{255, 212, 138} : Tint{255, 240, 212}); }
         for (float y = ya + .3f; y < yb - 1.6f; y += 1.645f) { const float t = q.f(); const Tint c = mul({206, 210, 206}, q.range(.86f, 1.06f)); if (t < .62f) { r.box({-98.40f, y, z0 + .70f}, {-97.70f, y + 1.45f, z0 + .74f}, M_SASH, c, 32); r.box({-98.3f, y + .05f, z0}, {-97.8f, y + .50f, z0 + .66f}, M_SASH, mul(c, .9f), 48); const float u = y + q.range(.55f, 1.0f); r.box({-98.0f, u, z0 + .76f}, {-97.95f, u + .42f, z0 + 1.1f}, M_SASH, q.f() < .5f ? c : Tint{52, 60, 64}, 32); } else if (t < .80f) r.box({-98.5f, y + .2f, z0}, {-97.9f, y + .2f + q.range(.45f, .9f), z0 + q.range(.9f, 1.9f)}, M_SASH, c, 32); }
     }
 }
