@@ -5,7 +5,7 @@
 #include "hall1896.h"
 using namespace bc;
 namespace {
-const Mat BR = M_BRICK_HALL, ST = M_LIMESTONE; const Tint BT{206, 190, 186}, STN{236, 226, 210}, MINT{190, 214, 200}, SASH{52, 50, 48};
+const Mat BR = M_BRICK_HALL, ST = M_LIMESTONE; const Tint BT{206, 190, 186}, STN{212, 198, 184}, MINT{190, 214, 200}, SASH{52, 50, 48};
 const float WT = 41.6f, Z1 = 42.0f, Z2 = 47.1f, Z3 = 51.3f, Z4 = 55.35f, ZQ = 58.0f, ZC = 59.65f, ZP = 60.75f;      // water table, sills of the four storeys, foot of the cornice, its top, parapet
 struct Sz { float hw, h; };
 void part(World& w, const std::string& n, const std::function<void(MeshBuilder&, int)>& f, float d0) { if (w.proto(n) >= 0) return; Proto p; p.name = n; p.nlod = 2; p.dist[0] = d0; p.dist[1] = 1e9f; p.radius = 2.4f; for (int l = 0; l < 2; l++) { MeshBuilder b; f(b, l); p.lod[l].v = b.v; p.lod[l].i = b.i; } w.addProto(std::move(p)); }
@@ -29,11 +29,11 @@ void parts(World& w) {
 struct Bay { float x; char k; };      // n narrow, w wide triple, s slim (south ends), p slim of the middle pair; c cartouche
 struct Seg { vec2 a, b; int kind; std::vector<Bay> bays; bool ql, qr; };      // kind 0 street and court fronts, 1 Claremont Avenue
 void wallOf(World& w, const Seg& s, Rng& g) {
-    float L; Wall f = between(w, s.a, s.b, &L); auto& m = w.st; const float zb = 38.2f, sill[4] = {Z1, Z2, Z3, Z4}, hh[4] = {2.95f, 2.25f, 2.2f, 2.25f};
-    f.quad(0, L, zb, WT, -.06f, M_GRANITE_PALE, {176, 170, 160}); f.flat(0, L, -.06f, .02f, WT, M_GRANITE_PALE, {176, 170, 160});
+    float L; Wall f = between(w, s.a, s.b, &L); auto& m = w.st; const float zb = 35.6f, sill[4] = {Z1, Z2, Z3, Z4}, hh[4] = {2.95f, 2.25f, 2.2f, 2.25f};
+    f.quad(-.06f, L + .06f, zb, WT, -.06f, M_GRANITE_PALE, {176, 170, 160}); f.flat(-.06f, L + .06f, -.06f, .02f, WT, M_GRANITE_PALE, {176, 170, 160});
     float z0 = WT; for (int k = 0; k < 4; k++) { const float zt = k == 3 ? ZC - .8f : sill[k + 1] - .55f; std::vector<Opening> op; for (auto& q : s.bays) { if (q.k == 'c' && k < 2) continue; if (q.k == 'p' && k > 1) continue; const float hw = q.k == 'w' ? (k == 0 ? .85f : k == 1 ? .82f : 1.425f) : q.k == 'n' ? .675f : .55f; op.push_back({q.x, sill[k], sill[k] + (k == 1 && q.k == 'w' ? 2.45f : hh[k]), hw}); }
         std::sort(op.begin(), op.end(), [](const Opening& a, const Opening& b) { return a.x < b.x; }); f.on(BT); m.wall(0, L, z0, zt, op, .26f, BR); f.off(); z0 = zt;
-        for (auto& o : op) { const bool W = o.hw > 1; const float seed = g.f() < .55f ? roomSeed(g, 1) : g.f() < .3f ? roomSeed(g, 2) : roomSeed(g, 0); f.win(W ? "win_tritrans" : k == 0 ? "win_dh4" : "win_dh", o.x, .17f, o.z0, o.z1, 2 * o.hw, SASH, seed); const char c = "ECBA"[k]; std::string n = std::string("mb_") + (k == 1 && o.hw > .8f ? std::string("D") : c + std::to_string(int(o.hw * 100 + .5f))); if (s.kind && k != 2) n = "mb_B" + std::to_string(int(o.hw * 100 + .5f)); w.put(n, f.at(o.x, 0, o.z0), f.yaw, 0, 0, STN); } }
+        for (auto& o : op) { const bool W = o.hw > 1; const float seed = g.f() < .55f ? roomSeed(g, 1) : g.f() < .3f ? roomSeed(g, 2) : roomSeed(g, 0); f.win(W ? "win_tritrans" : k == 0 ? "win_dh4" : "win_dh", o.x, .17f, o.z0, o.z1, 2 * o.hw, SASH, seed); const char c = "ECBA"[k]; std::string n = std::string("mb_") + (k == 1 && o.hw > .8f ? std::string("D") : c + std::to_string(int(o.hw * 100 + .5f))); if (s.kind && k != 2 && o.hw < .8f) n = "mb_B" + std::to_string(int(o.hw * 100 + .5f)); w.put(n, f.at(o.x, 0, o.z0), f.yaw, 0, 0, k == 3 ? Tint{178, 146, 130} : k == 2 ? Tint{206, 190, 174} : STN); } }
     for (auto& q : s.bays) { if (q.k == 'c') w.put("mb_cart", f.at(q.x, 0, Z2 + .1f), f.yaw, 0, 0, STN); if (q.k == 'n' || q.k == 'w') { f.quad(q.x - .5f, q.x + .5f, 40.1f, 41.1f, -.075f, M_SASH, SASH); put(f, "bc_dim", q.x - .45f, q.x + .45f, 40.15f, 41.05f, -.08f, {}, g.f()); } }
     auto quoin = [&](bool right) { const float p = (ZQ - WT) / 36; for (int k = 0; k < 36; k++) { const float z = WT + p * k; if (z + p > Z4 - 1.05f && z < Z4 - .45f) continue; const float ww = k & 1 ? 1.15f : .72f; f.box(right ? L - ww : -.05f, right ? L + .05f : ww, -.05f, .0f, z + .01f, z + p - .012f, ST, mul(STN, .93f + .1f * h01(uint32_t(k), uint32_t(s.a.x * 10 + 9000))), 8); } }; if (s.ql) quoin(false); if (s.qr) quoin(true);
 }

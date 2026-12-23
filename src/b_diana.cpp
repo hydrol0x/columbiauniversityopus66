@@ -81,7 +81,8 @@ void build(World& w) {
     west(w, v, Lw, false, g); west(w, u, Lv, true, g); box(w, g); top(w, g);
 }
 // the paved terrace before the south front with its tables; laid after the lawn
-void terrace(World& w) { const float z = w.groundZ(-172, 78) + .02f; cafeTable(w, -171.9f, 77.6f, z, .3f); cafeTable(w, -168.2f, 76.4f, z, 1.1f); cafeTable(w, -175.4f, 76.0f, z, 2.0f); }
+void terrace(World& w) { const float z = w.groundZ(-172, 78) + .02f; cafeTable(w, -171.9f, 77.6f, z, .3f); cafeTable(w, -168.2f, 76.4f, z, 1.1f); cafeTable(w, -175.4f, 76.0f, z, 2.0f);
+    if (w.proto("bush") >= 0) for (int k = 0; k < 3; k++) { const float x = -186.2f + 1.9f * k, y = 93.0f, h = w.groundZ(x, y); uris::body(w, x - .62f, x + .62f, y - .32f, y + .32f, h, h + .62f, M_TERRACOTTA, {150, 92, 78}, 16 | 32); uris::slab(w, x - .57f, y - .27f, x + .57f, y + .27f, h + .55f, M_MULCH); w.put("bush", {x, y, h + .5f}, 1.3f * k, 0, 0, {120, 126, 116}, .72f, .3f * k); w.put("bush_core", {x, y, h + .5f}, 1.3f * k, 0, 0, {110, 110, 110}, .72f, .3f * k); } }
 }
 void bc::cafeTable(World& w, float x, float y, float z, float yaw) {
     if (w.proto("bc_table") < 0) { auto rod = [](MeshBuilder& b, vec3 a, vec3 c, float r, int n) { b.cyl(a, c, r, r, n, M_IRON, false); };
@@ -92,4 +93,4 @@ void bc::cafeTable(World& w, float x, float y, float z, float yaw) {
     w.put("bc_table", {x, y, z}, yaw); for (int k = 0; k < 4; k++) { const float q = yaw + PI / 2 * k + .2f * h01(uint32_t(x * 10), uint32_t(k)), r = .72f + .12f * h01(uint32_t(y * 10), uint32_t(k)); w.put("bc_chair", {x + r * std::cos(q), y + r * std::sin(q), z}, q - PI / 2); }
 }
 static Own reg({1082348}, build);
-static Own regT({}, terrace, 1);
+static Own regT({}, terrace, 2);
