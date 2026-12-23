@@ -48,6 +48,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
 | V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain |
 | , and . | Exposure |
+| J | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](docs/HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
 | R, H | Toggle screen-space reflections, toggle help |
 
 ## Renderer
