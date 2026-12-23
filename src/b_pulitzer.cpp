@@ -3,6 +3,7 @@
 // the surveyed footprint. The survey's 71.5 m is the ridge: the cornice ends at 67.5 m.
 #include "campus.h"
 #include "lettering.h"
+#include "halls_kit.h"
 namespace {
 const float X0 = -117.73f, Y0 = -137.05f, X1 = -55.0f, Y1 = -120.92f, D = .20f;      // footprint; the storeys above the base stand back by D
 const float ZF = 41.34f, ZL = 41.18f, ZP = 41.30f, ZBELT = 45.83f, ZA = 47.65f, SPR = 52.05f;                    // door sills, landing, its raised part by the east door, belt over the base, sill and springing of the great arches
@@ -11,7 +12,7 @@ const float ZSOF = 58.58f, ZENT = 60.74f, ZSON = ZA + 10.42f, ZENN = 60.40f;    
 const float JZ[15] = {39.6f, 41.755f, 42.08f, 42.57f, 42.90f, 43.385f, 43.71f, 44.20f, 44.525f, 45.01f, 45.34f, ZBELT, 46.65f, 47.16f, 47.46f};      // bed joints of the channelled base: deep and shallow courses in turn
 const float BX[13] = {-113.6f, -109.3f, -105.0f, -100.8f, -96.5f, -90.8f, -86.4f, -82.0f, -76.3f, -72.0f, -67.7f, -63.4f, -59.1f};    // bays of the south front, from the west
 const float NX[13] = {-113.6f, -109.3f, -105.0f, -100.8f, -96.1f, -91.45f, -86.4f, -81.35f, -76.7f, -72.0f, -67.7f, -63.4f, -59.1f};    // and of the north front
-const Tint WHT{255, 255, 255}, SOOT{176, 160, 138}, SOOTD{134, 120, 102}, MUL{180, 180, 178}, SASH{58, 66, 66}, PANEL{150, 144, 147}, IRONB{120, 122, 128}, DOOR{204, 152, 106}, DK{34, 36, 40}, BRK{255, 255, 242}, LS{247, 234, 222}, LSD{229, 214, 198};      // LS, LSD: this stone photographs a little pinker than the campus default
+const Tint WHT{255, 255, 255}, SOOT{176, 160, 138}, SOOTD{134, 120, 102}, MUL{180, 180, 178}, SASH{186, 194, 190}, PANEL{150, 144, 147}, IRONB{120, 122, 128}, DOOR{204, 152, 106}, DK{34, 36, 40}, BRK{255, 255, 242}, LS{247, 234, 222}, LSD{229, 214, 198};      // LS, LSD: this stone photographs a little pinker than the campus default
 const Mat LIM = M_LIMESTONE, BRICK = M_BRICK_HALL;
 using Fn = std::function<void(MeshBuilder&)>;
 // a prototype of fixed size, origin where the caller likes it; glass still learns its opening from the hw, hh given to put()
@@ -365,6 +366,8 @@ void build(World& w) {
     { float u = 56.48f; b.frame({N.o.x, N.o.y, 0}, N.yaw); b.tint = {112, 122, 120}; b.box({u - .70f, -.12f, 41.25f}, {u + .70f, 0, 42.9f}, M_ALU, 8); auto q = [&](float x0, float z0, float x1, float z1, float y, Tint t) { b.tint = t; b.quad({u + x0, -y, z0}, {u + x1, -y, z0}, {u + x1, -y, z1}, {u + x0, -y, z1}, M_SIGN); };      // campus map: lawns, plan and key, lit by two small lamps on arms
       (void)q; b.tint = {26, 27, 29}; b.box({u - .66f, -.128f, 41.29f}, {u + .66f, -.10f, 42.86f}, M_IRON, 8); campusMap(b, u - .61f, u + .61f, 41.34f, 42.81f, -.1300f);
       b.tint = DK; for (float x : {-.45f, .0f, .45f}) { b.cyl({u + x, 0, 43.02f}, {u + x, -.30f, 43.12f}, .012f, .012f, 5, M_IRON, false); b.box({u + x - .035f, -.37f, 43.06f}, {u + x + .035f, -.27f, 43.13f}, M_IRON); } b.tint = {}; b.frame({0, 0, 0}); }
+    // blue-green rollers behind nearly every window above the base (1926, 2012)
+    for (const char* n : {"pz_dh3", "pz_dh4", "pz_dha", "pz_dhp", "pz_archA", "pz_archB", "pz_archP"}) { halls::Panes g(w, n); g.n0 = 0; const bool arch = n[3] == 'a'; g.set(arch ? .22f : .46f, arch ? .40f : .36f, .02f, float(n[5]) * 1.3f, halls::TEAL); }
 }
 }  // namespace
 static Own reg({1082164}, build);
