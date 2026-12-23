@@ -6,7 +6,7 @@
 namespace gth {
 using wk::NOB; using wk::Hole; typedef std::vector<vec2> Pts; typedef std::vector<vec3> Row3;
 const Mat CS = M_CATHSTONE;
-enum Cut { CARVED = 0, ASHLAR = 1, BLOCKS = 2, VOUSS = 3, SCALES = 4, GRANITE5 = 5, SMOOTH = 6, LEADED = 7, GRANVOUSS = 8 };      // see shaders/cathedral.glsl
+enum Cut { CARVED = 0, ASHLAR = 1, BLOCKS = 2, VOUSS = 3, SCALES = 4, GRANITE5 = 5, SMOOTH = 6, LEADED = 7, GRANVOUSS = 8, RUBBLE };      // see shaders/cathedral.glsl
 inline Tint mul(Tint t, float k) { auto f = [&](float c) { return uint8_t(clampf(c * k, 0, 255)); }; return {f(t.r), f(t.g), f(t.b)}; }
 inline Pts rev(Pts p) { std::reverse(p.begin(), p.end()); return p; }
 inline float area(const Pts& p) { float a = 0; for (size_t k = 0; k < p.size(); k++) a += cross(p[k], p[(k + 1) % p.size()]); return a / 2; }
