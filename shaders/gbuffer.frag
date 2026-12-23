@@ -47,6 +47,7 @@ float spots(vec2 p, float cell, float r0, float r1, float dens, float px) {
 #include "masonry.glsl"
 #include "cathedral.glsl"
 #include "palestone.glsl"
+#include "drift.glsl"
 // wear and dirt of the flat ground, kept faint: multiplies the albedo, a.w scales the roughness
 // a line w metres wide, d metres from its middle
 float line(float d, float w, float px) { return clamp((w * .5 - abs(d)) / px + .5, 0., 1.) * min(1., w / px); }
@@ -369,7 +370,10 @@ void main() {
         if (mat == ALMAST) { N = gN; almaStone(vL, normalize(vLN), dist / (uProj[1][1] * uRes.y * .5) / max(sqrt(abs(dot(gN, V))), .3), int(vE.x * 255. + .5) / 16, vUV, vE.y * .05, alb, N, rough, ao); }
 #endif
 #endif
-        if (mat == IVY || mat == LEAFBED) { float t = vnoise(vP.xy * 6.3) * .55 + vnoise(vP.xy * 2.3 + 4.) * .45; t = smoothstep(.25, .75, t); alb *= mat == IVY ? mix(vec3(.80, .82, .88), vec3(1.16, 1.14, 1.10), t) : vec3(.84 + .32 * t) * mix(.90, 1.40, smoothstep(.34, .10, V.z)); }      // clumps of whorls stand taller and catch the light; seen flat, a leaf bed shows its upturned rims
+        if (mat == IVY || mat == LEAFBED) { float t = vnoise(vP.xy * 6.3) * .55 + vnoise(vP.xy * 2.3 + 4.) * .45; t = smoothstep(.25, .75, t); alb *= mat == IVY ? mix(vec3(.80, .82, .88), vec3(1.16, 1.14, 1.10), t) : vec3(.84 + .32 * t) * mix(.84, 1.66, smoothstep(.36, .10, V.z)); }      // clumps of whorls stand taller and catch the light; seen flat, a leaf bed shows its upturned rims
+#ifndef INST
+        if (mat == LEAFBED) { vec3 h = drift3(vP.xy * 9.) * .36; alb *= 1. + h.x * vec3(.05, .28, .42) + h.y * .34; float g = smoothstep(.60, .74, vnoise(vP.xy * .83 + 9.) * .62 + vnoise(vP.xy * 5.7) * .38); alb = mix(alb, vec3(.062, .082, .030) * (.5 + c.a), .55 * g); }      // tan, brown and pink leaves side by side, tufts of green between them
+#endif
         if (hexa && pk > 0.) alb *= 1. + pk * .045 * (pr.x - .5);      // each paver its own tone
         if (hexa) { float old = smoothstep(.56, .70, vnoise(vP.xy * .21 + 3.) * .7 + vnoise(vP.xy * 1.1) * .3), j = 1. - smoothstep(mix(.34, .62, old), mix(.56, .90, old), c.a), dust = (1. - old) * .85 * smoothstep(.58, .40, vnoise(vP.xy * 5.3 + 21.) * .6 + vnoise(vP.xy * .9) * .4), jw = 1. - smoothstep(.46, .74, c.a);
             alb = mix(alb, m0.rgb * tint * vec3(.036, .034, .032), j * mix(.62, .90, old)); alb = mix(alb, m0.rgb * tint * vec3(.082, .078, .074), jw * dust); ao = mix(ao, vE.z, jw * max(dust, .35)); }      // blocks laid tight: thin dark joints that fade where dust fills them; older patches have worn wide open
@@ -460,6 +464,7 @@ void main() {
             float pud = smoothstep(.52, .72, vnoise(vP.xy * .33) * .65 + vnoise(vP.xy * 1.4) * .25 + (1. - nt.b) * .1); if ((flags & 32) != 0) pud *= .15; else if (brk) pud *= .3; float w = WET * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * WET > .5) N = normalize(mix(N, gN, .85));
         }
 #ifndef INST
+        hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
         if (uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
             vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; if (abs(vP.z - textureLod(uGz, gu, 0.).r) < .75) fallen(vP, gN, epx, mat == LAWN ? 1. : mat == LEAFBED || mat == LITTERM || mat == IVY || mat == E_SOIL ? 1.25 : mat == E_MULCH ? .5 : mat == ASPH ? .20 : .28, alb, N, rough, ao);

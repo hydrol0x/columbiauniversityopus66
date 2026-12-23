@@ -13,7 +13,7 @@ void hedgeRow(vec2 a, vec2 d, float L, float wd, float h);      // area_shrubs.c
 namespace {
 const float XW = 98.54f, XB = 98.41f, XE = 117.10f, XF = 117.78f, NB = .28f, XM = 105.22f, XL = 98.70f, XG = 98.72f, XA = 98.55f;     // brick of the wing fronts, their stone base, brick and base on the avenue, base at the ends, main range behind the lounge, lounge ends, gateway, arcade of the lounge (1402, 1528 s: .15 before the ends, .14 behind the wings)
 const float PL = 40.70f, BLT = 45.46f, BLTH = 1.40f, STO = 48.85f, SB1 = 55.54f, SB2 = 57.74f, SM = 58.84f, ATT = 64.76f, SOF = 66.95f, GUT = 67.68f, RID = 71.45f;   // plinth, main cornice with its blocking course, start of the brick, sill band, head band, moulding, attic, soffit, foot of the roof at the wall line, ridge
-const Tint ST{252, 253, 255}, STD{212, 212, 206}, BK{236, 214, 218}, CU{176, 206, 194}, SUR{250, 242, 236}, AT{214, 212, 210}, SW{196, 198, 200}, PAINT{158, 159, 163}, IR{120, 120, 124};
+const Tint ST{252, 253, 255}, STD{212, 212, 206}, BK{239, 230, 224}, CU{214, 248, 223}, SUR{250, 242, 236}, AT{214, 212, 210}, SW{196, 198, 200}, PAINT{158, 159, 163}, IR{120, 120, 124};
 struct Hall { int bin; float yN, yNi, ySi, yS, dy; const char* name; int ramp; };              // ramp: +1 south of the door, -1 north
 const Hall HA[2] = {{1084845, -144.84f, -156.80f, -175.10f, -186.92f, 0, "txt_hartley", 1}, {1082160, -195.26f, -207.22f, -225.52f, -237.34f, -50.42f, "txt_wallach", -1}};
 const float YC = -166.0f, YM = -165.90f, YG = -191.12f;                                     // centre of the lounge arcade, of the main range, of the gateway (Hartley)
