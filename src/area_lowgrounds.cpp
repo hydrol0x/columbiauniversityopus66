@@ -2,6 +2,7 @@
 // iron gully grates and slot drains in the brick, pale service covers before Kent, and the winter shrubs of the beds by the great steps and the curved seats.
 // Plan and levels: 2017 lidar; what is there and how it looks: the walking tour (278, 286, 312, 346 to 350, 394 to 404, 1212 to 1230).
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const Tint CHEEK{206, 200, 188}, STEEL{62, 64, 66}, GAP{12, 12, 13}, PLATE{150, 164, 160};
 // block with softly worn upper edges, standing in the current frame; the top may slope from za to zb along x
@@ -41,10 +42,10 @@ void hatches(World& w) {
     MeshBuilder& m = w.st; auto lid = [&](float x, float y, float deg, float hx, float hy) { m.frame({x, y, w.groundZ(x, y)}, deg * PI / 180); auto q = [&](float e, float z, Mat k, Tint t) { m.tint = t; m.quad({-hx - e, -hy - e, z}, {hx + e, -hy - e, z}, {hx + e, hy + e, z}, {-hx - e, hy + e, z}, k); }; q(.012f, .003f, M_DARK, GAP); q(0, .006f, M_PAINT, {101, 104, 109}); };
     lid(-23.565f, -75.36f, 0, .435f, .345f); lid(22.565f, -75.36f, 0, .435f, .345f); m.frame({-19.44f, -69.41f, w.groundZ(-19.44f, -69.41f)}, 23 * PI / 180); m.tint = {206, 204, 198}; m.quad({-.76f, -.74f, .002f}, {.3f, -.74f, .002f}, {.3f, .66f, .002f}, {-.76f, .66f, .002f}, M_CONCRETE); lid(-19.44f, -69.41f, 23, .60f, .57f); m.tint = {};
 }
-void flags(World& w); void limpFlags(World& w); void stands(World& w); void wellhead(World& w, float x, float y);
+void flags(World& w); void limpFlags(World& w); void stands(World& w);
 void ironwork(World& w) {
     hatches(w);
-    slope(w); flags(w); wellhead(w, -49.3f, -.2f); limpFlags(w); stands(w);
+    slope(w); flags(w); limpFlags(w); stands(w);
     for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.7f, 37.3f, 90}, {42.2f, 4.2f, 90}, {43.0f, -10.4f, 90}, {43.0f, -4.9f, 90}, {42.5f, 18.9f, 90}, {42.9f, -16.4f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
     slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f});
     for (vec2 q : {vec2{70.3f, -63.4f}, vec2{76.1f, -63.5f}, vec2{96.5f, -63.6f}, vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}, vec2{52.6f, -72.7f}}) cover(w, q.x, q.y);
@@ -59,17 +60,6 @@ void flags(World& w) {
         const float ex = .004f / dx, ey = .004f / dy; for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { const int k = g.i(26), b = g.i(12); m.tint = {uint8_t(196 + k), uint8_t(204 + k - b / 3), uint8_t(212 + k - b)}; m.quad(P(float(i) / nx + ex, float(j) / ny + ey), P(float(i + 1) / nx - ex, float(j) / ny + ey), P(float(i + 1) / nx - ex, float(j + 1) / ny - ey), P(float(i) / nx + ex, float(j + 1) / ny - ey), M_BLUESTONE); }
     }
     m.tint = {};
-}
-// medieval wellhead on the lawn before Earl Hall: eight sides with pointed niches and worn figures under a heavy rim (seen from the air only: drone1 170, 172; the figures are guessed)
-void wellhead(World& w, float x, float y) {
-    MeshBuilder& m = w.st; const float z = w.groundZ(x, y) - .03f; const Tint ST{214, 206, 190}, SH{150, 143, 130}; m.frame({x, y, z}); m.tint = ST;
-    m.lathe({{.66f, 0}, {.66f, .12f}, {.60f, .15f}}, 8, {0, 0, 0}, M_LIMESTONE, PI / 8, 2 * PI + PI / 8, false); m.lathe({{.60f, .15f}, {.53f, .21f}, {.53f, .84f}, {.58f, .88f}, {.60f, .93f}, {.60f, 1.0f}, {.57f, 1.03f}, {.44f, 1.03f}, {.41f, 1.0f}}, 8, {0, 0, 0}, M_LIMESTONE, PI / 8, 2 * PI + PI / 8, false);
-    m.tint = SH; m.lathe({{.41f, 1.0f}, {.41f, .45f}, {.0f, .45f}}, 8, {0, 0, 0}, M_LIMESTONE, PI / 8, 2 * PI + PI / 8, false);
-    const float ap = .53f * std::cos(PI / 8), hw = .53f * std::sin(PI / 8); for (int k = 0; k < 8; k++) {
-        m.frame({x, y, z}, k * PI / 4); const float f = -ap, b = hw - .045f; std::vector<vec3> arch; for (int i = 0; i <= 6; i++) { const float t = i / 6.f * 1.047f; arch.push_back({b - 2 * b * (1 - std::cos(t)), f, .50f + 2 * b * .86f * std::sin(t) * .9f}); } std::vector<vec3> rib{{b, f - .008f, .24f}}; for (auto& q : arch) rib.push_back({q.x, f - .008f, q.z}); for (int i = 5; i >= 0; i--) rib.push_back({-arch[size_t(i)].x, f - .008f, arch[size_t(i)].z}); rib.push_back({-b, f - .008f, .24f});
-        std::vector<vec3> in; for (auto& q : rib) in.push_back({q.x, f - .003f, q.z}); std::reverse(in.begin(), in.end()); std::vector<vec3> in2(in.rbegin(), in.rend()); m.tint = SH; m.poly(vec3(cross(in2[1] - in2[0], in2[2] - in2[0])).y < 0 ? in2 : in, M_LIMESTONE); m.tint = ST; m.tube(rib, .017f, 6, M_LIMESTONE); m.tube({{-hw, f, .22f}, {hw, f, .22f}}, .02f, 6, M_LIMESTONE);
-        m.lathe({{.055f, 0}, {.062f, .10f}, {.045f, .26f}, {.05f, .32f}, {.02f, .37f}}, 8, {0, f - .005f, .24f}, M_LIMESTONE); m.sphere({0, f - .012f, .65f}, {.034f, .034f, .042f}, 8, M_LIMESTONE); }
-    m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 8; k++) { const vec3 a{x + .6f * std::cos(k * PI / 4), y + .6f * std::sin(k * PI / 4), z}, b{x + .6f * std::cos((k + 1) * PI / 4), y + .6f * std::sin((k + 1) * PI / 4), z}, u{0, 0, 1}; for (vec3 q : {a, b, b + u, a, b + u, a + u}) w.colTri.push_back(q); }
 }
 // limp flags on the two poles: the pale blue one of the university to the east (224, 236, 1240), the national one to the west (drone1 172)
 void limpFlags(World& w) {
@@ -103,18 +93,23 @@ void shrubs(World& w) {
     for (vec2 q : {vec2{19.6f, -41.2f}, vec2{20.5f, -40.6f}, vec2{21.2f, -41.3f}, vec2{19.2f, -39.8f}, vec2{20.6f, -39.3f}}) both("shrub_low", q.x, q.y, 1.0f, GREEN);
     for (int k = 0; k < 9; k++) { const float a = k * .698f; both("shrub_low", 19.4f + 1.9f * std::cos(a), -35.6f + 1.9f * std::sin(a), .8f, GREEN); }
     for (vec2 q : {vec2{20.4f, -26.0f}, vec2{19.6f, -24.4f}, vec2{21.4f, -26.8f}}) both("shrub_dome", q.x, q.y, .95f, GREEN);
-    // behind the curved seats (312 to 318): rust grasses to the south, a yellow-green shrub in the middle, heather at the ends
-    for (vec2 q : {vec2{34.4f, -4.6f}, vec2{33.4f, -3.6f}, vec2{35.6f, -5.2f}, vec2{32.8f, -2.4f}, vec2{33.3f, 3.6f}, vec2{34.6f, 4.7f}}) both("shrub_twig", q.x, q.y, .95f, TAN);
-    for (vec2 q : {vec2{32.9f, .2f}, vec2{33.0f, 1.8f}, vec2{32.8f, -1.1f}}) both("shrub_leafy", q.x, q.y, 1.05f, LIME);
-    for (float y : {-5.1f, 5.1f}) { both("shrub_low", 37.2f, y, .7f, {176, 128, 140}); both("shrub_low", 36.3f, y, .75f, GREEN); }
+    // behind the eastern seat (312 to 318): rust grasses to the south, a yellow-green shrub in the middle, heather at the ends
+    auto east = [&](const char* n, float x, float y, float s, Tint t) { B.push_back({n, x, y, s, t}); };
+    for (vec2 q : {vec2{34.4f, -4.6f}, vec2{33.4f, -3.6f}, vec2{35.6f, -5.2f}, vec2{32.8f, -2.4f}, vec2{33.3f, 3.6f}, vec2{34.6f, 4.7f}}) east("shrub_twig", q.x, q.y, .95f, TAN);
+    for (vec2 q : {vec2{32.9f, .2f}, vec2{33.0f, 1.8f}, vec2{32.8f, -1.1f}}) east("shrub_leafy", q.x, q.y, 1.05f, LIME);
+    for (float y : {-5.1f, 5.1f}) { east("shrub_low", 37.2f, y, .7f, {176, 128, 140}); east("shrub_low", 36.3f, y, .75f, GREEN); }
+    // behind the western one: loose rhododendrons, the tallest in the middle (feb21 376 to 384; places and heights from the lidar)
+    struct Rh { float x, y, r, h; }; for (auto& q : {Rh{-36.3f, 5.1f, .72f, 1.2f}, Rh{-34.9f, 4.8f, .85f, 1.4f}, Rh{-33.5f, 4.0f, .70f, 1.1f}, Rh{-34.7f, 2.4f, .72f, 1.55f}, Rh{-32.95f, .35f, 1.0f, 1.95f}, Rh{-34.9f, -1.8f, .66f, 1.3f}, Rh{-33.4f, -1.6f, .65f, 1.0f}, Rh{-33.6f, -3.6f, .75f, 1.05f}, Rh{-35.0f, -4.5f, .85f, 1.4f}, Rh{-36.4f, -4.8f, .78f, 1.35f}}) plant(w, "rhodo", q.x, q.y, q.r, q.h, {uint8_t(236 + g.i(18)), uint8_t(236 + g.i(18)), 176});
     // Low's north-west door (400): one round bare shrub beside the walk; the north-east slope (346 to 350): low planting on both sides
     B.push_back({"shrub_twig", -20.7f, 28.6f, 1.25f, RED}); B.push_back({"shrub_twig", -20.9f, 27.3f, 1.1f, RED}); for (vec2 q : {vec2{21.6f, 25.9f}, vec2{22.4f, 27.4f}, vec2{20.5f, 24.2f}, vec2{20.2f, 27.6f}, vec2{26.6f, 21.6f}, vec2{25.0f, 20.6f}, vec2{27.9f, 20.6f}}) B.push_back({g.f() < .5f ? "shrub_low" : "shrub_twig", q.x, q.y, g.range(.65f, .9f), GREEN});
-    // thicket of bare red-brown twigs between the west walk and the lawn before Earl and Lewisohn (drone1 170, drone2 284)
-    for (float y = -42.4f; y < -14.6f; y += 1.12f) for (float x = -52.2f; x < -44.5f; x += 1.2f) { if (y > -17.6f && x > -46.0f) continue; B.push_back({"shrub_twig", x + g.range(-.4f, .4f), y + g.range(-.4f, .4f), g.range(1.0f, 1.3f), {uint8_t(176 + g.i(40)), uint8_t(120 + g.i(24)), uint8_t(108 + g.i(20))}}); }
+    // thicket of grey-brown twigs behind the hedge of the west walk, tall in a row, low before it (feb21 344 to 348; rows and heights from the lidar)
+    for (float y = -37.2f; y < -21.6f; y += .56f) for (float x : {-52.5f, -51.6f, -50.7f, -49.8f}) { const bool low = y < -35.2f; plant(w, g.f() < .72f ? "barberry" : "canes", x + g.range(-.22f, .22f), y + g.range(-.2f, .2f), g.range(.62f, .82f), low ? g.range(1.05f, 1.3f) : g.range(1.35f, 1.8f), {uint8_t(168 + g.i(30)), uint8_t(196 + g.i(30)), uint8_t(186 + g.i(24))}); }
+    for (float y = -36.8f; y < -21.5f; y += .7f) for (float x : {-48.9f, -48.0f, -47.1f}) plant(w, g.f() < .6f ? "barberry" : "canes", x + g.range(-.2f, .2f), y + g.range(-.2f, .2f), g.range(.55f, .7f), g.range(.75f, 1.05f), {uint8_t(170 + g.i(24)), uint8_t(196 + g.i(24)), 190});
     // before Buell's west front: tall bare shrubs over dark ground (278, 286, drone1 158)
     for (vec2 q : {vec2{46.6f, -42.0f}, vec2{47.9f, -39.8f}, vec2{49.6f, -41.4f}, vec2{50.2f, -37.4f}, vec2{52.0f, -35.0f}, vec2{50.6f, -32.6f}, vec2{53.0f, -31.6f}, vec2{51.6f, -28.8f}, vec2{53.4f, -36.6f}, vec2{48.6f, -35.4f}}) B.push_back({"shrub_twig", q.x, q.y, g.range(1.2f, 1.45f), {182, 126, 116}});
     // lawns of the two planes north of Low: a low loose row of yews along the whole edge towards the flags (390, 396, 420)
     for (int k = 0; k < 24; k++) for (int e = -1; e <= 1; e += 2) plant(w, "yew", -.3f + e * (27.75f + g.range(-.06f, .06f)), 44.25f + .66f * k + g.range(-.06f, .06f), g.range(.50f, .60f), g.range(.52f, .66f), {uint8_t(190 + g.i(20)), 208, 186});
+    rk::hoops(w, {{-38.4f, 60.55f}, {-26.7f, 60.55f}}, .48f, .235f, 0);      // low hoops along the north side of the western lawn of the planes, which has no kerb (418, 424); the southern ones: area_uppercampus.cpp
     // lawn before Philosophy: a dark red bush at its corner (drone2 316, 390)
     B.push_back({"shrub_dome", 88.1f, -47.2f, .95f, {200, 84, 88}});
     for (auto& b : B) { std::string n = b.n; if (n == "shrub_twig") n += g.f() < .5f ? "0" : "1"; if (w.proto(n) >= 0) w.put(n, {b.x, b.y, w.groundZ(b.x, b.y) - .02f}, g.f() * 6.283f, 0, 0, b.t, b.s * g.range(.92f, 1.08f), g.f()); }
