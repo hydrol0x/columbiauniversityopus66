@@ -202,11 +202,21 @@ class Grid:
         for ax in range(3):
             du, dv = np.eye(3, dtype=int)[(ax + 1) % 3], np.eye(3, dtype=int)[(ax + 2) % 3]; a = [slice(1, -1)] * 3; b = a[:]; a[ax] = slice(0, -1); b[ax] = slice(1, None); off = np.ones(3, int); off[ax] = 0; e = np.argwhere(I[tuple(a)] != I[tuple(b)]) + off; ins = I[tuple(e.T)]; q = np.stack([idx[tuple((e - du - dv).T)], idx[tuple((e - dv).T)], idx[tuple(e.T)], idx[tuple((e - du).T)]], 1); q[~ins] = q[~ins][:, ::-1]; Q.append(q)
         return P, np.concatenate(Q)
-    def mesh(s, name, m, tris, weight=None):
-        """object (or list of objects when tris is a list) decimated to the triangle counts given; weight(P) 0..1 keeps more triangles where high"""
+    def shell(s, st=1):
+        """surface nets without loose crumbs and without the walls of cavities inside, which would eat the triangles of the decimation"""
+        P, Q = s.nets(st); l = np.arange(len(P)); e = np.concatenate([Q[:, :2], Q[:, 1:3], Q[:, 2:4], Q[:, [3, 0]]])
+        while True:
+            m = np.minimum(l[e[:, 0]], l[e[:, 1]]); n = l.copy(); np.minimum.at(n, l[e[:, 0]], m); np.minimum.at(n, l[e[:, 1]], m); n = n[n]; n = n[n]
+            if (n == l).all(): break
+            l = n
+        q = l[Q[:, 0]]; u, c = np.unique(q, return_counts=True); keep = u[c > max(60 // st ** 2, .02 * c.max())]; a = np.isin(q, keep)
+        if st == 1 and len(u) > len(keep): print("INFO", len(u) - len(keep), "loose or hidden shells dropped,", int((~a).sum()) * 2, "of", len(Q) * 2, "triangles")
+        Q = Q[a]; v = np.unique(Q); i = np.full(len(P), -1); i[v] = np.arange(len(v)); return P[v], i[Q]
+    def mesh(s, name, m, tris, weight=None, part=None):
+        """object (or list of objects when tris is a list) decimated to the triangle counts given; weight(P) 0..1 keeps more triangles where high; part(P) in metres: only the faces where it is above 0 (two parts that overlap by a hand share a rough and a smooth half between them, each with its own count)"""
         out = []; full = None
         for t in (tris if isinstance(tris, (list, tuple)) else [tris]):
-            st = 1 if full is None else int(np.clip(math.sqrt(full / (t * 9)), 1, 5)); P, Q = s.nets(st); full = full or len(Q) * 2; n = len(Q) * 2; a = P[Q[:, 2]] - P[Q[:, 0]]; b = P[Q[:, 3]] - P[Q[:, 1]]; area = float(np.linalg.norm(np.cross(a, b), axis=1).sum() / 2); o = mesh_obj(name, P, Q, m, angle=180); o.modifiers.new("t", "TRIANGULATE")
+            st = 1 if full is None else int(np.clip(math.sqrt(full / (t * 9)), 1, 5)); P, Q = s.shell(st); Q = Q if part is None else Q[part(P[Q].mean(1)) > 0]; v = np.unique(Q); i = np.full(len(P), -1); i[v] = np.arange(len(v)); P, Q = P[v], i[Q]; full = full or len(Q) * 2; n = len(Q) * 2; a = P[Q[:, 2]] - P[Q[:, 0]]; b = P[Q[:, 3]] - P[Q[:, 1]]; area = float(np.linalg.norm(np.cross(a, b), axis=1).sum() / 2); o = mesh_obj(name, P, Q, m, angle=180); o.modifiers.new("t", "TRIANGULATE")
             if t < n:
                 d = o.modifiers.new("d", "DECIMATE"); d.ratio = t / n; d.use_collapse_triangulate = True
                 if weight is not None:
@@ -215,6 +225,23 @@ class Grid:
                     d.vertex_group = "w"; d.invert_vertex_group = True; d.vertex_group_factor = WF
             bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); p = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", p); p = p.reshape(-1, 3); q = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", q); bpy.data.meshes.remove(me); bpy.data.objects.remove(o); out.append(mesh_obj(f"{name}_{len(out)}", p, q.reshape(-1, 3), m, normals=s.normal(p, max(s.h, .2 * math.sqrt(2 * area / t)))))
         return out if isinstance(tris, (list, tuple)) else out[0]
+
+    def coarse(s, name, m, steps, part=None):
+        """objects meshed on wider grids of the given steps (metres) instead of being decimated: hair with many folds, which the decimation tears into stars. The points are drawn back to
+        the fine surface and take its normals; part(P) as in mesh()"""
+        out = []
+        for st in steps:
+            k = st / s.h; n = np.maximum((s.n - 1) // k, 2).astype(int); g = Grid(s.lo, s.lo + st * n - 1e-6, st); f = np.clip(s.f, -3 * st, 3 * st); sig = .30 * k
+            if sig > .45:
+                r_ = int(math.ceil(2.5 * sig)); w = np.exp(-.5 * (np.arange(-r_, r_ + 1) / sig) ** 2); w = (w / w.sum()).astype(np.float32)
+                for ax in range(3): b = np.moveaxis(np.pad(f, [(r_, r_) if a == ax else (0, 0) for a in range(3)], "edge"), ax, 0); f = np.moveaxis(sum(w[j] * b[j:len(b) - 2 * r_ + j] for j in range(2 * r_ + 1)), 0, ax)
+            t = Grid.__new__(Grid); t.__dict__.update(s.__dict__); t.f = f; ax_ = [s.lo[a] + st * np.arange(g.n[a]) for a in range(3)]
+            for i in range(g.n[0]): Y, Z = np.meshgrid(ax_[1], ax_[2], indexing="ij"); g.f[i] = t.sample(np.stack([np.full(Y.size, ax_[0][i]), Y.ravel(), Z.ravel()], 1)).reshape(Y.shape)
+            P, Q = g.shell()
+            if part is not None: Q = Q[part(P[Q].mean(1)) > 0]; v = np.unique(Q); i = np.full(len(P), -1); i[v] = np.arange(len(v)); P, Q = P[v], i[Q]
+            for _ in range(3): e = np.clip(s.sample(P), -.25 * st, .25 * st); P = P - s.normal(P, 1.5 * s.h) * (e * .7)[:, None]
+            a, b = P[Q[:, 0]] - P[Q[:, 2]], P[Q[:, 1]] - P[Q[:, 3]]; d = np.linalg.norm(a, axis=1) < np.linalg.norm(b, axis=1); T = np.concatenate([np.where(d[:, None], Q[:, [0, 1, 2]], Q[:, [0, 1, 3]]), np.where(d[:, None], Q[:, [0, 2, 3]], Q[:, [1, 2, 3]])]); print("INFO", name, "step", st, len(T), "triangles"); out.append(mesh_obj(f"{name}_{len(out)}", P, T, m, normals=s.normal(P, max(1.2 * s.h, .45 * st))))
+        return out
 
 INDEX = os.path.join(mx.OUT, "sculpture_index.txt")
 def ship(name, lods, dist=(25, 70, 400), **kw):

@@ -113,6 +113,8 @@ kent_balustrade      98.6 -65 90 6 0 3.1
 fairchild_front      50.6 128 90 16 0 28.8
 fairchild_passage    44.8 130 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
+bridge_from_campus   90 -15.0 0 20 0 37.5
+avery_south_walk     44.5 14.2 0 18 0 34
 # the terrace before Schapiro: up both flights of steps, down the east ramp, up the west one; against the round bench of the engineering terrace
 schapiro_steps_up    34.0 152.9 180 9 0 16.9
 schapiro_ramp_down   15.5 158.4 0 14 0 21.3
