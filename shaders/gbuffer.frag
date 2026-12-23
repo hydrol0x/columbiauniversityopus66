@@ -30,6 +30,10 @@ float spots(vec2 p, float cell, float r0, float r1, float dens, float px) {
 #include "stone.glsl"
 #include "masonry.glsl"
 #include "palestone.glsl"
+#ifndef INST
+in vec4 vEd; vec4 gEd;
+#endif
+#include "weather.glsl"
 // wear and dirt of the flat ground, kept faint: multiplies the albedo, a.w scales the roughness
 // a line w metres wide, d metres from its middle
 float line(float d, float w, float px) { return clamp((w * .5 - abs(d)) / px + .5, 0., 1.) * min(1., w / px); }
@@ -104,7 +108,6 @@ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inou
     N = normalize(mix(N, gN, .55 * (1. - w))); rough = mix(.80, .92, w); ao *= mix(.72, .80 + .15 * T.dry, deep); sunVis *= mix(.88, .60 + .25 * T.dry, deep); return a * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6);
 }
 #ifndef INST
-in vec4 vEd; vec4 gEd;
 // A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
 // joint at least 5 cm away up to the edge itself, takes the face of a stretcher or a header, whichever fits, and has no mortar on its outer end. Slim piers: whole bricks
 // throughout, breaking joint course by course. ed: metres to the edges at +T and -T. Returns the move on the sheet.
@@ -166,7 +169,7 @@ void tableBoards(float layer, vec3 tint, float dist, inout vec3 alb, inout vec3 
 void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); bool back = !gl_FrontFacing && uKind == 0; if (back) N = -N;
 #ifndef INST
-    gEd = back ? vec4(1000.) : vEd;
+    bvec4 inner = lessThan(vEd, vec4(0.)); gEd = back ? vec4(1000.) : mix(vEd, vec4(1000.), inner); gIn = back ? vec4(99.) : mix(vec4(99.), -vEd, inner);
 #endif
     float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
@@ -377,6 +380,15 @@ void main() {
 #endif
             } else if (flags == 1 && abs(gN.z) > .5 && !brick) alb *= gN.z > 0. ? mix(vec3(.80, .80, .77), vec3(.62, .62, .57), sat(a * 1.9 - .5)) : vec3(.90, .89, .87);   // soot settles on ledges and keeps under them
             if (ashlar) { vec2 fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, d = abs(jd), jw = vec2(mat == PALEGR ? .008 : mat == GRANITEM || mat == PINKGRAN ? .005 : .0026), cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float j = max(cov.x, cov.y); alb *= mix(vec3(.93, .92, .90), vec3(1.065, 1.07, 1.08), tone); alb *= 1. - (mat == PALEGR ? .74 : .42) * j; if (jw.x > .003) alb *= .93 + .14 * hash11(tone * 91.); rough = min(1., rough + .1 * j); vec2 nd = sign(jd) * smoothstep(.009, .003, d) * step(fw, vec2(.010)); N = normalize(N + (T * nd.x + B * nd.y) * .35); }
+        }
+        if (weathered(mat)) {
+            float hz = 99.;
+#ifndef INST
+            hz = heightAbove(gN, dist);
+#else
+            vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) hz = vP.z - textureLod(uGz, gu, 0.).r;
+#endif
+            weather(mat, bond || mat == STACKB || mat == QUARRY, pale, abs(gN.z) > .72 ? vP.xy : vec2(abs(gN.x) > abs(gN.y) ? vP.y : vP.x, vP.z), gN, dist, hz, laid ? abs(slab.y) : ashlar ? abs(pale ? stn.jd.x : jd.x) : 9., vE.z, alb, rough);
         }
         if ((flags & 4) != 0) { cls = 2. / 3.; if (mat == LAWN) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
         if ((flags & 8) != 0 && gN.z > .7) {                // damp patches and puddles

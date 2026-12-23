@@ -1,0 +1,59 @@
+// What a hundred winters leave on stone, brick and cast walls, driven by the shape (measured on the 4K films; score in tools/... of the author, places in brackets):
+//   patches of 5 to 60 cm drift between green, pink and warm grey, stretched downwards on walls (feb21:344, feb21:440, tour 1350)
+//   soot under every ledge, black in the angle itself, thin runs leaving it (feb21:760, tour 1504, 1800); green and black drips over the front of a ledge from its top (tour 876)
+//   splash and green film where a face stands on a ledge or on the ground (tour 334), dirt in inner corners and hollows, leaks at open joints (feb21:240)
+//   arrises rubbed pale where hands and rain reach them (tour 216), tops of ledges and benches mottled blue-grey and green (tour 400)
+// Everything slower than a metre and the tone of single stones is drift.glsl's and the mean colour is kMat's: patches here are centred on nought.
+// gIn: metres to what stands out at the sides of this face (+T, -T, +B, -B; 99: nothing), from src/weather.cpp. The marks are read from the metal masks (layer 11: r mottling,
+// g runs, a a second mottling), so that they blur by themselves with distance.
+vec4 gIn = vec4(99.);
+bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || m == PALEGR || m == CONCR || m == QUARRY || m == CHAPELB || m == STACKB || m == PALEBR || m == SCHISTM || m == RUBBLE || m == BLUEST || m == STEPM || m == STEPPINK; }      // walls, trim and bases; paving and metals have their own
+float heightAbove(vec3 gN, float dist) { vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; return dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.))) ? max(vP.z - textureLod(uGz, gu, 0.).r, -.2) : 99.; }
+struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches (lightness, pink against green, warm against blue), strength of soot, of runs, of green films, of specks, of pale arrises; gain keeps the mean colour
+Wx wxOf(int mat, bool brick, bool pale) {
+    if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);
+    if (pale) return Wx(vec3(.34, .10, .15), .85, .40, .55, 0., .6, 1.05);
+    if (mat == STEPM || mat == STEPPINK) return Wx(vec3(.20, .06, .10), .5, .55, .5, 0., .3, 1.03);      // stonework.cpp gives each block its tone
+    if (mat == CONCR) return Wx(vec3(.42, .06, .12), .9, .9, .8, .5, .3, 1.07);
+    if (mat == PINKGRAN) return Wx(vec3(.40, .14, .16), .9, 1.25, .7, .6, .8, 1.09);
+    return Wx(vec3(.42, .09, .15), .9, 1.15, .8, .7, .8, 1.08);      // grey and pale granite, steps, schist
+}
+void weather(int mat, bool brick, bool pale, vec2 q, vec3 gN, float dist, float hz, float jx, float occ, inout vec3 alb, inout float rough) {
+    Wx W = wxOf(mat, brick, pale); bool wall = abs(gN.z) < .5, top = gN.z > .7; float px = dist / (uProj[1][1] * uRes.y * .5), near = clamp(1.5 - px * 220., 0., 1.);
+#ifdef INST
+    q += vec2(vI.z * 37., vI.z * 11.);
+#endif
+    // a: clouds. b: on a wall the same mottling drawn out downwards, streaks of 4 to 20 cm, and in g runs a few mm wide; on tops finer clouds
+    vec2 dx = dFdx(q), dy = dFdy(q), k = wall ? vec2(.74, .085) : vec2(.61), p = q * k + .17; if (wall) p += vec2(.26 * sin(q.x * .9) + .11 * sin(q.x * 2.1), .6 * sin(q.x * .77 + 1.));      // no two metres of a wall alike
+    vec4 a = textureGrad(uAlb, vec3(q * .19 + .31, 11.), dx * .19, dy * .19), b = textureGrad(uAlb, vec3(p, 11.), dx * k * 2., dy * k * 2.); a = vec4(sqrt(a.rg), a.ba); b = vec4(sqrt(b.rg), b.ba);
+    float m1 = a.r - .52, m2 = a.a - .31, n1 = b.r - .52, n2 = b.a - .31;
+    bool clean = pale && vE.w > 0. && vE.w < .02; if (wall && pale) n1 *= .4;      // clean: Butler's washed walls
+    vec3 d = vec3(m1 * .7 - m2 * .5 + n1 * .5, m1 * .6 - m2 * .8 + n2 * .6, m1 * .5 - m2 * .5 - n1 * .4) * W.pat; alb *= max(vec3(1. + d.x) + d.y * vec3(.8, -.24, .10) + d.z * vec3(.12, .06, -.9), .4);
+    float s = 0., r = 0., g = 0., rub = 0., up = gIn.z, foot = min(gIn.w, hz), side = min(gIn.x, gIn.y), old = smoothstep(.16, .52, a.a);      // soot, runs, green film; old: where dirt has gathered
+    if (wall) {
+        float st = smoothstep(.46, .82, b.r + .3 * m1 + .25 * m2), th = smoothstep(.16, .55, b.g), far_ = .25 + 1.5 * b.a + .8 * old, fall = up;      // broad streaks, thin runs, how far they reach
+#ifndef INST
+        if (gEd.z < fall) fall = gEd.z + 2. * smoothstep(.45, .12, hz);      // over the front of a ledge, from its edge
+#endif
+#ifdef INST
+        fall = brick ? 9. : .45 * far_;      // things set up by themselves (pedestals, urns): their ledges are not known
+#endif
+        float w = fall < 4. ? exp(-fall / far_) * smoothstep(4., 3., fall) : 0.; r = st * (.12 + .70 * w) + th * smoothstep(.40, .66, b.r) * w * .7;
+#ifndef INST
+        float dl = vE.x * 255. / 127. * 8.; if (pale && dl < 7.9) s += .62 * smoothstep(.20, .46, a.a + .35 * m1 + .2 * n2) * exp(-dl * 1.1) * (.55 + .6 * b.r);      // grey-black clouds under the cornices that are never washed (John Jay, tour 1504)
+#endif
+        if (up < 4.) s += .75 * smoothstep(.022 + .05 * old, .0, up + .02 * n1) + .42 * exp(-up * 11.) * (.35 + old);
+        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, foot + .012 * n2) * near + .24 * smoothstep(.50, .0, f); g += (.18 + .6 * old) * smoothstep(.20, .0, f); }
+        g += .55 * w * st * smoothstep(.45, .65, a.r) * (gN.y > .5 ? 1.5 : 1.);      // rain keeps the north side green
+        if (jx < .25) r += .65 * exp(-jx * 24.) * smoothstep(.30, .62, a.a + .35 * th) * near;      // a joint that leaks
+    } else if (top) { if (hz > .25) { float c = smoothstep(.40, .70, a.r * .6 + b.a * .8); g += .55 * c; r += .5 * smoothstep(.50, .75, b.r) * (.3 + old); } else r += .3 * smoothstep(.50, .75, b.r) * old; }
+    if (gN.z > -.95 && gN.z < .95) { float lean = smoothstep(.10, .55, gN.z) * smoothstep(.95, .75, gN.z), under = smoothstep(-.12, -.6, gN.z); r += lean * .55 * smoothstep(.34, .66, b.r) * (.4 + old); g += lean * .65 * smoothstep(.42, .66, a.r + .3 * n2); s += under * .34 * (.3 + old); }      // mouldings: algae where rain lies, crust below
+    s += .42 * exp(-side * 38.) + .9 * smoothstep(.70, .22, occ) * smoothstep(-.2, .5, .6 + n1);
+#ifndef INST
+    float e = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e < .04 && near > 0.) rub = W.edge * near * smoothstep(.022, .004, e + .025 * n1) * smoothstep(3.2, 1.6, hz);
+#endif
+    if (clean) W = Wx(W.pat * .6, .5, .25, .3, 0., W.edge, 1.02);
+    s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7); g = min(g * W.wash, 1.) * (1. - .6 * s);
+    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(vec3(.50, .52, .45), vec3(.56, .47, .37), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
+    if (W.spk > 0. && px < .004 && hz < 3.5) alb *= 1. - W.spk * .6 * spots(q * vec2(.8, 1.3), .075, .0012, .0050, .40, px) - W.spk * .45 * spots(q * vec2(.7, 1.4) + 3.3, .21, .003, .011, .30, px);
+}

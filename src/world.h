@@ -77,6 +77,7 @@ void ivyMat(World& w, vec3 p, float s, uint64_t seed, float shade = 1); void pal
 struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
     MeshBuilder gl;                      // clear glass drawn over the lit picture: tint is what it lets through
+    MeshBuilder stains;                  // leaks and runs drawn over walls (weather.h)
     std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
