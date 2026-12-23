@@ -1,6 +1,6 @@
 // Rings of bark mulch round the trees that stand in grass or ivy, as in the footage at 42, 76 and 420 s; bare earth round the old planes by Low (348 to 362 s).
 #include "campus.h"
-float mulchR(const Tree& t) { Rng g(uint64_t(std::fabs(t.p.x * 91 + t.p.y * 37)) + 5); return g.range(.72f, 1.02f) * (t.dbh > .7f ? 1.2f : 1); }      // radius of the ring of bark round a trunk
+float mulchR(const Tree& t) { Rng g(uint64_t(std::fabs(t.p.x * 91 + t.p.y * 37)) + 5); return g.range(.72f, 1.02f) * (t.dbh > .7f ? 1.2f : 1) * (std::fabs(t.p.x + 86.9f) < 1 && std::fabs(t.p.y + 158.4f) < 1 ? 1.75f : 1); }      // radius of the ring of bark round a trunk
 static std::vector<vec3> rims;      // bare earth: centre and radius
 static void build(World& w) {
     MeshBuilder& m = w.st; int cnt = 0;

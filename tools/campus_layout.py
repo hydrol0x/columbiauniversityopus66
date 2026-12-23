@@ -422,7 +422,7 @@ stair((-27.2, 150.0, -26.2, 156.3), "E", "north", "cepsr", "limestone"); stair((
 stair((-4.0, -201.05, 5.45, -200.1), "S", "apron", "butler", "granite"); STAIRS[-1]["tint"] = [246, 228, 219]
 stair((-114.4, -.75, -110.9, 2.15), "E", 41.85, 43.3); stair((-110.9, -.75, -109.8, 2.15), "E", 43.3, 43.3); stair((-109.8, -.75, -104.4, 2.15), "E", 43.3, 45.5)   # from the Broadway gate to Earl Hall
 stair((77.95, -149.75, 94.05, -145.55), "N", "south", "south", "limestone"); STAIRS[-1]["tint"] = [176, 169, 165]      # Hamilton Hall's front steps, darker and warmer than its walls
-stair((-94.2, -149.45, -78.7, -145.4), "N", "furnald", 40.70, "limestone"); STAIRS[-1]["tint"] = [214, 202, 182]; stair((-97.2, -187.3, -92.3, -186.0), "N", 38.73, "furnald"); stair((-98.95, -184.2, -97.5, -180.9), "N", 36.66, "furnald")   # Furnald court: broad steps by Jefferson, steps to the lane, area steps
+stair((-94.2, -149.45, -78.7, -145.4), "N", "furnald", 40.70, "limestone"); STAIRS[-1]["tint"] = [184, 176, 164]; stair((-97.2, -187.3, -92.3, -186.0), "N", 38.73, "furnald"); stair((-98.95, -184.2, -97.5, -180.9), "N", 36.66, "furnald")   # Furnald court: broad steps by Jefferson, steps to the lane, area steps
 
 # ---- low walls: polyline, thickness, height above the higher side ------------
 WALLS = []
@@ -494,7 +494,7 @@ pt("alma_mater", XC, -52.645); pt("sundial", -.65, -120.7); pt("lion", -48.67, 6
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.32, -145.44, 0)
 pt("tempietto", 85.95, -191.02); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 41.2, -46.3); pt("flagpole", -41.2, -46.5)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
-pt("reclining", -69.1, 58.3, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90)
+pt("reclining", -69.1, 58.3, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
 # Positions and heights from the city's lidar survey (every free-standing lamp leaves 1 to 14 returns at its top, 4.0 to 4.3 m above the ground), checked
 # against the walk film; under the trees of College Walk and in the courts from the film and the shadows in the aerial alone. Three patterns, all 4.2 m: the default has a
@@ -527,11 +527,7 @@ for x, y in ((-49.6, -216), (50.6, -207.7), (42.1, -203.35), (23.5, -203.1), (89
              (74.1, -164.2), (74.1, -178.8), (74.4, -188.1), (74.0, -201.0), (74.2, -212.4), (86.1, -200.0), (86.0, -182.4)):      # courts and Hamilton's lawn: triangulated in seconds 1336 to 1576; the last two stand on either side of the tempietto (1510 to 1518)
     pt("lamp", x, y)
 for x, y in ((88.8, -160.4), (81.5, -160.4), (89.4, -177.0), (82.0, -176.6)): pt("lamp", x, y, off=1)      # the paved court before Hartley: still unlit from 1390 to 1488
-# benches: long granite/wood benches by the lawns and walks
-for x in (75.4, 96.3): pt("bench_stone", x, -144.2, 0)      # before the balustrades at the head of the court (1370)
-for y in MIDBENCH: pt("bench_stone", -9.35, y, 90); pt("bench_stone", 8.45, y, -90)
-for x in (-37.1, -30.3, -23.2, 22.3, 29.1, 36.1): pt("bench_stone", x, -127.05, 0)      # before the kerb
-for x, y, h in ((-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90), (20.35, -40.35, -24)): pt("bench_stone", x, y, h)
+# benches: src/area_benches.cpp
 for x, y in ((89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
 for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (-20, -92), (20, -92), (25.1, -45.9), (25.95, -45.9), (43.0, 12.95), (42.98, 12.02), (-44.5, 37.3), (-44.35, 38.1), (-44.25, 38.85), (-44.3, 13.25), (-44.15, 14.0), (-44.05, 14.75), (-32.3, 68.9), (-31.45, 68.9), (-30.6, 68.9), (43.8, -17.3), (44.1, -16.55), (40.6, 62), (-55, 66), (103, 14), (-101, 15.4)):
@@ -676,9 +672,10 @@ def broad_kerbs():
 broad_kerbs()
 for q, c, kw, h, t in OWNKERBS: kerb_(q, kw, h, .03, c); EDGING[-1]["t"] = t
 for e in EDGING:      # the stones along the walk between Butler and John Jay are greyer than those of College Walk (tour 1616, 1696)
-    if e["k"] == "strip" and "t" not in e and min(e["p"][0], e["p"][2]) > 44 and max(e["p"][0], e["p"][2]) < 76 and max(e["p"][1], e["p"][3]) < -143: e["t"] = [196, 195, 191]
+    if e["k"] == "strip" and "t" not in e and min(e["p"][0], e["p"][2]) > 44 and max(e["p"][0], e["p"][2]) < 76 and max(e["p"][1], e["p"][3]) < -143: e["t"] = [178, 177, 172] if max(e["p"][1], e["p"][3]) < -223 else [196, 195, 191]
+    if e["k"] == "strip" and "t" not in e and -53 < e["p"][0] < -50 and max(e["p"][1], e["p"][3]) < -143 and abs(e["p"][0] - e["p"][2]) < .1: e["t"] = [184, 183, 178]      # beside Furnald's lawn (tour 1848)
 for e in EDGING:      # Furnald's court: one pale band before the brick, then the brown top slab of the steps (tour 1904, 1920)
-    if e["k"] == "strip" and e["p"][1] == e["p"][3] == -145.175 and e["p"][0] < -72: e.update(p=[e["p"][0], -145.17, e["p"][2], -145.17], w=.50, l=1.6, t=[186, 166, 142])
+    if e["k"] == "strip" and e["p"][1] == e["p"][3] == -145.175 and e["p"][0] < -72: e.update(p=[e["p"][0], -145.17, e["p"][2], -145.17], w=.50, l=1.6, t=[214, 204, 186])
     elif e["k"] == "strip" and e["p"][1] == e["p"][3] == -144.725 and e["p"][0] < -54: e.update(t=[222, 226, 230])
     elif e["k"] == "strip" and abs(e["p"][1] + 120.3) < .3 and abs(e["p"][3] + 120.3) < .3 and -24 < e["p"][0] < 22: e.update(t=[206, 206, 204])
 for q in MIDKERBS: kerb_(q, .19, .20, .03); EDGING[-1].update(taper=.5, t=[203, 199, 194])
@@ -695,7 +692,7 @@ band(54, -67.2, 117, -67.2, "sSs")                                              
 for y, x1 in ((-138.85, 47.15), (-134.3, 45.9), (-129.6, 45.9)): strip(41.45, y, x1, y, .040, 4.0, t=[214, 204, 190])      # expansion joints filled with pale mastic, a border on either side (tour 1336, 1338)
 for x, y in ((42, -103.3), (-42.6, -103.9), (-52, -107.7), (48.8, -189.3), (48.8, -194.9)): iron("grate", x, y)
 for x, y in ((43.6, -17),): iron("grate", x, y, .3, .6)
-for x, y, w, d in ((45.3, -241.6, .6, .6), (48.55, -241.6, .6, .6), (85.9, -227.25, .55, .4)): iron("grate", x, y, w, d)      # tour 1616, 1544
+for x, y, w, d in ((45.12, -241.9, .28, .5), (48.83, -241.95, .28, .5), (85.9, -227.25, .55, .4)): iron("grate", x, y, w, d)      # tour 1616, 1544
 iron("cover", 39.0, -119.15, .66, .6); iron("grate", 47.9, -139.1, 1.2, .45)                                               # at the foot of the ramp beside Hamilton Hall (tour 1336)
 for x, y, w, d in ((43.8, -142.1, .6, .45), (52.1, -142.45, .45, .4), (91.3, -64.8, 1.0, .8), (91.7, -63.6, .6, .45), (86.1, -64.8, 1.0, .8), (86.4, -63.6, .6, .45)): iron("cover", x, y, w, d)
 strip(-36.5, 139.3, -36.5, 181, 1.0, 1.5, 1, t=[102, 112, 126])                 # bluestone between the brown pavers and the panels before Pupin (tour 522)
