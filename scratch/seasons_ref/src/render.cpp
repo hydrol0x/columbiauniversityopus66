@@ -1,0 +1,405 @@
+#ifdef __linux__
+#include <malloc.h>
+#endif
+#include "render.h"
+#include "markings.h"
+#include "meter.h"
+#include "seasons.h"
+#include <filesystem>
+#include "stb_dxt.h"
+#include "stb_image.h"
+#include "stb_image_write.h"
+extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, int* out_len, int quality);
+// az: degrees from grid east (+X) counter-clockwise; the street grid is 28.85 degrees off true north.
+const Preset kPresets[] = {
+    // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
+    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, .013f, .52f, 0, .00015f, -.55f, 1, .97f, 900, .55f, {.96f, 1.0f, 1.16f}, -9, 9, 0},
+    {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.45f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
+    {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.36f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
+    {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .60f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
+    {"summer", "June afternoon", 222.f, 44.f, {99, 91, 79}, 1, 0.0f, .12f, .0f, .00022f, -.50f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
+    // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
+    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .58f, 0, .00015f, -.68f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
+};
+const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
+vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
+uint32_t rgb9e5(vec3 c) { float m = std::max(c.x, std::max(c.y, c.z)); if (m < 1e-6f) return 0; int e; std::frexp(m, &e); e = std::max(e, -15); float s = std::ldexp(1.f, 9 - e); int mm = int(m * s + .5f); if (mm > 511) { e++; s *= .5f; } auto q = [&](float f) { return uint32_t(clampf(f * s + .5f, 0, 511)); }; return q(c.x) | q(c.y) << 9 | q(c.z) << 18 | uint32_t(e + 15) << 27; }
+vec3 unrgb9e5(uint32_t v) { float s = std::ldexp(1.f, int(v >> 27) - 24); return {(v & 511) * s, (v >> 9 & 511) * s, (v >> 18 & 511) * s}; }
+bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int st) {   // planar + delta + deflate
+    std::vector<uint8_t> t(raw.size()); size_t n = raw.size() / st; for (int k = 0; k < st; k++) for (size_t i = 0; i < n; i++) t[k * n + i] = uint8_t(raw[i * st + k] - (i ? raw[(i - 1) * st + k] : 0));
+    int len = 0; uint8_t* z = stbi_zlib_compress(t.data(), int(t.size()), &len, 9); FILE* f = fopen(path.c_str(), "wb"); if (!f || !z) return false; uint32_t h[2] = {uint32_t(raw.size()), uint32_t(st)}; fwrite(h, 4, 2, f); fwrite(z, 1, len, f); fclose(f); free(z); return true;
+}
+bool packRead(const std::string& path, std::vector<uint8_t>& raw) {
+    std::vector<uint8_t> d; if (!readFile(path, d) || d.size() < 8) return false; uint32_t h[2]; memcpy(h, d.data(), 8); int len = 0; char* t = stbi_zlib_decode_malloc((char*)d.data() + 8, int(d.size() - 8), &len); if (!t || len != int(h[0])) return false;
+    raw.resize(h[0]); size_t st = h[1], n = h[0] / st; for (size_t k = 0; k < st; k++) { uint8_t a = 0; for (size_t i = 0; i < n; i++) { a = uint8_t(a + uint8_t(t[k * n + i])); raw[i * st + k] = a; } } free(t); return true;
+}
+// A baked volume is two files: gi<k>_open.pak holds what every light shares (how much sky each point sees, and where), gi<k>_<light>.pak the bounce: its lean at 6 bits an axis,
+// its brightness in steps of a sixteenth of a stop, its colour as two shares of the whole at 7 bits. Finer steps are below what the picture shows.
+static void volHead(std::vector<uint8_t>& r, const Volume& v) { int h[3] = {v.nx, v.ny, v.nz}; memcpy(&r[0], h, 12); memcpy(&r[12], &v.org, 12); memcpy(&r[24], &v.cell, 12); }
+static uint8_t coarse(int a, int bits) { const int m = (1 << bits) - 1; return uint8_t((a * m + 127) / 255 * 255 / m); }
+bool saveVolume(const std::string& stem, const std::string& light, const Volume& v) {
+    const size_t n = v.B.size(); std::vector<uint8_t> a(48 + n * 4), b(48 + n * 6); volHead(a, v); volHead(b, v); for (size_t i = 0; i < n; i++) {
+        for (int k = 0; k < 4; k++) a[48 + i * 4 + k] = coarse(v.S[i * 4 + k], k ? 6 : 7); for (int k = 0; k < 3; k++) b[48 + i * 6 + k] = coarse(v.D[i * 4 + k], 6);
+        const vec3 c = unrgb9e5(v.B[i]); const float s = c.x + c.y + c.z; const bool dark = s < 2.5e-4f; b[48 + i * 6 + 3] = dark ? 0 : uint8_t(clampf(std::round((std::log2(s) + 12) * 16), 1, 255)); b[48 + i * 6 + 4] = dark ? 85 : coarse(int(c.x / s * 255 + .5f), 7); b[48 + i * 6 + 5] = dark ? 85 : coarse(int(c.z / s * 255 + .5f), 7); }
+    return packWrite(stem + "_open.pak", a, 4) && packWrite(stem + "_" + light + ".pak", b, 6);
+}
+bool loadVolume(const std::string& stem, const std::string& light, Volume& v) {
+    std::vector<uint8_t> a, b; if (!packRead(stem + "_open.pak", a) || !packRead(stem + "_" + light + ".pak", b) || a.size() < 48 || b.size() < 48 || memcmp(&a[0], &b[0], 36)) return false; int h[3]; memcpy(h, &a[0], 12); v.nx = h[0]; v.ny = h[1]; v.nz = h[2]; memcpy(&v.org, &a[12], 12); memcpy(&v.cell, &a[24], 12);
+    const size_t n = size_t(v.nx) * v.ny * v.nz; if (a.size() != 48 + n * 4 || b.size() != 48 + n * 6) return false; v.S.assign(a.begin() + 48, a.end()); v.D.resize(n * 4); v.B.resize(n); float lum[256]; for (int k = 0; k < 256; k++) lum[k] = k ? std::exp2(k / 16.f - 12) : 0;
+    for (size_t i = 0; i < n; i++) { const uint8_t* q = &b[48 + i * 6]; for (int k = 0; k < 3; k++) v.D[i * 4 + k] = q[k]; const float s = lum[q[3]], r = q[4] / 255.f, g = q[5] / 255.f; v.B[i] = rgb9e5({s * r, s * std::max(0.f, 1 - r - g), s * g}); } return true;
+}
+// ---- setup -----------------------------------------------------------------------
+std::string Renderer::source(const std::string& f, int depth) { std::string s = readText(assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else o += l + "\n"; p = e + 1; } return o; }
+static const struct { const char* n; int m; } kIds[] = {          // material numbers the shaders ask for by name
+#define ID(name, mat) {#name, mat},
+#include "shader_ids.inc"
+#undef ID
+};
+// Compiling the big surface shader takes seconds, so drivers that can hand out a finished program get it back at the next start, under a hash of its text and of the driver's name.
+static std::string cacheDir(); static uint64_t hashBytes(uint64_t h, const std::vector<uint8_t>& d);
+static std::string progFile(const std::string& text) {
+#ifdef __EMSCRIPTEN__
+    return "";
+#else
+    static int can = -1; static std::string drv; if (can < 0) { GLint n = 0; glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &n); while (glGetError()) {} can = n > 0 && !getenv("NOPROGCACHE"); for (GLenum e : {GL_VENDOR, GL_RENDERER, GL_VERSION}) if (auto* c = (const char*)glGetString(e)) drv += c; } if (!can || cacheDir().empty()) return "";
+    const std::string all = drv + text; char nm[40]; snprintf(nm, sizeof nm, "/%016llx.prog", (unsigned long long)hashBytes(14695981039346656037ull, std::vector<uint8_t>(all.begin(), all.end()))); return cacheDir() + nm;
+#endif
+}
+static void putFile(const std::string& path, const std::vector<std::pair<const void*, size_t>>& parts) {      // under another name first, so that nobody reads half of it
+    int one = 0; std::string t = path + "." + std::to_string(size_t(&one) ^ size_t(nowSeconds() * 1e6)); FILE* f = fopen(t.c_str(), "wb"); if (!f) return; bool ok = true; for (auto& p : parts) ok &= fwrite(p.first, 1, p.second, f) == p.second; ok &= fclose(f) == 0; std::error_code ec; if (ok) std::filesystem::rename(t, path, ec); else std::filesystem::remove(t, ec);
+}
+Renderer::Prog Renderer::build(const char* vs, const char* fs, const std::string& def) {
+    std::string ids = "const int "; for (auto& i : kIds) ids += std::string(&i == kIds ? "" : ",") + i.n + "=" + std::to_string(i.m); ids += ";\n";
+    const double t0 = nowSeconds(); Prog p; p.id = glCreateProgram(); const char* nm[2] = {vs, fs};
+    std::string text[2]; for (int k = 0; k < 2; k++) text[k] = std::string(getenv("ES") ? GLSL_ES : GLSL_HEADER) + def + ids + source("frame.glsl") + source(nm[k]); GLint ok = 0; const std::string keep = progFile(text[0] + text[1]);
+#ifndef __EMSCRIPTEN__
+    if (std::vector<uint8_t> z; !keep.empty() && readFile(keep, z) && z.size() > 4) { GLenum fmt; memcpy(&fmt, &z[0], 4); glProgramBinary(p.id, fmt, &z[4], GLsizei(z.size() - 4)); while (glGetError()) {} glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok) { glDeleteProgram(p.id); p.id = glCreateProgram(); } }
+#endif
+    if (!ok) {
+        for (int k = 0; k < 2; k++) { GLuint sh = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = text[k].c_str(); glShaderSource(sh, 1, &c, nullptr); glCompileShader(sh); GLint good = 0; glGetShaderiv(sh, GL_COMPILE_STATUS, &good); if (!good) { char log[4096]; glGetShaderInfoLog(sh, sizeof log, nullptr, log); fprintf(stderr, "%s [%s]:\n%.1800s\n", nm[k], def.c_str(), log); } glAttachShader(p.id, sh); glDeleteShader(sh); }
+#ifndef __EMSCRIPTEN__
+        if (!keep.empty()) glProgramParameteri(p.id, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, 1);
+#endif
+        glLinkProgram(p.id); glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok) { char log[2048]; glGetProgramInfoLog(p.id, sizeof log, nullptr, log); fprintf(stderr, "link %s+%s: %s\n", vs, fs, log); }
+#ifndef __EMSCRIPTEN__
+        else if (!keep.empty()) { GLint n = 0; glGetProgramiv(p.id, GL_PROGRAM_BINARY_LENGTH, &n); if (n > 0) { std::vector<uint8_t> z(size_t(n) + 4); GLenum fmt = 0; GLsizei got = 0; glGetProgramBinary(p.id, n, &got, &fmt, &z[4]); memcpy(&z[0], &fmt, 4); if (!glGetError() && got > 0) putFile(keep, {{z.data(), size_t(got) + 4}}); } while (glGetError()) {} }
+#endif
+    }
+    GLuint b = glGetUniformBlockIndex(p.id, "Frame"); if (b != GL_INVALID_INDEX) glUniformBlockBinding(p.id, b, 0); if (getenv("PASSTIME")) { std::string d = def; for (char& c : d) if (c == '\n') c = ' '; fprintf(stderr, "%6.2f s  %s %s %s\n", nowSeconds() - t0, vs, fs, d.c_str()); } return p;
+}
+Renderer::Tex Renderer::target(GLenum ifmt, int w, int h, GLenum fmt, GLenum type, bool lin, bool mips) { Tex t; t.w = w; t.h = h; glGenTextures(1, &t.id); glBindTexture(GL_TEXTURE_2D, t.id); int lv = 0; do { glTexImage2D(GL_TEXTURE_2D, lv, ifmt, std::max(1, w >> lv), std::max(1, h >> lv), 0, fmt, type, nullptr); lv++; } while (mips && ((w >> lv) || (h >> lv))); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mips ? GL_LINEAR_MIPMAP_NEAREST : lin ? GL_LINEAR : GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, lin ? GL_LINEAR : GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, lv - 1); owned.push_back(t.id); return t; }
+GLuint Renderer::fbo(std::vector<Tex> c, GLuint d) { GLuint f; glGenFramebuffers(1, &f); glBindFramebuffer(GL_FRAMEBUFFER, f); GLenum b[4]; for (size_t k = 0; k < c.size(); k++) { b[k] = GLenum(GL_COLOR_ATTACHMENT0 + k); glFramebufferTexture2D(GL_FRAMEBUFFER, b[k], GL_TEXTURE_2D, c[k].id, 0); } if (d) glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, d, 0); glDrawBuffers(int(c.size()), b); if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) fprintf(stderr, "framebuffer incomplete\n"); ownedF.push_back(f); return f; }
+void Renderer::bind(int u, GLenum t, GLuint id, Prog& p, const char* n) { glActiveTexture(GL_TEXTURE0 + u); glBindTexture(t, id); GLint l = p.u(n); if (l >= 0) glUniform1i(l, u); }
+void Renderer::pass(Prog&, GLuint fb, int w, int h) { glBindFramebuffer(GL_FRAMEBUFFER, fb); glViewport(0, 0, w, h); glBindVertexArray(vaoE); glDrawArrays(GL_TRIANGLES, 0, 3); }
+static std::vector<uint8_t> halve(const std::vector<uint8_t>& s, int n) { std::vector<uint8_t> d(size_t(n / 2) * (n / 2) * 4); for (int y = 0; y < n / 2; y++) for (int x = 0; x < n / 2; x++) { const uint8_t *a = &s[size_t(y * 2 * n + x * 2) * 4], *b = a + n * 4; for (int k = 0; k < 4; k++) d[size_t(y * (n / 2) + x) * 4 + k] = uint8_t((a[k] + a[k + 4] + b[k] + b[k + 4] + 2) >> 2); } return d; }
+// Decoding and block-compressing the scans takes most of a start-up, so each finished layer is kept on disk under a hash of the files it came from.
+static std::string cacheDir() {
+#ifdef __EMSCRIPTEN__
+    return "";
+#else
+    static std::string d = [] { const char* e = getenv("MORNINGSIDE_CACHE"); std::string p = e ? e : assetPath("assets/cache"); std::error_code ec; std::filesystem::create_directories(p, ec); return ec ? std::string() : p; }(); return d;
+#endif
+}
+static uint64_t hashBytes(uint64_t h, const std::vector<uint8_t>& d) { size_t i = 0; for (; i + 8 <= d.size(); i += 8) { uint64_t v; memcpy(&v, &d[i], 8); h = (h ^ v) * 0x9E3779B97F4A7C15ull; h ^= h >> 29; } for (; i < d.size(); i++) h = (h ^ d[i]) * 1099511628211ull; return h ^ d.size(); }
+static std::vector<vec3> gMean;      // average colour of every scan, linear, from its last mip level
+// Layers whose relief comes back as roughness where it is too far away to be seen: what averaging the normals takes away is added to the lobe (alpha^2 + slope variance), so joints cannot glitter.
+static bool keepGloss(int kind, int layer) { return kind == 1 && layer == 7; }
+static void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind /*0 albedo 1 normal 2 leaf*/) {
+    // A dozen layers are held at a time: read, sent, and let go of.
+    int n = int(files.size()), levels = 1; while ((size >> levels) > 0) levels++; bool dx5 = true; GLenum fmt = kind == 0 ? (bc ? 0x8C4F /* sRGB DXT5 */ : 0x8C43 /* sRGB8_A8 */) : bc ? GL_COMPRESSED_RGBA_S3TC_DXT5_EXT : GL_RGBA8; std::vector<std::vector<uint8_t>> out(n) /* all levels of a layer, one after the other */; const int bs0 = dx5 ? 16 : 8; GLuint pbo;
+    std::vector<size_t> at{0}; for (int l = 0; l < levels; l++) { const size_t s = size_t(std::max(1, size >> l)), b = std::max<size_t>(1, s / 4); at.push_back(at[l] + (bc ? b * b * bs0 : s * s * 4)); }
+    glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); for (int l = 0; l < levels; l++) { const int s = std::max(1, size >> l), b = std::max(1, s / 4); if (!bc) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); else { void* zero = calloc(size_t(b) * b * n, bs0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, bs0 * b * b * n, zero); free(zero); } }
+    const int BATCH = 12; for (int from = 0; from < n; from += BATCH) { const int many = std::min(BATCH, n - from); parallelFor(many, [&](int q) {
+        const int k = from + q; int w = 0, h = 0, c = 0; std::vector<uint8_t> file; readFile(files[k], file); std::vector<uint8_t> hd; std::string hf = files[k]; if (kind == 0) { hf[hf.size() - 5] = 'h'; readFile(hf, hd); }
+        std::string cache; if (!cacheDir().empty() && !file.empty()) { char nm[64]; snprintf(nm, sizeof nm, "/%016llx_%d%d%d.tex", (unsigned long long)hashBytes(hashBytes(14695981039346656037ull, file), hd), size, keepGloss(kind, k) ? 3 : kind, int(bc)); cache = cacheDir() + nm;
+            if (readFile(cache, out[k]) && out[k].size() == at[levels]) return; }
+        uint8_t* px = file.empty() ? nullptr : stbi_load_from_memory(file.data(), int(file.size()), &w, &h, &c, 4); std::vector<uint8_t> im; if (!px) { fprintf(stderr, "texture missing: %s\n", files[k].c_str()); im.assign(size_t(size) * size * 4, 200); w = h = size; } else { im.assign(px, px + size_t(w) * h * 4); stbi_image_free(px); }
+        if (kind == 0) { int hw, hh, hc; uint8_t* hp = !hd.empty() ? stbi_load_from_memory(hd.data(), int(hd.size()), &hw, &hh, &hc, 1) : nullptr; for (size_t i = 0; i < size_t(w) * h; i++) im[i * 4 + 3] = hp && hw == w ? hp[i] : 255; if (hp) stbi_image_free(hp); }
+        while (w > size) { im = halve(im, w); w /= 2; } if (kind == 1) for (size_t i = 0; i < im.size(); i += 4) { uint8_t nx = im[i], ny = im[i + 1], r = im[i + 2]; im[i] = r; im[i + 1] = ny; im[i + 2] = r; im[i + 3] = nx; }
+        out[k].assign(at[levels], 0); int s = w; std::vector<float> var; std::vector<uint8_t> mean; if (keepGloss(kind, k)) { var.resize(size_t(w) * w); for (size_t i = 0; i < var.size(); i++) { float x = im[i * 4 + 3] / 127.5f - 1, y = im[i * 4 + 1] / 127.5f - 1; var[i] = x * x + y * y; } }
+        for (int l = 0; l < levels; l++) {
+            if (!var.empty()) { mean = im; for (size_t i = 0; i < var.size(); i++) { float x = im[i * 4 + 3] / 127.5f - 1, y = im[i * 4 + 1] / 127.5f - 1, r = im[i * 4] / 255.f; r = std::sqrt(std::sqrt(r * r * r * r + std::max(0.f, var[i] - x * x - y * y))); im[i * 4] = im[i * 4 + 2] = uint8_t(std::min(1.f, r) * 255 + .5f); } }
+            uint8_t* o = &out[k][at[l]]; if (!bc) memcpy(o, im.data(), std::min(im.size(), at[l + 1] - at[l])); else { int bw = std::max(1, s / 4), bs = bs0; uint8_t blk[64]; for (int by = 0; by < bw; by++) for (int bx = 0; bx < bw; bx++) { for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) memcpy(&blk[(y * 4 + x) * 4], &im[size_t(std::min(s - 1, by * 4 + y) * s + std::min(s - 1, bx * 4 + x)) * 4], 4); stb_compress_dxt_block(&o[size_t(by * bw + bx) * bs], blk, dx5, STB_DXT_NORMAL); } }
+            if (!var.empty()) { im = mean; if (s > 1) { std::vector<float> v(size_t(s / 2) * (s / 2)); for (int y = 0; y < s / 2; y++) for (int x = 0; x < s / 2; x++) { const float* a = &var[size_t(y * 2) * s + x * 2]; v[size_t(y) * (s / 2) + x] = (a[0] + a[1] + a[s] + a[s + 1]) / 4; } var.swap(v); } }
+            if (s > 1) { im = halve(im, s); s /= 2; }
+        }
+        if (!cache.empty() && w == size) putFile(cache, {{out[k].data(), out[k].size()}});
+    });
+    for (int k = from; k < from + many; k++) {
+        glGenBuffers(1, &pbo); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo); glBufferData(GL_PIXEL_UNPACK_BUFFER, GLsizeiptr(at[levels]), out[k].data(), GL_STREAM_DRAW);      // by way of a buffer: a driver may keep a second copy of what it takes from ordinary memory
+        for (int l = 0; l < levels; l++) { const int s = std::max(1, size >> l); if (bc) glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, fmt, GLsizei(at[l + 1] - at[l]), (void*)at[l]); else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, k, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, (void*)at[l]); }
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0); glDeleteBuffers(1, &pbo);
+        if (kind == 0) { gMean.resize(n); const uint8_t* q = &out[k][at[levels - 1]]; float c[3]; if (bc) { int v = q[8] | q[9] << 8; c[0] = (v >> 11) / 31.f; c[1] = (v >> 5 & 63) / 63.f; c[2] = (v & 31) / 31.f; } else for (int j = 0; j < 3; j++) c[j] = q[j] / 255.f; gMean[k] = {std::pow(c[0], 2.2f), std::pow(c[1], 2.2f), std::pow(c[2], 2.2f)}; }
+        std::vector<uint8_t>().swap(out[k]); } }
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); 
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, levels - 1); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8); while (glGetError()) {}
+}
+// ground height beside the buildings, for the splash and soot line at the foot of the walls
+void Renderer::loadGroundMap(World& w) {
+    const float x0 = -440, y0 = -560, s = 1.5f; const int W = 580, H = 860; std::vector<float> z(size_t(W) * H); std::vector<uint8_t> ok(z.size());
+    parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) { float x = x0 + (i + .5f) * s, y = y0 + (j + .5f) * s; size_t k = size_t(j) * W + i; z[k] = w.groundZ(x, y); ok[k] = z[k] != w.terrain.at(x, y); } });
+    for (int it = 0; it < 3; it++) { auto z2 = z; auto k2 = ok; for (int j = 1; j < H - 1; j++) for (int i = 1; i < W - 1; i++) { size_t k = size_t(j) * W + i; if (ok[k]) continue; float a = 0; int n = 0; for (int d : {-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1}) if (ok[k + d]) { a += z[k + d]; n++; } if (n) { z2[k] = a / n; k2[k] = 1; } } z.swap(z2); ok.swap(k2); }      // carry the paving a little way under the walls
+    gzR = {x0, y0, 1 / (W * s), 1 / (H * s)}; glGenTextures(1, &texGz); glBindTexture(GL_TEXTURE_2D, texGz); glTexImage2D(GL_TEXTURE_2D, 0, GL_R16F, W, H, 0, GL_RED, GL_FLOAT, z.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
+}
+// how much open sky the ground sees, every 16 cm (bake.cpp)
+void Renderer::loadOpenMap() {
+    std::vector<uint8_t> d; int wh[2] = {1, 1}; const uint8_t one = 127; const uint8_t* px = &one; opR = {0, 0, 0, 0}; if (!getenv("NOBAKE") && !getenv("NOOPEN") && packRead(assetPath("assets/light/open.pak"), d) && d.size() > 24) { memcpy(wh, &d[0], 8); if (d.size() == 24 + size_t(wh[0]) * wh[1]) { memcpy(&opR, &d[8], 16); px = &d[24]; } else wh[0] = wh[1] = 1; }
+    glGenTextures(1, &texOpen); glBindTexture(GL_TEXTURE_2D, texOpen); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, wh[0], wh[1], 0, GL_RED, GL_UNSIGNED_BYTE, px); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); openData.swap(d);      // loadSilt reads it too
+}
+// how the brick walks are laid (paving.cpp)
+void Renderer::loadPaving(World& w) {
+    double t0 = nowSeconds(); PaveMap m; pavingMap(w, m); edR = {m.x0, m.y0, 1 / m.s, 0}; glGenTextures(1, &texEdge); glBindTexture(GL_TEXTURE_2D, texEdge); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, m.W, m.H, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, m.t.data()); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); fprintf(stderr, "paving %.2fs\n", nowSeconds() - t0);
+}
+void Renderer::loadMarks(World& w) {
+    MarkTable t; markTable(w, t); mkR = {t.x0, t.y0, getenv("NOMARKS") ? 0 : float(t.gw), float(t.gh)}; glGenTextures(1, &texMarks); glBindTexture(GL_TEXTURE_2D, texMarks); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, t.w, t.h, 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, t.px.data());
+    for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
+}
+void Renderer::loadMaterials() {
+    std::vector<std::string> a, n, l; char b[160]; for (int k = 0; k < N_LAYERS; k++) { snprintf(b, sizeof b, "assets/textures/%02d_%s_c.jpg", k, kLayerName[k]); a.push_back(assetPath(b)); snprintf(b, sizeof b, "assets/textures/%02d_%s_n.jpg", k, kLayerName[k]); n.push_back(assetPath(b)); }
+    for (const char* s : {"leaf0_plane", "leaf1_elm", "leaf2_locust", "leaf3_box", "leaf4_autumn", "leaf5_magnolia", "leaf6_yew", "leaf7_ivy", "leaf8_twig", "leaf9_branch", "leaf10_bough", "leaf11_broad", "leaf12_fine", "leaf13_dry", "leaf14_mass", "leaf15_ever", "leaf16_leafy", "leaf17_winter", "leaf18_one", "leaf19_ever_n", "leaf20_leafy_n", "leaf21_winter_n", "leaf22_one_n", "leaf23_plane_n", "leaf24_elm_n", "leaf25_locust_n", "leaf26_bough_n", "leaf27_bloom", "leaf28_spring", "leaf29_far", "leaf30_bloom_n", "leaf31_spring_n", "leaf32_far_n", "leaf33_tuft", "leaf34_conifer", "leaf35_garden", "leaf36_tuft_n", "leaf37_conifer_n", "leaf38_garden_n"}) l.push_back(assetPath(std::string("assets/textures/") + s + ".png"));
+    loadArray(texAlb, a, texSize, bc, 0); loadArray(texNrm, n, texSize, bc, 1); loadArray(texLeaf, l, std::min(1024, texSize), bc, 2);
+    std::vector<float> m(M_COUNT * 12); for (int k = 0; k < M_COUNT; k++) { const MatDef& d = kMat[k]; float r[12] = {d.r, d.g, d.b, float(d.layer), 1 / d.scale, d.rough, d.metal, d.nstr, d.flags, kDepth[d.layer], kBond[d.layer][0], kBond[d.layer][1]}; memcpy(&m[k * 12], r, 48); }
+    glGenTextures(1, &texMat); glBindTexture(GL_TEXTURE_2D, texMat); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 3, M_COUNT, 0, GL_RGBA, GL_FLOAT, m.data()); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+static GLuint tex3D(GLenum ifmt, GLenum fmt, GLenum type, const Volume& v, const void* d) { GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_3D, t); glTexImage3D(GL_TEXTURE_3D, 0, ifmt, v.nx, v.ny, v.nz, 0, fmt, type, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_3D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(GL_TEXTURE_3D, p, GL_CLAMP_TO_EDGE); return t; }
+void Renderer::loadVolumes() {
+    for (int k = 0; k < 2; k++) {
+        for (int j = 0; j < 3; j++) if (vol[k * 3 + j]) { glDeleteTextures(1, &vol[k * 3 + j]); vol[k * 3 + j] = 0; }
+        Volume v; volOn[k] = !getenv("NOBAKE") && loadVolume(assetPath("assets/light/gi" + std::to_string(k)), look.base ? look.base : day.on ? "overcast" : look.id, v); if (volOn[k] && look.base) for (auto& q : v.B) q = rgb9e5(unrgb9e5(q) * tintNow()); if (!volOn[k]) { if (!getenv("NOBAKE")) fprintf(stderr, "assets/light/gi%d_%s.pak is missing or unreadable: everything under a roof will be as bright as the open air. \"git checkout assets/light\" brings it back, \"morningside --bake gi\" makes it anew.\n", k, look.base ? look.base : day.on ? "overcast" : look.id); v.nx = v.ny = v.nz = 1; v.org = {0, 0, -9e5f}; v.cell = {1, 1, 1}; v.S = {128, 128, 128, 210}; v.D = {128, 128, 110, 0}; v.B = {rgb9e5({.2f, .2f, .2f})}; }
+        volOrg[k] = v.org; volInv[k] = {1 / (v.cell.x * v.nx), 1 / (v.cell.y * v.ny), 1 / (v.cell.z * v.nz)}; vol[k * 3] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.S.data()); vol[k * 3 + 1] = tex3D(GL_RGB9_E5, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, v, v.B.data()); vol[k * 3 + 2] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.D.data());
+    }
+}
+void Renderer::setPreset(int k, float t) {
+    preset = k; dusk = t; look = kPresets[k]; day.on = false; const Preset& P = look; if (!loadSky(P.base ? P.base : P.id, sky)) { sky.w = 64; sky.h = 16; sky.px.resize(64 * 16); for (int i = 0; i < 64 * 16; i++) { float t = float(i / 64) / 16; sky.px[i] = rgb9e5({mixf(3.4f, 2.4f, t), mixf(3.6f, 2.8f, t), mixf(3.9f, 3.4f, t)}); } sky.light = {1, 1, 1}; finishSky(sky); }
+    if (P.base) lateSky(sky, t, tintNow());
+    if (texSky) glDeleteTextures(1, &texSky); glGenTextures(1, &texSky); glBindTexture(GL_TEXTURE_2D, texSky); int w = sky.w, h = sky.h, l = 0; std::vector<uint32_t> px; px.swap(sky.px); std::vector<float> cur;      // the picture itself is not kept: only its projection and the texture
+    while (true) { glTexImage2D(GL_TEXTURE_2D, l++, GL_RGB9_E5, w, h, 0, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, px.data()); if (w == 1 && h == 1) break; int nw = std::max(1, w / 2), nh = std::max(1, h / 2); std::vector<float> nx(size_t(nw) * nh * 3); auto at = [&](int x, int y) { size_t i = size_t(std::min(y, h - 1)) * w + std::min(x, w - 1); return cur.empty() ? unrgb9e5(px[i]) : vec3{cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]}; }; for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) { vec3 c = (at(x * 2, y * 2) + at(x * 2 + 1, y * 2) + at(x * 2, y * 2 + 1) + at(x * 2 + 1, y * 2 + 1)) * .25f; float* q = &nx[size_t(y * nw + x) * 3]; q[0] = c.x; q[1] = c.y; q[2] = c.z; } cur.swap(nx); w = nw; h = nh; px.resize(size_t(w) * h); for (size_t i = 0; i < px.size(); i++) px[i] = rgb9e5({cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]}); }
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, l - 1);
+    loadVolumes(); haveLast = false;
+}
+// The surface shader is one source and seven programs: static geometry by how near it can be (relief is marched up to 45 m, dirt along borders shows up to 90 m), things by their kind.
+// Each does the same sums as one big program would, but carries only its own part, and only those that must can throw pixels away: a chip that hides surfaces before shading them can do so for all others.
+void Renderer::buildSurface(bool ids) {
+    const std::string d = std::string(ids ? "#define MATID\n" : "") + (getenv("NOWEATHER") ? "#define NOWEATHER\n" : ""); for (int k = 0; k < 3; k++) pStat[ids][k] = build("gbuffer.vert", "gbuffer.frag", d + "#define KIND 0\n#define DMIN " + std::to_string(k * 45) + "\n"); for (int k = 0; k < 4; k++) pInst[ids][k] = build("gbuffer.vert", "gbuffer.frag", d + "#define INST\n#define DMIN 0\n#define KIND " + std::to_string(k) + "\n");
+}
+// any day and hour (daylight.cpp); snap: for stills, the whole sky at once
+void Renderer::setMoment(const Moment& m, bool snap) { const bool first = !day.on; day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; } }
+// with PASSTIME set: memory held now and the most ever held, at each step of the start
+void rss(const char* what) {
+    static const char* on = getenv("PASSTIME"); FILE* f = on ? fopen("/proc/self/status", "r") : nullptr; if (!f) return; long now = 0, most = 0; char l[256]; while (fgets(l, sizeof l, f)) { sscanf(l, "VmRSS: %ld", &now); sscanf(l, "VmHWM: %ld", &most); } fclose(f); fprintf(stderr, "%5ld MB (most %ld)  %s\n", now >> 10, most >> 10, what);
+}
+bool Renderer::init(World& w) {
+    world = &w; double t0 = nowSeconds(); glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE);
+    buildSurface(false); pShS = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define KIND 0\n"); for (int k = 0; k < 4; k++) pShI[k] = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define INST\n#define KIND " + std::to_string(k) + "\n");
+    pLight = build("fs.vert", "light.frag", getenv("LIGHTDEF") ? "#define " + std::string(getenv("LIGHTDEF")) + "\n" : ""); pAO = build("fs.vert", "gtao.frag"); pBlur = build("fs.vert", "aoblur.frag"); pSSR = build("fs.vert", "ssr.frag"); pTAA = build("fs.vert", "taa.frag"); pDown = build("fs.vert", "down.frag"); pUp = build("fs.vert", "up.frag"); pLum = build("fs.vert", "lum.frag"); pPost = build("fs.vert", "post.frag"); pHud = build("hud.vert", "hud.frag"); pGlass = build("gbuffer.vert", "glass.frag", "#define KIND 0\n"); pStain = build("gbuffer.vert", "stain.frag", "#define KIND 0\n"); pMirror = build("fs.vert", "mirror.frag");
+    loadMaterials(); loadGroundMap(w); loadOpenMap(); loadPaving(w); glGenTextures(1, &shadowTex); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, 4, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_REPEAT);
+    for (int k = 0; k < 4; k++) { glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
+    int fw, fh, fc; std::vector<uint8_t> file; if (readFile(assetPath("assets/ui/font.png"), file)) { uint8_t* px = stbi_load_from_memory(file.data(), int(file.size()), &fw, &fh, &fc, 1); if (px) { glGenTextures(1, &texFont); glBindTexture(GL_TEXTURE_2D, texFont); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, fw, fh, 0, GL_RED, GL_UNSIGNED_BYTE, px); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); stbi_image_free(px); } }
+    rss("materials"); double t1 = nowSeconds(); loadGrass(w); rss("grass"); loadEdges(w); rss("edges"); loadSilt(w); loadMarks(w); loadCover(w); rss("ground cover"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) occ.build(w); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2);
+    { double t3 = nowSeconds(); MirrorMap M; M.build(w, gMean); mirR = M.rect(); auto mk = [&](GLuint& t, GLenum in, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, in, M.nx(), M.ny(), 0, GL_RGBA, ty, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); }; mk(texHgt, GL_RGBA16F, GL_FLOAT, M.hgt.data()); mk(texWallC, GL_RGBA8, GL_UNSIGNED_BYTE, M.wall.data()); mk(texRoofC, GL_RGBA8, GL_UNSIGNED_BYTE, M.roof.data()); fprintf(stderr, "mirror map %.2fs\n", nowSeconds() - t3); }
+    rss("occluder, mirror"); uploadWorld(w); rss("world uploaded"); fprintf(stderr, "gpu setup %.1fs (materials %.1fs)\n", nowSeconds() - t0, t1 - t0); return true;
+}
+static void vtxLayout() { glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_INT_2_10_10_10_REV, 1, 32, (void*)12); glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, 0, 32, (void*)16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)24); glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)28); }
+// the copies of one model, sorted into squares of 16 m (32 m for buildings), which are drawn or left out as one
+void Renderer::group(size_t k) {
+    auto& P = world->protos[k]; auto& I = world->inst[k]; pg[k].r.clear(); float cs = P.tree || P.foliage || P.vehicle ? 16.f : 32.f; auto kk = [&](const Inst& i) { return uint64_t(int(std::floor(i.p.x / cs)) + 4000) << 20 | uint64_t(int(std::floor(i.p.y / cs)) + 4000); }; std::stable_sort(I.begin(), I.end(), [&](const Inst& a, const Inst& b) { return kk(a) < kk(b); }); uint64_t last = ~0ull;
+    for (size_t j = 0; j < I.size(); j++) { uint64_t q = kk(I[j]); if (q != last) { pg[k].r.push_back({uint32_t(j), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}); last = q; } auto& r = pg[k].r.back(); r.on = ++r.count; float R = P.radius * I[j].scale + I[j].hw + I[j].hh; r.lo = vmin(r.lo, I[j].p - vec3{R, R, R}); r.hi = vmax(r.hi, I[j].p + vec3{R, R, R}); }
+    pg[k].lo = {1e9f, 1e9f, 1e9f}; pg[k].hi = {-1e9f, -1e9f, -1e9f}; for (auto& r : pg[k].r) { pg[k].lo = vmin(pg[k].lo, r.lo); pg[k].hi = vmax(pg[k].hi, r.hi); }
+}
+// The meshes go to the graphics card last, and each is let go of as soon as it is there: from then on they would only cost memory.
+static void drop(Mesh& m) { std::vector<Vtx>().swap(m.v); std::vector<uint32_t>().swap(m.i); }
+void giveBack() {
+#ifdef __GLIBC__
+    malloc_trim(0);
+#endif
+}
+void Renderer::uploadWorld(World& w) {
+    std::vector<uint32_t> pi; pg.assign(w.protos.size(), {}); size_t ni = 0, npv = 0, npi = 0; std::vector<uint8_t> need(w.protos.size()); for (size_t k = 0; k < need.size(); k++) need[k] = !w.inst[k].empty() || !w.protos[k].name.compare(0, 11, "fall_leaves") /* placed anew with every day: seasons.cpp */; for (size_t k = 0; k < need.size(); k++) if (need[k]) for (int l = 0; l < w.protos[k].nlod; l++) npv += w.protos[k].lod[l].v.size(), npi += w.protos[k].lod[l].i.size();
+    glGenVertexArrays(1, &vaoP); glBindVertexArray(vaoP); glGenBuffers(1, &vboP); glBindBuffer(GL_ARRAY_BUFFER, vboP); stillBuffer(GL_ARRAY_BUFFER, npv * 32, nullptr); npv = 0; pi.reserve(npi);      // the models go up one by one: a browser has no room for a second copy of them all
+    for (size_t k = 0; k < w.protos.size(); k++) {
+        auto& P = w.protos[k]; for (int l = 0; l < 3; l++) { const bool on = need[k] && l < P.nlod; pg[k].first[l] = uint32_t(pi.size()); pg[k].count[l] = on ? uint32_t(P.lod[l].i.size()) : 0; if (on) { uint32_t b = uint32_t(npv); if (!P.lod[l].v.empty()) stillPart(GL_ARRAY_BUFFER, npv * 32, P.lod[l].v.size() * 32, P.lod[l].v.data()); npv += P.lod[l].v.size(); for (uint32_t i : P.lod[l].i) pi.push_back(b + i); } }
+        for (auto& l : P.lod) drop(l); w.inst[k].shrink_to_fit(); group(k); ni += w.inst[k].size();
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, vboP); glGenBuffers(1, &iboP); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboP); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, pi.size() * 4, pi.data()); npi = pi.size(); std::vector<uint32_t>().swap(pi); giveBack(); vtxLayout(); glGenBuffers(1, &dyn); for (int k = 5; k < 9; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); }
+    fprintf(stderr, "models: %zu tris, %zu verts, %.0f MB; placed copies %.0f MB\n", npi / 3, npv, npv * 32e-6 + npi * 4e-6, ni * 40e-6);
+    auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<std::pair<uint64_t, uint32_t>> key(nt);
+    parallelFor(int((nt + 65535) / 65536), [&](int b) { for (size_t t = size_t(b) * 65536; t < std::min(nt, size_t(b + 1) * 65536); t++) { vec3 c = (m.v[m.i[t * 3]].p + m.v[m.i[t * 3 + 1]].p + m.v[m.i[t * 3 + 2]].p) * (1 / 3.f); bool nr = std::fabs(c.x) < 600 && std::fabs(c.y) < 800; float s = nr ? 64.f : 320.f; int i = int(std::floor(c.x / s)) + 2000, j = int(std::floor(c.y / s)) + 2000; key[t] = {uint64_t(nr) << 40 | uint64_t(i) << 20 | uint64_t(j), uint32_t(t)}; } });
+    std::sort(key.begin(), key.end()); std::vector<uint32_t> idx(nt * 3); chunks.clear(); std::vector<size_t> cell;
+    // Every cell is cut into short runs, so that little is drawn that no pixel shows. The triangles keep their order: far away, surfaces a few centimetres apart have the same depth, and what is drawn later wins.
+    for (size_t t = 0; t < nt; t++) if (!t || key[t].first != key[t - 1].first) cell.push_back(t);
+    cell.push_back(nt); std::vector<uint8_t> cut(nt, 0);
+    parallelFor(int(cell.size()) - 1, [&](int q) {
+        const float room = key[cell[q]].first >> 40 ? 10.f : 60.f; vec3 lo, hi; size_t from = 0; float first = 0; auto longest = [](vec3 a, vec3 b) { vec3 e = b - a; return std::max(e.x, std::max(e.y, e.z)); };
+        for (size_t t = cell[q]; t < cell[q + 1]; t++) { vec3 a = m.v[m.i[size_t(key[t].second) * 3]].p, b = m.v[m.i[size_t(key[t].second) * 3 + 1]].p, c = m.v[m.i[size_t(key[t].second) * 3 + 2]].p, l = vmin(a, vmin(b, c)), h = vmax(a, vmax(b, c)); const size_t n = t - from;
+            if (t == cell[q] || n >= 2048 || (n >= 64 && longest(vmin(lo, l), vmax(hi, h)) > std::max(room, first * 1.3f))) { cut[t] = 1; from = t; lo = l; hi = h; first = longest(l, h); } else { lo = vmin(lo, l); hi = vmax(hi, h); if (n < 64) first = longest(lo, hi); } }
+    });
+    for (size_t t = 0; t < nt; t++) { if (cut[t]) chunks.push_back({uint32_t(t * 3), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, int(std::upper_bound(cell.begin(), cell.end(), t) - cell.begin()) - 1}); auto& c = chunks.back(); c.count += 3; for (int k = 0; k < 3; k++) { uint32_t i = m.i[size_t(key[t].second) * 3 + k]; idx[t * 3 + k] = i; c.lo = vmin(c.lo, m.v[i].p); c.hi = vmax(c.hi, m.v[i].p); } }
+    cells.assign(cell.size() - 1, {{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, int(chunks.size()), 0}); for (size_t q = 0; q < chunks.size(); q++) { auto& c = chunks[q]; auto& o = cells[c.cell]; o.lo = vmin(o.lo, c.lo); o.hi = vmax(o.hi, c.hi); o.first = std::min(o.first, int(q)); o.last = int(q) + 1; }
+    std::vector<std::pair<uint64_t, uint32_t>>().swap(key); glGenVertexArrays(1, &vaoS); glBindVertexArray(vaoS); glGenBuffers(1, &iboS); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboS); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, idx.size() * 4, idx.data()); std::vector<uint32_t>().swap(idx);
+    { double t0 = nowSeconds(); static const bool off = getenv("NOCORNERS"); std::vector<uint64_t> ed = off ? std::vector<uint64_t>(m.v.size(), 0u) : findCorners(w); std::vector<uint32_t>().swap(m.i); GLuint b; glGenBuffers(1, &b); glBindBuffer(GL_ARRAY_BUFFER, b); stillBuffer(GL_ARRAY_BUFFER, ed.size() * 8, ed.data()); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); fprintf(stderr, "corners %.2fs\n", nowSeconds() - t0); }
+    const size_t nv = m.v.size(); glGenBuffers(1, &vboS); glBindBuffer(GL_ARRAY_BUFFER, vboS); stillBuffer(GL_ARRAY_BUFFER, nv * 32, m.v.data()); vtxLayout(); drop(m);
+    nGlass = int(w.gl.i.size()); if (nGlass) { glGenVertexArrays(1, &vaoG); glBindVertexArray(vaoG); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, w.gl.v.size() * 32, w.gl.v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, w.gl.i.size() * 4, w.gl.i.data()); vtxLayout(); } drop(w.gl);
+    nStain = int(w.stains.i.size()); if (nStain) { glGenVertexArrays(1, &vaoSt); glBindVertexArray(vaoSt); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, w.stains.v.size() * 32, w.stains.v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, w.stains.i.size() * 4, w.stains.i.data()); vtxLayout(); fprintf(stderr, "stains: %zu\n", w.stains.i.size() / 6); } drop(w.stains); giveBack(); rss("still world sent");
+    fprintf(stderr, "static %zu tris, %zu verts, %zu chunks; %zu prototypes, %zu instances, %zu lights\n", nt, nv, chunks.size(), w.protos.size(), ni, w.lights.size());
+    // lamp lists: 8 m world cells holding up to eight light ids each
+    const int GX = 160, GY = 200; const float cs = 8; vec2 o{-500, -900}; std::vector<uint16_t> a(GX * GY * 8); std::vector<float> lt(std::max<size_t>(1, w.lights.size()) * 8);
+    for (size_t k = 0; k < w.lights.size(); k++) { auto& l = w.lights[k]; float q[8] = {l.p.x, l.p.y, l.p.z, l.radius, l.color.x * l.lumens, l.color.y * l.lumens, l.color.z * l.lumens, l.from}; memcpy(&lt[k * 8], q, 32); }
+    for (int j = 0; j < GY; j++) for (int i = 0; i < GX; i++) { vec2 c{o.x + (i + .5f) * cs, o.y + (j + .5f) * cs}; std::vector<std::pair<float, int>> n; for (size_t k = 0; k < w.lights.size(); k++) { auto& l = w.lights[k]; float dx = std::max(0.f, std::fabs(l.p.x - c.x) - cs / 2), dy = std::max(0.f, std::fabs(l.p.y - c.y) - cs / 2), d = std::sqrt(dx * dx + dy * dy); if (d < l.radius) n.push_back({d / l.lumens, int(k)}); } std::sort(n.begin(), n.end()); for (size_t k = 0; k < std::min<size_t>(8, n.size()); k++) a[size_t(j * GX * 2 + i + (k < 4 ? 0 : GX)) * 4 + k % 4] = uint16_t(n[k].second + 1); }
+    auto mk = [&](GLuint& t, GLenum f, int W_, int H_, GLenum ff, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, f, W_, H_, 0, ff, ty, d); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); }; mk(texLights, GL_RGBA32F, 2, int(std::max<size_t>(1, w.lights.size())), GL_RGBA, GL_FLOAT, lt.data()); mk(texLG, GL_RGBA16UI, GX * 2, GY, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, a.data()); F.grid = {o.x, o.y, 1 / cs, 0};
+}
+void Renderer::resize(int w, int h, float sc) {
+    if (!owned.empty()) { glDeleteTextures(int(owned.size()), owned.data()); glDeleteFramebuffers(int(ownedF.size()), ownedF.data()); owned.clear(); ownedF.clear(); } W = w; H = h; scale = sc; rw = std::max(16, int(w * sc)); rh = std::max(16, int(h * sc)); int w2 = (rw + 1) / 2, h2 = (rh + 1) / 2;
+    g0 = target(GL_RGBA8, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, false); g1 = target(GL_RGB10_A2, rw, rh, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, false); g2 = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, false); depth = target(GL_DEPTH_COMPONENT32F, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, false); fG = fbo({g0, g1, g2}, depth.id); fStain = fbo({g0}, depth.id);
+    ao = target(GL_RGBA16F, w2, h2, GL_RGBA, GL_HALF_FLOAT, false); fAO = fbo({ao}); aoB = target(GL_RGBA16F, w2, h2, GL_RGBA, GL_HALF_FLOAT, true); fAOB = fbo({aoB}); ssr = target(GL_RGBA16F, w2, h2, GL_RGBA, GL_HALF_FLOAT, true); fSSR = fbo({ssr}); lit = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, true); fLit = fbo({lit}); fGlass = fbo({lit}, depth.id); for (int k = 0; k < 2; k++) { hist[k] = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, true); fHist[k] = fbo({hist[k]}); lumA[k] = target(GL_R16F, 1, 1, GL_RED, GL_HALF_FLOAT, false); fLumA[k] = fbo({lumA[k]}); }
+    int bw = rw, bh = rh; for (int k = 0; k < 6; k++) { bw = std::max(2, bw / 2); bh = std::max(2, bh / 2); bloom[k] = target(GL_R11F_G11F_B10F, bw, bh, GL_RGB, GL_FLOAT, true); fBloom[k] = fbo({bloom[k]}); } lumT = target(GL_RG16F, 64, 64, GL_RG, GL_HALF_FLOAT, true, true); fLum = fbo({lumT}); haveLast = false;
+}
+// ---- per frame --------------------------------------------------------------------
+static void frustum(const mat4& m, vec4 p[6]) { for (int k = 0; k < 6; k++) { int r = k / 2; float s = k & 1 ? -1.f : 1.f; p[k] = {m.at(3, 0) + s * m.at(r, 0), m.at(3, 1) + s * m.at(r, 1), m.at(3, 2) + s * m.at(r, 2), m.at(3, 3) + s * m.at(r, 3)}; } }
+static bool seen(const vec4 p[6], vec3 lo, vec3 hi, int skip = -1) { for (int k = 0; k < 6; k++) { if (k == skip) continue; float d = p[k].x * (p[k].x > 0 ? hi.x : lo.x) + p[k].y * (p[k].y > 0 ? hi.y : lo.y) + p[k].z * (p[k].z > 0 ? hi.z : lo.z) + p[k].w; if (d < 0) return false; } return true; }
+static float boxDist(vec3 e, vec3 lo, vec3 hi) { vec3 d{std::max(0.f, std::max(lo.x - e.x, e.x - hi.x)), std::max(0.f, std::max(lo.y - e.y, e.y - hi.y)), std::max(0.f, std::max(lo.z - e.z, e.z - hi.z))}; return length(d); }
+void Renderer::drawRuns() {      // the pieces of static geometry collected with addRun
+    long n = 0; for (GLsizei c : runN) n += c / 3; gMeter.draws += long(runN.size()); gMeter.tris += n;
+#ifdef __EMSCRIPTEN__
+    for (size_t k = 0; k < runN.size(); k++) glDrawElements(GL_TRIANGLES, runN[k], GL_UNSIGNED_INT, runO[k]);
+#else
+    if (!runN.empty()) glMultiDrawElements(GL_TRIANGLES, runN.data(), GL_UNSIGNED_INT, runO.data(), GLsizei(runN.size()));
+#endif
+    runN.clear(); runO.clear();
+}
+void Renderer::select(const vec4 pl[6], vec3 eye, float bias, bool sh, float maxD) {
+    const double t0 = gMeter.on ? nowSeconds() : 0; stream.clear(); draws.clear(); static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
+    std::vector<const Range*> by[3]; for (size_t k = 0; k < pg.size(); k++) {
+        auto& G = pg[k]; auto& P = world->protos[k]; if ((sh && !P.shadow) || !live[k] || (noTrees && (P.foliage || P.tree)) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon())) continue; if (boxDist(eye, G.lo, G.hi) * bias > std::min(maxD, P.dist[P.nlod - 1] * instRange) || !seen(pl, G.lo, G.hi, sh ? 4 : -1)) continue; for (auto& b : by) b.clear();
+        for (auto& r : G.r) { if (!r.on) continue; float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = sh ? P.shadowLod : 0; while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) continue; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; if (!seen(pl, r.lo, r.hi, sh ? 4 : -1) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue; by[l].push_back(&r); }
+        for (int l = 0; l < P.nlod; l++) if (!by[l].empty() && G.count[l]) { Draw d{int(k), l, uint32_t(stream.size()), 0}; for (auto* r : by[l]) stream.insert(stream.end(), world->inst[k].begin() + r->first, world->inst[k].begin() + r->first + r->on); d.count = uint32_t(stream.size()) - d.first; draws.push_back(d); }
+    }
+    if (gMeter.on) gMeter.cull += nowSeconds() - t0;
+}
+void Renderer::drawInst(Prog* kinds, const std::function<void(Prog&)>& ready) {      // kinds: a program for each kind of thing
+    auto kindOf = [&](const Draw& d) { auto& P = world->protos[d.proto]; return P.foliage ? 2 : P.tree ? 1 : P.vehicle ? 3 : 0; }; static const int order[4] = {0, 2, 3, 1}; std::stable_sort(draws.begin(), draws.end(), [&](const Draw& a, const Draw& b) { return order[kindOf(a)] < order[kindOf(b)]; }); int now = -1;
+    static bool dbg = getenv("DRAWSTATS"); static const bool all = dbg && !strcmp(getenv("DRAWSTATS"), "all"); if (dbg) { std::vector<std::pair<size_t, std::string>> q; for (auto& d : draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " lod " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); if (all) fprintf(stderr, "list: %s\n", kinds == pShI ? "shadow" : "view"); for (size_t k = 0; k < q.size() && (all || k < 14); k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); dbg = all; }      // DRAWSTATS=all: every list of every picture
+    if (draws.empty()) return; glBindVertexArray(vaoP); glBindBuffer(GL_ARRAY_BUFFER, dyn); glBufferData(GL_ARRAY_BUFFER, stream.size() * 40, stream.data(), GL_STREAM_DRAW); GLint uc = -1; int cull = 1; glEnable(GL_CULL_FACE);
+    for (auto& d : draws) { size_t o = size_t(d.first) * 40; auto& P = world->protos[d.proto]; const int kind = kindOf(d); if (kind != now) { now = kind; Prog& p = kinds[kind]; glUseProgram(p.id); ready(p); uc = kind == 3 ? p.u("uCar") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); } } if (uc >= 0) glUniform1i(uc, P.vehicle); int wc = P.tree; if (wc != cull) { wc ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cull = wc; } glVertexAttribPointer(5, 4, GL_FLOAT, 0, 40, (void*)o); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 40, (void*)(o + 16)); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 32)); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 36)); glDrawElementsInstanced(GL_TRIANGLES, int(pg[d.proto].count[d.lod]), GL_UNSIGNED_INT, (void*)(size_t(pg[d.proto].first[d.lod]) * 4), int(d.count)); stats[1]++; stats[2] += int(pg[d.proto].count[d.lod] / 3 * d.count); gMeter.draws++; gMeter.tris += long(pg[d.proto].count[d.lod] / 3) * d.count; }
+    if (!cull) glEnable(GL_CULL_FACE);
+}
+void Renderer::castStatic(const vec4 pl[6], float) {
+    glDisable(GL_CULL_FACE); glBindVertexArray(vaoS); for (auto& o : cells) if (seen(pl, o.lo, o.hi, 4)) for (int q = o.first; q < o.last; q++) if (seen(pl, chunks[q].lo, chunks[q].hi, 4)) addRun(chunks[q]); drawRuns();
+}
+// Four maps, each a square of whole texels round the part of the view it serves. The same point of the world always falls on the same texel, so while one walks about a map is kept: its texels stay where they are, only the
+// strips that come into the square are drawn, over those that left it on the other side (the map is a torus, light.frag wraps). A tile more is drawn anew every frame, so that leaves in the wind and changes in
+// what stands there reach every part of the maps within 4, 9 and 16 frames; the nearest map is drawn whole each time. Stills draw everything.
+void Renderer::shadows(const Camera& cam) {
+    static const int test = getenv("SHADOWKEEP") ? atoi(getenv("SHADOWKEEP")) : 0;      // to compare: 1 stills keep the maps too, 2 and without the tiles, 3 the window draws everything as stills do
+    const bool keep = test ? test < 3 : accum < 0; const vec3 now = sunDirOf(look); const float key = float(preset * 2 + showDay()) * 1000 + dayShown; const int N = shadowSize; static const float ends[5] = {0, 13, 44, 150, 620}; static const int grid[4] = {1, 2, 3, 4};
+    if (!keep || key != shKey || length(now - shL) > 3.5e-4f) { shKey = key; shL = now; for (auto& s : sm) s.ok = false; }      // the sun may run 1/50 of a degree ahead of the maps
+    const float range = 1500, asp = float(rw) / rh, tf = std::tan(cam.fov * PI / 360); F.misc2.z = range; const vec3 f = cam.dir(); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 2.f); auto down = [N](long a) { return a >= 0 ? a / N : -((N - 1 - a) / N); };
+    for (int c = 0; c < 4; c++) {
+        const float n = ends[c] * .85f, e = ends[c + 1], k2 = tf * tf * (1 + asp * asp), cz = std::min(e, (n + e) * .5f * (1 + k2)), r = std::ceil(std::max(length(vec2{e - cz, e * std::sqrt(k2)}), length(vec2{cz - n, n * std::sqrt(k2)}))), tx = 2 * r / N;
+        const vec3 ct = cam.p + f * cz; const mat4 v = lookDir({0, 0, 0}, -(c ? shL : now), {0, 0, 1}); vec4 q = v * vec4{ct.x, ct.y, ct.z, 1}; const long ox = long(std::floor(q.x / tx)) - N / 2, oy = long(std::floor(q.y / tx)) - N / 2; q.x = std::floor(q.x / tx) * tx; q.y = std::floor(q.y / tx) * tx; if (keep) q.z = std::floor(q.z / 64) * 64;
+        F.shadow[c] = ortho(q.x - r, q.x + r, q.y - r, q.y + r, -q.z - range * .6f, -q.z + range * .4f) * v; (&F.cascade.x)[c] = tx; auto& s = sm[c]; glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[c]);
+        auto draw = [&](const mat4& part) { vec4 pl[6]; frustum(part, pl); glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, F.shadow[c].m); castStatic(pl, tx);
+            select(pl, cam.p, c == 0 ? 1.f : c == 1 ? 1.4f : 2.f, true, 400.f); drawInst(pShI, [&](Prog& p) { glUniformMatrix4fv(p.u("uLVP"), 1, 0, F.shadow[c].m); if (&p == &pShI[2]) bind(0, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); }); };
+        const long X = std::max(ox, s.ox), Y = std::max(oy, s.oy), X1 = std::min(ox, s.ox) + N, Y1 = std::min(oy, s.oy) + N;      // what the old square and the new one share
+        if (!c || !s.ok || s.r != r || s.z != q.z || X1 - X < N / 2 || Y1 - Y < N / 2) { s = {true, ox, oy, ox, oy, r, q.z, 0}; glViewport(0, 0, N, N); glClear(GL_DEPTH_BUFFER_BIT); draw(F.shadow[c]); }
+        else {
+            auto fill = [&](long x0, long x1, long y0, long y1) {      // from texel to texel of the world, in as many pieces as the edge of the map cuts it into
+                if (x0 < x1 && y0 < y1) for (long j = down(y0 - s.by); j <= down(y1 - 1 - s.by); j++) for (long i = down(x0 - s.bx); i <= down(x1 - 1 - s.bx); i++) {
+                    const long bx = s.bx + i * N, by = s.by + j * N, a0 = std::max(x0, bx), a1 = std::min(x1, bx + N), b0 = std::max(y0, by), b1 = std::min(y1, by + N); glViewport(int(ox - bx), int(oy - by), N, N); glScissor(int(a0 - bx), int(b0 - by), int(a1 - a0), int(b1 - b0)); glClear(GL_DEPTH_BUFFER_BIT);
+                    draw(ortho((a0 - 1) * tx, (a1 + 1) * tx, (b0 - 1) * tx, (b1 + 1) * tx, -q.z - range * .6f, -q.z + range * .4f) * v); } };
+            glEnable(GL_SCISSOR_TEST); fill(ox, X, oy, oy + N); fill(X1, ox + N, oy, oy + N); fill(X, X1, oy, Y); fill(X, X1, Y1, oy + N); s.ox = ox; s.oy = oy;
+            if (test != 2) { const int g = grid[c], t = s.tile++ % (g * g), tx0 = N * (t % g) / g, tx1 = N * (t % g + 1) / g, ty0 = N * (t / g) / g, ty1 = N * (t / g + 1) / g; const long i0 = down(ox - s.bx), j0 = down(oy - s.by);
+                for (long j = j0; j < j0 + 2; j++) for (long i = i0; i < i0 + 2; i++) fill(std::max(ox, s.bx + i * N + tx0), std::min(ox + N, s.bx + i * N + tx1), std::max(oy, s.by + j * N + ty0), std::min(oy + N, s.by + j * N + ty1)); }
+            glDisable(GL_SCISSOR_TEST);
+        }
+        F.wrap[c] = {float((s.ox - s.bx) - down(s.ox - s.bx) * N) / N, float((s.oy - s.by) - down(s.oy - s.by) * N) / N, 0, 0};
+    }
+    glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);
+}
+// PASSTIME=1: milliseconds spent per pass, printed every 8 frames (glFinish between passes, so only for profiling)
+static void tick(const char* nm) { if (gMeter.on) gMeter.mark(nm); static const bool on = getenv("PASSTIME") != nullptr; if (!on) return; static std::vector<std::pair<std::string, double>> T; static double last = nowSeconds(); static int n = 0; glFinish(); double t = nowSeconds(); if (nm) { size_t k = 0; while (k < T.size() && T[k].first != nm) k++; if (k == T.size()) T.push_back({nm, 0}); T[k].second += t - last; if (!strcmp(nm, "post") && ++n % 8 == 0) { for (auto& q : T) { printf("%s %.0f  ", q.first.c_str(), q.second / 8 * 1000); q.second = 0; } printf("ms\n"); } } last = t; }
+// The walk's camera as fitted to its film (tools/light_fit.py). One camera for every light; only the white balance goes with the hour.
+struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f, vignette = .45f, sharp = .04f, fade = .35f; vec3 wb{1, 1, 1}; };
+static Lens lensOf(const Preset& P, int preset, float dusk) {
+    Lens L; L.wb = P.grade; if (P.base) L.wb = mix(kPresets[0].grade, P.grade, std::min(1.f, dusk / .35f)); (void)preset;
+    if (P.sun.x > 0 || !strcmp(P.id, "free")) { L.shoulder = 5e-5f; L.sat = 1; L.vignette = .28f; L.fade = .15f; }      // sunshine: the film has none; a longer shoulder holds blue sky and sunlit stone together
+    if (const char* e = getenv("LENS")) sscanf(e, "%f,%f,%f,%f,%f,%f,%f", &L.slope, &L.half, &L.shoulder, &L.sat, &L.vignette, &L.sharp, &L.fade); return L;
+}
+// Glare of the lens, as a share of the light at six widths: a tight halo and a faint wide one. The widths are parts of the picture's height, whatever its size in pixels.
+static void glareWeights(int rh, float w[6]) {
+    static float A[3] = {.070f, .016f, .003f}; static bool once = false; if (!once) { once = true; if (const char* e = getenv("GLARE")) sscanf(e, "%f,%f,%f", &A[0], &A[1], &A[2]); }
+    static const float S[3] = {.004f, .016f, .06f}; for (int k = 0; k < 6; k++) w[k] = 0;
+    for (int j = 0; j < 3; j++) { float t = std::log2(S[j] * rh) - 1; int k = int(std::floor(t)); float f = t - k; if (k < 0) { k = 0; f = 0; } if (k > 4) { k = 4; f = 1; } w[k] += A[j] * (1 - f); w[k + 1] += A[j] * f; }
+}
+void Renderer::surface(Prog& p, const Camera& cam) {      // what every program of the surface shader reads
+    grassUniforms(p, cam, 5, false); edgeUniforms(p, 13); bind(7, GL_TEXTURE_2D, texMarks, p, "uMarks"); glUniform4f(p.u("uMarksR"), mkR.x, mkR.y, mkR.z, mkR.w); static const bool noSilt = getenv("NOSILT"); bind(9, GL_TEXTURE_2D, texSilt, p, "uSilt"); glUniform4f(p.u("uSiltR"), slR.x, slR.y, noSilt ? 0 : slR.z, slR.w); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, texNrm, p, "uNrm"); bind(2, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); bind(3, GL_TEXTURE_2D, texMat, p, "uMat"); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(6, GL_TEXTURE_2D, texEdge, p, "uEdge"); glUniform4f(p.u("uEdgeR"), edR.x, edR.y, edR.z, edR.w); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w);
+}
+void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
+    tick(nullptr);
+    day.step(*this, dt); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); stats[0] = stats[1] = stats[2] = 0; static double t0 = nowSeconds(); auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
+    int jn = accum >= 0 ? 64 : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, .15f, 6000); mat4 view = lookDir(cam.p, cam.dir(), vec3{0, 0, 1} * std::cos(cam.roll) + vec3{std::sin(cam.yaw), -std::cos(cam.yaw), 0} * std::sin(cam.roll)); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
+    lodPx = std::max(1.f, 720.f / rh * std::tan(cam.fov * PI / 360) / .52f);          // a small picture needs no more detail than its pixels can show
+    F.vp = pj * view; F.invVP = inverse(F.vp); F.curVP = cur; F.prevVP = haveLast ? lastVP : cur; F.view = view; F.proj = proj; F.cam = {cam.p.x, cam.p.y, cam.p.z, accum >= 0 ? 0.f : float(nowSeconds() - t0)}; F.res = {float(rw), float(rh), 1.f / rw, 1.f / rh}; vec3 sd = sunDirOf(P); F.sunDir = {sd.x, sd.y, sd.z, P.disc > 0 ? .0062f : 0}; F.sunCol = {P.sun.x, P.sun.y, P.sun.z, P.sun.x > 0 ? 1.f : 0.f}; for (int k = 0; k < 9; k++) F.sh[k] = {sky.sh[k].x, sky.sh[k].y, sky.sh[k].z, k == 0 ? sky.light.x : k == 1 ? sky.light.y : k == 2 ? sky.light.z : k == 3 ? std::max(0.f, std::log2(sky.w / 2048.f)) : 0};
+    F.year = yearAt(dayShown); F.moon = {0, 0, 1, 0}; F.disc = day.on ? vec4{day.disc.x, day.disc.y, day.disc.z, 1} : vec4{P.sun.x * 900 * P.disc, P.sun.y * 900 * P.disc, P.sun.z * 900 * P.disc, 0}; F.bounce = day.on ? vec4{day.bounce.x, day.bounce.y, day.bounce.z, 0} : vec4{1, 1, 1, 0}; F.hour = {day.on ? P.lamps > 0 ? 1.f : 0.f : P.lamps, day.on ? day.rooms : 1 + P.lamps * 1100, 0, day.on ? 1.f : 0.f}; F.v0a = {volOrg[0].x, volOrg[0].y, volOrg[0].z, volOn[0] ? 1.f : 0.f}; F.v0b = {volInv[0].x, volInv[0].y, volInv[0].z, 0}; F.v1a = {volOrg[1].x, volOrg[1].y, volOrg[1].z, volOn[1] ? 1.f : 0.f}; F.v1b = {volInv[1].x, volInv[1].y, volInv[1].z, 0}; F.fog = {P.fog, .008f, 20.f, P.disc}; vec3 vertE = sky.sh[0] + P.sun * (.25f / PI); F.fogCol = {vertE.x, vertE.y, vertE.z, 0}; F.misc = {float(frameNo % 4096), P.wet, P.lamps, P.lit}; F.misc2.x = float(P.season); F.misc2.y = overcast() ? 1.f : 0.f; F.misc2.w = dot(vertE, vec3{.3f, .55f, .15f}) * P.interior; F.jit = {j.x, j.y, 0, 0};
+    glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (skip & SKIP_SHADOWS) F.misc2.z = 1500; else if (accum <= 0) { shadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
+    glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
+    tick("shadows");
+    // geometry
+    glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); vec4 pl[6]; frustum(cur, pl);
+    const double tc = gMeter.on ? nowSeconds() : 0; std::vector<std::pair<float, int>> vis; if (occOn) occ.look(cam.p); for (size_t q = 0; q < cells.size(); q++) { auto& c = cells[q]; if (seen(pl, c.lo, c.hi) && !(occOn && occ.hidden(c.lo, c.hi))) vis.push_back({boxDist(cam.p, c.lo, c.hi), int(q)}); } std::sort(vis.begin(), vis.end());      // the horizon is asked for whole cells: a small piece can lie behind a building and still be seen through its panes
+    if (gMeter.on) gMeter.cull += nowSeconds() - tc; glEnable(GL_CULL_FACE);
+    if (!(skip & SKIP_GRASS)) { drawGrass(pl, cam); drawCover(pl, cam); } tick("grass"); glEnable(GL_CULL_FACE);
+    { glDisable(GL_CULL_FACE); /* a wall or parapet of one skin is seen from behind too */ glBindVertexArray(vaoS); int now = -1; if (!(skip & SKIP_STATIC)) for (auto& v : vis) for (int q = cells[v.second].first; q < cells[v.second].last; q++) { auto& c = chunks[q]; if (!seen(pl, c.lo, c.hi)) continue; const float d = boxDist(cam.p, c.lo, c.hi); const int k = d < 45 ? 0 : d < 90 ? 1 : 2; if (k != now) { drawRuns(); now = k; Prog& p = pStat[idPass][k]; glUseProgram(p.id); surface(p, cam); } addRun(c); stats[0] += int(c.count / 3); } drawRuns(); tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { select(pl, cam.p, cam.fov / 62.f, false, 1e9f); drawInst(pInst[idPass], [&](Prog& p) { surface(p, cam); }); } }
+    static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
+        Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glBindFramebuffer(GL_FRAMEBUFFER, fStain); glViewport(0, 0, rw, rh); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -2); glEnable(GL_CULL_FACE);
+        glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
+    }
+    tick("things");
+    glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int w2 = ao.w, h2 = ao.h;
+    if (!(skip & SKIP_AO)) { glUseProgram(pAO.id); bind(0, GL_TEXTURE_2D, depth.id, pAO, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pAO, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pAO, "uPrev"); { static const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(3 + k, GL_TEXTURE_3D, vol[k], pAO, vn[k]); } bind(9, GL_TEXTURE_2D, texOpen, pAO, "uOpen"); bind(10, GL_TEXTURE_2D, texGz, pAO, "uGz"); glUniform4f(pAO.u("uOpR"), opR.x, opR.y, opR.z, opR.w); glUniform4f(pAO.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); static const bool noBnc = getenv("NOBOUNCE"); glUniform1f(pAO.u("uBounce"), haveLast && !noBnc ? 1.f : 0.f); pass(pAO, fAO, w2, h2); glUseProgram(pBlur.id); bind(0, GL_TEXTURE_2D, ao.id, pBlur, "uTex"); bind(1, GL_TEXTURE_2D, depth.id, pBlur, "uDepth"); pass(pBlur, fAOB, w2, h2); }
+    tick("ao");
+    if (skip & SKIP_SSR) {} else if (ssrOn && haveLast) { glUseProgram(pSSR.id); bind(0, GL_TEXTURE_2D, depth.id, pSSR, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pSSR, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pSSR, "uPrev"); pass(pSSR, fSSR, w2, h2); } else { glBindFramebuffer(GL_FRAMEBUFFER, fSSR); glClearBufferfv(GL_COLOR, 0, z4); }
+    tick("ssr");
+    if (!(skip & SKIP_LIGHT)) { Prog& p = pLight; glUseProgram(p.id); int u = 0; bind(u++, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(u++, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(u++, GL_TEXTURE_2D, g2.id, p, "uG2"); bind(u++, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(u++, GL_TEXTURE_2D, aoB.id, p, "uAO"); bind(u++, GL_TEXTURE_2D, ssr.id, p, "uSSR"); bind(u++, GL_TEXTURE_2D, texLights, p, "uLights"); bind(u++, GL_TEXTURE_2D_ARRAY, shadowTex, p, "uSM"); bind(u++, GL_TEXTURE_2D, texLG, p, "uLG"); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(u++, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(u++, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); pass(p, fLit, rw, rh); }
+    tick("light"); if (!(skip & SKIP_MIRROR)) {   // window panes: what they mirror
+        Prog& p = pMirror; glUseProgram(p.id); int u = 0; bind(u++, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(u++, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(u++, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(u++, GL_TEXTURE_2D, ssr.id, p, "uSSR"); bind(u++, GL_TEXTURE_2D, texHgt, p, "uHgt"); bind(u++, GL_TEXTURE_2D, texWallC, p, "uWall"); bind(u++, GL_TEXTURE_2D, texRoofC, p, "uRoof"); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(u++, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(u++, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); glUniform4f(p.u("uMap"), mirR.x, mirR.y, mirR.z, mirR.w); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); pass(p, fLit, rw, rh); glDisable(GL_BLEND);
+    }
+    tick("mirror");
+    if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
+        Prog& p = pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); bind(7, GL_TEXTURE_2D, texHgt, p, "uHgt"); bind(8, GL_TEXTURE_2D, texWallC, p, "uWall"); bind(9, GL_TEXTURE_2D, texRoofC, p, "uRoof"); glUniform4f(p.u("uMap"), mirR.x, mirR.y, mirR.z, mirR.w); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x);
+        glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = 0; k < 2; k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);
+    }
+    tick("glass");
+    if (!(skip & SKIP_TAA)) { Prog& p = pTAA; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], rw, rh); if (accum >= 0) accum++; }
+    tick("taa");
+    // bloom, exposure
+    if (!(skip & SKIP_POST)) {
+    glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h); }
+    glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * 1.6f), 0); pass(pLum, fLumA[li ^ 1], 1, 1);
+    glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); float gw[6]; glareWeights(rh, gw); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); glUniform2f(pUp.u("uW"), k == 4 ? gw[5] : 1.f, gw[k]); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
+    tick("bloom");
+    { Prog& p = pPost; const Lens L = lensOf(P, preset, dusk); glUseProgram(p.id); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform1f(p.u("uDim"), day.on ? day.dim() : 0.f); static const float phone = getenv("FILMCAM") ? float(atof(getenv("FILMCAM"))) * .20f : 0.f; glUniform2f(p.u("uFilmCam"), phone, 1.08f - .52f * std::min(dusk, .75f)); glUniform4f(p.u("uGrade"), L.wb.x, L.wb.y, L.wb.z, L.sharp); glUniform4f(p.u("uCurve"), L.slope, L.half, L.shoulder, L.sat); glUniform4f(p.u("uPost"), P.expo + expoBias, L.fade, L.vignette, .012f); pass(p, outFbo, W, H); }
+    }
+    tick("post");
+    lastVP = cur; haveLast = true; frameNo++;
+}
+void Renderer::drawHud(const std::vector<float>& v, int ow, int oh) {
+    if (v.empty()) return; if (!vaoH) { glGenVertexArrays(1, &vaoH); glGenBuffers(1, &vboH); } glBindVertexArray(vaoH); glBindBuffer(GL_ARRAY_BUFFER, vboH); glBufferData(GL_ARRAY_BUFFER, v.size() * 4, v.data(), GL_STREAM_DRAW); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16);
+    glUseProgram(pHud.id); bind(0, GL_TEXTURE_2D, texFont, pHud, "uFont"); glUniform2f(pHud.u("uSize"), float(ow), float(oh)); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDrawArrays(GL_TRIANGLES, 0, int(v.size() / 8)); glDisable(GL_BLEND);
+}
+// Measurement pass for comparing with photographs: material number, normal and depth per pixel, rows top first.
+void Renderer::measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector<float>& z) {
+    if (!pStat[1][0].id) buildSurface(true);
+    idPass = true; int a = accum; accum = 0; frame(cam, .016f, 0); accum = a; idPass = false; glBindFramebuffer(GL_FRAMEBUFFER, fG); std::vector<uint8_t> t(size_t(rw) * rh * 4); std::vector<float> d(size_t(rw) * rh); glReadPixels(0, 0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); glReadPixels(0, 0, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, d.data()); glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    mat = t; z = d; for (int y = 0; y < rh; y++) { memcpy(&mat[size_t(y) * rw * 4], &t[size_t(rh - 1 - y) * rw * 4], size_t(rw) * 4); for (int x = 0; x < rw; x++) { float q = d[size_t(rh - 1 - y) * rw + x]; z[size_t(y) * rw + x] = q >= 1 ? 0 : F.proj.at(2, 3) / (q * 2 - 1 + F.proj.at(2, 2)); } }
+}
+// What the camera's curve is given: linear light, adaptation (log2), surface colour with baked occlusion, light of its own, screen-space occlusion; rows bottom first.
+void Renderer::linear(std::vector<float>& o) {
+    size_t n = size_t(rw) * rh; o.assign(1 + n * 12, 0); std::vector<float> t(n * 4); auto get = [&](GLuint fb, int att, int w, int h, float* d) { glBindFramebuffer(GL_FRAMEBUFFER, fb); glReadBuffer(GLenum(GL_COLOR_ATTACHMENT0 + att)); glReadPixels(0, 0, w, h, GL_RGBA, GL_FLOAT, d); };
+    float one[4]; get(fLumA[frameNo & 1], 0, 1, 1, one); o[0] = one[0]; get(fHist[hi], 0, rw, rh, t.data()); for (size_t i = 0; i < n; i++) for (int k = 0; k < 3; k++) o[1 + i * 12 + k] = t[i * 4 + k];
+    get(fG, 0, rw, rh, t.data()); for (size_t i = 0; i < n; i++) for (int k = 0; k < 4; k++) o[1 + i * 12 + 3 + k] = k < 3 ? t[i * 4 + k] * t[i * 4 + k] : t[i * 4 + 3]; get(fG, 2, rw, rh, t.data()); for (size_t i = 0; i < n; i++) for (int k = 0; k < 4; k++) o[1 + i * 12 + 7 + k] = t[i * 4 + k];
+    std::vector<float> a(size_t(aoB.w) * aoB.h * 4); get(fAOB, 0, aoB.w, aoB.h, a.data()); for (int y = 0; y < rh; y++) for (int x = 0; x < rw; x++) o[1 + (size_t(y) * rw + x) * 12 + 11] = a[(size_t(std::min(aoB.h - 1, y * aoB.h / rh)) * aoB.w + std::min(aoB.w - 1, x * aoB.w / rw)) * 4];
+    glBindFramebuffer(GL_FRAMEBUFFER, fG); glReadBuffer(GL_COLOR_ATTACHMENT0); glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+void Renderer::capture(std::vector<uint8_t>& rgb) { rgb.resize(size_t(W) * H * 3); std::vector<uint8_t> t(size_t(W) * H * 4); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) memcpy(&rgb[size_t(y * W + x) * 3], &t[size_t((H - 1 - y) * W + x) * 4], 3); }

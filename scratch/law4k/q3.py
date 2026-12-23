@@ -1,0 +1,10 @@
+from cal import *
+a=lambda x,y:('drone1:260',1700+x/1.15385,850+y/1.15385); b=lambda x,y:('drone1:256',1700+x/1.36364,300+y/1.36364)
+print('planter L',meet(a(848,1008),b(760,1585)),'R',meet(a(1095,1065),b(935,1628)))
+print('wall end by planter top',meet(a(945,900),b(845,1525)))
+print('pavilion glass foot NW corner',meet(a(1112,950),b(1000,1565)), 'pav SW foot of glass',meet(a(1345,765),b(1250,1420)))
+print('pillar foot on canopy',meet(a(345,718),b(362,1355)),meet(a(388,718),b(400,1355)),'plate edge',meet(a(300,540),b(305,1195)))
+print('statue mouth',meet(a(520,372),b(503,1085)))
+print('drum foot N', meet(a(700,800),b(668,1450)),'drum foot right',meet(a(1000,828),b(912,1462)))
+print('fin feet (S end) z', on('drone1:260',*a(500,585)[1:],'x',161.9), on('drone1:256',*b(490,1265)[1:],'x',161.9),on('drone1:256',*b(35,1455)[1:],'x',161.9))
+print('NW lower corner of trough', on('drone1:256',280+1178/2.142857,1330+1192/2.142857,'z',48.9))

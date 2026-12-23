@@ -1,0 +1,17 @@
+02_alma golden 4.5 -60.5 1.7 121 14 50
+05_butler summer -14 -128 1.7 -72 5 74
+06_lawnclose summer -14 -140 1.7 60 -28 62
+07_stpauls clear 47 -4 1.7 8 12 74
+09_broadway golden -158 -140 1.7 82 5 62
+11_drone golden 40 -420 150 96 -14 62
+14_park clear -385 395 1.7 78 6 60
+15_southlawn golden 20 -170 1.7 100 -4 62
+17_lawnlow summer 0 -178 1.7 90 2 62
+18_walksummer summer -60 -104.7 1.7 0 4 62
+19_revson clear 135 -12 1.7 -60 2 70
+21_airsouth golden 0 150 120 -90 -25 62
+22_airsummer summer -200 -300 180 50 -25 62
+28_spring clear@0416 -30 -150 1.7 60 4 62
+31_steps clear 5 -60 1.7 90 5 35
+33_mooncollege clear@1103 -40 -100 1.7 170 3 62
+34_airnoon clear 100 -100 90 160 -35 62

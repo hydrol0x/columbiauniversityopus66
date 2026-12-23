@@ -1,0 +1,15 @@
+from cal import *
+k=3840/1817
+p=lambda u,v:('tour:1068',u*k,v*k)
+print(cam('tour:1068'))
+print('canopy top NW proj', np.array(px('tour:1068',[153.55,-59.75,53.58]))/k, 'film 622,62')
+print('fins feet N', np.array(px('tour:1068',[161.9,-60,52.65]))/k)
+for z in (52.4,52.6,52.8): print('soffit z',z,'NW',on(*p(655,180),'z',z)[:2],'NE',on(*p(905,405),'z',z)[:2],'E right',on(*p(1720,360),'z',z)[:2],'col top L',on(*p(1250,328),'z',z)[:2],'R',on(*p(1360,322),'z',z)[:2])
+print('stairs foot left',on(*p(1040,745),'z',49.0),'right',on(*p(1705,752),'z',49.0))
+print('podium steps corner top NW',on(*p(850,722),'z',49.0),'top step W edge left',on(*p(690,768),'z',49.0),on(*p(600,870),'z',48.4),on(*p(1800,945),'z',48.4),on(*p(1800,800),'z',49.0))
+print('col foot',[on(*p(u,665),'x',x) for u in (1277,1335) for x in (160,161)])
+print('stair top',on(*p(1070,628),'x',161.3),on(*p(1610,628),'x',161.3))
+print('pier at',[on(*p(u,540),'x',162.6) for u in (355,390,640,695,1030,1070,1480,1545)])
+print('glass sill z',on(*p(850,602),'x',162.85),'trough top',on(*p(850,628),'x',161.7),'trough bot',on(*p(850,692),'x',161.85))
+print('door mullions',[on(*p(u,540),'x',162.85)[1] for u in (1205,1270,1360,1485)], 'transom', on(*p(1235,472),'x',162.85),'sign',on(*p(728,500),'x',163.2),on(*p(862,500),'x',163.2),on(*p(800,488),'x',163.2),on(*p(800,508),'x',163.2))
+print('band', on(*p(850,360),'x',162.37),on(*p(850,430),'x',162.37))

@@ -1,0 +1,172 @@
+# name  x y yawDeg seconds run [expected metres walked]
+gate_to_plaza        -126 -104.7 0 60 0 113.8
+walk_to_plaza        6 -92.5 90 22 0
+plaza_to_low_steps   12 -66 90 32 0 38.2
+low_steps_to_doors   0.5 -44 90 12 0 16.4
+up_between_the_rails -1.1 -46 90 14 0 18.4
+stopped_by_alma      -.15 -62 90 16 0 8.0
+walk_to_south_lawn   -.5 -112 270 30 0 56.8
+into_dodge_wall      -80 -92 90 8 0 2.4
+butler_entry         -.5 -185 270 25 0
+uris_curl            6 34 90 20 0
+van_am               84.9 -175 270 10 0
+broadway_run         -132 -80 90 20 1 103.5
+under_revson_deck    129.4 -80 90 20 1 103.5
+revson_stairs        96 -14.7 0 30 0
+law_stairs           104 -68.7 0 20 0
+tree_trunk           -101 -99 0 12 0
+fall_off_nothing     300 -300 45 20 1
+subway_down -124.27 -92 90 4.5 0 8
+furnald_court        -94.1 -141 270 34 0
+furnald_door         -89 -166.2 180 10 0
+furnald_ramp         -98.4 -178.6 90 14 0
+furnald_area         -98.3 -180.1 270 10 0
+furnald_lane         -94.5 -192.5 180 6 0
+hamilton_steps       90.4 -155 90 14 0 15.9
+hamilton_statue      86 -155 90 14 0 8.7
+hamilton_ramp        47.8 -144 90 12 0 22.6
+hamilton_window      79.33 -117 270 5 0 3.6
+john_jay_doors       86 -226 270 8 0 7.2
+john_jay_street_door 86.1 -264.2 90 8 0 2.8
+john_jay_dining      59 -232.6 270 8 0 4.6
+math_porch           -90 40.58 180 12 0 9.6
+math_broadway        -121 0 90 45 0 85.3
+havemeyer_porch      -86.25 64 90 14 0 11.9
+havemeyer_broadway   -121 60 90 50 0 94.8
+earl_west_steps      -102.8 .7 180 14 0 15.2
+earl_east_steps      -56.8 .3 180 10 0 11.7
+lerner_passage       -58 -192.3 180 25 0 47.3
+lerner_handrail      -85 -193.5 270 6 0 1.4
+furnald_steps        -96.6 -190.4 135 14 0 13.7
+furnald_gate         -108 -191.2 180 9 0 16
+furnald_broadway     -120.6 -189 90 34 0 63
+lerner_door          -48 -198.5 180 6 0 8.3
+butler_west_bed      -48 -225 0 6 0
+pulitzer_ramp        -71 -139.7 180 6 0 11.2
+pulitzer_steps       -86.4 -143.4 90 6 0 4.9
+court_and_gate 86.3 62 270 26 0
+philosophy_steps     92 -39.75 0 12 0 8.9
+kent_ramp            106.5 -67.8 180 9 0
+kent_steps           84.6 -62.5 -90 5 0
+low_east_walk 40.5 -30 90 40 0
+chapel_side_walk 74 14.8 180 18 0
+# Riverside Park: two flights from the drive's wall down to the lower promenade, back up, and over the parkway to Cherry Walk
+river_wall_stairs    -367.6 249.5 262 45 0 84.5
+river_stairs_down    -397 152 180 60 0 86.0
+river_stairs_up      -447.6 122.5 60 60 0 83.3
+river_to_cherry      -452 118 180 90 0 109.1
+plaza_to_dodge_terrace -38 -70.4 180 14 0 26.4
+dodge_terrace_to_plaza -53 -70.4 0 14 0
+plaza_to_kent_terrace 38 -71.3 0 14.5 0
+kent_terrace_to_plaza 53.2 -71.3 180 14 0
+hartley_steps        93.5 -165.4 0 8 0
+wallach_steps        93.5 -215.82 0 8 0
+hartley_ramp         98.05 -175.0 90 9 0
+wallach_ramp         98.05 -206.3 270 9 0
+hartley_gateway      95 -191.12 0 14 0
+uris_front_steps     6 61 90 8 0
+pupin_plaza_ramp     -46 95 90 22 0
+pupin_porch_doors    -63.1 166 90 10 0 9.8
+schapiro_west_steps  -31 153 0 10 0
+schapiro_east_steps  24 153 0 9 0
+schapiro_street_stair 29.2 182 90 11 0
+down_to_fitness_door  -51.3 97 90 14 0 22.9
+up_from_fitness_door  -51.3 118 270 13 0 23
+over_fitness_hall     -51 124 270 5 0 4.6
+plaza_between_beds    -39.6 138 90 18 0 34
+mudd_terrace         33 176 90 13 0
+butler_side_ramp     -5.1 -193 270 9 0
+butler_brick_ramp    45 -206.3 180 14 0
+butler_door_ramp     45.2 -215.4 270 9.3 0      # up the steel ramp to the landing before the side door
+butler_side_walk     47.4 -232 90 24 0         # past that ramp and the garden gates
+avery_steps          44 40.3 0 14 0 11.2
+avery_ramp           51.97 33.6 90 8 0 8.0
+buell_ramp           57.9 -14 270 12 0 9.4
+sw_ramp_up           -48.6 -140 90 14 0 26.4
+sw_ramp_down         -48.6 -118 270 14 0 26.4
+sw_steps_up          -45.2 -134 90 10 0 18.8
+sw_low_wall          -33 -112 270 8 0 8.2
+sw_walk_south        -46.6 -124 270 40 0 75.8
+sw_hedge_gap         -48.2 -162 0 10 0 18.8
+barnard_gate         -163.4 2.3 225 5 0
+barnard_steps        -176 .6 180 9 0
+forecourt_steps      50.5 -226.4 0 10 0
+gate114_steps        47.6 -263.2 90 10 0
+alley_pavilion       102.5 -141.8 0 8 0
+court_terrace        85.0 -150.2 270 14 0
+cross_walk_east      70 -191.1 0 9 0
+fayerweather_door    96.5 50.5 0 5 0 3.6
+fayerweather_front   99.3 62.5 -90 12 0 14.7
+# St Paul's Chapel: down the north flight to the round walk, round the apse and up the south flight; the porch steps; in from the street
+apse_north_steps     100.5 9.0 0 5 0
+apse_south_steps     109.0 -9.0 180 7 0
+apse_gate            121 -.05 180 8 0
+stpauls_porch        55 -.3 0 12 0
+schermerhorn_steps   86.8 69 90 6 0 6.4
+schermerhorn_ramp    97.2 73.87 180 8 0 14.9
+schermerhorn_yard    54 118 270 30 0 23.1
+mudd_street_terrace  40 197 0 40 0 75.8
+mudd_east_terrace    115 197 270 14 0 23.7
+drum_from_plaza      30 160 40 10 0 10.4
+into_the_fountain    -17.8 -71 180 8 0 2.9
+# the terrace before Kent: up from the lawns by the four broad steps; against its balustrade
+kent_lawn_steps      86.0 -56.5 270 7 0 13.1
+kent_balustrade      98.6 -65 90 6 0 3.1
+fairchild_front      50.6 128 90 16 0 28.8
+fairchild_passage    44.8 130 270 20 0 37.8
+fairchild_to_wall    46.0 140 0 8 0 5.8
+noco_passage         -95.4 176 90 12 0
+noco_stair_down      -91.9 180 90 14 0
+noco_stair_foot      -96.7 203 270 12 0
+noco_stair_up        -94.1 189.0 90 10 0
+bridge_from_campus   90 -15.0 0 20 0 37.5
+avery_south_walk     44.5 14.2 0 18 0 34
+# the Law School: from the plaza up its two flights to the glass doors; along the wing on 116th Street past the street doors; into the portal
+law_plaza_doors      148 -66.6 0 12 0 14.5
+law_116th_front      152 -92.2 0 40 0 75.8
+law_street_doors     171.9 -93 90 6 0 3.9
+# the terrace before Schapiro: up both flights of steps, down the east ramp, up the west one; against the round bench of the engineering terrace
+schapiro_steps_up    34.0 152.9 180 9 0 16.9
+schapiro_ramp_down   15.5 158.4 0 14 0 21.3
+pupin_ramp_up        -28.5 158.4 0 10 0 18.8
+round_bench          34.0 153.2 0 5 0 5.1
+earl_well_blocked    -52.5 0.35 0 6 0 2.4
+west_seat_board      -41.5 13.2 0 6 0 2.4
+# Wien Hall: in by the gate on 116th Street and up the court; to the porch over the patio; door of the President's House; down beside the ramp rail of Faculty House
+wien_gate            214 -95 90 20 0
+wien_porch           219 -59.5 0 12 0
+wien_past_the_beds   212.5 -86 90 25 0
+presidents_door      288 -78.1 180 8 0
+faculty_house_steps  282.55 -47.5 90 8 0
+faculty_house_ramp   253 -27.6 0 20 0
+# the court between Avery and Fayerweather: up its east steps, over the raised middle beside Avery, onto the landing before a door
+court_east_steps     95.4 39.1 180 16 0 18.3
+court_west_steps     77.6 48.6 270 13 0 23.9
+court_door_landing   74.6 50.0 270 9 0 6.6
+chapel_walk          41 -.3 0 14 0 26.4
+chapel_north_mouth   41.5 13.9 0 12 0 22.6
+chapel_south_mouth   41.5 -15.3 0 12 0 22.6
+# East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center
+ec_steps             228 -17.85 0 16 0 19.7
+ec_stair             228 -20.85 0 16 0 30.2
+ec_lane              222 -25.8 0 46 0 59.6
+ec_lookout           210.5 -25.0 -48 8 0 6.9
+ec_ramp              228 45.4 0 16 0 18.1
+ec_court             253 -12.5 90 38 0 48.4
+# Revson Plaza: the two pavements of Amsterdam Avenue under it, steps into the lane of Casa Italiana, over the raised lawn, up to the doors of the International Affairs Building
+covered_walk         146.2 -76 90 20 1 103.5
+west_walk_piers      119.6 -76 90 20 1 103.5
+casa_lane_steps      157 -13.5 0 12 1 11.0
+raised_lawn          190 -5.5 -90 7 0 12.2
+sipa_steps           190 14.6 90 8 0 11.1
+# South Lawn and the walks round it: through the gap in the middle hedge, against the hedge, over the kerb of John Jay's lawn, against the balustrade and the burlap by Hamilton Hall
+mall_hedge_gap       -7.5 -132.85 180 8 0
+mall_hedge           -7.5 -145 180 6 0
+jj_lawn_kerb         65 -227.6 90 9 0
+hamilton_balustrade  74.9 -141 270 6 0
+hamilton_burlap      51.5 -141 90 6 0
+butler_steel_ramp    44.8 -218.6 270 6 0 6.2
+cathedral_steps      146 -433.5 0 14 0 17.7
+cathedral_to_doors   150 -429.0 0 30 0 13.8
+close_north_drive    146 -478 0 70 0
+fountain_gate        146 -510 0 20 0 10.2

@@ -1,0 +1,4 @@
+mid overcast 0 -70 68 90 -89 60
+near overcast -18.8 -76.5 49 90 -89 70
+west overcast -30 -70 60 90 -89 60
+ring overcast -23.5 -71 53 90 -89 60

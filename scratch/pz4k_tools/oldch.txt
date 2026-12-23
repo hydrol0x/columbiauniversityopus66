@@ -1,0 +1,5 @@
+// Stone pier of n courses parted by V channels (gh high, gd deep) that stop mL and mR before its edges. y: its face
+inline void channels(MeshBuilder& b, float x0, float x1, float z0, float z1, int n, float y, Mat m, float mL = .05f, float mR = .05f, float gh = .024f, float gd = .026f, float dirt = .62f) {      // dirt: how much darker the bottom of a channel is
+    const Tint t0 = b.tint, t1 = shade(t0, dirt); float h = (z1 - z0) / n, a = x0 + mL, c = x1 - mR, g = gh / 2; b.quad({x0, y, z0}, {a, y, z0}, {a, y, z1}, {x0, y, z1}, m); b.quad({c, y, z0}, {x1, y, z0}, {x1, y, z1}, {c, y, z1}, m);
+    for (int k = 0; k < n; k++) { float za = z0 + k * h + (k ? g : 0), zb = z0 + (k + 1) * h - (k + 1 < n ? g : 0), zm = zb + g; b.quad({a, y, za}, {c, y, za}, {c, y, zb}, {a, y, zb}, m); if (k + 1 == n) break; vec3 A{a + g, y + gd, zm}, C{c - g, y + gd, zm}; b.tint = t1; b.quad({a, y, zb}, {c, y, zb}, C, A, m); b.quad(A, C, {c, y, zb + gh}, {a, y, zb + gh}, m); b.tri({a, y, zb}, A, {a, y, zb + gh}, m); b.tri({c, y, zb}, {c, y, zb + gh}, C, m); b.tint = t0; }
+}

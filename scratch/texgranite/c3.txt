@@ -1,0 +1,6 @@
+steps_front overcast 8 -65.6 1.6 90 -22 55
+steps_close overcast 6 -62.6 1.0 80 -45 50
+alma overcast 1.5 -58.5 1.7 105 -5 55
+uris overcast 2 61.5 1.6 95 -14 55
+muddwall overcast 60 194.0 1.6 60 -8 55
+rpwall overcast -454 -650 1.6 8 4 55

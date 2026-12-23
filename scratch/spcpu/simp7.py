@@ -1,0 +1,10 @@
+def rep(s,a,b,n=1):
+    assert s.count(a)==n,(s.count(a),a[:90]); return s.replace(a,b)
+p='src/simplify.cpp'; s=open(p).read()
+s=rep(s,'if (std::abs(int(a.ex[k]) - b.ex[k]) > 4) return false;','if (std::abs(int(a.ex[k]) - b.ex[k]) > (k == 2 ? 4 : 0)) return false;')
+s=rep(s,'float m = 0; for (int k = 0; k < 8; k++) m = std::max(m, std::fabs(a[k] - b[k]));','float m = 0; for (int k = 0; k < 8; k++) { const float d = std::fabs(a[k] - b[k]); if (d > .6f && (k == 4 || k == 5 || k == 7)) return 1e9f; m = std::max(m, d); }')
+s=rep(s,'three millimetres of distance to an end of the face','three millimetres of distance to an end of the face; the extra bytes but for the shade are often numbers of a stone or a pattern, so they must agree')
+open(p,'w').write(s)
+p='src/statics.cpp'; s=open(p).read()
+s=rep(s,'[&](uint32_t i) { return std::binary_search(','[&](uint32_t i) { const int mat = m.v[i].mat; return mat == M_STEP || mat == M_STEP_PINK || std::binary_search(')
+open(p,'w').write(s)

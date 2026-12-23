@@ -1,0 +1,4 @@
+ped overcast -86.2 48 58 90 14 26
+qcar overcast -58 66 64 118 5 22
+chS overcast -128 84 80 45 -12 50
+cen overcast -86.2 60 9 90 10 36

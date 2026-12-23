@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/948675706019/scratchpad/northplaza/before; export PRESET=overcast; python3 /tmp/claude-0/s/948675706019/scratchpad/northplaza/k4.py /tmp/claude-0/s/948675706019/scratchpad/northplaza/k4 b 500 518 536 544 584 608 650 kid:938 drone1:184   # morningside

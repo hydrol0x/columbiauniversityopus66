@@ -1,0 +1,4 @@
+stair overcast -48 100 1.7 200 5 60
+southsd overcast -101 69 1.7 40 14 50
+bwaydusk dusk -146 48 1.7 45 14 62
+apseW overcast -86 121 54 -115 -10 70

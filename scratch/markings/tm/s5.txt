@@ -1,0 +1,8 @@
+word overcast 132.6 -73.5 1.7 -90 -28 60
+arrow overcast 132.6 -80.5 1.6 -90 -42 60
+bike overcast 127.3 -81.8 1.6 -90 -48 60
+cover overcast 137.0 -101.0 1.3 70 -52 60
+edge overcast -133.4 -92.2 .5 100 -28 60
+patch overcast -137 -106.5 1.7 -80 -24 60
+drain overcast -128.4 -112.6 1.3 -20 -40 60
+hatch overcast 134.2 -118 1.7 -86 -22 60

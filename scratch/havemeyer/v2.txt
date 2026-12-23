@@ -1,0 +1,7 @@
+bway overcast -128 92 2.0 0 17 75
+bwayS overcast -127 66 1.8 25 12 60
+bwayN overcast -127 128 1.8 -25 14 60
+quoin overcast -50 70 1.7 140 22 45
+area overcast -51.5 100 1.6 100 6 60
+wingn overcast -62 131 1.7 -90 15 60
+balcony overcast -86.2 62 6 90 16 30
