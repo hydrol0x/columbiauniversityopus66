@@ -152,7 +152,7 @@ def lion_ears(G, B, rs):
     G.ell((-.055, -.90, 2.62), (.300, .230, .185), .10); G.ell((-.060, -1.02, 2.56), (.255, .110, .130), .06); [G.ell((-.055 + s * .255, -.90, 2.50), (.120, .180, .170), .08) for s in (1, -1)]
     for s, c in ((1, (.282, -.950, 2.565)), (-1, (-.412, -.925, 2.565))):
         f = lambda a, d, u: V(c[0] + s * a, c[1] + d, c[2] + u); sp_ = lambda P, r, k, cut=False: G.tube([f(*p) for p in P], r, k, cut, sp=4)
-        sp_([(-.045, .03, -.02), (.0, .022, .004), (.036, .034, .016), (.060, .055, .012)], [.044, .051, .040, .015], .02); sp_([(-.012, -.040, -.004), (.018, -.028, .006), (.044, .004, .012), (.056, .032, .010)], [.030, .035, .022, .006], .008, True)
+        sp_([(-.045, .03, -.02), (.0, .022, .004), (.036, .034, .016), (.060, .055, .012)], [.044, .051, .040, .015], .02); sp_([(-.006, -.034, .002), (.018, -.024, .008), (.040, .004, .012), (.050, .030, .010)], [.018, .023, .015, .004], .010, True); sp_([(-.060, -.045, .050), (-.030, -.058, .010), (.004, -.050, -.040)], [.012, .020, .010], .012)
 MANE = ([1.80, 1.90, 2.0, 2.15, 2.26, 2.30, 2.42, 2.52, 2.62, 2.75, 2.92], [-.84, -.77, -.73, -.69, -.61, -.50, -.43, -.33, -.33, -.44, -.62])      # hind edge of the mane: height, y (off the 4K film, second 446)
 LAT = A([(-.40, 2.10), (-.33, 2.14), (-.17, 2.225), (0, 2.265), (.14, 2.285), (.24, 2.355), (.34, 2.44)])                                          # lower edge of the plate of muscle that runs from the armpit to the hip
 def flank(P):
@@ -316,19 +316,19 @@ def reclining_figure(shot=None):
 def marteleur_colour(P, N, A):
     """black-brown, with runs of light verdigris where the rain goes: cap, shoulders, front of shirt and apron"""
     c = patina(P, N, A, .8, .25); n = fbm(P, 7, 3, 4); c = mix(c, rgb(58, 62, 62), .30 + .35 * n); up = N[:, 2]; c = mix(c, rgb(92, 122, 110), np.clip(up * .9 - .35 + (n - .5), 0, .45)) * .46
-    v = fbm(P, (13, 13, 3.2), 3, 9); return mix(c, rgb(78, 104, 94), np.clip((v - .53) * 5 + up * .5 - .1, 0, .42) * np.clip(A * 1.6 - .5, 0, 1))
+    v = fbm(P, (13, 13, 3.2), 3, 9); return mix(c, rgb(64, 78, 73), np.clip((v - .53) * 5 + up * .5 - .1, 0, .34) * np.clip(A * 1.6 - .5, 0, 1))
 def marteleur_stone(P, N, A):
     """golden sandstone, sawn smooth: brown-black growth in clots and along the bedding that rises to the right, clean and pale towards the foot"""
-    c = mix(rgb(196, 178, 134), rgb(166, 144, 94), (fbm(P, 5, 3, 1) - .34) * 3.); x, y, z = P.T; q = np.stack([(.8 * x + .35 * y + .5 * z) * 5, (.87 * z - .45 * x - .2 * y) * 30, y * 6], 1); vein = fbm(q, 1., 3, 8); clot = fbm(P, 38, 3, 6); big = fbm(P, 3.6, 3, 2)
-    m = clot + .55 * (vein - .5) + .65 * (big - .5) + .16 * smooth((P[:, 2] - .34) / .25) - .07 - .10 * np.clip(-N[:, 0], 0, 1); c = mix(c, rgb(104, 86, 50), np.clip((m - .44) * 3.2, 0, .72)); c = mix(c, rgb(62, 54, 40), np.clip((m - .62) * 3.5, 0, .60))
-    c = mix(c, rgb(100, 88, 76), np.clip((big + .5 * (clot - .5) - .47) * 6, 0, .75) * np.exp(-((P[:, 2] - .47) / .055) ** 2)); return mix(c, rgb(206, 188, 146), np.clip((.33 - P[:, 2]) * 6 - .6 * (clot - .3), 0, .75))
+    c = mix(rgb(202, 189, 152), rgb(172, 156, 116), (fbm(P, 5, 3, 1) - .34) * 3.); x, y, z = P.T; q = np.stack([(.8 * x + .35 * y + .5 * z) * 5, (.87 * z - .45 * x - .2 * y) * 30, y * 6], 1); vein = fbm(q, 1., 3, 8); clot = fbm(P, 38, 3, 6); big = fbm(P, 3.6, 3, 2)
+    m = clot + .55 * (vein - .5) + .65 * (big - .5) + .16 * smooth((P[:, 2] - .34) / .25) - .07 - .10 * np.clip(-N[:, 0], 0, 1); c = mix(c, rgb(104, 86, 50), np.clip((m - .40) * 1.7, 0, .52)); c = mix(c, rgb(70, 61, 45), np.clip((m - .66) * 3., 0, .34))
+    c = mix(c, rgb(100, 88, 76), np.clip((big + .5 * (clot - .5) - .47) * 6, 0, .75) * np.exp(-((P[:, 2] - .47) / .055) ** 2)); return mix(c, rgb(214, 205, 182), np.clip((.50 - P[:, 2]) * 9 - .8 * (clot - .3), 0, .85))
 MARTYAW = -19.                                    # he looks south, a little to the west; the block stands square to the houses
 def marteleur(shot=None):
     """the hammerman at rest (gents.hammerman) on a tan sandstone block with a swept foot, LE MARTELEUR cut in its south side"""
     import gents, mathutils
     reset(); GRIDS.clear(); MARK.clear(); Z0 = 1.366; G = Vol((-.62, -.52, -.01), (.64, .46, 1.98), .0085); G.box((0, 0, 0), (.3, .3, .004)); gents.hammerman(G); G.f = redist(G.f, G.h); G.box((0, 0, -.30), (3, 3, .30), 0, .002, cut=True); G.rough(.0018, 26, 2); G.f = redist(G.f, G.h); R = rot((0, 0, 1), MARTYAW); GRIDS.append(G)
     a = mark("SASH", 1, lambda P, N, A: marteleur_colour((P - V(0, 0, Z0)) @ R, N, A)); L = G.mesh("man", a, [24000, 6000, 1500], weight=lambda p: .2 + .5 * (p[:, 2] > 1.5)); [m.data.transform(mathutils.Matrix.Translation((0, 0, Z0)) @ mathutils.Matrix.Rotation(math.radians(MARTYAW), 4, "Z")) for m in L]; lods = []
-    stone = mark("LIMESTONE", 2, marteleur_stone); let = mat("LIMESTONE", (226, 208, 164)); brz = mat("SASH", (46, 48, 46)); hx, hy = .445, .400; prof = A([(.0, 1.27), (.010, 1.0), (.021, .70), (.030, .48), (.040, .37), (.054, .29), (.066, .246)])[::-1]
+    stone = mark("LIMESTONE", 2, marteleur_stone); let = mat("LIMESTONE", (226, 208, 164)); brz = mat("SASH", (46, 48, 46)); hx, hy = .445, .400; prof = A([(.0, 1.27), (.012, 1.0), (.024, .70), (.033, .53), (.040, .475), (.062, .42), (.102, .36), (.140, .325), (.146, .246)])[::-1]
     for i in range(3):
         b = Build(); b.mat(stone).rect([(.20, -.35), (.20, .070), (.188, .080), (.140, .110), (.110, .150), (.094, .190), (.088, .216), (.060, .220), (.060, .224), (.066, .226), (.066, .246)] if i < 2 else [(.20, -.35), (.20, .08), (.066, .246)], hx, hy, top=False); n, m = ((38, 42), (10, 12), (2, 3))[i]; zz = np.linspace(.246, 1.27, m + 1); o = np.interp(zz, prof[:, 1], prof[:, 0]) if i < 2 else np.interp(zz, (.246, .37, 1.27), (.066, .040, 0)); u = np.linspace(-1, 1, n + 1)
         for c0, c1 in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
@@ -510,7 +510,9 @@ def weathered(dark, mid, high, brown, k=1.):
     return f
 def stained(P, N, A):
     """buff limestone, greyer where the rain runs, pale green under the bronze: on the slope of the cap and in a few runs below it"""
-    n = fbm(P, 2.6, 4, 2); v = fbm(P, (9, 9, .8), 3, 5); up = N[:, 2]; c = mix(rgb(238, 224, 204), rgb(214, 208, 196), (n - .36) * 3); cap = np.clip((P[:, 2] - 1.38) / .03, 0, 1); c = mix(c, rgb(196, 212, 200), cap * np.clip(.25 + (v - .4) * 3, 0, .8)); c = mix(c, rgb(190, 206, 192), (1 - cap) * np.clip((v - .60) * 5, 0, .5) * (P[:, 2] < 1.3)); c = mix(c, rgb(206, 178, 150), np.clip((fbm(P, 3.7, 3, 8) - .55) * 4, 0, .5) * (P[:, 2] > 1.19) * (P[:, 2] < 1.33)); return mix(c, rgb(150, 138, 122), np.clip((.22 - P[:, 2]) * 3 + (n - .5), 0, .4))
+    n = fbm(P, 2.6, 4, 2); v = fbm(P, (9, 9, .8), 3, 5); up = N[:, 2]; c = mix(rgb(255, 236, 212), rgb(240, 220, 198), (n - .36) * 3); cap = np.clip((P[:, 2] - 1.38) / .03, 0, 1); c = mix(c, rgb(196, 212, 200), cap * np.clip(.25 + (v - .4) * 3, 0, .8)); c = mix(c, rgb(190, 206, 192), (1 - cap) * np.clip((v - .60) * 5, 0, .5) * (P[:, 2] < 1.3)); c = mix(c, rgb(206, 178, 150), np.clip((fbm(P, 3.7, 3, 8) - .55) * 4, 0, .5) * (P[:, 2] > 1.19) * (P[:, 2] < 1.33)); s = fbm(P, (15, 15, 1.1), 3, 12); z = P[:, 2]
+    c = mix(c, rgb(150, 132, 114), np.clip((s - .54) * 4., 0, .34) * np.clip((z - .35) / .6, 0, 1) * (1 - cap) * (1 - np.abs(up))); c = mix(c, rgb(128, 112, 96), np.clip((1.20 - A) * 1.0 - .55, 0, .30) * (1 - cap)); c = mix(c, rgb(120, 104, 88), np.clip((fbm(P, 11, 3, 5) - .60) * 4, 0, .30) * (1 - cap)); c = mix(c, rgb(112, 100, 86), np.clip(up, 0, 1) * (1 - cap) * .4)      # soot under the cap and in the mouldings, brown runs down the die, dirt on every ledge (tour 1374)
+    return mix(c, rgb(146, 130, 112), np.clip((.26 - z) * 3 + (n - .5) * 1.4, 0, .55))
 def gentleman_(who, colour):
     import statues as st, sculptlib
     reset(); GRIDS.clear(); MARK.clear(); reg = []
@@ -520,8 +522,8 @@ def gentleman_(who, colour):
     for g in reg: g.world(); g.f = redist(g.f, g.h); g.lo = g.lo + V(0, 0, dz); GRIDS.append(g)
     MARK[(246, 240, 230)] = lambda P, N, A: stained(P, N, A)
     MARK[st.BLACKENED if who == "jefferson" else st.DARK] = colour; ship2(who, S.l, (26, 80, 1e9), stone=.5); return S.l[0]
-def jefferson(shot=None): return gentleman_("jefferson", painted(weathered((34, 35, 36), (47, 52, 54), (84, 104, 106), (46, 35, 30), .8)))
-def hamilton(shot=None): return gentleman_("hamilton", painted(weathered((34, 37, 34), (47, 52, 48), (86, 98, 90), (30, 29, 26), .8)))
+def jefferson(shot=None): return gentleman_("jefferson", painted(weathered((32, 33, 34), (43, 46, 48), (76, 90, 94), (42, 33, 29), .8)))
+def hamilton(shot=None): return gentleman_("hamilton", painted(weathered((31, 32, 32), (41, 43, 44), (72, 80, 80), (28, 26, 24), .8)))
 # ---- George Grey Barnard, The Great God Pan (1899), on the lawn west of Low ------------------------------------------------------------------------
 PZ = .82                                           # top of the bronze plinth above the gravel; the knee stands 1.96 m high in the lidar and in the picture
 def pan_volume(h=.009):
