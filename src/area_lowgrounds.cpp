@@ -92,10 +92,13 @@ void shrubs(World& w) {
     for (vec2 q : {vec2{19.6f, -41.2f}, vec2{20.5f, -40.6f}, vec2{21.2f, -41.3f}, vec2{19.2f, -39.8f}, vec2{20.6f, -39.3f}}) both("shrub_low", q.x, q.y, 1.0f, GREEN);
     for (int k = 0; k < 9; k++) { const float a = k * .698f; both("shrub_low", 19.4f + 1.9f * std::cos(a), -35.6f + 1.9f * std::sin(a), .8f, GREEN); }
     for (vec2 q : {vec2{20.4f, -26.0f}, vec2{19.6f, -24.4f}, vec2{21.4f, -26.8f}}) both("shrub_dome", q.x, q.y, .95f, GREEN);
-    // behind the curved seats (312 to 318): rust grasses to the south, a yellow-green shrub in the middle, heather at the ends
-    for (vec2 q : {vec2{34.4f, -4.6f}, vec2{33.4f, -3.6f}, vec2{35.6f, -5.2f}, vec2{32.8f, -2.4f}, vec2{33.3f, 3.6f}, vec2{34.6f, 4.7f}}) both("shrub_twig", q.x, q.y, .95f, TAN);
-    for (vec2 q : {vec2{32.9f, .2f}, vec2{33.0f, 1.8f}, vec2{32.8f, -1.1f}}) both("shrub_leafy", q.x, q.y, 1.05f, LIME);
-    for (float y : {-5.1f, 5.1f}) { both("shrub_low", 37.2f, y, .7f, {176, 128, 140}); both("shrub_low", 36.3f, y, .75f, GREEN); }
+    // behind the eastern seat (312 to 318): rust grasses to the south, a yellow-green shrub in the middle, heather at the ends
+    auto east = [&](const char* n, float x, float y, float s, Tint t) { B.push_back({n, x, y, s, t}); };
+    for (vec2 q : {vec2{34.4f, -4.6f}, vec2{33.4f, -3.6f}, vec2{35.6f, -5.2f}, vec2{32.8f, -2.4f}, vec2{33.3f, 3.6f}, vec2{34.6f, 4.7f}}) east("shrub_twig", q.x, q.y, .95f, TAN);
+    for (vec2 q : {vec2{32.9f, .2f}, vec2{33.0f, 1.8f}, vec2{32.8f, -1.1f}}) east("shrub_leafy", q.x, q.y, 1.05f, LIME);
+    for (float y : {-5.1f, 5.1f}) { east("shrub_low", 37.2f, y, .7f, {176, 128, 140}); east("shrub_low", 36.3f, y, .75f, GREEN); }
+    // behind the western one: loose rhododendrons, the tallest in the middle (feb21 376 to 384; places and heights from the lidar)
+    struct Rh { float x, y, r, h; }; for (auto& q : {Rh{-36.3f, 5.1f, .72f, 1.2f}, Rh{-34.9f, 4.8f, .85f, 1.4f}, Rh{-33.5f, 4.0f, .70f, 1.1f}, Rh{-34.7f, 2.4f, .72f, 1.55f}, Rh{-32.95f, .35f, 1.0f, 1.95f}, Rh{-34.9f, -1.8f, .66f, 1.3f}, Rh{-33.4f, -1.6f, .65f, 1.0f}, Rh{-33.6f, -3.6f, .75f, 1.05f}, Rh{-35.0f, -4.5f, .85f, 1.4f}, Rh{-36.4f, -4.8f, .78f, 1.35f}}) plant(w, "rhodo", q.x, q.y, q.r, q.h, {uint8_t(236 + g.i(18)), uint8_t(236 + g.i(18)), 176});
     // Low's north-west door (400): one round bare shrub beside the walk; the north-east slope (346 to 350): low planting on both sides
     B.push_back({"shrub_twig", -20.7f, 28.6f, 1.25f, RED}); B.push_back({"shrub_twig", -20.9f, 27.3f, 1.1f, RED}); for (vec2 q : {vec2{21.6f, 25.9f}, vec2{22.4f, 27.4f}, vec2{20.5f, 24.2f}, vec2{20.2f, 27.6f}, vec2{26.6f, 21.6f}, vec2{25.0f, 20.6f}, vec2{27.9f, 20.6f}}) B.push_back({g.f() < .5f ? "shrub_low" : "shrub_twig", q.x, q.y, g.range(.65f, .9f), GREEN});
     // thicket of grey-brown twigs behind the hedge of the west walk, tall in a row, low before it (feb21 344 to 348; rows and heights from the lidar)
