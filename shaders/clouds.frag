@@ -24,7 +24,7 @@ float shape(float P, float h, vec4 B) { return mix(P * 1.9 + .10 - abs(h - .34) 
 float dens(vec3 p, float P, vec4 A, vec4 B, vec4 C, float px, bool fine) {
     float h = (altOf(p) - A.x) / A.y; if (h < 0. || h > 1.) return 0.; float e = shape(P, h, B), k = B.z; if (e < -.55 * k) return 0.; vec3 q = vec3(p.xy + C.xy, p.z * 1.1); float a = min(620., A.y * .8) * 4.;
     float rag = nz(q / a, max(0., log2(px * 128. / a))).g - .52; if (rag > 0.) rag *= mix(1., sat(P * 9.), B.y);      // the edge of a heap frays, but no scraps float beside it
-    e += k * rag * .95 * smoothstep(-.05, .16, h + .1 * (1. - B.y)); if (fine) e += k * (nz(q / (a * .37) + .3, max(0., log2(px * 128. / (a * .37)))).b - .52) * .52; return sat(e * mix(2.2, 3.6, B.y) - .04) * smoothstep(0., mix(.10, .045, B.y), h);
+    e += k * rag * .95 * smoothstep(-.05, .16, h + .1 * (1. - B.y)); if (fine) { float f = nz(q / (a * .37) + .3, max(0., log2(px * 128. / (a * .37)))).b - .52; if (f > 0.) f *= mix(1., sat(P * 9.), B.y); e += k * f * .52; } return sat(e * mix(2.2, 3.6, B.y) - .04) * smoothstep(0., mix(.10, .045, B.y), h);
 }
 vec4 layer(vec3 d, vec4 A, vec4 B, vec4 C, float rnd, float cone, vec3 up, vec3 dn, out float dist) {      // light added and what is let through
     dist = 0.; float s0 = shell(d.z, A.x), s1 = shell(d.z, A.x + A.y); vec3 L = vec3(0); float T = 1., w = 0.; if (A.w <= .001 || s0 > 140000.) return vec4(0, 0, 0, 1); s1 = min(s1, s0 + 16000.); const int N = 40; float ds = (s1 - s0) / float(N); vec3 S = uSun.xyz; float mu = dot(d, S), hole = uHole * smoothstep(.93, .992, mu) * smoothstep(.02, .15, S.z);

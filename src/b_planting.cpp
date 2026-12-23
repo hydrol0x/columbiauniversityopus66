@@ -38,7 +38,7 @@ static void feet(World& w) {
 }
 // n dead plane leaves on a square metre: five-lobed, curled up at the rim: straw, buff, grey-brown and dark brown, a few reddish (the bed before Buell Hall, second 292). s0 to s1: length from the stalk to the tip of the middle lobe
 void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse) {
-    const float A[10] = {-108, -80, -52, -27, 0, 27, 52, 80, 108, 180}, R[10] = {.60f, .54f, .86f, .70f, 1, .70f, .86f, .54f, .60f, .34f}; const int pal[8][3] = {{167, 144, 127}, {154, 130, 113}, {126, 110, 104}, {145, 119, 103}, {122, 92, 80}, {94, 78, 72}, {162, 146, 120}, {139, 110, 103}}, S = coarse ? 2 : 1, N = 10 / S;
+    const float A[10] = {-108, -80, -52, -27, 0, 27, 52, 80, 108, 180}, R[10] = {.60f, .54f, .86f, .70f, 1, .70f, .86f, .54f, .60f, .34f}; const int pal[8][3] = {{159, 130, 109}, {146, 117, 97}, {120, 99, 89}, {138, 107, 89}, {116, 83, 69}, {89, 70, 62}, {154, 131, 103}, {132, 99, 89}}, S = coarse ? 2 : 1, N = 10 / S;
     for (int k = 0; k < n; k++) {
         vec3 o{g.range(-.5f, .5f), g.range(-.5f, .5f), g.f() * lift}; float a = g.f() * 6.283f, s = g.range(s0, s1), cu = g.range(-.3f, 1.3f), cv = g.range(.2f, 1.7f), tu = g.range(-tilt, tilt), tv = g.range(-tilt, tilt), tone = g.range(.80f, 1.12f), w = 1 - .28f * cv, ca = std::cos(a), sa = std::sin(a); const int* c = pal[g.i(8)]; uint32_t b = uint32_t(M.v.size());
         for (int i = 0; i <= N; i++) {
