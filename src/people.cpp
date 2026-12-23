@@ -2,6 +2,10 @@
 // round it one keeps to the right, makes room for whoever comes the other way, waits at a kerb for the light. Who is far from the camera is moved seldom and looks at nobody.
 #include "people.h"
 #include "world.h"
+#include "person.h"
+#include "render.h"
+#include <condition_variable>
+#include <mutex>
 #if __has_include("traffic.h")
 #include "traffic.h"
 #define HAVE_TRAFFIC 1
@@ -32,12 +36,28 @@ void People::build(const World& w, const Bvh& c) {
     struct Flight { float x0, x1, y0, y1; float w; }; for (Flight f : {Flight{-20, 19.5f, -61.6f, -56.8f, 1.6f}, Flight{-20, 19.5f, -54.3f, -49.8f, 1.2f}, Flight{-15, 14.4f, -42.6f, -33.4f, 1.4f}, Flight{-49, 48.5f, -88.6f, -84.4f, .4f}}) {
         Rng r(uint64_t(f.y0 * -10)); for (int n = 0; n < 260; n++) { const float x = r.range(f.x0, f.x1), y = r.range(f.y0, f.y1); Bvh::Hit h; const float top = w.groundZ(x, y) + 1; if (!c.trace({x, y, top}, {0, 0, -1}, 3, h) || h.n.z < .9f) continue; const float z = top - h.t; float e = 0; bool ok = false; for (float q = .02f; q < .7f; q += .02f) { if (!c.trace({x, y - q, top}, {0, 0, -1}, 3, h)) break; if (top - h.t < z - .08f) { e = y - q; ok = true; break; } } if (!ok) continue;      // the edge of the tread
             bool free = true; for (auto& s : seats) if (s.kind == 1 && std::fabs(s.p.y - e) < 1.1f && std::fabs(s.p.x - x) < .62f) free = false; if (free) seats.push_back({{x, e + .12f, z}, -PI / 2 + r.range(-.25f, .25f), 1, -1, f.w}); } }
-    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats\n", nav.nodes.size(), goals.size(), seats.size());
+    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); if (!works) work(); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats\n", nav.nodes.size(), goals.size(), seats.size());
 }
 bool People::seen(vec3 p, float r) const { const vec3 d = p + vec3{0, 0, 1.2f} - eye; const float L = length(d); if (L > r) return false; return L < 3 || !col || !col->occluded(eye, d * (1 / L), L - .5f); }
 // a goal near enough to be walked to, those with more coming and going more often; hidden: not where the camera would see somebody appear
 int People::pick(vec3 from, bool hidden) { for (int n = 0; n < 40; n++) { const float t = g.f() * sum.back(); const int k = int(std::lower_bound(sum.begin(), sum.end(), t) - sum.begin()); const Goal& q = goals[size_t(std::min(k, int(goals.size()) - 1))]; const float d = length(vec2{q.p.x - from.x, q.p.y - from.y}); if (d < 25 || g.f() > std::exp(-d / 260)) continue; if (hidden && seen(q.p, q.kind == 2 ? 1e9f : 35)) continue; return std::min(k, int(goals.size()) - 1); } return -1; }
 bool People::trip(Folk& f, int from, int to) { const uint32_t s = f.id * 7919u + uint32_t(g.i(1 << 20)); if (from < 0 || to < 0 || !nav.way(from, goals[size_t(to)].node, f.way, 5, s) || f.way.size() < 2) return false; f.way.push_back(goals[size_t(to)].p); f.at = 1; f.goal = to; f.act = Folk::WALK; f.stuck = f.wait = 0; f.think = 0; f.gone = false; return true; }
+// ---- the thread that finds the ways ---------------------------------------------------------------------------------------
+struct People::Works { std::mutex m; std::condition_variable c; std::thread t; bool stop = false; };
+int People::far(Rng& r, vec3 from) const { for (int n = 0; n < 40; n++) { const int k = std::min(int(goals.size()) - 1, int(std::lower_bound(sum.begin(), sum.end(), r.f() * sum.back()) - sum.begin())); const float d = length(vec2{goals[size_t(k)].p.x - from.x, goals[size_t(k)].p.y - from.y}); if (d > 25 && r.f() < std::exp(-d / 260)) return k; } return -1; }
+void People::work() {
+    auto one = [this, r = Rng(4711)](Errand& e) mutable {      // owns its dice: it outlives this function
+        if (e.who < 0) { e.from = std::min(int(goals.size()) - 1, int(std::lower_bound(sum.begin(), sum.end(), r.f() * sum.back()) - sum.begin())); e.p = goals[size_t(e.from)].p; e.at = goals[size_t(e.from)].node; } e.to = far(r, e.p); e.way.clear(); return e.to >= 0 && e.to != e.from && nav.way(e.at, goals[size_t(e.to)].node, e.way, 5, r.next()) && e.way.size() > 1; };
+#ifndef __EMSCRIPTEN__
+    works = new Works; works->t = std::thread([this, one]() mutable { std::unique_lock<std::mutex> l(works->m); while (!works->stop) { if (ask.empty() && ready_.size() >= 40) { works->c.wait(l); continue; } Errand e; if (!ask.empty()) { e = std::move(ask.back()); ask.pop_back(); } l.unlock(); const bool ok = one(e); l.lock(); if (e.who >= 0) { if (!ok) e.to = -1; done.push_back(std::move(e)); } else if (ok) ready_.push_back(std::move(e)); else works->c.wait_for(l, std::chrono::milliseconds(5)); } });
+#else
+    (void)one;
+#endif
+}
+People::~People() { if (works) { { std::lock_guard<std::mutex> l(works->m); works->stop = true; } works->c.notify_all(); works->t.join(); delete works; } }
+void People::errands() {      // hands the ways that were found to those who asked
+    std::vector<Errand> d; if (works) { std::lock_guard<std::mutex> l(works->m); d.swap(done); if (!ask.empty() || ready_.size() < 40) works->c.notify_one(); } for (auto& e : d) { if (e.who >= int(all.size())) continue; Folk& f = all[size_t(e.who)]; if (!f.on || f.id != e.id) continue; if (e.to < 0) { f.left = .5f; continue; } f.way = std::move(e.way); f.way.push_back(goals[size_t(e.to)].p); f.at = 1; f.goal = e.to; f.act = Folk::WALK; f.stuck = f.wait = f.think = 0; f.asked = false; }
+}
 int People::slot() { for (size_t k = 0; k < all.size(); k++) if (!all[k].on) return int(k); all.emplace_back(); return int(all.size()) - 1; }
 void People::leave(Folk& f) { if (f.seat >= 0) seats[size_t(f.seat)].by = -1; f.seat = -1; f.on = false; f.lead = -1; nOn--; const int me = int(&f - &all[0]); for (auto& o : all) if (o.on && o.lead == me) { o.lead = -1; o.goal = -1; next(o); } }
 void People::sit(Folk& f, int s) { Seat& q = seats[size_t(s)]; q.by = int(&f - &all[0]); f.seat = s; f.act = Folk::SIT; f.p = f.was = q.p; f.yaw = q.yaw; f.v = 0; f.lead = -1; f.left = g.range(120, 1500); f.way.clear(); }
@@ -45,6 +65,7 @@ void People::sit(Folk& f, int s) { Seat& q = seats[size_t(s)]; q.by = int(&f - &
 bool People::start(Folk& f, bool anywhere) {
     const uint32_t id = uint32_t(++made); const int me = int(&f - &all[0]); std::vector<vec3> keepWay; f = Folk(); f.id = id; Rng r(id * 31 + 5); f.pace = clampf(1.36f + .15f * r.gauss(), 1.08f, 1.68f); f.keep = r.range(.1f, 1); f.phase = r.f(); f.yaw = r.f() * 2 * PI; f.think = r.f() * .4f;
     const float T = warmth(now); const bool day = now.hour > 8 && now.hour < 20; if (anywhere && !seats.empty() && now.weather != W_WET && g.f() < (day ? .34f * smoothstep(4, 17, T) + .02f : .03f)) { for (int n = 0; n < 30; n++) { const int s = g.i(int(seats.size())); if (seats[size_t(s)].by >= 0 || g.f() * 1.6f > seats[size_t(s)].w) continue; f.on = true; nOn++; sit(f, s); return true; } }
+    if (works && !anywhere) { std::lock_guard<std::mutex> l(works->m); for (size_t k = 0; k < ready_.size(); k++) { const Goal& a = goals[size_t(ready_[k].from)]; if (seen(a.p, a.kind == 2 ? 1e9f : 35)) continue; f.way = std::move(ready_[k].way); f.goal = ready_[k].to; f.way.push_back(goals[size_t(f.goal)].p); ready_.erase(ready_.begin() + long(k)); f.at = 1; f.p = f.was = a.p; const vec3 d = f.way[1] - f.p; f.yaw = std::atan2(d.y, d.x); f.v = f.pace * .7f; f.on = true; nOn++; return true; } if (!ready_.empty() && turn % 60 == 0) ready_.erase(ready_.begin()); return false; }
     for (int n = 0; n < 6; n++) { const Goal* a = nullptr; int k = -1; if (anywhere) { k = std::min(int(goals.size()) - 1, int(std::lower_bound(sum.begin(), sum.end(), g.f() * sum.back()) - sum.begin())); } else k = pick(feet, true); if (k < 0) continue; a = &goals[size_t(k)]; const int to = pick(a->p, false); if (to < 0 || to == k || !trip(f, a->node, to)) continue;
         f.p = a->p; if (anywhere) { float L = 0; for (size_t i = 1; i < f.way.size(); i++) L += length(f.way[i] - f.way[i - 1]); float u = g.f() * L; for (size_t i = 1; i < f.way.size(); i++) { const float l = length(f.way[i] - f.way[i - 1]); if (u < l || i + 1 == f.way.size()) { f.p = mix(f.way[i - 1], f.way[i], l > 0 ? clampf(u / l, 0, 1) : 0); f.at = int(i); break; } u -= l; } if (auto* c = nav.under(f.p, 1.5f)) f.p.z = c->h(); }
         const vec3 d = f.way[size_t(f.at)] - f.p; f.yaw = std::atan2(d.y, d.x); f.v = f.pace; f.was = f.p; f.on = true; nOn++; (void)me; return true; }
@@ -54,6 +75,7 @@ bool People::start(Folk& f, bool anywhere) {
 void People::party(Folk& f0, int n) { const int me = int(&f0 - &all[0]); for (int k = 1; k < n; k++) { const int s = slot(); Folk& L = all[size_t(me)]; Folk f; f.id = uint32_t(++made); f.on = true; f.lead = me; f.side = int8_t(k & 1 ? 1 : -1); f.act = L.act; f.yaw = L.yaw; f.pace = L.pace; f.phase = hashf(int(f.id), 3); f.v = L.v; f.think = .2f * k; const vec3 q = L.p + vec3{-std::sin(L.yaw), std::cos(L.yaw), 0} * (.72f * f.side); f.p = nav.under(q) ? q : L.p; f.was = f.p; all[size_t(s)] = f; nOn++; } }
 void People::next(Folk& f) {      // what now?
     const int n = nav.nearest(f.p, 20); if (f.goal >= 0 && goals[size_t(f.goal)].kind == 2 && f.act == Folk::WALK) { f.act = g.f() < .5f ? Folk::PHONE : Folk::STAND; for (auto& o : all) if (o.on && o.lead == int(&f - &all[0])) { f.act = Folk::TALK; break; } f.left = f.act == Folk::TALK ? g.range(60, 420) : g.range(15, 120); f.aim = f.p + vec3{std::cos(f.yaw), std::sin(f.yaw), 0}; return; }
+    if (works) { if (n < 0) { f.gone = true; return; } if (!f.asked) { Errand e; e.who = int(&f - &all[0]); e.id = f.id; e.at = n; e.p = f.p; f.asked = true; std::lock_guard<std::mutex> l(works->m); ask.push_back(std::move(e)); } f.left = 5; f.act = Folk::STAND; return; }
     for (int k = 0; k < 5; k++) { const int to = pick(f.p, false); if (to >= 0 && trip(f, n, to)) return; } f.left = 5; f.act = Folk::STAND;
 }
 // one step that way if the ground allows it
@@ -97,12 +119,12 @@ void People::follow(Folk& f, float dt) {
 }
 bool People::near(vec2 p, float r) const { for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(key(p.x, p.y) + j * 512 + i); if (it != cell.end()) for (int k : it->second) { const Folk& f = all[size_t(k)]; if (f.on && (f.p.x - p.x) * (f.p.x - p.x) + (f.p.y - p.y) * (f.p.y - p.y) < r * r) return true; } } return false; }
 void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
-    if (!ready() || goals.empty()) return; now = m; eye = e; feet = ft; pv = vel; clock += dt; turn++; if (want == OFF) { if (nOn) { all.clear(); for (auto& s : seats) s.by = -1; nOn = 0; } full = false; return; }
+    if (!ready() || goals.empty()) return; now = m; eye = e; feet = ft; pv = vel; clock += dt; turn++; errands(); if (want == OFF) { if (nOn) { all.clear(); for (auto& s : seats) s.by = -1; nOn = 0; } full = false; return; }
     // how many there should be; the streets and the campus each by their own clock
     const float n = (want == FEW ? 420.f : 1150.f) * (.5f * crowd(m, true) + .5f * crowd(m, false)); const int N = int(n); if (!full) { full = true; for (int tries = 0; nOn < N && tries < N * 3; tries++) { const int k = slot(); if (start(all[size_t(k)], true) && all[size_t(k)].act == Folk::WALK) { const float q = g.f(); party(all[size_t(k)], q < .70f ? 1 : q < .94f ? 2 : 3); } } }
     else if (nOn < N && turn % 6 == 0) { const int k = slot(); if (start(all[size_t(k)], false)) { const float q = g.f(); party(all[size_t(k)], q < .70f ? 1 : q < .94f ? 2 : 3); } }
     for (auto& c : cell) c.second.clear(); for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on) continue; const vec3 q = f.p - eye; f.d2 = dot(q, q); if (f.d2 < 100 * 100) cell[key(f.p.x, f.p.y)].push_back(int(k)); }
-    for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on) continue; f.dt += dt; f.foot = -1; const bool close = f.d2 < 80 * 80; const int every = close ? 1 : f.d2 < 200 * 200 ? 3 : 12; if (every > 1 && (turn + int(k)) % every) continue; const float t = std::min(f.dt, .5f); f.dt = 0; if (t <= 0) continue; const vec3 a = f.p;
+    for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on) continue; f.dt += dt; f.foot = -1;  const bool close = f.d2 < 80 * 80; const int every = close ? 1 : f.d2 < 200 * 200 ? 3 : 12; if (every > 1 && (turn + int(k)) % every) continue; const float t = std::min(f.dt, .5f); f.dt = 0; if (t <= 0) continue; const vec3 a = f.p; f.was = f.p; f.yaw0 = f.yaw;
         if (f.act == Folk::SIT) { f.left -= t; if (f.left < 0 && !seen(f.p, 90)) { leave(f); continue; } }
         else if (f.lead >= 0) { if (!all[size_t(f.lead)].on) { f.lead = -1; next(f); } else follow(f, t); }
         else if (f.act == Folk::WALK || f.act == Folk::WAIT) walk(f, t, close);
@@ -112,4 +134,18 @@ void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
         // eyes: along the way, now and then at somebody or something
         f.left -= f.act == Folk::WALK ? t : 0; if (f.act == Folk::WALK && f.left < 0) { f.left = 1.5f + 5 * hashf(int(f.id), turn); f.lookTo = hashf(turn, int(f.id)) < .55f ? 0 : (hashf(turn + 9, int(f.id)) - .5f) * 1.5f; } if (f.lead >= 0 && hashf(int(clock * .35f), int(f.id)) < .4f) f.lookTo = -.9f * f.side; f.look += (f.lookTo - f.look) * (1 - std::exp(-t * 3.5f));
     }
+}
+// ---- shown ----------------------------------------------------------------------------------------------------------------
+static vec3 rgb(uint32_t c) { auto l = [](uint32_t v) { return std::pow(float(v) / 255, 2.2f); }; return {l(c >> 16 & 255), l(c >> 8 & 255), l(c & 255)}; }
+void People::draw(const Camera& cam, std::vector<PersonDraw>& to, bool still) {
+    drawn = 0; if (want == OFF || !nOn) return; static std::vector<std::pair<float, int>> o; o.clear(); const vec3 dir = cam.dir(); const float wide = std::cos(std::min(1.5f, cam.fov * PI / 180 * .95f));
+    for (size_t k = 0; k < all.size(); k++) { const Folk& f = all[k]; if (!f.on) continue; const vec3 d = f.p + vec3{0, 0, 1} - cam.p; const float L = length(d); if (L > 260) continue; const bool in = dot(d, dir) > wide * L || L < 4; if (!in && L > 25) continue; o.push_back({in ? L : L + 60, int(k)}); }
+    const size_t most = 120 - std::min<size_t>(to.size(), 100); if (o.size() > most) { std::nth_element(o.begin(), o.begin() + long(most), o.end()); o.resize(most); }
+    const float T = warmth(now); std::vector<char> used(shown.size(), 0); std::map<int, size_t>& at = index_; for (auto& q : o) {
+        const Folk& f = all[size_t(q.second)]; PersonDraw d; Rng r(f.id * 131 + 7); auto it = at.find(q.second); size_t s; bool fresh = false; if (it == at.end() || shown[it->second].id != f.id) { if (it != at.end()) s = it->second; else { s = 0; while (s < shown.size() && shown[s].who >= 0) s++; if (s == shown.size()) { shown.emplace_back(); shown[s].b = std::make_shared<Bones>(); used.push_back(0); } } shown[s].who = q.second; shown[s].id = f.id; at[q.second] = s; fresh = true; } else s = it->second; Shown& S = shown[s]; used[s] = 1; S.age = 0;
+        PersonIn in; in.speed = f.v; in.phase = f.phase; in.time = clock + f.id * 1.7f; in.lookYaw = f.look; if (fresh || still || q.first < 40 || (turn + int(s)) % 2 == 0) { if (!fresh) d.before = *S.b; personPose(in, d.now); if (fresh || still) d.before = d.now; *S.b = d.now; } else d.now = d.before = *S.b;
+        d.at = f.p; d.at0 = fresh || still ? f.p : f.was; d.yaw = f.yaw; d.yaw0 = fresh || still ? f.yaw : f.yaw0;
+        static const uint32_t SKIN[] = {0xffffff, 0xf4e4d8, 0xe8cdb8, 0xd2a98c, 0xb98a68, 0x94674a, 0x6e4a35, 0x553828}, HAIR[] = {0x40342c, 0x2a2422, 0x5a4030, 0x201c1c, 0x8a6a48, 0x9a9490, 0x302824}, TOP[] = {0x30343c, 0x24262c, 0x5c6470, 0x8a8c90, 0x3a4a6a, 0x6a2c30, 0x46543e, 0xb8ac94, 0xe0dcd4, 0x7a5a40, 0x2c2c30, 0x9aa8b8}, LEG[] = {0x3a4660, 0x2a3040, 0x24262a, 0x585850, 0x8a7a60, 0x202226, 0x4c5a74}, SHOE[] = {0xe8e6e0, 0x2a2a2c, 0x5a4030, 0x8a8a88};
+        d.height = clampf(1 + .045f * r.gauss() - (r.f() < .5f ? .055f : -.01f), .88f, 1.12f); d.skin = rgb(SKIN[r.i(8)]); d.hairC = rgb(HAIR[r.i(7)]); d.top = rgb(TOP[r.i(12)]); d.legs = rgb(LEG[r.i(7)]); d.shoes = rgb(SHOE[r.i(4)]); d.bag = r.f() < .45f; d.bagC = rgb(TOP[r.i(12)]); const float own = T + r.range(-4, 4); d.outfit = own > 21 ? PP_SUMMER : own > 9 ? PP_AUTUMN : PP_WINTER; to.push_back(d); drawn++; }
+    for (size_t s = 0; s < shown.size(); s++) if (shown[s].who >= 0 && !used[s] && ++shown[s].age > 2) { at.erase(shown[s].who); shown[s].who = -1; }
 }
