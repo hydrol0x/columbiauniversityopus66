@@ -18,6 +18,6 @@ void main() {
     if (vC.r > vC.g + .01 && vC.b > vC.g) col = mix(col, skyE(vec3(0, 0, 1)) * .05, smoothstep(.22, .40, R.z));      // a pinkish tint marks a pane below a ceiling: it gives back the ceiling
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
     for (int i = 0; i < 8; i++) { if (i >= uTrees) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
-    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? vec3(.50, 1.08, .96) : vec3(1), vec3(1), pow(1. - nv, 5.));
+    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.56, .99, 1.02) : vec3(.50, 1.08, .96)) : vec3(1), vec3(1), pow(1. - nv, 5.));
     o = vec4(min(col * F, vec3(4000.)), 1.);
 }
