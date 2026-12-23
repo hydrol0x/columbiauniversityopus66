@@ -1,6 +1,7 @@
 // Facade kit (windows, doors, stone surrounds) and the grammar that assembles walls from it.
 // Kit vertices are "anchor * half-size + offset", so one mesh fits every opening without stretching its frame.
 #include "world.h"
+#include <unordered_map>
 namespace {
 struct Kit : MeshBuilder {
     int useInst = 0;                                            // 1: multiply by the instance colour
