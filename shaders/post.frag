@@ -1,7 +1,7 @@
 // The camera: glare of the lens, exposure, vignette, white balance, tone curve, sharpening, grain. The numbers are fitted to the film of the walk (tools/light_fit.py, README "The camera").
 in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uTex, uBloom, uLum;
 uniform sampler2D uEye; uniform vec2 uEven;      // broad brightness (eye.frag), and the share of its contrasts that is kept above and below the mean; 1: all, as on the walk
-uniform vec2 uFilmCam; uniform float uDim; uniform vec4 uGrade, uCurve, uPost;   // white balance, sharpening; curve: slope, half point, shoulder, saturation; exposure bias, how far the brightest blues fade to white (the sky; lamps keep their yellow rim), vignette, grain
+uniform vec2 uFilmCam; uniform float uDim, uNight; uniform vec4 uGrade, uCurve, uPost;   // white balance, sharpening; curve: slope, half point, shoulder, saturation; exposure bias, how far the brightest blues fade to white (the sky; lamps keep their yellow rim), vignette, grain
 // The curve works on each channel of a slightly smaller gamut (AgX's), so that very bright colours go to white instead of clipping to a pure hue.
 vec3 film(vec3 c) {
     const mat3 M = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
@@ -19,6 +19,7 @@ void main() {
     // FILMCAM=1, for comparing with the film of the walk only, never for walking: its phone turns red towards purple. Measured on 264 patches of red brick, stone and paving against the colour four other
     // films give the same things: green is a seventh lower in the walk, for a dull red paver as for the reddest brick; pale stone (red over green = y) stays. It scatters by a tenth from frame to frame.
     if (uFilmCam.x > 0.) c.g *= 1. - uFilmCam.x * clamp(4. - 4. * uFilmCam.y * c.g / max(c.r, 1e-5), 0., 1.);
+    if (uNight > 0.) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(l * vec3(1.12, .99, .80), c, 1. - uNight * .55 * (1. - smoothstep(.0, .16, l)) * smoothstep(-.1, .25, (c.r - c.b) / max(c.r + c.b, 1e-5))); }      // in the dark colours fade, reds and blues first: the plaza's red brick is brown by lamplight in all night photographs
     c = film(c);
     c += (hash12(gl_FragCoord.xy + mod(FRAME, 61.) * 7.) - .5) * uPost.w; o = vec4(sat3(c), 1.);
 }
