@@ -77,7 +77,7 @@ void build(World& w) {
     lionCourt(w);
     if (w.proto("great_pan") >= 0) w.put("great_pan", {-55.0f, -30.35f, w.groundZ(-55.0f, -30.35f)}, -PI / 2);      // Barnard's Great God Pan west of Low, looking towards Lewisohn: base 2.9 x 1.15 m and knee 1.95 m high in the 2017 lidar
     { const float g = w.groundZ(-58.6f, -30.3f); slab(w, {-58.65f, -32.9f, g - .1f}, {-58.3f, -27.7f, g + .03f}, M_SETT, {200, 190, 176}); }      // rim of cobbles along the gravel
-    if (w.proto("marteleur") >= 0) w.put("marteleur", {45.21f, 152.99f, 46.68f}, -PI / 2);      // Meunier's hammerman on the lawn before the computer science floor
+    if (w.proto("marteleur") >= 0) w.put("marteleur", {45.21f, 152.99f, 46.68f});      // Meunier's hammerman on the lawn before the computer science floor
 }
 }  // namespace
 void almaPedestal(World& w) { int k = w.proto("alma_mater"); if (k >= 0) pedestal(w.protos[size_t(k)]); }
