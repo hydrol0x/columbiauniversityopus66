@@ -120,40 +120,39 @@ def lion_head(G):
     def t(P, r, k=.02, cut=False, flat=None, sp=3): G.tube([T(*p) for p in P], r, k, cut, None if flat is None else (R @ V(*flat[0]), flat[1]), sp)
     def bx(p, h, rad, k=.02, cut=False, rx=0.): G.box(T(*p), h, rad, k, R @ rot((1, 0, 0), rx), cut)
     S2 = (-1, 1); X = lambda s, P: [(s * x, y, z) for x, y, z in P]
-    e((0, .11, -.01), (.195, .17, .150), .05); e((0, .045, .035), (.170, .105, .088), .05); t([(0, .03, .050), (0, -.045, .014), (0, -.115, -.030), (0, -.172, -.068)], [.066, .062, .058, .050], .030, flat=((1, 0, 0), 1.50))          # skull, forehead, bridge
+    e((0, .11, -.01), (.195, .17, .150), .05); e((0, .045, .035), (.170, .105, .088), .05); t([(0, .03, .050), (0, -.045, .014), (0, -.115, -.030), (0, -.172, -.068)], [.066, .058, .052, .046], .030, flat=((1, 0, 0), 1.50)); bx((0, -.106, -.066), (.072, .088, .040), .016, .018, rx=33)          # skull, forehead, bridge
     bx((0, -.108, -.136), (.080, .082, .044), .036, .040, rx=28)
     for s in S2:
-        t(X(s, [(.044, -.050, .034), (.092, -.060, .050), (.142, -.034, .040), (.182, .020, .008)]), [.013, .019, .018, .012], .030)                     # brow
+        t(X(s, [(.044, -.052, .032), (.092, -.066, .044), (.142, -.042, .036), (.184, .016, .004)]), [.014, .022, .022, .013], .024)                     # brow
         e((s * .128, .012, -.090), (.074, .085, .110), .06); e((s * .100, -.045, -.140), (.052, .070, .056), .05); e((s * .132, .050, -.200), (.062, .085, .105), .05)          # cheek running into the muzzle, jaw
         e((s * .050, -.142, -.160), (.056, .050, .046), .022); e((s * .082, -.090, -.168), (.030, .066, .044), .030)                                       # whisker pads, flat
         t(X(s, [(.020, -.180, -.196), (.060, -.166, -.208), (.098, -.106, -.214), (.118, -.034, -.232), (.124, .018, -.268)]), [.006, .010, .012, .012, .009], .020)       # rim of the upper lip, falling over the corner of the mouth
         pass
-    bx((0, -.186, -.108), (.074, .024, .030), .018, .012, rx=-24); t([(-.086, -.164, -.096), (-.062, -.188, -.080), (0, -.203, -.074), (.062, -.188, -.080), (.086, -.164, -.096)], [.009, .010, .010, .010, .009], .016); t([(0, -.206, -.120), (0, -.200, -.150)], [.020, .013], .014)     # nose leather: a wide wedge looking forward and down
+    bx((0, -.184, -.106), (.078, .022, .031), .010, .006, rx=-22); t([(-.086, -.164, -.096), (-.062, -.188, -.080), (0, -.203, -.074), (.062, -.188, -.080), (.086, -.164, -.096)], [.007, .008, .008, .008, .007], .006); t([(0, -.206, -.120), (0, -.200, -.150)], [.017, .010], .010)     # nose leather: a wide wedge looking forward and down
     for s in S2:
-        t(X(s, [(.022, -.214, -.122), (.044, -.208, -.114), (.066, -.192, -.112), (.084, -.166, -.122)]), [.0110, .0170, .0150, .0060], .005, True); t(X(s, [(.030, -.206, -.142), (.060, -.190, -.140), (.080, -.166, -.140)]), [.006, .009, .006], .008); t(X(s, [(.008, -.208, -.160), (.034, -.202, -.180), (.066, -.172, -.192)]), [.002, .003, .002], .008, True)          # nostrils, rim under them, slit of the lip
+        t(X(s, [(.026, -.216, -.124), (.050, -.210, -.114), (.074, -.190, -.112), (.090, -.162, -.120)]), [.0120, .0205, .0190, .0070], .004, True); t(X(s, [(.030, -.206, -.146), (.060, -.190, -.146), (.084, -.164, -.142)]), [.006, .008, .005], .006); t(X(s, [(.008, -.208, -.160), (.034, -.202, -.180), (.066, -.172, -.192)]), [.002, .003, .002], .008, True)          # nostrils, rim under them, slit of the lip
     for i in range(4): t([(-.050 + .006 * i, -.046 + .024 * i, .046 + .016 * i), (-.012, -.052 + .022 * i, .046 + .018 * i), (0, -.050 + .022 * i, .040 + .018 * i), (.012, -.052 + .022 * i, .046 + .018 * i), (.050 - .006 * i, -.046 + .024 * i, .046 + .016 * i)], [.001, .0035, .0045, .0035, .001], .012, True)          # frown over the bridge
-    t([(-.086, .02, -.325), (-.078, -.066, -.335), (0, -.112, -.342), (.078, -.066, -.335), (.086, .02, -.325)], [.032, .034, .037, .034, .032], .03); e((0, -.076, -.390), (.074, .060, .044), .025); e((0, .02, -.38), (.09, .10, .055), .05)      # lower jaw, ball of the chin
+    t([(-.086, .02, -.325), (-.078, -.066, -.335), (0, -.112, -.342), (.078, -.066, -.335), (.086, .02, -.325)], [.032, .034, .037, .034, .032], .03); e((0, -.084, -.380), (.084, .064, .046), .020); e((0, .02, -.38), (.09, .10, .055), .05)      # lower jaw, ball of the chin
     e((0, -.055, -.262), (.100, .130, .042), .010, True, rx=5); e((0, -.15, -.250), (.084, .09, .032), .012, True); e((0, .04, -.258), (.108, .08, .030), .012, True)        # the open mouth
     t([(-.108, .015, -.268), (-.094, -.058, -.298), (-.052, -.112, -.300), (0, -.128, -.292), (.052, -.112, -.300), (.094, -.058, -.298), (.108, .015, -.268)], [.011, .014, .015, .016, .015, .014, .011], .008)                 # lower lip, a rolled rim
     t([(-.080, -.076, -.330), (-.040, -.124, -.334), (0, -.138, -.332), (.040, -.124, -.334), (.080, -.076, -.330)], [.003, .005, .006, .005, .003], .012, True); e((0, -.050, -.300), (.050, .085, .020), .01, rx=8)
     for s in S2:
         t([(s * .054, -.156, -.204), (s * .056, -.162, -.230), (s * .053, -.154, -.256)], [.014, .010, .003], .005, sp=0); t([(s * .056, -.112, -.300), (s * .058, -.120, -.280), (s * .056, -.112, -.260)], [.013, .009, .003], .005, sp=0)      # canines
-        e((s * .127, -.060, -.004), (.042, .034, .029), .008, True, ry=s * 10, rz=-s * 26); e((s * .126, -.032, -.003), (.0300, .0300, .0285), .002)                     # eyes: a full ball in a shallow socket
-        t(X(s, [(.086, -.062, -.010), (.106, -.071, .018), (.136, -.061, .024), (.166, -.024, .000)]), [.005, .0085, .0085, .005], .004); t(X(s, [(.086, -.062, -.013), (.108, -.064, -.031), (.138, -.050, -.031), (.166, -.024, -.008)]), [.004, .0065, .0065, .004], .004); t(X(s, [(.090, -.064, -.046), (.120, -.056, -.056), (.158, -.016, -.044)]), [.002, .004, .002], .014, True)
+        e((s * .127, -.060, -.004), (.040, .028, .019), .007, True, ry=s * 14, rz=-s * 26); e((s * .126, -.030, -.005), (.0265, .0265, .0255), .002)                     # eyes: a full ball in a shallow socket
+        t(X(s, [(.084, -.064, -.014), (.106, -.072, .010), (.136, -.062, .017), (.168, -.024, .002)]), [.007, .0125, .0130, .007], .006); t(X(s, [(.086, -.062, -.013), (.108, -.064, -.027), (.138, -.050, -.026), (.166, -.024, -.006)]), [.004, .0075, .0075, .004], .004); t(X(s, [(.090, -.064, -.046), (.120, -.056, -.056), (.158, -.016, -.044)]), [.002, .004, .002], .014, True)
     for i in range(6): x = .0125 * (i - 2.5); t([(x, -.184, -.206), (x * 1.1, -.180, -.224)], [.0060, .0048], .003, sp=0)                             # incisors
 def muzzle(x, y, z):
     """the drawing of lion_head() fitted to the film: muzzle a quarter longer, mouth 3 cm nearer to the nose"""
     return x, y if y > -.06 else -.06 + (y + .06) * 1.27, z + .034 * float(smooth(np.float64((-.13 - z) / .05)) * (1 - .75 * smooth(np.float64((-.235 - z) / .06))))
 def face_ring(P):
     """0 between the eyes, 1 where the bare face ends and the hair begins, seen from the front; and the same point in the frame of the head"""
-    q = (P - V(-.070, -1.19, 2.45 + DZ)) @ rot((0, 0, 1), HEADYAW); return np.hypot(q[:, 0] / np.interp(q[:, 2], (-.40, -.33, -.27, -.12, .05), (.120, .135, .172, .185, .205)), (q[:, 2] + .105) / np.where(q[:, 2] > -.105, .250, .335)) + 1.6 * np.maximum(q[:, 1] - .06, 0) / .2 + .34 * (vnoise(q, 13., 5) - .5), q
+    q = (P - V(-.070, -1.19, 2.45 + DZ)) @ rot((0, 0, 1), HEADYAW); return np.hypot(q[:, 0] / np.interp(q[:, 2], (-.38, -.33, -.27, -.12, .05), (.165, .160, .175, .185, .205)), (q[:, 2] + .105) / np.where(q[:, 2] > -.105, .250, .300)) + 1.6 * np.maximum(q[:, 1] - .06, 0) / .2 + .34 * (vnoise(q, 13., 5) - .5), q
 def lion_ears(G, B, rs):
     """crown of hair as a wide arch; ears as round cups in its side, a hand above the eyes, open to the front, hair in the shell"""
     G.ell((-.055, -.90, 2.62), (.300, .230, .185), .10); G.ell((-.060, -1.02, 2.56), (.255, .110, .130), .06); [G.ell((-.055 + s * .255, -.90, 2.50), (.120, .180, .170), .08) for s in (1, -1)]
     for s, c in ((1, (.282, -.950, 2.565)), (-1, (-.412, -.925, 2.565))):
         f = lambda a, d, u: V(c[0] + s * a, c[1] + d, c[2] + u); sp_ = lambda P, r, k, cut=False: G.tube([f(*p) for p in P], r, k, cut, sp=4)
-        sp_([(-.045, .03, -.02), (.0, .022, .004), (.036, .034, .016), (.060, .055, .012)], [.050, .058, .046, .018], .02); sp_([(-.012, -.040, -.004), (.018, -.028, .006), (.044, .004, .012), (.056, .032, .010)], [.034, .040, .026, .008], .008, True)
-        for j in range(4): sp_([(-.030, -.016 + .004 * j, -.028 + .016 * j), (.010, -.006, -.018 + .014 * j), (.040, .018, -.006 + .009 * j)], [.010, .008, .003], .003)
+        sp_([(-.045, .03, -.02), (.0, .022, .004), (.036, .034, .016), (.060, .055, .012)], [.044, .051, .040, .015], .02); sp_([(-.012, -.040, -.004), (.018, -.028, .006), (.044, .004, .012), (.056, .032, .010)], [.030, .035, .022, .006], .008, True)
 MANE = ([1.80, 1.90, 2.0, 2.15, 2.26, 2.30, 2.42, 2.52, 2.62, 2.75, 2.92], [-.84, -.77, -.73, -.69, -.61, -.50, -.43, -.33, -.33, -.44, -.62])      # hind edge of the mane: height, y (off the 4K film, second 446)
 LAT = A([(-.40, 2.10), (-.33, 2.14), (-.17, 2.225), (0, 2.265), (.14, 2.285), (.24, 2.355), (.34, 2.44)])                                          # lower edge of the plate of muscle that runs from the armpit to the hip
 def flank(P):
@@ -191,8 +190,8 @@ def lion_mane(G):
         fr, u = face_ring(p); w = np.hypot(u[:, 0], u[:, 2] + .105) + 1e-6; low = np.clip(-(u[:, 2] + .02) / .15, 0, 1); o = np.stack([u[:, 0] / w * (1 - .35 * low), .40 + .20 * (1 - low), (u[:, 2] + .105) / w * (1 - low * .3) - .80 * low], 1); bd = np.stack([np.sign(u[:, 0]) * .20, .25 + 0 * w, -1 + 0 * w], 1); k = smooth((-.33 - u[:, 2]) / .08) * (u[:, 1] < .22); o = mix(o, bd, k) @ Rh.T
         return mix(unit_(o), unit_(LIONFLOW(p, N)), smooth((fr - 1.35) / .6) * (1 - k))
     m = S0[(mane_mask(S0 + V(0, .04, 0)) > .3) & (B.normal(S0, .02)[:, 2] > -.95)]; fr, u = face_ring(m); near = lambda a: np.clip((np.interp(a[:, 2], *MANE) - a[:, 1] + .02) / .36, .45, 1) * np.clip(.50 + (face_ring(a)[0] - 1.) * np.where(a[:, 2] > 2.60, 2.2, 1.1), .5, 1.1); MANES.clear()
-    for c, l, w, up, sw, g in ((.066, .24, .072, .012, 0, fr > 1.0), (.092, .34, .110, .032, 0, fr > 1.10), (.150, .44, .092, .046, 2, fr > 1.20)):
-        a = seeds(m[g], c, c * .3); MANES.append(lion_hair.tufts(B, a, flow, vnoise, rs, l * near(a), w * np.clip(near(a) + .1, .55, 1), up * near(a), curl=1.0 + .2 * sw, swirl=sw)); print("INFO locks", len(a))
+    for c, l, w, up, sw, g in ((.066, .24, .078, .012, 0, fr > 1.0), (.088, .32, .112, .032, 0, fr > 1.08), (.140, .42, .100, .046, 2, fr > 1.20)):
+        a = seeds(m[g], c, c * .3); MANES.append(lion_hair.tufts(B, a, flow, vnoise, rs, l * near(a), w * np.clip(near(a) + .1, .55, 1), up * near(a), curl=1.2 + .2 * sw, swirl=sw)); print("INFO locks", len(a))
     def lift(P):
         ear = np.minimum(*[np.linalg.norm(P - V(*e), axis=1) for e in EARS]); return (lion_hair.relief(MANES, P)[0] - .012 + .030 * (streaks(P, unit_(flow(P, B.normal(P, .03))), 7.5, .09, 21) - .55)) * mane_mask(P) * smooth((ear - .070) / .035)
     press(G, lift, .050); G.f = redist(G.f, G.h)
@@ -242,7 +241,7 @@ def lion_volume(h=.0085, seed=4, lo=(-.68, -1.54, 1.19), hi=(.66, 1.50, 3.08)):
     G.world()
     def brush(P):
         """marks of the modelling tool, combed along the hair and down the limbs"""
-        N = B.normal(P, .03); d = np.where((man2(P) > .3)[:, None], LIONFLOW(P, N), np.where((P[:, 2] < 1.95)[:, None], V(0, .15, -1) + 0 * N, V(0, .8, -.55) + 0 * N)); hd = (P[:, 1] < -1.0) & (man2(P) < .3); d = np.where(hd[:, None], V(0, 1, .10) + 0 * N, d); d = d - N * (d * N).sum(1, keepdims=True); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6); return (streaks(P, d, 46., .045, 3) - .5) * np.where(man2(P) > .3, .0045, np.where(hd, .0035, .0060)) + (streaks(P, d, 24., .06, 7) - .5) * np.where(P[:, 2] < 2.0, .017, .008) * (man2(P) < .3) * ~hd
+        N = B.normal(P, .03); d = np.where((man2(P) > .3)[:, None], LIONFLOW(P, N), np.where((P[:, 2] < 1.95)[:, None], V(0, .15, -1) + 0 * N, V(0, .8, -.55) + 0 * N)); hd = (P[:, 1] < -1.0) & (man2(P) < .3); d = np.where(hd[:, None], V(0, 1, .10) + 0 * N, d); d = d - N * (d * N).sum(1, keepdims=True); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6); return (streaks(P, d, 46., .045, 3) - .5) * np.where(man2(P) > .3, .0045, np.where(hd, .0055, .0060)) + hd * ((fbm(P, 34, 2, 5) - .5) * .0050 + (np.abs(fbm(P, (11, 11, 34), 2, 6) - .5) - .12) * .010 * smooth((P[:, 2] - 2.42 - DZ) / .08)) + (streaks(P, d, 24., .06, 7) - .5) * np.where(P[:, 2] < 2.0, .017, .008) * (man2(P) < .3) * ~hd
     B = Grid(G.lo, G.lo + G.h * (G.n - 1) - 1e-6, G.h); B.f = gsmooth(np.clip(G.f, -.12, .12), .010 / G.h); press(G, brush, .02); G.f = redist(G.f, G.h); return G
 def on_mane(P): return np.clip((np.interp(P[:, 2], *MANE) + .05 - P[:, 1]) / .05, 0, 1) * np.where(P[:, 1] < -1.02, np.clip((np.hypot(P[:, 0] + .07, (P[:, 2] - 2.48) / 1.15) - .13) / .07, 0, 1), 1)
 def patina(P, N, A, dark=1., green=0.):
@@ -253,7 +252,7 @@ def lift_(c): return np.clip(c, 0, 1) ** .76 * np.array([.735, .745, .645])[None
 def lion_colour(P, N, A):
     c = patina(P, N, A); m = mane_mask(P); up = N[:, 2]; h1 = hollow(P, .012); h2 = hollow(P, .030); k = fbm(P, 9, 3, 3); g = m > 0; q = np.zeros((len(P), 3)); q[g] = under_jaw(GRIDS[0], P[g], lock_colour(P[g], N[g], A[g])); c = mix(c, q, m)
     w = fbm(P, (13, 13, 5), 3, 12); w2 = fbm(P, 4.5, 3, 14); st = (1 - np.abs(up)) * np.clip(1 - h1 * 1.2, 0, 1); c = mix(c, rgb(136, 132, 84), np.clip((w - .53) * 6, 0, .44) * st * (1 - m)); c = mix(c, rgb(84, 128, 116), np.clip((w2 - .52) * 6, 0, .38) * st * (1 - m))          # it is streaked with pale olive and green
-    z = P[:, 2] - DZ; fr, u = face_ring(P); f = np.clip((1.12 - fr) / .10, 0, 1) * (u[:, 1] < .16); x = np.abs(u[:, 0]); g = mix(rgb(98, 102, 80), rgb(124, 112, 80), (k - .40) * 2.6); g = mix(g, rgb(108, 124, 100), np.clip((w2 - .46) * 4, 0, .55)); g = mix(g, rgb(92, 76, 52), np.clip((fbm(P, 11, 3, 23) - .46) * 4, 0, .75) * np.clip((x - .06) / .05, 0, 1) * np.clip((u[:, 2] + .09) / .05, 0, 1)); g = mix(g, rgb(58, 58, 46), np.clip((fbm(P, 55, 2, 27) - .56) * 6, 0, .5)); g = mix(g, rgb(150, 156, 128), np.clip(up * .8 - .1, 0, .55) * np.clip((.13 - x) / .05, 0, 1))
+    z = P[:, 2] - DZ; fr, u = face_ring(P); f = np.clip((1.12 - fr) / .10, 0, 1) * (u[:, 1] < .16); x = np.abs(u[:, 0]); g = mix(rgb(104, 98, 72), rgb(136, 118, 80), (k - .40) * 2.6); g = mix(g, rgb(104, 118, 94), np.clip((w2 - .48) * 4, 0, .45)); g = mix(g, rgb(92, 76, 52), np.clip((fbm(P, 11, 3, 23) - .46) * 4, 0, .75) * np.clip((x - .06) / .05, 0, 1) * np.clip((u[:, 2] + .09) / .05, 0, 1)); g = mix(g, rgb(58, 58, 46), np.clip((fbm(P, 55, 2, 27) - .56) * 6, 0, .5)); g = mix(g, rgb(150, 156, 128), np.clip(up * .8 - .1, 0, .55) * np.clip((.13 - x) / .05, 0, 1))
     g = mix(g, rgb(30, 31, 28), np.clip(h1 * 1.6 + h2 * .8 - up * .30 * (up < 0), 0, .9)); g = mix(g, rgb(24, 25, 24), np.clip(1.02 - A * 1.35, 0, .85)); g = mix(g, rgb(62, 64, 54), (u[:, 2] < -.27) * .65); c = mix(c, g, f)
     nose = (u[:, 1] < -.215) & (u[:, 2] > -.150) & (u[:, 2] < -.080) & (x < .085); c = mix(c, rgb(66, 62, 50), nose * .70); mouth = (u[:, 1] < -.02) & (u[:, 2] < -.165) & (u[:, 2] > -.310) & (x < .105) & (A < .60); c = mix(c, rgb(16, 16, 16), mouth * .85)
     for s in (1, -1):                                                                                          # eyeballs: olive, a drilled ring and pupil looking ahead
@@ -278,7 +277,7 @@ def scholars_lion(shot=None):
     for x, y, r in ((.198, -.80, .15), (-.21, -.17, .15), (.212, .40, .15), (-.19, 1.02, .15)): F.ell((x, y, 1.300), (r * .9, r * 1.4, .022), .05)
     F.f = redist(F.f, F.h); GRIDS.append(F); a = mark("BRONZE", 1, painted(lion_colour)); p = mark("BRONZE", 2, painted(plinth_colour))
     fur = lambda P: np.minimum(-.50 - P[:, 1], P[:, 2] - 1.93); face = lambda P: np.minimum((1.10 - face_ring(P)[0]) * .18, -1.00 - P[:, 1])      # head and mane: many small folds, the face finer than the hair
-    M_ = G.coarse("mane", a, [.0088, .0165, .034], part=lambda P: np.minimum(fur(P) + .012, .012 - face(P))); H_ = G.coarse("face", a, [.0066, .013, .034], part=lambda P: face(P) + .006); L = G.mesh("lion", a, [17500, 6500, 1700], part=lambda P: .015 - fur(P)); Q = F.mesh("plinth", p, [4500, 1300, 300]); lods = []
+    M_ = G.coarse("mane", a, [.0094, .0168, .034], part=lambda P: np.minimum(fur(P) + .012, .012 - face(P))); H_ = G.coarse("face", a, [.0066, .013, .034], part=lambda P: face(P) + .006); L = G.mesh("lion", a, [17500, 6500, 1700], part=lambda P: .015 - fur(P)); Q = F.mesh("plinth", p, [4500, 1300, 300]); lods = []
     for i in range(3):
         g = Build(); g.mat(p).rect([(.012, 1.176), (.014, 1.200), (0, 1.206)], .42, 1.33, (0, .04, 0), top=False); lods.append([M_[i], H_[i], L[i], Q[i], g.obj("lip")] + pedestal(i))
     ship2("scholars_lion", lods, (16, 45, 160), collide=False, raw=whiskers(G), comb=lion_comb, soft=lambda P: (P[:, 2] < 1.31) * .75)
@@ -315,32 +314,34 @@ def reclining_figure(shot=None):
 
 # ---- Constantin Meunier, Le Marteleur (1886) ------------------------------------------------------------------------------------------------------
 def marteleur_colour(P, N, A):
-    c = patina(P, N, A, .8, .25); n = fbm(P, 7, 3, 4); c = mix(c, rgb(58, 62, 62), .30 + .35 * n); up = N[:, 2]; c = mix(c, rgb(92, 122, 110), np.clip(up * .9 - .35 + (n - .5), 0, .45)); return c * .46
+    """black-brown, with runs of light verdigris where the rain goes: cap, shoulders, front of shirt and apron"""
+    c = patina(P, N, A, .8, .25); n = fbm(P, 7, 3, 4); c = mix(c, rgb(58, 62, 62), .30 + .35 * n); up = N[:, 2]; c = mix(c, rgb(92, 122, 110), np.clip(up * .9 - .35 + (n - .5), 0, .45)) * .46
+    v = fbm(P, (13, 13, 3.2), 3, 9); return mix(c, rgb(78, 104, 94), np.clip((v - .53) * 5 + up * .5 - .1, 0, .42) * np.clip(A * 1.6 - .5, 0, 1))
+def marteleur_stone(P, N, A):
+    """golden sandstone, sawn smooth: brown-black growth in clots and along the bedding that rises to the right, clean and pale towards the foot"""
+    c = mix(rgb(196, 178, 134), rgb(166, 144, 94), (fbm(P, 5, 3, 1) - .34) * 3.); x, y, z = P.T; q = np.stack([(.8 * x + .35 * y + .5 * z) * 5, (.87 * z - .45 * x - .2 * y) * 30, y * 6], 1); vein = fbm(q, 1., 3, 8); clot = fbm(P, 38, 3, 6); big = fbm(P, 3.6, 3, 2)
+    m = clot + .55 * (vein - .5) + .65 * (big - .5) + .16 * smooth((P[:, 2] - .34) / .25) - .07 - .10 * np.clip(-N[:, 0], 0, 1); c = mix(c, rgb(104, 86, 50), np.clip((m - .44) * 3.2, 0, .72)); c = mix(c, rgb(62, 54, 40), np.clip((m - .62) * 3.5, 0, .60))
+    c = mix(c, rgb(100, 88, 76), np.clip((big + .5 * (clot - .5) - .47) * 6, 0, .75) * np.exp(-((P[:, 2] - .47) / .055) ** 2)); return mix(c, rgb(206, 188, 146), np.clip((.33 - P[:, 2]) * 6 - .6 * (clot - .3), 0, .75))
 MARTYAW = -19.                                    # he looks south, a little to the west; the block stands square to the houses
 def marteleur(shot=None):
-    """the hammerman at rest (gents.hammerman) on a rough tan stone block"""
+    """the hammerman at rest (gents.hammerman) on a tan sandstone block with a swept foot, LE MARTELEUR cut in its south side"""
     import gents, mathutils
     reset(); GRIDS.clear(); MARK.clear(); Z0 = 1.366; G = Vol((-.62, -.52, -.01), (.64, .46, 1.98), .0085); G.box((0, 0, 0), (.3, .3, .004)); gents.hammerman(G); G.f = redist(G.f, G.h); G.box((0, 0, -.30), (3, 3, .30), 0, .002, cut=True); G.rough(.0018, 26, 2); G.f = redist(G.f, G.h); R = rot((0, 0, 1), MARTYAW); GRIDS.append(G)
     a = mark("SASH", 1, lambda P, N, A: marteleur_colour((P - V(0, 0, Z0)) @ R, N, A)); L = G.mesh("man", a, [24000, 6000, 1500], weight=lambda p: .2 + .5 * (p[:, 2] > 1.5)); [m.data.transform(mathutils.Matrix.Translation((0, 0, Z0)) @ mathutils.Matrix.Rotation(math.radians(MARTYAW), 4, "Z")) for m in L]; lods = []
-    stone = mark("LIMESTONE", 2, lambda P, N, A: mix(mix(mix(rgb(186, 170, 130), rgb(118, 106, 78), (fbm(P, 4, 4, 1) - .36) * 3.2), rgb(84, 84, 58), np.clip((fbm(P, 9, 4, 6) - .52) * 5, 0, .7)), rgb(206, 192, 160), np.clip((.24 - P[:, 2]) * 9, 0, .9))); brz = mat("SASH", (46, 48, 46))
+    stone = mark("LIMESTONE", 2, marteleur_stone); let = mat("LIMESTONE", (226, 208, 164)); brz = mat("SASH", (46, 48, 46)); hx, hy = .445, .400; prof = A([(.0, 1.27), (.010, 1.0), (.021, .70), (.030, .48), (.040, .37), (.054, .29), (.066, .246)])[::-1]
     for i in range(3):
-        b = Build(); b.mat(stone); n = (14, 5, 1)[i]; b.rect([(.17, -.35), (.17, .085), (.155, .10), (.045, .185), (.04, .20)], .42, .42, top=False)
-        if n > 1:                                                                                          # quarry-faced block, tapering
-            u = np.linspace(-1, 1, n + 1); z = np.linspace(.20, 1.27, n + 3)
-            for f in range(4):
-                R = rot((0, 0, 1), 90 * f); g = np.zeros((n + 1, n + 3, 3))
-                for ii, a0 in enumerate(u):
-                    for j, zz in enumerate(z): h = lerp(.455, .405, (zz - .20) / 1.07); g[ii, j] = R @ V(a0 * h, -h, zz)
-                e = 1 - np.maximum(np.abs(u)[:, None], np.abs(np.linspace(-1, 1, n + 3))[None]) ** 8; q = g.reshape(-1, 3); g += (R @ V(0, -1, 0)) * ((fbm(q, 9, 3, 7).reshape(n + 1, n + 3) - .42) * .060 * e)[..., None]; b.grid(g)
-            b.ngon([(-.405, -.405, 1.27), (.405, -.405, 1.27), (.405, .405, 1.27), (-.405, .405, 1.27)])
-        else: b.rect([(.035, .20), (-.015, 1.27)], .42, .42)
-        b.mat(brz).rect([(0, 1.27), (0, 1.355), (-.012, 1.366)], .385, .365, (0, -.02, 0)); lods.append([L[i], b.obj("block", 50)])
+        b = Build(); b.mat(stone).rect([(.20, -.35), (.20, .070), (.188, .080), (.140, .110), (.110, .150), (.094, .190), (.088, .216), (.060, .220), (.060, .224), (.066, .226), (.066, .246)] if i < 2 else [(.20, -.35), (.20, .08), (.066, .246)], hx, hy, top=False); n, m = ((38, 42), (10, 12), (2, 3))[i]; zz = np.linspace(.246, 1.27, m + 1); o = np.interp(zz, prof[:, 1], prof[:, 0]) if i < 2 else np.interp(zz, (.246, .37, 1.27), (.066, .040, 0)); u = np.linspace(-1, 1, n + 1)
+        for c0, c1 in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            a_, e_ = [np.stack([c[0] * (hx + o), c[1] * (hy + o), zz], 1) for c in (c0, c1)]; b.grid(a_[None] + (e_ - a_)[None] * ((u + 1) / 2)[:, None, None])
+        b.ngon([(-hx, -hy, 1.27), (hx, -hy, 1.27), (hx, hy, 1.27), (-hx, hy, 1.27)])
+        if i < 2: b.mat(let); b.text("LE", .1, (-.01, -hy - .012, 1.055), .003, 1.1, (.108, .078), True, (3, 1)[i]); b.text("MARTELEUR", .1, (.0, -hy - .017, .905), .003, 1.1, (.545, .072), True, (3, 1)[i])
+        b.mat(brz); p = [(-.42, -.385), (.335, -.385), (.395, -.325), (.395, .385), (-.42, .385)]; b.grid(A([[(x, y, 1.268) for x, y in p], [(x, y, 1.355) for x, y in p], [(x * .975, y * .97, 1.366) for x, y in p]]).transpose(1, 0, 2), cu=True); b.ngon([(x * .975, y * .97, 1.366) for x, y in p]); lods.append([L[i], b.obj("block", 40)])
     ship2("marteleur", lods, (16, 45, 170), collide=True); return lods[0]
 # ---- Henry Moore, Three Way Piece: Points, Revson Plaza ----------------------------------------------------------------------------------------------
 # x runs to the right and y away from the walker at 1148 s; outline read off that frame and scaled by the camera's distance: 2.2 m across, 2.1 m high, drum 2.23 x .87 m
 def points_colour(P, N, A):
     """bright verdigris on everything the rain reaches, nearly black bronze under the overhangs"""
-    up = N[:, 2]; n = fbm(P, 2.2, 4); v = fbm(P, (16, 16, 1.6), 2, 3); t = np.clip((up + .5 * (n - .5) - .02) / .40, 0, 1); g = mix(rgb(66, 116, 108), rgb(94, 146, 134), (n - .3) * 2.2); d = mix(rgb(40, 38, 40), rgb(62, 54, 51), (n - .3) * 2.); d = mix(d, rgb(66, 100, 98), np.clip((v - .56) * 5, 0, .45) * np.clip(up + .8, 0, 1)); e = np.clip((P[:, 0] + .1) / .7, 0, 1); d = mix(d, mix(rgb(62, 82, 82), rgb(84, 104, 102), (n - .3) * 2.), e * .75); c = mix(d, g, t); return mix(c, rgb(22, 21, 22), np.clip((1.05 - A * 1.5) + np.clip(-up - .15, 0, 1) * .55, 0, .85) * (1 - .35 * e))          # brown-black to the west, grey-green to the east (1138)
+    up = N[:, 2]; n = fbm(P, 2.2, 4); v = fbm(P, (16, 16, 1.6), 2, 3); t = np.clip((up + .5 * (n - .5) - .02) / .40, 0, 1); g = mix(rgb(66, 116, 108), rgb(94, 146, 134), (n - .3) * 2.2); d = mix(rgb(40, 38, 40), rgb(62, 54, 51), (n - .3) * 2.); d = mix(d, rgb(66, 100, 98), np.clip((v - .56) * 5, 0, .45) * np.clip(up + .8, 0, 1)); e = np.clip((P[:, 0] + .1) / .7, 0, 1); d = mix(d, mix(rgb(40, 56, 58), rgb(60, 80, 80), (n - .3) * 2.), e * .60); c = mix(d, g, t); return mix(c, rgb(22, 21, 22), np.clip((1.05 - A * 1.5) + np.clip(-up - .15, 0, 1) * .55, 0, .88) * (1 - .15 * e))          # brown-black to the west, grey-green to the east (1138)
 # outlines against the sky and the houses behind, read by eye from the 4K film: direction of view (degrees from east), distance, middle of the drum and pixels per metre (its diameter is 2.46 m), height of its top, points
 POINTS = [
     (-4.8, 32.5, 456, 188, 598, [(212, 385), (215, 360), (225, 338), (250, 326), (290, 322), (330, 300), (365, 262), (400, 235), (430, 226), (470, 217), (520, 211), (553, 222), (572, 250), (578, 285), (620, 290), (655, 320), (673, 365), (672, 395), (640, 410), (610, 440), (590, 500), (560, 560), (530, 595), (485, 595), (470, 578), (440, 562), (410, 580), (385, 596), (340, 594), (322, 560), (300, 495), (270, 450), (235, 425)]),
@@ -368,7 +369,7 @@ def points_volume(h=.0145):
     M.f = redist(M.f, h); G.f = redist(G.f, h); G.f = -smin(-G.f, -M.f, .05); G.f = redist(G.f, h); G.f = np.where(np.abs(G.f) < .08, gsmooth(np.clip(G.f, -.1, .1), .014 / h), G.f); return G
 def three_way(shot=None):
     reset(); GRIDS.clear(); MARK.clear(); G = points_volume(); GRIDS.append(G); L = G.mesh("pts", mark("VERDIGRIS", 1, points_colour), [12000, 2800, 700]); lods = []; st = mat("LIMESTONE", (206, 202, 192))
-    for i in range(3): b = Build(); b.mat(st).lathe([(1.225, -.12), (1.225, .885), (1.215, .895), (1.17, .897)], (64, 32, 16)[i]); b.mat(mat("VERDIGRIS", (150, 158, 150))).lathe([(1.175, .895), (1.175, Z0 - .012), (1.165, Z0 - .005), (0, Z0)], (64, 32, 16)[i]); lods.append([L[i], b.obj("drum", 40)])
+    for i in range(3): b = Build(); b.mat(st).lathe([(1.225, -.12), (1.225, .885), (1.215, .895), (1.17, .897)], (64, 32, 16)[i]); b.mat(mat("SASH", (58, 62, 62))).lathe([(1.175, .895), (1.175, Z0 - .012), (1.165, Z0 - .005), (0, Z0)], (64, 32, 16)[i]); lods.append([L[i], b.obj("drum", 40)])
     ship2("three_way_points", lods, (22, 70, 1e9), collide=True); return lods[0]
 
 # ---- Jacques Lipchitz, Bellerophon Taming Pegasus, over the door of the Law School ----------------------------------------------------------------------
