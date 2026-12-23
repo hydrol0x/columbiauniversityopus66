@@ -53,7 +53,7 @@ bool loadVolume(const std::string& stem, const std::string& light, Volume& v) {
 }
 // ---- setup -----------------------------------------------------------------------
 void markPanes(World& w);      // panes.cpp
-std::string Renderer::source(const std::string& f, int depth) { std::string s = readText(assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else o += l + "\n"; p = e + 1; } return o; }
+std::string Renderer::source(const std::string& f, int depth) { std::string s = readText(assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); if (f == "grime.glsl" && getenv("NOGRIME")) o = "#define NOGRIME\n"; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else o += l + "\n"; p = e + 1; } return o; }
 static const struct { const char* n; int m; } kIds[] = {          // material numbers the shaders ask for by name
 #define ID(name, mat) {#name, mat},
 #include "shader_ids.inc"

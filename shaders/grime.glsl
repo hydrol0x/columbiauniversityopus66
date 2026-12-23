@@ -22,6 +22,9 @@ float hands(vec2 p, float h, float seed, float px) {
 }
 // p: place on the pane from its lower left corner, S: its size (0: not known), rim: how much of its edge the frame covers, sill: height of its lower edge above the ground, old: 1 for a front that is seldom cleaned
 float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float px) {
+#ifdef NOGRIME
+    return 0.;
+#endif
     seed = fract(seed * .0173) * 61.; float h1 = hash11(seed + 2.3), k = mix(.45, 1.5, h1 * h1) * old, drop = S.y > 0. ? S.y - rim - p.y : 3. - fract(p.y / 2.72) * 2.72; bool low = sill < .95; px = max(px, 1e-4);
     float n = vnoise(p * 1.9 + seed), v = vnoise(vec2(p.x * 7. + seed + .5 * vnoise(p * 1.7), p.y * .75)) * .6 + vnoise(vec2(p.x * 31., p.y * .9 + seed)) * .4 * sat(1.5 - px * 30.) + .2 * (1. - sat(1.5 - px * 30.)); float c = .005 + .020 * n * n + .017 * smoothstep(.40, .95, v);      // the film, washed into streaks
     if (S.x > 0.) { vec2 e = vec2(min(p.x, S.x - p.x), p.y) - rim; e = max(e, vec2(0.)); float q = vnoise(p * 13. + seed), hd = max(drop, 0.); c += (.12 * exp(-e.y * 38.) + .06 * exp(-e.x * 55.) + .04 * exp(-hd * 50.)) * (.35 + 1.1 * q) + .024 * exp(-e.y * 6.) * (.5 + n) + .08 * exp(-(e.x + e.y) * 16.) * (.4 + q); c += .016 * smoothstep(.0, .05, .11 + .10 * q - hd); }      // where cloth and rain do not reach
@@ -29,6 +32,10 @@ float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float 
     if (px < .006) c += k * .085 * (spots(p, seed, .013, px) + spots(p + .4, seed + 7., .031, px));
     if (low && px < .02) { vec2 w = p - vec2(S.x * (h1 * 1.6 - .3), -.2 - 1.3 * fract(h1 * 7.)); float r = length(w) + .03 * vnoise(p * 2.3), th = atan(w.x, w.y), arc = .6 * vnoise(vec2(r * 17., th * 1.1 + seed)) + .4 * vnoise(vec2(r * 74., th * 2. + seed)); c += .020 * smoothstep(.40, .85, arc) * smoothstep(.45, .8, vnoise(p * 1.7 + 40. + seed)) + .085 * hands(p, sill + p.y, seed, px); }
     return min(c, .6);
+}
+// Plastic and glass in railings: fine scratches in all directions, some deep, a milky rim along the frame (tour 954)
+float scratches(vec2 p, float seed, float px) {
+    if (px > .004) return .02; float o = .03 * vnoise(vec2(p.x * 90. + p.y * 40., p.y * 9. - p.x * 14.) + seed); for (int l = 0; l < 3; l++) { float G = l == 0 ? .11 : l == 1 ? .19 : .43; vec2 c = p / G + float(l) * 3.7, i = floor(c), r = hash22(i + seed), f = (c - i - .5) * G; float a = r.x * 6.283 + (vnoise(p * 6.) - .5) * .8, u = f.x * cos(a) + f.y * sin(a), v = f.y * cos(a) - f.x * sin(a) + (r.y - .5) * G * .3; o += lineAt(abs(v), .0004 + .0005 * r.y, px) * smoothstep(G * .48, G * .2, abs(u)) * step(.35, r.y) * .34; } return min(o, .5);
 }
 // How far old drawn glass is from flat: slopes along its two sides. It was pulled up out of the melt, so its waves are long one way and short the other; float glass hardly has any.
 vec2 waves(vec2 p, float seed, float old, float px) { vec2 q = fract(seed * 7.31) > .5 ? p : p.yx; q += seed; float a = (vnoise(vec2(q.x * 9., q.y * 1.3)) - .5) * .0085 * sat(1.5 - px * 18.) + (vnoise(vec2(q.x * 27., q.y * 3.1)) - .5) * .0032 * sat(1.5 - px * 54.), b = (vnoise(vec2(q.x * 3., q.y * 2.2) + 9.) - .5) * .0040; vec2 s = vec2(a, b) * old; return fract(seed * 7.31) > .5 ? s : s.yx; }
