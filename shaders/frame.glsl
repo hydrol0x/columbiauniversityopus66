@@ -24,10 +24,7 @@ float hash11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return
 float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 hash22(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
-float vnoise(vec2 p) {      // between hash12() of the four corners, taken all at once: neighbours share half of the work
-    vec2 i = floor(p), f = p - i; vec4 q = fract(vec4(i, i + 1.) * .1031), r = q + 33.33, x = q.xzxz, d = vec4(dot(q.xyx, r.yxx), dot(q.zyz, r.yzz), dot(q.xwx, r.wxx), dot(q.zwz, r.wzz)), u = x + d, h = fract((u + (q.yyww + d)) * u);
-    f = f * f * (3. - 2. * f); vec2 g = mix(h.xz, h.yw, f.x); return mix(g.x, g.y, f.y);
-}
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
 vec2 octEnc(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 e = n.z >= 0. ? n.xy : (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return e * .5 + .5; }
 vec3 octDec(vec2 e) { e = e * 2. - 1.; vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.); n.xy += vec2(n.x >= 0. ? -t : t, n.y >= 0. ? -t : t); return normalize(n); }
 vec3 worldPos(vec2 uv, float d) { vec4 p = uInvVP * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }

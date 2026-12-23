@@ -178,6 +178,7 @@ int main(int argc, char** argv) {
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }
     if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);
+    glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0);      // the window only receives the finished picture
     glfwWindowHint(GLFW_VISIBLE, shotList.empty()); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside   (speed test: start it with --bench)", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1);
