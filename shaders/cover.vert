@@ -9,6 +9,7 @@ layout(location = 5) in vec4 iZ;      // height of the ground at its four corner
 layout(location = 6) in vec4 iD;      // metres to the edge of the bed at the corners, -.5 to 2, negative outside
 layout(location = 7) in vec4 iT;      // a random number of the patch, how much yellower than usual it is, how many fallen leaves lie in it
 uniform vec4 uCov;                    // factor on distances, height of the plant, plant, level of detail
+#include "litter.glsl"
 out vec3 vN; out vec3 vW; out vec2 vL; out vec4 vM; flat out vec4 vR; flat out int vK;
 float bil(vec4 v, vec2 q) { return mix(mix(v.x, v.y, q.x), mix(v.z, v.w, q.x), q.y); }
 void main() {
@@ -23,7 +24,7 @@ void main() {
     vec4 r = fract(vec4(aR.w, aR.w * 7.31, aR.w * 23.7, aR.w * 61.3) + iT.x * vec4(7.13, 11.7, 5.3, 3.9)); float f = min(1.3, 1.3 * pow(max(de, 11.) / 11., -1.30)), grow = clamp((f - aR.z) / .3, 0., 1.);
     float bare = smoothstep(.36, .62, vnoise(root * 1.35 + 77.)) * (low ? .5 : 1.), gap = smoothstep(.72, .88, vnoise(root * 2.3 + 41.) * .7 + n2 * .3 + (low ? .10 : 0.)) * (low ? .9 : .75) + (1. - smoothstep(.10, .15 + .27 * bare, d)) * .95 * bare;      // thin places, more of them along the kerb
     if (aL.z > .5) {                    // fallen leaves: a few on top, more on the soil where the plants leave the kerb free
-        float down = 1. - aN.w, share = iT.z * mix(.30 * smoothstep(.45, .75, n1), .95 * smoothstep(.34, .08, d) + .5 * gap, down); if (r.y > share || d < .05) return; float an = 6.28318 * r.z, c = cos(an), s = sin(an); vec3 o = aO.xyz * .4; o.xy = vec2(o.x * c - o.y * s, o.x * s + o.y * c); o.z *= mix(tall / H, 1., down); vec3 n = vec3(aN.x * c - aN.y * s, aN.x * s + aN.y * c, aN.z), P = P0 + o; if (dot(n, V) < 0.) n = -n;
+        float down = 1. - aN.w, share = iT.z * mix(.30 * smoothstep(.45, .75, n1), .95 * smoothstep(.34, .08, d) + .5 * gap, down); if (uLitterR.w > 0.) share = max(share * .3, lying(root) * mix(.75, 1., down)); if (r.y > share || d < .05) return; float an = 6.28318 * r.z, c = cos(an), s = sin(an); vec3 o = aO.xyz * .4; o.xy = vec2(o.x * c - o.y * s, o.x * s + o.y * c); o.z *= mix(tall / H, 1., down); vec3 n = vec3(aN.x * c - aN.y * s, aN.x * s + aN.y * c, aN.z), P = P0 + o; if (dot(n, V) < 0.) n = -n;
         vN = n; vW = P; vL = vec2(aL.x * 2. - 1., aL.y); vM = vec4(mix(1., .7, down), mix(1., .6, down), tone, d); vR = vec4(fract(aO.w * 3.7 + r.x), aN.w, r.y, 1.); vK = 3; gl_Position = uVP * vec4(P, 1.); return;
     }
     if (d < .085 + .05 * r.w || r.y < gap || grow <= 0.) return;

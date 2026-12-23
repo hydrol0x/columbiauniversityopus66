@@ -15,7 +15,7 @@ const Bond BOND[] = {
     {-24.3f, 65, 3, 2.60f, 2.40f, 1.25f, .15f, .006f, .012f, .003f, .0025f, 5, 0},          // Uris
     {-47.5f, -122.6f, 4, 2.40f, 2.30f, 1.2f, .15f, .006f, .012f, .003f, .0025f, 4, 0}, {41.6f, -123.6f, 9, 2.70f, 2.70f, 1.35f, .10f, .006f, .012f, .003f, .0025f, 4, 0},
     {45.3f, -259.55f, 10, 1.75f, 1.55f, .85f, .24f, .016f, .012f, .008f, .0060f, 6, 0},      // up from John Jay's door: old brown blocks set in cement
-    {77.1f, -149.75f, 11, 2.60f, 2.30f, 1.2f, .15f, .006f, .012f, .004f, .0030f, 5, .62f}, {-4.4f, -201.95f, 12, 2.40f, 2.10f, 1.1f, .20f, .005f, .010f, .003f, .0025f, 5, 0},      // Hamilton, with a broad head slab; Butler
+    {77.95f, -149.75f, 11, 2.60f, 2.30f, 1.2f, .15f, .006f, .012f, .004f, .0030f, 5, .62f}, {-4.4f, -201.95f, 12, 2.40f, 2.10f, 1.1f, .20f, .005f, .010f, .003f, .0025f, 5, 0},      // Hamilton, with a broad head slab; Butler
     {53.95f, -228.1f, 13, 9.f, 9.f, 0, 0, .005f, .010f, .003f, .0025f, 6, 0, .122f},      // John Jay's forecourt: dark, a single stone to each step
     {-94.2f, -149.45f, 14, 2.30f, 2.00f, 1.1f, .20f, .006f, .012f, .004f, .0030f, 9, 0},      // Furnald: blue-grey and pinkish slabs, ochre along the joints
     {-51.1f, -73.7f, 15, 2.60f, 2.30f, 1.1f, .20f, .006f, .016f, .005f, .0035f, 5, 1.05f, .133f}, {41.0f, -73.8f, 15, 2.60f, 2.30f, 1.1f, .20f, .006f, .016f, .005f, .0035f, 5, 1.05f, .133f},      // from the plaza's lawns up to the terraces at Dodge and Kent: 22 risers

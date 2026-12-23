@@ -73,6 +73,8 @@ schapiro_street_stair 29.2 182 90 11 0
 mudd_terrace         35 178 90 13 0
 butler_side_ramp     -5.1 -193 270 9 0
 butler_brick_ramp    45 -206.3 180 14 0
+butler_door_ramp     45.2 -215.4 270 9.3 0      # up the steel ramp to the landing before the side door
+butler_side_walk     47.4 -232 90 24 0         # past that ramp and the garden gates
 avery_steps          44 40.3 0 14 0 11.2
 avery_ramp           51.97 33.6 90 8 0 8.0
 buell_ramp           57.9 -14 270 12 0 9.4
@@ -109,10 +111,21 @@ kent_balustrade      98.6 -65 90 6 0 3.1
 fairchild_front      50.6 128 90 16 0 28.8
 fairchild_passage    44.8 130 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
+noco_passage         -95.4 176 90 12 0
+noco_stair_down      -91.9 180 90 14 0
+noco_stair_foot      -96.7 203 270 12 0
+noco_stair_up        -94.1 189.0 90 10 0
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
 earl_well_blocked    -52.5 0.35 0 6 0 2.4
 west_seat_board      -41.5 13.2 0 6 0 2.4
+# Wien Hall: in by the gate on 116th Street and up the court; to the porch over the patio; door of the President's House; down beside the ramp rail of Faculty House
+wien_gate            214 -95 90 20 0
+wien_porch           219 -59.5 0 12 0
+wien_past_the_beds   212.5 -86 90 25 0
+presidents_door      288 -78.1 180 8 0
+faculty_house_steps  282.55 -47.5 90 8 0
+faculty_house_ramp   253 -27.6 0 20 0
 # the court between Avery and Fayerweather: up its east steps, over the raised middle beside Avery, onto the landing before a door
 court_east_steps     95.4 39.1 180 16 0 18.3
 court_west_steps     77.6 48.6 270 13 0 23.9
@@ -120,3 +133,17 @@ court_door_landing   74.6 50.0 270 9 0 6.6
 chapel_walk          41 -.3 0 14 0 17.5
 chapel_north_mouth   41.5 13.9 0 12 0 14
 chapel_south_mouth   41.5 -15.3 0 12 0 14
+# East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center
+ec_steps             228 -17.85 0 16 0 19.7
+ec_stair             228 -20.85 0 16 0 30.2
+ec_lane              222 -25.8 0 46 0 59.6
+ec_lookout           210.5 -25.0 -48 8 0 6.9
+ec_ramp              228 45.4 0 16 0 18.1
+ec_court             253 -12.5 90 38 0 48.4
+# South Lawn and the walks round it: through the gap in the middle hedge, against the hedge, over the kerb of John Jay's lawn, against the balustrade and the burlap by Hamilton Hall
+mall_hedge_gap       -7.5 -132.85 180 8 0
+mall_hedge           -7.5 -145 180 6 0
+jj_lawn_kerb         65 -227.6 90 9 0
+hamilton_balustrade  74.9 -141 270 6 0
+hamilton_burlap      51.5 -141 90 6 0
+butler_steel_ramp    44.8 -218.6 270 6 0 6.2

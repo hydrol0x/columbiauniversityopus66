@@ -2,6 +2,7 @@
 // iron gully grates and slot drains in the brick, pale service covers before Kent, and the winter shrubs of the beds by the great steps and the curved seats.
 // Plan and levels: 2017 lidar; what is there and how it looks: the walking tour (278, 286, 312, 346 to 350, 394 to 404, 1212 to 1230).
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const Tint CHEEK{206, 200, 188}, STEEL{62, 64, 66}, GAP{12, 12, 13}, PLATE{150, 164, 160};
 // block with softly worn upper edges, standing in the current frame; the top may slope from za to zb along x
@@ -108,9 +109,7 @@ void shrubs(World& w) {
     for (vec2 q : {vec2{46.6f, -42.0f}, vec2{47.9f, -39.8f}, vec2{49.6f, -41.4f}, vec2{50.2f, -37.4f}, vec2{52.0f, -35.0f}, vec2{50.6f, -32.6f}, vec2{53.0f, -31.6f}, vec2{51.6f, -28.8f}, vec2{53.4f, -36.6f}, vec2{48.6f, -35.4f}}) B.push_back({"shrub_twig", q.x, q.y, g.range(1.2f, 1.45f), {182, 126, 116}});
     // lawns of the two planes north of Low: a low loose row of yews along the whole edge towards the flags (390, 396, 420)
     for (int k = 0; k < 24; k++) for (int e = -1; e <= 1; e += 2) plant(w, "yew", -.3f + e * (27.75f + g.range(-.06f, .06f)), 44.25f + .66f * k + g.range(-.06f, .06f), g.range(.50f, .60f), g.range(.52f, .66f), {uint8_t(190 + g.i(20)), 208, 186});
-    // low hoops: along Curl's lawn behind its kerb (384, 392), along two sides of the lawns of the planes without one (418, 422, 424)
-    auto hoops = [&](vec2 a, vec2 e, float lift) { const vec2 d = normalize(e - a); const float L = length(e - a); const int n = std::max(1, int(L / .702f + .5f)); if (w.proto("fu_hoop") >= 0) for (int q = 0; q < n; q++) { const vec2 c = a + d * (L * (q + .5f) / n); w.put("fu_hoop", {c.x, c.y, w.groundZ(c.x, c.y) + lift}, std::atan2(d.y, d.x)); } };
-    hoops({-13.2f, 43.72f}, {13.1f, 43.72f}, 0); hoops({26.9f, 43.62f}, {37.9f, 43.62f}, 0); hoops({-38.4f, 43.36f}, {-26.9f, 43.36f}, 0); hoops({-38.4f, 60.55f}, {-26.7f, 60.55f}, 0);
+    rk::hoops(w, {{-38.4f, 60.55f}, {-26.7f, 60.55f}}, .48f, .235f, 0);      // low hoops along the north side of the western lawn of the planes, which has no kerb (418, 424); the southern ones: area_uppercampus.cpp
     // lawn before Philosophy: a dark red bush at its corner (drone2 316, 390)
     B.push_back({"shrub_dome", 88.1f, -47.2f, .95f, {200, 84, 88}});
     for (auto& b : B) { std::string n = b.n; if (n == "shrub_twig") n += g.f() < .5f ? "0" : "1"; if (w.proto(n) >= 0) w.put(n, {b.x, b.y, w.groundZ(b.x, b.y) - .02f}, g.f() * 6.283f, 0, 0, b.t, b.s * g.range(.92f, 1.08f), g.f()); }
