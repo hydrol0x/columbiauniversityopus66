@@ -2,6 +2,7 @@
 #include <malloc.h>
 #endif
 #include "render.h"
+#include "lists.h"
 #include "markings.h"
 #include "meter.h"
 #include "seasons.h"
@@ -219,7 +220,7 @@ void giveBack() {
 #endif
 }
 void Renderer::uploadWorld(World& w) {
-    std::vector<uint32_t> pi; pg.assign(w.protos.size(), {}); size_t ni = 0, npv = 0, npi = 0; std::vector<uint8_t> need(w.protos.size()); for (size_t k = 0; k < need.size(); k++) need[k] = !w.inst[k].empty() || !w.protos[k].name.compare(0, 11, "fall_leaves") /* placed anew with every day: seasons.cpp */; for (size_t k = 0; k < need.size(); k++) if (need[k]) for (int l = 0; l < w.protos[k].nlod; l++) npv += w.protos[k].lod[l].v.size(), npi += w.protos[k].lod[l].i.size();
+    std::vector<uint32_t> pi; pg.assign(w.protos.size(), {}); kindP.clear(); for (auto& P : w.protos) kindP.push_back(P.foliage ? 2 : P.tree ? 1 : P.vehicle ? 3 : 0); size_t ni = 0, npv = 0, npi = 0; std::vector<uint8_t> need(w.protos.size()); for (size_t k = 0; k < need.size(); k++) need[k] = !w.inst[k].empty() || !w.protos[k].name.compare(0, 11, "fall_leaves") /* placed anew with every day: seasons.cpp */; for (size_t k = 0; k < need.size(); k++) if (need[k]) for (int l = 0; l < w.protos[k].nlod; l++) npv += w.protos[k].lod[l].v.size(), npi += w.protos[k].lod[l].i.size();
     glGenVertexArrays(1, &vaoP); glBindVertexArray(vaoP); glGenBuffers(1, &vboP); glBindBuffer(GL_ARRAY_BUFFER, vboP); stillBuffer(GL_ARRAY_BUFFER, npv * 32, nullptr); npv = 0; pi.reserve(npi);      // the models go up one by one: a browser has no room for a second copy of them all
     for (size_t k = 0; k < w.protos.size(); k++) {
         auto& P = w.protos[k]; for (int l = 0; l < 3; l++) { const bool on = need[k] && l < P.nlod; pg[k].first[l] = uint32_t(pi.size()); pg[k].count[l] = on ? uint32_t(P.lod[l].i.size()) : 0; if (on) { uint32_t b = uint32_t(npv); if (!P.lod[l].v.empty()) stillPart(GL_ARRAY_BUFFER, npv * 32, P.lod[l].v.size() * 32, P.lod[l].v.data()); npv += P.lod[l].v.size(); for (uint32_t i : P.lod[l].i) pi.push_back(b + i); } }
@@ -259,66 +260,41 @@ void Renderer::resize(int w, int h, float sc) {
     int bw = rw, bh = rh; for (int k = 0; k < 6; k++) { bw = std::max(2, bw / 2); bh = std::max(2, bh / 2); bloom[k] = target(GL_R11F_G11F_B10F, bw, bh, GL_RGB, GL_FLOAT, true); fBloom[k] = fbo({bloom[k]}); } lumT = target(GL_RGBA16F, 64, 64, GL_RGBA, GL_HALF_FLOAT, true, true); fLum = fbo({lumT}); for (int k = 0; k < 2; k++) { eye[k] = target(GL_RG16F, 96, 54, GL_RG, GL_HALF_FLOAT, true); fEye[k] = fbo({eye[k]}); } haveLast = false;
 }
 // ---- per frame --------------------------------------------------------------------
-static void frustum(const mat4& m, vec4 p[6]) { for (int k = 0; k < 6; k++) { int r = k / 2; float s = k & 1 ? -1.f : 1.f; p[k] = {m.at(3, 0) + s * m.at(r, 0), m.at(3, 1) + s * m.at(r, 1), m.at(3, 2) + s * m.at(r, 2), m.at(3, 3) + s * m.at(r, 3)}; } }
-static bool seen(const vec4 p[6], vec3 lo, vec3 hi, int skip = -1) { for (int k = 0; k < 6; k++) { if (k == skip) continue; float d = p[k].x * (p[k].x > 0 ? hi.x : lo.x) + p[k].y * (p[k].y > 0 ? hi.y : lo.y) + p[k].z * (p[k].z > 0 ? hi.z : lo.z) + p[k].w; if (d < 0) return false; } return true; }
-static float boxDist(vec3 e, vec3 lo, vec3 hi) { vec3 d{std::max(0.f, std::max(lo.x - e.x, e.x - hi.x)), std::max(0.f, std::max(lo.y - e.y, e.y - hi.y)), std::max(0.f, std::max(lo.z - e.z, e.z - hi.z))}; return length(d); }
-void Renderer::drawRuns() {      // the pieces of static geometry collected with addRun
-    long n = 0; for (GLsizei c : runN) n += c / 3; gMeter.draws += long(runN.size()); gMeter.tris += n;
-#ifdef __EMSCRIPTEN__
-    for (size_t k = 0; k < runN.size(); k++) glDrawElements(GL_TRIANGLES, runN[k], GL_UNSIGNED_INT, runO[k]);
-#else
-    if (!runN.empty()) glMultiDrawElements(GL_TRIANGLES, runN.data(), GL_UNSIGNED_INT, runO.data(), GLsizei(runN.size()));
-#endif
-    runN.clear(); runO.clear();
-}
-void Renderer::select(const vec4 pl[6], vec3 eye, float bias, bool sh, float maxD) {
-    const double t0 = gMeter.on ? nowSeconds() : 0; stream.clear(); draws.clear(); static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
-    std::vector<const Range*> by[3]; for (size_t k = 0; k < pg.size(); k++) {
-        auto& G = pg[k]; auto& P = world->protos[k]; if ((sh && !P.shadow) || !live[k] || ((noTrees || !crowns) && (P.foliage || P.tree)) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon())) continue; if (boxDist(eye, G.lo, G.hi) * bias > std::min(maxD, P.dist[P.nlod - 1] * instRange) || !seen(pl, G.lo, G.hi, sh ? 4 : -1)) continue; for (auto& b : by) b.clear();
-        for (auto& r : G.r) { if (!r.on) continue; float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = sh ? P.shadowLod : 0; while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) continue; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; if (!seen(pl, r.lo, r.hi, sh ? 4 : -1) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue; by[l].push_back(&r); }
-        for (int l = 0; l < P.nlod; l++) if (!by[l].empty() && G.count[l]) { Draw d{int(k), l, uint32_t(stream.size()), 0}; for (auto* r : by[l]) stream.insert(stream.end(), world->inst[k].begin() + r->first, world->inst[k].begin() + r->first + r->on); d.count = uint32_t(stream.size()) - d.first; draws.push_back(d); }
-    }
-    if (gMeter.on) gMeter.cull += nowSeconds() - t0;
-}
-void Renderer::drawInst(Prog* kinds, const std::function<void(Prog&)>& ready) {      // kinds: a program for each kind of thing
-    auto kindOf = [&](const Draw& d) { auto& P = world->protos[d.proto]; return P.foliage ? 2 : P.tree ? 1 : P.vehicle ? 3 : 0; }; static const int order[4] = {0, 2, 3, 1}; std::stable_sort(draws.begin(), draws.end(), [&](const Draw& a, const Draw& b) { return order[kindOf(a)] < order[kindOf(b)]; }); int now = -1;
-    static bool dbg = getenv("DRAWSTATS"); static const bool all = dbg && !strcmp(getenv("DRAWSTATS"), "all"); if (dbg) { std::vector<std::pair<size_t, std::string>> q; for (auto& d : draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " lod " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); if (all) fprintf(stderr, "list: %s\n", kinds == pShI ? "shadow" : "view"); for (size_t k = 0; k < q.size() && (all || k < 14); k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); dbg = all; }      // DRAWSTATS=all: every list of every picture
-    if (draws.empty()) return; glBindVertexArray(vaoP); glBindBuffer(GL_ARRAY_BUFFER, dyn); glBufferData(GL_ARRAY_BUFFER, stream.size() * 40, stream.data(), GL_STREAM_DRAW); GLint uc = -1; int cull = 1; glEnable(GL_CULL_FACE);
-    for (auto& d : draws) { size_t o = size_t(d.first) * 40; auto& P = world->protos[d.proto]; const int kind = kindOf(d); if (kind != now) { now = kind; Prog& p = kinds[kind]; glUseProgram(p.id); ready(p); uc = kind == 3 ? p.u("uCar") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); } } if (uc >= 0) glUniform1i(uc, P.vehicle); int wc = P.tree; if (wc != cull) { wc ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cull = wc; } glVertexAttribPointer(5, 4, GL_FLOAT, 0, 40, (void*)o); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 40, (void*)(o + 16)); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 32)); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 36)); glDrawElementsInstanced(GL_TRIANGLES, int(pg[d.proto].count[d.lod]), GL_UNSIGNED_INT, (void*)(size_t(pg[d.proto].first[d.lod]) * 4), int(d.count)); stats[1]++; stats[2] += int(pg[d.proto].count[d.lod] / 3 * d.count); gMeter.draws++; gMeter.tris += long(pg[d.proto].count[d.lod] / 3) * d.count; }
-    if (!cull) glEnable(GL_CULL_FACE);
-}
-void Renderer::castStatic(const vec4 pl[6], float) {
-    glDisable(GL_CULL_FACE); glBindVertexArray(vaoS); for (auto& o : cells) if (seen(pl, o.lo, o.hi, 4)) for (int q = o.first; q < o.last; q++) if (seen(pl, chunks[q].lo, chunks[q].hi, 4)) addRun(chunks[q]); drawRuns();
-}
 // Four maps, each a square of whole texels round the part of the view it serves. The same point of the world always falls on the same texel, so while one walks about a map is kept: its texels stay where they are, only the
 // strips that come into the square are drawn, over those that left it on the other side (the map is a torus, light.frag wraps). A tile more is drawn anew every frame, so that leaves in the wind and changes in
 // what stands there reach every part of the maps within 4, 9 and 16 frames; the nearest map is drawn whole each time. Stills draw everything.
-void Renderer::shadows(const Camera& cam) {
+void Renderer::placeShadows(const Camera& cam) {      // where the maps lie in this frame and which parts of them are drawn
     static const int test = getenv("SHADOWKEEP") ? atoi(getenv("SHADOWKEEP")) : 0;      // to compare: 1 stills keep the maps too, 2 and without the tiles, 3 the window draws everything as stills do
     const bool keep = test ? test < 3 : accum < 0; const vec3 now = sunDirOf(look); const float key = float(preset * 2 + showDay()) * 1000 + dayShown; const int N = shadowSize; static const float ends[5] = {0, 13, 44, 150, 620}; static const int grid[4] = {1, 2, 3, 4};
     if (!keep || key != shKey || length(now - shL) > 3.5e-4f) { shKey = key; shL = now; for (auto& s : sm) s.ok = false; }      // the sun may run 1/50 of a degree ahead of the maps
-    const float range = 1500, asp = float(rw) / rh, tf = std::tan(cam.fov * PI / 360); F.misc2.z = range; const vec3 f = cam.dir(); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 2.f); auto down = [N](long a) { return a >= 0 ? a / N : -((N - 1 - a) / N); };
+    const float range = 1500, asp = float(rw) / rh, tf = std::tan(cam.fov * PI / 360); F.misc2.z = range; const vec3 f = cam.dir(); nCast = 0; auto down = [N](long a) { return a >= 0 ? a / N : -((N - 1 - a) / N); };
     for (int c = 0; c < 4; c++) {
         const float n = ends[c] * .85f, e = ends[c + 1], k2 = tf * tf * (1 + asp * asp), cz = std::min(e, (n + e) * .5f * (1 + k2)), r = std::ceil(std::max(length(vec2{e - cz, e * std::sqrt(k2)}), length(vec2{cz - n, n * std::sqrt(k2)}))), tx = 2 * r / N;
         const vec3 ct = cam.p + f * cz; const mat4 v = lookDir({0, 0, 0}, -(c ? shL : now), {0, 0, 1}); vec4 q = v * vec4{ct.x, ct.y, ct.z, 1}; const long ox = long(std::floor(q.x / tx)) - N / 2, oy = long(std::floor(q.y / tx)) - N / 2; q.x = std::floor(q.x / tx) * tx; q.y = std::floor(q.y / tx) * tx; if (keep) q.z = std::floor(q.z / 64) * 64;
-        F.shadow[c] = ortho(q.x - r, q.x + r, q.y - r, q.y + r, -q.z - range * .6f, -q.z + range * .4f) * v; (&F.cascade.x)[c] = tx; auto& s = sm[c]; glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[c]);
-        auto draw = [&](const mat4& part) { vec4 pl[6]; frustum(part, pl); glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, F.shadow[c].m); castStatic(pl, tx);
-            select(pl, cam.p, c == 0 ? 1.f : c == 1 ? 1.4f : 2.f, true, 400.f); drawInst(pShI, [&](Prog& p) { glUniformMatrix4fv(p.u("uLVP"), 1, 0, F.shadow[c].m); if (&p == &pShI[2]) bind(0, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); }); };
+        F.shadow[c] = ortho(q.x - r, q.x + r, q.y - r, q.y + r, -q.z - range * .6f, -q.z + range * .4f) * v; (&F.cascade.x)[c] = tx; auto& s = sm[c];
+        auto draw = [&](const mat4& part, int vx, int vy, int x, int y, int w, int h) { if (casts.size() == nCast) casts.emplace_back(); auto& k = casts[nCast++]; k.map = c; k.part = part; k.vx = vx; k.vy = vy; k.x = x; k.y = y; k.w = w; k.h = h; };
         const long X = std::max(ox, s.ox), Y = std::max(oy, s.oy), X1 = std::min(ox, s.ox) + N, Y1 = std::min(oy, s.oy) + N;      // what the old square and the new one share
-        if (!c || !s.ok || s.r != r || s.z != q.z || X1 - X < N / 2 || Y1 - Y < N / 2) { s = {true, ox, oy, ox, oy, r, q.z, 0}; glViewport(0, 0, N, N); glClear(GL_DEPTH_BUFFER_BIT); draw(F.shadow[c]); }
+        if (!c || !s.ok || s.r != r || s.z != q.z || X1 - X < N / 2 || Y1 - Y < N / 2) { s = {true, ox, oy, ox, oy, r, q.z, 0}; draw(F.shadow[c], 0, 0, 0, 0, N, N); }
         else {
             auto fill = [&](long x0, long x1, long y0, long y1) {      // from texel to texel of the world, in as many pieces as the edge of the map cuts it into
                 if (x0 < x1 && y0 < y1) for (long j = down(y0 - s.by); j <= down(y1 - 1 - s.by); j++) for (long i = down(x0 - s.bx); i <= down(x1 - 1 - s.bx); i++) {
-                    const long bx = s.bx + i * N, by = s.by + j * N, a0 = std::max(x0, bx), a1 = std::min(x1, bx + N), b0 = std::max(y0, by), b1 = std::min(y1, by + N); glViewport(int(ox - bx), int(oy - by), N, N); glScissor(int(a0 - bx), int(b0 - by), int(a1 - a0), int(b1 - b0)); glClear(GL_DEPTH_BUFFER_BIT);
-                    draw(ortho((a0 - 1) * tx, (a1 + 1) * tx, (b0 - 1) * tx, (b1 + 1) * tx, -q.z - range * .6f, -q.z + range * .4f) * v); } };
-            glEnable(GL_SCISSOR_TEST); fill(ox, X, oy, oy + N); fill(X1, ox + N, oy, oy + N); fill(X, X1, oy, Y); fill(X, X1, Y1, oy + N); s.ox = ox; s.oy = oy;
+                    const long bx = s.bx + i * N, by = s.by + j * N, a0 = std::max(x0, bx), a1 = std::min(x1, bx + N), b0 = std::max(y0, by), b1 = std::min(y1, by + N);
+                    draw(ortho((a0 - 1) * tx, (a1 + 1) * tx, (b0 - 1) * tx, (b1 + 1) * tx, -q.z - range * .6f, -q.z + range * .4f) * v, int(ox - bx), int(oy - by), int(a0 - bx), int(b0 - by), int(a1 - a0), int(b1 - b0)); } };
+            fill(ox, X, oy, oy + N); fill(X1, ox + N, oy, oy + N); fill(X, X1, oy, Y); fill(X, X1, Y1, oy + N); s.ox = ox; s.oy = oy;
             if (test != 2) { const int g = grid[c], t = s.tile++ % (g * g), tx0 = N * (t % g) / g, tx1 = N * (t % g + 1) / g, ty0 = N * (t / g) / g, ty1 = N * (t / g + 1) / g; const long i0 = down(ox - s.bx), j0 = down(oy - s.by);
                 for (long j = j0; j < j0 + 2; j++) for (long i = i0; i < i0 + 2; i++) fill(std::max(ox, s.bx + i * N + tx0), std::min(ox + N, s.bx + i * N + tx1), std::max(oy, s.by + j * N + ty0), std::min(oy + N, s.by + j * N + ty1)); }
-            glDisable(GL_SCISSOR_TEST);
         }
         F.wrap[c] = {float((s.ox - s.bx) - down(s.ox - s.bx) * N) / N, float((s.oy - s.by) - down(s.oy - s.by) * N) / N, 0, 0};
     }
-    glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);
+}
+void Renderer::shadows() {
+    if (!nCast) return; const int N = shadowSize; glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 2.f); glEnable(GL_SCISSOR_TEST);
+    for (size_t k = 0; k < nCast; k++) {
+        auto& t = casts[k]; const float* m = F.shadow[t.map].m; if (!k || casts[k - 1].map != t.map) glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[t.map]); glViewport(t.vx, t.vy, N, N); glScissor(t.x, t.y, t.w, t.h); glClear(GL_DEPTH_BUFFER_BIT);
+        if (!t.list.runs.n.empty()) { glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, m); glDisable(GL_CULL_FACE); glBindVertexArray(vaoS); drawRuns(t.list.runs); }
+        drawInst(t.list, pShI, [&](Prog& p) { glUniformMatrix4fv(p.u("uLVP"), 1, 0, m); if (&p == &pShI[2]) bind(0, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); });
+    }
+    glDisable(GL_SCISSOR_TEST); glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);
 }
 // PASSTIME=1: milliseconds spent per pass, printed every 8 frames (glFinish between passes, so only for profiling)
 static void tick(const char* nm) { if (gMeter.on) gMeter.mark(nm); static const bool on = getenv("PASSTIME") != nullptr; if (!on) return; static std::vector<std::pair<std::string, double>> T; static double last = nowSeconds(); static int n = 0; glFinish(); double t = nowSeconds(); if (nm) { size_t k = 0; while (k < T.size() && T[k].first != nm) k++; if (k == T.size()) T.push_back({nm, 0}); T[k].second += t - last; if (!strcmp(nm, "post") && ++n % 8 == 0) { for (auto& q : T) { printf("%s %.0f  ", q.first.c_str(), q.second / 8 * 1000); q.second = 0; } printf("ms\n"); } } last = t; }
@@ -346,16 +322,16 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     lodPx = std::max(1.f, 720.f / rh * std::tan(cam.fov * PI / 360) / .52f);          // a small picture needs no more detail than its pixels can show
     F.vp = pj * view; F.invVP = inverse(F.vp); F.curVP = cur; F.prevVP = haveLast ? lastVP : cur; F.view = view; F.proj = proj; F.cam = {cam.p.x, cam.p.y, cam.p.z, accum >= 0 ? 0.f : float(nowSeconds() - t0)}; F.res = {float(rw), float(rh), 1.f / rw, 1.f / rh}; vec3 sd = sunDirOf(P); F.sunDir = {sd.x, sd.y, sd.z, P.disc > 0 ? .0062f : 0}; F.sunCol = {P.sun.x, P.sun.y, P.sun.z, P.sun.x > 0 ? 1.f : 0.f}; const vec3 shd = day.on ? day.shade : vec3{1, 1, 1}, skl = sky.light * shd; for (int k = 0; k < 9; k++) F.sh[k] = {sky.sh[k].x * shd.x, sky.sh[k].y * shd.y, sky.sh[k].z * shd.z, k == 0 ? skl.x : k == 1 ? skl.y : k == 2 ? skl.z : k == 3 ? std::max(0.f, std::log2(sky.w / 2048.f)) : 0};
     F.year = yearAt(dayShown); F.moon = {0, 0, 1, 0}; F.disc = day.on ? vec4{day.disc.x, day.disc.y, day.disc.z, 1} : vec4{P.sun.x * 900 * P.disc, P.sun.y * 900 * P.disc, P.sun.z * 900 * P.disc, 0}; F.bounce = day.on ? vec4{day.bounce.x * shd.x, day.bounce.y * shd.y, day.bounce.z * shd.z, 0} : vec4{1, 1, 1, 0}; F.hour = {day.on ? P.lamps > 0 ? 1.f : 0.f : P.lamps, day.on ? day.rooms : 1 + P.lamps * 1100, 0, day.on ? 1.f : 0.f}; F.v0a = {volOrg[0].x, volOrg[0].y, volOrg[0].z, volOn[0] ? 1.f : 0.f}; F.v0b = {volInv[0].x, volInv[0].y, volInv[0].z, 0}; F.v1a = {volOrg[1].x, volOrg[1].y, volOrg[1].z, volOn[1] ? 1.f : 0.f}; F.v1b = {volInv[1].x, volInv[1].y, volInv[1].z, 0}; F.fog = {P.fog, .008f, 20.f, P.disc}; vec3 vertE = sky.sh[0] + P.sun * (.25f / PI); F.fogCol = {vertE.x, vertE.y, vertE.z, 0}; F.misc = {float(frameNo % 4096), P.wet, P.lamps, P.lit}; F.misc2.x = (day.on ? P.lit > .37f : P.lamps > .0135f) ? 1.f : 0.f; /* evening: which cars are about (gbuffer.vert) */ F.misc2.y = overcast() ? 1.f : 0.f; F.misc2.w = dot(vertE, vec3{.3f, .55f, .15f}) * P.interior; F.jit = {j.x, j.y, 0, 0};
-    glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (skip & SKIP_SHADOWS) F.misc2.z = 1500; else if (accum <= 0) { shadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
-    pictures();
+    glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); nCast = 0; if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (skip & SKIP_SHADOWS) F.misc2.z = 1500; else if (accum <= 0) { placeShadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
+    vec4 pl[6]; frustum(cur, pl); makeLists(cam, pl); shadows(); pictures();
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
     tick("shadows");
     // geometry
-    glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); vec4 pl[6]; frustum(cur, pl);
+    glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one);
     const double tc = gMeter.on ? nowSeconds() : 0; std::vector<std::pair<float, int>> vis; if (occOn) occ.look(cam.p); for (size_t q = 0; q < cells.size(); q++) { auto& c = cells[q]; if (seen(pl, c.lo, c.hi) && !(occOn && occ.hidden(c.lo, c.hi))) vis.push_back({boxDist(cam.p, c.lo, c.hi), int(q)}); } std::sort(vis.begin(), vis.end());      // the horizon is asked for whole cells: a small piece can lie behind a building and still be seen through its panes
     if (gMeter.on) gMeter.cull += nowSeconds() - tc; glEnable(GL_CULL_FACE);
     if (!(skip & SKIP_GRASS)) { drawGrass(pl, cam); drawCover(pl, cam); } tick("grass"); glEnable(GL_CULL_FACE);
-    { glDisable(GL_CULL_FACE); /* a wall or parapet of one skin is seen from behind too */ glBindVertexArray(vaoS); int now = -1; if (!(skip & SKIP_STATIC)) for (auto& v : vis) for (int q = cells[v.second].first; q < cells[v.second].last; q++) { auto& c = chunks[q]; if (!seen(pl, c.lo, c.hi)) continue; const float d = boxDist(cam.p, c.lo, c.hi); const int k = d < 45 ? 0 : d < 90 ? 1 : 2; if (k != now) { drawRuns(); now = k; Prog& p = pStat[idPass][k]; glUseProgram(p.id); surface(p, cam); } addRun(c); stats[0] += int(c.count / 3); } drawRuns(); tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { select(pl, cam.p, cam.fov / 62.f, false, 1e9f); drawInst(pInst[idPass], [&](Prog& p) { surface(p, cam); }); } }
+    { glDisable(GL_CULL_FACE); /* a wall or parapet of one skin is seen from behind too */ glBindVertexArray(vaoS); int now = -1; if (!(skip & SKIP_STATIC)) for (auto& v : vis) for (int q = cells[v.second].first; q < cells[v.second].last; q++) { auto& c = chunks[q]; if (!seen(pl, c.lo, c.hi)) continue; const float d = boxDist(cam.p, c.lo, c.hi); const int k = d < 45 ? 0 : d < 90 ? 1 : 2; if (k != now) { drawRuns(runs); now = k; Prog& p = pStat[idPass][k]; glUseProgram(p.id); surface(p, cam); } runs.add(c); stats[0] += int(c.count / 3); } drawRuns(runs); tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); } }
     static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
         Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glBindFramebuffer(GL_FRAMEBUFFER, fStain); glViewport(0, 0, rw, rh); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -2); glEnable(GL_CULL_FACE);
         glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
