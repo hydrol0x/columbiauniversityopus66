@@ -238,7 +238,7 @@ struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f,
 static Lens lensOf(const Preset& P, int preset, float dusk, float phone) {
     Lens L; L.wb = P.grade; if (P.base) L.wb = mix(kPresets[0].grade, P.grade, std::min(1.f, dusk / .35f)); (void)preset;
     if (P.sun.x > 0 || !strcmp(P.id, "free")) { L.shoulder = 5e-5f; L.sat = 1; L.vignette = .28f; L.fade = .15f; }      // sunshine: the film has none; a longer shoulder holds blue sky and sunlit stone together
-    if (phone > 0) { auto to = [&](float& a, float b) { a = mixf(a, b, phone); }; to(L.slope, 1.17f); to(L.half, 1.82f); to(L.shoulder, 0); to(L.sat, 1.235f); to(L.vignette, .15f); to(L.fade, 0); to(L.evenHi, .70f); to(L.evenLo, .615f); }      // any hour but under a closed deck: fitted to 16 dated photographs of the campus, all with one set of numbers and one rule for the exposure (README "The camera")
+    if (phone > 0) { auto to = [&](float& a, float b) { a = mixf(a, b, phone); }; to(L.slope, 1.23f); to(L.half, 1.89f); to(L.shoulder, 0); to(L.sat, 1.10f); to(L.vignette, .15f); to(L.fade, 0); to(L.evenHi, .70f); to(L.evenLo, .56f); }      // any hour but under a closed deck: fitted to 16 dated photographs of the campus, all with one set of numbers and one rule for the exposure (README "The camera")
     if (const char* e = getenv("LENS")) sscanf(e, "%f,%f,%f,%f,%f,%f,%f", &L.slope, &L.half, &L.shoulder, &L.sat, &L.vignette, &L.sharp, &L.fade); return L;
 }
 // Glare of the lens, as a share of the light at six widths: a tight halo and a faint wide one. The widths are parts of the picture's height, whatever its size in pixels.
