@@ -713,6 +713,10 @@ def edges():
         if not soft.contains(Point(m)): c = c[::-1]
         w, h = next(((w, h) for (x0, y0, x1, y1), w, h in KERBS if x0 < l.centroid.x < x1 and y0 < l.centroid.y < y1), (.16, .11)); kerb_(c, w, h, .36 if w < .2 else .05, closed); done.append(l)
 edges()
+# the lawn north of Earl Hall meets its hedge and the brick path along the low rail without a stone between them (April 2026)
+EDGING = [e for e in EDGING if not (e["k"] == "kerb" and (min(q[0] for q in e["p"]) > -84.1 and max(q[0] for q in e["p"]) < -57.5 and all(12.4 < q[1] < 14.5 for q in e["p"])))]
+for e in EDGING:
+    if e["k"] == "kerb" and tuple(e["p"][0]) == (-63.0, 14.462): e["p"] = [q for q in e["p"] if q[1] > 39.1 or q[0] > -62.9]; e["closed"] = False
 strip(43.4, 2.83, 56.95, 2.83, .16); strip(43.4, -3.53, 56.95, -3.53, .16); strip(56.87, 2.91, 56.87, 7.0, .16); strip(56.87, -3.61, 56.87, -8.2, .16); strip(56.95, 7.03, 58.5, 7.48, .16); strip(56.95, -8.28, 58.1, -8.68, .16); kerb_([(43.4, -13.75), (43.95, -14.25), (45.1, -14.5), (59.0, -14.5), (59.0, -10.7), (58.7, -10.2), (58.1, -9.8)], .16, .10)      # 310, 322
 def broad_kerbs():
     for q in [w for w in WALLS if w["t"] < .2 and w["h"] < .125 and len(w["p"]) > 2]:      # the ones of KERBS that the plan already gives as low walls
