@@ -402,7 +402,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = 0; k < 2; k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);
     }
     tick("glass");
-    if (!(skip & SKIP_TAA)) { Prog& p = up ? pTAAU : pTAA; glUseProgram(p.id); if (up) { glUniform4f(p.u("uOut"), float(hw), float(hh), 1.f / hw, 1.f / hh); glUniform2f(p.u("uWide"), tune[0], tune[7]); glUniform4f(p.u("uKeep"), tune[1], tune[2], tune[3], tune[4]); } bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], hw, hh, true); if (accum >= 0) accum++; }
+    if (!(skip & SKIP_TAA)) { Prog& p = up ? pTAAU : pTAA; glUseProgram(p.id); if (up) { glUniform4f(p.u("uOut"), float(hw), float(hh), 1.f / hw, 1.f / hh); glUniform2f(p.u("uWide"), tune[0], tune[7]); glUniform4f(p.u("uKeep"), tune[1], tune[2], tune[3], tune[4]); } bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(3, GL_TEXTURE_2D, g2.id, p, "uG2"); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], hw, hh, true); if (accum >= 0) accum++; }
     tick("taa");
     // bloom, exposure
     if (!(skip & SKIP_POST)) {
