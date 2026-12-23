@@ -7,4 +7,5 @@ int shrubKind(const char* name);                             // the row by its o
 Foliage foliageOn(int kind, float day, float seed);          // seed 0..1: every tree has its own calendar, a few days early or late
 const std::vector<vec4>& leafTable();                        // the colours, five to a row, for uLeafT
 constexpr float kWinterDay = 361, kSummerDay = 172;          // the days of the old lights: 27 December and 21 June
+struct World; void putLeaves(World& w, const std::string& n, vec3 p, float yaw, Tint t, float k, float sd, int kind);      // the crown of a tree, near and far model (trees.cpp)
 bool lightsUp(float day), wireUp(float day);                 // the strings of lights in the trees of College Walk: lit in the evening; hanging there by day
