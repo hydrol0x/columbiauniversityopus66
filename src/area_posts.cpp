@@ -30,7 +30,7 @@ void build(World& w) {
     phone(w, 43.2f, -234.5f, 105, &GREY);                                                        // 1608: behind the hedge at the library's side
     phone(w, 91.7f, -67.25f, 180, &BLACK);                                                        // 1216: at the end of Kent's area rail
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
-    put(w, "camera_tree", -53.9f, 98.9f, 40); put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
+    if (has(w, "camera_tree")) { w.put("camera_tree", {-54.46f, 99.97f, 46.2f}, 40 * PI / 180); MeshBuilder& b = w.st; b.tint = {52, 54, 58}; b.cyl({-54.46f, 99.97f, 43.9f}, {-54.46f, 99.97f, 46.25f}, .055f, .055f, 12, M_IRON); b.tint = {}; } put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
     // bicycle bollards
     for (float x : {-23.4f, -22.3f, -21.2f, -20.2f, -19.1f, -18.0f}) put(w, "bike_post", x, -205.0f, 90);      // 1740 and 1800: along the library's terrace wall
     for (float x : {65.1f, 70.25f}) put(w, "bike_post", x, -137.56f, 90);                                      // 1360: on Hamilton's south pads
