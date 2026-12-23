@@ -43,7 +43,8 @@ void edgeWear(int mat, vec3 P, float px, float hgt, bool ground, Rim r, Foot f, 
     const vec3 DIRT = vec3(.050, .042, .032), GRIT = vec3(.190, .170, .138), MOSS = vec3(.052, .066, .021); vec2 p = P.xy; int kind = creep(mat);
     if (!ground) {                                                                  // the foot of a face: splashed earth, green film, the last two centimetres black
         if (f.d > .045 || f.h > .4) return; float u = dot(p, normalize(vec2(-N.y, N.x) + 1e-5)), n1 = vnoise(vec2(u * 2.3, 3.)), n2 = vnoise(vec2(u * 11., f.h * 9.)), n3 = vnoise(vec2(u * 43., f.h * 37.)); float g = smoothstep(.50, .78, vnoise(p * .23 + 41.) * .6 + n1 * .4), w = .03 + .13 * n1 * n1 + .05 * (n2 - .5);
-        float band = smoothstep(w, w * .15, f.h) * (.55 + .45 * n3), line = smoothstep(.009, .001, f.h + .008 * (n2 - .5)); alb *= mix(vec3(1), mix(vec3(.66, .59, .47), vec3(.62, .68, .40), g), band * (mat == KERB ? .4 : .75)); alb = mix(alb, DIRT * .8, line * .60); rough = mix(rough, .92, .6 * band); ao *= 1. - .25 * line; return;
+        bool wx = weathered(mat) && mat != STEPM && mat != STEPPINK;      // those get their green foot in weather.glsl
+        float band = wx ? 0. : smoothstep(w, w * .15, f.h) * (.55 + .45 * n3), line = smoothstep(.009, .001, f.h + .008 * (n2 - .5)); alb *= mix(vec3(1), mix(vec3(.66, .59, .47), vec3(.62, .68, .40), g), band * (mat == KERB ? .4 : .75)); alb = mix(alb, DIRT * .8, line * .60); rough = mix(rough, .92, .6 * band); ao *= 1. - .25 * line; return;
     }
     float n1 = vnoise(p * 2.1 + 7.), n2 = vnoise(p * 9.3 + 3.), n3 = vnoise(p * 37.), n0 = vnoise(p * .47 + 13.), low = 1. - smoothstep(.15, .7, hgt); vec3 soil = mix(DIRT, vec3(.092, .070, .048), n2);
     if (kind == 0) {

@@ -1,0 +1,56 @@
+// What gathers on open paving: silt and sand in the joints and in hollows, earth from the beds, the walked middle, gum and drips where people stand, moss in the damp, winter salt. The map (src/silt.cpp, half a
+// metre a square) says where: r fine stuff left behind, g earth, b feet (above .72: round bins, tables, benches), a damp. Seen in the 4K films:
+//   brick        joints full of pale sand over areas of 2 to 6 m, next to dark ones (tour 190, 328, 384); near beds brown, then green (oct23 2438)
+//   granite      rust-brown clouds of 30 to 90 cm in the middle of slabs, where water stands (tour 216, 236; oct23 1736)
+//   concrete     an ochre band of 20 to 40 cm along walls, broad pale clouds, dark specks (tour 484, 574, kid 848)
+//   winter       white salt in joints at stairs and ramps, dots of it on the slabs (tour 574, 1252)
+// Everything swings about the mean of the surface, so that paving far away keeps its colour.
+#ifndef INST
+uniform sampler2D uSilt; uniform vec4 uSiltR;
+// slow noise for one fetch (drift.glsl), 0 to 1, repeats after 32 cells: only for what is broader than a hand, the finest two are worked out
+float sn(vec2 p) { return clamp(.5 + .19 * drift1(p), 0., 1.); }
+// rain stands where the ground is hollow; the map knows where, the noise given only frays the edge
+float puddle(vec2 p, float n) { vec2 u = (p - uSiltR.xy) * uSiltR.zw; if (uSiltR.z <= 0. || any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return n; float r = textureLod(uSilt, u, 0.).r; return smoothstep(.34, .52, r * .8 + .22 * sn(p * .8) + .10 * sn(p * 3.7)); }
+void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, inout vec3 alb, inout float rough, inout vec3 N, inout float ao) {
+    vec2 u = (p - uSiltR.xy) * uSiltR.zw; if (uSiltR.z <= 0. || px > .30 || any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return; vec4 s = textureLod(uSilt, u, 0.); if (dot(s, vec4(1.)) < .01) return;
+    bool stone = mat == GRANITEM || mat == PINKGRAN || mat == E_JURA || mat == STEPM || mat == STEPPINK || mat == PALEGR || mat == BLUEST || mat == AGGR, pour = mat == SLABM || mat == WALKM, road = mat == ASPH; if (!(laid || stone || pour || road)) return;      // ledges and copings belong to the weathering of walls
+    float far = 1. - smoothstep(.10, .30, px), mid = 1. - smoothstep(.03, .09, px), fine = 1. - smoothstep(.003, .010, px), feet = min(s.b / .7, 1.), stand = smoothstep(.71, .95, s.b);
+    float a = sn(p * .43 + 19.), b = sn(p * 1.9 + 47.), c = sn(p * 6.7 + 5.), d = mid > 0. ? vnoise(p * 23. + 13.) : .5, g = fine > 0. ? vnoise(p * 131.) : .5; float L = dot(alb, vec3(.30, .58, .12));
+    // tone: broad clouds where silt lies; the general drift of tone and hue is that of drift.glsl
+    float cloud = a * .50 + b * .32 + c * .18 - .5; alb *= 1. + far * cloud * (pour ? .22 : stone ? .20 : road ? .12 : .16) * (.15 + 1.1 * s.r); if (mid > 0.) alb *= 1. + mid * (d - .5) * (pour ? .07 : .05);
+    // poured concrete: clouds of a hand to half a metre and a dark spot every other square metre (tour 484, 574, 676, kid 890); what is broader, and the hue, comes from drift.glsl
+    if (pour) { alb *= 1. + far * ((sn(p * 3.3 + 27.) - .5) * .26 + (c - .5) * .13); if (px < .03) alb *= 1. - .45 * spots(p + 2.3, 1.05, .006, .015, .55, px); }
+    // a veil of dried silt, with the tide line where a puddle dried up
+    float lie = s.r * .95 + (a - .5) * .55 + (b - .5) * .42 + (c - .5) * .16, veil = smoothstep(.34, .72, lie) * (1. - .5 * feet) * (.72 + .56 * d), rim = exp(-abs(lie - .37) * 42.) * smoothstep(.06, .16, s.r) * mid; vec3 dust = mix(vec3(1.12, 1.01, .88), vec3(1.05, 1.01, .95), smoothstep(.35, .65, b));
+    vec3 silt = dust * mix(L, .165, .30) * (L > .20 ? .90 : 1.); alb = mix(alb, silt, far * veil * (road ? .28 : laid ? .20 : .26)); alb *= 1. - .10 * rim * (road ? .4 : 1.); rough = mix(rough, .92, far * veil * .35);
+    // stone: rust-brown clouds where water stands
+    if (stone || pour) { float r = smoothstep(.56, .84, b * .50 + sn(p * 1.1 + 71.) * .36 + c * .22 + .16 * (s.r - .3)) * (stone ? 1. : .6); alb *= mix(vec3(1.), stone ? vec3(.66, .61, .52) : vec3(.86, .75, .63), .75 * r * far * (.8 + .4 * d)); alb *= 1. + .03 * far; }      // measured: stain / clean stone beside it = .76 .76 .68 (tour 236), .56 .54 .49 (oct23 1736); concrete .94 .83 .71 to .73 .64 .62 (tour 574)
+    // joints: swept full of the dust of the paving itself they all but close, over patches of 1 to 5 m (tour 328, 384, 392, 416); some are pale with sand, brown by the beds, green where it never dries
+    if (jt > .0 && mid > 0.) {
+        float lie2 = s.r * .55 + a * .52 + b * .34 + c * .14, full = smoothstep(.50, .74, lie2 - .06 * feet), pale = smoothstep(.60, .70, sn(p * .83 + 90.) * .62 + b * .20 + c * .18) * full, wet = smoothstep(.62, .90, s.a * .95 + (b - .5) * .7 + (c - .5) * .35 - .12 * feet), dirt = smoothstep(.40, .85, s.g + (c - .5) * .6);
+        vec3 sand = mix(vec3(.225, .190, .148), vec3(.300, .265, .215), g) * (.72 + .56 * d), soil = vec3(.072, .055, .040) * (.6 + .8 * g), moss = mix(vec3(.040, .054, .018), vec3(.078, .096, .034), g) * (.6 + .8 * d);
+        if (mat == HEXP || mat == HEXPL) pale = 0.;      // the joints of the hexagons stay thin and dark (tour 52, 58)
+        else if (f.h > .04) pale = max(pale, .8 * smoothstep(.40, .22, f.d + .25 * (b - .5)));      // the border courses along a kerb are the ones filled with pale sand
+        pale *= 1. - .8 * WET; float k = jt * mid, m = k * full * (.62 + .30 * d); alb = mix(alb, face * (.84 + .22 * d), m); ao = mix(ao, vE.z, m); N = normalize(mix(N, vec3(0., 0., 1.), m * .8)); alb = mix(alb, sand, k * pale * .55); alb = mix(alb, soil, k * dirt * full * .60); alb = mix(alb, moss, k * wet * .60); rough = mix(rough, .95, k * max(full, wet));
+    }
+    // scored joints of the walks: soot and soil, and in autumn the crumbs of leaves (oct23 656); the same squares as in wear()
+    if (pour && mid > 0. && (mat == WALKM || p.y < 116.)) {
+        vec2 q = fract(p / 1.524 + (mat == SLABM ? vec2(.31, .47) : vec2(0.))); q = min(q, 1. - q) * 1.524; float w = min(q.x, q.y), on = smoothstep(.35, .65, b * .6 + s.r * .5 + a * .2), day = uYear.x * 365., fall = smoothstep(278., 300., day) * (1. - .7 * smoothstep(340., 362., day));
+        alb = mix(alb, vec3(.105, .086, .066) * (.6 + .8 * d), .55 * mid * on * (1. - smoothstep(.008, .018 + px, w))); if (fine > 0. && w < .05) alb = mix(alb, mix(vec3(.16, .085, .035), vec3(.36, .24, .06), g), .85 * fine * crumbs(p + 1.9, .5 * fall * on * smoothstep(.05, .01, w), px));
+    }
+    // along walls, kerbs and steps the rain leaves a tan band a foot wide on concrete and stone (tour 574)
+    if ((pour || stone) && f.d < .40 && f.h > .03) { float w = smoothstep(.34, .04, f.d + (b - .5) * .30 + (c - .5) * .12) * (.45 + .55 * a) * min(1., f.h * 6.); alb *= mix(vec3(1.), vec3(.80, .70, .58), w * (.75 + .5 * (d - .5)) * (stone ? .7 : 1.)); }
+    // earth and chips thrown out of the beds, sand grains where silt lies, gum and drips where people stand
+    if (fine > 0.) {
+        float e = s.g * s.g * (1. - .4 * feet); alb = mix(alb, mix(vec3(.060, .045, .033), vec3(.150, .112, .075), c) * (.6 + .8 * g), .8 * fine * crumbs(p + 5.3, .10 * e + .025 * s.r, px));
+        float gr = smoothstep(.70, .86, g) * veil * fine; alb = mix(alb, silt * 1.5, .35 * gr);
+    }
+    if (px < .03 && stand > 0.) { float w = spots(p + 1.7, .31, .009, .021, .55 * stand, px) * .34 + spots(p + 9.4, .57, .03, .10, .45 * stand, px) * .16; alb *= 1. - w; rough *= 1. - .3 * w; }
+    // moss skin on ground that never dries
+    if (laid) { float skin = smoothstep(.72, 1.05, s.a + (sn(p * 1.3 + 33.) - .5) * .6 + (c - .5) * .3) * (1. - feet * .8); alb = mix(alb, alb * vec3(.82, .90, .66), .5 * skin * far); }
+    // salt after frost: in joints near stairs and ramps, and in dots
+    float frost = smoothstep(338., 350., uYear.x * 365.) + 1. - smoothstep(68., 84., uYear.x * 365.); frost *= 1. - WET;
+    if (frost > 0. && mid > 0.) { float at = smoothstep(.40, .0, f.d) * step(.03, f.h) + smoothstep(.55, .95, s.r) * .5, z = smoothstep(.60, .78, a * .5 + b * .3 + c * .2) * at; float seam = (pour || stone) && f.h > .03 ? exp(-max(f.d - .006, 0.) * 70.) * smoothstep(.40, .62, sn(p * 1.1 + 5.) * .7 + c * .3) : 0.; vec3 SALT = vec3(.52, .52, .50); alb = mix(alb, SALT, .55 * frost * mid * seam); alb = mix(alb, SALT, frost * mid * z * (.30 * jt + .10 * smoothstep(.45, .8, d) + .35 * spots(p + 3.9, .060, .0010, .0035, .5, px))); }
+    ao = min(ao, 1.);
+}
+#endif

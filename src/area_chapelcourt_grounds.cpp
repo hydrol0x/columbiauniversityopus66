@@ -5,7 +5,7 @@
 #include "railkit.h"
 #include "masonry.h"
 namespace {
-const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{188, 150, 150}, CLAY{250, 250, 250};
+const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{170, 129, 135}, CLAY{222, 224, 232};
 const vec3 WARM{1.f, .72f, .42f};
 void tubSlat(World& w);
 const float ZL = 46.1f, ZC = 46.85f, ZW = 47.30f, ZB = 46.55f, YC = 40.3f;      // walk, raised court, tops of the planters and of the low beds, axis of symmetry
@@ -28,7 +28,7 @@ void planter(World& w, const std::vector<vec2>& p, float zt, float zb) {
     std::vector<vec3> s; for (auto& c : q) s.push_back({c.x, c.y, zt - .09f}); m.tint = {150, 130, 112}; m.poly(s, M_LITTER); m.tint = {};
 }
 void stepLight(World& w, vec2 p, float z, float yaw) {      // a cast frame of pale metal with four slats, 34 by 14 cm (806, 826, 870)
-    MeshBuilder& m = w.st; m.frame({p.x, p.y, z}, yaw); m.tint = {232, 231, 224}; m.box({-.17f, -.035f, .035f}, {.17f, .01f, .07f}, M_PAINT, 8); m.box({-.17f, -.030f, -.07f}, {.17f, .01f, -.055f}, M_PAINT, 8); for (float x : {-.1625f, .1625f}) m.box({x - .0075f, -.03f, -.055f}, {x + .0075f, .01f, .035f}, M_PAINT, 8); for (int k = 0; k < 4; k++) { const float q = -.047f + .021f * k; m.quad({-.155f, -.024f, q}, {.155f, -.024f, q}, {.155f, -.008f, q + .014f}, {-.155f, -.008f, q + .014f}, M_PAINT); } m.tint = {120, 118, 112}; m.quad({-.155f, -.004f, -.055f}, {.155f, -.004f, -.055f}, {.155f, -.004f, .035f}, {-.155f, -.004f, .035f}, M_PAINT); m.frame({0, 0, 0}); m.tint = {}; }
+    MeshBuilder& m = w.st; m.frame({p.x, p.y, z}, yaw); m.tint = {208, 208, 205}; m.box({-.17f, -.035f, .035f}, {.17f, .01f, .07f}, M_PAINT, 8); m.box({-.17f, -.030f, -.07f}, {.17f, .01f, -.055f}, M_PAINT, 8); for (float x : {-.1625f, .1625f}) m.box({x - .0075f, -.03f, -.055f}, {x + .0075f, .01f, .035f}, M_PAINT, 8); for (int k = 0; k < 4; k++) { const float q = -.047f + .021f * k; m.quad({-.155f, -.024f, q}, {.155f, -.024f, q}, {.155f, -.008f, q + .014f}, {-.155f, -.008f, q + .014f}, M_PAINT); } m.tint = {74, 73, 72}; m.quad({-.155f, -.004f, -.055f}, {.155f, -.004f, -.055f}, {.155f, -.004f, .035f}, {-.155f, -.004f, .035f}, M_PAINT); m.frame({0, 0, 0}); m.tint = {}; }
 void rail(World& w, const std::vector<vec3>& p, float r = .022f) { MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = BLACK; const size_t v0 = m.v.size(); m.tint = {34, 35, 38}; rk::sweep(m, rk::fillet(p, .075f, 6), rk::tube(r, 12), M_SASH); rk::foot(m, p[0], .04f, M_SASH, 1); rk::foot(m, p.back(), .04f, M_SASH, 1); rk::quiet(m, v0); m.tint = {}; }
 void stairRail(World& w, vec3 top, vec3 foot) { vec3 u{0, 0, .92f}; vec3 d = top - foot; d.z = 0; d = normalize(d); rail(w, {foot, foot + u, top + u, top + u + d * .30f, top + d * .30f}); rk::strip(w, {foot, top}, .9f); }
 void chain(World& w, vec3 a, vec3 b, float sag) { vec3 d = b - a; d.z = 0; d = normalize(d) * .043f; rk::chain(w, a + d, b - d, sag); }
@@ -67,8 +67,8 @@ void court(World& w) {
         // tables in the bays
         /* tables: area_tables.cpp */ /* tables: area_tables.cpp */ lamp(w, 96.5f, Y(48.1f)); lamp(w, 96.5f, Y(52.6f));
         // brick faces of the broad steps, of the landings before Avery's doors and of the raised court beside them
-        MeshBuilder& m = w.st; m.tint = {150, 118, 118}; const float zs[6] = {46.05f, 46.21f, 46.37f, 46.53f, 46.69f, 46.85f}; for (int k = 0; k < 5; k++) { const float h = k < 2 ? 5.1f : 3.2f, y = Y(57.2f - 1.1f * k); m.frame({86.3f + s * h, y + s * .012f, 0}, s > 0 ? PI : 0); m.quad({0, 0, zs[k] - .03f}, {2 * h, 0, zs[k] - .03f}, {2 * h, 0, zs[k + 1] - .002f}, {0, 0, zs[k + 1] - .002f}, M_BRICK_HALL); } m.frame({0, 0, 0});
-        const float ya = std::min(Y(43.0f), Y(44.55f)), yb = std::max(Y(43.0f), Y(44.55f)), yc = std::min(Y(43.0f), Y(46.98f)), yd = std::max(Y(43.0f), Y(46.98f)); m.tint = {150, 118, 118}; m.box({76.08f, yc, 46.0f}, {76.12f, yd, 46.496f}, M_BRICK_HALL, 16); m.tint = CLAY; m.box({76.1f, ya, 46.0f}, {76.4f, yb, 46.87f}, M_STACKBRICK, 16); m.box({72.6f, Y(43.0f) - .015f, 46.4f}, {76.4f, Y(43.0f) + .015f, 46.87f}, M_STACKBRICK, 16); m.tint = {};
+        MeshBuilder& m = w.st; m.tint = {135, 101, 106}; const float zs[6] = {46.05f, 46.21f, 46.37f, 46.53f, 46.69f, 46.85f}; for (int k = 0; k < 5; k++) { const float h = k < 2 ? 5.1f : 3.2f, y = Y(57.2f - 1.1f * k); m.frame({86.3f + s * h, y + s * .012f, 0}, s > 0 ? PI : 0); m.quad({0, 0, zs[k] - .03f}, {2 * h, 0, zs[k] - .03f}, {2 * h, 0, zs[k + 1] - .002f}, {0, 0, zs[k + 1] - .002f}, M_BRICK_HALL); } m.frame({0, 0, 0});
+        const float ya = std::min(Y(43.0f), Y(44.55f)), yb = std::max(Y(43.0f), Y(44.55f)), yc = std::min(Y(43.0f), Y(46.98f)), yd = std::max(Y(43.0f), Y(46.98f)); m.tint = {135, 101, 106}; m.box({76.08f, yc, 46.0f}, {76.12f, yd, 46.496f}, M_BRICK_HALL, 16); m.tint = CLAY; m.box({76.1f, ya, 46.0f}, {76.4f, yb, 46.87f}, M_STACKBRICK, 16); m.box({72.6f, Y(43.0f) - .015f, 46.4f}, {76.4f, Y(43.0f) + .015f, 46.87f}, M_STACKBRICK, 16); m.tint = {};
         for (float x : {73.3f, 75.95f}) stairRail(w, {x, Y(46.2f), 46.5f}, {x, Y(47.1f), ZL + .05f}); }      // rails on the two steps up to the doors (800, 870)
     w.put("cart_bin", {77.35f, 39.6f, ZC}, PI / 2, 0, 0, {12, 40, 24}); w.put("cart_bin", {77.35f, 40.35f, ZC}, PI / 2, 0, 0, {46, 50, 58}); w.put("cart_bin", {77.35f, 41.1f, ZC}, PI / 2, 0, 0, {12, 32, 90}); w.put("trash_campus", {77.0f, 43.2f, ZC}, 0); w.put("cart_bin", {89.0f, 45.8f, ZC}, 0, 0, 0, {24, 104, 56}, .95f);
     for (float y : {38.35f, 40.3f, 42.25f}) stairRail(w, {91.75f, y, ZC}, {93.6f, y, w.groundZ(93.6f, y)});
@@ -116,6 +116,7 @@ void averyAreaway(World& w) {
     // a gutter of odd slabs at the foot of the stoop, broken and patched with mortar (880)
     for (float x = 57.36f; x < 72.55f;) { const float e = std::min(72.6f, x + g.range(.28f, .95f)), z = w.groundZ((x + e) / 2, 14.6f) + g.range(.006f, .014f), dz = w.groundZ(e, 14.6f) - w.groundZ(x, 14.6f); const uint8_t t = uint8_t(150 + g.i(34)); m.tint = {t, uint8_t(t - 3), uint8_t(t - 9)}; if (e < 70.5f && g.f() < .20f) m.tint = {226, 226, 224}; m.quad({x + .006f, 14.485f, z - dz / 2}, {e - .006f, 14.485f, z + dz / 2}, {e - .006f, 14.828f, z + dz / 2}, {x + .006f, 14.828f, z - dz / 2}, M_GRANITE); x = e; } m.tint = {};
     for (float x : {58.1f, 61.8f, 66.3f, 69.8f}) topiary(w, x, 15.12f, 46.25f, x);
+    { const vec2 c{82.9f, 21.77f}; m.frame({c.x, c.y, w.groundZ(c.x, c.y)}); m.tint = {108, 84, 66}; m.lathe({{.205f, -.01f}, {.205f, .006f}, {.185f, .007f}, {.183f, .002f}, {.176f, .002f}, {.174f, .007f}, {0, .008f}}, 28, {0, 0, 0}, M_IRON); m.tint = {}; m.frame({0, 0, 0}); }      // small round iron lid, rusty (860)
 }
 // the round granite footing that shows where a lamp stands in soil (876, 884)
 void m0(World& w, float x, float y) { MeshBuilder& m = w.st; m.frame({x, y, w.groundZ(x, y)}); m.tint = {196, 194, 188}; m.lathe({{.33f, -.1f}, {.33f, .025f}, {.315f, .04f}, {0, .045f}}, 28, {0, 0, 0}, M_GRANITE); m.tint = {}; m.frame({0, 0, 0}); }
@@ -185,7 +186,7 @@ void lawnCourt(World& w) {
 }
 // a square tub hung with ivy and the bare shrub standing in it
 void tubPlant(World& w, float x, float y, float z, float half, float h, float seed) {
-    Rng g(uint64_t(std::fabs(seed) * 131 + std::fabs(x) * 17 + std::fabs(y) * 29) + 5); ivyTub(w, {x, y, z + h}, 0, half - .05f, half - .05f, h * .78f, 11, uint64_t(g.i(100000)), .52f); plant(w, "open", x, y, .72f + .16f * g.f(), 1.75f + .5f * g.f(), {204, 192, 182}, z + h - .10f);
+    Rng g(uint64_t(std::fabs(seed) * 131 + std::fabs(x) * 17 + std::fabs(y) * 29) + 5); ivyTub(w, {x, y, z + h}, 0, half - .05f, half - .05f, h * .78f, 11, uint64_t(g.i(100000)), .52f); { const float r = .72f + .16f * g.f(); vase(w, x, y, z + h - .06f, r, 1.75f + .5f * g.f()); }
 }
 void chapelGrounds(World& w) {
     furniture(w);

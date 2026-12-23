@@ -10,7 +10,7 @@ const float XW = -117.6f, XE = -100.f, YS = -61.4f, YN = -16.92f, YA = -50.55f, 
 const float LEN = YN - YS, MID = LEN / 2, PAV = YN - YB;                                                   // front length, its centre, pavilion width
 const float PX = -118.1f, PN = -14.35f, PS = -62.0f;                                                       // base on Broadway, north and south edges
 const float ZLED = 46.15f, ZSILL = 47.23f, ZBELT = 61.97f, ZATT = 63.20f, ZSOF = 66.13f, ZCOR = 66.60f;
-const Tint ST{195, 188, 173}, STD{179, 172, 157}, BASE{185, 178, 162}, BRK{182, 162, 160}, SASH{205, 205, 200}, BLIND{152, 158, 152}, COP{232, 240, 232};
+const Tint ST{195, 188, 173}, STD{179, 172, 157}, BASE{185, 178, 162}, BRK{191, 169, 172}, SASH{205, 205, 200}, BLIND{152, 158, 152}, COP{215, 230, 219};
 const Mat L = M_PALESTONE;                                             // colours measured in the films from the air
 // ---- parts that stretch with their opening: vertex = anchor * half-size + offset ---------------------------------------
 struct A { float a, o; };
@@ -112,7 +112,7 @@ void bricks(Wall& W, float x0, float x1, const std::vector<float>& c, bool hood)
     W.in(); W.b.quad({x0, .6f, ZSILL - 1}, {x1, .6f, ZSILL - 1}, {x1, .6f, 66}, {x0, .6f, 66}, M_DARK);
 }
 void strip(Wall& W, float x0, float x1, float cut, int side, float z0, float z1, float pr = .06f) {   // quoined strip of long and short blocks, the long one on top; side 1: teeth left, 2: right, 3: both
-    int n = int((z1 - z0) / .4467f + .5f); float h = (z1 - z0) / n; const float g = .014f; W.in(ST); for (int k = 0; k < n; k++) { bool sh = (n - 1 - k) & 1; float a = x0 + (sh && (side & 1) ? cut : 0), c = x1 - (sh && (side & 2) ? cut : 0), za = z0 + k * h, zc = za + h; W.b.tint = mas::vary(ST, hash2(int(W.f.o.x * 9 + x0 * 31 + W.f.o.y * 5), k), .055f); W.b.box({a, -pr, za + g}, {c, .02f, zc - g}, L, 8); W.b.tint = STD; W.b.box({a + .02f, -pr * .30f, zc - g}, {c - .02f, .02f, zc + g}, L, 8 | 16 | 32); } W.b.tint = {};
+    int n = int((z1 - z0) / .4467f + .5f); float h = (z1 - z0) / n; const float g = .014f; W.in(ST); for (int k = 0; k < n; k++) { bool sh = (n - 1 - k) & 1; float a = x0 + (sh && (side & 1) ? cut : 0), c = x1 - (sh && (side & 2) ? cut : 0), za = z0 + k * h, zc = za + h; W.b.tint = mas::vary(ST, hash2(int(W.f.o.x * 9 + x0 * 31 + W.f.o.y * 5), k), .055f); W.b.box({a, -pr, za + g}, {c, .02f, zc - g}, L, 8); W.b.tint = mas::shade(STD, hashf(int(W.f.o.x * 9 + x0 * 31 + W.f.o.y * 5), k + 50) < .2f ? .30f : .60f); W.b.box({a + .02f, -pr * .30f, zc - g}, {c - .02f, .02f, zc + g}, L, 8 | 16 | 32); } W.b.tint = {};
 }
 const Tint SOOT{112, 103, 95};      // stone the rain never reaches
 void bigBlock(Wall& W, float x) { W.box({x - .43f, -.88f, 65.86f}, {x + .43f, -.80f, ZSOF + .02f}, L, ST, 8 | 32); W.box({x - .428f, -.80f, 65.86f}, {x + .428f, .02f, ZSOF + .02f}, L, SOOT, 4 | 8 | 32); W.box({x - .46f, -.91f, 66.04f}, {x + .46f, -.80f, ZSOF + .02f}, L, ST, 8 | 32); }

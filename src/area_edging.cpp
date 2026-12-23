@@ -76,9 +76,9 @@ struct Work {
         quad(A, B, C, D, {0, 0, 1}); quad(A - dz, B - dz, B, A, -n); quad(C - dz, D - dz, D, C, n);
     }
     void iron(const Rect& r, const std::string& k) {      // cast grates with slots across, slot drains with a row of short bars, covers: a plate in a steel frame. A course of stretchers runs round them
-        const float f = k == "drain" ? .010f : .022f; b.tint = k == "grate" ? Tint{70, 70, 72} : Tint{120, 124, 122}; const Mat m = M_CONCRETE; const float u = f / 2; bar(r.at(0, u), r.at(r.L, u), f, .001f, m); bar(r.at(r.L, r.w - u), r.at(0, r.w - u), f, .001f, m); bar(r.at(u, r.w - f), r.at(u, f), f, .001f, m); bar(r.at(r.L - u, f), r.at(r.L - u, r.w - f), f, .001f, m);
+        const float f = k == "drain" ? .010f : .022f; b.tint = k == "grate" ? Tint{70, 70, 72} : k == "drain" && r.w > .15f ? Tint{150, 155, 146} : Tint{120, 124, 122}; const Mat m = M_CONCRETE; const float u = f / 2; bar(r.at(0, u), r.at(r.L, u), f, .001f, m); bar(r.at(r.L, r.w - u), r.at(0, r.w - u), f, .001f, m); bar(r.at(u, r.w - f), r.at(u, f), f, .001f, m); bar(r.at(r.L - u, f), r.at(r.L - u, r.w - f), f, .001f, m);
         if (k == "cover") { const float g0 = f + .004f; Poly p{r.at(g0, g0), r.at(r.L - g0, g0), r.at(r.L - g0, r.w - g0), r.at(g0, r.w - g0)}; size_t v0 = b.v.size(); slab(p, r.d, Tint{186, 194, 194}, .001f, {g.f() * 5, g.f() * 5}); for (; v0 < b.v.size(); v0++) b.v[v0].mat = M_CONCRETE; }
-        else { const float pitch = k == "drain" ? .024f : .036f, wd = k == "drain" ? .009f : .020f; int n = int((r.L - 2 * f) / pitch); for (int i = 1; i <= n; i++) { float x = f + (r.L - 2 * f) * i / (n + 1); bar(r.at(x, f), r.at(x, r.w - f), wd, -.0005f, m); } if (r.w > .2f) bar(r.at(f, r.w / 2), r.at(r.L - f, r.w / 2), .02f, 0, m); }
+        else { const float pitch = k == "drain" ? .024f : .036f, wd = k == "drain" ? r.w > .15f ? .016f : .009f : .020f; int n = int((r.L - 2 * f) / pitch); for (int i = 1; i <= n; i++) { float x = f + (r.L - 2 * f) * i / (n + 1); bar(r.at(x, f), r.at(x, r.w - f), wd, -.0005f, m); } if (r.w > .2f) bar(r.at(f, r.w / 2), r.at(r.L - f, r.w / 2), .02f, 0, m); }
         remember(r, true); b.tint = {};
     }
     // ---- kerbs ----
