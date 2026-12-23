@@ -4,8 +4,8 @@
 #include "masonry.h"
 namespace chapel {
 const Mat L = M_LIMESTONE, B = M_BRICK_CHAPEL, TILE = M_FABRIC;
-const Tint ST{190, 174, 165}, STD{176, 162, 153}, STO{170, 161, 150}, STG{174, 160, 151}, STP{182, 168, 160}, STC{114, 108, 98}, STI{201, 187, 176}, CV{130, 120, 115}, BK{152, 141, 142}, BKP{128, 114, 118}, BKI{186, 172, 177}, BKF{146, 122, 128}, TL{118, 136, 128}, TLD{92, 96, 92}, TLG{87, 98, 51}, TLB{54, 65, 34}, STU{224, 209, 198}, BKU{170, 160, 156}, WOOD{80, 63, 60}, MARB{196, 187, 179}, DK{26, 25, 26};
-const Tint BLK{90, 80, 82}, RED{132, 108, 114}, MORT{150, 138, 134}, CREAM{180, 171, 158};                                              // single bricks laid in patterns: glazed black headers, red ones, their mortar, pale stone
+const Tint ST{190, 174, 165}, STD{176, 162, 153}, STO{170, 161, 150}, STG{174, 160, 151}, STP{182, 168, 160}, STC{156, 147, 134}, STI{201, 187, 176}, CV{130, 120, 115}, BK{170, 160, 162}, BKP{128, 114, 118}, BKI{186, 172, 177}, BKF{146, 122, 128}, TL{118, 136, 128}, TLD{92, 96, 92}, TLG{87, 98, 51}, TLB{54, 65, 34}, STU{224, 209, 198}, BKU{182, 172, 168}, WOOD{80, 63, 60}, MARB{196, 187, 179}, DK{26, 25, 26};
+const Tint BLK{138, 122, 120}, RED{132, 108, 114}, MORT{150, 138, 134}, CREAM{180, 171, 158};                                              // single bricks laid in patterns: glazed black headers, red ones, their mortar, pale stone
 const float ZG = 43.6f, ZP = 46.81f, ZB = 54.60f, ZF = 55.09f, ZQ = 56.08f, ZC = 56.87f, ZK = 57.56f, ZR = 58.52f, ZE = 61.12f;      // foot, brick, stone band, frieze, cornice, its top, foot and top of the balustrades, upper eaves
 const float YC = -.30f, XT = 86.44f, CX = 86.15f, CY = -.12f;                                                                     // axis of nave, axis of transepts, centre of the dome
 const float PX = 65.65f, PN = 8.80f, PS = -9.40f, PH = 5.62f, PIN = .22f, PD = 4.19f;                                                // porch: front, north and south corner, half width between the piers, set-back of the lintel, depth

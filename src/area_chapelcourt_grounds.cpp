@@ -120,7 +120,7 @@ void lawnCourt(World& w) {
     Rng g(31); auto G = [&](float x, float y) { return w.groundZ(x, y); };
     // chained posts along the lawn's north and east edges
     std::vector<vec2> p; for (int k = 0; k <= 16; k++) p.push_back({71.1f + k * 1.5f, -16.85f}); posts(w, p, true);      // 914, 916, 924, 936
-    { MeshBuilder& m = w.st; const float z = 45.9f; m.frame({0, 0, 0}); m.tint = {222, 210, 192}; m.box({80.6f, -14.05f, z - .3f}, {92.2f, -13.70f, z + .82f}, M_LIMESTONE, 16); m.box({80.5f, -14.12f, z + .82f}, {92.3f, -13.62f, z + .95f}, M_LIMESTONE); m.box({80.6f, -14.32f, z - .3f}, {91.2f, -14.05f, z + .22f}, M_LIMESTONE, 16); m.box({91.7f, -14.18f, z - .3f}, {92.4f, -13.56f, z + 1.02f}, M_LIMESTONE, 16);
+    { MeshBuilder& m = w.st; m.frame({0, 0, 0});
       m.tint = BLACK;      // the campus map and the blue sign beside the steps: area_lettering.cpp
       for (int k = 0; k < 40; k++) { float y = -18.6f - k * .42f; for (int e = 0; e < 1; e++) { std::vector<vec3> t; for (int q = 0; q <= 6; q++) { float a = PI * q / 6; t.push_back({94.85f, y - .21f + .21f * std::cos(a) * -1, G(94.4f, y) + .22f + .16f * std::sin(a)}); } t.insert(t.begin(), {94.85f, y - .42f, G(94.4f, y)}); t.push_back({94.85f, y, G(94.4f, y)}); m.tube(t, .009f, 4, M_IRON); } } m.tint = {}; for (float y : {-21.5f, -26.5f}) w.put("stone_bench", {99.1f, y, G(98.4f, y)}, PI / 2, 0, 0, STONE); }
     for (int k = 0; k < 51; k++) g.f();      // the bed along Buell is in b_buell.cpp; these draws keep the plants below where they were
