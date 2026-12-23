@@ -60,10 +60,13 @@ def words(name, items, depth, m):
     for s, cap, x0, z0, W, ang, font in items:
         v, t, e = glyphs.text_mesh(s, os.path.join(mx.ROOT, "tools/fonts", font), 1.12, 2); lo, hi = v.min(0), v.max(0); k = cap / (hi - lo)[1]; q = (v - (lo + hi) / 2) * [W / (hi - lo)[0] if W else k, k]; c, n = math.cos(ang), math.sin(ang); P.append((np.stack([q[:, 0] * c - q[:, 1] * n + x0, q[:, 0] * n + q[:, 1] * c + z0], 1), t, e))
     o = glyphs.slab(name, P, depth); o.data.materials.append(mat(*m)); return o
+def shaft_(l):
+    """fluted Ionic column of the portico without a plinth: the lower torus lies on the pedestal (walk 1224, 1226; shaft measured on the lidar)"""
+    b = Build(); st = mat(LIME); H, r0, r1 = 10.24, .64, .55; b.mat(st); pr, zb = col.attic(r0, l); b.lathe(pr, (64, 28, 12)[l]); p = Build(); p.mat(st); hc = col.ionic_capital(p, r1, 0, 2); zc = H - hc; b.mat(mat(LIME)); col.shaft(b, r0, r1, zb, zc + .13 * r1, True, l); b.mat(st); col.ionic_capital(b, r1, zc, l); return b.obj("kt_column", 40)
 SERIF, SANS = "Cinzel-SemiBold.ttf", "Oswald-Medium.ttf"
 def arc(s, cap, r, a0, step, top): return [(ch, cap, r * math.cos(a), r * math.sin(a), None, a - PI / 2 if top else a + PI / 2, SANS) for ch, a in zip(s, [a0 + (-step if top else step) * i for i in range(len(s))])]
 M = {
-    "kt_column": (lambda: [col.column("kt_column", "ionic", 10.66, .60, .505, True, LIME, LIME, lod=i) for i in range(3)], (30, 120, 1e9), dict(ao=.8)),
+    "kt_column": (lambda: three(shaft_), (30, 120, 1e9), dict(ao=.8)),
     "kt_gate": (lambda: three(gate), (16, 50, 1e9), dict(ao=0, ground=False)), "kt_fan": (lambda: three(fan), (18, 60, 1e9), dict(ao=0, ground=False)), "kt_key": (lambda: three(key), (25, 80, 1e9), dict(ao=.3, ground=False)),
     "txt_kt_name": (lambda: [words("n", [("KENT", .34, -1.16, 0, 1.86, 0, SERIF), ("HALL", .34, 1.20, 0, 1.78, 0, SERIF)], .003, ("LIMESTONE", (176, 168, 158)))], (90,), dict(ao=0, shadow=False, ground=False)),
     "txt_kt_ius": (lambda: [words("i", [("IVS EST ARS BONI", .17, -.98, 0, 1.46, 0, SERIF), ("ET AEQVI", .17, .72, 0, .92, 0, SERIF)], .003, ("LIMESTONE", (150, 142, 132)))], (45,), dict(ao=0, shadow=False, ground=False)),
