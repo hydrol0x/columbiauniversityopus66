@@ -31,12 +31,13 @@ bool packRead(const std::string& path, std::vector<uint8_t>& raw) {
 // A baked volume is two files: gi<k>_open.pak holds what every light shares (how much sky each point sees, and where), gi<k>_<light>.pak the bounce: its lean at 6 bits an axis,
 // its brightness in steps of a sixteenth of a stop, its colour as two shares of the whole at 7 bits. Finer steps are below what the picture shows.
 static void volHead(std::vector<uint8_t>& r, const Volume& v) { int h[3] = {v.nx, v.ny, v.nz}; memcpy(&r[0], h, 12); memcpy(&r[12], &v.org, 12); memcpy(&r[24], &v.cell, 12); }
-static uint8_t coarse(int a, int bits) { const int m = (1 << bits) - 1; return uint8_t((a * m + 127) / 255 * 255 / m); }
-bool saveVolume(const std::string& stem, const std::string& light, const Volume& v) {
+uint8_t coarse(int a, int bits) { const int m = (1 << bits) - 1; return uint8_t((a * m + 127) / 255 * 255 / m); }
+void packLight(vec3 c, uint8_t* q) { const float s = c.x + c.y + c.z; const bool dark = s < 2.5e-4f; q[0] = dark ? 0 : uint8_t(clampf(std::round((std::log2(s) + 12) * 16), 1, 255)); q[1] = dark ? 85 : coarse(int(c.x / s * 255 + .5f), 7); q[2] = dark ? 85 : coarse(int(c.z / s * 255 + .5f), 7); }
+bool saveVolume(const std::string& stem, const std::string& light, const Volume& v, bool open) {
     const size_t n = v.B.size(); std::vector<uint8_t> a(48 + n * 4), b(48 + n * 6); volHead(a, v); volHead(b, v); for (size_t i = 0; i < n; i++) {
         for (int k = 0; k < 4; k++) a[48 + i * 4 + k] = coarse(v.S[i * 4 + k], k ? 6 : 7); for (int k = 0; k < 3; k++) b[48 + i * 6 + k] = coarse(v.D[i * 4 + k], 6);
-        const vec3 c = unrgb9e5(v.B[i]); const float s = c.x + c.y + c.z; const bool dark = s < 2.5e-4f; b[48 + i * 6 + 3] = dark ? 0 : uint8_t(clampf(std::round((std::log2(s) + 12) * 16), 1, 255)); b[48 + i * 6 + 4] = dark ? 85 : coarse(int(c.x / s * 255 + .5f), 7); b[48 + i * 6 + 5] = dark ? 85 : coarse(int(c.z / s * 255 + .5f), 7); }
-    return packWrite(stem + "_open.pak", a, 4) && packWrite(stem + "_" + light + ".pak", b, 6);
+        packLight(unrgb9e5(v.B[i]), &b[48 + i * 6 + 3]); }
+    return (!open || packWrite(stem + "_open.pak", a, 4)) && packWrite(stem + "_" + light + ".pak", b, 6);
 }
 bool loadVolume(const std::string& stem, const std::string& light, Volume& v) {
     std::vector<uint8_t> a, b; if (!packRead(stem + "_open.pak", a) || !packRead(stem + "_" + light + ".pak", b) || a.size() < 48 || b.size() < 48 || memcmp(&a[0], &b[0], 36)) return false; int h[3]; memcpy(h, &a[0], 12); v.nx = h[0]; v.ny = h[1]; v.nz = h[2]; memcpy(&v.org, &a[12], 12); memcpy(&v.cell, &a[24], 12);
@@ -118,11 +119,13 @@ void Renderer::loadMaterials() {
 }
 static GLuint tex3D(GLenum ifmt, GLenum fmt, GLenum type, const Volume& v, const void* d) { GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_3D, t); glTexImage3D(GL_TEXTURE_3D, 0, ifmt, v.nx, v.ny, v.nz, 0, fmt, type, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_3D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(GL_TEXTURE_3D, p, GL_CLAMP_TO_EDGE); return t; }
 void Renderer::loadVolumes() {
+    bounce.leave(*this); const char* free = bounce.have() ? "sky" : "overcast";      // at any hour the bounce is put together from its parts
     for (int k = 0; k < 2; k++) {
         for (int j = 0; j < 3; j++) if (vol[k * 3 + j]) { glDeleteTextures(1, &vol[k * 3 + j]); vol[k * 3 + j] = 0; }
-        Volume v; volOn[k] = !getenv("NOBAKE") && loadVolume(assetPath("assets/light/gi" + std::to_string(k)), look.base ? look.base : day.on ? "overcast" : look.id, v); if (volOn[k] && look.base) for (auto& q : v.B) q = rgb9e5(unrgb9e5(q) * tintNow()); if (!volOn[k]) { if (!getenv("NOBAKE")) fprintf(stderr, "assets/light/gi%d_%s.pak is missing or unreadable: everything under a roof will be as bright as the open air. \"git checkout assets/light\" brings it back, \"morningside --bake gi\" makes it anew.\n", k, look.base ? look.base : day.on ? "overcast" : look.id); v.nx = v.ny = v.nz = 1; v.org = {0, 0, -9e5f}; v.cell = {1, 1, 1}; v.S = {128, 128, 128, 210}; v.D = {128, 128, 110, 0}; v.B = {rgb9e5({.2f, .2f, .2f})}; }
+        Volume v; volOn[k] = !getenv("NOBAKE") && loadVolume(assetPath("assets/light/gi" + std::to_string(k)), look.base ? look.base : day.on ? free : look.id, v); if (volOn[k] && look.base) for (auto& q : v.B) q = rgb9e5(unrgb9e5(q) * tintNow()); if (!volOn[k]) { if (!getenv("NOBAKE")) fprintf(stderr, "assets/light/gi%d_%s.pak is missing or unreadable: everything under a roof will be as bright as the open air. \"git checkout assets/light\" brings it back, \"morningside --bake gi\" makes it anew.\n", k, look.base ? look.base : day.on ? free : look.id); v.nx = v.ny = v.nz = 1; v.org = {0, 0, -9e5f}; v.cell = {1, 1, 1}; v.S = {128, 128, 128, 210}; v.D = {128, 128, 110, 0}; v.B = {rgb9e5({.2f, .2f, .2f})}; }
         volOrg[k] = v.org; volInv[k] = {1 / (v.cell.x * v.nx), 1 / (v.cell.y * v.ny), 1 / (v.cell.z * v.nz)}; vol[k * 3] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.S.data()); vol[k * 3 + 1] = tex3D(GL_RGB9_E5, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, v, v.B.data()); vol[k * 3 + 2] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.D.data());
     }
+    if (day.on && bounce.have() && volOn[0] && volOn[1]) bounce.enter(*this);
 }
 void Renderer::setPreset(int k, float t) {
     preset = k; dusk = t; look = kPresets[k]; day.on = false; const Preset& P = look; if (!loadSky(P.base ? P.base : P.id, sky)) { sky.w = 64; sky.h = 16; sky.px.resize(64 * 16); for (int i = 0; i < 64 * 16; i++) { float t = float(i / 64) / 16; sky.px[i] = rgb9e5({mixf(3.4f, 2.4f, t), mixf(3.6f, 2.8f, t), mixf(3.9f, 3.4f, t)}); } sky.light = {1, 1, 1}; finishSky(sky); }

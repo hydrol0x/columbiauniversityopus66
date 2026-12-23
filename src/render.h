@@ -4,14 +4,15 @@
 #include "world.h"
 #include "moment.h"
 #include "daylight.h"
+#include "bounce.h"
 struct Preset { const char* id; const char* name; float az, el; vec3 sun; float disc; float lamps, lit, wet, fog, expo, interior; float cover, cloudBase, haze; vec3 grade; float minEV, maxEV; int season; const char* base = nullptr; vec3 tint{1, 1, 1}; };      // base: the preset whose baked sky and light it shares, with the sky's light multiplied by tint
 extern const Preset kPresets[]; extern const int kPresetCount;
 vec3 sunDirOf(const Preset& p);
 struct Volume { int nx = 0, ny = 0, nz = 0; vec3 org, cell; std::vector<uint8_t> S, D; std::vector<uint32_t> B; };   // sky visibility, bounce direction, bounce colour (RGB9E5)
 struct SkyMap { int w = 0, h = 0; std::vector<uint32_t> px; vec3 sh[9]; vec3 avgE; vec3 light{1, 1, 1}; };      // upper hemisphere radiance as seen (RGB9E5); sh is the light it sends down: the picture times `light`
 bool loadSky(const char* id, SkyMap& s); void finishSky(SkyMap& s); void lateSky(SkyMap& s, float t, vec3 tint); void bakeSky(int preset, int W = 4096, int H = 1024, const char* to = nullptr);      // sky.cpp
-bool loadVolume(const std::string& stem, const std::string& light, Volume& v); bool saveVolume(const std::string& stem, const std::string& light, const Volume& v);
-bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int stride); bool packRead(const std::string& path, std::vector<uint8_t>& raw);
+bool loadVolume(const std::string& stem, const std::string& light, Volume& v); bool saveVolume(const std::string& stem, const std::string& light, const Volume& v, bool open = true);
+uint8_t coarse(int a, int bits); void packLight(vec3 c, uint8_t* q); bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int stride); bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 uint32_t rgb9e5(vec3 c); vec3 unrgb9e5(uint32_t v);
 struct Camera { vec3 p{0, -60, 45}; float yaw = PI / 2, pitch = 0, fov = 62, roll = 0; vec3 dir() const { return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)}; } };
 struct FrameData { mat4 vp, invVP, prevVP, curVP, view, proj, shadow[4]; vec4 cam, res, sunDir, sunCol, sh[9], v0a, v0b, v1a, v1b, fog, fogCol, misc, misc2, cascade, jit, grid, year, moon, disc, bounce, hour; };
@@ -19,14 +20,14 @@ struct Occluder { static const int RINGS = 260; bool on = false; vec3 eye{0, 0, 
 struct MirrorMap { std::vector<float> hgt; std::vector<uint8_t> wall, roof; void build(const World& w, const std::vector<vec3>& layerMean); vec4 rect() const; int nx() const; int ny() const; };
 void rss(const char* what);
 struct Renderer {
-    int W = 0, H = 0, texSize = 2048, shadowSize = 2048; float scale = 1; int rw = 0, rh = 0; bool web = false, bc = true; int preset = 0; Preset look = kPresets[0] /* the light in use: one of the fixed looks, or made by Daylight */; Daylight day; void setMoment(const Moment& m, bool snap = false); float dusk = 1 /* how far a tinted preset has gone towards its tint */; vec3 tintNow() const { vec3 t = look.tint; return {std::pow(t.x, dusk), std::pow(t.y, dusk), std::pow(t.z, dusk)}; } bool overcast() const { return look.cover > .9f; } int frameNo = 0; int accum = -1; float instRange = 1, lodPx = 1; Occluder occ; bool occOn = true; int dayOn = -1 /* winter covers of the tour day: 1 on, 0 off, -1 with the overcast light only */; bool showDay() const { return dayOn < 0 ? (day.on ? day.m.day > 341 || day.m.day < 75 : overcast()) : dayOn > 0; } bool eveNow() const { return day.on ? look.lamps > 0 && (day.m.day > 330 || day.m.day < 12) : preset == 3; } bool ssrOn = true, aoOn = true; float expoBias = 0; int stats[4] = {0, 0, 0, 0};
+    int W = 0, H = 0, texSize = 2048, shadowSize = 2048; float scale = 1; int rw = 0, rh = 0; bool web = false, bc = true; int preset = 0; Preset look = kPresets[0] /* the light in use: one of the fixed looks, or made by Daylight */; Daylight day; Bounce bounce; void setMoment(const Moment& m, bool snap = false); float dusk = 1 /* how far a tinted preset has gone towards its tint */; vec3 tintNow() const { vec3 t = look.tint; return {std::pow(t.x, dusk), std::pow(t.y, dusk), std::pow(t.z, dusk)}; } bool overcast() const { return look.cover > .9f; } int frameNo = 0; int accum = -1; float instRange = 1, lodPx = 1; Occluder occ; bool occOn = true; int dayOn = -1 /* winter covers of the tour day: 1 on, 0 off, -1 with the overcast light only */; bool showDay() const { return dayOn < 0 ? (day.on ? day.m.day > 341 || day.m.day < 75 : overcast()) : dayOn > 0; } bool eveNow() const { return day.on ? look.lamps > 0 && (day.m.day > 330 || day.m.day < 12) : preset == 3; } bool ssrOn = true, aoOn = true; float expoBias = 0; int stats[4] = {0, 0, 0, 0};
     bool init(World& w); void resize(int w, int h, float scale); void setPreset(int k, float t = 1); void frame(const Camera& cam, float dt, GLuint outFbo); void uploadWorld(World& w); void capture(std::vector<uint8_t>& rgb); void measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector<float>& z); void linear(std::vector<float>& o);
     void drawHud(const std::vector<float>& verts, int ow, int oh);           // x,y,u,v,r,g,b,a per vertex, pixels
     struct Tex { GLuint id = 0; int w = 0, h = 0; };
 private:
-    friend struct Daylight; struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
+    friend struct Daylight; friend struct Bounce; struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
     Prog build(const char* vs, const char* fs, const std::string& def = ""); std::string source(const std::string& f, int depth = 0);
-    Prog pGlass, pMirror, pAir, pClouds; GLuint texHgt = 0, texWallC = 0, texRoofC = 0; vec4 mirR; GLuint vaoG = 0, fGlass = 0; int nGlass = 0;     // clear glass, see World::gl
+    Prog pGlass, pMirror, pAir, pClouds, pBounce; GLuint texHgt = 0, texWallC = 0, texRoofC = 0; vec4 mirR; GLuint vaoG = 0, fGlass = 0; int nGlass = 0;     // clear glass, see World::gl
     Prog pStat, pInst, pStatM, pInstM; bool idPass = false; Prog pShS, pShI, pLight, pAO, pBlur, pSSR, pTAA, pDown, pUp, pLum, pPost, pHud; GLuint ubo = 0, vaoS = 0, vboS = 0, iboS = 0, vaoP = 0, vboP = 0, iboP = 0, dyn = 0, vaoE = 0, vaoH = 0, vboH = 0; FrameData F; mat4 lastVP; bool haveLast = false;
     Tex target(GLenum ifmt, int w, int h, GLenum fmt, GLenum type, bool lin, bool mips = false); GLuint fbo(std::vector<Tex> c, GLuint depth = 0); void bind(int unit, GLenum t, GLuint id, Prog& p, const char* n); void pass(Prog& p, GLuint fb, int w, int h);
     Tex g0, g1, g2, depth, ao, aoB, ssr, lit, hist[2], ldr, bloom[6], lumT, lumA[2]; GLuint fG = 0, fAO = 0, fAOB = 0, fSSR = 0, fLit = 0, fHist[2] = {0, 0}, fBloom[6] = {0}, fLum = 0, fLumA[2] = {0, 0}; int hi = 0; std::vector<GLuint> owned, ownedF;

@@ -48,7 +48,10 @@ void Daylight::look(Renderer& R) {
     P.expo = mixf(-.95f, -.42f, smoothstep(-6, 10, el));
     { const vec3 c = R.sky.avgE + P.sun * (std::max(0.f, S.z) / PI) + vec3{1.f, .76f, .50f} * (P.lamps * 9); const float l = lum(c), k = mixf(.38f, .80f, smoothstep(0, 14, el)); P.grade = {std::pow(l / c.x, k), std::pow(l / c.y, k), std::pow(l / c.z, k)}; P.grade = P.grade * mix(vec3{1, 1, 1}, vec3{.87f, 1, 1.22f}, smoothstep(.6f, .9f, wx.v[LOW + 3])); }      // the camera gives way to the colour of the light, by day more than in the evening; under a closed deck it stays on the blue side, as in the film of the walk
     P.season = yearAt(m.day).y > .4f;
-    rooms = std::max(12 * smoothstep(-2, 6, el), gain * .22f); const vec3 Eh = P.sun * (std::max(0.f, S.z) / PI), was{3.69f, 3.87f, 4.12f}, sky = R.sky.avgE, lit = vec3{1.f, .74f, .48f} * (P.lamps * 6); bounce = {(sky.x + Eh.x * .5f + lit.x) / was.x, (sky.y + Eh.y * .5f + lit.y) / was.y, (sky.z + Eh.z * .5f + lit.z) / was.z};      // for now the bounce of the overcast day, made as strong as the light is
+    rooms = std::max(12 * smoothstep(-2, 6, el), gain * .22f); const vec3 Eh = P.sun * (std::max(0.f, S.z) / PI), sky = R.sky.avgE;
+    if (R.bounce.have()) {      // the light part of the sky lies around the sun, below the horizon too: that share comes with the sun's own bounce, the rest from the sky's
+        const float f = std::max(.05f, std::sqrt(S.x * S.x + S.y * S.y)); const vec3 g = vmax(R.sky.sh[3] * (S.x / f) + R.sky.sh[1] * (S.y / f), {0, 0, 0}) * (2 * PI * .8f / std::max(.4f, f)); bounce = {1, 1, 1}; R.bounce.aim(R, m, P.sun + g, vmax(sky - g * (std::max(S.z, .08f) / PI), sky * .3f), vec3{1, 1, 1} * P.lamps);
+    } else { const vec3 was{3.69f, 3.87f, 4.12f}, lit = vec3{1.f, .74f, .48f} * (P.lamps * 6); bounce = {(sky.x + Eh.x * .5f + lit.x) / was.x, (sky.y + Eh.y * .5f + lit.y) / was.y, (sky.z + Eh.z * .5f + lit.z) / was.z}; }      // without the files: the bounce of the overcast day, made as strong as the light is
     vivid = mixf(1.10f, 1.50f, smoothstep(2, 25, el)); vividL = mixf(1.f, 1.30f, smoothstep(2, 25, el)); city = vec3{1.f, .74f, .50f} * (7e-5f * gain * wx.v[CITY]);
 }
 // ---- drawing the sky ----------------------------------------------------------------
@@ -90,7 +93,7 @@ void Daylight::set(Renderer& R, const Moment& to, bool snap) {
     look(R); air(R);
     if (getenv("SKYDBG")) for (auto q : {std::make_tuple("tr", fTr, 64, 256), std::make_tuple("ms", fMs, 32, 32), std::make_tuple("air", fAir, 512, 256)}) { int w = std::get<2>(q), h = std::get<3>(q); std::vector<float> t(w * h * 4); glBindFramebuffer(GL_FRAMEBUFFER, std::get<1>(q)); glReadPixels(0, 0, w, h, GL_RGBA, GL_FLOAT, t.data()); int bad = 0; for (float f : t) bad += !(f > -1 && f < 1e6); for (int k = 0; k < 6; k++) { float* p = &t[((h - 1) * k / 5 * w + w / 3) * 4]; fprintf(stderr, "%s[%d] %g %g %g %g\n", std::get<0>(q), k, p[0], p[1], p[2], p[3]); } fprintf(stderr, "bad %d, glerror %x\n", bad, glGetError()); }
     clouds(R, fSm, SMW, SMH + 1, -1, 1, 0, true); std::vector<float> px(SMW * (SMH + 1) * 4); glBindFramebuffer(GL_FRAMEBUFFER, fSm); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, px.data()); readback(R, px.data(), 1); look(R);
-    if (snap) { for (int k = 0; k < 4; k++) clouds(R, fHi, wHi, wHi / 4, -1, 1.f / (k + 1), float(k), false); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tHi); glGenerateMipmap(GL_TEXTURE_2D); fine = true; dirty = false; phase = 1 << 20; R.sky.w = wHi; }
+    if (snap) { R.bounce.step(R, 1000); R.bounce.step(R, 1000); for (int k = 0; k < 4; k++) clouds(R, fHi, wHi, wHi / 4, -1, 1.f / (k + 1), float(k), false); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tHi); glGenerateMipmap(GL_TEXTURE_2D); fine = true; dirty = false; phase = 1 << 20; R.sky.w = wHi; }
 }
 static bool fetchBack(GLuint b, std::vector<float>& px) {
     glBindBuffer(GL_PIXEL_PACK_BUFFER, b); const size_t n = px.size() * 4;
@@ -103,6 +106,7 @@ static bool fetchBack(GLuint b, std::vector<float>& px) {
 void Daylight::step(Renderer& R, float dt) {
     if (!on) return; tickNo++; const float near = 1 - std::exp(-dt * 3);      // the weather changes within two seconds
     for (int k = 0; k < AIRS; k++) if (wx.v[k] != wxTo.v[k]) { wx.v[k] = std::fabs(wx.v[k] - wxTo.v[k]) < .01f * std::fabs(wxTo.v[k]) + 1e-5f ? wxTo.v[k] : mixf(wx.v[k], wxTo.v[k], near); dirty = true; }
+    R.bounce.step(R, 10);
     for (int k = 0; k < 3; k++) if (asked[k] >= 0 && tickNo - asked[k] >= 3) { std::vector<float> px(SMW * (SMH + 1) * 4); asked[k] = -1; if (fetchBack(pbo[k], px)) { readback(R, px.data(), dirty ? .5f : 1.f); look(R); } }
     if (dirty) {
         dirty = false; look(R); air(R); clouds(R, fLo, wLo, wLo / 4, -1, 1, 0, false); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tLo); glGenerateMipmap(GL_TEXTURE_2D); fine = false; R.sky.w = wLo; phase = -3; const int k = tickNo % 3; if (asked[k] < 0) { clouds(R, fSm, SMW, SMH + 1, -1, 1, 0, true); glBindFramebuffer(GL_FRAMEBUFFER, fSm); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[k]); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); asked[k] = tickNo; }
