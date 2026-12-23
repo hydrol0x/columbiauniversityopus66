@@ -61,11 +61,11 @@ def _pack(P, N, M, A):
     rec = np.zeros(len(P), np.dtype([("p", "<f4", 3), ("n", "<u4"), ("uv", "<f4", 2), ("c", "u1", 3), ("m", "u1"), ("e", "u1", 4)])); rec["p"] = P; rec["n"] = pn; rec["c"] = M[:, 1:4]; rec["m"] = M[:, 0]; rec["e"][:, 0] = 128; rec["e"][:, 2] = np.clip(A * 255, 0, 255)
     u, inv = np.unique(rec, return_inverse=True); inv = inv.reshape(-1).astype(np.uint32); tri = inv.reshape(-1, 3); ok = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2]); return u, tri[ok].reshape(-1)
 
-def export(name, objs, lods=(1, .25, .05), dist=(25, 70, 400), collide=False, shadow=True, ao=1.5, ground=True):
-    """Writes OUT/name.mdl and returns triangle counts per LOD."""
+def export(name, objs, lods=(1, .25, .05), dist=(25, 70, 400), collide=False, shadow=True, ao=1.5, ground=True, paint=None):
+    """Writes OUT/name.mdl and returns triangle counts per LOD. paint(P, N, A) -> (n, 3) factors on the vertex tint (dirt in hollows, runs, moss): positions, normals, openness 0..1."""
     objs = [o for o in objs if o.type in ("MESH", "CURVE", "FONT", "META", "SURFACE")]; body = b""; counts = []; rad = 0
     for l in lods:
-        P, N, M = _gather(l if isinstance(l, (list, tuple)) else objs, 1 if isinstance(l, (list, tuple)) else l); A = _ao(P, N, ao, ground) if ao else np.ones(len(P)); v, i = _pack(P, N, M, A); rad = max(rad, float(np.linalg.norm(P, axis=1).max())); body += struct.pack("<ii", len(v), len(i)) + v.tobytes() + i.astype("<u4").tobytes(); counts.append(len(i) // 3)
+        P, N, M = _gather(l if isinstance(l, (list, tuple)) else objs, 1 if isinstance(l, (list, tuple)) else l); A = _ao(P, N, ao, ground) if ao else np.ones(len(P)); M = M if paint is None else np.concatenate([M[:, :1], np.clip(np.round(M[:, 1:4] * paint(P, N, A)), 0, 255).astype(np.int32)], 1); v, i = _pack(P, N, M, A); rad = max(rad, float(np.linalg.norm(P, axis=1).max())); body += struct.pack("<ii", len(v), len(i)) + v.tobytes() + i.astype("<u4").tobytes(); counts.append(len(i) // 3)
     d = list(dist) + [1e9] * 3; raw = struct.pack("<iffffii", len(lods), rad, d[0], d[1], d[2], int(collide), int(shadow)) + struct.pack("<i", 0) + body
     raw += b"\0" * (-len(raw) % 32); a = np.frombuffer(raw, np.uint8).reshape(-1, 32); dl = np.diff(a.astype(np.int16), axis=0, prepend=np.zeros((1, 32), np.int16)).astype(np.uint8); os.makedirs(OUT, exist_ok=True)
     open(os.path.join(OUT, name + ".mdl"), "wb").write(struct.pack("<II", len(raw), 32) + zlib.compress(dl.T.tobytes(), 9)); print(f"MODEL {name}: {counts} tris, radius {rad:.2f}, {os.path.getsize(os.path.join(OUT, name + '.mdl')) // 1024} KB", flush=True); return counts
