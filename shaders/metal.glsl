@@ -25,11 +25,22 @@ void roadDust(vec3 n, float dist, inout vec3 alb, inout float rough) {   // cars
 void furrows(vec2 uv, float px, out float h, out vec3 slope) {
     float kind = floor(uv.x * .1), u = uv.x - 10. * kind; vec2 K = kind < 1.5 ? vec2(.0054, .0021) : kind < 2.5 ? vec2(.0052, .0011) : vec2(.0100, .0005);      // distance of the grooves, their depth
     float bend = kind < 1.5 ? .0080 * (vnoise(vec2(u * 17., uv.y * 31.)) - .5) + .0030 * (vnoise(vec2(u * 52., uv.y * 57.)) - .5) : .0075 * (vnoise(vec2(u * 31., uv.y * 34.)) - .5), v = (uv.y + bend) / K.x, id = floor(v), f = v - id;
-    float own = hash11(id * 1.37 + 3.), brk = kind < 1.5 ? smoothstep(.16, .52, vnoise(vec2(u * 34. + own * 40., id * 1.7))) : smoothstep(.42, .64, vnoise(vec2(u * (kind < 2.5 ? 62. : 24.) + own * 90., id * 1.7))), amp = (.55 + .75 * own) * brk * clamp(1.6 - 2.6 * px / K.x, 0., 1.);
+    float own = hash11(id * 1.37 + 3.), brk = kind < 1.5 ? smoothstep(.24, .62, vnoise(vec2(u * 34. + own * 40., id * 1.7))) * smoothstep(.18, .50, vnoise(vec2(u * 7.5 + 4., uv.y * 6.))) : smoothstep(.42, .64, vnoise(vec2(u * (kind < 2.5 ? 62. : 24.) + own * 90., id * 1.7))), amp = (.55 + .75 * own) * brk * clamp(1.6 - 2.6 * px / K.x, 0., 1.);
     float x = 2. * f - 1., r = 1. - x * x; h = mix(.72, mix(1. - brk * .5, 1., r) * (.72 + .5 * own) * mix(1., r, .75), clamp(1.6 - 2.6 * px / K.x, 0., 1.));      // round wires with sharp grooves between them
     vec3 dx = dFdx(vP), dy = dFdy(vP), n = normalize(cross(dx, dy)), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), w = uv.y + bend; vec3 g = (dFdx(w) * r1 + dFdy(w) * r2) / (abs(det) < 1e-12 ? 1e-12 : det); slope = g * (-2. * x * 2. / K.x * K.y * .7) * amp * step(length(g), 4.);
     if (kind < 2.5) { float W = kind < 1.5 ? .0165 : .0130, far = clamp(1.6 - 2.6 * px / W, 0., 1.), y = (uv.y + bend * 1.5 + .004 * vnoise(vec2(u * 11., uv.y * 9.))) / W, i = floor(y), q = 2. * (y - i) - 1., o = hash11(i * 2.17 + 11.), b = smoothstep(.10, .55, vnoise(vec2(u * 15. + o * 60., i * 2.3))) * far;      // strands of a finger's width, each with its own height
         h = clamp(h * mix(1., .60 + .50 * (1. - q * q * q * q) * (.45 + .90 * o), b), 0., 1.2); slope += g * (-4. * q * q * q / W * 2. * (kind < 1.5 ? .0018 : .0012)) * b * step(length(g), 4.); }
+}
+// Cloth modelled in clay and cast (Alma Mater): the marks of the tool run down it as broken fibres 1 to 3 cm wide, with a crumple of a hand's breadth between them (feb21 248, tour 256).
+// k: how much of it (vUV.y); h: 0 in a groove .. 1 on a ridge, slope as in furrows()
+float markAt(vec2 q, vec3 f, out float rise) {      // f: near enough for the broad and for the fine ones, and how many there are here
+    float a = 1. - abs(2. * vnoise(vec2(q.x * 52., q.y * 11.)) - 1.), b = 1. - abs(2. * vnoise(vec2(q.x * 118. + 9., q.y * 30.)) - 1.), c = 1. - abs(2. * vnoise(q * vec2(18., 6.5) + 31.) - 1.), e = 1. - abs(2. * vnoise(q * vec2(33., 19.) + 57.) - 1.); c *= c;
+    rise = (.0020 * a + .0052 * c + .0022 * e * e) * f.x * f.z + .0009 * b * f.y; return mix(.5, clamp(mix(.5, a * .40 + c * .34 + e * .26, f.x) + (b - .5) * .26 * f.y, 0., 1.), f.z);
+}
+void toolMarks(vec3 p, vec3 n, float k, float px, out float h, out vec3 slope) {
+    bool side = abs(n.x) > max(abs(n.y), abs(n.z)) * 1.15; vec2 q = side ? vec2(p.y * 1.02 + 7., p.z) : vec2(p.x, p.z - .62 * p.y); q += .034 * (vec2(vnoise(q * vec2(7., 5.)), vnoise(q * vec2(6., 8.) + 17.)) - .5) + .013 * (vec2(vnoise(q * 23. + 5.), vnoise(q * 21. + 41.)) - .5);
+    vec3 f = vec3(clamp(1.5 - px * 80., 0., 1.), clamp(1.5 - px * 190., 0., 1.), .45 + .55 * smoothstep(.25, .62, vnoise(q * vec2(7., 5.) + 3.))); float z, zx, zy, d = max(.0016, px); h = markAt(q, f, z); markAt(q + vec2(d, 0.), f, zx); markAt(q + vec2(0., d), f, zy);
+    vec2 g = vec2(zx - z, zy - z) / d; slope = side ? vec3(0., g) : vec3(g.x, -.62 * g.y, g.y); slope -= n * dot(slope, n); slope = vec3(slope.x * vYaw.x - slope.y * vYaw.y, slope.x * vYaw.y + slope.y * vYaw.x, slope.z) * k; slope *= min(1., .8 / max(length(slope), 1e-4));
 }
 #endif
 bool isMetal(int m) { return m == BRONZE || m == VERDI || m == IRONM || m == SASHM || m == PAINTM || m == ALUM || m == COPPERM || m == COPPERD || m == CHROME || m == RUBBER; }
@@ -52,11 +63,13 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         float run = q.run * steep * (1. - hol) * smoothstep(.42, .72, big + .25 * up); alb = mix(alb, vec3(.105, .150, .128), run * .42);
         alb = mix(alb, vec3(.017, .016, .0145), hol * .75); alb = mix(alb, vec3(.12, .185, .15) * (.5 + q.mot), verd * .8);
         rough = .40 + .26 * (q.rgh - .5) + .20 * hol + .12 * run + .10 * (q.mot - .5) + .10 * sat(up); float worn = edge * smoothstep(.50, .80, q.mot + .3 * big) * (1. - verd);
-        float wax = .60 * q.mot + .35 * big + .30 * edge + .22 * up - .9 * hol - .20 * run; if (verd < .5) { metal = 1.; alb = mix(vec3(.050, .042, .036), vec3(.285, .260, .232), smoothstep(-.10, 1.05, wax)) * mix(.45, 1.25, sqrt(tl)) * mix(vec3(1), vec3(.74, 1., .90), ramp(1.03, 1.12, tint.g / max(max(tint.r, tint.b), 1e-3)));      // slightly green tints: black-green patina, as on the Thinker
+        float wax = .60 * q.mot + .35 * big + .30 * edge + .22 * up - .9 * hol - .20 * run; if (verd < .5) { metal = 1.; alb = mix(vec3(.050, .042, .036), vec3(.285, .260, .232), smoothstep(-.10, 1.05, wax)) * mix(.45, 1.25, sqrt(tl)) * mix(vec3(1), vec3(.63, .80, .74), ramp(1.03, 1.12, tint.g / max(max(tint.r, tint.b), 1e-3)));      // slightly green tints: black-green patina, as on the Thinker
             alb = mix(alb, vec3(.105, .150, .128), run * .30); rough = .53 - .17 * ramp(.2, .9, wax) + .34 * (q.rgh - .5) + .12 * hol + .16 * (1. - sqrt(tl)); }       // where the wax is thick the metal shows through it and mirrors the sky
         if (tint.b > 1.32 * max(tint.r, tint.g)) { alb = tint * vec3(1., 1., .2857) * (.62 + 1.25 * smoothstep(-.10, 1.05, wax)); alb = mix(alb, vec3(.062, .080, .078), run * .30); metal = .45; worn *= .15;
 #ifdef INST
-            if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .85 : vUV.x < 30. ? .62 : .14; alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
+            // the wax on her is thin and hard: next to no colour of its own, the sky shines in it and the sun glints (feb21 248 against tour 256)
+            if (vUV.x > 44.) { float h; vec3 sl; toolMarks(vL, vLN, vUV.y, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.y, g = smoothstep(.30, .85, h); alb *= mix(1., .66 + .74 * g, k); rough += (.04 - .16 * g) * k - .07; metal = .66; alb = mix(alb, vec3(dot(alb, vec3(.3, .59, .11))), .50) * 1.62; ao *= mix(1., .72 + .28 * smoothstep(.1, .5, h), k); }
+            else if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .74 : vUV.x < 30. ? .62 : .14; alb = mix(alb, dot(alb, vec3(.3, .59, .11)) * vec3(.82, 1.08, .96), .50); alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
 #endif
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges

@@ -167,6 +167,14 @@ def drape(G):
     Y, Z = np.meshgrid(ys, zs, indexing="ij"); side = .030 * (np.abs(np.sin(PI * (Y / .17 + .35 * np.sin(Z * 3.1) + .25 * Z))) ** .7 - .5) + .012 * np.abs(np.sin(PI * (Y / .075 + .6 * np.sin(Z * 4.3)))); gx = np.zeros_like(f); gx[1:-1] = (f[2:] - f[:-2]) / (2 * G.h)
     lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * np.clip((ys + .12) / .2, 0, 1)[None, :, None].astype(np.float32) * lowz + np.clip(gy * 1.5 - .4, 0, 1) * back[:, None].astype(np.float32), 0)
 
+def crumple(G):
+    """bronze cloth as it was modelled in clay: short broken creases over sleeves, mantle and gown, none on what the bust and the head cover"""
+    from b_statues import press, fbm
+    crest = lambda P, f, k: np.clip(1 - 2.6 * np.abs(2 * fbm(P, f, 2, k) - 1), 0, 1)
+    def f(P):
+        x, z = np.abs(P[:, 0]), P[:, 2]; up = ss(1.05, 1.25, z) * ss(.26, .36, x) * (1 - ss(.80, .92, x)); lap = 1 - ss(.95, 1.15, z); Q = P @ np.array([[.80, 0, -.60], [0, 1, 0], [.60, 0, .80]]) * np.array([np.sign(P[:, 0]) * 0 + 1]).T
+        return up * (.016 * (crest(Q, (7., 7., 3.), 71) ** 1.5 - .25) - .013 * crest(Q, (11., 9., 4.), 73) ** 3) + (up * .5 + lap * .55) * (.007 * (crest(P, (19., 14., 8.), 75) ** 2 - .2) - .005 * crest(P, (27., 20., 9.), 77) ** 3)
+    press(G, f, .05)
 def wreath(b, lod):
     R, t, k = alma_head.place()
     for g in alma_head.wreath((7, 4, 2)[lod], (1, 1, 2)[lod]): b.grid((g[:, ::(1, 2, 2)[lod]] * k) @ R.T + t, cv=True, flip=np.linalg.det(np.stack([g[1, 0] - g[0, 0], g[0, 1] - g[0, 0], g[0, 0] - g[0].mean(0)])) < 0)
@@ -229,7 +237,7 @@ def build(parts="all"):
     def put(l, kind="body"):
         for i, o in enumerate(l): o["kind"] = kind; out[i].append(o)
     if parts in ("all", "body"):
-        G = Grid((-1.18, -1.12, -.02), (1.18, .96, 1.93), .0070); body(G); drape(G); G.rough(.0016, 34, 7)
+        G = Grid((-1.18, -1.12, -.02), (1.18, .96, 1.93), .0070); body(G); drape(G); G.rough(.0016, 34, 7); crumple(G)
         put(G.mesh("body", br, T(24500, 6000, 1200), weight=lambda p: np.clip((-.05 - p[:, 1]) / .3, 0, 1) * .45 + .12)); G = Grid((-1.08, -.86, -.005), (1.08, -.40, .86), .006); throne_grid(G); put(G.mesh("legs", mat("BRONZE", FLAT), T(4000, 1100, 240)), "lamp")
         for x in (.925, -.925): G = Grid((x - .11, -.71, 1.12), (x + .11, -.49, 1.36), .0045); flame(G, x, -.60); put(G.mesh("flame", mat("BRONZE", FLAT), T(650, 180, 50)), "lamp")
         q = lambda x, y, z: tuple(B(x, y, z)); m = lambda *r_: [k / SIZE for k in r_]; fg = Grid(B(-.14, .14, .530), B(.34, .52, .86), .0045)                                         # the foot that shows: sandal, five toes, the hem gathered over it in a fan of folds
@@ -260,7 +268,7 @@ def build(parts="all"):
         import mathutils
         for l in out:
             for o in l: settle(o); o.data.transform(mathutils.Matrix.Scale(SIZE, 4) @ mathutils.Matrix.Translation((0, 0, Zp)))
-        print("INFO pedestal height", Zp)
+        print("INFO pedestal height", Zp); global ZP; ZP = Zp
     return out
 if __name__ == "__main__":
     a, shot = args(); part = "all"
@@ -283,10 +291,14 @@ if __name__ == "__main__":
         A3 = lambda *a: np.array([a], float)
         def plain(P, N, A):
             n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); c = bs.mix(bs.rgb(40, 41, 46), bs.rgb(58, 61, 68), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(70, 76, 80), np.clip((v - .55) * 5, 0, .5) * (1 - np.abs(N[:, 2]))); c = c * (1 - .30 * np.clip(N[:, 2] * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.0 - A * 1.4, 0, .9))
+        def cloth(P, N, M):                            # u 45 marks cast cloth for toolMarks() in shaders/metal.glsl, v how much of it: none on the head and the bare arms
+            t = P[:, 2].max(); d = (M[:, 1:4] == bs.A3(DARK)).all(1); x = np.abs(P[:, 0] + .008); hd = (P[:, 2] > t - .70) * (x < .19) * (P[:, 1] > .30); arm = (x > .60) * (P[:, 2] > t - 3.031 + 1.74); k = np.where(d, np.where(hd | arm, 0., np.where(P[:, 2] > t - .85, .5, 1.)), 0.)
+            F = np.asarray(B(.004, .575, 1.570), float); q = np.asarray(B(.004, .92, 1.655), float) - F; u = np.cross((1., 0, 0), q); u /= np.linalg.norm(u); e = P / SIZE - (0, 0, ZP) - F; v = e @ q / (q @ q); bk = (np.abs(e[:, 0]) < .42 / SIZE) & (v > -.09) & (v < 1.09) & (e @ u > -.045) & (e @ u < .20)      # nor on the book
+            return np.stack([np.where(M[:, 0] == bs.mx.IDS['BRONZE'], 45., 0.), np.where(bk, 0., k)], 1)
         import mathutils.kdtree
         slate = bs.painted
         bs.MARK[FLAT] = slate(plain); bs.MARK[LEAF] = slate(lambda P, N, A: np.repeat(bs.rgb(30, 32, 34), len(P), 0) * (.8 + .5 * bs.fbm(P, 30, 2, 3))[:, None])
-        bs.MARK[DARK] = slate(bronze); bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9, stone=.28, soft=lambda P: .6 * np.clip((P[:, 2] - P[:, 2].max() + .70) / .05, 0, 1) * (np.abs(P[:, 0] + .008) < .19) * (P[:, 1] > .30))
+        bs.MARK[DARK] = slate(bronze); bs.ship2("alma_mater", L_, (28, 80, 1e9), ao=.9, stone=.28, comb=cloth, soft=lambda P: .6 * np.clip((P[:, 2] - P[:, 2].max() + .70) / .05, 0, 1) * (np.abs(P[:, 0] + .008) < .19) * (P[:, 1] > .30))
     else: print("INFO tris", [sum(len(o.data.polygons) for o in l) for l in L_])
     if shot:
         for m in bpy.data.materials:
