@@ -4,7 +4,7 @@
 #include "seasons.h"
 #include <cctype>
 // Colours are those of a sunlit leaf in sRGB. young: just unfolded; early and full, full2: the way through autumn, every tree lies somewhere between full and full2; petal tints the picture of the flower.
-struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, leaf1, turn0, turn1, fall0, fall1; vec3 young, early, full, full2, petal; int flower /* 0..3 of leaf27, 4 dogwood */, sprout /* 0 lobed 1 simple 2 feathered */; float share /* of the sprays that carry flowers */, patchy /* how unevenly a crown turns */; };
+struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, leaf1, turn0, turn1, fall0, fall1; vec3 young, early, full, full2, petal; int flower /* 0..3 of leaf27, 4 dogwood */, sprout /* 0 lobed 1 simple 2 feathered */; float share /* of the sprays that carry flowers */, patchy /* how unevenly a crown turns */, thick = 1 /* how much of a flowering spray is flowers: the rest is bare twig and air */; };
 static const vec3 LIME{.56f, .61f, .28f}, FRESH{.51f, .59f, .28f}, OLIVE{.60f, .60f, .27f};
 static const Kind kKinds[] = {
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
@@ -21,20 +21,20 @@ static const Kind kKinds[] = {
     {"late oak", 0, 0, 0, 0, 114, 136, 308, 334, 326, 350, LIME, {.46f, .42f, .22f}, {.66f, .36f, .21f}, {.58f, .33f, .21f}, {1, 1, 1}, 0, 1, 0, 1},
     {"late elm", 0, 0, 0, 0, 100, 124, 300, 322, 292, 330, LIME, {.41f, .41f, .26f}, {.46f, .41f, .27f}, {.43f, .37f, .26f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"norway maple", 0, 0, 0, 0, 102, 122, 289, 309, 306, 326, LIME, {.66f, .62f, .23f}, {.88f, .70f, .18f}, {.84f, .58f, .18f}, {1, 1, 1}, 0, 0, 0, .9f},
-    {"japanese maple", 0, 0, 0, 0, 84, 110, 314, 334, 336, 347, {.43f, .22f, .22f}, {.44f, .18f, .19f}, {.56f, .17f, .21f}, {.64f, .21f, .22f}, {1, 1, 1}, 0, 0, 0, .7f},
+    {"japanese maple", 0, 0, 0, 0, 84, 110, 314, 334, 336, 347, {.41f, .30f, .30f}, {.44f, .18f, .19f}, {.56f, .17f, .21f}, {.64f, .21f, .22f}, {1, 1, 1}, 0, 0, 0, .7f},
     {"ginkgo", 0, 0, 0, 0, 105, 125, 300, 315, 315, 326, FRESH, {.80f, .81f, .25f}, {.96f, .81f, .15f}, {.95f, .77f, .16f}, {1, 1, 1}, 0, 1, 0, .4f},
-    {"pear", 88, 94, 100, 110, 98, 114, 302, 326, 324, 343, FRESH, {.62f, .44f, .22f}, {.72f, .17f, .14f}, {.76f, .30f, .15f}, {1, 1, 1}, 2, 1, .9f, 1},
-    {"double cherry", 94, 100, 108, 115, 99, 118, 285, 307, 291, 325, {.54f, .52f, .26f}, {.71f, .59f, .23f}, {.78f, .42f, .21f}, {.79f, .53f, .23f}, {.84f, .82f, .82f}, 0, 1, .62f, 1},
-    {"walk cherry", 96, 102, 112, 120, 102, 124, 306, 336, 313, 332, {.60f, .42f, .22f}, {.66f, .60f, .29f}, {.76f, .46f, .26f}, {.74f, .54f, .28f}, {1, .92f, .97f}, 0, 1, .62f, 1},
-    {"cherry", 88, 94, 100, 109, 100, 122, 285, 307, 300, 326, {.58f, .52f, .24f}, {.72f, .60f, .23f}, {.79f, .43f, .20f}, {.80f, .55f, .22f}, {1, .99f, 1}, 1, 1, .8f, 1},
-    {"crab-apple", 98, 104, 113, 122, 102, 126, 285, 308, 301, 325, FRESH, {.74f, .62f, .24f}, {.80f, .50f, .20f}, {.66f, .36f, .20f}, {1, .84f, .93f}, 1, 1, .62f, 1},
+    {"pear", 88, 94, 98, 111, 92, 107, 302, 326, 324, 343, FRESH, {.62f, .44f, .22f}, {.72f, .17f, .14f}, {.76f, .30f, .15f}, {1, 1, 1}, 2, 1, .80f, 1, .55f},
+    {"double cherry", 94, 100, 108, 115, 99, 118, 285, 307, 291, 325, {.54f, .52f, .26f}, {.71f, .59f, .23f}, {.78f, .42f, .21f}, {.79f, .53f, .23f}, {.80f, .70f, .75f}, 0, 1, .62f, 1, .42f},
+    {"walk cherry", 96, 102, 112, 120, 102, 124, 306, 336, 313, 332, {.60f, .42f, .22f}, {.66f, .60f, .29f}, {.76f, .46f, .26f}, {.74f, .54f, .28f}, {.85f, .83f, .87f}, 0, 1, .52f, 1, .42f},
+    {"cherry", 88, 94, 100, 109, 100, 122, 285, 307, 300, 326, {.58f, .52f, .24f}, {.72f, .60f, .23f}, {.79f, .43f, .20f}, {.80f, .55f, .22f}, {1, .99f, 1}, 1, 1, .8f, 1, .62f},
+    {"crab-apple", 98, 104, 113, 122, 102, 126, 285, 308, 301, 325, FRESH, {.74f, .62f, .24f}, {.80f, .50f, .20f}, {.66f, .36f, .20f}, {1, .84f, .93f}, 1, 1, .66f, 1, .60f},
     {"magnolia", 88, 95, 102, 111, 104, 128, 294, 314, 308, 326, FRESH, {.70f, .64f, .25f}, {.72f, .55f, .22f}, {.55f, .38f, .20f}, {1, 1, 1}, 3, 1, .75f, .9f},
-    {"dogwood", 108, 116, 130, 142, 107, 130, 272, 300, 303, 324, FRESH, {.58f, .36f, .22f}, {.66f, .20f, .19f}, {.52f, .20f, .20f}, {1, 1, 1}, 4, 1, .55f, 1},
-    {"purple plum", 90, 95, 101, 109, 98, 118, 296, 318, 312, 332, {.58f, .28f, .24f}, {.46f, .18f, .20f}, {.58f, .20f, .18f}, {.50f, .22f, .20f}, {1, .97f, .98f}, 1, 1, .7f, .8f},
+    {"dogwood", 108, 116, 130, 142, 107, 130, 272, 300, 303, 324, FRESH, {.58f, .36f, .22f}, {.66f, .20f, .19f}, {.52f, .20f, .20f}, {1, 1, 1}, 4, 1, .55f, 1, .75f},
+    {"purple plum", 90, 95, 101, 109, 98, 118, 296, 318, 312, 332, {.58f, .28f, .24f}, {.46f, .18f, .20f}, {.58f, .20f, .18f}, {.50f, .22f, .20f}, {1, .97f, .98f}, 1, 1, .7f, .8f, .62f},
     {"copper beech", 0, 0, 0, 0, 112, 132, 300, 320, 316, 338, {.60f, .30f, .24f}, {.54f, .30f, .20f}, {.66f, .38f, .20f}, {.58f, .30f, .18f}, {1, 1, 1}, 0, 1, 0, .8f},
     {"late hornbeam", 0, 0, 0, 0, 104, 124, 298, 340, 330, 392, LIME, {.42f, .43f, .25f}, {.47f, .37f, .23f}, {.42f, .34f, .23f}, {1, 1, 1}, 0, 1, 0, .8f},      // the two columns before Low are olive and brown on 17 November
     {"hornbeam", 0, 0, 0, 0, 104, 124, 287, 310, 312, 342, LIME, {.74f, .58f, .23f}, {.80f, .50f, .18f}, {.70f, .42f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
-    {"redbud", 98, 106, 116, 124, 114, 134, 288, 308, 303, 320, FRESH, {.76f, .70f, .27f}, {.86f, .72f, .24f}, {.76f, .62f, .24f}, {.86f, .45f, .75f}, 1, 1, .8f, .8f},
+    {"redbud", 98, 106, 116, 124, 114, 134, 288, 308, 303, 320, FRESH, {.76f, .70f, .27f}, {.86f, .72f, .24f}, {.76f, .62f, .24f}, {.86f, .45f, .75f}, 1, 1, .8f, .8f, .62f},
     {"sweetgum", 0, 0, 0, 0, 108, 130, 290, 318, 314, 336, LIME, {.76f, .60f, .22f}, {.70f, .22f, .16f}, {.84f, .52f, .18f}, {1, 1, 1}, 0, 0, 0, 1},
     {"yellow", 0, 0, 0, 0, 110, 132, 279, 307, 299, 320, LIME, {.71f, .64f, .22f}, {.92f, .73f, .17f}, {.84f, .63f, .19f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"redwood", 0, 0, 0, 0, 102, 126, 298, 322, 320, 340, LIME, {.66f, .52f, .24f}, {.66f, .36f, .20f}, {.58f, .32f, .20f}, {1, 1, 1}, 0, 2, 0, .5f},
@@ -69,7 +69,7 @@ Foliage foliageOn(int kind, float day, float seed) {
     f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
 }
 const std::vector<vec4>& leafTable() {
-    static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, 0)); t.push_back(lin(k.petal, 0)); } return t;
+    static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, 0)); t.push_back(lin(k.petal, k.thick)); } return t;
 }
 // how much of the brown leaves along kerbs and walls lies there: they gather from the middle of October and are swept up towards April
 static float lain(float day) { return day > 200 ? smoothstep(284, 334, day) : 1 - smoothstep(70, 100, day); }
@@ -87,7 +87,7 @@ void Renderer::setDay(float day) {
         if (is("pale_hydr") && day != kWinterDay) for (auto& r : pg[k].r) for (uint32_t q = 0; q < r.count; q++) {      // oak-leaved hydrangeas: fresh green in the photograph of 29 April, wine-red in November, pale all winter
             auto& i = W.inst[k][r.first + q]; const float v = 222 + 33 * i.seed, g = smoothstep(98, 116, day) * (1 - smoothstep(286, 312, day)), a = smoothstep(286, 312, day) * (1 - smoothstep(322, 345, day)), o = std::max(0.f, 1 - g - a); const vec3 c = vec3{.44f, .72f, .40f} * g + vec3{.66f, .36f, .42f} * a + vec3{1, 1, 1} * o; i.c[0] = uint8_t(v * c.x); i.c[1] = uint8_t(v * c.y); i.c[2] = uint8_t(v * c.z);
         }
-        const bool leaf = P.foliage && is("leaf_"), twig = P.foliage && is("twig"), dry = is("dry_"); if (!leaf && !twig && !dry && !(blown && live[k])) continue; const float lies = lain(day); auto& I = W.inst[k];
+        const bool leaf = P.foliage && (is("leaf_") || is("leaffar_")), twig = P.foliage && is("twig"), dry = is("dry_"); if (!leaf && !twig && !dry && !(blown && live[k])) continue; const float lies = lain(day); auto& I = W.inst[k];
         parallelFor(int((pg[k].r.size() + 63) / 64), [&](int b) { for (size_t q = size_t(b) * 64; q < std::min(pg[k].r.size(), size_t(b + 1) * 64); q++) {
             auto& r = pg[k].r[q]; auto on = [&](Inst& i) { if (blown) return i.seed < lies; const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < 85); };
             auto a = I.begin() + r.first; r.on = uint32_t(std::stable_partition(a, a + r.count, on) - a); } });
