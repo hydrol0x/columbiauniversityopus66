@@ -210,7 +210,7 @@ add("concrete", "upper", R(-27.5, 43.6, -13.6, 60)); add("concrete", "upper", R(
 FBED = [(17.4, 46.4), (18.6, 45.0), (20.2, 44.7), (23.0, 45.0), (24.3, 46.6), (24.6, 51.5), (24.3, 56.2), (23.0, 57.6), (20.6, 57.9), (18.4, 57.2), (17.5, 55.6), (17.9, 53.6), (18.3, 51.4), (17.8, 48.6)]
 for _ in range(2): FBED = [(round(p[0] * (1 - k) + q[0] * k, 3), round(p[1] * (1 - k) + q[1] * k, 3)) for p, q in zip(FBED, FBED[1:] + FBED[:1]) for k in (.25, .75)]      # corners rounded the way urisLawn (area_uppercampus.cpp) rounds the walls
 add("mulch", "fbed", Polygon(FBED)); add("mulch", "fbed", Polygon([(-.6 - x, y) for x, y in FBED]))
-add("lawn", "upper", R(-13.5, 43.5, 13.0, 60)); CURLBED = R(-5.55, 52.2, 3.25, 55.8).buffer(-.5).buffer(.5); add("ivy", "upper", CURLBED)      # low planting under Curl, its front edge and ends from the rays of 372, 374, 378 and 381 s
+add("lawn", "upper", R(-13.5, 43.5, 13.0, 60)); add("mulch", "upper", R(-3.5, 50.9, 3.5, 55.35)); add("concrete", "upper", R(-2.8, 51.6, 2.75, 54.7))      # Curl: a frame of lilyturf round a pale slab (drone2 312, 394)
 # west upper quad
 add("lawn", "upper", curved([(-86.9, 15.9), (-43.9, 15.9), (-43.9, 38.6), (-45.6, 40.3), (-86.9, 40.3)], .5)); add("lawn", "upper", curved([(-86.7, 42.0), (-45.6, 42.0), (-43.9, 43.4), (-43.9, 57.6), (-55.0, 57.6), (-55.0, 63), (-82.6, 63), (-86.7, 58.6)], .5))
 add("concrete", "upper", R(-88, 40.3, -43.9, 42.0)); add("concrete", "upper", R(-100, 14.6, -43.9, 16.6)); add("concrete", "upper", R(-88, -15.4, -55.3, -14.0))
@@ -270,9 +270,13 @@ RC = Point(.27, 125.8)                     # centre of the reading room
 def poly(*p): return Polygon(p)
 add("brick", "uris", unary_union([R(-40.3, 69.9, -24.3, 76.4), R(-40.3, 76, -34.7, 123.5), R(-40.3, 117, -24, 123.5)]))
 add("brick", "uris", unary_union([R(24.7, 69.9, 40.3, 76.4), R(35.1, 76, 40.3, 123.5), R(24, 117, 40.3, 123.5)]))
-for y in (72.9, 75.7): add("limestone", "uris", R(-40, y - .22, -24.4, y + .22)); add("limestone", "uris", R(24.8, y - .22, 40, y + .22))
-for x in (-34.4, -29.2): add("limestone", "uris", R(x - .22, 70, x + .22, 76)); add("limestone", "uris", R(-x + .4 - .22, 70, -x + .4 + .22, 76))
-for i in range(8): add("limestone", "uris", R(-40, 80 + i * 5.4, -34.8, 80.45 + i * 5.4)); add("limestone", "uris", R(35.2, 80 + i * 5.4, 40, 80.45 + i * 5.4))
+# pale strips of the terraces, one to a bay of the wings (squared up from drone2 312 and 332); the east side as its mirror image
+for sg in (0, 1):
+    XR = lambda x0, y0, x1, y1, sg=sg: R(.05 - x1, y0, .05 - x0, y1) if sg else R(x0, y0, x1, y1)
+    for r in ((-39.05, 70, -38.4, 122.9), (-34.95, 76, -34.65, 117.4), (-39.05, 122.35, -24, 122.9), (-39.05, 70, -24.4, 70.4)): add("limestone", "uris", XR(*r))
+    for i in range(16): y = 72.45 + 2.945 * i; add("limestone", "uris", XR(-38.4, y - .25, -24.4 if y < 76 else -34.8, y + .25))
+    for y in (117.25, 119.9): add("limestone", "uris", XR(-38.4, y - .3, -24, y + .3))
+    for x in (-34.1, -28.85, -23.9): add("limestone", "uris", XR(x - .26, 117, x + .26, 122.6)); add("limestone", "uris", XR(x - .26, 70, x + .26, 76))
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("ivy", "north", R(-42.6, 97, -40.4, 124.3))                                   # planting between the ramp and the terrace wall
@@ -309,7 +313,7 @@ SEAL = R(31.4, 150.3, 40, 156.2).intersection(Point(35.2, 153).buffer(4.4, 32).u
 add("panel", "eng", SEAL); add("brick", "eng", Polygon([(31.35, 150.0), (34.9, 150.0), (34.9, 150.35), (31.35, 150.35)])); add("brick", "eng", R(31.0, 146, 31.9, 160))
 add("lawn", "lawnbed", R(37.5, 146.5, 47.5, 159.4).difference(Point(35.2, 153).buffer(5.3, 32)))
 add("lawn", "ebed", R(27, 127.7, 37.1, 142.3).difference(RC.buffer(32.3, 48))); add("concrete", "void", R(24, 123.4, 34, 141.6).intersection(RC.buffer(32.1, 48)).difference(RC.buffer(29, 48)))
-add("concrete", "ring", RC.buffer(27.0, 48).difference(R(-40, 90, 40, 117)))
+add("brick", "ring", RC.buffer(26.9, 48).difference(R(-40, 90, 40, 117)))
 # terrace over 120th Street: square slabs, grey-white with scattered pink
 T0 = 187.655
 TERR = unary_union([R(30.6, T0, 37.5, 198.4), R(37.5, 195.3, 118, 198.4)])
