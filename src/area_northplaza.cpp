@@ -2,6 +2,7 @@
 // to the fitness centre, garden walls, furniture. Levels and outlines from the city's 2017 lidar and the leaf-off aerial, faces and colours from the walking tour
 // (seconds 464 to 540). Paving, soil and stairs are authored in tools/campus_layout.py.
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const Mat C = M_CONCRETE;
 const Tint WHITE{236, 238, 236}, PALE{250, 250, 242}, BOARD{250, 248, 236}, BLACK{22, 22, 24}, KTOP{162, 143, 137}, DARKB{146, 136, 154}, WASH{198, 201, 200}, BARE{144, 143, 130}, WEATH{158, 162, 156};
@@ -45,9 +46,9 @@ void stained(World& w, vec2 a, vec2 b, float z0a, float z0b, float z1a, float z1
     for (int i = 0; i < n; i++) { const float t0 = float(i) / n, t1 = float(i + 1) / n; const vec2 p = a + d * (L * t0) + o, q = a + d * (L * t1) + o; const float la = mixf(z0a, z0b, t0), lb = mixf(z0a, z0b, t1), ha = mixf(z1a, z1b, t0), hb = mixf(z1a, z1b, t1);
         for (int r = 0; r < 5; r++) { const float u = V[r], v = V[r + 1]; const size_t at = m.v.size(); m.quad({p.x, p.y, mixf(ha, la, v)}, {q.x, q.y, mixf(hb, lb, v)}, {q.x, q.y, mixf(hb, lb, u)}, {p.x, p.y, mixf(ha, la, u)}, M_CONCRETE); const Tint c[4] = {col(L * t0, v), col(L * t1, v), col(L * t1, u), col(L * t0, u)}; for (int k = 0; k < 4; k++) { auto& z = m.v[at + size_t(k)]; z.c[0] = c[k].r; z.c[1] = c[k].g; z.c[2] = c[k].b; } } }
 }
-// raking black rail on brackets along a wall, with a short level return at the head
+// bronze handrail on brackets along a wall, level for a hand's breadth at both ends
 void wallRail(World& w, std::vector<vec3> p, vec2 wall) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {}; m.tube(p, .021f, 7, M_IRON); const vec3 a = p[1], b = p[p.size() - 2]; for (float u : {.08f, .5f, .92f}) { vec3 q = mix(a, b, u); m.tube({q - vec3{0, 0, .02f}, q + vec3{wall.x * .5f, wall.y * .5f, -.07f}, q + vec3{wall.x, wall.y, -.07f}}, .011f, 5, M_IRON); }
+    const Tint BZ{104, 88, 70}; w.st.frame({0, 0, 0}); const vec2 out = normalize(vec2{-wall.x, -wall.y}); auto at = [&](vec3 q) { return vec3{q.x + wall.x, q.y + wall.y, q.z}; }; rk::wallRail(w, at(p[1]), at(p[p.size() - 2]), out, BZ, M_SASH, .021f, 1.1f); w.st.tint = {};
 }
 // letters of the sign, one stroke font for the two lines
 const char* glyph(char c) {
@@ -178,14 +179,10 @@ void sculpture(World& w) {
 }
 void place(World& w, const char* n, float x, float y, float yawDeg = 0, float dz = 0, Tint t = {}, float s = 1) { w.put(n, {x, y, w.groundZ(x, y) + dz}, yawDeg * PI / 180, 0, 0, t, s); }
 }      // the function below is shared with area_uppercampus.cpp
-// Handrail of one bent black tube: at both ends it runs a hand's breadth past its last post and curls down and back in an open ring (536, 572, 578).
-// Without a pitch it goes over steps from the foot (a) to the top (b), level at both posts and sloping between; with one it follows a ramp, its top worn to the brass
-void loopRail(World& w, vec3 a, vec3 b, float h, float pitch = 0) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {}; const vec3 d = normalize(vec3{b.x - a.x, b.y - a.y, 0}), U{0, 0, h}; const float R = .165f; std::vector<vec3> p;
-    auto ring = [&](vec3 e, vec3 o, int k) { const float t = (90 - 21.f * k) * PI / 180; return e + o * (.115f + R * std::cos(t)) + vec3{0, 0, R * std::sin(t) - R}; };
-    for (int k = 9; k >= 0; k--) p.push_back(ring(a + U, d * -1.f, k)); if (pitch <= 0) { p.push_back(a + U + d * .08f); p.push_back(b + U - d * .42f); } for (int k = 0; k < 10; k++) p.push_back(ring(b + U, d, k)); m.tube(p, .025f, 10, M_IRON);
-    if (pitch > 0) { m.tint = {112, 90, 62}; m.tube({a + U + vec3{0, 0, .0085f}, b + U + vec3{0, 0, .0085f}}, .0178f, 10, M_BRONZE); m.tint = {}; }
-    const int n = pitch > 0 ? std::max(1, int(length(b - a) / pitch + .5f)) : 1; for (int k = 0; k <= n; k++) { const vec3 q = mix(a, b, float(k) / n); m.cyl(q - vec3{0, 0, .05f}, q + U, .024f, .024f, 8, M_IRON, false); m.tint = {214, 210, 200}; m.cyl(q, q + vec3{0, 0, .012f}, .055f, .045f, 10, M_CONCRETE); m.tint = {}; }
+// Handrail of one bent black tube over a few steps, from the foot (a) to the top (b): level at both posts and sloping between, both ends curled down in an open hook (536, 572, 578)
+void loopRail(World& w, vec3 a, vec3 b, float h) {
+    rk::Rail r = rk::pipe({34, 35, 38}, .025f, M_SASH); r.top = rk::tube(.025f, 16); r.post = rk::tube(.021f, 12); r.h = h; r.loop = .10f; r.drop = .43f; r.ext = .15f; r.hook = true; r.bend = .16f; r.footR = .034f; r.ground = true;
+    const vec3 d = normalize(vec3{b.x - a.x, b.y - a.y, 0}), p = a + d * .08f, q = b - d * .42f; w.st.frame({0, 0, 0}); rk::rail(w, {a, p, q, b}, r, {0, .08f + length(q - p) + .42f}); w.st.tint = {};
 }
 namespace {
 // two risers up to Schapiro's terrace between brick piers with broad caps, bent black rails, the ramp beside them
@@ -196,7 +193,6 @@ void schapiroSteps(World& w) {
     // a flat ring of bright metal under every lamp that stands on a brick pier (516, 536, 572 to 580)
     for (auto& q : std::vector<vec3>{{-40.90f, 132.02f, 47.428f}, {-36.83f, 138.89f, 47.30f}, {-29.69f, 146.06f, 47.30f}, {-26.2f, 149.6f, 47.30f}, {-26.19f, 160.30f, 47.345f}, {-26.08f, 157.01f, 47.32f}, {30.80f, 156.86f, 47.32f}, {30.82f, 149.60f, 47.42f}, {30.92f, 145.84f, 47.42f}, {30.82f, 159.92f, 47.32f}, {31.0f, 175.35f, 47.42f}}) { m.frame({0, 0, 0}); m.tint = {208, 210, 212}; m.lathe({{.238f, -.01f}, {.236f, .010f}, {.226f, .015f}, {.10f, .020f}}, 28, q, M_ALU); m.tint = {}; }
     for (float y : {150.38f, 152.33f, 154.23f, 156.25f}) loopRail(w, {-27.02f, y, 46.92f}, {-25.78f, y, 47.2f}, .90f);
-    for (float y : {157.50f, 159.42f}) loopRail(w, {-26.08f, y, 46.92f}, {-16.4f, y, 47.19f}, .90f, 1.2f);
 }
 Vtx leafVtx(vec3 p, vec3 n, Tint t, float wind, float occ, uint8_t mat = M_LEAF) { Vtx v{}; v.p = p; v.n = packN(n); v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.mat = mat; v.ex[0] = 128; v.ex[1] = uint8_t(wind); v.ex[2] = uint8_t(clampf(occ, 0, 1) * 255); v.ex[3] = 255; return v; }
 void shapes(World& w) {
@@ -227,15 +223,6 @@ void terraceSlabs(World& w) {
     for (int c = 0; c < 132; c++) for (int r = 0; r < 5; r++) { const float x = 30.66f + S * (c + 11), y = N - S * (r + 1); slab(x, y, std::min(x + S, 118.f), y + S, r == 0 || r == 4 || c % 6 > 3, 5000 + c * 7 + r); }
     quadW(w, {30.86f, 195.62f, w.groundZ(31, 195.8f) + .011f}, {31.22f, 195.62f, w.groundZ(31, 195.8f) + .011f}, {31.22f, 195.98f, w.groundZ(31, 195.8f) + .011f}, {30.86f, 195.98f, w.groundZ(31, 195.8f) + .011f}, M_PAINT, {70, 66, 64});
 }
-// aluminium handrail inside the parapet of the terrace: flat oval bars end to end on bent straps, each strap on a square plate (608, 616)
-void terraceRail(World& w) {
-    auto& m = w.st; const Tint AL{226, 230, 234}, PL{196, 198, 200}; const vec2 K[3] = {{30.625f, 185.7f}, {30.625f, 198.62f}, {118.05f, 198.62f}}; const float O = .165f, Z = 47.365f;
-    for (int s = 0; s < 2; s++) { const vec2 a = K[s], b = K[s + 1], d = normalize(b - a), n{d.y, -d.x}; const float L = length(b - a) - (s ? 0 : O), u0 = s ? O : 0; m.frame({a.x, a.y, 0}, std::atan2(d.y, d.x)); (void)n;      // here x runs along the rail and -y points into the terrace
-        const int bars = std::max(1, int((L - u0) / 5.1f + .5f)); const float bl = (L - u0) / bars; m.tint = AL; for (int k = 0; k < bars; k++) { const float x0 = u0 + bl * k + (k ? .010f : -.02f), x1 = u0 + bl * (k + 1) - (k + 1 < bars ? .010f : -.02f), dz = (k & 1) * .004f; const int N = 14; for (int i = 0; i < N; i++) { const float p = 2 * PI * i / N, q = 2 * PI * (i + 1) / N; auto at = [&](float x, float g) { return vec3{x, -O - .043f * std::cos(g), Z + dz + .020f * std::sin(g)}; }; const size_t v0 = m.v.size(); m.quad(at(x0, p), at(x1, p), at(x1, q), at(x0, q), M_ALU); for (size_t v = v0; v < m.v.size(); v++) { const float g = v - v0 < 2 ? p : q; const vec3 o = normalize(vec3{0, -std::cos(g) / .043f, std::sin(g) / .020f}); m.v[v].n = packN({d.x * o.x - d.y * o.y, d.y * o.x + d.x * o.y, o.z}); } }
-            for (int e = 0; e < 2; e++) { std::vector<vec3> c; for (int i = 0; i < N; i++) { const float g = 2 * PI * i / N * (e ? -1 : 1); c.push_back({e ? x1 : x0, -O - .043f * std::cos(g), Z + dz + .020f * std::sin(g)}); } m.poly(c, M_ALU); } }
-        const int cnt = int((L - u0 - .5f) / .85f + .5f); for (int k = 0; k <= cnt; k++) { const float x = u0 + .23f + (L - u0 - .46f) * k / cnt; m.tint = PL; m.box({x - .055f, -.012f, 46.96f}, {x + .055f, 0, 47.09f}, M_ALU, 0); const vec2 S[5] = {{-.010f, 47.015f}, {-.055f, 47.015f}, {-.085f, 47.03f}, {-.105f, 47.07f}, {-O - .005f, Z - .012f}}; m.tint = AL; for (int i = 0; i < 4; i++) { const vec2 p = S[i], q = S[i + 1], e = normalize(q - p), f = vec2{-e.y, e.x} * .005f; auto V = [&](vec2 c, float s2) { return vec3{x + s2 * .019f, c.x, c.y}; }; const vec2 r[4] = {p - f, q - f, q + f, p + f}; m.quad(V(r[0], -1), V(r[1], -1), V(r[1], 1), V(r[0], 1), M_ALU); m.quad(V(r[3], 1), V(r[2], 1), V(r[2], -1), V(r[3], -1), M_ALU); m.quad(V(r[0], 1), V(r[1], 1), V(r[2], 1), V(r[3], 1), M_ALU); m.quad(V(r[3], -1), V(r[2], -1), V(r[1], -1), V(r[0], -1), M_ALU); } } }
-    m.frame({0, 0, 0}); m.tint = {};
-}
 // roof covering between the brick wall along Schapiro's walk and the balustrade of the reading room: wet, blue-grey, level with the coping (548, 552, 564)
 void ledge(World& w) {
     const vec2 RC{.27f, 125.8f}; const vec2 F[] = {{23.2f, 141.6f}, {21.8f, 143.4f}, {19.2f, 146.2f}, {17, 148.1f}, {14.6f, 149.8f}, {11.9f, 151.4f}, {8.6f, 152.6f}, {5.5f, 153.25f}, {4.0f, 153.4f}, {.3f, 153.5f}, {-3.4f, 153.4f}, {-5, 153.25f}, {-8, 152.7f}, {-11.5f, 151.6f}, {-14.5f, 150.3f}, {-17.4f, 148.1f}, {-19.9f, 145.0f}, {-23.0f, 140.4f}}; const int n = int(sizeof F / sizeof *F);
@@ -255,9 +242,7 @@ void seams(World& w) {
 void furniture(World& w) {
     shapes(w); auto stand = [&](const char* n, float x, float y, float deg) { w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180); };
     stand("np_planter", -10.40f, 152.88f, 23); stand("np_planter", -2.65f, 154.05f, 0); stand("np_planter", 3.95f, 154.05f, 2); stand("np_planter", 11.55f, 152.80f, -20); stand("np_slatbox", 31.88f, 167.30f, 2); stand("np_slatbox", 32.30f, 162.45f, 0); for (float x : {-56.0f, -61.9f, -67.65f}) w.put("np_slatbox", {x, 72.3f, w.groundZ(x, 72.3f)}, 0, 0, 0, {}, 1.22f); stand("np_cube", -27.20f, 167.60f, 0); stand("np_chest", -27.25f, 174.2f, 0);
-    // round tables with four seats: where the films show them (510 to 540, drone1:184), three before Havemeyer's south front between ivy-hung chests (430)
-    for (auto& q : std::vector<vec3>{{-41.2f, 142.2f, 35}, {-41.1f, 152.75f, 50}, {-41.2f, 163.3f, 15}, {-58.75f, 152.8f, 20}, {-60.2f, 164.3f, 60}, {-65.95f, 152.9f, 40}, {-66.55f, 163.9f, 5}, {-84.95f, 153.3f, 30}, {-84.95f, 162.5f, 70}, {-71.0f, 173.5f, 10}, {-32.2f, 141.95f, 35}, {32.0f, 172.35f, 20}, {-58.85f, 71.95f, 12}, {-65.25f, 71.95f, 40}, {-71.75f, 71.95f, 70}}) place(w, "uc_table", q.x, q.y, q.z);
-    for (auto& q : std::vector<vec3>{{-33.2f, 164.0f, 0}, {-33.35f, 168.1f, 0}, {-33.4f, 172.2f, 0}, {-33.6f, 176.6f, 0}, {-35.2f, 180.8f, 0}}) place(w, "uc_tablelong", q.x, q.y, q.z);
+    // the tables of the plaza stand in area_tables.cpp
     { auto bin = [&](int t, float x, float y, float deg) { w.put("np_bin" + std::to_string(t), {x, y, w.groundZ(x, y)}, deg * PI / 180); }; bin(2, -41.88f, 157.96f, 90); bin(1, -41.90f, 158.92f, 90); bin(0, -41.92f, 159.87f, 90); for (int k = 0; k < 3; k++) { bin(2 - k, -83.57f, 157.85f + k * .93f, 270); bin(k, -58.02f, 157.85f + k * .93f, 270); bin(2 - k, -74.65f + k * .80f, 171.24f, 0); }      // drone1:184
       bin(0, -52.34f, 124.36f, 82); bin(1, -52.33f, 125.18f, 97); bin(2, -52.32f, 126.04f, 88); bin(1, -52.7f, 109.45f, 90); bin(0, -52.7f, 110.3f, 90); bin(2, -52.7f, 111.15f, 90); bin(1, -.35f, 154.0f, 180); bin(2, .42f, 154.0f, 180); bin(0, 1.2f, 154.02f, 180); bin(1, 4.95f, 154.2f, 180); bin(0, 5.70f, 153.98f, 176); bin(0, 40.17f, 159.80f, 196); bin(1, 39.28f, 159.80f, 188); bin(2, 38.47f, 159.80f, 176); }
     w.put("np_bin2", {-50.45f, 119.95f, rampZ(119.95f)}, .3f);
@@ -270,7 +255,7 @@ void furniture(World& w) {
     for (vec2 q : {vec2{-36.55f, 145.8f}}) { const float z = w.groundZ(q.x, q.y) + .005f, h = .16f; quadW(w, {q.x - h, q.y - h, z}, {q.x + h, q.y - h, z}, {q.x + h, q.y + h, z}, {q.x - h, q.y + h, z}, M_PAINT, {74, 70, 70}); for (int k = 0; k < 7; k++) { const float y = q.y - .13f + k * .04f; quadW(w, {q.x - .13f, y, z + .002f}, {q.x + .13f, y, z + .002f}, {q.x + .13f, y + .016f, z + .002f}, {q.x - .13f, y + .016f, z + .002f}, M_DARK, {}); } }
     for (float y : {166.0f, 169.7f, 173.4f}) { const float x = 31.21f, h = .115f; const Tint HD{40, 34, 32}; quadW(w, {x, y + h, 47.06f}, {x, y - h, 47.06f}, {x + .13f, y - h, 46.99f}, {x + .13f, y + h, 46.99f}, M_PAINT, HD); quadW(w, {x + .13f, y - h, 46.955f}, {x + .13f, y + h, 46.955f}, {x + .13f, y + h, 46.99f}, {x + .13f, y - h, 46.99f}, M_PAINT, HD); quadW(w, {x + .02f, y - h + .012f, 46.83f}, {x + .02f, y + h - .012f, 46.83f}, {x + .125f, y + h - .012f, 46.957f}, {x + .125f, y - h + .012f, 46.957f}, M_LAMPGLOW, {255, 170, 90});
         for (float e : {-h, h}) { const vec3 a{x, y + e, 46.83f}, b{x + .13f, y + e, 46.955f}, c{x + .13f, y + e, 46.99f}, d{x, y + e, 47.06f}; if (e < 0) quadW(w, a, b, c, d, M_PAINT, HD); else quadW(w, d, c, b, a, M_PAINT, HD); } light(w, {x + .20f, y, 46.78f}, {1.f, .55f, .22f}, 60, 3); }
-    terraceSlabs(w); terraceRail(w); ledge(w); seams(w);
+    terraceSlabs(w); ledge(w); seams(w);
     schapiroSteps(w);
 }
 void build(World& w) { rampAndPassage(w); beds(w); liftHouse(w); sculpture(w); furniture(w); }

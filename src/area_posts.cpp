@@ -30,13 +30,13 @@ void build(World& w) {
     phone(w, 43.2f, -234.5f, 105, &GREY);                                                        // 1608: behind the hedge at the library's side
     phone(w, 91.7f, -67.25f, 180, &BLACK);                                                        // 1216: at the end of Kent's area rail
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
-    put(w, "camera_tree", -53.9f, 98.9f, 40); put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
+    if (has(w, "camera_tree")) { w.put("camera_tree", {-54.46f, 99.97f, 46.2f}, 40 * PI / 180); MeshBuilder& b = w.st; b.tint = {52, 54, 58}; b.cyl({-54.46f, 99.97f, 43.9f}, {-54.46f, 99.97f, 46.25f}, .055f, .055f, 12, M_IRON); b.tint = {}; } put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
     // bicycle bollards
     for (float x : {-23.4f, -22.3f, -21.2f, -20.2f, -19.1f, -18.0f}) put(w, "bike_post", x, -205.0f, 90);      // 1740 and 1800: along the library's terrace wall
-    for (float x : {65.1f, 70.25f}) put(w, "bike_post", x, -137.56f, 90);                                      // 1360: on Hamilton's south pads
+    for (float x : {58.3f, 60.7f, 63.3f, 64.55f, 68.65f}) put(w, "bike_post", x, -138.25f, 90);                                      // 1356: on Hamilton's south pads
     // direction boards and signs
     if (has(w, "map_stand")) { w.put("map_stand", {130.5f, -23.4f, 48.35f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45, {}, .78f); put(w, "map_stand", 38.0f, 44.4f, 12);      // 984, 516, 362, 936
-    put(w, "access_post", 97.7f, -17.4f, -89); put(w, "arrow_stand", 65.9f, -1.0f, -126); put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "lawn_light", 47.3f, 150.6f); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 684, 1764
+    put(w, "access_post", 97.7f, -17.4f, -89); put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "lawn_light", 47.3f, 150.6f); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 684, 1764
     // floodlights on stakes at the feet of the old trees of College Walk (1290 to 1300)
     for (auto& t : w.trees) if (t.dbh > .33f && std::fabs(t.p.x) > 47 && std::fabs(t.p.x) < 113 && (std::fabs(t.p.y + 98) < 3.6f || std::fabs(t.p.y + 111.5f) < 3.6f)) { const float s = t.p.y > -104.7f ? -1.f : 1.f, y = t.p.y + s * 1.25f; put(w, "tree_spot", t.p.x + .35f, y, s > 0 ? 0.f : 180.f); }
 }
