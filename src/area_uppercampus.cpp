@@ -287,7 +287,7 @@ void tubPlant(World& w, float x, float y, float z, float half, float h, float se
 // the court of the Scholars' Lion and the south front of Havemeyer behind it (tour 426 to 446): two pots with clipped yews, tubs and tables along the wall, iron benches on its campus side
 static void lionCourt(World& w) {
     for (vec2 q : {vec2{-53.35f, 58.35f}, vec2{-53.35f, 63.0f}}) { place(w, "uc_ballpot", q.x, q.y); plant(w, "yewball", q.x, q.y, .50f, .96f, {196, 206, 196}, w.groundZ(q.x, q.y) + .44f); }
-    for (float x : {-65.9f, -61.05f, -56.2f}) { place(w, "box_planter", x, 72.35f); tubPlant(w, x, 72.35f, w.groundZ(x, 72.35f), .49f, .76f, x); } for (float x : {-68.4f, -63.55f, -58.7f}) place(w, "strap_table", x, 72.1f, x * 40); place(w, "box_planter", -73.9f, 73.2f);
+    for (float x : {-65.9f, -61.05f, -56.2f}) { place(w, "box_planter", x, 72.35f); tubPlant(w, x, 72.35f, w.groundZ(x, 72.35f), .49f, .76f, x); } for (float x : {-68.4f, -63.55f, -58.7f}) /* tables: area_tables.cpp */ place(w, "box_planter", -73.9f, 73.2f);
     { MeshBuilder& m = w.st; const float z = w.groundZ(-44.3f, 39.2f); m.frame({0, 0, 0}); m.tint = {30, 30, 31}; m.box({-44.33f, 39.18f, z - .05f}, {-44.27f, 39.24f, z + .78f}, M_PAINT); m.box({-44.36f, 39.13f, z + .52f}, {-44.34f, 39.29f, z + .78f}, M_PAINT); m.tint = {}; }      // small sign on a post at the mouth of the path, edge on (414)
 }
 void upperCampusPlants(World& w) {
