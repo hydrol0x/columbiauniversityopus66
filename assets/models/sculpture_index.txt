@@ -120,6 +120,8 @@ kt_key
 txt_kt_name
 txt_kt_ius
 txt_kt_return
+reclining_figure
+marteleur
 sch_cap
 sch_swag
 sch_wreath
@@ -179,3 +181,4 @@ low_candelabrum
 fw_rwreath
 fw_ovalatt
 fw_cart
+great_pan

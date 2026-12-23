@@ -163,7 +163,7 @@ void ringRound(World& w) {
 }
 void basement(World& w, const Face& f, const std::vector<float>& xs, bool stone, Rng& r, float hw = .62f) {      // two rows of plain windows below the water table
     std::vector<Op> op; for (float x : xs) for (auto& q : {vec2{-3.5f, 2.1f}, vec2{-7.3f, 2.4f}}) { op.push_back({x, q.x, q.x + q.y, hw, 0}); sash(w, f, x, .24f, q.x, hw, q.y, r, SN); bx(w, f, {x - hw - .1f, -.14f, q.x - .16f}, {x + hw + .1f, .20f, q.x}, L, ST, 8 | 16); }
-    if (!stone) { brick(w, f, 0, f.len, -11.6f, -.2f, 0, op, .26f); return; } std::vector<float> j; for (float z = -11.2f; z < -.4f; z += .55f) j.push_back(z); on(w, f, {226, 212, 198}); h96::wall(w.st, 0, f.len, -11.6f, -.2f, -.08f, op, .34f, L, j); off(w);
+    if (!stone) { brick(w, f, 0, f.len, -11.6f, -.2f, 0, op, .26f); return; } std::vector<float> j; for (float z = -11.2f; z < -.4f; z += .55f) j.push_back(z); on(w, f, {226, 212, 198}); h96::wall(w.st, -.08f, f.len + .08f, -11.6f, -.2f, -.08f, op, .34f, L, j); off(w);
 }
 
 // ---- the entrance ---------------------------------------------------------------------------------------------------------------------------
