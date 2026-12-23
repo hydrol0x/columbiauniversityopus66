@@ -9,10 +9,11 @@ bool parseMoment(const char* s, Moment& m);                           // at:0925
 vec3 moonAt(const Moment& m, float& phase);                           // direction as sunAt; phase: 0 new, 1 full
 struct Daylight {
     Moment m; bool on = false; struct Air { float v[34] = {0}; } wx, wxTo;      // the state of the air now and where it is going
-    void set(Renderer& R, const Moment& to, bool snap); void step(Renderer& R, float dt); GLuint tex() const { return fine ? tHi : tLo; }
+    void set(Renderer& R, const Moment& to, bool snap); void step(Renderer& R, float dt); void picture(Renderer& R, struct SkyMap& s) /* the whole sky read back, for the tracer in bake.cpp */; GLuint tex() const { return fine ? tHi : tLo; }
+    vec3 shade{1, 1, 1}; float phone = 0;      // what a telephone takes from the blue of the shade; 1: its camera, 0: that of the film of the walk
     float visible = 1, rooms = 1;                                                // share of the sunlight that finds its way through the clouds
     float dim() const { return std::log2(gain); } vec3 disc{0, 0, 0}, bounce{1, 1, 1};
 private:
     bool ready = false, dirty = false, fine = false; int phase = 1 << 20, wLo = 1024, wHi = 4096; float hazeDone = -1; GLuint tTr = 0, tMs = 0, tAir = 0, tNoise = 0, tLo = 0, tHi = 0, tSm = 0, t1 = 0, fTr = 0, fMs = 0, fAir = 0, fLo = 0, fHi = 0, fSm = 0, pbo[3] = {0, 0, 0}; int asked[3] = {-1, -1, -1}, tickNo = 0; float sentVis = 1;
-    void init(Renderer& R); void look(Renderer& R); void air(Renderer& R); void clouds(Renderer& R, GLuint fb, int w, int h, int pick, float alpha, float seed, bool light); void readback(Renderer& R, const float* px, float k); void uniforms(Renderer& R, GLuint prog); float gain = 1, warm = 1; vec3 sunTop, city; float vivid = 1, vividL = 1;
+    void init(Renderer& R); void look(Renderer& R); void air(Renderer& R); void clouds(Renderer& R, GLuint fb, int w, int h, int pick, float alpha, float seed, bool light); void readback(Renderer& R, const float* px, float k); void uniforms(Renderer& R, GLuint prog); float gain = 1, warm = 1; vec3 sunTop, city; vec3 blue{1, 1, 1};      // the clear sky as a telephone draws it
 };
