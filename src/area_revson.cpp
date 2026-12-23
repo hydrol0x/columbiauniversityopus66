@@ -2,6 +2,7 @@
 // Levels, plan and proportions were solved from the reference walk (seconds 944 to 1200) by a bundle adjustment of eleven frames
 // against the LoD2 shells and the leaf-off aerial: the deck stands at 48.4 m, about 6 m above the avenue.
 #include "campus.h"
+void eastCampusGround(World& w);      // the lane, the court and the parapet edge east of x = 205 (b_eastcampus.cpp)
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise);
 namespace {
 const float D = 48.4f;                                          // plaza level
@@ -70,11 +71,13 @@ void revsonGround(World& w) {
     P(148.6f, -13.2f, 161.6f, 51.2f, nullptr); P(148.6f, 23, 162, 51.2f, "tanpaver"); P(149, -14.4f, 153.9f, -10, nullptr); P(158.4f, -14.4f, 168.8f, -10, nullptr); P(153.9f, -14.4f, 158.4f, -10.2f, "tanpaver"); P(161.4f, -10.2f, 168.8f, 23, nullptr); P(144.5f, -13.2f, 149, -10, nullptr);
     P(180.9f, -2.2f, 198.3f, 11.6f, nullptr);                    // sunken court of the School of International Affairs
     P(162.0f, -80.2f, 191.0f, -24.9f, nullptr); P(157, -89.6f, 208.6f, -80, "tanpaver");
+    P(214.4f, -24.2f, 247, -22.8f, nullptr); P(232.87f, -24.2f, 247, -17.4f, nullptr);      // edge of the plaza over the lane, stairwell of the East Campus
     pave(w, L, D); std::vector<Pv> lo; lo.push_back({149, -14.4f, 153.9f, -10.2f, "tanpaver"}); lo.push_back({158.4f, -14.4f, 168.8f, -10.2f, "tanpaver"}); lo.push_back({161.2f, -10.2f, 168.8f, 23, "tanpaver"}); pave(w, lo, 45.0f); pave(w, {{180.9f, -2.2f, 198.3f, 11.6f, "granite"}}, 43.6f);
     for (auto& b : beds()) soil(w, b.s, shrink(b.p, b.wall - .02f), D + b.h - .06f);
     for (float y : {-31.f, -37.f, -43.f, -49.f, -55.6f}) { std::vector<vec2> c; for (int k = 0; k < 16; k++) { float a = k * PI / 8; c.push_back({200.2f + 2.1f * std::cos(a), y + 2.1f * std::sin(a)}); } soil(w, "ivy", c, D + .06f); }
     soil(w, "ivy", {{163.75f, -6.2f}, {164.95f, -6.2f}, {166.2f, -4.4f}, {166.2f, -2.1f}, {162.5f, -2.1f}, {162.5f, -4.4f}}, 46.12f);
     soil(w, "ivy", {{163.2f, 10.2f}, {166.3f, 11.4f}, {166.3f, 16.6f}, {163.2f, 17.8f}}, 46.0f);
+    eastCampusGround(w);
 }
 namespace {
 // ---- kerbs, railings, steps ----------------------------------------------------------------
