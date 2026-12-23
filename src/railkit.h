@@ -42,7 +42,8 @@ std::vector<vec3> stairLine(World& w, vec2 a, vec2 b);
 Rail brass();                                                      // Low's moulded brass handrail on square posts in moulded shoes, curled at both ends
 Rail pipe(Tint t, float r = .021f, Mat m = M_IRON);                // round tube on round posts, both ends looped back
 Rail iron(float pitch = .15f, float pick = .018f);                   // black railing of square bars under a flat top bar, posts a little stouter
-Rail goldBars(bool bars);                                          // the ramps beside the steps from College Walk: golden brass, square posts, a second rail for children, round bars where the drop is deep
+Rail goldBars(bool bars);                                          // the ramp at Hamilton: golden brown bronze, square posts, one rail; with bars and a second rail where the drop is deep (1314, 1338)
+Rail slateBars();                                                  // the ramp at the south-west steps: low, slate green, one picket between two posts, standing on a thin lower rail (1882)
 void brassPath(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet);      // the same rail along any line; feet: where its posts stand on the ground
 void brassStair(World& w, vec2 a, vec2 b);                         // that rail along one flight, with the posts where the film has them
 void verdigris(World& w, vec2 foot, vec2 top);                     // cast railing of the stairs from Low Plaza to Dodge and Kent: arched bars, scroll panels, broad moulded cap
