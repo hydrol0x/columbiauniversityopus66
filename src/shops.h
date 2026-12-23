@@ -1,0 +1,7 @@
+// Shop floors of the avenues (shops.cpp): the ground storey of one street wall, from the pavement to the belt under the second storey.
+#pragma once
+#include "world.h"
+struct ShopWall { int bin; Face f; float z0, g0, g1, top; Mat stone = M_LIMESTONE; Tint st{214, 206, 192}; };      // z0 foot of the wall, g0 g1 pavement at its left and right end, top: where the shop floor ends; stone and tint of the piers
+void shopFloor(World& w, const ShopWall& s);
+bool shopWall(World& w, int bin, const Face& f, bool guess);      // whether this wall has shops at all; guess: what its place on the map suggests
+void houseDoor(World& w, const Face& f, float x, float ground, Tint cloth, bool canopy);      // what stands round the door of an apartment house: two lanterns, and a canopy to the kerb
