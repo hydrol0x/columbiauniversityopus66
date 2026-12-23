@@ -1,4 +1,5 @@
 // Loads the cooked survey data and builds the ground: paving, lawns, streets, curbs, stairs, terrace skirts, walls, hedges.
+#include "markings.h"
 #include "world.h"
 #include "cover.h"
 #include <array>
@@ -67,7 +68,7 @@ bool loadWorld(World& w) {
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
-    riversideLoad(w); w.buildGroundIndex(); riversideStairs(w);
+    riversideLoad(w); zebraGround(w); w.buildGroundIndex(); riversideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
     barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); wienGround(w); w.buildGroundIndex(); return true;
 }
