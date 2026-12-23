@@ -226,7 +226,7 @@ void penthouse(World& w) {
 void podium(World& w, Building* b) {
     auto& m = w.st; const float X = 148.45f, Y = 51.35f, FX = 147.7f, FY = 52.1f, yc = 23.7f, xe = 226.0f, zf = 47.15f, zt = 48.5f, z0 = 38.7f; const Tint BRZ{58, 52, 48};
     for (auto& s : b->surf) { float zh = -1e9f, xl = 1e9f, xh = -1e9f, yl = 1e9f, yh = -1e9f; for (auto& p : s.p) { zh = std::max(zh, p.z); xl = std::min(xl, p.x); xh = std::max(xh, p.x); yl = std::min(yl, p.y); yh = std::max(yh, p.y); }
-        if (s.t != 'W' || zh > 48.6f || (xh < 148.8f && yl > 23.6f) || (yl > 51.f && xh < 226.3f) || (xl > 180.5f && xh < 198.6f && yl > -22.5f)) continue; m.tint = TAN; m.poly(s.p, PC); }
+        if (s.t != 'W' || zh > 48.6f || (xh < 148.8f && yl > 23.6f) || (yl > 51.f && xh < 226.3f) || (xl > 180.5f && xh < 198.6f && yl > -22.5f) || (xl > 160.5f && xh < 170.5f && yh < 24.5f)) continue; m.tint = TAN; m.poly(s.p, PC); }      // court and lane: area_revsoncourt.cpp
     struct Hole { float a, b, z0, z1; int k; }; auto side = [&](Wall f, float L, const std::vector<Hole>& hs, const std::vector<float>& vj) {      // k 0: ribbon window, 1: louvre, 2: window with a sill, 3: steel doors
         f.on(TAN); const float yw = .75f; m.tint = mas::vary(TAN, 3, .02f); f.wet(0, L, zf, zt, 0, zt + .1f); m.tint = TAN; f.up(0, L, 0, 0, L, .55f, zt); f.down(0, L, 0, 0, L, yw + .5f, zf); f.hj(0, L, 47.52f, 0); for (float x : vj) f.vj(x, zf, zt, 0);
         std::vector<float> U{0, L}; for (auto& h : hs) { U.push_back(h.a); U.push_back(h.b); } for (float x : vj) U.push_back(x); std::sort(U.begin(), U.end());

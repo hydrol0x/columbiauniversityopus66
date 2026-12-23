@@ -3,6 +3,7 @@
 // against the LoD2 shells and the leaf-off aerial: the deck stands at 48.4 m, about 6 m above the avenue.
 #include "campus.h"
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise);
+void revsonCourtGround(World& w); void revsonCourtPlants(World& w);      // area_revsoncourt.cpp
 namespace {
 const float D = 48.4f;                                          // plaza level
 const Tint CONC{202, 204, 208}, KERB{182, 170, 166}, FIN{140, 142, 147}, CASA{211, 211, 225}, SIPA{134, 134, 129}, SASHB{26, 30, 34};
@@ -31,7 +32,7 @@ const std::vector<Bed>& beds() {
         std::vector<Bed> b; b.push_back({LAWN, .42f, 1.05f, "lawn", M_GRANITE}); b.push_back({TREEBED, .48f, .55f, "ivy", M_GRANITE}); b.push_back({NBED, .48f, .35f, "ivy", M_GRANITE}); b.push_back({SEBED, .48f, .35f, "ivy", M_GRANITE});
         // faceted planters along the foot of the Law School, one to a column bay of 6.4 m (corners from 1074 to 1088)
         b.push_back({{{156.7f, -44.4f}, {161.1f, -43.1f}, {161.1f, -39.1f}, {158.3f, -39.1f}, {156.5f, -40.9f}}, .62f, .30f, "mulch", M_GRANITE}); b.push_back({{{156.5f, -38.1f}, {161.0f, -36.8f}, {161.0f, -32.8f}, {158.2f, -32.8f}, {156.2f, -34.8f}}, .62f, .30f, "mulch", M_GRANITE}); b.push_back({{{156.0f, -31.8f}, {160.8f, -30.9f}, {160.8f, -26.6f}, {158.0f, -26.6f}, {155.8f, -30.4f}}, .62f, .30f, "mulch", M_GRANITE}); b.push_back({{{156.8f, -50.8f}, {161.2f, -49.5f}, {161.2f, -45.5f}, {158.4f, -45.5f}, {156.6f, -47.3f}}, .62f, .30f, "mulch", M_GRANITE}); b.push_back({{{156.9f, -57.2f}, {161.2f, -55.9f}, {161.2f, -51.9f}, {158.5f, -51.9f}, {156.7f, -53.7f}}, .62f, .30f, "mulch", M_GRANITE});
-        b.push_back({{{202.f, -17.6f}, {202.f, -10.6f}, {178.3f, -10.6f}, {178.3f, -17.6f}}, .93f, .35f, "lawn", M_CONCRETE}); return b; }(); return B;
+        return b; }(); return B;
 }
 }  // namespace
 // ---- markings of Amsterdam Avenue from 115th Street to beyond the bridge, laid out from the aerial and the view over the parapet ------------
@@ -67,14 +68,12 @@ void revsonGround(World& w) {
     P(116.4f, -69.0f, 120.3f, -65.3f, "deckbrick"); P(116.4f, -69.0f, 120.3f, -68.6f, "granite"); P(116.4f, -65.7f, 120.3f, -65.3f, "granite"); P(116.4f, -68.6f, 116.9f, -65.7f, "granite"); P(116.6f, -16.8f, 120.3f, -13.4f, "granite");
     for (auto& b : beds()) { vec2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f}; for (auto& p : b.p) { lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)}; hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)}; } }
     // Casa Italiana with its area ways and the sunken court on its east side
-    P(148.6f, -13.2f, 161.6f, 51.2f, nullptr); P(148.6f, 23, 162, 51.2f, "tanpaver"); P(149, -14.4f, 153.9f, -10, nullptr); P(158.4f, -14.4f, 168.8f, -10, nullptr); P(153.9f, -14.4f, 158.4f, -10.2f, "tanpaver"); P(161.4f, -10.2f, 168.8f, 23, nullptr); P(144.5f, -13.2f, 149, -10, nullptr);
-    P(180.9f, -2.2f, 198.3f, 11.6f, nullptr);                    // sunken court of the School of International Affairs
+    P(148.6f, -13.2f, 161.6f, 51.2f, nullptr); P(148.6f, 23, 162, 51.2f, "tanpaver"); P(149, -14.4f, 153.9f, -10, nullptr); P(158.4f, -14.4f, 168.32f, -10, nullptr); P(153.9f, -14.4f, 158.4f, -10.2f, "tanpaver"); P(161.4f, -10.2f, 168.32f, 23.32f, nullptr); P(168.32f, -14.06f, 170.35f, 23.3f, nullptr); P(144.5f, -13.2f, 149, -10, nullptr);
+    P(179.65f, -3.45f, 200.45f, 13.05f, nullptr); P(175.5f, -18.3f, 203.55f, -8.95f, "granite"); P(176.0f, -18.0f, 203.05f, -9.45f, nullptr);      // sunken court of the School of International Affairs, raised lawn: area_revsoncourt.cpp
     P(162.0f, -80.2f, 191.0f, -24.9f, nullptr); P(157, -89.6f, 208.6f, -80, "tanpaver");
-    pave(w, L, D); std::vector<Pv> lo; lo.push_back({149, -14.4f, 153.9f, -10.2f, "tanpaver"}); lo.push_back({158.4f, -14.4f, 168.8f, -10.2f, "tanpaver"}); lo.push_back({161.2f, -10.2f, 168.8f, 23, "tanpaver"}); pave(w, lo, 45.0f); pave(w, {{180.9f, -2.2f, 198.3f, 11.6f, "granite"}}, 43.6f);
+    pave(w, L, D); std::vector<Pv> lo; lo.push_back({149, -14.4f, 153.9f, -10.2f, "tanpaver"}); pave(w, lo, 45.0f); revsonCourtGround(w);
     for (auto& b : beds()) soil(w, b.s, shrink(b.p, b.wall - .02f), D + b.h - .06f);
     for (float y : {-31.f, -37.f, -43.f, -49.f, -55.6f}) { std::vector<vec2> c; for (int k = 0; k < 16; k++) { float a = k * PI / 8; c.push_back({200.2f + 2.1f * std::cos(a), y + 2.1f * std::sin(a)}); } soil(w, "ivy", c, D + .06f); }
-    soil(w, "ivy", {{163.75f, -6.2f}, {164.95f, -6.2f}, {166.2f, -4.4f}, {166.2f, -2.1f}, {162.5f, -2.1f}, {162.5f, -4.4f}}, 46.12f);
-    soil(w, "ivy", {{163.2f, 10.2f}, {166.3f, 11.4f}, {166.3f, 16.6f}, {163.2f, 17.8f}}, 46.0f);
 }
 namespace {
 // ---- kerbs, railings, steps ----------------------------------------------------------------
@@ -139,8 +138,7 @@ void furnish(World& w) {
     // the railings of the deck, its two stairs and the Casa Italiana area way
     const float N = -13.5f, Wx = 120.6f, S = -70.95f; auto V = [](float x, float y, float z = D) { return vec3{x, y, z}; };
     rail(w, {V(97.72f, N, 45.70f), V(98.87f, N, 45.72f), V(115.93f, N, 48.46f), V(116.7f, N), V(145.2f, N), V(149.2f, N), V(149.2f, -14.45f), V(156.8f, -14.45f)}); rail(w, {V(153.85f, -14.3f), V(153.85f, -10.7f)}); rail(w, {V(97.72f, -16.80f, 45.70f), V(98.87f, -16.80f, 45.72f), V(115.93f, -16.80f, 48.46f), V(116.7f, -16.80f), V(Wx, -16.80f), V(Wx, -65.45f), V(116.6f, -65.45f), V(110.6f, -65.45f, 45.75f)}); rail(w, {V(110.6f, -68.85f, 45.75f), V(116.6f, -68.85f), V(Wx, -68.85f), V(Wx, S), V(148.7f, S), V(148.7f, -77.2f)}); rail(w, {V(158.5f, -14.6f), V(169.9f, -14.6f)}); rail(w, {V(168.8f, 22.9f), V(161.8f, 22.9f)});
-    bigStair(w, 97.65f, 116.6f, -16.62f, -13.70f, 45.425f, D, 15, {238, 236, 222}); stairFlight(w.st, 110.6f, -68.6f, 116.4f, -65.7f, 'E', 45.75f, 45.75f, D, D, M_GRANITE, .17f); stairFlight(w.st, 158.4f, -14.2f, 163.6f, -12.6f, 'W', 45.0f, 45.0f, D, D, M_GRANITE, .165f); handrail(w, {V(158.4f, -12.6f), V(163.6f, -12.6f, 45)});
-    for (int k = 0; k < 3; k++) { float o = (2 - k) * .45f, h = .31f * (k + 1); w.st.tint = CONC; w.st.box({178.3f - o, -17.6f, D - .05f}, {178.34f, -10.6f + o, D + h}, M_CONCRETE, 16 | 2); w.st.box({178.3f, -10.64f, D - .05f}, {202, -10.6f + o, D + h}, M_CONCRETE, 16 | 1); w.st.tint = {}; } bx(w, {177.4f, -18.14f, D - .02f}, {203.6f, -17.58f, D + 1.42f}, M_GRANITE, {150, 142, 146}, 16); bx(w, {202, -17.6f, D - .02f}, {203.6f, -9.7f, D + .95f}, M_CONCRETE, CONC, 16);   // three steps wrap the west and north sides of the raised lawn, a low wall closes the south side
+    bigStair(w, 97.65f, 116.6f, -16.62f, -13.70f, 45.425f, D, 15, {238, 236, 222}); stairFlight(w.st, 110.6f, -68.6f, 116.4f, -65.7f, 'E', 45.75f, 45.75f, D, D, M_GRANITE, .17f); handrail(w, {V(158.4f, -12.6f), V(162.4f, -12.6f, 46.46f)});
     // deck edge seen from the avenue: fascia is drawn with the deck; here the west light well between the bridge and Philosophy
     bx(w, {116.4f, -69.0f, D - .5f}, {120.3f, -65.3f, D - .02f}, M_CONCRETE, CONC, 32); bx(w, {116.6f, -16.8f, D - .5f}, {120.3f, -13.4f, D - .02f}, M_CONCRETE, CONC, 32);
     auto put = [&](const char* n, float x, float y, float yaw = 0, float dz = 0, float s = 1, Tint t = {}) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y) + dz}, yaw * PI / 180, 0, 0, t, s); };
@@ -151,11 +149,10 @@ void furnish(World& w) {
     { float z = w.groundZ(148.3f, -85.8f); bx(w, {147.4f, -87.0f, z - .1f}, {148.6f, -84.8f, z + .55f}, M_SASH, {30, 32, 36}); } put("trash_nyc", 143.3f, -87.8f); put("trash_nyc", 143.3f, -88.7f);
     w.st.tint = {150, 118, 100}; w.st.lathe({{.16f, 0}, {.27f, .34f}, {.29f, .34f}, {.29f, .40f}, {.24f, .40f}, {0, .36f}}, 18, {155.3f, -10.95f, D}, M_TERRACOTTA); w.st.tint = {};
     put("rv_ring", 132.6f, -53.0f, 0, 0); if (w.proto("three_way_points") >= 0) w.put("three_way_points", {140.36f, -18.34f, D}, 1.2007f, 0, 0, {}, 1);
-    put("rv_planter", 153.2f, -56.6f, 0); put("rv_planter", 158.6f, -72.6f); for (vec2 q : {vec2{163.4f, -17.4f}, vec2{170.9f, -16.0f}, vec2{171.7f, -2.2f}, vec2{155.0f, -15.6f}}) put("rv_planter", q.x, q.y);
+    put("rv_planter", 153.2f, -56.6f, 0); put("rv_planter", 158.6f, -72.6f); for (vec2 q : {vec2{163.4f, -17.4f}, vec2{170.9f, -16.0f}, vec2{155.0f, -15.6f}}) put("rv_planter", q.x, q.y);
     for (vec2 q : {vec2{151.6f, -16.2f}, vec2{167.8f, -15.9f}, vec2{178.7f, -19.4f}, vec2{184.6f, -19.6f}, vec2{189.2f, -19.4f}, vec2{177.4f, 7.4f}, vec2{178.0f, 4.6f}, vec2{177.8f, .4f}, vec2{178.0f, -2.6f}, vec2{182.7f, -5.0f}, vec2{191.6f, -4.6f}, vec2{195.0f, -4.9f}, vec2{211.6f, 10}, vec2{211.6f, 3.6f}, vec2{211.6f, -2.6f}, vec2{211.6f, -10}, vec2{218.6f, 10}, vec2{218.6f, 3.6f}, vec2{218.6f, -2.6f}, vec2{218.6f, -10}, vec2{204.4f, 12}, vec2{204.4f, 5}}) put("rv_round", q.x, q.y, 37 * std::sin(q.x + q.y));
     for (vec2 q : {vec2{151.4f, -44.6f}, vec2{151.3f, -34.4f}, vec2{151.4f, -29.4f}, vec2{151.2f, -39.4f}, vec2{155.2f, -48.6f}, vec2{151.5f, -52.6f}}) put("rv_cafe", q.x, q.y, 60 * std::sin(q.y));
-    for (vec2 q : {vec2{170.4f, 4}, vec2{206, -4}, vec2{206, 16}, vec2{206, -20.5f}, vec2{171.4f, 21}, vec2{190.7f, 13.6f}}) { put("campus_lamp_b", q.x, q.y); w.lights.push_back({{q.x, q.y, D + 3.98f}, 15, {1.f, .74f, .46f}, 2600}); }
-    for (float y : {1.5f, 8.1f, 13.0f}) bx(w, {170.8f, y - 1.45f, D}, {171.8f, y + 1.45f, D + .45f}, M_CONCRETE, CONC);
+    for (vec2 q : {vec2{176.9f, -5.6f}, vec2{201.4f, -6.4f}, vec2{201.4f, 15.0f}, vec2{206, -20.5f}, vec2{177.4f, 15.3f}}) { put("campus_lamp_b", q.x, q.y); w.lights.push_back({{q.x, q.y, D + 3.98f}, 15, {1.f, .74f, .46f}, 2600}); }
     if (int id = w.proto("tightrope_walker"); id >= 0) { for (auto& l : w.protos[id].lod) for (auto& v : l.v) if (v.mat == M_GRANITE) { v.mat = M_PINKGRANITE; v.c[0] = 176; v.c[1] = 166; v.c[2] = 166; } put("tightrope_walker", 122.8f, -19.2f, 90); }
 }
 }  // namespace
@@ -179,12 +176,10 @@ void revsonPlants(World& w, void (*hedge)(World&, const std::vector<vec2>&, floa
     // both sides of the stair up from the campus: strap leaves against the kerb (the yews at the corner of Philosophy are in area_chapelcourt_grounds.cpp)
     for (float x = 97.2f; x < 108; x += .42f) { if (x < 104) { g.gauss(); g.gauss(); g.f(); } if (x < 100.2f) for (int k = 0; k < 2; k++) { g.gauss(); g.gauss(); g.f(); } else g.f(); }      // now planted in area_chapelcourt_grounds.cpp; the draws keep the plants below where they were
     // tubs: a loose golden globe either side of the law school steps, trailing box in the others
-    for (vec2 q : {vec2{153.2f, -56.6f}, vec2{153.4f, -72.4f}}) put("rv_ever1", q.x, q.y, 1.38f, w.groundZ(q.x, q.y) > 48.6f ? 0 : .70f); for (vec2 q : {vec2{163.4f, -17.4f}, vec2{170.9f, -16.0f}, vec2{171.7f, -2.2f}, vec2{155.0f, -15.6f}}) { float z = D + .66f - w.groundZ(q.x, q.y); plant(w, "open", q.x, q.y, .34f, 1.0f, {190, 180, 175}, z + w.groundZ(q.x, q.y)); ivyTub(w, {q.x, q.y, D + .80f}, 0, .46f, .46f, .34f, 9, uint64_t(q.x * 10)); } for (float y : {-24.6f, -30.0f, -35.4f, -40.8f, -46.8f, -52.6f, -58.4f}) tubPlant(w, 121.6f, y, D, .49f, .76f, y); put("rv_ever2", 155.3f, -10.95f, 2.05f, .32f, {170, 190, 170});      // tubs along the west railing: black with a coat of ivy, bare serviceberries in them (974, 1006)
+    for (vec2 q : {vec2{153.2f, -56.6f}, vec2{153.4f, -72.4f}}) put("rv_ever1", q.x, q.y, 1.38f, w.groundZ(q.x, q.y) > 48.6f ? 0 : .70f); for (vec2 q : {vec2{163.4f, -17.4f}, vec2{170.9f, -16.0f}, vec2{155.0f, -15.6f}}) { float z = D + .66f - w.groundZ(q.x, q.y); plant(w, "open", q.x, q.y, .34f, 1.0f, {190, 180, 175}, z + w.groundZ(q.x, q.y)); ivyTub(w, {q.x, q.y, D + .80f}, 0, .46f, .46f, .34f, 9, uint64_t(q.x * 10)); } for (float y : {-24.6f, -30.0f, -35.4f, -40.8f, -46.8f, -52.6f, -58.4f}) tubPlant(w, 121.6f, y, D, .49f, .76f, y); put("rv_ever2", 155.3f, -10.95f, 2.05f, .32f, {170, 190, 170});      // tubs along the west railing: black with a coat of ivy, bare serviceberries in them (974, 1006)
     // clipped yew hedges round the sunken court and above the lane beside Casa Italiana, with ivy hanging over the walls
-    hedge(w, {{180.1f, -2.6f}, {198.9f, -2.6f}}, 1.5f, 1.05f); hedge(w, {{180.1f, 12.1f}, {198.9f, 12.1f}}, 1.5f, 1.05f); hedge(w, {{180.2f, -2.6f}, {180.2f, 12.1f}}, 1.5f, 1.05f); hedge(w, {{198.8f, -2.6f}, {198.8f, 12.1f}}, 1.5f, 1.05f); hedge(w, {{169.85f, -14.0f}, {169.85f, 23.4f}}, 1.45f, 1.02f); hedge(w, {{148.0f, -86.9f}, {148.0f, -84.9f}}, 1.0f, 1.25f);
-    { vec3 p{164.4f, -4.3f, 46.05f}; putTree(w, "ginkgo1", p, 1.3f, {235, 225, 215}, {225, 235, 220}, .52f, .3f); putTree(w, "ginkgo0", {162.9f, -8.9f, 45.0f}, .4f, {235, 225, 215}, {225, 235, 220}, .55f, .6f); }
+    revsonCourtPlants(w); hedge(w, {{148.0f, -86.9f}, {148.0f, -84.9f}}, 1.0f, 1.25f);
     // ivy in the troughs before the law school: a thick mat along the edge, short runners over it, a few long ones; long ones down the wall of the lane
     { Rng h(77); auto trough = [&](vec3 a, vec3 b, vec2 in, float hang, float dens, uint64_t seed) { const float L = length(b - a); const vec3 d = (b - a) * (1 / L); for (float x = .1f; x < L; x += .21f) for (int r = 0; r < 2; r++) { const float o = .05f + r * .24f + h.range(-.04f, .05f); const vec3 p = a + d * (x + h.range(-.06f, .06f)); ivyMat(w, {p.x + in.x * o, p.y + in.y * o, p.z - .03f}, h.range(.75f, 1.12f), seed * 1000 + uint64_t(x * 50) + uint64_t(r)); } ivyRim(w, a, b, hang, dens, seed); for (int k = 0; k < int(L / 7); k++) { const vec3 p = a + d * h.range(.5f, L - .5f), q = p + d * .1f; ivyRim(w, p, q, .55f, 30, seed * 50 + uint64_t(k)); } };
-      trough({160.24f, -26.3f, D + 1.97f}, {160.24f, -58.8f, D + 1.97f}, {1, 0}, .20f, 5, 5); trough({190.8f, -23.64f, D + 1.97f}, {162.9f, -23.64f, D + 1.97f}, {0, -1}, .20f, 5, 6);
-      for (int k = 0; k < 4; k++) ivyRim(w, {168.76f, 22.8f, D + .1f - .36f * float(k)}, {168.76f, -14.2f, D + .1f - .36f * float(k)}, .45f, 6.5f - 1.6f * float(k), 90 + uint64_t(k)); }
+      trough({160.24f, -26.3f, D + 1.97f}, {160.24f, -58.8f, D + 1.97f}, {1, 0}, .20f, 5, 5); trough({190.8f, -23.64f, D + 1.97f}, {162.9f, -23.64f, D + 1.97f}, {0, -1}, .20f, 5, 6); }
 }
