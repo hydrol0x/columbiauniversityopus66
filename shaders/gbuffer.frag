@@ -189,6 +189,7 @@ void tableBoards(float layer, vec3 tint, float dist, inout vec3 alb, inout vec3 
 }
 #endif
 #include "litter.glsl"
+#include "silt.glsl"
 void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); bool back = !gl_FrontFacing && uKind == 0; if (back) N = -N;
 #ifndef INST
@@ -197,7 +198,7 @@ void main() {
     float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
 #ifndef INST
-    Rim rim; Foot foot; vec3 ex = dFdx(vP), ey = dFdy(vP); float epx = max(length(ex), length(ey)) * .7 + 1e-4; vec2 euv = vUV; bool level = gN.z > .8, edgy = DMIN < 90 && (level || abs(gN.z) < .4) && epx < .06 && dist < 90.; if (edgy) { edgesAt(vP, mat, level, rim, foot); if (level) edgeSwap(mat, tint, euv, vP.xy, rim); edgy = min(rim.d, foot.d) < 1.; }      // edges.glsl
+    Rim rim; Foot foot; foot.d = 9.; foot.h = 0.; vec3 ex = dFdx(vP), ey = dFdy(vP); float epx = max(length(ex), length(ey)) * .7 + 1e-4; vec2 euv = vUV; bool level = gN.z > .8, edgy = DMIN < 90 && (level || abs(gN.z) < .4) && epx < .06 && dist < 90.; if (edgy) { edgesAt(vP, mat, level, rim, foot); if (level) edgeSwap(mat, tint, euv, vP.xy, rim); edgy = min(rim.d, foot.d) < 1.; }      // edges.glsl
 #endif
     if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
@@ -438,6 +439,7 @@ void main() {
         }
 #ifndef INST
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
+        if (level && dist < 260. && creep(mat) == 0 && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, foot, alb, rough, N, ao); }      // silt.glsl
         if (uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
             vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; if (abs(vP.z - textureLod(uGz, gu, 0.).r) < .75) fallen(vP, gN, epx, mat == LAWN ? 1. : mat == LEAFBED || mat == LITTERM || mat == IVY || mat == E_SOIL ? 1.25 : mat == E_MULCH ? .5 : mat == ASPH ? .20 : .28, alb, N, rough, ao);
         }

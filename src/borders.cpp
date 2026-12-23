@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include "render.h"
-static bool groundMat(int m) {
+bool groundMat(int m) {
     switch (m) { case M_GRANITE: case M_PINKGRANITE: case M_HERRINGBONE: case M_HEX: case M_ASPHALT: case M_SIDEWALK: case M_LAWN: case M_IVY: case M_LITTER: case M_GRAVEL: case M_CONCRETE: case M_PAVER: case M_BLUESTONE: case M_JURA: case M_DECKBRICK: case M_SETT: case M_TANPAVER: case M_HEXPALE:
         case M_BANK: case M_LEAFBED: case M_LIMESTONE: case M_BRICK_HALL: case M_BRICK_RED: case M_STEP: case M_STEPPINK: case M_MULCH: case M_SOIL: case M_STONEWALL: case M_SCHIST: case M_SLAB: case M_ASPHBLOCK: case M_AGGREGATE: case M_PLAZABRICK: case M_KERB: return true; default: return false; }
 }
