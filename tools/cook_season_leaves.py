@@ -20,8 +20,8 @@ class Twig(s.Twig):
 class Held:
     """all pieces drawn inside belong to one leaf or flower"""
     def __init__(h, t): h.t = t
-    def __enter__(h): h.t.held = h.t.q.uniform(.07, 1)
-    def __exit__(h, *a): h.t.held = None
+    def __enter__(h): h.was = h.t.held; h.t.held = h.t.q.uniform(.07, 1) if h.was is None else h.was      # inside a cluster its flowers fall together
+    def __exit__(h, *a): h.t.held = h.was
 T.Twig = Twig; _palmate = T.palmate
 def palmate(t, *a, **k):
     with Held(t): _palmate(t, *a, **k)
@@ -45,33 +45,35 @@ def flower(t, p, d, R, n, light, deep, heart, wide=.80, cup=-.25):
 def small_leaf(t, p, e, L, col, w=.45):
     r = t.r; t.leaf(p, e, Z + V(*r.normal(0, .35, 3)), L, L * w * r.uniform(.9, 1.1), T.POINTED, col, None, r.normal(.35, .1), r.normal(.35, .25), .1, r.normal(0, .3), .2, 8, None, 0, .42, blot=.04, nu=8, wide=(-1, -.55, -.1, .1, .55, 1))
 BRONZE, FRESH, WOOD = ((.40, .26, .14), (.52, .42, .18)), ((.36, .46, .14), (.52, .60, .22)), (.27, .21, .18)
-def cherry(seed, size=.60, n=9, step=.040, R=.026, petals=17, order=1, reach=.25, leaves=.35, many=(2, 5), deep=.05):
-    t = Twig(size, seed); r = t.r; W = T.ways(t, size * .84, n, reach, .75, order, .06, deep); T.woods(t, W, .0040 * size / .6, WOOD); light, dark = V(.965, .760, .840), V(.86, .47, .62)
+def cherry(seed, size=.60, n=9, step=.052, R=.026, petals=17, order=1, reach=.25, leaves=.95, many=(3, 6), deep=.05):
+    t = Twig(size, seed); r = t.r; W = T.ways(t, size * .84, n, reach, .75, order, .06, deep); T.woods(t, W, .0040 * size / .6, WOOD); light, dark = V(.945, .775, .835), V(.80, .49, .60)
     for w, o in W:
         for p, d, u in t.along(w, step, .10 if o else .04, 1.):
             q = unit(around(d, r.uniform(0, 6.28)) + d * .3); foot = p + q * .012
-            for j in range(int(r.integers(*many))):
-                e = unit(q * .9 + V(*r.normal(0, .75, 3)) + V(0, -.25, .35)); c = foot + e * r.uniform(.022, .045) * (R / .026)
-                if not T.inside(t, c, R * 1.3): continue
-                t.stem([foot, mix(foot, c, .5) + V(0, .003, 0), c], .0008, .0007, (.45, .42, .20), 4); pompon(t, c, unit(e + Z * .8), R * r.uniform(.72, 1.1), petals, light, dark)
-            if r.random() < leaves * (.4 + u):
+            with Held(t):
+                for j in range(int(r.integers(*many))):
+                    e = unit(q * .9 + V(*r.normal(0, .75, 3)) + V(0, -.25, .35)); c = foot + e * r.uniform(.022, .045) * (R / .026)
+                    if not T.inside(t, c, R * 1.3): continue
+                    t.stem([foot, mix(foot, c, .5) + V(0, .003, 0), c], .0008, .0007, (.45, .42, .20), 4); pompon(t, c, unit(e + Z * .8), R * r.uniform(.72, 1.1), petals, light, dark)
+            if r.random() < leaves * (.25 + u):      # new shoots at the ends of the twigs
                 for j in range(int(r.integers(2, 4))): L = r.uniform(.030, .055); e = unit(d * .8 + around(d, r.uniform(0, 6.28)) * .7 + Z * .2); small_leaf(t, p, e, L, mix(*BRONZE, r.random()), .42) if T.inside(t, p + e * L, L * .5) else None
     return t
-def single(seed, size=.58, n=10, step=.036, R=.017, order=1, reach=.22, leaves=.30, many=(3, 6), light=(.985, .900, .925), dark=(.90, .55, .68), heart=(.80, .74, .36), bud=.22, petals=5, green=FRESH, deep=.05, stalk=.024):
+def single(seed, size=.58, n=10, step=.044, R=.017, order=1, reach=.22, leaves=.45, many=(4, 7), light=(.985, .900, .925), dark=(.90, .55, .68), heart=(.80, .74, .36), bud=.22, petals=5, green=FRESH, deep=.05, stalk=.024):
     t = Twig(size, seed); r = t.r; W = T.ways(t, size * .84, n, reach, .80, order, .06, deep); T.woods(t, W, .0034 * size / .58, WOOD); light, dark, heart = V(*light), V(*dark), V(*heart)
     for w, o in W:
         for p, d, u in t.along(w, step, .08, 1.):
             q = unit(around(d, r.uniform(0, 6.28)) + d * .4 + Z * .4)
-            for j in range(int(r.integers(*many))):
-                e = unit(q + V(*r.normal(0, .60, 3))); c = p + e * stalk * r.uniform(.7, 1.3)
-                if not T.inside(t, c, R * 1.2): continue
-                t.stem([p, c], .0007, .0006, (.44, .44, .20), 4)
-                if r.random() < bud: t.leaf(c, e, Z, R * .8, R * .7, OVAL, dark, dark, .5, .1, .4, 0, 0, 0, None, 0, .6, nu=5, wide=(-1, -.4, .4, 1))
-                else: flower(t, c, unit(e + Z * .7), R * r.uniform(.85, 1.1), petals, light, dark, heart)
+            with Held(t):
+                for j in range(int(r.integers(*many))):
+                    e = unit(q + V(*r.normal(0, .60, 3))); c = p + e * stalk * r.uniform(.7, 1.3)
+                    if not T.inside(t, c, R * 1.2): continue
+                    t.stem([p, c], .0007, .0006, (.44, .44, .20), 4)
+                    if r.random() < bud: t.leaf(c, e, Z, R * .8, R * .7, OVAL, dark, dark, .5, .1, .4, 0, 0, 0, None, 0, .6, nu=5, wide=(-1, -.4, .4, 1))
+                    else: flower(t, c, unit(e + Z * .7), R * r.uniform(.85, 1.1), petals, light, dark, heart)
             if r.random() < leaves * (.5 + u):
                 for j in range(int(r.integers(1, 4))): L = r.uniform(.022, .042); e = unit(d * .8 + around(d, r.uniform(0, 6.28)) * .8 + Z * .2); small_leaf(t, p, e, L, mix(*green, r.random()), .50) if T.inside(t, p + e * L, L * .5) else None
     return t
-def umbels(seed): return single(seed, .56, 9, .030, .0125, 1, .20, .65, (6, 11), (.985, .985, .965), (.93, .93, .88), (.62, .50, .40), .10, 5, FRESH, .05, .022)
+def umbels(seed): return single(seed, .56, 9, .056, .0125, 1, .20, 1.3, (10, 17), (.985, .985, .965), (.93, .93, .88), (.62, .50, .40), .10, 5, FRESH, .05, .028)
 def magnolia(seed, size=.60, n=7, order=1, reach=.27, R=.072, step=.12):
     t = Twig(size, seed); r = t.r; W = T.ways(t, size * .80, n, reach, .70, order, .07, .05); T.woods(t, W, .0048 * size / .6, (.40, .35, .31))
     for w, o in W:
@@ -122,7 +124,7 @@ def feathered(seed, size=.60):
     return t
 TILES = {"cherry": lambda: cherry(3), "single": lambda: single(5), "umbels": lambda: umbels(7), "magnolia": lambda: magnolia(4),
     "lobed": lambda: lobed(12), "budding": lambda: budding(14), "feathered": lambda: feathered(16), "dogwood": lambda: dogwood(18),
-    "far_cherry": lambda: cherry(21, 1.3, 11, .060, .030, 9, 2, .48, .30, (2, 4), .12), "far_single": lambda: single(23, 1.3, 11, .060, .022, 2, .48, .25, (3, 5), deep=.12, stalk=.03), "far_budding": lambda: budding(25, 1.3, 12, .046, 2, .50, (.024, .050), .50, .12, (2, 4)), "far_lobed": lambda: lobed(27, 1.5, 10, .105, 2, .58, (.036, .075), .14)}
+    "far_cherry": lambda: cherry(21, 1.3, 11, .082, .030, 9, 2, .48, .80, (3, 6), .12), "far_single": lambda: single(23, 1.3, 11, .080, .020, 2, .48, .55, (5, 9), deep=.12, stalk=.034), "far_budding": lambda: budding(25, 1.3, 12, .046, 2, .50, (.024, .050), .50, .12, (2, 4)), "far_lobed": lambda: lobed(27, 1.5, 10, .105, 2, .58, (.036, .075), .14)}
 SETS = {"bloom": ("leaf27_bloom", "leaf30_bloom_n", ("cherry", "single", "umbels", "magnolia")), "spring": ("leaf28_spring", "leaf31_spring_n", ("lobed", "budding", "feathered", "dogwood")), "far": ("leaf29_far", "leaf32_far_n", ("far_cherry", "far_single", "far_budding", "far_lobed"))}
 def quarter(i): return slice((i >> 1) * KEEP, (i >> 1) * KEEP + KEEP), slice((i & 1) * KEEP, (i & 1) * KEEP + KEEP)
 B8 = lambda q: (np.clip(q, 0, 1) * 255 + .5).astype(np.uint8)
