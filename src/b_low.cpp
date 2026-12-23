@@ -3,6 +3,7 @@
 #include "campus.h"
 #include "railkit.h"
 #include "b_low_walls.h"
+#include "weather.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top); void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 namespace {
 using namespace low; using low::L; const Tint TW{230, 227, 223}, TG{232, 222, 214}, TC{211, 211, 214}, TD{172, 170, 168}, CARVE{138, 133, 128}, GROUND{92, 88, 86}, SOF{112, 114, 124}, DOME{185, 185, 185};       // TC: the cheek walls
@@ -197,7 +198,7 @@ void build(World& w) {
       for (int k : {1, 2, 3, 6, 7, 8}) pilaster(w, fb, X(cx[k]) - .60f, X(cx[k]) + .60f, -.30f, .02f, ZF, 61.13f, TW);
       if (int k = w.proto("low_door"); k >= 0) { w.protos[k].collide = true; for (auto& l : w.protos[k].lod) for (auto& v : l.v) if (v.mat == M_GLASS) v.ex[3] = 18; } w.put("low_door", {XC, YB + .22f, ZF + .02f}, 0); w.put("low_doorcase", {XC, YB, ZF}, 0, 0, 0, {238, 240, 234}); w.put("low_over", {XC, YB + .22f, 60.04f}, 0, .001f, .6f, {40, 40, 44}, 1, .3f); w.put("low_cresting", {XC, YB - .22f, ZF + 8.29f}, 0, 0, 0, {198, 192, 184});
       for (int s = -1; s <= 1; s += 2) {      // wall lamps, with the green that the bronze has bled down the stone
-          float x = s < 0 ? cx[3] : cx[6]; w.put("low_sconce", vec3{x, YB - .30f, 54.60f}, 0, 0, 0, {}, 1, -1, 9); grime(w, {{{x - .34f, YB - .30f}, {x + .34f, YB - .30f}}, false}, 52.6f, 54.75f, 8, .048f, TW, L, [&](float u, float v) { float e = std::fabs(u - .34f) / .34f, k = smoothstep(1.f, .2f, e * (.75f + .5f * noise2(u * 9, 2))) * smoothstep(.0f, .75f, v) * (.36f + .34f * noise2(u * 26, v * .8f)); auto q = [](float a) { return a * a / 65025.f; }; float z = 52.6f + 2.15f * v; vec3 a = porchTone({x + u - .34f, YB, z}), g{q(140), q(182), q(150)}; g = g * (a.y * 1.15f); return a + (g - a) * k; }); }
+          float x = s < 0 ? cx[3] : cx[6]; w.put("low_sconce", vec3{x, YB - .30f, 54.60f}, 0, 0, 0, {}, 1, -1, 9); grime(w, {{{x - .34f, YB - .30f}, {x + .34f, YB - .30f}}, false}, 52.6f, 54.75f, 8, .048f, TW, L, [&](float u, float v) { float e = std::fabs(u - .34f) / .34f, k = smoothstep(1.f, .2f, e * (.75f + .5f * noise2(u * 9, 2))) * smoothstep(.0f, .75f, v) * (.18f + .20f * noise2(u * 26, v * .8f)); auto q = [](float a) { return a * a / 65025.f; }; float z = 52.6f + 2.15f * v; vec3 a = porchTone({x + u - .34f, YB, z}), g{q(140), q(182), q(150)}; g = g * (a.y * 1.15f); return a + (g - a) * k; }); stain(w, {x, YB - .304f, 54.50f}, 0, .15f, 1.95f, STAIN_RUN, .95f, {186, 252, 246}, 5 + s); }
       m.frame({0, 0, 0}); m.tint = {74, 60, 48}; m.box({XC - 4.12f, YB - .04f, ZF + 1.02f}, {XC - 3.42f, YB, ZF + 1.50f}, M_BRONZE, 8); m.tint = {110, 92, 74}; m.box({XC - 4.09f, YB - .048f, ZF + 1.05f}, {XC - 3.45f, YB - .035f, ZF + 1.47f}, M_BRONZE, 8); m.tint = {}; }
     // floor, steps' landing edge and coffered ceiling with its lantern
     { const float y0 = -32.62f; box(w, {-15.1f, y0, ZG}, {15.1f, YB + .4f, ZF}, G, TG, 16 | 32);       // the face under the back wall closes the shell for the occluder
