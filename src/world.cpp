@@ -37,6 +37,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2587f, 0.066f, 0.084f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.28f, 1.35f, 1.69f, 1},
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.8658f, 0.854f, 0.9424f, 8},
+    /* PRECAST: smooth pale beige concrete cast in the works (International Affairs); mean albedo .56, .54, .44, the tint tells cleaner panels from older ones */ {Mat(L_SLAB), 3.1f, .8f, 0, .7f, 1.82f, 1.75f, 1.49f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
