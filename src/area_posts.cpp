@@ -33,7 +33,7 @@ void build(World& w) {
     put(w, "camera_tree", -53.9f, 98.9f, 40); put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
     // bicycle bollards
     for (float x : {-23.4f, -22.3f, -21.2f, -20.2f, -19.1f, -18.0f}) put(w, "bike_post", x, -205.0f, 90);      // 1740 and 1800: along the library's terrace wall
-    for (float x : {65.1f, 70.25f}) put(w, "bike_post", x, -137.56f, 90);                                      // 1360: on Hamilton's south pads
+    for (float x : {58.3f, 60.7f, 63.3f, 64.55f, 68.65f}) put(w, "bike_post", x, -138.25f, 90);                                      // 1356: on Hamilton's south pads
     // direction boards and signs
     if (has(w, "map_stand")) { w.put("map_stand", {130.5f, -23.4f, 48.35f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45); put(w, "map_stand", 38.0f, 44.4f, 12);      // 984, 516, 362, 936
     put(w, "access_post", 97.7f, -17.4f, -89); put(w, "arrow_stand", 65.9f, -1.0f, -126); put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "lawn_light", 47.3f, 150.6f); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 684, 1764

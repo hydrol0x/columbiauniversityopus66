@@ -2,6 +2,7 @@
 // John Jay, and the walk down to 114th Street. Levels, paving, hedges, lamps and trees are authored in tools/campus_layout.py; this file has the stonework,
 // the edgings, the furniture and the planting. Read off seconds 1336 to 1640 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
+#include <array>
 #include "halls_kit.h"
 void amringe(World& w);      // the round memorial in the middle, area_amringe.cpp
 #include "lettering.h"
@@ -32,9 +33,9 @@ void protos(World& w) {
 }
 
 // ---- edgings ----
-// pale stone kerb along a line; `in` is the side the bed lies on (+1 left of the direction), hoops stand just inside it
+// pale stone kerb along a line; `in` is the side the bed lies on (+1 left of the direction), hoops stand just inside it; hw 0: only the hoops, the kerb is in tools/campus_layout.py (OWNKERBS)
 void kerb(World& w, const std::vector<vec2>& p, float in, float h, bool hoops, float hw = .09f) {
-    auto& m = w.st; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], b = p[k + 1], d = normalize(b - a), n{-d.y * in, d.x * in}; float L = length(b - a); int c = std::max(1, int(L / 2.4f + .5f)); for (int i = 0; i < c; i++) { vec2 q0 = a + d * (L * i / c), q1 = a + d * (L * (i + 1) / c), u = (q0 + q1) * .5f + n * .45f; float z = w.groundZ(u.x, u.y) + h; m.frame({q0.x, q0.y, 0}, std::atan2(d.y, d.x)); m.tint = PS; m.box({i ? 0 : -hw, -hw, z - .5f}, {L / c + (i + 1 == c ? hw : 0), hw, z}, M_JURA, 16); }
+    auto& m = w.st; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], b = p[k + 1], d = normalize(b - a), n{-d.y * in, d.x * in}; float L = length(b - a); int c = hw > 0 ? std::max(1, int(L / 2.4f + .5f)) : 0; for (int i = 0; i < c; i++) { vec2 q0 = a + d * (L * i / c), q1 = a + d * (L * (i + 1) / c), u = (q0 + q1) * .5f + n * .45f; float z = w.groundZ(u.x, u.y) + h; m.frame({q0.x, q0.y, 0}, std::atan2(d.y, d.x)); m.tint = {196, 190, 182}; m.box({i ? 0 : -hw, -hw, z - .5f}, {L / c + (i + 1 == c ? hw : 0), hw, z}, M_JURA, 16); }
         if (hoops) { int c2 = std::max(1, int(L / 1.0f + .4f)); for (int i = 0; i < c2; i++) { vec2 q = a + d * (L * (i + .5f) / c2) + n * .20f; w.put("se_hoop", {q.x, q.y, w.groundZ(q.x + n.x * .2f, q.y + n.y * .2f) - .02f}, std::atan2(d.y, d.x), 0, 0, {}, std::min(1.1f, L / c2 / .98f)); } } }
     m.frame({0, 0, 0}); m.tint = {};
 }
@@ -50,8 +51,8 @@ void strew(World& w, const std::vector<vec2>& bed, const char* n, float step, fl
 const std::vector<vec2> join(std::initializer_list<std::vector<vec2>> l) { std::vector<vec2> r; for (auto& p : l) r.insert(r.end(), p.begin(), p.end()); return r; }
 void court(World& w) {
     // kerbs with hoops round both halves, open where the dark paving runs out to the walks
-    kerb(w, join({{{83.55f, -152.6f}, {81.9f, -152.6f}, {79.1f, -155.6f}, {79.1f, -180.2f}}, arc(9.0f, 117, 63), {{92.85f, -180.2f}, {92.85f, -155.6f}, {90.1f, -152.6f}, {88.05f, -152.6f}}}), 1, -.04f, true, .07f);
-    kerb(w, join({{{83.25f, -226.2f}, {81.9f, -226.2f}, {79.1f, -223.2f}, {79.1f, -201.8f}}, arc(9.0f, 243, 297), {{92.85f, -201.8f}, {92.85f, -223.2f}, {90.1f, -226.2f}, {88.35f, -226.2f}}}), -1, -.04f, true, .07f);
+    kerb(w, {{83.55f, -152.7f}, {81.95f, -152.7f}, {79.2f, -155.65f}, {79.2f, -180.15f}, {81.95f, -183.4f}, {89.95f, -183.4f}, {92.75f, -180.15f}, {92.75f, -155.65f}, {90.05f, -152.7f}, {88.05f, -152.7f}}, 1, 0, true, 0);
+    kerb(w, {{83.25f, -226.6f}, {81.95f, -226.6f}, {79.2f, -223.65f}, {79.2f, -201.85f}, {81.95f, -198.6f}, {89.95f, -198.6f}, {92.75f, -201.85f}, {92.75f, -223.65f}, {90.05f, -226.6f}, {88.35f, -226.6f}}, -1, 0, true, 0);
     // slab benches on the edge of the paving, tables with four seats
     struct B { float x, y; }; std::vector<vec3> keep; for (B b : {B{81.35f, -163.4f}, B{81.35f, -173.6f}, B{90.6f, -166.0f}, B{90.6f, -173.8f}, B{81.45f, -219.0f}, B{81.45f, -210.8f}, B{90.4f, -217.0f}, B{90.5f, -209.6f}}) { w.put("se_bench", {b.x, b.y, w.groundZ(b.x, b.y)}, PI / 2); for (float d : {-.8f, 0.f, .8f}) keep.push_back({b.x, b.y + d, .85f}); }
     int k = 0; for (B b : {B{83.0f, -156.6f}, B{82.9f, -161.0f}, B{82.8f, -169.2f}, B{83.3f, -175.8f}, B{88.2f, -157.8f}, B{88.9f, -169.2f}, B{88.8f, -175.6f}, B{88.2f, -215.4f}, B{88.2f, -211.4f}, B{83.3f, -216.6f}, B{83.4f, -212.4f}, B{83.5f, -206.4f}}) w.put("strap_table", {b.x, b.y, w.groundZ(b.x, b.y)}, .3f + .9f * k++);
@@ -64,7 +65,7 @@ void court(World& w) {
     strew(w, {{92.33f, -202.6f}, {92.33f, -223.1f}, {90.1f, -226.1f}, {88.4f, -226.1f}, {89.8f, -223.2f}, {90.9f, -220.5f}, {90.9f, -203.2f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 53, keep);
     for (float s : {1.f, -1.f}) { auto Y = [&](float d) { return MEM.y + s * d; }; for (int h = 0; h < 2; h++) { float x0 = h ? 86.3f : 82.0f, x1 = h ? 89.8f : 85.6f; strew(w, s > 0 ? std::vector<vec2>{{x0, Y(8.9f)}, {x1, Y(8.9f)}, {x1, Y(10.5f)}, {x0, Y(10.5f)}} : std::vector<vec2>{{x0, Y(10.5f)}, {x1, Y(10.5f)}, {x1, Y(8.9f)}, {x0, Y(8.9f)}}, "se_twig", .62f, .22f, .8f, 1.15f, 0, s > 0 ? Tint{176, 150, 74} : h ? Tint{146, 92, 78} : Tint{164, 128, 90}, s > 0 ? Tint{222, 196, 104} : h ? Tint{180, 124, 106} : Tint{196, 160, 114}, uint64_t(61 + h + (s > 0 ? 2 : 0))); } }
     // beds of lilyturf at the mouth of the cross walk
-    kerb(w, {{71.2f, -189.45f}, {75.4f, -189.45f}, {75.4f, -184.9f}}, 1, .07f, false, .08f); kerb(w, {{71.4f, -192.75f}, {75.4f, -192.75f}, {75.4f, -197.2f}}, -1, .07f, false, .08f); const Tint A{232, 250, 214}, B2{255, 255, 240};
+    const Tint A{232, 250, 214}, B2{255, 255, 240};
     strew(w, {{72.1f, -189.4f}, {75.3f, -189.4f}, {75.3f, -185.8f}}, "se_lily", .40f, .14f, .95f, 1.35f, 0, A, B2, 71); strew(w, {{72.3f, -192.8f}, {75.3f, -196.4f}, {75.3f, -192.8f}}, "se_lily", .40f, .14f, .95f, 1.35f, 0, A, B2, 73);
 }
 
@@ -86,17 +87,63 @@ void forecourt(World& w) {
     solidBox(w, 54.32f, -221.0f, 55.50f, -211.4f, zg - .2f, zt + .6f); solidBox(w, 54.32f, -212.60f, 72.4f, -211.4f, zg - .2f, zt + .6f); bx(w, 54.96f, -220.94f, zg - .4f, 55.74f, -220.12f, zt - .12f, M_JURA, PSD, 16); bx(w, 54.88f, -221.02f, zt - .12f, 55.82f, -220.04f, zt + .02f, M_JURA, PS); bx(w, 54.91f, -220.99f, zg - .4f, 55.79f, -220.07f, zg + .20f, M_JURA, PSD, 16); solidBox(w, 54.9f, -221.0f, 55.8f, -220.0f, zg - .2f, zt + .4f);
     kerb(w, {{55.62f, -224.2f}, {55.62f, -221.0f}}, 1, .02f, false, .06f);
     // planting: a bed of leaf litter that slopes down beside the steps, clipped mounds, tan and red twigs above the wall
-    struct Q { const char* n; float x, y, s; Tint t; }; const Tint DK{150, 172, 150}, TN{196, 138, 104}, RD{150, 34, 58}; for (Q q : {Q{"se_juniper", 54.25f, -222.05f, .66f, {}}, Q{"se_juniper", 54.15f, -221.75f, .55f, {}}, Q{"shrub_box", 54.65f, -222.95f, .23f, DK}, Q{"shrub_dome", 53.1f, -219.9f, .92f, DK}, Q{"shrub_dome", 52.0f, -217.2f, .90f, DK}, Q{"shrub_dome", 52.7f, -223.2f, .60f, DK}, Q{"se_twig", 53.8f, -220.8f, .62f, RD}, Q{"se_twig", 53.5f, -219.0f, .85f, TN}, Q{"se_twig", 53.6f, -218.4f, .9f, TN}, Q{"se_twig", 53.4f, -217.8f, .85f, TN}, Q{"se_twig", 53.0f, -216.6f, .6f, RD}, Q{"shrub_loose", 53.2f, -215.4f, .55f, {205, 215, 170}}, Q{"se_juniper", 53.4f, -213.4f, .7f, {}}})
+    struct Q { const char* n; float x, y, s; Tint t; }; const Tint DK{150, 172, 150}, TN{196, 138, 104}, RD{150, 34, 58}; for (Q q : {Q{"se_juniper", 54.15f, -222.95f, 1.12f, {170, 190, 176}}, Q{"shrub_box", 55.05f, -223.75f, .33f, DK}, Q{"shrub_dome", 53.2f, -221.7f, .95f, DK}, Q{"se_twig", 54.5f, -221.75f, .45f, TN}, Q{"shrub_dome", 53.1f, -219.9f, .92f, DK}, Q{"shrub_dome", 52.0f, -217.2f, .90f, DK}, Q{"shrub_dome", 52.7f, -223.2f, .60f, DK}, Q{"se_twig", 53.8f, -220.8f, .62f, RD}, Q{"se_twig", 53.5f, -219.0f, .85f, TN}, Q{"se_twig", 53.6f, -218.4f, .9f, TN}, Q{"se_twig", 53.4f, -217.8f, .85f, TN}, Q{"se_twig", 53.0f, -216.6f, .6f, RD}, Q{"shrub_loose", 53.2f, -215.4f, .55f, {205, 215, 170}}, Q{"se_juniper", 53.4f, -213.4f, .7f, {}}})
         if (w.proto(q.n) >= 0) w.put(q.n, {q.x, q.y, w.groundZ(q.x, q.y) - .05f}, q.x * 3 + q.y, 0, 0, q.t, q.s, .4f);
-    strew(w, {{54.95f, -223.4f}, {55.5f, -223.4f}, {55.5f, -221.7f}, {54.95f, -221.7f}}, "se_lily", .27f, .06f, .85f, 1.15f, 0, {232, 250, 214}, {255, 255, 240}, 81);
+    strew(w, {{54.9f, -223.3f}, {55.5f, -223.3f}, {55.5f, -222.0f}, {54.9f, -222.0f}}, "se_lily", .24f, .06f, .85f, 1.15f, 0, {232, 250, 214}, {255, 255, 240}, 81);
     strew(w, {{56.0f, -211.0f}, {72.0f, -211.0f}, {72.0f, -208.6f}, {56.0f, -208.6f}}, "se_juniper", 1.5f, .5f, .6f, .95f, .04f, {200, 212, 206}, {255, 255, 240}, 83); strew(w, {{56.0f, -211.0f}, {72.0f, -211.0f}, {72.0f, -209.6f}, {56.0f, -209.6f}}, "se_twig", 2.6f, .4f, .8f, 1.1f, 0, {150, 70, 62}, {200, 160, 118}, 89);
     // John Jay's north bed: kerb and hoops, a light variegated row before the dark hedge, four slab benches on the walk
     kerb(w, {{55.5f, -229.62f}, {74.05f, -229.62f}, {74.05f, -235.4f}}, -1, .05f, true, .11f); { Rng g(91); for (float x = 55.9f; x < 73.6f; x += .62f) { plant(w, "euonymus", x, -230.06f + .06f * g.gauss(), g.range(.48f, .58f), g.range(.72f, .88f), {uint8_t(230 + g.i(25)), uint8_t(232 + g.i(23)), uint8_t(215 + g.i(40))}); } }      // variegated euonymus, knee high
     for (vec3 q : {vec3{42.9f, -229.35f, .92f}, vec3{42.6f, -230.9f, .80f}, vec3{43.0f, -222.2f, .80f}, vec3{42.7f, -220.8f, .72f}}) w.put("se_rhodo", {q.x, q.y, w.groundZ(q.x, q.y)}, q.x * 7, 0, 0, {}, q.z, .5f);      // broad evergreens by the library's side door
     for (float x : {59.6f, 63.0f, 66.4f, 69.8f}) w.put("se_bench", {x, -229.0f, w.groundZ(x, -228.6f)}, 0);
     // along Hamilton's south wall: two dark pads framed in pale stone for the bicycles, a stone seat between them, round-headed bollards (1360)
-    for (vec2 q : {vec2{57.6f, 66.1f}, vec2{69.2f, 74.9f}}) { const float z = std::max(w.groundZ(q.x, -138.1f), w.groundZ(q.y, -138.1f)) + .012f; bx(w, q.x, -137.95f, z - .1f, q.y, -136.84f, z, M_CONCRETE, {236, 232, 224}, 16); bx(w, q.x + .30f, -137.62f, z - .05f, q.y - .55f, -136.85f, z + .004f, M_ASPHALT, {110, 122, 138}, 16); }
-    w.put("se_bench", {67.7f, -137.16f, w.groundZ(67.7f, -138.1f)}, 0, 0, 0, {}, 1.06f);
+    for (vec2 q : {vec2{57.2f, 65.45f}, vec2{67.65f, 74.9f}}) { const float z = std::max(w.groundZ(q.x, -138.3f), w.groundZ(q.y, -138.3f)) + .012f; bx(w, q.x, -138.53f, z - .1f, q.y, -136.84f, z, M_CONCRETE, {212, 210, 204}, 16); for (vec2 p : q.x < 60 ? std::vector<vec2>{{57.6f, 61.95f}, {62.4f, 65.1f}} : std::vector<vec2>{{68.0f, 74.5f}}) bx(w, p.x, -137.65f, z - .05f, p.y, -136.85f, z + .004f, M_ASPHALT, {110, 122, 138}, 16); }
+    w.put("se_bench", {66.55f, -137.16f, w.groundZ(66.55f, -138.1f)}, 0, 0, 0, {}, 1.06f);
+}
+
+// ---- the corner of the library between its ramp and its side door ----
+// Low burlap over plants, fixed for the winter: with the covers of b_winter.cpp (T takes them off).
+void wrap(World& w, const char* name, vec2 a, vec2 b, float wd, float h, uint64_t seed) {
+    const vec2 c = (a + b) * .5f, d = normalize(b - a), n{-d.y, d.x}; const float L = length(b - a), z0 = w.groundZ(c.x, c.y); Proto p; p.name = name; p.nlod = 2; p.dist[0] = 26; p.dist[1] = p.dist[2] = 1e9f; p.radius = 0; p.day = true; Rng r(seed); float ph[8]; for (float& q : ph) q = r.range(0, 6.28f);
+    for (int l = 0; l < 2; l++) {
+        MeshBuilder m; m.tint = {214, 182, 132}; const int nu = std::max(6, int(L / (l ? .40f : .09f))), nv = l ? 7 : 20;
+        auto P = [&](float u, float v) { const float s = L * u, t = PI * v, e = std::min(s, L - s), end = std::pow(clampf(e / std::min(.45f, L * .5f), 0, 1), .45f), k = 1 + .10f * std::sin(s * 4.3f + ph[0]) + .07f * std::sin(s * 9.1f + ph[1] + t * 1.5f) + .03f * std::sin(s * 23 + ph[2] + 4 * t) + .05f * std::sin(s * 1.7f + ph[3]);
+            const float y = -std::cos(t) * (.38f + .62f * std::pow(std::max(0.f, std::sin(t)), .12f)) * wd * .5f * (.30f + .70f * end) * k, z = std::pow(std::max(0.f, std::sin(t)), .55f) * h * (.30f + .70f * end) * k; const vec2 q = a + d * s + n * y; return vec3{q.x - c.x, q.y - c.y, w.groundZ(q.x, q.y) - z0 + z - .02f}; };
+        std::vector<uint32_t> id; for (int j = 0; j <= nv; j++) for (int i = 0; i <= nu; i++) { const float u = float(i) / nu, v = float(j) / nv, e = .012f; vec3 q = P(u, v), du = P(std::min(1.f, u + e), v) - P(std::max(0.f, u - e), v), dv = P(u, std::min(1.f, v + e)) - P(u, std::max(0.f, v - e)), N = cross(du, dv); N = length(N) > 1e-7f ? normalize(N) : vec3{0, 0, 1}; id.push_back(m.vert(q, N, L * u, v * (wd * .6f + 2 * h), M_BURLAP)); }
+        for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) { uint32_t A = id[size_t(j) * (nu + 1) + i], B = A + 1, C = id[size_t(j + 1) * (nu + 1) + i + 1], D = C - 1; for (uint32_t q : {A, B, C, A, C, D}) m.i.push_back(q); }
+        p.lod[l] = m; for (auto& v : m.v) p.radius = std::max(p.radius, length(v.p));
+    }
+    w.addProto(std::move(p)); w.put(name, {c.x, c.y, z0});
+}
+// A burlap screen hung on stakes round a bed for the winter, sagging between them and trailing outwards at its foot (right of the line) (tour 166, 1338, 1350).
+void screen(World& w, const char* name, const std::vector<vec2>& P, float h, uint64_t seed) {
+    std::vector<float> S{0}; for (size_t k = 1; k < P.size(); k++) S.push_back(S.back() + length(P[k] - P[k - 1])); const float L = S.back(), step = L / std::max(1.f, std::floor(L / 2.1f + .5f)); const vec2 c = (P.front() + P.back()) * .5f; const float z0 = w.groundZ(c.x, c.y); Rng r(seed); float ph[4]; for (float& q : ph) q = r.range(0, 6.28f);
+    auto at = [&](float s, vec2& n) { size_t k = 1; while (k + 1 < P.size() && s > S[k]) k++; const vec2 d = normalize(P[k] - P[k - 1]); n = {d.y, -d.x}; return P[k - 1] + d * (s - S[k - 1]); };
+    auto pos = [&](float s, float t) { vec2 n, q = at(clampf(s, 0, L), n); const float u = s / step - std::floor(s / step), sag = std::pow(std::sin(PI * u), 2.f), top = h * (1 - .17f * sag + .03f * std::sin(s * 2.3f + ph[0])), b = 1 - t, out = .02f + .22f * b * b * b + .05f * sag * std::sin(PI * t) + .018f * std::sin(s * 7.1f + ph[1] + 3 * t) * sag + .012f * std::sin(s * 17.f + ph[2] - 5 * t) * (.3f + sag); q = q + n * out; return vec3{q.x - c.x, q.y - c.y, w.groundZ(q.x, q.y) - z0 - .02f + (top + .02f) * t}; };
+    Proto p; p.name = name; p.nlod = 2; p.dist[0] = 24; p.dist[1] = p.dist[2] = 1e9f; p.radius = 0; p.day = true;
+    for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = {240, 184, 112}; const int nu = std::max(4, int(L / (l ? .45f : .07f))), nv = l ? 4 : 16; for (int side = 0; side < 2; side++) { std::vector<uint32_t> id; for (int j = 0; j <= nv; j++) for (int i = 0; i <= nu; i++) { const float s = L * i / nu, t = float(j) / nv; const vec3 q = pos(s, t); vec3 N = normalize(cross(pos(s + .02f, t) - pos(s - .02f, t), pos(s, std::min(1.f, t + .02f)) - pos(s, std::max(0.f, t - .02f)))); id.push_back(m.vert(q, side ? N * -1.f : N, s * .25f, t * h * .25f, M_FABRIC)); }
+            for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) { const uint32_t A = id[size_t(j) * (nu + 1) + i], B = A + 1, C = id[size_t(j + 1) * (nu + 1) + i + 1], D = C - 1; for (uint32_t q : side ? std::array<uint32_t, 6>{A, C, B, A, D, C} : std::array<uint32_t, 6>{A, B, C, A, C, D}) m.i.push_back(q); } }
+        m.tint = {176, 140, 96}; for (float s = 0; s < L + .1f; s += step) { vec2 n, q = at(std::min(s, L), n) - c - n * .03f; const float z = w.groundZ(q.x + c.x, q.y + c.y) - z0; m.box({q.x - .02f, q.y - .02f, z - .05f}, {q.x + .02f, q.y + .02f, z + h + .03f}, M_WOOD); }
+        p.lod[l] = m; for (auto& v : m.v) p.radius = std::max(p.radius, length(v.p)); }
+    w.addProto(std::move(p)); w.put(name, {c.x, c.y, z0});
+    for (size_t k = 1; k < P.size(); k++) { const vec3 A{P[k - 1].x, P[k - 1].y, z0 - .3f}, B{P[k].x, P[k].y, z0 - .3f}, U{0, 0, h + 1.1f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
+}
+// Hamilton's west end: yews and red twigs behind burlap at the corner, cycles between round-headed bollards on the pad (1350, 1356)
+void hamiltonBed(World& w) {
+    screen(w, "burlap_h", {{48.95f, -128.2f}, {48.95f, -138.05f}, {54.3f, -138.25f}}, 1.12f, 21);
+    screen(w, "burlap_b1", {{22.05f, -121.3f}, {22.05f, -124.25f}, {25.6f, -124.25f}}, .95f, 22); screen(w, "burlap_b2", {{34.7f, -124.25f}, {40.85f, -124.25f}, {40.85f, -121.7f}}, .95f, 23); screen(w, "burlap_b3", {{-27.4f, -123.95f}, {-23.85f, -123.95f}, {-23.85f, -121.3f}}, .95f, 24);
+    struct Q { const char* n; float x, y, a; }; for (Q q : {Q{"sw_bike1", 57.3f, -138.30f, .42f}, Q{"sw_bike2", 59.2f, -138.42f, .20f}, Q{"sw_bike3", 68.2f, -138.20f, .55f}, Q{"sw_bike0", 69.1f, -138.12f, .62f}}) if (w.proto(q.n) >= 0) w.put(q.n, {q.x, q.y, w.groundZ(q.x, -138.2f)}, q.a);
+}
+void cornerPlants(World& w) {
+    for (float y : {-129.2f, -130.9f, -132.6f, -134.3f}) plant(w, "yew", 53.1f, y, .85f, .85f); for (float x : {50.6f, 52.0f, 53.3f}) plant(w, "yew", x, -135.9f, .75f, .8f); for (vec2 q : {vec2{51.2f, -136.9f}, {52.6f, -137.0f}, {53.7f, -136.9f}, {50.2f, -134.2f}, {50.1f, -131.4f}}) plant(w, "canes", q.x, q.y, .62f, 1.25f, {176, 120, 110});
+    plant(w, "euonymus", 40.75f, -209.25f, .62f, .95f, {255, 255, 200}); plant(w, "euonymus", 29.2f, -209.3f, .5f, .7f, {255, 255, 200}); plant(w, "barberry", 37.6f, -209.9f, .85f, 1.25f, {200, 170, 150}); plant(w, "canes", 37.0f, -210.2f, .6f, 1.3f, {170, 110, 84});
+    for (auto& q : std::vector<std::array<float, 4>>{{39.1f, -210.2f, 1.15f, 1.75f}, {36.0f, -210.3f, .95f, 1.45f}, {41.75f, -213.9f, 1.2f, 2.1f}, {41.9f, -216.4f, 1.05f, 1.4f}, {42.0f, -219.2f, .95f, 1.2f}}) plant(w, "rhodo", q[0], q[1], q[2], q[3], q[0] == 41.75f ? Tint{255, 226, 190} : Tint{210, 222, 205});
+}
+// Dark ivy among fallen leaves inside a low hoop fence, broad evergreens, a dome and a bush of yellow-green leaves; wrapped plants beside the ramp (tour 1696, 1700, 1704, 1720)
+void cornerBed(World& w) {
+    auto ivy = [&](vec2 lo, vec2 hi, float n, uint64_t seed, const std::vector<vec3>& keep) { if (w.proto("ivy_tuft") < 0) return; Rng r(seed); for (int k = 0; k < int((hi.x - lo.x) * (hi.y - lo.y) * n); k++) { const vec2 q{r.range(lo.x, hi.x), r.range(lo.y, hi.y)}; bool ok = true; for (auto& t : keep) ok &= length(q - vec2{t.x, t.y}) > t.z; const float s = r.range(.8f, 1.35f), a = r.f() * 6.28f, u = r.f(); const uint8_t g = uint8_t(96 + r.i(56)); if (ok) w.put("ivy_tuft", {q.x, q.y, w.groundZ(q.x, q.y)}, a, 0, 0, {uint8_t(g * (.95f + .25f * (u > .9f))), uint8_t(g * .94f), uint8_t(g * .92f)}, s, u); } };
+    ivy({40.7f, -222.6f}, {44.45f, -208.8f}, 30.f, 401, {{43.3f, -212.3f, .42f}, {40.6f, -210.3f, .7f}}); ivy({24.6f, -211.2f}, {40.7f, -208.8f}, 14.f, 403, {});
+    for (int k = 0; k < 13; k++) { const float y = -209.15f - 1.02f * k; w.put("se_hoop", {44.42f, y, w.groundZ(44.42f, y) - .02f}, PI / 2, 0, 0, {}, 1.05f); }
+    wrap(w, "burlap_n1", {41.45f, -203.42f}, {26.3f, -203.42f}, 1.12f, .72f, 11); wrap(w, "burlap_n2", {42.75f, -203.55f}, {43.45f, -203.55f}, .80f, .55f, 12); wrap(w, "burlap_s1", {37.6f, -209.2f}, {33.9f, -209.2f}, .85f, .62f, 13); wrap(w, "burlap_s2", {43.72f, -209.35f}, {44.15f, -209.7f}, .62f, .92f, 14); wrap(w, "burlap_s3", {28.4f, -209.15f}, {27.8f, -209.15f}, .66f, .60f, 15);
 }
 
 // ---- 114th Street ----
@@ -141,6 +188,8 @@ void pavilion(World& w) {
 void walkLamps(World& w) { for (float x : {51.04f, 60.0f, 69.0f}) { float z = w.groundZ(x, -144.65f); w.put("campus_lamp", {x, -144.65f, z}, 0, 0, 0, {}, 1, -1, 9); light(w, {x, -144.65f, z + 3.95f}, WARM, 2600, 15); w.lights.back().from = .0135f; } }
 // white tapering flagpoles, 7.8 m: at the corner of Hamilton's lawn (1336) and at the north-east corner of South Field (1340)
 void poles(World& w) { auto& m = w.st; for (vec2 q : {vec2{53.6f, -145.8f}, vec2{39.8f, -129.95f}}) { float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {158, 161, 166}; m.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.085f, .12f}, {.082f, 2.6f}, {.045f, 7.62f}, {.06f, 7.64f}, {.03f, 7.68f}}, 16, {0, 0, 0}, M_PAINT); m.sphere({0, 0, 7.76f}, {.085f, .085f, .085f}, 12, M_PAINT); m.tint = {150, 152, 154}; m.box({.06f, -.03f, 1.15f}, {.12f, .03f, 1.30f}, M_IRON); m.cyl({.10f, 0, 1.2f}, {.075f, 0, 7.6f}, .006f, .006f, 4, M_IRON, false); m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 4; k++) { float a = k * PI / 2; solid(w, {q.x + .12f * std::cos(a), q.y + .12f * std::sin(a)}, {q.x + .12f * std::cos(a + PI / 2), q.y + .12f * std::sin(a + PI / 2)}, z, z + 2.5f); } } }
-void build(World& w) { protos(w); walkLamps(w); poles(w); amringe(w); court(w); forecourt(w); gate114(w); pavilion(w); }
+// maroon board on two short posts at the corner of the hedge, for people coming down the steps by Hamilton (1316)
+void lawnSign(World& w) { auto& m = w.st; const float x = 41.12f, y = -127.62f; m.frame({x, y, w.groundZ(x, y)}, .62f + PI / 2); m.tint = {104, 26, 40}; for (float s : {-1.f, 1.f}) m.box({s * .30f - .025f, -.025f, -.1f}, {s * .30f + .025f, .025f, .80f}, M_PAINT); m.box({-.30f, -.02f, .34f}, {.30f, .02f, .80f}, M_PAINT); m.tint = {44, 40, 46}; for (float s : {-1.f, 1.f}) m.box({-.25f, std::min(s * .02f, s * .028f), .39f}, {.25f, std::max(s * .02f, s * .028f), .74f}, M_SIGN, 8); m.tint = {205, 200, 196}; for (int k = 0; k < 4; k++) for (float s : {-1.f, 1.f}) m.box({-.20f, std::min(s * .028f, s * .031f), .66f - .07f * k}, {.20f - .07f * float(k % 3), std::max(s * .028f, s * .031f), .675f - .07f * k}, M_PAINT); m.frame({0, 0, 0}); m.tint = {}; }
+void build(World& w) { protos(w); cornerPlants(w); lawnSign(w); walkLamps(w); poles(w); amringe(w); court(w); forecourt(w); gate114(w); pavilion(w); }
 }  // namespace
-static Own reg({}, build, 1);
+static Own reg({}, build, 1), late({}, [](World& w) { cornerBed(w); hamiltonBed(w); }, 2);
