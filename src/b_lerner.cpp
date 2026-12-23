@@ -12,7 +12,7 @@
 namespace {
 const float XE = -54.42f, YN = -195.95f, YS = -241.82f, XB = -69.75f, XG = -99.30f, XW = -118.13f, ZP = 55.79f;   // east and north faces, south party wall, glass wall from XB to XG, west face, parapet
 const float ZB = 43.80f, ZA = 50.77f, YG = -195.99f, XR = -56.70f;                                              // entrance beam top, underside of the attic, plane of the glass wall, recessed glass of the loggia
-const Tint ST{232, 243, 255}, SG{226, 231, 237}, BRK{236, 208, 206}, FR{212, 216, 218}, TEAL{136, 168, 168}, DTEAL{56, 72, 74}, PG{216, 210, 208}, PL{200, 208, 222}, BLK{36, 37, 38}, W1{255, 255, 255};
+const Tint ST{232, 243, 255}, SG{226, 231, 237}, BRK{255, 255, 255}, FR{212, 216, 218}, TEAL{136, 168, 168}, DTEAL{56, 72, 74}, PG{216, 210, 208}, PL{200, 208, 222}, BLK{36, 37, 38}, W1{255, 255, 255};
 float base(float x) { static const float X[] = {-118.9f, -107, -101.4f, -97.8f, -95.4f, -93, -90.6f, -87.5f, -84.6f, -82.2f, -79.8f, -77, -73, -70}, Z[] = {37.80f, 37.93f, 38.0f, 38.19f, 38.37f, 38.56f, 38.70f, 38.76f, 38.98f, 39.2f, 39.36f, 39.42f, 39.8f, 40.1f}; for (int k = 0; k < 13; k++) if (x < X[k + 1]) return mixf(Z[k], Z[k + 1], clampf((x - X[k]) / (X[k + 1] - X[k]), 0, 1)); return Z[13]; }   // floor of the passage, falling to Broadway: 2017 lidar, same table as z_flane in campus_layout.py
 
 const float YR = -199.0f;                                  // plane of the glazed band under the roof, set back behind a ledge of glass (1958 s, drone2 566 s)
