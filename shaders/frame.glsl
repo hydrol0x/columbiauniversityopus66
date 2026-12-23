@@ -42,3 +42,5 @@ vec3 worldPos(vec2 uv, float d) { vec4 p = uInvVP * vec4(vec3(uv, d) * 2. - 1., 
 float linZ(float d) { float a = uProj[2][2], b = uProj[3][2]; return b / (d * 2. - 1. + a); }
 // sky panorama: azimuth x elevation, with elevation resolution concentrated at the horizon
 vec2 skyUV(vec3 d) { return vec2(atan(d.y, d.x) / (2. * PI) + .5, sqrt(max(asin(clamp(d.z, 0., 1.)) / (PI * .5), 0.))); }
+// What moves by itself (people, cars) writes this into the third target instead of light of its own: how far it went on the screen since the last frame, where it was given by its clip position with uCurVP and uPrevVP, and how much sun it may take. light.frag and taa.frag know it by the fourth value below zero.
+vec4 moved(vec4 now, vec4 was, float sun) { return vec4(now.xy / now.w - was.xy / was.w, 0., -1. - sun); }
