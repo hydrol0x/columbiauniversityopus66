@@ -19,7 +19,7 @@ const float Z_S0 = 54.40f, Z_S1 = 54.80f, Z_A0 = 57.95f, Z_A1 = 58.55f, Z_F1 = 5
 const Tint LT{228, 231, 236}, LP{242, 246, 254}, LB{236, 234, 228}, LE{190, 189, 184}, ST{142, 139, 133}, SW{208, 205, 196}, BK{220, 236, 245}, BKD{190, 198, 211}, OAK{128, 86, 66};      // trim, pilasters, base, sooty entablature, stained pier, sashes, brick, brick in shade, doors
 struct Op { float x, hw, z0, z1; bool arch; float rv; bool stone = false; };      // stone: the reveal is lined with limestone whatever the wall is made of
 // ---- mesh helpers ----------------------------------------------------------------------------------------------------
-const mas::Slot SL{.019f, .023f, .060f, .82f, .84f};      // channels of the stone storey: crisp above, the stone below rolled back over 5 to 6 cm (straightened crops of 1358 and 1386 s)
+const mas::Slot SL{.019f, .021f, .060f, 1.f, .96f, .85f};      // channels of the stone storey: crisp above, the stone below rolled back over 5 to 6 cm (straightened crops of 1358 and 1386 s)
 // The same with channels between the courses and one along the top; ends: 1 convex corner, 3 corner that goes in, 2 the channels stop (left end, right end times 4)
 void coursed(MeshBuilder& b, float x0, float x1, float y, float z0, float z1, std::vector<Op> op, Mat m, float course, int ends) {
     const int nc = std::max(1, int((z1 - z0) / course + .5f)); const float ch = (z1 - z0) / nc; std::vector<float> z{z0}; auto zone = [&](float f) { const int c = int(std::floor((f - z0 - SL.lo()) / ch)); return c > 0 && c <= nc && f <= z0 + c * ch + SL.up() + 1e-4f ? c : 0; };
