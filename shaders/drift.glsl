@@ -4,6 +4,7 @@
 // p counts cells, oct 1 adds the next finer octave. The slopes of the ivy sheet at 32 or 64 pixels a side are two independent white noises, so one fetch gives all: mean 0, standard deviation 1, the third made of the
 // first two and uncorrelated with both
 vec3 drift3(vec2 p, float oct) { vec2 e = (textureLod(uNrm, vec3(p / 32., 17.), log2(float(textureSize(uNrm, 0).x)) - 5. - oct).ag - vec2(.5008, .499)) * mix(25., 19., oct); return vec3(e, clamp(.7 * e.x * e.y + .35 * (e.x * e.x - e.y * e.y), -2.2, 2.2)); }
+float drift1(vec2 p) { return drift3(p, 0.).x; }      // silt.glsl
 // unit: two random numbers of the stone or paver (x < 0: none), near: 1 where single pavers can be told apart
 void hueDrift(int mat, bool bond, bool paver, vec3 gN, vec3 T, vec2 unit, float near, float dist, inout vec3 alb) {
     // x: lightness, y: red against green, z: yellow against blue, each as a standard deviation; A over some four metres, B over one metre or from stone to stone
