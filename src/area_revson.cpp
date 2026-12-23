@@ -4,6 +4,7 @@
 #include "campus.h"
 #include "railkit.h"
 #include "seasons.h"
+void eastCampusGround(World& w);      // the lane, the court and the parapet edge east of x = 205 (b_eastcampus.cpp)
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise);
 namespace {
 const float D = 48.4f;                                          // plaza level
@@ -60,7 +61,7 @@ void revsonGround(World& w) {
     avenueMarkings(w);
     for (int bin : {1076680, 1059497}) if (Building* b = w.byBin(bin)) b->surf.erase(std::remove_if(b->surf.begin(), b->surf.end(), [](const Building::Surf& s) { if (s.t != 'R') return false; for (auto& p : s.p) if (p.z < 48 || p.z > 48.9f) return false; return true; }), b->surf.end());      // the podium roofs are the plaza itself
     std::vector<Pv> L; auto P = [&](float x0, float y0, float x1, float y1, const char* s) { L.push_back({x0, y0, x1, y1, s}); };
-    P(120.3f, -71.2f, 148.6f, -13.2f, "deckbrick"); P(148.6f, -71.2f, 154, -61.4f, "deckbrick"); P(148.6f, -61.4f, 154, -57, "sett"); P(148.6f, -89.6f, 208.6f, -71.2f, "tanpaver"); P(148.6f, -57, 208.6f, -22.6f, "sett"); P(148.6f, -24.2f, 247, 51.2f, "tanpaver"); P(149.4f, -24.6f, 162, -24.2f, "tanpaver"); P(208.6f, -30, 213.6f, -22.6f, "tanpaver"); P(191, -67, 208.6f, -24.4f, "tanpaver");
+    P(120.3f, -71.2f, 148.6f, -13.2f, "deckbrick"); P(148.6f, -71.2f, 154, -61.4f, "deckbrick"); P(148.6f, -61.4f, 154, -57, "sett"); P(148.6f, -89.6f, 208.6f, -71.2f, "tanpaver"); P(148.6f, -57, 208.6f, -22.6f, "sett"); P(148.6f, -24.2f, 247, 51.2f, "tanpaver"); P(149.4f, -24.6f, 162, -24.2f, "tanpaver"); P(208.6f, -28.4f, 213.6f, -22.6f, "tanpaver"); P(211.95f, -30, 213.6f, -27.9f, nullptr); P(211.95f, -28.4f, 212.4f, -27.9f, "tanpaver"); P(191, -67, 208.6f, -24.4f, "tanpaver");
     P(144.4f, -21.3f, 149.4f, -13.2f, "deckbrick"); P(149.4f, -25.28f, 162, -24.6f, "flagstone");      // a dark strip of slabs beside three rows of pale setts (1090, 1094, 1134; the setts: pavingCovers)
     // pale stone bands: the grid lines read off the aerial, and the strips each side of the west railing
     for (float y : {-21.3f, -31.3f, -41.3f, -51.2f}) { P(121.9f, y - .27f, 127.7f, y + .27f, "granite"); P(138.4f, y - .27f, 144.4f, y + .27f, "granite"); } P(121.3f, -61.7f, 154, -61.1f, "granite"); P(121.3f, -71.2f, 121.9f, -13.2f, "granite"); P(127.6f, -71.2f, 128.2f, -13.2f, "granite"); P(138.4f, -71.2f, 139.0f, -61.7f, "granite"); P(138.4f, -21.3f, 139.0f, -13.2f, "granite"); P(144.4f, -71.2f, 145.0f, -61.7f, "granite"); P(144.9f, -21.3f, 145.4f, -13.2f, "granite"); P(127.9f, -61.7f, 138.9f, -20.8f, "granite");
@@ -72,11 +73,13 @@ void revsonGround(World& w) {
     P(148.6f, -13.2f, 161.6f, 51.2f, nullptr); P(148.6f, 23, 162, 51.2f, "tanpaver"); P(149, -14.4f, 153.9f, -10, nullptr); P(158.4f, -14.4f, 168.8f, -10, nullptr); P(153.9f, -14.4f, 158.4f, -10.2f, "tanpaver"); P(161.4f, -10.2f, 168.8f, 23, nullptr); P(144.5f, -13.2f, 149, -10, nullptr);
     P(180.9f, -2.2f, 198.3f, 11.6f, nullptr);                    // sunken court of the School of International Affairs
     P(162.0f, -80.2f, 191.0f, -24.9f, nullptr); P(157, -89.6f, 208.6f, -80, "tanpaver");
+    P(213.6f, -24.2f, 247, -22.8f, nullptr); P(232.87f, -24.2f, 247, -17.4f, nullptr);      // edge of the plaza over the lane, stairwell of the East Campus
     pave(w, L, D); std::vector<Pv> lo; lo.push_back({149, -14.4f, 153.9f, -10.2f, "tanpaver"}); lo.push_back({158.4f, -14.4f, 168.8f, -10.2f, "tanpaver"}); lo.push_back({161.2f, -10.2f, 168.8f, 23, "tanpaver"}); pave(w, lo, 45.0f); pave(w, {{180.9f, -2.2f, 198.3f, 11.6f, "granite"}}, 43.6f);
     for (auto& b : beds()) soil(w, b.s, shrink(b.p, b.wall - .02f), D + b.h - .06f);
     for (float y : {-31.f, -37.f, -43.f, -49.f, -55.6f}) { std::vector<vec2> c; for (int k = 0; k < 16; k++) { float a = k * PI / 8; c.push_back({200.2f + 2.1f * std::cos(a), y + 2.1f * std::sin(a)}); } soil(w, "ivy", c, D + .06f); }
     soil(w, "ivy", {{163.75f, -6.2f}, {164.95f, -6.2f}, {166.2f, -4.4f}, {166.2f, -2.1f}, {162.5f, -2.1f}, {162.5f, -4.4f}}, 46.12f);
     soil(w, "ivy", {{163.2f, 10.2f}, {166.3f, 11.4f}, {166.3f, 16.6f}, {163.2f, 17.8f}}, 46.0f);
+    eastCampusGround(w);
 }
 namespace {
 // ---- kerbs, railings, steps ----------------------------------------------------------------

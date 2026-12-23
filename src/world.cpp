@@ -37,6 +37,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2621f, 0.06613f, 0.08366f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.297f, 1.353f, 1.683f, 1},
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.8658f, 0.854f, 0.9424f, 8},
+    /* ECBRICK: smooth face brick of 4 by 8 inches in running bond (East Campus); its mean brought to 1 so that the tint is the colour of the brick */ {M_TERRACOTTA, 1.24f, -.64f, 0, .35f, 2.053f, 2.288f, 3.003f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .008f, .0f};
@@ -198,7 +199,7 @@ void buildGround(World& w) {
         if (e.second.first != 1) continue; vec3 A = e.second.second.first, B = e.second.second.second; vec2 d = normalize(vec2{B.x - A.x, B.y - A.y}), o{d.y, -d.x}; float L = length(B - A); if (L < .01f) continue; int n = std::max(1, int(L / 2.5f));
         for (int i = 0; i < n; i++) {
             vec3 a = mix(A, B, float(i) / n), c = mix(A, B, float(i + 1) / n); float e0 = std::min(.03f, L * .2f); vec2 pa{a.x + o.x * .06f + d.x * e0, a.y + o.y * .06f + d.y * e0}, pc{c.x + o.x * .06f - d.x * e0, c.y + o.y * .06f - d.y * e0};
-            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 148.7f && a.y > -71.5f && a.y < -12.9f) continue; if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue; { bool owned(int); if (a.z > 45.9f && a.z < 46.5f && a.z - za > 2 && a.x > 31 && a.x < 118.6f && a.y > 173.1f && a.y < 199.1f && c.x > 31 && c.y > 173.1f && owned(1084474)) continue; }      // Mudd's podium has walls of its own, and a doorway in them
+            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 148.7f && a.y > -71.5f && a.y < -12.9f) continue; if (a.z > 47.5f && a.x > 214.2f && a.x < 281.5f && a.y > -33 && a.y < 36) continue;      /* walls of its own: b_eastcampus.cpp */ if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue; { bool owned(int); if (a.z > 45.9f && a.z < 46.5f && a.z - za > 2 && a.x > 31 && a.x < 118.6f && a.y > 173.1f && a.y < 199.1f && c.x > 31 && c.y > 173.1f && owned(1084474)) continue; }      // Mudd's podium has walls of its own, and a doorway in them
             b.quad({a.x, a.y, za - .06f}, {c.x, c.y, zc - .06f}, c, a, M_GRANITE); if (std::max(a.z - za, c.z - zc) > 1.3f) for (size_t q = b.v.size() - 4; q < b.v.size(); q++) b.v[q].ex[3] = 60;      // coursed when tall
         }
     }
