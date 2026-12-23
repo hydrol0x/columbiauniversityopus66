@@ -41,7 +41,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* CATHSTONE: limestone of St John the Divine, coloured in shaders/cathedral.glsl; the numbers here serve the light bake */ {M_LIMESTONE, 1.6f, 1, 0, .8f, .70f, .74f, .80f, 0},
     /* ECBRICK: smooth face brick of 4 by 8 inches in running bond (East Campus); its mean brought to 1 so that the tint is the colour of the brick */ {M_TERRACOTTA, 1.24f, -.64f, 0, .35f, 2.053f, 2.288f, 3.003f, 1},
     /* BRICK_WING: Flemish bond with glazed green headers in lozenges (Havemeyer extension; the rule for them stands in gbuffer.frag) */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 2.301f, 2.821f, 3.205f, 1},
-    /* PRECAST: smooth pale beige concrete cast in the works (International Affairs); mean albedo .37, .36, .25, the tint tells cleaner panels from older ones */ {Mat(L_SLAB), 3.1f, .8f, 0, .7f, 1.20f, 1.155f, .85f, 1},
+    /* PRECAST: smooth pale beige concrete cast in the works (International Affairs); mean albedo .37, .36, .25, the tint tells cleaner panels from older ones */ {Mat(L_SLAB), 3.1f, .8f, 0, .7f, 1.29f, 1.25f, .96f, 1},
     /* ALMASTONE: granite and breccia under Alma Mater, drawn in shaders/pedestal.glsl; the tint is the mean colour */ {M_PINKGRANITE, .40f, 1, 0, .5f, 2.46f, 3.77f, 5.02f, 0},
     /* BARK_SHAG: bark that comes off in long upright strips */ {L_BARK_SHAG, 1.2f, 1, 0, 1, 2.2f, 2.2f, 2.3f, 0},
     /* BARK_SCALE: the old bark low on a London plane; the shader lays it under the pale skins of BARK_PLANE */ {L_BARK_SCALE, 1.2f, 1, 0, 1, 1.62f, 1.58f, 1.95f, 0},
