@@ -1,11 +1,14 @@
 // Minimal OpenGL 4.1 core / WebGL2 function loader.
 #pragma once
+#include <cstddef>
 #define GLSL_ES "#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler3D;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp sampler2DArrayShadow;precision highp usampler2D;\n#define WEB 1\n"
 #ifdef __EMSCRIPTEN__
 #include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
 #define GLSL_HEADER GLSL_ES
 inline bool glLoad(void* (*)(const char*)) { return true; }
+inline void stillBuffer(GLenum target, size_t size, const void* data) { glBufferData(target, GLsizeiptr(size), data, GL_STATIC_DRAW); }
+inline void stillPart(GLenum target, size_t at, size_t size, const void* data) { glBufferSubData(target, GLintptr(at), GLsizeiptr(size), data); }
 #else
 #include "GL/glcorearb.h"
 #define GLSL_HEADER "#version 410 core\n#define WEB 0\n"
@@ -15,7 +18,7 @@ inline bool glLoad(void* (*)(const char*)) { return true; }
  X(BLENDFUNC,BlendFunc) X(BLENDFUNCSEPARATE,BlendFuncSeparate) X(BLENDEQUATION,BlendEquation) X(POLYGONOFFSET,PolygonOffset) X(GENTEXTURES,GenTextures) X(DELETETEXTURES,DeleteTextures) X(BINDTEXTURE,BindTexture) \
  X(ACTIVETEXTURE,ActiveTexture) X(TEXIMAGE2D,TexImage2D) X(TEXIMAGE3D,TexImage3D) X(TEXSUBIMAGE2D,TexSubImage2D) X(TEXSUBIMAGE3D,TexSubImage3D) X(TEXPARAMETERI,TexParameteri) X(TEXPARAMETERF,TexParameterf) X(TEXPARAMETERFV,TexParameterfv) \
  X(COMPRESSEDTEXIMAGE3D,CompressedTexImage3D) X(COMPRESSEDTEXSUBIMAGE3D,CompressedTexSubImage3D) X(GENERATEMIPMAP,GenerateMipmap) X(PIXELSTOREI,PixelStorei) X(READPIXELS,ReadPixels) X(READBUFFER,ReadBuffer) \
- X(GENBUFFERS,GenBuffers) X(DELETEBUFFERS,DeleteBuffers) X(BINDBUFFER,BindBuffer) X(BUFFERDATA,BufferData) X(BUFFERSUBDATA,BufferSubData) X(BINDBUFFERBASE,BindBufferBase) \
+ X(GENBUFFERS,GenBuffers) X(DELETEBUFFERS,DeleteBuffers) X(BINDBUFFER,BindBuffer) X(BUFFERDATA,BufferData) X(BUFFERSUBDATA,BufferSubData) X(COPYBUFFERSUBDATA,CopyBufferSubData) X(BINDBUFFERBASE,BindBufferBase) \
  X(GENVERTEXARRAYS,GenVertexArrays) X(BINDVERTEXARRAY,BindVertexArray) X(ENABLEVERTEXATTRIBARRAY,EnableVertexAttribArray) X(DISABLEVERTEXATTRIBARRAY,DisableVertexAttribArray) X(VERTEXATTRIBPOINTER,VertexAttribPointer) X(VERTEXATTRIBIPOINTER,VertexAttribIPointer) X(VERTEXATTRIBDIVISOR,VertexAttribDivisor) X(VERTEXATTRIB4F,VertexAttrib4f) \
  X(DRAWARRAYS,DrawArrays) X(DRAWELEMENTS,DrawElements) X(DRAWARRAYSINSTANCED,DrawArraysInstanced) X(DRAWELEMENTSINSTANCED,DrawElementsInstanced) X(MULTIDRAWELEMENTS,MultiDrawElements) \
  X(CREATESHADER,CreateShader) X(SHADERSOURCE,ShaderSource) X(COMPILESHADER,CompileShader) X(GETSHADERIV,GetShaderiv) X(GETSHADERINFOLOG,GetShaderInfoLog) X(CREATEPROGRAM,CreateProgram) X(ATTACHSHADER,AttachShader) X(LINKPROGRAM,LinkProgram) \
@@ -27,6 +30,7 @@ inline bool glLoad(void* (*)(const char*)) { return true; }
 GL_FUNCS(X)
 #undef X
 bool glLoad(void* (*get)(const char*));
+void stillBuffer(GLenum target, size_t size, const void* data); void stillPart(GLenum target, size_t at, size_t size, const void* data);      // a buffer that is filled once, whole or part by part (gl.cpp)
 #endif
 #ifndef GL_COMPRESSED_SRGB_S3TC_DXT1_EXT
 #define GL_COMPRESSED_SRGB_S3TC_DXT1_EXT 0x8C4C

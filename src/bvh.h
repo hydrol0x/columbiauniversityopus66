@@ -6,7 +6,7 @@ struct Bvh {
     struct Tri { vec3 a, e1, e2; uint32_t id; };
     struct Hit { float t = 1e30f; uint32_t id = 0; vec3 n; bool back = false; };
     std::vector<Node> nodes; std::vector<Tri> tris;
-    void build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids);  // three vertices per triangle
+    void build(std::vector<vec3> v, const std::vector<uint32_t>& ids);  // three vertices per triangle
     bool trace(vec3 o, vec3 d, float tmax, Hit& h) const;                      // closest hit
     bool occluded(vec3 o, vec3 d, float tmax) const;
     template <class F> void query(vec3 lo, vec3 hi, F fn) const {

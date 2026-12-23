@@ -1,6 +1,6 @@
 #include "bvh.h"
 #include <numeric>
-void Bvh::build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids) {
+void Bvh::build(std::vector<vec3> v, const std::vector<uint32_t>& ids) {
     size_t n = v.size() / 3; struct P { vec3 lo, hi, c; }; std::vector<P> pr(n); std::vector<uint32_t> ix(n); std::iota(ix.begin(), ix.end(), 0u);
     for (size_t i = 0; i < n; i++) { P& p = pr[i]; p.lo = vmin(v[i * 3], vmin(v[i * 3 + 1], v[i * 3 + 2])); p.hi = vmax(v[i * 3], vmax(v[i * 3 + 1], v[i * 3 + 2])); p.c = (p.lo + p.hi) * .5f; }
     nodes.clear(); nodes.reserve(n + 64); nodes.push_back({}); if (!n) { nodes.clear(); return; }
@@ -18,7 +18,7 @@ void Bvh::build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids) {
         uint32_t mid; if (bk < 0) mid = (j.a + j.b) / 2; else { float c0 = ax(cl, bk), sc = B / (ax(ch, bk) - c0) * .9999f; mid = uint32_t(std::partition(ix.begin() + j.a, ix.begin() + j.b, [&](uint32_t i) { return int((ax(pr[i].c, bk) - c0) * sc) < bs; }) - ix.begin()); if (mid == j.a || mid == j.b) mid = (j.a + j.b) / 2; }
         uint32_t f = uint32_t(nodes.size()); nodes[j.node].first = f; nodes[j.node].count = 0; nodes.push_back({}); nodes.push_back({}); st.push_back({f, j.a, mid}); st.push_back({f + 1, mid, j.b});
     }
-    tris.resize(n); for (size_t i = 0; i < n; i++) { uint32_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? q : ids[q]}; }
+    std::vector<P>().swap(pr); nodes.shrink_to_fit(); tris.resize(n); for (size_t i = 0; i < n; i++) { uint32_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? q : ids[q]}; }
 }
 static inline float slab(const Bvh::Node& n, vec3 o, vec3 inv, float tm) { float a = (n.lo.x - o.x) * inv.x, b = (n.hi.x - o.x) * inv.x, c = (n.lo.y - o.y) * inv.y, d = (n.hi.y - o.y) * inv.y, e = (n.lo.z - o.z) * inv.z, f = (n.hi.z - o.z) * inv.z; float t0 = std::max(std::max(std::min(a, b), std::min(c, d)), std::max(std::min(e, f), 0.f)), t1 = std::min(std::min(std::max(a, b), std::max(c, d)), std::min(std::max(e, f), tm)); return t0 <= t1 ? t0 : 1e30f; }
 static inline bool hitTri(const Bvh::Tri& t, vec3 o, vec3 d, float tm, float& out, float& det) { vec3 p = cross(d, t.e2); det = dot(t.e1, p); if (std::fabs(det) < 1e-12f) return false; float iv = 1 / det; vec3 s = o - t.a; float u = dot(s, p) * iv; if (u < 0 || u > 1) return false; vec3 q = cross(s, t.e1); float v = dot(d, q) * iv; if (v < 0 || u + v > 1) return false; out = dot(t.e2, q) * iv; return out > 1e-4f && out < tm; }
