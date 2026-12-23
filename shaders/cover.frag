@@ -11,11 +11,11 @@ float outline(int k, float x, float t) {
 // the colour of a leaf: tone is the mood of the place (0 deep green in the shade, 1 yellow green in the light), r a random number, up 1 for a young leaf
 vec3 leafColour(int k, float tone, float r, float up) {
     if (k == 0) { float y = sat(.05 + 1.55 * (tone - .37) + .45 * (r - .5) + .20 * (up - .5)); vec3 c = mix(vec3(.036, .084, .015), mix(vec3(.076, .148, .015), vec3(.158, .222, .018), smoothstep(.45, 1., y)), smoothstep(0., .55, y)); c *= .85 + .30 * fract(r * 7.7); if (up < .3) c *= vec3(.80, .78, .85); return r > .975 ? vec3(.150, .098, .042) : r > .95 ? mix(c, vec3(.24, .22, .05), .6) : c; }
-    if (k == 1) { vec3 c = mix(vec3(.040, .078, .022), vec3(.125, .165, .040), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)); float w = fract(r * 13.3); return w > .70 ? mix(vec3(.105, .055, .032), vec3(.200, .120, .062), fract(r * 5.7)) : w > .58 ? mix(c, vec3(.20, .17, .05), .6) : c; }      // lobed leaves on the way to brown
-    vec3 c = mix(vec3(.026, .042, .028), vec3(.056, .080, .044), sat(tone + .6 * (r - .5) + .2 * up - .1)); return r > .97 ? vec3(.115, .080, .045) : mix(c, vec3(.060, .036, .032), step(.88, fract(r * 13.3)) * .6);
+    if (k == 1) { vec3 c = mix(vec3(.022, .042, .014), vec3(.078, .102, .024), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)); float w = fract(r * 13.3); return w > .68 ? mix(vec3(.070, .036, .022), vec3(.150, .088, .046), fract(r * 5.7)) : w > .56 ? mix(c, vec3(.15, .12, .035), .6) : c; }      // lobed leaves on the way to brown
+    vec3 c = mix(vec3(.030, .046, .031), vec3(.066, .090, .050), sat(tone + .6 * (r - .5) + .2 * up - .1)); return r > .97 ? vec3(.115, .080, .045) : mix(c, vec3(.060, .036, .032), step(.88, fract(r * 13.3)) * .6);
 }
 void main() {
-    int sp = int(uCov.z + .5), la = sp; if (sp == 3) sp = 0; vec3 N = normalize(vN), a; float ao = vM.x, rough = sp == 0 ? .54 : .44, sun = vM.y;
+    int sp = int(uCov.z + .5), la = sp; if (sp == 3) sp = 0; vec3 N = normalize(vN), a; float ao = vM.x, rough = sp == 0 ? .54 : .60, sun = vM.y;
     if (vK == 1) {                                      // the sheet: the plant seen from above, in two turned copies so that the picture is never seen to repeat
         if (vM.w < -.005) discard; vec2 p = vW.xy; mat2 rm = mat2(.62, .785, -.785, .62); vec4 t = texture(uAbove, vec3(p, float(la))), u = texture(uAbove, vec3(rm * p * .93 + .37, float(la))); float w = smoothstep(.35, .65, vnoise(p * .8 + 3.)); vec4 c = mix(t, u, w); vec2 g = mix(t.ba * 2. - 1., (u.ba * 2. - 1.) * rm, w);
         a = leafColour(sp, vM.z, .30 + .40 * c.g, .85) * c.r * 1.42; if (la == 3) a *= vec3(.95, .74, .95); N = normalize(N + vec3(g * .7, 0.)); ao *= mix(.75, 1., sat(c.r * 1.6)); rough = .62;
