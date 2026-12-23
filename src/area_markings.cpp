@@ -25,7 +25,7 @@ struct Frame {
     vec2 o, d; vec2 at(float t, float s) const { return o + vec2{d.y, -d.x} * t + d * s; }
     void solid(float t, float s0, float s1, float wd, float tone, float wear) const { line(at(t, s0), at(t, s1), wd, tone, wear); }
     void dashed(float t, float s0, float s1, float wd, float tone, float wear, float on, float off) const { line(at(t, s0), at(t, s1), wd, tone, wear, on, off, .3f); }
-    void twin(float t, float s0, float s1, float wear = .15f, float t1 = 1e9f) const { if (t1 > 1e8f) t1 = t; for (float e : {-.15f, .15f}) line(at(t + e, s0), at(t1 + e, s1), .10f, YELLOW, wear); }      // double yellow, from t at s0 to t1 at s1
+    void twin(float t, float s0, float s1, float wear = .09f, float t1 = 1e9f) const { if (t1 > 1e8f) t1 = t; for (float e : {-.15f, .15f}) line(at(t + e, s0), at(t1 + e, s1), .10f, YELLOW, wear); }      // double yellow, from t at s0 to t1 at s1
     void cross(float t0, float t1, float s, float wd, float tone, float wear) const { line(at(t0, s), at(t1, s), wd, tone, wear, 0, 0, 0); }
     // bars between two lines l0..l1 and r0..r1 (at s0 and s1), rising to the right by `rise` for every metre across
     void hatch(float s0, float s1, float l0, float r0, float l1, float r1, float step, float rise, float wd, float tone, float wear) const {
@@ -79,7 +79,7 @@ struct Fit { float x, y, dx, dy, half, pitch, ph, s, k; int id; }; const Fit FIT
 struct Run { vec2 o, a; float hu, hv; }; std::vector<Run> runs;      // the finished crossings: middle, direction of the bars' sequence, half sizes
 // Bars of the crossings the camera walked over, from west to east by the place of the bar's middle: how much is gone (tour 10, 16, 2184; 1040, 1042)
 float seenWear(vec2 p, bool& known) {
-    known = true; static const vec2 bs[] = {{-137.6f, .08f}, {-136.6f, .08f}, {-135.6f, .10f}, {-134.3f, .08f}, {-133.9f, .16f}, {-133.4f, .29f}, {-132.5f, .22f}, {-132.1f, .50f}, {-131.7f, .80f}, {-131.3f, .60f}, {-130.85f, .33f}, {-130.0f, .38f}, {-129.4f, .06f}, {-126, .01f}}, bn[] = {{-137.6f, .08f}, {-134.3f, .06f}, {-133.7f, .14f}, {-132.9f, .38f}, {-132.0f, .24f}, {-131.1f, .30f}, {-130.3f, .28f}, {-129.6f, .33f}, {-129.1f, .05f}, {-126, .01f}}, aw[] = {{123.5f, .06f}, {126, .05f}, {127.5f, .07f}, {128.3f, .34f}, {129.1f, .10f}, {130.2f, .12f}, {131.2f, .16f}, {132.6f, .06f}, {134.4f, .08f}, {135.4f, .18f}, {136.4f, .08f}, {137.2f, .15f}, {139, .06f}, {142, .04f}};
+    known = true; static const vec2 bs[] = {{-137.6f, .08f}, {-136.6f, .08f}, {-135.6f, .10f}, {-134.3f, .08f}, {-133.9f, .16f}, {-133.4f, .29f}, {-132.5f, .22f}, {-132.1f, .48f}, {-131.7f, .74f}, {-131.3f, .55f}, {-130.85f, .33f}, {-130.0f, .38f}, {-129.4f, .06f}, {-126, .01f}}, bn[] = {{-137.6f, .08f}, {-134.3f, .06f}, {-133.7f, .14f}, {-132.9f, .38f}, {-132.0f, .24f}, {-131.1f, .30f}, {-130.3f, .28f}, {-129.6f, .33f}, {-129.1f, .05f}, {-126, .01f}}, aw[] = {{123.5f, .06f}, {126, .05f}, {127.5f, .07f}, {128.3f, .34f}, {129.1f, .10f}, {130.2f, .12f}, {131.2f, .16f}, {132.6f, .06f}, {134.4f, .08f}, {135.4f, .18f}, {136.4f, .08f}, {137.2f, .15f}, {139, .06f}, {142, .04f}};
     auto lut = [&](const vec2* t, size_t n) { size_t k = 1; while (k + 1 < n && t[k].x < p.x) k++; return mixf(t[k - 1].y, t[k].y, clampf((p.x - t[k - 1].x) / (t[k].x - t[k - 1].x), 0, 1)); };
     if (p.x > -139 && p.x < -124 && p.y > -120 && p.y < -110) return lut(bs, 14); if (p.x > -139 && p.x < -124 && p.y > -98 && p.y < -86) return lut(bn, 10); if (p.x > 122 && p.x < 143 && p.y > -121 && p.y < -88) return lut(aw, 14);
     known = false; return 0;
@@ -113,7 +113,7 @@ void amsterdam() {
     for (auto& b : B) {
         const float h = .17f, a = b.s0, e = b.s1; if (a > -480) F.cross(0, R - .2f, a, .60f, WHITE, .16f); if (e < 500) F.cross(R + (b.h1 > e - 3 ? .1f : -2.9f), 9.6f, e, .60f, WHITE, .18f);
         // the middle of the street: a pocket for those who turn left at either end, hatched or a slanting double line between
-        if (b.sb > 0) { F.solid(L, a, a + b.sb, .13f, WHITE, .13f); F.twin(R, a - 2.8f, a + b.sb); } if (b.nb > 0) { F.solid(R, e - b.nb, e, .13f, WHITE, .13f); F.twin(L, e - b.nb, e + 2.8f); }      // the yellow runs on past the stop bar to the crossing
+        if (b.sb > 0) { F.solid(L, a, a + b.sb, .13f, WHITE, .05f); F.twin(R, a - 2.8f, a + b.sb); } if (b.nb > 0) { F.solid(R, e - b.nb, e, .13f, WHITE, .06f); F.twin(L, e - b.nb, e + 2.8f); }      // the yellow runs on past the stop bar to the crossing
         float m0 = a + b.sb, m1 = e - b.nb; const bool h_ = b.h1 > b.h0;
         if (h_ && b.nb > 0) { F.twin(L, b.h0, m1); F.twin(R, b.h0, b.h0 + (b.h1 - b.h0) * .45f); F.twin(R, b.h0 + (b.h1 - b.h0) * .45f, b.h1, .15f, L + .3f); float k = b.h0 + (b.h1 - b.h0) * .45f; F.hatch(b.h0, k, L + .2f, R - .2f, L + .2f, R - .2f, 4.6f, .95f, h * 1.6f, YELLOW, .2f); F.hatch(k, b.h1, L + .2f, R - .2f, L + .2f, L + .4f, 4.6f, .95f, h * 1.6f, YELLOW, .2f); }
         else if (h_ && b.sb > 0) { float k = b.h1 - (b.h1 - b.h0) * .55f; F.twin(R, m0, b.h1); F.twin(L, k, b.h1); F.twin(R - .3f, b.h0, k, .15f, L); F.hatch(k, b.h1, L + .2f, R - .2f, L + .2f, R - .2f, 4.6f, .95f, h * 1.6f, YELLOW, .2f); F.hatch(b.h0, k, R - .4f, R - .2f, L + .2f, R - .2f, 4.6f, .95f, h * 1.6f, YELLOW, .2f); if (m0 < b.h0) {} }
@@ -121,7 +121,7 @@ void amsterdam() {
         else if (b.sb > 0) { float k0 = mixf(m0, m1, .12f), k1 = mixf(m0, m1, .85f); F.twin(R, m0, k0); F.twin(R, k0, k1, .15f, L); F.twin(L, k1, m1); }
         else F.twin(L, a, e);
         // bicycle lanes
-        const float x0 = a - 2.6f, x1 = e + 2.6f, w1 = std::max(x0, x1 - b.dw), e0 = std::min(x1, x0 + b.de); if (w1 > x0 + 1) { F.solid(0, x0, w1, .17f, WHITE, .12f); F.solid(-1.5f, x0, w1, .11f, WHITE, .14f); } F.dashed(0, w1, x1, .16f, WHITE, .14f, .76f, 1.11f); F.dashed(9.55f, x0, e0, .17f, WHITE, .14f, .76f, 1.11f); if (x1 > e0 + 1) { F.solid(9.6f, e0, x1, .17f, WHITE, .14f); F.solid(11.2f, e0, x1, .11f, WHITE, .16f); }
+        const float x0 = a - 2.6f, x1 = e + 2.6f, w1 = std::max(x0, x1 - b.dw), e0 = std::min(x1, x0 + b.de); if (w1 > x0 + 1) { F.solid(0, x0, w1, .17f, WHITE, .06f); F.solid(-1.5f, x0, w1, .11f, WHITE, .08f); } F.dashed(0, w1, x1, .16f, WHITE, .14f, .76f, 1.11f); F.dashed(9.55f, x0, e0, .17f, WHITE, .14f, .76f, 1.11f); if (x1 > e0 + 1) { F.solid(9.6f, e0, x1, .17f, WHITE, .14f); F.solid(11.2f, e0, x1, .11f, WHITE, .16f); }
         for (float y : {a + 1.4f, (a + e) / 2 + 6, e - 6}) { draw("bike", F.at(-.75f, y), S, .12f); if (y > a + 9) draw("chevrons", F.at(-.75f, y - 1.9f), S, .14f); } for (float y : {a + 1.1f, e - 5.5f}) { draw("bike", F.at(10.15f, y), N, .12f); draw("chevrons", F.at(10.15f, y + 1.8f), N, .12f); }
     }
     // words and arrows of the pockets
