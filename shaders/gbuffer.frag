@@ -183,9 +183,9 @@ void main() {
         if (mat == 4) t.rgb = mix(vec3(dot(t.rgb, vec3(.35, .5, .15))) * 1.15, t.rgb, .35);      // withered leaves: the hue is the tree's, not the picture's
         vec3 pic = t.rgb; if (crown) t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.35, .5, .15))), smoothstep(1.2, 1.6, tint.r / tint.g));      // purple plums and red maples
         alb = pow(t.rgb, vec3(2.2)) * tint * (crown ? vec3(1.95, 1.82, 2.2) : vec3(1.5)); if (mat == 15 || mat == 16) alb *= mix(vec3(1.), vec3(.74, 1.10, .66), SEASON);      // the frost browns the evergreens, by June they are green
-        if (crown && vIC.w != 0.) {      // the seasons (season.glsl): every leaf goes its own way from green through the first colour to the full one, and browns at last
-            float w = vIC.w, l = pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : 11.5);
-            if (w > 8.) alb = pow(pic, vec3(2.2)) * mix(vec3(1.), vL, smoothstep(.02, .10, pic.r - pic.g + (vL.g > .99 ? 1. : 0.)));
+        if (vIC.w != 0. && (crown || mat == 11 || mat == 14)) {      // the seasons (season.glsl): every leaf goes its own way from green through the first colour to the full one, and browns at last
+            float w = vIC.w, l = pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 11.5);
+            if (w > 8.) alb = pow(pic, vec3(2.2)) * mix(vec3(1.), vL, smoothstep(.02, .10, pic.r - pic.g + (vL.g > .99 || vL.b < .05 ? 1. : 0.)));
             else if (w < 0.) alb = mix(alb * (mat > 26 ? .55 : 1.), vIC.rgb * l * .62, w < -1. ? .75 : -w * .7);
             else { float e = w + (mix(own, hash12(cell + 2.9), far) - .5) * .55 * min(1., w * 4.); alb = mix(alb, vIC.rgb * l * .60, smoothstep(.10, .45, e)); alb = mix(alb, vL * l * .60, smoothstep(.45, .90, e)); alb = mix(alb, vL * l * vec3(.36, .29, .27), smoothstep(1.08, 1.45, e)); }
         }

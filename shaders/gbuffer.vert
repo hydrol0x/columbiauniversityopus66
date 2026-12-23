@@ -29,6 +29,8 @@ void main() {
     I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
     if (uKind > 0) col.rgb *= iC.rgb;
     if (uKind == 2 && (mat < 3 || mat == 10)) { gone = !seasonCard(mat, uv, IC, L, keep); ln = vec3(keep); }      // the leaves of the trees
+    else if (uKind == 2 && (mat == 11 || mat == 14)) {      // shrubs that drop their leaves; 14 is the dark body inside, which only a bush in full leaf has
+        IC = vec4(0); ln = vec3(1); if (iE.x > 0.) { int was = mat; vec2 at = uv; gone = !seasonCard(mat, uv, IC, L, keep); if (was == 14) { mat = 14; uv = at; gone = iE.y < .8; if (IC.w > 8. || IC.w < -1.) IC.w = 0.; } } }
 #endif
 #ifdef SHADOW
   #ifdef INST
