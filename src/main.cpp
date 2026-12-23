@@ -9,6 +9,8 @@
 #include "render.h"
 #include "meter.h"
 #include "robot.h"
+#include "nav.h"
+#include "people.h"
 #include "stb_image_write.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -16,6 +18,7 @@
 #endif
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+int crowdTest(const std::string& out);      // people_test.cpp
 struct App {
     World w; Renderer r; Camera cam; Player me; GLFWwindow* win = nullptr; double last = 0, mx = 0, my = 0; bool grabbed = false, hud = true, help = true; float fps = 60; int keyPrev[512] = {0}; float place = 0; std::string placeName; bool night = false; float clock = 0 /* seconds for which the clock bar is still shown */, held = 0; int want = 0; Moment wantAt;      // the light a web page is still downloading: a preset, or with -1 a moment
 };
@@ -144,8 +147,10 @@ EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) tele
 }
 #else
 int main(int argc, char** argv) {
-    static App app; A = &app; App& a = app; std::string shotList, shotDir = ".", bakeId, walkFile, where, robotCsv = "?"; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 0; bool full = false, speed = false;
-    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--day") gDay = dayOf(nx()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--gaps") { gNoCaps = true; buildAll(a.w, 1e9f); return findGaps(a.w); } else if (s == "--robot") robotCsv = nx(); else if (s == "--where") where = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; else if (s == "--bench") speed = true; else { fprintf(stderr, "unknown option %s\nmorningside [--size W H] [--fullscreen] [--bench] [--preset 1..%d] [--scale S] [--tex 1024] [--city M] [--assets DIR]\n            [--shots LIST DIR [--frames N]] [--walk FILE] [--robot CSV] [--bake ID] [--gaps] [--buildings]\n", s.c_str(), kPresetCount); return 2; } }
+    static App app; A = &app; App& a = app; std::string shotList, shotDir = ".", bakeId, walkFile, where, robotCsv = "?", navOut, crowdOut; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 0; bool full = false, speed = false;
+    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--day") gDay = dayOf(nx()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--gaps") { gNoCaps = true; buildAll(a.w, 1e9f); return findGaps(a.w); } else if (s == "--robot") robotCsv = nx(); else if (s == "--nav") navOut = nx(); else if (s == "--crowd") crowdOut = nx(); else if (s == "--where") where = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; else if (s == "--bench") speed = true; else { fprintf(stderr, "unknown option %s\nmorningside [--size W H] [--fullscreen] [--bench] [--preset 1..%d] [--scale S] [--tex 1024] [--city M] [--assets DIR]\n            [--shots LIST DIR [--frames N]] [--walk FILE] [--robot CSV] [--bake ID] [--gaps] [--buildings]\n", s.c_str(), kPresetCount); return 2; } }
+    if (!navOut.empty()) { buildAll(a.w, city); a.me.build(a.w); Nav n; navBake(a.w, a.me, n); return n.save(navOut) ? 0 : 1; }      // where people walk (nav.cpp)
+    if (!crowdOut.empty()) { buildAll(a.w, city); a.me.build(a.w); gPeople.build(a.w, a.me.col); return crowdTest(crowdOut); }
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!walkFile.empty()) { buildAll(a.w, city); return walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }

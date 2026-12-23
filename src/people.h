@@ -1,0 +1,23 @@
+// The other people on the campus and on the pavements round it: who they are, where they go, how they get out of each other's way. They are drawn by person.cpp.
+#pragma once
+#include "moment.h"
+#include "nav.h"
+#include "bvh.h"
+struct Player; struct PersonDraw;
+struct Folk {
+    enum Act : uint8_t { WALK, WAIT /* at a kerb */, STAND, TALK, PHONE, SIT }; Act act = WALK;
+    vec3 p, was; float yaw = 0, pace = 1.35f /* what this one likes to walk, metres a second */, v = 0 /* how fast now */, phase = 0, slope = 0;
+    std::vector<vec3> way; int at = 0 /* the corner now walked to */, goal = -1, lead = -1 /* walks with this one */; int8_t side = 0; float keep = 0 /* how far to the right */, left = 0 /* seconds until something else is done */, think = 0, stuck = 0, wait = 0, dt = 0, look = 0, lookTo = 0; bool grass = false, on = false, gone = false; int seat = -1; uint32_t id = 0;
+    vec3 aim; float d2 = 1e9f /* to the camera, squared */; vec2 lean{0, 0}; int foot = -1 /* that came down in this frame: 0 left, 1 right */;
+};
+struct People {
+    enum { OFF, FEW, MANY }; void build(const World& w, const Bvh& col); void set(int level) { want = level; } int level() const { return want; }
+    void step(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt);      // eye: of the camera; feet, vel: of the player, whom everybody walks round
+    std::vector<Folk> all; bool near(vec2 p, float r) const; int count() const { return nOn; } bool ready() const { return !nav.nodes.empty(); } const Nav& map() const { return nav; }
+    static float crowd(const Moment& m, bool campus); static float warmth(const Moment& m);      // how many are about, 1 on a working day at noon; degrees Celsius
+private:
+    struct Goal { vec3 p; float w; int node; uint8_t kind; /* 0 door, 1 the end of the map, 2 a place to stand about */ }; struct Seat { vec3 p; float yaw; uint8_t kind /* 0 bench, 1 step, 2 grass */; int by = -1; float w; };
+    Nav nav; const Bvh* col = nullptr; std::vector<Goal> goals; std::vector<Seat> seats; std::vector<float> sum; int want = FEW, nOn = 0, made = 0; bool full = false; Rng g{77}; Moment now; float clock = 0; int turn = 0; std::map<int, std::vector<int>> cell; vec3 eye, feet; vec2 pv;
+    bool seen(vec3 p, float r) const; int pick(vec3 from, bool hidden); bool trip(Folk& f, int from, int to); bool start(Folk& f, bool anywhere); void party(Folk& f, int n); void next(Folk& f); void walk(Folk& f, float dt, bool close); void sit(Folk& f, int seat); int slot(); void leave(Folk& f); void follow(Folk& f, float dt); bool step(Folk& f, vec2 dir, float dist);
+};
+extern People gPeople;
