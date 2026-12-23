@@ -6,7 +6,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sculptlib import *
 import columns as C; C.PLAIN = True
 STONE = lambda: mat("LIMESTONE", (243, 234, 217))
-H, HS = 10.65, 10.77                                                           # podium top to the soffit of the entablature: north, south
+H, HS = 10.65, 10.84                                                           # podium top to the soffit of the entablature: north, south
 
 def prism(b, poly, y0, y1, bevel=0.):
     """poly [(x,z)] counter-clockwise seen from -Y, front at y0, back at y1; every face looks outwards"""

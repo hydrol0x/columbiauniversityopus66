@@ -11,6 +11,7 @@
 // them falls on a joint (Wall::lat). Special bricks are single quads whose uv count bricks; shaders/masonry.glsl gives each the face of a brick of the sheet. Cost: a flat arch 50
 // triangles, a soldier course across a wall 2. Free-standing helpers for stone (blocks, quoins, sills, mouldings) follow after the wall.
 #pragma once
+#include <string>
 #include "world.h"
 #include <cfloat>
 namespace mas {
@@ -149,6 +150,25 @@ inline void dressed(MeshBuilder& b, vec2 l, vec2 r, float z0, float z1, float y,
     if (q.arris > 0) b.quad({XL(zt) + v0, y, zt}, {XR(zt) - v1, y, zt}, {r.y - v1, y + q.arris, z1}, {l.y + v0, y + q.arris, z1}, m);
     if (top) { auto lid = [&](float a, float c) { if (c - a < .01f) return; b.quad({a, y + q.arris, z1}, {c, y + q.arris, z1}, {c, y + q.d, z1}, {a, y + q.d, z1}, m); at(2, -1, .45f, .1f, 130); at(1, -1, .45f, .1f, 130); }; if (gapHi.y > gapHi.x) { lid(l.y, gapHi.x); lid(gapHi.y, r.y); } else lid(l.y, r.y); }
     b.tint = t0;
+}
+// The same stone with any outline (voussoirs, blocks that bend into an arch, stones of a flat arch). P: corners counter-clockwise as seen from the front, e: one letter for each edge P[i]..P[i+1]:
+// 's' bed joint with the slope, 'v' V groove, 't' crisp upper edge with the dark shelf behind it, 'n' edge of an opening (the joints run out before it), 'c' cut flat (it meets another plane).
+// Returns the corners of the face, which the caller fills (it need not be convex); neighbours must share their corners, nothing is needed behind
+inline std::vector<vec2> cushion(MeshBuilder& b, const std::vector<vec2>& P, const std::string& e, float y, const Dressed& q, Mat m) {
+    const size_t n = P.size(); const Tint t0 = b.tint; auto wd = [&](char c) { return c == 's' ? q.slope : c == 'v' ? q.vee : 0.f; }; auto dir = [&](size_t i) { return normalize(P[(i + 1) % n] - P[i]); };
+    auto dp = [&](size_t i) { const char a = e[(i + n - 1) % n], c = e[i]; if (a == 'n' || c == 'n') return 0.f; if (a == 'v' || c == 'v') return q.vd; if (a == 's' || c == 's') return q.d; return 0.f; };
+    std::vector<vec2> Q(n); for (size_t i = 0; i < n; i++) { const size_t h = (i + n - 1) % n; const vec2 u = dir(h), v = dir(i), nu{-u.y, u.x}, nv{-v.y, v.x}; const float a = wd(e[h]), c = wd(e[i]), cr = u.x * v.y - u.y * v.x; if (std::fabs(cr) < .08f) { Q[i] = P[i] + nv * std::max(a, c); continue; } const vec2 w = nv * c - nu * a; Q[i] = P[i] + nu * a + u * ((w.x * v.y - w.y * v.x) / cr); }
+    auto at = [&](size_t back, vec3 N, float k, float warm, int ao) { Vtx& v = b.v[b.v.size() - back]; v.n = packN(b.xn(normalize(N))); v.c[0] = uint8_t(t0.r * k); v.c[1] = uint8_t(t0.g * k * (1 - warm * .5f)); v.c[2] = uint8_t(t0.b * k * (1 - warm)); v.ex[2] = uint8_t(ao); };
+    for (size_t i = 0; i < n; i++) { const size_t j = (i + 1) % n; const char c = e[i]; if (c == 'n' || c == 'c') continue; const vec2 u = dir(i), in{-u.y, u.x}; const float L = length(P[j] - P[i]), D0 = dp(i), D1 = dp(j);
+        auto V = [&](vec2 p, float d) { return vec3{p.x, y + d, p.y}; }; auto dn = [&](float g) { return vec3{-in.x * std::sin(g), -std::cos(g), -in.y * std::sin(g)}; };      // normal tipped by g towards the joint
+        if (c == 't') { b.quad(V(P[j], 0), V(P[i], 0), V(P[i], q.d), V(P[j], q.d), m); const vec3 up{0, 0, 1}; at(4, up, 1, 0, 230); at(3, up, 1, 0, 230); at(2, up, .45f, .1f, 130); at(1, up, .45f, .1f, 130); continue; }
+        if (c == 'v') { b.quad(V(P[i], D0), V(P[j], D1), V(Q[j], 0), V(Q[i], 0), m); const float vt = std::min(.84f, q.mid + .10f); at(4, dn(.42f), vt, .03f, 205); at(3, dn(.42f), vt, .03f, 205); at(2, dn(.1f), 1, 0, 250); at(1, dn(.1f), 1, 0, 250); continue; }
+        const bool ea = e[(i + n - 1) % n] != 'c', ec = e[j] != 'c'; const float w0 = ea ? std::min(q.stopL, L * .35f) : 0, w1 = ec ? std::min(q.stop, L * .45f) : 0, f = .70f; const vec2 A = P[i] + u * w0, C = P[j] - u * w1; auto S = [&](vec2 p, float k) { return p + in * (q.slope * k); };
+        b.quad(V(S(A, 1 - f), q.d * f), V(S(C, 1 - f), q.d * f), V(S(C, 1), 0), V(S(A, 1), 0), m); at(4, dn(.73f), q.mid, .09f, 225); at(3, dn(.73f), q.mid, .09f, 225); at(2, dn(.0f), 1, 0, 255); at(1, dn(.0f), 1, 0, 255);
+        b.quad(V(A, q.d), V(C, q.d), V(S(C, 1 - f), q.d * f), V(S(A, 1 - f), q.d * f), m); at(4, dn(1.22f), q.dirt, .10f, 90); at(3, dn(1.22f), q.dirt, .10f, 90); at(2, dn(.73f), q.mid, .09f, 225); at(1, dn(.73f), q.mid, .09f, 225);
+        if (ea) { b.quad(V(P[i], D0), V(A, q.d), V(S(A, 1), 0), V(Q[i], 0), m); at(4, dn(.2f), .9f, .03f, 230); at(3, dn(.73f), q.mid * .6f, .09f, 190); at(2, dn(.1f), 1, 0, 250); at(1, dn(.1f), 1, 0, 250); }
+        if (ec) { b.quad(V(C, q.d), V(P[j], D1), V(Q[j], 0), V(S(C, 1), 0), m); at(4, dn(.73f), q.mid * .6f, .09f, 190); at(3, dn(.2f), .9f, .03f, 230); at(2, dn(.1f), 1, 0, 250); at(1, dn(.1f), 1, 0, 250); } }
+    return Q;
 }
 struct Rustic { float ch = .5f, len = 1.2f, d = .03f, bev = .03f, groove = 0; Tint t{243, 234, 217}; Mat m = M_LIMESTONE; float vary = .05f; float slope = 0, stop = .075f, stopL = .022f, vee = .023f, arris = 0, margin = .012f; };       // course height, mean length, relief, bevel, flat bottom of the channel between two blocks; slope > 0: rounded rustication (Dressed above), d is then the depth of the bed joint, margin what stays smooth before an opening or a corner
 // Channelled or V-jointed ashlar between x0 and x1. Obstacles are convex outlines (openings, flat arches): blocks end on them. The courses are fitted to z0..z1
