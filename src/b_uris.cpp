@@ -187,9 +187,11 @@ void tower(World& w, Rng& g) {
     { m.tint = {196, 200, 202}; const std::vector<vec3> P{{-21.4f, 93.2f, 0}, {-23.55f, 93.2f, 0}, {-23.55f, 100.3f, 0}}; for (float z : {85.74f, 86.62f}) { auto q = P; for (auto& v : q) v.z = z; m.tube(q, .022f, 5, M_ALU); } for (size_t k = 0; k + 1 < P.size(); k++) { const int n = int(length(P[k + 1] - P[k]) / .115f); for (int i = 0; i <= n; i++) { const vec3 v = P[k] * (1 - float(i) / n) + P[k + 1] * (float(i) / n); const bool po = i % 12 == 0 || i == n; m.cyl({v.x, v.y, po ? 85.62f : 85.74f}, {v.x, v.y, 86.62f}, po ? .022f : .008f, po ? .022f : .008f, 4, M_ALU, false); if (po) m.box({v.x - .10f, v.y - .10f, 85.62f}, {v.x + .10f, v.y + .10f, 85.66f}, M_ALU); } } m.tint = {}; }
 }
 
-void build(World& w) {
+void build(World& w) { const size_t t0 = w.st.i.size();
     if (w.proto("ur_shade") < 0) { const int k = w.proto("win_fixed"); Proto q = w.protos[size_t(k)]; q.name = "ur_shade"; for (auto& l : q.lod) for (auto& v : l.v) if (v.mat == M_GLASS) v.ex[3] = 38; w.addProto(std::move(q)); }      // window with its shade drawn, as the glass shader paints it
-    hero(w, 1084473)->hero = true; Rng g(4473); front(w, g); wings(w, g); tower(w, g); north(w); terrace(w); curl(w); }
+    hero(w, 1084473)->hero = true; Rng g(4473); front(w, g); wings(w, g); tower(w, g); north(w); terrace(w); curl(w);
+    if (getenv("MASONRY_STATS")) fprintf(stderr, "uris: %zu triangles\n", (w.st.i.size() - t0) / 3);
+}
 Own reg({1084473}, build);
 }
 }
