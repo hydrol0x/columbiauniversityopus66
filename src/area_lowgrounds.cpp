@@ -41,10 +41,10 @@ void hatches(World& w) {
     MeshBuilder& m = w.st; auto lid = [&](float x, float y, float deg, float hx, float hy) { m.frame({x, y, w.groundZ(x, y)}, deg * PI / 180); auto q = [&](float e, float z, Mat k, Tint t) { m.tint = t; m.quad({-hx - e, -hy - e, z}, {hx + e, -hy - e, z}, {hx + e, hy + e, z}, {-hx - e, hy + e, z}, k); }; q(.012f, .003f, M_DARK, GAP); q(0, .006f, M_PAINT, {101, 104, 109}); };
     lid(-23.565f, -75.36f, 0, .435f, .345f); lid(22.565f, -75.36f, 0, .435f, .345f); m.frame({-19.44f, -69.41f, w.groundZ(-19.44f, -69.41f)}, 23 * PI / 180); m.tint = {206, 204, 198}; m.quad({-.76f, -.74f, .002f}, {.3f, -.74f, .002f}, {.3f, .66f, .002f}, {-.76f, .66f, .002f}, M_CONCRETE); lid(-19.44f, -69.41f, 23, .60f, .57f); m.tint = {};
 }
-void flags(World& w); void limpFlags(World& w); void stands(World& w); void wellhead(World& w, float x, float y);
+void flags(World& w); void limpFlags(World& w); void stands(World& w);
 void ironwork(World& w) {
     hatches(w);
-    slope(w); flags(w); wellhead(w, -49.3f, -.2f); limpFlags(w); stands(w);
+    slope(w); flags(w); limpFlags(w); stands(w);
     for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.7f, 37.3f, 90}, {42.2f, 4.2f, 90}, {43.0f, -10.4f, 90}, {43.0f, -4.9f, 90}, {42.5f, 18.9f, 90}, {42.9f, -16.4f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
     slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f});
     for (vec2 q : {vec2{70.3f, -63.4f}, vec2{76.1f, -63.5f}, vec2{96.5f, -63.6f}, vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}, vec2{52.6f, -72.7f}}) cover(w, q.x, q.y);
@@ -59,17 +59,6 @@ void flags(World& w) {
         const float ex = .004f / dx, ey = .004f / dy; for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { const int k = g.i(26), b = g.i(12); m.tint = {uint8_t(196 + k), uint8_t(204 + k - b / 3), uint8_t(212 + k - b)}; m.quad(P(float(i) / nx + ex, float(j) / ny + ey), P(float(i + 1) / nx - ex, float(j) / ny + ey), P(float(i + 1) / nx - ex, float(j + 1) / ny - ey), P(float(i) / nx + ex, float(j + 1) / ny - ey), M_BLUESTONE); }
     }
     m.tint = {};
-}
-// medieval wellhead on the lawn before Earl Hall: eight sides with pointed niches and worn figures under a heavy rim (seen from the air only: drone1 170, 172; the figures are guessed)
-void wellhead(World& w, float x, float y) {
-    MeshBuilder& m = w.st; const float z = w.groundZ(x, y) - .03f; const Tint ST{214, 206, 190}, SH{150, 143, 130}; m.frame({x, y, z}); m.tint = ST;
-    m.lathe({{.66f, 0}, {.66f, .12f}, {.60f, .15f}}, 8, {0, 0, 0}, M_LIMESTONE, PI / 8, 2 * PI + PI / 8, false); m.lathe({{.60f, .15f}, {.53f, .21f}, {.53f, .84f}, {.58f, .88f}, {.60f, .93f}, {.60f, 1.0f}, {.57f, 1.03f}, {.44f, 1.03f}, {.41f, 1.0f}}, 8, {0, 0, 0}, M_LIMESTONE, PI / 8, 2 * PI + PI / 8, false);
-    m.tint = SH; m.lathe({{.41f, 1.0f}, {.41f, .45f}, {.0f, .45f}}, 8, {0, 0, 0}, M_LIMESTONE, PI / 8, 2 * PI + PI / 8, false);
-    const float ap = .53f * std::cos(PI / 8), hw = .53f * std::sin(PI / 8); for (int k = 0; k < 8; k++) {
-        m.frame({x, y, z}, k * PI / 4); const float f = -ap, b = hw - .045f; std::vector<vec3> arch; for (int i = 0; i <= 6; i++) { const float t = i / 6.f * 1.047f; arch.push_back({b - 2 * b * (1 - std::cos(t)), f, .50f + 2 * b * .86f * std::sin(t) * .9f}); } std::vector<vec3> rib{{b, f - .008f, .24f}}; for (auto& q : arch) rib.push_back({q.x, f - .008f, q.z}); for (int i = 5; i >= 0; i--) rib.push_back({-arch[size_t(i)].x, f - .008f, arch[size_t(i)].z}); rib.push_back({-b, f - .008f, .24f});
-        std::vector<vec3> in; for (auto& q : rib) in.push_back({q.x, f - .003f, q.z}); std::reverse(in.begin(), in.end()); std::vector<vec3> in2(in.rbegin(), in.rend()); m.tint = SH; m.poly(vec3(cross(in2[1] - in2[0], in2[2] - in2[0])).y < 0 ? in2 : in, M_LIMESTONE); m.tint = ST; m.tube(rib, .017f, 6, M_LIMESTONE); m.tube({{-hw, f, .22f}, {hw, f, .22f}}, .02f, 6, M_LIMESTONE);
-        m.lathe({{.055f, 0}, {.062f, .10f}, {.045f, .26f}, {.05f, .32f}, {.02f, .37f}}, 8, {0, f - .005f, .24f}, M_LIMESTONE); m.sphere({0, f - .012f, .65f}, {.034f, .034f, .042f}, 8, M_LIMESTONE); }
-    m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 8; k++) { const vec3 a{x + .6f * std::cos(k * PI / 4), y + .6f * std::sin(k * PI / 4), z}, b{x + .6f * std::cos((k + 1) * PI / 4), y + .6f * std::sin((k + 1) * PI / 4), z}, u{0, 0, 1}; for (vec3 q : {a, b, b + u, a, b + u, a + u}) w.colTri.push_back(q); }
 }
 // limp flags on the two poles: the pale blue one of the university to the east (224, 236, 1240), the national one to the west (drone1 172)
 void limpFlags(World& w) {
@@ -109,8 +98,10 @@ void shrubs(World& w) {
     for (float y : {-5.1f, 5.1f}) { both("shrub_low", 37.2f, y, .7f, {176, 128, 140}); both("shrub_low", 36.3f, y, .75f, GREEN); }
     // Low's north-west door (400): one round bare shrub beside the walk; the north-east slope (346 to 350): low planting on both sides
     B.push_back({"shrub_twig", -20.7f, 28.6f, 1.25f, RED}); B.push_back({"shrub_twig", -20.9f, 27.3f, 1.1f, RED}); for (vec2 q : {vec2{21.6f, 25.9f}, vec2{22.4f, 27.4f}, vec2{20.5f, 24.2f}, vec2{20.2f, 27.6f}, vec2{26.6f, 21.6f}, vec2{25.0f, 20.6f}, vec2{27.9f, 20.6f}}) B.push_back({g.f() < .5f ? "shrub_low" : "shrub_twig", q.x, q.y, g.range(.65f, .9f), GREEN});
-    // thicket of bare red-brown twigs between the west walk and the lawn before Earl and Lewisohn (drone1 170, drone2 284)
-    for (float y = -42.4f; y < -14.6f; y += 1.12f) for (float x = -52.2f; x < -44.5f; x += 1.2f) { if (y > -17.6f && x > -46.0f) continue; B.push_back({"shrub_twig", x + g.range(-.4f, .4f), y + g.range(-.4f, .4f), g.range(1.0f, 1.3f), {uint8_t(176 + g.i(40)), uint8_t(120 + g.i(24)), uint8_t(108 + g.i(20))}}); }
+    // thicket of grey-brown twigs behind the hedge of the west walk, tall in a row, low before it (feb21 344 to 348; rows and heights from the lidar)
+    for (float y = -34.6f; y < -21.6f; y += .72f) for (float x : {-52.0f, -50.9f}) plant(w, g.f() < .7f ? "haze" : "barberry", x + g.range(-.2f, .2f), y + g.range(-.2f, .2f), g.range(.72f, .9f), g.range(1.4f, 1.8f), {uint8_t(178 + g.i(24)), uint8_t(160 + g.i(20)), uint8_t(158 + g.i(18))});
+    for (float x = -52.3f; x < -48.9f; x += .75f) for (float y : {-37.4f, -36.5f}) plant(w, "haze", x + g.range(-.2f, .2f), y + g.range(-.15f, .15f), g.range(.6f, .75f), g.range(1.0f, 1.3f), {186, 168, 164});
+    for (float y = -36.8f; y < -21.5f; y += .8f) for (float x : {-48.6f, -47.3f}) plant(w, "barberry", x + g.range(-.2f, .2f), y + g.range(-.2f, .2f), g.range(.55f, .7f), g.range(.6f, .85f), {190, 166, 160});
     // before Buell's west front: tall bare shrubs over dark ground (278, 286, drone1 158)
     for (vec2 q : {vec2{46.6f, -42.0f}, vec2{47.9f, -39.8f}, vec2{49.6f, -41.4f}, vec2{50.2f, -37.4f}, vec2{52.0f, -35.0f}, vec2{50.6f, -32.6f}, vec2{53.0f, -31.6f}, vec2{51.6f, -28.8f}, vec2{53.4f, -36.6f}, vec2{48.6f, -35.4f}}) B.push_back({"shrub_twig", q.x, q.y, g.range(1.2f, 1.45f), {182, 126, 116}});
     // lawns of the two planes north of Low: a low loose row of yews along the whole edge towards the flags (390, 396, 420)
