@@ -3,6 +3,7 @@
 // (cornerCut in gbuffer.frag) then carves the joints, a small round and chips through the edge, so that the outline itself is notched course by course.
 #include "world.h"
 #include "core.h"
+#include "weather.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -17,10 +18,10 @@ bool wanted(int m) {
 }
 uint64_t cellOf(vec3 p) { return uint64_t(int(std::floor(p.x)) + 4096) << 40 | uint64_t(int(std::floor(p.y)) + 4096) << 20 | uint64_t(int(std::floor(p.z)) + 512); }
 float segDist(vec3 p, const Side& s) { vec3 d = s.b - s.a; float t = clampf(dot(p - s.a, d) / std::max(dot(d, d), 1e-9f), 0, 1); return length(p - (s.a + d * t)); }
-uint16_t code(float d) { return d < .0005f ? 1 : uint16_t(clampf(2 + std::log2(d / .001f) * 3000.f, 2, 65534)); }       // see edgeOf() in gbuffer.vert
+uint16_t code(float d) { return edgeCode(d, false); }
 }
-std::vector<uint64_t> findCorners(const World& w) {
-    auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<uint64_t> ed(m.v.size(), 0); std::vector<FaceQ> F; std::vector<uint8_t> used(m.v.size(), 0); F.reserve(nt / 3);
+std::vector<uint64_t> findCorners(World& w) {
+    auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<uint64_t> ed(m.v.size(), 0); std::vector<FaceQ> F; F.reserve(nt / 3); std::vector<DirtFace> D; D.reserve(nt / 3); std::vector<uint32_t> DV; DV.reserve(nt * 2); std::vector<uint8_t> took(nt, 0);
     // faces: a pair of triangles on four corners of their own, or one triangle strip shares nothing with others. Anything else is left alone.
     std::vector<uint8_t> cnt(m.v.size(), 0); for (uint32_t i : m.i) if (cnt[i] < 255) cnt[i]++;
     for (size_t t = 0; t + 1 < nt; t++) {
@@ -31,7 +32,9 @@ std::vector<uint64_t> findCorners(const World& w) {
         if (v0.mat == M_STEP || v0.mat == M_STEPPINK) { const Vtx &a = m.v[q[0]], &b = m.v[q[1]], &e = m.v[q[2]]; vec3 p1 = b.p - a.p, p2 = e.p - a.p; float u1 = b.u - a.u, u2 = e.u - a.u, w1 = b.v - a.v, w2 = e.v - a.v, D = u1 * w2 - u2 * w1; if (std::fabs(D) < 1e-9f) continue; f.T = normalize((p1 * w2 - p2 * w1) * (1 / D)); f.B = normalize((p2 * u1 - p1 * u2) * (1 / D)); if (std::fabs(dot(f.T, f.B)) > .05f) continue; }
         else if (std::fabs(f.n.z) > .72f) { f.T = normalize(vec3{1, 0, 0} - f.n * f.n.x); f.B = cross(f.n, f.T); if (f.n.z < 0) f.B = f.B * -1.f; } else { f.T = normalize(vec3{-f.n.y, f.n.x, 0}); f.B = cross(f.n, f.T); }
         for (int a = 0; a < 2; a++) { f.lo[a] = 1e9f; f.hi[a] = -1e9f; for (int j = 0; j < 4; j++) { float s = dot(m.v[id[j]].p, a ? f.B : f.T); f.lo[a] = std::min(f.lo[a], s); f.hi[a] = std::max(f.hi[a], s); } }
-        if (f.hi[0] - f.lo[0] < .03f || f.hi[1] - f.lo[1] < .03f) continue; F.push_back(f);
+        const float thin = std::min(f.hi[0] - f.lo[0], f.hi[1] - f.lo[1]); if (thin < .004f) continue;
+        if (std::fabs(v0.p.x) < 340 && std::fabs(v0.p.y) < 430) { DirtFace g; g.at = uint32_t(DV.size()); g.nv = 4; DV.insert(DV.end(), id, id + 4); took[t] = took[t - 1] = 1; g.n = f.n; g.T = f.T; g.B = f.B; for (int a = 0; a < 2; a++) { g.lo[a] = f.lo[a]; g.hi[a] = f.hi[a]; } g.d = dot(v0.p, f.n); g.weather = thin > .012f && int(kMat[v0.mat].flags) & 1; D.push_back(g); }
+        if (thin < .03f) continue; F.push_back(f);
     }
     std::vector<Side> S; S.reserve(F.size() * 4);
     for (auto& f : F) for (int s = 0; s < 4; s++) {
@@ -47,5 +50,5 @@ std::vector<uint64_t> findCorners(const World& w) {
         return r; };
     std::vector<uint8_t> ok(S.size(), 0); parallelFor(int((S.size() + 4095) / 4096), [&](int b) { for (size_t i = size_t(b) * 4096; i < std::min(S.size(), size_t(b + 1) * 4096); i++) { int g = 0; for (float t : {.12f, .5f, .88f}) { int r = convexAt(S[i].a + (S[i].b - S[i].a) * t, int(i)); if (r < 0) { g = -9; break; } g += r; } ok[i] = g >= 2; } });
     size_t n = 0; for (auto& f : F) for (int s = 0; s < 4; s++) if (f.side[s] >= 0 && ok[size_t(f.side[s])]) { n++; int a = s / 2; for (int j = 0; j < 4; j++) { float x = dot(m.v[f.v[j]].p, a ? f.B : f.T); ed[f.v[j]] |= uint64_t(code(s & 1 ? x - f.lo[a] : f.hi[a] - x)) << (16 * s); } }
-    fprintf(stderr, "corners: %zu faces, %zu sides, %zu outside edges\n", F.size(), S.size(), n); return ed;
+    fprintf(stderr, "corners: %zu faces, %zu sides, %zu outside edges\n", F.size(), S.size(), n); double t1 = nowSeconds(); { bool of[256]; for (int k = 0; k < 256; k++) of[k] = k < M_COUNT && wanted(k); findLedges(w, D, DV, took, of, ed); } fprintf(stderr, "ledges %.2fs\n", nowSeconds() - t1); return ed;
 }
