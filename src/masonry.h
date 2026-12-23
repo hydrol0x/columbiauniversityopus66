@@ -14,6 +14,7 @@
 #include <string>
 #include "world.h"
 #include <cfloat>
+Tint stoneTint(vec3 albedo);      // stonework.cpp
 namespace mas {
 struct Sheet { float pair, course, joint; int kind; float st, hd; };         // one brick sheet: length of a pair (Flemish) or a brick, course height, joint, bond 1 Flemish 2 running 3 common; stretcher and header with their joint
 inline Sheet sheet(Mat m) { const MatDef& d = kMat[m]; float bx = kBond[d.layer][0], by = kBond[d.layer][1]; if (bx <= 0) return {.3f, .3f, .005f, 0, .3f, .3f}; int k = int(by / 100); float p = d.scale / bx; return {p, d.scale / (by - k * 100), .008f, k, k == 1 ? p * 2 / 3 : p, k == 1 ? p / 3 : p / 2}; }
@@ -23,6 +24,11 @@ inline Tint vary(Tint t, uint32_t h, float amt = .05f) { float a = 1 + amt * (2 
 // ashlar joints drawn by the wall shader on stone: ch height of the courses, z0 one of the joints (as tag() in the older files)
 inline void joints(MeshBuilder& b, size_t v0, float ch, float z0) { float ph = z0 / ch - std::floor(z0 / ch); for (; v0 < b.v.size(); v0++) { b.v[v0].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[v0].ex[1] = uint8_t(ph * 255); } }
 inline void rain(MeshBuilder& b, size_t v0, float zc) { for (; v0 < b.v.size(); v0++) b.v[v0].ex[0] = uint8_t(clampf((zc - b.v[v0].p.z) * (127 / 8.f), 0, 127)); }      // streaks below a cornice at zc
+// a step of squared granite: the box is cut along its longer side into blocks of about `len` with a hair of a gap, each with a tone of its own
+inline void stepRow(World& w, vec3 lo, vec3 hi, float len, vec3 alb, int seed, Mat m = M_STEP) {
+    const bool ax = hi.x - lo.x > hi.y - lo.y; const float L = ax ? hi.x - lo.x : hi.y - lo.y; const int n = std::max(1, int(L / len + .5f)); auto cut = [&](int k) { return k <= 0 ? 0.f : k >= n ? L : L * k / n + len * .22f * (hashf(seed, k) - .5f); };
+    for (int k = 0; k < n; k++) { const float a = cut(k) + (k ? .002f : 0), c = cut(k + 1) - (k + 1 < n ? .002f : 0), h = hashf(seed + 31, k) - .5f, g = hashf(seed + 57, k) - .5f; vec3 A = lo, B = hi; if (ax) { A.x = lo.x + a; B.x = lo.x + c; } else { A.y = lo.y + a; B.y = lo.y + c; } w.st.frame({0, 0, 0}); w.st.tint = stoneTint(alb * (1 + .13f * h) * vec3{1 + .03f * g, 1, 1 - .05f * g}); w.st.box(A, B, m, 16); w.st.tint = {}; }
+}
 
 struct Cell { vec2 p[4]; vec2 uv[4]; int n = 4; };
 enum Head { FLAT, ARC };

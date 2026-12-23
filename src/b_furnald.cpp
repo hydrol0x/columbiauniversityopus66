@@ -315,7 +315,8 @@ void link(World& w) {
 // ---- at the foot of the walls ----------------------------------------------------------------------------------------------------
 void foot(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float zg = 39.0f, r = (ZL - 39.41f) / 4, tr = .35f; const Tint G{255, 244, 224}; float x0 = XP - .05f, x1 = -95.90f, ya = -168.05f, yb = -163.30f, xr = -97.55f;   // landing; ramp outer edge
-    for (int k = 0; k < 4; k++) { b.tint = G; float e = k * tr; b.tint = stoneTint(k & 1 ? vec3{.47f, .395f, .335f} : vec3{.50f, .425f, .36f}); b.box({x0, ya - (k ? e : 0), zg}, {x1 + e, yb + e, ZL - k * r}, M_GRANITE_PALE, 16 | 1); }
+    { const vec3 TR{.315f, .25f, .195f}; b.tint = stoneTint(TR); b.box({x0, ya, zg}, {x1, yb, ZL}, M_STEP, 16 | 1);      // four risers round three sides, the landing in the middle
+      for (int k = 1; k < 4; k++) { const float e = k * tr, i = e - tr, z = ZL - k * r; mas::stepRow(w, {x1 + i, ya - e, zg}, {x1 + e, yb + e, z}, 2.1f, TR, 80 + k); mas::stepRow(w, {x0, ya - e, zg}, {x1 + i, ya - i, z}, 1.8f, TR, 90 + k); mas::stepRow(w, {x0, yb + i, zg}, {x1 + i, yb + e, z}, 1.8f, TR, 100 + k); } b.frame({0, 0, 0}); }
     b.tint = G; b.box({-99.80f, YC - 1.09f, zg}, {x0, YC + 1.09f, ZL + .012f}, M_LIMESTONE, 16 | 1 | 4 | 8);   // floor of the doorway
     // accessibility ramp along the south half of the pavilion, stone kerb, black rails on both sides
     float s0 = -176.7f, z1 = 39.38f; b.tint = {}; b.quad({xr - .3f, s0, z1}, {xr - .3f, ya + .02f, ZL}, {x0, ya + .02f, ZL}, {x0, s0, z1}, M_HERRINGBONE); b.tint = STN; { vec3 A{xr - .3f, s0 - .3f, z1 + .04f}, B{xr, s0 - .3f, z1 + .04f}, C{xr, ya, ZL + .05f}, D{xr - .3f, ya, ZL + .05f}, dn{0, 0, -1.2f}; b.quad(A, B, C, D, M_LIMESTONE); b.quad(B + dn, C + dn, C, B, M_LIMESTONE); b.quad(A + dn, B + dn, B, A, M_LIMESTONE); b.quad(D + dn, A + dn, A, D, M_LIMESTONE); }
