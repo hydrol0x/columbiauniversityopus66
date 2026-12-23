@@ -32,7 +32,7 @@ void Meter::mark(const char* name) {
     qt = qf = 0; tris = draws = 0; if (!name) drain(false); if (name && !strcmp(name, "post")) return;
     if (time && bits()) { qt = freshQuery(true); glBeginQuery(GL_TIME_ELAPSED, qt); } if (fill) { qf = freshQuery(false); glBeginQuery(counted(), qf); } last = nowSeconds();
 }
-static double cpuSeconds() {        // what this thread itself has worked, without the time it waited
+double cpuSeconds() {        // what this thread itself has worked, without the time it waited
 #if defined(__unix__) || defined(__APPLE__)
     timespec t; if (!clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t)) return double(t.tv_sec) + t.tv_nsec * 1e-9;
 #endif
@@ -60,9 +60,9 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
     say("Morningside speed test, %s\n%s\n%s | %s\nwindow %d x %d, picture %d x %d, render scale %.2f = %.2f million pixels, textures %d, GPU timer %d bits\n", __DATE__, machine().c_str(), str(GL_RENDERER), str(GL_VERSION), ww, wh, fw, fh, S, r.rw * r.rh * 1e-6, r.texSize, gMeter.bits());
     bool stop = false; auto play = [&](int place, Meter::Run* to, int warm, int n, double most) {      // the camera walks and turns a little, the same way every time
         auto& P = kPlaces[place]; double start = 0, last = 0; const float z = P.z < 10 ? w.groundZ(P.x, P.y) + P.z : P.z; for (int k = -warm; k < n && !stop; k++) {
-            if (k == 0) { glFinish(); gMeter.drain(true); start = last = nowSeconds(); } gMeter.run = k >= 0 ? to : nullptr; gMeter.cull = 0; const float t = float(k + warm) / 60, yaw = P.yaw * PI / 180; Camera c; c.yaw = yaw + .07f * std::sin(t * 2); c.pitch = P.pitch * PI / 180; c.fov = P.fov; c.p = {P.x + std::cos(yaw) * t, P.y + std::sin(yaw) * t, z};
-            const double c0 = cpuSeconds(); r.frame(c, 1 / 60.f, 0); const double cull = gMeter.cull; glfwSwapBuffers(win); if (gMeter.sync) glFinish(); const double c1 = cpuSeconds(), now = nowSeconds();
-            if (k >= 0) { to->frame.push_back(float((now - last) * 1000)); to->cull.push_back(float(cull * 1000)); to->cpu.push_back(float(std::max(0., c1 - c0 - cull) * 1000)); if (now - start > most && k > 8) n = k + 1; } last = now; glfwPollEvents(); stop = glfwWindowShouldClose(win) || glfwGetKey(win, GLFW_KEY_ESCAPE) == GLFW_PRESS; }
+            if (k == 0) { glFinish(); gMeter.drain(true); start = last = nowSeconds(); } gMeter.run = k >= 0 ? to : nullptr; gMeter.cull = gMeter.cullCpu = 0; const float t = float(k + warm) / 60, yaw = P.yaw * PI / 180; Camera c; c.yaw = yaw + .07f * std::sin(t * 2); c.pitch = P.pitch * PI / 180; c.fov = P.fov; c.p = {P.x + std::cos(yaw) * t, P.y + std::sin(yaw) * t, z};
+            const double c0 = cpuSeconds(); r.frame(c, 1 / 60.f, 0); const double cull = gMeter.cull, choice = gMeter.cullCpu; glfwSwapBuffers(win); if (gMeter.sync) glFinish(); const double c1 = cpuSeconds(), now = nowSeconds();
+            if (k >= 0) { to->frame.push_back(float((now - last) * 1000)); to->cull.push_back(float(cull * 1000)); to->cpu.push_back(float(std::max(0., c1 - c0 - choice) * 1000)); if (now - start > most && k > 8) n = k + 1; } last = now; glfwPollEvents(); stop = glfwWindowShouldClose(win) || glfwGetKey(win, GLFW_KEY_ESCAPE) == GLFW_PRESS; }
         glFinish(); gMeter.drain(true); gMeter.run = nullptr; };
     auto light = [&](const char* id) { for (int k = 0; k < kPresetCount; k++) if (!strcmp(kPresets[k].id, id) && (k != r.preset || !r.frameNo)) r.setPreset(k); };
     std::vector<Meter::Run> A(NP), B(NP), C(NP); char title[160]; auto tell = [&](const char* what) { snprintf(title, sizeof title, "Morningside speed test: %s (about three minutes in all; leave this window in front, Esc stops)", what); glfwSetWindowTitle(win, title); };
