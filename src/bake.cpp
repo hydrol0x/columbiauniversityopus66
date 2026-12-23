@@ -26,7 +26,7 @@ static void collect(World& w, Ctx& C, size_t fine = 0, vec2 at = {0, 0}, vec2 re
     const size_t nStat = v.size() / 3;
     // props: a coarse shape will do for light that has crossed a court; `fine` wants benches with legs
     for (size_t k = 0; k < w.protos.size(); k++) { auto& P = w.protos[k]; if (P.foliage || P.tree || w.inst[k].empty() || P.name.compare(0, 4, "col_") == 0 /* only there to be bumped into */ || (!fine && P.radius < .3f)) continue; int l = P.nlod - 1; if (fine) while (l > 0 && !P.lod[l - 1].i.empty() && P.lod[l - 1].i.size() < fine * 3) l--; const Mesh& g = P.lod[l]; if (g.i.empty()) continue; std::vector<vec3> al; for (size_t i = 0; i + 2 < g.i.size(); i += 3) al.push_back(albedo(g.v[g.i[i]]));
-        for (auto& in : w.inst[k]) { if (fine && !(std::fabs(in.p.x - at.x) < reach.x && std::fabs(in.p.y - at.y) < reach.y)) continue; vec3 tint = lin(in.c); for (size_t i = 0; i + 2 < g.i.size(); i += 3) add(instXf(in, g.v[g.i[i]]), instXf(in, g.v[g.i[i + 1]]), instXf(in, g.v[g.i[i + 2]]), al[i / 3] * tint); } }
+        for (auto& in : w.inst[k]) { if (P.vehicle && (in.ex[0] & 12)) continue; /* cars that are there only by day or only in the evening leave no shadow for the rest of the time */ if (fine && !(std::fabs(in.p.x - at.x) < reach.x && std::fabs(in.p.y - at.y) < reach.y)) continue; vec3 tint = lin(in.c); for (size_t i = 0; i + 2 < g.i.size(); i += 3) add(instXf(in, g.v[g.i[i]]), instXf(in, g.v[g.i[i + 1]]), instXf(in, g.v[g.i[i + 2]]), al[i / 3] * tint); } }
     size_t nProp = v.size() / 3 - nStat;
     double t = nowSeconds(); C.bvh.build(v, id); fprintf(stderr, "bake: %zu triangles, %zu of them props, bvh %.1fs\n", v.size() / 3, nProp, nowSeconds() - t);
 }
