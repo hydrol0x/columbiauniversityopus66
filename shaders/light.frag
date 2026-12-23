@@ -26,6 +26,8 @@ float contact(vec3 P, vec3 L, float z, float rnd) {
     return o;
 }
 float petal(vec3 a) { return smoothstep(.36, .52, a.b / max(max(a.r, a.g), .02)) * step(a.g, a.r * 1.02) * step(.15, a.r); }      // flowers: light goes through them without turning yellow
+// light of the strings wound into a row of trees along College Walk, taken as one long lamp from x0 to x1 at the height z0 to z1
+float strung(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { vec2 d = vec2(y - P.y, mix(z0, z1, sat((P.x - x0) / (x1 - x0))) - P.z); float q = dot(d, d), D = sqrt(q + 2.), a = (x1 - P.x) / D, b = (x0 - P.x) / D; return sat(dot(N.yz, d) / sqrt(q + .01) * .8 + .2) / D * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); }
 vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool leaf) {
     vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
     vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 : 1.)) * nl; if (leaf) r += alb * mix(vec3(.9, 1.1, .35), vec3(.9), petal(alb)) / PI * .45 * sat(-dot(N, L) * .8 + .2); return r;
@@ -57,6 +59,7 @@ void main() {
         float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); float red = smoothstep(1.35, 2.2, alb.r / max(alb.g, .001)), pet = petal(alb); vec3 lit = vec3(s.x) + s.y * mix(mix(vec3(.50, .62, .16), vec3(.55, .38, .30), red), vec3(.58, .54, .56), pet), H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D);
         col += uSunCol.rgb * mix(1., ao, .25) * (lit * alb / PI * (sat(nl * .9 + .1) + mix(mix(vec3(1.15, 1.2, .45), vec3(1.1, .9, .8), red), vec3(1.05), pet) * sat(.1 - nl * .9)) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
     } else if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { float s = g2.a > 0. ? sunShadow(P, N, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60. && !(cls == 0 && rough < .115)) /* not on water: falling drops would cast blades */ s *= mix(contact(P + N * .01, uSunDir.xyz, dist, rnd), 1., cls == 2 && N.z > .8 ? smoothstep(1.5, 7., dist * 720. * uRes.w) : 0.); if (s > 0.) col += brdf(N, V, uSunDir.xyz, alb, f0, max(a, .004), metal, cls == 2) * uSunCol.rgb * s * mix(1., ao, .25); } }
+    if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 24. && abs(P.x) < 140.) col += alb * vec3(1., .84, .60) * (uGrid.w * LAMPS * ao / PI * smoothstep(24., 15., abs(P.y + 104.7)) * (strung(P, N, -112., -112., -50., 42.9, 44.1) + strung(P, N, -97., -112., -50., 42.9, 44.1) + strung(P, N, -112., 50., 111., 45., 45.5) + strung(P, N, -97., 50., 111., 45., 45.5)));
     if (LAMPS > 0. && !pane) {
         ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (cell.x >= 0 && cell.y >= 0 && cell.x < textureSize(uLG, 0).x / 2 && cell.y < textureSize(uLG, 0).y) {
             uvec4 A = texelFetch(uLG, cell, 0), B = texelFetch(uLG, cell + ivec2(textureSize(uLG, 0).x / 2, 0), 0);
