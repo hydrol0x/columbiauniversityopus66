@@ -92,10 +92,10 @@ void bays(World& w, const Side& s, float x0, float x1, float y, const std::vecto
 }
 // toothed strip of quoins between a and c: tl and tr are the lengths by which every second block is shorter on either side
 void quoins(World& w, const Side& s, float a, float c, float y, float tl, float tr, bool wrapL = false, bool wrapR = false, float yb = .02f) {
-    on(w, s, 0, 0, 0); const float d = .055f, g = .006f, q = .040f; MeshBuilder& b = w.st; int id = int(a * 7 + s.f.yaw * 100 + 900); auto run = [&](const float* z, int n) { for (int k = 0; k + 1 < n; k++) { bool sh = k & 1; float x0 = a + (sh ? tl : 0) + (wrapL ? q : 0), x1 = c - (sh ? tr : 0) - (wrapR ? q : 0), z0 = z[k] + (k ? g : 0), z1 = z[k + 1] - g; b.tint = mas::shade(ST, .955f + .06f * hashf(id++, 5)); prism(b, {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}}, y - d, y + .02f, .020f, L); } };
-    run(JT, int(sizeof JT / sizeof *JT)); run(JA, int(sizeof JA / sizeof *JA)); float x0 = a + tl + .02f, x1 = c - tr - .02f; b.tint = {120, 110, 100}; b.box({wrapL ? a - .025f : x0, y - .025f, .24f}, {wrapR ? c + .025f : x1, y + .02f, EAVE}, L, 8 | 16 | 32);
+    on(w, s, 0, 0, 0); MeshBuilder& b = w.st; int id = int(a * 7 + s.f.yaw * 100 + 900); const int eL = wrapL ? ck::DR_CORNER : tl > 0 ? ck::DR_TOOTH : ck::DR_RUN, eR = wrapR ? ck::DR_CORNER : tr > 0 ? ck::DR_TOOTH : ck::DR_RUN;
+    auto run = [&](const float* z, int n) { for (int k = 0; k + 1 < n; k++) { const bool sh = k & 1; ck::drafted(b, a + (sh ? tl : 0), c - (sh ? tr : 0), z[k], z[k + 1], y, eL, eR, 0, L, mas::shade(ST, .955f + .06f * hashf(id++, 5))); } }; run(JT, int(sizeof JT / sizeof *JT)); run(JA, int(sizeof JA / sizeof *JA));
     if (yb > .1f) { off(w); Side r = s; r.f.len = yb; r.f.o = fp(s.f, wrapL ? a : c, wrapL ? y + yb : y, 0); r.f.yaw = s.f.yaw + (wrapL ? -PI / 2 : PI / 2); quoins(w, r, 0, yb, 0, 0, 0, !wrapL, wrapL); on(w, s, 0, 0, 0); }
-    if (wrapL) { b.tint = ST; for (int k = 0; k < 2; k++) b.cyl({a - .012f, y - .012f, k ? 16.80f : .24f}, {a - .012f, y - .012f, k ? EAVE : 16.0f}, .044f, .044f, 10, L, false); } off(w);
+    off(w);
 }
 
 // ---- the two doors on the court ---------------------------------------------------------------------------------------------
