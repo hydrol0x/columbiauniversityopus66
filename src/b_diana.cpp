@@ -52,11 +52,11 @@ void broadway(World& w, Wall& f, float L, Rng& g) {
         // below 49 m the corner room is modelled, so nothing closes it; up to 16 m there is no floor line either
         Wall q = f.sub(CX, 0); std::vector<Run> r = R[k]; r.erase(r.begin()); for (auto& u : r) u.to -= CX; storey(q, L - CX, n - 5, k ? z0 : 40.3f, z1, r, g, .3f); }
     for (int k = 1; k < 6; k++) band(f, k == 1 ? 16.8f : 0, L, ZB[k]); f.box(CX, 16.8f, -.012f, .03f, ZB[1] - .04f, ZB[1] + .04f, M_SASH, DKFRAME, 8);
-    f.box(0, L, -.06f, .05f, 38.9f, 40.33f, M_GRANITE_PALE, {150, 146, 144}, 8 | 16);
+    f.box(0, L, -.06f, .05f, 34.5f, 40.33f, M_GRANITE_PALE, {150, 146, 144}, 8 | 16);
 }
 void west(World& w, Wall& f, float L, bool south, Rng& g) {      // campus side: clear ground floor with the entrance, red and clear in turn over it
     const int n = std::max(1, int(L / 1.524f + .5f)); const std::vector<Run> up[6] = {{{99, 'C'}}, {{L * .35f, 'S'}, {L * .7f, 'T'}, {99, 'S'}}, {{L * .5f, 'T'}, {99, 'S'}}, {{99, 'B'}}, {{L * .3f, 'S'}, {L * .55f, 'T'}, {99, 'S'}}, {{99, 'S'}}};
-    for (int k = 0; k < 6; k++) { if (k == 3) continue; storey(f, L, n, ZB[k] + (k ? BH : -.2f), k < 5 ? ZB[k + 1] - BH : ZT, south && k < 3 ? std::vector<Run>{{99, 'S'}} : up[k], g, .3f); } for (int k = 1; k < 6; k++) if (k != 4 && k != 3) band(f, 0, L, ZB[k]); f.box(0, L, -.04f, .05f, 39.5f, ZB[0] - .15f, M_GRANITE_PALE, {150, 146, 144}, 8 | 16);
+    for (int k = 0; k < 6; k++) { if (k == 3) continue; storey(f, L, n, ZB[k] + (k ? BH : -.2f), k < 5 ? ZB[k + 1] - BH : ZT, south && k < 3 ? std::vector<Run>{{99, 'S'}} : up[k], g, .3f); } for (int k = 1; k < 6; k++) if (k != 4 && k != 3) band(f, 0, L, ZB[k]); f.box(0, L, -.04f, .05f, 35.f, ZB[0] - .15f, M_GRANITE_PALE, {150, 146, 144}, 8 | 16);
     if (!south) for (float x : {L - 9.1f, L * .42f}) { f.box(x - 1.9f, x + 1.9f, -1.5f, 0, 43.75f, 43.95f, M_SASH, FASC, 8); for (int k = 0; k < 2; k++) { const float a = x - .95f + .95f * k; for (float e : {a + .03f, a + .92f}) f.box(e - .03f, e + .03f, -.03f, .02f, 41.0f, 43.4f, M_ALU, {150, 152, 154}, 8 | 48); f.box(a + (k ? .1f : .78f), a + (k ? .14f : .82f), -.09f, -.05f, 41.8f, 42.6f, M_ALU, {190, 192, 194}, 8); } }
 }
 void top(World& w, Rng& g) {
@@ -77,7 +77,7 @@ void build(World& w) {
     southStorey(s, 3.9f, Ls, ZB[3] + BH, ZB[4] - BH, {{3.92f, 4.6f, .58f}, {5.4f, 6.4f, .55f}, {6.9f, 7.7f, .56f}, {8.5f, 9.3f, .92f}, {10.0f, 11.1f, 1}, {11.6f, Ls - .05f, .95f}}, g); southStorey(s, 0, Ls, ZB[2] + BH, ZB[3] - BH, {{1.45f, 2.2f, .95f}, {4.5f, 5.4f, .2f}, {6.1f, 6.9f, .2f}, {7.6f, 8.5f, .2f}, {9.5f, 10.f, .2f}, {11.1f, 11.6f, .2f}, {11.8f, Ls, 0}}, g);
     southStorey(s, 0, 4.2f, ZB[1] + BH, ZB[2] - BH, {{.9f, 1.35f, .78f}, {2.4f, 2.9f, .7f}}, g); southStorey(s, 0, 4.2f, 40.7f, ZB[1] - BH, {{.95f, 1.8f, .97f}, {2.5f, 3.25f, .45f}}, g); s.box(3.42f, 3.95f, -.03f, .01f, 42.55f, 42.85f, M_ALU, {190, 184, 170}, 8);
     for (int k = 1; k < 6; k++) if (k != 3 && k != 4) band(s, 0, k == 1 ? 4.2f : Ls, ZB[k]); else band(s, 3.85f, Ls, ZB[k]);
-    corner(w, s, e, g); broadway(w, e, Le, g); storey(n, Ln, 14, 40.3f, ZB[1] - BH, {{99, 'C'}}, g, .2f); for (int k = 1; k < 6; k++) { storey(n, Ln, 14, ZB[k] + BH, k < 5 ? ZB[k + 1] - BH : ZT, {{6, 'S'}, {12, k & 1 ? 'R' : 'T'}, {99, 'S'}}, g, .2f); band(n, 0, Ln, ZB[k]); } n.box(0, Ln, -.05f, .05f, 38.9f, 40.33f, M_GRANITE_PALE, {150, 146, 144}, 8 | 16);
+    corner(w, s, e, g); broadway(w, e, Le, g); storey(n, Ln, 14, 40.3f, ZB[1] - BH, {{99, 'C'}}, g, .2f); for (int k = 1; k < 6; k++) { storey(n, Ln, 14, ZB[k] + BH, k < 5 ? ZB[k + 1] - BH : ZT, {{6, 'S'}, {12, k & 1 ? 'R' : 'T'}, {99, 'S'}}, g, .2f); band(n, 0, Ln, ZB[k]); } n.box(0, Ln, -.05f, .05f, 34.5f, 40.33f, M_GRANITE_PALE, {150, 146, 144}, 8 | 16);
     west(w, v, Lw, false, g); west(w, u, Lv, true, g); box(w, g); top(w, g);
 }
 // the paved terrace before the south front with its tables; laid after the lawn
