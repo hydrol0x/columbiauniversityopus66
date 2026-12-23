@@ -58,7 +58,7 @@ void main() {
     if (uKind == 1) p += n * max(0., .012 - aE.w * aE.w * .6);
   #endif
   #if KIND == 2
-    vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || mat > 26 ? keep : aE.w;
+    vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
     gl_Position = uLVP * vec4(p, 1.);
 #else
