@@ -55,7 +55,7 @@ void paving(World& w) {
     for (float x : {4.3f, 10.33f, 19.31f, -5.04f, -11.07f, -20.05f}) for (float y : {-209.09f, -203.44f}) { if (y > -206 && std::abs(x) < 6) continue; boxW(w, {x - .17f, y, ZT}, {x + .17f, y + .33f, ZT + .014f}, M_IRON, {70, 68, 66}, 16); for (int k = 0; k < 7; k++) boxW(w, {x - .145f, y + .03f + .041f * k, ZT + .012f}, {x + .145f, y + .048f + .041f * k, ZT + .016f}, M_DARK, {24, 24, 24}, 16); }      // drain gratings
 }
 void things(World& w) {
-    MeshBuilder& m = w.st; plant(w, "yewcone", 32.5f, -209.3f, 1.28f, 4.3f); plant(w, "yewcone", -32.9f, -209.3f, 1.05f, 3.5f);
+    MeshBuilder& m = w.st; plant(w, "yewegg", 31.9f, -209.5f, 1.25f, 4.2f); plant(w, "yewcone", -32.9f, -209.3f, 1.05f, 3.5f);
     for (float x : {5.85f, -6.72f}) w.put("butler_return", {x, -203.30f, ZT}, 0, 0, 0, {});      // book returns behind the piers
     m.tint = {40, 40, 43}; for (int s = -1; s <= 1; s += 2) {                // iron gates that stand open before the east door: openwork posts with a caged finial, leaves of spears
         const float x = 48.9f, y = -225.6f + s * 1.75f, z = w.groundZ(x, y), h = 2.05f; m.frame({x, y, z}); for (int i = 0; i < 4; i++) { float a = i & 1 ? .15f : -.15f, b = i & 2 ? .15f : -.15f; m.box({a - .02f, b - .02f, 0}, {a + .02f, b + .02f, h}, M_IRON, 16); m.lathe({{0, 0}, {.03f, .02f}, {.035f, .06f}, {.015f, .10f}, {0, .20f}}, 8, {a, b, h + .06f}, M_IRON); }
