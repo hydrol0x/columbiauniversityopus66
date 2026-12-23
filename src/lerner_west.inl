@@ -56,7 +56,7 @@ void attic(float a, float b, const std::vector<float>& c, const std::vector<floa
     for (auto& o : op) for (float e : {o.x0 - .02f, o.x1 - .01f}) { const float q = halls::h1(e * 3.1f + a), L = .2f + .5f * q; if (q < .35f) continue; m.tint = mas::shade(PST, .90f); m.quad({e, -.0025f, o.z0 - .05f - L}, {e + .02f, -.0025f, o.z0 - .05f - L}, {e + .04f, -.0025f, o.z0 - .05f}, {e - .01f, -.0025f, o.z0 - .05f}, M_PALESTONE); } m.tint = {};
 }
 void westBlock() {
-    const float YW = -236.15f, N0 = YN + .09f, ZE = 66.42f, L = XG - XW, LW = N0 - YW, GF = .10f; const float SA = 60.93f, HA = 63.13f, SB = 57.25f, HB = 59.35f, SC = 53.6f, HC = 55.72f, SD = 49.84f, HD = 51.94f; const std::vector<float> JP{45.30f, 48.51f, 48.99f, 52.53f, 55.72f, 56.28f, 59.82f, 63.13f, 63.72f};
+    const float N0 = YN + .09f, ZE = 66.42f, L = XG - XW, LW = N0 - YW, GF = .10f; const float SA = 60.93f, HA = 63.13f, SB = 57.25f, HB = 59.35f, SC = 53.6f, HC = 55.72f, SD = 49.84f, HD = 51.94f; const std::vector<float> JP{45.30f, 48.51f, 48.99f, 52.53f, 55.72f, 56.28f, 59.82f, 63.13f, 63.72f};
     auto win = [&](float x, float z0, float z1, float hw = .45f) { return Rc{x - hw, x + hw, z0, z1}; }; const std::vector<float> bn{52.35f, 59.62f};
     // ---- towards the campus: a pier at the corner, the strip of glass blocks, a pier, then brick over stone over granite
     m.frame({XG, N0, 0}, PI); const float a = .80f, b = 4.14f, c = 4.80f, d = L - .62f; const std::vector<float> nx{10.45f, 12.90f, 15.35f};
