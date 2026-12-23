@@ -48,7 +48,7 @@ static void buildCollision(App& a) {
 static float floorAt(App& a, vec3 p, float up, float down) { Bvh::Hit h; float best = -1e9f; for (int k = 0; k < 5; k++) { vec3 o{p.x + (k == 1 ? .16f : k == 2 ? -.16f : 0), p.y + (k == 3 ? .16f : k == 4 ? -.16f : 0), p.z + up}; if (a.col.trace(o, {0, 0, -1}, up + down, h) && std::fabs(h.n.z) > .5f) best = std::max(best, o.z - h.t); } return best; }
 static float ceilingOver(App& a, vec3 p) { Bvh::Hit h; return a.col.trace({p.x, p.y, p.z + 1.7f}, {0, 0, 1}, 200, h) ? h.t + 1.7f : 200; }
 // The inside of a building behind a door or a pane, empty up to the roof. Porches, arcades and lobbies have a ceiling: the highest, Low's, is 11 m up; no ceiling at all is a yard.
-static bool shellAt(App& a, vec3 p) { if (!roomAt(p)) return false; const float c = ceilingOver(a, p); return c > 12.5f && c < 190; }
+static bool shellAt(App& a, vec3 p) { if (!roomAt(p) || (p.x > 233 && p.x < 248 && p.y > -23 && p.y < -15) /* East Campus: an open stair in a tall shaft */) return false; const float c = ceilingOver(a, p); return c > 12.5f && c < 190; }
 static vec3 slide(App& a, vec3 p, vec3 d) {            // push a vertical capsule out of walls
     const float R = .30f; vec3 q = p + d; for (int it = 0; it < 4; it++) { bool hit = false; for (float hz : {.73f, 1.1f, 1.55f}) { vec3 c{q.x, q.y, q.z + hz}; vec3 push{0, 0, 0}; float deep = 0; a.col.query(c - vec3{R, R, R}, c + vec3{R, R, R}, [&](const Bvh::Tri& t) {
         vec3 ab = t.e1, ac = t.e2, ap = c - t.a; float d1 = dot(ab, ap), d2 = dot(ac, ap); vec3 cp; vec3 b = t.a + ab, e = t.a + ac; vec3 bp = c - b, ep = c - e; float d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, ep), d6 = dot(ac, ep), vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;

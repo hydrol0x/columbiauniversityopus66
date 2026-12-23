@@ -177,3 +177,6 @@ bluestone_planter_w  -20.8 41 90 10 0 4.1
 # Teachers College: up the steps of Main Hall's porch, and to the Broadway door of Horace Mann
 tc_porch             4.75 224 90 16 0 11.8
 tc_hmdoor            -124 260.6 0 9 0 6.3
+butler_side_door     44.5 -225.8 180 12 0 6.6      # doors and windows let nobody into an empty building
+kent_garden_door     106.5 -67 90 8 0 4.6
+earl_window          -77 12 270 10 0 4.4
