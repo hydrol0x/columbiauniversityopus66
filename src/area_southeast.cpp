@@ -51,7 +51,7 @@ void court(World& w) {
     // the benches on the edge of the paving are in area_benches.cpp, the tables in area_tables.cpp, here only the places the planting has to leave free
     struct B { float x, y; }; std::vector<vec3> keep; for (B b : {B{80.75f, -163.3f}, B{81.55f, -173.0f}, B{90.3f, -163.9f}, B{90.2f, -173.65f}, B{82.7f, -220.3f}, B{80.95f, -208.5f}, B{90.35f, -218.9f}, B{90.4f, -208.9f}}) for (float d : {-.8f, 0.f, .8f}) keep.push_back({b.x, b.y + d, .85f});
     // spreading juniper over ivy down the long sides, coral and yellow twigs towards the memorial
-    const Tint J0{225, 235, 235}, J1{255, 255, 255}; for (vec2 t : {vec2{80.4f, -156.6f}, vec2{80.2f, -165.6f}, vec2{79.95f, -178.2f}, vec2{91.6f, -158.8f}, vec2{92.0f, -168.9f}, vec2{91.6f, -178.9f}, vec2{80.1f, -204.3f}, vec2{79.9f, -214.2f}, vec2{91.1f, -204.1f}, vec2{90.9f, -213.8f}, vec2{91.5f, -222.1f}, vec2{80.0f, -222.2f}}) keep.push_back({t.x, t.y, .6f});
+    const Tint J0{236, 228, 198}, J1{255, 246, 216}; for (vec2 t : {vec2{80.4f, -156.6f}, vec2{80.2f, -165.6f}, vec2{79.95f, -178.2f}, vec2{91.6f, -158.8f}, vec2{92.0f, -168.9f}, vec2{91.6f, -178.9f}, vec2{80.1f, -204.3f}, vec2{79.9f, -214.2f}, vec2{91.1f, -204.1f}, vec2{90.9f, -213.8f}, vec2{91.5f, -222.1f}, vec2{80.0f, -222.2f}}) keep.push_back({t.x, t.y, .6f});
     strew(w, {{79.62f, -179.6f}, {79.62f, -155.6f}, {81.9f, -152.7f}, {83.5f, -152.7f}, {81.6f, -156.6f}, {81.0f, -159.0f}, {81.0f, -179.0f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 41, keep);
     strew(w, {{92.33f, -179.6f}, {90.9f, -179.0f}, {90.9f, -159.0f}, {90.2f, -156.4f}, {88.1f, -152.7f}, {90.1f, -152.7f}, {92.33f, -155.6f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 43, keep);
     strew(w, {{79.62f, -202.6f}, {81.0f, -203.2f}, {81.0f, -220.5f}, {82.0f, -223.2f}, {83.2f, -226.1f}, {81.9f, -226.1f}, {79.62f, -223.1f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 47, keep);
@@ -59,7 +59,7 @@ void court(World& w) {
     for (float s : {-1.f}) { auto Y = [&](float d) { return MEM.y + s * d; };      /* the north side: area_beds.cpp */ for (int h = 0; h < 2; h++) { float x0 = h ? 86.3f : 82.0f, x1 = h ? 89.8f : 85.6f; strew(w, s > 0 ? std::vector<vec2>{{x0, Y(8.9f)}, {x1, Y(8.9f)}, {x1, Y(10.5f)}, {x0, Y(10.5f)}} : std::vector<vec2>{{x0, Y(10.5f)}, {x1, Y(10.5f)}, {x1, Y(8.9f)}, {x0, Y(8.9f)}}, "se_twig", .62f, .22f, .8f, 1.15f, 0, s > 0 ? Tint{176, 150, 74} : h ? Tint{160, 116, 84} : Tint{164, 128, 90}, s > 0 ? Tint{222, 196, 104} : h ? Tint{190, 146, 106} : Tint{196, 160, 114}, uint64_t(61 + h + (s > 0 ? 2 : 0))); } }
     // beds of lilyturf at the mouth of the cross walk
     const Tint A{232, 250, 214}, B2{255, 255, 240};
-    lilyturf(w, {{72.1f, -189.4f}, {75.3f, -189.4f}, {75.3f, -185.8f}}, .17f, {235, 246, 255}, "sedge"); lilyturf(w, {{72.3f, -192.8f}, {75.3f, -196.4f}, {75.3f, -192.8f}}, .17f, {235, 246, 255}, "sedge");      // a mat of pale sedge round the lamps (1458)
+    lilyturf(w, {{71.55f, -189.4f}, {75.3f, -189.4f}, {75.3f, -185.15f}}, .24f, {222, 245, 255}, "sedge"); lilyturf(w, {{71.75f, -192.8f}, {75.3f, -197.05f}, {75.3f, -192.8f}}, .24f, {222, 245, 255}, "sedge");      // a mat of pale sedge round the lamps (1458)
 }
 
 // ---- between Butler and John Jay ----
