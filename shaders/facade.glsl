@@ -127,7 +127,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
     if (mat == CURTAIN) lit *= .35; vec3 lamp = (kind == 4 ? vec3(1.05, .98, .66) : kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1.15, .80, .46) : gHome ? mix(vec3(1., .70, .36), vec3(1., .82, .56), hash11(rs * 13.7)) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
 #ifdef INST
-    int coat = int(vE.w * 255. + .5); bool dim = coat == 16 || coat == 17 || coat == 18 || (vE.w > .2 && vE.w < .3); if (dim) lamp = vec3(0); room = coat != 12 && coat != 14 && coat != 15 && coat != 22 && coat != 21 && (vE.w < .1 || dim);      // 22, 16, 19: the coated glass of the Northwest Corner Building, before a plain colour (shade, ceiling), an unlit room, any room; 21: cloth or enamel hung behind a sheet of clear glass; 14, 17: the same as 22 and 16, bluer; 12: a blind of the vertex own colour, 13: green tinted glass (Schapiro)
+    int coat = int(vE.w * 255. + .5); bool dim = coat == 16 || coat == 17 || coat == 18 || coat == 24 || coat == 25 || (vE.w > .2 && vE.w < .3); if (dim) lamp = vec3(0); room = coat != 12 && coat != 14 && coat != 15 && coat != 22 && coat != 21 && coat != 23 && (vE.w < .1 || dim);      // 22, 16, 19: the coated glass of the Northwest Corner Building, before a plain colour (shade, ceiling), an unlit room, any room; 21: cloth or enamel hung behind a sheet of clear glass; 14, 17: the same as 22 and 16, bluer; 12: a blind of the vertex own colour, 13: green tinted glass (Schapiro); 25, 23: a dark room, a drawn blind behind old greenish panes (Pulitzer, Furnald), 24: strong blue-green mirror (the link between them)
 #endif
     vec3 c = room ? roomBehind(o, d, S, rs, kind, sill, lamp, dist) : vec3(0); float b = hash11(seed * 2.17), px = dist * 1.1 / uRes.y; vec3 sky = INTERIOR * dayTint(), byDay = vec3(0);
 #ifdef INST
@@ -151,10 +151,11 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #ifdef INST
     if (vE.w > .1 && vE.w < .2) byDay = c = vec3(.37, .50, .60) * INTERIOR * .30;      // sash with its shade drawn
     if (coat == 12) byDay = c = vC.rgb * vC.rgb * INTERIOR * .40; if (coat == 13) pass *= vec3(.42, .80, .74); if (coat == 20) pass *= vec3(.66, .86, .78);
-    if (coat == 14 || coat == 15 || coat == 22 || coat == 21) c = vIC.rgb * vIC.rgb * INTERIOR * (coat == 15 && hash11(seed * 5.3) < .6 ? .62 + .20 * sin(vP.z * 157.) * smoothstep(40., 8., dist) : .75);
+    if (coat == 14 || coat == 15 || coat == 22 || coat == 21 || coat == 23) c = vIC.rgb * vIC.rgb * INTERIOR * (coat == 15 && hash11(seed * 5.3) < .6 ? .62 + .20 * sin(vP.z * 157.) * smoothstep(40., 8., dist) : .75);
     if (vE.w > .3) { byDay = vec3(0); int k = vE.w > .7 ? 0 : vE.w > .5 ? 1 : 2; c = hallRoom(vec2(0., vL.z + vI.y + .9), k == 0 ? max(2. * vI.y, 3.5) + 1.9 : 5.2, k == 0 ? m.x : vL.x, d, k); }
     if (big) pass = vec3(.80, .79, .73);
     if (coat == 16 || coat == 19) pass = vec3(.56, .82, .76);
+    if (coat == 24) pass = vec3(.42, .62, .68);
 #endif
     if (mat == CURTAIN) pass = vec3(.40, .70, .82); if (mat == LITROOM) pass = kind == 3 ? vec3(.92, .84, .74) : vec3(.84, .80, .72);      // thick panes are green
     alb = mat == CURTAIN ? vec3(.100, .200, .260) : vec3(.070); rough = .02 + .04 * sat(dot(byDay, vec3(1)) / max(dot(c, vec3(1)), 1e-4));      // carries to light.frag how much of the picture is cloth in daylight
@@ -162,7 +163,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     float F = .070 + .930 * pow(1. - sat(dot(N0, V)), 3.6); emit = c * (1. - F) * pass;
 #ifdef INST
     { float D = .26 * min(ps.x, ps.y); vec2 w = lp * ps, j = w + D * d.xz / d.y; ao = 1. - sat(max(max(-j.x, j.x - ps.x), j.y - ps.y) / max(px * 2., .02) + .5); }      // seen at a slant a pane set back in the wall mirrors its own jamb and lintel (mirror.frag)
-    if (coat == 13) alb = vec3(.070, .116, .113); if (coat == 20) alb = vec3(.078, .118, .112); if (coat > 13 && coat < 20 || coat == 22) { alb = coat == 15 || coat == 18 ? vec3(.040, .043, .044) : vec3(.030, .055, .066); if (coat == 22 || coat == 16 || coat == 19) alb = vec3(.044, .082, .080); if (coat != 15 && coat != 18) ao = 1.; } if (coat == 21) { alb = vec3(.02); rough = .6; ao = 1.; }       // 15, 18: clear old panes (Low Library)
+    if (coat == 13) alb = vec3(.070, .116, .113); if (coat == 20) alb = vec3(.078, .118, .112); if (coat > 22 && coat < 26) { alb = coat == 24 ? vec3(.100, .210, .230) : vec3(.066, .096, .100); ao = 1.; } if (coat > 13 && coat < 20 || coat == 22) { alb = coat == 15 || coat == 18 ? vec3(.040, .043, .044) : vec3(.030, .055, .066); if (coat == 22 || coat == 16 || coat == 19) alb = vec3(.044, .082, .080); if (coat != 15 && coat != 18) ao = 1.; } if (coat == 21) { alb = vec3(.02); rough = .6; ao = 1.; }       // 15, 18: clear old panes (Low Library)
     if (dist < 30. && vE.w < .3) { vec2 e = max(.5 - abs(lp - .5), 0.) * ps; float ez = max(lp.y, 0.) * ps.y, dirt = (.10 * exp(-min(e.x, ez) * 28.) + .05 * exp(-ez * 5.)) * (.4 + 1.2 * vnoise(vL.xz * 11. + seed)) + .012 * vnoise(vec2(vL.x * 23. + seed, vL.z * 1.3)); dirt *= sat(1.5 - dist / 20.); emit = mix(emit, vec3(.30, .29, .27) * sky * .5, dirt); alb *= 1. - dirt; }      // rain leaves its dust along the edges
 #endif
 }
