@@ -35,7 +35,7 @@ vec4 layer(vec3 d, vec4 A, vec4 B, vec4 C, float rnd, float cone, vec3 up, vec3 
         if (sun) { vec3 q = p + S * sl * .5; for (int m = 0; m < 6; m++) { od += dens(q, planOf(q.xy, A, B, C, px + sl * .3), A, B, C, px + sl * .3, m < 2) * sl; q += S * sl * 1.4; sl *= 1.8; } od *= A.z; }
         float I = 0., a = 1., b = 1., c = 1.; for (int k = 0; k < 5; k++) { I += b * exp(-od * a) * (hg(mu, .80 * c) * .62 + hg(mu, -.25 * c) * .38); a *= .30; b *= .54; c *= .5; }
         float top = mix(.34 + P * 1.8, min(1., 1.9 * sqrt(max(P, 0.))), B.y), ta = A.z * A.y * max(0., min(top, 1.) - h) * .8, tb = A.z * A.y * h * .8;
-        vec3 Ls = E * I * 1.9 + (up + E * max(0., S.z) / PI * .8) * (.92 / (1. + .20 * ta)) + dn * (.75 / (1. + .30 * tb)); float st = exp(-r * A.z * ds), q = T * (1. - st); L += Ls * q; dist += t * q; w += q; T *= st;
+        vec3 Ls = E * I * mix(1.9, 1.35, smoothstep(.20, .50, S.z)) + (up + E * max(0., S.z) / PI * .8) * (.92 / (1. + .20 * ta)) + dn * (.75 / (1. + .30 * tb)); float st = exp(-r * A.z * ds), q = T * (1. - st); L += Ls * q; dist += t * q; w += q; T *= st;
     }
     if (w > 0.) dist /= w; return vec4(L, T);
 }
