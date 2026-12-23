@@ -111,3 +111,10 @@ fairchild_passage    44.8 130 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
+# Wien Hall: in by the gate on 116th Street and up the court; to the porch over the patio; door of the President's House; down beside the ramp rail of Faculty House
+wien_gate            214 -95 90 20 0
+wien_porch           219 -59.5 0 12 0
+wien_past_the_beds   212.5 -86 90 25 0
+presidents_door      288 -78.1 180 8 0
+faculty_house_steps  282.55 -47.5 90 8 0
+faculty_house_ramp   253 -27.6 0 20 0

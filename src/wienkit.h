@@ -73,7 +73,7 @@ inline void protos(World& w) {
     Proto p; p.name = "wn_balus"; p.nlod = 3; p.dist[0] = 14; p.dist[1] = 45; p.dist[2] = 420; p.radius = .7f; for (int l = 0; l < 3; l++) p.lod[l] = balusterMesh(l); w.addProto(std::move(p));
 }
 // ---- walls -----------------------------------------------------------------------------------------------------------------------
-struct Skin { Mat m = BRK; Tint t{186, 194, 172}; Tint ls{250, 247, 241}; };
+struct Skin { Mat m = BRK; Tint t{202, 220, 194}; Tint ls{250, 247, 241}; };
 inline void frame(World& w, const Face& f) { w.st.frame({f.o.x, f.o.y, 0}, f.yaw); }
 inline void done(World& w) { w.st.tint = {}; w.st.frame({0, 0, 0}); }
 // diamond of stone let into the brick
@@ -101,7 +101,7 @@ inline void flat(World& w, const std::vector<vec2>& p, float z, Mat m, Tint t) {
 inline void rect(World& w, float x0, float y0, float x1, float y1, float z, Mat m, Tint t) { flat(w, {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}, z, m, t); }
 // window air conditioner: a pale metal box with a louvred back, half out of the sash
 inline void cooler(World& w, const Face& f, float x, float z, float y = 0) { MeshBuilder& b = w.st; frame(w, f); b.tint = {176, 178, 176}; b.box({x - .25f, y - .24f, z}, {x + .25f, y + .16f, z + .35f}, M_PAINT); b.tint = {104, 106, 108}; for (int k = 0; k < 6; k++) b.quad({x - .21f, y - .243f, z + .04f + k * .046f}, {x + .21f, y - .243f, z + .04f + k * .046f}, {x + .21f, y - .243f, z + .078f + k * .046f}, {x - .21f, y - .243f, z + .078f + k * .046f}, M_PAINT); done(w); }
-const Skin SK; const Tint STN{250, 247, 241}, STD{222, 219, 212}, CORN{236, 234, 229};
+const Skin SK; const Tint STN{250, 247, 241}, STD{222, 219, 212}, CORN{218, 218, 213};
 inline uint32_t cell(const Face& f, float x, int r) { vec3 p = fp(f, x, 0, 0); return hash2(int(std::floor(p.x * 7.3f)) * 13 + int(std::floor(p.y * 7.1f)), r * 31 + 5); }
 inline void pane(World& w, const Face& f, const char* nm, float x, float y, float z0, float z1, float hw, Tint t = WHITE) { w.put(nm, fp(f, x, y, (z0 + z1) / 2), f.yaw, hw, (z1 - z0) / 2, t, 1, hashf(int(cell(f, x, int(z0 * 10)) & 0xffff), 77)); }
 inline void ledge(World& w, const std::vector<vec2>& p, bool closed, float z, float h, float d, Tint t) { w.st.frame({0, 0, 0}); w.st.tint = t; mas::run(w.st, p, closed, mas::profile("string", h, d), z, LI); done(w); }
