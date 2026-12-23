@@ -294,6 +294,7 @@ void main() {
     else if ((flags & 16) != 0) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (mat == GLOBE) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, SWITCH) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
             float k = sat(dot(N, V)); emit = vec3(1., .64, .12) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
+        else if (mat == LAMPGLOW && tint.b < .45 * tint.r && uKind != 1) { float k = sat(dot(N, V)); emit = mix(vec3(1., .67, .19) * .50, vec3(1., .87, .55), k * k) * mix(.62, 1.05, smoothstep(.12, .42, tint.g)) * LAMPS * 60.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
         else if (mat == LAMPGLOW) emit = uKind == 1 && vE.x > .9 ? vec3(1., .82, .58) * vE.y * LAMPS * 900. : vec3(1., .72, .42) * LAMPS * 330.;
         else if (mat == HEADLT) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (mat == TAILLT) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (mat == SIGNM) { emit = alb * vec3(1., .82, .56) * (LAMPS * 52. + .002); }
