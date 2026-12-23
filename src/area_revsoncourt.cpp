@@ -139,7 +139,7 @@ void joints(World& w) {      // open seams across the brick, ten metres apart, w
 }
 // before the hedge: a broad flat bar on square posts every 1.55 m, a second bar low down (walk with children 1942: posts at y -11.85, -10.18, -8.73, -7.07, -5.65, -3.97)
 void hedgeRail(World& w) {
-    rk::Rail r; r.m = M_SASH; r.t = {84, 82, 80}; r.tPost = {128, 125, 121}; r.tTop = {150, 147, 142}; r.tMid = {104, 102, 100}; r.h = .89f; r.top = rk::bar(.092f, .034f, .005f, 2); r.post = rk::bar(.050f, .050f, .005f, 2); r.mid = rk::bar(.030f, .040f, .004f); r.mids = {.225f}; r.bend = .012f; r.foot = 3; r.footR = .058f;
+    rk::Rail r; r.m = M_SASH; r.t = {70, 66, 62}; r.tPost = {88, 82, 76}; r.tTop = {104, 97, 90}; r.tMid = {76, 71, 66}; r.h = .89f; r.top = rk::bar(.092f, .034f, .005f, 2); r.post = rk::bar(.050f, .050f, .005f, 2); r.mid = rk::bar(.030f, .040f, .004f); r.mids = {.225f}; r.bend = .012f; r.foot = 3; r.footR = .058f;
     std::vector<float> at{0, .60f}; for (int k = 1; k <= 16; k++) at.push_back(.60f + 1.53f * k); rk::rail(w, {{169.95f, -14.58f, D}, {170.55f, -14.58f, D}, {170.55f, 9.90f, D}}, r, at);
 }
 void build(World& w) { joints(w); hedgeRail(w); lane(w); court(w); lawn(w); furnish(w); }

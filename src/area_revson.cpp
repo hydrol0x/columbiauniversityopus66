@@ -11,6 +11,7 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
 void revsonCourtGround(World& w); void revsonCourtPlants(World& w);      // area_revsoncourt.cpp
 namespace {
 const float D = 48.4f;                                          // plaza level
+const float RTX = 121.55f, RTUB[] = {-25.3f, -31.4f, -37.2f, -43.3f, -49.1f, -55.1f};      // tubs along the west railing, from the cameras of tour 974, 1000, 1002 and 1008
 const Tint CONC{202, 204, 208}, KERB{194, 178, 170}, FIN{140, 142, 147}, CASA{211, 211, 225}, SIPA{134, 134, 129}, SASHB{26, 30, 34};
 struct Pv { float x0, y0, x1, y1; const char* s; };              // paving rectangle; later entries win, nullptr leaves a hole
 inline float sq(float x) { return x * x; }
@@ -134,7 +135,7 @@ void furnish(World& w) {
     // deck edge seen from the avenue: fascia is drawn with the deck; here the west light well between the bridge and Philosophy
     bx(w, {116.4f, -69.0f, D - .5f}, {120.3f, -65.3f, D - .02f}, M_CONCRETE, CONC, 32); bx(w, {116.6f, -16.8f, D - .5f}, {120.3f, -13.4f, D - .02f}, M_CONCRETE, CONC, 32);
     auto put = [&](const char* n, float x, float y, float yaw = 0, float dz = 0, float s = 1, Tint t = {}) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y) + dz}, yaw * PI / 180, 0, 0, t, s); };
-    for (float y : {-24.6f, -30.0f, -35.4f, -40.8f, -46.8f, -52.6f, -58.4f}) put("rv_planter", 121.6f, y);
+    for (float y : RTUB) put("rv_planter", RTX, y);
     for (vec2 q : {vec2{122.6f, -69.6f}, vec2{123.5f, -69.75f}, vec2{124.4f, -69.8f}, vec2{143.1f, -14.5f}, vec2{143.95f, -14.55f}, vec2{127.6f, -62.6f}, vec2{142.2f, -69.6f}, vec2{143.1f, -69.7f}, vec2{144.0f, -69.7f}, vec2{187.6f, -4.6f}, vec2{201.2f, -29.05f}, vec2{200.35f, -28.97f}, vec2{199.55f, -29.05f}, vec2{226.0f, -21.35f}, vec2{226.95f, -21.32f}, vec2{227.8f, -21.35f}}) put("rv_bin", q.x, q.y, q.x * 57); put("rv_standpipe", 121.56f, -63.5f);
     rail(w, {V(208.22f, -28.95f), V(208.22f, -67.4f)}, 1.02f, false, 1.23f);      // over the court of Wien Hall: posts 1.23 m apart, clear panes (drone 270)
     { float z = w.groundZ(148.3f, -85.8f); bx(w, {147.4f, -87.0f, z - .1f}, {148.6f, -84.8f, z + .55f}, M_SASH, {30, 32, 36}); } put("trash_nyc", 143.3f, -87.8f); put("trash_nyc", 143.3f, -88.7f);
@@ -166,7 +167,10 @@ void revsonPlants(World& w, void (*hedge)(World&, const std::vector<vec2>&, floa
     // both sides of the stair up from the campus: strap leaves against the kerb (the yews at the corner of Philosophy are in area_chapelcourt_grounds.cpp)
     for (float x = 97.2f; x < 108; x += .42f) { if (x < 104) { g.gauss(); g.gauss(); g.f(); } if (x < 100.2f) for (int k = 0; k < 2; k++) { g.gauss(); g.gauss(); g.f(); } else g.f(); }      // now planted in area_chapelcourt_grounds.cpp; the draws keep the plants below where they were
     // tubs: a loose golden globe either side of the law school steps, trailing box in the others
-    for (vec2 q : {vec2{153.4f, -72.4f}}) put("rv_ever1", q.x, q.y, 1.38f, w.groundZ(q.x, q.y) > 48.6f ? 0 : .70f); for (vec2 q : {vec2{163.4f, -17.4f}, vec2{170.9f, -16.0f}, vec2{155.0f, -15.6f}}) { float z = D + .66f - w.groundZ(q.x, q.y); plant(w, "open", q.x, q.y, .34f, 1.0f, {190, 180, 175}, z + w.groundZ(q.x, q.y)); ivyTub(w, {q.x, q.y, D + .80f}, 0, .46f, .46f, .34f, 9, uint64_t(q.x * 10)); } for (float y : {-24.6f, -30.0f, -35.4f, -40.8f, -46.8f, -52.6f, -58.4f}) tubPlant(w, 121.6f, y, D, .49f, .76f, y); put("rv_ever2", 155.3f, -10.95f, 2.05f, .32f, {170, 190, 170});      // tubs along the west railing: black with a coat of ivy, bare serviceberries in them (974, 1006)
+    for (vec2 q : {vec2{153.4f, -72.4f}}) put("rv_ever1", q.x, q.y, 1.38f, w.groundZ(q.x, q.y) > 48.6f ? 0 : .70f); for (vec2 q : {vec2{163.4f, -17.4f}, vec2{170.9f, -16.0f}, vec2{155.0f, -15.6f}}) { float z = D + .66f - w.groundZ(q.x, q.y); plant(w, "open", q.x, q.y, .34f, 1.0f, {190, 180, 175}, z + w.groundZ(q.x, q.y)); ivyTub(w, {q.x, q.y, D + .80f}, 0, .46f, .46f, .34f, 9, uint64_t(q.x * 10)); } 
+    for (float y : RTUB) { Rng g(uint64_t(-y * 100)); const uint64_t sd = uint64_t(-y * 37); plant(w, "open", RTX, y, .70f + .14f * g.f(), 1.55f + .45f * g.f(), {204, 192, 182}, D + .66f); for (int k = 0; k < 5; k++) ivyMat(w, {RTX + g.range(-.32f, .32f), y + g.range(-.32f, .32f), D + .70f}, g.range(.7f, .95f), sd + uint64_t(k), .40f);
+        const vec3 q[4] = {{RTX - .54f, y - .54f, D + .74f}, {RTX + .54f, y - .54f, D + .74f}, {RTX + .54f, y + .54f, D + .74f}, {RTX - .54f, y + .54f, D + .74f}}; for (int k = 0; k < 4; k++) ivyRim(w, q[k], q[(k + 1) & 3], .36f, 9, sd * 7 + uint64_t(k), .44f); }      // the ribs of the tub show between the runners (1008)
+    put("rv_ever2", 155.3f, -10.95f, 2.05f, .32f, {170, 190, 170});      // tubs along the west railing: black with a coat of ivy, bare serviceberries in them (974, 1006)
     // clipped yew hedges round the sunken court and above the lane beside Casa Italiana, with ivy hanging over the walls
     revsonCourtPlants(w); hedge(w, {{148.0f, -86.9f}, {148.0f, -84.9f}}, 1.0f, 1.25f);
     // ivy in the troughs before the law school: a thick mat along the edge, short runners over it, a few long ones; long ones down the wall of the lane
