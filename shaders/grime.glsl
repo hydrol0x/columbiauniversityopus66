@@ -32,3 +32,23 @@ float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float 
 }
 // How far old drawn glass is from flat: slopes along its two sides. It was pulled up out of the melt, so its waves are long one way and short the other; float glass hardly has any.
 vec2 waves(vec2 p, float seed, float old, float px) { vec2 q = fract(seed * 7.31) > .5 ? p : p.yx; q += seed; float a = (vnoise(vec2(q.x * 9., q.y * 1.3)) - .5) * .0085 * sat(1.5 - px * 18.) + (vnoise(vec2(q.x * 27., q.y * 3.1)) - .5) * .0032 * sat(1.5 - px * 54.), b = (vnoise(vec2(q.x * 3., q.y * 2.2) + 9.) - .5) * .0040; vec2 s = vec2(a, b) * old; return fract(seed * 7.31) > .5 ? s : s.yx; }
+#ifndef RAIN
+#define RAIN 0.
+#endif
+// Rain on the pane: drops that sit and grow, drops that run and leave a wet track with beads in it, in a downpour a sheet of water that ripples down. xy: slope of the water along the two sides of the pane,
+// z: how much of the pixel is a drop. drop: distance below the head, which keeps the uppermost strip dry; t: seconds, rate: mm an hour
+vec3 bead(vec2 p, float G, float many, float seed, float t, float px) {
+    float fine = sat(1.7 - px * 9. / G); if (fine <= 0.) return vec3(0); vec2 c = p / G; c.y += hash11(floor(c.x) + seed) * 7.; c += (vec2(vnoise(c * .37 + seed), vnoise(c * .37 + seed + 40.)) - .5) * .9; vec2 i = floor(c), r = hash22(i + seed); float life = fract(t / (7. + 20. * r.y) + r.x * 13.), on = step(fract(r.x * 41. + r.y * 17. + floor(t / (7. + 20. * r.y) + r.x * 13.) * .37), many), a = G * mix(.16, .34, fract(r.y * 29.)) * sqrt(min(1., .25 + life * 1.2)) * smoothstep(1., .97, life);
+    vec2 f = (c - i - .5 - (r - .5) * .3) * G; f.x *= 1. + .25 * r.x; f.y *= mix(1., .82, step(f.y, 0.)); float d = length(f), in_ = on * sat((a - d) / px + .5) * step(.0002, a) * fine; return vec3(f / max(a, 1e-4) * 1.15 * in_, in_);
+}
+vec3 rainOn(vec2 p, float drop, float seed, float rate, float t, float px) {
+    seed = fract(seed * .0173) * 61.; px = max(px, 2e-4); float wet = sat(rate / 2.) * smoothstep(.02, .22, drop + .1 * vnoise(vec2(p.x * 9., seed))); if (wet <= 0.) return vec3(0); vec3 w = bead(p, .0085, .55 * wet * (1. - .5 * sat(rate / 30.)), seed, t, px), b = bead(p + .37, .017, .30 * wet, seed + 5., t, px); if (b.z > w.z) w = b;
+    if (px < .006) {      // the ones that run: they stop, wait and go on
+        float W = .052, x = p.x + (vnoise(vec2(p.y * 11., seed)) - .5) * .022, i = floor(x / W); vec2 r = hash22(vec2(i, seed + 3.)); float T = mix(5., 13., r.y) / (.5 + sat(rate / 12.) * 1.6), s = t / T + r.x * 7., k = floor(s), ph = s - k; vec2 q = hash22(vec2(i + k * 31., seed + 9.)); if (q.x < .25 + .75 * wet) {
+            float go = ph + .055 * sin(ph * 25.1 + r.x * 6.) , y = go * 3.2 - .2, cx = (i + .25 + .5 * q.y) * W, a = mix(.0022, .0042, q.x), dx = x - cx, dy = y - drop;      // dy: metres above the head of the drop
+            float head = sat((a - length(vec2(dx, dy * (dy > 0. ? .5 : 1.)))) / px + .5), track = step(0., dy) * sat((a * .62 - abs(dx)) / px + .5) * smoothstep(.9, .05, dy) * min(1., a * 1.2 / px); if (track > .02) { w = mix(w, vec3(dx / a * .55, 0., .35), track); vec2 g = vec2(dx, (fract(drop / .011) - .5) * .011); float h = hash12(vec2(floor(drop / .011), i + k)); float e = a * mix(.2, .55, h), m = sat((e - length(g)) / px + .5) * step(.5, h) * step(.02, dy); w = mix(w, vec3(g.x / e, -g.y / e, 1.), m); }
+            w = mix(w, vec3(dx / a, -dy / a * (dy > 0. ? .5 : 1.), 1.), head); }
+    }
+    float s = sat((rate - 3.) / 20.); if (s > 0.) { vec2 u = vec2(p.x * 16., p.y * 2.6 + t * 1.9 + .7 * vnoise(vec2(p.x * 5., p.y + t * .4))); float e = .25, h = vnoise(u + seed); w.xy += vec2(vnoise(u + vec2(e, 0.) + seed) - h, (vnoise(u + vec2(0., e) + seed) - h) * .4) * .16 * s * sat(1.6 - px * 40.) * (1. - w.z); }
+    return w;
+}

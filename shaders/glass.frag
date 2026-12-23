@@ -12,12 +12,14 @@ float bareTree(vec2 p, float seed, float px) {
 }
 #include "grime.glsl"
 // Dirt on the pane (grime.glsl) and the daylight it throws back. un: a hung unit, whose vUV runs from -1 to 1
+vec3 gRain = vec3(0);
 float dirtOn(vec3 N, float nv, float dist, bool un, float old) {
     if (dist > 70. || abs(N.z) > .5) return 0.; vec3 T = normalize(vec3(-N.y, N.x, 0.)); float px = dist * 1.1 / PIXH / max(nv, .15), id = 0., sill = 9.; vec2 p, S = vec2(0.);
     if (un) { vec2 a = dFdx(vUV), b = dFdy(vUV); vec3 A = dFdx(vP), B = dFdy(vP); float D = a.x * b.y - a.y * b.x; if (abs(D) > 1e-12) S = 2. * vec2(length(A * b.y - B * a.y), length(B * a.x - A * b.x)) / abs(D); p = (vUV * .5 + .5) * S; id = dot(floor(vE.xyz * 255. + .5), vec3(1., 3.7, 7.1)); }
     else if (vE.w > .005) { S = vE.xy * 10.2; p = vUV; sill = vE.z * 10.2; id = floor(vP.z - p.y) + dot(floor(vP.xy - T.xy * p.x + .5), vec2(3.1, 7.7)); }
     else p = vec2(dot(vP.xy, T.xy), vP.z);
-    return 1. - pow(1. - grime(p, S, .010, sill, id, old, px), 1. / max(nv, .3));
+    if (RAIN > 0. && dist < 25.) gRain = rainOn(p, S.y > 0. ? S.y - p.y : 1., id, RAIN, TIME, px);
+    return 1. - pow(1. - (1. - .7 * sat(RAIN)) * (1. - gRain.z) * grime(p, S, .010, sill, id, old, px), 1. / max(nv, .3));
 }
 vec3 dirtLit(float c, vec3 N, float dist) { if (c < .002) return vec3(0); vec3 E = giE(giFetch(vP + N * .9), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI; return vec3(.36, .34, .30) * c * E; }
 // A hung unit of coated double glass (vE.w = 1): vE.xy how it leans, vE.z how it bulges (two sheets with a sealed space between them follow the weather), vUV -1..1 across it.
@@ -26,16 +28,16 @@ const vec3 UNIT_F = vec3(.024, .084, .120);
 void unitPane(vec3 V, vec3 N0) {
     vec3 T = normalize(vec3(-N0.y, N0.x, 0.)), B = cross(N0, T); vec2 lean = (vE.xy * 255. - 128.) / 127. * .0125, q = vUV; float bow = (vE.z * 255. - 128.) / 127. * .0070; vec2 id = floor(vE.xy * 255. + .5); float dist = length(uCam.xyz - vP);
     lean += q * bow + (vec2(vnoise(q * 2.1 + id), vnoise(q * 2.1 + id.yx + 31.)) - .5) * .0014; vec3 N = normalize(N0 + T * lean.x + B * lean.y); float c = pow(1. - sat(dot(N0, V)), 3.6); vec3 F = UNIT_F + (1. - UNIT_F) * c;
-    float dirt = dirtOn(N0, sat(dot(N0, V)), dist, true, .55); F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt), 1.); return; }
+    float dirt = dirtOn(N0, sat(dot(N0, V)), dist, true, .55); F *= 1. - dirt; N = normalize(N + T * gRain.x + B * gRain.y); if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }
     vec3 R = reflect(-V, N), sky; bool hit; float far; vec3 col = mirrorTrace(vP, N0, R, dist, hit, sky, far); col = lampsIn(col, vP, R, hit ? far : 1e4, dist); o = vec4(min(col * F + skyE(vec3(0, 0, 1)) * vec3(.004, .017, .023) * step(59.3, vP.z) + dirtLit(dirt, N0, dist), vec3(4000.)), 1.);      // and a film of blue-green from the coating, which shows where nothing bright stands behind the glass or before it
 }
 void main() {
     if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .108 : .08 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
-    float dist = length(uCam.xyz - vP), dirt = rail ? 0. : dirtOn(N, nv, dist, false, coat ? .6 : .8); F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt), 1.); return; }
+    float dist = length(uCam.xyz - vP), dirt = rail ? 0. : dirtOn(N, nv, dist, false, coat ? .6 : .8); F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }
     if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041), 1.); return; }      // panels in a railing: scratched, only a dull shine
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72));
-    vec3 R = normalize(reflect(-V, normalize(N + (coat ? 0. : .010) * (vec3(hash22(pane), hash12(pane + 7.)) - .5) + .004 * (vnoise(vP.xz * 1.7 + vP.yy) - .5)))); bool hit; float far; gPlain = teal > 0.; vec3 sky, col = mirrorTrace(vP, N, R, dist, hit, sky, far);
+    vec3 R = normalize(reflect(-V, normalize(N + (coat ? 0. : .010) * (vec3(hash22(pane), hash12(pane + 7.)) - .5) + .004 * (vnoise(vP.xz * 1.7 + vP.yy) - .5) + vec3(-N.y, N.x, 0.) * gRain.x + vec3(0., 0., gRain.y)))); bool hit; float far; gPlain = teal > 0.; vec3 sky, col = mirrorTrace(vP, N, R, dist, hit, sky, far);
     if (vC.r > vC.g + .01 && vC.b > vC.g) col = mix(col, skyE(vec3(0, 0, 1)) * .05, smoothstep(.22, .40, R.z));      // a pinkish tint marks a pane below a ceiling: it gives back the ceiling
     if (teal > 0.) { float k = .16 * dot(skyE(vec3(0, 0, 1)), vec3(.3, .6, .1)), l = dot(col, vec3(.3, .6, .1)); col = mix(col, (col * min(1., (hit ? 1.75 : .60) * k / max(l, 1e-4)) + k * .20) * vec3(.93, 1.10, 1.04), teal); }      // grey-green panes (Uris reading room): far, bright things stand muted in them, dark ones under a grey bloom
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
