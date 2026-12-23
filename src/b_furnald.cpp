@@ -11,7 +11,7 @@ namespace {
 const float XW = -117.65f, XR = -105.71f, XP = -99.04f, YN = -144.85f, YA = -156.65f, YB = -174.87f, YS = -186.68f, YC = -165.78f;   // west wall, recess, pavilion, north end, wing sides, south end, axis
 const float XN = -99.05f, XS = -99.10f;                                       // east ends of the two wings
 const float PJ = .18f, XNL = XN + PJ, XSL = XS + PJ, YSL = YS - PJ, YNL = YN + PJ;      // the two lowest storeys stand this far in front of the brick
-const Tint WHT{238, 238, 234}, CREAM{188, 187, 180}, BLK{30, 32, 34}, DOORB{26, 33, 44}, FRP{196, 202, 206}, RG{102, 116, 112}, IRON{78, 81, 83}, STN{244, 245, 240}, PVT{252, 249, 242}, ARC{255, 249, 237}, SOOT{150, 153, 154}, BRF{236, 186, 200}, CU{255, 251, 232};   // tints fitted to the footage: grey weathered stone, crimson brick
+const Tint WHT{238, 238, 234}, CREAM{188, 187, 180}, BLK{30, 32, 34}, DOORB{26, 33, 44}, FRP{196, 202, 206}, RG{102, 116, 112}, IRON{78, 81, 83}, STN{244, 245, 240}, PVT{252, 249, 242}, ARC{255, 249, 237}, SOOT{150, 153, 154}, BRF{219, 168, 178}, CU{255, 251, 232};   // tints fitted to the footage: grey weathered stone, crimson brick
 // Broadway side, from the lidar and two street photographs of 2024 (loc.gov, C. J. Vergara) solved on the window grid: basement and two storeys are one granite wall in courses of .70 m, running on over the café between the halls
 const float XWL = -118.38f, XWP = -118.64f, YL1 = -136.35f, YL0 = -136.98f, CW = .70f, CS = .57f; const Mat MGR = M_LIMESTONE; const Tint GRN{247, 242, 235};      // its plane, the plinth's, its north end, the café's, course heights
 struct Lv { float a, b; };                                                    // sill and head of every storey, NAVD88
@@ -165,7 +165,7 @@ std::vector<float> rec7(float c) { return {c - 7.75f, c - 4.92f, c - 2.80f, c, c
 // brick part of a wall from the belt to the attic: windows on every floor, sills, the frieze with its festoons and panels, stone corner piers
 void upper(World& w, const Face& f, const std::vector<float>& cx, float pierL, float pierR, bool panels = true) {
     MeshBuilder& b = w.st; std::vector<Win> A, B; for (float x : cx) { for (Lv l : {F4, F5, F6}) A.push_back({x, 1.13f, l}); for (Lv l : {F7, F8}) B.push_back({x, 1.13f, l}); }
-    zone(w, f, ZB1 - .1f, ZR0 + .05f, M_BRICK_HALL, BRF, .15f, A); zone(w, f, ZR0 + .05f, ZR1, M_BRICK_HALL, {196, 156, 178}, .15f, {}); zone(w, f, ZR1, ZT0 + .1f, M_BRICK_HALL, BRF, .15f, B);
+    zone(w, f, ZB1 - .1f, ZR0 + .05f, M_BRICK_HALL, BRF, .15f, A); zone(w, f, ZR0 + .05f, ZR1, M_BRICK_HALL, {181, 141, 158}, .15f, {}); zone(w, f, ZR1, ZT0 + .1f, M_BRICK_HALL, BRF, .15f, B);
     for (float x : cx) for (Lv l : {F4, F5, F8}) deck(w, "fu_sill", f, x, 0, l, 1.13f, STN);
     b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = STN; float z0 = ZB1 - .02f, z1 = ZT0 + .02f; if (pierL > 0) { size_t v0 = b.v.size(); b.box({0, -.07f, z0}, {pierL, .02f, z1}, M_LIMESTONE, 8 | 16 | 32); for (size_t k = v0; k < b.v.size(); k++) { b.v[k].ex[3] = 92; b.v[k].ex[1] = 40; } } if (pierR > 0) { size_t v0 = b.v.size(); b.box({f.len - pierR, -.07f, z0}, {f.len, .02f, z1}, M_LIMESTONE, 8 | 16 | 32); for (size_t k = v0; k < b.v.size(); k++) { b.v[k].ex[3] = 92; b.v[k].ex[1] = 40; } }
     float zc = 58.005f; for (float x : cx) w.put("fu_swag", fp(f, x, 0, zc), f.yaw, 0, 0, STN);
