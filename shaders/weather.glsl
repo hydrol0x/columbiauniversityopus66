@@ -7,28 +7,28 @@
 // gIn: metres to what stands out at the sides of this face (+T, -T, +B, -B; 99: nothing), from src/weather.cpp. The marks are read from the metal masks (layer 11: r mottling,
 // g runs, a a second mottling), so that they blur by themselves with distance.
 vec4 gIn = vec4(99.);
-bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || m == PALEGR || m == CONCR || m == QUARRY || m == CHAPELB || m == STACKB || m == PALEBR || m == SCHISTM || m == RUBBLE || m == BLUEST || m == STEPM || m == STEPPINK; }      // walls, trim and bases; paving and metals have their own
+bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || m == PALEGR || m == CONCR || m == QUARRY || m == CHAPELB || m == WINGB || m == ECBRICK || m == STACKB || m == PALEBR || m == SCHISTM || m == RUBBLE || m == BLUEST || m == STEPM || m == STEPPINK; }      // walls, trim and bases; paving and metals have their own
 float heightAbove(vec3 gN, float dist) { vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; return dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.))) ? max(vP.z - textureLod(uGz, gu, 0.).r, -.2) : 99.; }
 struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches (lightness, pink against green, warm against blue), strength of soot, of runs, of green films, of specks, of pale arrises; gain keeps the mean colour
 Wx wxOf(int mat, bool brick, bool pale) {
     if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);
-    if (pale) return Wx(vec3(.34, .10, .15), .85, .40, .55, 0., .6, 1.05);
+    if (pale) return Wx(vec3(.28, .055, .17), .85, .40, .55, 0., .6, 1.05);
     if (mat == STEPM || mat == STEPPINK) return Wx(vec3(.20, .06, .10), .5, .55, .5, 0., .3, 1.03);      // stonework.cpp gives each block its tone
-    if (mat == CONCR) return Wx(vec3(.42, .06, .12), .9, .9, .8, .5, .3, 1.07);
-    if (mat == PINKGRAN) return Wx(vec3(.40, .14, .16), .9, 1.25, .7, .6, .8, 1.09);
-    return Wx(vec3(.42, .09, .15), .9, 1.15, .8, .7, .8, 1.08);      // grey and pale granite, steps, schist
+    if (mat == CONCR) return Wx(vec3(.42, .045, .12), .9, .9, .8, .5, .3, 1.07);
+    if (mat == PINKGRAN) return Wx(vec3(.40, .09, .16), .9, 1.25, .7, .6, .8, 1.09);
+    return Wx(vec3(.42, .055, .16), .9, 1.15, .8, .7, .8, 1.08);      // grey and pale granite, steps, schist
 }
 void weather(int mat, bool brick, bool pale, vec2 q, vec3 gN, float dist, float hz, float jx, float occ, inout vec3 alb, inout float rough) {
     Wx W = wxOf(mat, brick, pale); bool wall = abs(gN.z) < .5, top = gN.z > .7; float px = dist / (uProj[1][1] * uRes.y * .5), near = clamp(1.5 - px * 220., 0., 1.);
 #ifdef INST
     q += vec2(vI.z * 37., vI.z * 11.);
 #endif
-    // a: clouds. b: on a wall the same mottling drawn out downwards, streaks of 4 to 20 cm, and in g runs a few mm wide; on tops finer clouds
+    // a: clouds, nothing finer than 1 cm in them. b: on a wall the same mottling drawn out downwards, streaks of 4 to 20 cm, and in g runs a few mm wide; on tops finer clouds
     vec2 dx = dFdx(q), dy = dFdy(q), k = wall ? vec2(.74, .085) : vec2(.61), p = q * k + .17; if (wall) p += vec2(.26 * sin(q.x * .9) + .11 * sin(q.x * 2.1), .6 * sin(q.x * .77 + 1.));      // no two metres of a wall alike
-    vec4 a = textureGrad(uAlb, vec3(q * .19 + .31, 11.), dx * .19, dy * .19), b = textureGrad(uAlb, vec3(p, 11.), dx * k * 2., dy * k * 2.); a = vec4(sqrt(a.rg), a.ba); b = vec4(sqrt(b.rg), b.ba);
+    vec4 a = textureLod(uAlb, vec3(q * .19 + .31, 11.), max(2.3, log2(max(length(dx), length(dy)) / .00257))), b = textureGrad(uAlb, vec3(p, 11.), dx * k * 2., dy * k * 2.); a = vec4(sqrt(a.rg), a.ba); b = vec4(sqrt(b.rg), b.ba);
     float m1 = a.r - .52, m2 = a.a - .31, n1 = b.r - .52, n2 = b.a - .31;
     bool clean = pale && vE.w > 0. && vE.w < .02; if (wall && pale) n1 *= .4;      // clean: Butler's washed walls
-    vec3 d = vec3(m1 * .7 - m2 * .5 + n1 * .5, m1 * .6 - m2 * .8 + n2 * .6, m1 * .5 - m2 * .5 - n1 * .4) * W.pat; alb *= max(vec3(1. + d.x) + d.y * vec3(.8, -.24, .10) + d.z * vec3(.12, .06, -.9), .4);
+    vec3 d = vec3(m1 * .7 - m2 * .5 + n1 * .5, m1 * 1.1 - m2 * 1.5, m2 * 1.5 - m1 * .2) * W.pat; alb *= max(vec3(1. + d.x) + d.y * vec3(.8, -.24, .10) + d.z * vec3(.12, .06, -.9), .4);
     float s = 0., r = 0., g = 0., rub = 0., up = gIn.z, foot = min(gIn.w, hz), side = min(gIn.x, gIn.y), old = smoothstep(.16, .52, a.a);      // soot, runs, green film; old: where dirt has gathered
     if (wall) {
         float st = smoothstep(.46, .82, b.r + .3 * m1 + .25 * m2), th = smoothstep(.16, .55, b.g), far_ = .25 + 1.5 * b.a + .8 * old, fall = up;      // broad streaks, thin runs, how far they reach
@@ -54,6 +54,6 @@ void weather(int mat, bool brick, bool pale, vec2 q, vec3 gN, float dist, float 
 #endif
     if (clean) W = Wx(W.pat * .6, .5, .25, .3, 0., W.edge, 1.02);
     s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7); g = min(g * W.wash, 1.) * (1. - .6 * s);
-    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(vec3(.50, .52, .45), vec3(.56, .47, .37), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
+    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(vec3(.50, .52, .45), vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
     if (W.spk > 0. && px < .004 && hz < 3.5) alb *= 1. - W.spk * .6 * spots(q * vec2(.8, 1.3), .075, .0012, .0050, .40, px) - W.spk * .45 * spots(q * vec2(.7, 1.4) + 3.3, .21, .003, .011, .30, px);
 }
