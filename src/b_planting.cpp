@@ -14,11 +14,11 @@ static void build(World& w) {
     }
     m.tint = {}; fprintf(stderr, "planting: %d mulch rings\n", cnt);
 }
-// n dead plane leaves on a square metre: five-lobed, curled up at the rim, buff, salmon and red-brown. s0 to s1: length from the stalk to the tip of the middle lobe
+// n dead plane leaves on a square metre: five-lobed, curled up at the rim: straw, buff, grey-brown and dark brown, a few reddish (the bed before Buell Hall, second 292). s0 to s1: length from the stalk to the tip of the middle lobe
 void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse) {
-    const float A[10] = {-108, -80, -52, -27, 0, 27, 52, 80, 108, 180}, R[10] = {.60f, .54f, .86f, .70f, 1, .70f, .86f, .54f, .60f, .34f}; const int pal[6][3] = {{152, 118, 104}, {130, 100, 84}, {104, 78, 68}, {164, 126, 112}, {126, 88, 72}, {112, 68, 52}}, S = coarse ? 2 : 1, N = 10 / S;
+    const float A[10] = {-108, -80, -52, -27, 0, 27, 52, 80, 108, 180}, R[10] = {.60f, .54f, .86f, .70f, 1, .70f, .86f, .54f, .60f, .34f}; const int pal[8][3] = {{167, 144, 127}, {154, 130, 113}, {126, 110, 104}, {145, 119, 103}, {122, 92, 80}, {94, 78, 72}, {162, 146, 120}, {139, 110, 103}}, S = coarse ? 2 : 1, N = 10 / S;
     for (int k = 0; k < n; k++) {
-        vec3 o{g.range(-.5f, .5f), g.range(-.5f, .5f), g.f() * lift}; float a = g.f() * 6.283f, s = g.range(s0, s1), cu = g.range(-.3f, 1.3f), cv = g.range(.2f, 1.7f), tu = g.range(-tilt, tilt), tv = g.range(-tilt, tilt), tone = g.range(.80f, 1.12f), w = 1 - .28f * cv, ca = std::cos(a), sa = std::sin(a); const int* c = pal[g.i(6)]; uint32_t b = uint32_t(M.v.size());
+        vec3 o{g.range(-.5f, .5f), g.range(-.5f, .5f), g.f() * lift}; float a = g.f() * 6.283f, s = g.range(s0, s1), cu = g.range(-.3f, 1.3f), cv = g.range(.2f, 1.7f), tu = g.range(-tilt, tilt), tv = g.range(-tilt, tilt), tone = g.range(.80f, 1.12f), w = 1 - .28f * cv, ca = std::cos(a), sa = std::sin(a); const int* c = pal[g.i(8)]; uint32_t b = uint32_t(M.v.size());
         for (int i = 0; i <= N; i++) {
             int j = i ? (i - 1) * S : 0; float q = i ? A[j] * PI / 180 : 0, r = i ? R[j] * (coarse ? .92f : 1) * g.range(.70f, 1.14f) : 0, u = r * std::cos(q), v = r * std::sin(q), t = tone * (i ? 1.06f : .80f) * (i % 2 || coarse ? 1 : .9f); vec2 d{cu * u + tu, cv * v + tv}; Vtx x{};
             x.p = {o.x + s * (u * ca - v * w * sa), o.y + s * (u * sa + v * w * ca), std::max(.003f, o.z + s * (.5f * cu * u * u + .5f * cv * v * v + tu * u + tv * v))}; x.n = packN(normalize(vec3{-d.x * ca + d.y * sa, -d.x * sa - d.y * ca, 1})); for (int e = 0; e < 3; e++) x.c[e] = uint8_t(std::min(255.f, c[e] * t)); x.mat = M_LEAF; x.ex[0] = 128; x.ex[2] = i ? 245 : 190; x.ex[3] = 255; M.v.push_back(x);
