@@ -5,13 +5,13 @@ uniform highp sampler2DArray uAbove; uniform vec4 uCov;
 float outline(int k, float x, float t) {
     x = abs(x);
     if (k == 0) { float w = t < .66 ? .07 + .90 * pow(smoothstep(.10, .68, t), .85) : .97 * (1. - pow((t - .66) / .34, 1.7)); if (t > .46 && t < .95) w *= .84 + .22 * fract((t - .46) * 6.3); return w - x; }
-    if (k == 1) { vec3 c = mix(vec3(.040, .078, .022), vec3(.125, .165, .040), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)); float w = fract(r * 13.3); return w > .70 ? mix(vec3(.105, .055, .032), vec3(.200, .120, .062), fract(r * 5.7)) : w > .58 ? mix(c, vec3(.20, .17, .05), .6) : c; }      // lobed leaves on the way to brown
+    if (k == 1) { vec2 p = vec2(x, t * 1.55 - .42); float a = atan(p.x, p.y), w = .56 + .44 * pow(abs(cos(a * 1.25)), 1.6) * (a < 2.2 ? 1. : .6); w *= a < .6 ? 1.08 : a < 1.9 ? .92 : .62; return w - length(p); }
     return pow(max(0., sin(PI * pow(clamp(t, 0., 1.), .85))), .62) - x;
 }
 // the colour of a leaf: tone is the mood of the place (0 deep green in the shade, 1 yellow green in the light), r a random number, up 1 for a young leaf
 vec3 leafColour(int k, float tone, float r, float up) {
     if (k == 0) { float y = sat(.05 + 1.55 * (tone - .37) + .45 * (r - .5) + .20 * (up - .5)); vec3 c = mix(vec3(.036, .084, .015), mix(vec3(.076, .148, .015), vec3(.158, .222, .018), smoothstep(.45, 1., y)), smoothstep(0., .55, y)); c *= .85 + .30 * fract(r * 7.7); if (up < .3) c *= vec3(.80, .78, .85); return r > .975 ? vec3(.150, .098, .042) : r > .95 ? mix(c, vec3(.24, .22, .05), .6) : c; }
-    if (k == 1) { vec3 c = mix(vec3(.024, .050, .022), vec3(.055, .092, .030), sat(tone * .9 + .5 * (r - .5) + .15 * up)); return r > .965 ? vec3(.13, .085, .045) : mix(c, vec3(.070, .042, .036), step(.86, fract(r * 13.3)) * .45); }
+    if (k == 1) { vec3 c = mix(vec3(.040, .078, .022), vec3(.125, .165, .040), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)); float w = fract(r * 13.3); return w > .70 ? mix(vec3(.105, .055, .032), vec3(.200, .120, .062), fract(r * 5.7)) : w > .58 ? mix(c, vec3(.20, .17, .05), .6) : c; }      // lobed leaves on the way to brown
     vec3 c = mix(vec3(.026, .042, .028), vec3(.056, .080, .044), sat(tone + .6 * (r - .5) + .2 * up - .1)); return r > .97 ? vec3(.115, .080, .045) : mix(c, vec3(.060, .036, .032), step(.88, fract(r * 13.3)) * .6);
 }
 void main() {

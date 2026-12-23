@@ -252,7 +252,7 @@ def variegated():
     def leaf(p, d, k, u):
         if k >= 0 and u < .30: return
         for q in ((0, 1) if k >= 0 else (0, 1, 2, 3)):
-            o = around(d, k * 2.0 + q * math.pi + r.normal(0, .25)) if k >= 0 else around(d, q * 1.57 + .4); L = r.uniform(.040, .060) * (1.08 - .28 * u); g = r.random(); pale = mix((.70, .74, .40), (.80, .80, .56), r.random()); mid = mix((.30, .42, .15), (.47, .58, .23), g)
+            o = around(d, k * 2.0 + q * math.pi + r.normal(0, .25)) if k >= 0 else around(d, q * 1.57 + .4); L = r.uniform(.040, .060) * (1.08 - .28 * u); g = r.random(); pale = mix((.70, .82, .34), (.82, .90, .50), r.random()); mid = mix((.34, .50, .15), (.50, .66, .23), g)
             t.leaf(p, o * (1.1 - .4 * u) + d * (.45 + .55 * u) - V(0, .15, 0), Z + d * .5 + r.normal(0, .3, 3), L, L * r.uniform(.30, .38), ELLIPTIC, mid, mix(mid, pale, .7), .18, r.normal(.5, .3), .05, r.normal(0, .25), .15, 0, pale, 0, .35, nu=14)
     leafy(t, t.way(V(0, -.01, 0), V(0, 1, 0), .145, 12, .04), [(a, b, L * 1.35, z) for a, b, L, z in FAN[2:9]], leaf, .0085, (.45, .38, .24), .0018, .3); return t
 def kale():
@@ -267,7 +267,7 @@ def kale():
 def lettuce():
     """broad upright leaves of chard, pale green ribs"""
     t = Twig(.22, 63); r = t.r
-    for k in range(9): a = .95 * (2 * (k + .5) / 9 - 1) + r.normal(0, .1); d = V(math.sin(a), math.cos(a), r.normal(.1, .25)); L = r.uniform(.11, .18) * (1 - .25 * abs(a)); c = mix((.27, .46, .14), (.46, .64, .22), r.random()); w = t.way(V(.01 * a, -.01, 0), d, L * .35, 4, .03); t.stem(w, .0042, .0030, (.72, .76, .52)); t.leaf(w[-1], d, Z + r.normal(0, .4, 3), L * .75, L * r.uniform(.38, .50), OBOVATE, c, c * 1.15, .35, r.normal(.7, .4), .1, r.normal(0, .4), .9, 8, None, 7, .50, nu=30)
+    for k in range(9): a = .95 * (2 * (k + .5) / 9 - 1) + r.normal(0, .1); d = V(math.sin(a), math.cos(a), r.normal(.1, .25)); L = r.uniform(.11, .18) * (1 - .25 * abs(a)); c = mix((.27, .46, .14), (.46, .64, .22), r.random()); w = t.way(V(.01 * a, -.01, 0), d, L * .35, 4, .03); t.stem(w, .0042, .0030, (.72, .76, .52)); t.leaf(w[-1], d, Z + r.normal(0, .4, 3), L * .75, L * r.uniform(.38, .50), OBOVATE, c, c * 1.15, .35, r.normal(.7, .4), .1, r.normal(0, .4), .32, 8, None, 3, .50, nu=30)
     return t
 def deadstalk():
     """thin brown stalks with withered leaves and seed heads left standing over the winter"""
@@ -283,7 +283,7 @@ def deadstalk():
     return t
 def fallen():
     """one withered oval leaf, curled: what lies on hedges and beds in December"""
-    t = Twig(.07, 67); t.leaf(V(0, .002, 0), V(.06, 1, 0), Z, .064, .037, ELLIPTIC, (.62, .47, .26), (.66, .53, .34), .35, .9, .2, .35, .35, 7, None, 6, .75, tip=(.46, .29, .16), nu=40); return t
+    t = Twig(.07, 67); t.leaf(V(0, .002, 0), V(.06, 1, 0), Z, .064, .037, ELLIPTIC, (.62, .47, .26), (.66, .53, .34), .35, .9, .2, .35, .16, 6, None, 0, .75, tip=(.46, .29, .16), nu=40); return t
 def one(L, k, f, col, back, seed, **o):
     """a single leaf for the outermost shoots, which are modelled leaf by leaf; the picture is as high as the leaf"""
     def go(): t = Twig(L, seed); t.leaf(V(0, .004 * L, 0), V(0, 1, 0), Z, L * .985, L * k, f, col, back, curl=.12, blot=.03, nu=40, **o); return t
