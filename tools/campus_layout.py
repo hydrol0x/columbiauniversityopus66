@@ -95,7 +95,7 @@ def z_fivy(x, y):   return 39.44 + .44 * max(0, 1 - ((x + 85) / 6.6) ** 2) * max
 def z_flane(x, y):  return lerp(x, [-118.9, -107, -101.4, -97.8, -95.4, -93, -90.6, -87.5, -84.6, -82.2, -79.8, -77, -73, -70], [37.80, 37.93, 38.0, 38.19, 38.37, 38.56, 38.70, 38.76, 38.98, 39.2, 39.36, 39.42, 39.8, 40.2])
 def z_hamilton(x, y): return lerp(y, [-215, -190, -145], [39.5, 39.6, 40.7])
 def z_north(x, y):  return lerp(y, [182, 191], [lerp(x, [-60, -44, -36, -28], [47.02, 47.0, 46.95, 46.9]), 46.25]) if x > -36 else lerp(x, [-60, -44, -36], [47.02, 47.0, 46.95])
-def z_uramp(x, y):  return lerp(y, [98.0, 99, 103, 110, 116, 121, 125.3], [46.23, 46.25, 46.39, 46.60, 46.77, 46.90, 46.96])
+def z_uramp(x, y):  return lerp(y, [98.0, 99, 103, 110, 116, 121, 125.3, 126.03, 126.87], [46.23, 46.25, 46.39, 46.60, 46.77, 46.90, 46.96, 46.965, z_north(x, y) - .006])
 def z_dodge(x, y):  return 43.25
 def z_dodgel(x, y): return 44.82                      # landing of its stair
 def z_pit(x, y):    return 38.3
@@ -280,7 +280,7 @@ for i in range(8): add("limestone", "uris", R(-40, 80 + i * 5.4, -34.8, 80.45 + 
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("concrete", "void", R(-43.4, 98.6, -40.4, 124.4))                              # deep gap between the ramp and the terrace wall
-add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("deckbrick", "uramp", R(-53, 125.3, -43.6, 127.45))
+add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("flagstone", "uramp", R(-53.6, 123.95, -43.4, 124.3)); add("deckbrick", "uramp", R(-53, 124.3, -43.6, 126.03)); add("plaza", "uramp", R(-53, 126.02, -43.6, 126.87))
 add("concrete", "void", unary_union([R(-54.76, 98.5, -53.7, 105.8), R(-54.76, 107.6, -53.6, 124.2), R(-77, 122.95, -54.7, 124.2)])); add("concrete", "dodge", unary_union([R(-53.75, 105.7, -48.95, 122.3), R(-54.76, 105.8, -53.6, 107.6)])); add("concrete", "dodgel", R(-53.75, 99.2, -48.95, 105.7)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
 for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5, .25, 54.6), (99.1, .25, 54.6), (108.3, .25, 54.6), (115.5, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
 add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
@@ -293,13 +293,13 @@ def kerbbed(x0, y0, x1, y1, a=.55, wide=0, m=1.2):       # soil inside the kerb;
     return g
 PBEDS = [((-83.2, 151.1, -68.0, 166.5), .55, 1.15, "lawn"), ((-57.65, 151.1, -42.28, 166.5), .55, 1.15, "lawn"), ((-83.2, 138.5, -68.0, 146.05), .55, 0, "lawn"), ((-50.2, 138.5, -42.28, 146.05), .55, 0, "mulch"), ((-83, 171.6, -72, 175.9), .5, 0, "ivy"), ((-53.8, 171.6, -42.3, 175.85), .5, 0, "ivy")]
 PSOIL = [kerbbed(*b, a, wd) for b, a, wd, _ in PBEDS]
-WBED = poly((-68.5, 125.0), (-53.1, 125.0), (-53.1, 127.2), (-56.95, 132.0), (-62.5, 132.0), (-62.5, 134.9), (-68.5, 134.9))
+WBED = poly((-68.5, 124.4), (-53.1, 124.4), (-53.1, 127.2), (-56.95, 132.0), (-62.5, 132.0), (-62.5, 134.9), (-68.5, 134.9))
 EBED = unary_union([R(-43.3, 125, -34.2, 129.5), R(-41.0, 129.4, -34.2, 132.0)])
 for (b, a, wd, m), g in zip(PBEDS, PSOIL): add("granite", "pkerb", R(*b)); add(m, "pbed", g); add(m, "pbed", g.buffer(-.8)); add(m, "pbed", g.buffer(-2.5))
 add("ivy", "wbed", WBED); add("ivy", "wbed", WBED.buffer(-.8)); add("ivy", "wbed", WBED.buffer(-1.8)); add("ivy", "pkerb", EBED)
 # Schapiro walk and the engineering plaza: brick bands framing pale concrete panels, 3.6 m grid
 WALK = R(-26.0, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
-add("panel", "north", unary_union([R(-36.17, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)])); add("flagstone", "north", R(-37.2, 139.5, -36.17, 181))      # dark ground under the grey planks and their pale edge (area_northplaza.cpp)
+add("panel", "north", unary_union([R(-36.17, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)]))
 BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
 for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 181))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
 for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.17, bandc(y) - BW / 2, -26.15 if y > 160 else -26.6, bandc(y) + BW / 2))
@@ -499,7 +499,7 @@ pt("alma_mater", XC, -52.645); pt("sundial", -.65, -120.7); pt("lion", -48.67, 6
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.32, -145.44, 0)
 pt("tempietto", 85.95, -191.02); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 41.2, -46.3); pt("flagpole", -41.2, -46.5)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
-pt("reclining", -69.1, 58.3, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90)
+pt("reclining", -69.1, 58.3, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
 # Positions and heights from the city's lidar survey (every free-standing lamp leaves 1 to 14 returns at its top, 4.0 to 4.3 m above the ground), checked
 # against the walk film; under the trees of College Walk and in the courts from the film and the shadows in the aerial alone. Three patterns, all 4.2 m: the default has a
@@ -533,11 +533,7 @@ for x, y in ((-49.6, -216), (51.0, -213.4), (89.1, -205.2), (82.0, -205.2), (89.
              (74.1, -164.2), (74.1, -178.8), (74.4, -188.1), (74.0, -201.0), (74.2, -212.4), (86.1, -200.0), (86.0, -182.4)):      # courts and Hamilton's lawn: triangulated in seconds 1336 to 1576; the last two stand on either side of the tempietto (1510 to 1518)
     pt("lamp", x, y)
 for x, y in ((88.8, -160.4), (81.5, -160.4), (89.4, -177.0), (82.0, -176.6)): pt("lamp", x, y, off=1)      # the paved court before Hartley: still unlit from 1390 to 1488
-# benches: long granite/wood benches by the lawns and walks
-for y in (-136.6, -152, -167.6, -182.6): pt("bench_stone", -10.0, y, 90); pt("bench_stone", 9.0, y, -90)
-for x in (-37, -30, -23): pt("bench_stone", x, -127.2, 0)
-for x in (22, 29, 36): pt("bench_stone", x, -127.2, 0)
-for x, y, h in ((-14.2, 50, 90), (-14.2, 56, 90), (13.6, 50, -90), (13.6, 56, -90), (-72, 58.2, 0), (25.4, -22.4, 42), (-88.2, 22, 90), (20.35, -40.35, -24)): pt("bench_stone", x, y, h)
+# benches: src/area_benches.cpp
 for x, y in ((89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
 for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (-20, -92), (20, -92), (25.1, -45.9), (25.95, -45.9), (43.0, 12.95), (42.98, 12.02), (-44.5, 37.3), (-44.35, 38.1), (-44.25, 38.85), (-44.3, 13.25), (-44.15, 14.0), (-44.05, 14.75), (-32.3, 68.9), (-31.45, 68.9), (-30.6, 68.9), (43.8, -17.3), (44.1, -16.55), (40.6, 62), (-55, 66), (103, 14), (-101, 15.4)):
