@@ -10,8 +10,19 @@ bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out 
     else {
         float share = min(1., leaf * 1.45); if (min(.995, mix(h, pl, .35 * patchy)) > share || leaf < .012) return false; keep = leaf / share;
         if (age < 126.5) { float y = 1. - age / 127.; tone = vec4(uLeafT[k].rgb, -y); if (h * .98 < y) { int s = int(uLeafT[k].w + .5); mat = big ? 29 : 28; pic = big ? (s == 0 ? 3 : 2) : s; tone.w = -1. - y; } }
-        else if (age > 128.5) { float t = (age - 128.) / 127., w = (.25 + .45 * patchy) * (.45 * pl + .30 * (1. - aE.z) + .25 * g); tone = vec4(uLeafT[k + 1].rgb, max(.001, (t - w) / (1. - w)) + .30 * smoothstep(.75, .15, leaf));      // parts of the crown start later, all end together; the last leaves are the brownest
+        else if (age > 128.5) { float t = (age - 128.) / 127., w = (.28 + .47 * patchy) * (.48 * (1. - pl) + .32 * (1. - aE.z) + .20 * g); tone = vec4(uLeafT[k + 1].rgb, max(.001, (t - w) / (1. - w)) + .30 * smoothstep(.75, .15, leaf));      // the sunny top turns first, the skirts and the inside stay green for longer, all end together; the last leaves are the brownest
             full = mix(uLeafT[k + 2].rgb, uLeafT[k + 3].rgb, smoothstep(.15, .85, .55 * fract(iS.w * 7.7) + .45 * pl)); }
     }
     if (pic >= 0) uv = vec2(pic & 1, pic >> 1) * .5 + .002 + l * .496; return true;
+}
+// Leaf sprays of a crown are flat pictures. Seen from their edge they would be streaks, where the real spray has depth: they turn towards the eye, so far that hardly one is ever seen from its edge, but never jump.
+// uv: corner (bit 0), tile (bit 1), axis (11 + 11 bits), roll (9), length (10), see turning() in trees.cpp. e: the eye in the tree's own frame. face: the normal the spray was given, by which it is lit.
+void turnSpray(inout vec3 p, inout vec2 uv, out vec3 face, vec3 e, float s0) {
+    int a = int(uv.x + .5), b = int(uv.y + .5); vec2 co = vec2(a & 1, b & 1), o = vec2((a >> 2) & 2047, (b >> 2) & 2047) / 2047. * 2. - 1.; vec3 d = vec3(o, 1. - abs(o.x) - abs(o.y)); float t = max(-d.z, 0.); d.xy += vec2(d.x >= 0. ? -t : t, d.y >= 0. ? -t : t); d = normalize(d);
+    vec3 u = normalize(cross(d, abs(d.z) < .9 ? vec3(0., 0., 1.) : vec3(1., 0., 0.))), w = cross(d, u); float r = float(a >> 13) / 512. * 6.2831853, L = float((b >> 13) & 1023) / 1023. * 4.; vec3 s = u * cos(r) + w * sin(r); face = cross(s, d);
+    uv = vec2((a >> 1) & 1, (b >> 1) & 1) * .5 + .002 + co * .496;
+#ifndef SHADOW
+    vec3 c = p - (s * (co.x - .5) + d * (.5 - co.y)) * L, v = e / s0 - c; float far = length(v), on = smoothstep(1.5, 7., far); v /= max(far, .01);
+    vec3 d2 = normalize(d - v * dot(d, v) * .62 * on), h = cross(d2, v); h /= max(length(h), 1e-3); vec3 f = cross(h, d2), s1 = s - d2 * dot(s, d2); float q = atan(dot(s1, f), dot(s1, h)); q -= .66 * on * sin(2. * q); p = c + ((h * cos(q) + f * sin(q)) * (co.x - .5) + d2 * (.5 - co.y)) * L;
+#endif
 }

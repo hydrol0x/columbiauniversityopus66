@@ -177,7 +177,8 @@ void main() {
         float gloss = .62, own = 0.; if (mat > 14 || crown) {                    // twigs modelled leaf by leaf (tools/cook_shrub_twigs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together
             vec4 q4 = texture(uLeaf, vec3(vUV, crown ? mat == 10 ? 26. : mat > 26 ? layer + 3. : layer + 23. : layer + 4.)); if (crown) { own = q4.a; if (vLN.x < .995 && mix(own, hash12(cell + 1.3), far) > vLN.x) discard; }      // single leaves fall
             vec3 q = q4.xyz, dx = dFdx(vP), dy = dFdy(vP), Ng = normalize(cross(dx, dy)); vec2 du = dFdx(vUV), dv = dFdy(vUV); float f = dot(Ng, V) < 0. ? -1. : 1.; Ng *= f;
-            vec3 p2 = cross(dy, Ng), p1 = cross(Ng, dx), tx = (p2 * du.x + p1 * dv.x) * f, ty = (p2 * du.y + p1 * dv.y) * -f; float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); q.xy = (q.xy * 2. - 1.) * (dot(cross(tx, ty), Ng) < 0. ? -1. : 1.); float z = sqrt(max(.04, 1. - dot(q.xy, q.xy))); N = normalize((tx * q.x + ty * q.y) * k * 1.1 + (crown ? normalize(Ng + N * (.35 + .35 * far)) : normalize(mix(N, Ng, .35))) * z); if (crown) N = normalize(N + (vec3(hash12(cell + 7.1), hash12(cell + 3.3), hash12(cell + 11.9)) - .5) * .9 * far); gloss = mix(q.z, max(q.z, .55), smoothstep(1.5, 4.5, lod));
+            vec3 p2 = cross(dy, Ng), p1 = cross(Ng, dx), tx = (p2 * du.x + p1 * dv.x) * f, ty = (p2 * du.y + p1 * dv.y) * -f; float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); q.xy = (q.xy * 2. - 1.) * (dot(cross(tx, ty), Ng) < 0. ? -1. : 1.); float z = sqrt(max(.04, 1. - dot(q.xy, q.xy))); vec3 face = crown ? octDec(vLN.yz) : Ng;      // a spray is lit by the way it hangs, not by the way it is shown
+            N = normalize((tx * q.x + ty * q.y) * k * 1.1 + (crown ? normalize(Ng * .35 + face * clamp(dot(face, V) * 4., -1., 1.) + N * (.35 + .35 * far)) : normalize(mix(N, Ng, .35))) * z); if (crown) N = normalize(N + (vec3(hash12(cell + 7.1), hash12(cell + 3.3), hash12(cell + 11.9)) - .5) * .9 * far); gloss = mix(q.z, max(q.z, .55), smoothstep(1.5, 4.5, lod));
         }
         if (mat > 10 || crown) { float nv = dot(N, V); if (nv < .15) N = normalize(N + V * (.15 - nv)); }
         if (mat == 4) t.rgb = mix(vec3(dot(t.rgb, vec3(.35, .5, .15))) * 1.15, t.rgb, .35);      // withered leaves: the hue is the tree's, not the picture's
@@ -187,8 +188,9 @@ void main() {
             float w = vIC.w, l = pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 11.5);
             if (w > 8.) alb = pow(pic, vec3(2.2)) * mix(vec3(1.), vL, smoothstep(.02, .10, pic.r - pic.g + (vL.g > .99 || vL.b < .05 ? 1. : 0.)));
             else if (w < 0.) alb = mix(alb * (mat > 26 ? .55 : 1.), vIC.rgb * l * .62, w < -1. ? .75 : -w * .7);
-            else { float e = w + (mix(own, hash12(cell + 2.9), far) - .5) * .55 * min(1., w * 4.); alb = mix(alb, vIC.rgb * l * .60, smoothstep(.10, .45, e)); alb = mix(alb, vL * l * .60, smoothstep(.45, .90, e)); alb = mix(alb, vL * l * vec3(.36, .29, .27), smoothstep(1.08, 1.45, e)); }
+            else { float e = w + (mix(own, hash12(cell + 2.9), far) - .5) * .85 * min(1., w * 4.); alb = mix(alb, vIC.rgb * l * .60, smoothstep(.10, .45, e)); alb = mix(alb, vL * l * .60, smoothstep(.45, .90, e)); alb = mix(alb, vL * l * vec3(.36, .29, .27), smoothstep(1.08, 1.45, e)); }
         }
+        if (crown) alb *= mix(.60, 1.40, mix(own, hash12(cell + 4.1), far)) * mix(.55, 1.06, smoothstep(.10, .85, vE.z));      // no two leaves are alike, and those inside the crown see little but other leaves
         alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); o2 = vec4(0, 0, 0, crown && vE.y > .5 ? 2. : 1.); return;
     }
     vec4 m0 = texelFetch(uMat, ivec2(0, mat), 0), m1 = texelFetch(uMat, ivec2(1, mat), 0), m2 = texelFetch(uMat, ivec2(2, mat), 0); int flags = int(m2.x + .5);
