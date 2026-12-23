@@ -233,6 +233,7 @@ void markTable(World& w, MarkTable& t) {
     for (int k = 0; k < n; k++) {
         Mark m = marks[size_t(k)]; if (m.kind == ZEBRA) m.a.z += n * 4; if (m.kind == SIGN) m.a.x += n * 4; put4(k * 4, {m.o.x, m.o.y, m.d.x, m.d.y}); put4(k * 4 + 1, {m.hu, m.hv, float(m.kind), m.seed}); put4(k * 4 + 2, m.a); put4(k * 4 + 3, m.b);
         float hv = m.hv + (m.kind == BOX && m.a.x == 0 ? std::fabs(m.a.w) * m.hu : 0), hu = m.hu, ex = std::fabs(m.d.y) * hu + std::fabs(m.d.x) * hv + grow, ey = std::fabs(m.d.x) * hu + std::fabs(m.d.y) * hv + grow;
+        if (m.kind == COVER) { bool room = true; for (int j = std::max(0, int((m.o.y - ey - t.y0) / 2)); j <= std::min(t.gh - 1, int((m.o.y + ey - t.y0) / 2)); j++) for (int i = std::max(0, int((m.o.x - ex - t.x0) / 2)); i <= std::min(t.gw - 1, int((m.o.x + ex - t.x0) / 2)); i++) room &= used[size_t(j) * t.gw + i] < 8; if (!room) continue; }      // whole or not at all
         for (int j = std::max(0, int((m.o.y - ey - t.y0) / 2)); j <= std::min(t.gh - 1, int((m.o.y + ey - t.y0) / 2)); j++) for (int i = std::max(0, int((m.o.x - ex - t.x0) / 2)); i <= std::min(t.gw - 1, int((m.o.x + ex - t.x0) / 2)); i++) {
             vec2 c = vec2{t.x0 + i * 2 + 1.f, t.y0 + j * 2 + 1.f} - m.o; float r = std::fabs(m.d.x) + std::fabs(m.d.y); if (std::fabs(dot(c, vec2{m.d.y, -m.d.x})) > hu + r + grow || std::fabs(dot(c, m.d)) > hv + r + grow) continue; size_t q = size_t(j) * t.gw + i; if (used[q] == 8) { full++; continue; } id[q * 8 + used[q]++] = uint16_t(k + 1); }
     }
