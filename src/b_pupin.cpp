@@ -12,7 +12,7 @@ const Mat B = M_BRICK_HALL, L = M_LIMESTONE, C = M_COPPER, BR = M_TERRACOTTA;   
 const float XC = -62.85f, XA = -90.65f, XB = -77.0f, YS = 179.82f, YM = 182.90f, YN = 199.15f, YNC = 198.75f, XNR = -76.5f;       // west half; the east is its mirror image about XC
 const float ZP = 47.6f, ZB = 51.1f, ZM = 67.7f, ZA = 68.9f, ZT = 75.2f, ZF = 78.05f, ZE = 79.42f, QW = 1.28f, QI = 1.35f;      // levels; widths of the stone strips at the outer and the inner corners
 const float ROW[5] = {51.1f, 54.62f, 58.12f, 61.62f, 65.1f}, WH = 2.27f, HW = .76f, AW = .75f;
-const Tint BK{248, 217, 173}, ST{224, 214, 199}, STD{198, 187, 170}, WHT{226, 214, 200}, CU{178, 196, 184}, CREAM{214, 206, 186}, WS{244, 234, 217}, DKC{255, 230, 214}, MINT{137, 166, 134}, MORT{206, 170, 168}, BD{236, 196, 160};      // BD: the darker bricks set upright in the borders
+const Tint BK{238, 208, 181}, ST{224, 214, 199}, STD{198, 187, 170}, WHT{226, 214, 200}, CU{178, 196, 184}, CREAM{214, 206, 186}, WS{244, 234, 217}, DKC{255, 230, 214}, MINT{132, 160, 143}, MORT{206, 170, 168}, BD{255, 230, 204};      // BD: the darker bricks set upright in the borders
 float mir(float x) { return 2 * XC - x; }
 
 // ---- parts ---------------------------------------------------------------------------
@@ -114,7 +114,7 @@ const Look WEST{".0#0#0.0", {".9.9.9.9", "+2#9#9#9", "#0#0#0#5", "#5#6.9+0", ".6
     MAIN{".0#0.0.0.0.0.9.9#9", {"#4#2#5+0+0+0+2#0#0", "#8#5+0+2#0+0#8+2.3", "+1#0#8+2#0+0+2.8.0", "#8+0#0#7+0#6#0.8.3", ".9.6.6.8.9.6.9.3.1"}, ".5#3#2+6#9#9.8#9.9", "v0c0c0+0+4+0+0*8*9", "+0#5+0#2#2+4+3+8#9"},
     EAST{"#0.0.9#9", {"+4.0#1#0", "+6+6+2.0", ".4.9.3.3", ".3.6.9.6", ".9.4.1.8"}, "L0.9.9#3", "*0*0+0+0", "+2#9+2.7"};
 struct Side {
-    World& w; MeshBuilder& b; Face f; std::vector<float> c, pier; const Look* look; Rng g; float zg; bool cl = true, cr = true;        // `cl`, `cr`: the wall ends at an outer corner; window centres; piers as pairs left, right; foot of the wall
+    World& w; MeshBuilder& b; Face f; std::vector<float> c, pier; const Look* look; Rng g; float zg; bool cl = true, cr = true; float blindAt = -9;        // `blindAt`: bay with a bricked-up arch under the belt instead of windows; `cl`, `cr`: the wall ends at an outer corner; window centres; piers as pairs left, right; foot of the wall
     vec3 at(float x, float y, float z) const { return fp(f, x, y, z); }
     void in(Tint t = {}) { b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = t; }
     void box(float x0, float x1, float y0, float y1, float z0, float z1, Mat m, Tint t, int skip = 8) { in(t); b.box({x0, y0, z0}, {x1, y1, z1}, m, skip); }
@@ -137,9 +137,9 @@ struct Side {
     static void upright(mas::Wall& W, float x, float z0, float z1) { const int n = std::max(1, int((z1 - z0) / .2117f + .5f)); const float h = (z1 - z0) / n; for (int k = 0; k < n; k++) W.soldiers(x - .047f, x + .047f, z0 + k * h, h, 0, BD); }
     // laid brick between x0 and x1: `head` 1 stone lintels, 2 flat arches of splayed bricks; `field`: height of the framed fields between the windows
     void row(float x0, float x1, float z0, float z1, float sill, float h, float hw, const char* k, int head, bool stoneSill, float ledge, float field = 0, int fh = 0) {
-        in(); mas::Wall W(b, B, BK, x0, x1, z0, z1); W.rainZ = ledge; W.cornerL = x0 < .01f && cl; W.cornerR = x1 > f.len - .01f && cr; for (float x : c) if (x > x0 && x < x1) { const int o = W.open(x, hw, sill, sill + h, .22f); if (head == 2) W.jack(o, .30f, .12f); }
-        if (field > 0) for (size_t i = 0; i + 1 < c.size(); i++) { const float a = c[i] + hw + .31f, e = c[i + 1] - hw - .31f, za = W.course(field), zb = za + W.courses(fh); for (float z : {za, zb - W.courses(3)}) W.soldiers(a + .047f, e - .047f, z, W.courses(3)); for (float x : {a, e}) upright(W, x, za, zb); }
-        W.build(); in(); for (size_t i = 0; i < c.size(); i++) if (c[i] > x0 && c[i] < x1) window(c[i], sill, sill + h, hw, k ? k[2 * i] : '.', k ? k[2 * i + 1] : '-', head == 1, stoneSill);
+        in(); mas::Wall W(b, B, BK, x0, x1, z0, z1); W.rainZ = ledge; W.cornerL = x0 < .01f && cl; W.cornerR = x1 > f.len - .01f && cr; for (float x : c) if (x > x0 && x < x1) { if (z1 < ZP + .1f && std::fabs(x - blindAt) < .1f) { if (z1 > 46.6f) W.rings(W.open(x, .92f, z0, 46.12f, .10f, .92f), 1, RB); continue; } const int o = W.open(x, hw, sill, sill + h, .22f); if (head == 2) W.jack(o, .30f, .12f); }
+        if (field > 0) for (size_t i = 0; i + 1 < c.size(); i++) { const float a = c[i] + hw + .31f, e = c[i + 1] - hw - .31f, za = W.course(field), zb = za + W.courses(fh); for (float z : {za, zb - W.courses(3)}) W.soldiers(a + .047f, e - .047f, z, W.courses(3), 0, BD); for (float x : {a, e}) upright(W, x, za, zb); }
+        W.build(); in(); for (size_t i = 0; i < c.size(); i++) if (c[i] > x0 && c[i] < x1 && !(z1 < ZP + .1f && std::fabs(c[i] - blindAt) < .1f)) window(c[i], sill, sill + h, hw, k ? k[2 * i] : '.', k ? k[2 * i + 1] : '-', head == 1, stoneSill);
     }
     void ashlar(float x0, float x1, float z0, float z1, float sill, float h, float hw, float ledge, Mat m, Tint t, float y, float ch) { std::vector<Opening> q; for (float x : c) if (x > x0 && x < x1) q.push_back({x, sill, sill + h, hw}); wall(x0, x1, z0, z1, q, .30f, m, t, y, ledge, ch); for (float x : c) if (x > x0 && x < x1) window(x, sill, sill + h, hw, '.', '-', false, false); }
     void arches(float x0, float x1) {
@@ -173,6 +173,7 @@ struct Side {
 void lower(Side& s, float zStreet, bool stone) {
     const float a = s.pier.empty() || s.pier[0] > .02f ? 0 : s.pier[1], e = s.pier.empty() || s.pier.back() < s.f.len - .02f ? s.f.len : s.pier[s.pier.size() - 2];
     s.row(a, e, 43.8f, ZP, 44.03f, 2.27f, HW, nullptr, 1, true, 47.4f); s.row(a, e, 40.6f, 43.8f, 40.68f, 2.27f, HW, nullptr, 1, false, 47.4f);
+    if (s.blindAt > 0) { const float x = s.blindAt; s.in(BK); { mas::Wall W(s.b, B, BK, x - 1.0f, x + 1.0f, 43.8f, 46.3f, .09f); W.rainZ = 47.4f; W.cornerL = W.cornerR = false; W.build(); } s.stone(x - .15f, x + .15f, -.05f, .06f, 46.10f, 46.57f); s.box(x + .97f, x + 1.09f, -.02f, .01f, 44.98f, 45.11f, M_SASH, {196, 198, 200}); }      // bricked up long ago, its keystone still there (tour 632)
     const float u0 = -.2f, u1 = s.f.len + .2f; if (stone) s.ashlar(u0, u1, zStreet, 40.6f, 37.5f, 1.95f, .78f, 40.4f, L, ST, -.20f, .60f); else s.wall(u0, u1, zStreet, 40.6f, {}, 0, L, ST, -.20f, 40.4f, .60f);
 }
 
@@ -283,7 +284,7 @@ void build(World& w) {
     for (int s = 0; s < 2; s++) { Side p = side(s ? xE : XA, YS, 0, PW, even(PW / 2 + (s ? -.10f : .10f), 2.85f, 4), {0, s ? QI : QW, PW - (s ? QW : QI), PW}, s ? &EAST : &WEST, 46.2f, 1 + s); p.build(); } { Side m = side(XB, YM, 0, MW, even(MW / 2, 3.05f, 9), {0, .52f, MW - .52f, MW}, &MAIN, 46.2f, 3); m.cl = m.cr = false; m.build();
         m.box(MW / 2 + 6.1f - .55f, MW / 2 + 6.1f - .12f, -.42f, -.28f, 69.0f, 69.5f, M_SASH, {44, 46, 48}, 0); m.box(MW / 2 + 6.1f - .50f, MW / 2 + 6.1f - .17f, -.43f, -.42f, 69.07f, 69.43f, M_SASH, {110, 116, 118}, 8); m.box(MW / 2 + 6.1f - .37f, MW / 2 + 6.1f - .30f, -.36f, -.30f, 68.8f, 69.0f, M_SASH, {44, 46, 48}, 0); }      // floodlight on the great belt
     for (int s = 0; s < 2; s++) { const float d = YM - YS; Side r = side(s ? xE : XB, s ? YM : YS, s ? -PI / 2 : PI / 2, d, {}, s ? std::vector<float>{0, .75f, 2.05f, d} : std::vector<float>{0, d - 2.05f, d - .75f, d}, nullptr, 46.2f, 4 + s); r.cl = !s; r.cr = s; r.build(); }
-    const float D = YN - YS; { Side e = side(xD, YS, PI / 2, D, even(D / 2, 3.52f, 4), {0, QW, D - QW, D}, nullptr, 35.8f, 6); e.build(); lower(e, 35.8f, false); Side u = side(XA, YN, -PI / 2, D, even(D / 2, 3.52f, 4), {0, QW, D - QW, D}, nullptr, 35.8f, 7); u.build(); lower(u, 35.8f, false); }
+    const float D = YN - YS; { Side e = side(xD, YS, PI / 2, D, even(D / 2, 3.52f, 4), {0, QW, D - QW, D}, nullptr, 35.8f, 6); e.blindAt = e.c.back(); e.build(); lower(e, 35.8f, false); Side u = side(XA, YN, -PI / 2, D, even(D / 2, 3.52f, 4), {0, QW, D - QW, D}, nullptr, 35.8f, 7); u.build(); lower(u, 35.8f, false); }
     const float NW = XNR - XA, NM = xF - XNR; { Side a = side(xD, YN, PI, NW, even(NW / 2, 2.85f, 4), {0, QW, NW - 1.6f, NW}, nullptr, 35.8f, 8), c = side(XNR, YN, PI, NW, even(NW / 2, 2.85f, 4), {0, 1.6f, NW - QW, NW}, nullptr, 35.8f, 9), m = side(xF, YNC, PI, NM, even(NM / 2, 3.05f, 9), {}, nullptr, 35.8f, 10); m.cl = m.cr = false; a.cr = false; c.cl = false; a.build(); lower(a, 35.8f, true); c.build(); lower(c, 35.8f, true); m.build(); lower(m, 35.8f, true); entry(w, m); }
     for (int s = 0; s < 2; s++) { Side r = side(s ? XNR : xF, s ? YNC : YN, s ? PI / 2 : -PI / 2, YN - YNC, {}, {}, nullptr, 35.8f, 0); r.wall(0, YN - YNC, 35.8f, ZE, {}, 0, L, ST, 0, ZF, .48f); }
     // mouldings, all the way round
