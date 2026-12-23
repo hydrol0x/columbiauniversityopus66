@@ -12,12 +12,12 @@ float bareTree(vec2 p, float seed, float px) {
 }
 // A hung unit of coated double glass (vE.w = 1): vE.xy how it leans, vE.z how it bulges (two sheets with a sealed space between them follow the weather), vUV -1..1 across it.
 // Reflectance: measured on the Northwest Corner's wall in the film of December 2021, panes that mirror the sky against neighbours of the same kind that mirror Pupin.
-const vec3 UNIT_F = vec3(.040, .091, .114);
+const vec3 UNIT_F = vec3(.040, .094, .128);
 void unitPane(vec3 V, vec3 N0) {
     vec3 T = normalize(vec3(-N0.y, N0.x, 0.)), B = cross(N0, T); vec2 lean = (vE.xy * 255. - 128.) / 127. * .0125, q = vUV; float bow = (vE.z * 255. - 128.) / 127. * .0070; vec2 id = floor(vE.xy * 255. + .5); float dist = length(uCam.xyz - vP);
     lean += q * bow + (vec2(vnoise(q * 2.1 + id), vnoise(q * 2.1 + id.yx + 31.)) - .5) * .0014; vec3 N = normalize(N0 + T * lean.x + B * lean.y); float c = pow(1. - sat(dot(N0, V)), 3.6); vec3 F = UNIT_F + (1. - UNIT_F) * c;
-    if (uPass == 0) { o = vec4(0, 0, 0, 1.); return; }
-    vec3 R = reflect(-V, N), sky; bool hit; float far; vec3 col = mirrorTrace(vP, N0, R, dist, hit, sky, far); o = vec4(hit ? vec3(0) : sky, 1.);
+    if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F), 1.); return; }
+    vec3 R = reflect(-V, N), sky; bool hit; float far; vec3 col = mirrorTrace(vP, N0, R, dist, hit, sky, far); o = vec4(min(col * F, vec3(4000.)), 1.);
 }
 void main() {
     if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
@@ -27,7 +27,7 @@ void main() {
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72)); float dist = length(uCam.xyz - vP);
     vec3 R = normalize(reflect(-V, normalize(N + (coat ? 0. : .010) * (vec3(hash22(pane), hash12(pane + 7.)) - .5) + .004 * (vnoise(vP.xz * 1.7 + vP.yy) - .5)))); bool hit; float far; vec3 sky, col = mirrorTrace(vP, N, R, dist, hit, sky, far);
     if (vC.r > vC.g + .01 && vC.b > vC.g) col = mix(col, skyE(vec3(0, 0, 1)) * .05, smoothstep(.22, .40, R.z));      // a pinkish tint marks a pane below a ceiling: it gives back the ceiling
-    if (teal > 0.) { vec3 sk = skyE(vec3(0, 0, 1)); float k = .16 * dot(sk, vec3(.3, .6, .1)), l = dot(col, vec3(.3, .6, .1)); col *= mix(vec3(1), vec3(.80, 1.10, 1.16) * min(1., (hit ? k : k * .35) / max(l, 1e-4)), teal); }      // grey-green panes (Uris reading room); far, bright things stand muted in them
+    if (teal > 0.) { vec3 sk = skyE(vec3(0, 0, 1)); float k = .16 * dot(sk, vec3(.3, .6, .1)), l = dot(col, vec3(.3, .6, .1)); col = mix(col, vec3(l), .6 * teal); col *= mix(vec3(1), vec3(.80, 1.10, 1.16) * (gSeen && hit ? pow(k * 1.15 / max(l, 1e-4), .6) : min(1., (hit ? k : k * .35) / max(l, 1e-4))), teal); }      // grey-green panes (Uris reading room); far, bright things stand muted in them
     if (coat) col *= mix(1., .22, smoothstep(.01, -.05, R.z));      // the paving and the lawn in front lie in the shade of the building
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
     for (int i = 0; i < 8; i++) { if (i >= uTrees || gLeafy) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }

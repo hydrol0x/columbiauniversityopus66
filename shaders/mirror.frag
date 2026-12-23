@@ -10,6 +10,7 @@ void main() {
     vec3 sky; bool hit; float far; vec3 col = mirrorTrace(P, N, R, dist, hit, sky, far);
     if (g0.a < 1. && g1.z < .066) col = mix(col, vec3(.13, .125, .115) * giE(giFetch(P + N * .5), N), 1. - g0.a);      // the reveal the pane stands in
     if (hit && R.z < 0. && g1.z > .066) col *= mix(.22, 1., smoothstep(.2, 3.4, far));      // a car keeps the light off the ground it stands on
-    vec4 ss = texture(uSSR, vUV); if (hit || ss.a > .7) col = mix(col, ss.rgb, ss.a);
+    vec4 ss = texture(uSSR, vUV); if (gSeen) ss.a *= smoothstep(.75, .5, nv);      // the picture shows the far side of things, which the screen does not know; at a slant the screen has the wall's own ribs and jambs
+    if (hit || ss.a > .7) col = mix(col, ss.rgb, ss.a);
     float h0 = uCam.z - uFog.z, dh = (P.z - uCam.z) * uFog.y, od = uFog.x * dist * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); o = vec4(min(col * F * exp(-od) * (g1.z > .066 ? mix(1., g0.a, .3) : 1.), vec3(4000.)), 1.);
 }

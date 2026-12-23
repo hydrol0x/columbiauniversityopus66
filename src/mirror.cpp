@@ -28,7 +28,7 @@ void MirrorMap::build(const World& w, const std::vector<vec3>& mean) {
     // crowns: an egg between the lowest twigs and the top of every tree, thin at its edge
     std::vector<vec4> cr(N, vec4{0, 0, 0, 0});
     for (size_t k = 0; k < w.protos.size(); k++) {
-        auto& P = w.protos[k]; if (P.name.compare(0, 5, "tree_") || w.inst[k].empty()) continue; const Mesh& g = P.lod[P.nlod - 1]; float R = 0, H = 0; for (auto& v : g.v) { H = std::max(H, v.p.z); if (v.p.z > 2) R = std::max(R, std::sqrt(v.p.x * v.p.x + v.p.y * v.p.y)); }
+        auto& P = w.protos[k]; if (P.name.compare(0, 5, "tree_") || w.inst[k].empty()) continue; int l = P.nlod - 1; while (l > 0 && P.lod[l].v.empty()) l--; /* the far model of a tree is a thing of its own (trees.cpp) */ const Mesh& g = P.lod[l]; float R = 0, H = 0; for (auto& v : g.v) { H = std::max(H, v.p.z); if (v.p.z > 2) R = std::max(R, std::sqrt(v.p.x * v.p.x + v.p.y * v.p.y)); }
         for (auto& in : w.inst[k]) { float r = R * in.scale, h = H * in.scale, zc = in.p.z + h * .62f, hh = h * .40f; int ri = int(r) + 1, ci = int(in.p.x - OX), cj = int(in.p.y - OY); for (int j = std::max(0, cj - ri); j <= std::min(GH - 1, cj + ri); j++) for (int i = std::max(0, ci - ri); i <= std::min(GW - 1, ci + ri); i++) { float dx = OX + i + .5f - in.p.x, dy = OY + j + .5f - in.p.y, q = 1 - (dx * dx + dy * dy) / (r * r); if (q <= 0) continue; float s = std::sqrt(q) * hh, z1 = zc + s, z0 = zc - s; vec4& o = cr[size_t(j) * GW + i]; if (o.z <= 0) o = {z1, z0, .085f, 0}; else { o.x = std::max(o.x, z1); o.y = std::min(o.y, z0); o.z = std::min(.13f, o.z + .02f); } } }
     }
     hgt.resize(N * 4); wall.resize(N * 4); roof.resize(N * 4); auto q8 = [](float c) { return uint8_t(clampf(std::sqrt(std::max(c, 0.f)) * 255 + .5f, 0, 255)); };
