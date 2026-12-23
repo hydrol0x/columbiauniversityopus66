@@ -1,6 +1,7 @@
 // Alfred Lerner Hall and Carman Hall, the sloping passage between Lerner and Furnald, and what stands on it.
 // Sizes were measured on the walking tour (1792-1848 s entrance, 1950-2032 s glass wall) against the surveyed shells.
 #include "campus.h"
+#include "railkit.h"
 #include "halls_roof.h"
 #include "masonry.h"
 #include <array>
@@ -150,7 +151,7 @@ struct Lerner {
     void kerb(std::vector<vec2> p, bool hoop) {
         world(); size_t n = p.size(); float A2 = 0; for (size_t k = 0; k < n; k++) { vec2 a = p[k], b = p[(k + 1) % n]; A2 += a.x * b.y - b.x * a.y; } if (!hoop) n--;
         for (size_t k = 0; k < n; k++) { vec2 a = p[k], c = p[(k + 1) % p.size()], d = normalize(c - a), s{-d.y, d.x}; if (A2 < 0) s = s * -1.f; if (hoop) { a = a - d * .17f; c = c + d * .17f; } int q = std::max(1, int(length(c - a) / 1.8f)); for (int i = 0; i < q; i++) { vec2 u = mix(a, c, float(i) / q), v = mix(a, c, float(i + 1) / q), o = vec2{-d.y, d.x} * .17f; vec3 A{u.x - o.x, u.y - o.y, gz(u.x, u.y) + .16f}, B{v.x - o.x, v.y - o.y, gz(v.x, v.y) + .16f}, C{v.x + o.x, v.y + o.y, B.z}, D{u.x + o.x, u.y + o.y, A.z}, dn{0, 0, .45f}; m.tint = {222, 220, 216}; m.quad(A, B, C, D, M_GRANITE); m.quad(A - dn, B - dn, B, A, M_GRANITE); m.quad(C - dn, D - dn, D, C, M_GRANITE); }
-            if (!hoop) continue; a = p[k] + d * .34f + s * .34f; c = p[(k + 1) % n] - d * .34f + s * .34f; float L = length(c - a); int h = int(L / .21f); m.tint = BLK; for (int i = 0; i < h; i++) { vec2 u = mix(a, c, float(i) / h), v = mix(a, c, (i + 1.35f) / h); float z = gz(u.x, u.y) + .08f; vec3 A{u.x, u.y, z}, B{v.x, v.y, z}, up{0, 0, 1}, md = (A + B) * .5f; m.tube({A, A + up * .27f, mix(A, md, .5f) + up * .385f, md + up * .41f, mix(B, md, .5f) + up * .385f, B + up * .27f, B}, .0075f, 3, M_IRON); } } m.tint = {};
+            if (!hoop) continue; a = p[k] + d * .34f + s * .34f; c = p[(k + 1) % n] - d * .34f + s * .34f; rk::hoops(w, {a, c}, .41f, .21f, .08f); } m.tint = {};
     }
     // broad-leaved evergreens in the bed beside Butler
     void shrubs() {

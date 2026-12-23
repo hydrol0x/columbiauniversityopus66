@@ -3,6 +3,7 @@
 // Plan from the leaf-off aerial, levels from the 2017 lidar (walk 43.4, lawns 43.1 to 42.8, seat 44.2, podium 46.3, pavement
 // 41.9), checked in seconds 960 and 968 of the walk, where the church is seen standing on its crypt storey.
 #include "campus.h"
+#include "railkit.h"
 #include <array>
 namespace {
 const vec2 AC{103.2f, -.20f}; const float ZW = 43.4f, ZS = 44.2f, YN = 10.75f, YS = -12.1f, XE = 117.75f, PY = 14.25f, PZ = 46.3f, WY = -.05f;
@@ -63,11 +64,11 @@ void apseCourt(World& w) {
     // cheek walls of the two flights and the pipe rails on them
     for (int s : {1, -1}) { float top = w.groundZ(102.6f, s > 0 ? 9.6f : -10.f), y0 = s > 0 ? YN : FY - .30f, y1 = y0 + .30f, X = s > 0 ? 103 : FX, T = s > 0 ? TR : FT, xb = s > 0 ? 102 : 99.95f, xe = X + (NS - 1) * T + .3f; b.tint = PINK; auto z = [&](float x) { return mixf(top, ZW, clampf((x - X) / (NS * T), 0, 1)) + .16f; };
         vec3 a{xb, y0, 42.4f}, c{xe, y0, 42.4f}, d{xe, y0, z(xe)}, e{X, y0, z(X)}, f{xb, y0, z(xb)}; vec3 o{0, y1 - y0, 0}; b.quad(a, c, d, e, G); b.quad(a, e, f, f, G); b.quad(c + o, a + o, e + o, d + o, G); b.quad(a + o, f + o, f + o, e + o, G); b.tint = PALE; b.quad(e, d, d + o, e + o, G); b.quad(f, e, e + o, f + o, G); b.quad(c, c + o, d + o, d, G); b.tint = PINK; b.quad(a + o, a, f, f + o, G);
-        if (s > 0) { b.tint = {190, 186, 178}; float y = y0 + .15f; std::vector<vec3> r{{102.5f, y, z(102.5f) + .80f}, {103, y, z(103) + .80f}, {xe - .1f, y, z(xe) + .80f}}; b.tube(r, .024f, 7, M_SASH); for (float x : {102.6f, 104.f, 105.4f, xe - .15f}) b.tube({{x, y, z(x)}, {x, y, z(x) + .80f}}, .016f, 6, M_SASH); }
+        if (s > 0) { const float y = y0 + .15f; rk::Rail r = rk::pipe({176, 172, 164}, .0225f, M_SASH); r.ground = false; r.h = .80f; r.e0 = r.e1 = rk::LEVEL; r.ext = .12f; r.pitch = 1.4f; r.collide = false; rk::rail(w, {{102.5f, y, z(102.5f)}, {103, y, z(103)}, {xe - .15f, y, z(xe - .15f)}}, r); }
         if (s < 0) { const float y = y0 + .15f; const vec3 p0{FX - .55f, y + .32f, top + .95f}, p1{FX + .35f, y, top + .98f}, p2{xe - .1f, y, z(xe) + .85f}; b.tint = {34, 36, 36}; b.tube({p0 + vec3{-.12f, .04f, -.10f}, p0 + vec3{-.10f, .03f, 0}, p0, p1, p2, p2 + vec3{.12f, 0, -.05f}}, .025f, 7, M_IRON); b.tint = {96, 168, 128}; b.tube({{p0.x, p0.y, top - .02f}, p0}, .022f, 7, M_PAINT); for (float u : {0.f, .34f, .67f, .97f}) { const vec3 q = mix(p1, p2, u); b.tube({{q.x, y, z(q.x) - .02f}, q}, .022f, 7, M_PAINT); } b.tint = {}; }      // black handrail on posts painted green (942, 944)
         wall({xb, y0}, {xe, y0}); }
     // rail at the head of the areaway
-    { b.tint = {52, 54, 54}; float z = w.groundZ(101.8f, 12.5f); for (float h : {.50f, .98f}) b.tube({{101.9f, YN + .15f, z + h}, {101.9f, PY, z + h}}, .02f, 6, M_IRON); for (int k = 0; k < 4; k++) { float y = mixf(YN + .15f, PY - .05f, k / 3.f); b.tube({{101.9f, y, z}, {101.9f, y, z + .98f}}, .02f, 6, M_IRON); } wall({101.9f, YN}, {101.9f, PY}); }
+    { b.tint = {52, 54, 54}; float z = w.groundZ(101.8f, 12.5f); { rk::Rail r = rk::pipe({44, 46, 48}, .020f, M_SASH); r.ground = false; r.h = .98f; r.e0 = r.e1 = rk::FLUSH; r.mids = {.50f}; r.pitch = 1.2f; r.collide = false; rk::rail(w, {{101.9f, YN + .15f, z}, {101.9f, PY - .05f, z}}, r); } wall({101.9f, YN}, {101.9f, PY}); }
     // podium of Avery Hall: pink granite in long courses under a rounded coping
     { const float z0 = 41.f, x0 = 100.2f, x1 = 118.12f, y = PY - .02f; const float zc[] = {z0, 42.75f, 43.55f, 44.35f, 45.15f, 45.92f}; for (int r = 0; r < 5; r++) for (int k = 0; k < 13; k++) { float a = x0 + (k - (r & 1) * .5f) * 1.42f, c = std::min(a + 1.42f, x1); a = std::max(a, x0); if (c - a < .05f) continue; int h = (k * 7 + r * 5) % 5; b.tint = {uint8_t(178 + h * 5), uint8_t(158 + h * 4), uint8_t(150 + h * 4)}; b.quad({a + .006f, y, zc[r] + .006f}, {c - .006f, y, zc[r] + .006f}, {c - .006f, y, zc[r + 1] - .006f}, {a + .006f, y, zc[r + 1] - .006f}, G); }
       b.tint = {112, 102, 98}; b.quad({x0, y + .012f, z0}, {x1, y + .012f, z0}, {x1, y + .012f, 45.92f}, {x0, y + .012f, 45.92f}, G); b.tint = {186, 168, 160}; b.quad({x1, y, z0}, {x1, 17.3f, z0}, {x1, 17.3f, 45.92f}, {x1, y, 45.92f}, G); b.quad({x0, 17.3f, z0}, {x0, y, z0}, {x0, y, 45.92f}, {x0, 17.3f, 45.92f}, G);
