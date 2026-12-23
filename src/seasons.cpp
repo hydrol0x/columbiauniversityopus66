@@ -61,7 +61,7 @@ const std::vector<vec4>& leafTable() {
 }
 bool wireUp(float day) { return day > 326 || day < 62; }
 bool lightsUp(float day) { return day > 328 || day < 60; }
-bool Renderer::festoon() const { return dayForced < 0 ? preset == 3 : lightsUp(dayForced) && kPresets[preset].lamps > .0135f; }
+bool Renderer::festoon() const { return dayForced < 0 ? preset == 3 : lightsUp(dayForced) && (day.on ? look.lamps > 0 : look.lamps > .0135f); }
 // ---- the renderer's part ------------------------------------------------------------------------------------------------
 // Trees carry their kind and state in the four spare bytes of an instance: kind, leaves, age (below 128 still growing, above turning), flowers. Within a square of 16 m those that need a part (leaves, twigs, withered leaves) stand first.
 void Renderer::setDay(float day) {
