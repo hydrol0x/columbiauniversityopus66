@@ -21,7 +21,8 @@ inline bool glLoad(void* (*)(const char*)) { return true; }
  X(CREATESHADER,CreateShader) X(SHADERSOURCE,ShaderSource) X(COMPILESHADER,CompileShader) X(GETSHADERIV,GetShaderiv) X(GETSHADERINFOLOG,GetShaderInfoLog) X(CREATEPROGRAM,CreateProgram) X(ATTACHSHADER,AttachShader) X(LINKPROGRAM,LinkProgram) \
  X(GETPROGRAMIV,GetProgramiv) X(GETPROGRAMINFOLOG,GetProgramInfoLog) X(USEPROGRAM,UseProgram) X(DELETESHADER,DeleteShader) X(DELETEPROGRAM,DeleteProgram) X(GETUNIFORMLOCATION,GetUniformLocation) X(GETUNIFORMBLOCKINDEX,GetUniformBlockIndex) X(UNIFORMBLOCKBINDING,UniformBlockBinding) \
  X(UNIFORM1I,Uniform1i) X(UNIFORM1F,Uniform1f) X(UNIFORM2F,Uniform2f) X(UNIFORM3F,Uniform3f) X(UNIFORM4F,Uniform4f) X(UNIFORM4FV,Uniform4fv) X(UNIFORM3FV,Uniform3fv) X(UNIFORMMATRIX4FV,UniformMatrix4fv) \
- X(GENFRAMEBUFFERS,GenFramebuffers) X(DELETEFRAMEBUFFERS,DeleteFramebuffers) X(BINDFRAMEBUFFER,BindFramebuffer) X(FRAMEBUFFERTEXTURE2D,FramebufferTexture2D) X(FRAMEBUFFERTEXTURELAYER,FramebufferTextureLayer) X(CHECKFRAMEBUFFERSTATUS,CheckFramebufferStatus) X(DRAWBUFFERS,DrawBuffers) X(BLITFRAMEBUFFER,BlitFramebuffer) X(FINISH,Finish) X(FLUSH,Flush)
+ X(GENFRAMEBUFFERS,GenFramebuffers) X(DELETEFRAMEBUFFERS,DeleteFramebuffers) X(BINDFRAMEBUFFER,BindFramebuffer) X(FRAMEBUFFERTEXTURE2D,FramebufferTexture2D) X(FRAMEBUFFERTEXTURELAYER,FramebufferTextureLayer) X(CHECKFRAMEBUFFERSTATUS,CheckFramebufferStatus) X(DRAWBUFFERS,DrawBuffers) X(BLITFRAMEBUFFER,BlitFramebuffer) X(FINISH,Finish) X(FLUSH,Flush) \
+ X(GENQUERIES,GenQueries) X(BEGINQUERY,BeginQuery) X(ENDQUERY,EndQuery) X(GETQUERYIV,GetQueryiv) X(GETQUERYOBJECTIV,GetQueryObjectiv) X(GETQUERYOBJECTUI64V,GetQueryObjectui64v)
 #define X(U, N) extern PFNGL##U##PROC gl##N;
 GL_FUNCS(X)
 #undef X
