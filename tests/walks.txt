@@ -111,3 +111,8 @@ fairchild_passage    44.8 130 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
+covered_walk         146.2 -76 90 20 1 103.5
+west_walk_piers      119.6 -76 90 20 1 103.5
+casa_lane_steps      157 -13.5 0 12 1 11.0
+raised_lawn          190 -5.5 -90 7 0 12.2
+sipa_steps           190 14.6 90 8 0 11.1
