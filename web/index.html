@@ -30,7 +30,7 @@ small{font-size:14px;opacity:.8;max-width:60ch}small a{color:var(--blue)}
 <div id="door"><main>
 <h1>Morningside</h1>
 <p>Walk Columbia's campus and the blocks around it, from College Walk to the Hudson.</p>
-<dl><dt>W A S D</dt><dd>walk, with the mouse to look</dd><dt>Shift, Space</dt><dd>run, jump</dd><dt>Tab</dt><dd>go to the next place</dd><dt>1 to 6</dt><dd>December overcast, winter sun, clear midday, dusk, June, blue hour</dd><dt>F, then E and Q</dt><dd>fly, up and down</dd><dt>+ and −</dt><dd>sharper or faster</dd><dt>Esc</dt><dd>free the mouse</dd></dl>
+<dl><dt>W A S D</dt><dd>walk, with the mouse to look</dd><dt>Shift, Space</dt><dd>run, jump</dd><dt>Tab</dt><dd>go to the next place</dd><dt>1 to 6</dt><dd>December overcast, golden hour, clear midday, dusk, June, blue hour</dd><dt>[ and ]</dt><dd>turn the clock, with Shift the date</dd><dt>V</dt><dd>change the weather</dd><dt>F, then E and Q</dt><dd>fly, up and down</dd><dt>+ and −</dt><dd>sharper or faster</dd><dt>Esc</dt><dd>free the mouse</dd></dl>
 <div class="row"><button id="go">Start walking</button><label>Detail <select id="q"><option value="0">Light</option><option value="1" selected>Standard</option><option value="2">High</option></select></label></div>
 <div id="bar" hidden><i></i></div><div id="say" role="status">Needs a computer with a graphics card. The download is about <span id="mb">60</span> MB.</div>
 <small>Unofficial recreation. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, NYC Open Data and New York State orthoimagery.</small>
@@ -40,11 +40,11 @@ small{font-size:14px;opacity:.8;max-width:60ch}small a{color:var(--blue)}
 <script>
 {
 const $=i=>document.getElementById(i),say=t=>$('say').textContent=t;let eng,index,have=new Set(),busy=0;
-const LIGHTS=['overcast','winter sun','clear midday','dusk','June'];
+const LIGHTS=['overcast light','daylight for every hour'];
 const toast=t=>{$('toast').textContent=t||'';$('toast').hidden=!t};
 async function grab(set,tick){const out=[];for(const [f,n] of set.parts){const r=await fetch(f);if(!r.ok)throw Error(f+' could not be downloaded');const buf=new Uint8Array(n);let at=0;const rd=r.body.getReader();for(;;){const {done,value}=await rd.read();if(done)break;buf.set(value,at);at+=value.length;tick(value.length)}if(at!==n)throw Error(f+' arrived incomplete');out.push(buf)}return out}
 function store(set,parts){for(const [path,p,o,n] of set.files){const d='/'+path.slice(0,path.lastIndexOf('/'));eng.FS.mkdirTree(d);eng.FS.writeFile('/'+path,parts[p].subarray(o,o+n))}}
-async function light(k){if(have.has(k)||busy)return;busy=1;const s=index.lights[k],T=s.parts.reduce((a,p)=>a+p[1],0);let g=0;try{const parts=await grab(s,n=>{g+=n;toast('Loading '+LIGHTS[k]+' light, '+Math.round(100*g/T)+'%')});store(s,parts);have.add(k);eng._web_light(k)}catch(e){toast('That light could not be downloaded.');await new Promise(r=>setTimeout(r,2500))}toast('');busy=0}
+async function light(k){if(have.has(k)||busy)return;busy=1;const s=index.lights[k],T=s.parts.reduce((a,p)=>a+p[1],0);let g=0;try{const parts=await grab(s,n=>{g+=n;toast('Loading '+LIGHTS[k]+', '+Math.round(100*g/T)+'%')});store(s,parts);have.add(k);eng._web_light(k)}catch(e){toast('That light could not be downloaded.');await new Promise(r=>setTimeout(r,2500))}toast('');busy=0}
 const frame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
 async function start(){
   const go=$('go');go.disabled=true;$('bar').hidden=false;

@@ -4,6 +4,7 @@
 // ground storey behind troughs of concrete; the podium towards Amsterdam Avenue (tour 960 to 966). In no film: the north front (drawn like the wings), the podium on 118th Street.
 #include "campus.h"
 #include "masonry.h"
+#include "railkit.h"
 #include "lettering.h"
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t = {}, float z = -1e9f);      // area_shrubs.cpp
 namespace {
@@ -13,7 +14,7 @@ const float COPE = 91.05f, ENDS = 89.92f, ROOF = 89.98f, SHAFT = 94.05f, PENT = 
 const float XW = 160.45f, XE = 218.95f, YS = 27.35f, YC = 22.85f, YN = 45.35f, YT = 21.32f;     // outer faces: ledges of the end walls; mullions of the wings, the middle, the north; the shafts
 const float HF = .155f, HB = .255f, DP = .58f, SP = .08f, PNL = .27f;             // mullion: half its width in front and at the glass, depth of the glass, of the spandrels, of the panels at the corners
 const Mat PC = M_PRECAST, SA = M_SASH;
-const Tint CON{238, 237, 249}, BZ{74, 62, 54}, WOOD{104, 62, 42}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{255, 249, 252}, TERR{206, 200, 190};
+const Tint CON{250, 250, 255}, BZ{74, 62, 54}, WOOD{104, 62, 42}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{255, 240, 248}, TERR{206, 200, 190};
 Building* take(World& w, int bin) { Building* b = w.byBin(bin); if (b) b->hero = true; else fprintf(stderr, "sipa: missing BIN %d\n", bin); return b; }
 float roomSeed(Rng& g, int kind) {      // seed whose window shows: 0 nothing special, 1 a blind, 2 lamps on (the hashes of shadeGlass in facade.glsl)
     auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); };
@@ -82,7 +83,7 @@ void bay(Wall& f, Rng& g, Edge l, Edge r, bool sideL, bool sideR, bool apron, bo
         const float zs = SILL + k * DZ, zt = zs + DZ, zh = zt - BAND, zc = k == 8 ? COPE : zt; m.tint = CON; const bool open = loggia && k == 8; const float dp = open ? 2.4f : DP;
         if (sideL) { f.left(l.at(0), 0, gl, DP, zs, zh); f.left(l.at(0), 0, xl, SP, zh, zc); } if (sideR) { f.left(gr, DP, r.at(0), 0, zs, zh); f.left(xr, SP, r.at(0), 0, zh, zc); }
         f.up(xl, xr, SP, gl, gr, DP, zs); f.down(xl, xr, SP, gl, gr, DP, zh);
-        m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .035f); f.wet(xl, xr, zh, zc, SP, zc + (k == 8 ? .3f : 1.1f)); if (k < 8) for (int e = 0; e < 2; e++) if (g.i(100) < (k < 3 ? 62 : 40)) { const float hw = g.range(.07f, .22f); const bool rust = g.i(100) < 9; f.run(e ? xr - hw - .01f : xl + hw + .01f, hw, zc, g.range(.25f, .88f), SP, rust ? vec3{.86f, .66f, .46f} : vec3{.60f, .57f, .55f} * g.range(.85f, 1.3f), zc + 1.1f); } m.tint = CON;
+        m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .035f); f.wet(xl, xr, zh, zc, SP, zc + (k == 8 ? .3f : 1.1f)); if (k < 8) for (int e = 0; e < 2; e++) if (g.i(100) < (k < 3 ? 62 : 40)) { const float hw = g.range(.07f, .22f); const bool rust = g.i(100) < 9; f.run(e ? xr - hw - .01f : xl + hw + .01f, hw, zc, g.range(.25f, .88f), SP, rust ? vec3{.86f, .66f, .46f} : vec3{.72f, .70f, .67f} * g.range(.90f, 1.25f), zc + 1.1f); } m.tint = CON;
         if (k == 8) f.hj(xl, xr, zt, SP); else if (g.i(100) < 36) f.vj(xl + (xr - xl) * (.38f + .1f * g.f()), zh, zc, SP);
         if (open) { m.tint = CON; f.face(xl - .3f, xr + .3f, zs, zh, dp); f.up(gl, gr, DP, gl, gr, dp, zs + .01f); f.down(gl, gr, DP, gl, gr, dp, zh); m.tint = {60, 56, 52}; for (float z : {zs + .55f, zs + 1.05f}) m.box({gl - .02f, .30f, z}, {gr + .02f, .34f, z + .05f}, SA, 1 | 2); m.tint = CON; continue; }
         const int q = g.i(100); f.put("si_win", gl, gr, DP - .10f, zs, zh, BZ, roomSeed(g, q < 46 ? 1 : q < 58 ? 2 : 0));
@@ -180,7 +181,7 @@ void entrance(World& w) {
     m.tint = CON; auto tub = [&](float a, float b, float ya, float yb, float z0, float z1, float e) { size_t v0 = m.v.size(); m.box({a, ya, z0}, {b, ya + e, z1}, PC, 8 | 16); m.box({a, yb - e, z0}, {b, yb, z1}, PC, 4 | 16); m.box({a, ya + e, z0}, {a + e, yb - e, z1}, PC, 4 | 8 | 16); m.box({b - e, ya + e, z0}, {b, yb - e, z1}, PC, 4 | 8 | 16); mas::rain(m, v0, z1 + .1f); m.tint = {104, 92, 78}; m.quad({a + e, ya + e, z1 - .1f}, {b - e, ya + e, z1 - .1f}, {b - e, yb - e, z1 - .1f}, {a + e, yb - e, z1 - .1f}, M_SOIL); m.tint = CON; };
     tub(193.3f, 197.95f, 20.75f, 22.8f, D - .05f, 49.94f, .16f); tub(193.7f, 196.8f, 21.55f, 23.6f, 49.8f, 50.56f, .16f); tub(181.0f, 185.6f, 20.95f, 22.8f, D - .05f, 49.94f, .16f); tub(181.2f, 185.5f, 21.55f, 23.6f, 49.8f, 50.60f, .16f);
     // long low masses of a brown-green arching shrub fill the upper tier from end to end; juniper falls over the outer corners (1112)
-    Rng g(282); for (int s = 0; s < 2; s++) { const float a = s ? 193.9f : 181.4f, b = s ? 196.6f : 185.3f; const int n = int((b - a) / .24f); for (int k = 0; k <= n; k++) { const int q = k % 3; plant(w, q == 0 ? "azalea" : q == 1 ? "fall" : "haze", a + (b - a) * k / n + g.range(-.08f, .08f), 22.25f + g.range(-.45f, .40f), g.range(.50f, .72f), g.range(.68f, .98f), q == 0 ? Tint{uint8_t(222 + g.i(30)), uint8_t(204 + g.i(24)), 150} : q == 1 ? Tint{255, 226, 180} : Tint{255, 214, 190}, 50.46f); } }
+    Rng g(282); for (int s = 0; s < 2; s++) { const float a = s ? 193.9f : 181.4f, b = s ? 196.6f : 185.3f; const int n = int((b - a) / .24f); for (int k = 0; k <= n; k++) { const int q = k % 3; plant(w, q == 0 ? "azalea" : q == 1 ? "fall" : "haze", a + (b - a) * k / n + g.range(-.08f, .08f), 22.25f + g.range(-.45f, .40f), g.range(.50f, .72f), g.range(.68f, .98f), q == 0 ? Tint{uint8_t(150 + g.i(26)), uint8_t(150 + g.i(24)), 122} : q == 1 ? Tint{170, 150, 140} : Tint{186, 156, 146}, 50.46f); } }
     for (int k = 0; k < 5; k++) { plant(w, "juniper", 196.6f + .28f * k, 21.45f + g.range(-.3f, .1f), g.range(.45f, .62f), g.range(.40f, .85f) + (k > 2 ? .2f : 0), {210, 240, 170}, 49.86f); if (k < 4) plant(w, "juniper", 181.45f + .26f * k, 21.35f + g.range(-.2f, .15f), g.range(.42f, .58f), g.range(.40f, .75f), {210, 240, 170}, 49.86f); }
     // clipped evergreens in black square tubs before the two piers
     for (float x : {186.85f, 192.95f}) { m.tint = {34, 36, 42}; const float y = 21.35f, a = .46f; m.box({x - a, y - a, ZP}, {x + a, y + a, ZP + .78f}, SA, 16 | 32); m.box({x - a - .03f, y - a - .03f, ZP + .74f}, {x + a + .03f, y + a + .03f, ZP + .80f}, SA, 0); m.tint = {104, 92, 78}; m.quad({x - a, y - a, ZP + .804f}, {x + a, y - a, ZP + .804f}, {x + a, y + a, ZP + .804f}, {x - a, y + a, ZP + .804f}, M_SOIL); m.tint = CON; plant(w, "yewcone", x, y, .47f, 2.70f, {255, 246, 170}, ZP + .76f); }
@@ -190,7 +191,9 @@ void entrance(World& w) {
     run({178.4f, 18.5f, D + .02f}, {174.2f, 18.5f, 48.76f}, 1.15f, true); run({174.2f, 19.25f, 48.76f}, {172.2f, 19.25f, 48.76f}, 2.65f, false); run({174.2f, 20.0f, 48.76f}, {184.4f, 20.0f, ZP + .02f}, 1.15f, true); m.tint = {214, 196, 60}; m.quad({178.45f, 17.95f, D + .012f}, {179.05f, 17.95f, D + .012f}, {179.05f, 19.05f, D + .012f}, {178.45f, 19.05f, D + .012f}, M_PLASTIC); m.tint = {58, 60, 66};
     for (float z : {.50f, .92f}) m.tube({{174.2f, 17.93f, 48.76f + z}, {172.2f, 17.93f, 48.76f + z}, {172.2f, 20.57f, 48.76f + z}, {174.2f, 20.57f, 48.76f + z}}, .021f, 6, M_IRON); for (vec2 q : {vec2{172.2f, 17.93f}, vec2{172.2f, 19.25f}, vec2{172.2f, 20.57f}}) m.cyl({q.x, q.y, D}, {q.x, q.y, 49.68f}, .019f, .019f, 6, M_IRON, false);
     m.tint = {};
-    Wall f(w, 0, YC, 0); f.on(); Type q; q.face = T_ROMAN; q.cap = .20f; q.ink = {44, 40, 38}; q.m = M_BRONZE; q.cut = RAISED; q.depth = .035f; q.track = .28f; q.fit = 3.66f; type(m, ahead(189.42f, -.002f, 52.80f), "INTERNATIONAL AFFAIRS", q); f.off();
+    // two handrails of dark tube on the steps (drone 282: feet at x 187.0 and 192.7)
+    for (float x : {186.65f, 192.7f}) { rk::Rail r = rk::pipe({52, 54, 58}, .022f, M_IRON); r.e0 = r.e1 = rk::BEND; r.h = .90f; rk::rail(w, {{x, y0 - .32f, D}, {x, y0 + .02f, D + h}, {x, y0 + t * 7, ZP}, {x, y0 + t * 7 + .30f, ZP}}, r, {.10f, 1.22f, 2.52f}); }
+    Wall f(w, 0, YC, 0); f.on(); Type q; q.face = T_ROMAN; q.cap = .175f; q.ink = {92, 90, 88}; q.m = M_BRONZE; q.cut = RAISED; q.depth = .025f; q.track = .28f; q.fit = 3.66f; type(m, ahead(189.42f, -.002f, 52.80f), "INTERNATIONAL AFFAIRS", q); f.off();
 }
 void sipa(World& w) {
     Building* b = take(w, 1059497); if (!b) return; windows(w); Rng g(1059497); auto& m = w.st;
