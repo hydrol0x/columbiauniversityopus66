@@ -40,7 +40,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 #ifndef INST
     vec4 rim = min(gEd, gIn); float tall = rim.z + rim.w; if (pale && wall && tall > .24 && tall < .85) clean = true;      // a band or one rusticated block: its upper edge is a joint, no ledge that water runs from
 #endif
-    if (clean) W = Wx(vec3(.24, .075, .09), .5, 0., .35, 0., W.edge, 1.02);      // Butler: washed walls, soft pink and grey clouds with the bedding of the stone in them, tan at the foot (tour 1350, 1884)
+    if (clean) W = Wx(vec3(.26, .125, .11), .5, 0., .35, 0., W.edge, 1.02);      // Butler: washed walls, soft pink and grey clouds with the bedding of the stone in them, tan at the foot (tour 1350, 1884)
     vec3 Px = dFdx(vP), Py = dFdy(vP); vec2 k = !wall ? vec2(.61) : clean ? vec2(.13, .62) : vec2(.74, .085); bool warp = wall && !clean; vec4 a, b; vec2 md; float turn = abs(gN.x) - abs(gN.y);      // seen along x or y; round shafts pass from one to the other
     if (abs(gN.z) > .72) wxRead(q, Px.xy, Py.xy, k, warp, a, b, md); else if (turn > 0.) wxRead(q, Px.yz, Py.yz, k, warp, a, b, md); else wxRead(q, Px.xz, Py.xz, k, warp, a, b, md);
 #if DMIN < 45
@@ -64,15 +64,15 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
         float dl = vE.x * 255. / 127. * 8.; if (pale && dl < 7.9) s += .62 * smoothstep(.20, .46, a.a + .35 * m1 + .2 * n2) * exp(-dl * 1.1) * (.55 + .6 * b.r);      // grey-black clouds under the cornices that are never washed (John Jay, tour 1504)
 #endif
         if (up < 4.) s += .75 * smoothstep(.022 + .05 * old, .0, up + .02 * n1) + .42 * exp(-up * 11.) * (.35 + old);
-        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, gIn.w + .012 * n2) * near + (pale ? .08 : .24) * smoothstep(.50, .0, f); float t = (.18 + .6 * old) * smoothstep(.20, .0, f); g += clean ? .08 * t : pale ? .3 * t : t; h = pale ? (.25 + .55 * smoothstep(.40, .62, a.r)) * smoothstep(.75, .05, f) : 0.; }
+        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, gIn.w + .012 * n2) * near + (pale ? .08 : .24) * smoothstep(.50, .0, f); float t = (.18 + .6 * old) * smoothstep(.20, .0, f); g += clean ? .08 * t : pale ? .3 * t : t; h = pale ? (.36 + .36 * smoothstep(.36, .66, a.r)) * smoothstep(.75, .05, f) : 0.; }
 #ifndef INST
-        if (!brick && !clean && up > 4. && tall < .6 && hz > 2.4) { float c = smoothstep(.36, .60, a.a * .5 + b.r * .55 + .12 * (gN.y > .5 ? 1. : 0.)) * exp(-gEd.z * 5. * (1. - .5 * b.a)); moss += c; }      // the front of a cornice or hood nobody reaches: green and black from its top edge (feb21:760, tour 876)
+        if (!brick && !clean && up > 4. && tall < .6 && hz > 2.4) { float c = smoothstep(.36, .60, a.a * .5 + b.r * .55 + .12 * (gN.y > .5 ? 1. : 0.)) * exp(-gEd.z * 5. * (1. - .5 * b.a)); moss += c * (.3 + .7 * smoothstep(2.4, 6., hz)); }      // the front of a cornice or hood nobody reaches: green and black from its top edge (feb21:760, tour 876)
 #endif
         g += .55 * w * st * smoothstep(.45, .65, a.r) * (gN.y > .5 ? 1.5 : 1.);      // rain keeps the north side green
         if (jx < .25) r += .65 * exp(-jx * 24.) * smoothstep(.30, .62, a.a + .35 * th) * near;      // a joint that leaks
     } else if (top) { if (hz > .25) { float c = smoothstep(.40, .70, a.r * .6 + b.a * .8); g += .38 * c; r += .22 * smoothstep(.50, .75, b.r) * (.3 + old); } else r += .3 * smoothstep(.50, .75, b.r) * old; }
 #ifdef INST
-    if (pale && int(vE.y * 255. + .5) == 254 && hz > 2.4 && gN.z < .8) { float c = smoothstep(.34, .56, a.a * .5 + b.r * .55 + .12 * (gN.y > .5 ? 1. : 0.)) * exp(-vE.x * 255. / 250. * 5. * (1. - .5 * b.a)); moss += c; }      // the same on the hoods over windows and doors; vE.x: depth below their upper edge (ledge() in hall1896.h)
+    if (pale && int(vE.y * 255. + .5) == 254 && hz > 2.4 && gN.z < .8) { float c = smoothstep(.25, .48, a.a * .5 + b.r * .55 + .12 * (gN.y > .5 ? 1. : 0.)) * exp(-vE.x * 255. / 250. * 5. * (1. - .5 * b.a)); moss += c; }      // the same on the hoods over windows and doors; vE.x: depth below their upper edge (ledge() in hall1896.h)
 #endif
     if (gN.z > -.95 && gN.z < .95) { float lean = smoothstep(.10, .55, gN.z) * smoothstep(.84, .66, gN.z), under = smoothstep(-.12, -.6, gN.z); r += lean * .55 * smoothstep(.34, .66, b.r) * (.4 + old); g += lean * .65 * smoothstep(.42, .66, a.r + .3 * n2); s += under * .34 * (.3 + old); }      // mouldings: algae where rain lies, crust below
     if (gN.z < -.9 && !brick) { float l = smoothstep(.50, .62, a.r + .45 * n1); s += (pale ? .25 : .55) * smoothstep(.26, .50, a.a + .3 * n2) * (1. - .8 * l); alb *= 1. + (pale ? .08 : .38) * l; }      // soffits: soot in clouds, and ragged pale patches where lime has come through (tour 1100)
@@ -81,7 +81,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
     float e = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e < .04 && near > 0.) rub = W.edge * near * smoothstep(.022, .004, e + .025 * n1) * smoothstep(3.2, 1.6, hz);
 #endif
     s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7); g = min(g * W.wash, 1.) * (1. - .6 * s);
-    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(vec3(.50, .52, .45), vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * mix(vec3(1.), vec3(1.10, .92, .86), h) * mix(vec3(1.), vec3(.40, .42, .27), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
+    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(vec3(.50, .52, .45), vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * mix(vec3(1.), vec3(1.08, .94, .85), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
 #if DMIN < 45
     if ((mat == STEPM || mat == STEPPINK) && wall && px < .006) alb *= 1. - .5 * spots(q * vec2(.85, 1.15) + 1.7, .021, .0011, .0052, .62, px);      // the flecks of the risers, up to 1 cm
     if (W.spk > 0. && px < .004 && hz < 3.5) alb *= 1. - (wall ? 1. : .4) * W.spk * .6 * spots(q * vec2(.8, 1.3), .075, .0012, .0050, .40, px) - W.spk * .45 * spots(q * vec2(.7, 1.4) + 3.3, .21, .003, .011, .30, px);
