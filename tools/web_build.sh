@@ -2,6 +2,7 @@
 # Builds the browser version into build-web/site. Needs emscripten (3.1 or newer), Python with Pillow, and a finished native build in build/.
 set -e
 cd "$(dirname "$0")/.."; mkdir -p build-web/site
+python3 tools/check_shaders.py
 for f in src/*.cpp; do o=build-web/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find src -name '*.h' -newer "$o" | head -1)" ]; then echo "$f"; fi; done |
   xargs -r -P "$(nproc)" -I{} sh -c 'em++ -std=c++17 -O3 -ffast-math -msimd128 -c -Isrc -Ithird_party -DASSET_ROOT="\"/\"" {} -o build-web/$(basename {} .cpp).o'
 em++ -O3 build-web/*.o -o build-web/site/engine.js -s USE_GLFW=3 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=4GB -s INITIAL_MEMORY=512MB -s FORCE_FILESYSTEM=1 \
