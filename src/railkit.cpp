@@ -3,7 +3,8 @@
 //   Low's brass rails      moulded cap .055 x .035, square posts .032 in moulded shoes .085, .90 tall, volute at the top end | round tubes
 //   plaza stairs           verdigris bars .020 at .115 between a moulded rail and a flat foot rail, scroll panels every ten bars, 1.02 tall | a lattice
 //   Revson Plaza           flat grey rail .095 x .030 on paired flat posts, framed panels, 1.02 tall
-//   Schapiro and Uris      tube .042 at .90, ends turned back to the post in a loop of .22; posts .042 every 1.35
+//   Schapiro and Uris      tube .050 at .90, posts .042 every .85, the end post stands on the bricks and the rail drops .45 past it and hooks back (570)
+//   terrace on 120th St    flat rail .058 x .030, .20 above the parapet, on leaning flat bars from bolted plates every .85 (630, 634) | tube .070
 #include "railkit.h"
 namespace rk {
 static vec2 rot(vec2 a, float t) { float c = std::cos(t), s = std::sin(t); return {a.x * c - a.y * s, a.x * s + a.y * c}; }
@@ -61,7 +62,7 @@ void rail(World& w, const std::vector<vec3>& L, const Rail& r, const std::vector
     // the handrail
     auto flat = [](vec3 v) { v.z = 0; float l = length(v); return l > 1e-5f ? v * (1 / l) : vec3{1, 0, 0}; }; const vec3 U{0, 0, 1}; std::vector<vec3> top; const vec3 d0 = flat(L[0] - L[1]), d1 = flat(L[n - 1] - L[n - 2]);
     const float lp = r.loop; auto end = [&](End e, vec3 q, vec3 d, std::vector<vec3>& o) {      // points after the last one, going outwards
-        if (e == LOOP) { o.push_back(q + d * (r.ext + lp)); o.push_back(q + d * (r.ext + lp) - U * (2 * lp)); o.push_back(q - U * (2 * lp) + d * .004f); } else if (e == BEND) o.push_back(q - U * r.h); else if (e == LEVEL || e == WALL) o.push_back(q + d * r.ext); };
+        if (e == LOOP) { const float dn = r.drop > 0 ? r.drop : 2 * lp; o.push_back(q + d * (r.ext + lp)); o.push_back(q + d * (r.ext + lp) - U * dn); o.push_back(q - U * dn + d * (r.hook ? r.ext + lp - .115f : .004f)); } else if (e == BEND) o.push_back(q - U * r.h); else if (e == LEVEL || e == WALL) o.push_back(q + d * r.ext); };
     std::vector<vec3> a, c; vec3 q0 = L[0] + U * r.h, q1 = L[n - 1] + U * r.h; if (!given.empty() && r.inset) {} end(r.e0, q0, d0, a); end(r.e1, q1, d1, c); top.assign(a.rbegin(), a.rend()); for (auto& p : L) top.push_back(p + U * r.h); top.insert(top.end(), c.begin(), c.end());
     tint(r.tTop); sweep(b, fillet(top, r.e0 == LOOP || r.e1 == LOOP ? std::max(r.bend, lp * .98f) : r.bend), r.top, r.m); for (int e = 0; e < 2; e++) if ((e ? r.e1 : r.e0) == VOLUTE) { vec3 q = e ? q1 : q0, d = e ? d1 : d0; scroll(b, q, d, U, r.top.w * .75f, bar(r.top.w * .8f, r.top.h * .42f, .004f), r.m); }
     if (r.e0 == WALL || r.e1 == WALL) for (int e = 0; e < 2; e++) if ((e ? r.e1 : r.e0) == WALL) { vec3 q = (e ? q1 : q0) + (e ? d1 : d0) * r.ext; b.cyl(q, q - (e ? d1 : d0) * .012f, r.top.w * 1.1f, r.top.w * 1.1f, 12, r.m); }
@@ -72,6 +73,13 @@ void rail(World& w, const std::vector<vec3>& L, const Rail& r, const std::vector
         // square posts face along the line
         Sec ps = r.post; float an = std::atan2(d.y, d.x) + PI / 2; for (auto& g : ps.f) { g.a = rot(g.a, an); g.b = rot(g.b, an); g.na = rot(g.na, an); g.nb = rot(g.nb, an); } sweep(b, q, ps, r.m, 0); if (r.foot) { const float y0 = b.yaw; if (r.foot > 1) { vec3 o = b.xf(f); b.frame(o, yaw + std::atan2(d.y, d.x)); foot(b, {0, 0, 0}, r.footR, r.m, r.foot); b.frame(org, y0); } else foot(b, f, r.footR, r.m, 1); } }
     quiet(b, v0); b.tint = keep; if (r.collide) { std::vector<vec3> q; for (auto& p : L) q.push_back(b.xf(p)); strip(w, q, r.h); }
+}
+
+void wallRail(World& w, vec3 a, vec3 b, vec2 out, Tint t, Mat m, float r, float pitch) {
+    MeshBuilder& k = w.st; const vec3 org = k.org; const float yaw = k.yaw; k.frame({0, 0, 0}); const size_t v0 = k.v.size(); const vec3 o{out.x, out.y, 0}, U{0, 0, 1}; vec3 d = b - a; const float L = length(d); d = d * (1 / L); const vec3 h = normalize(vec3{d.x, d.y, 0}), O = o * .075f;
+    k.tint = t; sweep(k, fillet({a - h * .30f + o * .004f, a - h * .30f + O, a + O, b + O, b + h * .30f + O, b + h * .30f + o * .004f}, .06f, 5), tube(r, 12), m); const int n = std::max(1, int(L / pitch + .5f));
+    for (int i = 0; i <= n; i++) { const vec3 q = a + d * (L * mixf(.06f, .94f, float(i) / n)); sweep(k, fillet({q - U * .075f, q - U * .075f + O, q - U * (r * .8f) + O}, .045f, 4), tube(.008f, 7), m, 0); k.cyl(q - U * .075f, q - U * .075f + o * .009f, .030f, .028f, 12, m); }
+    quiet(k, v0); k.tint = {}; k.frame(org, yaw);
 }
 
 // ---- stairs, and the rails of Low Plaza --------------------------------------------------------------------------------------------------------------------
@@ -93,7 +101,7 @@ void brassPath(World& w, const std::vector<vec3>& top, const std::vector<vec3>& 
     quiet(b, v0); b.tint = {}; b.frame(org, yaw); }
 Rail pipe(Tint t, float rad, Mat m) { Rail r; r.m = m; r.t = t; r.top = tube(rad, 12); r.post = tube(rad * .95f, 10); r.e0 = r.e1 = LOOP; r.bend = .09f; r.h = .91f; r.ground = true; return r; }
 Rail iron(float pitch, float pick) { Rail r; r.m = M_SASH; r.t = {34, 35, 38}; r.h = .92f; r.top = bar(.044f, .016f, .003f, 1); r.post = bar(.030f, .030f, .003f, 1); r.mid = bar(.032f, .012f, .002f, 0); r.mids = {.11f}; r.bars = pitch; r.barLo = .11f; r.barHi = .905f; r.pick = bar(pick, pick, .002f, 0); r.pitch = 1.5f; r.foot = 0; r.bend = .015f; return r; }
-Rail goldBars(bool bars) { Rail r; r.m = M_SASH; r.t = {92, 80, 68}; r.tPost = {124, 106, 80}; r.tTop = {182, 164, 132}; r.tMid = {164, 146, 112}; r.h = .90f; r.top = cap(.058f, .036f); r.post = bar(.044f, .044f, .004f, 2); r.mid = tube(.015f, 9); r.mids = {.60f}; r.foot = 3; r.footR = .055f; r.pitch = 1.28f; r.bend = .06f; if (bars) { r.mids = {.60f, .075f}; r.bars = .112f; r.barLo = .03f; r.barHi = .87f; r.pick = tube(.0085f, 7); } return r; }
+Rail goldBars(bool bars) { Rail r; r.m = M_SASH; r.t = {96, 72, 54}; r.tPost = {122, 90, 60}; r.tTop = {158, 130, 98}; r.tMid = {142, 112, 78}; r.h = .90f; r.top = cap(.058f, .036f); r.post = bar(.044f, .044f, .004f, 2); r.mid = tube(.015f, 9); r.mids = {.60f}; r.foot = 3; r.footR = .055f; r.pitch = 1.28f; r.bend = .06f; if (bars) { r.mids = {.60f, .075f}; r.bars = .112f; r.barLo = .03f; r.barHi = .87f; r.pick = tube(.0085f, 7); } return r; }
 void brassStair(World& w, vec2 a, vec2 b) { w.st.frame({0, 0, 0}); auto L = stairLine(w, a, b); float T = 0; for (size_t k = 1; k < L.size(); k++) T += length(L[k] - L[k - 1]); std::vector<float> at; for (float t : {0.f, .197f, .40f, .50f, .70f, .90f, 1.f}) at.push_back(.20f + (T - .42f) * t); rail(w, L, brass(), at); }      // singles and pairs: 192, 270, 1254
 
 // One bar with half an arch each side of it, hung from the cap: v stretches the foot down to the tread, ex[0] shears the head to the slope.

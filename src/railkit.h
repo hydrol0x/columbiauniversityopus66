@@ -26,12 +26,15 @@ struct Rail {
     float pitch = 1.5f, bend = .05f, ext = .15f; int foot = 1; float footR = .045f;
     float bars = 0, barLo = 0, barHi = 0;                          // spacing of the upright bars and the heights between which they stand
     End e0 = FLUSH, e1 = FLUSH; bool collide = true, ends = true;  // ends: posts at both ends
-    float loop = .11f;                                             // half the height of the loop at a LOOP end
+    float loop = .11f, drop = 0;                                   // half the height of the loop at a LOOP end; drop: its whole height when it is longer than wide
+    bool hook = false;                                             // the loop ends free, short of the post
     float inset = 0;                                               // the posts stand this far in from the ends of the rail
     bool ground = false;                                           // the posts reach down to the tread or pavement under them instead of to the line
 };
 // line: the foot of the railing. posts: distances along the line where posts stand; without them the bends get posts and the runs are divided by pitch
 void rail(World& w, const std::vector<vec3>& line, const Rail& r, const std::vector<float>& posts = {});
+
+void wallRail(World& w, vec3 a, vec3 b, vec2 out, Tint t, Mat m = M_ALU, float r = .021f, float pitch = 1.2f);      // handrail on curved brackets; a, b: its ends on the wall's face, out: away from the wall
 
 // Stairs: the height of the tread at a point (the pavement elsewhere), and the line of the nosings on the way from a to b, level before and after the flight
 float treadZ(World& w, float x, float y);
