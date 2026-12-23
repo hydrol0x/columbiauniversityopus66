@@ -2,13 +2,13 @@ in vec2 vUV; layout(location = 0) out vec4 o;
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
 #include "gi.glsl"
 vec2 vogel(int i, int n, float r) { float a = float(i) * 2.39996 + r * 6.2832; return sqrt((float(i) + .5) / float(n)) * vec2(cos(a), sin(a)); }
-float shadowTap(vec3 c, float lay) { return step(c.z, texture(uSM, vec3(c.xy, lay)).r); }
+float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); return texture(uSM, vec3(clamp(u, h, 1. - h) + uWrap[c].xy, float(c))).r; }
 float sunShadow(vec3 P, vec3 N, float z, float rnd) {
     for (int c = 0; c < 4; c++) {
         float tx = uCascade[c]; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
         float range = 2. / uShadow[c][2][2] ; range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * 2048.; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
-        for (int i = 0; i < 8; i++) { float d = texture(uSM, vec3(u.xy + vogel(i, 8, rnd) * search, float(c))).r; if (d < u.z) { b += d; bn += 1.; } }
-        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += shadowTap(vec3(u.xy + vogel(i, 12, rnd + .37) * rad, u.z), float(c)); return s2 / 12.;
+        for (int i = 0; i < 8; i++) { float d = shadowDepth(u.xy + vogel(i, 8, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
+        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + .37) * rad, c)); return s2 / 12.;
     }
     return 1.;
 }
@@ -16,7 +16,7 @@ float sunShadow(vec3 P, vec3 N, float z, float rnd) {
 vec2 crownSun(vec3 P, float rnd) {
     for (int c = 0; c < 4; c++) {
         float tx = uCascade[c]; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
-        float range = abs(uMisc2.z), rad = clamp(.05, tx * 1.2, .8) / (tx * 2048.), open = 0., thr = 0.; for (int i = 0; i < 12; i++) { float d = texture(uSM, vec3(u.xy + vogel(i, 12, rnd) * rad, float(c))).r; if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / 12.;
+        float range = abs(uMisc2.z), rad = clamp(.04, tx, .4) / (tx * 2048.), open = 0., thr = 0.; for (int i = 0; i < 12; i++) { float d = shadowDepth(u.xy + vogel(i, 12, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / 12.;
     }
     return vec2(1., 0.);
 }
@@ -51,7 +51,8 @@ void main() {
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
     GI g = cls == 2 ? giFetch(P + N * .35) : giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; vec3 E = giE(g, N); if (crown) E = mix(E, giE(g, -N) * vec3(1.05, 1.15, .5), .42); else if (cls == 2) E = mix(E, .5 * (giE(g, -N) + giE(g, vec3(0, 0, 1))), .35);
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
-    vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; col = amb0 * alb * (1. - metal);
+    vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb * 2., .92); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
+    col = amb0 * alb * (1. - metal);
 #ifdef DBGE
     o = vec4(E, 1.); return;
 #endif
@@ -63,11 +64,11 @@ void main() {
     vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyShed(skyL(vec3(R.xy, max(abs(R.z), .14 * uHour.w)), mix(1. + rough * 6.5, log2(1. + 400. * a), cls == 1 ? smoothstep(.2, .34, rough) : 0.))), vis * smoothstep(-.12, .06, R.z - .16 * uHour.w));      // rough metal gathers some 20 degrees of sky: a single gap in the cloud must not show in it
     float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
-    if (!pane) col += env * spec * (crown ? .5 : cls == 2 ? .22 : 1.);      // panes: mirror.frag
+    if (!pane) col += env * spec * (crown ? .32 : cls == 2 ? .22 : 1.);      // panes: mirror.frag
 #endif
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
-        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); float red = smoothstep(1.35, 2.2, alb.r / max(alb.g, .001)), pet = petal(alb); vec3 lit = vec3(s.x) + s.y * mix(mix(vec3(.50, .62, .16), vec3(.55, .38, .30), red), vec3(.58, .54, .56), pet), H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D);
-        col += uSunCol.rgb * mix(1., ao, .25) * (lit * alb / PI * (sat(nl * .9 + .1) + mix(mix(vec3(1.15, 1.2, .45), vec3(1.1, .9, .8), red), vec3(1.05), pet) * sat(.1 - nl * .9)) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
+        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); float red = smoothstep(1.35, 2.2, alb.r / max(alb.g, .001)), pet = petal(alb); vec3 lit = vec3(s.x) + s.y * mix(mix(vec3(.52, .60, .23), vec3(.52, .36, .32), red), vec3(.58, .54, .56), pet), H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D);
+        col += uSunCol.rgb * mix(1., ao, .25) * (lit * alb / PI * (sat(nl * .9 + .1) + mix(mix(vec3(1.12, 1.12, .58), vec3(.95, .85, .85), red), vec3(1.05), pet) * sat(.1 - nl * .9)) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
     } else if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { float s = g2.a > 0. ? sunShadow(P, N, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60. && !(cls == 0 && rough < .115)) /* not on water: falling drops would cast blades */ s *= mix(contact(P + N * .01, uSunDir.xyz, dist, rnd), 1., cls == 2 && N.z > .8 ? smoothstep(1.5, 7., dist * 720. * uRes.w) : 0.); if (s > 0.) col += brdf(N, V, uSunDir.xyz, alb, f0, max(a, .004), metal, cls == 2) * uSunCol.rgb * s * mix(1., ao, .25); } }
     if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 24. && abs(P.x) < 140.) col += alb * vec3(1., .84, .60) * (uGrid.w * LAMPS * ao / PI * smoothstep(24., 15., abs(P.y + 104.7)) * (strung(P, N, -112., -112., -50., 42.9, 44.1) + strung(P, N, -97., -112., -50., 42.9, 44.1) + strung(P, N, -112., 50., 111., 45., 45.5) + strung(P, N, -97., 50., 111., 45., 45.5)));
     if (LAMPS > 0. && !pane) {
