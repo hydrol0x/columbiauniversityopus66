@@ -79,7 +79,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
         if (cast) {      // black crust with a torn edge under the coping, narrow drips from it, lime between them (tour 466, 492); board marks every 15 cm
             float dp = float(cm > 128 ? cm - 128 : cm) * .02, cr = smoothstep(.10, -.05, dp - .02 - .30 * smoothstep(.40, .84, b.r + .25 * b.g)) * (.55 + .45 * smoothstep(.25, .6, b.r)), dr = smoothstep(.30, .62, b.g * .8 + .5 * (b.r - .5)) * exp(-dp / (.10 + .9 * b.a + .5 * old));
             s += .75 * cr + .55 * dr; alb *= 1. + .30 * smoothstep(.46, .34, b.r) * smoothstep(1.3, .1, dp) * (1. - cr);
-            if (cm > 128 && near > 0.) { float bx = q.x / .15, k0 = floor(bx), f = (bx - k0) * .15, t = hash11(k0 * 1.31 + 7.), fin = (.35 + .65 * smoothstep(.35, .60, b.a + .4 * t)) * near; vec2 ln = smoothstep(vec2(.004 + px), vec2(.001), abs(vec2(f - .006, f - .013))); alb *= (1. + .15 * (t - .5)) * (1. + fin * (.22 * ln.x - .50 * ln.y)); }
+            if (cm > 128 && near > 0.) { float bx = q.x / .15, k0 = floor(bx), f = (bx - k0) * .15, t = hash11(k0 * 1.31 + 7.), fin = (.5 + .5 * smoothstep(.35, .60, b.a + .4 * t)) * near; vec2 ln = smoothstep(vec2(.006 + px), vec2(.002), abs(vec2(f - .007, f - .018))); alb *= (1. + .24 * (t - .5)) * (1. + fin * (.30 * ln.x - .62 * ln.y)); }
         }
 #endif
         if (jx < .25) r += .65 * exp(-jx * 24.) * smoothstep(.30, .62, a.a + .35 * th) * near;      // a joint that leaks
