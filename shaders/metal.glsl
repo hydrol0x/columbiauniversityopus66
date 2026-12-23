@@ -29,7 +29,7 @@ void furrows(vec2 uv, float px, out float h, out vec3 slope) {
     float x = 2. * f - 1., r = 1. - x * x; h = mix(.72, mix(1. - brk * .5, 1., r) * (.72 + .5 * own) * mix(1., r, .75), clamp(1.6 - 2.6 * px / K.x, 0., 1.));      // round wires with sharp grooves between them
     vec3 dx = dFdx(vP), dy = dFdy(vP), n = normalize(cross(dx, dy)), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), w = uv.y + bend; vec3 g = (dFdx(w) * r1 + dFdy(w) * r2) / (abs(det) < 1e-12 ? 1e-12 : det); slope = g * (-2. * x * 2. / K.x * K.y * .7) * amp * step(length(g), 4.);
     if (kind < 2.5) { float W = kind < 1.5 ? .0165 : .0130, far = clamp(1.6 - 2.6 * px / W, 0., 1.), y = (uv.y + bend * 1.5 + .004 * vnoise(vec2(u * 11., uv.y * 9.))) / W, i = floor(y), q = 2. * (y - i) - 1., o = hash11(i * 2.17 + 11.), b = smoothstep(.10, .55, vnoise(vec2(u * 15. + o * 60., i * 2.3))) * far;      // strands of a finger's width, each with its own height
-        h = clamp(h * mix(1., .52 + .66 * (1. - q * q * q * q) * (.55 + .75 * o), b), 0., 1.2); slope += g * (-4. * q * q * q / W * 2. * (kind < 1.5 ? .0030 : .0012)) * b * step(length(g), 4.); }
+        h = clamp(h * mix(1., .60 + .50 * (1. - q * q * q * q) * (.45 + .90 * o), b), 0., 1.2); slope += g * (-4. * q * q * q / W * 2. * (kind < 1.5 ? .0018 : .0012)) * b * step(length(g), 4.); }
 }
 #endif
 bool isMetal(int m) { return m == BRONZE || m == VERDI || m == IRONM || m == SASHM || m == PAINTM || m == ALUM || m == COPPERM || m == COPPERD || m == CHROME || m == RUBBER; }

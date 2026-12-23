@@ -17,7 +17,7 @@ def paths(S, seeds, flow, noise, rs, length, steps, curl, swirl):
 def tufts(S, seeds, flow, noise, rs, length, width, lift, steps=20, curl=1., swirl=0):
     """locks as centre lines with a width and a height; relief() raises them out of the body"""
     n = len(seeds); L = length * rs.uniform(.75, 1.3, n); W = width * rs.uniform(.70, 1.35, n) * .5; C, N, E = paths(S, seeds, flow, noise, rs, L, steps, curl, swirl)
-    return dict(C=C, N=N, E=E, L=L, W=W, H=np.broadcast_to(lift, (n,)) * rs.uniform(.6, 1.4, n), ph=rs.uniform(0, 6.28, n), end=rs.uniform(.70, 1., (n, 5)), k=np.maximum(2, np.round(W * 2 / .034)))
+    return dict(C=C, N=N, E=E, L=L, W=W, H=np.broadcast_to(lift, (n,)) * rs.uniform(.6, 1.4, n), ph=rs.uniform(0, 6.28, n), end=rs.uniform(.58, 1., (n, 5)), k=np.maximum(2, np.round(W * 2 / .034)))
 def relief(sets, P, own=None):
     """the highest lock over each point: height in metres, its number, place along (0..1) and across (-1..1). A lock begins under its neighbours, rises towards its tip and ends there with a step;
     two to four strands show in it, each with its own length. own: numbers of the locks to use instead of the highest"""
@@ -33,7 +33,7 @@ def relief(sets, P, own=None):
         E = T["E"][i][j]; N = T["N"][i][j]; u = (q * E).sum(1); dn = (q * N).sum(1); w = T["W"][i] * np.interp(t, (0, .15, .50, .80, 1), (.60, .90, 1, .78, .30)); x = u / w; ks = T["k"][i]; ph = T["ph"][i]; v = (np.clip(x, -1, 1) * .5 + .5) * ks + .28 * np.sin(5 * t + ph); c = np.clip(np.floor(v), 0, 4).astype(int); fr = 2 * (v - np.floor(v)) - 1
         e = t / T["end"][i][c]; rest = np.abs(q - E * u[:, None] - N * dn[:, None]).max(1); ok = (np.abs(x) < 1) & (e < 1) & (np.abs(dn) < .075) & (rest < .012)
         if ow is not None: ok = np.ones(len(ok), bool)
-        h = T["H"][i] * np.interp(e, (0, .25, .72, .92, 1), (.02, .42, 1, .88, .55)) * (.42 + .58 * np.sqrt(np.clip(1 - x * x, 0, 1))) + (.0085 * np.sqrt(np.clip(1 - fr * fr, 0, 1)) - .0055) * np.interp(e, (0, .3, 1), (.5, 1, 1.1)); g = o_[k0 + g[ok]]; h = h[ok]; b_ = np.ones(len(g), bool) if ow is not None else (h > H[g]) | (no[g] < 0)
+        h = T["H"][i] * np.interp(e, (0, .25, .72, .92, 1), (.02, .42, 1, .88, .55)) * (.42 + .58 * np.sqrt(np.clip(1 - x * x, 0, 1))) + (.0085 * np.sqrt(np.clip(1 - fr * fr, 0, 1)) - .0055) * np.interp(e, (0, .3, 1), (.5, 1, 1.1)) * (.4 + 1.1 * np.modf(i * .618 + c * .37)[0]); g = o_[k0 + g[ok]]; h = h[ok]; b_ = np.ones(len(g), bool) if ow is not None else (h > H[g]) | (no[g] < 0)
         g = g[b_]; H[g] = np.maximum(h[b_], 0); no[g] = i; at[g] = e[ok][b_]; ac[g] = x[ok][b_]
     return H, no, at, ac, T
 
