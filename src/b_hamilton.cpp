@@ -16,7 +16,7 @@ const float SET = .30f, PP = .14f;                                    // the cen
 const float Z_T = 40.73f, Z_DOOR = 41.15f, Z_SC = 47.42f, Z_O = 47.62f;       // paving, door sill, sill course, foot of the order
 const float J0 = 45.29f, CH = .62f, J6 = J0 - 6 * CH, Z_ST0 = 45.76f, Z_ST1 = 46.28f, Z_DH = 45.60f;       // top channel joint, course, top of the plinth, string, heads of the doors: counted and measured at 1352, 1358, 1360, 1380 and 1382 s, .41 m higher than the stills had it
 const float Z_S0 = 54.40f, Z_S1 = 54.80f, Z_A0 = 57.95f, Z_A1 = 58.55f, Z_F1 = 59.55f, Z_U = 60.10f, Z_B0 = 63.85f, Z_B1 = 64.30f, Z_AT = 66.05f, Z_CO = 66.62f, Z_G = 67.95f;
-const Tint LT{228, 231, 236}, LP{242, 246, 254}, LB{236, 234, 228}, LE{190, 189, 184}, ST{142, 139, 133}, SW{208, 205, 196}, BK{216, 226, 255}, BKD{186, 190, 220}, OAK{128, 86, 66};      // trim, pilasters, base, sooty entablature, stained pier, sashes, brick, brick in shade, doors
+const Tint LT{228, 231, 236}, LP{242, 246, 254}, LB{236, 234, 228}, LE{190, 189, 184}, ST{142, 139, 133}, SW{208, 205, 196}, BK{220, 236, 245}, BKD{190, 198, 211}, OAK{128, 86, 66};      // trim, pilasters, base, sooty entablature, stained pier, sashes, brick, brick in shade, doors
 struct Op { float x, hw, z0, z1; bool arch; float rv; bool stone = false; };      // stone: the reveal is lined with limestone whatever the wall is made of
 // ---- mesh helpers ----------------------------------------------------------------------------------------------------
 const mas::Slot SL{.019f, .023f, .060f, .82f, .84f};      // channels of the stone storey: crisp above, the stone below rolled back over 5 to 6 cm (straightened crops of 1358 and 1386 s)

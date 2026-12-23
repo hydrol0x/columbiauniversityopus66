@@ -12,7 +12,7 @@ const Mat B = M_BRICK_HALL, L = M_LIMESTONE, C = M_COPPER, BR = M_TERRACOTTA;   
 const float XC = -62.85f, XA = -90.65f, XB = -77.0f, YS = 179.82f, YM = 182.90f, YN = 199.15f, YNC = 198.75f, XNR = -76.5f;       // west half; the east is its mirror image about XC
 const float ZP = 47.6f, ZB = 51.1f, ZM = 67.7f, ZA = 68.9f, ZT = 75.2f, ZF = 78.05f, ZE = 79.42f, QW = 1.28f, QI = 1.35f;      // levels; widths of the stone strips at the outer and the inner corners
 const float ROW[5] = {51.1f, 54.62f, 58.12f, 61.62f, 65.1f}, WH = 2.27f, HW = .76f, AW = .75f;
-const Tint BK{238, 208, 181}, ST{224, 214, 199}, STD{198, 187, 170}, WHT{226, 214, 200}, CU{178, 196, 184}, CREAM{214, 206, 186}, WS{244, 234, 217}, DKC{255, 230, 214}, MINT{132, 160, 143}, MORT{206, 170, 168}, BD{255, 230, 204};      // BD: the darker bricks set upright in the borders
+const Tint BK{229, 213, 194}, ST{224, 214, 199}, STD{198, 187, 170}, WHT{226, 214, 200}, CU{170, 177, 176}, CREAM{214, 206, 186}, WS{244, 234, 217}, DKC{241, 225, 212}, MINT{132, 160, 143}, MORT{194, 167, 166}, BD{245, 235, 219};      // BD: the darker bricks set upright in the borders
 float mir(float x) { return 2 * XC - x; }
 
 // ---- parts ---------------------------------------------------------------------------

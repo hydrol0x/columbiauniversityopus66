@@ -24,13 +24,13 @@ def fountain():
     # sun to the south-west, moon behind
     for f, (c, nx, ny, R) in enumerate(((V(-1.15, -1.25, 5.75), -.35, -.94, 1.50), (V(1.0, 1.35, 5.5), .45, .89, 1.25))):
         n = unit(V(nx, ny, .16)); u = unit(np.cross(n, V(0, 0, 1))); v = np.cross(u, n); at = lambda a, b, d: tuple(c + u * a * R + v * b * R + n * d * R)
-        for j in range(40): t = math.acos(1 - 2 * (j + .5) / 40); q = j * 2.399; G.ell(at(.62 * math.sin(t) * math.cos(q), .62 * math.sin(t) * math.sin(q), .02), (.40 * R,) * 3, .22)
-        G.ell(at(0, 0, .05), (.94 * R, .52 * R, .94 * R), .12); T([at(0, .30, .44), at(0, .02, .62), at(0, -.10, .56)], [.07 * R, .12 * R, .10 * R], .06, sp=3); [G.ell(at(s * .10, -.10, .50), (.08 * R,) * 3, .04) for s in (1, -1)]
+        for j in range(40): t = math.acos(1 - 2 * (j + .5) / 40); q = j * 2.399; G.ell(at(.66 * math.sin(t) * math.cos(q), .66 * math.sin(t) * math.sin(q), -.10), (.25 * R,) * 3, .10)
+        G.ell(at(0, 0, .05), (.90 * R, .36 * R, .90 * R), .08, R=np.column_stack([u, n, v])); T([at(0, .30, .44), at(0, .02, .62), at(0, -.10, .56)], [.07 * R, .12 * R, .10 * R], .06, sp=3); [G.ell(at(s * .10, -.10, .50), (.08 * R,) * 3, .04) for s in (1, -1)]
         for s in (1, -1):
             T([at(s * .10, .30, .46), at(s * .34, .42, .40), at(s * .60, .28, .24)], [.05 * R, .075 * R, .03 * R], .05, sp=4); G.ell(at(s * .32, .22, .38), (.15 * R, .10 * R, .085 * R), .03); T([at(s * .16, .20, .44), at(s * .32, .13 if f else .16, .44), at(s * .50, .21, .30)], [.025 * R, .03 * R, .02 * R], .015, sp=3); G.ell(at(s * .46, -.12, .30), (.24 * R, .20 * R, .20 * R), .12)
             T([at(0, -.33 + .03 * f, .50), at(s * .22, -.31 + .02 * f, .44), at(s * (.42 - .12 * f), -.20 - .08 * f, .30)], [.055 * R, .05 * R, .015 * R], .02, sp=4); T([at(0, -.47, .46), at(s * .18, -.43, .42), at(s * .32, -.33, .34)], [.07 * R, .055 * R, .02 * R], .02, sp=3)
         G.ell(at(0, -.68, .36), (.20 * R, .16 * R, .14 * R), .08)
-        for j in range(18): a = j / 18 * 2 * math.pi; w = .10 * (-1) ** j; T([at(.88 * math.cos(a), .88 * math.sin(a), .0), at(1.06 * math.cos(a + w), 1.06 * math.sin(a + w), .06), at((1.24 + .06 * (j % 2)) * math.cos(a - w * .4), (1.24 + .06 * (j % 2)) * math.sin(a - w * .4), .0)], [.13 * R, .085 * R, .015 * R], .04, sp=3)
+        for j in range(18): a = j / 18 * 2 * math.pi; w = .10 * (-1) ** j; T([at(.88 * math.cos(a), .88 * math.sin(a), .0), at(1.10 * math.cos(a + w), 1.10 * math.sin(a + w), .08), at((1.36 + .10 * (j % 2)) * math.cos(a - w * .4), (1.36 + .10 * (j % 2)) * math.sin(a - w * .4), .0)], [.12 * R, .085 * R, .015 * R], .03, sp=3)
     # giraffes: the leaping one towards the west, one in the archangel's arm, small ones round the ropes
     def giraffe(o, yaw, s, pose=0):
         cs, sn = math.cos(yaw), math.sin(yaw); q = lambda x, y, z: (o[0] + s * (x * cs - y * sn), o[1] + s * (x * sn + y * cs), o[2] + s * z); t = lambda p, r, k=.05: T([q(*a) for a in p], [b * s for b in r], k * s, sp=4)

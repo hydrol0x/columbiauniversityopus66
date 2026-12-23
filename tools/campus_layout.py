@@ -444,7 +444,7 @@ stair((-51.1, -73.7, -41.25, -68.65), "W", "plaza", "upper", "pinkgranite"); sta
 stair((53.95, -228.1, 55.75, -224.7), "W", "jj", "south", "limestone"); stair((45.3, -259.55, 49.0, -254.7), "N", 38.02, "south", "granite"); STAIRS[-1]["tint"] = [200, 194, 206]        # from the library's side down to John Jay's lawn; the 114th Street gate
 stair((-47.5, -122.65, -42.8, -120.65), "N", "south", "walk"); STAIRS[-1]["tint"] = [214, 204, 194]; stair((41.4, -124.25, 47, -120.8), "N", "south", "walk"); STAIRS[-1]["tint"] = [214, 204, 194]
 stair((78.2, -61.1, 94.2, -59.5), "S", 45.55, "kterr", "pinkgranite"); STAIRS[-1]["tint"] = [214, 200, 196]
-stair((72.7, 17.45, 100, 18.72), "N", 45.45, 46.08, "brick")
+stair((72.7, 17.45, 100, 18.72), "N", 45.45, 46.0, "brick")
 stair((76.4, 43.0, 78.88, 44.5), "S", "avery", 46.85, "brick"); stair((76.4, 36.1, 78.88, 37.6), "N", "avery", 46.85, "brick"); stair((91.9, 37.6, 93.45, 43.0), "W", "avery", 46.85, "brick")
 stair((72.7, 46.4, 76.1, 47.0), "S", "avery", 46.50, "brick"); stair((72.7, 33.6, 76.1, 34.2), "N", "avery", 46.50, "brick")      # up to Avery's doors (800, 870)
 stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [206, 190, 188]
@@ -728,7 +728,7 @@ for x, y, w, d in ((45.19, -241.9, .40, .38), (48.74, -241.95, .40, .38), (85.9,
 iron("cover", 39.0, -119.15, .66, .6); iron("grate", 47.9, -139.1, 1.2, .45)                                               # at the foot of the ramp beside Hamilton Hall (tour 1336)
 for x, y, w, d in ((43.8, -142.1, .6, .45), (52.1, -142.45, .45, .4), (91.3, -64.8, 1.0, .8), (91.7, -63.6, .6, .45), (86.1, -64.8, 1.0, .8), (86.4, -63.6, .6, .45)): iron("cover", x, y, w, d)
 for y in (60.9, 64.1): iron("drain", 86.5, y, 27.4, .13)
-iron("drain", 86.5, 20.15, 27.4, .19)                                               # inside the pale band at the south end of Avery court (tour 868)
+for a, b in ((72.8, 81.0), (82.05, 84.0), (88.4, 90.65), (91.6, 99.9)): iron("drain", (a + b) / 2, 20.15, b - a, .19)                                               # inside the pale band at the south end of Avery court (tour 868)
 # the pale bands of Revson Plaza (src/area_revson.cpp lays their ground): slabs with joints, no border of brick (tour 1160, 1186, 1194)
 DECK = [(121.9, y - .27, 127.6, y + .27) for y in (-31.3, -41.3, -51.2)] + [(139.2, y - .27, 144.4, y + .27) for y in (-31.3, -41.3, -51.2)] + [
     (121.3, -71.2, 121.9, -13.9), (138.4, -71.2 + .8, 139.0, -61.7), (138.4, -21.0, 139.0, -13.9), (144.4, -70.4, 145.0, -61.7), (144.9, -21.3, 145.4, -13.9), (120.3, -70.4, 120.9, -13.9), (120.3, -71.2, 144.6, -70.4), (120.3, -13.9, 150, -13.2),

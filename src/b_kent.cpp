@@ -15,7 +15,7 @@ const float ZP = 47.50f, ZA = 54.47f, ZB = 54.85f, ZC = 58.11f, ZS = 59.22f, ZT 
 const float RS = .30f, RN = .26f, TC = 13.98f;                           // the middle of the south and north sides stands back behind the pavilions, which end at TC
 const float BAY[3] = {28.10f, 22.55f, 17.13f}, EDGE[6] = {29.94f, 26.30f, 25.00f, 20.10f, 18.92f, 15.35f}, SP = 4.36f;      // bay centres and edges from the middle; spacing of the southern columns
 const float PED = .56f;                                                 // podium in front of the wall
-const Tint CUR{206, 214, 206}, ST{240, 232, 221}, ST2{230, 222, 211}, STD{220, 211, 200}, STX{118, 111, 106}, STN{172, 160, 150}, STB{136, 124, 116}, GRB{255, 226, 206}, BK{255, 250, 236}, SA{190, 183, 173}, SU{176, 176, 170}, SAG{172, 168, 158}, DK{40, 40, 38}, CU{255, 250, 248}, BLK{26, 26, 28}, WINE{118, 44, 42}, BRASS{190, 150, 84};
+const Tint CUR{206, 214, 206}, ST{240, 232, 221}, ST2{230, 222, 211}, STD{220, 211, 200}, STX{118, 111, 106}, STN{172, 160, 150}, STB{136, 124, 116}, GRB{255, 226, 206}, BK{218, 205, 203}, SA{190, 183, 173}, SU{176, 176, 170}, SAG{172, 168, 158}, DK{40, 40, 38}, CU{245, 238, 238}, BLK{26, 26, 28}, WINE{118, 44, 42}, BRASS{190, 150, 84};
 const Mat LM = M_LIMESTONE, BM = M_BRICK_HALL;
 enum { NOB = 8 };                                                        // boxes never show the side that is in the wall
 using V2 = std::vector<vec2>;
