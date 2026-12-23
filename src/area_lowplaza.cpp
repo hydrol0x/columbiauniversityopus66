@@ -191,6 +191,8 @@ void sideStair(World& w, bool east) {
         colQuad(w, at(x3, yb, z1 - .6f), at(x1 + .3f, yb, z1), at(x1 + .3f, yb, z1 + .9f), at(x3, yb, ze)); }
     b.tint = {}; b.frame({0, 0, 0});
 }
+}  // namespace
+namespace {
 // ---- flagpoles ---------------------------------------------------------------------------
 // The bronze foot, from feb21 344 s (12.7 m away, 269 pixels to the metre) and tour 286: a torus covered with running scrolls, a fluted neck that spreads into a frilled lip, bead and reel, a row of
 // open tongues, a garland of laurel tied by four crossed ribbons, a smooth hollow and a collar of twelve acanthus leaves. Everything carved is height above the turned body, metres.

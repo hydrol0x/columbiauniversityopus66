@@ -113,3 +113,5 @@ fairchild_passage    44.8 130 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
+earl_well_blocked    -52.5 0.35 0 6 0 2.4
+west_seat_board      -41.5 13.2 0 6 0 2.4
