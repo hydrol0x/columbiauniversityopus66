@@ -1,6 +1,7 @@
 // Alfred Lerner Hall and Carman Hall, the sloping passage between Lerner and Furnald, and what stands on it.
 // Sizes were measured on the walking tour (1792-1848 s entrance, 1950-2032 s glass wall) against the surveyed shells.
 #include "campus.h"
+#include "railkit.h"
 #include "halls_roof.h"
 #include <type_traits>
 namespace {
@@ -307,7 +308,7 @@ struct Lerner {
     void kerb(std::vector<vec2> p, bool hoop) {
         world(); size_t n = p.size(); float A2 = 0; for (size_t k = 0; k < n; k++) { vec2 a = p[k], b = p[(k + 1) % n]; A2 += a.x * b.y - b.x * a.y; } if (!hoop) n--;
         for (size_t k = 0; k < n; k++) { vec2 a = p[k], c = p[(k + 1) % p.size()], d = normalize(c - a), s{-d.y, d.x}; if (A2 < 0) s = s * -1.f; if (hoop) { a = a - d * .17f; c = c + d * .17f; } int q = std::max(1, int(length(c - a) / 1.8f)); for (int i = 0; i < q; i++) { vec2 u = mix(a, c, float(i) / q), v = mix(a, c, float(i + 1) / q), o = vec2{-d.y, d.x} * .17f; vec3 A{u.x - o.x, u.y - o.y, gz(u.x, u.y) + .16f}, B{v.x - o.x, v.y - o.y, gz(v.x, v.y) + .16f}, C{v.x + o.x, v.y + o.y, B.z}, D{u.x + o.x, u.y + o.y, A.z}, dn{0, 0, .45f}; m.tint = {222, 220, 216}; m.quad(A, B, C, D, M_GRANITE); m.quad(A - dn, B - dn, B, A, M_GRANITE); m.quad(C - dn, D - dn, D, C, M_GRANITE); }
-            if (!hoop) continue; a = p[k] + d * .34f + s * .34f; c = p[(k + 1) % n] - d * .34f + s * .34f; float L = length(c - a); int h = int(L / .21f); m.tint = BLK; for (int i = 0; i < h; i++) { vec2 u = mix(a, c, float(i) / h), v = mix(a, c, (i + 1.35f) / h); float z = gz(u.x, u.y) + .08f; vec3 A{u.x, u.y, z}, B{v.x, v.y, z}, up{0, 0, 1}, md = (A + B) * .5f; m.tube({A, A + up * .27f, mix(A, md, .5f) + up * .385f, md + up * .41f, mix(B, md, .5f) + up * .385f, B + up * .27f, B}, .0075f, 3, M_IRON); } } m.tint = {};
+            if (!hoop) continue; a = p[k] + d * .34f + s * .34f; c = p[(k + 1) % n] - d * .34f + s * .34f; rk::hoops(w, {a, c}, .41f, .21f, .08f); } m.tint = {};
     }
     // broad-leaved evergreens in the bed beside Butler
     void shrubs() {
@@ -322,7 +323,7 @@ struct Lerner {
         // the bed's kerb, the steps, terrace, gate, area fence and camera pole at Furnald's south end, and its lawn edging are in b_furnald.cpp
         // the low walls round the bed on the lawn side are in area_southwest.cpp
         // bins, tables
-        auto P = [&](const char* s, float x, float y, float yaw) { w.put(s, {x, y, gz(x, y)}, yaw); }; for (float y : {-203.33f, -202.62f, -201.92f}) P("trash_campus", -52.0f, y, .3f); for (float x : {-63.3f, -64.1f, -64.9f}) P("trash_campus", x, -195.4f, .1f); for (float y : {-205.2f, -211.9f, -221.f, -224.2f, -230.5f}) P("cafe_set", y > -210 ? -50.9f : -52.6f, y, y);
+        auto P = [&](const char* s, float x, float y, float yaw) { w.put(s, {x, y, gz(x, y)}, yaw); }; for (float y : {-203.33f, -202.62f, -201.92f}) P("trash_campus", -52.0f, y, .3f); for (float x : {-63.3f, -64.1f, -64.9f}) P("trash_campus", x, -195.4f, .1f);
         { Proto p; MeshBuilder k; k.tint = BLK; k.box({-.55f, -.42f, .06f}, {.55f, .42f, 1.02f}, M_IRON); k.box({-.62f, -.49f, 1.02f}, {.62f, .49f, 1.12f}, M_IRON); for (float x = -.52f; x < .56f; x += .13f) for (float s : {-1.f, 1.f}) k.box({x - .035f, s * .45f - .02f, .06f}, {x + .035f, s * .45f + .02f, 1.02f}, M_IRON, 16 | 32); for (float y = -.38f; y < .4f; y += .126f) for (float s : {-1.f, 1.f}) k.box({s * .58f - .02f, y - .035f, .06f}, {s * .58f + .02f, y + .035f, 1.02f}, M_IRON, 16 | 32); p.name = "bin_square"; p.lod[0].v = k.v; p.lod[0].i = k.i; p.nlod = 1; p.dist[0] = 220; p.radius = 1; p.collide = true; w.addProto(std::move(p)); }
         for (float y : {-207.2f, -218.6f, -232.3f}) P("bin_square", y > -210 ? -49.35f : -52.1f, y, PI / 2); m.tint = {};
     }
