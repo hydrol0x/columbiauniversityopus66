@@ -8,9 +8,9 @@ unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 
 def paths(S, seeds, flow, noise, rs, length, steps, curl, swirl):
     """flow lines over the bare body: neighbours swing alike (one field of swirl for all)"""
-    n = len(seeds); P = [seeds]; p = seeds.copy(); own = rs.normal(0, .20, n); wave = 5 * noise(seeds, 3.1, 40 + swirl) + rs.uniform(-.5, .5, n); NN = []; SS = []
+    n = len(seeds); P = [seeds]; p = seeds.copy(); own = rs.normal(0, .08, n); wave = 6 * noise(seeds, 2.6, 40 + swirl) + rs.uniform(-.3, .3, n); NN = []; SS = []
     for i in range(steps):
-        N = S.normal(p, .024); d = flow(p, N); d = unit(d - N * (d * N).sum(1, keepdims=True)); s = np.cross(N, d); t = i / steps; a = curl * (1.5 * (noise(p, 5.2, 60 + swirl) - .5) + own + (.35 + .55 * t) * np.sin(wave + 5.2 * t)); d = d * np.cos(a)[:, None] + s * np.sin(a)[:, None]
+        N = S.normal(p, .024); d = flow(p, N); d = unit(d - N * (d * N).sum(1, keepdims=True)); s = np.cross(N, d); t = i / steps; a = curl * (1.0 * (noise(p, 3.4, 60 + swirl) - .5) + own + (.26 + .40 * t) * np.sin(wave + 6.4 * t)); d = d * np.cos(a)[:, None] + s * np.sin(a)[:, None]
         NN.append(N); SS.append(np.cross(N, d)); p = p + d * (length / steps)[:, None]; q = S.sample(p); N = S.normal(p, .024); p = p - N * np.clip(q, -.02, .02)[:, None]; P.append(p)
     NN.append(NN[-1]); SS.append(SS[-1]); return np.stack(P, 1), np.stack(NN, 1), np.stack(SS, 1)
 
@@ -25,8 +25,8 @@ def locks(S, seeds, flow, noise, rs, length, width, lift, thick=.016, steps=10, 
         # the tip is torn: every strand across the lock has its own length
         end = 1 - .20 * U[None] ** 2 - .24 * np.stack([np.interp(U, (-1, -.34, .34, 1), r) for r in rag[k]]); t = A_[None] * end; f = t * steps; i = np.minimum(f.astype(int), steps - 1); w = (f - i)[..., None]; j = np.arange(m)[:, None, None]
         c = C[k][j, i] * (1 - w) + C[k][j, i + 1] * w; nn = unit(N[k][j, i] * (1 - w) + N[k][j, i + 1] * w); e = unit(E[k][j, i] * (1 - w) + E[k][j, i + 1] * w); Wk, Tk, Uk = (q[k][:, None, None] for q in (W * grow, T, up))
-        prof = np.interp(t, (0, .15, .50, .80, 1), (.74, .94, 1, .80, .26)); lens = np.clip(1 - U ** 2, 0, 1) ** .55; tear = 1 + .22 * np.sin(t * 13 + 3 * ph[k][:, None, None] + 2.2 * U[None]) * np.abs(U[None]); rib = .42 * np.sin(U[None] * 5.2 + 5 * t + ph[k][:, None, None]) * np.interp(t, (0, .4, 1), (.2, .8, 1.2)) * (1 - U[None] ** 4)      # two or three strands show in it
-        hgt = np.interp(t, (0, .22, .70, 1), (-.9, .30, 1., .40)) * Uk + Tk * prof * (lens - .62 + rib); P = c + e * (U[None] * Wk * prof * tear)[..., None] + nn * hgt[..., None]
+        prof = np.interp(t, (0, .15, .50, .80, 1), (.74, .94, 1, .80, .26)); lens = np.clip(1 - U ** 2, 0, 1) ** .55; tear = 1 + .22 * np.sin(t * 13 + 3 * ph[k][:, None, None] + 2.2 * U[None]) * np.abs(U[None]); rib = .75 * np.sin(U[None] * 5.6 + 4 * t + ph[k][:, None, None]) * np.interp(t, (0, .4, 1), (.2, .8, 1.2)) * (1 - U[None] ** 4)      # two or three strands show in it
+        hgt = np.interp(t, (0, .22, .60, .85, 1), (-.9, .35, 1., .45, -.35)) * Uk + Tk * prof * (lens - .62 + rib); P = c + e * (U[None] * Wk * prof * tear)[..., None] + nn * hgt[..., None]
         ga, gc = np.gradient(P, axis=1), np.gradient(P, axis=2); q = np.cross(gc, ga); q = unit(q * np.sign((q * nn).sum(-1, keepdims=True))); uv = np.stack([t * L[k][:, None, None] + 11. + (ids[k] % 37)[:, None, None] * .2, np.broadcast_to(U[None], t.shape) * Wk + .3 + (ids[k] % 53)[:, None, None] * .2], -1)
         r, s = na[l] + 1, nc[l] + 1; g = np.arange(r * s).reshape(r, s); tri = np.concatenate([np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:]], -1).reshape(-1, 3), np.stack([g[:-1, :-1], g[1:, 1:], g[1:, :-1]], -1).reshape(-1, 3)]); back = np.concatenate([np.stack([g[:-1, 0], g[1:, 0], g[1:, -1]], -1), np.stack([g[:-1, 0], g[1:, -1], g[:-1, -1]], -1)]) if l < 2 else np.zeros((0, 3), int)
         f_ = lambda x: x.reshape(m, r * s, -1); Pt, Nt, Uv, Ht, Tt, Nb = f_(P), f_(q), f_(uv), f_(np.broadcast_to(np.clip(lens[None] + rib, 0, 1.2), t.shape)), f_(t), -f_(nn)

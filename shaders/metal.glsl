@@ -23,11 +23,13 @@ void roadDust(vec3 n, float dist, inout vec3 alb, inout float rough) {   // cars
 // Hair combed into the bronze of the Scholar's Lion (tools/blender/lion_hair.py). uv: 10 x kind + metres along, metres across; 1 locks of the mane, 2 short strokes of the face,
 // 3 marks of the comb on the body. h: 0 in a groove .. 1 on a strand, slope: tilt of the surface in the space of vP.
 void furrows(vec2 uv, float px, out float h, out vec3 slope) {
-    float kind = floor(uv.x * .1), u = uv.x - 10. * kind; vec2 K = kind < 1.5 ? vec2(.0054, .0021) : kind < 2.5 ? vec2(.0040, .0007) : vec2(.0100, .0005);      // distance of the grooves, their depth
+    float kind = floor(uv.x * .1), u = uv.x - 10. * kind; vec2 K = kind < 1.5 ? vec2(.0054, .0021) : kind < 2.5 ? vec2(.0052, .0011) : vec2(.0100, .0005);      // distance of the grooves, their depth
     float bend = kind < 1.5 ? .0130 * (vnoise(vec2(u * 27., uv.y * 31.)) - .5) + .0062 * (vnoise(vec2(u * 68., uv.y * 57.)) - .5) : .0075 * (vnoise(vec2(u * 31., uv.y * 34.)) - .5), v = (uv.y + bend) / K.x, id = floor(v), f = v - id;
     float own = hash11(id * 1.37 + 3.), brk = kind < 1.5 ? smoothstep(.16, .52, vnoise(vec2(u * 34. + own * 40., id * 1.7))) : smoothstep(.42, .64, vnoise(vec2(u * (kind < 2.5 ? 62. : 24.) + own * 90., id * 1.7))), amp = (.55 + .75 * own) * brk * clamp(1.6 - 2.6 * px / K.x, 0., 1.);
     float x = 2. * f - 1., r = 1. - x * x; h = mix(.72, mix(1. - brk * .5, 1., r) * (.72 + .5 * own) * mix(1., r, .75), clamp(1.6 - 2.6 * px / K.x, 0., 1.));      // round wires with sharp grooves between them
     vec3 dx = dFdx(vP), dy = dFdy(vP), n = normalize(cross(dx, dy)), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), w = uv.y + bend; vec3 g = (dFdx(w) * r1 + dFdy(w) * r2) / (abs(det) < 1e-12 ? 1e-12 : det); slope = g * (-2. * x * 2. / K.x * K.y * .7) * amp * step(length(g), 4.);
+    if (kind < 2.5) { float W = kind < 1.5 ? .0165 : .0130, far = clamp(1.6 - 2.6 * px / W, 0., 1.), y = (uv.y + bend * 1.5 + .004 * vnoise(vec2(u * 11., uv.y * 9.))) / W, i = floor(y), q = 2. * (y - i) - 1., o = hash11(i * 2.17 + 11.), b = smoothstep(.10, .55, vnoise(vec2(u * 15. + o * 60., i * 2.3))) * far;      // strands of a finger's width, each with its own height
+        h = clamp(h * mix(1., .52 + .66 * (1. - q * q * q * q) * (.55 + .75 * o), b), 0., 1.2); slope += g * (-4. * q * q * q / W * 2. * (kind < 1.5 ? .0030 : .0012)) * b * step(length(g), 4.); }
 }
 #endif
 bool isMetal(int m) { return m == BRONZE || m == VERDI || m == IRONM || m == SASHM || m == PAINTM || m == ALUM || m == COPPERM || m == COPPERD || m == CHROME || m == RUBBER; }
@@ -54,7 +56,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
             alb = mix(alb, vec3(.105, .150, .128), run * .30); rough = .53 - .17 * ramp(.2, .9, wax) + .34 * (q.rgh - .5) + .12 * hol + .16 * (1. - sqrt(tl)); }       // where the wax is thick the metal shows through it and mirrors the sky
         if (tint.b > 1.32 * max(tint.r, tint.g)) { alb = tint * vec3(1., 1., .2857) * (.62 + 1.25 * smoothstep(-.10, 1.05, wax)); alb = mix(alb, vec3(.062, .080, .078), run * .30); metal = .45; worn *= .15;
 #ifdef INST
-            if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .85 : vUV.x < 30. ? .45 : .12; alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
+            if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .85 : vUV.x < 30. ? .62 : .14; alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
 #endif
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges
