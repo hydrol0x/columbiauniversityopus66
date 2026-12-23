@@ -5,3 +5,4 @@ struct ShopWall { int bin; Face f; float z0, g0, g1, top; Mat stone = M_LIMESTON
 void shopFloor(World& w, const ShopWall& s);
 bool shopWall(World& w, int bin, const Face& f, bool guess);      // whether this wall has shops at all; guess: what its place on the map suggests
 void houseDoor(World& w, const Face& f, float x, float ground, Tint cloth, bool canopy);      // what stands round the door of an apartment house: two lanterns, and a canopy to the kerb
+bool onAvenue(const Face& f);      // on the building line of Broadway or Amsterdam Avenue and facing it; close to a corner the nearest road is the side street
