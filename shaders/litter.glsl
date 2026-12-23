@@ -5,7 +5,7 @@ float lying(vec2 p) { if (uLitterR.w <= 0.) return 0.; vec2 u = (p - uLitterR.xy
 void fallen(vec3 P, vec3 gN, float px, float share, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
     float d = lying(P.xy) * share; if (d < .004) return; vec2 u = (P.xy - uLitterR.xy) * uLitterR.zw; vec3 mean = pow(textureLod(uLitter, u, 0.).rgb, vec3(2.2));
     d = 1. - pow(1. - min(d, .97), .30 + 1.4 * (.6 * vnoise(P.xy * .55 + 3.) + .4 * vnoise(P.xy * 2.3)));      // the wind sweeps them together
-    float far = smoothstep(.012, .040, px); if (far > 0.) { float k = d * far; alb = mix(alb, mean * .62, k); N = normalize(mix(N, gN, k)); rough = mix(rough, .75, k); } if (far >= 1.) return;
+    float far = smoothstep(.012, .040, px); if (far > 0.) { vec2 b2 = mod(floor(texelFetch(uLitter, ivec2(u * vec2(textureSize(uLitter, 0))), 0).rg * 255. + .5), 2.); float k = d * far * (1. - .55 * b2.x * b2.y); /* petals soon wither and leave the ground to be seen */ alb = mix(alb, mean * .62, k); N = normalize(mix(N, gN, k)); rough = mix(rough, .75, k); } if (far >= 1.) return;
     const float S = .135; float p = (1. - pow(1. - d, .3333)) / .24; vec2 siz = vec2(textureSize(uLitter, 0));
     for (int k = 0; k < 3; k++) {
         float a = float(k) * 1.13 + .4, ca = cos(a), sa = sin(a); vec2 q = mat2(ca, sa, -sa, ca) * P.xy / S + float(k) * vec2(17.3, 5.9), c = floor(q); vec2 h = hash22(c + float(k) * 61.); if (hash12(c + 7.7 + float(k) * 13.) > p) continue;

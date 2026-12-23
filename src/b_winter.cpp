@@ -26,7 +26,7 @@ static void film(World& w, const std::vector<vec2>& pts, float h, float s0, int 
 static void skirts(World& w) {
     Kinds K(w); auto& HG = w.feat["hedges"]; int id = 0;
     for (size_t k = 0; k < HG.size(); k++) {
-        std::vector<vec2> p; auto& a = HG[k]["p"]; for (size_t q = 0; q < a.size(); q++) p.push_back({a[q][0].f(), a[q][1].f()}); float wd = HG[k]["w"].f(1), h = HG[k]["h"].f(1); float total = 0; for (size_t q = 1; q < p.size(); q++) total += length(p[q] - p[q - 1]); if (p.size() < 2 || h < .72f || total < 4.5f) continue;
+        std::vector<vec2> p; auto& a = HG[k]["p"]; for (size_t q = 0; q < a.size(); q++) p.push_back({a[q][0].f(), a[q][1].f()}); float wd = HG[k]["w"].f(1), h = HG[k]["f"].f(HG[k]["h"].f(1)); float total = 0; for (size_t q = 1; q < p.size(); q++) total += length(p[q] - p[q - 1]); if (p.size() < 2 || h < .72f || total < 4.5f) continue;
         vec2 c{0, 0}; for (auto& q : p) c = c + q * (1.f / p.size()); bool upper = c.x > -46 && c.x < 101 && c.y > -60 && c.y < 62, south = (c.x > 47 && c.x < 77 && c.y > -212 && c.y < -140) || (c.x > 97 && c.x < 98 && c.y > -207 && c.y < -194); if (!upper && !south) continue; if (c.x > -16 && c.x < 15 && c.y > 42.5f && c.y < 62) continue;       // none round Curl's lawn (372)
         bool ring = length(p.front() - p.back()) < .05f; if (ring) p.pop_back(); const int N = int(p.size()), E = ring ? N : N - 1; auto at = [&](int i) { return p[size_t(((i % N) + N) % N)]; };
         for (int side = -1; side <= 1; side += 2) {
@@ -41,7 +41,7 @@ static void skirts(World& w) {
         }
     }
     // the west lawns: only along the walk, turned round the corner by the Scholars' Lion (404 to 418, 440, 446)
-    for (std::vector<vec2> q : {std::vector<vec2>{{-44.55f, 42.2f}, {-43.95f, 42.8f}, {-43.74f, 43.4f}, {-43.74f, 56.3f}, {-44.35f, 57.1f}, {-45.0f, 57.23f}, {-45.85f, 57.23f}}, {{-44.55f, 16.3f}, {-43.9f, 16.95f}, {-43.62f, 17.6f}, {-43.62f, 38.75f}, {-44.3f, 38.77f}}}) {
+    for (std::vector<vec2> q : {std::vector<vec2>{{-44.5f, 41.76f}, {-43.92f, 42.3f}, {-43.74f, 42.9f}, {-43.74f, 56.3f}, {-44.35f, 57.1f}, {-45.0f, 57.23f}, {-45.85f, 57.23f}}, {{-44.55f, 16.3f}, {-43.9f, 16.95f}, {-43.62f, 17.6f}, {-43.62f, 36.3f}, {-44.07f, 36.8f}, {-44.07f, 38.92f}, {-44.75f, 38.94f}}}) {
         float s0 = 0, run = 0; std::vector<vec2> piece{q[0]}; for (size_t i = 1; i < q.size(); i++) { const vec2 d = q[i] - q[i - 1]; const float L = length(d); const int n = int(std::ceil(L / 7.5f)); for (int e = 1; e <= n; e++) { piece.push_back(q[i - 1] + d * (float(e) / n)); run += L / n; if (run - s0 > 5) { film(w, piece, 1.02f, s0, id++); piece = {piece.back()}; s0 = run; } } } if (piece.size() > 1) film(w, piece, 1.02f, s0, id++); }
     // before the chapel's gates the film goes on along beds without a hedge (886, 888)
     film(w, {{58.12f, 8.3f}, {58.12f, 12.45f}}, .86f, 0, id++); film(w, {{58.8f, -13.9f}, {58.8f, -10.6f}, {58.5f, -10.1f}, {58.0f, -9.7f}}, .86f, 0, id++);
