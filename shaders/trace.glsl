@@ -24,10 +24,10 @@ vec4 picTree(int k, vec3 P, vec3 R, float a, float b, float px, out float at) {
 // Follows the ray step by step until it goes behind what the picture shows. uv, at: where on the sheet, how far along the ray; open: it ended in the sky
 bool picMarch(int k, vec3 P, vec3 R, float grow, out vec2 uv, out float at, out bool open) {
     float a = 0., b = .7; open = false; uv = vec2(0); at = b;
-    for (int i = 0; i < 18; i++) {
-        vec3 d = P + R * b - uPicC[k].xyz; vec2 u; if (!picAt(k, uPicR[k], d, u)) { a = b; b *= grow; continue; } uv = u; float s = picDist(u); open = s > 2e4;
+    for (int i = 0; i < 13; i++) {
+        vec3 d = P + R * b - uPicC[k].xyz; vec2 u; if (!picAt(k, uPicR[k], d, u)) { a = b; b *= grow; continue; } uv = u; float s = textureLod(uPicD, u, 0.).r; open = s > 2e4;
         if (length(d) > s) {
-            float lo = a, hi = b; for (int j = 0; j < 6; j++) { float m = .5 * (lo + hi); vec3 e = P + R * m - uPicC[k].xyz; vec2 v; if (picAt(k, uPicR[k], e, v) && length(e) > picDist(v)) { hi = m; uv = v; } else lo = m; }
+            float lo = a, hi = b; for (int j = 0; j < 6; j++) { float m = .5 * (lo + hi); vec3 e = P + R * m - uPicC[k].xyz; vec2 v; if (picAt(k, uPicR[k], e, v) && length(e) > (j > 3 ? picDist(v) : textureLod(uPicD, v, 0.).r)) { hi = m; uv = v; } else lo = m; }
             s = picDist(uv); at = hi; if (a == 0. || length(P + R * hi - uPicC[k].xyz) - s < .25 + .03 * s) return true;
         }
         a = b; b *= grow;
@@ -48,7 +48,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
     if (own >= 0 && cover < 50.) {      // a point on the ray that the picture shows at its true distance: each look tells how far the next one must be taken
         // the map tells roughly where to look first: at its hit, or where the ray passes closest over a roof, and a little before and behind that; else far away
         vec3 C = uPicC[own].xyz; float t0 = (hit ? t : tn) / rh, tt = t0 > 0. ? t0 : 3000.; bool open = false, seen = false; vec2 u2 = vec2(0); int more = hit ? 0 : t0 > 0. ? 3 : 0; gLeafy = uPicT[own].z > 0.;
-        bool near1 = uPicT[own].w < 0.; if (near1) { got = picMarch(own, P, R, 1.28, u2, tt, open); pu = u2; if (!got) tt = t0 > 0. ? t0 : 3000.; open = false; }      // something large stands close before this front
+        bool near1 = uPicT[own].w < 0.; if (near1) { got = picMarch(own, P, R, 1.36, u2, tt, open); pu = u2; if (!got) { tt = t0 > 0. && !open ? t0 : 3000.; if (open) more = 0; } open = false; }      // something large stands close before this front
         for (int i = 0; i < 9 && !got; i++) {
             vec3 d = P + R * tt - C; if (!picAt(own, uPicR[own], d, u2)) break; float s2 = picDist(u2); seen = true;
             if (s2 > 2e4) { open = true; if (more == 0) break; more--; tt = more == 2 ? t0 * .95 : more == 1 ? t0 * 1.05 : 3000.; continue; }
