@@ -3,7 +3,6 @@ Used by src/b_havemeyer.cpp.   blender -b --python tools/blender/b_havemeyer.py 
   hv_garland    sunk panel with a fruit garland, rosettes and drops over the middle window of the end fronts
   hv_cartouche  leaning oval shield with acanthus and two side scrolls over the balcony door
   hv_name       letters of the tablet over the porch
-  hv_crest      1.32 m of the copper cresting: finial on a shell, two little pilasters, a disc; crestU / crestD climb and fall with the pediment
   hv_peak       its double scroll at the top of the pediment
 Everything faces -Y with the wall at y = 0; heights start at the bottom centre."""
 import sys, os
@@ -51,29 +50,6 @@ def cartouche(tris=(4200, 1100, 220)):
 def name():
     v, t, e = glyphs.text_mesh("HAVEMEYER", os.path.join(mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf"), 1.10, 2); lo, hi = v.min(0), v.max(0); q = (v - (lo + hi) / 2) * [2.10, .30] / (hi - lo) + [0, .15]; o = glyphs.slab("name", [(q, t, e)], .010); o.data.materials.append(mat("LIMESTONE", (118, 108, 98))); return [o]
 
-def crest(l, W=1.32, slope=0.):
-    b = Build(); b.mat(C()); h = W / 2; k = W / 1.32; n = (20, 9)[min(l, 1)]
-    top = [(-h, .43), (-.44 * k, .43), (-.44 * k, .47), (-.27 * k, .47), (-.27 * k, .43), (.27 * k, .43), (.27 * k, .47), (.44 * k, .47), (.44 * k, .43), (h, .43)]; b.extrude([(-h, -.02), (h, -.02)] + top[::-1], -.015, .07, 0)
-    if l == 2: b.box((-.13, -.09, .08), (.13, .03, .66), "b"); [b.box((s * .35 - .05, -.045, 0), (s * .35 + .05, 0, .49), "bd") for s in (1, -1)]; o = b.obj("crest", 30)
-    else:
-        b.box((-h, -.045, -.02), (h, 0, .035), "bd"); b.box((-h, -.030, .385), (h, 0, .43), "b")
-        for s in (1, -1):
-            x = s * .36 * k; b.box((x - .055, -.045, 0), (x + .055, 0, .47), "bd"); b.box((x - .075, -.060, .455), (x + .075, .075, .495), "b"); b.box((x - .07, -.055, 0), (x + .07, 0, .06), "bd")
-            spiral_relief(b, (s * .115, .47), .080, 1.2, .034, .055, (12, 6)[l], 90, -s, -.03, l == 0); t = np.linspace(0, 1, (9, 4)[l]); b.tube(np.stack([s * (.20 - .06 * t), 0 * t - .05, .43 - .30 * t ** 1.2], 1), .030 - .012 * t, (6, 4)[l])
-        c = (0, .24); m = (13, 7)[l]; aa = np.linspace(-PI, 0, m)                                                       # shell-shaped swag hanging under the finial
-        b.grid(A([[(c[0] + r * 1.05 * math.cos(q), -.015 - d, c[1] + r * math.sin(q)) for r, d in ((.17, 0), (.155, .045), (.115, .075), (.02, .080))] for q in aa]), flip=False)
-        for j in range((9, 5)[l]): q = -PI + PI * (j + .5) / (9, 5)[l]; lobe(b, (.03 * math.cos(q), c[1] + .03 * math.sin(q)), math.degrees(q), .16, .050, .035, 0, (4, 3)[l], -.065)
-        b.box((-.13, -.075, .255), (.13, 0, .335), "b"); b.box((-.05, -.07, .33), (.05, .03, .56), "bd")
-        for j, (a, q) in enumerate(((90, .20), (55, .17), (125, .17), (20, .13), (160, .13))): lobe(b, (0, .50), a, q, .075, .045, 0, (4, 3)[l], -.055)
-        b.ball((0, -.03, .60), (.055, .055, .075), (10, 6)[l], (6, 4)[l])
-        f = lambda s0: [b.grid(A([[(s0 * .51 * k + r * math.cos(q), y, .215 + r * math.sin(q)) for r, y in ((r0, y0), (r1, y1))] for q in 2 * PI * np.arange(n) / n]), cu=True, flip=True) for r0, r1, y0, y1 in ((.088, .078, -.015, -.045), (.078, .058, -.045, -.030), (.045, .001, -.022, -.060))]
-        q0 = h - .51 * k * 0; [b.grid(A([[(q0 + r * math.cos(q), y, .215 + r * math.sin(q)) for r, y in ((r0, y0), (r1, y1))] for q in 2 * PI * np.arange(n) / n]), cu=True, flip=True) for r0, r1, y0, y1 in ((.088, .078, -.015, -.045), (.078, .058, -.045, -.030), (.045, .001, -.022, -.060))]
-        o = b.obj("crest", 34)
-    if slope:
-        for v in o.data.vertices: v.co.z += slope * v.co.x
-        o.data.update()
-    return [o]
-
 def peak(l):
     b = Build(); b.mat(C()); s8 = .505; out = [(-.62, -s8 * .62 + .02), (0, .0), (.62, -s8 * .62 + .02), (.62, .20), (.44, .34), (.38, .56), (.42, .74), (.32, .82), (.16, .80), (0, .70), (-.16, .80), (-.32, .82), (-.42, .74), (-.38, .56), (-.44, .34), (-.62, .20)]; b.extrude(out, -.04, .09, .012 if l == 0 else 0)
     if l < 2:
@@ -85,7 +61,7 @@ def peak(l):
 
 def three(f, *a): return [f(l, *a) for l in range(3)]
 SL = .505; PW = 1.18
-M = {"hv_garland": (garland, (16, 50, 1e9)), "hv_cartouche": (cartouche, (20, 60, 1e9)), "hv_name": (lambda: [name()], (90,)), "hv_crest": (lambda: three(crest), (26, 70, 1e9)), "hv_crestU": (lambda: three(crest, PW, SL), (26, 70, 1e9)), "hv_crestD": (lambda: three(crest, PW, -SL), (26, 70, 1e9)), "hv_peak": (lambda: three(peak), (26, 80, 1e9))}
+M = {"hv_garland": (garland, (16, 50, 1e9)), "hv_cartouche": (cartouche, (20, 60, 1e9)), "hv_name": (lambda: [name()], (90,)), "hv_peak": (lambda: three(peak), (26, 80, 1e9))}
 if __name__ == "__main__":
     want, shot = args()
     for nm, (f, dist) in M.items():

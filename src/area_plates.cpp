@@ -34,6 +34,8 @@ void models(World& w) {
     board(w, "way_east", {"EAST WALK", .50f, {{0, {"FAIRCHILD"}}, {.5f, {"MUDD", "ENGINEERING TERRACE"}}, {1.5f, {"SCHAPIRO CENTER", "(CEPSR)"}}, {1, {"120TH STREET GATE", "TEACHERS COLLEGE"}}}},      // 686
         {"EAST WALK", .50f, {{1.5f, {"FAIRCHILD"}}, {.5f, {"URIS"}}, {1, {"SCHERMERHORN &", "   WALLACH GALLERY", "AVERY", "FAYERWEATHER", "ST. PAUL’S CHAPEL", "BUELL & ROSS GALLERY", "PHILOSOPHY & KENT", "LOW", "COLLEGE WALK"}}}});      // 680
     board(w, "way_west", {"WEST WALK", .467f, {{.5f, {"LOW"}}, {2, {"DODGE", "LEWISOHN"}}, {1.5f, {"EARL"}}, {1, {"MATHEMATICS", "HAVEMEYER", "URIS", "FITNESS CENTER", "PUPIN", "SCHAPIRO CENTER (CEPSR)"}}}}, none);      // feb21 176
+    board(w, "way_west_m", {"WEST WALK", .467f, {{0, {"LOW"}}, {2, {"117TH STREET GATE", "AT BROADWAY"}}, {1.5f, {"MATHEMATICS", "HAVEMEYER"}}, {1, {"URIS", "FITNESS CENTER", "PUPIN", "SCHAPIRO CENTER (CEPSR)"}}}}, none);      // feb21 384
+    board(w, "way_west_n", {"WEST WALK", .467f, {{1.5f, {"LOW"}}, {0, {"MATHEMATICS"}}, {.5f, {"EARL"}}, {1, {"LEWISOHN", "DODGE", "COLLEGE WALK"}}, {2, {"EAST WALK"}}}}, none);      // tour 422
     board(w, "way_philosophy", {"COLUMBIA", .50f, {{1.5f, {"AMSTERDAM AVENUE"}}, {0, {"PHILOSOPHY", "KENT"}}, {1, {"GREENE", "INTERNATIONAL AFFAIRS", "EAST CAMPUS", "FACULTY HOUSE"}}}}, none);      // 940
     board(w, "way_revson", revson, none); board(w, "way_pupin", {"WEST WALK", .467f, {}}, none);      // 984; of the board by Pupin only the heading can be read (516)
     board(w, "way_avery", {"EAST WALK", .50f, {{-1, {""}}, {-1, {""}}, {1, {"SCHERMERHORN &", "   WALLACH GALLERY", "FAYERWEATHER"}}, {-1, {"", "", "ST. PAUL’S CHAPEL", "BUELL & ROSS GALLERY"}}}}, none);      // 360: the other lines are too blurred
@@ -76,10 +78,10 @@ void models(World& w) {
 }
 void build(World& w) {
     auto on = [&](const char* n, float x, float y, float deg, float s = 1, float z = 0) { if (w.proto(n) >= 0) w.put(n, {x, y, z > 0 ? z : w.groundZ(x, y)}, deg * PI / 180, 0, 0, {}, s); };
-    on("way_revson", 130.5f, -23.4f, -90, 1, 48.35f); on("way_pupin", -44.0f, 151.9f, 45); on("way_avery", 38.0f, 44.4f, 12); on("way_philosophy", 93.0f, -18.8f, -87, 1, 45.2f); on("access_revson", 97.7f, -17.4f, -89); on("access_cone", -96.2f, -143.65f, 37);      // on the stands that area_posts.cpp has set
-    on("map_stand", 38.81f, 147.34f, 5, 1, 46.25f); on("way_east", 38.81f, 147.34f, 5, 1, 46.25f); on("map_stand", -37.3f, -39.9f, 0); on("way_west", -37.3f, -39.9f, 0); on("access_post", 43.4f, 17.4f, -60, .72f); on("access_fayer", 43.4f, 17.4f, -60, .72f); on("access_post", -54.3f, 9.9f, 90, .72f);
+    on("way_revson", 130.5f, -23.4f, -90, 1, 48.35f); on("way_pupin", -44.0f, 151.9f, 45, .78f); on("way_avery", 38.0f, 44.4f, 12); on("way_philosophy", 93.0f, -18.8f, -87, 1, 45.2f); on("access_revson", 97.7f, -17.4f, -89); on("access_cone", -96.2f, -143.65f, 37);      // on the stands that area_posts.cpp has set
+    on("map_stand", 38.81f, 147.34f, 5, 1, 46.25f); on("way_east", 38.81f, 147.34f, 5, 1, 46.25f); on("map_stand", -36.45f, 13.2f, 0); on("way_west_m", -36.45f, 13.2f, 0); on("map_stand", -36.5f, 43.2f, 180); on("way_west_n", -36.5f, 43.2f, 180); on("map_stand", -36.7f, -41.3f, 0); on("way_west", -36.7f, -41.3f, 0); on("access_post", 43.75f, 16.3f, -60, .72f); on("access_fayer", 43.75f, 16.3f, -60, .72f); on("access_post", -54.3f, 9.9f, 90, .72f);
     if (w.proto("low_tablet") >= 0) w.put("low_tablet", {-.15f - 3.0f, -27.503f, 50.35f + 1.27f}, 0, 0, 0, {}, .85f);
-    w.put("txt_pulitzer", {-117.12f, -120.90f, 42.02f}, PI); w.put("txt_pulitzer", {-117.75f, -121.72f, 42.02f}, -PI / 2);
+    w.put("txt_pulitzer", {-117.55f, -119.855f, 41.57f}, PI); w.put("txt_pulitzer", {-118.315f, -120.67f, 41.57f}, -PI / 2);
     w.put("txt_fitness", {-51.55f, 118.195f, 48.05f}, 0); w.put("txt_fit_banner", {-48.91f, 112.9f, 44.70f}, -PI / 2, 0, 0, {}, 1.12f);
     w.put("txt_stabile", {-98.89f, -143.62f, 44.37f}, PI / 2);
     w.put("mckim_stone", {-.45f, -64.74f, w.groundZ(-.45f, -65.8f) + .0156f * 1.06f}, 0);      // in the middle square of the row nearer to Low (feb21 314 to 320)
