@@ -176,12 +176,37 @@ def joints(h, reach=16):
         t = np.take(h, np.arange(a + 30, b - 30) % Z, 0); u = dip(np.median(t, 0)); cols = np.flatnonzero(u > .10)
         for x in cols: out[np.ix_(np.arange(a, b) % Z, np.arange(x - reach, x + reach) % Z)] = 1
     return out.astype(bool)
-def limestone(i, name, T, rough, tool, seed, con=1.):
-    """rubbed Indiana limestone: smooth sawn sandstone faces woven with a second, pitted scan; soft vertical tooling"""
-    mm = T / N; A = scanf("th_sandstone_blocks_008", 2816, 40); e = joints(A[..., 3]) | (blurw((np.abs(A[..., 3]) > 1.1).astype(np.float32), 6) > .2); a = weave(A, ~e, seed, 336); b = weave(scanf("acg_plaster_002", 2048, 30), None, seed + 1, 420)
-    big = noise(3, seed + 2, 4, .6); wm = noise(5, seed + 3, 4, .6); fleck = noise(330, seed + 4, 2); c = np.exp((mono(a[..., :3], .6) * 1.15 + mono(b[..., :3], .5) * .75) * con + (.022 * big + .012 * fleck)[..., None] + wm[..., None] * np.array([.006, 0, -.012]))
-    x = np.arange(N) * 2 * np.pi; k = round(T / 5.); tl = np.sin(x * k / N + .8 * noise(24, seed + 5, 3, ax=8)) * np.clip(.5 + .7 * noise(5, seed + 6, 3), 0, 1); h = (a[..., 3] * 1. + b[..., 3] * .55) * mm + tl * .05 * tool + noise(256, seed + 7, 3) * .035
-    return save(i, name, c, h, rough + .5 * a[..., 4] + .3 * b[..., 4] + .02 * big, mm, 0, nk=1., soft=.5, qc=90, qn=86, qh=60)
+def flecks(n, size, seed, tilt=None, ecc=(.35, .8), sub=4):
+    """n small tileable grains as a coverage mask: size = (smallest, largest) semi-axis in pixels, tilt = angle field they lie along, ecc = short over long axis"""
+    rg = np.random.default_rng(seed); P = int(size[1]) + 4; m = np.zeros((N + 2 * P, N + 2 * P), np.float32); x, y = rg.uniform(0, N, n), rg.uniform(0, N, n); s = size[0] * (size[1] / size[0]) ** (rg.random(n) ** 2.2); e = rg.uniform(*ecc, n); v = rg.uniform(.45, 1, n); a = rg.normal(0, 22, n)
+    if tilt is not None: a = a + np.degrees(tilt[y.astype(int) % N, x.astype(int) % N])
+    k = 1 << sub
+    for q in range(n):
+        for ox in ((0, N) if x[q] < P else (0, -N) if x[q] > N - P else (0,)):
+            for oy in ((0, N) if y[q] < P else (0, -N) if y[q] > N - P else (0,)): cv2.ellipse(m, (int((x[q] + ox + P) * k), int((y[q] + oy + P) * k)), (int(s[q] * k), max(k // 3, int(s[q] * e[q] * k))), a[q], 0, 360, float(v[q]), -1, cv2.LINE_AA, sub)
+    return m[P:-P, P:-P]
+def limestone(i, name, T, seed):
+    """Indiana limestone, rubbed, a century old: a cemented sand of fossil grains about a millimetre across. The grain is that of a scanned fine sandstone; bedding (laminae a few
+    millimetres to a few centimetres thick, gently folded, strong in one place and absent in the next), shell fragments, small voids and the soot that sits in them are laid over it"""
+    mm = T / N
+    A = scanf("th_sandstone_blocks_008", 2816, 40); e = joints(A[..., 3]) | (blurw((np.abs(A[..., 3]) > 1.1).astype(np.float32), 6) > .2); a = weave(A - blurw(A, 9), ~e, seed, 336); rg = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32) / N; fold = .028 * noise(2, seed + 1, 2, .35) + .0035 * noise(9, seed + 2, 3, .5) + .0007 * noise(90, seed + 19, 3, .7); gy, gx = np.gradient(fold); tilt = -np.arctan(gx * N)                     # cross-bedding: the laminae dip up to 20 degrees
+    v = (yy + fold) % 1.; lam = np.zeros(N * 4, np.float32); t = np.arange(N * 4) / (N * 4)
+    for c, w in ((29, .35), (71, .6), (157, .8), (311, .7), (560, .4)): g = rg.standard_normal(c); g = np.interp(t * c, np.arange(c + 1), np.append(g, g[0])); lam += w * g
+    lam = (lam - lam.mean()) / lam.std(); bed = cv2.remap(np.pad(lam, 2, mode="wrap")[None], (v * N * 4 + 1.5).astype(np.float32), np.zeros_like(v, np.float32), cv2.INTER_LINEAR); bed = blurw(bed, 1.2); zone = np.clip(.40 + .50 * noise(4, seed + 3, 4, .6), .04, 1.3) * np.clip(.75 + .45 * noise(26, seed + 20, 4, .8), .1, 1.5)
+    coarse = np.clip(.5 + .35 * bed * zone + .35 * noise(5, seed + 4, 3), 0, 1); g1 = noise(900, seed + 5, 1); g2 = noise(460, seed + 6, 2, .7); grain = g1 * .5 + g2 * (.45 + .75 * coarse); grain /= grain.std()
+    shell = flecks(7000, (.8, 2.8), seed + 7, tilt) * (.35 + .9 * coarse); dark = flecks(5200, (.7, 2.2), seed + 8, tilt) * (.4 + .8 * coarse); shard = flecks(520, (3., 8.5), seed + 9, tilt, (.12, .28)); shard = np.clip(shard - .4 * grain * shard, 0, 1)
+    pit = flecks(2600, (.7, 2.8), seed + 10, tilt, (.35, .85)) * np.clip(noise(6, seed + 11, 3) * .8 + .55, 0, 1.); pit = np.maximum(pit, flecks(70, (2., 4.6), seed + 12, tilt, (.3, .7))); halo = blurw(pit, 2.2)
+    sc = a[..., :3] @ LUM; big = noise(4, seed + 13, 4, .6); warm = noise(5, seed + 14, 4, .6) + .45 * bed * zone; rust = np.clip(flecks(60, (1.2, 3.), seed + 15) - .3, 0, 1); rust = blurw(rust, 1.5)
+    f = .026 * grain + .10 * np.clip(sc, -.22, .14) + .006 * bed * zone + .004 * big + .10 * shell - .09 * dark + .06 * shard - .50 * pit - .12 * halo; c = np.exp(np.clip(f, -.9, .32)[..., None] + (.0048 * warm)[..., None] * np.array([1., .1, -1.6]) + rust[..., None] * np.array([-.02, -.14, -.34]))
+    h = .026 * grain + .15 * np.clip(a[..., 3] * mm, -.15, .10) + .008 * bed * zone + .06 * shell + .06 * shard - .04 * dark - .75 * blurw(pit, .8) + .03 * noise(40, seed + 16, 3); tool = noise(300, seed + 17, 2, ax=60) * np.clip(.4 + .8 * noise(4, seed + 18, 2), 0, 1); h += .014 * tool
+    return save(i, name, c, h, .86 + .35 * a[..., 4] + .012 * grain + .05 * pit - .03 * shard, mm, 0, nk=.9, soft=.45, qc=90, qn=84, qh=60)
+def terracotta(i, name, T, seed):
+    """pale matt terracotta and fine precast: an even slip peppered with paler and darker grit, pinholes, faint clouds from firing or pouring"""
+    mm = T / N; A = scanf("th_sandstone_blocks_008", 2816, 40); a = weave(A - blurw(A, 7), joints(A[..., 3]) == 0, seed, 336); g = noise(820, seed + 1, 2, .7); cl = noise(4, seed + 2, 5, .62); wipe = noise(90, seed + 3, 3, ax=.12) * np.clip(.4 + .7 * noise(4, seed + 4, 2), 0, 1)
+    lt, dk = flecks(6500, (.6, 1.7), seed + 5, None, (.6, 1.)), flecks(4200, (.6, 1.6), seed + 6, None, (.6, 1.)); pin = flecks(420, (.7, 2.4), seed + 7, None, (.7, 1.)) * np.clip(noise(5, seed + 8, 3) + .6, 0, 1); f = .016 * g + .25 * np.clip(a[..., :3] @ LUM, -.3, .3) + .016 * cl + .010 * wipe + .085 * lt - .13 * dk - .45 * pin - .12 * blurw(pin, 2.)
+    c = np.exp(f[..., None] + (.0035 * noise(6, seed + 9, 4))[..., None] * np.array([1., 0, -1.4])); h = .016 * g + .25 * np.clip(a[..., 3] * mm, -.2, .2) + .02 * lt - .55 * blurw(pin, .8) + .07 * noise(22, seed + 10, 3) + .010 * wipe
+    return save(i, name, c, h, .62 + .25 * a[..., 4] + .02 * cl + .08 * pin, mm, 0, nk=.9, soft=.5, qc=90, qn=84, qh=60)
 def cells(mm, cell, seed, warp=.25, ay=1.):
     """periodic Voronoi cells about `cell` mm across (ay times as many rows as columns), edges roughened by warp: index and offset to the centre in mm"""
     from scipy.spatial import cKDTree
@@ -271,7 +296,7 @@ J = [(lay, (0, "brick_hall", HARD, (6, 28, 1), (189.7, 56.4), 7, (.10, .08, .30)
      (lay, (1, "brick_red", ["acg_bricks_051", "th_red_brick_003", "acg_bricks_028", "acg_bricks_051"], (8, 24, 2), (193.7, 58.2), 9.5, (.10, .10, .45), (.50, .25, .165), 2.8, 6, 17, .6, .08, None, .12, .78)),
      (lay, (2, "brick_buff", ["acg_bricks_053", "acg_bricks_051", "th_factory_brick", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.10, .06, .40), (.31, .285, .24), 2.8, 6, 27, .55, .12, [(.46, .46, (1.05, 1.0, .96), 0.), (.34, .30, (.95, .97, .98), 0.), (.14, .14, (1.02, .93, .82), 0.), (.06, .10, (.74, .72, .72), -.06)], .10, .76, .13, 0., .9, (-.2, 0., .3))),
      (lay, (3, "brick_mixed", ["th_factory_brick", "acg_bricks_028", "th_brick_004", "acg_bricks_051", "th_red_brick_003"], (11, 36, 3), (205, 56.6), (9.5, 9.5), (.15, .12, .55), (.255, .168, .114), 3.2, 7, 37, .7, .25, [(.44, .40, (1.08, .97, .92), 0.), (.30, .26, (.92, .98, 1.02), 0.), (.16, .14, (1.16, 1.06, .98), .03), (.10, .20, (.52, .82, .95), -.10)], .18, .80)),
-     (limestone, (4, "limestone", 1600, .80, 1., 11)), (limestone, (25, "terracotta", 1600, .62, .3, 61, .55)), 
+     (limestone, (4, "limestone", 1600, 11)), (terracotta, (25, "terracotta", 1600, 61)), 
      (granite, (5, "granite", 1100, 81, 10., [(.66, .655, .64), (.67, .62, .585), (.62, .58, .51)], (.45, .45, .10), (.66, .655, .64), (.545, .555, .565), (.055, .055, .052), .042, (.78, .90, 1.), .80)),      # Milford and Mohegan stone: near white, a little rose
      (granite, (6, "granite_pink", 1100, 91, 14., [(.560, .405, .375), (.600, .470, .435), (.580, .530, .490)], (.50, .32, .18), (.600, .540, .505), (.400, .368, .372), (.045, .042, .044), .070, KPINK, .74)),              # Stony Creek stone: rose feldspar up to 2 cm, smoky quartz, black mica
      (rubble, (21, "schist", {"th_castle_wall_slates": (2, 3, 6, 8, 14, 17, 18, 19, 20, 22, 26, 27), "th_rock_wall_008": (1, 3, 4, 5, 6, 8, 9, 12, 15, 16, 19, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 34, 36, 38, 39, 40, 41, 42, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 72, 73, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 86, 87, 88)}, 3000, 4, 211, 28)), (blocks, (22, "ashlar", "th_sandstone_blocks_005", 2600, 14, .7, .9, 300)), (concrete, (23, "concrete", 2400, 101))]
