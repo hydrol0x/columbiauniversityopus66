@@ -14,7 +14,7 @@ inline void vtx(Mesh& m, vec3 p, vec3 n, float u, float v, int layer, C3 c, floa
 }
 // one spray: grows from b along d, seg pieces, tip falling over by `droop`, darker towards its foot because that lies inside the bush
 inline void spray(Mesh& m, vec3 b, vec3 d, vec3 s, vec3 n, float L, float W, int layer, int tile, int seg, float droop, C3 c0, C3 c1, float a0, float a1, float wind) {
-    uint32_t o = uint32_t(m.v.size()); const bool plume = layer == L_DRY && tile == 1; const float U = (tile & 1) * .5f + (plume ? .11f : .003f), V = (tile >> 1) * .5f + .003f, S = .494f, Su = plume ? .28f : S; const bool whole = layer < L_BROAD; vec3 up = cross(s, d); if (dot(up, n) < 0) up = up * -1.f;
+    uint32_t o = uint32_t(m.v.size()); const bool plume = layer == L_DRY && tile == 1; const float U = (tile & 1) * .5f + (plume ? .11f : .003f), V = (tile >> 1) * .5f + .003f, S = .494f, Su = plume ? .28f : S; const bool whole = layer > 2 && layer < L_BROAD; vec3 up = cross(s, d); if (dot(up, n) < 0) up = up * -1.f;
     for (int k = 0; k <= seg; k++) { float t = float(k) / seg; vec3 p = b + d * (L * t) - up * (droop * L * t * t); C3 c = mixc(c0, c1, t); float ao = mixf(a0, a1, t); for (int e = 0; e < 2; e++) { float q = e ? .5f : -.5f; vtx(m, p + s * (W * q), n + s * (q * .7f) + d * (t * .35f), whole ? q + .5f : U + Su * (q + .5f), whole ? 1 - t : V + S * (1 - t), layer, c, ao, wind * (.4f + .6f * t), whole ? .8f : 1.f, int(o * 37 & 255)); } }
     for (int k = 0; k < seg; k++) for (uint32_t i : {0u, 1u, 3u, 0u, 3u, 2u}) m.i.push_back(o + uint32_t(k) * 2 + i);
 }
@@ -46,7 +46,7 @@ inline void stick(Mesh& m, const std::vector<vec3>& p, float r0, float r1, C3 c,
 }
 // what the shears leave: the skin of a clipped hedge is a crowd of bosses four to eight centimetres wide, each a tuft of short shoots out of one cut twig, dark between them
 struct Skin { int layer, tuft, face; float L; C3 deep, side, top; float dark, tight = 1 /* distance between the bosses in hands */; int farLayer = -1, farTile = 0; float farL = 0; /* further off: a finer crowd in one picture */ };
-const Skin YEWSKIN{L_TUFT, 0, 1, .084f, {.50f, .50f, .52f}, {.86f, .86f, .90f}, {1.f, 1.f, .86f}, .032f, .88f, L_EVER, 1, .190f}, BOXSKIN{L_TUFT, 2, 2, .098f, {.60f, .54f, .52f}, {.98f, .88f, .82f}, {1.f, .95f, .80f}, .032f}, HOLLYSKIN{L_EVER, 3, 3, .17f, {.54f, .54f, .48f}, {.86f, .84f, .76f}, {1.f, .98f, .84f}, .035f};
+const Skin YEWSKIN{L_TUFT, 0, 1, .084f, {.54f, .50f, .46f}, {.88f, .84f, .80f}, {1.f, .96f, .75f}, .055f, .88f, L_EVER, 1, .190f}, BOXSKIN{L_TUFT, 2, 2, .098f, {.60f, .54f, .52f}, {.98f, .88f, .82f}, {1.f, .95f, .80f}, .032f}, HOLLYSKIN{L_EVER, 3, 3, .17f, {.54f, .54f, .48f}, {.86f, .84f, .76f}, {1.f, .98f, .84f}, .035f};
 // c: the cut twig, n: outwards, open: share of the light that gets here, young: 1 new growth on top; lod 0 leaves by twos and threes, 1 and 2 fewer and larger
 inline void boss(Mesh& m, Rng& g, vec3 c, vec3 n, const Skin& K, float sc, int lod, float open, float young) {
     const vec3 a = normalize(n + vec3{0, 0, .22f * (1 - std::fabs(n.z))} + rnd3(g) * .16f), e = normalize(cross(a, std::fabs(a.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), f = cross(a, e); const float L = K.L * sc * g.range(.80f, 1.18f), ph = g.f() * 6.283f, tone = g.range(.82f, 1.14f); const int N = lod == 0 ? 4 : lod == 1 ? 2 : 1;

@@ -9,14 +9,16 @@ float outline(int k, float x, float t) {
     if (k == 1) { vec2 p = vec2(x, t * 1.55 - .42); float a = atan(p.x, p.y), w = .56 + .44 * pow(abs(cos(a * 1.25)), 1.6) * (a < 2.2 ? 1. : .6); w *= a < .6 ? 1.08 : a < 1.9 ? .92 : .62; return w - length(p); }
     return pow(max(0., sin(PI * pow(clamp(t, 0., 1.), .85))), .62) - x;
 }
+// evergreen leaves are of every age and lie at every angle: most of them deep, every fifth pale and greyish, with the sky on it (tour 1700)
+vec3 old(float r) { float q = fract(r * 31.7); return mix(vec3(.62), vec3(2.35, 2.05, 2.5), q * q * q); }
 // the colour of a leaf: tone is the mood of the place (0 deep green in the shade, 1 yellow green in the light), r a random number, up 1 for a young leaf
 vec3 leafColour(int k, float tone, float r, float up) {
-    if (k == 0) { float y = sat(.05 + 1.55 * (tone - .37) + .45 * (r - .5) + .20 * (up - .5)); vec3 c = mix(vec3(.036, .084, .015), mix(vec3(.076, .148, .015), vec3(.158, .222, .018), smoothstep(.45, 1., y)), smoothstep(0., .55, y)); c *= .85 + .30 * fract(r * 7.7); if (up < .3) c *= vec3(.80, .78, .85); return r > .975 ? vec3(.150, .098, .042) : r > .95 ? mix(c, vec3(.24, .22, .05), .6) : c; }
-    if (k == 1) { vec3 c = mix(vec3(.022, .042, .014), vec3(.078, .102, .024), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)); float w = fract(r * 13.3); return w > .68 ? mix(vec3(.070, .036, .022), vec3(.150, .088, .046), fract(r * 5.7)) : w > .56 ? mix(c, vec3(.15, .12, .035), .6) : c; }      // lobed leaves on the way to brown
-    vec3 c = mix(vec3(.036, .045, .022), vec3(.080, .092, .036), sat(tone + .6 * (r - .5) + .2 * up - .1)); return r > .97 ? vec3(.115, .080, .045) : mix(c, vec3(.066, .038, .030), step(.78, fract(r * 13.3)) * .65);
+    if (k == 0) { float y = sat(.05 + 1.55 * (tone - .37) + .45 * (r - .5) + .20 * (up - .5)); vec3 c = mix(vec3(.050, .104, .006), mix(vec3(.086, .148, .006), vec3(.146, .196, .008), smoothstep(.45, 1., y)), smoothstep(0., .55, y)); c *= .85 + .30 * fract(r * 7.7); if (up < .3) c *= vec3(.80, .78, .85); return r > .975 ? vec3(.150, .098, .042) : r > .95 ? mix(c, vec3(.24, .22, .05), .6) : c; }
+    if (k == 1) { vec3 c = mix(vec3(.040, .062, .024), vec3(.118, .138, .040), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)); float w = fract(r * 13.3); return w > .68 ? mix(vec3(.100, .055, .036), vec3(.200, .125, .070), fract(r * 5.7)) : w > .56 ? mix(c, vec3(.15, .12, .035), .6) : c * old(r); }      // lobed leaves on the way to brown
+    r = fract(r * 5.31 + .17); vec3 c = mix(vec3(.056, .062, .032), vec3(.126, .134, .056), sat(tone + .6 * (r - .5) + .2 * up - .1)); return r > .95 ? vec3(.190, .130, .080) : mix(c, vec3(.128, .076, .056), step(.70, fract(r * 13.3)) * .70) * old(r);
 }
 void main() {
-    int sp = int(uCov.z + .5), la = sp; if (sp == 3) sp = 0; vec3 N = normalize(vN), a; float ao = vM.x, rough = sp == 0 ? .54 : .60, sun = vM.y;
+    int sp = int(uCov.z + .5), la = sp; if (sp == 3) sp = 0; vec3 N = normalize(vN), a; float ao = vM.x, rough = sp == 0 ? .80 : .62, sun = vM.y;
     if (vK == 1) {                                      // the sheet: the plant seen from above, in two turned copies so that the picture is never seen to repeat
         if (vM.w < -.005) discard; vec2 p = vW.xy; mat2 rm = mat2(.62, .785, -.785, .62); vec4 t = texture(uAbove, vec3(p, float(la))), u = texture(uAbove, vec3(rm * p * .93 + .37, float(la))); float w = smoothstep(.35, .65, vnoise(p * .8 + 3.)); vec4 c = mix(t, u, w); vec2 g = mix(t.ba * 2. - 1., (u.ba * 2. - 1.) * rm, w);
         a = leafColour(sp, vM.z, .30 + .40 * c.g, .85) * c.r * 1.42; a *= mix(vec3(1.), vec3(.46, .47, .95), sat((vM.x - .42) / .58));      /* from afar the sheet stands for the leaves and for the dark between them (drone2 94) */ if (la == 3) a *= vec3(.95, .74, .95); float ly = lying(vW.xy); if (ly > .01) a = mix(a, pow(textureLod(uLitter, (vW.xy - uLitterR.xy) * uLitterR.zw, 0.).rgb, vec3(2.2)) * .6, ly * .75 * vM.x * smoothstep(.35, .65, vnoise(vW.xy * 7.) * .6 + ly * .5)); N = normalize(N + vec3(g * .7, 0.)); ao *= mix(.75, 1., sat(c.r * 1.6)); rough = .62;
