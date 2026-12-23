@@ -8,7 +8,7 @@ namespace {
 const float D = 48.4f;                                          // level of Revson Plaza
 const float LX0 = 161.9f, LX1 = 191.35f, LY0 = -80.19f, LY1 = -24.64f;                      // faces of the fins
 const float FOOT = 52.65f, BAND = 54.0f, STOREY = 3.575f, TOP = 75.47f, SOF = 52.88f, FL = 50.12f, GLS = .70f, GRD = .95f;      // foot of the fins, top of the lowest spandrel, roof edge, soffit, floor of the glass storey; glass behind the fin fronts: upper storeys, ground floor
-const Tint FIN{163, 157, 143}, CONC{198, 195, 188}, FRAME{46, 43, 54}, SILL{150, 154, 158}, SPAN{27, 48, 53}, SPANDREL{25, 62, 67}, PIER{72, 79, 92}, ZINC{150, 154, 166}, MAHO{140, 126, 120}, TANG{238, 204, 180};
+const Tint FIN{163, 157, 143}, CONC{198, 195, 188}, FRAME{46, 43, 54}, SILL{150, 154, 158}, SPAN{27, 48, 53}, SPANDREL{22, 52, 54}, PIER{72, 79, 92}, ZINC{150, 154, 166}, MAHO{140, 126, 120}, TANG{238, 204, 180};
 struct Frame { vec2 o; float yaw; vec3 at(float x, float y, float z) const { float c = std::cos(yaw), s = std::sin(yaw); return {o.x + x * c - y * s, o.y + x * s + y * c, z}; } void on(MeshBuilder& m, Tint t = {}) const { m.frame({o.x, o.y, 0}, yaw); m.tint = t; } };      // a wall seen from outside: x to the right, y into the building, z absolute
 void off(MeshBuilder& m) { m.frame({0, 0, 0}); m.tint = {}; }
 void own(World& w, const char* n, const std::function<void(MeshBuilder&, int)>& f, int nlod, float d0, float radius, bool shadow = true) { Proto p; p.name = n; p.nlod = nlod; p.dist[0] = d0; p.dist[1] = p.dist[2] = 1e9f; p.radius = radius; p.shadow = shadow; for (int l = 0; l < nlod; l++) { MeshBuilder m; m.tint = {}; f(m, l); p.lod[l].v = m.v; p.lod[l].i = m.i; } w.addProto(std::move(p)); }
@@ -45,7 +45,7 @@ void protos(World& w) {
     own(w, "law_bay", [](MeshBuilder& m, int l) {                 // aluminium between two fins, from the sill of a window to the next one: sill, window frame, dark glass spandrel
         const float a = .535f, h = 2.34f; m.tint = SILL; m.box({-a, -.06f, -.03f}, {a, .01f, .045f}, M_SASH, 1 | 2 | 8 | (l ? 16 : 0)); m.tint = FRAME; m.box({-a, -.07f, .045f}, {-a + .085f, .01f, STOREY - .03f}, M_SASH, 1 | 8 | 16 | 32); if (l) return;
         m.box({a - .055f, -.07f, .045f}, {a, .01f, STOREY - .03f}, M_SASH, 2 | 8 | 16 | 32); m.box({-a + .105f, -.035f, .045f}, {-a + .140f, .01f, h}, M_SASH, 8 | 16 | 32); m.box({-a + .085f, -.05f, h - .05f}, {a - .055f, .01f, h + .04f}, M_SASH, 1 | 2 | 8); m.box({-a + .14f, -.03f, .045f}, {a - .055f, .01f, .085f}, M_SASH, 1 | 2 | 8 | 16); }, 2, 60, 2.2f, false);
-    struct G { const char* n; int coat; }; for (G q : {G{"law_pane", 24}, G{"law_lit", 19}, G{"law_shade", 14}, G{"law_green", 13}}) own(w, q.n, [=](MeshBuilder& m, int) { m.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); for (auto& v : m.v) { v.u = v.p.x > 0 ? 1.f : -1.f; v.v = v.p.z > 0 ? 1.f : -1.f; v.p = {0, 0, 0}; v.ex[0] = 128; v.ex[1] = 255; v.ex[3] = uint8_t(q.coat); } }, 1, 1e9f, 2, false);
+    struct G { const char* n; int coat; }; for (G q : {G{"law_pane", 26}, G{"law_lit", 19}, G{"law_shade", 27}, G{"law_green", 13}}) own(w, q.n, [=](MeshBuilder& m, int) { m.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); for (auto& v : m.v) { v.u = v.p.x > 0 ? 1.f : -1.f; v.v = v.p.z > 0 ? 1.f : -1.f; v.p = {0, 0, 0}; v.ex[0] = 128; v.ex[1] = 255; v.ex[3] = uint8_t(q.coat); } }, 1, 1e9f, 2, false);
     own(w, "law_screen", [](MeshBuilder& m, int l) {              // louvred screen round the roof of the wing, one length of 2.41 m
         m.tint = {196, 196, 204}; const float a = 1.205f; for (float s : {-1.f, 1.f}) m.box({s * a - .03f, -.03f, 0}, {s * a + .03f, .03f, .98f}, M_SASH, 16); m.box({-a, -.03f, .94f}, {a, .03f, .98f}, M_SASH, 1 | 2); if (l) { m.tint = {192, 193, 197}; m.quad({-a, 0, .06f}, {a, 0, .06f}, {a, 0, .94f}, {-a, 0, .94f}, M_SASH); m.quad({a, 0, .06f}, {-a, 0, .06f}, {-a, 0, .94f}, {a, 0, .94f}, M_SASH); return; }
         for (int k = 0; k < 11; k++) { const float z = .07f + k * .079f; m.quad({-a, -.02f, z}, {a, -.02f, z}, {a, .02f, z + .055f}, {-a, .02f, z + .055f}, M_SASH); m.quad({a, .02f, z + .055f}, {a, -.02f, z}, {-a, -.02f, z}, {-a, .02f, z + .055f}, M_SASH); } }, 2, 90, 1.4f);
@@ -57,7 +57,7 @@ struct Gal { int side; float x0, x1, z0, more; };               // reading galle
 const Gal GAL[2] = {{3, 8.80f, 25.45f, 53.15f, 0}, {1, 7.14f, 22.07f, 63.85f, .45f}};
 
 void tower(World& w) {
-    auto& m = w.st; Rng g(1076); static const Tint BLIND[6] = {{118, 116, 84}, {46, 120, 114}, {40, 110, 110}, {62, 128, 120}, {46, 114, 116}, {74, 124, 114}};
+    auto& m = w.st; Rng g(1076); static const Tint BLIND[6] = {{104, 102, 76}, {48, 106, 97}, {40, 100, 95}, {58, 114, 104}, {46, 102, 99}, {66, 112, 102}};
     for (int e = 0; e < 4; e++) { const Side& s = SIDE[e]; const float yaw = s.f.yaw;
         for (int k = 0; k < s.n; k++) { const float x = s.first + k * s.pitch; w.put(e == 3 && x > GAL[0].x0 + .2f && x < GAL[0].x1 - .2f ? std::string("law_finshort") : std::string("law_fin") + char('0' + hash2(k, e) % 3), s.f.at(x, 0, 64), yaw); }
         // lowest spandrel, a hand further out than the glass above; its ledge
@@ -70,7 +70,7 @@ void tower(World& w) {
         off(m);
         for (int k = 0; k + 1 < s.n; k++) for (int f = 0; f < 6; f++) {
             const float x = s.first + (k + .5f) * s.pitch, z = BAND + f * STOREY; bool hid = false; for (auto& q : GAL) hid |= q.side == e && x > q.x0 + .4f && x < q.x1 - .4f && z > q.z0 - .1f && z + STOREY < q.z0 + 4.65f; if (hid) continue;
-            w.put("law_bay", s.f.at(x, GLS, z), yaw); w.put("law_shade", s.f.at(x, GLS, z + (2.34f + STOREY) / 2), yaw, .535f, (STOREY - 2.34f) / 2, SPANDREL); const float z0 = z + .05f, z1 = z + 2.32f, hw = .50f, r = g.f(), run = noise2(k * .21f + e * 9, f * 3.7f); float cov = 0; if (r < .30f + .50f * smoothstep(.36f, .66f, run)) cov = g.f() < .45f ? 1.f : g.range(.18f, .8f); if (f == 0 && run > .5f) cov = std::max(cov, r < .6f ? 1.f : 0.f);      // blinds hang in runs, room by room; curtains in the lowest storey
+            w.put("law_bay", s.f.at(x, GLS, z), yaw); w.put("law_shade", s.f.at(x, GLS, z + (2.34f + STOREY) / 2), yaw, .535f, (STOREY - 2.34f) / 2, SPANDREL); const float z0 = z + .05f, z1 = z + 2.32f, hw = .50f, r = g.f(), run = noise2(k * .21f + e * 9, f * 3.7f); float cov = 0; if (r < .22f + .46f * smoothstep(.40f, .70f, run)) cov = g.f() < .45f ? 1.f : g.range(.18f, .8f); if (f == 0 && run > .5f) cov = std::max(cov, r < .6f ? 1.f : 0.f);      // blinds hang in runs, room by room; curtains in the lowest storey
             const float zs = z1 - cov * (z1 - z0); if (cov > .01f) w.put("law_shade", s.f.at(x, GLS - .005f, (zs + z1) / 2), yaw, hw, (z1 - zs) / 2, cloth(shade(BLIND[g.f() < .07f ? 0 : 1 + g.i(5)], g.f() < .4f ? g.range(.84f, 1.02f) : g.range(.54f, .80f))));
             if (cov < .99f) { const bool lit = !cov && hashf(k / 3 + e * 31, f * 17 + 5) < .07f; w.put(lit ? "law_lit" : "law_pane", s.f.at(x, GLS - .005f, (z0 + zs) / 2), yaw, hw, (zs - z0) / 2, {}, 1, paneSeed(g, lit)); } }
     }
