@@ -210,7 +210,7 @@ add("concrete", "upper", R(-27.5, 43.6, -13.6, 60)); add("concrete", "upper", R(
 FBED = [(17.4, 46.4), (18.6, 45.0), (20.2, 44.7), (23.0, 45.0), (24.3, 46.6), (24.6, 51.5), (24.3, 56.2), (23.0, 57.6), (20.6, 57.9), (18.4, 57.2), (17.5, 55.6), (17.9, 53.6), (18.3, 51.4), (17.8, 48.6)]
 for _ in range(2): FBED = [(round(p[0] * (1 - k) + q[0] * k, 3), round(p[1] * (1 - k) + q[1] * k, 3)) for p, q in zip(FBED, FBED[1:] + FBED[:1]) for k in (.25, .75)]      # corners rounded the way urisLawn (area_uppercampus.cpp) rounds the walls
 add("mulch", "fbed", Polygon(FBED)); add("mulch", "fbed", Polygon([(-.6 - x, y) for x, y in FBED]))
-add("lawn", "upper", R(-13.5, 43.5, 13.0, 60)); add("mulch", "upper", Polygon([(-.6 + 4.6 * math.cos(a * math.pi / 12), 52.9 + 1.9 * math.sin(a * math.pi / 12) + 1.4 * math.cos(a * math.pi / 12)) for a in range(24)]))
+add("lawn", "upper", R(-13.5, 43.5, 13.0, 60)); CURLBED = R(-5.55, 52.2, 3.25, 55.8).buffer(-.5).buffer(.5); add("ivy", "upper", CURLBED)      # low planting under Curl, its front edge and ends from the rays of 372, 374, 378 and 381 s
 # west upper quad
 add("lawn", "upper", curved([(-86.9, 15.9), (-43.5, 15.9), (-43.5, 39.45), (-86.9, 39.45)], .3)); add("lawn", "upper", curved([(-86.7, 41.65), (-43.55, 41.65), (-43.55, 57.88), (-54.1, 57.88), (-54.1, 62.95), (-82.6, 62.95), (-86.7, 58.6)], .5))
 # court of the Scholars' Lion: slabs along its two hedges, the benches stand half on them; from their east end a band crosses the walk to the corner of the next lawn (tour 428 to 446, lidar)
@@ -218,7 +218,7 @@ add("palestone", "upper", R(-54.08, 57.93, -44.0, 58.48)); add("palestone", "upp
 add("concrete", "upper", R(-88, 39.4, -43.45, 41.7)); add("concrete", "upper", R(-100, 14.6, -43.9, 16.6)); add("concrete", "upper", R(-88, -15.4, -55.3, -14.0))
 add("ivy", "upper", Polygon([(-99, 41.9), (-88.0, 41.9), (-87.7, 56.0), (-90.4, 61.5), (-91.2, 63.2), (-99, 63.2)])); add("ivy", "upper", Polygon([(-99, 17.4), (-94.6, 15.2), (-90.4, 17.2), (-88.8, 20), (-88.8, 39.4), (-99, 39.4)])); bed(-99.5, -35.6, -88.4, -16.5); bed(-100, -62, -86.4, -43.4, m="mulch")
 add("lawn", "upper", R(-85.6, -43.4, -44.4, -15.4)); add("lawn", "upper", R(-84.5, -59.6, -56.4, -44.6))
-bed(-53.2, -43.4, -43.9, -15.4, m="mulch"); add("mulch", "upper", affinity.rotate(affinity.scale(Point(-54.0, -29.4).buffer(1, 12), 1.9, 1.1), 25))      # a thicket of bare twigs beside the walk; the Great God Pan
+bed(-53.2, -43.4, -43.9, -15.4, m="mulch"); add("gravel", "upper", R(-58.3, -32.9, -54.1, -27.7))      # a thicket of bare twigs beside the walk; the gravel before the Great God Pan (alumni film, 5:10 to 5:16)
 add("lawn", "earlw", R(-118.4, -14.4, -104.4, 17.8)); add("concrete", "earlw", R(-118.4, -.75, -114.4, 2.15)); add("brick", "earlt", R(-104.4, -16.9, -101.8, 17.8)); add("concrete", "earlt", R(-104.4, -8.6, -101.8, 10.2)); add("concrete", "upper", R(-101.8, -8.6, -99.4, 10.2)); add("lawn", "upper", R(-96, -13.5, -76.5, -8.5))
 bed(-76, -14.0, -57.3, -5.2, m="leafbed"); bed(-84, 5.4, -57.3, 14.6, m="leafbed")
 for x in (-94, -80, -73.6, -55, -99.7):
@@ -487,11 +487,11 @@ P = []      # kind, x, y, heading (deg, 0 = facing -Y / south), zone
 def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
-pt("alma_mater", XC, -52.645); pt("sundial", -.65, -120.7); pt("lion", -48.6, 61.4, 90)
+pt("alma_mater", XC, -52.645); pt("sundial", -.65, -120.7); pt("lion", -48.67, 61.4, 90)
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.32, -145.44, 0)
 pt("tempietto", 85.95, -191.02); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 41.2, -46.3); pt("flagpole", -41.2, -46.5)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
-pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90)
+pt("reclining", -69.1, 58.3, 0); pt("exedra", 36.2, 0, 90); pt("exedra", -37.4, 0, -90)
 # lamp posts along the walks (positions of the shadows in the aerial)
 # Positions and heights from the city's lidar survey (every free-standing lamp leaves 1 to 14 returns at its top, 4.0 to 4.3 m above the ground), checked
 # against the walk film; under the trees of College Walk and in the courts from the film and the shadows in the aerial alone. Three patterns, all 4.2 m: the default has a
