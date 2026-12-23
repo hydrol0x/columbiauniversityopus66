@@ -69,7 +69,7 @@ void revsonGround(World& w) {
     for (auto& b : beds()) { vec2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f}; for (auto& p : b.p) { lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)}; hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)}; } }
     // Casa Italiana with its area ways and the sunken court on its east side
     P(148.6f, -13.2f, 161.6f, 51.2f, nullptr); P(148.6f, 23, 162, 51.2f, "tanpaver"); P(149, -14.4f, 153.9f, -10, nullptr); P(158.4f, -14.4f, 168.32f, -10, nullptr); P(153.9f, -14.4f, 158.4f, -10.2f, "tanpaver"); P(161.4f, -10.2f, 168.32f, 23.32f, nullptr); P(168.32f, -14.06f, 170.35f, 23.3f, nullptr); P(144.5f, -13.2f, 149, -10, nullptr);
-    P(179.65f, -3.45f, 200.45f, 13.05f, nullptr); P(175.5f, -18.3f, 203.55f, -8.95f, "granite"); P(176.0f, -18.0f, 203.05f, -9.45f, nullptr);      // sunken court of the School of International Affairs, raised lawn: area_revsoncourt.cpp
+    P(179.65f, -3.45f, 200.45f, 13.05f, nullptr); P(175.53f, -17.3f, 203.52f, -8.98f, nullptr); P(175.9f, -18.05f, 203.15f, -17.3f, nullptr);      // sunken court of the School of International Affairs, raised lawn: area_revsoncourt.cpp
     P(162.0f, -80.2f, 191.0f, -24.9f, nullptr); P(157, -89.6f, 208.6f, -80, "tanpaver");
     pave(w, L, D); std::vector<Pv> lo; lo.push_back({149, -14.4f, 153.9f, -10.2f, "tanpaver"}); pave(w, lo, 45.0f); revsonCourtGround(w);
     for (auto& b : beds()) soil(w, b.s, shrink(b.p, b.wall - .02f), D + b.h - .06f);

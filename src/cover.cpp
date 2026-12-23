@@ -12,7 +12,7 @@ static const float PATCH = .5f, BLOCK = 4.f; static const int LODS = 7; static c
 int coverKind(float x, float y) {
     if (std::fabs(y + 104.75f) < 10.6f && ((x > -114 && x < -48) || (x > 46.5f && x < 114))) return CV_PACHYSANDRA;      // the four tree beds of College Walk: tour 36 to 80, 1282 to 1310
     if (x > 144 && x < 150.2f && y > -61 && y < -21) return CV_LOW;      // the long tree bed on Revson Plaza: tour 1072 to 1080
-    if (x > 162 && x < 201 && y > -14.2f && y < 23.4f) return CV_IVY;      // Revson Plaza: lane beside Casa Italiana and sunken court (tour 1098 to 1112)
+    if (x > 162 && x < 201 && y > -14.2f && y < 23.4f) return x > 167.5f && x < 171 ? CV_IVY : CV_PACHYSANDRA;      // Revson Plaza: above the lane beside Casa Italiana, its beds, the sunken court (tour 1098 to 1112, drone 282)
     return CV_NONE;
 }
 bool bareBed(float x, float y) {      // under and behind clipped hedges: tour 1608 to 1612 beside Butler and John Jay, and the hedges along the middle walk
