@@ -52,8 +52,11 @@ def sheet():
         q = A(ln)[::-1]; c0 = line(q[:, 0 + 1], q[:, 0], np.clip(z, q[0, 1], q[-1, 1]))[None]; f = np.clip((Z - q[0, 1]) / (q[-1, 1] - q[0, 1]), 0, 1); D = D + hh * np.exp(-np.abs((X - c0) / (r0 * (.6 + .5 * f))) ** 1.6) * smooth(f * 2.2) * (Z < q[-1, 1] + .002)
     for s_ in (-1, 1):                                                 # the cape of the sleeve, three folds that run in under it at the collar
         d = inside(CAPE[s_], X * s_, Z); u = X * s_; base = .060 + .035 * smooth((u - .30) / .12) - .20 * np.clip((Z - 2.10) / .30, 0, 1.3) ** 2.2
-        fold = .013 * np.abs(np.sin((u * .62 - Z * .62) * 36 + .8 * np.sin(Z * 14))) ** .7 * smooth((Z - 2.17) / .06) * smooth((.385 - u) / .10) + .016 * np.exp(-(((u - .43) * .75 + (Z - 2.20) * .66) / .030) ** 2) * smooth((u - .36) / .06) - .010 * np.exp(-(((u - .40) * .80 + (Z - 2.17) * .60) / .016) ** 2) + .006 * fbm1((u + .6 * Z) * 11, 31 + s_, 2) + .0007 * fbm1(u * 30 + 13 * Z, 7, 2)
-        C = base + fold + .0095 * np.exp(-((d - .007) / .007) ** 2); w = smooth((d + .004) / .008); D = np.where(d > -.004, D * (1 - w) + np.maximum(C, D + .012) * w, D - .016 * np.exp(-((d + .012) / .012) ** 2) * (d < 0))
+        # folds that fan out from the collar over the shoulder and down into the sleeve: broad rolls with creased valleys, smaller ones between them, the cloth itself crumpled
+        cu, cz = u - .20, 2.50 - Z; th = np.arctan2(cu, cz); rr = np.hypot(cu, cz); q = th * 8.2 + .55 * np.sin(rr * 13 + s_) + .30 * np.sin(rr * 29 + 2.3 * s_ + th * 4); roll = np.abs(np.sin(q)); fine = np.abs(np.sin(q * 2.37 + 1.1 + .7 * np.sin(rr * 21)))
+        fold = (.027 * (roll ** .75 - .62) + .011 * (fine ** .8 - .6) * (.4 + .6 * roll)) * smooth((rr - .10) / .10) * (.75 + .45 * fbm1(th * 5 + rr * 9, 51 + s_, 2)) + .0045 * fbm1((u + .6 * Z) * 11, 31 + s_, 2) + .0007 * fbm1(u * 30 + 13 * Z, 7, 2)
+        soft = .35 + .65 * smooth((.34 - u) / .06)                      # the hem stands off only near the band of the mantle; outwards the cloth runs on into the sleeve
+        C = base + fold + .0060 * soft * np.exp(-((d - .007) / .007) ** 2); w = smooth((d + .004) / (.008 + .030 * (1 - soft))); D = np.where(d > -.004 - .02 * (1 - soft), D * (1 - w) + np.maximum(C, D + .008 * soft) * w, D - .013 * soft * np.exp(-((d + .012) / .012) ** 2) * (d < 0))
     return x, z, D.astype(np.float32)
 def aside(q):
     """the breast of the older drawing goes back inside this one; the sleeves beside it stay and the shoulders rise to the height measured"""
