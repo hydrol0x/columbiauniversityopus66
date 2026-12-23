@@ -75,4 +75,14 @@ inline void skylight(World& w, vec2 o, float yaw, float hw, float dep, float zg,
     for (int s = -1; s <= 1; s += 2) { const vec3 F = s < 0 ? A : B, W = s < 0 ? P : Q, T = s < 0 ? D : C, o3{-.10f * s, .04f, -.03f}; const vec3 a = F + o3, c = mix(F, T, .545f) + o3, d = mix(W, T, .545f) + o3, e = W + o3; b.tint = {150, 166, 178}; if (s < 0) b.quad(e, a, c, d, M_PAINT); else b.quad(a, e, d, c, M_PAINT); }
     b.tint = {}; b.frame({0, 0, 0});
 }
+// One stone of the toothed corner strips of 1896 (feb21:808 and 856): a crisp panel stands 25 mm proud of a sunk margin 7 cm wide at the free end and along the corner; under the panel a joint of 13 mm.
+// eL, eR: 0 the stone runs into something, 1 free end on the brick, 2 corner that turns. y is the plane of the wall. l 0: near, 1: from 30 m on, without the sides
+enum { DR_RUN = 0, DR_TOOTH = 1, DR_CORNER = 2 };
+inline void drafted(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, int eL, int eR, int l, Mat m, Tint t) {
+    const float dm = .030f, d = .055f, M = .070f, g = .013f, ym = y - dm, yp = y - d; if (eL == DR_CORNER) x0 -= dm; if (eR == DR_CORNER) x1 += dm; const float a = eL ? x0 + M : x0 - d, c = eR ? x1 - M : x1 + d, zp = z0 + g; const Tint t0 = b.tint;
+    b.tint = t; if (eL) b.quad({x0, ym, z0}, {a, ym, z0}, {a, ym, z1}, {x0, ym, z1}, m); if (eR) b.quad({c, ym, z0}, {x1, ym, z0}, {x1, ym, z1}, {c, ym, z1}, m); b.quad({a, yp, zp}, {c, yp, zp}, {c, yp, z1}, {a, yp, z1}, m);
+    if (!l) { if (eL) b.quad({a, ym, zp}, {a, yp, zp}, {a, yp, z1}, {a, ym, z1}, m); if (eR) b.quad({c, yp, zp}, {c, ym, zp}, {c, ym, z1}, {c, yp, z1}, m); if (eL == DR_TOOTH) b.quad({x0, y + .02f, z0}, {x0, ym, z0}, {x0, ym, z1}, {x0, y + .02f, z1}, m); if (eR == DR_TOOTH) b.quad({x1, ym, z0}, {x1, y + .02f, z0}, {x1, y + .02f, z1}, {x1, ym, z1}, m); }
+    b.tint = mas::shade(t, .58f); b.quad({a, ym, z0}, {c, ym, z0}, {c, ym, zp}, {a, ym, zp}, m); if (!l) { b.tint = mas::shade(t, .74f); b.quad({a, ym, zp}, {c, ym, zp}, {c, yp, zp}, {a, yp, zp}, m); if (eL == DR_TOOTH) b.quad({x0, y, z0}, {x0 + .2f, y, z0}, {x0 + .2f, ym, z0}, {x0, ym, z0}, m); if (eR == DR_TOOTH) b.quad({x1 - .2f, y, z0}, {x1, y, z0}, {x1, ym, z0}, {x1 - .2f, ym, z0}, m); }
+    b.tint = t0;
+}
 }  // namespace ck
