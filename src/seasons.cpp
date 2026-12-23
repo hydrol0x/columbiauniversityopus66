@@ -37,9 +37,15 @@ static const Kind kKinds[] = {
     {"yellow", 0, 0, 0, 0, 110, 132, 279, 301, 299, 320, LIME, {.74f, .74f, .24f}, {.88f, .79f, .18f}, {.80f, .67f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"redwood", 0, 0, 0, 0, 102, 126, 298, 322, 320, 340, LIME, {.66f, .52f, .24f}, {.66f, .36f, .20f}, {.58f, .32f, .20f}, {1, 1, 1}, 0, 2, 0, .5f},
     {"hawthorn", 120, 127, 136, 144, 104, 126, 285, 308, 303, 322, FRESH, {.70f, .56f, .23f}, {.72f, .36f, .18f}, {.70f, .48f, .20f}, {1, 1, 1}, 2, 1, .5f, 1},
+    // the shrubs of the beds (src/area_shrubs.cpp): they are green two weeks before the trees
+    {"shrub", 0, 0, 0, 0, 82, 104, 286, 310, 306, 330, LIME, {.74f, .70f, .24f}, {.80f, .52f, .20f}, {.66f, .36f, .20f}, {1, 1, 1}, 0, 1, 0, .8f},
+    {"spirea", 90, 96, 112, 122, 84, 106, 292, 316, 312, 334, FRESH, {.78f, .62f, .24f}, {.84f, .42f, .18f}, {.72f, .30f, .18f}, {1, 1, 1}, 2, 1, .72f, .8f},
+    {"forsythia", 82, 88, 104, 116, 96, 114, 290, 314, 310, 334, FRESH, {.72f, .68f, .24f}, {.76f, .58f, .20f}, {.58f, .34f, .24f}, {1.04f, 1.0f, .26f}, 2, 1, .86f, .8f},
+    {"azalea", 102, 110, 126, 138, 86, 110, 296, 318, 316, 338, FRESH, {.70f, .56f, .24f}, {.74f, .34f, .18f}, {.62f, .26f, .18f}, {1, .82f, .95f}, 1, 1, .60f, .8f},
 };
 constexpr int kKindCount = int(sizeof(kKinds) / sizeof(kKinds[0]));
 static int kindOf(const char* n) { for (int k = 0; k < kKindCount; k++) if (!strcmp(kKinds[k].name, n)) return k; return 0; }
+int shrubKind(const char* name) { return kindOf(name); }
 int leafKind(const std::string& species) {
     const size_t say = species.find('='); std::string s = say != std::string::npos ? species.substr(say + 1) : species.substr(0, species.find('|'));      // "Purple Plum|=Japanese Maple": looks like the first in winter, lives like the second
     for (auto& c : s) c = char(std::tolower(c));
@@ -69,7 +75,7 @@ void Renderer::setDay(float day) {
     if (day == dayShown) return; dayShown = day; auto& W = *world; const bool summer = day > 125 && day < 310; live.assign(W.protos.size(), 1);
     for (size_t k = 0; k < W.protos.size(); k++) {
         auto& P = W.protos[k]; const std::string& n = P.name; auto is = [&](const char* s) { return n.rfind(s, 0) == 0; };
-        if (is("turf_leaf") || is("wind_plane") || is("wind_oak") || is("wind_oval")) live[k] = day > 318 || day < 85; else if (is("wire_")) live[k] = wireUp(day); else if (is("xmas_") || is("lite_")) live[k] = (dayForced >= 0) == (n[0] == 'l'); /* the old dusk keeps its old strings */ else if (P.leafy) live[k] = day > 118 && day < 318;
+        if (is("twig_shrub_")) live[k] = day < 85 || day > 318; else if (is("turf_leaf") || is("wind_plane") || is("wind_oak") || is("wind_oval")) live[k] = day > 318 || day < 85; else if (is("wire_")) live[k] = wireUp(day); else if (is("xmas_") || is("lite_")) live[k] = (dayForced >= 0) == (n[0] == 'l'); /* the old dusk keeps its old strings */ else if (P.leafy) live[k] = day > 118 && day < 318;
         const bool leaf = P.foliage && is("leaf_"), twig = P.foliage && is("twig"), dry = is("dry_"); if (!leaf && !twig && !dry) continue; auto& I = W.inst[k];
         parallelFor(int((pg[k].r.size() + 63) / 64), [&](int b) { for (size_t q = size_t(b) * 64; q < std::min(pg[k].r.size(), size_t(b + 1) * 64); q++) {
             auto& r = pg[k].r[q]; auto on = [&](Inst& i) { const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < 85); };

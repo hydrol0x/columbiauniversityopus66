@@ -14,7 +14,7 @@ inline void vtx(Mesh& m, vec3 p, vec3 n, float u, float v, int layer, C3 c, floa
 }
 // one spray: grows from b along d, seg pieces, tip falling over by `droop`, darker towards its foot because that lies inside the bush
 inline void spray(Mesh& m, vec3 b, vec3 d, vec3 s, vec3 n, float L, float W, int layer, int tile, int seg, float droop, C3 c0, C3 c1, float a0, float a1, float wind) {
-    uint32_t o = uint32_t(m.v.size()); const bool plume = layer == L_DRY && tile == 1; const float U = (tile & 1) * .5f + (plume ? .11f : .003f), V = (tile >> 1) * .5f + .003f, S = .494f, Su = plume ? .28f : S; const bool whole = layer < L_BROAD; vec3 up = cross(s, d); if (dot(up, n) < 0) up = up * -1.f;
+    uint32_t o = uint32_t(m.v.size()); const bool plume = layer == L_DRY && tile == 1; const float U = (tile & 1) * .5f + (plume ? .11f : .003f), V = (tile >> 1) * .5f + .003f, S = .494f, Su = plume ? .28f : S; const bool whole = layer > 2 && layer < L_BROAD; vec3 up = cross(s, d); if (dot(up, n) < 0) up = up * -1.f;
     for (int k = 0; k <= seg; k++) { float t = float(k) / seg; vec3 p = b + d * (L * t) - up * (droop * L * t * t); C3 c = mixc(c0, c1, t); float ao = mixf(a0, a1, t); for (int e = 0; e < 2; e++) { float q = e ? .5f : -.5f; vtx(m, p + s * (W * q), n + s * (q * .7f) + d * (t * .35f), whole ? q + .5f : U + Su * (q + .5f), whole ? 1 - t : V + S * (1 - t), layer, c, ao, wind * (.4f + .6f * t), whole ? .8f : 1.f, int(o * 37 & 255)); } }
     for (int k = 0; k < seg; k++) for (uint32_t i : {0u, 1u, 3u, 0u, 3u, 2u}) m.i.push_back(o + uint32_t(k) * 2 + i);
 }

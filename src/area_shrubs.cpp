@@ -2,6 +2,7 @@
 // Areas ask for a plant with plant(w, species, x, y, half width, height); the older names (shrub_dome, bush, butler_yew ...) are requests too: they hold no triangles of their own and
 // resolveShrubs() turns every one of them into a plant of the library after all areas have placed theirs. Sizes and species were read off the walk-through (seconds 276 to 2344).
 #include "shrubkit.h"
+#include "seasons.h"
 #include <map>
 using namespace shrub;
 namespace {
@@ -67,6 +68,14 @@ void hollyform(Mesh& m, int lod, uint64_t seed, float R, float H, float full) {
     const int M = lod == 0 ? 12 : 8, N = lod == 0 ? 7 : 4; const uint32_t b0 = uint32_t(m.v.size()); for (int i = 0; i <= N; i++) for (int k = 0; k <= M; k++) { const float u = .96f * i / N, a = 2 * PI * (k % M) / M; const vec3 o{std::cos(a), std::sin(a), 0}; const float w = wide(u); vtx(m, o * (w * .60f * lump({o.x * w, o.y * w, u * H})) + vec3{0, 0, u * H}, o + vec3{0, 0, .2f}, k * 1.f, i * .5f, L_MASS, {.13f, .15f, .13f}, .06f, .05f); }      // the dark inside
     for (int i = 0; i < N; i++) for (int k = 0; k < M; k++) { const uint32_t e = b0 + uint32_t(i * (M + 1) + k), c = e + 1, d = e + uint32_t(M) + 1, f = d + 1; for (uint32_t x : {e, d, f, e, f, c}) m.i.push_back(x); }
     if (!lod) for (int k = 0; k < 16; k++) { const float a = k * 2.39996f, u = g.range(.05f, .75f), w = wide(u); const vec3 o{std::cos(a), std::sin(a), 0}; stick(m, {o * (.25f * w) + vec3{0, 0, u * H - .12f * R}, o * (.62f * w) + vec3{0, 0, u * H - .03f}, o * (.93f * w) + vec3{0, 0, u * H + .04f}}, .014f, .004f, {.60f, .58f, .50f}, .10f, .45f); }
+}
+// The leaves of a shrub that stands bare in winter: twigs of the trees' own leaf picture in clumps, so that src/seasons.cpp can let it bud, flower, turn and drop its leaves; a few stems under them
+void summerleaf(Mesh& m, int lod, uint64_t seed, float R, float H) {
+    Rng g(seed); const float sc = lod == 0 ? 1.f : lod == 1 ? 1.6f : 2.5f, L0 = .25f * sc; const int n = lod == 0 ? 250 : lod == 1 ? 104 : 42, sd = int(seed); struct Lump { vec3 c; float r; }; std::vector<Lump> B; Rng q(seed + 5); for (int k = 0; k < 9; k++) { const float a = k * 2.39996f + q.gauss() * .3f, u = std::sqrt((k + .4f) / 9.f); B.push_back({{std::cos(a) * u * R * .66f, std::sin(a) * u * R * .66f, H * mixf(.66f, .34f, u) * q.range(.85f, 1.12f)}, R * q.range(.34f, .48f)}); }
+    for (int k = 0; k < n; k++) { const Lump& b = B[size_t(k) % B.size()]; const float z = 1 - 1.55f * g.f(), a = g.f() * 6.28318f, w = std::sqrt(std::max(0.f, 1 - z * z)); const vec3 o{w * std::cos(a), w * std::sin(a), z}; vec3 p = b.c + vec3{o.x * b.r, o.y * b.r, o.z * b.r * H / R * .62f} * std::pow(g.f(), .28f); if (p.z < .05f) p.z = .05f + .12f * g.f();
+        const float out = clampf(std::sqrt(p.x * p.x + p.y * p.y) / R * .7f + p.z / H * .6f, 0, 1.2f), ao = mixf(.26f, 1.f, smoothstep(.30f, 1.f, out)) * mixf(.6f, 1.f, clampf(.5f + .6f * o.z, 0, 1)); const vec3 d = normalize(o * .6f + vec3{0, 0, .75f} + rnd3(g) * .30f), s = normalize(cross(d, rnd3(g))), nn = normalize(normalize(vec3{p.x, p.y, (p.z - .3f * H)}) + o * .4f + vec3{0, 0, .35f} + rnd3(g) * .15f); const float l = L0 * g.range(.78f, 1.2f), e = g.range(.78f, 1.06f);
+        const uint32_t v0 = uint32_t(m.v.size()); spray(m, p - d * (l * .6f), d, s, nn, l, l * .92f, 1, g.i(3), lod ? 1 : 2, .12f, {e * .8f, e * .84f, e * .8f}, {e, e, e * .94f}, ao * .6f, ao, .3f); const uint8_t id = uint8_t(g.i(256)), at = u8(.25f + .75f * out * g.range(.7f, 1.f)); for (uint32_t i = v0; i < m.v.size(); i++) { m.v[i].ex[0] = id; m.v[i].ex[3] = at; } }
+    if (lod < 2) for (int k = 0; k < (lod ? 5 : 12); k++) { const Lump& b = B[size_t(k) % B.size()]; const vec3 c = b.c + rnd3(g) * (.12f * R); cane(m, {{c.x * .12f, c.y * .12f, 0}, {c.x * .55f, c.y * .55f, c.z * .55f}, c}, .008f, .003f, {.44f, .38f, .33f}, .35f, .5f, .15f, g.i(256)); } (void)sd;
 }
 // ---- plants without evergreen leaves -------------------------------------------------------------------------------------
 std::vector<vec3> stem(Rng& g, vec3 p, vec3 d, float L, int n, float wob, float lift) { std::vector<vec3> t{p}; for (int k = 0; k < n; k++) { d = normalize(d + rnd3(g) * wob + vec3{0, 0, lift}); p += d * (L / n); t.push_back(p); } return t; }
@@ -173,14 +182,21 @@ void build(World& w) {
         add(w, "twig_shrub_hydrangea_" + k, false, 13, 40, 200, [&](Mesh& m, int l) { Rng g(uint64_t(v) + 131); int n = l == 0 ? 9 : l == 1 ? 8 : 6; for (int q = 0; q < n; q++) { float a = q * 2.39996f + g.gauss() * .3f, z = std::sqrt((q + .5f) / n); vec3 o{std::cos(a), std::sin(a), 0}; vec3 top = o * (z * .62f) + vec3{0, 0, 1.0f * (1 - .30f * z * z) * g.range(.66f, 1.06f)}, d = normalize(o * (.35f * z) + vec3{0, 0, 1}); for (int e = 0; e < (l ? 1 : 2); e++) { float L = (l == 2 ? .19f : .15f) * g.range(.7f, 1.15f), t = a + e * 1.57f; spray(m, top - d * (L * .8f), d, {std::cos(t), std::sin(t), 0}, normalize(o * .5f + vec3{0, 0, 1}), L, L, L_WINTER, 1, 1, 0, {.62f, .58f, .56f}, {.80f, .76f, .74f}, .5f, 1, .3f); } } }); gLib["hydrangea"].push_back({"twig_shrub_hydrangea_" + k, .7f, 1.05f, "shrub_canes_" + k});
         add(w, "shrub_cover_" + k, false, 12, 34, 130, [&](Mesh& m, int l) { Rng g(uint64_t(v) + 141); int n = l == 0 ? 95 : l == 1 ? 42 : 16; float sc = l == 0 ? 1.f : l == 1 ? 1.5f : 2.3f; for (int q = 0; q < n; q++) { float a = q * 2.39996f, z = std::sqrt((q + .5f) / n); vec3 o{std::cos(a), std::sin(a), 0}, n2 = normalize(vec3{0, 0, 1} + rnd3(g) * .28f + o * (.3f * z)), s = normalize(cross(n2, rnd3(g))), d = cross(s, n2); float L = .17f * sc * g.range(.75f, 1.2f); C3 c = mixc({.42f, .48f, .42f}, {.64f, .67f, .56f}, g.f()); vec3 p = o * (z * .5f) + vec3{0, 0, .16f * (1 - .55f * z * z) * g.range(.55f, 1.f)}; spray(m, p - d * (L * .5f), d, s, n2, L, L, L_DRY, 2, 1, .05f, c, c, .85f, .85f, .08f); } }, false); gLib["cover"].push_back({"shrub_cover_" + k, .55f, .17f, ""});
     }
-    { Kind K = LAUREL; K.one = -1; K.layer = L_BROAD; K.tile[0] = K.tile[1] = 0; K.tile[2] = K.tile[3] = 1; K.L = .19f; K.cover = 1.7f; K.stray = .16f; K.side = {.60f, .74f, .50f}; K.top = {.74f, .85f, .56f}; K.dark = .28f; Form F = mound(151, .75f, 1.05f, 4, .14f, .06f); add(w, "leaf_shrub", false, 13, 42, 420, [&](Mesh& m, int l) { leaves(m, l, F, K, 151); }); }
+    for (int v = 0; v < 3; v++) add(w, "leaf_shrub" + std::to_string(v), false, 12, 36, 420, [&](Mesh& m, int l) { summerleaf(m, l, 151 + uint64_t(v) * 6, .75f, 1.05f); });
 }
 const Size& pick(const std::string& sp, float r, float h, float u) {      // the size built nearest to the one asked for; seeds of about the same size take turns
     auto it = gLib.find(sp); if (it == gLib.end()) { fprintf(stderr, "shrubs: no species %s\n", sp.c_str()); it = gLib.find("yew"); } auto& v = it->second; auto miss = [&](const Size& s) { return std::fabs(std::log(r / s.R)) + .7f * std::fabs(std::log(h / s.H)); }; float best = 1e9f; for (auto& s : v) best = std::min(best, miss(s)); std::vector<const Size*> c; for (auto& s : v) if (miss(s) < best + .22f) c.push_back(&s); return *c[std::min(c.size() - 1, size_t(u * c.size()))];
 }
+// What a bare shrub turns into in spring: neighbours are mostly of one sort (kid:476, oct23:900, the photographs of April)
+int springKind(const Ask& a) {
+    static const int K[5] = {shrubKind("shrub"), shrubKind("spirea"), shrubKind("forsythia"), shrubKind("azalea"), shrubKind("japanese maple")}; if (a.sp == "barberry" && a.p.x > 140) return K[4]; if (a.sp == "azalea") return K[3]; if (a.sp == "spirea") return K[1]; if (a.sp == "dogwood" || a.sp == "mophead" || a.sp == "hydrangea" || a.sp == "grass") return K[0];
+    const float u = .5f + .8f * n3(a.p * .19f, 23) + .10f * (a.seed - .5f); return u < .50f ? K[0] : u < .74f ? K[1] : u < .87f ? K[3] : K[2];
+}
 void set(World& w, const Ask& a) {
-    const Size& s = pick(a.sp, a.r, a.h, std::fmod(a.seed * 7.31f, 1.f)); float kr = a.r / s.R, kh = a.h / s.H, k = std::cbrt(kr * kr * kh); w.put(s.proto, a.p, a.yaw, kr / k - 1, kh / k - 1, a.t, k, a.seed); if (s.with == "leaf_shrub") { float q = a.r / .75f * 1.15f; w.put(s.with, a.p, a.yaw, 0, a.h / 1.05f / q - 1, {}, q, a.seed); } else if (!s.with.empty()) w.put(s.with, a.p, a.yaw, kr / k - 1, kh / k - 1, {}, k, a.seed);
-    if (s.proto.rfind("twig_", 0) == 0 && a.sp != "grass") { float q = a.r / .75f * 1.05f; w.put("leaf_shrub", a.p, a.yaw + 1, 0, a.h / 1.05f / q - 1, {}, q, a.seed); }
+    static const char* const at = getenv("SHRUBAT"); if (at) { float x, y, r; if (sscanf(at, "%f,%f,%f", &x, &y, &r) == 3 && length(vec2{a.p.x - x, a.p.y - y}) < r) fprintf(stderr, "plant %s %.2f %.2f %.2f r %.2f h %.2f\n", a.sp.c_str(), a.p.x, a.p.y, a.p.z, a.r, a.h); }      // which plants stand here?
+    const Size& s = pick(a.sp, a.r, a.h, std::fmod(a.seed * 7.31f, 1.f)); const float kr = a.r / s.R, kh = a.h / s.H, k = std::cbrt(kr * kr * kh); w.put(s.proto, a.p, a.yaw, kr / k - 1, kh / k - 1, a.t, k, a.seed);
+    auto leafy = [&](float q) { w.put("leaf_shrub" + std::to_string(int(a.seed * 97) % 3), a.p, a.yaw + 1, 0, a.h / 1.05f / q - 1, {225, 236, 196}, q, a.seed, springKind(a)); };
+    if (s.with == "leaf_shrub") leafy(a.r / .75f * 1.10f); else if (!s.with.empty()) w.put(s.with, a.p, a.yaw, kr / k - 1, kh / k - 1, {}, k, a.seed, springKind(a)); if (s.proto.rfind("twig_", 0) == 0 && a.sp != "grass") leafy(a.r / .75f * 1.05f);
 }
 // ---- requests under the older names: scale s of a plant one metre in radius and height --------------------------------------------------
 struct Old { const char* n; const char* a; const char* b; float share, r, h; Tint t; bool own; };      // species a for `share` of the plants and b for the others, half width and height per unit of scale; own: the caller's tint counts in full
@@ -193,7 +209,6 @@ const Old kOld[] = {
 void resolve(World& w) {
     for (auto& o : kOld) { int k = w.proto(o.n); if (k < 0) continue; auto I = std::move(w.inst[size_t(k)]); w.inst[size_t(k)].clear(); if (!o.a[0]) continue;
         for (auto& i : I) { const bool a = hashf(int(i.p.x * 97), int(i.p.y * 89)) < o.share; auto c = [&](int e, uint8_t t) { return uint8_t((o.own || i.c[0] > i.c[1] + 60 ? i.c[e] : 170 + i.c[e] / 3) * t / 255); }; Ask q{a ? o.a : o.b, i.p, i.scale * o.r, i.scale * o.h, i.yaw, i.seed, {c(0, o.t.r), c(1, o.t.g), c(2, o.t.b)}}; if (q.sp == "yew" && q.h > 2.2f) q.sp = "yewcone"; set(w, q); } }
-    if (const char* q = getenv("SHRUBAT")) { float x, y, r; if (sscanf(q, "%f,%f,%f", &x, &y, &r) == 3) for (auto& a : gAsk) if (length(vec2{a.p.x - x, a.p.y - y}) < r) fprintf(stderr, "%s %.2f %.2f %.2f r %.2f h %.2f\n", a.sp.c_str(), a.p.x, a.p.y, a.p.z, a.r, a.h); }      // which plants stand here?
     for (auto& a : gAsk) set(w, a); fprintf(stderr, "shrubs: %zu asked for by species\n", gAsk.size());
 }
 }

@@ -1,6 +1,6 @@
 // The trees' year (src/seasons.cpp). A crown is one set of leaf cards all year round: here every card decides whether it still hangs, whether it carries leaves, new leaves or flowers, and how far it has turned.
 // iE: kind of tree, share of the leaves, age (below 127 growing, 127 full grown, from 128 on turning), share of sprays in flower. aE: number of the card, wind, light it gets, place in the crown.
-uniform vec4 uLeafT[150];      // five to a kind: young leaf and which picture of it (w), first autumn colour and which flower, full colour and how unevenly the crown turns, the other full colour, petals
+uniform vec4 uLeafT[170];      // five to a kind: young leaf and which picture of it (w), first autumn colour and which flower, full colour and how unevenly the crown turns, the other full colour, petals
 // tone.w: 0 plain summer leaf, below 0 young (-1 just unfolded), above 0 how far this card has turned; tone.rgb and full are the colours that belong to it. keep: share of its leaves that still hang. False: nothing is left.
 bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out float keep) {
     tone = vec4(0.); full = vec3(0.); keep = 1.; int k = int(iE.x * 255. + .5) * 5; if (k == 0) return true;
