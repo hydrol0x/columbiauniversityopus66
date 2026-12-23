@@ -4,7 +4,7 @@
 #include <array>
 void butlerTerrace(World&);      // b_butler_terrace.cpp
 namespace {
-const Mat L = M_LIMESTONE, K = M_BRICK_BUFF; const Tint T{244, 236, 223}, TL{255, 248, 235}, TA{222, 214, 205}, BK{164, 128, 132}, SASHB{38, 38, 40}, CU{188, 184, 178};
+const Mat L = M_LIMESTONE, K = M_BRICK_BUFF; const Tint T{244, 236, 223}, TL{255, 248, 235}, TA{222, 214, 205}, BK{164, 128, 132}, SASHB{38, 38, 40}, CU{215, 220, 208};
 // Heights: read in the drone frames and raised by .20 m, which is where the sills stand above the terrace in the close views at 1760 and 1764 s.
 const float XC = -.37f, X0 = -30.2f, X1 = 29.5f, YF = -210.0f, YW = -210.9f, XW = -40.7f, XE = 39.5f, YS = -260.8f, YU = -218.2f, YUB = -254.f;   // centre line, front block, wings, upper block
 const float ZG = 39.0f, ZT = 41.18f, ZL = 47.55f, ZB = 48.48f, ZC = 59.68f, ZR = 60.60f, ZK = 61.62f, ZE = 62.65f, ZA = 67.07f;     // footing, terrace, ledge, colonnade floor, architrave, frieze, cornice, top of cornice, attic top
@@ -325,7 +325,7 @@ void ribbed(World& w, float x0, float y0, float x1, float y1, float z0, float z1
     if (rise > 0) { m.tint = wall; m.quad({a1, b1, za}, {a0, b1, za}, {a0, b1, za + rise}, {a1, b1, za + rise}, M_PAINT); m.tri({a1, b0, za}, {a1, b1, za}, {a1, b1, za + rise}, M_PAINT); m.tri({a0, b1, za}, {a0, b0, za}, {a0, b1, za + rise}, M_PAINT); m.tint = {}; }
 }
 void roofs(World& w) {      // roof levels from the city's survey, everything on them from drone1 at 22 to 26 s (rectified at the roof) and 150 s
-    MeshBuilder& m = w.st; const Tint PALE{136, 131, 124}, GREY{112, 109, 107}, RED{74, 37, 32}, REDL{96, 53, 46}, SLATE{74, 80, 86}, ZINC{168, 178, 180}; const float V0 = -35.96f, V1 = 34.35f, yn = -221.3f, zt = 67.06f, U0 = -30.35f, U1 = 29.95f;
+    MeshBuilder& m = w.st; const Tint PALE{117, 111, 107}, GREY{112, 109, 107}, RED{74, 37, 32}, REDL{96, 53, 46}, SLATE{74, 80, 86}, ZINC{168, 178, 180}; const float V0 = -35.96f, V1 = 34.35f, yn = -221.3f, zt = 67.06f, U0 = -30.35f, U1 = 29.95f;
     sheet(w, V1, -252.0f, XE - .5f, YW - .5f, 61.98f, 61.95f, GREY, 2.4f); sheet(w, X1 - .1f, yn, V1, YW - .5f, 61.95f, 61.95f, GREY, 2.4f); sheet(w, XW + .5f, -252.0f, V0, YW - .5f, 61.98f, 61.95f, GREY, 2.4f); sheet(w, V0, yn, X0 + .1f, YW - .5f, 61.95f, 61.95f, GREY, 2.4f);
     sheet(w, X0 + .5f, YU, X1 - .5f, YF - .6f, 67.0f, 66.45f, {144, 142, 142}, 0);                // attic roof, ribbed sheets falling to the front
     for (int s = 0; s < 2; s++) for (int k = 0; k < 26; k++) { const float x = s ? V0 - 1.8f : V1 + .9f; boxW(w, {x, -250.0f + 1.15f * k, 61.96f}, {x + .9f, -249.0f + 1.15f * k, 62.02f}, M_PAINT, {146, 143, 139}, 16); }      // walkway pads
