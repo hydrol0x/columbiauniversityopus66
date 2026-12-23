@@ -15,15 +15,22 @@ vec2 winter(vec2 p) {
 // The turf does not end on a drawn line: it laps over the stone by a finger's breadth here and falls short of it there.
 float ragged(vec2 p) { return .004 + .115 * (vnoise(p * 1.3 + 9.) - .5) + .105 * (vnoise(p * 5.1 + 3.) - .5) + .055 * (vnoise(p * 17.) - .5); }
 vec2 lawnEdge(vec2 p) { vec2 u = (p - uLawnR.xy) * uLawnR.zw; if (any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return vec2(2., 0.); vec2 t = textureLod(uLawn, u, 0.).rg; float d = t.r * 2.5 - .5; return vec2(d < .3 ? d + ragged(p) : d, t.g); }
+// Sunlight on turf seen from some way off, where one blade stands for many: a layer of leaves, not a flat sheet. Lommel and Seeliger's law for such layers (brighter than paint at flat angles,
+// darker from above), with the hot spot of leaves that hide their own shadows when the sun is behind the eye. V to the eye, U up from the ground; 1 = like a painted surface.
+float canopySun(vec3 V, vec3 U) { float s = max(dot(uSunDir.xyz, U), .06), v = max(dot(V, U), .06), g = acos(clamp(dot(V, uSunDir.xyz), -1., 1.)); return min(clamp(.80 / (s + v), .62, 1.30) * (.90 + .55 * exp(-g * 2.6)), 1.45); }
 Turf turf(vec2 p, vec2 ew) {
     Turf t; vec2 q = p + 1.3 * (vec2(vnoise(p * .6 + 7.), vnoise(p * .6 + 31.)) - .5); float a = vnoise(q * .13 + 3.1), b = vnoise(q * vec2(.42, .55) + 11.), c = vnoise(q * 1.45 + 5.), d = vnoise(p * 5.3 + 2.);
     float m = a * .30 + b * .38 + c * .22 + d * .10, w = ew.y * (.55 + .9 * c) + .10 * smoothstep(.12, .0, ew.x);
     float dry = smoothstep(.40, .80, m) * .44 + .13 + .30 * w; t.dry = mix(clamp(dry, .05, .75), clamp(.03 + .22 * smoothstep(.55, .85, m) + .25 * w, 0., .6), GRASSY);
     t.bare = smoothstep(.56, .86, w + .40 * (d - .5) + .34 * smoothstep(.68, .84, m) * (1. - GRASSY)); t.vig = (.72 + .56 * vnoise(q * .8 + 17.)) * (1. - .45 * w) * mix(1., 1.12, smoothstep(.55, .3, m));
     vec3 g0 = mix(vec3(.042, .080, .0190), vec3(.080, .114, .023), smoothstep(.25, .75, vnoise(q * .29 + 23.) * .65 + d * .35)); t.live = mix(g0, mix(vec3(.045, .099, .023), vec3(.080, .136, .032), d * .4 + .6 * b), GRASSY);
+    // hand-sized clumps: deep green and high where the grass is thick, pale, thin and full of straw between (the film at 172, 204 and 420 s has twice the colour of an even mat at 5 to 40 cm)
+    float amp = uHour.w > .5 ? mix(.95, .42, smoothstep(95., 125., DAY) * (1. - smoothstep(262., 300., DAY))) : 1.4; vec2 pw = p + .16 * (vec2(vnoise(p * 4.1 + 3.), vnoise(p * 4.1 + 47.)) - .5); float lush = .5 + (smoothstep(.28, .72, c * .20 + vnoise(pw * 6.7 + 2.) * .30 + vnoise(pw * 13.1 + 13.) * .28 + vnoise(pw * 25. + 71.) * .22) - .5) * amp;      // evener in the growing season
+    if (uHour.w < .5) t.bare = max(t.bare, .55 * smoothstep(.60, .74, vnoise(p * vec2(1.7, 2.9) + 77.) * .55 + vnoise(p * 6.1 + 5.) * .45));      // earth showing in palm-sized patches (420 s)
+    t.dry = clamp(t.dry + (.44 - lush) * .34, .03, .85); t.vig *= mix(.80, 1.16, lush); t.live *= mix(vec3(1.22, 1.15, 1.06), vec3(.66, .86, .60), lush);
     vec2 wi = winter(p); t.dry = mix(mix(t.dry * mix(.62, 1., GRASSY), clamp(t.dry * 1.25 + .26, 0., .85), wi.x), t.dry * .5, wi.y); t.live *= mix(vec3(mix(.86, 1., GRASSY)), vec3(1.90, 1.38, 1.60), wi.x) * mix(vec3(1), vec3(1.90, 1.95, 1.45), wi.y); t.straw = STRAW * mix(1., 1.13, wi.x); vec3 fit = mix(vec3(.90, .88, .85), vec3(1), GRASSY); t.live *= fit; t.straw *= fit;
     if (uHour.w > .5) {      // any hour, from dated photographs: less yellow-green than the film of the walk made of it, darker under a high sun that shines down between the blades than under a low one, and patchy
-        vec3 k = vec3(1.10, .85, 1.25) * mix(1., mix(1.05, .43, smoothstep(.40, .85, uSunDir.z)), min(uSunCol.w, 1.)) * exp2(.6 * (vnoise(q * 1.05 + 51.) - .5) + .7 * (vnoise(p * 3.1 + 13.) - .5) + 1.5 * (vnoise(p * 9.3 + 29.) - .5)); t.live *= k; t.straw *= sqrt(k); }
+        vec3 k = vec3(.92, .86, 1.12) * mix(1., mix(1.05, .62, smoothstep(.40, .85, uSunDir.z)), min(uSunCol.w, 1.)) * exp2(.6 * (vnoise(q * 1.05 + 51.) - .5) + .35 * (vnoise(p * 3.1 + 13.) - .5)); t.live *= k; t.straw *= sqrt(k); }
     if (abs(DAY - 172.) > .5 && GRASSY > 0.) {
         float spring = smoothstep(84., 104., DAY) * (1. - smoothstep(128., 160., DAY)), late = smoothstep(272., 318., DAY), use = smoothstep(236., 256., DAY) * (1. - smoothstep(282., 318., DAY)); t.live *= mix(vec3(1.), vec3(.94, .92, .62), spring) * mix(vec3(1.), vec3(.95, .90, .82), late);
         // the first weeks of term wear the South Lawns down to the soil in places (22 September); they are sown again in October
