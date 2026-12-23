@@ -3,6 +3,7 @@
 #endif
 #include "render.h"
 #include <functional>
+#include "fall.h"
 #include "lists.h"
 #include "markings.h"
 #include "meter.h"
@@ -190,7 +191,7 @@ void Renderer::buildSurface(bool ids) {
     const std::string d = std::string(ids ? "#define MATID\n" : "") + (getenv("NOWEATHER") ? "#define NOWEATHER\n" : ""); for (int k = 0; k < 3; k++) pStat[ids][k] = build("gbuffer.vert", "gbuffer.frag", d + "#define KIND 0\n#define DMIN " + std::to_string(k * 45) + "\n"); for (int k = 0; k < 4; k++) pInst[ids][k] = build("gbuffer.vert", "gbuffer.frag", d + "#define INST\n#define DMIN 0\n#define KIND " + std::to_string(k) + "\n");
 }
 // any day and hour (daylight.cpp); snap: for stills, the whole sky at once
-void Renderer::setMoment(const Moment& m, bool snap) { const bool first = !day.on; day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; } }
+void Renderer::setMoment(const Moment& m, bool snap) { const bool first = !day.on; fallChoose(m, snap || first); day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; } }
 // with PASSTIME set: memory held now and the most ever held, at each step of the start
 void rss(const char* what) {
     static const char* on = getenv("PASSTIME"); FILE* f = on ? fopen("/proc/self/status", "r") : nullptr; if (!f) return; long now = 0, most = 0; char l[256]; while (fgets(l, sizeof l, f)) { sscanf(l, "VmRSS: %ld", &now); sscanf(l, "VmHWM: %ld", &most); } fclose(f); fprintf(stderr, "%5ld MB (most %ld)  %s\n", now >> 10, most >> 10, what);
@@ -332,7 +333,7 @@ void Renderer::surface(Prog& p, const Camera& cam) {      // what every program 
 }
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     tick(nullptr);
-    day.step(*this, dt); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); stats[0] = stats[1] = stats[2] = 0; static double t0 = nowSeconds(); auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
+    fallStep(*this, dt); day.step(*this, dt); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); stats[0] = stats[1] = stats[2] = 0; static double t0 = nowSeconds(); auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     int jn = accum >= 0 ? 64 : up ? std::min(32, int(8.f * hh * hh / (rh * rh) + .5f)) : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, .15f, 6000); mat4 view = lookDir(cam.p, cam.dir(), vec3{0, 0, 1} * std::cos(cam.roll) + vec3{std::sin(cam.yaw), -std::cos(cam.yaw), 0} * std::sin(cam.roll)); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
     lodPx = std::max(1.f, 720.f / hh * std::tan(cam.fov * PI / 360) / .52f);          // a small picture needs no more detail than its pixels can show
     F.vp = pj * view; F.invVP = inverse(F.vp); F.curVP = cur; F.prevVP = haveLast ? lastVP : cur; F.view = view; F.proj = proj; F.cam = {cam.p.x, cam.p.y, cam.p.z, accum >= 0 || still ? 0.f : float(nowSeconds() - t0)}; F.res = {float(rw), float(rh), 1.f / rw, 1.f / rh}; vec3 sd = sunDirOf(P); F.sunDir = {sd.x, sd.y, sd.z, P.disc > 0 ? .0062f : 0}; F.sunCol = {P.sun.x, P.sun.y, P.sun.z, P.sun.x > 0 ? 1.f : 0.f}; const vec3 shd = day.on ? day.shade : vec3{1, 1, 1}, skl = sky.light * shd; for (int k = 0; k < 9; k++) F.sh[k] = {sky.sh[k].x * shd.x, sky.sh[k].y * shd.y, sky.sh[k].z * shd.z, k == 0 ? skl.x : k == 1 ? skl.y : k == 2 ? skl.z : k == 3 ? std::max(0.f, std::log2(sky.w / 2048.f)) : 0};

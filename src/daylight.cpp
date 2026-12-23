@@ -8,16 +8,16 @@
 #endif
 static float lum(vec3 c) { return c.x * .2126f + c.y * .7152f + c.z * .0722f; }
 static const vec3 E0{134, 127, 121};      // sunlight above the air, klux, as the engine's camera sees it
-static const char* kWx[W_COUNT] = {"clear", "veil", "fair", "broken", "overcast", "wet"};
-const char* weatherName(int w) { static const char* n[W_COUNT] = {"clear", "high veils", "fair clouds", "broken clouds", "overcast", "after rain"}; return n[std::max(0, std::min(W_COUNT - 1, w))]; }
+static const char* kWx[W_COUNT] = {"clear", "veil", "fair", "broken", "overcast", "wet", "mist", "fog", "rain", "pour", "storm", "flurry", "snow", "white"};
+const char* weatherName(int w) { static const char* n[W_COUNT] = {"clear", "high veils", "fair clouds", "broken clouds", "overcast", "after rain", "drizzle and mist", "fog", "light rain", "heavy rain", "thunderstorm", "light snow", "heavy snow", "fair after snow"}; return n[std::max(0, std::min(W_COUNT - 1, w))]; }
 int weatherId(const char* s) { for (int k = 0; k < W_COUNT; k++) if (!strcmp(s, kWx[k])) return k; return -1; }
 static const int kDays[13] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365};
 std::string momentName(const Moment& m) {
     static const char* M[12] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}; int d = std::max(1, std::min(365, int(m.day))), k = 0; while (d > kDays[k + 1]) k++; int t = int(m.hour * 60 + .5f) % 1440;
-    char b[96]; snprintf(b, sizeof b, "%d %s, %d:%02d, %s", d - kDays[k], M[k], t / 60, t % 60, weatherName(m.weather)); return b;
+    char b[96]; snprintf(b, sizeof b, "%d %s, %d:%02d %s, %s", d - kDays[k], M[k], (t / 60 + 11) % 12 + 1, t % 60, t < 720 ? "am" : "pm", weatherName(m.weather)); return b;
 }
 bool parseMoment(const char* s, Moment& m) {
-    int md, hm; char w[16] = "clear"; if (sscanf(s, "at:%4d-%4d:%15s", &md, &hm, w) < 2) return false; int mo = md / 100, d = md % 100, id = weatherId(w); if (mo < 1 || mo > 12 || d < 1 || d > 31 || hm < 0 || hm > 2400 || id < 0) { fprintf(stderr, "%s: a moment is written at:MMDD-HHMM:weather, with clear, veil, fair, broken, overcast or wet\n", s); return false; }
+    int md, hm; char w[16] = "clear"; if (sscanf(s, "at:%4d-%4d:%15s", &md, &hm, w) < 2) return false; int mo = md / 100, d = md % 100, id = weatherId(w); if (mo < 1 || mo > 12 || d < 1 || d > 31 || hm < 0 || hm > 2400 || id < 0) { fprintf(stderr, "%s: a moment is written at:MMDD-HHMM:weather, with clear, veil, fair, broken, overcast, wet, mist, fog, rain, pour, storm, flurry, snow or white\n", s); return false; }
     m.day = float(kDays[mo - 1] + d); m.hour = hm / 100 + (hm % 100) / 60.f; m.weather = id; return true;
 }
 // ---- the weather in numbers -------------------------------------------------------
@@ -30,6 +30,14 @@ static const float kAir[W_COUNT][AIRS] = {
     /* broken   */ {1250, 620, .032f, .53f, 2300, .45f, .62f, .45f, .5f, 1.35f, 3600, 500, .012f, .50f, 1100, .25f, .60f, .6f, .9f, 1.4f, 9000, .50f, .35f, .7f, 9000, 2300,     .20f, 0, .00018f, 2, .06f},
     /* overcast */ {1100, 560, .040f, .92f, 2300, .10f, .55f, .30f, .5f, 1.5f, 3600, 500, .020f, .80f, 1500, .0f, .50f, .3f, .9f, 1.3f,  9000, 0, .35f, .7f, 9000, 2300,        .30f, 0, .00022f, 3, 0},
     /* wet      */ {950, 620, .034f, .74f, 2000, .30f, .66f, .40f, .6f, 1.4f, 3400, 500, .016f, .62f, 1300, .10f, .55f, .5f, .9f, 1.4f,  9000, .4f, .30f, .7f, 9000, 2300,      .26f, 1, .00026f, 3, 0},
+    /* mist     */ {240, 380, .040f, .97f, 1900, .05f, .50f, .14f, .5f, 1.3f,  3400, 500, .016f, .70f, 1300, .10f, .55f, .3f, .9f, 1.4f,  9000, 0, .30f, .7f, 9000, 2300,        .30f, .55f, .0042f, 3, 0},
+    /* fog      */ {70, 260, .040f, 1.05f, 1500, .0f, .35f, .06f, .5f, 1.2f,    3400, 500, .010f, .30f, 1300, .10f, .55f, .3f, .9f, 1.4f,  9000, 0, .30f, .7f, 9000, 2300,        .30f, .30f, .0230f, 3, 0},
+    /* rain     */ {620, 800, .040f, .95f, 2100, .12f, .60f, .22f, .6f, 1.4f,   3400, 700, .020f, .90f, 1300, .0f, .55f, .3f, .9f, 1.4f,   9000, 0, .30f, .7f, 9000, 2300,        .30f, 1, .0013f, 3, 0},
+    /* pour     */ {430, 1500, .042f, 1.0f, 2300, .10f, .62f, .22f, .6f, 1.4f,  3400, 900, .020f, .95f, 1300, .0f, .55f, .3f, .9f, 1.4f,   9000, 0, .30f, .7f, 9000, 2300,        .30f, 1, .0036f, 3, 0},
+    /* storm    */ {520, 2600, .044f, 1.0f, 3000, .22f, .75f, .42f, .9f, 1.7f,  4200, 1500, .025f, 1.0f, 1700, .10f, .55f, .3f, .9f, 1.4f, 9000, 0, .30f, .7f, 9000, 2300,        .30f, 1, .0030f, 3, 0},
+    /* flurry   */ {700, 500, .036f, .92f, 2300, .10f, .55f, .28f, .5f, 1.5f,   3600, 500, .018f, .75f, 1500, .0f, .50f, .3f, .9f, 1.3f,   9000, 0, .35f, .7f, 9000, 2300,        .30f, 0, .0020f, 3, 0},
+    /* snow     */ {420, 900, .036f, 1.0f, 2300, .04f, .50f, .16f, .5f, 1.4f,   3600, 700, .018f, .90f, 1500, .0f, .50f, .3f, .9f, 1.3f,   9000, 0, .35f, .7f, 9000, 2300,        .30f, 0, .0085f, 3, 0},
+    /* white    */ {1400, 520, .012f, .36f, 3000, .30f, .52f, .60f, .5f, 1.5f,  4400, 420, .010f, .42f, 1000, .30f, .65f, .8f, .9f, 1.6f,  9000, .60f, .34f, .7f, 9000, 2600,    .18f, 0, .00020f, 1.6f, .30f},
 };
 // ---- light by the height of the sun -------------------------------------------------
 static float curve(const float (*T)[2], int n, float x) { if (x <= T[0][0]) return T[0][1]; for (int k = 1; k < n; k++) if (x < T[k][0]) return mixf(T[k - 1][1], T[k][1], (x - T[k - 1][0]) / (T[k][0] - T[k - 1][0])); return T[n - 1][1]; }
@@ -49,7 +57,7 @@ void Daylight::look(Renderer& R) {
     const float x = 1.6f / (lux / 1000 / PI + .0022f); gain = std::sqrt(1 + x * x); const float haze = wx.v[HAZE]; P.az = std::atan2(S.y, S.x) * 180 / PI; P.el = el; P.haze = haze;
     const float up = smoothstep(-.9f, .15f, el); sunTop = E0 * sunThrough(haze, S.z, sunDown(el)) * (gain * up); P.sun = sunTop * (visible * through()); if (lum(P.sun) < .012f) P.sun = {0, 0, 0}; P.disc = P.sun.x > 0 ? 1.f : 0.f; disc = sunTop * 900; if (getenv("SUNOFF")) P.sun = {0, 0, 0};
     // lamps go on when the light has gone: some minutes after sunset, earlier under cloud
-    warm = 1 - smoothstep(-1.1f, -.2f, el - 3.f * smoothstep(.55f, .95f, wx.v[LOW + 3])); P.lamps = 2.4e-4f * gain * warm; P.lit = roomsLit(m.hour); P.wet = wx.v[WETN]; P.fog = wx.v[FOG] * (1 + 1.3f * smoothstep(140, 200, m.day) * (1 - smoothstep(230, 275, m.day))); P.interior = 1; P.cover = wx.v[LOW + 3];
+    warm = 1 - smoothstep(-1.1f, -.2f, el - 3.f * smoothstep(.55f, .95f, wx.v[LOW + 3])); P.lamps = 2.4e-4f * gain * warm; P.lit = roomsLit(m.hour); P.wet = weatherNow().wet; P.fog = wx.v[FOG] * (1 + 1.3f * smoothstep(140, 200, m.day) * (1 - smoothstep(230, 275, m.day))); P.interior = 1; P.cover = wx.v[LOW + 3];
     phone = std::max(1 - smoothstep(.78f, .90f, wx.v[LOW + 3]), 1 - smoothstep(-5, 1, el)); P.expo = mixf(-.45f, mixf(-.42f, -.585f - .22f * (1 - smoothstep(9, 16, el)), phone), smoothstep(-6, 6, el)) + 1.05f * (1 - smoothstep(-9, -1, el)); down = sunDown(el); night = 1 - smoothstep(-9, -3, el); closed = down * smoothstep(.3f, .6f, wx.v[LOW + 3]); P.expo += (1 - night) * down * mixf(.12f, mixf(.42f, .85f, smoothstep(-3, 0, el)), closed);
     { const vec3 c = R.sky.avgE + P.sun * (std::max(0.f, S.z) / PI) + vec3{1.f, .76f, .50f} * (P.lamps * 9); const float l = lum(c), k = mixf(mixf(.38f, .80f, smoothstep(0, 14, el)), mixf(.36f, .27f, smoothstep(0, 8, el)) + mixf(.05f, .55f, smoothstep(.46f, .53f, wx.v[LOW + 3])) * clampf((el - 8) / 17, 0, 1), phone) + .22f * smoothstep(.55f, .85f, wx.v[LOW + 3]) * (1 - smoothstep(-4, 1, el)); P.grade = {std::pow(l / c.x, k), std::pow(l / c.y, k), std::pow(l / c.z, k)}; P.grade = P.grade * mix(vec3{1, 1, 1}, vec3{.87f, 1, 1.22f}, smoothstep(.6f, .9f, wx.v[LOW + 3]) * (1 - .8f * down)); P.grade = P.grade * mix(vec3{1, 1, 1}, vec3{.965f, .985f, 1.075f}, closed * (1 - night)); }      // the camera gives way to the colour of the light, by day more than in the evening (at 8 degrees half of the sun's gold stays, as in the photographs of 5 October); under a closed deck it stays on the blue side, as in the film of the walk
     P.expo += .42f * phone * smoothstep(8, 22, el);      // high sun: as bright as the photographs of 27 July and 1 and 17 November, stone near white and the sky at two thirds
@@ -112,7 +120,7 @@ static bool fetchBack(GLuint b, std::vector<float>& px) {
 #endif
 }
 void Daylight::step(Renderer& R, float dt) {
-    if (!on) return; tickNo++; const float near = 1 - std::exp(-dt * 3);      // the weather changes within two seconds
+    if (!on) return; tickNo++; const float near = 1 - std::exp(-dt * 1.1f);      // the weather changes within some four seconds
     for (int k = 0; k < AIRS; k++) if (wx.v[k] != wxTo.v[k]) { wx.v[k] = std::fabs(wx.v[k] - wxTo.v[k]) < .01f * std::fabs(wxTo.v[k]) + 1e-5f ? wxTo.v[k] : mixf(wx.v[k], wxTo.v[k], near); dirty = true; }
     R.bounce.step(R, 10);
     for (int k = 0; k < 3; k++) if (asked[k] >= 0 && tickNo - asked[k] >= 3) { std::vector<float> px(SMW * (SMH + 1) * 4); asked[k] = -1; if (fetchBack(pbo[k], px)) { readback(R, px.data(), dirty ? .5f : 1.f); look(R); } }
