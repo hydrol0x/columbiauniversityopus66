@@ -1,7 +1,7 @@
 // 121st Street side of the block, part of b_teachers_west.cpp: Macy (1894), Grace Dodge (1909) and the pale tower of Thorndike Hall (1973).
 // Roofs, ridges, gables and roof houses from the lidar; plain rows of windows, their heights set out by the floors of Thompson.
 namespace north {
-const Tint NB1{206, 168, 158}, NB2{180, 148, 140}, NST{196, 178, 162}, PALE{226, 214, 192}, PALE2{206, 194, 174}, DARKF{70, 66, 62};
+const Tint NB1{230, 174, 156}, NB2{204, 158, 142}, NST{196, 178, 162}, PALE{212, 205, 204}, PALE2{192, 186, 186}, DARKF{70, 66, 62};
 void parts(World& w) {
     auto mk = [&](std::vector<float> L, float M, std::vector<Rw> R, Tint st) { GW g; g.L = std::move(L); g.M = {M}; g.R = std::move(R); g.jamb = .14f; g.top = .26f; g.bot = .10f; g.tooth = 0; g.st = st; g.fr = {214, 206, 192}; g.d0 = 28; g.d1 = 80; return g; };
     G(w, "tn_1", mk({1.15f}, .2f, {{0, 2.05f}}, NST)); G(w, "tn_2", mk({.95f, .95f}, .2f, {{0, 2.05f}}, NST)); G(w, "tn_g", mk({.85f, .85f}, .2f, {{0, 1.75f}}, NST));
