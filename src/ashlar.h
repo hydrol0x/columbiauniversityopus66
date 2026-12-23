@@ -2,9 +2,10 @@
 // Used where the camera comes close (Pulitzer and Furnald); elsewhere joints() draws ashlar in the shader for nothing.
 #pragma once
 #include "campus.h"
+#include "masonry.h"
 namespace ashlar {
 struct Hole { float x, hw, z0, z1; };                                     // opening: centre along the wall, half width, sill, head
-struct Cut { float cz, cx, dep, stop; };                                  // bevel along the beds, bevel at the ends, depth of the joint, smooth margin left where a bed joint stops short of a corner
+struct Cut { float cz, cx, dep, stop; const mas::Dressed* round = nullptr; };                                  // bevel along the beds, bevel at the ends, depth of the joint, smooth margin left where a bed joint stops short of a corner; round: the lower edges are cut back in a rounded slope instead (masonry.h)
 enum End { CORNER, RUN };                                                 // CORNER: bed joints stop short of the arris; RUN: they go on to the end
 struct Course { float z0, z1; std::vector<float> x; bool lo = true, hi = true; float y = 0; };     // x: upright joints; lo, hi: is there a bevel along the lower and the upper bed
 struct Skin { Tint t{247, 234, 222}; Mat m = M_LIMESTONE; float vary = .08f, warm = .02f, top = 1e9f; int seed = 0; float jy = 0, slide = 1; };       // vary: spread of tone between blocks; top: height rain runs down from; jy: how far a block may stand in or out; slide: how far apart neighbours lie in the texture sheet
@@ -30,7 +31,7 @@ inline void wall(World& w, const Face& f, const std::vector<Course>& cs, const s
         for (const I& i : iv) { if (i.b - i.a < .02f) continue; std::vector<float> j{i.a}; for (float x : q.x) if (x > j.back() + .10f && x < i.b - .10f) j.push_back(x); j.push_back(i.b);
             for (size_t k = 0; k + 1 < j.size(); k++) {
                 float xa = j[k], xb = j[k + 1]; vec2 gl{0, 0}, gh{0, 0}; for (auto& o : op) { if (std::fabs(o.z1 - q.z0) < .03f && o.x + o.hw > xa && o.x - o.hw < xb) gl = {o.x - o.hw, o.x + o.hw}; if (std::fabs(o.z0 - q.z1) < .03f && o.x + o.hw > xa && o.x - o.hw < xb) gh = {o.x - o.hw, o.x + o.hw}; }
-                uint32_t h = hash2(s.seed * 977 + int(q.z0 * 50), int(xa * 40) + n++); float t = 1 - s.vary * (h % 1000) / 1000.f, u = s.warm * ((h / 1000 % 100) / 50.f - 1); b.tint = mul(s.t, t * (1 + u * .5f), t, t * (1 - u)); size_t v = b.v.size(); stone(b, xa, xb, q.z0, q.z1, q.y + s.jy * ((h / 7 % 100) / 50.f - 1), c, k ? 0 : i.e0, k + 2 < j.size() ? 0 : i.e1, q.lo, q.hi, gl, gh, s.m);
+                uint32_t h = hash2(s.seed * 977 + int(q.z0 * 50), int(xa * 40) + n++); float t = 1 - s.vary * (h % 1000) / 1000.f, u = s.warm * ((h / 1000 % 100) / 50.f - 1); b.tint = mul(s.t, t * (1 + u * .5f), t, t * (1 - u)); size_t v = b.v.size(); if (c.round) mas::dressed(b, {xa, xa}, {xb, xb}, q.z0, q.z1, q.y, *c.round, k ? 0 : i.e0, k + 2 < j.size() ? 0 : i.e1, s.m, c.stop, q.lo, q.hi, gl, gh); else stone(b, xa, xb, q.z0, q.z1, q.y + s.jy * ((h / 7 % 100) / 50.f - 1), c, k ? 0 : i.e0, k + 2 < j.size() ? 0 : i.e1, q.lo, q.hi, gl, gh, s.m);
                 float du = (h % 613) * .137f * s.slide, dv = (h % 419) * .211f * s.slide; for (; v < b.v.size(); v++) { b.v[v].u += du; b.v[v].v += dv; } } }
     }
     b.tint = s.t; if (rev > 0) for (auto& o : op) { float a = o.x - o.hw, d = o.x + o.hw; b.quad({a, 0, o.z0}, {a, rev, o.z0}, {a, rev, o.z1}, {a, 0, o.z1}, s.m); b.quad({d, rev, o.z0}, {d, 0, o.z0}, {d, 0, o.z1}, {d, rev, o.z1}, s.m); b.quad({a, 0, o.z0}, {d, 0, o.z0}, {d, rev, o.z0}, {a, rev, o.z0}, s.m); b.quad({a, rev, o.z1}, {d, rev, o.z1}, {d, 0, o.z1}, {a, 0, o.z1}, s.m); }
