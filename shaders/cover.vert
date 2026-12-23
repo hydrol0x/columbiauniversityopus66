@@ -31,5 +31,5 @@ void main() {
     float k = tall / H * mix(.84, 1.14, r.x) * mix(.4, 1., grow), an = 6.28318 * r.z, c = cos(an), s = sin(an), wide = pow(max(f, .05) / 1.3, -.22); vec3 o = aO.xyz * .4; o.xy = vec2(o.x * c - o.y * s, o.x * s + o.y * c) * wide; o *= k; vec3 n = vec3(aN.x * c - aN.y * s, aN.x * s + aN.y * c, aN.z);
     float la = 6.28318 * r.w, gust = vnoise(root * .4 - vec2(.9, .55) * TIME) * step(1e-4, TIME); vec2 lean = vec2(cos(la), sin(la)) * .22 * r.y + vec2(.85, .52) * .05 * gust * gust * sin(TIME * 3.7 + 6.28 * r.x); o.xy += lean * o.z; vec3 P = P0 + o;
     if (dot(n, V) < 0.) n = -n; vN = normalize(mix(n, vec3(0, 0, 1), mix(.10, .55, far))); vW = P; vL = vec2(aL.x * 2. - 1., aL.y); float hz = clamp(aO.z * .4 / H, 0., 1.);
-    vM = vec4(mix(.66, 1., smoothstep(.05, .60, hz)), mix(.48, 1., smoothstep(.15, .75, hz)), tone, d); vR = vec4(fract(aO.w * 3.7 + r.x), aN.w, r.y, 1. - smoothstep(3., 9., de)); vK = aL.z > .2 ? 2 : 0; gl_Position = uVP * vec4(P, 1.);
+    vM = vec4(mix(.78, 1., smoothstep(.05, .60, hz)), mix(.58, 1., smoothstep(.15, .75, hz)), tone, d); vR = vec4(fract(aO.w * 3.7 + r.x), aN.w, r.y, 1. - smoothstep(3., 9., de)); vK = aL.z > .2 ? 2 : 0; gl_Position = uVP * vec4(P, 1.);
 }
