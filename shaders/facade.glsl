@@ -115,7 +115,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (common_) { kind = int(mod(vI.w, 256.) + .5) - 1; sill = -1.; big = true; S = vec3(600., kind == 2 ? 14. : 8., floor(vI.w / 65536.) * .05); o = vec3(m.x + 300., 0., vL.z + mod(floor(vI.w / 256.), 256.) * .05); }      // panes that look into one common room, see World::commonRoom
 #else
     ps = vec2(3.4, 3.9); if (mat == LITROOM) { ps = vec2(6.6, 3.5); m.y -= 49.75; } vec2 cell = floor(m / ps); lp = m / ps - cell; seed = hash12(cell + floor(N0.xy * 7. + .5)) * 911. + 1.; blindP = .15; o = vec3(lp.x * ps.x, 0., lp.y * ps.y); S = vec3(ps.x, 3.2 + 3.5 * hash11(seed * 7.13 + 1.), ps.y);
-    if (mat == LITROOM && vP.z < 57.) { kind = abs(N0.x) > .7 && vP.y < -54. ? 3 : 1; S.x = 600.; S.y = kind == 1 ? 7.5 : 6.; o.x = m.x + 300.; }      // Law School: library on the garden, lobby on the plaza
+    if (mat == LITROOM && vP.z < 57.) { kind = abs(N0.x) > .7 && vP.y < -43.4 ? 3 : 1; S.x = 600.; S.y = kind == 1 ? 7.5 : 6.; o.x = m.x + 300.; }      // Law School: library on the garden, lobby on the plaza
     if (abs(vP.z - 52.) < 2.2 && vP.x > 155. && vP.x < 235. && vP.y < -14.) blindP = 0.;       // and no shades in its storey of glass (1080)
 #endif
     if (mat == LITROOM || mat == CURTAIN) blindP = 0.; else if (big) blindP = .22;   // shopfronts and studio glass are rarely covered
@@ -146,7 +146,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     } else if (b > .9 && kind == 0 && mat != LITROOM) {                   // curtains, drawn to the sides
         float x = (abs(lp.x - .5) - .5) * -ps.x, w = ps.x * (.12 + .16 * hash11(seed * 4.1 + step(.5, lp.x))) * (1. - .25 * sin(lp.y * 2.6)), in_ = sat((w - x) / px + .5); float u = x / max(w, .05) * 9. + sin(lp.y * 5. + seed) * .35, near = sat(1.4 - px * 14.); c = mix(c, mix(vec3(.50, .43, .35), vec3(.34, .30, .30), hash11(seed * 8.3)) * mix(.75, .52 + .5 * pow(.5 + .5 * sin(u * 3.1), .7), near) * (sky * .10 + lamp * .024), in_);
     }
-    if (mat == LITROOM && kind == 3 && hash11(floor(m.x / 5.8) * 3.1 + 2.) > .62) c = vec3(.80, .72, .54) * (lamp * .085 * (.55 + .6 * vnoise(vec2(m.x * .5, vP.z * .9)) + .25 * lp.y) + sky * .10);      // some bays with their shades down, glowing
+    if (mat == LITROOM && kind == 3 && vP.y < -67.9 && vP.z > 50.) c = vec3(.80, .70, .52) * (lamp * .085 * (.30 + .45 * vnoise(vec2(m.x * .5, vP.z * .9)) + .22 * lp.y + 1.3 * exp(-(vP.y + 72.6) * (vP.y + 72.6) * 1.1 - (vP.z - 52.6) * (vP.z - 52.6) * 5.)) + sky * .08);      // Law School, right of the entrance: a bare wall close behind the glass with a lamp above it (1052)
     vec3 pass = vec3(.86);
 #ifdef INST
     if (vE.w > .1 && vE.w < .2) byDay = c = vec3(.37, .50, .60) * INTERIOR * .30;      // sash with its shade drawn
