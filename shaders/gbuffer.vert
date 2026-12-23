@@ -4,8 +4,8 @@ layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(locatio
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
 #endif
 #if !defined(INST) && !defined(SHADOW)
-layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the face's own outside edges: +T, -T, +B, -B (src/edges.cpp)
-vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5); return mix(mix(.001 * exp2((c - 2.) / 3000.), vec4(0.), lessThan(c, vec4(1.5))), vec4(1000.), lessThan(c, vec4(.5))); }
+layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the sides of the face: +T, -T, +B, -B (src/edges.cpp): 1000 nothing there, above zero an outside edge, below zero something stands out there (src/weather.cpp)
+vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5), in_ = step(32767.5, c); c -= in_ * 32768.; return mix(mix(.001 * exp2((c - 2.) / 2000.), vec4(0.), lessThan(c, vec4(1.5))) * (1. - 2. * in_) - in_ * 1e-5, vec4(1000.), lessThan(c, vec4(.5))); }
 #endif
 const int uKind = KIND == 3 ? 0 : KIND;
 #if KIND == 3
@@ -37,7 +37,9 @@ void main() {
     if (uCar > 0) { p *= iS.z; L = p; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc.w < .37 || (sw & 8) != 0 && uMisc.w > .37) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
     else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p; }
     else { p *= vec3(vec2(1. + iS.x), 1. + iS.y) * iS.z; L = p;
-        float wind = aE.y * (.018 + .05 * aE.y); vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(TIME * 1.3 + w0.x + iS.w * 40.) + .5 * sin(TIME * 2.9 + w0.y * 1.7), cos(TIME * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
+        float wy = aE.y;
+        if (uKind == 1 && aE.x > .998) { float k = floor(aE.y * 255. + .5) - 128.; wy = 0.; if (k != 0.) { vec3 q = iP.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) - uCam.xyz; p -= n * k * (.045 / 127.) * iS.z * smoothstep(5., 8., length(q)); } }      // near trunks (src/trunk.h): the plates of the bark sink back into the trunk before the coarser mesh takes over, while the parallax of the sheet takes their place
+        float wind = wy * (.018 + .05 * wy); vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(TIME * 1.3 + w0.x + iS.w * 40.) + .5 * sin(TIME * 2.9 + w0.y * 1.7), cos(TIME * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
     p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
     I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
     if (uKind > 0) col.rgb *= iC.rgb;

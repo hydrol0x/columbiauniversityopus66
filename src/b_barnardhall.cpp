@@ -8,7 +8,7 @@ namespace {
 using wk::NOB; using mas::Mould;
 const float X1 = -186.0f, X0 = -202.7f, Y0 = -22.75f, Y1 = 23.95f, YC = .60f, L = Y1 - Y0, D = X1 - X0;       // brick faces
 const float ZG = 41.4f, ZW = 43.42f, ZBELT = 57.4f, ZATT = 58.5f, ZENT = 61.85f, ZP = 42.70f, CW = 1.40f;
-const Tint ST{240, 229, 208}, STD{224, 212, 190}, PS{242, 230, 206}, PSD{216, 202, 176}, SOOT{128, 116, 104}, BK{252, 214, 206}, FIELD{214, 206, 196}, DK{36, 39, 40}, CU{240, 222, 216}, WD{112, 74, 50};
+const Tint ST{240, 229, 208}, STD{224, 212, 190}, PS{242, 230, 206}, PSD{216, 202, 176}, SOOT{128, 116, 104}, BK{245, 201, 187}, FIELD{214, 206, 196}, DK{36, 39, 40}, CU{240, 222, 216}, WD{112, 74, 50};
 const float BAY[11] = {-20.40f, -16.88f, -13.36f, -9.84f, -4.92f, 0, 4.92f, 9.84f, 13.36f, 16.88f, 20.40f}, COL[4] = {-7.38f, -2.46f, 2.46f, 7.38f};
 const Mat LM = M_LIMESTONE, BM = M_BRICK_HALL; const float REV = .22f;
 // the glass shader picks blinds and lights from a hash of the seed; hardly a window of the hall was lit in the walk, so the seeds are searched: never lit, one in ten with a blind, the rest bare glass that mirrors the street

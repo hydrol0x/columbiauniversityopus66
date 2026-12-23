@@ -3,6 +3,7 @@ The front is laid out in a 2-D sheet of units ("u", 1u = 3.1 mm, x 603 = centre 
 view; volumes give the depth, then ridges, valleys and undercuts of the drapery are drawn as strokes on that sheet and pressed into the volume."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figurelib import *
+import alma_head, alma_bust
 U = .0031; DARK = (74, 100, 168); FLAT = (74, 100, 167); LEAF = (74, 100, 166)            # keys of the colouring in bronze(): figure, plain blocks, laurel
 SIZE = .664  # modelled large; the marble slab is 1.82 m wide (published size, and the cameras of two photographs, 1923 and 2010s, solved together from Low's columns and steps)
 # The sheet below was traced as seen from the front, which squashes whatever lies deeper than the feet when the camera is low. ZMAP puts the heights right.
@@ -25,7 +26,6 @@ def seated(p):
     x, y, z = p.T; lap = np.interp(y, (-.1, .30, .356, .385, .485, .564, .614, .686, .745, .81, 1.0, 1.6), (-.10, .30, .357, .385, .585, .667, .74, .885, 1.12, 1.38, 1.572, 1.66)); up = ss(1.44, 1.60, z); t = np.interp(y, (.4, 1.0, 1.2, 1.6), (.936, 1.560, 1.63, 1.72)) - .17 * ss(.30, .62, np.abs(x)) * (1 - ss(1.0, 1.2, y))
     v = lap + (t - lap) * up; v = np.where((z < 1.27) & (np.abs(x) < .78), np.minimum(v, 1.44), v); q = rays(p, v); q[:, 2] = z + (q[:, 2] - z) * ss(.385, .80, z); q[:, 0] += .035 * up * (1 - ss(.30, .60, np.abs(x)))
     sack = ss(1.08, 1.22, y) * ss(1.30, 1.45, z); q[:, 2] += (np.interp(q[:, 2], (1.5, 1.6, 2.4), (1.70, 1.80, 2.32)) - q[:, 2]) * sack; q[:, 0] *= 1 - .15 * sack; q[:, 2] -= (.070 + .055 * (1 - ss(.12, .30, np.abs(x)))) * ss(1.85, 2.25, q[:, 2]) * (1 - sack); return q
-def headed(p): c = V(-.037, .966, 2.40); d = p - c; q = c + d * V(1.20, 1.14, 1.24); q[:, 0] = c[0] + d[:, 0] * (1.02 + .18 * ss(.010, .060, np.abs(d[:, 0]))); q[:, 2] += .012 * ss(2.30, 2.20, q[:, 2]); return q + V(.030, .572, .205)
 def armed(p, src, dst):
     """elbow, wrist and finger tips to the places measured, the arm a little thicker (it is further away than it was drawn); the hand turns as one piece"""
     a, b = np.array(src), np.array(dst); d = unit(a[1] - a[0]); s = (p - a[0]) @ d; l = np.linalg.norm(a[1] - a[0]); e = unit(b[1] - b[0]); q = b[0] + ((s / l) * np.linalg.norm(b[1] - b[0]))[:, None] * e; f = p - a[0] - s[:, None] * d
@@ -35,10 +35,10 @@ def lamped(c):
     """lion posts with their lamps: drawn round (+-.925, -.60)"""
     c = np.asarray(c, float); s = np.sign(c[:, 0]); return np.stack([s * .718 + (c[:, 0] - s * .925) * .846, .86 + (c[:, 1] + .60) * .846, Z0 + heights(c[:, 2]) * SIZE * 1.17], 1)
 def settle(o):
-    """moves the points of one object from the drawing to their place; "fixed" is drawn there already"""
+    """moves the points of one object from the drawing to their place; "fixed" is drawn there already, "metres" too but in the metres of B()"""
     k = o.get("kind", "fixed")
     if k == "fixed": return
-    me = o.data; n = len(me.vertices); c = np.empty(n * 3); me.vertices.foreach_get("co", c); c = c.reshape(-1, 3); F = lamped if k == "lamp" else lambda c: seated(shaped(c)) if k == "body" else headed(shaped(c)) if k == "head" else armed(shaped(c), *ARM[k])
+    me = o.data; n = len(me.vertices); c = np.empty(n * 3); me.vertices.foreach_get("co", c); c = c.reshape(-1, 3); F = lamped if k == "lamp" else lambda c: c if k == "metres" else alma_bust.aside(seated(shaped(c))) if k == "body" else armed(shaped(c), *ARM[k])
     N = None
     if me.has_custom_normals:                         # the normals of the volume follow the change of shape
         me.calc_normals_split(); l = np.empty(len(me.loops) * 3, np.float32); me.loops.foreach_get("normal", l); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", vi); N = np.zeros((n, 3)); N[vi] = l.reshape(-1, 3); e = 2e-3
@@ -167,54 +167,9 @@ def drape(G):
     Y, Z = np.meshgrid(ys, zs, indexing="ij"); side = .030 * (np.abs(np.sin(PI * (Y / .17 + .35 * np.sin(Z * 3.1) + .25 * Z))) ** .7 - .5) + .012 * np.abs(np.sin(PI * (Y / .075 + .6 * np.sin(Z * 4.3)))); gx = np.zeros_like(f); gx[1:-1] = (f[2:] - f[:-2]) / (2 * G.h)
     lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * np.clip((ys + .12) / .2, 0, 1)[None, :, None].astype(np.float32) * lowz + np.clip(gy * 1.5 - .4, 0, 1) * back[:, None].astype(np.float32), 0)
 
-HK = .36; HT = V((588 - 603) * U, .050, 1.955); HR = rot((1, 0, 0), -4)
-HAIR = A([  # guide curves of the left half, from the parting over the temple and the ear to the back; first the line round the face, last the one over the crown
-    [(.004, -.335, .862), (.110, -.338, .802), (.222, -.270, .680), (.305, -.140, .560), (.332, .010, .455), (.292, .170, .375), (.160, .300, .345), (.010, .340, .350)],
-    [(.004, -.290, .945), (.140, -.280, .900), (.285, -.180, .780), (.372, -.030, .640), (.378, .120, .510), (.305, .275, .425), (.160, .385, .400), (.010, .420, .405)],
-    [(.004, -.165, 1.020), (.170, -.140, .985), (.325, -.020, .865), (.385, .110, .710), (.350, .255, .585), (.250, .370, .500), (.130, .445, .470), (.010, .465, .470)],
-    [(.004, -.010, 1.058), (.150, .010, 1.030), (.270, .100, .940), (.315, .220, .805), (.255, .345, .690), (.165, .425, .610), (.080, .465, .575), (.010, .480, .570)]])
-def hair_path(u, n=30):
-    v = np.clip(u, 0, 1) * 3; i = min(int(v), 2); g = lerp(HAIR[i], HAIR[i + 1], v - i); return spline(g, max(2, n // 7))
-def headgear(G):
-    """hair parted in the middle, combed back in broad waves over the tips of the ears, rolled up at the nape, a knot high at the back"""
-    G.local(HR, HT, HK); rs = np.random.RandomState(4); cen = L((0, .08, .62)); G.ell((0, .10, .70), (.345, .375, .335), .03); G.ell((0, .27, .50), (.250, .17, .14), .05)
-    for s in (1, -1):
-        n = 21
-        for j in range(n):
-            u = (j + rs.uniform(-.35, .35)) / (n - 1); q = hair_path(u); m = len(q); t = np.linspace(0, 1, m); O = q - cen; O /= np.linalg.norm(O, axis=1, keepdims=True); T = np.gradient(q, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); W = np.cross(T, O); amp = np.clip(t / .12, 0, 1) * np.clip((1 - t) / .15, 0, 1)
-            ph = 2 * PI * (t * 3.1 + .7 * u) + .6 * (s > 0); q = q + W * (.024 * amp * np.sin(ph))[:, None] + O * (.017 * amp * np.cos(ph + 1.0) + rs.uniform(-.014, .014) + .004)[:, None]
-            r = rs.uniform(.024, .042) * (.50 + .60 * np.sin(PI * np.clip(.12 + .80 * t, 0, 1)) ** .6); G.tube(q * V(s, 1, 1), r, .006)
-            for _ in range(2):                                         # looser strands riding on the lock
-                k0 = rs.randint(0, m // 2); k1 = min(m, k0 + rs.randint(m // 4, m // 2 + 2)); d = rs.uniform(-.8, .8); e = O * (r * (1 - .25 * d * d))[:, None] + W * (d * r)[:, None]; z = np.sin(np.linspace(0, PI, k1 - k0)) ** .5; G.tube((q + e * .92)[k0:k1] * V(s, 1, 1), .003 + rs.uniform(.007, .012) * z, .005)
-    for i in range(16):                                                # the back of the head: waves gathered up to the knot
-        x = lerp(-.30, .30, i / 15) + rs.uniform(-.01, .01); q = spline([(x * .98, .36 - .6 * abs(x) ** 1.6, .50), (x * 1.0, .478 - 1.1 * x * x, .64 + .02 * rs.randn()), (x * .66, .487 - .5 * x * x, .77), (x * .30, .45, .87)], 5); G.tube(q + V(0, .010, 0) * np.sin(np.arange(len(q)) * .9 + i * .8)[:, None], rs.uniform(.020, .034), .007)
-    for f, z, r in ((1.0, .345, .030), (1.09, .375, .040), (1.05, .425, .034)):                                      # the roll at the nape
-        a = np.linspace(.12, PI - .12, 15); G.tube(np.stack([.262 * f * np.cos(a), .150 + .225 * f * np.sin(a) ** .8, z + .016 * np.sin(a * 6 + 9 * f)], 1), r * (1 + .18 * np.sin(a * 5 + 4 * f)), .008)
-    G.ell((0, .365, .905), (.160, .130, .110), .02)                    # the knot: a coil laid flat
-    for j, (rx, y, z, r) in enumerate(((.150, .345, .890, .046), (.115, .430, .900, .044), (.055, .480, .915, .042))):
-        a = np.linspace(0, 2 * PI, 17); G.tube(np.stack([rx * np.cos(a), y + .02 * np.sin(a * 2 + j), z + rx * .72 * np.sin(a)], 1), r * (1 + .16 * np.sin(3 * a + j)), .008)
-    G.world()
-def alma_head(G):
-    """a broad quiet classical face: straight nose out of the forehead, deep-set eyes under level brows, full mouth, strong round chin"""
-    head(G, HR, HT, HK, fem=.9, eyes=1, ears=True, es=1.0, mw=1.04, bl=.010, deep=.016, jaw=.84); G.local(HR, HT, HK)
-    for s in (1, -1):
-        G.ell((s * .125, -.150, .345), (.125, .155, .150), .08); G.ell((s * .068, -.235, .255), (.075, .075, .080), .06)                                             # full cheeks, no furrow beside the mouth
-        G.tube([(s * .040, -.350, .572), (s * .105, -.353, .580), (s * .185, -.306, .572), (s * .242, -.205, .532)], [.012, .020, .021, .015], .030, sp=3); G.ell((s * .058, -.322, .520), (.022, .03, .04), .03)
-        G.tube([(s * .070, -.302, .507), (s * .098, -.320, .529), (s * .135, -.321, .535), (s * .170, -.296, .522), (s * .194, -.262, .496)], [.005, .0075, .0085, .0075, .004], .006, sp=3)       # heavy upper lid
-    G.tube([(0, -.350, .600), (0, -.376, .525), (0, -.413, .445), (0, -.449, .365)], [.022, .0185, .0195, .024], .014, sp=3)
-    G.tube([(-.060, -.345, .184), (0, -.366, .180), (.060, -.345, .184)], [.012, .022, .012], .020, sp=3); G.ell((0, -.300, .130), (.075, .050, .060), .06)
-    headgear(G)
-def leaf(b, p, d, n, l, w, lod):
-    """laurel leaf: pointed ellipse folded along the midrib, slightly recurved"""
-    d = unit(d); n = unit(L(n) - d * (L(n) @ d)); s = np.cross(d, n); t = np.linspace(0, 1, (6, 4, 3)[lod]); wd = w * np.sin(np.clip(.06 + .90 * t ** 1.15, 0, 1) * PI) ** .65 * .5; wd[-1] = .0008; c = [L(p) + d * l * q + n * l * .16 * math.sin(q * PI * .9) for q in t]; b.grid(A([[m + s * k + n * k * .30, m + n * .0045, m - s * k + n * k * .30, m - n * .0045] for m, k in zip(c, wd)]), cv=True)
 def wreath(b, lod):
-    """two laurel sprays fastened over the ears: they stand out from the hair, arch over the crown and stay a hand's breadth apart; long blunt leaves, the sky between them"""
-    for s in (1, -1):
-        T = lambda p: HR @ (L(p) * HK) + HT; C = spline([T((s * .335, .17, .54)), T((s * .385, .145, .68)), T((s * .395, .120, .82)), T((s * .370, .095, .96)), T((s * .315, .070, 1.08)), T((s * .245, .045, 1.17))], 5); b.tube(C, np.linspace(.008, .004, len(C)), (6, 4, 3)[lod]); rs = np.random.RandomState(5 if s > 0 else 6); cen = T((0, .08, .62)); Tn = np.gradient(C, axis=0); n = len(C)
-        for i in range(1, n, (3, 4, 5)[lod]):
-            o = unit(C[i] - cen); tg = unit(Tn[i]); end = i >= n - 3; w = 1 - .22 * i / n
-            for m, f, l in [(1.05, -.10, .122), (.80, .62, .104), (.05, -.62, .090)][:(3, 2, 1)[lod]]:
-                d = tg * .85 + o * (m + rs.uniform(-.15, .15)) * (.25 if end else 1) + V(0, f + rs.uniform(-.15, .15), 0); leaf(b, C[i], d, V(s * .2 * rs.uniform(-1, 1), -1 if f < 0 else 1, .1) + o * .2, l * w * rs.uniform(.88, 1.12), .036, lod)
+    R, t, k = alma_head.place()
+    for g in alma_head.wreath((7, 4, 2)[lod], (1, 1, 2)[lod]): b.grid((g[:, ::(1, 2, 2)[lod]] * k) @ R.T + t, cv=True, flip=np.linalg.det(np.stack([g[1, 0] - g[0, 0], g[0, 1] - g[0, 0], g[0, 0] - g[0].mean(0)])) < 0)
 def sceptre(b, lod):
     g = 1.38; e = B(-.840, .892, 3.031); mid = B(-.821, .989, 2.632); d = unit(mid - e); top = e + d * .118 * 1.22; bot = top + d * ((top[2] - B(0, 0, 1.27)[2]) / -d[2]); L0 = np.linalg.norm(bot - top) / g; R = frame(-d) * g; b.at(R, top); s = (16, 9, 5)[lod]; z = lambda v: (208 - v) * U
     b.lathe([(.0225, -L0), (.0205, z(300)), (.026, z(296)), (.024, z(292)), (.019, z(289)), (.022, z(284)), (.027, z(272)), (.026, z(264)), (.019, z(258)), (.021, z(254)), (.032, z(244)), (.040, z(228)), (.042, z(214)), (.036, z(211)), (.050, z(210)), (.052, z(204)), (.048, z(202)), (.030, z(200)), (.010, z(196))] if lod < 2 else [(.0195, -L0), (.018, z(300)), (.026, z(270)), (.020, z(258)), (.042, z(214)), (.050, z(207)), (.02, z(199))], s, mod=(lambda a, r, q: r * (1 + .09 * np.cos(a * 8) * ((q > z(250)) & (q < z(216))))) if lod == 0 else None)
@@ -223,10 +178,10 @@ def sceptre(b, lod):
     b.ball((0, 0, z(181)), .019, (10, 6, 4)[lod], (6, 4, 2)[lod]); b.box((-.006, -.006, z(177)), (.006, .006, z(170))); b.box((-.015, -.005, z(174.5)), (.015, .005, z(172.5))); b.at(); return mid
 def book(b, lod):
     """open book lying on the lap, pages arching from the gutter; cover underneath"""
-    n = (14, 7, 3)[lod]; F = B(.004, .575, 1.524); q = B(.004, .92, 1.612) - F; up = unit(np.cross(V(1, 0, 0), q)); hw = .385 / SIZE; t = (np.linspace(0, 1, n + 1) if lod else np.r_[0, .04, .09, .15, .22, .32, .44, .57, .70, .80, .88, .915, .95, .975, 1]); arch = lambda t: np.interp(t, (0, .05, .13, .26, .45, .70, .88, .95, 1), (.050, .098, .126, .136, .128, .112, .094, .040, .014)); m = (5, 2, 1)[lod]
+    n = (14, 7, 3)[lod]; F = B(.004, .575, 1.570); q = B(.004, .92, 1.655) - F; up = unit(np.cross(V(1, 0, 0), q)); hw = .385 / SIZE; t = (np.linspace(0, 1, n + 1) if lod else np.r_[0, .04, .09, .15, .22, .32, .44, .57, .70, .80, .88, .915, .95, .975, 1]); arch = lambda t: np.interp(t, (0, .05, .13, .26, .45, .70, .88, .95, 1), (.050, .098, .126, .136, .128, .112, .094, .040, .014)); m = (5, 2, 1)[lod]
     for s in (1, -1):
-        x = t * hw * s; sag = -.030 * t ** 2 * (1 if s > 0 else .4) - .018 * t * (s > 0); top = [[F + V(a, 0, 0) + q * (v / m) + up * (h + g - .006 * (v == 0 or v == m)) for v in range(m + 1)] for a, h, g in zip(x, arch(t), sag)]; bot = [[F + V(a, 0, 0) + q * (v / m) + up * (.004 + g) for v in range(m + 1)] for a, g in zip(x, sag)]; T_, B_ = A(top), A(bot); fl = s < 0; b.grid(T_, flip=fl); w = (11, 3, 1)[lod]
-        lay = lambda e0, e1: A([[lerp(a, c, k / w) + (V(0, 0, 0) if k in (0, w) else d * .0050 * (k % 2)) for k in range(w + 1)] for a, c in zip(e0, e1) for d in [V(0, -1, 0)]]); b.grid(lay(B_[:, 0], T_[:, 0]), flip=fl); b.grid(lay(T_[:, -1], B_[:, -1]), flip=fl); b.grid(A([B_[-1], T_[-1]]), flip=not fl)
+        x = t * hw * s; sag = -.030 * t ** 2 * (1 if s > 0 else .4) - .018 * t * (s > 0); top = [[F + V(a, 0, 0) + q * (v / m) + up * (h + g - .006 * (v == 0 or v == m)) for v in range(m + 1)] for a, h, g in zip(x, arch(t), sag)]; bot = [[F + V(a, 0, 0) + q * (v / m) + up * (.004 + g) for v in range(m + 1)] for a, g in zip(x, sag)]; T_, B_ = A(top), A(bot); fl = s < 0; b.grid(T_, flip=fl); w = (9, 3, 1)[lod]
+        lay = lambda e0, e1: A([[lerp(a, c, k / w) + (V(0, 0, 0) if k in (0, w) else d * .0026 * (k % 2)) for k in range(w + 1)] for a, c in zip(e0, e1) for d in [V(0, -1, 0)]]); b.grid(lay(B_[:, 0], T_[:, 0]), flip=fl); b.grid(lay(T_[:, -1], B_[:, -1]), flip=fl); b.grid(A([B_[-1], T_[-1]]), flip=not fl)
         cv = [[F + V(a * 1.035, 0, 0) + q * (v * 1.06 - .03) + up * (o + g) for v, o in ((0, -.022), (0, .006), (1, .006), (1, -.022))] for a, g in zip(x, sag)]; b.grid(A(cv), cv=True, flip=not fl); b.ngon(cv[-1], flip=fl)
 def furniture(b, lod):
     """throne, curved back rest and footstool, drawn in metres at the places measured (see B)"""
@@ -255,16 +210,11 @@ def plate(b, s, lod):
 MH, BH, TALL = .474, 1.24, 1.096     # marble slab, granite block (units of SIZE) and the figure's stretch: head 3.9 m above the landing in second 256 and 4.0 m in the lidar
 def pedestal(b, lod):
     """bronze plinth, veined marble slab with faint letters, granite block on a wider step. z=0 is the plinth top. Returns depth below 0"""
-    g = mat("GRANITE", BLOCK); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", FLAT); e = .012; b.mat(br); b.rect([(0, -.105), (0, -.050), (-.010, -.046), (-.010, -.038), (0, -.034), (.0, -.014), (-.008, -.004), (-.02, 0)] if lod < 2 else [(0, -.105), (0, 0)], 1.297, 1.437, (0, .123, 0)); z = -.105
-    b.mat(mb); slab(b, 1.364, 1.407, z - MH, z, lod, .183); z -= MH; b.mat(g); m = (.22, .5, 9.)[lod]
+    g = mat("GRANITE", BLOCK); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", FLAT); e = .012; b.mat(br); b.rect([(.004, -.105), (.004, -.092), (0, -.088), (0, -.012), (-.004, -.004), (-.014, 0)] if lod < 2 else [(0, -.105), (0, 0)], 1.297, 1.437, (0, .123, 0)); z = -.105
+    b.mat(mb); m = (.22, .5, 9.)[lod]; fine(b, 1.364, 1.407, z - MH, z, m, .183); z -= MH; b.mat(g)      # their grain, veins, joints and stains: shaders/pedestal.glsl
     fine(b, 1.477, 1.521, z - BH, z, m, .121); z -= BH; b.ngon([(x, y, z) for x, y in ((-2.03, -1.95), (2.03, -1.95), (2.03, 1.95), (-2.03, 1.95))]); fine(b, 2.03, 1.95, z - .68, z, m); bot = z - .68
     if lod < 2:
-        zc = -.105 - MH; b.mat(mat("GRANITE", (90, 110, 100)))
-        for s in (1, -1): b.box((s * 1.006 - .008, -1.4012, zc - BH), (s * 1.006 + .008, -1.39, zc), skip="bd")                                                                          # joints of the three blocks, green from the bronze
-        b.mat(mat("BRONZE", (112, 118, 116))); [b.text(t, .30, (x, -1.40, zc - .586), .020, 1.10, dims=(w, .196), light=True, res=2) for t, x, w in (("ALMA", -.532, .821), ("MATER", .4985, .895))]
-        if lod == 0:
-            b.mat(mat("MARBLE", (92, 86, 88)))
-            for i, (t, w) in enumerate([("IN MEMORY OF", .82), ("ROBERT GOELET", .95), ("CLASS OF 1860", .82)]): b.text(t, .08, (0, -1.224, -.105 - .10 - .115 * i), .0045, 1.1, dims=(w * .92, .058), light=True, res=2)
+        zc = -.105 - MH; b.mat(mat("BRONZE", (182, 160, 138))); [b.text(t, .30, (x, -1.40, zc - .5900), .020, 1.10, dims=(w, .1815), light=True, res=2, off=-.0012) for t, x, w in (("ALMA", -.532, .804), ("MATER", .4985, .893))]
     return -bot
 MARBLE_TINT = (104, 94, 88); BLOCK = (226, 230, 238)
 def fine(b, hx, hy, z0, z1, st, cy=0.):
@@ -273,33 +223,6 @@ def fine(b, hx, hy, z0, z1, st, cy=0.):
     for i in range(4):
         p, q = V(*cs[i]), V(*cs[(i + 1) % 4]); n = max(1, int(round(np.linalg.norm(q - p) / st))); b.grid(A([[V(*lerp(p, q, k / n), zq) for zq in np.linspace(z0, z1, m + 1)] for k in range(n + 1)]))
     n = max(1, int(round(2 * hx / st))); b.grid(A([[V(x, y, z1) for y in np.linspace(cy - hy, cy + hy, n + 1)] for x in np.linspace(-hx, hx, n + 1)]))
-def marble(P, N, A):
-    """the ground of the breccia (4K film, seconds 240 and 256): dark maroon, green-black and grey, clouded, with a few flesh-coloured lumps"""
-    import b_statues as bs
-    q = P / SIZE; u = np.where(np.abs(N[:, 1]) > np.abs(N[:, 0]), q[:, 0], q[:, 1] + 3.7); z = q[:, 2] - q[:, 2].min(); a = np.stack([u * .85 + z * .55, z * 1.5 - u * .45, 0 * u], 1); n = bs.fbm(a, 3.1, 4, 3); k = bs.fbm(a, 4.3, 4, 21); g = bs.fbm(a, 26, 2, 9); w = bs.fbm(a, 9, 3, 33)
-    c = bs.mix(bs.rgb(94, 74, 78), bs.rgb(70, 71, 69), (n - .40) * 6); c = bs.mix(c, bs.rgb(134, 130, 131), np.clip((k - .53) * 7, 0, .7)); c = bs.mix(c, bs.rgb(48, 45, 46), np.clip((w - .52) * 7, 0, .8)); f = (N[:, 1] < -.5) & (P[:, 1] < 0)
-    for x, y, rx, ry in ((-1.02, .13, .09, .11), (-.16, .05, .11, .045), (.06, .05, .12, .04), (.52, .33, .16, .05), (.80, .38, .15, .06)): c = bs.mix(c, bs.rgb(176, 134, 136) if x < .7 else bs.rgb(140, 134, 142), np.clip(1.6 - 1.6 * np.hypot((u - x) / rx, (z - y) / ry) + (w - .5) * 3, 0, .75) * f)
-    return np.clip(c * (.92 + 1.0 * g[:, None]), 0, 1)
-VEINS = [  # the front face in the film: width, points (x from the middle, height; units of SIZE); drawn by eye
-    (.019, [(-.145, .47), (-.128, .36), (-.122, .26), (-.100, .14), (-.092, .0)]), (.017, [(-.38, .03), (-.29, .10), (-.23, .16), (-.12, .21)]), (.010, [(-.90, .02), (-.78, .08), (-.60, .09), (-.42, .06), (-.36, .08)]), (.018, [(.25, .01), (.42, .09), (.62, .19), (.78, .28), (.95, .34), (1.03, .45)]), (.012, [(.97, .46), (1.08, .33), (1.20, .20), (1.34, .10)]), (.009, [(.75, .0), (.86, .13), (.93, .25), (1.03, .34)]),
-    (.008, [(-1.33, .16), (-1.16, .29), (-.90, .36), (-.66, .43)]), (.009, [(-1.36, .33), (-1.10, .27), (-.90, .20), (-.74, .0)]), (.007, [(-.07, .30), (.12, .36), (.28, .40), (.42, .46)]), (.012, [(-1.05, .46), (-.90, .44), (-.76, .46)]), (.007, [(1.36, .40), (1.18, .30), (1.02, .22), (.90, .10)]), (.006, [(-.60, .45), (-.46, .34), (-.30, .30), (-.13, .33)]), (.006, [(.05, .02), (.14, .16), (.13, .30), (.30, .45)]), (.007, [(-.80, .10), (-.60, .25), (-.44, .40), (-.36, .47)]), (.006, [(.45, .46), (.60, .36), (.80, .30), (.92, .18)])]
-def slab(b, hx, hy, z0, z1, lod, cy=0.):
-    """the slab under the plinth: a clouded dark breccia in a net of soft white and greenish veins; two or three broad ones, then finer and finer, all branching and wandering"""
-    b.rect([(-.004, z0), (-.004, z1 - .008), (-.012, z1)], hx, hy, (0, cy, 0)); H = z1 - z0; rs = np.random.RandomState(41)
-    if lod == 2: return
-    vm = [mat("MARBLE", c) for c in ((214, 220, 214), (168, 166, 168), (122, 114, 120), (182, 206, 190))]; bs_ = __import__("b_statues"); gm = bs_.mark("MARBLE", 9, marble)
-    for f_, (u, o, half) in enumerate([(V(1, 0, 0), V(0, -hy, 0), hx), (V(0, 1, 0), V(hx, 0, 0), hy), (V(-1, 0, 0), V(0, hy, 0), hx), (V(0, -1, 0), V(-hx, 0, 0), hy)]):
-        out = unit(o); at = lambda p, e: o + V(0, cy, 0) + u * p[0] + V(0, 0, z0 + p[1]) + out * e; st = (.040, .12)[lod]; n = int(2 * half / st); m = max(3, int(H / st)); b.mat(gm); b.grid(A([[at((x, z), 0) for z in np.linspace(0, H - .008, m + 1)] for x in np.linspace(-half, half, n + 1)])); cnt = [0]
-        def vein(P_, w, col, kids):
-            P_ = spline(A(P_, float), 9); L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P_, axis=0), axis=1))]; k = max(8, int(L_[-1] / (.022, .07)[lod])); t = np.linspace(0, L_[-1], k); p = np.stack([np.interp(t, L_, P_[:, 0]), np.interp(t, L_, P_[:, 1])], 1); d = np.gradient(p, axis=0); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6); nr = np.stack([-d[:, 1], d[:, 0]], 1)
-            j = rs.normal(0, 1, k); j = np.convolve(j, (.25, .5, .25), "same") * .011 + np.convolve(rs.normal(0, 1, k), np.ones(7) / 7, "same") * .028; j[0] *= .3; j[-1] *= .3; p = p + nr * j[:, None]; W = w * np.exp(np.convolve(rs.normal(0, .8, k), (.3, .4, .3), "same")) * np.interp(np.arange(k), (0, 2, k - 3, k - 1), (.3, 1, 1, .15)); cnt[0] += 1; e = .0010 + cnt[0] * 4e-6; ok = (np.abs(p[:, 0]) < half - W - .002) & (p[:, 1] > W + .002) & (p[:, 1] < H - W - .010); b.mat(vm[col])
-            for i in range(k - 1):
-                if ok[i] and ok[i + 1]: b.ngon([at(p[i] - nr[i] * W[i], e), at(p[i + 1] - nr[i + 1] * W[i + 1], e), at(p[i + 1] + nr[i + 1] * W[i + 1], e), at(p[i] + nr[i] * W[i], e)])
-            for _ in range(kids):
-                i = rs.randint(1, k - 1); a = math.atan2(d[i, 1], d[i, 0]) + rs.choice((-1, 1)) * rs.uniform(.25, .9) + (PI if rs.rand() < .4 else 0); l = rs.uniform(.08, .32); q = p[i] + l * V(math.cos(a), math.sin(a), 0)[:2]; vein([p[i], (p[i] + q) / 2 + rs.normal(0, .015, 2), q], max(w * rs.uniform(.18, .5), .0011), min(col % 3 + rs.randint(0, 2), 2), 1 if kids > 2 and rs.rand() < .6 else 0)
-        big = VEINS if f_ == 0 else [(w, [(half / hx * x * (1 if f_ == 2 else -1), z) for x, z in q]) for w, q in VEINS]; big = big[::1 if lod == 0 else 2]
-        for w, q in big: vein(q, w * .5, 3 if w > .015 else 0 if w > .008 else 1, (4, 0)[lod])
-        for _ in range(int((170, 12)[lod] * half / 1.37)): c = V(rs.uniform(-half, half), rs.uniform(0, H), 0)[:2]; a = rs.choice((-1, 1)) * rs.uniform(.2, 1.1); l = rs.uniform(.10, .45); v = V(math.cos(a), math.sin(a), 0)[:2] * l / 2; vein([c - v, c + rs.normal(0, .02, 2), c + v], rs.uniform(.0007, .0021), rs.choice(3, p=(.5, .35, .15)), (1, 0)[lod])
 ARM = {}
 def build(parts="all"):
     br = mat("BRONZE", DARK); T = lambda *a: list(a); out = [[], [], []]; arms = {}
@@ -315,7 +238,8 @@ def build(parts="all"):
         for i in range(6): k = i / 5; fg.tube([q(-.115 + .055 * k, .262 - .012 * k, .550), q(-.040 + .030 * k, .250 - .008 * k, .588 + .004 * k), q(.070 + .020 * k, .262 - .012 * k, .660 - .042 * k), q(.150 + .010 * k, .270 - .012 * k, .640 - .030 * k), q(.215 - .012 * k, .295 - .02 * k, .550)], m(.009, .013, .015, .013, .009), .003, sp=5)
         fg.tube([q(-.07, .32, .56), q(.05, .315, .59), q(.12, .315, .60), q(.19, .325, .57)], m(.035, .046, .046, .035), .015, sp=4); fg.tube([q(.07, .385, .60), q(.10, .43, .72), q(.11, .47, .80)], m(.05, .07, .07), .03); put(fg.mesh("feet", br, T(2600, 700, 120)), "fixed")
     if parts in ("all", "head"):
-        c = HT; G = Grid(c + V(-.205, -.20, -.13), c + V(.205, .25, .42), .0024); alma_head(G); front = lambda p: np.minimum(np.minimum(c[1] - .035 - p[:, 1], .098 - np.abs(p[:, 0] - c[0])), np.minimum(p[:, 2] - c[2] + .035, c[2] + .315 - p[:, 2])); put(G.coarse("face", br, [.0045, .0095, .022], part=lambda p: front(p) + .004), "head"); put(G.mesh("head", br, T(8500, 2000, 360), part=lambda p: .004 - front(p)), "head")
+        R, t, k = alma_head.place(); G = Grid(t + k * V(-150, -125, -118), t + k * V(150, 160, 245), .0019); alma_head.sculpt(G, R, t, k); fc = lambda p: np.clip((1.64 - p[:, 1]) / .05, 0, 1) * .8 + .1; put(G.mesh("head", br, T(38000, 7500, 1000), weight=fc, part=lambda p: p[:, 2] - 2.27), "metres")
+        G = alma_bust.grid(.0026); alma_bust.sculpt(G); put(G.mesh("bust", br, T(17000, 3600, 500), part=lambda p: 1.74 - p[:, 1]), "metres")
         # right arm and sceptre hand
         el, wr = V(*P(344, 546, -.05)), V(*P(283, 376, -.145)); G = Grid(np.minimum(el, wr) - V(.24, .24, .12), V(-.68, .14, wr[2] + .36), .0042); G.tube([el + (el - wr) * .12, el, lerp(el, wr, .28), lerp(el, wr, .7), wr], [.08, .084, .080, .056, .044], .03, sp=4); G.tube([lerp(el, wr, -.05) + V(-.03, -.01, 0), lerp(el, wr, .35) + V(-.02, -.01, 0), lerp(el, wr, .7)], [.055, .05, .03], .04, sp=3)
         hand(G, wr, unit(V(-.42, -.60, .68)), V(.92, -.10, .40), .32, curl=(.40, .62, .66, .70), spread=.05, thumb=(.15, .55), side=-1, wrist=.125, fat=1.06); put(G.mesh("armR", br, T(2600, 700, 150), weight=lambda p: (p[:, 2] > wr[2] - .02) * .7 + .1), "armR"); arms["armR"] = ([el, wr, V(*P(287, 330, -.178))], [(-.672, 1.255, 2.110), (-.790, 1.080, 2.455), (-.8175, 1.007, 2.558)])
@@ -323,7 +247,7 @@ def build(parts="all"):
         hand(G, wr, unit(V(.93, -.12, .30)), V(-.30, -.16, .94), .325, curl=(.30, .42, .50, .46), spread=.07, thumb=(.95, .05), side=1, wrist=.125, fat=1.08); put(G.mesh("armL", br, T(2600, 700, 150), weight=lambda p: (p[:, 2] > wr[2] - .02) * .7 + .1), "armL"); arms["armL"] = ([el, wr, wr + unit(V(.93, -.12, .30)) * .325], [(.668, 1.235, 2.070), (.862, 1.125, 2.415), (1.032, 1.020, 2.540)])
     for k, (a, c) in arms.items(): ARM[k] = ([shaped(p)[0] for p in a], [V(*p) for p in c])
     for lod in range(3):
-        for kind, draw, w in (("lamp", lambda b, l: [lathe_leg(b, s * .925, -.60, l) for s in (1, -1)], "body"), ("fixed", book, "body"), ("head", wreath, "head")):
+        for kind, draw, w in (("lamp", lambda b, l: [lathe_leg(b, s * .925, -.60, l) for s in (1, -1)], "body"), ("fixed", book, "body"), ("metres", wreath, "head")):
             if parts in ("all", w): b = Build(); b.mat(mat("BRONZE", LEAF if draw is wreath else FLAT if kind == "lamp" else DARK)); draw(b, lod); o = b.obj(kind, 40); o["kind"] = kind; out[lod].append(o)
         b = Build(); b.mat(mat("BRONZE", FLAT))
         if parts in ("all", "body"): furniture(b, lod)
@@ -354,8 +278,9 @@ if __name__ == "__main__":
         def bronze(P, N, A):
             # measured at second 256: blue-black slate, 4 to 7 % where it faces the camera, 1.5 % in the lap; paler streaks down the cloth, a little olive in the hollows
             up = N[:, 2]; n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); fine = bs.fbm(P, (90, 90, 14), 2, 3); o = bs.fbm(P, 2.1, 3, 17); st = 1 - np.abs(up); hd = np.clip((P[:, 2] - P[:, 2].max() + .70) / .05, 0, 1) * (np.abs(P[:, 0] + .008) < .19) * (P[:, 1] > .30); k = np.where(hd > .5, 0, bulge(P, N)); q = hd > .5; k[q] = np.minimum(bulge(P[q], N[q], .012), 0) * .5 if q.sum() > 200 else 0
-            c = bs.mix(bs.rgb(52, 57, 66), bs.rgb(76, 84, 96), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(56, 54, 46), np.clip((o - .50) * 5, 0, .8)); c = bs.mix(c, bs.rgb(94, 106, 116), np.clip((v - .54) * 5, 0, .30) * st); c = bs.mix(c, bs.rgb(34, 36, 40), np.clip((.44 - v) * 5, 0, .35) * st)
-            c = bs.mix(c, bs.rgb(118, 128, 136), np.clip(k * 1.6 - .42, 0, .70)); c = bs.mix(c, bs.rgb(24, 24, 24), np.clip(-k * 1.8 - .05, 0, .85)); zb = P[:, 2] - P[:, 2].max() + 3.031; c = c * ((.72 + .56 * fine) * np.interp(zb, (.4, .70, .85, 1.0, 1.7, 2.1, 2.4), (.76, .80, 1.14, 1.14, .96, .80, .82)))[:, None]; c = c * (1 - .42 * np.clip(up * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.10 - A * 1.55, 0, .94))
+            c = bs.mix(bs.rgb(52, 57, 66), bs.rgb(76, 84, 96), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(56, 54, 46), np.clip((o - .50) * 5, 0, .8)); c = bs.mix(c, bs.rgb(94, 106, 116), np.clip((v - .54) * 5, 0, .30) * st * (1 - .8 * hd)); c = bs.mix(c, bs.rgb(34, 36, 40), np.clip((.44 - v) * 5, 0, .35) * st * (1 - .8 * hd))
+            lp = np.clip((.50 - np.abs(P[:, 0] + .008)) / .10, 0, 1) * np.clip((P[:, 2].max() - 1.67 - P[:, 2]) / .10, 0, 1); c = bs.mix(c, bs.rgb(118, 128, 136), np.clip(k * 1.6 - .42, 0, .70) * (1 - .45 * lp)); c = bs.mix(c, bs.rgb(24, 24, 24), np.clip(-k * 1.8 - .05, 0, .85)); zb = P[:, 2] - P[:, 2].max() + 3.031; c = c * ((.72 + .56 * fine) * np.interp(zb, (.4, .70, .85, 1.0, 1.7, 2.1, 2.4), (.76, .80, 1.14, 1.14, .96, .80, .82)))[:, None]; c = np.where(hd[:, None] > .5, c * .86, c); arm = np.clip((np.abs(P[:, 0] + .008) - .60) / .08, 0, 1) * np.clip((zb - 1.72) / .12, 0, 1); c = bs.mix(c, bs.rgb(46, 46, 50) * (.8 + .4 * n)[:, None], .85 * arm); lap = np.clip((.50 - np.abs(P[:, 0] + .008)) / .10, 0, 1) * np.clip((1.36 - zb) / .10, 0, 1); c = c * bs.mix(np.ones((1, 3)), A3(.60, .565, .54), lap); c = c * (1 - .42 * np.clip(up * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.10 - A * 1.55, 0, .94))
+        A3 = lambda *a: np.array([a], float)
         def plain(P, N, A):
             n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); c = bs.mix(bs.rgb(40, 41, 46), bs.rgb(58, 61, 68), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(70, 76, 80), np.clip((v - .55) * 5, 0, .5) * (1 - np.abs(N[:, 2]))); c = c * (1 - .30 * np.clip(N[:, 2] * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.0 - A * 1.4, 0, .9))
         import mathutils.kdtree
