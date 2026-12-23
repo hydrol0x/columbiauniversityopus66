@@ -134,7 +134,7 @@ static void lampPedestal(Wall& W, float x, int s) {      // plain foot, fillet, 
     for (int e = 0; e < 2; e++) W.box(x - (e ? .02f : .055f), x + (e ? .02f : .055f), 46.70f - (e ? .055f : .02f), 46.70f + (e ? .055f : .02f), 2.263f + e * .001f, {104, 96, 88}, L);      // small cross cut into the front
     std::vector<vec2> q{{0, 47.27f}, {-1.25f, 47.27f}}; for (int k = 1; k <= 12; k++) { float u = k / 12.f; q.push_back({-1.25f - .82f * u, 46.93f + .34f * (.5f + .5f * std::cos(PI * u))}); } q.push_back({-2.09f, 46.86f}); b.tint = P;
     for (size_t k = 0; k + 1 < q.size(); k++) { vec2 A = q[k], C = q[k + 1]; b.quad({x - .53f, C.x, C.y}, {x + .53f, C.x, C.y}, {x + .53f, A.x, A.y}, {x - .53f, A.x, A.y}, L); for (int e = -1; e <= 1; e += 2) { vec3 p0{x + e * .53f, A.x, 46.85f}, p1{x + e * .53f, C.x, 46.85f}, p2{x + e * .53f, C.x, C.y}, p3{x + e * .53f, A.x, A.y}; if (e < 0) b.quad(p0, p1, p2, p3, L); else b.quad(p1, p0, p3, p2, L); } }
-    washed(b, v0); W.put("sp_lamp", x, -.70f, 47.27f, {150, 188, 180}); light(W.w, fp(W.f, x, -.70f, 49.95f), WARM, s ? 800 : 260, 8);      // the northern one burns low in the footage
+    washed(b, v0); W.put("sp_lamp", x, -.70f, 47.27f, {122, 174, 163}); light(W.w, fp(W.f, x, -.70f, 49.95f), WARM, s ? 800 : 260, 8);      // the northern one burns low in the footage
 }
 static void greatDoor(World& w) {
     Wall g(w, {PX + PD, YC + PH}, {PX + PD, YC - PH}); MeshBuilder& b = g.b; const float m = PH, zf = 46.51f, hw = 1.2185f, zt = 51.235f; const size_t v0 = b.v.size(); b.tint = STI;
