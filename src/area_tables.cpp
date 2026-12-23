@@ -3,12 +3,12 @@
 #include "campus.h"
 namespace {
 struct At { float x, y, deg; };
-void put(World& w, const char* n, float x, float y, float deg) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180); }
+void put(World& w, const char* n, float x, float y, float deg, Tint t = {}) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180, 0, 0, t); }
 float jit(float x, float y, float a) { float s = std::sin(x * 12.9898f + y * 78.233f + a * 37.719f) * 43758.55f; return (s - std::floor(s)) * 2 - 1; }
 // long table of weathered boards with its two loose benches; deg 0: long side along Y
-void picnic(World& w, float x, float y, float deg, float gap = .61f) {
-    put(w, "tb_plank", x, y, deg); const float a = deg * PI / 180, c = std::cos(a), s = std::sin(a);
-    for (int e : {-1, 1}) { const float u = e * (gap + .035f * jit(x, y, e)), v = .07f * jit(x, y, e + 5.f); put(w, "tb_pbench", x + u * c - v * s, y + u * s + v * c, deg + 1.6f * jit(x, y, e + 9.f)); }
+void picnic(World& w, float x, float y, float deg, float gap = .61f, Tint t = {}) {
+    put(w, "tb_plank", x, y, deg, t); const float a = deg * PI / 180, c = std::cos(a), s = std::sin(a);
+    for (int e : {-1, 1}) { const float u = e * (gap + .035f * jit(x, y, e)), v = .07f * jit(x, y, e + 5.f); put(w, "tb_pbench", x + u * c - v * s, y + u * s + v * c, deg + 1.6f * jit(x, y, e + 9.f), t); }
 }
 // round table on bent bars; each chair stands in the direction given (degrees, 0 = +X), its back turned to the outside, drawn out by the metres after it
 struct Chair { float dir, out; };
@@ -35,7 +35,7 @@ void build(World& w) {
         {-58.7f, -139.0f, 30}, {-63.4f, -138.85f, 70}, {-68.1f, -138.65f, 10}}) put(w, "tb_strap3", q.x, q.y, q.deg);      // 1880: under the south wall of Pulitzer Hall
     // boards on black frames: Pupin plaza (536), Revson plaza (size and places fitted to 978, 980, 984, 986, 1000, 1008, 1180, 1184)
     for (At q : {At{-33.1f, 162.9f, 90}, {-33.1f, 167.8f, 91}, {-33.2f, 172.8f, 89},
-        {123.12f, -22.9f, 91}, {123.16f, -28.0f, 89.3f}, {123.2f, -34.5f, 90.3f}, {122.98f, -39.27f, 90}, {124.82f, -39.4f, 89}, {124.0f, -47.65f, 93}}) picnic(w, q.x, q.y, q.deg);
+        {123.12f, -22.9f, 91}, {123.16f, -28.0f, 89.3f}, {123.2f, -34.5f, 90.3f}, {122.98f, -39.27f, 90}, {124.82f, -39.4f, 89}, {124.0f, -47.65f, 93}}) picnic(w, q.x, q.y, q.deg, .61f, q.y > 100 ? Tint{255, 232, 212} : Tint{});      // the boards of Pupin plaza are younger, still warm (536)
     for (At q : {At{123.4f, -55.25f, 0}, {128.1f, -16.2f, 1}, {131.1f, -16.05f, -4}, {135.3f, -15.7f, 0}, {127.45f, -68.7f, -1}, {130.3f, -68.05f, -3}, {133.4f, -67.75f, -1.6f}, {137.85f, -67.9f, -1}, {141.0f, -68.05f, 0}}) picnic(w, q.x, q.y, q.deg, .75f);
     put(w, "tb_chair", -31.6f, 166.4f, -80);      // one left beside them (520, 536)
     // round tables with loose armchairs: setts before Greene Hall (1072 to 1088, 1144), Furnald's garden (1912), the glass link (1920)
