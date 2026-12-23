@@ -116,6 +116,7 @@ void centre(Fc& F, float xc) {                                           // thre
         if (std::fabs(o) < 3) { F.in({150, 156, 160}); b.box({x - .23f, -1.65f - .565f, 44.36f}, {x + .23f, -1.65f - .40f, 44.94f}, M_BRONZE, NOB); } }      // bronze tablets on the two middle columns
     // platform and six steps
     const float yc = -1.65f, yp = -2.75f, hw = 9.1f; F.box({X(-hw), yp, ZG}, {X(hw), .3f, ZP}, M_GRANITE, {236, 232, 226}, NOB | 16); for (int k = 1; k < 6; k++) F.box({X(-hw), yp - .33f * k, ZG}, {X(hw), yp - .33f * (k - 1), ZP - .15f * k}, M_GRANITE, {236, 232, 226}, NOB | 16);
+    if (int k = w.proto("col_corinthian_barnard"); k >= 0) for (auto& l : w.protos[size_t(k)].lod) for (auto& v : l.v) v.ex[1] = 255;      // the columns take the warm tint they are placed with (seconds 2282 to 2316)
     for (float o : COL) { F.put("col_corinthian_barnard", X(o), yc, ZP, 0, 0, PS); if (o != 0) F.put("bn_topiary", X(o) + (o < 0 ? .55f : -.0f) + (o < -5 ? .1f : 0), -3.02f + .3f, ZP); }
     // entablature of the portico: two fasciae, egg and dart, letter frieze, dentils, modillions under a deep cornice black with soot along its top
     const float yf = yc - .55f, z0 = 55.73f; Path e = facePath(F.f, {{X(-H), .1f}, {X(-H), yf}, {X(H), yf}, {X(H), .1f}}); b.frame({0, 0, 0}); b.tint = PS; auto sw = [&](const Mould& m, float z) { mas::run(b, e.p, false, m, z, LM); };
