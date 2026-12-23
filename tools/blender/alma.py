@@ -210,11 +210,11 @@ def plate(b, s, lod):
 MH, BH, TALL = .474, 1.24, 1.096     # marble slab, granite block (units of SIZE) and the figure's stretch: head 3.9 m above the landing in second 256 and 4.0 m in the lidar
 def pedestal(b, lod):
     """bronze plinth, veined marble slab with faint letters, granite block on a wider step. z=0 is the plinth top. Returns depth below 0"""
-    g = mat("GRANITE", BLOCK); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", FLAT); e = .012; b.mat(br); b.rect([(0, -.105), (0, -.050), (-.010, -.046), (-.010, -.038), (0, -.034), (.0, -.014), (-.008, -.004), (-.02, 0)] if lod < 2 else [(0, -.105), (0, 0)], 1.297, 1.437, (0, .123, 0)); z = -.105
+    g = mat("GRANITE", BLOCK); mb = mat("MARBLE", MARBLE_TINT); br = mat("BRONZE", FLAT); e = .012; b.mat(br); b.rect([(.004, -.105), (.004, -.092), (0, -.088), (0, -.012), (-.004, -.004), (-.014, 0)] if lod < 2 else [(0, -.105), (0, 0)], 1.297, 1.437, (0, .123, 0)); z = -.105
     b.mat(mb); m = (.22, .5, 9.)[lod]; fine(b, 1.364, 1.407, z - MH, z, m, .183); z -= MH; b.mat(g)      # their grain, veins, joints and stains: shaders/pedestal.glsl
     fine(b, 1.477, 1.521, z - BH, z, m, .121); z -= BH; b.ngon([(x, y, z) for x, y in ((-2.03, -1.95), (2.03, -1.95), (2.03, 1.95), (-2.03, 1.95))]); fine(b, 2.03, 1.95, z - .68, z, m); bot = z - .68
     if lod < 2:
-        zc = -.105 - MH; b.mat(mat("BRONZE", (112, 118, 116))); [b.text(t, .30, (x, -1.40, zc - .5900), .020, 1.10, dims=(w, .1815), light=True, res=2) for t, x, w in (("ALMA", -.532, .804), ("MATER", .4985, .893))]
+        zc = -.105 - MH; b.mat(mat("BRONZE", (182, 160, 138))); [b.text(t, .30, (x, -1.40, zc - .5900), .020, 1.10, dims=(w, .1815), light=True, res=2, off=-.0035) for t, x, w in (("ALMA", -.532, .804), ("MATER", .4985, .893))]
     return -bot
 MARBLE_TINT = (104, 94, 88); BLOCK = (226, 230, 238)
 def fine(b, hx, hy, z0, z1, st, cy=0.):
@@ -278,8 +278,8 @@ if __name__ == "__main__":
         def bronze(P, N, A):
             # measured at second 256: blue-black slate, 4 to 7 % where it faces the camera, 1.5 % in the lap; paler streaks down the cloth, a little olive in the hollows
             up = N[:, 2]; n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); fine = bs.fbm(P, (90, 90, 14), 2, 3); o = bs.fbm(P, 2.1, 3, 17); st = 1 - np.abs(up); hd = np.clip((P[:, 2] - P[:, 2].max() + .70) / .05, 0, 1) * (np.abs(P[:, 0] + .008) < .19) * (P[:, 1] > .30); k = np.where(hd > .5, 0, bulge(P, N)); q = hd > .5; k[q] = np.minimum(bulge(P[q], N[q], .012), 0) * .5 if q.sum() > 200 else 0
-            c = bs.mix(bs.rgb(52, 57, 66), bs.rgb(76, 84, 96), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(56, 54, 46), np.clip((o - .50) * 5, 0, .8)); c = bs.mix(c, bs.rgb(94, 106, 116), np.clip((v - .54) * 5, 0, .30) * st); c = bs.mix(c, bs.rgb(34, 36, 40), np.clip((.44 - v) * 5, 0, .35) * st)
-            c = bs.mix(c, bs.rgb(118, 128, 136), np.clip(k * 1.6 - .42, 0, .70)); c = bs.mix(c, bs.rgb(24, 24, 24), np.clip(-k * 1.8 - .05, 0, .85)); zb = P[:, 2] - P[:, 2].max() + 3.031; c = c * ((.72 + .56 * fine) * np.interp(zb, (.4, .70, .85, 1.0, 1.7, 2.1, 2.4), (.76, .80, 1.14, 1.14, .96, .80, .82)))[:, None]; c = c * (1 - .42 * np.clip(up * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.10 - A * 1.55, 0, .94))
+            c = bs.mix(bs.rgb(52, 57, 66), bs.rgb(76, 84, 96), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(56, 54, 46), np.clip((o - .50) * 5, 0, .8)); c = bs.mix(c, bs.rgb(94, 106, 116), np.clip((v - .54) * 5, 0, .30) * st * (1 - .8 * hd)); c = bs.mix(c, bs.rgb(34, 36, 40), np.clip((.44 - v) * 5, 0, .35) * st * (1 - .8 * hd))
+            c = bs.mix(c, bs.rgb(118, 128, 136), np.clip(k * 1.6 - .42, 0, .70)); c = bs.mix(c, bs.rgb(24, 24, 24), np.clip(-k * 1.8 - .05, 0, .85)); zb = P[:, 2] - P[:, 2].max() + 3.031; c = c * ((.72 + .56 * fine) * np.interp(zb, (.4, .70, .85, 1.0, 1.7, 2.1, 2.4), (.76, .80, 1.14, 1.14, .96, .80, .82)))[:, None]; c = np.where(hd[:, None] > .5, c * .74, c); c = c * (1 - .42 * np.clip(up * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.10 - A * 1.55, 0, .94))
         def plain(P, N, A):
             n = bs.fbm(P, 3.2, 4); v = bs.fbm(P, (30, 30, 2.4), 2, 5); c = bs.mix(bs.rgb(40, 41, 46), bs.rgb(58, 61, 68), (n - .32) * 2.6); c = bs.mix(c, bs.rgb(70, 76, 80), np.clip((v - .55) * 5, 0, .5) * (1 - np.abs(N[:, 2]))); c = c * (1 - .30 * np.clip(N[:, 2] * 1.4 - .3, 0, 1))[:, None]; return bs.mix(c, bs.rgb(20, 20, 21), np.clip(1.0 - A * 1.4, 0, .9))
         import mathutils.kdtree
