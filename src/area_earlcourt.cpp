@@ -54,11 +54,11 @@ void lantern(World& w, vec2 c, float zTip) {
     m.frame({c.x, c.y, z}); m.tint = D; m.quad({-.24f, -.24f, ze - .05f}, {-.24f, .24f, ze - .05f}, {.24f, .24f, ze - .05f}, {.24f, -.24f, ze - .05f}, L); m.box({-.235f, -.235f, z1}, {.235f, .235f, ze - .03f}, L); m.tint = ST;
     m.lathe({{.165f, zr - .02f}, {.165f, zr + .035f}, {.145f, zr + .05f}, {.105f, zr + .075f}, {.105f, zr + .10f}, {.135f, zr + .125f}, {.135f, zr + .155f}, {.10f, zr + .185f}, {.095f, zr + .20f}, {.128f, zr + .25f}, {.142f, zr + .305f}, {.132f, zr + .37f}, {.095f, zr + .435f}, {.045f, zr + .49f}, {.020f, zr + .53f}, {.0f, zr + .555f}}, 24, {0, 0, 0}, L); m.frame({0, 0, 0}); m.tint = {}; solid(w, c, .42f, z, z + T - .3f);
 }
-// two steel rails with seven posts each, a post on every third step (feb21 388)
+// two steel rails with eight posts each, on the second and third step and then on every third (feb21 388, drone2 300); the steps are those of b_earl.cpp
 void rails(World& w) {
-    MeshBuilder& m = w.st; const float xt = -64.3f, run = .362f, ztop = 49.46f; const float zg = std::min(w.groundZ(-57.1f, .40f), 46.6f); const int n = std::max(8, int((ztop - zg) / .152f + .5f)); const float rise = (ztop - zg) / n; m.frame({0, 0, 0});
-    for (float y : {-.96f, 1.62f}) { m.tint = {186, 184, 168}; auto at = [&](float j) { return vec3{xt + (j + .5f) * run, y, ztop - (j + 1) * rise}; }; std::vector<vec3> t; const vec3 a = at(0), e = at(18); t.push_back(a + vec3{-.10f, 0, .93f}); t.push_back(a + vec3{-.03f, 0, .935f}); t.push_back(a + vec3{.05f, 0, .885f}); t.push_back(e + vec3{.02f, 0, .90f}); t.push_back(e + vec3{.09f, 0, .845f}); m.tube(t, .0215f, 9, M_ALU);
-        for (int k = 0; k <= 6; k++) { const vec3 p = at(k * 3.f); m.cyl(p, p + vec3{0, 0, k ? .90f : .925f}, .0165f, .0165f, 8, M_ALU, false); m.lathe({{.034f, 0}, {.034f, .012f}, {.024f, .026f}, {.0165f, .03f}}, 10, p, M_ALU); }
+    MeshBuilder& m = w.st; const float xt = -67.0f, run = .463f, ztop = 49.29f; const float zg = std::min(w.groundZ(-56.9f, .40f), 46.4f); const int n = 22; const float rise = (ztop - zg) / n; m.frame({0, 0, 0});
+    for (float y : {-.96f, 1.62f}) { m.tint = {186, 184, 168}; auto at = [&](float j) { return vec3{xt + (j - .5f) * run, y, ztop - j * rise}; }; std::vector<vec3> t; const vec3 a = at(2), e = at(21), d = normalize(e - a); t.push_back(a - d * .42f + vec3{0, 0, .915f}); t.push_back(a + vec3{0, 0, .915f}); t.push_back(e + vec3{.05f, 0, .895f}); t.push_back(e + vec3{.10f, 0, .855f}); m.tube(t, .0215f, 9, M_ALU);
+        for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.cyl(p, p + vec3{0, 0, .90f}, .0165f, .0165f, 8, M_ALU, false); m.lathe({{.034f, 0}, {.034f, .012f}, {.024f, .026f}, {.0165f, .03f}}, 10, p, M_ALU); }
         const vec3 p = a, q = e; const vec3 u{0, 0, .92f}; for (vec3 v : {p, q, q + u, p, q + u, p + u}) w.colTri.push_back(v); } m.tint = {};
 }
 void build(World& w) {
