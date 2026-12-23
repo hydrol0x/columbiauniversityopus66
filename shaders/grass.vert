@@ -8,6 +8,7 @@ layout(location = 2) in vec3 iP;      // middle of the patch
 layout(location = 3) in vec2 iG;      // slope of the ground along x and y (halved)
 layout(location = 4) in vec4 iT;      // tint of the ground, a random number
 #include "lawn.glsl"
+#include "litter.glsl"
 out vec3 vN; out vec3 vCol; out vec4 vM; out vec2 vS;
 void main() {
     gl_Position = vec4(2., 2., 2., 1.); vN = vec3(0, 0, 1); vCol = vec3(0); vM = vec4(0); vS = vec2(0); const float S = .5;
@@ -30,6 +31,7 @@ void main() {
     // colour: pale sheath at the foot, the clump's own green, withered tips, dead leaves of last summer between them
     vec3 live = T.live * mix(1., mix(.78, 1.26, hc.y), 1. - .6 * far) * mix(vec3(.82, .96, 1.10), vec3(1.18, 1.05, .88), r.y) * mix(.85, 1.15, r4); vec3 st = T.straw * mix(mix(.42, 1.02, r4), .70, far * .7) * mix(vec3(1.), vec3(.86, .80, .74), r.x); vec3 g = mix(live, st, dead); g = mix(g, st, (1. - dead) * smoothstep(.62, 1., t) * step(r.z, mix(.38, .06, SEASON)) * (.85 - .6 * far)); g = mix(g, mix(T.straw, live, .55) * .75, (1. - dead) * smoothstep(.34, .0, t) * .6 * (1. - far));
     g = mix(g, mix(T.live, T.straw * .74, T.dry), .6 * far);      // a far blade stands for many
+    float under = lying(root); if (under > .01) { vec2 lc = floor(root / .05); if (hash12(lc + 17.) < under * .85) { vec3 lf = pow(texelFetch(uLitter, ivec2((root + (hash22(lc) - .5) * 1.2 - uLitterR.xy) * uLitterR.zw * vec2(textureSize(uLitter, 0))), 0).rgb, vec3(2.2)); if (lf.r > .001) g = mix(g, lf * .75, .95 * smoothstep(3., 9., de)); } }      // leaves lie on the blades
     vec3 tint = iT.rgb * iT.rgb * (iT.rgb * .3 + .7); vCol = g * mix(1.25, .92, far) * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6); float open = max(T.bare, T.dry * .35);      // light reaches the foot of a thin stand
     float hgt = t * mix(1., .55, th / 1.5), k = mix(hgt, .78, far * .8); vM = vec4(mix(.70 + .2 * open, 1., k), mix(.55 + .3 * open, 1., smoothstep(0., .8, k)), mix(.42, .72, smoothstep(.5, 8., de)) + .15 * dead, dead); vS = vec2(x, (1. - smoothstep(1., 2.5, de)) * (1. - tri)); gl_Position = uVP * vec4(P, 1.);
 }
