@@ -254,7 +254,8 @@ void main() {
             float w = vIC.w, l = pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 14.);
             if (w > 8.) alb = pow(pic, vec3(2.2)) * mix(vec3(1.), vL, smoothstep(.02, .10, pic.r - pic.g + (vL.g > .99 || vL.b < .05 ? 1. : 0.)));
             else if (w < 0.) alb = mix(alb * (mat > 26 ? .55 : 1.), vIC.rgb * l * .62, w < -1. ? .75 : -w * .7);
-            else { float e = w + (mix(own, hash12(cell + 2.9), far) - .5) * .85 * min(1., w * 4.); alb = mix(alb, vIC.rgb * l * .70, smoothstep(.10, .45, e)); alb = mix(alb, vL * l * .70, smoothstep(.45, .90, e)); alb = mix(alb, vL * l * vec3(.40, .32, .29), smoothstep(1.08, 1.45, e)); }
+            else { float e = w + (mix(own, hash12(cell + 2.9), far) - .5) * .85 * min(1., w * 4.); alb = mix(alb, vIC.rgb * l * .70, smoothstep(.10, .45, e)); float hu = mix(fract(own * 7.31 + .17), hash12(cell + 6.7), far); vec3 fu = mix(vL, vIC.rgb * .92, .85 * smoothstep(.42, .12, hu)); fu *= mix(vec3(1.), vec3(1.02, .60, .95), smoothstep(.62, .92, hu) * smoothstep(1.6, 3.4, vL.r / max(vL.g, .001)));      // yellow, olive and red leaves hang side by side; a ginkgo is all one gold
+                alb = mix(alb, fu * l * .70, smoothstep(.45, .90, e)); alb = mix(alb, vL * l * vec3(.40, .32, .29), smoothstep(1.08, 1.45, e)); }
         }
         if (crown) alb *= mix(.60, 1.40, mix(own, hash12(cell + 4.1), far)) * mix(.55, 1.06, smoothstep(.10, .85, vE.z));      // no two leaves are alike, and those inside the crown see little but other leaves
         alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); o2 = vec4(0, 0, 0, crown && vE.y > .5 ? 2. : 1.); return;
@@ -418,7 +419,9 @@ void main() {
                     alb *= 1. - .55 * spots(vP.xy, .16, .003, .007, .25, fl.x); g.x = sin(ph) * .5 * near; ao *= mix(.95, .82 + .18 * cos(ph), near); rough = .62;
                 } else {
                     vec3 q = textureLod(uAlb, vec3(st, m0.w), 12.).rgb * m0.rgb * tint; float gr = dot(alb / q, vec3(.3, .5, .2)), fine = vnoise(vec2(lp.x * 210. + h1 * 60., lp.y * 3.1)), run = vnoise(vec2(lp.x * 38. + h2 * 40., lp.y * .9)); gr = mix(1., gr, .55 * clamp(1.6 - fl.x * 260., 0., 1.)) * (1. + .22 * (fine - .5) * clamp(1.5 - fl.x * 300., 0., 1.) + .16 * (run - .5));
-                    alb = q * gr * mix(1., .94 + .12 * h1, seen) * mix(vec3(1.), mix(vec3(.99, 1., 1.012), vec3(1.012, 1., .985), h2), seen); if (ew) alb *= vec3(1.06, 1., .95); alb *= 1. - .20 * smoothstep(.60, .92, vnoise(vec2(lp.x * 2.3 + sid.y, lp.y * .8))) - .06 * smoothstep(.016, .0, d.x);
+                    alb = q * gr * mix(1., .94 + .12 * h1, seen) * mix(vec3(1.), mix(vec3(.99, 1., 1.012), vec3(1.012, 1., .985), h2), seen); if (ew) alb *= vec3(1.06, 1., .95); alb *= 1. - .20 * smoothstep(.60, .92, vnoise(vec2(lp.x * 2.3 + sid.y, lp.y * .8))) - .30 * smoothstep(.022, .002, d.x);
+                    float wz = smoothstep(.34, .66, vnoise(lp * vec2(.42, .33) + 7.) * .7 + vnoise(lp * 1.4) * .3), sp = vnoise(vec2(lp.x * 11. + h1 * 9., lp.y * 2.6 + h2 * 9.)) * .62 + vnoise(vec2(lp.x * 31., lp.y * 9.)) * .38;      // where the stain has worn off: grey wood along the boards, a pale film beside it
+                    alb = mix(alb, alb * vec3(.52, .60, .72), smoothstep(.53, .68, sp) * (.18 + .62 * wz) * seen); alb *= 1. + vec3(.30, .32, .34) * smoothstep(.50, .30, sp) * (.25 + .75 * wz) * seen; alb *= 1.03;
                     g = vec2(sign(sf.y), sign(sf.x)) * smoothstep(.009, .001, d) * step(fl, vec2(.008)) + (vec2(h1, h2) - .5) * vec2(.05, .015) * seen;
                 }
                 alb = mix(alb, vec3(.012, .011, .010), j * .92); N = normalize(N + vec3((ew ? g.yx : g) * .45, 0.)); ao *= 1. - .45 * j;
