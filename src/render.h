@@ -41,6 +41,7 @@ private:
     struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, tex = 0; uint32_t first[4][8], count[4][8]; std::vector<CoverPatch> patch; std::vector<TurfBlock> block; } cover; void loadCover(World& w); void drawCover(const vec4 pl[6], const Camera& c);
     GLuint texLitter = 0; vec4 litterR{0, 0, 0, 0};      // fallen leaves (seasons.cpp, litter.glsl)
     GLuint texEd[3] = {0, 0, 0}; vec4 brR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (borders.cpp)
+    GLuint texSilt = 0; vec4 slR{0, 0, 0, 0}; std::vector<uint8_t> openData; void loadSilt(World& w);      // silt, earth, feet and damp on the ground (silt.cpp, silt.glsl)
     GLuint texMarks = 0; vec4 mkR; void loadMarks(World& w);      // paint, covers and repairs of the streets (area_markings.cpp, marks.glsl)
     vec4 gzR, edR, opR; GLuint texOpen = 0; void loadOpenMap(); void group(size_t proto); void loadGroundMap(World& w); void loadPaving(World& w); void loadMaterials(); void loadVolumes(); void select(const vec4 planes[6], vec3 eye, float lodBias, bool shadow, float maxDist); void drawInst(Prog* kinds, const std::function<void(Prog&)>& ready); void buildSurface(bool ids); void surface(Prog& p, const Camera& c); void shadows(const Camera& c);
 };
