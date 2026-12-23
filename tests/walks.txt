@@ -121,6 +121,10 @@ noco_stair_foot      -96.7 203 270 12 0
 noco_stair_up        -94.1 189.0 90 10 0
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
+# the Law School: from the plaza up its two flights to the glass doors; along the wing on 116th Street past the street doors; into the portal
+law_plaza_doors      148 -66.6 0 12 0 14.5
+law_116th_front      152 -92.2 0 40 0 75.8
+law_street_doors     171.9 -93 90 6 0 3.9
 # the terrace before Schapiro: up both flights of steps, down the east ramp, up the west one; against the round bench of the engineering terrace
 schapiro_steps_up    34.0 152.9 180 9 0 16.9
 schapiro_ramp_down   15.5 158.4 0 14 0 21.3
@@ -139,6 +143,9 @@ faculty_house_ramp   253 -27.6 0 20 0
 court_east_steps     95.4 39.1 180 16 0 18.3
 court_west_steps     77.6 48.6 270 13 0 23.9
 court_door_landing   74.6 50.0 270 9 0 6.6
+chapel_walk          41 -.3 0 14 0 26.4
+chapel_north_mouth   41.5 13.9 0 12 0 22.6
+chapel_south_mouth   41.5 -15.3 0 12 0 22.6
 # East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center
 ec_steps             228 -17.85 0 16 0 19.7
 ec_stair             228 -20.85 0 16 0 30.2
