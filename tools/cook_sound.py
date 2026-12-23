@@ -70,6 +70,11 @@ def steps(ids, fam, n=16, L=.32, gap=.24, clean=1.0, hp=45, lp=None, thr=14, pre
     m = np.median([q[0] for q in c]); c = [q for q in c if abs(q[0] - m) < spread * 1.6]; c.sort(key=lambda q: abs(q[0] - m) * 1.2 + max(0, q[1] - q[0] + 30) * .5); c = c[:n]
     print(f'  {fam}: {len(c)} steps, spread {np.std([q[0] for q in c]):.1f} dB, silence before {np.median([q[1]-q[0] for q in c]):.0f} dB')
     return [q[2] * 10**((-(q[0] - m) * .55 - m) / 20) for q in c]      # natural differences halved
+def more(c, n):
+    """further variants of a small family: two of them a few hundredths apart, a little higher or lower"""
+    g = np.random.default_rng(3); r = list(c)
+    while len(r) < n: a, b = g.choice(len(c), 2, replace=False); k = int(g.uniform(.02, .06) * FS); q = int(1000 * g.uniform(.86, 1.16)); y = np.zeros(max(len(c[a]), len(c[b]) + k)); y[:len(c[a])] += c[a]; y[k:k + len(c[b])] += .6 * c[b]; y = sg.resample_poly(y, q, 1000); r.append(y * 10**(-loud(y) / 20))
+    return r
 def cut(i, fam, a, b, hp=60, lp=None, clean=0, fi=.01, fo=.08, quiet=12):
     x = raw(i, fam); x = filt(x, 'high', hp); x = filt(x, 'low', lp) if lp else x; x = gate(x, clean, quiet=quiet) if clean else x; y = fade(x[int(a * FS):int(min(b * FS, len(x)))], fi, fo); return y * 10**(-loud(y) / 20)
 def calls(i, fam, hp, lp=None, clean=1.2, gap=.5, thr=12, pad=.05, lo=.05, hi=4, n=99, quiet=25):
@@ -107,6 +112,14 @@ def bell(f0, T, seed, strike=1.0, length=None, warm=1.0):
         for k, w in ((-1, 1 - q), (1, q)): y += a * w * np.sin(2 * np.pi * f * (1 + k * s) * t + g.uniform(0, 6.28)) * np.exp(-t / tau) * (1 - np.exp(-t / (.0008 + .0009 * r)))
     n = int(.09 * FS); c = g.normal(size=n) * np.exp(-np.arange(n) / (.012 * FS)); c = sg.sosfilt(sg.butter(2, [f0 * 2.2, min(9000, f0 * 14)], 'band', fs=FS, output='sos'), c); y[:n] += strike * .5 * c / np.abs(c).max(); y = fade(y, .0005, length * .35); return [y * 10**(-loud(y) / 20)]
 
+def grate(hits):
+    """the bearing bars of a grating over a shaft: some thirty partials, soon damped by the frame and the foot, and a loose panel that knocks back"""
+    g = np.random.default_rng(11); f = np.concatenate([g.uniform(90, 260, 4), np.geomspace(300, 5200, 26) * g.uniform(.94, 1.06, 26)]); out = []; t = np.arange(int(.45 * FS)) / FS
+    for h in hits:
+        a = g.normal(size=30) * (f / 700)**-.35 * g.uniform(.3, 1, 30); T = np.clip(.16 * (f / 600)**-.45, .035, .22) * g.uniform(.7, 1.3, 30); ir = sum(a[k] * np.sin(2 * np.pi * f[k] * (1 + g.uniform(-.004, .004)) * t + g.uniform(0, 6.28)) * np.exp(-t / T[k]) for k in range(30))
+        q = int(g.uniform(.035, .07) * FS); ir[q:] += .4 * ir[:-q].copy(); y = sg.fftconvolve(h, ir)[:int(.6 * FS)]; y *= 10**(-loud(y) / 20); d = np.pad(h, (0, len(y) - len(h))); y = y + .55 * d * 10**(-loud(d) / 20); out.append(fade(y, .0015, .2) * 10**(g.uniform(-1.5, 1.5) / 20 - loud(y) / 20))
+    return out
+
 # ---- the families -----------------------------------------------------------------------------------------------------------------------------
 SHOE = dict(gap=.26, L=.34)
 F = {
@@ -115,18 +128,18 @@ F = {
   'step_hard':   lambda n: steps([272547], n, 16, **SHOE),                          # a floor that gives nothing: granite, terrazzo, tile
   'step_soil':   lambda n: steps([278925], n, 16, **SHOE),
   'step_wood':   lambda n: steps([273406], n, 16, **SHOE),
-  'step_dock':   lambda n: steps([275252], n, 9, L=.45, gap=.45, thr=9),            # boards over a hollow
+  'step_dock':   lambda n: steps([275252, 405114, 405112], n, 12, L=.45, gap=.4, thr=7, spread=6),            # boards over a hollow
   'step_gravel': lambda n: steps([249922, 398778], n, 18, L=.36, gap=.24, thr=9),
   'step_grass':  lambda n: steps([429802, 395562], n, 14, L=.42, gap=.35, thr=6, hp=70),
   'step_leaves': lambda n: steps([421791, 62591, 207125, 379175], n, 18, L=.55, gap=.42, thr=7, hp=120),
   'step_snow':   lambda n: steps([382275, 187381], n, 16, L=.55, gap=.42, thr=7, hp=60),
-  'step_grate':  lambda n: steps([50724, 258140, 421134, 421147], n, 10, L=.5, gap=.3, thr=6),
+  'step_grate':  lambda n: grate(steps([272547], n, 12, **SHOE)),                   # a hard step that sets steel bars ringing
   'step_wet':    lambda n: steps([173596], n, 18, L=.28, gap=.26, hp=900),          # the film of water under the sole, laid over the dry step
-  'step_splash': lambda n: steps([249930], n, 9, L=.40, gap=.22, thr=7, hp=250),
+  'step_splash': lambda n: more(steps([249930], n, 9, L=.40, gap=.22, thr=7, hp=250), 12),
   'cloth':       lambda n: steps([97167, 13849, 14186], n, 16, L=.40, gap=.35, thr=5, hp=350, spread=6),
   # the city
   'bed_hum':     lambda n: loop([(212146, .3, 27), (154858, .5, 22)], n, 2.5),
-  'bed_street':  lambda n: loop([(212187, .5, 25), (212186, .5, 28), (212197, .5, 19.5)], n, 2.5),
+  'bed_street':  lambda n: loop([(212187, .5, 25), (212186, .5, 28), (212197, .5, 19.5)], n, 2.5, amount=.45),
   'bed_fast':    lambda n: loop([(235541, .5, 28.5), (184609, .5, 20.5)], n, 2.5),
   'bed_wet':     lambda n: loop([(396489, .3, 14.5), (396488, .3, 11.5)], n, 1.5),
   'tyre':        lambda n: loop([(160684, .8, 9.8)], n, 1.2),
@@ -179,7 +192,7 @@ F = {
   'bell':        lambda n: bell(523.3, 7.5, 3, .8, 7),
 }
 SHOTREF, LOOPREF = -20., -26.      # A-weighted level of the loudest 60 ms of a shot, of the whole of a loop, in dB below full scale
-RATE = {'bed': 32000}
+LOW = {'bus', 'siren', 'train', 'plane', 'heli', 'thunder', 'thunder_far', 'bourdon', 'ship'}      # far or deep: nothing over 14 kHz in them
 def main():
     B = {}; bp = f'{OUT}/bank.txt'
     if ONLY and os.path.exists(bp):
@@ -188,7 +201,7 @@ def main():
     old = json.load(open(f'{RAW}/used.json')) if ONLY and os.path.exists(f'{RAW}/used.json') else {}
     for fam, make in F.items():
         if ONLY and fam not in ONLY: continue
-        c = make(fam); looped = fam in LOOPS; fs = 32000 if looped else FS; ref = LOOPREF if looped else SHOTREF; pk = max(np.abs(y).max() for y in c); g = min(10**(ref / 20), .92 / pk); lines = []; at = 0; y = []
+        c = make(fam); looped = fam in LOOPS; fs = 32000 if looped or fam in LOW else FS; c = [sg.resample_poly(q, fs, FS) for q in c] if fam in LOW else c; ref = LOOPREF if looped else SHOTREF; pk = max(np.abs(y).max() for y in c); g = min(10**(ref / 20), .92 / pk); lines = []; at = 0; y = []
         for q in c: pad = np.zeros(0 if looped else int(.05 * fs)); lines.append((fam, at, len(q))); y += [q * g, pad]; at += len(q) + len(pad)
         y = np.concatenate(y); lost = 20 * np.log10(g) - ref      # peaks that would not fit lower the whole family: bank.txt tells the engine by how much
         W.write(f'{RAW}/tmp.wav', fs, (y * 32767).astype(np.int16)) if not looped else None

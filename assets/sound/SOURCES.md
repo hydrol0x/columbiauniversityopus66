@@ -8,10 +8,11 @@ The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and
 | clip | recorded by | title | used in |
 |---|---|---|---|
 | 273115 | sturmankin | paving_11c_sneakers_run.wav | step_pave |
-| 272547 | sturmankin | lino_11c_sneakers_run.wav | step_hard |
 | 278925 | sturmankin | soil_11c_sneakers_run.wav | step_soil |
 | 273406 | sturmankin | wood_11c_sneakers_run.wav | step_wood |
 | 275252 | lwdickens | footsteps wooden dock low boomy.wav | step_dock |
+| 405112 | monte32 | WoodType_1_Footstep_LeatherBoot.wav | step_dock |
+| 405114 | monte32 | WoodType_1_Footstep_Sneakers.wav | step_dock |
 | 249922 | hintringer | walking fast on stones | step_gravel |
 | 398778 | Anthousai | footsteps - gravel 01.wav | step_gravel |
 | 395562 | SoundsForHim | Jogging in a forest.MP3 | step_grass |
@@ -22,10 +23,7 @@ The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and
 | 421791 | markbolden | Walking through leaves | step_leaves |
 | 187381 | jamesrodavidson | Foley Snow Footsteps .wav | step_snow |
 | 382275 | XiiiSamples | Footsteps in snow.wav | step_snow |
-| 50724 | RutgerMuller | Footsteps Metallic Muffled Louder.wav | step_grate |
-| 258140 | SOUNDSCAPE_HUMFAK | 20141119_stairs_H2nextXY.wav | step_grate |
-| 421134 | GiocoSound | Footstep_Metal_1.wav | step_grate |
-| 421147 | GiocoSound | Footstep_Metal_Crouch_1.wav | step_grate |
+| 272547 | sturmankin | lino_11c_sneakers_run.wav | step_grate, step_hard |
 | 173596 | WarcakeStudios | Running | step_wet |
 | 249930 | hintringer | running through a puddle | step_splash |
 | 13849 | adcbicycle | 8.wav | cloth |
