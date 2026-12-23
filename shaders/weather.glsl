@@ -15,7 +15,7 @@ float heightAbove(vec3 gN, float dist) { vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy
 struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches (lightness, pink against green, warm against blue), strength of soot, of runs, of green films, of specks, of pale arrises; gain keeps the mean colour
 Wx wxOf(int mat, bool brick, bool pale) {
     if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);
-    if (pale) return Wx(vec3(.26, .045, .13), .85, .22, .45, 0., .6, 1.04);
+    if (pale) return Wx(vec3(.24, .022, .065), .85, .22, .45, 0., .6, 1.04);
     if (mat == STEPM || mat == STEPPINK) return Wx(vec3(.15, .05, .07), .75, .12, .5, .5, .3, 1.04);      // risers show dark flecks and dirt under the nosing, no runs (tour 240); stonework.cpp gives each block its tone
     if (mat == PRECAST) return Wx(vec3(.15, .025, .06), .45, .26, .30, .3, .25, 1.04);      // smooth panels cast in the works stay far cleaner: faint marks under the sills (drone1:282, tour 1112)
     if (mat == CONCR) return Wx(vec3(.42, .045, .12), .9, .9, .8, .5, .3, 1.07);
@@ -45,7 +45,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 #ifndef INST
     vec4 rim = min(gEd, gIn); float tall = rim.z + rim.w; if (pale && wall && tall > .24 && tall < .85) clean = true;      // a band or one rusticated block: its upper edge is a joint, no ledge that water runs from
 #endif
-    if (clean) W = Wx(vec3(.26, .125, .11), .5, 0., .35, 0., W.edge, 1.02);      // Butler: washed walls, soft pink and grey clouds with the bedding of the stone in them, tan at the foot (tour 1350, 1884)
+    if (clean) W = Wx(vec3(.22, .040, .045), .5, 0., .35, 0., W.edge, 1.02);      // Butler: washed walls, soft grey clouds with the bedding of the stone in them, hardly any pink or green (tour 1764: a third of what stood here), tan at the foot (tour 1350, 1884)
     vec3 Px = dFdx(vP), Py = dFdy(vP); vec2 k = !wall ? vec2(.61) : clean ? vec2(.13, .62) : vec2(.74, .085); bool warp = wall && !clean; vec4 a, b; vec2 md; float turn = abs(gN.x) - abs(gN.y);      // seen along x or y; round shafts pass from one to the other
     if (abs(gN.z) > .72) wxRead(q, Px.xy, Py.xy, k, warp, a, b, md); else if (turn > 0.) wxRead(q, Px.yz, Py.yz, k, warp, a, b, md); else wxRead(q, Px.xz, Py.xz, k, warp, a, b, md);
 #if DMIN < 45
