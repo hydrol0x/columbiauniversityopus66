@@ -7,6 +7,7 @@
 #include "player.h"
 #include "lettering.h"
 #include "render.h"
+#include "traffic.h"
 #include "meter.h"
 #include "robot.h"
 #include "stb_image_write.h"
@@ -79,7 +80,7 @@ static void tick() {
     { double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); int ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (cw >= 16 && ch >= 16 && (int(cw) != ow || int(ch) != oh)) glfwSetWindowSize(a.win, int(cw), int(ch)); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); } }
 #endif
     int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask); if (pressed(a, GLFW_KEY_ESCAPE)) { glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); a.grabbed = false; }
-    update(a, dt); a.r.frame(a.cam, dt, 0); if (a.hud) drawHud(a, w, h, dt); glfwSwapBuffers(a.win);
+    update(a, dt); trafficStep(a.w, dt, a.cam.p, !a.me.s.flying); a.r.frame(a.cam, dt, 0); if (a.hud) drawHud(a, w, h, dt); glfwSwapBuffers(a.win);
 }
 static void onMouse(GLFWwindow*, double x, double y) { App& a = *A; double dx = x - a.mx, dy = y - a.my; a.mx = x; a.my = y; if (!a.grabbed || std::fabs(dx) > 400 || std::fabs(dy) > 400) return; a.cam.yaw -= float(dx) * .0021f; a.cam.pitch = clampf(a.cam.pitch - float(dy) * .0021f, -1.5f, 1.5f); }
 static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS && !A->grabbed) { glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_DISABLED); glfwGetCursorPos(w, &A->mx, &A->my); A->grabbed = true; } }
@@ -99,7 +100,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (getenv("COUNTLISTS")) { fprintf(stderr, "%-13s ", nm); gMeter.count = true; a.r.accum = -1; a.r.frame(a.cam, .016f, 0); continue; }      // what would be drawn, counted only (lists.cpp)
         if (const char* e = getenv("MOVE")) {      // "n,ahead,aside,turn": the last n frames of a walk that ends here, as the window draws them; metres and degrees per frame
             float n = 32, fo = 0, as = 0, tu = 0; sscanf(e, "%f,%f,%f,%f", &n, &fo, &as, &tu); const Camera to = a.cam; a.r.forget(); a.r.accum = -1; a.r.still = true; const vec3 fw{std::cos(to.yaw), std::sin(to.yaw), 0}, rt{fw.y, -fw.x, 0};
-            for (int f = int(n) - 1; f >= 0; f--) { a.cam = to; a.cam.yaw -= tu * f * PI / 180; a.cam.p = to.p - (fw * fo + rt * as) * float(f); a.r.frame(a.cam, .016f, 0); }
+            for (int f = int(n) - 1; f >= 0; f--) { a.cam = to; a.cam.yaw -= tu * f * PI / 180; a.cam.p = to.p - (fw * fo + rt * as) * float(f); trafficStep(a.w, .033f, a.cam.p, false); a.r.frame(a.cam, .016f, 0); }
             std::vector<uint8_t> px; a.r.capture(px); const std::string out = dir + "/" + nm + ".png"; stbi_write_png(out.c_str(), W, H, 3, px.data(), W * 3); fprintf(stderr, "%s moved\n", nm); continue; }
         a.r.accum = frames > 0 ? 0 : -1; for (int f = 0; f < std::max(1, std::abs(frames)); f++) a.r.frame(a.cam, .016f, 0);
         if (getenv("HUDSHOT")) { a.clock = 3; drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3);
