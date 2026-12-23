@@ -12,7 +12,7 @@ float outline(int k, float x, float t) {
 vec3 leafColour(int k, float tone, float r, float up) {
     if (k == 0) { float y = sat(.05 + 1.55 * (tone - .37) + .45 * (r - .5) + .20 * (up - .5)); vec3 c = mix(vec3(.036, .084, .015), mix(vec3(.076, .148, .015), vec3(.158, .222, .018), smoothstep(.45, 1., y)), smoothstep(0., .55, y)); c *= .85 + .30 * fract(r * 7.7); if (up < .3) c *= vec3(.80, .78, .85); return r > .975 ? vec3(.150, .098, .042) : r > .95 ? mix(c, vec3(.24, .22, .05), .6) : c; }
     if (k == 1) { vec3 c = mix(vec3(.022, .042, .014), vec3(.078, .102, .024), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)); float w = fract(r * 13.3); return w > .68 ? mix(vec3(.070, .036, .022), vec3(.150, .088, .046), fract(r * 5.7)) : w > .56 ? mix(c, vec3(.15, .12, .035), .6) : c; }      // lobed leaves on the way to brown
-    vec3 c = mix(vec3(.030, .046, .031), vec3(.066, .090, .050), sat(tone + .6 * (r - .5) + .2 * up - .1)); return r > .97 ? vec3(.115, .080, .045) : mix(c, vec3(.060, .036, .032), step(.88, fract(r * 13.3)) * .6);
+    vec3 c = mix(vec3(.036, .045, .022), vec3(.080, .092, .036), sat(tone + .6 * (r - .5) + .2 * up - .1)); return r > .97 ? vec3(.115, .080, .045) : mix(c, vec3(.066, .038, .030), step(.78, fract(r * 13.3)) * .65);
 }
 void main() {
     int sp = int(uCov.z + .5), la = sp; if (sp == 3) sp = 0; vec3 N = normalize(vN), a; float ao = vM.x, rough = sp == 0 ? .54 : .60, sun = vM.y;

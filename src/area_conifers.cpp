@@ -4,16 +4,16 @@
 #include "shrubkit.h"
 using namespace shrub;
 namespace {
-struct Needles { int layer, tile, tip; float L, perM, droop, roll; C3 in, side, top; };      // spray, its picture for the ends of boughs, length, sprays to a metre of bough, sag, how far sprays turn about their axis; colours inside, outside, on top
+struct Needles { int layer, tile, tip; float L, perM, droop, roll; C3 in, side, top; float taper = .80f; };      // spray, its picture for the ends of boughs, length, sprays to a metre of bough, sag, how far sprays turn about their axis; colours inside, outside, on top
 const Needles CEDAR{L_CONIF, 0, 1, .40f, 13, .14f, .42f, {.62f, .52f, .40f}, {.80f, .86f, .84f}, {.98f, 1.f, .90f}}, ARBOR{L_CONIF, 1, 1, .22f, 26, .0f, 1.1f, {.50f, .46f, .34f}, {.62f, .70f, .60f}, {.80f, .86f, .66f}},
-    SEA{L_CONIF, 2, 2, .25f, 24, .20f, .55f, {.60f, .50f, .38f}, {.86f, .96f, .82f}, {1.f, 1.f, .84f}}, HOLLYTWIG{L_EVER, 3, 3, .25f, 21, .10f, .8f, {.42f, .42f, .36f}, {.74f, .76f, .70f}, {1.f, 1.f, .92f}}, HEMLOCK{L_CONIF, 0, 0, .30f, 17, .45f, .50f, {.50f, .46f, .36f}, {.66f, .70f, .58f}, {.84f, .84f, .66f}};
+    SEA{L_CONIF, 2, 2, .25f, 24, .20f, .55f, {.60f, .50f, .38f}, {.86f, .96f, .82f}, {1.f, 1.f, .84f}}, HOLLYTWIG{L_EVER, 3, 3, .30f, 20, .10f, 1.0f, {.46f, .46f, .38f}, {.86f, .88f, .80f}, {1.f, 1.f, .94f}, .20f}, HEMLOCK{L_CONIF, 0, 0, .30f, 17, .45f, .50f, {.50f, .46f, .36f}, {.66f, .70f, .58f}, {.84f, .84f, .66f}};
 const float SC[3] = {1.f, 1.65f, 2.7f};
 // one bough: t its points; open(p) says how much light reaches a place and how far out it lies
 template <class Open> void bough(Mesh& m, Rng& g, int lod, const std::vector<vec3>& t, float r, const Needles& K, float from, const Open& open, float size = 1) {
     float len = 0; for (size_t k = 1; k < t.size(); k++) len += length(t[k] - t[k - 1]); const float sc = SC[lod] * size; if (r > 0 && lod < 2) stick(m, t, r, r * .3f, {.80f, .70f, .62f}, .16f, .5f); const int n = std::max(2, int(len * (1 - from) * K.perM / (SC[lod] * SC[lod] * .92f * std::sqrt(size)) + .5f)); int side = g.i(2);
     for (int i = 0; i <= n; i++) {
         const bool end = i == n; const float u = end ? .93f : from + (1 - from) * std::pow((i + g.f()) / n, .85f), f = u * float(t.size() - 1); const size_t j = std::min(t.size() - 2, size_t(f)); const vec3 p = mix(t[j], t[j + 1], f - float(j)), a = normalize(t[j + 1] - t[j]); side ^= 1;
-        const vec3 out = normalize(cross(a, vec3{0, 0, 1})) * (side ? 1.f : -1.f), up = cross(normalize(cross(a, vec3{0, 0, 1})), a); const float q = end ? 0 : g.range(.35f, 1.0f) * (1.1f - .45f * u); vec3 d = normalize(a * std::cos(q) + out * std::sin(q) + up * (g.gauss() * .24f + .05f)); const vec3 s = normalize(cross(d, up + rnd3(g) * K.roll)); float w = 1, o = 1; vec3 nn{0, 0, 1}; const float L = K.L * sc * g.range(.72f, 1.18f) * (1.42f - .80f * u); open(p + d * (L * .6f), w, o, nn);
+        const vec3 out = normalize(cross(a, vec3{0, 0, 1})) * (side ? 1.f : -1.f), up = cross(normalize(cross(a, vec3{0, 0, 1})), a); const float q = end ? 0 : g.range(.35f, 1.0f) * (1.1f - .45f * u); vec3 d = normalize(a * std::cos(q) + out * std::sin(q) + up * (g.gauss() * .24f + .05f)); const vec3 s = normalize(cross(d, up + rnd3(g) * K.roll)); float w = 1, o = 1; vec3 nn{0, 0, 1}; const float L = K.L * sc * g.range(.72f, 1.18f) * (1 + .55f * K.taper - K.taper * u); open(p + d * (L * .6f), w, o, nn);
         const float ao = std::max(.035f, w * g.range(.78f, 1.08f)), lit = clampf(.35f + g.gauss() * .22f + .45f * (w - .5f), 0, 1); const C3 c = mixc(mixc(K.in, K.side, smoothstep(.15f, .65f, o)), K.top, lit * smoothstep(.45f, .95f, o)); const float b = g.range(.84f, 1.1f);
         spray(m, p - d * (L * .08f), d, s, normalize(nn + rnd3(g) * .22f), L, L, K.layer, end || u > .85f ? K.tip : K.tile, lod ? 1 : 2, K.droop * g.range(.4f, 1.5f), {c.r * b * .72f, c.g * b * .70f, c.b * b * .66f}, {c.r * b, c.g * b, c.b * b}, std::max(.03f, ao * .55f), ao, .10f); }
 }
@@ -33,10 +33,10 @@ void spread(Mesh& m, int lod, uint64_t seed, float R, float H, int boughs, const
 }
 void coniferProtos(World& w) {
     auto put = [&](const char* n, const Fir& F, const Needles& K, uint64_t seed, float d0) { add(w, n, false, d0, d0 * 3.f, 700, [&](Mesh& m, int l) { fir(m, l, seed, F, K); }); };
-    put("conifer0", {5, 1.95f, 190, -.05f, .40f, .38f, -1, .015f, .30f, .055f}, CEDAR, 31, 20); put("conifer1", {5, 1.75f, 170, .02f, .45f, .36f, -1, .015f, .32f, .050f}, CEDAR, 37, 20);
-    put("hollytree", {6.3f, 2.30f, 175, .05f, .75f, .16f, .55f, .01f, .30f, .075f}, HOLLYTWIG, 43, 20);
+    put("conifer0", {5, 2.10f, 205, -.05f, .40f, .38f, -1, .015f, .30f, .055f}, CEDAR, 31, 20); put("conifer1", {5, 1.95f, 190, .02f, .45f, .36f, -1, .015f, .32f, .050f}, CEDAR, 37, 20);
+    put("hollytree", {6.3f, 2.45f, 230, .22f, .80f, -.10f, .42f, .0f, .22f, .075f}, HOLLYTWIG, 43, 20);
 }
 void coniferSpecies(World& w) {
     const float R[3] = {.80f, 1.25f, 1.9f}, H[3] = {.45f, .75f, 1.15f}; const int n[3] = {60, 110, 190}; for (int k = 0; k < 3; k++) { const std::string id = "shrub_juniper_" + std::to_string(k); add(w, id, false, 12, 38, 420, [&](Mesh& m, int l) { spread(m, l, 61 + uint64_t(k), R[k], H[k], n[k], SEA, .13f); }); library("juniper", id, R[k], H[k]); }
-    add(w, "shrub_arbor_0", false, 16, 50, 500, [&](Mesh& m, int l) { fir(m, l, 81, {3.5f, .62f, 210, .75f, 1.25f, .35f, .62f, .0f, .16f, .035f}, ARBOR); }); library("arbor", "shrub_arbor_0", .66f, 3.5f);
+    add(w, "shrub_arbor_0", false, 16, 50, 500, [&](Mesh& m, int l) { fir(m, l, 81, {3.5f, .66f, 260, .25f, 1.25f, .45f, .60f, .0f, .12f, .035f}, ARBOR); }); library("arbor", "shrub_arbor_0", .66f, 3.5f);
 }
