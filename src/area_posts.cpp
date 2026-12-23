@@ -36,7 +36,7 @@ void build(World& w) {
     for (float x : {65.1f, 70.25f}) put(w, "bike_post", x, -137.56f, 90);                                      // 1360: on Hamilton's south pads
     // direction boards and signs
     if (has(w, "map_stand")) { w.put("map_stand", {130.5f, -23.4f, 48.35f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45); put(w, "map_stand", 38.0f, 44.4f, 12);      // 984, 516, 362, 936
-    put(w, "access_post", 96.6f, -17.3f, -89); put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "lawn_light", 47.3f, 150.6f); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 684, 1764
+    put(w, "access_post", 97.7f, -17.4f, -89); put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "lawn_light", 47.3f, 150.6f); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 684, 1764
     // floodlights on stakes at the feet of the old trees of College Walk (1290 to 1300)
     for (auto& t : w.trees) if (t.dbh > .33f && std::fabs(t.p.x) > 47 && std::fabs(t.p.x) < 113 && (std::fabs(t.p.y + 98) < 3.6f || std::fabs(t.p.y + 111.5f) < 3.6f)) { const float s = t.p.y > -104.7f ? -1.f : 1.f, y = t.p.y + s * 1.25f; put(w, "tree_spot", t.p.x + .35f, y, s > 0 ? 0.f : 180.f); }
 }
