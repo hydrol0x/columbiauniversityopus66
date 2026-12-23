@@ -356,8 +356,8 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     if (gMeter.on) gMeter.cull += nowSeconds() - tc; glEnable(GL_CULL_FACE);
     if (!(skip & SKIP_GRASS)) { drawGrass(pl, cam); drawCover(pl, cam); } tick("grass"); glEnable(GL_CULL_FACE);
     { glDisable(GL_CULL_FACE); /* a wall or parapet of one skin is seen from behind too */ glBindVertexArray(vaoS); int now = -1;
-        // early.frag: everywhere on common graphics cards. Apple's chips sort out by themselves what is hidden, except where a shader leaves pixels out, which is the near one (cornerCut)
-        static const int early = getenv("EARLY") ? atoi(getenv("EARLY")) : strstr((const char*)glGetString(GL_RENDERER), "Apple") ? 1 : 2; static std::vector<int> show; show.clear();      // 0 off, 1 what is near, 2 all
+        // early.frag, for what is near: there shading is dearest, and Apple's chips, which else sort out by themselves what is hidden, cannot where a shader leaves pixels out (cornerCut)
+        static const int early = getenv("EARLY") ? atoi(getenv("EARLY")) : 1; static std::vector<int> show; show.clear();      // 0 off, 1 what is near, 2 all
         if (!(skip & SKIP_STATIC)) for (auto& v : vis) for (int q = cells[v.second].first; q < cells[v.second].last; q++) if (seen(pl, chunks[q].lo, chunks[q].hi)) show.push_back(q);
         if (early) { glColorMask(0, 0, 0, 0); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1, 8); glUseProgram(pEarly.id); for (int q : show) if (early > 1 || boxDist(cam.p, chunks[q].lo, chunks[q].hi) < 45) addRun(chunks[q]); drawRuns(); glDisable(GL_POLYGON_OFFSET_FILL); glColorMask(1, 1, 1, 1); }
         for (int q : show) { auto& c = chunks[q]; const float d = boxDist(cam.p, c.lo, c.hi); const int k = d < 45 ? 0 : d < 90 ? 1 : 2; if (k != now) { drawRuns(); now = k; Prog& p = pStat[idPass][k]; glUseProgram(p.id); surface(p, cam); } addRun(c); stats[0] += int(c.count / 3); } drawRuns(); tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { select(pl, cam.p, cam.fov / 62.f, false, 1e9f); drawInst(pInst[idPass], [&](Prog& p) { surface(p, cam); }); } }
