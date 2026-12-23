@@ -442,13 +442,13 @@ def thinker_head(h=.0040):
 def thinker(shot=None):
     """heroic seated nude, 1.86 m with its rock (Musee Rodin gives 1.89 x .98 x 1.40 for the large model), on a plain granite block"""
     from figurelib import hand
-    reset(); GRIDS.clear(); MARK.clear(); G, (nec, wrR, wrL) = thinker_volume(.0075); H, hd = thinker_head(); a = mark("BRONZE", 1, thinker_colour); o = [[], [], []]
+    reset(); GRIDS.clear(); MARK.clear(); G, (nec, wrR, wrL) = thinker_volume(.0075); H, hd = thinker_head(); a = mark("BRONZE", 1, painted(lambda P, N, A: thinker_colour(P, N, A) * V(.58, .66, .66))); o = [[], [], []]
     M1, M2 = thinker_hands()
     for g, n, q, w in ((G, "body", [27000, 7000, 1500], None), (H, "head", [6500, 1500, 300], lambda p: .2 + .4 * (p[:, 1] < hd[1] + .10)), (M1, "hr", [2600, 600, 120], None), (M2, "hl", [2600, 600, 120], None)):
         g.rough(.0016, 40, 5); g.f = redist(g.f, g.h); [o[i].append(m) for i, m in enumerate(g.mesh(n, a, q, weight=w) if w else g.mesh(n, a, q))]
     import mathutils; [m.data.transform(mathutils.Matrix.Translation((0, 0, THZ))) for l in o for m in l]; GRIDS.append(H); GRIDS.append(G)
     for g in GRIDS: g.lo = g.lo + V(0, 0, THZ)
-    st = mat("GRANITE", (180, 170, 160))                # weathered grey: darker than the wall behind it in the film (928 s)
+    st = mat("GRANITE", (168, 164, 156))                # coarse pale grey granite, stained; darker than the wall behind it in the film (928 s)
     for i in range(3): b = Build(); b.mat(st).rect([(.135, -.3), (.135, .085), (.120, .100), (.070, .108), (.070, .165), (.052, .182), (.012, .196), (0, .215), (0, .60), (0, 1.0), (-.010, 1.372), (-.024, 1.39)][:: 1 if i < 2 else 11], .47, .67, (0, .06, 0)); o[i].append(b.obj("block", 40))
     ship2("thinker", o, (18, 55, 220), collide=True, stone=.3); return o[0]
 # ---- Hamilton (W. O. Partridge, 1908) and Jefferson (the same, 1914): the figures come from statues.py, here they get their weathering ----------------
