@@ -14,6 +14,7 @@
 #include <string>
 #include "world.h"
 #include <cfloat>
+Tint stoneTint(vec3 albedo);      // stonework.cpp
 namespace mas {
 struct Sheet { float pair, course, joint; int kind; float st, hd; };         // one brick sheet: length of a pair (Flemish) or a brick, course height, joint, bond 1 Flemish 2 running 3 common; stretcher and header with their joint
 inline Sheet sheet(Mat m) { const MatDef& d = kMat[m]; float bx = kBond[d.layer][0], by = kBond[d.layer][1]; if (bx <= 0) return {.3f, .3f, .005f, 0, .3f, .3f}; int k = int(by / 100); float p = d.scale / bx; return {p, d.scale / (by - k * 100), .008f, k, k == 1 ? p * 2 / 3 : p, k == 1 ? p / 3 : p / 2}; }
@@ -23,6 +24,11 @@ inline Tint vary(Tint t, uint32_t h, float amt = .05f) { float a = 1 + amt * (2 
 // ashlar joints drawn by the wall shader on stone: ch height of the courses, z0 one of the joints (as tag() in the older files)
 inline void joints(MeshBuilder& b, size_t v0, float ch, float z0) { float ph = z0 / ch - std::floor(z0 / ch); for (; v0 < b.v.size(); v0++) { b.v[v0].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[v0].ex[1] = uint8_t(ph * 255); } }
 inline void rain(MeshBuilder& b, size_t v0, float zc) { for (; v0 < b.v.size(); v0++) b.v[v0].ex[0] = uint8_t(clampf((zc - b.v[v0].p.z) * (127 / 8.f), 0, 127)); }      // streaks below a cornice at zc
+// a step of squared granite: the box is cut along its longer side into blocks of about `len` with a hair of a gap, each with a tone of its own
+inline void stepRow(World& w, vec3 lo, vec3 hi, float len, vec3 alb, int seed, Mat m = M_STEP) {
+    const bool ax = hi.x - lo.x > hi.y - lo.y; const float L = ax ? hi.x - lo.x : hi.y - lo.y; const int n = std::max(1, int(L / len + .5f)); auto cut = [&](int k) { return k <= 0 ? 0.f : k >= n ? L : L * k / n + len * .22f * (hashf(seed, k) - .5f); };
+    for (int k = 0; k < n; k++) { const float a = cut(k) + (k ? .002f : 0), c = cut(k + 1) - (k + 1 < n ? .002f : 0), h = hashf(seed + 31, k) - .5f, g = hashf(seed + 57, k) - .5f; vec3 A = lo, B = hi; if (ax) { A.x = lo.x + a; B.x = lo.x + c; } else { A.y = lo.y + a; B.y = lo.y + c; } w.st.frame({0, 0, 0}); w.st.tint = stoneTint(alb * (1 + .13f * h) * vec3{1 + .03f * g, 1, 1 - .05f * g}); w.st.box(A, B, m, 16); w.st.tint = {}; }
+}
 
 struct Cell { vec2 p[4]; vec2 uv[4]; int n = 4; };
 enum Head { FLAT, ARC };
@@ -193,14 +199,14 @@ inline void quoins(MeshBuilder& b, float x, int dir, float z0, float z1, float h
 inline void jambBlocks(MeshBuilder& b, float x, float hw, float z0, float z1, float h, float lng, float sht, float d, float bev, Mat m, Tint t, float y = 0) { int n = std::max(1, int(std::round((z1 - z0) / h))); h = (z1 - z0) / n; Tint t0 = b.tint; for (int k = 0; k < n; k++) for (int e = -1; e <= 1; e += 2) { float L = k & 1 ? sht : lng, a = x + e * hw, c = a + e * L; b.tint = vary(t, hash2(int(x * 37) + e, k)); block(b, std::min(a, c), std::max(a, c), z0 + k * h, z0 + (k + 1) * h, y, d, bev, m); } b.tint = t0; }
 // Channel between two courses, from top to bottom: the stone above ends in a crisp lower edge, then a slot of height h and depth d, then the upper edge of the stone below, rolled back over `roll`.
 // back, edge: tone of the bottom of the slot and of the roll where it dives into it (soot and lichen gather there). Tones are vertex tints, which the shader squares. Hamilton (1358, 1386 s): {.024, .026, .060}; Philosophy (1206, 1210 s): {.042, .024, .032}
-struct Slot { float h = .024f, d = .026f, roll = .060f, back = .70f, edge = .80f; float up() const { return h / 2; } float lo() const { return -h / 2 - roll; } };
+struct Slot { float h = .024f, d = .026f, roll = .060f, back = .70f, edge = .80f, open = 0; /* open: 0 to 1, how much light still reaches the bottom */ float up() const { return h / 2; } float lo() const { return -h / 2 - roll; } };
 // One such channel along the wall from A to B (points on the plan, the face looks to the right of the way), zj: middle of the slot. Ends: 0 cut flat, 1 convex corner (the channel of the next wall meets
 // it), 3 the same in a corner that goes in, 2 it stops there in the face. Everything between zj + up() and zj + lo() is drawn; 8 to 14 triangles
 inline void slot(MeshBuilder& b, vec2 A, vec2 B, float zj, const Slot& q, Mat m, int ea = 0, int eb = 0) {
     const Tint t0 = b.tint; const float L = length(B - A); if (L < .01f) return; const vec2 u = (B - A) * (1 / L), in{-u.y, u.x}; const bool fine = q.roll > .035f; const float f = zj - q.h / 2;
     struct R { float z, y, k, deg, ao; }; R r[5] = {{zj + q.h / 2, q.d, q.back * .85f, 0, 110}, {f, q.d, q.back, 0, 125}, {f, q.d, q.edge, 58, 190}, {f - q.roll * .36f, q.d * .32f, mixf(q.edge, 1.f, .55f), 24, 235}, {f - q.roll, 0, 1, 2, 255}};
     auto P = [&](float s, float y, float z) { return vec3{A.x + u.x * s + in.x * y, A.y + u.y * s + in.y * y, z}; }; auto xa = [&](float y) { return ea == 1 ? y : ea == 2 ? y * .8f : ea == 3 ? -y : 0.f; }; auto xb = [&](float y) { return L - (eb == 1 ? y : eb == 2 ? y * .8f : eb == 3 ? -y : 0.f); };
-    auto at = [&](size_t back, const R& v) { Vtx& w = b.v[b.v.size() - back]; const float d = v.deg * PI / 180; w.n = packN(b.xn({-in.x * std::cos(d), -in.y * std::cos(d), std::sin(d)})); w.c[0] = uint8_t(t0.r * v.k); w.c[1] = uint8_t(t0.g * v.k * .99f); w.c[2] = uint8_t(t0.b * v.k * .97f); w.ex[2] = uint8_t(v.ao); };
+    auto at = [&](size_t back, const R& v) { Vtx& w = b.v[b.v.size() - back]; const float d = v.deg * PI / 180; w.n = packN(b.xn({-in.x * std::cos(d), -in.y * std::cos(d), std::sin(d)})); w.c[0] = uint8_t(t0.r * v.k); w.c[1] = uint8_t(t0.g * v.k * .99f); w.c[2] = uint8_t(t0.b * v.k * .97f); w.ex[2] = uint8_t(v.ao + (255 - v.ao) * q.open); };
     auto row = [&](const R& t, const R& l) { b.quad(P(xa(l.y), l.y, l.z), P(xb(l.y), l.y, l.z), P(xb(t.y), t.y, t.z), P(xa(t.y), t.y, t.z), m); at(4, l); at(3, l); at(2, t); at(1, t); };
     row(r[0], r[1]); if (fine) { row(r[2], r[3]); row(r[3], r[4]); } else { r[2].deg = r[4].deg = 45; r[2].k = mixf(q.edge, 1.f, .4f); row(r[2], r[4]); }
     b.quad(P(0, 0, r[0].z), P(xa(q.d), q.d, r[0].z), P(xb(q.d), q.d, r[0].z), P(L, 0, r[0].z), m); at(4, {0, 0, .85f, -90, 200}); at(3, {0, 0, q.back * .85f, -90, 110}); at(2, {0, 0, q.back * .85f, -90, 110}); at(1, {0, 0, .85f, -90, 200});      // under the upper stone

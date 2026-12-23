@@ -137,8 +137,8 @@ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inou
     float px = dist / (uProj[1][1] * uRes.y * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2;
     vec3 near = mix(T.live * .80, T.straw * .62, sat(T.dry * .9 + .10 + old * 1.3)) * pow(L, .85) * 1.08;
     vec3 far = mix(T.live * 1.02, T.straw * .84, sat(T.dry * (.86 + .14 * look) + .25 * old * g1)) * pow(L, .45) * (1. + .34 * t1 + .30 * t2);
-    float deep = w * (1. - smoothstep(1.5, 9., de)); vec3 a = mix(far * (1. - .10 * w), near, deep); a = mix(a, SOIL * (.55 + .5 * L) * (1. + .3 * t1), T.bare * .85); a = mix(a, SOIL * .8, .7 * smoothstep(.045, .0, ew.x));
-    N = normalize(mix(N, gN, .55 * (1. - w))); rough = mix(.80, .92, w); ao *= mix(.72, .80 + .15 * T.dry, deep); sunVis *= mix(.88, .60 + .25 * T.dry, deep); return a * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6);
+    float deep = w * (1. - .92 * smoothstep(1.1, 4.6, de)) * (1. - smoothstep(5., 10., de)); vec3 a = mix(far * (1. - .05 * w), near, deep); a = mix(a, SOIL * (.55 + .5 * L) * (1. + .3 * t1), T.bare * .85); a = mix(a, SOIL * .8, .7 * smoothstep(.045, .0, ew.x));
+    N = normalize(mix(N, gN, .55 * (1. - w))); rough = mix(.80, .92, w); ao *= mix(mix(.72, .95, w), .62 + .25 * T.dry, deep); sunVis *= mix(mix(.88, .56, w) * canopySun(V, gN), .34 + .35 * T.dry, deep); return a * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6);
 }
 #ifndef INST
 // A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
@@ -294,6 +294,11 @@ void main() {
     else if ((flags & 16) != 0) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (mat == GLOBE) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, SWITCH) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
             float k = sat(dot(N, V)); emit = vec3(1., .64, .12) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
+        else if (mat == LAMPGLOW && tint.b < .45 * tint.r && uKind != 1) { float k = sat(dot(N, V)); float t = 1.;
+#ifdef INST
+            t = smoothstep(4.30, 4.56, vL.z);
+#endif
+            emit = mix(vec3(1., .80, .27) * .62, vec3(1., .94, .62), k * k * k) * mix(.50, 1.05, t) * LAMPS * 80.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
         else if (mat == LAMPGLOW) emit = uKind == 1 && vE.x > .9 ? vec3(1., .82, .58) * vE.y * LAMPS * 900. : vec3(1., .72, .42) * LAMPS * 330.;
         else if (mat == HEADLT) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (mat == TAILLT) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (mat == SIGNM) { emit = alb * vec3(1., .82, .56) * (LAMPS * 52. + .002); }

@@ -50,6 +50,44 @@ static std::vector<uint8_t> asked(World& w, const Grid& g) {
     for (size_t k = 0; k < w.protos.size(); k++) { auto& P = w.protos[k]; for (int l = 0; l < P.nlod; l++) { const Mesh& q = P.lod[l]; if (P.tree || P.foliage) { std::vector<vec3> some; for (size_t i = 0; i < q.v.size(); i += 7) some.push_back({float(i), 0, 0}); for (auto& in : w.inst[k]) for (vec3 i : some) { const vec3 p = instXf(in, q.v[size_t(i.x)]); mark(p); mark(p + vec3{.5f, .5f, .6f}); mark(p - vec3{.5f, .5f, .4f}); } } else if (l == P.nlod - 1) for (auto& in : w.inst[k]) for (size_t i = 0; i + 2 < q.i.size(); i += 3) face(instXf(in, q.v[q.i[i]]), instXf(in, q.v[q.i[i + 1]]), instXf(in, q.v[q.i[i + 2]])); } }
     std::vector<uint8_t> b = a; for (size_t i = 0; i < a.size(); i++) if (a[i]) { const int x = int(i % g.nx), y = int(i / g.nx % g.ny), z = int(i / g.nx / g.ny); if (x) b[i - 1] = 1; if (x < g.nx - 1) b[i + 1] = 1; if (y) b[i - g.nx] = 1; if (y < g.ny - 1) b[i + g.nx] = 1; if (z) b[i - size_t(g.nx) * g.ny] = 1; if (z < g.nz - 1) b[i + size_t(g.nx) * g.ny] = 1; } return b;      // and one more all round, for coarser and finer models of the same thing
 }
+// ---- the probes corrected by what the surfaces themselves see ---------------------------------
+// Probes two metres apart tell the wall behind a row of columns how light it is outside, and the ceiling of a porch how open the street: up to four times too much. So the light is also traced where
+// it is used, on about one spot to every square metre of wall, ceiling, column and ground, and the probes are changed until reading them as the renderer does (giNear) gives each spot its due. What
+// nearer things than 1.7 m take away is left out, since shading by what is on the screen (gtao.frag) takes that away again; `share` is its fall-off.
+struct Spot { uint32_t id[8]; float w[8]; vec3 p, n; float open; };
+static float share(float t) { return clampf(1.4f - 1.4f * t / 1.7f, 0, 1); }
+static vec3 cosRay(vec3 n, int i, int m, float rot) { const float z = 1 - 2 * (i + .5f) / m, a = i * 2.3999632f + rot, q = std::sqrt(std::max(0.f, 1 - z * z)); return normalize(n * 1.001f + vec3{q * std::cos(a), q * std::sin(a), z}); }
+static std::vector<Spot> spotsOf(const Ctx& C, const Grid& g, int rays) {
+    const float per = 4 / (g.cell.x * g.cell.x); const size_t nt = C.bvh.tris.size(), CH = 4096; std::vector<std::vector<Spot>> part((nt + CH - 1) / CH);
+    parallelFor(int(part.size()), [&](int c) { for (size_t t = size_t(c) * CH; t < std::min(nt, size_t(c + 1) * CH); t++) {
+        const auto& T = C.bvh.tris[t]; vec3 n = cross(T.e1, T.e2); const float l = length(n); if (!(l > 1e-8f)) continue; n = n * (1 / l); const float want = l * .5f * per; int k = int(want + hashf(int(t), 71)); k = std::min(k, 4000);
+        for (int i = 0; i < k; i++) {
+            float a = hashf(int(t) * 31 + i, 72), b = hashf(int(t) * 17 + i, 73); if (a + b > 1) { a = 1 - a; b = 1 - b; } Spot s; s.p = T.a + T.e1 * a + T.e2 * b; s.n = n; if (!g.in(s.p) || !g.in(s.p + n * g.cell.x)) continue;
+            int back = 0; float sky = 0, sum = 0; const float rot = hashf(int(t) + i * 7, 74) * 6.283f; for (int r = 0; r < rays; r++) { vec3 d = cosRay(n, r, rays, rot); Bvh::Hit h; if (C.bvh.trace(s.p + n * .004f, d, 900, h)) { if (h.back && h.t < 6) back++; sum += 1 - share(h.t); } else { sum += 1; sky += d.z > -.02f ? 1 : 0; } }
+            if (back > rays / 4 || sum < rays * .08f) continue; s.open = sky / sum; int m = 0; for (float& q : s.w) q = 0; for (auto& q : s.id) q = 0; g.triN(s.p, n, [&](size_t j, float w) { s.id[m] = uint32_t(j); s.w[m++] = w; }); part[c].push_back(s);
+        } } });
+    std::vector<Spot> r; for (auto& q : part) r.insert(r.end(), q.begin(), q.end()); return r;
+}
+static float stops(float a, float b) { return std::fabs(std::log2((a + .02f) / (b + .02f))); }
+static void fitSky(Grid& g, const std::vector<Spot>& S) {      // least squares on the relative error, every probe held to what it saw itself by a little weight
+    const size_t n = g.n(); auto read = [&](const Spot& s) { float a = 0; vec3 v; for (int k = 0; k < 8; k++) { a += g.S[s.id[k]].a0 * s.w[k]; v += g.S[s.id[k]].a1 * s.w[k]; } return clampf(a + .667f * dot(v, s.n), 0, 1); }; auto off = [&] { double e = 0; for (auto& s : S) e += stops(read(s), s.open); return e / std::max<size_t>(1, S.size()); };
+    const double e0 = off(); const float HOLD = 4.f; const int IT = 60; std::vector<Probe> num(n), den(n);
+    for (int it = 0; it < IT; it++) {
+        std::fill(num.begin(), num.end(), Probe{}); if (!it) std::fill(den.begin(), den.end(), Probe{});
+        for (auto& s : S) { const float W = 1 / ((s.open + .08f) * (s.open + .08f)), l1 = .667f * (std::fabs(s.n.x) + std::fabs(s.n.y) + std::fabs(s.n.z)), e = (s.open - read(s)) * W / (1 + l1); const vec3 A = s.n * .667f; for (int k = 0; k < 8; k++) { if (s.w[k] <= 0) continue; auto& q = num[s.id[k]]; q.a0 += s.w[k] * e; q.a1 += A * (s.w[k] * e); if (!it) { auto& d = den[s.id[k]]; d.a0 += s.w[k] * W; d.a1 += vec3{std::fabs(A.x), std::fabs(A.y), std::fabs(A.z)} * (s.w[k] * W); } } }
+        for (size_t i = 0; i < n; i++) if (den[i].a0 > 0) { Probe& p = g.S[i]; p.a0 = clampf(p.a0 + 1.5f * num[i].a0 / (den[i].a0 + HOLD), 0, 1); vec3 d = num[i].a1, m = den[i].a1; p.a1 += vec3{d.x / (m.x + HOLD), d.y / (m.y + HOLD), d.z / (m.z + HOLD)} * 1.5f; const float l = length(p.a1), top = std::min(1.f, 3 * p.a0); if (l > top) p.a1 = p.a1 * (top / std::max(l, 1e-6f)); }
+    }
+    fprintf(stderr, "sky light on %zu spots: off by %.3f stops before, %.3f after\n", S.size(), e0, off());
+}
+static void fitBounce(Grid& g, const std::vector<Spot>& S, const std::vector<std::vector<float>>& T) {      // T: per light, what arrives at each spot. One factor a probe, so nothing can turn negative or change its colour
+    const size_t n = g.n(); std::vector<double> e0(T.size()), e1(T.size()); const vec3 LM{.21f, .72f, .07f}; parallelFor(int(T.size()), [&](int k) {
+        std::vector<float> b(n), f(n, 1.f), up(n), dn(n), u(S.size()); for (size_t i = 0; i < n; i++) b[i] = dot(g.B[k][i], LM); double mean = 0; for (float t : T[k]) mean += t; const float eps = float(mean / std::max<size_t>(1, S.size())) * .02f + 1e-9f;
+        for (size_t s = 0; s < S.size(); s++) { vec3 d; for (int j = 0; j < 8; j++) d += g.D[k][S[s].id[j]] * S[s].w[j]; u[s] = std::max(.12f, 1 + .667f * dot(d, S[s].n)); }
+        auto off = [&] { double e = 0; for (size_t s = 0; s < S.size(); s++) { float m = 0; for (int j = 0; j < 8; j++) m += S[s].w[j] * b[S[s].id[j]] * f[S[s].id[j]]; e += std::fabs(std::log2((m * u[s] + eps) / (T[k][s] + eps))); } return e / std::max<size_t>(1, S.size()); }; e0[k] = off();
+        for (int it = 0; it < 24; it++) { std::fill(up.begin(), up.end(), .25f); std::fill(dn.begin(), dn.end(), .25f); for (size_t s = 0; s < S.size(); s++) { const Spot& q = S[s]; float m = 0; for (int j = 0; j < 8; j++) m += q.w[j] * b[q.id[j]] * f[q.id[j]]; const float r = clampf((T[k][s] + eps) / (m * u[s] + eps), .1f, 8.f); for (int j = 0; j < 8; j++) { up[q.id[j]] += q.w[j] * r; dn[q.id[j]] += q.w[j]; } } for (size_t i = 0; i < n; i++) f[i] = clampf(f[i] * up[i] / dn[i], .04f, 6.f); }
+        e1[k] = off(); for (size_t i = 0; i < n; i++) g.B[k][i] = g.B[k][i] * f[i];
+    }); for (size_t k = 0; k < T.size(); k += 5) fprintf(stderr, "bounce %zu: off by %.3f stops before, %.3f after\n", k, e0[k], e1[k]);
+}
 static Probe operator*(Probe p, float s) { p.a1 = p.a1 * s; p.a0 *= s; return p; }
 static Probe operator+(Probe a, Probe b) { a.a1 += b.a1; a.a0 += b.a0; return a; }
 // How much open sky the ground itself sees, every 16 cm over the whole campus. The probes above stand 2 m apart and know nothing of the shade under a bench or a table, and shading by what is on the
@@ -84,16 +122,23 @@ int bake(World& w, const std::string& id) {
         Grid& g = G[gi]; size_t n = g.n(); double t0 = nowSeconds(); g.ok.assign(n, 0); g.S.assign(n, {}); g.B.assign(J.size(), std::vector<vec3>(n)); g.D = g.B; const int NR = gi ? 72 : 112; const int CH = 512;
         // pass 1: sky visibility
         parallelFor(int((n + CH - 1) / CH), [&](int c) { for (size_t i = size_t(c) * CH; i < std::min(n, size_t(c + 1) * CH); i++) { vec3 p = g.at(i); float tz = w.terrain.at(p.x, p.y); if (p.z < tz - (gi ? 6 : 2.6f)) continue; int back = 0; Probe s; float rot = hashf(int(i), gi) * 6.283f; for (int r = 0; r < NR; r++) { vec3 d = fibo(r, NR, rot); Bvh::Hit h; if (C.bvh.trace(p, d, 900, h)) { if (h.back) back++; } else if (d.z > 0) { s.a0 += 1; s.a1 += d; } } if (back > NR * .22f) continue; g.ok[i] = 1; s.a0 /= NR; s.a1 = s.a1 * (3.f / NR); g.S[i] = s; } });
-        std::vector<uint8_t> valid = g.ok; { std::vector<Probe*> f{g.S.data()}; dilate(g, valid, f); } double t1 = nowSeconds(); size_t nv = 0; for (auto o : valid) nv += o;
+        std::vector<uint8_t> valid = g.ok; { std::vector<Probe*> f{g.S.data()}; dilate(g, valid, f); } const bool fit = gi == 0 && !getenv("NOFIT"); std::vector<Spot> spots; if (fit) { spots = spotsOf(C, g, 96); fitSky(g, spots); } double t1 = nowSeconds(); size_t nv = 0; for (auto o : valid) nv += o;
         // two bounce passes sharing the same rays; the second one gathers the first
         std::atomic<long> bad{0}; for (int it = 0; it < 2; it++) {
             auto B = std::vector<std::vector<vec3>>(J.size(), std::vector<vec3>(n)); auto D = B; int nr = it ? NR : NR / 2;
-            parallelFor(int((n + CH - 1) / CH), [&](int c) { std::vector<vec3> b(J.size()), dd(J.size()); for (size_t i = size_t(c) * CH; i < std::min(n, size_t(c + 1) * CH); i++) { if (!valid[i]) continue; vec3 p = g.at(i); for (auto& q : b) q = {}; for (auto& q : dd) q = {}; float rot = hashf(int(i), gi) * 6.283f;
-                for (int r = 0; r < nr; r++) { vec3 d = fibo(r, nr, rot); Bvh::Hit h; if (!C.bvh.trace(p, d, 900, h) || h.back) continue; vec3 q = p + d * h.t; vec3 N = dot(h.n, d) > 0 ? -h.n : h.n; vec3 al = C.alb[h.id]; vec3 o = q + N * .05f; const Grid& L = gi == 0 && !g.in(q) ? G[1] : g; Probe s; L.triN(q, N, [&](size_t j, float a) { s = s + L.S[j] * a; }); float f = clampf(s.a0 + .667f * dot(s.a1, N), 0, 1); vec3 bent = skyBent(s.a0, s.a1, N);
+            auto glow = [&](vec3 p, vec3 d, const Bvh::Hit& h, std::vector<vec3>& out) {      // what the surface that a ray has met sends back, for every light
+                vec3 q = p + d * h.t; vec3 N = dot(h.n, d) > 0 ? -h.n : h.n; vec3 al = C.alb[h.id]; vec3 o = q + N * .05f; const Grid& L = gi == 0 && !g.in(q) ? G[1] : g; Probe s; L.triN(q, N, [&](size_t j, float a) { s = s + L.S[j] * a; }); float f = clampf(s.a0 + .667f * dot(s.a1, N), 0, 1); vec3 bent = skyBent(s.a0, s.a1, N);
                     for (size_t k = 0; k < J.size(); k++) { vec3 E = skyIrr(J[k].sky, bent) * (f / (.5f + .5f * bent.z)); if (it || &L != &g) { vec3 e, dr; L.triN(q, N, [&](size_t j, float a) { e += L.B[k][j] * a; dr += L.D[k][j] * a; }); E += e * std::max(.12f, 1 + .667f * dot(dr, N)); } if (J[k].on) { float nl = dot(N, J[k].sun); if (nl > 0 && !C.bvh.occluded(o, J[k].sun, 900)) E += J[k].L * (nl / PI); } if (J[k].lamps > 0) { int cx = int((q.x + 500) / 10), cy = int((q.y + 500) / 10); if (cx >= 0 && cy >= 0 && cx < 100 && cy < 100) for (int l : lc[size_t(cy) * 100 + cx]) { auto& lt = w.lights[l]; vec3 v = lt.p - q; float d2 = dot(v, v); float nl = dot(N, v); if (nl <= 0 || d2 > lt.radius * lt.radius) continue; float wd = 1 - d2 * d2 / std::pow(lt.radius, 4.f); E += lt.color * (lt.lumens * J[k].lamps * wd * wd * nl / std::sqrt(d2) / std::max(d2, .5f) / PI); } }
-                        vec3 R = E * al; if (!fin(R)) { if (bad++ < 6) fprintf(stderr, "not a number at %.1f %.1f %.1f: normal %d %.2f, colour %d, open %d %.3f, bent %d, sky %d\n", q.x, q.y, q.z, fin(N), N.z, fin(al), fin(s.a0) && fin(s.a1), s.a0, fin(bent), fin(skyIrr(J[k].sky, bent))); continue; } b[k] += R; float lm = dot(R, vec3{.21f, .72f, .07f}); dd[k] += d * lm; } }
+                        vec3 R = E * al; if (!fin(R)) { if (bad++ < 6) fprintf(stderr, "not a number at %.1f %.1f %.1f: normal %d %.2f, colour %d, open %d %.3f, bent %d, sky %d\n", q.x, q.y, q.z, fin(N), N.z, fin(al), fin(s.a0) && fin(s.a1), s.a0, fin(bent), fin(skyIrr(J[k].sky, bent))); R = {}; } out[k] = R; } };
+            parallelFor(int((n + CH - 1) / CH), [&](int c) { std::vector<vec3> b(J.size()), dd(J.size()), R(J.size()); for (size_t i = size_t(c) * CH; i < std::min(n, size_t(c + 1) * CH); i++) { if (!valid[i]) continue; vec3 p = g.at(i); for (auto& q : b) q = {}; for (auto& q : dd) q = {}; float rot = hashf(int(i), gi) * 6.283f;
+                for (int r = 0; r < nr; r++) { vec3 d = fibo(r, nr, rot); Bvh::Hit h; if (!C.bvh.trace(p, d, 900, h) || h.back) continue; glow(p, d, h, R); for (size_t k = 0; k < J.size(); k++) { b[k] += R[k]; dd[k] += d * dot(R[k], vec3{.21f, .72f, .07f}); } }
                 for (size_t k = 0; k < J.size(); k++) { B[k][i] = b[k] * (1.f / nr); float lm = dot(b[k], vec3{.21f, .72f, .07f}); D[k][i] = lm > 0 ? dd[k] * (3 / lm) : vec3{}; } } });
-            std::vector<vec3*> f; for (auto& q : B) f.push_back(q.data()); for (auto& q : D) f.push_back(q.data()); dilate(g, valid, f); g.B.swap(B); g.D.swap(D);
+            std::vector<vec3*> f; for (auto& q : B) f.push_back(q.data()); for (auto& q : D) f.push_back(q.data()); dilate(g, valid, f);
+            std::vector<std::vector<float>> T; if (fit && it) {
+                const int NS = bSun ? 24 : 48; T.assign(J.size(), std::vector<float>(spots.size())); parallelFor(int((spots.size() + 255) / 256), [&](int c) { std::vector<vec3> R(J.size()); std::vector<float> e(J.size()); for (size_t s = size_t(c) * 256; s < std::min(spots.size(), size_t(c + 1) * 256); s++) {
+                    const Spot& q = spots[s]; float sum = 0; for (float& x : e) x = 0; const vec3 o = q.p + q.n * .004f; const float rot = hashf(int(s), 75) * 6.283f; for (int r = 0; r < NS; r++) { vec3 d = cosRay(q.n, r, NS, rot); Bvh::Hit h; if (!C.bvh.trace(o, d, 900, h)) { sum += 1; continue; } const float far = 1 - share(h.t); sum += far; if (h.back || far <= 0) continue; glow(o, d, h, R); for (size_t k = 0; k < J.size(); k++) e[k] += far * dot(R[k], vec3{.21f, .72f, .07f}); }
+                    for (size_t k = 0; k < J.size(); k++) T[k][s] = e[k] / std::max(sum, .5f); } }); }
+            g.B.swap(B); g.D.swap(D); if (!T.empty()) fitBounce(g, spots, T);
         }
         // light denoise along each axis between valid neighbours, then store
         if (bSun) { saveSuns(w, g, gi); continue; }
