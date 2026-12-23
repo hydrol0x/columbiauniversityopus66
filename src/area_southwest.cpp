@@ -71,7 +71,7 @@ void lowWall(World& w, float xa, float xb, bool east) {
         const float p0 = east ? xa - .13f : xb - 1.68f, p1 = east ? xa + 1.68f : xb + .13f; b.box({p0, -121.91f, zb}, {p1, yn + .13f, zs + .26f}, LIM, 16); b.tint = {46, 42, 40}; B(yc - .47f, yc + .47f, zc - .32f, zc + .32f, .014f, M_BRONZE); for (int k = 0; k < 2; k++) { const float a = k ? 1.f : -1.f, y = yc + a * .485f, z = zc + a * .335f; B(y - .02f, y + .02f, zc - .355f, zc + .355f, .028f, M_BRONZE); B(yc - .505f, yc + .505f, z - .02f, z + .02f, .028f, M_BRONZE); } b.tint = GRA; }
     b.sweep(rect(xa, ys, xb, yn), true, {{0, 0}, {.05f, .01f}, {.07f, .05f}, {.13f, .08f}, {.14f, .10f}, {.14f, .19f}}, z1, LIM); b.tint = {214, 206, 194}; b.sweep(rect(xa, ys, xb, yn), true, {{.14f, .19f}, {.12f, .21f}, {-.28f, .24f}}, z1, LIM); b.tint = {}; b.tint = GRA; b.quad({o0, yn, z1}, {o1, yn, z1}, {o1, ys, z1}, {o0, ys, z1}, LIM); b.tint = {};
     const int n = 12; for (int k = 0; k < n; k++) w.put("sw_bal", {o0 + (o1 - o0) * (k + .5f) / n, (yn + ys) / 2, z0}, 0, 0, 0, GRA, (z1 - z0) / .80f); solid(w, o0, ys, o1, yn, z0, z1);
-    const float s = east ? -1.f : 1.f, e = east ? xb : xa; for (float d : {east ? 4.6f : 5.1f, east ? 15.3f : 15.6f}) { float x = e + s * d; w.put("stone_bench", {x, -119.98f, w.groundZ(x, -119.9f)}, PI); } for (float d : {.55f, 1.27f, 2.0f}) { float x = e + s * d; w.put("trash_campus", {x, -120.02f, w.groundZ(x, -120.f)}, PI + d); }
+    const float s = east ? -1.f : 1.f, e = east ? xb : xa; for (float d : {.55f, 1.27f, 2.0f}) { float x = e + s * d; w.put("trash_campus", {x, -120.02f, w.groundZ(x, -120.f)}, PI + d); }
 }
 // ---- the walk south, the cycle stand and the row before Journalism ----------------------------------------------
 void flagpole(World& w, float x, float y, float h) {      // white tapering pole standing in the hedge, a furled flag and a camera near its top
@@ -84,12 +84,11 @@ void walk(World& w) {
     for (float y : {-147.85f, -146.85f, -145.82f, -144.80f}) w.put(w.proto("bike_post") >= 0 ? "bike_post" : "sw_post", {-52.80f, y, g(-52.8f, y)}, .06f * std::sin(y * 9));
     struct Q { const char* n; float x, y, a; }; for (Q q : {Q{"sw_bike1", -52.85f, -146.68f, PI + .05f}, Q{"sw_bike0", -52.75f, -144.98f, PI - .16f}, Q{"sw_bike2", -52.9f, -144.60f, PI + .06f}}) w.put(q.n, {q.x, q.y, g(q.x, q.y)}, q.a);
     { const float x = -55.6f, y = -148.3f, z = g(x, y); b.frame({x, y, z}, .4f); b.tint = {222, 226, 228}; b.box({-.23f, -.14f, .32f}, {.23f, .14f, 1.02f}, M_PAINT); b.box({-.04f, -.04f, -.1f}, {.04f, .04f, .32f}, M_ALU, 16 | 32); b.frame({0, 0, 0}); b.tint = {}; w.put("bike_rack", {-53.9f, -149.3f, g(-53.9f, -149.3f)}, .5f); }      // white service cabinet by the gap in the hedge
-    for (float x : {-59.6f, -64.4f, -69.2f}) w.put("fu_bench", {x, -145.62f, g(x, -145.5f)}, 0);
     int k = 0; for (float x : {-62.0f, -66.8f}) { const float y = -145.82f, z = g(x, y); w.put("sw_tub", {x, y, z}, .02f * (k ? 1 : -1), 0, 0, {}, 1.04f); w.put(k ? "sw_magnolia1" : "sw_magnolia0", {x, y, z + .86f}, .6f * float(k), 0, 0, {}); ivyTub(w, {x, y, z + .955f}, .02f * (k ? 1 : -1), .60f, .60f, .20f, 5, 71 + uint64_t(k)); k++; }
     for (vec2 q : {vec2{-55.45f, -143.75f}, vec2{-55.45f, -144.50f}, vec2{-55.45f, -145.25f}}) w.put("trash_campus", {q.x, q.y, g(q.x, q.y)}, q.x);
     b.tint = BLACK; for (vec2 q : {vec2{-45.72f, -161.44f}, vec2{-44.48f, -161.44f}, vec2{-45.72f, -163.26f}, vec2{-44.48f, -163.26f}}) { const float z = g(q.x, q.y); b.box({q.x - .03f, q.y - .03f, z - .1f}, {q.x + .03f, q.y + .03f, z + 1.18f}, M_IRON); b.sphere({q.x, q.y, z + 1.21f}, {.045f, .045f, .045f}, 8, M_IRON); }      // iron posts closing the hedge ends at the gap into the lawn (seconds 1862, 1864)
     { const float z = g(-53.0f, -164.0f); b.cyl({-53.0f, -163.9f, z - .1f}, {-53.0f, -163.9f, z + .82f}, .045f, .045f, 10, M_IRON); b.cyl({-53.0f, -163.9f, z + .74f}, {-51.8f, -162.5f, z + .74f}, .025f, .025f, 8, M_IRON); } b.tint = {};
-    w.put("trash_campus", {-45.36f, -142.95f, g(-45.36f, -142.95f)}, 1.f); w.put("stone_bench", {-43.32f, -139.3f, g(-43.3f, -139.3f)}, PI / 2);
+    w.put("trash_campus", {-45.36f, -142.95f, g(-45.36f, -142.95f)}, 1.f);
 }
 // Furnald's court, its east path (second 1912): notice board on two posts and two bins at the head of the row of benches, garden tables with chairs by the lawn.
 void court(World& w) {

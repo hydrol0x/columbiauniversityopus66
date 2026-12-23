@@ -257,7 +257,6 @@ void furniture(World& w) {
     for (auto& q : std::vector<vec3>{{-56.8f, 122.9f, 0}, {-56.0f, 122.6f, 0}, {-55.2f + 1.5f, 123.1f, 0}, {6.95f, 154.1f, 0}, {39.45f, 159.82f, 0}, {38.75f, 159.84f, 0}, {38.05f, 159.80f, 0}, {30.95f, 183.2f, 0}, {30.95f, 184.0f, 0}, {30.95f, 184.8f, 0}, {48.6f, 143.0f, 0}, {-39.5f, 170, 0}, {-64, 168, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
     for (auto& q : std::vector<vec3>{{-34.9f, 167.2f, 0}, {-33.0f, 167.2f, 0}, {-35.6f, 173.2f, 0}, {-33.7f, 173.2f, 0}, {-35.4f, 179.0f, 0}}) place(w, "uc_tablelong", q.x, q.y, q.z); place(w, "uc_planter", -28.0f, 171.6f); place(w, "trash_campus", -28.0f, 174.6f);
     for (vec2 q : {vec2{48.2f, 138.2f}, vec2{48.15f, 131.7f}}) place(w, "uc_planterlow", q.x, q.y); for (auto& q : std::vector<vec3>{{56.9f, 72.9f, .82f}, {58.0f, 63.9f, .70f}, {66.4f, 63.9f, .70f}}) w.put("uc_planterlow", {q.x, q.y, w.groundZ(q.x, q.y)}, 0, 0, 0, {}, q.z);
-    place(w, "campus_bench", -43.0f, 90.6f, -90); place(w, "campus_bench", -43.0f, 94.0f, -90); place(w, "campus_bench", 42.5f, 159.86f, 180); place(w, "campus_bench", 44.8f, 145.7f, 0);
     for (auto& q : std::vector<vec3>{{-55.5f, 149.5f, 0}, {-80.35f, 149.6f, 0}, {-70.1f, 149.5f, 0}, {-55.6f, 132.5f, 0}, {-45.5f, 132.4f, 0}, {-45.25f, 168.05f, 0}, {-55.4f, 168.0f, 0}, {-80.2f, 177.5f, 0}, {-45.25f, 177.45f, 0}}) { if (w.proto("plaza_lamp") < 0) break; float z = w.groundZ(q.x, q.y); w.put("plaza_lamp", {q.x, q.y, z}, q.z * PI / 180, 0, 0, {}, 1, -1, 9); for (float s : {-.55f, .55f}) { lightAt(w, {q.x + s, q.y, z + 3.4f}, WARM, 900, 12); w.lights.back().from = .0135f; } }      // dark at 500 to 528 while the globes burn
     place(w, "notice_board", -43.9f, 149.2f, 90);
     { auto& m = w.st; const float z = w.groundZ(-33.5f, 153.2f); m.frame({-33.5f, 153.2f, z}, .5f); m.tint = {150, 142, 138}; m.box({-.36f, -.36f, -.05f}, {.36f, .36f, .24f}, M_GRANITE, 16); m.tint = {62, 54, 48}; m.box({-.22f, -.18f, .24f}, {.22f, .18f, .29f}, M_BRONZE, 16); m.tint = {};
@@ -286,7 +285,6 @@ static void lionCourt(World& w) {
     for (vec2 q : {vec2{-53.35f, 58.35f}, vec2{-53.35f, 63.0f}}) { place(w, "uc_ballpot", q.x, q.y); plant(w, "yewball", q.x, q.y, .50f, .96f, {196, 206, 196}, w.groundZ(q.x, q.y) + .44f); }
     for (float x : {-65.9f, -61.05f, -56.2f}) { place(w, "box_planter", x, 72.35f); tubPlant(w, x, 72.35f, w.groundZ(x, 72.35f), .49f, .76f, x); } for (float x : {-68.4f, -63.55f, -58.7f}) place(w, "strap_table", x, 72.1f, x * 40); place(w, "box_planter", -73.9f, 73.2f);
     { MeshBuilder& m = w.st; const float z = w.groundZ(-44.3f, 39.2f); m.frame({0, 0, 0}); m.tint = {30, 30, 31}; m.box({-44.33f, 39.18f, z - .05f}, {-44.27f, 39.24f, z + .78f}, M_PAINT); m.box({-44.36f, 39.13f, z + .52f}, {-44.34f, 39.29f, z + .78f}, M_PAINT); m.tint = {}; }      // small sign on a post at the mouth of the path, edge on (414)
-    for (float y : {78.7f, 84.9f}) place(w, "campus_bench", -53.95f, y, -90);
 }
 void upperCampusPlants(World& w) {
     lionCourt(w);
