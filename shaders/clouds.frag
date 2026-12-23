@@ -5,6 +5,7 @@ uniform vec4 uLay[8];      // two layers of four: foot (m), thickness, extinctio
 uniform vec4 uVeil[2];     // height, amount, threshold, direction | shift x y, length and breadth of a strand
 uniform vec4 uSee;        // seed of the dither, how much deeper than nature a camera draws the blue, and how much brighter; w > 0: rows above w look past the sun
 uniform float uHole;       // fair weather keeps the clouds away from the sun
+uniform vec3 uTint;        // a closed deck as the camera draws it
 uniform vec3 uCity;        // light of the city on the clouds from below
 uniform vec4 uPick;        // of 16 pixels only this one is drawn (-1: all); size of a pixel (radians)
 const float RE = 6.36e6;
@@ -49,6 +50,6 @@ void main() {
     vec3 zen = textureLod(uAir, vec2(.5, .80), 5.).rgb, hz = (textureLod(uAir, vec2(.125, .30), 6.).rgb + textureLod(uAir, vec2(.375, .30), 6.).rgb + textureLod(uAir, vec2(.625, .30), 6.).rgb + textureLod(uAir, vec2(.875, .30), 6.).rgb) * .25; vec3 up = zen * .62 + hz * .38, Eg = airTrans(R0 + .05, uSun.z) * uE0 * max(uSun.z, 0.) / PI, dn = (Eg + up) * .16 + hz * .10 + uCity;
     float haze = .010 + .055 * uHaze, m;
     if (uVeil[0].y > 0.) { float t = veil(d, uPick.y, m) / max(.22, sqrt(d.z)) * smoothstep(0., .08, d.z); if (t > .002) { vec3 E = sunAtCloud(d * m, uVeil[0].x), L = E * (.060 + .60 * hg(mu, .75) + .12 * hg(mu, -.2)) + up * .75 + dn * .5; float a = 1. - exp(-t); bg = mix(bg, mix(clear, L, exp(-m * .001 * haze * .4)), a); T *= 1. - a; } }
-    if (d.z > .004) for (int k = 1; k >= 0; k--) { vec4 A = uLay[k * 4]; if (A.w <= .001) continue; vec4 c = layer(d, A, uLay[k * 4 + 1], uLay[k * 4 + 2], fract(rnd + .37 * float(k)), uPick.y, up, dn, m); if (c.a < 1.) { float f = exp(-m * .001 * haze) * smoothstep(.004, .05, d.z); bg = bg * c.a + mix(clear * (1. - c.a), c.rgb, f); T *= c.a; } }
+    if (d.z > .004) for (int k = 1; k >= 0; k--) { vec4 A = uLay[k * 4]; if (A.w <= .001) continue; vec4 c = layer(d, A, uLay[k * 4 + 1], uLay[k * 4 + 2], fract(rnd + .37 * float(k)), uPick.y, up, dn, m); if (c.a < 1.) { float f = exp(-m * .001 * haze) * smoothstep(.004, .05, d.z); bg = bg * c.a + mix(clear * (1. - c.a), c.rgb * uTint, f); T *= c.a; } }
     o = vec4(min(bg, vec3(3e4)), T);
 }
