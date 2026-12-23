@@ -56,12 +56,13 @@ void main() {
         float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); bool red = alb.r > alb.g * 1.4; vec3 lit = vec3(s.x) + s.y * (red ? vec3(.55, .38, .30) : vec3(.50, .62, .16)), H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D);
         col += uSunCol.rgb * mix(1., ao, .25) * (lit * alb / PI * (sat(nl * .9 + .1) + (red ? vec3(1.1, .9, .8) : vec3(1.15, 1.2, .45)) * sat(.1 - nl * .9)) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
     } else if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { float s = g2.a > 0. ? sunShadow(P, N, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60. && !(cls == 0 && rough < .115)) /* not on water: falling drops would cast blades */ s *= mix(contact(P + N * .01, uSunDir.xyz, dist, rnd), 1., cls == 2 && N.z > .8 ? smoothstep(1.5, 7., dist * 720. * uRes.w) : 0.); if (s > 0.) col += brdf(N, V, uSunDir.xyz, alb, f0, max(a, .004), metal, cls == 2) * uSunCol.rgb * s * mix(1., ao, .25); } }
-    if (LAMPS > 0.) {
+    if (LAMPS > 0. && !pane) {
         ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (cell.x >= 0 && cell.y >= 0 && cell.x < textureSize(uLG, 0).x / 2 && cell.y < textureSize(uLG, 0).y) {
             uvec4 A = texelFetch(uLG, cell, 0), B = texelFetch(uLG, cell + ivec2(textureSize(uLG, 0).x / 2, 0), 0);
             for (int i = 0; i < 8; i++) { uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), dl = sqrt(d2); L /= dl; float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0. || l1.w > LAMPS) continue; float aa = min(1., sqrt(a * a) + .16 / (2. * dl)); col += brdf(N, V, L, alb, f0, max(a, aa), metal, cls == 2) * l1.rgb * LAMPS * w / max(d2, .06) * mix(1., ao, .6); }
         }
     }
+    if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), sat((rough - .02) / .04));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
     col += g2.rgb;
     // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
     float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02) + .06)), 6.), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45); col = mix(col, fc, f);
