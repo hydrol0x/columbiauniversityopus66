@@ -10,7 +10,7 @@ void hueDrift(int mat, bool bond, bool paver, vec3 gN, vec3 T, vec2 unit, float 
     // x: lightness, y: red against green, z: yellow against blue, each as a standard deviation; A over some four metres, B over one metre or from stone to stone
     vec3 A, B; bool stone = false;
     if (mat == PALEST || mat == TERRAC) { A = vec3(.055, .010, .018); B = vec3(.050, .014, .028); stone = true; }
-    else if (mat == LIMEST || mat == ASHLARM || mat == MARBLEM) { A = vec3(.035, .016, .020); B = vec3(.030, .026, .034); stone = true; }
+    else if (mat == LIMEST || mat == ASHLARM || mat == MARBLEM) { A = vec3(.035, .008, .012); B = vec3(.032, .015, .022); stone = true; }      // a wall of limestone is told apart stone by stone by its lightness, hardly by its hue (tour 1606, 1764)
     else if (mat == E_JURA) { A = vec3(.055, .016, .028); B = vec3(.055, .028, .045); stone = true; }
     else if (mat == CHAPELB) { A = vec3(.02, .036, .02); B = vec3(.05, .036, .05); }
     else if (bond) { A = vec3(.055, .013, .016); B = vec3(.060, .021, .026); }

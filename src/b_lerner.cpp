@@ -4,6 +4,7 @@
 #include "railkit.h"
 #include "halls_roof.h"
 #include "masonry.h"
+#include "weather.h"
 #include <array>
 #include <functional>
 #include <type_traits>
