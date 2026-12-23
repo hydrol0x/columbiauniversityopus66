@@ -149,6 +149,19 @@ float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); re
 #include "bark.glsl"
 #include "edges.glsl"
 #include "fountain.glsl"
+#ifdef INST
+// tables and chairs outdoors (area_tables.cpp). Powder coat: black and smooth, a little dust and the marks of dried drops on the flats, scuffs, splashed feet
+void tableCoat(vec3 tint, float dist, vec3 gN, inout vec3 alb, inout vec3 N, inout float rough) {
+    vec3 q = vL + vI.z * 17.; float up = smoothstep(.55, .95, vLN.z), n = vnoise(q.xy * 9. + q.z * 5.), n2 = vnoise(q.xy * 2.3 + 11.), near = 1. - smoothstep(.003, .012, dist * .0005), dust = up * smoothstep(.36, .80, n * .55 + n2 * .45), sc = smoothstep(.84, .90, vnoise(vec2(q.x + q.z * .7, q.y - q.z * .7) * 58.) * .5 + vnoise(q.yx * 7. + q.z * 4.) * .5) * near;
+    N = gN; alb = vec3(.0115, .0118, .0130) * tint + vec3(.0060, .0056, .0050) * dust; alb = mix(alb, vec3(.075, .064, .050), .30 * smoothstep(.17, .0, vL.z) * (.3 + .7 * n)); alb = mix(alb, vec3(.105, .088, .070), .5 * sc); rough = tint.g < .9 ? .44 : mix(.17 + .05 * n + .16 * sc, .076, up);      // the tops mirror cleanly: under .08 ssr.frag sends one straight ray and does not sparkle
+}
+// boards gone silver: grain along the piece (local y) on every side, dark checks, darker ends and arrises
+void tableBoards(float layer, vec3 tint, float dist, inout vec3 alb, inout vec3 N, vec3 gN, inout float rough) {
+    bool flat_ = abs(vLN.z) > .6, end = abs(vLN.y) > .7; vec2 u = vec2(flat_ ? vL.x : vL.z + sign(vLN.x) * .7, vL.y) + vec2(vI.z * 3.7, vI.z * 11.); if (end) u = vec2(vL.x, vL.z * .3); float f = 1. - smoothstep(.002, .010, dist * .0005);
+    vec4 c = textureGrad(uAlb, vec3(u, layer), dFdx(u), dFdy(u)); float g = vnoise(vec2(u.x * 150., u.y * 4.)), g2 = vnoise(vec2(u.x * 31., u.y * 1.1)), ck = smoothstep(.24, .08, vnoise(vec2(u.x * 170., u.y * 1.9))) * smoothstep(.35, .7, g2);
+    alb = tint * .345 * mix(1., pow(dot(c.rgb, vec3(.3, .59, .11)) / .061, 1.), .55) * mix(vec3(.74, .77, .84), vec3(1.10, 1.06, 1.02), g2) * mix(1., (.86 + .28 * g) * (1. - .5 * ck), f) * (end ? .62 : flat_ ? 1. : .72); N = normalize(mix(N, gN, .5)); rough = .80;
+}
+#endif
 void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); bool back = !gl_FrontFacing && uKind == 0; if (back) N = -N;
 #ifndef INST
@@ -213,6 +226,9 @@ void main() {
         float l = min(abs(vUV.y - .59 - .012 * vnoise(vUV * vec2(1.3, 0.))), abs(vUV.y - .16 - .02 * vnoise(vUV * vec2(1.1, 0.) + 4.))), k = clamp((.0022 - l) / px + .5, 0., 1.) * min(1., .0044 / px), dirt = smoothstep(.16, .0, vUV.y) * vnoise(vUV * vec2(3., 9.));
         alb = mix(m0.rgb * tint * (.75 + .5 * vnoise(vUV * vec2(1.7, 3.))), vec3(.13, .013, .042), .8 * k); alb = mix(alb, vec3(.05, .042, .035), .45 * dirt); rough = mix(.20, .40, vnoise(vUV * vec2(2.3, 4.1) + 7.)) + .25 * dirt;
     }
+#ifdef INST
+    else if (vE.w > .003 && vE.w < .005 && mat == IRONM) { tableCoat(tint, dist, gN, alb, N, rough); metal = 0.; }
+#endif
    else if (isMetal(mat) && !ONCAR) metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal);
     else if ((flags & 16) != 0) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (mat == GLOBE) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, LAMPS) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
@@ -281,6 +297,9 @@ void main() {
         }
         alb = c.rgb * m0.rgb * tint; vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w; nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN));
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
+#ifdef INST
+        if (vE.w > .003 && vE.w < .005) tableBoards(m0.w, tint, dist, alb, N, gN, rough);
+#endif
         if (brk) {                                          // bricks: +-3 % one to the next, a blue-grey one here and there; mauve and red drift into each other over a few metres; pale sand or moss in some of the joints; dark joints where the bond changes and along kerbs
             float drift = vnoise(vP.xy * .42 + 31.) * .48 + vnoise(vP.xy * 1.3 + 7.) * .37 + vnoise(vP.xy * 3.7 + 3.) * .3 - .575; alb *= mix(vec3(1.), vec3(.68, .76, .90), pk * step(.988, pr.y)) * (1. + pk * .05 * (pr.x - .5)) * (1. + drift * vec3(.24, .17, .07)); float fill = vnoise(vP.xy * .8 + 17.) * .42 + vnoise(vP.xy * 8.3 + 9.) * .58, open = smoothstep(.62, .25, c.a); alb *= mix(vec3(1.), vec3(2.5, 1.5, 1.7), open); ao *= 1. - .3 * open; alb = mix(alb, vec3(.30, .225, .19), open * .8 * smoothstep(.70, .80, fill)); alb = mix(alb, vec3(.085, .105, .040), open * .8 * smoothstep(.31, .22, fill)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
             N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026);      // the bed has settled in long shallow waves; they show in the sheen

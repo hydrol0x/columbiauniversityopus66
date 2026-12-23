@@ -322,7 +322,7 @@ struct Lerner {
         // the bed's kerb, the steps, terrace, gate, area fence and camera pole at Furnald's south end, and its lawn edging are in b_furnald.cpp
         // the low walls round the bed on the lawn side are in area_southwest.cpp
         // bins, tables
-        auto P = [&](const char* s, float x, float y, float yaw) { w.put(s, {x, y, gz(x, y)}, yaw); }; for (float y : {-203.33f, -202.62f, -201.92f}) P("trash_campus", -52.0f, y, .3f); for (float x : {-63.3f, -64.1f, -64.9f}) P("trash_campus", x, -195.4f, .1f); for (float y : {-205.2f, -211.9f, -221.f, -224.2f, -230.5f}) P("cafe_set", y > -210 ? -50.9f : -52.6f, y, y);
+        auto P = [&](const char* s, float x, float y, float yaw) { w.put(s, {x, y, gz(x, y)}, yaw); }; for (float y : {-203.33f, -202.62f, -201.92f}) P("trash_campus", -52.0f, y, .3f); for (float x : {-63.3f, -64.1f, -64.9f}) P("trash_campus", x, -195.4f, .1f);
         { Proto p; MeshBuilder k; k.tint = BLK; k.box({-.55f, -.42f, .06f}, {.55f, .42f, 1.02f}, M_IRON); k.box({-.62f, -.49f, 1.02f}, {.62f, .49f, 1.12f}, M_IRON); for (float x = -.52f; x < .56f; x += .13f) for (float s : {-1.f, 1.f}) k.box({x - .035f, s * .45f - .02f, .06f}, {x + .035f, s * .45f + .02f, 1.02f}, M_IRON, 16 | 32); for (float y = -.38f; y < .4f; y += .126f) for (float s : {-1.f, 1.f}) k.box({s * .58f - .02f, y - .035f, .06f}, {s * .58f + .02f, y + .035f, 1.02f}, M_IRON, 16 | 32); p.name = "bin_square"; p.lod[0].v = k.v; p.lod[0].i = k.i; p.nlod = 1; p.dist[0] = 220; p.radius = 1; p.collide = true; w.addProto(std::move(p)); }
         for (float y : {-207.2f, -218.6f, -232.3f}) P("bin_square", y > -210 ? -49.35f : -52.1f, y, PI / 2); m.tint = {};
     }

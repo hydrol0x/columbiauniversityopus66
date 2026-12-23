@@ -45,9 +45,8 @@ void court(World& w) {
     // kerbs with hoops round both halves, open where the dark paving runs out to the walks
     kerb(w, join({{{83.55f, -152.6f}, {81.9f, -152.6f}, {79.1f, -155.6f}, {79.1f, -180.2f}}, arc(9.0f, 117, 63), {{92.85f, -180.2f}, {92.85f, -155.6f}, {90.1f, -152.6f}, {88.05f, -152.6f}}}), 1, -.04f, true, .07f);
     kerb(w, join({{{83.25f, -226.2f}, {81.9f, -226.2f}, {79.1f, -223.2f}, {79.1f, -201.8f}}, arc(9.0f, 243, 297), {{92.85f, -201.8f}, {92.85f, -223.2f}, {90.1f, -226.2f}, {88.35f, -226.2f}}}), -1, -.04f, true, .07f);
-    // tables with four seats; the benches on the edge of the paving are in area_benches.cpp, here only the places the planting has to leave free
+    // the benches on the edge of the paving are in area_benches.cpp, the tables in area_tables.cpp, here only the places the planting has to leave free
     struct B { float x, y; }; std::vector<vec3> keep; for (B b : {B{80.75f, -163.3f}, B{81.55f, -173.0f}, B{90.3f, -163.9f}, B{90.2f, -173.65f}, B{82.7f, -220.3f}, B{80.95f, -208.5f}, B{90.35f, -218.9f}, B{90.4f, -208.9f}}) for (float d : {-.8f, 0.f, .8f}) keep.push_back({b.x, b.y + d, .85f});
-    int k = 0; for (B b : {B{83.0f, -156.6f}, B{82.9f, -161.0f}, B{82.8f, -169.2f}, B{83.3f, -175.8f}, B{88.2f, -157.8f}, B{88.9f, -169.2f}, B{88.8f, -175.6f}, B{88.2f, -215.4f}, B{88.2f, -211.4f}, B{83.3f, -216.6f}, B{83.4f, -212.4f}, B{83.5f, -206.4f}}) w.put("strap_table", {b.x, b.y, w.groundZ(b.x, b.y)}, .3f + .9f * k++);
     // spreading juniper over ivy down the long sides, coral and yellow twigs towards the memorial
     const Tint J0{118, 146, 148}, J1{162, 184, 184}; for (vec2 t : {vec2{80.4f, -156.6f}, vec2{80.2f, -165.6f}, vec2{79.95f, -178.2f}, vec2{91.6f, -158.8f}, vec2{92.0f, -168.9f}, vec2{91.6f, -178.9f}, vec2{80.1f, -204.3f}, vec2{79.9f, -214.2f}, vec2{91.1f, -204.1f}, vec2{90.9f, -213.8f}, vec2{91.5f, -222.1f}, vec2{80.0f, -222.2f}}) keep.push_back({t.x, t.y, .6f});
     strew(w, {{79.62f, -179.6f}, {79.62f, -155.6f}, {81.9f, -152.7f}, {83.5f, -152.7f}, {81.6f, -156.6f}, {81.0f, -159.0f}, {81.0f, -179.0f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 41, keep);
