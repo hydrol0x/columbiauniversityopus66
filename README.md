@@ -18,6 +18,14 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 
 Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slower GPUs) as needed. The first seconds are spent compressing textures.
 
+### Speed test
+
+```bash
+./build/morningside --bench
+```
+
+opens the window as usual, visits eight places by itself for about two minutes, prints a table and writes it to `bench.txt`: frame time, CPU time, GPU time and triangles of every pass, the same at half the pixels, and the frame with single passes left out. Leave the window in front while it runs, plug a laptop in and switch its low power mode off; Esc stops early. The table is short enough to paste into a message. `--size` and `--scale` work here too.
+
 ## Controls
 
 | Key | Action |
@@ -27,7 +35,7 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, winter afternoon, clear midday, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
-| T | Put on or take off the winter covers: white blankets on the lawns, film and burlap round the hedges (on by default in the overcast light) |
+| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (on by default in the overcast light) |
 | + and - | Render scale |
 | [ and ] | Exposure |
 | R, H | Toggle screen-space reflections, toggle help |
@@ -86,7 +94,7 @@ walks scripted routes without a window and reports where each one ends.
 ./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24
 ```
 
-renders still views. `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
+renders still views. The baked light is in `assets/light`; after changing buildings, `--bake gi` makes it anew (a few minutes on many cores) and `python3 tools/pack_light.py` packs it. `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
 
