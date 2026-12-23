@@ -3,6 +3,7 @@
 // Wall planes, ridge, eaves, dormers, bulkheads, landing and ramp come from the city's 2017 lidar; window columns and storeys from eight solved
 // frames of the walking tour (1886 to 2016 s). The Broadway side is not in the footage, but its bays and sills show in the lidar.
 #include "campus.h"
+#include "railkit.h"
 Tint stoneTint(vec3 albedo);      // stonework.cpp
 namespace {
 const float XW = -117.65f, XR = -105.71f, XP = -99.04f, YN = -144.85f, YA = -156.65f, YB = -174.87f, YS = -186.68f, YC = -165.78f;   // west wall, recess, pavilion, north end, wing sides, south end, axis
@@ -246,9 +247,9 @@ void foot(World& w) {
     b.tint = G; b.box({-99.80f, YC - 1.09f, zg}, {x0, YC + 1.09f, ZL + .012f}, M_LIMESTONE, 16 | 1 | 4 | 8);   // floor of the doorway
     // accessibility ramp along the south half of the pavilion, stone kerb, black rails on both sides
     float s0 = -176.7f, z1 = 39.38f; b.tint = {}; b.quad({xr - .3f, s0, z1}, {xr - .3f, ya + .02f, ZL}, {x0, ya + .02f, ZL}, {x0, s0, z1}, M_HERRINGBONE); b.tint = STN; { vec3 A{xr - .3f, s0 - .3f, z1 + .04f}, B{xr, s0 - .3f, z1 + .04f}, C{xr, ya, ZL + .05f}, D{xr - .3f, ya, ZL + .05f}, dn{0, 0, -1.2f}; b.quad(A, B, C, D, M_LIMESTONE); b.quad(B + dn, C + dn, C, B, M_LIMESTONE); b.quad(A + dn, B + dn, B, A, M_LIMESTONE); b.quad(D + dn, A + dn, A, D, M_LIMESTONE); }
-    b.tint = IRON; auto zr = [&](float y) { return mixf(z1, ZL, clampf((y - s0) / (ya - s0), 0, 1)); }; for (int s = 0; s < 2; s++) { float x = s ? xr - .15f : x0 + .22f; vec3 P{x, s0 + .1f, zr(s0 + .1f)}, Q{x, -172.6f, zr(-172.6f)}, T{x, ya + .1f, ZL}; b.railing({P, Q}, .92f, M_IRON, 1.35f); b.railing({Q, T}, .92f, M_IRON, 1.15f, s ? 1 : 0); b.cyl(P + vec3{0, 0, .92f}, P + vec3{0, -.3f, .92f}, .024f, .024f, 8, M_IRON); }
+    b.tint = IRON; auto zr = [&](float y) { return mixf(z1, ZL, clampf((y - s0) / (ya - s0), 0, 1)); }; for (int s = 0; s < 2; s++) { float x = s ? xr - .15f : x0 + .22f; vec3 P{x, s0 + .1f, zr(s0 + .1f)}, Q{x, -172.6f, zr(-172.6f)}, T{x, ya + .1f, ZL}; rk::Rail r = rk::pipe({84, 92, 98}, .021f, M_SASH); r.ground = false; r.h = .92f; r.mids = {.13f}; r.mid = rk::tube(.0135f, 8); r.post = rk::tube(.0145f, 9); r.pitch = .37f; r.footR = .032f; r.e0 = rk::LEVEL; r.ext = .30f; r.e1 = s ? rk::FLUSH : rk::BEND; rk::rail(w, {P, Q, T}, r); }
     // handrails down the steps, and the black post by the door
-    for (float y : {-167.85f, -166.55f}) { vec3 T{x1 - .15f, y, ZL}, B{x1 + 3 * tr + .12f, y, 39.41f}, O = B + vec3{.42f, 0, 0}, up{0, 0, .92f}, lo{0, 0, .20f}; b.railing({{x1 - 1.4f, y, ZL}, T}, .92f, M_IRON, 1.25f); b.tube({T + up, B + up, O + up + vec3{.10f, 0, 0}}, .024f, 8, M_IRON); b.tube({T + lo, B + lo, O + lo}, .013f, 6, M_IRON); for (float q : {0.f, .36f, .70f}) { vec3 M = mix(B, T, q); b.cyl(M - vec3{0, 0, .12f}, M + up, .022f, .022f, 8, M_IRON); } b.cyl(O - vec3{0, 0, .05f}, O + up, .022f, .022f, 8, M_IRON); }
+    for (float y : {-167.85f, -166.55f}) { vec3 T{x1 - .15f, y, ZL}, B{x1 + 3 * tr + .12f, y, 39.41f}, O = B + vec3{.42f, 0, 0}, up{0, 0, .92f}, lo{0, 0, .20f}; rk::Rail r = rk::pipe({84, 92, 98}, .021f, M_SASH); r.h = .92f; r.mids = {.20f}; r.mid = rk::tube(.0135f, 8); r.pitch = .62f; r.e0 = rk::BEND; r.e1 = rk::BEND; r.bend = .07f; r.post = rk::tube(.0165f, 9); r.footR = .036f; (void)up; (void)lo; rk::rail(w, {{x1 - 1.4f, y, ZL}, T, B, O}, r); }
     b.tint = BLK; b.cyl({-98.55f, -167.35f, ZL}, {-98.55f, -167.35f, ZL + 1.05f}, .075f, .075f, 12, M_IRON);
     boxW(w, {XP - .05f, yb + .9f, zg}, {XP + .15f, YA + .1f, 39.92f}, M_LIMESTONE, {222, 224, 222}, 16 | 1);
     // stone apron under the arches north of the steps, bollards by the bicycles

@@ -539,10 +539,6 @@ for x in (-10.95, 9.95):
     for i in range(31):
         y = -131.0 - i * 2.33
         if min(abs(y - b) for b in (-136.6, -152, -167.6, -182.6)) > 2.0 and not -134.2 < y < -131.2 and not -162 < y < -158.2: pt("burlap", x, round(y, 2), 90)
-# chain-and-post edging round the lawns and beds: closed loops
-CHAINS = [[(-42.0, y0), (-5.6, y0), (-5.6, y1), (-42.0, y1), (-42.0, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
-         [[(4.6, y0), (40.9, y0), (40.9, y1), (4.6, y1), (4.6, y0)] for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))] + \
-         [[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)] for x0, x1 in ((-112.7, -49.3), (47.7, 112.7)) for y0, y1 in ((-101.2, -94.8), (-114.7, -108.3))]
 # College Walk: two rows in each ivy bed, trunks triangulated from the tour's frames 36 to 74 on the Broadway half (x, trunk diameter in inches);
 # "old" are the dark, forked, twisted ones, "young" the slim ones with fine rising crowns planted between them. The Amsterdam half is only seen from far away and follows the same rhythm.
 TREES = []

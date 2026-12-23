@@ -5,6 +5,7 @@
 #include "campus.h"
 #include "lettering.h"
 #include "plazaworks.h"
+#include "railkit.h"
 #include <array>
 namespace {
 const Mat G = M_JURA, V = M_VERDIGRIS;                                  // fine grey-pink granite: no speckle to be seen from a step away
@@ -185,9 +186,8 @@ void sideStair(World& w, bool east) {
           fr({xp, a, 0}, {1, 0, 0}, xq - xp, {0, -1, 0}); fr({xq, c, 0}, {-1, 0, 0}, xq - xp, {0, 1, 0}); fr({xq, a, 0}, {0, 1, 0}, c - a, {1, 0, 0}); fr({xp, c, 0}, {0, -1, 0}, c - a, {-1, 0, 0}); for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255; }
         { vec3 A = at(xp - .1f, std::min(yi, yo) - .1f, 42.67f), B = at(xq + .1f, std::max(yi, yo) + .1f, 47.87f); colBox(w, {std::min(A.x, B.x), std::min(A.y, B.y), 42.67f}, {std::max(A.x, B.x), std::max(A.y, B.y), 47.87f}); }
         // brass rail between the pedestals, turned at its foot across the front of the pedestal to meet the bronze one
-        const float yb = s * 1.21f, x1 = 21 * t + .16f, x3 = x1 - 1.90f, xk = x1 - .17f, zb = z1 + .905f, ze = tread(x3) + .91f; b.tint = {255, 222, 160}; const Mat Br = M_ALU; auto hz3 = [&](float x) { return x > xk ? zb : mixf(ze, zb, (x - x3) / (xk - x3)); };
-        std::vector<vec3> pth{{x1 + .32f, yb, zb - .035f}, {xk, yb, zb}, {x3, yb, ze}, {x3 - .02f, yb + s * .04f, ze}, {x3 - .02f, yr - s * .06f, ze + .02f}}; for (size_t k = 0; k + 1 < pth.size(); k++) { vec3 A = pth[k], B = pth[k + 1]; b.tube({A, B}, .023f, 8, Br); b.sphere(B, {.024f, .024f, .024f}, 8, Br); } b.sphere(pth[0], {.036f, .036f, .036f}, 10, Br);
-        for (float x : {x1, x1 - .98f, x3}) { float zf = x == x1 ? z1 + .005f : tread(x); b.box({x - .019f, yb - .019f, zf}, {x + .019f, yb + .019f, hz3(x) - .01f}, Br, 16 | 32); b.box({x - .046f, yb - .046f, zf}, {x + .046f, yb + .046f, zf + .018f}, Br, 16); b.box({x - .033f, yb - .033f, zf + .018f}, {x + .033f, yb + .033f, zf + .05f}, Br, 16); } b.tint = {};
+        const float yb = s * 1.21f, x1 = 21 * t + .16f, x3 = x1 - 1.90f, xk = x1 - .17f, zb = z1 + .905f, ze = tread(x3) + .91f; 
+        std::vector<vec3> pth{{x1 + .32f, yb, zb - .035f}, {xk, yb, zb}, {x3, yb, ze}, {x3 - .02f, yb + s * .04f, ze}, {x3 - .02f, yr - s * .06f, ze + .02f}}; std::vector<vec3> ft; for (float x : {x1, x1 - .98f, x3}) ft.push_back(b.xf({x, yb, x == x1 ? z1 + .005f : tread(x)})); for (auto& q : pth) q = b.xf(q); pth.erase(pth.begin() + 3); b.tint = {}; const vec3 o = b.org; const float yw = b.yaw; rk::brassPath(w, pth, ft); b.frame(o, yw);
         colQuad(w, at(x3, yb, z1 - .6f), at(x1 + .3f, yb, z1), at(x1 + .3f, yb, z1 + .9f), at(x3, yb, ze)); }
     b.tint = {}; b.frame({0, 0, 0});
 }
@@ -279,13 +279,10 @@ void flagpole(World& w, vec2 c, bool east) {                              // 25 
 }
 // ---- fences, rails, bins -----------------------------------------------------------------
 void chains(World& w, std::vector<vec2> p, float pitch) {                 // round posts, a sagging chain between their heads
-    MeshBuilder& m = w.st; const bool close = length(p.front() - p.back()) < .1f; int id = w.proto("chain_post"); if (id < 0) return;
-    for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], d = p[k + 1] - a; float L = length(d); int n = std::max(1, int(L / pitch + .5f)); for (int i = 0; i < n; i++) { vec2 q0 = a + d * (float(i) / n), q1 = a + d * (float(i + 1) / n); float z0 = w.groundZ(q0.x, q0.y), z1 = w.groundZ(q1.x, q1.y); w.put(id, {q0.x, q0.y, z0}); std::vector<vec3> c; const float sag = .15f + .035f * L / n; for (int s = 0; s <= 10; s++) { float t = s / 10.f; vec2 q = q0 + (q1 - q0) * t; c.push_back({q.x, q.y, mixf(z0, z1, t) + .925f - sag * 4 * t * (1 - t)}); } m.frame({0, 0, 0}); m.tint = {}; const size_t v0 = m.v.size(); m.tube(c, .011f, 4, M_IRON); for (size_t v = v0; v < m.v.size(); v++) m.v[v].ex[1] = 77; colQuad(w, {q0.x, q0.y, z0}, {q1.x, q1.y, z1}, {q1.x, q1.y, z1 + .9f}, {q0.x, q0.y, z0 + .9f}); }
-        if (k + 2 == p.size() && !close) w.put(id, {p[k + 1].x, p[k + 1].y, w.groundZ(p[k + 1].x, p[k + 1].y)}); }
+    const bool close = length(p.front() - p.back()) < .1f; if (close) p.pop_back(); rk::chainLoop(w, p, close, pitch);
 }
-void brass(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet) {      // square posts under a round rail
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {255, 222, 160}; b.tube(top, .024f, 8, M_ALU); for (auto& q : {top.front(), top.back()}) b.sphere(q, {.024f, .024f, .024f}, 8, M_ALU);
-    for (auto& f : feet) { float z = -1e9f; for (size_t k = 0; k + 1 < top.size(); k++) { vec2 a{top[k].x, top[k].y}, d = vec2{top[k + 1].x, top[k + 1].y} - a; float L2 = dot(d, d); if (L2 < 1e-4f) continue; float t = dot(vec2{f.x, f.y} - a, d) / L2; if (t > -.01f && t < 1.01f && length(a + d * t - vec2{f.x, f.y}) < .05f) z = mixf(top[k].z, top[k + 1].z, t); } if (z < f.z) continue; b.box({f.x - .019f, f.y - .019f, f.z - .02f}, {f.x + .019f, f.y + .019f, z}, M_ALU, 16 | 32); b.box({f.x - .034f, f.y - .034f, f.z}, {f.x + .034f, f.y + .034f, f.z + .03f}, M_ALU, 16); } b.tint = {};
+void brass(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet) {      // moulded brass rail on flat posts, railkit.cpp
+    rk::brassPath(w, top, feet);
     for (size_t k = 0; k + 1 < top.size(); k++) colQuad(w, top[k] - vec3{0, 0, .95f}, top[k + 1] - vec3{0, 0, .95f}, top[k + 1], top[k]);
 }
 void yew(World& w, vec2 c, float r, float h) {                            // a broad dark holly beside each urn, seen from above and below at 272 and 282

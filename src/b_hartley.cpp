@@ -6,6 +6,7 @@
 // further south, so everything is built from one description.
 #include <functional>
 #include "campus.h"
+#include "railkit.h"
 #include "halls_kit.h"
 #include "halls_roof.h"
 void hedgeRow(vec2 a, vec2 d, float L, float wd, float h);      // area_shrubs.cpp
@@ -276,8 +277,7 @@ void lounge(World& w, const Hall& h) {
     const float rx = wal ? 1.16f : 1.46f;
     { float xa = X0 + e * 1.36f, xb = X0 + e * 8.2f, y0 = -1.0f, y1 = 0, za = dz, zc = w.groundZ(fp(f, xb, -.6f, 0).x, fp(f, xb, -.6f, 0).y) + .02f; auto Z = [&](float x) { return mixf(za, zc, clampf((x - xa) / (xb - xa), 0, 1)); }; int N = 10; b.tint = {206, 200, 194};
         for (int k = 0; k < N; k++) { float p = mixf(xa, xb, float(k) / N), q = mixf(xa, xb, float(k + 1) / N), zp = Z(p), zq = Z(q); if (e < 0) { std::swap(p, q); std::swap(zp, zq); } b.quad({p, y0, zp}, {q, y0, zq}, {q, y1, zq}, {p, y1, zp}, M_CONCRETE); b.quad({p, y0, zp - 1}, {q, y0, zq - 1}, {q, y0, zq}, {p, y0, zp}, M_CONCRETE); }
-        b.tint = IR; float ya = -.92f; vec3 A{X0 + e * rx, ya, 0}, B{xb, ya, 0}, U{0, 0, .87f}, V{0, 0, .09f}; A.z = Z(X0 + e * 1.46f); B.z = Z(B.x); b.cyl(A + U, B + U, .024f, .024f, 8, M_IRON); b.cyl(A + V, B + V, .012f, .012f, 6, M_IRON); int n = int(std::fabs(xb - A.x) / .128f);
-        for (int k = 0; k <= n; k++) { vec3 q = mix(A, B, float(k) / n); bool post = k == 0 || k == n; b.cyl(q + (post ? vec3{0, 0, -.05f} : V), q + U, post ? .024f : .010f, post ? .024f : .010f, post ? 6 : 4, M_IRON, false); } }
+        b.tint = IR; float ya = -.92f; vec3 A{X0 + e * rx, ya, 0}, B{xb, ya, 0}, U{0, 0, .87f}, V{0, 0, .09f}; A.z = Z(X0 + e * 1.46f); B.z = Z(B.x); { rk::Rail r = rk::iron(.128f, .016f); r.h = .87f; r.mids = {.09f}; r.barLo = .09f; r.pitch = 2.3f; rk::rail(w, {A, B}, r); (void)U; (void)V; } }
     b.tint = {}; if (wal) { const float x = X0 + 1.42f, y = -.33f; vec3 q{x, y, dz}; b.tint = {60, 60, 62}; std::vector<vec3> P; for (int k = 0; k <= 16; k++) { float t = float(k) / 16; P.push_back(q + vec3{.055f * std::sin(t * PI * 2) + .0f, 0, .95f * t}); } b.tube(P, .022f, 6, M_IRON); for (auto& v : P) v.x = 2 * q.x - v.x; b.tube(P, .022f, 6, M_IRON); b.box({x - .05f, y - .04f, dz + .93f}, {x + .05f, y + .04f, dz + .99f}, M_IRON); b.box({x - .14f, y - .10f, dz}, {x + .14f, y + .10f, dz + .02f}, M_IRON); b.tint = {}; }
     b.frame({0, 0, 0});
 }

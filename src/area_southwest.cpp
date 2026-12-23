@@ -3,6 +3,7 @@
 // cycle posts and lamps, and the row of benches and tubs before Journalism. Levels, paving and hedges are authored in tools/campus_layout.py.
 // Read off seconds 74 to 100, 1304 to 1320 and 1868 to 1914 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
+#include "railkit.h"
 namespace {
 const Mat LIM = M_LIMESTONE;
 const Tint LS{247, 234, 222}, LID{206, 194, 172}, SOOT{134, 120, 102}, GRA{226, 220, 210}, IRON{40, 42, 44}, BLACK{30, 32, 33};      // the first three as on Journalism, which the corner continues
@@ -59,7 +60,8 @@ void corner(World& w) {
 void ramp(World& w) {      // concrete, 1 in 13, between two granite kerbs with bronze railings, beside the steps
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float xa = -49.30f, xb = -47.92f, ys = -129.30f, yn = -121.30f, zs = w.groundZ(-48.6f, -130.f) + .012f, zn = w.groundZ(-48.6f, -119.6f) + .012f; auto zr = [&](float y) { return mixf(zs, zn, clampf((y - ys) / (yn - ys), 0, 1)); }; const float Y[6] = {ys, -127.3f, -125.3f, -123.3f, yn, -119.80f};
     for (int k = 0; k < 5; k++) { const float a = Y[k], c = Y[k + 1], za = zr(a), zc = zr(c), ha = k == 4 ? .05f : .15f, hc = k >= 3 ? .05f : .15f; b.tint = {236, 230, 218}; b.quad({xa, a, za}, {xb, a, za}, {xb, c, zc}, {xa, c, zc}, M_SIDEWALK); b.tint = GRA; for (vec2 x : {vec2{xa - .33f, xa}, vec2{xb, xb + .42f}}) { b.quad({x.x, c, 40.3f}, {x.x, a, 40.3f}, {x.x, a, za + ha}, {x.x, c, zc + hc}, M_GRANITE); b.quad({x.y, a, 40.3f}, {x.y, c, 40.3f}, {x.y, c, zc + hc}, {x.y, a, za + ha}, M_GRANITE); b.quad({x.x, a, za + ha}, {x.y, a, za + ha}, {x.y, c, zc + hc}, {x.x, c, zc + hc}, M_GRANITE); if (!k) b.quad({x.x, a, 40.3f}, {x.y, a, 40.3f}, {x.y, a, za + ha}, {x.x, a, za + ha}, M_GRANITE); if (k == 4) b.quad({x.y, c, 40.3f}, {x.x, c, 40.3f}, {x.x, c, zc + hc}, {x.y, c, zc + hc}, M_GRANITE); } }
-    b.tint = {206, 186, 140}; const float r = xb + .21f; b.railing({{r, ys + .12f, zr(ys) + .15f}, {r, yn, zr(yn) + .15f}, {r, -119.95f, zr(yn) + .15f}}, .90f, M_BRONZE, 1.6f, 1); b.railing({{xa - .16f, ys + .12f, zr(ys) + .15f}, {xa - .16f, -127.6f, zr(-127.6f) + .15f}}, .90f, M_BRONZE, 1.6f, 0); b.tint = {};
+    const float y0 = ys + .20f, z0 = zr(ys) + .15f, z1 = zr(yn) + .05f; const rk::Rail R = rk::slateBars(); for (int e = 0; e < 2; e++) { const float x = e ? xa - .16f : xb + .17f, o = e ? x - .15f : x + .17f, y1 = e ? -127.6f : yn - .05f, zq = e ? zr(y1) + .15f : z1; std::vector<vec3> p{{o, y0, z0}, {x, y0, z0}}; if (!e) p.push_back({x, -123.3f, zr(-123.3f) + .15f}); p.push_back({x, y1, zq}); rk::rail(w, p, R); }      // each turns away from the ramp at its foot (1882)
+    { rk::Rail q = R; q.h = .78f; q.mids.clear(); q.bars = 0; q.pitch = .65f; q.post = rk::tube(.017f, 9); q.foot = 1; q.footR = .040f; q.tTop = {168, 172, 172}; q.e0 = q.e1 = rk::VOLUTE; q.ext = .09f; auto Z = [](float y) { return 41.45f + (y + 120.56f) * .316f; }; rk::rail(w, {{-42.52f, -121.92f, Z(-121.92f)}, {-42.52f, -120.60f, Z(-120.60f)}}, q); } b.tint = {};      // on the cheek of the steps
 }
 // Balustraded wall along the edge of College Walk, west and east of the middle steps: 1.42 m high, stone benches and three bins before it (seconds 96, 100 and 1306).
 void lowWall(World& w, float xa, float xb, bool east) {
