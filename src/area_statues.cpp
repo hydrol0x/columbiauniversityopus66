@@ -23,7 +23,7 @@ void lionCourt(World& w) {
     const float z = w.groundZ(-50, 58.0f); slab(w, {-54.75f, 57.62f, z - .1f}, {-44.35f, 57.86f, z + .045f}, M_LIMESTONE, KERBS); slab(w, {-54.75f, 57.86f, z - .1f}, {-54.55f, 63.6f, z + .045f}, M_LIMESTONE, KERBS);
 }
 // ---- the stones under Alma Mater (shaders/pedestal.glsl) ---------------------------------------------------------------------------------
-// Veins of the breccia as the 4K film shows them at second 254, read by eye: half the width in tenths of a millimetre, drawn by add(); green or not, points in mm from the middle and the foot of the slab.
+// Veins of the breccia as the 4K film shows them at second 254, read by eye: width in tenths of a millimetre; green or not, points in mm from the middle and the foot of the slab.
 struct Vein { int w, green; std::vector<int> p; };
 const std::vector<Vein> VEINS = {
     {170, 1, {-116, 311, -101, 262, -84, 207, -74, 152, -69, 97, -64, 41, -57, 4}}, {38, 0, {-99, 207, -94, 152, -82, 106}}, {151, 1, {-251, 39, -209, 63, -178, 95, -144, 118, -111, 137, -89, 152}},

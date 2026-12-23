@@ -214,7 +214,7 @@ def pedestal(b, lod):
     b.mat(mb); m = (.22, .5, 9.)[lod]; fine(b, 1.364, 1.407, z - MH, z, m, .183); z -= MH; b.mat(g)      # their grain, veins, joints and stains: shaders/pedestal.glsl
     fine(b, 1.477, 1.521, z - BH, z, m, .121); z -= BH; b.ngon([(x, y, z) for x, y in ((-2.03, -1.95), (2.03, -1.95), (2.03, 1.95), (-2.03, 1.95))]); fine(b, 2.03, 1.95, z - .68, z, m); bot = z - .68
     if lod < 2:
-        zc = -.105 - MH; b.mat(mat("BRONZE", (182, 160, 138))); [b.text(t, .30, (x, -1.40, zc - .5900), .020, 1.10, dims=(w, .1815), light=True, res=2, off=-.0035) for t, x, w in (("ALMA", -.532, .804), ("MATER", .4985, .893))]
+        zc = -.105 - MH; b.mat(mat("BRONZE", (182, 160, 138))); [b.text(t, .30, (x, -1.40, zc - .5900), .020, 1.10, dims=(w, .1815), light=True, res=2, off=-.0012) for t, x, w in (("ALMA", -.532, .804), ("MATER", .4985, .893))]
     return -bot
 MARBLE_TINT = (104, 94, 88); BLOCK = (226, 230, 238)
 def fine(b, hx, hy, z0, z1, st, cy=0.):
