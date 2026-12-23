@@ -4,6 +4,7 @@
 #include "campus.h"
 #include "seasons.h"
 #include "masonry.h"
+#include "railkit.h"
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t = {}, float z = -1e9f);      // area_shrubs.cpp
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise);
 namespace {
@@ -114,12 +115,12 @@ void lawn(World& w) {
     // upright joints of the risers, long stones as in 1100
     for (int s = 0; s < 3; s++) for (int k = 0; k < 3; k++) { const float o = TR * k; const vec2 a = s == 0 ? vec2{EX - o, SY} : s == 1 ? vec2{EX - o, NY - o} : vec2{WX + o, NY - o}, b = s == 0 ? vec2{EX - o, NY - o} : s == 1 ? vec2{WX + o, NY - o} : vec2{WX + o, SY}; Side f(w, a, b); const int n = int(f.L / 1.52f); for (int i = 1; i < n; i++) f.vj(f.L * i / n + (k & 1 ? .35f : 0), D + RS * k, D + RS * (k + 1) - .02f, 0, .004f); }
     // the wall in its back: slabs of brown granite under a pale coping, grey at its ends
-    const float T = D + 1.36f, B = SY - .52f; { Side f(w, {WX - .05f, B}, {EX + .05f, B}); const int n = 18; for (int k = 0; k < n; k++) { const float a = .40f + (f.L - .8f) * k / n, b = .40f + (f.L - .8f) * (k + 1) / n; f.face(a, b, D - .02f, T - .10f, .02f, mas::vary({198, 190, 188}, uint32_t(k * 37 + 11), .07f), T + .4f, M_GRANITE_PALE); if (k) f.vj(a, D, T - .10f, .02f, .005f); } }
+    const float T = D + 1.36f, B = SY - .52f; { Side f(w, {WX - .05f, B}, {EX + .05f, B}); const int n = 32; for (int k = 0; k < n; k++) { const float a = .40f + (f.L - .8f) * k / n, b = .40f + (f.L - .8f) * (k + 1) / n; f.face(a, b, D - .02f, T - .10f, .02f, mas::vary({198, 190, 188}, uint32_t(k * 37 + 11), .07f), T + .4f, M_GRANITE_PALE); if (k) f.vj(a, D, T - .10f, .02f, .005f); } }
     m.frame({0, 0, 0}); for (float x : {WX - .05f, EX - .35f}) { m.tint = {188, 184, 182}; m.box({x, B, D - .02f}, {x + .40f, SY, T - .10f}, M_GRANITE_PALE, 48); } m.tint = {176, 164, 158}; m.quad({EX - .35f, SY, D + .8f}, {WX + .35f, SY, D + .8f}, {WX + .35f, SY, T - .1f}, {EX - .35f, SY, T - .1f}, M_GRANITE_PALE);
     m.tint = {214, 206, 198}; const int n = 18; for (int k = 0; k < n; k++) { const float a = WX - .08f + (EX - WX + .16f) * k / n, b = WX - .08f + (EX - WX + .16f) * (k + 1) / n; m.tint = mas::vary({214, 206, 198}, uint32_t(k * 53 + 1), .04f); m.box({a + .002f, B - .03f, T - .10f}, {b - .002f, SY + .03f, T}, M_GRANITE_PALE, 16); }
     for (int k = 0; k < 13; k++) { const float a = WX - .1f + 2.1f * k; m.tint = mas::vary({178, 170, 164}, uint32_t(k * 29 + 4), .06f); m.quad({a + .004f, B - .62f, D + .004f}, {std::min(a + 2.1f, EX + .1f) - .004f, B - .62f, D + .004f}, {std::min(a + 2.1f, EX + .1f) - .004f, B + .03f, D + .004f}, {a + .004f, B + .03f, D + .004f}, M_GRANITE_PALE); }
     // a folded blade of polished steel on a plinth of grey granite
-    { const vec3 o{196.2f, -14.45f, D + 3 * RS}; m.frame(o); m.tint = {150, 150, 152}; m.box({-.62f, -.36f, -.05f}, {.62f, .36f, .44f}, M_GRANITE, 16); m.tint = {214, 214, 216}; m.box({-.58f, -.32f, .44f}, {.58f, .32f, .475f}, M_ALU, 16); m.frame(o, .20f); const vec2 q[4] = {{-.36f, .475f}, {-.24f, .475f}, {.46f, 1.98f}, {.02f, 3.20f}}; const float h = .10f; m.tint = {226, 226, 228}; m.poly({{q[0].x, -h, q[0].y}, {q[1].x, -h, q[1].y}, {q[2].x, -h, q[2].y}, {q[3].x, -h, q[3].y}}, M_CHROME); m.poly({{q[3].x, h, q[3].y}, {q[2].x, h, q[2].y}, {q[1].x, h, q[1].y}, {q[0].x, h, q[0].y}}, M_CHROME); for (int k = 1; k < 4; k++) { const vec2 a = q[k], b = q[(k + 1) & 3]; m.quad({a.x, -h, a.y}, {a.x, h, a.y}, {b.x, h, b.y}, {b.x, -h, b.y}, M_ALU); } m.frame({0, 0, 0}); m.tint = {}; }
+    { const vec3 o{195.83f, -14.25f, D + 3 * RS}; m.frame(o); m.tint = {150, 150, 152}; m.box({-.62f, -.36f, -.05f}, {.62f, .36f, .44f}, M_GRANITE, 16); m.tint = {214, 214, 216}; m.box({-.58f, -.32f, .44f}, {.58f, .32f, .475f}, M_ALU, 16); m.frame(o); const vec2 q[4] = {{-.45f, .475f}, {-.34f, .475f}, {.86f, 2.26f}, {.37f, 3.55f}}; const float h = .105f; m.tint = {226, 226, 228}; m.poly({{q[0].x, -h, q[0].y}, {q[1].x, -h, q[1].y}, {q[2].x, -h, q[2].y}, {q[3].x, -h, q[3].y}}, M_CHROME); m.poly({{q[3].x, h, q[3].y}, {q[2].x, h, q[2].y}, {q[1].x, h, q[1].y}, {q[0].x, h, q[0].y}}, M_CHROME); for (int k = 1; k < 4; k++) { const vec2 a = q[k], b = q[(k + 1) & 3]; m.quad({a.x, -h, a.y}, {a.x, h, a.y}, {b.x, h, b.y}, {b.x, -h, b.y}, M_ALU); } m.frame({0, 0, 0}); m.tint = {}; }
 }
 // ---- things that stand about ------------------------------------------------------------------
 const vec2 TUBS[] = {{179.0f, 10.2f}, {183.0f, 13.9f}, {195.2f, 13.9f}, {201.2f, 10.4f}, {201.2f, -2.4f}, {193.0f, -5.0f}, {184.6f, -5.1f}, {175.0f, -3.6f}}; const vec2 BOWLS[] = {{178.6f, 4.3f}, {201.2f, 4.4f}};
@@ -136,7 +137,12 @@ void joints(World& w) {      // open seams across the brick, ten metres apart, w
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = {62, 60, 60}; const float h = .016f, z = D + .003f; auto S = [&](float x0, float y0, float x1, float y1) { m.quad({x0, y0, z}, {x1, y0, z}, {x1, y1, z}, {x0, y1, z}, M_CONCRETE); };
     for (vec3 q : {vec3{172.0f, -22.4f, 22.0f}, vec3{181.75f, -8.95f, -3.6f}, vec3{181.75f, 13.2f, 16.4f}, vec3{191.8f, -8.95f, -3.6f}, vec3{191.8f, -22.4f, -19.2f}, vec3{181.75f, -22.4f, -19.2f}, vec3{201.7f, -22.4f, -19.2f}, vec3{201.7f, -8.95f, -3.6f}}) S(q.x - h, q.y, q.x + h, q.z); for (vec3 q : {vec3{170.7f, 179.6f, -2.45f}, vec3{200.6f, 208.4f, -2.45f}, vec3{200.6f, 208.4f, 7.5f}}) S(q.x, q.z - h, q.y, q.z + h); m.tint = {};
 }
-void build(World& w) { joints(w); railing(w, {{169.95f, -14.58f}, {170.55f, -14.58f}, {170.55f, 9.90f}}, D, .90f); lane(w); court(w); lawn(w); furnish(w); }
+// before the hedge: a broad flat bar on square posts every 1.55 m, a second bar low down (walk with children 1942: posts at y -11.85, -10.18, -8.73, -7.07, -5.65, -3.97)
+void hedgeRail(World& w) {
+    rk::Rail r; r.m = M_SASH; r.t = {84, 82, 80}; r.tPost = {128, 125, 121}; r.tTop = {150, 147, 142}; r.tMid = {104, 102, 100}; r.h = .89f; r.top = rk::bar(.092f, .034f, .005f, 2); r.post = rk::bar(.050f, .050f, .005f, 2); r.mid = rk::bar(.030f, .040f, .004f); r.mids = {.225f}; r.bend = .012f; r.foot = 3; r.footR = .058f;
+    std::vector<float> at{0, .60f}; for (int k = 1; k <= 16; k++) at.push_back(.60f + 1.53f * k); rk::rail(w, {{169.95f, -14.58f, D}, {170.55f, -14.58f, D}, {170.55f, 9.90f, D}}, r, at);
+}
+void build(World& w) { joints(w); hedgeRail(w); lane(w); court(w); lawn(w); furnish(w); }
 }  // namespace
 static Own reg({}, build);
 void revsonCourtGround(World& w) {      // from revsonGround (area_revson.cpp), which leaves the holes
