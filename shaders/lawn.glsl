@@ -18,7 +18,7 @@ Turf turf(vec2 p, vec2 ew) {
     float dry = smoothstep(.40, .80, m) * .44 + .13 + .30 * w; t.dry = mix(clamp(dry, .05, .75), clamp(.03 + .22 * smoothstep(.55, .85, m) + .25 * w, 0., .6), SEASON);
     t.bare = smoothstep(.56, .86, w + .40 * (d - .5) + .34 * smoothstep(.68, .84, m) * (1. - SEASON)); t.vig = (.72 + .56 * vnoise(q * .8 + 17.)) * (1. - .45 * w) * mix(1., 1.12, smoothstep(.55, .3, m));
     vec3 g0 = mix(vec3(.042, .080, .0190), vec3(.080, .114, .023), smoothstep(.25, .75, vnoise(q * .29 + 23.) * .65 + d * .35)); t.live = mix(g0, mix(vec3(.045, .099, .023), vec3(.080, .136, .032), d * .4 + .6 * b), SEASON);
-    vec2 wi = winter(p); t.dry = mix(mix(t.dry * mix(.62, 1., SEASON), clamp(t.dry * 1.25 + .26, 0., .85), wi.x), t.dry * .5, wi.y); t.live *= mix(vec3(mix(.86, 1., SEASON)), vec3(1.90, 1.38, 1.60), wi.x) * mix(vec3(1), vec3(1.90, 1.95, 1.45), wi.y); t.straw = STRAW * mix(1., 1.13, wi.x); return t;
+    vec2 wi = winter(p); t.dry = mix(mix(t.dry * mix(.62, 1., SEASON), clamp(t.dry * 1.25 + .26, 0., .85), wi.x), t.dry * .5, wi.y); t.live *= mix(vec3(mix(.86, 1., SEASON)), vec3(1.90, 1.38, 1.60), wi.x) * mix(vec3(1), vec3(1.90, 1.95, 1.45), wi.y); t.straw = STRAW * mix(1., 1.13, wi.x); vec3 fit = mix(vec3(.90, .88, .85), vec3(1), SEASON); t.live *= fit; t.straw *= fit; return t;      // fit: measured on 21 frames of the film
 }
 // how much of the full stand of blades is drawn at a distance: in each patch the blades with a rank below this are, and they widen to make up for the others
 float stand(float de) { return pow(max(de, 1.), -1.5) * smoothstep(uGrass.z, uGrass.z * .72, de); }
