@@ -1,9 +1,11 @@
 """The file the engine reads: assets/person/body.bin. Parts (head, hands, trousers ...) of 32-byte corners, each at up to three ranges, bound to the 44 bones.
 'BODY' u16 parts u16 bones; bones: 3 f32 place, i16 parent; parts: name, u8 layer, u8 kind, u8 ranges, per range u32 corners u32 indices, then all corners and all indices (u32).
-corner: 3 f32 place, normal 10:10:10:2, 2 u16 uv, 4 u8 bones, 4 u8 weights, u8 layer u8 kind u8 shade u8 spare"""
+corner: 3 f32 place, normal 10:10:10:2, 2 u16 uv, 4 u8 bones, 4 u8 weights, u8 layer u8 kind u8 shade u8 tint"""
 import struct, numpy as np
 from skeleton import *
 KIND = dict(plain=0, skin=1, hair=2, eye=3, denim=4, knit=5, shell=6, rubber=7, leather=8)
+TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, cap=6, eyes=7)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
+def tint(name): return next((t for k, t in TINT.items() if name.startswith(k)), 7)
 def packn(n):
     q = np.round(np.clip(n, -1, 1) * 511).astype(int) & 1023; return (q[:, 0] | q[:, 1] << 10 | q[:, 2] << 20).astype('<u4')
 def normals(v, tri, smooth=None):
@@ -33,6 +35,6 @@ def write(path, joints, parts, sole=.022):
         for name, layer, kind, lods in parts:
             out = []; f.write(struct.pack('<B', len(name)) + name.encode() + struct.pack('<BBB', layer, KIND[kind], len(lods)))
             for l in lods:
-                tri, inv = order(l.tri, len(l.v)); bi, bw = four(l.w[inv]); d = np.zeros(len(inv), np.dtype([('p', '<3f4'), ('n', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])); d['p'] = l.v[inv] + [0, 0, sole]; d['n'] = packn(l.n[inv]); d['uv'] = np.round(np.clip(l.uv[inv], 0, 1) * 65535); d['b'], d['w'] = bi, bw; d['x'][:, 0] = layer; d['x'][:, 1] = KIND[kind]; d['x'][:, 2] = l.shade[inv]; out.append((d, tri)); f.write(struct.pack('<II', len(d), tri.size))
+                tri, inv = order(l.tri, len(l.v)); bi, bw = four(l.w[inv]); d = np.zeros(len(inv), np.dtype([('p', '<3f4'), ('n', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])); d['p'] = l.v[inv] + [0, 0, sole]; d['n'] = packn(l.n[inv]); d['uv'] = np.round(np.clip(l.uv[inv], 0, 1) * 65535); d['b'], d['w'] = bi, bw; d['x'][:, 0] = layer; d['x'][:, 1] = KIND[kind]; d['x'][:, 2] = l.shade[inv]; d['x'][:, 3] = tint(name); out.append((d, tri)); f.write(struct.pack('<II', len(d), tri.size))
             for d, tri in out: f.write(d.tobytes()); f.write(tri.astype('<u4').tobytes())
             print('%-10s layer %d %-7s %s triangles' % (name, layer, kind, [len(t) for _, t in out]))
