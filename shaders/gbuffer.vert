@@ -68,7 +68,7 @@ void main() {
     float cov = 1.;
   #ifdef INST
     bool bulb = uKind == 1 && mat == LAMPGLOW && aE.x > .9; float glare = 0.;
-    if (bulb) { float r = aE.w * .1 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))), px = z / (uProj[1][1] * uRes.y * .5) * 1.05; if (r < px) p += n * (px - r); glare = aE.z * min(1., r / px); }      // a bulb of the strings in the trees is never less than two pixels wide
+    if (bulb) { float r = aE.w * .1 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))), ps = z / (uProj[1][1] * PIXH * .5) * 1.05, px = ps * min(PIXH / uRes.y, 1.1), w = max(r, ps) / max(r, px); if (r < px) p += n * (px - r); glare = aE.z * min(1., r / ps) * w * w; }      // a bulb of the strings in the trees is never less than two pixels wide, and as bright as with every pixel drawn
     if (uKind == 1 && !bulb) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
         float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
         if (r < px) { p += n * (px - r); cov = max(.12, r / px); }
