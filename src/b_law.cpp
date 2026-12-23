@@ -1,5 +1,6 @@
 // Jerome Greene Hall (Columbia Law School), over Revson Plaza.
 #include "campus.h"
+#include "railkit.h"
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise);
 namespace {
 const float D = 48.4f;                                          // level of Revson Plaza
@@ -14,7 +15,7 @@ void own(World& w, const char* n, const std::function<void(MeshBuilder&, int)>& 
 void prism(MeshBuilder& m, vec3 a, vec3 b, float hw, float z0, float z1, Mat mt, int skip = 0) {      // bar between two points whose section stays upright on a slope; skip 1 ends, 2 underside
     vec2 d = normalize(vec2{b.x - a.x, b.y - a.y}); vec3 s{-d.y * hw, d.x * hw, 0}, L{0, 0, z0}, H{0, 0, z1}; m.quad(a - s * -1.f * -1.f + L, b - s + L, b - s + H, a - s + H, mt); m.quad(b + s + L, a + s + L, a + s + H, b + s + H, mt); m.quad(a - s + H, b - s + H, b + s + H, a + s + H, mt); if (!(skip & 2)) m.quad(b - s + L, a - s + L, a + s + L, b + s + L, mt); if (!(skip & 1)) { m.quad(a + s + L, a - s + L, a - s + H, a + s + H, mt); m.quad(b - s + L, b + s + L, b + s + H, b - s + H, mt); }
 }
-void handrail(World& w, const std::vector<vec3>& p, float H = .92f) { auto& m = w.st; m.frame({0, 0, 0}); m.tint = {}; for (size_t k = 0; k + 1 < p.size(); k++) { vec3 A = p[k], B = p[k + 1]; float L = length(vec2{B.x - A.x, B.y - A.y}); if (L < .02f) continue; vec3 u = (B - A) * (1 / L); prism(m, A, B, .024f, H - .05f, H, M_IRON); int n = std::max(1, int(L / 1.4f + .5f)); for (int i = 0; i <= n; i++) { vec3 q = A + u * (L * i / n); prism(m, q - u * .02f, q + u * .02f, .02f, -.05f, H - .04f, M_IRON, 2); } } }
+void handrail(World& w, const std::vector<vec3>& p, float H = .92f) { w.st.frame({0, 0, 0}); rk::Rail r = rk::pipe({52, 54, 58}, .021f, M_SASH); r.h = H; r.pitch = 1.4f; r.mids = {H * .52f}; r.ground = false; rk::rail(w, p, r); }
 // ---- Jerome Greene Hall (Law School): six teal storeys behind splayed concrete fins, over a recessed glass ground floor --------------
 const float LX0 = 161.9f, LX1 = 191.35f, LY0 = -80.2f, LY1 = -24.6f, LZ0 = 53.2f, LZ1 = 75.5f, GIN = 1.15f;     // surveyed outer faces; the glass stands 1.15 m behind the fin tips
 void lawHall(World& w) {

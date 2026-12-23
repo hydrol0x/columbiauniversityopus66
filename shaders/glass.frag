@@ -11,8 +11,9 @@ float bareTree(vec2 p, float seed, float px) {
     return c;
 }
 void main() {
-    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .095 : .08); F += (1. - F) * pow(1. - nv, 5.);     // the hall's glass is coated and green, other panes are plain
+    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .095 : .08); F += (1. - F) * pow(1. - nv, 5.); bool rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
     if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F), 1.); return; }
+    if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041), 1.); return; }      // panels in a railing: scratched, only a dull shine
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72)); float dist = length(uCam.xyz - vP);
     vec3 R = normalize(reflect(-V, normalize(N + .010 * (vec3(hash22(pane), hash12(pane + 7.)) - .5) + .004 * (vnoise(vP.xz * 1.7 + vP.yy) - .5)))); bool hit; float far; vec3 sky, col = mirrorTrace(vP, N, R, dist, hit, sky, far);
     if (vC.r > vC.g + .01 && vC.b > vC.g) col = mix(col, skyE(vec3(0, 0, 1)) * .05, smoothstep(.22, .40, R.z));      // a pinkish tint marks a pane below a ceiling: it gives back the ceiling
