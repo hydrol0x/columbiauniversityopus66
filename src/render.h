@@ -2,6 +2,7 @@
 #pragma once
 #include "gl.h"
 #include "world.h"
+#include "moment.h"
 struct Preset { const char* id; const char* name; float az, el; vec3 sun; float disc; float lamps, lit, wet, fog, expo, interior; float cover, cloudBase, haze; vec3 grade; float minEV, maxEV; int season; const char* base = nullptr; vec3 tint{1, 1, 1}; };      // base: the preset whose baked sky and light it shares, with the sky's light multiplied by tint
 extern const Preset kPresets[]; extern const int kPresetCount;
 vec3 sunDirOf(const Preset& p);
@@ -12,7 +13,7 @@ bool loadVolume(const std::string& stem, const std::string& light, Volume& v); b
 bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int stride); bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 uint32_t rgb9e5(vec3 c); vec3 unrgb9e5(uint32_t v);
 struct Camera { vec3 p{0, -60, 45}; float yaw = PI / 2, pitch = 0, fov = 62, roll = 0; vec3 dir() const { return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)}; } };
-struct FrameData { mat4 vp, invVP, prevVP, curVP, view, proj, shadow[4]; vec4 cam, res, sunDir, sunCol, sh[9], v0a, v0b, v1a, v1b, fog, fogCol, misc, misc2, cascade, jit, grid; };
+struct FrameData { mat4 vp, invVP, prevVP, curVP, view, proj, shadow[4]; vec4 cam, res, sunDir, sunCol, sh[9], v0a, v0b, v1a, v1b, fog, fogCol, misc, misc2, cascade, jit, grid, year; };
 struct Occluder { static const int RINGS = 260; bool on = false; vec3 eye{0, 0, 0}; std::vector<float> h, hz; void build(const World& w); void look(vec3 eye); bool hidden(vec3 lo, vec3 hi) const; };
 struct MirrorMap { std::vector<float> hgt; std::vector<uint8_t> wall, roof; void build(const World& w, const std::vector<vec3>& layerMean); vec4 rect() const; int nx() const; int ny() const; };
 void rss(const char* what);
