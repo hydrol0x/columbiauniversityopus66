@@ -8,7 +8,7 @@ namespace {
 const float D = 48.4f;                                          // level of Revson Plaza
 const float LX0 = 161.9f, LX1 = 191.35f, LY0 = -80.19f, LY1 = -24.64f;                      // faces of the fins
 const float FOOT = 52.65f, BAND = 54.0f, STOREY = 3.575f, TOP = 75.47f, SOF = 52.88f, FL = 50.12f, GLS = .70f, GRD = .95f;      // foot of the fins, top of the lowest spandrel, roof edge, soffit, floor of the glass storey; glass behind the fin fronts: upper storeys, ground floor
-const Tint FIN{147, 141, 128}, CONC{198, 195, 188}, FRAME{46, 43, 54}, SILL{150, 154, 158}, SPAN{27, 48, 53}, PIER{72, 79, 92}, ZINC{150, 154, 166}, MAHO{140, 126, 120}, TANG{238, 204, 180};
+const Tint FIN{163, 157, 143}, CONC{198, 195, 188}, FRAME{46, 43, 54}, SILL{150, 154, 158}, SPAN{27, 48, 53}, PIER{72, 79, 92}, ZINC{150, 154, 166}, MAHO{140, 126, 120}, TANG{238, 204, 180};
 struct Frame { vec2 o; float yaw; vec3 at(float x, float y, float z) const { float c = std::cos(yaw), s = std::sin(yaw); return {o.x + x * c - y * s, o.y + x * s + y * c, z}; } void on(MeshBuilder& m, Tint t = {}) const { m.frame({o.x, o.y, 0}, yaw); m.tint = t; } };      // a wall seen from outside: x to the right, y into the building, z absolute
 void off(MeshBuilder& m) { m.frame({0, 0, 0}); m.tint = {}; }
 void own(World& w, const char* n, const std::function<void(MeshBuilder&, int)>& f, int nlod, float d0, float radius, bool shadow = true) { Proto p; p.name = n; p.nlod = nlod; p.dist[0] = d0; p.dist[1] = p.dist[2] = 1e9f; p.radius = radius; p.shadow = shadow; for (int l = 0; l < nlod; l++) { MeshBuilder m; m.tint = {}; f(m, l); p.lod[l].v = m.v; p.lod[l].i = m.i; } w.addProto(std::move(p)); }
