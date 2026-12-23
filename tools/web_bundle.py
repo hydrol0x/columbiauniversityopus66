@@ -14,6 +14,8 @@ for n in ('caps.txt', 'close_ground.bin', 'close_z.bin'): core.append((f'assets/
 for d in ('shaders', 'assets/ui', 'assets/models', 'assets/type'):
     for f in sorted(os.listdir(f'{R}/{d}')):
         if not f.endswith('.txt'): core.append((f'{d}/{f}', open(f'{R}/{d}/{f}', 'rb').read()))
+for f in sorted(os.listdir(f'{R}/assets/sound')):
+    if not f.endswith('.md'): core.append((f'assets/sound/{f}', open(f'{R}/assets/sound/{f}', 'rb').read()))
 for f in sorted(os.listdir(f'{R}/assets/textures')):
     p = f'{R}/assets/textures/{f}'
     if f.endswith('.jpg'):
