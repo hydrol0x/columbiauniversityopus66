@@ -56,9 +56,9 @@ def _ao(P, N, dist, ground):
         out[k] = max(.08, 1 - h / S)
     return out[inv]
 
-def _pack(P, N, M, A):
+def _pack(P, N, M, A, UV=None):
     n = np.clip(np.round(N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9) * 511), -511, 511).astype(np.int32) & 1023; pn = (n[:, 0] | n[:, 1] << 10 | n[:, 2] << 20).astype(np.uint32)
-    rec = np.zeros(len(P), np.dtype([("p", "<f4", 3), ("n", "<u4"), ("uv", "<f4", 2), ("c", "u1", 3), ("m", "u1"), ("e", "u1", 4)])); rec["p"] = P; rec["n"] = pn; rec["c"] = M[:, 1:4]; rec["m"] = M[:, 0]; rec["e"][:, 0] = 128; rec["e"][:, 2] = np.clip(A * 255, 0, 255)
+    rec = np.zeros(len(P), np.dtype([("p", "<f4", 3), ("n", "<u4"), ("uv", "<f4", 2), ("c", "u1", 3), ("m", "u1"), ("e", "u1", 4)])); rec["p"] = P; rec["n"] = pn; rec["c"] = M[:, 1:4]; rec["m"] = M[:, 0]; rec["e"][:, 0] = 128; rec["e"][:, 2] = np.clip(A * 255, 0, 255); rec["uv"] = 0 if UV is None else UV
     u, inv = np.unique(rec, return_inverse=True); inv = inv.reshape(-1).astype(np.uint32); tri = inv.reshape(-1, 3); ok = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2]); return u, tri[ok].reshape(-1)
 
 def export(name, objs, lods=(1, .25, .05), dist=(25, 70, 400), collide=False, shadow=True, ao=1.5, ground=True, paint=None):
