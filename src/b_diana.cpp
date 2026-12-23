@@ -6,7 +6,7 @@ using namespace bc;
 namespace {
 const float ZB[6] = {40.95f, 45.05f, 49.0f, 53.05f, 57.0f, 61.0f}, ZT = 62.55f, BH = .15f;      // middle of the bands, roof edge, half a band
 const vec2 SW{-176.8f, 81.7f}, SE{-164.8f, 81.5f}, NE{-163.8f, 141.2f}, NW{-184.6f, 141.2f}, WM{-178.6f, 95.3f};
-const Tint BAND{108, 76, 68}, RED{133, 60, 46}, JOINT{44, 30, 28}, OX{94, 40, 40}, FASC{206, 206, 200};
+const Tint BAND{108, 76, 68}, RED{126, 65, 47}, JOINT{44, 30, 28}, OX{94, 40, 40}, FASC{206, 206, 200};
 Tint red(Rng& g, float k = 1) { const float q = k * g.range(.94f, 1.06f), h = g.range(-3, 3); return mul({uint8_t(RED.r), uint8_t(RED.g + h), uint8_t(RED.b + h * .5f)}, q); }
 void pane(Wall& f, float a, float b, float z0, float z1, Rng& g, float k = 1) { f.quad(a + .012f, b - .012f, z0 + .012f, z1 - .012f, 0, M_CARPAINT, red(g, k)); }
 // red pane, divided over the bottom hopper line
@@ -69,7 +69,7 @@ void top(World& w, Rng& g) {
     roof(w, {{-165.5f, 88.f}, {-164.6f, 140.8f}, {-168.9f, 140.8f}, {-172.1f, 95.2f}, {-171.6f, 88.f}}, ZT - .02f, M_LITTER, {206, 184, 140});      // sedum, brown in winter
     // guard rail along the edge and little white lights in it
     m.tint = {150, 150, 148}; std::vector<vec3> r{{-176.3f, 82.2f, ZT}, {-165.3f, 82.0f, ZT}, {-164.35f, 140.6f, ZT}}; m.railing(r, 1.05f, M_ALU, 2.4f, 0); m.tint = {};
-    for (int k = 0; k < 12; k++) { const float y = 84 + 3.6f * k, x = -165.75f + (y - 82) * .0163f; m.tint = {236, 236, 228}; m.box({x - .05f, y - .05f, ZT}, {x + .05f, y + .05f, ZT + .75f}, M_SASH, 16); m.box({x - .07f, y - .07f, ZT + .55f}, {x + .07f, y + .07f, ZT + .85f}, M_GLOBE); m.tint = {}; }
+    for (int k = 0; k < 12; k++) { const float y = 84 + 3.6f * k, x = -165.75f + (y - 82) * .0163f; m.tint = {236, 236, 228}; m.box({x - .05f, y - .05f, ZT}, {x + .05f, y + .05f, ZT + .75f}, M_SASH, 16); m.box({x - .07f, y - .07f, ZT + .55f}, {x + .07f, y + .07f, ZT + .85f}, M_SASH); m.tint = {}; }
 }
 void build(World& w) {
     Building* b = hero(w, 1082348); if (!b) return; b->hero = true; b->surf.clear(); glass(w); core(w, {{-176.2f, 82.4f}, {-173.f, 82.4f}, {-173.f, 89.9f}, {-165.2f, 89.9f}, {-164.4f, 140.6f}, {-184.f, 140.6f}, {-178.f, 95.4f}}); Rng g(1348); float Ls, Le, Ln, Lw, Lv; Wall s = between(w, SW, SE, &Ls), e = between(w, SE, NE, &Le), n = between(w, NE, NW, &Ln), v = between(w, NW, WM, &Lw), u = between(w, WM, SW, &Lv);
