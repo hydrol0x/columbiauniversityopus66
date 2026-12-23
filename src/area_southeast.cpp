@@ -131,7 +131,7 @@ void cornerPlants(World& w) {
 // Common ivy lying over a bed: mats of leaves on a loose grid, wherever ok() lets them
 void carpet(World& w, vec2 lo, vec2 hi, float step, uint64_t seed, const std::function<bool(vec2, float)>& ok) {
     Rng r(seed); const int nx = int((hi.x - lo.x) / step + .5f), ny = int((hi.y - lo.y) / step + .5f);
-    for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { const vec2 q{mixf(lo.x, hi.x, (i + .5f + r.range(-.25f, .25f)) / nx), mixf(lo.y, hi.y, (j + .5f + r.range(-.25f, .25f)) / ny)}; const float s = r.range(1.05f, 1.40f), a = r.f() * 6.28f, u = r.f(); const uint8_t g = uint8_t(172 + r.i(54)); const int v = r.i(2); if (ok(q, u)) w.put(v ? "ivy_mat0" : "ivy_mat1", {q.x, q.y, w.groundZ(q.x, q.y) - .01f + .05f * r.f()}, a, 0, 0, {uint8_t(g * (u > .88f ? 1.12f : .97f)), uint8_t(g * .90f), uint8_t(g * 1.02f)}, s, u); }
+    for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { const vec2 q{mixf(lo.x, hi.x, (i + .5f + r.range(-.25f, .25f)) / nx), mixf(lo.y, hi.y, (j + .5f + r.range(-.25f, .25f)) / ny)}; const float s = r.range(1.05f, 1.40f), a = r.f() * 6.28f, u = r.f(); const uint8_t g = uint8_t(172 + r.i(54)); const int v = r.i(2); if (ok(q, u)) w.put(v ? "ivy_mat0" : "ivy_mat1", {q.x, q.y, w.groundZ(q.x, q.y) - .01f + .05f * r.f()}, a, 0, 0, {uint8_t(g * (u > .88f ? 1.12f : .95f)), uint8_t(g * .98f), uint8_t(g * 1.01f)}, s, u); }
 }
 // patches of it between the junipers and the kerbs of the court (1436, 1508, 1520)
 void courtIvy(World& w) {
