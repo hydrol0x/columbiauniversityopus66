@@ -38,5 +38,6 @@ private:
     struct CoverPatch { float x, y, z; int8_t dz[4]; uint8_t d[4]; uint8_t seed, tone /* yellower than usual */, leafy /* how many fallen leaves are caught in it */, kind; };
     struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, tex = 0; uint32_t first[4][8], count[4][8]; std::vector<CoverPatch> patch; std::vector<TurfBlock> block; } cover; void loadCover(World& w); void drawCover(const vec4 pl[6], const Camera& c);
     GLuint texEd[3] = {0, 0, 0}; vec4 brR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (borders.cpp)
+    GLuint texMarks = 0; vec4 mkR; void loadMarks(World& w);      // paint, covers and repairs of the streets (area_markings.cpp, marks.glsl)
     vec4 gzR, edR; void loadGroundMap(World& w); void loadPaving(World& w); void loadMaterials(); void loadVolumes(); void select(const vec4 planes[6], vec3 eye, float lodBias, bool shadow, float maxDist); void drawInst(Prog& p); void shadows(const Camera& c);
 };

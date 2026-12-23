@@ -199,49 +199,8 @@ river = box(-700, -760, -520, 700)
 parks_ = rest.intersection(parks)
 nose = parks_.intersection(BW.paved()).union(rest.intersection(BW.NOSES)); parks_ = parks_.difference(nose); rest = rest.difference(nose); walk_ = walk_.union(nose)          # the paved ends of Broadway's median
 yard = rest.difference(parks_)
-# road interior details: crosswalks, lane lines and stop bars from OSM centre lines
-paint = []
+# paint is not cooked: src/area_markings.cpp lays it on the finished road
 ways = [(e, [ll2loc(p["lon"], p["lat"]) for p in e["geometry"]]) for e in osm if e["type"] == "way" and e.get("geometry")]
-for e, L in ways:
-    t = e["tags"] if "tags" in e else {}
-    if len(L) < 2: continue
-    l = LineString(L)
-    if t.get("highway") == "footway" and t.get("footway") == "crossing":
-        l = l.intersection(road_.buffer(-.5))
-        for q in (l.geoms if hasattr(l, "geoms") else [l]):
-            if q.geom_type != "LineString" or q.length < 4: continue
-            a, b = np.array(q.coords[0]), np.array(q.coords[-1]); d = (b - a) / np.linalg.norm(b - a); n = np.array([-d[1], d[0]]); k = int(np.linalg.norm(b - a) / 1.22)
-            for i in range(k):                # NYC high-visibility ladder: 0.6 m bars
-                c = a + d * (i + .5) * np.linalg.norm(b - a) / k
-                paint.append(Polygon([c - d * .3 - n * 1.9, c + d * .3 - n * 1.9, c + d * .3 + n * 1.9, c - d * .3 + n * 1.9]))
-def markings():
-    global paint, lanes
-    paint = [p.intersection(road_).difference(BW.AREA) for p in paint] + [p.intersection(road_.buffer(-.1)) for p in BW.paint(road_)]; paintu = unary_union(paint).buffer(0)
-    lanes = []
-    for e, L in ways:
-        t = e.get("tags", {})
-        if t.get("highway") not in ("primary", "secondary", "tertiary", "residential", "unclassified"): continue
-        l = LineString(L); n = int(t.get("lanes", "2") or 2) if str(t.get("lanes", "2")).isdigit() else 2
-        one = t.get("oneway") == "yes"; w = 3.2
-        offs = [(-n / 2 + i) * w for i in range(1, n)]
-        for o in offs:
-            try: m = l.parallel_offset(abs(o), "left" if o > 0 else "right") if abs(o) > .05 else l
-            except Exception: continue
-            for q in (m.geoms if hasattr(m, "geoms") else [m]):
-                dbl = (not one) and abs(o) < .1; s = 0
-                if q.is_empty: continue
-                while s < q.length:               # 3 m dash, 9 m gap; solid double yellow
-                    a, b = q.interpolate(s), q.interpolate(min(q.length, s + (12 if dbl else 3)))
-                    if a.distance(b) > .5:
-                        seg = LineString([a, b])
-                        lanes.append((("y" if dbl else "w"), seg.parallel_offset(.13, "left").buffer(.055, cap_style=2) if dbl else seg.buffer(.06, cap_style=2)))
-                        if dbl: lanes.append(("y", seg.parallel_offset(.13, "right").buffer(.055, cap_style=2)))
-                    s += 12
-    inter = unary_union([Point(ll2loc(e["lon"], e["lat"])).buffer(13) for e in osm if e["type"] == "node" and e.get("tags", {}).get("highway") == "traffic_signals"])
-    wl = unary_union([g for k, g in lanes if k == "w"]).difference(BW.AREA).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
-    yl = unary_union([g for k, g in lanes if k == "y"]).intersection(road_.buffer(-1.6)).difference(inter).difference(paintu.buffer(1.5))
-    return paintu, wl, yl, road_.difference(unary_union([paintu, wl, yl]))
-paintu, wl, yl, road_ = memo(hashlib.sha1(road_.wkb + b"".join(p.wkb for p in paint) + open(BW.__file__, "rb").read() + b"markings2").digest(), markings)
 pathlines = [LineString(L).buffer(1.6 if e["tags"].get("highway") != "steps" else 1.4) for e, L in ways if e.get("tags", {}).get("highway") in ("footway", "path", "pedestrian", "cycleway", "steps") and len(L) > 1]
 ppath = unary_union(pathlines).intersection(parks_)
 kerb = [ll2loc(e["lon"], e["lat"]) for e in osm if e["type"] == "node" and e.get("tags", {}).get("barrier") == "kerb"]
@@ -250,7 +209,7 @@ def curbh(x, y):
     d = np.min(np.hypot(ramps[:, 0] - x, ramps[:, 1] - y)); return .15 * min(1, max(.1, (d - 1.0) / 1.4))
 ZC = {k: v for k, v in C.ZF.items()}
 print("overlay", round(time.time() - T0, 1), flush=True)
-STREET = [("road", 0, road_), ("paint", .004, unary_union([paintu, wl])), ("median", .004, yl), ("curb", 1, curb), ("sidewalk", 1, walk_.difference(C.BRICKWALK)), ("yard", 1, yard.difference(C.BRICKWALK)), ("brick", 1, walk_.union(yard).intersection(C.BRICKWALK)),
+STREET = [("road", 0, road_), ("curb", 1, curb), ("sidewalk", 1, walk_.difference(C.BRICKWALK)), ("yard", 1, yard.difference(C.BRICKWALK)), ("brick", 1, walk_.union(yard).intersection(C.BRICKWALK)),
           ("parkgrass", 1, parks_.difference(ppath)), ("parkpath", 1, ppath)]
 tri = {i: [] for i in range(len(SURF))}
 def tiles(p, size):
@@ -289,7 +248,7 @@ with mp.get_context("fork").Pool(4) as pool:
 print("draped", round(time.time() - T0, 1), flush=True)
 # curb faces and the vertical skirts where campus terraces meet lower ground
 faces = []; curbz = curb.buffer(.03); shapely.prepare(curbz)
-for p in polys(road_.union(paintu).union(wl).union(yl).buffer(.002).buffer(-.002)):
+for p in polys(road_.buffer(.002).buffer(-.002)):
     for r in [p.exterior, *p.interiors]:
         c = np.array(r.coords)
         for a, b in zip(c, c[1:]):

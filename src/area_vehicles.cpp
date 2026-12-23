@@ -1,5 +1,6 @@
 // Everything on wheels in the streets: parked rows along the surveyed kerbs, traffic in its lanes, and the vehicles the walking tour shows on Broadway and Amsterdam Avenue.
 // Models: tools/blender/street_cars.py. How they are painted, dirtied, lit and seen into: shaders/car.glsl (vertex tilt: gbuffer.vert). VEHDUMP=file writes a list of all of them.
+#include "markings.h"
 #include "campus.h"
 #include "roads.h"
 #include <unordered_map>
@@ -28,10 +29,10 @@ struct Kerbs {
 };
 Kerbs kerbs;
 void init() {
-    M.init(*W); kerbs.init(); bars.assign(M.b.size(), 0); for (auto& t : W->ground["paint"]) { float lx = std::min({t.a.x, t.b.x, t.c.x}), hx = std::max({t.a.x, t.b.x, t.c.x}), ly = std::min({t.a.y, t.b.y, t.c.y}), hy = std::max({t.a.y, t.b.y, t.c.y}); auto E = [](vec3 p, vec3 q, float x, float y) { return (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x); }; for (int j = std::max(0, int((ly - M.y0) / M.st)); j <= std::min(M.h - 1, int((hy - M.y0) / M.st)); j++) for (int i = std::max(0, int((lx - M.x0) / M.st)); i <= std::min(M.w - 1, int((hx - M.x0) / M.st)); i++) { float x = M.x0 + (i + .5f) * M.st, y = M.y0 + (j + .5f) * M.st, a = E(t.a, t.b, x, y), b = E(t.b, t.c, x, y), c = E(t.c, t.a, x, y); if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) bars[size_t(j) * M.w + i] = 1; } }
+    M.init(*W); kerbs.init(); bars.assign(M.b.size(), 0); zebras(*W, [](vec2 o, vec2 a, float hu, float hv) { for (float u = -hu; u <= hu; u += .25f) for (float v = -hv; v <= hv; v += .25f) { vec2 q = o + a * u + vec2{-a.y, a.x} * v; int i = int((q.x - M.x0) / M.st), j = int((q.y - M.y0) / M.st); if (i >= 0 && j >= 0 && i < M.w && j < M.h) bars[size_t(j) * M.w + i] = 1; } });
     auto& S = W->feat["street"]; for (size_t k = 0; k < S.size(); k++) { vec2 q{S[k][1].f(), S[k][2].f()}; const std::string& s = S[k][0].s; if (s == "hydrant") hyd.push_back(q); if (s == "busstop") stops.push_back(q); if (s == "signal") sig.push_back(q); }
 }
-bool onCrossing(vec2 p, vec2 d, float hl, float hw) { int n = 0; vec2 l{-d.y, d.x}; for (float a = -hl - .8f; a <= hl + .8f; a += .5f) for (float b = -hw; b <= hw; b += .45f) { vec2 q = p + d * a + l * b; int i = int((q.x - M.x0) / M.st), j = int((q.y - M.y0) / M.st); if (i >= 0 && j >= 0 && i < M.w && j < M.h) n += bars[size_t(j) * M.w + i]; } return n > 6; }
+bool onCrossing(vec2 p, vec2 d, float hl, float hw) { int n = 0; vec2 l{-d.y, d.x}; for (float a = -hl - .8f; a <= hl + .8f; a += .5f) for (float b = -hw; b <= hw; b += .45f) { vec2 q = p + d * a + l * b; int i = int((q.x - M.x0) / M.st), j = int((q.y - M.y0) / M.st); if (i >= 0 && j >= 0 && i < M.w && j < M.h) n += bars[size_t(j) * M.w + i]; } return n > 9; }
 bool mayPark(vec2 p, vec2 d, float hl) {
     for (auto q : hyd) { vec2 e = q - p; if (std::fabs(cross(e, d)) < 5 && std::fabs(dot(e, d)) < hl + 3.3f) return false; } for (auto q : stops) { vec2 e = p - q; float a = dot(e, d); if (std::fabs(cross(e, d)) < 6 && a > -24 && a < 6) return false; }
     for (auto q : sig) if (length(q - p) < 11 + hl) return false;
