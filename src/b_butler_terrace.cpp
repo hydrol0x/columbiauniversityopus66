@@ -57,7 +57,7 @@ void paving(World& w) {
     for (float x : {4.3f, 10.33f, 19.31f, -5.04f, -11.07f, -20.05f}) for (float y : {-209.09f, -203.44f}) { if (y > -206 && std::abs(x) < 6) continue; boxW(w, {x - .17f, y, ZT}, {x + .17f, y + .33f, ZT + .014f}, M_IRON, {70, 68, 66}, 16); for (int k = 0; k < 7; k++) boxW(w, {x - .145f, y + .03f + .041f * k, ZT + .012f}, {x + .145f, y + .048f + .041f * k, ZT + .016f}, M_DARK, {24, 24, 24}, 16); }      // drain gratings
 }
 void things(World& w) {
-    MeshBuilder& m = w.st; plant(w, "yewcone", 32.5f, -209.3f, 1.28f, 4.3f); plant(w, "yewcone", -32.9f, -209.3f, 1.05f, 3.5f);
+    MeshBuilder& m = w.st; plant(w, "yewegg", 31.9f, -209.5f, 1.25f, 4.2f); plant(w, "yewcone", -32.9f, -209.3f, 1.05f, 3.5f);
     for (float x : {5.85f, -6.72f}) w.put("butler_return", {x, -203.30f, ZT}, 0, 0, 0, {});      // book returns behind the piers
     for (int s = -1; s <= 1; s += 2) {                // before the east door; the iron gates there are in area_railings.cpp
         plant(w, "rhodo", 41.6f, -225.78f + s * 4.75f, .98f, s < 0 ? 1.65f : 1.15f, {208, 216, 204}); plant(w, "yew", 40.6f, -225.78f + s * 5.8f, .65f, s < 0 ? 1.45f : 1.0f, {215, 220, 212}); }

@@ -15,7 +15,7 @@ int coverKind(float x, float y) {
     return CV_NONE;
 }
 bool bareBed(float x, float y) {      // under and behind clipped hedges: tour 1608 to 1612 beside Butler and John Jay, and the hedges along the middle walk
-    if (x > -68.6f && x < -57.1f && y > 125.1f && y < 132.7f) return true; return (y < -208 && y > -259 && ((x > 39 && x < 44.8f) || (x > 49.3f && x < 55.5f && y < -228.5f))) || (y < -133 && y > -202 && ((x > -10.8f && x < -9.3f) || (x > 8.3f && x < 9.8f)));
+    if (x > -68.6f && x < -57.1f && y > 125.1f && y < 132.7f) return true; return (y < -208 && y > -259 && ((x > 39 && x < 44.8f) || (x > 49.3f && x < 55.5f && y < -228.5f))) || (y < -133 && y > -202 && ((x > -10.8f && x < -9.3f) || (x > 8.8f && x < 10.2f)));
 }
 namespace {
 struct Leaf { vec3 b; float yaw, pitch, bend, L, W, fold, roll, rnd, up; };      // foot, direction, rise at the foot, how far it bends down to the tip, length, half width, fold along the rib, up: 1 young leaf at the top, 0 old one below

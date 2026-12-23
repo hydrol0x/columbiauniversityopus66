@@ -137,3 +137,10 @@ ec_lane              222 -25.8 0 46 0 59.6
 ec_lookout           210.5 -25.0 -48 8 0 6.9
 ec_ramp              228 45.4 0 16 0 18.1
 ec_court             253 -12.5 90 38 0 48.4
+# South Lawn and the walks round it: through the gap in the middle hedge, against the hedge, over the kerb of John Jay's lawn, against the balustrade and the burlap by Hamilton Hall
+mall_hedge_gap       -7.5 -132.85 180 8 0
+mall_hedge           -7.5 -145 180 6 0
+jj_lawn_kerb         65 -227.6 90 9 0
+hamilton_balustrade  74.9 -141 270 6 0
+hamilton_burlap      51.5 -141 90 6 0
+butler_steel_ramp    44.8 -218.6 270 6 0 6.2
