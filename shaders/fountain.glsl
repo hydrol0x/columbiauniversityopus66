@@ -55,8 +55,13 @@ vec2 rings(vec2 p, float cell, float rate, float px) {     // slopes of the ring
     vec2 g = vec2(0.), c0 = floor(p / cell); for (int k = 0; k < 9; k++) { vec2 c = c0 + vec2(k % 3 - 1, k / 3 - 1); float t = TIME * rate + hash12(c * 1.7) * 7.; vec2 o = (c + .2 + .6 * hash22(c + 13. * floor(t))) * cell, d = p - o; t = fract(t); float r = length(d), w = r - t * cell * 1.2, k1 = 6.2831853 / .034; g += d / max(r, 1e-3) * cos(w * k1) * exp(-w * w * 2600.) * (1. - t) * smoothstep(.035, .010, px); }
     return g;
 }
+#if KIND == 3
+#define LEAVEOUT discard
+#else
+#define LEAVEOUT return
+#endif
 void fountainWater(vec3 L, int part, vec2 q, float px, inout vec3 alb, inout vec3 N, inout float rough) {
-    if (part == 2) { float s = q.y - TIME, n = vnoise(vec2(s * 34., q.x * 7.3)) * .7 + vnoise(vec2(s * 90., q.x * 3.1 + 9.)) * .3; if (n < (q.x > 50. ? .70 : mix(.10, .60, smoothstep(.08, .55, q.y)))) discard; alb = vec3(.50, .53, .55); rough = .16; return; }
+    if (part == 2) { float s = q.y - TIME, n = vnoise(vec2(s * 34., q.x * 7.3)) * .7 + vnoise(vec2(s * 90., q.x * 3.1 + 9.)) * .3; if (n < (q.x > 50. ? .70 : mix(.10, .60, smoothstep(.08, .55, q.y)))) LEAVEOUT; alb = vec3(.50, .53, .55); rough = .16; return; }
     float r = length(L.xy), depth = part == 0 ? .155 * smoothstep(1.90, 1.50, r) : .045 * smoothstep(1.05, .75, r); vec2 p = L.xy + vI.xy * 0., f = p * 7. + TIME * .35, h = p * 19. - TIME * .6; const vec2 e = vec2(.12, 0.);
     vec2 g = .55 * vec2(vnoise(f + e) - vnoise(f - e), vnoise(f + e.yx) - vnoise(f - e.yx)) + .35 * vec2(vnoise(h + e) - vnoise(h - e), vnoise(h + e.yx) - vnoise(h - e.yx)) + (part == 0 ? .12 : .14) * (rings(p, .34, 1.1, px) + rings(p + 5.3, .23, 1.5, px)); g *= 1. / (1. + px * 60.);
     vec3 V = normalize(vP - uCam.xyz); vec2 b = p + depth * (V.xy / max(.45, -V.z) * .55 - g * .9); float m = vnoise(b * 6.) * .5 + vnoise(b * 21.) * .5;                    // where the eye meets the floor, bent at the surface
