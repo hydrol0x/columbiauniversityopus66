@@ -3,7 +3,7 @@
 #include "halls_kit.h"
 #include "masonry.h"
 namespace wn {
-const Mat BRK = M_BRICK_HALL, LI = M_LIMESTONE;
+const Mat BRK = M_BRICK_CHAPEL, LI = M_LIMESTONE;
 const Tint WHITE{206, 210, 208}, BLK{44, 45, 48};
 inline Face mk(vec2 a, vec2 b) { vec2 d = b - a; return {{a.x, a.y, 0}, std::atan2(d.y, d.x), length(d)}; }
 // ---- parts that stretch to their opening: "anchor * half-size + offset" vertices, as in facade.cpp ---------------------------------
@@ -73,7 +73,7 @@ inline void protos(World& w) {
     Proto p; p.name = "wn_balus"; p.nlod = 3; p.dist[0] = 14; p.dist[1] = 45; p.dist[2] = 420; p.radius = .7f; for (int l = 0; l < 3; l++) p.lod[l] = balusterMesh(l); w.addProto(std::move(p));
 }
 // ---- walls -----------------------------------------------------------------------------------------------------------------------
-struct Skin { Mat m = BRK; Tint t{242, 236, 236}; Tint ls{250, 247, 241}; };
+struct Skin { Mat m = BRK; Tint t{186, 194, 172}; Tint ls{250, 247, 241}; };
 inline void frame(World& w, const Face& f) { w.st.frame({f.o.x, f.o.y, 0}, f.yaw); }
 inline void done(World& w) { w.st.tint = {}; w.st.frame({0, 0, 0}); }
 // diamond of stone let into the brick
