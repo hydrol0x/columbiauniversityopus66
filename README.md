@@ -33,7 +33,7 @@ opens the window as usual, visits twelve places by itself for about three minute
 | W A S D, mouse | Walk and look (click the window to capture the mouse, Esc to release) |
 | Shift, Space | Run, jump |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
-| 1 to 6 | Overcast December, winter afternoon, clear midday, dusk with lamps lit, June afternoon, blue hour after the overcast |
+| 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
 | T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (on by default in the overcast light) |
 | + and - | Render scale |
@@ -48,9 +48,9 @@ opens the window as usual, visits twelve places by itself for about three minute
 - Displacement: each masonry and paving material has a height map that is ray-marched per pixel (parallax occlusion mapping) with self-shadowing and height-based occlusion. Mortar joints, paver gaps and bark have real parallax; silhouettes stay on the base mesh, except on tree trunks, where the near mesh carries the plates, burls, collars and roots itself.
 - Lawns of single blades (`src/grass.cpp`, `shaders/grass.vert`): half-metre patches of up to 7,500 blades, each a bent strip built in the vertex shader. With distance fewer and wider blades are drawn, ranked so that none pops in or out, and beyond about 30 m the turf's surface alone goes on; `shaders/lawn.glsl` decides colour, straw and wear for both. `GRASS=0` leaves the blades out, to compare the two.
 - Sun shadows from four cascades with variable penumbra plus screen-space contact shadows; ground-truth ambient occlusion; screen-space reflections.
-- Sky (`src/sky.cpp`) from a multiple-scattering atmosphere with cloud layers marched through procedural density (broken stratocumulus fitted to the video, cumulus, veils of cirrus), computed offline per preset into a 4096 x 1024 panorama of about 1 MB.
+- The overcast sky of the walk (`src/sky.cpp`): a broken deck of stratocumulus fitted to the video and a thin veil, marched through procedural density offline into a 4096 x 1024 panorama.
 - Any day and hour (`src/moment.h`, `src/daylight.cpp`): the sun by the almanac, its light through a table of the air, and a sky drawn while the program runs (`shaders/air.frag`, `shaders/clouds.frag`): clear air with multiple scattering, high veils and two layers of cloud marched through noise. While the clock moves the panorama is drawn small every frame; once it stands, the full one is filled in over about a second and then nothing more is drawn. For stills, `--shots` takes `at:MMDD-HHMM:weather` where the name of a light stands, for example `at:0925-1856:veil` (weather: clear, veil, fair, broken, overcast, wet).
-- Bounce light from two baked volumes of light probes, path-traced on the CPU by the same program (`--bake`).
+- Bounce light from two baked volumes of light probes, path-traced on the CPU by the same program (`--bake`). For the free clock it is baked in parts, 21 places of the sun, the sky and the lamps (`--bake basis`), and added up on the graphics card for the moment that is shown (`src/bounce.cpp`): sunlit brick reddens the shade beside it at any hour.
 - Brick paving laid brick by brick (`src/paving.cpp`, `shaders/paving.glsl`): the shader works out which brick of the bond a point belongs to and fetches it from a random brick of one scanned sheet, so herringbone, running bond and kerb courses share a texture and never repeat. A half-metre map holds the direction of each walk and its nearest edges.
 - Windows: rooms behind the glass by interior mapping; what the panes mirror comes from a height and colour map of the whole site (`src/mirror.cpp`, `shaders/mirror.frag`), so a window shows the building and trees across the way, and the sky between them.
 - Occlusion culling in software (`src/occlude.cpp`), levels of detail and instancing for everything that repeats.
@@ -60,16 +60,19 @@ opens the window as usual, visits twelve places by itself for about three minute
 
 `shaders/post.frag` turns light into the picture; its numbers live in `kPresets`, `struct Lens` and `glareWeights` in `src/render.cpp`. They come from `tools/light_fit.py`, which compares distributions of colour (by hour, distance and material) in about 90 frames of the film with the same views rendered.
 
-| | overcast | evening | golden, clear, summer | dusk |
-|---|---|---|---|---|
-| exposure, stops | -.55 | -.68 | -.45, -.36, -.50 | -.85 |
-| white balance R G B | .96 1 1.16 | .945 1 1.24 | 1 1 1 | 1 1 1 |
-| saturation | .82 | .82 | 1 | .82 |
-| shoulder | 3.5e-4 | 3.5e-4 | 5e-5 | 3.5e-4 |
-| vignette | .45 | .45 | .28 | .45 |
-| bright blues fade to white by | .35 | .35 | .15 | .35 |
+| | overcast | evening | any other hour |
+|---|---|---|---|
+| exposure, stops | -.55 | -.68 | -.59 by day, -.81 with a low sun, -.45 at night |
+| white balance R G B | .96 1 1.16 | .945 1 1.24 | takes out 100 % of the light's colour under a high sun, 27 % at 8 degrees |
+| slope, half point | 1.02, 1.45 | 1.02, 1.45 | 1.23, 1.89 |
+| saturation | .82 | .82 | 1.10 |
+| shoulder | 3.5e-4 | 3.5e-4 | 0 |
+| vignette | .45 | .45 | .15 |
+| bright blues fade to white by | .35 | .35 | 0 |
+| broad contrasts kept, bright and dark side | 1 | 1 | .70, .56 |
 
-- Curve per channel, in AgX's gamut: with y = (x / .18)^1.02, the output is y (1 + shoulder y^3) / (y + 1.45). The film's curve is the same at every hour. It shows no sunshine, so the sunny presets have a longer shoulder by eye.
+- The last column is a second camera, a telephone of 2026, fitted to 16 dated photographs of the campus between July and November with one set of numbers. It evens out broad contrasts the way such a telephone does (`shaders/eye.frag`: a guided filter on the logarithm of the light, so that edges keep no halo), takes about a third of the sky's blue out of the shade and draws the clear sky deeper. Under a closed deck it gives way to the film's camera.
+- Curve per channel, in AgX's gamut: with y = (x / .18)^slope, the output is y (1 + shoulder y^3) / (y + half point). The film's curve is the same at every hour; it shows no sunshine.
 - Exposure follows the logarithmic mean of the picture, weighted to the centre. The evening's white balance comes in over the first third of its way.
 - Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
 - Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
@@ -97,7 +100,7 @@ walks scripted routes without a window and reports where each one ends.
 ./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24
 ```
 
-renders still views. The baked light is in `assets/light`; after changing buildings, `--bake gi` makes it anew (a few minutes on many cores) and `python3 tools/pack_light.py` packs it. `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
+renders still views. The baked light is in `assets/light`; after changing buildings, `--bake gi` and `--bake basis` make it anew (a few minutes each on many cores) and `python3 tools/pack_light.py` packs it. `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
 
