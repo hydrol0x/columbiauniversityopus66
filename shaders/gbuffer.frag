@@ -29,6 +29,7 @@ float spots(vec2 p, float cell, float r0, float r1, float dens, float px) {
 }
 #include "stone.glsl"
 #include "masonry.glsl"
+#include "palestone.glsl"
 // wear and dirt of the flat ground, kept faint: multiplies the albedo, a.w scales the roughness
 // a line w metres wide, d metres from its middle
 float line(float d, float w, float px) { return clamp((w * .5 - abs(d)) / px + .5, 0., 1.) * min(1., w / px); }
@@ -234,13 +235,14 @@ void main() {
             if (mat == PLAZAB && gN.z > .7) b = plazaBrick(vP.xy); else
 #endif
             b = pave(gN.z > .7 ? vP.xy : uv, mat == DECKBRICK ? 1 : mat == TANPAVER ? 2 : 0); st = b.at / PT; PM = b.M; pr = b.r; gap = b.gap; gx = PM * gx; gy = PM * gy; pk = 1. - smoothstep(.25, 1., max(length(gx), length(gy)) * PT / .07); }
-        vec2 bo = vec2(0.), bid = vec2(0.); float tone = 0.; vec2 jd = vec2(1.); bool ashlar = false, bond = m2.z > 0.;
+        vec2 bo = vec2(0.), bid = vec2(0.); float tone = 0.; vec2 jd = vec2(1.); bool ashlar = false, bond = m2.z > 0., pale = paleMat(mat); Stone stn; stn.jd = vec2(1.); stn.h = stn.bo = vec2(.5); stn.open = 0.;
         vec2 slab = vec2(0.); vec3 slT = T; float row = floor(vE.x * 255. + .5); bool laid = false;
         if (bond) bo = brickPick(st, gx, gy, m2.zw, tone, bid); else if (m0.w == 21.) bo = rubblePick(st);
 #ifndef INST
         else if (vE.y > 0. && (step1 || ((mat == GRANITEM || mat == PINKGRAN || mat == PALEGR) && vE.w == 0. && vE.y < .999))) {      // steps, copings, kerbs: slabs end to end (stone.glsl, longStones() in world.cpp)
             laid = true; if (step1) { slab.x = floor(uv.x / 8.); row = 0.; } else { float q = (vE.y * 255. - 1.) / 253. * 3.14159265 - .78539816; slT = abs(gN.z) > .72 ? vec3(cos(q), sin(q), 0.) : T.x + T.y < 0. ? -T : T; row = 3.; slab = slabAt(dot(vP.xy, slT.xy), row, 1.95); } bo = hash22(vec2(slab.x, row) + 5.);
         }
+        else if (pale && vE.w > 0. && abs(gN.z) < .5) { if (mat != ASHLARM) { ashlar = true; bool cl = vE.w < .02; stn = layStone(mat, vec2(dot(vP.xy, T.xy), vP.z), cl ? .76 : vE.w * 2.55, cl ? 0. : vE.y, gEd.xy); jd = stn.jd; bo = stn.bo; } }      // palestone.glsl
         else if (vE.w > .02 && abs(gN.z) < .5) {            // ashlar: running-bond joints; each block is cut from its own place of the sheet
             ashlar = true; vec2 q = vec2(dot(vP.xy, T.xy), vP.z); float ch = vE.w * 2.55, y = q.y / ch - vE.y, row = floor(y), L = ch * mix(1.7, 2.5, hash11(row * 1.7 + 3.)), x = q.x / L + .5 * mod(row, 2.) + .13 * hash11(row * 3.1); vec2 id = vec2(floor(x), row); jd = vec2((fract(x) - .5) * L, (fract(y) - .5) * ch); jd = vec2((.5 * L - abs(jd.x)) * (jd.x < 0. ? -1. : 1.), (.5 * ch - abs(jd.y)) * (jd.y < 0. ? -1. : 1.));
 #ifndef INST
@@ -323,13 +325,18 @@ void main() {
             alb *= mix(vec3(1.), mix(vec3(.94, .92, .92), vec3(1.06, 1.08, 1.08), h.x), seen) * (1. + (drag - .5) * .16 * clamp(.0022 / fw.x, 0., 1.)); vec3 mortar = mix(vec3(.27, .185, .19), vec3(.075, .034, .034), patch2) * (.80 + .4 * vnoise(uv * vec2(5.3, 9.1)));
             alb = mix(alb, mortar, j * .92); rough = mix(rough * (.88 + .24 * h.y), .92, j); N = normalize(N + (T * (nd.x * .34 + (h.x - .5) * .05 * seen) + B * (nd.y * .34 + (h.y - .5) * .05 * seen)) * (1. - j)); ao *= 1. - .18 * j;
         }
-        if ((flags & 1) != 0) {                             // large-scale weathering
+        if ((flags & 1) != 0 && pale) { float hz = 99.;
+#ifndef INST
+            vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) hz = vP.z - textureLod(uGz, gu, 0.).r;
+#endif
+            paleFace(mat, ashlar, flags == 1, stn, ashlar ? vec2(dot(vP.xy, T.xy), vP.z) : abs(gN.z) > .72 ? vP.xy : uv, gN, T, B, vec3(.41, .337, .25) * m0.rgb * tint, hz, alb, N, rough, ao);
+        } else if ((flags & 1) != 0) {                      // large-scale weathering
             bool wall = abs(gN.z) < .5, brick = bond || mat == STACKB || mat == QUARRY; vec2 q = abs(gN.z) > .72 ? vP.xy : uv; float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * .45, .82, 1.15);
             if (bond) brickWear(q, bid, tone, nt.b, mat == HALLB || mat == CHAPELB ? 1. : .5, dist, alb);
             if (wall) {                                     // rain: long runs, stronger under the cornice; soot and splash at the foot
                 float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55)); bool clean = vE.w > 0. && vE.w < .02; if (clean) alb = mix(alb, vec3(.41, .337, .25) * m0.rgb * tint, bond ? .85 : .72); alb *= mix((.86 + .20 * runs) * (.95 + .10 * lay), 1., clean ? .7 : 0.);      // cleaned stone (Butler): mostly the mean of the scan
 #ifndef INST
-                float dl = vE.x * 255. / 127. * 8.; if (dl < 7.9) { float under = exp(-dl * 1.1), drip = smoothstep(.46, .80, r2 * .6 + r3 * .4 + .25 * exp(-dl * .5)) * exp(-dl * .42); alb *= 1. - (brick ? .30 : .36) * max(under * .7, drip); }
+                float dl = vE.x * 255. / 127. * 8.; if (dl < 7.9) { float under = exp(-dl * 1.1), drip = smoothstep(.46, .80, r2 * .6 + r3 * .4 + .25 * exp(-dl * .5)) * exp(-dl * .42); if (mat == CONCR) castWall(q, dl, textureLod(uAlb, vec3(uv, m0.w), 8.).rgb * m0.rgb * tint, alb); else alb *= 1. - (brick ? .30 : .36) * max(under * .7, drip); }
                 vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) { float hz = vP.z - textureLod(uGz, gu, 0.).r, e = hz + (runs - .5) * .7 + (r3 - .5) * .15; float foot = smoothstep(1.0, .05, e) * step(-1.5, hz); alb *= mix(vec3(1.), brick ? vec3(.74, .76, .76) : vec3(.70, .70, .66), foot * .75) * (1. - .22 * smoothstep(.12, .0, hz) * step(-1.5, hz)); rough = min(1., rough + .06 * foot); }
 #endif
             } else if (flags == 1 && abs(gN.z) > .5 && !brick) alb *= gN.z > 0. ? mix(vec3(.80, .80, .77), vec3(.62, .62, .57), sat(a * 1.9 - .5)) : vec3(.90, .89, .87);   // soot settles on ledges and keeps under them
