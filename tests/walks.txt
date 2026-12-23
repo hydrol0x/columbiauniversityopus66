@@ -111,3 +111,7 @@ fairchild_passage    44.8 130 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
+cathedral_steps      146 -433.5 0 14 0 17.7
+cathedral_to_doors   150 -429.0 0 30 0 13.8
+close_north_drive    146 -478 0 70 0
+fountain_gate        146 -510 0 20 0 10.2

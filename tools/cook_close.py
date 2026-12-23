@@ -41,22 +41,35 @@ g = Point(310.4, -475.2); knot = unary_union([g.buffer(5.6, 32).difference(g.buf
 garden = box(301.2, -484.6, 321.4, -465); turf = box(181.4, -467.6, 228, -451.4)
 court = unary_union([box(140, -471, 162.5, -384), P((162.5, -458.5), (166, -459.8), (180, -461.5), (180.5, -467), (164, -470.6), (162.5, -470.8)), box(232, -466.6, 262, -440), box(279, -466.4, 294, -440), box(140, -412, 260, -380), P((290, -408), (290, -380), (352, -380), (352, -478), (347.6, -481), (347.6, -470.4), (333, -462), (333, -440))])
 beds = unary_union([box(148, -541.8, 262, -537.6), fc.buffer(20, 48).difference(fc.buffer(14.2, 48)).difference(P((172, -504), (192, -504), (192, -514), (172, -520))), box(164, -471.6, 236, -467.6), box(266, -497.6, 300, -490), Point(309, -497).buffer(8.5, 24).intersection(box(300, -496, 325, -488)), P((347.6, -470), (357, -470), (372, -540), (354.4, -517)), box(215, -578, 233, -549.3), box(214, -578, 276, -571.5), garden])
-LAY = [('sidewalk', kerbside), ('plazabrick', plaza), ('concrete', paths), ('closedrive', drive), ('brick', knot), ('lawn', turf), ('yard', court), ('leafbed', beds), ('lawn', block)]      # the first one wins
+LAY = [('sidewalk', kerbside), ('brick', plaza), ('concrete', paths), ('closedrive', drive), ('brick', knot), ('lawn', turf), ('yard', court), ('leafbed', beds), ('lawn', block)]      # the first one wins
 g0 = np.frombuffer(open(A + '/close_z.bin', 'rb').read(), '<f4', 3); zd = open(A + '/close_z.bin', 'rb').read(); W, H = struct.unpack_from('<ii', zd, 12); Z = np.frombuffer(zd, '<i2', W * H, 20).reshape(H, W) * .01
+def soft(a, r):                                             # the survey is ragged in the alley between the nave and the houses of 113th Street: smoothed there
+    k = np.exp(-.5 * (np.arange(-3 * r, 3 * r + 1) / r) ** 2); k /= k.sum(); q = np.pad(a, 3 * r, mode='edge'); q = np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), 0, q); return np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), 1, q)
+yy = g0[1] + g0[2] * np.arange(H); m = np.clip((yy + 419) / 5, 0, 1)[:, None] * np.clip((g0[0] + g0[2] * np.arange(W) - 172) / 10, 0, 1)[None]; Z = Z * (1 - m) + soft(Z, 3) * m
 def z(x, y):
     u = min(max((x - g0[0]) / g0[2], 0), W - 1.001); v = min(max((y - g0[1]) / g0[2], 0), H - 1.001); i, j = int(u), int(v); a, b = u - i, v - j
     return (Z[j, i] * (1 - a) + Z[j, i + 1] * a) * (1 - b) + (Z[j + 1, i] * (1 - a) + Z[j + 1, i + 1] * a) * b
-UP = {}; out = {}; done = bowl
+out = {}; done = bowl; piece = []; st = 4.0
+import shapely
 for nm, a in LAY:
-    a = a.intersection(area).difference(done); done = unary_union([done, a]).buffer(.0005)
-    x0, y0, x1, y1 = a.bounds; st = 4.0
+    a = a.intersection(area).difference(done); done = unary_union([done, a]).buffer(.0005); a = shapely.set_precision(a, .002); x0, y0, x1, y1 = a.bounds
     for i in range(int(x0 // st), int(x1 // st) + 1):
         for j in range(int(y0 // st), int(y1 // st) + 1):
-            c = a.intersection(box(i * st, j * st, (i + 1) * st, (j + 1) * st))
-            for r in getattr(c, 'geoms', [c]):
-                if r.geom_type != 'Polygon' or r.area < .01: continue
-                V, t = triangulate(r.simplify(.01)); u = UP.get(nm, 0)
-                for k in t: out.setdefault(nm, []).append([(V[m][0], V[m][1], z(*V[m]) + u - (.06 if nm == 'yard' and V[m][0] < 166 and -459 < V[m][1] < -397 else 0)) for m in k])
+            c = a.intersection(box(i * st, j * st, (i + 1) * st, (j + 1) * st)); piece += [(nm, i, j, r) for r in getattr(c, 'geoms', [c]) if r.geom_type == 'Polygon' and r.area > .004]
+near = {}                                                   # every corner of a neighbour that lies on an edge becomes a corner of this piece too: no cracks where the ground is uneven
+for nm, i, j, r in piece: near.setdefault((i, j), []).extend(q for g in (r.exterior, *r.interiors) for q in g.coords[:-1])
+def ring(g, P):
+    o = []
+    for a, b in zip(g.coords[:-1], g.coords[1:]):
+        a = np.array(a); d = np.array(b) - a; L = np.hypot(*d); o.append(tuple(a))
+        if L < .01: continue
+        t = (P - a) @ d / L; e = np.abs((P - a) @ np.array([-d[1], d[0]]) / L); k = (t > .008) & (t < L - .008) & (e < .008); m = sorted(zip(t[k], map(tuple, P[k])))
+        for n, (u, q) in enumerate(m):
+            if n == 0 or u - m[n - 1][0] > .008: o.append(q)
+    return o
+for nm, i, j, r in piece:
+    P = np.array([q for a in (-1, 0, 1) for b in (-1, 0, 1) for q in near.get((i + a, j + b), ())]); V, t = triangulate(Polygon(ring(r.exterior, P), [ring(g, P) for g in r.interiors]))
+    for k in t: out.setdefault(nm, []).append([(V[m][0], V[m][1], z(*V[m]) - (.06 if nm == 'yard' and V[m][0] < 166 and -459 < V[m][1] < -397 else 0)) for m in k])
 with open(A + '/close_ground.bin', 'wb') as f:
     f.write(struct.pack('<i', len(out)))
     for nm, t in out.items(): f.write(struct.pack('<B', len(nm)) + nm.encode() + struct.pack('<i', len(t)) + np.array(t, '<f4').tobytes()); print(nm, len(t), 'triangles')
