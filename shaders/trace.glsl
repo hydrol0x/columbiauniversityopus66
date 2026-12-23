@@ -28,7 +28,7 @@ bool picMarch(int k, vec3 P, vec3 R, float off, float grow, out vec2 uv, out flo
         vec3 d = P + R * b - uPicC[k].xyz; vec2 u; if (!picAt(k, uPicR[k], d, u)) { a = b; b *= grow; continue; } uv = u; float s = textureLod(uPicD, u, 0.).r; open = s > 2e4;
         if (length(d) > s) {
             float lo = a, hi = b; for (int j = 0; j < 6; j++) { float m = .5 * (lo + hi); vec3 e = P + R * m - uPicC[k].xyz; vec2 v; if (picAt(k, uPicR[k], e, v) && length(e) > (j > 3 ? picDist(v) : textureLod(uPicD, v, 0.).r)) { hi = m; uv = v; } else lo = m; }
-            s = picDist(uv); at = hi; if (hi * off > .9 && length(P + R * hi - uPicC[k].xyz) - s < .25 + .03 * s) return true;      // nearer ones are the ribs of the front itself
+            s = picDist(uv); at = hi; if (s < 2e4 && hi * off > .9 && length(P + R * hi - uPicC[k].xyz) - s < .25 + .03 * s) return true;      // nearer ones are the ribs of the front itself
         }
         a = b; b *= grow;
     }
