@@ -120,6 +120,8 @@ kt_key
 txt_kt_name
 txt_kt_ius
 txt_kt_return
+reclining_figure
+marteleur
 sch_cap
 sch_swag
 sch_wreath
@@ -161,3 +163,4 @@ butler_slimconsole
 low_wreath
 low_cresting
 low_candelabrum
+great_pan
