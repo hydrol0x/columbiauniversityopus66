@@ -1,13 +1,30 @@
 // Clement Meadmore, Curl (1968), on the lawn before Uris Hall
 #include "uris.h"
 namespace uris {
+// One square bar of steel, made of straight pieces and round bends. The numbers were fitted to the outline of the sculpture in ten
+// views at once (tour 372 to 382, drone2 388, 394, 396, drone1 222, kid 1284): where the bar begins, its bearing, rise and roll, half
+// its thickness; then for every piece the straight length, the angle and radius of the bend after it, and the side it bends to.
 void curl(World& w) {
-    const vec3 K[][2] = {{{3.71f, 52.33f, 48.18f}, {-0.56f, 0.24f, 0.79f}}, {{2.67f, 53.13f, 47.59f}, {-0.57f, 0.27f, 0.78f}}, {{1.93f, 53.40f, 47.07f}, {0.00f, 0.00f, 1.00f}}, {{1.15f, 53.37f, 47.08f}, {0.30f, 0.00f, 0.95f}}, {{0.52f, 53.20f, 47.62f}, {0.80f, 0.00f, 0.60f}}, {{0.25f, 53.07f, 48.28f}, {1.00f, 0.00f, 0.10f}}, {{0.00f, 53.31f, 48.92f}, {1.00f, 0.05f, 0.00f}}, {{-0.19f, 54.05f, 49.52f}, {0.99f, 0.15f, 0.00f}}, {{-0.84f, 54.68f, 49.37f}, {0.76f, 0.53f, 0.37f}}, {{-1.45f, 55.05f, 48.25f}, {0.00f, 1.00f, 0.05f}}, {{-1.65f, 54.30f, 47.09f}, {0.00f, 0.45f, -0.89f}}, {{-1.45f, 53.10f, 47.14f}, {0.00f, -0.10f, -1.00f}}, {{-1.80f, 52.25f, 47.98f}, {-0.05f, -0.63f, -0.77f}}, {{-2.39f, 51.80f, 48.49f}, {-0.05f, -0.63f, -0.77f}}, {{-2.98f, 51.35f, 49.00f}, {-0.05f, -0.63f, -0.77f}}};
-    const int n = int(sizeof(K) / sizeof(K[0])), sub = 6; const float h = .62f; auto& m = w.st; m.frame({0, 0, 0}); m.tint = {25, 26, 35}; auto cr = [&](int k, float t, int c) { auto g = [&](int i) { return K[std::clamp(i, 0, n - 1)][c]; }; vec3 a = g(k - 1), b = g(k), d = g(k + 1), e = g(k + 2); if (k == 0) a = b * 2.f - d; if (k == n - 2) e = d * 2.f - b; return (b * 2.f + (d - a) * t + (a * 2.f - b * 5.f + d * 4.f - e) * (t * t) + (b * 3.f - a - d * 3.f + e) * (t * t * t)) * .5f; };
-    struct St { vec3 c, u, v; }; std::vector<St> s; for (int i = 0; i <= (n - 1) * sub; i++) { int k = std::min(i / sub, n - 2); float t = float(i) / sub - k; vec3 c = cr(k, t, 0), d = normalize(cr(k, std::min(1.f, t + .05f), 0) - cr(k, std::max(0.f, t - .05f), 0)), v = cr(k, t, 1); v = normalize(v - d * dot(v, d)); s.push_back({c, normalize(cross(d, v)), v}); }
-    auto P = [&](const St& q, float a, float b) { return q.c + q.u * (a * h) + q.v * (b * h); };
-    for (size_t i = 0; i + 1 < s.size(); i++) for (int f = 0; f < 4; f++) { const float c[5][2] = {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}, {1, 1}}; auto N = [&](const St& q) { return f == 0 ? q.v : f == 1 ? q.u * -1.f : f == 2 ? q.v * -1.f : q.u; }; const St &a = s[i], &b = s[i + 1]; const float L = float(i) * .15f; uint32_t q0 = m.vert(P(a, c[f][0], c[f][1]), N(a), L, 0, M_PAINT), q1 = m.vert(P(a, c[f + 1][0], c[f + 1][1]), N(a), L, 1.2f, M_PAINT), q2 = m.vert(P(b, c[f + 1][0], c[f + 1][1]), N(b), L + .15f, 1.2f, M_PAINT), q3 = m.vert(P(b, c[f][0], c[f][1]), N(b), L + .15f, 0, M_PAINT); for (uint32_t t : {q0, q2, q1, q0, q3, q2}) m.i.push_back(t); }
-    { const St &a = s.front(), &b = s.back(); m.quad(P(a, 1, -1), P(a, 1, 1), P(a, -1, 1), P(a, -1, -1), M_PAINT); m.quad(P(b, -1, -1), P(b, -1, 1), P(b, 1, 1), P(b, 1, -1), M_PAINT); }
+    const float X[] = {/*FIT*/3.891f, 52.445f, 47.865f, 3.207f, -.078f, .573f, .685f, 3.059f, -1.955f, .835f, -1.553f, .51f, 2.598f, .997f, 5.509f, .339f, 1.93f, -1.557f, -1.521f, 2.033f/*END*/};
+    const int pieces = (int(sizeof(X) / sizeof(X[0])) - 8) / 4; const float h = X[6]; auto& m = w.st; m.frame({0, 0, 0}); m.tint = {25, 26, 35};
+    auto turn = [](vec3 v, vec3 a, float t) { const float c = std::cos(t), s = std::sin(t); return v * c + cross(a, v) * s + a * (dot(a, v) * (1 - c)); };
+    struct St { vec3 c, u, v; float s; }; std::vector<St> st; vec3 p{X[0], X[1], X[2]}, d{std::cos(X[4]) * std::cos(X[3]), std::cos(X[4]) * std::sin(X[3]), std::sin(X[4])}, u = normalize(cross(d, {0, 0, 1})), v = cross(u, d); float s = 0;
+    u = turn(u, d, X[5]); v = turn(v, d, X[5]); st.push_back({p, u, v, s});
+    for (int k = 0; k < pieces; k++) {
+        const float L = std::max(0.f, X[7 + 4 * k]), th = X[8 + 4 * k], r = std::max(std::fabs(X[9 + 4 * k]), h), ph = X[10 + 4 * k]; if (L > .005f) { p = p + d * L; s += L; st.push_back({p, u, v, s}); }
+        const vec3 n = u * std::cos(ph) + v * std::sin(ph), ax = cross(d, n), c = p + n * (th < 0 ? -r : r), p0 = p, d0 = d, u0 = u, v0 = v; const int N = std::max(4, int(std::fabs(th) / .065f)); const float s0 = s;
+        for (int i = 1; i <= N; i++) { const float t = th * i / N; p = c + turn(p0 - c, ax, t); u = turn(u0, ax, t); v = turn(v0, ax, t); s = s0 + r * std::fabs(t); st.push_back({p, u, v, s}); }
+        d = turn(d0, ax, th);
+    }
+    p = p + d * X[7 + 4 * pieces]; s += X[7 + 4 * pieces]; st.push_back({p, u, v, s});
+    const float c[5][2] = {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}, {1, 1}}; auto P = [&](const St& q, float a, float b) { return q.c + q.u * (a * h) + q.v * (b * h); };
+    for (size_t i = 0; i + 1 < st.size(); i++) for (int f = 0; f < 4; f++) {
+        auto N = [&](const St& q) { return f == 0 ? q.v : f == 1 ? q.u * -1.f : f == 2 ? q.v * -1.f : q.u; }; const St &a = st[i], &b = st[i + 1];
+        const uint32_t q0 = m.vert(P(a, c[f][0], c[f][1]), N(a), a.s, 0, M_PAINT), q1 = m.vert(P(a, c[f + 1][0], c[f + 1][1]), N(a), a.s, 2 * h, M_PAINT), q2 = m.vert(P(b, c[f + 1][0], c[f + 1][1]), N(b), b.s, 2 * h, M_PAINT), q3 = m.vert(P(b, c[f][0], c[f][1]), N(b), b.s, 0, M_PAINT);
+        const bool cw = dot(cross(P(b, c[f + 1][0], c[f + 1][1]) - P(a, c[f][0], c[f][1]), P(a, c[f + 1][0], c[f + 1][1]) - P(b, c[f][0], c[f][1])), N(a)) < 0;
+        if (cw) for (uint32_t t : {q0, q1, q2, q0, q2, q3}) m.i.push_back(t); else for (uint32_t t : {q0, q2, q1, q0, q3, q2}) m.i.push_back(t);
+    }
+    for (int e = 0; e < 2; e++) { const St& a = e ? st.back() : st.front(); const vec3 A = P(a, -1, -1), B = P(a, 1, -1), C = P(a, 1, 1), D = P(a, -1, 1), out = e ? d : cross(st[0].u, st[0].v) * (dot(cross(st[0].u, st[0].v), st[1].c - st[0].c) > 0 ? -1.f : 1.f); if (dot(cross(B - A, C - A), out) > 0) m.quad(A, B, C, D, M_PAINT); else m.quad(D, C, B, A, M_PAINT); }
     m.tint = {};
 }
 }
