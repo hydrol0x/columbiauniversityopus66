@@ -13,7 +13,7 @@ const float COPE = 91.05f, ENDS = 89.92f, ROOF = 89.98f, SHAFT = 94.05f, PENT = 
 const float XW = 160.45f, XE = 218.95f, YS = 27.35f, YC = 22.85f, YN = 45.35f, YT = 21.32f;     // outer faces: ledges of the end walls; mullions of the wings, the middle, the north; the shafts
 const float HF = .155f, HB = .255f, DP = .58f, SP = .08f, PNL = .27f;             // mullion: half its width in front and at the glass, depth of the glass, of the spandrels, of the panels at the corners
 const Mat PC = M_PRECAST, SA = M_SASH;
-const Tint CON{252, 251, 248}, BZ{74, 62, 54}, DARKJ{84, 78, 68}, BLIND{214, 212, 204}, TAN{218, 196, 172}, TERR{206, 200, 190};
+const Tint CON{252, 251, 248}, BZ{74, 62, 54}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{255, 249, 252}, TERR{206, 200, 190};
 Building* take(World& w, int bin) { Building* b = w.byBin(bin); if (b) b->hero = true; else fprintf(stderr, "sipa: missing BIN %d\n", bin); return b; }
 float roomSeed(Rng& g, int kind) {      // seed whose window shows: 0 nothing special, 1 a blind, 2 lamps on (the hashes of shadeGlass in facade.glsl)
     auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); };
@@ -60,8 +60,8 @@ struct Wall {
     void up(float a0, float b0, float y0, float a1, float b1, float y1, float z, Mat t = PC) { m.quad({a0, y0, z}, {b0, y0, z}, {b1, y1, z}, {a1, y1, z}, t); }
     void down(float a0, float b0, float y0, float a1, float b1, float y1, float z, Mat t = PC) { m.quad({a1, y1, z}, {b1, y1, z}, {b0, y0, z}, {a0, y0, z}, t); }
     void put(const char* n, float a, float b, float y, float z0, float z1, Tint t, float seed) { w.put(n, at((a + b) / 2, y, (z0 + z1) / 2), yaw, (b - a) / 2, (z1 - z0) / 2, t, 1, seed); }
-    void hj(float a, float b, float z, float y) { Tint t = m.tint; m.tint = DARKJ; face(a, b, z - .008f, z + .008f, y - .004f, SA); m.tint = t; }      // open joints
-    void vj(float x, float z0, float z1, float y) { Tint t = m.tint; m.tint = DARKJ; face(x - .008f, x + .008f, z0, z1, y - .004f, SA); m.tint = t; }
+    void hj(float a, float b, float z, float y) { Tint t = m.tint; m.tint = DARKJ; face(a, b, z - .007f, z + .007f, y - .004f, PC); m.tint = t; }      // open joints
+    void vj(float x, float z0, float z1, float y) { Tint t = m.tint; m.tint = DARKJ; face(x - .007f, x + .007f, z0, z1, y - .004f, PC); m.tint = t; }
 };
 struct Edge { float x, s; float at(float y) const { return x + s * y; } };          // side of a bay: x at depth y
 const float SL = (HB - HF) / DP;
@@ -71,7 +71,7 @@ void bay(Wall& f, Rng& g, Edge l, Edge r, bool sideL, bool sideR, bool apron, bo
     if (apron) {        // the first apron leans in towards its foot; under the lip hang a hundred storms' worth of dirt
         const float ya = .36f, zl = SHELF + .055f; m.tint = mas::vary(CON, uint32_t(g.i(1 << 20)), .035f); size_t v0 = m.v.size(); m.quad({l.at(ya), ya, zl}, {r.at(ya), ya, zl}, {xr, SP, SILL}, {xl, SP, SILL}, PC); mas::rain(m, v0, SILL + 2.5f); f.face(l.at(ya), r.at(ya), SHELF, zl, ya); m.tint = CON; f.up(l.at(0), r.at(0), 0, l.at(ya), r.at(ya), ya, SHELF);
         if (sideL) m.poly({{l.at(ya), ya, SHELF}, {l.at(0), 0, SHELF}, {l.at(0), 0, SILL}, {l.at(SP), SP, SILL}}, PC); if (sideR) m.poly({{r.at(0), 0, SHELF}, {r.at(ya), ya, SHELF}, {r.at(SP), SP, SILL}, {r.at(0), 0, SILL}}, PC);
-        if (jx > 0) { Tint t = m.tint; m.tint = DARKJ; m.quad({jx - .008f, ya - .004f, zl}, {jx + .008f, ya - .004f, zl}, {jx + .008f, SP - .004f, SILL}, {jx - .008f, SP - .004f, SILL}, SA); m.tint = t; }
+        if (jx > 0) { Tint t = m.tint; m.tint = DARKJ; m.quad({jx - .006f, ya - .004f, zl}, {jx + .006f, ya - .004f, zl}, {jx + .006f, SP - .004f, SILL}, {jx - .006f, SP - .004f, SILL}, PC); m.tint = t; }
     }
     for (int k = 0; k < 9; k++) {
         const float zs = SILL + k * DZ, zt = zs + DZ, zh = zt - BAND, zc = k == 8 ? COPE : zt; m.tint = CON; const bool open = loggia && k == 8; const float dp = open ? 2.4f : DP;
@@ -164,10 +164,11 @@ void entrance(World& w) {
     for (int k = 0; k < 8; k++) { const float a = x0 + t * k, b = x1 - t * k, y = y0 + t * k, za = D + h * k, z = za + h, yb = 21.4f; m.tint = mas::vary(ST, uint32_t(k * 31 + 5), .03f); const float n = .32f;
         m.quad({a, y, za - .02f}, {b, y, za - .02f}, {b, y, z}, {a, y, z}, M_GRANITE_PALE); m.quad({b, y, za - .02f}, {b, yb, za - .02f}, {b, yb, z}, {b, y, z}, M_GRANITE_PALE); m.quad({a, yb, za - .02f}, {a, y, za - .02f}, {a, y, z}, {a, yb, z}, M_GRANITE_PALE);
         if (k < 7) { m.quad({a, y, z}, {b, y, z}, {b - n, y + n, z}, {a + n, y + n, z}, M_GRANITE_PALE); m.quad({b, y, z}, {b, yb, z}, {b - n, yb, z}, {b - n, y + n, z}, M_GRANITE_PALE); m.quad({a, yb, z}, {a, y, z}, {a + n, y + n, z}, {a + n, yb, z}, M_GRANITE_PALE); } }
+    m.tint = ST; { const float g = t * 7, zq = ZP - .002f; auto fl = [&](float a, float c, float d, float e) { m.quad({a, c, zq}, {d, c, zq}, {d, e, zq}, {a, e, zq}, M_GRANITE_PALE); }; for (int k = 0; k < 6; k++) { const float a = x0 + g + .0f + (x1 - x0 - 2 * g) * k / 6, b = x0 + g + (x1 - x0 - 2 * g) * (k + 1) / 6; m.tint = mas::vary(ST, uint32_t(k * 7 + 1), .025f); fl(a + .004f, y0 + g, b - .004f, y0 + g + 1.9f); fl(a + .004f, y0 + g + 1.908f, b - .004f, YC + .1f); } }      // landing
     // concrete planters either side of the porch, in two tiers
     m.tint = CON; auto tub = [&](float a, float b, float ya, float yb, float z0, float z1, float e) { size_t v0 = m.v.size(); m.box({a, ya, z0}, {b, ya + e, z1}, PC, 8 | 16); m.box({a, yb - e, z0}, {b, yb, z1}, PC, 4 | 16); m.box({a, ya + e, z0}, {a + e, yb - e, z1}, PC, 4 | 8 | 16); m.box({b - e, ya + e, z0}, {b, yb - e, z1}, PC, 4 | 8 | 16); mas::rain(m, v0, z1 + .1f); m.tint = {104, 92, 78}; m.quad({a + e, ya + e, z1 - .1f}, {b - e, ya + e, z1 - .1f}, {b - e, yb - e, z1 - .1f}, {a + e, yb - e, z1 - .1f}, M_SOIL); m.tint = CON; };
     tub(193.3f, 197.95f, 20.75f, 22.8f, D - .05f, 49.94f, .16f); tub(193.7f, 196.8f, 21.55f, 23.6f, 49.8f, 50.56f, .16f); tub(181.0f, 185.6f, 20.95f, 22.8f, D - .05f, 49.94f, .16f); tub(181.2f, 185.5f, 21.55f, 23.6f, 49.8f, 50.60f, .16f);
-    Rng g(282); for (int s = 0; s < 2; s++) for (int k = 0; k < 7; k++) { const float a = s ? 194.1f : 181.7f, L = s ? 2.3f : 3.4f; plant(w, k % 3 == 1 ? "rhodo" : k % 3 ? "rose" : "barberry", a + L * k / 6 + g.range(-.1f, .1f), 22.35f + g.range(-.35f, .35f), g.range(.62f, .82f), g.range(.95f, 1.35f), {}, 50.46f); } plant(w, "rhodo", 197.35f, 21.3f, .55f, 1.05f, {}, 49.84f); plant(w, "rhodo", 181.9f, 21.3f, .5f, .8f, {}, 49.84f); plant(w, "cover", 196.4f, 21.15f, .5f, .35f, {}, 49.84f);
+    Rng g(282); for (int s = 0; s < 2; s++) for (int k = 0; k < 7; k++) { const float a = s ? 194.1f : 181.7f, L = s ? 2.3f : 3.4f; plant(w, k == 1 || k == 6 ? "rhodo" : k == 3 ? "barberry" : "rose", a + L * k / 6 + g.range(-.1f, .1f), 22.35f + g.range(-.35f, .35f), g.range(.62f, .82f), g.range(.95f, 1.35f), k == 3 ? Tint{196, 176, 160} : Tint{}, 50.46f); } plant(w, "rhodo", 197.35f, 21.3f, .55f, 1.05f, {}, 49.84f); plant(w, "rhodo", 181.9f, 21.3f, .5f, .8f, {}, 49.84f); plant(w, "cover", 196.4f, 21.15f, .5f, .35f, {}, 49.84f);
     // clipped evergreens in black square tubs before the two piers
     for (float x : {186.85f, 192.95f}) { m.tint = {34, 36, 42}; const float y = 21.35f, a = .46f; m.box({x - a, y - a, ZP}, {x + a, y + a, ZP + .78f}, SA, 16 | 32); m.box({x - a - .03f, y - a - .03f, ZP + .74f}, {x + a + .03f, y + a + .03f, ZP + .80f}, SA, 0); m.tint = {104, 92, 78}; m.quad({x - a, y - a, ZP + .804f}, {x + a, y - a, ZP + .804f}, {x + a, y + a, ZP + .804f}, {x - a, y + a, ZP + .804f}, M_SOIL); m.tint = CON; plant(w, "yewcone", x, y, .52f, 2.55f, {}, ZP + .76f); }
     // ramp of dark steel: up along the shaft to the landing, round to the doors
