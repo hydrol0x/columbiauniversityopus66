@@ -10,13 +10,13 @@ extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, 
 // az: degrees from grid east (+X) counter-clockwise; the street grid is 28.85 degrees off true north.
 const Preset kPresets[] = {
     // id        name                      az    el    sun colour (knits*pi)     disc   lamps lit  wet  fog      expo  int  cover base haze  grade            EV range season
-    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, .013f, .34f, 0, .00015f, -.55f, 1, .97f, 900, .55f, {.96f, 1.0f, 1.16f}, -9, 9, 0},
+    {"overcast", "Overcast December", 250, 22, {0, 0, 0}, 0, .013f, .52f, 0, .00015f, -.55f, 1, .97f, 900, .55f, {.96f, 1.0f, 1.16f}, -9, 9, 0},
     {"golden", "Winter afternoon", 251.f, 16.f, {62, 47, 31}, 1, 0.0f, .22f, .0f, .00028f, -.45f, 1, .215f, 2600, .32f, {1, 1, 1}, -9, 9, 0},
     {"clear", "Clear midday", 281.f, 52.f, {104, 98, 88}, 1, 0.0f, .12f, .0f, .00016f, -.36f, 1, .185f, 1500, .18f, {1, 1, 1}, -9, 9, 1},
-    {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .50f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
+    {"dusk", "Dusk, lamps lit", 236.f, -4.2f, {0, 0, 0}, 0, .055f, .60f, .55f, .00017f, -.85f, 1, .30f, 2400, .4f, {1, 1, 1}, -9, 9, 0},
     {"summer", "June afternoon", 222.f, 44.f, {99, 91, 79}, 1, 0.0f, .12f, .0f, .00022f, -.50f, 1, .165f, 1800, .3f, {1, 1, 1}, -9, 9, 1},
     // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
-    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .40f, 0, .00015f, -.68f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
+    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .58f, 0, .00015f, -.68f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
