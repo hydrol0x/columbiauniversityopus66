@@ -33,7 +33,7 @@ void main() {
         if (vR.x > .90 && sp != 2) a = mix(a, vec3(.16, .105, .05), near * smoothstep(.72, .98, t) * .8);      // tips burnt by the frost
         if (!gl_FrontFacing) a = mix(a, vec3(dot(a, vec3(.3, .6, .1))), .25) * 1.18;
     }
-    if (sp == 0 && vK != 2 && vK != 3) a *= mix(vec3(1.), vec3(.40, .48, .90), uHour.w * min(uSunCol.w, 1.));      // in the sun of dated photographs (26 March) the whorls are a deep, dull green
+    if (sp == 0 && vK != 2 && vK != 3) a *= mix(vec3(1.), vec3(.40, .48, .90), uHour.w * SUNNY);      // in the sun of dated photographs (26 March) the whorls are a deep, dull green
     o0 = vec4(sqrt(sat3(a)), ao); o1 = vec4(octEnc(N), rough, 2. / 3.); o2 = vec4(0., 0., 0., sun);
 #ifdef MATID
     o0 = vec4(float(IVY + 1) / 255., N * .5 + .5);

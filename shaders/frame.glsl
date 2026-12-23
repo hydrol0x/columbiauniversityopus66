@@ -22,6 +22,7 @@ layout(std140) uniform Frame {
 #define WET uMisc.y
 #define LAMPS uMisc.z
 #define LITFRAC uMisc.w
+#define SUNNY smoothstep(3., 25., uSunCol.g)      // how much of a sun there is: uSunCol.w is 1 even when it only glimmers through the clouds
 #define SEASON uYear.y      // leaves: 0 bare, 1 full; x day / 365, z autumn 0 green .. 1 turned .. 2 fallen, w blossom (moment.h)
 #define INTERIOR uMisc2.w
 #define SWITCH uHour.x

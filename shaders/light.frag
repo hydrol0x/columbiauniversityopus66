@@ -32,7 +32,7 @@ float strung(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { 
 float flood(vec3 P, vec3 N, float dir, float y, float z, float x0, float x1) { float q = (y - P.y) * dir; return q < 0. || q > 24. || P.x < x0 - 1.5 || P.x > x1 + 1.5 || P.z < z ? 0. : strung(P, N, y, x0, x1, z, z) * sat(N.y * dir * 1.4 + .25) * smoothstep(0., 2., q); }
 vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool leaf) {
     vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
-    vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 - .13 * uHour.w : 1.)) * nl; if (leaf) r += alb * mix(vec3(.9, 1.1, .35), vec3(.9), petal(alb)) / PI * .45 * sat(-dot(N, L) * .8 + .2); return r;
+    vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 - .20 * uHour.w : 1.)) * nl; if (leaf) r += alb * mix(vec3(.9, 1.1, .35), vec3(.9), petal(alb)) / PI * .45 * sat(-dot(N, L) * .8 + .2); return r;
 }
 bool haveBounce(vec4 a) { return a.g + a.b + a.a > 1e-6 || a.r > .97; }
 // No edge in the real world has a radius of zero. A point nearer than RB to a hard outside edge takes over part of the normal beyond it, as a round of that radius would
@@ -66,7 +66,7 @@ void main() {
     vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyShed(skyL(vec3(R.xy, max(abs(R.z), .14 * uHour.w)), mix(1. + rough * 6.5, log2(1. + 400. * a), cls == 1 ? smoothstep(.2, .34, rough) : 0.))), vis * smoothstep(-.12, .06, R.z - .16 * uHour.w));      // rough metal gathers some 20 degrees of sky: a single gap in the cloud must not show in it
     float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
-    if (!pane) col += env * spec * (crown ? .32 : cls == 2 ? .22 - .15 * uHour.w * (1. - min(uSunCol.w, 1.)) : 1.);      // panes: mirror.frag
+    if (!pane) col += env * spec * (crown ? .32 : cls == 2 ? .22 - .15 * uHour.w : 1.);      // panes: mirror.frag
 #endif
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
         float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); float red = smoothstep(1.35, 2.2, alb.r / max(alb.g, .001)), pet = petal(alb); vec3 lit = vec3(s.x) + s.y * mix(mix(vec3(.52, .60, .23), vec3(.52, .36, .32), red), vec3(.58, .54, .56), pet); lit *= mix(1., .74, smoothstep(.95, 1.25, alb.r / max(alb.g, .001)) * (1. - pet)); lit *= mix(vec3(1), vec3(.70, .60, .48), uHour.w * smoothstep(1., .82, alb.r / max(alb.g, .001)) * smoothstep(.15, .6, uSunDir.z));      /* summer leaves under a high sun: dull and dark in the photographs */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D);
