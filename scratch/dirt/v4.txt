@@ -1,0 +1,5 @@
+dec_cw overcast -91 -107 1.6 5 -30 50
+dec_near overcast -10 -44 1.6 170 -45 45
+dec_fair overcast 41 142 1.6 -90 -40 50
+plaza overcast -1 -94 1.6 60 -14 55
+strip overcast -11 -44.6 1.2 180 -60 40

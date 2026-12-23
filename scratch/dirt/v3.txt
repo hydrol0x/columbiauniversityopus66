@@ -1,0 +1,8 @@
+oct_cw at:1023-1400:overcast -91 -107 1.6 5 -20 60
+nov_cw at:1112-1400:overcast -91 -107 1.6 5 -20 60
+nov_buell at:1112-1400:overcast 40 1 1.6 100 -20 60
+nov_low at:1112-1400:overcast -48 40 1.6 120 -15 60
+nov_mudd at:1112-1400:overcast 60 120 1.6 200 -15 60
+dec_cw overcast -91 -107 1.6 5 -30 50
+dec_near overcast -10 -44 1.6 170 -45 45
+dec_fair overcast 41 142 1.6 -90 -40 50

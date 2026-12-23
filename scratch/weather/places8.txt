@@ -1,0 +1,10 @@
+butler     tour:1884  2200 1100 1600 900
+urisramp   tour:466   3000 1950 1400 340
+uriswall   tour:492   2800 1450 1500 560
+lowsteps   tour:240   2700 1400 840 700
+hallbrick  tour:430   2400 850 700 500
+pave346    tour:346   850 1830 1100 560
+pave430    tour:430   3000 1830 1400 560
+pave728    tour:728   1350 1900 1900 400
+panel560   tour:560   1600 1790 1000 260
+lowwalk    tour:232   1900 1500 2400 1000

@@ -1,0 +1,1 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-ae980815f71cc2e63; echo "a overcast 0 -100 43 -90 0 55.5 0" | MEASURE=1 xvfb-run -a -s '-screen 0 1280x800x24' ./build/morningside --tex 512 --shots - /tmp/sgdbg --size 640 360 --frames 2 2>&1 | tail -15; df -h /tmp /dev/shm | tail -2; rm -rf /tmp/sgdbg

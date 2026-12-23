@@ -1,0 +1,6 @@
+haer_137_123_shelter_stairs overcast -440.6 425.6 1.9 62 0 58.7
+pano_d97941d4_148 overcast -331.5 159.8 1.4 262 0 52.8
+pano_d97941d4_170 overcast -353.6 -322.1 1.4 260 0 52.8
+pano_a727316e_116 golden -403.8 374.1 1.4 260 0 52.8
+stair11 overcast -444 122 2.2 50 5 60
+wallfoot overcast -386 60 1.7 100 5 60

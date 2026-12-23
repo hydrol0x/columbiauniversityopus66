@@ -1,0 +1,24 @@
+Wed Dec 23 01:29:36 UTC 2026
+INFO mane step 0.0185 19312 triangles
+INFO mane step 0.032 6214 triangles
+INFO mane step 0.06 1588 triangles
+INFO 8 loose or hidden shells dropped, 364 of 338228 triangles
+INFO face step 0.0084 18684 triangles
+INFO 1 loose or hidden shells dropped, 108 of 79756 triangles
+INFO face step 0.017 4148 triangles
+INFO face step 0.04 706 triangles
+INFO 9 loose or hidden shells dropped, 980 of 769304 triangles
+INFO mane, under 687 locks
+INFO mane, over 540 locks
+INFO shoulder 44 locks
+INFO belly 52 locks
+INFO cheek 113 locks
+INFO beard 78 locks
+INFO forelock 34 locks
+INFO crown 115 locks
+INFO chin 30 locks
+INFO hair [92134, 35612, 6104] triangles
+MODEL scholars_lion: [160847, 55459, 10768] tris, radius 3.15, 5184 KB
+
+Blender quit
+Wed Dec 23 01:47:29 UTC 2026

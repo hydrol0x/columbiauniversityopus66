@@ -1,0 +1,1 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a178c82f1f8dffae2; . /tmp/claude-0/s/948675706019/scratchpad/env.sh; cmake -S . -B build > /dev/null; ninja -C build 2>&1 | grep -E "error|FAILED|Linking|no work"; [ "$1" = walk ] && timeout 500 ./build/morningside --walk ${2:-tests/walks.txt} 2>&1 | tail -40

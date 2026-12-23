@@ -1,0 +1,6 @@
+covered_walk         146.2 -76 90 20 1 103.5
+west_walk_piers      119.6 -76 90 20 1 103.5
+lane_steps           157 -13.5 0 12 1 160
+lane_north           166.2 -9 90 24 1 10
+raised_lawn          190 -5.5 -90 7 0 -20
+sipa_steps           190 14.6 90 8 0 60

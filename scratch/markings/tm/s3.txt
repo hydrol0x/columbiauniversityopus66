@@ -1,0 +1,8 @@
+close1 overcast -131.5 -116.8 1.5 60 -48 60
+close2 overcast 133.0 -96.8 1.6 95 -30 62
+amN overcast 133.6 -84 1.7 95 -12 62
+amS overcast 133.2 -112 3.5 -88 -14 62
+bw100 overcast -131 -170 1.7 90 -7 62
+hum overcast -237 58 1.7 90 -14 62
+e120 overcast 40 214 1.7 90 -10 70
+top116 overcast 133 -104 60 90 -89 40

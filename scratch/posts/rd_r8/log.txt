@@ -1,0 +1,22 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 181 buildings, 525k triangles
+prop not available: tempietto
+streets: 2159 parked cars, 378 lamps, 43 junctions
+planting: 167 mulch rings
+broadway: 25108 static triangles
+south-west quad: 12k static triangles
+median: 165 shrubs
+broadway: 371 shrubs in the median
+lawns: 3329 fallen leaves
+trees: 4477 placed, 53k triangles per detailed tree, 6.0s
+winter: 141 lengths of film round the hedges
+world built in 10.5s
+static 3312120 tris, 5215092 verts, 1402 chunks; 1287 prototypes, 518044 instances, 1444 lights
+grass: 140470 m2 of lawn, 47618 triangles, 42091 m of edge, 589918 patches in 13577 blocks, 110148 covered cells, 1.75s
+occluder: 28 ha of solid building
+occluder 0.31s
+mirror map 0.16s
+gpu setup 23.6s (materials 17.8s)
+r2152: 0.1s, 350939 static + 2084489 instanced tris, 176 draws
+r1862: 0.2s, 1295616 static + 1830156 instanced tris, 537 draws
+r516: 0.0s, 325024 static + 539552 instanced tris, 112 draws

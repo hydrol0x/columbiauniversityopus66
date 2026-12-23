@@ -1,0 +1,2 @@
+S=/tmp/claude-0/s/948675706019/scratchpad; C=$(python3 -c "import json;print(*json.load(open('$S/refvid/tour.poses.json'))['904'])"); mkdir -p $S/colour/chk; echo "a overcast $C" > $S/colour/chk/one.txt
+for es in 0 1; do env $( [ $es = 1 ] && echo ES=1 ) PASSTIME=1 xvfb-run -a ./build/morningside --tex 512 --shots $S/colour/chk/one.txt $S/colour/chk/$es --size 1920 1080 --frames 24 2>&1 | grep -iE "error|warning|undeclared|gbuf|static" | tail -4 ; done

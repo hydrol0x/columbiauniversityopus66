@@ -1,0 +1,33 @@
+R0='/home/user/columbiauniversityopus66/.claude/worktrees/agent-aa5636a3fb3c10fcb/src/'
+F=R0+'b_pulitzer.cpp'; s=open(F).read()
+def R(a,b,n=1):
+    global s
+    c=s.count(a); assert c==n,(c,a[:140]); s=s.replace(a,b)
+# podium: joints, cap, floor behind the parapet
+R("if (k > 12) return ashlar::every(-.2f, L, 1.075f, k == 14 ? .5f : 0);","if (k > 12) return ashlar::every(k == 14 ? .465f : -.05f, L, 1.029f, 0);")
+R("cx[4] = {25.20f, 29.65f, 34.09f, 38.54f}, ya = -.94f,","cx[4] = {25.06f, 29.48f, 34.15f, 38.62f}, ya = -.97f,")
+R("yf = ya - .57f, bi","yf = -1.51f, bi")
+R("b.tint = LSD; b.quad({xa, yp, ZA}, {xb, yp, ZA}, {xb, 1.35f, ZA}, {xa, 1.35f, ZA}, LIM);","""{ const float yi = -1.04f, zf = 46.84f; b.tint = SOOTD; b.quad({xa, yi, zf}, {xb, yi, zf}, {xb, D, zf}, {xa, D, zf}, LIM); b.tint = LSD; b.quad({xb, yi, zf}, {xa, yi, zf}, {xa, yi, ZA + .035f}, {xb, yi, ZA + .035f}, LIM); b.quad({xa, D, zf}, {xb, D, zf}, {xb, D, ZA + .01f}, {xa, D, ZA + .01f}, LIM);      // a parapet carries the columns, behind it lies a sunk floor (lidar)
+      for (int k = 0; k < 4; k++) { b.tint = LSD; b.box({k ? cx[k] - .84f : xa + .01f, yi - .01f, zf}, {k < 3 ? cx[k] + .84f : xb - .01f, k % 3 ? -.10f : D, ZA}, LIM, 16); b.box({k ? cx[k] - .41f : 24.62f, D - .14f, zf}, {k < 3 ? cx[k] + .41f : 39.12f, D, ZA + .01f}, LIM, 8 | 16 | 32); }
+      b.frame({0, 0, 0}); const std::vector<vec2> cp{vec2(fp(S, xa, 0, 0)), vec2(fp(S, xa, yp, 0)), vec2(fp(S, xb, yp, 0)), vec2(fp(S, xb, 0, 0))}; const size_t v0 = b.v.size(); b.tint = LS; mas::stones(b, cp, false, {{0, 47.455f}, {.09f, 47.475f}, {.09f, 47.665f}, {.08f, 47.68f}, {-.65f, 47.69f}}, LIM, 2.4f, .22f, 57);      // its cap: plain slabs with a square edge
+      for (size_t k = v0; k < b.v.size(); k++) { Vtx& v = b.v[k]; const float x = v.p.x, m = std::max(smoothstep(-94.2f, -93.0f, x) * (1 - smoothstep(-91.9f, -90.9f, x)), .7f * smoothstep(-90.9f, -90.3f, x) * (1 - smoothstep(-89.9f, -89.3f, x))) * (v.p.z > 47.6f ? .55f : .10f); v.c[0] = uint8_t(mixf(v.c[0], 158, m)); v.c[1] = uint8_t(mixf(v.c[1], 146, m)); v.c[2] = uint8_t(mixf(v.c[2], 74, m)); } b.tint = {}; b.frame({S.o.x, S.o.y, 0}, S.yaw); }      // moss on its western half (1922, 1924 s)""")
+R("{ Path p; p.closed = false; p.p = {{X0, Y0}, {X0 + PXA, Y0}, {X0 + PXA, Y0 + PYP}, {X0 + PXB, Y0 + PYP}, {X0 + PXB, Y0}, {X1, Y0}, {X1, V1 + .16f}}; p.p[0].x = U0 - .16f; ring(w, p,","for (int e = 0; e < 2; e++) { Path p; p.closed = false; p.p = e ? std::vector<vec2>{{X0 + PXB, Y0}, {X1, Y0}, {X1, V1 + .16f}} : std::vector<vec2>{{U0 - .16f, Y0}, {X0 + PXA, Y0}}; ring(w, p,")
+# entablature of the south portico
+i=s.index("    part({{0, 0}, {.02f, 0}, {.02f, .92f}}, {253, 243, 232}"); j=s.index("    along(p, .195f, .10f,",i); k=s.index("std::vector",j) if False else s.index("\n",j)
+s=s[:i]+"""    part({{0, 0}, {.02f, 0}, {.02f, .81f}}, {253, 243, 232}, 2.2f, .12f, 51); part({{.02f, .81f}, {.045f, .825f}, {.045f, .875f}, {.06f, .885f}, {.09f, .92f}, {.135f, .98f}}, LSD, 2.2f, .25f, 52); part({{.135f, .98f}, {.135f, 1.26f}, {.11f, 1.265f}, {.11f, 1.29f}}, LS, 2.2f, .20f, 53); part({{.11f, 1.28f}, {.15f, 1.29f}, {.17f, 1.31f}, {.215f, 1.37f}, {.235f, 1.41f}, {.235f, 1.50f}}, {186, 172, 158}, 2.2f, .3f, 54);
+    part({{.235f, 1.505f}, {.86f, 1.47f}, {.86f, 1.45f}, {.88f, 1.45f}}, {190, 176, 170}, 1.9f, .42f, 55, M_PAINT); part({{.88f, 1.45f}, {.88f, 1.55f}, {.90f, 1.565f}}, {214, 204, 192}, 1.9f, .4f, 56); part({{.90f, 1.565f}, {.91f, 1.60f}, {.945f, 1.655f}, {.965f, 1.665f}, {.965f, 1.685f}, {1.01f, 1.70f}, {1.07f, 1.735f}, {1.12f, 1.775f}, {1.16f, 1.785f}, {1.16f, 1.83f}, {0, 1.86f}}, {132, 126, 116}, 1.6f, .5f, 57);      // fillet, cove, a plain band, tongues, teeth, a soffit of slabs, a pale lip and a deep dark cove; the crown lies at 60.25 and reaches 1.16 m out (lidar, 1924 s)
+    along(p, .157f, .10f, [&](vec2 q, float yaw) { const float c = std::cos(yaw), n = std::sin(yaw); w.put("pz_dent", {q.x + n * .235f, q.y - c * .235f, ZSOF + 1.395f}, yaw, 0, 0, {244, 228, 208}); }); for (int e = 0; e < 3; e++) { const vec2 u = p.p[size_t(e)], v = p.p[size_t(e + 1)]; const float Lq = length(v - u); const vec2 d = (v - u) * (1 / Lq), o{d.y, -d.x}; const int n = int(Lq / .105f); for (int k = 0; k < n; k++) { const vec2 c = u + d * (Lq * (k + .5f) / n); b.frame({c.x + o.x * .155f, c.y + o.y * .155f, ZSOF + 1.295f}, std::atan2(d.y, d.x)); b.tint = {240, 226, 208}; b.quad({-.030f, -.010f, 0}, {.030f, -.010f, 0}, {.036f, -.085f, .105f}, {-.036f, -.085f, .105f}, LIM); }
+        const int h = int(Lq / .86f); for (int k = 0; k < h; k++) for (int t = -1; t <= 1; t += 2) { const vec2 c = u + d * (Lq * (k + .5f) / h + t * .075f); b.frame({c.x + o.x * .137f, c.y + o.y * .137f, ZSOF + 1.10f}, std::atan2(d.y, d.x)); b.tint = {70, 64, 60}; b.quad({-.022f, 0, -.035f}, {.022f, 0, -.035f}, {.022f, 0, .035f}, {-.022f, 0, .035f}, LIM); } } b.tint = {}; b.frame({0, 0, 0});      // pairs of holes in the band"""+s[k:]
+R("for (float x : cx) w.put(\"pz_roundel\", fp(S, x, yf - .02f, ZSOF + .50f), S.yaw, 0, 0, {}, .95f);","for (float x : cx) w.put(\"pz_roundel\", fp(S, x, yf - .02f, ZSOF + .42f), S.yaw, 0, 0, {}, .80f);")
+R("fp(S, xc, yf - .022f, ZSOF + .51f)","fp(S, xc, yf - .022f, ZSOF + .43f)")
+R("m.tint = {186, 172, 154}; for (int k = 0; k < 22; k++)","m.tint = {222, 209, 192}; for (int k = 0; k < 22; k++)")
+R("    fixedProto(w, \"pz_wave\",","    fixedProto(w, \"pz_dent\", {{190, [](MeshBuilder& m) { m.box({-.052f, -.125f, 0}, {.052f, .01f, .115f}, LIM, 8); }}});\n    fixedProto(w, \"pz_wave\",")
+# rosettes and seams of the great arches
+R("for (float z : {48.95f, 50.30f, 51.62f})","for (float z : {50.02f, 51.88f})")
+R("for (float z : {SPR - 2.08f, SPR - .17f})","for (float z : {SPR - 2.42f, SPR - .48f})"); R("{float(s), 0}, .085f, false)","{float(s), 0}, .105f, false)")
+# third floor windows
+R("WT = .89f","WT = .74f")
+R("m.box({-WT - .17f, -.085f, -h3 - .20f}, {WT + .17f, .24f, -h3}, LIM, 8);","m.box({-WT - .29f, -.085f, -h3 - .20f}, {WT + .29f, .24f, -h3}, LIM, 8); m.tint = {104, 62, 58}; { const float o = WT + .31f, zt = h3 + .34f, e = .012f, yy = -.004f; m.quad({-o - e, yy, -h3}, {-o, yy, -h3}, {-o, yy, zt}, {-o - e, yy, zt}, LIM); m.quad({o, yy, -h3}, {o + e, yy, -h3}, {o + e, yy, zt}, {o, yy, zt}, LIM); m.quad({-o - e, yy, zt}, {o + e, yy, zt}, {o + e, yy, zt + e}, {-o - e, yy, zt + e}, LIM); }      // a flat frame of brick on end round the opening (1924 s)\n        ")
+# wreath: smaller oval, lower
+R("const vec3 c{0, .0f, .625f}; const float rx = .285f, rz = .435f;","const vec3 c{0, .0f, .575f}; const float rx = .262f, rz = .365f;")
+open(F,'w').write(s); print('ok')

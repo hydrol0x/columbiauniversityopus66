@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/948675706019/scratchpad; mkdir -p $S/truth/d; for m in DBGE DBGA; do LIGHTDEF=$m MEASURE=2 xvfb-run -a ./build/morningside --tex 1024 --shots $S/truth/o/$1.txt $S/truth/d --size 960 540 --frames 12 2>&1 | grep -iE "error"; mv $S/truth/d/$1.lin $S/truth/d/$1.$m.lin; done; rm -f $S/truth/d/*.msr

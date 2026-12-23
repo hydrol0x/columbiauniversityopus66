@@ -1,0 +1,130 @@
+928.0 [1.1537, 1.8244, -0.0, 1.2432, 0.721, 0.9675, 0.4252, 0.6053, 0.8308, 1.2228, 2.3906] E [-0.54, -0.3, -0.33, -0.23, -0.01, -0.21, 0.46, -0.43, -0.01, 0.22, 0.16, -1.52, 0.64, 1.0, 0.51, 0.3]
+ 27 sky high         photo L  52.5 C  49.4 h 278 | ours L  52.5 C  46.1 h 277
+ 27 sky mid          photo L  56.8 C  45.7 h 273 | ours L  54.6 C  42.3 h 273
+ 27 sky low          photo L  65.4 C  41.5 h 268 | ours L  57.2 C  37.0 h 267
+ 27 LIMESTONE sun    photo L  57.8 C  32.1 h  82 | ours L  69.4 C  38.4 h  82
+ 27 LIMESTONE shade  photo L  19.4 C   0.8 h 338 | ours L  21.2 C   3.0 h 230
+ 27 BRICK_HALL sun   photo L  45.1 C  24.5 h  71 | ours L  47.3 C  42.8 h  50
+ 27 BRICK_HALL shade photo L   9.3 C   1.6 h 321 | ours L   7.6 C   6.7 h 323
+ 27 COPPER sun       photo L  69.7 C  21.7 h  99 | ours L  64.4 C  37.2 h 114
+ 28 sky high         photo L  55.8 C  36.5 h 267 | ours L  59.8 C  43.6 h 272
+ 28 sky mid          photo L  60.8 C  34.1 h 262 | ours L  62.7 C  38.7 h 268
+ 28 sky low          photo L  67.5 C  30.8 h 255 | ours L  65.4 C  33.8 h 262
+ 28 LIMESTONE sun    photo L  70.9 C  41.0 h  79 | ours L  70.9 C  37.7 h  82
+ 28 LIMESTONE shade  photo L  30.9 C   1.6 h  73 | ours L  26.7 C   3.0 h 142
+ 28 LAWN shade       photo L  11.7 C  14.5 h 137 | ours L  19.3 C  26.2 h 140
+ 28 STEP shade       photo L  24.9 C   0.7 h   1 | ours L  31.1 C   1.6 h  71
+ 29 sky high         photo L  62.2 C  34.4 h 262 | ours L  67.1 C  37.7 h 266
+ 29 sky mid          photo L  66.1 C  34.1 h 260 | ours L  68.6 C  35.2 h 263
+ 29 sky low          photo L  71.6 C  31.5 h 255 | ours L  70.4 C  32.1 h 259
+ 29 LIMESTONE sun    photo L  70.4 C  43.2 h  81 | ours L  73.5 C  38.5 h  81
+ 29 LIMESTONE shade  photo L  43.0 C   1.9 h  73 | ours L  32.6 C   4.7 h 113
+ 29 BRICK_HALL sun   photo L  70.8 C  51.5 h  70 | ours L  77.4 C  36.4 h  75
+ 29 BRICK_HALL shade photo L  30.7 C   8.1 h 357 | ours L  21.6 C  10.9 h  24
+ 29 COPPER sun       photo L  84.8 C  40.9 h 108 | ours L  74.4 C  38.4 h 115
+ 29 LAWN shade       photo L  25.0 C  28.3 h 137 | ours L  25.0 C  33.1 h 140
+ 29 STEP shade       photo L  33.6 C   2.7 h 349 | ours L  39.0 C  13.2 h  69
+ 30 sky high         photo L  70.2 C  16.9 h 248 | ours L  70.7 C  11.3 h 262
+ 30 sky mid          photo L  75.2 C   7.0 h 229 | ours L  70.2 C  10.1 h 260
+ 30 sky low          photo L  76.3 C   9.1 h 226 | ours L  72.3 C  12.5 h 262
+ 30 LIMESTONE shade  photo L  33.1 C   0.0 h  18 | ours L  33.1 C  10.8 h  92
+ 30 BRICK_HALL shade photo L  14.9 C   4.8 h 303 | ours L  21.0 C  14.9 h  24
+ 30 COPPER shade     photo L  45.7 C   8.1 h 182 | ours L  46.8 C  17.1 h 157
+ 30 PALESTONE shade  photo L  45.6 C   1.2 h  90 | ours L  35.5 C   3.9 h  76
+ 36 sky high         photo L  58.5 C  59.5 h 280 | ours L  66.1 C  48.8 h 273
+ 36 sky mid          photo L  66.7 C  50.0 h 274 | ours L  66.6 C  48.0 h 273
+ 36 LIMESTONE sun    photo L  88.1 C  10.6 h  92 | ours L  77.3 C  13.9 h  94
+ 36 BRICK_HALL sun   photo L  68.3 C  21.1 h  67 | ours L  67.9 C  23.3 h  46
+ 36 COPPER sun       photo L  66.3 C  10.4 h 124 | ours L  55.2 C  28.0 h 147
+ 36 ASPHBLOCK sun    photo L  69.6 C  19.7 h  76 | ours L  68.3 C   1.1 h  10
+ 39 sky high         photo L  56.2 C  61.1 h 281 | ours L  60.7 C  55.2 h 278
+ 39 sky mid          photo L  61.6 C  57.8 h 278 | ours L  61.7 C  53.8 h 277
+ 39 LIMESTONE sun    photo L  88.1 C  11.6 h  93 | ours L  74.5 C  14.6 h  94
+ 39 BRICK_HALL sun   photo L  74.5 C  21.3 h  69 | ours L  63.9 C  23.8 h  45
+ 39 COPPER sun       photo L  79.1 C   8.9 h 179 | ours L  63.4 C  23.8 h 149
+ 39 ASPHBLOCK sun    photo L  66.6 C  19.3 h  80 | ours L  64.3 C   1.2 h  22
+ 61 sky high         photo L  55.5 C  63.6 h 281 | ours L  61.7 C  51.8 h 276
+ 61 sky mid          photo L  65.7 C  53.3 h 270 | ours L  66.1 C  45.0 h 270
+ 61 sky low          photo L  81.2 C  31.5 h 245 | ours L  70.6 C  36.7 h 261
+ 61 LIMESTONE sun    photo L  76.8 C   9.6 h  84 | ours L  74.5 C   9.5 h  98
+ 61 BRICK_HALL sun   photo L  27.4 C   8.1 h  34 | ours L  48.8 C  21.3 h  34
+ 61 COPPER sun       photo L  90.7 C   6.7 h 171 | ours L  77.7 C  14.7 h 159
+ 61 LAWN sun         photo L  60.7 C  36.5 h 110 | ours L  58.1 C  59.0 h 126
+ 61 HEX sun          photo L  70.7 C   1.8 h 154 | ours L  65.4 C   4.9 h 264
+ 61 HEX shade        photo L  15.9 C  28.0 h 287 | ours L  33.0 C  26.9 h 276
+ 61 STEP sun         photo L  91.8 C  10.4 h  87 | ours L  81.5 C   8.9 h  91
+ 59 sky high         photo L  44.7 C  60.0 h 285 | ours L  53.3 C  59.7 h 283
+ 59 sky mid          photo L  49.2 C  57.3 h 282 | ours L  57.1 C  54.1 h 278
+ 59 sky low          photo L  63.7 C  48.6 h 269 | ours L  60.9 C  47.9 h 273
+ 59 LIMESTONE sun    photo L  77.1 C  13.1 h  90 | ours L  69.3 C  10.1 h  99
+ 59 BRICK_HALL sun   photo L  49.0 C  18.6 h  61 | ours L  58.0 C  18.2 h  38
+ 59 COPPER sun       photo L  89.6 C   8.2 h 160 | ours L  70.8 C  16.9 h 158
+ 59 LAWN sun         photo L  59.8 C  44.6 h 119 | ours L  49.1 C  55.2 h 127
+ 59 STEP sun         photo L  87.5 C  11.8 h  89 | ours L  76.9 C   9.7 h  91
+ 44 sky high         photo L  80.9 C  26.3 h 255 | ours L  77.4 C  27.1 h 259
+ 44 sky mid          photo L  86.8 C  21.0 h 244 | ours L  79.4 C  24.5 h 255
+ 44 LIMESTONE sun    photo L  73.2 C  39.6 h  85 | ours L  87.7 C  31.8 h  91
+ 44 LIMESTONE shade  photo L  24.6 C   3.5 h  96 | ours L  42.4 C   3.7 h 167
+ 44 BRICK_HALL sun   photo L  69.5 C  38.2 h  81 | ours L  72.5 C  50.5 h  60
+ 44 BRICK_HALL shade photo L  23.2 C   6.8 h  64 | ours L  25.0 C  14.2 h   7
+ 44 COPPER sun       photo L  84.4 C  23.6 h  91 | ours L  79.6 C  43.0 h 108
+ 44 COPPER shade     photo L  51.3 C   7.5 h 153 | ours L  42.9 C  21.0 h 173
+ 44 LAWN shade       photo L  25.3 C  11.2 h 150 | ours L  32.0 C  36.8 h 136
+ 45 sky high         photo L  82.0 C  27.0 h 252 | ours L  82.1 C  22.3 h 253
+ 45 sky mid          photo L  87.9 C  19.4 h 238 | ours L  83.7 C  19.6 h 249
+ 45 LIMESTONE sun    photo L  74.9 C  43.1 h  86 | ours L  90.8 C  26.0 h  94
+ 45 LIMESTONE shade  photo L  24.7 C   3.0 h 179 | ours L  56.0 C   5.1 h 147
+ 45 BRICK_HALL sun   photo L  64.3 C  37.2 h  78 | ours L  77.0 C  45.7 h  63
+ 45 BRICK_HALL shade photo L  39.9 C   7.8 h  44 | ours L  33.8 C  15.6 h   5
+ 45 COPPER sun       photo L  77.5 C  35.1 h  89 | ours L  82.8 C  39.6 h 108
+ 45 COPPER shade     photo L  51.2 C   7.3 h 152 | ours L  48.4 C  22.7 h 170
+ 45 LAWN shade       photo L  39.8 C  24.7 h 143 | ours L  37.9 C  36.6 h 135
+ 45 KERB shade       photo L  39.6 C   2.4 h 163 | ours L  50.2 C   6.5 h 263
+ 41 sky high         photo L  82.2 C  28.7 h 249 | ours L  83.6 C  23.2 h 253
+ 41 sky mid          photo L  76.3 C   7.1 h 292 | ours L  87.1 C  16.3 h 247
+ 41 LIMESTONE shade  photo L  56.5 C   3.9 h 213 | ours L  56.5 C   7.7 h 239
+ 41 BRICK_HALL shade photo L  43.9 C   9.7 h 358 | ours L  40.2 C  17.2 h 331
+ 41 LAWN shade       photo L  51.6 C  42.8 h 135 | ours L  48.1 C  44.6 h 139
+ 41 KERB shade       photo L  65.4 C  13.0 h 278 | ours L  59.2 C  16.0 h 268
+ 14 LAWN sun         photo L  50.7 C  38.7 h 117 | ours L  50.7 C  58.0 h 127
+ 14 PALESTONE sun    photo L  31.9 C   1.9 h 146 | ours L  22.4 C   3.6 h 102
+  8 BRICK_HALL sun   photo L  48.1 C   7.0 h  74 | ours L  48.2 C  24.8 h  24
+  8 PALESTONE sun    photo L  43.4 C   7.0 h  91 | ours L  80.6 C   8.1 h  95
+  0 sky high         photo L  70.7 C  40.7 h 276 | ours L  69.8 C  41.7 h 269
+  0 sky mid          photo L  78.4 C  28.2 h 274 | ours L  75.7 C  31.6 h 264
+  0 LIMESTONE sun    photo L  63.5 C   1.3 h 357 | ours L  81.9 C   2.7 h 110
+  0 BRICK_HALL sun   photo L  66.1 C   2.1 h  15 | ours L  66.1 C  14.5 h  23
+  0 LAWN sun         photo L  61.5 C  11.6 h 106 | ours L  74.9 C  53.8 h 128
+  0 STEP sun         photo L  67.3 C   7.0 h  70 | ours L  81.0 C   4.7 h  84
+  0 KERB shade       photo L  43.3 C  10.9 h 338 | ours L  49.3 C  12.7 h 274
+ 57 sky high         photo L  80.2 C  16.4 h 274 | ours L  76.6 C  20.6 h 262
+ 57 sky mid          photo L  76.5 C  18.3 h 274 | ours L  78.8 C  18.5 h 260
+ 57 sky low          photo L  77.7 C  24.2 h 268 | ours L  77.6 C  19.8 h 261
+ 57 LIMESTONE sun    photo L  57.6 C   4.5 h  44 | ours L  68.9 C   8.2 h  93
+ 57 LIMESTONE shade  photo L  34.5 C   2.7 h 308 | ours L  26.5 C   1.7 h 193
+ 57 BRICK_HALL sun   photo L  34.7 C   9.4 h  11 | ours L  44.2 C  19.4 h  19
+ 57 LAWN shade       photo L  37.7 C  24.6 h 127 | ours L  28.1 C  34.9 h 136
+ 57 PALESTONE sun    photo L  59.6 C   2.8 h  46 | ours L  64.9 C   2.7 h  94
+ 58 sky high         photo L  72.0 C  15.3 h 274 | ours L  71.4 C  22.8 h 263
+ 58 sky mid          photo L  69.0 C  23.7 h 273 | ours L  70.4 C  24.1 h 264
+ 58 sky low          photo L  80.6 C  23.9 h 232 | ours L  72.1 C  23.7 h 262
+ 58 LIMESTONE sun    photo L  58.2 C   3.6 h  48 | ours L  61.9 C   9.0 h  93
+ 58 BRICK_HALL sun   photo L  36.0 C  11.1 h   8 | ours L  36.5 C  19.3 h  16
+ 58 LAWN shade       photo L  45.7 C  28.3 h 127 | ours L  26.1 C  32.5 h 136
+ 58 PALESTONE sun    photo L  58.4 C   3.2 h  48 | ours L  58.6 C   2.4 h  95
+27 el 8.3 lm -1.09 E -0.54
+28 el 8.1 lm -1.50 E -0.30
+29 el 8.1 lm -2.11 E -0.33
+30 el 8.1 lm -1.36 E -0.23
+36 el 34.9 lm -1.15 E -0.01
+39 el 34.9 lm -1.07 E -0.21
+61 el 30.0 lm -0.03 E 0.46
+59 el 30.0 lm -0.65 E -0.43
+44 el 6.2 lm -2.70 E -0.01
+45 el 6.2 lm -2.82 E 0.22
+41 el 12.2 lm -3.16 E 0.16
+14 el 59.1 lm -0.94 E -1.52
+8 el 54.0 lm 0.14 E 0.64
+0 el 52.6 lm 0.40 E 1.00
+57 el 31.7 lm 1.32 E 0.51
+58 el 31.7 lm 1.54 E 0.30

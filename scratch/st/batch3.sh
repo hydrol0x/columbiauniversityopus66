@@ -1,0 +1,3 @@
+# models from a frozen copy of the sources: batch2.sh NAME...
+S=/tmp/claude-0/s/948675706019/scratchpad; . $S/env.sh; cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a2d57a06d48bf86c0
+for m in "$@"; do blender -b -P $S/st/tc/tools/blender/b_statues.py -- assets/models $m 2>&1 | grep -A3 "MODEL\|Error\|line "; date; done

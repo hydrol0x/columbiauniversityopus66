@@ -1,0 +1,3 @@
+import sys; sys.argv=['x']; sys.path.insert(0,'.'); import stublib, numpy as np, cv2
+sys.path.insert(0,'/home/user/columbiauniversityopus66/.claude/worktrees/agent-a2d57a06d48bf86c0/tools/blender'); import alma_bust as b
+x,z,D=b.sheet(); gx,gz=np.gradient(D,b.ST); n=np.stack([-gx,-gz,np.ones_like(D)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); L=np.array([-.45,.75,.5]); L/=np.linalg.norm(L); a=np.clip(n@L,0,1)*.75+.25*n[...,2]; blur=cv2.GaussianBlur(D,(0,0),12); a*=np.clip(1+(D-blur)*18,.35,1.3); im=(np.clip(a,0,1)*235).astype(np.uint8).T[::-1]; cv2.imwrite('q1.jpg',cv2.resize(im,None,fx=1.6,fy=1.6))

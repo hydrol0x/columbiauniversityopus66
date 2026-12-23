@@ -1,0 +1,7 @@
+221807 blocks, 90 frames; material medians dE 3.98; median block dE 6.80
+luma at 1 5 25 50 75 95 99 %: film [ 16  37  71  95 121 158 179] ours [ 17  38  72  98 124 157 181]
+median chroma: film 19.1 ours 17.0
+more than 25 m away, ours - film, by pixels from the sky: 2-12: +2.1 12-30: +4.1 30-80: +0.2 80-400: -0.5
+sky    0 to 1020 s: film [214 225 242] ours [205 217 245]
+sky 1020 to 1420 s: film [169 219 248] ours [185 235 248]
+sky 1420 to 2100 s: film [161 203 242] ours [173 210 245]
