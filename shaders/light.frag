@@ -2,13 +2,13 @@ in vec2 vUV; layout(location = 0) out vec4 o;
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
 #include "gi.glsl"
 vec2 vogel(int i, int n, float r) { float a = float(i) * 2.39996 + r * 6.2832; return sqrt((float(i) + .5) / float(n)) * vec2(cos(a), sin(a)); }
-float shadowTap(vec3 c, float lay) { return step(c.z, texture(uSM, vec3(c.xy, lay)).r); }
+float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); return texture(uSM, vec3(clamp(u, h, 1. - h) + uWrap[c].xy, float(c))).r; }
 float sunShadow(vec3 P, vec3 N, float z, float rnd) {
     for (int c = 0; c < 4; c++) {
         float tx = uCascade[c]; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
         float range = 2. / uShadow[c][2][2] ; range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * 2048.; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
-        for (int i = 0; i < 8; i++) { float d = texture(uSM, vec3(u.xy + vogel(i, 8, rnd) * search, float(c))).r; if (d < u.z) { b += d; bn += 1.; } }
-        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += shadowTap(vec3(u.xy + vogel(i, 12, rnd + .37) * rad, u.z), float(c)); return s2 / 12.;
+        for (int i = 0; i < 8; i++) { float d = shadowDepth(u.xy + vogel(i, 8, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
+        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + .37) * rad, c)); return s2 / 12.;
     }
     return 1.;
 }
@@ -16,7 +16,7 @@ float sunShadow(vec3 P, vec3 N, float z, float rnd) {
 vec2 crownSun(vec3 P, float rnd) {
     for (int c = 0; c < 4; c++) {
         float tx = uCascade[c]; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
-        float range = abs(uMisc2.z), rad = clamp(.05, tx * 1.2, .8) / (tx * 2048.), open = 0., thr = 0.; for (int i = 0; i < 12; i++) { float d = texture(uSM, vec3(u.xy + vogel(i, 12, rnd) * rad, float(c))).r; if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / 12.;
+        float range = abs(uMisc2.z), rad = clamp(.05, tx * 1.2, .8) / (tx * 2048.), open = 0., thr = 0.; for (int i = 0; i < 12; i++) { float d = shadowDepth(u.xy + vogel(i, 12, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / 12.;
     }
     return vec2(1., 0.);
 }

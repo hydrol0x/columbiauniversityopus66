@@ -14,7 +14,7 @@ using h96::Op;
 const float WX = -117.80f, EX = -97.95f, SY = 102.55f, NY = 133.95f, NOTX = -100.10f, NOTY = 105.85f, UP = .30f;       // planes of the lower storeys; the notch in the south-east corner; set-back of the upper ones
 const float AX = 118.35f, PITCH = 3.27f, PEND = 13.10f;                    // axis of the Broadway front, bays, end windows from the axis
 const float SZ[5] = {47.72f, 52.68f, 57.32f, 60.86f, 64.30f}, HZ[5] = {51.10f, 55.82f, 59.56f, 63.02f, 66.02f};      // sills and heads
-const Tint BK{228, 210, 212}, ST{246, 241, 234}, CU{236, 250, 232}, CUD{58, 80, 74}, SASH{26, 32, 36}, BLIND{126, 148, 146}, WHT{176, 182, 188}, MINT{112, 156, 138}, SOOT{66, 60, 56};
+const Tint BK{212, 200, 201}, ST{246, 241, 234}, CU{236, 250, 232}, CUD{58, 80, 74}, SASH{26, 32, 36}, BLIND{126, 148, 146}, WHT{176, 182, 188}, MINT{112, 156, 138}, SOOT{66, 60, 56};
 const Mat L = M_LIMESTONE, B = M_BRICK_HALL, C = M_COPPER, CP = M_PAINT;
 void face(World& w, const Face& f) { w.st.frame({f.o.x, f.o.y, 0}, f.yaw); }
 // ---- parts ----------------------------------------------------------------------------------------------------------------

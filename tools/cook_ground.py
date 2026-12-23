@@ -180,11 +180,6 @@ def furrows(across, along, seed):
     """long upright furrows that wander, split and join: 0 in the crack, 1 on the ridge; wraps round"""
     r = np.random.default_rng(seed); g = np.pad(r.standard_normal((along, across)).astype(F), 3, mode="wrap"); g = cv2.resize(g, None, fx=N / across, fy=N / along, interpolation=cv2.INTER_CUBIC); y, x = int(3 * N / along), int(3 * N / across); g = g[y:y + N, x:x + N]; yy, xx = np.mgrid[0:N, 0:N].astype(F); g = np.pad(g, 64, mode="wrap")
     g = cv2.remap(g, xx + 64 + 16 * np.clip(wnoise(7, seed + 1, 3, .5), -3, 3), yy + 64, cv2.INTER_LINEAR); d = np.gradient(np.pad(g, 1, mode="wrap"), axis=1)[1:-1, 1:-1]; d = np.abs(d) / d.std(); return 1 - (1 - step(0, 19, np.abs(g) / (np.maximum(d, .3) * np.abs(np.gradient(g, axis=1)).std()) + 3 * wnoise(60, seed + 2, 2, .5))) * step(.25, .95, d + .25 * wnoise(17, seed + 3, 2, .5))      # by the distance to the crack, so that all are of one width; they peter out where they would turn level
-def bark_rough():
-    """elm, oak, locust: long upright ridges 3 to 5 cm apart, broken by short cross cracks, as on the elms of College Walk at 38, 46 and 2120 s; brown-grey in the furrows, greyer on the worn ridges"""
-    def rd(n, relief, k): a = scan(n, relief, 260, .75); g = lum(a.c); g = g / g.mean(); a.c = np.array([.60, .575, .53], F) * ((g ** .9)[..., None]) * (1 + .08 * (a.c / np.maximum(lum(a.c)[..., None], .02) - 1)); return a
-    a = rd("st_tree_bark_011", 16., 2); b = rd("st_bark_012", 13., 2); m = graft([upright_run(a, 2, .185, 1), upright_run(mirror(a), 2, -.185, 2), upright_run(b, 1, -.157, 3), upright_run(mirror(b), 1, .157, 4)], 5); f = furrows(38, 5, 141); m.h = m.h + 7 * (f - 1); m.c = m.c * (.58 + .42 * f)[..., None]; t = step(2., 15., m.h - np.percentile(m.h, 5)); m.c = m.c * (np.array([1.06, .97, .86], F) * (1 - t[..., None]) + np.array([1., .995, .97], F) * t[..., None])
-    save(14, "bark_rough", m, 1.2, 22., mean=(.285, .262, .222), nk=.75, cav=.30, q=88, nq=88, rough=.88)
 def bark_smooth():
     """cherry, magnolia, hornbeam: tight satin skin, grey, with rows of short level pores, faint rings and here and there a grown-out crack"""
     def rd(n, relief, sat, even): a = scan(n, relief, even, .8); g = lum(a.c); a.c = (g / g.mean())[..., None] * (1 + sat * (a.c / np.maximum(g[..., None], .02) - 1)); a.c = a.c / a.c.reshape(-1, 3).mean(0) * np.array([.52, .485, .445], F); return a
@@ -333,7 +328,7 @@ def wood():
     pore = step(1.05, 1.9, grainnoise(1700, 200, 13) + .9 * early * (1.1 + .2 * v) + .3 * fib) * (.25 + .75 * early); ray = step(2.1, 2.9, grainnoise(420, 60, 14)) * (1 - early) * .6; tone = grainnoise(4, 2, 15, 3); scr = step(2.6, 3.2, grainnoise(90, 900, 16)) * step(.4, 1.2, wnoise(3, 17))
     L = 1 + .055 * tone + .045 * v * wide - .15 * early * (.5 + .5 * wide) + .055 * fib + .035 * fine - .34 * pore + .10 * ray + .10 * scr + .45 * (lum(a.c) / lum(a.c).mean() - 1)
     c = cv2.GaussianBlur(a.c / np.maximum(lum(a.c), .02)[..., None], (0, 0), 9) * lum(a.c).mean() * np.clip(L, .25, 1.6)[..., None] * np.stack([1 + .03 * tone, np.ones((N, N), F), 1 - .05 * tone], -1); h = -.16 * pore + .02 * fib - .03 * early + .05 * (a.h - a.h.mean()); save(24, "wood", Mat(c, h, np.clip(.46 + .16 * pore + .05 * fib - .04 * tone + .08 * scr, .3, .9) + .04), 1.6, 2., nk=3., cav=0)      # normals three times too steep: the row in world.cpp takes that back, eight bits are too few for so smooth a surface
-LAYERS = [herringbone, hexpaver, asphalt, sidewalk, slab, bark_plane, bark_rough, bark_smooth, lawn, ivy, litter, gravel, wood, hedge, mulch, cards]
+LAYERS = [herringbone, hexpaver, asphalt, sidewalk, slab, bark_plane, bark_smooth, lawn, ivy, litter, gravel, wood, hedge, mulch, cards]
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); sel = set(sys.argv[3:])
     for f in LAYERS:

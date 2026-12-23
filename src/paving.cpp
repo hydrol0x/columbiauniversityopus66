@@ -74,8 +74,8 @@ void pavingCovers(World& w) {
         plate(p.x, p.y, p.z, p.z, M_ASPHALT, {176, 160, 156}, .004f); int n = p.z > .2f ? 7 : 5; for (int k = 0; k < n; k++) { float x = p.x + p.z * (-.78f + 1.56f * k / (n - 1)); plate(x, p.y, p.z * .055f + .004f, p.z * .82f, M_DARK, {}, .006f); }
     }
     // three rows of pale setts along the plaza by the Law School, worn round, one gone here and there (1090, 1094, 1134)
-    for (int r = 0; r < 3; r++) { float x = 149.42f; for (int k = 0; x < 161.75f; k++) {
-        uint32_t h = uint32_t(k * 7919 + r * 104729) * 2654435761u; auto rnd = [&] { h ^= h << 13; h ^= h >> 17; h ^= h << 5; return (h >> 8 & 0xFFFF) / 65535.f; }; float l = .15f + .19f * rnd(), y = -25.70f + .175f * r + .012f * (rnd() - .5f), hx = l * .5f - .009f - .006f * rnd(), hy = .076f - .008f * rnd(), cx = x + l * .5f, t = 172 + 56 * rnd(); bool gone = rnd() < .05f; x += l; if (gone) continue;
+    for (int r = 0; r < 6; r++) { float x = r < 3 ? 149.42f : 191.6f; for (int k = 0; x < (r < 3 ? 161.75f : 208.0f); k++) {      // 3 to 5: the same rows further east (drone 270)
+        uint32_t h = uint32_t(k * 7919 + r * 104729) * 2654435761u; auto rnd = [&] { h ^= h << 13; h ^= h >> 17; h ^= h << 5; return (h >> 8 & 0xFFFF) / 65535.f; }; float l = .15f + .19f * rnd(), y = (r < 3 ? -25.70f : -25.88f) + .175f * r + .012f * (rnd() - .5f), hx = l * .5f - .009f - .006f * rnd(), hy = .076f - .008f * rnd(), cx = x + l * .5f, t = 172 + 56 * rnd(); bool gone = rnd() < .05f; x += l; if (gone) continue;
         float c[4]; for (float& q : c) q = .018f + .024f * rnd(); m.tint = {uint8_t(t), uint8_t(t * 1.01f), uint8_t(t * 1.01f)}; auto P = [&](float a, float b) { return vec3{cx + a, y + b, w.groundZ(cx + a, y + b) + .006f}; }; const float L = -hx + std::max(c[0], c[3]), R = hx - std::max(c[1], c[2]);
         m.quad(P(L, -hy), P(R, -hy), P(R, hy), P(L, hy), M_GRANITE); m.quad(P(-hx, -hy + c[0]), P(L, -hy), P(L, hy), P(-hx, hy - c[3]), M_GRANITE); m.quad(P(R, -hy), P(hx, -hy + c[1]), P(hx, hy - c[2]), P(R, hy), M_GRANITE); } }
     // broken pale slabs left in the asphalt between the setts and the plaza (1090, 1094)
