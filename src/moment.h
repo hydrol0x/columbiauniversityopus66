@@ -6,11 +6,17 @@ struct Moment { float day = 361, hour = 15.25f; int weather = W_OVERCAST; };    
 // Direction to the sun in the campus frame (+Y runs 28.85 degrees east of north) after the usual almanac formulas; good to about a tenth of a degree. 2026 for the dates of summer time.
 inline bool summerTime(float day) { return day >= 67 && day < 305; }
 inline vec3 skyDir(float azN, float el) { const float a = azN - 28.85f * PI / 180; return {std::cos(el) * std::sin(a), std::cos(el) * std::cos(a), std::sin(el)}; }      // azimuth clockwise from true north
-inline vec3 sunAt(const Moment& m) {
+constexpr float LAT = 40.8078f * PI / 180;
+inline vec3 sunOf(float dec, float ha) {      // declination and hour angle (radians, 0 at noon) to a direction, before the air bends the light
+    return skyDir(std::atan2(-std::sin(ha) * std::cos(dec), std::cos(LAT) * std::sin(dec) - std::sin(LAT) * std::cos(dec) * std::cos(ha)), std::asin(std::sin(LAT) * std::sin(dec) + std::cos(LAT) * std::cos(dec) * std::cos(ha)));
+}
+inline vec2 sunCourse(const Moment& m) {      // declination, hour angle
     const float ut = m.hour + (summerTime(m.day) ? 4.f : 5.f), n = m.day - 1 + ut / 24, g = (357.05f + .98560f * n) * PI / 180, L = (279.89f + .985647f * n) * PI / 180;      // days since the turn of the year, mean anomaly, mean longitude
     const float lam = L + (1.915f * std::sin(g) + .020f * std::sin(2 * g)) * PI / 180, eps = 23.436f * PI / 180, dec = std::asin(std::sin(eps) * std::sin(lam)), ra = std::atan2(std::cos(eps) * std::sin(lam), std::cos(lam));
-    float eot = L - ra; eot -= 2 * PI * std::round(eot / (2 * PI)); const float ha = (ut - 12) / 12 * PI + eot - 73.9626f * PI / 180, lat = 40.8078f * PI / 180;
-    const float el = std::asin(std::sin(lat) * std::sin(dec) + std::cos(lat) * std::cos(dec) * std::cos(ha)), az = std::atan2(-std::sin(ha) * std::cos(dec), std::cos(lat) * std::sin(dec) - std::sin(lat) * std::cos(dec) * std::cos(ha));
+    float eot = L - ra; eot -= 2 * PI * std::round(eot / (2 * PI)); float ha = (ut - 12) / 12 * PI + eot - 73.9626f * PI / 180; ha -= 2 * PI * std::round(ha / (2 * PI)); return {dec, ha};
+}
+inline vec3 sunAt(const Moment& m) {
+    const vec2 c = sunCourse(m); const float el = std::asin(std::sin(LAT) * std::sin(c.x) + std::cos(LAT) * std::cos(c.x) * std::cos(c.y)), az = std::atan2(-std::sin(c.y) * std::cos(c.x), std::cos(LAT) * std::sin(c.x) - std::sin(LAT) * std::cos(c.x) * std::cos(c.y));
     const float deg = el * 180 / PI, lift = deg > -.9f ? 1.02f / std::tan((deg + 10.3f / (deg + 5.11f)) * PI / 180) / 60 : 0; return skyDir(az, el + lift * PI / 180);      // refraction lifts a setting sun by half a degree
 }
 // What the season has done to the plants: x day / 365, y leaves 0 bare .. 1 full, z autumn 0 green .. 1 turned .. 2 fallen, w blossom 0..1. An average street tree here; single species run
