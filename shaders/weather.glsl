@@ -55,8 +55,8 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
     if (wall && pale && !clean) n1 *= .4;
     vec3 d = vec3(m1 * .7 - m2 * .5 + n1 * .5, m1 * 1.1 - m2 * 1.5, m2 * 1.5 - m1 * .2) * W.pat; d.y = (d.y > 0. ? 1.3 * d.y : .4 * d.y) - .10 * W.pat.y;      // pink against grey, hardly green
     alb *= max(vec3(1. + d.x) + d.y * vec3(.8, -.24, .10) + d.z * vec3(.12, .06, -.9), .4);
-    bool cast = cm > 0;
-    float s = 0., r = 0., g = 0., h = 0., moss = 0., rub = 0., up = cast ? 9. : gIn.z, foot = min(gIn.w, hz), side = min(gIn.x, gIn.y), old = smoothstep(.16, .52, a.a);      // soot, runs, green film, tan of the splash on pale stone; old: where dirt has gathered
+    bool poured = cm > 0;
+    float s = 0., r = 0., g = 0., h = 0., moss = 0., rub = 0., up = poured ? 9. : gIn.z, foot = min(gIn.w, hz), side = min(gIn.x, gIn.y), old = smoothstep(.16, .52, a.a);      // soot, runs, green film, tan of the splash on pale stone; old: where dirt has gathered
     if (wall) {
         float st = smoothstep(.46, .82, b.r + .3 * m1 + .25 * m2), th = smoothstep(.16, .55, b.g), far_ = .25 + 1.5 * b.a + .8 * old, fall = up;      // broad streaks, thin runs, how far they reach
 #ifndef INST
@@ -76,7 +76,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 #endif
         g += .55 * w * st * smoothstep(.45, .65, a.r) * (gN.y > .5 ? 1.5 : 1.);      // rain keeps the north side green
 #if DMIN < 45
-        if (cast) {      // black crust with a torn edge under the coping, narrow drips from it, lime between them (tour 466, 492); board marks every 15 cm
+        if (poured) {      // black crust with a torn edge under the coping, narrow drips from it, lime between them (tour 466, 492); board marks every 15 cm
             float dp = float(cm > 128 ? cm - 128 : cm) * .02, cr = smoothstep(.10, -.05, dp - .02 - .30 * smoothstep(.40, .84, b.r + .25 * b.g)) * (.55 + .45 * smoothstep(.25, .6, b.r)), dr = smoothstep(.30, .62, b.g * .8 + .5 * (b.r - .5)) * exp(-dp / (.10 + .9 * b.a + .5 * old));
             s += .75 * cr + .55 * dr; alb *= 1. + .30 * smoothstep(.46, .34, b.r) * smoothstep(1.3, .1, dp) * (1. - cr);
             if (cm > 128 && near > 0.) { float bx = q.x / .15, k0 = floor(bx), f = (bx - k0) * .15, t = hash11(k0 * 1.31 + 7.), fin = (.5 + .5 * smoothstep(.35, .60, b.a + .4 * t)) * near; vec2 ln = smoothstep(vec2(.006 + px), vec2(.002), abs(vec2(f - .007, f - .018))); alb *= (1. + .24 * (t - .5)) * (1. + fin * (.30 * ln.x - .62 * ln.y)); }
