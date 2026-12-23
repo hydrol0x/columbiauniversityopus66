@@ -18,7 +18,7 @@ void hueDrift(int mat, bool bond, bool paver, vec3 gN, vec3 T, vec2 unit, float 
     else if (mat == STEPM || mat == STEPPINK || mat == GRANITEM || mat == PINKGRAN || mat == PALEGR || mat == KERB) { A = vec3(.020, .010, .010); B = vec3(.040, .014, .022); stone = true; }
     else return;
     if (dist > 320.) return;
-    vec2 q = abs(gN.z) > .7 ? vP.xy : vec2(dot(vP.xy, T.xy), vP.z) + 53. * T.yx; vec3 d;
+    vec2 q = mat3x2(.800, .597, -.960, .498, 0., -.979) * vP; vec3 d;      // one slanting view for every surface (no wall of the campus grid and no floor lies along it): no seams, and no stripes on columns, whose T turns with every pixel
     if (stone && unit.x >= 0.) d = drift3(q * .30, 0.) * A + vec3(fract(unit.x * 7.13 + unit.y * 3.71) - .5, unit - .5) * B * 3.46;
     else d = drift3(q * .50, 1.) * sqrt(A * A + B * B);
     d *= smoothstep(320., 160., dist);

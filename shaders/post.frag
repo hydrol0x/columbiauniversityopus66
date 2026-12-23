@@ -15,9 +15,9 @@ void main() {
         vec3 mn = min(c, min(min(n, s), min(e, w))), mx = max(c, max(max(n, s), max(e, w))), amt = sqrt(sat3(min(mn, 1. - mx) / max(mx, 1e-3))) * -uGrade.w; c = sat3((c + (n + s + e + w) * amt) / (1. + 4. * amt)); c /= max(1. - c, 1e-3);
     }
     c += texture(uBloom, vUV).rgb * ev; vec2 q = vUV - .5; q.x *= uRes.x / uRes.y * .8; c *= max(1. - uPost.z * dot(q, q), .3) * uGrade.rgb;
-    // FILMCAM=1, for comparing with the film of the walk only, never for walking: its phone turns red towards purple. Measured on 21 brick walls of 17 buildings against the pale stone in the same pictures:
-    // green over red .46 and blue over green .98 in that film, .55 and .86 in four other films, and about the same as those four in photographs. So green loses a fifth of what red has more than it; pale stone (red over green = y) stays.
-    if (uFilmCam.x > 0.) c.g = max(c.g + uFilmCam.x * (c.g * uFilmCam.y - c.r), 0.);
+    // FILMCAM=1, for comparing with the film of the walk only, never for walking: its phone turns red towards purple. Measured on 264 patches of red brick, stone and paving against the colour four other
+    // films give the same things: green is a seventh lower in the walk, for a dull red paver as for the reddest brick; pale stone (red over green = y) stays. It scatters by a tenth from frame to frame.
+    if (uFilmCam.x > 0.) c.g *= 1. - uFilmCam.x * clamp(4. - 4. * uFilmCam.y * c.g / max(c.r, 1e-5), 0., 1.);
     c = film(c);
     c += (hash12(gl_FragCoord.xy + mod(FRAME, 61.) * 7.) - .5) * uPost.w; o = vec4(sat3(c), 1.);
 }
