@@ -63,9 +63,11 @@ static std::vector<Spot> spotsOf(const Ctx& C, const Grid& g, int rays) {
         const auto& T = C.bvh.tris[t]; vec3 n = cross(T.e1, T.e2); const float l = length(n); if (!(l > 1e-8f)) continue; n = n * (1 / l); const float want = l * .5f * per; int k = int(want + hashf(int(t), 71)); k = std::min(k, 4000);
         for (int i = 0; i < k; i++) {
             float a = hashf(int(t) * 31 + i, 72), b = hashf(int(t) * 17 + i, 73); if (a + b > 1) { a = 1 - a; b = 1 - b; } Spot s; s.p = T.a + T.e1 * a + T.e2 * b; s.n = n; if (!g.in(s.p) || !g.in(s.p + n * g.cell.x)) continue;
-            int back = 0, out = 0; float sky = 0, sum = 0; const float rot = hashf(int(t) + i * 7, 74) * 6.283f; for (int r = 0; r < rays; r++) { vec3 d = cosRay(n, r, rays, rot); Bvh::Hit h; if (C.bvh.trace(s.p + n * .004f, d, 900, h)) { if (h.back && h.t < 6) back++; out += h.t > 9; sum += 1 - share(h.t); } else { out++; sum += 1; sky += d.z > -.02f ? 1 : 0; } }
-            if (back > rays / 4 || sum < rays * .2f || out < rays * .04f) continue;      // inside a wall, in a gap, or in a room: nobody sees it from out here
+            const float rot = hashf(int(t) + i * 7, 74) * 6.283f; for (int side = 0; side < 2; side++, n = n * -1.f, s.n = n) {      // a face wound the wrong way round shows its back: then that side is what is lit
+            int back = 0, out = 0, under = 0; float sky = 0, sum = 0; for (int r = 0; r < rays; r++) { vec3 d = cosRay(n, r, rays, rot); Bvh::Hit h; if (C.bvh.trace(s.p + n * .004f, d, 900, h)) { if (h.back && h.t < 6) back++; out += h.t > 9; sum += 1 - share(h.t); } else { out++; under += d.z < -.05f; sum += 1; sky += d.z > -.02f ? 1 : 0; } }
+            if (back > rays / 4 || sum < rays * .2f || out < rays * .04f || under > rays / 16) continue;      // inside a wall, in a gap, in a room or on the underside of the ground: nobody sees it
             s.open = sky / sum; s.trust = std::pow(sum / rays, 1.5f); int m = 0; for (float& q : s.w) q = 0; for (auto& q : s.id) q = 0; g.triN(s.p, n, [&](size_t j, float w) { s.id[m] = uint32_t(j); s.w[m++] = w; }); part[c].push_back(s);
+            if (side) n = n * -1.f; break; }
         } } });
     std::vector<Spot> r; for (auto& q : part) r.insert(r.end(), q.begin(), q.end()); return r;
 }
