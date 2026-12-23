@@ -1,4 +1,7 @@
 #include "render.h"
+#ifdef __linux__
+#include <malloc.h>
+#endif
 #include "meter.h"
 #include "seasons.h"
 #include <filesystem>
@@ -51,11 +54,37 @@ static const struct { const char* n; int m; } kIds[] = {          // material nu
 #include "shader_ids.inc"
 #undef ID
 };
+// Compiling the big surface shader takes seconds, so drivers that can hand out a finished program get it back at the next start, under a hash of its text and of the driver's name.
+static std::string cacheDir(); static uint64_t hashBytes(uint64_t h, const std::vector<uint8_t>& d);
+static std::string progFile(const std::string& text) {
+#ifdef __EMSCRIPTEN__
+    return "";
+#else
+    static int can = -1; static std::string drv; if (can < 0) { GLint n = 0; glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &n); while (glGetError()) {} can = n > 0 && !getenv("NOPROGCACHE"); for (GLenum e : {GL_VENDOR, GL_RENDERER, GL_VERSION}) if (auto* c = (const char*)glGetString(e)) drv += c; } if (!can || cacheDir().empty()) return "";
+    const std::string all = drv + text; char nm[40]; snprintf(nm, sizeof nm, "/%016llx.prog", (unsigned long long)hashBytes(14695981039346656037ull, std::vector<uint8_t>(all.begin(), all.end()))); return cacheDir() + nm;
+#endif
+}
+static void putFile(const std::string& path, const std::vector<std::pair<const void*, size_t>>& parts) {      // under another name first, so that nobody reads half of it
+    int one = 0; std::string t = path + "." + std::to_string(size_t(&one) ^ size_t(nowSeconds() * 1e6)); FILE* f = fopen(t.c_str(), "wb"); if (!f) return; bool ok = true; for (auto& p : parts) ok &= fwrite(p.first, 1, p.second, f) == p.second; ok &= fclose(f) == 0; std::error_code ec; if (ok) std::filesystem::rename(t, path, ec); else std::filesystem::remove(t, ec);
+}
 Renderer::Prog Renderer::build(const char* vs, const char* fs, const std::string& def) {
     std::string ids = "const int "; for (auto& i : kIds) ids += std::string(&i == kIds ? "" : ",") + i.n + "=" + std::to_string(i.m); ids += ";\n";
     const double t0 = nowSeconds(); Prog p; p.id = glCreateProgram(); const char* nm[2] = {vs, fs};
-    for (int k = 0; k < 2; k++) { std::string s = std::string(getenv("ES") ? GLSL_ES : GLSL_HEADER) + def + ids + source("frame.glsl") + source(nm[k]); GLuint sh = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = s.c_str(); glShaderSource(sh, 1, &c, nullptr); glCompileShader(sh); GLint ok = 0; glGetShaderiv(sh, GL_COMPILE_STATUS, &ok); if (!ok) { char log[4096]; glGetShaderInfoLog(sh, sizeof log, nullptr, log); fprintf(stderr, "%s [%s]:\n%.1800s\n", nm[k], def.c_str(), log); } glAttachShader(p.id, sh); glDeleteShader(sh); }
-    glLinkProgram(p.id); GLint ok = 0; glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok) { char log[2048]; glGetProgramInfoLog(p.id, sizeof log, nullptr, log); fprintf(stderr, "link %s+%s: %s\n", vs, fs, log); } GLuint b = glGetUniformBlockIndex(p.id, "Frame"); if (b != GL_INVALID_INDEX) glUniformBlockBinding(p.id, b, 0); if (getenv("PASSTIME")) { std::string d = def; for (char& c : d) if (c == '\n') c = ' '; fprintf(stderr, "%6.2f s  %s %s %s\n", nowSeconds() - t0, vs, fs, d.c_str()); } return p;
+    std::string text[2]; for (int k = 0; k < 2; k++) text[k] = std::string(getenv("ES") ? GLSL_ES : GLSL_HEADER) + def + ids + source("frame.glsl") + source(nm[k]); GLint ok = 0; const std::string keep = progFile(text[0] + text[1]);
+#ifndef __EMSCRIPTEN__
+    if (std::vector<uint8_t> z; !keep.empty() && readFile(keep, z) && z.size() > 4) { GLenum fmt; memcpy(&fmt, &z[0], 4); glProgramBinary(p.id, fmt, &z[4], GLsizei(z.size() - 4)); while (glGetError()) {} glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok) { glDeleteProgram(p.id); p.id = glCreateProgram(); } }
+#endif
+    if (!ok) {
+        for (int k = 0; k < 2; k++) { GLuint sh = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = text[k].c_str(); glShaderSource(sh, 1, &c, nullptr); glCompileShader(sh); GLint good = 0; glGetShaderiv(sh, GL_COMPILE_STATUS, &good); if (!good) { char log[4096]; glGetShaderInfoLog(sh, sizeof log, nullptr, log); fprintf(stderr, "%s [%s]:\n%.1800s\n", nm[k], def.c_str(), log); } glAttachShader(p.id, sh); glDeleteShader(sh); }
+#ifndef __EMSCRIPTEN__
+        if (!keep.empty()) glProgramParameteri(p.id, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, 1);
+#endif
+        glLinkProgram(p.id); glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok) { char log[2048]; glGetProgramInfoLog(p.id, sizeof log, nullptr, log); fprintf(stderr, "link %s+%s: %s\n", vs, fs, log); }
+#ifndef __EMSCRIPTEN__
+        else if (!keep.empty()) { GLint n = 0; glGetProgramiv(p.id, GL_PROGRAM_BINARY_LENGTH, &n); if (n > 0) { std::vector<uint8_t> z(size_t(n) + 4); GLenum fmt = 0; GLsizei got = 0; glGetProgramBinary(p.id, n, &got, &fmt, &z[4]); memcpy(&z[0], &fmt, 4); if (!glGetError() && got > 0) putFile(keep, {{z.data(), size_t(got) + 4}}); } while (glGetError()) {} }
+#endif
+    }
+    GLuint b = glGetUniformBlockIndex(p.id, "Frame"); if (b != GL_INVALID_INDEX) glUniformBlockBinding(p.id, b, 0); if (getenv("PASSTIME")) { std::string d = def; for (char& c : d) if (c == '\n') c = ' '; fprintf(stderr, "%6.2f s  %s %s %s\n", nowSeconds() - t0, vs, fs, d.c_str()); } return p;
 }
 Renderer::Tex Renderer::target(GLenum ifmt, int w, int h, GLenum fmt, GLenum type, bool lin, bool mips) { Tex t; t.w = w; t.h = h; glGenTextures(1, &t.id); glBindTexture(GL_TEXTURE_2D, t.id); int lv = 0; do { glTexImage2D(GL_TEXTURE_2D, lv, ifmt, std::max(1, w >> lv), std::max(1, h >> lv), 0, fmt, type, nullptr); lv++; } while (mips && ((w >> lv) || (h >> lv))); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mips ? GL_LINEAR_MIPMAP_NEAREST : lin ? GL_LINEAR : GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, lin ? GL_LINEAR : GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, lv - 1); owned.push_back(t.id); return t; }
 GLuint Renderer::fbo(std::vector<Tex> c, GLuint d) { GLuint f; glGenFramebuffers(1, &f); glBindFramebuffer(GL_FRAMEBUFFER, f); GLenum b[4]; for (size_t k = 0; k < c.size(); k++) { b[k] = GLenum(GL_COLOR_ATTACHMENT0 + k); glFramebufferTexture2D(GL_FRAMEBUFFER, b[k], GL_TEXTURE_2D, c[k].id, 0); } if (d) glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, d, 0); glDrawBuffers(int(c.size()), b); if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) fprintf(stderr, "framebuffer incomplete\n"); ownedF.push_back(f); return f; }
@@ -90,7 +119,7 @@ static void loadArray(GLuint& tex, const std::vector<std::string>& files, int si
             if (!var.empty()) { im = mean; if (s > 1) { std::vector<float> v(size_t(s / 2) * (s / 2)); for (int y = 0; y < s / 2; y++) for (int x = 0; x < s / 2; x++) { const float* a = &var[size_t(y * 2) * s + x * 2]; v[size_t(y) * (s / 2) + x] = (a[0] + a[1] + a[s] + a[s + 1]) / 4; } var.swap(v); } }
             if (s > 1) { im = halve(im, s); s /= 2; }
         }
-        if (!cache.empty() && w == size) { std::string t = cache + "." + std::to_string(size_t(&t) ^ size_t(nowSeconds() * 1e6)); if (FILE* f = fopen(t.c_str(), "wb")) { bool ok = true; for (auto& l : out[k]) ok &= fwrite(l.data(), 1, l.size(), f) == l.size(); ok &= fclose(f) == 0; std::error_code ec; if (ok) std::filesystem::rename(t, cache, ec); else std::filesystem::remove(t, ec); } }
+        if (!cache.empty() && w == size) { std::vector<std::pair<const void*, size_t>> parts; for (auto& l : out[k]) parts.push_back({l.data(), l.size()}); putFile(cache, parts); }
     });
     if (kind == 0) { gMean.resize(n); for (int k = 0; k < n; k++) { const uint8_t* q = out[k][levels - 1].data(); float c[3]; if (bc) { int v = q[8] | q[9] << 8; c[0] = (v >> 11) / 31.f; c[1] = (v >> 5 & 63) / 63.f; c[2] = (v & 31) / 31.f; } else for (int j = 0; j < 3; j++) c[j] = q[j] / 255.f; gMean[k] = {std::pow(c[0], 2.2f), std::pow(c[1], 2.2f), std::pow(c[2], 2.2f)}; } }
     glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D_ARRAY, tex);
@@ -147,7 +176,18 @@ void Renderer::buildSurface(bool ids) {
 // any day and hour (daylight.cpp); snap: for stills, the whole sky at once
 void Renderer::setMoment(const Moment& m, bool snap) { const bool first = !day.on; day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; } }
 // resident memory at each step of the start, with PASSTIME set
-void rss(const char* what) { if (!getenv("PASSTIME")) return; FILE* f = fopen("/proc/self/statm", "r"); long a = 0, b = 0; if (f) { if (fscanf(f, "%ld %ld", &a, &b) != 2) b = 0; fclose(f); } fprintf(stderr, "%5ld MB  %s\n", b / 256, what); }
+void rss(const char* what) {
+#ifndef __EMSCRIPTEN__
+    static const char* on = getenv("PASSTIME"); if (!on) return; std::map<std::string, long> M; long all = 0, peak = 0; std::string cur; char l[512];
+    if (FILE* f = fopen("/proc/self/smaps", "r")) { while (fgets(l, sizeof l, f)) { long v; char nm[400] = ""; if (sscanf(l, "Rss: %ld", &v) == 1) { M[cur] += v; all += v; } else if (sscanf(l, "%*x-%*x %*s %*s %*s %*s %399[^\n]", nm) >= 0 && strchr(l, '-') && l[0] != 'V' && !strstr(l, "kB")) { std::string n = nm; cur = n.empty() ? "own" : n.find("nvidia") != std::string::npos ? "driver" : n == "[heap]" ? "own" : n[0] == '/' ? n.find("/dev") == 0 || n.find("memfd") != std::string::npos ? "driver" : "files" : n; } } fclose(f); }
+    if (FILE* f = fopen("/proc/self/status", "r")) { while (fgets(l, sizeof l, f)) sscanf(l, "VmHWM: %ld", &peak); fclose(f); }
+    fprintf(stderr, "%5ld MB, most so far %5ld", all >> 10, peak >> 10); for (auto& e : M) if (e.second > 20000) fprintf(stderr, ", %s %ld", e.first.c_str(), e.second >> 10);
+#ifdef __GLIBC__
+    struct mallinfo2 mi = mallinfo2(); fprintf(stderr, ", in use of the heap %zu + %zu, free in it %zu", mi.uordblks >> 20, mi.hblkhd >> 20, mi.fordblks >> 20);
+#endif
+    fprintf(stderr, "  <- %s\n", what);
+#endif
+}
 bool Renderer::init(World& w) {
     world = &w; double t0 = nowSeconds(); glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE);
     buildSurface(false); pShS = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define KIND 0\n"); for (int k = 0; k < 4; k++) pShI[k] = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define INST\n#define KIND " + std::to_string(k) + "\n");
@@ -176,6 +216,7 @@ void Renderer::uploadWorld(World& w) {
         group(k); ni += w.inst[k].size();
     }
     glBindBuffer(GL_ARRAY_BUFFER, vboP); glGenBuffers(1, &iboP); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboP); glBufferData(GL_ELEMENT_ARRAY_BUFFER, pi.size() * 4, pi.data(), GL_STATIC_DRAW); vtxLayout(); glGenBuffers(1, &dyn); for (int k = 5; k < 9; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); }
+    fprintf(stderr, "models: %zu tris, %zu verts, %.0f MB; placed copies %.0f MB\n", pi.size() / 3, npv, npv * 32e-6 + pi.size() * 4e-6, ni * 40e-6);
     fprintf(stderr, "%zu prototypes, %zu instances, %zu lights\n", w.protos.size(), ni, w.lights.size());
     // lamp lists: 8 m world cells holding up to eight light ids each
     const int GX = 160, GY = 200; const float cs = 8; vec2 o{-500, -900}; std::vector<uint16_t> a(GX * GY * 8); std::vector<float> lt(std::max<size_t>(1, w.lights.size()) * 8);
