@@ -25,7 +25,7 @@ Turf turf(vec2 p, vec2 ew) {
     if (uHour.w > .5) {      // any hour, from dated photographs: less yellow-green than the film of the walk made of it, darker under a high sun that shines down between the blades than under a low one, and patchy
         vec3 k = vec3(1.10, .85, 1.25) * mix(1., mix(1.05, .43, smoothstep(.40, .85, uSunDir.z)), min(uSunCol.w, 1.)) * exp2(.6 * (vnoise(q * 1.05 + 51.) - .5) + .7 * (vnoise(p * 3.1 + 13.) - .5) + 1.5 * (vnoise(p * 9.3 + 29.) - .5)); t.live *= k; t.straw *= sqrt(k); }
     if (abs(DAY - 172.) > .5 && GRASSY > 0.) {
-        float spring = smoothstep(84., 104., DAY) * (1. - smoothstep(128., 160., DAY)), late = smoothstep(272., 318., DAY), use = smoothstep(236., 256., DAY) * (1. - smoothstep(282., 318., DAY)); t.live *= mix(vec3(1.), vec3(1.22, 1.20, .92), spring) * mix(vec3(1.), vec3(.95, .90, .82), late);
+        float spring = smoothstep(84., 104., DAY) * (1. - smoothstep(128., 160., DAY)), late = smoothstep(272., 318., DAY), use = smoothstep(236., 256., DAY) * (1. - smoothstep(282., 318., DAY)); t.live *= mix(vec3(1.), vec3(.94, .92, .62), spring) * mix(vec3(1.), vec3(.95, .90, .82), late);
         // the first weeks of term wear the South Lawns down to the soil in places (22 September); they are sown again in October
         if (use > 0.) { float s = step(abs(p.x), 57.) * step(-204., p.y) * step(p.y, -118.) * use, k = s * smoothstep(.44, .60, vnoise(p * .052 + 40.) * .62 + vnoise(p * .21 + 8.) * .26 + d * .12); t.dry = max(t.dry, .82 * k); t.bare = max(t.bare, .52 * k); t.vig *= 1. - .5 * k; t.straw = mix(t.straw, vec3(.235, .165, .095), k); }
     } return t;      // fit: measured on 21 frames of the film

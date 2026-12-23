@@ -13,9 +13,13 @@ void bark(int mat, vec2 st, vec4 m0, vec2 gx, vec2 gy, inout vec4 c, vec3 tint, 
         vec2 e = normalize(vL.xy + 1e-4); float run = vnoise(e * 3.1 + vec2(z * .21, -z * .17) + vI.z * 9.) * .65 + .35 * vnoise(e * 9. - z * .3); alb *= 1. - .22 * smoothstep(.52, .74, run) * smoothstep(1., 2.4, z) * smoothstep(5., 3., z) * step(.12, r);      // where the crown drains
     } else {
         vec3 g = vec3(.95, 1.02, .78); bool ridged = mat != BARKS; float own = hash11(floor(vI.z * 997.) * .37);
-        float lv = ridged ? mix(1., .78, smoothstep(.13, .26, r)) * mix(.80, 1.35, own) : mix(1.1, 1.85, smoothstep(.06, .20, r));      // no two rough trunks are equally dark; thick smooth ones are pale
+        float lv = ridged ? mix(1., .78, smoothstep(.13, .26, r)) * mix(.80, 1.35, own) : mix(1.15, 1.45, smoothstep(.03, .22, r));      // no two rough trunks are equally dark; thick smooth ones are pale
         alb *= lv * (.82 + .36 * n1); float side = .3 * gN.y + .12 * gN.x + .1, wet = n2 * .45 + n1 * .25;
         alb *= mix(vec3(1.), g, (mat == BARKSH ? .3 : .7) * smoothstep(.42, .75, wet + side));      // green on the side away from the sun
-        if (ridged) { alb *= mix(1., .82, smoothstep(.55, .25, c.a)); if (mat == BARKSH) alb *= mix(.78, 1.55, smoothstep(.45, .95, c.a)) * mix(1., 1.45, smoothstep(.50, .66, wn(1.3)) * smoothstep(3.2, 1.8, z)); if (mat == BARKR) { float al = smoothstep(.40, .78, wet + side + .22 * smoothstep(1.4, .0, z)) * smoothstep(.45, .85, c.a) * step(.05, r) * own; alb = mix(alb, vec3(.105, .128, .062), .55 * al); } }      // algae on the backs of the plates; the furrows stay damp and dark
+        if (!ridged && r > .10) {      // smooth bark that has grown old: corky lenticels in bands round the trunk, the skin cracked and rolled up between them
+            float k = smoothstep(.10, .26, r) * smoothstep(26., 9., dist), y = z + .03 * n1 + .012 * vnoise(vec2(st.x * 14., z * 3.)); vec2 q = vec2(st.x * 15., y * 62.), e = vec2(0., .4); float b0 = vnoise(q) * .65 + .35 * vnoise(q * vec2(3.1, 2.3) + 7.), b1 = vnoise(q + e) * .65 + .35 * vnoise((q + e) * vec2(3.1, 2.3) + 7.);
+            float dark = smoothstep(.50, .74, b0), old = .45 + .55 * smoothstep(.35, .65, n2); alb *= 1. - k * old * (.34 * dark - .14 * smoothstep(.42, .26, b0)); N = normalize(N + B * (b1 - b0) * .9 * k * old); ao *= 1. - .25 * k * dark; rough = mix(rough, .95, k * dark);
+        }
+        if (ridged) { alb *= mix(1., .82, smoothstep(.55, .25, c.a)); if (mat == BARKSH) alb *= mix(.78, 1.55, smoothstep(.45, .95, c.a)) * mix(1., 1.45, smoothstep(.50, .66, wn(1.3)) * smoothstep(3.2, 1.8, z)); if (mat == BARKR) { float al = smoothstep(.40, .78, wet + side + .22 * smoothstep(1.4, .0, z)) * smoothstep(.45, .85, c.a) * step(.05, r) * own; alb = mix(alb, vec3(.105, .122, .066), .36 * al); } }      // algae on the backs of the plates; the furrows stay damp and dark
     }
 }

@@ -3,6 +3,7 @@
 // paving from the 2025 orthophotos, bay layouts and colours from the reference walk.
 #include "railkit.h"
 #include "lettering.h"
+void vase(World& w, float x, float y, float z, float r, float h);      // area_beds.cpp
 #include "seasons.h"
 bool owned(int bin);                                   // campus.h
 namespace {
@@ -75,8 +76,8 @@ void shrub(MeshBuilder& m, vec3 at, float h, float spread, int stems, uint64_t s
     for (int k = 0; k < stems; k++) { float a = g.f() * 2 * PI, l = g.range(.25f, 1.f) * spread; grow(at + vec3{std::cos(a) * .12f, std::sin(a) * .12f, 0}, normalize(vec3{std::cos(a) * l, std::sin(a) * l, 1}), h * g.range(.42f, .6f), .014f * h / 1.6f, 0); } m.tint = {};
 }
 void ownProtos(World& w) {
-    for (int l = 0; l < 3; l++) { MeshBuilder m; m.tint = {30, 29, 30}; const float s = .40f; m.box({-s + .02f, -s + .02f, .06f}, {s - .02f, s - .02f, .84f}, M_PAINT); for (float x : {-s, s}) for (float y : {-s, s}) m.box({x - .025f, y - .025f, 0}, {x + .025f, y + .025f, .86f}, M_PAINT); m.box({-s - .03f, -s - .03f, .82f}, {s + .03f, s + .03f, .89f}, M_PAINT, 32); m.tint = {92, 74, 58}; m.quad({-s, -s, .84f}, {s, -s, .84f}, {s, s, .84f}, {-s, s, .84f}, M_LITTER); shrub(m, {0, 0, .82f}, 1.75f, .17f, 9, 11, l); if (!l) addProto(w, "uc_planter", m, 220, true); else farther(w, "uc_planter", m, l == 1 ? 14.f : 40.f); }
-    for (int l = 0; l < 3; l++) { MeshBuilder m; m.tint = {30, 29, 30}; const float s = .62f; m.box({-s + .03f, -s + .03f, .07f}, {s - .03f, s - .03f, 1.0f}, M_PAINT); for (float x : {-s, s}) for (float y : {-s, s}) m.box({x - .045f, y - .045f, 0}, {x + .045f, y + .045f, 1.05f}, M_PAINT); m.box({-s - .05f, -s - .05f, .98f}, {s + .05f, s + .05f, 1.08f}, M_PAINT, 32); m.tint = {92, 74, 58}; m.quad({-s, -s, 1.03f}, {s, -s, 1.03f}, {s, s, 1.03f}, {-s, s, 1.03f}, M_LITTER); shrub(m, {0, 0, 1.0f}, 1.05f, .45f, 7, 23, l); if (!l) addProto(w, "uc_planterlow", m, 220, true); else farther(w, "uc_planterlow", m, l == 1 ? 14.f : 40.f); }
+    for (int l = 0; l < 3; l++) { MeshBuilder m; m.tint = {30, 29, 30}; const float s = .40f; m.box({-s + .02f, -s + .02f, .06f}, {s - .02f, s - .02f, .84f}, M_PAINT); for (float x : {-s, s}) for (float y : {-s, s}) m.box({x - .025f, y - .025f, 0}, {x + .025f, y + .025f, .86f}, M_PAINT); m.box({-s - .03f, -s - .03f, .82f}, {s + .03f, s + .03f, .89f}, M_PAINT, 32); m.tint = {92, 74, 58}; m.quad({-s, -s, .84f}, {s, -s, .84f}, {s, s, .84f}, {-s, s, .84f}, M_LITTER); if (!l) addProto(w, "uc_planter", m, 220, true); else farther(w, "uc_planter", m, l == 1 ? 14.f : 40.f); }
+    for (int l = 0; l < 3; l++) { MeshBuilder m; m.tint = {30, 29, 30}; const float s = .62f; m.box({-s + .03f, -s + .03f, .07f}, {s - .03f, s - .03f, 1.0f}, M_PAINT); for (float x : {-s, s}) for (float y : {-s, s}) m.box({x - .045f, y - .045f, 0}, {x + .045f, y + .045f, 1.05f}, M_PAINT); m.box({-s - .05f, -s - .05f, .98f}, {s + .05f, s + .05f, 1.08f}, M_PAINT, 32); m.tint = {92, 74, 58}; m.quad({-s, -s, 1.03f}, {s, -s, 1.03f}, {s, s, 1.03f}, {-s, s, 1.03f}, M_LITTER); if (!l) addProto(w, "uc_planterlow", m, 220, true); else farther(w, "uc_planterlow", m, l == 1 ? 14.f : 40.f); }
     { MeshBuilder m; m.tint = {30, 29, 30}; m.box({-1.15f, -.42f, .06f}, {1.15f, .42f, .86f}, M_PAINT); m.box({-1.2f, -.47f, .8f}, {1.2f, .47f, .88f}, M_PAINT); addProto(w, "uc_planterlong", m, 220, true); }
     // clipped cone in a white tapered pot
     { MeshBuilder m; m.tint = {172, 172, 170}; m.lathe({{.31f, 0}, {.40f, .74f}, {.50f, .75f}, {.50f, .93f}, {.42f, .93f}, {.41f, .87f}, {0, .87f}}, 20, {0, 0, 0}, M_PAINT, 0, 2 * PI, false); addProto(w, "uc_pot", m, 220, true); }
@@ -260,10 +261,10 @@ void urisLawn(World& w) {
     m.tint = {};
 }
 void furniture(World& w) {
-    for (auto& q : std::vector<vec3>{{-53, 88, 0}, {-53, 83.5f, 10}, {-53.4f, 75, 0}, {-42.5f, 88.2f, 0}, {-42.6f, 97.6f, 0}, {-41.9f, 70.3f, 0}, {41.6f, 76.2f, 0}, {41.7f, 88.6f, 0}, {54.3f, 93.9f, 0}, {54.3f, 87.4f, 0}, {54.3f, 80.9f, 0}, {38.4f, 129.0f, 0}}) place(w, "uc_planter", q.x, q.y, q.z);
+    for (auto& q : std::vector<vec3>{{-53, 88, 0}, {-53, 83.5f, 10}, {-53.4f, 75, 0}, {-42.5f, 88.2f, 0}, {-42.6f, 97.6f, 0}, {-41.9f, 70.3f, 0}, {41.6f, 76.2f, 0}, {41.7f, 88.6f, 0}, {54.3f, 93.9f, 0}, {54.3f, 87.4f, 0}, {54.3f, 80.9f, 0}, {38.4f, 129.0f, 0}}) place(w, "uc_planter", q.x, q.y, q.z), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + .82f, .85f, 2.0f);
     for (auto& q : std::vector<vec3>{{-37.9f, 66.84f, 90}, {-36.5f, 66.95f, 90}, {-35.2f, 67.0f, 90}, {-17.3f, 150.6f, 0}, {-18.4f, 150.6f, 0}}) place(w, "bike_post", q.x, q.y, q.z);
     for (auto& q : std::vector<vec3>{{30.95f, 183.2f, 0}, {30.95f, 184.0f, 0}, {30.95f, 184.8f, 0}, {48.6f, 143.0f, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
-    for (vec2 q : {vec2{48.2f, 138.2f}, vec2{48.15f, 131.7f}}) place(w, "uc_planterlow", q.x, q.y); for (auto& q : std::vector<vec3>{{56.9f, 72.9f, .82f}, {58.0f, 63.9f, .70f}, {66.4f, 63.9f, .70f}}) w.put("uc_planterlow", {q.x, q.y, w.groundZ(q.x, q.y)}, 0, 0, 0, {}, q.z);
+    for (vec2 q : {vec2{48.2f, 138.2f}, vec2{48.15f, 131.7f}}) place(w, "uc_planterlow", q.x, q.y), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + 1.0f, .62f, 1.05f); for (auto& q : std::vector<vec3>{{56.9f, 72.9f, .82f}, {58.0f, 63.9f, .70f}, {66.4f, 63.9f, .70f}}) { const float z = w.groundZ(q.x, q.y); w.put("uc_planterlow", {q.x, q.y, z}, 0, 0, 0, {}, q.z); vase(w, q.x, q.y, z + 1.0f * q.z, .62f, 1.45f); for (int k = 0; k < 4; k++) ivyTub(w, {q.x, q.y, z + 1.08f * q.z + .02f}, 0, .62f * q.z - .02f, .62f * q.z - .02f, 1.0f * q.z, 13, uint64_t(q.x * 10) + uint64_t(k) * 71); }      // ivy down to the ground (750)
     for (auto& q : std::vector<vec3>{{-55.6f, 132.5f, 0}, {-45.2f, 132.6f, 0}}) { if (w.proto("plaza_lamp") < 0) break; float z = w.groundZ(q.x, q.y); w.put("plaza_lamp", {q.x, q.y, z}, q.z * PI / 180, 0, 0, {}, 1, -1, 9); for (float s : {-.55f, .55f}) { lightAt(w, {q.x + s, q.y, z + 3.4f}, WARM, 900, 12); w.lights.back().from = .0135f; } }      // dark at 500 to 528 while the globes burn
     // white tapering flagpole on a small concrete plate (the emergency phone box on the twin-headed lamp: area_posts.cpp)
     { auto& m = w.st; float z = w.groundZ(36, 158); m.frame({36.0f, 158.0f, z}); const Tint PG{198, 200, 206}; m.tint = PG; m.cyl({0, 0, .2f}, {0, 0, 4.f}, .066f, .062f, 14, M_SASH); m.cyl({0, 0, 4.f}, {0, 0, 14.6f}, .062f, .036f, 12, M_SASH); m.tint = {}; m.sphere({0, 0, 14.72f}, {.11f, .11f, .11f}, 10, M_BRONZE); m.tint = {120, 120, 118}; m.cyl({.09f, 0, .9f}, {.05f, 0, 14.4f}, .005f, .005f, 4, M_SASH);
@@ -293,13 +294,10 @@ static void lionCourt(World& w) {
 }
 void upperCampusPlants(World& w) {
     lionCourt(w);
-    { int id = w.proto("conifer1"); if (id >= 0) { Proto q = w.protos[size_t(id)]; q.name = "uc_cone"; float top = .1f; for (auto& v : q.lod[0].v) top = std::max(top, v.p.z); for (auto& l : q.lod) for (auto& v : l.v) { const float k = .74f + .42f * clampf(v.p.z / top, 0, 1); v.p.x *= k; v.p.y *= k; v.p.z *= .70f; } w.addProto(std::move(q)); } }      // clipped lower and blunter than the garden conifer
     Rng g(911); for (float x : {-14.85f, -8.88f, -4.85f, 4.8f, 8.88f, 14.85f}) { float z = w.groundZ(x, 69.f); w.put("uc_pot", {x, 68.9f, z}, 0, 0, 0, W0, .90f); g.f(); g.f(); plant(w, "yewcone", x, 68.9f, x < 0 ? .36f : .40f, x < 0 ? 1.18f : 1.30f, {240, 236, 210}, z + .66f); }
     auto plum = [&](float x, float y, float s, int v, Tint t, bool green = false, const char* kind = nullptr) { const float yaw = g.f() * 6.28f; const vec3 p{x, y, w.groundZ(x, y)}; for (const char* q : {"tree_cherry", "bole_cherry"}) w.put(q + std::to_string(v), p, yaw, 0, 0, t, s); w.put("leaf_cherry" + std::to_string(v), p, yaw, 0, 0, green || t.r < t.g * 1.5f ? Tint{222, 232, 215} : Tint{168, 96, 110}, s, -1, leafKind(kind ? kind : green || t.r < t.g * 1.5f ? "crab-apple" : "purple plum")); };      // in summer the purple ones have dark red leaves
     for (const char* q : {"tree_", "bole_", "twig_", "leaf_", "dry_"}) for (int k = 0; k < 2; k++) if (k == 0 || q[0] == 'd') w.put(std::string(q) + "dmaple0", {21.5f, 50.3f, w.groundZ(21.5f, 50.3f)}, 1.1f + 2.3f * k, 0, 0, q[0] == 'd' ? Tint{225, 205, 200} : Tint{}, .80f + .04f * k, -1, leafKind("japanese maple"));  plum(-21.9f, 50.4f, .7f, 1, {118, 58, 66});
     plum(48.9f, 58.0f, .86f, 0, {128, 52, 62}, true); plum(49.3f, 57.6f, .78f, 2, {136, 56, 66}, true);      // crab apples beside Avery
-    // broad young spruces by the plaza ramp
-    { int id = w.proto("conifer0"); if (id >= 0) { Proto q = w.protos[size_t(id)]; q.name = "uc_spruce"; q.radius *= 1.4f; for (auto& l : q.lod) for (auto& v : l.v) { v.p.x *= 1.45f; v.p.y *= 1.45f; } w.addProto(std::move(q)); for (auto& c : std::vector<vec3>{{-39.6f, 128.2f, 5.1f}, {-35.4f, 128.4f, 3.8f}}) w.put("uc_spruce", {c.x, c.y, w.groundZ(c.x, c.y) - .1f}, g.f() * 6, 0, 0, {206, 222, 196}, c.z / 5, g.f()); } }
     // raised beds in front of Uris: clipped box ball at the end, tan and red winter shrubs, low evergreen cover
     urisBeds(w);
     // the bed of the plum before Pupin: straw, tan and yellow-green shrubs round it (512, 528); all other beds of that plaza are in area_northplaza.cpp

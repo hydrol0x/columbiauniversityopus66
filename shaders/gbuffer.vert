@@ -33,10 +33,14 @@ out vec3 vLN; flat out vec2 vYaw;
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1.; bool gone = false;
 #ifdef INST
-    float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
-    if (uCar > 0) { p *= iS.z; L = p; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc.w < .37 || (sw & 8) != 0 && uMisc.w > .37) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
+    vec3 spray = vec3(0., 0., -9.); float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
+    if (uCar > 0) { p *= iS.z; L = p; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
     else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p; }
-    else { p *= vec3(vec2(1. + iS.x), 1. + iS.y) * iS.z; L = p;
+    else {
+  #if KIND == 2
+        if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z); }
+  #endif
+        p *= vec3(vec2(1. + iS.x), 1. + iS.y) * iS.z; L = p;
         float wy = aE.y;
         if (uKind == 1 && aE.x > .998) { float k = floor(aE.y * 255. + .5) - 128.; wy = 0.; if (k != 0.) { vec3 q = iP.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) - uCam.xyz; p -= n * k * (.045 / 127.) * iS.z * smoothstep(5., 8., length(q)); } }      // near trunks (src/trunk.h): the plates of the bark sink back into the trunk before the coarser mesh takes over, while the parallax of the sheet takes their place
         float wind = wy * (.018 + .05 * wy); vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(TIME * 1.3 + w0.x + iS.w * 40.) + .5 * sin(TIME * 2.9 + w0.y * 1.7), cos(TIME * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
@@ -44,7 +48,9 @@ void main() {
     I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
     if (uKind > 0) col.rgb *= iC.rgb;
   #if KIND == 2
-    if (mat < 3 || mat == 10) gone = !seasonCard(mat, uv, IC, L, keep);      // the leaves of the trees
+    if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep); if (spray.z > -8.) { spray = vec3(spray.x * c - spray.y * s, spray.x * s + spray.y * c, spray.z); n = normalize(spray * clamp(dot(spray, normalize(uCam.xyz - p)) * 4., -1., 1.) + n * .5); } }      // the leaves of the trees; a spray is lit by the way it hangs, not by the way it is shown
+    else if (mat == 11 || mat == 14) {      // shrubs that drop their leaves; 14 is the dark body inside, which only a bush in full leaf has
+        IC = vec4(0); if (iE.x > 0.) { int was = mat; vec2 at = uv; gone = !seasonCard(mat, uv, IC, L, keep); if (was == 14) { mat = 14; uv = at; gone = iE.y < .8; if (IC.w > 8. || IC.w < -1.) IC.w = 0.; } } }
   #endif
 #endif
 #ifdef SHADOW
@@ -52,7 +58,7 @@ void main() {
     if (uKind == 1) p += n * max(0., .012 - aE.w * aE.w * .6);
   #endif
   #if KIND == 2
-    vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || mat > 26 ? keep : aE.w;
+    vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
     gl_Position = uLVP * vec4(p, 1.);
 #else
