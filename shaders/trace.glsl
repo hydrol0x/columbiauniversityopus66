@@ -2,7 +2,25 @@
 uniform sampler2D uHgt, uWall, uRoof; uniform vec4 uMap;
 // The pictures of src/pictures.cpp: what stands round the great glass fronts, drawn once from a point before each. uPicC: that point and where it looks, uPicR: its part of the sheet, uPicT: the part that holds the trees by themselves (z 0: none; w below 0: something large stands close before this front)
 uniform sampler2D uPic, uPicD; uniform int uPicN; uniform vec4 uPicC[10], uPicR[10], uPicT[10];
-bool gLeafy, gSeen;      // trees come from a picture; a picture was used
+bool gLeafy, gSeen, gPlain = false;      // trees come from a picture; a picture was used; keep to the map alone
+// The lamps on posts nearest to the eye (Renderer::mirrorMaps): the middle of the globe, and how much larger than life size the model stands
+uniform int uGlobes; uniform vec4 uGlobe[16];
+// They stand in the panes too: a bright globe and its thin dark post, too small for the map and the pictures. far: how far off (on the plan) the thing stands that the pane mirrors at R
+vec3 lampsIn(vec3 col, vec3 P, vec3 R, float far, float dist) {
+    if (LAMPS <= 0. || uGlobes == 0) return col; float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh;
+    for (int i = 0; i < 16; i++) {
+        if (i >= uGlobes) break; vec3 d = uGlobe[i].xyz - P; float q = d.x * e.y - d.y * e.x, t = dot(d.xy, e); if (abs(q) > .9 || t < .5 || t > far) continue; float z = s * t - d.z, w = (dist + t) * 1.1 / PIXH, r = length(vec2(q / .150, z / .215)), g = sat((1. - r) * .19 / w + .5) * min(1., .19 / w);
+        col = mix(col, col * .12, sat((.045 - abs(q)) / w + .5) * min(1., .09 / w) * step(z, -.2) * step(-3.6, z)); col = mix(col, vec3(1., .74, .34) * LAMPS * 1500., g) + vec3(1., .70, .34) * LAMPS * 22. * exp(-2.2 * r);
+    }
+    return col;
+}
+// The south front of Schapiro (src/b_cepsr.cpp), which the round reading room of Uris mirrors from ten metres: columns, tall windows between level joints. u from the middle, z; share of light that comes back
+float schapiro(float u, float z, float px) {
+    float w = max(px, .01), i = floor(u / 3.573 + .5), x = u - i * 3.573, k = 1.; if (z < 53.11) return abs(u) > 14.3 ? 1. : mix(.48, 1., sat((.49 - abs(abs(x) - 1.7865)) / w + .5)); float f = floor((z - 55.587) / 4.6465), y = z - 55.587 - f * 4.6465, a = 1.;
+    vec4 j = abs(vec4(y - .55, y - 1.12, y - 1.67, y - 2.22)); float l = min(min(min(j.x, j.y), min(j.z, j.w)), min(min(abs(y - 2.78), abs(y - 3.3)), min(abs(y - 4.), min(y, 4.6465 - y)))); a -= .5 * sat((.016 - l) / w + .5) * min(1., .032 / w); a -= .4 * sat((.012 - abs(abs(x) - 1.06)) / w + .5) * min(1., .024 / w);
+    if (f < 0. || f > 4.) return a; bool mid = abs(i) < 4.5; float in_ = mid ? sat((.888 - abs(x)) / w + .5) * sat((min(y, 3.3 - y)) / w + .5) : sat((.868 - abs(abs(u) - 17.67)) / w + .5) * sat(min(y, 1.56 - y) / w + .5);
+    k = !mid ? .16 : mix(mix(.13, .42, smoothstep(1.28 - w, 1.28 + w, y)), 1.05, max(smoothstep(.66 - w, .66 + w, abs(x)), smoothstep(2.62 - w, 2.62 + w, y))); return mix(a, k, in_);
+}
 // Where the direction d lies on the sheet; false: beyond the edge of the picture
 bool picAt(int k, vec4 r, vec3 d, out vec2 uv) { float y = uPicC[k].w; vec2 f = vec2(cos(y), sin(y)); vec2 q = vec2(atan(f.x * d.y - f.y * d.x, dot(f, d.xy)) / PI + .5, (asin(clamp(d.z / length(d), -1., 1.)) + .4363323) / 1.5707963); uv = r.xy + q * r.zw; return min(q.x, q.y) > .001 && max(q.x, q.y) < .999; }
 // The picture taken nearest to the pane at P that faces the same way
@@ -63,11 +81,14 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
     if (cover > 50.) col = vec3(0); else if (hit) {
         if (!got) for (int i = 0; i < 6; i++) { float m = .5 * (t + tp); if (P.z + s * m < roofZ(q + e * m)) t = m; else tp = m; }
         vec2 h = q + e * t, sg = sign(e) * 1.2; z = P.z + s * t; float zx = roofZ(h - vec2(sg.x, 0.)), zy = roofZ(h - vec2(0., sg.y)), zt = max(roofZ(h + e * .8), max(roofZ(h + vec2(sg.x, 0.)), roofZ(h + vec2(0., sg.y)))); bool wall = min(zx, zy) < zt - 1.5 && z < zt - .3; vec3 n = !wall ? vec3(0, 0, 1) : zx < zy ? vec3(-sign(e.x), 0, 0) : vec3(0, -sign(e.y), 0);
-        if (!got) for (int k = 0; k < 10 && !got; k++) { if (k >= uPicN) break; vec3 d = vec3(h, z) - uPicC[k].xyz; if (picAt(k, uPicR[k], d, pu)) { float r = length(d); got = abs(textureLod(uPicD, pu, 0.).r - r) < 1.1 + .012 * r; if (got) own = k; } }      // any other picture that shows this very spot
+        if (!got && !gPlain) for (int k = 0; k < 10 && !got; k++) { if (k >= uPicN) break; vec3 d = vec3(h, z) - uPicC[k].xyz; if (picAt(k, uPicR[k], d, pu)) { float r = length(d); got = abs(textureLod(uPicD, pu, 0.).r - r) < 1.1 + .012 * r; if (got) own = k; } }      // any other picture that shows this very spot
         vec2 uv = (h - n.xy - uMap.xy) * uMap.zw; float px = (dist + t / rh) * 1.4 / PIXH; bool pane = false; vec3 al = wall ? textureLod(uWall, uv, 0.).rgb : textureLod(uRoof, uv, 0.).rgb; al *= al; if (got) al = picCol(pu, log2(max(1., px * uPicR[own].z * float(textureSize(uPic, 0).x) / (PI * length(vec3(h, z) - uPicC[own].xyz)))), n, pane); if (pane) { n = -vec3(abs(e.x) > abs(e.y) ? vec2(sign(e.x), 0.) : vec2(0., sign(e.y)), 0.); al = vec3(.02); } GI g = giFetch(vec3(h, z) + n * 1.6); vec3 E = giE(g, n);
-        if (wall && !got) { float u = abs(n.x) > .5 ? h.y : h.x; vec2 c = vec2(u / 3.1, (z - min(zx, zy)) / 3.95); vec2 f = abs(fract(c) - vec2(.5, .55)) * vec2(3.1, 3.95); vec2 w = vec2(max(px, .04)); vec2 k = smoothstep(vec2(.58, 1.02) + w, vec2(.58, 1.02) - w, f); al *= 1. - .72 * mix(k.x * k.y, .19, sat(px * 1.2)); }
+        vec3 glow = vec3(0); if (wall && !got && n.y < -.5 && abs(h.y - 160.5) < 1.6 && abs(h.x - .35) < 20.1) al *= schapiro(h.x - .35, z, px);
+        else if (wall && !got) {      // some front or other: windows, dark, with a pale shade, or lit
+            float u = abs(n.x) > .5 ? h.y : h.x; vec2 c = vec2(u / 3.1, z / 3.95 + .3), id = floor(c); vec2 f = abs(fract(c) - vec2(.5, .55)) * vec2(3.1, 3.95); vec2 w = vec2(max(px, .04)); vec2 k = smoothstep(vec2(.58, 1.02) + w, vec2(.58, 1.02) - w, f); float h1 = hash12(id + 17.3), h2 = hash12(id + 71.9), lit = step(h1, LITFRAC * .75), in_ = mix(k.x * k.y, .19, sat(px * 1.2));
+            float shut = smoothstep(-w.y, w.y, (fract(c.y) - .55) * 3.95 - (h2 * 2.6 - 1.2)); al = mix(al, mix(vec3(.030, .032, .035), vec3(.30, .30, .28), shut * step(.38, h2)) , in_); glow = in_ * lit * (1. - .5 * shut) * vec3(1., .80, .52) * ROOMS * .040; }
         { float nl = dot(n, uSunDir.xyz); if (nl > 0. && sunny(vec3(h, z), n)) E += uSunCol.rgb * nl / PI; }
-        col = al * E; if (pane) { vec3 r2 = reflect(R, n); float h2 = hash12(floor(vec2(abs(n.x) > .5 ? h.y : h.x, z) / 2.6) + 3.); col = skyPane(skyL(vec3(r2.xy, abs(r2.z) + .03), 3.)) * (.09 + .5 * pow(1. - abs(dot(R, n)), 4.)) * smoothstep(-.1, .45, r2.z) + (.012 + .03 * h2 * h2) * INTERIOR + (h2 < LITFRAC * .8 ? vec3(1., .80, .52) * ROOMS * .035 : vec3(0)); } float od = uFog.x * t; col = mix(col, sky, 1. - exp(-od));
+        col = al * E + glow; if (pane) { vec3 r2 = reflect(R, n); float h2 = hash12(floor(vec2(abs(n.x) > .5 ? h.y : h.x, z) / 2.6) + 3.); col = skyPane(skyL(vec3(r2.xy, abs(r2.z) + .03), 3.)) * (.09 + .5 * pow(1. - abs(dot(R, n)), 4.)) * smoothstep(-.1, .45, r2.z) + (.012 + .03 * h2 * h2) * INTERIOR + (h2 < LITFRAC * .8 ? vec3(1., .80, .52) * ROOMS * .035 : vec3(0)); } float od = uFog.x * t; col = mix(col, sky, 1. - exp(-od));
     } else col = sky * smoothstep(-.10, .02, R.z + .02);
     if (gLeafy && ca + cb > 0. && cover < 50. && (!hit || ca < t)) {
         float at; vec4 c = picTree(own, P, R, max(ca, 1.) / rh, min(cb, hit ? t : cb) / rh + .5, (dist + ca / rh) * 1.4 / PIXH, at); if (c.a > .004) { vec3 X = P + R * at, n = -vec3(e, 0.); vec3 E = giE(giFetch(X), normalize(n + vec3(0, 0, .6))); float nl = .5 + .5 * dot(n, uSunDir.xyz); if (sunny(X, vec3(0))) E += uSunCol.rgb * nl * .5 / PI; col = col * (1. - c.a) + c.rgb * E; }
