@@ -1,5 +1,5 @@
 // Clear glass, drawn twice over the lit picture: first what it lets through (multiplied), then what it reflects (added).
-in vec3 vP; in vec3 vN; in vec4 vC; layout(location = 0) out vec4 o;
+in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; in vec4 vE; layout(location = 0) out vec4 o;
 uniform int uPass, uTrees; uniform vec4 uTree[8];
 #include "gi.glsl"
 #include "trace.glsl"
@@ -10,7 +10,17 @@ float bareTree(vec2 p, float seed, float px) {
     for (int i = 0; i < 8; i++) { float d = length(vec2(p.x, p.y - clamp(p.y, 0., l))); float a = w * (1. - .35 * sat(p.y / l)); c = max(c, sat((a - d) * k / px + .5) * sat(a * k / px * 2.5)); p.y -= l; float s = sign(p.x); p.x = abs(p.x); float t = .42 + .22 * hash12(vec2(seed + 3., float(i) * 2. + s)); float cs = cos(t), sn = sin(t); p = vec2(cs * p.x - sn * p.y, sn * p.x + cs * p.y); l *= .76; w *= .62; }
     return c;
 }
+// A hung unit of coated double glass (vE.w = 1): vE.xy how it leans, vE.z how it bulges (two sheets with a sealed space between them follow the weather), vUV -1..1 across it.
+// Reflectance: measured on the Northwest Corner's wall in the film of December 2021, panes that mirror the sky against neighbours of the same kind that mirror Pupin.
+const vec3 UNIT_F = vec3(.042, .094, .119);
+void unitPane(vec3 V, vec3 N0) {
+    vec3 T = normalize(vec3(-N0.y, N0.x, 0.)), B = cross(N0, T); vec2 lean = (vE.xy * 255. - 128.) / 127. * .0125, q = vUV; float bow = (vE.z * 255. - 128.) / 127. * .0070; vec2 id = floor(vE.xy * 255. + .5); float dist = length(uCam.xyz - vP);
+    lean += q * bow + (vec2(vnoise(q * 2.1 + id), vnoise(q * 2.1 + id.yx + 31.)) - .5) * .0014; vec3 N = normalize(N0 + T * lean.x + B * lean.y); float c = pow(1. - sat(dot(N0, V)), 3.6); vec3 F = UNIT_F + (1. - UNIT_F) * c;
+    if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F), 1.); return; }
+    vec3 R = reflect(-V, N), sky; bool hit; float far; vec3 col = mirrorTrace(vP, N0, R, dist, hit, sky, far); o = vec4(min(col * F, vec3(4000.)), 1.);
+}
 void main() {
+    if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .095 : .08 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
     if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F), 1.); return; }
     if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041), 1.); return; }      // panels in a railing: scratched, only a dull shine
@@ -20,7 +30,7 @@ void main() {
     if (teal > 0.) { vec3 sk = skyE(vec3(0, 0, 1)); float k = .16 * dot(sk, vec3(.3, .6, .1)), l = dot(col, vec3(.3, .6, .1)); col *= mix(vec3(1), vec3(.80, 1.10, 1.16) * min(1., (hit ? k : k * .35) / max(l, 1e-4)), teal); }      // grey-green panes (Uris reading room); far, bright things stand muted in them
     if (coat) col *= mix(1., .22, smoothstep(.01, -.05, R.z));      // the paving and the lawn in front lie in the shade of the building
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
-    for (int i = 0; i < 8; i++) { if (i >= uTrees) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
+    for (int i = 0; i < 8; i++) { if (i >= uTrees || gLeafy) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
     col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.56, .99, 1.02) : vec3(.50, 1.08, .96)) : vec3(1), vec3(1), pow(1. - nv, 5.));
     o = vec4(min(col * F, vec3(4000.)), 1.);
 }
