@@ -27,7 +27,7 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, winter afternoon, clear midday, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
-| T | Put on or take off the winter covers: white blankets on the lawns, film and burlap round the hedges (on by default in the overcast light) |
+| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (on by default in the overcast light) |
 | + and - | Render scale |
 | [ and ] | Exposure |
 | R, H | Toggle screen-space reflections, toggle help |
@@ -86,7 +86,7 @@ walks scripted routes without a window and reports where each one ends.
 ./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24
 ```
 
-renders still views. `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
+renders still views. The baked light is in `assets/light`; after changing buildings, `--bake gi` makes it anew (a few minutes on many cores). `--bake all` recomputes the skies and light probes, `--bake sky` only the skies (a few minutes, no world needed), `--bake sky_golden` one of them.
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
 
