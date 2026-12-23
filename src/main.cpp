@@ -1,6 +1,3 @@
-#ifdef __linux__
-#include <malloc.h>
-#endif
 #include <filesystem>
 #include <iostream>
 #include <sstream>
@@ -30,16 +27,20 @@ static void stage(World& w) { float x = 0; size_t p = 0; while (p < gStage.size(
 void longStones(Mesh& m);      // world.cpp
 void jointStyle(Mesh& m);      // which walls of pale stone have open joints (world.cpp)
 static bool gNoCaps = false;
-static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.cityRadius = cityRadius; if (!loadWorld(w)) exit(1); buildKit(w); shrubNames(w); loadModels(w); signModels(w); buildGround(w); footprints(w); buildCampus(w); buildStreets(w); buildCity(w); buildHorizon(w); buildProps(w); buildTrees(w); upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); markHomes(w); if (!gNoCaps) addCaps(w); buildBorders(w); jointStyle(w.st); longStones(w.st); if (!gStage.empty()) stage(w); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t); }
+static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.cityRadius = cityRadius; if (!loadWorld(w)) exit(1); buildKit(w); shrubNames(w); loadModels(w); signModels(w); buildGround(w); footprints(w); buildCampus(w); buildStreets(w); buildCity(w); buildHorizon(w); buildProps(w); buildTrees(w); upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); markHomes(w); if (!gNoCaps) addCaps(w); buildBorders(w); jointStyle(w.st); longStones(w.st); if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t); }
 // what a walker bumps into: the finest shape of a thing that is still cheap (a parked car is a plain body), nothing for what stands on roofs
 static int bodyLod(const Proto& P) { int l = P.nlod > 1 ? 1 : 0; if (P.tree) return l; while (l + 1 < P.nlod && P.lod[l].i.size() > 1500 && !P.lod[l + 1].i.empty()) l++; return l; }
 static void buildCollision(App& a) {
+    // small pieces high up on the walls stop nobody: the highest ground within some metres, and what is tiny and well above it is left out
+    const int HX = 336, HY = 396; std::vector<float> top(size_t(HX) * HY, -1e9f), high(top.size()); parallelFor(HY, [&](int j) { for (int i = 0; i < HX; i++) for (float u : {.5f, 2.f, 3.5f}) for (float v : {.5f, 2.f, 3.5f}) top[size_t(j) * HX + i] = std::max(top[size_t(j) * HX + i], a.w.groundZ(-672 + i * 4 + u, -792 + j * 4 + v)); });
+    for (int j = 0; j < HY; j++) for (int i = 0; i < HX; i++) { float z = -1e9f; for (int y = std::max(0, j - 1); y <= std::min(HY - 1, j + 1); y++) for (int x = std::max(0, i - 1); x <= std::min(HX - 1, i + 1); x++) z = std::max(z, top[size_t(y) * HX + x]); high[size_t(j) * HX + i] = z + 10; }
+    auto far = [&](vec3 p, vec3 q, vec3 r) { const float z = std::min({p.z, q.z, r.z}); const int i = int((p.x + 672) / 4), j = int((p.y + 792) / 4); return i >= 0 && j >= 0 && i < HX && j < HY && z > high[size_t(j) * HX + i] && dot(q - p, q - p) < 1 && dot(r - p, r - p) < 1; };
     auto aloft = [&](const Inst& in) { return in.p.z > a.w.groundZ(in.p.x, in.p.y) + 6; };
     std::vector<vec3> v; auto keep = [](vec3 p) { return std::fabs(p.x) < 640 && std::fabs(p.y) < 760; }; auto& m = a.w.st;
-    for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || (p.ex[1] == 77 && (p.mat == M_IRON || p.mat == M_BRONZE || p.mat == M_VERDIGRIS || p.mat == M_ALU || p.mat == M_CHROME || p.mat == M_PAINT || p.mat == M_SASH)) /* railings: railkit.cpp gives them a plain strip instead */ || !keep(p.p) || p.p.z > 120) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); }
+    for (size_t i = 0; i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || (p.ex[1] == 77 && (p.mat == M_IRON || p.mat == M_BRONZE || p.mat == M_VERDIGRIS || p.mat == M_ALU || p.mat == M_CHROME || p.mat == M_PAINT || p.mat == M_SASH)) /* railings: railkit.cpp gives them a plain strip instead */ || !keep(p.p) || p.p.z > 120 || far(p.p, q.p, r.p)) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); }
     for (size_t k = 0; k < a.w.protos.size(); k++) if (a.w.protos[k].collide) { auto& P = a.w.protos[k]; const Mesh& g = P.lod[bodyLod(P)]; for (auto& in : a.w.inst[k]) if (keep(in.p) && !aloft(in) && !(P.vehicle && (in.ex[0] & 12))) for (size_t n = 0; n < g.i.size(); n++) { uint32_t i = g.i[n]; if (P.tree) { if (n % 3 == 0) { vec3 lo = g.v[g.i[n]].p, hi = lo; for (int e = 1; e < 3; e++) { vec3 q = g.v[g.i[n + e]].p; lo = {std::min(lo.x, q.x), std::min(lo.y, q.y), std::min(lo.z, q.z)}; hi = {std::max(hi.x, q.x), std::max(hi.y, q.y), std::max(hi.z, q.z)}; } vec3 m = (lo + hi) * (.5f * in.scale); if (lo.z * in.scale > 2.2f || m.x * m.x + m.y * m.y > 1.4f) { n += 2; continue; } } /* only the trunk stops a walker: one ducks under a limb and brushes twigs aside */ const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); } }
     if (getenv("PASSTIME")) { std::vector<std::pair<size_t, std::string>> top; for (size_t k = 0; k < a.w.protos.size(); k++) if (a.w.protos[k].collide) { auto& P = a.w.protos[k]; const Mesh& g = P.lod[bodyLod(P)]; size_t c = 0; for (auto& in : a.w.inst[k]) c += keep(in.p) && !aloft(in); top.push_back({c * g.i.size() / 3, P.name + (P.tree ? " (tree)" : "")}); } std::sort(top.rbegin(), top.rend()); fprintf(stderr, "collision: %zu triangles, %zu of them static\n", v.size() / 3, m.i.size() / 3); for (size_t i = 0; i < 25 && i < top.size(); i++) if (top[i].first) fprintf(stderr, "  %9zu %s\n", top[i].first, top[i].second.c_str()); }
-    v.insert(v.end(), a.w.colTri.begin(), a.w.colTri.end()); a.col.build(v, {});
+    v.insert(v.end(), a.w.colTri.begin(), a.w.colTri.end()); a.col.build(std::move(v), {}, 6);
 }
 // ---- walking ------------------------------------------------------------------------
 static float floorAt(App& a, vec3 p, float up, float down) { Bvh::Hit h; float best = -1e9f; for (int k = 0; k < 5; k++) { vec3 o{p.x + (k == 1 ? .16f : k == 2 ? -.16f : 0), p.y + (k == 3 ? .16f : k == 4 ? -.16f : 0), p.z + up}; if (a.col.trace(o, {0, 0, -1}, up + down, h) && std::fabs(h.n.z) > .5f) best = std::max(best, o.z - h.t); } return best; }
@@ -127,6 +128,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         char nm[64], pr[40]; float x, y, z, yaw, pit, fov, roll = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %39s %f %f %f %f %f %f %f", nm, pr, &x, &y, &z, &yaw, &pit, &fov, &roll) < 8) continue;
         Moment mo; if (!strncmp(pr, "at:", 3)) { if (!parseMoment(pr, mo)) continue; a.r.setMoment(mo, !getenv("SKYSTEP") /* tests the sky that is drawn bit by bit */); } else { int k = 0; float du = 1; if (char* c = strchr(pr, 64)) { a.r.dayForced = dayOf(c + 1); *c = 0; } else a.r.dayForced = gDay; /* overcast@1106: the light of a December day over the leaves of 6 November */ if (char* c = strchr(pr, 58)) { du = float(atof(c + 1)); *c = 0; } for (int i = 0; i < kPresetCount; i++) if (!strcmp(kPresets[i].id, pr)) k = i; if (k != a.r.preset || du != a.r.dusk || a.r.frameNo == 0 || a.r.day.on) a.r.setPreset(k, du); }      // evening:0.5 is half way to the blue hour
         a.cam.p = {x, y, z < 10 ? a.w.groundZ(x, y) + z : z}; a.cam.yaw = yaw * PI / 180; a.cam.pitch = pit * PI / 180; a.cam.fov = fov; a.cam.roll = roll * PI / 180; double t = nowSeconds();
+        if (const char* e = getenv("APPROACH")) { const Camera to = a.cam; const int n = atoi(e); for (int f = 0; f < n; f++) { const float u = 1 - float(f) / n; a.cam = to; a.cam.yaw += .5f * u; a.cam.p = to.p + vec3{3 * u, -2 * u, 0}; a.r.accum = 0; a.r.frame(a.cam, .016f, 0); } a.cam = to; }      // comes walking, to try what is kept from frame to frame
         a.r.accum = frames > 0 ? 0 : -1; for (int f = 0; f < std::max(1, std::abs(frames)); f++) a.r.frame(a.cam, .016f, 0);
         if (getenv("HUDSHOT")) { a.clock = 3; drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3);
         if (const char* e = getenv("MEASURE")) if (*e == '2') { std::vector<float> v; a.r.linear(v); if (FILE* o = fopen((out + ".lin").c_str(), "wb")) { fwrite(v.data(), 4, v.size(), o); fclose(o); } }
@@ -155,20 +157,15 @@ static int robotWander(App& a, int robots, float seconds) {
 static int robotTest(App& a, const std::string& csv) {
     buildCollision(a); std::vector<vec2> st{{-.5f, -98}}; for (auto& s : kSpots) st.push_back({s.x, s.y}); RobotMove mv{[&](vec3 p, float u, float d) { return floorAt(a, p, u, d); }, [&](vec3 p, vec3 d) { return slide(a, p, d); }}; int bad = robotFlood(a.w, mv, st, csv); return robotWander(a, 150, 90) + bad;
 }
-// once the GPU and the collision tree have their copies, the program's own meshes only cost memory
-static void dropMeshes(World& w) {
-    auto drop = [](Mesh& m) { std::vector<Vtx>().swap(m.v); std::vector<uint32_t>().swap(m.i); }; drop(w.st); drop(w.gl); for (auto& p : w.protos) for (auto& l : p.lod) drop(l);
-#ifdef __GLIBC__
-    malloc_trim(0);
-#endif
-}
-static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; buildCollision(a); dropMeshes(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); a.last = glfwGetTime(); }
+// what only the building of the world needs, and nothing afterwards
+static void dropPlans(World& w) { std::vector<GroundEdge>().swap(w.edges); std::vector<vec3>().swap(w.curbFaces); std::vector<vec3>().swap(w.colTri); w.feat = {}; for (auto& b : w.bld) std::vector<Building::Surf>().swap(b.surf); w.gAll.shrink_to_fit(); giveBack(); }
+static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); a.last = glfwGetTime(); }
 #ifdef __EMSCRIPTEN__
 extern "C" {
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tex, float city, float scale, float range, int shadow) {
     static App app; A = &app; App& a = app; setAssetRoot("/"); if (!glfwInit()) return 1; glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_ALPHA_BITS, 0); glfwWindowHint(GLFW_DEPTH_BITS, 0); a.win = glfwCreateWindow(W, H, "Morningside", nullptr, nullptr); if (!a.win) return 2; glfwMakeContextCurrent(a.win);
     auto ctx = emscripten_webgl_get_current_context(); if (!emscripten_webgl_enable_extension(ctx, "EXT_color_buffer_float")) return 3; for (const char* e : {"OES_texture_float_linear", "EXT_texture_filter_anisotropic", "EXT_float_blend"}) emscripten_webgl_enable_extension(ctx, e);
-    a.r.web = true; a.r.bc = emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc") && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc_srgb"); a.r.texSize = tex; a.r.scale = scale; a.r.instRange = range; a.r.shadowSize = shadow; buildAll(a.w, city); a.r.init(a.w); enter(a, 0, scale); emscripten_set_main_loop(tick, 0, 0); return 0;
+    a.r.web = true; a.r.bc = emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc") && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc_srgb"); a.r.texSize = tex; a.r.scale = scale; a.r.instRange = range; a.r.shadowSize = shadow; buildAll(a.w, city); buildCollision(a); a.r.init(a.w); enter(a, 0, scale); emscripten_set_main_loop(tick, 0, 0); return 0;
 }
 EMSCRIPTEN_KEEPALIVE void web_light(int k) { if (A) A->r.setPreset(k); }
 EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) teleport(*A, x, y, yawDeg); }
@@ -186,9 +183,10 @@ int main(int argc, char** argv) {
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1);
     a.r.texSize = tex; a.r.scale = scale; buildAll(a.w, city); rss("world built"); if (const char* e = getenv("TRUTHAT")) { vec2 at{0, 0}; sscanf(e, "%f,%f", &at.x, &at.y); truthInit(a.w, at); }      // before the renderer sorts the props into cells of its own
+    if (shotList.empty() && !speed) { buildCollision(a); rss("collision"); }      // needs the meshes, which init() gives away
     a.r.init(a.w);
-    if (!shotList.empty()) { dropMeshes(a.w); rss("meshes dropped"); a.r.resize(W, H, scale); return shots(a, shotList, shotDir, W, H, frames); }
-    if (speed) { dropMeshes(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
+    if (!shotList.empty()) { dropPlans(a.w); rss("ready"); a.r.resize(W, H, scale); return shots(a, shotList, shotDir, W, H, frames); }
+    if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
     enter(a, preset, scale); while (!glfwWindowShouldClose(a.win)) tick();
     glfwTerminate(); return 0;
 }

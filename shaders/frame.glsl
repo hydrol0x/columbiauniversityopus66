@@ -6,6 +6,7 @@ layout(std140) uniform Frame {
     vec4 uV0a, uV0b, uV1a, uV1b;
     vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
     vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, free, 1 = any hour (daylight.cpp)
+    vec4 uWrap[4];      // xy: where the corner of each shadow map's square lies in its texture
 };
 #define TIME uCam.w
 #define FRAME uMisc.x
