@@ -328,7 +328,7 @@ void podium(World& w) {                                                  // base
     mas::run(b, u, false, from(P + .01f, .51f).up(.47f).to(P - .02f, 1.075f).to(P - .20f, 1.10f), 45.50f, LM); b.tint = STD; mas::run(b, u, false, from(P - .01f, -.14f).out(.025f).up(.035f).ovolo(.03f, .05f, 3).out(.015f).up(.04f), 45.50f, LM); mas::run(b, u, false, from(P + .03f, .0f).out(.03f).torus(.23f, .47f, 12).to(P - .02f, .515f), 45.50f, LM); b.tint = ST;
     for (int e = 0; e < 2; e++) { float x = e ? X1 : X0, s = e ? 1.f : -1.f; b.tint = ST; vec3 A{x, Y1, 39.4f}, B{x + s * P, Y1, 39.4f}, U{0, 0, 7.1f}; if (e) b.quad(B, A, A + U, B + U, LM); else b.quad(A, B, B + U, A + U, LM); }
     // terrace side: a riser of blue stone under the ledge, standing on the pale paving
-    { b.tint = {158, 230, 255}; const std::vector<vec2> r0{{n0, yp}, {n0, Y1 - RN}, {XC - TC, Y1 - RN}, {XC - TC, Y1}, {X0, Y1}, {X0, Y1 - .25f}}, r1{{X1, Y1 - .25f}, {X1, Y1}, {XC + TC, Y1}, {XC + TC, Y1 - RN}, {n1, Y1 - RN}, {n1, yp}}; for (auto& r : {r0, r1}) b.sweep(r, false, {{P - .05f, -.9f}, {P - .05f, .975f}}, 45.50f, LM); }
+    { b.tint = {104, 124, 128}; const std::vector<vec2> r0{{n0, yp}, {n0, Y1 - RN}, {XC - TC, Y1 - RN}, {XC - TC, Y1}, {X0, Y1}, {X0, Y1 - .25f}}, r1{{X1, Y1 - .25f}, {X1, Y1}, {XC + TC, Y1}, {XC + TC, Y1 - RN}, {n1, Y1 - RN}, {n1, yp}}; for (auto& r : {r0, r1}) b.sweep(r, false, {{P - .05f, -.9f}, {P - .05f, .975f}}, 45.50f, LM); }
     b.tint = {};
 }
 // ---- the portico, doors and street-level things ------------------------------------------------------
