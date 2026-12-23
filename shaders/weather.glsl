@@ -16,7 +16,7 @@ struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches
 Wx wxOf(int mat, bool brick, bool pale) {
     if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);
     if (pale) return Wx(vec3(.26, .045, .13), .85, .22, .45, 0., .6, 1.04);
-    if (mat == STEPM || mat == STEPPINK) return Wx(vec3(.22, .06, .10), .75, .12, .5, .7, .3, 1.05);      // risers show dark flecks and dirt under the nosing, no runs (tour 240); stonework.cpp gives each block its tone
+    if (mat == STEPM || mat == STEPPINK) return Wx(vec3(.15, .05, .07), .75, .12, .5, .5, .3, 1.04);      // risers show dark flecks and dirt under the nosing, no runs (tour 240); stonework.cpp gives each block its tone
     if (mat == PRECAST) return Wx(vec3(.15, .025, .06), .45, .26, .30, .3, .25, 1.04);      // smooth panels cast in the works stay far cleaner: faint marks under the sills (drone1:282, tour 1112)
     if (mat == CONCR) return Wx(vec3(.42, .045, .12), .9, .9, .8, .5, .3, 1.07);
     if (mat == PINKGRAN) return Wx(vec3(.40, .09, .16), .9, 1.25, .7, .6, .8, 1.09);
@@ -37,7 +37,11 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 #ifdef INST
     q += vec2(vI.z * 37., vI.z * 11.);
 #endif
-    bool washed = pale && vE.w > 0. && vE.w < .02, clean = washed;      // Butler, marked by the height of its courses
+    int cm = 0;      // 1 to 120: depth below the coping in steps of 2 cm on the stained walls of poured concrete, 129 to 248: the same, cast against boards (stained() in area_northplaza.cpp, b_uris_terrace.cpp)
+#ifndef INST
+    if (mat == CONCR && wall && vE.w == 0.) cm = int(vE.y * 255. + .5);
+#endif
+    bool clean = pale && vE.w > 0. && vE.w < .02;
 #ifndef INST
     vec4 rim = min(gEd, gIn); float tall = rim.z + rim.w; if (pale && wall && tall > .24 && tall < .85) clean = true;      // a band or one rusticated block: its upper edge is a joint, no ledge that water runs from
 #endif
@@ -51,7 +55,8 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
     if (wall && pale && !clean) n1 *= .4;
     vec3 d = vec3(m1 * .7 - m2 * .5 + n1 * .5, m1 * 1.1 - m2 * 1.5, m2 * 1.5 - m1 * .2) * W.pat; d.y = (d.y > 0. ? 1.3 * d.y : .4 * d.y) - .10 * W.pat.y;      // pink against grey, hardly green
     alb *= max(vec3(1. + d.x) + d.y * vec3(.8, -.24, .10) + d.z * vec3(.12, .06, -.9), .4);
-    float s = 0., r = 0., g = 0., h = 0., moss = 0., rub = 0., up = gIn.z, foot = min(gIn.w, hz), side = min(gIn.x, gIn.y), old = smoothstep(.16, .52, a.a);      // soot, runs, green film, tan of the splash on pale stone; old: where dirt has gathered
+    bool cast = cm > 0;
+    float s = 0., r = 0., g = 0., h = 0., moss = 0., rub = 0., up = cast ? 9. : gIn.z, foot = min(gIn.w, hz), side = min(gIn.x, gIn.y), old = smoothstep(.16, .52, a.a);      // soot, runs, green film, tan of the splash on pale stone; old: where dirt has gathered
     if (wall) {
         float st = smoothstep(.46, .82, b.r + .3 * m1 + .25 * m2), th = smoothstep(.16, .55, b.g), far_ = .25 + 1.5 * b.a + .8 * old, fall = up;      // broad streaks, thin runs, how far they reach
 #ifndef INST
@@ -65,11 +70,18 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
         float dl = vE.x * 255. / 127. * 8.; if (pale && dl < 7.9) s += .62 * smoothstep(.20, .46, a.a + .35 * m1 + .2 * n2) * exp(-dl * 1.1) * (.55 + .6 * b.r);      // grey-black clouds under the cornices that are never washed (John Jay, tour 1504)
 #endif
         if (up < 4.) s += .75 * smoothstep(.022 + .05 * old, .0, up + .02 * n1) + .42 * exp(-up * 11.) * (.35 + old);
-        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, gIn.w + .012 * n2) * near + (pale ? .08 : .24) * smoothstep(.50, .0, f); float t = (.18 + .6 * old) * smoothstep(.20, .0, f); g += clean ? .08 * t : pale ? .3 * t : t; h = pale ? (.36 + .36 * smoothstep(.36, .66, a.r)) * smoothstep(.75, .05, f) : 0.; if (washed) h = (.70 + .45 * smoothstep(.36, .66, a.r)) * smoothstep(1.05, .45, f); }
+        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, gIn.w + .012 * n2) * near + (pale ? .08 : .24) * smoothstep(.50, .0, f); float t = (.18 + .6 * old) * smoothstep(.20, .0, f); g += clean ? .08 * t : pale ? .3 * t : t; if (pale) h = (.45 + .65 * smoothstep(.36, .66, a.r)) * smoothstep(1.05, .35, hz + .16 * n1); }      // splash from the ground: tan and a little darker (Pulitzer tour 1884, Butler 1350, Kent 1248)
 #ifndef INST
         if (!brick && !clean && up > 4. && tall < .6 && hz > 2.4) { float c = smoothstep(.36, .60, a.a * .5 + b.r * .55 + .12 * (gN.y > .5 ? 1. : 0.)) * exp(-gEd.z * 5. * (1. - .5 * b.a)); moss += c * (.3 + .7 * smoothstep(2.4, 6., hz)); }      // the front of a cornice or hood nobody reaches: green and black from its top edge (feb21:760, tour 876)
 #endif
         g += .55 * w * st * smoothstep(.45, .65, a.r) * (gN.y > .5 ? 1.5 : 1.);      // rain keeps the north side green
+#if DMIN < 45
+        if (cast) {      // black crust with a torn edge under the coping, narrow drips from it, lime between them (tour 466, 492); board marks every 15 cm
+            float dp = float(cm > 128 ? cm - 128 : cm) * .02, cr = smoothstep(.10, -.05, dp - .02 - .30 * smoothstep(.40, .84, b.r + .25 * b.g)) * (.55 + .45 * smoothstep(.25, .6, b.r)), dr = smoothstep(.30, .62, b.g * .8 + .5 * (b.r - .5)) * exp(-dp / (.10 + .9 * b.a + .5 * old));
+            s += .75 * cr + .55 * dr; alb *= 1. + .30 * smoothstep(.46, .34, b.r) * smoothstep(1.3, .1, dp) * (1. - cr);
+            if (cm > 128 && near > 0.) { float bx = q.x / .15, k0 = floor(bx), f = (bx - k0) * .15, t = hash11(k0 * 1.31 + 7.), fin = (.35 + .65 * smoothstep(.35, .60, b.a + .4 * t)) * near; vec2 ln = smoothstep(vec2(.004 + px), vec2(.001), abs(vec2(f - .006, f - .013))); alb *= (1. + .15 * (t - .5)) * (1. + fin * (.22 * ln.x - .50 * ln.y)); }
+        }
+#endif
         if (jx < .25) r += .65 * exp(-jx * 24.) * smoothstep(.30, .62, a.a + .35 * th) * near;      // a joint that leaks
     } else if (top) { if (hz > .25) { float c = smoothstep(.40, .70, a.r * .6 + b.a * .8); g += .38 * c; r += .22 * smoothstep(.50, .75, b.r) * (.3 + old); } else r += .3 * smoothstep(.50, .75, b.r) * old; }
 #ifdef INST
@@ -82,9 +94,22 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
     float e = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e < .04 && near > 0.) rub = W.edge * near * smoothstep(.022, .004, e + .025 * n1) * smoothstep(3.2, 1.6, hz);
 #endif
     s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7); g = min(g * W.wash, 1.) * (1. - .6 * s);
-    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(vec3(.50, .52, .45), vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * mix(vec3(1.), washed ? vec3(.965, .805, .70) : vec3(1.08, .94, .85), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
+    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(vec3(.50, .52, .45), vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * mix(vec3(1.), vec3(.965, .815, .715), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
 #if DMIN < 45
-    if ((mat == STEPM || mat == STEPPINK) && wall && px < .006) alb *= 1. - .5 * spots(q * vec2(.85, 1.15) + 1.7, .021, .0011, .0052, .62, px);      // the flecks of the risers, up to 1 cm
+    if ((mat == STEPM || mat == STEPPINK) && wall && px < .006) alb *= 1. - .42 * smoothstep(.30, .62, a.r) * spots(q * vec2(.85, 1.15) + 1.7, .021, .0010, .0048, .55, px);      // the flecks of the risers, up to 1 cm
     if (W.spk > 0. && px < .004 && hz < 3.5) alb *= 1. - (wall ? 1. : .4) * W.spk * .6 * spots(q * vec2(.8, 1.3), .075, .0012, .0050, .40, px) - W.spk * .45 * spots(q * vec2(.7, 1.4) + 3.3, .21, .003, .011, .30, px);
 #endif
 }
+#ifndef INST
+// Brick paving under feet and wheels: a mauve-grey film over patches of half a metre to two metres, between them the red of the brick (tour 728, 430); grey and olive bricks in groups (tour 346);
+// trodden gum; curved scuffs of cart wheels. Swings about the mean. unit: two random numbers of the brick, near: 1 where single bricks can be told apart
+void trodden(vec2 p, vec2 unit, float near, float px, float dist, inout vec3 alb) {
+    float w = smoothstep(150., 70., dist); if (w <= 0.) return;
+    float b = drift1(p * 1.7 + 9.), k = smoothstep(-.8, 1.1, drift1(p * .6 + 3.) * .6 + b * .6 + (dist < 60. ? drift1(p * 5.3 + 21.) * .45 : 0.)) - .44; alb *= 1. + w * k * vec3(-.14, .005, .03);
+    if (near > 0.) { float odd = step(1. - .11 * smoothstep(.2, 1.7, b), fract(unit.x * 5.7 + unit.y * 2.3)) * near, L = dot(alb, vec3(.30, .58, .12)); alb = mix(alb, L * mix(vec3(1.16, 1., .82), vec3(1.14, .95, .98), unit.y), .55 * odd); alb *= 1. + near * ((unit.y - .5) * vec3(.09, -.04, -.03) + (unit.x - .5) * .05); }
+#if DMIN < 45
+    if (px < .02) alb *= 1. - .34 * spots(p + 4.1, .78, .008, .019, .5, px);
+    vec2 c = floor(p / 7.), h = hash22(c + 31.7); if (h.x < .4) { vec2 f = p - c * 7.; float R = 3. + 7. * h.y, d = abs(length(f - 3.5 - (R - .6) * vec2(cos(h.x * 47.), sin(h.x * 47.))) - R), e = min(min(f.x, f.y), min(7. - f.x, 7. - f.y)); d = min(d, abs(d - .62)); alb *= 1. - .17 * smoothstep(.045 + px, .02, d) * smoothstep(.2, 1.6, e) * smoothstep(-.6, .9, b); }
+#endif
+}
+#endif
