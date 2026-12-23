@@ -247,7 +247,7 @@ void build(World& w) {
     m.tint = {};
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
     if (int k = w.proto("alma_mater"); k >= 0) for (auto& l : w.protos[k].lod) for (auto& v : l.v) if (v.mat == M_GRANITE) {      // pale salt-and-pepper block (seconds 240 and 254), its darkest corners lifted; the film shows the cheeks of stepSlabs() beside it and no wedges
-        const bool joint = v.c[0] < 165; const float ax = std::fabs(v.p.x); if (std::fabs(std::fabs(v.p.y) - .883f) < .008f && (std::fabs(ax - 1.003f) < .008f || std::fabs(ax - 1.328f) < .008f)) v.p.x = v.p.x > 0 ? .95f : -.95f; v.mat = M_GRANITE_PALE; const Tint t = joint ? stoneTint({.17f, .215f, .19f}) : v.p.z < .46f ? stoneTint({.42f, .37f, .36f}) : stoneTint({.43f, .415f, .425f}); v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.ex[2] = uint8_t(150 + v.ex[2] * 105 / 255); }
+        const bool joint = v.p.y < -.9298f && v.p.y > -.934f && std::fabs(std::fabs(v.p.x) - .668f) < .009f; v.mat = M_GRANITE_PALE; const Tint t = joint ? stoneTint({.17f, .215f, .19f}) : v.p.z < .46f ? stoneTint({.42f, .37f, .36f}) : stoneTint({.43f, .415f, .425f}); v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.ex[2] = uint8_t(150 + v.ex[2] * 105 / 255); }
     if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.645f, 45.249f}, 0); }
     soil(w, i0); plainStep(m, v00);
 }
