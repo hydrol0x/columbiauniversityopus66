@@ -280,7 +280,7 @@ for i in range(8): add("limestone", "uris", R(-40, 80 + i * 5.4, -34.8, 80.45 + 
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("concrete", "void", R(-43.4, 98.6, -40.4, 124.4))                              # deep gap between the ramp and the terrace wall
-add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("flagstone", "uramp", R(-53.6, 123.95, -43.4, 124.3)); add("deckbrick", "uramp", R(-53, 124.3, -43.6, 126.03)); add("plaza", "uramp", R(-53, 126.02, -43.6, 126.87))
+add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("concrete", "uramp", R(-53.6, 123.95, -43.4, 124.3)); add("deckbrick", "uramp", R(-53, 124.3, -43.6, 126.03)); add("plaza", "uramp", R(-53, 126.02, -43.6, 126.87))
 add("concrete", "void", unary_union([R(-54.76, 98.5, -53.7, 105.8), R(-54.76, 107.6, -53.6, 124.2), R(-77, 122.95, -54.7, 124.2)])); add("concrete", "dodge", unary_union([R(-53.75, 105.7, -48.95, 122.3), R(-54.76, 105.8, -53.6, 107.6)])); add("concrete", "dodgel", R(-53.75, 99.2, -48.95, 105.7)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
 for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5, .25, 54.6), (99.1, .25, 54.6), (108.3, .25, 54.6), (115.5, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
 add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
@@ -288,10 +288,9 @@ add("limestone", "upper", R(-54.7, 74, -54.1, 98.6)); add("limestone", "upper", 
 # Pupin plaza: raised planting beds behind broad granite kerbs, levels and outlines from the lidar and the leaf-off aerial. The kerbs themselves are in src/area_northplaza.cpp
 def kerbbed(x0, y0, x1, y1, a=.55, wide=0, m=1.2):       # soil inside the kerb; the kerb widens to `wide` along the middle of each side
     g = R(x0 + a, y0 + a, x1 - a, y1 - a)
-    if wide: lx, ly = (x1 - x0) * .29, (y1 - y0) * .29; g = g.difference(unary_union([Polygon([(x0, y0 + ly - .6), (x0 + wide, y0 + ly), (x0 + wide, y1 - ly), (x0, y1 - ly + .6)]), Polygon([(x1, y0 + ly - .6), (x1 - wide, y0 + ly), (x1 - wide, y1 - ly), (x1, y1 - ly + .6)]),
-                                                               Polygon([(x0 + lx - .6, y0), (x0 + lx, y0 + wide), (x1 - lx, y0 + wide), (x1 - lx + .6, y0)]), Polygon([(x0 + lx - .6, y1), (x0 + lx, y1 - wide), (x1 - lx, y1 - wide), (x1 - lx + .6, y1)])]))
+    if wide: lx, ly = (x1 - x0) * .262, (y1 - y0) * .262; g = g.difference(unary_union([R(x0, y0 + ly, x0 + wide, y1 - ly), R(x1 - wide, y0 + ly, x1, y1 - ly), R(x0 + lx, y0, x1 - lx, y0 + wide), R(x0 + lx, y1 - wide, x1 - lx, y1)]))      # square notches (drone1:184, kid:938)
     return g
-PBEDS = [((-83.2, 151.1, -68.0, 166.5), .55, 1.15, "lawn"), ((-57.65, 151.1, -42.28, 166.5), .55, 1.15, "lawn"), ((-83.2, 138.5, -68.0, 146.05), .55, 0, "lawn"), ((-50.2, 138.5, -42.28, 146.05), .55, 0, "mulch"), ((-83, 171.6, -72, 175.9), .5, 0, "ivy"), ((-53.8, 171.6, -42.3, 175.85), .5, 0, "ivy")]
+PBEDS = [((-83.2, 151.1, -68.0, 166.5), .55, 1.15, "lawn"), ((-57.65, 151.1, -42.28, 166.5), .55, 1.15, "lawn"), ((-83.2, 138.5, -68.0, 146.05), .55, 0, "lawn"), ((-50.2, 138.5, -42.28, 146.05), .55, 0, "mulch"), ((-83, 171.6, -72, 175.9), .5, 0, "lawn"), ((-53.8, 171.6, -42.3, 175.85), .5, 0, "lawn")]
 PSOIL = [kerbbed(*b, a, wd) for b, a, wd, _ in PBEDS]
 WBED = poly((-68.5, 124.4), (-53.1, 124.4), (-53.1, 127.2), (-56.95, 132.0), (-62.5, 132.0), (-62.5, 134.9), (-68.5, 134.9))
 EBED = unary_union([R(-43.3, 125, -34.2, 129.5), R(-41.0, 129.4, -34.2, 132.0)])
@@ -299,9 +298,12 @@ for (b, a, wd, m), g in zip(PBEDS, PSOIL): add("granite", "pkerb", R(*b)); add(m
 add("ivy", "wbed", WBED); add("ivy", "wbed", WBED.buffer(-.8)); add("ivy", "wbed", WBED.buffer(-1.8)); add("ivy", "pkerb", EBED)
 # Schapiro walk and the engineering plaza: brick bands framing pale concrete panels, 3.6 m grid
 WALK = R(-26.0, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
+# pale concrete along the foot of the Northwest Corner Building and round to Pupin, and the brick mat before Pupin's door, both edged with grey plates that src/area_northplaza.cpp lays (drone1:178 to 184)
+add("concrete", "north", unary_union([R(-98.4, 139.4, -94.16, 176.97), R(-98.4, 176.97, -88.42, 180.6), R(-98.4, 177.35, -90.6, 184)]))
+add("concrete", "north", R(-67.95, 172.6, -57.75, 176.6)); add("deckbrick", "north", R(-67.4, 173.1, -58.25, 176.6))
 add("panel", "north", unary_union([R(-36.17, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)]))
 BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
-for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 181))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
+for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 178.45))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
 for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.17, bandc(y) - BW / 2, -26.15 if y > 160 else -26.6, bandc(y) + BW / 2))
 add("panel", "north", Point(-33.35, 153.21).buffer(2.78, 32).intersection(R(-36.17, 150.13, -30.21, 156.32))); add("bandr", "north", Point(-33.35, 153.21).buffer(2.52, 32)); add("panel", "north", Point(-33.35, 153.21).buffer(1.487, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
 add("panel", "cepsr", WALK)

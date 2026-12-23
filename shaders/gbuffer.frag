@@ -314,8 +314,8 @@ void main() {
                     float ph = 6.28318 * lp.x / .0159, near = clamp(1.6 - fl.x * 200., 0., 1.); alb = tint * vec3(.0575, .0722, .0915) * mix(.87, 1. - .40 * smoothstep(.1, .9, .5 - .5 * cos(ph)), near) * (.90 + .20 * h1) * (.88 + .24 * vnoise(vec2(lp.x * 9., lp.y * .7)));
                     alb *= 1. - .55 * spots(vP.xy, .16, .003, .007, .25, fl.x); g.x = sin(ph) * .5 * near; ao *= mix(.95, .82 + .18 * cos(ph), near); rough = .62;
                 } else {
-                    vec3 q = textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint; float gr = dot(alb / q, vec3(.3, .5, .2)), fine = vnoise(vec2(lp.x * 210. + h1 * 60., lp.y * 3.1)), run = vnoise(vec2(lp.x * 38. + h2 * 40., lp.y * .9)); gr = mix(1., gr, .55 * clamp(1.6 - fl.x * 260., 0., 1.)) * (1. + .22 * (fine - .5) * clamp(1.5 - fl.x * 300., 0., 1.) + .16 * (run - .5));
-                    alb = q * gr * mix(1., .955 + .09 * h1, seen) * mix(vec3(1.), mix(vec3(.99, 1., 1.012), vec3(1.012, 1., .985), h2), seen); if (ew) alb *= vec3(1.06, 1., .95); alb *= 1. - .20 * smoothstep(.60, .92, vnoise(vec2(lp.x * 2.3 + sid.y, lp.y * .8))) - .06 * smoothstep(.016, .0, d.x);
+                    vec3 q = textureLod(uAlb, vec3(st, m0.w), 12.).rgb * m0.rgb * tint; float gr = dot(alb / q, vec3(.3, .5, .2)), fine = vnoise(vec2(lp.x * 210. + h1 * 60., lp.y * 3.1)), run = vnoise(vec2(lp.x * 38. + h2 * 40., lp.y * .9)); gr = mix(1., gr, .55 * clamp(1.6 - fl.x * 260., 0., 1.)) * (1. + .22 * (fine - .5) * clamp(1.5 - fl.x * 300., 0., 1.) + .16 * (run - .5));
+                    alb = q * gr * mix(1., .94 + .12 * h1, seen) * mix(vec3(1.), mix(vec3(.99, 1., 1.012), vec3(1.012, 1., .985), h2), seen); if (ew) alb *= vec3(1.06, 1., .95); alb *= 1. - .20 * smoothstep(.60, .92, vnoise(vec2(lp.x * 2.3 + sid.y, lp.y * .8))) - .06 * smoothstep(.016, .0, d.x);
                     g = vec2(sign(sf.y), sign(sf.x)) * smoothstep(.009, .001, d) * step(fl, vec2(.008)) + (vec2(h1, h2) - .5) * vec2(.05, .015) * seen;
                 }
                 alb = mix(alb, vec3(.012, .011, .010), j * .92); N = normalize(N + vec3((ew ? g.yx : g) * .45, 0.)); ao *= 1. - .45 * j;
