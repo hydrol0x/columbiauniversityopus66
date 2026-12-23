@@ -13,7 +13,10 @@ def weather(G, seed, amp=.0022, chips=26, big=.02):
     G.blur(1); G.rough(amp, 26., seed); G.rough(amp * .55, 74., seed + 1); rs = np.random.RandomState(seed + 5); P, Q = G.nets(2); N = G.normal(P, 2.5 * G.h); q = G.sample(P + N * big * 1.6); w = np.clip(q / (big * 1.6) - .80, 0, 1) ** 2 + 1e-6
     for i in rs.choice(len(P), min(chips, len(P)), p=w / w.sum(), replace=False): G.ell(P[i] + N[i] * big * .55, big * rs.uniform(.45, 1.05, 3), G.h * 1.2, cut=True)
 def ship(name, lods, dist=(25, 70, 400), ao=.30): return ship_(name, lods, dist, ao=ao, ground=False)
-def tris(G, name, t, dist=(25, 70, 400), ao=.30, w=None): return ship(name, [[o] for o in G.mesh(name, stone(), list(t), w)], dist, ao)
+def tris(G, name, t, dist=(25, 70, 400), ao=.30, w=None, sc=None):
+    out = [[o] for o in G.mesh(name, stone(), list(t), w)]
+    if sc: [o.data.transform(mathutils.Matrix.Diagonal((*sc, 1))) for q in out for o in q]
+    return ship(name, out, dist, ao)
 
 # ---- the saints ----------------------------------------------------------------------------------------------------------------------------------------------------
 def beard(G, k, chin, long, seed, wid=.17):
@@ -45,19 +48,19 @@ def saint(kind, h=.0125):
     rs = np.random.RandomState(kind + 40); fem = 1. if kind in (1, 5) else 0.; k = .272; chin = V(0, -.055, 1.895 if not kind == 3 else 1.875); G = Grid((-.46, -.42, -.03), (.46, .33, 2.30), h); sw = [1, -1, 1, -1, 1, -1, 1][kind]
     # gown, falling straight like the shafts behind it
     n = [15, 19, 17, 16, 18, 21, 17][kind]; lean = .035 * sw; gown = [(0, 0, .0, .262, .215), (.30, 0, .01, .240, .195), (.85, lean, .0, .205, .165), (1.10, lean, .0, .196, .150), (1.34, 0, -.005, .212, .152), (1.58, 0, .0, .236, .140), (1.72, 0, .01, .205, .122), (1.80, 0, .01, .120, .095), (1.86, 0, .01, .085, .080)]
-    cloth(G, gown, pleats(n, lambda z: np.interp(z, [0, .5, 1.1, 1.5, 1.75], [.050, .040, .024, .014, .0]), kind + 3, .22, .62, .45), None, None, lambda th: .02 * np.sin(th * 7 + kind))
+    cloth(G, gown, pleats(n, lambda z: np.interp(z, [0, .5, 1.1, 1.5, 1.75], [.066, .056, .034, .018, .0]), kind + 3, .22, .62, .45), None, None, lambda th: .02 * np.sin(th * 7 + kind))
     for s in (1, -1): shoe(G, (s * .09, -.02, .10), (s * .115, -.27, .012), .235, s, False)
     head(G, rot((0, 0, 1), 7 * sw) @ rot((1, 0, 0), 5), chin, k, fem=fem, age=.2 if fem else .9, eyes=1., ears=not fem, deep=.02)
     # cloak: open in front, thrown over one arm
     op = lambda z: np.interp(z, [0, .9, 1.45, 1.75, 1.9], [.95, .80, .42, .55, .9]); hem = [.34, .22, .46, .16, .30, .40, .24][kind]; cl = [(hem, 0, .02, .292, .232), (.8, lean, .01, .262, .200), (1.2, lean, .005, .250, .182), (1.5, 0, .0, .268, .172), (1.68, 0, .01, .248, .150), (1.78, 0, .02, .165, .120), (1.86, 0, .03, .115, .105)]
-    cloth(G, cl, pleats(13, lambda z: np.interp(z, [hem, 1.0, 1.6, 1.8], [.042, .028, .014, .0]), kind + 9, .3, .6, .4, .5 * sw), lambda z: (op(z), np.full_like(z, 9.)), .045, lambda th: .10 * np.sin(th * 1.0 * sw) + .025 * np.sin(th * 9), k=.008); edge(G, cl, lambda z: float(op(z)), hem + .06, 1.70, .013, 16, .0, .012)
+    cloth(G, cl, pleats(13, lambda z: np.interp(z, [hem, 1.0, 1.6, 1.8], [.056, .040, .020, .0]), kind + 9, .3, .6, .4, .5 * sw), lambda z: (op(z), np.full_like(z, 9.)), .045, lambda th: .10 * np.sin(th * 1.0 * sw) + .025 * np.sin(th * 9), k=.008); edge(G, cl, lambda z: float(op(z)), hem + .06, 1.70, .013, 16, .0, .012)
     # hands and what they hold
     shR, shL = V(-.235, .01, 1.66), V(.235, .01, 1.66); D = dict(
         a=((-.30, -.06, 1.30), (-.10, -.27, 1.30), (.31, -.04, 1.28), (.13, -.27, 1.18)), b=((-.31, -.04, 1.30), (-.24, -.27, 1.42), (.30, -.05, 1.29), (.05, -.27, 1.25)), c=((-.30, -.05, 1.31), (-.05, -.25, 1.42), (.30, -.05, 1.31), (.06, -.26, 1.16)))
     elR, wrR, elL, wrL = (V(*q) for q in D["abcbacb"[kind]])
     if kind == 5: wrR = V(-.12, -.27, 1.36)
     for sh, el, wr, sd in ((shR, elR, wrR, 3), (shL, elL, wrL, 7)): G.tube([sh + V(-np.sign(sh[0]) * .05, 0, .03), sh], [.075, .092], .06); sleeve(G, sh, el, wr, (.095, .094, .092, .098, .104), .020, sd + kind, .035, .86); G.tube([lerp(el, wr, .80), lerp(el, wr, 1.02)], [.050, .036], .008)
-    lines(G, [([(sw * -.20, 1.10), (sw * -.02, .95), (sw * .14, 1.02)], .020), ([(sw * -.20, 1.00), (.0, .80), (sw * .15, .86)], .022), ([(sw * -.19, .86), (sw * .02, .62), (sw * .15, .66)], .020), ([(sw * -.16, 1.52), (sw * .0, 1.38), (sw * .10, 1.40)], .013), ([(sw * .13, 1.56), (sw * .02, 1.44), (sw * -.06, 1.46)], .012)])
+    lines(G, [([(sw * -.20, 1.10), (sw * -.02, .95), (sw * .14, 1.02)], .020), ([(sw * -.20, 1.00), (.0, .80), (sw * .15, .86)], .022), ([(sw * -.19, .86), (sw * .02, .62), (sw * .15, .66)], .020), ([(sw * -.16, 1.52), (sw * .0, 1.38), (sw * .10, 1.40)], .016), ([(sw * -.20, 1.17), (sw * -.03, 1.05), (sw * .13, 1.13)], .019), ([(sw * -.18, .74), (sw * .04, .48), (sw * .14, .52)], .019), ([(sw * -.10, .60), (sw * .06, .33), (sw * .13, .36)], .016), ([(-.17, 1.62), (-.02, 1.50), (.14, 1.60)], .014), ([(sw * .13, 1.56), (sw * .02, 1.44), (sw * -.06, 1.46)], .012)])
     fing = lambda w, z, p, s: hand(G, w, z, p, .185, (.5, .55, .6, .6), 0, (.5, .4), s)
     if kind == 0:
         R = rot((0, 0, 1), 10) @ rot((1, 0, 0), -10)
@@ -80,18 +83,23 @@ def saint(kind, h=.0125):
         G.box((.10, -.300, 1.30), (.095, .035, .130), .008, .004, rot((0, 1, 0), -10)); G.box((.10, -.330, 1.30), (.070, .014, .100), .004, .003, rot((0, 1, 0), -10)); fing(V(-.16, -.28, 1.44), (.25, -.35, .9), (.2, -.9, 0), 1); fing(wrL, (-.5, -.4, .5), (-.2, .5, .8), -1); hair(G, k, chin, .72, 18); beard(G, k, chin, .30, 19, .15)
     G.box((0, .0, .0), (.26, .23, .025), .01, .006); weather(G, kind + 1, .0018, 30, .018); return G
 FACE = lambda P: np.clip((P[:, 2] - 1.75) / .1, 0, 1) * .5 + .5 * np.clip((-P[:, 1] - .1) / .15, 0, 1)
-def saints(i): G = saint(i); return tris(G, "cath_john" if i == 6 else f"cath_saint{i}", (5200, 1100, 220), (16, 45, 200), .30, FACE)
+def saints(i): G = saint(i); return tris(G, "cath_john" if i == 6 else f"cath_saint{i}", (8400, 1300, 220), (14, 40, 200), .42, FACE, (.80, .90, 1.))
 
 # ---- Christ in glory, the group of the side portals, beast, frieze ------------------------------------------------------------------------------------------------
 def majesty():
-    G = Grid((-1.12, -.62, -.02), (1.12, .14, 3.0), .0165); K = 1.62; k = .43; chin = V(0, -.26, 2.36)
-    G.box((0, .02, .62), (.62, .10, .62), .03, .02); [G.tube([(s * .62, -.02, 0), (s * .62, -.02, 1.5)], .07, .02) for s in (1, -1)]; [G.ell((s * .62, -.02, 1.56), .11, .02) for s in (1, -1)]
-    G.tube([(0, -.02, 1.05), (0, -.06, 1.55), (0, -.08, 2.05)], [.40, .36, .40], .12, flat=((1, 0, 0), 1.25)); G.tube([(-.40, -.05, 2.10), (0, -.05, 2.22), (.40, -.05, 2.10)], [.15, .20, .15], .14)
-    for s in (1, -1): G.tube([(s * .20, -.10, 1.05), (s * .30, -.42, 1.02), (s * .24, -.38, .55), (s * .21, -.34, .12)], [.24, .23, .20, .21], .10, sp=4); shoe(G, (s * .19, -.36, .12), (s * .22, -.58, .03), .30, s, False)
-    cloth(G, [(.05, 0, -.20, .50, .30), (.45, 0, -.20, .47, .28), (.90, 0, -.18, .52, .30), (1.06, 0, -.10, .50, .22)], pleats(17, lambda z: np.interp(z, [0, .6, 1.05], [.075, .055, .02]), 4, .3, .6, .45), k=.05); cloth(G, [(1.0, 0, -.06, .47, .26), (1.5, 0, -.07, .44, .25), (2.05, 0, -.06, .46, .23), (2.28, 0, -.04, .24, .18)], pleats(19, lambda z: np.interp(z, [1, 1.6, 2.2], [.035, .03, .01]), 8, .3, .6, .4, .4), k=.05)
-    lines(G, [([(s * .33, 1.02), (0, .70 - .05 * i, ), (-s * .30, .95 - .10 * i)], .030) for i, s in enumerate((1, -1, 1))] + [([(-.36, 2.1), (-.05, 1.75), (.25, 1.35)], .035), ([(-.28, 2.18), (.05, 1.85), (.33, 1.52)], .030), ([(-.36, 1.85), (-.12, 1.55), (.12, 1.2)], .030)], k=.03)
-    for s in (1, -1): sh, el, wr = V(s * .44, -.06, 2.06), V(s * .72, -.16, 1.62), V(s * .80, -.36, 2.12); sleeve(G, sh, el, wr, (.17, .17, .16, .17, .17), .035, 5 + s, .05, .85); G.tube([lerp(el, wr, .7), wr], [.08, .058], .01); hand(G, wr, (s * .12, -.10, 1), (0, -1, 0), .30, (.15, .15, .2, .25), .05, (.2, .2), -s)
-    head(G, I3, chin, k, age=.6, deep=.02); hair(G, k, chin, .75, 3); beard(G, k, chin, .45, 5); crown(G, k, chin); G.apply(V(-.5, -.1, 2.1), V(.5, .1, 3.0), .01, lambda P: np.maximum(np.sqrt(P[0] ** 2 + (P[2] - 2.58) ** 2) - .40, np.abs(P[1] - .02) - .03)); weather(G, 31, .003, 30, .03); return tris(G, "cath_majesty", (8000, 1700, 300), (30, 80, 300), .5, lambda P: np.clip((P[:, 2] - 2.2) / .2, 0, 1))
+    """seated, both arms lifted outwards, mantle over the knees; no throne to be seen, only a cushion of cloth"""
+    G = Grid((-1.25, -.66, -.02), (1.25, .16, 3.0), .0165); k = .40; chin = V(0, -.20, 2.30); T = lambda p, r, kk=.04, **q: G.tube([V(*a) for a in p], r, kk, **q)
+    T([(0, -.02, .98), (0, -.05, 1.35), (0, -.07, 1.80), (0, -.05, 2.02)], [.33, .27, .30, .22], .10, sp=3, flat=((0, 1, 0), .74)); T([(-.33, -.03, 1.98), (0, -.05, 2.10), (.33, -.03, 1.98)], [.13, .16, .13], .12); T([(0, -.08, 2.05), (0, -.12, 2.30)], [.12, .11], .05)
+    for s in (1, -1):
+        T([(s * .17, -.06, 1.02), (s * .25, -.44, 1.00), (s * .23, -.42, .55), (s * .19, -.36, .10)], [.21, .19, .145, .13], .08, sp=4); shoe(G, (s * .17, -.36, .11), (s * .20, -.58, .03), .27, s, False)
+        sh, el, wr = V(s * .36, -.05, 1.98), V(s * .70, -.16, 1.72), V(s * .98, -.32, 2.02 if s > 0 else 1.92); sleeve(G, sh, el, wr, (.135, .13, .13, .15, .17), .030, 5 + s, .10, .80); G.tube([lerp(el, wr, .72), wr], [.066, .050], .01); hand(G, wr, (s * .35, -.15, 1), (0, -1, 0), .27, (.15, .15, .2, .25), .05, (.2, .2), -s)
+        for i in range(5): t = i / 4; T([(s * (.50 + .06 * math.sin(i * 2.1)), -.05 - .05 * t, 1.55 - .16 * i), (s * (.47 + .05 * t), -.10, 1.05 - .12 * i), (s * (.44 + .10 * t), -.12, .42 - .06 * i)], [.035, .05, .03], .05, sp=3)      # the mantle falls beside him
+    for i in range(9): x = -.24 + .06 * i; T([(x * .8, -.30, .95), (x, -.36 - .03 * math.cos(i * 2.2), .55), (x * 1.18, -.37, .09)], [.030, .045, .050], .035, sp=3)      # pleats between the shins
+    T([(-.28, -.24, .52), (0, -.27, .50), (.28, -.24, .52)], [.17, .19, .17], .08); T([(-.24, -.20, .14), (0, -.23, .12), (.24, -.20, .14)], [.12, .13, .12], .06)
+    for i in range(6): z = 1.12 - .125 * i; w = .30 - .018 * i; T([(-w, -.52 + .012 * i, z), (-w * .5, -.545 + .02 * i, z - .13), (0, -.55 + .025 * i, z - .19), (w * .5, -.545 + .02 * i, z - .13), (w, -.52 + .012 * i, z)], [.018, .034, .038, .034, .018], .028, sp=3)      # swags from knee to knee
+    for i in range(7): a = -.30 + .10 * i; T([(a, -.26 + .5 * a * a, 2.00), (a * .55 + .04, -.34, 1.70), (a * .5 + .05, -.30, 1.28), (a * .9, -.34, 1.06)], [.020, .030, .026, .022], .030, sp=3)
+    T([(-.36, -.16, 2.0), (-.12, -.33, 1.72), (.16, -.33, 1.38), (.34, -.30, 1.10)], [.05, .060, .062, .05], .03, sp=4); T([(-.34, -.20, 1.86), (-.10, -.34, 1.58), (.12, -.33, 1.28), (.24, -.36, 1.08)], [.035, .042, .044, .035], .03, sp=4); T([(-.30, -.28, 1.12), (0, -.34, 1.10), (.30, -.28, 1.12)], [.05, .05, .05], .04)
+    head(G, rot((1, 0, 0), 8), chin, k, age=.6, deep=.02); hair(G, k, chin, .75, 3); beard(G, k, chin, .45, 5); crown(G, k, chin); G.apply(V(-.5, -.1, 2.0), V(.5, .1, 3.0), .01, lambda P: np.maximum(np.sqrt(P[0] ** 2 + (P[2] - 2.50) ** 2) - .37, np.abs(P[1] - .03) - .03)); weather(G, 31, .003, 30, .03); return tris(G, "cath_majesty", (9000, 1800, 300), (30, 80, 300), .5, lambda P: np.clip((P[:, 2] - 2.1) / .2, 0, 1))
 def small(G, x, z, h, seed, y=-.06, lean=0.):
     """little robed figure in the round, h high"""
     rs = np.random.RandomState(seed); s = h / 2.2; w = .23 * s * rs.uniform(.9, 1.1); T = lambda a, b, c: V(x + a * s + lean * c * s, y + b * s, z + c * s); G.tube([T(0, 0, .04), T(0, 0, .9), T(0, 0, 1.45), T(0, 0, 1.75)], [.27 * s, .21 * s, .23 * s, .11 * s], .05 * s, sp=3); G.ell(T(0, -.02, 2.03), (.115 * s, .14 * s, .165 * s), .03 * s); G.ell(T(0, .03, 2.08), (.14 * s, .15 * s, .15 * s), .02 * s); G.ell(T(0, -.15, 2.0), (.03 * s, .05 * s, .05 * s), .02 * s)
@@ -115,7 +123,7 @@ def beast():
 def frieze():
     G = Grid((-1.62, -.30, -.02), (1.62, .04, .98), .0115); G.box((0, .02, .47), (1.60, .05, .47), .0, .0); rs = np.random.RandomState(6); x = -1.50; i = 0
     while x < 1.52: h = rs.uniform(.74, .88) if rs.rand() < .8 else rs.uniform(.52, .62); small(G, x, .03, h, 60 + i, -.115 + rs.uniform(-.02, .02), rs.uniform(-.05, .05)); x += rs.uniform(.155, .215); i += 1
-    G.box((0, -.10, .015), (1.60, .10, .03), .008, .01); weather(G, 37, .0018, 24, .015); return tris(G, "cath_frieze", (9000, 2200, 260), (20, 55, 200), .22)
+    G.box((0, -.10, .015), (1.60, .10, .03), .008, .01); weather(G, 37, .0018, 24, .015); return tris(G, "cath_frieze", (6400, 1600, 240), (20, 55, 200), .30)
 
 # ---- ornament -----------------------------------------------------------------------------------------------------------------------------------------------------
 def leaf(G, c, d, n, L_, w, seed=0, bend=.25, lobes=5, th=.10, k=.02):
@@ -214,14 +222,15 @@ def cross():
     G.tube([(.30 * math.cos(a), 0, 2.86 + .30 * math.sin(a)) for a in np.linspace(0, 2 * PI, 25)], .05, .02); G.tube([(0, 0, 0), (0, 0, .22)], [.26, .17], .03); G.tube([(0, 0, .30), (0, 0, .36)], [.20, .20], .03); weather(G, 59, .002, 0); return tris(G, "cath_cross", (1500, 340, 60), (30, 90, 300), .3)
 
 # ---- doors --------------------------------------------------------------------------------------------------------------------------------------------------------
+def cbox(b, c, h): b.box(tuple(np.subtract(c, h)), tuple(np.add(c, h)))
 def doorleaf(name, m, rows, cols, fig):
     """one leaf, 1 wide, 1 high (stretched by the caller to about 1.4 x 5.3 m), relief along -y in metres. Barbedienne's panels: frames, small figures"""
     lods = []; W = 1.40; H = 5.35
     for l in range(3):
-        b = Build(); b.mat(m); b.box((0, -.02, .5), (.5, .03, .5)); fw = .055 / W; fh = .055 / H; o = []
+        b = Build(); b.mat(mat("BRONZE", (56, 64, 60))); cbox(b, (0, -.02, .5), (.5, .03, .5)); fw = .055 / W; fh = .055 / H; o = []
         if l < 2:
-            for i in range(cols + 1): x = -.5 + i / cols; x = min(max(x, -.5 + fw), .5 - fw); b.box((x, -.065, .5), (fw, .022, .5))
-            for j in range(rows + 1): z = min(max(j / rows, fh), 1 - fh); b.box((0, -.063, z), (.5, .020, fh))
+            for i in range(cols + 1): x = -.5 + i / cols; x = min(max(x, -.5 + fw), .5 - fw); cbox(b, (x, -.065, .5), (fw, .022, .5))
+            for j in range(rows + 1): z = min(max(j / rows, fh), 1 - fh); cbox(b, (0, -.063, z), (.5, .020, fh))
             if l == 0:
                 for i in range(cols + 1):
                     for j in range(rows + 1): x = min(max(-.5 + i / cols, -.5 + fw), .5 - fw); z = min(max(j / rows, fh), 1 - fh); b.ball((x, -.088, z), (.030 / W, .020, .030 / H), 8, 4)
@@ -235,17 +244,17 @@ def doorleaf(name, m, rows, cols, fig):
                         if j == rows - 1: G.apply(V(cx - .3, -.11, cz - .33), V(cx + .3, 0, cz + .33), .004, lambda P: np.maximum(np.abs(np.sqrt((P[0] - cx) ** 2 * 2.6 + (P[2] - cz) ** 2) - .235) - .016, np.abs(P[1] + .055) - .022))
                         for q in range(n): small(G, cx + (q - (n - 1) / 2) * pw * .27, cz - ph * .37, ph * rs.uniform(.56, .72), 100 + i * 31 + j * 7 + q, -.052, rs.uniform(-.1, .1))
                         G.tube([(cx - pw * .38, -.05, cz - ph * .37), (cx + pw * .38, -.05, cz - ph * .36)], .018, .01)
-                G.blur(1); q = G.mesh("r", m, (7000, 1300)[l]); q.data.transform(mathutils.Matrix.Diagonal((1 / W, 1, 1 / H, 1))); lods[-1].append(q)
+                G.blur(1); q = G.mesh("r", m, (4800, 1100)[l]); q.data.transform(mathutils.Matrix.Diagonal((1 / W, 1, 1 / H, 1))); lods[-1].append(q)
     return ship_(name, lods, (18, 50, 200), ao=.12, ground=False)
 def oakleaf():
     lods = []
     for l in range(3):
-        b = Build(); b.mat(mat("WOOD", (66, 46, 36))); b.box((0, -.02, .5), (.5, .03, .5))
+        b = Build(); b.mat(mat("WOOD", (66, 46, 36))); cbox(b, (0, -.02, .5), (.5, .03, .5))
         if l < 2:
-            for x in (-.44, 0, .44): b.box((x, -.06, .5), (.06, .022, .5))
-            for z in (.02, .16, .34, .52, .70, .88, .985): b.box((0, -.058, z), (.5, .020, .018))
+            for x in (-.44, 0, .44): cbox(b, (x, -.06, .5), (.06, .022, .5))
+            for z in (.02, .16, .34, .52, .70, .88, .985): cbox(b, (0, -.058, z), (.5, .020, .018))
             b.mat(mat("IRON", (60, 58, 56)))
-            for z in (.20, .62): b.box((-.06, -.090, z), (.44, .010, .012)); [b.ball((x, -.10, z), (.028, .015, .008), 6, 3) for x in np.linspace(-.42, .30, 6)]
+            for z in (.20, .62): cbox(b, (-.06, -.090, z), (.44, .010, .012)); [b.ball((x, -.10, z), (.028, .015, .008), 6, 3) for x in np.linspace(-.42, .30, 6)]
         lods.append([b.obj("oak", 30)])
     return ship_("cath_oakleaf", lods, (18, 50, 200), ao=.12, ground=False)
 
@@ -257,7 +266,7 @@ def text(name, s, size, length=None, deep=.022, font=BLACK, dist=(34, 60, 90), m
     lods = []; h = glyphs.text_mesh("H", font, 1., 1)[0][:, 1]; k = size / (h.max() - h.min())
     for st in (2, 1): v, f, e = glyphs.text_mesh(s, font, 1.06, st); lo, hi = v[:, 0].min(), v[:, 0].max(); q = (v - [lo, 0]) * [k if length is None else length / (hi - lo), k]; o = glyphs.slab(name, [(q, f, e)], deep); o.data.materials.append(m or stone()); lods.append([o])
     return ship_(name, lods, dist, ao=.06, ground=False)
-S_ = dict(majesty=majesty, rood=rood, beast=beast, frieze=frieze, foliage=foliage, ball=ball, crocket=crocket_, finial=finial_, rosette=rosette, cap=cap, corbel=corbel, beastling=beastling, arms=lambda: shield("cath_arms", .86, 1.02, True), shield=lambda: shield("cath_shield", .80, 1.0, False), cross=cross, door=lambda: doorleaf("cath_doorleaf", mat("BRONZE", (86, 108, 98)), 8, 2, True), oak=oakleaf, tl=lambda: text("cath_text_l", "Lift up your heads O ye gates and be ye lift up ye everlasting doors and the King of Glory shall come in", .40, 12.6), tr=lambda: text("cath_text_r", "Who is this King of Glory? The Lord strong and mighty the Lord mighty in battle he is the King of Glory", .40, 12.6),
+S_ = dict(majesty=majesty, rood=rood, beast=beast, frieze=frieze, foliage=foliage, ball=ball, crocket=crocket_, finial=finial_, rosette=rosette, cap=cap, corbel=corbel, beastling=beastling, arms=lambda: shield("cath_arms", .86, 1.02, True), shield=lambda: shield("cath_shield", .80, 1.0, False), cross=cross, door=lambda: doorleaf("cath_doorleaf", mat("BRONZE", (104, 142, 128)), 8, 2, True), oak=oakleaf, tl=lambda: text("cath_text_l", "Lift up your heads O ye gates and be ye lift up ye everlasting doors and the King of Glory shall come in", .40, 12.6), tr=lambda: text("cath_text_r", "Who is this King of Glory? The Lord strong and mighty the Lord mighty in battle he is the King of Glory", .40, 12.6),
     ttl=lambda: text("cath_text_tl", "Holy Holy Holy Lord God of Hosts", .28, 7.4), ttr=lambda: text("cath_text_tr", "Heaven and earth are full of thy glory", .28, 7.4), name=lambda: text("cath_name", "THE CATHEDRAL CHURCH OF SAINT JOHN THE DIVINE", .16, None, .012, FONT, (30, 60, 120), mat("IRON", (70, 66, 60))), **{f"s{i}": (lambda i=i: saints(i)) for i in range(7)})
 if __name__ == "__main__":
     names, shot = args()

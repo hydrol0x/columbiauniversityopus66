@@ -6,7 +6,7 @@
 namespace gth {
 using wk::NOB; using wk::Hole; typedef std::vector<vec2> Pts; typedef std::vector<vec3> Row3;
 const Mat CS = M_CATHSTONE;
-enum Cut { CARVED = 0, ASHLAR = 1, BLOCKS = 2, VOUSS = 3, SCALES = 4, GRANITE5 = 5, SMOOTH = 6 };      // see shaders/cathedral.glsl
+enum Cut { CARVED = 0, ASHLAR = 1, BLOCKS = 2, VOUSS = 3, SCALES = 4, GRANITE5 = 5, SMOOTH = 6, LEADED = 7, GRANVOUSS = 8 };      // see shaders/cathedral.glsl
 inline Tint mul(Tint t, float k) { auto f = [&](float c) { return uint8_t(clampf(c * k, 0, 255)); }; return {f(t.r), f(t.g), f(t.b)}; }
 inline Pts rev(Pts p) { std::reverse(p.begin(), p.end()); return p; }
 inline float area(const Pts& p) { float a = 0; for (size_t k = 0; k < p.size(); k++) a += cross(p[k], p[(k + 1) % p.size()]); return a / 2; }
@@ -38,6 +38,8 @@ inline Pts rect(float x0, float x1, float z0, float z1) { return {{x0, z0}, {x1,
 inline Hole pointed(float x, float hw, float z0, float zs, float top) { float r = (top - zs) / hw; return {x, hw, z0, zs, 2, std::max(.5f, (r * r + 1) / 4)}; }      // a pointed opening from the height of its crown
 inline Pts ringOf(const Hole& h, int n) { return h.outline(n); }                                          // closed by its sill
 inline void reveal(MeshBuilder& b, Pts h, float y0, float y1, Mat m = CS) { if (area(h) > 0) h = rev(h); wk::run(b, h, true, {{0, y0}, {0, y1}}, m); }      // the sides of an opening, all the way round
+// leaded glass as it looks from outside by day, in the plane y. hw: half the width of the light (its border follows it), x and z0: its middle and its foot; style 1 straight saddle bars, 2 an armature of circles and lozenges, 3 a net of small pieces only
+inline void leaded(MeshBuilder& b, const Pts& p, float y, float x, float z0, float hw, int style) { size_t v0 = b.v.size(); face(b, p, {}, y, CS); for (; v0 < b.v.size(); v0++) { Vtx& v = b.v[v0]; v.ex[3] = LEADED; v.ex[1] = uint8_t(style); v.ex[0] = uint8_t(clampf(hw * 100, 1, 255)); v.u -= x; v.v -= z0; } }
 inline void slab(MeshBuilder& b, const Pts& outer, const std::vector<Pts>& H, float y, float d, bool rim = false, bool back = false) {      // a pierced slab: front, the sides of its openings, its own rim and its back
     face(b, outer, H, y, CS); for (auto& h : H) reveal(b, h, y, y + d); if (rim) { Pts o = area(outer) < 0 ? rev(outer) : outer; for (size_t k = 0; k < o.size(); k++) { vec2 a = o[k], c = o[(k + 1) % o.size()]; b.quad({c.x, y, c.y}, {a.x, y, a.y}, {a.x, y + d, a.y}, {c.x, y + d, c.y}, CS); } }
     if (back) { MeshBuilder k; k.tint = b.tint; auto mir = [](Pts p) { for (vec2& q : p) q.x = -q.x; return p; }; std::vector<Pts> R; for (auto& h : H) R.push_back(mir(h)); face(k, mir(outer), R, 0, CS); uint32_t v0 = uint32_t(b.v.size()); for (auto& v : k.v) b.vert({-v.p.x, y + d, v.p.z}, {0, 1, 0}, v.u, v.v, CS); for (uint32_t q : k.i) b.i.push_back(q + v0); }
@@ -89,7 +91,7 @@ struct Carver {                              // finds the models of tools/blende
 };
 inline void knob(MeshBuilder& b, vec3 c, float r, int l) { if (l == 0) { b.sphere(c, {r, r, r * .85f}, 6, CS); return; } vec3 p[6] = {{c.x + r, c.y, c.z}, {c.x, c.y + r, c.z}, {c.x - r, c.y, c.z}, {c.x, c.y - r, c.z}, {c.x, c.y, c.z + r}, {c.x, c.y, c.z - r}}; for (int k = 0; k < 4; k++) { b.tri(p[k], p[(k + 1) % 4], p[4], CS); if (l < 2) b.tri(p[(k + 1) % 4], p[k], p[5], CS); } }
 // a leaf curling out from an edge at p: out = away from the edge, up = along it, both unit
-inline void crocket(const Carver& C, MeshBuilder& b, vec3 p, vec3 out, vec3 up, float s, int l, float soot) { vec3 side = cross(out, up); if (l > 1 || !C.put(b, "cath_crocket", l, {p, side * s, out * -s, up * s}, soot)) knob(b, p + out * (s * .5f), s * .42f, 2); }
+inline void crocket(const Carver& C, MeshBuilder& b, vec3 p, vec3 out, vec3 up, float s, int l, float soot) { vec3 side = cross(out, up); if (l > 1 || !C.put(b, "cath_crocket", l + 1, {p, side * s, out * -s, up * s}, soot)) knob(b, p + out * (s * .5f), s * .42f, 2); }
 inline void finial(const Carver& C, MeshBuilder& b, vec3 p, float s, int l, float soot) { if (l > 1 || !C.put(b, "cath_finial", l, {p, {s, 0, 0}, {0, s, 0}, {0, 0, s}}, soot)) { b.cyl(p, p + vec3{0, 0, s * .8f}, s * .1f, s * .08f, 4, CS, false); knob(b, p + vec3{0, 0, s * .7f}, s * .3f, 2); } }
 // an n-sided spire: stone scales and crockets up its edges
 inline void spire(const Carver& C, MeshBuilder& b, vec3 o, float z1, float r, int n, int rows, float s, int l, float soot, float scale = .24f) {
