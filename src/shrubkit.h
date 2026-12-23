@@ -39,9 +39,9 @@ inline void cap(Mesh& m, vec3 c, vec3 n, vec3 up, float L, float rise, int layer
     vtx(m, c + n * (rise * L), n, U + .247f, V + .247f, layer, mid, ao, wind, 1, id); for (int k = 0; k < 4; k++) { const float x = k == 1 || k == 2 ? .5f : -.5f, y = k > 1 ? .5f : -.5f; const vec3 q = s * x + t * y; vtx(m, c + q * L, n * .7f + q * bend, U + .494f * (x + .5f), V + .494f * (.5f - y), layer, rim, edge, wind, 1, id); }
     for (uint32_t k = 0; k < 4; k++) for (uint32_t i : {0u, 1 + k, 1 + (k + 1) % 4}) m.i.push_back(o + i);
 }
-// a stick with bark, drawn among leaf cards
+// a stick with bark, drawn among leaf cards; a thin one takes the strip of the picture that has no furrow (it ran down every twig as a black line)
 inline void stick(Mesh& m, const std::vector<vec3>& p, float r0, float r1, C3 c, float a0, float a1) {
-    const uint32_t o = uint32_t(m.v.size()); const size_t n = p.size(); for (size_t k = 0; k < n; k++) { const vec3 t = normalize(p[std::min(n - 1, k + 1)] - p[k ? k - 1 : 0]), e = normalize(cross(t, std::fabs(t.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), f = cross(t, e); const float u = float(k) / float(n - 1), r = mixf(r0, r1, u); for (int j = 0; j < 4; j++) { const float a = j * 2.0944f; const vec3 q = e * std::cos(a) + f * std::sin(a); vtx(m, p[k] + q * r, q, .52f + .14f * j, .52f + .46f * u, L_TUFT, c, mixf(a0, a1, u), .05f, 1, 90); } }
+    const uint32_t o = uint32_t(m.v.size()); const size_t n = p.size(); for (size_t k = 0; k < n; k++) { const vec3 t = normalize(p[std::min(n - 1, k + 1)] - p[k ? k - 1 : 0]), e = normalize(cross(t, std::fabs(t.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), f = cross(t, e); const float u = float(k) / float(n - 1), r = mixf(r0, r1, u); for (int j = 0; j < 4; j++) { const float a = j * 2.0944f; const vec3 q = e * std::cos(a) + f * std::sin(a); vtx(m, p[k] + q * r, q, .515f + (r0 > .02f ? .145f : .026f) * j, .52f + .46f * u, L_TUFT, c, mixf(a0, a1, u), .05f, 1, 90); } }
     for (size_t k = 0; k + 1 < n; k++) for (uint32_t j = 0; j < 3; j++) { const uint32_t a = o + uint32_t(k) * 4 + j; for (uint32_t i : {a, a + 1, a + 5, a, a + 5, a + 4}) m.i.push_back(i); }
 }
 // what the shears leave: the skin of a clipped hedge is a crowd of bosses four to eight centimetres wide, each a tuft of short shoots out of one cut twig, dark between them
