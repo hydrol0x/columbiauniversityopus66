@@ -23,8 +23,8 @@ void cathStone(Cath c, vec3 P, vec3 gN, vec3 T, vec3 B, vec3 grain, float px, ve
     } else {
         float s = vE.y, foot = smoothstep(44.5, 40.5, P.z + n1 * 1.5) * (c.m == 6 ? .1 : .30), under = exp(-dl * 1.7), sheet = smoothstep(.42, .72, runs + .22 * exp(-dl * .6)) * exp(-dl * .30);
         float S = s + foot + .45 * under + .42 * sheet * step(dl, 8.) + .30 * smoothstep(.35, .8, up) - .10 * smoothstep(-.3, -.8, up);
-        float t = clamp((c.m == 0 || c.m == 4 ? mix(.45, h, .25) : mix(.42, h, c.seen)) * .95 + S * 1.05 - .42 + (n0 - .5) * .55 + (n1 - .5) * .35, 0., 1.25);
-        vec3 cream = mix(vec3(.515, .440, .335), vec3(.480, .430, .355), h2), a = mix(cream, vec3(.345, .318, .272), smoothstep(.10, .55, t)); a = mix(a, vec3(.185, .174, .154), smoothstep(.55, 1.1, t));
+        float t = clamp((c.m == 0 || c.m == 4 ? mix(.45, h, .25) : mix(.42, h, c.seen)) * .62 + S * 1.05 - .26 + (n0 - .5) * .50 + (n1 - .5) * .30, 0., 1.25);
+        vec3 cream = mix(vec3(.475, .398, .296), vec3(.432, .378, .304), h2), a = mix(cream, vec3(.330, .292, .236), smoothstep(.08, .55, t)); a = mix(a, vec3(.178, .160, .134), smoothstep(.55, 1.1, t));
         a *= .72 + .28 * grain; a *= .90 + .20 * n2; a *= 1. + (n3 - .5) * .16;
         float cav = 1. - ao, f = smoothstep(.50, 1.02, S * .92 + cav * (.30 + .55 * s) + (n2 - .5) * .42 + (n3 - .5) * .26 + (runs - .5) * .35); a = mix(a, vec3(.043, .040, .036) * (.7 + .6 * n3), f * .93);      // soot, thickest where no rain comes
         float ledge = max(smoothstep(.25, .7, up), exp(-dl * 2.2)), south = .55 - .35 * gN.y, ru = smoothstep(.62 - .16 * south, .80 - .10 * south, n0 * .55 + r2 * .30 + n2 * .15) * ledge * (1. - .6 * f); a = mix(a, vec3(.40, .215, .095) * (.55 + .8 * n3), ru * .75);      // iron from the cramps

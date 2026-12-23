@@ -50,9 +50,13 @@ inline void loft(MeshBuilder& b, const std::vector<Row3>& R, const std::function
         for (uint32_t k = 0; k + 1 < n; k++) { uint32_t a = v0 + 2 * k; b.i.insert(b.i.end(), {a, a + 1, a + 3, a, a + 3, a + 2}); } if (done) done(int(r), s0); }
 }
 // ---- mouldings and tracery -------------------------------------------------------------------
+inline void strip(MeshBuilder& b, const Pts& P, bool closed, float o0, float o1, float y) {      // a flat band along a line in the plane y, from o0 to o1 to its left; u runs along it (wk::run would close its ends as far as y = 0)
+    const int n = int(P.size()), segs = closed ? n : n - 1; if (n < 2) return; auto nl = [&](int a, int c) { vec2 d = normalize(P[size_t(c)] - P[size_t(a)]); return vec2{-d.y, d.x}; }; auto mit = [&](int k) { vec2 a = closed || k ? nl((k + n - 1) % n, k) : nl(k, k + 1), c = closed || k + 1 < n ? nl(k, (k + 1) % n) : a, h = normalize(a + c); return h * (1 / std::max(.35f, dot(h, a))); };
+    float u = 0; for (int k = 0; k < segs; k++) { int j = (k + 1) % n; vec2 a = P[size_t(k)], c = P[size_t(j)], ma = mit(k), mc = mit(j); float L = length(c - a); auto at = [&](vec2 q, vec2 m, float o) { return vec3{q.x + m.x * o, y, q.y + m.y * o}; }; size_t v0 = b.v.size(); b.quad(at(a, ma, std::min(o0, o1)), at(c, mc, std::min(o0, o1)), at(c, mc, std::max(o0, o1)), at(a, ma, std::max(o0, o1)), CS); if (b.v.size() == v0 + 4) { b.v[v0].u = b.v[v0 + 3].u = u; b.v[v0 + 1].u = b.v[v0 + 2].u = u + L; b.v[v0].v = b.v[v0 + 1].v = 0; b.v[v0 + 2].v = b.v[v0 + 3].v = std::fabs(o1 - o0); } u += L; }
+}
 inline void bar(MeshBuilder& b, const Pts& P, bool closed, float w, float y, float d, int l) {     // a moulded bar of stone along a line in the plane of the window: rolls and hollows down to the glass
     float h = w / 2; if (l == 0) wk::run(b, P, closed, {{h, y + d}, {h, y + d * .55f}, {h * .72f, y + d * .40f}, {h * .60f, y + d * .16f}, {h * .30f, y}, {-h * .30f, y}, {-h * .60f, y + d * .16f}, {-h * .72f, y + d * .40f}, {-h, y + d * .55f}, {-h, y + d}}, CS);
-    else if (l == 1) wk::run(b, P, closed, {{h, y + d}, {h * .5f, y}, {-h * .5f, y}, {-h, y + d}}, CS); else wk::run(b, P, closed, {{h, y + d * .3f}, {-h, y + d * .3f}}, CS);
+    else if (l == 1) wk::run(b, P, closed, {{h, y + d}, {h * .5f, y}, {-h * .5f, y}, {-h, y + d}}, CS); else strip(b, P, closed, -h, h, y + d * .3f);
 }
 inline Pts circle(float x, float z, float r, int n) { return wk::ring(x, z, r, n); }
 inline Pts foil(float x, float z, float r, int n, int s, float turn = 0, float deep = .52f) {      // an opening of n lobes in a circle of radius r (counter-clockwise)
@@ -90,7 +94,7 @@ inline void finial(const Carver& C, MeshBuilder& b, vec3 p, float s, int l, floa
 // an n-sided spire: stone scales and crockets up its edges
 inline void spire(const Carver& C, MeshBuilder& b, vec3 o, float z1, float r, int n, int rows, float s, int l, float soot, float scale = .24f) {
     Row3 A, B; float fin = s * 2.2f, h = z1 - fin - o.z, a0 = n == 4 ? PI / 4 : PI / n; for (int k = 0; k <= n; k++) { float a = 2 * PI * k / n + a0; A.push_back({o.x + r * std::cos(a), o.y + r * std::sin(a), o.z}); B.push_back({o.x + r * .09f * std::cos(a), o.y + r * .09f * std::sin(a), z1 - fin}); } size_t v0 = b.v.size();
-    for (int k = 0; k < n; k++) { size_t q = b.v.size(); b.quad(A[size_t(k)], A[size_t(k) + 1], B[size_t(k) + 1], B[size_t(k)], CS); float w = length(A[size_t(k) + 1] - A[size_t(k)]) / scale; b.v[q].u = -w / 2; b.v[q + 1].u = w / 2; b.v[q + 2].u = w * .045f; b.v[q + 3].u = -w * .045f; b.v[q].v = b.v[q + 1].v = 0; b.v[q + 2].v = b.v[q + 3].v = h / scale; } st(b, v0, scale > 0 ? SCALES : CARVED, soot);
+    for (int k = 0; k < n; k++) { size_t q = b.v.size(); b.quad(A[size_t(k)], A[size_t(k) + 1], B[size_t(k) + 1], B[size_t(k)], CS); const float sc = scale > 0 ? scale : 1.f; float w = length(A[size_t(k) + 1] - A[size_t(k)]) / sc; b.v[q].u = -w / 2; b.v[q + 1].u = w / 2; b.v[q + 2].u = w * .045f; b.v[q + 3].u = -w * .045f; b.v[q].v = b.v[q + 1].v = 0; b.v[q + 2].v = b.v[q + 3].v = h / sc; } st(b, v0, scale > 0 ? SCALES : CARVED, soot);
     size_t v1 = b.v.size(); if (l == 2) rows = std::max(3, rows / 2); for (int k = 0; k < n; k++) { if (l == 2 && n > 4 && (k & 1)) continue; vec3 e = normalize(B[size_t(k)] - A[size_t(k)]), o2 = normalize(vec3{A[size_t(k)].x - o.x, A[size_t(k)].y - o.y, 0}); for (int q = 0; q < rows; q++) { float t = (q + .5f) / (rows + .3f); crocket(C, b, A[size_t(k)] + (B[size_t(k)] - A[size_t(k)]) * t, o2, e, s * mixf(1.05f, .62f, t), l, soot); } } st(b, v1, CARVED, soot); size_t v2 = b.v.size(); finial(C, b, {o.x, o.y, z1 - fin * 1.05f}, fin * 1.05f, l, soot); st(b, v2, CARVED, soot);
 }
 // steep little gable over a cusped arch, its face at y, d thick, from z to top
