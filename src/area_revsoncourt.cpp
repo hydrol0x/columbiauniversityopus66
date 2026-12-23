@@ -2,6 +2,7 @@
 // Casa Italiana. Measured with cameras solved on the building behind (drone 278 and 282, tour 1098 to 1112, walk with children 1942), in the city's lidar and in the aerial.
 // The floor of the lane (46.46) comes from three things in one picture: the foot of its end wall, Casa's window axes and the lidar on the ivy of its beds.
 #include "campus.h"
+#include "seasons.h"
 #include "masonry.h"
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t = {}, float z = -1e9f);      // area_shrubs.cpp
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise);
@@ -169,8 +170,8 @@ void revsonCourtPlants(World& w) {      // from revsonPlants, once the shrubs ex
     for (float y = LS_ + .4f; y < 22.9f; y += .24f) for (int k = 0; k < 2; k++) w.put(h.i(2) ? "ivy_mat0" : "ivy_mat1", {LX + .10f + k * .30f + h.range(-.05f, .05f), y + h.range(-.08f, .08f), 48.43f}, h.f() * 6.283f, 0, 0, leaf(h), h.range(.8f, 1.1f), h.f());
     { const vec3 a{X0 + e, Y0 + e, LIP}, b{X1 - e, Y0 + e, LIP}, c{X1 - e, Y1 - e, LIP}, d{X0 + e, Y1 - e, LIP}; const vec3 q[4][2] = {{a, d}, {d, c}, {c, b}, {b, a}}; for (int k = 0; k < 4; k++) fringe(w, q[k][0], q[k][1], .62f, 700 + uint64_t(k)); }
     for (vec2 q : {vec2{181.4f, 182.9f}, vec2{196.4f, 197.9f}}) for (int k = 0; k < 5; k++) { const float x = q.x + .16f + k * .29f; const vec3 a{x, Y0 + .62f, 43.80f}, b{x, Y1 - .72f, 43.80f}; if (k < 2) fringe(w, b, a, .8f, 720 + uint64_t(q.x) + uint64_t(k), 1.f, 1.35f); else fringe(w, a, b, .8f, 720 + uint64_t(q.x) + uint64_t(k), 1.f, 1.35f); }
-putTree(w, "column0", {164.15f, -4.9f, LF + 3 * TIER - .05f}, 1.3f, {255, 250, 244}, {225, 235, 220}, .57f, .3f); putTree(w, "column1", {164.5f, 13.0f, LF + 3 * TIER - .05f}, .4f, {255, 250, 244}, {225, 235, 220}, .50f, .6f);
+putTree(w, "column0", {164.15f, -4.9f, LF + 3 * TIER - .05f}, 1.3f, {255, 250, 244}, {225, 235, 220}, .57f, .3f, leafKind("ginkgo")); putTree(w, "column1", {164.5f, 13.0f, LF + 3 * TIER - .05f}, .4f, {255, 250, 244}, {225, 235, 220}, .50f, .6f, leafKind("ginkgo"));
     for (vec2 q : {vec2{167.05f, 1.55f}, vec2{167.0f, 7.2f}}) plant(w, "arbor", q.x, q.y, .30f, 1.55f, {214, 226, 210}, LF + .45f); for (vec2 q : {vec2{162.6f, 19.9f}, vec2{164.6f, 20.4f}, vec2{166.3f, 20.0f}}) plant(w, "box", q.x, q.y, .36f, .66f, {190, 200, 186}, LF + .36f);
     int n = 0; for (vec2 q : TUBS) { plant(w, "open", q.x, q.y, .36f, 1.0f, {190, 180, 175}, D + .66f); ivyTub(w, {q.x, q.y, D + .80f}, 0, .40f, .40f, .30f, 9, uint64_t(900 + n++)); }
-    for (vec2 q : BOWLS) { putTree(w, "cherry0", {q.x, q.y, D + .60f}, q.x, {226, 220, 214}, {225, 235, 220}, .42f, .4f); ivyMat(w, {q.x, q.y, D + .64f}, .9f, uint64_t(q.x)); }
+    for (vec2 q : BOWLS) { putTree(w, "cherry0", {q.x, q.y, D + .60f}, q.x, {226, 220, 214}, {225, 235, 220}, .42f, .4f, leafKind("crab-apple")); ivyMat(w, {q.x, q.y, D + .64f}, .9f, uint64_t(q.x)); }
 }

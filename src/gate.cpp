@@ -1,6 +1,7 @@
 // Broadway gate at 116th Street. Every size here was measured from the opening shots of the walking tour (four frames
 // solved together against the surveyed kerbs and the corners of Dodge and Pulitzer Halls) and checked against street photographs.
 #include "roads.h"
+#include "railkit.h"
 Tint stoneTint(vec3 albedo);      // stonework.cpp
 static const Tint IRONT{255, 255, 255}, STONE{236, 224, 228};
 static void ring(MeshBuilder& m, vec3 c, vec3 u, vec3 v, float r, float t) { std::vector<vec3> p; for (int i = 0; i <= 12; i++) { float a = 2 * PI * i / 12; p.push_back(c + u * (r * std::cos(a)) + v * (r * std::sin(a))); } m.tube(p, t, 4, M_IRON); }
@@ -17,6 +18,7 @@ static void tallFence(World& w, vec2 a, vec2 b, float z, float zk, float zr, flo
         for (float h : {zr - .10f, zr - .30f}) m.lathe({{.016f, -.045f}, {.036f, 0}, {.016f, .045f}}, 6, {x, 0, h}, M_IRON); m.lathe({{.034f, 0}, {.034f, .05f}, {.016f, .075f}, {.036f, .125f}, {.016f, .175f}}, 6, {x, 0, zk}, M_IRON); }
     w.st.frame({0, 0, 0}); w.st.tint = {}; vec3 A{a.x, a.y, z}, B{b.x, b.y, z}, U{0, 0, zt}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q);
 }
+void gateFence(World& w, vec2 a, vec2 b, float z, float zk, float zr, float zt) { tallFence(w, a, b, z, zk, zr, zt); }      // the same fence stands on 116th Street before Wien Hall (b_wiencourt.cpp)
 // open lattice pier carrying a lantern
 static void lampPier(World& w, vec2 c, float z) {
     auto& m = w.st; m.frame({c.x, c.y, z}); m.tint = {214, 204, 194}; m.box({-.43f, -.43f, -.5f}, {.43f, .43f, .27f}, M_GRANITE, 16); m.tint = IRONT; const float r = .375f, H = 3.74f; const vec3 Z{0, 0, 1};
@@ -123,13 +125,8 @@ void stepRails(World& w) {
     for (float x : {-17.5f, 16.5f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends
         const float y0 = s ? -54.5f : -61.85f, y1 = s ? -50.11f : -57.08f; const int n = 4; auto Z = [&](float y) { return nosing(clampf(y, s ? -54.34f : -61.69f, s ? -50.28f : -57.255f)) + .90f; };
         const float yb = s ? -54.35f : -61.7f, td = s ? .51f : .495f, rs = .159f, zb = s ? 45.09f : 43.5f;
-        for (int t : s ? std::vector<int>{1, 3, 4, 5, 6, 8} : std::vector<int>{2, 4, 5, 6, 7, 8, 9}) {      // flat posts on square feet, a round neck under the rail; treads counted at 216 s on the lower flight
-            const float y = yb + td * (t - .5f), z = zb + rs * t, top = Z(y); m.box({x - .036f, y - .036f, z - .01f}, {x + .036f, y + .036f, z + .012f}, M_ALU, 16); m.box({x - .028f, y - .028f, z + .012f}, {x + .028f, y + .028f, z + .034f}, M_ALU, 16);
-            m.box({x - .021f, y - .013f, z + .034f}, {x + .021f, y + .013f, top - .085f}, M_ALU, 16); m.tube({{x, y, top - .086f}, {x, y, top - .076f}}, .013f, 8, M_ALU); m.tube({{x, y, top - .085f}, {x, y, top}}, .009f, 8, M_ALU); }
-        std::vector<vec3> R = {{x, y0 + (s ? 0 : .55f), 0}, {x, y1 - .10f, 0}, {x, y1 + .22f, 0}}; for (auto& r : R) r.z = Z(r.y); R[2].z = R[1].z;      // a flat cap with rounded edges and a shallow groove either side of its middle
-        const vec2 pr[12] = {{-.018f, -.012f}, {.018f, -.012f}, {.025f, -.004f}, {.025f, .004f}, {.019f, .012f}, {.010f, .013f}, {.008f, .011f}, {-.008f, .011f}, {-.010f, .013f}, {-.019f, .012f}, {-.025f, .004f}, {-.025f, -.004f}}; auto at = [&](int k, int q) { q %= 12; return R[k] + vec3{pr[q].x * 1.25f, 0, pr[q].y * 1.2f}; };
-        for (int k = 0; k < 2; k++) for (int q = 0; q < 12; q++) m.quad(at(k, q + 1), at(k, q), at(k + 1, q), at(k + 1, q + 1), M_ALU);
-        for (int k : {0, 2}) for (int q = 1; q < 11; q += 2) { vec3 a = at(k, 0), b1 = at(k, q), b2 = at(k, q + 1), b3 = at(k, q + 2); if (k) m.quad(a, b3, b2, b1, M_ALU); else m.quad(a, b1, b2, b3, M_ALU); }
+        std::vector<vec3> F; for (int t : s ? std::vector<int>{1, 3, 4, 5, 6, 8} : std::vector<int>{2, 4, 5, 6, 7, 8, 9}) F.push_back({x, yb + td * (t - .5f), zb + rs * t});      // treads counted at 216 s on the lower flight
+        const float ya = y0 + (s ? 0 : .55f); rk::brassPath(w, {{x, ya - .10f, Z(ya) - .02f}, {x, ya, Z(ya)}, {x, y1 - .10f, Z(y1 - .10f)}, {x, y1 + .22f, Z(y1 - .10f)}}, F); (void)n;
         vec3 A{x, y0, Z(y0) - .9f}, B{x, y1, Z(y1) - .9f}, U{0, 0, 1}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
     // the low cheeks either side (seconds 200, 238 and 260, 2017 lidar): a broad kerb of pink granite that stands little above the nosings, a moulded slab on its
     // back, both running past the landing without a break
