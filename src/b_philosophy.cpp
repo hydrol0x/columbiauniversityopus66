@@ -183,7 +183,7 @@ void side(World& w, const Side& s, const std::vector<Bay>& B, const std::vector<
     auto lip = [](mas::Mould m, float h) { return m.to(.055f, h - .115f).out(.012f).up(.012f).reversa(.038f, .045f, 6).out(.018f).up(.038f).to(-.28f, h + .004f); };      // the moulded upper edge of the sill bands
     c.in(LT); bands(arches, Z_I0, P({{.035f, 0}, {.035f, hI}, {-.1f, hI + .003f}})); bands(lo, Z_S0, lip(P({{.043f, 0}, {.043f, .085f}, {.055f, .090f}}), hS)); bands(hi, Z_T0, lip(P({{.075f, 0}, {.075f, .055f}, {.068f, .075f}, {.045f, .085f}, {.045f, .22f}, {.055f, .225f}}), hT));
     // windows and their surrounds
-    int n = 0; auto win = [&](const char* nm, float x, float y, float z0, float z1, float hw, View v) { c.put(nm, x, y, (z0 + z1) / 2, hw, (z1 - z0) / 2, SW, seedFor(v, s.k * 97 + n++ * 7)); };
+    int n = 0; auto win = [&](const char* nm, float x, float y, float z0, float z1, float hw, View v) { c.put(nm, x, y, (z0 + z1) / 2, hw, (z1 - z0) / 2, SW, seedFor(v, s.k * 97 + n++ * 7)); if (v == LIT && z0 < 48) w.commonRoom(nm, 4, 46.5f, 6.5f); };      // the north end is one room (936-976)
     const mas::Mould FR = P({{0, .085f}, {-.012f, .100f}, {-.045f, .100f}, {-.055f, .088f}, {-.080f, .074f}, {-.105f, .068f}, {-.110f, .050f}, {-.150f, .050f}});
     auto panel = [&](float x, float hw, float z0, float z1, const std::vector<Op>& o, bool head) { c.in(LT); cut(b, x - hw + .14f, x + hw - .14f, -.05f, z0, z1 - (head ? .14f : 0), o, ST); mas::surround(b, x, hw, z0, head ? z1 : z1 + .16f, FR, 0, ST, false); if (head) b.quad({x - hw, .02f, z1 - .005f}, {x + hw, .02f, z1 - .005f}, {x + hw, .0f, z1 - .005f}, {x - hw, .0f, z1 - .005f}, ST); };
     for (auto& q : B) { float x = q.x;
