@@ -96,9 +96,9 @@ class Build:
             e = np.roll(p, -1, 0) - p; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9); nr = np.stack([e[:, 1], -e[:, 0]], 1); m = nr + np.roll(nr, 1, 0); m /= np.maximum((m * m).sum(1, keepdims=True) / 2, .3); g = at(p - m * bevel, y0); rows = [g, f, b]
         s.grid(np.stack(rows, 1), cu=True); s.ngon(g)
         if back: s.ngon(b, flip=True)
-    def text(s, txt, size, c, depth, spacing=1.05, dims=None, light=False, res=3):
+    def text(s, txt, size, c, depth, spacing=1.05, dims=None, light=False, res=3, off=0.):
         """raised capitals facing -Y, centred at c = (x, y of the wall, z)"""
-        cu = bpy.data.curves.new("t", "FONT"); cu.body = txt; cu.size = size; cu.extrude = depth / 2; cu.space_character = spacing; cu.resolution_u = res; f = FONT(light)
+        cu = bpy.data.curves.new("t", "FONT"); cu.body = txt; cu.size = size; cu.extrude = depth / 2; cu.space_character = spacing; cu.resolution_u = res; cu.offset = off; f = FONT(light)
         if f: cu.font = f
         o = bpy.data.objects.new("t", cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); P = A([v.co for v in me.vertices]); lo, hi = P.min(0), P.max(0); P -= (lo + hi) / 2
         if dims: P[:, 0] *= dims[0] / (hi - lo)[0]; P[:, 1] *= dims[1] / (hi - lo)[1]
