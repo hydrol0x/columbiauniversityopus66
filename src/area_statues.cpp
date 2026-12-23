@@ -18,12 +18,10 @@ void tub(World& w, float x, float y, uint32_t seed) {
     for (int k = 0; k < 520; k++) { float a = g.f() * 6.283f, h = g.range(-.35f, 1.f), c = std::sqrt(1 - h * h); w.put(card, {x + .43f * c * std::cos(a), y + .43f * c * std::sin(a), z + .84f + .39f * h}, a + PI / 2 + g.gauss() * .4f, 0, 0, {uint8_t(126 + g.range(0, 40)), uint8_t(136 + g.range(0, 34)), 104}, g.range(.42f, .62f), g.f()); }
 }
 void lionCourt(World& w) {
-    for (float x : {-46.70f, -51.45f}) put(w, "st_slabbench", x, 58.38f, 0, PALE); put(w, "st_slabbench", -54.10f, 60.75f, 90, PALE);
     tub(w, -53.75f, 58.30f, 11); tub(w, -53.80f, 63.05f, 23);
     const float z = w.groundZ(-50, 58.0f); slab(w, {-54.75f, 57.62f, z - .1f}, {-44.35f, 57.86f, z + .045f}, M_LIMESTONE, KERBS); slab(w, {-54.75f, 57.86f, z - .1f}, {-54.55f, 63.6f, z + .045f}, M_LIMESTONE, KERBS);
 }
 void build(World& w) {
-    stretched(w, "stone_bench", "st_slabbench", {1.227f, 1.03f, 1.03f});
     { MeshBuilder m; m.tint = {236, 226, 208}; m.lathe({{.26f, 0}, {.27f, .03f}, {.265f, .05f}, {.345f, .47f}, {.36f, .475f}, {.365f, .50f}, {.352f, .515f}, {.372f, .60f}, {.40f, .605f}, {.42f, .625f}, {.42f, .655f}, {.40f, .672f}, {.365f, .67f}, {.34f, .60f}}, 28, {0, 0, 0}, M_LIMESTONE);
       for (auto& v : m.v) { float a = std::atan2(v.p.y, v.p.x); if (v.p.z > .59f) v.p.z += .008f * std::sin(a * 11); } m.tint = {60, 52, 44}; m.lathe({{.36f, .61f}, {.02f, .63f}}, 20, {0, 0, 0}, M_LITTER);
       size_t v0 = m.v.size(); m.tint = {86, 98, 70}; m.sphere({0, 0, .84f}, {.40f, .40f, .37f}, 20, M_HEDGE, -.6f); for (size_t i = v0; i < m.v.size(); i++) { auto& p = m.v[i].p; float n = 1 + .035f * std::sin(p.x * 23 + 1.3f) * std::sin(p.y * 19) * std::sin(p.z * 21); p.x *= n; p.y *= n; } addProto(w, "st_tub", m, 180, true); }
