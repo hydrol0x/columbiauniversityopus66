@@ -3,6 +3,7 @@
 // the surveyed footprint. The survey's 71.5 m is the ridge: the cornice ends at 67.5 m.
 #include "campus.h"
 #include "lettering.h"
+#include "halls_kit.h"
 namespace {
 const float X0 = -117.73f, Y0 = -137.05f, X1 = -55.0f, Y1 = -120.92f, D = .20f;      // footprint; the storeys above the base stand back by D
 const float ZF = 41.34f, ZL = 41.18f, ZP = 41.30f, ZBELT = 45.83f, ZA = 47.65f, SPR = 52.05f;                    // door sills, landing, its raised part by the east door, belt over the base, sill and springing of the great arches
@@ -11,7 +12,7 @@ const float ZSOF = 58.58f, ZENT = 60.74f, ZSON = ZA + 10.42f, ZENN = 60.40f;    
 const float JZ[15] = {39.6f, 41.755f, 42.08f, 42.57f, 42.90f, 43.385f, 43.71f, 44.20f, 44.525f, 45.01f, 45.34f, ZBELT, 46.65f, 47.16f, 47.46f};      // bed joints of the channelled base: deep and shallow courses in turn
 const float BX[13] = {-113.6f, -109.3f, -105.0f, -100.8f, -96.5f, -90.8f, -86.4f, -82.0f, -76.3f, -72.0f, -67.7f, -63.4f, -59.1f};    // bays of the south front, from the west
 const float NX[13] = {-113.6f, -109.3f, -105.0f, -100.8f, -96.1f, -91.45f, -86.4f, -81.35f, -76.7f, -72.0f, -67.7f, -63.4f, -59.1f};    // and of the north front
-const Tint WHT{255, 255, 255}, SOOT{176, 160, 138}, SOOTD{134, 120, 102}, MUL{180, 180, 178}, SASH{58, 66, 66}, PANEL{150, 144, 147}, IRONB{120, 122, 128}, DOOR{204, 152, 106}, DK{34, 36, 40}, BRK{255, 255, 242}, LS{247, 234, 222}, LSD{229, 214, 198};      // LS, LSD: this stone photographs a little pinker than the campus default
+const Tint WHT{255, 255, 255}, SOOT{176, 160, 138}, SOOTD{134, 120, 102}, MUL{180, 180, 178}, SASH{186, 194, 190}, PANEL{150, 144, 147}, IRONB{120, 122, 128}, DOOR{204, 152, 106}, DK{34, 36, 40}, BRK{255, 255, 242}, LS{247, 234, 222}, LSD{229, 214, 198};      // LS, LSD: this stone photographs a little pinker than the campus default
 const Mat LIM = M_LIMESTONE, BRICK = M_BRICK_HALL;
 using Fn = std::function<void(MeshBuilder&)>;
 // a prototype of fixed size, origin where the caller likes it; glass still learns its opening from the hw, hh given to put()
@@ -140,7 +141,7 @@ void furniture(World& w) {
 }
 // ---- walls ----------------------------------------------------------------------------------------------
 Face sub(const Face& f, float a, float b, float y, float z) { vec3 o = fp(f, a, y, z); return {o, f.yaw, b - a}; }      // part of a wall from a to b, moved y inwards
-void joints(MeshBuilder& b, size_t v0, float ch, float z) { float ph = z / ch - std::floor(z / ch); for (size_t i = v0; i < b.v.size(); i++) if (b.v[i].mat == LIM || b.v[i].mat == M_GRANITE) { b.v[i].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[i].ex[1] = uint8_t(ph * 255); } }      // block joints drawn by the wall shader
+void joints(MeshBuilder& b, size_t v0, float ch, float z) { float ph = z / ch - std::floor(z / ch); for (size_t i = v0; i < b.v.size(); i++) if (b.v[i].mat == LIM || b.v[i].mat == M_GRANITE || b.v[i].mat == M_MARBLE) { b.v[i].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[i].ex[1] = uint8_t(ph * 255); } }      // block joints drawn by the wall shader
 void ring(World& w, const Path& p, const std::vector<Prof>& pr, float z, Tint t, Mat m = LIM) { w.st.frame({0, 0, 0}); w.st.tint = t; w.st.sweep(p.p, p.closed, pr, z, m); w.st.tint = {}; }
 void blocks(World& w, const Path& p, float sp, float out, float z, float sc, Tint t) { along(p, sp, out, [&](vec2 q, float yaw) { w.put("dentil", {q.x, q.y, z}, yaw, 0, 0, t, sc); }); }
 void pier(World& w, const Face& f, float x0, float x1, float z0, float z1, float proud, uint32_t seed) {      // rusticated corner pier: deep and shallow courses in turn (.43 and .29 m), two stones each, with sunk joints
@@ -323,8 +324,9 @@ void build(World& w) {
     // base storey: channelled on the south, smooth towards the walks; the smooth stone sets back .07 under the belt and turns the corner as a pier 1.47 m wide
     const float CP = 1.47f, SET = .07f, ZDR = ZBELT + .017f;
     { std::vector<float> l, r; for (int k = 0; k < 5; k++) { l.push_back(cs[k]); r.push_back(cs[k + 8] - PXB + .05f); } coursed(w, sub(S, 0, PXA + .05f, 0, 0), holes(l), WREV, 1); coursed(w, sub(S, PXB - .05f, L, 0, 0), holes(r), WREV, 2, CP); for (int k : {0, 1, 2, 3, 4, 8, 9, 10, 11, 12}) w.put("pz_dhb", fp(S, cs[k], WREV, WZ), S.yaw, HB, WH); { b.frame({S.o.x, S.o.y, 0}, S.yaw); b.tint = {46, 48, 52}; for (int q = 1; q < 10; q++) { float u = cs[4] - HB + 2 * HB * q / 10; b.box({u - .010f, WREV - .028f, WZ - WH + .08f}, {u + .010f, WREV - .008f, WZ + WH - .05f}, M_IRON, 8 | 16 | 32); } b.tint = {}; b.frame({0, 0, 0}); }      // bars in the window beside the west doorway (1922 s)
-      b.frame({S.o.x, S.o.y, 0}); b.tint = LS; size_t v = b.v.size(); b.box({L - CP, SET, 39.6f}, {L - SET, SET + .05f, ZDR}, LIM, 1 | 2 | 8 | 16 | 32); b.quad({L - CP, 0, 39.6f}, {L - CP, SET, 39.6f}, {L - CP, SET, ZDR}, {L - CP, 0, ZDR}, LIM); joints(b, v, .9f, 39.6f); b.tint = SOOTD; b.quad({L - CP, SET, ZDR}, {L, SET, ZDR}, {L, 0, ZDR}, {L - CP, 0, ZDR}, LIM); b.tint = {120, 110, 98}; b.quad({L - CP, -.002f, 46.345f}, {L, -.002f, 46.345f}, {L, -.002f, 46.37f}, {L - CP, -.002f, 46.37f}, LIM);
-      FacadeSpec q; q.centers = ce; for (float& x : q.centers) x -= SET; q.rows = levels(38.4f, {{ZDR, R(LIM, LS, "win_fixed", 2 * HB, 2.74f, 42.60f, nullptr, false, .30f)}}); q.sash = SASHD; facade(w, sub(E, SET, H - .08f, SET, 38.4f), q); for (float x : ce) w.put("pz_grille", fp(E, x, SET + .02f, 43.97f), E.yaw, 0, 0, {}, HB / HN);
+      b.frame({S.o.x, S.o.y, 0}); b.tint = {193, 182, 173}; size_t v = b.v.size(); b.box({L - CP, SET, 39.6f}, {L - SET, SET + .05f, ZDR}, M_MARBLE, 1 | 2 | 8 | 16 | 32); b.quad({L - CP, 0, 39.6f}, {L - CP, SET, 39.6f}, {L - CP, SET, ZDR}, {L - CP, 0, ZDR}, M_MARBLE); joints(b, v, .71f, 41.94f);      // the pier is grey-pink marble with fine veins, in courses of .71 m (second 1884)
+      b.tint = SOOTD; b.quad({L - CP, SET, ZDR}, {L, SET, ZDR}, {L, 0, ZDR}, {L - CP, 0, ZDR}, LIM); b.tint = {120, 110, 98}; b.quad({L - CP, -.002f, 46.345f}, {L, -.002f, 46.345f}, {L, -.002f, 46.37f}, {L - CP, -.002f, 46.37f}, LIM);
+      FacadeSpec q; q.centers = ce; for (float& x : q.centers) x -= SET; q.rows = levels(38.4f, {{ZDR, R(LIM, LS, "win_fixed", 2 * HB, 2.74f, 42.60f, nullptr, false, .30f)}}); q.sash = SASHD; const size_t ve = b.v.size(); facade(w, sub(E, SET, H - .08f, SET, 38.4f), q); joints(b, ve, .71f, 41.94f); for (float x : ce) w.put("pz_grille", fp(E, x, SET + .02f, 43.97f), E.yaw, 0, 0, {}, HB / HN);
       const float CB = 1.90f; coursed(w, sub(E, 0, CB, 0, 0), {}, 0, 3, 0, 11); coursed(w, sub(E, H - CB, H, 0, 0), {}, 0, 4, 0, 11); b.frame({E.o.x, E.o.y, 0}, E.yaw); b.tint = LS; v = b.v.size(); b.box({CB, 0, ZDR}, {H - CB, .05f, 46.36f}, LIM, 1 | 2 | 8 | 16); b.box({CB, .014f, 46.36f}, {H - CB, .05f, JZ[14]}, LIM, 1 | 2 | 8 | 16 | 32); b.box({H - .10f, 0, 38.4f}, {H, .16f, ZDR}, LIM, 8 | 16 | 32); b.quad({H, 0, ZDR}, {H, .16f, ZDR}, {H, .16f, ZA - .1f}, {H, 0, ZA - .1f}, LIM); joints(b, v, .9f, ZBELT); b.tint = SOOTD; b.quad({0, SET, ZDR}, {H, SET, ZDR}, {H, 0, ZDR}, {0, 0, ZDR}, LIM); b.tint = {}; b.frame({0, 0, 0}); }
     auto smooth = [&](Face f, const std::vector<float>& c, float hw, bool plinth) { FacadeSpec s; s.centers = c; Row r = R(LIM, LS, "win_fixed", 2 * hw, 2.60f, 42.95f, nullptr, false, .30f); s.rows = levels(38.4f, {{ZBELT, r}, {ZA, plinth ? R(LIM, LS) : RU(LIM, LS, 4)}}); s.sash = SASHD; Face g = f; g.o.z = 38.4f; facade(w, g, s); for (float x : c) w.put("pz_grille", fp(f, x, .02f, 44.25f), f.yaw, 0, 0, {}, hw / HN); };
     { std::vector<float> q = cn; for (float& x : q) x -= .14f; smooth(sub(N, .14f, L, 0, 0), q, HN, true); } smooth(W, ce, HN, true);
@@ -365,6 +367,8 @@ void build(World& w) {
     { float u = 56.48f; b.frame({N.o.x, N.o.y, 0}, N.yaw); b.tint = {112, 122, 120}; b.box({u - .70f, -.12f, 41.25f}, {u + .70f, 0, 42.9f}, M_ALU, 8); auto q = [&](float x0, float z0, float x1, float z1, float y, Tint t) { b.tint = t; b.quad({u + x0, -y, z0}, {u + x1, -y, z0}, {u + x1, -y, z1}, {u + x0, -y, z1}, M_SIGN); };      // campus map: lawns, plan and key, lit by two small lamps on arms
       (void)q; b.tint = {26, 27, 29}; b.box({u - .66f, -.128f, 41.29f}, {u + .66f, -.10f, 42.86f}, M_IRON, 8); campusMap(b, u - .61f, u + .61f, 41.34f, 42.81f, -.1300f);
       b.tint = DK; for (float x : {-.45f, .0f, .45f}) { b.cyl({u + x, 0, 43.02f}, {u + x, -.30f, 43.12f}, .012f, .012f, 5, M_IRON, false); b.box({u + x - .035f, -.37f, 43.06f}, {u + x + .035f, -.27f, 43.13f}, M_IRON); } b.tint = {}; b.frame({0, 0, 0}); }
+    // blue-green rollers behind nearly every window above the base (1926, 2012)
+    for (const char* n : {"pz_dh3", "pz_dh4", "pz_dha", "pz_dhp", "pz_archA", "pz_archB", "pz_archP"}) { halls::Panes g(w, n); g.n0 = 0; const bool arch = n[3] == 'a'; g.set(arch ? .22f : .46f, arch ? .40f : .36f, .02f, float(n[5]) * 1.3f, halls::TEAL); }
 }
 }  // namespace
 static Own reg({1082164}, build);

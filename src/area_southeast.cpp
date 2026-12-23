@@ -22,13 +22,6 @@ void ribbon(Mesh& m, vec3 o, vec3 d, float h, float reach, float wd, int sg, Tin
 }
 void protos(World& w) {
     { MeshBuilder h; h.tint = {40, 41, 42}; for (int k = 0; k < 4; k++) { float x = -.45f + .225f * k; std::vector<vec3> q; q.push_back({x, (k & 1) * .012f, 0}); for (int i = 0; i <= 8; i++) { float t = PI * i / 8; q.push_back({x + .17f - .17f * std::cos(t), (k & 1) * .012f, .13f + .15f * std::sin(t)}); } q.push_back({x + .34f, (k & 1) * .012f, 0}); h.tube(q, .0065f, 4, M_IRON); } h.tube({{-.45f, .006f, .09f}, {.56f, .006f, .09f}}, .005f, 3, M_IRON); addP(w, "se_hoop", h, 45, .8f, false); }
-    { MeshBuilder m; m.tint = PS;                                             // slab on two scrolled feet, 2.45 m
-      m.box({-1.225f, -.29f, .355f}, {1.225f, .29f, .47f}, M_JURA); m.box({-1.20f, -.265f, .325f}, {1.20f, .265f, .356f}, M_JURA, 32); for (float x : {-.82f, .82f}) { m.tint = PSD; const vec2 pr[7] = {{.25f, 0}, {.25f, .07f}, {.16f, .11f}, {.13f, .19f}, {.17f, .25f}, {.25f, .29f}, {.25f, .33f}}; for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 6; k++) { vec3 a{x - .11f, s * pr[k].x, pr[k].y}, b{x + .11f, s * pr[k].x, pr[k].y}, c{x + .11f, s * pr[k + 1].x, pr[k + 1].y}, d{x - .11f, s * pr[k + 1].x, pr[k + 1].y}; if (s < 0) m.quad(a, b, c, d, M_JURA); else m.quad(b, a, d, c, M_JURA); }
-          for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 6; k++) { float X = x + e * .11f; vec3 a{X, -pr[k].x, pr[k].y}, b{X, pr[k].x, pr[k].y}, c{X, pr[k + 1].x, pr[k + 1].y}, d{X, -pr[k + 1].x, pr[k + 1].y}; if (e > 0) m.quad(a, b, c, d, M_JURA); else m.quad(b, a, d, c, M_JURA); } }
-      addP(w, "se_bench", m, 220, 1.4f, true); }
-    { MeshBuilder m; m.tint = PS; const float L = 2.2f;                       // the long seat with a back and scrolled arms that faces the memorial
-      m.box({-L, -.06f, 0}, {L, .30f, .36f}, M_JURA, 16); m.box({-L, -.30f, .36f}, {L, .30f, .47f}, M_JURA); m.box({-L, -.22f, 0}, {L, -.05f, .10f}, M_JURA, 16); m.box({-L, .16f, .47f}, {L, .30f, .98f}, M_JURA, 16); m.box({-L - .05f, .12f, .98f}, {L + .05f, .34f, 1.07f}, M_JURA);
-      for (float s : {-1.f, 1.f}) { float a = s * (L + .02f), b = s * (L + .22f); m.box({std::min(a, b), -.30f, 0}, {std::max(a, b), .32f, .60f}, M_JURA, 16); m.cyl({std::min(a, b) - .01f, -.18f, .66f}, {std::max(a, b) + .01f, -.18f, .66f}, .125f, .125f, 16, M_JURA); m.box({std::min(a, b), -.10f, .60f}, {std::max(a, b), .32f, .76f}, M_JURA, 16); } addP(w, "se_seat", m, 260, 2.6f, true); }
 }
 
 // ---- edgings ----
@@ -52,10 +45,9 @@ void court(World& w) {
     // kerbs with hoops round both halves, open where the dark paving runs out to the walks
     kerb(w, join({{{83.55f, -152.6f}, {81.9f, -152.6f}, {79.1f, -155.6f}, {79.1f, -180.2f}}, arc(9.0f, 117, 63), {{92.85f, -180.2f}, {92.85f, -155.6f}, {90.1f, -152.6f}, {88.05f, -152.6f}}}), 1, -.04f, true, .07f);
     kerb(w, join({{{83.25f, -226.2f}, {81.9f, -226.2f}, {79.1f, -223.2f}, {79.1f, -201.8f}}, arc(9.0f, 243, 297), {{92.85f, -201.8f}, {92.85f, -223.2f}, {90.1f, -226.2f}, {88.35f, -226.2f}}}), -1, -.04f, true, .07f);
-    // slab benches on the edge of the paving, tables with four seats
-    struct B { float x, y; }; std::vector<vec3> keep; for (B b : {B{81.35f, -163.4f}, B{81.35f, -173.6f}, B{90.6f, -166.0f}, B{90.6f, -173.8f}, B{81.45f, -219.0f}, B{81.45f, -210.8f}, B{90.4f, -217.0f}, B{90.5f, -209.6f}}) { w.put("se_bench", {b.x, b.y, w.groundZ(b.x, b.y)}, PI / 2); for (float d : {-.8f, 0.f, .8f}) keep.push_back({b.x, b.y + d, .85f}); }
+    // tables with four seats; the benches on the edge of the paving are in area_benches.cpp, here only the places the planting has to leave free
+    struct B { float x, y; }; std::vector<vec3> keep; for (B b : {B{80.75f, -163.3f}, B{81.55f, -173.0f}, B{90.3f, -163.9f}, B{90.2f, -173.65f}, B{82.7f, -220.3f}, B{80.95f, -208.5f}, B{90.35f, -218.9f}, B{90.4f, -208.9f}}) for (float d : {-.8f, 0.f, .8f}) keep.push_back({b.x, b.y + d, .85f});
     int k = 0; for (B b : {B{83.0f, -156.6f}, B{82.9f, -161.0f}, B{82.8f, -169.2f}, B{83.3f, -175.8f}, B{88.2f, -157.8f}, B{88.9f, -169.2f}, B{88.8f, -175.6f}, B{88.2f, -215.4f}, B{88.2f, -211.4f}, B{83.3f, -216.6f}, B{83.4f, -212.4f}, B{83.5f, -206.4f}}) w.put("strap_table", {b.x, b.y, w.groundZ(b.x, b.y)}, .3f + .9f * k++);
-    { float z = w.groundZ(MEM.x, -182.9f); w.put("se_seat", {MEM.x - .5f, MEM.y + 7.55f, z}, 0); w.put("se_seat", {MEM.x - .2f, MEM.y - 7.65f, z}, PI); }
     // spreading juniper over ivy down the long sides, coral and yellow twigs towards the memorial
     const Tint J0{118, 146, 148}, J1{162, 184, 184}; for (vec2 t : {vec2{80.4f, -156.6f}, vec2{80.2f, -165.6f}, vec2{79.95f, -178.2f}, vec2{91.6f, -158.8f}, vec2{92.0f, -168.9f}, vec2{91.6f, -178.9f}, vec2{80.1f, -204.3f}, vec2{79.9f, -214.2f}, vec2{91.1f, -204.1f}, vec2{90.9f, -213.8f}, vec2{91.5f, -222.1f}, vec2{80.0f, -222.2f}}) keep.push_back({t.x, t.y, .6f});
     strew(w, {{79.62f, -179.6f}, {79.62f, -155.6f}, {81.9f, -152.7f}, {83.5f, -152.7f}, {81.6f, -156.6f}, {81.0f, -159.0f}, {81.0f, -179.0f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 41, keep);
@@ -65,7 +57,7 @@ void court(World& w) {
     for (float s : {1.f, -1.f}) { auto Y = [&](float d) { return MEM.y + s * d; }; for (int h = 0; h < 2; h++) { float x0 = h ? 86.3f : 82.0f, x1 = h ? 89.8f : 85.6f; strew(w, s > 0 ? std::vector<vec2>{{x0, Y(8.9f)}, {x1, Y(8.9f)}, {x1, Y(10.5f)}, {x0, Y(10.5f)}} : std::vector<vec2>{{x0, Y(10.5f)}, {x1, Y(10.5f)}, {x1, Y(8.9f)}, {x0, Y(8.9f)}}, "se_twig", .62f, .22f, .8f, 1.15f, 0, s > 0 ? Tint{176, 150, 74} : h ? Tint{146, 92, 78} : Tint{164, 128, 90}, s > 0 ? Tint{222, 196, 104} : h ? Tint{180, 124, 106} : Tint{196, 160, 114}, uint64_t(61 + h + (s > 0 ? 2 : 0))); } }
     // beds of lilyturf at the mouth of the cross walk
     kerb(w, {{71.2f, -189.45f}, {75.4f, -189.45f}, {75.4f, -184.9f}}, 1, .07f, false, .08f); kerb(w, {{71.4f, -192.75f}, {75.4f, -192.75f}, {75.4f, -197.2f}}, -1, .07f, false, .08f); const Tint A{232, 250, 214}, B2{255, 255, 240};
-    strew(w, {{72.1f, -189.4f}, {75.3f, -189.4f}, {75.3f, -185.8f}}, "se_lily", .40f, .14f, .95f, 1.35f, 0, A, B2, 71); strew(w, {{72.3f, -192.8f}, {75.3f, -196.4f}, {75.3f, -192.8f}}, "se_lily", .40f, .14f, .95f, 1.35f, 0, A, B2, 73);
+    lilyturf(w, {{72.1f, -189.4f}, {75.3f, -189.4f}, {75.3f, -185.8f}}, .22f, {255, 255, 238}, "sedge"); lilyturf(w, {{72.3f, -192.8f}, {75.3f, -196.4f}, {75.3f, -192.8f}}, .22f, {255, 255, 238}, "sedge");      // a mat of pale sedge round the lamps (1458)
 }
 
 // ---- between Butler and John Jay ----
@@ -91,12 +83,10 @@ void forecourt(World& w) {
     strew(w, {{54.95f, -223.4f}, {55.5f, -223.4f}, {55.5f, -221.7f}, {54.95f, -221.7f}}, "se_lily", .27f, .06f, .85f, 1.15f, 0, {232, 250, 214}, {255, 255, 240}, 81);
     strew(w, {{56.0f, -211.0f}, {72.0f, -211.0f}, {72.0f, -208.6f}, {56.0f, -208.6f}}, "se_juniper", 1.5f, .5f, .6f, .95f, .04f, {200, 212, 206}, {255, 255, 240}, 83); strew(w, {{56.0f, -211.0f}, {72.0f, -211.0f}, {72.0f, -209.6f}, {56.0f, -209.6f}}, "se_twig", 2.6f, .4f, .8f, 1.1f, 0, {150, 70, 62}, {200, 160, 118}, 89);
     // John Jay's north bed: kerb and hoops, a light variegated row before the dark hedge, four slab benches on the walk
-    kerb(w, {{55.5f, -229.62f}, {74.05f, -229.62f}, {74.05f, -235.4f}}, -1, .05f, true, .11f); { Rng g(91); for (float x = 55.9f; x < 73.6f; x += .62f) { plant(w, "euonymus", x, -230.06f + .06f * g.gauss(), g.range(.48f, .58f), g.range(.72f, .88f), {uint8_t(230 + g.i(25)), uint8_t(232 + g.i(23)), uint8_t(215 + g.i(40))}); } }      // variegated euonymus, knee high
+    kerb(w, {{55.5f, -229.62f}, {74.05f, -229.62f}, {74.05f, -235.4f}}, -1, .05f, true, .11f); { Rng g(91); for (float x = 55.9f; x < 73.9f; x += .62f) { plant(w, "euonymus", x, -230.02f + .06f * g.gauss(), g.range(.54f, .66f), g.range(.88f, 1.06f), {uint8_t(230 + g.i(25)), uint8_t(232 + g.i(23)), uint8_t(215 + g.i(40))}); } }      // variegated euonymus, knee high
     for (vec3 q : {vec3{42.9f, -229.35f, .92f}, vec3{42.6f, -230.9f, .80f}, vec3{43.0f, -222.2f, .80f}, vec3{42.7f, -220.8f, .72f}}) w.put("se_rhodo", {q.x, q.y, w.groundZ(q.x, q.y)}, q.x * 7, 0, 0, {}, q.z, .5f);      // broad evergreens by the library's side door
-    for (float x : {59.6f, 63.0f, 66.4f, 69.8f}) w.put("se_bench", {x, -229.0f, w.groundZ(x, -228.6f)}, 0);
     // along Hamilton's south wall: two dark pads framed in pale stone for the bicycles, a stone seat between them, round-headed bollards (1360)
     for (vec2 q : {vec2{57.6f, 66.1f}, vec2{69.2f, 74.9f}}) { const float z = std::max(w.groundZ(q.x, -138.1f), w.groundZ(q.y, -138.1f)) + .012f; bx(w, q.x, -137.95f, z - .1f, q.y, -136.84f, z, M_CONCRETE, {236, 232, 224}, 16); bx(w, q.x + .30f, -137.62f, z - .05f, q.y - .55f, -136.85f, z + .004f, M_ASPHALT, {110, 122, 138}, 16); }
-    w.put("se_bench", {67.7f, -137.16f, w.groundZ(67.7f, -138.1f)}, 0, 0, 0, {}, 1.06f);
 }
 
 // ---- 114th Street ----
@@ -134,8 +124,8 @@ void pavilion(World& w) {
     m.tint = T; m.box({-.05f, -.03f, ZC - .28f}, {LN, .02f, ZC - .22f}, L); m.box({-.1f, -.10f, ZC}, {LN, .02f, ZC + .10f}, L); m.box({-.1f, -.24f, ZC + .10f}, {LN, .02f, ZC + .26f}, L); m.box({-.1f, -.30f, ZC + .26f}, {LN, .10f, ZC + .32f}, L); m.box({0, 0, ZC + .32f}, {LN, .35f, ZP - .1f}, L, SK); m.box({-.1f, -.06f, ZP - .1f}, {LN, .41f, ZP}, L);
     { const float a = ua - 2.05f, b = ua + 1.65f, c0 = ua - 1.1f, c1 = ua + .9f, h = .38f; for (int f = 0; f < 2; f++) { float yy = f ? .38f : -.03f; vec3 A{a, yy, ZP}, B{b, yy, ZP}, C{c1, yy, ZP + h}, D{c0, yy, ZP + h}; if (f) m.quad(B, A, D, C, L); else m.quad(A, B, C, D, L); } auto cap = [&](float u0, float z0, float u1, float z1) { m.quad({u0, -.09f, z0 + .06f}, {u1, -.09f, z1 + .06f}, {u1, .44f, z1 + .06f}, {u0, .44f, z0 + .06f}, L); m.quad({u0, -.09f, z0 - .03f}, {u1, -.09f, z1 - .03f}, {u1, -.09f, z1 + .06f}, {u0, -.09f, z0 + .06f}, L); m.quad({u1, .44f, z1 - .03f}, {u0, .44f, z0 - .03f}, {u0, .44f, z0 + .06f}, {u1, .44f, z1 + .06f}, L); }; cap(a, ZP, c0, ZP + h); cap(c0, ZP + h, c1, ZP + h); cap(c1, ZP + h, b, ZP); }
     m.frame({0, 0, 0}); m.tint = {120, 118, 114}; m.quad({X + .3f, Y0, 46.24f}, {XB, Y0, 46.24f}, {XB, Y1, 46.24f}, {X + .3f, Y1, 46.24f}, M_CONCRETE); m.tint = {200, 194, 186}; m.quad({XB, Y0, Z}, {XB, Y1, Z}, {XB, Y1, 46.6f}, {XB, Y0, 46.6f}, L); m.box({XB - .3f, Y0, 46.2f}, {XB + .02f, Y1, 46.62f}, L, SK); m.tint = {}; solid(w, {X, Y0}, {X, Y1}, Z, 46); solid(w, {XB, Y0}, {XB, Y1}, Z - 2, 46);
-    // before it: bins, and a slab bench against Hartley
-    for (int k = 0; k < 2; k++) w.put("trash_campus", {X - .55f, -140.15f - 2.75f * k, w.groundZ(X - .8f, -141)}, PI / 2); w.put("se_bench", {105.6f, -143.6f, w.groundZ(105.6f, -142.6f)}, 0);
+    // before it: bins
+    for (int k = 0; k < 2; k++) w.put("trash_campus", {X - .55f, -140.15f - 2.75f * k, w.groundZ(X - .8f, -141)}, PI / 2);
 }
 // the lamps along Hamilton's south walk, nine metres apart (1336 and 1360)
 void walkLamps(World& w) { for (float x : {51.04f, 60.0f, 69.0f}) { float z = w.groundZ(x, -144.65f); w.put("campus_lamp", {x, -144.65f, z}, 0, 0, 0, {}, 1, -1, 9); light(w, {x, -144.65f, z + 3.95f}, WARM, 2600, 15); w.lights.back().from = .0135f; } }
