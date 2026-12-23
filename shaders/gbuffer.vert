@@ -4,8 +4,8 @@ layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(locatio
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
 #endif
 #if !defined(INST) && !defined(SHADOW)
-layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the face's own outside edges: +T, -T, +B, -B (src/edges.cpp)
-vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5); return mix(mix(.001 * exp2((c - 2.) / 3000.), vec4(0.), lessThan(c, vec4(1.5))), vec4(1000.), lessThan(c, vec4(.5))); }
+layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the sides of the face: +T, -T, +B, -B (src/edges.cpp): 1000 nothing there, above zero an outside edge, below zero something stands out there (src/weather.cpp)
+vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5), in_ = step(32767.5, c); c -= in_ * 32768.; return mix(mix(.001 * exp2((c - 2.) / 2000.), vec4(0.), lessThan(c, vec4(1.5))) * (1. - 2. * in_) - in_ * 1e-5, vec4(1000.), lessThan(c, vec4(.5))); }
 #endif
 const int uKind = KIND == 3 ? 0 : KIND;
 #if KIND == 3
@@ -52,7 +52,7 @@ void main() {
     if (uKind == 1) p += n * max(0., .012 - aE.w * aE.w * .6);
   #endif
   #if KIND == 2
-    vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || mat > 26 ? keep : aE.w;
+    vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
     gl_Position = uLVP * vec4(p, 1.);
 #else
