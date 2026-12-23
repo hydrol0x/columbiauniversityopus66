@@ -75,7 +75,7 @@ void lowWall(World& w, float xa, float xb, bool east) {
 }
 // ---- the walk south, the cycle stand and the row before Journalism ----------------------------------------------
 void flagpole(World& w, float x, float y, float h) {      // white tapering pole standing in the hedge, a furled flag and a camera near its top
-    MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {236, 238, 240}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .16f}, {.065f, h - .14f}, {.03f, h - .10f}}, 16, {0, 0, 0}, M_PAINT); b.sphere({0, 0, h - .04f}, {.085f, .085f, .085f}, 12, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
+    MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {158, 161, 166}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .16f}, {.065f, h - .14f}, {.03f, h - .10f}}, 16, {0, 0, 0}, M_PAINT); b.sphere({0, 0, h - .04f}, {.085f, .085f, .085f}, 12, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
     b.tint = {34, 58, 110}; for (int k = 0; k < 9; k++) { float a = k * .7f, z0 = z + h - .35f - k * .17f; b.quad({x + .06f, y, z0 - .19f}, {x + .06f + .16f * std::cos(.5f * std::sin(a)), y + .10f * std::sin(a), z0 - .21f}, {x + .06f + .16f * std::cos(.5f * std::sin(a - .7f)), y + .10f * std::sin(a - .7f), z0 - .02f}, {x + .06f, y, z0}, M_FABRIC); } b.tint = {214, 216, 218}; b.box({x + .06f, y - .22f, z + h - 2.05f}, {x + .20f, y - .06f, z + h - 1.93f}, M_PAINT); b.tint = {}; 
 }
 void walk(World& w) {
@@ -103,7 +103,13 @@ void court(World& w) {
 }
 // Planting: the bed between Journalism's east windows and the walk (clipped box at the corner, a thicket of dark red twigs, an evergreen and bare climbers on the wall
 // by the pier; seconds 1876 to 1882), and the beds behind the two balustraded walls (the spruces at their ends are among CONIFERS in the layout; clumps of yellow-green bushes; seconds 94 to 100, 1308, 1878).
-void beds(World& w) {
+// lilyturf along the kerbs of the middle walks and in front of the hedges south of the walk under College Walk; red twigs at the feet of its lamps (tour 146 to 162, 1316)
+void middleBeds(World& w) {
+    const Tint T{200, 220, 200}; auto rect = [&](float x0, float y0, float x1, float y1) { lilyturf(w, {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}, .28f, T); };
+    for (auto& q : {vec2{-191.0f, -184.0f}, vec2{-181.2f, -168.7f}, vec2{-165.9f, -161.4f}, vec2{-159.3f, -153.7f}, vec2{-150.9f, -138.4f}, vec2{-135.6f, -133.8f}, vec2{-131.8f, -129.6f}}) { rect(-9.45f, q.x, -8.92f, q.y); rect(8.02f, q.x, 8.95f, q.y); }
+    rect(-41.8f, -128.2f, -10.9f, -127.55f); rect(10.0f, -128.35f, 40.9f, -127.55f);
+}
+void beds(World& w) { middleBeds(w);
     MeshBuilder& b = w.st; auto g = [&](float x, float y) { return w.groundZ(x, y); }; Rng r(63); auto put = [&](const char* n, float x, float y, float s, Tint t) { if (w.proto(n) >= 0) w.put(n, {x, y, g(x, y) - .05f}, r.f() * 6.28f, 0, 0, t, s, r.f()); };
     for (float y = -137.3f; y < -127.8f; y += .62f) for (float x = -54.0f; x < -49.9f; x += .70f) { if (x < -51.2f && y < -136.4f) continue; if (std::hypot(x + 50.6f, y + 131.9f) < .45f) continue; put(r.f() < .5f ? "shrub_twig0" : "shrub_twig1", x + r.range(-.2f, .2f), y + r.range(-.2f, .2f), r.range(.68f, .86f), {uint8_t(196 + r.i(40)), uint8_t(88 + r.i(22)), uint8_t(96 + r.i(20))}); }
     put("shrub_dome", -53.1f, -125.9f, 1.3f, {170, 200, 160}); put("shrub_loose", -53.9f, -124.3f, 1.5f, {190, 200, 180}); put("shrub_loose", -52.6f, -123.6f, 1.2f, {200, 205, 185});
