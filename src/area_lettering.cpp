@@ -103,7 +103,7 @@ void fixtures(World& w) {
     { const Tint J = grime({229, 214, 198}, .62f); inscribe(w, "txt_pz_founder", {{"FOUNDED BY", .078f, 0, .116f, .60f}, {"JOSEPH PULITZER", .078f, 0, .021f, .86f}, {"1912", .078f, 0, -.074f, .198f}}, J, M_LIMESTONE, INCISED, -.002f, .008f); inscribe(w, "txt_pz_school", {{"GRADUATE", .076f, 0, .116f, .590f}, {"SCHOOL OF", .076f, 0, .021f, .66f}, {"JOURNALISM", .076f, 0, -.074f, .76f}}, J, M_LIMESTONE, INCISED, -.002f, .008f); }      // on two blocks of the ashlar under the lanterns (1906, 1922 s)
     inscribe(w, "txt_lerner", {{"ALFRED LERNER HALL", .335f, 0, -.168f, 4.60f}}, {58, 54, 52}, M_PAINT, RAISED, 0, .035f);      // tall narrow capitals (1838, 2028 s); placed at .62
     inscribe(w, "txt_lerner2", {{"ALFRED LERNER HALL", .215f, 0, -.104f, 3.54f}}, {74, 58, 50}, M_PAINT, RAISED, 0, .035f);      // both beams over the entrance, letters standing on the stone (tour 1838 s, feb21 1584 s)
-    inscribe(w, "txt_boone", {{"BOONE ARLEDGE", .092f, 0, .04f, .94f}, {"AUDITORIUM AND CINEMA", .092f, 0, -.115f, 1.66f}}, {96, 84, 66}, M_BRONZE, RAISED, 0, .016f);
+    inscribe(w, "txt_boone", {{"BOONE ARLEDGE", .092f, 0, .04f, .94f}, {"AUDITORIUM AND CINEMA", .092f, 0, -.115f, 1.66f}}, {128, 114, 92}, M_PAINT, RAISED, 0, .016f);
     inscribe(w, "txt_lernershop", {{"COLUMBIA", .085f, 0, 0, .62f}}, {236, 244, 242}, M_PAINT, RAISED, 0, .002f);
     inscribe(w, "txt_lerner3", {{"ALFRED", .155f, 0, .25f, .66f}, {"LERNER", .155f, 0, 0, .66f}, {"HALL", .155f, 0, -.25f, .42f}}, {58, 54, 52}, M_PAINT, RAISED, 0, .02f);      // on the pier at the gate of 115th Street (Vergara 21297)
     inscribe(w, "txt_bookstore_h", {{"COLUMBIA UNIVERSITY BOOKSTORE", .26f, 0, -.13f, 5.6f}}, {92, 94, 98}, M_PAINT, RAISED, 0, .03f);

@@ -25,7 +25,7 @@ float dayRay(vec3 p, vec3 d) const {      // brightness seen along a ray, the op
 }
 float day(vec3 p, vec3 n, int N = 96) const { float s = 0, w = 0; for (int i = 0; i < N; i++) { const float z = 1 - (2 * i + 1.f) / N, r = std::sqrt(1 - z * z), a = i * 2.39996f; const vec3 d{r * std::cos(a), r * std::sin(a), z}; const float c = dot(d, n); if (c < .03f) continue; w += c; s += c * dayRay(p + n * .05f, d); } return s / w; }
 float lampSum(vec3 p, vec3 n) const { float e = .02f; for (auto& l : hl) { const vec3 d = l.p - p; const float r2 = dot(d, d); if (r2 > 42) continue; const float r = std::sqrt(r2 + .01f), c = dot(d, n) / r; bool shut = false; for (auto& b : solid) if (b.tr <= 0 && hitSolid(b, p + n * .05f, d * (1 / r)) < r - .12f) { shut = true; break; } e += l.e * (shut ? .05f : std::max(.10f, c)) / (r2 + .7f); } return e; }
-static void store(Vtx& v, float e, float dl, float k) { v.ex[0] = uint8_t(255 * std::sqrt(clampf(.26f * (1 - std::exp(-e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(.40f * dl * k, 0, 1))); v.ex[2] = 0; v.ex[3] = 128; }
+static void store(Vtx& v, float e, float dl, float k) { v.ex[0] = uint8_t(255 * std::sqrt(clampf(.26f * (1 - std::exp(-e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(.27f * dl * k, 0, 1))); v.ex[2] = 0; v.ex[3] = 128; }
 void lit(size_t v0, float k = 1.3f) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; vec3 n = unpackN(v.n); store(v, lampSum(v.p, n), day(v.p, n), k); } }
 void soft(size_t v0, float k = 2.2f) {      // slender parts: light taken from a coarse grid of six directions
     static const vec3 A[6] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
