@@ -61,12 +61,24 @@ void rails(World& w) {
         for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.cyl(p, p + vec3{0, 0, .90f}, .0165f, .0165f, 8, M_ALU, false); m.lathe({{.034f, 0}, {.034f, .012f}, {.024f, .026f}, {.0165f, .03f}}, 10, p, M_ALU); }
         const vec3 p = a, q = e; const vec3 u{0, 0, .92f}; for (vec3 v : {p, q, q + u, p, q + u, p + u}) w.colTri.push_back(v); } m.tint = {};
 }
+// a low black rail on the west side of the lawn north of Earl Hall: slim posts with acorn tops two metres apart, two pipes (drone2 300, April 2026)
+void lawnRail(World& w) {
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {30, 31, 34}; vec3 last{}; const int N = 12; for (int k = 0; k <= N; k++) { const float t = float(k) / N, y = 15.0f + 23.6f * t, x = -86.0f - .45f * smoothstep(0, .5f, t); const vec3 p{x, y, w.groundZ(x, y)};
+        m.cyl(p, p + vec3{0, 0, .84f}, .024f, .024f, 8, M_SASH, false); m.lathe({{.024f, .82f}, {.040f, .835f}, {.040f, .855f}, {.022f, .87f}, {.036f, .895f}, {.042f, .92f}, {.036f, .95f}, {.018f, .985f}, {.004f, 1.03f}}, 10, p, M_SASH);
+        if (k) { for (float h : {.40f, .74f}) m.cyl(last + vec3{0, 0, h}, p + vec3{0, 0, h}, .017f, .017f, 7, M_SASH, false); const vec3 u{0, 0, .8f}; for (vec3 v : {last, p, p + u, last, p + u, last + u}) w.colTri.push_back(v); } last = p; } m.tint = {};
+    // the call box on the lamp post at the crossing of the walks
+    const vec3 c{-89.2f, 14.6f, w.groundZ(-89.2f, 14.6f)}; const float ya = 2.0f; vec3 f{std::cos(ya), std::sin(ya), 0}; m.frame(c + f * .20f, ya + PI / 2); m.tint = {214, 208, 192}; m.box({-.10f, -.07f, 1.28f}, {.10f, .07f, 1.98f}, M_PAINT); m.tint = {176, 30, 32}; for (float s : {-1.f, 1.f}) m.box({s * .101f - .003f, -.05f, 1.34f}, {s * .101f + .003f, .05f, 1.92f}, M_PAINT); m.box({-.075f, -.074f, 1.34f}, {.075f, -.07f, 1.92f}, M_PAINT); m.box({-.075f, .07f, 1.34f}, {.075f, .074f, 1.92f}, M_PAINT); m.tint = {60, 62, 66}; for (float h : {1.40f, 1.86f}) m.box({-.02f, -.16f, h - .015f}, {.02f, -.06f, h + .015f}, M_SASH); m.frame({0, 0, 0}); m.tint = {};
+}
 void build(World& w) {
-    wellhead(w, {-49.35f, .35f}); lantern(w, {-61.62f, 10.2f}, 49.55f); lantern(w, {-61.62f, -9.5f}, 49.55f); rails(w);
+    wellhead(w, {-49.35f, .35f}); lantern(w, {-61.62f, 10.2f}, 49.55f); lantern(w, {-61.62f, -9.5f}, 49.55f); rails(w); lawnRail(w);
 }
 void planting(World& w) {
     // rhododendrons between the steps and the clipped rings; tawny grass at the north end of the bed (feb21 388 to 392, heights from the lidar)
     plant(w, "rhodo", -62.35f, -6.35f, 1.28f, 2.45f, {214, 222, 200}); plant(w, "rhodo", -62.6f, -8.25f, .98f, 2.2f, {222, 226, 200}); plant(w, "rhodo", -64.9f, -7.6f, 1.4f, 2.0f, {206, 216, 200}); plant(w, "rhodo", -62.5f, 7.1f, 1.22f, 2.5f, {214, 222, 200}); plant(w, "rhodo", -64.7f, 7.4f, 1.35f, 2.6f, {208, 218, 196}); plant(w, "laurel", -64.3f, 9.6f, 1.2f, 1.7f, {232, 232, 176});
+    // south side, April 2026: a row of round box bushes along the lawn, a gap by the lamp; evergreens and a bare weeping shrub before the granite foot
+    { Rng q(411); for (float x = -84.3f; x < -47.4f; x += .86f) { if (x > -76.7f && x < -75.6f) continue; plant(w, "box", x + q.range(-.05f, .05f), -16.1f + q.range(-.08f, .08f), q.range(.47f, .56f), q.range(.78f, .94f), {uint8_t(196 + q.i(24)), 208, 176}); }
+      plant(w, "rhodo", -76.6f, -10.9f, 1.0f, 2.1f, {206, 216, 200}); plant(w, "rhodo", -73.2f, -10.6f, 1.1f, 2.2f, {210, 220, 196}); plant(w, "laurel", -65.0f, -9.4f, 1.35f, 4.4f, {214, 220, 190}); plant(w, "rhodo", -63.4f, -10.9f, .9f, 1.5f, {226, 226, 196});
+      if (w.proto("shrub_twig1") >= 0) for (int k = 0; k < 4; k++) w.put("shrub_twig1", {-69.7f + .35f * (k & 1), -9.8f - .3f * (k >> 1), w.groundZ(-69.7f, -9.8f) - .03f}, k * 1.7f, 0, 0, {176, 156, 146}, 1.5f + .12f * k, .2f * k); }
     Rng g(388); for (int k = 0; k < 15; k++) { const float y = 10.75f + .27f * k, x = -57.95f - .55f * (k % 3) + g.range(-.12f, .12f); plant(w, "grass", x, y, g.range(.42f, .56f), g.range(.85f, 1.1f), {uint8_t(206 + g.i(18)), uint8_t(204 + g.i(16)), 200}); }
 }
 }  // namespace
