@@ -152,7 +152,6 @@ def plank_bench(): return plank_frame(B(40), .415, 1.80, .445, .045, 2, 3)
 V = [{}, {"d": (.2, -1, .9)}, {"d": (-.3, -1, .1), "look": (0, -.5, .25), "r": .7}, {"d": (.5, -.6, .7), "look": (.75, 0, .4), "r": .45}]
 T = dict(
     tb_strap3=dict(fn=strap_table, dist=(9, 34, 300), views=V),
-    tb_strap3b=dict(fn=lambda: strap_table(False), dist=(9, 34, 300), views=V[:2]),
     tb_cafe=dict(fn=cafe_table, dist=(9, 34, 280), views=V[:3]),
     tb_chair=dict(fn=arm_chair, dist=(9, 34, 260), views=[{}, {"d": (.9, .6, .3)}, {"d": (1, 0, .05)}, {"d": (.2, -1, .8)}]),
     tb_plank=dict(fn=plank_table, dist=(10, 40, 340), views=[{}, {"d": (1, -.4, .25)}]),

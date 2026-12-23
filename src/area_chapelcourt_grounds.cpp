@@ -1,6 +1,7 @@
 // Furniture and planting of the Avery-Fayerweather court, the chapel's surroundings and the lawn between Buell, Philosophy and Kent.
 // Ground levels and paving are authored in tools/campus_layout.py; sizes were read off the walk-through (seconds 288-345, 800-944, 1200-1240).
 #include "campus.h"
+#include "court_kit.h"
 namespace {
 const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{188, 150, 150}, CLAY{250, 250, 250};
 const vec3 WARM{1.f, .72f, .42f};
@@ -36,17 +37,7 @@ void posts(World& w, const std::vector<vec2>& p, bool lawn = false) {      // .8
     const float k = lawn ? .82f : 1.f, e = lawn ? .925f * k : .575f; vec3 last; for (size_t i = 0; i < p.size(); i++) { vec3 q{p[i].x, p[i].y, w.groundZ(p[i].x, p[i].y)}; w.put(lawn ? "chain_post" : "chain_bollard", q, 0, 0, 0, {}, k); if (i) chain(w, last + vec3{0, 0, e}, q + vec3{0, 0, e}, lawn ? .22f : .26f); last = q; }
 }
 // sloping glass lantern over the library extension, set against a hall's wall
-void skylight(World& w, float xw, float xf, float y0, float y1, float zb, float zt) {
-    MeshBuilder& m = w.st; const float s = xf > xw ? 1.f : -1.f, zc = 47.3f; m.frame({0, 0, 0}); auto bx = [&](float x0, float ya, float z0, float x1, float yb, float z1, Mat t) { m.box({std::min(x0, x1), ya, z0}, {std::max(x0, x1), yb, z1}, t, 0); };
-    m.tint = WALLT; bx(xw, y0, zb, xf, y0 + .25f, zc - .12f, M_BRICK_HALL); bx(xw, y1 - .25f, zb, xf, y1, zc - .12f, M_BRICK_HALL); bx(xf - s * .25f, y0, zb, xf, y1, zc - .12f, M_BRICK_HALL); m.tint = STONE; bx(xw, y0 - .03f, zc - .12f, xf, y0 + .28f, zc, M_GRANITE); bx(xw, y1 - .28f, zc - .12f, xf, y1 + .03f, zc, M_GRANITE); bx(xf - s * .28f, y0 - .03f, zc - .12f, xf + s * .03f, y1 + .03f, zc, M_GRANITE);
-    const vec3 A{xf - s * .12f, y0 + .12f, zc}, B{xf - s * .12f, y1 - .12f, zc}, T0{xw + s * .1f, y0 + 1.35f, zt}, T1{xw + s * .1f, y1 - 1.35f, zt}, W0{xw + s * .05f, y0 + .12f, zc}, W1{xw + s * .05f, y1 - .12f, zc};
-    MeshBuilder& g = w.gl; g.frame({0, 0, 0}); g.tint = {206, 210, 214}; auto two = [&](MeshBuilder& b, vec3 a, vec3 e, vec3 c, vec3 d, Mat t) { if (s < 0) b.quad(e, a, d, c, t); else b.quad(a, e, c, d, t); }; two(g, A, B, T1, T0, M_GLASS); if (s < 0) { g.tri(A, W0, T0, M_GLASS); g.tri(W1, B, T1, M_GLASS); } else { g.tri(W0, A, T0, M_GLASS); g.tri(B, W1, T1, M_GLASS); } g.tint = {};      // clear glass (836, 850)
-    m.tint = {92, 90, 88}; m.quad({std::min(xw, xf), y0, zc - .5f}, {std::max(xw, xf), y0, zc - .5f}, {std::max(xw, xf), y1, zc - .5f}, {std::min(xw, xf), y1, zc - .5f}, M_PAINT);
-    // rafters square to the wall, those outside the top rail end on the hips; one purlin; square steel painted grey, a brace inside
-    m.tint = {98, 97, 101}; auto bar = [&](vec3 a, vec3 b, float r) { m.tube({a, b}, r, 4, M_PAINT); }; const float yl = B.y - A.y, yt0 = T0.y - A.y, yt1 = T1.y - A.y; auto top = [&](float y) { return y < yt0 ? mix(A, T0, y / yt0) : y > yt1 ? mix(B, T1, (yl - y) / (yl - yt1)) : vec3{T0.x, A.y + y, T0.z}; };
-    for (float y : {.45f, .90f, yt0 + (yt1 - yt0) / 3, yt0 + (yt1 - yt0) * 2 / 3, yl - .90f, yl - .45f}) bar({A.x, A.y + y, zc}, top(y), .042f); bar(mix(A, T0, .42f), mix(B, T1, .42f), .038f); for (int e = 0; e < 2; e++) { const vec3 C = e ? B : A, T = e ? T1 : T0, W = e ? W1 : W0; bar(C, T, .085f); bar(mix(W, T, .42f), mix(C, T, .42f), .030f); bar(W, T, .045f); bar(W, C, .055f); m.tint = {58, 58, 62}; bar(mix(W, C, .35f) + vec3{0, e ? -.5f : .5f, -.3f}, mix(C, T, .55f), .035f); bar(mix(W, C, .8f) + vec3{0, e ? -.5f : .5f, -.3f}, mix(C, T, .55f), .035f); m.tint = {98, 97, 101}; } bar(T0, T1, .080f); bar(A, B, .075f);
-    m.tint = {};
-}
+void skylight(World& w, float xw, float xf, float y0, float y1, float zb, float zt, bool) { ck::skylight(w, {xw, (y0 + y1) / 2}, xf > xw ? PI / 2 : -PI / 2, (y1 - y0) / 2, std::fabs(xf - xw), zb, 46.59f, zt, 1.37f); }
 void railFence(World& w, vec2 a, vec2 b, float z, float h = 1.07f) { vec2 d = b - a; float L = length(d); int n = std::max(1, int(L / 1.25f + .5f)); MeshBuilder& m = w.st; m.frame({a.x, a.y, z}, std::atan2(d.y, d.x)); m.tint = BLACK; for (int k = 0; k <= n; k++) { float x = L * k / n; m.box({x - .025f, -.025f, 0}, {x + .025f, .025f, h}, M_IRON); } m.box({0, -.025f, h - .04f}, {L, .025f, h}, M_IRON); m.box({0, -.012f, h * .5f}, {L, .012f, h * .5f + .03f}, M_IRON); m.box({0, -.012f, .12f}, {L, .012f, .15f}, M_IRON); m.frame({0, 0, 0}); m.tint = {}; }
 // wrought-iron arch on granite blocks at the head of the chapel steps
 void ironArch(World& w, float xc, float y, float z) {
@@ -83,8 +74,8 @@ void court(World& w) {
     }
     w.put("cart_bin", {77.35f, 39.6f, ZC}, PI / 2, 0, 0, {12, 40, 24}); w.put("cart_bin", {77.35f, 40.35f, ZC}, PI / 2, 0, 0, {46, 50, 58}); w.put("cart_bin", {77.35f, 41.1f, ZC}, PI / 2, 0, 0, {12, 32, 90}); w.put("cart_bin", {89.6f, 45.4f + .0f, ZC}, 0, 0, 0, {24, 104, 56}, .95f);
     for (float y : {37.3f, 39.75f, 42.25f}) stairRail(w, {91.7f, y, ZC}, {93.35f, y, ZL});
-    skylight(w, 99.7f, 97.0f, 37.7f, 42.9f, ZL - .1f, 50.1f); railFence(w, {96.88f, 37.6f}, {96.88f, 43.0f}, ZL); railFence(w, {96.9f, 43.0f}, {99.6f, 43.0f}, ZL); railFence(w, {99.6f, 37.6f}, {96.9f, 37.6f}, ZL); railFence(w, {99.55f, 32.5f}, {99.55f, 37.4f}, ZL); railFence(w, {99.55f, 43.2f}, {99.55f, 47.9f}, ZL);
-    for (int k = 0; k < 3; k++) w.put("trash_campus", {97.0f + k * .82f, 43.65f, ZL}, PI); w.put("strap_bench", {74.0f, 50.0f, ZL}, PI / 2);
+    skylight(w, 99.7f, 96.53f, 37.72f, 43.80f, ZL - .1f, 49.67f, false); railFence(w, {96.40f, 37.6f}, {96.40f, 43.94f}, ZL); railFence(w, {96.42f, 43.94f}, {99.6f, 43.94f}, ZL); railFence(w, {99.6f, 37.6f}, {96.42f, 37.6f}, ZL); railFence(w, {99.55f, 32.5f}, {99.55f, 37.4f}, ZL); railFence(w, {99.55f, 44.1f}, {99.55f, 47.9f}, ZL);
+    for (int k = 0; k < 3; k++) w.put("trash_campus", {97.0f + k * .82f, 44.26f, ZL}, PI); w.put("strap_bench", {74.0f, 50.0f, ZL}, PI / 2);
     // south edge: chained posts on the pale kerb, brick steps down to the chapel, iron arch on the axis
     const float Y0 = 19.72f; posts(w, {{78.4f, Y0}, {80.25f, Y0}, {82.1f, Y0}, {84.1f, Y0}}); posts(w, {{88.5f, Y0}, {90.3f, Y0}, {92.15f, Y0}, {94.0f, Y0}}); posts(w, {{73.0f, Y0}, {75.2f, Y0}}); posts(w, {{97.3f, Y0}, {99.5f, Y0}}); ironArch(w, 86.3f, 19.9f, ZL); for (float x : {76.0f, 78.0f, 94.5f, 96.6f}) stairRail(w, {x, 19.35f, ZL}, {x, 17.9f, 45.45f});
     for (vec3 t : {vec3{91.6f, 47.4f, 7}, vec3{93.8f, 35.2f, 5}, vec3{80.8f, 32.2f, 6}}) w.trees.push_back({{t.x, t.y, ZW - .1f}, t.z * .0254f, "Yoshino Cherry"});
