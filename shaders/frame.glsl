@@ -5,12 +5,12 @@ layout(std140) uniform Frame {
     vec4 uSkySH[9];
     vec4 uV0a, uV0b, uV1a, uV1b;
     vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
-    vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, free, 1 = any hour (daylight.cpp)
+    vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, LODB, 1 = any hour (daylight.cpp)
     vec4 uWrap[4];      // xy: where the corner of each shadow map's square lies in its texture
 };
 // A picture may be drawn with fewer pixels than it is shown with; taa.frag then puts it together from the pixels of many frames (render.cpp, resize). Surfaces are given the detail of the picture that is shown:
 #define PIXH uJit.z      // its height in pixels
-#define LODB uGrid.w      // log2 of drawn pixels per shown pixel, 0 at full scale
+#define LODB uHour.z      // log2 of drawn pixels per shown pixel, 0 at full scale
 #ifdef SURFACE
 #define dFdx(x) (dFdx(x) * uJit.w)
 #define dFdy(x) (dFdy(x) * uJit.w)

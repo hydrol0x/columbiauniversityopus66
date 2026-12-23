@@ -138,7 +138,7 @@ static void makeTree(World& w, const Habit& h, int var, const Shape* shape = nul
     };
     dress(A.lod[0], 1.02f, 8, 1.f, std::max(crown - fine, .3f * fine)); dress(A.lod[1], 1.55f, 9, 1.f, std::max(crown, fine)); dress(B.lod[1], 2.1f, 9, 1.f, std::max(crown, fine)); dress(B.lod[2], 3.f, 9, 1.f, std::max(crown, fine) + boughs);
     if (getenv("TREESTATS")) fprintf(stderr, "%-10s segs %6zu tips %6zu  twig area %.1f m2  wood %zu %zu %zu %zu  cards %zu %zu %zu %zu\n", id.c_str(), G.s.size(), G.tips.size(), fine, P.lod[0].i.size() / 3, P.lod[1].i.size() / 3, Q.lod[1].i.size() / 3, Q.lod[2].i.size() / 3, A.lod[0].i.size() / 3, A.lod[1].i.size() / 3, B.lod[1].i.size() / 3, B.lod[2].i.size() / 3);
-    float rad = 0; for (auto& v : P.lod[0].v) rad = std::max(rad, length(v.p)); for (auto& s : G.s) if (!s.stub) for (auto& q : s.p) rad = std::max(rad, length(q)); for (Proto* p : {&P, &Q, &A, &B}) p->radius = rad + .4f;
+    float rad = 0; for (auto& v : P.lod[0].v) rad = std::max(rad, length(v.p)); for (auto& s : G.s) if (!s.stub) for (auto& q : s.p) rad = std::max(rad, length(q)); for (Proto* p : {&P, &Q, &A, &B}) p->radius = p->body = rad + .4f;
     { Proto T; T.name = "bole_" + id; T.tree = true; T.nlod = 3; T.dist[0] = 3; T.dist[1] = 14; T.dist[2] = 60; T.shadowLod = 1; T.radius = rad + .4f; gBoles.push_back({w.addProto(std::move(T)), K}); }
     w.addProto(std::move(P)); w.addProto(std::move(Q)); w.addProto(std::move(A)); w.addProto(std::move(B));
     // summer: sprays of true-sized leaves near by, whole boughs from 26 m on, larger ones from 80 m. Every level hides the same share of the sky.
