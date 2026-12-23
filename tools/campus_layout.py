@@ -53,7 +53,7 @@ def z_quad(x, y):
     return z if x < 75.6 else z + (t - z) * lerp(x, [75.6, 77], [0, 1])
 def z_vam(x, y):    # paved middle of the court and its beds, a kerb higher than the walks round it; the paving runs down to them at both ends
     z = lerp(y, [-226.2, -222.5, -191, -157.5, -152.4], [39.42, 39.59, 39.64, 39.65, 39.46]); d = min(x - 79.1, 92.85 - x, math.hypot(x - 85.95, y + 191.02) - 9.0)      # the beds slope down to their kerbs
-    return min(z, z_south(x, y) + lerp(d, [0, 1.3], [.06, .24]))
+    return min(z, z_south(x, y) + lerp(d, [0, .24, 1.3], [0, .035, .20]))
 def z_jj(x, y):     return lerp(x, [73, 75.65], [39.45, z_quad(75.65, y)])          # the lower walk before John Jay Hall
 def z_jjlawn(x, y):
     d = min(x - 58.5, 72.9 - x, y + 225.2, -215.3 - y); return 39.63 if d < 0 else z_jj(x, y) + lerp(d, [0, .46, 1.6], [0, .015, .18])      # the lawn rises from its low kerb
@@ -390,7 +390,7 @@ NCOURT = Polygon([(79.1, -155.6), (81.9, -152.6), (90.1, -152.6), (92.85, -155.6
 SCOURT = Polygon([(79.1, -201.8)] + [(81.9, -198.5), (90.0, -198.5)] + [(92.85, -201.8), (92.85, -223.7), (90.1, -226.7), (81.9, -226.7), (79.1, -223.7)])
 NPAVE = Polygon([(83.7, -152.5), (87.9, -152.5), (90.1, -156.6), (90.7, -159), (90.7, -179.0), (89.5, -180.4), (82.4, -180.4), (81.25, -179.0), (81.25, -159), (81.8, -156.6)])
 SPAVE = Polygon([(82.4, -201.7), (89.5, -201.7), (90.7, -203.2), (90.7, -220.5), (89.6, -223.6), (88.2, -226.8), (83.4, -226.8), (82.2, -223.6), (81.25, -220.5), (81.25, -203.2)])
-add("ivy", "vam", NCOURT); add("ivy", "vam", SCOURT); add("ivy", "vam", NCOURT.buffer(-1.3)); add("ivy", "vam", SCOURT.buffer(-1.3)); add("flagstone", "vam", NPAVE); add("flagstone", "vam", SPAVE)
+add("litter", "vam", NCOURT); add("litter", "vam", SCOURT); add("litter", "vam", NCOURT.buffer(-1.3)); add("litter", "vam", SCOURT.buffer(-1.3)); add("flagstone", "vam", NPAVE); add("flagstone", "vam", SPAVE)
 add("granite", "south", MEM.buffer(4.06, 48)); add("concrete", "south", R(78.6, -227.1, 79.6, -226.0))
 add("brick", "gate114", R(41.4, -262, 55.0, -259.55)); add("brick", "south", R(43.5, -260.75, 44.9, -259.3)); add("brick", "south", R(48.7, -260.75, 50.1, -259.3))     # the two gate piers stand on the upper level
 # before John Jay Hall
@@ -602,7 +602,7 @@ SOFT, PAVED = ("lawn", "ivy", "mulch", "leafbed", "litter"), ("brick", "courtbri
 KERBS = [((-40, 26, -26, 40), .28, .20), ((-24, 26, 0, 37), .28, .15)]      # beds whose kerb is not the usual one: x0, y0, x1, y1, width, height (tour 402, 398)
 RAISED = [((-45.6, -190.5, -44.9, -143.0), .30, ((-190, .34), (-186, .32), (-183.5, .27), (-180.5, .14), (-178, .08), (-174, .03)), [150, 148, 142]),
           ((44.6, -203.35, 45.6, -143.0), .30, ((-203.4, .10), (-143, .04)), [168, 166, 162])]      # flush strips of the plan that the film shows as kerbs growing out of the walk (tour 1848 to 1862, 1706): heights along y, south to north, flush beyond them; colour
-GREYK = [170, 169, 166]; OWNKERBS = [([(-91.44, -179.66), (-89.46, -181.74), (-83.14, -181.74), (-81.46, -180.06), (-81.46, -155.14), (-83.04, -153.46), (-89.66, -153.46), (-91.44, -155.34)], True, .21, .08, [190, 190, 186]), ([(88.05, -152.6), (90.1, -152.6), (92.85, -155.6), (92.85, -180.2), (90.0, -183.5), (81.9, -183.5), (79.1, -180.2), (79.1, -155.6), (81.9, -152.6), (83.55, -152.6)][::-1], False, .22, .05, GREYK), ([(88.35, -226.7), (90.1, -226.7), (92.85, -223.7), (92.85, -201.8), (90.0, -198.5), (81.9, -198.5), (79.1, -201.8), (79.1, -223.7), (81.9, -226.7), (83.25, -226.7)], False, .22, .05, GREYK),
+GREYK = [170, 169, 166]; OWNKERBS = [([(-91.44, -179.66), (-89.46, -181.74), (-83.14, -181.74), (-81.46, -180.06), (-81.46, -155.14), (-83.04, -153.46), (-89.66, -153.46), (-91.44, -155.34)], True, .21, .08, [190, 190, 186]), ([(88.05, -152.6), (90.1, -152.6), (92.85, -155.6), (92.85, -180.2), (90.0, -183.5), (81.9, -183.5), (79.1, -180.2), (79.1, -155.6), (81.9, -152.6), (83.55, -152.6)][::-1], False, .22, .065, GREYK), ([(88.35, -226.7), (90.1, -226.7), (92.85, -223.7), (92.85, -201.8), (90.0, -198.5), (81.9, -198.5), (79.1, -201.8), (79.1, -223.7), (81.9, -226.7), (83.25, -226.7)], False, .22, .065, GREYK),
             ([(58.5, -225.2), (72.9, -225.2), (72.9, -215.3), (58.5, -215.3)], True, .45, .13, [200, 188, 178])]      # the court of the memorial, the lawn before John Jay, the ramp to the library
 # kerbs laid by hand: (outer face, closed, width, height, colour); no kerb of their own under them
 def edges():
