@@ -106,6 +106,7 @@ struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t; }; void pav
 void buildKit(World& w);                     // window / ornament / prop prototypes
 void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings
+void wienGround(World& w);  // court of Wien Hall and the ground east of it (b_wiencourt.cpp)
 void revsonGround(World& w); void revsonPlants(World& w, void (*hedge)(World&, const std::vector<vec2>&, float, float));   // Revson Plaza and the East Campus (area_revson.cpp)
 void buildUpperCampus(World& w); void upperCampusPlants(World& w);              // north of Low: Uris, Schapiro, Fairchild, Mudd and their plazas
 void runOwn(World& w, int order);            // buildings and areas that live in their own files, see campus.h

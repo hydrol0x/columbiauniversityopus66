@@ -17,6 +17,7 @@ static void tallFence(World& w, vec2 a, vec2 b, float z, float zk, float zr, flo
         for (float h : {zr - .10f, zr - .30f}) m.lathe({{.016f, -.045f}, {.036f, 0}, {.016f, .045f}}, 6, {x, 0, h}, M_IRON); m.lathe({{.034f, 0}, {.034f, .05f}, {.016f, .075f}, {.036f, .125f}, {.016f, .175f}}, 6, {x, 0, zk}, M_IRON); }
     w.st.frame({0, 0, 0}); w.st.tint = {}; vec3 A{a.x, a.y, z}, B{b.x, b.y, z}, U{0, 0, zt}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q);
 }
+void gateFence(World& w, vec2 a, vec2 b, float z, float zk, float zr, float zt) { tallFence(w, a, b, z, zk, zr, zt); }      // the same fence stands on 116th Street before Wien Hall (b_wiencourt.cpp)
 // open lattice pier carrying a lantern
 static void lampPier(World& w, vec2 c, float z) {
     auto& m = w.st; m.frame({c.x, c.y, z}); m.tint = {214, 204, 194}; m.box({-.43f, -.43f, -.5f}, {.43f, .43f, .27f}, M_GRANITE, 16); m.tint = IRONT; const float r = .375f, H = 3.74f; const vec3 Z{0, 0, 1};
