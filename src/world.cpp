@@ -37,6 +37,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2587f, 0.066f, 0.084f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.28f, 1.35f, 1.69f, 1},
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.8658f, 0.854f, 0.9424f, 8},
+    /* CATHSTONE: limestone of St John the Divine, coloured in shaders/cathedral.glsl; the numbers here serve the light bake */ {M_LIMESTONE, 1.6f, 1, 0, .8f, .70f, .74f, .80f, 0},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
@@ -67,7 +68,7 @@ bool loadWorld(World& w) {
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
     riversideLoad(w); w.buildGroundIndex(); riversideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); closeGround(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
