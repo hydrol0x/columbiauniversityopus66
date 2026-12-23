@@ -14,12 +14,12 @@ struct Around { float wd, rc = .105f, y, z, ny, nz; float side() const { return 
         y = far ? -yy : yy; z = zz; ny = far ? -n0 : n0; nz = n1; }
 };
 void length1(Mesh& m, int lod, uint64_t seed, float wd, const Skin& K, bool thin) {
-    Rng g(seed * 13 + uint64_t(lod)); Around P{wd}; const float sp = (lod == 0 ? .060f : lod == 1 ? .098f : .20f) * K.L / .098f, sc = lod == 0 ? 1.f : lod == 1 ? 1.55f : 3.0f, A = P.all(); const int nx = std::max(3, int(1 / sp + .5f)), ns = int(A / (sp * .87f));
+    Rng g(seed * 13 + uint64_t(lod)); Around P{wd}; const float sp = (lod == 0 ? .060f : lod == 1 ? .098f : .20f) * K.L / .098f * K.tight, sc = lod == 0 ? 1.f : lod == 1 ? 1.55f : 3.0f, A = P.all(); const int nx = std::max(3, int(1 / sp + .5f)), ns = int(A / (sp * .87f));
     for (int j = 0; j < ns; j++) for (int i = 0; i < nx; i++) {
         const float x = (i + .5f + (j & 1 ? .25f : -.25f) + g.range(-.34f, .34f)) / nx - .5f, s = clampf((j + .5f + g.range(-.38f, .38f)) / ns, 0, 1) * A; P.at(s); const vec3 n{0, P.ny, P.nz}; const float X = 2 * PI * x, sd = P.ny * 1.7f + P.y * 3, win = 1 - 4 * x * x, foot = smoothstep(.62f, .02f, P.z);
         const float lump = clampf(.5f + .16f * std::sin(X * 2 + sd + P.z * 4) + (1 - win) * .22f * std::sin(X * 5 - sd * 1.3f - s * 11) + win * (.55f * n3(vec3{x * 7.5f + seed * 7.3f, s * 7.5f, 1.7f}, int(seed) + 8)), 0, 1);      // soft swellings a hand or two wide, alike at both ends so that any two lengths join
-        const float gap = n3(vec3{x * 5.5f + seed * 3.1f, P.y * 5.5f, P.z * 5.5f}, int(seed) + 4); if (P.nz < .5f && gap > (thin ? (P.z < .22f ? -.62f : mixf(.60f, -.22f, smoothstep(.75f, .35f, P.z))) : mixf(.72f, .34f, foot))) continue;      // brown gaps on the shady side, more towards the ground
-        const bool proud = !lod && P.nz > .3f && g.f() < .035f; const float dep = proud ? -g.range(.004f, .022f) : g.f() * .030f + smoothstep(.05f, .6f, gap) * .045f + (1 - lump) * mixf(.075f, .040f, P.nz), L = K.L * sc;
+        const float gap = n3(vec3{x * 5.5f + seed * 3.1f, P.y * 5.5f, P.z * 5.5f}, int(seed) + 4); if (P.nz < .5f && gap > (thin ? (P.z < .22f ? -.55f : mixf(.70f, -.10f, smoothstep(.70f, .30f, P.z))) : mixf(.86f, .62f, foot))) continue;      // brown gaps on the shady side, more towards the ground
+        const bool proud = !lod && P.nz > .3f && g.f() < .035f; const float dep = proud ? -g.range(.004f, .022f) : g.f() * .034f + smoothstep(.25f, .8f, gap) * .040f + (1 - lump) * mixf(.070f, .034f, P.nz), L = K.L * sc;
         const vec3 c = vec3{x, P.y, P.z} - n * (dep + L * (lod ? .70f : .62f)); const float light = smoothstep(.0f, .85f, P.nz), rim = smoothstep(.62f, .97f, P.z), open = mixf(mixf(.13f, .72f, smoothstep(.05f, .80f, P.z)) * mixf(.38f, 1.25f, lump) + .26f * rim, mixf(.82f, 1.25f, lump), light) * (1 - .35f * smoothstep(.0f, .6f, gap)) * (1 - 4.f * std::max(0.f, dep - .060f));
         if (c.z < .012f) continue; boss(m, g, c, n, K, sc, lod, open, light * .72f + rim * .22f + (proud ? .3f : 0));
     }

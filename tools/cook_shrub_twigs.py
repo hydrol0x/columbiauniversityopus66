@@ -206,11 +206,22 @@ def tuft(size, seed, n, shoot, r0, r1, spread=1.15, lean=.55):
     for k in range(n):
         a = spread * (2 * (k + r.uniform(.1, .9)) / n - 1); z = lean * r.uniform(-.7, 1.5); f = max(.45, 1 - .28 * abs(a)); d = V(math.sin(a), math.cos(a) * .95, z); L = r.uniform(r0, r1) * f; o = V(.10 * size * a, size * r.uniform(.02, .16), -.012 + .010 * z); shoot(t, t.way(o + d * size * .10, d, L, 6, .05, .04), r)
     return t
-def yewtuft(): return tuft(.098, 41, 17, lambda t, w, r: yewshoot(t, w, r.uniform(.05, .75), .0195, r.random() < .3, .00125), .040, .066)
+def star(t, p, d, L, reach, young, step=.00095, wide=.0027, flat=0.):
+    """the end of one yew shoot: flat shiny needles all round it, square to the shoot below and leaning forward to its tip, so that from outside it is a star of six to eight centimetres (film of June: 306, 510, 646)"""
+    r = t.r; w = t.way(p - unit(d) * L, d, L, 6, .05); t.stem(w, .0010, .0007, mix((.24, .27, .11), (.36, .42, .16), young)); k = 0; own = r.uniform(.86, 1.14)
+    for q, e, u in t.along(w, step, .02):
+        k += 1; o = around(e, k * 2.39996 + r.normal(0, .22)); f = .10 + 1.7 * u ** 3.; l = reach * r.uniform(.86, 1.10) * (1 - .42 * max(0, u - .80) / .20); g = np.clip(young * u ** 2 + r.normal(0, .08), 0, 1)
+        t.leaf(q, unit(o + e * f + r.normal(0, .07, 3)), unit(e * (1 - flat) + Z * flat * 1.4 + r.normal(0, .16, 3)), l, wide * r.uniform(.9, 1.1), NEEDLE, mix(mix((.120, .205, .090), (.205, .315, .125), r.random()), (.43, .53, .19), g) * own, (.27, .37, .18), -.12, r.normal(.16, .14), vein=-.22, rough=.33, blot=.07, nu=6, wide=(-1, -.45, 0, .45, 1))
+def yewtuft():
+    """what stands up out of the top and the rim of a clipped yew: a few whole shoots seen from the side"""
+    t = Twig(.140, 41); r = t.r; w = t.way(V(0, -.006, -.03), V(0, 1, .1), .05, 5, .05); t.stem(w, .0024, .0016, (.33, .25, .16))
+    for a, y, z, L in ((-1.05, .040, -.030, .040), (1.02, .044, -.028, .040), (-.62, .072, -.020, .055), (.66, .076, -.018, .055), (.05, .086, -.024, .060), (-.88, .058, .000, .036), (.86, .055, .004, .036), (-.26, .084, .004, .050), (.34, .080, .010, .050), (.02, .058, .020, .040)):
+        d = unit(V(math.sin(a) * .9 + r.normal(0, .06), math.cos(a) + .25, r.normal(.10, .15) + z * 6)); star(t, V(.040 * math.sin(a) + r.normal(0, .003), y + .010, z) + d * .012, d, L, r.uniform(.021, .026), r.uniform(.15, .9), .00085, .0027, .75)
+    return t
 def yewface():
-    """the same boss seen from outside: shoots coming towards the viewer from the middle of the picture"""
-    t = Twig(.105, 43); r = t.r; c = V(0, .0525, -.03)
-    for k in range(26): q = math.sqrt((k + .5) / 26); a = k * 2.39996 + r.normal(0, .2); d = unit(V(math.cos(a) * q * 1.25, math.sin(a) * q * 1.25, 1.15 - .75 * q + r.normal(0, .1))); yewshoot(t, t.way(c + d * .006, d, r.uniform(.034, .048), 5, .05), r.uniform(.05, .8), .0190, r.random() < .25, .0013)
+    """the clipped side of the same seen from outside: a dozen stars at several depths, the dark between them"""
+    t = Twig(.150, 43); r = t.r; c = V(0, .075, 0)
+    for k in range(15): q = math.sqrt((k + .35) / 15); a = k * 2.39996 + r.normal(0, .16); o = V(math.cos(a), math.sin(a), 0); star(t, c + o * (q * .055) + V(0, 0, r.uniform(-.034, .004)), unit(o * (.15 + .75 * q) + V(0, .12, 1) + r.normal(0, .14, 3)), r.uniform(.026, .040), r.uniform(.020, .026), r.uniform(.05, .85))
     return t
 def boxtuft():
     t = Twig(.095, 45); r = t.r
