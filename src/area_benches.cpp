@@ -12,7 +12,9 @@ const Bench B[] = {
     // Havemeyer's walk and the court of the Lion (436)
     {"cu_bench", -40.85f, 71.5f, -90}, {"cu_bench", -54.6f, 94.6f, 90}, {"cu_bench", -54.4f, 60.95f, 90}, {"cu_bench", -51.5f, 57.9f, 180}, {"cu_bench", -47.0f, 57.95f, 180}, {"cu_bench", -68.2f, 62.8f, 180}, {"cu_strap_bench", -54.8f, 82.3f, 90}, {"cu_strap_bench", -42.85f, 90.1f, -90}, {"cu_strap_bench", -42.85f, 93.6f, -90},
     // beside Earl Hall's steps (February film 386 to 394)
-    {"cu_bench", -60.3f, 9.3f, 90},
+    {"cu_bench", -60.3f, 9.3f, 90}, {"cu_bench", -88.95f, 21.0f, 90},
+    // before its west door and north-west corner (drone2 202)
+    {"cu_bench", -100.75f, 4.1f, -90}, {"cu_bench", -100.75f, -3.3f, -90}, {"cu_bench", -98.4f, 8.6f, 180},
     // engineering terrace and Schapiro (566 to 704)
     {"cu_strap_bench", 43.4f, 145.75f, 0}, {"cu_strap_bench", 35.2f, 143.5f, 0}, {"cu_strap_bench", 35.75f, 157.2f, -90}, {"cu_strap_bench", 43.15f, 159.8f, 180},
     // court behind the chapel (804, 844 to 872)
