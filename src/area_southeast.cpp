@@ -51,15 +51,15 @@ void court(World& w) {
     // the benches on the edge of the paving are in area_benches.cpp, the tables in area_tables.cpp, here only the places the planting has to leave free
     struct B { float x, y; }; std::vector<vec3> keep; for (B b : {B{80.75f, -163.3f}, B{81.55f, -173.0f}, B{90.3f, -163.9f}, B{90.2f, -173.65f}, B{82.7f, -220.3f}, B{80.95f, -208.5f}, B{90.35f, -218.9f}, B{90.4f, -208.9f}}) for (float d : {-.8f, 0.f, .8f}) keep.push_back({b.x, b.y + d, .85f});
     // spreading juniper over ivy down the long sides, coral and yellow twigs towards the memorial
-    const Tint J0{118, 146, 148}, J1{162, 184, 184}; for (vec2 t : {vec2{80.4f, -156.6f}, vec2{80.2f, -165.6f}, vec2{79.95f, -178.2f}, vec2{91.6f, -158.8f}, vec2{92.0f, -168.9f}, vec2{91.6f, -178.9f}, vec2{80.1f, -204.3f}, vec2{79.9f, -214.2f}, vec2{91.1f, -204.1f}, vec2{90.9f, -213.8f}, vec2{91.5f, -222.1f}, vec2{80.0f, -222.2f}}) keep.push_back({t.x, t.y, .6f});
+    const Tint J0{225, 235, 235}, J1{255, 255, 255}; for (vec2 t : {vec2{80.4f, -156.6f}, vec2{80.2f, -165.6f}, vec2{79.95f, -178.2f}, vec2{91.6f, -158.8f}, vec2{92.0f, -168.9f}, vec2{91.6f, -178.9f}, vec2{80.1f, -204.3f}, vec2{79.9f, -214.2f}, vec2{91.1f, -204.1f}, vec2{90.9f, -213.8f}, vec2{91.5f, -222.1f}, vec2{80.0f, -222.2f}}) keep.push_back({t.x, t.y, .6f});
     strew(w, {{79.62f, -179.6f}, {79.62f, -155.6f}, {81.9f, -152.7f}, {83.5f, -152.7f}, {81.6f, -156.6f}, {81.0f, -159.0f}, {81.0f, -179.0f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 41, keep);
     strew(w, {{92.33f, -179.6f}, {90.9f, -179.0f}, {90.9f, -159.0f}, {90.2f, -156.4f}, {88.1f, -152.7f}, {90.1f, -152.7f}, {92.33f, -155.6f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 43, keep);
     strew(w, {{79.62f, -202.6f}, {81.0f, -203.2f}, {81.0f, -220.5f}, {82.0f, -223.2f}, {83.2f, -226.1f}, {81.9f, -226.1f}, {79.62f, -223.1f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 47, keep);
     strew(w, {{92.33f, -202.6f}, {92.33f, -223.1f}, {90.1f, -226.1f}, {88.4f, -226.1f}, {89.8f, -223.2f}, {90.9f, -220.5f}, {90.9f, -203.2f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 53, keep);
-    for (float s : {1.f, -1.f}) { auto Y = [&](float d) { return MEM.y + s * d; }; for (int h = 0; h < 2; h++) { float x0 = h ? 86.3f : 82.0f, x1 = h ? 89.8f : 85.6f; strew(w, s > 0 ? std::vector<vec2>{{x0, Y(8.9f)}, {x1, Y(8.9f)}, {x1, Y(10.5f)}, {x0, Y(10.5f)}} : std::vector<vec2>{{x0, Y(10.5f)}, {x1, Y(10.5f)}, {x1, Y(8.9f)}, {x0, Y(8.9f)}}, "se_twig", .62f, .22f, .8f, 1.15f, 0, s > 0 ? Tint{176, 150, 74} : h ? Tint{160, 116, 84} : Tint{164, 128, 90}, s > 0 ? Tint{222, 196, 104} : h ? Tint{190, 146, 106} : Tint{196, 160, 114}, uint64_t(61 + h + (s > 0 ? 2 : 0))); } }
+    for (float s : {-1.f}) { auto Y = [&](float d) { return MEM.y + s * d; };      /* the north side: area_beds.cpp */ for (int h = 0; h < 2; h++) { float x0 = h ? 86.3f : 82.0f, x1 = h ? 89.8f : 85.6f; strew(w, s > 0 ? std::vector<vec2>{{x0, Y(8.9f)}, {x1, Y(8.9f)}, {x1, Y(10.5f)}, {x0, Y(10.5f)}} : std::vector<vec2>{{x0, Y(10.5f)}, {x1, Y(10.5f)}, {x1, Y(8.9f)}, {x0, Y(8.9f)}}, "se_twig", .62f, .22f, .8f, 1.15f, 0, s > 0 ? Tint{176, 150, 74} : h ? Tint{160, 116, 84} : Tint{164, 128, 90}, s > 0 ? Tint{222, 196, 104} : h ? Tint{190, 146, 106} : Tint{196, 160, 114}, uint64_t(61 + h + (s > 0 ? 2 : 0))); } }
     // beds of lilyturf at the mouth of the cross walk
     const Tint A{232, 250, 214}, B2{255, 255, 240};
-    strew(w, {{72.1f, -189.4f}, {75.3f, -189.4f}, {75.3f, -185.8f}}, "se_lily", .40f, .14f, .95f, 1.35f, 0, A, B2, 71); strew(w, {{72.3f, -192.8f}, {75.3f, -196.4f}, {75.3f, -192.8f}}, "se_lily", .40f, .14f, .95f, 1.35f, 0, A, B2, 73);
+    lilyturf(w, {{72.1f, -189.4f}, {75.3f, -189.4f}, {75.3f, -185.8f}}, .17f, {235, 246, 255}, "sedge"); lilyturf(w, {{72.3f, -192.8f}, {75.3f, -196.4f}, {75.3f, -192.8f}}, .17f, {235, 246, 255}, "sedge");      // a mat of pale sedge round the lamps (1458)
 }
 
 // ---- between Butler and John Jay ----
@@ -85,7 +85,7 @@ void forecourt(World& w) {
     strew(w, {{54.9f, -223.3f}, {55.5f, -223.3f}, {55.5f, -222.0f}, {54.9f, -222.0f}}, "se_lily", .24f, .06f, .85f, 1.15f, 0, {232, 250, 214}, {255, 255, 240}, 81);
     strew(w, {{56.0f, -211.0f}, {72.0f, -211.0f}, {72.0f, -208.6f}, {56.0f, -208.6f}}, "se_juniper", 1.5f, .5f, .6f, .95f, .04f, {200, 212, 206}, {255, 255, 240}, 83); strew(w, {{56.0f, -211.0f}, {72.0f, -211.0f}, {72.0f, -209.6f}, {56.0f, -209.6f}}, "se_twig", 2.6f, .4f, .8f, 1.1f, 0, {150, 70, 62}, {200, 160, 118}, 89);
     // John Jay's north bed: kerb and hoops, a light variegated row before the dark hedge, four slab benches on the walk
-    kerb(w, {{55.5f, -229.62f}, {74.05f, -229.62f}, {74.05f, -235.4f}}, -1, .05f, true, .11f); { Rng g(91); for (float x = 55.9f; x < 73.6f; x += .62f) { plant(w, "euonymus", x, -230.06f + .06f * g.gauss(), g.range(.48f, .58f), g.range(.72f, .88f), {uint8_t(230 + g.i(25)), uint8_t(232 + g.i(23)), uint8_t(215 + g.i(40))}); } }      // variegated euonymus, knee high
+    kerb(w, {{55.5f, -229.62f}, {74.05f, -229.62f}, {74.05f, -235.4f}}, -1, .05f, true, .11f); { Rng g(91); for (float x = 55.9f; x < 73.9f; x += .62f) { plant(w, "euonymus", x, -230.02f + .06f * g.gauss(), g.range(.54f, .66f), g.range(.88f, 1.06f), {uint8_t(230 + g.i(25)), uint8_t(232 + g.i(23)), uint8_t(215 + g.i(40))}); } }      // variegated euonymus, knee high
     for (vec3 q : {vec3{42.9f, -229.35f, .92f}, vec3{42.6f, -230.9f, .80f}, vec3{43.0f, -222.2f, .80f}, vec3{42.7f, -220.8f, .72f}}) w.put("se_rhodo", {q.x, q.y, w.groundZ(q.x, q.y)}, q.x * 7, 0, 0, {}, q.z, .5f);      // broad evergreens by the library's side door
     // along Hamilton's south wall: two dark pads framed in pale stone for the bicycles, a stone seat between them, round-headed bollards (1360)
     for (vec2 q : {vec2{57.2f, 65.45f}, vec2{67.65f, 74.9f}}) { const float z = std::max(w.groundZ(q.x, -138.3f), w.groundZ(q.y, -138.3f)) + .012f; bx(w, q.x, -138.53f, z - .1f, q.y, -136.84f, z, M_CONCRETE, {212, 210, 204}, 16); for (vec2 p : q.x < 60 ? std::vector<vec2>{{57.6f, 61.95f}, {62.4f, 65.1f}} : std::vector<vec2>{{68.0f, 74.5f}}) bx(w, p.x, -137.65f, z - .05f, p.y, -136.85f, z + .004f, M_ASPHALT, {110, 122, 138}, 16); }
@@ -121,13 +121,12 @@ void screen(World& w, const char* name, const std::vector<vec2>& P, float h, uin
 // Hamilton's west end: yews and red twigs behind burlap at the corner, cycles between round-headed bollards on the pad (1350, 1356)
 void hamiltonBed(World& w) {
     screen(w, "burlap_h", {{48.95f, -128.2f}, {48.95f, -138.05f}, {54.3f, -138.25f}}, 1.12f, 21);
-    screen(w, "burlap_b2", {{34.7f, -124.25f}, {40.85f, -124.25f}, {40.85f, -121.7f}}, .95f, 23); screen(w, "burlap_b3", {{-27.4f, -123.95f}, {-23.85f, -123.95f}, {-23.85f, -121.3f}}, .95f, 24);
     struct Q { const char* n; float x, y, a; }; for (Q q : {Q{"sw_bike1", 57.3f, -138.30f, .42f}, Q{"sw_bike2", 59.2f, -138.42f, .20f}, Q{"sw_bike3", 68.2f, -138.20f, .55f}, Q{"sw_bike0", 69.1f, -138.12f, .62f}}) if (w.proto(q.n) >= 0) w.put(q.n, {q.x, q.y, w.groundZ(q.x, -138.2f)}, q.a);
 }
 void cornerPlants(World& w) {
     for (float y : {-129.2f, -130.9f, -132.6f, -134.3f}) plant(w, "yew", 53.1f, y, .85f, .85f); for (float x : {50.6f, 52.0f, 53.3f}) plant(w, "yew", x, -135.9f, .75f, .8f); for (vec2 q : {vec2{51.2f, -136.9f}, {52.6f, -137.0f}, {53.7f, -136.9f}, {50.2f, -134.2f}, {50.1f, -131.4f}}) plant(w, "canes", q.x, q.y, .62f, 1.25f, {176, 120, 110});
-    plant(w, "euonymus", 40.6f, -208.95f, .52f, .56f, {255, 246, 178}, w.groundZ(40.6f, -208.95f) + .42f); for (int k = 0; k < 2; k++) plant(w, "canes", 40.56f + .08f * k, -208.95f, .34f, .82f, {130, 104, 84}); plant(w, "euonymus", 29.2f, -209.3f, .5f, .7f, {255, 255, 200}); plant(w, "leucothoe", 34.3f, -209.4f, 1.05f, 2.1f, {176, 156, 150}); plant(w, "canes", 28.7f, -210.35f, .7f, 2.7f, {170, 130, 110});
-    for (auto& q : std::vector<std::array<float, 4>>{{39.7f, -210.5f, .95f, 2.0f}, {41.35f, -210.8f, .8f, 1.6f}, {41.5f, -216.4f, 1.15f, 2.0f}, {41.6f, -219.2f, 1.1f, 1.9f}}) plant(w, "laurel", q[0], q[1], q[2], q[3], {150, 164, 158}); plant(w, "pieris", 42.75f, -213.55f, 1.25f, 2.4f, {255, 255, 240});      // pieris with its red young leaves (1700)
+     plant(w, "euonymus", 29.2f, -209.3f, .5f, .7f, {255, 255, 200}); plant(w, "leucothoe", 34.3f, -209.4f, 1.05f, 2.1f, {176, 156, 150}); plant(w, "canes", 28.7f, -210.35f, .7f, 2.7f, {170, 130, 110});
+    for (auto& q : std::vector<std::array<float, 4>>{{39.7f, -210.5f, .95f, 2.0f}, {41.35f, -210.8f, .8f, 1.6f}, {41.5f, -216.4f, 1.15f, 2.0f}, {41.6f, -219.2f, 1.1f, 1.9f}}) plant(w, "laurel", q[0], q[1], q[2], q[3], {150, 164, 158});      // pieris with its red young leaves (1700)
 }
 // Common ivy lying over a bed: mats of leaves on a loose grid, wherever ok() lets them
 void carpet(World& w, vec2 lo, vec2 hi, float step, uint64_t seed, const std::function<bool(vec2, float)>& ok) {
@@ -143,7 +142,7 @@ void cornerBed(World& w) {
     ivyMat(w, {41.0f, -209.6f, w.groundZ(41.0f, -209.6f) - .02f}, 1.1f, 401); auto ivy = [&](vec2 lo, vec2 hi, float step, uint64_t seed, vec3 keep) { carpet(w, lo, hi, step, seed, [&](vec2 q, float) { return length(q - vec2{keep.x, keep.y}) > keep.z; }); };
     ivy({40.6f, -222.5f}, {44.42f, -207.95f}, .41f, 401, {43.35f, -212.2f, .42f}); ivy({33.5f, -210.6f}, {40.6f, -207.95f}, .44f, 403, {}); ivy({24.6f, -210.6f}, {33.5f, -207.95f}, .52f, 405, {});
     for (int k = 0; k < 24; k++) { const float y = -208.62f - 1.125f * float(k / 2) - .14f * float(k & 1); w.put("se_hoop", {44.45f + .02f * (k & 1), y, w.groundZ(44.46f, y) + .01f}, PI / 2, 0, 0, {}, 1.25f); }
-    wrap(w, "burlap_n1", {41.45f, -203.42f}, {26.3f, -203.42f}, 1.12f, .72f, 11); wrap(w, "burlap_n2", {42.75f, -203.55f}, {43.45f, -203.55f}, .80f, .55f, 12); wrap(w, "burlap_s1", {37.4f, -208.5f}, {33.9f, -208.5f}, .90f, .72f, 13); wrap(w, "burlap_s2", {43.55f, -208.75f}, {44.22f, -209.2f}, .92f, .90f, 14); wrap(w, "burlap_s3", {28.4f, -208.6f}, {27.8f, -208.6f}, .66f, .60f, 15);
+    wrap(w, "burlap_s1", {37.4f, -208.5f}, {33.9f, -208.5f}, .90f, .72f, 13); wrap(w, "burlap_s3", {28.4f, -208.6f}, {27.8f, -208.6f}, .66f, .60f, 15);
 }
 
 // The bolted steel ramp from the library's side door over its steps: a sloping deck, a square landing on legs, a steeper run down along the walk, pipe rails (tour 1672, 1680, 1690)
