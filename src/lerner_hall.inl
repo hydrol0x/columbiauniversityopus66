@@ -36,7 +36,7 @@ void soft(size_t v0, float k = 2.2f) {      // slender parts: light taken from a
 }
 void own(size_t v0, float lamp, float d = 0) { for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[0] = uint8_t(255 * std::sqrt(lamp)); m.v[i].ex[1] = uint8_t(255 * std::sqrt(d)); m.v[i].ex[2] = 0; m.v[i].ex[3] = 128; } }
 // ---- parts -------------------------------------------------------------------------------------------------------------------------------
-void hq(vec3 a, vec3 b, vec3 c, vec3 d, Mat mt, Tint t, float cell = 1.f, float k = 1.3f) { size_t v0 = m.v.size(); m.tint = t; if (mt == M_CONCRETE) k *= 2.1f; const int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto P = [&](int i, int j) { float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); }; for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), mt); lit(v0, k); }
+void hq(vec3 a, vec3 b, vec3 c, vec3 d, Mat mt, Tint t, float cell = 1.f, float k = 1.3f) { size_t v0 = m.v.size(); m.tint = t; if (mt == M_CONCRETE) k *= 1.2f; const int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto P = [&](int i, int j) { float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); }; for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), mt); lit(v0, k); }
 void hbox(vec3 lo, vec3 hi, Mat mt, Tint t, int skip = 0) { size_t v0 = m.v.size(); m.tint = t; m.box(lo, hi, mt, skip); soft(v0); }
 void htube(const std::vector<vec3>& p, float r, int seg, Tint t) { size_t v0 = m.v.size(); m.tint = t; m.tube(p, r, seg, M_SASH); soft(v0); }
 void plate(vec3 a, vec3 b, vec3 n, float wd, float th, Tint t) {      // flat bar from a to b, its broad side towards n
@@ -108,7 +108,7 @@ void hallSteel() {
 }
 
 void hallRooms() {
-    const Tint CON{196, 214, 214}, BEI{222, 200, 158}, YEL{238, 182, 92}, WOOD{234, 172, 88}, DARK{40, 36, 35}, BRN{128, 84, 62}, CB{176, 190, 188}, STL{170, 176, 178}; const float ZF = 38.0f;
+    const Tint CON{200, 207, 210}, BEI{222, 200, 158}, YEL{238, 182, 92}, WOOD{234, 172, 88}, DARK{40, 36, 35}, BRN{128, 84, 62}, CB{176, 190, 188}, STL{170, 176, 178}; const float ZF = 38.0f;
     // dark polished walk along the glass and the drop from it to the hall floor of pale wood
     auto wz = [](float x) { return walkZ(x); }; for (float x = -99.3f; x < XB - .01f; x += 2.955f) { const float a = x, b = std::min(x + 2.955f, XB); hq({a, YP0 + 1.5f, wz(a)}, {b, YP0 + 1.5f, wz(b)}, {b, YG, wz(b)}, {a, YG, wz(a)}, M_SASH, DARK, 1.f, 1.f); hq({b, YP0 + 1.5f, ZF}, {a, YP0 + 1.5f, ZF}, {a, YP0 + 1.5f, wz(a)}, {b, YP0 + 1.5f, wz(b)}, M_SASH, {70, 62, 56}, 1.5f); }
     hq({-99.3f, YB, ZF}, {XB, YB, ZF}, {XB, YP0 + 1.5f, ZF}, {-99.3f, YP0 + 1.5f, ZF}, M_SASH, WOOD, .8f, .13f); guardRail({{-99.55f, YP0 + 2.1f, wz(-99.5f)}, {-93.7f, YP0 + 2.1f, wz(-93.7f)}, {-85.f, YP0 + 2.1f, wz(-85.f)}, {-74.5f, YP0 + 2.1f, wz(-74.5f)}, {-71.2f, YP0 + 2.1f, wz(-71.2f)}}, 1.05f, 1.38f, 7, CB);
