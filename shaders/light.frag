@@ -51,7 +51,8 @@ void main() {
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
     GI g = cls == 2 ? giFetch(P + N * .35) : giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; vec3 E = giE(g, N); if (crown) E = mix(E, giE(g, -N) * vec3(1.05, 1.15, .5), .42); else if (cls == 2) E = mix(E, .5 * (giE(g, -N) + giE(g, vec3(0, 0, 1))), .35);
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
-    vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; col = amb0 * alb * (1. - metal);
+    vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb * 2., .92); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
+    col = amb0 * alb * (1. - metal);
 #ifdef DBGE
     o = vec4(E, 1.); return;
 #endif

@@ -18,7 +18,7 @@ bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out 
 // Leaf sprays of a crown are flat pictures. Seen from their edge they would be streaks, where the real spray has depth: they turn towards the eye, so far that hardly one is ever seen from its edge, but never jump.
 // uv: corner (bit 0), tile (bit 1), axis (11 + 11 bits), roll (9), length (10), see turning() in trees.cpp. e: the eye in the tree's own frame. face: the normal the spray was given, by which it is lit.
 void turnSpray(inout vec3 p, inout vec2 uv, out vec3 face, vec3 e, float s0) {
-    int a = int(uv.x + .5), b = int(uv.y + .5); vec2 co = vec2(a & 1, b & 1), o = vec2((a >> 2) & 2047, (b >> 2) & 2047) / 2047. * 2. - 1.; vec3 d = vec3(o, 1. - abs(o.x) - abs(o.y)); float t = max(-d.z, 0.); d.xy += vec2(d.x >= 0. ? -t : t, d.y >= 0. ? -t : t); d = normalize(d);
+    int a = int(uv.x), b = int(uv.y); vec2 co = vec2(a & 1, b & 1), o = vec2((a >> 2) & 2047, (b >> 2) & 2047) / 2047. * 2. - 1.; vec3 d = vec3(o, 1. - abs(o.x) - abs(o.y)); float t = max(-d.z, 0.); d.xy += vec2(d.x >= 0. ? -t : t, d.y >= 0. ? -t : t); d = normalize(d);
     vec3 u = normalize(cross(d, abs(d.z) < .9 ? vec3(0., 0., 1.) : vec3(1., 0., 0.))), w = cross(d, u); float r = float(a >> 13) / 512. * 6.2831853, L = float((b >> 13) & 1023) / 1023. * 4.; vec3 s = u * cos(r) + w * sin(r); face = cross(s, d);
     uv = vec2((a >> 1) & 1, (b >> 1) & 1) * .5 + .002 + co * .496;
 #ifndef SHADOW
