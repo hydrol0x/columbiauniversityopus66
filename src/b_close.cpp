@@ -15,6 +15,7 @@ void closeGround(World& w) {                    // called by loadWorld: the yard
     if (!owned(1082706)) return;
     Reader r; if (!readFile(assetPath("assets/world/close_ground.bin"), r.d)) return;
     for (auto& kv : w.ground) { auto& g = kv.second; const bool yard = kv.first == "yard"; g.erase(std::remove_if(g.begin(), g.end(), [&](const SurfTri& t) { vec3 c = (t.a + t.b + t.c) * (1 / 3.f); return closeTile(c.x, c.y) || (yard && inClose(c.x, c.y)); }), g.end()); }
+    { std::vector<vec3> f; auto& q = w.curbFaces; for (size_t k = 0; k + 3 < q.size(); k += 4) { vec3 c = (q[k] + q[k + 1] + q[k + 2] + q[k + 3]) * .25f; if (!closeTile(c.x, c.y)) f.insert(f.end(), {q[k], q[k + 1], q[k + 2], q[k + 3]}); } q.swap(f); }      // the kerbs of the old drives go with them
     int n = r.get<int>(); for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& g = w.ground[name]; size_t v0 = g.size(); g.resize(v0 + size_t(t)); if (t) memcpy(&g[v0], &r.d[r.p], size_t(t) * sizeof(SurfTri)); r.p += size_t(t) * sizeof(SurfTri); }
     { auto& q = w.ground["closewall"]; rimWalls().assign(q.begin(), q.end()); w.ground.erase("closewall"); }      // not a surface: the low walls where the close stands higher or lower than the ground next door
     // trees of the lawns: places and heights from the lidar, kinds guessed (the city's list only has those on the streets)

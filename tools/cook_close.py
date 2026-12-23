@@ -21,14 +21,14 @@ ins = lambda x, y: x > 148.5 and -583 < y < -386 and x < 345.5 - (y + 386) * .25
 yard = [Polygon(t[:, :2]).buffer(.004, join_style=2) for t in G['yard'] if ins(*t.mean(0)[:2]) and Polygon(t[:, :2]).area > 1e-6]
 tiles = unary_union([box(i, j, i + 4, j + 4) for i in range(144, 400, 4) for j in range(-580, -380, 4) if tile(i + 2, j + 2)])
 def flat(nm):
-    T = G.get(nm, np.zeros((0, 3, 3))); return [Polygon(t[:, :2]).buffer(.002, join_style=2) for t in T if 140 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6]
+    T = G.get(nm, np.zeros((0, 3, 3))); return [Polygon(t[:, :2]).buffer(.002, join_style=2) for t in T if 140 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6 and not tile(*(np.floor(t[:, :2].mean(0) / 4) * 4 + 2))]
 street = unary_union([a for n in ('road', 'sidewalk', 'curb', 'median', 'parkgrass', 'parkpath') for a in flat(n)]).difference(tiles)
 block = Polygon([(144, -386.5), (345.6, -386.5), (394.5, -582), (394.5, -583), (144, -583)])
 foot = unary_union([box(158, -459.5, 236, -401), box(236, -463, 342, -399), box(278, -537, 328, -497.5), box(324, -517, 354.5, -470), box(238, -485, 280, -450), box(164.6, -577, 215, -556), box(233, -574, 272, -553)])      # the hollow left under the old shells
 area = unary_union([tiles, foot.intersection(block)] + yard).difference(street)
-inner = unary_union([box(166, -450.4, 240, -410.7), box(250, -448, 312, -413.4), Point(309, -430.4).buffer(16), box(262, -482, 277, -459), box(240, -479, 256, -466), box(172, -572, 211, -560), box(236, -569, 268, -561), box(279, -532, 288, -503), box(309, -531, 325, -517), box(337, -512, 346, -473)])      # inside the houses nobody sees the ground
+inner = unary_union([box(166, -450.4, 240, -410.7), box(250, -448, 312, -413.4), Point(309, -430.4).buffer(16), box(262, -482, 277, -459), box(240, -479, 247.6, -461.5), box(247.5, -475, 260, -466), box(172, -572, 211, -560), box(236, -569, 268, -561), box(279, -532, 288, -503), box(309, -531, 325, -517), box(337, -512, 346, -473)])      # inside the houses nobody sees the ground
 # what no surface of the city covers here either: strips beside the old shells
-kept = unary_union([street] + [Polygon(t[:, :2]).buffer(.004, join_style=2) for n, T in G.items() for t in T if 140 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6 and not (n == 'yard' and ins(*t.mean(0)[:2]))]).difference(tiles)
+kept = unary_union([street] + [Polygon(t[:, :2]).buffer(.004, join_style=2) for n, T in G.items() for t in T if 140 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6 and not (n == 'yard' and ins(*t.mean(0)[:2])) and not tile(*(np.floor(t[:, :2].mean(0) / 4) * 4 + 2))]).difference(tiles)
 bare = block.buffer(2.6, join_style=2).difference(unary_union([kept, area, box(290, -583, 372, -551.9)])); bare = [g for g in (bare.geoms if hasattr(bare, 'geoms') else [bare]) if .05 < g.area < 420 and g.representative_point().x < 300 + 60 * (g.representative_point().y < -390)]
 print('bare', [(round(g.area, 1), [round(q, 1) for q in g.bounds]) for g in bare if g.area > .5], file=sys.stderr); area = unary_union([area] + [g.buffer(.004, join_style=2) for g in bare])
 area = area.difference(inner)
