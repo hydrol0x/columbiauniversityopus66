@@ -109,7 +109,7 @@ def z_eland(x, y):  return 46.8
 def z_eng(x, y):    return 46.28
 def z_lawnbed(x, y):return 46.66
 def z_ebed(x, y):   return 46.74
-def z_garden(x, y): return 47.04
+def z_garden(x, y): return 47.26
 def z_fbed(x, y):   return 46.9
 def z_sunk(x, y):   return 43.02
 def z_nramp(x, y):  return lerp(abs(x - .3), [8.3, 16.2, 22.2], [36.3, 39.4, 43.02])
@@ -453,7 +453,7 @@ def hring(x0, y0, x1, y1, w=1.0, h=.95): hedge([[x0, y0], [x1, y0], [x1, y1], [x
 hedge([[-43.7, -203], [-43.7, -189.9], [-45.1, -189.0], [-45.1, -163.3]], 1.4, 1.15); hedge([[-45.1, -161.4], [-45.1, -144.1], [-42.25, -144.1], [-42.25, -135.5]], 1.4, 1.15); hedge([[-42.1, -134.3], [-42.1, -128.6], [-11.4, -128.6], [-11.4, -132.2]], 1.2, .95); hedge([[-11.4, -134.2], [-11.4, -159.1]], 1.2, .95); hedge([[-11.4, -161.1], [-11.4, -201.3]], 1.2, .95)
 hedge([[43.85, -203.0], [43.85, -160.3]], 1.7, 1.02); hedge([[43.85, -158.7], [43.85, -143.4], [40.4, -143.4], [40.4, -135.4]], 1.6, 1.0); hedge([[40.4, -133.9], [40.4, -128.6], [10.4, -128.6], [10.4, -132.2]], 1.2, .95); hedge([[10.4, -134.2], [10.4, -159.1]], 1.2, .95); hedge([[10.4, -161.1], [10.4, -201.3]], 1.2, .95)
 hedge([[-23.9, -200.75], [-12.4, -200.75]], 1.1, 1.0); hedge([[11.4, -200.75], [22.9, -200.75]], 1.1, 1.0); hedge([[-42.6, -203.4], [-25.4, -203.4]], 1.0, .75); hedge([[24.2, -203.4], [42.2, -203.4]], 1.0, .75)      # against the terrace wall of the library
-hedge([[44.0, -230.6], [44.0, -254.2]], 1.2, 1.03); hedge([[44.0, -213.0], [44.0, -222.4]], 1.2, 1.03)      # both sides of the walk between the library and John Jay Hall
+hedge([[44.0, -230.6], [44.0, -254.2]], 1.2, 1.03); hedge([[44.0, -218.6], [44.0, -222.4]], 1.2, 1.03)      # both sides of the walk between the library and John Jay Hall
 hedge([[49.85, -230.6], [49.85, -247.7], [53.4, -247.7]], .85, 1.0); hedge([[50.0, -229.0], [55.0, -229.0]], .9, .98); hedge([[50.0, -223.9], [50.0, -209.0]], 1.0, 1.05); hedge([[51.0, -223.9], [53.6, -223.9]], .85, .98)
 hedge([[55.6, -230.75], [73.6, -230.75], [73.6, -234.6]], .8, 1.2)
 hedge([[-70.5, -187.95], [-55.0, -187.95]], 1.8, 1.2); hedge([[-54.5, -188.5], [-50.45, -188.5]], 1.9, 1.25); hedge([[-51.1, -187.6], [-51.1, -164.1]], 1.35, 1.1); hedge([[-51.1, -162.9], [-51.1, -148.4]], 1.35, 1.08);      # the hedges of this quarter: ends, widths and tops from the 2017 lidar
@@ -565,12 +565,12 @@ TREES += [(-57.2, -49.3, 37, "American Elm"), (-65.6, -54.4, 37, "American Elm")
           (48.7, 18.6, 13, "Japanese Maple"), (48.8, 30.0, 12, "Japanese Maple"), (48.6, 51.4, 13, "Japanese Maple"), (48.8, 58.4, 12, "Japanese Maple"), (-49.5, -8.6, 19, "Spreading Elm"), (-49.3, 4.9, 19, "Spreading Elm"), (-110, 8, 10, "Dogwood")]
 # before Hamilton, Hartley, Wallach and John Jay (frames 1336 to 1710), the court of Furnald and Journalism (1888 to 2016), the lawns
 TREES += [(49.5, -96, 24, "Pin Oak"), (65.5, -150, 34, "Old Planetree"), (73.2, -153.2, 23, "Gnarled Elm"), (80.2, -155.2, 20, "American Elm"), (94.4, -163, 24, "American Elm"), (80.2, -165.6, 25, "American Elm"), (92.0, -168.9, 20, "American Elm"), (79.95, -178.2, 26, "American Elm"), (91.6, -178.9, 20, "American Elm"), (80.1, -204.3, 17, "American Elm"), (91.1, -204.1, 24, "American Elm"), (79.9, -214.2, 18, "American Elm"), (90.9, -213.8, 26, "Spreading Elm"), (91.5, -222.1, 17, "American Elm"), (80.0, -222.2, 9, "Callery Pear"), (72.2, -210.0, 11, "Crabapple"),
-          (53.6, -196.5, 13, "Honeylocust"), (58.5, -211, 11, "Crabapple"), (43.3, -212.3, 15, "American Elm"), (52.4, -222.8, 9, "Crabapple|h5.8"), (52.4, -233.4, 11, "Crabapple|h7.6"), (51.8, -242.6, 22, "Spreading Elm"), (52.3, -239.2, 10, "Crabapple"),
+          (53.6, -196.5, 13, "Honeylocust"), (58.5, -211, 11, "Crabapple"), (41.9, -211.3, 15, "American Elm"), (52.4, -222.8, 9, "Crabapple|h5.8"), (52.4, -233.4, 11, "Crabapple|h7.6"), (51.8, -242.6, 22, "Spreading Elm"), (52.3, -239.2, 10, "Crabapple"),
           (-86.3, -165.7, 22, "American Elm"), (-90.2, -182.6, 33, "American Elm"), (-86.9, -158.4, 15, "Japanese Maple"), (-57.5, -183, 17, "Copper Beech"), (-57, -152.5, 16, "Copper Beech"), (-73, -151.4, 9, "Yoshino Cherry"), (-72.5, -185, 9, "Yoshino Cherry")]
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
 TREES += [(-54.6, 163, 13, "Yoshino Cherry"), (-54.4, 154.6, 11, "Yoshino Cherry"), (-46, 162.4, 13, "Yoshino Cherry"), (-46.2, 154.4, 12, "Yoshino Cherry"), (-50.2, 158.6, 11, "Yoshino Cherry"), (-45.0, 142.2, 11, "Purple Plum"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-60.2, 125.4, 11, "Crabapple"), (-61, 130.4, 12, "Crabapple")]
 # evergreens: x, y, height, kind (without a kind a loose cone). The big evergreens by the statue of Jefferson are in b_furnald.cpp, those of Hamilton Hall in b_hamilton.cpp, of Hartley in b_hartley.cpp
-CONIFERS = [(-41.05, -122.75, 3.05), (-24.5, -122.75, 3.05), (40.34, -122.7, 3.6), (23.5, -122.75, 3.05), (-68, -6, 5), (-24.6, 147, 4.6), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 6.3), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
+CONIFERS = [(-41.05, -122.75, 3.6, "arbor"), (-24.5, -122.75, 3.6, "arbor"), (40.34, -122.7, 3.9, "arbor"), (23.5, -122.75, 3.6, "arbor"), (-68, -6, 5), (-24.6, 147, 4.6), (-23, 160.5, 5.6, "holly"), (68.3, -27.6, 7.4, "hollytree"), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
 TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Yoshino Cherry"), (29.6, 172.6, 4, "Saucer Magnolia")]
 # clipped evergreens in the raised beds; the loose shrubs are planted in src/area_uppercampus.cpp
 hedge([[29.4, 164], [29.4, 175]], 1.7, .95); hedge([[22.5, 163.6], [28, 163.6]], 1.3, .7); hedge([[-25.6, 161.2], [-22, 161.2]], 1.2, .55)
