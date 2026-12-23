@@ -13,7 +13,7 @@ T = {
     "txt_class1929": (["PRESENTED BY THE", "CLASS OF 1929"], .115, 2.5, .175, 1.35, .005, "PAINT"), "txt_grant": (["LET US HAVE PEACE"], .50, 7.5, 1, 1.15, .015, "LIMESTONE"),
     "txt_casa_south": (["“CHE LVME FIA TRA IL VERO E L’INTELLETTO” · DANTE"], .165, 9.55, 1, 1.22, .003, "LIMESTONE"),
     
-    "txt_fu_tablet": (["FURNALD"], .235, 2.24, 1, 1.45, .010, "LIMESTONE"), "txt_fu_stabile": (["The Stabile", "Student Center"], .10, .98, .15, 1.0, .001, "PAINT"),
+    "txt_fu_tablet": (["FURNALD"], .300, 2.00, 1, 1.18, .010, "LIMESTONE"), "txt_fu_stabile": (["The Stabile", "Student Center"], .10, .98, .15, 1.0, .001, "PAINT"),
     "txt_pz_corner": (["PULITZER"], .11, .62, 1, 1.05, .002, "IRON"),
 }
 def make(name, spec):
