@@ -43,7 +43,7 @@ def sheet():
     D = D + gown * g
     # the bands: a smooth cloth one finger thick with a rolled hem on the inside
     hid = np.clip(-p / .10, 0, 1); D = D - .011 * np.exp(-((p + .055) / .055) ** 2); face = smooth(p / .035); b = .017 + .0055 * np.exp(-((p - .05) / .035) ** 2) + .004 * np.sin(p * 3.2 + Z * 9) * smooth(p * 4) + .0016 * fbm1(Z * 7 + 9 * p, 9, 2) + .0006 * fbm1(a * 45 + Z * 6, 8, 2)
-    r = np.clip((p - .80) / .62, 0, 1.6); v = (r + hem / w * .5) * 2.9 + .22 * np.sin(Z * 7 + 2 * s) + .16 * np.sin(Z * 11 + r * 4); pl = (.5 - .5 * np.cos(TAU * (v + .10 * np.sin(TAU * v)))) ** .8; b = np.where(p > .80, b - smooth((p - .80) / .1) * (.024 * (1 - pl) + .012 * r), b); D = np.where(p > 0, D + face * b, D)
+    r = np.clip((p - .80) / .62, 0, 1.6); v = (r + hem / w * .5) * 2.9 + .22 * np.sin(Z * 7 + 2 * s) + .16 * np.sin(Z * 11 + r * 4); pl = (.5 - .5 * np.cos((2 * PI) * (v + .10 * np.sin((2 * PI) * v)))) ** .8; b = np.where(p > .80, b - smooth((p - .80) / .1) * (.024 * (1 - pl) + .012 * r), b); D = np.where(p > 0, D + face * b, D)
     D = D - .16 * smooth((p - 1.55) / .5)
     # the lip of the gown that curls over at the throat: a sharp edge below, rolling back into the cloth above, with a shadow under it and two folds that fall from it
     e = 2.262 + .014 * np.exp(-((X - .004) / .036) ** 2) - .030 * np.clip((X - .035) / .042, 0, 1.3) ** 2 - .10 * np.clip(-.02 - X, 0, .06); t = Z - e; m = smooth((X + .062) / .055) * smooth((.082 - X) / .022)

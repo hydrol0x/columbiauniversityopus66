@@ -41,38 +41,38 @@ def mask(P):
 def nose(P):
     """the straight ridge that runs on from the forehead, its two flanks and the plane underneath"""
     x, y, z = P; f = -y; x = np.abs(x); q = np.arange(56, 131.); g = lambda t: np.interp(z, q, line(*zip(*t), q))
-    rf = g(((58, 112), (61.5, 116.4), (64.5, 117.8), (68, 117.3), (74, 115.0), (82, 111.6), (90, 108.2), (98, 105.2), (106, 103.0), (114, 101.0), (121, 98.0), (130, 92.0))); w0 = g(((58, 5.2), (66, 5.4), (74, 4.0), (82, 3.4), (90, 3.2), (98, 3.4), (106, 4.0), (114, 5.5), (130, 9))); w1 = g(((58, 15), (66, 15), (74, 14.5), (82, 13.5), (90, 12.5), (98, 11.5), (106, 11), (114, 14), (130, 20))); bf = g(((58, 91), (66, 91), (74, 90), (82, 88.5), (90, 87), (98, 86.5), (106, 88), (114, 93), (130, 95)))
-    t = np.clip((x - w0 * .55) / (w1 - w0 * .55), 0, 1); S = t * t * (2.1 - 1.1 * t); s = (2.1 * 2 * t - 3.3 * t * t) * (rf - bf) / (w1 - w0 * .55); d = (f - rf + (rf - bf) * S) / np.sqrt(1 + s * s); d = np.maximum(d, (x - w1 - 1) * .7)
+    rf = g(((58, 112), (61.5, 116.4), (64.5, 117.8), (68, 117.3), (74, 115.0), (82, 111.6), (90, 108.2), (98, 105.2), (106, 103.0), (114, 101.0), (121, 98.0), (130, 92.0))); w0 = g(((58, 6.0), (66, 6.8), (74, 6.0), (82, 5.6), (90, 5.7), (98, 6.1), (106, 6.8), (114, 8.5), (130, 13))); w1 = g(((58, 15), (66, 15.2), (74, 15), (82, 14.6), (90, 14.2), (98, 13.6), (106, 13.6), (114, 17), (130, 25))); bf = g(((58, 84), (66, 80), (74, 76), (82, 73), (90, 70), (98, 68), (106, 70), (114, 80), (130, 88)))
+    t = np.clip((x - w0 * .55) / (w1 - w0 * .55), 0, 1); S = t * t * (2.1 - 1.1 * t); s = (2.1 * 2 * t - 3.3 * t * t) * (rf - bf) / (w1 - w0 * .55); d = (f - rf + (rf - bf) * S) / np.sqrt(1 + s * s); d = np.maximum(d, (x - w1 - 4) * .45)
     under = 57.6 + (f - 98) * .22 + .045 * np.maximum(x - 5, 0) ** 1.5; return -smin(-np.maximum(d, z - 128), -(under - z) * .95, 5.)
 def face(G):
     k = SCALE_[0]; S = (1, -1); lo, hi = F(-75, 105, -22), F(75, -45, 226); W = lambda a, b: (np.minimum(*[G.tr(q) for q in (a, b)]) - 25 * k, np.maximum(*[G.tr(q) for q in (a, b)]) + 25 * k)
     G.apply(*W(lo, hi), 12 * k, lambda P: mask(G.inv(P)) * k)
     for s in S:                                        # deep sockets under a level brow
-        G.tube([F(s * 11, 94.5, 116), F(s * 24, 93.8, 120), F(s * 38, 87.2, 121.5), F(s * 50, 75, 118)], [2.2, 3.4, 3.6, 2.8], 15, sp=4)
-        G.ell(F(s * 32, 97.5, 106.3), (17.5, 12.0, 9.2), 9, R=rot((0, 1, 0), -s * 4) @ rot((0, 0, 1), s * 22), cut=True); G.ell(F(s * 18, 97, 107), (5.5, 7, 7), 9, cut=True)
-    G.apply(*W(F(-22, 120, 56), F(22, 84, 130)), 5 * k, lambda P: nose(G.inv(P)) * k)
-    G.ell(F(0, 109.6, 65.2), (6.4, 8.0, 5.6), 5)
+        G.tube([F(s * 10, 94.5, 118), F(s * 23, 93.6, 125), F(s * 38, 86.6, 127), F(s * 51, 74, 120)], [2.0, 2.9, 3.0, 2.4], 15, sp=4)
+        G.ell(F(s * 32, 97.0, 108.4), (19, 12.0, 11.8), 9, R=rot((0, 1, 0), -s * 4) @ rot((0, 0, 1), s * 22), cut=True); G.ell(F(s * 18.5, 95.5, 106), (6.0, 10.5, 7.5), 8, cut=True)
+    G.apply(*W(F(-22, 120, 56), F(22, 84, 130)), 8 * k, lambda P: nose(G.inv(P)) * k)
+    G.ell(F(0, 109.6, 65.2), (7.6, 8.4, 6.6), 5)
     for s in S:
-        G.ell(F(s * 10.4, 99.0, 63.4), (3.7, 9.6, 5.2), 5.0, R=rot((0, 0, 1), s * 14)); G.tube([F(s * 10.5, 109.5, 68.5), F(s * 14.6, 103, 70.0), F(s * 16.4, 96, 67)], [.2, .5, .4], 3.5, cut=True, sp=4)
+        G.ell(F(s * 10.2, 98.6, 63.4), (3.5, 9.4, 5.0), 6.0, R=rot((0, 0, 1), s * 14)); G.tube([F(s * 10.5, 109.5, 68.5), F(s * 14.6, 103, 70.0), F(s * 16.4, 96, 67)], [.1, .3, .2], 3.5, cut=True, sp=4)
         G.ell(F(s * 5.8, 104.5, 59.2), (2.1, 5.2, 3.2), 1.4, R=rot((0, 0, 1), s * 16), cut=True)
     G.tube([F(0, 100.6, 56.5), F(0, 102.4, 48.5)], [1.4, 2.0], 3.2, cut=True)                                                           # philtrum
     for s in S:                                                                                                                       # lips: closed, level, the lower one full
-        G.tube([F(s * 27.0, 83.8, 38.5), F(s * 17, 91.8, 40.2), F(s * 7, 97.0, 41.8), F(0, 97.2, 41.0)], [.6, 2.1, 3.0, 2.9], 2.2, sp=4)
-        G.tube([F(s * 25.5, 83.8, 37.3), F(s * 15, 92.2, 34.0), F(s * 6.5, 96.0, 32.2), F(0, 96.4, 31.9)], [.6, 3.2, 4.6, 4.8], 2.6, sp=4)
-        G.ell(F(s * 28.5, 85.5, 38.0), (2.4, 2.4, 1.4), 6, cut=True)
-    q = A([(-28, 84.3, 38.5), (-17, 94.6, 37.9), (-7, 100.4, 38.1), (0, 101.2, 37.5), (7, 100.4, 38.1), (17, 94.6, 37.9), (28, 84.3, 38.5)]); G.tube(q * (1, -1, 1), [.3, .8, .9, .9, .9, .8, .3], 2.0, cut=True, sp=6)
+        G.tube([F(s * 27.0, 83.4, 36.2), F(s * 17, 91.2, 40.6), F(s * 7, 96.4, 43.4), F(0, 96.6, 42.6)], [.4, 1.7, 2.4, 2.3], 3.6, sp=4)
+        G.tube([F(s * 25.5, 83.6, 35.0), F(s * 15, 92.2, 33.9), F(s * 6.5, 96.2, 33.0), F(0, 96.6, 32.8)], [.4, 2.5, 3.8, 4.0], 3.8, sp=4)
+        G.ell(F(s * 28.5, 85.5, 35.4), (2.2, 2.2, 1.4), 6, cut=True)
+    q = A([(-28, 84.0, 35.7), (-17, 94.6, 37.9), (-7, 100.4, 39.3), (0, 101.0, 38.9), (7, 100.4, 39.3), (17, 94.6, 37.9), (28, 84.0, 35.7)]); G.tube(q * (1, -1, 1), [.3, 1.6, 2.5, 2.6, 2.5, 1.6, .3], 1.8, cut=True, sp=6)
     for s in S: eye(G, s)
-EYE = (31.4, 76.2, 105.2); ER = 13.2
+EYE = (31.4, 73.8, 105.4); ER = 15.0
 def eye(G, s):
     k = SCALE_[0]; c = F(s * EYE[0], EYE[1], EYE[2]); G.ell(c, ER, .6); g = c + F(0, 1, .02) * ER
-    a = np.linspace(0, 2 * PI, 17); G.tube(np.stack([g[0] + 5.6 * np.cos(a), np.full(17, g[1] + 1.0), g[2] + 5.6 * np.sin(a)], 1), .8, .8, cut=True); G.ell(g + F(0, .5, 0), (2.3, 2.0, 2.3), .8, cut=True); G.ell(g + F(-s * 1.0 + 1.4, -.2, 1.3), .8, .4)          # the iris is a cut ring, the pupil a hole with a point of light left standing
-    q = ER + 1.9
+    a = np.linspace(0, 2 * PI, 17); G.tube(np.stack([g[0] + 6.3 * np.cos(a), np.full(17, g[1] + 1.0), g[2] + 6.3 * np.sin(a)], 1), .8, .8, cut=True); G.ell(g + F(0, .5, 0), (2.3, 2.0, 2.3), .8, cut=True); G.ell(g + F(-s * 1.0 + 1.4, -.2, 1.3), .8, .4)          # the iris is a cut ring, the pupil a hole with a point of light left standing
+    q = ER + 2.0
     def lid(P):
-        x, y, z = G.inv(P); x = (x - c[0]) * s; y = y - c[1]; z = z - c[2]; u = x / 16.6; a = np.sqrt(x * x + y * y + z * z) - q
-        up = .4 * u + 7.6 * np.maximum(1 - np.abs(u + .12) ** 2.3, 0) ** .85 - .3; lo = .4 * u - 4.6 * np.maximum(1 - np.abs(u - .12) ** 2.4, 0) ** .9 - .3; op = np.maximum(np.maximum(z - up, lo - z) * .9, np.abs(x) - 16.6); return np.maximum(np.maximum(np.maximum(a, -np.maximum(op, y)), y + 3), np.abs(z - 1) - 10.2) * k
-    e = np.full(3, 17.5 * k); w = G.tr(c); G.apply(w - e, w + e, 2.2 * k, lid)
-    arc = lambda dz, dr, xs: [c + F(s * x, math.sqrt(max((ER + dr) ** 2 - x * x * 1.0 - z * z, 9)), z) for x in xs for z in (dz * (1 - (x / 19) ** 2) + .02 * x,)]
-    G.tube(arc(11.2, 2.0, (-12, -8, -3, 3, 9, 14)), [.3, .6, .8, .8, .7, .3], 3.2, cut=True, sp=3)                               # the fold over the upper lid
+        x, y, z = G.inv(P); x = (x - c[0]) * s; y = y - c[1]; z = z - c[2]; u = x / 17.6; a = np.sqrt(x * x + y * y + z * z) - q
+        up = .4 * u + 9.0 * np.maximum(1 - np.abs(u + .12) ** 2.3, 0) ** .85 - .3; lo = .4 * u - 5.6 * np.maximum(1 - np.abs(u - .12) ** 2.4, 0) ** .9 - .3; op = np.maximum(np.maximum(z - up, lo - z) * .9, np.abs(x) - 17.4); return np.maximum(np.maximum(np.maximum(a, -np.maximum(op, y)), y + 3), np.abs(z - 1) - 13.0) * k
+    e = np.full(3, 19.5 * k); w = G.tr(c); G.apply(w - e, w + e, 2.2 * k, lid)
+    arc = lambda dz, dr, xs: [c + F(s * x, math.sqrt(max((ER + dr) ** 2 - x * x * 1.0 - z * z, 9)), z) for x in xs for z in (dz * (1 - (x / 21) ** 2) + .02 * x,)]
+    G.tube(arc(13.4, 2.0, (-13, -8, -3, 3, 9, 14)), [.2, .4, .6, .6, .5, .2], 3.6, cut=True, sp=3)                               # the fold over the upper lid
 def neck(G):
     G.tube([F(0, -34, -150), F(0, -20, -95), F(0, -11, -45), F(0, -8, 5), F(0, -6, 60)], [66, 55, 51.5, 51.5, 52], 7, sp=4, seg_k=4)
     for s in (1, -1):
@@ -80,7 +80,7 @@ def neck(G):
         G.tube([F(s * 30, -40, 0), F(s * 48, -38, -70), F(s * 95, -36, -125), F(s * 150, -34, -150)], [30, 30, 27, 22], 24, sp=4); G.tube([F(s * 8, 22, -124), F(s * 45, 24, -126), F(s * 95, 8, -120), F(s * 140, -18, -122)], [5, 6, 5.5, 5], 16, sp=4)        # shoulder line, collar bone
     G.ell(F(0, 32, -30), (11, 10, 22), 18); G.ell(F(0, -12, -168), (155, 52, 60), 26); G.ell(F(0, 38, -110), (10, 7, 9), 12, cut=True)
 GUIDES = A([  # left half of the hair: from the parting over the temple and the ear to the nape; the first along the face, the last over the back of the crown
-    [(1.5, 90, 183), (26, 90, 174), (51, 76, 154), (67, 53, 126), (72, 28, 101), (70, 2, 84), (60, -36, 84), (30, -78, 86)],
+    [(1.5, 88, 184), (17, 89, 174), (37, 84, 157), (57, 66, 135), (69, 41, 110), (72, 10, 90), (62, -34, 84), (30, -78, 86)],
     [(1.5, 77, 201), (33, 77, 197), (67, 58, 180), (90, 30, 151), (91, -2, 116), (76, -36, 97), (54, -70, 92), (20, -96, 92)],
     [(1.5, 45, 221), (34, 43, 217), (72, 20, 199), (97, -10, 166), (94, -40, 131), (76, -74, 108), (47, -102, 97), (10, -113, 93)],
     [(1.5, 2, 230), (36, -4, 225), (71, -28, 202), (86, -56, 168), (77, -88, 138), (50, -111, 120), (22, -121, 111), (4, -125, 109)],
@@ -94,7 +94,7 @@ def hair(G):
         for j in range(n):
             u = (j + rs.uniform(-.18, .18)) / (n - 1); q = guide(u, 42); m = len(q); t = np.linspace(0, 1, m); O = q - cen; O /= np.linalg.norm(O, axis=1, keepdims=True); T = np.gradient(q, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); W = np.cross(T, O); amp = np.clip(t / .09, 0, 1) * np.clip((1 - t) / .15, 0, 1)
             ph = 2 * PI * (t * 3.2 + .38 * u) + .5 * (s > 0) + rs.uniform(-.3, .3); q = q + W * (6.4 * amp * np.sin(ph))[:, None] + O * (4.0 * amp * np.cos(ph + 1.1) + rs.uniform(-3.0, 1.2) - 3.0)[:, None]
-            r = rs.uniform(8.5, 12.5) * (.50 + .55 * np.sin(PI * np.clip(.13 + .77 * t, 0, 1)) ** .7) * (1 + .10 * np.sin(ph * 2 + j)); G.tube(q * V(s, 1, 1), r, .8)
+            r = np.clip(.30 + t / .16, 0, 1) * rs.uniform(8.5, 12.5) * (.50 + .55 * np.sin(PI * np.clip(.13 + .77 * t, 0, 1)) ** .7) * (1 + .10 * np.sin(ph * 2 + j)); G.tube(q * V(s, 1, 1), r, .8)
             for i in range(7):                                         # strands on the lock, winding a little round it
                 d = lerp(-.95, .95, i / 6) + rs.uniform(-.10, .10); d = np.clip(d + .30 * np.sin(ph * .5 + i), -.97, .97); k0 = rs.randint(0, m // 5); k1 = m - rs.randint(0, m // 5); e = O * (r * np.sqrt(np.maximum(1 - d * d, .05)))[:, None] + W * (d * r)[:, None]; z = np.sin(np.linspace(0, PI, k1 - k0)) ** .30; G.tube((q + e * .95)[k0:k1] * V(s, 1, 1), .4 + rs.uniform(1.2, 2.4) * z, .8)
         G.ell(F(s * 69, 2, 62), (3.6, 5.5, 8.5), 3)                    # the lobe of the ear under the hair
