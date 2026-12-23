@@ -116,7 +116,7 @@ def z_eland(x, y):  return 46.8
 def z_eng(x, y):    return 46.28
 def z_lawnbed(x, y):return 46.66
 def z_ebed(x, y):   return 46.74
-def z_garden(x, y): return 47.04
+def z_garden(x, y): return 47.26
 def z_fbed(x, y):   return 46.9
 def z_sunk(x, y):   return 43.02
 def z_nramp(x, y):  return lerp(abs(x - .3), [8.3, 16.2, 22.2], [36.3, 39.4, 43.02])
@@ -603,7 +603,7 @@ TREES += [(49.5, -96, 24, "Pin Oak|=October Maple"), (65.5, -150, 34, "Old Plane
 # the court before Pupin (frames 500 to 524): grey cherries in the middle bed, a plum still dark red with leaves in the small one, two by the lift house
 TREES += [(-54, 163.5, 13, "Yoshino Cherry"), (-54, 158.6, 11, "Yoshino Cherry"), (-54, 154.0, 11, "Yoshino Cherry"), (-46.0, 164.0, 13, "Yoshino Cherry"), (-46.3, 159.0, 11, "Yoshino Cherry"), (-46.8, 153.6, 12, "Yoshino Cherry"), (24.44, 145.33, 3, "Dogwood"), (-46.4, 141.9, 11, "Purple Plum|h5.2 =Japanese Maple"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-57.6, 128.2, 12, "Crabapple"), (-64.2, 128.4, 12, "Crabapple")]
 # evergreens: x, y, height, kind (without a kind a loose cone). The big evergreens by the statue of Jefferson are in b_furnald.cpp, those of Hamilton Hall in b_hamilton.cpp, of Hartley in b_hartley.cpp
-CONIFERS = [(-41.05, -122.75, 3.05), (-24.5, -122.75, 3.05), (40.34, -122.7, 3.6), (23.5, -122.75, 3.05), (-24.1, 147.5, 3.1), (-20.7, 147.7, 2.7), (68.3, -27.6, 6.3, "holly"), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
+CONIFERS = [(-41.05, -122.75, 3.6, "arbor"), (-24.5, -122.75, 3.6, "arbor"), (40.34, -122.7, 3.9, "arbor"), (23.5, -122.75, 3.6, "arbor"), (-24.1, 147.5, 3.4, "arbor"), (-20.7, 147.7, 3.0, "arbor"), (68.3, -27.6, 7.4, "hollytree"), (60.35, -22.75, 1.2), (55.5, -22.7, 1.3)]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
 TREES += [(-71.8, 13.0, 14, "Crabapple|h7.5 =Kwanzan Cherry")] + [(x, 13.0, 7, "Callery Pear|h%.1f" % h) for x, h in ((-86.8, 7.0), (-90.1, 7.6), (-93.0, 6.6), (-95.7, 6.9), (-98.4, 6.4))] + [(x, -11.6, 7, "Callery Pear|h%.1f" % h) for x, h in ((-78.0, 7.2), (-82.3, 6.8), (-86.5, 7.4), (-90.7, 6.7), (-94.9, 7.1))]      # round Earl Hall, in flower in the photographs of 11 and 16 April 2026
 TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Japanese Maple|h4.8")]
 # the shrubs of the raised beds are planted in src/area_northplaza.cpp and src/area_uppercampus.cpp
