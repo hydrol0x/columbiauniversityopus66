@@ -1,0 +1,117 @@
+// The calendar of the trees and what the renderer needs of it. Dates are days of the year (105 is 15 April, 305 is 1 November), read off dated photographs of the campus from March to December 2026 where a species is
+// in one of them, otherwise the usual dates of New York. Every tree keeps to its own calendar, a few days before or after its neighbours.
+#include "render.h"
+#include "seasons.h"
+#include <cctype>
+// Colours are those of a sunlit leaf in sRGB. young: just unfolded; early and full, full2: the way through autumn, every tree lies somewhere between full and full2; petal tints the picture of the flower.
+struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, leaf1, turn0, turn1, fall0, fall1; vec3 young, early, full, full2, petal; int flower /* 0..3 of leaf27, 4 dogwood */, sprout /* 0 lobed 1 simple 2 feathered */; float share /* of the sprays that carry flowers */, patchy /* how unevenly a crown turns */; };
+static const vec3 LIME{.62f, .70f, .27f}, FRESH{.55f, .66f, .27f}, OLIVE{.60f, .60f, .27f};
+static const Kind kKinds[] = {
+    {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
+    {"plane", 0, 0, 0, 0, 110, 136, 268, 322, 296, 338, LIME, {.64f, .62f, .28f}, {.73f, .57f, .29f}, {.64f, .48f, .29f}, {1, 1, 1}, 0, 0, 0, .9f},
+    {"elm", 0, 0, 0, 0, 102, 126, 281, 305, 301, 326, LIME, {.70f, .72f, .24f}, {.88f, .80f, .16f}, {.86f, .73f, .17f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"zelkova", 0, 0, 0, 0, 104, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"locust", 0, 0, 0, 0, 115, 136, 279, 300, 298, 317, LIME, {.76f, .77f, .22f}, {.92f, .82f, .15f}, {.88f, .76f, .18f}, {1, 1, 1}, 0, 2, 0, .7f},
+    {"pin oak", 0, 0, 0, 0, 110, 134, 292, 322, 318, 344, LIME, {.63f, .52f, .24f}, {.62f, .32f, .18f}, {.66f, .40f, .22f}, {1, 1, 1}, 0, 1, 0, .8f},
+    {"red oak", 0, 0, 0, 0, 112, 134, 290, 316, 314, 338, LIME, {.62f, .48f, .23f}, {.62f, .26f, .15f}, {.55f, .30f, .17f}, {1, 1, 1}, 0, 1, 0, .8f},
+    {"linden", 0, 0, 0, 0, 105, 126, 279, 302, 299, 320, LIME, {.70f, .71f, .25f}, {.86f, .77f, .19f}, {.78f, .63f, .22f}, {1, 1, 1}, 0, 1, 0, .8f},
+    {"red maple", 0, 0, 0, 0, 104, 126, 281, 306, 304, 325, {.66f, .52f, .27f}, {.74f, .54f, .24f}, {.76f, .30f, .20f}, {.80f, .38f, .22f}, {1, 1, 1}, 0, 0, 0, 1},
+    {"october maple", 0, 0, 0, 0, 106, 128, 293, 317, 323, 341, {.66f, .52f, .27f}, {.68f, .34f, .23f}, {.88f, .25f, .22f}, {.90f, .33f, .25f}, {1, 1, 1}, 0, 0, 0, 1},
+    {"late oak", 0, 0, 0, 0, 114, 136, 308, 334, 326, 350, LIME, {.46f, .42f, .22f}, {.66f, .36f, .21f}, {.58f, .33f, .21f}, {1, 1, 1}, 0, 1, 0, 1},
+    {"late elm", 0, 0, 0, 0, 100, 124, 312, 336, 302, 340, LIME, {.50f, .52f, .24f}, {.66f, .58f, .26f}, {.60f, .50f, .26f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"norway maple", 0, 0, 0, 0, 102, 122, 289, 309, 306, 326, LIME, {.76f, .75f, .22f}, {.92f, .79f, .15f}, {.90f, .67f, .15f}, {1, 1, 1}, 0, 0, 0, .9f},
+    {"japanese maple", 0, 0, 0, 0, 95, 108, 314, 334, 336, 347, {.72f, .25f, .20f}, {.60f, .16f, .15f}, {.86f, .15f, .13f}, {.80f, .20f, .14f}, {1, 1, 1}, 0, 0, 0, .7f},
+    {"ginkgo", 0, 0, 0, 0, 105, 125, 300, 315, 315, 326, FRESH, {.80f, .81f, .25f}, {.95f, .85f, .16f}, {.94f, .82f, .18f}, {1, 1, 1}, 0, 1, 0, .4f},
+    {"pear", 88, 94, 100, 110, 98, 114, 302, 326, 324, 343, FRESH, {.62f, .44f, .22f}, {.72f, .17f, .14f}, {.76f, .30f, .15f}, {1, 1, 1}, 2, 1, .9f, 1},
+    {"double cherry", 94, 100, 108, 115, 99, 118, 285, 307, 291, 325, {.60f, .42f, .22f}, {.77f, .67f, .23f}, {.85f, .49f, .22f}, {.86f, .62f, .25f}, {.98f, .97f, 1.12f}, 0, 1, .62f, 1},
+    {"walk cherry", 96, 102, 112, 120, 102, 124, 306, 336, 313, 332, {.60f, .42f, .22f}, {.66f, .60f, .29f}, {.76f, .46f, .26f}, {.74f, .54f, .28f}, {.98f, .97f, 1.12f}, 0, 1, .62f, 1},
+    {"cherry", 88, 94, 100, 109, 100, 122, 285, 307, 300, 326, {.58f, .52f, .24f}, {.78f, .67f, .23f}, {.86f, .50f, .21f}, {.86f, .64f, .23f}, {1, .99f, 1}, 1, 1, .8f, 1},
+    {"crab-apple", 98, 104, 113, 122, 102, 126, 285, 308, 301, 325, FRESH, {.74f, .62f, .24f}, {.80f, .50f, .20f}, {.66f, .36f, .20f}, {1, .84f, .93f}, 1, 1, .62f, 1},
+    {"magnolia", 88, 95, 102, 111, 104, 128, 294, 314, 308, 326, FRESH, {.70f, .64f, .25f}, {.72f, .55f, .22f}, {.55f, .38f, .20f}, {1, 1, 1}, 3, 1, .75f, .9f},
+    {"dogwood", 108, 116, 130, 142, 107, 130, 272, 300, 303, 324, FRESH, {.58f, .36f, .22f}, {.66f, .20f, .19f}, {.52f, .20f, .20f}, {1, 1, 1}, 4, 1, .55f, 1},
+    {"purple plum", 90, 95, 101, 109, 98, 118, 296, 318, 312, 332, {.58f, .28f, .24f}, {.46f, .18f, .20f}, {.58f, .20f, .18f}, {.50f, .22f, .20f}, {1, .97f, .98f}, 1, 1, .7f, .8f},
+    {"copper beech", 0, 0, 0, 0, 112, 132, 300, 320, 316, 338, {.60f, .30f, .24f}, {.54f, .30f, .20f}, {.66f, .38f, .20f}, {.58f, .30f, .18f}, {1, 1, 1}, 0, 1, 0, .8f},
+    {"hornbeam", 0, 0, 0, 0, 104, 124, 287, 310, 312, 342, LIME, {.74f, .58f, .23f}, {.80f, .50f, .18f}, {.70f, .42f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"redbud", 98, 106, 116, 124, 114, 134, 288, 308, 303, 320, FRESH, {.76f, .70f, .27f}, {.86f, .72f, .24f}, {.76f, .62f, .24f}, {.86f, .45f, .75f}, 1, 1, .8f, .8f},
+    {"sweetgum", 0, 0, 0, 0, 108, 130, 290, 318, 314, 336, LIME, {.76f, .60f, .22f}, {.70f, .22f, .16f}, {.84f, .52f, .18f}, {1, 1, 1}, 0, 0, 0, 1},
+    {"yellow", 0, 0, 0, 0, 110, 132, 279, 301, 299, 320, LIME, {.74f, .74f, .24f}, {.88f, .79f, .18f}, {.80f, .67f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"redwood", 0, 0, 0, 0, 102, 126, 298, 322, 320, 340, LIME, {.66f, .52f, .24f}, {.66f, .36f, .20f}, {.58f, .32f, .20f}, {1, 1, 1}, 0, 2, 0, .5f},
+    {"hawthorn", 120, 127, 136, 144, 104, 126, 285, 308, 303, 322, FRESH, {.70f, .56f, .23f}, {.72f, .36f, .18f}, {.70f, .48f, .20f}, {1, 1, 1}, 2, 1, .5f, 1},
+};
+constexpr int kKindCount = int(sizeof(kKinds) / sizeof(kKinds[0]));
+static int kindOf(const char* n) { for (int k = 0; k < kKindCount; k++) if (!strcmp(kKinds[k].name, n)) return k; return 0; }
+int leafKind(const std::string& species) {
+    const size_t say = species.find('='); std::string s = say != std::string::npos ? species.substr(say + 1) : species.substr(0, species.find('|'));      // "Purple Plum|=Japanese Maple": looks like the first in winter, lives like the second
+    for (auto& c : s) c = char(std::tolower(c));
+    // first match wins; the trees of College Walk flower pink in the photographs of 16 April and still hold red and green leaves on 19 November
+    static const char* const M[][2] = {{"walk tree", "walk cherry"}, {"october maple", "october maple"}, {"late oak", "late oak"}, {"late elm", "late elm"}, {"gnarled", "elm"}, {"zelkova", "zelkova"}, {"japanese maple", "japanese maple"}, {"norway maple", "norway maple"}, {"silver maple", "norway maple"}, {"sugar maple", "norway maple"}, {"maple", "red maple"}, {"plane", "plane"}, {"sycamore", "plane"},
+        {"pagoda", "yellow"}, {"coffee", "yellow"}, {"locust", "locust"}, {"hackberry", "yellow"}, {"elm", "elm"}, {"pin oak", "pin oak"}, {"willow oak", "pin oak"}, {"oak", "red oak"}, {"linden", "linden"}, {"basswood", "linden"}, {"sweetgum", "sweetgum"}, {"tulip", "yellow"}, {"ginkgo", "ginkgo"}, {"maidenhair", "ginkgo"},
+        {"copper beech", "copper beech"}, {"purple beech", "copper beech"}, {"beech", "hornbeam"}, {"hornbeam", "hornbeam"}, {"pear", "pear"}, {"plum", "purple plum"}, {"kwanzan", "double cherry"}, {"yoshino", "double cherry"}, {"cornelian", "yellow"}, {"cherry", "cherry"}, {"crab", "crab-apple"}, {"apple", "crab-apple"},
+        {"magnolia", "magnolia"}, {"serviceberry", "pear"}, {"dogwood", "dogwood"}, {"redbud", "redbud"}, {"hawthorn", "hawthorn"}, {"redwood", "redwood"}, {"cypress", "redwood"}, {"larch", "redwood"}, {"pine", "none"}, {"cedar", "none"}, {"spruce", "none"}, {"fir", "none"}};
+    for (auto& m : M) if (s.find(m[0]) != std::string::npos) return kindOf(m[1]); return kindOf("yellow");
+}
+Foliage foliageOn(int kind, float day, float seed) {
+    if (day == kSummerDay) return {}; if (day == kWinterDay) return {0, 0, 1, 0}; if (kind <= 0 || kind >= kKindCount) return {day > 112 && day < 320 ? 1.f : 0.f, 0, 0, 0};
+    const Kind& k = kKinds[kind]; const float a = std::fmod(seed * 13.7f, 1.f) * 2 - 1, b = std::fmod(seed * 29.3f + .41f, 1.f) * 2 - 1, d = day - a * 2.5f, e = day - b * 5; Foliage f;      // spring within a week for all, autumn more loosely
+    f.leaf = day < 200 ? smoothstep(k.leaf0, k.leaf0 + (k.leaf1 - k.leaf0) * .75f, d) : 1 - std::pow(clampf((e - k.fall0) / (k.fall1 - k.fall0), 0, 1), 1.25f); f.young = day < 200 ? 1 - smoothstep(k.leaf0 + (k.leaf1 - k.leaf0) * .30f, k.leaf1 + 4, d) : 0;
+    f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
+}
+const std::vector<vec4>& leafTable() {
+    static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, 0)); t.push_back(lin(k.petal, 0)); } return t;
+}
+bool wireUp(float day) { return day > 326 || day < 62; }
+bool lightsUp(float day) { return day > 328 || day < 60; }
+bool Renderer::festoon() const { return dayForced < 0 ? preset == 3 : lightsUp(dayForced) && (day.on ? look.lamps > 0 : look.lamps > .0135f); }
+// ---- the renderer's part ------------------------------------------------------------------------------------------------
+// Trees carry their kind and state in the four spare bytes of an instance: kind, leaves, age (below 128 still growing, above turning), flowers. Within a square of 16 m those that need a part (leaves, twigs, withered leaves) stand first.
+void Renderer::setDay(float day) {
+    F.grid.w = dayForced >= 0 && lightsUp(day) ? 375.f : 0.f;      // lumens to a metre of College Walk from the strings in its trees (light.frag)
+    if (day == dayShown) return; dayShown = day; auto& W = *world; const bool summer = day > 125 && day < 310; live.assign(W.protos.size(), 1);
+    for (size_t k = 0; k < W.protos.size(); k++) {
+        auto& P = W.protos[k]; const std::string& n = P.name; auto is = [&](const char* s) { return n.rfind(s, 0) == 0; };
+        if (is("turf_leaf") || is("wind_plane") || is("wind_oak") || is("wind_oval")) live[k] = day > 318 || day < 85; else if (is("wire_")) live[k] = wireUp(day); else if (is("xmas_") || is("lite_")) live[k] = (dayForced >= 0) == (n[0] == 'l'); /* the old dusk keeps its old strings */ else if (P.leafy) live[k] = day > 118 && day < 318;
+        const bool leaf = P.foliage && is("leaf_"), twig = P.foliage && is("twig"), dry = is("dry_"); if (!leaf && !twig && !dry) continue; auto& I = W.inst[k];
+        parallelFor(int((pg[k].r.size() + 63) / 64), [&](int b) { for (size_t q = size_t(b) * 64; q < std::min(pg[k].r.size(), size_t(b + 1) * 64); q++) {
+            auto& r = pg[k].r[q]; auto on = [&](Inst& i) { const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < 85); };
+            auto a = I.begin() + r.first; r.on = uint32_t(std::stable_partition(a, a + r.count, on) - a); } });
+    }
+    layLitter(day);
+}
+// ---- what lies on the ground ----------------------------------------------------------------------------------------------
+// How much a tree has dropped in the last weeks and what has become of it: rain, wind and the gardeners take away a tenth every day. Shares of its whole foliage, or of its flowers.
+static float dropped(int kind, float day, float seed, bool petals, float& age) { float s = 0, o = 0; for (int j = 0; j < 30; j++) { const Foliage a = foliageOn(kind, day - j - 1, seed), b = foliageOn(kind, day - j, seed); const float q = std::max(0.f, petals ? a.bloom - b.bloom : day > 200 ? a.leaf - b.leaf : 0.f) * std::exp(-float(j) / (petals ? 3.5f : 7.f)); s += q; o += q * j; } age = s > 0 ? o / s : 0; return s; }
+static uint8_t bitTo(float c, int bit) { return uint8_t((int(clampf(c, 0, 1) * 255 + .5f) & 254) | bit); }
+void Renderer::layLitter(float day) {
+    auto& W = *world; const float x0 = -190, y0 = -330, s = .5f; const int NX = 808, NY = 1320; std::vector<float> D; std::vector<uint8_t> px; Rng g(4711); size_t many = 0;
+    if (day != kSummerDay && day != kWinterDay) for (auto& t : W.trees) {
+        if (t.p.x < x0 - 12 || t.p.x > x0 + NX * s + 12 || t.p.y < y0 - 12 || t.p.y > y0 + NY * s + 12) continue; const int kind = leafKind(t.species); if (!kind) continue; float R, seed; treeCrown(t, R, seed);
+        for (int petals = 0; petals < 2; petals++) {
+            float age; const float m = dropped(kind, day, seed, petals, age); if (m < .01f) continue; if (D.empty()) { D.assign(size_t(NX) * NY, 0); px.assign(size_t(NX) * NY * 4, 0); } const Kind& K = kKinds[kind]; many++;
+            const float cx = t.p.x + R * .28f, cy = t.p.y - R * .16f, far = R * 2.3f, thick = m * (petals ? 2.4f : 2.1f); const int i0 = std::max(0, int((cx - far - x0) / s)), i1 = std::min(NX - 1, int((cx + far - x0) / s)), j0 = std::max(0, int((cy - far - y0) / s)), j1 = std::min(NY - 1, int((cy + far - y0) / s));      // the west wind carries them a little way
+            const vec3 pet = petals ? K.flower == 0 ? vec3{.93f, .72f, .80f} : K.flower == 1 ? vec3{.96f, .86f, .89f} * vec3{1, K.petal.y, 1} : vec3{.95f, .94f, .92f} : vec3{}; const int form = petals ? 3 : K.sprout == 0 ? 1 : K.sprout == 2 ? 2 : 0;
+            for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) {
+                const float dx = x0 + (i + .5f) * s - cx, dy = y0 + (j + .5f) * s - cy, r = std::sqrt(dx * dx + dy * dy) / R, w = thick * (r < .75f ? 1.f : std::exp(-(r - .75f) * (r - .75f) * 3.2f)); if (r > 2.3f || w < .003f) continue; const size_t q = size_t(j) * NX + i; D[q] += w;
+                if (g.f() * D[q] > w) continue; const float u = g.f(), v = g.f(); vec3 c = petals ? pet * g.range(.94f, 1.03f) : v < .22f ? K.early : mix(K.full, K.full2, u); if (!petals) c = mix(c, vec3{.52f, .38f, .24f}, clampf((age - 1 + 5 * (g.f() - .5f)) / 11, 0, .9f)); px[q * 4] = bitTo(c.x, form & 1); px[q * 4 + 1] = bitTo(c.y, form >> 1); px[q * 4 + 2] = bitTo(c.z, 0);
+            }
+        }
+    }
+    litterR = D.empty() ? vec4{0, 0, 0, 0} : vec4{x0, y0, 1 / (NX * s), 1 / (NY * s)}; if (!texLitter) { glGenTextures(1, &texLitter); D.empty() ? px.assign(4, 0) : px.resize(px.size()); }
+    if (!px.empty()) {
+        for (size_t q = 0; q < D.size(); q++) px[q * 4 + 3] = uint8_t(255 * (1 - std::exp(-D[q])) + .5f); glBindTexture(GL_TEXTURE_2D, texLitter); const bool any = !D.empty(); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, any ? NX : 1, any ? NY : 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+        for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
+    }
+    // curled leaves to be seen from the side: handfuls of them on the ground near the eye, as thick as the map says
+    int id[3]; for (int k = 0; k < 3; k++) { id[k] = W.proto("fall_leaves" + std::to_string(k)); if (id[k] < 0) return; W.inst[size_t(id[k])].clear(); pg[size_t(id[k])].r.clear(); }
+    if (!D.empty()) for (auto& [name, tris] : W.ground) {
+        const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver") continue; double carry = 0;
+        for (auto& t : tris) {
+            carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .5f);
+            for (; carry >= 1; carry--) {
+                float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; const int i = int((p.x - x0) / s), j = int((p.y - y0) / s); if (i < 0 || j < 0 || i >= NX || j >= NY) continue; const size_t q = size_t(j) * NX + i; const float keep = g.f(); if (px[q * 4 + 3] < 255 * .8f * keep + 2) continue;
+                if ((px[q * 4] & 1) && (px[q * 4 + 1] & 1)) continue;      // petals lie flat
+                const int k = px[q * 4] & 1 ? 0 : px[q * 4 + 1] & 1 ? 2 : 1; Inst n{}; n.p = p + vec3{0, 0, name == "lawn" ? .026f : name == "ivy" ? .07f : .003f}; n.yaw = g.f() * 6.283f; n.scale = g.range(.8f, 1.25f); n.seed = g.f(); const float b = g.range(.62f, .95f), dry = g.f() < .3f ? .8f : 1; n.c[0] = uint8_t(px[q * 4] * b); n.c[1] = uint8_t(px[q * 4 + 1] * b * dry); n.c[2] = uint8_t(px[q * 4 + 2] * b * dry); n.c[3] = 255; W.inst[size_t(id[k])].push_back(n);
+            }
+        }
+    }
+    size_t all = 0; for (int k = 0; k < 3; k++) { group(size_t(id[k])); all += W.inst[size_t(id[k])].size(); } if (many) fprintf(stderr, "day %.0f: %zu trees are shedding, %zu handfuls of leaves\n", day, many, all);
+}
