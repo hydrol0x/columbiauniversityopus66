@@ -27,8 +27,21 @@ bool packRead(const std::string& path, std::vector<uint8_t>& raw) {
     std::vector<uint8_t> d; if (!readFile(path, d) || d.size() < 8) return false; uint32_t h[2]; memcpy(h, d.data(), 8); int len = 0; char* t = stbi_zlib_decode_malloc((char*)d.data() + 8, int(d.size() - 8), &len); if (!t || len != int(h[0])) return false;
     raw.resize(h[0]); size_t st = h[1], n = h[0] / st; for (size_t k = 0; k < st; k++) { uint8_t a = 0; for (size_t i = 0; i < n; i++) { a = uint8_t(a + uint8_t(t[k * n + i])); raw[i * st + k] = a; } } free(t); return true;
 }
-bool saveVolume(const std::string& p, const Volume& v) { std::vector<uint8_t> r(48 + v.S.size() * 3); int h[3] = {v.nx, v.ny, v.nz}; memcpy(&r[0], h, 12); memcpy(&r[12], &v.org, 12); memcpy(&r[24], &v.cell, 12); memcpy(&r[48], v.S.data(), v.S.size()); memcpy(&r[48 + v.S.size()], v.D.data(), v.S.size()); memcpy(&r[48 + 2 * v.S.size()], v.B.data(), v.S.size()); return packWrite(p, r, 4); }
-bool loadVolume(const std::string& p, Volume& v) { std::vector<uint8_t> r; if (!packRead(p, r) || r.size() < 48) return false; int h[3]; memcpy(h, &r[0], 12); v.nx = h[0]; v.ny = h[1]; v.nz = h[2]; memcpy(&v.org, &r[12], 12); memcpy(&v.cell, &r[24], 12); size_t n = size_t(v.nx) * v.ny * v.nz; if (r.size() != 48 + n * 12) return false; v.S.assign(&r[48], &r[48] + n * 4); v.D.assign(&r[48 + n * 4], &r[48 + n * 4] + n * 4); v.B.resize(n); memcpy(v.B.data(), &r[48 + n * 8], n * 4); return true; }
+// A baked volume is two files: gi<k>_open.pak holds what every light shares (how much sky each point sees, and where), gi<k>_<light>.pak the bounce: its lean at 6 bits an axis,
+// its brightness in steps of a sixteenth of a stop, its colour as two shares of the whole at 7 bits. Finer steps are below what the picture shows.
+static void volHead(std::vector<uint8_t>& r, const Volume& v) { int h[3] = {v.nx, v.ny, v.nz}; memcpy(&r[0], h, 12); memcpy(&r[12], &v.org, 12); memcpy(&r[24], &v.cell, 12); }
+static uint8_t coarse(int a, int bits) { const int m = (1 << bits) - 1; return uint8_t((a * m + 127) / 255 * 255 / m); }
+bool saveVolume(const std::string& stem, const std::string& light, const Volume& v) {
+    const size_t n = v.B.size(); std::vector<uint8_t> a(48 + n * 4), b(48 + n * 6); volHead(a, v); volHead(b, v); for (size_t i = 0; i < n; i++) {
+        for (int k = 0; k < 4; k++) a[48 + i * 4 + k] = coarse(v.S[i * 4 + k], k ? 6 : 7); for (int k = 0; k < 3; k++) b[48 + i * 6 + k] = coarse(v.D[i * 4 + k], 6);
+        const vec3 c = unrgb9e5(v.B[i]); const float s = c.x + c.y + c.z; const bool dark = s < 2.5e-4f; b[48 + i * 6 + 3] = dark ? 0 : uint8_t(clampf(std::round((std::log2(s) + 12) * 16), 1, 255)); b[48 + i * 6 + 4] = dark ? 85 : coarse(int(c.x / s * 255 + .5f), 7); b[48 + i * 6 + 5] = dark ? 85 : coarse(int(c.z / s * 255 + .5f), 7); }
+    return packWrite(stem + "_open.pak", a, 4) && packWrite(stem + "_" + light + ".pak", b, 6);
+}
+bool loadVolume(const std::string& stem, const std::string& light, Volume& v) {
+    std::vector<uint8_t> a, b; if (!packRead(stem + "_open.pak", a) || !packRead(stem + "_" + light + ".pak", b) || a.size() < 48 || b.size() < 48 || memcmp(&a[0], &b[0], 36)) return false; int h[3]; memcpy(h, &a[0], 12); v.nx = h[0]; v.ny = h[1]; v.nz = h[2]; memcpy(&v.org, &a[12], 12); memcpy(&v.cell, &a[24], 12);
+    const size_t n = size_t(v.nx) * v.ny * v.nz; if (a.size() != 48 + n * 4 || b.size() != 48 + n * 6) return false; v.S.assign(a.begin() + 48, a.end()); v.D.resize(n * 4); v.B.resize(n); float lum[256]; for (int k = 0; k < 256; k++) lum[k] = k ? std::exp2(k / 16.f - 12) : 0;
+    for (size_t i = 0; i < n; i++) { const uint8_t* q = &b[48 + i * 6]; for (int k = 0; k < 3; k++) v.D[i * 4 + k] = q[k]; const float s = lum[q[3]], r = q[4] / 255.f, g = q[5] / 255.f; v.B[i] = rgb9e5({s * r, s * std::max(0.f, 1 - r - g), s * g}); } return true;
+}
 // ---- setup -----------------------------------------------------------------------
 std::string Renderer::source(const std::string& f, int depth) { std::string s = readText(assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else o += l + "\n"; p = e + 1; } return o; }
 static const struct { const char* n; int m; } kIds[] = {          // material numbers the shaders ask for by name
@@ -106,7 +119,7 @@ static GLuint tex3D(GLenum ifmt, GLenum fmt, GLenum type, const Volume& v, const
 void Renderer::loadVolumes() {
     for (int k = 0; k < 2; k++) {
         for (int j = 0; j < 3; j++) if (vol[k * 3 + j]) { glDeleteTextures(1, &vol[k * 3 + j]); vol[k * 3 + j] = 0; }
-        Volume v; volOn[k] = !getenv("NOBAKE") && loadVolume(assetPath("assets/bake/gi" + std::to_string(k) + "_" + (kPresets[preset].base ? kPresets[preset].base : kPresets[preset].id) + ".pak"), v); if (volOn[k] && kPresets[preset].base) for (auto& q : v.B) q = rgb9e5(unrgb9e5(q) * tintNow()); if (!volOn[k]) { v.nx = v.ny = v.nz = 1; v.org = {0, 0, -9e5f}; v.cell = {1, 1, 1}; v.S = {128, 128, 128, 210}; v.D = {128, 128, 110, 0}; v.B = {rgb9e5({.2f, .2f, .2f})}; }
+        Volume v; volOn[k] = !getenv("NOBAKE") && loadVolume(assetPath("assets/light/gi" + std::to_string(k)), kPresets[preset].base ? kPresets[preset].base : kPresets[preset].id, v); if (volOn[k] && kPresets[preset].base) for (auto& q : v.B) q = rgb9e5(unrgb9e5(q) * tintNow()); if (!volOn[k]) { if (!getenv("NOBAKE")) fprintf(stderr, "assets/light/gi%d_%s.pak is missing or unreadable: everything under a roof will be as bright as the open air. \"git checkout assets/light\" brings it back, \"morningside --bake gi\" makes it anew.\n", k, kPresets[preset].base ? kPresets[preset].base : kPresets[preset].id); v.nx = v.ny = v.nz = 1; v.org = {0, 0, -9e5f}; v.cell = {1, 1, 1}; v.S = {128, 128, 128, 210}; v.D = {128, 128, 110, 0}; v.B = {rgb9e5({.2f, .2f, .2f})}; }
         volOrg[k] = v.org; volInv[k] = {1 / (v.cell.x * v.nx), 1 / (v.cell.y * v.ny), 1 / (v.cell.z * v.nz)}; vol[k * 3] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.S.data()); vol[k * 3 + 1] = tex3D(GL_RGB9_E5, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, v, v.B.data()); vol[k * 3 + 2] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.D.data());
     }
 }
