@@ -1,0 +1,5 @@
+A3 overcast 1.6 -22 62.9 90 15 30
+AB overcast 7.5 -22.5 61.6 135 0 50
+B overcast 10 -17 62 180 0 50
+CO clear -7.5 -21.8 65.0 60 5 40
+S overcast -2 -21.4 60.9 85 5 40

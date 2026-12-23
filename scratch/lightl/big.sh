@@ -1,0 +1,3 @@
+#!/bin/bash
+L=$(dirname $0); cp src/render.cpp /tmp/rk.cpp; sed -i 's/pass(pEye, fEye\[k\], 96, 54); }/pass(pEye, fEye[k], 96, 54); } tick("eye");/; s/^    { Prog& p = pPost; glUseProgram/    tick("bloom2"); { Prog\& p = pPost; glUseProgram/' src/render.cpp; grep -c 'tick("eye")' src/render.cpp; sed -i 's/Lens L = lensOf/tick("bloom3"); Lens L = lensOf/' src/render.cpp
+ninja -C build 2>&1 | grep -E "error|FAILED"; rm -rf $L/big; PASSTIME=1 xvfb-run -a -s "-screen 0 1280x800x24" ./build/morningside --tex 1024 --shots $L/big.txt $L/big --size 1920 1080 --frames 24 2>&1 | grep "ao .*ms$"; cp /tmp/rk.cpp src/render.cpp

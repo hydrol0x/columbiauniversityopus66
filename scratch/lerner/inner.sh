@@ -1,0 +1,2 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a178c82f1f8dffae2; ninja -C build 2>&1 | grep -E "error|FAILED|Linking"; [ ${PIPESTATUS[0]} = 0 ] || exit 1
+timeout 600 xvfb-run -a -s "-screen 0 1280x800x24" ./build/morningside --tex 512 --shots /tmp/claude-0/s/948675706019/scratchpad/lerner/shots.txt /tmp/claude-0/s/948675706019/scratchpad/lerner/r --size 960 540 --frames 4 2>&1 | grep -E "rror|static|no proto|lerner"

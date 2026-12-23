@@ -1,0 +1,2 @@
+# morningside
+import onnxruntime as o,os,glob; print(o.get_available_providers(),os.cpu_count(),os.getloadavg()); S='/tmp/claude-0/s/948675706019/scratchpad/refvid/'; print({f:len(os.listdir(S+f)) for f in os.listdir(S) if os.path.isdir(S+f)}); os.system('nvidia-smi | head -15; python3 -c "import torch;print(torch.__version__,torch.cuda.is_available())"; df -h /tmp | tail -1'); print(os.listdir('/tmp/claude-0/s/948675706019/scratchpad/benches/det'))

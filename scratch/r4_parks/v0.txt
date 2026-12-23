@@ -1,0 +1,10 @@
+a_air overcast 640 -300 120 90 -25 60
+a_air2 overcast 560 -120 90 100 -25 60
+a_down overcast 420 -80 420 90 -89 60
+a_down2 overcast 380 -400 420 90 -89 60
+a_down3 overcast 420 280 420 90 -89 60
+a_drv116 overcast 350 -92 1.7 0 -8 65
+a_drvN overcast 372 40 1.7 60 -5 65
+a_low overcast 440 -140 1.7 150 5 65
+a_pond overcast 440 -350 1.7 180 5 65
+a_mav overcast 520 -200 1.7 180 5 65

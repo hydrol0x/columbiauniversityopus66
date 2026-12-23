@@ -1,0 +1,6 @@
+w1 overcast 110 -423 1.7 0 14 70
+w3 overcast 140 -500 1.7 50 14 62
+w4 overcast 140 -350 1.7 -50 14 62
+air clear 40 -560 130 45 -25 50
+airE clear 440 -500 100 155 -25 50
+airS clear 250 -600 120 90 -45 60

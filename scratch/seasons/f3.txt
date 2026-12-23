@@ -1,0 +1,5 @@
+lit_van summer@1102 60 -205 1.6 45 -12 53
+lit_van2 summer@1104 57 -190 1.4 -40 -25 53
+lit_cw summer@1119 -75 -104.7 1.6 180 -10 53
+lit_pet summer@0430 -75 -104.7 1.6 180 -10 53
+van_s summer 60 -205 1.6 45 6 53

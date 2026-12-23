@@ -1,0 +1,112 @@
+Barnard: 402 strips of paving where the survey left none
+edging: 4149 m of kerb (3610 stones), 2855 m of strip (2679 slabs), 154 m of border (4304 bricks), 278633 triangles, 0.16s
+steps: 344k triangles, laid block by block
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+street fronts: 204 buildings, 780k triangles
+streets: 471 lamps, 43 junctions
+planting: 157 mulch rings
+broadway: 12608 static triangles
+south-west quad: 13k static triangles
+vehicles: 3368 parked, 369 under way
+trunks: 94, 1781k 338k 103k triangles, 1.74s
+median: 77 shrubs
+broadway: 368 shrubs in the median
+lawns: 5167 fallen leaves
+trees: 4447 placed, 74k triangles per detailed tree, 5.6s
+planting: earth and chips at 157 trunks
+planting: 46800 drifts of leaves
+winter: 115 lengths of film round the hedges
+hedges: 2113 lengths
+shrubs: 9054 asked for by species
+homes: 22608 windows
+borders: 832072 ground triangles, 175939 rims (478009 raw, 235.1 km), 206902 feet (222.2 km), 1.01 + 3.00 + 1.11s
+borders: 58834 small steps closed, 21699 had a face
+borders: 1018381 leaves, twigs and crumbs, 1.06s
+world built in 18.3s
+models: 22746247 tris, 24437220 verts, 1055 MB
+corners: 988899 faces, 2973807 sides, 811431 outside edges
+weather: 1134096 rectangles, 69415 polygons, 1111078 sides with something standing out
+weather: 2055 runs under the ends of sills
+ledges 5.06s
+corners 7.36s
+paving 0.12s
+grass: 147807 m2 of lawn, 50598 triangles, 44448 m of edge, 621213 patches in 14267 blocks, 121893 covered cells, 1.75s
+borders: 378556 lines, 1543338 entries, at most 207 in a square (23683 left out), 48.3 MB, 0.47s
+silt map: 1563285 squares of ground, 0.80s
+markings: 2699 marks, 272 crossings, 380 x 744 table (4.5 MB), 4 entries left out
+ground cover: 19475 patches in 578 blocks, 2407 m of edge, 96557 vertices, 0.76s
+occluder: 25 ha of solid building
+occluder 0.58s
+mirror map 0.36s
+stains: 2179
+static 6757065 tris, 11031193 verts, 11452 chunks; 2980 prototypes, 1411490 instances, 1817 lights
+gpu setup 88.1s (materials 81.2s)
+Morningside speed test, Dec 23 2026
+AMD EPYC 7702 64-Core Processor, 128 threads
+NVIDIA RTX A4000/PCIe/SSE2 | 4.1.0 NVIDIA 595.112.13
+window 1920 x 1080, picture 1920 x 1080, render scale 1.00 = 2.07 million pixels, textures 2048, GPU timer 64 bits
+mirror pictures 9.11s
+day 307: 572 trees are shedding, 23206 handfuls of leaves
+day 307: 572 trees are shedding, 23206 handfuls of leaves
+day 356: 229 trees are shedding, 4648 handfuls of leaves
+day 307: 572 trees are shedding, 23206 handfuls of leaves
+
+FRAME: median, 95 %, CPU choosing, CPU other work, then the GPU's timer per pass
+ms            frame   95%  cull   cpu shadows   grass  static  things      ao     ssr   light  mirror   glass     taa   bloom    post
+Low Plaza      18.2  21.6   6.8  11.2    0.00    0.02    4.17    1.11    0.54    0.08    0.46    0.14    0.04    0.17    0.16    0.09
+College Walk   21.4  23.4   7.5  13.8    1.62    0.44    2.97    4.06    0.60    0.08    0.69    0.19    0.01    0.17    0.16    0.09
+Butler         24.1  39.5   8.0  15.5    2.06    0.75    2.29    1.52    0.47    0.06    0.51    0.16    0.03    0.17    0.18    0.10
+lawn close     27.0  63.6   8.4  16.3    3.19    0.79    3.60    1.27    0.65    0.06    0.60    0.05    0.01    0.18    0.18    0.10
+St Paul's      18.9  25.8   5.8  12.7    1.62    0.35    3.44    2.35    0.56    0.09    0.58    0.17    0.03    0.16    0.18    0.10
+Broadway       21.7  35.2   7.2  13.0    1.61    0.03    2.59    1.21    0.61    0.06    0.70    0.23    0.01    0.17    0.17    0.10
+gate, dusk     21.5  38.5   5.4  14.3    0.00    0.13    3.41    1.95    0.54    0.08    0.55    0.34    0.04    0.17    0.18    0.10
+from above     25.3  36.8  10.0  14.8    2.22    0.09    3.57    2.38    0.36    0.07    0.38    0.35    0.06    0.17    0.18    0.10
+South Lawn     22.5  35.0   7.7  14.0    1.84    0.82    2.93    1.83    0.48    0.06    0.45    0.15    0.08    0.17    0.18    0.10
+Walk, summer   20.8  27.7   7.3  13.2    2.26    0.36    3.12    2.74    0.57    0.10    0.63    0.11    0.04    0.17    0.18    0.10
+Revson         19.7  22.9   7.2  12.1    1.92    0.26    3.36    1.46    0.60    0.11    0.65    0.18    0.03    0.18    0.18    0.10
+air, summer    23.2  28.4   8.7  13.9    2.36    0.09    4.73    2.62    0.43    0.08    0.45    0.46    0.05    0.17    0.18    0.10
+
+ONE PASS AT A TIME, waiting for the GPU after each
+ms            shadows   grass  static  things      ao     ssr   light  mirror   glass     taa   bloom    post
+Low Plaza        7.46    0.64    5.87    1.57    0.79    0.14    0.53    0.22    0.13    0.23    0.48    0.16
+College Walk     8.24    1.15    5.27    6.68    1.23    0.51    0.99    0.64    0.45    0.22    0.43    0.15
+Butler           8.66    1.20    3.04    1.84    0.63    0.09    0.55    0.21    0.09    0.21    0.39    0.14
+lawn close       8.72    1.27    4.61    1.60    0.80    0.10    0.64    0.10    0.06    0.22    0.46    0.15
+St Paul's        7.78    0.68    4.29    2.61    0.70    0.12    0.62    0.23    0.08    0.21    0.45    0.14
+Broadway         8.41    0.39    3.23    1.63    0.80    0.10    0.74    0.29    0.06    0.21    0.46    0.15
+gate, dusk       5.59    0.69    4.36    2.30    0.72    0.13    0.60    0.40    0.11    0.22    0.44    0.15
+from above       10.7    0.74    3.87    2.64    0.53    0.11    0.43    0.41    0.11    0.22    0.47    0.15
+South Lawn       9.61    1.43    3.78    2.17    0.65    0.10    0.50    0.19    0.14    0.22    0.43    0.15
+Walk, summer     8.42    0.89    4.11    3.01    0.74    0.14    0.68    0.16    0.10    0.22    0.47    0.15
+Revson           8.91    0.72    4.21    1.87    0.79    0.16    0.71    0.25    0.09    0.22    0.50    0.15
+air, summer      11.3    1.36    7.05    3.06    0.70    0.16    0.53    0.56    0.19    0.22    0.55    0.19
+
+HALF THE PIXELS
+ms            frame   95%  cull   cpu shadows   grass  static  things      ao     ssr   light  mirror   glass     taa   bloom    post
+Low Plaza      17.3  22.4   7.7   9.4    0.00    0.02    2.75    0.90    0.30    0.04    0.24    0.10    0.05    0.19    0.17    0.09
+College Walk   16.3  20.6   5.5  10.8    1.55    0.42    2.07    2.95    0.34    0.05    0.35    0.11    0.01    0.19    0.17    0.09
+Butler         16.1  17.4   6.6   9.1    2.12    0.72    1.45    1.18    0.26    0.04    0.27    0.10    0.04    0.18    0.19    0.10
+lawn close     17.0  19.4   6.6  10.0    1.71    0.77    3.16    1.38    0.37    0.04    0.30    0.03    0.01    0.19    0.66    0.10
+St Paul's      15.8  18.2   4.9  10.0    2.12    0.34    2.34    1.80    0.32    0.05    0.28    0.10    0.03    0.18    0.19    0.10
+Broadway       16.2  21.2   7.1   8.5    1.56    0.03    1.74    0.95    0.35    0.04    0.38    0.14    0.01    0.18    0.18    0.10
+gate, dusk     14.8  18.3   5.1   9.2    0.00    0.12    2.41    1.45    0.30    0.04    0.28    0.19    0.04    0.19    0.19    0.10
+from above     19.9  22.4   9.1  10.3    2.54    0.09    2.68    2.10    0.20    0.04    0.21    0.22    0.06    0.19    0.18    0.10
+South Lawn     17.5  20.3   7.2  10.2    2.13    0.80    2.07    1.45    0.28    0.03    0.24    0.09    0.08    0.19    0.19    0.10
+Walk, summer   17.2  18.6   6.1  10.8    2.56    0.34    2.19    2.11    0.33    0.05    0.33    0.07    0.04    0.19    0.19    0.10
+Revson         17.2  19.7   7.2   9.8    2.34    0.23    2.94    1.31    0.35    0.06    0.34    0.10    0.03    0.19    0.19    0.10
+air, summer    26.9  35.5   8.9  18.1    2.50    0.09    3.58    3.19    0.24    0.05    0.25    0.29    0.05    0.19    0.20    0.11
+
+THOUSANDS OF TRIANGLES / draw calls; pixels that passed the depth test, per pixel of the picture
+                      shadows           grass          static          things   grass  static  things
+Low Plaza             0 /   0        16 /   2      2336 / 285      2605 / 691    0.00    1.60    0.17
+College Walk          0 /   0       941 /  10      2333 / 339      5479 / 889    0.18    1.74    1.03
+Butler             6534 /1783       925 /   6       984 / 206      2121 / 412    0.25    1.09    0.54
+lawn close         5683 /1450      1280 /   9      2042 / 586      2711 / 558    0.53    1.47    0.50
+St Paul's          7694 /1447       424 /  10      1503 / 365      2507 / 474    0.13    1.61    1.02
+Broadway           4238 /1234        24 /   2      1682 / 258      2066 / 542    0.00    1.61    1.22
+gate, dusk            0 /   0       189 /   4      2668 / 328      2702 / 849    0.01    1.75    0.61
+from above         2716 / 952       122 /   4      5598 / 629      5104 /1238    0.01    1.38    0.17
+South Lawn         5493 /1253      1126 /   7      3032 / 245      3176 / 781    0.30    1.01    0.51
+Walk, summer       7889 /1755       541 /  10      2352 / 399      4474 / 807    0.15    1.12    1.15
+Revson             6140 /1562       437 /  12      1629 / 274      1954 / 439    0.19    1.77    1.00
+air, summer        2357 / 843       114 /   4      5380 / 508      4352 /1219    0.01    1.62    0.27

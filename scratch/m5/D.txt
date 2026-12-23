@@ -1,0 +1,7 @@
+hsummer summer -14 -140 1.7 60 -28 62
+hapril at:0429-1400:clear -14 -140 1.7 60 -28 62
+hnov at:1115-1300:overcast -14 -140 1.7 60 -28 62
+hfeb at:0221-1300:overcast -14 -140 1.7 60 -28 62
+wsummer summer -100 -104.7 1.7 0 2 62
+wapril at:0429-1400:clear -100 -104.7 1.7 0 2 62
+nsummer summer -60 40 1.7 60 -5 70

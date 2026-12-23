@@ -1,0 +1,17 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.2s
+street fronts: 183 buildings, 527k triangles
+streets: 2331 parked cars, 405 lamps, 52 junctions
+trees: 4563 placed, 184k triangles per detailed tree, 1.1s
+world built in 4.3s
+static 2914185 tris, 4653102 verts, 1402 chunks; 515 prototypes, 507443 instances, 1257 lights
+occluder: 29 ha of solid building
+occluder 0.25s
+gpu setup 3.0s (materials 1.5s)
+s844: 19.2s, 528212 static + 810723 instanced tris, 98 draws
+s760: 18.4s, 236863 static + 1514120 instanced tris, 56 draws
+s362: 24.5s, 277692 static + 1932359 instanced tris, 74 draws
+s744: 22.5s, 535466 static + 1298739 instanced tris, 151 draws
+tab: 7.2s, 176299 static + 815074 instanced tris, 20 draws
+ent: 13.4s, 242757 static + 1394381 instanced tris, 58 draws
+crt: 8.5s, 268715 static + 400219 instanced tris, 41 draws
+nite: 15.2s, 294835 static + 2351079 instanced tris, 66 draws

@@ -1,0 +1,142 @@
+edging: 4463 m of kerb (3859 stones), 2438 m of strip (2232 slabs), 148 m of border (4255 bricks), 283439 triangles, 0.12s
+steps: 347k triangles, laid block by block
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+DBGC st ax0 mats 30/30 tint 236,170,70/120,214,222 near -104 -209 41 at -104.450 -208.590 40.712
+DBGC st ax0 mats 1/30 tint 236,208,206/176,176,182 near -99 -231 60 at -99.300 -230.891 59.909
+DBGC st ax0 mats 30/1 tint 176,176,182/236,208,206 near -99 -231 60 at -99.300 -230.882 59.690
+DBGC st ax0 mats 20/1 tint 168,169,173/236,208,206 near -99 -231 60 at -99.300 -230.798 60.082
+DBGC st ax0 mats 30/1 tint 176,176,182/236,208,206 near -99 -212 60 at -99.300 -211.651 59.949
+DBGC st ax0 mats 20/1 tint 168,169,173/236,208,206 near -99 -212 60 at -99.300 -211.729 60.082
+DBGC st ax0 mats 30/30 tint 160,158,164/150,150,146 near -70 -208 56 at -69.750 -207.862 55.731
+DBGC st ax0 mats 30/30 tint 160,158,164/150,150,146 near -70 -207 56 at -69.750 -207.482 55.737
+DBGC st ax0 mats 30/30 tint 160,158,164/150,150,146 near -70 -203 56 at -69.750 -203.178 55.733
+DBGC st ax0 mats 30/30 tint 160,158,164/150,150,146 near -70 -201 56 at -69.750 -200.899 55.731
+DBGC st ax0 mats 30/23 tint 150,150,146/196,214,214 near -70 -196 55 at -69.750 -196.308 54.810
+DBGC st ax0 mats 23/30 tint 196,214,214/150,150,146 near -70 -196 55 at -69.750 -196.233 54.776
+DBGC st ax1 mats 30/1 tint 126,130,138/236,208,206 near -118 -242 47 at -117.720 -241.820 47.326
+DBGC st ax1 mats 30/1 tint 126,130,138/236,208,206 near -118 -242 50 at -117.646 -241.820 49.589
+DBGC st ax1 mats 30/1 tint 126,130,138/236,208,206 near -118 -242 49 at -117.750 -241.820 49.113
+DBGC st ax1 mats 30/1 tint 126,130,138/236,208,206 near -118 -242 54 at -117.610 -241.820 53.877
+DBGC st ax1 mats 30/1 tint 126,130,138/236,208,206 near -118 -242 56 at -117.640 -241.820 55.663
+DBGC st ax1 mats 30/1 tint 74,76,84/236,208,206 near -54 -242 42 at -54.499 -241.820 41.855
+DBGC st ax1 mats 30/1 tint 74,76,84/236,208,206 near -54 -242 45 at -54.473 -241.820 44.966
+DBGC st ax1 mats 30/1 tint 74,76,84/236,208,206 near -55 -242 44 at -54.509 -241.820 44.311
+DBGC st ax1 mats 30/1 tint 74,76,84/236,208,206 near -54 -242 51 at -54.460 -241.820 50.859
+DBGC st ax1 mats 30/1 tint 74,76,84/236,208,206 near -54 -242 50 at -54.497 -241.820 50.368
+DBGC st ax1 mats 30/1 tint 74,76,84/236,208,206 near -54 -242 53 at -54.471 -241.820 53.314
+DBGC st ax1 mats 30/1 tint 150,156,150/236,208,206 near -54 -242 56 at -54.444 -241.820 55.779
+DBGC st ax1 mats 83/83 tint 178,171,163/176,170,163 near -118 -236 55 at -118.037 -236.150 55.144
+DBGC st ax1 mats 83/83 tint 178,173,168/176,170,163 near -118 -236 56 at -118.037 -236.150 55.890
+DBGC st ax1 mats 30/83 tint 160,158,164/178,173,168 near -118 -236 56 at -118.107 -236.150 55.825
+DBGC st ax1 mats 30/83 tint 160,158,164/176,170,163 near -118 -236 56 at -118.107 -236.150 55.825
+DBGC st ax1 mats 20/83 tint 184,185,190/178,173,168 near -118 -236 56 at -118.077 -236.150 55.809
+DBGC st ax1 mats 20/83 tint 184,185,190/176,170,163 near -118 -236 56 at -118.077 -236.150 55.809
+DBGC st ax1 mats 83/83 tint 172,168,162/176,170,163 near -118 -236 57 at -118.037 -236.150 57.344
+DBGC st ax1 mats 83/83 tint 172,168,162/176,170,163 near -118 -236 59 at -118.037 -236.150 59.285
+DBGC st ax1 mats 83/83 tint 180,173,165/176,170,163 near -118 -236 61 at -118.037 -236.150 60.817
+DBGC st ax1 mats 83/83 tint 176,170,163/180,173,165 near -118 -236 60 at -118.055 -236.150 60.492
+DBGC st ax1 mats 83/83 tint 180,173,165/176,170,163 near -118 -236 63 at -118.037 -236.150 62.634
+DBGC st ax1 mats 83/83 tint 178,171,163/176,170,163 near -118 -236 56 at -117.696 -236.150 55.592
+DBGC st ax1 mats 83/83 tint 176,170,163/172,168,162 near -118 -236 58 at -117.705 -236.150 57.853
+DBGC st ax1 mats 83/83 tint 176,170,163/172,168,162 near -118 -236 57 at -117.965 -236.150 57.325
+DBGC st ax1 mats 83/83 tint 180,173,165/176,170,163 near -118 -236 60 at -117.944 -236.150 60.322
+DBGC st ax1 mats 39/30 tint 38,40,44/184,186,184 near -57 -196 48 at -56.706 -196.081 48.496
+DBGC st ax1 mats 30/30 tint 196,112,72/250,246,232 near -91 -209 39 at -90.826 -208.611 38.549
+DBGC st ax1 mats 30/30 tint 150,120,84/236,226,200 near -98 -209 39 at -98.090 -208.609 39.386
+DBGC st ax1 mats 30/30 tint 150,120,84/236,226,200 near -98 -209 40 at -98.098 -208.609 39.540
+DBGC st ax1 mats 30/30 tint 236,226,200/250,246,232 near -98 -209 40 at -98.019 -208.609 39.728
+DBGC st ax1 mats 30/30 tint 236,226,200/196,112,72 near -97 -209 40 at -96.701 -208.609 39.695
+DBGC st ax1 mats 30/30 tint 246,242,226/236,226,200 near -95 -209 40 at -95.476 -208.609 39.530
+DBGC st ax1 mats 30/30 tint 196,112,72/246,242,226 near -94 -209 39 at -93.568 -208.609 39.097
+DBGC st ax1 mats 30/30 tint 246,242,226/250,246,232 near -91 -209 39 at -91.257 -208.609 38.876
+DBGC st ax1 mats 30/30 tint 236,226,200/150,120,84 near -91 -209 39 at -91.269 -208.607 38.518
+DBGC st ax2 mats 83/20 tint 141,134,130/40,42,46 near -54 -213 40 at -54.239 -213.447 40.008
+DBGC st ax2 mats 83/20 tint 141,134,130/40,42,46 near -54 -214 40 at -53.959 -213.565 40.006
+DBGC st ax2 mats 83/20 tint 141,134,130/40,42,46 near -53 -213 40 at -53.211 -213.017 40.013
+DBGC st ax2 mats 20/83 tint 40,42,46/141,134,130 near -54 -213 40 at -53.800 -213.119 40.014
+DBGC st ax2 mats 83/20 tint 141,134,130/40,42,46 near -53 -214 40 at -52.930 -213.565 40.006
+DBGC st ax2 mats 20/83 tint 40,42,46/141,134,130 near -53 -213 40 at -52.975 -213.119 40.014
+DBGC st ax2 mats 83/30 tint 50,46,44/92,100,108 near -53 -210 40 at -53.267 -209.774 40.055
+DBGC st ax2 mats 83/30 tint 50,46,44/92,100,108 near -54 -210 40 at -53.959 -209.776 40.055
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -74 -204 56 at -73.586 -204.106 56.051
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -73 -204 56 at -73.444 -203.964 56.051
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -74 -202 56 at -73.586 -201.506 56.051
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -72 -205 56 at -72.256 -205.436 56.051
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -72 -203 56 at -72.256 -202.836 56.051
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -77 -207 56 at -77.036 -206.706 56.240
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -77 -204 56 at -77.036 -204.106 56.240
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -77 -202 56 at -77.036 -201.506 56.240
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -77 -201 56 at -76.894 -201.364 56.240
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -76 -208 56 at -75.706 -208.036 56.240
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -76 -205 56 at -75.706 -205.436 56.240
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -76 -203 56 at -75.706 -202.836 56.240
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -80 -207 56 at -80.486 -206.706 56.430
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -80 -204 56 at -80.486 -204.106 56.430
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -80 -202 56 at -80.486 -201.506 56.430
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -79 -208 56 at -79.156 -208.036 56.430
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -79 -205 56 at -79.156 -205.436 56.430
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -79 -203 56 at -79.156 -202.836 56.430
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -84 -207 57 at -83.936 -206.706 56.620
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -84 -204 57 at -83.936 -204.106 56.620
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -84 -202 57 at -83.936 -201.506 56.620
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -83 -208 57 at -82.606 -208.036 56.620
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -82 -208 57 at -82.464 -207.894 56.620
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -83 -205 57 at -82.606 -205.436 56.620
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -83 -203 57 at -82.606 -202.836 56.620
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -87 -207 57 at -87.386 -206.706 56.810
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -87 -204 57 at -87.386 -204.106 56.810
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -87 -202 57 at -87.386 -201.506 56.810
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -86 -208 57 at -86.056 -208.036 56.810
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -86 -205 57 at -86.056 -205.436 56.810
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -86 -203 57 at -86.056 -202.836 56.810
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -91 -207 57 at -90.836 -206.706 56.999
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -91 -204 57 at -90.836 -204.106 56.999
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -91 -202 57 at -90.836 -201.506 56.999
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -90 -208 57 at -89.506 -208.036 56.999
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -89 -208 57 at -89.364 -207.894 56.999
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -90 -205 57 at -89.506 -205.436 56.999
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -90 -203 57 at -89.506 -202.836 56.999
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -94 -207 57 at -94.286 -206.706 57.189
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -94 -204 57 at -94.286 -204.106 57.189
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -94 -202 57 at -94.286 -201.506 57.189
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -93 -208 57 at -92.956 -208.036 57.189
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -93 -205 57 at -92.956 -205.436 57.189
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -93 -203 57 at -92.956 -202.836 57.189
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -98 -204 57 at -97.736 -204.106 57.379
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -98 -202 57 at -97.736 -201.506 57.379
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -96 -205 57 at -96.406 -205.436 57.379
+DBGC st ax2 mats 30/20 tint 232,236,240/181,181,186 near -96 -203 57 at -96.406 -202.836 57.379
+DBGC st total 196, triangles 144868
+DBGC gl total 0, triangles 1227
+street fronts: 200 buildings, 761k triangles
+streets: 377 lamps, 43 junctions
+planting: 183 mulch rings
+broadway: 24892 static triangles
+south-west quad: 12k static triangles
+vehicles: 2913 parked, 346 under way
+no proto dry_crab2
+median: 77 shrubs
+broadway: 368 shrubs in the median
+lawns: 3782 fallen leaves
+trees: 4382 placed, 55k triangles per detailed tree, 2.1s
+planting: 15032 drifts of leaves
+winter: 123 lengths of film round the hedges
+hedges: 2097 lengths
+shrubs: 2972 asked for by species
+homes: 19668 windows
+borders: 830873 ground triangles, 164660 rims (486031 raw, 229.1 km), 170275 feet (209.3 km), 0.82 + 2.53 + 0.66s
+borders: 51200 small steps closed, 21920 had a face
+borders: 995603 leaves, twigs and crumbs, 0.73s
+world built in 11.4s
+paving 0.05s
+corners: 770639 faces, 2328507 sides, 644400 outside edges
+corners 1.22s
+static 5385083 tris, 8487799 verts, 1402 chunks; 2183 prototypes, 1327779 instances, 1642 lights
+grass: 142743 m2 of lawn, 48865 triangles, 42870 m of edge, 599629 patches in 13797 blocks, 117389 covered cells, 0.88s
+borders: 331652 lines, 1379570 entries, at most 207 in a square (7968 left out), 35.6 MB, 0.15s
+ground cover: 7870 patches in 196 blocks, 670 m of edge, 94491 vertices, 0.36s
+occluder: 28 ha of solid building
+occluder 0.26s
+mirror map 0.11s
+gpu setup 5.8s (materials 0.8s)
+bw1: 0.3s, 436006 static + 134475 instanced tris, 43 draws

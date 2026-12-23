@@ -1,0 +1,19 @@
+tour:94 hard ground film/ours [0.91 0.84 0.91] | - | 4-9 m film [82 77 53] ours [71 72 47] ratio [1.3 1.1 1.3] | 9-20 m film [89 84 54] ours [76 78 50] ratio [1.4 1.2 1.2] | 20-60 m film [92 83 60] ours [80 82 53] ratio [1.3 1.  1.3]
+tour:102 hard ground film/ours [0.67 0.74 0.9 ] | - | 4-9 m film [75 73 48] ours [69 70 44] ratio [1.2 1.1 1.2] | 9-20 m film [89 85 54] ours [78 79 50] ratio [1.3 1.2 1.2] | 20-60 m film [95 90 60] ours [85 87 56] ratio [1.3 1.1 1.1]
+tour:118 hard ground film/ours [0.69 0.7  0.8 ] | - | 4-9 m film [82 77 53] ours [77 80 52] ratio [1.1 0.9 1. ] | 9-20 m film [88 84 55] ours [89 89 61] ratio [1.  0.9 0.8] | 20-60 m film [87 86 98] ours [95 96 65] ratio [0.8 0.8 2.3]
+tour:142 hard ground film/ours [0.86 0.92 0.73] | - | 4-9 m film [91 89 59] ours [84 86 55] ratio [1.2 1.1 1.1] | - | 20-60 m film [67 64 51] ours [94 97 66] ratio [0.5 0.4 0.6]
+tour:150 hard ground film/ours [0.89 1.02 1.08] | - | - | 9-20 m film [95 94 67] ours [100  99  73] ratio [0.9 0.9 0.8] | 20-60 m film [73 77 55] ours [92 95 64] ratio [0.6 0.6 0.7]
+tour:194 hard ground film/ours [0.97 0.67 0.74] | - | 4-9 m film [69 75 45] ours [103 103  72] ratio [0.4 0.5 0.4] | 9-20 m film [87 92 55] ours [104 105  72] ratio [0.7 0.8 0.6] | 20-60 m film [95 98 63] ours [105 106  72] ratio [0.8 0.8 0.8]
+tour:202 hard ground film/ours [0.94 0.81 0.86] | - | 4-9 m film [71 72 46] ours [85 85 60] ratio [0.7 0.7 0.6] | 9-20 m film [76 78 51] ours [86 87 60] ratio [0.8 0.8 0.7] | 20-60 m film [77 76 54] ours [87 88 60] ratio [0.8 0.7 0.8]
+tour:420 hard ground film/ours [0.5  0.65 0.64] | 1.5-4 m film [72 82 57] ours [80 96 57] ratio [0.8 0.7 1. ] | 4-9 m film [69 82 54] ours [82 98 59] ratio [0.7 0.7 0.8] | 9-20 m film [71 91 54] ours [82 99 59] ratio [0.7 0.8 0.8] | -
+tour:684 hard ground film/ours [0.64 0.68 0.63] | 1.5-4 m film [ 92 110  55] ours [ 87 118  52] ratio [1.1 0.9 1.1] | 4-9 m film [ 98 126  58] ours [ 92 126  57] ratio [1.1 1.  1. ] | - | -
+tour:992 hard ground film/ours [1.02 1.07 1.02] | - | 4-9 m film [90 97 57] ours [89 97 53] ratio [1.  1.  1.1] | 9-20 m film [69 75 57] ours [89 95 59] ratio [0.6 0.6 0.9] | -
+tour:1000 hard ground film/ours [1.13 1.11 1.12] | 1.5-4 m film [70 79 42] ours [65 74 38] ratio [1.2 1.1 1.2] | 4-9 m film [83 89 52] ours [76 87 44] ratio [1.2 1.  1.4] | 9-20 m film [84 91 56] ours [83 91 49] ratio [1.  1.  1.3] | -
+tour:1016 hard ground film/ours [1.65 1.91 2.02] | 1.5-4 m film [73 81 48] ours [54 61 29] ratio [1.8 1.8 2.4] | 4-9 m film [79 90 51] ours [56 64 31] ratio [2.  2.  2.4] | 9-20 m film [ 87 103  55] ours [77 84 45] ratio [1.3 1.5 1.5] | -
+tour:1056 hard ground film/ours [1.16 1.05 1.08] | - | 4-9 m film [71 81 50] ours [81 92 53] ratio [0.8 0.8 0.9] | 9-20 m film [76 82 56] ours [74 87 48] ratio [1.1 0.9 1.3] | 20-60 m film [ 97 108  67] ours [81 94 54] ratio [1.5 1.3 1.5]
+tour:1268 hard ground film/ours [0.75 1.26 1.51] | - | 4-9 m film [54 76 54] ours [65 77 59] ratio [0.7 1.  0.8] | 9-20 m film [57 80 61] ours [54 70 59] ratio [1.1 1.3 1.1] | 20-60 m film [65 89 74] ours [58 75 62] ratio [1.2 1.4 1.4]
+tour:1910 hard ground film/ours [0.82 0.67 0.8 ] | - | 4-9 m film [39 51 43] ours [72 94 53] ratio [0.3 0.3 0.7] | 9-20 m film [62 78 57] ours [72 95 61] ratio [0.7 0.7 0.9] | 20-60 m film [ 87 114  75] ours [ 76 102  71] ratio [1.3 1.3 1.1]
+1.5-4 m, 4 views: film share r g b [0.364 0.471 0.154], ours [0.356 0.489 0.133], brightness film/ours 1.06, over that of hard ground 1.18
+4-9 m, 14 views: film share r g b [0.385 0.452 0.177], ours [0.385 0.452 0.173], brightness film/ours 1.03, over that of hard ground 1.06
+9-20 m, 13 views: film share r g b [0.381 0.43  0.18 ], ours [0.392 0.432 0.177], brightness film/ours 0.91, over that of hard ground 0.94
+20-60 m, 10 views: film share r g b [0.386 0.404 0.206], ours [0.396 0.421 0.187], brightness film/ours 1.13, over that of hard ground 1.23

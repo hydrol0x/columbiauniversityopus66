@@ -1,0 +1,14 @@
+472s NOT SOLVED (improve the guess): 284 of 1281 points within 4 px, median 12.0 px, x -48.6 y 83.3 yaw 75.6 pitch 8.9, eye 1.56 m above ground
+480s NOT SOLVED (improve the guess): 340 of 1314 points within 4 px, median 9.5 px, x -49.6 y 91.5 yaw 102.3 pitch -0.0, eye 1.75 m above ground
+484s NOT SOLVED (improve the guess): 366 of 1275 points within 4 px, median 8.8 px, x -47.6 y 100.8 yaw 73.2 pitch -0.1, eye 1.42 m above ground
+496s solved: 532 of 1341 points within 4 px, median 5.8 px, x -47.0 y 114.0 yaw 71.0 pitch 7.9, eye 1.48 m above ground
+498s solved: 581 of 1248 points within 4 px, median 5.8 px, x -47.8 y 117.3 yaw 110.8 pitch 0.0, eye 1.59 m above ground
+506s NOT SOLVED (improve the guess): 56 of 626 points within 4 px, median 16.9 px, x -48.3 y 126.4 yaw 168.1 pitch 9.7, eye 1.60 m above ground
+512s NOT SOLVED (improve the guess): 244 of 885 points within 4 px, median 9.4 px, x -47.6 y 133.3 yaw 29.8 pitch 0.3, eye 1.57 m above ground
+514s solved: 446 of 1341 points within 4 px, median 6.9 px, x -47.2 y 134.4 yaw 12.4 pitch 18.2, eye 1.62 m above ground
+518s NOT SOLVED (improve the guess): 288 of 1176 points within 4 px, median 9.2 px, x -42.0 y 138.7 yaw 66.2 pitch 4.7, eye 1.64 m above ground
+520s solved: 649 of 1704 points within 4 px, median 6.3 px, x -40.9 y 140.1 yaw 73.4 pitch 22.9, eye 1.74 m above ground
+526s NOT SOLVED (improve the guess): 256 of 946 points within 4 px, median 12.3 px, x -36.5 y 142.1 yaw 161.8 pitch 19.9, eye 1.68 m above ground
+530s NOT SOLVED (improve the guess): 173 of 986 points within 4 px, median 16.4 px, x -36.9 y 144.2 yaw -78.2 pitch 8.1, eye 1.67 m above ground
+532s NOT SOLVED (improve the guess): 82 of 927 points within 4 px, median 16.2 px, x -34.8 y 145.6 yaw -68.1 pitch 6.0, eye 1.66 m above ground
+534s NOT SOLVED (improve the guess): 265 of 1276 points within 4 px, median 12.9 px, x -32.9 y 147.5 yaw 27.0 pitch 6.3, eye 1.46 m above ground

@@ -1,0 +1,4 @@
+ped overcast -86.2 48 58 90 10 30
+south overcast -70 38 1.7 112 12 62
+gap overcast -128 134 1.7 -5 8 60
+gap2 overcast -121 128 1.7 60 4 60

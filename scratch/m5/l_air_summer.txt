@@ -1,0 +1,1 @@
+air_summer summer -200 -300 180 50 -25 62

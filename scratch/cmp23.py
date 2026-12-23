@@ -1,0 +1,3 @@
+import numpy as np
+S='/tmp/claude-0/s/948675706019/scratchpad/'; r=lambda f:{int(float(q[0])):(float(q[1]),float(q[2])) for q in (l.split() for l in open(f)) if len(q)==3}
+a=r(S+'full2/scores.txt'); b=r(S+'full3/scores0.txt')|r(S+'full3/scores3.txt'); k=[x for x in b if x in a]; A,B=np.array([a[x] for x in k]),np.array([b[x] for x in k]); print(len(k),'before',A.mean(0).round(3),'after',B.mean(0).round(3),'better/worse colour',(B[:,0]<A[:,0]-.1).sum(),(B[:,0]>A[:,0]+.1).sum()); d=B[:,0]-A[:,0]; o=np.argsort(-d); print('worst',[(k[i],round(d[i],1)) for i in o[:8]],'best',[(k[i],round(d[i],1)) for i in o[-6:]])

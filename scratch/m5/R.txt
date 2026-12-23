@@ -1,0 +1,51 @@
+move
+scale 1
+cwalk_ref overcast -100 -104.7 1.7 0 2 62
+scale 1
+move 48,0,0,0
+cwalk_full_rest overcast -100 -104.7 1.7 0 2 62
+move 48,.03,0,0
+cwalk_full_walk overcast -100 -104.7 1.7 0 2 62
+move 48,0,0,.5
+cwalk_full_turn overcast -100 -104.7 1.7 0 2 62
+scale 0.7071
+move 48,0,0,0
+cwalk_half_rest overcast -100 -104.7 1.7 0 2 62
+move 48,.03,0,0
+cwalk_half_walk overcast -100 -104.7 1.7 0 2 62
+move 48,0,0,.5
+cwalk_half_turn overcast -100 -104.7 1.7 0 2 62
+move
+scale 1
+lawn_ref summer -14 -140 1.7 60 -28 62
+scale 1
+move 48,0,0,0
+lawn_full_rest summer -14 -140 1.7 60 -28 62
+move 48,.03,0,0
+lawn_full_walk summer -14 -140 1.7 60 -28 62
+move 48,0,0,.5
+lawn_full_turn summer -14 -140 1.7 60 -28 62
+scale 0.7071
+move 48,0,0,0
+lawn_half_rest summer -14 -140 1.7 60 -28 62
+move 48,.03,0,0
+lawn_half_walk summer -14 -140 1.7 60 -28 62
+move 48,0,0,.5
+lawn_half_turn summer -14 -140 1.7 60 -28 62
+move
+scale 1
+paul_ref clear 47 -4 1.7 8 12 74
+scale 1
+move 48,0,0,0
+paul_full_rest clear 47 -4 1.7 8 12 74
+move 48,.03,0,0
+paul_full_walk clear 47 -4 1.7 8 12 74
+move 48,0,0,.5
+paul_full_turn clear 47 -4 1.7 8 12 74
+scale 0.7071
+move 48,0,0,0
+paul_half_rest clear 47 -4 1.7 8 12 74
+move 48,.03,0,0
+paul_half_walk clear 47 -4 1.7 8 12 74
+move 48,0,0,.5
+paul_half_turn clear 47 -4 1.7 8 12 74

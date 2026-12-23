@@ -1,0 +1,18 @@
+scale 1
+move
+lawn_ref summer -14 -140 1.7 60 -28 62
+broad_ref golden -158 -140 1.7 82 5 62
+scale 1
+move 32,0,0,0
+lawn_full_rest summer -14 -140 1.7 60 -28 62
+broad_full_rest golden -158 -140 1.7 82 5 62
+move 32,.03,0,0
+lawn_full_walk summer -14 -140 1.7 60 -28 62
+broad_full_walk golden -158 -140 1.7 82 5 62
+scale 0.7071
+move 32,0,0,0
+lawn_half_rest summer -14 -140 1.7 60 -28 62
+broad_half_rest golden -158 -140 1.7 82 5 62
+move 32,.03,0,0
+lawn_half_walk summer -14 -140 1.7 60 -28 62
+broad_half_walk golden -158 -140 1.7 82 5 62

@@ -1,0 +1,9 @@
+n1_butlerlawn at:0915-2030:clear 0 -180 1.7 -80 4 70
+n2_west at:1115-2000:clear -30 60 1.7 180 4 70
+n3_ovdusk at:1210-1700:overcast 0 -40 3 -90 5 74
+n4_steps at:0909-2103:clear 22 -44 4 -105 3 74
+n5_plaza at:1204-1807:clear 6 -62 1.7 -120 5 74
+n6_walk at:1204-1807:overcast -60 -100 1.7 -10 4 70
+n7_low at:1205-1800:clear 0 -130 1.7 90 6 60
+n8_broadway at:1003-2130:clear -150 -140 1.7 80 5 72
+n9_dusk at:1210-1655:clear 0 -178 1.7 90 8 70

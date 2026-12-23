@@ -1,0 +1,9 @@
+a_bway overcast -118 215 45 90 -5 60
+b_120 overcast -125 205 1.7 110 12 75
+c_122 overcast -125 372 1.7 60 12 75
+d_122w overcast -120 372 1.7 150 12 75
+e_clar overcast -232 215 1.7 85 10 75
+f_clar2 overcast -232 390 1.7 60 15 75
+g_air overcast -60 200 110 120 -18 55
+h_bw123 overcast -125 455 1.7 90 5 70
+i_quad overcast -194 300 8 90 5 80

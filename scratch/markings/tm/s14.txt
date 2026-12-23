@@ -1,0 +1,14 @@
+c1 overcast -133.4 -92.2 .5 100 -28 60
+c2 overcast 132.6 -80.5 1.6 -90 -42 60
+c3 overcast 127.3 -81.8 1.6 -90 -48 60
+c4 overcast 137.7 -100.4 1.3 90 -50 60
+s1 overcast 134 -120 70 -90 -45 60
+s2 overcast 146 -632 58 80 -40 60
+s3 overcast 2 206 70 90 -65 60
+s4 overcast -190 -104 52 178 -20 60
+k1 overcast 128 -470 1.7 10 0 60
+k2 overcast 131.8 -478 1.7 90 -8 60
+k5 overcast 135 -660 60 90 -48 60
+k6 overcast 133 -640 1.7 90 -8 60
+k7 overcast 131 -500 60 -90 -62 60
+k8 overcast 128.4 -540 1.7 -90 -14 60

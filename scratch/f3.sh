@@ -1,0 +1,1 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/mrg; python3 /tmp/claude-0/s/948675706019/scratchpad/full3.py 0 & python3 /tmp/claude-0/s/948675706019/scratchpad/full3.py 1 & wait; python3 /tmp/claude-0/s/948675706019/scratchpad/fulld2.py

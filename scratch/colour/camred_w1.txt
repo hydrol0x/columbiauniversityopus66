@@ -1,0 +1,92 @@
+albedo by film (light from the pale stone of the same frame): R G B, and b = B/G, g = G/R
+BRICK_HALL    -                      tour 0.167 0.106 0.093 (g 0.64 b 0.88)  others 0.120 0.089 0.068 (g 0.74 b 0.76) d2:g0.57,b0.76 f1:g0.63,b0.83 kd:g0.85,b0.94
+BRICK_HALL    Philosophy             tour 0.103 0.058 0.053 (g 0.56 b 0.92)  others 0.116 0.063 0.053 (g 0.54 b 0.85) d2:g0.63,b0.81 f1:g0.54,b0.81 kd:g0.62,b0.85
+BRICK_HALL    Kent                   tour 0.110 0.057 0.052 (g 0.52 b 0.91)  others 0.115 0.065 0.060 (g 0.57 b 0.91) d1:g0.55,b0.91 d2:g0.58,b0.91 f1:g0.55,b0.80 kd:g0.66,b0.81
+BRICK_HALL    Dodge                  tour 0.139 0.087 0.074 (g 0.62 b 0.86)  others 0.147 0.096 0.081 (g 0.65 b 0.85) d1:g0.65,b0.89 d2:g0.66,b0.85 f1:g0.60,b0.83 kd:g0.67,b0.75
+BRICK_HALL    Hartley                tour 0.127 0.070 0.069 (g 0.55 b 1.00)  others 0.148 0.093 0.076 (g 0.63 b 0.82) d1:g0.65,b0.93 f1:g0.61,b0.73
+BRICK_HALL    Pulitzer               tour 0.117 0.073 0.067 (g 0.62 b 0.93)  others 0.149 0.084 0.074 (g 0.56 b 0.87) d1:g0.57,b0.86 d2:g0.55,b0.89 f1:g0.61,b0.82 kd:g0.68,b0.85
+BRICK_HALL    John Jay               tour 0.119 0.057 0.049 (g 0.48 b 0.86)  others 0.123 0.069 0.055 (g 0.56 b 0.79) f1:g0.56,b0.79
+BRICK_HALL    Hamilton               tour 0.098 0.068 0.082 (g 0.69 b 1.20)  others 0.150 0.110 0.098 (g 0.74 b 0.89) f1:g0.69,b0.89 kd:g0.78,b0.90
+BRICK_HALL    Wallach                tour 0.109 0.063 0.058 (g 0.58 b 0.93)  others 0.129 0.077 0.073 (g 0.60 b 0.94) d1:g0.61,b0.94 d2:g0.59,b0.95
+BRICK_HALL    Furnald                tour 0.117 0.048 0.048 (g 0.41 b 1.00)  others 0.144 0.073 0.069 (g 0.51 b 0.96) d2:g0.51,b0.96 f1:g0.56,b0.89 kd:g0.64,b0.85
+BRICK_HALL    Pupin Hall @-61,189    tour 0.119 0.065 0.049 (g 0.55 b 0.75)  others 0.121 0.067 0.044 (g 0.55 b 0.67) d1:g0.53,b0.71 d2:g0.53,b0.70 f1:g0.57,b0.63 kd:g0.64,b0.51
+BRICK_HALL    Earl                   tour 0.107 0.058 0.057 (g 0.54 b 0.98)  others 0.167 0.095 0.084 (g 0.57 b 0.89) d1:g0.60,b0.89 d2:g0.55,b0.91 f1:g0.60,b0.77
+BRICK_HALL    Avery                  tour 0.144 0.086 0.074 (g 0.60 b 0.86)  others 0.179 0.105 0.085 (g 0.58 b 0.81) d1:g0.59,b0.75 d2:g0.54,b0.80 f1:g0.62,b0.80 kd:g0.63,b0.82
+BRICK_HALL    Schermerhorn           tour 0.152 0.085 0.070 (g 0.56 b 0.83)  others 0.157 0.102 0.071 (g 0.65 b 0.70) d2:g0.62,b0.83 f1:g0.65,b0.70 kd:g0.64,b0.70
+BRICK_HALL    Fayerweather           tour 0.150 0.084 0.069 (g 0.56 b 0.82)  others 0.179 0.106 0.080 (g 0.59 b 0.75) d2:g0.59,b0.83 f1:g0.59,b0.75 kd:g0.62,b0.70
+BRICK_RED     CEPSR                  tour 0.114 0.058 0.048 (g 0.51 b 0.83)  others 0.122 0.068 0.053 (g 0.56 b 0.78) d2:g0.54,b0.86 f1:g0.56,b0.78 kd:g0.63,b0.65
+BRICK_RED     Carman Hall @-87,-252  tour 0.103 0.051 0.041 (g 0.50 b 0.80)  others 0.128 0.070 0.055 (g 0.54 b 0.78) d1:g0.55,b0.77 d2:g0.54,b0.78 kd:g0.61,b0.67
+BRICK_BUFF    Buell                  tour 0.159 0.060 0.047 (g 0.38 b 0.77)  others 0.148 0.060 0.047 (g 0.40 b 0.78) d1:g0.43,b0.78 d2:g0.33,b0.83 f1:g0.34,b0.71
+BRICK_BUFF    Butler                 tour 0.185 0.096 0.072 (g 0.52 b 0.75)  others 0.154 0.087 0.062 (g 0.57 b 0.72) d2:g0.52,b0.74 kd:g0.61,b0.70
+BRICK_MIXED   Mudd                   tour 0.120 0.063 0.040 (g 0.53 b 0.64)  others 0.275 0.169 0.108 (g 0.61 b 0.64) kd:g0.61,b0.64
+LIMESTONE     -                      tour 0.236 0.201 0.150 (g 0.85 b 0.75)  others 0.240 0.201 0.158 (g 0.84 b 0.79) d1:g0.80,b0.80 d2:g0.80,b0.81 f1:g0.83,b0.78 kd:g0.95,b0.70
+LIMESTONE     Havemeyer              tour 0.272 0.260 0.227 (g 0.96 b 0.87)  others 0.277 0.265 0.233 (g 0.96 b 0.88) d2:g0.95,b0.88 f1:g0.96,b0.88 kd:g0.96,b0.88
+LIMESTONE     Philosophy             tour 0.216 0.196 0.162 (g 0.91 b 0.82)  others 0.206 0.184 0.151 (g 0.89 b 0.82) d2:g0.85,b0.83 f1:g0.89,b0.82 kd:g0.89,b0.82
+LIMESTONE     Kent                   tour 0.279 0.242 0.187 (g 0.86 b 0.78)  others 0.276 0.236 0.186 (g 0.86 b 0.79) d1:g0.85,b0.80 d2:g0.87,b0.78 f1:g0.85,b0.79 kd:g0.84,b0.78
+LIMESTONE     Casa Italiana          tour 0.258 0.229 0.197 (g 0.89 b 0.86)  others 0.245 0.214 0.185 (g 0.87 b 0.86) f1:g0.88,b0.87 kd:g0.87,b0.86
+LIMESTONE     Dodge                  tour 0.242 0.213 0.184 (g 0.88 b 0.87)  others 0.257 0.217 0.177 (g 0.85 b 0.82) d1:g0.85,b0.83 d2:g0.87,b0.82 f1:g0.85,b0.80 kd:g0.84,b0.82
+LIMESTONE     Hartley                tour 0.220 0.208 0.175 (g 0.95 b 0.84)  others 0.211 0.203 0.176 (g 0.96 b 0.87) f1:g0.96,b0.87
+LIMESTONE     Pulitzer               tour 0.269 0.237 0.191 (g 0.88 b 0.81)  others 0.293 0.253 0.200 (g 0.86 b 0.79) d1:g0.87,b0.79 d2:g0.83,b0.80 f1:g0.86,b0.80 kd:g0.82,b0.71
+LIMESTONE     White Brick @-177,-133 tour 0.246 0.204 0.135 (g 0.83 b 0.66)  others 0.157 0.130 0.090 (g 0.83 b 0.69) f1:g0.83,b0.69
+LIMESTONE     John Jay               tour 0.272 0.238 0.204 (g 0.87 b 0.86)  others 0.269 0.241 0.203 (g 0.90 b 0.84) f1:g0.89,b0.87 kd:g0.90,b0.82
+LIMESTONE     Butler                 tour 0.255 0.218 0.170 (g 0.86 b 0.78)  others 0.260 0.224 0.173 (g 0.86 b 0.77) d1:g0.86,b0.77 d2:g0.86,b0.77 f1:g0.86,b0.77 kd:g0.87,b0.77
+LIMESTONE     Hamilton               tour 0.266 0.256 0.239 (g 0.96 b 0.93)  others 0.263 0.247 0.218 (g 0.94 b 0.88) d1:g0.92,b0.84 d2:g0.93,b0.86 f1:g0.95,b0.93 kd:g0.96,b0.93
+LIMESTONE     Wallach                tour 0.224 0.211 0.190 (g 0.94 b 0.90)  others 0.259 0.238 0.200 (g 0.92 b 0.84) d1:g0.90,b0.85 f1:g0.94,b0.83
+LIMESTONE     Furnald                tour 0.235 0.226 0.195 (g 0.96 b 0.87)  others 0.240 0.234 0.204 (g 0.98 b 0.87) f1:g0.97,b0.88 kd:g0.99,b0.86
+LIMESTONE     Pupin Hall @-61,189    tour 0.225 0.188 0.154 (g 0.83 b 0.82)  others 0.219 0.185 0.140 (g 0.85 b 0.76) d1:g0.85,b0.74 d2:g0.84,b0.75 f1:g0.84,b0.77 kd:g0.85,b0.78
+LIMESTONE     SIPA                   tour 0.255 0.226 0.196 (g 0.89 b 0.87)  others 0.256 0.227 0.197 (g 0.89 b 0.87) kd:g0.89,b0.87
+LIMESTONE     Low                    tour 0.220 0.198 0.165 (g 0.90 b 0.84)  others 0.229 0.208 0.178 (g 0.91 b 0.85) d1:g0.92,b0.85 d2:g0.90,b0.86 f1:g0.91,b0.85 kd:g0.91,b0.84
+LIMESTONE     Red Brick  Saint Pau @ tour 0.188 0.149 0.113 (g 0.79 b 0.76)  others 0.189 0.155 0.124 (g 0.82 b 0.80) d1:g0.82,b0.80 d2:g0.80,b0.72 f1:g0.87,b0.77
+GRANITE       -                      tour 0.190 0.148 0.111 (g 0.77 b 0.75)  others 0.181 0.149 0.120 (g 0.82 b 0.81) d1:g0.81,b0.84 d2:g0.78,b0.79 f1:g0.80,b0.83 kd:g0.87,b0.82
+GRANITE       Butler                 tour 0.191 0.138 0.108 (g 0.72 b 0.78)  others 0.198 0.170 0.139 (g 0.85 b 0.82) f1:g0.82,b0.80 kd:g0.89,b0.84
+HERRINGBONE   -                      tour 0.102 0.047 0.051 (g 0.46 b 1.10)  others 0.097 0.046 0.040 (g 0.48 b 0.86) d1:g0.42,b0.86 d2:g0.40,b0.91 f1:g0.54,b0.86 kd:g0.55,b0.91
+HEX           -                      tour 0.061 0.063 0.069 (g 1.02 b 1.11)  others 0.080 0.074 0.064 (g 0.92 b 0.87) d1:g0.93,b0.86 d2:g0.92,b0.87 f1:g1.01,b1.14 kd:g0.79,b0.69
+ASPHALT       -                      tour 0.008 0.014 0.020 (g 1.79 b 1.44)  others 0.069 0.059 0.052 (g 0.86 b 0.87) d1:g0.89,b0.91 d2:g0.84,b0.83
+COPPER        Philosophy             tour 0.145 0.201 0.170 (g 1.39 b 0.85)  others 0.116 0.156 0.128 (g 1.34 b 0.82) d1:g1.34,b0.89 d2:g1.33,b0.81 f1:g1.25,b0.86
+BARK_ROUGH    -                      tour 0.174 0.130 0.096 (g 0.75 b 0.74)  others 0.131 0.118 0.099 (g 0.90 b 0.84) f1:g0.90,b0.84
+LAWN          -                      tour 0.135 0.128 0.049 (g 0.95 b 0.39)  others 0.146 0.140 0.050 (g 0.95 b 0.36) d1:g0.88,b0.39 d2:g0.87,b0.37 f1:g0.87,b0.87 kd:g1.04,b0.33
+PAINT         -                      tour 0.220 0.181 0.148 (g 0.83 b 0.81)  others 0.339 0.300 0.250 (g 0.88 b 0.84) f1:g0.88,b0.81 kd:g0.89,b0.86
+PAINT         Havemeyer              tour 0.125 0.145 0.138 (g 1.16 b 0.95)  others 0.158 0.180 0.153 (g 1.14 b 0.85) d1:g0.85,b0.82 d2:g1.16,b0.79 f1:g1.12,b0.92 kd:g1.10,b0.91
+PAINT         Law                    tour 0.222 0.183 0.127 (g 0.83 b 0.69)  others 0.286 0.238 0.210 (g 0.83 b 0.88) d2:g0.81,b0.83 kd:g0.85,b0.93
+PAINT         University Hall @0,106 tour 0.072 0.064 0.061 (g 0.89 b 0.96)  others 0.114 0.118 0.107 (g 1.04 b 0.91) d2:g1.04,b0.91 kd:g1.03,b0.90
+PAINT         Butler                 tour 0.312 0.308 0.312 (g 0.99 b 1.01)  others 0.184 0.187 0.170 (g 1.01 b 0.91) d1:g0.92,b0.89 d2:g1.11,b0.94
+PAINT         Lerner                 tour 0.236 0.210 0.171 (g 0.89 b 0.82)  others 0.233 0.209 0.169 (g 0.89 b 0.81) d1:g0.88,b0.84 d2:g0.89,b0.80 f1:g0.89,b0.81
+PAINT         SIPA                   tour 0.241 0.230 0.186 (g 0.95 b 0.81)  others 0.227 0.208 0.173 (g 0.91 b 0.83) f1:g0.91,b0.83
+PAINT         Schermerhorn           tour 0.225 0.285 0.344 (g 1.27 b 1.21)  others 0.291 0.300 0.277 (g 1.03 b 0.92) f1:g1.03,b0.92
+CONCRETE      -                      tour 0.314 0.263 0.195 (g 0.84 b 0.74)  others 0.220 0.211 0.220 (g 0.96 b 1.05) f1:g0.88,b0.95 kd:g1.03,b1.15
+TERRACOTTA    University Hall @0,106 tour 0.201 0.183 0.150 (g 0.91 b 0.82)  others 0.220 0.200 0.157 (g 0.91 b 0.78) d1:g0.89,b0.88 d2:g0.94,b0.81 f1:g0.89,b0.75 kd:g0.83,b0.78
+IRON          -                      tour 0.025 0.023 0.028 (g 0.94 b 1.20)  others 0.012 0.012 0.015 (g 1.00 b 1.20) f1:g1.00,b1.20
+BRONZE        -                      tour 0.127 0.116 0.097 (g 0.91 b 0.83)  others 0.088 0.096 0.071 (g 1.09 b 0.74) f1:g1.10,b0.66 kd:g1.08,b0.83
+SASH          -                      tour 0.173 0.186 0.188 (g 1.07 b 1.01)  others 0.071 0.063 0.060 (g 0.89 b 0.94) f1:g0.89,b0.94
+SASH          Fairchild              tour 0.351 0.344 0.300 (g 0.98 b 0.87)  others 0.287 0.306 0.304 (g 1.07 b 0.99) d2:g1.02,b0.95 f1:g1.07,b1.14 kd:g1.02,b0.80
+SASH          Northwest Corner Bui @ tour 0.295 0.337 0.338 (g 1.14 b 1.00)  others 0.180 0.186 0.159 (g 1.03 b 0.85) d1:g1.04,b0.87 d2:g1.04,b0.84 f1:g0.93,b0.80 kd:g1.09,b0.88
+SASH          University Hall @0,106 tour 0.264 0.272 0.288 (g 1.03 b 1.06)  others 0.107 0.090 0.098 (g 0.84 b 1.09) d1:g0.77,b0.72 d2:g0.97,b1.09 f1:g0.96,b0.93
+SASH          CEPSR                  tour 0.077 0.130 0.115 (g 1.70 b 0.88)  others 0.116 0.139 0.115 (g 1.19 b 0.83) d1:g1.26,b0.79 d2:g1.13,b0.87
+SASH          Lerner                 tour 0.152 0.195 0.230 (g 1.28 b 1.18)  others 0.209 0.235 0.203 (g 1.12 b 0.86) d1:g1.10,b1.02 d2:g1.14,b0.88 f1:g1.15,b0.82 kd:g0.86,b0.87
+SASH          Avery                  tour 0.337 0.328 0.276 (g 0.97 b 0.84)  others 0.287 0.271 0.227 (g 0.94 b 0.84) d2:g0.94,b0.84
+GLASS         Philosophy             tour 0.085 0.103 0.125 (g 1.21 b 1.21)  others 0.301 0.349 0.363 (g 1.16 b 1.04) f1:g1.16,b1.04
+GLASS         Red Brick  Saint Pau @ tour 0.095 0.109 0.116 (g 1.14 b 1.07)  others 0.108 0.135 0.120 (g 1.26 b 0.89) d2:g1.26,b0.89 f1:g1.26,b0.89
+FABRIC        -                      tour 0.015 0.022 0.041 (g 1.50 b 1.87)  others 0.038 0.040 0.051 (g 1.05 b 1.29) d2:g1.09,b1.30 kd:g1.01,b1.28
+JURA          -                      tour 0.205 0.168 0.141 (g 0.82 b 0.84)  others 0.198 0.163 0.143 (g 0.82 b 0.87) d1:g0.80,b0.87 d2:g0.84,b0.87 f1:g0.89,b0.89 kd:g0.85,b0.88
+JURA          CEPSR                  tour 0.237 0.234 0.223 (g 0.98 b 0.95)  others 0.238 0.229 0.211 (g 0.96 b 0.92) d1:g0.98,b0.93 d2:g0.97,b0.93 f1:g0.94,b0.92 kd:g0.96,b0.92
+DECKBRICK     -                      tour 0.110 0.050 0.057 (g 0.46 b 1.13)  others 0.129 0.071 0.064 (g 0.55 b 0.89) kd:g0.55,b0.89
+TANPAVER      Law                    tour 0.074 0.056 0.057 (g 0.76 b 1.00)  others 0.052 0.045 0.041 (g 0.86 b 0.91) kd:g0.86,b0.91
+TANPAVER      SIPA                   tour 0.096 0.072 0.069 (g 0.75 b 0.95)  others 0.080 0.060 0.050 (g 0.75 b 0.84) kd:g0.75,b0.84
+STEP          -                      tour 0.187 0.167 0.144 (g 0.89 b 0.86)  others 0.171 0.148 0.121 (g 0.87 b 0.82) d1:g0.84,b0.80 d2:g0.91,b0.80 f1:g0.81,b0.85 kd:g0.87,b0.79
+STEP          Low                    tour 0.236 0.233 0.241 (g 0.99 b 1.03)  others 0.196 0.184 0.171 (g 0.94 b 0.93) d1:g0.94,b0.84 d2:g0.94,b0.88 kd:g0.98,b0.98
+STEPPINK      -                      tour 0.209 0.156 0.133 (g 0.75 b 0.85)  others 0.176 0.136 0.104 (g 0.77 b 0.77) d1:g0.68,b0.79 d2:g0.73,b0.76 f1:g0.66,b0.79 kd:g0.82,b0.78
+BRICK_CHAPEL  Red Brick  Saint Pau @ tour 0.094 0.051 0.048 (g 0.54 b 0.94)  others 0.108 0.056 0.050 (g 0.52 b 0.88) d1:g0.52,b0.88 d2:g0.51,b0.91 f1:g0.51,b0.80
+STACKBRICK    -                      tour 0.110 0.055 0.051 (g 0.50 b 0.92)  others 0.115 0.063 0.051 (g 0.55 b 0.80) f1:g0.55,b0.80
+SLAB          -                      tour 0.148 0.134 0.099 (g 0.90 b 0.74)  others 0.101 0.098 0.079 (g 0.97 b 0.81) d1:g0.84,b0.80 d2:g0.83,b0.76 f1:g0.96,b0.88 kd:g1.20,b1.08
+SLAB          CEPSR                  tour 0.127 0.126 0.105 (g 0.99 b 0.83)  others 0.125 0.126 0.102 (g 1.00 b 0.81) d2:g1.00,b0.81
+ASPHBLOCK     -                      tour 0.068 0.054 0.047 (g 0.79 b 0.87)  others 0.056 0.046 0.034 (g 0.81 b 0.74) d1:g0.75,b0.71 d2:g0.75,b0.78 f1:g0.86,b0.93 kd:g0.88,b1.06
+GRANITE_PALE  -                      tour 0.214 0.206 0.195 (g 0.96 b 0.95)  others 0.174 0.161 0.132 (g 0.92 b 0.82) d2:g0.84,b0.82 f1:g1.01,b0.82
+AGGREGATE     -                      tour 0.148 0.143 0.100 (g 0.97 b 0.70)  others 0.128 0.104 0.085 (g 0.81 b 0.82) d1:g0.84,b0.74 d2:g0.81,b0.81 f1:g0.81,b0.71 kd:g0.91,b0.83
+PLAZABRICK    -                      tour 0.066 0.026 0.043 (g 0.39 b 1.68)  others 0.069 0.028 0.031 (g 0.40 b 1.10) d2:g0.40,b1.10 f1:g0.34,b0.86 kd:g0.31,b1.15
+QUARRY        Fairchild              tour 0.127 0.035 0.027 (g 0.28 b 0.76)  others 0.113 0.034 0.030 (g 0.30 b 0.87) d2:g0.27,b0.96 f1:g0.31,b0.79 kd:g0.37,b0.62
+PALESTONE     Earl                   tour 0.263 0.210 0.153 (g 0.80 b 0.73)  others 0.300 0.320 0.269 (g 1.07 b 0.84) d1:g1.00,b0.80 d2:g1.07,b0.84 f1:g0.85,b0.79
+PALESTONE     Avery                  tour 0.300 0.255 0.198 (g 0.85 b 0.78)  others 0.287 0.236 0.188 (g 0.82 b 0.80) d1:g0.82,b0.75 d2:g0.83,b0.75 f1:g0.82,b0.77 kd:g0.82,b0.83
+PALESTONE     Schermerhorn           tour 0.347 0.290 0.233 (g 0.84 b 0.80)  others 0.356 0.289 0.238 (g 0.81 b 0.82) d2:g0.85,b0.88 f1:g0.81,b0.79 kd:g0.80,b0.79
+PALESTONE     Fayerweather           tour 0.335 0.274 0.214 (g 0.82 b 0.78)  others 0.337 0.271 0.213 (g 0.81 b 0.78) d2:g0.84,b0.76 f1:g0.81,b0.78 kd:g0.81,b0.78
+KERB          -                      tour 0.162 0.153 0.143 (g 0.95 b 0.93)  others 0.151 0.115 0.104 (g 0.76 b 0.90) d2:g0.73,b0.75 f1:g0.83,b0.76 kd:g0.76,b0.90
+BRICK_WING    Havemeyer              tour 0.138 0.078 0.070 (g 0.57 b 0.90)  others 0.137 0.092 0.079 (g 0.67 b 0.87) d2:g0.61,b0.94 f1:g0.67,b0.87 kd:g0.75,b0.92

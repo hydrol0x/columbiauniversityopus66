@@ -1,0 +1,18 @@
+F='/home/user/columbiauniversityopus66/.claude/worktrees/agent-aa5636a3fb3c10fcb/src/masonry.h'; s=open(F).read()
+def R(a,b,n=1):
+    global s
+    c=s.count(a); assert c==n,(c,a[:120]); s=s.replace(a,b)
+R("cut back in a broad round slope that runs out in a point before each end, upright joints are shallow","cut back in a broad round slope that runs out in a point towards the right end and stops short at the left one, upright joints are shallow")
+R("stop: length over which it runs out, vee,","stop, stopL: length over which it runs out at the right and at the left end, vee,")
+R("struct Dressed { float slope = .052f, d = .045f, stop = .06f, vee = .023f, vd = .011f, arris = 0, dirt = .18f; };","struct Dressed { float slope = .056f, d = .046f, stop = .075f, stopL = .022f, vee = .023f, vd = .011f, arris = 0, dirt = .18f; };")
+R("const float a = g[k].a, c = g[k].b, w = std::min(q.stop, (c - a) * .45f), a1 = a + (g[k].sa ? w : 0), c1 = c - (g[k].sb ? w : 0),","const float a = g[k].a, c = g[k].b, w = std::min(q.stop, (c - a) * .45f), wl = std::min(q.stopL, w), a1 = a + (g[k].sa ? wl : 0), c1 = c - (g[k].sb ? w : 0),")
+R("z0 + t * v0 / (v0 + w) : z0, qc","z0 + t * v0 / (v0 + wl) : z0, qc")
+R("end(a, a1, !k && !e0, true)","end(a, a1, !k && !e0, true)")
+R("const float vz = n ? t * q.vee / (q.vee + std::min(q.stop, (r.x - l.x) * .45f)) : 0; if (!e0)","const float ws = std::min(q.stop, (r.x - l.x - v0 - v1) * .45f), vz = n ? t * q.vee / (q.vee + ws) : 0, vl = n ? t * q.vee / (q.vee + std::min(q.stopL, ws)) : 0; if (!e0)")
+R("{l.x + v0, y, z0 + vz}","{l.x + v0, y, z0 + vl}")
+R("{r.slope, r.d, r.stop, r.vee, r.vee * .48f, r.arris}","{r.slope, r.d, r.stop, r.stopL, r.vee, r.vee * .48f, r.arris}"); R("float slope = 0, stop = .06f, vee = .023f, arris = 0, margin = .03f; };","float slope = 0, stop = .075f, stopL = .022f, vee = .023f, arris = 0, margin = .012f; };")
+open(F,'w').write(s)
+F='/home/user/columbiauniversityopus66/.claude/worktrees/agent-aa5636a3fb3c10fcb/src/b_pulitzer.cpp'; s=open(F).read()
+R("ROUND{.056f, .046f, .062f, .023f, .011f}, ROUNDQ{.048f, .040f, .055f, .020f, .010f};","ROUND{.056f, .046f, .075f, .022f, .023f, .011f}, ROUNDQ{.050f, .040f, .065f, .022f, .020f, .010f};")
+R("VJ{.052f, .019f, .045f, .030f, &ROUND}","VJ{.052f, .019f, .045f, .012f, &ROUND}")
+open(F,'w').write(s); print('ok')
