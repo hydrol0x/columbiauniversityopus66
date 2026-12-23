@@ -8,5 +8,6 @@ void addCrack(vec2 a, vec2 b, float stray, float width, bool tar = false);      
 void addDrain(float x, float y, float hx, float hy);                                           // grate against the kerb
 void zebras(World& w, const std::function<void(vec2 middle, vec2 along, float half, float halfBand)>& f);      // the crossings: vehicles do not stop there
 void angledBays(const std::function<void(vec2 foot, vec2 in)>& f);                             // 120th Street, north side: the middle of each parking bay where it opens to the street, and the way in
+void plainRoad(World& w);
 void zebraGround(World& w);                                                                    // the park's own street data brings bars as triangles: where a fitted crossing lies they become plain road again
 struct MarkTable { std::vector<uint32_t> px; int w = 0, h = 0, gw = 0, gh = 0; float x0 = 0, y0 = 0; }; void markTable(World& w, MarkTable& t);

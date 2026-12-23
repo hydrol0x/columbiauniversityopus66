@@ -38,9 +38,11 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2621f, 0.06613f, 0.08366f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.297f, 1.353f, 1.683f, 1},
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.8658f, 0.854f, 0.9424f, 8},
+    /* ECBRICK: smooth face brick of 4 by 8 inches in running bond (East Campus); its mean brought to 1 so that the tint is the colour of the brick */ {M_TERRACOTTA, 1.24f, -.64f, 0, .35f, 2.053f, 2.288f, 3.003f, 1},
+    /* BRICK_WING: Flemish bond with glazed green headers in lozenges (Havemeyer extension; the rule for them stands in gbuffer.frag) */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 1.886f, 2.137f, 2.627f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
-const float kDepth[N_LAYERS] = {.005f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .006f, .0f};
+const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .008f, .0f};
 // brickwork sheets laid by tools/cook_walls.py: pairs (or bricks) across the sheet, then courses + 100 x bond (1 Flemish, 2 running, 3 running with a header course every sixth)
 const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {10, 214}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
@@ -65,10 +67,10 @@ bool loadWorld(World& w) {
         w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
-    for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
-    riversideLoad(w); zebraGround(w); w.buildGroundIndex(); riversideStairs(w);
+    for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
+    plainRoad(w); riversideLoad(w); zebraGround(w); w.buildGroundIndex(); riversideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); wienGround(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
@@ -179,7 +181,7 @@ void buildGround(World& w) {
     auto kv3 = [](vec3 p) { return (uint64_t(int(std::lround(p.x * 200)) + 400000) * 73856093u) ^ (uint64_t(int(std::lround(p.y * 200)) + 600000) * 19349663ull << 11); };
     for (auto& kv : w.ground) {
         if (kv.first.compare(0, 3, "rp_") == 0 || kv.first == "edging" || kv.first == "edgeband") continue;      // drawn by area_riverside.cpp and area_edging.cpp
-        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_SLAB : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{242, 246, 246} : kv.first == "plaza" ? Tint{} : kv.first == "flagstone" ? Tint{76, 92, 108} : kv.first == "palestone" ? Tint{172, 172, 172} : kv.first == "limestone" ? Tint{206, 208, 210} : kv.first == "chapelwalk" ? Tint{226, 210, 194} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
+        auto it = SM.find(kv.first); Mat m = it == SM.end() ? M_SLAB : it->second; bool paint = kv.first == "paint" || kv.first == "crosswalk" || kv.first == "median" /* the double yellow lines */; float lift = paint ? .012f : 0; b.tint = kv.first == "yard" || kv.first == "concrete" ? Tint{222, 219, 212} : kv.first == "panel" ? Tint{242, 246, 246} : kv.first == "plaza" ? Tint{} : kv.first == "flagstone" ? Tint{76, 92, 108} : kv.first == "palestone" ? Tint{172, 172, 172} : kv.first == "limestone" ? Tint{206, 208, 210} : kv.first == "chapelwalk" ? Tint{212, 204, 180} : kv.first == "parkgrass" ? Tint{235, 235, 225} : Tint{};
         const bool kerbed = kv.first == "road" || kv.first == "curb" || kv.first == "sidewalk" || kv.first == "yard" || kv.first == "parkgrass" || kv.first == "parkpath";      // their faces are cooked
         std::unordered_map<uint64_t, uint32_t> weld; Mat m0 = m; if (kv.first == "ivy") b.tint = {146, 142, 146}; const Tint t0 = b.tint; bool med = kv.first == "median";
         for (auto& t : kv.second) {
@@ -199,7 +201,7 @@ void buildGround(World& w) {
         if (e.second.first != 1) continue; vec3 A = e.second.second.first, B = e.second.second.second; vec2 d = normalize(vec2{B.x - A.x, B.y - A.y}), o{d.y, -d.x}; float L = length(B - A); if (L < .01f) continue; int n = std::max(1, int(L / 2.5f));
         for (int i = 0; i < n; i++) {
             vec3 a = mix(A, B, float(i) / n), c = mix(A, B, float(i + 1) / n); float e0 = std::min(.03f, L * .2f); vec2 pa{a.x + o.x * .06f + d.x * e0, a.y + o.y * .06f + d.y * e0}, pc{c.x + o.x * .06f - d.x * e0, c.y + o.y * .06f - d.y * e0};
-            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 148.7f && a.y > -71.5f && a.y < -12.9f) continue; if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14) continue; { bool owned(int); if (a.z > 45.9f && a.z < 46.5f && a.z - za > 2 && a.x > 31 && a.x < 118.6f && a.y > 173.1f && a.y < 199.1f && c.x > 31 && c.y > 173.1f && owned(1084474)) continue; }      // Mudd's podium has walls of its own, and a doorway in them
+            float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.z > 47.5f && za < 44 && a.x > 119 && a.x < 148.7f && a.y > -71.5f && a.y < -12.9f) continue; if (a.z > 47.5f && a.x > 214.2f && a.x < 281.5f && a.y > -33 && a.y < 36) continue;      /* walls of its own: b_eastcampus.cpp */ if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14 || (a.x < -54.2f && a.x > -55.2f && c.x < -54.2f && std::max(a.y, c.y) > 101.f && std::max(a.y, c.y) < 119.05f)) continue; { bool owned(int); if (a.z > 45.9f && a.z < 46.5f && a.z - za > 2 && a.x > 31 && a.x < 118.6f && a.y > 173.1f && a.y < 199.1f && c.x > 31 && c.y > 173.1f && owned(1084474)) continue; }      // Mudd's podium has walls of its own, and a doorway in them
             b.quad({a.x, a.y, za - .06f}, {c.x, c.y, zc - .06f}, c, a, M_GRANITE); if (std::max(a.z - za, c.z - zc) > 1.3f) for (size_t q = b.v.size() - 4; q < b.v.size(); q++) b.v[q].ex[3] = 60;      // coursed when tall
         }
     }

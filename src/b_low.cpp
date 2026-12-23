@@ -1,5 +1,7 @@
 // Low Memorial Library (BIN 1084472). Plan and storeys follow the published first floor plan and the 1901-1910 glass negatives (Library of Congress),
 // heights are tied to the lidar survey, colours and present condition to the December 2021 walk-through.
+#include "campus.h"
+#include "railkit.h"
 #include "b_low_walls.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top); void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 namespace {
@@ -242,8 +244,8 @@ void build(World& w) {
     }
     for (float x : {-22.6f, 21.6f}) { const float y = -48.9f; const size_t v0 = w.st.v.size(); const Tint PG = stoneTint({.40f, .345f, .305f}); float z = 46.46f; Path P = rectPath(x - .82f, y - .82f, x + .82f, y + .82f); box(w, {x - .82f, y - .82f, z}, {x + .82f, y + .82f, z + 1.05f}, M_GRANITE_PALE, PG, 16, .62f, z); ring(w, P, {{.40f, -.6f}, {.40f, .20f}, {.36f, .22f}, {.24f, .26f}, {.12f, .34f}, {.04f, .44f}, {0, .50f}}, z, M_GRANITE_PALE, PG); ring(w, P, {{0, 0}, {.03f, .01f}, {.05f, .05f}, {.13f, .08f}, {.13f, .19f}, {.10f, .22f}, {-.2f, .225f}}, z + .98f, M_GRANITE_PALE, PG); box(w, {x - .82f, y - .82f, z + 1.19f}, {x + .82f, y + .82f, z + 1.62f}, M_GRANITE_PALE, PG, 16); paleStone(w.st, v0, z + 1.60f); w.put("low_urn", {x, y, z + 1.62f}, x < 0 ? 0 : PI, 0, 0, {228, 224, 224}); }
     // ---- the pair of brass handrails up the middle of the steps: one post at the foot, then posts in twos (264 s) -------------------------------------
-    m.frame({0, 0, 0}); m.tint = {168, 150, 128}; for (float x : {-2.0f, -.2f}) { auto at = [&](float y) { return vec3{x, y, 46.52f + (y + 43) * .3683f + .90f}; }; auto post = [&](float y) { vec3 t = at(y); m.cyl({x, y, w.groundZ(x, y) - .02f}, t, .017f, .017f, 6, M_BRONZE, false); };
-        vec3 a = at(-42.6f), c = at(-33.48f); m.cyl(a, c, .026f, .026f, 8, M_BRONZE, true); post(-42.58f); for (int k = 0; k < 6; k++) for (float o : {-.14f, .14f}) post(-41.05f + 1.48f * k + o); }
+    for (float x : {-2.0f, -.2f}) { m.frame({0, 0, 0}); auto at = [&](float y) { return vec3{x, y, 46.52f + (y + 43) * .3683f}; }; rk::Rail r; r.m = M_SASH; r.t = {92, 101, 90}; r.tTop = {82, 72, 66}; r.h = .90f; r.top = rk::bar(.046f, .034f, .012f, 3); r.post = rk::tube(.0155f, 9); r.foot = 1; r.footR = .034f; r.ext = .085f; r.bend = .05f; r.ground = true; r.pitch = 9; r.collide = false;
+        float y0 = -42.58f; for (int k = 0; k < 7; k++) { const float y1 = k < 6 ? -41.19f + 1.48f * k : -33.30f; if (y1 - y0 < .4f) break; r.e0 = k ? rk::LEVEL : rk::VOLUTE; r.e1 = rk::LEVEL; rk::rail(w, {at(y0), at(y1)}, r); y0 = y1 + .28f; if (k == 5) break; } rk::strip(w, {at(-42.6f), at(-33.5f)}, .9f); }      // six lengths, each from the upper post of one pair to the lower post of the next, with level ends
     m.tint = {};
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
     if (int k = w.proto("alma_mater"); k >= 0) for (auto& l : w.protos[k].lod) for (auto& v : l.v) if (v.mat == M_GRANITE) {      // pale salt-and-pepper block (seconds 240 and 254), its darkest corners lifted; the film shows the cheeks of stepSlabs() beside it and no wedges
