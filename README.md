@@ -16,7 +16,9 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 ./build/morningside
 ```
 
-Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slower GPUs) as needed. The first seconds are spent compressing textures.
+Add `--fullscreen` or `--size 2560 1440` as needed.
+
+Up to about 1920 by 1200 every pixel is drawn. On larger pictures, such as a Retina display, about 2.7 million pixels are drawn in each frame, every time at slightly different places, and `shaders/taa.frag` puts the picture together at full size from the last frames. `--scale 1` draws every pixel, `--scale 0.6` fewer; + and - change it while walking, and the line at the top left (H) shows it. The first seconds are spent compressing textures.
 
 ### Speed test
 
@@ -24,7 +26,7 @@ Add `--fullscreen`, `--size 2560 1440` or `--scale 0.7` (render scale, for slowe
 ./build/morningside --bench
 ```
 
-opens the window as usual, visits twelve places by itself for about three minutes, prints a table and writes it to `bench.txt`: frame time, CPU time, GPU time and triangles of every pass, the same at half the pixels, and the frame with single passes left out. Leave the window in front while it runs, plug a laptop in and switch its low power mode off; Esc stops early. The table is short enough to paste into a message. `--size` and `--scale` work here too.
+opens the window as usual, visits twelve places by itself for about three minutes, prints a table and writes it to `bench.txt`: frame time, CPU time, GPU time and triangles of every pass, the same with every pixel drawn (or, where that is the rule, with half of them), and the frame with single passes left out. Leave the window in front while it runs, plug a laptop in and switch its low power mode off; Esc stops early. The table is short enough to paste into a message. `--size` and `--scale` work here too.
 
 ```bash
 EARLY=0 ./build/morningside --bench
@@ -42,7 +44,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
 | T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (on by default in the overcast light) |
-| + and - | Render scale |
+| + and - | Render scale: how many of the pixels are drawn in each frame |
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
 | V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain |
 | , and . | Exposure |

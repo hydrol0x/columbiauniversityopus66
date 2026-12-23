@@ -26,7 +26,10 @@ out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vC; flat out int vMat; out vec4
 #ifdef INST
 out vec3 vL; flat out vec4 vI; flat out vec4 vIC;
 #if KIND != 2
-out vec3 vLN; flat out vec2 vYaw;
+flat out vec2 vYaw;
+#endif
+#if KIND == 3
+out vec3 vLN;
 #endif
 #endif
 #endif
@@ -81,7 +84,10 @@ void main() {
   #if KIND == 2
     vC.a = keep;
   #else
-    vLN = ln; vYaw = yw;
+    vYaw = yw;
+  #endif
+  #if KIND == 3
+    vLN = ln;
   #endif
   #endif
 #endif

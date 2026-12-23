@@ -5,7 +5,7 @@
 #include <vector>
 enum { SKIP_SHADOWS = 1, SKIP_GRASS = 2, SKIP_STATIC = 4, SKIP_INST = 8, SKIP_AO = 16, SKIP_SSR = 32, SKIP_LIGHT = 64, SKIP_MIRROR = 128, SKIP_GLASS = 256, SKIP_TAA = 512, SKIP_POST = 1024 };
 struct Meter {
-    bool on = false, time = false, sync = false, fill = false; int skip = 0;                 // skip: passes left out, to see what the frame takes without them
+    bool on = false, time = false, sync = false, fill = false; bool count = false; int skip = 0;                 // skip: passes left out, to see what the frame takes without them; count: only say what would be drawn
     long tris = 0, draws = 0; double cull = 0, cullCpu = 0;                 // since the last tick; cull: seconds of choosing what to draw, cullCpu: what this thread itself worked on that
     struct Pass { std::string name; std::vector<float> gpu, wall; float tris = 0, draws = 0, fill = 0; int n = 0, nf = 0; };
     struct Run { std::vector<Pass> pass; std::vector<float> frame, cull, cpu; } *run = nullptr;

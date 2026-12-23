@@ -48,7 +48,7 @@ bool gHome = false;      // the window belongs to a flat or a student's room: no
 // 4: plain seminar room, yellow plaster, thin strips of light in the ceiling (Philosophy Hall, 936-976)
 // sill: height of the sill, things stand on it (negative: none); lamp: light of the lamps; dist: how far the pane is
 vec3 roomBehind(vec3 o, vec3 d, vec3 S, float seed, int kind, float sill, vec3 lamp, float dist) {
-    o = clamp(o, vec3(.02, 0., .02), S - .02); d.y = max(d.y, .02); vec3 ad = max(abs(d), vec3(1e-4)); float tx = (d.x > 0. ? S.x - o.x : o.x) / ad.x, ty = S.y / d.y, tz = (d.z > 0. ? S.z - o.z : o.z) / ad.z, t = min(ty, min(tx, tz)), px = 1.1 / uRes.y; int side = ty <= min(tx, tz) ? 0 : tz <= tx ? 1 : 2;      // which wall the ray meets (comparing t itself is not safe: the same sum may round twice)
+    o = clamp(o, vec3(.02, 0., .02), S - .02); d.y = max(d.y, .02); vec3 ad = max(abs(d), vec3(1e-4)); float tx = (d.x > 0. ? S.x - o.x : o.x) / ad.x, ty = S.y / d.y, tz = (d.z > 0. ? S.z - o.z : o.z) / ad.z, t = min(ty, min(tx, tz)), px = 1.1 / PIXH; int side = ty <= min(tx, tz) ? 0 : tz <= tx ? 1 : 2;      // which wall the ray meets (comparing t itself is not safe: the same sum may round twice)
     float r1 = hash11(seed * 3.7), r2 = hash11(seed * 5.9), r3 = hash11(seed * 9.1), r4 = hash11(seed * 2.9), r5 = hash11(seed * 7.7), L = .8, e; bool swap = kind == 2 || (kind == 0 && r4 > .8), hang = kind == 1 || kind == 2 || (kind == 0 && r5 > .5 && !gHome), hit = false; vec3 c = vec3(0), glow = vec3(0), h; bool law = kind == 3 && abs(seed - 6.) < .01;      // the lounge of the Law School: gold walls, red chairs, no desks
     for (int k = dist < 150. ? 0 : 3; k < 3; k++) {                                         // what stands in the room, cut out of three planes: things on the sill, then two rows of desks with screens, chairs, cabinets, plants
         if (k == 0 && sill < 0.) continue; float y = k == 0 ? .16 : k == 1 ? 1.1 + .7 * r2 : S.y * (.5 + .2 * r4), s = y / d.y; if (s >= t) break; float z = o.z + d.z * s; if (z > (kind == 1 ? 2.8 : 1.95) || z < 0.) continue;
@@ -130,7 +130,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #ifdef INST
     int coat = int(vE.w * 255. + .5); bool dim = coat == 16 || coat == 17 || coat == 18 || coat == 24 || coat == 25 || coat == 26 || (vE.w > .2 && vE.w < .3); if (dim) lamp = vec3(0); room = coat != 12 && coat != 14 && coat != 15 && coat != 22 && coat != 21 && coat != 23 && coat != 27 && (vE.w < .1 || dim);      // 22, 16, 19: the coated glass of the Northwest Corner Building, before a plain colour (shade, ceiling), an unlit room, any room; 21: cloth or enamel hung behind a sheet of clear glass; 14, 17: the same as 22 and 16, bluer; 12: a blind of the vertex own colour, 13: green tinted glass (Schapiro); 25, 23: a dark room, a drawn blind behind old greenish panes (Pulitzer, Furnald), 24: strong blue-green mirror (the link between them), 26, 27: teal mirror between the fins of the Law School, before a room or a plain colour
 #endif
-    vec3 c = room ? roomBehind(o, d, S, rs, kind, sill, lamp, dist) : vec3(0); float b = hash11(seed * 2.17), px = dist * 1.1 / uRes.y; vec3 sky = INTERIOR * dayTint(), byDay = vec3(0);
+    vec3 c = room ? roomBehind(o, d, S, rs, kind, sill, lamp, dist) : vec3(0); float b = hash11(seed * 2.17), px = dist * 1.1 / PIXH; vec3 sky = INTERIOR * dayTint(), byDay = vec3(0);
 #ifdef INST
     if (dim) b = .8;      // and bare
 #endif

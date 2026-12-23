@@ -16,33 +16,45 @@ void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
     r.clear();
 }
 // The groups of copies that lie between the planes (the fifth, towards the light, does not count for shadows), each with the version for its distance.
+static const bool whole = getenv("WHOLE") != nullptr;      // to compare: groups only
 void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float bias, bool sh, float maxD) const {
     static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
+    auto version = [&](const Proto& P, float d, int l) { while (l < P.nlod && d > P.dist[l] * instRange) l++; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; return l; };
     const int skip = sh ? 4 : -1; for (size_t k = 0; k < pg.size(); k++) {
         auto& G = pg[k]; auto& P = world->protos[k]; if ((sh && !P.shadow) || !live[k] || ((noTrees || !crowns) && (P.foliage || P.tree)) || (crowns > 1 && ((P.foliage || P.tree) && P.radius > 2.f) != (crowns == 2)) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon())) continue; if (boxDist(eye, G.lo, G.hi) * bias > std::min(maxD, P.dist[P.nlod - 1] * instRange) || !seen(pl, G.lo, G.hi, skip)) continue;
-        for (auto& r : G.r) { if (!r.on) continue; float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = sh ? P.shadowLod : 0; while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) continue; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; if (!G.count[l] || !seen(pl, r.lo, r.hi, skip) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue; out.push_back({uint32_t(k), l, &r}); }
+        const auto& I = world->inst[k]; for (auto& r : G.r) { if (!r.on) continue; float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) continue; int l = sh ? P.shadowLod : 0; l = version(P, d, l); if (l >= P.nlod) continue; if (!G.count[l] || !seen(pl, r.lo, r.hi, skip) || (!sh && occOn && occ.hidden(r.lo, r.hi))) continue;
+            // A group is as near as its nearest corner. Where that is not true of all its copies (trees 16 m apart), or some lie outside the picture, each heavy one is asked for itself.
+            if (whole || G.count[l] / 3 * r.on < 1500 || r.on > 4096) { out.push_back({uint32_t(k), l, &r, r.first, r.on}); continue; }
+            { const vec3 far{std::max(std::fabs(r.lo.x - eye.x), std::fabs(r.hi.x - eye.x)), std::max(std::fabs(r.lo.y - eye.y), std::fabs(r.hi.y - eye.y)), std::max(std::fabs(r.lo.z - eye.z), std::fabs(r.hi.z - eye.z))}; bool in = true; for (int q = 0; q < 6 && in; q++) in = q == skip || pl[q].x * (pl[q].x > 0 ? r.lo.x : r.hi.x) + pl[q].y * (pl[q].y > 0 ? r.lo.y : r.hi.y) + pl[q].z * (pl[q].z > 0 ? r.lo.z : r.hi.z) + pl[q].w >= 0; if (in && version(P, length(far) * bias, l) == l) { out.push_back({uint32_t(k), l, &r, r.first, r.on}); continue; } }
+            for (uint32_t j = r.first; j < r.first + r.on; j++) {
+                const Inst& i = I[j]; const float R = P.radius * i.scale + i.hw + i.hh; const float e = std::max(0.f, length(i.p - eye) - R) * bias; if (e > maxD) continue; const int m = version(P, e, sh ? P.shadowLod : 0); if (m >= P.nlod || !G.count[m] || !seen(pl, i.p - vec3{R, R, R}, i.p + vec3{R, R, R}, skip) || (!sh && occOn && occ.hidden(i.p - vec3{R, R, R}, i.p + vec3{R, R, R}))) continue;
+                if (!out.empty() && out.back().r == &r && out.back().lod == m && out.back().first + out.back().n == j) out.back().n++; else out.push_back({uint32_t(k), m, &r, j, 1}); } }
     }
 }
 // Those of them that one part shows (pl: its planes), ordered for drawing: by kind of thing, thing and version.
 void Renderer::arrange(List& l, const std::vector<Pick>& from, const vec4* pl) const {
-    if (pl) { l.pick.clear(); for (auto& p : from) if (seen(pl, p.r->lo, p.r->hi, 4)) l.pick.push_back(p); }
+    if (pl) { l.pick.clear(); for (auto& p : from) { if (!seen(pl, p.r->lo, p.r->hi, 4)) continue; if (whole || pg[p.proto].count[p.lod] / 3 * p.n < 1500 || p.n > 4096) { l.pick.push_back(p); continue; }
+        for (uint32_t j = p.first; j < p.first + p.n; j++) { const Inst& i = world->inst[p.proto][j]; const float R = world->protos[p.proto].radius * i.scale + i.hw + i.hh; if (!seen(pl, i.p - vec3{R, R, R}, i.p + vec3{R, R, R}, 4)) continue; auto& o = l.pick; if (!o.empty() && o.back().proto == p.proto && o.back().lod == p.lod && o.back().first + o.back().n == j) o.back().n++; else o.push_back({p.proto, p.lod, p.r, j, 1}); } } }
     static const int turn[4] = {0, 2, 3, 1}; auto key = [&](const Pick& p) { return uint64_t(turn[kindP[p.proto]]) << 40 | uint64_t(p.proto) << 8 | uint64_t(p.lod); }; std::stable_sort(l.pick.begin(), l.pick.end(), [&](const Pick& a, const Pick& b) { return key(a) < key(b); });
-    l.draws.clear(); l.n = 0; for (auto& p : l.pick) { if (l.draws.empty() || l.draws.back().proto != int(p.proto) || l.draws.back().lod != p.lod) l.draws.push_back({int(p.proto), p.lod, l.n, 0}); l.draws.back().count += p.r->on; l.n += p.r->on; }
+    l.draws.clear(); l.n = 0; for (auto& p : l.pick) { if (l.draws.empty() || l.draws.back().proto != int(p.proto) || l.draws.back().lod != p.lod) l.draws.push_back({int(p.proto), p.lod, l.n, 0}); l.draws.back().count += p.n; l.n += p.n; }
 }
 void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all lists, one behind the other
     if (!to) glGenBuffers(1, &to); uint32_t at = 0; for (size_t k = 0; k < n; k++) { l[k]->buf = to; for (auto& d : l[k]->draws) d.first += at; at += l[k]->n; } if (!at) return; if (stream.size() < at) stream.resize(at + at / 4);
-    parallelFor(int(n), [&](int k) { auto& L = *l[k]; if (L.draws.empty()) return; Inst* q = &stream[L.draws[0].first]; for (auto& p : L.pick) { memcpy(q, &world->inst[p.proto][p.r->first], p.r->on * sizeof(Inst)); q += p.r->on; } });
+    parallelFor(int(n), [&](int k) { auto& L = *l[k]; if (L.draws.empty()) return; Inst* q = &stream[L.draws[0].first]; for (auto& p : L.pick) { memcpy(q, &world->inst[p.proto][p.first], p.n * sizeof(Inst)); q += p.n; } });
     glBindBuffer(GL_ARRAY_BUFFER, to); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(at) * 40, stream.data(), GL_STREAM_DRAW);
 }
 void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
-    const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); const bool things = !(gMeter.skip & SKIP_INST);
+    [[maybe_unused]] const double t1 = nowSeconds(); const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); const bool things = !(gMeter.skip & SKIP_INST);
     parallelFor(5, [&](int c) {      // the picture, and what the square of each map holds
         if (c == 4) { seenList.pick.clear(); seenList.draws.clear(); seenList.n = 0; if (things) { choose(seenList.pick, pl, cam.p, cam.fov / 62.f, false, 1e9f); arrange(seenList, seenList.pick, nullptr); } return; }
         bool any = false; for (size_t k = 0; k < nCast; k++) any |= casts[k].map == c; if (!any) return; auto& W = wide[c]; W.pick.clear(); W.chunk.clear(); vec4 q[6]; frustum(F.shadow[c], q);
         for (auto& o : cells) if (seen(q, o.lo, o.hi, 4)) for (int i = o.first; i < o.last; i++) if (seen(q, chunks[size_t(i)].lo, chunks[size_t(i)].hi, 4)) W.chunk.push_back(i);
         choose(W.pick, q, cam.p, c == 0 ? 1.f : c == 1 ? 1.4f : 2.f, true, 400.f); });
     parallelFor(int(nCast), [&](int k) { auto& t = casts[size_t(k)]; vec4 q[6]; frustum(t.part, q); auto& W = wide[t.map]; t.list.runs.clear(); for (int i : W.chunk) if (seen(q, chunks[size_t(i)].lo, chunks[size_t(i)].hi, 4)) t.list.runs.add(chunks[size_t(i)]); arrange(t.list, W.pick, q); });
-    std::vector<List*> all; for (size_t k = 0; k < nCast; k++) all.push_back(&casts[k].list); all.push_back(&seenList); send(all.data(), all.size(), dyn);
+    std::vector<List*> all; for (size_t k = 0; k < nCast; k++) all.push_back(&casts[k].list); all.push_back(&seenList);
+    if (gMeter.count) { for (auto* l : all) { size_t n = 0; for (auto& d : l->draws) n += size_t(pg[d.proto].count[d.lod] / 3) * d.count; fprintf(stderr, "%s %zu k in %zu draws  ", l == &seenList ? "view" : "shadow", n / 1000, l->draws.size()); } fprintf(stderr, "| %.2f ms\n", (nowSeconds() - t1) * 1000);
+        std::vector<std::pair<size_t, std::string>> q; for (auto& d : seenList.draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); for (size_t k = 0; k < q.size() && k < 24; k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); }
+    send(all.data(), all.size(), dyn);
     if (gMeter.on) gMeter.cull += nowSeconds() - t0, gMeter.cullCpu += cpuSeconds() - c0;
 }
 void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)>& ready) {      // kinds: a program for each kind of thing

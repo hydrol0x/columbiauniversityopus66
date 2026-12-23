@@ -8,7 +8,7 @@ float drips(vec2 p, float cell, float w, float len, float dens, float seed, floa
     return p.y < 0. ? 0. : r;
 }
 void main() {
-    float dist = length(uCam.xyz - vP), px = max(dist / (uProj[1][1] * uRes.y * .5), 1e-4), k = vE.x * smoothstep(75., 45., dist), seed = floor(vE.y * 255. + .5) * 3.7, hw = vE.z * 2., len = vE.w * 4.; if (k < .004) discard; vec2 p = vUV; vec3 m = vec3(1.), tint = vC.rgb * vC.rgb;
+    float dist = length(uCam.xyz - vP), px = max(dist / (uProj[1][1] * PIXH * .5), 1e-4), k = vE.x * smoothstep(75., 45., dist), seed = floor(vE.y * 255. + .5) * 3.7, hw = vE.z * 2., len = vE.w * 4.; if (k < .004) discard; vec2 p = vUV; vec3 m = vec3(1.), tint = vC.rgb * vC.rgb;
     vec4 a = texture(uAlb, vec3(p * .61 + vec2(seed * .137, 0.), 11.)); float mot = sqrt(a.r), end = smoothstep(1., .55, p.y / len + .5 * (mot - .5));
     if (vMat == 1) {
         float n = vnoise(vec2(p.y * 11., seed)), x = p.x - hw * (.30 * (vnoise(vec2(p.y * 2.6, seed + 5.)) - .5) + .10 * (n - .5)) * smoothstep(0., .1, p.y), w = hw * .13 * (.55 + .9 * n) * (1. - .5 * p.y / len), x2 = x - hw * (.16 + .20 * vnoise(vec2(p.y * 3.1, seed + 9.))), w2 = hw * .07 * (.4 + vnoise(vec2(p.y * 7., seed + 3.)));

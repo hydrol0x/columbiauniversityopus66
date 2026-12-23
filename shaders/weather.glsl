@@ -33,7 +33,7 @@ void wxRead(vec2 q, vec2 dx, vec2 dy, vec2 k, bool warp, out vec4 a, out vec4 b,
 #endif
 }
 void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, float jx, float occ, inout vec3 alb, inout float rough) {
-    Wx W = wxOf(mat, brick, pale); bool wall = abs(gN.z) < .5, top = gN.z > .7; vec2 q = abs(gN.z) > .72 ? vP.xy : abs(gN.x) > abs(gN.y) ? vP.yz : vP.xz; float px = dist / (uProj[1][1] * uRes.y * .5), near = clamp(1.5 - px * 220., 0., 1.);
+    Wx W = wxOf(mat, brick, pale); bool wall = abs(gN.z) < .5, top = gN.z > .7; vec2 q = abs(gN.z) > .72 ? vP.xy : abs(gN.x) > abs(gN.y) ? vP.yz : vP.xz; float px = dist / (uProj[1][1] * PIXH * .5), near = clamp(1.5 - px * 220., 0., 1.);
 #ifdef INST
     q += vec2(vI.z * 37., vI.z * 11.);
 #endif
