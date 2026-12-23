@@ -113,3 +113,5 @@ noco_passage         -95.4 176 90 12 0
 noco_stair_down      -91.9 180 90 14 0
 noco_stair_foot      -96.7 203 270 12 0
 noco_stair_up        -94.1 189.0 90 10 0
+bridge_from_campus   90 -15.0 0 20 0 37.5
+avery_south_walk     44.5 14.2 0 18 0 34
