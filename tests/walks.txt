@@ -111,6 +111,10 @@ kent_balustrade      98.6 -65 90 6 0 3.1
 fairchild_front      50.6 128 90 16 0 28.8
 fairchild_passage    44.8 130 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
+noco_passage         -95.4 176 90 12 0
+noco_stair_down      -91.9 180 90 14 0
+noco_stair_foot      -96.7 203 270 12 0
+noco_stair_up        -94.1 189.0 90 10 0
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
 earl_well_blocked    -52.5 0.35 0 6 0 2.4
@@ -139,3 +143,10 @@ west_walk_piers      119.6 -76 90 20 1 103.5
 casa_lane_steps      157 -13.5 0 12 1 11.0
 raised_lawn          190 -5.5 -90 7 0 12.2
 sipa_steps           190 14.6 90 8 0 11.1
+# South Lawn and the walks round it: through the gap in the middle hedge, against the hedge, over the kerb of John Jay's lawn, against the balustrade and the burlap by Hamilton Hall
+mall_hedge_gap       -7.5 -132.85 180 8 0
+mall_hedge           -7.5 -145 180 6 0
+jj_lawn_kerb         65 -227.6 90 9 0
+hamilton_balustrade  74.9 -141 270 6 0
+hamilton_burlap      51.5 -141 90 6 0
+butler_steel_ramp    44.8 -218.6 270 6 0 6.2
