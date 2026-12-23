@@ -99,7 +99,7 @@ vec3 roomBehind(vec3 o, vec3 d, vec3 S, float seed, int kind, float sill, vec3 l
 // Shops (src/shops.cpp). what: 0 goods on shelves, 1 food, 2 tables and a bar, 3 empty, 4 a counter under a board of prices, 5 clothes, 6 bank. o, d, S as in roomBehind
 vec3 wares(vec2 c, int what) {
     float h = hash12(c), g = hash12(c + 17.3); if (what == 5) return h < .4 ? vec3(.07, .08, .10) : h < .6 ? vec3(.62, .62, .60) : h < .8 ? vec3(.12, .20, .36) : vec3(.40, .10, .12);
-    vec3 q = h < .22 ? vec3(.62, .60, .54) : h < .38 ? vec3(.46, .07, .05) : h < .52 ? vec3(.58, .40, .08) : h < .66 ? vec3(.08, .17, .38) : h < .82 ? vec3(.10, .26, .10) : vec3(.20, .12, .07); return q * (.6 + .7 * g);
+    vec3 q = h < .40 ? vec3(.62, .60, .55) : h < .50 ? vec3(.44, .09, .07) : h < .62 ? vec3(.58, .43, .16) : h < .72 ? vec3(.12, .22, .40) : h < .84 ? vec3(.16, .30, .15) : vec3(.34, .24, .16); return q * (.65 + .6 * g);
 }
 vec3 shopRoom(vec3 o, vec3 d, vec3 S, float seed, int what, vec3 lamp, float dist) {
     o = clamp(o, vec3(.02, 0., .02), S - .02); d.y = max(d.y, .02); vec3 ad = max(abs(d), vec3(1e-4)); float tx = (d.x > 0. ? S.x - o.x : o.x) / ad.x, ty = S.y / d.y, tz = (d.z > 0. ? S.z - o.z : o.z) / ad.z, t = min(ty, min(tx, tz)), px = 1.1 / PIXH, L = .8, e; int side = ty <= min(tx, tz) ? 0 : tz <= tx ? 1 : 2; bool hit = false; vec3 c = vec3(0), glow = vec3(0);
@@ -118,7 +118,7 @@ vec3 shopRoom(vec3 o, vec3 d, vec3 S, float seed, int what, vec3 lamp, float dis
     if (!hit) {
         vec3 wall = what == 2 ? mix(vec3(.16, .09, .06), vec3(.20, .19, .17), hash11(seed * 31.)) : what == 3 ? vec3(.42) : vec3(.66, .65, .60);
         if (side != 1) { float u = side == 0 ? h.x : h.y; c = wall; L = .55 + .5 * smoothstep(.2, .85, h.z / S.z); L *= 1. - .35 * exp(-min(S.y - h.y + (side == 0 ? 9. : 0.), min(h.z, S.z - h.z)) * 3.);
-            if (shelf && h.z < 2.15) { float row = floor(h.z / .36), fz = h.z - row * .36, near = sat(1.6 - e * 13.); vec3 q = mix(vec3(.27, .22, .17), wares(vec2(floor(u / .13), row + seed * 7. + float(side)), what), near); q = mix(q, vec3(.04), step(.27, fz) * near * .8); c = mix(q, vec3(.58), step(fz, .025) * near); c *= .55 + .45 * step(.05, abs(fract(u / 1.2) - .5)); }
+            if (shelf && h.z < 2.15) { float row = floor(h.z / .36), fz = h.z - row * .36, near = sat(1.6 - e * 13.); float ww = mix(.11, .36, hash12(vec2(row, seed * 77.))), id = floor(u / ww), hg = .16 + .15 * hash12(vec2(id, row * 3. + seed)); vec3 q = mix(vec3(.31, .28, .24), wares(vec2(id, row + seed * 7. + float(side)), what), near); q = mix(q, vec3(.16, .145, .13), max(step(hg, fz), step(.47, abs(fract(u / ww) - .5))) * near * .85); c = mix(q, vec3(.58), step(fz, .025) * near); c *= .55 + .45 * step(.05, abs(fract(u / 1.2) - .5)); }
             else if (side == 0 && what == 4) { float b = step(abs(h.z - 2.35), .36) * step(.05, abs(fract(u / 1.25) - .5)); float ln = step(.45, fract((h.z - 2.) * 9.)) * step(hash12(vec2(floor(u / .18), floor(h.z * 9.))), .7) * sat(1.6 - e * 20.); glow += b * lamp * .016 * mix(vec3(.9, .85, .72), vec3(.10), ln * .7); c = mix(c, vec3(.06), b); }
             else if (side == 0 && what == 2) { float sh = step(h.z, 2.1) * step(1.1, h.z), n = hash12(vec2(floor(u / .09), floor(h.z / .4) + seed)); c = mix(c, mix(vec3(.30, .20, .09), vec3(.08, .16, .10), n) * step(fract(h.z / .4), .4 + .4 * n), sh * sat(1.5 - e * 12.) * .8); L *= 1. + sh; c = mix(c, vec3(.08, .045, .03), step(h.z, 1.05)); }
             else if (side == 0) c = mix(c, vec3(.20, .16, .12), step(abs(u - S.x * .7), .45) * step(h.z, 2.05)); }
