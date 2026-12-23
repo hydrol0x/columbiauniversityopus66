@@ -42,7 +42,7 @@ vec3 rounded(vec3 N, vec3 P, float d, float dist) {
 }
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
-    if (d >= 1.) { col = skyL(-V, 0.); vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); col += uSunCol.rgb * disc * 900. * uFog.w; o = vec4(col, 1.); return; }
+    if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D); o = vec4(col, 1.); return; }
     vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(.04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
     if (cls < 2) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
@@ -50,7 +50,7 @@ void main() {
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
     vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; col = amb0 * alb * (1. - metal);
     float nv = sat(dot(N, V)); vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw; vec3 spec = f0 * ab.x + ab.y;
-    vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyShed(skyL(vec3(R.xy, abs(R.z)), mix(1. + rough * 6.5, log2(1. + 400. * a), cls == 1 ? smoothstep(.2, .34, rough) : 0.))), vis * smoothstep(-.12, .06, R.z));      // rough metal gathers some 20 degrees of sky: a single gap in the cloud must not show in it
+    vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyShed(skyL(vec3(R.xy, max(abs(R.z), .14 * uHour.w)), mix(1. + rough * 6.5, log2(1. + 400. * a), cls == 1 ? smoothstep(.2, .34, rough) : 0.))), vis * smoothstep(-.12, .06, R.z - .16 * uHour.w));      // rough metal gathers some 20 degrees of sky: a single gap in the cloud must not show in it
     float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); if (!pane) col += env * spec * (crown ? .5 : cls == 2 ? .22 : 1.);      // panes: mirror.frag
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
         float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); bool red = alb.r > alb.g * 1.4; vec3 lit = vec3(s.x) + s.y * (red ? vec3(.55, .38, .30) : vec3(.50, .62, .16)), H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D);
@@ -59,12 +59,12 @@ void main() {
     if (LAMPS > 0. && !pane) {
         ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (cell.x >= 0 && cell.y >= 0 && cell.x < textureSize(uLG, 0).x / 2 && cell.y < textureSize(uLG, 0).y) {
             uvec4 A = texelFetch(uLG, cell, 0), B = texelFetch(uLG, cell + ivec2(textureSize(uLG, 0).x / 2, 0), 0);
-            for (int i = 0; i < 8; i++) { uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), dl = sqrt(d2); L /= dl; float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0. || l1.w > LAMPS) continue; float aa = min(1., sqrt(a * a) + .16 / (2. * dl)); col += brdf(N, V, L, alb, f0, max(a, aa), metal, cls == 2) * l1.rgb * LAMPS * w / max(d2, .06) * mix(1., ao, .6); }
+            for (int i = 0; i < 8; i++) { uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), dl = sqrt(d2); L /= dl; float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0. || l1.w > SWITCH) continue; float aa = min(1., sqrt(a * a) + .16 / (2. * dl)); col += brdf(N, V, L, alb, f0, max(a, aa), metal, cls == 2) * l1.rgb * LAMPS * w / max(d2, .06) * mix(1., ao, .6); }
         }
     }
     if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), sat((rough - .02) / .04));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
     col += g2.rgb;
     // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
-    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02) + .06)), 6.), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45); col = mix(col, fc, f);
+    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02) + .06)), 6.), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45) * skyHeld(D); col = mix(col, fc, f);
     o = vec4(min(col, vec3(4000.)), 1.);
 }

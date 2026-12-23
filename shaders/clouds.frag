@@ -1,0 +1,54 @@
+// The sky as it is seen, for any hour and weather: clear air, high veils, and two layers of cloud marched through noise, lit by the sun from wherever it stands, below the horizon too. Drawn into a panorama (skyUV).
+in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uAir; uniform highp sampler3D uNoise;
+#include "air.glsl"
+uniform vec4 uLay[8];      // two layers of four: foot (m), thickness, extinction per m, cover | size of a cell (m), 0 sheet .. 1 heaps, how ragged, how uneven the cover | shift x y, direction and stretch of the rolls | what the sheet is made of (free)
+uniform vec4 uVeil[2];     // height, amount, threshold, direction | shift x y, length and breadth of a strand
+uniform vec4 uSee;        // seed of the dither, how much deeper than nature a camera draws the blue, and how much brighter; w > 0: rows above w look past the sun
+uniform float uHole;       // fair weather keeps the clouds away from the sun
+uniform vec3 uCity;        // light of the city on the clouds from below
+uniform vec4 uPick;        // of 16 pixels only this one is drawn (-1: all); size of a pixel (radians)
+const float RE = 6.36e6;
+float shell(float dz, float h) { float b = RE * dz; return -b + sqrt(b * b + 2. * RE * h + h * h); }
+float altOf(vec3 p) { return p.z + dot(p.xy, p.xy) / (2. * RE); }
+vec3 sunAtCloud(vec3 p, float alt) { vec3 up = normalize(vec3(p.xy, p.z + RE)); return airTrans(R0 + alt * .001, dot(up, uSun.xyz)) * uE0; }
+vec4 nz(vec3 p, float lod) { return textureLod(uNoise, p, lod); }
+float planOf(vec2 q, vec4 A, vec4 B, vec4 C, float px) {      // thickness of the cloud over a point of the plan, below 0: none
+    float c = cos(C.z), s = sin(C.z); vec2 w = q + C.xy; w = vec2(w.x * c + w.y * s, (w.y * c - w.x * s) * C.w); float S = B.x * 4.; vec4 far = nz(vec3(w / (S * 5.3), .21), 0.);
+    w += (vec2(far.a, nz(vec3(w / (S * 2.1), .77), 0.).a) - .5) * B.x * 1.1; float lod = max(0., log2(px / (S / 128.))); float n = nz(vec3(w / S, .13), lod).r * .62 + nz(vec3(w.yx / (S * .43) + .37, .59), lod + 1.2).r * .38;
+    return n - (1. - A.w) + (far.a - .5) * B.w + (n - .5) * .35;
+}
+float shape(float P, float h, vec4 B) { return mix(P * 1.9 + .10 - abs(h - .34) * (h < .34 ? 1.5 : 1.05), min(P * 3.2, (1. - h / max(.03, min(1., 1.9 * sqrt(max(P, 0.))))) * min(1., P * 9.)), B.y); }
+float dens(vec3 p, float P, vec4 A, vec4 B, vec4 C, float px, bool fine) {
+    float h = (altOf(p) - A.x) / A.y; if (h < 0. || h > 1.) return 0.; float e = shape(P, h, B), k = B.z; if (e < -.55 * k) return 0.; vec3 q = vec3(p.xy + C.xy, p.z * 1.1); float a = min(620., A.y * .8) * 4.;
+    e += k * (nz(q / a, max(0., log2(px * 128. / a))).g - .52) * .95 * smoothstep(-.05, .16, h + .1 * (1. - B.y)); if (fine) e += k * (nz(q / (a * .37) + .3, max(0., log2(px * 128. / (a * .37)))).b - .52) * .52; return sat(e * mix(2.2, 3.6, B.y) - .04) * smoothstep(0., mix(.10, .045, B.y), h);
+}
+vec4 layer(vec3 d, vec4 A, vec4 B, vec4 C, float rnd, float cone, vec3 up, vec3 dn, out float dist) {      // light added and what is let through
+    dist = 0.; float s0 = shell(d.z, A.x), s1 = shell(d.z, A.x + A.y); vec3 L = vec3(0); float T = 1., w = 0.; if (A.w <= .001 || s0 > 140000.) return vec4(0, 0, 0, 1); s1 = min(s1, s0 + 16000.); const int N = 40; float ds = (s1 - s0) / float(N); vec3 S = uSun.xyz; float mu = dot(d, S), hole = uHole * smoothstep(.93, .992, mu) * smoothstep(.02, .15, S.z);
+    vec3 E = sunAtCloud(d * mix(s0, s1, .3), A.x + A.y * .4); bool sun = max(E.r, E.g) > 1e-6; float t = s0 + rnd * ds;
+    for (int i = 0; i < N; i++, t += ds) {
+        if (T < .015) break; vec3 p = d * t; float px = t * cone, P = planOf(p.xy, A, B, C, px) - hole; if (P < -.30) continue; float r = dens(p, P, A, B, C, px, true); if (r <= 0.) continue; float h = (altOf(p) - A.x) / A.y, od = 0., sl = A.y * .055 + 18.;
+        if (sun) { vec3 q = p + S * sl * .5; for (int m = 0; m < 6; m++) { od += dens(q, planOf(q.xy, A, B, C, px + sl * .3), A, B, C, px + sl * .3, m < 2) * sl; q += S * sl * 1.4; sl *= 1.8; } od *= A.z; }
+        float I = 0., a = 1., b = 1., c = 1.; for (int k = 0; k < 5; k++) { I += b * exp(-od * a) * (hg(mu, .80 * c) * .62 + hg(mu, -.25 * c) * .38); a *= .30; b *= .54; c *= .5; }
+        float top = mix(.34 + P * 1.8, min(1., 1.9 * sqrt(max(P, 0.))), B.y), ta = A.z * A.y * max(0., min(top, 1.) - h) * .8, tb = A.z * A.y * h * .8;
+        vec3 Ls = E * I * 1.9 + (up + E * max(0., S.z) / PI * .8) * (.92 / (1. + .20 * ta)) + dn * (.75 / (1. + .30 * tb)); float st = exp(-r * A.z * ds), q = T * (1. - st); L += Ls * q; dist += t * q; w += q; T *= st;
+    }
+    if (w > 0.) dist /= w; return vec4(L, T);
+}
+float veil(vec3 d, float cone, out float dist) {      // optical depth of long strands combed by the wind
+    float t = shell(d.z, uVeil[0].x); dist = t; float c = cos(uVeil[0].w), s = sin(uVeil[0].w); vec2 p = d.xy * t + uVeil[1].xy, x = vec2(p.x * c + p.y * s, p.y * c - p.x * s), S = uVeil[1].zw; float px = t * cone / max(d.z, .05); vec2 lod = vec2(max(0., log2(px * 128. / S.x)));
+    float big = nz(vec3(x / (S * vec2(4.3, 6.1)), .11), 0.).a, w1 = nz(vec3(x / (S.x * 3.1), .43), 0.).a - .5, w2 = nz(vec3(x / (S.x * 1.1), .83), 0.).a - .5; x.y += S.x * (.55 * w1 + .16 * w2); x.x += S.x * .22 * w2; float f = 0., a = .5; vec2 q = x / S;
+    for (int k = 0; k < 4; k++) { f += a * (nz(vec3(q, .17 + .21 * float(k)), max(0., log2(px * 128. / (S.y * exp2(-1.1 * float(k)))))).a - .5) * 2.; q = q * vec2(1.7, 2.15) + .31; a *= .60; }
+    return uVeil[0].y * pow(max(0., (big - .5) * 1.7 + .42 + .62 * f - uVeil[0].z), 1.45);
+}
+void main() {
+    if (uPick.x >= 0.) { ivec2 c = ivec2(gl_FragCoord.xy) & 3; const int B[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5); if (B[c.y * 4 + c.x] != int(uPick.x)) discard; }
+    float rnd = fract(ign(gl_FragCoord.xy) + uSee.x * .61803); vec3 d = skyDirOf(vUV); bool look = uSee.w > 0. && gl_FragCoord.y > uSee.w; if (look) { float a = gl_FragCoord.x * 2.39996, r = sqrt(gl_FragCoord.x / 64.) * .035; vec3 S = normalize(vec3(uSun.xy, max(uSun.z, .004))), X = normalize(vec3(-S.y, S.x, 0)), Y = cross(S, X); d = normalize(S + X * (cos(a) * r) + Y * (sin(a) * r)); d.z = max(d.z, .002); }
+    vec3 air = textureLod(uAir, skyUV(d), 0.).rgb, bg = air; float T = 1., mu = dot(d, uSun.xyz), lm = dot(air, vec3(.2126, .7152, .0722)); bg = max(vec3(lm) + (air - lm) * uSee.y, air * .3) * uSee.z + uCity * vec3(.62, .85, 1.25) * (.10 + .55 * exp(-d.z * 5.)); vec3 clear = bg;      // over New York the night air itself glows, most over the roofs
+   
+    // light from the whole sky on top of the clouds, from the ground and the low sky underneath
+    vec3 zen = textureLod(uAir, vec2(.5, .80), 5.).rgb, hz = (textureLod(uAir, vec2(.125, .30), 6.).rgb + textureLod(uAir, vec2(.375, .30), 6.).rgb + textureLod(uAir, vec2(.625, .30), 6.).rgb + textureLod(uAir, vec2(.875, .30), 6.).rgb) * .25; vec3 up = zen * .62 + hz * .38, Eg = airTrans(R0 + .05, uSun.z) * uE0 * max(uSun.z, 0.) / PI, dn = (Eg + up) * .16 + hz * .10 + uCity;
+    float haze = .010 + .055 * uHaze, m;
+    if (uVeil[0].y > 0.) { float t = veil(d, uPick.y, m) / max(.22, sqrt(d.z)) * smoothstep(0., .08, d.z); if (t > .002) { vec3 E = sunAtCloud(d * m, uVeil[0].x), L = E * (.060 + .60 * hg(mu, .75) + .12 * hg(mu, -.2)) + up * .75 + dn * .5; float a = 1. - exp(-t); bg = mix(bg, mix(clear, L, exp(-m * .001 * haze * .4)), a); T *= 1. - a; } }
+    if (d.z > .004) for (int k = 1; k >= 0; k--) { vec4 A = uLay[k * 4]; if (A.w <= .001) continue; vec4 c = layer(d, A, uLay[k * 4 + 1], uLay[k * 4 + 2], fract(rnd + .37 * float(k)), uPick.y, up, dn, m); if (c.a < 1.) { float f = exp(-m * .001 * haze) * smoothstep(.004, .05, d.z); bg = bg * c.a + mix(clear * (1. - c.a), c.rgb, f); T *= c.a; } }
+    o = vec4(min(bg, vec3(3e4)), T);
+}
