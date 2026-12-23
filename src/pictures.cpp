@@ -20,7 +20,7 @@ void Renderer::pictures() {      // called once a frame, when the values of the 
         mk(S.col, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, AW, AH, true); mk(S.dist, GL_R16F, GL_RED, GL_HALF_FLOAT, AW, AH, false); S.prog = build("fs.vert", "picture.frag"); S.fb = fbo({{S.col, AW, AH}, {S.dist, AW, AH}}); ownedF.pop_back(); S.next = 0; S.season = {-9, -9, -9, -9};
     }
     const vec4 y = F.year; if (std::fabs(y.y - S.season.y) + std::fabs(y.z - S.season.z) + std::fabs(y.w - S.season.w) > .12f) { S.season = y; S.next = 0; } if (S.next >= total) return;
-    const double t0 = nowSeconds(); const FrameData keep = F; const float lod = lodPx; const bool first = !S.ready || accum >= 0; int drawn = 0; GLuint T[4], fb = 0; int size = 0;
+    if (!S.ready) glFinish(); const double t0 = nowSeconds(); const FrameData keep = F; const float lod = lodPx; const bool first = !S.ready || accum >= 0; int drawn = 0; GLuint T[4], fb = 0; int size = 0;
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND);
     for (; S.next < total && (first || drawn == 0); S.next++) {
         const Spot& s = kSpots[S.next / (TW * TH)]; const int q = S.next % (TW * TH); if (S.ready && !s.trees) continue; drawn++; const int want = s.w / 2;

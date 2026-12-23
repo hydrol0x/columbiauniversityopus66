@@ -10,7 +10,7 @@ namespace {
 const float XW = -117.9f, XE = -98.0f, XG = -97.37f, XL = -98.2f, YS = 139.63f, YN = 199.51f, YG = 138.73f, XC = -104.97f, GE = 172.76f;      // walls; XG YG XC GE: the glass wall hung in front of them; XL: glazing of the campus level
 const float Z0 = 53.28f, GH = 5.68f, ZT = 104.34f, ZR = 105.64f, ZF = 47.05f, TH = 2.84f, T0 = 59.32f;      // middle of the lowest ledge, storey, head of the top bays, roof edge, campus level, half storey of the glass wall and its foot
 const std::vector<float> PE{YS, 146.64f, 153.13f, 159.65f, 166.34f, 173.15f, 179.38f, 185.87f, 192.3f, YN}, PV{YS, 147.25f, 153.78f, 160.44f, 167.0f, 173.65f, 180.0f, 186.1f, 192.64f, YN}, PS{XW, -110.89f, -104.82f, XE};
-const Tint ALU{227, 228, 227}, SHADE{164, 168, 166}, PALE{222, 226, 224}, FRIT{178, 180, 177}, GRAN{188, 175, 164}, MUL{238, 242, 241}, W1{255, 255, 255}, STEEL{222, 226, 224}, INK{38, 42, 46}, HUNG{127, 163, 161};
+const Tint ALU{227, 228, 227}, SHADE{164, 168, 166}, PALE{222, 226, 224}, FRIT{178, 180, 177}, GRAN{188, 175, 164}, MUL{238, 242, 241}, W1{255, 255, 255}, STEEL{222, 226, 224}, INK{38, 42, 46}, HUNG{123, 166, 159};
 const int NOB = 8;
 
 struct Fr {     // one wall: x to the right seen from outside, y into the building
@@ -145,12 +145,12 @@ void glassWall(World& w) {
     // offices on fourteen floors behind the rest of the wall: columns and braces of the truss, round lamps, white desks and cases along the glass
     const char* BRACE[7] = {"    Z", " N   ", "  Z  ", "     ", " N Z ", "  N  ", " N  Z"}; Rng q(515);
     for (int k = 0; k < 14; k++) {
-        Room r(w); r.win = {XG, 0, 0}; r.day = .92f; r.amb = .004f; const float z0 = TR(k) + .045f, z1 = TR(k + 1) - .27f, ya = k >= 2 && k <= 5 ? 153.4f : 146.9f, yb = 172.6f, xb = -102.2f, xf = XG - .12f; for (float y = ya + 1.2f; y < yb; y += 3.2f) r.lamps.push_back({-99.6f, y, z1 - .1f, .035f});
+        Room r(w); r.win = {XG, 0, 0}; r.day = .74f; r.amb = .004f; const float z0 = TR(k) + .045f, z1 = TR(k + 1) - .27f, ya = k >= 2 && k <= 5 ? 153.4f : 146.9f, yb = 172.6f, xb = -102.2f, xf = XG - .12f; for (float y = ya + 1.2f; y < yb; y += 3.2f) r.lamps.push_back({-99.6f, y, z1 - .1f, .035f});
         r.quad({xb, ya, z0}, {xf, ya, z0}, {xf, yb, z0}, {xb, yb, z0}, M_SASH, {124, 128, 124}, 2.6f); r.quad({xb, yb, z1}, {xf, yb, z1}, {xf, ya, z1}, {xb, ya, z1}, M_SASH, {186, 192, 190}, 2.6f); r.quad({xb, ya, z0}, {xb, yb, z0}, {xb, yb, z1}, {xb, ya, z1}, M_SASH, {178, 184, 180}, 2.6f); r.quad({xf, ya - .5f, z1}, {xf, yb, z1}, {xf, yb, z1 + .33f}, {xf, ya - .5f, z1 + .33f}, M_SASH, {150, 160, 158}, 30);
         r.quad({xb, yb, z0}, {xf, yb, z0}, {xf, yb, z1}, {xb, yb, z1}, M_SASH, {178, 184, 180}); r.box({xb, ya - .42f, z0}, {xf - .1f, ya, z1}, M_SASH, {184, 190, 186}, 1 | 48);
         for (size_t c = 2; c < 6; c++) if (PE[c] > ya + .4f) r.box({-98.85f, PE[c] - .22f, z0}, {-98.35f, PE[c] + .22f, z1}, M_SASH, STEEL, 48);
         if (k % 2 == 0) for (size_t c = 1; c < 5; c++) { const char b = BRACE[k / 2][c]; const float ta = TR(k) + .1f, tb = TR(k + 2) - .1f; if (b != ' ') r.bar(e, {PE[c] - YG + .1f, b == 'Z' ? ta : tb}, {PE[c + 1] - YG - .1f, b == 'Z' ? tb : ta}, .21f, .92f, 1.25f, STEEL); }
-        for (float y = ya + .8f + 1.2f * (k & 1); y < yb - .4f; y += 2.4f) for (float x : {-98.8f, -100.9f}) if (q.f() < .8f) r.glow({x - .07f, y - .07f, z1 - .03f}, {x + .07f, y + .07f, z1 - .005f}, {255, 246, 226});
+        for (float y = ya + .8f + 1.2f * (k & 1); y < yb - .4f; y += 2.4f) for (float x : {-98.8f, -100.9f}) { const float c = q.f(); if (c < .62f) r.glow({x - .15f, y - .17f, z1 - .04f}, {x + .15f, y + .17f, z1 - .005f}, c < .40f ? Tint{255, 212, 138} : Tint{255, 240, 212}); }
         for (float y = ya + .3f; y < yb - 1.6f; y += 1.645f) { const float t = q.f(); const Tint c = mul({206, 210, 206}, q.range(.86f, 1.06f)); if (t < .62f) { r.box({-98.40f, y, z0 + .70f}, {-97.70f, y + 1.45f, z0 + .74f}, M_SASH, c, 32); r.box({-98.3f, y + .05f, z0}, {-97.8f, y + .50f, z0 + .66f}, M_SASH, mul(c, .9f), 48); const float u = y + q.range(.55f, 1.0f); r.box({-98.0f, u, z0 + .76f}, {-97.95f, u + .42f, z0 + 1.1f}, M_SASH, q.f() < .5f ? c : Tint{52, 60, 64}, 32); } else if (t < .80f) r.box({-98.5f, y + .2f, z0}, {-97.9f, y + .2f + q.range(.45f, .9f), z0 + q.range(.9f, 1.9f)}, M_SASH, c, 32); }
     }
 }

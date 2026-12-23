@@ -19,7 +19,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
         tp = t; t += max(.8, t * .115) * st; vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;
         vec4 m = textureLod(uHgt, uv, 0.); if (z >= m.x) { out_ = true; float gap = (z - m.x) / (t + 8.); if (gap < near) { near = gap; tn = t; } } else if (out_) { hit = true; break; } else { cover = pn * t; if (cover > 14. || (cover > 3.4 && z > m.x - 2.4)) { cover = 99.; break; } } if (m.w > 0. && z < m.y && z > m.z) { tau += m.w * (t - tp); if (tb == 0.) tb = t; }
     }
-    sky = skyPane(skyL(vec3(R.xy, abs(R.z) + .01), 0.));
+    { vec3 u = vec3(R.xy, abs(R.z) + .01); sky = skyPane(skyL(u, 0.)) * skyHeld(u); }      // held back like the sky above (light.frag), or its clouds would stand brighter in the panes than they are
     int own = picOf(P, N); vec2 pu = vec2(0); bool got = false;
     if (own >= 0 && cover < 50.) {      // a point on the ray that the picture shows at its true distance: each look tells how far the next one must be taken
         // the map tells roughly where to look first: at its hit, or where the ray passes closest over a roof, and a little before and behind that; else far away
