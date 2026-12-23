@@ -9,7 +9,6 @@ struct Spot { vec3 c; float yaw; int x, y, w, tx, ty, tw; bool near = false; }; 
 static const Spot kSpots[] = {
     {{-94.2f, 162.0f, 72.0f}, 0, 0, 0, 2048, 0, 0, 0},                               // Northwest Corner: the hung glass wall, sees Pupin, Schermerhorn, Uris above the trees
     {{-94.6f, 160.5f, 50.2f}, 0, 2048, 0, 2048, 2048, 3072, 1024},                   // and its entrance, sees the plaza
-    {{2.0f, 156.6f, 51.2f}, PI / 2, 0, 1024, 2048, 0, 0, 0, true},                   // Uris Hall, the reading room: sees the arcade of the Schapiro Center
     {{-79.0f, -193.4f, 42.6f}, PI / 2, 2048, 1024, 2048, 0, 3072, 2048},             // Lerner Hall: sees the south lawn, Furnald, Journalism, Low
     {{161.5f, -59.0f, 57.5f}, PI, 0, 2048, 1024, 1024, 2560, 1024, true},             // Law School: sees Bellerophon close by, Kent, Philosophy, Amsterdam Avenue
     {{86.0f, -65.6f, 51.5f}, PI / 2, 1024, 2048, 1024, 2048, 2560, 1024},            // Kent, north front: sees Philosophy, Avery, the chapel
