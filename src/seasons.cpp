@@ -59,6 +59,8 @@ Foliage foliageOn(int kind, float day, float seed) {
 const std::vector<vec4>& leafTable() {
     static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, 0)); t.push_back(lin(k.petal, 0)); } return t;
 }
+// how much of the brown leaves along kerbs and walls lies there: they gather from the middle of October and are swept up towards April
+static float lain(float day) { return day > 200 ? smoothstep(284, 334, day) : 1 - smoothstep(70, 100, day); }
 bool wireUp(float day) { return day > 326 || day < 62; }
 bool lightsUp(float day) { return day > 328 || day < 60; }
 bool Renderer::festoon() const { return dayForced < 0 ? preset == 3 : lightsUp(dayForced) && (day.on ? look.lamps > 0 : look.lamps > .0135f); }
@@ -69,17 +71,17 @@ void Renderer::setDay(float day) {
     if (day == dayShown) return; dayShown = day; auto& W = *world; const bool summer = day > 125 && day < 310; live.assign(W.protos.size(), 1);
     for (size_t k = 0; k < W.protos.size(); k++) {
         auto& P = W.protos[k]; const std::string& n = P.name; auto is = [&](const char* s) { return n.rfind(s, 0) == 0; };
-        if (is("turf_leaf") || is("wind_plane") || is("wind_oak") || is("wind_oval")) live[k] = day > 318 || day < 85; else if (is("wire_")) live[k] = wireUp(day); else if (is("xmas_") || is("lite_")) live[k] = (dayForced >= 0) == (n[0] == 'l'); /* the old dusk keeps its old strings */ else if (P.leafy) live[k] = day > 118 && day < 318;
-        const bool leaf = P.foliage && is("leaf_"), twig = P.foliage && is("twig"), dry = is("dry_"); if (!leaf && !twig && !dry) continue; auto& I = W.inst[k];
+        const bool blown = is("wind_plane") || is("wind_oak") || is("wind_oval"); if (is("turf_leaf")) live[k] = day > 318 || day < 85; else if (blown) live[k] = lain(day) > .01f; else if (is("wire_")) live[k] = wireUp(day); else if (is("xmas_") || is("lite_")) live[k] = (dayForced >= 0) == (n[0] == 'l'); /* the old dusk keeps its old strings */ else if (P.leafy) live[k] = day > 118 && day < 318;
+        const bool leaf = P.foliage && is("leaf_"), twig = P.foliage && is("twig"), dry = is("dry_"); if (!leaf && !twig && !dry && !(blown && live[k])) continue; const float lies = lain(day); auto& I = W.inst[k];
         parallelFor(int((pg[k].r.size() + 63) / 64), [&](int b) { for (size_t q = size_t(b) * 64; q < std::min(pg[k].r.size(), size_t(b + 1) * 64); q++) {
-            auto& r = pg[k].r[q]; auto on = [&](Inst& i) { const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < 85); };
+            auto& r = pg[k].r[q]; auto on = [&](Inst& i) { if (blown) return i.seed < lies; const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < 85); };
             auto a = I.begin() + r.first; r.on = uint32_t(std::stable_partition(a, a + r.count, on) - a); } });
     }
     layLitter(day);
 }
 // ---- what lies on the ground ----------------------------------------------------------------------------------------------
 // How much a tree has dropped in the last weeks and what has become of it: rain, wind and the gardeners take away a tenth every day. Shares of its whole foliage, or of its flowers.
-static float dropped(int kind, float day, float seed, bool petals, float& age) { float s = 0, o = 0; for (int j = 0; j < 30; j++) { const Foliage a = foliageOn(kind, day - j - 1, seed), b = foliageOn(kind, day - j, seed); const float q = std::max(0.f, petals ? a.bloom - b.bloom : day > 200 ? a.leaf - b.leaf : 0.f) * std::exp(-float(j) / (petals ? 3.5f : 7.f)); s += q; o += q * j; } age = s > 0 ? o / s : 0; return s; }
+static float dropped(int kind, float day, float seed, bool petals, float& age) { float s = 0, o = 0; for (int j = 0; j < 30; j++) { const Foliage a = foliageOn(kind, day - j - 1, seed), b = foliageOn(kind, day - j, seed); const float q = std::max(0.f, petals ? a.bloom - b.bloom : day > 200 ? a.leaf - b.leaf : 0.f) * std::exp(-float(j) / (petals ? 3.5f : 7.f)); s += q; o += q * j; } if (!petals && day > 200) { const float q = .07f * smoothstep(266, 292, day) * foliageOn(kind, day, seed).leaf; s += q; o += 3 * q; } /* the first yellow leaves fall from trees that are still green (oct23 1898, 2222) */ age = s > 0 ? o / s : 0; return s; }
 static uint8_t bitTo(float c, int bit) { return uint8_t((int(clampf(c, 0, 1) * 255 + .5f) & 254) | bit); }
 void Renderer::layLitter(float day) {
     auto& W = *world; const float x0 = -190, y0 = -330, s = .5f; const int NX = 808, NY = 1320; std::vector<float> D; std::vector<uint8_t> px; Rng g(4711); size_t many = 0;
@@ -105,7 +107,7 @@ void Renderer::layLitter(float day) {
     if (!D.empty()) for (auto& [name, tris] : W.ground) {
         const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver") continue; double carry = 0;
         for (auto& t : tris) {
-            carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .5f);
+            carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .10f);
             for (; carry >= 1; carry--) {
                 float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; const int i = int((p.x - x0) / s), j = int((p.y - y0) / s); if (i < 0 || j < 0 || i >= NX || j >= NY) continue; const size_t q = size_t(j) * NX + i; const float keep = g.f(); if (px[q * 4 + 3] < 255 * .8f * keep + 2) continue;
                 if ((px[q * 4] & 1) && (px[q * 4 + 1] & 1)) continue;      // petals lie flat

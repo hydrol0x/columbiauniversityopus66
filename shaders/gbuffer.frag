@@ -202,6 +202,15 @@ void tableBoards(float layer, vec3 tint, float dist, inout vec3 alb, inout vec3 
 #endif
 #include "litter.glsl"
 #include "silt.glsl"
+// share of the fallen leaves that is left on paving: people and brooms clear the open walk and the wind heaps the rest up at the foot of kerbs and walls (oct23 2222: a drift of 20 to 40 cm, one leaf to some three square metres in
+// the open); only right under a tree that is shedding, where few walk, does the ground stay covered
+float swept(vec2 p, float d, float h) {
+#ifndef INST
+    float drift = h > .04 ? smoothstep(.08 + .40 * vnoise(p * .9), .03, d + .10 * (vnoise(p * 4.3) - .5)) : 0., walk = uSiltR.z > 0. ? min(textureLod(uSilt, (p - uSiltR.xy) * uSiltR.zw, 0.).b / .7, 1.) : 0.; return mix(mix(.03, .55, smoothstep(.45, .85, lying(p)) * (1. - walk)), 3.5, drift);
+#else
+    return .03;
+#endif
+}
 void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); bool back = !gl_FrontFacing && uKind == 0; if (back) N = -N;
 #ifndef INST
@@ -476,14 +485,18 @@ void main() {
 #endif
         if ((flags & 4) != 0) { cls = 2. / 3.; if (mat == LAWN) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
         if ((flags & 8) != 0 && gN.z > .7) {                // damp patches and puddles
-            float pud = smoothstep(.52, .72, vnoise(vP.xy * .33) * .65 + vnoise(vP.xy * 1.4) * .25 + (1. - nt.b) * .1); if ((flags & 32) != 0) pud *= .15; else if (brk) pud *= .3; float w = WET * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * WET > .5) N = normalize(mix(N, gN, .85));
+            float pud = smoothstep(.52, .72, vnoise(vP.xy * .33) * .65 + vnoise(vP.xy * 1.4) * .25 + (1. - nt.b) * .1);
+#ifndef INST
+            if (level) pud = puddle(vP.xy, pud);
+#endif
+            if ((flags & 32) != 0) pud *= .15; else if (brk) pud *= .3; float w = WET * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * WET > .5) N = normalize(mix(N, gN, .85));
         }
 #ifndef INST
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
         if (level && dist < 260. && creep(mat) == 0 && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); }      // silt.glsl
         if (uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
-            vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; if (abs(vP.z - textureLod(uGz, gu, 0.).r) < .75) fallen(vP, gN, epx, mat == LAWN ? 1. : mat == LEAFBED || mat == LITTERM || mat == IVY || mat == E_SOIL ? 1.25 : mat == E_MULCH ? .5 : mat == ASPH ? .20 : .28, alb, N, rough, ao);
+            vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; if (abs(vP.z - textureLod(uGz, gu, 0.).r) < .75) fallen(vP, gN, epx, mat == LAWN ? 1. : mat == LEAFBED || mat == LITTERM || mat == IVY || mat == E_SOIL ? 1.25 : mat == E_MULCH ? .5 : swept(vP.xy, foot.d, foot.h), alb, N, rough, ao);
         }
 #endif
         if (mat == BURLAP) { float f0 = folds(uv), e = .006 + dist * .0012; vec2 dh = vec2(folds(uv + vec2(e, 0)), folds(uv + vec2(0, e))) - f0; N = normalize(gN - (T * dh.x + B * dh.y) / e); vec2 w = abs(fract(uv * 210.) - .5); alb *= (.80 + 22. * f0) * (1. - .35 * smoothstep(3., .8, dist) * smoothstep(.25, .5, max(w.x, w.y))) * (.9 + .2 * vnoise(uv * 1.7)); }
