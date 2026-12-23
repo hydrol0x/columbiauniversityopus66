@@ -4,9 +4,9 @@ pz_shield   blank shield in strapwork scrolls over the portico arches   pz_lante
 pz_bracket  scroll bracket under the hood of the middle door"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sculptlib import *
-import columns as C
+import columns as C; C.PLAIN = True
 STONE = lambda: mat("LIMESTONE", (243, 234, 217))
-H, HS = 10.42, 10.93                                                           # podium top to the soffit of the entablature: north, south
+H, HS = 10.65, 10.84                                                           # podium top to the soffit of the entablature: north, south
 
 def prism(b, poly, y0, y1, bevel=0.):
     """poly [(x,z)] counter-clockwise seen from -Y, front at y0, back at y1; every face looks outwards"""
@@ -15,9 +15,9 @@ def prism(b, poly, y0, y1, bevel=0.):
         e = np.roll(p, -1, 0) - p; e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9); nr = np.stack([e[:, 1], -e[:, 0]], 1); m = nr + np.roll(nr, 1, 0); m /= np.maximum((m * m).sum(1, keepdims=True) / 2, .3); g = at(p - m * bevel, y0); rows = [g, f, k]
     b.grid(np.stack(rows, 1), cu=True, flip=True); b.ngon(g); b.ngon(k, flip=True)
 def ionic(lod):
-    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_s", "ionic", HS, .62, .520, True, "LIMESTONE", "LIMESTONE", lod)
+    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_s", "ionic", HS, .628, .542, True, "LIMESTONE", "LIMESTONE", lod)
 def slim(lod):
-    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_n", "ionic", H, .50, .425, True, "LIMESTONE", "LIMESTONE", lod)
+    C.mat = lambda n: mat(n, (243, 234, 217)); return C.column("pz_col_n", "ionic", H, .525, .46, True, "LIMESTONE", "LIMESTONE", lod)
 
 def smoothed(P, k):
     """points of a Catmull-Rom curve through P, k steps to a span"""
@@ -69,7 +69,7 @@ if __name__ == "__main__":
     want, shot = args()
     for name, (f, dist) in TABLE.items():
         if want and name not in want: continue
-        reset(); L = [f(i) for i in range(3)]; export(name, L[0:1], lods=[[o] for o in L], dist=dist, ao=.6, ground=False)
+        reset(); L = [f(i) for i in range(3)]; export(name, L[0:1], lods=[[o] for o in L], dist=dist, ao=.35 if "col" in name else .6, ground=False)
         if shot:
             for o in L[1:]: o.hide_render = True
             if "col" in name: preview(f"{shot}/{name}.png", [L[0]], cam=(-2.2, -5.2, H - 2), look=(0, 0, H - .6), res=(560, 420), samples=12)
