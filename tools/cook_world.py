@@ -173,7 +173,7 @@ with open(f"{OUT}/buildings.bin", "wb") as f:
 print("buildings", round(time.time() - T0, 1), len(B), "post-survey", extra)
 
 # ---------------------------------------------------------------- ground surfaces
-SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick", "palestone", "panel", "plaza", "flagstone", "leafbed", "litter", "aggregate", "plazabrick"]
+SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick", "palestone", "panel", "plaza", "flagstone", "leafbed", "litter", "aggregate", "plazabrick", "chapelwalk"]
 SI = {s: i for i, s in enumerate(SURF)}
 road = unary_union([p for f in load("roadbed") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
 walk = unary_union([p for f in load("sidewalk") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
@@ -304,7 +304,7 @@ with open(f"{OUT}/ground.bin", "wb") as f:
     a = np.array(faces, np.float32); f.write(struct.pack("<i", len(a))); f.write(a.tobytes()); print("curbfaces", len(a))
 
 # ---------------------------------------------------------------- features
-F = dict(stairs=[], walls=C.WALLS, hedges=C.HEDGES, points=C.P, chains=C.CHAINS, conifers=C.CONIFERS, trees=[], street=[], names=[])
+F = dict(stairs=[], walls=C.WALLS, hedges=C.HEDGES, points=C.P, conifers=C.CONIFERS, trees=[], street=[], names=[])
 F["edging"] = C.EDGING                       # strips, kerbs and brick bands between surfaces, see src/area_edging.cpp
 for l_ in layers: shapely.prepare(l_[2])
 def zcampus(x, y):

@@ -2,6 +2,7 @@
 // Heights come from the walking tour (seconds 4, 36-42, 1800, 1880, 1924) and a photograph of about 1915, both fitted to
 // the surveyed footprint. The survey's 71.5 m is the ridge: the cornice ends at 67.5 m.
 #include "campus.h"
+#include "railkit.h"
 #include "lettering.h"
 #include "halls_kit.h"
 namespace {
@@ -130,11 +131,6 @@ void kit(World& w) {
 }
 // round steel table with four curved seats, and a square slatted planter with a bare shrub
 void furniture(World& w) {
-    auto arcSeat = [](MeshBuilder& m, float t, int n) { for (int k = 0; k < n; k++) { float a = t - .60f + 1.2f * k / n, c = t - .60f + 1.2f * (k + 1) / n; auto P = [&](float r, float q, float z) { return vec3{r * std::cos(q), r * std::sin(q), z}; }; float z0 = .43f, z1 = .46f; m.quad(P(.74f, a, z1), P(1.02f, a, z1), P(1.02f, c, z1), P(.74f, c, z1), M_IRON); m.quad(P(1.02f, a, z0), P(1.02f, c, z0), P(1.02f, c, z1), P(1.02f, a, z1), M_IRON); m.quad(P(.74f, c, z0), P(.74f, a, z0), P(.74f, a, z1), P(.74f, c, z1), M_IRON); m.quad(P(.74f, c, z0), P(1.02f, c, z0), P(1.02f, a, z0), P(.74f, a, z0), M_IRON); if (!k) m.quad(P(.74f, a, z0), P(1.02f, a, z0), P(1.02f, a, z1), P(.74f, a, z1), M_IRON); if (k + 1 == n) m.quad(P(1.02f, c, z0), P(.74f, c, z0), P(.74f, c, z1), P(1.02f, c, z1), M_IRON); } };
-    auto table = [=](MeshBuilder& m, int l) { m.tint = {78, 82, 90}; int n = l ? 10 : 24; m.lathe({{0, .70f}, {.54f, .70f}, {.565f, .715f}, {.565f, .735f}, {.55f, .75f}, {0, .752f}}, n, {0, 0, 0}, M_IRON); m.tint = DK;
-        for (int k = 0; k < 4; k++) { float t = PI / 4 + k * PI / 2, c = std::cos(t), s = std::sin(t); arcSeat(m, t, l ? 3 : 7); m.cyl({.10f * c, .10f * s, .02f}, {.10f * c, .10f * s, .71f}, .024f, .024f, l ? 4 : 6, M_IRON, false); std::vector<vec2> q = l ? std::vector<vec2>{{.10f, .05f}, {.80f, .03f}, {.95f, .22f}, {.88f, .43f}} : std::vector<vec2>{{.10f, .06f}, {.45f, .03f}, {.78f, .03f}, {.93f, .10f}, {.98f, .22f}, {.95f, .35f}, {.88f, .43f}};
-            for (int e = -1; e <= 1; e += 2) for (size_t i = 0; i + 1 < q.size(); i++) { float a = t + e * .16f, ca = std::cos(a), sa = std::sin(a); m.cyl({q[i].x * ca, q[i].x * sa, q[i].y}, {q[i + 1].x * ca, q[i + 1].x * sa, q[i + 1].y}, .017f, .017f, l ? 3 : 5, M_IRON, false); } } m.tint = {}; };
-    fixedProto(w, "pz_table", {{22, [=](MeshBuilder& m) { table(m, 0); }}, {130, [=](MeshBuilder& m) { table(m, 1); }}}, true, true);
     auto box = [](MeshBuilder& m, int l) { m.tint = {30, 31, 34}; const float a = .47f, h = .80f; m.box({-a + .03f, -a + .03f, .10f}, {a - .03f, a - .03f, h - .06f}, M_IRON, 16); m.box({-a, -a, .06f}, {a, a, .12f}, M_IRON); m.box({-a - .04f, -a - .04f, h - .07f}, {a + .04f, a + .04f, h}, M_IRON); if (!l) for (int e = 0; e < 4; e++) { m.frame({0, 0, 0}, e * PI / 2); for (int k = 0; k < 13; k++) { float x = -a + .035f + (2 * a - .07f) * k / 12; m.box({x - .016f, -a, .1f}, {x + .016f, -a + .02f, h - .06f}, M_IRON, 8 | 16 | 32); } } m.frame({0, 0, 0});
         m.tint = {120, 96, 74}; m.quad({-a, -a, h + .004f}, {a, -a, h + .004f}, {a, a, h + .004f}, {-a, a, h + .004f}, M_LITTER); m.tint = {150, 132, 116}; Rng r(77); int n = l ? 11 : 34; for (int k = 0; k < n; k++) { float t = r.f() * 2 * PI, o = .06f + .14f * r.f(), sp = .18f + .42f * r.f(), z = .75f + .75f * r.f(); vec3 p0{o * std::cos(t), o * std::sin(t), h - .02f}, p1{(o + sp * .45f) * std::cos(t + .2f), (o + sp * .45f) * std::sin(t + .2f), h + z * .55f}, p2{(o + sp) * std::cos(t), (o + sp) * std::sin(t), h + z}; float q = l ? .010f : .007f; m.cyl(p0, p1, q, q * .75f, 3, M_BARK_SMOOTH, false); m.cyl(p1, p2, q * .75f, q * .3f, 3, M_BARK_SMOOTH, false); if (!l) { m.cyl(p1, p1 + vec3{(r.f() - .5f) * .35f, (r.f() - .5f) * .35f, .28f + .2f * r.f()}, q * .6f, q * .25f, 3, M_BARK_SMOOTH, false); } } m.tint = {}; };
     fixedProto(w, "pz_planter", {{25, [=](MeshBuilder& m) { box(m, 0); }}, {180, [=](MeshBuilder& m) { box(m, 1); }}}, true, true);
@@ -185,8 +181,7 @@ void dormer(World& w, float x, float hw, bool north) {      // three lights unde
     w.put("win_tri", P(0, dw - .03f, (zb + .10f + zt - .05f) / 2), north ? PI : 0, hw - .10f, (zt - zb - .15f) / 2, {120, 142, 130});
 }
 void rail(World& w, const std::vector<vec3>& p, const std::vector<float>& xs) {      // pipe rail with a high and a low bar; posts at the given x
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = DK; auto zAt = [&](float x) { for (size_t k = 0; k + 1 < p.size(); k++) if (x <= p[k + 1].x) return mixf(p[k].z, p[k + 1].z, clampf((x - p[k].x) / (p[k + 1].x - p[k].x), 0, 1)); return p.back().z; };
-    for (float x : xs) { float z = zAt(x); b.box({x - .023f, p[0].y - .023f, z - .02f}, {x + .023f, p[0].y + .023f, z + .755f}, M_IRON, 16); } for (size_t k = 0; k + 1 < p.size(); k++) for (float h : {.74f, .095f}) b.cyl(p[k] + vec3{0, 0, h}, p[k + 1] + vec3{0, 0, h}, .016f, .016f, 6, M_IRON, false); b.tint = {};
+    w.st.frame({0, 0, 0}); rk::Rail r; r.m = M_SASH; r.t = {34, 35, 39}; r.h = .755f; r.top = rk::tube(.0165f, 10); r.mid = rk::tube(.0125f, 8); r.mids = {.095f}; r.post = rk::bar(.046f, .046f, .004f, 1); r.foot = 0; r.bend = .03f; std::vector<float> at; for (float x : xs) { float s = 0; for (size_t k = 0; k + 1 < p.size(); k++) { const float L = length(p[k + 1] - p[k]); if (x <= p[k + 1].x || k + 2 == p.size()) { s += L * clampf((x - p[k].x) / (p[k + 1].x - p[k].x), 0, 1); break; } s += L; } at.push_back(s); } rk::rail(w, p, r, at);      // stout square posts, two thin tubes (1902)
 }
 void lay(World& w, float x0, float y0, float x1, float y1, Mat m, Tint t) {      // thin paving that follows the ground
     MeshBuilder& b = w.st; int n = std::max(1, int(std::max(x1 - x0, y1 - y0) / 1.6f)); bool lx = x1 - x0 > y1 - y0; b.frame({0, 0, 0}); b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + .012f}; };
@@ -210,9 +205,9 @@ void terrace(World& w) {                                                   // la
     const float n0 = 41.40f, n1 = 40.93f, f0 = 41.47f, f1 = 41.02f; curb(ys, ys + .18f, -83.35f, n0, n1); curb(yn - .09f, yn + .09f, xr, f0, f1); b.quad({xr, yn + .09f, 39.8f}, {xr, yn - .09f, 39.8f}, {xr, yn - .09f, f0}, {xr, yn + .09f, f0}, M_GRANITE); b.tint = {};
     rail(w, {{-83.25f, ys + .09f, n0}, {xr, ys + .09f, n0}, {-73.85f, ys + .09f, n1 + .03f}}, {-83.25f, -81.45f, -79.65f, -77.92f, -76.2f, -74.2f, -73.85f}); rail(w, {{-79.82f, yn, f0 - .01f}, {-73.6f, yn, f1 + .01f}}, {-79.82f, -79.52f, -77.92f, -76.3f, -74.75f, -73.95f, -73.6f});
     boxW(w, {-79.97f, -139.16f, ZF - .1f}, {-79.82f, -139.04f, ZF + 1.0f}, M_IRON, DK, 16); boxW(w, {-84.08f, -139.86f, ZL}, {-83.95f, -139.76f, ZF + .80f}, M_IRON, DK, 16); boxW(w, {-84.0f, -138.17f, ZL}, {-83.955f, -138.125f, ZF + .80f}, M_IRON, DK, 16);      // door openers and a post by the wall
-    for (vec2 p : {vec2{-93.39f, -139.23f}, vec2{-89.50f, -139.25f}}) w.put("pz_pot", {p.x, p.y, ZL}, .4f * p.x, 0, 0, {}, .90f); w.put("pz_tub", {-84.05f, -139.12f, 41.23f}, 0); w.put("cafe_set", {-97.4f, -138.6f, ZL}, .6f);
+    for (vec2 p : {vec2{-93.39f, -139.23f}, vec2{-89.50f, -139.25f}}) w.put("pz_pot", {p.x, p.y, ZL}, .4f * p.x, 0, 0, {}, .90f); w.put("pz_tub", {-84.05f, -139.12f, 41.23f}, 0);
     lay(w, xe, Y0 - .38f, X1, Y0 - .05f, M_SLAB, {255, 255, 255}); lay(w, -73.4f, -144.4f, -73.02f, Y0 - .38f, M_SLAB, {255, 255, 255});      // pale kerb along the wall and the band across the brick
-    for (vec2 p : {vec2{-58.7f, -139.0f}, vec2{-63.4f, -138.85f}, vec2{-68.1f, -138.65f}}) w.put("pz_table", {p.x, p.y, w.groundZ(p.x, p.y)}, .35f + p.x); for (float x : {-61.4f, -66.0f}) w.put("pz_planter", {x, -137.72f, w.groundZ(x, -137.72f)}, .03f * x);
+    for (float x : {-61.4f, -66.0f}) w.put("pz_planter", {x, -137.72f, w.groundZ(x, -137.72f)}, .03f * x);
 }
 // ---- the building ---------------------------------------------------------------------------------------------
 const float PXA = 23.64f, PXB = 38.97f, PYP = -1.62f;      // podium of the south portico: ends along the front, projection

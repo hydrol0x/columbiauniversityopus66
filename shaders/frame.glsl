@@ -5,6 +5,7 @@ layout(std140) uniform Frame {
     vec4 uSkySH[9];
     vec4 uV0a, uV0b, uV1a, uV1b;
     vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
+    vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, free, 1 = any hour (daylight.cpp)
 };
 #define TIME uCam.w
 #define FRAME uMisc.x
@@ -13,6 +14,8 @@ layout(std140) uniform Frame {
 #define LITFRAC uMisc.w
 #define SEASON uYear.y      // leaves: 0 bare, 1 full; x day / 365, z autumn 0 green .. 1 turned .. 2 fallen, w blossom (moment.h)
 #define INTERIOR uMisc2.w
+#define SWITCH uHour.x
+#define ROOMS uHour.y
 const float PI = 3.14159265;
 float sat(float x) { return clamp(x, 0., 1.); }
 vec3 sat3(vec3 x) { return clamp(x, 0., 1.); }
