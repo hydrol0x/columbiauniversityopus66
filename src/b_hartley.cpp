@@ -6,6 +6,7 @@
 // further south, so everything is built from one description.
 #include <functional>
 #include "campus.h"
+#include "court_kit.h"
 #include "railkit.h"
 #include "halls_kit.h"
 #include "halls_roof.h"
@@ -127,6 +128,12 @@ void baseShades(World& w, halls::Panes& gl, float seed) { const size_t n0 = gl.n
 // Stone storeys one and two of one front, up to the main cornice
 void base(World& w, Face f, float z0, const std::vector<float>& ctr, int bin) {
     f.o.z = z0; FacadeSpec S; S.centers = ctr; S.sash = SW; S.seedBase = bin; Mat L = M_LIMESTONE; S.rows = levels(z0, {{PL, R(L, STD)}, {43.1f, R(L, ST, "win_dh", 1.10f, 1.48f, 40.82f, nullptr, false, .30f)}, {BLT + .4f, R(L, ST, "win_dh", 1.10f, 1.48f, 43.82f, nullptr, false, .30f)}}); const size_t i0 = w.st.i.size(); halls::Panes gl(w, "win_dh"); facade(w, f, S); baseShades(w, gl, float(bin % 89)); stained(w, f, i0, z0, ST, ctr, 1.10f, 1.48f);
+}
+// flat iron grilles before the ground-floor windows of Hartley's north wing, two with a cooling unit in a boarded lower sash (feb21:1362, tour 1402; the south wing and Wallach have none)
+void grilles(World& w, const Face& f, const std::vector<float>& ctr, std::initializer_list<int> units) {
+    h96::proto(w, "ha_grille", [](MeshBuilder& b, int l) { const float a = .59f, h = 1.60f, t = .030f; const int sk = l ? 8 | 48 : 8; b.tint = {54, 46, 42}; for (float x : {-a, a - t}) b.box({x, -.045f, 0}, {x + t, .004f, h}, M_IRON, sk); for (float z : {0.f, h - t}) b.box({-a + t, -.045f, z}, {a - t, .004f, z + t}, M_IRON, l ? 8 | 3 : 8 | 3);
+        for (int k = 1; k <= 8; k++) { const float x = -a + t + (2 * a - 2 * t) * k / 9; if (l) b.quad({x - .008f, -.034f, t}, {x + .008f, -.034f, t}, {x + .008f, -.034f, h - t}, {x - .008f, -.034f, h - t}, M_IRON); else b.box({x - .008f, -.034f, t}, {x + .008f, -.018f, h - t}, M_IRON, 48); } for (int k = 1; k <= 2; k++) { const float z = t + (h - 2 * t) * k / 3; if (l) b.quad({-a + t, -.036f, z - .008f}, {a - t, -.036f, z - .008f}, {a - t, -.036f, z + .008f}, {-a + t, -.036f, z + .008f}, M_IRON); else b.box({-a + t, -.040f, z - .009f}, {a - t, -.034f, z + .009f}, M_IRON, 3); } }, 16, 90);
+    for (float c : ctr) w.put("ha_grille", fp(f, c, 0, PL + .005f), f.yaw); ck::airUnit(w); for (int k : units) if (size_t(k) < ctr.size()) { w.put("ck_ac", fp(f, ctr[size_t(k)], .425f, 40.98f), f.yaw, 0, 0, {168, 162, 156}); MeshBuilder& b = w.st; b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = {120, 116, 114}; b.quad({ctr[size_t(k)] - .48f, .285f, 40.89f}, {ctr[size_t(k)] + .48f, .285f, 40.89f}, {ctr[size_t(k)] + .48f, .285f, 41.52f}, {ctr[size_t(k)] - .48f, .285f, 41.52f}, M_SASH); b.tint = {}; b.frame({0, 0, 0}); }
 }
 // One front above the main cornice: a stone storey, five of brick, a stone attic. ctr: window columns; att: attic windows (x, half width); ql, qr: stone strips at the corners
 void front(World& w, Face f, const std::vector<float>& ctr, const std::vector<vec2>& att, int bin, float ql, float qr, const std::vector<float>& strip = {}) {
@@ -250,7 +257,7 @@ void flat(World& w, float x0, float x1, float y0, float y1, float z, int up, con
 void lounge(World& w, const Hall& h) {
     MeshBuilder& b = w.st; const float yc = YC + h.dy + (h.dy < 0 ? .08f : 0), half = ARH; float zb = w.groundZ(96.8f, yc) - .5f; const float dz = DZ0; const float top = BLT + .4f; Mat L = M_LIMESTONE;
     auto wall = [&](Face f, std::vector<float> ctr, float ww) { f.o.z = zb; FacadeSpec S; S.centers = ctr; if (ctr.empty()) S.bay = 0; S.sash = SW; S.seedBase = h.bin; const char* W = ctr.empty() ? nullptr : "win_dh"; S.rows = levels(zb, {{PL, R(L, STD)}, {43.1f, R(L, LG, W, ww, 1.46f, 40.82f, nullptr, false, .30f)}, {top, R(L, LG, W, ww, 1.46f, 43.82f, nullptr, false, .30f)}}); const size_t i0 = w.st.i.size(); halls::Panes gl(w, "win_dh"); facade(w, f, S); baseShades(w, gl, 7); if (f.len > .5f) stained(w, f, i0, zb, LG, ctr, ww, 1.46f); };
-    Face n = faceOf(3, yc + half, h.yNi, XL), s = faceOf(3, h.ySi, yc - half, XL); wall(n, {h.yNi - (yc + 7.98f)}, 1.08f); wall(s, {yc - half - (yc - 7.98f)}, 1.08f); wall(faceOf(2, XA, XL, yc + half), {}, 0); wall(faceOf(0, XA, XL, yc - half), {}, 0); wall(faceOf(0, XB, XL, h.yNi), {}, 0); wall(faceOf(2, XB, XL, h.ySi), {}, 0);
+    Face n = faceOf(3, yc + half, h.yNi, XL), s = faceOf(3, h.ySi, yc - half, XL); wall(n, {h.yNi - (yc + 7.98f)}, 1.08f); if (h.dy == 0) grilles(w, n, {h.yNi - (yc + 7.98f)}, {}); wall(s, {yc - half - (yc - 7.98f)}, 1.08f); wall(faceOf(2, XA, XL, yc + half), {}, 0); wall(faceOf(0, XA, XL, yc - half), {}, 0); wall(faceOf(0, XB, XL, h.yNi), {}, 0); wall(faceOf(2, XB, XL, h.ySi), {}, 0);
     // arcade: the wall is cut a little wider than the frames, the moulded reveal covers the cut; behind it lies the furnished lounge
     Face f = faceOf(3, yc - half, yc + half, XA); f.o.z = zb; const float cx[3] = {half - ARS, half, half + ARS}; b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = LG;
     { size_t v0 = b.v.size(); const float hw = AW + .02f + .30f; std::vector<Opening> op; std::vector<halls::Gap> G; for (int k = 0; k < 3; k++) { op.push_back({cx[k], k == 1 ? dz : AZ0, AZS + hw, hw, true}); G.push_back({cx[k], AW + .02f + ARW - .004f, k == 1 ? dz : AZ0, AZS, false}); G.push_back({cx[k], AW + .02f + ARO - .03f, AZS, AZS + AW + .02f + ARO - .03f, true}); } size_t i0 = b.i.size(); b.wall(0, 2 * half, zb, top, op, .45f + DP, L); (void)v0; toMortar(b, f, i0);
@@ -407,7 +414,7 @@ void build(World& w) {
         std::vector<float> M; for (float o : {0.f, 2.95f, 5.13f, 8.02f, -2.95f, -5.13f, -8.02f}) M.push_back(yM + o); std::vector<vec2> MA; for (float o : {8.72f, 6.50f, 5.50f, 2.78f, -.08f, -3.0f, -5.16f, -7.0f, -8.05f}) MA.push_back({yM + o, .42f});
         const float xc = 107.9f; std::vector<float> E = M; for (float c : wing(yNc)) E.push_back(c); for (float c : wing(ySc)) E.push_back(c); std::vector<vec2> EA; for (float c : M) EA.push_back({c, .46f}); for (float o : {-6.58f, -1.48f, 1.48f, 6.58f}) EA.push_back({yM + o, .36f}); for (float c : {yNc, ySc}) for (vec2 v : wingA(c)) EA.push_back({v.x, v.y < .4f ? .38f : .47f});     // measured in LoC 23616 (January 2026)
         // the stone base
-        Face f = faceOf(3, h.yNi, bN, XB); base(w, f, std::min(zAt(97, bN - 1), zAt(97, h.yNi)), rel(f, wing(yNc)), h.bin); f = faceOf(3, bS, h.ySi, XB); base(w, f, std::min(zAt(97, bS), zAt(97, h.ySi)), rel(f, wing(ySc)), h.bin + 1);
+        Face f = faceOf(3, h.yNi, bN, XB); base(w, f, std::min(zAt(97, bN - 1), zAt(97, h.yNi)), rel(f, wing(yNc)), h.bin); if (!wal) grilles(w, f, rel(f, wing(yNc)), {1, 3}); f = faceOf(3, bS, h.ySi, XB); base(w, f, std::min(zAt(97, bS), zAt(97, h.ySi)), rel(f, wing(ySc)), h.bin + 1);
         f = faceOf(1, bS, bN, XF); base(w, f, std::min(zAt(118.5f, bN), zAt(118.5f, bS)), rel(f, E), h.bin + 7); if (!wal) { f = faceOf(2, XB, XF, bN); base(w, f, std::min(zAt(98, bN + 1), zAt(117, bN + 1)), rel(f, wing(xc)), h.bin + 5); }
         // stone, brick and attic above it
         f = faceOf(3, h.yNi, h.yN, XW); front(w, f, rel(f, wing(yNc)), relA(f, wingA(yNc)), h.bin, .88f, .88f); f = faceOf(3, h.yS, h.ySi, XW); front(w, f, rel(f, wing(ySc)), relA(f, wingA(ySc)), h.bin + 1, .88f, .88f);
