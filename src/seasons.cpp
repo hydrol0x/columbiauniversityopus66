@@ -8,7 +8,7 @@ struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, lea
 static const vec3 LIME{.56f, .61f, .28f}, FRESH{.51f, .59f, .28f}, OLIVE{.60f, .60f, .27f};
 static const Kind kKinds[] = {
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
-    {"plane", 0, 0, 0, 0, 110, 136, 268, 322, 296, 338, LIME, {.64f, .62f, .28f}, {.73f, .57f, .29f}, {.64f, .48f, .29f}, {1, 1, 1}, 0, 0, 0, .9f},
+    {"plane", 0, 0, 0, 0, 110, 136, 268, 318, 292, 330, LIME, {.59f, .58f, .29f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .9f},
     {"late plane", 0, 0, 0, 0, 102, 132, 298, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
     {"elm", 0, 0, 0, 0, 100, 126, 281, 309, 301, 326, LIME, {.72f, .63f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"zelkova", 0, 0, 0, 0, 99, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
@@ -17,9 +17,9 @@ static const Kind kKinds[] = {
     {"red oak", 0, 0, 0, 0, 112, 134, 290, 316, 314, 338, LIME, {.62f, .48f, .23f}, {.62f, .26f, .15f}, {.55f, .30f, .17f}, {1, 1, 1}, 0, 1, 0, .8f},
     {"linden", 0, 0, 0, 0, 105, 126, 279, 308, 299, 320, LIME, {.69f, .62f, .22f}, {.89f, .71f, .18f}, {.80f, .59f, .20f}, {1, 1, 1}, 0, 1, 0, .8f},
     {"red maple", 0, 0, 0, 0, 104, 126, 281, 310, 304, 325, {.66f, .52f, .27f}, {.72f, .48f, .27f}, {.84f, .42f, .31f}, {.68f, .30f, .25f}, {1, 1, 1}, 0, 0, 0, 1},
-    {"october maple", 0, 0, 0, 0, 106, 128, 293, 317, 323, 341, {.66f, .52f, .27f}, {.46f, .25f, .22f}, {.54f, .22f, .23f}, {.68f, .28f, .28f}, {1, 1, 1}, 0, 0, 0, 1},
+    {"october maple", 0, 0, 0, 0, 106, 128, 293, 317, 323, 341, {.66f, .52f, .27f}, {.45f, .25f, .22f}, {.51f, .20f, .23f}, {.60f, .23f, .26f}, {1, 1, 1}, 0, 0, 0, 1},
     {"late oak", 0, 0, 0, 0, 114, 136, 308, 334, 326, 350, LIME, {.46f, .42f, .22f}, {.66f, .36f, .21f}, {.58f, .33f, .21f}, {1, 1, 1}, 0, 1, 0, 1},
-    {"late elm", 0, 0, 0, 0, 100, 124, 300, 322, 298, 334, LIME, {.48f, .47f, .25f}, {.55f, .48f, .27f}, {.52f, .42f, .26f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"late elm", 0, 0, 0, 0, 100, 124, 300, 322, 292, 330, LIME, {.41f, .41f, .26f}, {.46f, .41f, .27f}, {.43f, .37f, .26f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"norway maple", 0, 0, 0, 0, 102, 122, 289, 309, 306, 326, LIME, {.66f, .62f, .23f}, {.88f, .70f, .18f}, {.84f, .58f, .18f}, {1, 1, 1}, 0, 0, 0, .9f},
     {"japanese maple", 0, 0, 0, 0, 84, 110, 314, 334, 336, 347, {.43f, .22f, .22f}, {.44f, .18f, .19f}, {.56f, .17f, .21f}, {.64f, .21f, .22f}, {1, 1, 1}, 0, 0, 0, .7f},
     {"ginkgo", 0, 0, 0, 0, 105, 125, 300, 315, 315, 326, FRESH, {.80f, .81f, .25f}, {.96f, .81f, .15f}, {.95f, .77f, .16f}, {1, 1, 1}, 0, 1, 0, .4f},
@@ -32,6 +32,7 @@ static const Kind kKinds[] = {
     {"dogwood", 108, 116, 130, 142, 107, 130, 272, 300, 303, 324, FRESH, {.58f, .36f, .22f}, {.66f, .20f, .19f}, {.52f, .20f, .20f}, {1, 1, 1}, 4, 1, .55f, 1},
     {"purple plum", 90, 95, 101, 109, 98, 118, 296, 318, 312, 332, {.58f, .28f, .24f}, {.46f, .18f, .20f}, {.58f, .20f, .18f}, {.50f, .22f, .20f}, {1, .97f, .98f}, 1, 1, .7f, .8f},
     {"copper beech", 0, 0, 0, 0, 112, 132, 300, 320, 316, 338, {.60f, .30f, .24f}, {.54f, .30f, .20f}, {.66f, .38f, .20f}, {.58f, .30f, .18f}, {1, 1, 1}, 0, 1, 0, .8f},
+    {"late hornbeam", 0, 0, 0, 0, 104, 124, 298, 340, 330, 392, LIME, {.42f, .43f, .25f}, {.47f, .37f, .23f}, {.42f, .34f, .23f}, {1, 1, 1}, 0, 1, 0, .8f},      // the two columns before Low are olive and brown on 17 November
     {"hornbeam", 0, 0, 0, 0, 104, 124, 287, 310, 312, 342, LIME, {.74f, .58f, .23f}, {.80f, .50f, .18f}, {.70f, .42f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"redbud", 98, 106, 116, 124, 114, 134, 288, 308, 303, 320, FRESH, {.76f, .70f, .27f}, {.86f, .72f, .24f}, {.76f, .62f, .24f}, {.86f, .45f, .75f}, 1, 1, .8f, .8f},
     {"sweetgum", 0, 0, 0, 0, 108, 130, 290, 318, 314, 336, LIME, {.76f, .60f, .22f}, {.70f, .22f, .16f}, {.84f, .52f, .18f}, {1, 1, 1}, 0, 0, 0, 1},
@@ -54,7 +55,7 @@ int leafKind(const std::string& species) {
     const size_t say = species.find('='); std::string s = say != std::string::npos ? species.substr(say + 1) : species.substr(0, species.find('|'));      // "Purple Plum|=Japanese Maple": looks like the first in winter, lives like the second
     for (auto& c : s) c = char(std::tolower(c));
     // first match wins; the trees of College Walk flower pink in the photographs of 16 April and still hold red and green leaves on 19 November
-    static const char* const M[][2] = {{"walk tree", "walk cherry"}, {"late plane", "late plane"}, {"october maple", "october maple"}, {"late oak", "late oak"}, {"late elm", "late elm"}, {"gnarled", "elm"}, {"zelkova", "zelkova"}, {"japanese maple", "japanese maple"}, {"norway maple", "norway maple"}, {"silver maple", "norway maple"}, {"sugar maple", "norway maple"}, {"maple", "red maple"}, {"plane", "plane"}, {"sycamore", "plane"},
+    static const char* const M[][2] = {{"walk tree", "walk cherry"}, {"late plane", "late plane"}, {"late hornbeam", "late hornbeam"}, {"october maple", "october maple"}, {"late oak", "late oak"}, {"late elm", "late elm"}, {"gnarled", "elm"}, {"zelkova", "zelkova"}, {"japanese maple", "japanese maple"}, {"norway maple", "norway maple"}, {"silver maple", "norway maple"}, {"sugar maple", "norway maple"}, {"maple", "red maple"}, {"plane", "plane"}, {"sycamore", "plane"},
         {"pagoda", "yellow"}, {"coffee", "yellow"}, {"locust", "locust"}, {"hackberry", "yellow"}, {"elm", "elm"}, {"pin oak", "pin oak"}, {"willow oak", "pin oak"}, {"oak", "red oak"}, {"linden", "linden"}, {"basswood", "linden"}, {"sweetgum", "sweetgum"}, {"tulip", "yellow"}, {"ginkgo", "ginkgo"}, {"maidenhair", "ginkgo"},
         {"copper beech", "copper beech"}, {"purple beech", "copper beech"}, {"beech", "hornbeam"}, {"hornbeam", "hornbeam"}, {"pear", "pear"}, {"plum", "purple plum"}, {"kwanzan", "double cherry"}, {"yoshino", "double cherry"}, {"cornelian", "yellow"}, {"cherry", "cherry"}, {"crab", "crab-apple"}, {"apple", "crab-apple"},
         {"magnolia", "magnolia"}, {"serviceberry", "pear"}, {"dogwood", "dogwood"}, {"redbud", "redbud"}, {"hawthorn", "hawthorn"}, {"redwood", "redwood"}, {"cypress", "redwood"}, {"larch", "redwood"}, {"pine", "none"}, {"cedar", "none"}, {"spruce", "none"}, {"fir", "none"}};
