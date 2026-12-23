@@ -5,6 +5,7 @@
 #include "campus.h"
 #include "masonry.h"
 #include <array>
+Tint stoneTint(vec3 albedo);      // stonework.cpp
 namespace {
 const Mat L = M_PALESTONE, K = M_BRICK_HALL, RF = M_FABRIC, PC = M_PALESTONE;      // L: the trim is much paler than the limestone of the other halls (4K drone film, 290 s). PC: the copper of dome and lantern has weathered nearly white, the stone layer tinted green comes closest
 const float XC = -86.5f, YC = .40f;                                                            // centre of the dome; everything below is relative to it
@@ -221,7 +222,7 @@ void porch(Kit& k) {
     k.box({xw, cy - Yo, Z0}, {xt, cy + Yo, Z_FL - .16f}, L, CH, 1 | 16 | 32, 1.1f, 48.40f); k.box({xw, cy - Yo - .05f, Z_FL - .18f}, {xt, cy + Yo + .05f, Z_FL}, L, CH, 1 | 2 | 32);
     // the platform is laid of large slabs, their joints open by a few millimetres
     { const int nx = 5, ny = 7; const float wx = (xt - xw) / nx, wy = (2 * Yo + .1f) / ny; for (int ix = 0; ix < nx; ix++) for (int iy = 0; iy < ny; iy++) { float h = hashf(ix * 7 + iy, 91), g = .004f, y0 = cy - Yo - .05f + iy * wy, x0 = xw + ix * wx; k.at(mas::shade(CH, .90f + .14f * h)); b.quad({x0 + g, y0 + (iy ? g : 0), Z_FL}, {x0 + wx - (ix + 1 < nx ? g : 0), y0 + (iy ? g : 0), Z_FL}, {x0 + wx - (ix + 1 < nx ? g : 0), y0 + wy - (iy + 1 < ny ? g : 0), Z_FL}, {x0 + g, y0 + wy - (iy + 1 < ny ? g : 0), Z_FL}, L); } k.at({112, 106, 98}); b.quad({xw, cy - Yo, Z_FL - .006f}, {xt, cy - Yo, Z_FL - .006f}, {xt, cy + Yo, Z_FL - .006f}, {xw, cy + Yo, Z_FL - .006f}, L); b.tint = {}; }
-    for (int j = 0; j < n; j++) { float x0 = xt + j * run, z = Z_FL - (j + 1) * rise; if (j + 1 < n) k.box({x0 - .02f, cy - Yi, z - .3f}, {x0 + run, cy + Yi, z}, M_STEP, GS, 1 | 4 | 8 | 16, .5f, 0); } k.at(GS); b.quad({xt, cy - Yi, Z_FL - rise}, {xt, cy + Yi, Z_FL - rise}, {xt, cy + Yi, Z_FL}, {xt, cy - Yi, Z_FL}, M_STEP); b.tint = {};
+    for (int j = 0; j < n; j++) { float x0 = xt + j * run, z = Z_FL - (j + 1) * rise; if (j + 1 < n) k.box({x0 - .02f, cy - Yi, z - .3f}, {x0 + run, cy + Yi, z}, M_STEP, stoneTint({.185f, .158f, .125f}), 1 | 4 | 8 | 16, .5f, 0); } k.at(stoneTint({.185f, .158f, .125f})); b.quad({xt, cy - Yi, Z_FL - rise}, {xt, cy + Yi, Z_FL - rise}, {xt, cy + Yi, Z_FL}, {xt, cy - Yi, Z_FL}, M_STEP); b.tint = {};
     const float xs[3] = {23.16f, 26.19f, 29.18f}, zs[3] = {Z_FL, 48.61f, 47.78f}; for (float s : {-1.f, 1.f}) for (int j = 0; j < 3; j++) { float y0 = cy + (s > 0 ? Yi : -Yo), y1 = cy + (s > 0 ? Yo : -Yi), xa = j ? xs[j - 1] : xt - .01f; k.box({xa - .05f, y0, Z0}, {xs[j], y1, zs[j] - .17f}, L, CH, 1 | 16 | 32, 1.05f, zs[j] - .17f); k.box({xa - (j ? .0f : .05f), y0 - .05f, zs[j] - .18f}, {xs[j] + .05f, y1 + .05f, zs[j]}, L, CH, 1); }
     for (float s : {-1.f, 1.f}) { Face g{{XC + (s < 0 ? 0.f : 0.f), YC + cy + s * Yo, 0}, s < 0 ? 0.f : PI, 0}; float x = s < 0 ? 20.45f : -20.45f; k.in(g); b.tint = {}; b.quad({x - .38f, -.012f, 47.45f}, {x + .38f, -.012f, 47.45f}, {x + .38f, -.012f, 48.85f}, {x - .38f, -.012f, 48.85f}, M_DARK); for (int j = 0; j <= 6; j++) { float q = x - .38f + j * .76f / 6; b.box({q - .010f, -.035f, 47.45f}, {q + .010f, -.012f, 48.85f}, M_IRON, 8 | 16 | 32); } for (int j = 0; j <= 9; j++) { float z = 47.46f + j * 1.38f / 9; b.box({x - .38f, -.030f, z - .008f}, {x + .38f, -.012f, z + .008f}, M_IRON, 1 | 2 | 8); }
         vec3 p{XC + 22.45f, YC + cy + s * 4.67f, Z_FL}; k.box({22.45f - .50f, cy + s * 4.67f - .50f, Z_FL - .01f}, {22.45f + .50f, cy + s * 4.67f + .50f, Z_FL + .15f}, L, CH, 16); if (w.proto("earl_lamp") >= 0) w.put("earl_lamp", {p.x, p.y, p.z + .15f}, 0, 0, 0, {150, 146, 156}); }
@@ -248,10 +249,9 @@ void extras(Kit& k) {
     // carved ends of the porch gable
     { Face g{{XC + PX, YC, 0}, PI / 2, 0}; float H = PY + .58f; k.put(g, "earl_acro", 0, -.30f, Z_EV + H * SL + .03f, 0, 0, {255, 250, 242}); for (float s : {-1.f, 1.f}) { vec3 p = fp(g, s * (H - .22f), -.36f, Z_EV + .06f); w.put("low_acro_b", p, PI / 2 + s * .5f, 0, 0, {255, 250, 242}, .72f); } }
 }
-// yews against the north side of the steps, bare shrubs before the Broadway front
+// bare shrubs before the Broadway front; the beds beside the steps are in area_earlcourt.cpp
 void planting(World& w) {
     Rng g{84}; auto sh = [&](const char* n, float x, float y, float s, Tint t) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y) - .03f}, g.f() * 6, 0, 0, t, s, g.f()); };
-    for (auto q : {std::array<float, 3>{-66.4f, 7.2f, 1.25f}, {-65.1f, 7.6f, 1.55f}, {-63.9f, 7.1f, 1.45f}, {-62.8f, 7.7f, 1.2f}, {-65.6f, 8.7f, 1.1f}, {-59.9f, 7.1f, 1.2f}, {-58.8f, 7.8f, 1.1f}, {-63.4f, -7.0f, 1.2f}, {-59.2f, -6.9f, 1.25f}, {-58.9f, -8.2f, 1.0f}}) sh("shrub_dome", q[0], q[1], q[2], {226, 230, 186});
     for (int k = 0; k < 5; k++) sh(k & 1 ? "shrub_twig0" : "shrub_twig1", -100.25f - (k % 3) * .25f, -2.3f - k * .85f, g.range(.9f, 1.25f), {190, 176, 160});
 }
 void build(World& w) {

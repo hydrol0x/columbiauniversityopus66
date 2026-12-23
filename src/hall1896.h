@@ -37,19 +37,21 @@ inline bool isLong(const Spec& s, int k) { return ((s.y1 - s.y0) > (s.x1 - s.x0)
 // ---- mesh helpers --------------------------------------------------------------------------------------------------------
 struct Op { float x, z0, z1, hw; int t = 0; };                            // t: 0 rectangle, 1 round head, 2 circle
 // vertical wall in the current frame between x0 and x1 at depth y, with openings and V-shaped joints at the heights in `jt`
-inline void wall(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, const std::vector<Op>& op, float rev, Mat m, const std::vector<float>& jt = {}, float g = .024f, float d = .030f) {
+inline void wall(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, const std::vector<Op>& op, float rev, Mat m, const std::vector<float>& jt = {}, float g = .024f, float d = .030f, const std::vector<vec3>* jp = nullptr) {      // jp: own shape of the joints, from below: height from the joint, depth, tone of the strip up to the next point
     std::vector<float> z{z0, z1}; auto add = [&](float a) { if (a > z0 && a < z1) z.push_back(a); };
-    for (float j : jt) { add(j - g); add(j); add(j + g); }
+    for (float j : jt) if (jp) { for (auto& f : *jp) add(j + f.x); } else { add(j - g); add(j); add(j + g); }
     for (auto& o : op) { add(o.z0); add(o.z1); if (o.t == 1) for (int k = 0; k < 12; k++) add(o.z1 - o.hw + o.hw * std::sin(PI / 2 * k / 12)); if (o.t == 2) for (int k = 1; k < 16; k++) add((o.z0 + o.z1) / 2 - o.hw * std::cos(PI * k / 16)); }
     std::sort(z.begin(), z.end()); std::vector<float> q; for (float f : z) if (q.empty() || f - q.back() > .002f) q.push_back(f);
     auto half = [](const Op& o, float zz) { if (!o.t) return o.hw; float c = o.t == 2 ? (o.z0 + o.z1) / 2 : o.z1 - o.hw; if (o.t == 1 && zz < c) return o.hw; float t = (zz - c) / o.hw; return o.hw * std::sqrt(std::max(0.f, 1 - t * t)); };
-    auto dep = [&](float zz) { for (float j : jt) { float t = std::fabs(zz - j) / g; if (t < 1) return y + d * (1 - t); } return y; };
+    const Tint tt = b.tint; auto tone = [&](float zz) { if (jp) for (float j : jt) for (size_t i = 0; i + 1 < jp->size(); i++) if (zz > j + (*jp)[i].x && zz < j + (*jp)[i + 1].x) return (*jp)[i].z; return 1.f; };
+    auto dep = [&](float zz) { if (jp) { for (float j : jt) for (size_t i = 0; i + 1 < jp->size(); i++) { float a = j + (*jp)[i].x, c = j + (*jp)[i + 1].x; if (zz > a - 1e-4f && zz < c - 1e-4f) return y + mixf((*jp)[i].y, (*jp)[i + 1].y, clampf((zz - a) / (c - a), 0, 1)); } return y; } for (float j : jt) { float t = std::fabs(zz - j) / g; if (t < 1) return y + d * (1 - t); } return y; };
     for (size_t k = 0; k + 1 < q.size(); k++) {
-        float a = q[k], c = q[k + 1], mid = (a + c) / 2, ya = dep(a), yc = dep(c), l0 = x0, l1 = x0; std::vector<const Op*> act; for (auto& o : op) if (o.z0 < mid && o.z1 > mid) act.push_back(&o); std::sort(act.begin(), act.end(), [](auto* p, auto* r) { return p->x < r->x; });
+        float a = q[k], c = q[k + 1], mid = (a + c) / 2, ya = dep(a), yc = dep(c), l0 = x0, l1 = x0; if (jp) b.tint = mas::shade(tt, tone(mid)); std::vector<const Op*> act; for (auto& o : op) if (o.z0 < mid && o.z1 > mid) act.push_back(&o); std::sort(act.begin(), act.end(), [](auto* p, auto* r) { return p->x < r->x; });
         auto seg = [&](float r0, float r1) { if (r0 - l0 > 1e-3f || r1 - l1 > 1e-3f) b.quad({l0, ya, a}, {r0, ya, a}, {r1, yc, c}, {l1, yc, c}, m); };
         for (auto* o : act) { float h0 = half(*o, a), h1 = half(*o, c); seg(o->x - h0, o->x - h1); l0 = o->x + h0; l1 = o->x + h1; if (rev > 0) { b.quad({o->x - h0, ya, a}, {o->x - h0, y + rev, a}, {o->x - h1, y + rev, c}, {o->x - h1, yc, c}, m); b.quad({l0, y + rev, a}, {l0, ya, a}, {l1, yc, c}, {l1, y + rev, c}, m); } }
         seg(x1, x1);
     }
+    b.tint = tt;
     if (rev > 0) for (auto& o : op) if (o.t != 2) { b.quad({o.x - o.hw, y, o.z0}, {o.x + o.hw, y, o.z0}, {o.x + o.hw, y + rev, o.z0}, {o.x - o.hw, y + rev, o.z0}, m); if (!o.t) b.quad({o.x - o.hw, y + rev, o.z1}, {o.x + o.hw, y + rev, o.z1}, {o.x + o.hw, y, o.z1}, {o.x - o.hw, y, o.z1}, m); }
 }
 // moulding along a path without end caps; the outside is on the right of the path

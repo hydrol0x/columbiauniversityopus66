@@ -27,7 +27,7 @@ static void skirts(World& w) {
     Kinds K(w); auto& HG = w.feat["hedges"]; int id = 0;
     for (size_t k = 0; k < HG.size(); k++) {
         std::vector<vec2> p; auto& a = HG[k]["p"]; for (size_t q = 0; q < a.size(); q++) p.push_back({a[q][0].f(), a[q][1].f()}); float wd = HG[k]["w"].f(1), h = HG[k]["h"].f(1); float total = 0; for (size_t q = 1; q < p.size(); q++) total += length(p[q] - p[q - 1]); if (p.size() < 2 || h < .72f || total < 4.5f) continue;
-        vec2 c{0, 0}; for (auto& q : p) c = c + q * (1.f / p.size()); bool upper = c.x > -46 && c.x < 101 && c.y > -60 && c.y < 62, south = c.x > 41 && c.x < 77 && c.y > -212 && c.y < -140, field = std::fabs(c.x) < 46 && c.y < -127 && c.y > -206; if (!upper && !south && !(field && c.x > 0)) continue; if (c.x > -16 && c.x < 15 && c.y > 42.5f && c.y < 62) continue;       // none round Curl's lawn (372)
+        vec2 c{0, 0}; for (auto& q : p) c = c + q * (1.f / p.size()); bool upper = c.x > -46 && c.x < 101 && c.y > -60 && c.y < 62, south = (c.x > 47 && c.x < 77 && c.y > -212 && c.y < -140) || (c.x > 97 && c.x < 98 && c.y > -207 && c.y < -194); if (!upper && !south) continue; if (c.x > -16 && c.x < 15 && c.y > 42.5f && c.y < 62) continue;       // none round Curl's lawn (372)
         bool ring = length(p.front() - p.back()) < .05f; if (ring) p.pop_back(); const int N = int(p.size()), E = ring ? N : N - 1; auto at = [&](int i) { return p[size_t(((i % N) + N) % N)]; };
         for (int side = -1; side <= 1; side += 2) {
             std::vector<char> on(size_t(E), 0); for (int e = 0; e < E; e++) { vec2 A = at(e), B = at(e + 1), d = normalize(B - A), n{d.y * side, -d.x * side}; float L = length(B - A); int hit = 0, all = 0; for (float s = std::min(.4f, L * .5f); s < L; s += .6f, all++) { bool pv = false; for (float o : {.45f, .85f, 1.3f}) pv |= K.paved(A + d * s + n * (wd / 2 + o)); hit += pv; } on[size_t(e)] = all && hit * 10 >= all * 7; }
@@ -40,6 +40,9 @@ static void skirts(World& w) {
             }
         }
     }
+    // the west lawns: only along the walk, turned round the corner by the Scholars' Lion (404 to 418, 440, 446)
+    for (std::vector<vec2> q : {std::vector<vec2>{{-44.55f, 42.2f}, {-43.95f, 42.8f}, {-43.74f, 43.4f}, {-43.74f, 56.3f}, {-44.35f, 57.1f}, {-45.0f, 57.23f}, {-45.85f, 57.23f}}, {{-44.55f, 16.3f}, {-43.9f, 16.95f}, {-43.62f, 17.6f}, {-43.62f, 38.75f}, {-44.3f, 38.77f}}}) {
+        float s0 = 0, run = 0; std::vector<vec2> piece{q[0]}; for (size_t i = 1; i < q.size(); i++) { const vec2 d = q[i] - q[i - 1]; const float L = length(d); const int n = int(std::ceil(L / 7.5f)); for (int e = 1; e <= n; e++) { piece.push_back(q[i - 1] + d * (float(e) / n)); run += L / n; if (run - s0 > 5) { film(w, piece, 1.02f, s0, id++); piece = {piece.back()}; s0 = run; } } } if (piece.size() > 1) film(w, piece, 1.02f, s0, id++); }
     fprintf(stderr, "winter: %d lengths of film round the hedges\n", id);
 }
 static void build(World& w) { skirts(w); }
