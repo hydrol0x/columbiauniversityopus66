@@ -71,7 +71,7 @@ void louvres(Mesh& M, int m) {
 }
 void kit(World& w) {
     auto glass = [&](const char* n, int code) { Proto q; q.name = n; q.dist[0] = 1e9f; q.radius = 4; q.shadow = false; MeshBuilder b; b.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); for (auto& v : b.v) { v.u = v.p.x; v.v = v.p.z; v.p = {}; v.ex[0] = 128; v.ex[1] = 0; v.ex[3] = uint8_t(code); } q.lod[0].v = b.v; q.lod[0].i = b.i; w.addProto(std::move(q)); };
-    glass("nc_tint", 14); glass("nc_dim", 16); glass("nc_room", 19);       // what stands behind the pane is one colour (the tint), an unlit room, a room chosen by the seed
+    glass("nc_tint", 20); glass("nc_dim", 16); glass("nc_room", 19);       // what stands behind the pane is one colour (the tint), an unlit room, a room chosen by the seed
     for (int v = 0; v < 4; v++) { Proto q; q.name = std::string(v & 2 ? "nc_open_" : "nc_fins_") + "ZN"[v & 1]; q.nlod = 3; q.dist[0] = 65; q.dist[1] = 170; q.dist[2] = 1e9f; q.radius = 5; q.shadow = false; for (int l = 0; l < 3; l++) fins(q.lod[l], l + 1, v & 1, v & 2); w.addProto(std::move(q)); }
     Proto q; q.name = "nc_louv"; q.nlod = 3; q.dist[0] = 70; q.dist[1] = 180; q.dist[2] = 1e9f; q.radius = 5; q.shadow = false; for (int l = 0; l < 3; l++) louvres(q.lod[l], 1 << l); w.addProto(std::move(q));
 }
