@@ -69,7 +69,8 @@ void revsonGround(World& w) {
     // Casa Italiana with its area ways and the sunken court on its east side
     P(148.6f, -13.2f, 161.6f, 51.2f, nullptr); P(148.6f, 23, 162, 51.2f, "tanpaver"); P(149, -14.4f, 153.9f, -10, nullptr); P(158.4f, -14.4f, 168.8f, -10, nullptr); P(153.9f, -14.4f, 158.4f, -10.2f, "tanpaver"); P(161.4f, -10.2f, 168.8f, 23, nullptr); P(144.5f, -13.2f, 149, -10, nullptr);
     P(180.9f, -2.2f, 198.3f, 11.6f, nullptr);                    // sunken court of the School of International Affairs
-    P(162.0f, -80.2f, 191.0f, -24.9f, nullptr); P(157, -89.6f, 208.6f, -80, "tanpaver");
+    P(162.0f, -80.2f, 191.0f, -24.9f, nullptr); P(148.5f, -89.7f, 208.7f, -77.4f, nullptr); P(191.0f, -77.5f, 208.7f, -67.4f, nullptr);      // the Law School and its wing on 116th Street
+   
     pave(w, L, D); std::vector<Pv> lo; lo.push_back({149, -14.4f, 153.9f, -10.2f, "tanpaver"}); lo.push_back({158.4f, -14.4f, 168.8f, -10.2f, "tanpaver"}); lo.push_back({161.2f, -10.2f, 168.8f, 23, "tanpaver"}); pave(w, lo, 45.0f); pave(w, {{180.9f, -2.2f, 198.3f, 11.6f, "granite"}}, 43.6f);
     for (auto& b : beds()) soil(w, b.s, shrink(b.p, b.wall - .02f), D + b.h - .06f);
     for (float y : {-31.f, -37.f, -43.f, -49.f, -55.6f}) { std::vector<vec2> c; for (int k = 0; k < 16; k++) { float a = k * PI / 8; c.push_back({200.2f + 2.1f * std::cos(a), y + 2.1f * std::sin(a)}); } soil(w, "ivy", c, D + .06f); }

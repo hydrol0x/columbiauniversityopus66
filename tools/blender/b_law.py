@@ -9,7 +9,7 @@ def name(key, rows, font, sp, width, cap, pitch, depth, m, dist):
     for i, (v, t, e) in enumerate(T):
         lo, hi = v.min(0), v.max(0); q = (v - (lo + hi) / 2) * [k, cap / (hi[1] - lo[1])]; q[:, 1] += ((len(rows) - 1) / 2 - i) * pitch; P.append((q.tolist(), t, e))
     mx.reset(); o = glyphs.slab(key, P, depth); o.data.materials.append(mx.mat(*m)); mx.export(key, [o], lods=(1,), dist=(dist,), collide=False, shadow=False, ao=0, ground=False)
-name("txt_law_school", ["COLUMBIA", "LAW SCHOOL"], "Cinzel-SemiBold.ttf", 1.08, 1.36, .15, .27, .018, ("SASH", (232, 228, 214)), 90)
-name("txt_law_greene", ["JEROME L.", "GREENE HALL"], "Oswald-Medium.ttf", 1.16, 1.36, .15, .27, .018, ("SASH", (232, 228, 214)), 90)
-name("txt_law_door", ["JEROME GREENE HALL"], "Oswald-Medium.ttf", 1.2, 3.3, .20, .3, .03, ("SASH", (88, 128, 116)), 90)
+name("txt_law_school", ["COLUMBIA LAW SCHOOL"], "Cinzel-SemiBold.ttf", 1.10, 1.56, .115, .27, .012, ("SASH", (232, 228, 214)), 90)
+name("txt_law_greene", ["JEROME L. GREENE HALL"], "Cabin-Bold.woff2", 1.14, 2.20, .160, .27, .012, ("SASH", (232, 228, 214)), 90)
+name("txt_law_door", ["JEROME GREENE HALL"], "Cabin-Bold.woff2", 1.2, 3.3, .22, .3, .03, ("SASH", (96, 134, 122)), 90)
 name("txt_law_library", ["ARTHUR W. DIAMOND LAW LIBRARY"], "Oswald-Medium.ttf", 1.1, 2.15, .10, .2, .008, ("SASH", (34, 36, 44)), 60)
