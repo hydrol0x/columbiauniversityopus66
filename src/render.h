@@ -5,6 +5,8 @@
 #include "moment.h"
 #include "daylight.h"
 #include "bounce.h"
+#include "person.h"
+#include <functional>
 struct Preset { const char* id; const char* name; float az, el; vec3 sun; float disc; float lamps, lit, wet, fog, expo, interior; float cover, cloudBase, haze; vec3 grade; float minEV, maxEV; int season; const char* base = nullptr; vec3 tint{1, 1, 1}; const char* moment = nullptr; };      // base: the preset whose baked sky and light it shares, with the sky's light multiplied by tint; moment: nothing baked, but this day, hour and weather
 extern const Preset kPresets[]; extern const int kPresetCount;
 vec3 sunDirOf(const Preset& p);
@@ -24,6 +26,7 @@ struct Renderer {
     float tune[8] = {4.5f, 20, 3, 3, 1, -.25f, 2, 2.29f}; void forget() { haveLast = false; } bool init(World& w); void resize(int w, int h, float scale); void setPreset(int k, float t = 1); void setDay(float day); void layLitter(float day); float dayForced = -1 /* day of the year that is shown, whatever the light; -1: the day the light belongs to */, dayShown = -1; std::vector<uint8_t> live; bool festoon() const; void frame(const Camera& cam, float dt, GLuint outFbo); void sendModels(World& w); void sendCorners(World& w); void uploadWorld(World& w); void capture(std::vector<uint8_t>& rgb); void reload() /* reads the shaders of panes and mirrors again, for trying things out */; void measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector<float>& z); void linear(std::vector<float>& o);
     void drawHud(const std::vector<float>& verts, int ow, int oh);           // x,y,u,v,r,g,b,a per vertex, pixels
     struct Tex { GLuint id = 0; int w = 0, h = 0; };
+    std::vector<PersonDraw> people;          // who is about in the next frame (person.h)
 private:
     friend struct Daylight; friend struct Bounce; struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
     Prog build(const char* vs, const char* fs, const std::string& def = ""); std::string source(const std::string& f, int depth = 0);
@@ -48,6 +51,7 @@ private:
     GLuint texEd[3] = {0, 0, 0}; vec4 brR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (borders.cpp)
     struct { GLuint col = 0, dist = 0, fb = 0; Prog prog; int next = 0; bool ready = false; vec4 season; } pic; int crowns = 1;      /* 1 trees and all else, 0 no plants, 2 only trees, 3 all but trees */  void pictures(); void mirrorMaps(Prog& p, int unit);      // what the glass fronts mirror (pictures.cpp)
     GLuint texSilt = 0; vec4 slR{0, 0, 0, 0}; std::vector<uint8_t> openData; void loadSilt(World& w);      // silt, earth, feet and damp on the ground (silt.cpp, silt.glsl)
+    struct { Prog p, sh; GLuint vao = 0, row = 0, bones = 0, alb = 0, nrm = 0; int n = 0; bool on = false; } folk; void loadPeople(); void sendPeople(const Camera& c); void drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& range, bool head); void seePeople(const Camera& c, const vec4 pl[6]); void castPeople(const mat4& m, int map);      // people (person.cpp)
     GLuint texMarks = 0; vec4 mkR; void loadMarks(World& w);      // paint, covers and repairs of the streets (area_markings.cpp, marks.glsl)
     vec4 gzR, edR, opR; GLuint texOpen = 0; void loadOpenMap(); void group(size_t proto); float reach(size_t proto, const Inst& i) const; void loadGroundMap(World& w); void loadPaving(World& w); void loadMaterials(); void loadVolumes(); void drawInst(List& l, Prog* kinds, const std::function<void(Prog&)>& ready); void buildSurface(bool ids); void surface(Prog& p, const Camera& c); void placeShadows(const Camera& c); void shadows();
     struct ShadowMap { bool ok = false; long ox = 0, oy = 0 /* first texel of the square */, bx = 0, by = 0 /* the texel kept at the corner of the map */; float r = 0, z = 0; int tile = 0; } sm[4]; vec3 shL{0, 0, 0}; float shKey = -1;
