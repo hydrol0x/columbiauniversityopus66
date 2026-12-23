@@ -1,9 +1,9 @@
 // No wall and no pavement is of one hue. Blocks of one quarry run from cream to pink and grey, kiln batches differ, traffic and rain leave broad stains; without this a surface has the
 // right mean colour and still looks painted. How much each kind wanders was measured on the walk's film against our own pictures: only what came back at the same half metre of wall in
 // different frames counts (so no camera noise), and three quarters of what we lacked are added here. The mean stays as it is.
-// p counts cells. The ivy sheet at 32 pixels a side is as good as white noise, and one fetch costs a tenth of a computed noise; mean 0, standard deviation 1
-float drift1(vec2 p) { return (textureLod(uAlb, vec3(p / 32., 17.), log2(float(textureSize(uAlb, 0).x)) - 5.).g - .1495) * 33.; }
-vec3 drift3(vec2 p) { return vec3(drift1(p), drift1(p.yx * vec2(.94, -1.06) + 11.3), drift1(p * vec2(-1.03, .97) + 21.7)); }
+// p counts cells, oct 1 adds the next finer octave. The slopes of the ivy sheet at 32 or 64 pixels a side are two independent white noises, so one fetch gives all: mean 0, standard deviation 1, the third made of the
+// first two and uncorrelated with both
+vec3 drift3(vec2 p, float oct) { vec2 e = (textureLod(uNrm, vec3(p / 32., 17.), log2(float(textureSize(uNrm, 0).x)) - 5. - oct).ag - vec2(.5008, .499)) * mix(25., 19., oct); return vec3(e, clamp(.7 * e.x * e.y + .35 * (e.x * e.x - e.y * e.y), -2.2, 2.2)); }
 // unit: two random numbers of the stone or paver (x < 0: none), near: 1 where single pavers can be told apart
 void hueDrift(int mat, bool bond, bool paver, vec3 gN, vec3 T, vec2 unit, float near, float dist, inout vec3 alb) {
     // x: lightness, y: red against green, z: yellow against blue, each as a standard deviation; A over some four metres, B over one metre or from stone to stone
@@ -19,8 +19,8 @@ void hueDrift(int mat, bool bond, bool paver, vec3 gN, vec3 T, vec2 unit, float 
     else return;
     if (dist > 320.) return;
     vec2 q = abs(gN.z) > .7 ? vP.xy : vec2(dot(vP.xy, T.xy), vP.z) + 53. * T.yx; vec3 d;
-    if (stone && unit.x >= 0.) d = drift3(q * .30) * A + vec3(fract(unit.x * 7.13 + unit.y * 3.71) - .5, unit - .5) * B * 3.46;
-    else { d = drift3(q * .50) * sqrt(A * A + B * B * vec3(.3, 1., 1.)); if (dist < 120.) d.x += drift1(q * 1.1 + 5.) * B.x * smoothstep(120., 60., dist); }
+    if (stone && unit.x >= 0.) d = drift3(q * .30, 0.) * A + vec3(fract(unit.x * 7.13 + unit.y * 3.71) - .5, unit - .5) * B * 3.46;
+    else d = drift3(q * .50, 1.) * sqrt(A * A + B * B);
     d *= smoothstep(320., 160., dist);
     if (paver && near > 0. && unit.x >= 0.) d += vec3(fract(unit.x * 7.13 + unit.y * 3.71) - .5, unit - .5) * vec3(.10, .10, .06) * near;
     alb *= max(vec3(1. + d.x) + d.y * vec3(.77, -.23, 0.) + d.z * vec3(.07, .07, -.93), .5);
