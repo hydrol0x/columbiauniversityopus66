@@ -22,7 +22,7 @@ void sideDoorRamp(World& w) {
 }
 void lawns(World& w) {
     sideDoorRamp(w);
-    for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -1 - x : x; }; rk::meshFence(w, {{X(24.4f), -202.72f}, {X(42.72f), -202.72f}, {X(42.72f), -196.f}}, 1.12f, 2.55f); }      // black chain-link inside the hedges by the library's ramps (1692, 1704, 1716, 1812; October film 1802)
+    for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -1 - x : x; }; rk::meshFence(w, {{X(24.4f), -202.72f}, {X(42.72f), -202.72f}, {X(42.72f), -196.f}}, 1.12f, 2.55f); rk::meshFence(w, {{X(13.45f), -194.0f}, {X(13.45f), -186.8f}}, 1.12f, 2.5f); }      // behind the bins by the apron (1780, 1788), and black chain-link inside the hedges by the library's ramps (1692, 1704, 1716, 1812; October film 1802)
     // College Walk: four lawns by the plaza and the four long tree beds
     for (float y : {-101.14f, -114.64f}) for (auto e : {vec2{-41.94f, -5.66f}, vec2{4.66f, 40.84f}, vec2{-112.64f, -49.36f}, vec2{47.76f, 112.64f}}) rk::chainLoop(w, {{e.x, y}, {e.y, y}, {e.y, y + 6.28f}, {e.x, y + 6.28f}}, true, 1.86f);      // just inside the kerbs of gate.cpp
 }

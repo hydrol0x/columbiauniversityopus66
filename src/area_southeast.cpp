@@ -36,7 +36,7 @@ void protos(World& w) {
 // pale stone kerb along a line; `in` is the side the bed lies on (+1 left of the direction), hoops stand just inside it
 void kerb(World& w, const std::vector<vec2>& p, float in, float h, bool hoops, float hw = .09f) {
     auto& m = w.st; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], b = p[k + 1], d = normalize(b - a), n{-d.y * in, d.x * in}; float L = length(b - a); int c = std::max(1, int(L / 2.4f + .5f)); for (int i = 0; i < c; i++) { vec2 q0 = a + d * (L * i / c), q1 = a + d * (L * (i + 1) / c), u = (q0 + q1) * .5f + n * .45f; float z = w.groundZ(u.x, u.y) + h; m.frame({q0.x, q0.y, 0}, std::atan2(d.y, d.x)); m.tint = PS; m.box({i ? 0 : -hw, -hw, z - .5f}, {L / c + (i + 1 == c ? hw : 0), hw, z}, M_JURA, 16); }
-        if (hoops) { int c2 = std::max(1, int(L / 1.0f + .4f)); for (int i = 0; i < c2; i++) { vec2 q = a + d * (L * (i + .5f) / c2) + n * .20f; w.put("se_hoop", {q.x, q.y, w.groundZ(q.x + n.x * .2f, q.y + n.y * .2f) - .02f}, std::atan2(d.y, d.x), 0, 0, {}, std::min(1.1f, L / c2 / .98f)); } } }
+        if (hoops) rk::hoops(w, {a + n * .16f, b + n * .16f}, .42f, .158f, 0); }
     m.frame({0, 0, 0}); m.tint = {};
 }
 bool inside(const std::vector<vec2>& p, vec2 q) { bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; return in; }
