@@ -38,7 +38,9 @@ void main() {
 #else
     float cov = 1.;
   #ifdef INST
-    if (uKind == 1) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
+    bool bulb = uKind == 1 && mat == LAMPGLOW && aE.x > .9; float glare = 0.;
+    if (bulb) { float r = aE.w * .1 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))), px = z / (uProj[1][1] * uRes.y * .5) * 1.05; if (r < px) p += n * (px - r); glare = aE.z * min(1., r / px); }      // a bulb of the strings in the trees is never less than two pixels wide
+    if (uKind == 1 && !bulb) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
         float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
         if (r < px) { p += n * (px - r); cov = max(.12, r / px); }
     }
@@ -46,7 +48,11 @@ void main() {
   #ifndef INST
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; vL = L; vI = I; vIC = IC; vLN = ln; vYaw = yw; gl_Position = uVP * vec4(p, 1.);
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; vL = L;
+  #ifdef INST
+    if (bulb) vE.y = glare;
+  #endif
+    vI = I; vIC = IC; vLN = ln; vYaw = yw; gl_Position = uVP * vec4(p, 1.);
 #endif
 #ifdef INST
     if (gone) gl_Position = vec4(2., 2., 2., 1.);      // a card without leaves: no surface
