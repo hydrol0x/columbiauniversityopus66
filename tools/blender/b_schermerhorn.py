@@ -44,24 +44,34 @@ def cap(l):
     b.grid(A(R_).transpose(1, 0, 2), cu=True); b.ngon(R_[-1]); b.ngon(R_[0], flip=True); return b.obj("cap", 42)
 def capsoot(P, N, A_): f = np.clip(1.1 - P[:, 2] / .78, .0, 1) * .25 + .62; f = np.where((P[:, 2] > .70) | (P[:, 2] < .012), .12, f) * np.clip(1.15 - .7 * np.maximum(N[:, 2], 0), 0, 1); return 1 - f[:, None] * (1 - A([.24, .24, .245]))
 
-def swag(tris=(5200, 1300, 260)):
-    """a cloth caught up by ribbons at two buttons, a heap of fruit and leaves in its lap, chains of bellflowers under two rosettes; 1.86 by .72 m about the origin"""
-    G = Grid((-.92, -.20, -.42), (.92, -.0, .36), .0085)
+def swag(tris=(7600, 1700, 280)):
+    """a cloth caught up by ribbons at two buttons, a heap of round fruit between two leaves in its lap, chains of bellflowers under two rosettes; 1.86 by .72 m about the origin.
+    After the tour film at 814 s: the cloth hangs in four or five thin separate folds, the bows stand hollow like shells, every fruit is its own ball"""
+    G = Grid((-.92, -.20, -.42), (.92, -.0, .36), .0075); rs = np.random.RandomState(4)
     for s in (1, -1):
-        for r, w, y in ((.082, .016, -.045), (.046, .014, -.060)): G.tube([(s * .74 + r * math.cos(t), y, .20 + r * math.sin(t)) for t in np.linspace(0, 2 * PI, 25)], w, .004)
-        G.ell((s * .74, -.03, .20), (.070, .030, .070), .006); G.ell((s * .74, -.060, .20), (.024, .030, .024), .004)
-        for k, (z, q) in enumerate(((.075, .036), (.0, .046), (-.085, .050), (-.17, .046), (-.245, .034))):
-            G.ell((s * .74, -.045, z), (q * .62, .034, q * .95), .005)
-            for e in (1, -1): G.tube([(s * .74, -.035, z + .02), (s * .74 + e * q * .9, -.052, z - .012), (s * .74 + e * q * 1.35, -.040, z - .045)], [.016, .017, .006], .005, sp=3)
-        G.tube([(s * .74, -.03, .13), (s * .74, -.03, -.27)], .010, .004)
-        for k in range(5):                                                                     # folds of the cloth, gathered at the button
-            o = (k - 2) * .034; G.tube([(s * .50, -.055, .17 + o * .35), (s * .42, -.075, .10 + o * .8), (s * .31, -.082, .02 + o * 1.25), (s * .19, -.080, -.035 + o * 1.5), (s * .05, -.070, -.055 + o * 1.6)], [.017, .020, .022, .022, .018], .006, sp=5)
-        G.tube([(s * .52, -.03, .17), (s * .36, -.045, .05), (s * .18, -.045, -.045), (0, -.045, -.06)], [.03, .055, .075, .08], .01, sp=5)
-        fruit(G, [(s * .60, -.04, .245), (s * .54, -.055, .18), (s * .47, -.06, .12)], lambda t: .040 + .012 * math.sin(PI * t), 11 + s, 7, .004)                    # knots of leaves
-        for q in range(3): G.tube([(s * (.47 - .055 * q), -.03, .285 + .012 * q), (s * (.42 - .05 * q), -.060, .255 - .03 * q), (s * (.38 - .035 * q), -.045, .19 - .035 * q)], [.012, .026, .010], .006, sp=4)      # loops of the ribbon
-        G.tube([(s * .57, -.03, .15), (s * .585, -.045, .08), (s * .56, -.040, .02), (s * .60, -.045, -.05), (s * .575, -.03, -.09)], [.020, .024, .014, .022, .008], .005, sp=4)
-        for a, q in ((-150, .20), (-120, .19), (-95, .16)): a = math.radians(90 + s * (a + 90)) if False else math.radians(-90 - s * (abs(a) - 90)); G.tube([(s * .10, -.05, -.13), (s * .10 + q * .55 * math.cos(a), -.075, -.13 + q * .55 * math.sin(a)), (s * .10 + q * math.cos(a), -.05, -.13 + q * math.sin(a))], [.030, .042, .010], .005, sp=3)
-    fruit(G, [(-.17, -.07, -.085), (0, -.10, -.135), (.17, -.07, -.085)], lambda t: .045 + .055 * math.sin(PI * t), 5, 11, .004); fruit(G, [(-.09, -.09, -.19), (0, -.10, -.225), (.09, -.09, -.19)], lambda t: .035 + .03 * math.sin(PI * t), 8, 9, .004)
+        G.tube([(s * .74 + .084 * math.cos(t), -.050, .20 + .084 * math.sin(t)) for t in np.linspace(0, 2 * PI, 25)], .017, .003); G.ell((s * .74, -.012, .20), (.066, .012, .066), .003)
+        for k in range(6): a = 2 * PI * k / 6 + .3; G.ell((s * .74 + .036 * math.cos(a), -.040, .20 + .036 * math.sin(a)), (.021, .020, .021), .003)
+        G.ell((s * .74, -.056, .20), (.019, .026, .019), .003); G.tube([(s * .74, -.02, .12), (s * .74, -.02, -.30)], .008, .003)
+        for k, (z, q) in enumerate(((.078, .034), (.018, .044), (-.052, .050), (-.125, .052), (-.200, .046), (-.268, .036))):          # bellflowers: a round heart and three pointed leaves each
+            G.ell((s * .74, -.060, z), (q * .50, .034, q * .62), .003)
+            for e in (1, -1): G.tube([(s * .74 + e * q * .3, -.030, z + .022), (s * .74 + e * q * 1.05, -.060, z - .006), (s * .74 + e * q * 1.45, -.050, z - .046)], [.013, .019, .004], .003, sp=3)
+            G.tube([(s * .74, -.040, z), (s * .74, -.062, z - .034), (s * .74, -.040, z - .066)], [.016, .017, .004], .003, sp=3)
+        for k in range(5):                                                                     # folds of the cloth, gathered at the button, fanned out towards the lap
+            o = (k - 2) / 2; G.tube([(s * .535, -.050, .175 + o * .020), (s * .44, -.082 - .006 * (k & 1), .105 + o * .040), (s * .33, -.086, .020 + o * .066), (s * .22, -.078, -.045 + o * .082), (s * .10, -.060, -.070 + o * .090)], [.011, .013, .0145, .015, .012], .0025, sp=5)
+        G.tube([(s * .52, -.012, .17), (s * .36, -.020, .05), (s * .18, -.022, -.045), (0, -.022, -.06)], [.022, .046, .070, .085], .006, sp=5)
+        for c, r, n in (((s * .575, -.050, .215), .062, 9), ((s * .610, -.045, .135), .050, 7), ((s * .505, -.055, .120), .044, 6)):                             # knots of small leaves at the button
+            for _ in range(n): d = rs.randn(3); d[1] = -abs(d[1]) * .8; d = unit(d); p = A(c) + d * r * .55; g = unit(V(d[0], 0, d[2])); G.tube([p, p + g * r * .55 + V(0, -.022, 0), p + g * r * 1.10], [.013, .018, .004], .003, sp=3)
+        for c, r, a0 in (((s * .405, -.030, .235), .066, 0), ((s * .305, -.024, .225), .040, .6)):                                                              # bows of the ribbon: hollow shells, open to the front
+            G.tube([(c[0] + r * math.cos(t) * 1.12, c[1] - .030 - .018 * math.sin(t), c[2] + r * math.sin(t) * .86) for t in np.linspace(a0, a0 + 2 * PI, 19)], .0125, .003)
+            G.ell((c[0], -.006, c[2]), (r * .9, .008, r * .7), .002)
+        G.tube([(s * .47, -.05, .185), (s * .44, -.075, .175), (s * .37, -.070, .150), (s * .335, -.045, .135)], [.012, .020, .017, .005], .004, sp=4)
+        G.tube([(s * .60, -.03, .10), (s * .625, -.055, .045), (s * .590, -.050, -.010), (s * .625, -.050, -.070), (s * .595, -.03, -.115)], [.014, .022, .012, .020, .005], .003, sp=4)           # hanging ends
+        G.tube([(s * .54, -.03, .08), (s * .555, -.050, .030), (s * .530, -.045, -.020), (s * .550, -.03, -.055)], [.012, .018, .012, .004], .003, sp=4)
+        G.tube([(s * .215, -.060, -.045), (s * .265, -.098, -.115), (s * .270, -.090, -.195), (s * .225, -.055, -.270)], [.022, .043, .040, .006], .004, sp=5)      # the large leaf that closes the heap
+        G.tube([(s * .130, -.05, -.235), (s * .150, -.085, -.285), (s * .125, -.050, -.340)], [.022, .030, .005], .003, sp=3)
+    G.ell((0, -.030, -.140), (.185, .034, .130), .006)
+    for x, z, r, y in ((0, -.115, .064, .125), (-.105, -.120, .050, .112), (.105, -.122, .052, .112), (-.055, -.045, .042, .092), (.060, -.040, .044, .092), (0, -.020, .032, .080), (-.150, -.060, .036, .082), (.150, -.058, .034, .082), (-.050, -.200, .046, .110), (.055, -.202, .044, .110), (0, -.255, .040, .092), (-.112, -.205, .036, .092), (.114, -.205, .037, .092), (-.060, -.275, .030, .075), (.062, -.272, .031, .075), (0, -.310, .026, .066)):
+        G.ell((x, -y + r * .45, z), (r, r * 1.02, r * 1.03), .0022)
     return G.mesh("swag", mat(LIME, STONE), list(tris))
 
 def console(l): b = new(LIME, STONE); sconsole(b, l, .285, .88, (.195, -.150), .150, (.205, -.785), .092, .40, 1.7, .10, xf=lambda p: np.asarray(p) * [1, -1, 1]); return b.obj("console", 40)
@@ -126,7 +136,7 @@ def dial(l):
 CUT, OLD = (LIME, (150, 132, 116)), (LIME, (112, 100, 88))
 TX = dict(ao=0, shadow=False, ground=False)
 M = {
-    "sch_cap": (lambda: three(cap), (22, 60, 1e9), dict(ao=.3, paint=dirt((.42, .40, .38), 1.5, 0, capsoot))), "sch_swag": (swag, (22, 60, 1e9), dict(ao=.22, paint=dirt((.24, .23, .22), 2.0))), "sch_console": (lambda: three(console), (22, 60, 1e9), dict(ao=.3, paint=dirt((.36, .33, .31), 1.6, .15))), "sch_wreath": (lambda: three(wreath), (34, 80, 1e9), dict(ao=.3)), "sch_waves": (lambda: three(waves), (34, 80, 1e9), dict(ao=.3)),
+    "sch_cap": (lambda: three(cap), (22, 60, 1e9), dict(ao=.3, paint=dirt((.42, .40, .38), 1.5, 0, capsoot))), "sch_swag": (swag, (22, 60, 1e9), dict(ao=.16, paint=dirt((.20, .19, .19), 2.6))), "sch_console": (lambda: three(console), (22, 60, 1e9), dict(ao=.3, paint=dirt((.36, .33, .31), 1.6, .15))), "sch_wreath": (lambda: three(wreath), (34, 80, 1e9), dict(ao=.3)), "sch_waves": (lambda: three(waves), (34, 80, 1e9), dict(ao=.3)),
     "sch_crest": (lambda: three(crest), (30, 75, 1e9), dict(ao=0)), "sch_brk": (lambda: three(brk), (12, 40, 1e9), dict(ao=.3)),
     "sch_dial": (lambda: three(dial), (60, 200, 1e9), TX),
     "txt_sch_tablet": (lambda: [words("t", [("FOR·THE·ADVANCEMENT·OF", .18, 0, .425, 2.80), ("NATURAL·SCIENCE", .235, 0, .115, 2.56), ("“SPEAK TO THE EARTH", .13, 0, -.205, 1.97), ("AND IT SHALL TEACH THEE”", .13, 0, -.39, 2.48)], .004, CUT)], (90,), TX),
