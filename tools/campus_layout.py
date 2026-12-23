@@ -73,6 +73,7 @@ BOWLX = [56, 60, 64, 68, 72, 76, 80, 84, 88, 95, 101]
 def z_upper(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
     if x > 54 and -60.6 < y < -5: k = min(1, (x - 54) / 4) * min(1, (-5 - y) / 6); base += k * (lerp(-y, [-q[0] for q in BOWL], [lerp(x, BOWLX, q[1]) for q in BOWL]) - base)
+    if x > 56 and -11.5 < y < 11: base += min(1, (x - 56) / 6.6) * min(1, (y + 11.5) / 3) * min(1, (11 - y) / 2.6) * (46.05 - base)      # falls to the foot of the chapel's four steps (892, 896)
     t = min(1, max(0, (y - 56) / 8))          # north of the walk behind Low the paving follows the 2017 lidar
     return max(45.4, base + (lerp(abs(x), [22, 40], [46.47, 46.25]) - base) * t)
 def z_mwbed(x, y): return z_south(x, y) + .13      # soil of the kerbed beds along the middle walks
@@ -224,10 +225,10 @@ bed(-76, -14.0, -57.3, -5.2, m="leafbed"); bed(-84, 5.4, -57.3, 14.6, m="leafbed
 for x in (-94, -80, -73.6, -55, -99.7):
     for u in (-1.04, .34): add("palestone", "upper", R(x + u, 63.4, x + u + .7, 74))      # two bands of slabs with a border of brick between them (tour 432)
 # east upper quad
-CHAPEL_LAWNS = [[(43.4, 3.6), (56.3, 3.6), (56.3, 8), (58.5, 8), (58.5, 12.5), (58.1, 12.95), (43.4, 13.5)], [(43.4, -14.0), (59.2, -14.0), (59.2, -7.8), (56.3, -7.8), (56.3, -3.6), (43.4, -3.6)]]
+CHAPEL_LAWNS = [[(43.4, 3.6), (56.3, 3.6), (56.3, 8), (58.5, 8), (58.5, 12.5), (58.1, 12.95), (43.4, 13.5)], [(43.4, -14.0), (59.2, -14.0), (59.2, -8.6), (56.3, -8.6), (56.3, -3.6), (43.4, -3.6)]]
 for c in CHAPEL_LAWNS: add("lawn", "upper", Polygon(c))
 bed(60.8, -13.6, 75, -9.6)
-add("aggregate", "chapn", Polygon([(43.25, 13.45), (43.4, 13.5), (58.1, 12.95), (58.5, 12.5), (62.3, 12.6), (73, 12.6), (73, 14.95), (57.35, 15.0), (44.2, 15.1), (44.1, 16.7), (43.25, 17.4)])); add("aggregate", "chapw", R(58.5, 8.2, 61.8, 12.7)); add("aggregate", "upper", R(43.3, -16.6, 97.75, -13.4)); add("aggregate", "upper", R(76, -17.4, 103.3, -4.8)); add("mulch", "upper", pol((97.6, -13.3), (99.9, -11.0), (103.3, -11.0), (103.3, -13.6), (97.6, -13.6))); add("concrete", "upper", R(76, -15, 80.5, -9.5))
+add("aggregate", "chapn", Polygon([(43.25, 13.45), (43.4, 13.5), (58.1, 12.95), (58.5, 12.5), (62.3, 12.6), (73, 12.6), (73, 14.95), (57.35, 15.0), (44.2, 15.1), (44.1, 16.7), (43.25, 17.4)])); add("aggregate", "chapw", R(58.5, 8.2, 61.8, 12.7)); add("aggregate", "upper", pol((58.1, -8.75), (62.0, -8.75), (62.0, -9.7), (61.2, -9.85), (61.2, -13.5), (59.0, -13.5), (59.0, -10.7), (58.7, -10.2), (58.1, -9.8))); add("aggregate", "upper", R(43.3, -16.6, 97.75, -13.4)); add("aggregate", "upper", R(76, -17.4, 103.3, -4.8)); add("mulch", "upper", pol((97.6, -13.3), (99.9, -11.0), (103.3, -11.0), (103.3, -13.6), (97.6, -13.6))); add("concrete", "upper", R(76, -15, 80.5, -9.5))
 AVERY_BEDS = [[(54.32, 33.6), (43.4, 33.6), (43.4, 17.4), (44.1, 16.7), (44.1, 15.4), (44.2, 15.12), (44.5, 15.0), (57.35, 15.0), (57.35, 16.6), (54.32, 16.6), (54.32, 19.25), (52.63, 19.25), (52.63, 32.25), (54.32, 32.25)],
               [(54.32, 42.9), (43.4, 42.9), (43.4, 58.4), (49.6, 63.6), (54.32, 63.6), (54.32, 61.3), (52.63, 61.3), (52.63, 48.4), (54.32, 48.4)], [(43.4, 35.1), (50.4, 35.1), (50.4, 37.5), (43.4, 37.5)]]      # the bed reaches round Avery's corner to the stoop; behind it lie the gratings of the areaway (336, 338, 886; lidar points below the pavement)
 for c in AVERY_BEDS: add("lawn", "upper", Polygon(c))
@@ -251,11 +252,11 @@ add("concrete", "upper", R(100, 9, 108.6, 16))
 def ns(g):                                   # a shape and its mirror image across the court's east-west axis
     from shapely.affinity import scale
     return unary_union([g, scale(g, yfact=-1, origin=(0, 40.3))])
-add("concrete", "chapn", unary_union([R(70.4, 14.9, 73, 17.9), R(73, 12.7, 74, 17.9), R(72.9, 8, 108.6, 19.4), R(100, 9, 108.6, 17.6)])); add("concrete", "chapn", R(57.35, 14.8, 61.4, 17.9)); add("mulch", "chapn", R(70.4, 14.95, 72.6, 16.6))      # flags, a gutter of odd slabs, the stoop along Avery (area_chapelcourt_grounds.cpp), a small bed at its end
+add("chapelwalk", "chapn", unary_union([R(70.4, 14.9, 73, 17.9), R(73, 12.7, 74, 17.9), R(72.9, 8, 100, 18.72), R(100, 8, 108.6, 19.4)])); add("concrete", "chapn", R(57.35, 14.8, 61.4, 17.9)); add("mulch", "chapn", R(70.4, 14.95, 72.6, 16.6))      # flags, a gutter of odd slabs, the stoop along Avery (area_chapelcourt_grounds.cpp), a small bed at its end
 for q in (R(58.2, 15.42, 69.8, 16.6), R(53.22, 19.95, 54.4, 31.55), R(53.22, 49.05, 54.4, 60.65)): add("concrete", "avpit", q)
 CHAPEL_NBED = [(61.75, 9.2), (75.9, 9.2), (75.3, 12.4), (75.15, 12.85), (74.8, 13.1), (74.3, 13.1), (63.0, 12.8), (62.3, 12.65), (61.85, 12.3), (61.75, 11.8)]; add("mulch", "chapn", Polygon(CHAPEL_NBED)); add("mulch", "chapw", pol((59.7, 12.75), (59.9, 11.4), (61.7, 11.3), (61.7, 12.1), (62.0, 12.6), (61.6, 12.88)))      # the second round the lamp in its lilyturf
-add("brick", "chapn", R(72.7, 17.9, 100, 19.4))
-add("courtbrick", "avery", R(72.6, 19.4, 100.4, 63.5)); add("palestone", "avery", R(72.6, 19.4, 100.4, 20.05))
+add("chapelwalk", "avery", R(72.7, 18.72, 100, 20.05))      # poured kerb at the head of the steps; its two rows of brown brick are laid in area_chapelcourt_grounds.cpp (862, 864, 866)
+add("courtbrick", "avery", R(72.6, 20.05, 100.4, 63.5)); add("palestone", "avery", unary_union([R(72.6, 19.4, 72.7, 20.05), R(100, 19.4, 100.4, 20.05)]))
 for y in (24.2, 28.0, 32.5, 39.3, 44.6, 48.7, 58.1): add("palestone", "avery", R(72.6, y - .24, 100.4, y + .24))
 add("palestone", "avery", R(72.6, 60.42, 100.4, 61.38)); add("palestone", "avery", R(72.6, 63.62, 100.4, 64.58))      # each with a slot drain along its middle (tour 802, 806)
 for x in (76.3, 96.3): add("palestone", "avery", R(x - .3, 20, x + .3, 60.2))
@@ -416,7 +417,7 @@ stair((-51.1, -73.7, -41.25, -68.65), "W", "plaza", "upper", "pinkgranite"); sta
 stair((53.95, -228.1, 55.75, -224.7), "W", "jj", "south", "limestone"); stair((45.3, -259.55, 49.0, -254.7), "N", 38.02, "south", "granite"); STAIRS[-1]["tint"] = [200, 194, 206]        # from the library's side down to John Jay's lawn; the 114th Street gate
 stair((-47.5, -122.6, -42.8, -120.1), "N", "south", "walk"); stair((41.6, -123.6, 47, -120.2), "N", "south", "walk")
 stair((78.2, -61.1, 94.2, -59.5), "S", 45.55, "kterr", "pinkgranite"); STAIRS[-1]["tint"] = [214, 200, 196]
-stair((72.7, 18.1, 100, 19.4), "N", 45.45, 46.0, "brick")
+stair((72.7, 17.45, 100, 18.72), "N", 45.45, 46.08, "brick")
 stair((72.7, 44.2, 78.4, 45.9), "S", 46.1, 46.85, "brick"); stair((72.7, 34.7, 78.4, 36.4), "N", 46.1, 46.85, "brick"); stair((91.6, 35.9, 93.3, 43.3), "W", 46.1, 46.85, "brick")
 stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [206, 190, 188]
 stair((-53.9, 99.0, -48.9, 106.4), "S", "dodge", 46.2, "concrete")
