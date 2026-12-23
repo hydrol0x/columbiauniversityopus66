@@ -26,7 +26,11 @@ street = unary_union([a for n in ('road', 'sidewalk', 'curb', 'median', 'parkgra
 block = Polygon([(144, -386.5), (345.6, -386.5), (394.5, -582), (394.5, -583), (144, -583)])
 foot = unary_union([box(158, -459.5, 236, -401), box(236, -463, 342, -399), box(278, -537, 328, -497.5), box(324, -517, 354.5, -470), box(238, -485, 280, -450), box(164.6, -577, 215, -556), box(233, -574, 272, -553)])      # the hollow left under the old shells
 area = unary_union([tiles, foot.intersection(block)] + yard).difference(street)
-inner = unary_union([box(166, -452, 240, -409), box(250, -448, 312, -413), Point(309, -430.4).buffer(16), box(262, -482, 277, -459), box(240, -479, 256, -466), box(172, -572, 211, -560), box(236, -569, 268, -561), box(279, -532, 288, -503), box(309, -531, 325, -517), box(337, -512, 346, -473)])      # inside the houses nobody sees the ground
+inner = unary_union([box(166, -450.4, 240, -410.7), box(250, -448, 312, -413.4), Point(309, -430.4).buffer(16), box(262, -482, 277, -459), box(240, -479, 256, -466), box(172, -572, 211, -560), box(236, -569, 268, -561), box(279, -532, 288, -503), box(309, -531, 325, -517), box(337, -512, 346, -473)])      # inside the houses nobody sees the ground
+# what no surface of the city covers here either: strips beside the old shells
+kept = unary_union([street] + [Polygon(t[:, :2]).buffer(.004, join_style=2) for n, T in G.items() for t in T if 140 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6 and not (n == 'yard' and ins(*t.mean(0)[:2]))]).difference(tiles)
+bare = block.buffer(2.6, join_style=2).difference(unary_union([kept, area, box(290, -583, 372, -551.9)])); bare = [g for g in (bare.geoms if hasattr(bare, 'geoms') else [bare]) if .05 < g.area < 420 and g.representative_point().x < 300 + 60 * (g.representative_point().y < -390)]
+print('bare', [(round(g.area, 1), [round(q, 1) for q in g.bounds]) for g in bare if g.area > .5], file=sys.stderr); area = unary_union([area] + [g.buffer(.004, join_style=2) for g in bare])
 area = area.difference(inner)
 P = lambda *a: Polygon(a).buffer(0)
 kerbside = unary_union([box(140, -484.6, 150.3, -541.8), box(140, -471, 150.3, -380), box(140, -580, 150.3, -549.3)])
@@ -41,7 +45,8 @@ g = Point(310.4, -475.2); knot = unary_union([g.buffer(5.6, 32).difference(g.buf
 garden = box(301.2, -484.6, 321.4, -465); turf = box(181.4, -467.6, 228, -451.4)
 court = unary_union([box(140, -471, 162.5, -384), P((162.5, -458.5), (166, -459.8), (180, -461.5), (180.5, -467), (164, -470.6), (162.5, -470.8)), box(232, -466.6, 262, -440), box(279, -466.4, 294, -440), box(140, -412, 260, -380), P((290, -408), (290, -380), (352, -380), (352, -478), (347.6, -481), (347.6, -470.4), (333, -462), (333, -440))])
 beds = unary_union([box(148, -541.8, 262, -537.6), fc.buffer(20, 48).difference(fc.buffer(14.2, 48)).difference(P((172, -504), (192, -504), (192, -514), (172, -520))), box(164, -471.6, 236, -467.6), box(266, -497.6, 300, -490), Point(309, -497).buffer(8.5, 24).intersection(box(300, -496, 325, -488)), P((347.6, -470), (357, -470), (372, -540), (354.4, -517)), box(215, -578, 233, -549.3), box(214, -578, 276, -571.5), garden])
-LAY = [('sidewalk', kerbside), ('brick', plaza), ('concrete', paths), ('closedrive', drive), ('brick', knot), ('lawn', turf), ('yard', court), ('leafbed', beds), ('lawn', block)]      # the first one wins
+SHELF = box(236, -390.1, 337, -378)      # behind the flats of 113th Street the ground keeps the level of their yard; one straight wall stands along it
+LAY = [('shelf', SHELF), ('sidewalk', kerbside), ('brick', plaza), ('concrete', paths), ('closedrive', drive), ('brick', knot), ('lawn', turf), ('yard', court), ('leafbed', beds), ('lawn', block.buffer(3, join_style=2))]      # the first one wins
 g0 = np.frombuffer(open(A + '/close_z.bin', 'rb').read(), '<f4', 3); zd = open(A + '/close_z.bin', 'rb').read(); W, H = struct.unpack_from('<ii', zd, 12); Z = np.frombuffer(zd, '<i2', W * H, 20).reshape(H, W) * .01
 def soft(a, r):                                             # the survey is ragged in the alley between the nave and the houses of 113th Street: smoothed there
     k = np.exp(-.5 * (np.arange(-3 * r, 3 * r + 1) / r) ** 2); k /= k.sum(); q = np.pad(a, 3 * r, mode='edge'); q = np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), 0, q); return np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), 1, q)
@@ -67,9 +72,30 @@ def ring(g, P):
         for n, (u, q) in enumerate(m):
             if n == 0 or u - m[n - 1][0] > .008: o.append(q)
     return o
+# along its rim the new ground meets the old at the old height
+KEEP = np.concatenate([t[[not (tile(*(np.floor(c[:2] / 4) * 4 + 2)) or (n == 'yard' and ins(*c[:2]))) for c in t.mean(1)]] for n, t in ((n, t[(t[:, :, 0].max(1) > 140) & (t[:, :, 0].min(1) < 400) & (t[:, :, 1].max(1) > -590) & (t[:, :, 1].min(1) < -376)]) for n, t in G.items()) if len(t)]).astype(float)
+KA, KB, KC = KEEP[:, 0], KEEP[:, 1], KEEP[:, 2]; KD = (KB[:, 0] - KA[:, 0]) * (KC[:, 1] - KA[:, 1]) - (KB[:, 1] - KA[:, 1]) * (KC[:, 0] - KA[:, 0]); good = np.abs(KD) > 1e-6; KA, KB, KC, KD = KA[good], KB[good], KC[good], KD[good]
+memo = {}
+def rim(x, y):
+    q = (round(x, 3), round(y, 3))
+    if q not in memo:
+        u = ((KB[:, 0] - x) * (KC[:, 1] - y) - (KB[:, 1] - y) * (KC[:, 0] - x)) / KD; v = ((KC[:, 0] - x) * (KA[:, 1] - y) - (KC[:, 1] - y) * (KA[:, 0] - x)) / KD; k = np.minimum(np.minimum(u, v), 1 - u - v); m = int(np.argmax(k)); memo[q] = float(u[m] * KA[m, 2] + v[m] * KB[m, 2] + (1 - u[m] - v[m]) * KC[m, 2]) if k[m] > -.02 else None
+    return memo[q]
+rows = KEEP[KEEP[:, :, 1].mean(1) > -386.5].reshape(-1, 3); rows = rows[(rows[:, 0] > 232) & (rows[:, 0] < 341) & (rows[:, 1] < -382)]; fit = np.polyfit(rows[:, 0], rows[:, 2], 3); print('shelf: worst miss', round(float(np.abs(np.polyval(fit, rows[:, 0]) - rows[:, 2]).max()), 2), file=sys.stderr)
+def height(nm, x, y):
+    o = rim(x, y)
+    if nm == 'shelf': return o if o is not None else float(np.polyval(fit, x))
+    return o if o is not None and abs(o - z(x, y)) < 1.6 else z(x, y) - (.06 if nm == 'yard' and x < 166 and -459 < y < -397 else 0)
 for nm, i, j, r in piece:
     P = np.array([q for a in (-1, 0, 1) for b in (-1, 0, 1) for q in near.get((i + a, j + b), ())]); V, t = triangulate(Polygon(ring(r.exterior, P), [ring(g, P) for g in r.interiors]))
-    for k in t: out.setdefault(nm, []).append([(V[m][0], V[m][1], z(*V[m]) - (.06 if nm == 'yard' and V[m][0] < 166 and -459 < V[m][1] < -397 else 0)) for m in k])
+    for k in t: out.setdefault('yard' if nm == 'shelf' else nm, []).append([(V[m][0], V[m][1], height(nm, *V[m])) for m in k])
+    for g in (r.exterior, *r.interiors):      # where the two differ by more than a step, a low wall holds the higher ground
+        Q = ring(g, P)
+        for (ax, ay), (bx, by) in zip(Q, Q[1:] + Q[:1]):
+            oa, ob = rim(ax, ay), rim(bx, by)
+            if nm == 'shelf' and (max(abs(ay + 390.1), abs(by + 390.1)) < .01 or max(abs(ax - 236), abs(bx - 236)) < .01 or max(abs(ax - 337), abs(bx - 337)) < .01): oa, ob = (oa if oa is not None and abs(oa - z(ax, ay)) < 1.6 else z(ax, ay)), (ob if ob is not None and abs(ob - z(bx, by)) < 1.6 else z(bx, by))
+            if oa is None or ob is None or max(abs(oa - height(nm, ax, ay)), abs(ob - height(nm, bx, by))) < .1: continue
+            out.setdefault('closewall', []).append([(ax, ay, min(oa, height(nm, ax, ay))), (bx, by, min(ob, height(nm, bx, by))), (.5, max(oa, height(nm, ax, ay)), max(ob, height(nm, bx, by)))])
 with open(A + '/close_ground.bin', 'wb') as f:
     f.write(struct.pack('<i', len(out)))
     for nm, t in out.items(): f.write(struct.pack('<B', len(nm)) + nm.encode() + struct.pack('<i', len(t)) + np.array(t, '<f4').tobytes()); print(nm, len(t), 'triangles')
