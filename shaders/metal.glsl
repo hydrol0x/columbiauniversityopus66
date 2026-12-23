@@ -68,7 +68,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         if (tint.b > 1.32 * max(tint.r, tint.g)) { alb = tint * vec3(1., 1., .2857) * (.62 + 1.25 * smoothstep(-.10, 1.05, wax)); alb = mix(alb, vec3(.062, .080, .078), run * .30); metal = .45; worn *= .15;
 #ifdef INST
             // the wax on her is thin and hard: next to no colour of its own, the sky shines in it and the sun glints (feb21 248 against tour 256)
-            if (vUV.x > 44.) { float h; vec3 sl; toolMarks(vL, vLN, vUV.y, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.y, g = smoothstep(.30, .85, h); alb *= mix(1., .66 + .74 * g, k); rough += (.04 - .16 * g) * k - .07; metal = .66; alb = mix(alb, vec3(dot(alb, vec3(.3, .59, .11))), .50) * 1.34; ao *= mix(1., .72 + .28 * smoothstep(.1, .5, h), k); }
+            if (vUV.x > 44.) { float h; vec3 sl; toolMarks(vL, vLN, vUV.y, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.y, g = smoothstep(.30, .85, h); alb *= mix(1., .66 + .74 * g, k); rough += (.04 - .16 * g) * k - .07; metal = .66; alb = mix(alb, vec3(dot(alb, vec3(.3, .59, .11))), .50) * 1.62; ao *= mix(1., .72 + .28 * smoothstep(.1, .5, h), k); }
             else if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .74 : vUV.x < 30. ? .62 : .14; alb = mix(alb, dot(alb, vec3(.3, .59, .11)) * vec3(.82, 1.08, .96), .50); alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
 #endif
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
