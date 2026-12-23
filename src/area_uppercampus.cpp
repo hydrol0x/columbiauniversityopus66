@@ -81,7 +81,8 @@ void ownProtos(World& w) {
     { MeshBuilder m; m.tint = {36, 36, 38}; for (int i = 0; i < 6; i++) m.box({-.92f, -.36f + i * .122f, .725f}, {.92f, -.36f + i * .122f + .105f, .76f}, M_PAINT); for (float y : {-.80f, .80f}) for (int i = 0; i < 2; i++) m.box({-.92f, y - .14f + i * .145f, .43f}, {.92f, y - .14f + i * .145f + .13f, .465f}, M_PAINT); for (float x : {-.72f, .72f}) { m.tube({{x, -.80f, .43f}, {x, -.42f, .36f}, {x, .42f, .36f}, {x, .80f, .43f}}, .025f, 6, M_PAINT); m.tube({{x, -.62f, .0f}, {x, -.22f, .72f}}, .025f, 6, M_PAINT); m.tube({{x, .62f, .0f}, {x, .22f, .72f}}, .025f, 6, M_PAINT); } addProto(w, "uc_tablelong", m, 220, true); }
     // clipped cone in a white tapered pot
     { MeshBuilder m; m.tint = {172, 172, 170}; m.lathe({{.31f, 0}, {.40f, .74f}, {.50f, .75f}, {.50f, .93f}, {.42f, .93f}, {.41f, .87f}, {0, .87f}}, 20, {0, 0, 0}, M_PAINT, 0, 2 * PI, false); addProto(w, "uc_pot", m, 220, true); }
-    // round clipped bush in a pot (beside the lion)
+    // pale pot with a rolled rim for the round clipped yews beside the lion (tour 430, 432, 446)
+    { MeshBuilder m; m.tint = {238, 222, 206}; m.lathe({{.30f, 0}, {.315f, .02f}, {.395f, .50f}, {.415f, .515f}, {.415f, .55f}, {.40f, .565f}, {.415f, .60f}, {.445f, .62f}, {.455f, .655f}, {.445f, .69f}, {.41f, .70f}, {.385f, .685f}, {.38f, .60f}}, 40, {0, 0, 0}, M_LIMESTONE, 0, 2 * PI, false); m.tint = {}; m.lathe({{.385f, .61f}, {0, .63f}}, 20, {0, 0, 0}, M_SOIL, 0, 2 * PI, false); addProto(w, "uc_ballpot", m, 260, true); }
     // ventilation louvre bank, 1 m x 1 m, tinted
     { MeshBuilder m; m.tint = {24, 24, 26}; m.quad({-.5f, .06f, -.5f}, {.5f, .06f, -.5f}, {.5f, .06f, .5f}, {-.5f, .06f, .5f}, M_DARK); m.tint = {}; for (int k = 0; k < 9; k++) { float z = -.5f + (k + .5f) / 9; m.quad({-.5f, -.01f, z - .032f}, {.5f, -.01f, z - .032f}, {.5f, .03f, z + .032f}, {-.5f, .03f, z + .032f}, M_SASH); } addProto(w, "uc_louvre", m, 160, false, true); }
 }
@@ -281,7 +282,16 @@ static void urisBeds(World& w) {
     std::vector<vec2> c; for (int k = 0; k < 24; k++) { const float a = k * PI / 12; c.push_back({-.6f + 4.5f * std::cos(a), 52.9f + 1.8f * std::sin(a) + 1.4f * std::cos(a)}); } lilyturf(w, c, .36f, {190, 215, 170});      // round the foot of Curl (372)
 }
 // evergreens in pots, shrubs in the beds and purple-leaved plums; runs once the tree prototypes exist
+void tubPlant(World& w, float x, float y, float z, float half, float h, float seed);      // area_chapelcourt_grounds.cpp
+// the court of the Scholars' Lion and the south front of Havemeyer behind it (tour 426 to 446): two pots with clipped yews, tubs and tables along the wall, iron benches on its campus side
+static void lionCourt(World& w) {
+    for (vec2 q : {vec2{-53.35f, 58.35f}, vec2{-53.35f, 63.0f}}) { place(w, "uc_ballpot", q.x, q.y); plant(w, "yewball", q.x, q.y, .50f, .96f, {196, 206, 196}, w.groundZ(q.x, q.y) + .44f); }
+    for (float x : {-65.9f, -61.05f, -56.2f}) { place(w, "box_planter", x, 72.35f); tubPlant(w, x, 72.35f, w.groundZ(x, 72.35f), .49f, .76f, x); } for (float x : {-68.4f, -63.55f, -58.7f}) place(w, "strap_table", x, 72.1f, x * 40); place(w, "box_planter", -73.9f, 73.2f);
+    { MeshBuilder& m = w.st; const float z = w.groundZ(-44.3f, 39.2f); m.frame({0, 0, 0}); m.tint = {30, 30, 31}; m.box({-44.33f, 39.18f, z - .05f}, {-44.27f, 39.24f, z + .78f}, M_PAINT); m.box({-44.36f, 39.13f, z + .52f}, {-44.34f, 39.29f, z + .78f}, M_PAINT); m.tint = {}; }      // small sign on a post at the mouth of the path, edge on (414)
+    for (float y : {78.7f, 84.9f}) place(w, "campus_bench", -53.95f, y, -90);
+}
 void upperCampusPlants(World& w) {
+    lionCourt(w);
     { int id = w.proto("conifer1"); if (id >= 0) { Proto q = w.protos[size_t(id)]; q.name = "uc_cone"; float top = .1f; for (auto& v : q.lod[0].v) top = std::max(top, v.p.z); for (auto& l : q.lod) for (auto& v : l.v) { const float k = .74f + .42f * clampf(v.p.z / top, 0, 1); v.p.x *= k; v.p.y *= k; v.p.z *= .70f; } w.addProto(std::move(q)); } }      // clipped lower and blunter than the garden conifer
     Rng g(911); for (float x : {-14.85f, -8.88f, -4.85f, 4.8f, 8.88f, 14.85f}) { float z = w.groundZ(x, 69.f); w.put("uc_pot", {x, 68.9f, z}, 0, 0, 0, W0, .90f); g.f(); g.f(); plant(w, "yewcone", x, 68.9f, x < 0 ? .36f : .40f, x < 0 ? 1.18f : 1.30f, {240, 236, 210}, z + .66f); }
     auto plum = [&](float x, float y, float s, int v, Tint t, bool green = false) { const float yaw = g.f() * 6.28f; const vec3 p{x, y, w.groundZ(x, y)}; w.put("tree_cherry" + std::to_string(v), p, yaw, 0, 0, t, s); w.put("leaf_cherry" + std::to_string(v), p, yaw, 0, 0, green || t.r < t.g * 1.5f ? Tint{222, 232, 215} : Tint{168, 96, 110}, s); };      // in summer the purple ones have dark red leaves
