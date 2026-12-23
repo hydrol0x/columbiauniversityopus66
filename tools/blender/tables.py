@@ -5,7 +5,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import street_lib as L
 from street_lib import *
-I = "IRON"; ZINC = ("ALU", (150, 150, 152)); RUBBER = "RUBBER"
+I = "IRON"; ZINC = ("ALU", (150, 150, 152)); RUBBER = "RUBBER"; FR = ("IRON", (216, 216, 220))      # duller paint than the round tables have (tableCoat in gbuffer.frag)
 
 def fillet(P, R, n=8):
     """corners of a path in a plane rounded with the radii R (one for each inner corner)"""
@@ -37,7 +37,7 @@ def spun_top(b, R, H, rim=.045):
     p = [(.0215, H - rim), (R - .035, H - rim + .012), (R - .030, H - rim + .002), (R - .022, H - rim), (R - .006, H - rim), (R - .001, H - rim + .003), (R, H - rim + .008), (R, H - .012), (R - .0012, H - .007), (R - .0045, H - .0028), (R - .010, H - .0006), (R - .016, H)]
     b.lathe(p + [(R * .55, H), (.026, H), (.0225, H - .002), (.0215, H - .006), (.0215, H - rim)] if L.Q < 2 else [(0, H - rim + .01), (R, H - rim), (R, H - .008), (R - .01, H), (0, H)], 84, I, exact=False)
     if L.Q == 2: return
-    b.cyl(.027, H - rim - .12 if R < .4 else .43, H - rim + .012, 14, "DARK" if 0 else I)
+    b.cyl(.027, H - rim - .12 if R < .4 else .43, H - rim + .012, 14, I)
 
 def strap_table(feet=True):
     """36 inch round table with three curved seats of thirteen flat bars, six bent tubes of 60 mm: fitted to tour 552, 600, 648 and 1392 (pads under the ends of the
@@ -56,8 +56,6 @@ def strap_table(feet=True):
                         with b.at((r0 + r1) / 2, 0, 0): b.plate(rrect(r1 - r0, .046, .020, 4), .008, I, bev=.0015)
                     if L.Q == 0:
                         with b.at(.955, 0, .008): b.lathe([(.011, 0), (.011, .0065), (.0098, .008), (0, .008)], 6, ZINC, exact=True, tol=0)
-                else:
-                    for r in (.82, .20): b.cyl(.024, 0, .016, 12, RUBBER, .002)if 0 else b.lathe([(0, 0), (.021, 0), (.023, .002), (.021, .016), (0, .016)], 12, RUBBER) if 0 else None
             elif feet: b.box((.80, -.022, 0), (.985, .022, .008), I, skip="-z")
             if not feet and L.Q < 2:
                 for r in (.84, .22):
@@ -85,7 +83,7 @@ def cafe_table():
     for k in range(4):
         with b.at(rz=45 + 90 * k):
             b.tube(P, .0135, 10, I, tol=.6)
-            if L.Q < 2: b.tube([(.295, 0, .008), (.295, 0, .068)], .010, 8, I); b.cyl(.0, 0, .001, 3, I) if 0 else None
+            if L.Q < 2: b.tube([(.295, 0, .008), (.295, 0, .068)], .010, 8, I)
             if L.Q == 0:
                 with b.at(.295, 0, 0): b.lathe([(0, 0), (.014, 0), (.016, .003), (.014, .012), (0, .012)], 10, RUBBER)
     with b.at(0, 0, .298, rz=0): b.plate(rrect(.142, .142, .022, 3), .034, I, bev=.002) if L.Q < 2 else b.box((-.06, -.06, 0), (.06, .06, .034), I)
@@ -133,14 +131,14 @@ def plank_frame(b, W, Ln, z, leg, seed, n):
     planks(b, W, Ln, z, n, seed=seed); zt = z - .032; x, y = W / 2 - leg / 2 - .004, Ln / 2 - leg / 2 - .012; bv = .003; r0, r1 = zt - .068, zt - .026
     for sx in (-1, 1):
         for sy in (-1, 1):
-            c = (sx * x, sy * y); b.box((c[0] - leg / 2, c[1] - leg / 2, .006 if L.Q == 0 else 0), (c[0] + leg / 2, c[1] + leg / 2, zt), I, bv)
+            c = (sx * x, sy * y); b.box((c[0] - leg / 2, c[1] - leg / 2, .006 if L.Q == 0 else 0), (c[0] + leg / 2, c[1] + leg / 2, zt), FR, bv)
             if L.Q == 0: b.box((c[0] - leg / 2 + .004, c[1] - leg / 2 + .004, 0), (c[0] + leg / 2 - .004, c[1] + leg / 2 - .004, .007), RUBBER)
-        b.box((sx * (x + leg / 2) - (.030 if sx > 0 else 0), -y, r0), (sx * (x + leg / 2) + (0 if sx > 0 else .030), y, r1), I, bv if L.Q == 0 else 0)
-        if L.Q < 2: b.box((sx * (x + leg / 2 - .015) - .012, -.018, r1), (sx * (x + leg / 2 - .015) + .012, .018, zt), I)
+        b.box((sx * (x + leg / 2) - (.030 if sx > 0 else 0), -y, r0), (sx * (x + leg / 2) + (0 if sx > 0 else .030), y, r1), FR, bv if L.Q == 0 else 0)
+        if L.Q < 2: b.box((sx * (x + leg / 2 - .015) - .012, -.018, r1), (sx * (x + leg / 2 - .015) + .012, .018, zt), FR)
     for sy in (-1, 1):
-        b.box((-x, sy * (y + leg / 2) - (.030 if sy > 0 else 0), r0), (x, sy * (y + leg / 2) + (0 if sy > 0 else .030), r1), I, bv if L.Q == 0 else 0)
-        if L.Q < 2: b.box((-W / 2 + .02, sy * (y - leg) - .02, zt - .006), (W / 2 - .02, sy * (y - leg) + .02, zt), I)       # flat bar that takes the screws
-    if L.Q < 2: b.box((-W / 2 + .02, -.02, zt - .006), (W / 2 - .02, .02, zt), I)
+        b.box((-x, sy * (y + leg / 2) - (.030 if sy > 0 else 0), r0), (x, sy * (y + leg / 2) + (0 if sy > 0 else .030), r1), FR, bv if L.Q == 0 else 0)
+        if L.Q < 2: b.box((-W / 2 + .02, sy * (y - leg) - .02, zt - .006), (W / 2 - .02, sy * (y - leg) + .02, zt), FR)       # flat bar that takes the screws
+    if L.Q < 2: b.box((-W / 2 + .02, -.02, zt - .006), (W / 2 - .02, .02, zt), FR)
     if L.Q == 0:                # heads of the screws in the boards
         w = (W + .006) / n
         for yy in (-y + leg, 0, y - leg):
@@ -148,7 +146,7 @@ def plank_frame(b, W, Ln, z, leg, seed, n):
                 for d in (-.3, .3):
                     with b.at(-W / 2 + (i + .5 + d) * w - .003, yy, z - .0008): b.lathe([(.0042, 0), (.0036, .0008), (0, .0009)], 6, ("ALU", (120, 118, 116)), exact=True, tol=0)
     return b
-def plank_table(): return plank_frame(B(40), .80, 1.80, .745, .050, 1, 6)
+def plank_table(): return plank_frame(B(40), .88, 1.80, .745, .050, 1, 6)
 def plank_bench(): return plank_frame(B(40), .415, 1.80, .445, .045, 2, 3)
 
 V = [{}, {"d": (.2, -1, .9)}, {"d": (-.3, -1, .1), "look": (0, -.5, .25), "r": .7}, {"d": (.5, -.6, .7), "look": (.75, 0, .4), "r": .45}]

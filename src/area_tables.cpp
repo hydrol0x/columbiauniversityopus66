@@ -6,7 +6,7 @@ struct At { float x, y, deg; };
 void put(World& w, const char* n, float x, float y, float deg) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180); }
 float jit(float x, float y, float a) { float s = std::sin(x * 12.9898f + y * 78.233f + a * 37.719f) * 43758.55f; return (s - std::floor(s)) * 2 - 1; }
 // long table of weathered boards with its two loose benches; deg 0: long side along Y
-void picnic(World& w, float x, float y, float deg, float gap = .53f) {
+void picnic(World& w, float x, float y, float deg, float gap = .61f) {
     put(w, "tb_plank", x, y, deg); const float a = deg * PI / 180, c = std::cos(a), s = std::sin(a);
     for (int e : {-1, 1}) { const float u = e * (gap + .035f * jit(x, y, e)), v = .07f * jit(x, y, e + 5.f); put(w, "tb_pbench", x + u * c - v * s, y + u * s + v * c, deg + 1.6f * jit(x, y, e + 9.f)); }
 }
@@ -21,9 +21,9 @@ void build(World& w) {
     for (At q : {
         At{-41.0f, 152.8f, 35}, {-42.3f, 143.5f, 75}, {-40.6f, 165.6f, 50}, {-60.2f, 152.9f, 10}, {-66.3f, 153.6f, 80}, {-58.5f, 165.4f, 30}, {-66.4f, 164.8f, 65},      // Pupin plaza: feb21 608; tour 520, 526; kid 936, 942
         {-7.4f, 154.6f, 55}, {20.0f, 150.3f, 12}, {30.2f, 148.0f, 40},                                                                                              // north of Uris: 552, 568, 576
-        {35.2f, 184.1f, 78}, {35.6f, 180.4f, 30}, {35.6f, 176.0f, 62}, {32.0f, 170.4f, 90}, {38.9f, 129.9f, 20}, {38.7f, 134.0f, 45}, {38.8f, 138.6f, 75},          // engineering walk: 600, 636, 648, 708
+        {35.2f, 184.1f, 78}, {35.6f, 180.4f, 30}, {35.6f, 176.0f, 62}, {32.72f, 171.6f, 90}, {38.9f, 129.9f, 20}, {38.7f, 134.0f, 45}, {38.8f, 138.6f, 75},          // engineering walk: 600, 636, 648, 708
         {60.3f, 65.0f, 100}, {67.8f, 64.9f, 40}, {60.4f, 71.9f, 0}, {67.6f, 71.8f, 65}, {108.5f, 71.5f, 25}, {121.5f, 72.6f, 80}, {117.5f, 65.6f, 10}, {105.0f, 65.4f, 55}, {74.5f, 58.2f, 100},      // between Avery and Schermerhorn: 744, 748, 798, 804, 826
-        {90.5f, 35.7f, 10}, {90.2f, 44.0f, 30}, {82.4f, 36.4f, 28}, {81.9f, 44.2f, 6}, {98.8f, 44.9f, 12},                                                          // courts of the chapel: 832, 842 to 852
+        {90.5f, 35.7f, 10}, {90.2f, 44.0f, 30}, {82.4f, 36.4f, 28}, {81.9f, 44.2f, 6}, {98.45f, 44.95f, 98},                                                          // courts of the chapel: 832, 842 to 852
         {58.4f, -63.4f, 50}, {63.7f, -62.95f, 85}, {69.4f, -62.8f, 20}, {60.2f, -69.6f, 5}, {69.6f, -70.0f, 40}, {74.6f, -69.4f, 90}, {103.5f, -62.8f, 30}, {109.1f, -63.1f, 60}, {102.8f, -70.6f, 70},      // Kent: 1200 to 1240, kid 2080, 2086
         {151.0f, -16.4f, 20}, {160.1f, -15.9f, 90}, {165.9f, -16.1f, 60}, {176.6f, -19.8f, 100}, {184.6f, -19.6f, 10}, {189.2f, -19.4f, 50}, {177.4f, 7.4f, 30}, {178.0f, 4.6f, 70}, {177.8f, .4f, 0}, {178.0f, -2.6f, 100}, {182.7f, -5.0f, 45}, {191.6f, -4.6f, 80}, {195.0f, -4.9f, 15},
         {211.6f, 10, 0}, {211.6f, 3.6f, 40}, {211.6f, -2.6f, 80}, {211.6f, -10, 20}, {218.6f, 10, 60}, {218.6f, 3.6f, 100}, {218.6f, -2.6f, 10}, {218.6f, -10, 50}, {204.4f, 12, 30}, {204.4f, 5, 90},      // terrace of the International Affairs building
@@ -31,14 +31,17 @@ void build(World& w) {
         {88.1f, -211.0f, 18}, {88.1f, -215.6f, 70}, {88.2f, -220.8f, 105}, {82.8f, -213.3f, 1}, {82.9f, -216.4f, 53}, {83.4f, -220.9f, 40},                                                   // before Wallach and John Jay: 1520 to 1538
         {-50.9f, -205.2f, 20}, {-52.6f, -211.9f, 80}, {-52.6f, -221.0f, 40}, {-52.6f, -224.2f, 0}, {-52.6f, -230.5f, 60},                         // before Lerner Hall
         {-58.7f, -139.0f, 30}, {-63.4f, -138.85f, 70}, {-68.1f, -138.65f, 10}}) put(w, "tb_strap3", q.x, q.y, q.deg);      // 1880: under the south wall of Pulitzer Hall
-    // boards on black frames: Pupin plaza (536), Revson plaza (976 to 1048, 1184)
-    for (At q : {At{-33.0f, 164.0f, 90}, {-33.0f, 169.8f, 91}, {-33.4f, 175.3f, 89},
-        {123.4f, -23.2f, 90}, {123.7f, -30.7f, 91}, {123.8f, -35.4f, 89}, {123.05f, -39.95f, 90}, {124.88f, -39.88f, 90.6f}, {124.4f, -47.2f, 91}, {121.9f, -61.0f, 88}, {134.3f, -16.3f, 94}, {130.4f, -15.9f, 89},
-        {127.2f, -67.9f, 0}, {129.9f, -67.8f, 2}, {132.9f, -68.0f, -3}, {136.8f, -67.9f, 1}, {141.2f, -67.8f, -2}}) picnic(w, q.x, q.y, q.deg);
-    put(w, "tb_chair", -29.9f, 169.6f, 96);      // one left beside them (536)
+    // boards on black frames: Pupin plaza (536), Revson plaza (size and places fitted to 978, 980, 984, 986, 1000, 1008, 1180, 1184)
+    for (At q : {At{-33.1f, 162.9f, 90}, {-33.1f, 167.8f, 91}, {-33.2f, 172.8f, 89},
+        {123.12f, -22.9f, 91}, {123.16f, -28.0f, 89.3f}, {123.2f, -34.5f, 90.3f}, {122.98f, -39.27f, 90}, {124.82f, -39.4f, 89}, {124.0f, -47.65f, 93}}) picnic(w, q.x, q.y, q.deg);
+    for (At q : {At{123.4f, -55.25f, 0}, {128.1f, -16.2f, 1}, {131.1f, -16.05f, -4}, {135.3f, -15.7f, 0}, {127.45f, -68.7f, -1}, {130.3f, -68.05f, -3}, {133.4f, -67.75f, -1.6f}, {137.85f, -67.9f, -1}, {141.0f, -68.05f, 0}}) picnic(w, q.x, q.y, q.deg, .75f);
+    put(w, "tb_chair", -31.6f, 166.4f, -80);      // one left beside them (520, 536)
     // round tables with loose armchairs: setts before Greene Hall (1072 to 1088, 1144), Furnald's garden (1912), the glass link (1920)
     cafe(w, 150.4f, -53.2f, 30, {{-100, .12f}, {38, .2f}}); cafe(w, 150.8f, -43.3f, 10, {{80, .1f}}); cafe(w, 150.6f, -35.5f, 0, {{-104, .1f}, {74, .12f}, {-14, .3f}}); cafe(w, 151.0f, -28.9f, 70, {{6, .25f}}); cafe(w, 156.6f, -49.9f, 45, {{140, .18f}, {-12, .22f}});
-    cafe(w, -80.75f, -156.6f, 20, {{8, .26f}, {93, .16f}}); cafe(w, -80.95f, -163.9f, 50, {{12, .24f}}); cafe(w, -81.0f, -169.0f, 75, {{25, .22f}}); cafe(w, -91.75f, -161.7f, 0, {{-128, .2f}, {-20, .16f}}); cafe(w, -96.6f, -138.7f, 34, {{178, .2f}, {-72, .16f}});
+    cafe(w, -80.75f, -156.6f, 20, {{8, .26f}, {93, .16f}}); cafe(w, -80.95f, -163.9f, 50, {{12, .24f}}); cafe(w, -81.0f, -169.0f, 75, {{25, .22f}}); cafe(w, -91.75f, -161.7f, 0, {{-128, .2f}, {-20, .16f}}); 
+    { const float z = 41.18f; w.put("tb_cafe", {-94.2f, -138.76f, z}, .6f); w.put("tb_chair", {-94.35f, -139.66f, z}, 220 * PI / 180); w.put("tb_chair", {-95.2f, -139.55f, z}, 138 * PI / 180); }      // on the landing of Pulitzer Hall (b_pulitzer.cpp, terrace), which groundZ does not know
+    // court of the engineering terrace: seen in no film, the same set as elsewhere
+    cafe(w, 89, 164, 15, {{100, .1f}, {205, .22f}, {330, .14f}}); cafe(w, 91, 168, 50, {{20, .12f}, {190, .18f}}); cafe(w, 95, 162, 70, {{60, .16f}, {170, .1f}, {285, .24f}});
 }
 static Own reg({}, build, 1);
 }

@@ -84,7 +84,7 @@ void court(World& w) {
     w.put("cart_bin", {77.35f, 39.6f, ZC}, PI / 2, 0, 0, {12, 40, 24}); w.put("cart_bin", {77.35f, 40.35f, ZC}, PI / 2, 0, 0, {46, 50, 58}); w.put("cart_bin", {77.35f, 41.1f, ZC}, PI / 2, 0, 0, {12, 32, 90}); w.put("cart_bin", {89.6f, 45.4f + .0f, ZC}, 0, 0, 0, {24, 104, 56}, .95f);
     for (float y : {37.3f, 39.75f, 42.25f}) stairRail(w, {91.7f, y, ZC}, {93.35f, y, ZL});
     skylight(w, 99.7f, 97.0f, 37.7f, 42.9f, ZL - .1f, 50.1f); railFence(w, {96.88f, 37.6f}, {96.88f, 43.0f}, ZL); railFence(w, {96.9f, 43.0f}, {99.6f, 43.0f}, ZL); railFence(w, {99.6f, 37.6f}, {96.9f, 37.6f}, ZL); railFence(w, {99.55f, 32.5f}, {99.55f, 37.4f}, ZL); railFence(w, {99.55f, 43.2f}, {99.55f, 47.9f}, ZL);
-    for (int k = 0; k < 3; k++) w.put("trash_campus", {98.0f + k * .82f, 43.75f, ZL}, PI); w.put("strap_bench", {74.0f, 50.0f, ZL}, PI / 2);
+    for (int k = 0; k < 3; k++) w.put("trash_campus", {97.0f + k * .82f, 43.65f, ZL}, PI); w.put("strap_bench", {74.0f, 50.0f, ZL}, PI / 2);
     // south edge: chained posts on the pale kerb, brick steps down to the chapel, iron arch on the axis
     const float Y0 = 19.72f; posts(w, {{78.4f, Y0}, {80.25f, Y0}, {82.1f, Y0}, {84.1f, Y0}}); posts(w, {{88.5f, Y0}, {90.3f, Y0}, {92.15f, Y0}, {94.0f, Y0}}); posts(w, {{73.0f, Y0}, {75.2f, Y0}}); posts(w, {{97.3f, Y0}, {99.5f, Y0}}); ironArch(w, 86.3f, 19.9f, ZL); for (float x : {76.0f, 78.0f, 94.5f, 96.6f}) stairRail(w, {x, 19.35f, ZL}, {x, 17.9f, 45.45f});
     for (vec3 t : {vec3{91.6f, 47.4f, 7}, vec3{93.8f, 35.2f, 5}, vec3{80.8f, 32.2f, 6}}) w.trees.push_back({{t.x, t.y, ZW - .1f}, t.z * .0254f, "Yoshino Cherry"});
