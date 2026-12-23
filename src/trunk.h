@@ -5,7 +5,8 @@
 #pragma once
 #include "treegrow.h"
 #include <unordered_map>
-struct Build { float flare, toes, toe, oval, lump, burls, scars, lips, stubs, relief, fork; };      // growth above the roots (share of the radius), how many root toes and how far they stand out, flatness, unevenness; how many burls, healed scars, lips and stubs; bark relief in metres; width of the collars
+static float fineBark(const Habit& h) { return h.leaf == 7 && h.bark == M_BARK_ROUGH ? 4.f : 1.f; }      // the slender maples carry the rough sheet at a smaller scale: threads a centimetre wide
+struct Build { float flare, toes, toe, oval, lump, burls, scars, lips, stubs, relief, fork; float side = 0, waist = 0, cord = 0; };      // side: how much the roots favour one side; waist: how much slimmer a short stem is than its fork; cord: its limbs run down it to the ground as ridges, and how far they stand out; growth above the roots (share of the radius), how many root toes and how far they stand out, flatness, unevenness; how many burls, healed scars, lips and stubs; bark relief in metres; width of the collars
 static float vn3(vec3 p) { int x = int(std::floor(p.x)), y = int(std::floor(p.y)), z = int(std::floor(p.z)); float a = p.x - x, b = p.y - y, c = p.z - z; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); auto h = [&](int i, int j, int k) { return hashf(x + i + (z + k) * 157, y + j + (z + k) * 113); }; return mixf(mixf(mixf(h(0, 0, 0), h(1, 0, 0), a), mixf(h(0, 1, 0), h(1, 1, 0), a), b), mixf(mixf(h(0, 0, 1), h(1, 0, 1), a), mixf(h(0, 1, 1), h(1, 1, 1), a), b), c) * 2 - 1; }
 struct Bole {
     struct Tube { std::vector<vec3> p, u; std::vector<float> r, s; bool trunk = false; int seg = -1; float k = .05f, cut = 0, u0 = 0, v0 = 0; int rep = 1; vec3 lo, hi; float back = 0; };
@@ -19,7 +20,7 @@ struct Bole {
     void add(const Seg& s, bool trunk, float cut, float k, int id, Rng& g, float back = 0) {      // back: how far the piece is drawn on backwards into its parent, so that its foot closes on all sides
         Tube q; q.trunk = trunk; q.seg = id; q.k = k; q.cut = cut; q.p = s.p; q.r = s.rr.empty() ? s.r : s.rr; if (back > .01f) { q.p.insert(q.p.begin(), q.p[0] - normalize(q.p[1] - q.p[0]) * back); q.r.insert(q.r.begin(), q.r[0]); q.back = back; cut += back; } float a = 0; vec3 u{1, 0, 0}; q.lo = {1e9f, 1e9f, 1e9f}; q.hi = {-1e9f, -1e9f, -1e9f}; const size_t n = q.p.size();
         for (size_t i = 0; i < n; i++) { if (i) a += length(q.p[i] - q.p[i - 1]); q.s.push_back(a); vec3 d = normalize(q.p[std::min(n - 1, i + 1)] - q.p[i ? i - 1 : 0]); u = turn(u, d); q.u.push_back(u); if (a < cut + .5f) { q.lo = vmin(q.lo, q.p[i] - vec3{1, 1, 1} * (q.r[i] * 1.6f + k)); q.hi = vmax(q.hi, q.p[i] + vec3{1, 1, 1} * (q.r[i] * 1.6f + k)); } }
-        q.cut = std::min(cut, a); q.rep = std::max(1, int(2 * PI * at(q, std::min(a * .5f, 1.4f)) / 1.2f + .5f)); q.u0 = g.f(); q.v0 = g.f(); t.push_back(std::move(q));
+        q.cut = std::min(cut, a); q.rep = std::max(1, int(2 * PI * at(q, std::min(a * .5f, 1.4f)) * fineBark(h) / 1.2f + .5f)); q.u0 = g.f(); q.v0 = g.f(); t.push_back(std::move(q));
     }
     static size_t seg(const Tube& q, float s) { size_t i = size_t(std::upper_bound(q.s.begin(), q.s.end(), s) - q.s.begin()); return std::min(std::max<size_t>(i, 1), q.s.size() - 1) - 1; }
     static float at(const Tube& q, float s) { size_t i = seg(q, s); return mixf(q.r[i], q.r[i + 1], clampf((s - q.s[i]) / std::max(1e-5f, q.s[i + 1] - q.s[i]), 0, 1)); }
@@ -32,7 +33,7 @@ struct Bole {
         const float dir = std::cos(a), dis = std::sin(a), up = smoothstep(zc, zc - 1.1f, z); vec3 w{dir * R0, dis * R0, z}; vec3 sd{seed * 7.3f, seed * 3.1f, seed * 5.7f};
         float o = r * (1 + up * (B.oval * std::cos(2 * (a - ph) + .22f * z) + B.oval * .5f * std::cos(3 * (a - ph3) - .35f * z))) + up * R0 * B.lump * (.62f * vn3(vec3{w.x * 2.6f, w.y * 2.6f, w.z * 1.15f} + sd) + .38f * vn3(vec3{w.x * 6.5f, w.y * 6.5f, w.z * 3.1f} + sd));
         const float zz = std::max(z, -.12f), f1 = std::exp(-std::max(0.f, zz) / (R0 * 1.15f + .04f)) * (zz < 0 ? 1 - zz * 1.5f : 1), f2 = std::exp(-std::max(0.f, zz) / (R0 * .78f + .02f)) * (zz < 0 ? 1 - zz * 2.f : 1);
-        if (f1 > .004f) { size_t n = toe.size(); float best = 0; if (n > 1) for (size_t i = 0; i < n; i++) { const auto &c = toe[i], &q = toe[(i + 1) % n], &b = toe[(i + n - 1) % n]; float x = std::remainder(a + .10f * lipNoise(a, z * .4f) * .5f - c.first, 2 * PI), hw = .5f * std::fabs(std::remainder((x < 0 ? c.first - b.first : q.first - c.first), 2 * PI)); x = std::fabs(x) / std::max(.05f, hw); if (x < 1) best = std::max(best, c.second * std::pow(1 - std::pow(x, 2.5f), h.bark == M_BARK_PLANE ? .55f : .62f)); } o += R0 * (B.flare * f1 * (.45f + .55f * best) + B.toe * f2 * best); }
+        if (f1 > .004f) { size_t n = toe.size(); float best = 0; if (n > 1) for (size_t i = 0; i < n; i++) { const auto &c = toe[i], &q = toe[(i + 1) % n], &b = toe[(i + n - 1) % n]; float x = std::remainder(a + .10f * lipNoise(a, z * .4f) * .5f - c.first, 2 * PI), hw = .5f * std::fabs(std::remainder((x < 0 ? c.first - b.first : q.first - c.first), 2 * PI)); x = std::fabs(x) / std::max(.05f, hw); if (x < 1) best = std::max(best, c.second * std::pow(1 - std::pow(x, 2.5f), h.bark == M_BARK_PLANE ? .55f : .62f)); } o += R0 * (B.flare * f1 * (.45f + .55f * best) + B.toe * f2 * best) * (1 + B.side * std::cos(a - ph)); }
         for (auto& m : marks) {
             float dz = (z - m.z) / m.rz; if (std::fabs(dz) > 3.4f) continue; float da = std::remainder(a - m.a, 2 * PI) * R0 / m.w; if (std::fabs(da) > 3.2f) continue;
             if (m.kind == 2) { dz += m.q * .5f * da * da * .3f + .22f * std::sin(da * 2.7f + m.q * 9) ; const float e = std::exp(-da * da * da * da * 1.1f), y = dz > 0 ? std::exp(-dz * dz * .55f) : std::exp(-dz * dz * 4.2f); o += m.h * e * (y * (1 + .55f * vn3({w.x * 43, w.y * 43 + m.q * 9, w.z * 60})) - .22f * std::exp(-(dz + 1.1f) * (dz + 1.1f) * 3.f)); }
@@ -59,7 +60,7 @@ struct Bole {
     float reach(int id, vec3 c, vec3 e, float r) const { for (auto& q : t) if (q.seg == id) { const float x = out(q, c, e, r, around(c, r * 2 + .2f, q)); return std::fabs(x - r) < r * .8f + .12f ? x : r; } return r; }      // for the strings of lights
     const Tube* find(int id) const { for (auto& q : t) if (q.seg == id) return &q; return nullptr; }
     void mesh(Mesh& m, int lod) const {
-        const auto& hb = h; const bool pl = hb.bark == M_BARK_PLANE; const float vs = hb.bark == M_BARK_ROUGH || hb.bark == M_BARK_SHAG ? .5f : 1.f;
+        const auto& hb = h; const bool pl = hb.bark == M_BARK_PLANE; const float vs = (hb.bark == M_BARK_ROUGH || hb.bark == M_BARK_SHAG ? .5f : 1.f) * fineBark(hb), v1 = vs / fineBark(hb);
         struct Mine { vec3 dip; float e; int piece; bool hid; }; std::vector<Mine> own; const size_t v00 = m.v.size(); std::vector<uint32_t> tris; float eMax = 0;
         for (auto& q : t) {
             const float edge0 = lod == 0 ? q.trunk ? .0165f : .021f : lod == 1 ? .050f : .13f, L = q.cut; const float rm = q.trunk ? R0 : at(q, .3f); const int unit = q.trunk && lod < 2 ? 16 : 8; int n0 = unit * std::max(1, int(2 * PI * rm / edge0 / unit + .5f)); if (lod == 2) n0 = std::max(q.trunk ? 16 : 8, std::min(n0, 16));
@@ -68,7 +69,7 @@ struct Bole {
             const bool dome = q.trunk && L >= q.s.back() - 1e-3f; if (dome) { const float r = at(q, L) * .9f, da = std::max(.18f, rg.back().e * (lod ? 1.4f : 2.f) / r); for (float u = da; u < 1.4f; u += da) rg.push_back({L, cur, rg.back().e, u}); }      // over the end of the trunk a dome, which closes the floor of the fork between the limbs
             uint32_t prev = 0; int pn = 0; const int piece = int(&q - &t[0]);
             for (size_t k = 0; k < rg.size(); k++) {
-                const float s1 = rg[k].s, r = at(q, s1); const int n = rg[k].n; vec3 c = axis(q, s1), d = along(q, s1), u = turn(side(q, s1), d), w = cross(d, u); auto near = around(c, r * 2 + q.k + .12f, q); const uint32_t b = uint32_t(m.v.size()); const float vv = q.v0 * 2.4f * (vs * 2) / 2 + s1 + r * rg[k].up, cu = std::cos(rg[k].up), su = std::sin(rg[k].up);
+                const float s1 = rg[k].s, r = at(q, s1); const int n = rg[k].n; vec3 c = axis(q, s1), d = along(q, s1), u = turn(side(q, s1), d), w = cross(d, u); auto near = around(c, r * 2 + q.k + .12f, q); const uint32_t b = uint32_t(m.v.size()); const float vv = q.v0 * 2.4f * (v1 * 2) / 2 + s1 + r * rg[k].up, cu = std::cos(rg[k].up), su = std::sin(rg[k].up);
                 const float inner = clampf(.55f + .45f * length(vec2{c.x, c.y}) / (hb.R * .8f) + .35f * clampf(1 - c.z / hb.base, 0, 1), .55f, 1), fade = smoothstep(L + .02f, L - (q.trunk ? .9f : .6f), s1) * smoothstep(.035f, .10f, r);
                 const float f0 = smoothstep(.040f, .010f, r), up = pl ? mixf(.74f, 1.10f, smoothstep(.5f, 5.5f, c.z)) : mixf(1.f, .86f, smoothstep(1.5f, 5, c.z)); const float tb[3] = {mixf(hb.bt.r * up, hb.tt.r, f0), mixf(hb.bt.g * up, hb.tt.g, f0), mixf(hb.bt.b * up * (pl ? mixf(.90f, 1.f, smoothstep(.5f, 5, c.z)) : 1), hb.tt.b, f0)};
                 for (int j = 0; j <= n; j++) {
