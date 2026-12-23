@@ -278,12 +278,12 @@ def dolphins():
         for q in range(6): a = -2.2 + .55 * q; g.tube([(s * (.55 + .10 * math.cos(a)), -.150, .25 + .13 * math.sin(a)), (s * (.55 + .19 * math.cos(a)), -.120, .25 + .21 * math.sin(a))], .008, .004, cut=True)
         g.tube([(s * .20, -.03, .02), (s * .45, -.035, .02), (s * .80, -.03, .02)], (.035, .032, .026), .01)
     return [[o] for o in g.mesh("dl", mat("MARBLE"), [5200, 1300, 220])]
-def IR(): return Build().mat(mat("IRON"))
+def IR(): return Build().mat(mat("IRON", (138, 141, 150)))
 def spiral(b, c, r, a0, turns, w, k, dirn=1, ax=((1, 0, 0), (0, 0, 1)), n=12):
     t = np.linspace(0, 1, n); u, v = V(*ax[0]), V(*ax[1]); b.tube([V(*c) + (u * math.cos(a0 + dirn * 2 * PI * turns * q) + v * math.sin(a0 + dirn * 2 * PI * turns * q)) * r * (1 - .82 * q) for q in t], w, k)
 def gatepost(lod):
     """openwork iron pier of the chapel's gates on its block of exposed-pebble concrete: block .62 wide and .62 high, square cage with four spears under pointed arches and scrolls, tapering upper cage of knots, 3.0 m to the springing"""
-    b = Build().mat(mat("GRANITE", (116, 108, 90))); b.box((-.31, -.31, -.3), (.31, .31, .60), "td"); b.rect([(0, .60), (-.02, .62)], .31, .31); b.mat(mat("IRON")); z0 = .62; k = (5, 4, 3)[lod]; q0 = lod == 0; W = .148
+    b = Build().mat(mat("GRANITE", (116, 108, 90))); b.box((-.31, -.31, -.3), (.31, .31, .60), "td"); b.rect([(0, .60), (-.02, .62)], .31, .31); b.mat(mat("IRON", (138, 141, 150))); z0 = .62; k = (5, 4, 3)[lod]; q0 = lod == 0; W = .148
     for sx in (-1, 1):
         for sy in (-1, 1): b.box((sx * W - .021, sy * W - .021, z0), (sx * W + .021, sy * W + .021, z0 + 1.40), "d"); b.rect([(0, 1.40), (.012, 1.41), (.012, 1.43), (-.004, 1.45)] if lod < 2 else [(0, 1.40), (-.01, 1.45)], .02, .02, (sx * W, sy * W, z0)); T = .098; b.tube([(sx * .118, sy * .118, z0 + 1.34), (sx * T, sy * T, z0 + 1.80), (sx * .074, sy * .074, z0 + 2.34)], (.024, .022, .019), 4)
     for z, h, w in ((.05, .022, W), (.21, .018, W), (.80, .026, W + .008), (.98, .016, W), (1.17, .016, W), (1.33, .022, W + .012), (1.80, .032, .118), (2.33, .04, .098)): b.box((-w - .018, -w - .018, z0 + z), (w + .018, w + .018, z0 + z + h)) if (lod == 2 or w < .13) else [b.box(l, m) for l, m in (((-w, -w - .016, z0 + z), (w, -w + .016, z0 + z + h)), ((-w, w - .016, z0 + z), (w, w + .016, z0 + z + h)), ((-w - .016, -w, z0 + z), (-w + .016, w, z0 + z + h)), ((w - .016, -w, z0 + z), (w + .016, w, z0 + z + h)))]
