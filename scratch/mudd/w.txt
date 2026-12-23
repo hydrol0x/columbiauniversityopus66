@@ -1,0 +1,7 @@
+schapiro_colonnade   -13.4 162.6 0 9 0
+into_schapiro_porch  0.4 156 90 9 0
+mudd_street_terrace  40 197 0 40 0
+mudd_east_terrace    115 197 270 14 0
+wall_120th_mudd      85 205 270 8 0
+schapiro_street_door 0.4 201 270 8 0
+drum_from_plaza      30 160 40 10 0

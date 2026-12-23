@@ -1,0 +1,16 @@
+p='src/b_law.cpp'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+r("if (x > 3.5f && x < L - 3.5f) pc.push_back(x); } pc.push_back(1.3f)","if (x > 3.5f && x < L - 3.5f) pc.push_back(e == 0 && x > c + 9 ? x - .98f : x); } pc.push_back(1.3f)")
+r("const float yd = ENT - 9.75f;","const float yd = ENT - 8.7f;")
+r("ENT - 9.75f","ENT - 8.7f",2)
+r("a = LY1 - yd - .14f, b","a = LY1 - yd - .20f, b")
+r("mid = a + (b - a) * .50f, e = mid + .98f;","mid = a + 1.12f, e = mid + 1.02f;")
+r("m.box({x - .42f, g - .22f, D - .1f}, {x + .42f, g + .4f, SOF}, M_PAINT, 16 | 32);","const float hw = e == 0 && x > LY1 - ENT + 7 && x < LY1 - ENT + 9 ? .33f : .42f; m.box({x - hw, g - .22f, D - .1f}, {x + hw, g + .4f, SOF}, M_PAINT, 16 | 32);")
+open(p,'w').write(s)
+p='shaders/facade.glsl'; s=open(p).read()
+r("kind == 3 ? vec3(.74, .62, .44) : mix(mix(","kind == 3 ? vec3(.62, .44, .20) : mix(mix(")
+r("else if (r < .52) { a = step(z, .75);","else if (r < .52 && kind != 3) { a = step(z, .75);")
+r("q = g < .62 ? vec3(.06, .055, .055)","q = kind == 3 ? vec3(.26, .022, .045) : g < .62 ? vec3(.06, .055, .055)")
+open(p,'w').write(s)

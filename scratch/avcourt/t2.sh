@@ -1,0 +1,1 @@
+nvidia-smi | tail -15; ls -la /tmp/.X11-unix | tail -5; ls /tmp/.X*-lock 2>/dev/null | wc -l; ps aux | grep -c Xvfb; xvfb-run -a -s '-screen 0 1280x800x24' bash -c 'echo disp $DISPLAY; (xdpyinfo || glxinfo -B) 2>&1 | head -5'

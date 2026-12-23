@@ -1,0 +1,39 @@
+// Leaves out what stands behind buildings. A 1 m map of solid building columns is made from the finished walls and roofs when the world loads; every frame the
+// horizon those columns draw around the eye is traced outwards, and a box whose top stays under that horizon in every direction it covers cannot be seen.
+#include "render.h"
+#include <cstring>
+float roofAt(vec2 q, int skip);
+static const float OX = -470, OY = -780; static const int GW = 960, GH = 1420, AZ = 720;
+static float ringAt(int k) { return k < 90 ? 3.f + k * 1.5f : k < 170 ? 138.f + (k - 90) * 3.f : 378.f + (k - 170) * 6.f; }      // sample distances
+static int ringOf(float d) { return d < 138 ? int((d - 3.f) / 1.5f) : d < 378 ? 90 + int((d - 138.f) / 3.f) : 170 + int((d - 378.f) / 6.f); }  // last sample not beyond d
+void Occluder::build(const World& w) {
+    auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<float> top(size_t(GW) * GH, -1e9f); std::vector<uint8_t> wall(top.size(), 0), foot(top.size(), 0); std::vector<float> gz(top.size(), -1e9f);
+    parallelFor(GH, [&](int j) { for (int i = 0; i < GW; i++) foot[size_t(j) * GW + i] = roofAt({OX + i + .5f, OY + j + .5f}, -1) > -1e8f; }, 32);
+    for (size_t t = 0; t < nt; t++) {
+        vec3 a = m.v[m.i[t * 3]].p, b = m.v[m.i[t * 3 + 1]].p, c = m.v[m.i[t * 3 + 2]].p; float x0 = std::min({a.x, b.x, c.x}) - OX, x1 = std::max({a.x, b.x, c.x}) - OX, y0 = std::min({a.y, b.y, c.y}) - OY, y1 = std::max({a.y, b.y, c.y}) - OY; if (x1 < 1 || y1 < 1 || x0 > GW - 2 || y0 > GH - 2) continue;
+        float det = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y), area = length(cross(b - a, c - a));
+        if (std::fabs(det) > .05f * area) {         // roofs and floors: highest surface over each cell centre
+            for (int j = std::max(0, int(y0)); j <= std::min(GH - 1, int(y1)); j++) for (int i = std::max(0, int(x0)); i <= std::min(GW - 1, int(x1)); i++) { float px = OX + i + .5f - a.x, py = OY + j + .5f - a.y, u = (px * (c.y - a.y) - (c.x - a.x) * py) / det, v = ((b.x - a.x) * py - px * (b.y - a.y)) / det; if (u < 0 || v < 0 || u + v > 1) continue; float& z = top[size_t(j) * GW + i]; z = std::max(z, a.z + (b.z - a.z) * u + (c.z - a.z) * v); }
+        } else {                                     // walls: the cells they cross between knee and head height
+            vec3 nn = cross(b - a, c - a); float nl = std::sqrt(nn.x * nn.x + nn.y * nn.y) + 1e-9f, mx = (a.x + b.x + c.x) / 3, my = (a.y + b.y + c.y) / 3; for (float sd : {1.6f, -1.6f}) { int gi = int(mx + nn.x / nl * sd - OX), gj = int(my + nn.y / nl * sd - OY); if (gi < 0 || gj < 0 || gi >= GW || gj >= GH) continue; float& g = gz[size_t(gj) * GW + gi]; if (g < -1e8f) g = w.groundZ(OX + gi + .5f, OY + gj + .5f);        // the pavement on either side of it
+            float lo = std::min({a.z, b.z, c.z}), hi = std::max({a.z, b.z, c.z}); if (lo > g + 3 || hi < g + 1) continue; vec3 e[3] = {a, b, c};
+            for (int k = 0; k < 3; k++) { vec3 p = e[k], q = e[(k + 1) % 3]; if (std::max(p.z, q.z) < g + 1 || std::min(p.z, q.z) > g + 3) continue; int n = 1 + int(length(vec2{q.x - p.x, q.y - p.y}) * 3); for (int s = 0; s <= n; s++) { float f = float(s) / n; int i = int(p.x + (q.x - p.x) * f - OX), j = int(p.y + (q.y - p.y) * f - OY); if (i >= 0 && j >= 0 && i < GW && j < GH) wall[size_t(j) * GW + i] = 1; } } }
+        }
+    }
+    // porches, arcades and passages are reached from outside without crossing a wall, so they are not solid
+    std::vector<uint8_t> open(top.size(), 0); std::vector<int> q; for (int j = 1; j < GH - 1; j++) for (int i = 1; i < GW - 1; i++) { int k = j * GW + i; if (!foot[k]) { open[k] = 1; if (wall[k]) continue; if (foot[k - 1] || foot[k + 1] || foot[k - GW] || foot[k + GW]) q.push_back(k); } }
+    for (size_t s = 0; s < q.size(); s++) for (int d : {-1, 1, -GW, GW}) { int k = q[s] + d; if (k < GW || k >= GW * (GH - 1) || k % GW == 0 || k % GW == GW - 1) continue; if (!open[k] && foot[k] && !wall[k]) { open[k] = 1; q.push_back(k); } }
+    h.assign(top.size(), -1e9f); size_t n = 0; for (int j = 2; j < GH - 2; j++) for (int i = 2; i < GW - 2; i++) { float z = 1e9f; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { int k = (j + y) * GW + i + x; if (open[k] || !foot[k]) { z = -1e9f; break; } z = std::min(z, top[k]); } if (z > -1e8f) { h[size_t(j) * GW + i] = z - .4f; n++; } }
+    if (getenv("OCCMAP")) { FILE* f = fopen(getenv("OCCMAP"), "wb"); fprintf(f, "P6 %d %d 255\n", GW, GH); for (int j = GH - 1; j >= 0; j--) for (int i = 0; i < GW; i++) { size_t k = size_t(j) * GW + i; uint8_t c[3] = {uint8_t(foot[k] ? 90 + 90 * open[k] : 0), uint8_t(h[k] > -1e8f ? 200 : 0), uint8_t(wall[k] ? 255 : 0)}; fwrite(c, 1, 3, f); } fclose(f); }
+    hz.assign(size_t(AZ) * RINGS, -1e9f); fprintf(stderr, "occluder: %.0f ha of solid building\n", n / 1e4);
+}
+void Occluder::look(vec3 e) {
+    if (h.empty() || (e.x == eye.x && e.y == eye.y && e.z == eye.z && on)) return; eye = e; int i = int(e.x - OX), j = int(e.y - OY); on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
+    parallelFor(AZ, [&](int a) { float t = (a + .5f) * 2 * PI / AZ, cx = std::cos(t), cy = std::sin(t), m = -1e9f; float* r = &hz[size_t(a) * RINGS]; for (int k = 0; k < RINGS; k++) { float d = ringAt(k); int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (i >= 0 && j >= 0 && i < GW && j < GH) m = std::max(m, (h[size_t(j) * GW + i] - e.z) / d); r[k] = m; } }, 90);
+}
+bool Occluder::hidden(vec3 lo, vec3 hi) const {
+    if (!on) return false; float dx = std::max({0.f, lo.x - eye.x, eye.x - hi.x}), dy = std::max({0.f, lo.y - eye.y, eye.y - hi.y}), dn = std::sqrt(dx * dx + dy * dy); if (dn < 6) return false;
+    float fx = std::max(std::fabs(lo.x - eye.x), std::fabs(hi.x - eye.x)), fy = std::max(std::fabs(lo.y - eye.y), std::fabs(hi.y - eye.y)), rise = hi.z - eye.z, s = rise > 0 ? rise / dn : rise / std::sqrt(fx * fx + fy * fy); int k = std::min(RINGS - 1, ringOf(dn));
+    float c = std::atan2((lo.y + hi.y) / 2 - eye.y, (lo.x + hi.x) / 2 - eye.x), mn = 0, mx = 0; for (float x : {lo.x, hi.x}) for (float y : {lo.y, hi.y}) { float d = std::atan2(y - eye.y, x - eye.x) - c; d -= std::round(d / (2 * PI)) * 2 * PI; mn = std::min(mn, d); mx = std::max(mx, d); }
+    int a0 = int(std::floor((c + mn) * AZ / (2 * PI) - .5f)) - 1, a1 = int(std::ceil((c + mx) * AZ / (2 * PI) - .5f)) + 1; for (int a = a0; a <= a1; a++) if (hz[size_t(((a % AZ) + AZ) % AZ) * RINGS + k] < s) return false; return true;
+}

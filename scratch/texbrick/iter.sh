@@ -1,0 +1,2 @@
+. /tmp/claude-0/s/948675706019/scratchpad/env.sh
+ninja -C build 2>&1 | tail -1; TEX=2048 FRAMES=12 python3 /tmp/claude-0/s/948675706019/scratchpad/reshoot.py /tmp/claude-0/s/948675706019/scratchpad/texbrick/shots $SECS 2>&1 | tail -30; xvfb-run -a -s "-screen 0 1920x1080x24" ./build/morningside --tex 2048 --shots /tmp/claude-0/s/948675706019/scratchpad/texbrick/near.txt /tmp/claude-0/s/948675706019/scratchpad/texbrick/a2 --size 1920 1080 --frames 16 2>&1 | grep -v ": 0\."

@@ -1,0 +1,1 @@
+cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-ad4dcfa6aab18a94c; STREET_PREVIEW=/tmp/claude-0/s/948675706019/scratchpad/posts/prev timeout 230 blender -b --python tools/blender/b_posts.py -- assets/models $* camera_tree phone_pole

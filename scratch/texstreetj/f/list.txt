@@ -1,0 +1,13 @@
+hexA tour:52 1156 2060 2.4
+hexB tour:42 1900 1700 3
+blkA tour:508 1429 1917 2.4
+blkB tour:500 2282 1508 3
+panA tour:552 2149 1954 2.4
+panB tour:704 1962 1966 2.4
+setA tour:1080 2262 1965 2.4
+setB tour:1078 2025 1640 3
+walA tour:2244 2020 2100 2.4
+aspA tour:1040 2273 1787 4
+aspB tour:1428 1692 1921 2.4
+aspC tour:1392 1562 1812 2.4
+hexC tour:56 1900 1900 2.4

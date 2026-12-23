@@ -1,0 +1,11 @@
+car_sedan
+car_suv
+car_taxi
+car_suvl
+car_hatch
+van_delivery
+van_shuttle
+bus_mta
+truck_box
+truck_kitchen
+food_truck

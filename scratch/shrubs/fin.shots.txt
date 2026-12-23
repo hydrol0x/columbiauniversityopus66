@@ -1,0 +1,47 @@
+riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s
+no proto uc_bush
+no proto uc_bush
+no proto uc_bush
+no proto uc_bush
+no proto uc_bush
+no proto uc_bush
+street fronts: 181 buildings, 525k triangles
+streets: 2159 parked cars, 378 lamps, 43 junctions
+planting: 167 mulch rings
+broadway: 25108 static triangles
+south-west quad: 12k static triangles
+median: 77 shrubs
+broadway: 371 shrubs in the median
+lawns: 3210 fallen leaves
+trees: 4477 placed, 53k triangles per detailed tree, 0.7s
+winter: 139 lengths of film round the hedges
+hedges: 2344 lengths
+shrubs: 485 asked for by species
+world built in 3.2s
+static 3331276 tris, 5229584 verts, 1402 chunks; 1327 prototypes, 398922 instances, 1444 lights
+grass: 140470 m2 of lawn, 47618 triangles, 42091 m of edge, 589918 patches in 13577 blocks, 111170 covered cells, 1.17s
+occluder: 28 ha of solid building
+occluder 0.27s
+mirror map 0.12s
+gpu setup 7.5s (materials 3.5s)
+court_overcast: 0.2s, 286005 static + 919973 instanced tris, 188 draws
+uris_overcast: 0.1s, 709751 static + 1764711 instanced tris, 287 draws
+court_summer: 0.2s, 286005 static + 953459 instanced tris, 182 draws
+uris_clear: 0.1s, 709751 static + 2032215 instanced tris, 268 draws
+hedge_overcast: 0.1s, 497522 static + 3109218 instanced tris, 282 draws
+revson_summer: 0.1s, 657120 static + 1413522 instanced tris, 245 draws
+butler_clear: 0.1s, 1263593 static + 2747044 instanced tris, 466 draws
+hc1: 0.1s, 1214703 static + 3707016 instanced tris, 465 draws
+hc2: 0.1s, 1214703 static + 3643938 instanced tris, 549 draws
+hc3: 0.1s, 1109533 static + 3996284 instanced tris, 481 draws
+pupin: 0.1s, 306474 static + 799095 instanced tris, 132 draws
+pupin_s: 0.1s, 306474 static + 827789 instanced tris, 132 draws
+lowbed: 0.2s, 457895 static + 1795728 instanced tris, 228 draws
+gate: 0.1s, 435656 static + 1716612 instanced tris, 243 draws
+buell: 0.1s, 508254 static + 1568535 instanced tris, 255 draws
+buell_s: 0.2s, 508254 static + 2771999 instanced tris, 222 draws
+eastq: 0.1s, 325412 static + 1671779 instanced tris, 185 draws
+lerner: 0.2s, 305772 static + 2809254 instanced tris, 149 draws
+revson: 0.1s, 657120 static + 1326164 instanced tris, 257 draws
+urisb: 0.2s, 490002 static + 2211591 instanced tris, 187 draws
+median: 0.2s, 730150 static + 3118340 instanced tris, 317 draws

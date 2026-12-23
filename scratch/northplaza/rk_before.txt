@@ -1,0 +1,25 @@
+  556s  colour  19.2  structure 0.83
+  584s  colour  17.2  structure 0.82
+  488s  colour  13.7  structure 0.78
+  600s  colour  14.4  structure 0.73
+  528s  colour  11.2  structure 0.78
+  542s  colour  12.8  structure 0.71
+  476s  colour  11.8  structure 0.74
+  500s  colour  11.4  structure 0.74
+  538s  colour  14.5  structure 0.61
+  552s  colour  10.6  structure 0.72
+  572s  colour  11.3  structure 0.67
+  640s  colour  10.8  structure 0.69
+  560s  colour  10.9  structure 0.67
+  516s  colour  10.8  structure 0.67
+  508s  colour   9.8  structure 0.70
+  524s  colour  12.5  structure 0.58
+  536s  colour  11.5  structure 0.61
+  576s  colour  10.4  structure 0.65
+  522s  colour   9.5  structure 0.64
+  660s  colour  10.1  structure 0.59
+  492s  colour   9.5  structure 0.60
+  464s  colour   8.7  structure 0.59
+  510s  colour   9.3  structure 0.55
+  656s  colour   8.6  structure 0.53
+mean of 24: colour 11.7, structure 0.675

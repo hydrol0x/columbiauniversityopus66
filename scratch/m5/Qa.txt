@@ -1,0 +1,18 @@
+scale 1
+move
+walk_ref overcast -100 -104.7 1.7 0 2 62
+steps_ref at:0615-1400:clear -12 -20 1.6 60 6 62
+scale 1
+move 32,0,0,0
+walk_full_rest overcast -100 -104.7 1.7 0 2 62
+steps_full_rest at:0615-1400:clear -12 -20 1.6 60 6 62
+move 32,.03,0,0
+walk_full_walk overcast -100 -104.7 1.7 0 2 62
+steps_full_walk at:0615-1400:clear -12 -20 1.6 60 6 62
+scale 0.7071
+move 32,0,0,0
+walk_half_rest overcast -100 -104.7 1.7 0 2 62
+steps_half_rest at:0615-1400:clear -12 -20 1.6 60 6 62
+move 32,.03,0,0
+walk_half_walk overcast -100 -104.7 1.7 0 2 62
+steps_half_walk at:0615-1400:clear -12 -20 1.6 60 6 62

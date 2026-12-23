@@ -1,0 +1,12 @@
+01_plaza overcast -.5 -98 1.7 90 0 62
+02_alma golden 4.5 -60.5 1.7 121 14 50
+05_butler summer -14 -128 1.7 -72 5 74
+08_avery overcast 30 26 1.7 18 10 78
+11_drone golden 40 -420 150 96 -14 62
+15_southlawn golden 20 -170 1.7 100 -4 62
+21_revson overcast 150 -60 9.5 30 2 70
+24_mathyard golden -60 60 1.7 200 6 74
+26_drone3 overcast 0 -200 60 90 -20 62
+34_top clear 0 -60 300 90 -80 62
+a_april at:0416-1300:fair -43 -37 2.6 100 -16 50
+b_night at:1222-1800:overcast -40 -104.7 1.7 5 4 70

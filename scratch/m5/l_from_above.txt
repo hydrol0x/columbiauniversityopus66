@@ -1,0 +1,1 @@
+from_above golden 40 -420 150 96 -14 62

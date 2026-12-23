@@ -1,0 +1,5 @@
+avenue_pole
+avenue_pole_b
+crossing_sign
+campus_lamp
+plaza_lamp

@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/948675706019/scratchpad/truth; cd /home/user/columbiauniversityopus66/.claude/worktrees/mrg; cp -r assets/light /tmp/light_keep_$$; ./build/morningside --bake basis_sky 2>&1 | tail -12; bash $S/occ.sh "$@"; rm -rf /tmp/light_keep_$$

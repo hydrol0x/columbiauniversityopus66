@@ -1,0 +1,2 @@
+plaza overcast -.5 -60 1.6 90 3 62
+steps at:0615-1400:clear -12 -20 1.6 60 6 62
