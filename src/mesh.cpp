@@ -97,6 +97,8 @@ void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vect
             auto U = [&](vec3 p) { vec3 w = xf(p); vec3 tt = xn({t.x, t.y, 0}); return w.x * tt.x + w.y * tt.y; };
             float v0 = org.z + (z + pr[q].z) * scl, v1 = std::fabs(d.y) > .3f * dl ? org.z + (z + pr[q + 1].z) * scl : v0 + dl;
             uint32_t i0 = vert(a, N, U(a), v0, m), i1 = vert(b, N, U(b), v0, m), i2 = vert(c, N, U(c), v1, m), i3 = vert(e, N, U(e), v1, m);
+            // a plain fascia sheltered by a moulding (string courses, plinth caps): tell the shader how far down it is, so that dark drips run from the moulding
+            if ((m == M_LIMESTONE || m == M_TERRACOTTA || m == M_PALESTONE) && std::fabs(d.x) < .1f * dl && d.y > .18f && d.y < .5f) { float out = 0; for (size_t j = q + 2; j < pr.size() && pr[j].z < pr[q + 1].z + .14f; j++) out = std::max(out, pr[j].o - pr[q + 1].o); if (out > .045f) { v[i0].ex[0] = v[i1].ex[0] = uint8_t(clampf(d.y * scl * 127 / 8, 1, 126)); v[i2].ex[0] = v[i3].ex[0] = 0; } }
             i.insert(i.end(), {i0, i1, i2, i0, i2, i3}); pl += dl;
         }
     }

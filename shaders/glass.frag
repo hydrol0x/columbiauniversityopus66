@@ -11,7 +11,7 @@ float bareTree(vec2 p, float seed, float px) {
     return c;
 }
 void main() {
-    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .095 : .08); F += (1. - F) * pow(1. - nv, 5.); bool rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
+    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b; float F = (coat ? .095 : .08); F += (1. - F) * pow(1. - nv, 3.6); bool rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
     if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F), 1.); return; }
     if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041), 1.); return; }      // panels in a railing: scratched, only a dull shine
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72)); float dist = length(uCam.xyz - vP);

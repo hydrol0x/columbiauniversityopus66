@@ -2,6 +2,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include "render.h"
+#include "meter.h"
 static const float PATCH = .5f, BLOCK = 4.f, FAR = 32.f;                    // metres; beyond FAR (at 720 lines and more) the surface alone shows the lawn
 static const int BLADES = 7500; static const float START[7] = {0, 1, 2, 4, 8, 16, FAR};      // blades in a full patch, distances at which the levels of detail begin
 static const float MX0 = -560, MY0 = -600, MS = .5f; static const int MW = 1560, MH = 3000;   // the map covers the campus and Riverside Park
@@ -53,7 +54,7 @@ void Renderer::drawGrass(const vec4 pl[6], const Camera& c) {
     for (auto& b : turf.block) { vec3 d{std::max(0.f, std::max(b.lo.x - c.p.x, c.p.x - b.hi.x)), std::max(0.f, std::max(b.lo.y - c.p.y, c.p.y - b.hi.y)), std::max(0.f, std::max(b.lo.z - c.p.z, c.p.z - b.hi.z))}; if (dot(d, d) > reach * reach || out((b.lo + b.hi) * .5f, length(b.hi - b.lo) * .5f) || (occOn && occ.hidden(b.lo, b.hi))) continue;
         for (uint32_t q = b.first; q < b.first + b.count; q++) { auto& p = turf.patch[q]; vec3 m{p.x, p.y, p.z}; float e = std::max(0.f, length(m - c.p) - .40f) * k; if (e >= FAR || out(m, .42f)) continue; int l = 5; while (l && e < START[l]) l--; by[l].push_back(p); } }
     size_t n = 0; for (auto& b : by) n += b.size(); if (!n) return; Prog& P = idPass ? turf.pm : turf.p; glUseProgram(P.id); glBindVertexArray(turf.vao); glBindBuffer(GL_ARRAY_BUFFER, turf.dyn); glBufferData(GL_ARRAY_BUFFER, n * sizeof(TurfPatch), nullptr, GL_STREAM_DRAW); glDisable(GL_CULL_FACE); size_t o = 0;
-    for (int l = 0; l < 6; l++) { if (by[l].empty()) continue; grassUniforms(P, c, 5, l > 3); glBufferSubData(GL_ARRAY_BUFFER, o, by[l].size() * sizeof(TurfPatch), by[l].data()); glVertexAttribPointer(2, 3, GL_FLOAT, 0, 20, (void*)o); glVertexAttribPointer(3, 2, GL_BYTE, 1, 20, (void*)(o + 12)); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 20, (void*)(o + 16)); glDrawElementsInstanced(GL_TRIANGLES, int(turf.count[l]), GL_UNSIGNED_INT, (void*)(size_t(turf.first[l]) * 4), int(by[l].size())); o += by[l].size() * sizeof(TurfPatch); stats[1]++; stats[2] += int(turf.count[l] / 3 * by[l].size()); }
+    for (int l = 0; l < 6; l++) { if (by[l].empty()) continue; grassUniforms(P, c, 5, l > 3); glBufferSubData(GL_ARRAY_BUFFER, o, by[l].size() * sizeof(TurfPatch), by[l].data()); glVertexAttribPointer(2, 3, GL_FLOAT, 0, 20, (void*)o); glVertexAttribPointer(3, 2, GL_BYTE, 1, 20, (void*)(o + 12)); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 20, (void*)(o + 16)); glDrawElementsInstanced(GL_TRIANGLES, int(turf.count[l]), GL_UNSIGNED_INT, (void*)(size_t(turf.first[l]) * 4), int(by[l].size())); o += by[l].size() * sizeof(TurfPatch); stats[1]++; stats[2] += int(turf.count[l] / 3 * by[l].size()); gMeter.draws++; gMeter.tris += long(turf.count[l] / 3) * long(by[l].size()); }
     glEnable(GL_CULL_FACE); static bool dbg = getenv("DRAWSTATS"); if (dbg) { fprintf(stderr, "grass:"); for (int l = 0; l < 6; l++) fprintf(stderr, " %zu patches x %u", by[l].size(), turf.count[l] / 3); fprintf(stderr, " triangles\n"); }
 }
 // Fallen leaves of the plane trees lying in the grass, not on it: curled, tilted, their edges among the blades. Thick near the trees, a few blown farther; none on a summer lawn.
