@@ -19,6 +19,17 @@ bool slopeFrame(int m, vec3 n, inout vec3 T, inout vec3 B) {
 void roadDust(vec3 n, float dist, inout vec3 alb, inout float rough) {   // cars: a grey film, thicker low down and on the flats, washed in runs
     vec2 q = vec2(vP.x + vP.y, vP.z); float a = vnoise(q * vec2(1.3, 2.1)) * .5 + vnoise(q * vec2(9., 1.7)) * .3 + vnoise(vP.xy * 23. + vP.z * 31.) * .2, d = sat(.10 + .28 * a + .16 * sat(n.z)); alb = mix(alb, vec3(.135, .128, .118), d * .55) * .93; rough = mix(rough, .42, d * .8);
 }
+#ifdef INST
+// Hair combed into the bronze of the Scholar's Lion (tools/blender/lion_hair.py). uv: 10 x kind + metres along, metres across; 1 locks of the mane, 2 short strokes of the face,
+// 3 marks of the comb on the body. h: 0 in a groove .. 1 on a strand, slope: tilt of the surface in the space of vP.
+void furrows(vec2 uv, float px, out float h, out vec3 slope) {
+    float kind = floor(uv.x * .1), u = uv.x - 10. * kind; vec2 K = kind < 1.5 ? vec2(.0054, .0021) : kind < 2.5 ? vec2(.0040, .0007) : vec2(.0100, .0005);      // distance of the grooves, their depth
+    float bend = kind < 1.5 ? .0130 * (vnoise(vec2(u * 27., uv.y * 31.)) - .5) + .0062 * (vnoise(vec2(u * 68., uv.y * 57.)) - .5) : .0075 * (vnoise(vec2(u * 31., uv.y * 34.)) - .5), v = (uv.y + bend) / K.x, id = floor(v), f = v - id;
+    float own = hash11(id * 1.37 + 3.), brk = kind < 1.5 ? smoothstep(.16, .52, vnoise(vec2(u * 34. + own * 40., id * 1.7))) : smoothstep(.42, .64, vnoise(vec2(u * (kind < 2.5 ? 62. : 24.) + own * 90., id * 1.7))), amp = (.55 + .75 * own) * brk * clamp(1.6 - 2.6 * px / K.x, 0., 1.);
+    float x = 2. * f - 1., r = 1. - x * x; h = mix(.72, mix(1. - brk * .5, 1., r) * (.72 + .5 * own) * mix(1., r, .75), clamp(1.6 - 2.6 * px / K.x, 0., 1.));      // round wires with sharp grooves between them
+    vec3 dx = dFdx(vP), dy = dFdy(vP), n = normalize(cross(dx, dy)), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), w = uv.y + bend; vec3 g = (dFdx(w) * r1 + dFdy(w) * r2) / (abs(det) < 1e-12 ? 1e-12 : det); slope = g * (-2. * x * 2. / K.x * K.y * .7) * amp * step(length(g), 4.);
+}
+#endif
 bool isMetal(int m) { return m == BRONZE || m == VERDI || m == IRONM || m == SASHM || m == PAINTM || m == ALUM || m == COPPERM || m == COPPERD || m == CHROME || m == RUBBER; }
 // gN: normal of the mesh, vE.z: its baked occlusion (hollows). Leaves albedo, roughness, metalness and the tilted normal.
 void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 base, vec2 mr, inout vec3 N, inout float ao, out vec3 alb, out float rough, out float metal) {
@@ -30,7 +41,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #endif
     Pat q = patina(p, off, n, .625); vec3 dn = q.dn; float big = vnoise(vP.xy * .9 + vP.z * .7) * .6 + vnoise(vec2(vP.x + vP.y, vP.z) * 2.3) * .4;        // half a metre to a metre
     vec3 dx = dFdx(vP), dy = dFdy(vP); float cur = (dot(dFdx(gN), dx) + dot(dFdy(gN), dy)) / (dot(dx, dx) + dot(dy, dy) + 1e-8), edge = ramp(12., 60., cur) * ramp(16., 6., dist);      // convex: worn by hands and rain
-    float steep = ramp(.80, .45, abs(up)); float nk = .8;
+    float steep = ramp(.80, .45, abs(up)); float nk = .8; vec3 fur = vec3(0.);
     if (mat == BRONZE) {
         float pol = ramp(.52, .68, 1. - tint.b / max(tint.r, 1e-3));                                // warm tints are kept polished: rails, kick plates, pulls
         float verd = ramp(1.12, 1.45, tint.g / max(max(tint.r, tint.b), 1e-3));                     // green tints: letters gone to verdigris
@@ -41,7 +52,11 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         rough = .40 + .26 * (q.rgh - .5) + .20 * hol + .12 * run + .10 * (q.mot - .5) + .10 * sat(up); float worn = edge * smoothstep(.50, .80, q.mot + .3 * big) * (1. - verd);
         float wax = .60 * q.mot + .35 * big + .30 * edge + .22 * up - .9 * hol - .20 * run; if (verd < .5) { metal = 1.; alb = mix(vec3(.050, .042, .036), vec3(.285, .260, .232), smoothstep(-.10, 1.05, wax)) * mix(.45, 1.25, sqrt(tl)) * mix(vec3(1), vec3(.74, 1., .90), ramp(1.03, 1.12, tint.g / max(max(tint.r, tint.b), 1e-3)));      // slightly green tints: black-green patina, as on the Thinker
             alb = mix(alb, vec3(.105, .150, .128), run * .30); rough = .53 - .17 * ramp(.2, .9, wax) + .34 * (q.rgh - .5) + .12 * hol + .16 * (1. - sqrt(tl)); }       // where the wax is thick the metal shows through it and mirrors the sky
-        if (tint.b > 1.32 * max(tint.r, tint.g)) { alb = tint * vec3(1., 1., .2857) * (.62 + 1.25 * smoothstep(-.10, 1.05, wax)); alb = mix(alb, vec3(.062, .080, .078), run * .30); metal = .45; worn *= .15; }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
+        if (tint.b > 1.32 * max(tint.r, tint.g)) { alb = tint * vec3(1., 1., .2857) * (.62 + 1.25 * smoothstep(-.10, 1.05, wax)); alb = mix(alb, vec3(.062, .080, .078), run * .30); metal = .45; worn *= .15;
+#ifdef INST
+            if (vUV.x > 9.) { float h; vec3 sl; furrows(vUV, length(fwidth(vP)) * .7, h, sl); fur = sl; float k = vUV.x < 20. ? .85 : vUV.x < 30. ? .45 : .12; alb *= mix(1., .30 + 1.50 * h * h, k); rough += .10 * (1. - h) * k; ao *= mix(1., .55 + .5 * h, k); worn *= h; }
+#endif
+        }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges
         if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
     } else if (mat == VERDI || mat == COPPERM || mat == COPPERD) {
@@ -79,5 +94,5 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #ifdef INST
     dn = vec3(dn.x * vYaw.x - dn.y * vYaw.y, dn.x * vYaw.y + dn.y * vYaw.x, dn.z);
 #endif
-    dn -= gN * dot(dn, gN); N = normalize(gN + dn * nk * ramp(26., 6., dist)); rough = clamp(rough, .05, 1.);
+    dn -= gN * dot(dn, gN); N = normalize(gN + dn * nk * ramp(26., 6., dist) - fur); rough = clamp(rough, .05, 1.);
 }

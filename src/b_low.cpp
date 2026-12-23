@@ -248,8 +248,7 @@ void build(World& w) {
         float y0 = -42.58f; for (int k = 0; k < 7; k++) { const float y1 = k < 6 ? -41.19f + 1.48f * k : -33.30f; if (y1 - y0 < .4f) break; r.e0 = k ? rk::LEVEL : rk::VOLUTE; r.e1 = rk::LEVEL; rk::rail(w, {at(y0), at(y1)}, r); y0 = y1 + .28f; if (k == 5) break; } rk::strip(w, {at(-42.6f), at(-33.5f)}, .9f); }      // six lengths, each from the upper post of one pair to the lower post of the next, with level ends
     m.tint = {};
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
-    if (int k = w.proto("alma_mater"); k >= 0) for (auto& l : w.protos[k].lod) for (auto& v : l.v) if (v.mat == M_GRANITE) {      // pale salt-and-pepper block (seconds 240 and 254), its darkest corners lifted; the film shows the cheeks of stepSlabs() beside it and no wedges
-        const bool joint = v.p.y < -.9298f && v.p.y > -.934f && std::fabs(std::fabs(v.p.x) - .668f) < .009f; v.mat = M_GRANITE_PALE; const Tint t = joint ? stoneTint({.17f, .215f, .19f}) : v.p.z < .46f ? stoneTint({.42f, .37f, .36f}) : stoneTint({.43f, .415f, .425f}); v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.ex[2] = uint8_t(150 + v.ex[2] * 105 / 255); }
+    almaPedestal(w);
     if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.645f, 45.249f}, 0); }
     soil(w, i0); plainStep(m, v00);
 }

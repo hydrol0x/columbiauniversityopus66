@@ -391,8 +391,8 @@ void cepsrGround(World& w) {
     for (int s = 0; s < 2; s++) { const float a = s ? 22.4f : -27.65f, b = s ? 28.25f : -21.8f, z = 43.02f; v.push_back({{a, 194.6f, z}, {b, 194.6f, z}, {b, 195.22f, z}}); v.push_back({{a, 194.6f, z}, {b, 195.22f, z}, {a, 195.22f, z}}); }
     // the beds beside the wings reach the walls: grass in the south-west planter, ivy along the east wing
     auto bed = [&](const char* n, float x0, float y0, float x1, float y1, float z) { auto& q = w.ground[n]; const int k = std::max(1, int((y1 - y0) / 3)); for (int i = 0; i < k; i++) { const float a = mixf(y0, y1, float(i) / float(k)), b = mixf(y0, y1, float(i + 1) / float(k)); q.push_back({{x0, a, z}, {x1, a, z}, {x1, b, z}}); q.push_back({{x0, a, z}, {x1, b, z}, {x0, b, z}}); } };
-    // the layout's own ivy plate stuck out 30 cm before the planter's wall and lay on the ledge: out, and the paving runs up to the wall
-    { auto& q = w.ground["ivy"]; q.erase(std::remove_if(q.begin(), q.end(), [](const SurfTri& t) { bool in = true; for (vec3 p : {t.a, t.b, t.c}) in = in && p.x > -27.0f && p.x < -20.2f && p.y > 159.7f && p.y < 166.0f; return in; }), q.end()); } bed("plaza", -26.90f, 159.80f, -26.58f, 165.90f, 46.90f);
+    // the layout's own ivy plate stuck out 30 cm before the planter's wall and lay on the ledge: out
+    { auto& q = w.ground["ivy"]; q.erase(std::remove_if(q.begin(), q.end(), [](const SurfTri& t) { bool in = true; for (vec3 p : {t.a, t.b, t.c}) in = in && p.x > -27.0f && p.x < -20.2f && p.y > 159.7f && p.y < 166.0f; return in; }), q.end()); }
     bed("limestone", -26.55f, 159.60f, -20.25f, 160.98f, 47.30f);      // just under the top of the ledge: the lamp post there takes its height from the ground
     bed("lawn", -26.30f, 161.2f, -25.50f, 171.23f, 47.80f); bed("lawn", -25.50f, 161.2f, -19.60f, 164.70f, 47.80f); bed("ivy", 26.36f, 164.38f, 27.93f, 171.32f, 47.38f); bed("ivy", 27.40f, 171.32f, 27.93f, 175.22f, 47.38f);
     // the holly stands behind the planter's wall, the low hedge too; the kerb planned along the edge of that ivy would come up through the ledge

@@ -37,71 +37,13 @@ def block(prof, hx, hy, m, text=None, tint=None):
         return b.obj("ped", 35)
     return f
 
-# ---- 18th-century gentlemen ------------------------------------------------------------------------------------------------
+# ---- 18th-century gentlemen: the figures are in gents.py -------------------------------------------------------------------
 def gentleman(who):
-    """standing figure 2.6 m tall in coat, waistcoat, breeches and buckled shoes. Viewer's left = the figure's right (-x)."""
-    S = Set(); br = mat("BRONZE", BLACKENED if who == "jefferson" else DARK); k = .335; ham = who == "hamilton"
-    hipR, hipL = V(-.115, .02, 1.34), V(.115, .02, 1.34); shR, shL = V(-.250, .035, 2.085), V(.250, .035, 2.085); hd = V(.0, -.035, 2.262)
-    if ham: knR, anR, toeR = V(-.150, -.085, .735), V(-.165, -.02, .135), V(-.27, -.40, .035); knL, anL, toeL = V(.130, -.05, .735), V(.145, .07, .135), V(.27, -.29, .035)
-    else: knR, anR, toeR = V(-.165, -.13, .74), V(-.215, -.12, .14), V(-.33, -.50, .035); knL, anL, toeL = V(.125, -.045, .735), V(.130, .08, .135), V(.24, -.29, .035)
-    if ham: elR, wrR, dR, pR = V(-.44, -.13, 1.735), V(-.125, -.285, 1.865), V(.95, .03, .25), V(.03, 1., .05); elL, wrL, dL, pL = V(.405, .13, 1.67), V(.455, -.09, 1.385), V(.10, -.45, -.88), V(-1, -.1, .0)
-    else: elR, wrR, dR, pR = V(-.435, -.09, 1.70), V(-.195, -.31, 1.905), V(.60, .05, .80), V(.55, .80, -.1); elL, wrL, dL, pL = V(.425, -.02, 1.70), V(.175, -.315, 1.815), V(-.88, .0, .25), V(.05, 1., -.1)
-    G = Grid((-.62, -.60, -.01), (.74, .46, 2.27), .0066)
-    for hp, kn, an, s in ((hipR, knR, anR, -1), (hipL, knL, anL, 1)):
-        leg(G, hp, kn, an, (0, -1, 0), .75); wrap(G, hp, lerp(hp, kn, 1.03), (.150, .118, .094), .011, 6, (0, -1, 0), (.8, 1.1), 3 + s, .02, .6); bk = lerp(hp, kn, 1.05); G.tube([bk + V(-.03, 0, 0), bk + V(.03, 0, -.004)], .088, .006, flat=((0, 1, 0), 1.08)); G.box(bk + V(s * .100, -.02, .0), (.010, .026, .022), .004, .004)
-    shoe(G, anR, toeR, .43, -1); shoe(G, anL, toeL, .43, 1)
-    # waistcoat: solid trunk, buttoned, its two skirts parting in points over the breeches
-    body = [(1.18, 0, .01, .235, .175), (1.36, 0, .005, .228, .172), (1.58, 0, .0, .195, .150), (1.80, 0, -.005, .222, .160), (2.00, 0, .01, .215, .135), (2.10, 0, .03, .150, .10), (2.20, 0, .04, .09, .085)]
-    wr_ = pleats(9, lambda z: .007 * np.exp(-((z - 1.56) / .10) ** 2), 5, 1.2, 1.)
-    cloth(G, body[1:], lambda th, z: wr_(th, z)); cloth(G, [(z, x, y, a + .008, b + .010) for z, x, y, a, b in body[:4]], None, lambda z: (np.clip((1.47 - z) * 1.55, 0, 2), np.full_like(z, 1.9)), .05, lambda th: .10 * np.clip(np.abs(np.abs(th) - .50) / .5, 0, 1.2)); edge(G, [(z, x, y, a + .012, b + .014) for z, x, y, a, b in body[:4]], lambda z: max(0, (1.47 - z) * 1.55) + .03, 1.21, 1.47, .0055)
-    G.tube([V(0, -.158, 1.47), V(0, -.158, 1.60), V(0, -.168, 1.80), V(0, -.130, 1.98)], .0045, .010, cut=True, sp=3)
-    for i in range(8): z = 1.43 + i * .064; p, ok = G.hit(V(.016, -1, z), (0, 1, 0)); G.ell(p[0], (.0125, .008, .0125), .002)
-    for s in (1, -1): p, ok = G.hit(V(s * .125, -1, 1.345), (0, 1, 0)); G.box(p[0], (.058, .012, .024), .004, .004, R=rot((0, 0, 1), s * 38) @ rot((0, 1, 0), s * 5))                 # pocket flaps
-    # coat: fitted to the waist, skirts flaring in pleats to just above the knee
-    hem = .87 if ham else .84; sc = (1.0, 1.0) if ham else (1.03, 1.05)
-    coat = [(hem, 0, .055, .325 * sc[0], .270 * sc[1]), (1.05, 0, .040, .295 * sc[0], .238 * sc[1]), (1.32, 0, .018, .262, .200), (1.60, 0, .012, .226, .172), (1.82, 0, .005, .252, .180), (2.00, 0, .018, .255, .160), (2.10, 0, .035, .205, .125), (2.17, 0, .045, .125, .105)]
-    op = (lambda z: np.interp(z, [.8, 1.1, 1.45, 1.62, 1.9, 2.08], [.36, .26, .12, .10, .22, .60])) if ham else (lambda z: np.interp(z, [.8, 1.1, 1.45, 1.70, 1.9, 2.08], [1.05, .95, .78, .62, .50, .62]))
-    pl = pleats(15, lambda z: np.interp(z, [.8, 1.25, 1.55, 1.75, 2.1], [.044, .028, .010, .006, .004]), 2 if ham else 9, .30, .7)
-    def cf(th, z): q = np.clip((np.abs(th) - op(z)) / .5, 0, 1); return pl(th, z) * (.35 + .65 * q) + .012 * np.exp(-((np.abs(np.abs(th) - 1.75) / .16) ** 2)) * np.clip((1.5 - z) / .3, 0, 1) - .030 * np.exp(-(np.minimum(np.abs(th - PI), np.abs(th + PI)) / .05) ** 2) * np.clip((1.45 - z) / .1, 0, 1)
-    cloth(G, coat, cf, lambda z: (op(z), np.full_like(z, 9.)), .030, lambda th: .018 * np.sin(th * 5 + 1) + .012 * np.sin(th * 11)); edge(G, coat, lambda z: float(op(z)) + .02, hem + .02, 1.62, .0075, 18, .001)
-    lap = lambda z: np.interp(z, [1.55, 1.62, 1.80, 1.98, 2.10], [.10, .30, .58, .62, .75]) + op(z) * .75
-    cloth(G, [(z, x, y, a + .018, b + .020) for z, x, y, a, b in coat[3:]], lambda th, z: .012 * np.clip((np.abs(th) - op(z)) / .5, 0, 1), lambda z: (op(z) - .02, lap(z) + op(z) * .2), .03, k=.004)                                                          # turned-back lapels
-    for s in (1, -1): G.tube([V(s * .27, -.115, 1.955), V(s * .20, -.175, 1.985)], [.004, .004], .008, cut=True)
-    G.tube([V(-.125, -.075, 2.075), V(-.140, .03, 2.165), V(-.09, .115, 2.215), V(0, .145, 2.23), V(.09, .115, 2.215), V(.140, .03, 2.165), V(.125, -.075, 2.075)], [.022, .032, .034, .034, .034, .032, .022], .012, sp=4, flat=((0, 0, 1), 1.7))
-    for i in range(7):                                                                                                                                                                     # buttons down one edge
-        z = lerp(1.18, 1.92, i / 6); a = float(op(z)) + .12; p, ok = G.hit(V(-1.0 * math.sin(a), -1.0 * math.cos(a), z), (math.sin(a), math.cos(a), 0)); G.ell(p[0], .0145, .003)
-    # stock and lace jabot
-    G.tube([V(0, .035, 2.17), V(0, .0, 2.24)], [.098, .090], .012); G.tube([V(-.07, -.06, 2.20), V(0, -.095, 2.185), V(.07, -.06, 2.20)], .012, .006, sp=3)
-    for i in range(5): z = 2.15 - .048 * i; y = -.105 - .018 * i; w = .030 + .006 * i; G.tube([V(-w, y + .02, z + .008), V(-w * .5, y - .018, z - .010), V(0, y - .006, z + .004), V(w * .5, y - .020, z - .010), V(w, y + .02, z + .008)], [.012, .016, .013, .016, .012], .006, sp=3)
-    # sleeves with deep turned-back cuffs and ruffles
-    for sh, el, wr, sd in ((shR, elR, wrR, 11), (shL, elL, wrL, 21)):
-        G.tube([sh + V(-.03 * np.sign(sh[0]), .0, .012), sh], [.085, .094], .05); sleeve(G, sh, el, wr, amp=.030, seed=sd, end=.84); c0, c1 = lerp(el, wr, .60), lerp(el, wr, .88); ax = unit(wr - el); w = np.linalg.norm(c1 - c0); mid = (c0 + c1) / 2; Rm = frame(ax); G.apply(mid - .16, mid + .16, .003, lambda P: cuff(P, mid, Rm, w / 2, .080, .098)); up = unit(np.cross(np.cross(el - sh, wr - el), ax))
-        for i in range(3): p = lerp(c0, c1, .2 + .3 * i) - up * .094; G.ell(p, .0125, .003)
-        G.tube([lerp(el, wr, .86), lerp(el, wr, .95)], [.055, .062], .004)
-        for i in range(9): a = i * 2 * PI / 9; d = Rm @ V(math.cos(a), math.sin(a), 0); G.tube([lerp(el, wr, .88) + d * .050, lerp(el, wr, .99) + d * .066], [.010, .018], .006)
-    if who == "cloaked":                                                                                                                                                                    # cloak thrown back over the left shoulder; Hamilton at Columbia has none (alumni film, 3:12)
-        cl = [(.70, .10, .20, .40, .135), (1.10, .10, .19, .36, .125), (1.60, .08, .16, .29, .100), (1.95, .06, .12, .27, .095), (2.12, .05, .07, .235, .10), (2.19, .03, .06, .15, .10)]; pc = pleats(16, lambda z: np.interp(z, [.7, 1.5, 2.1], [.052, .036, .012]), 7, .4, .7); cloth(G, cl, pc, lambda z: (np.full_like(z, .95), np.full_like(z, 3.6)), None, lambda th: .03 * np.sin(th * 4), sym=False)
-        for i in range(5): t = i / 4; G.tube([V(.10 + .17 * t, -.105 + .06 * t, 2.12 - .03 * t), V(.17 + .13 * t, .02 + .03 * t, 2.185 - .025 * t), V(.16 + .15 * t, .15 + .02 * t, 2.13 - .03 * t)], [.012, .024, .020], .014, sp=4)
-    elif not ham:                                                                                                                                                                                  # long cloak gathered over the left arm
-        cl = [(.42, .385, .05, .165, .225), (.78, .385, .03, .155, .210), (1.20, .375, -.01, .135, .185), (1.55, .37, -.05, .125, .180), (1.80, .33, -.05, .150, .190), (1.93, .30, -.03, .130, .165), (2.05, .27, .02, .10, .12)]; pc = pleats(13, lambda z: np.interp(z, [.42, 1.2, 1.7, 2.0], [.056, .050, .034, .012]), 4, .5, .62, .4); cloth(G, cl, pc, None, None, lambda th: .05 * np.sin(th + 1.) + .03 * np.sin(th * 3), k=.012)
-        for i in range(6): t = i / 5; G.tube([V(.12 + .10 * t, -.31 + .02 * t, 1.88 - .05 * t), V(.30 + .10 * t, -.27 + .05 * t, 1.84 - .06 * t), V(.44 + .05 * t, -.12 + .10 * t, 1.93 - .10 * t), V(.36, .10 + .08 * t, 2.08 - .10 * t)], [.014, .030, .032, .018], .012, sp=4)
-        for i in range(4): t = i / 3; G.tube([V(.17 + .06 * t, -.33 + .02 * t, 1.78), V(.24 + .10 * t, -.31 + .05 * t, 1.45), V(.28 + .13 * t, -.26 + .06 * t, .95), V(.29 + .14 * t, -.22 + .05 * t, .52)], [.018, .030, .034, .024], .020, sp=4)
-    S.put(G.mesh("coat", br, T3(12000), weight=lambda p: .25 + .35 * (p[:, 2] > 1.5)))
-    Rh = rot((0, 0, 1), 16 if ham else -8) @ rot((1, 0, 0), -7 if ham else 9); H = Grid(hd + V(-.21, -.25, -.10), hd + V(.21, .30, .42), .0036); head(H, Rh, hd, k, fem=0, age=.25, eyes=2, es=1.08, neck=False); H.local(Rh, hd, k); H.tube([(0, .10, .34), (0, .13, -.05)], [.185, .20], .08); rs = np.random.RandomState(1)
-    H.ell((0, .10, .70), (.325, .35, .325), .03)
-    for s in (1, -1):                                                                                                                                                                      # hair brushed back from the brow, full over the ears
-        for x, y, z, x1, y1, z1, r in [(.03, -.335, .85, .07, .02, 1.055, .050), (.11, -.325, .83, .18, .02, 1.02, .052), (.185, -.285, .79, .27, .03, .92, .055), (.25, -.21, .72, .335, .06, .78, .055), (.285, -.12, .62, .37, .10, .63, .055)]: H.tube([(s * x, y, z), (s * lerp(x, x1, .5) * 1.05, lerp(y, y1, .5) - .03, lerp(z, z1, .5) + .045), (s * x1, y1, z1), (s * x1 * .92, y1 + .20, z1 - .13), (s * .08, .42, .45)], [.020, r * .8, r, r * .95, .05], .022, sp=5)
-        for i in range(3): z = .55 - .13 * i; q = .02 * i; H.tube([(s * .28, -.03 + q, z), (s * .355, -.02 + q, z + .025), (s * .385, .06 + q, z), (s * .355, .15 + q, z - .035), (s * .29, .16 + q, z - .03)], [.028, .045, .052, .048, .03], .014, sp=4)
-    if ham: H.tube([(0, .42, .45), (0, .47, .20), (0, .43, -.12)], [.10, .075, .040], .03); H.tube([(-.10, .47, .30), (0, .50, .29), (.10, .47, .30)], [.035, .025, .035], .012, sp=3)
-    else:
-        for i in range(7): a = (i - 3) * .42; H.tube([(math.sin(a) * .30, .10 + math.cos(a) * .27, .42), (math.sin(a) * .33, .11 + math.cos(a) * .30, .20), (math.sin(a) * .29, .12 + math.cos(a) * .30, .02)], [.07, .078, .045], .022, sp=4)
-    for i in range(44): a = rs.uniform(-1.9, 1.9); q = abs(a); H.tube([(math.sin(a) * .22, -.36 + .13 * q, .88 - .07 * q), (math.sin(a) * .335, -.05, 1.07 - .22 * q), (math.sin(a) * .355, .24, .93 - .22 * q), (math.sin(a) * .20, .44, .60)], rs.uniform(.005, .009), .014, cut=True, sp=6)
-    H.world(); S.put(H.mesh("head", br, T3(4800, .2), weight=lambda p: .2 + .5 * (p[:, 1] < hd[1] - .02)))
-    for wr, d, p, sd, cu in ((wrR, dR, pR, -1, (.40, .5, .55, .6) if ham else (.75, .85, .9, .95)), (wrL, dL, pL, 1, (.5, .6, .65, .65) if ham else (.7, .8, .85, .9))): M = Grid(wr - .29, wr + .29, .0045); hand(M, wr, d, p, .262, cu, .04, (.35, .4), sd, wrist=.115, fat=1.05); S.put(M.mesh("hand", br, T3(1500)))
-    if ham: S.poly(lambda l: scrollroll(br, wrL + V(-.01, -.125, -.13), l))
+    import gents
+    S = Set(); br = mat("BRONZE", BLACKENED if who == "jefferson" else DARK); put = lambda g, name, n, w: S.put(g.mesh(name, br, T3(n), weight=w)); getattr(gents, who)(put, Grid(*gents.SIZE, .0066))
+    if who == "hamilton": S.poly(lambda l: scrollroll(br, *gents.ROLL, l))
     return S
-def cuff(P, c, R, h, r0, r1): x, y, z = loc(P, c, R); r = np.sqrt(x * x + y * y); return np.maximum(r - (r1 + (r0 - r1) * (z / h + 1) / 2 * .5), np.abs(z) - h)
-def scrollroll(m, c, lod): b = Build(); b.mat(m); d = unit(V(.55, -.75, .10)); b.tube([c - d * .19, c + d * .19], .032, (12, 8, 5)[lod]); return b.obj("roll", 40)
+def scrollroll(m, c, d, lod): b = Build(); b.mat(m); b.tube([c - d * .15, c + d * .15], .030, (12, 8, 5)[lod]); return b.obj("roll", 40)
 PIER = [(.165, -.3), (.165, .185), (.155, .200), (.085, .222), (.045, .262), (.020, .305), (.012, .318), (.0, .330), (.0, 1.178), (.016, 1.184), (.018, 1.196), (.002, 1.206), (.006, 1.285), (.020, 1.305), (.125, 1.318), (.140, 1.326), (.140, 1.378), (.120, 1.388), (.060, 1.410), (.020, 1.445), (-.005, 1.485), (-.010, 1.500)]      # half die .44: margin, height
 def pier(S, g, name):
     """the twin pedestals of Hamilton and Jefferson (4K film, seconds 1374, 1904, 1914): a straight die 1.50 m to the bronze, broad foot, frieze under a spreading cap, the same frame on every side, a lozenge in those left and right"""

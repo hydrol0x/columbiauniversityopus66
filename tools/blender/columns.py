@@ -38,6 +38,7 @@ def shaft(b, r0, r1, z0, z1, fluted, lod):
     ring(z1, 0, .05 * r0); b.grid(np.stack(rows, 1), cu=True)
 
 def volute_radius(t, R, turns, eye): return (R - eye) * (1 - t / (2 * PI * turns)) ** 1.35 + eye      # t: angle swept from the top
+PLAIN = False      # True: no palmettes and a smooth abacus
 def ionic_capital(b, r, z0, lod, seg=(20, 10, 6), bol=(24, 12, 7), eh=.42):
     """r: upper shaft radius; z0: volute bottom; seg, bol: points on one turn of a volute and round a bolster; eh: height of the echinus in r. Volutes on the front and back faces, bolsters at the sides. Returns top z."""
     R = .60 * r; eye = .095 * r; turns = 2.55; ex = 1.12 * r; yf = 1.06 * r; n = seg[lod]; rr = lambda t: volute_radius(t, R, turns, eye); ez = z0 + rr(PI); T = np.arange(0, 2 * PI * turns + 1e-6, 2 * PI / n); top = ez + R
@@ -79,7 +80,7 @@ def ionic_capital(b, r, z0, lod, seg=(20, 10, 6), bol=(24, 12, 7), eh=.42):
         b.lathe(arc(1.0 * r, ze - .055 * r, .055 * r, -90, 90, 5), 56)
     else: b.lathe([(1.0 * r, ze - .1 * r), (1.08 * r, ze - .05 * r), (1.02 * r, ze)] * (lod < 2) + [(1.04 * r, ze), (1.18 * r, ze + hw * .5), (1.26 * r, ze + hw)], (24, 24, 10)[lod])
     # palmette where the volute springs from the echinus
-    if lod == 0:
+    if lod == 0 and not PLAIN:
         for sy in (1, -1):
             for sx in (1, -1):
                 b.at(np.diag([sx, sy, 1.])); o = V(ex - R * .74, -yf - .06 * r, top - .50 * R)
@@ -92,7 +93,7 @@ def ionic_capital(b, r, z0, lod, seg=(20, 10, 6), bol=(24, 12, 7), eh=.42):
     za = top; hx = 1.40 * r; hy = 1.20 * r; h = .17 * r
     b.box((-ex + .2 * R, -yf * .97, top - .5 * R), (ex - .2 * R, yf * .97, top), skip="t")
     b.rect([(-.10 * r, za), (-.10 * r, za + .02 * r), (-.05 * r, za + .06 * r), (-.03 * r, za + .11 * r), (.02 * r, za + .115 * r), (.02 * r, za + h)] if lod < 2 else [(-.08 * r, za), (0, za + .1 * r), (0, za + h)], hx, hy, bottom=lod < 2)
-    if lod == 0:
+    if lod == 0 and not PLAIN:
         for ax in range(4):
             half, off = ((hx, hy) if ax % 2 == 0 else (hy, hx)); k = 9 if ax % 2 == 0 else 8; b.at(rot((0, 0, 1), 90 * ax))
             for i in range(k):
