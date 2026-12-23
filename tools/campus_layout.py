@@ -247,6 +247,7 @@ PHI_LAWN = [(58.95, -43), (58.95, -16.4), (93.0, -16.4), (93.75, -17.3), (94.3, 
 PHI_KERB = [(97.56, -17.02)] + [(97.52 - 1.64 * math.sin(k * math.pi / 20), -18.6 + 1.56 * math.cos(k * math.pi / 20)) for k in range(1, 10)] + [(95.88, -18.6), (95.88, -18.95), (97.15, -18.95), (97.15, -21.8), (95.88, -21.8), (95.88, -25.2), (97.15, -25.2), (97.15, -28.0), (95.88, -28.0), (95.88, -31.5), (97.15, -31.5), (97.15, -34.3), (95.88, -34.3), (95.88, -35.68)]
 add("aggregate", "upper", R(92, -44, 100.4, -16.5)); add("mulch", "upper", Polygon(PHI_KERB + [(99.9, -35.68), (99.9, -17.45), (108, -17.45), (108, -16.95), (97.55, -16.95)])); add("lawn", "upper", PHI_LAWN); ivy_buell = pol((58.95, -28.5), (58.95, -17.3), (59.8, -17.3), (60.2, -25.4), (61.2, -26.0), (69.0, -26.2), (71.6, -26.9), (73.0, -29), (73.6, -32), (73.2, -35.6), (72.4, -36.4), (69.4, -36.4), (69.4, -28.5))      # one lawn before Philosophy and round Buell, with a planted edge along the ramp and the walls (908 to 930)
 add("lawn", "upper", unary_union([R(52.9, -61.2, 72.4, -45.0), R(72.3, -59.6, 85.4, -45.0)])); add("lawn", "upper", unary_union([R(86.7, -59.6, 97.0, -45.0), R(94.2, -61.2, 97.0, -59)])); add("lawn", "upper", R(43.4, -43.4, 56.9, -15.9)); add("concrete", "upper", R(56.9, -28.4, 58.95, -15.9)); add("lawn", "upper", R(56.9, -43.4, 69.4, -28.4)); add("ivy", "upper", ivy_buell); add("concrete", "upper", unary_union([R(73.8, -43.6, 75.4, -37), R(69, -38.4, 75.4, -37)]));
+add("ivy", "upper", affinity.scale(Point(86.1, -40.0).buffer(1, 14), 2.25, 1.95))          # low evergreen planting round the foot of the Thinker (928, kid 1738)
 KSTEPS = R(78.2, -61.1, 94.2, -59.5)      # four broad steps from the terrace down to the lawns, between the piers of the balustrade (both from the 2017 lidar)
 add("brick", "kterr", unary_union([R(50, -88.1, 55.2, -72.9), R(50, -73, 117.9, -61.2)]).difference(KSTEPS)); add("palestone", "kterr", R(50.85, -74.5, 54.6, -74.0)); add("palestone", "kterr", R(50.85, -74.1, 52.0, -66.4));      # stone round the head of the plaza stair and along the fence by Kent, brick again behind it (1252)
 add("lawn", "kslope", R(72.0, -61.2, 78.2, -57.2))
@@ -382,7 +383,7 @@ for x0, x1 in ((-43.4, -24.36), (23.65, 43.0)): add("brick", "ramp", R(x0, -207.
 
 # Furnald side
 add("brick", "flane", R(-118.9, -198.6, -70, -185.9)); add("brick", "furnald", R(-99.3, -187.2, -76.6, -149.45)); add("brick", "furnald", R(-100.3, -166.9, -99.25, -164.4)); add("brick", "furnald", R(-80.6, -188.9, -76.6, -186))
-add("lawn", "fbank", R(-76.62, -189.2, -51.45, -146.2)); add("mulch", "south", R(-51.45, -189.2, -50.74, -148.3)); add("palestone", "south", R(-94.19, -145.4, -73, -144.45)); add("palestone", "south", R(-77, -146.0, -73, -145.4)); add("limestone", "south", R(-94.19, -144.95, -56.9, -144.5)); add("ivy", "south", R(-73, -148.0, -54.6, -146.7))
+add("lawn", "fbank", R(-76.62, -189.2, -51.45, -146.2)); add("mulch", "south", R(-51.45, -189.2, -50.74, -148.3)); add("palestone", "south", R(-94.19, -145.4, -73, -144.45)); add("palestone", "south", R(-77, -146.0, -73, -145.4)); add("limestone", "south", R(-94.19, -144.95, -56.9, -144.5)); add("limestone", "south", R(-72.95, -144.5, -72.5, -136.88)); add("ivy", "south", R(-73, -148.0, -54.6, -146.7))
 add("concrete", "south", R(-73, -146.8, -54.9, -144.95)); add("concrete", "south", R(-56.9, -144.95, -54.9, -138.3)); add("limestone", "south", R(-57.0, -144.5, -56.5, -137.05))      # flags under the benches before Journalism and the band that crosses to its corner (aerial, seconds 1884 to 1888)
 add("palestone", "south", R(-54.9, -143.5, -45.4, -143.15)); add("palestone", "south", R(-46.75, -141.45, -45.2, -139.95)); add("palestone", "south", R(-54.9, -138.85, -50.4, -138.3)); add("mulch", "south", R(-54.95, -138.3, -49.65, -127.4)); add("palestone", "south", R(-50.75, -190.0, -50.45, -138.3)); add("palestone", "south", R(-50.45, -138.3, -49.25, -137.9)); add("palestone", "south", R(-49.65, -137.9, -49.25, -129.2)); add("palestone", "south", R(-45.4, -189.6, -45.08, -143.3)); add("palestone", "south", R(-45.4, -203.4, -44.3, -189.3))      # stone margins of the walk south
 add("palestone", "south", R(-52.0, -164.1, -50.75, -162.9)); add("palestone", "south", R(-45.1, -163.7, -43.6, -161.1))      # sills of the two gaps in its hedges
@@ -520,7 +521,7 @@ P = []      # kind, x, y, heading (deg, 0 = facing -Y / south), zone
 def pt(kind, x, y, h=0, zone=None, both=False, **k):
     P.append(dict(k=kind, x=x, y=y, h=h, **k))
     if both: P.append(dict(k=kind, x=2 * XC - x, y=y, h=-h, **k))
-pt("alma_mater", XC, -52.645); pt("sundial", -.65, -120.7); pt("lion", -48.67, 61.4, 90)
+pt("alma_mater", XC, -52.645); pt("sundial", -.65, -120.7); pt("lion", -48.64, 60.98, 90)
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.32, -145.44, 0)
 pt("tempietto", 85.95, -191.02); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 41.2, -46.3); pt("flagpole", -41.2, -46.5)
 pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
@@ -706,6 +707,7 @@ for e in EDGING:      # Furnald's court: one pale band before the brick, then th
 for q in MIDKERBS: kerb_(q, .19, .20, .03); EDGING[-1].update(taper=.5, t=[203, 199, 194])
 for e in EDGING:      # the stone of the south lawns is a pinker granite (tour 152, 156)
     if e["k"] == "strip" and "t" not in e and -206 < e["p"][1] < -123 and -46 < e["p"][0] < 45: e["t"] = [186, 182, 178]
+    if e["k"] == "strip" and "t" not in e and -95 < e["p"][0] < -72 and -145.5 < e["p"][1] < -136: e["t"] = [236, 240, 238]      # before Journalism: bleached almost white (tour 1898)
     if e["k"] == "strip" and "t" not in e and 72 < e["p"][0] < 119 and 19 < e["p"][1] < 77: e["t"] = [240, 238, 232]
 for e in EDGING:      # the band across the walk by the Scholars' Lion is a darker stone than the slabs of the court (tour 440 to 446)
     if e["k"] == "strip" and -44.2 < e["p"][0] < -38 and -44.2 < e["p"][2] < -38 and 57 < e["p"][1] < 59: e["t"] = [150, 152, 152]

@@ -1,4 +1,5 @@
 #include "render.h"
+#include "markings.h"
 #include "meter.h"
 #include "seasons.h"
 #include <filesystem>
@@ -116,6 +117,10 @@ void Renderer::loadPaving(World& w) {
     double t0 = nowSeconds(); PaveMap m; pavingMap(w, m); edR = {m.x0, m.y0, 1 / m.s, 0}; glGenTextures(1, &texEdge); glBindTexture(GL_TEXTURE_2D, texEdge); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, m.W, m.H, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, m.t.data()); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); fprintf(stderr, "paving %.2fs\n", nowSeconds() - t0);
 }
+void Renderer::loadMarks(World& w) {
+    MarkTable t; markTable(w, t); mkR = {t.x0, t.y0, getenv("NOMARKS") ? 0 : float(t.gw), float(t.gh)}; glGenTextures(1, &texMarks); glBindTexture(GL_TEXTURE_2D, texMarks); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, t.w, t.h, 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, t.px.data());
+    for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
+}
 void Renderer::loadMaterials() {
     std::vector<std::string> a, n, l; char b[160]; for (int k = 0; k < N_LAYERS; k++) { snprintf(b, sizeof b, "assets/textures/%02d_%s_c.jpg", k, kLayerName[k]); a.push_back(assetPath(b)); snprintf(b, sizeof b, "assets/textures/%02d_%s_n.jpg", k, kLayerName[k]); n.push_back(assetPath(b)); }
     for (const char* s : {"leaf0_plane", "leaf1_elm", "leaf2_locust", "leaf3_box", "leaf4_autumn", "leaf5_magnolia", "leaf6_yew", "leaf7_ivy", "leaf8_twig", "leaf9_branch", "leaf10_bough", "leaf11_broad", "leaf12_fine", "leaf13_dry", "leaf14_mass", "leaf15_ever", "leaf16_leafy", "leaf17_winter", "leaf18_one", "leaf19_ever_n", "leaf20_leafy_n", "leaf21_winter_n", "leaf22_one_n", "leaf23_plane_n", "leaf24_elm_n", "leaf25_locust_n", "leaf26_bough_n", "leaf27_bloom", "leaf28_spring", "leaf29_far", "leaf30_bloom_n", "leaf31_spring_n", "leaf32_far_n"}) l.push_back(assetPath(std::string("assets/textures/") + s + ".png"));
@@ -155,7 +160,7 @@ bool Renderer::init(World& w) {
     loadMaterials(); loadGroundMap(w); loadOpenMap(); loadPaving(w); glGenTextures(1, &shadowTex); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, 4, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_CLAMP_TO_EDGE);
     for (int k = 0; k < 4; k++) { glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
     int fw, fh, fc; std::vector<uint8_t> file; if (readFile(assetPath("assets/ui/font.png"), file)) { uint8_t* px = stbi_load_from_memory(file.data(), int(file.size()), &fw, &fh, &fc, 1); if (px) { glGenTextures(1, &texFont); glBindTexture(GL_TEXTURE_2D, texFont); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, fw, fh, 0, GL_RED, GL_UNSIGNED_BYTE, px); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); stbi_image_free(px); } }
-    rss("materials"); double t1 = nowSeconds(); uploadWorld(w); rss("world uploaded"); loadGrass(w); rss("grass"); loadEdges(w); rss("edges"); loadCover(w); rss("ground cover"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) occ.build(w); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2);
+    rss("materials"); double t1 = nowSeconds(); uploadWorld(w); rss("world uploaded"); loadGrass(w); rss("grass"); loadEdges(w); rss("edges"); loadMarks(w); loadCover(w); rss("ground cover"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) occ.build(w); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2);
     { double t3 = nowSeconds(); MirrorMap M; M.build(w, gMean); mirR = M.rect(); auto mk = [&](GLuint& t, GLenum in, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, in, M.nx(), M.ny(), 0, GL_RGBA, ty, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); }; mk(texHgt, GL_RGBA16F, GL_FLOAT, M.hgt.data()); mk(texWallC, GL_RGBA8, GL_UNSIGNED_BYTE, M.wall.data()); mk(texRoofC, GL_RGBA8, GL_UNSIGNED_BYTE, M.roof.data()); fprintf(stderr, "mirror map %.2fs\n", nowSeconds() - t3); }
     rss("occluder, mirror"); fprintf(stderr, "gpu setup %.1fs (materials %.1fs)\n", nowSeconds() - t0, t1 - t0); return true;
 }
@@ -239,7 +244,7 @@ static void glareWeights(int rh, float w[6]) {
     for (int j = 0; j < 3; j++) { float t = std::log2(S[j] * rh) - 1; int k = int(std::floor(t)); float f = t - k; if (k < 0) { k = 0; f = 0; } if (k > 4) { k = 4; f = 1; } w[k] += A[j] * (1 - f); w[k + 1] += A[j] * f; }
 }
 void Renderer::surface(Prog& p, const Camera& cam) {      // what every program of the surface shader reads
-    grassUniforms(p, cam, 5, false); edgeUniforms(p, 13); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, texNrm, p, "uNrm"); bind(2, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); bind(3, GL_TEXTURE_2D, texMat, p, "uMat"); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(6, GL_TEXTURE_2D, texEdge, p, "uEdge"); glUniform4f(p.u("uEdgeR"), edR.x, edR.y, edR.z, edR.w); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w);
+    grassUniforms(p, cam, 5, false); edgeUniforms(p, 13); bind(7, GL_TEXTURE_2D, texMarks, p, "uMarks"); glUniform4f(p.u("uMarksR"), mkR.x, mkR.y, mkR.z, mkR.w); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, texNrm, p, "uNrm"); bind(2, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); bind(3, GL_TEXTURE_2D, texMat, p, "uMat"); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(6, GL_TEXTURE_2D, texEdge, p, "uEdge"); glUniform4f(p.u("uEdgeR"), edR.x, edR.y, edR.z, edR.w); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w);
 }
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     tick(nullptr);
