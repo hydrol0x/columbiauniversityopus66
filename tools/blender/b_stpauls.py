@@ -147,7 +147,7 @@ def lamp(lod):
     for k in range(4): b.at(rot((0, 0, 1), 45 + 90 * k)); b.ball((0, -.20, 2.47), r, *sg)
     b.xf = None; b.ball((0, 0, 2.59), .135, *sg); o = b.obj("lamp", 42)
     for v in o.data.vertices:      # slimmer than first drawn, the shaft most of all (measured at second 896)
-        z = v.co.z; k = float(np.interp(z, (0, .30, .56, .72, 1.25, 2.20, 2.32), (.82, .82, .74, .66, .66, .64, .93))); v.co.x *= k; v.co.y *= k; v.co.z = z * .935 if z < 2.33 else z - 2.33 * .065
+        z = v.co.z; k = float(np.interp(z, (0, .04, .062, .30, .44, .56, .72, 1.25, 2.20, 2.32), (.82, .82, .70, .70, .76, .74, .66, .66, .64, .93))); v.co.x *= k; v.co.y *= k; v.co.z = z * .935 if z < 2.33 else z - 2.33 * .065
     return o
 def vleaf(g, c, th, r, y=0.):
     """five-lobed vine leaf lying on the field: middle c, tip towards the angle th, drilled holes between the lobes, cut veins"""
