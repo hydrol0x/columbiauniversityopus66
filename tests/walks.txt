@@ -174,3 +174,6 @@ fountain_gate        146 -510 0 20 0 10.2
 bluestone_court_e    16.2 41 90 12 0 22.6
 bluestone_court_w    -16.2 41 90 12 0 22.6
 bluestone_planter_w  -20.8 41 90 10 0 4.1
+# Teachers College: up the steps of Main Hall's porch, and to the Broadway door of Horace Mann
+tc_porch             4.75 224 90 16 0 11.8
+tc_hmdoor            -124 260.6 0 9 0 6.3
