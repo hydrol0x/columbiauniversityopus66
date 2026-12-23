@@ -46,7 +46,7 @@ struct Lerner {
     }
     void ibox(vec3 lo, vec3 hi, Mat mt, Tint t, int zone, int skip = 0, float amb = .03f, float day = .35f) { size_t v0 = m.v.size(); m.tint = t; m.box(lo, hi, mt, skip); m.tint = {}; lightFrom(v0, zone, amb, day); }
     void itube(const std::vector<vec3>& p, float r, int seg, Tint t, int zone, float day = .8f) { size_t v0 = m.v.size(); m.tint = t; m.tube(p, r, seg, M_SASH); m.tint = {}; lightFrom(v0, zone, .02f, day); }
-    void fixture(vec3 lo, vec3 hi) { size_t v0 = m.v.size(); m.tint = W1; m.box(lo, hi, M_SASH); m.tint = {}; for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[0] = 255; m.v[i].ex[1] = 0; m.v[i].ex[2] = 0; m.v[i].ex[3] = 255; } }
+    void fixture(vec3 lo, vec3 hi) { size_t v0 = m.v.size(); m.tint = {255, 232, 190}; m.box(lo, hi, M_SASH); m.tint = {}; for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[0] = 255; m.v[i].ex[1] = 0; m.v[i].ex[2] = 0; m.v[i].ex[3] = 128; } }
 
     static float sqr(float a) { return a * a; } static Tint mix3(Tint a, Tint b, float t) { return {uint8_t(mixf(a.r, b.r, t)), uint8_t(mixf(a.g, b.g, t)), uint8_t(mixf(a.b, b.b, t))}; }
     // dark glass that reflects the sky and the buildings opposite: a near-black pane with clear glass in front of it (current frame)
