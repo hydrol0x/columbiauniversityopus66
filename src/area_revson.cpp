@@ -133,7 +133,7 @@ void furnish(World& w) {
     for (vec2 q : {vec2{122.6f, -69.6f}, vec2{123.5f, -69.75f}, vec2{124.4f, -69.8f}, vec2{143.1f, -14.5f}, vec2{143.95f, -14.55f}, vec2{127.6f, -62.6f}, vec2{142.2f, -69.6f}, vec2{143.1f, -69.7f}, vec2{144.0f, -69.7f}, vec2{187.6f, -4.6f}}) put("rv_bin", q.x, q.y, q.x * 57); put("rv_standpipe", 121.56f, -63.5f);
     { float z = w.groundZ(148.3f, -85.8f); bx(w, {147.4f, -87.0f, z - .1f}, {148.6f, -84.8f, z + .55f}, M_SASH, {30, 32, 36}); } put("trash_nyc", 143.3f, -87.8f); put("trash_nyc", 143.3f, -88.7f);
     w.st.tint = {150, 118, 100}; w.st.lathe({{.16f, 0}, {.27f, .34f}, {.29f, .34f}, {.29f, .40f}, {.24f, .40f}, {0, .36f}}, 18, {155.3f, -10.95f, D}, M_TERRACOTTA); w.st.tint = {};
-    put("rv_ring", 132.6f, -53.0f, 0, 0); if (w.proto("three_way_points") >= 0) w.put("three_way_points", {140.36f, -18.34f, D}, 1.2007f, 0, 0, {}, 1);
+    put("rv_ring", 132.6f, -53.0f, 0, 0); if (w.proto("three_way_points") >= 0) w.put("three_way_points", {140.82f, -18.93f, D}, 0, 0, 0, {}, 1);
     put("rv_planter", 158.6f, -72.6f); for (vec2 q : {vec2{163.4f, -17.4f}, vec2{170.9f, -16.0f}, vec2{155.0f, -15.6f}}) put("rv_planter", q.x, q.y);
     for (vec2 q : {vec2{176.9f, -5.6f}, vec2{201.4f, -6.4f}, vec2{201.4f, 15.0f}, vec2{206, -20.5f}, vec2{177.4f, 15.3f}}) { put("campus_lamp_b", q.x, q.y); w.lights.push_back({{q.x, q.y, D + 3.98f}, 15, {1.f, .74f, .46f}, 2600}); }
     if (int id = w.proto("tightrope_walker"); id >= 0) { for (auto& l : w.protos[id].lod) for (auto& v : l.v) if (v.mat == M_GRANITE) { v.mat = M_PINKGRANITE; v.c[0] = 176; v.c[1] = 166; v.c[2] = 166; } put("tightrope_walker", 122.8f, -19.2f, 90); }
