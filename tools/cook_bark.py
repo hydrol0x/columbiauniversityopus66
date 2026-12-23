@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Bark with real relief.
 
-  cook_bark.py SCANDIR OUTDIR [rough shag]
-Two sheets, 1.2 m round the trunk and 2.4 m up it (2048 px each way, so a pixel is .59 x 1.17 mm):
+  cook_bark.py SCANDIR OUTDIR [rough shag scale]
+Two sheets, 1.2 m round the trunk and 2.4 m up it (2048 px each way, so a pixel is .59 x 1.17 mm), and one 1.2 m square:
   14 bark_rough  elm, linden, oak, pagoda tree: upright ridges that split and join, a hand or two long, flat on top, with furrows between them down to the inner bark (4K film at 46, 1290, 1438, 1520 s)
   30 bark_shag   the shaggy conifer beside Butler (1700 s), honey locust: long thin plates lying over each other, loose at their edges
+  31 bark_scale  the old bark low on a London plane: thin scales, nearly flat, with short level ledges that catch the light and throw a shadow below them (292, 358, 410 s)
 The plates are laid out here (cells drawn out along the grain, each with its own height, tilt and frayed rim); grain, scales and lichen come from CC0 scans (Poly Haven bark_willow_02, ShareTextures bark_12, read by
-tools/fetch_scans.py). src/trunk.h moves the vertices of the near trunks by the same heights: bark_relief.bin holds them, 256 x 256 bytes a sheet, 0 the deepest furrow, 255 the highest plate; buildOf in trees.cpp and kDepth in world.cpp give the metres."""
+tools/fetch_scans.py). src/trunk.h moves the vertices of the near trunks by the same heights: bark_relief.bin holds them, 256 x 256 bytes a sheet in the order rough, shag, scale, 0 the deepest furrow, 255 the highest plate; buildOf in trees.cpp and kDepth in world.cpp give the metres."""
 import sys, os, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); A = sys.argv[1:]; sys.argv = [sys.argv[0]] + A[:2]; from cook_ground import *; from scipy.spatial import cKDTree
 WX, WY = 1.2, 2.4; MX, MY = WX * 1000 / N, WY * 1000 / N      # millimetres a pixel
@@ -58,8 +59,21 @@ def shag():
     w = step(-.4, .4, anoise(5, 3, 73, 3, .6)); c1, c2 = lum(B1.c), lum(B2.c); c = np.log(np.maximum((c1 / blurw(c1, 40)) * w + (c2 / blurw(c2, 40)) * (1 - w), .3)); hs = B1.h * w + B2.h * (1 - w); fib = anoise(500, 26, 74, 3, .75); h += 3.4 * (hs - blurw(hs, 60)) + .30 * fib
     lum1 = np.exp(.80 * np.clip(c, -1.1, .8) + .09 * fib + .40 * (own - .5) + .22 * edge); hue = np.array([.200, .150, .118], F) * (1 - tone[..., None]) + np.array([.245, .222, .200], F) * tone[..., None]      # grey where the weather has been, red-brown where a plate has just gone
     return store(30, "bark_shag", hue * lum1[..., None], h, np.clip(.90 + .0 * h, 0, 1), .026, (.200, .180, .160), cav=.32)
+def scale():
+    global WY, MY; WY, MY = 1.2, 1200 / N; r = np.random.default_rng(80); a = scan("st_bark_012", 1., 200, .9); a1 = stretched(a, 2, 2, 81); a1 = lum(a1.c); a1 = np.log(np.maximum(a1 / blurw(a1, 10), .4))
+    h = 1.6 * anoise(6, 4, 82, 2) + .8 * anoise(22, 14, 83, 3, .6); tone = np.zeros((N, N), F); shed = np.zeros((N, N), F); gapd = np.zeros((N, N), F)
+    for k, (w, l, th) in enumerate(((.085, .15, 1.5), (.050, .085, 1.3), (.028, .045, 1.1))):      # thin scales, each coat covering part of the one below; their rims curl a little
+        warp = 9 * anoise(9, 9, 84 + k, 3, .6) + 2.2 * anoise(60, 60, 88 + k, 3, .7); e, t, n, u = plates(w, l, 92 + k, warp, 1); q, v = rnd(n, 96 + k), rnd(n, 100 + k); gap = e + 1.6 * anoise(90, 80, 104 + k, 3, .75) - 2.4; on = (gap > 0) & (q > (.10, .42, .62)[k]); lift = th * (.6 + .8 * v) + .9 * np.exp(-gap / 2.6) * step(0, .6, gap); h = np.where(on, h + lift, h); tone = np.where(on, v - .5, tone); shed = np.where(on, np.exp(-gap / 1.8), shed * .8); gapd = np.maximum(gapd * (1 - on), np.exp(-np.clip(-gap, 0, 9) / 1.6) * (~on))
+    y, x = np.mgrid[0:N, 0:N].astype(F); led = np.zeros((N, N), F); under = np.zeros((N, N), F); wob = 5.0 * anoise(16, 8, 110, 3, .6) + 1.6 * anoise(70, 40, 111, 2)
+    for k in range(64):      # ledges: folds the bark is pushed into as the trunk settles; rows run up the trunk, so the lip looks to the lower rows
+        cx, cy, hw, hh, bow = r.uniform(0, N), r.uniform(0, N), r.uniform(18, 46) * (1.9 if k % 7 == 0 else 1.), r.uniform(3.0, 7.0) * (1.5 if k % 7 == 0 else 1.), r.uniform(-.10, .16)
+        X = (np.mod(x - cx + N / 2, N) - N / 2) * MX; Y = (np.mod(y - cy + N / 2, N) - N / 2) * MY + wob + bow * X * X / hw * .35; m = np.exp(-(X / hw) ** 4 * 1.2) ; p = np.where(Y > 0, np.exp(-Y / (9 + hh * 1.7)), np.exp(-(Y / 2.6) ** 2)); led = np.maximum(led, hh * m * p); under = np.maximum(under, m * np.exp(-((Y + 6) / 5.) ** 2) * (Y < 1))
+    h = h + led; fib = anoise(300, 90, 112, 3, .7); h += .16 * fib + .8 * a1
+    mot = step(-.7, .8, anoise(4, 3, 113, 4, .6)); red = step(.2, 1.3, anoise(9, 7, 114, 4, .62)); hue = np.array([.215, .198, .135], F) * (1 - mot[..., None]) + np.array([.240, .200, .148], F) * mot[..., None]; hue = hue * (1 - .45 * red[..., None]) + np.array([.228, .194, .166], F) * .45 * red[..., None]; pale = step(.9, 1.8, anoise(30, 34, 115, 4, .7)); hue = hue * (1 - .4 * pale[..., None]) + np.array([.30, .29, .25], F) * .4 * pale[..., None]
+    g = np.exp(.22 * tone + .10 * fib + .50 * np.clip(a1, -.9, .6) + .12 * shed - .30 * gapd - .40 * under + .20 * np.clip(led / 6, 0, 1) - .22 * step(1.5, 2.4, anoise(70, 60, 116, 3, .7)))
+    c = store(31, "bark_scale", hue * g[..., None], h, np.clip(.90 + .04 * mot, 0, 1), .0125, (.232, .204, .150), cav=.22); WY, MY = 2.4, 2400 / N; return c
 if __name__ == "__main__":
-    p = f"{OUT}/bark_relief.bin"; old = np.fromfile(p, np.uint8).reshape(-1, 256, 256) if os.path.exists(p) else np.zeros((2, 256, 256), np.uint8); want = A[2:] or ["rough", "shag"]
-    for k, (n, f) in enumerate((("rough", rough_), ("shag", shag))):
+    p = f"{OUT}/bark_relief.bin"; old = np.fromfile(p, np.uint8).reshape(-1, 256, 256) if os.path.exists(p) else np.zeros((0, 256, 256), np.uint8); old = np.concatenate([old, np.zeros((3, 256, 256), np.uint8)])[:3]; want = A[2:] or ["rough", "shag", "scale"]
+    for k, (n, f) in enumerate((("rough", rough_), ("shag", shag), ("scale", scale))):
         if n in want: old[k] = f()
     old.tofile(p)
