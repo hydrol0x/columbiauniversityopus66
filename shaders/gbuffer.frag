@@ -283,8 +283,8 @@ void main() {
         if (vE.w > .003 && vE.w < .005) {                   // tables and chairs (area_tables.cpp): powder coat with dust, scuffs and dried drops; boards gone silver, grain along the piece
             vec3 q = vL + vI.z * 17.; float up = smoothstep(.55, .95, vLN.z), n = vnoise(q.xy * 9. + q.z * 5.), n2 = vnoise(q.xy * 2.3 + 11.), px = dist * .0005;
             if (m0.w == 24.) { float g = vnoise(vec2(uv.x * 150., uv.y * 4.)), g2 = vnoise(vec2(uv.x * 37., uv.y * 1.3)), ck = smoothstep(.20, .06, vnoise(vec2(uv.x * 210., uv.y * 2.2))), f = 1. - smoothstep(.002, .010, px); alb = tint * .62 * mix(1., pow(dot(c.rgb, vec3(.3, .59, .11)) / .061, 1.1), .8) * mix(vec3(.84, .86, .90), vec3(1.06, 1.02, .97), g2) * mix(1., (.80 + .40 * g) * (1. - .45 * ck), f); rough = .82; }
-            else { N = normalize(mix(N, gN, .6)); alb += vec3(.0125, .0118, .0102) * up * smoothstep(.32, .80, n * .55 + n2 * .45); alb = mix(alb, vec3(.075, .064, .050), .40 * smoothstep(.17, .0, vL.z) * (.3 + .7 * n));
-                float sc = smoothstep(.84, .90, vnoise(vec2(q.x + q.z * .7, q.y - q.z * .7) * 58.) * .5 + vnoise(q.yx * 7. + q.z * 4.) * .5); alb = mix(alb, vec3(.105, .088, .070), .7 * sc * (1. - smoothstep(.003, .012, px))); rough = mix(.36, .24, up * smoothstep(.40, .66, n2)) + .16 * sc + .10 * (n - .5); }
+            else { N = normalize(mix(N, gN, .6)); alb += vec3(.0052, .0049, .0043) * up * smoothstep(.36, .80, n * .55 + n2 * .45); alb = mix(alb, vec3(.075, .064, .050), .40 * smoothstep(.17, .0, vL.z) * (.3 + .7 * n));
+                float sc = smoothstep(.84, .90, vnoise(vec2(q.x + q.z * .7, q.y - q.z * .7) * 58.) * .5 + vnoise(q.yx * 7. + q.z * 4.) * .5); alb = mix(alb, vec3(.105, .088, .070), .7 * sc * (1. - smoothstep(.003, .012, px))); rough = mix(.30, .19, up * smoothstep(.35, .62, n2)) + .16 * sc + .05 * (n - .5); }
         }
 #endif
         if (brk) {                                          // bricks: +-3 % one to the next, a blue-grey one here and there; mauve and red drift into each other over a few metres; pale sand or moss in some of the joints; dark joints where the bond changes and along kerbs
