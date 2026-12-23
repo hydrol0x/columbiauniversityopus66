@@ -39,7 +39,7 @@ void build(World& w) {
     for (At q : {At{123.4f, -55.25f, 0}, {128.1f, -16.2f, 1}, {131.1f, -16.05f, -4}, {135.3f, -15.7f, 0}, {127.45f, -68.7f, -1}, {130.3f, -68.05f, -3}, {133.4f, -67.75f, -1.6f}, {137.85f, -67.9f, -1}, {141.0f, -68.05f, 0}}) picnic(w, q.x, q.y, q.deg, .75f);
     put(w, "tb_chair", -31.6f, 166.4f, -80);      // one left beside them (520, 536)
     // round tables with loose armchairs: setts before Greene Hall (1072 to 1088, 1144), Furnald's garden (1912), the glass link (1920)
-    cafe(w, 150.4f, -53.2f, 30, {{-100, .12f}, {38, .2f}}); cafe(w, 150.8f, -43.3f, 10, {{80, .1f}}); cafe(w, 150.6f, -35.5f, 0, {{-104, .1f}, {74, .12f}, {-14, .3f}}); cafe(w, 151.0f, -28.9f, 70, {{6, .25f}}); cafe(w, 156.6f, -49.9f, 45, {{140, .18f}, {-12, .22f}});
+    cafe(w, 150.4f, -53.2f, 30, {{-100, .12f}, {38, .2f}}); cafe(w, 150.8f, -43.3f, 10, {{80, .1f}}); cafe(w, 150.6f, -35.5f, 0, {{-104, .1f}, {74, .12f}, {-14, .3f}}); cafe(w, 151.0f, -28.9f, 70, {{6, .25f}}); cafe(w, 155.5f, -51.35f, 45, {{112, .16f}, {-78, .3f}});
     cafe(w, -80.75f, -156.6f, 20, {{8, .26f}, {93, .16f}}); cafe(w, -80.95f, -163.9f, 50, {{12, .24f}}); cafe(w, -81.0f, -169.0f, 75, {{25, .22f}}); cafe(w, -91.75f, -161.7f, 0, {{-128, .2f}, {-20, .16f}}); 
     { const float z = 41.18f; w.put("tb_cafe", {-94.2f, -138.76f, z}, .6f); w.put("tb_chair", {-94.35f, -139.66f, z}, 220 * PI / 180); w.put("tb_chair", {-95.2f, -139.55f, z}, 138 * PI / 180); }      // on the landing of Pulitzer Hall (b_pulitzer.cpp, terrace), which groundZ does not know
     // court of the engineering terrace: seen in no film, the same set as elsewhere
