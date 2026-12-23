@@ -4,14 +4,14 @@ layout(std140) uniform Frame {
     vec4 uCam, uRes, uSunDir, uSunCol;
     vec4 uSkySH[9];
     vec4 uV0a, uV0b, uV1a, uV1b;
-    vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid;
+    vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
 };
 #define TIME uCam.w
 #define FRAME uMisc.x
 #define WET uMisc.y
 #define LAMPS uMisc.z
 #define LITFRAC uMisc.w
-#define SEASON uMisc2.x
+#define SEASON uYear.y      // leaves: 0 bare, 1 full; x day / 365, z autumn 0 green .. 1 turned .. 2 fallen, w blossom (moment.h)
 #define INTERIOR uMisc2.w
 const float PI = 3.14159265;
 float sat(float x) { return clamp(x, 0., 1.); }
