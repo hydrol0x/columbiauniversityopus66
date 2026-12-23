@@ -185,7 +185,7 @@ void lawnCourt(World& w) {
 }
 // a square tub hung with ivy and the bare shrub standing in it
 void tubPlant(World& w, float x, float y, float z, float half, float h, float seed) {
-    Rng g(uint64_t(std::fabs(seed) * 131 + std::fabs(x) * 17 + std::fabs(y) * 29) + 5); ivyTub(w, {x, y, z + h}, 0, half - .05f, half - .05f, h * .78f, 11, uint64_t(g.i(100000)), .52f); plant(w, "open", x, y, .72f + .16f * g.f(), 1.75f + .5f * g.f(), {204, 192, 182}, z + h - .10f);
+    Rng g(uint64_t(std::fabs(seed) * 131 + std::fabs(x) * 17 + std::fabs(y) * 29) + 5); ivyTub(w, {x, y, z + h}, 0, half - .05f, half - .05f, h * .78f, 11, uint64_t(g.i(100000)), .52f); { const float r = .72f + .16f * g.f(); vase(w, x, y, z + h - .06f, r, 1.75f + .5f * g.f()); }
 }
 void chapelGrounds(World& w) {
     furniture(w);

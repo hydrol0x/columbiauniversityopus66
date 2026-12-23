@@ -41,7 +41,7 @@ Brick pave(vec2 p, int kind) {
         }
     }
     if (kind == 2) {
-        const float LS = .27; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .56 * (hash12(vec2(e.x, row)) - .5); e.y += .56 * (hash12(vec2(e.y, row)) - .5); e.z += .56 * (hash12(vec2(e.z, row)) - .5); e.w += .56 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall
+        const float LS = .236; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .24 * (hash12(vec2(e.x, row)) - .5); e.y += .24 * (hash12(vec2(e.y, row)) - .5); e.z += .24 * (hash12(vec2(e.z, row)) - .5); e.w += .24 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall
         if (x < e.y) { e.z = e.y; e.y = e.x; i -= 1.; } else if (x > e.z) { e.y = e.z; e.z = e.w; i += 1.; } float h = .5 * LS * (e.z - e.y), a = LS * (x - .5 * (e.y + e.z)), t = h - abs(a); a = sign(a) * (t < .012 ? .5 * PL - t : abs(a) * (.5 * PL - .012) / (h - .012));
         Brick b = single(vec2(a, p.y - (row + .5) * PL), vec2(1, 0), vec2(i, row), PW / PL); b.gap = gap; return b;
     }
