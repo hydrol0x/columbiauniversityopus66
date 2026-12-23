@@ -109,3 +109,7 @@ kent_balustrade      98.6 -65 90 6 0 3.1
 fairchild_front      50.6 128 90 16 0 28.8
 fairchild_passage    44.8 130 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
+noco_passage         -95.4 176 90 12 0
+noco_stair_down      -91.9 180 90 14 0
+noco_stair_foot      -96.7 203 270 12 0
+noco_stair_up        -94.1 189.0 90 10 0
