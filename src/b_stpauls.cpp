@@ -6,7 +6,7 @@
 void apseCourtProtos(World& w); void apseCourt(World& w);      // area_apsecourt.cpp
 namespace {
 const Mat L = M_LIMESTONE, B = M_BRICK_CHAPEL, TILE = M_BRICK_BUFF;
-const Tint ST{228, 217, 213}, STD{206, 194, 188}, STO{158, 150, 140}, STG{150, 137, 129}, STP{186, 178, 173}, STC{166, 152, 143}, CV{130, 120, 115}, BK{190, 180, 186}, BKI{255, 250, 250}, BKF{168, 156, 161}, TL{118, 136, 128}, TLD{92, 96, 92}, WOOD{80, 63, 60}, MARB{196, 187, 179}, DK{26, 25, 26};
+const Tint ST{228, 217, 213}, STD{206, 194, 188}, STO{158, 150, 140}, STG{150, 137, 129}, STP{186, 178, 173}, STC{166, 152, 143}, CV{130, 120, 115}, BK{190, 180, 186}, BKI{198, 181, 183}, BKF{168, 156, 161}, TL{118, 136, 128}, TLD{92, 96, 92}, WOOD{80, 63, 60}, MARB{196, 187, 179}, DK{26, 25, 26};
 const float ZG = 43.6f, ZP = 46.81f, ZB = 54.60f, ZF = 55.05f, ZQ = 56.0f, ZC = 56.93f, ZK = 57.32f, ZR = 58.36f, ZE = 61.12f;      // foot, brick, stone band, frieze, cornice, its top, foot and top of the balustrades, upper eaves
 const float YC = -.30f, XT = 86.44f, CX = 86.15f, CY = -.12f;                                                                     // axis of nave, axis of transepts, centre of the dome
 

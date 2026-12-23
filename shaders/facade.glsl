@@ -2,6 +2,22 @@
 vec4 nrm(vec3 c) { vec4 t = texture(uNrm, c); return vec4(t.a, t.g, t.r, 1.); }   // stored as (rough, ny, rough, nx)
 vec4 nrmL(vec3 c, float l) { vec4 t = textureLod(uNrm, c, l); return vec4(t.a, t.g, t.r, 1.); }
 vec4 nrmG(vec3 c, vec2 gx, vec2 gy) { vec4 t = textureGrad(uNrm, c, gx, gy); return vec4(t.a, t.g, t.r, 1.); }
+// The brick of the bond under st: column (two to a pair), course.
+vec2 brickId(vec2 st, vec2 bond) { float kd = floor(bond.y * .01), r = floor(st.y * (bond.y - kd * 100.)), x = st.x * bond.x - .5 * mod(r, 2.), c = floor(x); return vec2(c * 2. + (kd < 1.5 ? step(.6667, x - c) : kd > 2.5 && mod(r, 6.) > 4.5 ? step(.5, x - c) : 0.), r); }
+// How a brick was set: back from the line of the wall (0 to 1), and leaning a little about both axes (-.5 to .5)
+vec3 brickSet(vec2 id) { return vec3(hash12(id + 43.1), hash22(id + 19.7) - .5); }
+// Relief of brickwork, all as shares of the depth of the joint or in radians
+const float BK_DEPTH = 1., BK_BACK = .30, BK_TILT = .035, BK_SKY = 1.;
+// Height of the sheet at q; single bricks lie back from the line of the wall. bw: the bond, and how far this pixel's face was moved on the sheet
+float relief(vec2 q, float layer, float lod, vec4 bw) { float h = textureLod(uAlb, vec3(q, layer), lod).a; return bw.x > 0. && BK_BACK > 0. ? h * (1. - BK_BACK * brickSet(brickId(q - bw.zw, bw.xy)).x) : h; }
+// How much of an overcast sky a point in a joint still sees. The brick above hides the high sky, which is the brightest: mortar is dark along its upper edge and light along the lower one.
+// deep: metres from the mortar to the face, inv: sheet per metre
+float jointSky(vec2 q, float h, float layer, float lod, vec4 bw, float deep, float inv) {
+    const vec4 y = vec4(.0012, .003, .006, .010); float u = 0., d = 0., side = 0.; for (int i = 0; i < 4; i++) u = max(u, (relief(q + vec2(0., y[i] * inv), layer, lod, bw) - h) * deep / y[i]);
+    for (int i = 1; i < 3; i++) d = max(d, (relief(q - vec2(0., y[i] * inv), layer, lod, bw) - h) * deep / y[i]);
+    for (int k = -1; k < 2; k += 2) { float s = max(relief(q + vec2(float(k) * .0025 * inv, 0.), layer, lod, bw) - h, (relief(q + vec2(float(k) * .006 * inv, 0.), layer, lod, bw) - h) * .417) * deep / .0025; side += .5 / sqrt(1. + max(s, 0.) * max(s, 0.)); }
+    float cu = u / sqrt(1. + u * u), cd = d / sqrt(1. + d * d); return ((atan(1., u) * .5 + cu * sqrt(1. - cu * cu) * .5 + .6667 * (1. - cu * cu * cu)) / 1.4521 * .8 + (atan(1., d) + cd * sqrt(1. - cd * cd)) / 1.5708 * .2) * side;
+}
 // Brickwork (kBond in world.cpp): every brick of a wall takes its face from some other brick of the sheet that sits the same way in the bond.
 vec2 brickPick(vec2 st, vec2 gx, vec2 gy, vec2 bond, out float tone, out vec2 id) {
     tone = 0.; id = vec2(0.); if (bond.x <= 0.) return vec2(0.); float kd = floor(bond.y * .01), C = bond.y - kd * 100., r = floor(st.y * C), x = st.x * bond.x - .5 * mod(r, 2.), c = floor(x), f = x - c, part = kd < 1.5 ? step(.6667, f) : kd > 2.5 && mod(r, 6.) > 4.5 ? step(.5, f) : 0.;
@@ -12,12 +28,12 @@ vec2 brickPick(vec2 st, vec2 gx, vec2 gy, vec2 bond, out float tone, out vec2 id
 // of the sheet: dark dashes down the middle of the joints. Such quads read one plain level, both here and on real hardware. -1: no seam.
 float seamLod(vec2 id, vec2 gx, vec2 gy) { return fwidth(id.x) + fwidth(id.y) > 0. ? max(0., .25 * log2(max(dot(gx, gx) * dot(gy, gy), 1e-24)) + log2(float(textureSize(uAlb, 0).x))) : -1.; }
 // What no sheet can hold: bricks of one firing lie in loose clusters, darker and greyer or lighter; here and there a mended patch in newer brick; faint white
-// runs where lime washes out of the joints. q: metres on the wall, id: the brick, gloss: roughness of the sheet (mortar is the roughest), amt: how mixed the firing is
+// blooms where lime comes out of the joints and spreads over the brick below. q: metres on the wall, id: the brick, gloss: roughness of the sheet (mortar is the roughest), amt: how mixed the firing is
 void brickWear(vec2 q, vec2 id, float tone, float gloss, float amt, float dist, inout vec3 alb) {
     float z = vnoise(id * vec2(.05, .13) + 3.) * .6 + vnoise(id * vec2(.17, .41) + 11.) * .4, face = 1. - smoothstep(.82, .92, gloss), k = smoothstep(.56, .80, z + tone * .45) * amt * face; alb = mix(alb, vec3(dot(alb, vec3(.35, .5, .15))) * vec3(1.0, .74, .80), k * .40); alb *= 1. + tone * .18 - (z - .48) * .24 * amt;
     float nf = smoothstep(90., 55., dist); if (nf > 0.) {
         const vec2 cs = vec2(34., 19.); vec2 rc = floor(id / cs), h = hash22(rc + 57.), g = hash22(rc + 91.); if (h.x < .07) { vec2 d = abs(id + .5 - (rc + mix(vec2(.3), vec2(.7), g)) * cs) - vec2(3. + 6. * g.y, 1.5 + 3. * h.y); if (max(d.x, d.y) < 0.) alb *= mix(vec3(1.), h.y < .6 ? mix(vec3(1.), vec3(1.20, 1.10, 1.02), face) : vec3(.86, .87, .89), nf); }
-        float w = smoothstep(.55, .95, vnoise(vec2(q.x * 13., q.y * .5 + 5.)) * .7 + vnoise(vec2(q.x * 41., q.y * 1.9)) * .3) * smoothstep(.68, .92, vnoise(q * vec2(.33, .55) + 17.)); alb = mix(alb, vec3(.40, .375, .36), w * .11 * nf);
+        float w = smoothstep(.45, .85, vnoise(q * vec2(7., 4.) + 5.) * .45 + vnoise(q * vec2(23., 13.)) * .35 + vnoise(q * vec2(71., 47.)) * .2) * smoothstep(.62, .92, vnoise(q * vec2(.33, .55) + 17.)); alb = mix(alb, vec3(.40, .375, .36), w * mix(.20, .10, face) * nf);
     }
 }
 // The schist sheet (rubble in tools/cook_walls.py) is four strips that close on all sides: every row of a wall is shifted by its own amount and strings them together in another order.
