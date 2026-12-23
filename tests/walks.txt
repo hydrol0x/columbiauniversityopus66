@@ -70,7 +70,11 @@ pupin_porch_doors    -63.1 166 90 10 0 9.8
 schapiro_west_steps  -31 153 0 10 0
 schapiro_east_steps  24 153 0 9 0
 schapiro_street_stair 29.2 182 90 11 0
-mudd_terrace         35 178 90 13 0
+down_to_fitness_door  -51.3 97 90 14 0 22.9
+up_from_fitness_door  -51.3 118 270 13 0 23
+over_fitness_hall     -51 124 270 5 0 4.6
+plaza_between_beds    -39.6 138 90 18 0 34
+mudd_terrace         33 176 90 13 0
 butler_side_ramp     -5.1 -193 270 9 0
 butler_brick_ramp    45 -206.3 180 14 0
 butler_door_ramp     45.2 -215.4 270 9.3 0      # up the steel ramp to the landing before the side door
@@ -117,6 +121,11 @@ noco_stair_foot      -96.7 203 270 12 0
 noco_stair_up        -94.1 189.0 90 10 0
 bridge_from_campus   90 -15.0 0 20 0 37.5
 avery_south_walk     44.5 14.2 0 18 0 34
+# the terrace before Schapiro: up both flights of steps, down the east ramp, up the west one; against the round bench of the engineering terrace
+schapiro_steps_up    34.0 152.9 180 9 0 16.9
+schapiro_ramp_down   15.5 158.4 0 14 0 21.3
+pupin_ramp_up        -28.5 158.4 0 10 0 18.8
+round_bench          34.0 153.2 0 5 0 5.1
 earl_well_blocked    -52.5 0.35 0 6 0 2.4
 west_seat_board      -41.5 13.2 0 6 0 2.4
 # Wien Hall: in by the gate on 116th Street and up the court; to the porch over the patio; door of the President's House; down beside the ramp rail of Faculty House
