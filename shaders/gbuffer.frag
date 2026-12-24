@@ -93,6 +93,7 @@ vec2 cover(vec2 p, float cell, float r, float dens, float px) {
     vec2 w = abs(fract(d * 21.) - .5); float wf = smoothstep(.26, .34, max(w.x, w.y)) * clamp(1.5 - px * 60., 0., 1.); float m = clamp((r - l) / px + .5, 0., 1.); return vec2(m * (.52 + .16 * wf) + line(l - r, .022, px) * .35, clamp((max(abs(d.x), abs(d.y)) < r * 1.45 ? 1. : 0.), 0., 1.) * (1. - m));
 }
 #include "marks.glsl"
+#include "river.glsl"
 #ifndef INST
 #include "plaza.glsl"
 #endif
@@ -123,6 +124,7 @@ vec4 wear(int mat, vec2 p, float px) {
         gJoint = e; float t = h.x * .28 + run.x * .72;
         if (p.x > 100.) a.rgb *= 1.38;      // the flags of Amsterdam Avenue are newer and paler than those of Broadway
         a.rgb *= mix(.68, 1.32, t) * mix(vec3(1.06, 1., .90), vec3(.96, 1., 1.05), run.y); if (h.y > .93) a.rgb *= vec3(1.17, 1.18, 1.20); else if (h.y < .07) a.rgb *= .74;
+        a.rgb = mix(a.rgb, vec3(1.62, 1.63, 1.60) * (p.x > 100. ? 1.15 : 1.), .85 * step(.94, run.x) * step(.5, h.x));      // cast anew this year, one or a few together, still pale (oct23 640, 2290)
         float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * jl * wide * smoothstep(.35, .5, vnoise(p * 3.1))); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.);
         if (h.x * h.y > .62) { float ck = (f.y - mix(h.x, 1. - h.y, f.x)) * 1.3 + .22 * (vnoise(vec2(f.x * 4.1, h.x * 40.)) - .5) + .05 * (vnoise(vec2(f.x * 27., 3.)) - .5); a.rgb *= 1. - .55 * line(ck, .005, px); }
         float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
@@ -349,19 +351,14 @@ void main() {
             t = smoothstep(4.30, 4.56, vL.z);
 #endif
             emit = mix(vec3(1., .80, .27) * .62, vec3(1., .94, .62), k * k * k) * mix(.50, 1.05, t) * LAMPS * 80.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
-        else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. : 0.); } else emit = vec3(1., .72, .42) * LAMPS * 330.; }      // of the strings in the trees: a glass bulb a few millimetres thick; its light itself is drawn by treelamps.cpp
+        else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. * vE.z : 0.); } else emit = vec3(1., .72, .42) * LAMPS * 330.; }      // of the strings in the trees: a glass bulb a few millimetres thick; its light itself is drawn by treelamps.cpp
         else if (IS(HEADLT)) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (IS(TAILLT)) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (IS(SIGNM) && vE.w > .92 && vE.w < .96) emit = alb * (vE.x < .5 ? 0. : 1.) * (dot(uFogCol.rgb, vec3(.33)) * 2.4 + .02 + LAMPS * 260.);      // lens of a traffic light
         else if (IS(SIGNM)) { emit = alb * (vE.y > .9 ? vec3(.92, .97, 1.) : vE.y > .4 ? vec3(.17, .125, .075) : vec3(1., .82, .56)) * (LAMPS * 52. + .002); }      // vE.y: screen, poster (subwayPanel)
         else if (IS(CARPAINT) || IS(CARGLASS)) { cls = 1.; if (IS(CARPAINT) && !ONCAR) roadDust(gN, dist, alb, rough); } else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (IS(FWATER)) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (uProj[1][1] * PIXH * .5), alb, N, rough); }
         else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd);
-            if (vE.y < .5) {      // the Hudson: wind waves in long broken crests over a slow swell, slicks where the wind does not reach, colour of silt
-                vec2 p = vP.xy, w = vec2(.83, .56); float px = dist / (uProj[1][1] * PIXH * .5) / sqrt(max(sat(V.z), .004)); vec2 s = vec2(0); float slick = smoothstep(.35, .62, vnoise(p * .011 + TIME * .004) * .6 + vnoise(p * vec2(.045, .02) + 7.) * .4);
-                for (int i = 0; i < 4; i++) { float k = i == 0 ? .16 : i == 1 ? .47 : i == 2 ? 1.6 : 5.2, am = (i == 0 ? .05 : i == 1 ? .085 : i == 2 ? .13 : .12) * smoothstep(1.2, .25, px * k) * mix(.35, 1., slick), a = float(i) * .7 - .8; mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a)); vec2 q = R * p * vec2(1., .42) * k + w * TIME * (.35 + .4 * k); s += transpose(R) * vec2(vnoise(q + vec2(.22, 0)) - vnoise(q - vec2(.22, 0)), .42 * (vnoise(q + vec2(0, .22)) - vnoise(q - vec2(0, .22)))) * am * 6.5; }
-                N = normalize(vec3(s, 1.)); vec3 R = reflect(-V, N); float lo = mix(.05, .26, smoothstep(20., 160., dist));      // from afar the slopes that face the eye are the ones seen: they mirror the sky well above the horizon
-                if (R.z < lo) { R.z = lo + .3 * (lo - R.z); N = normalize(normalize(R) + V); }
-                rough = mix(.11, .30, smoothstep(.05, 2., px)) * mix(.8, 1.1, slick); alb = vec3(.017, .019, .015) * (.85 + .3 * vnoise(p * .02)); }
+            if (vE.y < .5) hudson(vP.xy, V, dist, dist / (uProj[1][1] * PIXH * .5) / sqrt(max(sat(V.z), .004)), alb, N, rough);
             if (vE.y > .5) { cls = 0.; rough = .05; float s = vnoise(vP.xy * .23 + 3.) * .6 + vnoise(vP.xy * 1.7) * .25 + vnoise(vP.xy * 9.) * .15; N = normalize(vec3(g * .16, 1.)); alb = mix(vec3(.0050, .0055, .0032), vec3(.0056, .0068, .0032), GRASSY * smoothstep(.30, .80, s)); } }
     }
     else {
