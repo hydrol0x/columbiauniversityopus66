@@ -100,7 +100,14 @@ void main() {
               // bare shoots (gbuffer.frag) are round and stand every way: they have no flat angle to gleam at; rough porous stone and brick: no gleam from above, more at flat angles than the smooth-surface approximation has it (red paving in the walk and in the drone film, seen from 1 to 60 degrees; less than half of what they gave at first: the owner's film has brick and hexagons dark against a bright sky)
     vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); bool river = cls == 3 && P.z < 2. && (P.x < -530. || dist > 700.); if (river) vis = 1.; /* the Hudson: the light grid ends at its bank */ vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyShed(skyL(vec3(R.xy, max(abs(R.z), .14 * uHour.w)), mix(1. + rough * 6.5, log2(1. + 400. * a), cls == 1 ? smoothstep(.2, .34, rough) : 0.))), vis * smoothstep(-.12, .06, R.z - .16 * uHour.w));      // rough metal gathers some 20 degrees of sky: a single gap in the cloud must not show in it
     if (river) env = skyPane(skyL(normalize(vec3(R.xy, max(R.z, .02))), 1. + rough * 6.5));      // water shows the sky in the sky's own colour
-    float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); 
+    float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV);
+#ifdef NOSSR
+    ssr = vec4(0.);
+#endif
+#ifdef DBGAMB
+    o = vec4(amb, 1.); return;
+#endif
+    env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .4 : 1.);      // panes: mirror.frag
 #endif
