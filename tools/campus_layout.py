@@ -114,6 +114,8 @@ def z_furnald(x, y):return lerp(y, [-187, -178, -150], [39.37, 39.36, 39.49])
 def z_flawn(x, y):  return 39.50 + .20 * max(0, 1 - ((x + 86.4) / 5) ** 2)
 def z_fbank(x, y):
     z = lerp(x, [-76.6, -75.6, -74.9, -74.2, -73.5, -72.8, -71.4, -66, -60, -54], [39.48, 39.56, 39.73, 40.05, 40.30, 40.50, 40.65, 40.76, 40.86, 40.78]) - lerp(y, [-190, -170], [.14, 0]); return z + (z_south(x, y) + .04 - z) * min(1, max(0, (x + 56) / 4))
+def z_fsteplo(x, y): return 39.49          # brick at the foot and at the head of the six steps from Furnald's walk to the lawn (owner's film, 154 to 162; aerial)
+def z_fstephi(x, y): return lerp(x, [-72.55, -70.2], [40.46, z_fbank(-70.2, y) - .01])
 def z_fubed(x, y):  return max(lerp(y, [-149.9, -145.6], [39.52, 40.76]), z_fbank(x, y) if x > -76.6 else 0)
 def z_fivy(x, y):   return 39.44 + .44 * max(0, 1 - ((x + 85) / 6.6) ** 2) * max(0, 1 - ((y + 186.5) / 2.6) ** 2)
 def z_flane(x, y):  return lerp(x, [-118.9, -107, -101.4, -97.8, -95.4, -93, -90.6, -87.5, -84.6, -82.2, -79.8, -77, -73, -70], [37.80, 37.93, 38.0, 38.19, 38.37, 38.56, 38.70, 38.76, 38.98, 39.2, 39.36, 39.42, 39.8, 40.2])
@@ -425,7 +427,7 @@ for x0, x1 in ((-43.4, -24.36), (23.65, 43.0)): add("brick", "ramp", R(x0, -207.
 
 # Furnald side
 add("brick", "flane", R(-118.9, -198.6, -70, -185.9)); add("brick", "furnald", R(-99.3, -187.2, -76.6, -149.45)); add("brick", "furnald", R(-100.3, -166.9, -99.25, -164.4)); add("brick", "furnald", R(-80.6, -188.9, -76.6, -186))
-add("lawn", "fbank", R(-76.62, -189.2, -51.45, -146.2)); add("mulch", "south", R(-51.45, -189.2, -50.74, -148.3)); add("palestone", "south", R(-94.19, -145.4, -73, -144.45)); add("palestone", "south", R(-77, -146.0, -73, -145.4)); add("limestone", "south", R(-94.19, -144.95, -56.9, -144.5)); add("limestone", "south", R(-72.95, -144.5, -72.5, -136.88)); add("ivy", "south", R(-73, -148.0, -54.6, -146.7))
+add("lawn", "fbank", R(-76.62, -189.2, -51.45, -146.2)); add("mulch", "fbank", R(-76.42, -184.3, -75.72, -149.9)); add("mulch", "fbank", R(-75.72, -163.0, -70.3, -162.3)); add("mulch", "fbank", R(-75.72, -168.1, -70.3, -167.4)); add("brick", "fsteplo", R(-76.62, -167.0, -74.45, -163.4)); add("brick", "fstephi", R(-72.55, -167.4, -70.2, -163.0)); add("palestone", "fsteplo", R(-76.62, -168.35, -75.3, -167.0)); add("palestone", "fsteplo", R(-76.62, -163.4, -75.3, -162.5)); add("mulch", "south", R(-51.45, -189.2, -50.74, -148.3)); add("palestone", "south", R(-94.19, -145.4, -73, -144.45)); add("palestone", "south", R(-77, -146.0, -73, -145.4)); add("limestone", "south", R(-94.19, -144.95, -56.9, -144.5)); add("limestone", "south", R(-72.95, -144.5, -72.5, -136.88)); add("ivy", "south", R(-73, -148.0, -54.6, -146.7))
 add("concrete", "south", R(-73, -146.8, -54.9, -144.95)); add("concrete", "south", R(-56.9, -144.95, -54.9, -138.3)); add("limestone", "south", R(-57.0, -144.5, -56.5, -137.05))      # flags under the benches before Journalism and the band that crosses to its corner (aerial, seconds 1884 to 1888)
 add("palestone", "south", R(-54.9, -143.5, -45.4, -143.15)); add("palestone", "south", R(-46.75, -141.45, -45.2, -139.95)); add("palestone", "south", R(-54.9, -138.85, -50.4, -138.3)); add("mulch", "south", R(-54.95, -138.3, -49.65, -127.4)); add("palestone", "south", R(-50.75, -190.0, -50.45, -138.3)); add("palestone", "south", R(-50.45, -138.3, -49.25, -137.9)); add("palestone", "south", R(-49.65, -137.9, -49.25, -129.2)); add("palestone", "south", R(-45.4, -189.6, -45.08, -143.3)); add("palestone", "south", R(-45.4, -203.4, -44.3, -189.3))      # stone margins of the walk south
 add("palestone", "south", R(-52.0, -164.1, -50.75, -162.9)); add("palestone", "south", R(-45.1, -163.7, -43.6, -161.1))      # sills of the two gaps in its hedges
@@ -493,6 +495,7 @@ stair((-26.66, 150.2, -25.84, 156.9), "E", "north", "cepsr", "limestone"); STAIR
 stair((-4.0, -201.05, 5.45, -200.1), "S", "apron", "butler", "granite"); STAIRS[-1]["tint"] = [246, 228, 219]
 stair((-115.3, -.75, -110.1, 2.15), "E", 41.78, 43.55); stair((-110.1, -.75, -108.9, 2.15), "E", 43.55, 43.55); stair((-108.9, -.75, -104.4, 2.15), "E", 43.55, 45.28)   # from the Broadway gate to Earl Hall
 stair((77.95, -149.75, 94.05, -145.55), "N", "south", "south", "limestone"); STAIRS[-1]["tint"] = [176, 169, 165]      # Hamilton Hall's front steps, darker and warmer than its walls
+stair((-74.45, -166.95, -72.55, -163.45), "E", 39.49, 40.46, "limestone"); STAIRS[-1]["tint"] = [206, 206, 206]      # from Furnald's walk up to the lawn, between stone cheeks (src/area_southwest.cpp)
 stair((-94.2, -149.45, -78.7, -145.4), "N", "furnald", 40.70, "limestone"); STAIRS[-1]["tint"] = [184, 176, 164]; stair((-97.2, -187.3, -92.3, -186.0), "N", 38.73, "furnald"); stair((-98.95, -184.2, -97.5, -180.9), "N", 36.66, "furnald")   # Furnald court: broad steps by Jefferson, steps to the lane, area steps
 
 # ---- low walls: polyline, thickness, height above the higher side ------------
@@ -601,7 +604,7 @@ for x, y in ((98.95, -12.45), (61.4, -13.3), (60.5, 12.1), (74.6, 12.65), (104, 
 for x, y in ((-40.90, 132.02), (-36.83, 138.89), (-29.69, 146.06), (-26.2, 149.6), (-26.19, 160.30), (-26.08, 157.01), (30.80, 156.86), (30.82, 149.60), (30.92, 145.84), (30.82, 159.92), (31.0, 175.35)): pt("lamp", x, y, top=51.26)      # on the brick piers of the Pupin plaza (516, 528, 534)
 for x, y in ((-15.8, 156.63), (16.62, 156.67), (36.92, 142.1)): pt("lamp", x, y, t="c", s=1.08)
 pt("lamp", 30.83, 182.76, top=50.14)
-for x, y in ((-75.46, -150.0), (-75.46, -162.3), (-75.44, -174.9), (-76.3, -187.5), (-90.7, -178.0), (-90.0, -156.5)): pt("lamp", x, y, s=.95)      # Furnald's court (1890, 1912, 1934, 1958)
+for x, y in ((-76.3, -187.5), (-90.7, -178.0), (-90.0, -156.5)): pt("lamp", x, y, s=.95)      # Furnald's court (1890, 1912, 1934, 1958)
 for x, y in ((-49.6, -216), (50.6, -207.7), (42.1, -203.35), (23.5, -203.1), (89.1, -205.2), (82.0, -205.2), (89.0, -221.3), (82.1, -221.3),
              (74.1, -164.2), (74.1, -178.8), (74.4, -188.1), (74.0, -201.0), (74.2, -212.4), (86.1, -200.0), (86.0, -182.4)):      # courts and Hamilton's lawn: triangulated in seconds 1336 to 1576; the last two stand on either side of the tempietto (1510 to 1518)
     pt("lamp", x, y)
