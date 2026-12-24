@@ -40,9 +40,9 @@ void shell(World& w, const Building& b, Mat wm, Tint wt, Mat rm, Tint rt) { auto
 // a flat roof as pale as the orthophoto shows it; old: the tint where it shows nothing (shadow, or too small)
 void roofSkin(MeshBuilder& m, const Building::Surf& s, Tint old) {
     if (!s.tone[0]) { m.tint = old; m.poly(s.p, M_CITYROOF); m.tint = {}; return; }
-    float a[3], g = 0; for (int k = 0; k < 3; k++) { a[k] = s.tone[k] / 255.f; a[k] *= a[k]; g += a[k] / 3; } const bool pale = g > .13f; uint8_t t[3]; const float base = pale ? .82f : .152f;
+    float a[3]; for (int k = 0; k < 3; k++) { a[k] = s.tone[k] / 255.f; a[k] *= a[k]; } uint8_t t[3]; const float base = 1.18f;      // brought to the drone films, where the roofs are a sixth duller than on the orthophoto; flatRoof() in rears.glsl takes the tint as the coat's albedo and wears, patches and stains it
     for (int k = 0; k < 3; k++) { float y = std::min(a[k] / base, 1.f), x = std::sqrt(y); for (int i = 0; i < 4; i++) x -= (x * x * (.7f + .3f * x) - y) / (1.4f * x + .9f * x * x + 1e-4f); t[k] = uint8_t(clampf(x * 255 + .5f, 0, 255)); }      // the shader's own curve from tint to light, backwards
-    m.tint = {t[0], t[1], t[2]}; m.poly(s.p, pale ? M_ROOFPALE : M_CITYROOF); m.tint = {};
+    m.tint = {t[0], t[1], t[2]}; m.poly(s.p, M_CITYROOF); m.tint = {};
 }
 void buildCity(World& w) {
     auto& m = w.st; m.frame({0, 0, 0});
