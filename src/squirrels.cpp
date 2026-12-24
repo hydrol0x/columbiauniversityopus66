@@ -107,12 +107,12 @@ struct Woods {
         SquirrelPose p; auto tail = [&](std::initializer_list<float> q) { int k = 0; for (float v : q) p.tail[k++] = v; };
         switch (a) {
         case FORAGE: p.up = -.012f; p.pitch = -.02f; p.bend = -.30f; p.neck = -.42f; p.head = -.30f; tail({.45f, .40f, .35f, .25f, .1f, -.2f, -.45f}); break;
-        case SIT: p.pitch = 1.04f; p.up = -.036f; p.ahead = -.004f; p.bend = -.34f; p.neck = -.42f; p.head = -.34f; (nut ? p.mouth : p.breast) = 1; tail({1.32f, .75f, .52f, .28f, -.10f, -.55f, -.75f}); break;
+        case SIT: p.pitch = .96f; p.up = -.034f; p.ahead = -.010f; p.bend = -.70f; p.neck = -.06f; p.head = -.32f; p.foot[0][0] = p.foot[1][0] = .016f; (nut ? p.mouth : p.breast) = 1; tail({1.30f, .62f, .36f, .10f, -.35f, -.75f, -.85f}); break;
         case ALERT: p.pitch = 1.18f; p.up = -.016f; p.ahead = -.012f; p.bend = .12f; p.neck = -.32f; p.head = -.92f; p.breast = 1; tail({1.12f, .12f, .10f, .10f, .16f, .18f, .12f}); break;
         case CLING: p.up = -.026f; p.neck = head_down ? .62f : .26f; p.head = head_down ? .30f : .02f; p.bend = head_down ? .16f : .04f; tail({.06f, .02f, .02f, .03f, .05f, .08f, .10f}); for (int k = 0; k < 4; k++) p.foot[k][1] = (k & 1 ? -1.f : 1.f) * .010f; break;
         case REST: p.pitch = .10f; p.up = -.020f; p.neck = .10f; p.head = -.08f; tail({.75f, .80f, .75f, .45f, .10f, -.35f, -.60f}); break;
         case GO: tail({.16f, .10f, .05f, .02f, 0, 0, .02f}); p.neck = .06f; break;
-        default: p.neck = .16f; p.head = -.10f; tail({.50f, .55f, .55f, .48f, .25f, -.35f, -.80f}); } return p;
+        default: p.neck = .16f; p.head = -.10f; tail({.85f, .72f, .55f, .28f, -.10f, -.55f, -.75f}); } return p;
     }
     static void blend(SquirrelPose& a, const SquirrelPose& b, float k) { float* x = reinterpret_cast<float*>(&a); const float* y = reinterpret_cast<const float*>(&b); for (size_t i = 0; i < sizeof(SquirrelPose) / 4; i++) x[i] += (y[i] - x[i]) * k; }
     void hold(Squirrel& b, float dt, vec3& ahead, vec3& up) {
