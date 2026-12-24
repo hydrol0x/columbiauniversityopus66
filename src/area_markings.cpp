@@ -242,6 +242,7 @@ void make(World& w) {
 }  // namespace
 void addPatch(float x0, float y0, float x1, float y1, float tone, float seam, bool over, float yaw) { put({{(x0 + x1) / 2, (y0 + y1) / 2}, {-std::sin(yaw), std::cos(yaw)}, (x1 - x0) / 2, (y1 - y0) / 2, PATCH, 0, {tone, seam, .02f, over ? 1.f : 0.f}, {}, over ? 2 : 0}); }
 void addCover(float x, float y, float r, int pattern, float collar, float tone) { float a = lot(x, y) * 6.28f, h = std::max(r, std::fabs(collar)); if (collar < 0) a = 0; put({{x, y}, {std::sin(a), std::cos(a)}, h, h, COVER, 0, {r, float(pattern), collar, tone}, {}, 3}); }
+void addStripe(vec2 a, vec2 b, float half, float wear, float tone) { put({(a + b) * .5f, normalize(b - a), half, length(b - a) / 2, BOX, 0, {}, {wear, 0, tone, 0}, 1}); }
 void addCrack(vec2 a, vec2 b, float stray, float width, bool tar) { put({(a + b) * .5f, normalize(b - a), std::max(stray, .05f), length(b - a) / 2, CRACK, 0, {width, tar ? 1.f : 0.f, 0, 0}, {}, 0}); }
 void addDrain(float x, float y, float hx, float hy) { put({{x, y}, {0, 1}, hx, hy, DRAIN, 0, {.075f, 0, 0, 0}, {}, 4}); }
 void zebras(World& w, const std::function<void(vec2, vec2, float, float)>& f) { make(w); for (auto& r : runs) f(r.o, r.a, r.hu, r.hv); }
@@ -252,7 +253,7 @@ void zebraGround(World& w) {
 }
 // The table the shader reads: squares of 2 m with the numbers of up to eight marks that reach into them, then the marks, then bars and strokes
 void markTable(World& w, MarkTable& t) {
-    make(w); std::stable_sort(marks.begin(), marks.end(), [](const Mark& a, const Mark& b) { return a.layer < b.layer; }); t.x0 = -420; t.y0 = -780; t.gw = 380; t.gh = 712; t.w = t.gw; int n = int(marks.size()), texels = n * 4 + int(extra.size()); t.h = t.gh + (texels + t.w - 1) / t.w; t.px.assign(size_t(t.w) * t.h * 4, 0); std::vector<uint8_t> used(size_t(t.gw) * t.gh, 0); int full = 0; auto* id = reinterpret_cast<uint16_t*>(t.px.data());
+    make(w); std::stable_sort(marks.begin(), marks.end(), [](const Mark& a, const Mark& b) { return a.layer < b.layer; }); t.x0 = -564; t.y0 = -780; t.gw = 452; t.gh = 712; t.w = t.gw; int n = int(marks.size()), texels = n * 4 + int(extra.size()); t.h = t.gh + (texels + t.w - 1) / t.w; t.px.assign(size_t(t.w) * t.h * 4, 0); std::vector<uint8_t> used(size_t(t.gw) * t.gh, 0); int full = 0; auto* id = reinterpret_cast<uint16_t*>(t.px.data());
     auto put4 = [&](int at, vec4 v) { memcpy(&t.px[(size_t(t.gh) * t.w + size_t(at)) * 4], &v, 16); }; const float grow = .8f;
     for (int k = 0; k < n; k++) {
         Mark m = marks[size_t(k)]; if (m.kind == ZEBRA) m.a.z += n * 4; if (m.kind == SIGN) m.a.x += n * 4; put4(k * 4, {m.o.x, m.o.y, m.d.x, m.d.y}); put4(k * 4 + 1, {m.hu, m.hv, float(m.kind), m.seed}); put4(k * 4 + 2, m.a); put4(k * 4 + 3, m.b);
