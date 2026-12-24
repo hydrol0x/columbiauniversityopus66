@@ -43,10 +43,12 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | M | Day of the year, hour, weather and wind on a sheet beside the running picture; mouse or arrow keys |
 | Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
 | Left Alt | Stroll |
-| Space | Jump; with W before an edge of up to 1.3 m, climb onto it |
+| Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
 | X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
 | C, mouse wheel | Look over the walker's shoulder or through their eyes; the wheel moves the camera away and back in |
+| O | Clothes of the walker: by season, summer, autumn, winter |
+| B, K | The walker's body on and off, their backpack on and off |
 | Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
@@ -70,6 +72,12 @@ Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`
 ```
 
 writes a scripted walk to a file, and beside it a list of what was to be heard, when, how loud and where.
+
+### How it walks
+
+`src/player.cpp` moves the walker in steps of 1/120 s, whatever the frame rate, and shows the state between the last two. A person of 1.75 m: walking 1.4 m/s, slower uphill and on stairs, a jump of 0.45 m under 9.81 m/s2. The eye follows the mean height of the ground over a pace, so a flight of steps feels like a ramp, and on stairs a foot comes down on every tread. `--walk FILE` walks scripted ways, then tries paces, jumps, stairs, fences and frame rates on a floor of its own (`src/movetest.cpp`); `--robot CSV` looks for places one gets into and not out of; `--film SCRIPT DIR` takes a scripted walk frame by frame.
+
+"Camera feel" in the menu (`src/camfeel.cpp`): Direct is the default, the picture goes with the mouse at once. Smooth lets it follow about a tenth of a second behind. Body camera is a small wide-angle camera worn on the body: it hangs back a few degrees, swings a little too far, leans into turns, and feels every heel. The walker always goes where the mouse points.
 
 ## Renderer
 
@@ -106,6 +114,12 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 - Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
 - Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
 - `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade` and `GLARE=a,b,c` in the environment try other numbers without a build.
+
+### People
+
+`src/person.*` draws the walker (and whoever else is put into `Renderer::people`): one skeleton of 44 bones, at most four a vertex, matrices of this frame and the last in one float texture, three meshes by distance, drawn into the G-buffer and into the three near shadow maps. Gaits from motion capture are blended by speed with their strides in step. Each shoe stays where it touches the ground until it lifts: legs are solved to the ground under them, on slopes and stairs too, and the hips give way. Bag and hair hang on springs. In first person one sees one's own body without the head, and its shadow with it.
+
+The body is built by `tools/person`: `base.py` (mesh), `garments.py` (sews and drapes clothes), `tailor.py`, `shoe.py`, `extras.py`, `skin.py` (three ranges and pictures of each part), `motion.py` (clips) and `assemble.py` (writes `assets/person`). For a strip of pictures of a movement put a line `act name preset x y yaw keys from step pictures side distance height fov` into a list of `--shots`, e.g. `act walk overcast 0 -100 0 W@0-9 3 .0833 12 90 3.4 1 40`; it also prints how far the soles slid.
 
 ## World
 
@@ -149,6 +163,8 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
 - Aerial used for layout only: New York State orthoimagery.
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
+- The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
+- The walker's gaits: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; free for all uses, created with funding from NSF EIA-0196217), in the BVH conversion of Bruce Hahne, made to loop, cleaned and fitted by `tools/person/motion.py`.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 
