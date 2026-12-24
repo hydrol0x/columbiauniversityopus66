@@ -36,6 +36,12 @@ def sleeves(v, w, J):
         a, b = J[ID['lowerarm' + s]], J[ID['hand' + s]]; T = ((v - a) @ (b - a)) / ((b - a) @ (b - a)); I = [ID[x + s] for x in ('lowerarm', 'lowerarm_twist', 'hand')]; S = w[:, I].sum(1); at = [.2, .3, .4, .5, .6, .75, .85, .95, 1.05, 1.15]
         q = np.stack([np.interp(T, at, y) for y in ([.92, .80, .65, .47, .33, .14, .02, 0, 0, 0], [.08, .20, .35, .53, .67, .86, .91, .80, .38, .02], [0, 0, 0, 0, 0, 0, .07, .20, .62, .98])], 1); k = (np.clip((T - .15) / .2, 0, 1) * (S > .02))[:, None]; w[:, I] = w[:, I] * (1 - k) + q * S[:, None] * k
     return w
+def bared(l, J, keep=.105):
+    """the arm in a short sleeve: what lies deeper in the sleeve than its hem is left out, else it comes through the cloth when the elbow goes far back"""
+    t = np.full(len(l.v), 9.)
+    for s, g in (('_l', 1), ('_r', -1)):
+        a, b = J[ID['upperarm' + s]], J[ID['lowerarm' + s]]; u = (b - a) / np.linalg.norm(b - a); m = l.v[:, 1] * g > 0; t[m] = ((l.v - a) @ u)[m]
+    l.tri = l.tri[(t[l.tri] > keep).any(1)]
 def order(tri, nv):
     """corners in the order in which they are used"""
     m = np.full(nv, -1); k = 0
