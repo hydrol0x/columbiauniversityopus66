@@ -281,7 +281,6 @@ void giveBack() {
 }
 // The meshes of all models go up one by one before anything else is loaded, and each is freed at once: textures and maps then fill the room that they leave. Only the coarsest version of a thing stays until the mirror map is made.
 void Renderer::sendModels(World& w) {
-    if (!getenv("NOTIES")) load::away([&] { settleModels(w); });
     pg.assign(w.protos.size(), {}); kindP.clear(); for (auto& P : w.protos) kindP.push_back(P.foliage ? 2 : P.tree ? 1 : P.vehicle || P.veil ? 3 : 0); size_t npv = 0, npi = 0; std::vector<uint8_t> need(w.protos.size()); for (size_t k = 0; k < need.size(); k++) need[k] = !w.inst[k].empty() || !w.protos[k].name.compare(0, 11, "fall_leaves") /* placed anew with every day: seasons.cpp */; for (size_t k = 0; k < need.size(); k++) if (need[k]) for (int l = 0; l < w.protos[k].nlod; l++) npv += w.protos[k].lod[l].v.size(), npi += w.protos[k].lod[l].i.size();
     glGenVertexArrays(1, &vaoP); glBindVertexArray(vaoP); glGenBuffers(1, &vboP); glBindBuffer(GL_ARRAY_BUFFER, vboP); stillBuffer(GL_ARRAY_BUFFER, npv * 32, nullptr); GLuint iboQ = 0; if (weldOn) { glGenBuffers(1, &iboQ); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboQ); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, npi * 4, nullptr); } glGenBuffers(1, &iboP); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboP); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, npi * 4, nullptr); npv = npi = 0; std::vector<uint32_t> pi, qi; size_t left[2] = {0, 0};
     for (size_t k = 0; k < w.protos.size(); k++) {
@@ -303,7 +302,7 @@ void Renderer::uploadWorld(World& w) {
     load::pump(); load::away([&] { std::sort(key.begin(), key.end()); }); std::vector<uint32_t> idx(nt * 3); chunks.clear(); std::vector<size_t> cell;
     // Every cell is cut into short runs, so that little is drawn that no pixel shows. The triangles keep their order: far away, surfaces a few centimetres apart have the same depth, and what is drawn later wins.
     for (size_t t = 0; t < nt; t++) if (!t || key[t].first != key[t - 1].first) cell.push_back(t);
-    cell.push_back(nt); { const double t1 = nowSeconds(); const bool off = getenv("NOTIES"); size_t n = 0; if (!off) load::away([&] { n = settleTies(m); }); fprintf(stderr, "ties: %zu triangles lie on others, %.2fs\n", n, nowSeconds() - t1); }
+    cell.push_back(nt);
     std::vector<uint8_t> cut(nt, 0);
     parallelFor(int(cell.size()) - 1, [&](int q) {
         const float room = key[cell[q]].first >> 40 ? 10.f : 60.f; vec3 lo, hi; size_t from = 0; float first = 0; auto longest = [](vec3 a, vec3 b) { vec3 e = b - a; return std::max(e.x, std::max(e.y, e.z)); };

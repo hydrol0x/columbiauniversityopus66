@@ -39,13 +39,18 @@ size_t settleTies(Mesh& m, const std::function<vec3(const Vtx&)>* at, bool threa
     auto rise = [&](std::vector<std::vector<std::pair<uint32_t, uint32_t>>>& w, bool all) { for (auto& v : w) for (auto& p : v) if (L[p.first] <= L[p.second] && L[p.first] < 2) { const int to = L[p.second] + 1; if (to <= 2 && (all || to + H[p.first] <= 2)) L[p.first] = uint8_t(to); } }; for (int pass = 0; pass < 3; pass++) rise(on, true); rise(close, false); rise(close, false); for (int pass = 0; pass < 3; pass++) rise(on, true);
     size_t up = 0; for (size_t t = 0; t < n; t++) L[t] = L[G[t]]; for (size_t t = 0; t < n; t++) if (L[t]) { up++; for (int k = 0; k < 3; k++) { uint32_t& q = m.v[m.i[size_t(id[t]) * 3 + size_t(k)]].n; const uint32_t was = q >> 30, now = L[t] == 1 ? 1u : 2u; if (now > was) q = (q & 0x3fffffffu) | now << 30; } } return up;      // 1 is read as +1, 2 as -1 (a signed number of two bits)
 }
-void settleModels(World& w) {      // the same for the parts of each kind of thing: windows, signs, vents
+static void settleModels(World& w) {      // the same for the parts of each kind of thing: windows, signs, vents
     std::vector<int> k; for (size_t p = 0; p < w.protos.size(); p++) { auto& P = w.protos[p]; if (!w.inst[p].empty() && !P.tree && !P.foliage) k.push_back(int(p)); } std::vector<size_t> n(k.size()); const double t0 = nowSeconds();
     parallelFor(int(k.size()), [&](int q) { auto& P = w.protos[size_t(k[size_t(q)])]; Inst s = w.inst[size_t(k[size_t(q)])][0]; s.p = {0, 0, 0}; s.yaw = 0; const std::function<vec3(const Vtx&)> at = [&](const Vtx& v) { return instXf(s, v); }; for (int l = 0; l < P.nlod; l++) if (P.lod[l].i.size() < 600000) n[size_t(q)] += settleTies(P.lod[l], &at, false); }, 1);
     size_t all = 0; for (size_t q : n) all += q; fprintf(stderr, "ties: %zu triangles of %zu models lie on others, %.2fs\n", all, k.size(), nowSeconds() - t0);
 }
+void settle(World& w) {      // the last step of the building, so that the kept world has it already
+    if (getenv("NOTIES")) return; const double t = nowSeconds(); const size_t n = settleTies(w.st); fprintf(stderr, "ties: %zu triangles of the still world lie on others, %.2fs\n", n, nowSeconds() - t); settleModels(w);
+}
 // Depth is the coarser the nearer the picture begins: from .15 m on, one step at 200 m is 16 mm, from .35 m on it is 7. So where nothing stands close the picture begins farther out. Whoever looks down sees his own chest and arms.
+float gNearFixed = 0;
 float nearPlane(const Bvh& col, vec3 eye, float pitch) {
+    if (gNearFixed > 0) return gNearFixed;
     const float LEAST = .15f, MOST = .35f, R = .62f; if (pitch < -.45f) return LEAST; float d2 = R * R;
     col.query(eye - vec3{R, R, R}, eye + vec3{R, R, R}, [&](const Bvh::Tri& t) {      // nearest point of the triangle (Ericson)
         const vec3 a = t.a - eye, ab = t.e1, ac = t.e2; const float d1 = -dot(ab, a), d3 = -dot(ac, a); vec3 q; if (d1 <= 0 && d3 <= 0) q = a; else { const vec3 b = a + ab, c = a + ac; const float d4 = -dot(ab, b), d5 = -dot(ac, b), d6 = -dot(ab, c), d7 = -dot(ac, c); const float vc = d1 * d5 - d4 * d3, vb = d6 * d3 - d1 * d7, va = d4 * d7 - d6 * d5;
