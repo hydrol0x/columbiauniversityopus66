@@ -13,3 +13,4 @@ std::vector<vec3>& coldTrees();      // x, y, radius: small trees of the winter 
 inline bool coldTree(const vec3& p) { for (auto& q : coldTrees()) if ((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y) < q.z * q.z) return true; return false; }
 void warmShrub(World& w, const char* species, int id, float R, float H, vec3 p, float r, float h, float yaw, Tint t = {}, float r2 = 0);      // an evergreen of src/area_shrubs.cpp that stands there in the warm half only; R, H: its size as built, r, h (r2 across): the one wanted
 void floraDoors(World& w);      // flora_doors.cpp
+void floraLawns(World& w);      // flora_lawns.cpp
