@@ -263,7 +263,8 @@ bool Renderer::init(World& w) {
 void vtxLayout() { glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_INT_2_10_10_10_REV, 1, 32, (void*)12); glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, 0, 32, (void*)16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)24); glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)28); }
 // how far a copy reaches from its foot, stretched as gbuffer.vert does it
 float Renderer::reach(size_t k, const Inst& i) const {
-    const PG& G = pg[k]; const float R = G.R * i.scale, w = std::fabs(i.hw), h = std::fabs(i.hh); switch (kindP[k]) { case 0: return R + w * (G.A + 1) + h * G.A; case 3: return R * (1 + w + h); case 1: return R * (1 + std::max(w, h)) + .1f; default: return R * (1 + std::max(w, h)) + .4f; }      // plants: the wind, and sprays that turn towards the eye
+    const PG& G = pg[k]; const float R = G.R * i.scale, w = std::fabs((kindP[k] == 1 || kindP[k] == 2) && i.hw > 1.5f ? i.hw - 2 : i.hw), h = std::fabs(i.hh);      // a leaning tree, see gbuffer.vert
+    switch (kindP[k]) { case 0: return R + w * (G.A + 1) + h * G.A; case 3: return R * (1 + w + h); case 1: return R * (1 + std::max(w, h)) + .1f; default: return R * (1 + std::max(w, h)) + .4f; }      // plants: the wind, and sprays that turn towards the eye
 }
 // the copies of one model, sorted into squares of 16 m (32 m for buildings), which are drawn or left out as one
 void Renderer::group(size_t k) {
@@ -421,7 +422,7 @@ void Renderer::surface(Prog& p, const Camera& cam) {      // what every program 
 }
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     tick(nullptr);
-    fallStep(*this, dt); day.step(*this, dt); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
+    fallStep(*this, dt); day.step(*this, dt); tick("sky"); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     if (sw(SW_TWIN)) swapTargets();
     int jn = accum >= 0 ? 64 : up ? std::min(32, int(8.f * hh * hh / (rh * rh) + .5f)) : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, .15f, 40000); mat4 view = lookDir(cam.p, cam.dir(), vec3{0, 0, 1} * std::cos(cam.roll) + vec3{std::sin(cam.yaw), -std::cos(cam.yaw), 0} * std::sin(cam.roll)); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
     lodPx = std::max(1.f, 720.f / hh * std::tan(cam.fov * PI / 360) / .52f);          // a small picture needs no more detail than its pixels can show

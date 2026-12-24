@@ -70,13 +70,21 @@ def finish(C, name, to=None, bob=1, lean=0, armout=0, report=True, run=False, ah
     pit = lambda i: np.degrees(np.arcsin(np.clip(-G[:, i, 2, 0], -1, 1))); tilt = [round(pit(ID[b]).mean(), 1) for b in ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head')]
     want = np.interp(v, [0, 1.3, 1.9, 3, 4.5, 7], [0, 2, 3, 4, 6, 9]) + lean      # lean of the chest: people hold themselves nearly upright and lean into a run
     for b, share in (('pelvis', .55), ('spine_01', .7), ('spine_02', .85), ('spine_03', 1), ('neck_01', .5), ('head', .12)): i = ID[b]; G[:, i] = axis([0, 1, 0], want * share + (6 if b == 'neck_01' else 0) - pit(i).mean()) @ G[:, i]
-    w = 1.0
+    if not run:      # the shoulders turn against the hips: the mean of several people hides most of it
+        for b, more in (('spine_02', .3), ('spine_03', .7)):
+            i = ID[b]; y = np.degrees(np.arctan2(G[:, i, 1, 0], G[:, i, 0, 0])); G[:, i] = np.stack([axis([0, 0, 1], a) for a in more * (y - y.mean())]) @ G[:, i]
     # arms: the shoulders of the takes are not ours; hold the upper arms off the body and the swing as it was
     for s, sg in (('_l', 1), ('_r', -1)):
         for b in ('clavicle',): i = ID[b + s]; M = ortho(G[:, i].mean(0)); G[:, i] = G[:, ID['spine_03']] @ ortho(np.eye(3) + .5 * (M.T @ G[:, i] - np.eye(3)))
         for b, c in (('upperarm', 'lowerarm'),):
             i = ID[b + s]; dr = (H[ID[c + s]] - H[i]); dr /= np.linalg.norm(dr); d = G[:, i] @ dr; ab = np.degrees(np.arctan2(d[:, 1] * sg, -d[:, 2] + 1e-9)); w0 = (6 if run else 10) + armout; sh = w0 - ab.mean(); R = axis([1, 0, 0], sh * sg)
             for q in ('upperarm', 'lowerarm', 'hand'): G[:, ID[q + s]] = R @ G[:, ID[q + s]]
+        if not run:      # how far the arm swings, and an elbow that stays bent a little and gives with the swing
+            u, lo_, ha_ = (ID[q + s] for q in ('upperarm', 'lowerarm', 'hand')); side = lambda i, j: (lambda e: np.degrees(np.arctan2(e[:, 0], -e[:, 2])))(np.einsum('kij,j->ki', G[:, i], H[j] - H[i])); turn_ = lambda deg: np.stack([axis([0, 1, 0], -x) for x in deg])
+            a_ = side(u, lo_); R = turn_((np.interp(v, [.9, 1.2, 1.85], [22, 28, 44]) / np.ptp(a_) - 1) * (a_ - a_.mean()))
+            for q in (u, lo_, ha_): G[:, q] = R @ G[:, q]
+            be = side(lo_, ha_) - side(u, lo_); R = turn_(np.interp(v, [.9, 1.85], [21, 25]) + np.clip(np.interp(v, [.9, 1.85], [10, 18]) / np.ptp(be), 0, 1) * (be - be.mean()) - be)
+            for q in (lo_, ha_): G[:, q] = R @ G[:, q]
         if run: rel = np.swapaxes(G[:, ID['upperarm' + s]], 1, 2) @ G[:, ID['lowerarm' + s]]; new = G[:, ID['upperarm' + s]] @ slerp(rel, .80); G[:, ID['hand' + s]] = new @ np.swapaxes(G[:, ID['lowerarm' + s]], 1, 2) @ G[:, ID['hand' + s]]; G[:, ID['lowerarm' + s]] = new      # these runners carried their fists at the chin
     # legs: hips up and down as recorded, the ankles where they were, soles on the ground
     hipz = P['hip'][:, 2] - P['hip'][:, 2].mean(); pel = np.stack([(P['hip'][:, 0] - P['hip'][:, 0].mean()) * .9, P['hip'][:, 1] * .95, hipz * bob], -1); foot = {}; on = {}; ank0 = H[ID['foot_l'], 2]
@@ -113,7 +121,7 @@ def finish(C, name, to=None, bob=1, lean=0, armout=0, report=True, run=False, ah
         i, k_, a = ID['thigh' + s], ID['calf' + s], ID['foot' + s]; th = np.einsum('kij,j->ki', G[:, 0], H[i] - H[0]) + pel; fw = np.einsum('kij,j->ki', G[:, i], [1, 0, 0]); ff = np.einsum('kij,j->ki', G[:, a], [1, 0, 0]); fw = loop(ff * .5 + np.einsum('kij,j->ki', G[:, 0], [1, 0, 0]) * .5, 5); kn, an = two(th, foot[s], l1, l2, fw); foot[s] = an
         for q, u, v0, v1 in ((i, th, H[i], H[k_]), (k_, kn, H[k_], H[a])): e = (kn if q == i else an) - u; B = basis(v0 - v1, np.array([1., 0, 0])); G[:, q] = basis(-e, fw) @ B.T
         ang[s] = np.degrees(np.arccos(np.clip(((kn - th) * (an - kn)).sum(1) / l1 / l2, -1, 1))); e = kn - th; ang['hip' + s] = np.degrees(np.arctan2(e[:, 0], -e[:, 2]))
-    curl = np.interp(v, [0, 1.5, 3, 5], [1, 1.1, 1.9, 2.2])
+    curl = np.interp(v, [0, 1.5, 3, 5], [1.4, 1.45, 1.9, 2.2])
     for s, sg in (('_l', 1), ('_r', -1)):
         # forearm and hand: little of the noise of the recorded wrists; half of the twist goes to the twist bones
         lo, ha = ID['lowerarm' + s], ID['hand' + s]; rel = np.swapaxes(G[:, lo], 1, 2) @ G[:, ha]; G[:, ha] = G[:, lo] @ ortho(np.eye(3) * .75 + .25 * ortho(loop(rel, 3)))
@@ -161,7 +169,7 @@ def fkc(c, k):
     for b, p in enumerate(PARENT):
         if p >= 0: G[b] = G[p] @ R[b]; P[b] = P[p] + G[p] @ (rig.H[b] - rig.H[p])
     return P, G
-def stand(name, path, a, b, n=96, blend=2., feet=((.035, .115, 9), (-.02, -.105, -12)), sway=1., arms=.6, curl=1.05, bend=0.):
+def stand(name, path, a, b, n=96, blend=2., feet=((.035, .115, 9), (-.02, -.105, -12)), sway=1., arms=.6, curl=1.35, bend=0.):
     """a quiet take from a to b seconds as a loop of n keys: its end is drawn into its beginning, the feet stay where they stand"""
     H = rig.H; m = Motion(path); G, P, k = retarget(m); f = 1 / m.dt; t = np.linspace(a * f, (b - blend) * f, n, endpoint=False); L = (b - blend - a) * f; ease = np.clip(1 - np.arange(n) / n * L / (blend * f), 0, 1); ease = ease * ease * (3 - 2 * ease)
     def at(x): x = smooth(x.reshape(len(x), -1), .05 * f).reshape(x.shape); i = lambda u: x[np.minimum(np.round(u).astype(int), len(x) - 1)]; e = ease.reshape((-1,) + (1,) * (x.ndim - 1)); return i(t) * (1 - e) + i(t + L) * e
