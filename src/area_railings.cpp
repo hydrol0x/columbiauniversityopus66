@@ -27,7 +27,7 @@ void lawnPost(World& w) {
     rk::quiet(m, v0); m.tint = {}; rk::strip(w, {{x, y, z}, {x, y - .75f, z}}, 1.1f);
 }
 void lawns(World& w) {
-    for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -1 - x : x; }; rk::meshFence(w, {{X(24.4f), -202.72f}, {X(42.72f), -202.72f}, {X(42.72f), -196.f}}, 1.12f, 2.55f); rk::meshFence(w, {{X(13.45f), -194.0f}, {X(13.45f), -186.8f}}, 1.12f, 2.5f); }      // behind the bins by the apron (1780, 1788), and black chain-link inside the hedges by the library's ramps (1692, 1704, 1716, 1812; October film 1802)
+    for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -1 - x : x; }; rk::meshFence(w, {{X(24.4f), -202.72f}, {X(42.72f), -202.72f}, {X(42.72f), -196.f}}, 1.12f, 2.55f); rk::meshFence(w, {{X(13.45f), -194.0f}, {X(13.45f), -186.8f}}, 1.12f, 2.5f); } rk::meshFence(w, {{-69.6f, -186.85f}, {-52.1f, -186.85f}}, 1.12f, 2.5f);      // behind the bins by the apron (1780, 1788), and black chain-link inside the hedges by the library's ramps (1692, 1704, 1716, 1812; October film 1802), and behind the planting before Lerner (192)
     // black chain-link under two rails inside the hedges along the middle walks, open at the two gaps; at the northern ones a narrow leaf stands folded back into the lawn (owner's film, 46, 1858 and 1874)
     for (int s = 0; s < 2; s++) { const float x = s ? -10.56f : 10.13f, e = s ? -1.f : 1.f; rk::meshFence(w, {{x, -133.55f}, {x, -159.35f}}, 1.02f, 2.4f); rk::meshFence(w, {{x, -161.35f}, {x, -191.0f}}, 1.02f, 2.4f); slidingGate(w, {x + e * .07f, -133.75f}, {0, -1}, {e, 0}, 4.6f, false); rk::meshFence(w, {{s ? -11.0f : 10.05f, -129.56f}, {s ? -40.6f : 36.4f, -129.56f}}, 1.0f, 2.4f); }
     slidingGate(w, {40.13f, -134.08f}, {0, 1}, {-1, 0}, 3.3f, true);
