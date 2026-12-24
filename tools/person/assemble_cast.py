@@ -22,6 +22,8 @@ def save(im, stem): im.convert('RGB').save(stem + '_c.jpg', quality=86, subsampl
 for n in who:
     d = pose.bound('%s/%s.npz' % (base, n)); F = '%s/%s/' % (fine, n); parts = []
     def lods(f, uv=(1, 0, 0)): z = np.load(F + f + '.npz'); return [pack.Lod(z['v%d' % i], np.clip(z['uv%d' % i], .003, .997) * uv[0] + [uv[1], uv[2]] if uv[0] != 1 else z['uv%d' % i], z['tri%d' % i], z['w%d' % i], n=z['n%d' % i] if f[:4] in ('hair', 'head', 'hand') and len(z.get('n%d' % i, [])) == len(z['v%d' % i]) else None, shade=z['shade%d' % i] if 'shade%d' % i in z else None) for i in range(int(z['n']))]
+    raw = lods; HEM = dict(tee=-.045, hoodie=-.040, puffer=-.050)
+    def lods(f, uv=(1, 0, 0)): return more.shorter(d, raw(f, uv), raw('jeans'), HEM[f]) if f in HEM else raw(f, uv)
     h, r = pic('cast/%s_head' % n), pic('cast/%s_rest' % n); parts.append(('head', h, 'flesh', lods('head'))); parts += [(q, r, 'flesh', lods(q, (.5, 0, 0))) for q in ('hands', 'hands_summer')]; parts += [(q, r, 'hair', lods(q, (.5, .5, .5 * k))) for k in (0, 1) for q in ('hair%d' % k, 'hair%dtop' % k, 'hair%dcap' % k) if os.path.exists(F + q + '.npz')]
     for name, _, kind, ls in parts:      # long hair lies on the back and stays there when the head turns
         if kind == 'hair':

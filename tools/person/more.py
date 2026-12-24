@@ -53,6 +53,12 @@ def clear(v, under, gap, may, rounds=4):
     for _ in range(rounds):
         g, i = tree.query(v, 4); d = np.einsum('kij,kij->ki', v[:, None] - under.v[i], n[i]); near = g[:, :1] < .06; k = np.clip(gap - d.min(1), 0, .012) * near[:, 0] * may; k = np.maximum(k, k[cKDTree(v).query(v, min(14, len(v)))[1]].mean(1)) * may; v += n[i[:, 0]] * k[:, None]
     return v
+def shorter(d, top, trousers, hem):
+    """a top whose hem ends hem above the hip joint, as most do in the films (they were made a hand longer): what is below the waist is drawn together upwards and kept clear of the trousers"""
+    J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w0 = np.asarray(top[0].w)[:, arm].sum(1) < .3; old = top[0].v[w0, 2].min(); zw = J[ID['thigh_l']][2] + .165; k = min(1, (zw - J[ID['thigh_l']][2] - hem) / (zw - old))
+    for l in top:
+        body = np.asarray(l.w)[:, arm].sum(1) < .3; low = body & (l.v[:, 2] < zw); l.v = l.v.copy(); l.v[low, 2] = zw - (zw - l.v[low, 2]) * k; l.v = clear(l.v, trousers[0], .007, 1. * low); l.v = pack.together(*pack.places(np.asarray(l.v)), l.v); l.n = pack.normals(l.v, l.tri)
+    return top
 def coat(d, top, bag):
     """a plain coat to the knee over the pullover, in two pieces that meet at the waist: the pullover itself a little wider, and from there down one piece round the hem of what is under it, with a line where it is buttoned
     -> lods of the upper, of the lower piece"""
