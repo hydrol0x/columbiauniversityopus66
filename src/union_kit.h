@@ -94,4 +94,8 @@ inline void turret(World& w, vec2 c, float r, float z0, float z1, Look& L, int s
     auto P = ring(c, r); for (int k = 0; k < 8; k++) if (sides >> k & 1) { Fr F = facet(w, c, r, k); float h = faceW(r) / 2; F.wall(-h, h, z0, z1, {}, 0, L.m, L.t); quoins(F, -h, 1, z0, z1, 0, .42f, h * .62f, h * .34f, L.st); quoins(F, h, -1, z0, z1, 0, .42f, h * .62f, h * .34f, L.st); }
     hoop(w, P, {{0, -.05f}, {.10f, .05f}, {.12f, .22f}, {.04f, .34f}, {.04f, .95f}, {-.10f, .95f}, {-.24f, .95f}, {-.24f, .3f}}, z1, SM, L.st); for (int k = 0; k < 8; k++) { Fr F = facet(w, c, r + .04f, k); float h = faceW(r) * .27f; F.box(-h, h, 0, .28f, z1 + .95f, z1 + 1.45f, SM, L.st, 16 | 32); F.box(-h - .04f, h + .04f, -.05f, .33f, z1 + 1.45f, z1 + 1.56f, SM, mul(L.st, 1.05f), 0); } lid(w, ring(c, r - .2f), z1 + .3f, M_ROOFTAR, {150, 150, 150});
 }
+// the wall shader draws courses of ashlar, ch high, on every upright face of dressed limestone made since triangle i0 that is large enough to be built of more than one stone
+// (not on mouldings, sills, mullions and corner stones, which are single pieces)
+inline void coursed(World& w, size_t i0, float ch) { auto& b = w.st; for (size_t k = i0; k + 2 < b.i.size(); k += 3) { auto &p = b.v[b.i[k]], &q = b.v[b.i[k + 1]], &r = b.v[b.i[k + 2]]; if (p.mat != SM || p.ex[3] || std::fabs(unpackN(p.n).z) > .2f) continue; const vec3 lo{std::min({p.p.x, q.p.x, r.p.x}), std::min({p.p.y, q.p.y, r.p.y}), std::min({p.p.z, q.p.z, r.p.z})}, hi{std::max({p.p.x, q.p.x, r.p.x}), std::max({p.p.y, q.p.y, r.p.y}), std::max({p.p.z, q.p.z, r.p.z})};
+    if (hi.z - lo.z < ch * 1.7f || std::max(hi.x - lo.x, hi.y - lo.y) < .5f) continue; for (auto* v : {&p, &q, &r}) v->ex[3] = uint8_t(clampf(ch * 100, 6, 255)), v->ex[1] = 0; } }
 }
