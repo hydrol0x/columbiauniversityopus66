@@ -65,7 +65,8 @@ runs the same without the step that draws the depth of nearby buildings first. T
 ## Sound
 
 What is heard depends on place, hour, date and weather like what is seen (`src/sound_world.cpp`): the avenues, more or less behind buildings, the 1 train under Broadway and on its steel over 125th Street, sirens, aeroplanes, roof plant, fountains while they run, birds by season and hour from trees that stand there, cicadas and crickets in late summer, wind in leaves or bare twigs, rain, thunder after its lightning, the hour from Riverside Church, and the walker's own steps by the surface underfoot. Buildings muffle, courts echo (rays against the collision mesh, two or three a frame), distance dulls.
-Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`) runs on the sound card's thread and takes about 2 % of one core; without a sound card the walk is silent, `--silent` leaves the sound out. Recordings are public domain (CC0), cut by `tools/cook_sound.py`; `assets/sound/SOURCES.md` names each. To check without a loudspeaker,
+The walker weighs what people weigh and wears sneakers: a step is one soft touch that runs into the roll of the sole, cooked for 18 grounds and for walking, running, stairs up and stairs down (`tools/cook_steps.py`; `SHOE=B` or `C` in front of `tools/cook_sound.py` gives a flat casual shoe or whole recorded steps, `tests/feel.txt` plays all grounds). Cars, buses and their doors are those one sees.
+Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`) runs on the sound card's thread and takes about 1.5 % of one core; without a sound card the walk is silent, `--silent` leaves the sound out. Recordings are public domain (CC0), cut by `tools/cook_sound.py`; `assets/sound/SOURCES.md` names each. To check without a loudspeaker,
 
 ```bash
 ./build/morningside --listen tests/listen.txt walk.wav
@@ -126,6 +127,12 @@ The body is built by `tools/person`: `base.py` (mesh), `garments.py` (sews and d
 
 Seven invented bodies (`tools/person/cast.json`) come out of the same mesh as the walker, whose clothes `warp.py` moves onto them; `things.py` makes what they carry, `crowd_clips.py` how they sit, wait and talk, `assemble_cast.py` puts it all into `assets/person/cast.bin`. In a list for `--shots`: `people few|filmed|off`, `person X Y YAW CLIP[+arm_phone] PHASE autumn3` (the third of the cast), `cost all` (what the crowd of the last picture costs).
 
+### Birds
+
+Starling, house sparrow, rock pigeon (five kinds of plumage), American crow, cardinal, blue jay, mockingbird and common yellowthroat (menu, Graphics, "Birds": on at the start; `NOBIRDS=1` in the environment leaves them out altogether). `src/birds.cpp` decides who is about: every square of 50 m has its own groups by what stands and lies there (lawn, paving, trees, shrubs, benches, bins), by season (yellowthroats from the end of April to October only), hour and weather. They feed on the ground, walk or hop with their feet planted, perch on limbs, in shrubs and on the edges of roofs, walk away from somebody who comes near and fly when that does not help; flights are curves that were tried against the walls first. `src/birdbody.cpp` poses and draws them: 23 joints, four meshes by distance, one draw a shape and distance. Neck of the pigeon, starling and crow change colour with the angle (`shaders/bird.frag`).
+
+The bodies are made from numbers by `tools/birds` (`python3 tools/birds/cook.py cook`): `species.py` outlines and sizes, `plumage.py` which colour lies where, `paint.py` feather after feather, `build.py` meshes. In lists for `--shots` there are none, unless a line asks for them: `birds on`, `birds off`; `birds eye x y height` makes those round that place live on from picture to picture, `birds wait SECONDS`, `birds walker x y vx vy` (somebody walks there), `birds list`, `birds cost`; `bird KIND PLUMAGE x y yaw POSE[@height] [t]` puts a single one there, e.g. `bird pigeon blue 6 -92 0 walk .3`.
+
 ## World
 
 - `src/b_<name>.cpp`: one file per building (Low, Butler, St Paul's Chapel, Kent, Philosophy, Hamilton, Pupin, Barnard Hall and so on), each fitted to the walking-tour video, lidar and photographs. `src/campus.h` explains how a file takes over a building from the generic model.
@@ -148,7 +155,7 @@ walks scripted routes without a window and reports where each one ends.
 ./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24
 ```
 
-renders still views. The baked light is in `assets/light`; after changing buildings, `--bake gi` and `--bake basis` make it anew (a few minutes each on many cores, about eight each on four) and `python3 tools/pack_light.py` packs it. `--bake all` recomputes the overcast sky as well, `--bake sky` only that (no world needed).
+renders still views. The baked light is in `assets/light`; after changing buildings, `tools/rebake.sh` makes all of it anew and packs it (14 minutes on a shared machine with many cores). `tools/light_rank.py` compares the light in the shade with paths traced through the same world. `--bake all` recomputes the overcast sky as well, `--bake sky` only that (no world needed).
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
 
@@ -171,6 +178,7 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
 - The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
 - The walker's gaits: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; free for all uses, created with funding from NSF EIA-0196217), in the BVH conversion of Bruce Hahne, made to loop, cleaned and fitted by `tools/person/motion.py`.
+- Birds: outlines and sizes were read off photographs (looked at only; nothing of them is in the assets) and off the figures in the Wikipedia articles of the eight species. Shapes and pictures are made by `tools/birds`.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 
