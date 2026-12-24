@@ -16,6 +16,7 @@ struct PersonIn { float speed = 0, phase = 0 /* 0 left heel down, .5 right */, t
 void personLoad();                                      // clips and skeleton; called by the renderer, harmless twice
 void personPose(const PersonIn& in, Bones& out);        // no state, any thread
 float personStride(float speed);                        // metres in two steps with which feet do not slide: phase += distance / stride
+vec3 personSkin(int build);                              // what its skin is multiplied with
 int personBuilds();                                     // how many bodies there are; 0 is the player's, the others come from cast.bin
 int personClip(const char* name); float personClipTime(int clip);      // -1: none; seconds of one round
 bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w);      // "person ..." in lists of --shots, see person.cpp
