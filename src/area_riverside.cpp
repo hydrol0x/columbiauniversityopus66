@@ -30,6 +30,7 @@ void riversideCut(World& w, const std::vector<vec2>& poly) {
     for (auto& kv : S) { auto& s = kv.second; Surf n; n.v = s.v; for (size_t k = 0; k + 2 < s.i.size(); k += 3) { vec3 a = s.v[s.i[k]], b = s.v[s.i[k + 1]], c = s.v[s.i[k + 2]]; std::vector<SurfTri> o; cut(a, b, c, o); if (o.size() == 1 && o[0].a.x == a.x && o[0].b.x == b.x && o[0].c.x == c.x && o[0].a.y == a.y && o[0].b.y == b.y && o[0].c.y == c.y) { n.i.insert(n.i.end(), {s.i[k], s.i[k + 1], s.i[k + 2]}); continue; } for (auto& t : o) for (vec3 p : {t.a, t.b, t.c}) { n.i.push_back(uint32_t(n.v.size())); n.v.push_back(p); } } s = std::move(n); }
 }
 void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t) { auto& s = S[name]; auto& g = w.ground[name]; for (auto& q : t) { g.push_back(q); for (vec3 p : {q.a, q.b, q.c}) { s.i.push_back(uint32_t(s.v.size())); s.v.push_back(p); } } }
+void skateGround(World& w); void skateThings(World& w);      // area_riverside_skate.cpp
 void riversideLoad(World& w) {
     Reader r; if (!readAny("riverside_z", r.d)) { fprintf(stderr, "missing assets/world/riverside_z.bin\n"); return; }
     Terrain::Grid g; g.x0 = r.get<float>(); g.y0 = r.get<float>(); g.st = r.get<float>(); g.w = r.get<int>(); g.h = r.get<int>(); g.z.resize(size_t(g.w) * g.h); memcpy(g.z.data(), &r.d[r.p], g.z.size() * 4);
@@ -57,6 +58,7 @@ void riversideLoad(World& w) {
     std::vector<Tree> tk; for (auto& t : w.trees) if (!inRiverside(t.p.x, t.p.y)) tk.push_back(t); n = r.get<int>(); std::vector<std::string> sp; for (int k = 0; k < n; k++) sp.push_back(r.str()); n = r.get<int>();
     for (int k = 0; k < n; k++) { float x = r.get<float>(), y = r.get<float>(), d = r.get<float>(); int c = int(r.get<float>()); float h = r.get<float>(); std::string s = sp[size_t(c)]; if (s.compare(0, 7, "Unknown") == 0) { static const struct { const char* n; float h, d; } W[4] = {{"planetree", 19, .66f}, {"American elm", 20, .55f}, {"black locust", 13.5f, .36f}, {"planetree", 19, .66f}}; auto& q = W[hash2(int(x * 10), int(y * 10)) % 4]; s = q.n; float kk = clampf((h > 3 ? h : 15) / q.h, .45f, 1.25f); d = q.d * std::pow(kk, 1 / .55f); } tk.push_back({{x, y, 0}, std::max(d, .06f), s}); }
     w.trees.swap(tk); auto& PW = w.feat; for (auto& kv : PW.o) if (kv.first == "parkwalls") { std::vector<Json> a; for (auto& q : kv.second.a) { float x = 0, y = 0; for (auto& p : q.a) { x += p[0].f(); y += p[1].f(); } x /= std::max<size_t>(1, q.a.size()); y /= std::max<size_t>(1, q.a.size()); if (x < -300 && y > -760 && y < 760) continue; a.push_back(q); } kv.second.a.swap(a); }
+    skateGround(w);
 }
 
 // ---- stairs ------------------------------------------------------------------------------
@@ -152,9 +154,9 @@ float parkGreen(const World& w, vec3 p);      // area_morningside_plant.cpp
 struct Look { Mat m; Tint t; float var; };      // var: how much noise darkens or browns the surface
 static uint8_t u8(float x) { return uint8_t(clampf(x, 0, 255)); }
 static Look lookOf(const std::string& n) {
-    static const std::map<std::string, Look> L = {{"rp_yellow", {M_ROADPAINT, {236, 176, 62}, 0}}, {"rp_line", {M_ROADPAINT, {250, 250, 246}, 0}}, {"rp_hwpaint", {M_ROADPAINT, {244, 244, 240}, 0}}, {"rp_isl", {M_LEAFBED, {220, 214, 200}, .25f}}, {"rp_conc", {M_SIDEWALK, {226, 224, 220}, .1f}}, {"rp_hwy", {M_ASPHALT, {232, 230, 228}, .08f}}, {"rp_hkerb", {M_CONCRETE, {236, 232, 224}, .1f}}, {"rp_ballast", {M_GRAVEL, {168, 150, 138}, .2f}}, {"rp_slab", {M_SIDEWALK, {250, 246, 242}, .08f}},
-        {"rp_cherry", {M_ASPHALT, {150, 146, 148}, .14f}}, {"rp_granite", {M_GRANITE, {244, 240, 232}, .08f}}, {"rp_hex", {M_HEXPALE, {196, 190, 183}, .10f}}, {"rp_path", {M_ASPHALT, {182, 178, 176}, .16f}}, {"rp_gravel", {M_GRAVEL, {236, 218, 190}, .12f}}, {"rp_tennis", {M_CONCRETE, {128, 138, 172}, .04f}}, {"rp_tennisg", {M_CONCRETE, {112, 150, 122}, .05f}}, {"rp_play", {M_ASPHALT, {214, 208, 206}, .05f}}, {"rp_skate", {M_CONCRETE, {250, 250, 246}, .06f}}, {"rp_court", {M_ASPHALT, {236, 236, 238}, .08f}},
-        {"rp_dirt", {M_GRAVEL, {153, 144, 127}, .16f}}, {"rp_rip", {M_GRAVEL, {104, 96, 86}, .2f}}, {"rp_rock", {M_BANK, {190, 190, 190}, .3f}}, {"rp_edge", {M_BANK, {255, 250, 240}, .2f}}, {"rp_wood", {M_BANK, {240, 238, 236}, .32f}}, {"rp_grass", {M_LAWN, {238, 238, 226}, .3f}}};
+    static const std::map<std::string, Look> L = {{"rp_yellow", {M_ROADPAINT, {236, 176, 62}, 0}}, {"rp_line", {M_ROADPAINT, {250, 250, 246}, 0}}, {"rp_hwpaint", {M_ROADPAINT, {244, 244, 240}, 0}}, {"rp_isl", {M_LEAFBED, {220, 214, 200}, .25f}}, {"rp_conc", {M_SIDEWALK, {226, 224, 220}, .1f}}, {"rp_hwy", {M_ASPHALT, {176, 176, 180}, .10f}}, {"rp_hkerb", {M_CONCRETE, {236, 232, 224}, .1f}}, {"rp_ballast", {M_GRAVEL, {168, 150, 138}, .2f}}, {"rp_slab", {M_SIDEWALK, {250, 246, 242}, .08f}},
+        {"rp_cherry", {M_ASPHALT, {150, 146, 148}, .14f}}, {"rp_granite", {M_GRANITE, {244, 240, 232}, .08f}}, {"rp_hex", {M_HEXPALE, {196, 190, 183}, .10f}}, {"rp_path", {M_ASPHALT, {182, 178, 176}, .16f}}, {"rp_gravel", {M_GRAVEL, {236, 218, 190}, .12f}}, {"rp_tennis", {M_CONCRETE, {128, 138, 172}, .04f}}, {"rp_tennisg", {M_CONCRETE, {112, 150, 122}, .05f}}, {"rp_play", {M_ASPHALT, {214, 208, 206}, .05f}}, {"rp_skate", {M_CONCRETE, {206, 203, 196}, .12f}}, {"rp_court", {M_ASPHALT, {236, 236, 238}, .08f}},
+        {"rp_dirt", {M_BANK, {246, 232, 214}, .22f}}, {"rp_rip", {M_GRAVEL, {104, 96, 86}, .2f}}, {"rp_rock", {M_BANK, {190, 190, 190}, .3f}}, {"rp_edge", {M_BANK, {255, 250, 240}, .2f}}, {"rp_wood", {M_BANK, {240, 238, 236}, .32f}}, {"rp_grass", {M_LAWN, {238, 238, 226}, .3f}}};
     auto it = L.find(n); return it == L.end() ? Look{M_CONCRETE, {}, 0} : it->second;
 }
 static void drawGround(World& w) {
@@ -163,7 +165,7 @@ static void drawGround(World& w) {
     for (auto& kv : S) { const std::string& n = kv.first; if (n == "road" || n == "curb" || n == "paint") continue; auto& s = kv.second; Look L = lookOf(n); bool paint = L.m == M_ROADPAINT; uint32_t base = uint32_t(m.v.size()); std::vector<uint32_t> id(s.v.size(), ~0u); (void)base;
         for (size_t k = 0; k + 2 < s.i.size(); k += 3) { uint32_t q[3] = {s.i[k], s.i[k + 1], s.i[k + 2]}; vec3 fn = cross(s.v[q[1]] - s.v[q[0]], s.v[q[2]] - s.v[q[0]]); if (fn.z < 0) { std::swap(q[1], q[2]); fn = -fn; } if (fn.z < 1e-7f) continue; for (int e = 0; e < 3; e++) { uint32_t& t = id[q[e]]; if (t == ~0u) { vec3 p = s.v[q[e]], N = normalize(nrm[key(p)]); float a = fbm2(p.x * .11f + 7, p.y * .11f, 3), b = fbm2(p.x * .031f, p.y * .031f + 3, 2); float r = L.t.r, g = L.t.g, bl = L.t.b, d = 1 - L.var * (a * .8f + b * .5f - .35f);
                     if (n == "rp_grass") { float bare = ss(.50f, .74f, a) * .75f; r = mixf(r, 224, bare); g = mixf(g, 196, bare); bl = mixf(bl, 176, bare); } if (n == "rp_wood") { float soil = ss(.45f, .75f, b); r = mixf(r, 208, soil); g = mixf(g, 206, soil); bl = mixf(bl, 212, soil); }
-                    m.tint = {u8(r * d), u8(g * d), u8(bl * d)}; t = m.vert({p.x, p.y, p.z + (paint ? .012f : 0)}, N, p.x, p.y, L.m); if (L.m == M_BANK) m.v[t].ex[1] = u8(255 * parkGreen(w, p)); } m.i.push_back(t); } } }
+                    m.tint = {u8(r * d), u8(g * d), u8(bl * d)}; t = m.vert({p.x, p.y, p.z + (paint ? .012f : 0)}, N, p.x, p.y, L.m); if (L.m == M_BANK) m.v[t].ex[1] = u8((n == "rp_dirt" ? 40 : 255) * parkGreen(w, p)); } m.i.push_back(t); } } }
     m.tint = {};
 }
 // ---- furniture ---------------------------------------------------------------------------
@@ -256,7 +258,7 @@ static void railway(World& w) {         // two tracks in the open cut north of t
 static void build(World& w) {
     if (S.empty()) return; double t0 = nowSeconds(); size_t n0 = w.st.i.size(); protos(w); drawGround(w); size_t n1 = w.st.i.size(); drawStairs(w); auto& W = J["walls"]; for (size_t k = 0; k < W.size(); k++) { auto q = wallPts(W[k]); bool left = W[k]["up"].s == "L"; float para = W[k]["para"].f(), t = W[k]["t"].f(.6f); std::vector<WP> run; auto flush = [&]() { wallRun(w.st, run, para, t, left); run.clear(); };
         for (auto& e : q) { if (e.p.y < -693) continue; bool face = e.p.x > -488.5f && e.p.x < -487.4f && e.p.y < ARC0.y + .1f && e.p.y > ARC1.y - .1f; if (face && !(length(e.p - ARC0) < .2f || length(e.p - ARC1) < .2f)) continue; if (run.size() && length(run.back().p - ARC1) < .2f && length(e.p - ARC0) < .2f) flush(); run.push_back(e); } flush(); }      // the arcade fills the gap
-    arcade(w); size_t n2 = w.st.i.size(); rails(w); fences(w); furniture(w); shelter(w); monuments(w); courts(w); playgrounds(w); railway(w); riprap(w); traffic(w); size_t n3 = w.st.i.size();
+    arcade(w); size_t n2 = w.st.i.size(); rails(w); fences(w); furniture(w); shelter(w); monuments(w); skateThings(w); courts(w); playgrounds(w); railway(w); riprap(w); traffic(w); size_t n3 = w.st.i.size();
     fprintf(stderr, "riverside: ground %zuk, walls and stairs %zuk, furniture %zuk triangles, %.1fs\n", (n1 - n0) / 3000, (n2 - n1) / 3000, (n3 - n2) / 3000, nowSeconds() - t0);
 }
 static Own reg({1057389}, build);
