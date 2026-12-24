@@ -56,6 +56,7 @@ void build(World& w) {
                  {57.5f, -233.3f, true}, {61.2f, -233.1f, true}, {64.1f, -233.2f, true}, {66.9f, -233.0f, true}, {69.6f, -233.2f, true}, {72.0f, -233.1f, true}, {60.6f, -235.9f, true}, {65.4f, -236.0f, true}, {70.8f, -235.9f, true},      // the dining terrace before John Jay: 316 to 332
                  {-76.4f, -62.75f, true}, {-75.9f, -68.9f, true}, {-103.4f, -63.2f, true}, {-106.2f, -66.4f, true}, {-105.6f, -69.3f, true}, {-109.0f, -68.9f, true}, {-110.4f, -66.1f, true}, {-113.9f, -65.8f, true},      // the terrace before the porch of Dodge: 1620, 1630, 1640, 1646, 1662, placed with solved cameras
                  {-58.85f, 71.95f, false}, {-65.25f, 71.95f, false}, {-71.75f, 71.95f, false}, {-52.6f, 77.6f, false}, {-52.4f, 85.5f, false},      // Havemeyer: 1340 to 1344
+                 {-39.6f, 72.3f, true}, {-33.75f, 72.35f, true}, {-29.1f, 72.4f, true}, {-35.0f, 77.2f, true}, {34.1f, 75.8f, true},      // the terraces beside Uris, seen over their parapets: 1208, 1270 to 1280
                  {-52.0f, -202.5f, false}, {-51.75f, -208.3f, false}, {-51.45f, -214.2f, false}, {-51.4f, -220.2f, false}, {-51.5f, -226.0f, false},      // Lerner's east side: 210 to 220
                  {53.55f, 81.4f, false}, {53.5f, 87.6f, false}, {53.6f, 94.0f, false},      // Schermerhorn Extension
                  {103.5f, -62.8f, false}, {109.1f, -63.1f, false}, {102.8f, -70.6f, false}}) {      // Kent, by the stairs to the bridge: 706 to 712
