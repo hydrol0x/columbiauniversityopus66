@@ -1,0 +1,78 @@
+// Holes in the world: places where the sky shows through the ground, a wall, a stair or a ramp. `morningside --holes OUT.txt [density]` stands on every spot that can be reached on foot from
+// the streets, and hangs at three heights over every place under the open sky, looks from there in many directions, and notes every view that
+//   sky    goes under the earth and never meets anything: one sees the sky through the ground,
+//   under  meets something only after it has passed under the ground: a face is missing and one looks beneath the paving. Rooms that really lie under the ground (areaways, cellar stairs) are found too.
+// Views that slip between two triangles by a rounding error are looked at again a few millimetres beside. What lies close together is one hole; for each the best place to see it from is written as a line
+// for --shots, the largest first. Trees, vehicles and things that are not always there do not count as cover.
+#include "world.h"
+#include "core.h"
+#include "campus.h"
+#include "bvh.h"
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <mutex>
+#include <unordered_map>
+bool overDeck(float x, float y); void giveBack();
+namespace {
+const float C = .25f, X0 = -470, Y0 = -490; const int W = 3800, H = 4700;      // raster of the height of the ground
+struct View { vec3 o, d, at; float sr; uint8_t under; uint32_t id; };
+struct Finder {
+    World& w; Bvh bv; std::vector<float> gz, lo; std::vector<uint8_t> laid; uint32_t nStatic = 0; std::vector<uint8_t> mat; std::mutex mx; std::vector<View> seen;
+    explicit Finder(World& w) : w(w) {}
+    float ground(float x, float y, const std::vector<float>& g) const { int i = int((x - X0) / C), j = int((y - Y0) / C); return i < 0 || j < 0 || i >= W || j >= H ? w.terrain.at(x, y) : g[size_t(j) * W + i]; }
+    void gather() {
+        std::vector<vec3> v; std::vector<uint32_t> id; auto& m = w.st; v.reserve(m.i.size()); auto in = [](vec3 p) { return std::fabs(p.x) < 1100 && std::fabs(p.y) < 1300; };
+        auto add = [&](vec3 a, vec3 b, vec3 c, int k) { vec3 q = cross(b - a, c - a); if (!(dot(q, q) > 1e-14f)) return; v.push_back(a); v.push_back(b); v.push_back(c); id.push_back(uint32_t(mat.size())); mat.push_back(uint8_t(k)); };
+        for (auto* g : {static_cast<Mesh*>(&w.st), static_cast<Mesh*>(&w.gl)}) for (size_t i = 0; i + 2 < g->i.size(); i += 3) { const Vtx &a = g->v[g->i[i]], &b = g->v[g->i[i + 1]], &c = g->v[g->i[i + 2]]; if (in(a.p)) add(a.p, b.p, c.p, a.mat); }
+        nStatic = uint32_t(mat.size());
+        for (size_t k = 0; k < w.protos.size(); k++) { auto& P = w.protos[k]; if (P.tree || P.foliage || P.vehicle || P.day || P.eve || P.fair || P.leafy || w.inst[k].empty() || P.name.compare(0, 4, "col_") == 0 || P.radius < .25f) continue;
+            int l = 0; while (l < P.nlod - 1 && P.lod[l].i.size() > 1500 && !P.lod[l + 1].i.empty()) l++; const Mesh& g = P.lod[l]; for (auto& q : w.inst[k]) if (in(q.p)) for (size_t i = 0; i + 2 < g.i.size(); i += 3) add(instXf(q, g.v[g.i[i]]), instXf(q, g.v[g.i[i + 1]]), instXf(q, g.v[g.i[i + 2]]), g.v[g.i[i]].mat); }
+        auto drop = [](Mesh& m) { std::vector<Vtx>().swap(m.v); std::vector<uint32_t>().swap(m.i); }; drop(w.st); drop(w.gl); for (auto& P : w.protos) for (auto& l : P.lod) drop(l); giveBack();
+        double t = nowSeconds(); const size_t n = mat.size(); bv.build(std::move(v), id); fprintf(stderr, "holes: %zu triangles, %u of them still, sorted in %.0f s\n", n, nStatic, nowSeconds() - t);
+        gz.resize(size_t(W) * H); lo.resize(gz.size()); laid.resize(gz.size()); w.groundZ(0, 0); parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) { const float x = X0 + (i + .5f) * C, y = Y0 + (j + .5f) * C; const size_t q = size_t(j) * W + i; gz[q] = w.groundZ(x, y); laid[q] = gz[q] != w.terrain.at(x, y); } });      // laid: there is a floor; inside the closed houses there is none, and nobody gets there
+        parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) { float z = 1e9f; for (int b = std::max(0, j - 2); b <= std::min(H - 1, j + 2); b++) for (int a = std::max(0, i - 2); a <= std::min(W - 1, i + 2); a++) z = std::min(z, gz[size_t(b) * W + a]); lo[size_t(j) * W + i] = z; } });
+    }
+    // where a view first gets under the ground, within `far` metres
+    bool sinks(vec3 o, vec3 d, float far, vec3& at) const { float s = 0; for (float t = .3f; t < far; t += t < 30 ? .25f : 1.5f) { vec3 p = o + d * t; if (p.z < ground(p.x, p.y, lo) - .12f) { float a = s, b = t; for (int i = 0; i < 8; i++) { float m = (a + b) / 2; vec3 q = o + d * m; (q.z < ground(q.x, q.y, lo) - .02f ? b : a) = m; } at = o + d * b; return true; } if (p.z > 140) return false; s = t; } return false; }
+    int look(vec3 o, vec3 d, vec3& at, uint32_t& id) const {      // 0 all is well, 1 sky under the ground, 2 something under it
+        Bvh::Hit h; if (bv.trace(o, d, 900, h)) { id = h.id; vec3 p = o + d * h.t; if (p.x < X0 + 2 || p.y < Y0 + 2 || p.x > X0 + W * C - 2 || p.y > Y0 + H * C - 2 || overDeck(p.x, p.y)) return 0; if (p.z > ground(p.x, p.y, lo) - .30f) return 0; return sinks(o, d, h.t, at) ? 2 : 0; }
+        if (d.z > .3f) return 0; vec3 q; if (!sinks(o, d, d.z < -.02f ? 600.f : 60.f, q) || overDeck(q.x, q.y) || q.x < X0 + 2 || q.y < Y0 + 2 || q.x > X0 + W * C - 2 || q.y > Y0 + H * C - 2) return 0; at = q; id = 0;
+        vec3 u = normalize(cross(d, std::fabs(d.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), v = cross(u, d); int n = 0; for (int k = 0; k < 4; k++) { float a = .4f + k * 1.5708f; if (!bv.occluded(o + (u * std::cos(a) + v * std::sin(a)) * .004f, d, 900)) n++; } return n >= 2 ? 1 : 0;
+    }
+    bool clear(vec3 a, vec3 b) const { vec3 d = b - a; float L = length(d); d = d * (1 / L); for (int k = 0; k < 6; k++) { Bvh::Hit h; if (!bv.trace(a, d, L, h)) return true; if (h.id < nStatic) return false; a = a + d * (h.t + .01f); L -= h.t + .01f; if (L <= 0) return true; } return true; }
+    static vec3 dir(int i, int n, float turn, float top) { float z = top - (1 + top) * (i + .5f) / n, a = i * 2.3999632f + turn, q = std::sqrt(std::max(0.f, 1 - z * z)); return {q * std::cos(a), q * std::sin(a), z}; }
+    void from(const std::vector<vec3>& eye, int n, float top) {
+        parallelFor(int(eye.size()), [&](int e) { std::vector<View> got; float turn = std::fmod(e * 1.6180339f, 1.f) * 6.2831853f; for (int i = 0; i < n; i++) { vec3 d = dir(i, n, turn, top), at; uint32_t id = 0; int r = look(eye[size_t(e)], d, at, id); if (r) got.push_back({eye[size_t(e)], d, at, 6.2831853f * (1 + top) / n, uint8_t(r == 2), id}); } if (!got.empty()) { std::lock_guard<std::mutex> l(mx); seen.insert(seen.end(), got.begin(), got.end()); } }, 16);
+    }
+};
+}
+int findHoles(World& w, const std::string& out, float density) {
+    Finder F(w); F.gather(); double t = nowSeconds();
+    // spots reached on foot, one to a metre
+    const int U = int(W * C), V = int(H * C); std::vector<uint8_t> on(size_t(U) * V, 0); std::vector<int> q; auto P = [&](int k) { float x = X0 + k % U + .5f, y = Y0 + k / U + .5f; return vec3{x, y, F.ground(x, y, F.gz)}; }; auto seed = [&](float x, float y) { int k = int(y - Y0) * U + int(x - X0); if (!on[size_t(k)]) { on[size_t(k)] = 1; q.push_back(k); } };
+    for (float y = -480; y < 670; y += 5) for (float x : {-131.f, 131.f, -430.f, 440.f}) seed(x, y); for (float x = -115; x < 115; x += 2) seed(x, -95); for (float y : {-40.f, 45.f, 62.f}) seed(0, y); seed(-46, 80); seed(0, -170);
+    for (size_t a = 0; a < q.size();) { size_t b = q.size(); std::vector<uint8_t> ok((b - a) * 4, 0); parallelFor(int(b - a), [&](int i) { int k = q[a + size_t(i)], x = k % U, y = k / U; vec3 p = P(k); const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1}; for (int s = 0; s < 4; s++) { int X = x + dx[s], Y = y + dy[s]; if (X < 0 || Y < 0 || X >= U || Y >= V || on[size_t(Y) * U + X]) continue; vec3 r = P(Y * U + X); if (std::fabs(r.z - p.z) > .75f || !F.laid[size_t((Y + .5f) / C) * W + size_t((X + .5f) / C)]) continue; ok[size_t(i) * 4 + s] = F.clear(p + vec3{0, 0, 1.f}, r + vec3{0, 0, 1.f}) && F.clear(p + vec3{0, 0, 1.6f}, r + vec3{0, 0, 1.6f}); } }, 64);
+        for (size_t i = 0; i < b - a; i++) for (int s = 0; s < 4; s++) if (ok[i * 4 + s]) { int k = q[a + i] + (s == 0 ? 1 : s == 1 ? -1 : s == 2 ? U : -U); if (!on[size_t(k)]) { on[size_t(k)] = 1; q.push_back(k); } } a = b; }
+    std::vector<vec3> feet, air; for (int k : q) { vec3 p = P(k); if (!(p.x > -135 && p.x < 240 && p.y > -275 && p.y < 215) && (k % U + k / U) % 2) continue; /* the campus and its blocks closer than the streets round them */ p.x += std::fmod(k * .618f, 1.f) * .8f - .4f; p.y += std::fmod(k * .755f, 1.f) * .8f - .4f; const float g = F.ground(p.x, p.y, F.gz); if (std::fabs(g - p.z) < .75f) feet.push_back({p.x, p.y, g + 1.66f}); }
+    { std::vector<uint8_t> ok(feet.size(), 0); parallelFor(int(feet.size()), [&](int i) { Bvh::Hit h; const vec3 o = feet[size_t(i)]; if (F.bv.trace(o, {.002f, .003f, -1}, 2.6f, h) && h.t < .4f) return; for (int k = 0; k < 40 && !ok[size_t(i)]; k++) { vec3 d = Finder::dir(k, 40, 0, 1); d.z = std::fabs(d.z) * .9f + .06f; if (!F.bv.occluded(o, normalize(d), 900)) ok[size_t(i)] = 1; } }, 64); size_t n = 0; for (size_t i = 0; i < feet.size(); i++) if (ok[i]) feet[n++] = feet[i]; feet.resize(n); }      // whoever sees no sky at all stands in the hollow of a house
+    const float st = 6; for (float y = Y0 + 20; y < Y0 + H * C - 20; y += st) for (float x = X0 + 20; x < X0 + W * C - 20; x += st) { float g = F.ground(x, y, F.gz); for (float h : {5.f, 12.f, 25.f}) { vec3 p{x + std::fmod(x * y * .37f + h, 1.f) * 3, y + std::fmod(x * .71f + y * .13f + h, 1.f) * 3, g + h}; if (F.laid[size_t((p.y - Y0) / C) * W + size_t((p.x - X0) / C)] && !F.bv.occluded(p, {.001f, .002f, 1}, 300)) air.push_back(p); } }
+    fprintf(stderr, "holes: %zu places on foot, %zu in the air (%.0f s)\n", feet.size(), air.size(), nowSeconds() - t); t = nowSeconds();
+    F.from(feet, int(260 * density), .17f); size_t n1 = F.seen.size(); fprintf(stderr, "holes: %zu views on foot (%.0f s)\n", n1, nowSeconds() - t); t = nowSeconds(); F.from(air, int(900 * density), .0f); fprintf(stderr, "holes: %zu views from the air (%.0f s)\n", F.seen.size() - n1, nowSeconds() - t); t = nowSeconds();
+    // together what lies within a metre and a half
+    const float G = 1.2f;     auto& S = F.seen; std::sort(S.begin(), S.end(), [](const View& a, const View& b) { return std::tie(a.at.x, a.at.y, a.at.z, a.o.x) < std::tie(b.at.x, b.at.y, b.at.z, b.o.x); }); std::vector<int> up(S.size()); for (size_t i = 0; i < up.size(); i++) up[i] = int(i); std::function<int(int)> top = [&](int i) { while (up[size_t(i)] != i) i = up[size_t(i)] = up[size_t(up[size_t(i)])]; return i; };
+    std::unordered_map<uint64_t, int> cell; auto key = [](int x, int y, int z, int u) { return (uint64_t(x + 5000) << 40) | (uint64_t(y + 5000) << 16) | (uint64_t(z + 500) << 1) | uint64_t(u); };
+    for (size_t i = 0; i < S.size(); i++) { int x = int(std::floor(S[i].at.x / G)), y = int(std::floor(S[i].at.y / G)), z = int(std::floor(S[i].at.z / G)); auto r = cell.emplace(key(x, y, z, S[i].under), int(i)); if (!r.second) up[size_t(top(int(i)))] = top(r.first->second); }
+    for (auto& c : cell) { const View& s = S[size_t(c.second)]; int x = int(std::floor(s.at.x / G)), y = int(std::floor(s.at.y / G)), z = int(std::floor(s.at.z / G)); for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int e = -1; e <= 1; e++) { auto f = cell.find(key(x + a, y + b, z + e, s.under)); if (f != cell.end()) up[size_t(top(c.second))] = top(f->second); } }
+    struct Hole { std::vector<int> v; vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}, mid; float sr = 0; int eye = 0; float yaw = 0, pitch = 0; bool foot = false; }; std::unordered_map<int, Hole> by; for (size_t i = 0; i < S.size(); i++) { Hole& h = by[top(int(i))]; h.v.push_back(int(i)); h.lo = vmin(h.lo, S[i].at); h.hi = vmax(h.hi, S[i].at); }
+    std::vector<Hole> L; for (auto& b : by) L.push_back(std::move(b.second));
+    parallelFor(int(L.size()), [&](int k) { Hole& h = L[size_t(k)]; std::unordered_map<uint64_t, std::pair<float, int>> eye; for (int i : h.v) { const View& s = S[size_t(i)]; auto& e = eye[uint64_t(int64_t(s.o.x * 100) * 1000003 + int64_t(s.o.y * 100) * 1009 + int64_t(s.o.z * 100))]; e.first += s.sr; e.second = i; } std::vector<std::pair<float, int>> b; for (auto& e : eye) b.push_back(e.second); std::sort(b.begin(), b.end(), std::greater<std::pair<float, int>>()); if (b.size() > 12) b.resize(12);
+        for (auto& e : b) { const View& s = S[size_t(e.second)]; vec3 u = normalize(cross(s.d, std::fabs(s.d.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), v = cross(u, s.d); float R = .55f; const int N = 1500; int n = 0; vec3 mean, m2; for (int i = 0; i < N; i++) { float r = R * std::sqrt((i + .5f) / N), a = i * 2.3999632f; vec3 d = normalize(s.d + (u * std::cos(a) + v * std::sin(a)) * std::tan(r)), at; uint32_t id; int l = F.look(s.o, d, at, id); if (l == (s.under ? 2 : 1)) { n++; mean += d; m2 += at; } } float sr = std::max(PI * R * R * n / N, 1e-6f); if (sr > h.sr) { h.sr = sr; h.eye = e.second; vec3 d = n ? normalize(mean) : s.d; h.mid = n ? m2 * (1.f / n) : s.at; h.yaw = std::atan2(d.y, d.x) * 57.29578f; h.pitch = std::asin(clampf(d.z, -1, 1)) * 57.29578f; } }
+        for (int i : h.v) if (S[size_t(i)].sr > 0 && size_t(i) < S.size() && std::fabs(S[size_t(i)].o.z - F.ground(S[size_t(i)].o.x, S[size_t(i)].o.y, F.gz) - 1.66f) < .4f) h.foot = true; });
+    std::sort(L.begin(), L.end(), [&](const Hole& a, const Hole& b) { bool A = S[size_t(a.eye)].under, B = S[size_t(b.eye)].under; return A != B ? !A : a.sr > b.sr; });
+    FILE* f = fopen(out.c_str(), "w"); if (!f) return 1; int nS = 0, big = 0, nU = 0; float sum = 0; for (auto& h : L) { bool u = S[size_t(h.eye)].under; if (u) nU++; else { nS++; sum += h.sr; big += h.sr > 1e-3f; } }
+    fprintf(f, "# %d holes to the sky (%d larger than a hand at arm's length / 30, together %.3f sr), %d places where one sees under the ground\n# kind size_msr views foot | x y z of the opening | extent | material behind | line for --shots\n", nS, big, sum, nU); int k = 0;
+    for (auto& h : L) { const View& s = S[size_t(h.eye)]; float g = F.ground(s.o.x, s.o.y, F.gz); bool rel = s.o.z - g < 9; fprintf(f, "%s %8.2f %6zu %s | %8.2f %8.2f %6.2f | %5.1f %5.1f %5.1f | %3d%s | h%04d overcast %.2f %.2f %.2f %.0f %.0f 60\n", s.under ? "under" : "sky  ", h.sr * 1000, h.v.size(), h.foot ? "foot" : "air ", h.mid.x, h.mid.y, h.mid.z, h.hi.x - h.lo.x, h.hi.y - h.lo.y, h.hi.z - h.lo.z, s.under ? int(F.mat[s.id]) : -1, s.under && s.id >= F.nStatic ? "p" : " ", k++, s.o.x, s.o.y, rel ? s.o.z - g : s.o.z, h.yaw, h.pitch); }
+    fclose(f); printf("holes: %d to the sky, %d of them large, together %.3f sr; %d places where one sees under the ground (%.0f s)\n", nS, big, sum, nU, nowSeconds() - t); return 0;
+}
