@@ -32,7 +32,7 @@ static void carvings(World& w) {
     proto(w, "pale_h96_block", [&](MeshBuilder& b, int l) { b.box({-.115f, -.37f, .155f}, {.115f, .06f, .335f}, L, 32); if (!l) b.box({-.130f, -.385f, .285f}, {.130f, .06f, .335f}, L, 32); }, 40);      // small block under the cornice, black between
 }
 static void build(World& w) {
-    using namespace h96; hero(w, 1084467)->hero = true; look.stone = M_PALESTONE; Spec s; s.stone = {207, 195, 187}; s.brick = {225, 214, 213}; s.sash = {200, 200, 196}; s.blind = {92, 142, 118}; s.copper = {225, 230, 216};      // colours measured in the drone film of December 2022 (202 and 300 s)
+    using namespace h96; hero(w, 1084467)->hero = true; look.stone = M_PALESTONE; Spec s; s.stone = {207, 195, 187}; s.brick = {225, 214, 213}; s.sash = {200, 200, 196}; s.blind = {68, 90, 80}; s.copper = {225, 230, 216};      // colours measured in the drone film of December 2022 (202 and 300 s)
     s.bin = 1084467; s.x0 = -117.36f; s.x1 = -100.20f; s.y0 = 17.81f; s.y1 = 63.35f; s.zf = 47.62f;
     // rooms as the walk-through shows them: x along the side from its left end as seen from outside. Closed and half drawn pale blinds, one lit office
     // (storey, x, room seed, quarters covered by the blind)
