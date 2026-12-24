@@ -155,7 +155,6 @@ F = {
   'rain_heavy':  lambda n: loop([(50058, 5.5, 13.3), (380153, 1, 26.5)], n, 1.5, hp=90),
   'rain_leaves': lambda n: loop([(328995, .5, 28)], n, 2, hp=180),
   'rain_puddle': lambda n: loop([(202898, .4, 18.4)], n, 1.5, hp=220),
-  'drip':        lambda n: loop([(180949, .5, 27.5)], n, 1.0, hp=250, amount=.4),
   'rain_stone':  lambda n: loop([(398738, .6, 12.6)], n, 1.5, hp=180),                  # one ground each: concrete, grass, cloth stretched over one's head (a car's roof, without its boom), and what runs down the pipes
   'rain_grass':  lambda n: loop([(398739, .8, 15.6)], n, 1.5, hp=260),
   'rain_cloth':  lambda n: loop([(420469, 12.5, 24.8)], n, 1.5, hp=170, lp=5200),
@@ -202,7 +201,7 @@ def main():
     for k, v in old.items(): USED.setdefault(k, set()).update(f for f in v if f not in ONLY and f.split('.')[0] in {q.split('.')[0] for q in F})
     json.dump({k: sorted(v) for k, v in USED.items() if v}, open(f'{RAW}/used.json', 'w')); VARIED or sources()
 def enc(name, q): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{RAW}/tmp.wav', '-c:a', 'libvorbis', '-q:a', str(q), '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', f'{OUT}/{name}.ogg'], check=True)
-LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plant', 'murmur', 'sparrows', 'starlings', 'coo', 'cicada', 'katydid', 'cricket', 'crickets', 'leaves', 'fountain', 'trickle', 'rain_light', 'rain_heavy', 'rain_leaves', 'rain_puddle', 'drip', 'rain_stone', 'rain_grass', 'rain_cloth', 'gutter'}
+LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plant', 'murmur', 'sparrows', 'starlings', 'coo', 'cicada', 'katydid', 'cricket', 'crickets', 'leaves', 'fountain', 'trickle', 'rain_light', 'rain_heavy', 'rain_leaves', 'rain_puddle', 'rain_stone', 'rain_grass', 'rain_cloth', 'gutter'}
 def sources():
     r = [(sorted(v)[0], k, sorted(v)) for k, v in USED.items() if v]; r.sort(key=lambda q: ([f.split('.')[0] for f in F].index(q[0].split('.')[0]), int(q[1])))
     with open(f'{OUT}/SOURCES.md', 'w') as o:
