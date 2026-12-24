@@ -37,7 +37,7 @@ static void sortOut(Piece& p) {      // names of parts: head hands hair0.. eyes 
     static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) p.season = k; p.what = p.name == "phone" ? 6 : p.name == "cup" ? 7 : p.name == "umbrella" ? 8 : p.name == "muffs" ? 9 : begins(p.name, "bag") ? 1 : p.name == "cap" ? 2 : p.name == "peak" ? 10 : p.name == "tote" ? 11 : p.name == "tail" ? 12 : begins(p.name, "topb") ? 13 : begins(p.name, "bike") ? 14 : begins(p.name, "case") ? 15 : begins(p.name, "towel") ? 16 : p.name == "helmet" ? 17 : begins(p.name, "sling") ? 18 : begins(p.name, "coat") ? 19 : p.name == "jacket" ? 20 : begins(p.name, "scarf") ? 21 : begins(p.name, "hair") ? (p.name.size() > 5 ? (p.name[5] == 'c' ? 5 : 4) : 3) : 0; if (p.what == 5) capped |= 1u << p.build; if (p.what > 2 && p.what < 6) p.hair = p.name[4] - '0'; for (const char* w : {"head", "hair", "eyes", "brows", "cap", "topb", "peak", "helmet"}) p.head |= begins(p.name, w);
     p.under = p.name == "top_autumn"; p.low = p.name == "legs" ? 1 : p.name == "legsshort" ? 2 : p.name == "bare" ? 6 : p.name == "tights" ? 24 : p.name == "skirt" ? 12 : p.name == "skirtlong" ? 16 : p.name == "shoes" ? 31 : 0;
 }
-vec3 personSkin(int b) { return b ? vec3{.95f, .94f, .93f} : vec3{.80f, .80f, .80f}; }      // the cast carry their colours in their pictures ("tone" in tools/person/cast.json)
+vec3 personSkin(int b) { return b ? vec3{.78f, .745f, .725f} : vec3{.80f, .80f, .80f}; }      // the cast carry their colours in their pictures ("tone" in tools/person/cast.json)
 int personBuilds() { return int(S.cast.size()); }
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 void personLoad() {

@@ -82,14 +82,15 @@ def scarf(d, top):
     """wound once round the neck over that top, one end hanging down in front"""
     J = d['joints']; P = top[0].v; nk = J[ID['neck_01']]; s0 = P[(np.abs(P[:, 1]) < .035) & (P[:, 0] > nk[0])]; r = []
     ring = P[(np.abs(P[:, 2] - nk[2]) < .03) & (np.abs(P[:, 1]) < .11)]; base = nk[2] + .012; c = np.array([nk[0] + .014, 0.]); rad = lambda a: np.sqrt((.074 * np.cos(a)) ** 2 + (.074 * np.sin(a)) ** 2) + .004
-    for n, m, rows in ((44, 14, 14), (22, 8, 7), (12, 5, 4)):
-        a = np.arange(n) * 2 * np.pi / n; b = np.arange(m) * 2 * np.pi / m; A, B = np.meshgrid(a, b, indexing='ij'); f = np.sin(3 * B + 2 * A + .6) * .55 + np.sin(2 * B - 3 * A) * .45; t = 1 + .17 * f + .10 * np.sin(4 * A + 1)
-        R = rad(A) + .021 + .023 * t * np.cos(B); z = base - .028 * np.cos(A) * 1.0 - .012 * np.abs(np.sin(A)) * 0 + .030 * t * np.sin(B) + .010 * np.sin(2 * A + .5); q = Mesh(); v = np.stack([c[0] + R * np.cos(A), c[1] + R * np.sin(A), z], -1).reshape(-1, 3)
+    for n, m, rows in ((48, 24, 14), (22, 9, 7), (12, 5, 4)):
+        a = np.arange(n) * 2 * np.pi / n; b = np.arange(m) * 2 * np.pi / m; A, B = np.meshgrid(a, b, indexing='ij'); f = .45 - np.abs(np.sin(2.5 * B + A * .5 + .5 * np.sin(3 * A))) * .75 + np.sin(2 * B - 3 * A) * .25; t = 1 + .42 * f + .12 * np.sin(4 * A + 1)      # it lies in folds along its length
+       
+        R = rad(A) + .017 + .023 * t * np.cos(B); z = base - .028 * np.cos(A) * 1.0 - .012 * np.abs(np.sin(A)) * 0 + .030 * t * np.sin(B) + .010 * np.sin(2 * A + .5); q = Mesh(); v = np.stack([c[0] + R * np.cos(A), c[1] + R * np.sin(A), z], -1).reshape(-1, 3)
         q.add(v, [w_ for i in range(n) for j in range(m) for i2, j2 in [((i + 1) % n, (j + 1) % m)] for w_ in ((i * m + j, i2 * m + j, i2 * m + j2), (i * m + j, i2 * m + j2, i * m + j2))], 'cloth')
         zs = np.linspace(base - .045, base - .43, rows); ys = np.linspace(-.05, .05, 6 if n > 20 else 3); V = []
         for z_ in zs:
             k = (base - z_) / .43
-            for y in ys: yy = .045 + .02 * k + y * (.75 + .35 * k); near = P[(np.abs(P[:, 2] - z_) < .03) & (np.abs(P[:, 1] - yy) < .03)]; V.append([(near[:, 0].max() if len(near) else c[0] + .12) + .012 + .006 * np.sin(y * 110 + 5 * k), yy, z_])
+            for y in ys: yy = .045 + .02 * k + y * (.75 + .35 * k); near = P[(np.abs(P[:, 2] - z_) < .03) & (np.abs(P[:, 1] - yy) < .03)]; V.append([(near[:, 0].max() if len(near) else c[0] + .12) + .024 + .006 * np.sin(y * 110 + 5 * k), yy, z_])
         V = np.array(V); w = len(ys); X = V.reshape(rows, w, 3); top_ = np.maximum.accumulate(X[..., 0][::-1], 0)[::-1] * .5 + X[..., 0] * .5; X[..., 0] = top_; V = np.concatenate([X.reshape(-1, 3), X.reshape(-1, 3) - [.009, 0, 0]]); k = rows * w; T = []
         for i in range(rows - 1):
             for j in range(w - 1): u = i * w + j; T += [(u, u + w, u + w + 1), (u, u + w + 1, u + 1), (k + u, k + u + w + 1, k + u + w), (k + u, k + u + 1, k + u + w + 1)]
