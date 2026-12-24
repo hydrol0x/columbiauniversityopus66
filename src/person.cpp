@@ -195,12 +195,15 @@ void Renderer::sendPeople(const Camera& cam) {      // matrices of everybody, be
         const vec3 c[8] = {d.skin, d.hairC, d.top, d.legs, d.shoes, d.bagC, d.cap, {1, 1, 1}}; float r[8] = {d.at.x, d.at.y, d.at.z, d.height, d.noHead ? 1.43f : 9.f, 0, 0, 0}; memcpy(o, r, 32); o += 8; for (auto& q : c) { *o++ = q.x; *o++ = q.y; *o++ = q.z; *o++ = -1; } }
     glBindTexture(GL_TEXTURE_2D, f.bones); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TW, f.n, GL_RGBA, GL_FLOAT, t.data()); (void)cam;
 }
+PeopleCost gPeopleCost;
 void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& range, bool head) {      // range: which of the three meshes, -1 not at all
     auto& f = folk; if (!f.n) return; static std::vector<float> rows; struct Job { const Piece* p; int r; uint32_t first, n; }; static std::vector<Job> jobs; rows.clear(); jobs.clear(); int lod[ROWS]; bool any = false; for (int k = 0; k < f.n; k++) { lod[k] = range(people[size_t(k)]); any |= lod[k] >= 0; } if (!any) return;
     static std::vector<std::vector<int>> of; of.resize(S.cast.size()); for (auto& o : of) o.clear(); for (int k = 0; k < f.n; k++) if (lod[k] >= 0) of[size_t(std::min<int>(people[size_t(k)].build, int(S.cast.size()) - 1))].push_back(k);
     for (auto& q : S.part) if (!of[size_t(q.build)].empty()) for (int r = 0; r < q.ranges; r++) { Job j{&q, r, uint32_t(rows.size()), 0}; for (int k : of[size_t(q.build)]) if (std::min(lod[k], q.ranges - 1) == r && (!q.build || q.what == 1 || (q.whole ? r > 0 && q.hair == people[size_t(k)].hair : lod[k] == 0)) && wears(q, people[size_t(k)]) && (head || !people[size_t(k)].noHead || !q.head)) { rows.push_back(float(k)); j.n++; } if (j.n) jobs.push_back(j); }
     glBindVertexArray(f.vao); glBindBuffer(GL_ARRAY_BUFFER, f.row); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(rows.size() * 4), rows.data(), GL_STREAM_DRAW); bind(0, GL_TEXTURE_2D_ARRAY, f.alb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, f.nrm, p, "uNrm"); bind(2, GL_TEXTURE_2D, f.bones, p, "uBones"); glDisable(GL_CULL_FACE);
-    for (auto& j : jobs) { glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)(size_t(j.first) * 4)); const auto& r = j.p->r[j.r]; glDrawElementsInstanced(GL_TRIANGLES, GLsizei(r.count), GL_UNSIGNED_INT, (void*)(size_t(r.first) * 4), GLsizei(j.n)); gMeter.draws++; gMeter.tris += int(r.count / 3 * j.n); stats[1]++; stats[2] += int(r.count / 3 * j.n); }
+    GLuint q = 0; auto& C = gPeopleCost; if (C.on) { glGenQueries(1, &q); glFinish(); glBeginQuery(GL_TIME_ELAPSED, q); }
+    for (auto& j : jobs) { if (C.on) { C.draws++; C.tris += int(j.p->r[j.r].count / 3 * j.n); } glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)(size_t(j.first) * 4)); const auto& r = j.p->r[j.r]; glDrawElementsInstanced(GL_TRIANGLES, GLsizei(r.count), GL_UNSIGNED_INT, (void*)(size_t(r.first) * 4), GLsizei(j.n)); gMeter.draws++; gMeter.tris += int(r.count / 3 * j.n); stats[1]++; stats[2] += int(r.count / 3 * j.n); }
+    if (C.on) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); (head ? C.shade : C.see) += double(ns) * 1e-6; }
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {
