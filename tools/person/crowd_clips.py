@@ -11,11 +11,13 @@ def loop(path, a, b, n, blend):
 def upright(G, head=0, back=None):
     """the leaning of the actors' marker sets out of the trunk: its mean pose becomes ours, what moves about it stays. back: degrees by which pelvis .. chest lean on the average"""
     for b, w in zip(('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'), back or (2, 0, 1, 2.5, 7, head)): i = ID[b]; G[:, i] = G[:, i] @ ortho(G[:, i].mean(0)).T @ axis([0, 1, 0], w)
+def calmhead(G, much=.5):      # the actors nod and tilt more than somebody who only waits
+    for b in ('neck_01', 'head'): i = ID[b]; L = np.swapaxes(G[:, ID['spine_03']], 1, 2) @ G[:, i]; R = ortho(L.mean(0)); G[:, i] = G[:, ID['spine_03']] @ ortho(R + much * (L - R))
 def shoulders(G):
     for i in UP: R = ortho(G[:, i].mean(0)); G[:, i] = G[:, ID['spine_03']] @ ortho(np.eye(3) + .5 * (R.T @ G[:, i] - np.eye(3)))
 def lens(): H = M.rig.H; return np.linalg.norm(H[ID['calf_l']] - H[ID['thigh_l']]), np.linalg.norm(H[ID['foot_l']] - H[ID['calf_l']])
 def standing(name, path, a, b, n=110, blend=1.6, sway=1., feet=((.04, .11, 10), (-.02, -.11, -14)), curl=1.):
-    G, P, sec = loop(path, a, b, n, blend); H = M.rig.H; hip = P['hip'] - (P['foot_l'] + P['foot_r']).mean(0) / 2; pel = (hip - hip.mean(0)) * [sway, sway, .5]; upright(G); shoulders(G); l1, l2 = lens(); A = {}; r = []
+    G, P, sec = loop(path, a, b, n, blend); H = M.rig.H; hip = P['hip'] - (P['foot_l'] + P['foot_r']).mean(0) / 2; pel = (hip - hip.mean(0)) * [sway, sway, .5]; upright(G); calmhead(G); shoulders(G); l1, l2 = lens(); A = {}; r = []
     for s, (x, y, yaw) in zip(('_l', '_r'), feet): G[:, ID['foot' + s]] = G[:, ID['ball' + s]] = axis([0, 0, 1], yaw); A[s] = np.array([x + H[0, 0] - .02, y, H[ID['foot_l'], 2]]) * np.ones((n, 3))
     for s in A: th = np.einsum('kij,j->ki', G[:, 0], H[ID['thigh' + s]] - H[0]) + pel; q = A[s] - H[0] * [1, 1, 0] - th; r.append(A[s][:, 2] + np.sqrt(((l1 + l2) * .9985) ** 2 - q[:, 0] ** 2 - q[:, 1] ** 2) - th[:, 2])
     pel[:, 2] += np.minimum(*r); legs(G, pel, {s: A[s] - H[0] * [1, 1, 0] for s in A}, l1, l2); dress(G, curl); return pack(name, G, pel, 0, 0, sec, [1])
