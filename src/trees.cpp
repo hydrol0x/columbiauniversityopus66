@@ -75,12 +75,14 @@ static const Correct kCorrect[] = {
     {{-90.0f, -27.1f}, {-88.5f, -25.9f}, 42, "American Elm"}, {{-72.4f, 10.4f}, {-71.9f, 11.4f}, 20, "Crabapple|h7.5 =Kwanzan Cherry"},      // feet crossed from sept 1424 to 1534
     {{-70.05f, -9.9f}, {-70.05f, -9.9f}, 4, "Laceleaf Maple|h2.4 =Norway Maple"},      // sept 1526: a hanging umbrella of thread-fine yellow-green leaves
     {{-20.5f, 52.4f}, {-20.5f, 52.4f}, 9, "Dogwood|h4.6"},      // sept 1232: a low bronze-green one; the crimson plum of the older films is gone
-    {{33.4f, -12.6f}, {33.4f, -9.5f}, 5, "Katsura|h4.1 =Late Plane"}, {{33.7f, -6.6f}, {}, 0, nullptr}, {{32.7f, 8.4f}, {33.4f, 9.5f}, 7, "Dogwood|h4.7"},                                                                                          // sept 1138: beside Low, a slim one by the lamp and a wide one north of the bench
     {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"},                                                                             // sept 1486: three before the west wall
     {{48.7f, 18.6f}, {48.7f, 18.6f}, 6, "Dogwood|h5.2"}, {{50.8f, -17.9f}, {47.2f, -19.f}, 13, "Dogwood|h8"},      // a low one beside the hornbeam in lidar and film (1084, 1130), none of 13 m; foot crossed from 1064 and 1070
-    {{58.5f, -211.f}, {53.5f, -211.4f}, 10, "Dogwood|h5.1"}, {{-73.f, -151.4f}, {-71.4f, -150.9f}, 9, "Yoshino Cherry|h4.7"}};      // sept 294 to 300; 112 to 148
+    {{53.6f, -196.5f}, {54.8f, -195.6f}, 18, "Lawn Maple|h11 =Red Maple"}, {{58.5f, -211.f}, {53.5f, -211.4f}, 10, "Dogwood|h5.1"}, {{-73.f, -151.4f}, {-71.4f, -150.9f}, 9, "Yoshino Cherry|h4.7"}};      // sept 294 to 300; 112 to 148
 void correctTrees(std::vector<Tree>& T) {
+    // A correction is done already when the register took it over; when nothing stands at either place it has gone quiet, and that is said aloud.
+    auto near = [&](vec2 q) { for (auto& t : T) if (std::fabs(t.p.x - q.x) < .3f && std::fabs(t.p.y - q.y) < .3f) return true; return false; };
     for (auto& c : kCorrect) { if (c.at.x > 8e3f) { T.push_back({{c.to.x, c.to.y, c.at.y}, c.in * .0254f, c.sp}); continue; }
+        if (c.sp && !near(c.at) && !near(c.to)) fprintf(stderr, "tree correction without its tree: %s, was at %.1f %.1f (kCorrect in trees.cpp)\n", c.sp, c.at.x, c.at.y);
         for (size_t k = 0; k < T.size(); k++) if (std::fabs(T[k].p.x - c.at.x) < .3f && std::fabs(T[k].p.y - c.at.y) < .3f) { if (!c.sp) T.erase(T.begin() + long(k)); else { T[k].p.x = c.to.x; T[k].p.y = c.to.y; T[k].dbh = c.in * .0254f; T[k].species = c.sp; } break; } }
 }
 static const float kBough[4] = {.318f, .306f, .335f, .316f};      // shares the boughs of leaf10 cover (.270 .260 .285 .269, and a seventh less leaf than near by)
@@ -300,6 +302,7 @@ void putTree(World& w, const std::string& n, vec3 p, float yaw, Tint wood, Tint 
 void treeCrown(const Tree& t, float& R, float& seed) { const Stand q = stand(t); seed = q.seed; R = (q.shape ? q.shape->R : H[q.s].R) * q.k; }      // half width of the crown, and the number that sets a tree's calendar
 void cherryWalk(World& w);      // area_cherrywalk.cpp
 void buildTrees(World& w) {
+    for (auto& f : kShapes) { bool any = std::fabs(f.x) > 5000; for (auto& t : w.trees) any = any || (std::fabs(f.x - t.p.x) < .8f && std::fabs(f.y - t.p.y) < .8f); if (!any) fprintf(stderr, "tree shape without its tree: %s at %.1f %.1f (tree_shapes.h)\n", f.id, f.x, f.y); }
     double t0 = nowSeconds(); for (auto& h : H) for (int v = 0; v < variants(int(&h - H)); v++) makeTree(w, h, v); for (auto& f : kShapes) if (std::fabs(f.x) < 5000) makeTree(w, shapeHabit(f), 0, &f); { const double t1 = nowSeconds(); parallelFor(int(gBoles.size()), [&](int k) { auto& b = gBoles[size_t(k)]; Proto& T = w.protos[size_t(b.first)]; for (int l = 0; l < 3; l++) b.second.mesh(T.lod[l], l); float r = 0; for (auto& v : T.lod[0].v) r = std::max(r, length(v.p)); T.dist[2] = 61 + (T.radius - r) * 1.5f; T.radius = r + .1f; }); size_t a[3] = {}; for (auto& b : gBoles) { const Proto& T = w.protos[size_t(b.first)]; for (int l = 0; l < 3; l++) a[l] += T.lod[l].i.size() / 3; if (getenv("TREESTATS")) fprintf(stderr, "%s dbh %.2f: %zu %zu %zu triangles\n", T.name.c_str(), b.second.h.dbh, T.lod[0].i.size() / 3, T.lod[1].i.size() / 3, T.lod[2].i.size() / 3); } fprintf(stderr, "trunks: %zu, %zuk %zuk %zuk triangles, %.2fs\n", gBoles.size(), a[0] / 1000, a[1] / 1000, a[2] / 1000, nowSeconds() - t1); gBoles.clear(); } coniferProtos(w); smallPlants(w); fallenLeaves(w); Rng g(77); size_t cnt = 0;
     for (auto& t : w.trees) {
         if (length(vec2{t.p.x, t.p.y}) > w.cityRadius + 200 || (overDeck(t.p.x, t.p.y) && t.p.z < 46)) continue; Stand q0 = stand(t); int s = q0.s; const Habit& h = H[s]; const float k = q0.k; const std::string& n = q0.name; vec3 p = t.p; if (std::fabs(p.x) < 700) p.z = w.groundZ(p.x, p.y);
