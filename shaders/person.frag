@@ -27,6 +27,10 @@ void main() {
     if (flesh) { float own = smoothstep(.70, .97, t.r); if (own > 0.) alb = mix(alb, vH * (.16 + .30 * vnoise(vUV.xy * 900.)), own * .93), rough = mix(rough, .75, own); }
     if (kind == 1) {      // skin: blotches of some millimetres, redder and paler, small unevenness that breaks the sheen; where hair grows out of it (told by the roughness, skin.py) it has the colour of the hair
         float n = vnoise(vR.yz * 210. + vR.x * 160.), m = vnoise(vR.zy * 75. + vR.x * 60. + vF.x * 9.), own = smoothstep(.70, .97, t.r); alb *= vec3(1. + .12 * (m - .5)) - vec3(.02, .13, .12) * max(n - .35, 0.) - vec3(0., .08, .07) * m; rough = mix(rough + .16 * (n - .5), .75, own); alb = mix(alb, vH * (.10 + .22 * vnoise(vUV.xy * 900.)), own * .93); }
+    if (kind == 4) {      // denim: warp threads of uneven thickness down the leg, the weft across them, fine twill close by
+        float l = max(length(px), length(py)), th = atan(abs(vR.y) - .095, vR.x + .02) * .085, a1 = smoothstep(.0060, .0020, l), a2 = smoothstep(.0020, .0006, l);
+        if (a1 > 0.) alb *= 1. + a1 * .26 * (vnoise(vec2(th * 420., vR.z * 16.)) - .5) + a2 * (.38 * (vnoise(vec2(th * 1300., vR.z * 55.)) - .5) + .20 * (vnoise(vec2(th * 90., vR.z * 1200.)) - .5));
+        float a3 = smoothstep(.00045, .0002, l); if (a3 > 0.) alb *= 1. + a3 * .22 * sin((th * 1.2 + vR.z) * 5200.); }
     if (sewn && vF.y > 0.) {
         float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .014 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
         dent = mix(1., .45 + 1.15 * h, .8 * k); alb *= mix(1., min(dent, 1.15), .45) * (.93 + .14 * vnoise(vR.zy * 7. + vF.x * 40.)); dent = min(dent, 1.); }
