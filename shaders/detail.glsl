@@ -21,7 +21,7 @@ void closeMetal(int mat, inout vec3 alb, inout vec3 N, inout float rough) {
 // what is left of the relief of the coarse sheet close by, where the fine one has taken over: its lumps are too even to be looked at from a foot away
 float calm(int mat, vec2 gx, vec2 gy) { float px = sqrt(length(gx) * length(gy)); return px > .0038 ? 1. : 1. - fract(texelFetch(uMat, ivec2(3, mat), 0).x) * (1. - smoothstep(.0016, .0038, px)); }
 // varnished oak in its own honey brown (Journalism, Philosophy: sept 132, kid 1750); the sheet is oak stained red. A light tint greener than red asks for it; no other wood has one
-void oak(vec3 c, vec3 tint, inout vec3 alb) { alb *= mix(vec3(1.), vec3(1.6, 2.4, 1.5) * mix(1., clamp(c.g / .039, .3, 1.8), .6), smoothstep(1.015, 1.05, tint.g / max(tint.r, 1e-3)) * step(.3, tint.r)); }
+void oak(vec3 c, vec3 tint, inout vec3 alb) { alb *= mix(vec3(1.), vec3(1.05, 1.5, 1.45) * mix(1., clamp(c.g / .039, .3, 1.8), .6), smoothstep(1.015, 1.05, tint.g / max(tint.r, 1e-3)) * step(.3, tint.r)); }
 // joints of paving: open, and deeper than they are wide, so that little of the sun and half of the sky reach the sand in them (kid 140, 1274, 2170; tour 1236). jt: share of joint in this pixel
 void openJoint(float jt, vec3 gN, inout vec3 N, inout float ao, inout float sunVis) {
     N = normalize(mix(N, gN, .55 * min(1., jt * 2.5)));      // the worn arris is dusty too: no bright line along it

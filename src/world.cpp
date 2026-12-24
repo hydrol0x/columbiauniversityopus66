@@ -11,7 +11,7 @@ const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // the copper layer holds masks, not colours: shaders/metal.glsl colours all aged metals, and the multipliers here only give the light bake their mean albedo
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
     {M_BRICK_HALL, 1.770f, 1, 0, 1, 1.611f, 2.552f, 2.73f, 1}, {M_BRICK_RED, 1.6256f, 1, 0, 1, 0.7263f, 1.814f, 2.335f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, 0.9231f, 1.083f, 1.321f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.103f, 1.357f, 1.44f, 1},
-    {M_LIMESTONE, 1.6f, 1, 0, 1, 0.8449f, 0.9543f, 1.113f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 0.9872f, 1.006f, 1.164f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.9815f, 1.345f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.610f, 0.440f, 0.385f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, 0.530f, 0.515f, 0.550f, 40},
+    {M_LIMESTONE, 1.6f, 1, 0, 1, 0.8449f, 0.9543f, 1.113f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 0.9872f, 1.006f, 1.164f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.9815f, 1.345f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.610f, 0.425f, 0.325f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, 0.445f, 0.450f, 0.470f, 40},
     {M_ASPHALT, 2.6f, 1, 0, .7f, 1.0224f, 0.9712f, 0.9048f, 40}, {M_SIDEWALK, 1.8f, 1, 0, 1, 0.4216f, 0.4092f, 0.4063f, 40}, {M_COPPER, 1.6f, 1, 0, 1, 0.6195f, 2.255f, 0.7008f, 1}, {M_SLATE, 2.4f, 1, 0, 1, 1.38f, 1.42f, 1.55f, 1},
     {M_BARK_PLANE, 1.2f, 1, 0, 1, 1.726f, 1.676f, 1.674f, 0}, {M_BARK_ROUGH, 1.2f, 1, 0, 1, 1.36f, 1.30f, 1.14f, 0}, {M_BARK_SMOOTH, 1.2f, 1, 0, 1, 1, 1, 1, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.457f, 1.363f, 1.49f, 7}, {M_IVY, 1.5f, 1.15f, 0, .8f, 2.698f, 2.565f, 1.892f, 7}, {M_LITTER, 2.f, 1, 0, 1, 2.538f, 3.1f, 2.52f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
@@ -34,7 +34,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* FOUNT: the fountains' granite, its mean brought to 1 so that the tint is the stone's colour (shaders/fountain.glsl) */ {M_PINKGRANITE, .40f, 1.05f, 0, .5f, 2.46f, 3.77f, 5.02f, 0}, /* FWATER: water in the fountains */ {M_PAINT, 1.f, -.05f, 0, 0, 1, 1, 1, 16},
     /* SUNDIAL: coloured in stone.glsl */ {M_PINKGRANITE, .85f, 1, 0, 1, 1, 1, 1, 8},
     /* GRANITE_PALE: dressed grey granite of cheek walls, bases and ramps; mean albedo .50, the tint gives the stone's own (stoneTint) */ {M_GRANITE, 1.1f, 1, 0, 1, 1.484f, 1.623f, 1.805f, 9},
-    /* AGGREGATE: the slabs of Low Plaza, tan concrete with its gravel laid bare */ {M_SIDEWALK, 1.8f, 1, 0, 1, 0.496f, 0.468f, 0.445f, 40}, /* PLAZABRICK: its bricks (shaders/plaza.glsl) */ {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.530f, 0.415f, 0.405f, 9},
+    /* AGGREGATE: the slabs of Low Plaza, tan concrete with its gravel laid bare */ {M_SIDEWALK, 1.8f, 1, 0, 1, 0.496f, 0.468f, 0.445f, 40}, /* PLAZABRICK: its bricks (shaders/plaza.glsl) */ {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.530f, 0.390f, 0.345f, 9},
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2464f, 0.08356f, 0.08764f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.297f, 1.353f, 1.683f, 1},
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.7619f, 0.7259f, 0.8293f, 8},
