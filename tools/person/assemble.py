@@ -23,7 +23,9 @@ for name, _, _, ls in parts:
     if name in ('hands_summer', 'top_summer'):
         for l in ls: l.w = pack.shortsleeve(l.v, l.w, d['joints'])
     if name == 'hands_summer': [pack.bared(l, d['joints']) for l in ls]
-by = {q[0]: q[3] for q in parts}
+by = {q[0]: q[3] for q in parts}; skin = pack.Lod(np.zeros((0, 3)), None, None, None, n=0); skin.v, skin.n = [np.concatenate([getattr(by[k][0], a) for k in ('head', 'hands', 'hands_summer')]) for a in 'vn']      # neck and shoulders are in `hands`
 for cl, bag in (('top_summer', 'bag_summer'), ('top_autumn', 'bag_autumn'), ('topb_autumn', 'bag_autumn'), ('top_winter', 'bag_winter')):
-    if cl in by and bag in by: print(cl, 'pressed by the straps:', [pack.beneath(l, by[bag][min(i, len(by[bag]) - 1)], d['joints']) for i, l in enumerate(by[cl])])
+    if cl in by and bag in by: print(cl, 'pressed by the straps:', [pack.beneath(l, by[bag][min(i, len(by[bag]) - 1)], d['joints'], skin) for i, l in enumerate(by[cl])])
+for cl, bag in (('top_summer', 'bag_summer'), ('top_autumn', 'bag_autumn'), ('topb_autumn', 'bag_autumn'), ('top_winter', 'bag_winter')):
+    if cl in by and bag in by: print(bag, 'lifted by', [pack.above(b, by[cl][min(i, len(by[cl]) - 1)], d['joints']) for i, b in enumerate(by[bag])], 'mm at most over', cl)
 pack.write(out + '/body.bin', d['joints'], parts); print(k, 'pictures', '%.1f MB' % (sum(os.path.getsize(f) for f in glob.glob(out + '/*')) / 1e6))

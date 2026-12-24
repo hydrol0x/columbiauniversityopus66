@@ -57,9 +57,9 @@ def picture(N):
     # the locks
     top, wd = hs + int(N * .006), N // LOCK; H = N - top; y = (np.arange(H) + .5) / H
     for k in range(LOCK):
-        n = 150 if k < LOCK - 2 else 16; c_, a_ = np.zeros((H, wd)), np.zeros((H, wd)); xx = np.arange(wd)[None] + .5; clump = [(g.uniform(.2, .8), g.normal() * .10, g.uniform(.78, 1.)) for _ in range(4)]; order = np.sort(g.random(n))
+        n = 150 if k < LOCK - 2 else 16; c_, a_ = np.zeros((H, wd)), np.zeros((H, wd)); xx = np.arange(wd)[None] + .5; m_ = 9 if n > 99 else 5; clump = [((q_ + .5 + g.uniform(-.28, .28)) / m_, g.normal() * .07, g.uniform(.62, 1.), g.uniform(.72, 1.36)) for q_ in range(m_)]; order = np.sort(g.random(n))      # strands hold together in tufts a millimetre wide, that is what is left of them from two metres
         for q in order:
-            c0, bow, end = clump[g.integers(4)]; r0 = g.uniform(.05, .95); r1 = np.clip(r0 * .45 + c0 * .55 + g.normal() * .07, .04, .96); L = np.clip(end * g.uniform(.62, 1.02), .3, .995); m = (r0 + (r1 - r0) * y ** 1.3 + bow * np.sin(y * np.pi) * .6 + g.normal() * .02 * np.sin(y * g.uniform(4, 9))) * wd; th = N / 1024 * g.uniform(.65, 1.05) * np.clip((L - y) / .30, 0, 1) ** .5; a = np.clip(th[:, None] + .5 - np.abs(xx - m[:, None]), 0, 1); t = (.27 + .33 * q) * g.uniform(.82, 1.18); c_ = c_ * (1 - a) + t * a; a_ = np.maximum(a_, a)
+            c0, bow, end, shine = clump[g.integers(m_)]; r0 = np.clip(c0 + g.normal() * .055, .04, .96); r1 = np.clip(.5 + (c0 - .5) * .86 + g.normal() * .013, .04, .96); L = np.clip(end * g.uniform(.74, 1.02), .3, .995); m = (r0 + (r1 - r0) * y ** 1.3 + bow * np.sin(y * np.pi) * .6 + g.normal() * .02 * np.sin(y * g.uniform(4, 9))) * wd; th = N / 1024 * g.uniform(.65, 1.05) * np.clip((L - y) / .30, 0, 1) ** .5; a = np.clip(th[:, None] + .5 - np.abs(xx - m[:, None]), 0, 1); t = (.27 + .33 * q) * g.uniform(.85, 1.15) * shine; c_ = c_ * (1 - a) + t * a; a_ = np.maximum(a_, a)
         sl = slice(k * wd, k * wd + wd); C[top:, sl] = np.where(a_ > .02, c_ / np.maximum(a_, .25), .40); A[top:, sl] = a_
     return np.clip(C, .14, .8), A
 def edge(v, n, J, faces, hair, seed, curly=False):

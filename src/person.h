@@ -24,7 +24,7 @@ int personOf(uint32_t id); void dress(PersonDraw& d, uint32_t id, float warmth, 
 int personBuilds();                                     // how many bodies there are; 0 is the player's, the others come from cast.bin
 int personClip(const char* name); float personClipTime(int clip);      // -1: none; seconds of one round
 bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w);      // "person ..." in lists of --shots, see person.cpp
-struct PeopleCost { bool on = false; int draws = 0, tris = 0; double see = 0, shade = 0; };      // what drawing people costs, in milliseconds of the card; only while a test asks ("cost" in a list of --shots)
+struct PeopleCost { bool on = false; int draws = 0, tris = 0, casts = 0; double see = 0, shade = 0; };      // what drawing people costs, in milliseconds of the card; only while a test asks ("cost" in a list of --shots)
 extern PeopleCost gPeopleCost;
 // The player's own body: reads the Walker once a frame and keeps what it needs from frame to frame.
 struct Figure {
