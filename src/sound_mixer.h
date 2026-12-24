@@ -16,8 +16,9 @@ struct Tap { float delay = 0, gl = 0, gr = 0, cut = 8000; };      // one echo of
 struct Mixer {
     static constexpr int FS = 48000, B = 128, H = 64, NV = 56, NT = 6; Bank bank;
     // the game's side
-    int play(int clip, const Ears& e, float fadeIn = 0, double start = 0, bool own = false, float cutAfter = 0 /* seconds, then a short fade */);      // start: seconds into the sound; less than 0: so long to wait first. -1: no voice free
-    void set(int v, const Ears& e); void stop(int v, float fade = .3f); bool busy(int v) const { return v >= 0 && gen[v].load(std::memory_order_acquire) == asked[v] ? live[v].load(std::memory_order_acquire) : v >= 0; }
+    int play(int clip, const Ears& e, float fadeIn = 0, double start = 0, bool own = false, float cutAfter = 0 /* seconds, then a short fade */);      // start: seconds into the sound; less than 0: so long to wait first. -1: no voice free. What it gives back is a ticket: the voice in the lowest eight bits, above them the how manieth sound of that voice, so that who held it before has no say over the next one
+    void set(int t, const Ears& e); void stop(int t, float fade = .3f); static int voice(int t) { return t & 255; } bool mine(int t) const { return t >= 0 && (asked[t & 255] & 0x7fffff) == uint32_t(t >> 8); }
+    bool busy(int t) const { const int v = t & 255; return mine(t) && (gen[v].load(std::memory_order_acquire) != asked[v] || live[v].load(std::memory_order_acquire)); }
     void room(float rt, float damp, float wet, float pre, const Tap* t); void gain(float master);
     // the sound card's side: n frames of two channels
     void process(float* out, int n); std::atomic<float> load{0}, peak{0}; std::atomic<int> voices{0};      // share of one core, loudest sample lately, voices at work

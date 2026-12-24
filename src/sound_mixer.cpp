@@ -47,11 +47,11 @@ bool Bank::step(double seconds) {
 bool Mixer::push(const Order& o) { const uint32_t h = head.load(std::memory_order_relaxed); if (h - tail.load(std::memory_order_acquire) >= RING) return false; ring[h % RING] = o; head.store(h + 1, std::memory_order_release); return true; }
 int Mixer::play(int clip, const Ears& e, float fadeIn, double start, bool own, float cutAfter) {
     if (!bank.ready(clip)) return -1; for (int v = 0; v < NV; v++) if (gen[v].load(std::memory_order_acquire) == asked[v] && !live[v].load(std::memory_order_acquire)) {
-        Order o; o.what = 1; o.own = own; o.v = int16_t(v); o.clip = clip; o.g = asked[v] + 1; o.a = fadeIn; o.b = cutAfter; o.start = start; o.e = e; if (!push(o)) return -1; asked[v]++; return v; }
+        Order o; o.what = 1; o.own = own; o.v = int16_t(v); o.clip = clip; o.g = asked[v] + 1; o.a = fadeIn; o.b = cutAfter; o.start = start; o.e = e; if (!push(o)) return -1; asked[v]++; return int((asked[v] & 0x7fffff) << 8) | v; }
     return -1;
 }
-void Mixer::set(int v, const Ears& e) { Order o; o.what = 2; o.v = int16_t(v); o.e = e; push(o); }
-void Mixer::stop(int v, float f) { Order o; o.what = 3; o.v = int16_t(v); o.a = f; push(o); }
+void Mixer::set(int t, const Ears& e) { if (!mine(t)) return; Order o; o.what = 2; o.v = int16_t(voice(t)); o.e = e; push(o); }
+void Mixer::stop(int t, float f) { if (!mine(t)) return; Order o; o.what = 3; o.v = int16_t(voice(t)); o.a = f; push(o); }
 void Mixer::gain(float g) { Order o; o.what = 5; o.a = g; push(o); }
 static const int kLen[8] = {1423, 1787, 2141, 2549, 3067, 3659, 4337, 5051};      // 30 to 105 ms: the size of courts, not of rooms
 void Mixer::room(float rt, float damp, float w, float p, const Tap* t) { Order o; o.what = 4; o.a = rt; o.b = damp; o.start = w; o.e.dl = p; o.own = t != nullptr; if (t) for (int i = 0; i < NT; i++) o.t[i] = t[i]; push(o); }
