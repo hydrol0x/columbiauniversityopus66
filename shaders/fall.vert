@@ -19,10 +19,10 @@ void main() {
         vec3 E = uCam.xyz - P; float D = length(E); if (D > uBox.x * .5 || D < .4) return; float w = (.006 + .016 * f) * (.6 + .8 * r.z), tall = (.010 + .022 * r.z) * sin(3.14 * min(1., f + .15)); w = max(w, pxm * D * .6); vec3 side = normalize(vec3(E.y, -E.x, 0.)); P += side * vQ.x * w + vec3(0., 0., q.y * max(tall, pxm * D) + .002); gl_Position = uVP * vec4(P, 1.); vZ = D - .06; vC = vec4(sky * .9 + lampsAt(P), .34 * (1. - f) * smoothstep(uBox.x * .5, uBox.x * .25, D)); return; }
     int c = gl_InstanceID & 3; float S = uBox.x; vec3 p = uCam.xyz + (fract(h + (uOff[c] - uCam.xyz) / S) - .5) * S; if (uKind == 1) p += vec3(sin(TIME * (1.1 + k.x) + 6.28 * h.y), cos(TIME * (1.3 + k.y) + 6.28 * h.z), 0.) * (.05 + .12 * k.z);
     vec3 E = p - uCam.xyz; float D = length(E), vz = -(uView * vec4(p, 1.)).z; if (vz < .30 || D > S * .5) return; vec4 c0 = uVP * vec4(p, 1.); if (abs(c0.x) > c0.w * 1.15 || abs(c0.y) > c0.w * 1.3) return; if (openTo(p, 0., 0., 1) < .5) return;
-    float edge = smoothstep(S * .5, S * .38, D) * smoothstep(.30, .9, vz), pm = pxm * vz;
+    float edge = smoothstep(S * .5, S * .38, D) * smoothstep(.5, uKind == 0 ? 2.6 : 1.4, vz), pm = pxm * vz;
     if (uKind == 0) {
         float mm = (1.1 + .9 * float(c) + .5 * k.x) * .001, w = max(mm * uBox.y, pm * 1.15), a = min(1., mm * uBox.y / w), len = length(uVel[c]) * uBox.z; vec3 dir = normalize(uVel[c]), side = normalize(cross(dir, E)); p += dir * (q.y - .5) * len + side * vQ.x * w * .5; gl_Position = uVP * vec4(p, 1.); vZ = vz;
-        vC = vec4(sky * 1.12 + lampsAt(p), a * edge * .30); }
+        vC = vec4(sky * .92 + lampsAt(p), a * edge * .20 * (.6 + .8 * k.y)); }
     else {
-        float mm = mix(.0022, .0090, k.x * k.x) * uBox.y, w = max(mm, pm * 1.3), a = min(1., mm * mm / (w * w)); vec4 v = uView * vec4(p, 1.); v.xy += vQ * w * .5 * vec2(1., .8 + .4 * k.y); gl_Position = uVP * vec4(p + (transpose(mat3(uView)) * vec3(vQ * w * .5 * vec2(1., .8 + .4 * k.y), 0.)), 1.); vZ = vz; vC = vec4(sky * .92 + lampsAt(p), a * edge * .92); }
+        float mm = mix(.003, .012, k.x * k.x) * uBox.y, w = max(mm, pm * 1.3), a = min(1., 2. * mm * mm / (w * w)); vec4 v = uView * vec4(p, 1.); v.xy += vQ * w * .5 * vec2(1., .8 + .4 * k.y); gl_Position = uVP * vec4(p + (transpose(mat3(uView)) * vec3(vQ * w * .5 * vec2(1., .8 + .4 * k.y), 0.)), 1.); vZ = vz; vC = vec4(sky * .92 + lampsAt(p), a * edge * .92); }
 }

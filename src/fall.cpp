@@ -8,10 +8,11 @@ static const Feel kFeel[W_COUNT] = {
     /* mist     */ {.4f, 0, 1.6f, .25f, 200, .62f, 0, 0}, /* fog */ {0, 0, .8f, .20f, 200, .30f, 0, 0}, /* rain */ {2.5f, 0, 3.0f, .35f, 205, 1, 0, 0}, /* pour */ {20, 0, 5.5f, .45f, 215, 1, 0, 0}, /* storm */ {35, 0, 8.5f, .60f, -25, 1, 0, 11},
     /* flurry   */ {0, .8f, 2.2f, .35f, -60, 0, .025f, 0}, /* snow */ {0, 4, 4.2f, .45f, 225, 0, .11f, 0}, /* white */ {0, 0, 2.6f, .35f, -50, 0, .12f, 0},
 };
-static WeatherNow N; static Moment M; static float gAsk = -1, gClock = 0, gBlown = 0, gLeft = 90, gBolt = 4; static bool gRun = false; static std::mt19937 rng{std::random_device{}()};
+static WeatherNow N; static Moment M; static float gAsk = -1, gClock = 0, gBlown = 0, gLeft = 90, gBolt = 4; static bool gRun = false, gFlashes = true, gTwice = false; static std::mt19937 rng{std::random_device{}()};
 static float roll(float a, float b) { return a + (b - a) * (rng() % 10000 / 10000.f); }
 const WeatherNow& weatherNow() { return N; }
 float windAsked() { return gAsk; } void askWind(float v) { gAsk = v; }
+bool lightningOn() { return gFlashes; } void lightning(bool on) { gFlashes = on; }
 bool weatherRuns() { return gRun; } void letWeatherRun(bool on) { gRun = on; gLeft = 60; }
 std::string windWords(float v) { static const struct { float to; const char* n; } W[] = {{.5f, "calm"}, {1.6f, "light air"}, {3.4f, "light breeze"}, {5.5f, "gentle breeze"}, {8, "moderate breeze"}, {10.8f, "fresh breeze"}, {13.9f, "strong breeze"}, {99, "near gale"}}; int k = 0; while (v > W[k].to) k++; char b[48]; snprintf(b, sizeof b, "%.0f m/s, %s", v, W[k].n); return b; }
 static float coverOf(float depth) { return smoothstep(.002f, .035f, depth); }
@@ -34,6 +35,10 @@ void fallStep(Renderer& R, float dt) {
     { const float t = gClock, g = .5f * std::sin(t * .31f + 1.7f * std::sin(t * .113f)) + .32f * std::sin(t * .83f + 2 * std::sin(t * .21f)) + .18f * std::sin(t * 2.1f + std::sin(t * .57f)); N.wind = R.still || R.accum >= 0 ? N.mean : std::max(0.f, N.mean * (1 + f.gust * g)); }
     // wet within half a minute, dry again within some two; snow lies after a minute and is deep after three, and melts in the sun or the rain
     to(N.wet, std::max(f.wet, std::min(1.f, N.rain * .5f)), N.wet < f.wet ? 9 : 45); if (N.depth < f.depth) N.depth = std::min(f.depth, N.depth + dt * f.depth * (f.snow > 0 ? .012f : .03f)); else if (N.depth > f.depth) N.depth = std::max(f.depth, N.depth - dt * (N.rain > 1 ? .0040f : .0022f)); if (N.depth > 0 && f.depth == 0) N.wet = std::max(N.wet, .8f * std::min(1.f, N.depth * 40)); N.cover = coverOf(N.depth);
+    // lightning: never more than two flashes a second, each rising in 60 ms and dying away over half a second
+    N.boltAge += dt; if (f.bolt > 0 && gFlashes && !R.paused && N.rain > 8 && (gBolt -= dt) < 0) { gBolt = roll(.45f, 1.7f) * f.bolt; N.boltAge = 0; N.boltDist = roll(500, 2600) * roll(1, 2.4f); N.boltDir = roll(-PI, PI); gTwice = roll(0, 1) < .5f; }
+    static const char* stay = getenv("BOLT"); if (stay && f.bolt > 0) { N.boltAge = .06f; N.boltDist = 900; N.boltDir = float(atof(stay)) * PI / 180; }
+    auto pulse = [](float t) { return t < 0 ? 0.f : t < .06f ? smoothstep(0, .06f, t) : std::exp((.06f - t) / .22f); }; N.flash = N.boltAge > 3 ? 0 : (pulse(N.boltAge) + (gTwice ? .5f * pulse(N.boltAge - .62f) : 0)) / (1 + N.boltDist / 1800);
     if (gRun && R.day.on && (gLeft -= dt) < 0) { gLeft = roll(80, 200); Moment m = R.day.m; m.weather = follow(m); R.setMoment(m); }
 }
 void fallNumbers(FrameData& F, bool still) { F.fall = {N.rain, N.snow, N.cover, N.depth}; const float v = N.wind; F.wind = {std::cos(N.blow) * v, std::sin(N.blow) * v, still ? 1.f : mixf(.12f, 1, smoothstep(0, 2.4f, v)) + std::max(0.f, v - 2.4f) * .22f, still ? 0.f : gBlown}; }
