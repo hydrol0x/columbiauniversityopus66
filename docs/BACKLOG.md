@@ -59,3 +59,13 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 40. Finer contact shadows for grass, chairs and railings.
 41. Reflections of moving things in puddles and glass.
 42. Shimmer of thin things (chains, wires, far railings) when walking.
+
+## Seen while at the signs (r4-signs, 24 December)
+43. The six-sided pavers south of the sundial: neutral grey in the film, pinkish in ours (film 20).
+44. The long steps of College Walk are more grey than ours, which read too yellow (film 60, 1880).
+45. Cracks in the asphalt glare white against a low sun (Amsterdam from the bridge; marks.glsl, kind 6).
+46. The asphalt of Amsterdam Avenue is darker and more neutral than ours, the double line more orange (film 740).
+47. The green lamps at Lewisohn's door have a plain globe without the forked finial, a greyer post and a greener foot than the common model (film 1564).
+48. Maples of two or three thin stems, bronze-green with single yellow leaves, before Lewisohn (film 1564); a model of that habit is missing.
+49. The lawn north of Lewisohn's door: the elm's foot spreads to twice the trunk's width, one root with a mossy crest, a ragged ring of bare earth (film 1548).
+50. The plants in black steel tubs along Kent and Philosophy: purple smoke tree above, ivy hanging over the rim (film 700).

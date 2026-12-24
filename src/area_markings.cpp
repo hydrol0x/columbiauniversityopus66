@@ -139,6 +139,7 @@ void amsterdam() {
     F.solid(0, -120.7f, -86.7f, .15f, WHITE, .16f); F.solid(-1.5f, -120.7f, -86.7f, .11f, WHITE, .18f); for (float t : {9.98f, 11.5f}) F.dashed(t, -113, -96.5f, .18f, WHITE, .3f, .85f, .85f); for (float y : {-98.5f, -102.f, -105.2f, -108.3f, -111.4f}) draw("chevrons", F.at(10.74f, y), N, .3f, WHITE);
     // The junction with 116th Street in September: blocks of yellow paint before the south-east corner, over the ends of the crossing's bars; younger, darker asphalt under them and in the northbound lane (owner's film of autumn 2026, 740, laid on the aerial within 5 pixels)
     for (vec4 q : {vec4{134.30f, 136.70f, -104.20f, -100.25f}, {137.58f, 140.25f, -103.68f, -100.90f}, {140.25f, 142.84f, -106.75f, -100.05f}, {142.84f, 145.80f, -105.45f, -101.20f}}) line({(q.x + q.y) / 2, q.z}, {(q.x + q.y) / 2, q.w}, q.y - q.x, 1.9f, .07f);
+    draw("bike", F.at(-.75f, -84.4f), S, .22f);      // the bicycle before the northern crossing
     addPatch(133.45f, -113.6f, 142.7f, -96.3f, .42f, .025f); addPatch(134.35f, -89.6f, 137.95f, -14.f, .30f, .025f, false, -.0024f);
     // South of 113th Street, x and y as the aerial of 2024 has them. 112th to 113th: one faded yellow line, a pocket at the north end
     const Frame G{{0, 0}, {0, 1}}; auto bar_ = [](float x0, float x1, float y, float wd, float wear) { line({x0, y}, {x1, y}, wd, WHITE, wear); };
