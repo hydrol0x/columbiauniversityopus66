@@ -20,6 +20,7 @@ void Occluder::build(const World& w) {
             for (int k = 0; k < 3; k++) { vec3 p = e[k], q = e[(k + 1) % 3]; if (std::max(p.z, q.z) < g + 1 || std::min(p.z, q.z) > g + 3) continue; int n = 1 + int(length(vec2{q.x - p.x, q.y - p.y}) * 3); for (int s = 0; s <= n; s++) { float f = float(s) / n; int i = int(p.x + (q.x - p.x) * f - OX), j = int(p.y + (q.y - p.y) * f - OY); if (i >= 0 && j >= 0 && i < GW && j < GH) wall[size_t(j) * GW + i] = 1; } } }
         }
     }
+    for (int j = 868; j < 885; j++) for (int i = 445; i < 496; i++) { float& z = top[size_t(j) * GW + i]; z = std::min(z, 83.1f); }      // the cage on the roof of Uris Hall stands on legs (b_uris.cpp): one looks through under it
     // porches, arcades and passages are reached from outside without crossing a wall, so they are not solid
     for (int j : {778, 779, 780}) wall[size_t(j) * GW + 540] = 1;      // the great door of St Paul's hangs apart from the walls (b_chapel_inside.cpp)
     std::vector<uint8_t> open(top.size(), 0); std::vector<int> q; for (int j = 1; j < GH - 1; j++) for (int i = 1; i < GW - 1; i++) { int k = j * GW + i; if (!foot[k]) { open[k] = 1; if (wall[k]) continue; if (foot[k - 1] || foot[k + 1] || foot[k - GW] || foot[k + GW]) q.push_back(k); } }
@@ -37,4 +38,14 @@ bool Occluder::hidden(vec3 lo, vec3 hi) const {
     float fx = std::max(std::fabs(lo.x - eye.x), std::fabs(hi.x - eye.x)), fy = std::max(std::fabs(lo.y - eye.y), std::fabs(hi.y - eye.y)), rise = hi.z - eye.z, s = rise > 0 ? rise / dn : rise / std::sqrt(fx * fx + fy * fy); int k = std::min(RINGS - 1, ringOf(dn));
     float c = std::atan2((lo.y + hi.y) / 2 - eye.y, (lo.x + hi.x) / 2 - eye.x), mn = 0, mx = 0; for (float x : {lo.x, hi.x}) for (float y : {lo.y, hi.y}) { float d = std::atan2(y - eye.y, x - eye.x) - c; d -= std::round(d / (2 * PI)) * 2 * PI; mn = std::min(mn, d); mx = std::max(mx, d); }
     int a0 = int(std::floor((c + mn) * AZ / (2 * PI) - .5f)) - 1, a1 = int(std::ceil((c + mx) * AZ / (2 * PI) - .5f)) + 1; for (int a = a0; a <= a1; a++) if (hz[size_t(((a % AZ) + AZ) % AZ) * RINGS + k] < s) return false; return true;
+}
+// The lowest and the highest slope of the horizon that any box inside this one can meet: most of its pieces lie clearly below or above and need no look of their own.
+vec2 Occluder::band(vec3 lo, vec3 hi) const {
+    if (!on || (lo.x < eye.x + 6 && hi.x > eye.x - 6 && lo.y < eye.y + 6 && hi.y > eye.y - 6)) return {-1e9f, 1e9f};
+    const float dx = std::max({0.f, lo.x - eye.x, eye.x - hi.x}), dy = std::max({0.f, lo.y - eye.y, eye.y - hi.y}), fx = std::max(std::fabs(lo.x - eye.x), std::fabs(hi.x - eye.x)), fy = std::max(std::fabs(lo.y - eye.y), std::fabs(hi.y - eye.y)); const int k0 = std::min(RINGS - 1, ringOf(std::sqrt(dx * dx + dy * dy))), k1 = std::min(RINGS - 1, ringOf(std::sqrt(fx * fx + fy * fy)));
+    const float c = std::atan2((lo.y + hi.y) / 2 - eye.y, (lo.x + hi.x) / 2 - eye.x); float mn = 0, mx = 0; for (float x : {lo.x, hi.x}) for (float y : {lo.y, hi.y}) { float d = std::atan2(y - eye.y, x - eye.x) - c; d -= std::round(d / (2 * PI)) * 2 * PI; mn = std::min(mn, d); mx = std::max(mx, d); }
+    vec2 b{1e9f, -1e9f}; const int a0 = int(std::floor((c + mn) * AZ / (2 * PI) - .5f)) - 2, a1 = int(std::ceil((c + mx) * AZ / (2 * PI) - .5f)) + 2; for (int a = a0; a <= a1; a++) { const float* r = &hz[size_t(((a % AZ) + AZ) % AZ) * RINGS]; b.x = std::min(b.x, r[k0]); b.y = std::max(b.y, r[k1]); } return b;
+}
+bool Occluder::hidden(vec3 lo, vec3 hi, vec2 b) const {      // the same answer as hidden(lo, hi); b: band() of a box round this one
+    const float rise = hi.z - eye.z, dx = rise > 0 ? std::max({0.f, lo.x - eye.x, eye.x - hi.x}) : std::max(std::fabs(lo.x - eye.x), std::fabs(hi.x - eye.x)), dy = rise > 0 ? std::max({0.f, lo.y - eye.y, eye.y - hi.y}) : std::max(std::fabs(lo.y - eye.y), std::fabs(hi.y - eye.y)), s = rise / std::max(1e-3f, std::sqrt(dx * dx + dy * dy)); return s < b.x || (s <= b.y && hidden(lo, hi));
 }
