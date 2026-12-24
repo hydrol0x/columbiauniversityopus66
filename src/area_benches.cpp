@@ -64,6 +64,6 @@ void benchGround(World& w) {
         soil.swap(out); auto& F = w.ground["rp_seat"]; for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
     auto half = [&](float x, float y, float s, float r) { std::vector<vec2> p; for (int k = 0; k <= 24; k++) { const float a = PI * k / 24; p.push_back({x + s * r * std::sin(a), y - s * r * std::cos(a)}); } return p; };
     cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
-    cut(half(38.1f, 0, -1, 3.56f), .012f); cut({{38.1f, -4.12f}, {38.6f, -4.12f}, {38.6f, 4.12f}, {38.1f, 4.12f}}, .012f);
+    cut(half(38.1f, 0, -1, 3.275f), .012f); cut({{38.1f, -3.79f}, {38.57f, -3.79f}, {38.57f, 3.79f}, {38.1f, 3.79f}}, .012f);
     B.insert(B.end(), soil.begin(), soil.end());
 }
