@@ -8,14 +8,14 @@ X, T = ctypes.CDLL('libX11.so.6'), ctypes.CDLL('libXtst.so.6'); X.XOpenDisplay.r
 log = open(out + '/log.txt', 'w'); g = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
 def say(*a): print('%6.1f s' % (time.time() - t0), *a, flush=True)
 def key(name, down): c = X.XKeysymToKeycode(d, ctypes.c_ulong(X.XStringToKeysym(name.encode()))); T.XTestFakeKeyEvent(d, c, down, 0); X.XFlush(d)
-def tap(name, hold=.35): key(name, 1); time.sleep(hold); key(name, 0); time.sleep(.5)
+def tap(name): key(name, 1); time.sleep(.12); key(name, 0); time.sleep(.9)      # short: from .35 s on the menu takes it for a held key and goes on by itself
 def look(what):
     global n; subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'x11grab', '-video_size', '1280x720', '-i', D, '-frames:v', '1', '-q:v', '3', '%s/%d.jpg' % (out, n)], env=env); say('picture %d: %s' % (n, what)); n += 1
 try:
     while g.poll() is None and time.time() - t0 < 900 and 'first picture' not in open(out + '/log.txt').read(): time.sleep(1)
     T.XTestFakeMotionEvent(d, -1, 640, 360, 0); X.XFlush(d); time.sleep(8); look('after the start, People off')
     tap('Escape'); look('menu'); tap('Down'); tap('Down'); tap('Right'); [tap('Down') for _ in range(4)]; look('Graphics, on People'); say('switched on'); tap('Right'); tap('Right'); look('just switched on'); time.sleep(5); look('five seconds later, still in the menu')
-    tap('Escape'); time.sleep(4); look('menu closed'); key('w', 1); time.sleep(5); key('w', 0); time.sleep(1); look('five seconds of walking on'); tap('Escape'); tap('Escape'); time.sleep(1)
+    tap('Escape'); time.sleep(4); look('menu closed'); key('w', 1); time.sleep(5); key('w', 0); time.sleep(1); look('five seconds of walking on'); time.sleep(1); f = [os.path.join(a, b) for a, _, c in os.walk(out + '/settings') for b in c]; kept = ''.join(open(q).read() for q in f); say('kept for the next start:', kept.split()); say('PEOPLE SWITCHED ON' if 'Graphics/People=2' in kept else 'FAILED: another row was changed, see the pictures')
     say('the game', 'still runs' if g.poll() is None else 'ENDED with %s' % g.returncode)
 finally:
-    g.poll() is None and (g.send_signal(signal.SIGTERM), g.wait(20)); x.terminate(); print(open(out + '/log.txt').read()[-1500:])
+    g.poll() is None and (g.send_signal(signal.SIGTERM), g.wait(20)); x.terminate(); print(''.join(l for l in open(out + '/log.txt') if 'people' in l or 'first picture' in l or 'rror' in l))
