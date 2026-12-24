@@ -52,18 +52,12 @@ void fountainStone(vec3 L, int part, float px, vec3 mean, inout vec3 alb, inout 
         if (part == 3) rough = mix(rough, .44, SEASON * smoothstep(2.25, 2.05, r)); if (part == 1) alb = mix(alb, mean * vec3(2.0, 2.1, 2.2), .42 * SEASON * smoothstep(.62, .76, n3(vec3(S.xy * 37. + 31., z * 1.6)) * .85 + .15 * m2) * smoothstep(.36, .27, z + .12 * m1)); alb *= mix(vec3(1.), vec3(.43, .36, .32), w); rough = mix(rough, part == 9 || part == 10 ? .27 : .44, w); h *= 1. - .6 * w; }
     vec3 dx = dFdx(vP), dy = dFdy(vP), R1 = cross(dy, N), R2 = cross(N, dx); float det = dot(dx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2); float gl = length(g), dl = max(abs(det), 1e-12); g *= min(1., .45 * dl / max(gl, 1e-12)); N = normalize(dl * N - g); rough = sat(rough + .05 * pit);
 }
-// The falling sheet of a park's waterfall (M_FWATER, vertex ex[0] = 64: src/area_morningside_monuments.cpp). q.y grows by .26 a metre from the lip; the square root draws the threads out as the water gathers speed:
-// glassy and whole at the lip, then torn into strands that widen, whiten and leave gaps.
+// The waterfall of a park (M_FWATER, vertex ex[0] = 64: src/area_morningside_monuments.cpp). The water of the two fountains is in water.frag and drops.frag
 #if KIND == 3
 #define LEAVEOUT discard
 #else
 #define LEAVEOUT return
 #endif
 void fountainWater(vec3 L, int part, vec2 q, float px, inout vec3 alb, inout vec3 N, inout float rough) {
-    if (SEASON <= .5) LEAVEOUT;
-    float e = max(q.y, 0.), s = sqrt(e + .02) * 1.9 - TIME * 1.35, sway = .10 * (vnoise(vec2(q.x * 1.7, s * .8)) - .5);
-    float a = vnoise(vec2((q.x + sway) * 8.3, s * 1.7)), b = vnoise(vec2((q.x + sway) * 27. + 3., s * 4.1)), c = mix(.5, vnoise(vec2(q.x * 74. + 9., s * 11.)), smoothstep(.012, .004, px));
-    float n = a * .42 + b * .38 + c * .20, torn = smoothstep(.02, .55, e); if (n < mix(.30, .53, torn)) LEAVEOUT;
-    float white = smoothstep(.36, .70, n + .22 * torn); alb = mix(vec3(.10, .115, .10), vec3(.50, .53, .53), white); rough = mix(.12, .42, white);
-    N = normalize(N + vec3(.55 * (a - .5) + .5 * (b - .5), .45 * (c - .5), .15 * (b - .5)));
+    if (part == 4) { float s = q.y - TIME, n = vnoise(vec2(q.x * 9.3, s * 3.1)) * .45 + vnoise(vec2(q.x * 31. + 3., s * 6.7)) * .55, e = q.y; if (n < mix(.40, .56, smoothstep(.0, .6, e))) LEAVEOUT; alb = vec3(.26, .29, .29) * (.6 + .8 * n); rough = .30; return; }      // the waterfall of a park: long threads of white water
 }
