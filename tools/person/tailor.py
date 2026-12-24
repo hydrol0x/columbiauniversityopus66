@@ -96,7 +96,7 @@ for name in A[3:]:
                     v[i] += np.array(n) * (gap_ - d_)
             v = calm(v, f, 2, 8)
     # the draped shape is the fine one
-    tri_v = vi[lp]; hn = pack.normals(v, tri_v); own = BVHTree.FromPolygons(v.tolist(), f); others = [trees['body']]
+    tri_v = vi[lp]; v = unfold(v, tri_v); hn = pack.normals(v, tri_v); own = BVHTree.FromPolygons(v.tolist(), f); others = [trees['body']]
     for u in UNDER[name]:
         if os.path.exists('%s/%s.npz' % (CL, u)): vv, _, _, ff = load(u); others.append(BVHTree.FromPolygons(vv.tolist(), ff))
     ao = open_(v, hn, [own] + others); e = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); sm = v.copy(); cnt = np.bincount(e.ravel(), minlength=len(v))[:, None]

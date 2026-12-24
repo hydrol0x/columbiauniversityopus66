@@ -45,6 +45,20 @@ def away(m, rest, ids):
     e = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); l = np.linalg.norm(rest[e[:, 0]] - rest[e[:, 1]], axis=1); D = np.full(len(rest), 9.); D[ids] = 0
     for _ in range(140): o = D.copy(); np.minimum.at(D, e[:, 0], o[e[:, 1]] + l); np.minimum.at(D, e[:, 1], o[e[:, 0]] + l)
     return D
+def unfold(v, tri, rounds=80, least=.1):
+    """cloth that lies folded over on itself is drawn flat: corners of triangles that look away from their surroundings go to the middle of their neighbours"""
+    _, at = np.unique(np.round(v * 2e5).astype(np.int64), axis=0, return_inverse=True); at = at.ravel(); k = at.max() + 1; one = np.zeros(k, int); one[at] = np.arange(len(v)); p = v[one].copy(); t = at[tri]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; e = np.unique(np.sort(np.concatenate([t[:, :2], t[:, 1:], t[:, ::2]]), axis=1), axis=0); e2 = np.sort(np.concatenate([t[:, :2], t[:, 1:], t[:, ::2]]), axis=1); _, c = np.unique(e2, axis=0, return_counts=True); rim = np.zeros(k, bool); rim[e[c == 1].ravel()] = True; cnt = np.maximum(np.bincount(e.ravel(), minlength=k), 1)[:, None]
+    def mean(x): s = np.zeros_like(x); np.add.at(s, e[:, 0], x[e[:, 1]]); np.add.at(s, e[:, 1], x[e[:, 0]]); return s / cnt
+    first = None
+    for r in range(rounds):
+        f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); n = np.zeros((k, 3))
+        for j in range(3): np.add.at(n, t[:, j], f)
+        for _ in range(3): n = .5 * n + .5 * mean(n)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12); bad = (f * n[t].sum(1)).sum(1) / 3 < least; first = bad.sum() if first is None else first
+        if not bad.any(): break
+        go = np.zeros((k, 1)); go[t[bad].ravel()] = 1; go = np.maximum(go, .5 * (mean(go) > 0)); go[rim] = 0; p = p + .7 * go * (mean(p) - p)
+    print('   folded over: %d triangles, %d after %d rounds; moved %.1f cm at most' % (first, bad.sum(), r + 1, 100 * np.linalg.norm(p[at] - v, axis=1).max())); return p[at]
 def ranges(o, v, hn, w, sizes, keep=None):
     """the mesh in fewer and fewer triangles; uv from o, places v, weights w; keep: 1 where more of them stay"""
     m = o.data; lp = tris(m); vi = np.zeros(len(m.loops), int); m.loops.foreach_get('vertex_index', vi)
@@ -56,7 +70,7 @@ def ranges(o, v, hn, w, sizes, keep=None):
             vg = q.vertex_groups.new(name='less')
             for i, x in enumerate(keep): vg.add([i], float(1 - .8 * x), 'REPLACE')
             mod.vertex_group = 'less'; mod.vertex_group_factor = 3
-        bpy.context.view_layer.update(); ev = q.evaluated_get(bpy.context.evaluated_depsgraph_get()); lm = bpy.data.meshes.new_from_object(ev); t = tris(lm); li = np.zeros(len(lm.loops), int); lm.loops.foreach_get('vertex_index', li); u = np.zeros(len(lm.loops) * 2); lm.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 2); u = np.stack([u[:, 0], 1 - u[:, 1]], 1); lv = get(lm, 'co', 3, len(lm.vertices)); nn = vi[near(np.concatenate([u * [1, -1] + [0, 1], np.zeros((len(u), 1))], 1), ou)]; key = np.concatenate([li[:, None], np.round(u * 4096).astype(int)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); L = dict(v=lv[li[first]], uv=u[first], tri=inv[t], w=w[nn[first]]); good = (L['tri'][:, 0] != L['tri'][:, 1]) & (L['tri'][:, 1] != L['tri'][:, 2]) & (L['tri'][:, 0] != L['tri'][:, 2]); L['tri'] = L['tri'][good]; L['n'] = hn[nn[li[first]]]; L['n'] = pack.normals(L['v'], L['tri']); lods.append(L); bpy.data.objects.remove(q)
+        bpy.context.view_layer.update(); ev = q.evaluated_get(bpy.context.evaluated_depsgraph_get()); lm = bpy.data.meshes.new_from_object(ev); t = tris(lm); li = np.zeros(len(lm.loops), int); lm.loops.foreach_get('vertex_index', li); u = np.zeros(len(lm.loops) * 2); lm.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 2); u = np.stack([u[:, 0], 1 - u[:, 1]], 1); lv = get(lm, 'co', 3, len(lm.vertices)); nn = vi[near(np.concatenate([u * [1, -1] + [0, 1], np.zeros((len(u), 1))], 1), ou)]; key = np.concatenate([li[:, None], np.round(u * 4096).astype(int)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); L = dict(v=lv[li[first]], uv=u[first], tri=inv[t], w=w[nn[first]]); good = (L['tri'][:, 0] != L['tri'][:, 1]) & (L['tri'][:, 1] != L['tri'][:, 2]) & (L['tri'][:, 0] != L['tri'][:, 2]); L['tri'] = L['tri'][good]; L['n'] = hn[nn[li[first]]]; L['v'] = unfold(L['v'], L['tri']); L['n'] = pack.normals(L['v'], L['tri']); lods.append(L); bpy.data.objects.remove(q)
     return lods
 def calm(p, f, inner=5, edge=30):
     """takes the crumbs out of draped cloth and leaves its folds; open edges become even lines (Taubin, so nothing shrinks)"""
