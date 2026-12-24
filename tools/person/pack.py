@@ -1,0 +1,40 @@
+"""The file the engine reads: assets/person/body.bin. Parts (head, hands, trousers ...) of 32-byte corners, each at up to three ranges, bound to the 44 bones.
+'BODY' u16 parts u16 bones; bones: 3 f32 place, i16 parent; parts: name, u8 layer, u8 kind, u8 ranges, per range u32 corners u32 indices, then all corners and all indices (u32).
+corner: 3 f32 place, normal 10:10:10:2, 2 u16 uv, 4 u8 bones, 4 u8 weights, u8 layer u8 kind u8 shade u8 tint"""
+import struct, numpy as np
+from skeleton import *
+KIND = dict(plain=0, skin=1, hair=2, eye=3, denim=4, knit=5, shell=6, rubber=7, leather=8)
+TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, cap=6, eyes=7)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
+def tint(name): return next((t for k, t in TINT.items() if name.startswith(k)), 7)
+def packn(n):
+    q = np.round(np.clip(n, -1, 1) * 511).astype(int) & 1023; return (q[:, 0] | q[:, 1] << 10 | q[:, 2] << 20).astype('<u4')
+def normals(v, tri, smooth=None):
+    """by area over corners at the same place"""
+    f = np.cross(v[tri[:, 1]] - v[tri[:, 0]], v[tri[:, 2]] - v[tri[:, 0]]); key = np.round(v * 2e5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); N = np.zeros((inv.max() + 1, 3))
+    for k in range(3): np.add.at(N, inv[tri[:, k]], f)
+    n = N[inv]; return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+def corners(v, vt, faces, w):
+    """polygons of (point, uv) -> one corner for each pair"""
+    seen, tri = {}, []
+    for f in faces:
+        q = [seen.setdefault((a, b), len(seen)) for a, b in f]
+        for k in range(1, len(q) - 1): tri.append((q[0], q[k], q[k + 1]))
+    I = np.array(list(seen)); return v[I[:, 0]], vt[I[:, 1]], np.array(tri), w[I[:, 0]], I[:, 0]
+class Lod:
+    def __init__(s, v, uv, tri, w, n=None, shade=None): s.v, s.uv, s.tri, s.w = v, uv, tri, w; s.n = normals(v, tri) if n is None else n; s.shade = np.full(len(v), 255) if shade is None else np.clip(shade * 255, 0, 255)
+def order(tri, nv):
+    """corners in the order in which they are used"""
+    m = np.full(nv, -1); k = 0
+    for i in tri.ravel():
+        if m[i] < 0: m[i] = k; k += 1
+    inv = np.argsort(np.where(m < 0, 1 << 30, m), kind='stable')[:k]; return m[tri], inv
+def write(path, joints, parts, sole=.022):
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4sHH', b'BODY', len(parts), len(BONES)))
+        for b in range(len(BONES)): f.write(struct.pack('<3fh', *(joints[b] + [0, 0, sole]), PARENT[b]))
+        for name, layer, kind, lods in parts:
+            out = []; f.write(struct.pack('<B', len(name)) + name.encode() + struct.pack('<BBB', layer, KIND[kind], len(lods)))
+            for l in lods:
+                tri, inv = order(l.tri, len(l.v)); bi, bw = four(l.w[inv]); d = np.zeros(len(inv), np.dtype([('p', '<3f4'), ('n', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])); d['p'] = l.v[inv] + [0, 0, sole]; d['n'] = packn(l.n[inv]); d['uv'] = np.round(np.clip(l.uv[inv], 0, 1) * 65535); d['b'], d['w'] = bi, bw; d['x'][:, 0] = layer; d['x'][:, 1] = KIND[kind]; d['x'][:, 2] = l.shade[inv]; d['x'][:, 3] = tint(name); out.append((d, tri)); f.write(struct.pack('<II', len(d), tri.size))
+            for d, tri in out: f.write(d.tobytes()); f.write(tri.astype('<u4').tobytes())
+            print('%-10s layer %d %-7s %s triangles' % (name, layer, kind, [len(t) for _, t in out]))
