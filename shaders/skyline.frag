@@ -28,10 +28,9 @@ void main() {
         vec3 inside = vec3(.035, .036, .038) * INTERIOR * (.4 + h), pane = kind == 4 ? mix(vec3(1), normalize(vC.rgb * vC.rgb + .02) * 1.73, .7) : vec3(1);
         vec3 gcol = mix(vec3(.02), vec3(.22, .21, .19), bl * (1. - F)); vec3 ge = sky * F * pane * (1. - .6 * bl) + inside * (1. - bl);
         if (uSunCol.w > 0.) { float a = mix(.022, .05, lod), q = sat(dot(Rr, uSunDir.xyz)); ge += uSunCol.rgb * F * min(40., exp((q - 1.) / (a * a)) / (PI * 2. * a * a)) * .12; }
-        float on = LITFRAC * (kind == 4 || kind == 5 ? .8 : .5); if (kind == 4 || kind == 5) { float fh = mix(hash11(row * 1.31 + seed), .5, sat(fw.y * 1.5 - .4)); on *= .4 + 1.3 * fh; } float lit = mix(step(1. - on, h), on, lod); vec3 warm = mix(kind == 4 || kind == 5 ? vec3(.95, .92, .80) : vec3(1., .74, .42), vec3(1., .88, .66), h2);
-        if (lod > 0.) {      // far off a pixel holds many windows: blocks of them, a pixel large, are lit or dark, so that towers sparkle instead of glowing evenly
-            vec2 k = exp2(ceil(log2(max(fw * 1.3, vec2(1.))))), g = floor(vUV / k); float a = hash12(g * vec2(1.3, 1.7) + seed), many = clamp(k.x * k.y, 1., 64.); lit = mix(lit, on * mix(step(.45, a) * 1.8, .10 + 6. * pow(a, 6.), sat((many - 1.) / 12.)), lod); }
-        ge += warm * ROOMS * lit * (kind == 4 || kind == 5 ? .010 : .026) * mix(1., .6, lod) * (.35 + 1.3 * h2);
+        float on = LITFRAC * (kind == 4 || kind == 5 ? .8 : .5); if (kind == 4 || kind == 5) { float fh = mix(hash11(row * 1.31 + seed), .5, sat(fw.y * 1.5 - .4)); on *= .4 + 1.3 * fh; } vec2 k = exp2(ceil(log2(max(fw * 1.2, vec2(1.))))); float a = hash12(floor(vUV / k) * vec2(1.3, 1.7) + seed * 1.9), many = k.x * k.y, lit = many < 1.5 ? step(1. - on, a) : on * mix(step(.6, a) * 2.5, .08 + 6.4 * pow(a, 6.), sat((many - 2.) / 8.));      // far off a pixel holds many windows: blocks of them, a pixel large, are lit or dark, so that towers sparkle instead of glowing evenly
+        vec3 warm = mix(kind == 4 || kind == 5 ? vec3(.95, .92, .80) : vec3(1., .66, .33), vec3(1., .82, .56), h2);
+        ge += warm * ROOMS * lit * (kind == 4 || kind == 5 ? .008 : .013) * mix(1., .75, lod) * (.35 + 1.3 * h2);
         col = mix(col, gcol, glass); emit = ge * glass; rough = mix(.85, .5, glass * .5);
     } else if (what == 1) {      // roofs: black tar, silver paint, gravel, white sheets, copper, shingle
         int k = id >> 3 & 7; float a = vnoise(vP.xy * .12 + seed), b = vnoise(vP.xy * .9 + seed), t = hash11(seed * 1.7 + 3.); vec3 tone = k == 0 ? vec3(.045, .046, .050) : k == 1 ? vec3(.27, .275, .28) : k == 2 ? vec3(.17, .155, .135) : k == 3 ? vec3(.42, .42, .41) : k == 4 ? vec3(.16, .30, .25) : vec3(.10, .095, .09);
@@ -41,7 +40,7 @@ void main() {
         int k = id >> 3 & 7; float a = vnoise(vP.xy * .02), b = vnoise(vP.xy * .11 + 7.), c = vnoise(vP.xy * .5); col *= .7 + .35 * a + .25 * b + .15 * c; ao = vA;
         if (k == 1) { float sum = SEASON; col = mix(col, mix(vec3(.040, .034, .027), vec3(.030, .055, .014), sum) * (.6 + .9 * b), .85); }      // woods
         if (k == 2) col = mix(vec3(.105, .110, .045), vec3(.075, .115, .025), SEASON) * (.75 + .5 * b);                                       // lawns
-        if (k == 0) { vec2 g = vP.xy / vec2(27., 34.), q = floor(g); float h = hash12(q); col = mix(col, h < .35 ? vec3(.05) : h < .6 ? vec3(.20) : h < .8 ? vec3(.13, .095, .08) : mix(vec3(.06, .058, .045), vec3(.03, .055, .015), SEASON), smoothstep(2500., 5000., dist)); }      // far off, the low town that is not modelled: roofs, trees, yards
+        if (k == 0) { vec2 g = vP.xy / vec2(27., 34.), q = floor(g); float h = hash12(q); col = mix(col, h < .35 ? vec3(.05) : h < .6 ? vec3(.20) : h < .8 ? vec3(.13, .095, .08) : mix(vec3(.06, .058, .045), vec3(.03, .055, .015), SEASON), smoothstep(2500., 5000., dist)); float yard = smoothstep(.52, .62, vnoise(vP.xy * .045 + 3.)); col = mix(col * vec3(.62), mix(vec3(.040, .036, .028), vec3(.035, .060, .016), SEASON), yard * .7 * (1. - smoothstep(2500., 5000., dist))); emit = vec3(1., .80, .55) * col * LAMPS * 9. * (1. - yard); }      // under street lamps some 25 lux      // far off, the low town that is not modelled: roofs, trees, yards
         rough = .95;
     } else if (what == 3) {      // the rivers
         float s = sat(.5 + dist * .0009); vec2 q = vP.xy, wd = vec2(.8, .6); float t = TIME; vec2 g = vec2(0); float w = max(px, .02);
@@ -49,6 +48,7 @@ void main() {
         float gust = vnoise(q * vec2(.0021, .0009) + t * .004) * .6 + vnoise(q * vec2(.009, .0035) + 5.) * .4; float sl = mix(.03, .085, gust); N = normalize(vec3(g * .12 - V.xy * sl * .8, 1.)); rough = mix(.16, .30, gust); col = vec3(.030, .040, .038); ao = 1.;
     }
     float sun = sunAt(vP, N);
+    if (what == 1 || what == 2) N = normalize(N + V * (.45 * sat(1. - dot(N, V) * 4.) * sat(dist / 900.)));      // parapets, gables, hedges: seen flat, a town shows its sides and does not gleam
     o0 = vec4(sqrt(sat3(col)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, max(sun, .0));
 #ifdef MATID
     o0 = vec4(34. / 255., N * .5 + .5);

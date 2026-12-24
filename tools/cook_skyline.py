@@ -194,7 +194,7 @@ TONE = {}; MID = np.array([.136, .115, .102])
 if os.path.exists(f"{RAW}/tones.json"):
     for q, (r_, g_, b_, n_) in json.load(open(f"{RAW}/tones.json")).items():
         if n_ >= 2:
-            v = np.clip(np.array([r_, g_, b_]), .2, 4.5) ** (n_ / (n_ + 1.)); l = v @ [.21, .72, .07]; v = l + (v - l) * .85; v = v * np.array([np.clip(v[0] / v[2], .72, 1.6) / (v[0] / v[2]), 1, 1]) ** .5; TONE[int(q)] = np.clip(np.sqrt(np.clip(MID * v, .022, .62)) * 255, 0, 255).astype(int).tolist()
+            v = np.clip(np.array([r_, g_, b_]), .2, 4.5) ** (n_ / (n_ + 1.)); l = v @ [.21, .72, .07]; v = l + (v - l) * .85; v = v * np.array([np.clip(v[0] / v[2], .72, 1.6) / (v[0] / v[2]), 1, 1]) ** .5; v[1] = min(v[1], v[0] * 1.03); TONE[int(q)] = np.clip(np.sqrt(np.clip(MID * v, .022, .62)) * 255, 0, 255).astype(int).tolist(); t = TONE[int(q)]; t[1] = min(t[1], int(.965 * (t[0] + t[2]) / 2 + 2))
 def dress(i, L, num, H, a):
     b = B[i]; r = rnd[i]; r2 = (r * 97.3) % 1; r3 = (r * 991.7) % 1; y = yr.get(num, 0); c = b["class"] or ""; x, yy = cx[i], cy[i]; mat = b["facade_material"]; man = not nj[i] and x < 3300 + max(0, yy * .1); mid = man and yy < -4300
     if mat == "glass": k = 4
@@ -213,6 +213,7 @@ def dress(i, L, num, H, a):
     else: rgb = PAL[k][int(r2 * len(PAL[k]))]
     dark = {0: .68, 1: .70, 2: .72, 3: .80, 4: .85, 5: .76, 6: .74, 7: .84}[k]
     if num in TONE: rgb = TONE[num]; dark = 1 / (.9 + .2 * r3)
+    if k != 4: rgb = [rgb[0], min(rgb[1], .97 * (rgb[0] + rgb[2]) / 2 + 1), rgb[2]]      # no green masonry
     v = (.9 + .2 * r3) * dark; rgb = [int(min(235, q * v + (hash((i, t)) % 9 - 4))) for t, q in enumerate(rgb)]
     fl = {0: 3.2, 1: 3.4, 2: 2.75, 3: 2.95, 4: 3.9 if mid else 3.2, 5: 3.7, 6: 4.2, 7: 3.0}[k] + .2 * r3; bay = {0: 2.7, 1: 2.2, 2: 3.4, 3: 3.6, 4: 1.7, 5: 2.6, 6: 4.4, 7: 3.2}[k] * (.9 + .25 * r2)
     # roofs: silver paint, black tar, gravel, white membrane, copper seldom

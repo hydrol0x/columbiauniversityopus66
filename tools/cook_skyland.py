@@ -36,6 +36,7 @@ def ground(x, y):
 W = pickle.load(open(f"{RAW}/w.pkl", "rb")); GW = geoms(W); pool = {"swimming_pool", "reflecting_pool", "wastewater", "fairway", "bay", "cape", "shoal", "drain", "ditch"}
 wat = unary_union([g for w, g in zip(W, GW) if w["class"] not in pool and "Polygon" in g.geom_type and g.area > 1500]).simplify(4)
 I = pickle.load(open(f"{RAW}/i.pkl", "rb")); pier = [i for i in I if i["class"] == "pier"]; pier = unary_union([g if "Polygon" in g.geom_type else g.buffer(5) for g in geoms(pier)]).simplify(1.5); wat = wat.difference(pier)
+_b = pickle.load(open(f"{RAW}/b.pkl", "rb")); _g = geoms([b for b in _b if not b["is_underground"]]); shapely.prepare(wat); _g = _g[(shapely.area(_g) > 90) & shapely.intersects(wat, _g)]; wat = wat.difference(unary_union(shapely.buffer(_g, 9, join_style="mitre")).simplify(1.5)); del _b      # what is built over the water stands on a pier, whether or not that is mapped
 wat = shapely.clip_by_rect(wat, -R0, -R0, R0, R0).buffer(0); WIN = shapely.transform(box(-74.06, 40.69, -73.87, 40.90).segmentize(.02), ll2)      # inside this the maps know what is water
 wat = wat.union(box(-1900, -700, -537, 700).intersection(wat.buffer(60))); say("water", wat.area / 1e6, "km2")
 U = pickle.load(open(f"{RAW}/u.pkl", "rb")); GU = geoms(U); L = pickle.load(open(f"{RAW}/l.pkl", "rb")); GL = geoms(L)
