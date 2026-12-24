@@ -339,7 +339,7 @@ void main() {
 #endif
    else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal), closeMetal(mat, alb, N, rough);
 #ifdef INST
-        if (IS(SASHM) && uHour.w > .5 && LAMPS > 0. && vL.z > 3.10 && tint.g > 1.4 * tint.b && tint.g > 2. * tint.r) emit = vec3(.16, 1., .10) * LAMPS * 420. * (.4 + .6 * sat(dot(N, V)));      // the upper half of the subway's globes shines green (tour 2196, 2198)
+        if (IS(SASHM) && uHour.w > .5 && LAMPS > 0. && vL.z > 3.10 && tint.g > 1.4 * tint.b && tint.g > 2. * tint.r) emit = mix(vec3(1., 1., .70) * 700., vec3(.08, 1., .06) * 140., smoothstep(.0, .55, N.z)) * LAMPS * (.4 + .6 * sat(dot(N, V)));      // the upper half of the subway's globes is green glass, deep at the crown, paler towards the milky half (tour 2196 to 2200)
 #endif
     }
     else if (FLAG(16)) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
@@ -596,6 +596,7 @@ void main() {
     float cl = cls > .99 ? 1. : cls;
 #if KIND == 0
     if (cls > .6 && cls < .7) emit = alb * vec3(.41, .50, .16);      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
+    if (IS(PAINTM) && uHour.w > .5 && LAMPS > 0. && vL.y < -.6 && vL.z > 1.85 && abs(vC.b * 255. - 250.) < 1.5 && abs(vC.r * 255. - 236.) < 1.5) emit = vec3(1., .92, .78) * LAMPS * 1500. * (.35 + .65 * smoothstep(1.85, 2.25, vL.z) * smoothstep(2.65, 2.3, vL.z));      // panes of the two lanterns beside Butler's door (area_nightlights.cpp)
 #endif
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
 #if KIND == 3

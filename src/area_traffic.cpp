@@ -136,11 +136,12 @@ double trafficTime() { return T; }
 int walkSign(vec2 c, vec2 d) { int l = lightNear(c); return l < 0 ? 2 : walkAt(l, std::fabs(d.y) > std::fabs(d.x)); } float walkLeft(vec2 c, vec2 d) { int l = lightNear(c); float q = 99; if (l >= 0) walkAt(l, std::fabs(d.y) > std::fabs(d.x), &q); return q; }
 void trafficStep(World& w, float dt, vec3 eye, bool walker) { if (cars.empty()) return; if (!found) find(w); dt = std::min(dt, .1f); const int n = dt > .035f ? 2 : 1; for (int k = 0; k < n; k++) step(dt / n, walker ? &eye : nullptr); write(w); }
 std::vector<CarLamp> carLamps(vec3 e, size_t most) {
-    std::vector<std::pair<float, CarLamp>> q; for (auto& m : shown) {
+    static std::vector<Moving> still; if (shown.empty() && still.empty()) for (auto& c : cars) if (!c.gone) { const Kind& K = KIND_OF[c.kind]; const Way& y = ways[size_t(c.way)]; still.push_back({{c.p.x, c.p.y, y.z[size_t(clampf(c.s, 0, y.len()))]}, c.d, c.v, K.hl, K.hw, c.kind, c.brake}); }      // a picture for which no time passes
+    std::vector<std::pair<float, CarLamp>> q; for (auto& m : shown.empty() ? still : shown) {
         const float l = length(m.p - e); if (l > 130) continue; const bool big = m.hl > 2.75f, bus = m.kind == BUS; const vec3 d{m.d.x, m.d.y, 0}; const vec3 pool = m.p + d * (m.hl + 7);
         q.push_back({length(pool - e), {m.p + d * m.hl + vec3{0, 0, big ? .9f : .7f}, normalize(d - vec3{0, 0, .021f}), {1.f, .93f, .82f}, 2000.f, m.hw * .74f, 0}});
         if (l < 60) q.push_back({l * 1.6f + (m.brake ? 0.f : 14.f), {m.p - d * m.hl + vec3{0, 0, big ? 1.05f : .9f}, d * -1.f, {1.f, .035f, .02f}, m.brake ? 260.f : 26.f, m.hw * .78f, 1}});
-        if (bus) q.push_back({l * .8f, {m.p + vec3{0, 0, 2.2f}, {0, 0, -1}, {.88f, .96f, 1.f}, 5200.f, m.hw, 2}}); }
+        if (bus) q.push_back({l * .8f, {m.p + vec3{0, 0, 2.2f}, d, {.88f, .96f, 1.f}, 5200.f, m.hw, 2}}); }
     std::sort(q.begin(), q.end(), [](auto& a, auto& b) { return a.first < b.first; }); std::vector<CarLamp> o; for (size_t k = 0; k < std::min(most, q.size()); k++) o.push_back(q[k].second); return o;
 }
 void trafficPush(vec2& p, float r, float z) { for (auto& m : shown) { vec2 q = p - vec2{m.p.x, m.p.y}; if (std::fabs(q.x) > 8 || std::fabs(q.y) > 8 || z < m.p.z - 1 || z > m.p.z + 1.6f) continue; vec2 l{-m.d.y, m.d.x}; float a = dot(q, m.d), b = dot(q, l), x = std::fabs(a) - m.hl - r, y = std::fabs(b) - m.hw - r; if (x >= 0 || y >= 0) continue; if (x > y) p = p + m.d * (a > 0 ? -x : x); else p = p + l * (b > 0 ? -y : y); } }
