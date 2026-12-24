@@ -151,6 +151,7 @@ const std::vector<Moving>& movingCars() { return shown; } std::vector<Moving> sh
 double trafficTime() { return T; }
 int walkSign(vec2 c, vec2 d) { int l = lightNear(c); return l < 0 ? 2 : walkAt(l, std::fabs(d.y) > std::fabs(d.x)); } float walkLeft(vec2 c, vec2 d) { int l = lightNear(c); float q = 99; if (l >= 0) walkAt(l, std::fabs(d.y) > std::fabs(d.x), &q); return q; }
 void trafficStep(World& w, float dt, vec3 eye, bool walker) { if (cars.empty()) return; if (!found) find(w); dt = std::min(dt, .1f); const int n = dt > .035f ? 2 : 1; for (int k = 0; k < n; k++) step(dt / n, walker ? &eye : nullptr); write(w); }
+void trafficAgain(World& w) { if (cars.empty()) return; if (!found) find(w); static std::vector<Car> first; static double t0 = 0; if (first.empty()) first = cars, t0 = T; else cars = first, T = t0; write(w); }
 std::vector<CarLamp> carLamps(vec3 e, size_t most) {
     static std::vector<Moving> still; if (shown.empty() && still.empty()) for (auto& c : cars) if (!c.gone) { const Kind& K = KIND_OF[c.kind]; const Way& y = ways[size_t(c.way)]; still.push_back({{c.p.x, c.p.y, y.z[size_t(clampf(c.s, 0, y.len()))]}, c.d, c.v, K.hl, K.hw, c.kind, c.brake}); }      // a picture for which no time passes
     std::vector<std::pair<float, CarLamp>> q; for (auto& m : shown.empty() ? still : shown) {
