@@ -557,9 +557,7 @@ pt("reclining", -69.1, 58.3, 0)
 # fluted casing at its foot (College Walk, South Field, the courts); t="b" two stacked mouldings (Low, Butler, the upper campus); t="c" a vase foot (Schapiro). s: scale, top: level of the tip.
 for x, y in ((-37.15, -100.35), (-23.45, -95.83), (-10.0, -100.0), (-37.25, -113.85), (-23.6, -109.3), (-9.95, -114.05), (9.4, -96.05), (23.0, -100.15), (9.32, -109.41), (23.28, -114.08), (36.6, -109.3)): pt("lamp", x, y)      # lawns of Low Plaza
 pt("lamp", 36.6, -95.95, off=1)                      # dark at 1284 while all the others burn
-for x in (-65.3, -78.1, -90.9, -103.7): pt("lamp", x, -100.4); pt("lamp", x, -109.3)          # the Broadway half zigzags between the road and the walls (seconds 40 to 160 and 2112 to 2176)
-for x in (-59.0, -71.8, -84.6, -97.5, -110.0): pt("lamp", x, -95.6); pt("lamp", x, -114.3)
-pt("lamp", -55.3, -109.1)
+for x, y in ((-54.0, -108.6), (-65.6, -114.9), (-67.8, -97.9), (-71.5, -102.3), (-81.4, -94.6), (-82.0, -114.7), (-93.0, -109.4), (-98.1, -94.6), (-98.8, -114.4), (-110.9, -101.2)): pt("lamp", x, y)      # the Broadway half, each measured
 for x, y in ((67.0, -95.6), (74.3, -100.4), (81.5, -95.6), (88.6, -100.4), (96.0, -95.6), (103.2, -100.4), (55.0, -109.3), (67.1, -114.05), (82.0, -114.3), (96.3, -114.3), (103.2, -109.3)): pt("lamp", x, y)      # the Amsterdam half, from seconds 1290 to 1300 only
 for x in (-31.93, -20.71, 20.27, 31.5): pt("lamp", x, -128.05)      # South Field: along the north hedge (1868, 1878)
 for y in (-129.35, -144.5, -159.9, -175.1, -190.3): pt("lamp", -10.2, y); pt("lamp", 9.5, y)      # both sides of the middle walk, 15.3 m apart
