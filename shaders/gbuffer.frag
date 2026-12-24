@@ -329,7 +329,7 @@ void main() {
    else if (isMetal(mat) && !ONCAR) metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal), closeMetal(mat, alb, N, rough);
     else if (FLAG(16)) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (IS(GLOBE)) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, SWITCH) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
-            float k = sat(dot(N, V)); emit = vec3(1., .64, .12) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
+            float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
         else if (IS(LAMPGLOW) && tint.b < .45 * tint.r && uKind != 1) { float k = sat(dot(N, V)); float t = 1.;
 #ifdef INST
             t = smoothstep(4.30, 4.56, vL.z);
