@@ -354,7 +354,7 @@ void main() {
             t = smoothstep(4.30, 4.56, vL.z);
 #endif
             emit = mix(vec3(1., .80, .27) * .62, vec3(1., .94, .62), k * k * k) * mix(.50, 1.05, t) * LAMPS * 80.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
-        else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. : 0.); } else emit = vec3(1., .72, .42) * LAMPS * 330.; }      // of the strings in the trees: a glass bulb a few millimetres thick; its light itself is drawn by treelamps.cpp
+        else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. * vE.z : 0.); } else emit = vec3(1., .72, .42) * LAMPS * 330.; }      // of the strings in the trees: a glass bulb a few millimetres thick; its light itself is drawn by treelamps.cpp
         else if (IS(HEADLT)) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (IS(TAILLT)) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (IS(SIGNM) && vE.w > .92 && vE.w < .96) emit = alb * (vE.x < .5 ? 0. : 1.) * (dot(uFogCol.rgb, vec3(.33)) * 2.4 + .02 + LAMPS * 260.);      // lens of a traffic light
         else if (IS(SIGNM)) { emit = alb * (vE.y > .9 ? vec3(.92, .97, 1.) : vE.y > .4 ? vec3(.17, .125, .075) : vec3(1., .82, .56)) * (LAMPS * 52. + .002); }      // vE.y: screen, poster (subwayPanel)
