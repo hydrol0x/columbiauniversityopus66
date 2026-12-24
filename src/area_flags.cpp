@@ -17,6 +17,7 @@ int cloth(World& w, const char* name, float l, float h, int nx, int ny, const st
     return w.addProto(std::move(P));
 }
 void build(World& w) {
+    if (getenv("NOFLAGS")) return;      // for timing
     const Tint red{168, 28, 44}, white{226, 224, 218}, navy{34, 40, 84}, blue{84, 131, 184}, seam{74, 118, 168};
     const int us = cloth(w, "flag_us", 3.66f, 2.44f, 20, 13, [&](int i, int j, int mx, int) { return j < 7 && i * 5 < mx * 2 ? navy : j & 1 ? white : red; }, true);
     auto plain = [&](Tint t, Tint edge) { return [t, edge](int i, int j, int mx, int my) { (void)j; (void)my; return i == mx - 1 ? edge : t; }; };

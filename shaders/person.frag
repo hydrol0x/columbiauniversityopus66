@@ -2,12 +2,30 @@ in vec3 vUV; flat in vec2 vK; uniform highp sampler2DArray uAlb;      // vUV.z: 
 #ifdef SHADOW
 void main() { if (vK.y == 2. && texture(uAlb, vec3(vUV.xy, vK.x)).a < .4) discard; }
 #else
-in vec3 vP; in vec3 vN; in vec4 vNow; in vec4 vWas; flat in vec4 vT; uniform highp sampler2DArray uNrm;
+in vec3 vP; in vec3 vN; in vec4 vNow; in vec4 vWas; flat in vec4 vT; in vec4 vR; flat in vec2 vF; uniform highp sampler2DArray uNrm;
+// folds of cloth, metres of height, by the place on the body as it was made: rings that slant round elbows, wrists, knees and ankles, long ones from the armpits down, tucks over the waist. Deeper where a joint is bent
+float crease(vec2 q) { float n = abs(2. * vnoise(q) - 1.); return n * (2. - n); }      // round backs with narrow valleys between them
+float folds(vec3 p, float bend, float own) {
+    float s = p.y < 0. ? 7.3 : 0., y = abs(p.y); vec2 o = vec2(own * 31.7, s + own * 13.1); float arm = smoothstep(.0, .025, y - .19 + .10 * max(0., 1.12 - p.z) - .22 * max(0., p.z - 1.24)) * step(.80, p.z), leg = 1. - smoothstep(.80, .90, p.z), x = p.x + .03;
+    float a = crease(vec2(p.z * 25. + x * 11. + sin(p.z * 9. + own * 20.) * .8, x * 7. + p.y * 5.) + o), b = crease(vec2(p.z * 44. - x * 16., x * 9. + p.y * 8.) + o.yx);
+    float el = exp(-pow((p.z - 1.12) / .075, 2.)), wr = smoothstep(1.02, .90, p.z), sleeve = (a * .8 + b * .35) * (.35 + .9 * el * (.4 + bend) + .6 * wr + .6 * bend);
+    float kn = exp(-pow((p.z - .50) / .085, 2.)), an = smoothstep(.27, .12, p.z), cr = exp(-pow((p.z - .84) / .07, 2.)), trouser = (a * .8 + b * .3) * (.06 + .20 * smoothstep(.45, .8, vnoise(vec2(p.z * 9., x * 14.) + o)) + .8 * kn * (.45 + bend) + .75 * an + .5 * bend) + .7 * cr * crease(vec2(p.z * 36. + y * 30., y * 6.) + o);
+    vec2 v = vec2(own * 23.1, own * 7.7); float wa = vnoise(p.yz * vec2(7., 6.) + v), some = smoothstep(.25, .75, vnoise(p.yz * vec2(8., 5.) + v.yx + x * 6.));      // the chest and the belly in one piece from side to side, nowhere the same as on the other half
+    float t = crease(vec2(p.y * 15. - (p.z - 1.3) * 9. * clamp(p.y * 14. + own - .5, -1., 1.) + wa * 2.2, p.z * 3.5 + p.y * 6.) + v), u = crease(vec2(p.z * 15. + wa * 3.5 + y * 5., p.y * 5. + x * 6.) + v.yx), body = t * (.08 + .72 * smoothstep(.03, .15, y)) * smoothstep(1.42, 1.28, p.z) * (.55 + .45 * some) + .6 * u * some * smoothstep(1.16, .98, p.z) + .35 * u * bend;
+    return mix(mix(body, trouser, leg), sleeve, arm);
+}
+// what hangs free: long folds that begin at the hips and widen towards the hem
+float hung(vec3 p, float own) { return crease(vec2(atan(p.y, p.x + .02) * 5. + p.z * .8 + own * 9., p.z * 1.6 + own * 5.)) * smoothstep(1.02, .62, p.z) * .8; }
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void main() {
-    int kind = int(vK.y + .5); vec3 at = vec3(vUV.xy, vK.x); vec4 c = texture(uAlb, at), t = texture(uNrm, at); if (kind == 2 && c.a < mix(.35, ign(gl_FragCoord.xy + FRAME * 5.3), .5)) discard;
-    vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(vUV.xy), uy = dFdy(vUV.xy); vec3 a = cross(py, N), b = cross(N, px), T = a * ux.x + b * uy.x, B = -(a * ux.y + b * uy.y); float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
-    vec2 q = vec2(t.a, t.g) * 2. - 1.; if (abs(q.x) < .006) q.x = 0.; if (abs(q.y) < .006) q.y = 0.; if (kind == 1) q *= .6; N = normalize(N * sqrt(max(.05, 1. - dot(q, q))) + (T * q.x + B * q.y) * s); float rough = kind == 2 ? .30 + .70 * t.r : kind == 1 ? min(1., t.r + .10) : t.r; vec3 alb = c.rgb * vT.rgb;
-    o0 = vec4(sqrt(sat3(alb)), vUV.z * (kind == 2 ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = kind == 1 ? 101. : kind == 2 ? 102. : 0.;
+    int kind = int(vK.y + .5); bool sewn = kind > 3 && kind < 7; vec3 at = vec3(vUV.xy, vK.x); vec4 c = texture(uAlb, at), t = texture(uNrm, at); float wild = 1.; if (kind == 2 && vF.y > 0.) {      // hair ends in single strands: it thins out where it is seen from the side, and no two locks are equally bright
+        float g = vnoise(vec2(vUV.x * 520., vUV.y * 26.)), h = vnoise(vec2(vUV.x * 90. + 3., vUV.y * 9.)); wild = (.62 + .55 * g) * (.72 + .5 * h); vec3 V = normalize(uCam.xyz - vP); float e = abs(dot(normalize(vN), V)); c.a *= smoothstep(-.02, .34, e - .30 * g * g + .10); }
+    if (kind == 2 && c.a < mix(.35, ign(gl_FragCoord.xy + FRAME * 5.3), .5)) discard;
+    vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(vUV.xy), uy = dFdy(vUV.xy); vec3 a = cross(py, N), b = cross(N, px), T = a * ux.x + b * uy.x, B = -(a * ux.y + b * uy.y); float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)) * step(3e-6, max(max(abs(ux.x), abs(ux.y)), max(abs(uy.x), abs(uy.y))));      // a piece in one plain colour has no direction of its own: rounding would make stripes of it
+    vec2 q = vec2(t.a, t.g) * 2. - 1.; if (abs(q.x) < .006) q.x = 0.; if (abs(q.y) < .006) q.y = 0.; if (kind == 1) q *= .6; N = normalize(N * sqrt(max(.05, 1. - dot(q, q))) + (T * q.x + B * q.y) * s); float rough = kind == 2 ? .30 + .70 * t.r : kind == 1 ? min(1., t.r + .10) : t.r; vec3 alb = c.rgb * vT.rgb * wild; float dent = 1.;
+    if (sewn && vF.y > 0.) {
+        float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .014 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
+        dent = mix(1., .45 + 1.15 * h, .8 * k); alb *= mix(1., min(dent, 1.15), .45) * (.93 + .14 * vnoise(vR.zy * 7. + vF.x * 40.)); dent = min(dent, 1.); }
+    o0 = vec4(sqrt(sat3(alb)), vUV.z * dent * (kind == 2 ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = kind == 1 ? 101. : kind == 2 ? 102. : 0.;
 }
 #endif

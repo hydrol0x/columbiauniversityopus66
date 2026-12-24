@@ -7,6 +7,7 @@ void Meter::drain(bool) {}
 #else
 #include "bench.h"
 #include "load.h"
+#include <filesystem>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -134,6 +135,6 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
     say("\nPICTURES THAT ARE BLACK OR HOLD NUMBERS THAT ARE NONE, looked for at %d places: %s\n%s", looked, faults.empty() ? "none" : "", faults.c_str());
     { std::istringstream in(load::startTable()); say("\n"); for (std::string l; std::getline(in, l);) say("%s\n", l.c_str()); }
     { long most = 0; const long now = heldMB(&most); say("\nSTART (made anew, nothing beside it) AND MEMORY: seconds since the program began, seconds for this step, MB held after it\n"); double last = 0; for (auto& m : gMarks) { say("%7.1f%7.1f%8ld  %s\n", m.at, m.at - last, m.now, m.what.c_str()); last = m.at; } say("now %ld MB, the most ever %ld MB; the test keeps the extra data of slim and blockers ready, which a walk does not\n", now, most); }
-    say("\n%s after %.0f s (%s)\n", stop ? "stopped" : "done", nowSeconds() - begun, clock.c_str()); gMeter.on = false; if (FILE* f = fopen("bench.txt", "wb")) { fwrite(gOut.data(), 1, gOut.size(), f); fclose(f); printf("written to bench.txt in this folder\n"); } glfwTerminate(); return 0;
+    say("\n%s after %.0f s (%s)\n", stop ? "stopped" : "done", nowSeconds() - begun, clock.c_str()); gMeter.on = false; if (FILE* f = fopen("bench.txt", "wb")) { fwrite(gOut.data(), 1, gOut.size(), f); fclose(f); std::error_code ec; const std::string at = std::filesystem::absolute("bench.txt", ec).string(); printf("\nPLEASE PASTE THIS FILE, ALL OF IT:  %s\n", ec ? "bench.txt, in this folder" : at.c_str()); } glfwTerminate(); return 0;
 }
 #endif

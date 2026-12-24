@@ -49,11 +49,11 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 ## Life
 35. Squirrels on lawns and trunks. Done (r4-birds).
 36. People also sitting: on lawns, steps, benches, with books and laptops (with the people switch).
-37. Bees and butterflies at the summer beds close by, leaves that come down singly (the leaves: done, r4-birds).
+37. Bees and butterflies at the summer beds close by, leaves that come down singly. Done (r4-birds).
 
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).
-39. Low Library's rotunda, the entrance halls of Butler, Lerner and Hamilton.
+39. Low Library's rotunda, the entrance halls of Butler, Lerner and Hamilton. Seen through their doors (Lerner through its glass front) since 24 December; not yet to walk into.
 
 ## The engine
 40. Finer contact shadows for grass, chairs and railings.
