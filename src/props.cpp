@@ -1,4 +1,5 @@
 // Placement of statues, campus furniture, gates, street furniture, parked cars, rooftop plant and the lamps that light the evening.
+#include "vehicles.h"
 #include "roads.h"
 bool owned(int bin);                                   // campus.h
 float broadwayKerb(bool east, float y); bool onBroadway(float x, float y);                     // area_broadway.cpp furnishes that stretch itself
@@ -47,6 +48,7 @@ static void streets(World& w) {
     gStreet = true;
     RoadMask M; M.init(w); auto R = roads(w); auto& S = w.feat["street"]; std::vector<vec2> signals; vec3 ll = lampPoint(w, "nyc_lamp");
     for (size_t k = 0; k < S.size(); k++) { std::string s = S[k][0].s; vec2 q{S[k][1].f(), S[k][2].f()}; if (s == "signal") signals.push_back(q); }
+    for (vec2 q : MORE_SIGNALS) signals.push_back(q);
     auto toCurb = [&](vec2 q, vec2 c, float off) { vec2 d = normalize(q - c); float t = 0; while (t < 16 && M.on(c.x + d.x * t, c.y + d.y * t)) t += .25f; return c + d * (t + off); };
     for (size_t k = 0; k < S.size(); k++) { std::string s = S[k][0].s; vec2 q{S[k][1].f(), S[k][2].f()}, c, d; if (std::fabs(q.x) > 650 || std::fabs(q.y) > 800 || ((s == "busstop" || s == "bench") && inRiverside(q.x, q.y)) || !nearestRoad(R, q, c, d)) continue; bool bw = onBroadway(q.x, q.y); if (bw && s == "trash") continue; float yaw = faceTo(q, c); if (s == "hydrant") { vec2 p = toCurb(q, c, .55f); if (bw) { p = {q.x > -140 ? std::max(q.x, -124.95f) : std::min(q.x, -156.8f), q.y}; yaw = q.x > -140 ? -PI / 2 : PI / 2; } put(w, "hydrant", p.x, p.y, yaw); } else if (s == "bikerack") { put(w, "bike_rack", q.x, q.y, yaw + PI / 2); } else if (s == "bench") put(w, "wf_bench", q.x, q.y, yaw); else if (s == "trash") put(w, "trash_nyc", q.x, q.y, yaw); else if (s == "postbox") put(w, "mailbox", q.x, q.y, yaw); else if (s == "busstop") { vec2 p = toCurb(q, c, 1.7f); if (bw) { bool e = q.x > -140; p = {broadwayKerb(e, q.y) + (e ? 1.4f : -1.4f), q.y}; yaw = e ? -PI / 2 : PI / 2; } if (roofAt(p, -1) < -1e8f) { put(w, "bus_shelter", p.x, p.y, yaw); std::string n = "stop_"; for (char ch : S[k][4].s) n += std::isalnum((unsigned char)ch) ? char(std::tolower(ch)) : '_'; if (has(w, n)) put(w, n, p.x, p.y, yaw); } } }
     // signals on the corners of every signalised junction
