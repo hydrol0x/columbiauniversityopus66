@@ -1,3 +1,4 @@
+#include <cstring>
 #include "print.h"
 #include "lists.h"
 #include "meter.h"
@@ -18,7 +19,7 @@ uint8_t b8(float v) { return uint8_t(clampf(v * 255 + .5f, 0, 255)); }
 void tintOf(Ink& i, Tint t, float a = 1) { i.c[0] = t.r; i.c[1] = t.g; i.c[2] = t.b; i.c[3] = b8(a); }
 void push(MeshBuilder& b, Ink i) { i.o = b.xf(i.o); i.r = b.xn(i.r) * b.scl; i.u = b.xn(i.u) * b.scl; i.far *= b.scl; b.ink->push_back(i); }
 }
-bool printed(const MeshBuilder& b, const Type& t) { return b.ink && (t.cut == INK ? t.cap <= .30f : t.cap < .045f); }
+bool printed(const MeshBuilder& b, const Type& t) { return b.ink && (t.cut == INK ? t.cap <= .33f : t.cap < .045f); }
 void letter(MeshBuilder& b, int f, int code, vec3 o, vec3 r, vec3 u, const Type& t, float gloss) {
     auto& C = sheets().c; auto it = C.find(f << 16 | code); if (it == C.end()) return; const Cell& q = it->second; Ink i; i.o = o + r * q.b[0] + u * q.b[1]; i.r = r * (q.b[2] - q.b[0]); i.u = u * (q.b[3] - q.b[1]);
     if (t.cut == RAISED) i.o = i.o + normalize(cross(r, u)) * std::min(t.depth, .004f); memcpy(i.uv, q.t, 8); tintOf(i, t.ink); i.k[0] = t.cut == RAISED ? K_CAST : t.cut == INCISED ? K_CUT : K_GLYPH; i.k[1] = uint8_t(int(gloss * 127) << 1 | (t.m == M_SIGN)); i.k[3] = uint8_t(gInkWear); i.far = length(u) * gInkFar; push(b, i);

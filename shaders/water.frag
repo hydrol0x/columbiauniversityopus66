@@ -9,7 +9,7 @@ vec3 waveAt(vec2 p, float lod) { vec3 c = textureLod(uWave, p * uCell.x + .5, lo
 vec2 ringsOf(vec2 p, float cell, float rate, float px) { vec2 g = vec2(0.), c0 = floor(p / cell); for (int k = 0; k < 9; k++) { vec2 c = c0 + vec2(k % 3 - 1, k / 3 - 1); float t = TIME * rate + hash12(c * 1.7) * 7.; vec2 o = (c + .2 + .6 * hash22(c + 13. * floor(t))) * cell, d = p - o; t = fract(t); float r = length(d), w = r - t * cell * 1.2; g += d / max(r, 1e-3) * cos(w * 370.) * exp(-w * w * 9000.) * (1. - t) * smoothstep(.010, .003, px); } return g; }
 void main() {
     vec2 p = vW.xy - uFoot.xy; float r = length(p); bool bowl = uFoot.w > .5; if (r > uPool.y || r < uPool.x) discard; vec3 I = vW - uCam.xyz; float dist = length(I); I /= dist;
-    float px = dist / (uProj[1][1] * PIXH * .5), foot = px / max(sqrt(abs(I.z)), .25), lod = max(0., log2(foot / uCell.y)); vec3 w = waveAt(p, lod); vec2 g = w.xy;
+    float px = dist / (uProj[1][1] * PIXH * .5), foot = px / max(sqrt(abs(I.z)), .25), lod = clamp(log2(foot / uCell.y), 0., 3.); vec3 w = waveAt(p, lod); vec2 g = w.xy;
     // ripples too short for the grid ride on the waves; and the drops of a rain
     float chop = max(sqrt(uPool.w), .035) * 1.35, fine = smoothstep(.014, .004, foot); if (fine > 0.) { vec2 a = p * 47. + w.xy * 9. + vec2(TIME * 3.1, -TIME * 2.3), b = p * 83. - w.yx * 7. + vec2(-TIME * 4.3, TIME * 3.7); const vec2 e = vec2(.35, 0.); g += fine * chop * (.62 * vec2(vnoise(a + e) - vnoise(a - e), vnoise(a + e.yx) - vnoise(a - e.yx)) + .50 * vec2(vnoise(b + e) - vnoise(b - e), vnoise(b + e.yx) - vnoise(b - e.yx))); }
     if (RAIN > 0.) g += .30 * min(1., RAIN * .3) * (ringsOf(p, .13, 2.6, foot) + ringsOf(p + 5.3, .09, 3.4, foot));
@@ -17,7 +17,7 @@ void main() {
     // the ray goes on, bent, to the stone below or to what stands in the middle
     vec3 T = refract(I, N, .75); vec2 s = T.xy / max(-T.z, .2); float zf = bedZ(r); vec2 b = p + s * (uPool.z - zf); zf = bedZ(length(b)); b = p + s * (uPool.z - zf); zf = bedZ(length(b)); b = p + s * (uPool.z - zf); float br = length(b), depth = uPool.z - zf, way = length(vec3(b - p, depth));
     float t = -dot(p, b - p) / max(dot(b - p, b - p), 1e-6); bool post = t > 0. && t < 1. && length(mix(p, b, t)) < uPool.x;      // the ray meets the pedestal under water
-    float m = vnoise(b * 5.3 + 3.) * .5 + vnoise(b * 17.) * .3 + vnoise(b * 61.) * .2; vec3 bed = bowl ? mix(vec3(.330, .262, .225), vec3(.300, .200, .160), smoothstep(.6, 1.2, br + .3 * m)) : vec3(.420, .305, .250);
+    float m = vnoise(b * 5.3 + 3.) * .5 + vnoise(b * 17.) * .3 + vnoise(b * 61.) * .2; vec3 bed = bowl ? mix(vec3(.330, .262, .225), vec3(.300, .200, .160), smoothstep(.6, 1.2, br + .3 * m)) : vec3(.375, .272, .222);
     bed *= .70 + .60 * m; if (!bowl) { bed *= mix(vec3(.74, .66, .60), vec3(1.), smoothstep(.55, 1.3, br + .35 * m)); bed = mix(bed, vec3(.13, .115, .06), .30 * smoothstep(.45, .8, vnoise(b * 2.7 + 9.) * .7 + .3 * m)); bed *= 1. - .34 * (1. - smoothstep(.006, .006 + max(.006, foot), abs(br - 1.57))); }
     if (!bowl) {      // a few coins, and in the fall some leaves
         vec2 c = floor(b / .17), o = b / .17 - c - .25 - .5 * hash22(c + 3.); float h = hash12(c + 8.); if (h < .10 && br < 1.75) bed = mix(bed, hash12(c + 21.) < .6 ? vec3(.33, .15, .07) : vec3(.42, .41, .39), smoothstep(.062, .050, length(o)) * smoothstep(.02, .004, foot));

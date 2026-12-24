@@ -44,7 +44,7 @@ struct Drip { float ang, r, z, rate, wide, due = 0; };
 struct Fountain {
     vec3 foot; float power; Rng g; std::vector<Blob> b; std::vector<Jet> jets; std::vector<Drip> drips; Pool pool[2]; double t = 0; float left = 0, due = 0; int done = 0; bool ready = false;
     void make() {
-        g.s = uint32_t(int(foot.x * 97) + 7001) * 2654435761u | 1; pool[0].make(1.885f, .50f, .2665f, 200); pool[1].make(1.302f, .2255f, 2.0600f, 144); pool[1].push = .36f; b.reserve(4096);
+        g.s = uint32_t(int(foot.x * 97) + 7001) * 2654435761u | 1; pool[0].make(1.885f, .50f, .2665f, 200); pool[1].make(1.302f, .2255f, 2.0600f, 144); pool[1].push = .46f; b.reserve(4096);
         for (int k = 0; k < 8; k++) jets.push_back({k * PI / 4 + g.r(-.12f, .12f) + .2f, g.r(.62f, .98f), std::sqrt(2 * G * power * g.r(.84f, 1.12f)), g.r(.00115f, .00145f), 170, g.r(0, 6), g.r(0, 6)});
         for (int k = 0; k < 2; k++) jets.push_back({g.r(0, 6), g.r(.05f, .16f), std::sqrt(2 * G * g.r(.66f, .80f)), .0015f, 170, g.r(0, 6), g.r(0, 6)});
         for (int k = 0; k < 11; k++) drips.push_back({g.r(0, 2 * PI), .262f, 2.549f, g.r(.6f, 5), .012f});                                       // from the cup of the acorn
@@ -114,7 +114,7 @@ void Waters::step(Renderer& R, const Camera& cam, const vec4 pl[6], float dt) {
 void Waters::surface(Renderer& R) {
     if (D.seen.empty()) return; static Renderer::Prog P; if (!P.id) P = R.build("water.vert", "water.frag"); if (!D.vaoS) glGenVertexArrays(1, &D.vaoS); glUseProgram(P.id); glBindVertexArray(D.vaoS); glDisable(GL_CULL_FACE);
     for (int k : D.seen) for (int i = 0; i < 2; i++) {
-        Fountain& f = all()[size_t(k)]; Pool& p = f.pool[i]; if (!p.tex) { glGenTextures(1, &p.tex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, p.tex); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB10_A2, p.n, p.n, 0, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, p.px.data()); glGenerateMipmap(GL_TEXTURE_2D); p.fresh = false; }
+        Fountain& f = all()[size_t(k)]; Pool& p = f.pool[i]; if (!p.tex) { glGenTextures(1, &p.tex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, p.tex); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 3); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB10_A2, p.n, p.n, 0, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, p.px.data()); glGenerateMipmap(GL_TEXTURE_2D); p.fresh = false; }
         R.bind(0, GL_TEXTURE_2D, p.tex, P, "uWave"); if (p.fresh) { glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, p.n, p.n, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, p.px.data()); glGenerateMipmap(GL_TEXTURE_2D); p.fresh = false; }
         glUniform4f(P.u("uFoot"), f.foot.x, f.foot.y, f.foot.z, float(i)); glUniform4f(P.u("uPool"), p.in, p.R, p.z, p.rough); glUniform2f(P.u("uCell"), 1 / (p.dx * p.n), p.dx); glDrawArrays(GL_TRIANGLE_STRIP, 0, 2 * 81); gMeter.draws++; gMeter.tris += 160;
     }
