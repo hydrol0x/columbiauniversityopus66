@@ -293,6 +293,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!crowdOut.empty()) { buildAll(a.w, city); a.me.build(a.w); gPeople.build(a.w, a.me.col); return crowdTest(crowdOut, a.w); }
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!listen.empty()) { buildAll(a.w, city); return soundListen(a.w, listen, listenTo); }
+    if (getenv("PICSPOTS")) { void checkPictures(const World&); buildAll(a.w, city); checkPictures(a.w); return 0; }
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
     if (!walkFile.empty()) { buildAll(a.w, city); if (load::table) load::done(); return walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }
