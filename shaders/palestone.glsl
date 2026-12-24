@@ -28,6 +28,7 @@ void paleFace(int mat, bool ashlar, bool ledge, Stone s, vec2 q, vec3 gN, vec3 T
             vec2 e = q + .11 * vec2(vnoise(q * 2.3 + 1.), vnoise(q * 2.3 + 8.)); e = vec2(e.x * .80 + e.y * .60, e.y * .80 - e.x * .60); float n1 = vnoise(e * vec2(1.7, 13.) + 3.), n2 = vnoise(e * vec2(5.3, 47.) + 21.), n3 = vnoise(e * vec2(17., 120.)), f = n1 * .52 + n2 * .33 + n3 * .15;
             alb *= 1. - vec3(.52, .47, .38) * smoothstep(.56, .80, f) * (.25 + .75 * smoothstep(.30, .62, vnoise(e * vec2(.9, 2.6) + 5.))) - vec3(.10, .09, .07) * smoothstep(.40, .75, n2);
             alb *= mix(vec3(1.), vec3(.97, .88, .72), .75 * smoothstep(.50, .82, vnoise(q * 1.45 + 31.) * .7 + vnoise(q * 6.1) * .3)); }}
+    if (vE.z < .002 && IS(MARBLEM)) return;      // the hall of Grant's Tomb: no rain in there
     if (wall) {
         float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55));
         if (clean) alb = mix(alb, mean, .35); alb *= mix((.925 + .07 * runs) * (.97 + .06 * lay), 1., clean ? .6 : 0.);
