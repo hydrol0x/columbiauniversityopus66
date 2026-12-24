@@ -44,6 +44,7 @@ def ground(x, y):
 # ---------------------------------------------------------------- sources
 B = pickle.load(open(f"{RAW}/b.pkl", "rb")); G = geoms(B); bd = shapely.bounds(G); cx, cy = (bd[:, 0] + bd[:, 2]) / 2, (bd[:, 1] + bd[:, 3]) / 2; d = dcampus(cx, cy); area = shapely.area(G)
 hh = np.array([b["height"] or (b["num_floors"] or 0) * 3.2 or 0. for b in B], np.float32); nj = (cx < -1500 - .12 * np.maximum(0, cy - 2000)) & (cy > -7000) | (cx < -400) & (cy <= -7000)
+fl = np.array([b["num_floors"] or 0 for b in B], np.float32); m = nj & (fl > 7) & (hh < fl * 2.2); hh = np.where(m, fl * 2.95 + 3, hh); say('New Jersey towers by their floors', int(m.sum()))      # their given heights are those of a podium
 rnd = np.array([zlib.crc32(b["id"].encode()) & 0xffff for b in B]) / 65536.
 hh = np.where(hh > 0, hh, np.where(area < 45, 3.2, np.where(area < 260, 7.5 + 3 * rnd, 8 + 5 * rnd)))
 names = [(b["names"] or {}).get("primary") or "" for b in B]

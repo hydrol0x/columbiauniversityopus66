@@ -49,9 +49,24 @@ void main() {
         for (int i = 0; i < 4; i++) { float f = i == 0 ? .055 : i == 1 ? .17 : i == 2 ? .55 : 1.7, A = 1. - smoothstep(.15, .6, w * f * (1. + 3. * sat(.2 - V.z) * 5.)); if (A <= 0.) break; vec2 u = q * f + wd * t * (.5 + f); g += A * (i < 2 ? .35 : .9) * vec2(vnoise(u + vec2(.25, 0)) - vnoise(u - vec2(.25, 0)), vnoise(u + vec2(0, .25)) - vnoise(u - vec2(0, .25))); }
         float gust = vnoise(q * vec2(.0021, .0009) + t * .004) * .6 + vnoise(q * vec2(.009, .0035) + 5.) * .4; float sl = mix(.03, .085, gust); N = normalize(vec3(g * .12 - V.xy * sl * .8, 1.)); rough = mix(.16, .30, gust); col = vec3(.030, .040, .038); ao = 1.; emit = skyOn(vec3(0, 0, 1)) * vec3(.30, .27, .20) * uFogCol.w * pow(1. - sat(V.z), 5.) * (.35 + .65 * smoothstep(-.2, .9, V.y));      // the bright low sky of light.frag in it
     }
-    if (what != 3) { float far = smoothstep(1700., 5000., dist); col = mix(col, dot(col, vec3(.25, .65, .1)) * vec3(.90, 1., 1.14), .8 * far) * (1. - .42 * smoothstep(900., 2400., dist) * (1. - .4 * smoothstep(4000., 7500., dist))); }      // through kilometres of air the drone films keep dark from light, hardly red from grey
+    else if (what == 5) {      // streets: s the way from the crossing, a the way from the middle
+        float s = vUV.x, a = vUV.y - 32., hw = vC.r * 255. * .25, wc = vC.g * 255. * .25, aa = abs(a); int f = int(vC.b * 255. + .5), lanes = f & 15, sort = id >> 4 & 3; bool node = (id & 8) != 0, green = (id & (a > 0. ? 64 : 128)) != 0; float w = max(px, .02), wg = min(w / max(.12, abs(dot(V, N))), 6.); float big = vnoise(vP.xy * .045), mid = vnoise(vP.xy * .6);
+        col = (sort == 2 ? vec3(.115, .113, .108) : vec3(.074, .074, .076)) * (.72 + .5 * big + .2 * mid); rough = .9; bool mouth = node && s < wc; float par = sort == 2 ? 0. : 2.3, white = 0., yellow = 0.;
+        #define LINE(x, h) (sat((h) * 2. / w) * (1. - smoothstep(max(h, w * .5), max(h, w * .5) + w * .5, abs(x))))
+        if (aa < hw && !mouth) {
+            if (node && wc > 0.) { white = max(white, share((a + hw) / 1.22, .25, .75, w / 1.22) * smoothstep(.6, .6 + wg, s - wc) * (1. - smoothstep(3.8, 3.8 + wg, s - wc))); white = max(white, LINE(s - wc - 5.6, .22)); }
+            float go = node ? smoothstep(6., 6.2, s - wc) : 1., n = float(max(lanes, 1)), lw = 2. * (hw - par) / n, q = (a + hw - par) / lw, k = floor(q + .5); if (k > .5 && k < n - .5) { bool m = (f & 16) != 0 && abs(k - n * .5) < .26; float l = LINE((q - k) * lw, .07); if (m) yellow = l * 1.6; else white = max(white, l * share(s / 12., 0., .3, wg / 12.)); }
+            if (par > 0. && (f & 32) == 0 && go > .5 && !green) { float b = hw - aa; vec2 c = vec2(s / 6., a > 0. ? 1. : 0.); float h = hash12(floor(c) + seed * 3.7 + 17. * c.y), x = (fract(c.x) - .5) * 6.; if (h < .82 && b < 2.2) { float body = (1. - smoothstep(2.15, 2.15 + wg, abs(x))) * smoothstep(.15, .15 + w, b) * (1. - smoothstep(2.05, 2.05 + w, b)); float t = fract(h * 37.7); vec3 paint = t < .3 ? vec3(.02) : t < .5 ? vec3(.09) : t < .72 ? vec3(.50) : t < .88 ? vec3(.30) : t < .94 ? vec3(.03, .05, .12) : vec3(.18, .02, .02); float glass = smoothstep(.75, .75 + w, abs(x + .2)) * (1. - smoothstep(1.45, 1.45 + w, abs(x + .2))); col = mix(col * .55, mix(paint, vec3(.03), glass * .85), body); } }
+            if (dist > 900. && !node) { float ln = floor(q), h = hash12(vec2(floor(s / 13.), ln + seed * 5.)); if (h < .16 && aa < hw - par) { float body = (1. - smoothstep(2.2, 2.2 + wg, abs((fract(s / 13.) - .5) * 13.))) * (1. - smoothstep(.9, .9 + w, abs(fract(q) - .5) * lw)); col = mix(col, h < .045 ? vec3(.45, .28, .02) : h < .1 ? vec3(.42) : vec3(.04), body); } }
+            col = mix(mix(col, vec3(.42), white * .75), vec3(.40, .26, .04), sat(yellow) * .7);
+        } else if (aa >= hw && !mouth) {
+            if (green) { col = mix(vec3(.050, .044, .032), mix(vec3(.060, .062, .030), vec3(.035, .062, .016), SEASON), smoothstep(.3, .7, vnoise(vP.xy * .35))) * (.8 + .4 * mid); rough = .95; } else { float t = hash12(floor(vP.xy / 1.55)); col = (sort == 2 ? vec3(.20) : vec3(.235, .228, .212)) * (.80 + .3 * big + .12 * (t - .5) * (1. - smoothstep(.3, 1.5, w))); }
+            col = mix(col, vec3(.30, .295, .28), LINE(aa - hw - .08, .08) * .8); }
+        ao = vA * (1. - .35 * smoothstep(500., 1800., dist)); emit = vec3(1., .80, .55) * col * LAMPS * 9.;
+    }
+    if (what != 3) { float far = smoothstep(1700., 5000., dist); col = mix(col, dot(col, vec3(.25, .65, .1)) * vec3(.90, 1., 1.14), .8 * far) * (1. - .46 * smoothstep(600., 2000., dist) * (1. - .4 * smoothstep(4000., 7500., dist))); }      // through kilometres of air the drone films keep dark from light, hardly red from grey
     float sun = sunAt(vP, N);
-    if (what == 1 || what == 2) N = normalize(N + V * (.45 * sat(1. - dot(N, V) * 4.) * sat(dist / 900.)));      // parapets, gables, hedges: seen flat, a town shows its sides and does not gleam
+    if (what == 1 || what == 2 || what == 5) N = normalize(N + V * (.45 * sat(1. - dot(N, V) * 4.) * sat(dist / 900.)));      // parapets, gables, hedges: seen flat, a town shows its sides and does not gleam
     o0 = vec4(sqrt(sat3(col)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, max(sun, .0));
 #ifdef MATID
     o0 = vec4(34. / 255., N * .5 + .5);

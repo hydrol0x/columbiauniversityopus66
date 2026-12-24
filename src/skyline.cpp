@@ -3,6 +3,7 @@
 // Everything lies in the index buffer from near to far and is drawn in that order with "nearer than what is there": at seven kilometres one step of the depth buffer is 20 m,
 // and the first to be drawn keeps its place.
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <unordered_map>
 #include "render.h"
@@ -14,11 +15,11 @@ extern "C" char* stbi_zlib_decode_malloc(const char* buffer, int len, int* outle
 namespace {
 struct FV { vec3 p; int8_t n[4]; uint8_t c[4]; uint16_t uv[2]; uint8_t e[4]; };      // e: sky it sees, seed, width of a bay and height of a floor in 1/40 m; c.a: what it is, see kind()
 static_assert(sizeof(FV) == 28, "skyline vertex");
-enum { WALL = 0, ROOF = 1, LAND = 2, WATER = 3, STEEL = 4 };
+enum { WALL = 0, ROOF = 1, LAND = 2, WATER = 3, STEEL = 4, STREET = 5 }; const uint32_t ROADS = 30000;
 struct Mesh2 { std::vector<FV> v; std::vector<uint32_t> i; };
 struct Piece { uint32_t cell, first, n; bool back; };      // a run of indices of one building
 struct Cell { vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; uint32_t first = 0, n = 0, back = 0; };
-std::vector<Cell> cells, trees; GLuint vao = 0, vaoT = 0, tex = 0; std::vector<uint8_t> hgt; const int HN = 1024; const float HC = 8;
+std::vector<Cell> cells, trees, roads; GLuint vao = 0, vaoT = 0, tex = 0; std::vector<uint8_t> hgt; const int HN = 1024; const float HC = 8;
 int state = -1; std::vector<uint8_t> file;
 bool block(const std::vector<uint8_t>& file, size_t& at, std::vector<uint8_t>& raw) {
     uint32_t h[3]; if (at + 12 > file.size()) return false; memcpy(h, &file[at], 12); int len = 0; char* t = stbi_zlib_decode_malloc((char*)&file[at + 12], int(h[2]), &len); at += 12 + h[2]; if (!t || len != int(h[0])) return false;
@@ -132,6 +133,36 @@ void land(Maker& M, const std::vector<uint8_t>& vb, const std::vector<uint8_t>& 
     M.flush();
 }
 }
+// Streets: strips from house to house laid over the ground wherever no detailed ground lies, painted by the shader; along the avenues near by the parked cars are bodies.
+namespace {
+struct Road { float ax, ay, bx, by; uint8_t half, kind, c0, c1, left, right, lanes, seed; uint8_t pad[4]; }; static_assert(sizeof(Road) == 28, "skyroad record");
+struct Relief {      // height of the land mesh, or of the plain ground between the near blocks
+    const World& w; std::unordered_map<int, std::vector<std::array<vec3, 3>>> T; static int key(float x, float y) { return int(std::floor(x / 100)) * 4096 + int(std::floor(y / 100)); }
+    Relief(const World& w_, const std::vector<uint8_t>& vb, const std::vector<uint8_t>& ib) : w(w_) { for (size_t k = 0; k + 12 <= ib.size(); k += 12) { std::array<vec3, 3> t; for (size_t j = 0; j < 3; j++) { const size_t v = size_t(rd<uint32_t>(ib, k + j * 4)) * 12; t[j] = {rd<float>(vb, v), rd<float>(vb, v + 4), rd<int16_t>(vb, v + 8) * .1f}; }
+        const vec3 lo = vmin(t[0], vmin(t[1], t[2])), hi = vmax(t[0], vmax(t[1], t[2])); if (lo.x > 4200 || hi.x < -4200 || lo.y > 4200 || hi.y < -4200) continue; for (float x = std::max(-4200.f, std::floor(lo.x / 100) * 100); x <= std::min(hi.x, 4200.f); x += 100) for (float y = std::max(-4200.f, std::floor(lo.y / 100) * 100); y <= std::min(hi.y, 4200.f); y += 100) T[key(x + 1, y + 1)].push_back(t); } }
+    bool at(vec2 p, float& z) const { const auto i = T.find(key(p.x, p.y)); if (i != T.end()) for (auto& t : i->second) { const vec2 a{t[0].x, t[0].y}, b{t[1].x, t[1].y}, c{t[2].x, t[2].y}; const float A = cross(b - a, c - a); if (std::fabs(A) < 1e-3f) continue; const float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u > -1e-3f && v > -1e-3f && q > -1e-3f) { z = u * t[0].z + v * t[1].z + q * t[2].z + .4f; return true; } }
+        if (Skyline::mine(p)) return false; z = std::max(1.6f, w.terrain.at(clampf(p.x, -2990, 2990), clampf(p.y, -3290, 3690))) - .22f + .3f; return true; }
+    bool detailed(vec2 p) const { return !Skyline::mine(p) && std::fabs(w.groundZ(p.x, p.y) - w.terrain.at(p.x, p.y)) > 1e-5f; }
+};
+void parked(Maker& M, vec3 p, vec2 d, uint32_t h) {      // a car at the kerb: body and cabin
+    static const uint8_t C[8][3] = {{40, 41, 44}, {58, 60, 64}, {196, 198, 200}, {150, 153, 156}, {214, 214, 210}, {46, 58, 92}, {118, 34, 32}, {92, 96, 100}}; const uint8_t* c = C[h & 7]; static const uint8_t glass[3] = {30, 34, 38}; const vec2 n{-d.y, d.x}; const float L = 2.2f + float(h >> 3 & 7) * .04f, W = .92f, H = .92f, T = 1.45f + float(h >> 6 & 3) * .12f;
+    auto box = [&](const uint8_t* wall, const uint8_t* top, float a0, float a1, float b0, float b1, float w0, float w1, float z0, float z1) { auto P = [&](float s, float o, float z) { return vec3{p.x + d.x * s + n.x * o, p.y + d.y * s + n.y * o, p.z + z}; }; const vec3 lo[4] = {P(a0, -w0, z0), P(a1, -w0, z0), P(a1, w0, z0), P(a0, w0, z0)}, hi[4] = {P(b0, -w1, z1), P(b1, -w1, z1), P(b1, w1, z1), P(b0, w1, z1)};
+        for (int k = 0; k < 4; k++) { const int j = (k + 1) & 3; const vec3 N = normalize(cross(lo[j] - lo[k], hi[k] - lo[k])); auto V = [&](vec3 q) { return vtx(q, N, wall, STEEL, 0, 0, 170, 0, 40, 40); }; M.quad(V(lo[k]), V(lo[j]), V(hi[j]), V(hi[k])); } auto V = [&](vec3 q) { return vtx(q, {0, 0, 1}, top, STEEL, 0, 0, 200, 0, 40, 40); }; M.quad(V(hi[0]), V(hi[1]), V(hi[2]), V(hi[3])); };
+    box(c, c, -L, L, -L + .1f, L - .15f, W, W - .05f, .22f, H); box(glass, c, -L + .5f, L - .95f, -L + 1.1f, L - 1.75f, W - .08f, W - .25f, H, T);
+}
+void streets(Maker& M, const World& w, const std::vector<uint8_t>& vb, const std::vector<uint8_t>& ib) {
+    std::vector<uint8_t> f, r; size_t at = 4; if (!readFile(assetPath("assets/world/skyroad.pak"), f) || !block(f, at, r)) return; const Relief R(w, vb, ib); size_t np = 0, nc = 0;
+    for (size_t k = 0; k + sizeof(Road) <= r.size(); k += sizeof(Road)) { const Road q = rd<Road>(r, k); const vec2 A{q.ax, q.ay}, B{q.bx, q.by}, d = normalize(B - A); const float L = length(B - A), half = q.half * .25f, w0 = std::min(L / 2, q.c0 ? q.c0 * .25f + 9 : 0.f), w1 = std::min(L / 2, q.c1 ? q.c1 * .25f + 9 : 0.f); const int sort = q.kind & 3, lanes = std::min<int>(q.lanes, 15);
+        auto run = [&](float s0, float s1, bool node, bool back) {      // back: counted from the far end, so that s is always the way from the crossing
+            if (s1 - s0 < .1f) return; const vec2 O = back ? B : A, e = back ? d * -1.f : d, n{-e.y, e.x}; const float lt = (back ? q.right : q.left) * .25f, rt = (back ? q.left : q.right) * .25f; const bool ml = q.kind & (back ? 16 : 8), mr = q.kind & (back ? 8 : 16); const vec2 mid = O + e * ((s0 + s1) / 2); const bool near = !Skyline::mine(mid) || std::max(std::fabs(mid.x), std::fabs(mid.y)) < 1500; const float step = near ? 9.f : 25.f; const int m = std::max(1, int(std::ceil((s1 - s0) / step)));
+            for (int i = 0; i < m; i++) { const float a = mixf(s0, s1, float(i) / m), b = mixf(s0, s1, float(i + 1) / m); const vec2 c = O + e * ((a + b) / 2); if (R.detailed(c) || R.detailed(c + n * half) || R.detailed(c - n * half)) continue; const vec2 p[4] = {O + e * a - n * (half + rt), O + e * b - n * (half + rt), O + e * b + n * (half + lt), O + e * a + n * (half + lt)}; float z[4]; bool ok = true; for (int j = 0; j < 4; j++) ok = ok && R.at(p[j], z[j]); if (!ok) continue;
+                const bool solid = sort == 1 && !node && std::fabs(e.y) > .8f && c.x > -700 && c.x < 700 && c.y > -1500 && c.y < 1500; const uint8_t rgb[3] = {q.half, back ? q.c1 : q.c0, uint8_t(lanes | (q.kind & 4 ? 16 : 0) | (solid ? 32 : 0))}; const float u = std::fmod(a, 180.f), base = u + (b - a); const int id = STREET | (node ? 8 : 0) | sort << 4 | (ml ? 64 : 0) | (mr ? 128 : 0);
+                M.begin(ROADS + uint32_t(std::min(9, int(length(c) / 400))) * 64 + uint32_t(int(std::floor((c.x + 4000) / 1000)) * 8 + int(std::floor((c.y + 4000) / 1000)))); auto V = [&](int j, float s, float o) { return vtx({p[j].x, p[j].y, z[j]}, {0, 0, 1}, rgb, id, s, o + 32, 185, q.seed, back ? q.right : q.left, back ? q.left : q.right); }; M.quad(V(0, u, -half - rt), V(1, base, -half - rt), V(2, base, half + lt), V(3, u, half + lt)); np++;
+                if (solid) { M.begin(cellOf(c)); for (float side : {-1.f, 1.f}) if (!(side > 0 ? ml : mr)) for (float s = std::ceil(a / 6) * 6; s < b; s += 6) { const uint32_t h = hash2(uint32_t(k * 2 + (side > 0)), uint32_t(int(s))); if ((h >> 16 & 15) > 12) continue; const float t = (s - a) / (b - a), o = side * (half - 1.15f), v = (o + half + rt) / (2 * half + lt + rt); const vec2 g = O + e * s + n * o; parked(M, {g.x, g.y, mixf(mixf(z[0], z[1], t), mixf(z[3], z[2], t), v) - .1f}, e, h); nc++; } } } };
+        run(0, w0, true, false); run(0, w1, true, true); if (L - w0 - w1 > .1f) run(w0, L - w1, false, false); }
+    M.flush(); fprintf(stderr, "skyline: %zu strips of street, %zu parked cars\n", np, nc);
+}
+}
 bool Skyline::tone(int bin, vec3& a) {
     static std::unordered_map<int, vec3> T; static bool read = false; if (!read) { read = true; std::vector<uint8_t> r; size_t at = 4; bool ok = ready(); for (int k = 0; k < 4 && ok; k++) { uint32_t h[3]; ok = at + 12 <= file.size(); if (ok) { memcpy(h, &file[at], 12); at += 12 + h[2]; } } if (ok && block(file, at, r)) for (size_t k = 0; k + 8 <= r.size(); k += 8) { auto q = [&](size_t j) { const float v = r[k + 4 + j] / 255.f; return v * v; }; T[int(rd<uint32_t>(r, k))] = {q(0), q(1), q(2)}; } }
     auto i = T.find(bin); if (i == T.end()) return false; a = i->second; return true;
@@ -139,9 +170,9 @@ bool Skyline::tone(int bin, vec3& a) {
 bool Skyline::ready() { if (state < 0) { state = !getenv("OLDCITY") && readFile(assetPath("assets/world/skyline.pak"), file) && file.size() > 8 && !memcmp(file.data(), "SKY1", 4); } return state > 0; }
 void Skyline::load(Renderer& r, World& w) {
     if (!ready()) return; const double t0 = nowSeconds(); hgt.assign(size_t(HN) * HN, 0); std::vector<uint8_t> hd, lv, rg, ed; size_t at = 4; if (!block(file, at, hd) || !block(file, at, lv) || !block(file, at, rg) || !block(file, at, ed)) { fprintf(stderr, "skyline.pak is damaged\n"); state = 0; return; }
-    Maker M; houses(M, hd, lv, rg, ed); landmarks(M); std::vector<uint8_t> lf, vb, ib, wb, tb; at = 4; if (readFile(assetPath("assets/world/skyland.pak"), lf) && block(lf, at, vb) && block(lf, at, ib) && block(lf, at, wb) && block(lf, at, tb)) land(M, vb, ib, wb);
+    Maker M; houses(M, hd, lv, rg, ed); landmarks(M); std::vector<uint8_t> lf, vb, ib, wb, tb; at = 4; if (readFile(assetPath("assets/world/skyland.pak"), lf) && block(lf, at, vb) && block(lf, at, ib) && block(lf, at, wb) && block(lf, at, tb)) { land(M, vb, ib, wb); streets(M, w, vb, ib); }
     std::vector<Piece>& pc = M.pc; std::stable_sort(pc.begin(), pc.end(), [](const Piece& a, const Piece& b) { return a.cell != b.cell ? a.cell < b.cell : a.back < b.back; });
-    std::vector<uint32_t> idx; idx.reserve(M.m.i.size()); cells.clear(); uint32_t last = ~0u; for (auto& p : pc) { if (p.cell != last) { cells.push_back({}); cells.back().first = uint32_t(idx.size()); last = p.cell; } auto& c = cells.back(); for (uint32_t k = 0; k < p.n; k++) { const uint32_t i = M.m.i[p.first + k]; idx.push_back(i); c.lo = vmin(c.lo, M.m.v[i].p); c.hi = vmax(c.hi, M.m.v[i].p); } (p.back ? c.back : c.n) += p.n; }
+    std::vector<uint32_t> idx; idx.reserve(M.m.i.size()); cells.clear(); roads.clear(); uint32_t last = ~0u; for (auto& p : pc) { auto& cs = p.cell >= ROADS ? roads : cells; if (p.cell != last) { cs.push_back({}); cs.back().first = uint32_t(idx.size()); last = p.cell; } auto& c = cs.back(); for (uint32_t k = 0; k < p.n; k++) { const uint32_t i = M.m.i[p.first + k]; idx.push_back(i); c.lo = vmin(c.lo, M.m.v[i].p); c.hi = vmax(c.hi, M.m.v[i].p); } (p.back ? c.back : c.n) += p.n; }
     // the near blocks stand in the way of the sun too
     { const float O = -HN * HC / 2; for (int j = 0; j < HN; j++) for (int i = 0; i < HN; i++) { const vec2 q{O + (i + .5f) * HC, O + (j + .5f) * HC}; if (!mine(q)) { const float z = roofAt(q, -1); hgt[size_t(j) * HN + size_t(i)] = uint8_t(clampf(z, 0, 255)); } } }
     glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, HN, HN, 0, GL_RED, GL_UNSIGNED_BYTE, hgt.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
@@ -157,7 +188,8 @@ void Skyline::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
     if (!vao || !sw(SW_SKYLINE)) return; static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skyline.frag", r.idPass ? "#define SURFACE\n#define MATID\n" : "#define SURFACE\n");
     const bool out = std::fabs(c.p.x) > 1100 || std::fabs(c.p.y) > 1300; static Renderer::Runs runs; runs.clear(); size_t n = 0, nc = 0;
     for (auto& q : cells) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { const uint32_t k = q.n + (out ? q.back : 0); runs.add(Renderer::Range{q.first, k, q.lo, q.hi}); n += k; nc++; }
-    if (!n) return; glUseProgram(p.id); r.bind(0, GL_TEXTURE_2D, tex, p, "uHgt"); glUniform4f(p.u("uHgtR"), -HN * HC / 2, -HN * HC / 2, 1 / (HN * HC), 0); glBindVertexArray(vao); glEnable(GL_CULL_FACE); glDepthFunc(GL_LESS); r.drawRuns(runs); glDepthFunc(GL_LEQUAL); r.stats[0] += int(n / 3); size_t nt = 0;
+    if (!n) return; glUseProgram(p.id); r.bind(0, GL_TEXTURE_2D, tex, p, "uHgt"); glUniform4f(p.u("uHgtR"), -HN * HC / 2, -HN * HC / 2, 1 / (HN * HC), 0); glBindVertexArray(vao); glEnable(GL_CULL_FACE); glDepthFunc(GL_LESS); r.drawRuns(runs); r.stats[0] += int(n / 3); size_t nt = 0;
+    runs.clear(); for (auto& q : roads) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add(Renderer::Range{q.first, q.n, q.lo, q.hi}); nt += q.n; } if (nt) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-2, -2); r.drawRuns(runs); glPolygonOffset(0, 0); glDisable(GL_POLYGON_OFFSET_FILL); r.stats[0] += int(nt / 3); nt = 0; } glDepthFunc(GL_LEQUAL);
     if (vaoT) { runs.clear(); for (auto& q : trees) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add(Renderer::Range{q.first, q.n, q.lo, q.hi}); nt += q.n; } if (nt) { static Renderer::Prog tree[2]; Renderer::Prog& p = tree[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skytree.frag", r.idPass ? "#define SURFACE\n#define TREES\n#define MATID\n" : "#define SURFACE\n#define TREES\n"); glUseProgram(p.id); glBindVertexArray(vaoT); glDisable(GL_CULL_FACE); r.drawRuns(runs); glEnable(GL_CULL_FACE); r.stats[0] += int(nt / 3); } }
     static const bool say = getenv("SKYSTATS"); if (say) fprintf(stderr, "skyline: %zu tris, %zu cells, %zu trees\n", n / 3, nc, nt / 6);
 }
