@@ -5,6 +5,8 @@
 #include "railkit.h"
 #include <functional>
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
+float lernerWallTop(float x) {      // top of the wall before Lerner's glass, read off seconds 188 to 196 and the lidar; its short last piece past x -54.9 lies lower
+    static const float X[] = {-78.25f, -77.8f, -75.f, -72.6f, -70.8f, -66.f, -60.f, -54.9f, -54.85f}, Z[] = {40.13f, 40.13f, 40.18f, 40.46f, 40.64f, 40.70f, 40.64f, 40.60f, 40.54f}; for (int k = 0; k < 8; k++) if (x < X[k + 1]) return mixf(Z[k], Z[k + 1], clampf((x - X[k]) / (X[k + 1] - X[k]), 0, 1)); return Z[8]; }
 namespace {
 using Height = std::function<float(vec2)>;
 const Mat G = M_GRANITE_PALE;
@@ -54,7 +56,7 @@ void build(World& w) {
         paleStone(b, v0, 60.f); b.tint = {}; }
     // Butler's west bed: along the foot of the ramp and down the lane, stepping out a brick's length after the corner
     {   // before Lerner: wall, a strip of bark, a row of low box balls grown together, the wire fence of the lawn (sept 186 to 196)
-        const Height top = [](vec2 q) { static const float X[] = {-78.25f, -77.8f, -75.f, -72.6f, -70.8f, -54.9f}, Z[] = {40.13f, 40.13f, 40.16f, 40.42f, 40.56f, 40.60f}; for (int k = 0; k < 5; k++) if (q.x < X[k + 1]) return mixf(Z[k], Z[k + 1], clampf((q.x - X[k]) / (X[k + 1] - X[k]), 0, 1)); return Z[5]; };
+        const Height top = [](vec2 q) { return lernerWallTop(q.x); };
         sitWall(w, {{-77.82f, -189.02f}, {-54.9f, -189.02f}}, .50f, top, g, {10.92f, 14.52f, 18.12f, 21.72f}); sitWall(w, {{-54.89f, -188.88f}, {-50.62f, -188.88f}}, .46f, [](vec2) { return 40.54f; }, g);
         int k = 0; for (float x = -70.6f; x < -51.2f; x += .77f, k++) { const float u = hashf(k, 188), v = hashf(k, 187); if (std::fabs(x + 68.1f) < .55f) continue; plant(w, "box", x + (u - .5f) * .14f, -187.32f + (v - .5f) * .16f, .37f + .08f * u, .60f + .14f * v, {206, 220, 178}); }
         rk::meshFence(w, {{-73.3f, -186.50f}, {-52.3f, -186.50f}}, .95f, 2.43f); }
