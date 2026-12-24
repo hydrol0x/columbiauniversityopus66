@@ -153,7 +153,7 @@ const Plant kPlants[] = {
     {"beech", 1.20f, 5.8f, 0, T_OVATE, .094f, .064f, 16000, 9, .03f, .25f, .16f, {.105f, .105f, .068f}, {.20f, .205f, .13f}, {.31f, .31f, .18f}, {.30f, .26f, .24f}, NONE, 0, 0, NOC, NOC, NOC, 420},
     // in the tubs: many thin stems, the crown open enough to see the sky through
     {"purplevase", .82f, 1.75f, 16, T_OVATE, 0.052f, 0.034f, 913, 8, 0.24f, .20f, .14f, {.10f, .07f, .08f}, {.20f, .115f, .135f}, {.31f, .19f, .20f}, {.26f, .19f, .18f}, NONE, 0, 0, NOC, NOC, NOC, 300},
-    {"tubdogwood", 1.0f, 2.35f, 14, T_BROAD, 0.085f, 0.050f, 1700, 8, 0.24f, .34f, .20f, {.095f, .150f, .075f}, {.165f, .240f, .115f}, {.29f, .37f, .19f}, {.40f, .38f, .32f}, NONE, 0, 0, NOC, NOC, NOC, 300},      // the small tree in the tub before Lerner (188)
+    {"tubdogwood", 1.0f, 2.35f, 14, T_BROAD, 0.085f, 0.050f, 1614, 8, 0.24f, .34f, .20f, {.095f, .150f, .075f}, {.165f, .240f, .115f}, {.29f, .37f, .19f}, {.40f, .38f, .32f}, NONE, 0, 0, NOC, NOC, NOC, 300},      // the small tree in the tub before Lerner (188)
     {"greenvase", .85f, 1.95f, 13, T_BROAD, 0.088f, 0.056f, 1114, 8, 0.26f, .30f, .16f, {.17f, .26f, .08f}, {.34f, .48f, .15f}, {.50f, .64f, .22f}, {.52f, .46f, .36f}, NONE, 0, 0, NOC, NOC, NOC, 300},
     {"fantree", 1.25f, 2.75f, 9, T_OVATE, .075f, .040f, 1413, 8, .34f, .30f, .16f, {.24f, .26f, .07f}, {.48f, .50f, .13f}, {.66f, .66f, .20f}, {.50f, .46f, .42f}, NONE, .036f, 0, NOC, NOC, NOC, 400},
     {"liriope", .24f, .30f, 0, T_LINEAR, .30f, .012f, 60, 0, 0, .55f, .10f, {.14f, .22f, .10f}, {.27f, .40f, .20f}, {.38f, .52f, .30f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 90},
