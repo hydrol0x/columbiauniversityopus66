@@ -124,6 +124,7 @@ void gardenGround(World& w);                 // lawns of Morningside Gardens (b_
 void seminaryGround(World& w);               // court of the Jewish Theological Seminary (b_jts.cpp)
 bool underLine(float x, float y); void viaductGround(World& w);      // area_viaduct.cpp
 void dodgeGymGround(World& w);               // stairs and floor of the way down to the fitness centre (area_dodgegym.cpp)
+void dodgeNorth(World& w);                   // doors, rooms, steps and ramp of Dodge Hall's north front, balustrades of the terrace before it (area_dodgenorth.cpp)
 void checkTreeBeds(const World& w);           // TREEBEDS=1: how far every trunk stands from the middle of its bed, pit or grate (check_beds.cpp)
 void benchGround(World& w);                  // floors of the two curved seats beside Low (area_benches.cpp)
 void unionGround(World& w);                  // quadrangle and beds of Union Seminary (b_union.cpp)
