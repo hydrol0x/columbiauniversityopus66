@@ -1,7 +1,7 @@
 """The file the engine reads: assets/person/body.bin. Parts (head, hands, trousers ...) of 32-byte corners, each at up to three ranges, bound to the 44 bones.
 'BODY' u16 parts u16 bones; bones: 3 f32 place, i16 parent; parts: name, u8 layer, u8 kind, u8 ranges, per range u32 corners u32 indices, then all corners and all indices (u32).
 corner: 3 f32 place, normal 10:10:10:2, 2 u16 uv, 4 u8 bones, 4 u8 weights, u8 layer u8 kind u8 shade u8 tint"""
-import struct, numpy as np
+import os, struct, numpy as np
 from skeleton import *
 KIND = dict(plain=0, skin=1, hair=2, eye=3, denim=4, knit=5, shell=6, rubber=7, leather=8)
 TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, umbrella=5, cap=6, eyes=7, bare=0, tights=3, skirt=8, tail=2, tote=5, peak=6, bikeframe=5, caseshell=5, towel=5)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
@@ -56,7 +56,7 @@ def order(tri, nv):
         if m[i] < 0: m[i] = k; k += 1
     inv = np.argsort(np.where(m < 0, 1 << 30, m), kind='stable')[:k]; return m[tri], inv
 def write(path, joints, parts, sole=.022):
-    with open(path, 'wb') as f:
+    with open(path + '.new', 'wb') as f:      # work trees share these files (hard links): never write into the old one
         f.write(struct.pack('<4sHH', b'BODY', len(parts), len(BONES)))
         for b in range(len(BONES)): f.write(struct.pack('<3fh', *(joints[b] + [0, 0, sole]), PARENT[b]))
         for name, layer, kind, lods in parts:
@@ -67,3 +67,4 @@ def write(path, joints, parts, sole=.022):
                 tri, inv = order(l.tri, len(l.v)); bi, bw = four(l.w[inv]); d = np.zeros(len(inv), np.dtype([('p', '<3f4'), ('n', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])); d['p'] = l.v[inv] + [0, 0, sole]; d['n'] = packn(l.n[inv]); d['uv'] = np.round(np.clip(l.uv[inv], 0, 1) * 65535); d['b'], d['w'] = bi, bw; d['x'][:, 0] = layer; d['x'][:, 1] = KIND[kind]; d['x'][:, 2] = l.shade[inv]; d['x'][:, 3] = tint(name); out.append((d, tri)); f.write(struct.pack('<II', len(d), tri.size))
             for d, tri in out: f.write(d.tobytes()); f.write(tri.astype('<u4').tobytes())
             print('%-10s layer %d %-7s %s triangles' % (name, layer, kind, [len(t) for _, t in out]))
+    os.replace(path + '.new', path)
