@@ -55,7 +55,7 @@ def two(hip, ankle, l1, l2, fwd):
     """knee and the directions of thigh and shin: hip and ankle given, the knee towards fwd"""
     d = ankle - hip; D = np.linalg.norm(d, axis=-1, keepdims=True); D2 = np.minimum(D, (l1 + l2) * .9995); u = d / D; a = (l1 * l1 - l2 * l2 + D2 * D2) / (2 * D2); h = np.sqrt(np.maximum(l1 * l1 - a * a, 0)); f = fwd - (fwd * u).sum(-1, keepdims=True) * u; f /= np.linalg.norm(f, axis=-1, keepdims=True); return hip + u * a + f * h, hip + u * D2
 def basis(z, x): z = z / np.linalg.norm(z, axis=-1, keepdims=True); x = x - (x * z).sum(-1, keepdims=True) * z; x /= np.linalg.norm(x, axis=-1, keepdims=True); return np.stack([x, np.cross(z, x), z], -1)
-def finish(C, name, to=None, bob=1, lean=0, armout=0, report=True, run=False):
+def finish(C, name, to=None, bob=1, lean=0, armout=0, report=True, run=False, ahead=0):
     """average, planted feet, our legs solved again, fingers and twist -> local rotations"""
     H = rig.H; G = ortho(np.mean([c['G'] for c in C], 0)); P = {n: np.mean([c['P'][n] for c in C], 0) for n in C[0]['P']}; L = np.mean([c['L'] for c in C]); sec = np.mean([c['sec'] for c in C]); v = L / sec; ph = np.arange(K) / K; fast = 1
     if to: fast = to[0] / v; v, L = to; sec = L / v; P = {n: x * [1, 1, 1] for n, x in P.items()}
@@ -68,16 +68,16 @@ def finish(C, name, to=None, bob=1, lean=0, armout=0, report=True, run=False):
         i = ID[b]
         if b in ('spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'): y = np.arctan2(G[:, i, 1, 0], G[:, i, 0, 0]).mean(); G[:, i] = axis([0, 0, 1], -np.degrees(y)) @ G[:, i]
     pit = lambda i: np.degrees(np.arcsin(np.clip(-G[:, i, 2, 0], -1, 1))); tilt = [round(pit(ID[b]).mean(), 1) for b in ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head')]
-    want = np.interp(v, [0, 1.3, 1.9, 3, 4.5, 7], [0, 2, 3, 7, 9, 13]) + lean      # lean of the chest: people hold themselves nearly upright and lean into a run
+    want = np.interp(v, [0, 1.3, 1.9, 3, 4.5, 7], [0, 2, 3, 4, 6, 9]) + lean      # lean of the chest: people hold themselves nearly upright and lean into a run
     for b, share in (('pelvis', .55), ('spine_01', .7), ('spine_02', .85), ('spine_03', 1), ('neck_01', .5), ('head', .12)): i = ID[b]; G[:, i] = axis([0, 1, 0], want * share + (6 if b == 'neck_01' else 0) - pit(i).mean()) @ G[:, i]
     w = 1.0
     # arms: the shoulders of the takes are not ours; hold the upper arms off the body and the swing as it was
     for s, sg in (('_l', 1), ('_r', -1)):
         for b in ('clavicle',): i = ID[b + s]; M = ortho(G[:, i].mean(0)); G[:, i] = G[:, ID['spine_03']] @ ortho(np.eye(3) + .5 * (M.T @ G[:, i] - np.eye(3)))
         for b, c in (('upperarm', 'lowerarm'),):
-            i = ID[b + s]; dr = (H[ID[c + s]] - H[i]); dr /= np.linalg.norm(dr); d = G[:, i] @ dr; ab = np.degrees(np.arctan2(d[:, 1] * sg, -d[:, 2] + 1e-9)); w0 = 12 + armout; sh = w0 - ab.mean(); R = axis([1, 0, 0], sh * sg)
+            i = ID[b + s]; dr = (H[ID[c + s]] - H[i]); dr /= np.linalg.norm(dr); d = G[:, i] @ dr; ab = np.degrees(np.arctan2(d[:, 1] * sg, -d[:, 2] + 1e-9)); w0 = (6 if run else 10) + armout; sh = w0 - ab.mean(); R = axis([1, 0, 0], sh * sg)
             for q in ('upperarm', 'lowerarm', 'hand'): G[:, ID[q + s]] = R @ G[:, ID[q + s]]
-        if run: rel = np.swapaxes(G[:, ID['upperarm' + s]], 1, 2) @ G[:, ID['lowerarm' + s]]; new = G[:, ID['upperarm' + s]] @ slerp(rel, .87); G[:, ID['hand' + s]] = new @ np.swapaxes(G[:, ID['lowerarm' + s]], 1, 2) @ G[:, ID['hand' + s]]; G[:, ID['lowerarm' + s]] = new      # these runners carried their fists at the chin
+        if run: rel = np.swapaxes(G[:, ID['upperarm' + s]], 1, 2) @ G[:, ID['lowerarm' + s]]; new = G[:, ID['upperarm' + s]] @ slerp(rel, .80); G[:, ID['hand' + s]] = new @ np.swapaxes(G[:, ID['lowerarm' + s]], 1, 2) @ G[:, ID['hand' + s]]; G[:, ID['lowerarm' + s]] = new      # these runners carried their fists at the chin
     # legs: hips up and down as recorded, the ankles where they were, soles on the ground
     hipz = P['hip'][:, 2] - P['hip'][:, 2].mean(); pel = np.stack([(P['hip'][:, 0] - P['hip'][:, 0].mean()) * .9, P['hip'][:, 1] * .95, hipz * bob], -1); foot = {}; on = {}; ank0 = H[ID['foot_l'], 2]
     for s in ('_l', '_r'):
@@ -91,9 +91,23 @@ def finish(C, name, to=None, bob=1, lean=0, armout=0, report=True, run=False):
         # the planted point goes back at the speed of the walk, no faster and no slower: the ball of the foot, where the heel has left; the heel before the sole is down
         o = np.argsort(mid); ball = A + (G[:, i] @ off['ball']); hl = A + (G[:, i] @ off['heel']); tr = -v * mid * sec; x0 = np.median((ball[:, :2] - np.stack([tr, 0 * tr], -1))[flat], 0); gait = np.zeros((K, 2)); b_ = x0 + np.stack([tr, 0 * tr], -1) - ball[:, :2]; h_ = x0 - (off['ball'] - off['heel'])[:2] + np.stack([tr, 0 * tr], -1) - hl[:, :2]; e = np.clip(mid / (duty * .35), 0, 1)[:, None]; gait = h_ * (1 - e) + b_ * e; gait[~st] = 0; ends = gait[o][int(st.sum()) - 1], gait[o][0]; sw = np.clip((mid - duty) / (1 - duty), 0, 1)[:, None]; sm = sw * sw * (3 - 2 * sw); gait = np.where(st[:, None], gait, ends[0] * (1 - sm) + ends[1] * sm); A[:, :2] += gait; foot[s] = A
     # the height of the hips: the legs of the standing one must reach, nearly straight in the middle of a walking step
-    hip0 = H[ID['thigh_l']] - H[0]; l1 = np.linalg.norm(H[ID['calf_l']] - H[ID['thigh_l']]); l2 = np.linalg.norm(H[ID['foot_l']] - H[ID['calf_l']]); z = []; bend = np.interp(v, [0, 1.3, 1.9, 2.4, 3.5, 5, 8], [.997, .9975, .996, .982, .977, .97, .965])
-    for s in on: th = np.einsum('kij,j->ki', G[:, 0], H[ID['thigh' + s]] - H[0]) + pel; q = foot[s] - th; r = np.sqrt(np.maximum(((l1 + l2) * bend) ** 2 - q[:, 0] ** 2 - q[:, 1] ** 2, 0)); z.append(np.where(on[s][2], foot[s][:, 2] + r - th[:, 2], 9))
-    z = np.concatenate(z); pel[:, 2] += np.sort(z)[max(1, int(.04 * K))]      # a few keys may straighten the leg fully
+    l1 = np.linalg.norm(H[ID['calf_l']] - H[ID['thigh_l']]); l2 = np.linalg.norm(H[ID['foot_l']] - H[ID['calf_l']]); far = lambda knee: np.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * np.cos(np.radians(knee)))
+    knee = lambda u: np.interp(u, *(([0, .2, .5, .72, .85, 1], [6, np.interp(v, [.8, 1.3, 2], [11, 16, 21]), 9, 7, 13, 36]) if not run else ([0, .4, .75, 1], [np.interp(v, [2.5, 6], [16, 24]), np.interp(v, [2.5, 6], [39, 44]), 28, 20])))      # bend of the standing knee through the stance, as gait laboratories measure it
+    if ahead: pel[:, 0] -= ahead
+    th = {s: np.einsum('kij,j->ki', G[:, 0], H[ID['thigh' + s]] - H[0]) + pel for s in on}; za = 0; wa = 0
+    for s in on: mid, duty, st, flat = on[s]; u = mid / duty; q = foot[s] - th[s]; z = foot[s][:, 2] + np.sqrt(np.maximum(far(knee(u)) ** 2 - q[:, 0] ** 2 - q[:, 1] ** 2, .01)) - th[s][:, 2]; w = np.where(st, np.clip(np.minimum(u / .22, (.88 - u) / .25), 1e-3, 1), 0) ** 2; za = za + w * (z + pel[:, 2]); wa = wa + w
+    B = np.stack([np.ones(K)] + [f(2 * np.pi * h * ph) for h in (2, 4) for f in (np.cos, np.sin)], -1); sw = np.sqrt(wa)[:, None]; reg = np.diag([0, .01, .01, .05, .05]) * K ** .5 * .6; c = np.linalg.lstsq(np.vstack([B * sw, reg]), np.concatenate([za / np.maximum(np.sqrt(wa), 1e-9), np.zeros(5)]), rcond=None)[0]; wave = B[:, 1:] @ c[1:]; wave *= min(1, np.interp(v, [1, 1.8, 2.6, 4, 6], [.035, .05, .085, .085, .07]) / np.ptp(wave)); pel[:, 2] = wave + ((za - wa * wave).sum() / wa.sum())      # hips rise over the standing leg twice a stride
+    for s in on:      # where the leg is too short for that the heel leaves the ground (behind), or the toes come up (in front): turned about the point that stands
+        mid, duty, st, flat = on[s]; u = mid / duty; i = ID['foot' + s]; t = ID['ball' + s]; h = np.einsum('kij,j->ki', G[:, 0], H[ID['thigh' + s]] - H[0]) + pel; add = np.zeros(K)
+        for k in np.where(st)[0]:
+            o = off['ball'] if u[k] > .35 else off['heel']; sg = 1 if u[k] > .35 else -1; p = foot[s][k] + G[k, i] @ o
+            for a in np.arange(0, 50 if sg > 0 else 14, .5):
+                add[k] = a * sg
+                if np.linalg.norm(p - axis([0, 1, 0], a * sg) @ G[k, i] @ o - h[k]) < far(min(knee(u[k]), 7)): break
+        rise = add * (add > 0); after = (mid >= duty) & (mid < duty + .12); last = rise[st][np.argmax(mid[st])]; add = np.where(after, last * (1 - (mid - duty) / .12) ** 2, add)
+        o = np.argsort(mid); add[o] = np.convolve(np.pad(add[o], 2, mode='wrap'), [.1, .2, .4, .2, .1], 'valid')
+        for k in np.where(np.abs(add) > .01)[0]: o = off['ball'] if u[k] > .35 else off['heel']; R = axis([0, 1, 0], add[k]); foot[s][k] += (G[k, i] - R @ G[k, i]) @ o; G[k, i] = R @ G[k, i]
+        print('   heel', s, 'raised by %.0f at most, toes by %.0f' % (add.max(), -add.min()))
     X = np.zeros((K, len(BONES), 3)); ang = {}
     for s in on:
         i, k_, a = ID['thigh' + s], ID['calf' + s], ID['foot' + s]; th = np.einsum('kij,j->ki', G[:, 0], H[i] - H[0]) + pel; fw = np.einsum('kij,j->ki', G[:, i], [1, 0, 0]); ff = np.einsum('kij,j->ki', G[:, a], [1, 0, 0]); fw = loop(ff * .5 + np.einsum('kij,j->ki', G[:, 0], [1, 0, 0]) * .5, 5); kn, an = two(th, foot[s], l1, l2, fw); foot[s] = an
@@ -174,7 +188,7 @@ def dress(G, curl):
     for b, p in (('bag', 'spine_03'), ('hair', 'head'), ('eye_l', 'head'), ('eye_r', 'head'), ('coat_f', 'pelvis'), ('coat_b', 'pelvis')): G[:, ID[b]] = G[:, ID[p]]
 def main():
     global rig; rig = Rig(sys.argv[1]); B = sys.argv[2]; t = lambda *n: [f for x in n for f in sorted(glob.glob('%s/%s.bvh' % (B, x)))]; out = []
-    for name, C, o in (('stroll', gather(t('104_02', '104_35'), .7, 1.0), {}), ('walk', gather(t('35_*'), 1.0, 1.5), {}), ('brisk', gather(t('07_12', '08_0*', '07_0*'), 1.65, 2.2), {}), ('jog', gather(t('35_*', '16_*'), 2.5, 3.1), dict(run=True)), ('run', gather(t('35_*', '16_*'), 3.4, 4.6), dict(run=True)), ('sprint', gather(t('16_*'), 4.0, 9), dict(run=True, to=(5.8, 3.74)))):
+    for name, C, o in (('stroll', gather(t('104_02', '104_35'), .7, 1.0), dict(ahead=.07)), ('walk', gather(t('35_*'), 1.0, 1.5), {}), ('brisk', gather(t('07_12', '08_0*', '07_0*'), 1.65, 2.2), {}), ('jog', gather(t('35_*', '16_*'), 2.5, 3.1), dict(run=True)), ('run', gather(t('35_*', '16_*'), 3.4, 4.6), dict(run=True)), ('sprint', gather(t('16_*'), 4.0, 9), dict(run=True, to=(5.8, 3.74)))):
         print(name, [(c['src'], round(c['v'], 2)) for c in C][:12])
         if C: out.append(finish(C, name, **o))
     out.insert(0, stand('idle', B + '/82_08.bvh', .2, 7.8))
