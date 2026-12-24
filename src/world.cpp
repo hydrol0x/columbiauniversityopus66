@@ -37,7 +37,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* AGGREGATE: the slabs of Low Plaza, tan concrete with its gravel laid bare */ {M_SIDEWALK, 1.8f, 1, 0, 1, 0.420f, 0.388f, 0.378f, 40}, /* PLAZABRICK: its bricks (shaders/plaza.glsl) */ {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.465f, 0.390f, 0.365f, 9},
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2464f, 0.08356f, 0.08764f, 1},
     /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.297f, 1.353f, 1.809f, 1},
-    /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.545f, 0.535f, 0.612f, 8},
+    /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.605f, 0.585f, 0.675f, 8},
     /* CATHSTONE: limestone of St John the Divine, coloured in shaders/cathedral.glsl; the numbers here serve the light bake */ {M_LIMESTONE, 1.6f, 1, 0, .8f, .70f, .74f, .80f, 0},
     /* ECBRICK: smooth face brick of 4 by 8 inches in running bond (East Campus); its mean brought to 1 so that the tint is the colour of the brick */ {M_TERRACOTTA, 1.24f, -.64f, 0, .35f, 2.053f, 2.288f, 3.003f, 1},
     /* BRICK_WING: Flemish bond with glazed green headers in lozenges (Havemeyer extension; the rule for them stands in gbuffer.frag) */ {Mat(L_BRICK_CHAPEL), 1.836f, 1, 0, 1, 2.190f, 2.820f, 3.130f, 1},

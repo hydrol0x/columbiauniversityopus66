@@ -55,6 +55,16 @@ Brick band(vec2 p, int k) {
     if (row < 9.) { float m = R - (row + .5) * PL, u = a * m / FW + .37 * row, i = floor(u); return single(vec2(v - (row + .5) * PL, (i + .5 - u) * FW), -n, vec2(i, row + 40.), PW / FW); }
     return running(p.x, p.y, vec2(1, 0), 7., FW);      // between the two rings of headers the bricks lie straight, cut to the curve
 }
+float zoneOf(vec2 p, vec4 r) { vec2 d = min(p - r.xz, r.yw - p); return smoothstep(-2., 2., min(d.x, d.y)); }      // r: x0 x1 y0 y1, soft over four metres
+// The paving was laid and mended at different times, and its red differs from court to court: measured on the autumn film in sun and shade, area by area. Low Plaza is an even crimson with fine pale joints; along College Walk and to the north it is greyer.
+// mean: colour of the sheet as a whole, j: 1 in a joint
+void brickArea(vec2 p, bool deck, vec3 mean, float j, inout vec3 alb) {
+    if (deck) { if (p.x > 115.) alb *= vec3(.86, .90, .86); return; }
+    float low = zoneOf(p, vec4(-46., 46., -106., -38.)), w = zoneOf(p, vec4(-120., 118., -142., -106.));
+    vec3 k = mix(vec3(1.), vec3(.90, 1.06, 1.16), w); k = mix(k, vec3(1.13, 1.17, 1.20), zoneOf(p, vec4(46., 115., -106., 60.))); k = mix(k, vec3(.97, 1.10, 1.22), zoneOf(p, vec4(-120., 115., 60., 215.)));
+    k = mix(k, vec3(1.13, 1.13, 1.11), zoneOf(p, vec4(-120., -46., -106., 60.))); k = mix(k, vec3(1.06, 1.03, 1.05), zoneOf(p, vec4(-120., 66., -265., -142.))); k = mix(k, vec3(1.06, .90, .93), low);
+    if (low > 0.) { alb = mix(alb, mean, .62 * low * (1. - j)); alb = mix(alb, vec3(.34, .285, .265), low * j * (.30 + .55 * smoothstep(.30, .62, vnoise(p * .37 + 5.) * .6 + vnoise(p * 1.9) * .4))); } alb *= k;
+}
 bool gBorder = false;      // the brick belongs to the courses along a kerb
 // Where most people walk the field of two paths is worn to a grey-brown, while the courses along the kerb keep their red: from John Jay north (film of early autumn, 352 to 384) and the one between Lewisohn and Mathematics (1544, 1552); before John Jay's doors half as much (346). Lightness stays.
 void wornField(vec2 p, vec2 unit, inout vec3 alb) {
