@@ -8,6 +8,7 @@ float sunAt(vec3 p, vec3 n) {      // the sun followed over a map of the heights
     if (uSunCol.w <= 0. || dot(n, uSunDir.xyz) <= 0.) return uSunCol.w > 0. ? 0. : 1.; float h = length(uSunDir.xy); vec2 d = uSunDir.xy / max(h, .05); float k = uSunDir.z / max(h, .05), lit = 1., t = 5.; vec2 q = p.xy + n.xy * 7.;
     for (int i = 0; i < 12; i++) { vec2 u = (q + d * t - uHgtR.xy) * uHgtR.z; if (any(greaterThan(abs(u - .5), vec2(.499)))) break; float z = textureLod(uHgt, u, 0.).r * 255.; lit = min(lit, sat(.5 + (p.z + t * k - z) / (2. + t * .04))); if (lit <= 0.) break; t = t * 1.35 + 3.; } return lit;
 }
+#include "river.glsl"
 void main() {
     int id = int(vC.a * 255. + .5), what = id & 7; vec3 N = normalize(vN), V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 col = vC.rgb * vC.rgb, emit = vec3(0); float rough = .85, ao = vA, seed = floor(vE.x * 255. + .5), cl = 0.;
     float px = dist / (uProj[1][1] * PIXH * .5);
@@ -45,9 +46,7 @@ void main() {
         if (k == 0) { vec2 g = vP.xy / vec2(27., 34.), q = floor(g); float h = hash12(q); col = mix(col, h < .35 ? vec3(.05) : h < .6 ? vec3(.20) : h < .8 ? vec3(.13, .095, .08) : mix(vec3(.06, .058, .045), vec3(.03, .055, .015), SEASON), smoothstep(2500., 5000., dist)); float yard = smoothstep(.52, .62, vnoise(vP.xy * .045 + 3.)); col = mix(col * vec3(.62), mix(vec3(.040, .036, .028), vec3(.035, .060, .016), SEASON), yard * .7 * (1. - smoothstep(2500., 5000., dist))); emit = vec3(1., .80, .55) * col * LAMPS * 9. * (1. - yard); }      // under street lamps some 25 lux      // far off, the low town that is not modelled: roofs, trees, yards
         rough = .95;
     } else if (what == 3) {      // the rivers
-        float s = sat(.5 + dist * .0009); vec2 q = vP.xy, wd = vec2(.8, .6); float t = TIME; vec2 g = vec2(0); float w = max(px, .02);
-        for (int i = 0; i < 4; i++) { float f = i == 0 ? .055 : i == 1 ? .17 : i == 2 ? .55 : 1.7, A = 1. - smoothstep(.15, .6, w * f * (1. + 3. * sat(.2 - V.z) * 5.)); if (A <= 0.) break; vec2 u = q * f + wd * t * (.5 + f); g += A * (i < 2 ? .35 : .9) * vec2(vnoise(u + vec2(.25, 0)) - vnoise(u - vec2(.25, 0)), vnoise(u + vec2(0, .25)) - vnoise(u - vec2(0, .25))); }
-        float gust = vnoise(q * vec2(.0021, .0009) + t * .004) * .6 + vnoise(q * vec2(.009, .0035) + 5.) * .4; float sl = mix(.03, .085, gust); N = normalize(vec3(g * .12 - V.xy * sl * .8, 1.)); rough = mix(.16, .30, gust); col = vec3(.030, .040, .038); ao = 1.; emit = skyOn(vec3(0, 0, 1)) * vec3(.30, .27, .20) * uFogCol.w * pow(1. - sat(V.z), 5.) * (.35 + .65 * smoothstep(-.2, .9, V.y));      // the bright low sky of light.frag in it
+        hudson(vP.xy, V, dist, px / sqrt(max(sat(V.z), .004)), col, N, rough); ao = 1.; cl = 1.;      // river.glsl
     }
     if (what != 3) { float far = smoothstep(1000., 4500., dist); col = mix(col, dot(col, vec3(.25, .65, .1)) * vec3(.90, 1., 1.14), .8 * far) * (1. - .42 * smoothstep(900., 2400., dist) * (1. - .4 * smoothstep(4000., 7500., dist))); }      // through kilometres of air the drone films keep dark from light, hardly red from grey
     float sun = sunAt(vP, N);
