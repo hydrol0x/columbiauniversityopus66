@@ -2,6 +2,7 @@
 #include "player.h"
 #include "render.h"
 #include "robot.h"
+#include <unordered_map>
 #include "traffic.h"
 static const Bvh* gCol = nullptr;      // for floorUnder
 // what a walker bumps into: the finest shape of a thing that is still cheap (a parked car is a plain body), nothing for what stands on roofs
@@ -177,4 +178,13 @@ void Player::look(Camera& c, float dt) {
 }
 void Player::zoom(float n) {
     if (!set.third) { if (n < 0) { set.third = true; set.far = 1.3f; } return; } set.far *= std::pow(.86f, n); if (set.far < 1.1f) { set.third = false; set.far = 3.2f; } set.far = std::min(set.far, 7.f);
+}
+// Every place that can be walked to from (x, y): "x y level" of the cells of a grid of 60 cm, one a line, into a text file. Climbing and jumping do not count.
+int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file) {
+    const float S = .6f; struct C { int x, y; float z; }; std::unordered_map<uint64_t, char> seen; std::vector<C> q; auto key = [](int a, int b, float z) { return uint64_t(uint32_t(a + 4096)) << 32 | uint64_t(uint32_t(b + 4096)) << 8 | uint64_t(uint8_t(int(z / 1.6f))); };
+    q.push_back({int(std::round(x / S)), int(std::round(y / S)), me.floorAt({x, y, me.w->groundZ(x, y) + .3f}, .55f, 60)}); seen[key(q[0].x, q[0].y, q[0].z)] = 1;
+    for (size_t k = 0; k < q.size(); k++) for (int d = 0; d < 4; d++) { const C c = q[k]; const int nx = c.x + (d == 0) - (d == 1), ny = c.y + (d == 2) - (d == 3); const float X = nx * S, Y = ny * S; if (X < lo.x || X > hi.x || Y < lo.y || Y > hi.y) continue; vec3 p{c.x * S, c.y * S, c.z}; const vec3 v = vec3{X - p.x, Y - p.y, 0} * .25f; bool ok = true;
+        for (int i = 0; i < 6 && ok; i++) { const vec3 to{X, Y, p.z}, left = to - p; vec3 r = me.slide(p, length(left) < length(v) ? left : v); const float g = me.floorAt(r, .55f, 60); if (g > p.z + .55f || g < p.z - LEDGE || (me.shellAt({r.x, r.y, g}) && !me.shellAt(p))) ok = false; r.z = g; p = r; }
+        if (!ok || std::fabs(p.x - X) > .25f || std::fabs(p.y - Y) > .25f) continue; const uint64_t id = key(nx, ny, p.z); if (seen.count(id)) continue; seen[id] = 1; q.push_back({nx, ny, p.z}); }
+    FILE* f = fopen(file, "w"); if (!f) return 1; for (auto& c : q) fprintf(f, "%.1f %.1f %.2f\n", c.x * S, c.y * S, c.z); fclose(f); printf("%zu places of %.0f cm can be walked to\n", q.size(), S * 100); return 0;
 }
