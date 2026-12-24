@@ -47,6 +47,12 @@ def sling(d, top):
         if n > 10: q.slab(o + [0, .034, .035], np.array([1., 0, 0]), np.array([0, 0, 1.]), np.array([0, -1., 0]), (.292, .135, .008), ('cloth', 'cloth', 'cloth'), .03, 4 if n > 20 else 2)      # its flap
         v, u, f = q.out(); g, i = tree.query(v, 8); z = 1 / (g + .01); B = (Q[i] * (z / z.sum(1, keepdims=True))[..., None]).sum(1); B[k:] = 0; B[k:, ID['pelvis']] = .7; B[k:, ID['spine_01']] = .3; r.append(pack.Lod(v, u, f, B))
     return r
+def clear(v, under, gap, may, rounds=4):
+    """the points v, where may is 1, moved out until they lie gap above a mesh worn under them"""
+    n = pack.normals(under.v, under.tri); tree = cKDTree(under.v); v = v.copy()
+    for _ in range(rounds):
+        g, i = tree.query(v, 4); d = np.einsum('kij,kij->ki', v[:, None] - under.v[i], n[i]); near = g[:, :1] < .06; k = np.clip(gap - d.min(1), 0, .02) * near[:, 0] * may; v += n[i[:, 0]] * k[:, None]
+    return v
 def coat(d, top, bag):
     """a plain coat to the knee over the pullover, in two pieces that meet at the waist: the pullover itself a little wider, and from there down one piece round the hem of what is under it, with a line where it is buttoned
     -> lods of the upper, of the lower piece"""
@@ -64,21 +70,21 @@ def coat(d, top, bag):
     for l, (x, y) in zip(top, ups):      # above the waist
         w = np.asarray(l.w); n = pack.normals(l.v, l.tri); lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * (.003 + .009 * lie)[:, None]; body = w[:, arm].sum(1) < .3; a = np.arctan2(v[:, 1], v[:, 0] - c0[0]); q = np.arctan2(y, x); o = np.argsort(q); R = np.interp(a, q[o], np.hypot(x, y)[o], period=2 * np.pi); k = np.where(body, ease((z0 + .13 - l.v[:, 2]) / .13), 0) ; own = np.hypot(v[:, 1], v[:, 0] - c0[0]); to = own + (R - own) * k; f = to / np.maximum(own, 1e-6); v[:, 0] = c0[0] + (v[:, 0] - c0[0]) * f; v[:, 1] *= f; out.append(keep(pack.Lod(v, l.uv, l.tri, w), np.where(body, l.v[:, 2] - z0 + .004, 1.)))
     return out, r
-def jacket(d, top, bag):
+def jacket(d, top, bag, shirt):
     """the pullover of autumn cut open in front and a little wider: a jacket worn open over the shirt, its two edges turned in and hanging away from the body"""
     J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; r = []; hem = top[0].v[:, 2].min(); mid = J[ID['spine_02']][0] + .02
     def half(z): return np.interp(z, [hem, hem + .10, 1.12, 1.30, 1.42, 1.50], [.088, .080, .062, .052, .050, .062])
     strap = cKDTree(bag[0].v)      # under the straps of the backpack, which are made for the pullover, it lies as close as that does
     for l in top:
         w = np.asarray(l.w); n = pack.normals(l.v, l.tri); body = 1 - ease(w[:, arm].sum(1) * 2.5); front = ease((l.v[:, 0] - mid) / .05) * body; h = half(l.v[:, 2]); y = np.abs(l.v[:, 1])
-        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
+        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; v = clear(v, shirt[0], .005, 1. * (l.v[:, 2] > hem - .01)); q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
         k = len(v); new = np.arange(k, len(q.v)); e = q.v[new]; back = np.unique(q.tri); assert len(e) and len(back)
         # the edge turned in: a second row behind the cut
         edge = {}; [edge.__setitem__((a, b), (i, j)) for t in q.tri for i, j in zip(t, np.roll(t, -1)) for a, b in [(min(i, j), max(i, j))] if i >= k and j >= k]; cnt = {}; [cnt.__setitem__((min(i, j), max(i, j)), cnt.get((min(i, j), max(i, j)), 0) + 1) for t in q.tri for i, j in zip(t, np.roll(t, -1)) if i >= k and j >= k]
         m = len(q.v); inn = e + np.stack([np.full(len(e), -.012), .010 * np.sign(e[:, 1]), np.zeros(len(e))], 1); extra = [t for c, (i, j) in edge.items() if cnt[c] == 1 for t in ((j, i, m + i - k), (j, m + i - k, m + j - k))]
         r.append(pack.Lod(np.concatenate([q.v, inn]), np.concatenate([q.uv, q.uv[new]]), np.concatenate([q.tri, np.array(extra).reshape(-1, 3)]), np.concatenate([q.w, q.w[new]])))
     return r
-def scarf(d, top):
+def scarf(d, top, over):
     """wound once round the neck over that top, one end hanging down in front"""
     J = d['joints']; P = top[0].v; Q = np.asarray(top[0].w); tree = cKDTree(P); nk = J[ID['neck_01']]; s0 = P[(np.abs(P[:, 1]) < .035) & (P[:, 0] > nk[0])]; r = []
     ring = P[(np.abs(P[:, 2] - nk[2]) < .03) & (np.abs(P[:, 1]) < .11)]; base = nk[2] + .012; c = np.array([nk[0] + .014, 0.]); rad = lambda a: np.sqrt((.074 * np.cos(a)) ** 2 + (.074 * np.sin(a)) ** 2) + .004
@@ -91,7 +97,7 @@ def scarf(d, top):
         for z_ in zs:
             k = (base - z_) / .43
             for y in ys: yy = .045 + .02 * k + y * (.75 + .35 * k); near = P[(np.abs(P[:, 2] - z_) < .03) & (np.abs(P[:, 1] - yy) < .03)]; V.append([(near[:, 0].max() if len(near) else c[0] + .12) + .024 + .006 * np.sin(y * 110 + 5 * k), yy, z_])
-        V = np.array(V); w = len(ys); X = V.reshape(rows, w, 3); far = np.maximum.accumulate(X[..., 0], 0); X[..., 0] = .7 * far + .3 * X[..., 0];      # from the farthest place of the chest it hangs straight down
+        V = np.array(V); w = len(ys); X = V.reshape(rows, w, 3); far = np.maximum.accumulate(X[..., 0], 0); X[..., 0] = .7 * far + .3 * X[..., 0]; X[:] = clear(X.reshape(-1, 3), over, .016, 1.).reshape(X.shape);      # from the farthest place of the chest it hangs straight down
         V = np.concatenate([X.reshape(-1, 3), X.reshape(-1, 3) - [.009, 0, 0]]); k = rows * w; T = []
         for i in range(rows - 1):
             for j in range(w - 1): u = i * w + j; T += [(u, u + w, u + w + 1), (u, u + w + 1, u + 1), (k + u, k + u + w + 1, k + u + w), (k + u, k + u + 1, k + u + w + 1)]
