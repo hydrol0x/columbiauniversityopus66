@@ -36,5 +36,5 @@ for _ in range(n):
         own.append((A, i, .75 * (c / 255) ** 2.2))
     if not own: continue
     own.sort(key=lambda q: -q[0]); own += [(0, i, own[0][2]) for i in lost]
-    for A, i, c in own: c = c * .85 + c.mean() * .15; out.append(struct.pack('<iH3B', b, i, *[int(np.clip(255 * v ** .5, 1, 255)) for v in np.minimum(c, .62)]))
+    for A, i, c in own: c = c * .85 + c.mean() * .15; out.append(struct.pack('<iH3B', b, i, *[int(np.clip(255 * v ** .5, 1, 255)) for v in np.minimum(c * .88, .52)]))
 open(W + '/rooftone.bin', 'wb').write(struct.pack('<i', len(out)) + b''.join(out)); print(len(out), 'roofs,', dark, 'in shade,', os.path.getsize(W + '/rooftone.bin') >> 10, 'KB')

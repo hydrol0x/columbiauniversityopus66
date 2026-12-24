@@ -30,11 +30,11 @@ static void relay(const char* from, const char* to, const std::vector<vec2>& o) 
 // what the state's orthophoto of 2022 shows otherwise: concrete walks round the triangle south of Grant's Tomb and grass within, bare leaf-strewn soil under the trees along the Drive
 static const vec4 SANDBOX[2] = {{-345.4f, -19.8f, -340.6f, -11.3f}, {-346.2f, 41.8f, -341.6f, 49.6f}};
 static void relayDrive() {
-    relay("rp_grass", "rp_slab", {{-332.7f, 224}, {-325, 224}, {-325, 336}, {-332.7f, 336}}); relay("rp_grass", "rp_slab", {{-366, 298}, {-332.7f, 316.6f}, {-332.7f, 336}, {-338, 336}, {-366, 312}}); relay("rp_isl", "rp_grass", {{-367, 246}, {-330, 246}, {-330, 320}, {-367, 320}});
-    for (vec2 r : {vec2{-87.5f, 28}, {58.5f, 132.8f}}) relay("rp_grass", "rp_verge", {{-352, r.x}, {-338, r.x}, {-338, r.y}, {-352, r.y}}); for (vec2 r : {vec2{28, 58.5f}, {138.9f, 143.2f}, {149.3f, 202.7f}}) relay("rp_grass", "rp_verge", {{-341.6f, r.x}, {-338, r.x}, {-338, r.y}, {-341.6f, r.y}});
+    relay("rp_grass", "rp_slab", {{-345, 222}, {-324, 222}, {-324, 247.5f}, {-345, 247.5f}}); relay("rp_grass", "rp_slab", {{-332.7f, 247.5f}, {-324, 247.5f}, {-324, 336}, {-332.7f, 336}}); relay("rp_grass", "rp_slab", {{-366, 298}, {-332.7f, 316.6f}, {-332.7f, 336}, {-338, 336}, {-366, 312}}); relay("rp_isl", "rp_grass", {{-367, 240}, {-329.5f, 240}, {-329.5f, 320}, {-367, 320}});
+    for (vec2 r : {vec2{-87.5f, 28}, {58.5f, 132.8f}}) relay("rp_grass", "rp_verge", {{-352, r.x}, {-336, r.x}, {-336, r.y}, {-352, r.y}}); for (vec2 r : {vec2{28, 58.5f}, {138.9f, 143.2f}, {149.3f, 202.7f}}) relay("rp_grass", "rp_verge", {{-341.6f, r.x}, {-336, r.x}, {-336, r.y}, {-341.6f, r.y}});
     // two tot lots of the same pattern: climbing frame, sand box, swings
     relay("rp_verge", "rp_play", {{-349.4f, -34.4f}, {-338.8f, -34.4f}, {-338.8f, 1}, {-349.4f, 1}}); for (vec4 q : SANDBOX) relay("rp_play", "rp_sand", {{q.x, q.y}, {q.z, q.y}, {q.z, q.w}, {q.x, q.w}});
-    relay("rp_verge", "rp_slab", {{-341.6f, 157}, {-338, 157}, {-338, 168}, {-341.6f, 168}});
+    relay("rp_verge", "rp_slab", {{-341.6f, 157}, {-336, 157}, {-336, 168}, {-341.6f, 168}});
 }
 // for the files that build a place inside the park with ground of their own (b_grant.cpp): take a convex polygon out of everything that is there, and lay triangles of one of our surfaces
 void riversideCut(World& w, const std::vector<vec2>& poly) {
@@ -67,6 +67,9 @@ void riversideLoad(World& w) {
             if (!cut) { o.push_back(t); continue; } for (auto& p : cur) if (area2(p) > 4e-3f) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-4f) o.push_back(s); } } kv.second.swap(o); }
     std::vector<vec3> ck; for (size_t k = 0; k + 3 < w.curbFaces.size(); k += 4) { vec3 m = (w.curbFaces[k] + w.curbFaces[k + 1]) * .5f; bool in = false; for (vec2 d : {vec2{.05f, 0}, vec2{-.05f, 0}, vec2{0, .05f}, vec2{0, -.05f}}) in = in || inRiverside(m.x + d.x, m.y + d.y); if (in) continue; for (size_t i = 0; i < 4; i++) { vec3 p = w.curbFaces[k + i]; if (g.in(p.x, p.y)) p.z += g.at(p.x, p.y) - w.terrain.at(p.x, p.y); ck.push_back(p); } }
     ck.insert(ck.end(), cf.begin(), cf.end()); w.curbFaces.swap(ck);
+    // the triangle south of the tomb ends at kerbs that came with the streets and lie up to 10 cm off the survey: its rim rises or sinks to them
+    { struct E { vec3 a, b; }; std::vector<E> rim; for (auto& c : w.ground["curb"]) if (std::max({c.a.x, c.b.x, c.c.x}) > -328 && std::min({c.a.x, c.b.x, c.c.x}) < -324 && c.a.y > 222 && c.a.y < 338) { rim.push_back({c.a, c.b}); rim.push_back({c.b, c.c}); rim.push_back({c.c, c.a}); }
+      for (const char* n : {"rp_slab", "rp_grass"}) { auto& s = S[n]; for (vec3& p : s.v) { if (p.x < -328.5f || p.x > -324 || p.y < 222 || p.y > 338) continue; float best = .10f, z = p.z; for (auto& e : rim) { vec2 d{e.b.x - e.a.x, e.b.y - e.a.y}, q{p.x - e.a.x, p.y - e.a.y}; float L = d.x * d.x + d.y * d.y, u = L > 1e-8f ? clampf((q.x * d.x + q.y * d.y) / L, 0, 1) : 0, r = length(q - d * u); if (r < best) { best = r; z = e.a.z + (e.b.z - e.a.z) * u; } } p.z = z; } } }
     for (auto& kv : S) { auto& s = kv.second; auto& o = w.ground[kv.first]; for (size_t k = 0; k + 2 < s.i.size(); k += 3) o.push_back({s.v[s.i[k]], s.v[s.i[k + 1]], s.v[s.i[k + 2]]}); }
     w.terrain.parkG = std::move(g);
     // trees: the Parks inventory plus the crowns found in the lidar on the banks
@@ -169,7 +172,7 @@ static uint8_t u8(float x) { return uint8_t(clampf(x, 0, 255)); }
 static Look lookOf(const std::string& n) {
     static const std::map<std::string, Look> L = {{"rp_yellow", {M_ROADPAINT, {236, 176, 62}, 0}}, {"rp_line", {M_ROADPAINT, {250, 250, 246}, 0}}, {"rp_hwpaint", {M_ROADPAINT, {244, 244, 240}, 0}}, {"rp_isl", {M_LEAFBED, {220, 214, 200}, .25f}}, {"rp_conc", {M_SIDEWALK, {226, 224, 220}, .1f}}, {"rp_hwy", {M_ASPHALT, {232, 230, 228}, .08f}}, {"rp_hkerb", {M_CONCRETE, {236, 232, 224}, .1f}}, {"rp_ballast", {M_GRAVEL, {168, 150, 138}, .2f}}, {"rp_slab", {M_SIDEWALK, {250, 246, 242}, .08f}},
         {"rp_cherry", {M_ASPHALT, {212, 206, 208}, .12f}}, {"rp_granite", {M_GRANITE, {244, 240, 232}, .08f}}, {"rp_hex", {M_HEXPALE, {196, 190, 183}, .10f}}, {"rp_path", {M_ASPHALT, {226, 222, 220}, .14f}}, {"rp_gravel", {M_GRAVEL, {236, 218, 190}, .12f}}, {"rp_tennis", {M_CONCRETE, {128, 138, 172}, .04f}}, {"rp_tennisg", {M_CONCRETE, {112, 150, 122}, .05f}}, {"rp_play", {M_ASPHALT, {214, 208, 206}, .05f}}, {"rp_skate", {M_CONCRETE, {250, 250, 246}, .06f}}, {"rp_court", {M_ASPHALT, {236, 236, 238}, .08f}},
-        {"rp_dirt", {M_GRAVEL, {153, 144, 127}, .16f}}, {"rp_rip", {M_GRAVEL, {104, 96, 86}, .2f}}, {"rp_rock", {M_BANK, {190, 190, 190}, .3f}}, {"rp_edge", {M_BANK, {255, 250, 240}, .2f}}, {"rp_wood", {M_BANK, {240, 238, 236}, .32f}}, {"rp_sand", {M_CONCRETE, {240, 214, 176}, .10f}}, {"rp_verge", {M_BANK, {236, 230, 220}, .26f}}, {"rp_grass", {M_LAWN, {238, 238, 226}, .3f}}};
+        {"rp_dirt", {M_GRAVEL, {153, 144, 127}, .16f}}, {"rp_rip", {M_GRAVEL, {104, 96, 86}, .2f}}, {"rp_rock", {M_BANK, {190, 190, 190}, .3f}}, {"rp_edge", {M_BANK, {255, 250, 240}, .2f}}, {"rp_wood", {M_BANK, {240, 238, 236}, .32f}}, {"rp_sand", {M_CONCRETE, {240, 214, 176}, .10f}}, {"rp_verge", {M_BANK, {255, 254, 226}, .26f}}, {"rp_grass", {M_LAWN, {238, 238, 226}, .3f}}};
     auto it = L.find(n); return it == L.end() ? Look{M_CONCRETE, {}, 0} : it->second;
 }
 static void drawGround(World& w) {
@@ -200,7 +203,7 @@ static void fences(World& w) {
         else if (kd == "rail2") { float L = lenOf(p); int n = std::max(1, int(L / 2.f)); std::vector<vec3> r[2]; for (int i = 0; i <= n; i++) { vec2 q, d; at(p, L * i / n, q, d); float z = w.groundZ(q.x, q.y); m.cyl({q.x, q.y, z - .1f}, {q.x, q.y, z + H}, .02f, .02f, 6, M_IRON); r[0].push_back({q.x, q.y, z + H * .55f}); r[1].push_back({q.x, q.y, z + H * .97f}); } for (auto& t : r) m.tube(t, .014f, 5, M_IRON); } }
 }
 static void driveEdge(World& w) {       // iron pickets a step behind the kerb of Riverside Drive, settees with their backs to them where the strip is paved (photograph of 2014 from the Drive)
-    for (vec2 r : {vec2{-86, 28.5f}, {58, 132.6f}, {150, 202.4f}}) { std::vector<vec2> p{{-338.45f, r.x}, {-338.45f, r.y}}; every(p, 2.44f, [&](vec2 q, vec2 d, int) { vec2 a = q - d * 1.22f, b = q + d * 1.22f; float za = w.groundZ(a.x - .4f, a.y), zb = w.groundZ(b.x - .4f, b.y); w.put("rp_iron", {q.x, q.y, std::min(za, zb) - .02f}, std::atan2(d.y, d.x), 0, 0, {}, 1, .5f); block(w, {a.x, a.y, za - .1f}, {b.x, b.y, zb - .1f}, 1.3f); }); }
+    for (vec2 r : {vec2{-86, 28.5f}, {58, 132.6f}, {150, 202.4f}}) { std::vector<vec2> p{{-338.45f, r.x}, {-338.45f, r.y}}; every(p, 2.44f, [&](vec2 q, vec2 d, int) { vec2 a = q - d * 1.22f, b = q + d * 1.22f; float za = w.groundZ(a.x - .4f, a.y), zb = w.groundZ(b.x - .4f, b.y); w.put("rp_picket", {q.x, q.y, std::min(za, zb) - .02f}, std::atan2(d.y, d.x), 0, 0, {}, 1, .5f); block(w, {a.x, a.y, za - .1f}, {b.x, b.y, zb - .1f}, 1.3f); }); }
     for (float y : {158.6f, 161.2f, 163.8f, 166.4f}) w.put("rp_settee", {-339.05f, y, w.groundZ(-339.4f, y)}, -PI / 2, 0, 0, {232, 238, 238}, 1, .5f);
 }
 static void furniture(World& w) {
