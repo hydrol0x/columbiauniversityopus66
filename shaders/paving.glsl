@@ -25,7 +25,7 @@ vec2 brickTilt(vec2 r) { vec2 q = fract(r * vec2(37.7, 53.3) + r.yx * 11.9) - .5
 // 0 to 1: blots of grey-black resin or asphalt poured over lost or broken bricks, 20 to 50 cm across, two or three together (820, 1010: Revson's bridge)
 float resin(vec2 p) {
     float m = 0.; vec2 c = floor(p / 1.9); if (vnoise(p * .13 + 41.) < .54) return 0.; for (int k = 0; k < 4; k++) { vec2 g = c + vec2(k & 1, k >> 1) - step(fract(p / 1.9), vec2(.5)), h = hash22(g + 611.); if (hash12(g + 87.) > .34) continue; vec2 d = p - (g + .5 + (h - .5) * .6) * 1.9; m = max(m, 1. - length(d * vec2(1., 1.2 + .8 * h.x)) / (.10 + .17 * h.y)); }
-    return m <= 0. ? 0. : smoothstep(.0, .12, m - .5 * vnoise(p * 9. + 5.) * vnoise(p * 23.));
+    return m <= 0. ? 0. : smoothstep(.0, .12, m + 1.1 * (vnoise(p * 6.3 + 5.) * .55 + vnoise(p * 17.) * .45 - .62));
 }
 // the pavers of the Law School's plaza: a darker streak through the middle of the face, along the row in one and across it in the next, strong in some, hardly seen in others (autumn film 944 to 964)
 float streak(vec2 r) { vec2 h = fract(r * vec2(17.3, 29.1) + r.yx * 5.7); float v = (h.x < .5 ? gBrk.x : gBrk.y) + (h.y - .5) * .036, w = .016 + .016 * fract(h.y * 9.7); return smoothstep(w + .009, w - .004, abs(v)) * smoothstep(.10, .75, fract(h.x * 7.9 + h.y * 3.1)); }
