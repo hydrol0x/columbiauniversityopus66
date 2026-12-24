@@ -82,7 +82,9 @@ bool loadWorld(World& w) {
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
-    riversideLoad(w); morningsideLoad(w); grantGround(w); sakuraGround(w); zebraGround(w); w.buildGroundIndex(); riversideStairs(w); morningsideStairs(w);
+    riversideLoad(w); morningsideLoad(w); grantGround(w); sakuraGround(w); zebraGround(w);
+    if (const char* f = getenv("GROUNDDUMP")) if (FILE* o = fopen(f, "wb")) { for (auto& kv : w.ground) { fprintf(o, "%s %d\n", kv.first.c_str(), int(kv.second.size())); for (auto& t : kv.second) for (vec3 p : {t.a, t.b, t.c}) { const float v[3] = {p.x, p.y, p.z}; fwrite(v, 4, 3, o); } } fclose(o); }      // the finished ground of all cooks together, for tools/street_corners.py
+    w.buildGroundIndex(); riversideStairs(w); morningsideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
     barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); w.buildGroundIndex(); return true;
 }
