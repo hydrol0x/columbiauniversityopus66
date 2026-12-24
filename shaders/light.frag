@@ -86,6 +86,10 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define TIRED_LIT .52
 #define TIRED_GREY .35
 #define FRESH_DEEP .45
+#define FRESH_GREY .35
+#define FRESH_DULL .55
+#define FRESH_RED .75
+#define FRESH_FAR .15
 #define FRESH_EDGE .80
 #define TIRED_DEEP .30
 #define TIRED_EDGE 1.35
@@ -97,7 +101,7 @@ void main() {
     float dirt = 0.; if (pane && !coat) { dirt = g2.a; g2.a = 1.; if (dirt > 0.) { float e = min(.4, puttyDust(P, N, dist, rnd) * min(.26, .06 + dirt * 5.)); dirt = 1. - (1. - dirt) * (1. - e); g2.rgb *= 1. - e; } }
     if (cls < 2 && !water) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
-    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; float seen = lobeSeen(g); 
+    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; if (crown) { float fr = (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001)) * mix(FRESH_FAR, 1., smoothstep(55., 20., dist)); const vec3 Y = vec3(.2126, .7152, .0722); alb = mix(alb, vec3(dot(alb, Y)) * vec3(.92, 1., .95), FRESH_GREY * fr); T = mix(T, vec3(dot(T, Y)) * vec3(FRESH_RED, 1., .80), FRESH_DULL * fr); }      /* close by the crowns of July have half the colour their single leaves would give: a grey-green gloss lies on them (film 1260); purple ones and blossom keep theirs */ float seen = lobeSeen(g); 
 #ifndef NOSUNNEAR
     if (uSunCol.w > 0. && uSkyP[0].w > .5 && cls != 2) seen = mix(seen, mix(.45 * seen, 1., sunNear(P, N, rnd)), uSkyP[4].w);
 #endif
