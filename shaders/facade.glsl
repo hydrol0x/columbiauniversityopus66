@@ -158,6 +158,10 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (coat == 12) byDay = c = vC.rgb * vC.rgb * INTERIOR * .40; if (coat == 13) pass *= vec3(.42, .80, .74); if (coat == 20) pass *= vec3(.66, .86, .78);
     if (coat == 14 || coat == 27 || coat == 15 || coat == 22 || coat == 23) c = vIC.rgb * vIC.rgb * INTERIOR * (coat == 15 && hash11(seed * 5.3) < .6 ? .62 + .20 * sin(vP.z * 157.) * smoothstep(40., 8., dist) : .75);
     if (night && (coat == 12 || coat == 23 || coatE > .108 && coatE < .2)) c += c / max(INTERIOR * .30, 1e-4) * lamp * .026;      // a drawn shade before a lit room
+    if (coat == 22 && vP.x < -170. && vP.y < 160.) {      // roller shades of Barnard's buildings: cloth a hand behind the glass, narrower than its light, with a bar in the hem
+        vec2 q = lp * ps + d.xz / d.y * .06; float e = min(q.x, ps.x - q.x), in_ = sat((e - .014) / px + .5) * sat(q.y / px + .5), near = sat(1.6 - px * 500.); c *= .90 + .16 * vnoise(vec2(q.x * 3.1 + seed, q.y * .35)) - .10 * smoothstep(.25, 0., ps.y - q.y); c *= 1. + near * (.10 * (vnoise(q * vec2(900., 240.)) + vnoise(q * vec2(240., 900.)) - 1.));
+        c *= 1. - .30 * cov(q.y - .034, .003, px) - .14 * sat((.034 - q.y) / px + .5); c = mix(sky * vec3(.020, .024, .024), c, in_);
+    }
     if (coat == 21) c = vIC.rgb * vIC.rgb * (sky * .05 + (vIC.g > vIC.b + .008 ? 0. : dot(lamp, vec3(.3, .5, .2)) * .011) * vec3(1.10, .98, .74));      // by day the light that falls through the glass shows it (light.frag); after dark a lit room glows through a shade, not through the enamelled band under the floor
     if (coatE > .3) { byDay = vec3(0); int k = coatE > .7 ? 0 : coatE > .5 ? 1 : 2; float dl = sat((.0134 - SWITCH) * 2500.); vec3 hl = k == 1 ? vec3(.12, .10, .09) : k == 2 ? vec3(1.9, 1.5, .9) : mix(vec3(1.5, 1.1, .8), vec3(.9), dl); hl *= ROOMS;      // 0: reading room, 1: dim panelled lobby, 2: the same, brightly lit
         c = k == 0 ? roomBehind(vec3(m.x + 300., 0., vL.z + vI.y + .9), d, vec3(600., 11., max(2. * vI.y, 3.5) + 1.9), seed, 6, hl, dist) : roomPicture(vec3(vL.x + 4.8, 0., vL.z + vI.y + .9), d, vec3(9.6, 7., 5.2), k == 1 ? P_LOUNGE : P_STONE, vec3(1.), hl, 1., dist); }
@@ -165,7 +169,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (coat == 16 || coat == 19) pass = vec3(.56, .82, .76);
     if (coat == 24 || coat == 26) pass = coat == 26 ? vec3(.05, .13, .14) : vec3(.42, .62, .68); if (coat == 27) pass = vec3(.36, .66, .68);
 #endif
-    if (IS(CURTAIN)) pass = vec3(.40, .70, .82); if (IS(LITROOM)) pass = kind == 3 ? vec3(.92, .84, .74) : vec3(.84, .80, .72);      // thick panes are green
+    if (IS(CURTAIN)) pass = vec3(.40, .70, .82); if (IS(LITROOM)) pass = kind == 3 ? vec3(.36, .47, .44) : vec3(.84, .80, .72);      // thick panes are green
     alb = IS(CURTAIN) ? vec3(.100, .200, .260) : vec3(.070); rough = .02 + .04 * sat(dot(byDay, vec3(1)) / max(dot(c, vec3(1)), 1e-4));      // carries to light.frag how much of the picture is cloth in daylight
     // used as the mirror colour at right angles: a pane reflects from both faces
     float F = .070 + .930 * pow(1. - sat(dot(N0, V)), 3.6); emit = c * (1. - F) * pass;
