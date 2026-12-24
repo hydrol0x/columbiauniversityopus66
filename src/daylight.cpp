@@ -50,7 +50,7 @@ static vec3 sunThrough(float haze, float mu, float low) {      // the clear air 
     const float R0 = 6360, R1 = 6460, r = R0 + .05f; mu = std::max(mu, -.0045f); const float b = r * mu, d = -b + std::sqrt(std::max(0.f, b * b - r * r + R1 * R1)); vec3 od; const int N = 96;
     for (int k = 0; k < N; k++) { float t = (k + .5f) / N, s = t * t * d, ds = d * 2 * t / N, h = std::max(0.f, std::sqrt(r * r + s * s + 2 * r * s * mu) - R0), a = std::exp(-h / 8), m = std::exp(-h / 1.2f) * (.4f + 3.2f * haze) * 4.436e-3f, o = std::max(0.f, 1 - std::fabs(h - 25) / 15); od += (mix(vec3{5.802e-3f, 13.558e-3f, 33.1e-3f}, vec3{7.6e-3f, 14.6e-3f, 33.1e-3f}, low) * a + vec3{m, m, m} + mix(vec3{.650e-3f, 1.881e-3f, .085e-3f}, vec3{2.10e-3f, 1.58e-3f, .070e-3f}, low) * o) * ds; } return {std::exp(-od.x), std::exp(-od.y), std::exp(-od.z)};
 }
-static float roomsLit(float h) { static const float T[][2] = {{0, .20f}, {1.5f, .11f}, {4, .06f}, {6, .10f}, {7.5f, .22f}, {9, .24f}, {15, .24f}, {16.5f, .30f}, {18, .40f}, {20, .45f}, {22, .40f}, {23, .32f}, {24, .20f}}; return curve(T, 13, h); }      // share of the windows with a light on
+static float roomsLit(float h) { static const float T[][2] = {{0, .20f}, {1.5f, .11f}, {4, .06f}, {6, .10f}, {7.5f, .22f}, {9, .24f}, {15, .24f}, {16.5f, .32f}, {18, .50f}, {20, .52f}, {22, .44f}, {23, .32f}, {24, .20f}}; return curve(T, 13, h); }      // share of the windows with a light on
 // What the clouds beyond the edge of the drawn field leave of a sun that stands low: it shines in under them, or not at all.
 float Daylight::through() const {
     const float s = std::max(.012f, sunAt(m).z); float od = .10f * wx.v[VEIL + 1] / std::max(.02f, s); for (int k : {LOW, MID}) od += std::min(60000.f, std::max(0.f, wx.v[k + 1] / s - 9000)) * smoothstep(.10f, .75f, wx.v[k + 3]) * 1.5f / wx.v[k + 4]; return std::exp(-od);
@@ -67,7 +67,7 @@ void Daylight::look(Renderer& R) {
     P.grade = P.grade * mix(vec3{1, 1, 1}, vec3{.87f, 1.05f, 1.10f}, smoothstep(.6f, .9f, wx.v[LOW + 3]) * down * smoothstep(-11, -5, el));      // an overcast dusk leans to cyan, not violet: the last minutes of the walk of 27 December
     P.expo += .39f * phone * smoothstep(8, 22, el);      // high sun: as bright as the photographs of 27 July and 1 and 17 November, stone near white and the sky at two thirds
     P.season = yearAt(m.day).y > .4f;
-    rooms = std::max(12 * smoothstep(-2, 6, el), gain * std::max(mixf(.40f, .34f, night), mixf(.34f, 2.2f, smoothstep(-6.5f, -3, el)) * (1 - smoothstep(-2.5f, .8f, el))));      /* ten minutes after sunset a lit window is brighter than the sky (photographs of 29 September); by night it is no brighter than it was then, so that walls and ceiling lamps are seen in it (5 December) */
+    rooms = std::max(12 * smoothstep(-2, 6, el), gain * std::max(mixf(.40f, .95f, night), mixf(.95f, 2.2f, smoothstep(-6, -3, el)) * (1 - smoothstep(-2.5f, .8f, el))));      /* ten minutes after sunset a lit window is brighter than the sky (photographs of 29 September) */
     const vec3 Eh = P.sun * (std::max(0.f, S.z) / PI), sky = R.sky.avgE;
     { const float l = lum(sky); shade = mix(vec3{1, 1, 1}, vec3{std::pow(l / sky.x, .35f), std::pow(l / sky.y, .35f), std::pow(l / sky.z, .35f)}, phone * (1 - down)); }      // the camera takes part of the sky's blue out of the shade
     if (R.bounce.have()) {      // the light part of the sky lies around the sun, below the horizon too: that share comes with the sun's own bounce, the rest from the sky's
