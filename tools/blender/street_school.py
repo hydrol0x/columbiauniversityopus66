@@ -22,7 +22,8 @@ def bus():
         ac = [(sg * (-WR + ar * cos(t)), max(Z0, R + ar * sin(t))) for t in [pi * k / n for k in range(n + 1)]]; pts = [(sg * YC, Z0), (sg * YC, hz), (sg * YB, hz), (sg * YB, Z0)] + ac
         with side(b, sg * W): b.face(pts if sg < 0 else pts[::-1], Y, 0) if False else b.face(pts[::-1] if sg > 0 else pts, Y, 0)
         a = [(sg * k, -WR + ar * cos(t), max(Z0, R + ar * sin(t))) for t in [pi * k2 / n for k2 in range(n + 1)] for k in (W, W - .5)]; b.add(a, [((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) if sg > 0 else (2 * i + 2, 2 * i + 3, 2 * i + 1, 2 * i)) for i in range(n)], "DARK")
-    loft(b, [(YC, roof), (YB - .10, roof), (YB, [(x * .985, z - .035 if z > hz else z) for x, z in roof])], Y)
+    c = 2 if q < 2 else 1; back = [(x * .985, z - .035 if z > hz else z) for x, z in roof]      # the top is white against the sun (film of September, from the bridge)
+    for i, j, m in ((0, c + 1, Y), (c, len(roof) - c, WHT), (len(roof) - 1 - c, len(roof), Y)): loft(b, [(YC, roof[i:j]), (YB - .10, roof[i:j]), (YB, back[i:j])], m)
     for y, sg in ((YC, -1), (YB, 1)):      # front above the bonnet, and the rear wall
         r = roof if sg < 0 else [(x * .985, z - .035 if z > hz else z) for x, z in roof]; p = [(W, Z0)] + r + [(-W, Z0)]; b.add([(x, y, z) for x, z in p], [tuple(range(len(p)))[::1 if sg > 0 else -1]], Y)
     # windows: two sashes each, in black frames
@@ -84,7 +85,7 @@ def bus():
             b.tube([(sg * W, YC + .05, 2.25), (sg * (W + .20), YC - .22, 2.2), (sg * (W + .20), YC - .22, 1.55), (sg * W, YC + .02, 1.45)], .014, 5, K, tol=0); b.box((sg * (W + .20) - .09, YC - .25, 1.62), (sg * (W + .20) + .09, YC - .18, 2.10), K, .02); b.box((sg * (W + .20) - .075, YC - .178, 1.65), (sg * (W + .20) + .075, YC - .176, 2.07), CG)
             b.tube([(sg * .80, -4.55, 1.22), (sg * 1.02, -4.82, 1.42), (sg * 1.06, -4.86, 1.56)], .011, 5, K, tol=0)
             with b.at(sg * 1.06, -4.84, 1.66, rx=-90, sc=(.8, 1.15, 1)): b.lathe([(.11, 0), (.10, -.05), (.05, -.08), (0, -.088)][::-1], 12, K, exact=True, tol=0); b.lathe([(.105, .001), (0, .001)], 12, CG, exact=True, tol=0)
-        for y in (-.6, 2.4): b.box((-.32, y - .32, 3.02), (.32, y + .32, 3.085), Y, .02 if q == 0 else 0)
+        for y in (-.6, 2.4): b.box((-.32, y - .32, 3.02), (.32, y + .32, 3.085), WHT, .02 if q == 0 else 0)
     plate(b, 0, -5.086, .60, True, "", white=True); plate(b, .52, 5.106, .60, False, "", white=True)
     return b
 T = dict(bus_school=dict(CD, fn=bus, dist=(35, 110, 700), views=[dict(d=(-.8, -1, .3), lens=60, r=6.4, res=(960, 540), look=(0, 0, 1.4)), dict(d=(1, -.5, .22), lens=60, r=6.4, res=(960, 540), look=(0, 0, 1.4)), dict(d=(.7, 1, .3), lens=60, r=6.4, res=(960, 540), look=(0, 0, 1.4))]))
