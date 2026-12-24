@@ -148,7 +148,8 @@ void Figure::step(const Walker& w, float dt) {
             if (f.t < 1) { f.t = std::min(1.f, f.t + dt / mixf(.30f, .17f, clampf(std::fabs(turn) / 3, 0, 1))); const float q = smoothstep(0, 1, f.t); f.at = f.from + (to - f.from) * q; f.yaw = f.fromYaw + wrap(yaw1 - f.fromYaw) * q; const float g = floorUnder({to.x, to.y, w.feet.z}, .5f, .6f); f.z = mixf(f.z0, g > -1e8f ? g : w.feet.z, q) + .045f * std::sqrt(std::sin(PI * f.t)); if (f.t >= 1) f.z = g > -1e8f ? g : w.feet.z; }
             f.pull = f.at - ball; f.pull.z = 0;
         }
-        if (f.down) f.tw = wrap(f.yaw - yaw); if (const float tw2 = f.tw; tw2 != 0) { const quat z = yawq(clampf(tw2, -.9f, .9f)); const vec3 o2 = rot(z, off); a = a + off - o2; fq[k] = z * fq[k]; bq[k] = z * bq[k]; }
+        if (f.down) f.tw = wrap(f.yaw - yaw); if (const float tw2 = f.tw; tw2 != 0) { const float most = moving > .5f ? .9f : 1.3f; const quat z = yawq(clampf(tw2, -most, most)); const vec3 o2 = rot(z, off); a = a + off - o2; fq[k] = z * fq[k]; bq[k] = z * bq[k]; }
+        if (const float up = f.down && ground && moving <= .5f && f.t >= 1 ? .34f * smoothstep(.45f, .85f, std::fabs(f.tw)) : 0; up > 0) { const quat q = about(rot(fq[k], {0, 1, 0}), up) * fq[k]; a = a + rot(fq[k], {toBall.x, toBall.y, -S.rest[th + 2].z}) - rot(q, {toBall.x, toBall.y, -S.rest[th + 2].z}); fq[k] = q; }      // turned far on the spot: the heel comes up and the foot pivots on its ball
         a = a + spin(f.pull, -H); a.z += (f.z - at.z) * (1 - air); if (air > .01f) {      // through the air: the leg that pushed trails, both are drawn up, then they reach for the ground; by how far the flight is, which the speed upwards tells
             static const float Q[5] = {0, .3f, .55f, .8f, 1}, LEAN[3][5] = {{22, 38, 32, 20, 12}, {-24, -34, -22, -9, -3}, {2, 13, 15, 9, 4}}, LONG[3][5] = {{.93f, .80f, .77f, .88f, .965f}, {.985f, .92f, .79f, .83f, .95f}, {.985f, .89f, .81f, .88f, .97f}}, TOE[3][5] = {{10, 18, 14, 3, -5}, {42, 46, 30, 12, 4}, {36, 28, 16, 6, 0}};
             const float q = ground ? 1.f : clampf((2.97f - w.vel.z) / 5.94f, 0, 1), go = smoothstep(.3f, 1.6f, speed) * (back ? .35f : 1.f); const bool lead = (std::cos(airPhase * 2 * PI) >= 0) == !k; int e = 0; while (e < 3 && q > Q[e + 1]) e++; const float r = smoothstep(Q[e], Q[e + 1], q); const auto at5 = [&](const float (*t)[5]) { const float* m = t[lead ? 0 : 1]; const float* n = t[2]; return mixf(mixf(n[e], n[e + 1], r) * (lead ? 1.f : .7f), mixf(m[e], m[e + 1], r), go); };
@@ -167,6 +168,7 @@ void Figure::step(const Walker& w, float dt) {
     for (int k = 0; k < 2; k++) if (late[k]) {      // a leg left behind does not pull the hips down: its heel comes up, about the ball of the foot
         const int th = THIGH[k]; const vec3 h = s.p[th], tb = S.rest[th + 3] - S.rest[th + 2], sole{tb.x, tb.y, -S.rest[th + 2].z}, pivot = goal[k] + rot(fq[k], sole), side = rot(fq[k], {0, 1, 0}); const float far = (length(S.rest[th + 1] - S.rest[th]) + length(tb * 0 + S.rest[th + 2] - S.rest[th + 1])) * .9975f; const quat q0 = fq[k];
         for (int i = 1; i < 90 && length(goal[k] - h) > far; i++) { fq[k] = about(side, i * .0087f) * q0; goal[k] = pivot - rot(fq[k], sole); }
+        if (length(goal[k] - h) > far + .004f) foot[k].gone = true;      // out of reach even on its toes: it leaves the ground instead of being dragged
     }
     for (int k = 0; k < 2; k++) leg(s, THIGH[k], goal[k], fq[k], bq[k]); (void)still;
     // what hangs on the body comes after it: bag and hair, each a weight on a spring
