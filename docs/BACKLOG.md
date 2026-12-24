@@ -50,6 +50,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 35. Squirrels on lawns and trunks. Done (r4-birds).
 36. People also sitting: on lawns, steps, benches, with books and laptops (with the people switch).
 37. Bees and butterflies at the summer beds close by, leaves that come down singly. Done (r4-birds).
+    A red-tailed hawk over campus and gulls over the Hudson: done (r4-birds). Open: their voices, their shadows, a hawk that sits (on a cornice, on the cross of St. Paul's) or eats.
 
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).
