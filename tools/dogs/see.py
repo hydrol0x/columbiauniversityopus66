@@ -15,7 +15,7 @@ def furry(c, f, view, at, wide, W, H, pal, curl=0., layers=20, seed=0):      # t
     return O
 def field(f, seed):      # a noise without steps: lattice of 64 that repeats
     r = np.random.default_rng(seed).normal(size=(64, 64, 64))
-    def g(p): i = np.floor(p).astype(int); t = p - i; t = t * t * (3 - 2 * t); s = 0; 
+    def g(p): i = np.floor(p).astype(int); t = p - i; t = t * t * (3 - 2 * t); s = 0;
     from scipy.ndimage import map_coordinates
     return lambda p: map_coordinates(r, (p % 64).T, order=1, mode="grid-wrap") * 1.6
 NOISE = [field(1, k) for k in range(4)]

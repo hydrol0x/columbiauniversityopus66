@@ -39,7 +39,7 @@ class Dog:
     def corners(s, p):
         """normal, bones (4), weights, flow, fur, mix of the three colours"""
         n = s.normal(p, s.step * .4); D, L, sg, q = s.dist(p, True); W = np.zeros((len(p), NB)); keep = [k for k, c in enumerate(s.parts) if not c.off]; L = np.stack([L[k] for k in keep], -1); P = [s.parts[k] for k in keep]; m = L.min(-1, keepdims=True); size = s.j["size"]
-        E = np.exp(-np.maximum(L - m, 0) / (np.array([.050 if c.bone in ("CHE", "LOIN", "PEL", "NECK1", "NECK2") else .013 if c.bone in ("EAR", "JAW") else .024 for c in P]) * size)); 
+        E = np.exp(-np.maximum(L - m, 0) / (np.array([.050 if c.bone in ("CHE", "LOIN", "PEL", "NECK1", "NECK2") else .013 if c.bone in ("EAR", "JAW") else .024 for c in P]) * size));
         E[:, [c.bone in ("CHE", "NECK1", "NECK2") for c in P]] *= 1 - smooth(-.01 * size, .045 * size, q[:, 0] - s.j["HEAD"][0])[:, None]      # the face is all head
         for k, c in enumerate(P):
             b = B[c.bone + "L"] if c.side else B[c.bone]; r = B[c.bone + "R"] if c.side else b; W[np.arange(len(p)), np.where(sg > 0, b, r)] = np.maximum(W[np.arange(len(p)), np.where(sg > 0, b, r)], E[:, k])
