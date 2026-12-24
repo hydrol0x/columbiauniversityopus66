@@ -4,7 +4,7 @@
 #include "campus.h"
 #include "railkit.h"
 namespace {
-const Tint BODY{188, 148, 134}, CAP{226, 220, 212}, JT{88, 76, 74};
+const Tint BODY{186, 157, 146}, CAP{226, 220, 212}, JT{88, 76, 74};
 // a pier of coursed granite with a broad pale cap; faces: 1 street side, 2 stair side, 4 west end, 8 east end carry joints
 void pier(World& w, float x0, float x1, float y0, float y1, float zb, float zt, int faces) {
     MeshBuilder& m = w.st; m.frame({0, 0, 0}); const float zc = zt - .17f; m.tint = BODY; m.box({x0, y0, zb}, {x1, y1, zc}, M_PINKGRANITE, 16 | 32); m.tint = CAP; m.box({x0 - .05f, y0 - .06f, zc}, {x1 + .05f, y1 + .06f, zt}, M_JURA, 0); m.tint = JT; const float e = .003f, h = .005f;
@@ -32,8 +32,8 @@ void areaStreetStair(World& w) {
     const float YI = 198.08f, YO = 198.98f; MeshBuilder& m = w.st;
     // piers, falling with the stair to a kerb beside the door; the two sides are not quite alike
     struct Q { float a, b, z; int f; }; for (const Q& q : {Q{-26.05f, -18.38f, 44.24f, 7}, Q{-18.38f, -12.42f, 42.42f, 11}, Q{-12.42f, -7.08f, 39.98f, 11}, Q{-7.08f, -2.75f, 36.44f, 3}, Q{-35.0f, -30.80f, 44.24f, 11}, Q{19.05f, 24.12f, 44.24f, 11}, Q{13.25f, 19.05f, 42.42f, 7}, Q{8.05f, 13.25f, 39.98f, 7}, Q{3.65f, 8.05f, 36.44f, 3}, Q{29.55f, 30.40f, 44.24f, 7}}) pier(w, q.a, q.b, YI, YO, 34.6f, q.z, q.f);
-    for (vec2 g : {vec2{-30.80f, -26.05f}, vec2{24.12f, 29.55f}}) {      // open landings: only a coping level with the floor, and a rail
-        m.tint = BODY; m.box({g.x, 198.4f, 34.6f}, {g.y, YO, 42.94f}, M_PINKGRANITE, 16 | 32 | 1 | 2); m.tint = CAP; m.box({g.x, 198.35f, 42.94f}, {g.y, YO + .10f, 43.09f}, M_JURA, 32); m.tint = JT; for (float z = 42.32f; z > 35; z -= .65f) m.quad({g.y, YO + .003f, z - .005f}, {g.x, YO + .003f, z - .005f}, {g.x, YO + .003f, z + .005f}, {g.y, YO + .003f, z + .005f}, M_SASH); m.tint = {}; rail(w, {g.x + .12f, 198.72f, 43.09f}, {g.y - .12f, 198.72f, 43.09f}, 1.0f); }
+    { const float YO = 199.14f; for (vec2 g : {vec2{-30.80f, -26.05f}, vec2{24.12f, 29.55f}}) {      // open landings: only a coping level with the floor, and a rail
+        m.tint = BODY; m.box({g.x, 198.4f, 34.6f}, {g.y, YO, 42.94f}, M_PINKGRANITE, 16 | 32 | 1 | 2); m.tint = CAP; m.box({g.x, 198.35f, 42.94f}, {g.y, YO + .10f, 43.09f}, M_JURA, 32); m.tint = JT; for (float z = 42.32f; z > 35; z -= .65f) m.quad({g.y, YO + .003f, z - .005f}, {g.x, YO + .003f, z - .005f}, {g.x, YO + .003f, z + .005f}, {g.y, YO + .003f, z + .005f}, M_SASH); m.tint = {}; rail(w, {g.x + .12f, 198.80f, 43.09f}, {g.y - .12f, 198.80f, 43.09f}, 1.0f); } }
     for (float x : {-31.15f, -25.35f, 23.42f, 29.97f}) lampPost(w, {x, 198.62f, 44.24f}); urn(w, -1.85f, 198.6f); urn(w, 2.75f, 198.6f);
     // handrails on both sides of each flight; lamps of amber glass set in the wall of the hall, a man's height over the steps
     for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? .6f - x : x; }; for (float y : {194.95f, 197.95f}) { rail(w, {X(8.45f), y, 35.78f}, {X(14.95f), y, 39.33f}); rail(w, {X(16.95f), y, 39.33f}, {X(23.35f), y, 43.02f}); } const float xs = s ? -29.0f + .13f : 30.12f; rail(w, {xs, 193.45f, 43.02f}, {xs, 189.7f, 44.94f}); rail(w, {xs, 187.75f, 44.94f}, {xs, 184.95f, s ? 46.72f : 46.28f});
