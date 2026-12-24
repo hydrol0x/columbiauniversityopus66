@@ -378,6 +378,8 @@ void main() {
         else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd);
             if (vE.y < .5) hudson(vP.xy, V, dist, dist / (uProj[1][1] * PIXH * .5) / sqrt(max(sat(V.z), .004)), alb, N, rough);
             if (vE.y > .5) { cls = 0.; rough = .05; float s = vnoise(vP.xy * .23 + 3.) * .6 + vnoise(vP.xy * 1.7) * .25 + vnoise(vP.xy * 9.) * .15; N = normalize(vec3(g * .16, 1.)); alb = mix(vec3(.0050, .0055, .0032), vec3(.0056, .0068, .0032), GRASSY * smoothstep(.30, .80, s)); } }
+        if (IS(LAMPGLOW) && uHour.w < .5 && vP.z > 77. && uKind != 1) emit = vec3(0.);      // the panes in St Paul's lantern stay dark in the fixed evening
+        if (IS(GLOBE) && uHour.w > .5 && vI.w > 9.5 && vI.w < 10.5 && (vC.b < .74 || vC.b > .82)) { float k = sat(dot(N, V)); emit += mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k) * LAMPS * 2300. * mix(.07, 1., k * k * k); }      // door and wall lamps that no night picture shows: taken to burn (area_nightlights.cpp)
     }
     else {
         float inv = m1.x; vec2 st = uv * inv; float disp = m2.y * inv * (body ? mix(.35, 1., smoothstep(5., 8., dist)) : 1.); vec2 gx = dFdx(st), gy = dFdy(st); float hgt = 1.; float pk = 0.; vec2 pr = vec2(.5);

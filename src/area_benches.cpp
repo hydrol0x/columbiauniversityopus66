@@ -13,7 +13,7 @@ const Bench B[] = {
     // by the great steps (276), before the hedges north of Low (376, 392 to 400), the walk by Buell (290, 296)
     {"cu_bench", 19.4f, -42.3f, 0}, {"cu_bench", -19.65f, -42.3f, 0}, {"cu_bench", 24.6f, -21.8f, -46}, {"cu_bench", 10.6f, 36.95f, 180}, {"cu_bench", -19.9f, 37.0f, 180}, {"cu_bench", 14.55f, 47.95f, -90}, {"cu_bench", 14.55f, 55.1f, -90}, {"cu_bench", -14.55f, 47.95f, 90}, {"cu_bench", -14.55f, 55.1f, 90}, {"cu_bench", 26.95f, 47.95f, -90}, {"cu_bench", 26.95f, 55.1f, -90}, {"cu_bench", -26.95f, 47.95f, 90}, {"cu_bench", -26.95f, 55.1f, 90},
     // Havemeyer's walk and the court of the Lion (436)
-    {"cu_bench", -40.85f, 71.5f, -90}, {"cu_bench", -54.6f, 94.6f, 90}, {"cu_bench", -53.62f, 60.10f, 90}, {"cu_bench", -51.5f, 57.9f, 180}, {"cu_bench", -47.0f, 57.95f, 180}, {"cu_bench", -68.2f, 62.8f, 180}, {"cu_strap_bench", -54.8f, 82.3f, 90}, {"cu_strap_bench", -42.85f, 90.1f, -90}, {"cu_strap_bench", -42.85f, 93.6f, -90},
+    {"cu_bench", -40.85f, 71.5f, -90}, {"cu_bench", -53.98f, 94.0f, 90}, {"cu_bench", -53.62f, 60.10f, 90}, {"cu_bench", -51.5f, 57.9f, 180}, {"cu_bench", -47.0f, 57.95f, 180}, {"cu_bench", -68.2f, 62.8f, 180}, {"cu_strap_bench", -54.8f, 82.3f, 90}, {"cu_strap_bench", -42.85f, 90.1f, -90}, {"cu_strap_bench", -42.85f, 93.6f, -90},
     // before the hedges either side of Earl Hall's steps, close to the walk (sept 1490 to 1500)
     {"cu_bench", -57.76f, 7.45f, 90}, {"cu_bench", -57.76f, -7.15f, 90},
     // the walk to Mathematics and the pair before its door (drone2 284, 302; photographs of 2026)
@@ -41,7 +41,7 @@ const Bench B[] = {
     {"cu_bench", -43.1f, -139.1f, 90}, {"cu_strap_bench", -59.75f, -145.45f, 180}, {"cu_strap_bench", -66.75f, -145.45f, 180}, {"cu_strap_bench", -69.6f, -145.45f, 180}, /* black, with their backs to the hedge, the two tubs of area_southwest.cpp between them (owner's film, 118) */ {"cu_bench", -77.0f, -153.1f, 90}, {"cu_bench", -77.0f, -158.6f, 90}, {"cu_bench", -77.0f, -171.4f, 90}, {"cu_bench", -77.0f, -176.2f, 90}, {"cu_bench", -77.0f, -181.0f, 90}, {"cu_bench", -96.25f, -170.4f, 90}, {"cu_bench", -94.85f, -150.8f, 90}, {"cu_bench", -94.85f, -154.35f, 90}, /* two before the hedge under Furnald's wall (owner's film, 144) */
     // Hamilton, Hartley and John Jay (1356 to 1376, 1396, 1588)
     {"cu_bench", 66.45f, -137.85f, 0}, {"cu_bench", 76.6f, -144.7f, 0}, {"cu_bench", 96.3f, -144.6f, 0}, {"cu_bench", 59.6f, -228.95f, 0}, {"cu_bench", 63.6f, -228.95f, 0}, {"cu_bench", 67.7f, -228.95f, 0}, {"cu_bench", 72.0f, -229.0f, 0},
-    {"cu_bench", 80.75f, -163.3f, 90}, {"cu_bench", 81.55f, -173.0f, 90}, {"cu_bench", 90.3f, -163.9f, 90}, {"cu_bench", 90.2f, -173.65f, 90}, {"cu_bench", 82.7f, -220.3f, 90}, {"cu_bench", 80.95f, -208.5f, 90}, {"cu_bench", 90.35f, -218.9f, 90}, {"cu_bench", 90.4f, -208.9f, 90},
+    {"cu_bench", 80.75f, -163.3f, 90}, {"cu_bench", 81.55f, -173.0f, 90}, {"cu_bench", 90.3f, -163.9f, 90}, {"cu_bench", 90.2f, -173.65f, 90}, {"cu_bench", 81.65f, -218.2f, 76} /* sept 350, 352 */, {"cu_bench", 80.95f, -208.5f, 90}, {"cu_bench", 90.35f, -218.9f, 90}, {"cu_bench", 90.4f, -208.9f, 90},
     // the two long seats that face the Van Amringe memorial (1514), the seat along Wallach's area, the polished slabs against Butler (1764)
     {"cu_pew_n", 85.9f, -183.0f, 0}, {"cu_pew_s", 85.75f, -198.9f, 180}, {"cu_wall_seat", 97.3f, -211.5f, -90}, {"cu_butler_bench", -4.1f, -209.65f, 180, 41.18f}, {"cu_butler_bench", 3.35f, -209.65f, 180, 41.18f},
 };

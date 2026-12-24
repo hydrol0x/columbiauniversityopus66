@@ -121,7 +121,7 @@ void lampProto(World& w, bool dark = false) {                                   
     w.addProto(std::move(P));
 }
 void globeLamp(World& w, vec2 c, float yaw, bool lit) {                     // the pair by Kent was dark on the evening of the walk
-    lampProto(w); const float z = w.groundZ(c.x, c.y); w.put("plaza_globelamp", {c.x, c.y, z}, yaw, 0, 0, {}, 1, -1, lit ? 0 : 10); if (lit) light(w, {c.x, c.y, z + 3.45f}, WARM, 1700, 13); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2});
+    lampProto(w); const float z = w.groundZ(c.x, c.y); w.put("plaza_globelamp", {c.x, c.y, z}, yaw, 0, 0, {}, 1, -1, lit ? 0 : 10); if (lit) w.lights.push_back({{c.x, c.y, z + 3.45f}, 13, WARM, 2600, 0, 6}); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2});
 }
 void railProtos(World& w) {
     if (w.proto("plaza_rail") >= 0) return; const float H = .87f;         // bars stand on the treads, so each is put at its own height and the arches between their heads climb with the rail
@@ -321,9 +321,8 @@ void stakes(World& w, std::vector<vec2> p, float pitch) {
 }
 // a flat steel grating let into a pavement, bars along x; hx, hy: half its size
 void smallGrating(World& w, vec2 c, float hx, float hy, bool dark) {
-    const Tint BAR = dark ? Tint{50, 46, 45} : Tint{92, 96, 94};
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float e = .035f, a = .012f; auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), M_SASH); };
-    q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .004f, BAR); q(c.x - hx + e, c.y - hy + a, c.x + hx - e, c.y + hy - a, .0052f, dark ? Tint{15, 14, 14} : Tint{30, 34, 36}); const int n = int(hy * 97); for (int k = 0; k < n; k++) { const float y = c.y - hy + a + (2 * hy - 2 * a) * (k + .5f) / n; q(c.x - hx + e, y - .0045f, c.x + hx - e, y + .0045f, .0064f, BAR); } b.tint = {};
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const Mat M = dark ? M_IRON : M_SASH; const Tint BAR = dark ? Tint{232, 232, 234} : Tint{92, 96, 94}; const float e = .035f, a = .012f; auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t, Mat m) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), m); };
+    q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .004f, BAR, M); q(c.x - hx + e, c.y - hy + a, c.x + hx - e, c.y + hy - a, .0052f, {24, 24, 24}, M_DARK); const int n = int(hy * 97); for (int k = 0; k < n; k++) { const float y = c.y - hy + a + (2 * hy - 2 * a) * (k + .5f) / n; q(c.x - hx + e, y - .0045f, c.x + hx - e, y + .0045f, .0064f, BAR, M); } b.tint = {};
 }
 namespace {
 void brass(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet) {      // moulded brass rail on flat posts, railkit.cpp
