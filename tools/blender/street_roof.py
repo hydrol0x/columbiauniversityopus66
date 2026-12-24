@@ -7,7 +7,7 @@ I = "IRON"; RST = ("SASH", (74, 62, 54)); GAL = ("SASH", (158, 160, 160))
 
 def water_tower():
     """cedar tank on a steel dunnage frame, conical roof, about 7.2 m overall"""
-    b = B(34); w = B(24); R, z0, z1 = 1.62, 2.75, 5.95; q0 = L.Q == 0; n = (40, 20, 10)[L.Q]; WD = ("WOOD", (150, 136, 124)); taper = lambda z: R - .05 * (z - z0) / (z1 - z0)
+    b = B(34); w = B(24); R, z0, z1 = 1.62, 2.75, 5.95; q0 = L.Q == 0; n = (40, 20, 10)[L.Q]; WD = ("SASH", (124, 118, 110)); taper = lambda z: R - .05 * (z - z0) / (z1 - z0)
     # stand: four legs, two rings of beams, cross rods
     h = 1.2; P = [(-h, -h), (h, -h), (h, h), (-h, h)]
     for x, y in P:
@@ -24,14 +24,14 @@ def water_tower():
     # barrel of individual staves
     if q0:
         for i in range(n):
-            a0, a1 = 2 * pi * (i + .035) / n, 2 * pi * (i + .965) / n; k = .985 + .015 * ((i * 7919) % 13) / 13; tn = ("WOOD", tuple(int(v * (.82 + .18 * ((i * 5477) % 17) / 17)) for v in (162, 146, 132)))
+            a0, a1 = 2 * pi * (i + .035) / n, 2 * pi * (i + .965) / n; k = .985 + .015 * ((i * 7919) % 13) / 13; tn = ("SASH", tuple(int(v * (.74 + .26 * ((i * 5477) % 17) / 17)) for v in (142, 135, 125)))
             v = [((taper(z) + d) * cos(a), (taper(z) + d) * sin(a), z) for z in (z0, z1) for a, d in ((a0, 0), ((a0 + a1) / 2, .006), (a1, 0))]; w.add(v, [(0, 1, 4, 3), (1, 2, 5, 4)], tn)
         w.lathe([(R - .012, z0), (taper(z1) - .012, z1)], n, "DARK", exact=True, tol=0)
     else: w.lathe([(R, z0), (taper(z1), z1)], n, WD, exact=True, tol=0)
     hoops = [z0 + .1, z0 + .28, z0 + .48, z0 + .72, z0 + 1.0, z0 + 1.32, z0 + 1.68, z0 + 2.08, z0 + 2.52, z0 + 2.98]
     for z in (hoops if q0 else hoops[::3] if L.Q == 1 else ()): r = taper(z) + .004; b.lathe([(r, z - .013), (r + .016, z - .013), (r + .016, z + .013), (r, z + .013)], n, RST, exact=True, tol=0); (b.cbox(((r + .02) * cos(z * 5), (r + .02) * sin(z * 5), z), (.06, .06, .06), RST) if q0 else None)
     # conical roof with an overhanging eave, seams, hatch and vent
-    rf = B(24); Rr = R + .13; zt = z1 + .98; m = (20, 14, 10)[L.Q]; rf.lathe([(0, z1 - .02), (Rr - .03, z1 - .03), (Rr, z1), (Rr, z1 + .03), (0, zt)], m, ("SASH", (98, 96, 92)), exact=True, tol=0)
+    rf = B(24); Rr = R + .13; zt = z1 + .98; m = (20, 14, 10)[L.Q]; rf.lathe([(0, z1 - .02), (Rr - .03, z1 - .03), (Rr, z1), (Rr, z1 + .03), (0, zt)], m, ("SASH", (152, 150, 143)), exact=True, tol=0)
     if L.Q < 2:
         for i in range(m if q0 else 0): a = 2 * pi * (i + .5) / m; k = cos(pi / m); rf.tube([(Rr * cos(2 * pi * i / m), Rr * sin(2 * pi * i / m), z1 + .035), (.04 * cos(2 * pi * i / m), .04 * sin(2 * pi * i / m), zt - .012)], 0, 4, ("SASH", (84, 82, 80)), flat=(.03, .024))
         b.lathe([(.1, zt - .08), (.1, zt + .06), (.16, zt + .06), (.16, zt + .1), (0, zt + .2)], 12, GAL)

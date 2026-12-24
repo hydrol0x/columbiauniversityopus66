@@ -69,7 +69,8 @@ void westRails(World& w) {
     const vec3 c{-87.9f, 16.75f, w.groundZ(-87.9f, 16.75f)}; const float ya = 2.0f; vec3 f{std::cos(ya), std::sin(ya), 0}; m.frame(c + f * .20f, ya + PI / 2); m.tint = {214, 208, 192}; m.box({-.10f, -.07f, 1.28f}, {.10f, .07f, 1.98f}, M_PAINT); m.tint = {176, 30, 32}; for (float s : {-1.f, 1.f}) m.box({s * .101f - .003f, -.05f, 1.34f}, {s * .101f + .003f, .05f, 1.92f}, M_PAINT); m.box({-.075f, -.074f, 1.34f}, {.075f, -.07f, 1.92f}, M_PAINT); m.box({-.075f, .07f, 1.34f}, {.075f, .074f, 1.92f}, M_PAINT); m.tint = {60, 62, 66}; for (float h : {1.40f, 1.86f}) m.box({-.02f, -.16f, h - .015f}, {.02f, -.06f, h + .015f}, M_SASH); m.frame({0, 0, 0}); m.tint = {};
 }
 void build(World& w) {
-    wellhead(w, {-49.35f, .35f}); lantern(w, {-61.62f, 10.2f}, 49.55f); lantern(w, {-61.62f, -9.5f}, 49.55f); rails(w); westRails(w);
+    wellhead(w, {-49.35f, .35f}); for (int s = -1; s <= 1; s += 2) { std::vector<vec2> p; for (int k = 0; k <= 10; k++) { const float a = PI * k / 10; p.push_back({-49.35f + s * 1.42f * std::sin(a), .40f - s * 1.42f * std::cos(a)}); } for (int k = 10; k >= 0; k--) { const float a = PI * k / 10; p.push_back({-49.35f + s * .82f * std::sin(a), .40f - s * .82f * std::cos(a)}); } lilyturf(w, p, .25f, {150, 168, 150}); }      // dark straps in a ring round its foot (feb21 388, drone2 400)
+    lantern(w, {-61.62f, 10.2f}, 49.55f); lantern(w, {-61.62f, -9.5f}, 49.55f); rails(w); westRails(w);
 }
 // The clipped yews before the west door and beside the steps from Broadway spend the winter under sacking: one lumpy bolster along each run, following the slope (drone2 202, tour 2264)
 void sacking(World& w) {
