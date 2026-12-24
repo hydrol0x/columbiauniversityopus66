@@ -45,7 +45,8 @@ bool read(const char* name, const std::function<void(File&)>& f); void write(con
 void away(const std::function<void()>& f);      // load::away
 template <class T> void clear(T& x) { if constexpr (std::is_array<T>::value) { for (auto& e : x) clear(e); } else x = T{}; }
 // kept::part("paving", [&] { work }, a, b, c): a, b and c as the work leaves them, from their file if there is one. The work must set nothing else, and what it depends on beside the world (the size of the textures, say) belongs into the name.
-template <class W, class... T> void part(const char* name, W&& work, T&... x) { if (read(name, [&](File& f) { (f(x), ...); })) return; (clear(x), ...); away(work); write(name, [&](File& f) { (f(x), ...); }); }
+void after(const char* name);      // with KEPTHASH=1: the sum of the whole world after this part. A start that read the part must show the same one as a start that made it, or the work set something in the world that is not handed over
+template <class W, class... T> void part(const char* name, W&& work, T&... x) { if (!read(name, [&](File& f) { (f(x), ...); })) { (clear(x), ...); away(work); write(name, [&](File& f) { (f(x), ...); }); } after(name); }
 void end();                                               // says what was read and written
 void hash(const char* what, const void* p, size_t n);     // KEPTHASH=1: prints a number for everything that goes to the card, to compare two starts
 }

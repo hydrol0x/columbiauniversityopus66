@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -61,6 +62,40 @@ static bool loosen(const uint8_t* s, size_t m, uint8_t* d, size_t n) {
     }
     return at == n;
 }
+// Common bytes in fewer bits (range coding with fixed shares, four rows side by side so that a processor can work at them at once). Shares of 4096: a bit for each byte that occurs, then its share.
+static void share(const uint8_t* p, size_t n, uint32_t* f, double& bytes) {
+    uint32_t h[4][256] = {}; size_t k = 0; for (; k + 4 <= n; k += 4) { h[0][p[k]]++; h[1][p[k + 1]]++; h[2][p[k + 2]]++; h[3][p[k + 3]]++; } for (; k < n; k++) h[0][p[k]]++; uint32_t sum = 0, best = 0; for (int s = 0; s < 256; s++) { const uint32_t c = h[0][s] + h[1][s] + h[2][s] + h[3][s]; f[s] = c ? std::max<uint32_t>(1, uint32_t(uint64_t(c) * 4096 / n)) : 0; h[0][s] = c; sum += f[s]; if (f[s] > f[best]) best = uint32_t(s); }
+    while (sum > 4096) { uint32_t m = 0; for (uint32_t s = 1; s < 256; s++) if (f[s] > f[m]) m = s; const uint32_t d = std::min(sum - 4096, std::max(1u, f[m] / 8)); f[m] -= d; sum -= d; } f[best] += 4096 - sum;
+    bytes = 48; for (int s = 0; s < 256; s++) if (f[s]) bytes += 2 + h[0][s] * (12 - std::log2(double(f[s]))) / 8;
+}
+static void shrink(const uint8_t* p, size_t n, const uint32_t* f, std::vector<uint8_t>& o) {
+    uint32_t from[256], at = 0; uint8_t bits[32] = {}; std::vector<uint16_t> w; for (int s = 0; s < 256; s++) { from[s] = at; at += f[s]; if (f[s]) { bits[s >> 3] |= uint8_t(1 << (s & 7)); w.push_back(uint16_t(f[s])); } }
+    std::vector<uint16_t> z(n + 8); size_t e = z.size(); uint32_t x[4] = {65536, 65536, 65536, 65536}; for (size_t k = n; k--;) { uint32_t& y = x[k & 3]; const uint32_t q = f[p[k]]; if (y >= q << 20) { z[--e] = uint16_t(y); y >>= 16; } y = (y / q << 12) + y % q + from[p[k]]; }
+    auto add = [&](const void* d, size_t m) { auto* b = static_cast<const uint8_t*>(d); o.insert(o.end(), b, b + m); }; add(bits, 32); add(w.data(), w.size() * 2); add(x, 16); add(&z[e], (z.size() - e) * 2);
+}
+static bool grow(const uint8_t* s, size_t m, uint8_t* d, size_t n) {
+    if (m < 48) return false; const uint8_t *b = s, *e = s + m; s += 32; static thread_local std::vector<uint32_t> tab; tab.resize(4096); uint32_t at = 0; for (uint32_t c = 0; c < 256; c++) if (b[c >> 3] >> (c & 7) & 1) { uint16_t f; if (e - s < 18) return false; memcpy(&f, s, 2); s += 2; if (!f || f > 4095 || at + f > 4096) return false; for (uint32_t k = 0; k < f; k++) tab[at + k] = uint32_t(f) << 20 | k << 8 | c; at += f; } if (at != 4096) return false;
+    uint32_t x[4]; memcpy(x, s, 16); s += 16; uint32_t x0 = x[0], x1 = x[1], x2 = x[2], x3 = x[3]; const uint32_t* T = tab.data(); size_t k = 0; auto one = [&](uint32_t& y) { const uint32_t t = T[y & 4095]; y = (t >> 20) * (y >> 12) + (t >> 8 & 4095); if (y < 65536) { uint16_t w; memcpy(&w, s, 2); y = y << 16 | w; s += 2; } return uint8_t(t); };
+    for (; k + 4 <= n && e - s >= 8; k += 4) { d[k] = one(x0); d[k + 1] = one(x1); d[k + 2] = one(x2); d[k + 3] = one(x3); }
+    uint32_t* X[4] = {&x0, &x1, &x2, &x3}; for (; k < n; k++) { uint32_t& y = *X[k & 3]; const uint32_t t = T[y & 4095]; y = (t >> 20) * (y >> 12) + (t >> 8 & 4095); d[k] = uint8_t(t); if (y < 65536) { if (e - s < 2) return false; uint16_t w; memcpy(&w, s, 2); y = y << 16 | w; s += 2; } }
+    return s == e;
+}
+// A row of bytes in the way that is shortest: 0 as it is, 1 what repeats only named, 2 common ones short, 3 both, 4 all the same. A byte with the way, the length, with 3 the length between.
+static void row(const uint8_t* p, size_t n, std::vector<uint8_t>& o) {
+    auto head = [&](uint8_t way, size_t len) { const uint32_t l = uint32_t(len); o.push_back(way); const uint8_t* b = reinterpret_cast<const uint8_t*>(&l); o.insert(o.end(), b, b + 4); return o.size() - 4; };
+    if (n && !memcmp(p, p + 1, n - 1)) { head(4, 1); o.push_back(p[0]); return; } if (n < 256) { head(0, n); o.insert(o.end(), p, p + n); return; }
+    static thread_local std::vector<uint8_t> z; uint32_t f[256], g[256]; double a, b = 1e18; const bool rep = squeeze(p, n, z); share(p, n, f, a); if (rep) { share(z.data(), z.size(), g, b); for (uint32_t x : g) if (x > 4095) b = 1e18; }
+    const double least = std::min({double(n), a, rep ? double(z.size()) : 1e18, b}); const int way = rep && double(z.size()) < least * 1.04 ? 1 : a < least * 1.02 && a < double(n) * .97 ? 2 : rep && b < double(n) * .97 ? 3 : 0;
+    const size_t at = head(uint8_t(way), 0), was = o.size(); if (way == 0) o.insert(o.end(), p, p + n); else if (way == 1) o.insert(o.end(), z.begin(), z.end()); else if (way == 2) shrink(p, n, f, o); else { const uint32_t l = uint32_t(z.size()); const uint8_t* q = reinterpret_cast<const uint8_t*>(&l); o.insert(o.end(), q, q + 4); shrink(z.data(), z.size(), g, o); }
+    const uint32_t l = uint32_t(o.size() - was); memcpy(&o[at], &l, 4);
+}
+static bool unrow(const uint8_t*& s, const uint8_t* e, uint8_t* d, size_t n) {
+    if (e - s < 5) return false; const int way = *s; uint32_t l; memcpy(&l, s + 1, 4); s += 5; if (size_t(e - s) < l) return false; const uint8_t* p = s; s += l;
+    if (way == 0) { if (l != n) return false; if (n) memcpy(d, p, n); return true; } if (way == 1) return loosen(p, l, d, n); if (way == 2) return grow(p, l, d, n); if (way == 4) { if (l != 1) return false; memset(d, *p, n); return true; }
+    if (way != 3 || l < 4) return false; uint32_t m; memcpy(&m, p, 4); if (m > n) return false; static thread_local std::vector<uint8_t> z; z.resize(m); return grow(p + 4, l - 4, z.data(), m) && loosen(z.data(), m, d, n);
+}
+static bool pressed(const uint8_t* p, size_t n, size_t st, std::vector<uint8_t>& o) { static thread_local std::vector<uint8_t> t; t.resize(n); spread(p, n, st, t.data()); const size_t r = n / st; o.clear(); o.reserve(n); for (size_t c = 0; c < st; c++) row(&t[c * r], r, o); o.insert(o.end(), t.begin() + long(r * st), t.end()); return o.size() < n - n / 16; }
+static bool unpressed(const uint8_t* s, size_t m, uint8_t* d, size_t n, size_t st) { static thread_local std::vector<uint8_t> t; t.resize(n); const size_t r = n / st, rest = n - r * st; const uint8_t* e = s + m; for (size_t c = 0; c < st; c++) if (!unrow(s, e, &t[c * r], r)) return false; if (size_t(e - s) != rest) return false; if (rest) memcpy(&t[r * st], s, rest); gather(t.data(), n, st, d); return true; }
 // ---- the file --------------------------------------------------------------------------------------------------
 struct Block { uint64_t at, sum; uint32_t size, plain, stride /* 0: as it was */, unused; };
 struct Section { uint64_t small = 0; std::vector<Block> block; };
@@ -73,12 +108,12 @@ static void put(const void* p, size_t n) { if (gFailed || !gOut) return; if (n &
 static void pack(File& f) {      // writing: everything on the list
     struct Piece { const uint8_t* p; size_t n, st; std::vector<uint8_t> z; bool packed; uint64_t sum; }; std::vector<Piece> P; for (auto& j : f.jobs) for (size_t o = 0; o < j.bytes; o += stepOf(j.stride)) P.push_back({static_cast<const uint8_t*>(j.data) + o, std::min(stepOf(j.stride), j.bytes - o), strideOf(j.stride), {}, false, 0});
     const size_t some = 96; for (size_t a = 0; a < P.size() && !gFailed; a += some) {
-        const size_t b = std::min(P.size(), a + some); parallelFor(int(b - a), [&](int k) { Piece& p = P[a + size_t(k)]; std::vector<uint8_t> t(p.n); spread(p.p, p.n, p.st, t.data()); p.packed = squeeze(t.data(), p.n, p.z); p.sum = p.packed ? sum(p.z.data(), p.z.size()) : sum(p.p, p.n); });
+        const size_t b = std::min(P.size(), a + some); parallelFor(int(b - a), [&](int k) { Piece& p = P[a + size_t(k)]; p.packed = pressed(p.p, p.n, p.st, p.z); p.sum = p.packed ? sum(p.z.data(), p.z.size()) : sum(p.p, p.n); });
         for (size_t k = a; k < b; k++) { Piece& p = P[k]; const size_t n = p.packed ? p.z.size() : p.n; f.sec->block.push_back({gAt, p.sum, uint32_t(n), uint32_t(p.n), p.packed ? uint32_t(p.st) : 0, 0}); put(p.packed ? p.z.data() : p.p, n); std::vector<uint8_t>().swap(p.z); } }
     f.jobs.clear(); f.waiting = 0;
 }
 static bool open(const Block& b, uint8_t* to) {
-    const uint8_t* s = gMap + b.at; if (!b.stride) { if (b.size != b.plain) return false; memcpy(to, s, b.size); return true; } static thread_local std::vector<uint8_t> t; t.resize(b.plain); if (!loosen(s, b.size, t.data(), b.plain)) return false; gather(t.data(), b.plain, b.stride, to); return true;
+    const uint8_t* s = gMap + b.at; if (!b.stride) { if (b.size != b.plain) return false; memcpy(to, s, b.size); return true; } return b.stride % 4 == 0 && unpressed(s, b.size, to, b.plain, b.stride);
 }
 void File::raw(void* p, size_t n) {
     if (writing) { const uint8_t* b = static_cast<const uint8_t*>(p); small.insert(small.end(), b, b + n); return; } if (bad || small.size() - at < n) { bad = true; memset(p, 0, n); return; } memcpy(p, &small[at], n); at += n;
@@ -127,7 +162,7 @@ static uint64_t nameOf(const std::string& options) {
     char b[4096]; uint32_t n = sizeof b; if (_NSGetExecutablePath(b, &n)) return 0; exe = b;
 #endif
     std::vector<uint8_t> d; if (!readFile(exe, d) || d.empty()) return 0; h = sum(d.data(), d.size(), h);
-    static const char* harmless[] = {"HOME", "PATH", "PWD", "OLDPWD", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TMPDIR", "TMP", "TEMP", "DISPLAY", "XAUTHORITY", "SHLVL", "_", "PASSTIME", "MORNINGSIDE_CACHE", "LOADSHOTS", "STARTONLY", "KEPTHASH", "KEEPWORLD", "HUDSHOT", "DRAWSTATS", "HDRSHOT"};
+    static const char* harmless[] = {"HOME", "PATH", "PWD", "OLDPWD", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TMPDIR", "TMP", "TEMP", "DISPLAY", "XAUTHORITY", "SHLVL", "_", "PASSTIME", "MORNINGSIDE_CACHE", "LOADSHOTS", "STARTONLY", "KEPTHASH", "KEEPWORLD", "HUDSHOT", "DRAWSTATS", "HDRSHOT", "LOSSLESS"};
     std::vector<std::string> env; for (char** e = environ; e && *e; e++) { const std::string s = *e, k = s.substr(0, s.find('=')); bool on = !k.empty(); for (auto* q : harmless) on &= k != q; if (on) env.push_back(s); } std::sort(env.begin(), env.end());
     std::vector<uint8_t> in(env.size(), 0); parallelFor(int(env.size()), [&](int k) { const std::string n = std::string(1, '\0') + env[size_t(k)].substr(0, env[size_t(k)].find('=')) + '\0'; in[size_t(k)] = memmem(d.data(), d.size(), n.data(), n.size()) != nullptr; }); for (size_t k = 0; k < env.size(); k++) if (in[k]) { h = sum(reinterpret_cast<const uint8_t*>(env[k].data()), env[k].size(), h); }
     std::vector<std::string> todo{assetPath("assets")}, files; const std::string skip = assetPath("assets/cache"); while (!todo.empty()) { const std::string dir = todo.back(); todo.pop_back(); DIR* D = opendir(dir.c_str()); if (!D) return 0; while (dirent* e = readdir(D)) { if (e->d_name[0] == '.') continue; const std::string p = dir + "/" + e->d_name; struct stat s; if (p == skip || stat(p.c_str(), &s)) continue; if (S_ISDIR(s.st_mode)) { todo.push_back(p); continue; }
@@ -171,14 +206,15 @@ static void all(File& f, World& w) {
     keepsTraffic(f); keepsRoofs(f); keepsSprigs(f); keepsMarkings(f); keepsFlora(f);
 }
 static bool gEarly = false; bool early() { return gEarly = gEarly || read("rooms", keepsRooms); }
-bool world(World& w) { if (early() && read("world", [&](File& f) { all(f, w); })) return true; const float r = w.cityRadius; w.~World(); new (&w) World; w.cityRadius = r; return false; }
+static World* gWorld = nullptr; void after(const char* name) { if (gHash && gWorld) tell((std::string("world after ") + name).c_str(), [](File& f) { all(f, *gWorld); }); }
+bool world(World& w) { gWorld = &w; if (early() && read("world", [&](File& f) { all(f, w); })) return true; const float r = w.cityRadius; w.~World(); new (&w) World; w.cityRadius = r; return false; }
 void keepWorld(World& w) {
-    write("rooms", keepsRooms); write("world", [&](File& f) { all(f, w); }); if (!gHash) return;
+    gWorld = &w;     write("rooms", keepsRooms); write("world", [&](File& f) { all(f, w); }); if (!gHash) return;
     auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll] = w; auto one = [](const char* n, auto& x) { tell(n, [&](File& f) { f(x); }); };      // to see which one differs
     one("  st.v", st.v); one("  gl.v", gl.v); one("  stains.v", stains.v); one("  ink", ink); one("  mirrorTree", mirrorTree); one("  protos", protos); one("  inst", inst); one("  lights", lights); one("  bld", bld); one("  trees", trees); one("  terrain", terrain); one("  feat", feat); one("  ground", ground); one("  curbFaces", curbFaces); one("  edges", edges); one("  protoId", protoId); one("  colTri", colTri); one("  rng", rng); one("  gIdx", gIdx); one("  gAll", gAll); one("  radius", cityRadius); one("  stairR", stairR); one("  st.i", st.i); one("  gl.i", gl.i); one("  stains.i", stains.i);
     tell("  traffic", keepsTraffic); tell("  roofs", keepsRoofs); tell("  sprigs", keepsSprigs); tell("  markings", keepsMarkings); tell("  flora", keepsFlora);
 }
 }
 #else
-namespace kept { void File::raw(void*, size_t) {} void File::big(void*, size_t, size_t) {} void File::big(void*, void* (*)(void*, size_t), size_t, size_t) {} bool begin(const std::string&, bool) { return false; } bool early() { return false; } bool world(World&) { return false; } void keepWorld(World&) {} bool read(const char*, const std::function<void(File&)>&) { return false; } void write(const char*, const std::function<void(File&)>&) {} void end() {} void away(const std::function<void()>& f) { load::away(f); } void hash(const char*, const void*, size_t) {} }
+namespace kept { void File::raw(void*, size_t) {} void File::big(void*, size_t, size_t) {} void File::big(void*, void* (*)(void*, size_t), size_t, size_t) {} bool begin(const std::string&, bool) { return false; } bool early() { return false; } bool world(World&) { return false; } void keepWorld(World&) {} bool read(const char*, const std::function<void(File&)>&) { return false; } void write(const char*, const std::function<void(File&)>&) {} void end() {} void away(const std::function<void()>& f) { load::away(f); } void hash(const char*, const void*, size_t) {} void after(const char*) {} }
 #endif
