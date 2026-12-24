@@ -7,7 +7,7 @@
 // planting of an area) use `static Own reg({}, build);`. Nothing else has to be edited.
 #pragma once
 #include "world.h"
-struct Own { Own(std::initializer_list<int> bins, void (*fn)(World&), int order = 0); };      // order: 0 with the buildings, 1 after the street furniture (props already placed), 2 after the trees (their prototypes and the evergreens exist)
+struct Own { Own(std::initializer_list<int> bins, void (*fn)(World&), int order = 0, const char* file = __builtin_FILE()); };      // order: 0 with the buildings, 1 after the street furniture (props already placed), 2 after the trees (their prototypes and the evergreens exist)
 static const float KENT_PORTICO = 46.86f;      // platform at the east end of Kent's north portico, head of the access ramp of area_chapelcourt_grounds.cpp (lidar 46.86); the floor before the doors lies at 46.75 (FL in b_kent.cpp)
 void vase(World& w, float x, float y, float z, float r, float h);      // bare shrub of many forked stems for a tub, with a few dead leaves left on it (area_beds.cpp)
 void almaPedestal(World& w);      // granite, breccia and veins under Alma Mater (area_statues.cpp)
