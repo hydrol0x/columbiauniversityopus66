@@ -34,6 +34,14 @@ out vec3 vLN; out vec4 vNow, vWas;      // place in the picture, now and one pic
 #endif
 #endif
 #endif
+#ifndef SHADOW
+float place() {      // of surfaces in one plane: 0, 1, 2 for the still world, and before it what is fixed to it (a frame round a window, a sign)
+    float k = aN.w > .6 ? 1. : aN.w < -.6 ? 2. : 0.;
+  #if defined(INST) && KIND == 0
+    k += 2.5;
+  #endif
+    return k; }
+#endif
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
 #ifdef INST
@@ -86,7 +94,7 @@ void main() {
   #ifndef INST
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = uVP * vec4(p, 1.);
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = seat(p, place());
   #ifdef INST
     if (bulb) vE.y = glare;
     vL = L; vI = I; vIC = IC;

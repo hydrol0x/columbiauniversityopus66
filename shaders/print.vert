@@ -5,5 +5,5 @@ void main() {
     vec2 s = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); vec3 p = aO + aR * s.x + aU * s.y, e = uCam.xyz - p, m = uCam.xyz - (aO + .5 * (aR + aU)); float w = length(aR), h = length(aU), d = length(m);
     vP = p; vS = s; vD = vec2(w, h); vT = aR / max(w, 1e-6); vB = aU / max(h, 1e-6); vK = floor(aK + .5); vR = aUV / (vK.x < 2.5 ? uGl.xyxy : vec4(vK.x < 3.5 ? 2048. : 65535.)); vC = aC; vC.a *= clamp((aF - d) / (aF * .3), 0., 1.);
     float l = length(e); p += e / l * min(.0012 * l, .05);      // a little nearer to the eye than what it lies on
-    gl_Position = uVP * vec4(p, 1.); if (vC.a <= 0. || dot(cross(aR, aU), m) <= 0.) gl_Position = vec4(2., 2., 2., 1.);
+    gl_Position = seat(p, 6.); if (vC.a <= 0. || dot(cross(aR, aU), m) <= 0.) gl_Position = vec4(2., 2., 2., 1.);
 }
