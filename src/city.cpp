@@ -1,4 +1,5 @@
 // Surrounding Manhattan: every surveyed building near campus, dressed by age, use and material.
+#include "kept.h"
 #include "world.h"
 struct Foot { std::vector<vec2> p; float z1; int b; vec2 lo, hi; };
 static std::vector<Foot> gFoot; static std::vector<std::vector<int>> gCell; static const float FC = 24, FX = -2000, FY = -2400; static const int FW = 180, FH = 200;
@@ -8,6 +9,8 @@ void footprints(World& w) {
     for (size_t k = 0; k < w.bld.size(); k++) { auto& b = w.bld[k]; for (auto& s : b.surf) if (s.t == 'R') { Foot f; f.b = int(k); f.z1 = -1e9f; f.lo = {1e9f, 1e9f}; f.hi = {-1e9f, -1e9f}; for (auto& p : s.p) { f.p.push_back({p.x, p.y}); f.z1 = std::max(f.z1, p.z); f.lo = {std::min(f.lo.x, p.x), std::min(f.lo.y, p.y)}; f.hi = {std::max(f.hi.x, p.x), std::max(f.hi.y, p.y)}; } int id = int(gFoot.size());
         for (int j = std::max(0, int((f.lo.y - FY) / FC)); j <= std::min(FH - 1, int((f.hi.y - FY) / FC)); j++) for (int i = std::max(0, int((f.lo.x - FX) / FC)); i <= std::min(FW - 1, int((f.hi.x - FX) / FC)); i++) gCell[j * FW + i].push_back(id); gFoot.push_back(std::move(f)); } }
 }
+static void fields(kept::File& f, Foot& t) { auto& [p, z1, b, lo, hi] = t; f(p, z1, b, lo, hi); }
+void keepsRoofs(kept::File& f) { f(gFoot, gCell); }
 float roofAt(vec2 q, int skip) { int i = int((q.x - FX) / FC), j = int((q.y - FY) / FC); float z = -1e9f; if (i < 0 || j < 0 || i >= FW || j >= FH) return z; for (int id : gCell[j * FW + i]) { auto& f = gFoot[id]; if (f.b == skip || q.x < f.lo.x || q.x > f.hi.x || q.y < f.lo.y || q.y > f.hi.y) continue; if (inPoly(f.p, q)) z = std::max(z, f.z1); } return z; }
 // Rooms have no walls to bump into behind their doors and glass. What lies more than 1.5 m under a surveyed roof is indoors (its roof in decimetres, per half metre). The height of the ceiling tells an empty shell from a porch: shellAt(), main.cpp.
 static std::vector<int16_t> gRoom; static const float RC = .5f, RX = -600, RY = -700; static const int RW = 2400, RH = 2800;

@@ -2,6 +2,7 @@
 // Where: the leaf-off aerial of 2025 (crossings fitted bar by bar, markings_cross.inc; lines to about 15 cm). How: the walking tour of December 2021, laid flat on the street
 // (seconds 10, 16, 1040, 1042, 2184): bars 31 cm wide every 84 to 91 cm, stop bars 60 cm, lines 10 to 17 cm; paint gone in flakes where wheels run, fresh by the kerbs.
 // Places the footage does not show (covers off Broadway and Amsterdam Avenue, how worn each crossing is) are drawn by lot. shaders/marks.glsl draws the result.
+#include "kept.h"
 #include "markings.h"
 #include "roads.h"
 namespace {
@@ -244,6 +245,7 @@ void addPatch(float x0, float y0, float x1, float y1, float tone, float seam, bo
 void addCover(float x, float y, float r, int pattern, float collar, float tone) { float a = lot(x, y) * 6.28f, h = std::max(r, std::fabs(collar)); if (collar < 0) a = 0; put({{x, y}, {std::sin(a), std::cos(a)}, h, h, COVER, 0, {r, float(pattern), collar, tone}, {}, 3}); }
 void addCrack(vec2 a, vec2 b, float stray, float width, bool tar) { put({(a + b) * .5f, normalize(b - a), std::max(stray, .05f), length(b - a) / 2, CRACK, 0, {width, tar ? 1.f : 0.f, 0, 0}, {}, 0}); }
 void addDrain(float x, float y, float hx, float hy) { put({{x, y}, {0, 1}, hx, hy, DRAIN, 0, {.075f, 0, 0, 0}, {}, 4}); }
+void keepsMarkings(kept::File& f) { f(marks, extra, runs, made); }
 void zebras(World& w, const std::function<void(vec2, vec2, float, float)>& f) { make(w); for (auto& r : runs) f(r.o, r.a, r.hu, r.hv); }
 void angledBays(const std::function<void(vec2, vec2)>& f) { for (auto& l : LOTS) for (float x = l.x0; x < l.x1 - 2; x += 2.9f) if (l.bay(x) && l.bay(x + 2.9f)) f({x + 1.45f, l.y0}, normalize(vec2{LEAN, 1})); }
 void zebraGround(World& w) {

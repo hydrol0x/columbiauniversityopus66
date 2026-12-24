@@ -28,7 +28,7 @@ void Renderer::pictures() {      // called once a frame, when the values of the 
         mk(S.col, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, AW, AH, true); mk(S.dist, GL_R16F, GL_RED, GL_HALF_FLOAT, AW, AH, false); S.prog = build("fs.vert", "picture.frag"); S.fb = fbo({{S.col, AW, AH}, {S.dist, AW, AH}}); ownedF.pop_back(); S.next = 0; S.season = {-9, -9, -9, -9};
     }
     const vec4 y = F.year; if (std::fabs(y.y - S.season.y) + std::fabs(y.z - S.season.z) + std::fabs(y.w - S.season.w) > .12f) { S.season = y; S.next = S.ready ? SOLID : 0; } if (S.next >= total) return;
-    if (!S.ready) glFinish(); const double t0 = nowSeconds(); const FrameData keep = F; const float lod = lodPx; const bool first = !S.ready || accum >= 0; int drawn = 0; GLuint T[4], fb = 0; int size = 0;
+    const bool first = (!S.ready && !gently) || accum >= 0; if (first) glFinish(); static double t0 = 0; if (!t0) t0 = nowSeconds(); const FrameData keep = F; const float lod = lodPx; int drawn = 0; GLuint T[4], fb = 0; int size = 0;
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND);
     for (; S.next < total && (first || drawn == 0); S.next++) {
         const bool wood = S.next >= SOLID; const Spot& s = kSpots[S.next % SOLID / (TW * TH)]; const int q = S.next % (TW * TH), sw = wood ? s.tw : s.w, sx = wood ? s.tx : s.x, sy = wood ? s.ty : s.y; if (!sw) continue; drawn++; const int want = sw / 2;
@@ -42,7 +42,7 @@ void Renderer::pictures() {      // called once a frame, when the values of the 
         glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); Prog& p = S.prog; glUseProgram(p.id); const char* nm[4] = {"uG0", "uG1", "uG2", "uDepth"}; for (int k = 0; k < 4; k++) bind(k, GL_TEXTURE_2D, T[k], p, nm[k]); const int tw = sw / TW, th = sw / 2 / TH, x = sx + q % TW * tw, yy = sy + q / TW * th; glUniform1i(p.u("uWood"), wood); const float a0 = s.yaw + (q % TW - 2) * PI / 4, e0 = (-25.f + 45 * (q / TW)) * PI / 180; glUniform4f(p.u("uAng"), a0, e0, PI / 4 / tw, PI / 4 / th); glUniform2f(p.u("uAt"), float(x), float(yy)); glBindFramebuffer(GL_FRAMEBUFFER, S.fb); glViewport(x, yy, tw, th); glBindVertexArray(vaoE); glDrawArrays(GL_TRIANGLES, 0, 3); glEnable(GL_DEPTH_TEST); load::pump();
     }
     if (fb) { glDeleteTextures(4, T); glDeleteFramebuffers(1, &fb); } F = keep; lodPx = lod; stats[0] = stats[1] = stats[2] = 0;
-    if (S.next >= total) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, S.col); glGenerateMipmap(GL_TEXTURE_2D); if (!S.ready) { glFinish(); fprintf(stderr, "mirror pictures %.2fs\n", nowSeconds() - t0); } S.ready = true;
+    if (S.next >= total) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, S.col); glGenerateMipmap(GL_TEXTURE_2D); if (!S.ready) { glFinish(); fprintf(stderr, "mirror pictures %.2fs%s\n", nowSeconds() - t0, gently ? ", behind the walk" : ""); } S.ready = true;
         if (const char* e = getenv("PICDUMP")) { std::vector<uint8_t> b(size_t(AW) * AH * 4); glBindFramebuffer(GL_FRAMEBUFFER, S.fb); glReadBuffer(GL_COLOR_ATTACHMENT0); glReadPixels(0, 0, AW, AH, GL_RGBA, GL_UNSIGNED_BYTE, b.data()); if (FILE* f = fopen(e, "wb")) { fwrite(b.data(), 1, b.size(), f); fclose(f); } } }
 }
 void Renderer::mirrorMaps(Prog& p, int u) {      // the map and the pictures, for mirror.frag and glass.frag: five textures

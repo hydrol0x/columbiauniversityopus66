@@ -11,6 +11,7 @@ void screen(GLFWwindow* w, Pen pen);                      // from now on the pic
 void pump();                                              // the window's own thread only: every 60 ms it draws the picture anew and listens to the window; Esc and closing end the program
 void away(const std::function<void()>& f);                // f on a thread of its own, while this one draws and listens; without a picture: right here
 void sideBySide(const std::vector<std::function<void()>>& f);      // the same for several that do not touch each other's things
+void beside(const std::function<void()>& f, const std::function<void()>& g);      // f on a thread of its own, g meanwhile on this one, which has to pump() now and then
 void done();                                              // the first frame of the walk stands
 void over(int w, int h, float dt, unsigned fbo);          // the picture fades away over the first second of the walk
 extern bool table;                                        // --start-times

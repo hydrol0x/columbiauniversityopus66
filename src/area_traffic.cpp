@@ -2,6 +2,7 @@
 // keep their distance, wait at the lights, let people cross, and start again at the beginning when they have gone out of the model at the end.
 // TRAFFICTEST=seconds drives that long at the start and prints what went wrong; TRAFFIC=seconds lets that much time pass before the first picture (default 0: always the same first moment).
 #include "campus.h"
+#include "kept.h"
 #include "markings.h"
 #include "traffic.h"
 #include "vehicles.h"
@@ -134,6 +135,8 @@ const Start STARTS[] = {
 const std::vector<Moving>& movingCars() { return shown; } std::vector<Moving> shadowMovers(vec3 e, float far, size_t most) { std::vector<std::pair<float, const Moving*>> q; for (auto& m : shown) if (float l = length(m.p - e); m.v > .05f && l > 8 && l < far) q.push_back({l, &m}); std::sort(q.begin(), q.end()); std::vector<Moving> o; for (size_t k = 0; k < std::min(most, q.size()); k++) o.push_back(*q[k].second); return o; }
 double trafficTime() { return T; }
 int walkSign(vec2 c, vec2 d) { int l = lightNear(c); return l < 0 ? 2 : walkAt(l, std::fabs(d.y) > std::fabs(d.x)); } float walkLeft(vec2 c, vec2 d) { int l = lightNear(c); float q = 99; if (l >= 0) walkAt(l, std::fabs(d.y) > std::fabs(d.x), &q); return q; }
+namespace { void fields(kept::File& f, Way& y) { auto& [p, d, z, sx, sy, v, bend, stop, turn, bus, buses] = y; f(p, d, z, sx, sy, v, bend, stop, turn, bus, buses); } }
+void keepsTraffic(kept::File& f) { f(ways, cars, lights, shift, zebra, T); }
 void trafficStep(World& w, float dt, vec3 eye, bool walker) { if (cars.empty()) return; if (!found) find(w); dt = std::min(dt, .1f); const int n = dt > .035f ? 2 : 1; for (int k = 0; k < n; k++) step(dt / n, walker ? &eye : nullptr); write(w); }
 std::vector<CarLamp> carLamps(vec3 e, size_t most) {
     std::vector<std::pair<float, CarLamp>> q; for (auto& m : shown) {

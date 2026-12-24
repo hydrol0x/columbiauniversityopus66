@@ -35,7 +35,7 @@ std::string startTable() {
 static void say(double to) { gFirstPicture = to; gWorked = wholeSeconds(); fprintf(stderr, "first picture %.1f s after the start\n", to - kBorn); if (table) { printf("\n%s\n", startTable().c_str()); fflush(stdout); } }
 }
 #ifdef __EMSCRIPTEN__
-namespace load { void screen(GLFWwindow*, Pen) {} void pump() {} void away(const std::function<void()>& f) { f(); } void sideBySide(const std::vector<std::function<void()>>& f) { for (auto& g : f) g(); } void done() {} void over(int, int, float, unsigned) {} }
+namespace load { void screen(GLFWwindow*, Pen) {} void pump() {} void away(const std::function<void()>& f) { f(); } void sideBySide(const std::vector<std::function<void()>>& f) { for (auto& g : f) g(); } void beside(const std::function<void()>& f, const std::function<void()>& g) { f(); g(); } void done() {} void over(int, int, float, unsigned) {} }
 #else
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -109,6 +109,7 @@ void sideBySide(const std::vector<std::function<void()>>& f) {
     if (f.empty()) return; std::vector<std::unique_ptr<Thread>> t; const bool here = !gWin || gGone || std::this_thread::get_id() != gFirst; for (size_t k = here ? 1 : 0; k < f.size(); k++) { t.emplace_back(new Thread); t.back()->f = f[k]; t.back()->start(); } if (here) f[0]();
     else for (;;) { bool all = true; for (auto& x : t) all &= x->over.load(); if (all) break; if (nowSeconds() - gLast > .033) show(); glfwWaitEventsTimeout(.02); } for (auto& x : t) x->join();
 }
+void beside(const std::function<void()>& f, const std::function<void()>& g) { if (!gWin || gGone) { f(); g(); return; } Thread t; t.f = f; t.start(); g(); while (!t.over.load()) { if (nowSeconds() - gLast > .033) show(); glfwWaitEventsTimeout(.02); } t.join(); }
 void away(const std::function<void()>& f) { if (!gWin || gGone || std::this_thread::get_id() != gFirst) f(); else sideBySide({f}); }
 void done() {
     if (gEnded) return; if (gWin) glFinish(); const double t = nowSeconds(); { std::lock_guard<std::mutex> l(gM); gEnded = true; } if (gWin) { gGone = true; keepGuess(); } say(t);

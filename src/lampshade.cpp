@@ -1,6 +1,7 @@
 // What stands in the light of the lamps at night: posts, trees, walls, benches throw shadows, and no lamp shines through a building.
 // While no sun is up its four shadow maps (light.frag, uSM) lie idle; they then hold the surroundings of the lamps nearest to the eye, six square pictures each, like the faces of a die: ten lamps with 256 texels a side in the first map,
 // 42 with 128 in each of the other three. A lamp keeps its place while one walks about, and only what is new is drawn, a lamp or two a frame. shaders/lamps.glsl reads them.
+#include "kept.h"
 #include "render.h"
 #include "lists.h"
 #include <algorithm>
@@ -34,7 +35,8 @@ void Renderer::sendLamps() {      // third column of the table of lamps: where i
 }
 // Which lamps light each patch of 8 m: the eight that give it most. Those that stand behind a building do not count; the light would have to pass through it.
 void Renderer::lampGrid(const World& w) {
-    const int GX = 160, GY = 200; const float cs = 8; const vec2 o{-500, -900}; std::vector<uint16_t> a(size_t(GX) * GY * 8); std::vector<float> lt(std::max<size_t>(1, w.lights.size()) * 12); std::vector<std::vector<std::pair<float, int>>> cell(size_t(GX) * GY); const double t0 = nowSeconds();
+    const int GX = 160, GY = 200; const float cs = 8; const vec2 o{-500, -900}; std::vector<uint16_t> a; std::vector<float> lt; const double t0 = nowSeconds();
+    kept::part("lamps", [&] { a.assign(size_t(GX) * GY * 8, 0); lt.assign(std::max<size_t>(1, w.lights.size()) * 12, 0); std::vector<std::vector<std::pair<float, int>>> cell(size_t(GX) * GY);
     for (size_t k = 0; k < w.lights.size(); k++) { auto& l = w.lights[k]; float q[8] = {l.p.x, l.p.y, l.p.z, l.radius, l.color.x * l.lumens, l.color.y * l.lumens, l.color.z * l.lumens, l.from}; memcpy(&lt[k * 12], q, 32); }
     std::vector<std::vector<std::pair<int, float>>> hits(w.lights.size()); parallelFor(int(w.lights.size()), [&](int k) { Light l = w.lights[size_t(k)]; l.radius = reachOf(l); const int x0 = std::max(0, int((l.p.x - l.radius - o.x) / cs)), x1 = std::min(GX - 1, int((l.p.x + l.radius - o.x) / cs)), y0 = std::max(0, int((l.p.y - l.radius - o.y) / cs)), y1 = std::min(GY - 1, int((l.p.y + l.radius - o.y) / cs));
         for (int j = y0; j <= y1; j++) for (int i = x0; i <= x1; i++) { const vec2 c{o.x + (i + .5f) * cs, o.y + (j + .5f) * cs}; const float dx = std::max(0.f, std::fabs(l.p.x - c.x) - cs / 2), dy = std::max(0.f, std::fabs(l.p.y - c.y) - cs / 2), d2 = dx * dx + dy * dy; if (d2 > l.radius * l.radius) continue;
@@ -52,5 +54,6 @@ void Renderer::lampGrid(const World& w) {
     std::vector<uint16_t> was(a.size()); parallelFor(GY, [&](int j) { for (int i = 0; i < GX; i++) { const vec2 c{o.x + (i + .5f) * cs, o.y + (j + .5f) * cs}; std::vector<std::pair<float, int>> n; for (size_t k = 0; k < w.lights.size(); k++) { auto& l = w.lights[k]; const float dx = std::max(0.f, std::fabs(l.p.x - c.x) - cs / 2), dy = std::max(0.f, std::fabs(l.p.y - c.y) - cs / 2), d = std::sqrt(dx * dx + dy * dy); if (d < l.radius) n.push_back({d / l.lumens, int(k)}); } std::sort(n.begin(), n.end()); for (size_t k = 0; k < std::min<size_t>(8, n.size()); k++) was[size_t(j * GX * 2 + i + (k < 4 ? 0 : GX)) * 4 + k % 4] = uint16_t(n[k].second + 1); } });
     { std::vector<uint16_t> b(a.size() * 2 + far.size()); for (int j = 0; j < GY; j++) { uint16_t* r = &b[size_t(j) * GX * 20]; memcpy(r, &a[size_t(j) * GX * 8], size_t(GX) * 16); memcpy(r + GX * 8, &far[size_t(j) * GX * 4], size_t(GX) * 8); memcpy(r + GX * 12, &was[size_t(j) * GX * 8], size_t(GX) * 16); } a.swap(b); }
     if (getenv("LAMPSTAT")) fprintf(stderr, "lamps %zu, patches with more than eight %zu, most %zu, %.2f s\n", w.lights.size(), full, most, nowSeconds() - t0);
+    }, a, lt);
     auto mk = [&](GLuint& t, GLenum f, int W_, int H_, GLenum ff, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, f, W_, H_, 0, ff, ty, d); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); }; mk(texLights, GL_RGBA32F, 3, int(std::max<size_t>(1, w.lights.size())), GL_RGBA, GL_FLOAT, lt.data()); mk(texLG, GL_RGBA16UI, GX * 5, GY, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, a.data()); F.grid = {o.x, o.y, 1 / cs, 0};
 }

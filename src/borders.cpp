@@ -3,6 +3,7 @@
 // leaves, twigs and grit against them here (litter()). Reference: the 4K films, notes in the table at the head of shaders/edges.glsl.
 #include <algorithm>
 #include <unordered_map>
+#include "kept.h"
 #include "render.h"
 void streetLeaves(World& w, const std::function<int(vec2, float, float&)>& ground);      // area_clutter.cpp
 bool groundMat(int m) {
@@ -165,13 +166,14 @@ static float toBox(vec2 a, vec2 b, vec2 o, float s) {      // distance from a li
     const bool over = std::max(a.x, b.x) >= o.x && std::min(a.x, b.x) <= o.x + s && std::max(a.y, b.y) >= o.y && std::min(a.y, b.y) <= o.y + s; return over && lo <= 0 && hi >= 0 ? 0 : best;
 }
 void Renderer::loadEdges(World& w) {
-    double t0 = nowSeconds(); const float REACH = .36f; const int X0 = -760, Y0 = -800, CW = 1520, CH = 1600; auto& E = w.edges; std::vector<std::pair<uint32_t, uint32_t>> ref; ref.reserve(E.size() * 4);
+    double t0 = nowSeconds(); const float REACH = .36f; const int X0 = -760, Y0 = -800, CW = 1520, CH = 1600; const int TW = 2048; auto& E = w.edges; std::vector<uint32_t> cell, list, seg; int h1 = 0, h2 = 0;
+    kept::part("edges", [&] { std::vector<std::pair<uint32_t, uint32_t>> ref; ref.reserve(E.size() * 4);
     for (size_t k = 0; k < E.size(); k++) if (E[k].kind < 2) {
         auto& e = E[k]; vec2 a = e.a, ab = e.b - e.a; float L2 = std::max(dot(ab, ab), 1e-8f); int i0 = std::max(X0, int(std::floor(std::min(e.a.x, e.b.x) - REACH))), i1 = std::min(X0 + CW - 1, int(std::floor(std::max(e.a.x, e.b.x) + REACH))), j0 = std::max(Y0, int(std::floor(std::min(e.a.y, e.b.y) - REACH))), j1 = std::min(Y0 + CH - 1, int(std::floor(std::max(e.a.y, e.b.y) + REACH)));
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) {      // distance from the line to the square, by its middle and its corners
             float best = 9; for (int q = 0; q < 9; q++) { vec2 c{i + (q % 3) * .5f, j + (q / 3) * .5f}; float t = clampf(dot(c - a, ab) / L2, 0, 1); vec2 p = a + ab * t, h{clampf(p.x, float(i), i + 1.f), clampf(p.y, float(j), j + 1.f)}; best = std::min(best, length(p - h)); } if (best < REACH) ref.push_back({uint32_t((j - Y0) * CW + (i - X0)), uint32_t(k)}); }
     }
-    std::sort(ref.begin(), ref.end()); std::vector<uint32_t> cell(size_t(CW) * CH * 2), list; list.reserve(ref.size()); size_t most = 0, cut = 0; const size_t CAP = 40, FEW = 4 /* so few are asked one by one: edges.glsl */; std::vector<std::pair<uint32_t, uint32_t>> full;
+    std::sort(ref.begin(), ref.end()); cell.assign(size_t(CW) * CH * 2, 0); list.reserve(ref.size()); size_t most = 0, cut = 0; const size_t CAP = 40, FEW = 4 /* so few are asked one by one: edges.glsl */; std::vector<std::pair<uint32_t, uint32_t>> full;
     for (size_t k = 0; k < ref.size();) { size_t e = k; while (e < ref.size() && ref[e].first == ref[k].first) e++; size_t n = e - k; most = std::max(most, n); std::vector<uint32_t> q; for (size_t i = k; i < e; i++) q.push_back(ref[i].second); if (n > CAP) { cut += n - CAP; std::partial_sort(q.begin(), q.begin() + CAP, q.end(), [&](uint32_t a, uint32_t b) { return length(E[a].b - E[a].a) > length(E[b].b - E[b].a); }); q.resize(CAP); } float lo = 1e9f, hi = -1e9f; for (uint32_t i : q) { auto& f = E[i]; lo = std::min(lo, std::min(f.za, f.zb) + std::min(0.f, f.dz)); hi = std::max(hi, std::max(f.za, f.zb) + clampf(f.dz, 0, .4f)); } auto cm2 = [](float z, float up) { return uint32_t(clampf(std::floor((z + 200) * 50 + up), 0, 65535)); }; const size_t words = q.size() <= FEW ? 0 : q.size() > 32 ? 64 : 32; if (words) full.push_back({ref[k].first, uint32_t(list.size())}); cell[ref[k].first * 2] = uint32_t(list.size()) << 8 | uint32_t(q.size()); cell[ref[k].first * 2 + 1] = cm2(lo, -3) | cm2(hi, 4) << 16; list.resize(list.size() + words); list.insert(list.end(), q.begin(), q.end()); k = e; }
     // A square with many lines says for each of its 16 parts which of them can matter there: one bit for each line, within reach on the ground (16 x 32 or 64 bits), then within reach on an upright face. edgesAt() asks only those.
     parallelFor(int(full.size()), [&](int c) {
@@ -179,10 +181,11 @@ void Renderer::loadEdges(World& w) {
         for (uint32_t k = 0; k < n; k++) { auto& e = E[list[at + 32 * w + k]]; for (int q = 0; q < 16; q++) { const float d = toBox(e.a, e.b, o + vec2{(q & 3) * .25f, (q >> 2) * .25f}, .25f); for (int f = 0; f < 2; f++) if (d < (f ? .053f : .403f)) list[at + (f * 16 + q) * w + (k >> 5)] |= 1u << (k & 31); } }
     }, 64);
     auto pack = [](Tint t) { return uint32_t(t.r >> 3) << 11 | uint32_t(t.g >> 2) << 5 | uint32_t(t.b >> 3); }; auto mm = [](float x) { return uint32_t(uint16_t(int16_t(clampf(x * 1000, -32000, 32000)))); }; auto bits = [](float x) { uint32_t u; memcpy(&u, &x, 4); return u; };
-    const int TW = 2048; auto rows = [&](size_t n) { return std::max(1, int((n + TW - 1) / TW)); }; int h1 = rows(list.size()), h2 = rows(E.size() * 2); list.resize(size_t(h1) * TW); std::vector<uint32_t> seg(size_t(h2) * TW * 4);
+    auto rows = [&](size_t n) { return std::max(1, int((n + TW - 1) / TW)); }; h1 = rows(list.size()); h2 = rows(E.size() * 2); list.resize(size_t(h1) * TW); seg.assign(size_t(h2) * TW * 4, 0);
     for (size_t k = 0; k < E.size(); k++) { auto& e = E[k]; uint32_t v[8] = {bits(e.a.x), bits(e.a.y), bits(e.b.x), bits(e.b.y), bits(e.za), mm(e.dz) << 16 | mm(e.zb - e.za), uint32_t(e.ml) | uint32_t(e.mr) << 7 | uint32_t(e.kind) << 14 | uint32_t(e.fall) << 15, pack(e.tr) << 16 | pack(e.tl)}; memcpy(&seg[k * 8], v, 32); }
+    fprintf(stderr, "borders: %zu lines, %zu entries, at most %zu in a square (%zu left out), %.1f MB, %.2fs\n", E.size(), ref.size(), most, cut, (cell.size() * 4 + list.size() * 4 + seg.size() * 4) / 1e6, nowSeconds() - t0);
+    }, cell, list, seg, h1, h2);
     glGenTextures(3, texEd); auto up = [&](int k, GLenum in, GLenum fmt, int w, int h, const void* d) { glBindTexture(GL_TEXTURE_2D, texEd[k]); glTexImage2D(GL_TEXTURE_2D, 0, in, w, h, 0, fmt, GL_UNSIGNED_INT, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); };
     up(0, GL_RG32UI, GL_RG_INTEGER, CW, CH, cell.data()); up(1, GL_R32UI, GL_RED_INTEGER, TW, h1, list.data()); up(2, GL_RGBA32UI, GL_RGBA_INTEGER, TW, h2, seg.data()); brR = {float(X0), float(Y0), float(CW), float(CH)};
-    fprintf(stderr, "borders: %zu lines, %zu entries, at most %zu in a square (%zu left out), %.1f MB, %.2fs\n", E.size(), ref.size(), most, cut, (cell.size() * 4 + list.size() * 4 + seg.size() * 4) / 1e6, nowSeconds() - t0);
 }
 void Renderer::edgeUniforms(Prog& p, int u) { bind(u, GL_TEXTURE_2D, texEd[0], p, "uEdC"); bind(u + 1, GL_TEXTURE_2D, texEd[1], p, "uEdI"); bind(u + 2, GL_TEXTURE_2D, texEd[2], p, "uEdS"); glUniform4f(p.u("uEdR"), brR.x, brR.y, getenv("NOEDGES") ? 0 : brR.z, brR.w); }
