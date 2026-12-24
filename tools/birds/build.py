@@ -71,7 +71,7 @@ def openwing(b, M, lod):
     for r, i in enumerate(pick):      # the inner lies on the outer
         c, L, g, nm, bn, hw, _ = F[i]; d = dirv(g); lz = (r / len(pick)) * hw * .35
         def place(s, c=c, L=L, d=d, lz=lz): x = c + d * (s * L)[:, None]; x[:, 2] += Z(x[:, 1]) + lz - .05 * L * s ** 2; return x, np.tile([0, 0, 1.], (len(s), 1))
-        feather(M, place, lambda s, bn=bn: bn, nm, nl, nw, lambda s: hw * wide * quill("flight")(s) * (1 if nm[0] != "P" else 1 - .18 * s), lambda s: 0 * s, .10 if lod < 2 else 0, ao=(.55, 1.))
+        feather(M, place, lambda s, bn=bn: bn, nm, nl, nw, lambda s: hw * wide * quill("flight")(s) * (1 if nm[0] != "P" else 1 - .06 * s), lambda s: 0 * s, .10 if lod < 2 else 0, ao=(.55, 1.))
         if lod == 0 and nm[0] in "PS":      # a covert over each
             a = o["cov"] * (.62 if nm[0] == "P" else .82); cn = "PC" if nm[0] == "P" else ["GC1", "GC2", "GC3"][min(2, int(-F[i][6] * 3))]
             def place2(s, c=c, L=L, d=d, lz=lz): x = c + d * ((s * a + .02) * o["sec"][0])[:, None]; x[:, 2] += Z(x[:, 1]) + lz + hw * (.16 - .04 * s); return x, np.tile([0, 0, 1.], (len(s), 1))
