@@ -537,15 +537,6 @@ void main() {
         }
 #endif
         if (FLAG(4)) { cls = 2. / 3.; if (IS(LAWN)) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
-        if (FLAG(8) && gN.z > .7) {                // damp patches and puddles
-            float pud = smoothstep(.52, .72, vnoise(vP.xy * .33) * .65 + vnoise(vP.xy * 1.4) * .25 + (1. - nt.b) * .1);
-#ifndef INST
-            float damp = WET; if (level) { pud = puddle(vP.xy, pud); damp = drying(vP.xy, pud); }
-#else
-            float damp = WET;
-#endif
-            if (FLAG(32)) pud *= .15; else if (brk) pud *= .3; float w = damp * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * damp > .5) N = normalize(mix(N, gN, .85));
-        }
 #ifndef INST
         if (IS(CITYROOF) && gN.z > .9) flatRoof(tint, gN, dist, alb, N, rough); else
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
