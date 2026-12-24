@@ -80,7 +80,7 @@ def jacket(d, top, bag):
     return r
 def scarf(d, top):
     """wound once round the neck over that top, one end hanging down in front"""
-    J = d['joints']; P = top[0].v; nk = J[ID['neck_01']]; s0 = P[(np.abs(P[:, 1]) < .035) & (P[:, 0] > nk[0])]; r = []
+    J = d['joints']; P = top[0].v; Q = np.asarray(top[0].w); tree = cKDTree(P); nk = J[ID['neck_01']]; s0 = P[(np.abs(P[:, 1]) < .035) & (P[:, 0] > nk[0])]; r = []
     ring = P[(np.abs(P[:, 2] - nk[2]) < .03) & (np.abs(P[:, 1]) < .11)]; base = nk[2] + .012; c = np.array([nk[0] + .014, 0.]); rad = lambda a: np.sqrt((.074 * np.cos(a)) ** 2 + (.074 * np.sin(a)) ** 2) + .004
     for n, m, rows in ((48, 24, 14), (22, 9, 7), (12, 5, 4)):
         a = np.arange(n) * 2 * np.pi / n; b = np.arange(m) * 2 * np.pi / m; A, B = np.meshgrid(a, b, indexing='ij'); f = .45 - np.abs(np.sin(2.5 * B + A * .5 + .5 * np.sin(3 * A))) * .75 + np.sin(2 * B - 3 * A) * .25; t = 1 + .42 * f + .12 * np.sin(4 * A + 1)      # it lies in folds along its length
@@ -91,11 +91,12 @@ def scarf(d, top):
         for z_ in zs:
             k = (base - z_) / .43
             for y in ys: yy = .045 + .02 * k + y * (.75 + .35 * k); near = P[(np.abs(P[:, 2] - z_) < .03) & (np.abs(P[:, 1] - yy) < .03)]; V.append([(near[:, 0].max() if len(near) else c[0] + .12) + .024 + .006 * np.sin(y * 110 + 5 * k), yy, z_])
-        V = np.array(V); w = len(ys); X = V.reshape(rows, w, 3); top_ = np.maximum.accumulate(X[..., 0][::-1], 0)[::-1] * .5 + X[..., 0] * .5; X[..., 0] = top_; V = np.concatenate([X.reshape(-1, 3), X.reshape(-1, 3) - [.009, 0, 0]]); k = rows * w; T = []
+        V = np.array(V); w = len(ys); X = V.reshape(rows, w, 3); far = np.maximum.accumulate(X[..., 0], 0); X[..., 0] = .7 * far + .3 * X[..., 0];      # from the farthest place of the chest it hangs straight down
+        V = np.concatenate([X.reshape(-1, 3), X.reshape(-1, 3) - [.009, 0, 0]]); k = rows * w; T = []
         for i in range(rows - 1):
             for j in range(w - 1): u = i * w + j; T += [(u, u + w, u + w + 1), (u, u + w + 1, u + 1), (k + u, k + u + w + 1, k + u + w), (k + u, k + u + 1, k + u + w + 1)]
             for u, s_ in ((i * w, 1), (i * w + w - 1, -1)): T += [(u, k + u, k + u + w)[::s_], (u, k + u + w, u + w)[::s_]]
-        T += [t for j in range(w - 1) for u in [(rows - 1) * w + j] for t in ((u, k + u, k + u + 1), (u, k + u + 1, u + 1))]; q.add(V, T, 'cloth'); v, u, f_ = q.out(); W = np.zeros((len(v), len(BONES))); h = ease((v[:, 2] - base + .02) / .06) * .45; W[:, ID['neck_01']] = h; low = ease((base - .20 - v[:, 2]) / .2) * .5; W[:, ID['spine_03']] = (1 - h) * (1 - low); W[:, ID['spine_02']] = (1 - h) * low; r.append(pack.Lod(v, u, f_, W))
+        T += [t for j in range(w - 1) for u in [(rows - 1) * w + j] for t in ((u, k + u, k + u + 1), (u, k + u + 1, u + 1))]; q.add(V, T, 'cloth'); v, u, f_ = q.out(); W = np.zeros((len(v), len(BONES))); h = ease((v[:, 2] - base + .02) / .06) * .45; W[:, ID['neck_01']] = h; low = ease((base - .20 - v[:, 2]) / .2) * .5; W[:, ID['spine_03']] = (1 - h) * (1 - low); W[:, ID['spine_02']] = (1 - h) * low; g, i = tree.query(v, 8); y = 1 / (g + .01); B = (Q[i] * (y / y.sum(1, keepdims=True))[..., None]).sum(1); k = ease((base - .03 - v[:, 2]) / .08)[:, None]; r.append(pack.Lod(v, u, f_, W * (1 - k) + B * k))
     return r
 def more(d, jeans, skin_uv):
     B = np.unique(d['f'][d['g'] == list(d['groups']).index('body')][..., 0]); B = B[B >= 0]; V, W, J = d['vp'][B], d['W'][B], d['joints'];      # the skin alone, without the helper shells of the base mesh
