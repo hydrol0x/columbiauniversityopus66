@@ -92,14 +92,15 @@ def comb(hair, J, seed, y0=.010, z0=.03):
     def on(x):      # the point of the hair straight out from the middle of the head, seen from outside
         d = x - mid; d /= np.linalg.norm(d); h = hair.ray_cast(list(mid + d * .30), list(-d), .30)
         return (None, None) if h[0] is None else (np.array(h[0]), d)
-    rows = [(x, s, 0.) for x in np.arange(-.075, .105, .0052) for s in (-1, 1)] + [(x, s, a) for a in (.35, .62, .90, 1.2) for x in np.arange(-.085, .10, .0085) for s in (-1, 1)]
+    rows = [(x, s, 0.) for x in np.arange(-.075, .109, .0052) for s in (-1, 1)] + [(x, s, a) for a in (.35, .62, .90, 1.2) for x in np.arange(-.085, .10, .0085) for s in (-1, 1)]
     for x0, s, a in rows:
         a += g.uniform(-.10, .10) if a else .012; x0 += g.uniform(-.002, .002); back = np.clip(x0 / .11, -.8, .95); up = np.sqrt(1 - back * back); q = mid + .1 * np.array([back, s * np.sin(a) * up, np.cos(a) * up]); p, d = on(q)
         if p is None or p[2] < e[2] + z0: continue
         L, k, wd, b, c, nl, lift = g.uniform(.060, .085), int(g.integers(6)), g.uniform(.0050, .0074), len(P) * 14, [], [], g.uniform(.0008, .0024); sw = g.normal() * .10; ok = True; R.append(p)
         for j in range(7):
             m = d; w = np.array([-.10 - .25 * max(back, 0) + sw * (j - 2) * .3, s * 1., -.35 - .9 * min(a + j * .10, 1.5)]); w = w - m * (w @ m); w /= np.linalg.norm(w); sd = np.cross(m, w); sd /= np.linalg.norm(sd); r = j / 6; z = wd * (.55 + .45 * min(1, r * 4)) * (1 - .30 * r); x = p + m * (lift * np.sin(np.pi * min(1, .15 + r * .95)) + .0006); c += [x - sd * z, x + sd * z]; nl += [m - sd * .22 + w * .1, m + sd * .22 + w * .1]; n_, dn = on(p + w * L / 6)
-            if n_ is None: ok = False; break
+            if n_ is None and j < 2: ok = False; break
+            if n_ is None: q = p + w * L / 6; dn = (q - mid) / np.linalg.norm(q - mid); n_ = mid + dn * np.linalg.norm(p - mid)      # past the edge, over the forehead
             if np.linalg.norm(n_ - p) > L / 6 * 2.2: n_ = p + w * L / 6      # over a gap between two sheets
             p, d = n_, dn
         if not ok: R.pop(); continue
