@@ -12,7 +12,7 @@ const float D = 48.4f, LF = 46.46f, CF = 43.1f;                                 
 const float LX = 168.30f, LN = 23.30f, LS_ = -14.40f;                             // lane: face of its long wall, of the wall at its head, of the wall under the plaza's edge
 const float X0 = 181.1f, X1 = 199.0f, Y0 = -2.0f, Y1 = 11.6f, SOF = 46.95f, LIP = 48.56f, GD = .60f, RIM = 1.28f, RIMN = 1.55f;      // court: faces of its rim, soffit, top of the rim, how far the glass stands back, width of the planting (wider on the north side, 866 to 872)
 const float WX = 175.95f, EX = 203.10f, NY = -9.40f, SY = -17.95f, TR = .45f, RS = .295f;      // raised lawn: first risers, face of the wall in its back, tread, rise
-const Tint CON{246, 243, 238}, LOW{255, 253, 250}, WALL{206, 210, 222}, FOOT{236, 240, 250}, DJ{120, 116, 110}, PINK{204, 184, 180}, STEP{206, 198, 190}, BZ{60, 54, 50}, BLACK{26, 27, 30};
+const Tint CON{246, 243, 238}, LOW{255, 253, 250}, WALL{206, 210, 222}, FOOT{236, 240, 250}, DJ{120, 116, 110}, PINK{204, 184, 180}, STEP{124, 112, 105}, BZ{60, 54, 50}, BLACK{26, 27, 30};
 void ground(World& w, const char* s, float x0, float y0, float x1, float y1, float z) { auto& g = w.ground[s]; const float M = 12; const int n = std::max(1, int(std::ceil((y1 - y0) / M))); for (int k = 0; k < n; k++) { const float a = mixf(y0, y1, float(k) / n), b = mixf(y0, y1, float(k + 1) / n); g.push_back({{x0, a, z}, {x1, a, z}, {x1, b, z}}); g.push_back({{x0, a, z}, {x1, b, z}, {x0, b, z}}); } }
 // ---- the two planted islands of the lane: three tiers of the same outline, a prow at either end and a bay cut out of every corner ----
 struct Plan { float y0, ya, yb, y1, hw, he, R; };                                  // prow, front and back of the wings, tail; half widths of prow and wings; radius of the bays
@@ -67,7 +67,7 @@ void lane(World& w) {
     { Side f(w, {161.32f, LN}, {LX, LN}); f.face(0, f.L, LF - .02f, 48.36f, 0, WALL, 48.8f); f.vj(f.L / 2, LF, 48.36f, 0); f.face(0, f.L, 48.36f, 48.46f, -.04f, FOOT); f.under(0, f.L, -.04f, 0, 48.36f, FOOT); f.top(0, f.L, -.04f, .30f, 48.46f, FOOT); }
     { Side f(w, {LX, LS_}, {158.4f, LS_}); f.face(0, f.L, LF - .02f, 48.40f, 0, WALL, 48.8f); f.vj(f.L / 2, LF, 48.4f, 0); f.top(0, f.L, -.02f, .34f, 48.44f, {222, 214, 204}, M_GRANITE_PALE); f.face(0, f.L, 48.38f, 48.44f, -.02f, {222, 214, 204}, 0, M_GRANITE_PALE); }
     // the stair down from the plaza, its cheek and the wall beside its head
-    stairFlight(m, 158.4f, LS_ + .05f, 162.4f, -12.60f, 'W', LF, LF, D, D, M_GRANITE_PALE, .163f); m.frame({0, 0, 0}); m.tint = WALL; m.poly({{158.4f, -12.60f, LF}, {158.4f, -12.60f, D}, {162.4f, -12.60f, LF}}, M_PRECAST);
+    stairFlight(m, 158.4f, LS_ + .05f, 162.4f, -12.60f, 'W', LF, LF, D, D, M_GRANITE_PALE, .163f); m.frame({0, 0, 0}); m.tint = WALL; m.poly({{158.4f, -12.596f, LF}, {158.4f, -12.596f, D}, {162.4f, -12.596f, LF}}, M_PRECAST);
     { Side f(w, {158.4f, -12.60f}, {158.4f, -10.3f}); f.face(0, f.L, LF, 48.42f, 0, WALL, 48.8f); f.top(0, f.L, 0, .3f, 48.42f, WALL); }
     // the area before Casa's front, west of its door: older and deeper
     m.tint = WALL; m.box({158.10f, -14.5f, 44.9f}, {158.4f, -10.3f, D + .02f}, M_PRECAST, 2 | 16); m.box({153.8f, -14.5f, 44.9f}, {154.2f, -10.3f, D + .02f}, M_PRECAST, 16); m.box({149, -14.7f, 44.9f}, {153.9f, -14.4f, D + .10f}, M_PRECAST, 16); m.tint = {};
