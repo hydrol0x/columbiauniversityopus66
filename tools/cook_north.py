@@ -40,7 +40,7 @@ def H(x, y, deck=False):
     h = H0(x, y)
     if -470 < x < -342 and 772 < y < 928:
         k = ss(772, 790, y) * (1 - ss(905, 928, y)) * ss(-470, -462, x) * (1 - ss(-362, -342, x)); v = at(HD["top" if shapely.contains_xy(PLATEAU, x, y) else "bank"], x, y)
-        if 854 < y < 870 and -431 < x < -398.5: v = 18.1 + (x + 428) / 27 * .5      # the walk that goes through under the roadway
+        if 854 < y < 870 and -431 < x < -398.5 and not shapely.contains_xy(PLATEAU, x, y): v = 18.1 + (x + 428) / 27 * .5      # the walk that goes through under the roadway
         h += (v - h) * k
     if x > -466 and not deck: return h
     v = at(Q["deck"], x, y) if deck else max(.8, at(Q["south" if y < 938.5 else "north"], x, y)); k = ss(700, 712, y) * (1 if deck else 1 - ss(-476, -466, x)); return h + (v - h) * k
@@ -55,6 +55,7 @@ def west(y): i = unary_union([hwy, ramp]).intersection(LineString([(-600, y), (-
 WE = np.array([(west(y), y) for y in np.arange(700.01, 938, 4)]); cherry = Polygon([*((x - 4.4, y) for x, y in WE), *((x - 1.25, y) for x, y in WE[::-1])]).buffer(0).intersection(STRIP)
 RL = [r for r in lines("railline", RIV)]; TK = [r[(r[:, 0] < -470) & (r[:, 1] > 600) & (r[:, 1] < 1100)] for r in RL]; TK = [r for r in TK if len(r) > 1 and r[:, 1].min() < 720]; TK = [r[np.argsort(r[:, 1])] for r in TK]; ballast = unary_union([Polygon([*((x - 2.7, y) for x, y in r), *((x + 2.6, y) for x, y in r[::-1])]).buffer(0) for r in TK]).buffer(1).buffer(-1).intersection(STRIP).intersection(box(-600, 700, -470, 938.5))
 rip = STRIP.intersection(LineString(SH).buffer(6.5)).difference(cherry.buffer(.4)); special = unary_union([hwy, ramp, cherry, ballast, rip, kerbm])
+special = special.union(box(-427.2, 857, -402.8, 880.5).difference(box(-430, 859.2, -400, 865.8)))      # solid under the first span but for the vaulted walk
 road = unary_union([q for f in load("roadbed") for q in toloc(f["geometry"])] + [q for q in RB if not big(q)]).difference(bridge.intersection(box(-500, 0, 0, 935))).intersection(AREA).buffer(.05).buffer(-.05)
 green = unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Greenstreet" for q in toloc(f["geometry"])]).intersection(W); road = road.difference(green.buffer(.18)).buffer(0)
 tri = Polygon([(-411.2, 834.2), (-413.4, 833.4), (-418, 818), (-423, 803), (-421.8, 799.6), (-418, 800.4), (-408, 801.6), (-398.4, 802), (-395.2, 804.2), (-402, 815), (-409, 831)]).buffer(-.5).buffer(.5); APRON = unary_union([g for g in polys(green) if tri.centroid.within(g)]).difference(tri).buffer(0); green = green.difference(APRON)      # the island between the arms: lawn in the middle, concrete round it
