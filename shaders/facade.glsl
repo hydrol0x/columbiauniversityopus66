@@ -106,8 +106,9 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #ifdef INST
     if (dim || shop || hall) b = .8;      // and bare
 #endif
+    if (vP.y > 60. && vP.y < 130. && abs(vP.x) < 47.) blindP = .05;      // Uris Hall: bare dark glass (September film, 1246)
     if (b < blindP) {                                                     // a blind hangs a hand behind the glass: slats, or a roller shade with a bar in its hem; seldom quite level
-        vec2 lp0 = lp, ps0 = ps; float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); if (b < blindP * .25 && r8 < .75) cover = (r7 < .5 ? .985 : .94) - .16 * hash11(seed * 6.31);      // seldom pulled quite down to the sill
+        vec2 lp0 = lp, ps0 = ps; float cover = b < blindP * .25 ? 1. : .48 + 2.5 * pow(abs(hash11(seed * 6.31) - .5), 3.) * sign(hash11(seed * 6.31) - .5), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); if (b < blindP * .25 && r8 < .75) cover = (r7 < .5 ? .985 : .94) - .16 * hash11(seed * 6.31);      // seldom pulled quite down to the sill
         if (ps.x > 1.75 && ps.y > 2.6) { cover = clamp(cover - (hash12(vec2(seed, step(.5, lp.x))) - .35) * .5, .12, 1.); lp.x = fract(lp.x * 2.); ps.x *= .5; }      // a broad window has two shades, each hung as somebody left it
         vec2 q = lp + clamp(d.xz / d.y, vec2(-2.), vec2(2.)) * .05 / ps; float z = (q.y - (1. - cover) + (q.x - .5) * .05 * (r7 - .5)) * ps.y, in_ = cover > .99 ? 1. : sat(z / px + .5); in_ *= sat((ps.x * .5 - .022 - abs(q.x - .5) * ps.x) / px + .5);      // a shade is a little narrower than its window
         if (in_ > 0.) { vec3 bc = mix(vec3(.34, .42, .42), vec3(.48, .67, .77), smoothstep(.1, .6, r8)); if (r7 >= .5) bc = mix(vec3(.31, .42, .37), vec3(.47, .63, .60), smoothstep(.1, .7, r8)); if (r7 >= .5 && r8 < .16) bc = vec3(.15, .23, .18);      /* roller shades of greenish cloth (tour 1206) */ if (r7 >= .5 && r8 > .92) bc = vec3(.10, .36, .34);
@@ -140,7 +141,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (big) pass = vec3(.80, .79, .73);
     if (coat == 62) pass = vec3(.56, .64, .64);
     if (coat == 16 || coat == 19) pass = vec3(.56, .82, .76);
-    if (coat == 24 || coat == 26) pass = coat == 26 ? vec3(.04, .09, .10) : vec3(.42, .62, .68); if (coat == 27) pass = vec3(.20, .33, .34);
+    if (coat == 24 || coat == 26) pass = coat == 26 ? vec3(.06, .085, .085) : vec3(.42, .62, .68); if (coat == 27) pass = vec3(.12, .17, .175);
 #endif
     if (IS(CURTAIN)) pass = vec3(.40, .70, .82); if (IS(LITROOM)) pass = kind == 3 ? vec3(.36, .47, .44) : vec3(.84, .80, .72);      // thick panes are green
     alb = IS(CURTAIN) ? vec3(.100, .200, .260) : vec3(.070); rough = .02 + .04 * sat(dot(byDay, vec3(1)) / max(dot(c, vec3(1)), 1e-4));      // carries to light.frag how much of the picture is cloth in daylight
@@ -150,7 +151,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (coatE > .3) alb = coatE > .7 ? vec3(.0062, .0050, .0032) : vec3(.034, .037, .036);      // old panes deep in the stone under a colonnade: they hold little of the sky (Butler)
     { float D = .13 * min(ps.x, ps.y); vec2 w = lp * ps, j = w + D * d.xz / d.y; ao = 1. - sat(max(max(-j.x, j.x - ps.x), j.y - ps.y) / max(px * 2., .02) + .5); }      // seen at a slant a pane set back in the wall mirrors its own jamb and lintel (mirror.frag)
     if (coat == 62) alb = vec3(.100, .145, .180);      // Pupin
-    if (coat == 13) alb = vec3(.070, .116, .113); if (coat == 26 || coat == 27) { alb = coat == 26 ? vec3(.009, .032, .039) : vec3(.011, .034, .040); ao = 1.; } if (coat == 20) alb = vec3(.078, .118, .112); if (coat > 22 && coat < 26) { alb = coat == 24 ? vec3(.100, .210, .230) : vec3(.066, .096, .100); ao = 1.; } if (coat > 13 && coat < 20 || coat == 22) { alb = coat == 15 || coat == 18 ? vec3(.040, .043, .044) : vec3(.030, .055, .066); if (coat == 22 || coat == 16 || coat == 19) alb = vec3(.044, .082, .080); if (coat != 15 && coat != 18) ao = 1.; } if (coat == 21) { alb = vIC.rgb * vIC.rgb; rough = .6; ao = 1.; }       // 15, 18: clear old panes (Low Library)
+    if (coat == 13) alb = vec3(.070, .116, .113); if (coat == 26 || coat == 27) { alb = coat == 26 ? vec3(.017, .027, .018) : vec3(.019, .030, .021); ao = 1.; } if (coat == 20) alb = vec3(.078, .118, .112); if (coat > 22 && coat < 26) { alb = coat == 24 ? vec3(.100, .210, .230) : vec3(.066, .096, .100); ao = 1.; } if (coat > 13 && coat < 20 || coat == 22) { alb = coat == 15 || coat == 18 ? vec3(.040, .043, .044) : vec3(.030, .055, .066); if (coat == 22 || coat == 16 || coat == 19) alb = vec3(.044, .082, .080); if (coat != 15 && coat != 18) ao = 1.; } if (coat == 21) { alb = vIC.rgb * vIC.rgb; rough = .6; ao = 1.; }       // 15, 18: clear old panes (Low Library)
     if (coat == 14 && vP.y < -205. && vP.y > -215. && abs(vP.x) < 3.) alb = vec3(.020, .026, .028);      // over Butler's door, dark behind its scales (sept 262)
     if (dist < 70. && coat != 21) {
         vec2 S = ps, p = lp * ps, rim = vec2(.055); float id = seed; bool out_ = p.y > ps.y || p.x < 0. || p.x > ps.x; if (abs(vC.b * 255. - 77.) < .5) { vec2 n = max(floor(vC.rg * 255. + .5), 1.), s = ps / n; if (n.y == 2.) s.x = ps.x; vec2 c = step(vec2(.34), s), k = floor(p / s); if (c.x > 0.) { p.x -= k.x * s.x; S.x = s.x; id += k.x * 7.3; rim.x = .03; } if (c.y > 0.) { p.y -= k.y * s.y; S.y = s.y; id += k.y * 3.7; rim.y = .03; } }

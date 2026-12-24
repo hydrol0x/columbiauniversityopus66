@@ -308,10 +308,9 @@ static void urisBeds(World& w) {
 }
 // evergreens in pots, shrubs in the beds and purple-leaved plums; runs once the tree prototypes exist
 void tubPlant(World& w, float x, float y, float z, float half, float h, float seed);      // area_chapelcourt_grounds.cpp
-// the court of the Scholars' Lion and the south front of Havemeyer behind it (tour 426 to 446): two pots with clipped yews, tubs and tables along the wall, iron benches on its campus side
+// the court of the Scholars' Lion and the south front of Havemeyer behind it (tour 426 to 446): two pots with clipped yews, tables along the wall, iron benches on its campus side
 static void lionCourt(World& w) {
     { const float x = -41.15f, y = 75.35f, z = w.groundZ(x, y); place(w, "box_planter", x, y); tubPlant(w, x, y, z, .49f, .76f, x); vase(w, x + .1f, y, z + .72f, 1.05f, 2.85f); }      // before the wall of Uris's terrace: ivy over the rim and a tall bare shrub (464)
-    for (vec2 q : {vec2{-53.35f, 58.35f}, vec2{-53.35f, 63.0f}}) { place(w, "uc_ballpot", q.x, q.y); plant(w, "yewball", q.x, q.y, .50f, .96f, {196, 206, 196}, w.groundZ(q.x, q.y) + .44f); }
     // the tubs along Havemeyer and before the Schermerhorn Extension and the white pots before Uris had gone by the film of September; tables with shades stand there (area_tables.cpp)
     { MeshBuilder& m = w.st; const float z = w.groundZ(-45.50f, 39.28f); m.frame({0, 0, 0}); m.tint = {30, 30, 31}; m.box({-45.53f, 39.18f, z - .05f}, {-45.47f, 39.24f, z + .78f}, M_PAINT); m.box({-45.56f, 39.13f, z + .52f}, {-45.54f, 39.29f, z + .78f}, M_PAINT); m.tint = {}; }      // small sign on a post at the mouth of the path, edge on (414)
 }
