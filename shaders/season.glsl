@@ -11,7 +11,7 @@ bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out 
     tone = vec4(0.); full = vec3(0.); keep = 1.; int k = int(iE.x * 255. + .5) * 5; if (k == 0) return true;
     float leaf = iE.y, age = iE.z * 255., own = floor(CE.x * 255. + .5), h = fract(own * .61803 + iS.w * 17.31), g = fract(own * .75488 + iS.w * 41.7 + .3), patchy = uLeafT[k + 2].w, pl = smoothstep(.15, .85, CE.w); bool big = mat == 10;
 #ifdef SHADOW
-    bool plane = uLeafT[k + 3].w < .56; float thrown = plane ? .6 : 1.; if (plane) leaf = min(1., leaf * mix(1., 1.4, LATE));      // under the thinned planes of late September lies more shade than their leaves alone would throw: the twigs do the rest (shares of shade on the ground, sept 1590)
+    bool plane = k == 5 || k == 10; float thrown = plane ? .6 : 1.; if (plane) leaf = min(1., leaf * mix(1., 1.4, LATE));      // under the thinned planes of late September lies more shade than their leaves alone would throw: the twigs do the rest (shares of shade on the ground, sept 1590)
 #else
     const float thrown = 1.;
 #endif
