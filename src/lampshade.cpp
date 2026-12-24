@@ -32,7 +32,7 @@ void Renderer::placeLamps(const Camera& cam) {
 }
 void Renderer::sendLamps() {      // third column of the table of lamps: where its pictures lie, how far they have faded in, which way it shines, how wide it is
     if (shade.sent || !texLights || !world || world->lights.empty()) return; shade.sent = true; const auto& L = world->lights; std::vector<float> t(L.size() * 4);
-    for (size_t k = 0; k < L.size(); k++) { const int s = k < shade.set.size() ? shade.set[k] : -1; t[k * 4] = s < 0 ? 0.f : float(s < BIG ? s * 6 : (1 + (s - BIG) / 42) * 1024 + (s - BIG) % 42 * 6); t[k * 4 + 1] = s < 0 ? 0.f : shade.born[k]; t[k * 4 + 2] = float(lampKind(L[k])); t[k * 4 + 3] = reachOf(L[k]); }
+    for (size_t k = 0; k < L.size(); k++) { const int s = k < shade.set.size() ? shade.set[k] : -1; t[k * 4] = s < 0 ? 0.f : float(s < BIG ? s * 6 : (1 + (s - BIG) / 42) * 1024 + (s - BIG) % 42 * 6); t[k * 4 + 1] = s < 0 ? 0.f : shade.born[k]; t[k * 4 + 2] = float(lampKind(L[k])) + L[k].tone * .4f; t[k * 4 + 3] = reachOf(L[k]); }
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texLights); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexSubImage2D(GL_TEXTURE_2D, 0, 2, 0, 1, int(L.size()), GL_RGBA, GL_FLOAT, t.data());
 }
 // Which lamps light each patch of 8 m: the sixteen that give it most. Those that stand behind a building do not count; the light would have to pass through it.

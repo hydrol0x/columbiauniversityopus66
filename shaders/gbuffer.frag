@@ -353,7 +353,7 @@ void main() {
 #ifdef INST
             if (vC.b < .985 && vC.b > .90 && vC.r > .99) {      // the glass of the black campus lamps: tools/blender/b_posts.py
                 vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z), d; bool big = vC.b < .94; float k = lampGlass(big ? (vL.z - 3.7548) / 1.06 : vL.z - 3.78, vL, vLN, v, vI.z, dist / (uProj[1][1] * PIXH * .5), smoothstep(11., 4., dist), alb, rough, d); N = normalize(N + vec3(d.x * vYaw.x - d.y * vYaw.y, d.x * vYaw.y + d.y * vYaw.x, d.z));
-                emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), sat(k * 1.3 + .7 * smoothstep(11., 4., dist))), uHour.w) * glow * 2300. * settled(dist, .008, 5.) * k + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .42; alb *= 1. - .95 * sat(glow * 1.2e4) * smoothstep(11., 4., dist);      /* the lamp stands inside its glass and would light it a second time */ } else      // by day the sky shines through it
+                emit = mix(vec3(1., .64, .12), mix(lampTone(vI.z) * vec3(.8, .67, .50), lampTone(vI.z), sat(k * 1.3 + .7 * smoothstep(11., 4., dist))), uHour.w) * glow * 2300. * settled(dist, .008, 5.) * k + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .42; alb *= 1. - .95 * sat(glow * 1.2e4) * smoothstep(11., 4., dist);      /* the lamp stands inside its glass and would light it a second time */ } else      // by day the sky shines through it
             if (vC.b < .74 && vC.r > .99) {      // panes under the box lamps north of Uris: 185 one head, 175 two
                 vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z); bool one = vC.b > .70; float c = sat(dot(N, V)), k = boxLens(one ? vec2(vL.x + .485, vL.y) : vec2(abs(vL.x) - .535, vL.y), one ? vec2(.236, .216) : vec2(.285, .240), v, vI.z, alb, rough);
                 emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), c), uHour.w) * glow * 2300. * mix(.07, 1., c * c * c) * k; } else
@@ -369,9 +369,13 @@ void main() {
             t = smoothstep(4.30, 4.56, vL.z);
 #endif
             emit = mix(vec3(1., .80, .27) * .62, vec3(1., .94, .62), k * k * k) * mix(.50, 1.05, t) * LAMPS * 80.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
-        else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. * vE.z : 0.); } else emit = vec3(1., .72, .42) * LAMPS * 330.; }      // of the strings in the trees: a glass bulb a few millimetres thick; its light itself is drawn by treelamps.cpp
+        else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. * vE.z : 0.); } else { emit = vec3(1., .72, .42) * LAMPS * 330.;
+#ifdef INST
+            if (vL.z > 5. && uHour.w > .5) emit = vec3(1., .88, .72) * LAMPS * 800.;      // heads of the street lamps: LED of about 3500 K
+#endif
+            } }      // of the strings in the trees: a glass bulb a few millimetres thick; its light itself is drawn by treelamps.cpp
         else if (IS(HEADLT)) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (IS(TAILLT)) emit = vec3(1., .05, .03) * LAMPS * 14.;
-        else if (IS(SIGNM) && vE.w > .92 && vE.w < .96) emit = alb * (vE.x < .5 ? 0. : 1.) * (dot(uFogCol.rgb, vec3(.33)) * 2.4 + .02 + LAMPS * 260.);      // lens of a traffic light
+        else if (IS(SIGNM) && vE.w > .92 && vE.w < .96) { bool on = vE.x > .5; emit = on ? alb * (dot(uFogCol.rgb, vec3(.33)) * 2.4 + .02 + LAMPS * 260.) : vec3(0.); if (uHour.w > .5) { if (on) emit += (alb * 1.4 + .16) * LAMPS * 420.; else alb = alb * .055 + .006; } }      // lens of a traffic light: white-hot in the middle of its colour at dusk, a dead one next to black (25 Sep 2026)
         else if (IS(SIGNM)) { emit = alb * (vE.y > .9 ? vec3(.92, .97, 1.) : vE.y > .4 ? vec3(.17, .125, .075) : vec3(1., .82, .56)) * (LAMPS * 52. + .002); }      // vE.y: screen, poster (subwayPanel)
         else if (IS(CARPAINT) || IS(CARGLASS)) { cls = 1.; if (IS(CARPAINT) && !ONCAR) roadDust(gN, dist, alb, rough); } else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (IS(FWATER)) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (uProj[1][1] * PIXH * .5), alb, N, rough); }
