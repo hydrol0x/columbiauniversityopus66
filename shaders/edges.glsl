@@ -28,6 +28,7 @@ void edgesAt(vec3 p, int mat, bool ground, out Rim r, out Foot f) {
 }
 // which of two neighbours grows, blows or crumbles over the other
 int creep(int m) { return m == LAWN ? 4 : m == IVY ? 5 : m == E_GRAVEL ? 3 : m == LITTERM || m == LEAFBED ? 2 : m == E_MULCH || m == E_SOIL || m == BANKM ? 1 : 0; }
+const bool SOFT = HAS(LAWN) || HAS(IVY) || HAS(E_GRAVEL) || HAS(LITTERM) || HAS(LEAFBED) || HAS(E_MULCH) || HAS(E_SOIL) || HAS(BANKM);      // something here creeps
 // Shifts the border: a point close to it may show the neighbour's material, or bare earth where a planted one draws back from stone.
 void edgeSwap(inout int mat, inout vec3 tint, inout vec2 uv, vec2 p, Rim r) {
     if (r.o < 0 || r.d > .17 || abs(r.dz) > .045) return; int a = creep(mat), b = creep(r.o); if (a == b) return; int hi = max(a, b), lo = min(a, b);
@@ -45,19 +46,19 @@ float shard(vec2 p, float cell, float r0, float r1, float dens, float px) {
 float crumbs(vec2 p, float dens, float px) { return max(shard(p, .019, .0014, .0068, dens * .8, px), shard(p * vec2(1., -1.) + 3.7, .0085, .0009, .0034, dens * 1.3, px)); }
 // Dirt, joints and growth along the borders. hgt: height in the relief of the surface, 0 in its joints.
 void edgeWear(int mat, vec3 P, float px, float hgt, bool ground, Rim r, Foot f, inout vec3 alb, inout float rough, inout vec3 N, inout float ao) {
-    const vec3 DIRT = vec3(.050, .042, .032), GRIT = vec3(.190, .170, .138), MOSS = vec3(.052, .066, .021); vec2 p = P.xy; int kind = creep(mat);
+    const vec3 DIRT = vec3(.050, .042, .032), GRIT = vec3(.190, .170, .138), MOSS = vec3(.052, .066, .021); vec2 p = P.xy; int kind = SOFT ? creep(mat) : 0;
     if (!ground) {                                                                  // the foot of a face: splashed earth, green film, the last two centimetres black
         if (f.d > .045 || f.h > .4) return; float u = dot(p, normalize(vec2(-N.y, N.x) + 1e-5)), n1 = vnoise(vec2(u * 2.3, 3.)), n2 = vnoise(vec2(u * 11., f.h * 9.)), n3 = vnoise(vec2(u * 43., f.h * 37.)); float g = smoothstep(.50, .78, vnoise(p * .23 + 41.) * .6 + n1 * .4), w = .03 + .13 * n1 * n1 + .05 * (n2 - .5);
-        bool wx = weathered(mat) && mat != STEPM && mat != STEPPINK;      // those get their green foot in weather.glsl
-        float band = wx ? 0. : smoothstep(w, w * .15, f.h) * (.55 + .45 * n3), line = smoothstep(.009, .001, f.h + .008 * (n2 - .5)); alb *= mix(vec3(1), mix(vec3(.66, .59, .47), vec3(.62, .68, .40), g), band * (mat == KERB ? .4 : .75)); alb = mix(alb, DIRT * .8, line * .60); rough = mix(rough, .92, .6 * band); ao *= 1. - .25 * line; return;
+        bool wx = weathered(mat) && !IS(STEPM) && !IS(STEPPINK);      // those get their green foot in weather.glsl
+        float band = wx ? 0. : smoothstep(w, w * .15, f.h) * (.55 + .45 * n3), line = smoothstep(.009, .001, f.h + .008 * (n2 - .5)); alb *= mix(vec3(1), mix(vec3(.66, .59, .47), vec3(.62, .68, .40), g), band * (IS(KERB) ? .4 : .75)); alb = mix(alb, DIRT * .8, line * .60); rough = mix(rough, .92, .6 * band); ao *= 1. - .25 * line; return;
     }
     float n1 = vnoise(p * 2.1 + 7.), n2 = vnoise(p * 9.3 + 3.), n3 = vnoise(p * 37.), n0 = vnoise(p * .47 + 13.), low = 1. - smoothstep(.15, .7, hgt); vec3 soil = mix(DIRT, vec3(.092, .070, .048), n2);
     if (kind == 0) {
-        bool road = mat == ASPH, rimmed = r.o >= 0 && abs(r.dz) < .03;
+        bool road = IS(ASPH), rimmed = r.o >= 0 && abs(r.dz) < .03;
         if (rimmed && creep(r.o) == 0 && r.o != mat) {                              // two pavings: a cut joint filled with dirt
-            bool laid = mat == HERRING || r.o == HERRING || mat == HEXP || r.o == HEXP || mat == HEXPL || r.o == HEXPL || mat == ABLOCK || r.o == ABLOCK; float w = laid ? .0030 + .0085 * n2 * n2 + .003 * n3 : .0020 + .0030 * n2, j = clamp((w - r.d) / px + .5, 0., 1.) * min(1., 2. * w / px); alb *= 1. - .22 * exp(-r.d * 45.) * (.4 + n1); alb = mix(alb, DIRT * .75, j * .9); ao *= 1. - .35 * j; rough = min(1., rough + .1 * j);
+            bool laid = IS(HERRING) || r.o == HERRING || IS(HEXP) || r.o == HEXP || IS(HEXPL) || r.o == HEXPL || IS(ABLOCK) || r.o == ABLOCK; float w = laid ? .0030 + .0085 * n2 * n2 + .003 * n3 : .0020 + .0030 * n2, j = clamp((w - r.d) / px + .5, 0., 1.) * min(1., 2. * w / px); alb *= 1. - .22 * exp(-r.d * 45.) * (.4 + n1); alb = mix(alb, DIRT * .75, j * .9); ao *= 1. - .35 * j; rough = min(1., rough + .1 * j);
         } else if (r.o >= 0 && abs(r.dz) < .045) {                                  // earth, leaf mould and clippings thrown on to it
-            bool stone = mat == GRANITEM || mat == PINKGRAN || mat == E_JURA || mat == KERB; float k = (stone ? .62 : 1.) * (r.o == LAWN ? .75 : r.o == LEAFBED || r.o == LITTERM ? 1.15 : 1.) * (.35 + 1.3 * n0), d = exp(-r.d * (stone ? 24. : 15.) / (.5 + n1)) * k;
+            bool stone = IS(GRANITEM) || IS(PINKGRAN) || IS(E_JURA) || IS(KERB); float k = (stone ? .62 : 1.) * (r.o == LAWN ? .75 : r.o == LEAFBED || r.o == LITTERM ? 1.15 : 1.) * (.35 + 1.3 * n0), d = exp(-r.d * (stone ? 24. : 15.) / (.5 + n1)) * k;
             alb = mix(alb, soil * 1.5, sat(d * (.30 + .5 * low) * (.5 + n3))); alb = mix(alb, soil * (.8 + .7 * n3), crumbs(p, sat(d * .85), px)); float j = clamp((.004 + .006 * n2 - r.d) / px + .5, 0., 1.) * min(1., .012 / px); alb = mix(alb, DIRT * .6, j * .8); ao *= 1. - .3 * j; rough = mix(rough, .95, sat(d));
         }
         if (f.d < .40 && f.h > .03) {                                               // in the angle under a kerb, step or wall

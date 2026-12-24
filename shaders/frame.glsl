@@ -16,7 +16,25 @@ layout(std140) uniform Frame {
 #define dFdy(x) (dFdy(x) * uJit.w)
 #define fwidth(x) (fwidth(x) * uJit.w)
 #define texture(s, c) texture(s, c, LODB)
+#ifdef NO_ANISO
+#define textureGrad(s, c, x, y) textureLod(s, c, .5 * log2(max(max(dot(x, x), dot(y, y)) * float(textureSize(s, 0).x * textureSize(s, 0).x), 1.)))
 #endif
+#endif
+// A program of the still world carries the code of a few materials only (src/matclass.cpp). CM0 to CM3: one bit for each material it can meet; CFA, CFN: the flags (world.cpp) that any and that every one of them
+// has; CBOND: 0 none of them is brickwork, 2 all are; CDEEP: some have relief; CCUT: some corner here is cut; CSWAP: borders where one ground creeps over another. What is known not to come is false for the compiler.
+#ifdef CM0
+#define HAS(X) ((((X) < 32 ? CM0 : (X) < 64 ? CM1 : (X) < 96 ? CM2 : CM3) >> uint((X) & 31) & 1u) != 0u)
+#define FLAG(b) ((CFA & (b)) != 0 && ((CFN & (b)) != 0 || (flags & (b)) != 0))
+#else
+#define HAS(X) true
+#define FLAG(b) ((flags & (b)) != 0)
+#define CBOND 1
+#define CDEEP 1
+#define CCUT 1
+#define CSWAP 1
+#endif
+#define IS(X) (HAS(X) && mat == (X))      // for the material of the surface itself; what lies beyond a border is asked for with ==
+#define ISM(X) (HAS(X) && m == (X))
 #define TIME uCam.w
 #define FRAME uMisc.x
 #define WET uMisc.y
@@ -35,10 +53,16 @@ float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 
 vec2 hash22(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 // hash12 of the four corners at once: they share their sums, which is half the arithmetic
+#ifdef NO_NOISE
+float vnoise(vec2 p) { return .5; }      // NO_...: parts left out by the speed test (bench.cpp), never otherwise
+#else
 float vnoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); vec2 a = fract(vec2(i.x, i.x + 1.) * .1031), b = fract(vec2(i.y, i.y + 1.) * .1031); vec4 A = a.xyxy, B = b.xxyy, D = A * (A + 2. * B + 66.66) + B * 33.33; A += D; vec4 h = fract((A + B + D) * A); vec2 g = mix(h.xy, h.zw, f.y); return mix(g.x, g.y, f.x); }
+#endif
 vec2 octEnc(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 e = n.z >= 0. ? n.xy : (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return e * .5 + .5; }
 vec3 octDec(vec2 e) { e = e * 2. - 1.; vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.); n.xy += vec2(n.x >= 0. ? -t : t, n.y >= 0. ? -t : t); return normalize(n); }
 vec3 worldPos(vec2 uv, float d) { vec4 p = uInvVP * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
 float linZ(float d) { float a = uProj[2][2], b = uProj[3][2]; return b / (d * 2. - 1. + a); }
 // sky panorama: azimuth x elevation, with elevation resolution concentrated at the horizon
 vec2 skyUV(vec3 d) { return vec2(atan(d.y, d.x) / (2. * PI) + .5, sqrt(max(asin(clamp(d.z, 0., 1.)) / (PI * .5), 0.))); }
+// What moves by itself (people, cars) writes this into the third target instead of light of its own: how far it went on the screen since the last frame, where it was given by its clip position with uCurVP and uPrevVP, and how much sun it may take. light.frag and taa.frag know it by the fourth value below zero.
+vec4 moved(vec4 now, vec4 was, float sun) { return vec4(now.xy / now.w - was.xy / was.w, 0., -1. - sun); }
