@@ -4,9 +4,11 @@
 // Read off seconds 74 to 100, 1304 to 1320 and 1868 to 1914 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
 #include "railkit.h"
+Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
+void smallGrating(World& w, vec2 c, float hx, float hy); void walkLamp(World& w, vec2 c, float yaw);      // area_lowplaza.cpp
 namespace {
 const Mat LIM = M_LIMESTONE;
-const Tint LS{247, 234, 222}, LID{206, 194, 172}, SOOT{134, 120, 102}, GRA{226, 220, 210}, IRON{40, 42, 44}, BLACK{30, 32, 33};      // the first three as on Journalism, which the corner continues
+const Tint LS{214, 216, 228}, LID{197, 191, 178}, SOOT{134, 120, 102}, GRA{204, 214, 230}, IRON{40, 42, 44}, BLACK{30, 32, 33};      // the first three as on Journalism, which the corner continues
 void joint(MeshBuilder& b, size_t v0, float ch, float z0) { float ph = z0 / ch - std::floor(z0 / ch); for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[i].ex[1] = uint8_t(ph * 255); } }      // ashlar courses ch high counted from z0
 std::vector<vec2> rect(float x0, float y0, float x1, float y1) { return {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; }
 void solid(World& w, float x0, float y0, float x1, float y1, float z0, float z1) { std::vector<vec2> p = rect(x0, y0, x1, y1); for (int k = 0; k < 4; k++) { vec2 a = p[size_t(k)], c = p[size_t(k + 1) & 3]; vec3 A{a.x, a.y, z0}, B{c.x, c.y, z0}, U{0, 0, z1 - z0}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); } }
@@ -35,8 +37,10 @@ void protos(World& w) {
 // Urn piers 4.7 m apart: cap 1.8 m square at 48.55, urn rim at 50.3, both from the lidar; shaft and plinth from seconds 96, 1876 and 1882.
 void urnPier(World& w, float x, float y) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); auto sq = [&](float h) { return rect(x - h, y - h, x + h, y + h); }; const float hp = .91f, hs = .67f, zp = 43.12f, zs = 43.70f, zn = 47.82f, zc = 48.08f, zt = 48.58f;
-    b.tint = LS; size_t v = b.v.size(); b.box({x - hp, y - hp, 40.0f}, {x + hp, y + hp, zp}, LIM, 16 | 32); joint(b, v, .80f, 40.0f); b.sweep(sq(hs), true, {{.24f, 0}, {.23f, .035f}, {.18f, .06f}, {.16f, .10f}, {.17f, .20f}, {.13f, .23f}, {.07f, .27f}, {.055f, .33f}, {.055f, .47f}, {.03f, .50f}, {.02f, .56f}, {0, .58f}}, zp, LIM);
-    v = b.v.size(); b.box({x - hs, y - hs, zs - .02f}, {x + hs, y + hs, zc}, LIM, 16 | 32); joint(b, v, .80f, zs); b.sweep(sq(hs), true, {{0, 0}, {.025f, .01f}, {.035f, .04f}, {.025f, .07f}, {0, .08f}}, zn, LIM);
+    b.tint = {218, 206, 212}; size_t v = b.v.size(); b.box({x - hp, y - hp, 40.0f}, {x + hp, y + hp, zp}, LIM, 16 | 32); joint(b, v, .80f, 40.0f); b.sweep(sq(hs), true, {{.24f, 0}, {.23f, .035f}, {.18f, .06f}, {.16f, .10f}, {.17f, .20f}, {.13f, .23f}, {.07f, .27f}, {.055f, .33f}, {.055f, .47f}, {.03f, .50f}, {.02f, .56f}, {0, .58f}}, zp, LIM);
+    // shaft with a small hollow and a bead at every corner, joints every .80 m with dark mortar (owner's film, 86)
+    std::vector<vec2> nq; { const float n1 = .050f, n2 = .105f; for (int k = 0; k < 4; k++) { const float c = std::cos(k * PI / 2), s = std::sin(k * PI / 2); for (vec2 q : {vec2{hs, -hs + n2}, vec2{hs, hs - n2}, vec2{hs - .014f, hs - n2 + .010f}, vec2{hs - .014f, hs - n1 - .008f}, vec2{hs, hs - n1}, vec2{hs, hs - .012f}, vec2{hs - .012f, hs}, vec2{hs - n1, hs}, vec2{hs - n1 - .008f, hs - .014f}, vec2{hs - n2 + .010f, hs - .014f}}) nq.push_back({x + q.x * c - q.y * s, y + q.x * s + q.y * c}); } }
+    b.sweep(nq, true, {{0, zs - .02f}, {0, zc}}, 0, LIM); { const Tint keep = b.tint; b.tint = {104, 92, 84}; for (float z = zs + .62f; z < zn - .2f; z += .80f) b.sweep(nq, true, {{.0015f, z - .005f}, {.0015f, z + .005f}}, 0, LIM); b.sweep(sq(hp), true, {{.0015f, 42.316f}, {.0015f, 42.326f}}, 0, LIM); b.sweep(sq(hp), true, {{.0015f, 41.52f}, {.0015f, 41.53f}}, 0, LIM); b.tint = keep; } b.sweep(sq(hs), true, {{0, 0}, {.025f, .01f}, {.035f, .04f}, {.025f, .07f}, {0, .08f}}, zn, LIM);
     b.sweep(sq(hs), true, {{0, 0}, {.03f, .01f}, {.05f, .08f}, {.13f, .17f}, {.15f, .20f}, {.23f, .215f}, {.245f, .23f}, {.245f, .35f}}, zc, LIM); b.tint = LID; b.sweep(sq(hs), true, {{.245f, .35f}, {.22f, .375f}, {-.20f, .50f}}, zc, LIM); b.tint = SOOT; b.sweep(sq(hs), true, {{.15f, .198f}, {.23f, .213f}}, zc, LIM);
     b.tint = LS; b.box({x - .46f, y - .46f, zt - .03f}, {x + .46f, y + .46f, zt + .20f}, LIM, 16); b.tint = {}; if (int id = w.proto("urn_garland"); id >= 0) { float h = .1f; for (auto& q : w.protos[size_t(id)].lod[0].v) h = std::max(h, q.p.z); w.put(id, {x, y, zt + .20f}, 0, 0, 0, {172, 164, 152}, 1.52f / h); }
 }
@@ -47,7 +51,10 @@ void corner(World& w) {
     b.box({X1, wS + .13f, z0}, {xr, wN - .05f, z1}, LIM, 1 | 2 | 16); for (vec2 r : {vec2{X1, X1 + .62f}, vec2{xr - .22f, xr}}) b.box({r.x, wS + .13f, z1}, {r.y, wN - .05f, z2}, LIM, 16 | 32); b.tint = LID; b.box({X1, wS + .06f, z2}, {xr, wN + .02f, z2 + .18f}, LIM, 1 | 2);
     { const float a = X1 + .62f, c = xr - .22f; const int n = 10; for (int k = 0; k < n; k++) w.put("sw_balc", {a + (c - a) * (k + .5f) / n, (wS + wN) / 2 + .04f, z1}, 0, 0, 0, LS); }
     // the wall between the piers, plain, with the same belt and a flat coping
-    const float ex = px + .60f, wx = px - .32f, y0 = ys + .67f, y1 = yn - .67f; b.tint = LS; v = b.v.size(); b.box({wx, y0, 40.0f}, {ex, y1, ze + .1f}, LIM, 4 | 8 | 16 | 32); joint(b, v, .80f, 40.0f); b.box({wx - .05f, y0, 40.0f}, {ex + .08f, y1, 42.1f}, LIM, 4 | 8 | 16); b.sweep({{ex, y0}, {ex, y1}}, false, ent, ze, LIM); b.sweep({{wx, y1}, {wx, y0}}, false, ent, ze, LIM); b.box({wx, y0, z0 - .02f}, {ex, y1, z0 + .06f}, LIM, 4 | 8 | 16); b.tint = {};
+    const float ex = px + .60f, wx = px - .32f, y0 = ys + .67f, y1 = yn - .67f; b.tint = LS; v = b.v.size(); b.box({wx, y0, 40.0f}, {ex, y1, ze + .1f}, LIM, 4 | 8 | 16 | 32); joint(b, v, .80f, 40.0f); b.box({wx - .05f, y0, 40.0f}, {ex + .08f, y1, 42.1f}, LIM, 4 | 8 | 16); b.sweep({{ex, y0}, {ex, y1}}, false, ent, ze, LIM); b.sweep({{wx, y1}, {wx, y0}}, false, ent, ze, LIM); b.box({wx, y0, z0 - .02f}, {ex, y1, z0 + .06f}, LIM, 4 | 8 | 16);
+    { b.tint = {96, 86, 78}; int r = 0; for (float z = 42.1f; z < z0; z += .78f, r++) { const float zu = std::min(z + .78f, ze), xo = ex + .002f; b.quad({xo, y0, z - .006f}, {xo, y1, z - .006f}, {xo, y1, z + .006f}, {xo, y0, z + .006f}, LIM); if (z < ze - .1f) for (float y = y0 + (r & 1 ? .62f : 1.18f); y < y1 - .1f; y += 1.13f) b.quad({xo, y - .005f, z}, {xo, y + .005f, z}, {xo, y + .005f, zu}, {xo, y - .005f, zu}, LIM); }      // big blocks with dark open joints, soot under the belt
+      const float xs = ex + .092f; b.tint = {112, 104, 98}; for (float y : {y0 + 1.5f}) b.quad({xs, y - .005f, ze + .42f}, {xs, y + .005f, ze + .42f}, {xs, y + .005f, ze + .74f}, {xs, y - .005f, ze + .74f}, LIM); }
+    b.tint = {};
 }
 // ---- from College Walk down to the walk south ------------------------------------------------------------------
 void ramp(World& w) {      // concrete, 1 in 13, between two granite kerbs with bronze railings, beside the steps
@@ -117,14 +124,37 @@ void lip(World& w, const std::vector<vec2>& p, float in, float deep) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {92, 86, 74}; for (size_t k = 0; k + 1 < p.size(); k++) { const vec2 d = normalize(p[k + 1] - p[k]), o{d.y * in, -d.x * in}; const int n = std::max(1, int(length(p[k + 1] - p[k]) / 1.2f)); for (int i = 0; i < n; i++) { const vec2 a = mix(p[k], p[k + 1], float(i) / n), c = mix(p[k], p[k + 1], float(i + 1) / n); const float za = w.groundZ(a.x + o.x, a.y + o.y), zc = w.groundZ(c.x + o.x, c.y + o.y); b.quad({c.x, c.y, zc - deep}, {a.x, a.y, za - deep}, {a.x, a.y, za + .004f}, {c.x, c.y, zc + .004f}, M_CONCRETE); b.quad({a.x, a.y, za - deep}, {c.x, c.y, zc - deep}, {c.x, c.y, zc + .004f}, {a.x, a.y, za + .004f}, M_CONCRETE); } } b.tint = {};
 }
 void cornerBed(World& w) {
-    MeshBuilder& b = w.st; const float x0 = -78.25f, x1 = -77.82f, y0 = -189.08f, y1 = -188.74f, yn = -185.20f, zt = 40.13f; b.frame({0, 0, 0}); b.tint = {188, 180, 170}; b.box({x0, y0, 39.1f}, {x1, yn, zt}, LIM, 16); solid(w, x0, y0, x1, yn, 39.1f, zt);
+    MeshBuilder& b = w.st; const float x0 = -78.25f, x1 = -77.82f, y0 = -189.08f, y1 = -188.74f, yn = -185.20f, zt = 40.13f; b.frame({0, 0, 0}); b.tint = {188, 182, 188}; b.box({x0, y0, 39.1f}, {x1, yn, zt}, LIM, 16); solid(w, x0, y0, x1, yn, 39.1f, zt);
     const float X[] = {x1, -75.f, -72.6f, -70.8f, -54.9f}, Z[] = {zt, 40.16f, 40.42f, 40.56f, 40.60f}; for (int k = 0; k < 4; k++) { const vec3 A{X[k], y0, Z[k]}, B{X[k + 1], y0, Z[k + 1]}, C{X[k + 1], y1, Z[k + 1]}, D{X[k], y1, Z[k]}; const vec3 a{A.x, A.y, 39.1f}, c{B.x, B.y, 39.1f}; b.quad(a, c, B, A, LIM); b.quad(A, B, C, D, LIM); b.quad({C.x, C.y, 39.4f}, {D.x, D.y, 39.4f}, D, C, LIM); if (k == 3) b.quad(c, {C.x, C.y, 39.1f}, C, B, LIM); solid(w, X[k], y0, X[k + 1], y1, 39.1f, Z[k + 1]); }
     b.box({x1, yn - .32f, 39.1f}, {-74.4f, yn, zt}, LIM, 16 | 1); b.tint = {};
     auto& v = w.ground["mulch"]; const float gx[] = {x1, -76.5f, -75.2f, -73.7f}; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { const float a = gx[i], c = gx[i + 1], d = mixf(y1, yn - .32f, j / 3.f), e = mixf(y1, yn - .32f, (j + 1) / 3.f), z = zt - .03f; v.push_back({{a, d, z}, {c, d, z}, {c, e, z}}); v.push_back({{a, d, z}, {c, e, z}, {a, e, z}}); }
     Rng r(12); if (w.proto("shrub_loose") >= 0) for (int k = 0; k < 14; k++) w.put("shrub_loose", {r.range(-77.3f, -74.0f), r.range(-188.3f, -185.9f), zt - .10f}, r.f() * 6.28f, 0, 0, {uint8_t(110 + r.i(30)), uint8_t(136 + r.i(30)), uint8_t(132 + r.i(30))}, r.range(.24f, .36f), r.f());
-    const float x = -77.85f, y = -184.55f; w.put("sw_magnolia1", {x, y, w.groundZ(x, y) + .80f}, 2.1f, 0, 0, {}, .9f);
+    b.tint = {}; rk::hoops(w, {{-77.72f, -188.6f}, {-77.72f, -185.62f}, {-74.5f, -185.62f}}, .42f, .157f, zt - .10f - w.groundZ(-77.0f, -186.8f));      // hoops round the ivy (owner's film, 176); no tub with a bare magnolia there any more
 }
-void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w);
+// Furnald's walk seen from the north (owner's film, 150 to 176; places from the leaf-off aerial): six steps between stone cheeks climb to the lawn, a dark bronze globe lamp on
+// either side, a wire fence behind a row of small clipped yews along the kerb, the same row up both sides of the steps.
+void furnaldWalk(World& w) {
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float X0 = -74.45f, X1 = -72.55f, YA = -166.95f, YB = -163.45f, Z0 = 39.49f, Z1 = 40.46f, R = (Z1 - Z0) / 6, G = (X1 - X0) / 5 * 1.f; (void)G;
+    walkLamp(w, {-75.88f, -162.95f}, -PI / 2); walkLamp(w, {-75.88f, -167.75f}, -PI / 2);
+    // cheeks: a plain block that runs down with the steps and out level at the foot, on it a narrower coping with a rounded edge, set back from the steps
+    auto sec = [](std::vector<vec2> p) { rk::Sec s; for (size_t k = 0; k < p.size(); k++) { const vec2 a = p[k], c = p[(k + 1) % p.size()], d = normalize(c - a), n{d.y, -d.x}; s.f.push_back({a, c, n, n}); } s.w = .5f; s.h = .2f; return s; };
+    const float k = (Z1 - Z0) / (X1 - X0), zl = Z0 + .25f; auto top = [&](float x) { return Z0 + R + .17f + (x - X0) * k; }; const float xa = X0 + (zl - Z0 - R - .17f) / k, xb = X1 + .10f; const Tint ST = stoneTint({.440f, .432f, .418f});
+    for (int e = 0; e < 2; e++) { const float s = e ? 1.f : -1.f, yc = e ? YB + .225f : YA - .225f; const size_t v0 = b.v.size(); b.tint = ST;      // s: +1 the north cheek, whose outer side lies to the left of the climb
+        const std::vector<vec3> body = rk::fillet({{-75.32f, yc, zl}, {xa, yc, zl}, {xb, yc, top(xb)}, {-71.95f, yc, top(xb) + .02f}}, .22f, 7); rk::sweep(b, body, sec({{-.225f, -1.1f}, {.225f, -1.1f}, {.225f, 0}, {-.225f, 0}}), M_GRANITE_PALE);
+        const std::vector<vec3> cope = rk::fillet({{-75.05f, yc, zl}, {xa - .02f, yc, zl}, {xb, yc, top(xb)}, {-72.02f, yc, top(xb) + .02f}}, .22f, 7); std::vector<vec2> q{{-.115f, 0}, {.235f, 0}, {.250f, .045f}, {.250f, .100f}, {.225f, .135f}, {.17f, .150f}, {-.09f, .150f}, {-.135f, .125f}, {-.145f, .085f}, {-.135f, .050f}}; if (e) { for (auto& p : q) p.x = -p.x; std::reverse(q.begin(), q.end()); } rk::sweep(b, cope, sec(q), M_GRANITE_PALE);
+        paleStone(b, v0, 41.2f); b.tint = {};
+        // brass rail on three posts, level at both ends
+        const float yr = yc - s * .43f; rk::Rail r = rk::brass(); r.h = .94f; r.e0 = r.e1 = rk::LEVEL; r.ext = .42f; r.collide = true; r.foot = 1; r.footR = .042f; const float zf = Z0, zh = Z1; rk::rail(w, {{X0 - .06f, yr, zf}, {X1 - .02f, yr, zh}, {X1 + .12f, yr, zh}}, r, {.02f, .95f, 2.24f});
+    }
+    for (float y : {-152.15f, -181.70f}) if (w.proto("lawn_furnald") >= 0) w.put("lawn_furnald", {-75.66f, y, w.groundZ(-75.66f, y) + .06f}, -PI / 2);      // the lawn's board, hung on the fence twice (150, 172)
+    smallGrating(w, {-81.32f, -155.25f}, .20f, .29f);
+    // wire fence, open at the steps; the yews in front of it and beside the steps
+    const float xf = -75.60f; rk::meshFence(w, {{xf, -150.2f}, {xf, -162.35f}}, .92f, 2.43f); rk::meshFence(w, {{xf, -168.40f}, {xf, -184.1f}}, .92f, 2.43f);
+    const Tint YW{146, 160, 146}; auto row = [&](vec2 a, vec2 c, float gap, float r0) { const vec2 d = c - a; const int n = std::max(1, int(length(d) / gap + .5f)); for (int i = 0; i <= n; i++) { const vec2 p = a + d * (float(i) / n); const float u = hashf(int(p.x * 131), int(p.y * 97)), v = hashf(int(p.x * 57), int(p.y * 211)); plant(w, "yew", p.x + (u - .5f) * .12f, p.y + (v - .5f) * .22f, r0 * (.80f + .42f * u), r0 * 1.62f * (.78f + .46f * v), YW); } };
+    row({-76.06f, -150.4f}, {-76.06f, -162.1f}, .60f, .30f); row({-76.06f, -168.6f}, {-76.06f, -184.0f}, .60f, .30f); row({-75.1f, -162.62f}, {-70.4f, -162.62f}, .72f, .36f); row({-74.9f, -167.78f}, {-70.4f, -167.78f}, .72f, .36f);
+}
+void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w); furnaldWalk(w); for (vec2 q : {vec2{-63.1f, -142.5f}, vec2{-71.2f, -142.5f}, vec2{-79.3f, -143.2f}, vec2{-88.9f, -143.2f}}) smallGrating(w, q, .22f, .085f);      // in the brick before Journalism (owner's film, 114 to 142)
+   
     lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts
     ivy(w, {{-92.0f, -188.4f}, {-92.0f, -185.3f}, {-82.3f, -185.1f}, {-81.2f, -185.7f}, {-80.75f, -186.9f}, {-80.75f, -188.4f}}, 24.f, 0, 11); ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
