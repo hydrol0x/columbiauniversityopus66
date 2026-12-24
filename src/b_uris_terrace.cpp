@@ -7,6 +7,7 @@ const Tint COPING{108, 106, 118}, LIME{150, 148, 150}, LEDGE{146, 144, 158}, PIE
 float vn(float x, uint32_t s) { const int i = int(std::floor(x)); const float t = x - i, u = t * t * (3 - 2 * t); return mix(h01(s, uint32_t(i + 4000)), h01(s, uint32_t(i + 4001)), u); }
 // a face with the runs of a hundred rains: dark under the ledge, in tongues of all lengths, a few of them white with lime. Colours lie in the vertices of a fine net
 void stained(Wall& f, float x0, float x1, float z0, float z1, float y, Tint t, float amount, uint32_t seed, float slab = 1.9f, Mat mt = UC) {
+    if (seed == 101 || seed == 121) { amount = .07f; t = {190, 184, 194}; mt = UC; }      // the long walls to the south are clean grey concrete in every film (sept 1202, 1210, 1278; kid 1472)
     auto& m = f.m; f.on(); const int nx = std::max(1, int((x1 - x0) / .065f + .5f)), nz = std::max(2, int((z1 - z0) / .17f + .5f)); std::vector<uint32_t> id(size_t(nx + 1) * (nz + 1));
     auto ss = [](float a, float b, float v) { v = clampf((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
     for (int i = 0; i <= nx; i++) {      // black right under the ledge, from there runs of every length with torn edges; thin white streaks of lime between them
@@ -20,7 +21,7 @@ enum Face { STAINED, SLABS, BRICK, PALE };
 // parapet from a to b, outside on the right hand. high: the openings are half a metre tall (west side and ramps), else a quarter
 void parapet(World& w, vec2 a, vec2 b, float zb, bool high, Face face, float pitch, uint32_t seed, float dz = 0, bool endA = true, bool endB = true) {
     const vec2 d = b - a; const float L = length(d), T = .42f; Wall f(w, a.x, a.y, std::atan2(d.y, d.x)); const float z3 = 48.65f - dz, z2 = 48.45f - dz, z1 = (high ? 47.89f : 48.22f) - dz, z0 = (high ? 47.69f : 48.05f) - dz;
-    if (face == STAINED) { stained(f, 0, L, zb, z0, 0, {222, 212, 202}, .46f, seed, 1.9f, M_CONCRETE); f.box(-.03f, L + .03f, -.05f, 0, zb, 46.52f, UC, {150, 147, 156}, 8 | 16); }
+    if (face == STAINED) { stained(f, 0, L, zb, z0, 0, {252, 236, 216}, .36f, seed, 1.9f, M_CONCRETE); f.box(-.03f, L + .03f, -.05f, 0, zb, 46.52f, UC, {150, 147, 156}, 8 | 16); }
     else if (face == BRICK || face == PALE) f.quad(0, L, zb, z0, 0, M_BRICK_BUFF, face == PALE ? Tint{206, 198, 164} : Tint{150, 146, 152});
     else { Laying q; q.c = {{1.27f, 1.68f}}; q.z0 = 46.78f; q.t = {186, 180, 194}; q.bed = mul(q.t, .5f); q.vary = .03f; q.random = true; stone(f, 0, L, 46.78f, z0 - .05f, q, {}, seed, 0, z0 + .6f); f.quad(0, L, z0 - .05f, z0, .03f, UC, {60, 58, 62}); f.box(0, L, -.03f, 0, zb, 46.78f, M_GRANITE, {92, 96, 104}, 8 | 16); }
     f.on(mul(BASE, .8f)); f.m.quad({L, T, 46.0f}, {0, T, 46.0f}, {0, T, z0}, {L, T, z0}, UC); f.off(); if (endA) f.side(0, 0, T, zb, z0, false, UC, BASE); if (endB) f.side(L, 0, T, zb, z0, true, UC, BASE);
