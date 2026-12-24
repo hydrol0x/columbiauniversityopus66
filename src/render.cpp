@@ -290,7 +290,7 @@ void Renderer::uploadWorld(World& w) {
     auto mk = [&](GLuint& t, GLenum f, int W_, int H_, GLenum ff, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, f, W_, H_, 0, ff, ty, d); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); }; mk(texLights, GL_RGBA32F, 2, int(std::max<size_t>(1, w.lights.size())), GL_RGBA, GL_FLOAT, lt.data()); mk(texLG, GL_RGBA16UI, GX * 2, GY, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, a.data()); F.grid = {o.x, o.y, 1 / cs, 0};
 }
 void Renderer::resize(int w, int h, float sc) {
-    if (!owned.empty()) { glDeleteTextures(int(owned.size()), owned.data()); glDeleteFramebuffers(int(ownedF.size()), ownedF.data()); owned.clear(); ownedF.clear(); } W = w; H = h; ask = sc;
+    if (!owned.empty()) { glDeleteTextures(int(owned.size()), owned.data()); glDeleteFramebuffers(int(ownedF.size()), ownedF.data()); owned.clear(); ownedF.clear(); falls.a.id = 0; } W = w; H = h; ask = sc;
     // A big picture (a Retina display has 5 million pixels) is drawn with half its pixels, and taa.frag puts it together at full size from the pixels of several frames. Up to 1920 x 1200 every pixel is drawn.
     if (sc <= 0) { sc = std::max(.7f, std::min(1.f, std::sqrt(2.72e6f / (float(w) * h)))); if (sc > .92f) sc = 1; } scale = sc; rw = std::max(16, int(w * sc)); rh = std::max(16, int(h * sc)); hw = std::max(rw, w); hh = std::max(rh, h); up = hh > rh; int w2 = (rw + 1) / 2, h2 = (rh + 1) / 2;
     g0 = target(GL_RGBA8, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, false); g1 = target(GL_RGB10_A2, rw, rh, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, false); g2 = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, false); depth = target(GL_DEPTH_COMPONENT32F, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, false); fG = fbo({g0, g1, g2}, depth.id); fStain = fbo({g0}, depth.id);
@@ -366,7 +366,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); nCast = 0; if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (skip & SKIP_SHADOWS) F.misc2.z = 1500; else if (accum <= 0) { placeShadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
     vec4 pl[6]; frustum(cur, pl); makeLists(cam, pl); if (gMeter.count) return; shadows(); pictures();
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
-    tick("shadows");
+    overhead(cam); tick("shadows");
     // geometry
     glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); static bool warm = false; if (!warm && !idPass) { warm = true; warmStill(cam); }
     const double tc = gMeter.on ? nowSeconds() : 0, cc = gMeter.on ? cpuSeconds() : 0; std::vector<std::pair<float, int>> vis; if (occOn) occ.look(cam.p); for (size_t q = 0; q < cells.size(); q++) { auto& c = cells[q]; if (seen(pl, c.lo, c.hi) && !(occOn && occ.hidden(c.lo, c.hi))) vis.push_back({boxDist(cam.p, c.lo, c.hi), int(q)}); } std::sort(vis.begin(), vis.end());      // the horizon is asked for whole cells: a small piece can lie behind a building and still be seen through its panes
@@ -388,7 +388,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -2); glEnable(GL_CULL_FACE);
         glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
     }
-    tick("things");
+    soak(); tick("things");
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int w2 = ao.w, h2 = ao.h;
     if (!(skip & SKIP_AO)) { glUseProgram(pThin.id); bind(0, GL_TEXTURE_2D, depth.id, pThin, "uDepth"); for (int k = 0; k < 4; k++) { glUniform1i(pThin.u("uK"), k); pass(pThin, fThin[k], std::max(1, w2 >> k), std::max(1, h2 >> k), true); } glUseProgram(pAO.id); bind(11, GL_TEXTURE_2D, thin.id, pAO, "uThin"); bind(0, GL_TEXTURE_2D, depth.id, pAO, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pAO, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pAO, "uPrev"); { static const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(3 + k, GL_TEXTURE_3D, vol[k], pAO, vn[k]); } bind(9, GL_TEXTURE_2D, texOpen, pAO, "uOpen"); bind(10, GL_TEXTURE_2D, texGz, pAO, "uGz"); glUniform4f(pAO.u("uOpR"), opR.x, opR.y, opR.z, opR.w); glUniform4f(pAO.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); static const bool noBnc = getenv("NOBOUNCE"); glUniform1f(pAO.u("uBounce"), haveLast && !noBnc ? 1.f : 0.f); pass(pAO, fAO, w2, h2, true); glUseProgram(pBlur.id); bind(0, GL_TEXTURE_2D, ao.id, pBlur, "uTex"); bind(1, GL_TEXTURE_2D, depth.id, pBlur, "uDepth"); pass(pBlur, fAOB, w2, h2, true); }
     tick("ao");
@@ -405,6 +405,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     }
     tick("glass");
     if (!(skip & SKIP_TAA)) { Prog& p = up ? pTAAU : pTAA; glUseProgram(p.id); if (up) { glUniform4f(p.u("uOut"), float(hw), float(hh), 1.f / hw, 1.f / hh); glUniform2f(p.u("uWide"), tune[0], tune[7]); glUniform4f(p.u("uKeep"), tune[1], tune[2], tune[3], tune[4]); } bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(3, GL_TEXTURE_2D, g2.id, p, "uG2"); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], hw, hh, true); if (accum >= 0) accum++; }
+    fall(cam, dt);
     tick("taa");
     // bloom, exposure
     if (!(skip & SKIP_POST)) {
@@ -416,7 +417,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     auto post = [&](float hdr, GLuint outFbo) { if (hdr > 0 && !pPostH.id) pPostH = build("fs.vert", "post.frag", "#define HDR\n"); Prog& p = hdr > 0 ? pPostH : pPost; glUseProgram(p.id); if (hdr > 0) { const HdrKnee K = hdrKnee(L.slope, L.half, L.shoulder, hdr, day.on ? day.phone : P.base ? dusk : 0); glUniform4f(p.u("uKnee"), K.at, K.light, K.steep, K.peak); glUniform1f(p.u("uLift"), K.lift); } bind(3, GL_TEXTURE_2D, eye[1].id, p, "uEye"); glUniform2f(p.u("uEven"), L.evenHi, L.evenLo); bind(0, GL_TEXTURE_2D, hist[hi].id, p, "uTex"); bind(1, GL_TEXTURE_2D, bloom[0].id, p, "uBloom"); bind(2, GL_TEXTURE_2D, lumA[li ^ 1].id, p, "uLum"); glUniform1f(p.u("uDim"), day.on ? day.dim() : 0.f); static const float phone = getenv("FILMCAM") ? float(atof(getenv("FILMCAM"))) * .14f : 0.f; glUniform2f(p.u("uFilmCam"), phone, 1.08f - .52f * std::min(dusk, .75f)); glUniform4f(p.u("uGrade"), L.wb.x, L.wb.y, L.wb.z, L.sharp * (up ? tune[6] : 1)); glUniform4f(p.u("uCurve"), L.slope, L.half, L.shoulder, L.sat); glUniform4f(p.u("uPost"), P.expo + expoBias, L.fade, L.vignette, .012f); pass(p, outFbo, W, H, true); }; for (auto& t : hdrToo) post(t.first, t.second); post(hdr, outFbo);
     }
     tick("post");
-    lastVP = cur; haveLast = true; frameNo++;
+    soaked(); lastVP = cur; haveLast = true; frameNo++;
 }
 void Renderer::drawHud(const std::vector<float>& v, int ow, int oh) {
     if (v.empty()) return; if (!vaoH) { glGenVertexArrays(1, &vaoH); glGenBuffers(1, &vboH); } glBindVertexArray(vaoH); glBindBuffer(GL_ARRAY_BUFFER, vboH); glBufferData(GL_ARRAY_BUFFER, v.size() * 4, v.data(), GL_STREAM_DRAW); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16);

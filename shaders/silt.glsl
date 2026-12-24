@@ -9,10 +9,6 @@
 uniform sampler2D uSilt; uniform vec4 uSiltR;
 // slow noise for one fetch (drift.glsl), 0 to 1, repeats after 32 cells: only for what is broader than a hand, the finest two are worked out
 float sn(vec2 p) { return clamp(.5 + .22 * drift1(p), 0., 1.); }
-// rain stands where the ground is hollow; the map knows where, the noise given only frays the edge
-float puddle(vec2 p, float n) { vec2 u = (p - uSiltR.xy) * uSiltR.zw; if (uSiltR.z <= 0. || any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return n; float r = textureLod(uSilt, u, 0.).r; return smoothstep(.34, .52, r * .8 + .22 * sn(p * .8) + .10 * sn(p * 3.7)); }
-// after the rain the ground dries in patches with a sharp edge, the hollows last (feb21 273)
-float drying(vec2 p, float pud) { return WET <= 0. || WET >= 1. ? WET : smoothstep(.95 - WET, 1.05 - WET, clamp(.10 + .40 * pud + .30 * sn(p * .7) + .20 * sn(p * 2.9 + 7.) + .12 * sn(p * 9.1), .06, .94)); }
 void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, inout vec3 alb, inout float rough, inout vec3 N, inout float ao) {
     vec2 u = (p - uSiltR.xy) * uSiltR.zw; if (uSiltR.z <= 0. || px > .30 || any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return; vec4 s = textureLod(uSilt, u, 0.); if (dot(s, vec4(1.)) < .01) return;
     bool stone = IS(GRANITEM) || IS(PINKGRAN) || IS(E_JURA) || IS(STEPM) || IS(STEPPINK) || IS(PALEGR) || IS(BLUEST) || IS(AGGR), pour = IS(SLABM) || IS(WALKM), road = IS(ASPH); if (!(laid || stone || pour || road)) return;      // ledges and copings belong to the weathering of walls
