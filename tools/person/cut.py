@@ -47,8 +47,9 @@ def cut(v, n, J, style, seed, faces):
     def join(*q): return dict(v=np.concatenate([x['v'] for x in q]), uv=np.concatenate([x['uv'] for x in q]), n=np.concatenate([x['n'] for x in q]), shade=np.concatenate([x['shade'] for x in q]), root=np.concatenate([x['root'] for x in q]), tri=np.concatenate([x['tri'] + o for x, o in zip(q, np.cumsum([0] + [len(x['v']) for x in q[:-1]]))]))
     mid = lambda q: v[q].mean(0); over = lambda q: mid(q)[2] > rim(mid(q), J); on = Rs > .001; res = {}
     up3, up1 = grow(.0062, on & above, 3, .0095, seed), grow(.0120, on & above, 2, .0170, seed + 1); lo3, lo1 = grow(.0066, on & ~above, 2, .0085, seed + 2), grow(.0120, on & ~above, 1, .0155, seed + 3); whisk = grow(.010, on & (Rs < .008), 2, .0060, seed + 4)
+    under = on & above & (RP[:, 2] < rim(RP, J) + .028); hat3, hat1 = grow(.0072, under, 2, .0095, seed + 5), grow(.0120, under, 1, .0165, seed + 6)      # what comes out from beneath a cap
     res['top'] = [join(shell(over), cards(up3, 3)), join(shell(over), cards(up1, 2)), shell(over)]; res[''] = [join(shell(lambda q: not over(q)), cards(lo3 + whisk, 2)), join(shell(lambda q: not over(q)), cards(lo1, 1)), shell(lambda q: not over(q))]
-    res['cap'] = [join(shell(lambda q: not over(q), .8), cards(lo3 + whisk, 2, press=True)), join(shell(lambda q: not over(q), .8), cards(lo1, 1, press=True)), shell(lambda q: not over(q), .8)]; return res
+    res['cap'] = [join(shell(lambda q: not over(q), .8), cards(lo3 + whisk + hat3, 2, press=True)), join(shell(lambda q: not over(q), .8), cards(lo1 + hat1, 1, press=True)), shell(lambda q: not over(q), .8)]; return res
 def picture(N):
     g = np.random.default_rng(7); C, A = np.full((N, N), .42), np.zeros((N, N)); hs = int(N * SHELL)
     # the shell: strands from top to bottom, thinning out at the hairline
