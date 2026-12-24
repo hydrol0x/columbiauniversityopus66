@@ -215,7 +215,7 @@ void Renderer::setPreset(int k, float t) {
 }
 // The surface shader is one source and many programs: static geometry by its class of materials (matclass.cpp) and by how near it can be (relief is marched up to 45 m, dirt along borders shows up to 90 m), things by their kind.
 // Each does the same sums as one big program would, but carries only its own part, and only those that must can throw pixels away: a chip that hides surfaces before shading them can do so for all others.
-static std::string surfaceDefs(bool ids) { return std::string(ids ? "#define MATID\n" : "") + (getenv("NOWEATHER") ? "#define NOWEATHER\n" : ""); }
+static std::string surfaceDefs(bool ids) { return std::string(ids ? "#define MATID\n" : "") + (ids && getenv("PLANTID") ? "#define PLANTID\n" : "") + (getenv("NOWEATHER") ? "#define NOWEATHER\n" : ""); }
 void Renderer::buildSurface(bool ids) { for (int k = 0; k < 4; k++) pInst[ids][k] = build("gbuffer.vert", "gbuffer.frag", surfaceDefs(ids) + "#define INST\n#define DMIN 0\n#define KIND " + std::to_string(k) + "\n"); pSprig[ids] = build("gbuffer.vert", "sprig.frag", surfaceDefs(ids) + "#define INST\n#define SPRIG\n#define KIND 2\n"); }
 // The program for a class of the still world in a band of distance; the measuring pass, and the speed test to compare, draw everything with the last class, which knows all materials.
 Renderer::Prog Renderer::compileStill(int c, int band) { return build("gbuffer.vert", "gbuffer.frag", surfaceDefs(idPass) + trial + classDefs(c) + "#define KIND 0\n#define DMIN " + std::to_string(band * 45) + "\n"); }
@@ -475,7 +475,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = 0; k < 2; k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);
     }
     tick("glass"); Waters::drops(*this, false);
-    if (!(skip & SKIP_TAA)) { Prog& p = up ? pTAAU : pTAA; glUseProgram(p.id); if (up) { glUniform4f(p.u("uOut"), float(hw), float(hh), 1.f / hw, 1.f / hh); glUniform2f(p.u("uWide"), tune[0], tune[7]); glUniform4f(p.u("uKeep"), tune[1], tune[2], tune[3], tune[4]); } bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(3, GL_TEXTURE_2D, g2.id, p, "uG2"); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], hw, hh, true); if (accum >= 0) accum++; else { tick("taa"); Waters::drops(*this, true); } }
+    if (!(skip & SKIP_TAA)) { Prog& p = up ? pTAAU : pTAA; glUseProgram(p.id); if (up) { glUniform4f(p.u("uOut"), float(hw), float(hh), 1.f / hw, 1.f / hh); glUniform2f(p.u("uWide"), tune[0], tune[7]); glUniform4f(p.u("uKeep"), tune[1], tune[2], tune[3], tune[4]); } bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(3, GL_TEXTURE_2D, g2.id, p, "uG2"); glUniform1f(p.u("uSwing"), swing); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], hw, hh, true); if (accum >= 0) accum++; else { tick("taa"); Waters::drops(*this, true); } }
     tick(accum < 0 && !(skip & SKIP_TAA) ? "drops" : "taa"); fall(cam, dt); if (falls.on) tick("rain");
     // bloom, exposure
     if (!(skip & SKIP_POST)) {
