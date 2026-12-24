@@ -24,14 +24,14 @@ def lines(tag, sets):
     for kind, move in (('still', 'move'), ('walk', 'move 24,.063,0,.4')):
         out += [move] + ['%s_%s_%s %s' % (tag, kind, v[0], ' '.join(v[1:])) for v in views]
     return out
-def draw(program, text, to):
+def draw(program, text, to, older=False):
     with open(to + '.list', 'w') as f: f.write('\n'.join(text) + '\n')
     r = subprocess.run([program, '--shots', to + '.list', to, '--size', *size, '--frames', '8'], cwd=root, env={**os.environ, 'LOSSLESS': '1'}, stderr=subprocess.PIPE, text=True)
-    if r.returncode or 'no switch' in r.stderr: sys.exit(r.stderr[-2000:])
+    if r.returncode or ('no switch' in r.stderr and not older): sys.exit(r.stderr[-2000:])
 bad = 0
 with tempfile.TemporaryDirectory(prefix='same_') as d:
     draw(root + '/build/morningside', sum((lines(str(k), w) for k, (_, w) in enumerate([('as it is', '')] + ways)), []), d + '/a')
-    if os.environ.get('OLD'): draw(os.path.abspath(os.environ['OLD']), [l for l in lines('other', '') if not l.startswith('set')], d + '/b')
+    if os.environ.get('OLD'): draw(os.path.abspath(os.environ['OLD']), lines('other', ''), d + '/b', True)
     get = lambda q, t, kind, v: np.asarray(Image.open('%s/%s/%s_%s_%s.png' % (d, q, t, kind, v)).convert('RGB')).astype(np.int16)
     print('mean difference of 255 / largest / pixels off by more than 16')
     for v in [v[0] for v in views]:

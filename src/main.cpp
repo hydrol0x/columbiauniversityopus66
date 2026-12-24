@@ -303,7 +303,8 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1); if (walk) load::screen(a.win, penText);
     if (const char* e = getenv("OFF")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 0)) fprintf(stderr, "no switch %s\n", n.c_str()); }      // OFF=wedge,strips: without these ways of saving work (switches.h); ON= likewise
-    if (const char* e = getenv("ON")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 1)) fprintf(stderr, "no switch %s\n", n.c_str()); } a.r.weld(sw(SW_SLIM) || speed || !shotList.empty());
+    if (const char* e = getenv("ON")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 1)) fprintf(stderr, "no switch %s\n", n.c_str()); } if (walk) for (auto& q : gSwitch) { float v = 0; if (panel::recall(std::string("Speed/") + q.name, v)) { q.on = v > .5f; fprintf(stderr, "%s: %s (chosen after the speed test, in the settings file)\n", q.name, q.on ? "on" : "off"); } }
+    a.r.weld(sw(SW_SLIM) || speed || !shotList.empty());
     a.r.texSize = tex; a.r.scale = a.r.ask = scale; load::away([&] { buildAll(a.w, city); }); rss("world built"); if (getenv("TRUTH")) { std::vector<vec2> at; std::istringstream f(readText(shotList)); for (std::string l; std::getline(f, l);) { vec2 q; if (l[0] != '#' && sscanf(l.c_str(), "%*s %*s %f %f", &q.x, &q.y) == 2) at.push_back(q); } truthInit(a.w, at); }      // before the renderer sorts the props into cells of its own
     if (!zfight.empty() && !zfightGeometry(a.w, zfight)) return 0;
     if (!shotList.empty()) { const std::string l = "\n" + readText(shotList); folks |= l.find("\npeople f") != std::string::npos; }      // "people few" or "people filmed" in the list

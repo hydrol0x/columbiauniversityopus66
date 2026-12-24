@@ -73,6 +73,13 @@ void save() {
     const std::string p = keepFile(); if (p.empty()) return; std::error_code ec; std::filesystem::create_directories(std::filesystem::path(p).parent_path(), ec); if (std::ofstream f(p); f) f << o;
 #endif
 }
+bool recall(const std::string& key, float& v) {
+    std::ifstream f(keepFile()); bool any = false; for (std::string l; std::getline(f, l);) { const size_t c = l.rfind('='); if (c == key.size() && !l.compare(0, c, key)) { char* end = nullptr; const float x = std::strtof(l.c_str() + c + 1, &end); if (end != l.c_str() + c + 1 && std::isfinite(x)) v = x, any = true; } } return any;
+}
+std::string remember(const std::string& key, const float* v) {
+    const std::string p = keepFile(); if (p.empty()) return ""; std::string o; { std::ifstream f(p); for (std::string l; std::getline(f, l);) if (l.compare(0, key.size() + 1, key + "=")) o += l + "\n"; } if (v) { char b[32]; snprintf(b, sizeof b, "=%g\n", *v); o += key + b; }
+    std::error_code ec; std::filesystem::create_directories(std::filesystem::path(p).parent_path(), ec); std::ofstream f(p); f << o; f.flush(); return f ? p : "";
+}
 void style(const char* name, Look look) { S().looks.push_back({name, look}); for (auto& t : S().tabs) for (auto& r : t.rows) if (r.name == name) r.look = look; }
 void title(std::function<std::string()> big, std::function<std::string()> small) { S().big = std::move(big); S().small = std::move(small); }
 static int tabOf(const char* page) { auto& T = S().tabs; for (size_t k = 0; k < T.size(); k++) if (T[k].name == page) return int(k); return 0; }
