@@ -45,9 +45,9 @@ def away(m, rest, ids):
     e = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); l = np.linalg.norm(rest[e[:, 0]] - rest[e[:, 1]], axis=1); D = np.full(len(rest), 9.); D[ids] = 0
     for _ in range(140): o = D.copy(); np.minimum.at(D, e[:, 0], o[e[:, 1]] + l); np.minimum.at(D, e[:, 1], o[e[:, 0]] + l)
     return D
-def unfold(v, tri, rounds=80, least=.1):
+def unfold(v, tri, rounds=80, least=.1, limit=.02):
     """cloth that lies folded over on itself is drawn flat: corners of triangles that look away from their surroundings go to the middle of their neighbours"""
-    _, at = np.unique(np.round(v * 2e5).astype(np.int64), axis=0, return_inverse=True); at = at.ravel(); k = at.max() + 1; one = np.zeros(k, int); one[at] = np.arange(len(v)); p = v[one].copy(); t = at[tri]
+    _, at = np.unique(np.round(v * 2e5).astype(np.int64), axis=0, return_inverse=True); at = at.ravel(); k = at.max() + 1; one = np.zeros(k, int); one[at] = np.arange(len(v)); p0 = v[one].copy(); p = p0.copy(); t = at[tri]
     t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; e = np.unique(np.sort(np.concatenate([t[:, :2], t[:, 1:], t[:, ::2]]), axis=1), axis=0); e2 = np.sort(np.concatenate([t[:, :2], t[:, 1:], t[:, ::2]]), axis=1); _, c = np.unique(e2, axis=0, return_counts=True); rim = np.zeros(k, bool); rim[e[c == 1].ravel()] = True; cnt = np.maximum(np.bincount(e.ravel(), minlength=k), 1)[:, None]
     def mean(x): s = np.zeros_like(x); np.add.at(s, e[:, 0], x[e[:, 1]]); np.add.at(s, e[:, 1], x[e[:, 0]]); return s / cnt
     first = None
@@ -57,7 +57,7 @@ def unfold(v, tri, rounds=80, least=.1):
         for _ in range(3): n = .5 * n + .5 * mean(n)
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12); bad = (f * n[t].sum(1)).sum(1) / 3 < least; first = bad.sum() if first is None else first
         if not bad.any(): break
-        go = np.zeros((k, 1)); go[t[bad].ravel()] = 1; go = np.maximum(go, .5 * (mean(go) > 0)); go[rim] = 0; p = p + .7 * go * (mean(p) - p)
+        go = np.zeros((k, 1)); go[t[bad].ravel()] = 1; go = np.maximum(go, .5 * (mean(go) > 0)); go[rim] = 0; p = p + .7 * go * (mean(p) - p); d = p - p0; p = p0 + d * np.minimum(1, limit / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9))
     print('   folded over: %d triangles, %d after %d rounds; moved %.1f cm at most' % (first, bad.sum(), r + 1, 100 * np.linalg.norm(p[at] - v, axis=1).max())); return p[at]
 def ranges(o, v, hn, w, sizes, keep=None):
     """the mesh in fewer and fewer triangles; uv from o, places v, weights w; keep: 1 where more of them stay"""
