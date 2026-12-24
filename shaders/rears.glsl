@@ -13,7 +13,7 @@ void rearWall(int st, bool party, vec2 m, vec2 cellM, vec2 uv, vec3 gN, vec3 T, 
     }
     float peel = smoothstep(.40, .62, mid * .5 + big * .25 + fin * .25 + (run - .5) * .3);
     if (st == 2) { vec3 p = vec3(.50, .485, .45) * (.82 + .3 * run) * (.9 + .2 * fin); alb = mix(alb, p, .90 - .62 * peel); rough = .85; }
-    else if (st == 5) { vec3 p = vec3(.47, .385, .235) * (.80 + .34 * run); alb = mix(alb, p, .93 - .40 * peel * mid); rough = .8; }
+    else if (st == 5) { vec3 p = vec3(.40, .355, .275) * (.80 + .34 * run); alb = mix(alb, p, .93 - .40 * peel * mid); rough = .8; }
     else if (st == 3) { vec3 p = vec3(.315, .295, .262) * (.75 + .5 * mid) * (.86 + .28 * fin); alb = mix(alb, p, .88 - .35 * smoothstep(.62, .75, mid * .6 + fin * .4)); N = normalize(mix(N, gN, .7)); rough = .9; }
     if (party && st == 4 && dist < 420.) {      // a painter's sign of long ago: a light field with a dark border and two lines of letters nobody can read any more
         vec2 h = hash22(vec2(s * 97., 3.)); vec2 g = vec2(14., 60.), q = vec2(mod(w.x, g.x) - 7., mod(m.y + h.y * 9., 24.) - 12.); float f = rfBox(q, vec2(5.2, 4.1), vec2(px + .03)), in1 = rfBox(q, vec2(4.95, 3.85), vec2(px + .03)); vec3 field = h.x < .5 ? vec3(.40, .37, .30) : vec3(.085, .10, .13), ink = h.x < .5 ? vec3(.07, .075, .09) : vec3(.44, .41, .34); float row = floor((q.y + 3.) / 2.), l = (q.x + 4.4) / .92, li = floor(l), a = hash12(vec2(li, row) + s * 50.); vec2 b = vec2(fract(l), fract((q.y + 3.) / 2.));
