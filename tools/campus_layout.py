@@ -888,6 +888,7 @@ for e in EDGING:      # the stone of the south lawns is a pinker granite (tour 1
 for e in EDGING:      # the band across the walk by the Scholars' Lion is a darker stone than the slabs of the court (tour 440 to 446)
     if e["k"] == "strip" and -44.2 < e["p"][0] < -38 and -44.2 < e["p"][2] < -38 and 57 < e["p"][1] < 59: e["t"] = [150, 152, 152]
     if e["k"] == "strip" and 26 < e["p"][0] < 43.6 and 26 < e["p"][2] < 43.6 and 58 < e["p"][1] < 66.7 and 58 < e["p"][3] < 66.7: e.update(t=[150, 152, 152], l=.63)      # nearly square slabs
+band(78.2, -144.93, 93.7, -144.93, "sSs", at=1); band(91.8, -140.91, 78.65, -140.91, "sSs", at=1)      # before Hamilton Hall: at the head of the front steps and at the foot of those to the doors (autumn film 414)
 iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 1700)
 for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[238, 236, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
 for e in EDGING:      # the court of Mathematics: its stones are paler than the usual strips
