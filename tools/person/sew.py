@@ -105,6 +105,11 @@ def hemmed(L, openings=None, deep=.014, thick=.0035):
     for q in t:
         c = v[q].mean(0)
         for a in q: inward[at[a]] += c - v[a]
+    ed = np.array([[at[a], at[b]] for a, b in rim]).reshape(-1, 2); nw = np.zeros_like(inward); nw[at] = n; inward /= np.maximum(np.linalg.norm(inward, axis=1, keepdims=True), 1e-9)
+    for _ in range(14):      # even along the edge: small triangles look in all directions
+        for x in (inward, nw):
+            s_ = np.zeros_like(x); np.add.at(s_, ed[:, 0], x[ed[:, 1]]); np.add.at(s_, ed[:, 1], x[ed[:, 0]]); on = np.unique(ed); x[on] = x[on] + s_[on]; x[on] /= np.maximum(np.linalg.norm(x[on], axis=1, keepdims=True), 1e-9)
+    n = nw[at]
     new_, out = {}, []; V, U, W_, S = [v], [L['uv']], [L['w']], []
     def put(a):
         if a not in new_: i = inward[at[a]] - n[a] * (inward[at[a]] @ n[a]); i /= max(np.linalg.norm(i), 1e-9); new_[a] = len(v) + 2 * len(new_); V.append(np.array([v[a] - n[a] * thick * .6 - i * .0012, v[a] - n[a] * (thick + .006) + i * deep])); U.append(np.repeat(L['uv'][a][None], 2, 0)); W_.append(np.repeat(L['w'][a][None], 2, 0)); S.extend([.7, .3])
