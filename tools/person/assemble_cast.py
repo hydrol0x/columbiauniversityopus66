@@ -6,6 +6,8 @@ import sys, os, struct, zlib, numpy as np
 from PIL import Image
 import pack, pose, things, more; from skeleton import *
 base, fine, out, who = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]; pics, blobs = [], []; os.makedirs(out + '/cast', exist_ok=True)
+for f in [out + '/cast.bin'] + [out + '/cast/' + q for q in os.listdir(out + '/cast')]:      # a file that other work trees share (hard links) is let go of, not written into
+    if os.path.exists(f) and os.stat(f).st_nlink > 1: os.remove(f)
 def pic(n):
     if n not in pics: pics.append(n)
     return pics.index(n)
@@ -26,6 +28,8 @@ for n in who:
     c = Image.new('RGBA', (N, N), (128, 128, 128, 255)); c.paste(half('hands_c.png', 'RGBA'), (0, 0)); [c.paste(half('hair%d_c.png' % k, 'RGBA'), (N // 2, k * N // 2)) for k in (0, 1) if os.path.exists(F + 'hair%d_c.png' % k)]; [c.paste((0, 0, 0, 0), (N // 2, k * N // 2, N // 2 + N // 8, k * N // 2 + N // 64)) for k in (0, 1)]; save(c, '%s/cast/%s_rest' % (out, n)); c = Image.new('RGB', (N, N), (128, 128, 128)); c.paste(half('hands_n.png', 'RGB'), (0, 0)); [c.paste(half('hair%d_n.png' % k, 'RGB'), (N // 2, k * N // 2)) for k in (0, 1) if os.path.exists(F + 'hair%d_n.png' % k)]; c.save('%s/cast/%s_rest_n.jpg' % (out, n), quality=86, subsampling=0)
     for name, _, _, ls in parts:      # a short sleeve and the arm in it move as one, as on the player (their upper arms differ from the player's by 9 mm at most)
         if name in ('hands_summer', 'top_summer'): [setattr(l, 'w', pack.shortsleeve(l.v, l.w, d['joints'])) for l in ls]
+        if name in ('top_autumn', 'top_winter'):      # as on the player: cuffs that do not tear, their edge even
+            for i, l in enumerate(ls): l.w = pack.sleeves(l.v, l.w, d['joints']); i < 2 and pack.evencuff(l, d['joints'])
         if name == 'hands_summer': [pack.bared(l, d['joints']) for l in ls]
         if name == 'hands':      # the chest under the collar is left out: in somebody who leans forward it came through the shirt
             nx = d['joints'][ID['neck_01']]; tops = [np.load(F + q + '.npz')['v0'] for q in ('tee', 'hoodie', 'puffer') if os.path.exists(F + q + '.npz')]; front = min(t[(np.abs(t[:, 1]) < .03) & (t[:, 0] > nx[0]), 2].max() for t in tops); side = min(t[(np.abs(t[:, 1]) > .05) & (np.abs(t[:, 1]) < .11), 2].max() for t in tops)
