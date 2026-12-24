@@ -58,11 +58,12 @@ void westRamp(World& w) {
 }
 // open parasol of dark green cloth over a table: eight ribs, a small cap, the edge hanging a hand down (1375)
 void parasol(World& w, float x, float y, float a0) {
-    MeshBuilder& m = w.st; const float z = w.groundZ(x, y); m.frame({x, y, z}, a0); m.tint = {150, 152, 150}; m.cyl({0, 0, 0}, {0, 0, 2.52f}, .019f, .019f, 10, M_ALU); m.tint = {40, 40, 42}; m.cyl({0, 0, 0}, {0, 0, .10f}, .22f, .20f, 18, M_IRON);
+    if (w.proto("mc_parasol") < 0) { MeshBuilder m; m.tint = {150, 152, 150}; m.cyl({0, 0, 0}, {0, 0, 2.52f}, .019f, .019f, 10, M_ALU); m.tint = {40, 40, 42}; m.cyl({0, 0, 0}, {0, 0, .10f}, .22f, .20f, 18, M_IRON);
     const Tint C{22, 58, 46}; auto P = [](int k, float r, float h) { const float t = k * PI / 4; return vec3{r * std::cos(t), r * std::sin(t), h}; };
     for (int k = 0; k < 8; k++) { const vec3 a = P(k, 1.32f, 2.02f), b = P(k + 1, 1.32f, 2.02f), a1 = P(k, .66f, 2.33f), b1 = P(k + 1, .66f, 2.33f), t{0, 0, 2.55f}, d{0, 0, -.13f}; const vec3 mid = (a + b) * .5f + vec3{0, 0, .035f}, u{0, 0, -.006f}; m.tint = C;
         m.poly({a, mid, b1, a1}, M_FABRIC); m.poly({mid, b, b1}, M_FABRIC); m.poly({a1, b1, t}, M_FABRIC); m.poly({a1 + u, b1 + u, b + u, a + u}, M_FABRIC); m.poly({a1 + u, t + u, b1 + u}, M_FABRIC); m.quad(a + d, b + d, b, a, M_FABRIC); m.quad(b + d, a + d, a, b, M_FABRIC); m.tint = {120, 122, 120}; m.tube({P(k, .03f, 2.46f), P(k, .66f, 2.30f), P(k, 1.31f, 2.00f)}, .006f, 5, M_ALU); }
-    m.tint = C; m.lathe({{.0f, 2.60f}, {.10f, 2.575f}, {.16f, 2.54f}}, 8, {0, 0, 0}, M_FABRIC); m.tint = {}; m.frame({0, 0, 0});
+    m.tint = C; m.lathe({{.0f, 2.60f}, {.10f, 2.575f}, {.16f, 2.54f}}, 8, {0, 0, 0}, M_FABRIC); Proto Q; Q.name = "mc_parasol"; Q.nlod = 1; Q.dist[0] = 700; Q.radius = 2.9f; Q.lod[0].v = m.v; Q.lod[0].i = m.i; w.addProto(std::move(Q)); }
+    w.put("mc_parasol", {x, y, w.groundZ(x, y)}, a0);
 }
 // three dome cameras on short bent arms at two and a half metres, one small box behind each, and a flood light at the foot
 void postCameras(World& w, vec2 q) {
@@ -74,26 +75,9 @@ void postCameras(World& w, vec2 q) {
     }
     const vec3 f{1, 0, 0}; m.tint = {36, 38, 42}; m.cyl(o + f * .09f + vec3{0, 0, .52f}, o + f * .20f + vec3{0, 0, .52f}, .03f, .03f, 8, M_PAINT); m.cyl(o + f * .19f + vec3{0, 0, .47f}, o + f * .29f + vec3{0, 0, .56f}, .055f, .075f, 14, M_PAINT); m.tint = {};
 }
-// the pair of lamps before the door: taller than the other bronze lamps, on an eight-sided bell foot, the eagle's wings raised. They stand at the outer end of their slabs, 4.7 m before the wall
-// (places through the homography of the paving, heights by scale; autumn 2026, 1440 and 1442)
+// the pair of lamps before the door: eight-sided bell foot, eagle (tools/blender/b_posts.py). Places and height triangulated from six cameras of the September film (1426 to 1446): globes at 48.88 m
 void doorLamps(World& w) {
-    const Tint V{226, 246, 206}, D{164, 184, 156}; Proto P; P.name = "math_lamp"; P.nlod = 2; P.dist[0] = 26; P.dist[1] = 420; P.radius = 2.5f; P.collide = true;
-    for (int l = 0; l < 2; l++) {
-        MeshBuilder b; const int s = l ? 10 : 32; auto rev = [&](const std::vector<vec2>& q, int n, Tint t, bool smooth = true, float a0 = 0) { b.tint = t; b.lathe(q, n, {0, 0, 0}, M_VERDIGRIS, a0, a0 + 2 * PI, smooth); };
-        rev({{.455f, -.04f}, {.455f, .045f}, {.425f, .07f}, {.395f, .12f}, {.375f, .20f}, {.355f, .215f}}, 8, V, false, PI / 8);
-        rev({{.352f, .20f}, {.345f, .245f}, {.325f, .27f}, {.300f, .31f}, {.265f, .345f}, {.215f, .37f}}, s, V); rev({{.19f, .365f}, {.205f, .385f}, {.205f, .42f}, {.185f, .445f}, {.13f, .465f}, {.115f, .50f}}, s, D);
-        rev({{.115f, .495f}, {.165f, .52f}, {.215f, .565f}, {.225f, .60f}, {.205f, .64f}, {.145f, .67f}, {.095f, .685f}}, s, V);
-        if (!l) for (int k = 0; k < 10; k++) { const float a = 2 * PI * k / 10; b.sphere({.195f * std::cos(a), .195f * std::sin(a), .595f}, {.050f, .050f, .065f}, 7, M_VERDIGRIS); }      // the leaves turned over at the foot of the post
-        rev({{.092f, .68f}, {.088f, .84f}, {.105f, .855f}, {.105f, .885f}, {.088f, .90f}}, s, V); rev({{.086f, .89f}, {.082f, 1.2f}, {.063f, 2.95f}, {.062f, 2.98f}}, l ? 8 : 16, V, false);
-        rev({{.064f, 2.965f}, {.082f, 2.98f}, {.082f, 3.00f}, {.066f, 3.015f}, {.066f, 3.06f}, {.078f, 3.10f}, {.070f, 3.13f}, {.10f, 3.165f}, {.175f, 3.20f}, {.212f, 3.225f}, {.212f, 3.245f}, {.15f, 3.262f}, {.125f, 3.28f}, {.135f, 3.33f}, {.145f, 3.36f}, {.11f, 3.375f}}, s, D);
-        b.tint = {}; b.sphere({0, 0, 3.58f}, {.233f, .233f, .233f}, l ? 12 : 26, M_GLOBE);
-        rev({{.13f, 3.775f}, {.155f, 3.80f}, {.150f, 3.835f}, {.075f, 3.85f}, {.050f, 3.88f}, {.062f, 3.93f}, {.040f, 3.96f}, {.034f, 4.20f}, {.055f, 4.215f}, {.03f, 4.23f}}, s, D); b.tint = D; b.sphere({0, 0, 4.262f}, {.045f, .045f, .04f}, l ? 6 : 12, M_VERDIGRIS);
-        b.sphere({0, .01f, 4.36f}, {.036f, .042f, .075f}, l ? 5 : 10, M_VERDIGRIS); b.sphere({0, -.02f, 4.445f}, {.020f, .030f, .022f}, l ? 4 : 8, M_VERDIGRIS);
-        for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 5; k++) b.cyl({e * (.022f + .006f * k), .012f, 4.34f + .012f * k}, {e * (.105f - .011f * k), .035f, 4.52f + .017f * k}, .016f, .005f, l ? 3 : 6, M_VERDIGRIS, false);
-        P.lod[l].v = b.v; P.lod[l].i = b.i;
-    }
-    w.addProto(std::move(P));
-    for (float y : {38.27f, 42.95f}) { const vec3 q{-95.53f, y, w.groundZ(-95.53f, y)}; w.put("math_lamp", q, PI / 2, 0, 0, {}, 1, -1, 9); light(w, {q.x, q.y, q.z + 3.55f}, WARM, 2200, 14); w.lights.back().from = .0135f; }
+    for (float y : {38.25f, 42.92f}) { const vec3 q{-95.58f, y, w.groundZ(-95.58f, y)}; w.put("campus_lamp_bronze", q, PI / 2, 0, 0, {}, 1, -1, 9); light(w, {q.x, q.y, q.z + 3.30f}, WARM, 2200, 14); w.lights.back().from = .0135f; }
 }
 void build(World& w) {
     const float E = -84.0f, R = -73.62f; railFence(w, {{E, 17.2f}, {E, 33.95f}, {R, 33.95f}, {R, 38.95f}}); railFence(w, {{E, 47.25f}, {R, 47.25f}, {R, 42.25f}});

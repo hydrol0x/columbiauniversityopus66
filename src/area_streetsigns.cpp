@@ -147,10 +147,11 @@ void subwayPanel(World& w, bool screen) {
     if (int id = w.proto(nm); id >= 0) for (auto& m : w.protos[size_t(id)].lod) for (auto& v : m.v) if (v.mat == M_SIGN) v.ex[1] = screen ? 255 : 128;
 }
 void banner(MeshBuilder& b, int l) {                                     // blue cloth with a white foot, hung on the side x > 0 of a median post; lettering invented, the film shows only where it stands
-    const float a = .10f, c = .80f, z0 = 4.36f, z1 = 6.40f, zf = 4.78f; const Tint BL{50, 62, 178}, WH{226, 232, 242}; for (int f = 0; f < 2; f++) { float e = f ? 1.f : -1.f, y = e * .004f; auto Q = [&](float x0, float h0, float x1, float h1, Tint t, float d) { b.tint = t; float yy = y + e * d; if (f) b.quad({x1, yy, h0}, {x0, yy, h0}, {x0, yy, h1}, {x1, yy, h1}, M_FABRIC); else b.quad({x0, yy, h0}, {x1, yy, h0}, {x1, yy, h1}, {x0, yy, h1}, M_FABRIC); };
-        Q(a, z0, c, zf, WH, 0); Q(a, zf, c, z1, BL, 0); if (l > 1) continue; Q(a + .22f, z0 + .10f, c - .22f, z0 + .13f, {70, 76, 92}, .002f); Q(a + .32f, z0 + .13f, c - .32f, z0 + .32f, {70, 76, 92}, .002f); Q(a + .06f, zf + .10f, c - .06f, zf + .115f, WH, .002f);
-        Spot o; o.r = {0, 0, 1}; o.u = {e, 0, 0}; o.n = {0, e, 0}; o.o = {(a + c) / 2 - e * .02f, y + e * .003f, (zf + z1) / 2 + .03f}; Type t = T(T_GEO, .125f, WH, .95f, l); t.m = M_FABRIC; type(b, o, "MORNINGSIDE", t); o.o.x -= e * .17f; t.face = T_GEOL; t.cap = .085f; t.track = .25f; type(b, o, "HEIGHTS", t); }
-    b.tint = {};
+    std::vector<Ink>* ink = b.ink; b.ink = nullptr;      // real polygons, since they stir with the cloth (area_cloth.cpp)
+    const float a = .10f, c = .80f, z0 = 4.36f, z1 = 6.40f, zf = 4.78f; const Tint BL{50, 62, 178}, WH{226, 232, 242}; for (int f = 0; f < 2; f++) { float e = f ? 1.f : -1.f, y = e * .003f; auto Q = [&](float x0, float h0, float x1, float h1, Tint t, float d) { b.tint = t; float yy = y + e * d; if (f) b.quad({x1, yy, h0}, {x0, yy, h0}, {x0, yy, h1}, {x1, yy, h1}, M_FABRIC); else b.quad({x0, yy, h0}, {x1, yy, h0}, {x1, yy, h1}, {x0, yy, h1}, M_FABRIC); };
+        Q(a, z0, c, zf, WH, 0); Q(a, zf, c, z1, BL, 0); if (l > 1) continue; Q(a + .22f, z0 + .10f, c - .22f, z0 + .13f, {70, 76, 92}, .004f); Q(a + .32f, z0 + .13f, c - .32f, z0 + .32f, {70, 76, 92}, .004f); Q(a + .06f, zf + .10f, c - .06f, zf + .115f, WH, .004f);
+        Spot o; o.r = {0, 0, 1}; o.u = {e, 0, 0}; o.n = {0, e, 0}; o.o = {(a + c) / 2 - e * .02f, y + e * .005f, (zf + z1) / 2 + .03f}; Type t = T(T_GEO, .125f, WH, .95f, l); t.m = M_FABRIC; type(b, o, "MORNINGSIDE", t); o.o.x -= e * .17f; t.face = T_GEOL; t.cap = .085f; t.track = .25f; type(b, o, "HEIGHTS", t); }
+    b.tint = {}; b.ink = ink;
 }
 void streets(World& w) {
     for (size_t k = 0, e = w.protos.size(); k < e; k++) { std::string n = w.protos[k].name; if (n.compare(0, 6, "blade_") == 0) { Name q = nameOf(n.substr(6)); signProto(w, n, {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, q, l, false); }); signProto(w, "arm" + n, {40, 100, 420}, [&](MeshBuilder& b, int l) { armBlade(b, q, l); }); } }
