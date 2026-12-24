@@ -88,7 +88,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
     if (pale && int(vE.y * 255. + .5) == 254 && hz > 2.4 && gN.z < .8) { float c = smoothstep(.25, .48, a.a * .5 + b.r * .55 + .12 * (gN.y > .5 ? 1. : 0.)) * exp(-vE.x * 255. / 250. * 5. * (1. - .5 * b.a)); moss += c; }      // the same on the hoods over windows and doors; vE.x: depth below their upper edge (ledge() in hall1896.h)
 #endif
     if (gN.z > -.95 && gN.z < .95) { float lean = smoothstep(.10, .55, gN.z) * smoothstep(.84, .66, gN.z), under = smoothstep(-.12, -.6, gN.z); r += lean * .55 * smoothstep(.34, .66, b.r) * (.4 + old); g += lean * .65 * smoothstep(.42, .66, a.r + .3 * n2); s += under * .34 * (.3 + old); }      // mouldings: algae where rain lies, crust below
-    if (gN.z < -.9 && !brick) { float l = smoothstep(.50, .62, a.r + .45 * n1); s += (pale ? .25 : .55) * smoothstep(.26, .50, a.a + .3 * n2) * (1. - .8 * l); alb *= 1. + (pale ? .08 : .38) * l; }      // soffits: soot in clouds, and ragged pale patches where lime has come through (tour 1100)
+    if (gN.z < -.9 && !brick) { bool pg = pale || IS(PALEGR); float l = smoothstep(.50, .62, a.r + .45 * n1); s += (pg ? .25 : .55) * smoothstep(.26, .50, a.a + .3 * n2) * (1. - .8 * l); alb *= 1. + (pg ? .08 : .38) * l; }      // soffits: soot in clouds, and ragged pale patches where lime has come through (tour 1100)
     s += .42 * exp(-side * 38.) + .9 * smoothstep(.70, .22, occ) * smoothstep(-.2, .5, .6 + n1);
 #if !defined(INST) && DMIN < 45
     float e = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e < .04 && near > 0.) rub = W.edge * near * smoothstep(.022, .004, e + .025 * n1) * smoothstep(3.2, 1.6, hz);
