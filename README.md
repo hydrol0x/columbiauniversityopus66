@@ -71,7 +71,8 @@ runs the same without the step that draws the depth of nearby buildings first. T
 ## Sound
 
 What is heard depends on place, hour, date and weather like what is seen (`src/sound_world.cpp`): the avenues, more or less behind buildings, the 1 train under Broadway and on its steel over 125th Street, sirens, aeroplanes, roof plant, fountains while they run, birds by season and hour from trees that stand there, cicadas and crickets in late summer, wind in leaves or bare twigs, rain, thunder after its lightning, the hour from Riverside Church, and the walker's own steps by the surface underfoot. Buildings muffle, courts echo (rays against the collision mesh, two or three a frame), distance dulls.
-Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`) runs on the sound card's thread and takes about 2 % of one core; without a sound card the walk is silent, `--silent` leaves the sound out. Recordings are public domain (CC0), cut by `tools/cook_sound.py`; `assets/sound/SOURCES.md` names each. To check without a loudspeaker,
+The walker weighs what people weigh and wears sneakers: a step is one soft touch that runs into the roll of the sole, cooked for 18 grounds and for walking, running, stairs up and stairs down (`tools/cook_steps.py`; `SHOE=B` or `C` in front of `tools/cook_sound.py` gives a flat casual shoe or whole recorded steps, `tests/feel.txt` plays all grounds). Cars, buses and their doors are those one sees.
+Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`) runs on the sound card's thread and takes about 1.5 % of one core; without a sound card the walk is silent, `--silent` leaves the sound out. Recordings are public domain (CC0), cut by `tools/cook_sound.py`; `assets/sound/SOURCES.md` names each. To check without a loudspeaker,
 
 ```bash
 ./build/morningside --listen tests/listen.txt walk.wav
@@ -154,7 +155,7 @@ walks scripted routes without a window and reports where each one ends.
 ./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24
 ```
 
-renders still views. The baked light is in `assets/light`; after changing buildings, `--bake gi` and `--bake basis` make it anew (a few minutes each on many cores, about eight each on four) and `python3 tools/pack_light.py` packs it. `--bake all` recomputes the overcast sky as well, `--bake sky` only that (no world needed).
+renders still views. The baked light is in `assets/light`; after changing buildings, `tools/rebake.sh` makes all of it anew and packs it (14 minutes on a shared machine with many cores). `tools/light_rank.py` compares the light in the shade with paths traced through the same world. `--bake all` recomputes the overcast sky as well, `--bake sky` only that (no world needed).
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
 

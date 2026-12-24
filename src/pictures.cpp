@@ -15,6 +15,8 @@ static const Spot kSpots[] = {
     {{86.0f, -65.6f, 51.5f}, PI / 2, 1024, 2048, 1024, 2048, 2560, 1024},            // Kent, north front: sees Philosophy, Avery, the chapel
     {{-86.0f, -93.0f, 49.5f}, -PI / 2, 2048, 2048, 1024, 3072, 2560, 1024},          // Dodge, on College Walk: sees Journalism through the trees
     {{-86.0f, -117.0f, 49.5f}, PI / 2, 3072, 2048, 1024, 3072, 3072, 1024},          // Journalism: sees Dodge
+    {{163.0f, -59.0f, 51.2f}, PI, 0, 1536, 1024, 1024, 1536, 1024, true},             // Law School, library behind the terrace: the same, from the height of the eye
+    {{-197.6f, 67.0f, 42.6f}, 0, 0, 1024, 1024, 1024, 1024, 1024},                    // Milstein Center: sees the lawn of Barnard, Diana, Broadway
     {{97.0f, 40.0f, 54.5f}, PI, 0, 2560, 1024, 2048, 3584, 1024},                    // Fayerweather, on the court: sees Avery
 };
 static const int N = int(sizeof kSpots / sizeof *kSpots), SOLID = N * TW * TH;
