@@ -1,7 +1,7 @@
 // What the camera makes of light, for post.frag and for whatever is drawn over the finished picture (falling drops): col = shown(film(light * exposure(light behind it, uv) * through(uv))).
 // Build the program twice, with and without HDR defined, and let `camera` in Renderer::frame (render.cpp) set the uniforms; it takes texture units 2 and 3.
 uniform sampler2D uLum, uEye; uniform vec2 uEven;      // broad brightness (eye.frag), and the share of its contrasts that is kept above and below the mean; 1: all, as on the walk
-uniform float uDim; uniform vec4 uGrade, uCurve, uPost;   // white balance, sharpening; curve: slope, half point, shoulder, saturation; exposure bias, how far the brightest blues fade to white (the sky; lamps keep their yellow rim), vignette, grain
+uniform float uDim, uNight; uniform vec4 uGrade, uCurve, uPost;   // white balance, sharpening; curve: slope, half point, shoulder, saturation; exposure bias, how far the brightest blues fade to white (the sky; lamps keep their yellow rim), vignette, grain
 #ifdef HDR
 // On a screen that can show more than paper white (src/hdr.cpp, docs/HDR.md): the same curve up to the knee, and above it the highlights go on, first as steeply as the curve arrives there, then steeper, and at last
 // flattening towards the brightest that the screen has at the moment. Numbers above 1 are lights brighter than paper white, on the same scale as those below it.
@@ -13,6 +13,7 @@ vec3 over(vec3 l) { return 1.055 * pow(l, vec3(1. / 2.4)) - .055; }
 vec3 film(vec3 c) {
     const mat3 M = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
     const mat3 I = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116);
+    if (uNight > 0.) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(l * vec3(1.12, .99, .80), c, 1. - uNight * max(.55 * (1. - smoothstep(.0, .16, l)), .34 * smoothstep(1.9, 3.4, c.r / max(c.g, 1e-5))) * smoothstep(-.1, .25, (c.r - c.b) / max(c.r + c.b, 1e-5))); }      // in the dark colours fade, reds and blues first: the plaza's red brick is brown by lamplight in all night photographs
     vec3 y = pow(max(M * c, vec3(1e-7)) / .18, vec3(uCurve.x)); y = min(y, vec3(60.));
 #ifdef HDR
     vec3 v = y * (1. + uCurve.z * y * y * y) / (y + uCurve.y), x = max(M * c / uKnee.x - 1., vec3(0.)), r = x * (uKnee.z + uLift * x / (1. + x)); v = mix(v, max(min(v, vec3(1.)), over(uKnee.y + uKnee.y * r / (1. + r / (uKnee.w / uKnee.y - 1.)))), step(1e-9, x));      // never darker than the ordinary picture, however little room there is
