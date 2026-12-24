@@ -33,7 +33,7 @@ struct Intent { float ahead = 0, aside = 0, up = 0; bool fast = false, sprint = 
 // How to walk and to look, for the keys and the settings panel.
 struct WalkSet {
     bool third = false;                  // the camera behind the shoulder
-    float far = 2.6f;                    // how many metres behind
+    float far = 3.2f;                    // how many metres behind
     bool hurry = false;                  // everything a gear faster, to cross the map: jog, sprint, and 12 m/s
     bool crouch = false;
     float sway = 1;                      // motion of the head: 0 none, 1 as in life
@@ -51,10 +51,10 @@ struct Player {
     bool cuts(const Camera& c) const;                        // would the near edge of its picture stand in a wall?
     float asked = 0;                                         // metres the walker would have covered with nothing in the way (tests)
     // the walker's own ground probe and pushing out of walls, also for the robot
-    float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const; bool fenceAhead(vec3 p, vec3 dir, vec3& to) const;
+    float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool openAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const; bool fenceAhead(vec3 p, vec3 dir, vec3& to) const;
 private:
     struct Pose { vec3 p; float lift = 0 /* smooth ground less true ground */, dip = 0 /* knees */, duck = 0, phase = 0, amp = 0 /* how much the head moves */; } now, last;
-    vec3 v, good, mark /* since when one gets nowhere */, edge0, edge1; float climbFor = 1, hump = 0; float vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0; float fix = 0; vec3 stepped /* the last footfall */; void footfall(int f, vec3 dir, float sp);
+    vec3 v, good, mark /* since when one gets nowhere */, edge0, edge1; float climbFor = 1, hump = 0, stay = 0 /* height the camera behind goes by */; float vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0; float fix = 0; vec3 stepped /* the last footfall */; void footfall(int f, vec3 dir, float sp);
     bool ground = true, any = false, jumpHeld = false, fastHeld = false, dash = false, leapt = false, turning = false; void tick(const Intent& in, vec3 want, float along); bool step(vec3 d); bool climb(vec3 dir, float least); void unwedge(float gone, bool trying); void ahead(vec3 dir, float reach); vec3 eye(const Pose& q) const; float sight(vec3 a, vec3 d, float far) const, clear(vec3 a, vec3 d, float far, float r) const; float shoulder = 0, yawWas = 0, pitchWas = 0, yawV = 0, pitchV = 0; friend int cameraTest(Player& p);
 };
 float floorUnder(vec3 p, float up, float down);      // the floor below p, looked for from so much above it to so much below it; -1e9: none. One ray against the collision mesh.
