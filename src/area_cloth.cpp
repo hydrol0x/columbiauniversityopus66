@@ -61,6 +61,8 @@ void build(World& w) {
     auto hung = [](float z0, float z1, float side) { return [=](vec3 p, float out) { (void)side; const float t = clampf((p.z - z0) / (z1 - z0), 0, 1); return std::sin(PI * t) * mixf(.6f, 1, out); }; };
     { auto f = hung(5.42f, 7.50f, 1); loosen(w, "pole_banner", ALONG_X, .10f, .13f, .5f, [=](vec3 p) { return f(p, clampf((-p.y - .12f) / .82f, 0, 1)); }, .0043f); }
     { auto f = hung(4.36f, 6.40f, 1); loosen(w, "bw_banner", ALONG_Y, .10f, .10f, .5f, [=](vec3 p) { return f(p, clampf((p.x - .10f) / .70f, 0, 1)); }, .0045f); }
+    for (int r = 0; r < 2; r++) { auto f = hung(0, r ? 1.66f : 2.2f, 1); loosen(w, r ? "bw_clothred" : "bw_cloth", ALONG_Y, .11f, .18f, .6f, [=](vec3 p) { return f(p, clampf((-p.x - .14f) / 1.1f, 0, 1)); }, .0034f); }
+    { auto f = hung(0, 4.1f, 1); loosen(w, "bw_clothbar", ALONG_Y, .09f, .15f, .8f, [=](vec3 p) { return f(p, clampf((-p.x - .12f) / .84f, 0, 1)); }, .0034f); }
     { auto f = hung(-1.63f, 1.63f, 1); loosen(w, "txt_dg_banner", ALONG_Y, .10f, .12f, .5f, [=](vec3 p) { return f(p, 1); }, .002f); }
     // the printed cloths of the cathedral: ropes at the four corners
     for (int k = 0; k < 6; k++) loosen(w, ("cath_cloth" + std::to_string(k)).c_str(), BEFORE_WALL, .16f, .3f, 9, [](vec3 p) { const float u = p.x / .775f, v = p.z / .95f; return std::max(0.f, .7f * (1 - u * u * v * v) * (1 - .45f * std::max(u * u, v * v))); }, .096f);
@@ -69,7 +71,7 @@ void build(World& w) {
     if (const int id = w.proto("sh_awn"); id >= 0) for (Mesh& m : w.protos[size_t(id)].lod) for (auto& v : m.v) if (v.mat == M_FABRIC && v.p.z < -1.10f) v.ex[3] = VALANCE;      // shops.cpp, cloth
     // umbrellas: taut on eight ribs, loose between them towards the edge; what hangs down there is loosest
     auto canopy = [](float R, float rim) { return [=](vec3 p) { const float r = length(vec2{p.x, p.y}), a = std::atan2(p.y, p.x) / (PI / 4), t = a - std::floor(a); return p.z < rim - .012f && r > R * .85f ? 1.f : 4 * t * (1 - t) * smoothstep(.05f, 1, r / R) * .8f; }; };
-    loosen(w, "shade_open", CANOPY, 9, 9, 9, canopy(1.13f, 1.985f)); loosen(w, "dg_umbrella", CANOPY, .5f, 9, 9, canopy(1.22f, 2.10f)); loosen(w, "mc_parasol", CANOPY, .5f, 9, 9, canopy(1.32f, 1.99f));
+    loosen(w, "shade_open", CANOPY, 9, 9, 9, canopy(1.13f, 1.985f)); loosen(w, "shade_domed", CANOPY, 9, 9, 9, canopy(1.18f, 2.11f)); loosen(w, "dg_umbrella", CANOPY, .5f, 9, 9, canopy(1.22f, 2.10f)); loosen(w, "mc_parasol", CANOPY, .5f, 9, 9, canopy(1.32f, 1.99f));
     loosen(w, "shade_shut", FURLED, 9, 9, 9, [](vec3 p) { return smoothstep(1.70f, 1.36f, p.z); });
 }
 Own reg({}, build, 2);

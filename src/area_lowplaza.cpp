@@ -121,7 +121,7 @@ void lampProto(World& w, bool dark = false) {                                   
     w.addProto(std::move(P));
 }
 void globeLamp(World& w, vec2 c, float yaw, bool lit) {                     // the pair by Kent was dark on the evening of the walk
-    lampProto(w); const float z = w.groundZ(c.x, c.y); w.put("plaza_globelamp", {c.x, c.y, z}, yaw, 0, 0, {}, 1, -1, lit ? 0 : 10); if (lit) light(w, {c.x, c.y, z + 3.45f}, WARM, 1700, 13); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2});
+    lampProto(w); const float z = w.groundZ(c.x, c.y); w.put("plaza_globelamp", {c.x, c.y, z}, yaw, 0, 0, {}, 1, -1, lit ? 0 : 10); if (lit) w.lights.push_back({{c.x, c.y, z + 3.45f}, 13, WARM, 2600, 0, 6}); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2});
 }
 void railProtos(World& w) {
     if (w.proto("plaza_rail") >= 0) return; const float H = .87f;         // bars stand on the treads, so each is put at its own height and the arches between their heads climb with the rail
@@ -320,9 +320,9 @@ void stakes(World& w, std::vector<vec2> p, float pitch) {
 }
 }
 // a flat steel grating let into a pavement, bars along x; hx, hy: half its size
-void smallGrating(World& w, vec2 c, float hx, float hy) {
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float e = .035f, a = .012f; auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), M_SASH); };
-    q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .004f, {132, 146, 152}); q(c.x - hx + e, c.y - hy + a, c.x + hx - e, c.y + hy - a, .0052f, {30, 34, 36}); const int n = int(hy * 97); for (int k = 0; k < n; k++) { const float y = c.y - hy + a + (2 * hy - 2 * a) * (k + .5f) / n; q(c.x - hx + e, y - .0045f, c.x + hx - e, y + .0045f, .0064f, {132, 146, 152}); } b.tint = {};
+void smallGrating(World& w, vec2 c, float hx, float hy, bool dark) {
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const Mat M = dark ? M_IRON : M_SASH; const Tint BAR = dark ? Tint{232, 232, 234} : Tint{92, 96, 94}; const float e = .035f, a = .012f; auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t, Mat m) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), m); };
+    q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .004f, BAR, M); q(c.x - hx + e, c.y - hy + a, c.x + hx - e, c.y + hy - a, .0052f, {24, 24, 24}, M_DARK); const int n = int(hy * 97); for (int k = 0; k < n; k++) { const float y = c.y - hy + a + (2 * hy - 2 * a) * (k + .5f) / n; q(c.x - hx + e, y - .0045f, c.x + hx - e, y + .0045f, .0064f, BAR, M); } b.tint = {};
 }
 namespace {
 void brass(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet) {      // moulded brass rail on flat posts, railkit.cpp
@@ -378,10 +378,10 @@ void build(World& w) {
     { int id = w.proto("trash_campus"); if (id >= 0) for (vec2 c : {vec2{-23.45f, -78.25f}, {-23.45f, -64.1f}, {22.55f, -78.1f}, {22.5f, -64.2f}}) for (int k = -1; k <= 1; k++) { vec2 q{c.x + .02f * k, c.y + .92f * k}; w.put(id, {q.x, q.y, w.groundZ(q.x, q.y)}, .4f * k); } }
     { int id = w.proto("trash_campus"); if (id >= 0) for (vec2 q : {vec2{-9.72f, -129.84f}, {-10.02f, -129.02f}, {-10.62f, -128.42f}, {-51.0f, -89.75f}, {-50.25f, -89.75f}, {-49.5f, -89.75f}}) w.put(id, {q.x, q.y, w.groundZ(q.x, q.y)}, q.x); }      // round the lamp at the corner of the south lawn (tour 158) and by the pier at the foot of Dodge (48, 194); none stand on College Walk's brick (86, 184, 188, 194, 196)
     if (int id = w.proto("bike_post"); id >= 0) for (int s = 0; s < 2; s++) for (int k = 0; k < 5; k++) { float x = (s ? 44.7f : -47.8f) + .86f * k, y = s ? -83.4f : -83.0f; w.put(id, {x, y, w.groundZ(x, y)}, PI / 2); }
-    // the steps down to South Lawn: a rail beside the kerb at either end (seconds 158 and 166)
-    for (float x : {-20.15f, 19.2f}) { std::vector<vec3> t, f; const float zt = w.groundZ(x, -119.9f), zb = w.groundZ(x, -123.9f); auto Z = [&](float y) { return std::min(zt, mixf(zb, zt, (y + 123.75f) / 2.95f)) + .90f; }; t = {{x, -120.70f, zt + .90f}, {x, -121.30f, zt + .90f}, {x, -123.72f, Z(-123.72f)}, {x, -123.80f, Z(-123.80f) - .005f}}; for (float y : {-120.76f, -121.69f, -122.61f, -123.52f}) f.push_back({x, y, w.groundZ(x, y) - .03f}); brass(w, t, f); }
+    // the steps down to South Lawn: a rail half a metre from the pier at either end (seconds 498 to 504 and 1910)
+    for (float x : {-22.7f, 20.9f}) { std::vector<vec3> t, f; const float zt = w.groundZ(x, -119.9f), zb = w.groundZ(x, -123.9f); auto Z = [&](float y) { return std::min(zt, mixf(zb, zt, (y + 123.75f) / 2.95f)) + .90f; }; t = {{x, -120.70f, zt + .90f}, {x, -121.30f, zt + .90f}, {x, -123.72f, Z(-123.72f)}, {x, -123.80f, Z(-123.80f) - .005f}}; for (float y : {-120.76f, -121.69f, -122.61f, -123.52f}) f.push_back({x, y, w.groundZ(x, y) - .03f}); brass(w, t, f); }
     // two gratings in the walk before the lawns (owner's film, 506 to 514 and 1880 to 1886)
-    { MeshBuilder& b = w.st; b.frame({0, 0, 0}); for (vec2 c : {vec2{-3.85f, -117.65f}}) smallGrating(w, c, .30f, .165f); b.tint = {}; }
+    { MeshBuilder& b = w.st; b.frame({0, 0, 0}); for (vec2 c : {vec2{-3.85f, -117.65f}}) smallGrating(w, c, .30f, .165f, false); b.tint = {}; }
     // College Walk steps: three brass rails, posts on the lower slab, on every second tread and on the landing, the rail curling over a hand before the lowest post (aerial of 2024; owner's film, 526 and 532)
     for (float x : {-33.0f, -.45f, 32.2f}) for (auto& s : w.stairR) if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) {
         const float u = (x - s.r[0]) / (s.r[2] - s.r[0]), za = mixf(s.a[0], s.a[1], u), zb = mixf(s.b[0], s.b[1], u), run = (s.r[3] - s.r[1]) / 9, H = .96f; auto T = [&](int k) { return mixf(za, zb, k / 9.f); }; std::vector<vec3> t, f; f.push_back({x, -88.55f, w.groundZ(x, -88.55f)}); for (int k : {2, 4, 6, 8}) f.push_back({x, s.r[1] + run * (k - .5f), T(k)}); f.push_back({x, -83.95f, w.groundZ(x, -83.95f)});
