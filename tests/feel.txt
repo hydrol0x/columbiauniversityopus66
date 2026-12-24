@@ -15,7 +15,7 @@ feel tile flat 6
 feel deck flat 6
 feel wood flat 6
 feel grate flat 6
-feel dust flat 6
+feel court flat 6
 feel gravel flat 6
 feel grass flat 6
 feel soil flat 6
@@ -30,7 +30,7 @@ feel concrete run 6
 air wet 1
 feel concrete flat 6
 feel polished flat 6
-feel dust flat 6
+feel court flat 6
 air wet 0
 air snow 0
 air cover 1
