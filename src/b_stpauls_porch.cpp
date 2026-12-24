@@ -2,6 +2,7 @@
 // Sizes come from three views solved together (tour 898 and 900, October 23 at 1344 s), agreeing within 5 pixels at 4K; carved parts are models (tools/blender/b_stpauls.py).
 #include "stpauls.h"
 #include "chapel_inside.h"
+#include "lettering.h"
 namespace chapel {
 using mas::Mould;
 // ---- single bricks -------------------------------------------------------------------------------------------------
@@ -152,10 +153,18 @@ static void greatDoor(World& w) {
     for (int r = 0; r < 7; r++) for (int k = 0; k < 22; k++) { float x = m + (k - 10.5f + (r & 1 ? .25f : -.25f)) * .0955f, z = 50.447f + r * .072f, q = .031f; b.tint = mas::vary({64, 54, 49}, uint32_t(r * 31 + k), .10f); std::vector<vec3> h; for (int i = 0; i < 6; i++) h.push_back({x + q * std::cos(PI / 6 + i * PI / 3), yl - .004f, z + q * std::sin(PI / 6 + i * PI / 3)}); b.poly(h, M_PAINT); }
 }
 // The two leaves of the great door, three inches thick, coffered on both sides (September film 1105 to 1111); x: from their outer face inwards, y: to the north, from the middle of the opening (b_chapel_inside.cpp hangs them, shut or open).
+// lion's head of black iron on a square plate, a ring in its jaws (owner's film, 1108 and 1123)
+static void lion(MeshBuilder& b, float x, float z) {
+    const Tint K{34, 33, 32}, D{24, 23, 23}, H{52, 50, 48}; auto ball = [&](float u, float y, float v, float rx, float ry, float rz, int n = 8) { b.sphere({x + u, y, z + v}, {rx, ry, rz}, n, M_IRON); }; b.tint = K; b.box({x - .108f, -.012f, z - .135f}, {x + .108f, .002f, z + .135f}, M_IRON, 8); b.box({x - .098f, -.017f, z - .125f}, {x + .098f, -.012f, z + .125f}, M_IRON, 8);
+    ball(0, -.022f, .012f, .082f, .050f, .098f, 14); b.tint = D; for (int k = 0; k < 15; k++) { const float a = -PI * .30f + (PI * 1.60f) * k / 14, c = std::cos(a), s = std::sin(a); b.cyl({x + .058f * c, -.044f, z + .018f + .066f * s}, {x + (.092f + .008f * (k & 1)) * c, -.020f, z + .012f + (.104f + .008f * (k & 1)) * s}, .017f, .006f, 6, M_IRON, false); }      // the mane in two rows of locks
+    b.tint = K; for (int k = 0; k < 12; k++) { const float a = -PI * .18f + (PI * 1.36f) * k / 11, c = std::cos(a), s = std::sin(a); b.cyl({x + .040f * c, -.066f, z + .030f + .046f * s}, {x + .072f * c, -.046f, z + .020f + .080f * s}, .013f, .006f, 6, M_IRON, false); }
+    ball(0, -.050f, .020f, .050f, .042f, .062f, 12); b.tint = H; for (int e = -1; e <= 1; e += 2) { ball(e * .021f, -.090f, .038f, .021f, .011f, .009f); ball(e * .034f, -.068f, .012f, .017f, .020f, .020f); ball(e * .017f, -.098f, -.026f, .020f, .018f, .017f); ball(e * .060f, -.052f, .078f, .017f, .012f, .019f); b.tint = D; ball(e * .021f, -.091f, .024f, .010f, .006f, .007f); b.tint = H; }
+    b.cyl({x, -.086f, z + .040f}, {x, -.112f, z - .008f}, .012f, .015f, 8, M_IRON, false); ball(0, -.113f, -.010f, .018f, .010f, .010f); b.tint = K; ball(0, -.084f, -.056f, .026f, .020f, .013f); }
 void leaves(MeshBuilder& b) {
     const float ih = 1.05f, z0 = 46.55f, z1 = 50.12f, T = .115f;
     for (int side = 0; side < 2; side++) { b.frame({side ? T : 0.f, 0, 0}, side ? PI / 2 : -PI / 2); for (int e = -1; e <= 1; e += 2) { const float a = e < 0 ? -ih : .003f, c = e < 0 ? -.003f : ih; leaf(b, a, c, z0, z1, 46.722f, 49.98f, 2, 6, .024f, 0, .043f, .10f, .108f);
-            const float x = e * .2565f, z = 47.60f; b.tint = {34, 33, 32}; b.box({x - .10f, -.014f, z - .12f}, {x + .10f, .002f, z + .12f}, M_IRON, 8); b.sphere({x, -.01f, z}, {.075f, .06f, .085f}, 10, M_IRON); b.sphere({x, -.055f, z - .025f}, {.035f, .045f, .03f}, 8, M_IRON); for (int k = -1; k <= 1; k += 2) b.sphere({x + k * .055f, -.015f, z + .065f}, {.03f, .03f, .03f}, 6, M_IRON); std::vector<vec3> t; for (int k = 0; k <= 18; k++) { float w = 2 * PI * k / 18; t.push_back({x + .082f * std::sin(w), -.055f, z - .115f + .082f * std::cos(w)}); } b.tube(t, .012f, 6, M_IRON);
+            const float x = e * .2565f, z = 47.60f; lion(b, x, z); std::vector<vec3> t; for (int k = 0; k <= 18; k++) { float w = 2 * PI * k / 18; t.push_back({x + .094f * std::sin(w), -.066f - .012f * std::cos(w), z - .155f + .094f * std::cos(w)}); } b.tube(t, .0125f, 8, M_IRON);
+            if (side == 1 && e == 1) { const float zp = 48.085f; b.tint = {176, 118, 74}; b.box({x - .088f, -.034f, zp - .078f}, {x + .088f, -.020f, zp + .078f}, M_BRONZE, 8); const char* L[3] = {"PLEASE", "USE SIDE", "EXIT"}; for (int k = 0; k < 3; k++) { Type y; y.face = T_ROMAN; y.cap = .024f; y.m = M_IRON; y.ink = {44, 30, 24}; y.lod = 0; type(b, ahead(x, -.0346f, zp + .036f - .043f * k), L[k], y); } }      // the brass plate of second 1123
             for (float h : {47.28f, 49.45f}) { const float u = e * ih, v = e * .30f; b.tint = {30, 29, 29}; b.box({std::min(u, v), -.016f, h - .034f}, {std::max(u, v), .002f, h + .034f}, M_IRON, 8); for (float q : {.92f, .72f, .50f}) b.box({e * q - .03f, -.03f, h - .05f}, {e * q + .03f, 0, h + .05f}, M_IRON, 8); b.sphere({v, -.012f, h}, {.045f, .022f, .06f}, 8, M_IRON); } } }
     b.frame({0, 0, 0}); b.tint = OAKD; for (int e = -1; e <= 1; e += 2) { const float a = std::min(e * .003f, e * ih), c = std::max(e * .003f, e * ih); b.box({0, a, z0}, {T, c, z1}, M_WOOD, 1 | 2); }      // the four narrow sides
 }
@@ -208,7 +217,7 @@ void porch(World& w) {
         for (int k = 0; k < 7; k++) { float p = jt[k], q = k < 6 ? jt[k + 1] : 54.06f; b.tint = mas::vary(SHAFT, uint32_t(++id * 131), .022f); std::vector<vec2> pr; const float g = .0022f; if (k) { pr.push_back({rad(p) - .0016f, p}); pr.push_back({rad(p), p + g}); } for (int i = k ? 1 : 0; i <= 3; i++) { float z = mixf(p, q, i / 3.f); pr.push_back({rad(z), i == 3 && k < 6 ? z - g : z}); } if (k < 6) pr.push_back({rad(q) - .0016f, q}); b.lathe(pr, 32, o, L); }
         W.put("sp_cap", u0 + x, y, ZB, {214, 202, 194}); } }
     // floor: marble by the doors, grey stone in front; four steps running to the pedestals
-    b.tint = {206, 185, 163}; b.box({a, -.02f, ZG}, {c, 1.05f, zf}, M_JURA, 8 | 16 | 4); b.tint = {166, 156, 148}; b.box({a, 1.05f, ZG}, {c, D + .05f, zf}, M_MARBLE, 8 | 16 | 4); b.tint = {212, 193, 171}; { const float yy[4] = {-1.05f, -1.47f, -1.89f, -2.29f}; for (int k = 0; k < 4; k++) b.box({a - .92f, yy[k], ZG}, {c + .92f, k ? yy[k - 1] + .02f : 0, zf - k * .115f}, M_JURA, 8 | 16); }
+    b.tint = {206, 185, 163}; b.box({a, -.02f, ZG}, {c, 1.05f, zf}, M_JURA, 8 | 16 | 4); b.tint = {132, 142, 134}; b.box({a, 1.05f, ZG}, {c, D + .05f, zf}, M_MARBLE, 8 | 16 | 4); b.tint = {212, 193, 171}; { const float yy[4] = {-1.05f, -1.47f, -1.89f, -2.29f}; for (int k = 0; k < 4; k++) b.box({a - .92f, yy[k], ZG}, {c + .92f, k ? yy[k - 1] + .02f : 0, zf - k * .115f}, M_JURA, 8 | 16); }
     washed(b, v0);
     // brick inside: back wall with its pilasters, bands and blind arches, then the two side walls
     const float H = mas::sheet(B).course; const float C0 = std::round(51.71f / H) * H; auto bands = [&](mas::Wall& K, const std::vector<std::pair<float, float>>& xs, float dir) { for (auto& q : xs) { K.soldiers(q.first, q.second, C0 + 8 * H, 3 * H); int k = std::max(1, int(std::round((q.second - q.first) / .86f))); float s = (q.second - q.first) / k; for (int i = 0; i < k; i++) K.slant(q.first + i * s, q.first + (i + 1) * s, C0 + H, 5 * H, (i & 1) == (dir > 0) ? 60.f : 120.f); } };
