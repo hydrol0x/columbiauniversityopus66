@@ -9,14 +9,14 @@ float drift1(vec2 p) { return drift3(p, 0.).x; }      // silt.glsl
 void hueDrift(int mat, bool bond, bool paver, vec3 gN, vec3 T, vec2 unit, float near, float dist, inout vec3 alb) {
     // x: lightness, y: red against green, z: yellow against blue, each as a standard deviation; A over some four metres, B over one metre or from stone to stone
     vec3 A, B; bool stone = false;
-    if (mat == PALEST || mat == TERRAC) { A = vec3(.055, .010, .018); B = vec3(.050, .014, .028); stone = true; }
-    else if (mat == LIMEST || mat == ASHLARM || mat == MARBLEM) { A = vec3(.035, .008, .012); B = vec3(.032, .015, .022); stone = true; }      // a wall of limestone is told apart stone by stone by its lightness, hardly by its hue (tour 1606, 1764)
-    else if (mat == E_JURA) { A = vec3(.055, .016, .028); B = vec3(.055, .028, .045); stone = true; }
-    else if (mat == CHAPELB) { A = vec3(.02, .036, .02); B = vec3(.05, .036, .05); }
+    if (IS(PALEST) || IS(TERRAC)) { A = vec3(.055, .010, .018); B = vec3(.050, .014, .028); stone = true; }
+    else if (IS(LIMEST) || IS(ASHLARM) || IS(MARBLEM)) { A = vec3(.035, .008, .012); B = vec3(.032, .015, .022); stone = true; }      // a wall of limestone is told apart stone by stone by its lightness, hardly by its hue (tour 1606, 1764)
+    else if (IS(E_JURA)) { A = vec3(.055, .016, .028); B = vec3(.055, .028, .045); stone = true; }
+    else if (IS(CHAPELB)) { A = vec3(.02, .036, .02); B = vec3(.05, .036, .05); }
     else if (bond) { A = vec3(.055, .013, .016); B = vec3(.060, .021, .026); }
     else if (paver) { A = vec3(.075, .020, .014); B = vec3(.080, .036, .034); }
-    else if (mat == HEXP || mat == HEXPL || mat == ABLOCK || mat == SLABM || mat == WALKM || mat == AGGR || mat == ASPH) { A = vec3(.055, .020, .030); B = vec3(.045, .025, .020); }
-    else if (mat == STEPM || mat == STEPPINK || mat == GRANITEM || mat == PINKGRAN || mat == PALEGR || mat == KERB) { A = vec3(.020, .010, .010); B = vec3(.040, .014, .022); stone = true; }
+    else if (IS(HEXP) || IS(HEXPL) || IS(ABLOCK) || IS(SLABM) || IS(WALKM) || IS(AGGR) || IS(ASPH)) { A = vec3(.055, .020, .030); B = vec3(.045, .025, .020); }
+    else if (IS(STEPM) || IS(STEPPINK) || IS(GRANITEM) || IS(PINKGRAN) || IS(PALEGR) || IS(KERB)) { A = vec3(.020, .010, .010); B = vec3(.040, .014, .022); stone = true; }
     else return;
     if (dist > 320.) return;
     vec2 q = mat3x2(.800, .597, -.960, .498, 0., -.979) * vP; vec3 d;      // one slanting view for every surface (no wall of the campus grid and no floor lies along it): no seams, and no stripes on columns, whose T turns with every pixel
