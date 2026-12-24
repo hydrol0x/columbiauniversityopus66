@@ -166,7 +166,7 @@ static void tick() {
 #endif
     hdrShow(a.win);
 #ifndef __EMSCRIPTEN__
-    if (a.limit) { static const double L[4] = {0, 1 / 30., 1 / 60., 1 / 120.}; const double left = L[a.limit & 3] - (glfwGetTime() - t); if (left > .0005) std::this_thread::sleep_for(std::chrono::duration<double>(left)); }
+    if (const bool rest = a.r.paused || glfwGetWindowAttrib(a.win, GLFW_ICONIFIED); rest || a.limit) { /* behind the menu, or put away: 30 pictures a second are enough */ static const double L[4] = {0, 1 / 30., 1 / 60., 1 / 120.}; const double left = L[rest ? 1 : a.limit & 3] - (glfwGetTime() - t); if (left > .0005) std::this_thread::sleep_for(std::chrono::duration<double>(left)); }
 #endif
 }
 static void onMouse(GLFWwindow*, double x, double y) { App& a = *A; double dx = x - a.mx, dy = y - a.my; a.mx = x; a.my = y; if (!a.grabbed || std::fabs(dx) > 400 || std::fabs(dy) > 400) return; const float k = .0021f * a.me.set.mouse; a.cam.yaw -= float(dx) * k; a.cam.pitch = clampf(a.cam.pitch - float(dy) * k * (a.me.set.flipY ? -1 : 1), -1.5f, 1.5f); }
