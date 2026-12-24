@@ -55,6 +55,12 @@ Brick band(vec2 p, int k) {
     if (row < 9.) { float m = R - (row + .5) * PL, u = a * m / FW + .37 * row, i = floor(u); return single(vec2(v - (row + .5) * PL, (i + .5 - u) * FW), -n, vec2(i, row + 40.), PW / FW); }
     return running(p.x, p.y, vec2(1, 0), 7., FW);      // between the two rings of headers the bricks lie straight, cut to the curve
 }
+bool gBorder = false;      // the brick belongs to the courses along a kerb
+// Where most people walk the field of two paths is worn to a grey-brown, while the courses along the kerb keep their red: from John Jay north (film of early autumn, 352 to 384) and the one between Lewisohn and Mathematics (1544, 1552); before John Jay's doors half as much (346). Lightness stays.
+void wornField(vec2 p, vec2 unit, inout vec3 alb) {
+    vec4 w = vec4(smoothstep(-184., -200., p.y) * step(-232., p.y) * step(abs(p.x - 77.5), 7.), step(abs(p.x + 89.), 11.) * step(abs(p.y + 22.), 15.), .55 * step(abs(p.x - 87.), 17.) * step(abs(p.y + 230.), 10.), 0.); float k = max(w.x, max(w.y, w.z)); if (k <= 0. || gBorder) return;
+    k *= .72 + .5 * vnoise(p * .9 + 17.) - .22 * smoothstep(.8, .95, unit.x); alb = mix(alb, dot(alb, vec3(.2126, .7152, .0722)) * mix(vec3(1.42, .92, .60), vec3(1.20, .97, .72), unit.y), min(k, 1.) * .88);
+}
 // kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x, the pavers nearly square (autumn film 944 to 964)
 // zones of the walks: 1, 2 herringbone of bricks on edge, rows along x or y; 3, 4 running bond of the same; 5 herringbone of bricks laid flat, rows along y; 6, 7 running bond of flat bricks along x or y
 Brick pave(vec2 p, int kind) {
@@ -68,7 +74,7 @@ Brick pave(vec2 p, int kind) {
         if (ph > 29u) low = 0.;      // only at a kerb the border reaches under the stone; a band that lies free begins at its line
         if (kind > 0) gap = abs(o); else if (o > low) {
             float u = dot(p, d) + (ph > 0u && ph < 30u ? float(ph - 1u) * .0142414 : 0.), s = 3., sh = 0.; o = max(o, 0.); if (two) { sh = ph == 31u && p.x > 70. ? 0. : PW; /* the frames of Kent's covers have the soldiers inside */ o += sh; B += sh; kerb = 3; }      // 3: a course set across between two along the kerb; before Uris Hall, Kent and Butler it touches the kerb; 2: that course alone. On a curve the bricks are counted along it
-            if (o < B) { Brick b; float c = kerb == 2 ? o : o - PW; if (kerb >= 2 && c >= 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(o - sh, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
+            if (o < B) { gBorder = true; Brick b; float c = kerb == 2 ? o : o - PW; if (kerb >= 2 && c >= 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(o - sh, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
         } else if (ph > 29u) gap = -o;
     }
     if (kind == 2) {
