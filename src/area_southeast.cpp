@@ -88,7 +88,7 @@ void forecourt(World& w) {
     kerb(w, {{55.5f, -229.62f}, {74.05f, -229.62f}, {74.05f, -235.4f}}, -1, .05f, true, .11f); { Rng g(91); for (float x = 55.9f; x < 73.9f; x += .62f) { plant(w, "euonymus", x, -230.02f + .06f * g.gauss(), g.range(.54f, .66f), g.range(.88f, 1.06f), {uint8_t(230 + g.i(25)), uint8_t(232 + g.i(23)), uint8_t(215 + g.i(40))}); } }      // variegated euonymus, knee high
     for (vec3 q : {vec3{42.9f, -229.35f, .92f}, vec3{42.6f, -230.9f, .80f}, vec3{43.0f, -222.2f, .80f}, vec3{42.7f, -220.8f, .72f}}) w.put("se_rhodo", {q.x, q.y, w.groundZ(q.x, q.y)}, q.x * 7, 0, 0, {}, q.z, .5f);      // broad evergreens by the library's side door
     // along Hamilton's south wall: two dark pads framed in pale stone for the bicycles, a stone seat between them, round-headed bollards (1360)
-    for (vec2 q : {vec2{57.2f, 65.45f}, vec2{67.65f, 74.9f}}) { const float z = std::max(w.groundZ(q.x, -138.3f), w.groundZ(q.y, -138.3f)) + .012f; bx(w, q.x, -138.53f, z - .1f, q.y, -136.84f, z, M_CONCRETE, {212, 210, 204}, 16); for (vec2 p : q.x < 60 ? std::vector<vec2>{{57.6f, 61.95f}, {62.4f, 65.1f}} : std::vector<vec2>{{68.0f, 74.5f}}) bx(w, p.x, -137.65f, z - .05f, p.y, -136.85f, z + .004f, M_ASPHALT, {110, 122, 138}, 16); }
+    for (vec2 q : {vec2{57.2f, 65.45f}, vec2{67.65f, 72.7f}}) { const float z = std::max(w.groundZ(q.x, -138.3f), w.groundZ(q.y, -138.3f)) + .012f; bx(w, q.x, -138.53f, z - .1f, q.y, -136.84f, z, M_CONCRETE, {212, 210, 204}, 16); for (vec2 p : q.x < 60 ? std::vector<vec2>{{57.6f, 61.95f}, {62.4f, 65.1f}} : std::vector<vec2>{{68.0f, 72.35f}}) bx(w, p.x, -137.65f, z - .05f, p.y, -136.85f, z + .004f, M_ASPHALT, {110, 122, 138}, 16); }
 }
 
 // ---- the corner of the library between its ramp and its side door ----

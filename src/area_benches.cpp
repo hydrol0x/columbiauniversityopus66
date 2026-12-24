@@ -14,7 +14,9 @@ const Bench B[] = {
     // Havemeyer's walk and the court of the Lion (436)
     {"cu_bench", -40.85f, 71.5f, -90}, {"cu_bench", -54.6f, 94.6f, 90}, {"cu_bench", -54.4f, 60.95f, 90}, {"cu_bench", -51.5f, 57.9f, 180}, {"cu_bench", -47.0f, 57.95f, 180}, {"cu_bench", -68.2f, 62.8f, 180}, {"cu_strap_bench", -54.8f, 82.3f, 90}, {"cu_strap_bench", -42.85f, 90.1f, -90}, {"cu_strap_bench", -42.85f, 93.6f, -90},
     // beside Earl Hall's steps (February film 386 to 394)
-    {"cu_bench", -60.3f, 9.3f, 90}, {"cu_bench", -88.95f, 21.0f, 90},
+    {"cu_bench", -60.3f, 9.3f, 90}, 
+    // the walk to Mathematics and the pair before its door (drone2 284, 302; photographs of 2026)
+    {"cu_bench", -88.1f, 22.1f, 90}, {"cu_bench", -88.1f, 31.55f, 90}, {"cu_bench", -92.35f, 43.75f, 180}, {"cu_bench", -92.35f, 37.35f, 0},
     // before its west door and north-west corner (drone2 202)
     {"cu_bench", -100.75f, 4.1f, -90}, {"cu_bench", -100.75f, -3.3f, -90}, {"cu_bench", -98.4f, 8.6f, 180},
     // engineering terrace and Schapiro (566 to 704)
@@ -33,7 +35,7 @@ const Bench B[] = {
     // the middle walks of the south lawns
     {"cu_bench", -9.85f, -136.5f, 90}, {"cu_bench", 9.0f, -136.6f, -90}, {"cu_bench", -9.85f, -152.0f, 90}, {"cu_bench", 9.0f, -152.0f, -90}, {"cu_bench", -9.85f, -167.4f, 90}, {"cu_bench", 8.95f, -167.3f, -90}, {"cu_bench", -9.8f, -182.65f, 90}, {"cu_bench", 9.0f, -182.6f, -90},
     // Journalism and Furnald (1884 to 1912)
-    {"cu_bench", -43.1f, -139.1f, 90}, {"cu_bench", -59.9f, -145.5f, 0}, {"cu_bench", -64.6f, -145.5f, 0}, {"cu_bench", -69.8f, -145.5f, 0}, {"cu_bench", -77.0f, -153.7f, 90}, {"cu_bench", -77.0f, -157.7f, 90}, {"cu_bench", -77.0f, -162.4f, 90}, {"cu_bench", -77.0f, -167.1f, 90}, {"cu_bench", -77.0f, -171.9f, 90}, {"cu_bench", -77.0f, -176.1f, 90}, {"cu_bench", -77.0f, -180.7f, 90}, {"cu_bench", -96.25f, -170.4f, 90}, {"cu_bench", -95.5f, -151.2f, 90}, {"cu_bench", -95.5f, -155.05f, 90},
+    {"cu_bench", -43.1f, -139.1f, 90}, {"cu_strap_bench", -59.75f, -145.45f, 180}, {"pz_planter", -62.6f, -145.62f, 0}, {"pz_planter", -64.55f, -145.62f, 0}, {"cu_strap_bench", -66.75f, -145.45f, 180}, {"cu_strap_bench", -69.6f, -145.45f, 180}, /* black, with their backs to the hedge, square planters between them (owner's film, 118) */ {"cu_bench", -77.0f, -153.7f, 90}, {"cu_bench", -77.0f, -157.7f, 90}, {"cu_bench", -77.0f, -162.4f, 90}, {"cu_bench", -77.0f, -167.1f, 90}, {"cu_bench", -77.0f, -171.9f, 90}, {"cu_bench", -77.0f, -176.1f, 90}, {"cu_bench", -77.0f, -180.7f, 90}, {"cu_bench", -96.25f, -170.4f, 90}, {"cu_bench", -95.5f, -151.2f, 90}, {"cu_bench", -95.5f, -155.05f, 90},
     // Hamilton, Hartley and John Jay (1356 to 1376, 1396, 1588)
     {"cu_bench", 66.45f, -137.85f, 0}, {"cu_bench", 76.6f, -144.7f, 0}, {"cu_bench", 96.3f, -144.6f, 0}, {"cu_bench", 59.9f, -228.8f, 0}, {"cu_bench", 62.6f, -228.8f, 0}, {"cu_bench", 65.9f, -228.95f, 0}, {"cu_bench", 71.4f, -229.0f, 0},
     {"cu_bench", 80.75f, -163.3f, 90}, {"cu_bench", 81.55f, -173.0f, 90}, {"cu_bench", 90.3f, -163.9f, 90}, {"cu_bench", 90.2f, -173.65f, 90}, {"cu_bench", 82.7f, -220.3f, 90}, {"cu_bench", 80.95f, -208.5f, 90}, {"cu_bench", 90.35f, -218.9f, 90}, {"cu_bench", 90.4f, -208.9f, 90},

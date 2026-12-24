@@ -172,7 +172,7 @@ void penthouse(World& w);
 // ---- the way in: landing and steps, planters, ramp, evergreens, letters ------------------------------------------------------------------------------------
 // ramp of raw aluminium in sections of 2.4 metres (September film 854 to 866): from the plaza west to a landing, back east over the steps to the doors; square pickets under a double rail, round handrails inside
 void aluRamp(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); const Tint AL{206, 210, 212}, DK{150, 154, 158}; const float ya = 17.50f, yb = 18.70f, yc = 18.85f, yd = 20.05f, xw = 173.10f, xl = 174.75f, xa = 179.06f, xc = 187.45f, xe = 189.03f, zl = 48.76f, z0 = D + .012f, zt = ZP + .035f;
+    auto& m = w.st; m.frame({0, 0, 0}); const Tint AL{244, 247, 249}, DK{188, 192, 196}; const float ya = 17.50f, yb = 18.70f, yc = 18.85f, yd = 20.05f, xw = 173.10f, xl = 174.75f, xa = 179.06f, xc = 187.45f, xe = 189.03f, zl = 48.76f, z0 = D + .012f, zt = ZP + .035f;
     auto zlow = [&](float x) { return mix(zl, z0, clampf((x - xl) / (xa - xl), 0, 1)); }; auto zup = [&](float x) { return mix(zl, zt, clampf((x - xl) / (xc - xl), 0, 1)); };
     auto tread = [&](float x, float y) { const int k = int(std::floor(std::min(y - 17.1f, x - 181.5f) / .28f)) + 1; return D + clampf(float(k), 0, 8) * (ZP - D) / 8; };      // the steps under it
     auto deck = [&](float x0, float x1, float y0, float y1, float h0, float h1) { m.tint = DK; m.quad({x0, y0, h0}, {x1, y0, h1}, {x1, y1, h1}, {x0, y1, h0}, M_ALU); m.quad({x0, y1, h0 - .04f}, {x1, y1, h1 - .04f}, {x1, y0, h1 - .04f}, {x0, y0, h0 - .04f}, M_ALU); m.tint = AL; };

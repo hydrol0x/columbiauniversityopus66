@@ -61,19 +61,15 @@ void rails(World& w) {
         for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.cyl(p, p + vec3{0, 0, .90f}, .0165f, .0165f, 8, M_ALU, false); m.lathe({{.034f, 0}, {.034f, .012f}, {.024f, .026f}, {.0165f, .03f}}, 10, p, M_ALU); }
         const vec3 p = a, q = e; const vec3 u{0, 0, .92f}; for (vec3 v : {p, q, q + u, p, q + u, p + u}) w.colTri.push_back(v); } m.tint = {};
 }
-// a low black rail on the west side of the lawn north of Earl Hall: slim posts with acorn tops two metres apart, two pipes (drone2 300, April 2026)
-void lawnRail(World& w) {
-    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {30, 31, 34}; vec3 last{}; const int N = 12; for (int k = 0; k <= N; k++) { const float t = float(k) / N, y = 15.0f + 23.6f * t, x = -86.0f - .45f * smoothstep(0, .5f, t); const vec3 p{x, y, w.groundZ(x, y)};
-        m.cyl(p, p + vec3{0, 0, .84f}, .024f, .024f, 8, M_SASH, false); m.lathe({{.024f, .82f}, {.040f, .835f}, {.040f, .855f}, {.022f, .87f}, {.036f, .895f}, {.042f, .92f}, {.036f, .95f}, {.018f, .985f}, {.004f, 1.03f}}, 10, p, M_SASH);
-        if (k) { for (float h : {.40f, .74f}) m.cyl(last + vec3{0, 0, h}, p + vec3{0, 0, h}, .017f, .017f, 7, M_SASH, false); const vec3 u{0, 0, .8f}; for (vec3 v : {last, p, p + u, last, p + u, last + u}) w.colTri.push_back(v); } last = p; } m.tint = {};
+void westRails(World& w) {
+    MeshBuilder& m = w.st; m.frame({0, 0, 0});
     // brass-coloured hand rails on both sides of the two flights up from Broadway (drone2 202)
-    m.tint = {190, 182, 160}; for (float y : {-.55f, 1.95f}) for (int k = 0; k < 2; k++) { const vec3 a = k ? vec3{-109.2f, y, 43.55f} : vec3{-115.6f, y, 41.78f}, e = k ? vec3{-104.1f, y, 45.28f} : vec3{-109.8f, y, 43.55f}; const vec3 a1 = a + vec3{.35f, 0, .92f}, e1 = e + vec3{-.3f, 0, .92f}; m.tube({a + vec3{.05f, 0, .90f}, a1, e1, e + vec3{0, 0, .92f}}, .021f, 8, M_ALU); for (float t : {.04f, .35f, .66f, .97f}) { vec3 p = a1 + (e1 - a1) * t; m.cyl(p - vec3{0, 0, 1.0f}, p, .019f, .019f, 8, M_ALU, false); } }
-    // the call box on the lamp post at the crossing of the walks
-    const vec3 c{-89.2f, 14.6f, w.groundZ(-89.2f, 14.6f)}; const float ya = 2.0f; vec3 f{std::cos(ya), std::sin(ya), 0}; m.frame(c + f * .20f, ya + PI / 2); m.tint = {214, 208, 192}; m.box({-.10f, -.07f, 1.28f}, {.10f, .07f, 1.98f}, M_PAINT); m.tint = {176, 30, 32}; for (float s : {-1.f, 1.f}) m.box({s * .101f - .003f, -.05f, 1.34f}, {s * .101f + .003f, .05f, 1.92f}, M_PAINT); m.box({-.075f, -.074f, 1.34f}, {.075f, -.07f, 1.92f}, M_PAINT); m.box({-.075f, .07f, 1.34f}, {.075f, .074f, 1.92f}, M_PAINT); m.tint = {60, 62, 66}; for (float h : {1.40f, 1.86f}) m.box({-.02f, -.16f, h - .015f}, {.02f, -.06f, h + .015f}, M_SASH); m.frame({0, 0, 0}); m.tint = {};
+    m.tint = {190, 182, 160}; for (float y : {-.55f, 1.95f}) for (int k = 0; k < 2; k++) { const vec3 a = k ? vec3{-109.2f, y, 43.55f} : vec3{-115.6f, y, 41.78f}, e = k ? vec3{-104.1f, y, 45.28f} : vec3{-109.8f, y, 43.55f}; const vec3 a1 = a + vec3{.35f, 0, .92f}, e1 = e + vec3{-.3f, 0, .92f}; m.tube({a + vec3{.05f, 0, .90f}, a1, e1, e + vec3{0, 0, .92f}}, .021f, 8, M_ALU); for (float t : {.04f, .35f, .66f, .97f}) { vec3 p = a1 + (e1 - a1) * t; m.cyl(p - vec3{0, 0, 1.0f}, p, .019f, .019f, 8, M_ALU, false); } } m.tint = {};
+    if (w.proto("phone_box") >= 0) w.put("phone_box", {-87.9f, 16.75f, w.groundZ(-87.9f, 16.75f) + .52f}, PI / 2);      // the call box on the lamp post at the crossing of the walks (autumn 2026, 1466)
 }
 void build(World& w) {
     wellhead(w, {-49.35f, .35f}); for (int s = -1; s <= 1; s += 2) { std::vector<vec2> p; for (int k = 0; k <= 10; k++) { const float a = PI * k / 10; p.push_back({-49.35f + s * 1.42f * std::sin(a), .40f - s * 1.42f * std::cos(a)}); } for (int k = 10; k >= 0; k--) { const float a = PI * k / 10; p.push_back({-49.35f + s * .82f * std::sin(a), .40f - s * .82f * std::cos(a)}); } lilyturf(w, p, .25f, {150, 168, 150}); }      // dark straps in a ring round its foot (feb21 388, drone2 400)
-    lantern(w, {-61.62f, 10.2f}, 49.55f); lantern(w, {-61.62f, -9.5f}, 49.55f); rails(w); lawnRail(w);
+    lantern(w, {-61.62f, 10.2f}, 49.55f); lantern(w, {-61.62f, -9.5f}, 49.55f); rails(w); westRails(w);
 }
 // The clipped yews before the west door and beside the steps from Broadway spend the winter under sacking: one lumpy bolster along each run, following the slope (drone2 202, tour 2264)
 void sacking(World& w) {
