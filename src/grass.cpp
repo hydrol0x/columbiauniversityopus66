@@ -19,7 +19,8 @@ struct Finder {      // triangles by square of two metres
     int at(float x, float y, float& z) const { auto it = cell.find(key(int(std::floor(x / 2)), int(std::floor(y / 2)))); if (it == cell.end()) return -1; int best = -1; for (uint32_t k : it->second) { float u, v; auto& s = t[k]; if (!in(s, x, y, u, v)) continue; float q = s.a.z + (s.b.z - s.a.z) * u + (s.c.z - s.a.z) * v; if (best < 0 || q > z) { best = int(k); z = q; } } return best; }
 };
 }
-void Renderer::loadGrass(World& w) {
+extern bool gQuick;      // zfight.cpp
+void Renderer::loadGrass(World& w) { if (gQuick) return;
     double t0 = nowSeconds(); auto& V = w.st.v; auto& I = w.st.i; std::vector<T3> lawn; const char* off = getenv("GRASS"); turf.on = !(off && *off == '0'); const float MX1 = MX0 + MW * MS, MY1 = MY0 + MH * MS;
     auto up = [](vec3 a, vec3 b, vec3 c) { vec3 n = cross(b - a, c - a); float l = length(n); return l > 1e-7f ? n.z / l : 0.f; };
     for (size_t k = 0; k + 2 < I.size(); k += 3) { const Vtx &a = V[I[k]], &b = V[I[k + 1]], &c = V[I[k + 2]]; const bool bank = a.mat == M_BANK && a.ex[1] + b.ex[1] + c.ex[1] > 200 && parkTurf(w, (a.p + b.p + c.p) * (1 / 3.f)) > 0; if ((a.mat != M_LAWN && !bank) || a.p.x < MX0 + 2 || a.p.x > MX1 - 2 || a.p.y < MY0 + 2 || a.p.y > MY1 - 2 || up(a.p, b.p, c.p) < .6f) continue; lawn.push_back({a.p, b.p, c.p, (a.c[0] + b.c[0] + c.c[0]) / 3.f, (a.c[1] + b.c[1] + c.c[1]) / 3.f, (a.c[2] + b.c[2] + c.c[2]) / 3.f, bank}); }
