@@ -65,6 +65,12 @@ vec3 rounded(vec3 N, vec3 P, float d, float dist) {
 #include "dust.glsl"
 // The overcast sky low over the horizon, as the drone films show it from above the roofs: brighter and without blue, most to the south where the sun stands behind it. Not in the street, where the tour film is the measure.
 vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy + 1e-5).y) * south; return mix(vec3(1), mix(vec3(1.32, 1.13, .97), vec3(2.62, 1.98, 1.30), g), smoothstep(.34, .03, d.z) * uFogCol.w); }
+// light in the crowns: share of the sky straight above, how much light is left deep inside, light through a leaf from the sky, sun that the shadow maps hide from far leaves, sun that comes through other leaves
+#define LEAF_UP 0.
+#define LEAF_IN .50
+#define LEAF_THRU .55
+#define LEAF_FAR .42
+#define LEAF_BETWEEN .6
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); o = vec4(col, 1.); return; }
@@ -76,11 +82,11 @@ void main() {
 #ifndef NOSUNNEAR
     if (uSunCol.w > 0. && uSkyP[0].w > .5 && cls != 2) seen = mix(seen, mix(.45 * seen, 1., sunNear(P, N, rnd)), uSkyP[4].w);
 #endif
-    vec3 E = giE(g, water ? vec3(0, 0, 1) : N, seen); vec3 Eb = vec3(0.); if (cls == 2) { Eb = giE(g, -N); if (!crown) E = mix(E, .5 * (Eb + giE(g, vec3(0, 0, 1))), .35); }
+    vec3 E = giE(g, water ? vec3(0, 0, 1) : N, seen); vec3 Eb = vec3(0.); if (cls == 2) { Eb = giE(g, -N); if (!crown) E = mix(E, .5 * (Eb + giE(g, vec3(0, 0, 1))), .35); else E = mix(E, giE(g, vec3(0, 0, 1)), LEAF_UP * aob.r); }      // the leaves at the outside of a crown lie flat and look up, whatever way their card stands
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
-    float gold = crown ? max(1. - LATE, smoothstep(.70, 1.05, alb.r / max(alb.g, .001))) : 0.;      /* a green leaf has mostly dark leaves behind it, not open sky: under a grey sky such a crown is dark olive with black gaps (film of October 2023); yellow and red ones glow */ vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(mix(.50, .55, gold), 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb + T * mix(.58, .75, gold), .86); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
+    float gold = crown ? max(1. - LATE, smoothstep(.70, 1.05, alb.r / max(alb.g, .001))) : 0.;      /* a green leaf has mostly dark leaves behind it, not open sky: under a grey sky such a crown is dark olive with black gaps (film of October 2023); yellow and red ones glow */ vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(mix(LEAF_IN, LEAF_IN + .05, gold), 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb + T * mix(.58, .75, gold), .86); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
     if (who == 1) amb0 *= mix(vec3(1.10, .985, .96), vec3(1.), ao);      // light wanders some millimetres through skin, red the farthest: it fills the creases
-    col = amb0 * alb * (1. - metal) + Eb * T * (crown ? mix(.55, .70, gold) * amb0 / max(E, vec3(1e-4)) : vec3(ao * .5));
+    col = amb0 * alb * (1. - metal) + Eb * T * (crown ? mix(LEAF_THRU, max(LEAF_THRU, .70), gold) * amb0 / max(E, vec3(1e-4)) : vec3(ao * .5));
 #ifdef DBGE
     o = vec4(E, 1.); return;
 #endif
@@ -97,8 +103,8 @@ void main() {
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .4 : 1.);      // panes: mirror.frag
 #endif
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
-        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); s.x *= mix(1., mix(.42, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = 1. + .7 * g1s * g1s * g1s * g1s;      // against the sun a leaf glows a little more
-        vec3 lit = vec3(s.x) + s.y * T * .6;      // in the shade of other leaves only what those let through
+        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); s.x *= mix(1., mix(LEAF_FAR, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = 1. + .7 * g1s * g1s * g1s * g1s;      // against the sun a leaf glows a little more
+        vec3 lit = vec3(s.x) + s.y * T * LEAF_BETWEEN;      // in the shade of other leaves only what those let through
         col += uSunCol.rgb * mix(1., ao, .5) * (lit / PI * (alb * sat(nl) + T * sat(-nl) * g1s) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
     } else if (uSunCol.w > 0. && who > 0) {      // and it reaches round the edge between light and shade, where only red is left; hair lets some of it through as well
         float nl = dot(N, uSunDir.xyz); vec3 w = who == 1 ? vec3(.15, .095, .070) : vec3(.18, .13, .10); if (nl > -w.r) { float s = sunShadow(P + (N + uSunDir.xyz) * (nl < .3 ? .012 : 0.), N, dist, rnd) * g2.a; if (s > 0. && dist < 60.) s *= contact(P + N * .012 + uSunDir.xyz * .01, uSunDir.xyz, dist, rnd); if (s > 0.) { vec3 f = max((nl + w) / ((1. + w) * (1. + w)), vec3(0.)); col += uSunCol.rgb * s * mix(1., ao, .25) * (alb / PI * f + (nl > 0. ? brdf(N, V, uSunDir.xyz, vec3(0.), who == 1 ? vec3(.028) : who == 3 ? vec3(.014) : vec3(.020, .015, .011), a, 0., false, vec3(0.)) : vec3(0.))); } }
