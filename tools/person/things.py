@@ -16,6 +16,38 @@ class Mesh:
         a, b, h = np.array(size) / 2; q = [(np.sign(x) * (a - r) + r * np.cos(t), np.sign(y) * (b - r) + r * np.sin(t)) for x, y, t0 in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for t in (t0 + np.linspace(0, 1, n)) * np.pi / 2]; k = len(q); P = lambda z, f=1: [np.array(c) + X * x * f + Y * y * f + Z * z for x, y in q]
         fan = lambda o, d: [(o, o + i, o + i + 1)[::d] for i in range(1, k - 1)]; s.add(P(h), fan(0, 1), m[0]); s.add(P(-h), fan(0, -1), m[1]); return s.add(P(h) + P(-h), [w for i in range(k) for w in ((i, k + i, k + (i + 1) % k), (i, k + (i + 1) % k, (i + 1) % k))], m[2])
     def out(s): return np.concatenate(s.v), np.concatenate(s.u), np.concatenate(s.t)
+def tube(m, a, b, ra, rb, c, n):      # from a to b
+    a, b = np.array(a, float), np.array(b, float); return m.lathe(a, b - a, [(ra, 0), (rb, np.linalg.norm(b - a))], c, n)
+def ring(m, c, R, r, sq, n, k, wide=1.):      # a hoop round the axis y
+    t = np.arange(n) * 2 * np.pi / n; q = np.arange(k) * 2 * np.pi / k; v = [[c[0] + (R + r * np.cos(b)) * np.sin(a), c[1] + r * wide * np.sin(b), c[2] + (R + r * np.cos(b)) * np.cos(a)] for a in t for b in q]
+    return m.add(v, [w for i in range(n) for j in range(k) for w in ((i * k + j, (i + 1) % n * k + j, (i + 1) % n * k + (j + 1) % k), (i * k + j, (i + 1) % n * k + (j + 1) % k, i * k + (j + 1) % k))], sq)
+BIKE = dict(y=-.50, front=(.60, .335), rear=(-.42, .335))      # pushed along at the right, its left grip where arm_bike in crowd_clips.py has the hand; the axles also stand in personBike() of src/person.cpp
+def bicycle(give):
+    y = BIKE['y']; A, B = [np.array([BIKE[k][0], y, BIKE[k][1]]) for k in ('front', 'rear')]; P = lambda x, z, o=0.: np.array([x, y + o, z]); C, S_, H1, H2 = P(.04, .275), P(-.106, .753), P(.475, .62), P(.435, .775); frame, rest, wheels = [], [], ([], [])
+    for n, nw, ns, r_ in ((10, 40, 20, 5), (5, 20, 9, 3), (3, 15, 0, 3)):
+        f = Mesh(); L = lambda a, b, ra, rb=None: tube(f, a, b, ra, rb or ra, 'cloth', n); L(C, H1, .017); L(S_, H2, .014); L(C, S_, .015); L(P(.47, .60), P(.43, .79), .019)
+        for o in (.05, -.05): L(C + [-.02, o * .7, 0], B + [0, o, 0], .010, .008); L(S_ + [0, o * .3, -.02], B + [0, o, 0], .008, .007); L(H1 + [.002, o * .75, -.01], A + [0, o, 0], .013, .008)
+        frame.append(f); m = Mesh(); tube(m, S_, P(-.150, .905), .0125, .0125, 'metal', n); m.lathe(P(-.165, .905), (0, 0, 1), [(0, -.02), (.06, -.012), (.075, .010), (.055, .026), (0, .030)], 'foam', max(n, 5), 1); v = m.v[-1]; v[:, 0] = -.165 + (v[:, 0] + .165) * 1.75; v[:, 1] = y + (v[:, 1] - y) * np.where(v[:, 0] > -.15, np.clip(1 - (v[:, 0] + .15) / .16, .28, 1), 1)      # saddle, narrow ahead
+        tube(m, P(.43, .79), P(.418, .93), .014, .014, 'black', n); tube(m, P(.418, .93), P(.440, .965), .014, .016, 'black', n)
+        for o in (1, -1): tube(m, P(.440, .965), P(.425, .967, o * .17), .0125, .0115, 'metal', n); tube(m, P(.425, .967, o * .17), P(.390, .967, o * .30), .016, .016, 'black', n)
+        for o, k in ((.075, 1), (-.075, -1)):
+            tube(m, C + [0, o, 0], C + [.12 * k, o * 1.15, -.12 * k], .010, .008, 'metal', n); q = C + [.12 * k, o * 1.15 + np.sign(o) * .055, -.12 * k]; m.slab(q, np.array([1., 0, 0]), np.array([0, 1., 0]), np.array([0, 0, 1.]), (.085, .085, .020), ('black', 'black', 'black'), .008, 2)
+        if n > 3: ring(m, C + [0, -.052, 0], .085, .008, 'metal', nw // 2, 3, .4); [tube(m, C + [0, -.052, z], B + [0, -.052, z * .45], .005, .005, 'metal', 3) for z in (.082, -.082)]; [ring(m, B + [0, -.045, 0], .036, .006, 'metal', 9, 3, 1.6)]
+        rest.append(m)
+        for w, c in zip(wheels, (A, B)):
+            m = Mesh(); ring(m, c, .317, .018, 'black', nw, r_); ring(m, c, .294, .009, 'steel', nw, 3, 1.3); tube(m, c + [0, -.045, 0], c + [0, .045, 0], .016, .016, 'metal', max(n // 2, 3))
+            for i in range(ns): a = i * 2 * np.pi / ns; e = np.array([np.sin(a), 0, np.cos(a)]); g = np.array([np.cos(a), 0, -np.sin(a)]) * .0011; o = np.array([0, .032 * (-1) ** i, 0]); m.add([c + o + e * .015 - g, c + o + e * .015 + g, c + e * .292 + g, c + e * .292 - g], [(0, 1, 2), (0, 2, 3)], 'steel')
+            w.append(m)
+    same = lambda v: v; give('bikeframe', frame, same, 'bag'); give('bikerest', rest, same, 'bag'); give('bikefront', wheels[0], same, 'coat_f'); give('bikerear', wheels[1], same, 'coat_b')
+def suitcase(give):      # drawn along behind at the right, on two wheels; its handle where arm_case in crowd_clips.py has the hand
+    G = np.array([-.17, -.30, .800]); F = np.array([-.56, -.30, .045]); up = (G - F) / np.linalg.norm(G - F); back = np.array([-up[2], 0, up[0]]); side = np.array([0, 1., 0]); L = np.linalg.norm(G - F); shell, rest = [], []      # up: along the handle; back: away from the one who pulls
+    for n in (4, 3, 2):
+        m = Mesh(); c = F + up * .30 + back * -.02; m.slab(c, side, up, np.cross(side, up), (.37, .50, .235), ('cloth', 'cloth', 'cloth'), .05, n)
+        if n > 2: [m.slab(c + side * o + np.cross(side, up) * k * .118, side, up, np.cross(side, up), (.022, .43, .010), ('cloth', 'cloth', 'cloth'), .008, 2) for o in (-.12, -.04, .04, .12) for k in (1, -1)]
+        shell.append(m); r = Mesh(); q = 6 if n > 3 else 4 if n > 2 else 3
+        for o in (.085, -.085): tube(r, F + up * .52 + side * o, G + side * o * .75, .008, .008, 'metal', q); [r.lathe(F + side * (o * 1.9 + k * .014) , side, [(0, -.011), (.040, -.011), (.040, .011), (0, .011)], 'black', q * 3, 1) for k in (0,)]
+        tube(r, G + side * .072, G - side * .072, .014, .014, 'black', q); rest.append(r)
+    same = lambda v: v; give('caseshell', shell, same, 'bag'); give('caserest', rest, same, 'bag')
 def things(d):
     J = d['joints']; h = ID['hand_r']; f0 = J[ID['finger_01_r']] - J[h]; r = []; B0 = basis(f0, [0, 1, 0])
     def give(name, ms, back, bone):
@@ -44,7 +76,7 @@ def things(d):
         v = np.concatenate([P + w + O * .003, P + w * .9 - O * .004, P - w * .9 - O * .004, P - w + O * .003]); m.add(v, [z for r_ in range(4) for i in range(k - 1) for z in ((r_ * k + i, r_ * k + i + 1, (r_ + 1) % 4 * k + i + 1), (r_ * k + i, (r_ + 1) % 4 * k + i + 1, (r_ + 1) % 4 * k + i))], 'black')
         for s_ in (1, -1): c = np.array([ear[0], s_ * (ear[1] - .026), ear[2]]); m.lathe(c, (0, s_, 0), [(.034, 0), (.038, .008), (.036, .017)], 'foam', n, 1).lathe(c, (0, s_, 0), [(.036, .017), (.036, .026), (.030, .034), (0, .036)], 'black', n, 1)
         ms.append(m)
-    give('muffs', ms, lambda v: v, 'head'); return r
+    give('muffs', ms, lambda v: v, 'head'); bicycle(give); suitcase(give); return r
 def picture(stem):
     C = dict(cloth=(.80, .80, .80, .75), metal=(.32, .32, .34, .35), black=(.030, .030, .033, .55), glass=(.012, .013, .016, .10), white=(.78, .77, .74, .55), sleeve=(.36, .24, .14, .80), steel=(.42, .42, .43, .30), foam=(.022, .021, .021, .85)); c = np.zeros((128, 256, 3)); n = np.full((128, 256, 3), .5)
     for m, k in SW.items(): s = np.s_[k // 4 * 64:k // 4 * 64 + 64, k % 4 * 64:k % 4 * 64 + 64]; c[s] = np.array(C[m][:3]) ** (1 / 2.2); n[s][..., 2] = C[m][3]

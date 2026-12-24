@@ -1,6 +1,7 @@
 // What the great glass fronts mirror, in detail. From a point just in front of such a front the surroundings are drawn once when the program starts (colour, slope and distance, no light),
 // half a circle wide and from 25 degrees below to 65 above the horizon. shaders/trace.glsl follows a mirrored ray through the 1 m map (mirror.cpp) and then through these pictures: it finds the very
 // window, cornice or twig that stands there and lights it by the hour that is shown. Trees change with the season, so pictures that hold trees are drawn again when the leaves change.
+#include "load.h"
 #include "render.h"
 #include "lists.h"
 #include "seasons.h"
@@ -14,6 +15,8 @@ static const Spot kSpots[] = {
     {{86.0f, -65.6f, 51.5f}, PI / 2, 1024, 2048, 1024, 2048, 2560, 1024},            // Kent, north front: sees Philosophy, Avery, the chapel
     {{-86.0f, -93.0f, 49.5f}, -PI / 2, 2048, 2048, 1024, 3072, 2560, 1024},          // Dodge, on College Walk: sees Journalism through the trees
     {{-86.0f, -117.0f, 49.5f}, PI / 2, 3072, 2048, 1024, 3072, 3072, 1024},          // Journalism: sees Dodge
+    {{163.0f, -59.0f, 51.2f}, PI, 0, 1536, 1024, 1024, 1536, 1024, true},             // Law School, library behind the terrace: the same, from the height of the eye
+    {{-197.6f, 67.0f, 42.6f}, 0, 0, 1024, 1024, 1024, 1024, 1024},                    // Milstein Center: sees the lawn of Barnard, Diana, Broadway
     {{97.0f, 40.0f, 54.5f}, PI, 0, 2560, 1024, 2048, 3584, 1024},                    // Fayerweather, on the court: sees Avery
 };
 static const int N = int(sizeof kSpots / sizeof *kSpots), SOLID = N * TW * TH;
@@ -38,7 +41,7 @@ void Renderer::pictures() {      // called once a frame, when the values of the 
         glBindFramebuffer(GL_FRAMEBUFFER, fb); glViewport(0, 0, size, size); const float z4[4] = {0, 0, 0, 0}, one = 1; for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); vec4 pl[6]; planes(vp, pl); if (occOn) occ.look(c.p);
         glEnable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glBindVertexArray(vaoS); static std::vector<int> show; show.clear(); if (!wood) for (auto& ce : cells) if (inside(pl, ce.lo, ce.hi) && !(occOn && occ.hidden(ce.lo, ce.hi))) for (int j = ce.first; j < ce.last; j++) if (inside(pl, chunks[size_t(j)].lo, chunks[size_t(j)].hi)) show.push_back(j); drawStill(show, [&](const Chunk& ch) { return away(c.p, ch.lo, ch.hi); }, c);
         glEnable(GL_CULL_FACE); crowns = wood ? 2 : s.tw ? 3 : 0; picList.pick.clear(); choose(picList.pick, pl, c.p, c.fov / 62.f, false, 700.f); crowns = 1; arrange(picList, picList.pick, nullptr); List* mine = &picList; send(&mine, 1, dynPic); drawInst(picList, pInst[0], [&](Prog& p) { surface(p, c); });
-        glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); Prog& p = S.prog; glUseProgram(p.id); const char* nm[4] = {"uG0", "uG1", "uG2", "uDepth"}; for (int k = 0; k < 4; k++) bind(k, GL_TEXTURE_2D, T[k], p, nm[k]); const int tw = sw / TW, th = sw / 2 / TH, x = sx + q % TW * tw, yy = sy + q / TW * th; glUniform1i(p.u("uWood"), wood); const float a0 = s.yaw + (q % TW - 2) * PI / 4, e0 = (-25.f + 45 * (q / TW)) * PI / 180; glUniform4f(p.u("uAng"), a0, e0, PI / 4 / tw, PI / 4 / th); glUniform2f(p.u("uAt"), float(x), float(yy)); glBindFramebuffer(GL_FRAMEBUFFER, S.fb); glViewport(x, yy, tw, th); glBindVertexArray(vaoE); glDrawArrays(GL_TRIANGLES, 0, 3); glEnable(GL_DEPTH_TEST);
+        glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); Prog& p = S.prog; glUseProgram(p.id); const char* nm[4] = {"uG0", "uG1", "uG2", "uDepth"}; for (int k = 0; k < 4; k++) bind(k, GL_TEXTURE_2D, T[k], p, nm[k]); const int tw = sw / TW, th = sw / 2 / TH, x = sx + q % TW * tw, yy = sy + q / TW * th; glUniform1i(p.u("uWood"), wood); const float a0 = s.yaw + (q % TW - 2) * PI / 4, e0 = (-25.f + 45 * (q / TW)) * PI / 180; glUniform4f(p.u("uAng"), a0, e0, PI / 4 / tw, PI / 4 / th); glUniform2f(p.u("uAt"), float(x), float(yy)); glBindFramebuffer(GL_FRAMEBUFFER, S.fb); glViewport(x, yy, tw, th); glBindVertexArray(vaoE); glDrawArrays(GL_TRIANGLES, 0, 3); glEnable(GL_DEPTH_TEST); load::pump();
     }
     if (fb) { glDeleteTextures(4, T); glDeleteFramebuffers(1, &fb); } F = keep; lodPx = lod; stats[0] = stats[1] = stats[2] = 0;
     if (S.next >= total) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, S.col); glGenerateMipmap(GL_TEXTURE_2D); if (!S.ready) { glFinish(); fprintf(stderr, "mirror pictures %.2fs\n", nowSeconds() - t0); } S.ready = true;
