@@ -9,7 +9,7 @@ enum PersonPart { PP_SUMMER, PP_AUTUMN, PP_WINTER };    // what somebody wears
 struct PersonDraw {
     vec3 at, at0; float yaw = 0, yaw0 = 0;              // the point between the feet and where the body looks, now and in the frame before
     Bones now, before; float height = 1;                // height: 1 is 1.75 m
-    uint8_t outfit = PP_SUMMER, build = 0, hair = 0; bool noHead = false /* seen through its own eyes: the head only throws a shadow */, bag = false;
+    uint8_t outfit = PP_SUMMER, build = 0, hair = 0; bool noHead = false /* seen through its own eyes: the head only throws a shadow */, bag = false, capOn = false;
     vec3 skin{1, 1, 1}, hairC{1, 1, 1}, top{1, 1, 1}, legs{1, 1, 1}, shoes{1, 1, 1}, bagC{1, 1, 1}, cap{1, 1, 1};      // what the colours of the textures are multiplied with; those of cloth are nearly white
 };
 struct PersonIn { float speed = 0, phase = 0 /* 0 left heel down, .5 right */, time = 0 /* seconds, for standing */, lookYaw = 0, lookPitch = 0 /* of the head against the hips, radians, left and up */; bool back = false; int clip = -1 /* play this one instead, at phase */; float clipW = 1 /* how much of it, the rest is the gait */; int over = -1; float overW = 1 /* a clip whose right arm is laid over the pose: something is held */; };
@@ -20,7 +20,7 @@ int personClip(const char* name); float personClipTime(int clip);      // -1: no
 bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w);      // "person ..." in lists of --shots, see person.cpp
 // The player's own body: reads the Walker once a frame and keeps what it needs from frame to frame.
 struct Figure {
-    bool show = true; int outfit = -1 /* PersonPart; -1: what the day of the year asks for */; float day = 0;      // for the settings panel; day 0..364
+    bool show = true, bagOn = true; int outfit = -1 /* PersonPart; -1: what the day of the year asks for */; float day = 0;      // for the settings panel; day 0..364
     PersonDraw d; void step(const Walker& w, float dt); bool seen(const Walker&) const { return show && !hidden; }
     vec3 sole(int foot, bool ball, bool before = false) const;      // where the shoe touches the ground: tests measure with it how far feet slide
 private:

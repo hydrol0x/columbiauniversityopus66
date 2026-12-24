@@ -104,6 +104,12 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 - Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
 - `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade` and `GLARE=a,b,c` in the environment try other numbers without a build.
 
+### People
+
+`src/person.*` draws the walker (and whoever else is put into `Renderer::people`): one skeleton of 44 bones, at most four a vertex, matrices of this frame and the last in one float texture, three meshes by distance, drawn into the G-buffer and into the three near shadow maps. Gaits from motion capture are blended by speed with their strides in step. Each shoe stays where it touches the ground until it lifts: legs are solved to the ground under them, on slopes and stairs too, and the hips give way. Bag and hair hang on springs. In first person one sees one's own body without the head, and its shadow with it.
+
+The body is built by `tools/person`: `base.py` (mesh), `garments.py` (sews and drapes clothes), `tailor.py`, `shoe.py`, `extras.py`, `skin.py` (three ranges and pictures of each part), `motion.py` (clips) and `assemble.py` (writes `assets/person`). For a strip of pictures of a movement put a line `act name preset x y yaw keys from step pictures side distance height fov` into a list of `--shots`, e.g. `act walk overcast 0 -100 0 W@0-9 3 .0833 12 90 3.4 1 40`; it also prints how far the soles slid.
+
 ## World
 
 - `src/b_<name>.cpp`: one file per building (Low, Butler, St Paul's Chapel, Kent, Philosophy, Hamilton, Pupin, Barnard Hall and so on), each fitted to the walking-tour video, lidar and photographs. `src/campus.h` explains how a file takes over a building from the generic model.
@@ -146,6 +152,8 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
 - Aerial used for layout only: New York State orthoimagery.
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
+- The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
+- The walker's gaits: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; free for all uses, created with funding from NSF EIA-0196217), in the BVH conversion of Bruce Hahne, made to loop, cleaned and fitted by `tools/person/motion.py`.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 

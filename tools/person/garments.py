@@ -100,5 +100,6 @@ def build(name):
     largest(o); p = pts(o.data); tree = BVHTree.FromPolygons(B0.tolist(), TRI); w = relax(weights(p, tree, TRI, W), neighbours(o.data), 25); o_w[name] = w; print(name, len(p), 'points'); return o, w
 TRI = [t for f in F for t in ([f[0], f[k], f[k + 1]] for k in range(1, len(f) - 1))]
 SPEC = dict(tee=dict(mass=.12, stiff=12, press=6, bend=.15, shear=3), jeans=dict(mass=.35, stiff=40, press=20, bend=3.5, shear=12, pin=lambda p: np.clip((p[:, 2] - .985) / .015, 0, 1), friction=30), hoodie=dict(mass=.3, stiff=15, press=8, bend=1.6, shear=5, gap=.007), puffer=dict(mass=.25, stiff=25, press=15, bend=5, shear=8, gap=.012))
+os.makedirs(OUT, exist_ok=True)      # (an empty folder does not travel to another machine)
 for n in A[2:]:
     o, w = build(n); rest = pts(o.data); f = [list(q.vertices) for q in o.data.polygons]; v = hang(o, SPEC[n]); np.savez_compressed('%s/%s.npz' % (OUT, n), v=v, rest=rest, w=w, f=np.array([(q + [-1])[:4] for q in f])); bpy.data.objects.remove(o)
