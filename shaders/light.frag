@@ -29,7 +29,7 @@ float petal(vec3 a) { return smoothstep(.36, .52, a.b / max(max(a.r, a.g), .02))
 // light of the strings wound into a row of trees along College Walk, taken as one long lamp from x0 to x1 at the height z0 to z1
 float strung(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { vec2 d = vec2(y - P.y, mix(z0, z1, sat((P.x - x0) / (x1 - x0))) - P.z); float q = dot(d, d), D = sqrt(q + 2.), a = (x1 - P.x) / D, b = (x0 - P.x) / D; return sat(dot(N.yz, d) / sqrt(q + .01) * .8 + .2) / D * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); }
 // the front of a great building lit from below: a row of lamps at the height z from x0 to x1, before a wall that looks north (dir 1) or south (-1); behind the lamps only
-float flood(vec3 P, vec3 N, float dir, float y, float z, float x0, float x1) { float q = (y - P.y) * dir; return q < 0. || q > 24. || P.x < x0 - 1.5 || P.x > x1 + 1.5 || P.z < z ? 0. : strung(P, N, y, x0, x1, z, z) * sat(N.y * dir * 1.4 + .25) * smoothstep(0., 2., q); }
+float flood(vec3 P, vec3 N, float dir, float y, float z, float x0, float x1) { float q = (y - P.y) * dir; return q < 0. || q > 24. || P.x < x0 - 1.5 || P.x > x1 + 1.5 || P.z < z ? 0. : smoothstep(z, z + .6, P.z) * strung(P, N, y, x0, x1, z, z) * sat(N.y * dir * 1.4 + .25) * smoothstep(0., 2., q); }
 float gSun = 0.;      // 1 while the sun is being added, 0 for the lamps
 #ifndef POROUS
 #define POROUS .75

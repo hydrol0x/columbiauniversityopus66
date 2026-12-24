@@ -29,9 +29,9 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 f0, float a, float metal, 
     }
     return col;
 }
-// Buildings lit from below by rows of floodlights at their feet (the owner's photographs of December): Butler's front amber, Dodge and Hamilton Halls towards College Walk yellow, Low's columns pale.
+// Buildings lit from below by rows of floodlights at their feet (the owner's photographs of December): Butler's front amber, Dodge and Hamilton Halls towards College Walk yellow while the strings burn in its trees (on 9 September that side is dark), Low's columns pale.
 vec3 floods(vec3 P, vec3 N) {
-    return vec3(1., .67, .34) * 200. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .84, .24) * 1050. * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.);
+    return vec3(1., .67, .34) * 200. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .84, .24) * (uGrid.w > 0. ? 1050. : 0.) * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.);
 }
 // All the lamps farther off, from a table with one entry to 8 m (lampGrid in lampshade.cpp): on open ground together a lux or two.
 vec3 lampsFar(vec3 P, vec3 N) {
