@@ -320,9 +320,8 @@ void stakes(World& w, std::vector<vec2> p, float pitch) {
 }
 // a flat steel grating let into a pavement, bars along x; hx, hy: half its size
 void smallGrating(World& w, vec2 c, float hx, float hy, bool dark) {
-    const Tint BAR = dark ? Tint{50, 46, 45} : Tint{92, 96, 94};
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float e = .035f, a = .012f; auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), M_SASH); };
-    q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .004f, BAR); q(c.x - hx + e, c.y - hy + a, c.x + hx - e, c.y + hy - a, .0052f, dark ? Tint{15, 14, 14} : Tint{30, 34, 36}); const int n = int(hy * 97); for (int k = 0; k < n; k++) { const float y = c.y - hy + a + (2 * hy - 2 * a) * (k + .5f) / n; q(c.x - hx + e, y - .0045f, c.x + hx - e, y + .0045f, .0064f, BAR); } b.tint = {};
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const Mat M = dark ? M_IRON : M_SASH; const Tint BAR = dark ? Tint{232, 232, 234} : Tint{92, 96, 94}; const float e = .035f, a = .012f; auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t, Mat m) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), m); };
+    q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .004f, BAR, M); q(c.x - hx + e, c.y - hy + a, c.x + hx - e, c.y + hy - a, .0052f, {24, 24, 24}, M_DARK); const int n = int(hy * 97); for (int k = 0; k < n; k++) { const float y = c.y - hy + a + (2 * hy - 2 * a) * (k + .5f) / n; q(c.x - hx + e, y - .0045f, c.x + hx - e, y + .0045f, .0064f, BAR, M); } b.tint = {};
 }
 namespace {
 void brass(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet) {      // moulded brass rail on flat posts, railkit.cpp
