@@ -147,7 +147,7 @@ static void sideKerb(MeshBuilder& b, float xa, float xc, float y0, float y1, flo
 void stepSlabs(World& w) {
     MeshBuilder& b = w.st; const float XA = -20.8f, XB = 20.2f; auto level = [](float z) { return [z](float, float) { return z; }; };
     // the middle landing: slabs of 1.73 and .62 m in turn right through its depth, a brown stain in the middle of every wide one (owner's film, 1740 to 1760)
-    std::vector<float> cut; for (int k = -9; k <= 9; k++) for (float e : {-.865f, .865f}) cut.push_back(-.47f + 2.35f * k + e); slabRows(b, XA, -56.495f, XB, {2.15f}, 0, 7, 2.06f, 3.0f, level(45.093f), 1e9f, cut);
+    std::vector<float> cut; for (int k = -9; k <= 9; k++) for (float e : {-.865f, .865f}) cut.push_back(-.47f + 2.35f * k + e); slabRows(b, XA, -56.495f, XB, {2.15f}, 0, 7, 2.06f, 3.0f, level(45.093f), 1e9f, cut, {.150f, .141f, .136f});
     // the head of the flight: one row of coarse grey granite from the top riser to the brick, pale cement in its joints (owner's film, 1750)
     cut.clear(); for (int k = -7; k <= 7; k++) cut.push_back(-.47f + 2.9f * k); slabRows(b, XA, -50.264f, XB, {1.814f}, 0, 14, 2.9f, 2.9f, level(46.529f), 1e9f, cut, {.165f, .163f, .163f});
     for (auto& s : w.stairR) {

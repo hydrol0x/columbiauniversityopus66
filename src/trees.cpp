@@ -287,7 +287,7 @@ static void median(World& w) {
     auto it = w.ground.find("parkgrass"); if (it == w.ground.end()) return; Rng g(88); auto& m = w.st; m.frame({0, 0, 0}); float a0 = 0, b0 = 0, y0 = 0; bool on = false; int c = 0;
     auto wall = [&](vec2 a, vec2 b, float h) { float z = std::min(w.groundZ(a.x, a.y), w.groundZ(b.x, b.y)); vec2 d = normalize(b - a), s{-d.y * .13f, d.x * .13f}; m.tint = {150, 136, 124}; vec2 q[4] = {a - s, b - s, b + s, a + s}; for (int k = 0; k < 4; k++) { vec2 e = q[k], f = q[(k + 1) & 3]; m.quad({e.x, e.y, z - .3f}, {f.x, f.y, z - .3f}, {f.x, f.y, z + h}, {e.x, e.y, z + h}, M_CONCRETE); } m.quad({q[0].x, q[0].y, z + h}, {q[1].x, q[1].y, z + h}, {q[2].x, q[2].y, z + h}, {q[3].x, q[3].y, z + h}, M_CONCRETE); m.tint = {}; };
     std::vector<SurfTri> T; for (auto& t : it->second) if (std::min({t.a.x, t.b.x, t.c.x}) > -148 && std::max({t.a.x, t.b.x, t.c.x}) < -133) T.push_back(t);
-    const float st = 1.5f; for (float y = -640; y < 640; y += st) {
+    const float st = 1.5f; for (float y = -757; y < 640; y += st) { if (y == -640) g = Rng(88);      // what grows north of 109th Street does not hang on what stands south of it
         float lo = 1e9f, hi = -1e9f; for (auto& t : T) { const vec3 v[3] = {t.a, t.b, t.c}; for (int k = 0; k < 3; k++) { vec3 a = v[k], b = v[(k + 1) % 3]; if ((a.y > y) == (b.y > y)) continue; float x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y); lo = std::min(lo, x); hi = std::max(hi, x); } }
         bool now = hi - lo > 2.4f && !onBroadway(lo, y); lo += .22f; hi -= .22f;
         if (now && on) { wall({a0, y0}, {lo, y}, .22f); wall({b0, y0}, {hi, y}, .22f); } if (now != on) { if (now) wall({lo, y}, {hi, y}, .50f); else wall({a0, y0}, {b0, y0}, .50f); }
