@@ -167,7 +167,6 @@ mall_hedge           -7.5 -145 180 6 0
 jj_lawn_kerb         65 -227.6 90 9 0
 hamilton_balustrade  74.9 -141 270 6 0
 hamilton_burlap      51.5 -141 90 6 0
-butler_steel_ramp    44.8 -218.6 270 6 0 6.2
 cathedral_steps      146 -433.5 0 14 0 17.7
 cathedral_to_doors   150 -429.0 0 30 0 13.8
 close_north_drive    146 -478 0 70 0
@@ -186,7 +185,26 @@ earl_window          -77 12 270 10 0 4.4
 grant_front -361.57 421.98 97.8 24 0 27.0
 grant_north -374.8 493.4 277.8 24 0 20.0
 grant_bench -352.9 460.0 7.8 6 0 6.0
+# Sakura Park and International House: from the Drive through a gate to the pavilion; up the stairs from Claremont Avenue; from the park to the doors of the House; then over the seam at y = 640, where the survey's 4 m heights begin
+sakura_gate    -312 487.4 0 20 0
+sakura_ne      -245 531.95 180 24 0
+sakura_s       -259.85 391.5 90 16 0
+ihouse_doors   -275.8 512 90 16 0
+seam_lower     -314.6 612 90 45 0
+seam_drive     -340.5 612 90 45 0
+seam_drive_s   -338.5 672 270 45 0
+seam_claremont -235.3 612 90 45 0
+seam_clar_s    -235.3 670 270 45 0
+seam_broadway  -156 612 90 45 0
+seam_amsterdam 134.4 612 90 45 0
+drive_viaduct  -398 822 118 45 0
+viaduct_deck   -415 850 90 40 0
+underpass      -387 862.2 180 42 0
+cherry_north   -561.5 690 84 60 0
+bank_stairs    -381 822 95 30 0
+125th_west     -395 949.5 178 45 0
 uris_steel_ramp      41.5 78.5 -90 7 0
+sipa_ramp            180.7 18.1 180 4 0
 deck_south_ramp      -48.5 118 90 12 0
 deck_east_ramp       -31.5 147.5 180 9 0
 deck_north_ramp      -47.9 167.5 90 6 0
@@ -199,3 +217,12 @@ yard_platform        -94 107.5 90 12 0
 # Havemeyer's west door: up the ramp from the east, up the three steps from the south
 have_west_ramp       -91.2 72.3 180 8 0
 have_west_steps      -103.0 67.5 90 3 0
+chapel_in 66.0 -0.3 0 14 0 26.4
+chapel_out 80.0 -0.3 180 11 0 20.7
+chapel_side 80.0 -0.3 90 6 0
+dodge_north_steps    -86.6 -52 270 14 0
+dodge_north_ramp     -103.5 -69.1 0 9 0
+dodge_terrace_long   -101.5 -65 0 30 0
+# and down again: from the landing down the ramp, and down the steps to the south
+have_west_ramp_down  -102.8 72.3 0 9 0 17.0
+have_west_steps_down -103.4 72.2 270 5 0 8.0

@@ -67,15 +67,16 @@ def yew_loose():
     for p, d, u in t.along(m, .0098, .02, .93): S = -S; L = (.030 + .040 * math.sin(math.pi * min(1, .25 + u * .85))) * t.r.uniform(.8, 1.15); yewshoot(t, t.way(p, unit(V(S * t.r.uniform(.75, 1.1), t.r.uniform(.55, .95), t.r.normal(.15, .32))), L, 6, .05, .08), t.r.uniform(.25, .9))
     yewshoot(t, m[7:], .8, ranks=False); return t
 def yew_clipped():
-    """what the shears leave: a crowd of short shoots from cut twigs, most of them turned to the light"""
-    t = Twig(.19, 7); r = t.r
-    for k in range(9): a = (k - 4) / 4; w = t.way(V(.012 * a, -.01, -.03), V(a * .75, 1, .05), .118 * (1 - .40 * a * a), 8, .06); t.stem(w, .0024, .0012, (.34, .26, .16))
-    P = []
-    for _ in range(4000):
-        x, y = r.uniform(-.070, .070), r.uniform(.014, .150)
-        w = math.atan2(y - .083, x); q = .74 + .17 * math.sin(3 * w + .6) + .15 * math.sin(7 * w + 2.1) + .10 * math.sin(11 * w)      # a ragged edge, so that neighbouring cards grow into one another
-        if (x / .078) ** 2 + ((y - .083) / .076) ** 2 > q * q or any((x - p) ** 2 + (y - q) ** 2 < .0118 ** 2 for p, q in P): continue
-        P.append((x, y)); d = unit(V(x * 8 + r.normal(0, .4), .75 + (y - .08) * 5 + r.normal(0, .4), .62 + r.normal(0, .35))); L = r.uniform(.018, .036); yewshoot(t, t.way(V(x, y, r.uniform(-.028, .004)) - d * L * .5, d, L, 4, .05), r.uniform(.15, 1.), .0205, r.random() < .35, .00125)
+    """a piece of the skin of a clipped yew, seen square on: short shoots by the hundred that end in one surface, turned to the light, each a small star or a small feather, night between them; the rim is ragged so that neighbouring cards grow into one another"""
+    t = Twig(.24, 7); r = t.r; P = []
+    for _ in range(9000):
+        x, y = r.uniform(-.112, .112), r.uniform(.008, .232); w = math.atan2(y - .12, x); q = .96 + .05 * math.sin(3 * w + .6) + .05 * math.sin(7 * w + 2.1) + .04 * math.sin(13 * w); e = math.hypot(x / .108, (y - .12) / .108) / q
+        if e > 1 or any((x - p) ** 2 + (y - q) ** 2 < .0106 ** 2 for p, q in P): continue
+        P.append((x, y)); lump = .5 + .5 * math.sin(x * 61 + 1.3) * math.sin(y * 57 + .4); z = -.034 * (1 - lump) - .022 * r.random() - .02 * max(0, e - .7) / .3; lie = r.random() < .45
+        d = unit(V(r.normal(0, .55), .55 + r.normal(0, .45), (.35 if lie else 1.25) + r.normal(0, .2))); L = r.uniform(.020, .040) if lie else r.uniform(.016, .030)
+        yewshoot(t, t.way(V(x, y, z) - d * L * .6, d, L, 4, .05), float(np.clip(r.uniform(.05, .75) * (.5 + .7 * lump), 0, 1)), .0195, lie and r.random() < .6, .0013)
+    for _ in range(60):      # what shows in the depth: old needles, dull and dark, and the twigs
+        a, e = r.uniform(0, 6.283), .060 * math.sqrt(r.random()); w = t.way(V(e * math.cos(a), .10 + e * math.sin(a), -.075), V(r.normal(0, .6), 1, .3), .04, 5, .08); t.stem(w, .0016, .0008, (.17, .13, .09)); yewshoot(t, w, 0., .019, True, .0018)
     return t
 def leafy(t, main, side, leaf, gap, wood, w0=.0018, own=.06):
     """a main stem with side shoots (place 0..1, turn, length, towards the viewer) and leaves on all of them; leaf(place, direction, count, share, towards the tip)"""
@@ -213,11 +214,16 @@ def star(t, p, d, L, reach, young, step=.00095, wide=.0027, flat=0.):
         k += 1; o = around(e, k * 2.39996 + r.normal(0, .22)); f = .10 + 1.7 * u ** 3.; l = reach * r.uniform(.86, 1.10) * (1 - .42 * max(0, u - .80) / .20); g = np.clip(young * u ** 2 + r.normal(0, .08), 0, 1)
         t.leaf(q, unit(o + e * f + r.normal(0, .07, 3)), unit(e * (1 - flat) + Z * flat * 1.4 + r.normal(0, .16, 3)), l, wide * r.uniform(.9, 1.1), NEEDLE, mix(mix((.120, .205, .090), (.205, .315, .125), r.random()), (.43, .53, .19), g) * own, (.27, .37, .18), -.12, r.normal(.16, .14), vein=-.22, rough=.33, blot=.07, nu=6, wide=(-1, -.45, 0, .45, 1))
 def yewtuft():
-    """one shoot from the side with a short one beside it: it stands through the middle of the star below, so that a shoot has depth"""
-    t = Twig(.088, 41); star(t, V(.002, .074, 0), V(.03, 1, .05), .074, .025, .75, .00085, .0026, .75); star(t, V(-.022, .050, -.012), V(-.62, 1, 0), .042, .019, .35, .00095, .0025, .75); star(t, V(.024, .040, -.014), V(.70, 1, 0), .034, .018, .2, .00095, .0025, .75); return t
+    """a cut twig from the side with the short shoots it has sent out: it stands through the middle of the picture below, so that a hand of hedge has depth. Needles 14 to 19 mm by 2 mm as on the plant: one big star reads as the leaf of a maple (1486)"""
+    t = Twig(.088, 41); r = t.r; w = t.way(V(0, -.004, -.010), V(.03, 1, .05), .052, 6, .05); t.stem(w, .0016, .0009, (.30, .25, .13)); S = 1
+    for p, d, u in t.along(w, .0072, .10, .98): S = -S; L = r.uniform(.026, .038) * (1 - .25 * u); star(t, p + unit(V(S * (1.05 - .55 * u), .62 + .5 * u, r.normal(.15, .35))) * L, V(S * (1.05 - .55 * u), .62 + .5 * u, r.normal(.15, .35)), L, r.uniform(.0145, .0185), r.uniform(.2, .9), .00080, .0021, .6)
+    star(t, w[-1] + V(.002, .026, .004), V(.08, 1, .12), .030, .0185, .85, .00080, .0021, .6); return t
 def yewface():
-    """the same from outside, end on: one star of flat needles seven centimetres wide, a younger one half behind it"""
-    t = Twig(.084, 43); star(t, V(.001, .043, .010), V(.16, .28, 1), .050, .032, .7, .00125, .0026); star(t, V(-.019, .024, -.014), V(-.55, -.40, 1), .034, .023, .2, .0013, .0025); star(t, V(.021, .060, -.018), V(.6, .35, 1), .034, .022, .1, .0013, .0025); return t
+    """the same from outside, end on: seven or eight shoots of three to four centimetres close together, each turned a little its own way, the younger in front"""
+    t = Twig(.084, 43); r = t.r
+    for x, y, z, k in ((.002, .043, .010, .8), (-.019, .053, .001, .55), (.021, .055, -.002, .6), (-.015, .026, -.003, .35), (.018, .027, .002, .7), (.002, .066, -.008, .4), (-.027, .038, -.013, .15), (.029, .040, -.014, .2), (.001, .015, -.015, .1)):
+        star(t, V(x, y, z), V(x * 16 + r.normal(0, .25), (y - .042) * 16 + r.normal(0, .25), 1), .026, r.uniform(.0145, .0185), k, .00088, .0021)
+    return t
 def boxtuft():
     t = Twig(.095, 45); r = t.r
     def leaf(p, d, k, u):

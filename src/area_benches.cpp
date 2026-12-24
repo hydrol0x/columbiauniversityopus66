@@ -31,13 +31,13 @@ const Bench B[] = {
     {"cu_slab_bench", 144.07f, -58.55f, 90}, {"cu_slab_bench", 144.07f, -53.50f, 90}, {"cu_slab_bench", 144.07f, -48.40f, 90}, {"cu_slab_bench", 144.07f, -43.35f, 90}, {"cu_slab_bench", 144.07f, -38.30f, 90}, {"cu_slab_bench", 144.07f, -33.25f, 90}, {"cu_slab_bench", 144.07f, -28.45f, 90}, {"cu_slab_bench", 144.07f, -23.15f, 90},
     // College Walk and the plaza's edges (100, 166, 1288, 1316)
     {"cu_bench", 47.0f, -97.9f, -90}, {"cu_bench", 47.0f, -111.3f, -90}, {"cu_bench", -48.6f, -97.6f, 90}, {"cu_bench", -27.4f, -119.95f, 180}, {"cu_bench", -37.3f, -120.1f, 180}, {"cu_bench", 36.8f, -120.1f, 180}, {"cu_bench", 25.1f, -120.1f, 180},
-    {"cu_bench", -38.25f, -127.0f, 0}, {"cu_bench", -22.95f, -126.9f, 0}, {"cu_bench", -14.9f, -126.8f, 0}, {"cu_bench", 12.9f, -126.9f, 0}, {"cu_bench", 21.05f, -127.0f, 0}, {"cu_bench", 27.6f, -127.0f, 0},
+    {"cu_bench", -37.2f, -127.05f, 0}, {"cu_bench", -30.75f, -127.05f, 0}, {"cu_bench", -22.95f, -127.05f, 0}, {"cu_bench", 22.5f, -127.05f, 0}, {"cu_bench", 30.3f, -127.05f, 0}, {"cu_bench", 37.0f, -127.05f, 0},      /* three on either side, against the kerb (owner's film, 22 and 78 to 90) */
     // the middle walks of the south lawns
-    {"cu_bench", -9.10f, -136.20f, 90}, {"cu_bench", 8.25f, -136.30f, -90}, {"cu_bench", -9.10f, -151.70f, 90}, {"cu_bench", 8.25f, -151.70f, -90}, {"cu_bench", -9.10f, -167.10f, 90}, {"cu_bench", 8.25f, -167.00f, -90}, {"cu_bench", -9.10f, -182.35f, 90}, {"cu_bench", 8.25f, -182.30f, -90},
+    {"cu_bench", -9.10f, -137.0f, 90}, {"cu_bench", 8.25f, -137.0f, -90}, {"cu_bench", -9.10f, -152.4f, 90}, {"cu_bench", 8.25f, -152.4f, -90}, {"cu_bench", -9.10f, -167.3f, 90}, {"cu_bench", 8.25f, -167.3f, -90}, {"cu_bench", -9.10f, -182.6f, 90}, {"cu_bench", 8.25f, -182.6f, -90},
     // Journalism and Furnald (1884 to 1912)
     {"cu_bench", -43.1f, -139.1f, 90}, {"cu_strap_bench", -59.75f, -145.45f, 180}, {"cu_strap_bench", -66.75f, -145.45f, 180}, {"cu_strap_bench", -69.6f, -145.45f, 180}, /* black, with their backs to the hedge, the two tubs of area_southwest.cpp between them (owner's film, 118) */ {"cu_bench", -77.0f, -153.1f, 90}, {"cu_bench", -77.0f, -158.6f, 90}, {"cu_bench", -77.0f, -171.4f, 90}, {"cu_bench", -77.0f, -176.2f, 90}, {"cu_bench", -77.0f, -181.0f, 90}, {"cu_bench", -96.25f, -170.4f, 90},
     // Hamilton, Hartley and John Jay (1356 to 1376, 1396, 1588)
-    {"cu_bench", 66.45f, -137.85f, 0}, {"cu_bench", 76.6f, -144.7f, 0}, {"cu_bench", 96.3f, -144.6f, 0}, {"cu_bench", 59.9f, -228.8f, 0}, {"cu_bench", 62.6f, -228.8f, 0}, {"cu_bench", 65.9f, -228.95f, 0}, {"cu_bench", 71.4f, -229.0f, 0},
+    {"cu_bench", 66.45f, -137.85f, 0}, {"cu_bench", 76.6f, -144.7f, 0}, {"cu_bench", 96.3f, -144.6f, 0}, {"cu_bench", 59.6f, -228.95f, 0}, {"cu_bench", 63.6f, -228.95f, 0}, {"cu_bench", 67.7f, -228.95f, 0}, {"cu_bench", 72.0f, -229.0f, 0},
     {"cu_bench", 80.75f, -163.3f, 90}, {"cu_bench", 81.55f, -173.0f, 90}, {"cu_bench", 90.3f, -163.9f, 90}, {"cu_bench", 90.2f, -173.65f, 90}, {"cu_bench", 82.7f, -220.3f, 90}, {"cu_bench", 80.95f, -208.5f, 90}, {"cu_bench", 90.35f, -218.9f, 90}, {"cu_bench", 90.4f, -208.9f, 90},
     // the two long seats that face the Van Amringe memorial (1514), the seat along Wallach's area, the polished slabs against Butler (1764)
     {"cu_pew_n", 85.9f, -183.0f, 0}, {"cu_pew_s", 85.75f, -198.9f, 180}, {"cu_wall_seat", 97.3f, -211.5f, -90}, {"cu_butler_bench", -4.1f, -209.65f, 180, 41.18f}, {"cu_butler_bench", 3.35f, -209.65f, 180, 41.18f},
@@ -63,7 +63,7 @@ void benchGround(World& w) {
     auto cut = [&](const std::vector<vec2>& p, float up) {      // convex, counter-clockwise
         std::vector<SurfTri> in = std::move(soil), out; soil.clear();
         for (size_t i = 0; i < p.size(); i++) { const vec2 a = p[i], d = normalize(p[(i + 1) % p.size()] - a), n{d.y, -d.x}; const float c = dot(n, a); un::cutTris(in, n, c); std::vector<SurfTri> keep; for (auto& t : in) { const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); (n.x * m.x + n.y * m.y > c ? out : keep).push_back(t); } in.swap(keep); }
-        soil.swap(out); auto& F = w.ground["rp_seat"]; for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
+        soil.swap(out); auto& F = w.ground["rp_seat"]; L.insert(L.end(), in.begin(), in.end()); /* rp_seat is for heights only and is not drawn: the stone stays under the floor, which lies level while the ground falls 15 mm to its ends, or one sees the sky through that crack */ for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
     auto half = [&](float x, float y, float s, float r) { std::vector<vec2> p; for (int k = 0; k <= 24; k++) { const float a = PI * k / 24; p.push_back({x + s * r * std::sin(a), y - s * r * std::cos(a)}); } return p; };
     cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
     cut(half(38.1f, 0, -1, 3.275f), .012f); cut({{38.1f, -3.79f}, {38.57f, -3.79f}, {38.57f, 3.79f}, {38.1f, 3.79f}}, .012f);

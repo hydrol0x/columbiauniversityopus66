@@ -17,7 +17,7 @@ from frame import sp2loc, ll2loc, FT, _T, _c, _s, OX, OY
 import earcut
 R0 = 19200.; T0 = time.time(); RAW, OUT = sys.argv[1:3]
 def say(*a): print(f"{time.time() - T0:6.1f}", *a, flush=True)
-NEAR = (-640., -950., 620., 900.); BOX = (-6200., -13200., 9000., 9300.); HOLE = box(-560, -940, 610, 890)
+NEAR = (-640., -950., 620., 980.); BOX = (-6200., -13200., 9000., 9300.); HOLE = box(-560, -940, 610, 972)
 VIEW = [(0, 0, 230), (-100, 200, 150), (80, -140, 145), (0, -400, 145), (60, -160, 160), (-470, -100, 60), (285, -36, 60), (285, 200, 100), (-130, 80, 130), (-250, 500, 120), (100, 600, 120)]
 def ll2(c):
     X, Y = _T.transform(c[:, 0], c[:, 1]); dx, dy = X - OX, Y - OY; return np.stack([(dx * _c + dy * _s) * FT, (-dx * _s + dy * _c) * FT], 1)
@@ -32,6 +32,7 @@ def ground(x, y):
             if m.any():
                 if (a, b) not in _tiles: _tiles[a, b] = hgt(f"N{a}W0{b}")
                 z[m] = map_coordinates(_tiles[a, b], [(a + 1 - la[m]) * 3600, (lo[m] + b) * 3600], order=1, mode="nearest")
+    z = np.where(x < -1500, z - 18 * np.clip((z - 14) / 46, 0, 1) * np.clip((-1500 - x) / 300, 0, 1), z)      # the radar saw the crowns and roofs of the Jersey heights: drone2 at 180 s, with the bridge for a gauge, has them some 18 m lower
     return np.maximum(z, 0)
 W = pickle.load(open(f"{RAW}/w.pkl", "rb")); GW = geoms(W); pool = {"swimming_pool", "reflecting_pool", "wastewater", "fairway", "bay", "cape", "shoal", "drain", "ditch"}
 wat = unary_union([g for w, g in zip(W, GW) if w["class"] not in pool and "Polygon" in g.geom_type and g.area > 1500]).simplify(4)
@@ -98,7 +99,7 @@ for n in range(len(cells)):
     if gc[n]: emit(p, 2); continue
     if gi[n]: q = piece('g', green, x, y) if h <= 400 else green; emit(p.intersection(q), 2); p = p.difference(q)
     emit(p, 0)
-say('cut'); V = np.array(V); F = np.array(F, np.uint32); z = ground(V[:, 0], V[:, 1]); far = ~shapely.contains(WIN, shapely.points(V[:, 0], V[:, 1])); z = np.where(far, np.where(z < .5, -3, np.maximum(z, 1.2)), np.maximum(z, 1.6)); say("land", len(V), "corners", len(F), "triangles", len(WQ), "cells with water")
+say('cut'); V = np.array(V); F = np.array(F, np.uint32); z = ground(V[:, 0], V[:, 1]); far = ~shapely.contains(WIN, shapely.points(V[:, 0], V[:, 1])); z = np.where(far, np.where(z < .5, -3, np.maximum(z, 1.2)), np.maximum(z, 1.6)); z = z - (np.hypot(V[:, 0], V[:, 1]) ** 2 / 14.9e6) * np.clip((z - 20) / 30, 0, 1); say("land", len(V), "corners", len(F), "triangles", len(WQ), "cells with water")
 # trees
 rz = np.load(f"{RAW}/ras.npz"); Z, G0 = rz["z"], rz["g"]; ST = 5.
 def at(A, x, y): i = ((x - BOX[0]) / ST).astype(int); j = ((y - BOX[1]) / ST).astype(int); ok = (i >= 0) & (j >= 0) & (i < A.shape[1]) & (j < A.shape[0]); return np.where(ok, A[np.clip(j, 0, A.shape[0] - 1), np.clip(i, 0, A.shape[1] - 1)], 0)
@@ -106,7 +107,7 @@ rng = np.random.default_rng(5); TR = []
 def scatter(d0, d1, s, share_wood, share_green, share_town, size):
     x, y = np.meshgrid(np.arange(max(BOX[0], -d1), min(BOX[2], d1), s), np.arange(max(BOX[1], -d1), min(BOX[3], d1), s)); x = x.ravel() + rng.uniform(-.45, .45, x.size) * s; y = y.ravel() + rng.uniform(-.45, .45, y.size) * s; d = np.hypot(x, y); m = (d >= d0) & (d < d1) & ~((x > NEAR[0]) & (x < NEAR[2]) & (y > NEAR[1]) & (y < NEAR[3])); x, y = x[m], y[m]
     m = at(Z, x, y) < at(G0, x, y) + 1.5; x, y = x[m], y[m]; p = shapely.points(x, y); w = shapely.contains(wood, p); g = shapely.contains(green, p); lw = shapely.contains(lawn, p); a = shapely.contains(wat, p); u = rng.random(len(x)); steep = np.abs(ground(x + 25, y) - ground(x - 25, y)) > 14
-    r = np.where(a, 0, np.where(w | steep, share_wood, np.where(lw, share_green * .12, np.where(g, share_green, share_town)))); m = u < r; TR.append(np.stack([x[m], y[m], np.full(m.sum(), size) * rng.uniform(.75, 1.25, m.sum()), np.zeros(m.sum())], 1))
+    r = np.where(a, 0, np.where(steep & (x < -1500), share_wood * .6, np.where(w | steep, share_wood, np.where(lw, share_green * .12, np.where(g, share_green, np.where(x < -1500, share_town * 3 + .05, share_town)))))); m = u < r; TR.append(np.stack([x[m], y[m], np.full(m.sum(), size) * rng.uniform(.75, 1.25, m.sum()), np.zeros(m.sum())], 1))
 shapely.prepare(lawn)
 scatter(0, 1500, 8.5, .95, .60, 0, 10.5); scatter(1500, 3000, 12, .95, .7, .012, 14.5); scatter(3000, 5200, 19, .95, .75, .06, 23); scatter(5200, 9500, 34, .95, .8, .16, 40)
 if os.path.exists(f"{RAW}/trees.json"):

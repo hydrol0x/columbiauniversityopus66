@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from frame import sp2loc, ll2loc, FT, _T, _c, _s, OX, OY
 T0 = time.time(); RAW, WRAW, OUT = sys.argv[1:4]
 def say(*a): print(f"{time.time() - T0:6.1f}", *a, flush=True)
-NEAR = (-640., -950., 620., 900.)                      # the blocks which city.cpp and its finer relatives build
+NEAR = (-640., -950., 620., 980.)                      # the blocks which city.cpp and its finer relatives build
 BOX = (-6200., -13200., 9000., 9300.)
 VIEW = [(0, 0, 230), (-100, 200, 150), (80, -140, 145), (0, -400, 145), (60, -160, 160), (-470, -100, 60), (285, -36, 60), (285, 200, 100), (-130, 80, 130), (-250, 500, 120), (100, 600, 120)]
 PX = .00055                                            # one pixel of a 1080 line picture through a lens of 34 degrees, in radians
@@ -39,12 +39,13 @@ def ground(x, y):
             if m.any():
                 if (a, b) not in _tiles: _tiles[a, b] = hgt(f"N{a}W0{b}")
                 z[m] = map_coordinates(_tiles[a, b], [(a + 1 - la[m]) * 3600, (lo[m] + b) * 3600], order=1, mode="nearest")
+    z = np.where(x < -1500, z - 18 * np.clip((z - 14) / 46, 0, 1) * np.clip((-1500 - x) / 300, 0, 1), z)      # the radar saw the crowns and roofs of the Jersey heights: drone2 at 180 s, with the bridge for a gauge, has them some 18 m lower
     return np.maximum(z, 0)
 
 # ---------------------------------------------------------------- sources
 B = pickle.load(open(f"{RAW}/b.pkl", "rb")); G = geoms(B); bd = shapely.bounds(G); cx, cy = (bd[:, 0] + bd[:, 2]) / 2, (bd[:, 1] + bd[:, 3]) / 2; d = dcampus(cx, cy); area = shapely.area(G)
 hh = np.array([b["height"] or (b["num_floors"] or 0) * 3.2 or 0. for b in B], np.float32); nj = (cx < -1500 - .12 * np.maximum(0, cy - 2000)) & (cy > -7000) | (cx < -400) & (cy <= -7000)
-fl = np.array([b["num_floors"] or 0 for b in B], np.float32); m = nj & (fl > 7) & (hh < fl * 2.2); hh = np.where(m, fl * 2.95 + 3, hh); say('New Jersey towers by their floors', int(m.sum()))      # their given heights are those of a podium
+fl = np.array([b["num_floors"] or 0 for b in B], np.float32); m = nj & (fl > 7) & ((hh < fl * 2.2) | (hh > fl * 2.95)); hh = np.where(m, fl * 2.65, hh); say('New Jersey towers by their floors', int(m.sum()))      # their given heights are those of a podium, or guesses: 31 storeys of the Winston Towers measure some 82 m in drone2
 rnd = np.array([zlib.crc32(b["id"].encode()) & 0xffff for b in B]) / 65536.
 hh = np.where(hh > 0, hh, np.where(area < 45, 3.2, np.where(area < 260, 7.5 + 3 * rnd, 8 + 5 * rnd)))
 names = [(b["names"] or {}).get("primary") or "" for b in B]

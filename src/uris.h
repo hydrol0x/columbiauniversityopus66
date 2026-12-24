@@ -4,7 +4,7 @@
 #include <functional>
 namespace uris {
 const Mat UC = M_TERRACOTTA;                                       // fine smooth stone; the slabs and their joints are laid by ashlar() below
-const Tint FRONT{203, 201, 220}, FRONTD{170, 168, 184}, SHADE{94, 95, 122}, CAST{200, 196, 203}, WING{198, 194, 203}, CASTD{94, 91, 104}, ALUM{196, 208, 228}, SAGE{96, 132, 116}, GRILLE{66, 100, 86}, PLINTH{122, 130, 135}, SPAN{58, 59, 62};
+const Tint FRONT{197, 200, 224}, FRONTD{170, 168, 184}, SHADE{94, 95, 122}, CAST{200, 196, 203}, WING{198, 194, 203}, CASTD{94, 91, 104}, ALUM{196, 208, 228}, SAGE{96, 132, 116}, GRILLE{66, 100, 86}, PLINTH{122, 130, 135}, SPAN{58, 59, 62};
 const vec3 INDOOR{1.f, .86f, .66f};
 const float FY = 69.55f, GZ = 47.75f, WY0 = 75.9f, WY1 = 117.15f, TX = 24.9f, TY0 = 84.6f, TY1 = 104.25f;       // front plane, terrace level, wings, tower
 

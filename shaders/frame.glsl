@@ -49,6 +49,7 @@ layout(std140) uniform Frame {
 #define LITFRAC uMisc.w
 #define SUNNY smoothstep(3., 25., uSunCol.g)      // how much of a sun there is: uSunCol.w is 1 even when it only glimmers through the clouds
 #define SEASON uYear.y      // leaves: 0 bare, 1 full; x day / 365, z autumn 0 green .. 1 turned .. 2 fallen, w blossom (moment.h)
+#define LATE smoothstep(.6575, .734, uYear.x)      // the tired crowns of the end of summer: 0 until the end of August, 1 from 25 September on (film of September)
 #define INTERIOR uMisc2.w
 #define SWITCH uHour.x
 #define ROOMS uHour.y
@@ -68,6 +69,13 @@ float vnoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); 
 vec2 octEnc(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 e = n.z >= 0. ? n.xy : (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return e * .5 + .5; }
 vec3 octDec(vec2 e) { e = e * 2. - 1.; vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.); n.xy += vec2(n.x >= 0. ? -t : t, n.y >= 0. ? -t : t); return normalize(n); }
 vec3 worldPos(vec2 uv, float d) { vec4 p = uInvVP * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
+// Where a point falls in the picture. Reckoned from the eye: with the map's own coordinates, which run to hundreds of metres, the products are rounded so coarsely that depth is wrong by 2 mm at 10 m and 2 cm at
+// 100 m, and everything thin on a wall flickers. `lift`: so many places it is drawn before what lies in the same plane (ties.cpp), each two steps of the depth buffer.
+vec4 seat(vec3 p, float lift) {
+#ifdef OLDSEAT
+    return uVP * vec4(p, 1.);
+#endif
+    vec4 c = uVP * vec4(p - uCam.xyz, 0.); c.z = uProj[3][2] - (uProj[2][2] + 2.4e-7 * lift) * c.w; return c; }
 float linZ(float d) { float a = uProj[2][2], b = uProj[3][2]; return b / (d * 2. - 1. + a); }
 // sky panorama: azimuth x elevation, with elevation resolution concentrated at the horizon
 vec2 skyUV(vec3 d) { return vec2(atan(d.y, d.x) / (2. * PI) + .5, sqrt(max(asin(clamp(d.z, 0., 1.)) / (PI * .5), 0.))); }

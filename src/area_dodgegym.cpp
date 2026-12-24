@@ -234,4 +234,7 @@ void dodgeGymGround(World& w) {
     auto old = [](float x0, float y0) { return std::fabs(x0 + 53.15f) < .02f && y0 > 99 && y0 < 104; }; w.stairR.erase(std::remove_if(w.stairR.begin(), w.stairR.end(), [&](const World::StairR& s) { return old(s.r[0], s.r[1]); }), w.stairR.end());
     for (auto& f : w.feat.o) if (f.first == "stairs") { auto& a = f.second.a; a.erase(std::remove_if(a.begin(), a.end(), [&](const Json& s) { return old(s["r"][0].f(), s["r"][1].f()); }), a.end()); }
     auto flat = [&](float x0, float y0, float x1, float y1, float z) { w.stairR.push_back({{x0, y0, x1, y1}, 'S', {z, z}, {z, z}}); }; flat(WX, 99.06f, EX, YH, ZT); for (int f = 0; f < 2; f++) for (int k = 0; k < 8; k++) flat(WX, (f ? YL : YH) + RUN * k, EX, (f ? YL : YH) + RUN * (k + 1), (f ? ZL : ZT) - .17f * (k + 1)); flat(WX, YH + 8 * RUN, EX, YL, ZL); flat(-54.76f, 105.9f, -53.2f, 107.98f, ZF); flat(-53.2f, YL + 8 * RUN, -49.2f, 124.0f, ZF);
+    // the two lawns before the Northwest Corner Building: three slim young trees in a row and one with a leader, where the register has two broad cherries; their limbs are in tree_shapes.h
+    w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return t.p.x > -83 && t.p.x < -68 && t.p.y > 139 && t.p.y < 166; }), w.trees.end());
+    for (vec2 q : {vec2{-71.95f, 142.35f}, vec2{-75.70f, 142.30f}, vec2{-79.45f, 142.20f}, vec2{-75.45f, 158.50f}}) w.trees.push_back({{q.x, q.y, 47.50f}, .10f, q.y > 150 ? "Red Maple" : "Yoshino Cherry"});
 }
