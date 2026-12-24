@@ -228,4 +228,5 @@ void lilyturf(World& w, const std::vector<vec2>& p, float gap, Tint t, const cha
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t, float z) { vec2 d = b - a; float L = length(d), yaw = std::atan2(d.y, d.x); int n = std::max(1, int(L / (wd * 2) + .5f)); for (int k = 0; k < n; k++) { vec2 p = a + d * ((k + .5f) / n); float u = hashf(int(p.x * 131), int(p.y * 173)); gAsk.push_back({species, {p.x, p.y, z > -1e8f ? z : w.groundZ(p.x, p.y)}, L / n * .5f + (n > 1 ? .04f : 0), h, yaw + (u < .5f ? PI : 0), std::fmod(u * 91, 1.f), t}); } }
 void buildHedges(World& w);      // area_hedges.cpp
 void seasonBeds(World& w);      // season_beds.cpp
-void resolveShrubs(World& w) { build(w); buildHedges(w); resolve(w); seasonBeds(w); }
+void floraBeds(World& w);      // flora_beds.cpp
+void resolveShrubs(World& w) { build(w); buildHedges(w); resolve(w); seasonBeds(w); floraBeds(w); }

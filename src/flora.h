@@ -1,0 +1,10 @@
+// Flowers, perennials and small shrubs of the warm half of the year (src/flora.cpp) and the beds they stand in (src/flora_beds.cpp)
+#pragma once
+#include "world.h"
+void floraLibrary(World& w);
+void flora(World& w, const char* species, float x, float y, float h = 0, float r = 0, Tint t = {}, float z = -1e9f);      // h, r: height and half width full grown, 0: as usual
+bool floraOn(const std::string& proto, float day, Inst& i);      // false: nothing to be seen of it; else its size, flowers and colours on that day are written into the instance, which comes as it was set
+constexpr uint8_t COLD_ONLY = 77;      // ex[3] of an evergreen that makes way for the summer planting (Renderer::setDay)
+void floraBeds(World& w);
+inline bool warmHalf(float day) { return day > 98 && day < 319; }      // prototypes whose name ends in _warm stand outside from early April to the middle of November, those in _cold in the other half
+void onlyIn(World& w, const char* proto, bool warm, float x, float y, float r);      // the pieces of this kind within r of the place stand there in one half of the year only
