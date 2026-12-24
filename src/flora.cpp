@@ -160,7 +160,7 @@ const Plant kPlants[] = {
     {"tubdogwood", 1.0f, 2.35f, 16, T_BROAD, 0.092f, 0.054f, 2218, 8, 0.24f, .34f, .20f, {.13f, .20f, .10f}, {.23f, .33f, .16f}, {.37f, .47f, .25f}, {.40f, .38f, .32f}, NONE, 0, 0, NOC, NOC, NOC, 300},      // the small tree in the tub before Lerner (188)
     {"greenvase", .85f, 1.95f, 13, T_BROAD, 0.070f, 0.042f, 1918, 8, 0.20f, .30f, .16f, {.17f, .26f, .08f}, {.34f, .48f, .15f}, {.50f, .64f, .22f}, {.52f, .46f, .36f}, NONE, 0, 0, NOC, NOC, NOC, 300},
     {"fantree", 1.25f, 2.75f, 9, T_OVATE, .075f, .040f, 1413, 8, .34f, .30f, .16f, {.24f, .26f, .07f}, {.48f, .50f, .13f}, {.66f, .66f, .20f}, {.50f, .46f, .42f}, NONE, .036f, 0, NOC, NOC, NOC, 400},
-    {"liriope", .24f, .25f, 0, T_LINEAR, .25f, .0062f, 125, 0, 0, .70f, .10f, {.105f, .165f, .070f}, {.205f, .300f, .135f}, {.300f, .400f, .205f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 90},
+    {"liriope", .17f, .15f, 0, T_LINEAR, .20f, .0056f, 130, 0, 0, .85f, .10f, {.105f, .160f, .062f}, {.205f, .290f, .118f}, {.300f, .390f, .175f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 90},
     {"yucca", .56f, .74f, 0, T_LINEAR, .70f, .031f, 150, 6, 0, .42f, .24f, {.24f, .29f, .14f}, {.50f, .53f, .26f}, {.74f, .74f, .46f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 140},
     // a clipped dome of white azalea, a cloth of single open flowers from the end of April to the middle of May; a hydrangea with flat cream heads close together over pale leaves
     {"azalea_white", 1.20f, 1.90f, 0, T_OVATE, .070f, .034f, 2500, 9, 0, .20f, .14f, {.14f, .20f, .08f}, {.27f, .38f, .14f}, {.40f, .52f, .20f}, G_WOOD, FIVE, .092f, 980, {.90f, .92f, .66f}, {.95f, .95f, .93f}, {.92f, .92f, .89f}, 190},
