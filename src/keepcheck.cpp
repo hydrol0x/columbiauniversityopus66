@@ -3,7 +3,7 @@
 //  - all that is handed to the graphics card, step by step of the loading and view by view: buffers, textures, numbers, calls to draw (GLSUMS below). Whatever a new piece forgets to hand over is missing there,
 //  - the pictures themselves and the sound, byte for byte,
 //  - the sums of every member of the world after loading and after every kept part (KEPTHASH, kept.cpp).
-// The first thing that differs is named, and the program ends with 1. What no view of the list shows and no step of it sounds stays unseen: whoever adds something for a season or an hour of its own adds a line there.
+// The first thing that differs is named, and the program ends with 1. If only a list of the world differs, look for bytes between the members of a struct that nobody sets: two builds then differ too. What no view of the list shows and no step of it sounds stays unseen: whoever adds something for a season or an hour of its own adds a line there.
 #include "core.h"
 #include "gl.h"
 #include "load.h"
@@ -24,23 +24,24 @@ std::string cacheDir();      // render.cpp
 #include <unistd.h>
 // ---- the side that is watched: every call that carries something goes through here first ----------------------------------------
 namespace {
-struct Row { uint64_t n = 0, bytes = 0, sum = 0; }; std::map<std::pair<std::string, std::string>, Row> rows; std::multimap<std::tuple<std::string, std::string, uint64_t>, uint64_t> pieces; std::string place = "start", file; std::mutex door;
+struct Row { uint64_t n = 0, bytes = 0, sum = 0; }; std::map<std::pair<std::string, std::string>, Row> rows; std::multimap<std::tuple<std::string, std::string, uint64_t>, uint64_t> pieces; GLuint unpack = 0 /* textures are filled from this buffer: what stands for their address is then a place in it */; std::string place = "start", file; std::mutex door;
 uint64_t mix(uint64_t a, uint64_t b) { const unsigned __int128 m = (unsigned __int128)(a ^ 0x9E3779B97F4A7C15ull) * (b ^ 0xE7037ED1A0B428DBull); return uint64_t(m) ^ uint64_t(m >> 64); }
 uint64_t sumOf(const void* p, size_t n, uint64_t h) { auto* c = static_cast<const uint8_t*>(p); uint64_t k = 0; h = mix(h, n); for (; k + 8 <= n; k += 8) { uint64_t v; memcpy(&v, c + k, 8); h = mix(h + k, v); } uint64_t v = 0; if (n > k) memcpy(&v, c + k, n - k); return mix(h, v); }
 void note(const char* kind, const void* p, size_t bytes, std::initializer_list<int64_t> more, bool piece = true) {
-    uint64_t h = 1; for (int64_t m : more) h = mix(h, uint64_t(m)); h = p ? sumOf(p, bytes, h) : mix(h, 7); std::lock_guard<std::mutex> l(door); const char* w = load::words(); const std::string at = *w ? w : place; Row& r = rows[{at, kind}]; r.n++; r.bytes += p ? bytes : 0; r.sum += h; if (piece && *w && p) pieces.insert({{at, kind, bytes}, h});
+    if (unpack && !strcmp(kind, "textures")) p = nullptr; uint64_t h = 1; for (int64_t m : more) h = mix(h, uint64_t(m)); h = p ? sumOf(p, bytes, h) : mix(h, 7); std::lock_guard<std::mutex> l(door); const char* w = load::words(); const std::string at = *w ? w : place; Row& r = rows[{at, kind}]; r.n++; r.bytes += p ? bytes : 0; r.sum += h; if (piece && *w && p) pieces.insert({{at, kind, bytes}, h});
 }
 size_t texel(GLenum f, GLenum t) {
     size_t c = 4; switch (f) { case GL_RED: case GL_RED_INTEGER: case GL_DEPTH_COMPONENT: c = 1; break; case GL_RG: case GL_RG_INTEGER: c = 2; break; case GL_RGB: case GL_RGB_INTEGER: case GL_BGR: c = 3; break; default: break; }
     switch (t) { case GL_UNSIGNED_BYTE: case GL_BYTE: return c; case GL_UNSIGNED_SHORT: case GL_SHORT: case GL_HALF_FLOAT: return c * 2; case GL_FLOAT: case GL_UNSIGNED_INT: case GL_INT: return c * 4; default: return 4; }      // the rest: packed into four bytes
 }
 #define WAS(N) decltype(gl##N) was##N = nullptr;
-WAS(BufferData) WAS(BufferSubData) WAS(TexImage2D) WAS(TexImage3D) WAS(TexSubImage2D) WAS(TexSubImage3D) WAS(CompressedTexImage3D) WAS(CompressedTexSubImage3D) WAS(DrawArrays) WAS(DrawElements) WAS(DrawArraysInstanced) WAS(DrawElementsInstanced) WAS(MultiDrawElements)
+WAS(BindBuffer) WAS(BufferData) WAS(BufferSubData) WAS(TexImage2D) WAS(TexImage3D) WAS(TexSubImage2D) WAS(TexSubImage3D) WAS(CompressedTexImage3D) WAS(CompressedTexSubImage3D) WAS(DrawArrays) WAS(DrawElements) WAS(DrawArraysInstanced) WAS(DrawElementsInstanced) WAS(MultiDrawElements)
 WAS(Uniform1i) WAS(Uniform1f) WAS(Uniform2f) WAS(Uniform3f) WAS(Uniform4f) WAS(Uniform4fv) WAS(Uniform3fv) WAS(Uniform4uiv) WAS(UniformMatrix4fv)
 #undef WAS
 void numbers(const float* v, int n) { note("numbers", v, size_t(n) * 4, {}); }
 void watch() {
 #define HOOK(N, A, B, ...) was##N = gl##N; gl##N = [] A { __VA_ARGS__; was##N B; };
+    HOOK(BindBuffer, (GLenum t, GLuint b), (t, b), if (t == GL_PIXEL_UNPACK_BUFFER) unpack = b)
     HOOK(BufferData, (GLenum t, GLsizeiptr n, const void* p, GLenum u), (t, n, p, u), note("buffers", p, size_t(n), {}))
     HOOK(BufferSubData, (GLenum t, GLintptr o, GLsizeiptr n, const void* p), (t, o, n, p), note("buffers", p, size_t(n), {int64_t(o)}))
     HOOK(TexImage2D, (GLenum t, GLint l, GLint in, GLsizei w, GLsizei h, GLint b, GLenum f, GLenum ty, const void* p), (t, l, in, w, h, b, f, ty, p), note("textures", p, size_t(w) * size_t(h) * texel(f, ty), {l, in, w, h}))
