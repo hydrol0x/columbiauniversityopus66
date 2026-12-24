@@ -54,6 +54,10 @@ vec3 flagAt(vec2 q, float sd) {
     float side = min(.26, .085 * r) * sqrt(1. - k) * sin(f * 13. + r * .7 + sd + .5 * sin(WINDT * .9 + sd)) + r * .05 * (1. - .6 * k) * sin(WINDT * .8 + sd) + min(.17, .09 * q.x) * k * 1.3 * (sin(q.x * 3.4 - WINDT * 6.5 + q.y * .9 + sd) + .3 * sin(q.x * 6.1 - WINDT * 9.7 - q.y * 1.6));
     return vec3(r * sin(g), side, .03 * k * q.x * sin(q.x * 2. - WINDT * 5.) - r * cos(g));
 }
+// Banners and umbrellas (src/area_cloth.cpp): how far the cloth at place p of the world gives way along a, in metres, where it is quite loose. The wind bellies it out and runs over it in waves
+float stirred(vec3 p, vec3 a, float v) {
+    float k = smoothstep(.4, 9., v), up = step(.5, a.z), s = mix(dot(p.xy, vec2(-a.y, a.x)), dot(p.xy, vec2(.7)), up), z = mix(p.z, dot(p.xy, vec2(-.7, .7)), up);
+    return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
 #endif
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
@@ -93,6 +97,13 @@ void main() {
     if (iE.z > 0. && p.z < 1.2) p.z += dot(p.xy, floor(iE.zw * 255. - 127.5) / 100.) * (1. - smoothstep(.05, 1.2, p.z));      // the roots of a tree on a slope lie on the slope (putTree)
   #endif
     p += iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  #if KIND == 0
+    if (mat == FABRICM && aE.w > .861 && aE.w < .916) {      // aE.x: how loose; the valance of an awning, whose aE.x is taken, is quite loose
+        vec3 n0 = n;
+        int way = int(aE.w * 255. + .5) - 221; bool print = way < 8; float loose = aE.x; if (way < 0) { way = 5; loose = 1.; print = false; } else if (!print) way -= 8; vec2 o = normalize(p.xy - iP.xy + 1e-4); vec3 a = way == 0 ? vec3(c, s, 0.) : way == 1 ? vec3(-s, c, 0.) : way > 3 ? vec3(s, -c, 0.) : way == 2 ? vec3(0., 0., 1.) : vec3(o, 0.); if (way < 2 && a.x + .6 * a.y < 0.) a = -a;      // the two faces of a cloth may be two copies
+        float v = length(uWind.xy) * (.55 + .9 * vnoise(vec2(WINDT * .4, dot(iP.xy, vec2(.31, .77))))), h = stirred(p, a, v); vec3 t = way == 2 ? vec3(1., 0., 0.) : vec3(-a.y, a.x, 0.), r = way == 2 ? vec3(0., 1., 0.) : vec3(0., 0., 1.);
+        n = normalize(n - dot(n, a) * loose * ((stirred(p + t * .05, a, v) - h) * t + (stirred(p + r * .05, a, v) - h) * r) * 20.); if (print) p += n0 * loose * .010; if (way == 4) h = .5 * (h + sqrt(h * h + .0009)); p += (way == 2 ? a + .4 * vec3(o, 0.) : way == 3 ? a * .35 : a) * h * loose; }
+  #endif
     if (uKind == 0 && mat == SIGNM && aE.w > .92 && aE.w < .96) {      // a lens of a traffic light (models.cpp): 1 green, 2 amber, 3 red, 4 the hand, 5 the walker. Which is lit area_traffic.cpp writes into the copy
         int e = int(aE.x * 255. + .5), sv = int(iE.x * 255. + .5), sp = int(iE.y * 255. + .5); bool on = e < 4 ? e == (sv > 0 ? sv : 3) : e == 4 ? sp < 2 : sp == 3; lens = on ? 1. : 0.; gone = !on && e > 3; }
     I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
