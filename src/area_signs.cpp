@@ -82,7 +82,7 @@ void rows(MeshBuilder& b, std::initializer_list<Row> R, Tint t, float y) { for (
     wear(b, x0, x1, z0, z1, y - .0005f, .4f, .2f); b.tint = {};
 } namespace {
 // ---- blue access signs: aluminium sheet with blue film on a post; a tiny line for the university, a heading, the wheelchair, a rule, then either a text or an arrow with a goal
-struct Access { float w, h, z; const char* head[3]; float cap; const char* text[7]; float tcap; float arrow; };
+struct Access { float w, h, z; const char* head[3]; float cap; const char* text[12]; float tcap; float arrow; };
 void access(MeshBuilder& b, int l, const Access& A) {
     const Tint BLUE{40, 96, 164}, W{226, 232, 238}; const float x0 = -A.w / 2, x1 = A.w / 2, z0 = A.z - A.h, z1 = A.z, y = -.0475f; b.tint = BLACK; const float r = .030f; b.lathe({{0, z1 - .03f}, {r - .004f, z1 - .03f}, {r, z1 - .034f}, {r, 0}}, l ? 8 : 18, {0, 0, 0}, M_PAINT); if (!l) b.lathe({{r, .010f}, {r + .045f, .008f}, {r + .047f, 0}}, 18, {0, 0, 0}, M_PAINT);
     b.tint = {150, 152, 156}; rplate(b, x0, x1, z0, z1, y, y + .004f, .008f, M_ALU, l); if (l < 2) for (float z : {z0 + A.h * .22f, z1 - A.h * .22f}) { b.box({-.045f, y + .004f, z - .016f}, {.045f, -r * .72f, z + .016f}, M_ALU); }
@@ -151,6 +151,7 @@ void campusSigns(World& w) {
     for (int k = 0; k < 2; k++) signProto(w, k ? "plan_stand_w" : "plan_stand_e", {14, 40, 280}, [k](MeshBuilder& b, int l) { stand(b, l, .345f, 2.17f, 1.165f, .305f, 1.190f, 2.104f, SLATE, false); mapPanel(b, -.305f, .305f, 1.190f, 2.104f, -.0134f, k); if (!l) for (float x : {-.295f, .295f}) for (float z : {1.200f, 2.094f}) screw(b, x, -.0132f, z, .004f, STEEL); }, true, true);      // a print of 24 by 36 inches
     signProto(w, "access_post", {2, 4, 5}, [](MeshBuilder&, int) {});      // the model of old; its places carry the signs below, post and all
     const float NO = -10;
+    signProto(w, "access_philosophy", {10, 30, 160}, [=](MeshBuilder& b, int l) { access(b, l, {.39f, .48f, 1.74f, {"ACCESS TO", "PHILOSOPHY HALL"}, .0190f, {"During Business Hours, Access", "via Kent Hall 2nd Floor", "", "After Hours, Contact Public Safety", "for Immediate Access via", "Amsterdam Avenue Building", "Entrance", "", "To Request CUID Card", "Authorization, Contact Disability", "Services"}, .0142f, NO}); }, true, true);      // kid 1752
     signProto(w, "access_revson", {10, 30, 160}, [=](MeshBuilder& b, int l) { access(b, l, {.37f, .39f, 1.76f, {"ACCESS TO ANCEL", "AND REVSON", "PLAZAS"}, .0190f, {"Access via Wheelchair Lift", "in Jerome Greene Hall on", "116th Street", "", "Note: Public Safety Assistance", "or CUID Card Authorization is", "Required for Wheelchair Lift"}, .0142f, NO}); }, true, true);
     signProto(w, "access_kent", {10, 30, 160}, [=](MeshBuilder& b, int l) { access(b, l, {.46f, .33f, 1.50f, {"CAMPUS ACCESS", nullptr, nullptr}, .0215f, {"Access to Kent Hall"}, .0190f, PI / 2}); }, true, true);      // feb21 1140
     signProto(w, "access_fayer", {10, 30, 160}, [=](MeshBuilder& b, int l) { access(b, l, {.46f, .30f, 1.76f, {"CAMPUS ACCESS", nullptr, nullptr}, .0215f, {"Access to St. Paul’s Chapel", "and Fayerweather Hall:", "use the ramp on the north side"}, .0150f, NO}); }, true, true);      // 338, 340: its small print is blurred, the words are ours
