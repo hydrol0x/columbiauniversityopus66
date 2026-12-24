@@ -39,7 +39,13 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | Key | Action |
 | --- | --- |
 | W A S D, mouse | Walk and look (click the window to capture the mouse, Esc to release) |
-| Shift, Space | Run, jump |
+| Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
+| Left Alt | Stroll |
+| Space | Jump; with W before an edge of up to 1.3 m, climb onto it |
+| X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
+| Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
+| C, mouse wheel | Look over the walker's shoulder or through their eyes; the wheel moves the camera away and back in |
+| Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
