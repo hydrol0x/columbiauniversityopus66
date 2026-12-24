@@ -177,7 +177,8 @@ void broadwayGate(World& w) {
                 for (int k = 0; k < 9; k++) { line(s0 + (k % 4 == 3 ? .16f : .03f), c - .05f, h1 - .09f - .045f * k, {214, 226, 238}); line(a + (k % 3 == 2 ? .15f : .04f), s0 - .04f, h1 - .09f - .045f * k, {120, 126, 134}); } m.tint = {}; } }
     banded(w, -117.95f, -118.75f); booth(w, {-118.04f, -101.05f, w.groundZ(-118.04f, -101.05f)});
     for (int k = 0; k < 3; k++) planter(w, {-117.83f, -109.44f - 1.31f * k}, -PI / 2, 1.12f, false, k);
-    { const float Y[4] = {-94.92f, -93.98f, -90.62f, -89.66f}; for (int k = 0; k < 4; k++) planter(w, {-117.62f - .10f * (k & 1), Y[k]}, -PI / 2, .84f, true, 3 + k); }      // round yews either side of the north wicket (20, 2190, 2194 s)
+    { const float Y[4] = {-94.92f, -93.98f, -90.62f, -89.66f}; for (int k = 0; k < 4; k++) planter(w, {-117.62f - .10f * (k & 1), Y[k]}, -PI / 2, .84f, true, 3 + k);
+      for (vec2 y : {vec2{-95.55f, -93.52f}, vec2{-91.08f, -89.20f}}) { const vec2 q[4] = {{-117.28f, y.x}, {-116.50f, y.x}, {-116.50f, y.y}, {-117.28f, y.y}}; for (int i = 0; i < 4; i++) { const vec3 A{q[i].x, q[i].y, z}, B{q[(i + 1) & 3].x, q[(i + 1) & 3].y, z}, U{0, 0, 1.6f}; for (vec3 p : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(p); } } }      // nobody squeezes in between the tubs and the fence      // round yews either side of the north wicket (20, 2190, 2194 s)
     // two drain grates in the concrete between the piers
     for (float y : {-103.3f, -106.4f}) { auto& d = w.st; float gz = w.groundZ(-116.9f, y); d.frame({-116.9f, y, gz}); d.tint = {74, 72, 70}; d.box({-.29f, -.42f, -.05f}, {.29f, .42f, .006f}, M_IRON); d.tint = {16, 16, 17}; for (int j = 0; j < 9; j++) for (int s = 0; s < 2; s++) d.box({s ? .02f : -.24f, -.375f + .088f * j, .0f}, {s ? .24f : -.02f, -.332f + .088f * j, .0085f}, M_DARK); d.frame({0, 0, 0}); d.tint = {}; }
     // behind the south fence: a black cabinet, two bollards, a bicycle post and the drain

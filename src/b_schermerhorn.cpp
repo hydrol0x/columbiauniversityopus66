@@ -11,7 +11,7 @@
 namespace {
 using h96::Op; using h96::prism; using h96::frameOf; using h96::ringOf; using h96::ledge; using h96::archi; using h96::proto; using h96::run;
 const Mat L = M_PALESTONE, K = M_BRICK_HALL, C = M_COPPER;
-const Tint BK{250, 240, 224}, ST{218, 208, 192}, OLD{203, 188, 166}, DK{118, 119, 112}, CU{239, 235, 225}, SA{92, 112, 108}, PG{206, 204, 196}, SN{42, 43, 46}, DOOR{146, 104, 138}, CREST{222, 255, 236};
+const Tint BK{250, 240, 224}, ST{218, 208, 192}, OLD{203, 188, 166}, DK{118, 119, 112}, CU{239, 235, 225}, SA{92, 112, 108}, PG{206, 204, 196}, SN{62, 84, 80}, DOOR{146, 104, 138}, CREST{222, 255, 236};
 const float ZF = 47.70f, RV = .40f, XC = 86.78f, BELT = 15.62f, ATT = 16.36f, EAVE = 18.87f, CR = 19.70f, FLOOR = -.92f;   // floor line, depth of the windows, middle of the south front, belt, attic, cornice (foot and top), entrance floor
 const float SL[4] = {0, 6.07f, 11.52f, 16.40f}, HT[4] = {3.66f, 3.45f, 3.10f, 2.15f};                                     // sills and heights of the window openings
 const float WW[4] = {1.01f, .92f, .84f, .775f}, WN[4] = {.755f, .755f, .755f, .75f};                                     // half widths: broad and narrow windows
@@ -76,13 +76,15 @@ float seedOf(Rng& r, int kind) {      // a room for the window shader (same hash
     auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); }; for (int k = 0; k < 300; k++) { const float s = r.f(), e = s * 911 + 1, b = h(e * 2.17f), l = h(e * 1.93f); if (b > .57f && b < .88f && (kind ? l > .93f : l < .5f)) return s; } return r.f();
 }
 // blinds of the court front as the film shows them: middle of the window in x, storey, state of ck::hung; 20: louvres over upright slats, 21: louvre strip and a white panel, 22 and 23: one and two air conditioners in the head
-struct Seen { float x; int s, k; }; const Seen SEEN[] = {{XC - 4.40f, 2, 7}, {XC, 2, 7}, {XC + 4.40f, 2, 3}, {XC - 4.40f, 1, 6}, {XC + 4.40f, 1, 3}, {XC - 10.88f, 2, 2}, {XC + 10.88f, 2, 4}, {XC - 10.88f, 1, 3}, {XC + 10.88f, 1, 0}, {XC - 10.88f, 0, 20}, {XC + 10.88f, 0, 21}, {XC - 10.88f, 3, 2}, {XC + 10.88f, 3, 0}, {XC - 4.40f, 3, 4}, {XC, 3, 5}, {XC + 4.40f, 3, 1},
+// the north side is in shade and mostly shows dark rooms; {x, storey, state}, 24: louvres in the head of the window (kid 1208 to 1212, tour 712)
+struct Seen { float x; int s, k; }; const Seen NORTH[] = {{69.14f, 2, 0}, {66.68f, 2, 0}, {64.22f, 2, 0}, {61.76f, 2, 0}, {59.30f, 2, 0}, {69.14f, 1, 24}, {66.68f, 1, 0}, {64.22f, 1, 0}, {61.76f, 1, 0}, {59.30f, 1, 24}, {59.30f, 0, 24}, {69.14f, 0, 24}, {69.14f, 3, 1}, {66.68f, 3, 2}, {64.22f, 3, 0}, {61.76f, 3, 1}, {59.30f, 3, 0}};
+const Seen SEEN[] = {{XC - 4.40f, 2, 7}, {XC, 2, 7}, {XC + 4.40f, 2, 3}, {XC - 4.40f, 1, 6}, {XC + 4.40f, 1, 3}, {XC - 10.88f, 2, 2}, {XC + 10.88f, 2, 4}, {XC - 10.88f, 1, 3}, {XC + 10.88f, 1, 0}, {XC - 10.88f, 0, 20}, {XC + 10.88f, 0, 21}, {XC - 10.88f, 3, 2}, {XC + 10.88f, 3, 0}, {XC - 4.40f, 3, 4}, {XC, 3, 5}, {XC + 4.40f, 3, 1},
     {55.64f + 13.39f, 0, 22}, {101.21f + 3.55f, 0, 23}, {101.21f + 3.55f, 1, 3}, {101.21f + 3.55f, 2, 7}, {101.21f + 3.5f, 3, 0}, {55.64f + 13.39f, 1, 8}, {55.64f + 13.39f, 2, 4}, {55.64f + 13.4f, 3, 4}};
 void sash(World& w, const Face& f, float x, float y, float z0, float hw, float h, Rng& r, Tint t = SA) {
     float sd = seedOf(r, r.f() < (t.r == SN.r ? .02f : .06f)), v = r.f(); int c = v < .24f ? 0 : v < .30f ? 1 : v < .46f ? 2 : v < .60f ? 9 : v < .72f ? 3 : v < .80f ? 4 : v < .84f ? 5 : v < .92f ? 6 : 7; const vec3 p = P(f, x, y, z0 + h / 2); int s = 0; while (s < 3 && std::fabs(z0 - SL[s]) > .3f) s++; const bool low = t.r == SA.r && s == 0 && z0 < 1; if (low) t = PG;
-    if (std::fabs(f.yaw) < .1f && t.r != SN.r) for (auto& q : SEEN) if (q.s == s && std::fabs(q.x - p.x) < .5f) c = q.k; int k = c; if (low && c < 10 && hash2(int(p.x * 10), int(p.y * 10)) % 3 == 0) k = c = 22; if (c == 20) k = 8; if (c == 21) k = 0; if (c == 22) k = 3; if (c == 23) k = 8; w.put(std::string("sch_dh") + char('0' + k), p, f.yaw, hw, h / 2, t, 1, sd); if (c < 10) return;
-    if (c >= 22) { const vec3 o = P(f, x, y, z0); ck::airInHead(w, o, f.yaw, hw, h, c == 23 ? -.34f : -.25f * hw, .06f, PG); if (c == 23) w.put("ck_ac", P(f, x + .34f, y, z0 + h - .47f), f.yaw); return; }
-    on(w, f, PG); MeshBuilder& b = w.st; const float a = x - hw + .06f, e = x + hw - .06f, zt = z0 + h - .06f; if (c == 20) { b.box({a, y - .03f, zt - .86f}, {e, y + .01f, zt - .80f}, M_SASH, 8); b.tint = {120, 122, 120}; b.quad({a, y + .02f, zt - .8f}, {e, y + .02f, zt - .8f}, {e, y + .02f, zt}, {a, y + .02f, zt}, M_SASH); b.tint = {214, 214, 208}; for (int i = 0; i < 11; i++) { const float z = zt - .79f + i * .072f; b.quad({a, y - .025f, z}, {e, y - .025f, z}, {e, y + .015f, z + .055f}, {a, y + .015f, z + .055f}, M_SASH); } }
+    if (std::fabs(f.yaw) < .1f && t.r != SN.r) for (auto& q : SEEN) if (q.s == s && std::fabs(q.x - p.x) < .5f) c = q.k; if (t.r == SN.r) { if (v > .20f && v < .84f && v * 100 - std::floor(v * 100) < .6f) c = 0; for (auto& q : NORTH) if (q.s == s && std::fabs(q.x - p.x) < .3f && std::fabs(p.y - 98.49f) < 1.f) c = q.k; } int k = c; if (low && c < 10 && hash2(int(p.x * 10), int(p.y * 10)) % 3 == 0) k = c = 22; if (c == 20) k = 8; if (c == 21 || c == 24) k = 0; if (c == 22) k = 3; if (c == 23) k = 8; w.put(std::string("sch_dh") + char('0' + k), p, f.yaw, hw, h / 2, t, 1, sd); if (c < 10) return;
+    if (c == 22 || c == 23) { const vec3 o = P(f, x, y, z0); ck::airInHead(w, o, f.yaw, hw, h, c == 23 ? -.34f : -.25f * hw, .06f, PG); if (c == 23) w.put("ck_ac", P(f, x + .34f, y, z0 + h - .47f), f.yaw); return; }
+    on(w, f, PG); MeshBuilder& b = w.st; const float a = x - hw + .06f, e = x + hw - .06f, zt = z0 + h - .06f; if (c == 20 || c == 24) { b.box({a, y - .03f, zt - .86f}, {e, y + .01f, zt - .80f}, M_SASH, 8); b.tint = {120, 122, 120}; b.quad({a, y + .02f, zt - .8f}, {e, y + .02f, zt - .8f}, {e, y + .02f, zt}, {a, y + .02f, zt}, M_SASH); b.tint = {214, 214, 208}; for (int i = 0; i < 11; i++) { const float z = zt - .79f + i * .072f; b.quad({a, y - .025f, z}, {e, y - .025f, z}, {e, y + .015f, z + .055f}, {a, y + .015f, z + .055f}, M_SASH); } }
     else { b.box({a, y - .03f, zt - .86f}, {e, y + .03f, zt - .56f}, M_SASH, 8); b.tint = {110, 112, 112}; for (int i = 0; i < 4; i++) b.box({a + .08f, y - .034f, zt - .84f + i * .045f}, {e - .08f, y - .028f, zt - .82f + i * .045f}, M_SASH, 8); b.tint = {238, 238, 232}; b.box({a, y - .02f, zt - 1.42f}, {e, y + .03f, zt - .86f}, M_SASH, 8); } off(w);
 }
 void quoins(World& w, const Face& f, float x, float y, const char* nm, float base) {      // plain block at the foot, 17 pairs of courses to the belt, three more in the attic
@@ -264,11 +266,11 @@ void ends(World& w) {      // west side and its mirror image towards Amsterdam A
 }
 // plain window of the north side: flat stone arch, thin sill, brick reveal
 void plainWin(World& w, const Face& f, float x, float z, float hw, float h, bool pair, Rng& r, std::vector<Op>& op, float y = 0) {
-    op.push_back({x, z, z + h, hw, 0}); sash(w, f, x, y + .20f, z, hw, h, r, SN); w.put(pair ? "sch_lintB" : "sch_lintA", P(f, x, y, z + h), f.yaw, 0, 0, ST); bx(w, f, {x - hw - .15f, y - .08f, z - .15f}, {x + hw + .15f, y + .18f, z + .005f}, L, ST, 8);
+    op.push_back({x, z, z + h, hw, 0}); sash(w, f, x, y + .17f, z, hw, h, r, SN); w.put(pair ? "sch_lintB" : "sch_lintA", P(f, x, y, z + h), f.yaw, 0, 0, ST); bx(w, f, {x - hw - .15f, y - .08f, z - .15f}, {x + hw + .15f, y + .18f, z + .005f}, L, ST, 8);
 }
 void north(World& w) {
     Rng r(712); const Face a = at(72.80f, 98.49f, 2, 17.16f), m = at(101.06f, 97.82f, 2, 28.26f), cw = at(101.06f, 102.9f, -1, 5.08f), ce = at(117.49f, 97.82f, 1, 5.08f), nr = at(118.20f, 97.82f, 2, .71f), pr = at(72.80f, 97.82f, 1, .67f);
-    std::vector<Op> op, up; for (int k = -2; k <= 2; k++) { const float x = 8.58f + 2.46f * k; for (int s = 0; s < 3; s++) plainWin(w, a, x, SL[s], .625f, HT[s] - .04f, false, r, op); up.push_back({x, SL[3], SL[3] + HT[3] - .1f, .60f, 0}); sash(w, a, x, .20f, SL[3], .60f, HT[3] - .1f, r, SN); }
+    std::vector<Op> op, up; for (int k = -2; k <= 2; k++) { const float x = 8.58f + 2.46f * k; for (int s = 0; s < 3; s++) if (s || k > 1) plainWin(w, a, x, SL[s], .69f, HT[s] - .04f, false, r, op); up.push_back({x, SL[3], SL[3] + HT[3] - .1f, .60f, 0}); sash(w, a, x, .20f, SL[3], .60f, HT[3] - .1f, r, SN); }
     brick(w, a, 0, a.len, -.05f, BELT + .05f, 0, op, .28f); brick(w, a, 0, a.len, ATT - .05f, EAVE + .05f, 0, up, .28f); for (int k = 0; k <= 5; k++) { const float x0 = k ? 8.58f + 2.46f * (k - 3) + .60f : 8.58f - 4.92f - .90f, x1 = k < 5 ? 8.58f + 2.46f * (k - 2) - .60f : 8.58f + 4.92f + .90f; bx(w, a, {x0, -.05f, ATT}, {k && k < 5 ? x0 + .30f : x1, .02f, EAVE}, L, ST); if (k && k < 5) bx(w, a, {x1 - .30f, -.05f, ATT}, {x1, .02f, EAVE}, L, ST); } bx(w, a, {8.58f - 5.82f, -.05f, SL[3] + HT[3] - .1f}, {8.58f + 5.82f, .02f, EAVE}, L, ST);
     quoins(w, a, 0, 0, "sch_qR", 1.25f); quoins(w, a, a.len, 0, "sch_qL", 1.25f); on(w, a, ST); w.st.quad({0, .67f, -11.6f}, {0, 0, -11.6f}, {0, 0, EAVE + .1f}, {0, .67f, EAVE + .1f}, L); off(w);
     // wall behind the round room: windows in pairs; stairs with their landings half a storey out at the west end
@@ -278,6 +280,19 @@ void north(World& w) {
     // link to the Extension
     for (const Face* f : {&cw, &ce}) { op.clear(); up.clear(); const float x = f == &cw ? 2.7f : 2.4f; for (int s = 0; s < 3; s++) plainWin(w, *f, x, SL[s], .48f, HT[s] - .04f, true, r, op); up.push_back({x, 16.42f, 18.4f, .48f, 0}); sash(w, *f, x, .20f, 16.42f, .48f, 1.98f, r, SN); brick(w, *f, 0, f->len, -.05f, BELT + .05f, 0, op, .28f); brick(w, *f, 0, f->len, ATT - .05f, EAVE + .05f, 0, up, .28f); basement(w, *f, {x}, f == &ce, r, .48f); }
     bay(w, nr, 0, nr.len, {}, {}, {}, r); basement(w, nr, {}, true, r); on(w, at(72.80f, 98.49f, 2, 1), BK); off(w);
+}
+// one-storey annex against the back, in the corner beside the round room: brick between stone corners, plain frieze and cornice under a flat roof (kid 1208 to 1212)
+void annex(World& w) {
+    const float XW = 60.9f, XE = 70.4f, YN = 103.5f, YS0 = 98.49f, G = -1.6f, F = 3.55f, T = 4.60f; MeshBuilder& b = w.st; const Face n = at(XE, YN, 2, XE - XW), e = at(XE, YS0, 1, YN - YS0), q = at(XW, YN, -1, YN - YS0);
+    const float dx = XE - 67.2f, gx = YN - 101.55f, dw = .5f, gw = 1.35f, dz = 1.05f, gz = 1.15f; brick(w, n, 0, n.len, G, F, 0, {{dx, G, dz, dw, 0}}, .22f); brick(w, q, 0, q.len, G, F, 0, {{gx, G, gz, gw, 0}}, .36f); brick(w, e, 0, e.len, G, F, 0, {}, .2f);
+    bx(w, n, {dx - dw, .16f, G}, {dx + dw, .24f, dz}, M_PAINT, {126, 130, 118}, 8 | 16); bx(w, n, {dx + .20f, .15f, .05f}, {dx + .29f, .17f, .80f}, M_PAINT, {24, 26, 28}); bx(w, n, {dx - .40f, .10f, -.55f}, {dx - .28f, .17f, -.51f}, M_SASH, {170, 170, 166}, 0); bx(w, n, {dx - .62f, -.03f, dz}, {dx + .62f, .22f, dz + .30f}, L, ST, 8);
+    bx(w, q, {gx - gw, .33f, G}, {gx + gw, .40f, gz}, M_PAINT, {46, 52, 60}, 8 | 16); for (float x : {gx - .01f, gx - gw * .5f, gx + gw * .5f}) bx(w, q, {x, .315f, G}, {x + .02f, .34f, gz}, M_PAINT, {30, 34, 40});
+    // corner stones in courses of .64 m with open joints, long and short by turns
+    const int c = 8; const float h = (F - G - .06f) / c; for (int k = 0; k < c; k++) { const float z0 = ZF + G + .06f + k * h + .014f, z1 = z0 + h - .028f; const bool lg = k & 1; const float a = lg ? 1.08f : .92f, d = lg ? .98f : .82f; const Tint t = mas::shade(ST, k % 3 == 0 ? .97f : 1.f); for (auto& g : {vec4{XW - .035f, YN - d, XW + a, YN + .035f}, vec4{XE - a, YN - d, XE + .035f, YN + .035f}, vec4{XW - .035f, YS0, XW + a, YS0 + d}, vec4{XE - a, YS0, XE + .035f, YS0 + d}}) boxW(w, {g.x, g.y, z0}, {g.z, g.w, z1}, L, t, 0); }
+    const std::vector<vec2> r{{XE, YS0}, {XE, YN}, {XW, YN}, {XW, YS0}}; b.frame({0, 0, ZF}); b.tint = mas::shade(ST, .96f); run(b, r, false, {{0, F - .02f}, {.05f, F}, {.05f, F + .42f}, {.07f, F + .44f}, {.12f, F + .52f}, {.15f, F + .55f}}, 0, L); b.tint = mas::shade(OLD, .97f); run(b, r, false, {{.15f, F + .55f}, {.24f, F + .57f}, {.24f, F + .88f}, {.28f, F + .93f}, {.28f, T - .07f}}, 0, L); b.tint = {104, 96, 86}; run(b, r, false, {{.28f, T - .07f}, {.33f, T - .07f}, {.33f, T}}, 0, M_CONCRETE);
+    b.tint = {128, 120, 110}; b.poly({{XW - .33f, YS0, T}, {XE + .33f, YS0, T}, {XE + .33f, YN + .33f, T}, {XW - .33f, YN + .33f, T}}, M_ROOFTAR);
+    // conduit along the wall, a grille, two lamps
+    on(w, n, {196, 190, 180}); b.tube({{-.05f, -.05f, 1.22f}, {n.len - 1.7f, -.05f, 1.22f}}, .022f, 6, M_SASH); b.tube({{-.05f, -.05f, 1.12f}, {dx - .75f, -.05f, 1.12f}}, .022f, 6, M_SASH); off(w); bx(w, n, {dx - .22f, -.03f, 1.78f}, {dx + .16f, .02f, 2.08f}, M_PAINT, {196, 190, 182}); for (int k = 0; k < 2; k++) bx(w, n, {dx - .17f, -.034f, 1.83f + k * .11f}, {dx + .11f, .0f, 1.90f + k * .11f}, M_PAINT, {28, 27, 28}); for (float x : {dx + .72f, n.len - 1.6f}) { bx(w, n, {x - .10f, -.22f, .92f}, {x + .10f, 0, 1.10f}, M_SASH, {40, 38, 36}, 0); }
 }
 // half-round room on the north side: brick drum, copper cornice with cresting, low copper roof with a round skylight
 void rotunda(World& w) {
@@ -337,7 +352,7 @@ void extension(World& w) {
 }
 void build(World& w) {
     Building *h = hero(w, 1084461), *x = hero(w, 1084463); if (!h || !x) return; h->hero = x->hero = true; h96::Spec s; protos(w);
-    h96::kit(w, s); south(w); ends(w); north(w); rotunda(w); ringRound(w); entrance(w); roof(w, *h); extension(w);
+    h96::kit(w, s); south(w); ends(w); north(w); annex(w); rotunda(w); ringRound(w); entrance(w); roof(w, *h); extension(w);
 }
 static Own reg({1084461, 1084463}, build);
 }
