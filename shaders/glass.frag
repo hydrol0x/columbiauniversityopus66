@@ -16,7 +16,7 @@ vec3 gRain = vec3(0);
 float dirtOn(vec3 N, float nv, float dist, bool un, float old) {
     if (dist > 70. || abs(N.z) > .5) return 0.; vec3 T = normalize(vec3(-N.y, N.x, 0.)); float px = dist * 1.1 / PIXH / max(nv, .15), id = 0., sill = 9.; vec2 p, S = vec2(0.);
     if (un) { vec2 a = dFdx(vUV), b = dFdy(vUV); vec3 A = dFdx(vP), B = dFdy(vP); float D = a.x * b.y - a.y * b.x; if (abs(D) > 1e-12) S = 2. * vec2(length(A * b.y - B * a.y), length(B * a.x - A * b.x)) / abs(D); p = (vUV * .5 + .5) * S; id = dot(floor(vE.xyz * 255. + .5), vec3(1., 3.7, 7.1)); }
-    else if (vE.w > .005) { S = vE.xy * 10.2; p = vUV; sill = vE.z * 10.2; id = floor(vP.z - p.y) + dot(floor(vP.xy - T.xy * p.x + .5), vec2(3.1, 7.7)); }
+    else if (vE.w > .005) { S = paneSize(vE.xy); p = vUV; sill = vE.z * 10.2; id = floor(vP.z - p.y + .213) + dot(floor(vP.xy - T.xy * p.x + .5), vec2(3.1, 7.7)); }
     else p = vec2(dot(vP.xy, T.xy), vP.z);
     if (RAIN > 0. && dist < 25.) gRain = rainOn(p, S.y > 0. ? S.y - p.y : 1., id, RAIN, TIME, px);
     return 1. - pow(1. - (1. - .7 * sat(RAIN)) * (1. - gRain.z) * grime(p, S, .010, sill, id, old, px), 1. / max(nv, .3));

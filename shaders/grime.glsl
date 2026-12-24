@@ -20,17 +20,18 @@ float hands(vec2 p, float h, float seed, float px) {
     for (int k = 0; k < 4; k++) { float x = float(k); vec2 t = f - vec2(-.030 + .021 * x, .040 + .012 * sin(x * 1.25 + .4)); if (t.y < 0.) t.y *= mix(.35, 1., r2.x); o = max(o, sat((1. - length(t / vec2(.0065, .0115))) * .0065 / blur + .4) * (.5 + .5 * hash11(x + r2.y * 9.))); }
     vec2 t = f - vec2(.004, -.022); o = max(o, .4 * sat((1. - length(t / vec2(.034, .028))) * 2.) * smoothstep(.35, .7, m)); return o * (.35 + .8 * g);
 }
+vec2 paneSize(vec2 e) { return e * 10.2 + step(vec2(.998), e) * 1e3; }      // as src/panes.cpp writes it; panes longer than ten metres have no far end
 // p: place on the pane from its lower left corner, S: its size (0: not known), rim: how much of its edge the frame covers, sill: height of its lower edge above the ground, old: 1 for a front that is seldom cleaned
 float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float px) {
 #ifdef NOGRIME
     return 0.;
 #endif
     seed = fract(seed * .0173) * 61.; float h1 = hash11(seed + 2.3), k = mix(.45, 1.5, h1 * h1) * old, drop = S.y > 0. ? S.y - rim - p.y : 3. - fract(p.y / 2.72) * 2.72; bool low = sill < .95; px = max(px, 1e-4);
-    float n = vnoise(p * 1.9 + seed), v = vnoise(vec2(p.x * 7. + seed + .5 * vnoise(p * 1.7), p.y * .75)) * .6 + vnoise(vec2(p.x * 31., p.y * .9 + seed)) * .4 * sat(1.5 - px * 30.) + .2 * (1. - sat(1.5 - px * 30.)); float c = .005 + .020 * n * n + .017 * smoothstep(.40, .95, v);      // the film, washed into streaks
-    if (S.x > 0.) { vec2 e = vec2(min(p.x, S.x - p.x), p.y) - rim; e = max(e, vec2(0.)); float q = vnoise(p * 13. + seed), hd = max(drop, 0.); c += (.08 * exp(-e.y * 38.) + .04 * exp(-e.x * 55.) + .04 * exp(-hd * 50.)) * (.35 + 1.1 * q) + .024 * exp(-e.y * 6.) * (.5 + n) + .08 * exp(-(e.x + e.y) * 16.) * (.4 + q); c += .016 * smoothstep(.0, .05, .11 + .10 * q - hd); }      // where cloth and rain do not reach
+    float n = vnoise(p * 1.9 + seed), v = vnoise(vec2(p.x * 7. + seed + .5 * vnoise(p * 1.7), p.y * .75)) * .6 + vnoise(vec2(p.x * 31., p.y * .9 + seed)) * .4 * sat(1.5 - px * 30.) + .2 * (1. - sat(1.5 - px * 30.)); float c = .002 + .010 * n * n + .011 * smoothstep(.40, .95, v);      // the film, washed into streaks
+    if (S.x > 0.) { vec2 e = vec2(min(p.x, S.x - p.x), p.y) - rim; e = max(e, vec2(0.)); float q = vnoise(p * 13. + seed), hd = max(drop, 0.); c += (.08 * exp(-e.y * 38.) + .04 * exp(-e.x * 55.) + .04 * exp(-hd * 50.)) * (.35 + 1.1 * q) + .016 * exp(-e.y * 6.) * (.5 + n) + .06 * exp(-(e.x + e.y) * 16.) * (.4 + q); c += .010 * smoothstep(.0, .05, .11 + .10 * q - hd); }      // where cloth and rain do not reach
     c *= k; float near = sat(2.2 - px * 110.); if (near > 0.) c += near * k * ((trails(p, drop, seed + 11., .115, .62, px) + .75 * trails(p + .031, drop, seed + 29., .047, .40, px)) * .115);
     if (px < .006) c += k * .085 * (spots(p, seed, .013, px) + spots(p + .4, seed + 7., .031, px));
-    if (low && px < .012) { vec2 w = p - vec2(S.x * (h1 * 1.6 - .3), -.2 - 1.3 * fract(h1 * 7.)); float r = length(w) + .03 * vnoise(p * 2.3), th = atan(w.x, w.y), arc = .6 * vnoise(vec2(r * 17., th * 1.1 + seed)) + .4 * vnoise(vec2(r * 74., th * 2. + seed)); c += .010 * smoothstep(.40, .85, arc) * smoothstep(.45, .8, vnoise(p * 1.7 + 40. + seed)) + .055 * hands(p, sill + p.y, seed, px); }
+    if (low && px < .012) { vec2 w = p - vec2(min(S.x, 4.) * (h1 * 1.6 - .3), -.2 - 1.3 * fract(h1 * 7.)); float r = length(w) + .03 * vnoise(p * 2.3), th = atan(w.x, w.y), arc = .6 * vnoise(vec2(r * 17., th * 1.1 + seed)) + .4 * vnoise(vec2(r * 74., th * 2. + seed)); c += .010 * smoothstep(.40, .85, arc) * smoothstep(.45, .8, vnoise(p * 1.7 + 40. + seed)) + .055 * hands(p, sill + p.y, seed, px); }
     return min(c, .6);
 }
 // Plastic and glass in railings: fine scratches in all directions, some deep, a milky rim along the frame (tour 954)
