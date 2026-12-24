@@ -143,11 +143,11 @@ def strands(p, hn, uv, w, alpha, seed, front=.03):
     g = np.random.default_rng(seed); e = J[ID['eye_l']]; cx = J[ID['head']][0]; crown = np.array([cx - .02, 0, p[:, 2].max()]); al = alpha[np.clip((uv[:, 1] * N).astype(int), 0, N - 1), np.clip((uv[:, 0] * N).astype(int), 0, N - 1)]
     ok = np.nonzero((al > .6) & (p[:, 2] > e[2] - .02) & (p[:, 0] < cx + front))[0]; ids = []
     for i in g.permutation(ok):
-        if len(ids) and np.min(np.linalg.norm(p[ids] - p[i], axis=1)) < .022: continue
+        if len(ids) and np.min(np.linalg.norm(p[ids] - p[i], axis=1)) < .028: continue
         ids.append(i)
     P, U, W_, T, S = [], [], [], [], []
     for i in ids:
-        q0, n = p[i], hn[i]; a = q0 - crown; a = a / max(np.linalg.norm(a), 1e-6); h_ = np.clip((crown[2] - q0[2]) / .07, 0, 1); a = a * (1 - h_) + np.array([0, 0, -1.]) * h_; t = a - n * (a @ n) + g.normal(size=3) * .16; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); L = g.uniform(.03, .065); wd = g.uniform(.0018, .0030); side = np.cross(n, t); sw = g.normal() * .10; lift = g.uniform(.001, .005) * g.random(); k = g.integers(4); base = len(P) * 10; c = []
+        q0, n = p[i], hn[i]; a = q0 - crown; a = a / max(np.linalg.norm(a), 1e-6); h_ = np.clip((crown[2] - q0[2]) / .07, 0, 1); a = a * (1 - h_) + np.array([0, 0, -1.]) * h_; t = a - n * (a @ n) + g.normal(size=3) * .16; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); L = g.uniform(.03, .065); wd = g.uniform(.0011, .0019); side = np.cross(n, t); sw = g.normal() * .10; lift = g.uniform(.001, .005) * g.random(); k = g.integers(4); base = len(P) * 10; c = []
         for j in range(5):
             s = j / 4; x = q0 + t * L * s + side * L * sw * s * s + np.array([0, 0, -1]) * L * .2 * s * s; m = int(np.argmin(((p - x) ** 2).sum(1))); x = x + hn[m] * (np.clip((p[m] - x) @ hn[m], -.01, .01) + .0009 + lift * np.sin(min(s * 1.3, 1) * np.pi / 2)); r = np.cross(hn[m], t); r /= max(np.linalg.norm(r), 1e-6); c += [x - r * wd, x + r * wd]
         P.append(c); U.append([[.702 + .29 * s / 4, .953 + .0112 * (k + z)] for s in range(5) for z in (0, 1)]); W_.append(np.repeat(w[i][None], 10, 0)); T.append(base + np.array([[2 * j + a_, 2 * j + b_, 2 * j + c_] for j in range(4) for a_, b_, c_ in ((0, 1, 3), (0, 3, 2))])); S.append([.8, .8] + [1] * 8)
@@ -156,7 +156,7 @@ def loose():
     """the picture for strands(): four rows of three or four single hairs, along the free strip below the hair's own picture"""
     w_, h = int(N * .294), int(N * .0112); g = np.random.default_rng(5); C_, A_ = np.zeros((h * 4, w_)), np.zeros((h * 4, w_)); x = np.arange(w_) / w_; yy = np.arange(h)[:, None] + .5
     for k in range(4):
-        for _ in range(2): r0, r1 = g.uniform(.3, .7), g.uniform(.15, .85); y = (r0 + (r1 - r0) * x + g.normal() * .08 * np.sin(x * np.pi)) * h; a = np.clip(1.2 * np.clip((g.uniform(.7, 1) - x) / .25, 0, 1) ** .5 + .5 - np.abs(yy - y[None]), 0, 1); sl = slice(k * h, k * h + h); C_[sl] = np.maximum(C_[sl], a * g.uniform(.34, .6)); A_[sl] = np.maximum(A_[sl], a)
+        for _ in range(2): r0, r1 = g.uniform(.3, .7), g.uniform(.15, .85); y = (r0 + (r1 - r0) * x + g.normal() * .08 * np.sin(x * np.pi)) * h; a = np.clip(1.2 * (np.clip((g.uniform(.7, 1) - x) / .25, 0, 1) * np.clip(x / .12, 0, 1)) ** .5 + .5 - np.abs(yy - y[None]), 0, 1); sl = slice(k * h, k * h + h); C_[sl] = np.maximum(C_[sl], a * g.uniform(.45, .7)); A_[sl] = np.maximum(A_[sl], a)
     return np.where(A_ > .02, np.clip(C_ / np.maximum(A_, .02), .2, .7), .42), A_
 def locks():
     """four locks of strands, side by side in a strip of the hair's picture: grey and cover"""
@@ -178,6 +178,8 @@ for k, hname in enumerate(A[3:]):
         s_ = used[h0 + 4:, w0 + 4:] - used[:-h0 - 4, w0 + 4:] - used[h0 + 4:, :-w0 - 4] + used[:-h0 - 4, :-w0 - 4]
         if slot is None and (s_ == 0).any(): y0, x0 = np.argwhere(s_ == 0)[-1]; slot = ((x0 + 2) / 256, (y0 + 2) / 256, w0 / 256, h0 / 256)
     curly = hname.startswith('afro'); fr = None if slot is None else cut.edge(V[HI], FN[HI], J, HT, hv, k + 5, curly); print(hname, 'slot', slot, 'hairs along the edge', 0 if fr is None else len(fr[0]))
+    co = cut.comb(hv, J, k + 9) if hname == 'long01' and slot and slot[3] > .1 else None
+    if co: co = (co[0], co[1] * [slot[2], slot[3] / 2 - .004] + [slot[0], slot[1] + slot[3] / 2 + .002], np.array([ow[np.argmin(((p - q[4]) ** 2).sum(1))] for q in co[0]])) + co[2:]; slot = (slot[0], slot[1], slot[2], slot[3] / 2 - .002); print(len(co[0]), 'locks combed from the parting')
     if fr is not None: fr = (fr[0], fr[1] * [slot[2], slot[3]] + [slot[0], slot[1]], np.array([ow[np.argmin(((p - q[0]) ** 2).sum(1))] for q in fr[0]])) + fr[2:]; fh = np.array([q[0][2] - rim(q[0]) > .012 for q in fr[0]])
     for nm, sel in (('hair%d' % k, [q for q, t in zip(c['f'], high) if not t]), ('hair%dtop' % k, [q for q, t in zip(c['f'], high) if t]), ('hair%dcap' % k, [q for q, t in zip(c['f'], near_) if t])):      # above the rim of a cap, and below
         if not sel: continue
@@ -189,6 +191,7 @@ for k, hname in enumerate(A[3:]):
         if hname[:4] in ('long', 'bob0', 'pony') and not nm.endswith('cap'):
             P_, U_, W2, T_, S_ = strands(v, hn, uv0(o), w2, a[..., 3], k + len(nm), -.02 if hname[:4] == 'pony' else .03); print(nm, len(P_), 'loose strands')
             for i, L in enumerate(lods[:2]): z = len(P_) if not i else len(P_) // 4; b0 = len(L['v']); Q_ = P_[:z].reshape(-1, 3); L.update(n=np.concatenate([pack.normals(L['v'], L['tri']), hn[near(Q_, v)]]), v=np.concatenate([L['v'], Q_]), uv=np.concatenate([L['uv'], U_[:z].reshape(-1, 2)]), w=np.concatenate([L['w'], W2[:z].reshape(z * 10, -1)]), tri=np.concatenate([L['tri'], T_[:z].reshape(-1, 3) + b0]), shade=np.concatenate([L['shade'], S_[:z].ravel()]))
+        if co and nm.endswith('top'): L = lods[0]; b0 = len(L['v']); L.update(v=np.concatenate([L['v'], co[0].reshape(-1, 3)]), uv=np.concatenate([L['uv'], co[1].reshape(-1, 2)]), w=np.concatenate([L['w'], np.repeat(co[2], 14, 0)]), tri=np.concatenate([L['tri'], co[3].reshape(-1, 3) + b0]), shade=np.concatenate([L['shade'], co[4].ravel()]), n=np.concatenate([L['n'], co[5].reshape(-1, 3)]))
         if fr is not None:
             on = np.nonzero(fh if nm.endswith('top') else ~fh)[0]
             if len(on):
@@ -198,4 +201,5 @@ for k, hname in enumerate(A[3:]):
     if hname.startswith('short'): c_, a_ = locks(); y_, x_ = int(N * .53), int(N * .815); l[y_:y_ + c_.shape[0], x_:x_ + c_.shape[1]] = c_ * mean_ / .42; a[y_:y_ + c_.shape[0], x_:x_ + c_.shape[1], 3] = a_
     if hname[:4] in ('long', 'bob0', 'pony'): c_, a_ = loose(); y_, x_ = int(N * .953), int(N * .702); l[y_:y_ + c_.shape[0], x_:x_ + c_.shape[1]] = c_ * mean_ / .42; a[y_:y_ + c_.shape[0], x_:x_ + c_.shape[1], 3] = a_
     if slot: x_, y_, w_, h_ = [int(round(q * N)) for q in slot]; c_, a_ = cut.wisps(h_, w_, curly); l[y_:y_ + h_, x_:x_ + a_.shape[1]] = c_ * mean_ / .42; a[y_:y_ + h_, x_:x_ + a_.shape[1], 3] = a_
+    if co: y_ += h_ + int(.004 * N); c_, a_ = cut.combed(h_ - int(.002 * N), w_); l[y_:y_ + c_.shape[0], x_:x_ + a_.shape[1]] = c_ * mean_ / .42; a[y_:y_ + c_.shape[0], x_:x_ + a_.shape[1], 3] = a_
     H = (l - soft(l, 40)) * .0012; gy, gx = np.gradient(H, .0006); nz = 1 / np.sqrt(1 + gx * gx + gy * gy); g = np.clip(l[..., None] * np.array([1.02, .98, .92]) * 1.5, 0, 1); save(OUT + '/hair%d_c.png' % k, np.dstack([g, a[..., 3]])); save(OUT + '/hair%d_n.png' % k, np.dstack([-gx * nz * .5 + .5, gy * nz * .5 + .5, np.full((N, N), .58)]))

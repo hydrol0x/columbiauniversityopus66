@@ -86,3 +86,29 @@ def wisps(h, w, curly=False):
         for _ in range((13, 10, 7, 12, 9, 5)[k] - 2 * curly):
             a0, a1 = g.uniform(0, .22), g.uniform(.62, 1.02); r0, r1 = g.uniform(.12, .88), g.uniform(.2, .8); r1 = r0 * .6 + r1 * .4; x = (r0 + (r1 - r0) * y + g.normal() * .10 * np.sin(y * np.pi) + (.13 * np.sin(y * g.uniform(14, 26) + g.uniform(0, 6)) if curly else 0)) * wd; th = g.uniform(.7, 1.15) * (.6 if curly else 1) * h / 150 * np.sqrt(np.clip((y - a0) / .10, 0, 1) * np.clip((a1 - y) / .35, 0, 1)); a = np.clip(th[:, None] + .5 - np.abs(xx - x[:, None]), 0, 1) * (th > 0)[:, None]; sl = slice(k * wd, k * wd + wd); t = g.uniform(.30, .58); C[:, sl] = C[:, sl] * (1 - a) + t * a; A[:, sl] = np.maximum(A[:, sl], a)
     return np.where(A > .02, np.clip(C / np.maximum(A, .3), .2, .7), .42), A
+def comb(hair, J, seed, y0=.010, z0=.03):
+    """locks laid over the crown of long hair, combed from a parting down to both sides: the crown itself is a few smooth sheets that cross. hair: a BVH tree of it. -> as edge()"""
+    g = np.random.default_rng(seed); e = J[ID['eye_l']]; mid = np.array([J[ID['head']][0] + .005, y0, e[2] + .015]); P, U, T, S, B, R = [], [], [], [], [], []
+    def on(x):      # the point of the hair straight out from the middle of the head, seen from outside
+        d = x - mid; d /= np.linalg.norm(d); h = hair.ray_cast(list(mid + d * .30), list(-d), .30)
+        return (None, None) if h[0] is None else (np.array(h[0]), d)
+    rows = [(x, s, 0.) for x in np.arange(-.075, .105, .0052) for s in (-1, 1)] + [(x, s, a) for a in (.35, .62, .90, 1.2) for x in np.arange(-.085, .10, .0085) for s in (-1, 1)]
+    for x0, s, a in rows:
+        a += g.uniform(-.10, .10) if a else .012; x0 += g.uniform(-.002, .002); back = np.clip(x0 / .11, -.8, .95); up = np.sqrt(1 - back * back); q = mid + .1 * np.array([back, s * np.sin(a) * up, np.cos(a) * up]); p, d = on(q)
+        if p is None or p[2] < e[2] + z0: continue
+        L, k, wd, b, c, nl, lift = g.uniform(.060, .085), int(g.integers(6)), g.uniform(.0050, .0074), len(P) * 14, [], [], g.uniform(.0008, .0024); sw = g.normal() * .10; ok = True; R.append(p)
+        for j in range(7):
+            m = d; w = np.array([-.10 - .25 * max(back, 0) + sw * (j - 2) * .3, s * 1., -.35 - .9 * min(a + j * .10, 1.5)]); w = w - m * (w @ m); w /= np.linalg.norm(w); sd = np.cross(m, w); sd /= np.linalg.norm(sd); r = j / 6; z = wd * (.55 + .45 * min(1, r * 4)) * (1 - .30 * r); x = p + m * (lift * np.sin(np.pi * min(1, .15 + r * .95)) + .0006); c += [x - sd * z, x + sd * z]; nl += [m - sd * .22 + w * .1, m + sd * .22 + w * .1]; n_, dn = on(p + w * L / 6)
+            if n_ is None: ok = False; break
+            if np.linalg.norm(n_ - p) > L / 6 * 2.2: n_ = p + w * L / 6      # over a gap between two sheets
+            p, d = n_, dn
+        if not ok: R.pop(); continue
+        P.append(c); B.append(nl); U.append([[(k + .05 + .90 * z) / 6, j / 6] for j in range(7) for z in (0, 1)]); T.append(b + np.array([[2 * j + x_, 2 * j + y_, 2 * j + z_] for j in range(6) for x_, y_, z_ in ((0, 1, 3), (0, 3, 2))])); S.append([.50 if not a > .1 else .85] * 2 + [.80 if not a > .1 else .95] * 2 + [1] * 10)
+    P, U, T, S, B = map(np.array, (P, U, T, S, B)); return P, U, T, S, B / np.linalg.norm(B, axis=2, keepdims=True)
+def combed(h, w):
+    """the picture for comb(): six full locks that thin out at both ends"""
+    g = np.random.default_rng(12); C, A = np.zeros((h, w)), np.zeros((h, w)); y = (np.arange(h) + .5) / h; wd = w // 6; xx = np.arange(wd)[None] + .5
+    for k in range(6):
+        for _ in range(34):
+            a0, a1 = g.uniform(-.1, .10), g.uniform(.62, 1.02); r0, r1 = g.uniform(.10, .90), g.uniform(.08, .92); r1 = r0 * .7 + r1 * .3; x = (r0 + (r1 - r0) * y + g.normal() * .05 * np.sin(y * np.pi)) * wd; th = g.uniform(.7, 1.5) * wd / 48 * np.sqrt(np.clip((y - a0) / .08, 0, 1) * np.clip((a1 - y) / .30, 0, 1)); a = np.clip(th[:, None] + .5 - np.abs(xx - x[:, None]), 0, 1) * (th > 0)[:, None]; sl = slice(k * wd, k * wd + wd); t = g.uniform(.30, .62); C[:, sl] = C[:, sl] * (1 - a) + t * a; A[:, sl] = np.maximum(A[:, sl], a)
+    return np.where(A > .02, np.clip(C / np.maximum(A, .3), .2, .7), .42), A
