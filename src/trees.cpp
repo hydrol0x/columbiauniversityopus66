@@ -320,7 +320,7 @@ void buildTrees(World& w) {
         const bool chapel = length(p[0] - vec2{44.1f, 33.0f}) < .1f && p.size() == 5; if (chapel) { hedge(w, {p[2], p[3], p[4]}, wd, ht); p.resize(3); }      // along the west walk before the chapel the lawn lies open in the walk of early autumn (1150 to 1162), only the hedge at its south end stands
         const size_t v0 = w.st.v.size(), i0 = w.st.i.size(); hedge(w, p, lawn ? 1.0f : wd, lawn ? 1.18f : ht);
         if (pul || chapel) { Proto P; P.name = "hedge_corner" + std::to_string(k) + "_cold"; P.nlod = 1; P.dist[0] = 1e9f; P.radius = std::max(4.f, length(p.back() - p[0]) + 1.5f); const vec3 o{p[0].x, p[0].y, w.groundZ(p[0].x, p[0].y)}; auto& L = P.lod[0]; L.v.assign(w.st.v.begin() + long(v0), w.st.v.end()); for (size_t q = i0; q < w.st.i.size(); q++) L.i.push_back(w.st.i[q] - uint32_t(v0)); for (auto& v : L.v) v.p = v.p - o; w.st.v.resize(v0); w.st.i.resize(i0); w.addProto(std::move(P)); w.put("hedge_corner" + std::to_string(k) + "_cold", o, 0, 0, 0, {}, 1); } }
-    revsonPlants(w, hedge); median(w); broadwayPlants(w);
+    revsonPlants(w, hedge); median(w); southPlants(w); broadwayPlants(w);
     scatter(w, "ivy", 7.f, {"ivy_tuft"}, -190, -330, 190, 330, .7f, 1.2f, 6, -1); scatter(w, "ivy", 4.f, {"litter_leaf"}, -117, -115.4f, 114, -94.1f, .8f, 1.3f, 15, -1); lawnLeaves(w); scatter(w, "brick", .03f, {"litter_leaf"}, -190, -330, 190, 330, .8f, 1.3f, 8);
     riversidePlant(w); morningsidePlant(w); cherryWalk(w);
     size_t tr = 0, tn = 0; for (auto& p : w.protos) if (p.tree && p.name.rfind("tree_", 0) == 0) { tr += p.lod[0].i.size() / 3; tn++; } fprintf(stderr, "trees: %zu placed, %.0fk triangles per detailed tree, %.1fs\n", cnt, tr / 1000.f / tn, nowSeconds() - t0);

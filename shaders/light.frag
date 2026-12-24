@@ -105,6 +105,9 @@ void main() {
 #ifdef DBGE
     o = vec4(E, 1.); return;
 #endif
+#ifdef DBGS
+    o = vec4(alb.g * 3., rough * .8, sat(N.z) * .8, 1.) * 1500.; return;
+#endif
 #ifdef DBGA
     o = vec4(aob.r, g.b0.g, bn.g, 1.); return;
 #endif
