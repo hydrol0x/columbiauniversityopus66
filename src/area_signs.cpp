@@ -196,7 +196,7 @@ void build(World& w) {
     put("map_stand", 36.4f, -41.3f, 0); put("way_east_s", 36.4f, -41.3f, 0);                  // the west board's twin (276, 286): its words cannot be read, ours follow the list of the plan
     put("way_mudd", 46.5f, 147.45f, 0);
     put("way_south", 40.95f, -127.7f, 180 - 12.6f); put("lawn_hamilton", 52.6f, -189.38f, -3); put("lawn_furnald", -66.0f, -188.95f, 2); put("access_kent", 53.1f, -46.4f, 88); put("no_dogs", 44.65f, 3.75f, -60);
-    put("notice_case", 60.8f, 12.45f, 90); put("bed_plate", 75.50f, -211.55f, 90); put("bed_label", 75.80f, -210.30f, 0);
+    put("notice_case", 60.8f, 12.45f, 90); put("bed_plate", 74.65f, -210.20f, 90, 1.12f); put("bed_label", 75.05f, -208.90f, 0);      // in the bed before John Jay (sept 352, 354 and 356 together)
 }
 static Own reg({}, build, 1), regBins({}, sortBins, 2);
 }
