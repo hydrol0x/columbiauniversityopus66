@@ -19,7 +19,7 @@ void main() {
     // FILMCAM=1, for comparing with the film of the walk only, never for walking: its phone turns red towards purple. Measured on 264 patches of red brick, stone and paving against the colour four other
     // films give the same things: green is a seventh lower in the walk, for a dull red paver as for the reddest brick; pale stone (red over green = y) stays. It scatters by a tenth from frame to frame.
     if (uFilmCam.x > 0.) c.g *= 1. - uFilmCam.x * clamp(4. - 4. * uFilmCam.y * c.g / max(c.r, 1e-5), 0., 1.);
-    if (uNight > 0.) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(l * vec3(1.12, .99, .80), c, 1. - uNight * .55 * (1. - smoothstep(.0, .16, l)) * smoothstep(-.1, .25, (c.r - c.b) / max(c.r + c.b, 1e-5))); }      // in the dark colours fade, reds and blues first: the plaza's red brick is brown by lamplight in all night photographs
+    if (uNight > 0.) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(l * vec3(1.12, .99, .80), c, 1. - uNight * max(.55 * (1. - smoothstep(.0, .16, l)), .34 * smoothstep(1.9, 3.4, c.r / max(c.g, 1e-5))) * smoothstep(-.1, .25, (c.r - c.b) / max(c.r + c.b, 1e-5))); }      // in the dark colours fade, reds and blues first: the plaza's red brick is brown by lamplight in all night photographs
     c = film(c);
     c += (hash12(gl_FragCoord.xy + mod(FRAME, 61.) * 7.) - .5) * uPost.w; o = vec4(sat3(c), 1.);
 }

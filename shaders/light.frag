@@ -48,7 +48,10 @@ vec3 rounded(vec3 N, vec3 P, float d, float dist) {
 }
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
-    if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D); o = vec4(col, 1.); return; }
+    if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) {      // a grey ball lit by the sun from wherever that stands; thin cloud before it glows
+            float m = dot(D, uMoon.xyz); vec3 e = D - uMoon.xyz * m; float r2 = dot(e, e) / (.00452 * .00452); if (m > 0. && r2 < 1.) { vec3 n = e / .00452 - uMoon.xyz * sqrt(1. - r2); col += vec3(1., .93, .80) * uMoon.w * sk.a * sqrt(sat(dot(n, uSunDir.xyz) * 1.2)) * smoothstep(1., .85, r2) * (.72 + .28 * smoothstep(-.3, .3, sin(n.x * 5. + 1.) * sin(n.z * 4. + n.y * 3.))); }
+            float full = .5 - .5 * dot(uMoon.xyz, uSunDir.xyz); if (m > .7) col += vec3(1., .93, .80) * uMoon.w * full * 6.4e-5 * (hgMoon(m, .90) * .5 + hgMoon(m, .6)) * mix(.10, 1., sat((1. - sk.a) * 3.) * smoothstep(0., .25, sk.a)); }
+        col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D); o = vec4(col, 1.); return; }
     vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(.04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
     if (cls < 2) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));

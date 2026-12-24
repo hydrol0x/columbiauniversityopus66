@@ -1,5 +1,6 @@
 // Light of the lamps at any hour: how a lamp throws it, and what stands in its way (src/lampshade.cpp lays the pictures of its surroundings into the maps of the sun, which are idle by then).
-// l2: first of its six pictures + 1024 x map, how far they have faded in, kind (1 lantern or globe, 2 street lamp that shines downward only), half its width
+// l2: first of its six pictures + 1024 x map, how far they have faded in, kind (1 lantern or globe, 2 street lamp that shines downward only), how far it reaches
+float hgMoon(float mu, float g) { float d = 1. + g * g - 2. * g * mu; return (1. - g * g) / (12.566 * d * sqrt(d)); }      // haze and thin cloud round the moon
 float lampThrow(float kind, float down) {      // against a lamp that shines alike to all sides; down: 1 straight below
     return kind > 1.5 ? smoothstep(.02, .24, down) * mix(3.1, 1.2, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
 }
@@ -15,11 +16,11 @@ vec2 lampSeen(vec3 P, vec3 N, vec3 C, float reach, vec4 l2, float rnd, bool crow
     return mix(vec2(1., 0.), vec2(s, thr), l2.y);
 }
 vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 f0, float a, float metal, int cls, bool crown, float ao, float rnd) {
-    ivec2 G = ivec2(textureSize(uLG, 0).x / 3, textureSize(uLG, 0).y), cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, G))) return vec3(0); uvec4 A = texelFetch(uLG, cell, 0); if (A.x == 0u) return vec3(0); uvec4 B = A.w > 0u ? texelFetch(uLG, cell + ivec2(G.x, 0), 0) : uvec4(0u); vec3 col = vec3(0);
+    ivec2 G = ivec2(textureSize(uLG, 0).x / 5, textureSize(uLG, 0).y), cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, G))) return vec3(0); bool old = uHour.w < .5; if (old) cell.x += G.x * 3; uvec4 A = texelFetch(uLG, cell, 0); if (A.x == 0u) return vec3(0); uvec4 B = A.w > 0u ? texelFetch(uLG, cell + ivec2(G.x, 0), 0) : uvec4(0u); vec3 col = vec3(0);
     for (int i = 0; i < 8; i++) {
-        uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; int k = int(id) - 1; vec4 l0 = texelFetch(uLights, ivec2(0, k), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float dl = sqrt(d2); L /= dl; float nl = dot(N, L); if (nl <= 0. && cls != 2) continue;
-        vec4 l1 = texelFetch(uLights, ivec2(1, k), 0), l2 = texelFetch(uLights, ivec2(2, k), 0); if (l1.w > SWITCH) continue; w *= lampThrow(l2.z, L.z); if (w <= 0.) continue; vec2 s = uHour.w > .5 && uSunCol.w <= 0. ? lampSeen(P, N, l0.xyz, l0.w, l2, rnd + float(i) * .37, crown) : vec2(1., 0.); if (s.x + s.y <= 0.) continue;
-        float aa = min(1., a + l2.w / (2. * dl)); vec3 c = brdf(N, V, L, alb, f0, aa, metal, cls == 2) * s.x; if (s.y > 0.) c += alb / PI * vec3(.55, .62, .22) * s.y; col += c * l1.rgb * (LAMPS * w / max(d2, .06) * mix(1., ao, .6));
+        uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; int k = int(id) - 1; vec4 l0 = texelFetch(uLights, ivec2(0, k), 0); vec4 l2 = texelFetch(uLights, ivec2(2, k), 0); if (!old) l0.w = l2.w; vec3 L = l0.xyz - P; float d2 = dot(L, L), w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float dl = sqrt(d2); L /= dl; float nl = dot(N, L); if (!old && nl <= 0. && cls != 2) continue;
+        vec4 l1 = texelFetch(uLights, ivec2(1, k), 0); if (l1.w > SWITCH) continue; if (!old) w *= lampThrow(l2.z, L.z); if (w <= 0.) continue; vec2 s = uHour.w > .5 && uSunCol.w <= 0. ? lampSeen(P, N, l0.xyz, l0.w, l2, rnd + float(i) * .37, crown) : vec2(1., 0.); if (s.x + s.y <= 0.) continue;
+        float aa = min(1., a + .16 / (2. * dl)); vec3 c = brdf(N, V, L, alb, f0, aa, metal, cls == 2) * s.x; if (s.y > 0.) c += alb / PI * vec3(.55, .62, .22) * s.y; col += c * l1.rgb * (LAMPS * w / max(d2, .06) * mix(1., ao, .6));
     }
     return col;
 }
@@ -29,7 +30,7 @@ vec3 floods(vec3 P, vec3 N) {
 }
 // All the lamps farther off, from a table with one entry to 8 m (lampGrid in lampshade.cpp): on open ground together a lux or two.
 vec3 lampsFar(vec3 P, vec3 N) {
-    ivec2 G = ivec2(textureSize(uLG, 0).x / 3, textureSize(uLG, 0).y); vec2 q = (P.xy - uGrid.xy) * uGrid.z - .5, f = fract(q); ivec2 c = ivec2(floor(q)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c + 1, G))) return vec3(0); float E = 0.;
+    ivec2 G = ivec2(textureSize(uLG, 0).x / 5, textureSize(uLG, 0).y); vec2 q = (P.xy - uGrid.xy) * uGrid.z - .5, f = fract(q); ivec2 c = ivec2(floor(q)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c + 1, G))) return vec3(0); float E = 0.;
     for (int i = 0; i < 4; i++) { ivec2 o = ivec2(i & 1, i >> 1); vec4 t = vec4(texelFetch(uLG, c + o + ivec2(G.x * 2, 0), 0)); float S = t.x / 256., H = t.y / 1024., h = P.z - (t.w / 128. - 100.); vec2 V = (vec2(mod(t.z, 256.), floor(t.z / 256.)) - 127.5) / 127.; vec2 g = mix(1. - f, f, vec2(o)); float up = 1. / (1. + max(0., h - 3.) * max(0., h - 3.) * .004); E += g.x * g.y * (H * max(0., N.z) * smoothstep(4.5, 2., h) + S * up * max(0., .20 * length(N.xy) + .55 * dot(V, N.xy))); }
-    return vec3(1., .78, .50) * E;
+    return vec3(1., .82, .58) * E * 1.9;      // twice what the lamps alone give: walls and paving throw it on, and the photograph of 5 December wants it
 }

@@ -6,7 +6,7 @@ struct Renderer; struct SkyMap;
 const char* weatherName(int w); int weatherId(const char* s);      // "clear", "veil", "fair", "broken", "overcast", "wet"
 std::string momentName(const Moment& m);                              // "25 September, 18:56, high veils"
 bool parseMoment(const char* s, Moment& m);                           // at:0925-1856:veil
-vec3 moonAt(const Moment& m, float& phase);                           // direction as sunAt; phase: 0 new, 1 full
+int starsAt(const Moment& m, vec4 out[48]); vec3 moonAt(const Moment& m, float& phase);                           // direction as sunAt; phase: 0 new, 1 full
 struct Daylight {
     Moment m; bool on = false; struct Air { float v[34] = {0}; } wx, wxTo;      // the state of the air now and where it is going
     void set(Renderer& R, const Moment& to, bool snap); void step(Renderer& R, float dt); void picture(Renderer& R, struct SkyMap& s) /* the whole sky read back, for the tracer in bake.cpp */; GLuint tex() const { return fine ? tHi : tLo; }
