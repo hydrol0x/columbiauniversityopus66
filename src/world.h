@@ -123,7 +123,7 @@ void apseCourtGround(World& w);              // the sunken court east of St Paul
 void sakuraGround(World& w);                 // Sakura Park: the terrace as it is, not the slope of the coarse terrain (area_sakura.cpp)
 void grantGround(World& w);                  // terrace, steps and plaza of Grant's Tomb (b_grant.cpp)
 void closeGround(World& w);                  // the close of the cathedral (b_close.cpp)
-bool northBox(float x, float y); bool southBox(float x, float y); void northGround(World& w);      // area_north.cpp
+bool northBox(float x, float y); bool southBox(float x, float y); bool southBed(const World& w, vec2 p); void southPlants(World& w); void northGround(World& w);      // area_north.cpp
 void gardenGround(World& w);                 // lawns of Morningside Gardens (b_gardens.cpp)
 void seminaryGround(World& w);               // court of the Jewish Theological Seminary (b_jts.cpp)
 bool underLine(float x, float y); void viaductGround(World& w);      // area_viaduct.cpp

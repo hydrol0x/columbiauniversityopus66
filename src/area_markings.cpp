@@ -12,7 +12,7 @@ float lot(float a, float b = 0) { uint32_t h = uint32_t(int(std::floor(a * 16)) 
 void put(Mark m) { m.seed = std::floor(lot(m.o.x, m.o.y) * 400); marks.push_back(m); }
 // ---- where there is road ---------------------------------------------------------------------------------------------
 struct RoadMap {
-    static constexpr float X = -452, Y = -790, C = 4; static constexpr int W = 223, H = 445; std::vector<std::vector<int>> cell; std::vector<SurfTri>* g = nullptr;
+    static constexpr float X = -452, Y = -950, C = 4; static constexpr int W = 223, H = 485; std::vector<std::vector<int>> cell; std::vector<SurfTri>* g = nullptr;
     void init(World& w) { g = &w.ground["road"]; cell.assign(size_t(W) * H, {}); for (size_t k = 0; k < g->size(); k++) { auto& t = (*g)[k]; int i0 = std::max(0, int((std::min({t.a.x, t.b.x, t.c.x}) - X) / C)), i1 = std::min(W - 1, int((std::max({t.a.x, t.b.x, t.c.x}) - X) / C)), j0 = std::max(0, int((std::min({t.a.y, t.b.y, t.c.y}) - Y) / C)), j1 = std::min(H - 1, int((std::max({t.a.y, t.b.y, t.c.y}) - Y) / C)); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) cell[size_t(j) * W + i].push_back(int(k)); } }
     bool on(vec2 p) const { int i = int((p.x - X) / C), j = int((p.y - Y) / C); if (p.x < X || p.y < Y || i >= W || j >= H) return false; for (int k : cell[size_t(j) * W + i]) { auto& t = (*g)[size_t(k)]; vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float s = cross(b - a, c - a) < 0 ? -1.f : 1.f; if (cross(b - a, p - a) * s >= -1e-3f && cross(c - b, p - b) * s >= -1e-3f && cross(a - c, p - c) * s >= -1e-3f) return true; } return false; }
     float reach(vec2 p, vec2 d, float most = 14) const { float t = 0; while (t < most && on(p + d * t)) t += .1f; return t; }      // how far the road goes on from p
@@ -282,9 +282,16 @@ void inTheRoad(World& w) {
     // elsewhere by lot: along the middle of each street, one every thirty metres or so; every third in a collar of newer paving
     for (auto& r : roads(w)) { if (r.cls == "service" || r.cls == "footway" || r.cls == "motorway" || r.cls == "motorway_link") continue; float run = 9; for (size_t k = 0; k + 1 < r.p.size(); k++) { vec2 a = r.p[k], d = r.p[k + 1] - a; float L = length(d); d = normalize(d); while (run < L) { vec2 p = a + d * run; float h = lot(p.x, p.y), h2 = lot(p.y + 3, p.x), h3 = lot(p.x * 1.7f, p.y + 8); run += 17 + 26 * h; p = p + vec2{-d.y, d.x} * ((h2 - .5f) * 5.2f); if (std::fabs(p.x) > 410 || p.y < -640 || p.y > 975 || (p.x < -300 && p.y > 640) || (p.x > -162 && p.x < -120 && p.y > -284 && p.y < 396) || (p.x > 121 && p.x < 149 && p.y > -122 && p.y < -86) || !road.on(p) || !road.on(p + d) || !road.on(p - d)) continue; addCover(p.x, p.y, h3 < .22f ? .50f : .34f + .07f * h2, int(h * 2.999f), h3 > .68f ? (h2 < .6f ? -.60f : .60f) : 0, h2 < .5f ? .72f : 1.22f); } run -= L; } }
 }
+// Below 108th Street, seen from there only: crossings at 107th and 106th Street and lane lines, placed after the kerbs of the survey, not after a photograph
+void southward(World& w) {
+    static const Fit F[] = {{-130, -821.2f, 1, 0, 1.9f, .88f, 0, 26, .1f, 9107001}, {-122, -838.6f, 1, 0, 1.9f, .88f, .2f, 34, .1f, 9107002}, {-159, -829.8f, 0, 1, 1.9f, .86f, 0, 5, .1f, 9107003}, {-105.5f, -829.6f, 0, 1, 1.9f, .86f, 0, 5, .1f, 9107004}, {131, -821.2f, 1, 0, 1.9f, .9f, 0, 10, .1f, 9107005}, {131, -838.4f, 1, 0, 1.9f, .9f, .3f, 10, .1f, 9107006}, {119.4f, -829.2f, 0, 1, 1.9f, .86f, 0, 5, .1f, 9107007}, {144, -829.2f, 0, 1, 1.9f, .86f, 0, 5, .1f, 9107008}, {405.8f, -821.4f, 1, 0, 1.9f, .9f, 0, 9, .1f, 9107009}, {405.8f, -838, 1, 0, 1.9f, .9f, .3f, 9, .1f, 9107010}, {-108, -902.4f, 1, 0, 2, .88f, 0, 48, .1f, 9106001}, {131, -902.4f, 1, 0, 2, .9f, 0, 10, .1f, 9106002}, {405.8f, -902.4f, 1, 0, 2, .9f, 0, 9, .1f, 9106003}};
+    for (auto& f : F) crossing(f);
+    for (vec2 y : {vec2{-817, -762}, vec2{-898, -843}}) { for (float x : {128.6f, 131.7f, 134.8f}) line({x, y.x}, {x, y.y}, .11f, WHITE, .2f, 2.9f, 6.4f, .3f); for (float x : {402.6f, 405.8f, 409.f}) line({x, y.x}, {x, y.y}, .11f, WHITE, .2f, 2.9f, 6.4f, .3f); }
+    for (auto& r : roads(w)) if (r.name == "Broadway" || r.name == "West End Avenue") for (size_t i = 0; i + 1 < r.p.size(); i++) { vec2 a = r.p[i], b = r.p[i + 1]; if (std::max(a.y, b.y) > -759 || std::min(a.y, b.y) < -940 || length(b - a) < 4) continue; const vec2 d = normalize(b - a), n{d.y, -d.x}; for (float u = 3; u < length(b - a) - 3; u += 9.5f) { const vec2 c = a + d * u; bool gap = false; for (float y : {-829.8f, -915.f}) gap |= std::fabs(c.y - y) < (y < -900 ? 16 : 13); if (gap) continue; for (float s : {-1.6f, 1.6f}) if (road.on(c + n * (s * 2.1f))) line(c + n * s, c + n * s + d * 2.9f, .11f, WHITE, .2f); } }
+}
 bool made = false;
 void make(World& w) {
-    if (made) return; made = true; road.init(w); for (auto& f : FITS) crossing(f); amsterdam(); broadway(); viaduct(); driveHead(); acrossTown(); inTheRoad(w);
+    if (made) return; made = true; road.init(w); for (auto& f : FITS) crossing(f); amsterdam(); broadway(); southward(w); viaduct(); driveHead(); acrossTown(); inTheRoad(w);
     if (const char* f = getenv("MARKDUMP")) if (FILE* o = fopen(f, "w")) { for (auto& m : marks) { fprintf(o, "%d %.3f %.3f %.5f %.5f %.3f %.3f %g %g %g %g %g %g %g %g\n", m.kind, m.o.x, m.o.y, m.d.x, m.d.y, m.hu, m.hv, m.a.x, m.a.y, m.a.z, m.a.w, m.b.x, m.b.y, m.b.z, m.b.w); if (m.kind == SIGN) for (int k = 0; k < int(m.a.y) * 2; k++) { vec4 e = extra[size_t(m.a.x) + size_t(k)]; fprintf(o, "S %g %g %g %g\n", e.x, e.y, e.z, e.w); } } fclose(o); }
 }
 }  // namespace
@@ -301,7 +308,7 @@ void zebraGround(World& w) {
 }
 // The table the shader reads: squares of 2 m with the numbers of up to eight marks that reach into them, then the marks, then bars and strokes
 void markTable(World& w, MarkTable& t) {
-    make(w); std::stable_sort(marks.begin(), marks.end(), [](const Mark& a, const Mark& b) { return a.layer < b.layer; }); t.x0 = -564; t.y0 = -780; t.gw = 520; t.gh = 880; t.w = t.gw; int n = int(marks.size()), texels = n * 4 + int(extra.size()); t.h = t.gh + (texels + t.w - 1) / t.w; t.px.assign(size_t(t.w) * t.h * 4, 0); std::vector<uint8_t> used(size_t(t.gw) * t.gh, 0); int full = 0; auto* id = reinterpret_cast<uint16_t*>(t.px.data());
+    make(w); std::stable_sort(marks.begin(), marks.end(), [](const Mark& a, const Mark& b) { return a.layer < b.layer; }); t.x0 = -564; t.y0 = -940; t.gw = 520; t.gh = 960; t.w = t.gw; int n = int(marks.size()), texels = n * 4 + int(extra.size()); t.h = t.gh + (texels + t.w - 1) / t.w; t.px.assign(size_t(t.w) * t.h * 4, 0); std::vector<uint8_t> used(size_t(t.gw) * t.gh, 0); int full = 0; auto* id = reinterpret_cast<uint16_t*>(t.px.data());
     auto put4 = [&](int at, vec4 v) { memcpy(&t.px[(size_t(t.gh) * t.w + size_t(at)) * 4], &v, 16); }; const float grow = .8f;
     for (int k = 0; k < n; k++) {
         Mark m = marks[size_t(k)]; if (m.kind == ZEBRA) m.a.z += n * 4; if (m.kind == SIGN) m.a.x += n * 4; put4(k * 4, {m.o.x, m.o.y, m.d.x, m.d.y}); put4(k * 4 + 1, {m.hu, m.hv, float(m.kind), m.seed}); put4(k * 4 + 2, m.a); put4(k * 4 + 3, m.b);
