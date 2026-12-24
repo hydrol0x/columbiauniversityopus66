@@ -5,7 +5,7 @@
 namespace {
 struct Gait { float drawn, down /* how far the head is carried back and down when at ease, of its length */, step /* length of a step */, hip /* height of the hip */, beat /* wing beats a second */, up, dn /* how far the wings go, radians */; };
 const Gait& gait(int kind) { static const Gait g[BIRD_KINDS] = {
-    {.035f, .030f, .28f, .3f, 12.f, 1.0f, .65f}, {.030f, .030f, .30f, .3f, 15.f, 1.15f, .8f}, {.045f, .055f, .30f, .3f, 7.f, 1.2f, .85f}, {.03f, .03f, .30f, .3f, 4.3f, .75f, .5f}, {.03f, .02f, .30f, .3f, 11.f, 1.1f, .8f}, {.03f, .02f, .30f, .3f, 5.5f, .85f, .55f}, {.03f, .02f, .30f, .3f, 8.f, 1.0f, .65f}, {.03f, .02f, .30f, .3f, 18.f, 1.15f, .8f}}; return g[size_t(kind)]; }
+    {.035f, .030f, .28f, .3f, 12.f, 1.0f, .65f}, {.030f, .030f, .30f, .3f, 15.f, 1.15f, .8f}, {.022f, .028f, .30f, .3f, 7.f, 1.2f, .85f}, {.03f, .03f, .30f, .3f, 4.3f, .75f, .5f}, {.03f, .02f, .30f, .3f, 11.f, 1.1f, .8f}, {.03f, .02f, .30f, .3f, 5.5f, .85f, .55f}, {.03f, .02f, .30f, .3f, 8.f, 1.0f, .65f}, {.03f, .02f, .30f, .3f, 18.f, 1.15f, .8f}}; return g[size_t(kind)]; }
 }
 static void stand(int kind, BirdPose& p) { const float L = birdLength(kind); p.head = {-gait(kind).drawn * L, 0, -gait(kind).down * L}; }
 // Both feet over the ground: each stands still for more than half of the time while the body goes over it, then swings ahead
@@ -23,4 +23,5 @@ void birdShow(int kind, const char* pose, float t, BirdPose& p) {      // for pi
     if (is("peck")) { const vec3 h = {.10f * L, 0, -.52f * L}; p.pitch = -.42f; p.sink = .03f * L; p.head = h; p.headPitch = -1.0f; p.tail = .1f; return; }
     if (is("glide") || is("up") || is("down") || is("mid")) { p.head = {.03f * L, 0, -.10f * L}; p.open = true; p.tuck = 1; p.lift = is("up") ? g.up : is("down") ? -g.dn : .12f; p.bend = is("up") ? .25f : 0; p.pitch = -.35f; p.fan = .12f; }
 }
+__attribute__((weak)) float birdVoice(int) { return 0; }      // the sound (sound_world.cpp) has the real one
 const std::vector<BirdNow>& birdsNow() { static std::vector<BirdNow> v; return v; }
