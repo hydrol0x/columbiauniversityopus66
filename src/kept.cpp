@@ -193,7 +193,7 @@ static void last(); void end() {
 // ---- the world ------------------------------------------------------------------------------------------------
 // Every member by name, and as many names as there are members. IF THIS DOES NOT BUILD (names provided for structured binding): a member was added; write its name into both lists of its line.
 void fields(File& f, Mesh& m) { f(m.v, m.i); }
-void fields(File& f, Proto& p) { auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, fair, veil, leafy, nlod, vehicle, shadowLod] = p; f(name, ink, lod[0], lod[1], lod[2], dist, radius, body, tree, foliage, shadow, collide, day, eve, fair, veil, leafy, nlod, vehicle, shadowLod); }
+void fields(File& f, Proto& p) { auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, fair, veil, leafy, nlod, vehicle, farAs, shadeAs, shadowLod] = p; f(name, ink, lod[0], lod[1], lod[2], dist, radius, body, tree, foliage, shadow, collide, day, eve, fair, veil, leafy, nlod, vehicle, farAs, shadeAs, shadowLod); }
 void fields(File& f, Building::Surf& s) { auto& [t, p, tone] = s; f(t, p, tone); }
 void fields(File& f, Building& b) { auto& [bin, year, levels, z0, z1, c, name, mat, style, type, surf, lo, hi, hero] = b; f(bin, year, levels, z0, z1, c, name, mat, style, type, surf, lo, hi, hero); }
 void fields(File& f, Tree& t) { auto& [p, dbh, species] = t; f(p, dbh, species); }
