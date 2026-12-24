@@ -107,7 +107,7 @@ skinned('head', [('head', headf, np.stack([np.interp(VT[:, 0], [.64, .77, 1], [0
 used = lambda f: sorted({b for q in f for _, b in q}); box = lambda i: (*VT[i].min(0), *VT[i].max(0)); half = lambda b: (b[0], b[1], (b[0] + b[2]) / 2, b[3]); axis = lambda b: (b[0] + b[2]) / 2; hand_ = [b for b in used(handf) if VT[b][1] > .79]; wrist = [b for b in used(handf) if VT[b][1] <= .79]; red_ = [b for b in used(neckf) if VT[b][0] < .17 and VT[b][1] > .3]; neck_ = [b for b in used(neckf) if VT[b][1] <= .3]
 ba, bh = box(used(armf) + wrist), box(hand_); VA = laid(VT[:, 0], VT[:, 1], half(ba), (.668, .37, .996, .88), axis(ba), True); VH = laid(VT[:, 0], VT[:, 1], box(neck_), (.004, .004, .66, .35)); VH[hand_] = laid(VT[hand_, 0], VT[hand_, 1], half(bh), (.004, .37, .65, .996), axis(bh)); VH[wrist] = VA[wrist]; print('sheet', ba, bh, box(neck_), len(red_))
 if red_: VH[red_] = laid(VT[red_, 0], VT[red_, 1], box(red_), (.70, .90, .80, .99))
-skinned('hands', [('hands', handf + neckf, VH, (5400, 1300, 300)), ('hands_summer', armf, VA, (1300, 500, 160))], [body], .10)      # left and right share one place on the sheet
+skinned('hands', [('hands', handf + neckf, VH, (5400, 1300, 300)), ('hands_summer', armf, VA, (2600, 700, 200))], [body], .10)      # left and right share one place on the sheet
 # eyes, brows and lashes share one picture: left half eye above; brows right above, lashes right below
 C = np.zeros((N, N, 4)); R_ = np.zeros((N, N, 3)); R_[..., :2] = .5; R_[..., 2] = .6; h = N // 2; yy, xx = np.mgrid[0:h, 0:h]
 def put(p, x, y, alpha): a = picture(p)[::2, ::2] * .5 + picture(p)[1::2, 1::2] * .5; C[y:y + h, x:x + h] = a; C[y:y + h, x:x + h, 3] = a[..., 3] if alpha else 1
