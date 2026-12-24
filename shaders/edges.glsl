@@ -37,7 +37,12 @@ void edgeSwap(inout int mat, inout vec3 tint, inout vec2 uv, vec2 p, Rim r) {
     else s = lo > 0 ? .20 * n1 + .11 * n2 + .05 * n3 : .05 * n1 + .04 * n2 + .025 * n3;
     if (a > b ? r.d < -s : r.d < s) { bool earth = a > b && b == 0; mat = earth ? (a == 4 || a == 5 ? E_SOIL : mat) : r.o; tint = earth ? vec3(.40, .33, .29) : r.tint; uv = p; }
 }
-float crumbs(vec2 p, float dens, float px) { return max(spots(p, .019, .0010, .0052, dens * .8, px), spots(p * vec2(1., -1.) + 3.7, .0085, .0007, .0026, dens * 1.3, px)); }
+// splinters and flakes, not drops: turned any way, longer than wide, with corners
+float shard(vec2 p, float cell, float r0, float r1, float dens, float px) {
+    vec2 c = floor(p / cell), h = hash22(c + 211.), g = hash22(c * 1.7 + 505.3); if (g.x > dens) return 0.; float r = mix(r0, r1, g.y * g.y), e = max(r * .12, px), a = h.x * 97.; vec2 d = p - c * cell - mix(vec2(r * 1.3), vec2(cell - r * 1.3), h); d = mat2(cos(a), sin(a), -sin(a), cos(a)) * d; d.x += d.y * (h.y - .5) * 1.4; d.y = d.y * (1.3 + 1.6 * fract(h.y * 7.3)) + .25 * r * (h.x - .5) + d.x * d.x / r * (g.y - .4) * .6; d = abs(d);
+    return (1. - smoothstep(r - e, r + e, max(d.x + .35 * d.y, d.y * 1.15 + .2 * d.x))) * min(1., r * r * 1.7 / (e * e));
+}
+float crumbs(vec2 p, float dens, float px) { return max(shard(p, .019, .0014, .0068, dens * .8, px), shard(p * vec2(1., -1.) + 3.7, .0085, .0009, .0034, dens * 1.3, px)); }
 // Dirt, joints and growth along the borders. hgt: height in the relief of the surface, 0 in its joints.
 void edgeWear(int mat, vec3 P, float px, float hgt, bool ground, Rim r, Foot f, inout vec3 alb, inout float rough, inout vec3 N, inout float ao) {
     const vec3 DIRT = vec3(.050, .042, .032), GRIT = vec3(.190, .170, .138), MOSS = vec3(.052, .066, .021); vec2 p = P.xy; int kind = creep(mat);
