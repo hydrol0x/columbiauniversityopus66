@@ -10,7 +10,7 @@ def raster(f, p4, uv, cut, mask, W, H):
 def picture(m, tex=None, view=(0, 5), at=None, wide=300., W=900, H=700, ss=2, sun=(.5, .55, .7), bg=(.62, .64, .66), far=None):
     """view: turned round (0: from its left side, 90 from the front), looked down on, in degrees; wide: millimetres across; far: metres to the eye, None: no perspective. tex: dict c (linear 0..1), n (normal map), mask, rough"""
     a, e = np.radians(view[0]), np.radians(view[1]); d = -np.array([np.sin(a) * np.cos(e), np.cos(a) * np.cos(e), np.sin(e)]); r = np.cross(d, [0, 0, 1]); r /= np.linalg.norm(r); u = np.cross(r, d); p = m["p"]; at = (p.min(0) + p.max(0)) / 2 if at is None else np.asarray(at, float); q = p - at; W2, H2 = W * ss, H * ss; s = W2 / wide
-    dep = q @ d; w = np.ones(len(p)) if far is None else far * 1000 / (far * 1000 + dep); sun = r * -sun[0] - d * sun[1] + np.array([0, 0, 1.]) * sun[2]; p4 = np.stack([W2 / 2 + (q @ r) * s * w, H2 / 2 - (q @ u) * s * w, dep, w], 1); cut = m["k"][m["f"][:, 0], 0] == 1
+    dep = q @ d; w = np.ones(len(p)) if far is None else far * 1000 / (far * 1000 + dep); sun = r * -sun[0] - d * sun[1] + np.array([0, 0, 1.]) * sun[2]; p4 = np.stack([W2 / 2 + (q @ r) * s * w, H2 / 2 - (q @ u) * s * w, dep, w], 1); cut = np.isin(m["k"][m["f"][:, 0], 0], (1, 4))
     i, b, z = raster(m["f"], p4, m["uv"], cut if tex else None, tex["mask"] if tex else None, W2, H2); hit = i >= 0; f = m["f"][i[hit]]; bb = b[hit][:, :, None]; g = lambda x: (x[f] * bb).sum(1); N = g(m["n"]); N /= np.linalg.norm(N, axis=1, keepdims=True); back = (N @ d) > 0; pos = g(m["p"])
     col = np.full((len(f), 3), .35); rough = np.full(len(f), .7); uv = g(m["uv"])
     if tex:

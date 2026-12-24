@@ -106,6 +106,7 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 | white balance R G B | .96 1 1.16 | .945 1 1.24 | takes out 100 % of the light's colour under a high sun, 27 % at 8 degrees |
 | slope, half point | 1.02, 1.45 | 1.02, 1.45 | 1.23, 1.89 |
 | saturation | .82 | .82 | 1.10 |
+| colour taken back in the darks | 0 | 0 | half, none from 5 degrees below the horizon |
 | shoulder | 3.5e-4 | 3.5e-4 | 0 |
 | vignette | .45 | .45 | .15 |
 | bright blues fade to white by | .35 | .35 | 0 |
@@ -116,7 +117,7 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 - Exposure follows the logarithmic mean of the picture, weighted to the centre. The evening's white balance comes in over the first third of its way.
 - Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
 - Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
-- `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade` and `GLARE=a,b,c` in the environment try other numbers without a build.
+- `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade,bright,dark,darks` and `GLARE=a,b,c` in the environment try other numbers without a build.
 
 ### People
 
@@ -124,9 +125,9 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 
 The body is built by `tools/person`: `base.py` (mesh), `garments.py` (sews and drapes clothes), `tailor.py`, `shoe.py`, `extras.py`, `skin.py` (three ranges and pictures of each part), `motion.py` (clips) and `assemble.py` (writes `assets/person`). For a strip of pictures of a movement put a line `act name preset x y yaw keys from step pictures side distance height fov` into a list of `--shots`, e.g. `act walk overcast 0 -100 0 W@0-9 3 .0833 12 90 3.4 1 40`; it also prints how far the soles slid.
 
-**Others on campus** (menu, Graphics, "People": off, few, as filmed; off at the start, and always off in `--shots`, `--walk` and `--bench` unless `--people` is given). `src/people.cpp` moves up to about 420 of them between doors, subway stairs, benches and the steps of Low, as many as the hour, the day of the week, the season and the weather bring out; how many are in a view was counted in the film of October 2023. They walk on a map of half-metre squares (`src/nav.cpp`, made again with `--nav assets/world/nav.bin` when the ground or anything standing on it changes), wait for the walk signal and for cars, and go round each other and the walker. `--crowd OUT.ppm` lets them walk four minutes and counts what goes wrong.
+**Others on campus** (menu, Graphics, "People": off, few, as filmed; off at the start; read in beside the game when first switched on, which `tools/try_people.py OUTDIR` tries with real key presses; always off in `--walk` and `--bench` unless `--people` is given, and in `--shots` unless the list has a line `people few` or `people filmed`). `src/people.cpp` moves up to about 420 of them between doors, subway stairs, benches and the steps of Low, as many as the hour, the day of the week, the season and the weather bring out; how many are in a view was counted in the film of October 2023. They walk on a map of half-metre squares (`src/nav.cpp`, made again with `--nav assets/world/nav.bin` when the ground or anything standing on it changes), wait for the walk signal and for cars, and go round each other and the walker. `--crowd OUT.ppm` lets them walk four minutes and counts what goes wrong.
 
-Seven invented bodies (`tools/person/cast.json`) come out of the same mesh as the walker, whose clothes `warp.py` moves onto them; `things.py` makes what they carry, push or pull (telephones, cups, umbrellas, bicycles, suitcases), `more.py` skirts, shorts, tights, coat tails, tote bags and caps, `crowd_clips.py` how they sit, lie, wait and talk, `assemble_cast.py` puts it all into `assets/person/cast.bin`. Who is who and what they wear on a day comes from `src/wardrobe.cpp`, with the shares of colours counted in the same film. In a list for `--shots`: `people few|filmed|off`, `person X Y YAW CLIP[+arm_phone|arm_cup|arm_umbrella|arm_bike|arm_case] PHASE autumn3` (the third of the cast; `autumn:17` is number 17 of the crowd as they dress in autumn), `cost all` (what the crowd of the last picture costs).
+Seven invented bodies (`tools/person/cast.json`) come out of the same mesh as the walker, whose clothes `warp.py` moves onto them; `things.py` makes what they carry, push or pull (telephones, cups, umbrellas, bicycles, suitcases, towels), `more.py` skirts, shorts, tights, coat tails, tote bags and caps, `crowd_clips.py` how they sit, lie, wait and talk, `assemble_cast.py` puts it all into `assets/person/cast.bin`. Who is who and what they wear on a day comes from `src/wardrobe.cpp`, with the shares of colours counted in the same film. In a list for `--shots`: `people few|filmed|off`, `person X Y YAW CLIP[+arm_phone|arm_cup|arm_umbrella|arm_bike|arm_case] PHASE autumn3` (the third of the cast; `autumn:17` is number 17 of the crowd as they dress in autumn), `cost all` (what the crowd of the last picture costs).
 
 ### Birds and squirrels
 

@@ -125,6 +125,7 @@ void lowSide(World& w) {
     // walk between the chapel and Avery: stone stoop with topiary tubs, planting under the chapel wall, magnolia at the corner
     averyAreaway(w);
     // the bed at the low end of the stoop: lilyturf under the bare stems of a dogwood (878, 880)
+    { Rng h(1130); for (float y = 7.75f; y < 12.2f; y += .80f) for (float x = y < 8.6f ? 55.0f : 53.8f; x < 58.2f; x += .84f) { const float px = x + h.range(-.14f, .14f), py = y + h.range(-.12f, .12f); plant(w, h.i(3) ? "yew" : "juniper", px, py, h.range(.50f, .66f), h.range(.42f, .60f), {150, 172, 156}); } }      // dark low yews and junipers grown together under the hornbeam north of the court (1080, 1126, 1130)
     lilyturf(w, {{70.55f, 15.1f}, {72.45f, 15.1f}, {72.45f, 16.5f}, {70.55f, 16.5f}}, .27f, {205, 225, 205}); plant(w, "open", 71.7f, 15.9f, 1.25f, 2.5f, {190, 142, 132});
     lilyturf(w, {{59.9f, 11.45f}, {61.6f, 11.4f}, {61.65f, 12.7f}, {59.85f, 12.65f}}, .27f, {205, 225, 205}); m0(w, 60.5f, 12.1f); m0(w, 74.6f, 12.65f);
     // under the chapel's north wall: the young magnolia of 860 and 866 with low evergreens round it
@@ -179,7 +180,7 @@ void lawnCourt(World& w) {
         rk::Rail r = rk::iron(.19f); r.h = .75f; r.barHi = .735f; r.mids = {.07f}; r.barLo = .07f; r.pitch = .76f; r.collide = false; rk::rail(w, {{xa - .30f, y, mixf(zr, zt, .30f / (xa - xb)) + .16f}, {xb, y, zt + .16f}}, r); rk::strip(w, {{xa, y, zr}, {xb, y, zt}}, 1.f); m.frame({0, 0, 0}); /* a post, then three bars, .19 apart (1212) */ m.tint = STONE; }
     m.tint = {};
     // weeping evergreen on the south lawn
-    plant(w, "weeping", 60.4f, -55.3f, 3.9f, 3.8f, {255, 255, 255});
+    plant(w, "weeping", 60.0f, -55.6f, 2.5f, 3.0f, {255, 255, 255});
 }
 }
 // a square tub hung with ivy and the bare shrub standing in it
