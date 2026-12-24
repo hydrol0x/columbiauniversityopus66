@@ -29,7 +29,7 @@ void stack(World& w, float x, float y, float z0, float z1, bool alongY, bool sma
 const float Z[6] = {35.2f, 39.5f, 42.75f, 46.0f, 49.25f, 52.4f}, S[5] = {36.75f, 40.3f, 43.55f, 46.8f, 49.95f};      // floors and sills of the wings
 struct Bay { const char* n; float a; };
 void front(World& w, Fr& F, float a0, float a1, const std::vector<Bay>& B, float top, bool six) {      // storeys over a plinth; the north wing has a sixth
-    F.box(a0, a1, -.14f, .02f, 32.8f, 36.1f, SM, STD, NB | 16); F.mould(a0, a1, TABLE, 36.1f, SM, ST, -.02f, 0); for (int f = 0; f < (six ? 6 : 5); f++) { std::vector<WI> W; for (auto& b : B) { const bool wide = b.n[3] != '1'; W.push_back({f == 0 && wide ? b.n[3] == '3' ? "mg_3h" : "mg_2h" : b.n, b.a, f < 5 ? S[f] : 53.1f, hash2(int(b.a * 5) + f, 3) % 5 == 0}); } storey(F, L, a0, a1, f ? Z[f] : 32.5f, f < 5 ? Z[f + 1] : top, W); }
+    F.wall(a0, a1, 32.8f, 36.1f, {}, 0, SM, STD, -.14f); F.box(a0, a1, -.14f, .02f, 32.8f, 36.1f, SM, STD, NB | 16 | 4); F.mould(a0, a1, TABLE, 36.1f, SM, ST, -.02f, 0); for (int f = 0; f < (six ? 6 : 5); f++) { std::vector<WI> W; for (auto& b : B) { const bool wide = b.n[3] != '1'; W.push_back({f == 0 && wide ? b.n[3] == '3' ? "mg_3h" : "mg_2h" : b.n, b.a, f < 5 ? S[f] : 53.1f, hash2(int(b.a * 5) + f, 3) % 5 == 0}); } storey(F, L, a0, a1, f ? Z[f] : 32.5f, f < 5 ? Z[f + 1] : top, W); }
     F.mould(a0, a1, STR, 39.6f, SM, ST, 0, 0); F.mould(a0, a1, STR, 49.2f, SM, ST, 0, 0); if (six) F.mould(a0, a1, STR, 52.4f, SM, ST, 0, 0); else if (top > 52.5f) F.wall(a0, a1, 52.4f, top, {}, 0, L.m, L.t); F.mould(a0, a1, COP, top, SM, STL, 0, 0); (void)w;
 }
 void shell(World& w) {
