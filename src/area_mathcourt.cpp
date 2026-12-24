@@ -121,10 +121,8 @@ void planting(World& w) {
     // against the north side of Earl Hall: a broad yew at the corner of the walk (autumn 2026, 1462 to 1474)
     plant(w, "yew", -80.6f, 9.6f, 1.45f, 1.65f, {186, 200, 176}); plant(w, "yew", -80.2f, 7.4f, 1.35f, 1.5f, {180, 196, 172}); plant(w, "yew", -78.6f, 8.3f, 1.2f, 1.35f, {184, 198, 174});
     plant(w, "globe", -98.3f, 62.4f, .60f, 1.12f, {186, 206, 178});
-    // the bed south of Earl Hall between the branch walk and the shrubs of area_earlcourt.cpp (sept 1524 to 1532): bare brown earth along the walk and under the lace-leaf maple, a drift of yellow-green false spirea, low cover in the sun, two golden yews before the granite
-    { Rng e(1526); for (vec2 q : {vec2{-72.95f, -12.35f}, vec2{-72.25f, -12.55f}, vec2{-72.60f, -11.80f}, vec2{-71.80f, -12.05f}, vec2{-71.15f, -12.40f}, vec2{-71.25f, -11.60f}, vec2{-70.55f, -11.95f}, vec2{-73.30f, -11.45f}, vec2{-71.95f, -11.30f}, vec2{-70.65f, -11.25f}, vec2{-72.75f, -10.95f}}) flora(w, "ferny", q.x + e.range(-.08f, .08f), q.y - .35f + e.range(-.08f, .08f), e.range(.52f, .74f), e.range(.46f, .60f), {u8(222 + e.f() * 30), 255, u8(205 + e.f() * 30)});
-      for (float y = -13.45f; y < -9.9f; y += .27f) for (float x = -74.0f; x < -65.9f; x += .30f) { const float X = x + e.range(-.09f, .09f), Y = y + e.range(-.08f, .08f); const bool shrubs = X < -70.2f && X > -73.6f && Y > -13.05f && Y < -11.1f, bare = length(vec2{X + 70.05f, Y + 9.9f}) < 1.0f + .25f * e.f() || (X < -69.6f && Y < -13.15f + .3f * e.f()) || (X < -73.4f && Y < -11.6f); if (shrubs || bare || e.f() < (Y > -10.8f ? .35f : .08f)) continue; flora(w, "pachysandra", X, Y, e.range(.15f, .23f), e.range(.19f, .25f), {u8(226 + e.f() * 24), 246, 190}); }
-      plant(w, "yew", -72.3f, -8.55f, 1.05f, .85f, {226, 232, 158}); plant(w, "yew", -68.6f, -8.6f, 1.25f, .95f, {222, 230, 156}); }
+    // before the granite of Earl Hall's south side: two golden yews (sept 1524 to 1528); what is low there comes with floraEarl()
+    plant(w, "yew", -72.3f, -8.55f, 1.05f, .85f, {226, 232, 158}); plant(w, "yew", -68.6f, -8.6f, 1.25f, .95f, {222, 230, 156});
     // before Lewisohn: a row of box balls along the north edge of the lawn; low hoops where the walk south of Earl Hall meets the bricks (autumn 2026, 1538 to 1546)
     for (int k = 0; k < 9; k++) plant(w, "box", -89.55f - 1.02f * k + g.range(-.05f, .05f), -17.2f + g.range(-.04f, .04f), g.range(.40f, .45f), g.range(.62f, .72f), {u8(176 + g.f() * 22), 204, 168});
     rk::hoops(w, {{-83.2f, -13.40f}, {-87.9f, -13.40f}}, .40f, .20f);
@@ -135,3 +133,9 @@ void planting(World& w) {
 }
 }  // namespace
 static Own reg({}, build, 1), reg2({}, planting, 2);
+void floraEarl(World& w) {
+    // the bed south of Earl Hall between the branch walk and the shrubs of area_earlcourt.cpp (sept 1524 to 1532): bare brown earth along the walk and under the lace-leaf maple, a drift of yellow-green false spirea, low cover in the sun
+    { Rng e(1526); for (vec2 q : {vec2{-72.95f, -12.35f}, vec2{-72.25f, -12.55f}, vec2{-72.60f, -11.80f}, vec2{-71.80f, -12.05f}, vec2{-71.15f, -12.40f}, vec2{-71.25f, -11.60f}, vec2{-70.55f, -11.95f}, vec2{-73.30f, -11.45f}, vec2{-71.95f, -11.30f}, vec2{-70.65f, -11.25f}, vec2{-72.75f, -10.95f}}) flora(w, "ferny", q.x + e.range(-.08f, .08f), q.y - .35f + e.range(-.08f, .08f), e.range(.52f, .74f), e.range(.46f, .60f), {u8(222 + e.f() * 30), 255, u8(205 + e.f() * 30)});
+      for (float y = -13.45f; y < -9.9f; y += .27f) for (float x = -74.0f; x < -65.9f; x += .30f) { const float X = x + e.range(-.09f, .09f), Y = y + e.range(-.08f, .08f); const bool shrubs = X < -70.2f && X > -73.6f && Y > -13.05f && Y < -11.1f, bare = length(vec2{X + 70.05f, Y + 9.9f}) < 1.0f + .25f * e.f() || (X < -69.6f && Y < -13.15f + .3f * e.f()) || (X < -73.4f && Y < -11.6f); if (shrubs || bare || e.f() < (Y > -10.8f ? .35f : .08f)) continue; flora(w, "pachysandra", X, Y, e.range(.15f, .23f), e.range(.19f, .25f), {u8(226 + e.f() * 24), 246, 190}); }
+    }
+}
