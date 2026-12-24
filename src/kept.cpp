@@ -160,12 +160,18 @@ void fields(File& f, Terrain::Grid& g) { auto& [x0, y0, st, w, h, z] = g; f(x0, 
 void fields(File& f, Terrain& t) { auto& [a, b, c] = t; f(a, b, c); }
 void fields(File& f, Json& j) { auto& [t, n, s, a, o] = j; f(t, n, s, a, o); }
 static void all(File& f, World& w) {
+    if (f.writing) for (auto& r : w.stairR) { World::StairR t; memset(static_cast<void*>(&t), 0, sizeof t); memcpy(t.r, r.r, sizeof t.r); t.d = r.d; memcpy(t.a, r.a, sizeof t.a); memcpy(t.b, r.b, sizeof t.b); memcpy(static_cast<void*>(&r), &t, sizeof t); }      // nothing between the members: two starts shall give the same file
     auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll] = w;
     f(static_cast<Mesh&>(st), static_cast<Mesh&>(gl), static_cast<Mesh&>(stains), ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll);
     keepsTraffic(f); keepsRoofs(f); keepsSprigs(f); keepsMarkings(f);
 }
 bool world(World& w) { if (read("world", [&](File& f) { all(f, w); })) return true; const float r = w.cityRadius; w.~World(); new (&w) World; w.cityRadius = r; return false; }
-void keepWorld(World& w) { write("world", [&](File& f) { all(f, w); }); }
+void keepWorld(World& w) {
+    write("world", [&](File& f) { all(f, w); }); if (!gHash) return;
+    auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll] = w; auto one = [](const char* n, auto& x) { tell(n, [&](File& f) { f(x); }); };      // to see which one differs
+    one("  st.v", st.v); one("  gl.v", gl.v); one("  stains.v", stains.v); one("  ink", ink); one("  mirrorTree", mirrorTree); one("  protos", protos); one("  inst", inst); one("  lights", lights); one("  bld", bld); one("  trees", trees); one("  terrain", terrain); one("  feat", feat); one("  ground", ground); one("  curbFaces", curbFaces); one("  edges", edges); one("  protoId", protoId); one("  colTri", colTri); one("  rng", rng); one("  gIdx", gIdx); one("  gAll", gAll); one("  radius", cityRadius); one("  stairR", stairR); one("  st.i", st.i); one("  gl.i", gl.i); one("  stains.i", stains.i);
+    tell("  traffic", keepsTraffic); tell("  roofs", keepsRoofs); tell("  sprigs", keepsSprigs); tell("  markings", keepsMarkings);
+}
 }
 #else
 namespace kept { void File::raw(void*, size_t) {} void File::big(void*, size_t, size_t) {} void File::big(void*, void* (*)(void*, size_t), size_t, size_t) {} bool begin(const std::string&, bool) { return false; } bool world(World&) { return false; } void keepWorld(World&) {} bool read(const char*, const std::function<void(File&)>&) { return false; } void write(const char*, const std::function<void(File&)>&) {} void end() {} void away(const std::function<void()>& f) { load::away(f); } void hash(const char*, const void*, size_t) {} }
