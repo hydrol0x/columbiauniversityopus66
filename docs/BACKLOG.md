@@ -53,7 +53,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).
-39. Low Library's rotunda, the entrance halls of Butler, Lerner and Hamilton.
+39. Low Library's rotunda, the entrance halls of Butler, Lerner and Hamilton. Seen through their doors (Lerner through its glass front) since 24 December; not yet to walk into.
 
 ## The engine
 40. Finer contact shadows for grass, chairs and railings.

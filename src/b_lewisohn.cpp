@@ -10,7 +10,7 @@ const float XW = -117.6f, XE = -100.f, YS = -61.4f, YN = -16.92f, YA = -50.55f, 
 const float LEN = YN - YS, MID = LEN / 2, PAV = YN - YB;                                                   // front length, its centre, pavilion width
 const float PX = -118.1f, PN = -14.35f, PS = -62.0f;                                                       // base on Broadway, north and south edges
 const float ZLED = 46.15f, ZSILL = 47.23f, ZBELT = 61.97f, ZATT = 63.20f, ZSOF = 66.13f, ZCOR = 66.60f;
-const Tint ST{195, 188, 173}, STD{179, 172, 157}, BASE{185, 178, 162}, BRK{191, 169, 172}, SASH{205, 205, 200}, BLIND{152, 158, 152}, COP{215, 230, 219};
+const Tint ST{195, 188, 173}, STD{179, 172, 157}, BASE{185, 178, 162}, BRK{191, 169, 172}, SASH{205, 205, 200}, BLIND{124, 122, 112}, COP{215, 230, 219};
 const Mat L = M_PALESTONE;                                             // colours measured in the films from the air
 // ---- parts that stretch with their opening: vertex = anchor * half-size + offset ---------------------------------------
 struct A { float a, o; };
@@ -99,8 +99,10 @@ struct Wall {
         ashlar(v0, zj, ch); b.tint = {}; }
     void mould(const std::vector<vec2>& p, const std::vector<Prof>& pr, float z, Mat m = L, Tint t = ST) { in(t); b.sweep(p, false, pr, z, m); b.tint = {}; }
     void sash(float x, float z0, float ww, float wh, float y) {      // each window gets its own room and a pale blind drawn down to a quarter, half ...
-        const int h = int(hash2(int((f.o.x + f.o.y * 3) * 10 + x * 57), int(z0 * 9)) >> 1); const float v = hashf(h, 3); const int c = v < .34f ? 0 : v < .46f ? 1 : v < .74f ? 2 : v < .90f ? 3 : 4; const vec3 p = fp(f, x, y, z0 + wh / 2);
-        w.put("win_dh", p, f.yaw, ww / 2, wh / 2, SASH, 1, h96::clearRoom(hashf(h, 5) * .6f)); if (c) w.put(std::string("h96_shade") + char('0' + c), p, f.yaw, ww / 2, wh / 2, BLIND); }
+        const int h = int(hash2(int((f.o.x + f.o.y * 3) * 10 + x * 57), int(z0 * 9)) >> 1); const float v = hashf(h, 3); int c = v < .34f ? 0 : v < .46f ? 1 : v < .74f ? 2 : v < .90f ? 3 : 4; const vec3 p = fp(f, x, y, z0 + wh / 2);
+        static const struct { float y; int low, mid; } SEEN[] = {{-20.2f, 9, 1}, {-24.3f, 2, 0}, {-29.9f, 9, 8}, {-33.7f, 8, 0}, {-44.6f, 2, 6}, {-48.4f, 3, 6}, {-54.f, 3, 2}, {-58.1f, 0, 0}};      // the front to the walk, window by window (September film, 1590 to 1660)
+        if (std::sin(f.yaw) > .9f && p.z < 56.5f) for (auto& q : SEEN) if (std::fabs(p.y - q.y) < 1) c = p.z < 51.5f ? q.low : q.mid;
+        w.put("win_dh", p, f.yaw, ww / 2, wh / 2, SASH, 1, h96::clearRoom(hashf(h, 5) * .6f)); if (c) w.put("h96_shade" + std::to_string(c), p, f.yaw, ww / 2, wh / 2, BLIND); }
     void dh(float x, float z0, float ww, float wh, const char* trim, bool key = false, float rev = .32f) { sash(x, z0, ww, wh, rev - .06f); if (trim) put(trim, x, 0, z0 + wh / 2, ww / 2, wh / 2); if (key) put("lw_wedge", x, 0, z0 + wh); }
 };
 const float W1 = 1.58f, H1 = 3.70f, Z2 = 52.96f, H2 = 3.24f, Z3 = 58.27f, H3 = 2.93f, Z4 = 63.38f, H4 = 2.02f;
