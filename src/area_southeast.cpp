@@ -125,6 +125,9 @@ void hamiltonBed(World& w) {
     screen(w, "burlap_h", {{48.95f, -128.2f}, {48.95f, -138.05f}, {54.3f, -138.25f}}, 1.12f, 21);
 }
 void cornerPlants(World& w) {
+    // right of the ramp down to John Jay: round yews behind the kerb, leafy and twiggy shrubs over dark soil under the bronze maple (sept 314 to 318)
+    for (vec4 q : {vec4{50.35f, -228.75f, .46f, .78f}, vec4{51.15f, -228.62f, .50f, .86f}, vec4{51.98f, -228.60f, .44f, .74f}, vec4{52.72f, -228.62f, .40f, .66f}, vec4{53.40f, -228.66f, .36f, .56f}}) plant(w, "yew", q.x, q.y, q.z, q.w);
+    plant(w, "laurel", 52.9f, -229.75f, .62f, 1.15f, {214, 226, 176}); plant(w, "canes", 51.9f, -229.55f, .55f, 1.35f, {170, 156, 140}); plant(w, "leucothoe", 50.9f, -230.2f, .75f, .95f, {190, 210, 170}); plant(w, "laurel", 53.8f, -230.3f, .55f, .95f, {200, 214, 176});
     for (float y : {-129.2f, -130.9f, -132.6f, -134.3f}) plant(w, "yew", 53.1f, y, .85f, .85f); for (float x : {50.6f, 52.0f, 53.3f}) plant(w, "yew", x, -135.9f, .75f, .8f); for (vec2 q : {vec2{51.2f, -136.9f}, {52.6f, -137.0f}, {53.7f, -136.9f}, {50.2f, -134.2f}, {50.1f, -131.4f}}) plant(w, "canes", q.x, q.y, .62f, 1.25f, {176, 120, 110});
      plant(w, "euonymus", 29.2f, -209.3f, .5f, .7f, {255, 255, 200}); plant(w, "leucothoe", 34.3f, -209.4f, 1.05f, 2.1f, {176, 156, 150}); plant(w, "canes", 28.7f, -210.35f, .7f, 2.7f, {170, 130, 110});
     for (auto& q : std::vector<std::array<float, 4>>{{39.7f, -210.5f, .95f, 2.0f}, {41.35f, -210.8f, .8f, 1.6f}, {41.5f, -216.4f, 1.15f, 2.0f}, {41.6f, -219.2f, 1.1f, 1.9f}}) plant(w, "laurel", q[0], q[1], q[2], q[3], {150, 164, 158});      // pieris with its red young leaves (1700)
