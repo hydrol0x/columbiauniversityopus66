@@ -132,7 +132,6 @@ rain_light rain_light 0 707200 1 0.0
 rain_heavy rain_heavy 0 969600 1 0.0
 rain_leaves rain_leaves 0 816000 1 0.0
 rain_puddle rain_puddle 0 527999 1 0.0
-drip drip 0 832000 1 2.6
 rain_stone rain_stone 0 336000 1 0.0
 rain_grass rain_grass 0 425600 1 0.0
 rain_cloth rain_cloth 0 345600 1 0.0
