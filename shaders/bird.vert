@@ -15,6 +15,6 @@ void main() {
 #else
     vK = vec4(pic.xyz, kind); vUV = vec3(aUV, open); vU = texelFetch(uBones, ivec2(140, row), 0); vN = vec3(dot(A.xyz, aN.xyz), dot(B.xyz, aN.xyz), dot(C.xyz, aN.xyz)); A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 69, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 70, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 71, row), 0) * aW[k]; }
-    vP = w; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + vec3(dot(A, p), dot(B, p), dot(C, p)), 1.); gl_Position = uVP * vec4(w, 1.);
+    vP = w; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + vec3(dot(A, p), dot(B, p), dot(C, p)), 1.); gl_Position = seat(w, 0.);
 #endif
 }

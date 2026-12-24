@@ -77,7 +77,7 @@ def finish(C, name, to=None, bob=1, lean=0, armout=0, report=True, run=False, ah
     for s, sg in (('_l', 1), ('_r', -1)):
         for b in ('clavicle',): i = ID[b + s]; M = ortho(G[:, i].mean(0)); G[:, i] = G[:, ID['spine_03']] @ ortho(np.eye(3) + .5 * (M.T @ G[:, i] - np.eye(3)))
         for b, c in (('upperarm', 'lowerarm'),):
-            i = ID[b + s]; dr = (H[ID[c + s]] - H[i]); dr /= np.linalg.norm(dr); d = G[:, i] @ dr; ab = np.degrees(np.arctan2(d[:, 1] * sg, -d[:, 2] + 1e-9)); w0 = (6 if run else 10) + armout; sh = w0 - ab.mean(); R = axis([1, 0, 0], sh * sg)
+            i = ID[b + s]; dr = (H[ID[c + s]] - H[i]); dr /= np.linalg.norm(dr); d = G[:, i] @ dr; ab = np.degrees(np.arctan2(d[:, 1] * sg, -d[:, 2] + 1e-9)); w0 = (5 if run else 5.5) + armout; sh = w0 - ab.mean(); R = axis([1, 0, 0], sh * sg)
             for q in ('upperarm', 'lowerarm', 'hand'): G[:, ID[q + s]] = R @ G[:, ID[q + s]]
         if not run:      # how far the arm swings, and an elbow that stays bent a little and gives with the swing
             u, lo_, ha_ = (ID[q + s] for q in ('upperarm', 'lowerarm', 'hand')); side = lambda i, j: (lambda e: np.degrees(np.arctan2(e[:, 0], -e[:, 2])))(np.einsum('kij,j->ki', G[:, i], H[j] - H[i])); turn_ = lambda deg: np.stack([axis([0, 1, 0], -x) for x in deg])
