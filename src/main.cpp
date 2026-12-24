@@ -154,7 +154,7 @@ static void tick() {
         update(a, dt); trafficStep(a.w, dt, a.me.s.flying ? a.cam.p : a.me.s.feet + vec3{0, 0, 1.6f}, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(a.me.s, dt); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d);      // people: the player first (person.h)
         const Walker& s = a.me.s; gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt); gPeople.draw(a.shown, a.r.people);      // the others
         birdsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt);
-    } else if (static int shown = -1; shown != gPeople.level() * 2 + gPeople.ready()) {      // switched in the menu: seen behind it at once, or as soon as they are ready
+    } else if (static int shown = -1; shown != gPeople.level() * 2 + gPeople.ready() || gPeople.placing()) {      // switched in the menu: seen behind it at once, or as soon as they are ready
         shown = gPeople.level() * 2 + gPeople.ready(); a.r.people.clear(); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); gPeople.step(startMoment(a), a.shown.p, {0, 0, -99}, {0, 0}, 0); gPeople.draw(a.shown, a.r.people, true);
     } else { a.shown.fov = a.me.set.fov + (a.feel.lens() > 0 ? 12 * a.feel.strength : 0); for (auto& d : a.r.people) d.before = d.now, d.at0 = d.at, d.yaw0 = d.yaw; birdsStill(); }
     soundHush(!glfwGetWindowAttrib(a.win, GLFW_FOCUSED) ? 0.f : a.r.paused ? .35f : 1.f); soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt);
