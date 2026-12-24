@@ -38,7 +38,7 @@ def keep(l, g):
     return pack.Lod(np.concatenate(V), np.concatenate(U), np.array(T), np.concatenate(W))
 def sling(d, top):
     """a bag at the left hip, a little behind it, its strap over the right shoulder: laid round the finished top of that season"""
-    J = d['joints']; l = top[0]; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w = np.asarray(l.w); m = (w[:, arm].sum(1) < .35) | ((np.abs(l.v[:, 1]) < sh[1] * .86) & (l.v[:, 2] > sh[2] - .02)); P, Q = l.v[m], w[m]; tree = cKDTree(P); hip = J[ID['thigh_l']]; sh = J[ID['upperarm_r']]
+    J = d['joints']; l = top[0]; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w = np.asarray(l.w); sh = J[ID['upperarm_r']]; m = (w[:, arm].sum(1) < .35) | ((np.abs(l.v[:, 1]) < sh[1] * .86) & (l.v[:, 2] > sh[2] - .02)); P, Q = l.v[m], w[m]; tree = cKDTree(P); hip = J[ID['thigh_l']]
     a, b = np.array([J[ID['spine_03']][0], sh[1] * .52, sh[2] + .05]), np.array([J[ID['pelvis']][0], .155, hip[2] + .05]); c = (a + b) / 2; e = (b - a) / np.linalg.norm(b - a); X = np.array([1., 0, 0]); nrm = np.cross(X, e); r = []
     for n in (40, 20, 10):
         t = np.arange(n) * 2 * np.pi / n; s = (P - c); s = s[np.abs(s @ nrm) < .045]; s = np.stack([s @ X, s @ e, np.zeros(len(s))], 1); R = round_(s, np.zeros(2), t); D = np.cos(t)[:, None] * X + np.sin(t)[:, None] * e; q = Mesh(); C = c + D * (R + .015)[:, None]; side = nrm * .019
@@ -47,20 +47,23 @@ def sling(d, top):
         if n > 10: q.slab(o + [0, .034, .035], np.array([1., 0, 0]), np.array([0, 0, 1.]), np.array([0, -1., 0]), (.292, .135, .008), ('cloth', 'cloth', 'cloth'), .03, 4 if n > 20 else 2)      # its flap
         v, u, f = q.out(); g, i = tree.query(v, 8); z = 1 / (g + .01); B = (Q[i] * (z / z.sum(1, keepdims=True))[..., None]).sum(1); B[k:] = 0; B[k:, ID['pelvis']] = .7; B[k:, ID['spine_01']] = .3; r.append(pack.Lod(v, u, f, B))
     return r
-def coat(d, top):
-    """a plain coat to the knee over the pullover: from a belt at the waist down in one piece round the hem of what is under it, with a line where it is buttoned"""
-    J = d['joints']; l = top[0]; w = np.asarray(l.w); arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; m = w[:, arm].sum(1) < .3; P, Q = l.v[m], w[m]; tree = cKDTree(P); hip = J[ID['thigh_l']][2]; knee = J[ID['calf_l']][2]; z0, end = hip + .175, knee + .05; hem = P[:, 2].min() + .03; c0 = np.array([J[ID['pelvis']][0] - .005, 0]); r = []
+def coat(d, top, bag):
+    """a plain coat to the knee over the pullover, in two pieces that meet at the waist: the pullover itself a little wider, and from there down one piece round the hem of what is under it, with a line where it is buttoned
+    -> lods of the upper, of the lower piece"""
+    J = d['joints']; l = top[0]; w = np.asarray(l.w); arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; m = w[:, arm].sum(1) < .3; P, Q = l.v[m], w[m]; tree = cKDTree(P); hip = J[ID['thigh_l']][2]; knee = J[ID['calf_l']][2]; z0, end = hip + .175, knee + .05; hem = P[:, 2].min() + .03; c0 = np.array([J[ID['pelvis']][0] - .005, 0]); r, ups = [], []; strap = cKDTree(bag[0].v)
     for n, m_ in ((56, 15), (28, 8), (14, 4)):
         zs = np.concatenate([[z0 + .004], np.linspace(z0, end, m_)]); most = [None]
         def grow(k, a, q):
             q = most[0] if q is None or zs[k] < hem else q if most[0] is None else np.maximum(q, most[0] * .97); most[0] = q; e = np.clip((z0 - zs[k]) / (z0 - end), 0, 1); f = np.sin(a * 5 + .6) * .6 + np.sin(a * 3 - 1) * .4; return q + (.004 if k == 0 else .009) + .036 * e ** 1.3 + (.010 * e * f if n > 20 else 0)
-        v, t = tube(P, zs, lambda z: c0, n, grow); q = Mesh().add(v, t, 'cloth'); R = v.reshape(len(zs), n, 3); band = [R[1] * [1, 1, 0] + [0, 0, z] for z in (z0 + .012, z0 - .030)]; band = [c0_ + (b - c0_) * [1.035, 1.035, 1] for b in band for c0_ in [np.array([c0[0], 0, 0])]]
-        q.add(np.concatenate(band), [w_ for i in range(n) for j in [(i + 1) % n] for w_ in ((i, n + i, n + j), (i, n + j, j))], 'cloth')
+        v, t = tube(P, zs, lambda z: c0, n, grow); q = Mesh().add(v, t, 'cloth'); R = v.reshape(len(zs), n, 3); ups.append((R[0, :, 0] - c0[0], R[0, :, 1]))
         if n > 20: x = R[1:, 0]; s = np.array([0, .0022, 0]); o = np.array([.0022, 0, 0]); k = len(x); q.add(np.concatenate([x + o - s, x + o + s]), [w_ for i in range(k - 1) for w_ in ((i, i + 1, k + i + 1), (i, k + i + 1, k + i))], 'black')
         v, u, f = q.out(); g, i = tree.query(v, 6); y = 1 / (g + .006); B = (Q[i] * (y / y.sum(1, keepdims=True))[..., None]).sum(1); k = ease((hip + .03 - v[:, 2]) / .16)[:, None]; s = ease(.5 + v[:, 1] / .16); b = .5 * ease((knee - v[:, 2] + .06) / .20); L = np.zeros_like(B)
         for x_, h in (('_l', s), ('_r', 1 - s)): L[:, ID['thigh' + x_]] = h * (1 - b); L[:, ID['calf' + x_]] = h * b
         r.append(pack.Lod(v, u, f, B * (1 - k) + L * k))
-    return r
+    out = []
+    for l, (x, y) in zip(top, ups):      # above the waist
+        w = np.asarray(l.w); n = pack.normals(l.v, l.tri); lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * (.003 + .009 * lie)[:, None]; body = w[:, arm].sum(1) < .3; a = np.arctan2(v[:, 1], v[:, 0] - c0[0]); q = np.arctan2(y, x); o = np.argsort(q); R = np.interp(a, q[o], np.hypot(x, y)[o], period=2 * np.pi); k = np.where(body, ease((z0 + .13 - l.v[:, 2]) / .13), 0) ; own = np.hypot(v[:, 1], v[:, 0] - c0[0]); to = own + (R - own) * k; f = to / np.maximum(own, 1e-6); v[:, 0] = c0[0] + (v[:, 0] - c0[0]) * f; v[:, 1] *= f; out.append(keep(pack.Lod(v, l.uv, l.tri, w), np.where(body, l.v[:, 2] - z0 + .004, 1.)))
+    return out, r
 def jacket(d, top, bag):
     """the pullover of autumn cut open in front and a little wider: a jacket worn open over the shirt, its two edges turned in and hanging away from the body"""
     J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; r = []; hem = top[0].v[:, 2].min(); mid = J[ID['spine_02']][0] + .02
