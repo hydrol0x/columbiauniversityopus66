@@ -35,7 +35,7 @@ void build(World& w) {
     for (float x : {-22.53f, -21.63f, -20.73f, -19.83f, -18.93f, -18.03f}) for (float s : {-1.f, 1.f}) put(w, "bike_post", s * x, -204.2f, 0);      // 1740 and 1800: along the parapet of the library's terrace, at both its ends
     for (float y : {80.15f, 78.8f, 77.5f, 76.2f}) { MeshBuilder& b = w.st; const float z = w.groundZ(-42.1f, y); b.tint = {214, 212, 204}; b.box({-42.42f, y - .30f, z - .05f}, {-41.82f, y + .30f, z + .012f}, M_CONCRETE, 16); b.tint = {}; put(w, "bike_post", -42.1f, y, 90); w.inst[size_t(w.proto("bike_post"))].back().p.z = z + .012f; }      // 464, 466: on small pads of new concrete before the door in Uris's west wall
     for (float x : {42.3f, 41.2f, 40.1f}) put(w, "bike_post", x, 126.5f, 90);      // 700: under the bridge between Mudd and Fairchild
-    for (float x : {-74.7f, -76.2f, -77.7f, -79.2f}) put(w, "bike_post", x, 74.6f, 90);      // kid 770: Havemeyer
+    for (float x : {-73.3f, -74.65f, -75.95f, -77.25f}) put(w, "bike_post", x, 74.32f, 90);      // kid 770: Havemeyer, on the stone band
     put(w, "bike_post", 77.2f, 74.75f, 45);      // 792: Schermerhorn
     for (float y : {-172.3f, -173.1f, -173.9f, -174.7f}) put(w, "bike_post", -95.6f, y, 0);      // kid 2670, 2720: Furnald, south of the steps
     for (float x : {-101.7f, -103.5f, -105.3f, -107.1f, -108.9f}) put(w, "bike_post", x, -189.86f, 90);      // kid 2740: lane between Furnald and Lerner, by the granite wall

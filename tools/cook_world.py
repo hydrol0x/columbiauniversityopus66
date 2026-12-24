@@ -173,7 +173,7 @@ with open(f"{OUT}/buildings.bin", "wb") as f:
 print("buildings", round(time.time() - T0, 1), len(B), "post-survey", extra)
 
 # ---------------------------------------------------------------- ground surfaces
-SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick", "palestone", "panel", "plaza", "flagstone", "leafbed", "litter", "aggregate", "plazabrick", "chapelwalk", "deckbrick", "bandx", "bandy", "bandr", "courtslab", "bedsoil", "greywalk"]
+SURF = ["road", "sidewalk", "curb", "brick", "hex", "granite", "limestone", "pinkgranite", "lawn", "ivy", "mulch", "gravel", "concrete", "pupinpav", "bluestone", "parkgrass", "parkpath", "water", "yard", "median", "crosswalk", "paint", "courtbrick", "palestone", "panel", "plaza", "flagstone", "leafbed", "litter", "aggregate", "plazabrick", "chapelwalk", "deckbrick", "bandx", "bandy", "bandr", "courtslab", "bedsoil", "greywalk", "deckew", "platex", "platey"]
 SI = {s: i for i, s in enumerate(SURF)}
 road = unary_union([p for f in load("roadbed") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
 walk = unary_union([p for f in load("sidewalk") for p in toloc(f["geometry"])]).intersection(DET).buffer(0)
@@ -253,7 +253,7 @@ def zprobe(job):                              # heights at a few points stand fo
 def emit_batch(b):
     key = hashlib.sha1(b"".join(p.wkb + repr((si, mode, arg, cell)).encode() + repr(zprobe((si, p, mode, arg, cell))).encode() for si, p, mode, arg, cell in b) + b"emit1").digest(); return memo(key, lambda: [emit_one(j) for j in b])
 with mp.get_context("fork").Pool(4) as pool:
-    for r in pool.imap_unordered(emit_batch, [jobs[k:k + 8] for k in range(0, len(jobs), 8)]):
+    for r in pool.imap(emit_batch, [jobs[k:k + 8] for k in range(0, len(jobs), 8)]):
         for si, o in r: tri[si] += o
 print("draped", round(time.time() - T0, 1), flush=True)
 # curb faces and the vertical skirts where campus terraces meet lower ground

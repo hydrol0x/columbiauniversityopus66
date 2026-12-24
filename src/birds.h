@@ -18,6 +18,14 @@ struct BirdPose {      // metres and radians in the frame of the bird: x ahead, 
     vec3 foot[2]; float footPitch[2] = {0, 0}, footYaw[2] = {0, 0}, curl[2] = {0, 0}, tuck = 0 /* 1: feet drawn up in flight */; bool open = false /* wings spread */; float lift = 0 /* wings up */, tip = 0 /* the hand bends down against the arm */, bend = 0 /* 0 stretched .. 1 nearly folded */, sweep = 0, twist = 0, shrug = 0 /* folded wings */;
     BirdPose() : foot{{0, 0, 0}, {0, 0, 0}} {}      // feet: against where they stand in the model
 };
+// The squirrel (squirrels.cpp) is a ninth shape with joints of its own: 0 pelvis, 1 chest, 2 neck, 3 head, 4 tail in seven pieces, 11 thigh, shank, foot left and right, 17 arm, forearm, hand left and right
+constexpr int SQUIRREL = BIRD_KINDS;
+struct SquirrelPose {      // metres and radians; x ahead, y left, z away from what it stands on
+    float ahead = 0, up = 0, pitch = 0 /* breast up */, roll = 0, yaw = 0, bend = 0 /* the chest against the pelvis, up */, bendYaw = 0, neck = 0, neckYaw = 0, head = 0, headYaw = 0, headRoll = 0, tail[7] = {0} /* up, each against the last */, tailYaw[7] = {0}, mouth = 0 /* hands at the mouth 0..1 */, breast = 0 /* or before the breast */;
+    float foot[4][5] = {{0}} /* hind left, right, fore left, right: how far from where it stands in the model; pitch, yaw */;
+};
+void squirrelPose(const SquirrelPose& p, vec3 ahead, vec3 up, BirdBones& out); void squirrelShow(const char* pose, float t, SquirrelPose& p, vec3& ahead, vec3& up);
+void squirrelsBuild(const World& w, const Bvh& col); void squirrelsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt); void squirrelsFresh(); void squirrelsList(vec3 eye);
 struct BirdDraw { vec3 at, at0; float yaw = 0, yaw0 = 0, size = 1; int kind = BIRD_PIGEON, plum = 0 /* of birdPlumages */; bool open = false; BirdBones now, before; };
 void birdPose(int kind, const BirdPose& p, BirdBones& out); int birdPlumage(int kind, const char* name); float birdLength(int kind);      // metres from bill to tail as it stands; plumage by its name in tools/birds/plumage.py
 vec3 birdFoot(int kind, int side);      // where a foot stands in the model
