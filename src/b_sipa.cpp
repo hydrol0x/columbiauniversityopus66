@@ -207,7 +207,7 @@ void entrance(World& w) {
     aluRamp(w);
     // two handrails on the steps: a flat dark brown bar on square posts, one at the foot, one on the top step (September film 866, 868)
     for (float x : {186.75f, 192.7f}) { rk::Rail r; r.m = M_SASH; r.t = {74, 66, 62}; r.top = rk::bar(.064f, .034f, .004f, 1); r.post = rk::bar(.040f, .040f, .003f, 1); r.foot = 0; r.bend = 0; r.h = .80f; rk::rail(w, {{x, y0 - .02f, D}, {x, y0 + t * 7 + .04f, ZP}}, r, {.0f, 2.32f}); m.box({x - .02f, y0 - .04f, D}, {x + .02f, y0, D + .5f}, M_SASH, 48); }
-    Wall f(w, 0, YC, 0); f.on(); Type q; q.face = T_ROMAN; q.cap = .175f; q.ink = {92, 90, 88}; q.m = M_BRONZE; q.cut = RAISED; q.depth = .025f; q.track = .28f; q.fit = 3.66f; type(m, ahead(189.42f, -.002f, 52.80f), "INTERNATIONAL AFFAIRS", q); f.off();
+    Wall f(w, 0, YC, 0); f.on(); Type q; q.face = T_ROMAN; q.cap = .175f; q.ink = {40, 39, 38}; q.m = M_PAINT; q.cut = RAISED; q.depth = .025f; q.track = .28f; q.fit = 3.66f; type(m, ahead(189.42f, -.002f, 52.80f), "INTERNATIONAL AFFAIRS", q); f.off();
 }
 void sipa(World& w) {
     Building* b = take(w, 1059497); if (!b) return; windows(w); Rng g(1059497); auto& m = w.st;

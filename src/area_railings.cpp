@@ -35,6 +35,7 @@ void lawns(World& w) {
     // two green steel cabinets in the line of the hedge by the flagpole (owner's film, 466, 468; form after 476)
     { MeshBuilder& m = w.st; const float y0 = -129.60f, y1 = -128.95f; for (int k = 0; k < 2; k++) { const float x0 = 36.55f + 1.16f * k, x1 = x0 + 1.14f, z = w.groundZ(x0 + .5f, y0 - .1f), H = .84f; m.frame({0, 0, 0}); m.tint = {40, 44, 30}; m.box({x0, y0, z + .03f}, {x1, y1, z + H}, M_PAINT); m.box({x0 + .012f, y0 - .012f, z + .06f}, {x1 - .012f, y0, z + H - .02f}, M_PAINT); m.tint = {52, 56, 40}; m.box({x0 - .008f, y0 - .022f, z + H}, {x1 + .008f, y1 + .012f, z + H + .016f}, M_PAINT); m.tint = {196, 196, 188}; m.box({x0 + .54f, y1 - .06f, z + H + .016f}, {x0 + .59f, y1 - .03f, z + H + .065f}, M_ALU); m.tint = {150, 150, 146}; m.box({x0 - .04f, y0 - .06f, z - .1f}, {x1 + .04f, y1 + .04f, z + .03f}, M_CONCRETE); m.tint = {}; } rk::strip(w, {{36.5f, y0, w.groundZ(36.5f, y0)}, {38.9f, y0, w.groundZ(38.9f, y0)}}, 1.3f); }
     lawnPost(w);
+    rk::chainLoop(w, {{56.6f, -16.25f}, {45.75f, -16.25f}, {43.8f, -18.4f}, {43.8f, -35.4f}}, false, 1.84f);      // the lawn west of Buell Hall is open since 2026, only a chain runs round it (sept 1064, 1070)
     // College Walk: four lawns by the plaza and the four long tree beds
     for (float y : {-101.14f, -114.64f}) for (auto e : {vec2{-41.94f, -5.66f}, vec2{4.66f, 40.84f}, vec2{-112.64f, -49.36f}, vec2{47.76f, 112.64f}}) rk::chainLoop(w, {{e.x, y}, {e.y, y}, {e.y, y + 6.28f}, {e.x, y + 6.28f}}, true, 1.86f);      // just inside the kerbs of gate.cpp
 }
