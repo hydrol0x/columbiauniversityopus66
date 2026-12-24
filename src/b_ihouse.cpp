@@ -7,7 +7,7 @@
 #include "masonry.h"
 namespace {
 using fk::Front; using fk::Op;
-const int BIN = 1059870; const Mat S = M_LIMESTONE, B = M_BRICK_PALE; const Tint BT{188, 170, 148}, SC{236, 230, 218}, ST{246, 240, 228}, SASH{226, 226, 220}, CR{206, 202, 192};
+const int BIN = 1059870; const Mat S = M_LIMESTONE, B = M_BRICK_PALE; const Tint BT{179, 169, 157}, SC{236, 230, 218}, ST{246, 240, 228}, SASH{226, 226, 220}, CR{206, 202, 192};
 const float XW = -303.1f, XE = -248.7f, XA = -292.2f, XB = -259.f, YS = 532.75f, YC = 538.3f, YM = 542.7f, YN = 572.2f, YK = 553.1f, XC = -275.6f;      // wings, base and shaft of the middle, north end, court
 const float ZT = 47.24f, ZW = 66.4f, ZM = 72.05f, ZR = 81.2f;                      // terrace, roofs of the wings, the middle, the towers
 float head(int k) { return 50.40f + 3.05f * k; }                                    // tops of the windows; 5: the attic of the wings, 6 and 7 only in the middle

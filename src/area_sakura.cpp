@@ -33,20 +33,21 @@ const std::vector<vec2> SEB{{WX, 401.1f}, {-248.85f, 402.5f}, {-248.9f, 412.9f},
 bool inside(const std::vector<vec2>& p, vec2 q) { bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; return in; }
 enum Zone { KEEP, DROP, PARK };
 Zone zone(vec2 q, std::string& n) {
-    if (q.x < -311.6f && q.x > -320 && q.y > 397 && q.y < 531 && n == "sidewalk") n = "parkpath";
+    if (q.x < -311.6f && q.x > -320 && q.y > 397 && q.y < 531 && n == "sidewalk") n = "hexpale";
     if (q.x < -311.6f || q.x > -236 || q.y < 392.7f || q.y > 560) return KEEP;
+    if (n == "parkpath") n = "hexpale";      // pavers as along the whole Drive: paler than the asphalt (street pictures of March 2024)
     if (q.y > WN) { if (q.x > -269.2f && q.x < -248.9f && q.y < 534.5f) return DROP; if (q.x > -307 && q.x < -258 && q.y < 545) { n = "bluestone"; return PARK; } return KEEP; }
     if (q.x > WX) return inside(SEB, q) || inside(NEB, q) ? PARK : (q.y > 414 && q.y < 499.5f && q.x < LX) || (q.y > 511.2f && q.x < -249.4f) ? DROP : (n = n == "yard" || n == "parkgrass" || n == "lawn" ? "sidewalk" : n, KEEP);
     if (q.y < WS) {
-        if (q.x < FX) { n = "parkpath"; return KEEP; } if (q.x > -296.6f && q.x < -291.3f) { n = "parkpath"; return q.y < 395.4f ? KEEP : DROP; }
+        if (q.x < FX) { n = "hexpale"; return KEEP; } if (q.x > -296.6f && q.x < -291.3f) { n = "hexpale"; return q.y < 395.4f ? KEEP : DROP; }
         if (q.x > -261.9f && q.x < -258) { n = "sidewalk"; return q.y < 394.3f ? KEEP : DROP; } return DROP; }
     if (q.x > -261.9f && q.x < -258 && q.y < 401.8f) return DROP;
     if (q.y > 511.2f && q.x > -254.65f) return DROP; if (q.y > 515.7f && q.x > -258.2f) return DROP;
-    if (n == "sidewalk" || n == "curb" || n == "yard") n = "parkpath";
-    if (q.x < FX) { n = "parkpath"; return PARK; }
+    if (n == "sidewalk" || n == "curb" || n == "yard") n = "hexpale";
+    if (q.x < FX) { n = "hexpale"; return PARK; }
     if (q.x < -297.9f) {
-        for (vec2 g : GATE) if (q.y > g.x && q.y < g.y) { n = "parkpath"; return PARK; }
-        if (q.y > 404 && q.y < GATE[0].x && q.x < -305.5f) n = "parkpath"; if (q.x > -308.2f && q.x < -300.2f && q.y > 413.6f && q.y < 423.6f) n = "gravel";
+        for (vec2 g : GATE) if (q.y > g.x && q.y < g.y) { n = "hexpale"; return PARK; }
+        if (q.y > 404 && q.y < GATE[0].x && q.x < -305.5f) n = "hexpale"; if (q.x > -308.2f && q.x < -300.2f && q.y > 413.6f && q.y < 423.6f) n = "gravel";
         if (q.y > GATE[0].y && q.y < 512 && q.x < -306.9f) n = "bedsoil"; }
     if (q.x > -256 && q.y > 414.6f && q.y < 498.3f && q.x > -252.6f) n = "bedsoil";      // a border along the foot of the parapet
     return PARK;
@@ -57,6 +58,7 @@ void cutLine(std::vector<std::vector<vec3>>& P, vec2 a, vec2 d) {
         if (A.size() > 2) o.push_back(A); if (B.size() > 2) o.push_back(B); } P.swap(o);
 }
 void lay(std::vector<SurfTri>& o, vec3 a, vec3 b, vec3 c, vec3 d) { o.push_back({a, b, c}); o.push_back({a, c, d}); }
+const float PITS[] = {411, 426.4f, 441.3f, 484, 502.6f};      // of the street trees that are gone, from the aerial
 void ground(World& w) {
     const float XS[] = {-320, -311.6f, FX, -308.2f, -306.9f, -305.5f, -300.2f, -297.9f, -296.6f, -291.3f, -269.2f, -261.9f, -258.2f, -258.f, -254.65f, -252.6f, WX, -249.4f, -248.9f, LX}, YS[] = {392.7f, 394.3f, 395.4f, WS, 397, 401.8f, 404, 413.6f, 414, 423.6f, 433.8f, 436.8f, 459.4f, 462.4f, 485.9f, 488.9f, 499.5f, 511.2f, 512, 515.7f, WN, 534.5f, 545};
     std::map<std::string, std::vector<SurfTri>> add; int np = 0;
@@ -74,7 +76,7 @@ void ground(World& w) {
     auto sw = [&](float x) { static const Tab T{{-310, 39.30f}, {-304, 39.12f}, {-298, 38.63f}, {-290, 37.90f}, {-280, 37.03f}, {-270, 36.13f}, {-262, 35.46f}, {-257, 34.98f}, {-251, 34.40f}}; return lut(T, x); };
     for (int k = 0; k < 12; k++) { const float a = mixf(-291.f, -262.f, k / 12.f), c = mixf(-291.f, -262.f, (k + 1) / 12.f); lay(bed, {a, 392.9f, sw(a) + .88f}, {c, 392.9f, sw(c) + .88f}, {c, WS, sw(c) + 1.0f}, {a, WS, sw(a) + 1.0f}); }
     lay(bed, {FX, 393.0f, 39.70f}, {-296.7f, 393.0f, 39.62f}, {-296.7f, WS, 39.68f}, {FX, WS, 39.76f}); lay(bed, {-258, 392.9f, 35.9f}, {-250.9f, 392.9f, 35.3f}, {-250.9f, WS, 35.4f}, {-258, WS, 36.0f});
-    auto& pv = add["parkpath"]; for (auto& r : std::vector<std::array<float, 6>>{{-258.2f, -254.65f, 520.6f, 522.5f, 35.60f, 35.60f}, {-258.2f, -249.6f, 527.0f, WN, 33.58f, 33.58f}, {-253.3f, -249.6f, 520.4f, 521.9f, 31.53f, 31.53f}, {-254.65f, -249.4f, 511.0f, 515.4f, 29.55f, 29.55f}}) lay(pv, {r[0], r[2], r[4]}, {r[1], r[2], r[5]}, {r[1], r[3], r[5]}, {r[0], r[3], r[4]});
+    auto& pv = add["hexpale"]; for (auto& r : std::vector<std::array<float, 6>>{{-258.2f, -254.65f, 520.6f, 522.5f, 35.60f, 35.60f}, {-258.2f, -249.6f, 527.0f, WN, 33.58f, 33.58f}, {-253.3f, -249.6f, 520.4f, 521.9f, 31.53f, 31.53f}, {-254.65f, -249.4f, 511.0f, 515.4f, 29.55f, 29.55f}}) lay(pv, {r[0], r[2], r[4]}, {r[1], r[2], r[5]}, {r[1], r[3], r[5]}, {r[0], r[3], r[4]});
     { const float za = 28.92f, zb = 28.80f; lay(pv, {-249.4f, 511.0f, 29.55f}, {-248.4f, 511.0f, za + .12f}, {-248.4f, 515.4f, zb + .06f}, {-249.4f, 515.4f, 29.55f}); }
     lay(bed, {-254.4f, 512, 33.2f}, {-253.3f, 512, 32.6f}, {-253.3f, 527, 33.4f}, {-254.4f, 527, 33.5f});
     for (auto& kv : add) { auto& g = w.ground[kv.first]; g.insert(g.end(), kv.second.begin(), kv.second.end()); }
@@ -227,6 +229,13 @@ void street(World& w) {
 }
 void hide(World& w) { for (auto& b : w.bld) if (std::fabs(b.c.x - PC.x) < 3 && std::fabs(b.c.y - PC.y) < 3 && b.hi.x - b.lo.x < 12) { b.hero = true; b.surf.clear(); } }      // the survey gives it the number of a building without one
 void build(World& w) { const size_t i0 = w.st.i.size(); walls(w); ivies(w); pavilion(w); street(w); w.st.frame({0, 0, 0}); fprintf(stderr, "Sakura Park: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
-Own reg0({PAV}, hide), reg({PAV}, build, 1);
+// what the lists put along the Drive and is not there in the street pictures of March 2024 and the aerial of 2025: young lindens (their pits lie empty), a shelter where a pole with a sign marks the stop, a meter on the island
+void kerbside(World& w) {
+    for (size_t k = 0; k < w.protos.size(); k++) { const std::string& s = w.protos[k].name; const bool stop = s == "bus_shelter" || s.rfind("stop_", 0) == 0, meter = s == "muni_meter"; if (!stop && !meter) continue; auto& v = w.inst[k]; v.erase(std::remove_if(v.begin(), v.end(), [&](auto& i) { return stop ? i.p.x > -322 && i.p.x < -308 && i.p.y > 400 && i.p.y < 440 : i.p.x > -326 && i.p.x < -316.5f && i.p.y > 510 && i.p.y < 545; }), v.end()); }
+    if (w.proto("bus_pole") >= 0) w.put("bus_pole", {-317.2f, 417.6f, w.groundZ(-317.2f, 417.6f)}, 0, 0, 0, {}, 1, .5f);
+    auto& b = w.st; b.frame({0, 0, 0}); Rng g(2024); for (float y : PITS) { const vec2 c{-315.8f, y}; const float a = g.range(.72f, .85f), h = g.range(.95f, 1.25f); vec3 p[14]; for (int k = 0; k < 14; k++) { const float t = k * PI / 7, e = std::pow(std::fabs(std::cos(t)), .45f), f = std::pow(std::fabs(std::sin(t)), .45f), r = g.range(.90f, 1.05f); const vec2 q{c.x + a * r * (std::cos(t) < 0 ? -e : e), c.y + h * r * (std::sin(t) < 0 ? -f : f)}; p[k] = {q.x, q.y, w.groundZ(q.x, q.y) + .018f}; }
+        b.tint = {198, 176, 158}; for (int k = 1; k < 13; k++) b.tri(p[0], p[k], p[k + 1], M_LITTER); } b.tint = {};
 }
-void sakuraGround(World& w) { if (owned(PAV)) ground(w); }
+Own reg0({PAV}, hide), reg({PAV}, build, 1), reg2({}, kerbside, 2);
+}
+void sakuraGround(World& w) { if (!owned(PAV)) return; ground(w); w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return t.p.x > -317 && t.p.x < -314 && t.p.y > 405 && t.p.y < 506; }), w.trees.end()); }
