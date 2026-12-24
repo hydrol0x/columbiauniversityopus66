@@ -155,22 +155,83 @@ def witchity(i):
     return row(Y, lambda: u(.018, .026))
 def tchep(i): d = u(.035, .05); return reed([(0, 1500), (d * .3, 1750), (d, 1200)], [(0, .9), (d * .25, 1), (d, .1)], [(4000, 900, 0), (5600, 1000, -5), (2600, 500, -8)], .5, .55, .002, .015, .02, 10000)
 
-def together(kind, seconds=26):
+def together(kind, C, seconds=26):
     """many of one kind at once, near and far, end joined to beginning: sparrows in a hedge, starlings at their roost, pigeons on a ledge"""
-    n = int(seconds * FS); o = np.zeros(n); many, f, wait, away = {'sparrows': (8, lambda k: chirrup(k), lambda: u(.35, 1.0), 14), 'starlings': (11, lambda k: [starling_song, tcheer, tchick, tchick][k % 4](k), lambda: u(.1, 1.6), 15), 'coo': (3, pigeon_coo, lambda: u(1.5, 6), 8)}[kind]
+    n = int(seconds * FS); o = np.zeros(n); many, wait, away = {'sparrows': (8, lambda: u(.4, 1.3), 14), 'starlings': (11, lambda: u(.1, 1.8), 15), 'coo': (3, lambda: u(1.5, 6), 8)}[kind]; calls = {'sparrows': lambda: real_sparrow(C, kind, 20), 'starlings': lambda: real_starling(C, kind, 18), 'coo': lambda: [pigeon_coo(k) for k in range(12)]}[kind]()
     for b in range(many):
-        w = 10**(-u(0, away) / 20); c = 14000 * w**.7; t = u(0, 2); L = [f(int(g.integers(12))) for _ in range(6)]
+        w = 10**(-u(0, away) / 20); c = 14000 * w**.7; t = u(0, 2); L = [calls[int(g.integers(len(calls)))] for _ in range(6)]
         while t < seconds - .5:
             if g.random() < .06: t += u(2, 5)      # one falls silent for a while
             y = air(L[int(g.integers(len(L)))] * u(.75, 1.1), 1.8); y = sg.lfilter([1 - np.exp(-2 * np.pi * c / FS)], [1, -np.exp(-2 * np.pi * c / FS)], y)[:n]; i = (int(t * FS) + np.arange(len(y))) % n; o[i] += w * y; t += len(y) / FS + wait()
     return o
-KINDS = {'starling.song': (starling_song, 5), 'starling.call': (lambda i: tcheer(i) if i % 3 == 0 else tchick(i), 9), 'sparrow.song': (chirrup, 20), 'sparrow.call': (churr, 4), 'pigeon.song': (pigeon_coo, 6), 'pigeon.off': (pigeon_off, 6), 'crow.song': (caw, 10), 'crow.off': (crow_off, 3),
-         'cardinal.song': (cardinal_song, 12), 'cardinal.call': (cardinal_chip, 6), 'jay.song': (jeer, 9), 'jay.call': (lambda i: tull(i) if i % 2 else pump(i), 6), 'mockingbird.song': (mock, 39), 'mockingbird.call': (chack, 5), 'yellowthroat.song': (witchity, 6), 'yellowthroat.call': (tchep, 5), 'small.off': (small_off, 6)}
-def make(C, name):
+KINDS = {'starling.song': (starling_song, 5), 'starling.call': (lambda i: tcheer(i) if i % 3 == 0 else tchick(i), 9), 'sparrow.song': (chirrup, 20), 'pigeon.song': (pigeon_coo, 6), 'pigeon.off': (pigeon_off, 6), 'crow.song': (caw, 10), 'crow.off': (crow_off, 3),
+         'cardinal.song': (cardinal_song, 12), 'cardinal.call': (cardinal_chip, 6), 'jay.song': (jeer, 9), 'mockingbird.song': (mock, 39), 'mockingbird.call': (chack, 5), 'yellowthroat.song': (witchity, 6), 'yellowthroat.call': (tchep, 5), 'small.off': (small_off, 6)}
+# ---- recorded birds ---------------------------------------------------------------------------------------------------------------------------
+# Where a free (CC0) recording of the bird itself exists it is taken; a song is put together anew from its syllables, so that it does not always come with the same number of them.
+def part(C, fam, i, a, b, hp, rate=1.0, clean=.8, lp=None, fo=.03):
+    """a syllable of recording i from a to b seconds, played a little faster or slower"""
+    x = C.filt(C.raw(i, fam), 'high', hp, 4); x = C.filt(x, 'low', lp, 4) if lp else x; x = C.gate(x, clean, .02, 25) if clean else x; y = C.fade(x[int(max(0, a) * FS):int(b * FS)], .004, fo); return sg.resample_poly(y, 1000, int(round(1000 * rate))) / np.abs(y).max()
+def at(P):
+    """(second, sound, share) laid into one"""
+    n = max(int(t * FS) + len(y) for t, y, _ in P); o = np.zeros(n)
+    for t, y, w in P: k = int(t * FS); o[k:k + len(y)] += w * y
+    return o
+WHISTLE = [(.985, 1.62), (1.630, 2.25), (7.810, 8.42), (8.435, 9.05)]; CHEW = [(14.330, 14.66), (14.665, 15.00), (15.005, 15.31), (15.320, 15.63), (15.640, 15.95), (24.155, 24.46), (24.475, 24.78), (24.785, 25.09), (25.100, 25.40)]      # of 344678
+CAW = {182090: [(.523, .894), (1.253, 1.453), (1.616, 1.816), (2.039, 2.399), (2.486, 2.674), (2.778, 3.101), (3.340, 3.656), (3.871, 4.063), (4.322, 4.566), (4.845, 5.045), (5.388, 5.583)], 389609: [(.347, .619), (.830, 1.189), (1.381, 1.700), (1.904, 2.239), (2.570, 2.861), (3.293, 3.552), (4.091, 4.362)]}
+JEER = [(57906, .212, .519), (57906, 4.973, 5.268), (57906, 8.014, 8.305), (57906, 10.756, 11.067), (57906, 12.683, 12.990), (57907, 1.105, 1.309), (57907, 1.644, 1.932), (57907, 2.861, 3.089), (57907, 3.269, 3.492)]
+def real_cardinal(C, fam, n):
+    out = []
+    for i in range(n):
+        r = u(.96, 1.04); P = []; t = 0.; kind = i % 4; w = WHISTLE[:2] if i % 2 else WHISTLE[2:]; c = CHEW[:5] if i % 3 else CHEW[5:]
+        if kind != 2:
+            for k in range(int(g.integers(2, 5 if kind == 0 else 4))): P.append((t, part(C, fam, 344678, *w[min(k, 1)], 1300, r), .7 + .15 * min(k, 2))); t += u(.60, .64) / r
+        if kind != 0:
+            for k in range(int(g.integers(5, 10))): P.append((t, part(C, fam, 344678, *c[min(k, len(c) - 1)], 1300, r), .55 + .09 * min(k, 5))); t += u(.315, .330) / r
+        if kind == 2 and i % 8 == 2: P.append((t + .02, part(C, fam, 344678, 25.75, 26.35, 1300, r), .6))
+        out.append(at(P))
+    return out
+def real_crow(C, fam, n): return [part(C, fam, i, a - .015, b + (.16 if i == 389609 else .05), 350, u(.97, 1.03), fo=.06) for i in CAW for a, b in CAW[i]][:n]
+def real_jay(C, fam, n): return [part(C, fam, i, a - .015, b + .06, 1200, u(.96, 1.04), .8 if i == 57906 else 1.3, fo=.05) for i, a, b in JEER][:n]
+def real_sparrow(C, fam, n):
+    L = [(369546, .080, .420, 2200), (369546, .990, 1.400, 2200), (369546, 2.105, 2.270, 2200), (369546, 2.380, 2.640, 2200), (341899, 6.290, 6.390, 3200), (341899, 8.360, 8.460, 3200), (341899, 8.740, 8.960, 3200)]
+    return [part(C, fam, *(L[k % len(L)][:3]), L[k % len(L)][3], [1, .93, 1.07][k // len(L)] * u(.985, 1.015), 1.1, 9000) for k in range(n)]
+STAR = [(342161, 0, .5), (342163, .03, .28), (342160, .06, .66), (342164, .27, .48), (342164, .81, .96), (342164, 2.03, 2.26), (342164, 2.38, 2.65), (342164, 2.90, 3.08), (342163, .10, .21)]
+def real_starling(C, fam, n): return [part(C, fam, *STAR[k % 9], 700, u(.96, 1.05)) for k in range(n)]
+def real_starling_song(C, fam, n):      # each motif two or three times, as it sings
+    out = []
+    for _ in range(n):
+        P = []; t = 0.
+        for k in g.permutation([1, 3, 4, 5, 6, 7, 8])[:5]:
+            y = part(C, fam, *STAR[k], 700, u(.92, 1.10)); w = u(.4, 1)
+            for _ in range(int(g.integers(1, 4))): P.append((t, y, w * u(.8, 1))); t += len(y) / FS + u(.05, .14)
+            t += u(.05, .35)
+        out.append(at(P))
+    return out
+# The mockingbird has no free recording, but what it does is to say what others say, each phrase three to six times over: so it is given syllables of the others recorded here
+OTHERS = [(344678, 1.630, 2.10, 1300), (344678, 8.435, 8.88, 1300), (344678, 15.320, 15.63, 1300), (271150, .285, .50, 1300), (427893, 1.545, 2.12, 1500), (427893, 1.180, 1.52, 1500), (342163, .03, .28, 1000), (342164, 2.90, 3.08, 1000), (342164, .27, .48, 1000), (57906, .205, .54, 1200), (434024, 19.02, 19.36, 1400), (434024, 18.35, 18.70, 1400), (434024, 10.62, 10.98, 1400), (213341, 1.33, 1.73, 1700), (369546, 2.38, 2.63, 2200)]
+def real_mock(C, fam, n):
+    out = []
+    for k in range(n):
+        i, a, b, hp = OTHERS[k % 15]; r = [1.0, 1.13, .91][k // 15 % 3] * u(.98, 1.02); P = []; t = 0.; gap = u(.02, .07); m = int(g.integers(3, 5 if b - a > .4 else 7))
+        for q in range(m): y = part(C, fam, i, a, b, hp, r * u(.997, 1.003)); P.append((t, y, .75 + .08 * min(q, 3))); t += len(y) / FS + gap * u(.8, 1.2)
+        out.append(at(P))
+    return out
+# Nor has the yellowthroat: a wren from Massachusetts whose song is built alike, three notes said over and over, a third faster and so as high as the little warbler
+def real_witchity(C, fam, n):
+    out = []
+    for k in range(n):
+        r = u(1.36, 1.52); P = []; t = 0.; L = [(427893, 1.545, 2.135), (427893, 7.395, 7.985), (427893, 12.600, 13.190)][k % 3]
+        for q in range(int(g.integers(3, 6))): y = part(C, fam, *L, 1500, r, fo=.02); P.append((t, y, .6 + .13 * min(q, 3))); t += len(y) / FS * u(.985, 1.0)
+        out.append(at(P))
+    return out
+def real_wings(C, fam, n): return [C.cut(207387, fam, .3, 2.0, hp=150, clean=.8, fo=.5), C.cut(153277, fam, .03, 1.1, hp=180, clean=.6, fo=.3), C.cut(414671, fam, .05, 1.3, hp=150, clean=.8, fo=.3), C.cut(129355, fam, .02, 1.7, hp=180, clean=.6, fo=.5), C.cut(231270, fam, 4.6, 7.0, hp=250, clean=.6, fi=.05, fo=1.2)]
+REAL = {'cardinal.song': (real_cardinal, 12), 'crow.song': (real_crow, 18), 'jay.song': (real_jay, 9), 'sparrow.song': (real_sparrow, 20), 'starling.call': (real_starling, 18), 'starling.song': (real_starling_song, 6), 'mockingbird.song': (real_mock, 39), 'yellowthroat.song': (real_witchity, 6), 'pigeon.off': (real_wings, 5)}
+def make(C, name, recorded=True):
     global g; h = 11
     for c in name: h = (h * 31 + ord(c)) & 0x7fffffff
     g = np.random.default_rng(h)
-    if name in ('sparrows', 'starlings', 'coo'): y = sg.resample_poly(np.tile(together(name), 3), 32000, FS); m = len(y) // 3; y = y[m:2 * m]; return [y * 10**(-C.level(y, 32000) / 20)]
+    if name in ('sparrows', 'starlings', 'coo'): y = sg.resample_poly(np.tile(together(name, C), 3), 32000, FS); m = len(y) // 3; y = y[m:2 * m]; return [y * 10**(-C.level(y, 32000) / 20)]
+    if name in REAL and recorded: f, n = REAL[name]; return [y * 10**(-C.loud(y) / 20) for y in f(C, 'bird_' + name, n)]
     f, n = KINDS[name]; out = []
     for i in range(n): y = air(f(i)) if not name.endswith('.off') else f(i); y = sg.sosfilt(sg.butter(2, 150, 'high', fs=FS, output='sos'), y); out.append(y / np.abs(y).max())
     return [y * 10**(-C.loud(y) / 20) for y in out]
