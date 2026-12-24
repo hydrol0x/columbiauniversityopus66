@@ -40,7 +40,7 @@ void stepStone(vec2 uv, vec4 ex, vec2 e, vec3 T, vec3 P, inout vec3 alb, inout f
 }
 // Granite that is not laid block by block (cheek walls, plinths, kerb walls, plain steps) has stood a hundred years as well: brown-grey clouds a hand to a metre wide, runs on upright faces, pits within three metres (autumn film 126, 128, 404, 414). Mean tone kept.
 void agedGranite(vec3 P, vec3 gN, vec3 T, float dist, float k, inout vec3 alb, inout float rough, inout vec3 N) {
-    k *= smoothstep(26., 14., dist); if (k <= 0.) return; bool wall = abs(gN.z) < .6; vec2 q = wall ? vec2(dot(P.xy, vec2(-gN.y, gN.x)), P.z) + floor(gN.xy * 3. + .5) * 7.3 : P.xy;
+    k *= smoothstep(26., 14., dist) * (abs(gN.z) < .6 ? 1. - smoothstep(.2, .6, length(fwidth(gN.xy)) / (length(fwidth(P)) + 1e-5)) /* round bases have their own */ : .35 /* floors are walked clean */); if (k <= 0.) return; bool wall = abs(gN.z) < .6; vec2 q = wall ? vec2(dot(P.xy, vec2(-gN.y, gN.x)), P.z) + floor(gN.xy * 3. + .5) * 7.3 : P.xy;
     float a = vnoise(q * vec2(.9, 1.5) + 11.) * .46 + vnoise(q * vec2(2.7, 3.9) + 3.) * .32 + vnoise(q * vec2(9.7, 11.)) * .22, r = wall ? smoothstep(.52, .86, vnoise(vec2(q.x * 7.3, q.y * .7)) * .6 + vnoise(vec2(q.x * 23., q.y * 1.3)) * .4) : 0.;
     vec3 m = mix(vec3(1.115, 1.12, 1.13), vec3(.86, .815, .745), smoothstep(.33, .67, a)) * (1. - r * vec3(.20, .205, .21)); alb *= mix(vec3(1.), m * 1.03, k);
     float f = k * smoothstep(3.2, 1.8, dist); if (f > 0.) { float p = vnoise(q * 190.) * .5 + vnoise(q.yx * 83. + 3.) * .5; alb *= 1. - f * (.26 * smoothstep(.60, .78, p) - .05); rough = min(1., rough + .04 * f); }

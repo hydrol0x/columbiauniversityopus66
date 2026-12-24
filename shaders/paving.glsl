@@ -68,9 +68,9 @@ void brickArea(vec2 p, bool deck, vec3 mean, float j, inout vec3 alb) {
     } alb *= k;
 }
 bool gBorder = false;      // the brick belongs to the courses along a kerb
-// Where most people walk the field of two paths is worn to a grey-brown, while the courses along the kerb keep their red: from John Jay north (film of early autumn, 352 to 384) and the one between Lewisohn and Mathematics (1544, 1552); before its doors and round the temple the brick stayed red (336, 346, 368). Lightness stays.
+// Where most people walk the field of two paths is worn to a grey-brown, while the courses along the kerb keep their red: from John Jay north (film of early autumn, 352 to 384) and the one between Lewisohn and Mathematics as far as the raised lawns before Dodge (1544, 1552, 1590); before its doors and round the temple the brick stayed red (336, 346, 368). Lightness stays.
 void wornField(vec2 p, vec2 unit, inout vec3 alb) {
-    float k = max(smoothstep(-222.5, -219., p.y) * mix(1., .3, smoothstep(-205., -200., p.y)) * smoothstep(-184., -190., p.y) * step(abs(p.x - 77.5), 7.), step(abs(p.x + 89.), 11.) * step(abs(p.y + 22.), 15.)); if (k <= 0. || gBorder) return;
+    float k = max(smoothstep(-222.5, -219., p.y) * mix(1., .3, smoothstep(-205., -200., p.y)) * smoothstep(-184., -190., p.y) * step(abs(p.x - 77.5), 7.), step(abs(p.x + 89.), 11.) * step(abs(p.y + 33.5), 26.5)); if (k <= 0. || gBorder) return;
     k *= .72 + .5 * vnoise(p * .9 + 17.) - .22 * smoothstep(.8, .95, unit.x); alb = mix(alb, dot(alb, vec3(.2126, .7152, .0722)) * mix(vec3(1.42, .92, .60), vec3(1.20, .97, .72), unit.y), min(k, 1.) * .88);
 }
 // kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x, the pavers nearly square (autumn film 944 to 964)
