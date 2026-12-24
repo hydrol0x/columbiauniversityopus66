@@ -353,7 +353,7 @@ void main() {
 #ifdef INST
             if (vC.b < .985 && vC.b > .90 && vC.r > .99) {      // the glass of the black campus lamps: tools/blender/b_posts.py
                 vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z), d; bool big = vC.b < .94; float k = lampGlass(big ? (vL.z - 3.7548) / 1.06 : vL.z - 3.78, vL, vLN, v, vI.z, dist / (uProj[1][1] * PIXH * .5), smoothstep(11., 4., dist), alb, rough, d); N = normalize(N + vec3(d.x * vYaw.x - d.y * vYaw.y, d.x * vYaw.y + d.y * vYaw.x, d.z));
-                emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), sat(k * 1.3)), uHour.w) * glow * 2300. * settled(dist, .008, 5.) * k + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .42; } else      // by day the sky shines through it
+                emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), sat(k * 1.3 + .7 * smoothstep(11., 4., dist))), uHour.w) * glow * 2300. * settled(dist, .008, 5.) * k + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .42; alb *= 1. - .95 * sat(glow * 1.2e4) * smoothstep(11., 4., dist);      /* the lamp stands inside its glass and would light it a second time */ } else      // by day the sky shines through it
             if (vC.b < .74 && vC.r > .99) {      // panes under the box lamps north of Uris: 185 one head, 175 two
                 vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z); bool one = vC.b > .70; float c = sat(dot(N, V)), k = boxLens(one ? vec2(vL.x + .485, vL.y) : vec2(abs(vL.x) - .535, vL.y), one ? vec2(.236, .216) : vec2(.285, .240), v, vI.z, alb, rough);
                 emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), c), uHour.w) * glow * 2300. * mix(.07, 1., c * c * c) * k; } else
