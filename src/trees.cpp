@@ -70,7 +70,6 @@ static const Correct kCorrect[] = {
     {{52.4f, -222.8f}, {52.4f, -222.8f}, 9, "Gate Japanese Maple|h6.0 v0 =Norway Maple"}, {{52.7f, -231.7f}, {52.9f, -231.9f}, 8, "Gate Japanese Maple|h5.8 v1"},      // sept 308, 312, 316
     {{49.5f, -96.f}, {49.5f, -96.f}, 40, "Red Oak|h19 =Late Oak"},      // sept 456, 464: 18 m across, behind the stairs up to College Walk
     {{57.f, -12.2f}, {57.f, -12.2f}, 27, "Fan Hornbeam|h14.0"},      // sept 1064, 1070: one walks upright under its limbs
-    {{50.8f, -17.9f}, {48.1f, -18.6f}, 13, "Young Hornbeam|h8.6 =Late Hornbeam"},      // sept 1064, 1070: a round crown over the lawn west of Buell
     {{-65.6f, -54.4f}, {-67.05f, -52.2f}, 40, "Red Oak|=Late Oak"}, {{-97.3f, -34.2f}, {-97.3f, -34.2f}, 9, "Old Japanese Maple|h5.0 =Norway Maple"}, {{-97.2f, -44.1f}, {-97.2f, -44.1f}, 9, "Old Japanese Maple|h5.3 =Norway Maple"},      // sept 1662, 1564
     {{80.f, -222.2f}, {80.6f, -223.f}, 18, "Lawn Maple|h14 =Norway Maple"},      // sept 336: one old wide maple before Wallach
     {{80.85f, -157.f}, {80.2f, -159.6f}, 20, "American Elm"}, {{80.2f, -165.6f}, {80.2f, -168.1f}, 25, "American Elm"}, {{94.4f, -163.f}, {91.3f, -159.2f}, 24, "American Elm"}, {{92.f, -168.9f}, {90.9f, -168.6f}, 20, "American Elm"},      // before John Jay: feet crossed from sept 376 to 428, each stands within 0.5 m of a trunk in the lidar
