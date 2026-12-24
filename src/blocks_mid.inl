@@ -1,5 +1,5 @@
 // The middle of the blocks from 109th to 112th Street between Broadway and Amsterdam Avenue, part of area_blocks.cpp. Year, storeys, plan and roofs from the survey; what the fronts carry
-// after the Landmarks Commission's report LP-2584 (it tells the kind of brick, not its shade: the shades here are guessed). Houses without a line here follow compose().
+// after the Landmarks Commission's report LP-2584 (it tells the ornament and the kind of brick; the bays and the shades here are guessed). The south side of 112th Street is not in it: those fronts are guessed. Houses without a line here follow compose().
 bool midPlan(const Building& b, Plan& P, float& E, float gm) {
     const Tint CREAM{246, 241, 230}, STN{230, 222, 206}, TERRA{240, 232, 212}, DK{40, 42, 44}, WH{206, 204, 196}, BRZ{74, 66, 56}, SOOT{52, 50, 46};
     auto brick = [&](Mat m, Tint t, Tint st, Tint sash) { P.body = m; P.bt = t; P.st = P.tr = st; P.sash = sash; }; auto fl = [&](float z1, int n, int a, int c, int f, int t) { P.fl = storeys(gm, z1, E, n, .74f, 1.85f, a, c, f, t); }; auto F = [&](size_t k) -> int& { return P.fl[std::min(k, P.fl.size() - 1)].f; };
