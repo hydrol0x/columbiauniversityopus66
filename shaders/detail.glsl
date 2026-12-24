@@ -2,7 +2,7 @@
 // gloss. Its mean is 1, so no material changes its colour. q: metres on the sheet of the material, already moved and turned stone by stone, gx, gy: its change from pixel to
 // pixel, PM: how the unit is turned, joint: share of mortar.
 void closeUp(int mat, vec2 q, vec2 gx, vec2 gy, mat2 PM, vec3 T, vec3 B, float joint, inout vec3 alb, inout vec3 N, inout float rough) {
-    float px = max(length(gx), length(gy)); if (px > .0075) return; vec4 d = texelFetch(uMat, ivec2(3, joint > .5 ? CONCR : mat), 0); float lim = d.y < 2.9 ? .0075 : .0038; if (d.x < .5 || px > lim) return;      // the sheets with stones in them are seen from farther
+    float px = sqrt(length(gx) * length(gy)); if (px > .0075) return; vec4 d = texelFetch(uMat, ivec2(3, joint > .5 ? CONCR : mat), 0); float lim = d.y < 2.9 ? .0075 : .0044; if (d.x < .5 || px > lim) return;      // the sheets with stones in them are seen from farther
     float k = 1. - smoothstep(lim * .45, lim, px); vec3 at = vec3(q * d.y, floor(d.x)); vec4 n = nrmG(at, gx * d.y, gy * d.y); alb *= max(mix(vec3(1.), textureGrad(uAlb, at, gx * d.y, gy * d.y).rgb / .30, d.w * k), vec3(.15));
     n.xy = (n.xy * 2. - 1.) * PM * (d.z * k); N = normalize(N + T * n.x + B * n.y); rough = clamp(rough * mix(1., n.b * 2., k), .04, 1.);
 }
@@ -16,4 +16,4 @@ void closeMetal(int mat, inout vec3 alb, inout vec3 N, inout float rough) {
     vec2 gx = dFdx(q), gy = dFdy(q); closeUp(mat, q, gx, gy, mat2(1.), T, B, 0., alb, N, rough);
 }
 // what is left of the relief of the coarse sheet close by, where the fine one has taken over: its lumps are too even to be looked at from a foot away
-float calm(int mat, vec2 gx, vec2 gy) { float px = max(length(gx), length(gy)); return px > .0038 ? 1. : 1. - fract(texelFetch(uMat, ivec2(3, mat), 0).x) * (1. - smoothstep(.0016, .0038, px)); }
+float calm(int mat, vec2 gx, vec2 gy) { float px = sqrt(length(gx) * length(gy)); return px > .0038 ? 1. : 1. - fract(texelFetch(uMat, ivec2(3, mat), 0).x) * (1. - smoothstep(.0016, .0038, px)); }
