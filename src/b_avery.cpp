@@ -252,9 +252,9 @@ void porch(World& w, const Face& f) {
     // clipped yew north of the steps, a lower row and bare shrubs in front of the ramp
     auto yew = [&](float x, float y, float h, uint8_t k) { w.put("shrub_box", fp(f, x, y, 46.18f), f.yaw + .04f * float(k % 3), 0, 0, {uint8_t(150 + k * 3), uint8_t(156 + k * 3), 150}, h, .13f * k); };
     yew(m + 8.1f, -3.5f, .95f, 4); yew(m + 8.6f, -3.8f, .85f, 7);      // the hedges either side of the steps: features.json
-    // sept 1172 to 1184: hydrangeas behind the stone bench, lilyturf along the kerb, a few loose shrubs that stand out of the hedge before the ramp, three bins at its west end
+    // sept 1172 to 1184: hydrangeas behind the stone bench, lilyturf along the kerb, a few loose shrubs that stand out of the hedge before the ramp (the three bins at its west end: area_clutter.cpp)
     { Rng g(1184); for (int k = 0; k < 5; k++) plant(w, "hydrangea", 45.95f + .74f * k + g.gauss() * .08f, 44.45f + g.gauss() * .12f, .46f + .06f * g.f(), .85f + .15f * g.f(), {226, 238, 190}); lilyturf(w, {{48.2f, 43.0f}, {51.8f, 43.0f}, {51.8f, 43.45f}, {48.2f, 43.45f}}, .30f, {215, 240, 180});
-      for (vec2 q : {vec2{47.3f, 36.2f}, vec2{48.3f, 36.4f}, vec2{49.5f, 36.1f}}) plant(w, "laurel", q.x, q.y, .42f, 1.30f + .25f * g.f(), {170, 190, 140}); int k = 0; for (vec2 q : {vec2{43.20f, 36.45f}, vec2{43.18f, 35.70f}, vec2{43.28f, 34.93f}}) w.put("trash_campus", {q.x, q.y, w.groundZ(q.x, q.y)}, PI / 2 + .3f * k++); }
+      for (vec2 q : {vec2{47.3f, 36.2f}, vec2{48.3f, 36.4f}, vec2{49.5f, 36.1f}}) plant(w, "laurel", q.x, q.y, .42f, 1.30f + .25f * g.f(), {170, 190, 140}); }
 }
 // ---- court side: what shows behind the two pairs of doors, and the glazed light well in front of the middle arch (844 s) ---------------------
 void court(World& w, const Face& f) {

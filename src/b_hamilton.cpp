@@ -343,7 +343,7 @@ void forecourt(World& w) {
     { const float x0 = 73.1f, x1 = 77.55f, y0 = -138.72f, y1 = -136.85f; auto Z = [&](float x, float y) { return w.groundZ(x, y); }; const float zt = std::max({Z(x0, y0), Z(x1, y0), Z(x0, y1), Z(x1, y1)}) + .012f; b.frame({0, 0, 0}); b.tint = {30, 31, 33}; b.quad({x0, y0, zt - .008f}, {x1, y0, zt - .008f}, {x1, y1, zt - .008f}, {x0, y1, zt - .008f}, M_DARK); b.tint = {62, 63, 66};
       for (float x = x0 + .015f; x < x1; x += .030f) b.box({x - .003f, y0, zt - .006f}, {x + .003f, y1, zt + .004f}, M_IRON, 16 | 32 | 1 | 2); for (float y = y0 + .05f; y < y1; y += .10f) b.box({x0, y - .003f, zt - .006f}, {x1, y + .003f, zt + .002f}, M_IRON, 16); for (float x : {x0, x0 + 1.48f, x0 + 2.97f, x1}) b.box({x - .006f, y0, zt - .006f}, {x + .006f, y1, zt + .005f}, M_IRON, 16);
       const Tint K = stoneTint({.262f, .232f, .206f}); const size_t v0 = b.v.size(); auto kerb = [&](float a, float c, float d, float e) { b.tint = K; b.box({a + .003f, d, zt - .2f}, {c - .003f, e, zt + .012f}, M_GRANITE_PALE, 16); }; for (int k = 0; k < 3; k++) kerb(x0 - .36f + k * (x1 - x0 + .72f) / 3, x0 - .36f + (k + 1) * (x1 - x0 + .72f) / 3, y0 - .36f, y0); kerb(x0 - .36f, x0, y0 + .003f, y1); kerb(x1, x1 + .36f, y0 + .003f, y1); paleStone(b, v0, zt + .012f); b.tint = {}; }
-    for (vec2 q : {vec2{74.55f, -137.93f}, vec2{75.28f, -138.05f}, vec2{76.06f, -138.10f}}) if (w.proto("trash_campus") >= 0) w.put("trash_campus", {q.x, q.y, w.groundZ(q.x, q.y) + .02f});
+    // the three bins on the grating: area_clutter.cpp (436)
     b.tint = {60, 60, 62}; b.railing({{91.9f, -141.35f, Z_T}, {97.2f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.railing({{91.9f, -139.6f, Z_T}, {91.9f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.tint = {};
 }
 void build(World& w) {
