@@ -164,7 +164,6 @@ F = {
   'bell':        lambda n: bell(523.3, 7.5, 3, .8, 7),
 }
 import cook_steps as T
-T.STYLE = os.environ.get('SHOE', 'A')      # the shoe: see cook_steps.py
 for k in list(T.G) + list(T.LOOSE):
     for gait, n in (('w', 16), ('r', 14), ('s', 8)) + ((('u', 14), ('d', 14)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
 import cook_birds as V      # eight birds of New York, computed

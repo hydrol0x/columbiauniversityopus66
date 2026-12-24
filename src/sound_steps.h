@@ -20,4 +20,4 @@ struct Gait { float speed = 1.4f, slope = 0 /* of a ramp */, rise = 0 /* metres 
 inline char gaitOf(const Gait& a, bool soft) { const bool run = a.speed > (a.stair ? 1.9f : 2.4f); return run ? 'r' : soft || !a.stair ? 'w' : a.rise > .06f ? 'u' : a.rise < -.06f ? 'd' : 'w'; }
 // how loud one treads, dB(A) for the loudest twentieth of a second at one's own ears, on concrete. Filmed walks over the campus have their steps some ten decibels under the murmur of the place; here they are let
 // through a little more, so that the ground can be told, and running stands out
-inline float treadLevel(const Gait& a) { const float v = clampf(a.speed, .6f, 7); return 44 + (v > 1.4f ? 32 : 22) * std::log10(v / 1.4f) + (a.stair ? a.rise > 0 ? 4.f : 3.f : -12 * clampf(a.slope, -.2f, .1f)) - 5 * a.crouch; }
+inline float treadLevel(const Gait& a) { const float v = clampf(a.speed, .6f, 7); return 44 + (v > 1.4f ? 32 : 22) * std::log10(std::min(v, 3.f) / 1.4f) + 12 * std::log10(std::max(v, 3.f) / 3) + (a.stair ? a.rise > 0 ? 4.f : 3.f : -12 * clampf(a.slope, -.2f, .1f)) - 5 * a.crouch; }

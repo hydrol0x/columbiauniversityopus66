@@ -7,6 +7,7 @@ enum BirdKind { BIRD_STARLING, BIRD_SPARROW, BIRD_PIGEON, BIRD_CROW, BIRD_CARDIN
 struct BirdNow { int id = 0, kind = 0; vec3 p, v; bool flying = false; int takeoffs = 0; bool male = true, wary = false; };
 inline const std::vector<BirdNow>& birdsNow() { static const std::vector<BirdNow> none; return none; }
 #endif
+inline constexpr bool BIRD_CALLS = false;      // the computed voices: starling, sparrow, pigeon, crow, cardinal, jay, mockingbird, yellowthroat
 // Decibels at a metre, song and call; song: how many in a row, seconds from one to the next (mockingbird: from the end of one phrase), seconds of silence after the row; then the same for calls, and how large their
 // share is while the kind is in song. All of it at the soft and sparse end of what they do in life: one bird speaks, and then for a while none.
 struct BirdHabit { const char *name, *song, *call, *off; float splSong, splCall; int n0, n1; float g0, g1, r0, r1; int c0, c1; float h0, h1, share; };
