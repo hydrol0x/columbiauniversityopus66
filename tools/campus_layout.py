@@ -310,7 +310,7 @@ bed(-53.2, -43.4, -43.75, -15.4, m="mulch"); bed(-55.9, -43.4, -53.2, -41.9, m="
 add("lawn", "earlw", R(-118.4, -14.4, -104.4, 17.8)); add("concrete", "earlp", R(-118.4, -.75, -115.3, 2.15)); add("brick", "earlt", R(-104.4, -16.9, -101.8, 17.8)); add("concrete", "earlt", R(-104.4, -8.6, -101.8, 10.2)); add("concrete", "upper", R(-101.8, -8.6, -99.4, 10.2)); add("ivy", "upper", curved([(-96, -13.5), (-77.7, -13.5), (-77.7, -8.5), (-96, -8.5)], .3))
 bed(-76, -14.0, -57.3, -5.2, m="leafbed"); bed(-82.4, 5.4, -57.3, 14.0)      # the walk runs between the leaf bed and the hedge of the lawn (2017 lidar, drone2 284 and 302, April 2026)
 for x in (-94, -80, -73.6, -55, -99.7):
-    for u in (-1.04, .34): add("palestone", "upper", R(x + u, 63.4, x + u + .7, 69.95 if x + u < -98 else 70.98 if x + u < -94 else 74))      # two bands of slabs with a border of brick between them (tour 432)
+    for u in (-1.04, .34): add("palestone", "upper", R(x + u, 63.1 if x > -81 else 63.4, x + u + .7, 69.95 if x + u < -98 else 70.98 if x + u < -94 else 74))      # two bands of slabs with a border of brick between them (tour 432)
 # east upper quad
 # before the chapel's porch: flush pale strips along the brick, no hedge there any more; behind each lawn a planted bed under its tree with a low box edge, partly wrapped (320 to 330, 886 to 890; lidar)
 CHAPEL_LAWNS = [[(43.4, 2.75), (56.95, 2.75), (56.95, 6.95), (54.6, 6.95), (54.6, 7.6), (53.2, 8.2), (53.2, 12.5), (45.2, 12.5), (44.6, 11.6), (43.4, 9.9)], [(43.4, -13.75), (43.95, -14.25), (45.1, -14.5), (52.6, -14.5), (52.6, -8.9), (54.8, -8.2), (56.95, -8.2), (56.95, -3.45), (43.4, -3.45)]]
