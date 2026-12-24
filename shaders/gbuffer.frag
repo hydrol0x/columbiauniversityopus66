@@ -538,7 +538,8 @@ void main() {
             }
             if (wall) {                                     // rain: long runs, stronger under the cornice; soot and splash at the foot
                 float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55)); bool clean = vE.w > 0. && vE.w < .02; if (clean && !bond) alb = mix(alb, vec3(.41, .337, .25) * m0.rgb * tint, .72); if (clean && bond) paintedBrick(q, bid, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, tint, smoothstep(.74, .56, c.a), max(length(gx), length(gy)) / inv, gN.y > .5, alb);
-                alb *= mix((.86 + .20 * runs) * (.95 + .10 * lay), 1., clean ? .7 : 0.);      // cleaned stone (Butler): mostly the mean of the scan
+                alb *= mix((.86 + .20 * runs) * (.95 + .10 * lay), 1., clean ? .7 : abs(vE.x * 255. - 127.) < .3 ? .85 : 0.);      // 127: a stone that stands free, with no wall above it to send dirt down
+                     // cleaned stone (Butler): mostly the mean of the scan
 #ifndef INST
                 float dl = vE.x * 255. / 127. * 8.; if (dl < 7.9) { float under = exp(-dl * 1.1), drip = smoothstep(.46, .80, r2 * .6 + r3 * .4 + .25 * exp(-dl * .5)) * exp(-dl * .42); if (IS(CONCR)) castWall(q, dl, textureLod(uAlb, vec3(uv, m0.w), 8.).rgb * m0.rgb * tint, alb); else alb *= 1. - (brick ? .30 : .36) * max(under * .7, drip); }
                 vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) { float hz = vP.z - textureLod(uGz, gu, 0.).r, e = hz + (runs - .5) * .7 + (r3 - .5) * .15; float foot = smoothstep(1.0, .05, e) * step(-1.5, hz); alb *= mix(vec3(1.), brick ? vec3(.74, .76, .76) : vec3(.70, .70, .66), foot * .75) * (1. - .22 * smoothstep(.12, .0, hz) * step(-1.5, hz)); rough = min(1., rough + .06 * foot); }
