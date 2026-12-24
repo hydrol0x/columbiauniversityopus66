@@ -40,7 +40,7 @@ void wireCloth(vec3 V, vec3 N) {
     vec2 a = vec2(wires(vUV.x, w.x, f.x), wires(vUV.y, w.y, f.y)); float k = 1. - (1. - a.x) * (1. - a.y); if (uPass == 0) { o = vec4(vec3(1. - k), 1.); return; }
     vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * (max(nl, 0.) * .7 + .18) / PI; o = vec4(vC.rgb * vC.rgb * E * k, 1.);
 }
-void main() {
+void paneOf() {
     if (abs(vE.w * 255. - 2.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); wireCloth(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .056 : .046 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
@@ -57,4 +57,8 @@ void main() {
     if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, .98, 1.) * (.0030 + .0135 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black
     col = lampsIn(col, vP, R, hit ? far : 1e4, dist);
     o = vec4(min(col * F + dirtLit(dirt, N, dist), vec3(4000.)), 1.);
+}
+void main() {      // the fog before a pane is neither tinted by it nor hides what it mirrors any less than other things (as in mirror.frag)
+    paneOf(); vec3 D = vP - uCam.xyz; float h0 = uCam.z - uFog.z, dh = D.z * uFog.y, T = exp(-uFog.x * length(D) * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.));
+    o.rgb = uPass == 0 ? mix(vec3(1), o.rgb, T) : o.rgb * T;
 }
