@@ -120,8 +120,8 @@ def half(A, B, ax):
     ax = ax / np.linalg.norm(ax); q = quat(np.swapaxes(A, 1, 2) @ B); q *= np.where(q[:, 3:] < 0, -1, 1); t = 2 * np.arctan2(q[:, :3] @ ax, q[:, 3]); return A @ aa(ax, np.degrees(t) / 2)
 def fingers(G, s, c):
     H = rig.H; sg = 1 if s == '_l' else -1; h = G[:, ID['hand' + s]]; ax = H[ID['index_01' + s]] - H[ID['finger_01' + s]]; ax = ax / np.linalg.norm(ax) * -sg
-    for b, d, up in (('index', 12, 0), ('finger', 17, 0)): a = h @ axis(ax, d * c); G[:, ID[b + '_01' + s]] = a; G[:, ID[b + '_02' + s]] = a @ axis(ax, (d + 9) * c)
-    a = h @ axis([0, 0, 1], -sg * 12 * min(c, 1.5)) @ axis(ax, 4 * c); G[:, ID['thumb_01' + s]] = a; G[:, ID['thumb_02' + s]] = a @ axis(ax, 14 * c)
+    for b, d, e in (('index', 17, 27), ('finger', 24, 33)): a = h @ axis(ax, d + 26 * (c - 1)); G[:, ID[b + '_01' + s]] = a; G[:, ID[b + '_02' + s]] = a @ axis(ax, e + 34 * (c - 1))
+    a = h @ axis([0, 0, 1], -sg * 18 * min(c, 1.5)) @ axis(ax, 8 * c); G[:, ID['thumb_01' + s]] = a; G[:, ID['thumb_02' + s]] = a @ axis(ax, 16 * c)
 def pack(name, G, pel, v=0, L=0, sec=1, duty=(1,), loop=1):
     n = len(G); Lq = np.zeros((n, len(BONES), 4))
     for b, p in enumerate(PARENT): Lq[:, b] = quat(G[:, b] if p < 0 else np.swapaxes(G[:, p], 1, 2) @ G[:, b])

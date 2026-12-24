@@ -22,8 +22,17 @@ def neutral(H):
         i = lambda n: ID[n + s]; spread(i('clavicle'), axis([1, 0, 0], -5 * y)); U = turn(H[i('lowerarm')] - H[i('upperarm')], [-.03, .185 * y, -.98]); spread(i('upperarm'), U); L = turn(U @ (H[i('hand')] - H[i('lowerarm')]), [.27, .045 * y, -.96]) @ U; spread(i('lowerarm'), L); spread(i('hand'), turn(L @ (H[i('finger_01')] - H[i('hand')]), [.17, -.03 * y, -.98]) @ L)
         a = turn(H[i('foot')] - H[i('thigh')], [.005, -.012 * y, -1]); spread(i('thigh'), a); f = H[i('ball')] - H[i('foot')]; spread(i('foot'), axis([0, 0, 1], (6 * y) - np.degrees(np.arctan2(f[1], f[0]))))
     return G
+def together(b, much=.8):
+    """the spread fingers of the base mesh brought side by side, each turned in the plane of the palm"""
+    B = list(b['bones']); h, v, w = b['head'].copy(), b['v'].copy(), b['w']
+    for s in ('_l', '_r'):
+        at = lambda f, k: b['head'][B.index('%s_0%d%s' % (f, k, s))]; m = at('middle', 3) - at('middle', 1); n = np.cross(m, at('index', 1) - at('pinky', 1)); n /= np.linalg.norm(n); m -= n * (m @ n); m /= np.linalg.norm(m)
+        for f in ('index', 'ring', 'pinky'):
+            d = at(f, 3) - at(f, 1); d -= n * (d @ n); a = np.degrees(np.arctan2(np.cross(d, m) @ n, d @ m)); R = axis(n, a * much); o = at(f, 1); ids = [B.index('%s_0%d%s' % (f, k, s)) for k in (1, 2, 3)]; k = w[:, ids].sum(1)[:, None]; v += k * ((b['v'] - o) @ R.T + o - b['v'])
+            for i in ids[1:]: h[i] = (b['head'][i] - o) @ R.T + o
+    return dict(b, v=v, head=h)
 def bound(path):
-    b = dict(np.load(path)); H, W = reduce(list(b['bones']), b['head'], b['w'], b['v'], b['eye']); G = neutral(H); P = fk(H, G); d = P[[ID['foot_l'], ID['foot_r']], 0].mean() + .045; v = skin(H, P, G, W, b['v'])
+    b = together(dict(np.load(path))); H, W = reduce(list(b['bones']), b['head'], b['w'], b['v'], b['eye']); G = neutral(H); P = fk(H, G); d = P[[ID['foot_l'], ID['foot_r']], 0].mean() + .045; v = skin(H, P, G, W, b['v'])
     body = np.unique(b['f'][b['g'] == list(b['groups']).index('body')][..., 0]); body = body[body >= 0]; z = v[body, 2].min(); off = np.array([-d, 0, -z]); return dict(b, H0=H, G=G, P0=P, off=off, joints=P + off, W=W, vp=v + off)
 def posed(d, v, w):
     """something fitted to the base mesh, with weights of the 53-bone rig"""
