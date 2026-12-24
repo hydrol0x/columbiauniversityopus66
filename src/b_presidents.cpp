@@ -7,7 +7,7 @@ void hedgeRow(vec2 a, vec2 d, float L, float wd, float h, int ends);            
 using namespace wn;
 namespace {
 const float X0 = 271.0f, X1 = 282.75f, Y0 = -90.1f, Y1 = -66.0f, ZG = 46.35f, ZS2 = 51.70f, ZT = 55.55f, ZK = 57.42f, ZC = 58.35f, ZP = 59.55f;      // top of the stone storey, upper string, torus, foot and top of the cornice, parapet
-const Tint BK{226, 212, 180}, T{250, 246, 238};
+const Tint BK{180, 172, 156}, T{250, 246, 238};
 const float PX = 283.60f, PY0 = -80.10f, PY1 = -76.10f, LZ = 43.08f, LP = .494f;      // the entrance block; bed of one narrow course and the rise of a pair of courses (one of .17, one of .32 m)
 struct Cut { float a, e, z0, z1, rise; };      // opening on the way round the house: from, to, sill, head (crown), rise of its curve
 // The stone storey: broad and narrow courses by turns, every one with a flat face and its lower edge cut back, so that dark lines run in pairs round the house. P: the way round, seen from outside left to right

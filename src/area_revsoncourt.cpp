@@ -132,9 +132,9 @@ void furnish(World& w) {
     auto& m = w.st; for (vec2 q : TUBS) if (w.proto("rv_planter") >= 0) w.put("rv_planter", {q.x, q.y, D}, 0, 0, 0, {}, 1, .5f);
     for (vec2 q : BOWLS) { m.tint = BLACK; m.lathe({{.26f, 0}, {.42f, .16f}, {.50f, .40f}, {.47f, .62f}, {.46f, .66f}, {.50f, .67f}, {.50f, .70f}, {.43f, .70f}, {.42f, .62f}, {0, .62f}}, 28, {q.x, q.y, D}, M_SASH); } m.tint = {};
     for (vec2 q : {vec2{188.55f, -4.02f}, vec2{189.4f, -4.06f}}) if (w.proto("rv_bin") >= 0) w.put("rv_bin", {q.x, q.y, D}, q.x * 3, 0, 0);
-    // the long yew block at the head of the lane grows in a black trough; two benches of pale stone before the hedge (drone 282, walk with children 1942)
+    // the long yew block at the head of the lane grows in a black trough; two benches of pale stone before the hedge (drone 282, walk with children 1942; places after 844 to 848)
     m.tint = {34, 35, 38}; m.box({170.42f, 9.92f, D + .05f}, {170.50f, 17.08f, D + .62f}, M_IRON); m.box({173.30f, 9.92f, D + .05f}, {173.38f, 17.08f, D + .62f}, M_IRON); m.box({170.50f, 9.92f, D + .05f}, {173.30f, 10.0f, D + .62f}, M_IRON, 3); m.box({170.50f, 17.0f, D + .05f}, {173.30f, 17.08f, D + .62f}, M_IRON, 3); m.tint = {};
-    for (float y : {1.75f, 8.1f}) { m.tint = {226, 222, 214}; m.box({171.15f, y - .95f, D + .38f}, {171.65f, y + .95f, D + .47f}, M_GRANITE_PALE); for (float s : {-.70f, .50f}) m.box({171.22f, y + s, D}, {171.58f, y + s + .20f, D + .38f}, M_GRANITE_PALE, 48); } m.tint = {};
+    for (float y : {4.9f, 10.9f}) { m.tint = {226, 222, 214}; m.box({169.74f, y - .95f, D + .38f}, {170.32f, y + .95f, D + .47f}, M_GRANITE_PALE); for (float s : {-.70f, .50f}) m.box({169.82f, y + s, D}, {170.24f, y + s + .20f, D + .38f}, M_GRANITE_PALE, 48); } m.tint = {};
     m.tint = {54, 56, 58}; for (vec2 q : {vec2{176.6f, -.9f}, vec2{190.8f, -7.0f}, vec2{205.4f, 4.6f}, vec2{205.2f, -13.6f}, vec2{172.6f, -19.2f}, vec2{187.6f, -20.6f}}) { m.lathe({{.15f, 0}, {.15f, .006f}, {.13f, .008f}, {0, .008f}}, 20, {q.x, q.y, D}, M_IRON); for (int k = -3; k <= 3; k++) { const float h = .118f * std::sqrt(1 - k * k / 16.f); m.tint = {12, 12, 13}; m.box({q.x + k * .032f - .008f, q.y - h, D + .007f}, {q.x + k * .032f + .008f, q.y + h, D + .0095f}, M_DARK, 31); } m.tint = {54, 56, 58}; } m.tint = {};      // cast drain covers
 }
 void joints(World& w) {      // open seams across the brick, ten metres apart, narrow and filled (drone 278, 282); none on the strip along the lawn (autumn film 956 to 964)
@@ -144,14 +144,14 @@ void joints(World& w) {      // open seams across the brick, ten metres apart, n
 // before the hedge: a broad flat bar on square posts every 1.55 m, a second bar low down (walk with children 1942: posts at y -11.85, -10.18, -8.73, -7.07, -5.65, -3.97)
 void hedgeRail(World& w) {
     rk::Rail r; r.m = M_SASH; r.t = {70, 66, 62}; r.tPost = {88, 82, 76}; r.tTop = {104, 97, 90}; r.tMid = {76, 71, 66}; r.h = .89f; r.top = rk::bar(.092f, .034f, .005f, 2); r.post = rk::bar(.050f, .050f, .005f, 2); r.mid = rk::bar(.030f, .040f, .004f); r.mids = {.225f}; r.bend = .012f; r.foot = 3; r.footR = .058f;
-    std::vector<float> at{0, .60f}; for (int k = 1; k <= 16; k++) at.push_back(.60f + 1.53f * k); rk::rail(w, {{169.95f, -14.58f, D}, {170.55f, -14.58f, D}, {170.55f, 9.90f, D}}, r, at);
+    std::vector<float> at{0, .60f}; for (int k = 1; k <= 24; k++) at.push_back(.60f + 1.53f * k); rk::rail(w, {{168.70f, -14.58f, D}, {169.28f, -14.58f, D}, {169.28f, 22.9f, D}}, r, at);
 }
 void build(World& w) { joints(w); hedgeRail(w); lane(w); court(w); lawn(w); furnish(w); }
 }  // namespace
 static Own reg({}, build);
 void revsonCourtGround(World& w) {      // from revsonGround (area_revson.cpp), which leaves the holes
     ground(w, "lanebrick", 158.4f, LS_, 161.32f, -10.2f, LF); ground(w, "lanebrick", 161.32f, LS_, LX - .37f, LN, LF); ground(w, "sett", LX - .37f, LS_, LX, LN, LF - .006f);
-    for (auto& s : ISLE) bedSoil(w, s); ground(w, "ivy", LX + .14f, LS_ + .34f, 170.35f, LN, D + .02f);
+    for (auto& s : ISLE) bedSoil(w, s); ground(w, "ivy", LX + .14f, LS_ + .34f, 169.20f, LN, D + .02f);
     ground(w, "courtpav", X0 - GD - .02f, Y0 - GD - .02f, X1 + GD + .02f, Y1 + GD + .02f, CF);
     const float z = LIP - .01f, o = RIM + .14f, on = RIMN + .14f, i0 = .015f; ground(w, "ivy", X0 - o, Y0 - o, X0 - i0, Y1 + on, z); ground(w, "ivy", X1 + i0, Y0 - o, X1 + o, Y1 + on, z); ground(w, "ivy", X0 - i0, Y0 - o, X1 + i0, Y0 - i0, z); ground(w, "ivy", X0 - i0, Y1 + i0, X1 + i0, Y1 + on, z);      // the beds run on a hand's breadth under their kerbs (cover.cpp)
     for (vec2 q : {vec2{181.4f, 182.9f}, vec2{196.4f, 197.9f}}) ground(w, "mulch", q.x + .02f, Y0 + .52f, q.y - .02f, Y1 - .62f, 43.76f);
@@ -182,7 +182,7 @@ static void fringe(World& w, vec3 a, vec3 b, float step, uint64_t seed, float s0
 }
 void revsonCourtPlants(World& w) {      // from revsonPlants, once the shrubs exist
     Rng h(1942); ivyMat(w, {181.0f, -2.6f, LIP - .03f}, .8f, 5); const Tint YEW{206, 222, 200};
-    plantRow(w, "yewblock", {169.52f, -11.4f}, {169.52f, 22.9f}, 1.02f, 1.10f, YEW, D); for (float x : {171.23f, 172.57f}) plantRow(w, "yewblock", {x, 10.1f}, {x, 16.9f}, 1.36f, 1.32f, YEW, D + .55f);
+    plantRow(w, "yewblock", {168.78f, -13.4f}, {168.78f, 22.9f}, .82f, 1.10f, YEW, D); for (float x : {171.23f, 172.57f}) plantRow(w, "yewblock", {x, 10.1f}, {x, 16.9f}, 1.36f, 1.32f, YEW, D + .55f);
     // ivy over the edge of the long wall: thick at its southern end, thin towards the head of the lane; round the rim of the court a short fringe
     const float e = .02f; runners(w, {LX - e, 23.0f, 48.45f}, {LX - e, LS_ + .3f, 48.45f}, .24f, 14, 1941); for (vec3 q : {vec3{-12.2f, 3.4f, .66f}, vec3{-8.6f, 2.0f, .44f}, vec3{-3.0f, 2.6f, .30f}, vec3{4.5f, 3.0f, .32f}, vec3{12.0f, 3.0f, .28f}}) runners(w, {LX - e, q.x + q.y / 2, 48.45f}, {LX - e, q.x - q.y / 2, 48.45f}, q.z, 16, uint64_t(500 + q.x));
     { Rng h(1113); for (float y = LS_ + .2f; y < 23; y += .17f) { const uint8_t v = uint8_t(200 + h.i(55)); const float u = h.f(); w.put(h.i(2) ? "rv_mat0" : "rv_mat1", {LX + .06f + .50f * u, y + h.range(-.1f, .1f), 48.41f + .05f * u}, h.f() * 6.283f, 0, 0, {uint8_t(v * (1 - .30f * u)), uint8_t(v * (1 - .16f * u)), v}, h.range(.8f, 1.15f), h.f()); } }      // the mat of it between hedge and edge, bluer under the hedge
