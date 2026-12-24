@@ -32,7 +32,15 @@ void build(World& w) {
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
     if (has(w, "camera_tree")) { w.put("camera_tree", {-54.46f, 99.97f, 46.2f}, 40 * PI / 180); MeshBuilder& b = w.st; b.tint = {52, 54, 58}; b.cyl({-54.46f, 99.97f, 43.9f}, {-54.46f, 99.97f, 46.25f}, .055f, .055f, 12, M_IRON); b.tint = {}; } put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
     // bicycle bollards
-    for (float x : {-23.4f, -22.3f, -21.2f, -20.2f, -19.1f, -18.0f}) put(w, "bike_post", x, -205.0f, 90);      // 1740 and 1800: along the library's terrace wall
+    for (float x : {-22.53f, -21.63f, -20.73f, -19.83f, -18.93f, -18.03f}) for (float s : {-1.f, 1.f}) put(w, "bike_post", s * x, -204.2f, 0);      // 1740 and 1800: along the parapet of the library's terrace, at both its ends
+    for (float y : {80.15f, 78.8f, 77.5f, 76.2f}) { MeshBuilder& b = w.st; const float z = w.groundZ(-42.1f, y); b.tint = {214, 212, 204}; b.box({-42.42f, y - .30f, z - .05f}, {-41.82f, y + .30f, z + .012f}, M_CONCRETE, 16); b.tint = {}; put(w, "bike_post", -42.1f, y, 90); w.inst[size_t(w.proto("bike_post"))].back().p.z = z + .012f; }      // 464, 466: on small pads of new concrete before the door in Uris's west wall
+    for (float x : {42.3f, 41.2f, 40.1f}) put(w, "bike_post", x, 126.5f, 90);      // 700: under the bridge between Mudd and Fairchild
+    for (float x : {-74.7f, -76.2f, -77.7f, -79.2f}) put(w, "bike_post", x, 74.6f, 90);      // kid 770: Havemeyer
+    put(w, "bike_post", 77.2f, 74.75f, 45);      // 792: Schermerhorn
+    for (float y : {-172.3f, -173.1f, -173.9f, -174.7f}) put(w, "bike_post", -95.6f, y, 0);      // kid 2670, 2720: Furnald, south of the steps
+    for (float x : {-101.7f, -103.5f, -105.3f, -107.1f, -108.9f}) put(w, "bike_post", x, -189.86f, 90);      // kid 2740: lane between Furnald and Lerner, by the granite wall
+    for (float y : {-217.4f, -219.3f}) put(w, "bike_post", -53.75f, y, 0);      // kid 2610: Lerner's wall; how far south is a guess
+    for (float x : {-71.3f, -70.1f}) put(w, "bike_post", x, 180.9f, 90);      // kid 960: Pupin's south wall
     for (float x : {58.3f, 60.7f, 63.3f, 64.55f, 68.65f}) put(w, "bike_post", x, -138.25f, 90);                                      // 1356: on Hamilton's south pads
     // direction boards and signs
     if (has(w, "map_stand")) { w.put("map_stand", {130.25f, -24.2f, 48.52f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45, {}, .78f); put(w, "map_stand", 38.0f, 44.4f, 12);      // 984, 516, 362, 936
