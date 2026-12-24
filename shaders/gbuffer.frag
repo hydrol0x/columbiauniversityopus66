@@ -349,7 +349,7 @@ void main() {
             t = smoothstep(4.30, 4.56, vL.z);
 #endif
             emit = mix(vec3(1., .80, .27) * .62, vec3(1., .94, .62), k * k * k) * mix(.50, 1.05, t) * LAMPS * 80.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
-        else if (IS(LAMPGLOW)) emit = uKind == 1 && vE.x > .9 ? vec3(1., .82, .58) * vE.y * LAMPS * 900. : vec3(1., .72, .42) * LAMPS * 330.;
+        else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. : 0.); } else emit = vec3(1., .72, .42) * LAMPS * 330.; }      // of the strings in the trees: a glass bulb a few millimetres thick; its light itself is drawn by treelamps.cpp
         else if (IS(HEADLT)) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (IS(TAILLT)) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (IS(SIGNM) && vE.w > .92 && vE.w < .96) emit = alb * (vE.x < .5 ? 0. : 1.) * (dot(uFogCol.rgb, vec3(.33)) * 2.4 + .02 + LAMPS * 260.);      // lens of a traffic light
         else if (IS(SIGNM)) { emit = alb * (vE.y > .9 ? vec3(.92, .97, 1.) : vE.y > .4 ? vec3(.17, .125, .075) : vec3(1., .82, .56)) * (LAMPS * 52. + .002); }      // vE.y: screen, poster (subwayPanel)
@@ -583,6 +583,9 @@ void main() {
 #endif
     if (cls > .99 && rough < .07 && mat != GLASS && mat != CURTAIN && mat != LITROOM) sunVis = 0.;      // for a pane this is its dirt (grime.glsl)
     float cl = cls > .99 ? 1. : cls;
+#if KIND == 1 && defined(INST)
+    if (wood && vI.w > 255.5 && uGrid.w > 0.) emit += alb * vec3(1., .78, .48) * (LAMPS * mix(65., 140., smoothstep(2.5, 4.5, dist)) * ao * smoothstep(.02, .45, vL.z) * smoothstep(11.5, 9., vL.z));      // wood that wears a string of lamps (treelamps.cpp): some 90 of them to a square metre of bark, 4 cm off. Close by half of it comes as a pool of light round each lamp
+#endif
 #if KIND == 0
     if (cls > .6 && cls < .7) emit = alb * vec3(.41, .50, .16);      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
 #endif
