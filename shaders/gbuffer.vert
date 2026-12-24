@@ -70,7 +70,10 @@ void main() {
     I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
     if (uKind > 0) col.rgb *= iC.rgb;
   #if KIND == 2
-    if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
+    if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
+        float id = aE.x, t = clamp(iE.z * 2.2 - id * 1.1, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
+        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else col.rgb = mix(aC.rgb, iC.rgb * (.55 + .5 * dot(aC.rgb, vec3(1.))), t) * (.76 + .48 * iC.w); }
+    else if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
     #ifdef SPRIG
         gone = gone || !close || mat > 2 || (aE.w > .75 && aE.x > keep); uv = aUV; mat = 39; } if (false) {
     #else
@@ -92,9 +95,7 @@ void main() {
 #else
     float cov = 1.;
   #ifdef INST
-    bool bulb = uKind == 1 && mat == LAMPGLOW && aE.x > .9; float glare = 0.;
-    if (bulb) { float r = aE.w * .1 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))), ps = z / (uProj[1][1] * PIXH * .5) * 1.05, px = ps * min(PIXH / uRes.y, 1.1), w = max(r, ps) / max(r, px); if (r < px) p += n * (px - r); glare = aE.z * min(1., r / ps) * w * w; }      // a bulb of the strings in the trees is never less than two pixels wide, and as bright as with every pixel drawn
-    if (uKind == 1 && !bulb) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
+    if (uKind == 1) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
         float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
         if (r < px) { p += n * (px - r); cov = max(.12, r / px); }
     }
@@ -104,7 +105,6 @@ void main() {
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = uVP * vec4(p, 1.);
   #ifdef INST
-    if (bulb) vE.y = glare;
     vL = L; vI = I; vIC = IC;
   #ifdef SPRIG
     vI.rgb = pow(aC.rgb, vec3(2.2)); vE = vec4(aE.x, cE.y, cE.z, aE.w);
