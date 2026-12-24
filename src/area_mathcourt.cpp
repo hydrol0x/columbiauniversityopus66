@@ -139,6 +139,6 @@ void floraEarl(World& w) {
       // a light green mat of small leaves from the walk to the shrubs, thin and brown at the edge of the concrete
       for (float y = -13.80f; y < -7.0f; y += .25f) for (float x = -74.0f; x < -57.45f; x += .27f) { const float X = x + e.range(-.09f, .09f), Y = y + e.range(-.08f, .08f), edge = Y + 14.0f; const bool shrubs = X < -70.2f && X > -73.6f && Y > -13.05f && Y < -11.1f, bare = length(vec2{X + 70.05f, Y + 9.9f}) < 1.15f + .25f * e.f() || (Y > -10.35f + .25f * e.f() && X < -61.9f) || (X < -73.4f && Y < -11.6f) || edge < .10f + .35f * e.f() * e.f(); if (shrubs || bare || e.f() < .04f) continue; flora(w, "lowmat", X, Y, e.range(.10f, .16f), e.range(.20f, .26f), {uint8_t(226 + e.f() * 28), 250, uint8_t(196 + e.f() * 24)}); }
       // in the corner beside the porch a broad dome of small pale leaves, a man's height; before it a knee-high leafy bush (1524)
-      flora(w, "paledome", -65.35f, -7.75f, 1.95f, 1.75f); flora(w, "rhodo", -64.1f, -9.75f, .92f, .68f, {236, 246, 196}); flora(w, "rhodo", -62.9f, -9.45f, .80f, .60f, {228, 240, 190});
+      flora(w, "paledome", -65.35f, -7.75f, 1.95f, 1.75f); flora(w, "hydrangea", -64.2f, -9.35f, .82f, .52f, {236, 246, 190}); flora(w, "rhodo", -62.9f, -8.95f, .70f, .50f, {236, 246, 196});
     }
 }

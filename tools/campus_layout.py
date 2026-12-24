@@ -99,9 +99,14 @@ def z_hstb(x, y): return HLAND - .31
 def z_hstc(x, y): return HLAND - .155
 def z_mew(x, y): return z_upper(x, y) + .16      # behind its high kerb
 def z_mbed(x, y): d = min(x + 87.05, -75.95 - x, y - 36.4, 44.85 - y); return z_upper(x, y) + lerp(d, [0, .3, 2.2], [.03, .12, .24])      # soil of the great plane's bed
+# the court before Lewisohn's door dips by 40 cm between its two ends (medians of the 2017 lidar; it lay up to 36 cm too high)
+LBOWLX = [-99, -96.5, -94, -91, -88, -85.5]
+LBOWL = [(-14, [45.45, 45.41, 45.40, 45.49, 45.59, 45.65]), (-17.5, [45.47, 45.56, 45.65, 45.73, 45.72, 45.68]), (-20, [45.49, 45.59, 45.73, 45.84, 45.85, 45.78]), (-23, [45.49, 45.59, 45.72, 45.88, 45.91, 45.84]), (-26.5, [45.49, 45.58, 45.70, 45.83, 45.90, 45.87]), (-29, [45.48, 45.53, 45.63, 45.76, 45.79, 45.77]),
+         (-32, [45.48, 45.53, 45.58, 45.65, 45.68, 45.69]), (-35.5, [45.50, 45.50, 45.49, 45.47, 45.51, 45.54]), (-38, [45.50, 45.50, 45.47, 45.45, 45.44, 45.48]), (-41, [45.50, 45.51, 45.48, 45.46, 45.39, 45.36]), (-44.5, [45.50, 45.52, 45.52, 45.48, 45.37, 45.33])]
 def z_upper(x, y):
     z = z_upper0(x, y)
     if x < -41 and -24 < y < 63.5: k = min(1, (-41 - x) / 4) * min(1, (y + 24) / 9) * min(1, max(0, lerp(x, [-86, -80], [62.0, 63.5]) - y) / lerp(x, [-86, -80], [2.4, 6.5])); z += k * (lerp(y, [q[0] for q in EBOWL], [lerp(x, EBOWLX, q[1]) for q in EBOWL]) - z)
+    if -101.5 < x < -82 and -46 < y < -14: k = min(1, (-82 - x) / 4) * min(1, (y + 46) / 3) * min(1, (-14 - y) / 3); z += k * (lerp(-y, [-q[0] for q in LBOWL], [lerp(x, LBOWLX, q[1]) for q in LBOWL]) - z)
     return z
 def z_upper0(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)

@@ -130,8 +130,8 @@ const Plant kPlants[] = {
     // evergreens that came after the tour of December: drawn in the warm half only
     {"euonymus", .70f, .90f, 0, T_OVATE, .066f, .038f, 900, 9, 0, .20f, .14f, {.20f, .28f, .15f}, {.34f, .45f, .27f}, {.43f, .54f, .33f}, {.46f, .50f, .34f}, NONE, 0, 0, NOC, NOC, NOC, 200, 1, {.84f, .85f, .68f}},
     {"hosta_rim", .56f, .56f, 0, T_HOSTA, .260f, .205f, 58, 0, 0, .30f, .20f, {.11f, .21f, .13f}, {.20f, .34f, .23f}, {.29f, .43f, .31f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 130, 1, {.60f, .64f, .30f}},
-    {"lowmat", .22f, .13f, 0, T_OVATE, .034f, .021f, 210, 7, 0, .12f, .10f, {.17f, .25f, .08f}, {.33f, .46f, .15f}, {.47f, .59f, .22f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 70},      // creeping cover south of Earl Hall (1524)
-    {"paledome", 1.75f, 1.95f, 0, T_OVATE, .050f, .028f, 7600, 9, 0, .22f, .14f, {.26f, .33f, .17f}, {.45f, .53f, .33f}, {.60f, .66f, .46f}, {.46f, .42f, .34f}, NONE, 0, 0, NOC, NOC, NOC, 260, 1, {.80f, .82f, .66f}},      // clipped round, small leaves with pale margins (1524)
+    {"lowmat", .24f, .12f, 0, T_OVATE, .036f, .024f, 300, 9, 0, .12f, .10f, {.17f, .25f, .08f}, {.31f, .43f, .14f}, {.44f, .55f, .20f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 80},      // creeping cover south of Earl Hall (1524)
+    {"paledome", 1.75f, 1.95f, 0, T_OVATE, .066f, .040f, 15000, 9, 0, .22f, .14f, {.20f, .26f, .13f}, {.36f, .43f, .24f}, {.48f, .54f, .33f}, {.46f, .42f, .34f}, NONE, 0, 0, NOC, NOC, NOC, 260, 1, {.62f, .66f, .46f}},      // clipped round, small leaves with pale margins (1524)
     {"rhodo", 1.15f, 1.95f, 0, T_LANCE, .115f, .038f, 2600, 7, .04f, .22f, .16f, {.14f, .20f, .08f}, {.27f, .37f, .14f}, {.42f, .50f, .20f}, {.36f, .30f, .22f}, NONE, 0, 0, NOC, NOC, NOC, 260},
     {"laurel", .60f, .85f, 0, T_LANCE, .115f, .034f, 1260, 7, 0, .14f, .18f, {.09f, .15f, .08f}, {.18f, .28f, .13f}, {.27f, .38f, .18f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 200},
     {"boxleaf", .42f, .50f, 0, T_OVATE, .022f, .013f, 3600, 9, 0, .10f, 0, {.12f, .18f, .07f}, {.22f, .33f, .12f}, {.34f, .46f, .18f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 180},
