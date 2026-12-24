@@ -20,9 +20,9 @@ void planting(World& w) {
         P("azalea", -91.55f, 4.62f, .92f, 1.12f, {214, 224, 186}); P("azalea", -92.75f, 4.76f, .84f, 1.02f, {206, 220, 182}); P("azalea", -90.98f, 5.35f, .62f, .84f, {200, 216, 178}); P("azalea", -93.85f, 4.85f, .62f, .74f, {190, 200, 160});
         lilyturf(w, e < 0 ? std::vector<vec2>{{-91.0f, A - 6.0f}, {-90.25f, A - 6.0f}, {-90.25f, A - 3.85f}, {-91.0f, A - 3.85f}} : std::vector<vec2>{{-91.0f, A + 3.85f}, {-90.25f, A + 3.85f}, {-90.25f, A + 6.0f}, {-91.0f, A + 6.0f}}, .30f, {182, 208, 164});
         // round the lamp and the foot of the maple small box, not quite in line, and low evergreens before the wall (1568 to 1576)
-        for (int k = 0; k < 4; k++) P("box", -95.35f - .88f * k, 3.40f + .02f * k + g.range(-.05f, .05f), g.range(.36f, .42f), g.range(.52f, .64f), {176, 204, 164});
-        for (int k = 0; k < 3; k++) P("box", -94.75f - .1f * k + g.range(-.05f, .05f), 4.10f + .78f * k, g.range(.36f, .43f), g.range(.54f, .66f), {170, 198, 156});
-        for (int k = 0; k < 4; k++) P("box", -98.95f + g.range(-.05f, .05f), 3.05f + .92f * k, g.range(.42f, .48f), g.range(.66f, .78f), {172, 200, 164});
+        for (int k = 0; k < 4; k++) P("box", -94.55f - .88f * k, 3.44f + .02f * k + g.range(-.05f, .05f), g.range(.36f, .42f), g.range(.52f, .64f), {176, 204, 164});
+        for (int k = 0; k < 3; k++) P("box", -94.40f - .1f * k + g.range(-.05f, .05f), 4.10f + .78f * k, g.range(.36f, .43f), g.range(.54f, .66f), {170, 198, 156});
+        for (int k = 0; k < 4; k++) P("box", -98.95f + g.range(-.05f, .05f), 3.50f + .84f * k, g.range(.42f, .48f), g.range(.66f, .78f), {172, 200, 164});
         // dark evergreen along the foot of the wall behind the lawn, clipped level (1536, 1548)
         const float d1 = e < 0 ? 20.6f : 21.6f; for (float d = 7.2f; d < d1; d += .74f) P("yew", -99.12f + g.range(-.05f, .05f), d + g.range(-.05f, .05f), g.range(.50f, .56f), g.range(.62f, .70f), {176, 196, 172});
     }
