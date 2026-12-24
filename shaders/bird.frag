@@ -9,7 +9,7 @@ layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(locat
 vec3 glitter(int way, vec3 N, vec3 V, float along, float g, float n) {
     vec3 L = normalize(mix(vec3(0., 0., 1.), uSunDir.xyz, .65 * SUNNY)), H = normalize(V + L); float a = sat(dot(N, H)), f = sat(dot(N, V)); vec3 green = vec3(.01, .23, .10), pink = vec3(.27, .03, .22), blue = vec3(.05, .10, .36);
     if (way == 1) { float k = smoothstep(.30, .62, along + (1. - a) * .55 + (n - .5) * .14); vec3 c = mix(green, pink, k); return c * g * (.10 + .78 * a * a * a) * (.35 + 1.3 * n); }
-    if (way == 2) { float k = fract(along * 1.3 + (1. - f) * .9 + (n - .5) * .25); vec3 c = k < .5 ? mix(vec3(.18, .04, .24), vec3(.02, .20, .14), smoothstep(.12, .42, k)) : mix(vec3(.02, .20, .14), vec3(.18, .04, .24), smoothstep(.62, .95, k)); return c * g * (.06 + .62 * a * a * a * a); }
+    if (way == 2) { float k = fract(along * 1.3 + (1. - f) * .9 + (n - .5) * .25); vec3 c = mix(vec3(.02, .15, .10), vec3(.10, .035, .15), smoothstep(.30, .50, abs(k - .5))); return c * g * (.05 + .50 * a * a * a * a); }
     return mix(blue, vec3(.16, .07, .24), smoothstep(.35, .8, f)) * g * (.008 + .07 * a * a * a * a);
 }
 void main() {

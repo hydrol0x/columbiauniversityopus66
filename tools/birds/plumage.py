@@ -25,7 +25,7 @@ class Plum:
 class Pigeon(Plum):
     slant = -.10
     feather_mm = (2.4, 15); iris = (C("e0560f"), C("b8280c"), .43); lid = (C("6f6a68"), C("8f8b88")); leg = (C("c4423e"), C("e8b4aa")); claw = C("2b2726"); irid = 1; dark = .9
-    head, neck, breast, belly, rump, shield, bar, flight, tail, tailband = map(C, "56606c 4c5560 666f7c 7f8893 a9b0b8 8d95a1 202328 55565b 68717d 212429".split()); check = 0; under = (*C("c9ccd0"), .62); white = 0
+    head, neck, breast, belly, rump, shield, bar, flight, tail, tailband = map(C, "545e6a 4a535e 616a77 767f8a a0a7af 7b838f 1c1f24 55565b 68717d 212429".split()); check = 0; under = (*C("c9ccd0"), .62); white = 0
     def skin(s, P):
         t, f = P["t"] + cloud(P, 5) * .25, P["f"]; c = mix(s.head, s.neck, smooth(5, 7.5, t)); c = mix(c, s.breast, smooth(10.2, 11.8, t)); c = mix(c, s.belly, smooth(11.5, 15.5, t + 1.5 * smooth(2, 3, f))); c = mix(c, s.shield, smooth(11.5, 12.6, t) * smooth(1.35, .95, f)); c = mix(c, s.rump, smooth(15.2, 16.6, t) * smooth(1.9, 1.2, f)); c = mix(c, s.tail, smooth(17.6, 18.6, t))
         if s.white: c = mix(c, C("e4e4e2"), s.pied(P))
@@ -105,6 +105,7 @@ class Starling(Plum):      # late summer to winter: fresh feathers end in spots,
     def edge(s, P): return (.75 * np.ones_like(P["t"])).astype(np.float32)
     def feather(s, c, x, y, j, i, P, rng, edge, sl):
         t, f = P["t"][j, i], P["f"][j, i]; top = f < 1.25 and t > 6; r = rng.random()
+        if t > 5 and not top and r > .62: return c
         if s.spring and r > (.42 if top else .10) * (t > 6.5): return c
         w = .12 if t < 6 else .19; a = np.hypot((x - .90) / .11, y / w) if t < 6 or top else np.hypot((x - .90 + .4 * np.abs(y)) / .075, y / .27); return mix(c, s.buff * 1.15 if top else s.white, .92 * smooth(1.3, .7, a) * smooth(.3, 1.6, t) * (.6 + .4 * r))
     def quill(s, n, x, y, rel, side, edge, rng):
@@ -113,7 +114,7 @@ class Starling(Plum):      # late summer to winter: fresh feathers end in spots,
         elif n[:2] == "SC": c = mix(s.base, s.buff * 1.2, smooth(1.2, .7, np.hypot((x - .92) / .10, y / .35)) * (not s.spring))
         elif n == "UV": c = mix(s.base, s.white * .8, smooth(.2, .08, edge))
         elif n == "UT": c = s.base * one[..., None]
-        else: c = mix(c, s.buff, (.9 if not s.spring else .6) * line * (1 if n[0] in "ST" or n[:2] == "GC" else (side < 0) * smooth(.95, .7, x)))
+        else: c = mix(c, s.buff * 1.15, (1. if not s.spring else .6) * smooth(.24, .07, edge) * (1 if n[0] in "ST" or n[:2] == "GC" else (side < 0) * smooth(.95, .7, x)))
         return c, 0 * x, .42 * one
     def sheet(s, n, a, v): return np.broadcast_to(C("4f4842") if n == "UNDER" else s.base, a.shape + (3,)) * 1.
     def bill(s, a, v, n1, n2):
@@ -131,16 +132,16 @@ class Crow(Plum):
     def sheet(s, n, a, v): return np.broadcast_to(C("2a2b30") if n == "UNDER" else s.base, a.shape + (3,)) * 1.
     def bill(s, a, v, n1, n2): b = smooth(.36, .28, a + .04 * n2) * smooth(.5, .42, v); return mix(C("1c1b1c"), C("151415"), b) * (1 + .1 * n2)[..., None], .30 + .3 * b + .04 * n1, .3 * b * n1
 class CardinalM(Plum):
-    feather_mm = (1.6, 8.); male = 1; leg = (C("6e4a42"), C("a98478")); claw = C("2f2624"); lid = (C("1c1212"), C("241a18")); iris = (C("22100a"), C("120806"), .6); under = (*C("b5685a"), .55); red, back, wing, face = map(C, "951d10 5f2f2a 4f221e 0b0a0a".split()); rough = .66
+    feather_mm = (1.6, 8.); male = 1; leg = (C("6e4a42"), C("a98478")); claw = C("2f2624"); lid = (C("1c1212"), C("241a18")); iris = (C("22100a"), C("120806"), .6); under = (*C("b5685a"), .55); red, back, wing, face = map(C, "8f2417 5a3632 4a2924 0b0a0a".split()); rough = .66
     def skin(s, P):
         t, f = P["t"] + cloud(P, 7) * .2, P["f"]; c = mix(s.red, s.red * 1.12, smooth(1.8, 2.8, f)); c = mix(c, s.back, .85 * smooth(1.55, 1.05, f + .15 * cloud(P, 8)) * smooth(5.4, 7.4, t) * smooth(16.5, 14, t)); c = mix(c, C("a8605a"), .30 * smooth(11, 14, t) * smooth(1.6, 2.3, f))
-        m = poly(P, [(1078, 300), (1050, 303), (1024, 316), (998, 322), (990, 338), (996, 372), (1004, 402), (1000, 440), (1014, 466), (1036, 474), (1060, 455), (1080, 400)], 1.1, .5); return mix(c, s.face, m * (.96 if s.male else .55)) * (1 + .07 * cloud(P, 22, 6))[..., None], 0.
+        m = poly(P, [(1078, 300), (1050, 303), (1024, 316), (998, 322), (990, 338), (996, 372), (1004, 402), (1000, 440), (1014, 466), (1036, 474), (1060, 455), (1080, 400)], 1.1, .5); return mix(c, s.face, m * (.96 if s.male else .55)) * (1 + .07 * cloud(P, 22, 6) + .13 * cloud(P, 5, 8) * smooth(6, 9, P['t']))[..., None], 0.
     def size(s, P): t = P["t"]; return (1.7 + 2.2 * smooth(3, 8, t) + 4.5 * smooth(8, 12, t)).astype(np.float32)
-    def edge(s, P): return (.18 + .35 * smooth(6, 8, P["t"]) * smooth(1.5, 1.0, P["f"])).astype(np.float32)
+    def edge(s, P): return (.30 + .35 * smooth(6, 8, P["t"]) * smooth(1.5, 1.0, P["f"])).astype(np.float32)
     def feather(s, c, x, y, j, i, P, rng, edge, sl): return mix(c, C("8d7f78") if s.male else C("a8987e"), .5 * smooth(.14, .03, edge)) if P["t"][j, i] > 6.6 and P["f"][j, i] < 1.3 else c
     def quill(s, n, x, y, rel, side, edge, rng):
         one = np.ones_like(x); w = s.wing; r = s.red
-        if n[0] in "PST" and n != "PC" and n[:2] != "SC": c = mix(w * .55, r * .72, .85 * smooth(.35, .75, rel) * ((side < 0) | (n[0] == "T"))); c = mix(c, w * .4, .6 * smooth(.85, 1, x))
+        if n[0] in "PST" and n != "PC" and n[:2] != "SC": c = mix(w * .55, r * .60, .85 * smooth(.35, .75, rel) * ((side < 0) | (n[0] == "T"))); c = mix(c, w * .4, .6 * smooth(.85, 1, x))
         elif n[0] == "R": r = r if s.male else C("96503c"); c = mix(r * .55, r * .85, smooth(.3, .8, rel) * (side < 0))
         elif n[:2] == "SC": c = mix(s.back, s.back * .8, x)
         elif n in ("UT", "UV"): c = r * .9 * one[..., None]
