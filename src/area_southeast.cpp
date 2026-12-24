@@ -46,13 +46,13 @@ void strew(World& w, const std::vector<vec2>& bed, const char* n, float step, fl
 const std::vector<vec2> join(std::initializer_list<std::vector<vec2>> l) { std::vector<vec2> r; for (auto& p : l) r.insert(r.end(), p.begin(), p.end()); return r; }
 void court(World& w) {
     // kerbs with hoops round both halves, open where the dark paving runs out to the walks
-    kerb(w, {{83.55f, -152.7f}, {81.95f, -152.7f}, {79.2f, -155.65f}, {79.2f, -180.15f}, {81.95f, -183.4f}, {89.95f, -183.4f}, {92.75f, -180.15f}, {92.75f, -155.65f}, {90.05f, -152.7f}, {88.05f, -152.7f}}, 1, 0, true, 0);
+    kerb(w, {{83.45f, -152.80f}, {79.2f, -157.05f}, {79.2f, -180.15f}, {81.95f, -183.4f}, {89.95f, -183.4f}, {92.75f, -180.15f}, {92.75f, -155.65f}, {90.05f, -152.7f}, {88.05f, -152.7f}}, 1, 0, true, 0);
     kerb(w, {{83.25f, -226.6f}, {81.95f, -226.6f}, {79.2f, -223.65f}, {79.2f, -201.85f}, {81.95f, -198.6f}, {89.95f, -198.6f}, {92.75f, -201.85f}, {92.75f, -223.65f}, {90.05f, -226.6f}, {88.35f, -226.6f}}, -1, 0, true, 0);
     // the benches on the edge of the paving are in area_benches.cpp, the tables in area_tables.cpp, here only the places the planting has to leave free
     struct B { float x, y; }; std::vector<vec3> keep; for (B b : {B{80.75f, -163.3f}, B{81.55f, -173.0f}, B{90.3f, -163.9f}, B{90.2f, -173.65f}, B{82.7f, -220.3f}, B{80.95f, -208.5f}, B{90.35f, -218.9f}, B{90.4f, -208.9f}}) for (float d : {-.8f, 0.f, .8f}) keep.push_back({b.x, b.y + d, .85f});
     // spreading juniper over ivy down the long sides, coral and yellow twigs towards the memorial
     const Tint J0{236, 228, 198}, J1{255, 246, 216}; for (vec2 t : {vec2{80.2f, -159.6f}, vec2{80.2f, -168.1f}, vec2{79.95f, -178.2f}, vec2{91.3f, -159.2f}, vec2{90.9f, -168.6f}, vec2{91.6f, -178.9f}, vec2{80.1f, -204.3f}, vec2{79.9f, -214.2f}, vec2{91.1f, -204.1f}, vec2{90.9f, -213.8f}, vec2{91.5f, -222.1f}, vec2{80.0f, -222.2f}}) keep.push_back({t.x, t.y, .6f});
-    strew(w, {{79.62f, -179.6f}, {79.62f, -155.6f}, {81.9f, -152.7f}, {83.5f, -152.7f}, {81.6f, -156.6f}, {81.0f, -159.0f}, {81.0f, -179.0f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 41, keep);
+    strew(w, {{79.62f, -179.6f}, {79.62f, -157.2f}, {83.4f, -153.4f}, {81.7f, -156.6f}, {81.0f, -159.0f}, {81.0f, -179.0f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 41, keep);
     strew(w, {{92.33f, -179.6f}, {90.9f, -179.0f}, {90.9f, -159.0f}, {90.2f, -156.4f}, {88.1f, -152.7f}, {90.1f, -152.7f}, {92.33f, -155.6f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 43, keep);
     strew(w, {{79.62f, -202.6f}, {81.0f, -203.2f}, {81.0f, -220.5f}, {82.0f, -223.2f}, {83.2f, -226.1f}, {81.9f, -226.1f}, {79.62f, -223.1f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 47, keep);
     strew(w, {{92.33f, -202.6f}, {92.33f, -223.1f}, {90.1f, -226.1f}, {88.4f, -226.1f}, {89.8f, -223.2f}, {90.9f, -220.5f}, {90.9f, -203.2f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 53, keep);
