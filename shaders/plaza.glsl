@@ -25,7 +25,7 @@ Brick plazaBrick(vec2 p) {
         float o = P1 - e; bool in0 = o < e; e = max(min(e, o), 0.); if (e < B) { float m = PC * (floor(e / PC) + .5); if (k.arc > 0.) s *= PR + (in0 ? P1 - m : m); Brick b = course(in0 ? -s : s, e, in0 ? -C : C, seed + (in0 ? 2. : 0.), PC); b.gap = min(b.gap, min(e, B - e)); return b; } gap = e - B;
     } else {                                                // the bricks round the back of the fountain and beside the walk from there to the stair
         float x = p.x + .5, g = x < 0. ? -1. : 1., X = abs(x), h = p.y < PFY ? -1. : 1.; vec2 v = vec2(x - g * PFX, p.y - PFY); float R = length(v), a = abs(v.y); bool walk = v.x * g > 0.;
-        float i1 = R - PR, i2 = walk ? a - .72 : 9., o1 = 4.89 - R, o2 = walk ? 2. - a : -9., e1 = X - 23.95, e2 = X < 31.5 ? 30.7 - X : X - 32.3; e = max(min(min(min(i1, i2), max(o1, o2)), min(e1, e2)), 0.);
+        float i1 = R - PR, i2 = walk ? a - .72 : 9., o1 = 4.89 - R, o2 = walk ? 2. - a : -9., e1 = X - 23.5, e2 = X < 31.5 ? 30.7 - X : X - 32.3; e = max(min(min(min(i1, i2), max(o1, o2)), min(e1, e2)), 0.);
         if (e < B) {
             C = e == i1 ? v / R : e == i2 ? vec2(0., h) : e == o1 ? -v / R : e == o2 ? vec2(0., -h) : vec2(e == e1 || X > 31.5 ? g : -g, 0.); s = e == i1 ? around(v, g) * (PR + PC) : e == o1 ? -around(v, g) * (4.89 - PC) : dot(p, vec2(-C.y, C.x));
             Brick b = course(s, e, C, 90. + g, PC); b.gap = min(b.gap, min(e, B - e)); return b;
@@ -62,7 +62,7 @@ vec4 plazaSlab(vec2 p, float px) {
         else { float m = floor(x / 9.16); jd = cuts(p.y + .9 * (hash11(m) - .5), 2.17, n); ed = -k.e; n += step(-71.3, p.y) * 7.; id = vec2(m, 160.); }
     } else {                                                // outside the squares: the strips by the lawns and the walks between them
         float ay = abs(p.y - PFY), g = x < 0. ? 0. : 31.;
-        if (X < 23.95) { jd = cuts(p.y + 76.5, 2.05, n); id = vec2(g, 180.); } else if (p.y > -62.) { jd = cuts(X, 1.5, n); id = vec2(g, 200.); } else if (X > 30.6 && X < 32.4) { jd = min(cuts(p.y, 1.5, n), ay < 1.0 ? abs(ay - .72) : 9.); id = vec2(g, 220.); }
+        if (X < 23.5) { jd = cuts(p.y + 76.5, 2.05, n); id = vec2(g, 180.); } else if (p.y > -62.) { jd = cuts(X, 1.5, n); id = vec2(g, 200.); } else if (X > 30.6 && X < 32.4) { jd = min(cuts(p.y, 1.5, n), ay < 1.0 ? abs(ay - .72) : 9.); id = vec2(g, 220.); }
         else if (ay < .73) { jd = cuts(X, 1.52, n); id = vec2(g, 240.); } else { jd = cuts(p.y, 1.6, n); if (X > 40.) jd = min(jd, abs(X - 40.5)); id = vec2(g, 260. + step(40.5, X)); }
     }
     id += n * vec2(1.7, 5.3); jd = abs(jd + wob); gJoint = jd; vec2 h = hash22(id + 11.), g = hash22(id * 1.3 + 47.); float m1 = vnoise(p * .73 + 5.), m2 = vnoise(p * 2.9 + 11.), m3 = mix(.5, vnoise(p * 13.), clamp(1.5 - px * 14., 0., 1.));

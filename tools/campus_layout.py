@@ -756,7 +756,7 @@ for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0
 for x in (-49, -42.3, -5.3, 4.3, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304)
 for x in (-26.45, -14.32, -13.50): band(x, 37.3, x, 43.4, "sSs")                    # the walk north of Low (tour 394, 402)
 for y in (-14.2, -4.1, 3.05, 3.75, 14.2): band(38.0, y, 43.9, y, "sSs")               # the walk east of Low (tour 286-316, 328)
-band(54, -67.2, 117, -67.2, "sSs")                                                 # along the terrace before Kent Hall, broken only by its cross bands (tour 1210, 1214, 1232)
+band(54, -66.35, 117, -66.35, "sSs"); band(65.28, -71.4, 65.28, -66.52, "sSs"); band(65.28, -66.18, 65.28, -60, "sSs")                                                 # along the terrace before Kent Hall, broken only by its cross bands (tour 1210, 1214, 1232, 1236; laid flat out of kid 2082, 2086)
 for y, x1 in ((-138.85, 47.15), (-134.3, 45.9), (-129.6, 45.9)): strip(41.45, y, x1, y, .040, 4.0, t=[214, 204, 190])      # expansion joints filled with pale mastic, a border on either side (tour 1336, 1338)
 for x, y in ((42, -103.3), (-42.6, -103.9), (-52, -107.7), (48.8, -189.3), (48.8, -194.9)): iron("grate", x, y)
 for x, y, w, d in ((45.19, -241.9, .40, .38), (48.74, -241.95, .40, .38), (85.9, -227.25, .55, .4)): iron("grate", x, y, w, d)      # tour 1616, 1544
