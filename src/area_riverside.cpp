@@ -96,8 +96,6 @@ void riversideLoad(World& w) {
     // the triangle south of the tomb ends at kerbs that came with the streets and lie up to 10 cm off the survey: its rim rises or sinks to them
     { struct E { vec3 a, b; }; std::vector<E> rim; for (auto& c : w.ground["curb"]) if (std::max({c.a.x, c.b.x, c.c.x}) > -328 && std::min({c.a.x, c.b.x, c.c.x}) < -324 && c.a.y > 222 && c.a.y < 338) { rim.push_back({c.a, c.b}); rim.push_back({c.b, c.c}); rim.push_back({c.c, c.a}); }
       for (const char* n : {"rp_slab", "rp_grass"}) { auto& s = S[n]; for (vec3& p : s.v) { if (p.x < -328.5f || p.x > -324 || p.y < 222 || p.y > 338) continue; float best = .10f, z = p.z; for (auto& e : rim) { vec2 d{e.b.x - e.a.x, e.b.y - e.a.y}, q{p.x - e.a.x, p.y - e.a.y}; float L = d.x * d.x + d.y * d.y, u = L > 1e-8f ? clampf((q.x * d.x + q.y * d.y) / L, 0, 1) : 0, r = length(q - d * u); if (r < best) { best = r; z = e.a.z + (e.b.z - e.a.z) * u; } } p.z = z; } } }
-    // the roads of the park are cut out under their paint: it must lie flush, not 12 mm up like paint on an unbroken road, or one sees through the slit along every line
-    for (const char* n : {"paint", "rp_yellow", "rp_hwpaint"}) for (vec3& p : S[n].v) p.z -= .012f;
     for (auto& kv : S) { auto& s = kv.second; auto& o = w.ground[kv.first]; for (size_t k = 0; k + 2 < s.i.size(); k += 3) o.push_back({s.v[s.i[k]], s.v[s.i[k + 1]], s.v[s.i[k + 2]]}); }
     w.terrain.parkG = std::move(g);
     // trees: the Parks inventory plus the crowns found in the lidar on the banks
