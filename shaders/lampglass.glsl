@@ -38,6 +38,6 @@ float paneGlass(vec3 p, vec3 n, vec3 v, float r, float tall, float soft) {
 float boxLens(vec2 q, vec2 h, vec3 v, float seed, out vec3 alb, out float rough) {
     vec2 a = q / h, d = a - v.xy / max(abs(v.z), .25) * .035 / h; float o = pow(pow(abs(a.x) / .97, 2.6) + pow(abs(a.y) / .93, 2.6), .385), i = pow(pow(abs(d.x) / .97, 2.6) + pow(abs(d.y) / .93, 2.6), .385);      // the rim lies at the glass, the reflector behind it
     float in_ = smoothstep(1.02, .98, o), rim = smoothstep(.945, .965, o) * in_, band = .55 + .45 * smoothstep(.62, .20, abs(d.x)) - .22 * smoothstep(.10, .04, abs(d.x - .44)) + .16 * smoothstep(.10, .02, abs(d.x + .30)), dirt = vnoise(q * 40. + seed * 9.) * smoothstep(.6, 1., max(abs(a.x), abs(a.y)));
-    alb = mix(vec3(.30, .29, .25), mix(vec3(.19, .185, .155) * (.55 + .75 * band) * mix(1., .55, smoothstep(.75, 1.05, i)), vec3(.52, .51, .47), rim), in_) * (1. - .45 * dirt); rough = .14 + .3 * dirt;
+    alb = mix(vec3(.36, .36, .33), mix(vec3(.30, .30, .265) * (.55 + .75 * band) * mix(1., .55, smoothstep(.75, 1.05, i)), vec3(.52, .51, .47), rim), in_) * (1. - .45 * dirt); rough = .14 + .3 * dirt;
     return mix(.40, .62 + 1.1 * exp(-dot(d * vec2(1.6, 1.3), d * vec2(1.6, 1.3)) * 1.6) + .5 * rim, in_);
 }

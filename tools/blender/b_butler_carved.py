@@ -221,7 +221,7 @@ def drop(tris):
 # ---- wrought-iron lantern: z = 0 is 43.00 m, the foot of its bracket plate is at .28 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def lantern(l):
     """six sides, a corner to the front. Heights and widths read off feb21 1534 and 1536 and the tour at 1760 with a metre scale laid through the solved cameras; the panes are milk glass (GLOBE, 205 in blue: shaders/lampglass.glsl)"""
-    UP = V(0, 0, 1); T = (150, 152, 158); I = mat("IRON", T); b = new("IRON", T); Y = -.98; R, z0, z1 = .325, 1.905, 2.555; AP = math.cos(PI / 6); hi = l == 0; O = V(0, Y, 0)
+    UP = V(0, 0, 1); T = (44, 47, 54); I = mat("PAINT", T); b = new("PAINT", T); Y = -.98; R, z0, z1 = .325, 1.905, 2.555; AP = math.cos(PI / 6); hi = l == 0; O = V(0, Y, 0)
     HX = lambda r, z: [(r * math.cos(math.radians(60 * i + 30)), Y + r * math.sin(math.radians(60 * i + 30)), z) for i in range(6)]
     def hexl(pr): b.grid(np.stack([A(HX(r, z)) for r, z in pr], 1), cu=True)
     def side(deg, r):                                                                                 # x along the side, -y outwards, z up; origin r before the axis
@@ -248,16 +248,16 @@ def lantern(l):
             for k in range(5): u = (k - 2) * .0165; b.box((u - .005, -.008, .760), (u + .005, .004, .779), "b")
         b.at()
     # six S-shaped ribs, each rolled up at its head, and a ball between every two of them
-    sp = [(.040, 1.150), (.085, 1.158), (.140, 1.200), (.180, 1.290), (.215, 1.375), (.262, 1.418), (.305, 1.415), (.340, 1.382), (.345, 1.340), (.318, 1.322), (.298, 1.342), (.308, 1.362)]; hw = [.020, .026, .027, .025, .024, .025, .027, .028, .027, .025, .022, .020]; th = [.022, .026, .026, .023, .021, .021, .021, .020, .018, .015, .012, .008]
+    sp = [(.040, 1.150), (.085, 1.158), (.142, 1.205), (.180, 1.310), (.210, 1.415), (.250, 1.480), (.295, 1.492), (.336, 1.468), (.348, 1.425), (.322, 1.402), (.300, 1.420), (.310, 1.442)]; hw = [.020, .026, .027, .025, .024, .025, .027, .028, .027, .025, .022, .020]; th = [.022, .026, .026, .023, .021, .021, .021, .020, .018, .015, .012, .008]
     if l == 2: sp = [sp[k] for k in (0, 2, 3, 5, 7, 8)]; hw = [hw[k] for k in (0, 2, 3, 5, 7, 8)]; th = [th[k] for k in (0, 2, 3, 5, 7, 8)]
     C = spline(np.concatenate([A(sp), A(hw)[:, None], A(th)[:, None]], 1), (4, 2, 1)[l]); D = np.gradient(C[:, :2], axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True); N2 = np.stack([-D[:, 1], D[:, 0]], 1)
     for i in range(6):
         side(60 * i + 30, 0); ring = [(1, -.6), (1, .6), (.55, 1), (-.55, 1), (-1, .6), (-1, -.6), (-.55, -1), (.55, -1)] if hi else [(1, -1), (1, 1), (-1, 1), (-1, -1)]
         b.grid(np.stack([np.stack([u * C[:, 2], -(C[:, 0] + v * C[:, 3] * N2[:, 0]), C[:, 1] + v * C[:, 3] * N2[:, 1]], 1) for u, v in ring]), cu=True)
         if l < 2:
-            for s in (-1, 1): b.tube([(s * .022, -.318, 1.345), (s * .038, -.318, 1.345)], [.022, .013], 8 if hi else 5)      # eye of the roll
+            for s in (-1, 1): b.tube([(s * .022, -.319, 1.428), (s * .038, -.319, 1.428)], [.022, .013], 8 if hi else 5)      # eye of the roll
             b.at(); a = math.radians(60 * i + 60); b.ball(O + V(math.cos(a) * .070, math.sin(a) * .070, 1.205), (.030, .030, .034), 10 if hi else 6, 6 if hi else 3)
-            side(60 * i + 30, .300); b.extrude([(-.026, 1.405), (.026, 1.405), (.034, 1.470), (.036, 1.580), (-.036, 1.580), (-.034, 1.470)], -.012, .040, .006 if hi else 0); b.tube([(-.034, -.026, 1.486), (.034, -.026, 1.486)], .026, 10 if hi else 5); b.tube([(-.040, -.040, 1.548), (.040, -.040, 1.548)], .020, 10 if hi else 5)      # neck between rib and cage with two rolls
+            side(60 * i + 30, .300); b.extrude([(-.026, 1.470), (.026, 1.470), (.034, 1.505), (.036, 1.580), (-.036, 1.580), (-.034, 1.505)], -.012, .040, .006 if hi else 0); b.tube([(-.040, -.036, 1.540), (.040, -.036, 1.540)], .022, 10 if hi else 5)      # neck between rib and cage with a roll
     b.at()
     # floor of the cage: a rim and a star of six points, open between them
     if l < 2:
@@ -404,7 +404,7 @@ def eaglelamp(l):      # 1606 s, both lamps measured: globe centre 3.16 over the
         for i in range(9): a = 2 * PI * i / 9; b.at(rot((0, 0, 1), math.degrees(a)), (0, 0, 0)); b.grid(A([[(w * q, -r - .006 * (1 - abs(q)), z) for q in (-1, 0, 1)] for r, z, w in ((.080, 2.632, .024), (.083, 2.70, .028), (.092, 2.752, .022), (.112, 2.772, .012), (.118, 2.762, .003))]))
         b.at(); t = np.arange(36) * 2 * PI / 36
         for a in t: c, q = math.cos(a), math.sin(a); b.box((.137 * c - .007, .137 * q - .007, 2.948), (.137 * c + .007, .137 * q + .007, 2.976))
-    b.mat(mat("GLOBE", (255, 255, 255))); q = np.linspace(-1.02, 1.12, (12, 8, 5)[l]); lathe(b, [(.234 * math.cos(a), 3.16 + .234 * math.sin(a)) for a in q], (24, 14, 8)[l])
+    b.mat(mat("GLOBE", (255, 255, 225))); q = np.linspace(-1.02, 1.12, (12, 8, 5)[l]); lathe(b, [(.234 * math.cos(a), 3.16 + .234 * math.sin(a)) for a in q], (24, 14, 8)[l])
     b.mat(mat("VERDIGRIS", (88, 112, 118)))                                                           # greyer above the globe: leaf dish, stem with two collars, ball and eagle
     lathe(b, [(.118, 3.360), (.128, 3.372), (.132, 3.398), (.148, 3.418), (.146, 3.440), (.118, 3.462), (.072, 3.474), (.062, 3.496), (.046, 3.510), (.043, 3.556), (.052, 3.568), (.030, 3.588), (.027, 3.600), (.025, 3.772), (.034, 3.784), (.030, 3.798), (.034, 3.806), (.043, 3.826), (.045, 3.848), (.038, 3.870), (.018, 3.884), (0, 3.89)] if l < 2 else [(.13, 3.37), (.147, 3.43), (.05, 3.5), (.026, 3.6), (.026, 3.78), (.045, 3.85), (0, 3.89)], (18, 8, 5)[l])
     if l == 0:
