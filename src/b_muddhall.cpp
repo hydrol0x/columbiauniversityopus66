@@ -10,7 +10,7 @@
 namespace {
 const float HP = PI / 2, RAD = PI / 180;
 const Mat BRK = M_BRICK_MIXED, LIME = M_LIMESTONE, RG = M_PINKGRANITE;
-const Tint BT{176, 206, 222}, PALE{232, 222, 206}, SOIL{206, 198, 188}, DRUM{234, 234, 236}, ATT{222, 219, 214}, WHITEC{236, 234, 228}, DARKJ{86, 82, 78}, SLATE{76, 80, 92}, FRM{66, 67, 70}, AL{146, 148, 151}, ROSE{204, 150, 138}, GRAN{198, 172, 168}, GRS{142, 110, 102}, CAPT{176, 170, 160};
+const Tint BT{176, 206, 222}, PALE{232, 222, 206}, SOIL{206, 198, 188}, DRUM{234, 234, 236}, ATT{222, 219, 214}, WHITEC{236, 234, 228}, DARKJ{86, 82, 78}, SLATE{76, 80, 92}, FRM{66, 67, 70}, AL{146, 148, 151}, ROSE{204, 150, 138}, GRAN{198, 172, 168}, GRS{206, 180, 178}, CAPT{176, 170, 160};
 const vec3 INDOOR{1.f, .86f, .66f};
 const float X0 = 37.05f, X1 = 112.28f, Y0 = 173.42f, Y1 = 195.38f, LX = X1 - X0, LY = Y1 - Y0;
 const float ZB = 50.64f, ZA = 83.75f, ZS = 86.40f, ZT = 86.72f;            // brick begins, attic begins, its slab, top
@@ -209,7 +209,7 @@ void eastSouth(World& w, Rng& g) {      // no film shows these two: the west bas
 }
 void parapet(World& w) {      // loose granite blocks in two courses round the terrace, some joints open, no two quite in line
     MeshBuilder& m = w.st; const std::vector<vec2> P{{30.4f, 185.0f}, {30.4f, 198.845f}, {118.3f, 198.845f}, {118.3f, 173.0f}}; for (size_t s = 0; s < 3; s++) { const vec2 a = P[s], b = P[s + 1], d = normalize(b - a); const float half = .225f, L = length(b - a) + half * (s == 0 ? 1 : s == 1 ? 2 : 1), x0 = s == 0 ? 0 : -half; Side f(w, a.x, a.y, std::atan2(d.y, d.x)); const float s0 = x0, gx = s == 0 ? 0 : 2 * half;
-        f.box(s0, s0 + L, -half + .03f, half - .03f, 45.6f, 46.33f, M_PINKGRANITE, {168, 134, 124}, 16); const float A = s0 + gx, len = L - gx; int n = int(len / 1.66f + .5f); const float p = len / n; Rng g(uint64_t(31 + s));
+        f.box(s0, s0 + L, -half + .03f, half - .03f, 45.6f, 46.33f, M_PINKGRANITE, {186, 156, 150}, 16); const float A = s0 + gx, len = L - gx; int n = int(len / 1.66f + .5f); const float p = len / n; Rng g(uint64_t(31 + s));
         for (int k = 0; k < n; k++) { const float u = A + p * k, gl = k == 0 ? (s ? .012f : 0) : (k & 1) ? .004f : .012f + .024f * g.f(), gr = k + 1 == n ? 0 : (k & 1) ? .012f : .004f, dy = .022f * (g.f() - .5f), dz = .012f * (g.f() - .5f); f.box(u + gl, u + p - gr, -half + dy, half + dy, 46.62f, 47.14f + dz, M_PINKGRANITE, vary(GRS, k, int(s) + 40, .12f), 16 | 32); f.on(vary(GRAN, k, int(s) + 40, .10f)); m.quad({u + gl, -half + dy, 47.14f + dz}, {u + p - gr, -half + dy, 47.14f + dz}, {u + p - gr, half + dy, 47.14f + dz}, {u + gl, half + dy, 47.14f + dz}, M_PINKGRANITE); f.off(); f.box(u + gl * .6f, u + p - gr * .6f, -half + .015f + dy * .5f, half - .015f + dy * .5f, 46.31f, 46.62f, M_PINKGRANITE, vary(GRS, k, int(s) + 60, .10f), 16 | 32); }
         f.box(s0, s0 + L, half - .02f, half + .06f, 46.0f, 46.24f, M_PINKGRANITE, {120, 84, 80}, 4 | 16); }
     m.frame({0, 0, 0}); m.tint = {50, 48, 50}; m.tube({{30.4f + .25f, 185.0f, 46.275f}, {30.65f, 198.595f, 46.275f}, {118.05f, 198.595f, 46.275f}, {118.05f, 173.0f, 46.275f}}, .042f, 8, M_SASH); m.tint = {};
