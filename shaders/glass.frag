@@ -18,7 +18,8 @@ float dirtOn(vec3 N, float nv, float dist, bool un, float old) {
     if (un) { vec2 a = dFdx(vUV), b = dFdy(vUV); vec3 A = dFdx(vP), B = dFdy(vP); float D = a.x * b.y - a.y * b.x; if (abs(D) > 1e-12) S = 2. * vec2(length(A * b.y - B * a.y), length(B * a.x - A * b.x)) / abs(D); p = (vUV * .5 + .5) * S; id = dot(floor(vE.xyz * 255. + .5), vec3(1., 3.7, 7.1)); }
     else if (vE.w > .005) { S = paneSize(vE.xy); p = vUV; sill = vE.z * 10.2; id = floor(vP.z - p.y + .213) + dot(floor(vP.xy - T.xy * p.x + .5), vec2(3.1, 7.7)); }
     else p = vec2(dot(vP.xy, T.xy), vP.z);
-    if (RAIN > 0. && dist < 25.) gRain = rainOn(p, S.y > 0. ? S.y - p.y : 1., id, RAIN, TIME, px);
+    if (RAIN > 0. && dist < (uPass == 0 ? 10. : 25.)) gRain = rainOn(p, S.y > 0. ? S.y - p.y : 1., id, RAIN, TIME, px);
+    if (uPass == 0) px = max(px, .0199);      // what it takes from the light that comes through: the film alone, its marks show by the light they throw back
     return 1. - pow(1. - (1. - .7 * sat(RAIN)) * (1. - gRain.z) * grime(p, S, .010, sill, id, old, px), 1. / max(nv, .3));
 }
 vec3 dirtLit(float c, vec3 N, float dist) { if (c < .002) return vec3(0); vec3 E = giE(giFetch(vP + N * .9), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI; return vec3(.36, .34, .30) * c * E; }
@@ -39,10 +40,10 @@ void wireCloth(vec3 V, vec3 N) {
     vec2 a = vec2(wires(vUV.x, w.x, f.x), wires(vUV.y, w.y, f.y)); float k = 1. - (1. - a.x) * (1. - a.y); if (uPass == 0) { o = vec4(vec3(1. - k), 1.); return; }
     vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * (max(nl, 0.) * .7 + .18) / PI; o = vec4(vC.rgb * vC.rgb * E * k, 1.);
 }
-void main() {
+void paneOf() {
     if (abs(vE.w * 255. - 2.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); wireCloth(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
-    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .108 : .08 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
+    vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .056 : .046 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
     float dist = length(uCam.xyz - vP), dirt = dirtOn(N, nv, dist, false, rail ? 1.5 : coat ? .6 : .55); if (rail && dist < 40.) { vec2 p = vE.w > .005 ? vUV : vec2(dot(vP.xy, normalize(vec2(-N.y, N.x) + 1e-5)), vP.z); dirt = min(.6, dirt + scratches(p, floor(vP.z * .2 + 3.), dist * 1.1 / PIXH / max(nv, .15))); } F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }
     if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041) + dirtLit(dirt, N, dist), 1.); return; }      // panels in a railing: scratched, only a dull shine
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72));
@@ -51,8 +52,13 @@ void main() {
     if (teal > 0.) { float k = .16 * dot(skyE(vec3(0, 0, 1)), vec3(.3, .6, .1)), l = dot(col, vec3(.3, .6, .1)); col = mix(col, (col * min(1., (hit ? 1.75 : .60) * k / max(l, 1e-4)) + k * .20) * vec3(.93, 1.10, 1.04), teal); }      // grey-green panes (Uris reading room): far, bright things stand muted in them, dark ones under a grey bloom
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
     for (int i = 0; i < 8; i++) { if (i >= uTrees || gLeafy) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
-    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.56, .99, 1.02) : vec3(.50, 1.08, .96)) : vec3(1), vec3(1), pow(1. - nv, 5.));
+    if (coat) col = mix(vec3(dot(col, vec3(.2126, .7152, .0722))), col, .58);      // the hall's front gives a grey picture back (sept 176)
+    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.70, .96, .98) : vec3(.68, .99, .94)) : vec3(1), vec3(1), pow(1. - nv, 5.));
     if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, .98, 1.) * (.0030 + .0135 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black
     col = lampsIn(col, vP, R, hit ? far : 1e4, dist);
     o = vec4(min(col * F + dirtLit(dirt, N, dist), vec3(4000.)), 1.);
+}
+void main() {      // the fog before a pane is neither tinted by it nor hides what it mirrors any less than other things (as in mirror.frag)
+    paneOf(); vec3 D = vP - uCam.xyz; float h0 = uCam.z - uFog.z, dh = D.z * uFog.y, T = exp(-uFog.x * length(D) * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.));
+    o.rgb = uPass == 0 ? mix(vec3(1), o.rgb, T) : o.rgb * T;
 }
