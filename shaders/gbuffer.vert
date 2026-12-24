@@ -3,6 +3,9 @@ layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(locatio
 #ifdef INST
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
 #endif
+#ifdef SPRIG
+layout(location = 9) in vec3 cP; layout(location = 10) in vec2 cUV; layout(location = 11) in vec4 cC; layout(location = 12) in vec4 cE;      // the card whose leaves these are, see src/sprigs.cpp
+#endif
 #if !defined(INST) && !defined(SHADOW)
 layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the sides of the face: +T, -T, +B, -B (src/edges.cpp): 1000 nothing there, above zero an outside edge, below zero something stands out there (src/weather.cpp)
 vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5), in_ = step(32767.5, c); c -= in_ * 32768.; return mix(mix(.001 * exp2((c - 2.) / 2000.), vec4(0.), lessThan(c, vec4(1.5))) * (1. - 2. * in_) - in_ * 1e-5, vec4(1000.), lessThan(c, vec4(.5))); }
@@ -36,8 +39,11 @@ out vec3 vLN; out vec4 vNow, vWas;      // place in the picture, now and one pic
 #endif
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
+#ifdef SPRIG
+    mat = int(cC.a * 255. + .5); p = cP; uv = cUV; col = vec4(cC.rgb, 1.);
+#endif
 #ifdef INST
-    vec3 spray = vec3(0., 0., -9.); float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
+    vec3 spray = vec3(0., 0., -9.); bool close = false; float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
   #if KIND == 3
     vec4 ax = CD[uCar]; float steer = (floor(iC.w * 255. + .5) - 128.) * .6 / 127., gone_ = dot(floor(iE.yz * 255. + .5), vec2(1., 256.)) / 65535.;
     if (uCar > 0 && aE.x > .985 && aE.x < .995) {      // a wheel (models.cpp marks it): it rolls, the front ones steer, and the tyre stands flat on the road
@@ -48,10 +54,14 @@ void main() {
     else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p; }
     else {
   #if KIND == 2
-        if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z); }
+        if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
   #endif
         p *= vec3(vec2(1. + iS.x), 1. + iS.y) * iS.z; L = p;
+        #if KIND == 2
+        float wy = CE.y;
+#else
         float wy = aE.y;
+#endif
         if (uKind == 1 && aE.x > .998) { float k = floor(aE.y * 255. + .5) - 128.; wy = 0.; if (k != 0.) { vec3 q = iP.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) - uCam.xyz; p -= n * k * (.045 / 127.) * iS.z * smoothstep(5., 8., length(q)); } }      // near trunks (src/trunk.h): the plates of the bark sink back into the trunk before the coarser mesh takes over, while the parallax of the sheet takes their place
         float wind = wy * (.018 + .05 * wy) * SWAY; vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(WINDT * 1.3 + w0.x + iS.w * 40.) + .5 * sin(WINDT * 2.9 + w0.y * 1.7), cos(WINDT * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
     p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
@@ -60,7 +70,16 @@ void main() {
     I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
     if (uKind > 0) col.rgb *= iC.rgb;
   #if KIND == 2
-    if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep); if (spray.z > -8.) { spray = vec3(spray.x * c - spray.y * s, spray.x * s + spray.y * c, spray.z); n = normalize(spray * clamp(dot(spray, normalize(uCam.xyz - p)) * 4., -1., 1.) + n * .5); } }      // the leaves of the trees; a spray is lit by the way it hangs, not by the way it is shown
+    if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
+        float id = aE.x, t = clamp(iE.z * 2.2 - id * 1.1, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
+        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else col.rgb = mix(aC.rgb, iC.rgb * (.55 + .5 * dot(aC.rgb, vec3(1.))), t) * (.76 + .48 * iC.w); }
+    else if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
+    #ifdef SPRIG
+        gone = gone || !close || mat > 2 || (aE.w > .75 && aE.x > keep); uv = aUV; mat = 39; } if (false) {
+    #else
+        gone = gone || (close && mat < 3);
+    #endif
+        if (spray.z > -8.) { spray = vec3(spray.x * c - spray.y * s, spray.x * s + spray.y * c, spray.z); n = normalize(spray * clamp(dot(spray, normalize(uCam.xyz - p)) * 4., -1., 1.) + n * .5); } }      // the leaves of the trees; a spray is lit by the way it hangs, not by the way it is shown
     else if (mat == 11 || mat == 14) {      // shrubs that drop their leaves; 14 is the dark body inside, which only a bush in full leaf has
         IC = vec4(0); if (iE.x > 0.) { int was = mat; vec2 at = uv; gone = !seasonCard(mat, uv, IC, L, keep); if (was == 14) { mat = 14; uv = at; gone = iE.y < .8; if (IC.w > 8. || IC.w < -1.) IC.w = 0.; } } }
   #endif
@@ -79,9 +98,7 @@ void main() {
 #else
     float cov = 1.;
   #ifdef INST
-    bool bulb = uKind == 1 && mat == LAMPGLOW && aE.x > .9; float glare = 0.;
-    if (bulb) { float r = aE.w * .1 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))), ps = z / (uProj[1][1] * PIXH * .5) * 1.05, px = ps * min(PIXH / uRes.y, 1.1), w = max(r, ps) / max(r, px); if (r < px) p += n * (px - r); glare = aE.z * min(1., r / ps) * w * w; }      // a bulb of the strings in the trees is never less than two pixels wide, and as bright as with every pixel drawn
-    if (uKind == 1 && !bulb) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
+    if (uKind == 1) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
         float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
         if (r < px) { p += n * (px - r); cov = max(.12, r / px); }
     }
@@ -91,8 +108,10 @@ void main() {
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = uVP * vec4(p, 1.);
   #ifdef INST
-    if (bulb) vE.y = glare;
     vL = L; vI = I; vIC = IC;
+  #ifdef SPRIG
+    vI.rgb = pow(aC.rgb, vec3(2.2)); vE = vec4(aE.x, cE.y, cE.z, aE.w);
+  #endif
   #if KIND == 2
     vC.a = keep;
   #else

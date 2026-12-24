@@ -14,7 +14,7 @@ void hueDrift(int mat, bool bond, bool paver, vec3 gN, vec3 T, vec2 unit, float 
     else if (IS(E_JURA)) { A = vec3(.055, .016, .028); B = vec3(.055, .028, .045); stone = true; }
     else if (IS(CHAPELB)) { A = vec3(.02, .036, .02); B = vec3(.05, .036, .05); }
     else if (bond) { A = vec3(.055, .013, .016); B = vec3(.060, .021, .026); }
-    else if (paver) { A = vec3(.075, .020, .014); B = vec3(.080, .036, .034); }
+    else if (paver) { A = vec3(.075, .016, .014); B = vec3(.070, .020, .020); }
     else if (IS(HEXP) || IS(HEXPL) || IS(ABLOCK) || IS(SLABM) || IS(WALKM) || IS(AGGR) || IS(ASPH)) { A = vec3(.055, .020, .030); B = vec3(.045, .025, .020); }
     else if (IS(STEPM) || IS(STEPPINK) || IS(GRANITEM) || IS(PINKGRAN) || IS(PALEGR) || IS(KERB)) { A = vec3(.020, .010, .010); B = vec3(.040, .014, .022); stone = true; }
     else return;
@@ -23,6 +23,6 @@ void hueDrift(int mat, bool bond, bool paver, vec3 gN, vec3 T, vec2 unit, float 
     if (stone && unit.x >= 0.) d = drift3(q * .30, 0.) * A + vec3(fract(unit.x * 7.13 + unit.y * 3.71) - .5, unit - .5) * B * 3.46;
     else d = drift3(q * .50, 1.) * sqrt(A * A + B * B);
     d *= smoothstep(320., 160., dist);
-    if (paver && near > 0. && unit.x >= 0.) d += vec3(fract(unit.x * 7.13 + unit.y * 3.71) - .5, unit - .5) * vec3(.10, .10, .06) * near;
+    if (paver && near > 0. && unit.x >= 0.) d += vec3(fract(unit.x * 7.13 + unit.y * 3.71) - .5, unit - .5) * vec3(.07, .05, .03) * near;
     alb *= max(vec3(1. + d.x) + d.y * vec3(.77, -.23, 0.) + d.z * vec3(.07, .07, -.93), .5);
 }
