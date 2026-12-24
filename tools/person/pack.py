@@ -78,3 +78,14 @@ def write(path, joints, parts, sole=.022):
             for d, tri in out: f.write(d.tobytes()); f.write(tri.astype('<u4').tobytes())
             print('%-10s layer %d %-7s %s triangles' % (name, layer, kind, [len(t) for _, t in out]))
     os.replace(path + '.new', path)
+def beneath(l, bag, joints, deep=.020):
+    """cloth under the straps of the bag is pressed until it lies two millimetres beneath them, and is darker beside them; else it comes through their edges. l, bag: Lods"""
+    from scipy.spatial import cKDTree
+    k = bag.w[:, ID['bag']] < .75; t = bag.tri[k[bag.tri].all(1)]; t = t[bag.v[t][:, :, 2].min(1) > 1.12]
+    if not len(t): return 0
+    a = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6.; q = np.einsum('ki,nij->nkj', a, bag.v[t]).reshape(-1, 3); mid = np.array([joints[ID['spine_03']][0], 0, 1.18]); out = l.v - mid; out[:, 2] = np.maximum(out[:, 2], 0); out /= np.linalg.norm(out, axis=1, keepdims=True); n = normals(l.v, l.tri); n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); T = cKDTree(q); push = np.zeros(len(l.v)); near = np.zeros(len(l.v)); outer = (n * out).sum(1) > .15; d0 = T.query(l.v)[0]
+    for i in np.nonzero(outer & (d0 < .035))[0]:
+        r = q[T.query_ball_point(l.v[i], .035)] - l.v[i]; h = r @ n[i]; side = np.linalg.norm(r - h[:, None] * n[i], axis=1); m = side < .009
+        if m.any(): push[i] = np.clip(.002 - h[m].min(), 0, deep)
+        near[i] = np.clip(1.4 - side.min() / .012, 0, 1) if h[np.argmin(side)] > -.03 else 0
+    vec = -n * push[:, None]; o = np.nonzero(outer)[0]; e, j = cKDTree(l.v[o]).query(l.v); inner = ~outer & (e < .012); vec[inner] = vec[o[j[inner]]]; near[inner] = near[o[j[inner]]]; pl = places(l.v); l.v = l.v + together(*pl, vec); s = l.shade if l.shade is not None else np.ones(len(l.v)); l.shade = s * (1 - .38 * near); l.n = normals(l.v, l.tri); return int((push > 0).sum())
