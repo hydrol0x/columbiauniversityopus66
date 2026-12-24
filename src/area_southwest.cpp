@@ -146,7 +146,7 @@ void furnaldWalk(World& w) {
         const float yr = yc - s * .43f; rk::Rail r = rk::brass(); r.h = .94f; r.e0 = r.e1 = rk::LEVEL; r.ext = .42f; r.collide = true; r.foot = 1; r.footR = .042f; const float zf = Z0, zh = Z1; rk::rail(w, {{X0 - .06f, yr, zf}, {X1 - .02f, yr, zh}, {X1 + .12f, yr, zh}}, r, {.02f, .95f, 2.24f});
     }
     for (float y : {-152.15f, -181.70f}) if (w.proto("lawn_furnald") >= 0) w.put("lawn_furnald", {-75.66f, y, w.groundZ(-75.66f, y) + .06f}, -PI / 2);      // the lawn's board, hung on the fence twice (150, 172)
-    smallGrating(w, {-81.32f, -155.25f}, .20f, .29f);
+    // the plate with round holes at the kerb's bend: area_clutter.cpp
     // wire fence, open at the steps; the yews in front of it and beside the steps
     const float xf = -75.60f; rk::meshFence(w, {{xf, -150.2f}, {xf, -162.35f}}, .92f, 2.43f); rk::meshFence(w, {{xf, -168.40f}, {xf, -184.1f}}, .92f, 2.43f);
     const Tint YW{146, 160, 146}; auto row = [&](vec2 a, vec2 c, float gap, float r0) { const vec2 d = c - a; const int n = std::max(1, int(length(d) / gap + .5f)); for (int i = 0; i <= n; i++) { const vec2 p = a + d * (float(i) / n); const float u = hashf(int(p.x * 131), int(p.y * 97)), v = hashf(int(p.x * 57), int(p.y * 211)); plant(w, "yew", p.x + (u - .5f) * .12f, p.y + (v - .5f) * .22f, r0 * (.80f + .42f * u), r0 * 1.62f * (.78f + .46f * v), YW); } };

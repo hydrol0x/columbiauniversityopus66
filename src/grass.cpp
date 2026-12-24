@@ -6,7 +6,7 @@
 #include "meter.h"
 static const float PATCH = .5f, BLOCK = 4.f, FAR = 32.f;                    // metres; beyond FAR (at 720 lines and more) the surface alone shows the lawn
 static const int BLADES = 7500; static const float START[7] = {0, 1, 2, 4, 8, 16, FAR};      // blades in a full patch, distances at which the levels of detail begin
-static const float MX0 = -560, MY0 = -600, MS = .5f; static const int MW = 2210, MH = 3000;   // the map covers the campus, Riverside Park and Morningside Park
+static const float MX0 = -560, MY0 = -640, MS = .5f; static const int MW = 2210, MH = 3080;   // the map covers the campus, Riverside Park and Morningside Park
 static const float FINE = .0625f;      // the grid on which the edge of the turf is known
 static float stand(float d) { return std::min(1.f, std::pow(std::max(d, 1.f), -1.5f)); }      // as in lawn.glsl
 float parkTurf(const World& w, vec3 p);      // area_morningside_plant.cpp
