@@ -3,6 +3,7 @@
 // The park and street benches stand where their own files put them (area_broadway.cpp, area_riverside.cpp, props.cpp).
 #include "campus.h"
 #include "union_kit.h"
+Tint stoneTint(vec3 albedo);      // stonework.cpp
 namespace {
 const float GZX = -38.2f, GZY = .2f;      // the Goetze bench: summer film 652 to 658 against Low's windows, laser scan and aerial
 struct Bench { const char* n; float x, y, yaw, z = -1; };      // z: only where the paving the bench stands on is modelled apart from the ground
@@ -13,8 +14,8 @@ const Bench B[] = {
     {"cu_bench", 19.4f, -42.3f, 0}, {"cu_bench", -19.65f, -42.3f, 0}, {"cu_bench", 24.6f, -21.8f, -46}, {"cu_bench", 10.6f, 36.95f, 180}, {"cu_bench", -19.9f, 37.0f, 180}, {"cu_bench", 14.55f, 47.95f, -90}, {"cu_bench", 14.55f, 55.1f, -90}, {"cu_bench", -14.55f, 47.95f, 90}, {"cu_bench", -14.55f, 55.1f, 90}, {"cu_bench", 26.95f, 47.95f, -90}, {"cu_bench", 26.95f, 55.1f, -90}, {"cu_bench", -26.95f, 47.95f, 90}, {"cu_bench", -26.95f, 55.1f, 90},
     // Havemeyer's walk and the court of the Lion (436)
     {"cu_bench", -40.85f, 71.5f, -90}, {"cu_bench", -53.98f, 94.0f, 90}, {"cu_bench", -53.62f, 60.10f, 90}, {"cu_bench", -51.5f, 57.9f, 180}, {"cu_bench", -47.0f, 57.95f, 180}, {"cu_bench", -68.2f, 62.8f, 180}, {"cu_strap_bench", -54.8f, 82.3f, 90}, {"cu_strap_bench", -42.85f, 90.1f, -90}, {"cu_strap_bench", -42.85f, 93.6f, -90},
-    // beside Earl Hall's steps (February film 386 to 394)
-    {"cu_bench", -60.3f, 9.3f, 90}, 
+    // before the hedges either side of Earl Hall's steps, close to the walk (sept 1490 to 1500)
+    {"cu_bench", -57.76f, 7.45f, 90}, {"cu_bench", -57.76f, -7.15f, 90},
     // the walk to Mathematics and the pair before its door (drone2 284, 302; photographs of 2026)
     {"cu_bench", -88.1f, 22.1f, 90}, {"cu_bench", -88.1f, 31.55f, 90}, {"cu_bench", -92.35f, 43.75f, 180}, {"cu_bench", -92.35f, 37.35f, 0},
     // before its west door and north-west corner (drone2 202)
@@ -27,6 +28,8 @@ const Bench B[] = {
     {"cu_bench", 96.5f, -20.35f, 90}, {"cu_bench", 96.5f, -26.6f, 90}, {"cu_bench", 96.45f, -32.95f, 90}, {"cu_bench", 84.8f, -51.9f, 90}, {"cu_bench", 88.4f, -51.8f, -90}, {"cu_bench", 91.05f, -46.8f, 180}, {"cu_bench3", -32.45f, -59.75f, 0}, {"cu_bench3", 31.6f, -59.4f, 0}, {"cu_bench3", 27.9f, -81.4f, 0},
     // left of Avery's steps (sept 1178, 1184)
     {"cu_bench", 46.6f, 43.05f, 180},
+    // on a pale slab in the lawn before the chapel (sept 1154 to 1158)
+    {"cu_bench", 44.95f, 25.95f, -90},
     // Revson Plaza (sept 784 to 794)
     {"cu_slab_bench", 144.07f, -58.55f, 90}, {"cu_slab_bench", 144.07f, -53.50f, 90}, {"cu_slab_bench", 144.07f, -48.40f, 90}, {"cu_slab_bench", 144.07f, -43.35f, 90}, {"cu_slab_bench", 144.07f, -38.30f, 90}, {"cu_slab_bench", 144.07f, -33.25f, 90}, {"cu_slab_bench", 144.07f, -28.45f, 90}, {"cu_slab_bench", 144.07f, -23.15f, 90},
     // College Walk and the plaza's edges (100, 166, 1288, 1316)
@@ -52,6 +55,7 @@ void weather(Proto& P) {
 void build(World& w) {
     if (const int id = w.proto("goetze_bench"); id >= 0) weather(w.protos[size_t(id)]);
     for (const Bench& b : B) { if (w.proto(b.n) < 0) continue; w.put(b.n, {b.x, b.y, b.z > 0 ? b.z : w.groundZ(b.x + (b.x == GZX ? .4f : b.x == 38.1f ? -.4f : 0), b.y)}, b.yaw * PI / 180); }
+    { MeshBuilder& b = w.st; const size_t v0 = b.v.size(); const float x0 = 44.30f, x1 = 45.72f, y0 = 24.40f, y1 = 27.52f; auto z = [&](float x, float y) { return w.groundZ(x, y); }; for (int k = 0; k < 2; k++) { const float ya = mixf(y0, y1, k / 2.f) + .004f, yb = mixf(y0, y1, (k + 1) / 2.f) - .004f; b.tint = stoneTint(k ? vec3{.52f, .50f, .47f} : vec3{.48f, .465f, .435f}); const float t = .035f; const vec3 A{x0, ya, z(x0, ya)}, B{x1, ya, z(x1, ya)}, C{x1, yb, z(x1, yb)}, D{x0, yb, z(x0, yb)}, U{0, 0, t}, V{0, 0, -.1f}; b.quad(A + U, B + U, C + U, D + U, M_GRANITE_PALE); b.quad(A + V, B + V, B + U, A + U, M_GRANITE_PALE); b.quad(C + V, D + V, D + U, C + U, M_GRANITE_PALE); b.quad(D + V, A + V, A + U, D + U, M_GRANITE_PALE); b.quad(B + V, C + V, C + U, B + U, M_GRANITE_PALE); } for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[0] = 127; b.v[i].ex[1] = 255; } b.tint = {}; }
 }
 Own reg({}, build, 1);
 }
