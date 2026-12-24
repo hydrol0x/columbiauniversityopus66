@@ -8,3 +8,6 @@ constexpr uint8_t COLD_ONLY = 77;      // ex[3] of an evergreen that makes way f
 void floraBeds(World& w);
 inline bool warmHalf(float day) { return day > 98 && day < 319; }      // prototypes whose name ends in _warm stand outside from early April to the middle of November, those in _cold in the other half
 void onlyIn(World& w, const char* proto, bool warm, float x, float y, float r);      // the pieces of this kind within r of the place stand there in one half of the year only
+void floraPlaza(World& w);      // flora_plaza.cpp
+std::vector<vec3>& coldTrees();      // x, y, radius: small trees of the winter bed that stand hidden while its summer planting is out
+inline bool coldTree(const vec3& p) { for (auto& q : coldTrees()) if ((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y) < q.z * q.z) return true; return false; }

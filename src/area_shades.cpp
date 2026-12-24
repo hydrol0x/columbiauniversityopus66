@@ -5,7 +5,7 @@
 #include "render.h"
 namespace {
 constexpr float RIM = 1.13f, ZRIM = 2.02f, ZTOP = 2.47f, VENT = .30f;
-const Tint CANVAS{26, 142, 100}, UNDER{16, 98, 72}, ALUM{226, 228, 228};
+const Tint CANVAS{21, 120, 84}, UNDER{14, 84, 60}, ALUM{226, 228, 228};
 float hem(float r) { const float t = (r - .06f) / (RIM - .06f); return ZTOP - (ZTOP - ZRIM) * (t * .94f + t * t * .06f); }      // height of a rib
 vec3 dirOf(float a) { return {std::cos(a), std::sin(a), 0}; }
 // cloth between ribs k and k+1 from radius r0 to r1, taut and a little hollow in the middle; `up` lifts it off the ribs
@@ -13,7 +13,7 @@ void panel(MeshBuilder& b, int k, float r0, float r1, float up, int nr, int na, 
     const float a0 = k * PI / 4, h = std::cos(PI / 8); auto at = [&](float r, float t) { const vec3 p = dirOf(a0) * (r * (1 - t)) + dirOf(a0 + PI / 4) * (r * t); const float m = 4 * t * (1 - t), q = r / RIM; return p * (1 - (scallop && r > r1 - 1e-3f ? .022f * m : 0)) + vec3{0, 0, hem(r) + up - .018f * m * q * (1.6f - q)}; };
     (void)h; for (int side = 0; side < 2; side++) { b.tint = side ? UNDER : CANVAS; std::vector<uint32_t> id; for (int i = 0; i <= nr; i++) for (int j = 0; j <= na; j++) { const float r = mixf(r0, r1, float(i) / nr), t = float(j) / na; const vec3 p = at(r, t), n = normalize(cross(at(r + .02f, t) - at(r - .02f, t), at(r, t + .02f) - at(r, t - .02f))) * (side ? -1.f : 1.f); id.push_back(b.vert(p - vec3{0, 0, side ? .003f : 0}, n, r, t, M_FABRIC)); }
         for (int i = 0; i < nr; i++) for (int j = 0; j < na; j++) { const uint32_t a = id[size_t(i * (na + 1) + j)], c = id[size_t((i + 1) * (na + 1) + j)], d = c + 1, e = a + 1; if (side) for (uint32_t q : {a, e, d, a, d, c}) b.i.push_back(q); else for (uint32_t q : {a, c, d, a, d, e}) b.i.push_back(q); } }
-    if (scallop) { b.tint = CANVAS; for (int j = 0; j < na; j++) { const vec3 p = at(r1, float(j) / na), q = at(r1, float(j + 1) / na), dn{0, 0, .022f}; b.quad(p - dn, q - dn, q, p, M_FABRIC); b.tint = UNDER; b.quad(q - dn, p - dn, p, q, M_FABRIC); b.tint = CANVAS; } }      // the hem turned down
+    if (scallop) { b.tint = CANVAS; for (int j = 0; j < na; j++) { const vec3 p = at(r1, float(j) / na), q = at(r1, float(j + 1) / na), dn{0, 0, .022f}; b.quad(p - dn, q - dn, q, p, M_FABRIC); b.tint = UNDER; b.quad(q - dn, p - dn, p, q, M_FABRIC); b.tint = {232, 236, 230}; { const vec3 o = dirOf(a0 + PI / 8) * .0015f, bd{0, 0, .0075f}; b.quad(p - dn - bd + o, q - dn - bd + o, q - dn + o, p - dn + o, M_FABRIC); b.quad(q - dn - bd - o, p - dn - bd - o, p - dn - o, q - dn - o, M_FABRIC); } b.tint = CANVAS; } }      // the hem turned down
 }
 void pole(MeshBuilder& b, int l, float top) { b.tint = ALUM; b.cyl({0, 0, .60f}, {0, 0, top}, .019f, .019f, l == 0 ? 16 : l == 1 ? 6 : 3, M_ALU, false); if (l < 2) { b.lathe({{.0f, .075f}, {.010f, .070f}, {.020f, .045f}, {.013f, .020f}, {.030f, .010f}, {.034f, 0}}, l ? 6 : 14, {0, 0, top}, M_ALU); b.tint = {40, 42, 42}; b.cyl({0, 0, .775f}, {0, 0, .800f}, .034f, .030f, l ? 6 : 16, M_RUBBER, true); } }
 Mesh opened(int l) {
@@ -38,6 +38,9 @@ void build(World& w) {
     struct At { float x, y; bool table; };
     for (At q : {At{-60.0f, -138.65f, true}, {-64.1f, -138.6f, true}, {-68.3f, -138.5f, true}, {-72.2f, -138.45f, true},      // under the south wall of Pulitzer Hall: 106 to 120
                  {-80.9f, -157.35f, true}, {-81.2f, -166.2f, true}, {-81.4f, -172.7f, true}, {-81.0f, -179.0f, true}, {-95.8f, -179.8f, true},      // along the lawn before Furnald: 154 to 172
+                 {183.3f, -4.0f, true}, {190.0f, -3.9f, true},      // by the sunken court of Revson Plaza: 846, 960
+                 {204.1f, -33.9f, false}, {204.1f, -40.1f, false}, {204.3f, -46.5f, false}, {204.3f, -54.9f, false}, {195.2f, -34.4f, false},      // east of the Law School: 896, 908
+                 {58.4f, -233.2f, true}, {61.2f, -233.1f, true}, {64.1f, -233.2f, true}, {66.9f, -233.0f, true}, {69.6f, -233.2f, true}, {72.0f, -233.1f, true}, {59.8f, -235.9f, true}, {65.4f, -236.0f, true}, {70.8f, -235.9f, true},      // the dining terrace before John Jay: 316 to 332
                  {-58.85f, 71.95f, false}, {-65.25f, 71.95f, false}, {-71.75f, 71.95f, false},      // Havemeyer: 1340 to 1344
                  {103.5f, -62.8f, false}, {109.1f, -63.1f, false}, {102.8f, -70.6f, false}}) {      // Kent, by the stairs to the bridge: 706 to 712
         const float u = hashf(int(q.x * 10), int(q.y * 10)), z = w.groundZ(q.x, q.y); if (q.table) w.put("tb_strap3_warm", {q.x, q.y, z}, u * 6.28f); const uint8_t v = uint8_t(236 + 19 * u); for (const char* n : {"shade_open", "shade_shut"}) w.put(n, {q.x, q.y, z}, u * 6.28f, 0, 0, Tint{v, v, v}); }

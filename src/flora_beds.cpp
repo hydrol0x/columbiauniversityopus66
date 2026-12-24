@@ -42,6 +42,19 @@ void eastBorder(World& w) {
     drift(w, "pachysandra", 22.4f, -124.12f, 42.2f, -123.72f, .27f); hoops(w, {22.5f, -123.93f}, {41.9f, -123.93f});
     drift(w, "tulip_white", 26.3f, -124.05f, 28.0f, -122.9f, .24f); drift(w, "tulip_pink", 30.2f, -124.05f, 33.0f, -123.0f, .24f); drift(w, "tulip_red", 38.8f, -124.05f, 41.2f, -123.0f, .24f);
 }
+// the two beds beside Butler Library's ramps, mirror images of each other: purple column beech, clipped cone (which stands there all year), hydrangeas with leaves like an oak's, cream-edged euonymus, hostas over the kerb (224 to 236, 282 to 298; summer film 2284 to 2300, 2542 to 2602)
+void ramps(World& w) {
+    coldTrees().push_back({-27.2f, -210.0f, 2.2f}); coldTrees().push_back({28.6f, -210.1f, 2.2f});
+    clear(w, 23.4f, -211.4f, 44.2f, -208.1f, {"cone", "egg", "tall"}); clear(w, -43.6f, -212.2f, -22.8f, -208.1f, {"cone", "egg", "tall"});
+    set(w, {{"beech", 28.7f, -210.1f}, {"euonymus", 26.2f, -208.9f, .80f, .62f}, {"euonymus", 29.9f, -208.95f, .92f, .72f}, {"hosta", 25.0f, -208.8f}, {"hosta_rim", 27.4f, -208.75f}, {"hosta_rim", 28.3f, -208.8f, .46f, .46f}, {"laurel", 25.2f, -209.8f}, {"laurel", 26.3f, -210.2f}, {"anemone", 24.4f, -209.5f, 1.15f, .4f}, {"anemone", 25.7f, -209.3f, 1.05f, .34f}, {"hosta", 31.0f, -208.75f}, {"hosta", 31.9f, -208.7f, .40f, .40f},
+        {"rhodo", 34.4f, -209.8f, 2.15f, 1.35f}, {"hydrangea_blue", 36.6f, -209.2f, .95f, .62f}, {"hydrangea_blue", 37.3f, -209.5f, 1.0f, .62f}, {"hosta_rim", 36.6f, -208.7f, .42f, .44f}, {"hosta", 37.4f, -208.65f}, {"oakleaf", 38.7f, -209.9f, 1.95f, 1.15f}, {"oakleaf", 40.0f, -210.2f, 2.10f, 1.20f}, {"oakleaf", 39.6f, -209.2f, 1.25f, .8f}, {"euonymus", 41.6f, -209.2f, .95f, .75f}, {"euonymus", 42.6f, -209.5f, .85f, .62f}});
+    drift(w, "boxleaf", 33.2f, -208.95f, 36.0f, -208.45f, .52f, .52f); drift(w, "spirea", 41.0f, -208.75f, 43.9f, -208.3f, .46f); drift(w, "pachysandra", 23.8f, -208.75f, 43.6f, -207.95f, .27f, 0, .9f); drift(w, "pachysandra", 24.0f, -210.9f, 43.6f, -208.9f, .36f, 0, .75f);
+    set(w, {{"beech", -27.2f, -210.1f}, {"euonymus", -24.3f, -209.4f, .85f, .60f}, {"boxleaf", -25.3f, -208.85f, .72f, .52f}, {"oakleaf", -24.0f, -210.2f, 1.35f, .85f}, {"hosta_rim", -29.3f, -208.75f}, {"hosta_rim", -30.2f, -208.85f, .62f, .60f}, {"laurel", -28.3f, -209.6f}, {"laurel", -29.3f, -209.8f}, {"laurel", -30.4f, -209.9f}, {"laurel", -27.2f, -208.95f, .7f, .5f}, {"euonymus", -32.3f, -208.9f, 1.05f, .74f}, {"hosta", -31.3f, -208.7f, .42f, .42f},
+        {"rhodo", -35.1f, -209.9f, 2.1f, 1.30f}, {"rhodo", -37.3f, -210.2f, 1.75f, 1.15f}, {"oakleaf", -36.6f, -208.95f, .95f, .75f}, {"anemone", -35.8f, -208.75f, .95f, .36f}, {"anemone", -36.4f, -209.4f, 1.15f, .40f}, {"laurel", -38.6f, -209.8f, 1.0f, .75f}, {"laurel", -39.7f, -210.1f, 1.0f, .75f}, {"hosta", -38.2f, -208.75f, .52f, .56f}, {"hosta", -39.2f, -208.7f}, {"oakleaf", -40.9f, -209.3f, 1.3f, .85f}, {"hydrangea", -42.2f, -209.1f, 1.0f, .65f}});
+    drift(w, "boxleaf", -35.0f, -208.95f, -33.1f, -208.45f, .52f, .52f); drift(w, "pachysandra", -43.2f, -208.75f, -23.2f, -207.95f, .27f, 0, .9f); drift(w, "pachysandra", -43.2f, -210.9f, -23.2f, -208.9f, .36f, 0, .75f);
+}
+// mauve asters over the hedge of the dining terrace before John Jay, spikes of lilyturf at its foot (316 to 330)
+void johnJay(World& w) { clear(w, 55.6f, -230.3f, 74.2f, -229.6f); drift(w, "liriope", 55.8f, -230.2f, 73.8f, -229.75f, .30f); drift(w, "aster_mauve", 57.4f, -231.75f, 72.6f, -231.35f, .52f, 1.28f, .8f); drift(w, "lilyspike", 56.0f, -230.15f, 73.4f, -229.8f, .42f, 0, .7f); }
 }
 void onlyIn(World& w, const char* proto, bool warm, float x, float y, float r) {
     const int k = w.proto(proto); if (k < 0) return; const std::string n = std::string(proto) + (warm ? "_warm" : "_cold"); std::vector<Inst> mine; auto near = [&](const Inst& i) { return length(vec2{i.p.x - x, i.p.y - y}) < r; }; for (auto& i : w.inst[size_t(k)]) if (near(i)) mine.push_back(i); if (mine.empty()) { fprintf(stderr, "onlyIn: no %s at %.1f %.1f\n", proto, x, y); return; }
@@ -55,4 +68,6 @@ void furniture(World& w) {
     for (vec2 q : {vec2{-80.75f, -156.6f}, vec2{-80.95f, -163.9f}, vec2{-81.0f, -169.0f}, vec2{-91.75f, -161.7f}}) { onlyIn(w, "tb_cafe", false, q.x, q.y, .3f); onlyIn(w, "tb_chair", false, q.x, q.y, 1.4f); }
 }
 }
-void floraBeds(World& w) { floraLibrary(w); furniture(w); westBorder(w); eastBorder(w); }
+std::vector<vec3>& coldTrees() { static std::vector<vec3> L; return L; }
+void clearBed(World& w, float x0, float y0, float x1, float y1) { clear(w, x0, y0, x1, y1); }
+void floraBeds(World& w) { floraLibrary(w); furniture(w); westBorder(w); eastBorder(w); ramps(w); johnJay(w); floraPlaza(w); }
