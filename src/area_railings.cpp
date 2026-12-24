@@ -79,7 +79,8 @@ void gardenGate(World& w) {
        
         for (float u : {0.f, W}) if (l < 2) { finial(m, {u, 0, u > 0 ? ZL + R + .02f : ZL + .05f}, 1, l ? 6 : 10); } m.box({W - .22f, -.045f, ZL - .30f}, {W - .02f, .045f, ZL - .13f}, M_SASH); for (float z : {.25f, 1.05f}) m.cyl({-.03f, 0, z}, {-.03f, 0, z + .10f}, .018f, .018f, 7, M_SASH); });
 for (int s = -1; s <= 1; s += 2) {      // on granite blocks .10 high; the leaves are folded back eastwards along the walk, .25 above it (1590, 1602, 1682, 1684)
-        const float x = 48.98f, y = -225.70f + s * 1.79f, z = w.groundZ(x, y), h = z + .10f; MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {206, 196, 184}; m.box({x - .37f, y - .37f, z - .2f}, {x + .37f, y + .37f, h}, M_GRANITE, 16); m.box({x + .374f, y - s * .20f - .16f, z - .2f}, {x + 1.95f, y - s * .20f + .16f, z + .10f}, M_GRANITE, 16); m.tint = {}; w.put(pier, {x, y, h}); const vec3 o{x + A + .06f, y - s * .20f, h}; const float a = -s * .11f; w.put(leaf, o, a);
+        const float x = 48.98f, y = -225.70f + s * 1.79f, z = w.groundZ(x, y), h = z + .10f; MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {206, 196, 184}; m.box({x - .37f, y - .37f, z - .2f}, {x + .37f, y + .37f, h}, M_GRANITE, 16); m.box({x + .374f, y - s * .20f - .16f, z - .2f}, {x + 1.95f, y - s * .20f + .16f, z + .10f}, M_GRANITE, 16); m.tint = {}; w.put(pier, {x, y, h}); const vec3 o{x + A + .06f, y - s * .20f, h}; const float a = s < 0 ? -.72f : -.11f;      // the south leaf swung wide over the bed (autumn 2026, 316)
+        w.put(leaf, o, a);
         rk::strip(w, {{x - A, y - s * A, z}, {o.x + W, o.y + W * a, z}}, 1.9f); rk::strip(w, {{x - A, y - A, z}, {x - A, y + A, z}}, 1.9f); }
 }
 void build(World& w) { lawns(w); gardenGate(w); }
