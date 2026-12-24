@@ -12,7 +12,7 @@ float folds(vec3 p, float bend, float own) {
     float kn = exp(-pow((p.z - .50) / .085, 2.)), an = smoothstep(.27, .12, p.z), cr = exp(-pow((p.z - .84) / .07, 2.)), wl = vnoise(vec2(p.z * 6., p.y * 9. + x * 9.) + o) * 3., al = crease(vec2(p.z * 13. + x * 9. * (own - .5) + wl, x * 9. + p.y * 9. + p.z * 3.) + o), trouser = (al * .9 + b * .10) * (.06 + .20 * smoothstep(.45, .8, vnoise(vec2(p.z * 9., x * 14.) + o)) + .8 * kn * (.45 + bend) + .75 * an + .5 * bend) + .7 * cr * crease(vec2(p.z * 36. + y * 30., y * 6.) + o);
     vec2 v = vec2(own * 23.1, own * 7.7); float wa = vnoise(p.yz * vec2(7., 6.) + v), some = smoothstep(.25, .75, vnoise(p.yz * vec2(8., 5.) + v.yx + x * 6.));      // the chest and the belly in one piece from side to side, nowhere the same as on the other half
     float t = crease(vec2(p.y * 15. - (p.z - 1.3) * 9. * clamp(p.y * 14. + own - .5, -1., 1.) + wa * 2.2, p.z * 3.5 + p.y * 6.) + v), u = crease(vec2(p.z * 15. + wa * 3.5 + y * 5., p.y * 5. + x * 6.) + v.yx), body = t * (.08 + .72 * smoothstep(.03, .15, y)) * smoothstep(1.42, 1.28, p.z) * (.55 + .45 * some) + .6 * u * some * smoothstep(1.16, .98, p.z) + .35 * u * bend;
-    return mix(mix(body, trouser, leg), sleeve, arm);
+    return mix(mix(body * .7, trouser, leg), sleeve, arm);
 }
 // what hangs free: long folds that begin at the hips and widen towards the hem
 float hung(vec3 p, float own) { return crease(vec2(atan(p.y, p.x + .02) * 5. + p.z * .8 + own * 9., p.z * 1.6 + own * 5.)) * smoothstep(1.02, .62, p.z) * .8; }
