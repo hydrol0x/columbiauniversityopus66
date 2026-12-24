@@ -33,7 +33,7 @@ struct Wall {
     void slab(float x0, float x1, float y0, float y1, float z0, float z1, int skip = 0, Tint t = PALE) { size_t v0 = m.v.size(); box(x0, x1, y0, y1, z0, z1, ST, t, skip); clean(v0); }
     void win(const char* n, float xc, float y, float z0, float z1, float hw, Tint sash, float seed) { w.put(n, at(xc, y, (z0 + z1) / 2), yaw, hw, (z1 - z0) / 2, sash, 1, seed); }
     void shade(float xc, float y, float z0, float z1, float hw, Tint t, float seed) { win("cp_shade", xc, y, z0, z1, hw, t, seed); }
-    void pane(float x0, float x1, float z0, float z1, float y, Tint t = {226, 236, 232}) { MeshBuilder& g = w.gl; g.frame({o.x, o.y, 0}, yaw); g.tint = t; g.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_GLASS); g.tint = {}; g.frame({0, 0, 0}); }
+    void pane(float x0, float x1, float z0, float z1, float y, Tint t = {224, 234, 234}) { MeshBuilder& g = w.gl; g.frame({o.x, o.y, 0}, yaw); g.tint = t; g.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_GLASS); g.tint = {}; g.frame({0, 0, 0}); }
     // Precast panels with cut joints. Level and upright joints divide the wall; every panel stands free of the groove round it, with its own sides
     // going back into the wall and its own grey; the floor of the groove is dark sealant. Openings are cut out with their reveals.
     // `ends`: 1, 2: the left, right end is an outside corner, where the grooves of two walls meet
