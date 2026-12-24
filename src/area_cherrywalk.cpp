@@ -1,5 +1,7 @@
 // Cherry Walk along the Hudson, 100th to 125th Street, after panoramas of 31 March and 19 May 2024: an old, nearly black asphalt with cracks, patches and the rest of a green line in its middle,
 // long grass hanging over its edges, thickets on the crown of the rip-rap, and elms whose dark trunks lean out over the water.
+#include <cstring>
+#include "tuft.h"
 #include "campus.h"
 #include "markings.h"
 #include <unordered_map>
@@ -12,18 +14,18 @@ std::vector<Row> rows(World& w) {
 }
 void marks(const std::vector<Row>& R) {
     Rng g(411); auto mid = [&](int k) { return vec2{(R[size_t(k)].a + R[size_t(k)].b) / 2, Y0 + k * ST}; }; auto good = [&](int k) { return k >= 0 && k < N && R[size_t(k)].on() && R[size_t(k)].b - R[size_t(k)].a < 6.5f; };
-    for (int k = 0; k + 1 < N; k++) if (good(k) && good(k + 1)) { const float wear = .50f + .75f * (fbm2(k * .06f, 7, 2) - .32f); if (wear < .90f) addStripe(mid(k), mid(k + 1), .050f, clampf(wear + .10f, .45f, .88f), 3.f); }
+    for (int k = 0; k + 1 < N; k++) if (good(k) && good(k + 1)) { const float wear = .50f + .75f * (fbm2(k * .06f, 7, 2) - .32f); if (wear < .90f) addStripe(mid(k), mid(k + 1), .070f, clampf(wear - .15f, .20f, .75f), 3.f); }
     for (int k = 1; k + 3 < N; k++) { if (!good(k) || !good(k + 2)) continue; const float a = R[size_t(k)].a, b = R[size_t(k)].b, y = Y0 + k * ST, W = b - a; if (g.f() < .42f) { const float y1 = y + g.range(-.9f, .9f), u = g.f() < .5f ? 0 : g.range(.0f, .5f), v = std::min(1.f, u + g.range(.35f, 1)); addCrack({a + W * u, y}, {a + W * v, y1}, g.range(.10f, .35f), g.range(.006f, .017f), g.f() < .22f); }
         if (g.f() < .20f) { const float x = a + W * g.range(.12f, .88f); addCrack({x, y}, {x + g.range(-.4f, .4f), y + g.range(2, 6)}, g.range(.12f, .4f), g.range(.006f, .018f), g.f() < .25f); } if (g.f() < .035f) { const float x = a + W * g.range(.2f, .6f); addPatch(x, y, x + g.range(.7f, 1.9f), y + g.range(.9f, 3.2f), g.f() < .6f ? .78f : 1.22f, .02f, g.f() < .5f, g.range(-.05f, .05f)); } }
 }
 void grass(World& w, const std::vector<Row>& R) {      // nobody mows the last hand's breadth beside the asphalt
     Rng g(52); const int id[3] = {w.proto("grass0"), w.proto("grass1"), w.proto("grass2")}; if (id[0] < 0) return; size_t n = 0;
-    for (int k = 0; k + 1 < N; k++) for (int side = -1; side < 2; side += 2) { auto &p = R[size_t(k)], &q = R[size_t(k) + 1]; if (!p.on() || !q.on()) continue; const float y0 = Y0 + k * ST; for (int i = 0; i < 26; i++) { const float t = g.f(), y = y0 + t * ST, e = side < 0 ? mixf(p.a, q.a, t) : mixf(p.b, q.b, t); const float bare = fbm2(y * .21f, side * 9.f, 2); float o = .02f + 1.25f * g.f() * g.f(); if (bare > .56f && o < .45f) continue; if (side < 0 && o > .72f) o += .95f; const float x = e + side * o; w.put(id[g.i(3)], {x, y, w.groundZ(x, y) - .015f}, g.f() * 6.283f, 0, 0, {uint8_t(118 + g.i(40)), uint8_t(134 + g.i(38)), 122}, g.range(1.0f, 1.9f) * (o < .3f ? .85f : 1), g.f()); n++; } }
+    for (int k = 0; k + 1 < N; k++) for (int side = -1; side < 2; side += 2) { auto &p = R[size_t(k)], &q = R[size_t(k) + 1]; if (!p.on() || !q.on()) continue; const float y0 = Y0 + k * ST; for (int i = 0; i < 26; i++) { const float t = g.f(), y = y0 + t * ST, e = side < 0 ? mixf(p.a, q.a, t) : mixf(p.b, q.b, t); const float bare = fbm2(y * .21f, side * 9.f, 2); float o = .02f + 1.25f * g.f() * g.f(); if (bare > .56f && o < .45f) continue; if (side < 0 && o > .72f) o += .95f; const float x = e + side * o; { const int v = g.i(3); const float a = g.f() * 6.283f; const Tint c{uint8_t(118 + g.i(40)), uint8_t(134 + g.i(38)), 122}; const float s = g.range(1.0f, 1.9f) * (o < .3f ? .85f : 1); tuft(w, id[v], {x, y, w.groundZ(x, y) - .008f}, lieOf(w, x, y), c, s, a, g.f()); } n++; } }
     fprintf(stderr, "cherry walk: %zu tufts\n", n);
 }
 void thickets(World& w) {
     auto it = w.ground.find("rp_rip"); if (it == w.ground.end()) return; const std::vector<SurfTri> T = it->second; Rng g(77); double c = 0; static const char* const SP[] = {"haze", "rose", "open", "haze", "rose", "tan"};
-    for (auto& t : T) { const float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); if (m.z < 1.f) continue; c += A * (.015f + .17f * smoothstep(.44f, .64f, fbm2(m.x * .05f, m.y * .045f + 9, 2))); for (; c >= 1; c--) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; const float h = g.range(.9f, 2.0f) * (g.f() < .2f ? 1.6f : 1), r = h * g.range(.45f, .75f); const uint8_t q = uint8_t(196 + g.i(50)); plant(w, SP[g.i(6)], p.x, p.y, r, h, {q, uint8_t(q - 2), uint8_t(q - 10)}, p.z - .05f); } }
+    for (auto& t : T) { const float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); if (m.z < 1.f) continue; c += A * (.035f + .22f * smoothstep(.44f, .64f, fbm2(m.x * .05f, m.y * .045f + 9, 2))); for (; c >= 1; c--) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; float h = g.range(.9f, 2.2f) * (g.f() < .25f ? 1.6f : 1), r = h * g.range(.45f, .75f); const uint8_t q = uint8_t(196 + g.i(50)); const char* const sp = SP[g.i(6)]; if (!std::strcmp(sp, "rose")) { const float f = std::min(1.f, .95f / r); r *= f; h *= f; } /* its long canes look bare when blown up */ plant(w, sp, p.x, p.y, r, h, {q, uint8_t(q - 2), uint8_t(q - 10)}, p.z - .05f); } }
 }
 void litter(World& w, const std::vector<Row>& R) {      // leaves blown under the guard rail and against the edges of the asphalt
     Rng g(94); const int lf = w.proto("litter_leaf"), dr = w.proto("leaf_drift"), gp = w.proto("rp_gpost"); if (lf < 0 || dr < 0) return; auto put = [&](int id, float x, float y, float s) { const uint8_t q = uint8_t(150 + g.i(80)); w.put(id, {x, y, w.groundZ(x, y)}, g.f() * 6.283f, 0, 0, {q, uint8_t(q - 6), uint8_t(q - 16)}, s, g.f()); };
@@ -40,8 +42,8 @@ void lean(World& w, const std::vector<Row>& R) {      // hw of 2 and more is not
 }
 // the other asphalt walks of the two parks: laid decades ago over roots, cracked along and across, patched here and there
 static void oldPaths(World& w) {
-    Rng g(1934); double c = 0, q = 0; for (const char* n : {"rp_path", "rp_mpath"}) { auto it = w.ground.find(n); if (it == w.ground.end()) continue; for (auto& t : it->second) { const float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; c += A * .035f; q += A * .0022f; auto spot = [&]() { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; return vec2{p.x, p.y}; };
+    Rng g(1934); double c = 0, q = 0; for (const char* n : {"rp_path", "rp_mpath"}) { auto it = w.ground.find(n); if (it == w.ground.end()) continue; for (auto& t : it->second) { const float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; c += A * .035f; q += A * .0014f; auto spot = [&]() { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; return vec2{p.x, p.y}; };
         for (; c >= 1; c--) { const vec2 p = spot(); const float a = g.f() * 6.283f, L = g.range(.8f, 3.4f); addCrack(p, p + vec2{std::cos(a), std::sin(a)} * L, g.range(.1f, .4f), g.range(.005f, .015f), g.f() < .15f); }
-        for (; q >= 1; q--) { const vec2 p = spot(); addPatch(p.x, p.y, p.x + g.range(.6f, 1.8f), p.y + g.range(.6f, 2.2f), g.f() < .6f ? .80f : 1.18f, .02f, false, g.f() * 3.f); } } }
+        for (; q >= 1; q--) { const vec2 p = spot(); addPatch(p.x, p.y, p.x + g.range(.6f, 1.8f), p.y + g.range(.6f, 2.2f), g.f() < .6f ? .86f : 1.12f, 0, false, g.f() * 3.f); } } }
 }
 void cherryWalk(World& w) { oldPaths(w); const auto R = rows(w); marks(R); grass(w, R); thickets(w); litter(w, R); lean(w, R); }
