@@ -12,7 +12,7 @@ template <class At> void stairFoot(World& w, At at, vec2 r, float h, float z, bo
         for (int k = 0; k <= K; k++) {      // lines: on the landing where the walk lies higher, the end of the flight, and three out on the walk, following it over whatever scrap of another paving the survey left there
             const vec3 p = at(s * (1 - 2.f * k / K), z); const float dz = clampf(w.groundZ(p.x + r.x * .06f, p.y + r.y * .06f) - z, -.3f, .3f), in = dz > 0 ? std::min(.05f + 4 * dz, 1.2f) : .02f, out = std::min(.7f + 3 * std::max(-dz, 0.f), 1.3f);
             vec3 q[5] = {p - o * in, p, p + o * (out * .33f), p + o * (out * .66f), p + o * out}; q[0].z = z + .002f; q[1].z = z + std::max(dz, 0.f) + .006f; for (int l = 2; l < 5; l++) q[l].z = std::max(w.groundZ(q[l].x, q[l].y) + (l < 4 ? .008f : .003f), dz < 0 ? z + dz * (l - 1) / 3.f : -1e9f);
-            if (k) for (int l = 0; l < 4; l++) m.quad(a0[l], q[l], q[l + 1], a0[l + 1], M_ASPHALT);
+            const size_t v0 = m.v.size(); if (k) for (int l = 0; l < 4; l++) m.quad(a0[l], q[l], q[l + 1], a0[l + 1], M_ASPHALT); for (size_t v = v0; v < m.v.size(); v++) m.v[v].ex[0] = 240;
             for (int l = 0; l < 5; l++) a0[l] = q[l];
         }
     }

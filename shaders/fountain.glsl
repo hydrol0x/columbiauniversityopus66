@@ -70,6 +70,6 @@ void fountainWater(vec3 L, int part, vec2 q, float px, inout vec3 alb, inout vec
     if (part == 4) {
         q.x += .05 * vnoise(vec2(q.y * 2.1, q.x * 1.3)) + .02 * vnoise(vec2(q.y * 7. - TIME * 7., 3.)); float s = q.y - TIME, air = vE.y, f = vE.w, a = vnoise(vec2(q.x * 5.1, s * 1.5)), b = vnoise(vec2(q.x * 17. + 3., s * 1.9)), c = vnoise(vec2(q.x * 47. + 9., s * 3.7)), hole = vnoise(vec2(q.x * 3.3 + 20., s * 5.3)), fine = smoothstep(.012, .003, px);
         float thread = a * .34 + b * .38 + mix(.5, c, fine) * .28, fall = smoothstep(.40, .66, thread) * mix(1., smoothstep(.22, .52, hole), smoothstep(.1, .7, air)), film = .55 * smoothstep(.60, .74, thread), edge = 1. - smoothstep(.45, 1., vE.z + .5 * (a - .5));
-        float foam = f * smoothstep(.34, .62, vnoise(vec2(q.x * 9., s * 8.)) * .55 + .45 * vnoise(vec2(q.x * 31., s * 21.))), cover = max(mix(film, fall * .80, smoothstep(.02, .16, air)) * edge, foam * .85); cover = smoothstep(.10, .78, cover);
-        if (cover < .04 + .94 * fract(ign(gl_FragCoord.xy) + .61803 * mod(FRAME, 32.))) LEAVEOUT; alb = mix(vec3(.15, .17, .175) + .16 * b, vec3(.50, .53, .54), foam); rough = mix(.12, .55, foam); return; }
+        float foam = f * smoothstep(.34, .62, vnoise(vec2(q.x * 9., s * 8.)) * .55 + .45 * vnoise(vec2(q.x * 31., s * 21.))), cover = max(mix(film, fall * .80, smoothstep(.02, .16, air)) * edge, foam * .85); cover = smoothstep(.04, .92, cover);
+        if (cover < .04 + .94 * fract(ign(gl_FragCoord.xy) + .61803 * mod(FRAME, 32.))) LEAVEOUT; alb = mix(vec3(.10, .115, .12) + .12 * b, vec3(.40, .425, .435), foam); rough = mix(.12, .55, foam); return; }
 }

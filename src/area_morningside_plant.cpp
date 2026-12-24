@@ -25,8 +25,9 @@ float parkGreen(const World& w, vec3 p) {      // 0 litter and bare earth, 1 a c
     float bank = 1; if (river) { const float r = 1.5f, sx = w.groundZ(p.x + r, p.y) - w.groundZ(p.x - r, p.y), sy = w.groundZ(p.x, p.y + r) - w.groundZ(p.x, p.y - r); bank = 1 - .8f * ss(.12f, .26f, std::sqrt(sx * sx + sy * sy) / (2 * r)); }      // the wooded bank of Riverside Park has no sward but leaf litter, bare soil and ivy
     return bank * clampf(std::max(std::max(ss(8.f, .5f, P.lawn[k] + 5 * (b - .5f)), ss(.36f, .58f, a + .30f * (b - .5f)) * .92f), .60f * ss(.30f, .55f, b)) * (1 - .5f * ss(.55f, .8f, b)), 0, 1);
 }
+float parkWalk(const World& w, vec3 p) { const bool river = p.x < 0; const Part& P = part(w, river); if (p.x < P.X0 || p.x > P.X0 + P.W || p.y < P.Y0 || p.y > P.Y0 + P.H) return 99; const float s = river ? 99 : std::max(0.f, std::hypot(p.x - 440, p.y + 318) - 22); return std::min(P.path[cell(P, p.x, p.y)], s); }
 float parkTurf(const World& w, vec3 p) {      // how thickly blades stand on the grassy banks: none farther from the walks than one sees them
-    if (p.x < 230 && p.x > -300) return 0; const bool river = p.x < 0; const Part& P = part(w, river); if (p.x < P.X0 || p.x > P.X0 + P.W || p.y < P.Y0 || p.y > P.Y0 + P.H) return 0; const float d = P.path[cell(P, p.x, p.y)]; return d > 13 ? 0 : parkGreen(w, p) * (1 - ss(9, 13, d));
+    if (p.x < 230 && p.x > -300) return 0; const bool river = p.x < 0; const Part& P = part(w, river); if (p.x < P.X0 || p.x > P.X0 + P.W || p.y < P.Y0 || p.y > P.Y0 + P.H) return 0; const float d = parkWalk(w, p); return d > 13 ? 0 : parkGreen(w, p) * (1 - ss(9, 13, d));
 }
 static void plantPark(World& w, bool river, Rng& g) {
     static const bool none = getenv("NOPARKSMALL"); if (none) return;
