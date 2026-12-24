@@ -51,8 +51,8 @@ void floraLawns(World& w) {
     // the crossing west of Low: the clipped hedge goes on along the walk; on the other side the corner lies open, low dark cover under the lamp (1514)
     for (int k = 0; k < 3; k++) warmShrub(w, "hedge", 3 + k % 2, 1, 1, G(-54.66f, -10.30f + .98f * float(k)), 1.0f, 1.16f, PI / 2, {232, 226, 210}, 1.14f);
     for (int k = 0; k < 9; k++) { const std::string n = "shrub_hedge_" + std::to_string(k); for (vec2 q : {vec2{-58.0f, -10.4f}, vec2{-58.0f, -12.2f}, vec2{-58.0f, -13.6f}, vec2{-59.3f, -13.3f}, vec2{-61.2f, -13.3f}, vec2{-62.5f, -13.3f}}) colder(w, q, 1.12f, {n.c_str()}); }
-    // the tubs of cast stone at the hedge of the west walk belong to the cold half (1336)
-    for (vec2 q : {vec2{-53.80f, 63.05f}, vec2{-53.75f, 58.30f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
+    // the tubs of cast stone at the hedge of the west walk at the northern end belongs to the cold half (1336); the other stands there in September too (1326)
+    for (vec2 q : {vec2{-53.80f, 63.05f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
     // the two big yews beside Hamilton's steps: a deep, dull green (396)
     if (const int k = w.proto("shrub_yewegg_0"); k >= 0) { const auto L = w.inst[size_t(k)]; if (w.proto("shrub_yewegg_0_warm") < 0) { Proto q = w.protos[size_t(k)]; q.name = "shrub_yewegg_0_warm"; w.addProto(std::move(q)); } const int t = w.proto("shrub_yewegg_0_warm"); for (vec2 q : {vec2{75.35f, -147.8f}, vec2{96.0f, -147.9f}}) { for (auto i : L) if (length(vec2{i.p.x - q.x, i.p.y - q.y}) < .5f) { i.c[0] = uint8_t(i.c[0] * .66f); i.c[1] = uint8_t(i.c[1] * .72f); i.c[2] = uint8_t(i.c[2] * .84f); w.inst[size_t(t)].push_back(i); } colder(w, q, .5f, {"shrub_yewegg_0"}); } }
     // south of Earl Hall one knee-high green carpet closes over the ground under the trees in the warm half, with hoops along its edge, and no bushes at the wall (1534 to 1542); the bed east of the branch walk: floraEarl()
