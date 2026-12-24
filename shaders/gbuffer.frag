@@ -520,7 +520,7 @@ void main() {
             } else if (flags == 1 && abs(gN.z) > .5 && !brick) alb *= gN.z > 0. ? mix(vec3(.80, .80, .77), vec3(.62, .62, .57), sat(a * 1.9 - .5)) : vec3(.90, .89, .87);   // soot settles on ledges and keeps under them
             if (ashlar) { vec2 fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, d = abs(jd), jw = vec2(IS(PALEGR) ? .008 : IS(GRANITEM) || IS(PINKGRAN) ? .005 : .0026), cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float j = max(cov.x, cov.y); mort = max(mort, j); alb *= mix(vec3(.93, .92, .90), vec3(1.065, 1.07, 1.08), tone); alb *= 1. - (IS(PALEGR) ? .74 : .42) * j; if (jw.x > .003) alb *= .93 + .14 * hash11(tone * 91.); rough = min(1., rough + .1 * j); vec2 nd = sign(jd) * smoothstep(.009, .003, d) * step(fw, vec2(.010)); N = normalize(N + (T * nd.x + B * nd.y) * .35); }
         }
-        if (mat == E_SOIL) alb = mix(alb, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, .85);      // no chips of wood in it
+        if (IS(E_SOIL)) alb = mix(alb, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, .85);      // no chips of wood in it
         closeUp(mat, st / inv, gx / inv, gy / inv, PM, T, B, mort, alb, N, rough);      // detail.glsl
 #if KIND == 0 && !defined(NOWEATHER)
         if (weathered(mat) && !(vE.z < .002 && abs(vE.w - .5) < .1)) {      // not in the rooms behind clear glass
