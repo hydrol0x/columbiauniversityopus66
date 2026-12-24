@@ -1,7 +1,7 @@
 // The sky as it is seen, for any hour and weather: clear air, high veils, and two layers of cloud marched through noise, lit by the sun from wherever it stands, below the horizon too. Drawn into a panorama (skyUV).
 in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uAir; uniform highp sampler3D uNoise;
 #include "air.glsl"
-uniform vec4 uLay[8];      // two layers of four: foot (m), thickness, extinction per m, cover | size of a cell (m), 0 sheet .. 1 heaps, how ragged, how uneven the cover | shift x y, direction and stretch of the rolls | what the sheet is made of (free)
+uniform vec4 uLay[8];      // two layers of four: foot (m), thickness, extinction per m, cover | size of a cell (m), 0 sheet .. 1 heaps, how ragged, how uneven the cover | shift x y, direction and stretch of the rolls | x: torn and shaded, for the small clouds of fair weather
 uniform vec4 uVeil[2];     // height, amount, threshold, direction | shift x y, length and breadth of a strand
 uniform vec4 uSee;        // seed of the dither; w > 0: rows above w look past the sun
 uniform vec3 uBlue;        // the clear sky as a telephone draws it: deeper than it is
@@ -23,21 +23,21 @@ float planOf(vec2 q, vec4 A, vec4 B, vec4 C, float px) {      // thickness of th
     return n - (1. - A.w) + (far.a - .5) * B.w + (n - .5) * .35;
 }
 float shape(float P, float h, vec4 B) { return mix(P * 1.9 + .10 - abs(h - .34) * (h < .34 ? 1.5 : 1.05), min(P * 3.2, (1. - h / max(.03, min(1., 1.9 * sqrt(max(P, 0.))))) * min(1., P * 9.)), B.y); }
-float dens(vec3 p, float P, vec4 A, vec4 B, vec4 C, float px, bool fine) {
+float dens(vec3 p, float P, vec4 A, vec4 B, vec4 C, float px, bool fine, float soft) {
     float h = (altOf(p) - A.x) / A.y; if (h < 0. || h > 1.) return 0.; float e = shape(P, h, B), k = B.z; if (e < -.55 * k) return 0.; vec3 q = vec3(p.xy + C.xy, p.z * 1.1); float a = min(620., A.y * .8) * 4.;
     float rag = nz(q / a, max(0., log2(px * 128. / a))).g - .52; if (rag > 0.) rag *= mix(1., sat(P * 9.), B.y);      // the edge of a heap frays, but no scraps float beside it
-    e += k * rag * .95 * smoothstep(-.05, .16, h + .1 * (1. - B.y)); if (fine) { float f = nz(q / (a * .37) + .3, max(0., log2(px * 128. / (a * .37)))).b - .52; if (f > 0.) f *= mix(1., sat(P * 9.), B.y); e += k * f * .52; } return sat(e * mix(2.2, 3.6, B.y) - .04) * smoothstep(0., mix(.10, .045, B.y), h);
+    e += k * rag * .95 * smoothstep(-.05, .16, h + .1 * (1. - B.y)); float body = 1.; if (fine) { float f = nz(q / (a * .37) + .3, max(0., log2(px * 128. / (a * .37)))).b - .52; if (soft > 0.) { body = mix(1., .22 + 1.5 * smoothstep(-.17, .17, f), soft); e += soft * k * .38 * (nz(q / (a * .13) + .7, max(0., log2(px * 128. / (a * .13)))).b - .52); } if (f > 0.) f *= mix(1., sat(P * 9.), B.y); e += k * f * .52; } return body * sat(e * mix(2.2, 3.6, B.y) * (1. - .2 * soft) - .04) * smoothstep(0., mix(.10, .045, B.y), h);
 }
-vec4 layer(vec3 d, vec4 A, vec4 B, vec4 C, float rnd, float cone, vec3 up, vec3 dn, out float dist) {      // light added and what is let through
-    dist = 0.; float s0 = shell(d.z, A.x), s1 = shell(d.z, A.x + A.y); vec3 L = vec3(0); float T = 1., w = 0.; if (A.w <= .001 || s0 > 140000.) return vec4(0, 0, 0, 1); s1 = min(s1, s0 + 16000.); const int N = 40; float ds = (s1 - s0) / float(N); vec3 S = uSun.xyz; float mu = dot(d, S), hole = uHole * smoothstep(.93, .992, mu) * smoothstep(.02, .15, S.z);
+vec4 layer(vec3 d, vec4 A, vec4 B, vec4 C, float soft, float rnd, float cone, vec3 up, vec3 dn, out float dist) {      // light added and what is let through
+    dist = 0.; float s0 = shell(d.z, A.x), s1 = shell(d.z, A.x + A.y); vec3 L = vec3(0); float T = 1., w = 0.; if (A.w <= .001 || s0 > 140000.) return vec4(0, 0, 0, 1); s1 = min(s1, s0 + 16000.); int N = int(40. - soft * (10. + 16. * smoothstep(.12, .55, d.z))); float ds = (s1 - s0) / float(N); vec3 S = uSun.xyz; float mu = dot(d, S), hole = uHole * smoothstep(.93, .992, mu) * smoothstep(.02, .15, S.z);
     vec3 at = d * mix(s0, s1, .3), E = sunAtCloud(at, A.x + A.y * .4); { float low = max(.012, abs(dot(normalize(vec3(at.xy, at.z + RE)), S))), way = max(0., A.y * .5 / low - 3500.); E *= exp(-min(way, 60000.) * smoothstep(.10, .75, A.w) * 1.5 / B.x) * uClear; }      // a low sun shines through the whole field from the side: the neighbours that the march below does not reach
     bool sun = max(E.r, E.g) > 1e-6; float t = s0 + rnd * ds;
     for (int i = 0; i < N; i++, t += ds) {
-        if (T < .015) break; vec3 p = d * t; float px = t * cone, P = planOf(p.xy, A, B, C, px) - hole; if (P < -.30) continue; float r = dens(p, P, A, B, C, px, true); if (r <= 0.) continue; float h = (altOf(p) - A.x) / A.y, od = 0., sl = A.y * .055 + 18.;
-        if (sun) { vec3 q = p + S * sl * .5; for (int m = 0; m < 6; m++) { od += dens(q, planOf(q.xy, A, B, C, px + sl * .3), A, B, C, px + sl * .3, m < 2) * sl; q += S * sl * 1.4; sl *= 1.8; } od *= A.z; }
-        float I = 0., a = 1., b = 1., c = 1.; for (int k = 0; k < 5; k++) { I += b * exp(-od * a) * (hg(mu, .80 * c) * .62 + hg(mu, -.25 * c) * .38); a *= .30; b *= .54; c *= .5; }
+        if (T < .015) break; vec3 p = d * t; float px = t * cone, P = planOf(p.xy, A, B, C, px) - hole; if (P < -.30) { if (P < -.50 && soft > 0.) { i++; t += ds; } continue; } float r = dens(p, P, A, B, C, px, true, soft); if (r <= 0.) continue; float h = (altOf(p) - A.x) / A.y, od = 0., sl = A.y * .055 + 18.;
+        if (sun) { vec3 q = p + S * sl * .5; for (int m = 0; m < 6; m++) { od += dens(q, planOf(q.xy, A, B, C, px + sl * .3), A, B, C, px + sl * .3, m < 2, soft) * sl; q += S * sl * 1.4; sl *= 1.8; } od *= A.z; }
+        float I = 0., a = 1., b = 1., c = 1.; for (int k = 0; k < 5; k++) { I += b * exp(-od * a) * (hg(mu, .80 * c) * .62 + hg(mu, -.25 * c) * .38); a *= .30 + .12 * soft; b *= .54 - .08 * soft; c *= .5; }
         float top = mix(.34 + P * 1.8, min(1., 1.9 * sqrt(max(P, 0.))), B.y), ta = A.z * A.y * max(0., min(top, 1.) - h) * .8, tb = A.z * A.y * h * .8;
-        vec3 Ls = E * I * mix(1.9, 1.35, smoothstep(.20, .50, S.z)) + (up + E * max(0., S.z) / PI * .8) * (.92 / (1. + .20 * ta)) + dn * (.75 / (1. + .30 * tb)); float st = exp(-r * A.z * ds), q = T * (1. - st); L += Ls * q; dist += t * q; w += q; T *= st;
+        vec3 Ls = E * I * mix(1.9, 1.35, smoothstep(.20, .50, S.z)) * (1. - .20 * soft) + (up + E * max(0., S.z) / PI * .8) * (.92 / (1. + .20 * ta)) + dn * (.75 / (1. + .30 * tb)); float st = exp(-r * A.z * ds), q = T * (1. - st); L += Ls * q; dist += t * q; w += q; T *= st;
     }
     if (w > 0.) dist /= w; return vec4(L, T);
 }
@@ -60,6 +60,6 @@ void main() {
     if (uVeil[0].y > 0.) { float t = veil(d, uPick.y, m) / max(.22, sqrt(d.z)) * smoothstep(0., .08, d.z); if (t > .002) {
             vec3 E = sunAtCloud(d * m, uVeil[0].x); float low = max(.03, abs(dot(normalize(vec3(d.xy * m, d.z * m + RE)), uSun.xyz))); E /= 1. + .75 * t * sqrt(d.z) / low;      // the same light, spread along a sheet that it only grazes
             vec3 L = E * (.060 + .60 * hg(mu, .75) + .12 * hg(mu, -.2)) + up * .75 + dn * .5; float a = 1. - exp(-t); bg = mix(bg, mix(clear, L, exp(-m * .001 * haze * .4)), a); T *= 1. - a; } }
-    if (d.z > .004) for (int k = 1; k >= 0; k--) { vec4 A = uLay[k * 4]; if (A.w <= .001) continue; vec4 c = layer(d, A, uLay[k * 4 + 1], uLay[k * 4 + 2], fract(rnd + .37 * float(k)), uPick.y, up, dn, m); if (c.a < 1.) { float f = exp(-m * .001 * haze) * smoothstep(.004, .05, d.z); bg = bg * c.a + mix(clear * (1. - c.a), c.rgb * uTint, f); T *= c.a; } }
+    if (d.z > .004) for (int k = 1; k >= 0; k--) { vec4 A = uLay[k * 4]; if (A.w <= .001) continue; vec4 c = layer(d, A, uLay[k * 4 + 1], uLay[k * 4 + 2], uLay[k * 4 + 3].x, fract(rnd + .37 * float(k)), uPick.y, up, dn, m); if (c.a < 1.) { float f = exp(-m * .001 * haze) * smoothstep(.004, .05, d.z); bg = bg * c.a + mix(clear * (1. - c.a), c.rgb * uTint, f); T *= c.a; } }
     o = vec4(min(bg, vec3(3e4)), T);
 }
