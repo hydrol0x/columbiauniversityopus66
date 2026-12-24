@@ -99,9 +99,14 @@ def z_hstb(x, y): return HLAND - .31
 def z_hstc(x, y): return HLAND - .155
 def z_mew(x, y): return z_upper(x, y) + .16      # behind its high kerb
 def z_mbed(x, y): d = min(x + 87.05, -75.95 - x, y - 36.4, 44.85 - y); return z_upper(x, y) + lerp(d, [0, .3, 2.2], [.03, .12, .24])      # soil of the great plane's bed
+# the court before Lewisohn's door dips by 40 cm between its two ends (medians of the 2017 lidar; it lay up to 36 cm too high)
+LBOWLX = [-99, -96.5, -94, -91, -88, -85.5]
+LBOWL = [(-14, [45.45, 45.41, 45.40, 45.49, 45.59, 45.65]), (-17.5, [45.47, 45.56, 45.65, 45.73, 45.72, 45.68]), (-20, [45.49, 45.59, 45.73, 45.84, 45.85, 45.78]), (-23, [45.49, 45.59, 45.72, 45.88, 45.91, 45.84]), (-26.5, [45.49, 45.58, 45.70, 45.83, 45.90, 45.87]), (-29, [45.48, 45.53, 45.63, 45.76, 45.79, 45.77]),
+         (-32, [45.48, 45.53, 45.58, 45.65, 45.68, 45.69]), (-35.5, [45.50, 45.50, 45.49, 45.47, 45.51, 45.54]), (-38, [45.50, 45.50, 45.47, 45.45, 45.44, 45.48]), (-41, [45.50, 45.51, 45.48, 45.46, 45.39, 45.36]), (-44.5, [45.50, 45.52, 45.52, 45.48, 45.37, 45.33])]
 def z_upper(x, y):
     z = z_upper0(x, y)
     if x < -41 and -24 < y < 63.5: k = min(1, (-41 - x) / 4) * min(1, (y + 24) / 9) * min(1, max(0, lerp(x, [-86, -80], [62.0, 63.5]) - y) / lerp(x, [-86, -80], [2.4, 6.5])); z += k * (lerp(y, [q[0] for q in EBOWL], [lerp(x, EBOWLX, q[1]) for q in EBOWL]) - z)
+    if -101.5 < x < -82 and -46 < y < -14: k = min(1, (-82 - x) / 4) * min(1, (y + 46) / 3) * min(1, (-14 - y) / 3); z += k * (lerp(-y, [-q[0] for q in LBOWL], [lerp(x, LBOWLX, q[1]) for q in LBOWL]) - z)
     return z
 def z_upper0(x, y):
     base = 46.55 - 0.012 * max(0, abs(x) - 42) - 0.004 * abs(y - 0)
@@ -177,13 +182,17 @@ def z_cbed(x, y):   return 47.38
 def z_wramp(x, y):  return lerp(x, [-26.6, -16], [46.9, 47.2])
 def z_eramp(x, y):  return lerp(x, [17.6, 31], [47.2, 46.3])
 def z_eland(x, y):  return 46.8
-def z_eng(x, y):    return 46.28
+def z_eng(x, y):    return lerp(y, [117.0, 121.0], [46.25, 46.28])      # no step where it meets the terrace south of Fairchild
 def z_lawnbed(x, y):return 46.66
 def z_ebed(x, y):   return 46.74
 def z_garden(x, y): return 47.26
 def z_fbed(x, y):   return 46.9
 def z_sunk(x, y):   return 43.02
-def z_nramp(x, y):  return lerp(abs(x - .3), [8.3, 16.2, 22.2], [36.3, 39.4, 43.02])
+def z_nmid(x, y):   return 39.33
+def z_nside(x, y):  return 44.94
+def z_nwbed(x, y):  return 47.0
+def z_nwterr(x, y): return 46.25
+def z_nwbedl(x, y): return 43.52
 def z_pbed(x, y):   p = Point(x, y); return 47.34 + lerp(max([g.exterior.distance(p) for g in PSOIL if g.covers(p)], default=0), [0, .8, 2.5], [0, .11, .17])      # soil just below the kerb, crowned
 def z_wbed(x, y):   return 47.34 + min(lerp(WBED.exterior.distance(Point(x, y)), [0, .8, 2.5], [0, .20, .34]) + lerp(math.hypot((x + 60) / 1.6, y - 126.5), [0, 3, 5], [.42, .30, 0]), .9 * WBED.exterior.distance(Point(x, y)))
 def z_pkerb(x, y):  return 47.36
@@ -321,7 +330,7 @@ MEW = curved([(-95.4, 7.0), (-84.95, 7.0), (-84.95, 14.05), (-95.4, 14.05)], .3)
 add("lawn", "upper", R(-85.6, -43.4, -44.4, -15.4)); add("lawn", "upper", R(-84.5, -59.6, -54.75, -44.6))
 bed(-53.2, -43.4, -43.75, -15.4, m="mulch"); bed(-55.9, -43.4, -53.2, -41.9, m="mulch"); add("gravel", "upper", R(-58.3, -32.9, -54.1, -27.7))      # a thicket of bare twigs beside the walk; the gravel before the Great God Pan (alumni film, 5:10 to 5:16)
 add("lawn", "earlw", R(-118.4, -14.4, -104.4, 17.8)); add("concrete", "earlp", R(-118.4, -.75, -115.3, 2.15)); add("brick", "earlt", R(-104.4, -16.9, -101.8, 17.8)); add("concrete", "earlt", R(-104.4, -8.6, -101.8, 10.2)); add("concrete", "upper", R(-101.8, -8.6, -99.4, 10.2)); add("ivy", "upper", curved([(-96, -13.5), (-76.9, -13.5), (-76.6, -13.42), (-76.38, -13.2), (-76.3, -12.9), (-76.3, -8.5), (-96, -8.5)], .3))
-add("bedsoil", "upper", Polygon([(-57.6, -14.0), (-57.3, -13.7), (-57.3, -5.2), (-74.55, -5.2), (-74.55, -12.9), (-74.47, -13.3), (-74.25, -13.65), (-73.85, -14.0)])); bed(-82.4, 5.4, -57.3, 14.0)      # the walk runs between the leaf bed and the hedge of the lawn (2017 lidar, drone2 284 and 302, April 2026)
+add("bedsoil", "upper", Polygon([(-57.6, -14.0), (-57.3, -13.7), (-57.3, -5.2), (-74.55, -5.2), (-74.55, -12.9), (-74.47, -13.3), (-74.25, -13.65), (-73.85, -14.0)])); bed(-82.4, 5.4, -57.3, 14.0); add("concrete", "upper", unary_union([R(-58.1, 5.4, -57.4, 9.0), R(-58.1, -8.75, -57.4, -5.2)]))      # a strip of flags under the bench before either hedge (sept 1490); the walk runs between the leaf bed and the hedge of the lawn (2017 lidar, drone2 284 and 302, April 2026)
 for x in (-94, -80, -73.6, -55, -99.7):
     for u in (-1.04, .34): add("palestone", "upper", R(x + u, 63.1 if x > -81 else 63.4, x + u + .7, 69.95 if x + u < -98 else 70.98 if x + u < -94 else 74))      # two bands of slabs with a border of brick between them (tour 432)
 # east upper quad
@@ -404,8 +413,9 @@ add("concrete", "plant", Polygon([(-83.2, 141.6), (-98.4, 141.6), (-98.4, 135), 
 add("concrete", "ybay", unary_union([Polygon([(-92, 111.9), (-76.9, 111.9), (-76.9, 118.5), (-92, 118.5)])])); add("concrete", "ybay", Polygon([(-92, 118.5), (-76.9, 118.5), (-76.9, 123.0), (-76.4, 124.4), YW[1], YW[0], (-92, 134.6)]))
 add("concrete", "yslope", Polygon([(-87, 116), (-82.6, 116), (-82.6, 118.5), (-87.5, 118.5)])); add("concrete", "yslope", Polygon([(-87.5, 118.5), (-82.6, 118.5), (-82.6, 121), (-88, 121)])); add("concrete", "yslope", Polygon([(-88, 121), (-82.6, 121), (-82.6, 123.5), (-88, 123.5)])); add("concrete", "yslope", Polygon([(-88, 123.5), (-82.6, 123.5), (-85.2, 125.5), (-88, 125.5)]))
 add("concrete", "ypl", unary_union([Polygon([(-102, 100.5), (-69.5, 100.5), (-69.5, 111.9), (-87, 111.9), (-87, 116), (-88, 121), (-88, 125.5), (-89.6, 130), (-89.9, 134.6), (-102, 134.6)])]))
-for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5, .25, 54.6), (99.1, .25, 54.6), (108.3, .25, 54.6), (115.5, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
-add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
+for y, h, xb in ((68.7, .24, 55.1), (73.1, .27, 55.1), (81.9, .25, 55.1), (90.5, .25, 55.1), (99.1, .25, 72.4), (108.5, .30, 64.1), (116.3, .33, 72.4)):      # flattened frames of kid 1204 to 1218 and tour 708 to 718
+    add("limestone", "upper", R(41.0, y - h, xb, y + h))
+add("limestone", "upper", R(55.05, 64.4, 55.7, 117.0)); add("limestone", "eng", R(55.05, 117.0, 55.7, 120.0)); add("limestone", "upper", R(64.0, 98.0, 64.65, 117.0)); add("limestone", "eng", R(64.0, 117.0, 64.65, 120.0)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
 add("limestone", "upper", R(-54.7, 74, -54.1, 98.6)); add("limestone", "upper", R(-55, 73, -45, 73.5))
 # Pupin plaza: raised planting beds behind broad granite kerbs, levels and outlines from the lidar and the leaf-off aerial. The kerbs themselves are in src/area_northplaza.cpp
 def kerbbed(x0, y0, x1, y1, a=.55, wide=0, m=1.2):       # soil inside the kerb; the kerb widens to `wide` along the middle of each side
@@ -434,7 +444,7 @@ add("panel", "north", unary_union([R(-36.27, 139.2, -27.2, 181), R(-27.3, 171, -
 BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
 for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 178.45))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
 for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.17, bandc(y) - BW / 2, -26.15 if y > 160 else -26.6, bandc(y) + BW / 2))
-add("panel", "north", Point(-33.35, 153.21).buffer(2.78, 32).intersection(R(-36.17, 150.13, -30.21, 156.32))); add("bandr", "north", Point(-33.35, 153.21).buffer(2.52, 32)); add("panel", "north", Point(-33.35, 153.21).buffer(1.487, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
+add("panel", "north", Point(-33.35, 153.21).buffer(2.78, 32).intersection(R(-36.17, 150.13, -30.21, 156.32))); add("bandr", "north", Point(-33.35, 153.21).buffer(2.52, 32)); add("panel", "north", Point(-33.35, 153.21).buffer(1.487, 24)); add("panel", "north", R(-36, 181, -27.5, 184.95))
 add("panel", "cepsr", WALK)
 for x in (-23, -19.3, -16, -12.2, -8.6, -5, -1.4, 2.2, 5.8, 9.4, 13, 16.6, 19.7, 23.2): add("bandx", "cepsr", R(bandc(x) - BW / 2, 148.4 if x > 17 else 147, bandc(x) + BW / 2, 156.3 if x > 17 else 160).intersection(WALK))
 for y, xa, xb in ((156.75, -16.4, 17.1), (160.05, -16.4, 17.1), (153.2, -26.2, -17)): add("bandy", "cepsr", R(xa, bandc(y) - BW / 2, xb, bandc(y) + BW / 2).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
@@ -461,10 +471,10 @@ T0 = 185.72
 TERR = unary_union([R(30.6, T0, 37.5, 198.4), R(37.5, 195.3, 118, 198.4)])
 add("flagstone", "term", TERR)      # the dark of the joints; the slabs, pink and cream, are laid one by one in src/area_northplaza.cpp
 add("concrete", "nterr", R(-27.6, 190.4, -19, 195.2)); add("concrete", "nterr", R(20.2, 189.6, 28.2, 195.2))
-# steps down from both sides of Schapiro to a landing and the ramps along its street front
-for s in (0, 1):
-    X = lambda a, b: (.6 - b, .6 - a) if s else (a, b)
-    for x0, y0, x1, y1, z in ((28.2, 185, 30.25, 199, "sunk"), (22.5, 195.2, 28.2, 199, "sunk"), (8.6, 194.5, 22.5, 197.4, "nramp")): a, b = X(x0, x1); add("concrete", z, R(a, y0, b, y1))
+# steps down from both sides of Schapiro to a landing over the street; along the street front two flights of 22 steps on either side with a landing between (2017 lidar, tour 626 to 632)
+for z, g in (("sunk", (28.0, 193.4, 30.25, 199.05)), ("sunk", (23.3, 194.6, 28.2, 199.05)), ("nmid", (14.9, 194.6, 17.0, 198.1)), ("nside", (28.0, 187.7, 30.25, 189.75)), ("sunk", (-32.3, 193.4, -27.3, 199.05)), ("sunk", (-27.3, 194.6, -22.7, 199.05)), ("nmid", (-16.4, 194.6, -14.3, 198.1)), ("nside", (-29.05, 187.7, -27.3, 189.75))): add("concrete", z, R(*g))
+# the corner by Pupin: a low bed, behind it a roof terrace a little lower, and at the foot a bed over the street (feb21 624, 2017 lidar)
+add("mulch", "nwbed", R(-35.1, 185.05, -29.9, 187.5)); add("concrete", "nwterr", R(-35.1, 187.5, -30.1, 193.2)); add("mulch", "nwbedl", R(-35.1, 193.9, -32.3, 198.1))
 add("lawn", "eng", R(82, 156.4, 98.4, 171.6)); add("concrete", "eng", R(78, 146.9, 105, 156))
 
 # ---- south campus -----------------------------------------------------------
@@ -518,7 +528,7 @@ add("ivy", "south", R(55.0, -211.4, 75.36, -207.9))
 add("ivy", "south", R(99, -174, 103.8, -158)); add("ivy", "south", R(99, -225, 103.8, -208.6))
 for x, y in ((44.75, -142.4), (49.15, -138.55)):                 # pale borders of the walk, and the strips across it (tour 1696 and 1700; aerial)
     add(PB, "south", R(x - .2, -254.6, x + .2, y))
-add("brick", "south", R(48.9, -192.6, 49.5, -189.6)); add("brick", "south", R(48.9, -160.1, 50.7, -158.9)); add("brick", "south", R(49.35, -227.9, 55.4, -224.6)); add("brick", "south", R(41.2, -229.4, 44.55, -223.3)); add(PB, "south", R(46.35, -226.6, 47.75, -225.2))
+add("brick", "south", R(48.9, -192.6, 49.5, -189.6)); add("brick", "south", R(48.9, -160.1, 50.7, -158.9)); add("brick", "south", R(49.35, -227.9, 55.4, -224.6)); add("brick", "south", R(41.2, -229.4, 44.55, -223.3))
 add(PB, "south", unary_union([R(44.95, -143.45, 73.65, -143.1), R(73.3, -144.5, 73.65, -143.1)])); add(PB, "south", R(44.95, -189.43, 75.6, -189.08)); add(PB, "south", R(44.95, -192.83, 75.6, -192.48))
 for y in (-229.2, -222.75, -208.14, -204.65): add(PB, "south", R(44.95, y - .2, 48.95, y + .2))
 for y in (-206.35, -190.88): add("concrete", "south", R(46.33, y - .7, 47.67, y + .7))
@@ -561,7 +571,9 @@ stair((76.4, 43.0, 78.88, 44.5), "S", "avery", 46.85, "brick"); stair((76.4, 36.
 stair((72.7, 46.4, 76.1, 47.0), "S", "avery", 46.50, "brick"); stair((72.7, 33.6, 76.1, 34.2), "N", "avery", 46.50, "brick")      # up to Avery's doors (800, 870)
 stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [206, 190, 188]
 stair((-53.15, 99.2, -49.12, 101.6), "S", 44.82, 46.24, "concrete"); stair((-53.15, 103.4, -49.12, 105.9), "S", 43.25, 44.82, "concrete")      # to the fitness centre: two flights and a landing
-stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
+for a, b, z in ((28.0, 30.25, 46.28), (-29.05, -27.3, 46.72)): stair((a, 185, b, 187.7), "S", "nside", z, "concrete"); stair((a, 189.75, b, 193.4), "S", "sunk", "nside", "concrete")
+for a, b, p, q in ((8.5, 14.9, 35.77, "nmid"), (17.0, 23.3, "nmid", "sunk")):
+    for e in (0, 1): stair((.6 - b, 194.6, .6 - a, 198.1) if e else (a, 194.6, b, 198.1), "W" if e else "E", p, q, "concrete"); STAIRS[-1]["tint"] = [232, 222, 204]
 stair((-26.66, 150.2, -25.84, 156.9), "E", "north", "cepsr", "limestone"); STAIRS[-1]["tint"] = [166, 164, 174]; stair((26.93, 149.5, 28.03, 156.2), "W", "eland", "cepsr", "limestone"); STAIRS[-1]["tint"] = [180, 170, 176]; stair((30.6, 146.6, 32.0, 156.2), "W", "eng", "eland", "limestone"); STAIRS[-1]["tint"] = [180, 170, 176]      # broad treads of pinkish stone (578, 580)
 stair((-4.0, -201.05, 5.45, -200.1), "S", "apron", "butler", "granite"); STAIRS[-1]["tint"] = [246, 228, 219]
 stair((-115.3, -.75, -110.1, 2.15), "E", 41.78, 43.55); stair((-110.1, -.75, -108.9, 2.15), "E", 43.55, 43.55); stair((-108.9, -.75, -104.4, 2.15), "E", 43.55, 45.28)   # from the Broadway gate to Earl Hall
@@ -633,7 +645,7 @@ for y_ in (3.2, -1.8): hedge([[-115.2, y_], [-104.7, y_]], .95, .85)      # besi
 hedge([[-103.85, 3.2], [-103.85, 9.6]], 1.3, .95); hedge([[-103.85, 12.4], [-103.85, 16.8]], 1.3, .95); hedge([[-103.85, -1.8], [-103.85, -9.4]], 1.3, .95)
 hedge([[43.98, -3.8], [43.98, -13.3], [44.75, -13.85], [58.6, -13.85]], .95, .84); hedge([[43.98, 2.95], [43.98, 9.95], [45.25, 12.02], [57.6, 12.02]], .95, .84); hedge([[53.55, 9.4], [53.55, 11.5]], .75, .5); hedge([[53.0, -9.1], [53.0, -13.3]], .85, .6)      # the ends by the gates are only wrapped, see b_winter.cpp
 hedge([[44.1, 33.0], [44.1, 17.7], [44.85, 16.9], [44.9, 15.85], [56.7, 15.8]], 1.15, .92); hedge([[44.75, 36.3], [50.6, 36.3]], 1.9, 1.12); hedge([[44.75, 42.95], [44.75, 45.5]], 1.3, 1.1); hedge([[53.6, 38.2], [53.6, 33.6]], 1.1, .8); hedge([[49.4, 43.95], [51.7, 43.95]], .95, .9); hedge([[45.0, 58.9], [49.4, 62.6]], .9, .72); hedge([[51.2, 62.8], [54.0, 62.8]], 1.3, .95)       # before Avery
-hedge([[56.6, -16.62], [45.95, -16.62], [44.05, -18.65], [44.05, -42.4]], 1.15, 1.0)
+hedge([[44.05, -36.0], [44.05, -42.4]], 1.15, 1.0)
 hedge([[61.35, -9.8], [61.35, -13.05], [74.5, -13.05], [74.5, -9.9]], .55, .40)
 hedge([[72.0, -45.8], [56.1, -45.8], [55.6, -46.3], [55.6, -60.0], [56.1, -60.5], [71.6, -60.5]], 1.1, 1.07); hedge([[-55.6, -57.0], [-55.6, -46.3], [-56.1, -45.8], [-60.5, -45.8]], 1.1, 1.07); hedge([[95.9, -46.2], [95.9, -58.0]], 1.2, .8); hedge([[75.4, -42.3], [92.8, -42.3]], 1.45, 1.10)
 
@@ -678,14 +690,14 @@ for x, y in ((-40.90, 132.02), (-36.83, 138.89), (-29.69, 146.06), (-26.2, 149.6
 for x, y in ((-15.8, 156.63), (16.62, 156.67), (36.92, 142.1)): pt("lamp", x, y, t="c", s=1.08)
 pt("lamp", 30.83, 182.76, top=50.14)
 for x, y in ((-76.3, -187.5), (-90.7, -178.0), (-90.0, -156.5)): pt("lamp", x, y, s=.95)      # Furnald's court (1890, 1912, 1934, 1958)
-for x, y in ((-49.6, -216), (50.6, -207.7), (42.1, -203.35), (23.5, -203.1), (89.1, -205.2), (82.0, -205.2), (89.0, -221.3), (82.1, -221.3),
+for x, y in ((-49.6, -216), (50.6, -207.7), (42.1, -203.85), (-41.9, -203.85), (-26.3, -203.75), (26.0, -203.7), (89.1, -205.2), (82.0, -205.2), (89.0, -221.3), (82.1, -221.3),
              (74.1, -164.2), (74.1, -178.8), (74.4, -188.1), (74.4, -199.6), (74.0, -211.4), (86.1, -200.0), (86.0, -182.4)):      # courts and Hamilton's lawn: triangulated in seconds 1336 to 1576; the last two stand on either side of the tempietto (1510 to 1518)
     pt("lamp", x, y)
 for x, y in ((88.8, -160.4), (81.5, -160.4), (89.4, -177.0), (82.0, -176.6)): pt("lamp", x, y, off=1)      # the paved court before Hartley: still unlit from 1390 to 1488
 # benches: src/area_benches.cpp
 for x, y in ((89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
-for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (25.61, -48.6), (26.4, -48.5), (27.2, -48.45), (43.4, 10.75), (43.85, 12.4), (-43.72, 37.5), (-43.62, 38.22), (-43.8, 38.92), (-44.3, 13.25), (-44.15, 14.0), (-44.05, 14.75), (-31.5, 66.95), (-30.65, 66.95), (-29.8, 66.95), (43.6, -17.5), (43.95, -16.75), (40.6, 62), (103, 14), (-101, 15.4), (-89.55, 45.95), (-88.85, 46.0), (-90.2, 35.45), (-89.5, 35.4), (-88.8, 35.4), (-97.45, 64.4), (-98.6, 64.65)):
+for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (25.61, -48.6), (26.4, -48.5), (27.2, -48.45), (43.4, 10.75), (43.85, 12.4), (-43.72, 37.5), (-43.62, 38.22), (-43.8, 38.92), (-44.3, 13.25), (-44.15, 14.0), (-44.05, 14.75), (-31.5, 66.95), (-30.65, 66.95), (-29.8, 66.95), (43.6, -17.5), (43.95, -16.75), (40.6, 62), (103, 14), (-101, 15.4), (-90.73, 44.93), (-90.70, 45.60), (-90.66, 46.24), (-90.73, 35.26), (-90.70, 35.94), (-90.72, 36.66), (-97.45, 64.4), (-98.6, 64.65)):
     pt("trash", x, y)
 for y in (51.5, 52.55, 53.5): pt("trash", -25.75, y)      # before the western of the two bluestone beds (420)
 for y in (50.75, 51.6, 52.45): pt("trash", 26.85, y)      # between the two benches behind the eastern one (370)
@@ -725,7 +737,7 @@ TREES += [(49.5, -96, 24, "Pin Oak"), (63.6, -148.7, 34, "Old Planetree"), (71.7
 TREES += [(-54, 163.5, 13, "Yoshino Cherry"), (-54, 158.6, 11, "Yoshino Cherry"), (-54, 154.0, 11, "Yoshino Cherry"), (-46.0, 164.0, 13, "Yoshino Cherry"), (-46.3, 159.0, 11, "Yoshino Cherry"), (-46.8, 153.6, 12, "Yoshino Cherry"), (24.44, 145.33, 3, "Dogwood"), (-46.4, 142.2, 11, "Purple Plum|h5.2 =Japanese Maple"), (-76, 143, 11, "Yoshino Cherry"), (-76, 159, 9, "Yoshino Cherry"), (-57.6, 128.2, 12, "Crabapple"), (-64.2, 128.4, 12, "Crabapple")]
 # evergreens: x, y, height, kind (without a kind a loose cone). The big evergreens by the statue of Jefferson are in b_furnald.cpp, those of Hamilton Hall in b_hamilton.cpp, of Hartley in b_hartley.cpp
 CONIFERS = [(-41.05, -122.75, 3.6, "arbor"), (-24.5, -122.75, 3.6, "arbor"), (40.34, -122.7, 3.9, "arbor"), (23.5, -122.75, 3.6, "arbor"), (-24.1, 147.5, 3.4, "arbor"), (-20.7, 147.7, 3.0, "arbor"), (68.3, -27.6, 7.4, "hollytree")]      # the last: the dark spruce in the corner of Buell (916 to 920), clipped cones by its north door
-TREES += [(-72.4, 10.4, 14, "Crabapple|h7.5 =Kwanzan Cherry"), (-70.05, -9.9, 4.5, "Laceleaf Maple|h2.8 =Late Hornbeam")] + [(x, 12.0, 7, "Columnar Pear|h%.1f =Chanticleer Pear" % h) for x, h in ((-87.4, 7.9), (-90.9, 7.7), (-93.2, 6.6), (-94.9, 6.0))] + [(x, -11.6, 7, "Columnar Pear|h%.1f =Chanticleer Pear" % h) for x, h in ((-78.45, 8.9), (-81.0, 8.0), (-83.8, 8.1), (-87.0, 8.2), (-90.3, 8.2), (-93.5, 7.0))]      # round Earl Hall, in flower in the photographs of 11 and 16 April 2026
+TREES += [(-72.4, 10.4, 14, "Crabapple|h7.5 =Kwanzan Cherry"), (-70.05, -9.9, 4.5, "Laceleaf Maple|h2.8 =Late Hornbeam")] + [(x, 12.0, 7, "Columnar Pear|h%.1f =Chanticleer Pear" % h) for x, h in ((-87.4, 5.5), (-90.9, 6.1), (-93.2, 4.8), (-94.9, 4.5))] + [(x, -11.6, 7, "Columnar Pear|h%.1f =Chanticleer Pear" % h) for x, h in ((-78.45, 8.9), (-81.0, 8.0), (-83.8, 8.1), (-87.0, 8.2), (-90.3, 8.2), (-93.5, 7.0))]      # round Earl Hall, in flower in the photographs of 11 and 16 April 2026
 TREES += [(-81, 173.5, 9, "Yoshino Cherry"), (-44.5, 174, 9, "Old Japanese Maple|h5.8")]
 # the shrubs of the raised beds are planted in src/area_northplaza.cpp and src/area_uppercampus.cpp
 for s_ in (1, -1): hedge([[13.5 * s_, 43.35], [13.5 * s_, 59.9]], .95, .62); hedge([[14.28 * s_, 43.35], [14.28 * s_, 45.4]], .85, .60); hedge([[14.28 * s_, 57.5], [14.28 * s_, 59.9]], .85, .60)
@@ -746,6 +758,7 @@ for e, y1 in ((-1, -60.4), (1, -15.4)):      # the lawn north of the door reache
     c = [(x, LY(d, e)) for x, d in LBED] + ([(LX, y1)] if e > 0 else LMOUTH[:2] + [(-89.2, y1)]); LEWK.append((c if e > 0 else c[::-1], False, .30, .06, [196, 195, 187]))
     for d in (3.72, 5.92): add("palestone", "upper", R(-90.15 if d < 5 else LX - .35, LY(d - .175, e), -85.6, LY(d + .175, e)))
 add("palestone", "upper", R(LX - .35, LY(5.8, -1), LX, LY(5.8, 1))); add("palestone", "upper", R(-93.9, LY(3.0, -1), -93.55, LY(3.0, 1)))
+add("mulch", "upper", R(-82.0, 15.65, -45.5, 16.3));      # bark between the kerb and the hedge north of the walk to Low (1486)
 add("brick", "upper", R(-85.62, -45.2, -56.4, -43.25)); add("lawn", "upper", R(-85.6, -59.6, -84.4, -45.2).difference(Polygon(LMOUTH))); add("palestone", "upper", R(-85.6, -45.2, -85.25, -43.25))      # the path to Low is as wide as two men, the lawn south of it reaches as far west as the other
 add("bedsoil", "upper", Polygon([(-99.7, -60.9), (-89.2, -60.9), (-89.2, -57.3), (-90.6, -57.5), (-92.0, -58.6), (-99.7, -58.6)])); add("bedsoil", "upper", Polygon([(-83.85, -60.9), (-77.6, -60.9), (-77.6, -58.6), (-81.05, -58.6), (-82.45, -57.5), (-83.85, -57.3)]))      # earth under the bushes before Dodge's balustrades (1603, 1612, 1620)
 add("brick", "upper", R(LX, -55.9, -85.6, -53.5)); add("brick", "upper", R(-89.2, -59.32, -83.85, -55.9)); add("palestone", "upper", R(LX, -55.9, -85.6, -55.6)); add("palestone", "upper", R(-87.18, -58.12, -85.92, -56.75)); add("palestone", "upper", R(-89.2, -59.32, -83.85, -59.0))      # the landing, a strip of stone where the walk meets it, its square slab, the strip below the steps
@@ -825,7 +838,7 @@ def edges():
                 return
         strip(*m, *n, w, 1.25 if w < .75 else 1.0, 2 if w > .84 else 1)
     for surf, zone, g in vis:
-        if surf not in WIDE or zone in ("void", "ygap", "ypl", "ybay", "yslope", "plant", "sunk", "nramp", "dodge", "dodgel", "uramp", "wramp", "pkerb", "cbed", "cepsr"): continue      # the last seven: kerbs, ledges and ramps built in src/area_northplaza.cpp and src/area_uppercampus.cpp
+        if surf not in WIDE or zone in ("void", "ygap", "ypl", "ybay", "yslope", "plant", "sunk", "nmid", "nside", "nwbed", "nwterr", "nwbedl", "dodge", "dodgel", "uramp", "wramp", "pkerb", "cbed", "cepsr"): continue      # the last seven: kerbs, ledges and ramps built in src/area_northplaza.cpp and src/area_uppercampus.cpp
         for p in polys(g):
             one(p, surf)
     # a kerb round every bed and lawn that meets brick or hexagons and has none in WALLS
