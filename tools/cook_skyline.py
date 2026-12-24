@@ -50,7 +50,8 @@ rnd = np.array([zlib.crc32(b["id"].encode()) & 0xffff for b in B]) / 65536.
 hh = np.where(hh > 0, hh, np.where(area < 45, 3.2, np.where(area < 260, 7.5 + 3 * rnd, 8 + 5 * rnd)))
 names = [(b["names"] or {}).get("primary") or "" for b in B]
 LATER = {"2 World Trade Center", "The Torch", "343 Madison Avenue", "262 Fifth Avenue", "520 5th Avenue", "270 Park Avenue"}      # not there in December 2022 when the drone flew
-hh = np.where([n == "270 Park Avenue" for n in names], 150, hh); late = np.array([n in LATER and n != "270 Park Avenue" for n in names])
+hh = np.where([n == "270 Park Avenue" for n in names], 150, hh); hh = np.where([b["id"].startswith("56533d97") for b in B], 24.3, hh)      # Amsterdam Avenue at 96th Street: thirty storeys on the map, but the old houses in the film and over the avenue in September 2025
+late = np.array([n in LATER and n != "270 Park Avenue" for n in names])
 keep = (d > 0) & (cx > BOX[0]) & (cx < BOX[2]) & (cy > BOX[1]) & (cy < BOX[3]) & ~late & (hh > np.where(d < 2500, 2.6, np.where(d < 4500, 4.5, d * .0016))) & (np.sqrt(area) > d * PX * 1.5)
 keep &= ~np.array([bool(b["is_underground"]) or b["class"] in ("roof", "bridge_structure") for b in B]); ix = np.flatnonzero(keep); say("buildings", len(B), "kept", len(ix))
 parts = collections.defaultdict(list); P = pickle.load(open(f"{RAW}/p.pkl", "rb")); GP = geoms(P)
@@ -112,7 +113,7 @@ def levels(L, z0, q):
         else: G_.append([t])
     out = []; prev = z0; base = [b for *_, b in L]
     for g in G_:
-        a = [(p, t, b) for p, t, b in L if t >= g[0] - 1e-3]; w = [(p.area, t) for p, t, b in L if g[0] - 1e-3 <= t <= g[-1] + 1e-3]; top = sum(x * y for x, y in w) / max(1e-6, sum(x for x, _ in w)); u = unary_union([p.buffer(.05, join_style=2) for p, t, b in a if b < top - .5]); out.append((u, prev, top)); prev = top
+        a = [(p, t, b) for p, t, b in L if t >= g[0] - .011]; w = [(p.area, t) for p, t, b in L if g[0] - .011 <= t <= g[-1] + .011]; top = sum(x * y for x, y in w) / max(1e-6, sum(x for x, _ in w)); u = unary_union([p.buffer(.05, join_style=2) for p, t, b in a if b < top - .5]); out.append((u, prev, top)); prev = top
     return out
 def shapes(i):
     """the levels of building i, their source and its survey number"""
@@ -155,13 +156,14 @@ say("shaped", len(D), stat)
 top = np.array([L[-1][2] for _, L, *_ in D]); X, Y = np.array([cx[q[0]] for q in D]), np.array([cy[q[0]] for q in D]); wid = np.array([math.sqrt(area[q[0]]) for q in D]); seen = np.zeros(len(D), np.float32)
 R2m = R2.z
 for vx, vy, vz in VIEW:
-    dx, dy = X - vx, Y - vy; dist = np.hypot(dx, dy); hz = np.full(len(D), -9., np.float32); s = 25.
-    for _ in range(900):
-        on = s < dist - np.maximum(18, wid * .7)
-        if not on.any(): break
-        o = np.flatnonzero(on); f = s / dist[o]; z = R2.at(vx + dx[o] * f, vy + dy[o] * f); hz[o] = np.maximum(hz[o], (z - vz) / s); s += 7 if s < 600 else 12 if s < 3000 else 24
-    vis = np.minimum(top - (vz + hz * dist), top - np.array([q[4] for q in D])); seen = np.maximum(seen, np.where(vis > 0, vis / dist / PX, 0))
-ok = (seen > .9) | (np.hypot(X, Y) < 1500); say("seen", ok.sum(), "of", len(D)); D = [q for q, o in zip(D, ok) if o]
+    for side in (0, -.42, .42):                        # past its left and its right edge too: a wide house looks out behind a narrow one
+        r0 = np.hypot(X - vx, Y - vy); tx, ty = X - (Y - vy) / r0 * wid * side, Y + (X - vx) / r0 * wid * side; dx, dy = tx - vx, ty - vy; dist = np.hypot(dx, dy); hz = np.full(len(D), -9., np.float32); s = 25.
+        for _ in range(900):
+            on = s < dist - np.maximum(18, wid * .7)
+            if not on.any(): break
+            o = np.flatnonzero(on); f = s / dist[o]; z = R2.at(vx + dx[o] * f, vy + dy[o] * f); hz[o] = np.maximum(hz[o], (z - vz) / s); s += 7 if s < 600 else 12 if s < 3000 else 24
+        vis = np.minimum(top - (vz + hz * dist), top - np.array([q[4] for q in D])); seen = np.maximum(seen, np.where(vis > 0, vis / dist / PX, 0))
+ok = (seen > .9) | (np.hypot(X, Y) < 1500) | (np.hypot(X, Y) < 7500) & (top - np.array([q[4] for q in D]) > 60); say("seen", ok.sum(), "of", len(D)); D = [q for q, o in zip(D, ok) if o]
 
 # ---------------------------------------------------------------- edges: what a neighbour covers, sky light
 def rast(x, y, dd): return np.where(dd < 2900, R1.at(x, y), R2.at(x, y))
