@@ -102,7 +102,11 @@ void main() {
         vec3 n0 = n;
         int way = int(aE.w * 255. + .5) - 221; bool print = way < 8; float loose = aE.x; if (way < 0) { way = 5; loose = 1.; print = false; } else if (!print) way -= 8; vec2 o = normalize(p.xy - iP.xy + 1e-4); vec3 a = way == 0 ? vec3(c, s, 0.) : way == 1 ? vec3(-s, c, 0.) : way > 3 ? vec3(s, -c, 0.) : way == 2 ? vec3(0., 0., 1.) : vec3(o, 0.); if (way < 2 && a.x + .6 * a.y < 0.) a = -a;      // the two faces of a cloth may be two copies
         float v = length(uWind.xy) * (.55 + .9 * vnoise(vec2(WINDT * .4, dot(iP.xy, vec2(.31, .77))))), h = stirred(p, a, v); vec3 t = way == 2 ? vec3(1., 0., 0.) : vec3(-a.y, a.x, 0.), r = way == 2 ? vec3(0., 1., 0.) : vec3(0., 0., 1.);
-        n = normalize(n - dot(n, a) * loose * ((stirred(p + t * .05, a, v) - h) * t + (stirred(p + r * .05, a, v) - h) * r) * 20.); if (print) p += n0 * loose * .010; if (way == 4) h = .5 * (h + sqrt(h * h + .0009)); p += (way == 2 ? a + .4 * vec3(o, 0.) : way == 3 ? a * .35 : a) * h * loose; }
+        n = normalize(n - dot(n, a) * loose * ((stirred(p + t * .05, a, v) - h) * t + (stirred(p + r * .05, a, v) - h) * r) * 20.); if (print) p += n0 * loose * .010; if (way == 4) h = .5 * (h + sqrt(h * h + .0009)); p += (way == 2 ? a + .4 * vec3(o, 0.) : way == 3 ? a * .35 : a) * h * loose;
+    #ifdef SHADOW
+        if (uSunCol.w > 0.) p -= uSunDir.xyz * (way > 3 ? .06 : .20);      // cloth throws its shadow from a little behind itself, seen from the sun: the shadow lies where it lay, but a coarser copy, or the cloth as it hung some frames ago, does not darken the cloth itself in patches
+    #endif
+    }
   #endif
     if (uKind == 0 && mat == SIGNM && aE.w > .92 && aE.w < .96) {      // a lens of a traffic light (models.cpp): 1 green, 2 amber, 3 red, 4 the hand, 5 the walker. Which is lit area_traffic.cpp writes into the copy
         int e = int(aE.x * 255. + .5), sv = int(iE.x * 255. + .5), sp = int(iE.y * 255. + .5); bool on = e < 4 ? e == (sv > 0 ? sv : 3) : e == 4 ? sp < 2 : sp == 3; lens = on ? 1. : 0.; gone = !on && e > 3; }
