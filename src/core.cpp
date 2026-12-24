@@ -74,7 +74,7 @@ std::string assetPath(const std::string& r) {      // working directory first (i
 }
 bool readFile(const std::string& path, std::vector<uint8_t>& out) {
     FILE* f = fopen(path.c_str(), "rb"); if (!f) return false;
-    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET); out.resize(n); size_t r = n ? fread(out.data(), 1, n, f) : 0; fclose(f); return r == size_t(n);
+    fseek(f, 0, SEEK_END); const long n = ftell(f); if (n < 0 || n == 0x7fffffffffffffffL) { fclose(f); return false; } /* a folder */ fseek(f, 0, SEEK_SET); out.resize(size_t(n)); size_t r = n ? fread(out.data(), 1, n, f) : 0; fclose(f); return r == size_t(n);
 }
 std::string readText(const std::string& p) { std::vector<uint8_t> d; if (!readFile(p, d)) { fprintf(stderr, "cannot read %s\n", p.c_str()); return ""; } return std::string(d.begin(), d.end()); }
 // The helpers are started once and sleep between calls: starting a thread for every core in every frame took longer than the work it was for.
