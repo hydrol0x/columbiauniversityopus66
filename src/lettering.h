@@ -21,6 +21,7 @@ inline Spot lying(float x, float y, float z, float turn = 0) { return {{x, y, z}
 int signProto(World& w, const std::string& name, std::initializer_list<float> dist, const std::function<void(MeshBuilder&, int)>& draw, bool collide = false, bool shadow = false);
 void plateModels(World& w);                                                   // direction boards, access signs and tablets (area_plates.cpp)
 void sheet(MeshBuilder& b, int kind, int lod, float x0, float x1, float z0, float z1, float y);      // printed sheet of a poster case, 0 to 12 Pulitzer, 13 to 31 Dodge (area_sheets.cpp)
+void noticeProtos(World& w);                                                 // papers on doors and boards (area_signs.cpp)
 void signModels(World& w);                                                    // lettering of the buildings (area_lettering.cpp) and signs of the streets (area_streetsigns.cpp), made right after the models are loaded so that they take the place of models of the same name
 void bill(World& w, const std::string& name, Tint bg, Tint c2, Tint c3, int lay, const char* l1, const char* l2, float hw = .465f, float z0 = -.75f, float z1 = .64f, Mat mat = M_SIGN);      // printed poster of our own design as a prototype: ground, two colours, layout 0 to 5, a title of one or two lines
 void plate(MeshBuilder& b, float x0, float x1, float z0, float z1, float y0, float y1, Mat m, Tint t, float r = 0);        // flat sheet with rounded corners, front at y0
