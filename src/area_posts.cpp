@@ -24,7 +24,7 @@ void avenue(World& w) {
     // the film of September (736 to 804 s): the same black standards all along the avenue beside the campus; north of the bridge two of them carry signals over the lanes
     if (int al = w.proto("avenue_lamp"); al >= 0 && has(w, "avenue_mast") && w.proto("nyc_lamp") >= 0) {
         auto black = [&](const char* n, float x, float y, float s) { w.put(n, {x, y, w.groundZ(x, y)}, s * PI / 2, 0, 0, {}, .95f); if (lm > 0) { Light l = keep; l.p = {x + s * 2.9f, y, w.groundZ(x, y) + 7.6f}; w.lights.push_back(l); } };
-        auto row = [](vec3 p) { return p.x > 118 && p.x < 156 && p.y > -285 && p.y < 212 && std::fabs(p.y + 104.7f) > 17; }; std::vector<vec3> at; for (auto& q : w.inst[size_t(w.proto("nyc_lamp"))]) if (row(q.p)) at.push_back(q.p); drop(row);
+        auto row = [](vec3 p) { return p.x > 118 && p.x < 156 && p.y > -470 && p.y < 212 /* black down to 112th (oct23 540, 612) */ && std::fabs(p.y + 104.7f) > 17; }; std::vector<vec3> at; for (auto& q : w.inst[size_t(w.proto("nyc_lamp"))]) if (row(q.p)) at.push_back(q.p); drop(row);
         for (vec3 p : at) if (p.y < -24 || p.y > 24) black("avenue_lamp", p.x, p.y, p.x < 133 ? 1.f : -1.f);
         black("avenue_mast", 143.6f, -4.7f, -1); put(w, "sign_speed", 143.6f, -4.84f, 0, {}, .9f); if (int k = w.proto("sign_speed"); k >= 0 && !w.inst[size_t(k)].empty()) w.inst[size_t(k)].back().p.z = w.groundZ(143.6f, -4.84f) + 3.5f; /* sept 804: the speed limit faces the traffic from the bridge */ black("avenue_mast", 123.4f, -7.f, 1); black("avenue_lamp", 123.4f, 4.5f, 1);
     }

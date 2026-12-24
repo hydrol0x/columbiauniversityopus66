@@ -7,7 +7,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 2. Brick is not flat: gentle dips and swells, courses settled round covers and drains, single bricks a few millimetres proud, small shadows along their edges (film 1290, 1700).
 3. Repairs: patches of newer brick in another red, black patches of asphalt or resin where bricks are lost, bricks from another batch (film 950, 1010).
 4. The brown clinker pavers of the plaza by the School of International Affairs: streaked, satin, they mirror the low sun; damp marks (film 850, 900, 950).
-5. Pale stone strips and square stone panels let into the brick before Dodge, Earl and Mathematics, at their real places (film 1440, 1580, 1640). — r4-signs
+5. Pale stone strips and square stone panels let into the brick before Dodge, Earl and Mathematics, at their real places (film 1440, 1580, 1640). DONE r4-signs.
 6. The inlaid stone with letters in the hexagons south of the sundial (film 20). DONE r4-signs.
 7. Round brass and glass lights let into the brick beside College Walk's steps (film 60, 1880). DONE r4-signs.
 8. Cloudy grey and white veining on the long low steps of College Walk; darker where people sit, cracks with moss (film 60, 560, 1880).
@@ -41,9 +41,9 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900). — r4-garden
 29. The book return box on Butler's terrace; blue-lamp call posts with their signs and cameras (film 250, 700). DONE r4-signs.
 30. Dodge Hall's north front, on the campus side (film 1612 to 1646; 1568 is Lewisohn's door): brass revolving door between black double doors, ball lamps, air conditioners in the arches, granite ramp with a black railing, terrace with balustrades and steps to the lawn. — r4-dodge
-31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010). — r4-signs
+31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010). DONE r4-signs.
 32. The verdigris lamps with globes at Mathematics and Havemeyer: brighter green, streaks, stone feet (film 1360, 1440). DONE r4-lights: three kinds of green lamp (tools/blender/b_posts.py).
-33. Amsterdam Avenue from above: arrow and ONLY, bicycles, yellow kerb extension, bus shelter, seams of patched asphalt (film 740). — r4-signs
+33. Amsterdam Avenue from above: arrow and ONLY, bicycles, yellow kerb extension, bus shelter, seams of patched asphalt (film 740). DONE r4-signs.
 34. Flags that hang, lift and flap with the wind of the weather.
 
 ## Life
