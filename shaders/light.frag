@@ -76,7 +76,7 @@ void main() {
     vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyShed(skyL(vec3(R.xy, max(abs(R.z), .14 * uHour.w)), mix(1. + rough * 6.5, log2(1. + 400. * a), cls == 1 ? smoothstep(.2, .34, rough) : 0.))), vis * smoothstep(-.12, .06, R.z - .16 * uHour.w));      // rough metal gathers some 20 degrees of sky: a single gap in the cloud must not show in it
     float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
-    if (!pane) col += env * spec * (crown ? .32 : cls == 2 ? .22 - .15 * uHour.w : 1.);      // panes: mirror.frag
+    if (!pane) col += env * spec * (crown ? .32 : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .4 : 1.);      // panes: mirror.frag
 #endif
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
         float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, nl < 0. ? -N : N, rnd); s.x *= mix(1., .42, smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = 1. + .7 * g1s * g1s * g1s * g1s;      // against the sun a leaf glows a little more
