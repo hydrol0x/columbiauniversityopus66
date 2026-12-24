@@ -794,7 +794,8 @@ for y, x1 in ((-138.85, 47.15), (-134.3, 45.9), (-129.6, 45.9)): strip(41.45, y,
 for x, y in ((42, -103.3), (-42.6, -103.9), (-52, -107.7), (48.8, -189.3), (48.8, -194.9)): iron("grate", x, y)
 for x, y, w, d in ((45.19, -241.9, .40, .38), (48.74, -241.95, .40, .38), (85.9, -227.25, .55, .4)): iron("grate", x, y, w, d)      # tour 1616, 1544
 iron("cover", 39.0, -119.15, .66, .6); iron("grate", 47.9, -139.1, 1.2, .45)                                               # at the foot of the ramp beside Hamilton Hall (tour 1336)
-for x, y, w, d in ((43.8, -142.1, .6, .45), (52.1, -142.45, .45, .4), (91.3, -64.8, 1.0, .8), (91.7, -63.6, .6, .45), (86.1, -64.8, 1.0, .8), (86.4, -63.6, .6, .45)): iron("cover", x, y, w, d)
+for x, y, w, d in ((43.8, -142.1, .6, .45), (52.1, -142.45, .45, .4), (80.83, -64.85, .66, .66), (86.02, -64.85, .66, .66), (91.3, -64.85, .66, .66)): iron("cover", x, y, w, d)
+for x in (81.2, 86.37, 91.65): iron("grate", x, -63.7, .38, .38)      # before Kent (sept 690 to 698)
 for y in (60.9, 64.1): iron("drain", 86.5, y, 27.4, .13)
 for a, b in ((72.8, 81.0), (82.05, 84.0), (88.4, 90.65), (91.6, 99.9)): iron("drain", (a + b) / 2, 20.15, b - a, .19)                                               # inside the pale band at the south end of Avery court (tour 868)
 # the pale bands of Revson Plaza (src/area_revson.cpp lays their ground): slabs with joints, no border of brick (tour 1160, 1186, 1194)
