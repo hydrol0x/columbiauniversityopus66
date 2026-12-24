@@ -121,7 +121,7 @@ void lampProto(World& w, bool dark = false) {                                   
     w.addProto(std::move(P));
 }
 void globeLamp(World& w, vec2 c, float yaw, bool lit) {                     // the pair by Kent was dark on the evening of the walk
-    lampProto(w); const float z = w.groundZ(c.x, c.y); w.put("plaza_globelamp", {c.x, c.y, z}, yaw, 0, 0, {}, 1, -1, lit ? 0 : 10); if (lit) light(w, {c.x, c.y, z + 3.45f}, WARM, 2600, 13); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2});
+    lampProto(w); const float z = w.groundZ(c.x, c.y); w.put("plaza_globelamp", {c.x, c.y, z}, yaw, 0, 0, {}, 1, -1, lit ? 0 : 10); if (lit) light(w, {c.x, c.y, z + 3.45f}, WARM, 1700, 13); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2});
 }
 void railProtos(World& w) {
     if (w.proto("plaza_rail") >= 0) return; const float H = .87f;         // bars stand on the treads, so each is put at its own height and the arches between their heads climb with the rail
