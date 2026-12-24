@@ -1,0 +1,59 @@
+// The city beyond the detailed blocks: walls with their windows as shares of a pixel, so that nothing flickers and a front keeps its tone at any distance; roofs, land and water.
+in vec3 vP; flat in vec3 vN; in vec2 vUV; flat in vec4 vC; in float vA; flat in vec3 vE; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
+uniform sampler2D uHgt; uniform vec4 uHgtR;
+vec3 skyOn(vec3 n) { return max(vec3(0), uSkySH[0].rgb + uSkySH[1].rgb * n.y + uSkySH[2].rgb * n.z + uSkySH[3].rgb * n.x + uSkySH[4].rgb * (n.x * n.y) + uSkySH[5].rgb * (n.y * n.z) + uSkySH[6].rgb * (3. * n.z * n.z - 1.) + uSkySH[7].rgb * (n.x * n.z) + uSkySH[8].rgb * (n.x * n.x - n.y * n.y)); }
+float upto(float t, float a, float b) { return floor(t) * (b - a) + clamp(fract(t) - a, 0., b - a); }
+float share(float x, float a, float b, float w) { return (upto(x + w * .5, a, b) - upto(x - w * .5, a, b)) / w; }      // how much of a pixel w wide lies between a and b of every unit
+float sunAt(vec3 p, vec3 n) {      // the sun followed over a map of the heights of all buildings, 8 m to a cell
+    if (uSunCol.w <= 0. || dot(n, uSunDir.xyz) <= 0.) return uSunCol.w > 0. ? 0. : 1.; float h = length(uSunDir.xy); vec2 d = uSunDir.xy / max(h, .05); float k = uSunDir.z / max(h, .05), lit = 1., t = 5.; vec2 q = p.xy + n.xy * 7.;
+    for (int i = 0; i < 12; i++) { vec2 u = (q + d * t - uHgtR.xy) * uHgtR.z; if (any(greaterThan(abs(u - .5), vec2(.499)))) break; float z = textureLod(uHgt, u, 0.).r * 255.; lit = min(lit, sat(.5 + (p.z + t * k - z) / (2. + t * .04))); if (lit <= 0.) break; t = t * 1.35 + 3.; } return lit;
+}
+void main() {
+    int id = int(vC.a * 255. + .5), what = id & 7; vec3 N = normalize(vN), V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 col = vC.rgb * vC.rgb, emit = vec3(0); float rough = .85, ao = vA, seed = floor(vE.x * 255. + .5), cl = 0.;
+    float px = dist / (uProj[1][1] * PIXH * .5);
+    if (what == 0) {
+        int kind = id >> 3 & 7; bool party = (id & 64) != 0; vec2 fw = max(fwidth(vUV), vec2(1e-4)), m = vUV * vE.yz; float lod = sat(max(fw.x, fw.y) * 1.6 - .35);
+        float big = vnoise(m * vec2(.07, .05) + seed) * .6 + vnoise(vec2(m.x * .7, m.y * .05) + seed) * .4; col = col * (.76 + .40 * big);      // soot, repairs, runs
+        // share of a bay that is glass, where it stands in its storey, its frame
+        vec4 w = kind == 0 ? vec4(.27, .73, .24, .80) : kind == 1 ? vec4(.24, .76, .20, .78) : kind == 2 ? vec4(.22, .78, .30, .82) : kind == 3 ? vec4(.14, .86, .28, .84) : kind == 4 ? vec4(.05, .95, .10, .94) : kind == 5 ? vec4(.24, .76, .14, .84) : kind == 6 ? vec4(.15, .85, .35, .80) : vec4(.30, .70, .28, .76);
+        float j1 = hash11(seed * 1.31 + 2.), j2 = hash11(seed * 2.77 + 5.); if (kind != 4) { w.xy = .5 + (w.xy - .5) * mix(.62, 1.08, j1); w.z += .10 * j2; }      // houses differ in the width and height of their windows
+        float along = vUV.x; if (kind != 4 && j2 > .4) along += (j2 > .7 ? .14 : -.14) * sin(PI * (vUV.x + j1)) * (1. - lod);      // and in how these stand in groups along the front
+        float y = 1. - fract(vUV.y), gx = share(along, w.x, w.y, fw.x), gy = share(-vUV.y, w.z, w.w, fw.y), row = floor(vUV.y), bay = floor(along), use = party ? (hash11(seed + .5) < .5 ? 0. : step(.72, hash11(floor(bay / 2.) + seed)) * .8) : 1.;
+        use *= sat((vUV.y - 1.) / fw.y + .5);      // the parapet
+        if (kind == 2) use *= mix(step(.2, hash11(bay * 1.7 + seed)), .8, sat(fw.x * 2. - .5)); if (kind == 6) use *= .75;
+        float h = mix(hash12(vec2(bay * 1.3 + seed, row)), .5, lod), h2 = mix(hash12(vec2(bay + seed * 3.1, row * 1.7 + 9.)), .5, lod), glass = gx * gy * use;
+        if (kind == 5) col *= mix(1., mix(.55, 1., 1. - gx), use * .8); if (kind == 3) col *= 1. - .22 * share(-vUV.y, .0, .12, fw.y) * use;      // dark panels under the windows; the edges of the floors
+        if (kind < 2) { float sill = share(-vUV.y, w.z - .07, w.z, fw.y) * gx * use; col = mix(col, vec3(.34, .31, .27), sill * .6); float head = share(-vUV.y, w.w, w.w + .06, fw.y) * gx * use; col = mix(col, vec3(.34, .31, .27), head * .4); }
+        if (kind < 2 && vUV.y < 1.) col = mix(col, vec3(.30, .27, .23), .55 * step(vUV.y, .55) * step(.3, hash11(seed + 7.)));      // cornice
+        float shut = kind == 4 ? .08 : mix(.08, .62, j2 * j1 + .35 * step(.7, j1)), bl = mix(step(1. - shut, h2), shut, lod); vec3 R = reflect(-V, N); float nv = sat(dot(N, V)), F = (kind == 4 ? .16 : .07) + .9 * pow(1. - nv, 4.);
+        vec3 tilt = kind == 4 ? vec3(h - .5, h2 - .5, h * h2 - .25) * .05 : vec3(0); vec3 Rr = normalize(R + tilt); vec3 sky = skyOn(normalize(vec3(Rr.xy, max(Rr.z, .05) + .12))); if (Rr.z < .1) sky *= mix(.35, 1., ao * ao); if (kind != 4) sky *= .5;
+        vec3 inside = vec3(.035, .036, .038) * INTERIOR * (.4 + h), pane = kind == 4 ? mix(vec3(1), normalize(vC.rgb * vC.rgb + .02) * 1.73, .7) : vec3(1);
+        vec3 gcol = mix(vec3(.02), vec3(.30, .29, .27), bl * (1. - F)); vec3 ge = sky * F * pane * (1. - .6 * bl) + inside * (1. - bl);
+        if (uSunCol.w > 0.) { float a = mix(.022, .05, lod), q = sat(dot(Rr, uSunDir.xyz)); ge += uSunCol.rgb * F * min(40., exp((q - 1.) / (a * a)) / (PI * 2. * a * a)) * .12; }
+        float on = LITFRAC * (kind == 4 || kind == 5 ? .8 : .5); if (kind == 4 || kind == 5) { float fh = mix(hash11(row * 1.31 + seed), .5, sat(fw.y * 1.5 - .4)); on *= .4 + 1.3 * fh; } vec2 k = exp2(ceil(log2(max(fw * 1.2, vec2(1.))))); float a = hash12(floor(vUV / k) * vec2(1.3, 1.7) + seed * 1.9), many = k.x * k.y, lit = many < 1.5 ? step(1. - on, a) : on * mix(step(.6, a) * 2.5, .08 + 6.4 * pow(a, 6.), sat((many - 2.) / 8.));      // far off a pixel holds many windows: blocks of them, a pixel large, are lit or dark, so that towers sparkle instead of glowing evenly
+        vec3 warm = mix(kind == 4 || kind == 5 ? vec3(.95, .92, .80) : vec3(1., .66, .33), vec3(1., .82, .56), h2);
+        ge += warm * ROOMS * (LAMPS > .1 ? 1. : .15) * lit * (kind == 4 || kind == 5 ? .008 : .013) * mix(1., .75, lod) * (.35 + 1.3 * h2);
+        col = mix(col, gcol, glass); emit = ge * glass; rough = mix(.85, .5, glass * .5);
+    } else if (what == 1) {      // roofs: black tar, silver paint, gravel, white sheets, copper, shingle
+        int k = id >> 3 & 7; float a = vnoise(vP.xy * .12 + seed), b = vnoise(vP.xy * .9 + seed), t = hash11(seed * 1.7 + 3.); vec3 tone = k == 0 ? vec3(.045, .046, .050) : k == 1 ? vec3(.27, .275, .28) : k == 2 ? vec3(.17, .155, .135) : k == 3 ? vec3(.42, .42, .41) : k == 4 ? vec3(.16, .30, .25) : vec3(.10, .095, .09);
+        col = tone * (.7 + .6 * t) * (.72 + .4 * a + .16 * b); float pt = smoothstep(.62, .72, vnoise(vP.xy * .23 + seed * 1.9)); if (k == 1 || k == 3) col *= 1. - .45 * pt;
+        vec2 c = floor(vP.xy / 5.), f = vP.xy - c * 5.; float r = hash12(c + seed); if (r > .80 && k != 5) { vec2 o = vec2(hash12(c + 3.1), hash12(c + 7.7)) * 2.6 + .5, s = .5 + 1.2 * vec2(hash12(c + 1.3), hash12(c + 5.2)); vec2 q = abs(f - o - s * .5) - s * .5; float e = max(q.x, q.y); vec2 q2 = abs(f - o - s * .5 - vec2(.5, -.6)) - s * .5; float sh = sat(.5 - max(q2.x, q2.y) / max(px, .1)); col *= 1. - .55 * sh; col = mix(col, vec3(.30) * (.5 + r), sat(.5 - e / max(px, .1))); }      // machines, hatches, their shade
+    } else if (what == 2) {      // land
+        int k = id >> 3 & 7; float a = vnoise(vP.xy * .02), b = vnoise(vP.xy * .11 + 7.), c = vnoise(vP.xy * .5); col *= .7 + .35 * a + .25 * b + .15 * c; ao = vA;
+        if (k == 1) { float sum = SEASON; col = mix(col, mix(vec3(.040, .034, .027), vec3(.030, .055, .014), sum) * (.6 + .9 * b), .85); }      // woods
+        if (k == 2) col = mix(vec3(.080, .070, .044), vec3(.075, .115, .025), SEASON) * (.75 + .5 * b);                                       // lawns
+        if (k == 0) { vec2 g = vP.xy / vec2(27., 34.), q = floor(g); float h = hash12(q); col = mix(col, h < .35 ? vec3(.05) : h < .6 ? vec3(.20) : h < .8 ? vec3(.13, .095, .08) : mix(vec3(.06, .058, .045), vec3(.03, .055, .015), SEASON), smoothstep(2500., 5000., dist)); float yard = smoothstep(.52, .62, vnoise(vP.xy * .045 + 3.)); col = mix(col * vec3(.62), mix(vec3(.040, .036, .028), vec3(.035, .060, .016), SEASON), yard * .7 * (1. - smoothstep(2500., 5000., dist))); emit = vec3(1., .80, .55) * col * LAMPS * 9. * (1. - yard); }      // under street lamps some 25 lux      // far off, the low town that is not modelled: roofs, trees, yards
+        rough = .95;
+    } else if (what == 3) {      // the rivers
+        float s = sat(.5 + dist * .0009); vec2 q = vP.xy, wd = vec2(.8, .6); float t = TIME; vec2 g = vec2(0); float w = max(px, .02);
+        for (int i = 0; i < 4; i++) { float f = i == 0 ? .055 : i == 1 ? .17 : i == 2 ? .55 : 1.7, A = 1. - smoothstep(.15, .6, w * f * (1. + 3. * sat(.2 - V.z) * 5.)); if (A <= 0.) break; vec2 u = q * f + wd * t * (.5 + f); g += A * (i < 2 ? .35 : .9) * vec2(vnoise(u + vec2(.25, 0)) - vnoise(u - vec2(.25, 0)), vnoise(u + vec2(0, .25)) - vnoise(u - vec2(0, .25))); }
+        float gust = vnoise(q * vec2(.0021, .0009) + t * .004) * .6 + vnoise(q * vec2(.009, .0035) + 5.) * .4; float sl = mix(.03, .085, gust); N = normalize(vec3(g * .12 - V.xy * sl * .8, 1.)); rough = mix(.16, .30, gust); col = vec3(.030, .040, .038); ao = 1.; emit = skyOn(vec3(0, 0, 1)) * vec3(.30, .27, .20) * uFogCol.w * pow(1. - sat(V.z), 5.) * (.35 + .65 * smoothstep(-.2, .9, V.y));      // the bright low sky of light.frag in it
+    }
+    if (what != 3) { float far = smoothstep(1000., 4500., dist); col = mix(col, dot(col, vec3(.25, .65, .1)) * vec3(.90, 1., 1.14), .8 * far) * (1. - .42 * smoothstep(900., 2400., dist) * (1. - .4 * smoothstep(4000., 7500., dist))); }      // through kilometres of air the drone films keep dark from light, hardly red from grey
+    float sun = sunAt(vP, N);
+    if (what == 1 || what == 2) N = normalize(N + V * (.45 * sat(1. - dot(N, V) * 4.) * sat(dist / 900.)));      // parapets, gables, hedges: seen flat, a town shows its sides and does not gleam
+    o0 = vec4(sqrt(sat3(col)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, max(sun, .0));
+#ifdef MATID
+    o0 = vec4(34. / 255., N * .5 + .5);
+#endif
+}

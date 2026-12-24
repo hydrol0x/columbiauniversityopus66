@@ -5,13 +5,31 @@
 #include "world.h"
 #include <unordered_map>
 namespace {
-struct Seg { vec2 a, b; float th; int cls; };
+struct Seg { vec2 a, b; float th; int cls; int ph = 0; };      // ph: where the bricks of the border stand on an edge that is one of the facets of a curve (0: straight, they count from the origin)
 // places laid otherwise: x0, y0, x1, y1, pattern (1 herringbone with rows along x, 2 along y, 3 running bond along x, 4 along y; of bricks laid flat: 5 herringbone, rows along y, 6 running bond along x, 7 along y, 8 running bond across the walk: 550, 558)
-const float PLACES[][5] = {{-64, -147, -50.5f, -139.5f, 2}, {-120, 52, 112, 128, 5}, {-120, 128, 112, 214, 8}, {70, -236, 100, -154, 6}};       // by the south-west beds (1882); the north of the campus; the court by John Jay
+const float PLACES[][5] = {{-64, -147, -50.5f, -139.5f, 2}, {-120, 52, 112, 128, 5}, {-120, 128, 112, 214, 8}, {70, -236, 100, -154, 6}, {-39, 52, 38, 66.6f, 1}};       // by the south-west beds (1882); the north of the campus; the court by John Jay; the walk before Uris Hall (kid 1264, 1274)
 int border(vec2 p) { return p.y > 52 || (p.x > 70 && p.x < 100 && p.y > -236 && p.y < -154) ? 1 : p.y > -93.5f && p.y < -88 && std::fabs(p.x) < 46 ? 0 : p.y > -122 && p.y < -88 ? 1 : p.y >= -88 && p.y < -44 && std::fabs(p.x) < 46 ? 2 : 3; }      // courses along the kerb; 3: one along, one across, one along
 bool inside(const SurfTri& t, vec2 p, float z) {
     vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-7f) return false; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v;
     return u > -1e-3f && v > -1e-3f && q > -1e-3f && std::fabs(u * t.a.z + v * t.b.z + q * t.c.z - z) < .12f;
+}
+// Where the direction changes the border between the two is ragged at first, for it follows cells and slanted beds. A mason sets one straight band across the mouth of the walk: every ragged
+// piece becomes one line along its longer way, where the paving is narrowest. True corners, with a long run either way, stay.
+void straighten(const std::vector<uint8_t>& cls, std::vector<uint8_t>& zone, int W, int H) {
+    auto at = [&](int x, int y) { return x < 0 || y < 0 || x >= W || y >= H ? 0 : int(zone[size_t(y) * W + x]); }; auto cut = [&](int x, int y, int x2, int y2) { const int a = at(x, y), b = at(x2, y2); return a && b && a < 3 && b < 3 && a != b && cls[size_t(y) * W + x] == cls[size_t(y2) * W + x2]; };
+    for (int pass = 0; pass < 4; pass++) {
+        // nodes: corners of cells; an edge goes up (between x - 1 and x) or to the right (between y - 1 and y)
+        const int NW = W + 1; std::vector<uint8_t> seen(size_t(NW) * (H + 1), 0); auto up = [&](int x, int y) { return y < H && cut(x - 1, y, x, y); }; auto right = [&](int x, int y) { return x < W && cut(x, y - 1, x, y); }; int changed = 0;
+        for (int sy = 0; sy <= H; sy++) for (int sx = 0; sx <= W; sx++) { if (seen[size_t(sy) * NW + sx] || !(up(sx, sy) || right(sx, sy))) continue; std::vector<std::pair<int, int>> st{{sx, sy}}, E[2]; seen[size_t(sy) * NW + sx] = 1; int x0 = sx, x1 = sx, y0 = sy, y1 = sy;
+            while (!st.empty()) { auto [x, y] = st.back(); st.pop_back(); x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y); auto go = [&](int a, int b) { if (!seen[size_t(b) * NW + a]) { seen[size_t(b) * NW + a] = 1; st.push_back({a, b}); } }; if (up(x, y)) { E[0].push_back({x, y}); go(x, y + 1); } if (y > 0 && up(x, y - 1)) go(x, y - 1); if (right(x, y)) { E[1].push_back({x, y}); go(x + 1, y); } if (x > 0 && right(x - 1, y)) go(x - 1, y); }
+            if (E[0].empty() || E[1].empty()) continue; const int k = E[0].size() >= E[1].size() ? 0 : 1;      // 0: the line stands, 1: it lies
+            int longest = 0; for (auto& e : E[1 - k]) { int n = 0; while (k ? up(e.first, e.second + n) : right(e.first + n, e.second)) n++; longest = std::max(longest, n); } if (longest > 7) continue;
+            // the narrowest place for it, and which way lies on its low side
+            const int lo = k ? y0 : x0, hi = k ? y1 : x1, mid = ((k ? x0 + x1 : y0 + y1)) / 2; int best = 1 << 30, c = lo, side = 0; for (auto& e : E[k]) side += (k ? at(e.first, e.second - 1) : at(e.first - 1, e.second)) == 1 ? 1 : -1;
+            for (int q = lo; q <= hi; q++) { int n = 0; for (auto& e : E[k]) n += (k ? e.second : e.first) == q; int wide = 0; for (int d = -1; d <= 1; d += 2) for (int t = d < 0 ? mid - 1 : mid; wide < 400; t += d) { if (k ? !(at(t, q) && at(t, q - 1)) : !(at(q, t) && at(q - 1, t))) break; wide++; } if (!wide) continue; const int cost = wide * 4 - n; if (cost < best) { best = cost; c = q; } }
+            for (int y = y0 - (k ? 0 : 2); y < y1 + (k ? 0 : 2); y++) for (int x = x0 - (k ? 2 : 0); x < x1 + (k ? 2 : 0); x++) { const int z = at(x, y); if (!z || z > 2) continue; const uint8_t to = ((k ? y : x) < c) == (side > 0) ? 1 : 2; if (z != to) { zone[size_t(y) * W + x] = to; changed++; } } }
+        if (!changed) break;
+    }
 }
 }
 void pavingMap(const World& w, PaveMap& m) {
@@ -44,13 +62,23 @@ void pavingMap(const World& w, PaveMap& m) {
         part.clear(); stack.push_back(int(k0)); seen[k0] = 1; int touch = 0; while (!stack.empty()) { int k = stack.back(); stack.pop_back(); part.push_back(k); int i = k % W, j = k / W; for (int d = 0; d < 4; d++) { int x = i + (d == 0) - (d == 1), y = j + (d == 2) - (d == 3); if (x < 0 || y < 0 || x >= W || y >= H) continue; int q = y * W + x; if (cls[size_t(q)] != cls[k0]) continue; if (zone[size_t(q)] == zone[k0]) { if (!seen[size_t(q)]) { seen[size_t(q)] = 1; stack.push_back(q); } } else touch++; } }
         if (part.size() < 70 && touch * 3 > int(std::sqrt(float(part.size())) * 4)) for (int k : part) zone[size_t(k)] = uint8_t(3 - zone[size_t(k)]); } }
     places(true);
+    straighten(cls, zone, W, H);
     // where two directions meet, a band divides them, on the side of the rows along y
     const size_t kerbs = seg.size(); auto other = [&](int i, int j, int di, int dj) { int x = i + di, y = j + dj; if (x < 0 || y < 0 || x >= W || y >= H) return false; size_t k = size_t(j) * W + i, q = size_t(y) * W + x; return zone[k] == 2 && cls[q] == cls[k] && zone[q] != 2; };
     for (int s = -1; s <= 1; s += 2) { for (int i = 0; i < W; i++) for (int j = 0; j < H; j++) if (other(i, j, s, 0)) { int e = j; while (e < H && other(i, e, s, 0)) e++; float x = m.x0 + (i + (s > 0)) * m.s, ya = m.y0 + j * m.s, yb = m.y0 + e * m.s; seg.push_back(s > 0 ? Seg{{x, ya}, {x, yb}, PI / 2, 9} : Seg{{x, yb}, {x, ya}, -PI / 2, 9}); j = e; }
         for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) if (other(i, j, 0, s)) { int e = i; while (e < W && other(e, j, 0, s)) e++; float y = m.y0 + (j + (s > 0)) * m.s, xa = m.x0 + i * m.s, xb = m.x0 + e * m.s; seg.push_back(s > 0 ? Seg{{xb, y}, {xa, y}, PI, 9} : Seg{{xa, y}, {xb, y}, 0, 9}); i = e; } }
     // the two nearest lines of every cell
-    struct Near { float d; int k; }; std::vector<Near> best(size_t(W) * H * 2, {1e9f, -1}); const float R = 1.05f; const float U = 65534.f / (2 * PI); auto turn = [&](float th) { int q = int(std::lround((th < 0 ? th + 2 * PI : th) * U)); return q >= 65534 ? q - 65534 : q; }; auto dir = [&](int q) { float a = q / U; vec2 d{std::cos(a), std::sin(a)}; for (float* f : {&d.x, &d.y}) if (std::fabs(*f) < 1e-4f) *f = 0; return d; };
+    struct Near { float d; int k; }; std::vector<Near> best(size_t(W) * H * 2, {1e9f, -1}); const float R = 1.05f; const float U = 4092.f / (2 * PI); auto turn = [&](float th) { int q = int(std::lround((th < 0 ? th + 2 * PI : th) * U)); return q >= 4092 ? q - 4092 : q; }; auto dir = [&](int q) { float a = q / U; vec2 d{std::cos(a), std::sin(a)}; for (float* f : {&d.x, &d.y}) if (std::fabs(*f) < 1e-4f) *f = 0; return d; };
     auto off = [&](const Seg& s, vec2 p) { vec2 d = dir(turn(s.th)); return cross(d, p - (s.a + s.b) * .5f); };      // distance of p from the line, positive on the paving
+    {   // along a curve the bricks are counted from facet to facet, so that the courses run through; what is left over at the end is shared out among the facets
+        const float T = 7 * .0590f; std::unordered_map<uint64_t, int> at; auto K = [](vec2 p, int i, int j) { return uint64_t(uint32_t(int(std::floor(p.x * 50)) + i + 50000)) << 32 | uint32_t(int(std::floor(p.y * 50)) + j + 50000); }; for (size_t k = 0; k < kerbs; k++) at[K(seg[k].a, 0, 0)] = int(k);
+        std::vector<int> next(kerbs, -1), prev(kerbs, -1); for (size_t k = 0; k < kerbs; k++) for (int c = 0; c < 9 && next[k] < 0; c++) { auto it = at.find(K(seg[k].b, c % 3 - 1, c / 3 - 1)); if (it == at.end() || it->second == int(k)) continue; auto& t = seg[size_t(it->second)]; if (t.cls != seg[k].cls || length(t.a - seg[k].b) > .02f || std::fabs(std::remainder(t.th - seg[k].th, 2 * PI)) > .5f || prev[size_t(it->second)] >= 0) continue; next[k] = it->second; prev[size_t(it->second)] = int(k); }
+        auto bend = [&](int a, int b) { return std::fabs(std::remainder(seg[size_t(a)].th - seg[size_t(b)].th, 2 * PI)); }; auto len = [&](int k) { return length(seg[size_t(k)].b - seg[size_t(k)].a); };
+        auto facet = [&](int k) { const float L = len(k); return L < 4.5f && ((next[size_t(k)] >= 0 && bend(k, next[size_t(k)]) > .006f) || (prev[size_t(k)] >= 0 && bend(k, prev[size_t(k)]) > .006f)); }; std::vector<uint8_t> done(kerbs, 0); auto dq = [&](int k) { return dir(turn(seg[size_t(k)].th)); };
+        for (int pass = 0; pass < 2; pass++) for (size_t k0 = 0; k0 < kerbs; k0++) { if (done[k0] || !facet(int(k0)) || (!pass && prev[k0] >= 0 && facet(prev[k0]))) continue; std::vector<int> c; for (int k = int(k0); k >= 0 && !done[size_t(k)] && facet(k); k = next[size_t(k)]) { done[size_t(k)] = 1; c.push_back(k); }
+            float total = 0; for (int k : c) total += len(k); const int p = prev[size_t(c[0])], n = next[size_t(c.back())]; float u0 = p >= 0 && !facet(p) ? dot(seg[size_t(p)].b, dq(p)) : 0, gap = n >= 0 && !facet(n) ? std::remainder(dot(seg[size_t(n)].a, dq(n)) - u0 - total, T) : p >= 0 && facet(p) ? std::remainder(-total, T) : 0; const float k1 = std::fabs(gap) < .035f * total ? 1 + gap / total : 1; float u = u0;
+            for (int k : c) { auto& s = seg[size_t(k)]; const float L = len(k) * k1, f = std::remainder(u + L / 2 - dot((s.a + s.b) * .5f, dq(k)), T), g = f < 0 ? f + T : f; s.ph = 1 + int(std::lround(g / T * 31)) % 31; u += L; } }
+    }
     for (int k = 0; k < int(seg.size()); k++) {
         auto& s = seg[size_t(k)]; vec2 d = s.b - s.a; float L2 = std::max(dot(d, d), 1e-8f); for (int j = std::max(0, int((std::min(s.a.y, s.b.y) - R - m.y0) / m.s)); j <= std::min(H - 1, int((std::max(s.a.y, s.b.y) + R - m.y0) / m.s)); j++) for (int i = std::max(0, int((std::min(s.a.x, s.b.x) - R - m.x0) / m.s)); i <= std::min(W - 1, int((std::max(s.a.x, s.b.x) + R - m.x0) / m.s)); i++) {
             vec2 p{m.x0 + (i + .5f) * m.s, m.y0 + (j + .5f) * m.s}; vec2 e = p - (s.a + d * clampf(dot(p - s.a, d) / L2, 0, 1)); float D = length(e); if (D > R || (size_t(k) >= kerbs && (zone[size_t(j) * W + i] != 2 || D > .5f))) continue; Near* b = &best[(size_t(j) * W + i) * 2]; float o = off(s, p);
@@ -60,7 +88,8 @@ void pavingMap(const World& w, PaveMap& m) {
     }
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
         size_t k = size_t(j) * W + i; vec2 p{m.x0 + (i + .5f) * m.s, m.y0 + (j + .5f) * m.s}; int zn = zone[k]; if (!zn) { int n[8] = {0}; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < W && y < H) n[zone[size_t(y) * W + x]]++; } zn = 1; for (int q = 2; q < 8; q++) if (n[q] > n[zn]) zn = q; }
-        uint16_t* o = &m.t[k * 4]; o[0] = o[2] = 65535; o[1] = uint16_t(zn << 13); o[3] = uint16_t(border(p) << 14); auto put = [&](int q, int s) { auto& g = seg[size_t(s)]; o[q] = uint16_t(turn(g.th)); o[q + 1] = uint16_t((o[q + 1] & 0xE000) | std::clamp(int(std::lround((off(g, p) + 4) * 1000)), 0, 8191)); }; int a = best[k * 2].k, b = best[k * 2 + 1].k; if (a >= 0) put(0, a);
+        uint16_t* o = &m.t[k * 4]; o[0] = o[2] = 65535;      // direction 12 bits (4095: none), place of the bricks 5 bits, distance 12 bits (mm), then the way the herringbone runs, or whether the corner points inwards and the kind of border
+         o[1] = uint16_t(zn << 13); o[3] = uint16_t(border(p) << 14); auto put = [&](int q, int s) { auto& g = seg[size_t(s)]; o[q] = uint16_t(turn(g.th) | (g.ph & 15) << 12); o[q + 1] = uint16_t((o[q + 1] & 0xE000) | (g.ph >> 4) << 12 | std::clamp(int(std::lround((off(g, p) + 2) * 1000)), 0, 4095)); }; int a = best[k * 2].k, b = best[k * 2 + 1].k; if (a >= 0) put(0, a);
         if (a >= 0 && b >= 0) { put(2, b); auto &s = seg[size_t(a)], &t = seg[size_t(b)]; vec2 far = length(t.a - s.a) + length(t.a - s.b) > length(t.b - s.a) + length(t.b - s.b) ? t.a : t.b; if (off(s, far) < -.01f) o[3] |= 1 << 13; }      // a corner that points into the paving
     }
 }
