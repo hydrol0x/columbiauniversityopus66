@@ -15,7 +15,7 @@ void Renderer::placeLamps(const Camera& cam) {
     // the lamps in the order of their nearness, those one looks at before those behind
     static std::vector<std::pair<float, int>> q; q.clear(); const vec3 f = cam.dir(); for (size_t k = 0; k < L.size(); k++) { auto& l = L[k]; if (l.from > F.hour.x || l.lumens <= 0) continue; const vec3 d = l.p - cam.p; const float D = length(d); if (D > 420) continue; float r = std::max(0.f, D - l.radius * .5f); if (dot(d, f) < -l.radius) r = r * 1.5f + 4; if (S.set[k] >= 0) r *= .85f; if (S.set[k] >= 0 && S.set[k] < BIG) r *= .8f; q.push_back({r, int(k)}); }
     const size_t n = std::min<size_t>(q.size(), SETS); std::partial_sort(q.begin(), q.begin() + long(n), q.end()); static std::vector<int> rank; rank.assign(L.size(), 1 << 20); for (size_t k = 0; k < n; k++) rank[size_t(q[k].second)] = int(k);
-    auto draw = [&](int lamp, int set) {
+    int made = 0; auto draw = [&](int lamp, int set) { made++;
         const Light& l = L[size_t(lamp)]; const bool big = set < BIG; const int R = shadowSize / (big ? 8 : 16), row = shadowSize / R, first = (big ? set : (set - BIG) % 42) * 6, map = big ? 0 : 1 + (set - BIG) / 42; const float far_ = reachOf(l) + 1;
         for (int c = 0; c < 6; c++) {
             const float s = c & 1 ? -1.f : 1.f; const vec3 d = c < 2 ? vec3{s, 0, 0} : c < 4 ? vec3{0, s, 0} : vec3{0, 0, s}, up = c < 4 ? vec3{0, 0, 1} : vec3{0, 1, 0}; const int t = first + c;
@@ -24,7 +24,9 @@ void Renderer::placeLamps(const Camera& cam) {
     auto place = [&](int lamp, int lo, int hi) {      // a set for this lamp: a free one, or that of the lamp that needs it least
         int best = -1, worst = -1; for (int s = lo; s < hi; s++) { const int o = S.owner[size_t(s)]; if (o < 0) { best = s; break; } const int r = rank[size_t(o)]; if (r > worst && r >= (hi == BIG ? BIG : SETS)) worst = r, best = s; }
         if (best < 0) return false; const int o = S.owner[size_t(best)], was = S.set[size_t(lamp)]; if (o >= 0) S.set[size_t(o)] = -1, S.born[size_t(o)] = 0; if (was >= 0) S.owner[size_t(was)] = -1; else S.born[size_t(lamp)] = all ? 1.f : .01f; S.owner[size_t(best)] = lamp; S.set[size_t(lamp)] = best; draw(lamp, best); S.sent = false; return true; };
-    int left = all ? 1 << 20 : 2; for (size_t k = 0; k < n && left > 0; k++) { const int lamp = q[k].second, s = S.set[size_t(lamp)]; if (k < size_t(BIG) && s >= BIG) { if (place(lamp, 0, BIG)) left--; } else if (s < 0) { if ((k < size_t(BIG) && place(lamp, 0, BIG)) || place(lamp, BIG, SETS)) left--; } else if (S.stale[size_t(s)]) { draw(lamp, s); left--; } }
+    int left = all ? 1 << 20 : 1; for (size_t k = 0; !all && k < std::min<size_t>(n, BIG) && left < 2; k++) if (S.set[size_t(q[k].second)] < 0) left = 2;      // one a frame, two while a near one is missing
+    for (size_t k = 0; k < n && left > 0; k++) { const int lamp = q[k].second, s = S.set[size_t(lamp)]; if (k < size_t(BIG) && s >= BIG) { if (place(lamp, 0, BIG)) left--; } else if (s < 0) { if ((k < size_t(BIG) && place(lamp, 0, BIG)) || place(lamp, BIG, SETS)) left--; } else if (S.stale[size_t(s)]) { draw(lamp, s); left--; } }
+    static const bool tell = getenv("LAMPSTAT") != nullptr; if (tell && !all) { static int frames = 0, sum = 0, quiet = 0; sum += made; quiet += !made; if (++frames % 120 == 0) { fprintf(stderr, "lamp pictures: %d lamps drawn in 120 frames, nothing in %d of them\n", sum, quiet); sum = quiet = 0; } }
     for (size_t k = 0; k < L.size(); k++) if (S.set[k] >= 0 && S.born[k] < 1) { S.born[k] = std::min(1.f, S.born[k] + .04f); S.sent = false; }
 }
 void Renderer::sendLamps() {      // third column of the table of lamps: where its pictures lie, how far they have faded in, which way it shines, how wide it is
