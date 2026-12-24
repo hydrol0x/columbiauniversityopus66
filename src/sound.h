@@ -1,0 +1,11 @@
+// What the campus sounds like. soundStart once, when world and collision stand; soundFrame once a frame, after the walker has moved: it only counts and gives orders, all mixing happens on the sound card's thread.
+#pragma once
+#include <string>
+#include "moment.h"
+struct Bvh; struct Walker; struct World;
+void soundStart(World& w, const Bvh& walls, bool device = true);      // before the plans of the world are dropped (roads); returns at once: recordings and loudspeaker are fetched behind its back
+void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt);
+void soundStop();
+enum { SND_MASTER, SND_AMBIENCE, SND_STEPS, SND_MUTE, SND_ROWS };      // the first three 0..1, .7 being as recorded; mute 0 or 1
+float soundGet(int row); void soundSet(int row, float v); const char* soundRowName(int row);
+int soundListen(World& w, const std::string& script, const std::string& wav);      // --listen: a scripted walk written to a .wav and, beside it, a list of all that was heard
