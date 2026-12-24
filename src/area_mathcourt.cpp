@@ -97,7 +97,6 @@ void planting(World& w) {
     // a row of clipped box at the foot of the wall, loose azaleas behind the benches, big evergreens at the north corner
     for (int e = 0; e < 2; e++) for (int k = 0; k < (e ? 16 : 12); k++) { const float y = e ? 33.0f - 1.0f * k : 48.6f + 1.02f * k; if (y < 17.9f) continue; plant(w, "box", -97.82f + g.range(-.05f, .05f), y + g.range(-.04f, .04f), g.range(.50f, .57f), g.range(.86f, .98f), {u8(168 + g.f() * 22), 196, 168}); }
     for (int e = 0; e < 2; e++) for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) { const float x = -98.2f + 1.02f * i + (j & 1) * .4f + g.range(-.14f, .14f), d = .75f + .88f * j + g.range(-.1f, .1f); if (x > -94.3f + .5f * (j == 0)) continue; plant(w, j == 0 && i > 2 ? "euonymus" : "yew", x, e ? 36.85f - d : 44.35f + d, g.range(.60f, .74f), g.range(.58f, .72f), {u8(186 + g.f() * 30), u8(200 + g.f() * 30), 178}); }
-    for (vec2 q : {vec2{-88.15f, 19.95f}}) plant(w, "box", q.x, q.y, .48f, .72f, {176, 200, 172});      // one by each bench of the south walk (drone2 302)
     for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) { const float x = -87.85f - .62f * i + g.range(-.08f, .08f), y = 58.9f + .60f * j + (i & 1) * .3f + g.range(-.08f, .08f); if (length(vec2{x + 88.35f, y - 61.7f}) < .42f || y > 61.75f) continue; plant(w, "euonymus", x, y, g.range(.40f, .50f), g.range(.46f, .58f), {u8(214 + g.f() * 30), u8(226 + g.f() * 20), 214}); }      // low pale-leaved shrubs at the head of the ramp (autumn 2026, 1376)
     lilyturf(w, {{-89.25f, 24.15f}, {-88.2f, 24.15f}, {-88.2f, 26.6f}, {-88.9f, 26.6f}}, .33f, {182, 208, 164});
     // loosely clipped small mounds close together round the great plane, the pachysandra behind them nearly as high (autumn 2026, 1402 to 1434)
@@ -109,7 +108,7 @@ void planting(World& w) {
     plant(w, "yew", -72.3f, -8.55f, 1.05f, .85f, {226, 232, 158}); plant(w, "yew", -68.75f, -8.75f, 1.45f, 1.0f, {255, 232, 120});
     // before Lewisohn: a row of box balls along the north edge of the lawn; low hoops where the walk south of Earl Hall meets the bricks (autumn 2026, 1538 to 1546)
     for (int k = 0; k < 9 * 5; k++) g.f();      // the row of box balls stands at the kerb, in area_lewisohncourt.cpp
-    rk::hoops(w, {{-83.2f, -13.40f}, {-87.9f, -13.40f}}, .40f, .20f);
+    rk::hoops(w, {{-83.2f, -13.40f}, {-85.5f, -13.40f}}, .40f, .20f);      // along the concrete only, the bricks have a kerb (1539, 1542)
     // the low strips under the rails
     const std::vector<std::vector<vec2>> D{{{-84.42f, 17.1f}, {-83.9f, 17.1f}, {-83.9f, 33.6f}, {-84.42f, 33.6f}}, {{-84.42f, 33.62f}, {-73.55f, 33.62f}, {-73.55f, 34.42f}, {-84.42f, 34.42f}}, {{-74.02f, 34.4f}, {-73.55f, 34.4f}, {-73.55f, 38.8f}, {-74.02f, 38.8f}},
         {{-84.42f, 47.6f}, {-83.9f, 47.6f}, {-83.9f, 61.6f}, {-84.42f, 61.6f}}, {{-84.42f, 46.85f}, {-73.55f, 46.85f}, {-73.55f, 47.60f}, {-84.42f, 47.60f}}, {{-74.02f, 42.5f}, {-73.55f, 42.5f}, {-73.55f, 46.85f}, {-74.02f, 46.85f}}};

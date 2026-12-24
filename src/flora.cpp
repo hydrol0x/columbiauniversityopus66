@@ -135,7 +135,7 @@ const Plant kPlants[] = {
     {"rhodo", 1.15f, 1.95f, 0, T_LANCE, .115f, .038f, 2600, 7, .04f, .22f, .16f, {.14f, .20f, .08f}, {.27f, .37f, .14f}, {.42f, .50f, .20f}, {.36f, .30f, .22f}, NONE, 0, 0, NOC, NOC, NOC, 260},
     {"laurel", .60f, .85f, 0, T_LANCE, .115f, .034f, 1260, 7, 0, .14f, .18f, {.09f, .15f, .08f}, {.18f, .28f, .13f}, {.27f, .38f, .18f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 200},
     {"boxleaf", .42f, .50f, 0, T_OVATE, .022f, .013f, 3600, 9, 0, .10f, 0, {.12f, .18f, .07f}, {.22f, .33f, .12f}, {.34f, .46f, .18f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 180},
-    {"ferny", .52f, .66f, 15, T_FROND, .20f, .105f, 10, 1, .16f, .55f, .12f, {.20f, .27f, .06f}, {.42f, .54f, .13f}, {.60f, .72f, .20f}, {.44f, .32f, .20f}, NONE, 0, 0, NOC, NOC, NOC, 170},      // false spirea: long leaves in many pairs, yellow-green in the sun (sept 1528, 1530)
+    {"ferny", .56f, .66f, 46, T_LANCE, .078f, .021f, 26, 2, .22f, .30f, .12f, {.20f, .27f, .06f}, {.42f, .54f, .13f}, {.60f, .72f, .20f}, {.44f, .32f, .20f}, NONE, 0, 0, NOC, NOC, NOC, 170},      // false spirea: long leaves in many pairs, yellow-green in the sun (sept 1528, 1530)
     {"spirea", .42f, .46f, 0, T_LANCE, .040f, .014f, 1500, 9, 0, .20f, .12f, {.24f, .32f, .08f}, {.44f, .55f, .16f}, {.58f, .68f, .24f}, {.42f, .34f, .20f}, NONE, 0, 0, NOC, NOC, NOC, 160},
     {"beech", .85f, 3.7f, 0, T_OVATE, .098f, .066f, 7600, 9, .03f, .25f, .16f, {.10f, .08f, .08f}, {.17f, .135f, .130f}, {.26f, .21f, .185f}, {.30f, .26f, .24f}, NONE, 0, 0, NOC, NOC, NOC, 420},
     // in the tubs: many thin stems, the crown open enough to see the sky through
