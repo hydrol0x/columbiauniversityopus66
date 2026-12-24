@@ -30,7 +30,7 @@ class Pigeon(Plum):
         t, f = P["t"] + cloud(P, 5) * .25, P["f"]; c = mix(s.head, s.neck, smooth(5, 7.5, t)); c = mix(c, s.breast, smooth(10.2, 11.8, t)); c = mix(c, s.belly, smooth(11.5, 15.5, t + 1.5 * smooth(2, 3, f))); c = mix(c, s.shield, smooth(11.5, 12.6, t) * smooth(1.35, .95, f)); c = mix(c, s.rump, smooth(15.2, 16.6, t) * smooth(1.9, 1.2, f)); c = mix(c, s.tail, smooth(17.6, 18.6, t))
         if s.white: c = mix(c, C("e4e4e2"), s.pied(P))
         g = smooth(5.6, 7.4, t) * smooth(12.0, 10.4, t); return c, g * (.75 + .25 * cloud(P, 30, 5)).clip(0, 1) * (1 - (s.pied(P) if s.white else 0))
-    def pied(s, P): return np.clip(smooth(.25, .5, cloud(P, 2.2, 9) + .9 * smooth(3.2, 1.2, P["t"])) + 0, 0, 1)
+    def pied(s, P): return np.clip(smooth(.1, .3, .8 * cloud(P, 2.2, 9) + 1.0 * smooth(3.2, 1.2, P["t"]) + .9 * smooth(11, 13, P["t"]) - .25) + 0, 0, 1)
     def edge(s, P): t = P["t"]; return (.30 + .55 * smooth(5, 8, t) - .45 * smooth(10, 12, t) + .1 * smooth(13, 16, t)).astype(np.float32)
     def size(s, P): t = P["t"]; return (2.2 + 4.5 * smooth(4, 8, t) + 8 * smooth(9, 13, t)).astype(np.float32)
     def quill(s, n, x, y, rel, side, edge, rng):
@@ -47,7 +47,7 @@ class Pigeon(Plum):
         if s.check and (n[:2] in ("MC", "LC", "SC", "GC")):      # dark with two pale notches at the end, more or less of it
             a = np.abs(y); notch = smooth(.30, .12, np.hypot((x - .90) / .34, (a - .62) / .52) - .55); tip = smooth(.94, .97, x) * .5; d = s.check * (1 if n[:2] != "SC" else .9); c = mix(s.shield, s.bar * 1.25, np.clip(1 - np.maximum(notch, tip) * (1.25 - .55 * (d > .8)), 0, 1) * min(1, d + .1))
         c = mix(c, c * 1.12 + .01, .8 * smooth(.09, .02, edge)); 
-        if s.white and n in ("P10", "P8", "P6", "R3", "SC1", "MC2", "GC2", "LC2"): c = mix(c, C("e6e6e3"), one * .95)
+        if s.white and (n[0] == "P" or n[:2] in ("SC", "LC", "R3")): c = mix(c, C("e6e6e3"), one * .95)
         return c, g, r
     def sheet(s, n, a, v):
         if n == "UNDER": return np.broadcast_to(C("dcdee0"), a.shape + (3,)) * 1.
