@@ -290,6 +290,7 @@ for f in sorted(load("forestry_trees"), key=lambda f: f["properties"].get("updat
     d = float(p.get("dbh") or 6)
     if BW.AREA.contains(Point(x, y)) and (e := road_.distance(Point(x, y))) < 1: q = shapely.ops.nearest_points(road_, Point(x, y))[0]; x, y = q.x + (x - q.x) / max(e, 1e-3), q.y + (y - q.y) / max(e, 1e-3)      # the city's points west of Broadway stand on the kerb
     if math.hypot(x + 142.71, y - 4.67) < .5: y += 1.9                  # stands behind the end wall by the Earl Hall crossing, not before it (2282 s)
+    if math.hypot(x + 435.92, y + 694.55) < .5: x, y = -435.48, -694.54      # in the middle of its square of grass
     F["trees"].append([round(x, 2), round(y, 2), min(d, 60), sp_(p.get("genusspecies")), round(H(x, y) + .12, 2)])
 print("trees", n0, len(F["trees"]))
 for e in osm:
