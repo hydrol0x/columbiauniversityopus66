@@ -7,9 +7,9 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 2. Brick is not flat: gentle dips and swells, courses settled round covers and drains, single bricks a few millimetres proud, small shadows along their edges (film 1290, 1700).
 3. Repairs: patches of newer brick in another red, black patches of asphalt or resin where bricks are lost, bricks from another batch (film 950, 1010).
 4. The brown clinker pavers of the plaza by the School of International Affairs: streaked, satin, they mirror the low sun; damp marks (film 850, 900, 950).
-5. Pale stone strips and square stone panels let into the brick before Dodge, Earl and Mathematics, at their real places (film 1440, 1580, 1640).
-6. The inlaid stone with letters in the hexagons south of the sundial (film 20).
-7. Round brass and glass lights let into the brick beside College Walk's steps (film 60, 1880).
+5. Pale stone strips and square stone panels let into the brick before Dodge, Earl and Mathematics, at their real places (film 1440, 1580, 1640). — r4-signs
+6. The inlaid stone with letters in the hexagons south of the sundial (film 20). — r4-signs
+7. Round brass and glass lights let into the brick beside College Walk's steps (film 60, 1880). — r4-signs
 8. Cloudy grey and white veining on the long low steps of College Walk; darker where people sit, cracks with moss (film 60, 560, 1880).
 9. Running-bond and basket-weave brick on the walks that have it: Van Am quad, the bridge over Amsterdam Avenue (film 390, 770).
 10. Butler's terrace: large granite slabs of mixed length with a faint polish (film 250).
@@ -39,11 +39,11 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 ## Things
 27. Green market umbrellas over the tables by Havemeyer, John Jay and Dodge from April to October (film 330, 1340, 1640).
 28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900).
-29. The book return box on Butler's terrace; blue-lamp call posts with their signs and cameras (film 250, 700).
+29. The book return box on Butler's terrace; blue-lamp call posts with their signs and cameras (film 250, 700). — r4-signs
 30. Dodge Hall's brass revolving door, ball lamps, air conditioners in the arches (film 1640).
-31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010).
+31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010). — r4-signs
 32. The verdigris lamps with globes at Mathematics and Havemeyer: brighter green, streaks, stone feet (film 1360, 1440).
-33. Amsterdam Avenue from above: arrow and ONLY, bicycles, yellow kerb extension, bus shelter, seams of patched asphalt (film 740).
+33. Amsterdam Avenue from above: arrow and ONLY, bicycles, yellow kerb extension, bus shelter, seams of patched asphalt (film 740). — r4-signs
 34. Flags that hang, lift and flap with the wind of the weather.
 
 ## Life
