@@ -178,6 +178,13 @@ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inou
     N = normalize(mix(N, gN, .55 * (1. - w))); rough = mix(.80, .92, w); ao *= mix(mix(.72, .95, w), .62 + .25 * T.dry, deep); sunVis *= mix(mix(.88, .56, w) * canopySun(V, gN), .34 + .35 * T.dry, deep); return a * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6);
 }
 #ifndef INST
+// Grass and low herbs that come up through the litter on the slopes of the parks: the lawn's calendar and colours, without its blades. g: how much of the ground they cover here
+void slopeGrass(float g, float dist, vec3 V, vec3 gN, inout vec3 alb, inout float sunVis) {
+    alb = mix(vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1.10, .97, .80), alb, .42);      // the floor of a real wood is grey-brown, not red
+    g *= smoothstep(.48, .70, gN.z); vec2 p = vP.xy; float n = vnoise(p * .83 + 5.) * .40 + vnoise(p * 2.9 + 31.) * .34 + vnoise(p * 11.3) * .26, k = smoothstep(.0, .22, g * mix(.80, 1.15, GRASSY) - .10 - n * .62); if (k < .01) return;
+    vec4 c = texture(uAlb, vec3(p * .59, 16.)); Turf T = turf(p, vec2(2., .30)); float L = clamp(c.g / .098, .3, 2.2), old = c.r / max(c.g, 1e-3) - .80;
+    vec3 a = mix(T.live * 1.02, T.straw * .84, sat(T.dry * .95 + .06 + .25 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6); alb = mix(alb, a, k * .94); sunVis *= mix(1., .88 * canopySun(V, gN), k);
+}
 // A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
 // joint at least 5 cm away up to the edge itself, takes the face of a stretcher or a header, whichever fits, and has no mortar on its outer end. Slim piers: whole bricks
 // throughout, breaking joint course by course. ed: metres to the edges at +T and -T. Returns the move on the sheet.
@@ -278,21 +285,24 @@ void main() {
         if (crown ? t.a <= mix(.45, strand(hash12(cell), .45), far) : a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
         if (crown || mat == 5) { if (abs(dot(normalize(cross(dx, dy)), V)) < (crown ? mix(.05, .16, far) + mix(.12, .20, far) * (lod > 1.5 ? strand(hash12(cell + 5.7), .6) : ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.)) : .04 + .34 * ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.))) discard;      // a card seen from its edge shows leaves drawn out to needles: it fades
         }
-        float gloss = .62, own = 0.; if (mat > 14 || crown) {                    // twigs modelled leaf by leaf (tools/cook_shrub_twigs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together
-            vec4 q4 = textureGrad(uLeaf, vec3(vUV, crown ? mat == 10 ? 26. : mat > 26 ? layer + 3. : layer + 23. : mat > 32 ? layer + 3. : layer + 4.), du, dv); if (crown) { own = q4.a; if (vC.a < .995 && mix(own, hash12(cell + 1.3), far) > vC.a) discard; }      // single leaves fall
-            vec3 q = q4.xyz, Ng = normalize(cross(dx, dy)); float f = dot(Ng, V) < 0. ? -1. : 1.; Ng *= f;
+        float gloss = .62, own = 0., lets = 1.; if (mat > 14 || crown) {                    // twigs modelled leaf by leaf (tools/cook_shrub_twigs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together
+            vec4 q4 = textureGrad(uLeaf, vec3(vUV, crown ? mat == 10 ? 26. : mat > 26 ? layer + 3. : layer + 23. : mat == 41 ? 42. : mat > 32 ? layer + 3. : layer + 4.), du, dv); if (crown) { own = q4.a; if (vC.a < .995 && mix(own, hash12(cell + 1.3), far) > vC.a) discard; }      // single leaves fall
+            lets = q4.a; vec3 q = q4.xyz, Ng = normalize(cross(dx, dy)); float f = dot(Ng, V) < 0. ? -1. : 1.; Ng *= f;
             vec3 p2 = cross(dy, Ng), p1 = cross(Ng, dx), tx = (p2 * du.x + p1 * dv.x) * f, ty = (p2 * du.y + p1 * dv.y) * -f; float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); q.xy = (q.xy * 2. - 1.) * (dot(cross(tx, ty), Ng) < 0. ? -1. : 1.); float z = sqrt(max(.04, 1. - dot(q.xy, q.xy))); N = normalize((tx * q.x + ty * q.y) * k * 1.1 + normalize(mix(N, Ng, crown ? .25 : .35)) * z); if (crown) N = normalize(N + (vec3(hash12(cell + 7.1), hash12(cell + 3.3), hash12(cell + 11.9)) - .5) * .55 * far); gloss = mix(q.z, max(q.z, .55), smoothstep(1.5, 4.5, lod));
         }
         if (mat > 10 || crown) { float nv = dot(N, V); if (nv < .15) N = normalize(N + V * (.15 - nv)); }
         if (mat == 4) t.rgb = mix(vec3(dot(t.rgb, vec3(.35, .5, .15))) * 1.15, t.rgb, .35);      // withered leaves: the hue is the tree's, not the picture's
         vec3 pic = t.rgb; if (crown) t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.35, .5, .15))), smoothstep(1.2, 1.6, tint.r / tint.g));      // purple plums and red maples
-        alb = pow(t.rgb, vec3(2.2)) * tint * (crown ? vec3(2.22, 1.93, 2.7) : vec3(1.5)); if (mat == 15 || mat == 16 || mat == 34 || (mat == 33 && (vUV.x < .5 || vUV.y < .5))) alb *= mix(vec3(1.), mat == 33 ? vec3(.88, 1.34, 1.60) : vec3(.74, 1.10, .66), SEASON) * mix(vec3(1.), vec3(.64, .62, .74), uHour.w * SUNNY);      // the frost browns the evergreens, by June they are green
-        if (mat == 15 && vUV.x > .5 && vUV.y < .5) alb *= mix(vec3(.72, .98, 1.08), vec3(.75, .99, 1.45), SEASON);      // yew seen from farther off: the picture of many shoots is redder than the single ones
+        alb = pow(t.rgb, vec3(2.2)) * tint * (crown ? vec3(2.22, 1.93, 2.7) : vec3(1.5)); if (mat == 15 || mat == 16 || mat == 34 || (mat == 33 && (vUV.x < .5 || vUV.y < .5))) alb *= mix(vec3(1.), mat == 33 ? vec3(.90, 1.20, .86) : mat == 16 ? vec3(.78, 1.06, .66) : mix(vec3(.95, .98, .80), vec3(1.05, .97, .74), smoothstep(.52, .72, uYear.x)), SEASON) * mix(vec3(1.), vec3(.64, .62, .74), uHour.w * SUNNY);
+        if (mat == 15 || mat == 16 || mat == 34) alb = mix(alb, vec3(mix(alb.r, alb.g * .80, .75), alb.g * (mat == 16 ? .80 : .92), mix(alb.b, alb.g * .36, .6)), SEASON * smoothstep(.52, .66, uYear.x));      // from August yew and box are one dull olive, without the gold of the young shoots (300, 454 and 472 of the walk of early autumn)
+        // the frost browns the evergreens, by June they are green
+        if (mat == 15 && vUV.x > .5 && vUV.y < .5) alb *= mix(vec3(.72, .98, 1.08), vec3(1., .92, .95), SEASON);      // yew seen from farther off: the picture of many shoots is redder than the single ones
         if (vIC.w != 0. && (crown || mat == 11 || mat == 14)) {      // the seasons (season.glsl): every leaf goes its own way from green through the first colour to the full one, and browns at last
             alb = leafYear(alb, pic, pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 14.), mix(own, hash12(cell + 2.9), far), mix(fract(own * 7.31 + .17), hash12(cell + 6.7), far), vIC, vL, mat > 26 ? .55 : 1.);
         }
         if (crown) alb *= leafOwn(mix(own, hash12(cell + 4.1), far), mix(fract(own * 13.7), hash12(cell + 8.3), far), vIC.w, smoothstep(12., 45., dist)) * mix(.62, 1.06, smoothstep(.10, .85, vE.z));      // no two leaves are alike, and those inside the crown see little but other leaves
         alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); 
+        if (mat == 41) { o2 = vec4(vUV.y > .5 ? alb * .75 * lets : through(alb, .68 * lets), 1.); return; }      // beds: petals let their own colour through, leaves a yellower green, ribs little (tools/cook_garden_leaves.py)
         float thin = mat == 33 && min(vUV.x, vUV.y) > .5 ? 0. : crown ? mix(smoothstep(.02, .07, own), 1., far) : mat == 14 || mat == 15 || mat == 33 || mat == 34 || mat == 3 || mat == 6 ? .20 : mat == 16 || mat == 18 || mat == 7 ? .34 : mat == 17 ? .5 : .85; if (!crown && dist < 5.) thin *= 1. - .6 * sat(1.6 * (dot(pic, vec3(.33)) / max(.02, dot(textureLod(uLeaf, vec3(vUV, layer), lod + 3.).rgb, vec3(.33))) - 1.05));      // the ribs of the pictures are lighter than their blades: they let less through
         o2 = vec4(vIC.w > 8. ? alb * .85 : through(alb, crown ? thin * glow(dist) : thin), crown && vE.y > .5 ? 2. : 1.); return;
     }
@@ -318,7 +328,7 @@ void main() {
 #endif
     if (IS(GLASS) || IS(CURTAIN) || IS(LITROOM)) { shadeGlass(mat, N, V, dist, alb, rough, emit, ao); cls = 1.; sunVis = gDirt; N = normalize(N + T * gWave.x + B * gWave.y);
 #ifdef INST
-        vec2 pn = vec2(1.1 < vI.x ? 2. : 1., 2.), q = vL.xz / max(vI.xy * 2., vec2(.1)) + .5; if (abs(vC.b * 255. - 77.) < .5) pn = max(floor(vC.rg * 255. + .5), pn); vec2 id = floor(q * pn), tl = hash22(id * 7.3 + floor(vI.z * 4093.)) - .5; if (dist < 90.) tl += (q * pn - id - .5) * (hash22(id + floor(vI.z * 977.)) - .5) * .8 * (1. - dist / 90.);
+        vec2 pn = vec2(1.1 < vI.x ? 2. : 1., 2.), q = vL.xz / max(vI.xy * 2., vec2(.1)) + .5; if (abs(vC.b * 255. - 77.) < .5) pn = max(floor(vC.rg * 255. + .5), pn); if (vI.x < .06) { pn = vec2(1.); q = vec2(.5); } vec2 id = floor(q * pn), tl = hash22(id * 7.3 + floor(vI.z * 4093.)) - .5; if (dist < 90.) tl += (q * pn - id - .5) * (hash22(id + floor(vI.z * 977.)) - .5) * .8 * (1. - dist / 90.);
         if (dist < 40.) tl += (vec2(vnoise(vL.xz * 2.3 + vI.z * 40.), vnoise(vL.xz * 2.3 + 60.)) - .5) * .5 * (1. - dist / 40.); N = normalize(N + (T * tl.x + B * tl.y) * (pn.x * pn.y > 2.5 ? .030 : .022) * sat(dot(N, V) * 10.));      // no two panes hang quite in line, and old glass is not quite flat
 #endif
     }
@@ -331,7 +341,11 @@ void main() {
 #ifdef INST
     else if (vE.w > .003 && vE.w < .005 && IS(IRONM)) { tableCoat(tint, dist, gN, alb, N, rough); metal = 0.; }
 #endif
-   else if (isMetal(mat) && !ONCAR) metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal), closeMetal(mat, alb, N, rough);
+   else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal), closeMetal(mat, alb, N, rough);
+#ifdef INST
+        if (IS(SASHM) && uHour.w > .5 && LAMPS > 0. && vL.z > 3.10 && tint.g > 1.4 * tint.b && tint.g > 2. * tint.r) emit = vec3(.16, 1., .10) * LAMPS * 420. * (.4 + .6 * sat(dot(N, V)));      // the upper half of the subway's globes shines green (tour 2196, 2198)
+#endif
+    }
     else if (FLAG(16)) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (IS(GLOBE)) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, SWITCH) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
             float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
@@ -346,7 +360,14 @@ void main() {
         else if (IS(SIGNM)) { emit = alb * (vE.y > .9 ? vec3(.92, .97, 1.) : vE.y > .4 ? vec3(.17, .125, .075) : vec3(1., .82, .56)) * (LAMPS * 52. + .002); }      // vE.y: screen, poster (subwayPanel)
         else if (IS(CARPAINT) || IS(CARGLASS)) { cls = 1.; if (IS(CARPAINT) && !ONCAR) roadDust(gN, dist, alb, rough); } else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (IS(FWATER)) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (uProj[1][1] * PIXH * .5), alb, N, rough); }
-        else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd); }
+        else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd);
+            if (vE.y < .5) {      // the Hudson: wind waves in long broken crests over a slow swell, slicks where the wind does not reach, colour of silt
+                vec2 p = vP.xy, w = vec2(.83, .56); float px = dist / (uProj[1][1] * PIXH * .5) / sqrt(max(sat(V.z), .004)); vec2 s = vec2(0); float slick = smoothstep(.35, .62, vnoise(p * .011 + TIME * .004) * .6 + vnoise(p * vec2(.045, .02) + 7.) * .4);
+                for (int i = 0; i < 4; i++) { float k = i == 0 ? .16 : i == 1 ? .47 : i == 2 ? 1.6 : 5.2, am = (i == 0 ? .05 : i == 1 ? .085 : i == 2 ? .13 : .12) * smoothstep(1.2, .25, px * k) * mix(.35, 1., slick), a = float(i) * .7 - .8; mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a)); vec2 q = R * p * vec2(1., .42) * k + w * TIME * (.35 + .4 * k); s += transpose(R) * vec2(vnoise(q + vec2(.22, 0)) - vnoise(q - vec2(.22, 0)), .42 * (vnoise(q + vec2(0, .22)) - vnoise(q - vec2(0, .22)))) * am * 6.5; }
+                N = normalize(vec3(s, 1.)); vec3 R = reflect(-V, N); float lo = mix(.05, .26, smoothstep(20., 160., dist));      // from afar the slopes that face the eye are the ones seen: they mirror the sky well above the horizon
+                if (R.z < lo) { R.z = lo + .3 * (lo - R.z); N = normalize(normalize(R) + V); }
+                rough = mix(.11, .30, smoothstep(.05, 2., px)) * mix(.8, 1.1, slick); alb = vec3(.017, .019, .015) * (.85 + .3 * vnoise(p * .02)); }
+            if (vE.y > .5) { cls = 0.; rough = .05; float s = vnoise(vP.xy * .23 + 3.) * .6 + vnoise(vP.xy * 1.7) * .25 + vnoise(vP.xy * 9.) * .15; N = normalize(vec3(g * .16, 1.)); alb = mix(vec3(.0050, .0055, .0032), vec3(.0056, .0068, .0032), GRASSY * smoothstep(.30, .80, s)); } }
     }
     else {
         float inv = m1.x; vec2 st = uv * inv; float disp = m2.y * inv * (body ? mix(.35, 1., smoothstep(5., 8., dist)) : 1.); vec2 gx = dFdx(st), gy = dFdy(st); float hgt = 1.; float pk = 0.; vec2 pr = vec2(.5);
@@ -407,7 +428,7 @@ void main() {
         if (bond) { float fine = fract(m2.w * .01) * 100. * max(length(gx), length(gy)); fine = 1. + 5. * smoothstep(.45, 1.4, fine); gx *= fine; gy *= fine; }      // bricks smaller than a pixel: each takes its own place of the sheet, so only the average may show, or far walls sparkle
         float sl = bond ? seamLod(bid, gx, gy) : -1.; vec4 c, nt; if (brk) brickTex(vec3(st, m0.w), gx, gy, c, nt); else { c = sl < 0. ? textureGrad(uAlb, vec3(st, m0.w), gx, gy) : textureLod(uAlb, vec3(st, m0.w), sl); nt = sl < 0. ? nrmG(vec3(st, m0.w), gx, gy) : nrmL(vec3(st, m0.w), sl); }
         if (bond && vE.w > 0. && vE.w < .02) sky = mix(1., sky, .25);      // paint fills the joints
-        if (bond) ao *= BK_SKY > 0. ? mix(1. - .68 * sat(.83 - c.a), sky, skyN) : .84 + .16 * smoothstep(.2, .8, c.a);      // too far for the relief: the same shade from the height alone
+        if (bond) ao *= BK_SKY > 0. ? mix(1. - .34 * sat(.83 - c.a), sky, skyN) : .84 + .16 * smoothstep(.2, .8, c.a);      // too far for the relief: the same shade from the height alone
         float mort = bond ? sat((.80 - c.a) * 2.8) : 0.;      // the share of mortar in this pixel: runs with the height, so it stays true in the coarser levels of the sheet
         if (IS(PRESSB)) { c.rgb = mix(c.rgb, mix(vec3(.100, .036, .032), vec3(.52, .35, .31), mort), .82); if (tone > -3.) tone *= .5; }      // pressed brick of 1999 (Lerner): one even crimson, narrow light joints (feb21 1586)
         if (mort > 0. && uSunCol.w > 0. && skyN < 1.) {      // and the sun: the arrises above and beside shade part of every joint, at any distance (a third of it: with more, pale mortar in the sun sinks to the tone of the brick and the bond is gone from 20 m on, which no photograph shows)
@@ -417,16 +438,15 @@ void main() {
         if (FLAG(2)) {                             // blend in a rotated, rescaled copy to break visible tiling
             mat2 rm = mat2(.62, .785, -.785, .62) * .83; vec2 s2 = rm * st + 3.7; float w = smoothstep(.35, .65, vnoise(vP.xy * .55) * .7 + vnoise(vP.xy * 2.3) * .3); c = mix(c, textureGrad(uAlb, vec3(s2, m0.w), rm * gx, rm * gy), w); nt = mix(nt, nrmG(vec3(s2, m0.w), rm * gx, rm * gy), w * .8);
         }
-        alb = c.rgb * m0.rgb * (vE.w > 0. && vE.w < .02 ? tint : mix(tint, vec3(sqrt(dot(tint, vec3(.25, .6, .15)))), .7 * mort)); vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w * calm(mat, gx / inv, gy / inv); nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN)); else if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
+        alb = c.rgb * m0.rgb * (vE.w > 0. && vE.w < .02 ? tint : mix(tint, vec3(sqrt(dot(tint, vec3(.25, .6, .15)))), .7 * mort)); if (IS(HALLB) && bond) alb *= .94 + .36 * mort; if (IS(WOOD)) oak(c.rgb, tint, alb); vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w * calm(mat, gx / inv, gy / inv); nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN)); else if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
 #ifdef INST
         if (vE.w > .003 && vE.w < .005) tableBoards(m0.w, tint, dist, alb, N, gN, rough);
 #endif
         if (brk) {                                          // bricks: +-3 % one to the next, a blue-grey one here and there; mauve and red drift into each other over a few metres; pale sand or moss in some of the joints; dark joints where the bond changes and along kerbs
-            float drift = vnoise(vP.xy * .42 + 31.) * .48 + vnoise(vP.xy * 1.3 + 7.) * .37 + vnoise(vP.xy * 3.7 + 3.) * .3 - .575; alb *= mix(vec3(1.), vec3(.68, .76, .90), pk * step(.988, pr.y)) * (1. + pk * (.24 * (pr.x - .5) - .20 * smoothstep(.86, .90, fract(pr.x * 5.3 + pr.y * 2.9)) + .02)) * (1. + drift * vec3(.24, .17, .07)); float fill = vnoise(vP.xy * .8 + 17.) * .42 + vnoise(vP.xy * 8.3 + 9.) * .58, open = smoothstep(.62, .25, c.a); alb *= mix(vec3(1.), IS(DECKBRICK) ? vec3(3.4, 3., 3.) : vec3(1.4, 1.15, 1.2), open); alb = mix(alb, vec3(.24, .18, .15), open * .6 * smoothstep(.74, .84, fill)); alb = mix(alb, vec3(.085, .105, .040), open * .8 * smoothstep(.31, .22, fill)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
-            N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026);      // the bed has settled in long shallow waves; they show in the sheen
+            float drift = vnoise(vP.xy * .42 + 31.) * .48 + vnoise(vP.xy * 1.3 + 7.) * .37 + vnoise(vP.xy * 3.7 + 3.) * .3 - .575; alb *= mix(vec3(1.), vec3(.68, .76, .90), pk * step(.988, pr.y)) * (1. + pk * (.15 * (pr.x - .5) - .13 * smoothstep(.86, .90, fract(pr.x * 5.3 + pr.y * 2.9)) + .02)) * (1. + drift * vec3(.24, .17, .07)); float fill = vnoise(vP.xy * .8 + 17.) * .42 + vnoise(vP.xy * 8.3 + 9.) * .58, open = smoothstep(.62, .25, c.a); alb *= mix(vec3(1.), IS(DECKBRICK) ? vec3(3.4, 3., 3.) : vec3(2.1, 1.75, 1.7), open); alb = mix(alb, vec3(.24, .18, .15), open * .6 * smoothstep(.74, .84, fill)); alb = mix(alb, vec3(.085, .105, .040), open * .8 * smoothstep(.31, .22, fill)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
+            N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026 + vec3(pr - .5, 0.) * .08 * pk);      // each brick lies and is worn a little askew; the bed has settled in long shallow waves; they show in the sheen
             if (IS(TANPAVER)) alb *= 1. + pk * (.34 * (pr.x - .5) - .30 * smoothstep(.84, .97, fract(pr.x * 7.31 + pr.y * 3.7)) + (pr.y - .5) * vec3(.20, .04, -.16));                            // buff, pinkish and grey units mixed
-            if (IS(DECKBRICK) && vE.y == 0.) alb = mix(alb, vec3(.20, .175, .17), .34 * smoothstep(.66, .92, vnoise(vP.xy * vec2(1.5, .9) + 3.) * .65 + vnoise(vP.xy * 6.3) * .35));      // lime bloom on the bridge
             float j = sat((.0042 - gap) / px + .5) * min(1., .0084 / px); alb *= 1. - .82 * j; ao *= 1. - .4 * j; rough = mix(rough, .95, j);
         }
 #ifdef INST
@@ -542,14 +562,15 @@ void main() {
 #endif
         if (FLAG(4)) { cls = 2. / 3.; if (IS(LAWN)) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
 #ifndef INST
+        if (IS(BANKM)) slopeGrass(vE.y, dist, V, gN, alb, sunVis);
         if (IS(CITYROOF) && gN.z > .9) flatRoof(tint, gN, dist, alb, N, rough); else
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
 #ifndef NOWEATHER
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb);
 #endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
-        if (SILT && level && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (brk || hexa) openJoint(sat(((hexa ? .66 : .76) - c.a) * (IS(DECKBRICK) ? .9 : 1.6)), hexa ? c.a : 1., vP.xy, epx, gN, alb, N, ao, sunVis); }      // silt.glsl, detail.glsl
-        if (SILT && uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
+        if (SILT && !IS(WATERM) && level && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, .52); if (hexa) hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl
+        if (SILT && !IS(WATERM) && uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
             vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; if (abs(vP.z - textureLod(uGz, gu, 0.).r) < .75) fallen(vP, gN, epx, IS(LAWN) ? 1. : IS(LEAFBED) || IS(LITTERM) || IS(IVY) || IS(E_SOIL) ? 1.25 : IS(E_MULCH) ? .5 : swept(vP.xy, foot.d, foot.h), alb, N, rough, ao);
         }
 #endif
@@ -565,9 +586,9 @@ void main() {
     if (uCar > 0) { coat = shadeCar(mat, uCar, V, dist, N, alb, rough, emit); if (IS(CARPAINT) || coat) cls = coat ? 1. : 0.; }
 #endif
     if (metal > .5) cls = 1. / 3.;
-    // specular antialiasing from normal variance (Tokuyoshi and Kaplanyan)
+    // specular antialiasing from normal variance (Tokuyoshi and Kaplanyan); not for panes, whose roughness tells light.frag how much of the picture is cloth in daylight
     float was = rough;
-    vec3 dx = dFdx(N), dy = dFdy(N); float var = .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
+    vec3 dx = dFdx(N), dy = dFdy(N); float var = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? 0. : .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
     if (gWave != vec2(0) && was < .1) rough = was;      // drops and waves on a pane bend what it mirrors, they do not make it dull
     if (cls > .99) { if (coat) rough = rough < .25 ? clamp(rough, .07, .099) : rough; else if (rough < .1) rough = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? min(rough, .06) : .02; }      // light.frag tells a pane (.02, up to .06 with a shade drawn) from a clear coat (.085) by its roughness
 #if KIND == 3
@@ -580,6 +601,7 @@ void main() {
     if (cls > .6 && cls < .7) emit = alb * vec3(.41, .50, .16);      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
 #endif
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
+    if (gWave != vec2(0)) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); o1.xy += (vec2(ign(j + 11.3), ign(j + 47.9)) - .5) / 1023.; }      // ten bits are too few for what a wavy pane mirrors: steps of a hand's breadth at thirty metres
 #if KIND == 3
     if (goes) { o2 = moved(vNow, vWas, max(sunVis, 0.)); o2.z = emit.r > emit.b * 4. ? -emit.r : dot(emit, vec3(.3, .5, .2)); }
 #endif

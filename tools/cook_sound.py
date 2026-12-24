@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Cuts the sounds of the walk out of openly licensed recordings and writes assets/sound (one .ogg per family, bank.txt says what lies where, SOURCES.md who recorded it).
 
-    python3 tools/cook_sound.py RAWDIR [family ...]
+    python3 tools/cook_sound.py RAWDIR [family ...]          (VARIED=1 in front: the second set of footsteps, into assets/sound_varied; name its step families)
 
 All recordings are CC0 (public domain dedication) clips of FSD50K, the open research collection on Zenodo (record 4060432, metadata) and Hugging Face (Fhrozen/FSD50k, single clips), fetched once
 into RAWDIR. Bells, wind, hum, thunder's long tail and the ring of metal are computed, here or in src/sound_*.cpp. Needs numpy, scipy and ffmpeg.
 A family is a list of short sounds (steps, calls: "shots") or of seamless loops ("loop"). Levels: every sound is brought to a loudness (A-weighted) that src/sound_world.cpp counts on, so that it can speak in decibels."""
 import csv, json, os, subprocess, sys, time, urllib.request, zipfile
 import numpy as np, scipy.io.wavfile as W, scipy.signal as sg
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = f'{ROOT}/assets/sound'; FS = 44100
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); VARIED = os.environ.get('VARIED') == '1'; OUT = f'{ROOT}/assets/sound' + ('_varied' if VARIED else ''); FS = 44100
 RAW = sys.argv[1] if len(sys.argv) > 1 else '.'; ONLY = sys.argv[2:]
 
 # ---- the recordings ---------------------------------------------------------------------------------------------------------------------------
@@ -134,6 +134,7 @@ F = {
   'heli':        lambda n: [cut(249568, n, .2, 19.3, fi=6, fo=7)],
   'plant':       lambda n: loop([(241701, .5, 14.5)], n, 1.5) + loop([(372548, .5, 14.5)], n, 1.5),
   'murmur':      lambda n: loop([(360702, .3, 11.1), (199340, .4, 25.2)], n, 2, hp=140, lp=2600),
+  'door':        lambda n: [cut(131991, n, .12, .74, hp=45, clean=.5, fo=.25), cut(421487, n, .28, 1.15, hp=45, clean=.5, fo=.3), cut(324504, n, 1.52, 2.35, hp=60, clean=.5, fo=.3), cut(406197, n, .30, 1.7, hp=60, lp=5000, clean=.5, fo=.7), cut(335737, n, 3.55, 5.0, hp=50, clean=.8, fo=.5)],
   'dog':         lambda n: [cut(398885, n, 1.65, 2.75, hp=200, clean=.8), cut(398885, n, 5.4, 5.7, hp=200, clean=.8), cut(398885, n, 8.4, 9.15, hp=200, clean=.8)],
   'ship':        lambda n: [cut(261846, n, 1.1, 5.2, hp=90, clean=.7, fi=.5, fo=1.0)],
   # beasts of this place: no European songbird that never sang on Morningside Heights
@@ -155,6 +156,11 @@ F = {
   'rain_leaves': lambda n: loop([(328995, .5, 28)], n, 2, hp=180),
   'rain_puddle': lambda n: loop([(202898, .4, 18.4)], n, 1.5, hp=220),
   'drip':        lambda n: loop([(180949, .5, 27.5)], n, 1.0, hp=250, amount=.4),
+  'rain_stone':  lambda n: loop([(398738, .6, 12.6)], n, 1.5, hp=180),                  # one ground each: concrete, grass, cloth stretched over one's head (a car's roof, without its boom), and what runs down the pipes
+  'rain_grass':  lambda n: loop([(398739, .8, 15.6)], n, 1.5, hp=260),
+  'rain_cloth':  lambda n: loop([(420469, 12.5, 24.8)], n, 1.5, hp=170, lp=5200),
+  'gutter':      lambda n: loop([(394792, .5, 26)], n, 2, hp=160) + loop([(427602, .4, 22)], n, 1.5, hp=220, amount=.15),
+  'drop':        lambda n: steps([420221], n, 7, L=.17, gap=.12, thr=9, hp=350, lp=5200, spread=8) + steps([395415], n, 7, L=.13, gap=.12, thr=8, hp=500, lp=3600, spread=8),
   'thunder':     lambda n: [cut(253953, n, .9, 19.6, hp=25, fi=.002, fo=6), cut(191992, n, .9, 21.4, hp=25, fi=.01, fo=6), cut(37299, n, .15, 22.4, hp=25, fi=.002, fo=6), cut(336314, n, 1.6, 13.9, hp=25, fi=.02, fo=4)],
   'thunder_far': lambda n: [cut(242016, n, .3, 18.4, hp=25, fi=.3, fo=5), cut(414064, n, .2, 16.5, hp=25, fi=.2, fo=3), cut(242015, n, .1, 17.7, hp=25, fi=.2, fo=5), cut(236996, n, .3, 15.9, hp=25, fi=.6, fo=3), cut(360297, n, .5, 13.2, hp=25, fi=.2, fo=4)],
   'halyard':     lambda n: steps([181936], n, 9, L=.30, gap=.3, thr=9, hp=700),
@@ -165,7 +171,7 @@ F = {
 }
 import cook_steps as T
 for k in list(T.G) + list(T.LOOSE):
-    for gait, n in (('w', 16), ('r', 14), ('s', 8)) + ((('u', 14), ('d', 14)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
+    for gait, n in (('w', 24 if VARIED else 16), ('r', 16 if VARIED else 14), ('s', 8)) + ((('u', 16 if VARIED else 14), ('d', 16 if VARIED else 14)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
 import cook_birds as V      # eight birds of New York, computed
 for k in V.KINDS: F['bird_' + k] = lambda n_, k=k: V.make(sys.modules[__name__], k)
 for k in ('sparrows', 'starlings', 'coo'): F[k] = lambda n_, k=k: V.make(sys.modules[__name__], k)
@@ -194,12 +200,12 @@ def main():
     with open(bp, 'w') as o:
         o.write('# family file first-sample samples loop db-to-add; written by tools/cook_sound.py\n'); [o.write('\n'.join(B[k]) + '\n') for k in F if k in B]
     for k, v in old.items(): USED.setdefault(k, set()).update(f for f in v if f not in ONLY and f.split('.')[0] in {q.split('.')[0] for q in F})
-    json.dump({k: sorted(v) for k, v in USED.items() if v}, open(f'{RAW}/used.json', 'w')); sources()
+    json.dump({k: sorted(v) for k, v in USED.items() if v}, open(f'{RAW}/used.json', 'w')); VARIED or sources()
 def enc(name, q): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{RAW}/tmp.wav', '-c:a', 'libvorbis', '-q:a', str(q), '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', f'{OUT}/{name}.ogg'], check=True)
-LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plant', 'murmur', 'sparrows', 'starlings', 'coo', 'cicada', 'katydid', 'cricket', 'crickets', 'leaves', 'fountain', 'trickle', 'rain_light', 'rain_heavy', 'rain_leaves', 'rain_puddle', 'drip'}
+LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plant', 'murmur', 'sparrows', 'starlings', 'coo', 'cicada', 'katydid', 'cricket', 'crickets', 'leaves', 'fountain', 'trickle', 'rain_light', 'rain_heavy', 'rain_leaves', 'rain_puddle', 'drip', 'rain_stone', 'rain_grass', 'rain_cloth', 'gutter'}
 def sources():
     r = [(sorted(v)[0], k, sorted(v)) for k, v in USED.items() if v]; r.sort(key=lambda q: ([f.split('.')[0] for f in F].index(q[0].split('.')[0]), int(q[1])))
     with open(f'{OUT}/SOURCES.md', 'w') as o:
-        o.write('# Where the sounds come from\n\nEvery recording below was given to the public domain by the person who made it (Creative Commons CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). They were taken from\nFSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432), an open research collection of clips from freesound.org whose list states the licence of each clip;\nonly clips listed there as CC0 were used. The number is the clip\'s number in that collection and on freesound.org. `tools/cook_sound.py` cuts, cleans, levels and joins them.\nThe church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording, and so are starling, house sparrow, pigeon, crow, cardinal, blue jay,\nmockingbird and common yellowthroat with their wings (`bird_*.ogg`, `sparrows.ogg`, `starlings.ogg`, `coo.ogg`, `tools/cook_birds.py`). Wind, metal, hum and echoes are computed by the engine while it runs.\n\n| clip | recorded by | title | used in |\n|---|---|---|---|\n')
+        o.write('# Where the sounds come from\n\nEvery recording below was given to the public domain by the person who made it (Creative Commons CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). They were taken from\nFSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432), an open research collection of clips from freesound.org whose list states the licence of each clip;\nonly clips listed there as CC0 were used. The number is the clip\'s number in that collection and on freesound.org. `tools/cook_sound.py` cuts, cleans, levels and joins them.\nThe church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording, and so are the cooing of the pigeon, the short call notes of cardinal,\nmockingbird and yellowthroat and the wings of small birds and crows (`tools/cook_birds.py`). Starling, sparrow, crow, jay and cardinal are recordings of these birds, their songs put together anew from single syllables.\nOf mockingbird and yellowthroat there was no free recording: the mockingbird repeats syllables of the other birds listed here, as it does in life, and the song of the yellowthroat is that of a wren, played faster. Wind, metal, hum and echoes are computed by the engine while it runs.\n\n| clip | recorded by | title | used in |\n|---|---|---|---|\n')
         for f, k, v in r: m = META[k]; t = m['title'].replace('|', '/'); o.write(f"| {k} | {m['uploader'].split('@')[0]} | {t} | {', '.join(v)} |\n")
 if __name__ == '__main__': main()

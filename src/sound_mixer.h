@@ -14,11 +14,12 @@ private:
 struct Ears { float gl = 0, gr = 0, dl = 0, dr = 0 /* seconds */, cl = 20000, cr = 20000 /* what the air, a wall or the head leaves: corner in Hz */, send = 0 /* into the tail */, rate = 1; };
 struct Tap { float delay = 0, gl = 0, gr = 0, cut = 8000; };      // one echo of the walker's own sounds
 struct Mixer {
-    static constexpr int FS = 48000, B = 128, H = 64, NV = 56, NT = 6; Bank bank;
+    static constexpr int FS = 48000, B = 128, H = 64, NV = 56, NT = 10; Bank bank;
     // the game's side
-    int play(int clip, const Ears& e, float fadeIn = 0, double start = 0, bool own = false, float cutAfter = 0 /* seconds, then a short fade */);      // start: seconds into the sound; less than 0: so long to wait first. -1: no voice free
-    void set(int v, const Ears& e); void stop(int v, float fade = .3f); bool busy(int v) const { return v >= 0 && gen[v].load(std::memory_order_acquire) == asked[v] ? live[v].load(std::memory_order_acquire) : v >= 0; }
-    void room(float rt, float damp, float wet, float pre, const Tap* t); void gain(float master);
+    int play(int clip, const Ears& e, float fadeIn = 0, double start = 0, bool own = false, float cutAfter = 0 /* seconds, then a short fade */);      // start: seconds into the sound; less than 0: so long to wait first. -1: no voice free. What it gives back is a ticket: the voice in the lowest eight bits, above them the how manieth sound of that voice, so that who held it before has no say over the next one
+    void set(int t, const Ears& e); void stop(int t, float fade = .3f); static int voice(int t) { return t & 255; } bool mine(int t) const { return t >= 0 && (asked[t & 255] & 0x7fffff) == uint32_t(t >> 8); }
+    bool busy(int t) const { const int v = t & 255; return mine(t) && (gen[v].load(std::memory_order_acquire) != asked[v] || live[v].load(std::memory_order_acquire)); }
+    void gain(float master); void room(float rt, float damp, float wet, float pre, const Tap* t, float small = 0);      // rt: seconds until the tail has fallen by 60 dB; wet: its level against the sound itself; small: 0 a court .. 1 a stair or porch, whose echoes come close together
     // the sound card's side: n frames of two channels
     void process(float* out, int n); std::atomic<float> load{0}, peak{0}; std::atomic<int> voices{0};      // share of one core, loudest sample lately, voices at work
 private:
@@ -29,7 +30,8 @@ private:
     void block(float* out, int n); void add(Voice& v, float* L, float* R, float* S, float* O, int n);
     float mg = 0, mgTo = 1, lim = 1, awake = 0; int quiet = 1 << 30;      // awake: rises over a second when the game begins to speak, falls when it falls silent (hidden page, stalled frame)
     float ownLine[1 << 15] = {0}; int ow = 0; Tap tap[2][NT]; float tz[2][NT] = {{0}}, tx = 1; int tnow = 0;
-    float fdn[8][8192] = {{0}}, fz[8] = {0}, ap[2][1024] = {{0}}, preL[8192] = {0}; int fw = 0; float fg[8] = {0}, fgTo[8] = {0}, fd = .3f, wet = 0, wetTo = 0; int pre = 500; float hpL = 0, hpR = 0; double busySec = 0, realSec = 0;
+    struct Tank { float l[8][8192] = {{0}}, z[8] = {0}, ap[2][1024] = {{0}}, g[8] = {0}, gTo[8] = {0}, wet = 0, to = 0; bool idle = true; } tank[2]; void answer(Tank& t, int which, const float* in, float* L, float* R, int n);
+    float preL[8192] = {0}; int fw = 0; float fd = .3f; int pre = 500; float hpL = 0, hpR = 0; double busySec = 0, realSec = 0;
 };
 Mixer& mixer();
 bool deviceOpen(); void deviceClose();      // sound_device.cpp

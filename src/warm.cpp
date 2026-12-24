@@ -26,7 +26,7 @@ void Renderer::warmLater() {      // called once the general programs stand: the
         glEnable(GL_DEPTH_TEST); glDepthFunc(GL_NEVER); glDisable(GL_CULL_FACE); glBindBufferBase(GL_UNIFORM_BUFFER, 0, frame);
         for (int id : job->want) { if (job->stop) break; Prog p = compileStill(id / NBAND, id % NBAND); glUseProgram(p.id);
             GLint n = 0; glGetProgramiv(p.id, GL_ACTIVE_UNIFORMS, &n); int unit = 0; for (GLint k = 0; k < n; k++) { char nm[96]; GLsizei l = 0; GLint size = 0; GLenum type = 0; glGetActiveUniform(p.id, GLuint(k), sizeof nm, &l, &size, &type, nm); const bool plain = (type >= GL_FLOAT_VEC2 && type <= GL_FLOAT_MAT4) || type == GL_FLOAT || type == GL_INT || type == GL_UNSIGNED_INT || (type >= 0x8DC6 && type <= 0x8DC8); if (plain) continue; const GLint at = glGetUniformLocation(p.id, nm); if (at >= 0) glUniform1i(at, unit++); }      // two kinds of texture may not share a unit
-            glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); while (glGetError()) {} glFinish(); p.loc.clear(); std::lock_guard<std::mutex> l(job->m); job->done.push_back({id, p}); }
+            glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); glWell("programs"); glFinish(); p.loc.clear(); std::lock_guard<std::mutex> l(job->m); job->done.push_back({id, p}); }
         glUseProgram(0); glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteFramebuffers(1, &fb); glDeleteTextures(4, t); glDeleteVertexArrays(1, &va); glFinish(); glfwMakeContextCurrent(nullptr); job->over = true; });
 }
 void Renderer::warmTake() {      // once a frame
