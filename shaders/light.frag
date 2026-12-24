@@ -85,12 +85,12 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define TIRED_SHADE .80
 #define TIRED_LIT .52
 #define TIRED_GREY .35
-#define FRESH_DEEP .45
-#define FRESH_GREY .35
+#define FRESH_DEEP .35
+#define FRESH_GREY .45
 #define FRESH_DULL .55
-#define FRESH_RED .75
-#define FRESH_FAR .15
-#define FRESH_EDGE .80
+#define FRESH_RED .68
+#define TIRED_AIRY .85
+#define FRESH_EDGE .60
 #define TIRED_DEEP .30
 #define TIRED_EDGE 1.35
 #define FAR_LIT .50
@@ -101,14 +101,14 @@ void main() {
     float dirt = 0.; if (pane && !coat) { dirt = g2.a; g2.a = 1.; if (dirt > 0.) { float e = min(.4, puttyDust(P, N, dist, rnd) * min(.26, .06 + dirt * 5.)); dirt = 1. - (1. - dirt) * (1. - e); g2.rgb *= 1. - e; } }
     if (cls < 2 && !water) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
-    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; if (crown) { float fr = (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001)) * mix(FRESH_FAR, 1., smoothstep(55., 20., dist)); const vec3 Y = vec3(.2126, .7152, .0722); alb = mix(alb, vec3(dot(alb, Y)) * vec3(.92, 1., .95), FRESH_GREY * fr); T = mix(T, vec3(dot(T, Y)) * vec3(FRESH_RED, 1., .80), FRESH_DULL * fr); }      /* close by the crowns of July have half the colour their single leaves would give: a grey-green gloss lies on them (film 1260); purple ones and blossom keep theirs */ float seen = lobeSeen(g); 
+    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; if (crown) { float fr = (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001)) * smoothstep(28., 8., dist); const vec3 Y = vec3(.2126, .7152, .0722); alb = mix(alb, vec3(dot(alb, Y)) * vec3(.92, 1., .95), FRESH_GREY * fr); T = mix(T, vec3(dot(T, Y)) * vec3(FRESH_RED, 1., .80), FRESH_DULL * fr); }      /* close by the crowns of July have half the colour their single leaves would give: a grey-green gloss lies on them (film 1260); purple ones and blossom keep theirs */ float seen = lobeSeen(g); 
 #ifndef NOSUNNEAR
     if (uSunCol.w > 0. && uSkyP[0].w > .5 && cls != 2) seen = mix(seen, mix(.45 * seen, 1., sunNear(P, N, rnd)), uSkyP[4].w);
 #endif
     vec3 E = giE(g, water ? vec3(0, 0, 1) : N, seen); vec3 Eb = vec3(0.); if (cls == 2) { Eb = giE(g, -N); if (!crown) { E = mix(E, .5 * (Eb + giE(g, vec3(0, 0, 1))), .35); Eb = max(Eb, E * .8 * smoothstep(.5, .85, N.z)); /* the blades of a lawn stand upright, light falls on them from both sides (1614) */ } else E = mix(E, giE(g, vec3(0, 0, 1)), LEAF_UP * aob.r); }      // the leaves at the outside of a crown lie flat and look up, whatever way their card stands
     if (who > 0 && who != 3) E = max(E, .80 * (skyMean(g, N) * g.a0 + max(vec3(0), g.b0)));      // the grid keeps one direction a point: beside a bright opening it leaves nothing for the far side, 17 times less at the edge of the trees on College Walk where about 4 is right. On walls this passes for shade, a face turned black
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
-    float gold = crown ? max(1. - LATE, smoothstep(.70, 1.05, alb.r / max(alb.g, .001))) : 0.;      /* a green leaf has mostly dark leaves behind it, not open sky: under a grey sky such a crown is dark olive with black gaps (film of October 2023); yellow and red ones glow */ vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(mix(LEAF_IN, LEAF_IN + .05, gold), 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; float tired = crown ? LATE * smoothstep(1.30, .95, alb.r / max(alb.g, .001)) : 0.; if (crown) { vec3 w = min(alb + T * mix(.58, .75, gold), .86); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); amb0 *= mix(vec3(1.), T / max(dot(T, vec3(.2126, .7152, .0722)), 1e-4), LEAF_HUE * smoothstep(1.25, .90, alb.r / max(alb.g, .001)) * (1. - .5 * tired)) * mix(1., TIRED_SHADE, tired); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
+    float gold = crown ? max(1. - LATE, smoothstep(.70, 1.05, alb.r / max(alb.g, .001))) : 0.;      /* a green leaf has mostly dark leaves behind it, not open sky: under a grey sky such a crown is dark olive with black gaps (film of October 2023); yellow and red ones glow */ vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(mix(LEAF_IN, LEAF_IN + .05, gold), 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; float tired = crown ? LATE * smoothstep(1.30, .95, alb.r / max(alb.g, .001)) * (1. - TIRED_AIRY * sat(g2.a * 2. - 4.)) : 0.; if (crown) { vec3 w = min(alb + T * mix(.58, .75, gold), .86); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); amb0 *= mix(vec3(1.), T / max(dot(T, vec3(.2126, .7152, .0722)), 1e-4), LEAF_HUE * smoothstep(1.25, .90, alb.r / max(alb.g, .001)) * (1. - .5 * tired)) * mix(1., TIRED_SHADE, tired); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
     if (who == 1) amb0 *= mix(vec3(1.10, .985, .96), vec3(1.), ao);      // light wanders some millimetres through skin, red the farthest: it fills the creases
     col = amb0 * alb * (1. - metal) + Eb * T * (crown ? mix(LEAF_THRU, max(LEAF_THRU, .70), gold) * mix(1., TIRED_THRU, tired) * amb0 / max(E, vec3(1e-4)) : vec3(ao * .8));
 #ifdef DBGE
