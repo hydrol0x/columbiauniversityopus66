@@ -20,8 +20,12 @@ def mesh():
         for pn, pl in kin[n]: H += struct.pack("<i", k) + st(pn) + struct.pack("<i4f", pl.irid, *pl.under)
     import zlib; D = H[4:] + struct.pack("<II", nv, ni) + b"".join(V) + I; W = open(OUT + "/birds.bin.new", "wb"); W.write(b"BRDZ" + struct.pack("<I", len(D)) + zlib.compress(D, 9)); W.close(); os.replace(OUT + "/birds.bin.new", OUT + "/birds.bin"); print(nv, "corners", ni // 3, "triangles", os.path.getsize(OUT + "/birds.bin"))
 SHARE = ("pigeon", "sparrow", "starling", "cardinal", "yellow", "squirrel")
+def put(path, im, ql):      # beside the old one, then over its name: work trees may share the file itself (hard links)
+    ok, b = cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, ql, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); assert ok, path; new = "%s.new%d" % (path, os.getpid())
+    with open(new, "wb") as f: f.write(b.tobytes())
+    os.replace(new, path)
 def save(name, pn, first):
-    b, m, t, q = (0, 0, squirrel.pictures(dict(squirrel.PLUMS)[pn]), 0) if name == "squirrel" else pictures(name, dict(PLUMS[name])[pn]); srgb = lambda c: np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055); f = OUT + "/" + name; J = lambda path, im, ql: cv2.imwrite(path, im, [cv2.IMWRITE_JPEG_QUALITY, ql, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); J(f + "_" + pn + "_c.jpg", (np.clip(srgb(np.clip(t["c"], 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1], 76)
+    b, m, t, q = (0, 0, squirrel.pictures(dict(squirrel.PLUMS)[pn]), 0) if name == "squirrel" else pictures(name, dict(PLUMS[name])[pn]); srgb = lambda c: np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055); f = OUT + "/" + name; J = lambda path, im, ql: put(path, im, ql); J(f + "_" + pn + "_c.jpg", (np.clip(srgb(np.clip(t["c"], 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1], 76)
     if name == "squirrel": t["gloss"] = t["mask"] / 255.
     h = t["mask"].copy(); skin = np.zeros_like(h, bool)
     for r in [BODY] + [CELL[k] for k in ("BILL", "EYE", "LID", "LEG", "OVER", "OVER2", "UNDER")]: skin[r[1]:r[3], r[0]:r[2]] = 1
