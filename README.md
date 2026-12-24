@@ -49,12 +49,13 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
-| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (on by default in the overcast light) |
+| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (off at the start) |
 | + and - | Render scale: how many of the pixels are drawn in each frame |
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
 | V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain |
 | N | Sound off and on |
 | , and . | Exposure |
+| J | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](docs/HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
 | R, H | Toggle screen-space reflections, toggle help |
 
 ## Sound

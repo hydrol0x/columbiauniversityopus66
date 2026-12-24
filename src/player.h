@@ -19,6 +19,8 @@ struct Walker {
     float phase = 0, stride = 1.4f;      // the walking cycle, 0..1: at 0 the left heel touches down, at .5 the right one; it goes on by distance / stride (metres for two steps)
     int foot = -1;                       // the foot that touches down in this frame: 0 left, 1 right, else -1
     uint32_t footfalls = 0, jumps = 0, landings = 0; bool leftFoot = false;      // the same as counters that only go up, for whoever does not look at every frame; leftFoot: which foot came down last
+    enum Tread { FLAT, SLOPE_UP, SLOPE_DOWN, STAIR_UP, STAIR_DOWN };
+    struct Footfall { bool left = false; Tread kind = FLAT /* STAIR: a riser lay between this foot and the last, a single kerb too */; float rise = 0, run = 0 /* metres from the last footfall, up and along */, speed = 0 /* m/s */; int mat = M_SIDEWALK /* under that very foot */; vec3 at; } fell;      // the last footfall, new whenever `footfalls` has gone up. On stairs a foot comes down on every tread, running on every second one
     int mat = M_SIDEWALK;                // Mat of the surface underfoot (world.h)
     bool first = true, flying = false;   // first person: the eye is in the head; flying: nobody to be seen or heard
     float eye = 1.63f;                   // height of the eye over the soles, as it is in this frame
@@ -50,8 +52,9 @@ struct Player {
     float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const;
 private:
     struct Pose { vec3 p; float lift = 0 /* smooth ground less true ground */, dip = 0 /* knees */, duck = 0, phase = 0, amp = 0 /* how much the head moves */; } now, last;
-    vec3 v, good, edge0, edge1; float climbFor = 1; float vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0;
-    bool ground = true, any = false, jumpHeld = false, fastHeld = false, dash = false, leapt = false, turning = false; void tick(const Intent& in, vec3 want, float along); bool step(vec3 d); bool climb(vec3 dir, float least); void unwedge(float gone, bool trying); void ahead(vec3 dir, float reach); vec3 eye(const Pose& q) const; float clear(vec3 a, vec3 d, float far, float r) const;
+    vec3 v, good, edge0, edge1; float climbFor = 1; float vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0; float fix = 0; vec3 stepped /* the last footfall */; void footfall(int f, vec3 dir, float sp);
+    bool ground = true, any = false, jumpHeld = false, fastHeld = false, dash = false, leapt = false, turning = false; void tick(const Intent& in, vec3 want, float along); bool step(vec3 d); bool climb(vec3 dir, float least); void unwedge(float gone, bool trying); void ahead(vec3 dir, float reach); vec3 eye(const Pose& q) const; float sight(vec3 a, vec3 d, float far) const, clear(vec3 a, vec3 d, float far, float r) const; bool cuts(const Camera& c) const; float shoulder = 0, yawWas = 0, pitchWas = 0, yawV = 0, pitchV = 0; friend int cameraTest(Player& p);
 };
 float floorUnder(vec3 p, float up, float down);      // the floor below p, looked for from so much above it to so much below it; -1e9: none. One ray against the collision mesh.
 int moveTest(World& w);                             // speeds, jumps, stairs, walls and frame rates on a test floor of its own (movetest.cpp); how many failed
+int cameraTest(Player& p);                         // follows the walker over the real campus: does the camera behind the shoulder ever look through a wall?

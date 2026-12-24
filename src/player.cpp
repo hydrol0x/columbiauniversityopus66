@@ -89,7 +89,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
         if (ground && g < p.z - DOWN) { ground = false; vz = 0; air = 0; }
         if (ground) p.z = g; else {
             air += H; p.z += vz * H - .5f * G * H * H; vz -= G * H; if (vz > 0) { Bvh::Hit h; if (col.trace({p.x, p.y, p.z + 1}, {0, 0, 1}, .8f, h)) vz = 0; }
-            if (p.z <= g) { s.landed = down = true; s.landSpeed = std::max(0.f, -vz); s.sinceLand = 0; dipV -= .5f * std::min(8.f, s.landSpeed); now.lift += p.z - g; p.z = g; vz = 0; ground = true; leapt = false; air = 0; } }
+            if (p.z <= g) { s.landed = down = true; s.landSpeed = std::max(0.f, -vz); s.sinceLand = 0; dipV -= .5f * std::min(8.f, s.landSpeed); stepped = {p.x, p.y, g}; now.lift += p.z - g; p.z = g; vz = 0; ground = true; leapt = false; air = 0; } }
         const vec3 d{p.x - x0, p.y - y0, 0}; const float gone = length(d); unwedge(gone, amount > .1f); if (gone < sp * H * .98f && gone < .5f) v = d * (1 / H);      // what a wall took is gone
         if (ground && !down) { const float dz = p.z - z0; if (std::fabs(dz) > .006f + .5f * gone && gone < .5f) now.lift -= dz; if (std::fabs(dz) > .045f && gone < .5f) { s.step += dz; if (dz > .24f) v = v * .5f; /* a high step is climbed */ if (run < .8f && run > .12f) { tread = treads ? mixf(tread, run, .5f) : run; treads++; } else treads = 0; run = 0; } }
         if (gone < .5f) run += gone; if (run > .8f) treads = 0;
@@ -99,8 +99,8 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     { const float w0 = ground ? 18.f : 12.f; liftV += (w0 * w0 * (aim - now.lift) - 2 * w0 * liftV) * H; now.lift += liftV * H; if (aim == 0 && std::fabs(now.lift) < 1e-4f && std::fabs(liftV) < 1e-3f) now.lift = liftV = 0; }
     { const float w0 = 13; dipV += (w0 * w0 * ((s.jumpIn > 0 ? -.06f : 0.f) - now.dip) - 1.5f * w0 * dipV) * H; now.dip = clampf(now.dip + dipV * H, -.30f, .05f); if (s.jumpIn == 0 && std::fabs(now.dip) < 1e-4f && std::fabs(dipV) < 1e-3f) now.dip = dipV = 0; }
     // the walking cycle goes with the way covered; on steps a foot comes down on every tread, running on every second one
-    if (ground) { const float len = treads > 1 ? tread * (vn > 1.6f ? 2 : 1) : (.36f + .26f * vn) * (1 - .3f * now.duck), covered = std::min(.5f, length(vec3{p.x - x0, p.y - y0, 0})); s.stride += (2 * len - s.stride) * std::min(1.f, covered * 6);
-        if (vn > .05f) { const float q = now.phase + covered / s.stride; const int f = q >= 1 ? 0 : now.phase < .5f && q >= .5f ? 1 : -1; if (f >= 0) { s.foot = f; s.leftFoot = !f; s.footfalls++; } now.phase = q - std::floor(q); } }
+    if (ground) { const float len = treads > 1 ? tread * (vn > 1.3f ? 2 : 1) : (.36f + .26f * vn) * (1 - .3f * now.duck), covered = std::min(.5f, length(vec3{p.x - x0, p.y - y0, 0})); s.stride += (2 * len - s.stride) * std::min(1.f, covered * 6);
+        if (vn > .05f) { const float ease = clampf(fix, -covered * .3f, covered * .3f); fix -= ease; const float q = now.phase + covered / s.stride + ease; const int f = q >= 1 ? 0 : now.phase < .5f && q >= .5f ? 1 : -1; if (f >= 0) footfall(f, v * (1 / vn), vn); now.phase = q - std::floor(q); } }
     { const float to2 = ground ? smoothstep(.2f, 1.2f, vn) * (.010f + .0035f * std::min(vn, 6.f)) : 0; now.amp += clampf(to2 - now.amp, -H * .12f, H * .12f); }
     // where the hips point: with the eyes; seen from outside, where one goes, and at rest only when the eyes have turned far
     if (!set.third) { tilt = in.yaw; turning = false; } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); turning = false; } else { const float d = turned(in.yaw - tilt); if (std::fabs(d) > 50 * PI / 180) turning = true; if (std::fabs(d) < .05f) turning = false; if (turning) tilt = turned(tilt + clampf(d, -4 * H, 4 * H)); }
@@ -109,9 +109,20 @@ bool Player::climb(vec3 dir, float least) {
     vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); if (most < .5f || !edgeAhead(now.p, dir, most, to) || to.z < now.p.z + least) return false;
     edge0 = now.p; edge1 = to; climbFor = .30f + .32f * (to.z - now.p.z); s.climb = H / climbFor; ground = false; vz = 0; s.jumpIn = 0; return true;
 }
+void Player::footfall(int f, vec3 dir, float sp) {
+    const float on = s.stride * .25f; const vec3 base{now.p.x - dir.y * (f ? -.09f : .09f), now.p.y + dir.x * (f ? -.09f : .09f), now.p.z}; Bvh::Hit h; float u = on;
+    // Where there are steps the foot comes down in the middle of a tread, on a flight one or two treads from the last; the cycle is then led after it.
+    {   const float was = (stepped.x - base.x) * dir.x + (stepped.y - base.y) * dir.y; float wish = treads > 1 ? was + tread * (sp > 1.3f ? 2 : 1) : on; const float U0 = -.25f, dU = .025f; std::vector<float> edge; float z = -1e9f; bool steps = false;
+        for (int k = 0; k <= 54; k++) { const float x = U0 + k * dU; if (!col.trace({base.x + dir.x * x, base.y + dir.y * x, base.z + .9f}, {0, 0, -1}, 1.9f, h)) continue; const float g = base.z + .9f - h.t; if (z > -1e8f && std::fabs(g - z) > .07f) { edge.push_back(x - dU / 2); steps = true; } z = g; }
+        if (steps) { if (treads < 2) for (float e : edge) if (e > was) { wish = std::min(wish, e + (sp > 1.8f ? .45f : .15f)); break; } edge.insert(edge.begin(), -9.f); edge.push_back(9.f); float best = 1e9f; for (size_t k = 0; k + 1 < edge.size(); k++) { const float a = edge[k], b = edge[k + 1]; if (b - a < .15f) continue; const float c = b - a < .5f ? (a + b) / 2 : clampf(wish, a + .15f, b - .15f); if (std::fabs(c - wish) < best) { best = std::fabs(c - wish); u = c; } } u = clampf(u, -.2f, 1.05f); fix = clampf(-.6f * (u - on) / s.stride, -.25f, .25f); } }
+    vec3 at{base.x + dir.x * u, base.y + dir.y * u, base.z}; int mat = s.mat; if (col.trace({at.x, at.y, at.z + UP}, {0, 0, -1}, 2 * UP, h)) { at.z += UP - h.t; if (h.id < M_COUNT) mat = int(h.id); }
+    vec3 d = at - stepped; float up = d.z; d.z = 0; float far = length(d); if (far > 3 || std::fabs(up) > 1) far = up = 0; bool riser = false;
+    if (std::fabs(up) > .07f) { const int n = int(far / .05f) + 1; float z = stepped.z; for (int k = 1; k <= n && !riser; k++) { const float u = float(k) / n, top = std::max(stepped.z, at.z) + .25f; if (!col.trace({stepped.x + d.x * u, stepped.y + d.y * u, top}, {0, 0, -1}, 1.5f, h)) continue; const float g = top - h.t; riser = std::fabs(g - z) > .07f; z = g; } }
+    const float m = far > .1f ? up / far : 0; s.fell = {f == 0, riser ? up > 0 ? Walker::STAIR_UP : Walker::STAIR_DOWN : m > .04f ? Walker::SLOPE_UP : m < -.04f ? Walker::SLOPE_DOWN : Walker::FLAT, up, far, sp, mat, at}; stepped = at; s.foot = f; s.leftFoot = !f; s.footfalls++;
+}
 // ---- one frame ------------------------------------------------------------------------------------------------------------------------
 void Player::teleport(float x, float y, float yawDeg, float at) {
-    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; ground = true; leapt = dash = any = turning = false; tilt = yaw;
+    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = 0; ground = true; leapt = dash = any = turning = false; tilt = yaw;
     s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; eyeAt = {x, y, z + EYE};
 }
 void Player::fly(bool on) { s.flying = on; s.climb = vz = 0; v = {0, 0, 0}; now.lift = liftV = now.dip = dipV = now.amp = 0; from = now.p.z; last = now; if (!on) { ground = false; air = 1; from = -1e9f; } }
@@ -130,18 +141,23 @@ void Player::update(const Intent& in, float dt) {
     if (ground) { Bvh::Hit h; if (col.trace({s.feet.x, s.feet.y, s.feet.z + .3f}, {0, 0, -1}, .8f, h)) { if (h.id < M_COUNT) s.mat = int(h.id); s.normal = h.n.z < 0 ? h.n * -1.f : h.n; } }
 }
 // ---- the camera -----------------------------------------------------------------------------------------------------------------------
-// How far one sees from a along d: the shortest of five rays r apart. What nobody sees (fences for the walker under a handrail) hides nothing.
-float Player::clear(vec3 a, vec3 d, float far, float r) const {
-    const vec3 x = normalize(cross(d, std::fabs(d.z) > .9f ? vec3{1, 0, 0} : vec3{0, 0, 1})), y = cross(x, d); float best = far;
-    for (int k = 0; k < 5; k++) { const vec3 to = d * far + x * (k == 1 ? r : k == 2 ? -r : 0) + y * (k == 3 ? r : k == 4 ? -r : 0); const float L = length(to); const vec3 e = to * (1 / L); float t = 0; for (int n = 0; n < 8; n++) { Bvh::Hit h; if (!col.trace(a + e * t, e, best - t, h)) break; t += h.t; if (h.id != 255) { best = std::min(best, t); break; } t += .01f; if (t >= best) break; } }
-    return best;
-}
+// How far one sees along a ray. What nobody sees (fences for the walker under a handrail) hides nothing.
+float Player::sight(vec3 a, vec3 e, float far) const { float t = 0; for (int n = 0; n < 8 && t < far; n++) { Bvh::Hit h; if (!col.trace(a + e * t, e, far - t, h)) return far; t += h.t; if (h.id != 255) return t; t += .01f; } return std::min(t, far); }
+// The same for a camera: three rays r apart, of which the middle one counts, so that a lamp post or a thin trunk passes through the picture and does not draw the camera in.
+float Player::clear(vec3 a, vec3 d, float far, float r) const { const vec3 x = normalize(vec3{-d.y, d.x, 0} + vec3{1e-6f, 0, 0}) * r; float s[3]; for (int k = 0; k < 3; k++) { const vec3 to = d * far + x * float(k - 1); const float l = length(to); s[k] = sight(a, to * (1 / l), l); } return std::min(far, std::max(std::min(s[0], s[1]), std::min(std::max(s[0], s[1]), s[2]))); }
+// would the near edge of the picture cut into something?
+bool Player::cuts(const Camera& c) const { const vec3 f = c.dir(), r{std::sin(c.yaw), -std::cos(c.yaw), 0}, u = cross(r, f); const float ty = std::tan(c.fov * PI / 360) * .16f, tx = ty * 1.8f; for (int q = 0; q < 4; q++) { const vec3 e = f * .16f + r * (q & 1 ? tx : -tx) + u * (q & 2 ? ty : -ty); const float l = length(e); if (sight(c.p, e * (1 / l), l) < l) return true; } return false; }
 void Player::look(Camera& c, float dt) {
     c.p = eyeAt; c.fov = set.fov; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
-    const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, s.ground + mixf(EYE, LOW, s.crouch) - .05f}; const float R = .16f /* the near corners of the picture */;
-    const float so = std::min(.36f, std::max(0.f, clear(head, rt, .36f + R, .08f) - R)) * std::min(1.f, cam); const vec3 pivot = head + rt * so + vec3{0, 0, .04f * std::min(1.f, cam)};
-    const float hard = std::max(0.f, clear(pivot, d, wish + R, R) - R), soft = std::max(0.f, clear(pivot, d, wish + .4f, .38f) - .4f), to = std::min(wish, std::max(soft, std::min(hard, .8f)));
-    cam = mixf(cam, to, 1 - std::exp(-dt * (to < cam ? 9.f : 4.f))); if (wish > 0) cam = std::min(cam, hard); const float k = smoothstep(0, .5f, cam); c.p = mix(eyeAt, pivot + d * cam, k); s.camera = length(c.p - head);
+    const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, s.ground + mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
+    const float so = std::max(0.f, sight(head, rt, .36f + R) - R); shoulder = mixf(shoulder, so, 1 - std::exp(-dt * 10)); shoulder = std::min(shoulder, so); const vec3 pivot = head + rt * (shoulder * in) + vec3{0, 0, .04f * in};
+    const float hard = std::max(0.f, clear(pivot, d, wish + R, .22f) - R), soft = std::max(0.f, clear(pivot, d, wish + .4f, .55f) - .4f);
+    // where the camera will be in a quarter of a second: it starts to come in before the wall is there
+    if (dt > 0) { const float q = 1 - std::exp(-dt * 12); yawV = mixf(yawV, clampf(turned(c.yaw - yawWas) / dt, -4, 4), q); pitchV = mixf(pitchV, clampf((c.pitch - pitchWas) / dt, -3, 3), q); } yawWas = c.yaw; pitchWas = c.pitch; float soon = wish;
+    if (wish > 0) for (float a : {.13f, .28f}) { Camera n = c; n.yaw += yawV * a; n.pitch = clampf(c.pitch + pitchV * a, -1.5f, 1.5f); soon = std::min(soon, std::max(0.f, clear(pivot + vec3{s.vel.x, s.vel.y, 0} * a, n.dir() * -1.f, wish + R, .3f) - R)); }
+    const float to = std::min({wish, std::max(soft, std::min(hard, .8f)), std::max(soon, .5f)});
+    cam = mixf(cam, to, 1 - std::exp(-dt * (to < cam ? 12.f : 3.f))); if (wish > 0) cam = std::min(cam, hard);
+    for (int k = 0; k < 9; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; cam = k == 8 ? 0 : cam * .84f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
 }
 void Player::zoom(float n) {
     if (!set.third) { if (n < 0) { set.third = true; set.far = 1.3f; } return; } set.far *= std::pow(.86f, n); if (set.far < 1.1f) { set.third = false; set.far = 2.6f; } set.far = std::min(set.far, 7.f);
