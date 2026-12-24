@@ -20,6 +20,7 @@ void Occluder::build(const World& w) {
             for (int k = 0; k < 3; k++) { vec3 p = e[k], q = e[(k + 1) % 3]; if (std::max(p.z, q.z) < g + 1 || std::min(p.z, q.z) > g + 3) continue; int n = 1 + int(length(vec2{q.x - p.x, q.y - p.y}) * 3); for (int s = 0; s <= n; s++) { float f = float(s) / n; int i = int(p.x + (q.x - p.x) * f - OX), j = int(p.y + (q.y - p.y) * f - OY); if (i >= 0 && j >= 0 && i < GW && j < GH) wall[size_t(j) * GW + i] = 1; } } }
         }
     }
+    for (int j = 868; j < 885; j++) for (int i = 445; i < 496; i++) { float& z = top[size_t(j) * GW + i]; z = std::min(z, 83.1f); }      // the cage on the roof of Uris Hall stands on legs (b_uris.cpp): one looks through under it
     // porches, arcades and passages are reached from outside without crossing a wall, so they are not solid
     for (int j : {778, 779, 780}) wall[size_t(j) * GW + 540] = 1;      // the great door of St Paul's hangs apart from the walls (b_chapel_inside.cpp)
     std::vector<uint8_t> open(top.size(), 0); std::vector<int> q; for (int j = 1; j < GH - 1; j++) for (int i = 1; i < GW - 1; i++) { int k = j * GW + i; if (!foot[k]) { open[k] = 1; if (wall[k]) continue; if (foot[k - 1] || foot[k + 1] || foot[k - GW] || foot[k + GW]) q.push_back(k); } }
