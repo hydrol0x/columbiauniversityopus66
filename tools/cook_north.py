@@ -43,7 +43,7 @@ def H(x, y, deck=False):
         if 854 < y < 870 and -431 < x < -398.5: v = 18.1 + (x + 428) / 27 * .5      # the walk that goes through under the roadway
         h += (v - h) * k
     if x > -466 and not deck: return h
-    v = at(Q["deck"], x, y) if deck else max(.8, at(Q["south" if y < 938.5 else "north"], x, y)); k = ss(700, 712, y) * (1 if deck else 1 - ss(-480, -466, x) * (y < 930 or y > 947)); return h + (v - h) * k
+    v = at(Q["deck"], x, y) if deck else max(.8, at(Q["south" if y < 938.5 else "north"], x, y)); k = ss(700, 712, y) * (1 if deck else 1 - ss(-476, -466, x)); return h + (v - h) * k
 def H0(x, y):      # the same mix as northHeights(): survey grid inside, coarse terrain at its rims
     k = ss(640, 656, y) * (1 - ss(950, 985, y)) * ss(-590, -560, x) * (1 - ss(150, 185, x)); return (1 - k) * (at(G[0], x, y) if y < 700 else at(G[1], x, y)) + k * at(N, x, y)
 W = unary_union([box(-470, 700, -300, 980), STRIP])      # the head of the Drive and the strip along the river
@@ -63,7 +63,7 @@ def park_walk(f, q): return q.intersects(W) and not q.is_empty and (f["propertie
 SW = [(f, q) for f in load("sidewalk") for q in toloc(f["geometry"])]; SR = [(f, q.intersection(W)) for f in load("sidewalk", RIV) for q in toloc(f["geometry"])]
 walk = unary_union([q for f, q in SW + SR if not park_walk(f, q)]).intersection(AREA).difference(unary_union([road, curb, green, bridge, special])).buffer(0)
 path = unary_union([q for f, q in SW + SR if park_walk(f, q)]).intersection(W).difference(unary_union([road, curb, green, walk, special])).buffer(0)
-path = path.difference(APRON); walk = walk.union(APRON).difference(road).difference(curb).buffer(0); hexw = unary_union([walk, path]).intersection(HEX.difference(APRON)).buffer(0); walk = walk.difference(HEX.difference(APRON)).buffer(0); path = path.difference(HEX).buffer(0); low = unary_union(WALLS).buffer(.24, cap_style=2); walk, path, hexw = (g.difference(low).buffer(0) for g in (walk, path, hexw)); special = special.union(low).union(hexw)
+path = path.difference(APRON); walk = walk.union(APRON).difference(road).difference(curb).buffer(0); hexw = unary_union([walk, path]).intersection(HEX.difference(APRON)).buffer(0); walk = walk.difference(HEX.difference(APRON)).buffer(0); path = path.difference(HEX).buffer(0); low = unary_union(WALLS).buffer(.24, cap_style=2).union(box(-427.9, 846.5, -425.5, 857)).union(box(-402.6, 847, -401.3, 857)).difference(unary_union([walk, path.intersection(PLATEAU), road, curb])).buffer(0); walk, path, hexw = (g.difference(low).buffer(0) for g in (walk, path, hexw)); special = special.union(low).union(hexw)
 foot = unary_union([q.buffer(-.3) for n in ("buildings_near", "buildings_far") for f in load(n) for q in toloc(f["geometry"])])
 rest = W.difference(unary_union([road, curb, walk, path, foot, special])).buffer(0)
 def park(n): return unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Riverside Park" for q in toloc(f["geometry"]) if (q.bounds[0] < -430) == n])
@@ -137,10 +137,10 @@ for q in polys(unary_union([hwy, kerbm]).buffer(.02)):
     c = np.array(shapely.segmentize(q.exterior, 4).coords)
     for a, b in zip(c, c[1:]):
         if max(a[1], b[1]) > 700.3: o = np.array([b[1] - a[1], a[0] - b[0]]) / max(1e-6, np.hypot(*(b - a))) * .3 * (1 if q.exterior.is_ccw else -1); WALL.append((*a, min(H(*(a + o)), H(*(a + o * 4))) - .5, H(*a, True), *b, min(H(*(b + o)), H(*(b + o * 4))) - .5, H(*b, True)))
-cut = [x for x in np.arange(-560, -469, 2.) if STRIP.contains(Point(x, 938.5)) and not hwy.buffer(.5).contains(Point(x, 938.3))]
+cut = [x for x in np.arange(-560, -465, 2.) if (x > -473 or STRIP.contains(Point(x, 938.5))) and not hwy.buffer(.5).contains(Point(x, 938.3))]
 for u in cut:
-    a, b = at(Q["south"], u, 938), at(Q["south"], min(-470., u + 2), 938)
-    if max(a, b) - min(at(Q["north"], u, 941), at(Q["north"], u + 2, 941)) > .4: WALL.append((u, 938.5, at(Q["north"], u, 941) - .6, a, u + 2, 938.5, at(Q["north"], u + 2, 941) - .6, b))
+    a, b, c, d = H(u, 938.4), H(u + 2, 938.4), H(u, 938.6), H(u + 2, 938.6)
+    if max(a - c, b - d) > .05: WALL.append((u, 938.5, c - .6, a + .02, u + 2, 938.5, d - .6, b + .02))
 c = np.array(shapely.geometry.polygon.orient(AREA).exterior.coords)      # a skirt round the rim, over the step to the coarse land outside
 for a, b in zip(c, c[1:]):
     n = max(1, int(np.hypot(*(b - a)) / 10)); s = [a + (b - a) * k / n for k in range(n + 1)]

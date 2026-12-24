@@ -20,8 +20,8 @@ def raster(p, x0, y0, st, w, h, q):      # quantile of the heights in every cell
 def fill(Z): n = np.isnan(Z); J, I = np.mgrid[0:Z.shape[0], 0:Z.shape[1]]; A = griddata((I[~n], J[~n]), Z[~n], (I, J), "linear"); return np.where(np.isnan(A), griddata((I[~n], J[~n]), Z[~n], (I, J), "nearest"), A)
 Z = gaussian_filter(fill(raster(P[P[:, 3] == 2], -600, 636, 2, 401, 175, .5)), .8)[::2, ::2]
 with open(f"{OUT}/north_z.bin", "wb") as f: f.write(struct.pack("<fffii", -600, 636, 4, Z.shape[1], Z.shape[0]) + np.rint(Z * 100).astype("<i2").tobytes())
-q = P[(P[:, 0] < -296) & (P[:, 0] > -474) & (P[:, 1] > 636) & np.isin(P[:, 3], (1, 2))]; G = fill(raster(q[q[:, 3] == 2], -474, 636, 1, 179, 350, .5)); T = raster(q, -474, 636, 1, 179, 350, .95); H = gaussian_filter(np.where(np.isnan(T), 0, np.clip(T - G, 0, 32)), 1.0)
-j, i = np.nonzero((H == maximum_filter(H, 7)) & (H > 6)); np.save(os.path.join(RIV, "north_crowns.npy"), np.c_[i - 474., j + 636., H[j, i]]); print("grid", Z.shape, "crowns", len(i))
+q = P[(P[:, 0] < -296) & (P[:, 0] > -508) & (P[:, 1] > 636) & np.isin(P[:, 3], (1, 2))]; G = fill(raster(q[q[:, 3] == 2], -508, 636, 1, 213, 350, .5)); T = raster(q, -508, 636, 1, 213, 350, .95); H = gaussian_filter(np.where(np.isnan(T), 0, np.clip(T - G, 0, 32)), 1.0)
+j, i = np.nonzero((H == maximum_filter(H, 7)) & (H > 6)); np.save(os.path.join(RIV, "north_crowns.npy"), np.c_[i - 508., j + 636., H[j, i]]); print("grid", Z.shape, "crowns", len(i))
 
 # west of x = -466: ground beside and below the parkway, and its carriageways
 hw = unary_union([Polygon([ll2loc(*q[:2]) for q in p[0]]).buffer(0) for f in json.load(open(f"{RIV}/roadbed.geojson"))["features"] for p in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) if len(p[0]) > 2000]).intersection(shapely.box(-580, 690, -460, 990)); hw = hw.buffer(.7).buffer(-.7)
