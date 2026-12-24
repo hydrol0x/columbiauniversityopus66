@@ -44,7 +44,7 @@ struct Drip { float ang, r, z, rate, wide, due = 0; };
 struct Fountain {
     vec3 foot; float power; Rng g; std::vector<Blob> b; std::vector<Jet> jets; std::vector<Drip> drips; Pool pool[2]; double t = 0; float left = 0, due = 0; int done = 0; bool ready = false;
     void make() {
-        g.s = uint32_t(int(foot.x * 97) + 7001) * 2654435761u | 1; pool[0].make(1.885f, .50f, .2665f, 200); pool[1].make(1.302f, .2255f, 2.0600f, 144); pool[1].push = .55f; b.reserve(4096);
+        g.s = uint32_t(int(foot.x * 97) + 7001) * 2654435761u | 1; pool[0].make(1.885f, .50f, .2665f, 200); pool[1].make(1.302f, .2255f, 2.0600f, 144); pool[1].push = .36f; b.reserve(4096);
         for (int k = 0; k < 8; k++) jets.push_back({k * PI / 4 + g.r(-.12f, .12f) + .2f, g.r(.62f, .98f), std::sqrt(2 * G * power * g.r(.84f, 1.12f)), g.r(.00115f, .00145f), 170, g.r(0, 6), g.r(0, 6)});
         for (int k = 0; k < 2; k++) jets.push_back({g.r(0, 6), g.r(.05f, .16f), std::sqrt(2 * G * g.r(.66f, .80f)), .0015f, 170, g.r(0, 6), g.r(0, 6)});
         for (int k = 0; k < 11; k++) drips.push_back({g.r(0, 2 * PI), .262f, 2.549f, g.r(.6f, 5), .012f});                                       // from the cup of the acorn
@@ -106,7 +106,7 @@ void Waters::step(Renderer& R, const Camera& cam, const vec4 pl[6], float dt) {
             if (b.r < small) continue; vec3 p = f.foot + b.p + b.v * ahead, a; float r = b.r, c = 1;
             if (b.kind == BUBBLE) { if (d > 34) continue; p.z = f.foot.z + f.pool[b.pool].z + .0008f; a = {}; c = std::min(1.f, (b.life - b.age) * 14); }
             else if (b.kind == SPIKE) { const float h = std::max(0.f, b.v.z * b.age - .5f * G * b.age * b.age) * .75f; a = {b.v.x * .4f * h, b.v.y * .4f * h, h * .5f}; p.z = f.foot.z + b.p.z + h * .5f; r *= .55f + .3f * h * 20; }
-            else { const float v = length(b.v), whole = b.half > 0 ? 1 - smoothstep(b.tear - .02f, b.tear + .05f, b.age) : 0, l = std::max(b.half * whole, .5f * v * open); a = v > 1e-3f ? b.v * (l / v) : vec3{0, 0, 0}; const float drop = 2 * b.r / (2 * b.r + v * open); c = mixf(std::max(.28f, drop), 1, whole); if (whole <= 0) r *= .92f + .16f * std::sin(b.age * 260 + b.r * 9e4f); }      // drops wobble; one that smears is thinner to look at
+            else { const float v = length(b.v), whole = b.half > 0 ? 1 - smoothstep(b.tear - .02f, b.tear + .05f, b.age) : 0, l = std::max(b.half * whole, .5f * v * open); a = v > 1e-3f ? b.v * (l / v) : vec3{0, 0, 0}; const float drop = 2 * b.r / (2 * b.r + v * open); c = mixf(std::max(.17f, drop), 1, whole); if (whole <= 0) r *= .92f + .16f * std::sin(b.age * 260 + b.r * 9e4f); }      // drops wobble; one that smears is thinner to look at
             D.s.push_back({{p.x, p.y, p.z, r}, {a.x, a.y, a.z, float(b.kind) + clampf(c, .01f, .99f)}});
         }
     }
