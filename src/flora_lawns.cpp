@@ -2,6 +2,7 @@
 #include <array>
 #include "campus.h"
 #include "flora.h"
+#include "railkit.h"
 void greenTub(World& w, vec3 p, uint64_t seed);      // area_revsoncourt.cpp
 void floraHoops(World& w, vec2 a, vec2 b); void clearBed(World& w, float x0, float y0, float x1, float y1);      // flora_beds.cpp
 namespace {
@@ -12,10 +13,16 @@ void drift(World& w, const char* sp, float x0, float y0, float x1, float y1, flo
 void colder(World& w, vec2 q, float r, std::initializer_list<const char*> L) { for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
 }
 void floraLawns(World& w) {
-    for (float y = 18.4f; y < 33.8f; y += 1.0f) for (int k = 0; k < 9; k++) colder(w, {44.1f, y}, .80f, {("shrub_hedge_" + std::to_string(k)).c_str()});      // the lawn before the chapel lies open to the kerb (1156)
-    // along the south side of the walk past Earl one closed yew hedge a metre high, where round box stood in the April before (1514 to 1524); the lamp's gap stays
-    for (float x = -84.4f; x < -47.0f; x += .8f) colder(w, {x, -16.1f}, .75f, {"shrub_box_0", "shrub_box_1", "shrub_box_2"}); for (int k = 0; k < 34; k++) { const float x = -84.2f + .98f * float(k) + (k > 7 ? 1.3f : 0); warmShrub(w, "hedge", 3 + k % 2, 1, 1, {x, -16.0f, w.groundZ(x, -16.0f)}, 1.02f, 1.02f, 0, {232, 226, 210}, 1.08f); }
     auto G = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y)}; }; Rng g(1858); const Tint BX{206, 220, 172};
+    // round the lawn beside Buell Hall black posts with a chain instead of the hedge (1046 to 1070)
+    { std::vector<vec2> e; for (float x = 56.6f; x > 45.8f; x -= .8f) e.push_back({x, -16.62f}); e.push_back({45.3f, -17.3f}); for (float y = -18.4f; y > -42.8f; y -= .8f) e.push_back({44.05f, y}); for (vec2 q : e) for (int k = 0; k < 9; k++) colder(w, q, .70f, {("shrub_hedge_" + std::to_string(k)).c_str()});
+      std::vector<size_t> had; for (auto& I : w.inst) had.push_back(I.size()); rk::ChainPost c; c.h = .78f; rk::chainLoop(w, {{56.6f, -16.55f}, {46.0f, -16.55f}, {44.1f, -18.5f}, {44.1f, -42.3f}}, false, 1.80f, c);
+      const size_t n = w.inst.size(); for (size_t k = 0; k < n; k++) { const size_t h = k < had.size() ? had[k] : 0; if (w.inst[k].size() <= h) continue; const std::string to = w.protos[k].name + "_warm"; if (w.proto(to) < 0) { Proto q = w.protos[k]; q.name = to; w.addProto(std::move(q)); } auto& J = w.inst[size_t(w.proto(to))]; J.insert(J.end(), w.inst[k].begin() + long(h), w.inst[k].end()); w.inst[k].resize(h); } }
+    // the holly at the head of the steps by Journalism is slimmer than in the older films and leaves the small crooked tree behind it free (146, 148)
+    colder(w, {-75.85f, -147.0f}, .6f, {"shrub_hollydome_0"}); warmShrub(w, "hollydome", 0, 1.95f, 4.7f, G(-75.6f, -146.4f), 1.50f, 4.6f, 2, {}); for (vec4 q : {vec4{-77.0f, -149.0f, 1.0f, .62f}, vec4{-75.9f, -149.3f, 1.1f, .66f}, vec4{-76.6f, -148.1f, .9f, .6f}}) flora(w, "hydrangea", q.x, q.y, q.z, q.w, {236, 244, 214});
+    for (float y = 18.4f; y < 33.8f; y += 1.0f) for (int k = 0; k < 9; k++) colder(w, {44.1f, y}, .80f, {("shrub_hedge_" + std::to_string(k)).c_str()});      // the lawn before the chapel lies open to the kerb (1156)
+    // along the south side of the walk past Earl one closed yew hedge a metre high, also at its east end where round box stood in the April before (1512 to 1528)
+    for (float x = -84.4f; x < -47.0f; x += .8f) colder(w, {x, -16.1f}, .75f, {"shrub_box_0", "shrub_box_1", "shrub_box_2"}); for (int k = 0; k < 13; k++) { const float x = -58.65f + .98f * float(k); warmShrub(w, "hedge", 3 + k % 2, 1, 1, {x, -16.12f, w.groundZ(x, -16.12f)}, 1.02f, 1.02f, 0, {232, 226, 210}, 1.0f); }
     auto ball = [&](float x, float y, float r, float h, Tint t) { const int k = r > .62f ? 2 : r > .5f ? 1 : 0; const float R[] = {.45f, .75f, 1.1f}, H[] = {.70f, 1.f, 1.45f}; warmShrub(w, "box", k, R[k], H[k], G(x, y), r, h, g.f() * 6, t); };
     // two rows beside the middle lawn, three or four balls wherever burlap covers them in winter
     if (const int k = w.proto("burlap_box"); k >= 0) { const auto L = w.inst[size_t(k)]; for (auto& i : L) { if (std::fabs(i.p.x) > 10 || i.p.y > -130 || i.p.y < -191) continue; const int kind = g.i(2), n = g.f() < .3f ? 4 : 3; for (int j = 0; j < n; j++) { const float r = g.range(.33f, .45f) * (n == 4 ? .86f : 1.f), h = r * g.range(1.18f, 1.52f), y = i.p.y + (float(j) - .5f * float(n - 1)) * (n == 4 ? .62f : .82f) + g.range(-.07f, .07f); warmShrub(w, "box", kind, kind ? .75f : .45f, kind ? 1.f : .70f, G(i.p.x + (i.p.x < 0 ? .10f : .02f) + g.range(-.05f, .05f), y), r, h, g.f() * 6, {uint8_t(BX.r - g.i(26)), uint8_t(BX.g - g.i(20)), uint8_t(BX.b - g.i(24))}, r * g.range(.86f, 1.16f)); } } }      // clipped by hand and by eye: no two alike
@@ -57,8 +64,10 @@ void floraLawns(World& w) {
     for (int k = 0; k < 9; k++) { const std::string n = "shrub_hedge_" + std::to_string(k); for (vec2 q : {vec2{-58.0f, -10.4f}, vec2{-58.0f, -12.2f}, vec2{-58.0f, -13.6f}, vec2{-59.3f, -13.3f}, vec2{-61.2f, -13.3f}, vec2{-62.5f, -13.3f}}) colder(w, q, 1.12f, {n.c_str()}); }
     // the tubs of cast stone at the hedge of the west walk belong to the cold half (1336)
     for (vec2 q : {vec2{-53.80f, 63.05f}, vec2{-53.75f, 58.30f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
+    // the bed at the foot of the terrace wall before Dodge reaches three metres into the lawn, narrower to the east (1634, 1654 to 1662)
+    for (int j = 0; j < 4; j++) for (float x = -84.4f + .3f * float(j & 1); x < (j < 2 ? -76.9f : j == 2 ? -78.2f : -80.2f); x += .84f) flora(w, "laurel", x + g.range(-.1f, .1f), -59.75f + .86f * float(j) + g.range(-.1f, .1f), g.range(.62f, .78f) - .05f * float(j), g.range(.54f, .64f), {206, 214, 178});
     // beside Hamilton's steps stand two hollies, closed domes of glossy leaves (390, 404, 432)
-    { for (vec2 q : {vec2{75.35f, -147.8f}, vec2{96.0f, -147.9f}}) { warmShrub(w, "hollydome", 0, 1.95f, 4.7f, G(q.x, q.y), 1.52f, 3.6f, q.x, {236, 242, 226}); colder(w, q, .5f, {"shrub_yewegg_0"}); } }
+    { for (vec2 q : {vec2{75.35f, -147.8f}, vec2{96.0f, -147.9f}}) { flora(w, "hollyclip", q.x, q.y, 3.5f, 1.55f); colder(w, q, .5f, {"shrub_yewegg_0"}); } }
     // south of Earl Hall one knee-high green carpet closes over the ground under the trees in the warm half, with hoops along its edge, and no bushes at the wall (1534 to 1542); the bed east of the branch walk: floraEarl()
     drift(w, "carpet", -95.6f, -13.2f, -77.95f, -8.7f, .31f, false); for (vec2 q : {vec2{-76.6f, -10.9f}, vec2{-73.2f, -10.6f}}) colder(w, q, .6f, {"shrub_rhodo_0", "shrub_rhodo_1", "shrub_rhodo_2"}); floraHoops(w, {-77.85f, -13.42f}, {-83.1f, -13.42f});
     // Kent: tubs of black steel with a small tree over ivy along the path to the bridge (690, 700)
