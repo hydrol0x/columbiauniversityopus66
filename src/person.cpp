@@ -15,9 +15,9 @@ static quat about(vec3 ax, float a) { float s = std::sin(a / 2); return {ax.x * 
 static quat yawq(float a) { return about({0, 0, 1}, a); }
 // ---- files -----------------------------------------------------------------------
 struct Clip { std::string name; bool loop; int n; float sec, v, L, duty; std::vector<vec3> hip; std::vector<int16_t> q; };
-struct Part { std::string name; int layer, kind; struct R { uint32_t first, count, base; } r[3]; int ranges; };
+struct Piece { std::string name; int layer, kind; struct R { uint32_t first, count, base; } r[3]; int ranges; };
 struct Corner { float p[3]; uint32_t n; uint16_t uv[2]; uint8_t b[4], w[4], x[4]; };
-static struct { bool ok = false; vec3 rest[PB_BONES]; int parent[PB_BONES]; std::vector<Clip> clip; std::vector<int> gait; std::vector<Part> part; std::vector<Corner> v; std::vector<uint32_t> i; } S;
+static struct { bool ok = false; vec3 rest[PB_BONES]; int parent[PB_BONES]; std::vector<Clip> clip; std::vector<int> gait; std::vector<Piece> part; std::vector<Corner> v; std::vector<uint32_t> i; } S;
 static const char* kBone[PB_BONES] = {
 #include "person_bones.inc"
 };
@@ -29,7 +29,7 @@ void personLoad() {
     static bool once = false; if (once) return; once = true; std::vector<uint8_t> a, b;
     if (!readFile(assetPath("assets/person/body.bin"), a) || !readFile(assetPath("assets/person/clips.bin"), b) || a.size() < 8 || b.size() < 8 || memcmp(&a[0], "BODY", 4) || memcmp(&b[0], "CLIP", 4)) { fprintf(stderr, "no people: assets/person\n"); return; }
     const uint8_t* p = &a[4]; int parts = take<uint16_t>(p), n = take<uint16_t>(p); if (n != PB_BONES) return; for (int k = 0; k < n; k++) { S.rest[k] = take<vec3>(p); S.parent[k] = take<int16_t>(p); }
-    for (int k = 0; k < parts; k++) { Part q; int l = take<uint8_t>(p); q.name.assign((const char*)p, size_t(l)); p += l; q.layer = take<uint8_t>(p); q.kind = take<uint8_t>(p); q.ranges = take<uint8_t>(p); uint32_t nv[3], ni[3]; for (int r = 0; r < q.ranges; r++) { nv[r] = take<uint32_t>(p); ni[r] = take<uint32_t>(p); }
+    for (int k = 0; k < parts; k++) { Piece q; int l = take<uint8_t>(p); q.name.assign((const char*)p, size_t(l)); p += l; q.layer = take<uint8_t>(p); q.kind = take<uint8_t>(p); q.ranges = take<uint8_t>(p); uint32_t nv[3], ni[3]; for (int r = 0; r < q.ranges; r++) { nv[r] = take<uint32_t>(p); ni[r] = take<uint32_t>(p); }
         for (int r = 0; r < q.ranges; r++) { const uint32_t base = uint32_t(S.v.size()); q.r[r] = {uint32_t(S.i.size()), ni[r], base}; S.v.resize(base + nv[r]); memcpy(&S.v[base], p, nv[r] * sizeof(Corner)); p += nv[r] * sizeof(Corner); for (uint32_t j = 0; j < ni[r]; j++) S.i.push_back(base + take<uint32_t>(p)); }
         S.part.push_back(q); }
     const auto clips = [](const std::vector<uint8_t>& b) { if (b.size() < 8 || memcmp(&b[0], "CLIP", 4)) return; const uint8_t* p = &b[4]; const int count = take<uint16_t>(p); if (take<uint16_t>(p) != PB_BONES) return;
@@ -136,10 +136,10 @@ bool personLine(const std::string& l, std::vector<PersonDraw>& people, World& w)
 // ---- drawing ---------------------------------------------------------------------
 void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
 static const int TW = PB_BONES * 6 + 10, ROWS = 128;    // of the texture of bones: this frame's matrices, last frame's, then place and colours
-static bool wears(const Part& p, const PersonDraw& d) {      // names of parts: head hands hair0.. eyes | top_summer legs shoes bag cap ...; without a season it goes with every outfit
+static bool wears(const Piece& p, const PersonDraw& d) {      // names of parts: head hands hair0.. eyes | top_summer legs shoes bag cap ...; without a season it goes with every outfit
     static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; bool any = false, mine = false; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) { any = true; mine |= k == d.outfit; } if (any && !mine) return false; if (p.name.rfind("bag", 0) == 0) return d.bag; if (p.name.rfind("cap", 0) == 0) return d.capOn; if (p.name.rfind("hair", 0) == 0) return p.name[4] == char('0' + d.hair) && !(d.capOn && p.name.size() > 5); return true;
 }
-static bool ofHead(const Part& p) { return p.name.rfind("head", 0) == 0 || p.name.rfind("hair", 0) == 0 || p.name.rfind("eyes", 0) == 0 || p.name.rfind("brows", 0) == 0 || p.name.rfind("cap", 0) == 0 || p.name.rfind("topb", 0) == 0; }
+static bool ofHead(const Piece& p) { return p.name.rfind("head", 0) == 0 || p.name.rfind("hair", 0) == 0 || p.name.rfind("eyes", 0) == 0 || p.name.rfind("brows", 0) == 0 || p.name.rfind("cap", 0) == 0 || p.name.rfind("topb", 0) == 0; }
 void Renderer::loadPeople() {
     personLoad(); if (!S.ok) return; auto& f = folk; f.p = build("person.vert", "person.frag"); f.sh = build("person.vert", "person.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& p : S.part) { char b[96]; snprintf(b, sizeof b, "assets/person/%02d_%s_", p.layer, p.name.c_str()); if (p.layer >= int(a.size())) { a.push_back(assetPath(std::string(b) + "c.jpg")); n.push_back(assetPath(std::string(b) + "n.jpg")); } }
     loadArray(f.alb, a, std::min(1024, texSize), bc, 0); loadArray(f.nrm, n, std::min(1024, texSize), bc, 1);
@@ -157,7 +157,7 @@ void Renderer::sendPeople(const Camera& cam) {      // matrices of everybody, be
     glBindTexture(GL_TEXTURE_2D, f.bones); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TW, f.n, GL_RGBA, GL_FLOAT, t.data()); (void)cam;
 }
 void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& range, bool head) {      // range: which of the three meshes, -1 not at all
-    auto& f = folk; if (!f.n) return; static std::vector<float> rows; struct Job { const Part* p; int r; uint32_t first, n; }; static std::vector<Job> jobs; rows.clear(); jobs.clear(); int lod[ROWS]; bool any = false; for (int k = 0; k < f.n; k++) { lod[k] = range(people[size_t(k)]); any |= lod[k] >= 0; } if (!any) return;
+    auto& f = folk; if (!f.n) return; static std::vector<float> rows; struct Job { const Piece* p; int r; uint32_t first, n; }; static std::vector<Job> jobs; rows.clear(); jobs.clear(); int lod[ROWS]; bool any = false; for (int k = 0; k < f.n; k++) { lod[k] = range(people[size_t(k)]); any |= lod[k] >= 0; } if (!any) return;
     for (auto& q : S.part) for (int r = 0; r < q.ranges; r++) { Job j{&q, r, uint32_t(rows.size()), 0}; for (int k = 0; k < f.n; k++) if (lod[k] >= 0 && std::min(lod[k], q.ranges - 1) == r && wears(q, people[size_t(k)]) && (head || !people[size_t(k)].noHead || !ofHead(q))) { rows.push_back(float(k)); j.n++; } if (j.n) jobs.push_back(j); }
     glBindVertexArray(f.vao); glBindBuffer(GL_ARRAY_BUFFER, f.row); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(rows.size() * 4), rows.data(), GL_STREAM_DRAW); bind(0, GL_TEXTURE_2D_ARRAY, f.alb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, f.nrm, p, "uNrm"); bind(2, GL_TEXTURE_2D, f.bones, p, "uBones"); glDisable(GL_CULL_FACE);
     for (auto& j : jobs) { glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)(size_t(j.first) * 4)); const auto& r = j.p->r[j.r]; glDrawElementsInstanced(GL_TRIANGLES, GLsizei(r.count), GL_UNSIGNED_INT, (void*)(size_t(r.first) * 4), GLsizei(j.n)); gMeter.draws++; gMeter.tris += int(r.count / 3 * j.n); stats[1]++; stats[2] += int(r.count / 3 * j.n); }
