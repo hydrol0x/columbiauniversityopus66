@@ -7,3 +7,7 @@ std::vector<vec2> northShops();      // where shops stand north of 122nd Street 
 bool shopWall(World& w, int bin, const Face& f, bool guess);      // whether this wall has shops at all; guess: what its place on the map suggests
 void houseDoor(World& w, const Face& f, float x, float ground, Tint cloth, bool canopy);      // what stands round the door of an apartment house: two lanterns, and a canopy to the kerb
 bool onAvenue(const Face& f);      // on the building line of Broadway or Amsterdam Avenue and facing it; close to a corner the nearest road is the side street
+bool houseNumber(const Face& f, float u, float lo, float hi, std::string& number, std::string& street);      // the city's number for a door at u, taken once (area_shopprint.cpp)
+void canopyPrint(World& w, vec3 p, float yaw, float hw, const std::string& number, const std::string& street);
+void chalk(MeshBuilder& b, float s, int v);
+void shopPrint(World& w);

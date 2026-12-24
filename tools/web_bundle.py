@@ -10,7 +10,7 @@ for n, st in (('terrain', 4), ('buildings', 12), ('ground', 36), ('riverpark', 1
     if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src): subprocess.run([f'{R}/build/morningside', '--pack', src, dst, str(st)], check=True)
     core.append((f'assets/world/{n}.pak', open(dst, 'rb').read()))
 for n in ('features', 'riverside'): core.append((f'assets/world/{n}.json', open(f'{R}/assets/world/{n}.json', 'rb').read()))
-for n in ('caps.txt', 'close_ground.bin', 'close_z.bin', 'paving.bin', 'north_ground.bin', 'skyline.pak', 'skyland.pak', 'skyroad.pak', 'chapel_light.pak'): core.append((f'assets/world/{n}', open(f'{R}/assets/world/{n}', 'rb').read()))
+for n in ('caps.txt', 'close_ground.bin', 'close_z.bin', 'paving.bin', 'north_ground.bin', 'south_ground.bin', 'south_far.bin', 'skyline.pak', 'skyland.pak', 'skyroad.pak', 'chapel_light.pak'): core.append((f'assets/world/{n}', open(f'{R}/assets/world/{n}', 'rb').read()))
 core.append(('assets/world/rooftone.bin', open(f'{R}/assets/world/rooftone.bin', 'rb').read()))      # how pale each flat roof is
 core.append(('assets/world/floors.txt', open(f'{R}/assets/world/floors.txt', 'rb').read()))      # the ground on the plots that no house covers
 for d in ('shaders', 'assets/ui', 'assets/models', 'assets/type', 'assets/person', 'assets/birds'):

@@ -5,7 +5,7 @@
 #include "halls_kit.h"
 namespace halls {
 inline Tint dim(Tint t, float k) { auto f = [&](uint8_t c) { return uint8_t(clampf(c * k + .5f, 0, 255)); }; return {f(t.r), f(t.g), f(t.b)}; }
-const Tint WHITEROOF{190, 191, 196}, EDGE{160, 158, 164}, GALV{204, 210, 215};
+const Tint WHITEROOF{170, 171, 175}, EDGE{160, 158, 164}, GALV{204, 210, 215};
 // soft dark patches where water stands, 1 = clean
 inline float puddle(float x, float y) { return 1 - .035f * (std::sin(x * .43f + 1.7f * std::sin(y * .31f)) * std::sin(y * .57f + x * .11f) + 1) - .02f * std::sin(x * 1.9f + 2 * std::sin(y * 1.3f)); }
 // Rolls of roofing side by side over x0..x1, y0..y1. keep(x, y): which part of the rectangle is roof; bx, by: lines on which keep() changes. Z: height.

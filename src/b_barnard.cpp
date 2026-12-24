@@ -26,7 +26,7 @@ void pane(World& w) {                                                    // shee
 // ---- main gate, fence, booth ---------------------------------------------------------------
 namespace {
 const float FX = -164.5f, GY = .43f;                                     // fence line; middle of the gate
-const Tint GS{190, 184, 180}, GSD{170, 164, 160}, JT{92, 88, 88};                        // pale pink-grey stone of the piers
+const Tint GS{198, 179, 173}, GSD{178, 159, 153}, JT{92, 88, 88};                        // pale pink-grey stone of the piers
 void solid(World& w, float x0, float y0, float x1, float y1, float z0, float z1) {     // collision box without a drawn surface
     vec3 c[4] = {{x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0}}, U{0, 0, z1 - z0}; for (int k = 0; k < 4; k++) { vec3 a = c[k], b = c[(k + 1) & 3]; for (vec3 q : {a, b, b + U, a, b + U, a + U}) w.colTri.push_back(q); }
 }
@@ -78,9 +78,9 @@ void booth(World& w) {                                                   // guar
     const float g0 = z + 1.20f, g1 = z + 2.12f, gm = (g0 + g1) / 2, gh = (g1 - g0) / 2; auto glass = [&](float x, float y, float yaw, float hw, float zc, float hh, int k) { w.put("bn_pane", {x, y, zc}, yaw, hw, hh, {}, 1, dim(k * 10 + 2)); };
     glass((x0 + x1) / 2, y0 + .012f, 0, .46f, gm, gh, 2); glass((x0 + x1) / 2, y1 - .012f, PI, .46f, gm, gh, 3); const float w0 = 3.50f, w1 = 4.02f;
     b.tint = F; b.box({x1 - .02f, 4.14f, z + .1f}, {x1 + .012f, 4.25f, e}, M_PAINT, 1 | 16 | 32); b.tint = N; b.box({x1 - .02f, 3.34f, z + .12f}, {x1 + .02f, 4.12f, z + 2.16f}, M_PAINT, 1); glass(x1 + .026f, (w0 + w1) / 2, PI / 2, .25f, gm - .02f, gh - .02f, 4); b.tint = {150, 146, 142}; for (float y : {w0, w1 - .024f}) b.box({x1 + .02f, y, g0}, {x1 + .044f, y + .024f, g1 - .02f}, M_PAINT, 1); for (float q : {g0, gm - .02f, g1 - .044f}) b.box({x1 + .02f, w0, q}, {x1 + .044f, w1, q + .026f}, M_PAINT, 1); for (float y : {4.09f, 4.12f}) b.box({x1 + .012f, y, z + .12f}, {x1 + .03f, y + .010f, z + 2.16f}, M_PAINT, 1); b.tint = {}; b.box({x1 + .02f, 3.38f, z + 1.02f}, {x1 + .06f, 3.43f, z + 1.12f}, M_CHROME, 1);
-    auto notice = [&](float a, float c, float d, float e1, Tint t) { b.tint = t; b.quad({x1 + .024f, a, z + d}, {x1 + .024f, c, z + d}, {x1 + .024f, c, z + e1}, {x1 + .024f, a, z + e1}, M_PAINT); }; notice(3.00f, 3.24f, 1.16f, 1.72f, {34, 42, 64}); notice(4.42f, 4.62f, 1.30f, 1.62f, {28, 36, 60}); notice(3.02f, 3.25f, .58f, .90f, {120, 134, 140}); b.tint = {206, 214, 190}; b.quad({x0 + .86f, y0 - .006f, z + 1.32f}, {x0 + 1.12f, y0 - .006f, z + 1.32f}, {x0 + 1.12f, y0 - .006f, z + 1.62f}, {x0 + .86f, y0 - .006f, z + 1.62f}, M_SIGN);
+    w.put("note_booth", {x1 + .024f, 3.12f, z + 1.44f}, PI / 2); w.put("note_blue0", {x1 + .024f, 4.52f, z + 1.46f}, PI / 2, 0, 0, {}, .92f); w.put("notice_paper", {x1 + .024f, 3.135f, z + .74f}, PI / 2, 0, 0, {}, 1.06f); w.put("note_green", {x0 + .99f, y0 - .006f, z + 1.47f}, 0, 0, 0, {}, 1.1f);
     // hipped metal roof with standing seams
-    const float a0 = x0 - .16f, a1 = x1 + .16f, c0 = y0 - .16f, c1 = y1 + .16f, xm = (a0 + a1) / 2, zr = e + .68f, r0 = c0 + .84f, r1 = c1 - .84f; b.tint = {44, 47, 50}; const Mat M = M_CARPAINT; b.box({a0, c0, e - .02f}, {a1, c1, e + .08f}, M_PAINT); const float ze = e + .08f; vec3 A{a0, c0, ze}, B{a1, c0, ze}, C{a1, c1, ze}, Dd{a0, c1, ze}, R0{xm, r0, zr}, R1{xm, r1, zr}; b.quad(B, C, R1, R0, M); b.quad(Dd, A, R0, R1, M); b.tri(A, B, R0, M); b.tri(C, Dd, R1, M);
+    const float a0 = x0 - .16f, a1 = x1 + .16f, c0 = y0 - .16f, c1 = y1 + .16f, xm = (a0 + a1) / 2, zr = e + .68f, r0 = c0 + .84f, r1 = c1 - .84f; b.tint = {70, 80, 96}; const Mat M = M_PAINT; b.box({a0, c0, e - .02f}, {a1, c1, e + .08f}, M_PAINT); const float ze = e + .08f; vec3 A{a0, c0, ze}, B{a1, c0, ze}, C{a1, c1, ze}, Dd{a0, c1, ze}, R0{xm, r0, zr}, R1{xm, r1, zr}; b.quad(B, C, R1, R0, M); b.quad(Dd, A, R0, R1, M); b.tri(A, B, R0, M); b.tri(C, Dd, R1, M);
     auto seam = [&](vec3 p, vec3 q) { b.cyl(p, q, .016f, .016f, 4, M, false); }; seam(A, R0); seam(B, R0); seam(C, R1); seam(Dd, R1); seam(R0, R1); for (int k = 1; k < 7; k++) { float y = mixf(c0, c1, k / 7.f), u = y < r0 ? (y - c0) / (r0 - c0) : y > r1 ? (c1 - y) / (c1 - r1) : 1; for (int s = 0; s < 2; s++) seam({s ? a1 : a0, y, ze}, {mixf(s ? a1 : a0, xm, u), y, mixf(ze, zr, u)}); } for (int s = 0; s < 2; s++) seam({xm, s ? c1 : c0, ze}, {xm, s ? r1 : r0, zr}); b.tint = {};
 }
 void gate(World& w) {
@@ -123,6 +123,7 @@ void paveGaps(World& w) {
 }
 Json num(float v) { Json j; j.t = Json::Num; j.n = v; return j; }
 }
+void barnardCourtGround(World& w);      // b_barnardcourt.cpp
 void barnardGround(World& w) {                                           // called by loadWorld in place of the plain patches it used to lay here
     if (!owned(1082351)) return;
     for (auto& kv : w.ground) { if (kv.first.compare(0, 3, "rp_") == 0) continue; std::vector<SurfTri> o, q; o.reserve(kv.second.size()); for (auto& t : kv.second) { bool in = std::max({t.a.x, t.b.x, t.c.x}) > -226 && std::min({t.a.x, t.b.x, t.c.x}) < -134 && std::max({t.a.y, t.b.y, t.c.y}) > -78 && std::min({t.a.y, t.b.y, t.c.y}) < 96; (in ? q : o).push_back(t); } if (q.empty()) continue; cutTris(q, {1, 0}, TERX);
@@ -142,6 +143,7 @@ void barnardGround(World& w) {                                           // call
     auto tree = [&](float x, float y, float dbh, const char* sp) { Tree t; t.p = {x, y, w.groundZ(x, y)}; t.dbh = dbh; t.species = sp; w.trees.push_back(t); }; tree(-167.2f, 12.3f, .74f, "pin oak"); tree(-168.0f, 21.6f, .56f, "pin oak"); tree(-167.1f, -9.3f, .82f, "pin oak"); tree(-169.6f, -18.4f, .46f, "pin oak"); tree(-176.5f, 60, .40f, "northern red oak");
     for (auto& kv : w.feat.o) if (kv.first == "conifers") { auto ever = [&](float x, float y, float h, const char* id) { Json j; j.t = Json::Arr; j.a = {num(x), num(y), num(h)}; if (id) { Json s; s.t = Json::Str; s.s = id; j.a.push_back(s); } kv.second.a.push_back(j); };
         ever(-169.6f, 17.4f, 2.4f, "yew"); if (kv.second.a.size() % 2) ever(-170.8f, 25.4f, 2.2f, "yew"); ever(-177.6f, 32.4f, 10.6f, nullptr); ever(-171.8f, 9.6f, 1.9f, "yew"); ever(-171.4f, 47.4f, 15.0f, nullptr); }
+    barnardCourtGround(w);
 }
 namespace {
 void apron(World& w) {                                                    // the survey leaves a slit of nothing between the paving and the walls: a narrow strip of paving closes it
