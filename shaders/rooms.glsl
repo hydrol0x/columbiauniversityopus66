@@ -33,6 +33,7 @@ vec3 roomPicture(vec3 o, vec3 d, vec3 S, float pic, vec3 tint, vec3 lamp, float 
     float shine = smoothstep(.72, .92, B.a) * (1. - hid), paint = sat(B.a * 2.) * (1. - shine); vec3 pt = mix(vec3(1.), tint, paint);
     vec2 lv = roomLevel(); vec3 gl; if ((pic > 15.9 && pic < 18.9 || pic > 29.9 && pic < 30.9) && dist < 60. && globes(int(pic), p * S, v * S, t, 1.1 / PIXH, gl)) return gl * lamp * (.50 * mix(lv.x, 1., .4));
     vec3 lit = A * info.y; float ll = dot(lit, vec3(.2126, .7152, .0722)); lit *= min(1., (.75 + .25 * ll) / max(ll, .01));      // the ceiling over a lamp, all one sees of a high room from below, does not burn
+    if (day < 1.5 && !(pic > 15.9 && pic < 18.9 || pic > 29.9 && pic < 30.9)) lamp *= mix(1., mix(.40, 1., smoothstep(4., 30., dist)), sat(LAMPS / max(ROOMS, 1e-4) * 3000.));      // after dark, close to a lit window on a dark wall, the eye gets used to the window and not to the wall
     return pt * (lit * (1. - shine) * lamp * (lv.x * .0195) + B.rgb * info.z * day * INTERIOR * (lv.y * .036) * dayTint()) + A * shine * lamp * (.50 * mix(lv.x, 1., .4));
 }
 // The room of a window that src/rooms.cpp has given one: its number stands in the instance. False if the pane does not lie in the wall the room belongs to.
