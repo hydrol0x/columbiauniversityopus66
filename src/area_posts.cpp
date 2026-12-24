@@ -38,6 +38,8 @@ void build(World& w) {
     for (float x : {-74.7f, -76.2f, -77.7f, -79.2f}) put(w, "bike_post", x, 74.6f, 90);      // kid 770: Havemeyer
     put(w, "bike_post", 77.2f, 74.75f, 45);      // 792: Schermerhorn
     for (float y : {-172.3f, -173.1f, -173.9f, -174.7f}) put(w, "bike_post", -95.6f, y, 0);      // kid 2670, 2720: Furnald, south of the steps
+    for (float x : {-101.7f, -103.5f, -105.3f, -107.1f, -108.9f}) put(w, "bike_post", x, -189.86f, 90);      // kid 2740: lane between Furnald and Lerner, by the granite wall
+    for (float y : {-217.4f, -219.3f}) put(w, "bike_post", -53.75f, y, 0);      // kid 2610: Lerner's wall; how far south is a guess
     for (float x : {-71.3f, -70.1f}) put(w, "bike_post", x, 180.9f, 90);      // kid 960: Pupin's south wall
     for (float x : {58.3f, 60.7f, 63.3f, 64.55f, 68.65f}) put(w, "bike_post", x, -138.25f, 90);                                      // 1356: on Hamilton's south pads
     // direction boards and signs
