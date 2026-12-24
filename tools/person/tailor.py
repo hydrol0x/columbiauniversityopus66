@@ -23,7 +23,7 @@ def paint(name, g, h):
         f = (g['nx'] > .3); s = np.maximum(s, f * line(y, .036 - .036 * np.clip((.885 - z) / .035, 0, 1) ** 2, .0010) * (z > .85) * (z < .985)); H -= .0011 * f * line(y, 0, .0013) * (z > .84) * (z < .985); c = c * (1 - s[..., None] * .8) + np.array([.42, .27, .11]) * s[..., None] * .8; H += .0005 * s; H += .00007 * np.sin((warp + weft) * np.pi / 1.5); rough = .83 - .05 * fade[..., 0]
         bt = np.hypot(y, z - .995); b = (bt < .0085) & (g['nx'] > .3); c[b] = (.30, .25, .19); rough[b] = .42; H += .0025 * np.sqrt(np.clip(1 - (bt / .0085) ** 2, 0, 1)) * (g['nx'] > .3)
     else:
-        c = np.full((N, N, 3), .80) * (1 + .018 * n2[..., None] + .02 * n3[..., None]); rough[:] = dict(tee=.88, hoodie=.93, puffer=.52)[name]; hem, top, cuff, seam = g['ring_low'], g['ring_top'], g['ring_arm'], g['seam']
+        c = np.full((N, N, 3), .80) * (1 + .018 * n2[..., None] + .02 * n3[..., None]); rough[:] = dict(tee=.88, hoodie=.93, puffer=.56)[name]; hem, top, cuff, seam = g['ring_low'], g['ring_top'], g['ring_arm'], g['seam']
         if name == 'tee':
             H += .0010 * (top < .021); H -= .0009 * line(top, .0215, .0010); H += .00035 * (top < .020) * np.sin(g['along'] * 2 * np.pi / .0030); 
             for r in (hem, cuff): H -= .0005 * line(r, .0205, .0008); H -= .0004 * line(r, .0235, .0007); H += .0004 * (r < .022)
@@ -31,11 +31,13 @@ def paint(name, g, h):
         if name == 'hoodie':
             for r, w in ((hem, .058), (cuff, .062)): H += .0013 * (r < w) * np.sin(g['along'] * 2 * np.pi / .0062); H -= .0020 * line(r, w, .0022)
             H -= .0011 * line(seam, 0, .0020); a, b = np.abs(y), z - .895; pk = np.maximum((a - np.where(b < .10, .155, .155 - (b - .10) * .75)) / .010, np.maximum(b - .175, -b) / .010); f = g['nx'] > .1; H += .0016 * f * np.clip(-pk, 0, 1); H -= .0011 * f * line(pk, -.9, .22); c *= (1 - .06 * np.clip(n1, 0, 2))[..., None]
-        if name == 'puffer': H -= .0006 * line(seam, 0, .0020)
+        if name == 'puffer':
+            H -= .0006 * line(seam, 0, .0020); f = (g['nx'] > .2); teeth = f * (np.abs(y) < .0045); flap = f * (np.abs(y) < .018); H += .0016 * flap - .0022 * teeth * (np.sin(z * 2 * np.pi / .0030) > 0) - .0010 * f * line(np.abs(y), .018, .0014); c = c * (1 - .72 * teeth)[..., None]      # the zip in front
+            H += .0004 * n2 * np.exp(-(g['quilt'] / .012) ** 2); H -= .0014 * line(g['quilt'], 0, .0011); H += .0005 * line(g['quilt'], 0, .0006) * (np.sin(warp * .9) > 0); H += .0012 * ((hem < .022) | (cuff < .022)) - .0012 * line(hem, .0225, .0015) - .0012 * line(cuff, .0225, .0015)
         c *= (1 - .10 * line(seam, 0, .0012))[..., None]
     return np.clip(c, 0, 1), rough, H
 for name in A[3:]:
-    v, rest, w, f = load(name); v, rest = calm(v, f, dict(tee=7, jeans=5, hoodie=6, puffer=4)[name]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
+    v, rest, w, f = load(name); v, rest = calm(v, f, dict(tee=7, jeans=14, hoodie=6, puffer=4)[name]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
     side = nf[:, 0] > 0
     if name == 'jeans': side = majority((cf[:, 0] > R['thigh_l'][0] - .005 - .05 * np.clip((.9 - cf[:, 2]), 0, .2)).astype(int), adj, 30) + 2 * (cf[:, 1] > 0)
     else:
@@ -51,16 +53,24 @@ for name in A[3:]:
     D = {n: away(m, rest, r) if len(r) else np.full(len(rest), 9.) for n, r in (('ring_top', top), ('ring_low', low), ('ring_arm', arms), ('seam', sv))}
     if name == 'puffer':      # down in tubes, sewn through every 8 cm: round the body, and round the sleeves
         q = rest[:, 2].copy()
-        for s_ in ('_l', '_r'): a_ = R['upperarm' + s_]; dx_ = R['hand' + s_] - a_; dx_ /= np.linalg.norm(dx_); t_ = (rest - a_) @ dx_; on = np.clip((np.abs(rest[:, 1]) - abs(a_[1]) - .0) / .02, 0, 1) * (np.sign(rest[:, 1]) == np.sign(a_[1])); q = q * (1 - on) + (t_ + R['upperarm_l'][2] % .08) * on
-        q += .004 * np.sin(rest[:, 1] * 31) * np.sin(rest[:, 2] * 17 + 1); tube = np.abs(np.sin(np.pi * q / .08)) ** .55; ends = np.clip(np.minimum(np.minimum(D['ring_low'], D['ring_top']), D['ring_arm']) / .05, .25, 1); n0 = pack.normals(v, vi[lp]); lump = np.sin(rest[:, 1] * 95 + 3 * np.sin(rest[:, 2] * 41)) * np.sin(rest[:, 2] * 78 + 2 * np.sin(rest[:, 1] * 37)); v = v + n0 * ((tube * (.017 + .0022 * lump) - .004) * ends)[:, None]; D['quilt'] = np.minimum(q % .08, .08 - q % .08)
+        for s_ in ('_l', '_r'): a_ = R['upperarm' + s_]; dx_ = R['hand' + s_] - a_; dx_ /= np.linalg.norm(dx_); t_ = (rest - a_) @ dx_; on = np.clip((np.abs(rest[:, 1]) - abs(a_[1]) - .0) / .02, 0, 1) * (np.sign(rest[:, 1]) == np.sign(a_[1])); q = q * (1 - on) + (t_ + R['upperarm_l'][2] % .066) * on
+        q += .003 * np.sin(rest[:, 1] * 31) * np.sin(rest[:, 2] * 17 + 1); tube = np.abs(np.sin(np.pi * q / .066)) ** .55; ends = np.clip(np.minimum(np.minimum(D['ring_low'], D['ring_top']), D['ring_arm']) / .05, .25, 1); n0 = pack.normals(v, vi[lp]); lump = np.sin(rest[:, 1] * 95 + 3 * np.sin(rest[:, 2] * 41)) * np.sin(rest[:, 2] * 78 + 2 * np.sin(rest[:, 1] * 37)); v = v + n0 * ((tube * (.0095 + .0016 * lump) - .002) * ends)[:, None]; D['quilt'] = np.minimum(q % .066, .066 - q % .066)
+    if UNDER[name]:      # what is worn over the trousers stays outside of them, also when it is made of few triangles
+        jv, _, _, jf = load('jeans'); jv = calm(jv, jf, 5, 40); jt = BVHTree.FromPolygons(jv.tolist(), jf); gap = dict(tee=.009, hoodie=.013, puffer=.016)[name]
+        for _ in range(3):
+            for i in np.nonzero(v[:, 2] < 1.06)[0]:
+                q, n, _, _ = jt.find_nearest(Vector(v[i])); d_ = (Vector(v[i]) - q).dot(n)
+                if d_ < gap and (Vector(v[i]) - q).length < .06 and n.x * q.x + n.y * q.y > .25 * np.hypot(q.x, q.y):      # (the inner side of the waistband does not count)
+                    v[i] += np.array(n) * (gap - d_)
+            v = calm(v, f, 2, 8)
     # the draped shape is the fine one
     tri_v = vi[lp]; hn = pack.normals(v, tri_v); own = BVHTree.FromPolygons(v.tolist(), f); others = [trees['body']]
     for u in UNDER[name]:
         if os.path.exists('%s/%s.npz' % (CL, u)): vv, _, _, ff = load(u); others.append(BVHTree.FromPolygons(vv.tolist(), ff))
     ao = open_(v, hn, [own] + others); e = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); sm = v.copy(); cnt = np.bincount(e.ravel(), minlength=len(v))[:, None]
     for _ in range(12): s_ = np.zeros_like(sm); np.add.at(s_, e[:, 0], sm[e[:, 1]]); np.add.at(s_, e[:, 1], sm[e[:, 0]]); sm = sm * .5 + .5 * s_ / cnt
-    bump = np.clip(((v - sm) * hn).sum(1) / .004, -1, 1); at = np.concatenate([hn, ao[:, None], rest, D['ring_top'][:, None], D['ring_low'][:, None], D['ring_arm'][:, None], D['seam'][:, None], bump[:, None], pack.normals(rest, tri_v)[:, :1]], 1)[vi]; img, hit = raster.draw(uv, lp, np.concatenate([at, uv], 1), N); hnm = img[..., :3] / np.maximum(np.linalg.norm(img[..., :3], axis=-1, keepdims=True), 1e-9)
-    g = dict(ao=img[..., 3], rest=img[..., 4:7], ring_top=img[..., 7], ring_low=img[..., 8], ring_arm=img[..., 9], seam=img[..., 10], bump=img[..., 11], nx=img[..., 12], uv=img[..., 13:15]); E = np.linalg.norm(rest[tri_v[:, 1]] - rest[tri_v[:, 0]], axis=1).sum() / np.linalg.norm(uv[lp[:, 1]] - uv[lp[:, 0]], axis=1).sum() / N; g['px'] = E; print(name, '%.2f mm a texel, %.0f %% of the square used' % (E * 1000, hit.mean() * 100), len(rings), 'openings')
+    bump = np.clip(((v - sm) * hn).sum(1) / .004, -1, 1); at = np.concatenate([hn, ao[:, None], rest, D['ring_top'][:, None], D['ring_low'][:, None], D['ring_arm'][:, None], D['seam'][:, None], bump[:, None], D.get('quilt', D['seam'])[:, None], pack.normals(rest, tri_v)[:, :1]], 1)[vi]; img, hit = raster.draw(uv, lp, np.concatenate([at, uv], 1), N); hnm = img[..., :3] / np.maximum(np.linalg.norm(img[..., :3], axis=-1, keepdims=True), 1e-9)
+    g = dict(ao=img[..., 3], rest=img[..., 4:7], ring_top=img[..., 7], ring_low=img[..., 8], ring_arm=img[..., 9], seam=img[..., 10], bump=img[..., 11], quilt=img[..., 12], nx=img[..., 13], uv=img[..., 14:16]); E = np.linalg.norm(rest[tri_v[:, 1]] - rest[tri_v[:, 0]], axis=1).sum() / np.linalg.norm(uv[lp[:, 1]] - uv[lp[:, 0]], axis=1).sum() / N; g['px'] = E; print(name, '%.2f mm a texel, %.0f %% of the square used' % (E * 1000, hit.mean() * 100), len(rings), 'openings')
     p_ = g['rest']; g['along'] = np.where(np.abs(g['nx']) > .75, p_[..., 1], np.where(p_[..., 2] < 9, np.arctan2(p_[..., 1], p_[..., 0] + 1e-6) * .16, 0)); c, rough, H = paint(name, g, hit)
     # ranges
     lods = ranges(o, v, hn, w, RANGES[name])

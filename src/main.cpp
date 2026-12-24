@@ -83,6 +83,7 @@ static void settings(App& a) {
     for (int k : {SND_MASTER, SND_AMBIENCE, SND_STEPS}) panel::slider("Sound", soundRowName(k), [k] { return soundGet(k); }, [k](float v) { soundSet(k, v); }, 0, 1, .05f, panel::percent); panel::toggle("Sound", soundRowName(SND_MUTE), [] { return soundGet(SND_MUTE) > .5f; }, [](bool on) { soundSet(SND_MUTE, on); }, "N");
     panel::slider("Controls", "Mouse", [&a] { return a.me.set.mouse; }, [&a](float v) { a.me.set.mouse = v; }, .2f, 3, .05f, panel::percent); panel::toggle("Controls", "Fly", [&a] { return a.me.s.flying; }, [&a](bool on) { a.me.fly(on); }, "F"); panel::dontKeep("Fly");
     static const char* K[][2] = {{"W A S D", "walk"}, {"Shift", "jog, twice to sprint"}, {"left Alt", "walk slowly"}, {"Space", "jump, climb"}, {"X", "crouch"}, {"Z", "everything faster"}, {"C, wheel", "camera behind the shoulder"}, {"Tab", "next place"}, {"F, E and Q", "fly, up and down"}, {"M", "day, hour and weather"}, {"[ and ]", "clock, with Shift the date"}, {"V", "next weather"}, {"1 to 6", "ready-made lights"}, {", and .", "darker, brighter"}, {"+ and -", "render scale"}, {"J", "HDR"}, {"T, R", "winter covers, reflections"}, {"N", "sound off and on"}, {"H", "help at the left"}, {"Esc", "this menu"}}; for (auto& q : K) panel::hint("Keys", q[0], q[1]);
+    panel::choice("Controls", "Clothes", {"By season", "Summer", "Autumn", "Winter"}, [&a] { return a.body.outfit + 1; }, [&a](int k) { a.body.outfit = k - 1; }, "O"); panel::toggle("Controls", "Own body", [&a] { return a.body.show; }, [&a](bool on) { a.body.show = on; }, "B"); panel::toggle("Controls", "Backpack", [&a] { return a.body.bagOn; }, [&a](bool on) { a.body.bagOn = on; }, "K");
     panel::toggle("Graphics", "HDR", hdrAsked, hdrAsk, "J"); panel::dontKeep("HDR"); panel::slider("Graphics", "Brightest light in HDR", hdrLimit, hdrSetLimit, 1.5f, 8, .5f, [](float v) { char b[32]; snprintf(b, sizeof b, "%.1f x white", v); return std::string(b); }); panel::note("Graphics", hdrStatus);
 }
 static float penText(std::vector<float>& o, float x, float y, float px, const std::string& s, const float c[4], bool measure);
@@ -97,6 +98,7 @@ static void update(App& a, float dt) {
     auto K = [&](int k) { return down(a, k); }; Camera& c = a.cam; float f = (K(GLFW_KEY_W) || K(GLFW_KEY_UP)) - (K(GLFW_KEY_S) || K(GLFW_KEY_DOWN)), s = (K(GLFW_KEY_D) || K(GLFW_KEY_RIGHT)) - (K(GLFW_KEY_A) || K(GLFW_KEY_LEFT)); bool run = K(GLFW_KEY_LEFT_SHIFT);
     for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k)) choosePreset(a, k); if (pressed(a, GLFW_KEY_F)) { a.me.fly(!a.me.s.flying); } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_J)) hdrAsk(!hdrAsked()); if (pressed(a, GLFW_KEY_N)) soundSet(SND_MUTE, 1 - soundGet(SND_MUTE)); if (pressed(a, GLFW_KEY_T)) a.r.dayOn = !a.r.showDay(); if (pressed(a, GLFW_KEY_TAB)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
     if (pressed(a, GLFW_KEY_EQUAL)) a.r.resize(a.r.W, a.r.H, a.r.scale < .99f && a.r.scale > .87f ? 1.f : std::min(1.5f, a.r.scale + .1f)); if (pressed(a, GLFW_KEY_MINUS)) a.r.resize(a.r.W, a.r.H, std::max(.4f, a.r.scale - .1f)); if (pressed(a, GLFW_KEY_R)) a.r.ssrOn = !a.r.ssrOn; a.r.expoBias += dt * ((K(GLFW_KEY_PERIOD) ? 1.f : 0) - (K(GLFW_KEY_COMMA) ? 1.f : 0)); clockKeys(a, dt);
+    if (pressed(a, GLFW_KEY_O)) a.body.outfit = (a.body.outfit + 2) % 4 - 1; if (pressed(a, GLFW_KEY_B)) a.body.show = !a.body.show; if (pressed(a, GLFW_KEY_K)) a.body.bagOn = !a.body.bagOn;
     if (pressed(a, GLFW_KEY_C)) a.me.set.third = !a.me.set.third; if (pressed(a, GLFW_KEY_X)) a.me.set.crouch = !a.me.set.crouch; if (pressed(a, GLFW_KEY_Z)) a.me.set.hurry = !a.me.set.hurry;
     Intent in; in.ahead = f; in.aside = s; in.fast = run; in.slow = K(GLFW_KEY_LEFT_ALT); in.jump = K(GLFW_KEY_SPACE); in.up = float(K(GLFW_KEY_E) || in.jump) - float(K(GLFW_KEY_Q)); if (!gHeadless) padKeys(a, in, dt); in.yaw = c.yaw; in.pitch = c.pitch;
 #ifndef __EMSCRIPTEN__
@@ -128,9 +130,12 @@ static void tick() {
 #endif
     int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask);
     { const bool was = panel::open(); static bool back = false; panel::poll(a.win, dt, w, h, !a.grabbed); if (panel::open() && !was) { back = a.grabbed; if (back) lookRound(a, false); } if (!panel::open() && was && back && !glfwWindowShouldClose(a.win)) lookRound(a, true); }
-    a.r.paused = panel::paused(); if (!a.r.paused) { update(a, dt); trafficStep(a.w, dt, a.cam.p, !a.me.s.flying); } else a.cam.fov = a.me.set.fov;
-    { const Walker& s = a.me.s; a.body.day = a.r.dayShown; a.r.people.clear(); if (!a.r.paused) a.body.step(s, dt); if (a.body.seen(s)) a.r.people.push_back(a.body.d);      // the player first (person.h), then the others
-      if (!a.r.paused) gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt); gPeople.draw(a.cam, a.r.people, a.r.paused); }
+    a.r.paused = panel::paused(); if (!a.r.paused) {
+        update(a, dt); trafficStep(a.w, dt, a.cam.p, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(a.me.s, dt); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d);      // people: the player first (person.h)
+        const Walker& s = a.me.s; gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt); gPeople.draw(a.cam, a.r.people);      // the others
+    } else if (static int shown = -1; shown != gPeople.level()) {      // switched in the menu: seen behind it at once
+        shown = gPeople.level(); a.r.people.clear(); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); gPeople.step(startMoment(a), a.cam.p, {0, 0, -99}, {0, 0}, 0); gPeople.draw(a.cam, a.r.people, true);
+    } else { a.cam.fov = a.me.set.fov; for (auto& d : a.r.people) d.before = d.now, d.at0 = d.at, d.yaw0 = d.yaw; }
     soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt);
     const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } a.r.frame(a.cam, dt, out); if (a.hud) drawHud(a, w, h, dt);
 #ifndef __EMSCRIPTEN__

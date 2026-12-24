@@ -28,8 +28,9 @@ int personClip(const char* n) { for (size_t k = 0; k < S.clip.size(); k++) if (S
 float personClipTime(int c) { return c >= 0 && c < int(S.clip.size()) ? S.clip[size_t(c)].sec : 1; }
 template <class T> static T take(const uint8_t*& p) { T t; memcpy(&t, p, sizeof t); p += sizeof t; return t; }
 static bool begins(const std::string& s, const char* w) { return s.rfind(w, 0) == 0; }
+static uint32_t capped = 0;                             // bodies with a part hair0cap: hair pressed down for the cap, which stands for hair0 then
 static void sortOut(Piece& p) {      // names of parts: head hands hair0.. eyes | top_summer legs shoes bag cap ...; without a season it goes with every outfit
-    static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) p.season = k; p.what = begins(p.name, "bag") ? 1 : begins(p.name, "cap") ? 2 : begins(p.name, "hair") ? (p.name.size() > 5 ? 4 : 3) : 0; if (p.what > 2) p.hair = p.name[4] - '0'; for (const char* w : {"head", "hair", "eyes", "brows", "cap", "topb"}) p.head |= begins(p.name, w);
+    static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) p.season = k; p.what = begins(p.name, "bag") ? 1 : begins(p.name, "cap") ? 2 : begins(p.name, "hair") ? (p.name.size() > 5 ? (p.name[5] == 'c' ? 5 : 4) : 3) : 0; if (p.what == 5) capped |= 1u << p.build; if (p.what > 2) p.hair = p.name[4] - '0'; for (const char* w : {"head", "hair", "eyes", "brows", "cap", "topb"}) p.head |= begins(p.name, w);
 }
 vec3 personSkin(int b) { static const vec3 T[8] = {{1, 1, 1}, {.95f, 1.6f, 2.2f}, {1, 1, 1.05f}, {1, 1, 1}, {.90f, 2.1f, 3.f}, {.95f, 1.5f, 2.2f}, {1, 1, 1.05f}, {1, 1, 1}}; return T[b & 7]; }      // the pictures of dark skin are far redder than skin is; measured against how they come out in the sun
 int personBuilds() { return int(S.cast.size()); }
@@ -86,6 +87,11 @@ static float onTread(vec3 p, vec3 F, float& g) {
     float z[17]; bool step = false; const float D = .05f; for (int k = 0; k < 17; k++) { const float f = floorUnder({p.x + F.x * (k - 8) * D, p.y + F.y * (k - 8) * D, p.z}, .55f, .8f); z[k] = f > -1e8f ? f : k ? z[k - 1] : p.z; if (k > 4 && k <= 12) step |= std::fabs(z[k] - z[k - 1]) > .07f; }
     g = z[8]; if (!step) return 0; float best = 9, at = 0; for (int a = 0; a < 17;) { int b = a; while (b + 1 < 17 && std::fabs(z[b + 1] - z[b]) < .07f) b++; const float x0 = a ? (a - 8.5f) * D : -9, x1 = b < 16 ? (b - 7.5f) * D : 9; if (x1 - x0 > .17f) { const float c = x1 - x0 < .32f ? (x0 + x1) / 2 : clampf(0, x0 + .15f, x1 - .15f); if (std::fabs(c) < best) { best = std::fabs(c); at = c; g = z[a]; } } a = b + 1; } return best < .3f ? at : 0;
 }
+// the slope under a shoe that stands at p; an edge of a step is none
+static vec3 floorTilt(vec3 p, float yaw) {
+    const vec3 F{std::cos(yaw), std::sin(yaw), 0}, L{-F.y, F.x, 0}; float z[4]; const vec3 q[4] = {p + F * .09f, p - F * .09f, p + L * .05f, p - L * .05f}; for (int k = 0; k < 4; k++) { z[k] = floorUnder({q[k].x, q[k].y, p.z}, .3f, .3f); if (z[k] < -1e8f) return {0, 0, 1}; }
+    const float a = (z[0] - z[1]) / .18f, b = (z[2] - z[3]) / .10f; if (std::fabs(a) > .4f || std::fabs(b) > .4f) return {0, 0, 1}; return normalize(vec3{0, 0, 1} - F * a - L * b);
+}
 static const int THIGH[2] = {30, 34}, ARM[2] = {7, 20}, HAND[2] = {11, 23};
 static float dutyAt(float v) { static const float V[8] = {.5f, 1.3f, 2, 2.6f, 3.2f, 4.2f, 6, 8}, D[8] = {.68f, .62f, .58f, .40f, .35f, .30f, .24f, .21f}; int k = 0; while (k < 6 && v > V[k + 1]) k++; return mixf(D[k], D[k + 1], clampf((v - V[k]) / (V[k + 1] - V[k]), 0, 1)); }      // share of the stride for which a foot is down, the same as in tools/person/motion.py
 void Figure::step(const Walker& w, float dt) {
@@ -129,7 +135,8 @@ void Figure::step(const Walker& w, float dt) {
         }
         if (f.down) f.tw = wrap(f.yaw - yaw); if (const float tw2 = f.tw; tw2 != 0) { const quat z = yawq(clampf(tw2, -.9f, .9f)); const vec3 o2 = rot(z, off); a = a + off - o2; fq[k] = z * fq[k]; bq[k] = z * bq[k]; }
         a = a + spin(f.pull, -H); a.z += (f.z - at.z) * (1 - air); if (air > .01f) { const float tuck = air * (w.stand == Walker::RISING ? .10f : .05f) * (1 + .5f * effort); a.z += tuck * (k ? 1.5f : .8f) + dip; a.x += air * (k ? -.10f : .07f) * (1 - effort); fq[k] = fq[k] * about({0, 1, 0}, air * .45f); }
-        if (const vec3 n = spin(w.normal, -H); ground && n.z < .9995f && n.z > .7f) { const quat t = mixq({0, 0, 0, 1}, between({0, 0, 1}, n), f.down ? 1.f : .5f); fq[k] = t * fq[k]; bq[k] = t * bq[k]; }
+        if (!f.down) f.floor = f.set ? vec3{0, 0, 1} : f.floor; else if (!f.set) f.floor = floorTilt(f.at, H + dir); f.set = f.down;
+        f.up = normalize(f.up + ((ground ? f.floor : vec3{0, 0, 1}) - f.up) * (1 - std::exp(-dt * 18))); if (f.up.z < .9995f) { const quat t = between({0, 0, 1}, spin(f.up, -H)); const vec3 o2 = rot(yawq(f.tw), off); a = a + o2 - rot(t, o2); fq[k] = t * fq[k]; bq[k] = t * bq[k]; }      // the sole lies on the slope, turned about the point that stands
         if (ground && !f.down && moving > .5f) {      // a foot on its way stays clear of the ground and of the steps before it, and comes down from above at the very end
             const float room = std::min(.018f, .45f * (1 - m2)); float up = 0; for (int e = 0; e < 3; e++) { const vec3 o = rot(e ? bq[k] : fq[k], e ? vec3{e == 1 ? .075f : 0.f, 0, -S.rest[th + 3].z} : vec3{-.062f, 0, -S.rest[th + 2].z}), q = at + spin(a + (e ? rot(fq[k], toBall) + o : o), H); for (int i = 0; i < 4; i++) { const float far = i * .05f; if (far > (1 - m2) * w.stride) break; const vec3 g{q.x + F.x * far, q.y + F.y * far, w.feet.z}; const float z = floorUnder(g, .55f, .8f); if (z > -1e8f) up = std::max(up, z + room - far * 1.3f - q.z); } }
             f.clear = std::max(up, f.clear * std::exp(-dt * 14)); a.z += std::min(f.clear, .35f);
@@ -158,7 +165,7 @@ bool personLine(const std::string& l, std::vector<PersonDraw>& people, World& w)
 // ---- drawing ---------------------------------------------------------------------
 void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
 static const int TW = PB_BONES * 6 + 10, ROWS = 128;    // of the texture of bones: this frame's matrices, last frame's, then place and colours
-static bool wears(const Piece& p, const PersonDraw& d) { return (p.season < 0 || p.season == d.outfit) && (p.what == 0 || (p.what == 1 ? d.bag : p.what == 2 ? d.capOn : p.hair == d.hair && !(p.what == 4 && d.capOn))); }
+static bool wears(const Piece& p, const PersonDraw& d) { return (p.season < 0 || p.season == d.outfit) && (p.what == 0 || (p.what == 1 ? d.bag : p.what == 2 ? d.capOn : p.hair == d.hair && (p.what == 5 ? d.capOn : p.what == 4 ? !d.capOn : !d.capOn || !(capped >> p.build & 1)))); }
 void Renderer::loadPeople() {
     personLoad(); if (!S.ok) return; auto& f = folk; f.p = build("person.vert", "person.frag"); f.sh = build("person.vert", "person.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& p : S.part) if (!p.build) { char b[96]; snprintf(b, sizeof b, "assets/person/%02d_%s_", p.layer, p.name.c_str()); if (p.layer >= int(a.size())) { a.push_back(assetPath(std::string(b) + "c.jpg")); n.push_back(assetPath(std::string(b) + "n.jpg")); } }
     if (S.cast.size() > 1) {      // the others: their own pictures behind the player's, or his
