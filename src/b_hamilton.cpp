@@ -329,7 +329,7 @@ void forecourt(World& w) {
     b.box({85.95f - .41f, -145.52f - .38f, ZH - .1f}, {85.95f + .41f, -145.52f + .38f, ZH + 1.3f}, M_GRANITE, 16 | 32);      // the block inside the pedestal is what one bumps into
     // clipped evergreens beside the piers, two pots at the doors, the ramp's railing
     plant(w, "yewegg", 75.35f, -147.8f, 1.90f, 3.9f); plant(w, "yewegg", 96.0f, -147.9f, 1.75f, 3.9f);
-    for (float x : {83.82f, 88.23f}) { const float zl = Z_DOOR - .02f; b.tint = {40, 40, 42}; b.box({x - .27f, -140.05f, zl - .02f}, {x + .27f, -139.51f, zl + .42f}, M_IRON, 16); b.tint = {}; plant(w, "box", x, -139.78f, .29f, .56f, {}, zl + .36f); }
+    for (float x : {83.82f, 88.23f}) { const float zl = Z_DOOR - .02f; if (w.proto("hm_box") < 0) { Proto P; P.name = "hm_box"; P.nlod = 1; P.dist[0] = 200; P.radius = .5f; P.collide = true; MeshBuilder m; m.tint = {40, 40, 42}; m.box({-.27f, -.27f, -.02f}, {.27f, .27f, .42f}, M_IRON, 16); P.lod[0].v = m.v; P.lod[0].i = m.i; w.addProto(std::move(P)); } w.put("hm_box", {x, -139.78f, zl}, 0); plant(w, "box", x, -139.78f, .29f, .56f, {}, zl + .36f); }
     for (int k = 0; k < 3; k++) if (w.proto("trash_campus") >= 0) w.put("trash_campus", {75.6f + .74f * k, -137.85f, Z_T});
     b.tint = {60, 60, 62}; b.railing({{91.9f, -141.35f, Z_T}, {97.2f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.railing({{91.9f, -139.6f, Z_T}, {91.9f, -141.35f, Z_T}}, .95f, M_IRON, 1.6f, 1); b.tint = {};
 }
