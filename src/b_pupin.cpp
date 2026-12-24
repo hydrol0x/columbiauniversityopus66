@@ -12,7 +12,7 @@ const Mat B = M_BRICK_HALL, L = M_LIMESTONE, C = M_COPPER, BR = M_TERRACOTTA;   
 const float XC = -62.85f, XA = -90.65f, XB = -77.0f, YS = 179.82f, YM = 182.90f, YN = 199.15f, YNC = 198.75f, XNR = -76.5f;       // west half; the east is its mirror image about XC
 const float ZP = 47.6f, ZB = 51.1f, ZM = 67.7f, ZA = 68.9f, ZT = 75.2f, ZF = 78.05f, ZE = 79.42f, QW = 1.28f, QI = 1.35f;      // levels; widths of the stone strips at the outer and the inner corners
 const float ROW[5] = {51.1f, 54.62f, 58.12f, 61.62f, 65.1f}, WH = 2.27f, HW = .76f, AW = .75f;
-const Tint BK{194, 160, 137}, ST{224, 214, 199}, STD{198, 187, 170}, WHT{226, 214, 200}, CU{170, 177, 176}, CREAM{214, 206, 186}, WS{244, 234, 217}, DKC{241, 225, 212}, MINT{132, 160, 143}, MORT{194, 167, 166}, BD{245, 235, 219};      // BD: the darker bricks set upright in the borders
+const Tint BK{208, 198, 195}, ST{224, 214, 199}, STD{198, 187, 170}, WHT{226, 214, 200}, CU{170, 177, 176}, CREAM{214, 206, 186}, WS{244, 234, 217}, DKC{241, 225, 212}, MINT{132, 160, 143}, MORT{194, 167, 166}, BD{245, 235, 219};      // BD: the darker bricks set upright in the borders
 float mir(float x) { return 2 * XC - x; }
 
 // ---- parts ---------------------------------------------------------------------------
@@ -28,11 +28,12 @@ struct Kit : MeshBuilder {
 };
 void add(World& w, const char* n, Kit* k, int nlod, float d0, float d1, float d2, float rad = 1) { Proto p; p.name = n; p.nlod = nlod; p.dist[0] = d0; p.dist[1] = d1; p.dist[2] = d2; p.dist[nlod - 1] = 1e9f; p.radius = rad; for (int l = 0; l < nlod; l++) { p.lod[l].v = k[l].v; p.lod[l].i = k[l].i; } w.addProto(std::move(p)); }
 // double-hung sash in a broad buff frame, one light over one; every level of detail keeps its panes in place, so that a blind can hang just behind them
+const int COAT = 62;      // facade.glsl: panes that mirror the sky strongly and blue, with little to see behind them by day (kid 944 to 950: the gap under an open sash is black, the pane beside it bright blue)
 const float YU = .04f, YL = .08f, FR = .085f;                           // upper and lower pane behind the frame's face, width of the frame
 void sash(World& w, const char* n) {
     Kit k[3]; const P A{-1, 0}, D{1, 0}, E{0, 0}; const float f = FR, s = .045f; const Mat F = M_SASH;
     for (int l = 0; l < 3; l++) {
-        Kit& b = k[l]; auto pane = [&](P x0, P x1, P z0, P z1, float y) { b.ti = 0; b.face(x0, x1, z0, z1, y, M_GLASS); b.ti = 255; }; auto fr = [&](P x0, P x1, P z0, P z1, float y0, float y1) { if (l == 2) b.face(x0, x1, z0, z1, y0, F); else b.bx(x0, x1, z0, z1, y0, y1, F); };
+        Kit& b = k[l]; auto pane = [&](P x0, P x1, P z0, P z1, float y) { b.ti = 0; b.coat = COAT; b.face(x0, x1, z0, z1, y, M_GLASS); b.ti = 255; b.coat = 0; }; auto fr = [&](P x0, P x1, P z0, P z1, float y0, float y1) { if (l == 2) b.face(x0, x1, z0, z1, y0, F); else b.bx(x0, x1, z0, z1, y0, y1, F); };
         fr(A, {-1, f}, A, D, -.03f, .10f); fr({1, -f}, D, A, D, -.03f, .10f); fr({-1, f}, {1, -f}, {1, -f}, D, -.03f, .10f); fr({-1, f}, {1, -f}, A, {-1, f}, -.03f, .10f);
         if (l == 0) { b.tint = {214, 214, 212}; for (float u : {-1.f, 1.f}) { const P a = u < 0 ? P{-1, 0} : P{1, -.028f}, c = u < 0 ? P{-1, .028f} : P{1, 0}; b.bx(a, c, A, D, -.05f, -.03f, F); } b.bx({-1, .028f}, {1, -.028f}, {1, -.028f}, D, -.05f, -.03f, F); b.tint = {}; }      // staff bead round the box
         for (int u = 0; u < 2; u++) { P z0 = u ? P{0, -.03f} : P{-1, f}, z1 = u ? P{1, -f} : P{0, .035f}; float y0 = u ? .02f : .06f, y1 = y0 + .035f; if (l == 0) { b.bx({-1, f}, {-1, f + s}, z0, z1, y0, y1, F); b.bx({1, -f - s}, {1, -f}, z0, z1, y0, y1, F); b.bx({-1, f + s}, {1, -f - s}, z0, {z0.a, z0.o + .06f}, y0, y1, F); b.bx({-1, f + s}, {1, -f - s}, {z1.a, z1.o - .06f}, z1, y0, y1, F); }
@@ -126,8 +127,8 @@ struct Side {
     // a blind hanging from the head: it hides behind the upper pane first, then behind the lower one
     void blind(float x, float zt, float zm, float zb, float hw, float down, float y0 = .13f, float yu = YU, float yl = YL) { if (down <= 0) return; const float r = g.f(); const Tint t = r < .7f ? MINT : r < .85f ? Tint{150, 148, 124} : Tint{144, 158, 148}; const float z = zt - (zt - zb) * std::min(1.f, down); auto q = [&](float a, float e, float y) { if (e - a > .03f) w.put("pu_shade", at(x, y0 + y - .014f, (a + e) / 2), f.yaw, hw, (e - a) / 2, t, 1, .4f); }; q(std::max(z, zm), zt, yu); if (z < zm) q(z, zm, yl); }
     void cooler(float x, float z0, float hw, float zt, char kind, float y) {      // unit in the upper light, boards or panes to either side of it on a thin rail
-        const Tint t = g.f() < .72f ? Tint{216, 216, 212} : Tint{188, 184, 170}; w.put("pu_cooler", at(x, y, z0), f.yaw, 0, 0, t); const float zb = z0 - .02f; if (hw <= 0) return; if (kind == '#' && hw > .4f) for (float s : {-1.f, 1.f}) { const float a = .335f, m = (a + hw) / 2; w.put("pu_board", at(x + s * m, y + .032f, (zb + zt) / 2), f.yaw, (hw - a) / 2, (zt - zb) / 2, CREAM); }
-        else for (float s : {-1.f, 1.f}) w.put("pu_board", at(x + s * .36f, y + .028f, (zb + zt) / 2), f.yaw, .022f, (zt - zb) / 2, {226, 226, 220}); w.put("pu_board", at(x, y + .026f, zb - .018f), f.yaw, hw, .022f, {222, 220, 212}); }
+        const Tint t = g.f() < .72f ? Tint{216, 216, 212} : Tint{188, 184, 170}; w.put("pu_cooler", at(x, y, z0), f.yaw, 0, 0, t); const float zb = z0 - .02f; if (hw <= 0) return; if (kind == '#' && hw > .4f) for (float s : {-1.f, 1.f}) { const float a = .335f, m = (a + hw) / 2; w.put("pu_board", at(x + s * m, y + .028f, (zb + zt) / 2), f.yaw, (hw - a) / 2, (zt - zb) / 2, CREAM); }
+        else for (float s : {-1.f, 1.f}) w.put("pu_board", at(x + s * .36f, y + .024f, (zb + zt) / 2), f.yaw, .022f, (zt - zb) / 2, {226, 226, 220}); w.put("pu_board", at(x, y + .022f, zb - .018f), f.yaw, hw, .022f, {222, 220, 212}); }
     void window(float x, float z0, float z1, float hw, char k, char d, bool lintel, bool sill) {
         if (!look) { const float r = g.f(); k = r < .26f ? '#' : r < .44f ? '+' : '.'; d = '-'; } if (d == '-') { const float r = g.f(); d = r < .32f ? '0' : r < .58f ? '9' : char('1' + int(g.f() * 8)); }
         const float zm = (z0 + z1) / 2, zt = z1 - FR, zb = z0 + FR; w.put("pu_sash", at(x, .13f, zm), f.yaw, hw, (z1 - z0) / 2, WHT, 1, roomSeed()); const bool cool = k == '#' || k == '+'; blind(x, cool && k == '#' ? zt - .56f : zt, zm, zb, hw - FR, (d - '0') / 9.f); if (cool) cooler(x + (g.f() < .5f ? .06f : -.03f), zt - .53f, hw - FR, zt, k, .13f);

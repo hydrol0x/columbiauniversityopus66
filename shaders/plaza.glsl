@@ -66,11 +66,11 @@ vec4 plazaSlab(vec2 p, float px) {
         else if (ay < .73) { jd = cuts(X, 1.52, n); id = vec2(g, 240.); } else { jd = cuts(p.y, 1.6, n); if (X > 40.) jd = min(jd, abs(X - 40.5)); id = vec2(g, 260. + step(40.5, X)); }
     }
     id += n * vec2(1.7, 5.3); jd = abs(jd + wob); gJoint = jd; vec2 h = hash22(id + 11.), g = hash22(id * 1.3 + 47.); float m1 = vnoise(p * .73 + 5.), m2 = vnoise(p * 2.9 + 11.), m3 = mix(.5, vnoise(p * 13.), clamp(1.5 - px * 14., 0., 1.));
-    a.rgb *= mix(.92, 1.07, h.x) * mix(vec3(1.02, 1., .96), vec3(.985, 1., 1.025), h.y); if (g.x > .94) a.rgb *= vec3(1.09, 1.10, 1.11); else if (g.x < .07) a.rgb *= vec3(.90, .91, .93); if (grey) a.rgb *= mix(vec3(.80, .83, .94), vec3(.98, 1.02, 1.10), g.y);
+    a.rgb *= mix(.84, 1.10, h.x) * mix(vec3(1.05, 1., .89), vec3(.985, 1., 1.03), h.y); if (g.x > .93) a.rgb *= vec3(1.22, 1.25, 1.30); else if (g.x < .07) a.rgb *= vec3(.90, .91, .93); if (grey) a.rgb *= mix(vec3(.80, .83, .94), vec3(.98, 1.02, 1.10), g.y);
     a.rgb *= 1.06 - .13 * smoothstep(.35, .80, m1 * .6 + m2 * .4) - .07 * smoothstep(.45, .75, m3); a.rgb *= 1. - .14 * smoothstep(.56, .80, vnoise(p * vec2(.41, .57) + 31.)) * (.6 + .8 * m2);      // slow clouds, a few darker stains
     if (h.x * h.y > .74) { float c = dot(p, normalize(g - .5 + .01)) + .16 * (vnoise(p * 1.9 + 7.) - .5) + .035 * (vnoise(p * 11.) - .5); c = (fract(c / 3.1 + g.x) - .5) * 3.1; a.rgb *= 1. - .50 * line(c, .0045, px) * smoothstep(.35, .5, vnoise(p * .9 + 2.)); }
     if (flag) { a.rgb = mix(a.rgb * mix(vec3(1.26, 1.03, 1.06), vec3(1.16, 1.05, 1.06), smoothstep(.3, .7, vnoise(p * .8 + 40.))) * (1. - .12 * exp(-jd * 30.)), vec3(1.42, 1.46, 1.62), .9 * line(jd * 2., .027, px)); jd = 9.; }
     a.rgb *= 1. - .11 * exp(-jd * 22.) - .17 * exp(-max(ed, 0.) * 16.) * (.5 + m2); a.rgb *= 1. - .66 * max(line(jd * 2., .021, px) * .8, line(ed, .016, px));      // dirt drawn to the joints and to the bricks
-    a.rgb *= 1. - .30 * spots(p, .9, .008, .022, .32, px) - .16 * spots(p + 5.1, 1.9, .04, .15, .30, px); float gr = clamp(1.4 - px * 330., 0., 1.); if (gr > 0.) { vec2 q = p * 118.; a.rgb *= 1. + gr * .36 * (vnoise(q) - .5) + gr * .26 * (vnoise(q * 2.3 + 9.) - .5); }
+    a.rgb *= 1. - .30 * spots(p, .9, .008, .022, .32, px) - .16 * spots(p + 5.1, 1.9, .04, .15, .30, px); float gr = clamp(1.4 - px * 330., 0., 1.); if (gr > 0.) { vec2 q = p * 118.; a.rgb *= 1. + gr * .24 * (vnoise(q) - .5) + gr * .18 * (vnoise(q * 2.3 + 9.) - .5); }
     return a;
 }
