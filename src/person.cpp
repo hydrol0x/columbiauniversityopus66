@@ -32,7 +32,7 @@ static uint32_t capped = 0;                             // bodies with a part ha
 static void sortOut(Piece& p) {      // names of parts: head hands hair0.. eyes | top_summer legs shoes bag cap ...; without a season it goes with every outfit
     static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) p.season = k; p.what = p.name == "phone" ? 6 : p.name == "cup" ? 7 : p.name == "umbrella" ? 8 : p.name == "muffs" ? 9 : begins(p.name, "bag") ? 1 : begins(p.name, "cap") ? 2 : begins(p.name, "hair") ? (p.name.size() > 5 ? (p.name[5] == 'c' ? 5 : 4) : 3) : 0; if (p.what == 5) capped |= 1u << p.build; if (p.what > 2 && p.what < 6) p.hair = p.name[4] - '0'; for (const char* w : {"head", "hair", "eyes", "brows", "cap", "topb"}) p.head |= begins(p.name, w);
 }
-vec3 personSkin(int b) { static const vec3 T[8] = {{1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}}; return T[b & 7]; }      // the pictures of dark skin are far redder than skin is; measured against how they come out in the sun
+vec3 personSkin(int b) { static const vec3 T[8] = {{.80f, .80f, .80f}, {.95f, 1.15f, 1.2f}, {.78f, .78f, .78f}, {.78f, .78f, .78f}, {.80f, 1.45f, 1.7f}, {1, 1.05f, 1.05f}, {.80f, .80f, .80f}, {.80f, .80f, .80f}}; return T[b & 7]; }      // the pictures of light skin are brighter than skin, those of dark skin redder
 int personBuilds() { return int(S.cast.size()); }
 void personLoad() {
     static bool once = false; if (once) return; once = true; std::vector<uint8_t> a, b;

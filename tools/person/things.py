@@ -38,11 +38,11 @@ def things(d):
             for j in range(n): A_ = j * 2 * np.pi / n; q = np.cos(A_) * e + np.sin(A_) * g; a0, b0 = C + ax * .52, C + ax * .725 + q * .27; m.lathe(a0, b0 - a0, [(.0018, 0), (.0018, np.linalg.norm(b0 - a0))], 'steel', 3)
         ms.append(m)
     give('umbrella', ms, held(f, p, W), 'hand_r')
-    V = d['vp']; hw = d['W'][:, ID['head']] > .5; ez = d['eye'][:, 2].mean() if np.ndim(d['eye']) == 2 else J[ID['eye_l']][2]; q = V[hw & (np.abs(V[:, 2] - ez + .015) < .02)]; side = q[q[:, 1] > np.quantile(q[:, 1], .97)]; ear = np.array([side[:, 0].mean(), side[:, 1].max(), ez - .018]); top = V[hw][:, 2].max() + .030 - ear[2]; ms = []
+    V = d['vp']; hw = d['W'][:, ID['head']] > .5; ez = d['eye'][:, 2].mean() if np.ndim(d['eye']) == 2 else J[ID['eye_l']][2]; q = V[hw & (np.abs(V[:, 2] - ez + .015) < .02)]; side = q[q[:, 1] > np.quantile(q[:, 1], .97)]; ear = np.array([side[:, 0].mean(), side[:, 1].max(), ez - .018]); top = V[hw][:, 2].max() + .010 - ear[2]; ms = []
     for n, k in ((14, 16), (8, 8), (6, 5)):
-        m = Mesh(); a = np.linspace(-.02, np.pi + .02, k); y0 = ear[1] + .014; P = np.stack([np.full(k, ear[0]), y0 * np.cos(a), ear[2] + top * np.clip(np.sin(a), 0, 1) ** .8], 1); w = np.array([.0125, 0, 0]); T = np.gradient(P, axis=0); O = np.cross(T, w); O /= np.linalg.norm(O, axis=1)[:, None]; O *= np.sign((O * (P - [ear[0], 0, ear[2]])).sum(1) + 1e-9)[:, None]
+        m = Mesh(); a = np.linspace(-.02, np.pi + .02, k); y0 = ear[1] + .004; P = np.stack([np.full(k, ear[0]), y0 * np.cos(a), ear[2] + top * np.clip(np.sin(a), 0, 1) ** .8], 1); w = np.array([.0125, 0, 0]); T = np.gradient(P, axis=0); O = np.cross(T, w); O /= np.linalg.norm(O, axis=1)[:, None]; O *= np.sign((O * (P - [ear[0], 0, ear[2]])).sum(1) + 1e-9)[:, None]
         v = np.concatenate([P + w + O * .003, P + w * .9 - O * .004, P - w * .9 - O * .004, P - w + O * .003]); m.add(v, [z for r_ in range(4) for i in range(k - 1) for z in ((r_ * k + i, r_ * k + i + 1, (r_ + 1) % 4 * k + i + 1), (r_ * k + i, (r_ + 1) % 4 * k + i + 1, (r_ + 1) % 4 * k + i))], 'black')
-        for s_ in (1, -1): c = np.array([ear[0], s_ * (ear[1] - .016), ear[2]]); m.lathe(c, (0, s_, 0), [(.034, 0), (.038, .008), (.036, .017)], 'foam', n, 1).lathe(c, (0, s_, 0), [(.036, .017), (.036, .026), (.030, .034), (0, .036)], 'black', n, 1)
+        for s_ in (1, -1): c = np.array([ear[0], s_ * (ear[1] - .026), ear[2]]); m.lathe(c, (0, s_, 0), [(.034, 0), (.038, .008), (.036, .017)], 'foam', n, 1).lathe(c, (0, s_, 0), [(.036, .017), (.036, .026), (.030, .034), (0, .036)], 'black', n, 1)
         ms.append(m)
     give('muffs', ms, lambda v: v, 'head'); return r
 def picture(stem):
