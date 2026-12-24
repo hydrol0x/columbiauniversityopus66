@@ -4,7 +4,7 @@
 #include "frontkit.h"
 using namespace fk;
 namespace {
-const Tint BRK{193, 184, 181}, COPE{180, 172, 164}, GRAV{114, 109, 102}, PALE{190, 185, 174}, STEELW{198, 202, 200}, SASH{120, 122, 118}, SPAND{118, 108, 98}, DUCT{146, 149, 150}, BASE{150, 146, 138};
+const Tint BRK{195, 188, 193}, COPE{180, 172, 164}, GRAV{114, 109, 102}, PALE{190, 185, 174}, STEELW{182, 184, 180}, SASH{120, 122, 118}, SPAND{118, 108, 98}, DUCT{146, 149, 150}, BASE{150, 146, 138};
 const Mat BM = M_BRICK_BUFF;
 void parts(World& w) {
     if (w.proto("sl_win") >= 0) return; Mat F = M_SASH;
