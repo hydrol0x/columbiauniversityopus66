@@ -1,8 +1,22 @@
 // The moment that is shown: day of the year, clock time in New York, weather. Everything that depends on them (sun, sky, lamps, leaves, lawns) asks here.
 #pragma once
 #include "world.h"
-enum Weather { W_CLEAR, W_VEIL, W_FAIR, W_BROKEN, W_OVERCAST, W_WET, W_COUNT };      // high veils, fair-weather clouds, broken grey, closed cloud, just after rain
+enum Weather { W_CLEAR, W_VEIL, W_FAIR, W_BROKEN, W_OVERCAST, W_WET /* just after rain */, W_MIST, W_FOG, W_RAIN, W_POUR, W_STORM, W_FLURRY, W_SNOW, W_WHITE /* fair, snow on the ground */, W_COUNT };      // high veils, fair-weather clouds, broken grey, closed cloud, after rain; drizzle, fog, light rain, heavy rain, thunderstorm, light snow, heavy snow, after snow
 struct Moment { float day = 361, hour = 15.25f; int weather = W_OVERCAST; };      // day 1 is 1 January; hour is what a clock on campus shows, summer time included
+// The weather of this very moment in numbers, for everything that falls, sways or sounds; it follows the chosen weather within some seconds (src/fall.cpp, stepped once a frame before the picture is drawn).
+struct WeatherNow {
+    float rain = 0;                 // mm of rain an hour: drizzle .4, light 2.5, heavy 20, storm 35
+    float snow = 0;                 // the same for snow, as water: light .8, heavy 4
+    float cover = 0;                // snow on open ground, 0 none .. 1 closed;  depth in metres beside it
+    float depth = 0;
+    float wet = 0;                  // open ground, 0 dry .. 1 running wet; dries by and by
+    float fog = 0;                  // 0 none .. 1 one sees some 80 m
+    float wind = 2, mean = 2;       // m/s now, with the gust that passes, and without gusts
+    float blow = .6f;               // where the wind blows to: radians from +X towards +Y
+    int bolts = 0;                  // lightning: goes up by one with every flash; what follows is of the last one. Thunder is due boltDist / 343 seconds later
+    float boltDist = 0, boltDir = 0 /* where it stands, radians as blow */, boltAge = 1e9f /* seconds since */, flash = 0 /* its light now, 0..1 */;
+};
+const WeatherNow& weatherNow(); Moment momentShown();      // fall.cpp
 // Direction to the sun in the campus frame (+Y runs 28.85 degrees east of north) after the usual almanac formulas; good to about a tenth of a degree. 2026 for the dates of summer time.
 inline bool summerTime(float day) { return day >= 67 && day < 305; }
 inline vec3 skyDir(float azN, float el) { const float a = azN - 28.85f * PI / 180; return {std::cos(el) * std::sin(a), std::cos(el) * std::cos(a), std::sin(el)}; }      // azimuth clockwise from true north
