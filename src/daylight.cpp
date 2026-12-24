@@ -67,7 +67,8 @@ void Daylight::look(Renderer& R) {
     P.grade = P.grade * mix(vec3{1, 1, 1}, vec3{.87f, 1.05f, 1.10f}, smoothstep(.6f, .9f, wx.v[LOW + 3]) * down * smoothstep(-11, -5, el));      // an overcast dusk leans to cyan, not violet: the last minutes of the walk of 27 December
     P.expo += .39f * phone * smoothstep(8, 22, el);      // high sun: as bright as the photographs of 27 July and 1 and 17 November, stone near white and the sky at two thirds
     P.season = yearAt(m.day).y > .4f;
-    rooms = std::max(12 * smoothstep(-2, 6, el), gain * mixf(.40f, .95f, night)); const vec3 Eh = P.sun * (std::max(0.f, S.z) / PI), sky = R.sky.avgE;
+    rooms = std::max(12 * smoothstep(-2, 6, el), gain * std::max(mixf(.40f, .95f, night), mixf(.95f, 2.2f, smoothstep(-6, -3, el)) * (1 - smoothstep(-2.5f, .8f, el))));      /* ten minutes after sunset a lit window is brighter than the sky (photographs of 29 September) */
+    const vec3 Eh = P.sun * (std::max(0.f, S.z) / PI), sky = R.sky.avgE;
     { const float l = lum(sky); shade = mix(vec3{1, 1, 1}, vec3{std::pow(l / sky.x, .35f), std::pow(l / sky.y, .35f), std::pow(l / sky.z, .35f)}, phone * (1 - down)); }      // the camera takes part of the sky's blue out of the shade
     if (R.bounce.have()) {      // the light part of the sky lies around the sun, below the horizon too: that share comes with the sun's own bounce, the rest from the sky's
         const float f = std::max(.05f, std::sqrt(S.x * S.x + S.y * S.y)); const vec3 g = vmax(R.sky.sh[3] * (S.x / f) + R.sky.sh[1] * (S.y / f), {0, 0, 0}) * (2 * PI * .8f / std::max(.4f, f)); bounce = {1, 1, 1}; R.bounce.aim(R, m, P.sun + g * shade, vmax(sky - g * (std::max(S.z, .08f) / PI), sky * .3f) * shade, vec3{1, 1, 1} * P.lamps);
