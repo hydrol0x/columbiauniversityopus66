@@ -1,11 +1,14 @@
 // Hero buildings of the Morningside campus. Footprints, eaves and ridges come from the 2014-17 aerial survey (LoD2);
 // bay counts, orders, storey levels and trim were read off photographs and the reference walk-through.
 #include "campus.h"
-struct OwnRec { std::vector<int> bins; void (*fn)(World&); int order; const char* file; }; void madeBy(const World& w, const char* what);      // zfight.cpp
+struct OwnRec { std::vector<int> bins; void (*fn)(World&); int order; std::string file; };
 static std::vector<OwnRec>& ownList() { static std::vector<OwnRec> v; return v; }
-Own::Own(std::initializer_list<int> bins, void (*fn)(World&), int order, const char* file) { ownList().push_back({bins, fn, order, file}); }
+Own::Own(std::initializer_list<int> bins, void (*fn)(World&), int order, const char* file) { const char* n = file; for (const char* p = file; *p; p++) if (*p == '/' || *p == '\\') n = p + 1; ownList().push_back({bins, fn, order, n}); }
 bool owned(int bin) { for (auto& o : ownList()) for (int b : o.bins) if (b == bin) return true; return false; }
-void runOwn(World& w, int order) { auto v = ownList(); std::sort(v.begin(), v.end(), [](const OwnRec& a, const OwnRec& b) { return (a.bins.empty() ? 1 << 30 : a.bins[0]) < (b.bins.empty() ? 1 << 30 : b.bins[0]); }); for (auto& o : v) if (o.order == order) { madeBy(w, "campus.cpp and others"); o.fn(w); madeBy(w, o.file); } }
+// Order by building number, then by file name, and every file draws from its own random numbers: a new file must not move what others have placed.
+void madeBy(const World& w, const char* what);      // zfight.cpp
+void runOwn(World& w, int order) { auto v = ownList(); std::stable_sort(v.begin(), v.end(), [](const OwnRec& a, const OwnRec& b) { const int x = a.bins.empty() ? 1 << 30 : a.bins[0], y = b.bins.empty() ? 1 << 30 : b.bins[0]; return x != y ? x < y : a.file < b.file; });
+    const Rng keep = w.rng; for (auto& o : v) if (o.order == order) { uint64_t h = 1469598103934665603ull + uint64_t(order); for (char ch : o.file) h = (h ^ uint8_t(ch)) * 1099511628211ull; w.rng = Rng(h); madeBy(w, "campus.cpp and others"); o.fn(w); madeBy(w, o.file.c_str()); } w.rng = keep; }
 static void hall(World& w, const Hall& h) {
     if (owned(h.bin)) return;
     Building* b = hero(w, h.bin); if (b) b->hero = true; Path p = rectPath(h.x0, h.y0, h.x1, h.y1); std::vector<Face> F; faces({p.p, h.z0, h.eave}, F); float cor = h.kind == 1 ? 1.7f : 2.3f, zc = h.eave - cor; std::vector<Row> rows; float E = h.eave; float baseTop = 47.0f;

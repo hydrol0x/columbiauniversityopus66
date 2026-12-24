@@ -23,6 +23,7 @@ def sdpoly(px, py, poly, r=0.):
         e = b - a; wx, wy = px - a[0], py - a[1]; t = np.clip((wx * e[0] + wy * e[1]) / (e @ e), 0, 1); d = np.minimum(d, np.hypot(wx - e[0] * t, wy - e[1] * t)); c = (a[1] > py) != (b[1] > py); xi = a[0] + (py - a[1]) / np.where(b[1] == a[1], 1e-12, b[1] - a[1]) * (b[0] - a[0]); ins ^= c & (px < xi)
     return np.where(ins, -d, d) - r
 
+SEAM = ("SASH", (11, 10, 9))        # inside of a shut line: this tint tells shaders/car.glsl to let it pale when it is narrower than a pixel
 class Shell:
     def __init__(s, field):
         s.f = field; s.V = np.zeros((0, 3)); s.F = np.zeros((0, 3), int); s.lab = np.zeros(0, int); s.names = ["body"]; s.lock = np.zeros(0, bool)
@@ -230,7 +231,7 @@ class Shell:
             for (p, q), (i, r) in E.items():
                 j = E.get((q, p))
                 if j is None or lab[i] in hid or lab[j[0]] in hid or g_of[i] == g_of[j[0]]: continue
-                deep = max(rs.get(lab[i], 0), rs.get(lab[j[0]], 0)); face([corner(q, lab[i]), corner(p, lab[i]), bott(p), bott(q)], "DARK" if deep < .012 or True else mats.get(s.names[lab[i]], paint))
+                face([corner(q, lab[i]), corner(p, lab[i]), bott(p), bott(q)], SEAM)
         if well:        # wheel housings: painted lip, dark liner, inner wall
             for p, q, i in border:
                 c = min(well["at"], key=lambda w: abs(w - V[p, 0])); xi = well["x"]; a, b = V[p], V[q]; k1 = np.array([1, 0, 1]); lx = well.get("lip", .022); al, bl = a.copy(), b.copy(); al[1] = max(xi, a[1] - lx); bl[1] = max(xi, b[1] - lx); ai, bi = a.copy(), b.copy(); ai[1] = bi[1] = xi; cp, cq = corner(p, lab[i]), corner(q, lab[i])
