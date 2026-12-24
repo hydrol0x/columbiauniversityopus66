@@ -1,5 +1,5 @@
 // Tells every pane of the still world how large it is and how high it hangs, for the dirt on it (shaders/grime.glsl): u, v in metres from its lower left corner; ex 0, 1 width and height,
-// 2 height of its lower edge above the ground, each in units of 4 cm; ex 3: 2. Panes that are not rectangles, and the hung units of the Northwest Corner Building (ex 3 = 1) and wire cloth in railings (ex 3 = 3), stay as they are.
+// 2 height of its lower edge above the ground, each in units of 4 cm; ex 3: 2. Panes that are not rectangles, and the hung units of the Northwest Corner Building (ex 3 = 1), stay as they are.
 #include "world.h"
 #include <cmath>
 static int mark(Mesh& m, const World& w) {
