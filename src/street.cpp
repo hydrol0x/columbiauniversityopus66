@@ -2,6 +2,7 @@
 // plus the larger neighbourhood landmarks (Riverside Church, Grant's Tomb, Teachers College, Barnard, Union, St John the Divine).
 bool owned(int bin);      // campus.h
 #include "blocks.h"
+#include "skyline.h"
 #include "shops.h"
 bool owned(int bin);      // campus.h
 static const Tint LS{238, 229, 212}, W0{255, 255, 255};
@@ -13,6 +14,7 @@ static Look lookOf(const Building& b) {
     if (yr >= 1945) { L.post = true; L.body = g.i(3) ? M_BRICK_RED : M_BRICK_BUFF; L.fh = 2.95f; L.win = "win_fixed2"; L.trim = L.trim2 = "tr_sill"; L.ww = 1.9f; L.wh = 1.5f; L.bay = 3.5f; L.sash = {150, 154, 156}; L.base = 1; L.corn = .6f; }
     else { int r = g.i(10); L.body = H > 24 ? (r < 4 ? M_BRICK_BUFF : r < 6 ? M_BRICK_MIXED : r < 8 ? M_BRICK_RED : M_BRICK_BUFF) : (r < 4 ? M_BRICK_RED : r < 7 ? M_BRICK_BUFF : r < 9 ? M_BRICK_MIXED : M_LIMESTONE); if (has("Red")) L.body = M_BRICK_RED; if (has("Tan") || has("White") || has("Iron")) L.body = M_BRICK_BUFF; if (has("White")) L.bt = {252, 250, 244}; if (has("imestone") || has("Granite") || has("Stone")) L.body = M_LIMESTONE; if (has("chist")) L.body = M_SCHIST; if (has("Brownstone") || has("andstone")) { L.body = M_LIMESTONE; L.bt = {170, 120, 95}; }
         L.base = H > 24 ? 2 : 1; L.fh = H > 24 ? 3.35f : 3.55f; L.copper = g.f() < .3f; L.pairs = g.f() < .45f; L.bay = g.range(2.55f, 3.2f); const char* TR[] = {"tr_sill", "tr_flat", "tr_lintelkey", "tr_key"}; L.trim = TR[g.i(2)]; L.trim2 = TR[1 + g.i(3)]; L.escapes = H < 23 && H > 12 && yr < 1930 && g.f() < .55f; L.ac = g.f() < .75f; L.sash = g.i(3) ? Tint{52, 54, 52} : Tint{190, 186, 172}; if (g.f() < .35f) L.win = "win_dh6"; }
+    if (L.body != M_SCHIST) Skyline::brick(b.bin, L.body, L.bt);      // the tone of the drone films, where they show it
     if (nm("Grace Dodge") || nm("Macy") || nm("Russell") || nm("Thompson") || nm("Thorndike") || nm("Zankel") || nm("Horace Mann") || nm("Whittier") || nm("Bancroft")) { L.body = M_BRICK_RED; L.bt = {225, 205, 200}; L.gothic = true; L.win = "win_tritrans"; L.ww = 2.1f; L.wh = 2.3f; L.bay = 3.9f; L.trim = L.trim2 = "tr_flat"; L.fh = 4.0f; L.shops = false; L.escapes = L.ac = L.pairs = false; L.copper = false; L.base = 1; L.post = false; }
     if (nm("Barnard Hall") || nm("Milbank") || nm("Hewitt") || nm("Helen Reid") || nm("Sulzberger")) { L.body = M_BRICK_RED; L.bt = {235, 215, 205}; L.win = "win_dh6"; L.ww = 1.35f; L.wh = 2.3f; L.trim = "tr_key"; L.trim2 = "tr_hood"; L.fh = nm("Sulz") ? 3.2f : 4.1f; L.bay = 3.4f; L.escapes = L.ac = L.pairs = false; L.copper = true; L.base = 1; L.post = false; }
     if (nm("Diana Center")) { L.post = true; L.body = M_TERRACOTTA; L.bt = {190, 96, 66}; L.win = "win_fixed"; L.ww = 1.5f; L.wh = 3.2f; L.bay = 1.75f; L.fh = 4.2f; L.trim = L.trim2 = nullptr; }

@@ -5,6 +5,7 @@
 //       q a French window, f two windows behind a fire escape, o a bay window that runs up the house, . blank wall.
 #include "campus.h"
 #include "blocks.h"
+#include "skyline.h"
 #include "railkit.h"
 #include "shops.h"
 #include "ninekit.h"
