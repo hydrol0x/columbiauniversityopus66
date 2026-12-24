@@ -70,7 +70,7 @@ void protos(World& w) {
 
 // ---- windows ----------------------------------------------------------------------------------------------------------------
 void light(World& w, const Side& s, int st, float x, float y, float z0, float hw, float h, Rng& r, const char* nm = "win_dh") {
-    float sd = r.f(); int sh = 0, ac = r.f() < .40f ? 1 : 0; bool tan = false; if (st == 0 || st == 5) ac = 0; else if (r.f() < .6f) sh = 1 + r.i(3); for (auto& q : s.w) if (q.st == st && std::fabs(q.x - x) < .4f) { sd = q.seed; sh = q.shade; ac = q.ac; tan = q.tan; }
+    float sd = r.f(); int sh = 0, ac = r.f() < .40f ? 1 : 0; bool tan = false; if (st == 0 || st == 5) ac = 0; else if (r.f() < .8f) sh = 1 + r.i(4); for (auto& q : s.w) if (q.st == st && std::fabs(q.x - x) < .4f) { sd = q.seed; sh = q.shade; ac = q.ac; tan = q.tan; }
     vec3 p = fp(s.f, x, y + .20f, ZF + z0 + h / 2); bool dh = !strcmp(nm, "win_dh"), cross = !strcmp(nm, "fw_cross"); const bool ave = std::fabs(s.f.yaw - PI / 2) < .1f; std::string n = dh ? std::string("fw_dh") + char('0' + (tan ? 5 : sh)) : nm; const Tint sa = ave ? Tint{206, 208, 206} : dh ? SA : PALE; w.put(ave ? ck::white(w, n) : n, p, s.f.yaw, hw, h / 2, sa, 1, sd);
     auto unit = [&](float u, float v, float z) { w.put("ck_ac", fp(s.f, x + u, y + v, ZF + z0 + z), s.f.yaw); };
     if (ac & 1) { const float u = .12f * (r.f() - .5f); if (dh) ck::airInHead(w, fp(s.f, x, y + .20f, ZF + z0), s.f.yaw, hw, h, u, .055f, ave ? Tint{255, 255, 252} : SA); else unit(u, .18f, h - .57f); }

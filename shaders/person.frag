@@ -29,6 +29,6 @@ void main() {
     if (sewn && vF.y > 0.) {
         float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .014 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
         dent = mix(1., .45 + 1.15 * h, .8 * k); alb *= mix(1., min(dent, 1.15), .45) * (.93 + .14 * vnoise(vR.zy * 7. + vF.x * 40.)); dent = min(dent, 1.); }
-    o0 = vec4(sqrt(sat3(alb)), vUV.z * dent * (kind == 2 ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = kind == 1 ? 101. : kind == 2 ? 102. : 104.;
+    o0 = vec4(sqrt(sat3(alb)), vUV.z * dent * (kind == 2 ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = kind == 1 ? 101. : kind == 2 ? 102. : 105.;
 }
 #endif
