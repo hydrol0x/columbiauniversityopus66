@@ -30,10 +30,16 @@ float petal(vec3 a) { return smoothstep(.36, .52, a.b / max(max(a.r, a.g), .02))
 float strung(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { vec2 d = vec2(y - P.y, mix(z0, z1, sat((P.x - x0) / (x1 - x0))) - P.z); float q = dot(d, d), D = sqrt(q + 2.), a = (x1 - P.x) / D, b = (x0 - P.x) / D; return sat(dot(N.yz, d) / sqrt(q + .01) * .8 + .2) / D * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); }
 // the front of a great building lit from below: a row of lamps at the height z from x0 to x1, before a wall that looks north (dir 1) or south (-1); behind the lamps only
 float flood(vec3 P, vec3 N, float dir, float y, float z, float x0, float x1) { float q = (y - P.y) * dir; return q < 0. || q > 24. || P.x < x0 - 1.5 || P.x > x1 + 1.5 || P.z < z ? 0. : strung(P, N, y, x0, x1, z, z) * sat(N.y * dir * 1.4 + .25) * smoothstep(0., 2., q); }
+float gSun = 0.;      // 1 while the sun is being added, 0 for the lamps
+#ifndef POROUS
+#define POROUS .75
+#define JOINT .60
+#endif
 vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool leaf) {
-    vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
+    vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); float po = gSun * smoothstep(.09, .36, a) * (1. - metal) * smoothstep(.02, .09, dot(alb, vec3(.3, .6, .1))); vec3 F = f0 * (1. - POROUS * po) + (1. - f0) * pow(1. - vh, 5.) * (1. - POROUS * po);      // porous stone and brick: their pores swallow most of the sun's gleam, dark paint keeps its own (path-traced paving in the July sun was a quarter darker)
     vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 - .20 * uHour.w : 1.)) * nl; if (leaf) r += alb * mix(vec3(.9, 1.1, .35), vec3(.9), petal(alb)) / PI * .45 * sat(-dot(N, L) * .8 + .2); return r;
 }
+#include "lamps.glsl"
 bool haveBounce(vec4 a) { return a.g + a.b + a.a > 1e-6 || a.r > .97; }
 // No edge in the real world has a radius of zero. A point nearer than RB to a hard outside edge takes over part of the normal beyond it, as a round of that radius would
 // have; far away, where the round is smaller than a pixel, the same is done one pixel wide with less strength.
@@ -45,15 +51,18 @@ vec3 rounded(vec3 N, vec3 P, float d, float dist) {
     }
     return normalize(mix(N, s * .125 + N * .02, k));
 }
+#include "dust.glsl"
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
-    if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D); o = vec4(col, 1.); return; }
-    vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(.04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
+    if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D); o = vec4(col, 1.); return; }
+    vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; if (who > 0) g2.b = 0.; /* of a person (person.frag): 101 skin, 102 hair; else the lamps of a car */ if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(.04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
+    float dirt = 0.; if (pane && !coat) { dirt = g2.a; g2.a = 1.; if (dirt > 0.) { float e = min(.4, puttyDust(P, N, dist, rnd) * min(.26, .06 + dirt * 5.)); dirt = 1. - (1. - dirt) * (1. - e); g2.rgb *= 1. - e; } }
     if (cls < 2) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
     GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; vec3 E = giE(g, N); if (crown) E = mix(E, giE(g, -N) * vec3(1.05, 1.15, .5), .42); else if (cls == 2) E = mix(E, .5 * (giE(g, -N) + giE(g, vec3(0, 0, 1))), .35);
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
     vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb * 2., .92); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
+    if (who == 1) amb0 *= mix(vec3(1.10, .985, .96), vec3(1.), ao);      // light wanders some millimetres through skin, red the farthest: it fills the creases
     col = amb0 * alb * (1. - metal);
 #ifdef DBGE
     o = vec4(E, 1.); return;
@@ -71,22 +80,15 @@ void main() {
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
         float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); float red = smoothstep(1.35, 2.2, alb.r / max(alb.g, .001)), pet = petal(alb); vec3 lit = vec3(s.x) + s.y * mix(mix(vec3(.52, .60, .23), vec3(.52, .36, .32), red), vec3(.58, .54, .56), pet); lit *= mix(1., .74, smoothstep(.95, 1.25, alb.r / max(alb.g, .001)) * (1. - pet)); lit *= mix(vec3(1), vec3(.70, .60, .48), uHour.w * smoothstep(1., .82, alb.r / max(alb.g, .001)) * smoothstep(.15, .6, uSunDir.z));      /* summer leaves under a high sun: dull and dark in the photographs */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D);
         col += uSunCol.rgb * mix(1., ao, .25) * (lit * alb / PI * (sat(nl * .9 + .1) + mix(mix(vec3(1.12, 1.12, .58), vec3(.95, .85, .85), red), vec3(1.05), pet) * sat(.1 - nl * .9)) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
-    } else if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { float s = g2.a > 0. ? sunShadow(P, N, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60. && !(cls == 0 && rough < .115)) /* not on water: falling drops would cast blades */ s *= mix(contact(P + N * .01, uSunDir.xyz, dist, rnd), 1., cls == 2 && N.z > .8 ? smoothstep(1.5, 7., dist * 720. * uRes.w) : 0.); if (s > 0.) col += brdf(N, V, uSunDir.xyz, alb, f0, max(a, .004), metal, cls == 2) * uSunCol.rgb * s * mix(1., ao, .25); } }
+    } else if (uSunCol.w > 0. && who > 0) {      // and it reaches round the edge between light and shade, where only red is left; hair lets some of it through as well
+        float nl = dot(N, uSunDir.xyz); vec3 w = who == 1 ? vec3(.24, .085, .045) : vec3(.30, .25, .20); if (nl > -w.r) { float s = sunShadow(P + (N + uSunDir.xyz) * (nl < .3 ? .012 : 0.), N, dist, rnd) * g2.a; if (s > 0. && dist < 60.) s *= contact(P + N * .012 + uSunDir.xyz * .01, uSunDir.xyz, dist, rnd); if (s > 0.) { vec3 f = max((nl + w) / ((1. + w) * (1. + w)), vec3(0.)); col += uSunCol.rgb * s * mix(1., ao, .25) * (alb / PI * f + (nl > 0. ? brdf(N, V, uSunDir.xyz, vec3(0.), who == 1 ? vec3(.028) : vec3(.045), a, 0., false) : vec3(0.))); } }
+    } else if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { float s = g2.a > 0. ? sunShadow(P, N, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60. && !(cls == 0 && rough < .115)) /* not on water: falling drops would cast blades */ s *= mix(contact(P + N * .01, uSunDir.xyz, dist, rnd), 1., cls == 2 && N.z > .8 ? smoothstep(1.5, 7., dist * 720. * uRes.w) : 0.); if (s > 0.) gSun = 1., col += (brdf(N, V, uSunDir.xyz, alb, f0, max(a, .004), metal, cls == 2) + DUST * dirt * nl / PI) * uSunCol.rgb * s * (cls == 0 ? mix(1., aob.r, .25) * mix(1., g0.a, JOINT * smoothstep(.4, .8, abs(N.z))) : mix(1., ao, .25)), gSun = 0.; } }      // in paving the joints and pits (g0.a) lie half in the shade of their own edges; on walls gbuffer.frag has shaded the mortar already
     if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 24. && abs(P.x) < 140.) col += alb * vec3(1., .84, .60) * (uGrid.w * LAMPS * ao / PI * smoothstep(24., 15., abs(P.y + 104.7)) * (strung(P, N, -112., -112., -50., 42.9, 44.1) + strung(P, N, -97., -112., -50., 42.9, 44.1) + strung(P, N, -112., 50., 111., 45., 45.5) + strung(P, N, -97., 50., 111., 45., 45.5)));
-    if (LAMPS > 0. && uHour.w > .5 && !pane && metal < .5) {      // the walk through the hours only
-        // a hundred lamps farther off than the lists below reach: together a lux or two on a wall, half of that on the ground, wherever the horizon is open
-        vec3 F = vec3(1., .90, .76) * (sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.3 - .1) * mix(15., 7., N.z * N.z));
-        F += vec3(1., .80, .52) * 380. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .88, .54) * 300. * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .84, .58) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.); col += alb * F * (LAMPS * ao / PI);
-    }
-    if (LAMPS > 0. && !pane) {
-        ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (cell.x >= 0 && cell.y >= 0 && cell.x < textureSize(uLG, 0).x / 2 && cell.y < textureSize(uLG, 0).y) {
-            uvec4 A = texelFetch(uLG, cell, 0), B = texelFetch(uLG, cell + ivec2(textureSize(uLG, 0).x / 2, 0), 0);
-            for (int i = 0; i < 8; i++) { uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), dl = sqrt(d2); L /= dl; float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0. || l1.w > SWITCH) continue; float aa = min(1., sqrt(a * a) + .16 / (2. * dl)); col += brdf(N, V, L, alb, f0, max(a, aa), metal, cls == 2) * l1.rgb * LAMPS * w / max(d2, .06) * mix(1., ao, .6); }
-        }
-    }
+    if (LAMPS > 0. && uHour.w > .5 && !pane && metal < .5) col += alb * (floods(P, N) + lampsFar(P, N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
+    if (LAMPS > 0. && !pane) col += lampLight(P, N, V, alb, f0, a, metal, cls, crown, ao, rnd);
     if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), sat((rough - .02) / .04));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
-    col += g2.rgb;
+    col += g2.rgb + DUST * dirt * E * aob.r;
     // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
-    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02) + .06)), 6.), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45) * skyHeld(D); col = mix(col, fc, f);
+    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02) + .06)), 6.), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45) * skyHeld(D); if (uHour.w > .5) fc *= mix(sat(g.a0 * 2.2), 1., smoothstep(15., 150., dist)); col = mix(col, fc, f);      // near by, the air glows only as far as the sky reaches it: a covered passage stood in blue mist
     o = vec4(min(col, vec3(4000.)), 1.);
 }

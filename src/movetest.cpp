@@ -1,6 +1,7 @@
 // Is the walker a person? Speeds, stopping, jumps, stairs, walls and ledges on a small test floor far from everything, at many frame rates.
 #include "player.h"
 #include "render.h"
+#include "camfeel.h"
 #include "robot.h"
 namespace {
 const float X = 3000, Y = 3000, Z = 500;
@@ -15,7 +16,7 @@ int moveTest(World& w) {
     bad = 0; Player P; P.w = &w; std::vector<vec3> v; const float RISE = .17f, TREAD = .30f; const int STEPS = 12;
     box(v, {-150, -60, -1}, {150, 60, 0});                                                                  // a floor
     for (int k = 0; k < STEPS; k++) box(v, {20 + k * TREAD, -20, -1}, {20 + (k + 1) * TREAD, -10, RISE * (k + 1)}); box(v, {20 + STEPS * TREAD, -20, -1}, {60, -10, RISE * STEPS});      // a flight of steps to a landing 2.04 m up
-    box(v, {-60, 20, -1}, {60, 21, 3}); box(v, {-20, -40, -1}, {-10, -30, 1}); box(v, {-40, -40, -1}, {-30, -30, 3}); box(v, {-60, 5, -1}, {-55, 10, .5f});      // a wall, a block 1 m high, one of 3 m, one of 0.5 m
+    box(v, {-60, 20, -1}, {60, 21, 3}); box(v, {-20, -40, -1}, {-10, -30, 1}); box(v, {-40, -40, -1}, {-30, -30, 3}); box(v, {-60, 5, -1}, {-55, 10, .5f}); for (float h : {1.f, 1.6f}) { const float x = h > 1.2f ? 80 : 70; box(v, {x, -5, -1}, {x + .06f, 5, h}); }      // a wall, a block 1 m high, one of 3 m, one of 0.5 m
     P.col.build(v, {}, 4);
     auto go = [&](Intent in, float sec, float dt, auto&& each) { const int n = int(sec / dt + .5f); for (int k = 0; k < n; k++) { P.update(in, dt); each(); } }; auto none = [] {}; Intent fw; fw.ahead = 1; auto at = [&](float x, float y, float yaw, float z = 0) { P.set = {}; fw.yaw = yaw * PI / 180; P.teleport(X + x, Y + y, yaw, Z + z); P.update({}, 1 / 60.f); P.teleport(X + x, Y + y, yaw, Z + z); /* the first lets go of all keys */ }; const float D = 1 / 60.f;
     // paces
@@ -43,12 +44,16 @@ int moveTest(World& w) {
     { at(-11, -35, 0, 1); go(fw, 2, D, none); say(std::fabs(P.s.feet.z - Z) < .01f && P.s.feet.x - X > -9.5f, "off a ledge of 1 m", f("lands with %.1f m/s", P.s.landSpeed)); at(-31, -35, 0, 3); go(fw, 3, D, none); say(P.s.feet.z - Z > 2.9f, "a ledge of 3 m", "stops"); }
     { at(-61.5f, 7, 0); go(fw, 2, D, none); const bool stood = P.s.feet.z - Z < .01f; at(-61.5f, 7, 0); Intent in = fw; go(in, .5f, D, none); in.jump = true; go(in, 1.5f, D, none); say(stood && P.s.feet.z - Z > .49f, "onto a block of 0.5 m", "only with a jump"); }
     for (float x : {-21.f, -41.f}) { at(x, -35, 0); go(fw, 1, D, none); Intent in = fw; in.jump = true; go(in, 2, D, none); const float z = P.s.feet.z - Z; say(x > -30 ? std::fabs(z - 1) < .01f : z < .01f, x > -30 ? "climbs 1 m" : "climbs no 3 m", f("feet at %.2f m", z)); }
+    for (float x : {69.f, 79.f}) { at(x, 0, 0); go(fw, 1, D, none); const float x0 = P.s.feet.x - X; Intent in = fw; in.jump = true; go(in, 2, D, none); const float d = P.s.feet.x - X - x; say(x0 < x + .8f && (x < 75 ? d > 1.8f && P.s.feet.z - Z < .01f : d < .8f), x < 75 ? "over a fence of 1 m" : "over none of 1.6 m", f("%.1f m on", d)); }
     { at(0, 0, 0); Intent in = fw; in.duck = true; go(in, 2, D, none); const float e = P.eyeAt.z - Z; in.duck = false; in.ahead = 0; go(in, 1.5f, D, none); say(e < 1.2f && P.s.speed == 0 && std::fabs(P.eyeAt.z - Z - 1.63f) < .002f, "crouch", f("eye %.2f m, upright %.2f m", e, P.eyeAt.z - Z)); }
     // the same way at every frame rate: a jog with bends, a jump, the steps, a stop
     { vec3 ref; float ph = 0, worst = 0, wp = 0; bool same = true; uint32_t n = 0; for (float dt : {1 / 120.f, 1 / 12.f, 1 / 15.f, 1 / 24.f, 1 / 30.f, 1 / 60.f, 1 / 144.f, 1 / 240.f}) {
           at(5, -5, -45); P.s.footfalls = 0; Intent in = fw; in.yaw = -45 * PI / 180; go(in, 2, dt, none); in.fast = true; go(in, 2, dt, none); in.yaw = -90 * PI / 180; go(in, 1, dt, none); in.yaw = 0; in.jump = true; go(in, 1, dt, none); in.jump = false; go(in, 4, dt, none); in.fast = false; in.aside = .5f; go(in, 2, dt, none); in.ahead = in.aside = 0; go(in, 2, dt, none);
           if (n == 0) { ref = P.s.feet; ph = P.s.phase; n = P.s.footfalls; } else { worst = std::max(worst, length(P.s.feet - ref)); wp = std::max(wp, std::fabs(std::remainder(P.s.phase - ph, 1.f))); same = same && P.s.footfalls == n; } }
       say(worst < .06f && same, "12 to 240 frames", f("end within %.3f m, stride within %.3f, %.0f footfalls each", worst, wp, n)); }
+    // how the picture follows the aim: a turn of 90 degrees in a quarter of a second, at several frame rates
+    for (int mode = 0; mode < 3; mode++) { float at[2] = {0, 0}, over = 0, spread = 0, lag = 0, rest = 0; bool same = true; for (float dt : {1 / 240.f, 1 / 20.f, 1 / 30.f, 1 / 60.f, 1 / 144.f}) { CamFeel F; F.mode = mode; Walker s; Camera c; float mid = 0, top = 0, half = 0; const int n = int(3 / dt + .5f); for (int k = 0; k <= n; k++) { const float t = k * dt - 1; c = {}; c.yaw = clampf(t / .25f, 0, 1) * PI / 2; c.pitch = .1f; const float aim = c.yaw; F.turn(c, s, dt); same = same && c.yaw == aim && c.pitch == .1f && c.roll == 0; if (c.yaw < PI / 4) half = t; if (std::fabs(t - .2f) < dt * .4f) mid = c.yaw; top = std::max(top, c.yaw); if (k == n) rest = c.yaw - aim; } if (dt < .005f) { at[0] = mid; over = top - PI / 2; lag = half - .125f; } else if (mid > 0) spread = std::max(spread, std::fabs(mid - at[0])); }
+        const char* what[] = {"camera direct", "camera soft", "camera on the body"}; say(mode == 0 ? same : lag > .05f && lag < .25f && over < .12f && std::fabs(rest) < .004f && spread < .02f, what[mode], mode == 0 ? "is the aim, to the last bit" : f("%.2f s behind, %.1f degrees too far on the way", lag, over * 180 / PI) + f(", %.2f off at rest, %.2f between frame rates", rest * 180 / PI, spread * 180 / PI)); }
     return bad;
 }
 int cameraTest(Player& P) {

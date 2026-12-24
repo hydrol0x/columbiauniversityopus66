@@ -118,10 +118,9 @@ void screen(World& w, const char* name, const std::vector<vec2>& P, float h, uin
     w.addProto(std::move(p)); w.put(name, {c.x, c.y, z0});
     for (size_t k = 1; k < P.size(); k++) { const vec3 A{P[k - 1].x, P[k - 1].y, z0 - .3f}, B{P[k].x, P[k].y, z0 - .3f}, U{0, 0, h + 1.1f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
-// Hamilton's west end: yews and red twigs behind burlap at the corner, cycles between round-headed bollards on the pad (1350, 1356)
+// Hamilton's west end: yews and red twigs behind burlap at the corner (1350, 1356)
 void hamiltonBed(World& w) {
     screen(w, "burlap_h", {{48.95f, -128.2f}, {48.95f, -138.05f}, {54.3f, -138.25f}}, 1.12f, 21);
-    struct Q { const char* n; float x, y, a; }; for (Q q : {Q{"sw_bike1", 57.3f, -138.30f, .42f}, Q{"sw_bike2", 59.2f, -138.42f, .20f}, Q{"sw_bike3", 68.2f, -138.20f, .55f}, Q{"sw_bike0", 69.1f, -138.12f, .62f}}) if (w.proto(q.n) >= 0) w.put(q.n, {q.x, q.y, w.groundZ(q.x, -138.2f)}, q.a);
 }
 void cornerPlants(World& w) {
     for (float y : {-129.2f, -130.9f, -132.6f, -134.3f}) plant(w, "yew", 53.1f, y, .85f, .85f); for (float x : {50.6f, 52.0f, 53.3f}) plant(w, "yew", x, -135.9f, .75f, .8f); for (vec2 q : {vec2{51.2f, -136.9f}, {52.6f, -137.0f}, {53.7f, -136.9f}, {50.2f, -134.2f}, {50.1f, -131.4f}}) plant(w, "canes", q.x, q.y, .62f, 1.25f, {176, 120, 110});
