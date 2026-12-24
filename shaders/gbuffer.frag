@@ -305,7 +305,7 @@ void main() {
         alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); 
         if (mat == 41) { o2 = vec4(vUV.y > .5 ? alb * .75 * lets : through(alb, .68 * lets), 1.); return; }      // beds: petals let their own colour through, leaves a yellower green, ribs little (tools/cook_garden_leaves.py)
         float thin = mat == 33 && min(vUV.x, vUV.y) > .5 ? 0. : crown ? mix(smoothstep(.02, .07, own), 1., far) : mat == 14 || mat == 15 || mat == 33 || mat == 34 || mat == 3 || mat == 6 ? .20 : mat == 16 || mat == 18 || mat == 7 ? .34 : mat == 17 ? .5 : .85; if (!crown && dist < 5.) thin *= 1. - .6 * sat(1.6 * (dot(pic, vec3(.33)) / max(.02, dot(textureLod(uLeaf, vec3(vUV, layer), lod + 3.).rgb, vec3(.33))) - 1.05));      // the ribs of the pictures are lighter than their blades: they let less through
-        o2 = vec4(vIC.w > 8. ? alb * .85 : through(alb, crown ? thin * glow(dist) : thin), crown && vE.y > .5 ? 2. : 1.); return;
+        o2 = vec4(vIC.w > 8. ? alb * .85 : through(alb, crown ? thin * glow(dist) * (mat == 0 ? 1. : mix(1., .55, LATE)) /* a plane's leaves are thin, most others let half as much through by late September */ : thin), crown && vE.y > .5 ? 2. : 1.); return;
     }
     int skin = uKind == 1 && IS(BARKP) ? BARKSC : mat;      // planes: the old bark first, bark() sheds it here and there
     vec4 m0 = texelFetch(uMat, ivec2(0, skin), 0), m1 = texelFetch(uMat, ivec2(1, skin), 0), m2 = texelFetch(uMat, ivec2(2, skin), 0); int flags = int(m2.x + .5);
