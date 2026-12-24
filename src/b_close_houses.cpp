@@ -1,7 +1,7 @@
 // The houses of the cathedral close: Synod House, Cathedral House with the Deanery, the Cathedral School, Diocesan House and the old Leake & Watts asylum (the Town building).
 // Plans, eaves, ridges and chimneys from the city's lidar; the fronts after two photographs of the Library of Congress (1913 and about 1917). Windows are instances with three levels.
 #include "cathedral.h"
-Tint stoneTint(vec3 albedo);
+Tint stoneTint(vec3 albedo); void schoolBank(World& w);      // area_schoolbank.cpp
 namespace {
 using namespace cath;
 const Tint TAN{236, 224, 206}, SLATE{118, 124, 122}, TILE{186, 192, 176}, LEADW{250, 252, 242}, FLAT{150, 146, 138}, CREAM{232, 226, 210}, IRONS{52, 54, 52};
@@ -118,7 +118,7 @@ void school(World& w) {
     // the long middle: classrooms on four floors, dormers over the parapet
     const std::vector<float> bx{2.6f, 7.4f, 12.3f, 17.2f, 22.0f}; auto D = [&](Front& f, std::initializer_list<float> x) { for (float a : x) f.put("cl_dormer", a, 48.7f, .02f); };
     { Front f(w, {333.5f, -481.5f}, {333.5f, -506.1f}); f.wall(33.6f, 48.5f, rows(rows({}, CROSS, bx, {40.4f}), PAIR, bx, {36.6f, 45.0f}), RUBBLE, .20f, CS, TAN); f.band(39.3f, .2f, .08f); f.band(48.2f, .32f, .10f); D(f, {2.0f, 5.0f, 9.6f, 15.8f, 20.4f}); for (float x : {5.0f, 9.85f, 14.75f, 19.6f}) f.buttress(x, .36f, 33.6f, 43.8f, .6f, 39.3f); }
-    { Front f(w, {347.6f, -506.1f}, {347.6f, -481.5f}); f.wall(29.5f, 48.5f, rows(rows({}, CROSS, bx, {40.4f, 36.0f}), PAIR, bx, {32.4f, 45.0f}), RUBBLE, .26f, CS, TAN); f.band(39.3f, .2f, .08f); f.band(48.2f, .32f, .10f); D(f, {5.8f, 10.8f, 15.8f, 20.2f}); for (float x : {5.0f, 9.85f, 14.75f, 19.6f}) f.buttress(x, .36f, 29.5f, 43.8f, .6f, 39.3f); }
+    { Front f(w, {347.6f, -506.1f}, {347.6f, -481.5f}); f.wall(29.5f, 48.5f, rows(rows({}, CROSS, bx, {40.4f, 36.0f}), PAIR, bx, {45.0f}), RUBBLE, .26f, CS, TAN); f.band(39.3f, .2f, .08f); f.band(48.2f, .32f, .10f); D(f, {5.8f, 10.8f, 15.8f, 20.2f}); for (float x : {5.0f, 9.85f, 14.75f, 19.6f}) f.buttress(x, .36f, 29.5f, 43.8f, .6f, 39.3f); }
     roof(w, {333.6f, -506.1f, 48.4f}, {336.0f, -506.1f, 48.5f}, {336.0f, -481.5f, 48.5f}, {333.6f, -481.5f, 48.4f}, M_ROOFTAR, FLAT); roof(w, {345.0f, -506.1f, 48.5f}, {347.5f, -506.1f, 48.4f}, {347.5f, -481.5f, 48.4f}, {345.0f, -481.5f, 48.5f}, M_ROOFTAR, FLAT); roof(w, {336.0f, -481.0f, 48.5f}, {336.0f, -507.5f, 48.5f}, {340.5f, -511.0f, 53.9f}, {340.5f, -477.0f, 53.9f}); roof(w, {345.0f, -507.5f, 48.5f}, {345.0f, -481.0f, 48.5f}, {340.5f, -477.0f, 53.9f}, {340.5f, -511.0f, 53.9f});
     // north wing
     const std::vector<float> nx{2.2f, 6.1f, 10.1f, 14.0f, 18.0f, 21.8f}; { Front f(w, {347.6f, -470.5f}, {323.5f, -470.5f}); f.wall(31.0f, 49.0f, rows(rows({}, CROSS, nx, {40.4f}), PAIR, nx, {36.6f, 45.0f}), RUBBLE, .30f, CS, TAN); f.band(39.3f, .2f, .08f); f.band(48.8f, .28f, .12f); for (float x : {4.1f, 8.1f, 12.0f, 16.0f, 19.9f}) f.buttress(x, .36f, 31.0f, 43.8f, .6f, 39.3f); }
@@ -196,6 +196,6 @@ void town(World& w) {                                      // Ithiel Town 1843: 
     W3({238.4f, -459.8f}, {238.4f, -481.3f}, {2.4f, 5.8f, 9.2f, 12.6f, 16.0f, 19.2f}); W3({238.4f, -481.3f}, {249.0f, -481.3f}, {2.0f, 5.3f, 8.6f}); W3({249.0f, -481.3f}, {249.0f, -476.4f}, {2.4f}); W3({249.0f, -476.4f}, {259.4f, -476.4f}, {2.2f, 5.2f, 8.2f}); W3({259.4f, -464.6f}, {249.0f, -464.6f}, {2.2f, 5.2f, 8.2f}); W3({249.0f, -464.6f}, {249.0f, -459.8f}, {2.4f}); W3({249.0f, -459.8f}, {238.4f, -459.8f}, {2.0f, 5.3f, 8.6f});
     roof(w, {238.4f, -481.3f, h}, {249.0f, -481.3f, h}, {249.0f, -459.8f, h}, {238.4f, -459.8f, h}, M_ROOFTAR, FLAT); roof(w, {249.0f, -476.4f, h}, {259.4f, -476.4f, h}, {259.4f, -464.6f, h}, {249.0f, -464.6f, h}, M_ROOFTAR, FLAT); b.tint = {30, 34, 46}; for (int k = 0; k < 7; k++) { float y = -478.6f + 2.35f * k; b.quad({240.2f, y, h + .15f}, {246.8f, y, h + .15f}, {246.8f, y + 1.5f, h + .55f}, {240.2f, y + 1.5f, h + .55f}, M_ALU); if (k > 1 && k < 6) b.quad({247.6f, y, h + .15f}, {255.0f, y, h + .15f}, {255.0f, y + 1.5f, h + .55f}, {247.6f, y + 1.5f, h + .55f}, M_ALU); } b.tint = {};
 }
-void build(World& w) { for (int b : {1089328, 1086189, 1086190, 1082828, 1089329}) if (Building* q = hero(w, b)) q->hero = true; protos(w); synod(w); cathedralHouse(w); deanery(w); school(w); diocesan(w); town(w); grounds(w); w.st.frame({0, 0, 0}); w.st.tint = {}; }
+void build(World& w) { for (int b : {1089328, 1086189, 1086190, 1082828, 1089329}) if (Building* q = hero(w, b)) q->hero = true; protos(w); synod(w); cathedralHouse(w); deanery(w); school(w); diocesan(w); town(w); grounds(w); schoolBank(w); w.st.frame({0, 0, 0}); w.st.tint = {}; }
 static Own reg({1089328, 1086189, 1086190, 1082828, 1089329}, build);
 }
