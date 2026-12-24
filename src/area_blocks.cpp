@@ -7,6 +7,7 @@
 #include "blocks.h"
 #include "railkit.h"
 #include "shops.h"
+#include "lettering.h"
 #include "ninekit.h"
 #include <cstring>
 #include <set>
@@ -195,6 +196,8 @@ void front(World& w, const Building& b, const Plan& P, const WallFace& f, float 
     float x0 = .25f, x1 = len - .25f, dx = -1, hw = 0; const bool ave = onAvenue(f.f); if (door >= 0) { const float x = dx = C[size_t(door)].x; const float L = P.porch == 1 ? 1.40f : .42f; hw = P.porch == 1 ? 1.62f : dhw + .30f; const float out = stoop(w, F, x, hw, dz, P.st, P.cheek, P.lamps, L); if (out > 0 && dz - gzAt(w, F, x, -out - .3f) > .3f) hw += .40f; light(w, fp(F, x, -1.2f, dz + 2.8f), {1.f, .8f, .55f}, 1300, 8);
         bool globes = false; for (auto& o : P.orn) globes |= o.k == 'y' && o.side == side && std::fabs(alongOf(F, o.u) - x) < 3.5f; auto lanterns = [&] { if (!globes) houseDoor(w, F, x, dz, {}, false); };      // globes on brackets take the place of the two lanterns
         if (P.porch == 1) { w.put("yd_porch", fp(F, x, 0, dz), F.yaw, 0, 0, P.tr); lanterns(); } else if (P.porch == 2) { w.put("yd_marq", fp(F, x, -.02f, std::max(dz + 2.95f, fl[0].head + .15f)), F.yaw); lanterns(); } else if (len > 9 && !low && P.stoop < 0 && dg.f() < .5f) houseDoor(w, F, x, dz - .05f, dg.i(2) ? Tint{30, 60, 46} : dg.i(2) ? Tint{96, 26, 30} : Tint{28, 34, 58}, true); else lanterns();
+        static const std::pair<int, const char*> NUMBER[] = {{1059826, "468"}, {1059827, "464"}, {1059828, "460"}, {1059829, "456"}, {1059830, "454"}, {1059831, "452"}, {1059832, "450"}, {1059833, "448"}, {1059834, "445"}, {1059818, "15"}, {1059819, "21"}, {1059820, "25"}, {1059821, "29"}, {1059822, "35"}, {1059823, "41"}, {1059824, "47"}, {1059825, "49"}};
+        for (auto& q : NUMBER) if (q.first == b.bin) { const float wh = std::max(2.3f, fl[0].head + .1f - dz); Type t; t.face = T_SERIF; t.cap = wh > 3.25f ? .24f : .20f; t.m = M_SIGN; t.ink = {206, 168, 92}; t.track = .08f; auto& m = w.st; m.frame({F.o.x, F.o.y, 0}, F.yaw); type(m, ahead(x, .345f, wh > 3.25f ? dz + 2.70f : dz + wh - .43f), q.second, t); m.tint = {}; m.frame({0, 0, 0}); }      // gilt figures in the light over the door
         if (P.yard < 1 && H > 24 && dg.f() < .7f) for (float s : {-1.f, 1.f}) { const float turn = dg.f() * 6; tub(w, fp(F, x + s * (hw + .35f), -.45f, gzAt(w, F, x + s * (hw + .35f), -.45f)), turn, dg.range(.95f, 1.15f)); } }
     if (ground && len > 3.4f && (P.yard == 1 || (P.yard < 0 && !ave && dg.f() < (low ? .85f : .6f)))) { const float d = 1.15f; if (dx < 0) areaway(w, F, x0, x1, d, P.st, dg, true, true); else { areaway(w, F, x0, dx - hw - .12f, d, P.st, dg, true, true); areaway(w, F, dx + hw + .12f, x1, d, P.st, dg, true, true); } }
 }
