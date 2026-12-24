@@ -4,6 +4,7 @@
 #include "kept.h"
 #include "render.h"
 #include "lists.h"
+#include "traffic.h"
 #include <algorithm>
 #include <cstring>
 static const int BIG = 10, SMALL = 42 * 3, SETS = BIG + SMALL; static const float NEAR = .36f, WIDE = 1.06f;      // near enough to leave out the lantern itself; a rim round each face for soft edges
@@ -59,4 +60,12 @@ void Renderer::lampGrid(const World& w) {
     if (getenv("LAMPSTAT")) fprintf(stderr, "lamps %zu, patches with more than eight %zu, most %zu, %.2f s\n", w.lights.size(), full, most, nowSeconds() - t0);
     }, a, lt);
     auto mk = [&](GLuint& t, GLenum f, int W_, int H_, GLenum ff, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, f, W_, H_, 0, ff, ty, d); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); }; mk(texLights, GL_RGBA32F, 3, int(std::max<size_t>(1, w.lights.size())), GL_RGBA, GL_FLOAT, lt.data()); mk(texLG, GL_RGBA16UI, GX * 7, GY, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, a.data()); F.grid = {o.x, o.y, 1 / cs, 0};
+}
+// Head and tail lamps of the vehicles that drive and the light inside buses, straight to the light pass: three vectors each, the one that matters most to the eye first (carLight in shaders/lamps.glsl)
+void Renderer::sendCarLamps(Prog& p, vec3 eye) {
+    static const bool off = getenv("NOCARLAMPS") != nullptr; vec4 b[48]; int n = 0;
+    if (!off && F.misc.z > 0 && F.hour.w > .5f) for (auto& c : carLamps(eye, 12)) {
+        vec3 d = c.d; float lm = c.lm; if (c.kind == 2) lm *= .35f;      // so much gets out through the panes
+        b[n * 3] = {c.p.x, c.p.y, c.p.z, float(c.kind)}; b[n * 3 + 1] = {d.x, d.y, d.z, c.half}; b[n * 3 + 2] = {c.c.x * lm, c.c.y * lm, c.c.z * lm, c.kind == 0 ? 40.f : c.kind == 1 ? 9.f : 13.f}; n++; }
+    glUniform1i(p.u("uBeams"), n); if (n) glUniform4fv(p.u("uBeam"), n * 3, &b[0].x);
 }

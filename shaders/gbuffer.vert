@@ -37,6 +37,16 @@ out vec3 vLN; out vec4 vNow, vWas;      // place in the picture, now and one pic
 #endif
 #endif
 #endif
+#ifndef SHADOW
+float place(vec3 p, vec3 n, int mat) {      // of surfaces in one plane: 0, 1, 2 for the still world, and before it what is fixed to it (a frame round a window, a sign)
+    float k = aN.w > .6 ? 1. : aN.w < -.6 ? 2. : 0.;
+  #ifndef INST
+    if (dot(n, uCam.xyz - p) < 0.) k -= 3.;      // the still world is drawn from both sides: the back of a wall never covers what is let into its other face
+  #elif KIND == 0
+    k += mat == FABRICM ? 5. : 3.5;      // blinds are hung a few mm before their panes, which are not seen through
+  #endif
+    return k; }
+#endif
 #if defined(INST) && KIND == 0
 // A flag (src/area_flags.cpp): q metres along the fly and down the hoist. In calm air the cloth hangs from its upper corner as a narrow bundle of folds, wind opens it like a fan, and waves run out along it.
 vec3 flagAt(vec2 q, float sd) {
@@ -124,7 +134,7 @@ void main() {
   #ifndef INST
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = uVP * vec4(p, 1.);
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = seat(p, place(p, n, mat));
   #ifdef INST
     vL = L; vI = I; vIC = IC;
   #ifdef SPRIG

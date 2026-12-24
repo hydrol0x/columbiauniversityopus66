@@ -103,7 +103,7 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
         rough = .085; return true;
     }
     if (IS(HEADLT)) {      // light guides and bare bulbs; a tinted panel is the clear lens over a black housing with two lenses, set back and moving behind it; of older cars a bright bowl
-        rough = .085; vec3 glow = vec3(1., .95, .87) * (day * 3. + LAMPS * 70.); if (vC.r > .5) { alb = vec3(.46, .47, .48); emit = on ? glow * .5 : vec3(0); return true; }
+        rough = .085; float ahead = sat(-dl.y * sign(p.y)); ahead *= ahead * ahead; vec3 glow = vec3(1., .95, .87) * (day * 3. + LAMPS * (uHour.w > .5 ? 90. + 1100. * ahead * ahead : 70.));      /* they dazzle whoever stands before the car, not beside it */ if (vC.r > .5) { alb = vec3(.46, .47, .48); emit = on ? glow * .5 : vec3(0); return true; }
         float dn = 1. / max(.30, -dot(dl, n)), t = .050 * dn, r = CR[k].x; vec2 q = vec2(abs(p.x + dl.x * t), p.z + dl.z * t); float sx = p.x < 0. ? -1. : 1., seal = 0., wall = 0., deep = 0.;
         if (CH[k * 6].x > -8.) { vec2 q0 = vec2(abs(p.x), p.z), s = vec2(dl.x * sx, dl.z) * dn; float px = dist * 1.4 / PIXH; seal = smoothstep(-.011 - px, -.006, lampEdge(q0, k * 6, false)); for (float j = 1.; j < 5.; j++) if (wall == 0. && lampEdge(q0 + s * j * .0145, k * 6, false) > -.007) { wall = 1.; deep = j * .25; } }      // seen into: the walls of the housing, the nearer the brighter
         vec4 e = CE[k]; bool old = k == 12 || k == 13; vec2 wa = (q - e.xy) / r, wb = (q - e.zw) / r, w = dot(wa, wa) < dot(wb, wb) ? wa : wb; float px = dist * 1.4 / PIXH / r, mark = 0., m = old ? length(w) / 1.25 : pow(pow(abs(w.x) * .78, 5.) + pow(abs(w.y) * 1.15, 5.), .2);
