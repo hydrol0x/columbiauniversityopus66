@@ -284,6 +284,7 @@ inline void ventilator(World& w, const Spec& s, float x, float y, float zb, floa
 // The pair of bronze lamp standards in front of the porch (profile and place from the 1903 photograph; both globes still show in the walk-through at 412 s).
 // gz: height of the ground, half: distance from the axis of the door, out: distance in front of the wall
 inline void porchLamps(World& w, const Spec& s, int k, float gz, float half, float out, bool dark = false) {      // dark: switched on only when the light has gone
+    if (s.bin == 1084467) return;      // Mathematics has its own pair: src/area_mathcourt.cpp
     const bool cast = w.proto("campus_lamp_bronze") >= 0; if (!cast && w.proto("h96_lamp") < 0) {
         MeshBuilder m; m.tint = {}; m.lathe({{.335f, 0}, {.31f, .10f}, {.275f, .13f}, {.263f, .26f}, {.215f, .29f}, {.13f, .34f}, {.12f, .38f}, {.19f, .43f}, {.20f, .48f}, {.145f, .56f}, {.085f, .60f}, {.085f, .76f}, {.066f, .78f}, {.058f, 2.64f}, {.075f, 2.67f}, {.085f, 2.82f}, {.17f, 2.92f}, {.16f, 2.96f}, {.10f, 3.05f}}, 16, {0, 0, 0}, M_VERDIGRIS);
         m.sphere({0, 0, 3.27f}, {.237f, .237f, .237f}, 18, M_GLOBE); m.lathe({{.11f, 3.46f}, {.12f, 3.53f}, {.05f, 3.56f}, {.03f, 3.75f}, {.045f, 3.81f}, {.024f, 3.90f}, {.05f, 3.99f}, {.055f, 4.12f}, {.012f, 4.21f}}, 10, {0, 0, 0}, M_VERDIGRIS);
