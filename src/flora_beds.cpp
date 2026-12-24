@@ -58,7 +58,7 @@ void ramps(World& w) {
     drift(w, "boxleaf", -35.0f, -208.95f, -33.1f, -208.45f, .52f, .52f); drift(w, "pachysandra", -43.2f, -208.75f, -23.2f, -207.95f, .27f, 0, .9f); drift(w, "pachysandra", -43.2f, -210.9f, -23.2f, -208.9f, .36f, 0, .75f);
 }
 // mauve asters over the hedge of the dining terrace before John Jay, spikes of lilyturf at its foot (316 to 330)
-void johnJay(World& w) { clear(w, 55.6f, -230.3f, 74.2f, -229.6f); drift(w, "liriope", 55.8f, -230.2f, 73.8f, -229.75f, .30f); drift(w, "aster_mauve", 57.4f, -231.75f, 72.6f, -231.35f, .52f, 1.28f, .8f); drift(w, "lilyspike", 56.0f, -230.15f, 73.4f, -229.8f, .42f, 0, .7f); }
+void johnJay(World& w) { clear(w, 55.6f, -230.3f, 74.2f, -229.6f); drift(w, "liriope", 55.8f, -230.2f, 73.8f, -229.75f, .30f); drift(w, "aster_mauve", 57.4f, -231.75f, 72.6f, -231.35f, .52f, 1.28f, .8f); drift(w, "lilyspike", 56.0f, -230.15f, 73.4f, -229.8f, .80f, 0, .6f); }
 }
 void onlyIn(World& w, const char* proto, bool warm, float x, float y, float r) {
     const int k = w.proto(proto); if (k < 0) return; const std::string n = std::string(proto) + (warm ? "_warm" : "_cold"); std::vector<Inst> mine; auto near = [&](const Inst& i) { return length(vec2{i.p.x - x, i.p.y - y}) < r; }; for (auto& i : w.inst[size_t(k)]) if (near(i)) mine.push_back(i); if (mine.empty()) { fprintf(stderr, "onlyIn: no %s at %.1f %.1f\n", proto, x, y); return; }
