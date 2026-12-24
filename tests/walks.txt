@@ -180,3 +180,7 @@ tc_hmdoor            -124 260.6 0 9 0 6.3
 butler_side_door     44.5 -225.8 180 12 0 6.6      # doors and windows let nobody into an empty building
 kent_garden_door     106.5 -67 90 8 0 4.6
 earl_window          -77 12 270 10 0 4.4
+# Grant's Tomb: over the plaza and up both flights between the columns to the wall of the portico; from the round bed up the north stairs to the back wall; against the Rolling Bench
+grant_front -361.57 421.98 97.8 24 0 27.0
+grant_north -374.8 493.4 277.8 24 0 20.0
+grant_bench -352.9 460.0 7.8 6 0 6.0
