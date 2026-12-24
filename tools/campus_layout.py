@@ -125,7 +125,7 @@ def z_deck(x, y):  return lerp(y, DKY, [lerp(x, DKX, r) for r in DKZ])
 def z_slabs(x, y): return lerp(y, [138, 144, 150, 156, 164, 169, 176, 182, 191], [46.90, 46.89, 46.875, 46.865, 46.865, 46.88, 46.885, 46.885, 46.25]) + lerp(x, [-30, -26], [0, .03])
 def z_pwalk(x, y): return lerp(y, [173.2, 180.5], [lerp(x, [-94, -84, -70, -67.9, -57.6, -54, -44, -38], [46.92, 46.90, 46.89, 46.89, 46.86, 46.85, 46.87, 46.885]), 46.90])      # the bricks along Pupin
 def z_pmat(x, y):  return lerp(max(-67.4 - x, x + 58.2, 0), [0, .55], [46.915, z_pwalk(x, y)])                                             # the red mat before its doors, a little higher, sloped at the sides
-def z_nwcon(x, y): return lerp(x, [-98.4, -97.6, -95.2, -94.55], [47.05, 47.05, 46.96, lerp(y, [143, 149], [46.98, 46.95])])                       # the pale strip before the Northwest Corner Building falls towards the deck
+def z_nwcon(x, y): return lerp(x, [-98.4, -97.6, -95.2, -94.55], [47.05, 47.05, 46.96, 46.96])                       # the pale strip before the Northwest Corner Building falls towards the deck
 def z_north(x, y):
     if x > -36.27: return z_slabs(x, y)
     d = z_deck(x, y); z = [d]
@@ -377,7 +377,7 @@ lay("platey", "north", R(-36.81, 139.2, -36.26, 171.45)); lay("platey", "north",
 lay("pupinpav", "pwalk", unary_union([R(-88.42, 177.4, -72, 184), R(-83.2, 175.8, -72, 184), R(-72.05, 173.2, -53.75, 184), R(-53.8, 175.8, -42.3, 184), R(-42.35, 173.2, -36.17, 184)]))
 lay("platex", "north", R(-72.05, 172.65, -53.75, 173.2)); lay("platex", "north", R(-42.35, 172.65, -36.26, 173.2)); lay("platey", "north", R(-36.81, 171.45, -36.26, 172.65)); lay("platey", "pwalk", R(-36.81, 173.2, -36.26, 181.3)); lay("platex", "north", R(-88.42, 176.85, -83.2, 177.4))
 add("concrete", "nwcon", unary_union([R(-98.4, 139.4, -94.55, 177.4), R(-98.4, 177.4, -88.42, 180.6), R(-98.4, 177.4, -90.6, 184)]))
-add("platey", "pmat", R(-67.95, 173.2, -67.4, 176.4)); add("platey", "pmat", R(-58.2, 173.2, -57.65, 176.4)); add("deckbrick", "pmat", R(-67.4, 173.2, -58.2, 176.6))
+add("pupinpav", "pmat", R(-67.95, 173.2, -57.65, 176.6))      # one field of bricks from the deck to the wall, nothing marks off the doors (kid 948 to 958)
 add("panel", "north", unary_union([R(-36.27, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)]))
 BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
 for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 178.45))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
