@@ -162,8 +162,8 @@ void creepers(World& w) {      // after the trees, whose file makes the tufts
     // from spring to autumn the same leaves are fresh and green (176, 180: L 35, a -15, b 10 in the shade); in winter they stay blue-grey
     for (const char* n : {"ivy_mat0", "ivy_mat1"}) if (const int k = w.proto(n); k >= 0) {
         const std::string cold = std::string(n) + "_cold", warm = std::string(n) + "_warm"; auto in = [](const Inst& i) { return i.p.x > -92.3f && i.p.x < -73.6f && i.p.y > -188.8f && i.p.y < -184.8f; }; std::vector<Inst> mine; for (auto& i : w.inst[size_t(k)]) if (in(i)) mine.push_back(i);
-        if (w.proto(cold) < 0) { Proto q = w.protos[size_t(k)]; q.name = cold; w.addProto(std::move(q)); } if (w.proto(warm) < 0) { Proto q = w.protos[size_t(k)]; q.name = warm; for (auto& l : q.lod) for (auto& v : l.v) { v.c[0] = uint8_t(std::min(255.f, v.c[0] * .95f)); v.c[1] = uint8_t(std::min(255.f, v.c[1] * 1.45f)); v.c[2] = uint8_t(v.c[2] * .72f); } w.addProto(std::move(q)); }
-        auto& I = w.inst[size_t(k)]; I.erase(std::remove_if(I.begin(), I.end(), in), I.end()); for (const auto& to : {cold, warm}) { auto& J = w.inst[size_t(w.proto(to))]; J.insert(J.end(), mine.begin(), mine.end()); } }
+        if (w.proto(cold) < 0) { Proto q = w.protos[size_t(k)]; q.name = cold; w.addProto(std::move(q)); } if (w.proto(warm) < 0) { Proto q = w.protos[size_t(k)]; q.name = warm; for (auto& l : q.lod) for (auto& v : l.v) { v.c[0] = uint8_t(std::min(255.f, v.c[0] * .84f)); v.c[1] = uint8_t(std::min(255.f, v.c[1] * 1.24f)); v.c[2] = uint8_t(v.c[2] * .68f); } w.addProto(std::move(q)); }
+        auto& I = w.inst[size_t(k)]; I.erase(std::remove_if(I.begin(), I.end(), in), I.end()); for (const auto& to : {cold, warm}) { auto& J = w.inst[size_t(w.proto(to))]; J.insert(J.end(), mine.begin(), mine.end()); if (to == warm) for (auto i : mine) { i.p = i.p + vec3{.17f, .19f, -.022f}; i.yaw += 2.1f; i.scale *= .92f; J.push_back(i); } } }      // twice as thick in the warm half, no dark earth between
 }
 }  // namespace
 static Own reg({}, build, 1), late({}, creepers, 2);

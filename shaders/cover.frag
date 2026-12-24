@@ -9,13 +9,15 @@ float outline(int k, float x, float t) {
     if (k == 1) { vec2 p = vec2(x, t * 1.55 - .42); float a = atan(p.x, p.y), w = .56 + .44 * pow(abs(cos(a * 1.25)), 1.6) * (a < 2.2 ? 1. : .6); w *= a < .6 ? 1.08 : a < 1.9 ? .92 : .62; return w - length(p); }
     return pow(max(0., sin(PI * pow(clamp(t, 0., 1.), .85))), .62) - x;
 }
+#define HALF (step(118., uYear.x * 365.) * step(uYear.x * 365., 312.))      // the leaves of the cold half are bronze and burnt
 // evergreen leaves are of every age and lie at every angle: most of them deep, every fifth pale and greyish, with the sky on it (tour 1700)
 vec3 old(float r) { float q = fract(r * 31.7); return mix(vec3(.62), vec3(2.35, 2.05, 2.5), q * q * q); }
 // the colour of a leaf: tone is the mood of the place (0 deep green in the shade, 1 yellow green in the light), r a random number, up 1 for a young leaf
 vec3 leafColour(int k, float tone, float r, float up) {
     if (k == 0) { float y = sat(.05 + 1.55 * (tone - .37) + .45 * (r - .5) + .20 * (up - .5)); vec3 c = mix(vec3(.050, .104, .006), mix(vec3(.086, .148, .006), vec3(.146, .196, .008), smoothstep(.45, 1., y)), smoothstep(0., .55, y)); c *= .85 + .30 * fract(r * 7.7); if (up < .3) c *= vec3(.80, .78, .85); return r > .975 ? vec3(.150, .098, .042) : r > .95 ? mix(c, vec3(.24, .22, .05), .6) : c; }
+    if (k == 1 && HALF > .5) return mix(vec3(.030, .060, .014), vec3(.088, .142, .032), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)) * (r > .975 ? vec3(1.7, 1.1, .8) : old(r));      // no brown leaves in the warm half (872)
     if (k == 1) { vec3 c = mix(vec3(.040, .062, .024), vec3(.118, .138, .040), sat(tone * .9 + .5 * (r - .5) + .25 * up - .05)); float w = fract(r * 13.3); return w > .68 ? mix(vec3(.100, .055, .036), vec3(.200, .125, .070), fract(r * 5.7)) : w > .56 ? mix(c, vec3(.15, .12, .035), .6) : c * old(r); }      // lobed leaves on the way to brown
-    r = fract(r * 5.31 + .17); vec3 c = mix(vec3(.056, .062, .032), vec3(.126, .134, .056), sat(tone + .6 * (r - .5) + .2 * up - .1)); return r > .95 ? vec3(.190, .130, .080) : mix(c, vec3(.128, .076, .056), step(.70, fract(r * 13.3)) * .70) * old(r);
+    r = fract(r * 5.31 + .17); vec3 c = mix(vec3(.056, .062, .032), vec3(.126, .134, .056), sat(tone + .6 * (r - .5) + .2 * up - .1)); if (HALF > .5) return mix(c, c.g * vec3(.60, 1.14, .30), .8) * old(r); return r > .95 ? vec3(.190, .130, .080) : mix(c, vec3(.128, .076, .056), step(.70, fract(r * 13.3)) * .70) * old(r);
 }
 void main() {
     int sp = int(uCov.z + .5), la = sp; if (sp == 3) sp = 0; vec3 N = normalize(vN), a; float ao = vM.x, rough = sp == 0 ? .80 : .62, sun = vM.y;
@@ -34,7 +36,7 @@ void main() {
         if (!gl_FrontFacing) a = mix(a, vec3(dot(a, vec3(.3, .6, .1))), .25) * 1.18;
     }
     if (sp == 0 && vK != 2 && vK != 3) a *= mix(vec3(1.), mix(vec3(.52, .60, .90), vec3(.40, .48, .90), SUNNY), uHour.w);      // at dated hours the whorls are a deep, dull green, in the sun (photograph of 26 March) as under cloud (film of 8 October, 2210 s)
-    if (sp == 0 && vK != 2 && vK != 3) { float day = uYear.x * 365.; a *= mix(vec3(1.), vec3(1.22, .80, .92), smoothstep(150., 200., day) * (1. - smoothstep(300., 322., day))); }      // duller and more olive when the summer is over (1422)
+    if (sp == 0 && vK != 2 && vK != 3) { float day = uYear.x * 365.; a *= mix(vec3(1.), vec3(1.22, .80, .92), smoothstep(150., 200., day) * (1. - smoothstep(300., 322., day))); if (la == 3 && vW.x > 178. && abs(vW.y - 5.) < 20.) a *= mix(vec3(1.), vec3(.50, .68, .62), HALF); /* ivy round the sunken court (872) */ }      // duller and more olive when the summer is over (1422)
     o0 = vec4(sqrt(sat3(a)), ao); o1 = vec4(octEnc(N), rough, 2. / 3.); o2 = vec4(vK == 2 ? vec3(0.) : a * vec3(.52, .66, .15) * (sp == 0 ? 1. : .5) * (vK == 0 ? 1. - .6 * vR.w * exp(-vL.x * vL.x * 160.) : .8), sun);
 #ifdef MATID
     o0 = vec4(float(IVY + 1) / 255., N * .5 + .5);
