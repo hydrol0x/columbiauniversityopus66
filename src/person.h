@@ -9,14 +9,16 @@ enum PersonPart { PP_SUMMER, PP_AUTUMN, PP_WINTER };    // what somebody wears
 struct PersonDraw {
     vec3 at, at0; float yaw = 0, yaw0 = 0;              // the point between the feet and where the body looks, now and in the frame before
     Bones now, before; float height = 1;                // height: 1 is 1.75 m
-    uint8_t outfit = PP_SUMMER, build = 0, hair = 0; bool noHead = false /* seen through its own eyes: the head only throws a shadow */, bag = false, capOn = false; uint8_t thing = 0 /* in the right hand: 1 telephone, 2 cup, 3 umbrella */; bool muffs = false /* headphones */;
-    vec3 skin{1, 1, 1}, hairC{1, 1, 1}, top{1, 1, 1}, legs{1, 1, 1}, shoes{1, 1, 1}, bagC{1, 1, 1}, cap{1, 1, 1};      // what the colours of the textures are multiplied with; those of cloth are nearly white
+    uint8_t outfit = PP_SUMMER, build = 0, hair = 0; bool noHead = false /* seen through its own eyes: the head only throws a shadow */, bag = false; uint8_t capOn = 0 /* 1 knitted, 2 with a peak */, low = 0 /* 0 trousers, 1 shorts, 2 skirt, 3 skirt and tights, 4 long skirt */; bool hood = true, tail = false /* a coat to the knee */, tote = false /* a cloth bag in the left hand */; float wide = 1 /* girth */; uint8_t thing = 0 /* in the right hand: 1 telephone, 2 cup, 3 umbrella */; bool muffs = false /* headphones */; uint8_t beside = 0 /* 1 a bicycle pushed along, 2 a suitcase on wheels, 3 a towel under them: personBeside() */;
+    vec3 skin{1, 1, 1}, hairC{1, 1, 1}, top{1, 1, 1}, legs{1, 1, 1}, shoes{1, 1, 1}, bagC{1, 1, 1}, cap{1, 1, 1}, skirt{1, 1, 1};      // what the colours of the textures are multiplied with; those of cloth are nearly white
 };
-struct PersonIn { float speed = 0, phase = 0 /* 0 left heel down, .5 right */, time = 0 /* seconds, for standing */, lookYaw = 0, lookPitch = 0 /* of the head against the hips, radians, left and up */; bool back = false; int clip = -1 /* play this one instead, at phase */; float clipW = 1 /* how much of it, the rest is the gait */; int over = -1; float overW = 1 /* a clip whose right arm is laid over the pose: something is held */; int build = 0 /* whose bones: PersonDraw::build */; };
+struct PersonIn { float speed = 0, phase = 0 /* 0 left heel down, .5 right */, time = 0 /* seconds, for standing */, lookYaw = 0, lookPitch = 0 /* of the head against the hips, radians, left and up */; bool back = false; int clip = -1 /* play this one instead, at phase */; float clipW = 1 /* how much of it, the rest is the gait */; int over = -1; float overW = 1 /* a clip whose right arm is laid over the pose: something is held */; int build = 0 /* whose bones: PersonDraw::build */; float stoop = 0 /* how bent the back is, radians */, swing = 1 /* of the arms in walking */, toe = 0 /* the feet turned out in walking, radians */; };
 void personLoad();                                      // clips and skeleton; called by the renderer, harmless twice
 void personPose(const PersonIn& in, Bones& out);        // no state, any thread
+void personBeside(Bones& b, float up, float lift, float roll);      // the bicycle or suitcase at the right hand: steepness of the ground, height of its middle over the feet, how far its wheels have turned (radians)
 float personStride(float speed);                        // metres in two steps with which feet do not slide: phase += distance / stride
 vec3 personSkin(int build);                              // what its skin is multiplied with
+int personOf(uint32_t id); void dress(PersonDraw& d, uint32_t id, float warmth, bool wet);      // src/wardrobe.cpp: who somebody of the crowd is and what they have on, always the same for the same number
 int personBuilds();                                     // how many bodies there are; 0 is the player's, the others come from cast.bin
 int personClip(const char* name); float personClipTime(int clip);      // -1: none; seconds of one round
 bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w);      // "person ..." in lists of --shots, see person.cpp
@@ -29,7 +31,7 @@ struct Figure {
     float knee(int leg) const;      // its bend in degrees
     vec3 sole(int foot, bool ball, bool before = false) const;      // where the shoe touches the ground: tests measure with it how far feet slide
 private:
-    struct Foot { vec3 at; float yaw = 0, tw = 0 /* turned against its clip */, clear = 0; vec3 pull /* how far the lock draws the foot from its clip */; vec3 floor{0, 0, 1}, up{0, 0, 1} /* slope under it, and how far it has given in to that */; bool down = false, heel = false, set = false; float t = 1 /* of a small step on the spot */; vec3 from; float fromYaw = 0, z = 0, z0 = 0; } foot[2];
+    struct Foot { vec3 at; float yaw = 0, tw = 0 /* turned against its clip */, clear = 0; vec3 pull /* how far the lock draws the foot from its clip */; vec3 floor{0, 0, 1}, up{0, 0, 1} /* slope under it, and how far it has given in to that */; bool down = false, heel = false, set = false, gone = false; float t = 1 /* of a small step on the spot */; vec3 from; float fromYaw = 0, z = 0, z0 = 0; } foot[2];
     struct Swing { vec3 at, v; bool on = false; } bag, hair;
     bool any = false, hidden = false, back = false; float time = 0, speed = 0, dir = 0, turn = 0, base = 0, drop = 0, dip = 0, dipV = 0, air = 0, airPhase = 0, crouch = 0, lean = 0, bank = 0, lookYaw = 0, lookPitch = 0, breath = 0, climb = 0; vec3 vel, eye; uint32_t steps = 0;
 };

@@ -263,9 +263,9 @@ void steps(World& w) {      // three flights of dark granite between landings; t
     slab(XA - .02f, YS, XB + .01f, -401.6f, Z1); slab(XC - .02f, YS, XD + .01f, YN + .0f, Z2); slab(XD, YS, XF + .35f, YN + .0f, Z2 - .01f); for (auto& g : gap) { slab(XE - .02f, g[0], XF + 1.2f, g[1], ZF); }
     // the northern return: down to the drive in two flights
     stairFlight(b, XC, YN, 166.0f, -400.1f, 'S', Z1, Z1, Z2, Z2, G, R); slab(XB, -400.12f, 166.0f, -398.9f, Z1); stairFlight(b, XA, -398.9f, 166.0f, -396.75f, 'S', 37.74f, 37.74f, Z1, Z1, G, R); { b.box({XB, YN, 37.0f}, {XC + .02f, -400.1f, Z1}, G); }
-    { double m = 0; size_t n = 0; for (size_t k = first; k < b.v.size(); k++) if (b.v[k].mat == M_STEP) { m += b.v[k].c[0]; n++; } m /= std::max<size_t>(n, 1); const Tint t = stoneTint({.285f, .312f, .330f}); for (size_t k = first; k < b.v.size(); k++) if (b.v[k].mat == M_STEP) { float q = clampf(float(b.v[k].c[0] / m), .7f, 1.3f); b.v[k].c[0] = uint8_t(std::min(255.f, t.r * q)); b.v[k].c[1] = uint8_t(std::min(255.f, t.g * q)); b.v[k].c[2] = uint8_t(std::min(255.f, t.b * q)); } }      // grey Milford granite, block by block as light or dark as laid
+    { double m = 0; size_t n = 0; for (size_t k = first; k < b.v.size(); k++) if (b.v[k].mat == M_STEP) { m += b.v[k].c[0]; n++; } m /= std::max<size_t>(n, 1); const Tint t = stoneTint({.292f, .280f, .258f}); for (size_t k = first; k < b.v.size(); k++) if (b.v[k].mat == M_STEP) { float q = clampf(float(b.v[k].c[0] / m), .7f, 1.3f); b.v[k].c[0] = uint8_t(std::min(255.f, t.r * q)); b.v[k].c[1] = uint8_t(std::min(255.f, t.g * q)); b.v[k].c[2] = uint8_t(std::min(255.f, t.b * q)); } }      // warm grey granite (photographs of May 2026), block by block as light or dark as laid
     // cheek block with the name of the church, and square blocks on the second flight
-    b.tint = stoneTint({.44f, .425f, .40f}); b.box({150.35f, -401.7f, 36.8f}, {153.3f, -396.75f, 38.86f}, M_GRANITE_PALE, 16); b.box({150.0f, YS - .55f, 36.0f}, {155.2f, YS, 38.95f}, M_GRANITE_PALE, 16); b.box({155.2f, YS - .55f, 36.0f}, {160.4f, YS, 39.98f}, M_GRANITE_PALE, 16); if (w.proto("cath_name") >= 0) w.put("cath_name", {150.35f, -399.2f, 38.32f}, -PI / 2);
+    b.tint = stoneTint({.44f, .425f, .40f}); b.box({150.35f, -401.7f, 36.8f}, {153.3f, -396.75f, 38.86f}, M_GRANITE_PALE, 16); b.box({150.0f, YS - .55f, 36.0f}, {155.2f, YS, 38.95f}, M_GRANITE_PALE, 16); b.box({155.2f, YS - .55f, 36.0f}, {160.4f, YS, 39.98f}, M_GRANITE_PALE, 16);
     b.tint = stoneTint({.33f, .32f, .295f}); for (float y : {-456.4f, -438.0f, -423.0f, -415.4f}) b.box({154.9f, y - .62f, Z1}, {156.15f, y + .62f, 39.64f}, M_GRANITE_PALE, 16);
     // pipe rails on twisted posts, bronze gone green
     auto rail = [&](float y, bool top) { std::vector<vec3> p{{148.9f, y, 0}, {XA + .1f, y, Z1}, {XB - .1f, y, Z1}, {XC + .15f, y, Z2}}; p[0].z = Z1 - (XA - 148.9f) / T * R; if (top) p = {{XD - .15f, y, Z2}, {XE + .2f, y, ZF}}; for (vec3& q : p) q.z += .93f; b.tint = {176, 112, 84}; b.tube(p, .030f, 10, M_IRON); b.sphere(p.front(), {.045f, .045f, .045f}, 8, M_IRON); b.sphere(p.back(), {.045f, .045f, .045f}, 8, M_IRON); std::vector<vec3> at; for (size_t k = 0; k + 1 < p.size(); k++) { float L = length(p[k + 1] - p[k]); int n = std::max(1, int(L / 1.7f + .5f)); for (int i = 0; i <= n; i++) if (i || !k) at.push_back(p[k] + (p[k + 1] - p[k]) * (clampf(float(i) / n, .02f, .98f))); }
@@ -274,5 +274,5 @@ void steps(World& w) {      // three flights of dark granite between landings; t
 }
 }
 namespace cath {
-void west(World& w) { protos(w); westFront(w); towers(w); steps(w); }
+void west(World& w) { protos(w); westFront(w); towers(w); steps(w); dress(w); }
 }
