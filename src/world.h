@@ -119,6 +119,10 @@ void cepsrGround(World& w);                  // the edges of the two street terr
 void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
 void grantGround(World& w);                  // terrace, steps and plaza of Grant's Tomb (b_grant.cpp)
 void closeGround(World& w);                  // the close of the cathedral (b_close.cpp)
+bool northBox(float x, float y); void northGround(World& w);      // area_north.cpp
+void gardenGround(World& w);                 // lawns of Morningside Gardens (b_gardens.cpp)
+void seminaryGround(World& w);               // court of the Jewish Theological Seminary (b_jts.cpp)
+bool underLine(float x, float y); void viaductGround(World& w);      // area_viaduct.cpp
 void dodgeGymGround(World& w);               // stairs and floor of the way down to the fitness centre (area_dodgegym.cpp)
 void unionGround(World& w);                  // quadrangle and beds of Union Seminary (b_union.cpp)
 void barnardGround(World& w);                // the yard of Barnard Hall and the street in front of it (b_barnard.cpp)
