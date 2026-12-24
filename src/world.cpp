@@ -11,7 +11,7 @@ const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "br
 // the copper layer holds masks, not colours: shaders/metal.glsl colours all aged metals, and the multipliers here only give the light bake their mean albedo
 const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linearised scan to the measured albedo of the real surface
     {M_BRICK_HALL, 1.770f, 1, 0, 1, 1.611f, 2.552f, 2.73f, 1}, {M_BRICK_RED, 1.6256f, 1, 0, 1, 0.7263f, 1.814f, 2.335f, 1}, {M_BRICK_BUFF, 2.365f, 1, 0, 1, 0.9231f, 1.083f, 1.321f, 1}, {M_BRICK_MIXED, 2.365f, 1, 0, 1, 1.103f, 1.357f, 1.44f, 1},
-    {M_LIMESTONE, 1.6f, 1, 0, 1, 0.8390f, 0.9550f, 1.252f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 0.9700f, 1.012f, 1.205f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.9815f, 1.345f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.512f, 0.415f, 0.306f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, .290f, .295f, .305f, 40},
+    {M_LIMESTONE, 1.6f, 1, 0, 1, 0.7887f, 0.8977f, 1.177f, 1}, {M_GRANITE, 1.1f, 1, 0, 1, 0.9700f, 1.012f, 1.205f, 9}, {M_PINKGRANITE, 1.1f, 1, 0, 1, 0.7269f, 0.9815f, 1.345f, 9}, {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.512f, 0.415f, 0.306f, 9}, {M_HEX, 1.4245f, 1, 0, .8f, .290f, .295f, .305f, 40},
     {M_ASPHALT, 2.6f, 1, 0, .7f, 1.0224f, 0.9712f, 0.9048f, 40}, {M_SIDEWALK, 1.8f, 1, 0, 1, 0.4216f, 0.4092f, 0.4063f, 40}, {M_COPPER, 1.6f, 1, 0, 1, 0.6195f, 2.255f, 0.7008f, 1}, {M_SLATE, 2.4f, 1, 0, 1, 1.38f, 1.42f, 1.55f, 1},
     {M_BARK_PLANE, 1.2f, 1, 0, 1, 1.726f, 1.676f, 1.674f, 0}, {M_BARK_ROUGH, 1.2f, 1, 0, 1, 1.36f, 1.30f, 1.14f, 0}, {M_BARK_SMOOTH, 1.2f, 1, 0, 1, 1, 1, 1, 0},
     {M_LAWN, 1.7f, 1, 0, 1, 1.457f, 1.363f, 1.49f, 7}, {M_IVY, 1.5f, 1.15f, 0, .8f, 2.698f, 2.565f, 1.892f, 7}, {M_LITTER, 2.f, 1, 0, 1, 2.538f, 3.1f, 2.52f, 7}, {M_GRAVEL, 1.1f, 1, 0, 1, .8f, .78f, .74f, 11},
@@ -36,7 +36,7 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* GRANITE_PALE: dressed grey granite of cheek walls, bases and ramps; mean albedo .50, the tint gives the stone's own (stoneTint) */ {M_GRANITE, 1.1f, 1, 0, 1, 1.484f, 1.623f, 1.805f, 9},
     /* AGGREGATE: the slabs of Low Plaza, tan concrete with its gravel laid bare */ {M_SIDEWALK, 1.8f, 1, 0, 1, 0.420f, 0.388f, 0.378f, 40}, /* PLAZABRICK: its bricks (shaders/plaza.glsl) */ {M_HERRINGBONE, 1.16814f, .74f, 0, 1.f, 0.465f, 0.390f, 0.365f, 9},
     /* QUARRY: red quarry tiles of 5 by 10 inches in metal trays (Fairchild) */ {M_TERRACOTTA, 1.24f, -.50f, 0, .35f, 0.2464f, 0.08356f, 0.08764f, 1},
-    /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.297f, 1.353f, 1.809f, 1},
+    /* PALESTONE: fine-grained trim stone, washed nearly white */ {M_TERRACOTTA, 2.3f, 1.35f, 0, .6f, 1.141f, 1.191f, 1.592f, 1},
     /* KERB: pale granite of kerbs and flush strips, each stone modelled (area_edging.cpp) */ {M_GRANITE, .62f, 1, 0, .6f, 0.605f, 0.585f, 0.675f, 8},
     /* CATHSTONE: limestone of St John the Divine, coloured in shaders/cathedral.glsl; the numbers here serve the light bake */ {M_LIMESTONE, 1.6f, 1, 0, .8f, .70f, .74f, .80f, 0},
     /* ECBRICK: smooth face brick of 4 by 8 inches in running bond (East Campus); its mean brought to 1 so that the tint is the colour of the brick */ {M_TERRACOTTA, 1.24f, -.64f, 0, .35f, 2.053f, 2.288f, 3.003f, 1},
