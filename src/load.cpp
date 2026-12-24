@@ -22,10 +22,12 @@ static double wholeSeconds() {      // what all threads have worked
 }
 struct Note { std::string words; int depth, thread; double t0, t1, own, all; };
 static std::mutex gM; static std::vector<Note> gNotes; static thread_local int tDepth = 0, tNo = -1; static int gThreads = 0; static bool gEnded = false;
-Step::Step(const char* words) : id(-1) {
+static thread_local const char* tWords = ""; const char* words() { return tWords; }
+Step::Step(const char* words) : id(-1), was(tWords) {
+    tWords = words;
     std::lock_guard<std::mutex> l(gM); if (gEnded) return; if (tNo < 0) tNo = std::this_thread::get_id() == kFirst ? 0 : ++gThreads; id = int(gNotes.size()); gNotes.push_back({words, tDepth++, tNo, nowSeconds(), 0, cpuSeconds(), wholeSeconds()});
 }
-Step::~Step() { if (id < 0) return; std::lock_guard<std::mutex> l(gM); Note& n = gNotes[size_t(id)]; n.t1 = nowSeconds(); n.own = cpuSeconds() - n.own; n.all = wholeSeconds() - n.all; tDepth--; }
+Step::~Step() { tWords = was; if (id < 0) return; std::lock_guard<std::mutex> l(gM); Note& n = gNotes[size_t(id)]; n.t1 = nowSeconds(); n.own = cpuSeconds() - n.own; n.all = wholeSeconds() - n.all; tDepth--; }
 static double gFirstPicture = 0, gWorked = 0; struct Gap { double at, wall, own; std::string words; }; static std::vector<Gap> gGaps;      // longer times in which the window got no answer
 std::string startTable() {
     std::lock_guard<std::mutex> l(gM); char b[240]; const double now = nowSeconds(); snprintf(b, sizeof b, "%-44s %7s %7s %8s %8s %8s\n", "step of the start (seconds)", "begins", "takes", "itself", "all", "threads"); std::string o = b;

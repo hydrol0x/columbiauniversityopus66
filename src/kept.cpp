@@ -100,6 +100,7 @@ static bool unpressed(const uint8_t* s, size_t m, uint8_t* d, size_t n, size_t s
 struct Block { uint64_t at, sum; uint32_t size, plain, stride /* 0: as it was */, unused; };
 struct Section { uint64_t small = 0; std::vector<Block> block; };
 static const uint64_t MARK = 0x3130544B4E524F4Dull; static const size_t PIECE = 1 << 20;
+static std::string keptDir() { const char* e = getenv("KEPTDIR"); return e ? e : cacheDir(); }      // KEPTDIR: for --keep-check
 static std::string gName /* folder and key */; static FILE* gOut = nullptr; static uint64_t gAt = 0; static bool gFailed = false; static int gMay = 0 /* write: 0 not asked yet, 1 yes, -1 no */; static const uint8_t* gMap = nullptr; static size_t gLen = 0; static double gRead = 0, gWritten = 0, gReadMB = 0, gWrittenMB = 0; static const bool gHash = getenv("KEPTHASH");
 static std::string fileOf(const char* part) { std::string s = gName + "."; for (const char* c = part; *c; c++) s += *c == ' ' ? '_' : *c; return s + ".world"; }
 static size_t strideOf(size_t one) { return one % 4 ? 4 : one; }
@@ -149,7 +150,7 @@ bool read(const char* name, const std::function<void(File&)>& f) {
 static void tidy();
 void write(const char* name, const std::function<void(File&)>& f) {
     tell(name, f); if (gName.empty() || gMay < 0) return; load::away([&] {
-        const double t = nowSeconds(); if (!gMay) { tidy(); struct statvfs v; gMay = !statvfs(cacheDir().c_str(), &v) && double(v.f_bavail) * double(v.f_frsize) < 4e9 ? -1 : 1; if (gMay < 0) { fprintf(stderr, "kept world: less than 4 GB free, nothing is kept\n"); return; } }
+        const double t = nowSeconds(); if (!gMay) { tidy(); struct statvfs v; gMay = !statvfs(keptDir().c_str(), &v) && double(v.f_bavail) * double(v.f_frsize) < 4e9 ? -1 : 1; if (gMay < 0) { fprintf(stderr, "kept world: less than 4 GB free, nothing is kept\n"); return; } }
         const std::string to = fileOf(name), part = to + "." + std::to_string(getpid()) + ".new"; gOut = fopen(part.c_str(), "wb"); if (!gOut) { gMay = -1; fprintf(stderr, "kept world: cannot be written\n"); return; } setvbuf(gOut, nullptr, _IOFBF, 1 << 20); gAt = 0; gFailed = false;
         Section S; File F; F.writing = true; F.sec = &S; f(F); pack(F); S.small = F.small.size(); if (!F.small.empty()) { F.jobs.push_back({F.small.data(), F.small.size(), 4, nullptr, 0, 0}); pack(F); }
         const uint64_t from = gAt, q[2] = {S.small, S.block.size()}; std::vector<uint8_t> d(16 + S.block.size() * sizeof(Block)); memcpy(d.data(), q, 16); if (!S.block.empty()) memcpy(&d[16], S.block.data(), S.block.size() * sizeof(Block)); put(d.data(), d.size()); const uint64_t e[4] = {from, sum(d.data(), d.size()), MARK, gAt + 32}; put(e, 32);
@@ -162,7 +163,7 @@ static uint64_t nameOf(const std::string& options) {
     char b[4096]; uint32_t n = sizeof b; if (_NSGetExecutablePath(b, &n)) return 0; exe = b;
 #endif
     std::vector<uint8_t> d; if (!readFile(exe, d) || d.empty()) return 0; h = sum(d.data(), d.size(), h);
-    static const char* harmless[] = {"HOME", "PATH", "PWD", "OLDPWD", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TMPDIR", "TMP", "TEMP", "DISPLAY", "XAUTHORITY", "SHLVL", "_", "PASSTIME", "MORNINGSIDE_CACHE", "LOADSHOTS", "STARTONLY", "KEPTHASH", "KEEPWORLD", "HUDSHOT", "DRAWSTATS", "HDRSHOT", "LOSSLESS"};
+    static const char* harmless[] = {"HOME", "PATH", "PWD", "OLDPWD", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TMPDIR", "TMP", "TEMP", "DISPLAY", "XAUTHORITY", "SHLVL", "_", "PASSTIME", "MORNINGSIDE_CACHE", "LOADSHOTS", "STARTONLY", "KEPTHASH", "KEEPWORLD", "HUDSHOT", "DRAWSTATS", "HDRSHOT", "LOSSLESS", "KEPTDIR", "GLSUMS", "KEEPLOGS"};
     std::vector<std::string> env; for (char** e = environ; e && *e; e++) { const std::string s = *e, k = s.substr(0, s.find('=')); bool on = !k.empty(); for (auto* q : harmless) on &= k != q; if (on) env.push_back(s); } std::sort(env.begin(), env.end());
     std::vector<uint8_t> in(env.size(), 0); parallelFor(int(env.size()), [&](int k) { const std::string n = std::string(1, '\0') + env[size_t(k)].substr(0, env[size_t(k)].find('=')) + '\0'; in[size_t(k)] = memmem(d.data(), d.size(), n.data(), n.size()) != nullptr; }); for (size_t k = 0; k < env.size(); k++) if (in[k]) { h = sum(reinterpret_cast<const uint8_t*>(env[k].data()), env[k].size(), h); }
     std::vector<std::string> todo{assetPath("shaders"), assetPath("assets")}, files; const std::string skip = assetPath("assets/cache"); while (!todo.empty()) { const std::string dir = todo.back(); todo.pop_back(); DIR* D = opendir(dir.c_str()); if (!D) return 0; while (dirent* e = readdir(D)) { if (e->d_name[0] == '.') continue; const std::string p = dir + "/" + e->d_name; struct stat s; if (p == skip || stat(p.c_str(), &s)) continue; if (S_ISDIR(s.st_mode)) { todo.push_back(p); continue; }
@@ -175,19 +176,19 @@ static uint64_t nameOf(const std::string& options) {
     std::sort(files.begin(), files.end()); for (auto& f : files) h = sum(reinterpret_cast<const uint8_t*>(f.data()), f.size(), h); return h;
 }
 static void tidy() {      // half-written files of starts that were broken off, and the worlds of older programs: only one is kept
-    DIR* D = opendir(cacheDir().c_str()); if (!D) return; std::vector<std::string> away; const std::string mine = gName.substr(gName.rfind('/') + 1) + "."; while (dirent* e = readdir(D)) {
-        const std::string n = e->d_name; const size_t at = n.find(".world"), end = n.rfind(".world"); if (at == std::string::npos) continue; if (n.size() > end + 6) { const int pid = atoi(n.c_str() + end + 7); if (pid <= 0 || pid == getpid() || !kill(pid, 0) || errno != ESRCH) continue; } else if (!n.compare(0, mine.size(), mine)) continue; away.push_back(cacheDir() + "/" + n); }
+    DIR* D = opendir(keptDir().c_str()); if (!D) return; std::vector<std::string> away; const std::string mine = gName.substr(gName.rfind('/') + 1) + "."; while (dirent* e = readdir(D)) {
+        const std::string n = e->d_name; const size_t at = n.find(".world"), end = n.rfind(".world"); if (at == std::string::npos) continue; if (n.size() > end + 6) { const int pid = atoi(n.c_str() + end + 7); if (pid <= 0 || pid == getpid() || !kill(pid, 0) || errno != ESRCH) continue; } else if (!n.compare(0, mine.size(), mine)) continue; away.push_back(keptDir() + "/" + n); }
     closedir(D); for (auto& p : away) unlink(p.c_str());
 }
 bool begin(const std::string& options, bool wanted) {
-    if (!wanted || cacheDir().empty()) return false; const double t = nowSeconds(); const uint64_t h = nameOf(options); if (!h) return false; char b[40]; snprintf(b, sizeof b, "/%016llx", (unsigned long long)h); gName = cacheDir() + b;
+    if (!wanted || keptDir().empty()) return false; const double t = nowSeconds(); const uint64_t h = nameOf(options); if (!h) return false; char b[40]; snprintf(b, sizeof b, "/%016llx", (unsigned long long)h); gName = keptDir() + b;
     struct stat s; const bool on = !stat(fileOf("world").c_str(), &s); fprintf(stderr, "kept world: %s, %.2fs\n", on ? "found" : "none yet", nowSeconds() - t); return on;
 }
 void away(const std::function<void()>& f) {      // KEPTHASH=2: names the variables that the work of a part changes, to see whether one is read later (Linux)
     static const bool tellAll = gHash && !strcmp(getenv("KEPTHASH"), "2"); if (tellAll) staticsBefore(); load::away(f); if (tellAll) for (auto& c : staticsAfter()) fprintf(stderr, "sets %7zu %s %s\n", c.size, c.file.c_str(), c.name.c_str());
 }
-void end() {
-    if (gReadMB > 0) fprintf(stderr, "kept world: read, %.0f MB, %.2fs\n", gReadMB, gRead); if (gWrittenMB > 0) fprintf(stderr, "kept world: written, %.0f MB, %.2fs\n", gWrittenMB, gWritten); gName.clear();
+static void last(); void end() {
+    if (gReadMB > 0) fprintf(stderr, "kept world: read, %.0f MB, %.2fs\n", gReadMB, gRead); if (gWrittenMB > 0) fprintf(stderr, "kept world: written, %.0f MB, %.2fs\n", gWrittenMB, gWritten); gName.clear(); last();
 }
 // ---- the world ------------------------------------------------------------------------------------------------
 // Every member by name, and as many names as there are members. IF THIS DOES NOT BUILD (names provided for structured binding): a member was added; write its name into both lists of its line.
@@ -206,14 +207,16 @@ static void all(File& f, World& w) {
     keepsTraffic(f); keepsRoofs(f); keepsSprigs(f); keepsMarkings(f); keepsFlora(f); keepsStrings(f); keepsFountains(f);
 }
 static bool gEarly = false; bool early() { return gEarly = gEarly || read("rooms", keepsRooms); }
-static World* gWorld = nullptr; void after(const char* name) { if (gHash && gWorld) tell((std::string("world after ") + name).c_str(), [](File& f) { all(f, *gWorld); }); }
-bool world(World& w) { gWorld = &w; if (early() && read("world", [&](File& f) { all(f, w); })) return true; const float r = w.cityRadius; w.~World(); new (&w) World; w.cityRadius = r; return false; }
-void keepWorld(World& w) {
-    gWorld = &w;     write("rooms", keepsRooms); write("world", [&](File& f) { all(f, w); }); if (!gHash) return;
-    auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll] = w; auto one = [](const char* n, auto& x) { tell(n, [&](File& f) { f(x); }); };      // to see which one differs
-    one("  st.v", st.v); one("  gl.v", gl.v); one("  stains.v", stains.v); one("  ink", ink); one("  mirrorTree", mirrorTree); one("  protos", protos); one("  inst", inst); one("  lights", lights); one("  bld", bld); one("  trees", trees); one("  terrain", terrain); one("  feat", feat); one("  ground", ground); one("  curbFaces", curbFaces); one("  edges", edges); one("  protoId", protoId); one("  colTri", colTri); one("  rng", rng); one("  gIdx", gIdx); one("  gAll", gAll); one("  radius", cityRadius); one("  stairR", stairR); one("  st.i", st.i); one("  gl.i", gl.i); one("  stains.i", stains.i);
-    tell("  traffic", keepsTraffic); tell("  roofs", keepsRoofs); tell("  sprigs", keepsSprigs); tell("  markings", keepsMarkings); tell("  flora", keepsFlora); tell("  strings", keepsStrings); tell("  fountains", keepsFountains);
+static void members(World& w, const std::string& when) {      // to see which one differs
+    if (!gHash) return;
+    auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll] = w; auto one = [&](const char* n, auto& x) { tell((when + n).c_str(), [&](File& f) { f(x); }); };
+    one("st.v", st.v); one("gl.v", gl.v); one("stains.v", stains.v); one("ink", ink); one("mirrorTree", mirrorTree); one("protos", protos); one("inst", inst); one("lights", lights); one("bld", bld); one("trees", trees); one("terrain", terrain); one("feat", feat); one("ground", ground); one("curbFaces", curbFaces); one("edges", edges); one("protoId", protoId); one("colTri", colTri); one("rng", rng); one("gIdx", gIdx); one("gAll", gAll); one("radius", cityRadius); one("stairR", stairR); one("st.i", st.i); one("gl.i", gl.i); one("stains.i", stains.i);
+    tell((when + "traffic").c_str(), keepsTraffic); tell((when + "roofs").c_str(), keepsRoofs); tell((when + "sprigs").c_str(), keepsSprigs); tell((when + "markings").c_str(), keepsMarkings); tell((when + "flora").c_str(), keepsFlora); tell((when + "strings").c_str(), keepsStrings); tell((when + "fountains").c_str(), keepsFountains);
 }
+static World* gWorld = nullptr; void after(const char* name) { if (gHash && gWorld) tell((std::string("world after ") + name).c_str(), [](File& f) { all(f, *gWorld); }); }
+bool world(World& w) { gWorld = &w; if (early() && read("world", [&](File& f) { all(f, w); })) { members(w, "  "); return true; } const float r = w.cityRadius; w.~World(); new (&w) World; w.cityRadius = r; return false; }
+static void last() { if (gWorld) members(*gWorld, "at the end: "); }
+void keepWorld(World& w) { gWorld = &w; write("rooms", keepsRooms); write("world", [&](File& f) { all(f, w); }); members(w, "  "); }
 }
 #else
 namespace kept { void File::raw(void*, size_t) {} void File::big(void*, size_t, size_t) {} void File::big(void*, void* (*)(void*, size_t), size_t, size_t) {} bool begin(const std::string&, bool) { return false; } bool early() { return false; } bool world(World&) { return false; } void keepWorld(World&) {} bool read(const char*, const std::function<void(File&)>&) { return false; } void write(const char*, const std::function<void(File&)>&) {} void end() {} void away(const std::function<void()>& f) { load::away(f); } void hash(const char*, const void*, size_t) {} void after(const char*) {} }

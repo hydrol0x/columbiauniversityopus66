@@ -6,7 +6,7 @@
 struct GLFWwindow;
 namespace load {
 typedef float (*Pen)(std::vector<float>& o, float x, float y, float px, const std::string& s, const float c[4], bool measure);
-struct Step { explicit Step(const char* words); ~Step(); int id; };      // a piece of the start, from here to the end of the block: its words stand under the picture while it lasts, and its times in the table
+struct Step { explicit Step(const char* words); ~Step(); int id; const char* was; }; const char* words(); /* of the step this thread is in, or "" */      // a piece of the start, from here to the end of the block: its words stand under the picture while it lasts, and its times in the table
 void screen(GLFWwindow* w, Pen pen);                      // from now on the picture is shown; without this call everything below does as good as nothing
 void pump();                                              // the window's own thread only: every 60 ms it draws the picture anew and listens to the window; Esc and closing end the program
 void away(const std::function<void()>& f);                // f on a thread of its own, while this one draws and listens; without a picture: right here
