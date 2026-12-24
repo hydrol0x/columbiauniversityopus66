@@ -6,6 +6,10 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 file(GLOB SRC src/*.cpp)
+# sound_world.cpp asks for this header with __has_include; neither ninja nor ccache notice when it arrives later, a changed command line they do
+if(EXISTS ${CMAKE_SOURCE_DIR}/src/chapel_inside.h)
+  set_source_files_properties(src/sound_world.cpp PROPERTIES COMPILE_DEFINITIONS CHAPEL_INSIDE=1)
+endif()
 add_executable(morningside ${SRC})
 target_include_directories(morningside PRIVATE src third_party)
 set_source_files_properties(src/core.cpp PROPERTIES COMPILE_DEFINITIONS "ASSET_ROOT=\"${CMAKE_SOURCE_DIR}\"")      # only the file that needs it: all others compile alike in every copy of the tree
