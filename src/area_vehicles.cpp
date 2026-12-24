@@ -49,6 +49,7 @@ Tint colourOf(int k, Rng& g) { return k == CAB ? (g.f() < .7f ? YELLOW : GREEN) 
 float gapOf(Rng& g) { return g.f() < .13f ? g.range(3.f, 9.f) : .55f + g.f() * g.f() * 1.5f; }      // a space just left, or as little as the driver dared
 struct Way { const std::vector<vec2>& p; std::vector<float> s{0}; explicit Way(const std::vector<vec2>& q) : p(q) { for (size_t k = 0; k + 1 < p.size(); k++) s.push_back(s.back() + length(p[k + 1] - p[k])); } void at(float u, vec2& c, vec2& d) const { size_t k = 0; while (k + 2 < p.size() && s[k + 1] < u) k++; d = normalize(p[k + 1] - p[k]); c = p[k] + d * (u - s[k]); } };
 bool ours(vec2 p) { if (p.x > -428 && p.x < -402 && p.y > 864) return false;      // on the viaduct: see build()
+    if (p.x > -322 && p.x < -316 && ((p.y > 391 && p.y < 422) || (p.y > 467 && p.y < 520))) return false;      // the bus stop and the buffer at Sakura Park
     if (p.x > 118 && p.x < 147 && ((p.y > -14 && p.y < 53) || (p.y > -96 && p.y < -72))) return false;      // Amsterdam below the plaza is laid out by hand
     if (p.y > 216 && p.y < 227 && p.x > -122 && p.x < 276 && std::fabs(p.x - 133) > 14) return false;      // 120th Street, north side: angledRow()
     return !((std::fabs(p.y + 104.7f) < 12 && std::fabs(p.x) < 165) || onBroadway(p.x, p.y)); }
