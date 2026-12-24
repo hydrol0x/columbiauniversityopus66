@@ -373,7 +373,7 @@ def marblehall():      # Low: the white marble vestibule with its bust and the b
     box(0, 2.30, Y - .30, Y + .30, 0, H, m, .02); box(6.30, W, Y - .30, Y + .30, 0, H, m, .02); box(2.30, 6.30, Y - .30, Y + .30, 4.75, H, m, .02); box(2.1, 6.5, Y - .44, Y - .28, 4.98, 5.12, m, .01)
     def column(x, y, h, r): cyl(x, y, .32, h - .42, r, dk, 32); cyl(x, y, .10, .22, r * 1.36, m, 32); cyl(x, y, .22, .32, r * 1.18, m, 32); cbox(x, y, 0, r * 2.9, r * 2.9, .10, m); cyl(x, y, h - .42, h - .30, r * 1.05, au, 32); cbox(x, y, h - .30, r * 2.7, r * 2.0, .20, au, .03); [cyl(x + s * r * 1.12, y - r * .9, h - .36, h - .13, .10, au, 14) for s in (-1, 1)]; cbox(x, y, h - .10, r * 2.8, r * 2.6, .10, au)
     for x in (2.75, 5.85): column(x, Y - .02, 4.75, .24)
-    with at(4.3, 3.7): box(-.34, .34, -.34, .34, 0, .16, dk, .02); box(-.26, .26, -.26, .26, .16, 1.34, dk, .015); box(-.32, .32, -.32, .32, 1.34, 1.42, m, .01); bust(0, 0, 1.42, mat((.50, .455, .38), .42, 'marble', scale=3.), 1.12)
+    # the bust on its pedestal at 4.3, 3.7 is drawn by the program: shaders/rooms.glsl, bustHit()
     for r in (1.55, 1.05): add([((r + e) * math.cos(a * math.pi / 24) + 4.3, (r + e) * math.sin(a * math.pi / 24) + 3.7, .004) for a in range(48) for e in (0, .035)], [(2 * a, 2 * a + 1, (2 * a + 3) % 96, (2 * a + 2) % 96) for a in range(48)], br)
     for a in range(12): cyl(4.3 + 1.31 * math.cos(a * math.pi / 6), 3.7 + 1.31 * math.sin(a * math.pi / 6), .001, .006, .15, br, 20)
     for x, a in ((.02, 90), (W - .02, -90)):
