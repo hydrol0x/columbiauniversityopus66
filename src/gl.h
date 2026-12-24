@@ -25,7 +25,7 @@ inline void stillPart(GLenum target, size_t at, size_t size, const void* data) {
  X(GETPROGRAMIV,GetProgramiv) X(GETPROGRAMINFOLOG,GetProgramInfoLog) X(USEPROGRAM,UseProgram) X(DELETESHADER,DeleteShader) X(DELETEPROGRAM,DeleteProgram) X(GETUNIFORMLOCATION,GetUniformLocation) X(GETUNIFORMBLOCKINDEX,GetUniformBlockIndex) X(UNIFORMBLOCKBINDING,UniformBlockBinding) \
  X(UNIFORM1I,Uniform1i) X(UNIFORM1F,Uniform1f) X(UNIFORM2F,Uniform2f) X(UNIFORM3F,Uniform3f) X(UNIFORM4F,Uniform4f) X(UNIFORM4FV,Uniform4fv) X(UNIFORM3FV,Uniform3fv) X(UNIFORMMATRIX4FV,UniformMatrix4fv) \
  X(GETPROGRAMBINARY,GetProgramBinary) X(PROGRAMBINARY,ProgramBinary) X(PROGRAMPARAMETERI,ProgramParameteri) X(GENFRAMEBUFFERS,GenFramebuffers) X(DELETEFRAMEBUFFERS,DeleteFramebuffers) X(BINDFRAMEBUFFER,BindFramebuffer) X(FRAMEBUFFERTEXTURE2D,FramebufferTexture2D) X(FRAMEBUFFERTEXTURELAYER,FramebufferTextureLayer) X(CHECKFRAMEBUFFERSTATUS,CheckFramebufferStatus) X(DRAWBUFFERS,DrawBuffers) X(BLITFRAMEBUFFER,BlitFramebuffer) X(BLENDCOLOR,BlendColor) X(MAPBUFFERRANGE,MapBufferRange) X(UNMAPBUFFER,UnmapBuffer) X(FINISH,Finish) X(FLUSH,Flush) \
- X(GENQUERIES,GenQueries) X(BEGINQUERY,BeginQuery) X(ENDQUERY,EndQuery) X(GETQUERYIV,GetQueryiv) X(GETQUERYOBJECTIV,GetQueryObjectiv) X(GETQUERYOBJECTUI64V,GetQueryObjectui64v)
+ X(GETVERTEXATTRIBIV,GetVertexAttribiv) X(GETVERTEXATTRIBPOINTERV,GetVertexAttribPointerv) X(GETACTIVEUNIFORM,GetActiveUniform) X(DELETEVERTEXARRAYS,DeleteVertexArrays) X(GENQUERIES,GenQueries) X(BEGINQUERY,BeginQuery) X(ENDQUERY,EndQuery) X(GETQUERYIV,GetQueryiv) X(GETQUERYOBJECTIV,GetQueryObjectiv) X(GETQUERYOBJECTUI64V,GetQueryObjectui64v)
 #define X(U, N) extern PFNGL##U##PROC gl##N;
 GL_FUNCS(X)
 #undef X

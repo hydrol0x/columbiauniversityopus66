@@ -2,6 +2,7 @@
 #include "player.h"
 #include "render.h"
 #include "robot.h"
+#include "traffic.h"
 static const Bvh* gCol = nullptr;      // for floorUnder
 // what a walker bumps into: the finest shape of a thing that is still cheap (a parked car is a plain body), nothing for what stands on roofs
 static int bodyLod(const Proto& P) { int l = P.nlod > 1 ? 1 : 0; if (P.tree) return l; while (l + 1 < P.nlod && P.lod[l].i.size() > 1500 && !P.lod[l + 1].i.empty()) l++; return l; }
@@ -33,6 +34,11 @@ vec3 Player::slide(vec3 p, vec3 d, bool low) const {            // push a vertic
 bool Player::freeAt(vec3 p) const {                    // can one walk off in at least three of eight directions?
     int n = 0; for (int k = 0; k < 8; k++) { vec3 d{std::cos(k * PI / 4) * .1f, std::sin(k * PI / 4) * .1f, 0}, q = p; for (int i = 0; i < 4; i++) { vec3 r = slide(q, d); float g = floorAt(r, .55f, 60); if (g > q.z + .42f) break; r.z = g; q = r; } n += length(vec3{q.x - p.x, q.y - p.y, 0}) > .3f; } return n >= 3;
 }
+// Free, and can one get 1.2 m away? Behind a panel along a wall one can shuffle to and fro and still not leave.
+bool Player::openAt(vec3 p) const {
+    if (!freeAt(p)) return false; for (int k = 0; k < 16; k++) { const vec3 d{std::cos(k * PI / 8) * .1f, std::sin(k * PI / 8) * .1f, 0}; vec3 q = p; for (int i = 0; i < 24; i++) { vec3 r = slide(q, d); const float g = floorAt(r, .55f, 60); if (g > q.z + .42f || g < q.z - LEDGE) break; r.z = g; q = r; if (length(vec3{q.x - p.x, q.y - p.y, 0}) > 1.2f) return true; } }
+    return false;
+}
 // ---- one step of 1/120 s ------------------------------------------------------------------------------------------------------------------
 static const float H = 1 / 120.f, G = 9.81f, LEAP = 2.971f /* m/s: 0.45 m high */, BEND = .07f /* s in the knees before it */, UP = .42f, DOWN = .45f /* what a foot reaches without a jump */, EYE = 1.63f, LOW = 1.02f /* the eye upright and crouching */;
 static float turned(float a) { return std::remainder(a, 2 * PI); }
@@ -44,12 +50,12 @@ bool Player::step(vec3 d) {
         if (k && k % 2 == 0) { side = -side; sinceTurn = 0; } p.x = q.x; p.y = q.y; return true; }
     return false;
 }
-// wedged between things that stop every step (a hedge and a trunk): after a second of trying, back to the last free place
+// wedged between things that stop every step (a hedge and a trunk): after a second of trying without getting anywhere, back to the last free place
 void Player::unwedge(float gone, bool trying) {
-    vec3& p = now.p; const float far = length(p - good); tried = trying && ground && gone < .09f * H ? tried + H : 0; if (any && far > 6) any = false;
-    if ((!any || far > 1.2f) && ground && gone > .06f * H && freeAt(p)) { good = p; any = true; }
-    if (tried <= 1) return; tried = 0; if (freeAt(p)) return; vec3 to = any ? good : p;
-    for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (freeAt(q)) { to = q; break; } } }
+    vec3& p = now.p; const float far = length(p - good); if (!trying || !ground || length(p - mark) > .25f) { mark = p; tried = 0; } else tried += H; if (any && far > 6) any = false;
+    if ((!any || far > 1.2f) && ground && gone > .06f * H && openAt(p)) { good = p; any = true; }
+    if (tried <= 1) return; tried = 0; if (openAt(p)) return; vec3 to = any ? good : p;
+    for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (openAt(q)) { to = q; break; } } }
     p = to; v = {0, 0, 0}; now.lift = liftV = 0; last = now;
 }
 // The ground over a pace before and behind: its mean is what the eye follows, so that a flight of steps feels like a ramp, and its fall is what makes one slower.
@@ -66,10 +72,17 @@ bool Player::edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const {
         const vec3 up{q.x, q.y, g}, o = slide(up, {0, 0, 0}) - up; if (dot(o, o) > .0025f || (shellAt(up) && !shellAt(p))) continue; const vec3 mid{p.x, p.y, g}, m = slide(mid, {0, 0, 0}) - mid; if (dot(m, m) > .04f) continue; to = up; return true; }
     return false;
 }
+// Or a fence, a chain or a low wall to climb over: no higher than 1.3 m from either side, so that there is always a way back.
+bool Player::fenceAhead(vec3 p, vec3 dir, vec3& to) const {
+    for (float L = .7f; L < 1.45f; L += .12f) { const vec3 q{p.x + dir.x * L, p.y + dir.y * L, p.z}; const float g = floorAt(q, UP, LEDGE); if (g < p.z - LEDGE) continue; const vec3 at{q.x, q.y, g}, o = slide(at, {0, 0, 0}) - at; if (dot(o, o) > .001f || (shellAt(at) && !shellAt(p))) continue; Bvh::Hit h; if (col.trace({q.x, q.y, g + .5f}, {0, 0, 1}, 2.1f, h)) continue;
+        vec3 s{p.x, p.y, std::min(p.z, g) + .87f}; bool free = true; const int n = int(L / .1f) + 1; for (int k = 0; k < n && free; k++) { const vec3 e = s + dir * (L / n), m = slide(s, dir * (L / n)) - e; free = dot(m, m) < .0009f; s = e; } if (!free) continue;
+        to = at; return true; }
+    return false;
+}
 void Player::tick(const Intent& in, vec3 want, float along) {
     clock += H; sinceTurn += H; last = now; vec3& p = now.p; const float amount = length(want);
     if (s.climb > 0) {      // up over an edge: first the height, then the last half pace
-        s.climb += H / climbFor; const float u = std::min(1.f, s.climb), a = smoothstep(0, .75f, u), b = smoothstep(.45f, 1, u); p = {mixf(edge0.x, edge1.x, b), mixf(edge0.y, edge1.y, b), mixf(edge0.z, edge1.z, a)}; v = {0, 0, 0}; now.lift *= 1 - 10 * H; liftV = 0; now.dip *= 1 - 10 * H; dipV = 0; jumpHeld = in.jump; s.sinceLand += H; if (set.third) { const float d = turned(std::atan2(edge1.y - edge0.y, edge1.x - edge0.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
+        s.climb += H / climbFor; const float u = std::min(1.f, s.climb), a = smoothstep(0, .75f, u), b = smoothstep(.45f, 1, u); p = {mixf(edge0.x, edge1.x, b), mixf(edge0.y, edge1.y, b), mixf(edge0.z, edge1.z, hump > 0 ? smoothstep(.25f, .9f, u) : a) + hump * std::sin(PI * std::min(1.f, u * 1.1f))}; if (hump > 0) { const float c = smoothstep(.2f, .85f, u); p.x = mixf(edge0.x, edge1.x, c); p.y = mixf(edge0.y, edge1.y, c); if (u >= 1) p.z = edge1.z; } v = {0, 0, 0}; now.lift *= 1 - 10 * H; liftV = 0; now.dip *= 1 - 10 * H; dipV = 0; jumpHeld = in.jump; s.sinceLand += H; if (set.third) { const float d = turned(std::atan2(edge1.y - edge0.y, edge1.x - edge0.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
         if (u >= 1) { s.climb = 0; ground = true; vz = air = 0; leapt = false; from = p.z; } return; }
     // the gears: stroll, walk, jog, sprint, and one to cross the map with
     if (in.fast && !fastHeld) { dash = clock - fastAt < .35f; fastAt = clock; } if (!in.fast) dash = false; fastHeld = in.fast;
@@ -85,7 +98,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     // over the ground
     bool down = false; const float z0 = p.z, x0 = p.x, y0 = p.y, sp = length(v); if (ground) from = p.z;
     if (sp > 1e-4f || !ground || amount > .01f) {
-        if (!step(v * H)) v = {0, 0, 0}; if (!ground && amount > .3f && sp > .1f && length(vec3{p.x - x0, p.y - y0, 0}) < .7f * sp * H && climb(want * (1 / amount), UP)) return; float g = floorAt(p, .55f, 200); if (g < -1e8f) g = w->terrain.at(p.x, p.y);
+        if (!step(v * H)) v = {0, 0, 0}; { vec2 q{p.x, p.y}; trafficPush(q, .32f, p.z); if (q.x != p.x || q.y != p.y) { const vec3 o = slide(p, {q.x - p.x, q.y - p.y, 0}, now.duck > .5f); p.x = o.x; p.y = o.y; } } if (!ground && amount > .3f && sp > .1f && length(vec3{p.x - x0, p.y - y0, 0}) < .7f * sp * H && climb(want * (1 / amount), UP)) return; float g = floorAt(p, .55f, 200); if (g < -1e8f) g = w->terrain.at(p.x, p.y);
         if (ground && g < p.z - DOWN) { ground = false; vz = 0; air = 0; }
         if (ground) p.z = g; else {
             air += H; p.z += vz * H - .5f * G * H * H; vz -= G * H; if (vz > 0) { Bvh::Hit h; if (col.trace({p.x, p.y, p.z + 1}, {0, 0, 1}, .8f, h)) vz = 0; }
@@ -106,8 +119,9 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     if (!set.third) { tilt = in.yaw; turning = false; } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); turning = false; } else { const float d = turned(in.yaw - tilt); if (std::fabs(d) > 50 * PI / 180) turning = true; if (std::fabs(d) < .05f) turning = false; if (turning) tilt = turned(tilt + clampf(d, -4 * H, 4 * H)); }
 }
 bool Player::climb(vec3 dir, float least) {
-    vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); if (most < .5f || !edgeAhead(now.p, dir, most, to) || to.z < now.p.z + least) return false;
-    edge0 = now.p; edge1 = to; climbFor = .30f + .32f * (to.z - now.p.z); s.climb = H / climbFor; ground = false; vz = 0; s.jumpIn = 0; return true;
+    vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); const vec3 q = slide(now.p, dir * .2f) - now.p; const bool shut = ground && dot(q, dir) < .1f; hump = 0;      // shut: something bars the way
+    if (most > .5f && edgeAhead(now.p, dir, most, to) && to.z > now.p.z + (shut ? UP : least)) climbFor = .30f + .32f * (to.z - now.p.z); else if (shut && fenceAhead(now.p, dir, to)) { hump = std::max(0.f, .55f - std::max(0.f, to.z - now.p.z)); climbFor = .85f; } else return false;
+    edge0 = now.p; edge1 = to; s.over = hump > 0; s.climb = H / climbFor; ground = false; vz = 0; s.jumpIn = 0; return true;
 }
 void Player::footfall(int f, vec3 dir, float sp) {
     const float on = s.stride * .25f; const vec3 base{now.p.x - dir.y * (f ? -.09f : .09f), now.p.y + dir.x * (f ? -.09f : .09f), now.p.z}; Bvh::Hit h; float u = on;
@@ -148,8 +162,10 @@ float Player::clear(vec3 a, vec3 d, float far, float r) const { const vec3 x = n
 // would the near edge of the picture cut into something?
 bool Player::cuts(const Camera& c) const { const vec3 f = c.dir(), r{std::sin(c.yaw), -std::cos(c.yaw), 0}, u = cross(r, f); const float ty = std::tan(c.fov * PI / 360) * .16f, tx = ty * 1.8f; for (int q = 0; q < 4; q++) { const vec3 e = f * .16f + r * (q & 1 ? tx : -tx) + u * (q & 2 ? ty : -ty); const float l = length(e); if (sight(c.p, e * (1 / l), l) < l) return true; } return false; }
 void Player::look(Camera& c, float dt) {
-    c.p = eyeAt; c.fov = set.fov; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
-    const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, s.ground + mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
+    c.p = eyeAt; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
+    // a jump is seen from where one stands: the camera hardly rises with it, and follows a fall sooner
+    if (cam == 0 || std::fabs(s.ground - stay) > 1.5f) stay = s.ground; stay = mixf(stay, s.ground, 1 - std::exp(-dt * (s.climb > 0 ? 7.f : ground ? 14.f : s.ground > stay ? 1.2f : 9.f))); stay = clampf(stay, s.ground - .5f, s.ground + .3f);
+    const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, stay + mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
     const float so = std::max(0.f, sight(head, rt, .36f + R) - R); shoulder = mixf(shoulder, so, 1 - std::exp(-dt * 10)); shoulder = std::min(shoulder, so); const vec3 pivot = head + rt * (shoulder * in) + vec3{0, 0, .04f * in};
     const float hard = std::max(0.f, clear(pivot, d, wish + R, .22f) - R), soft = std::max(0.f, clear(pivot, d, wish + .4f, .55f) - .4f);
     // where the camera will be in a quarter of a second: it starts to come in before the wall is there
@@ -160,5 +176,5 @@ void Player::look(Camera& c, float dt) {
     for (int k = 0; k < 9; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; cam = k == 8 ? 0 : cam * .84f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
 }
 void Player::zoom(float n) {
-    if (!set.third) { if (n < 0) { set.third = true; set.far = 1.3f; } return; } set.far *= std::pow(.86f, n); if (set.far < 1.1f) { set.third = false; set.far = 2.6f; } set.far = std::min(set.far, 7.f);
+    if (!set.third) { if (n < 0) { set.third = true; set.far = 1.3f; } return; } set.far *= std::pow(.86f, n); if (set.far < 1.1f) { set.third = false; set.far = 3.2f; } set.far = std::min(set.far, 7.f);
 }
