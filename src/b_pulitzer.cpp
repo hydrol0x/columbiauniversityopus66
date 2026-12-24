@@ -604,8 +604,8 @@ void build(World& w) {
 }
 }  // namespace
 void hamiltonStones(World& w, float H) {      // the twin of Jefferson's stone under Hamilton, and the two end piers of the steps before the hall in the same mouldings, H high and a little wider (owner's film, 402 to 412)
-    statueBlock(w, "ham_statue", {.88f, .94f, 1.f}); if (w.proto("ham_pier") >= 0) return; Proto p; p.name = "ham_pier"; p.nlod = 3; p.dist[0] = 28; p.dist[1] = 80; p.dist[2] = 420; p.radius = 1.3f; p.collide = true; const float k = (H - .61f) / .89f;
-    for (int l = 0; l < 3; l++) { MeshBuilder m; pedestal(m, l); for (auto& v : m.v) { const float z = v.p.z; v.p.z = z < .22f ? z : z < 1.11f ? .22f + (z - .22f) * k : z - 1.5f + H; const float g = v.p.z > H - .16f ? .06f : .035f; v.p.x += v.p.x > 0 ? g : -g; v.p.y += v.p.y > 0 ? g : -g; const float d = z > 1.3f ? .80f : 1.f; v.c[0] = uint8_t(v.c[0] * .82f * d); v.c[1] = uint8_t(v.c[1] * .80f * d); v.c[2] = uint8_t(v.c[2] * .84f * d); v.u = v.v = 0; v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = uint8_t(z > 1.24f && z < 1.296f ? 215 : 255); } p.lod[l].v = m.v; p.lod[l].i = m.i; }
+    statueBlock(w, "ham_statue", {.89f, .86f, .75f}); if (w.proto("ham_pier") >= 0) return; Proto p; p.name = "ham_pier"; p.nlod = 3; p.dist[0] = 28; p.dist[1] = 80; p.dist[2] = 420; p.radius = 1.3f; p.collide = true; const float k = (H - .61f) / .89f;
+    for (int l = 0; l < 3; l++) { MeshBuilder m; pedestal(m, l); for (auto& v : m.v) { const float z = v.p.z; v.p.z = z < .22f ? z : z < 1.11f ? .22f + (z - .22f) * k : z - 1.5f + H; const float g = v.p.z > H - .16f ? .06f : .035f; v.p.x += v.p.x > 0 ? g : -g; v.p.y += v.p.y > 0 ? g : -g; const float d = z > 1.3f ? .80f : 1.f; v.c[0] = uint8_t(v.c[0] * .86f * d); v.c[1] = uint8_t(v.c[1] * .78f * d); v.c[2] = uint8_t(v.c[2] * .72f * d); v.u = v.v = 0; v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = uint8_t(z > 1.24f && z < 1.296f ? 215 : 255); } p.lod[l].v = m.v; p.lod[l].i = m.i; }
     w.addProto(std::move(p));
 }
 static Own reg({1082164}, build);

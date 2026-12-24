@@ -319,7 +319,7 @@ void westEnd(World& w) {
 }
 // The approach: nine steps up from the sunken court between cheek walls with handrails, square piers and parapets at the head, the statue set into the top steps.
 void forecourt(World& w) {
-    auto& b = w.st; b.frame({0, 0, 0}); const float YH = -145.55f, YF = -149.75f, ZH = w.groundZ(86, YH + .3f), ZF = w.groundZ(86, YF - .3f); const Tint G{188, 180, 178};      // a browner, sooty stone (owner's film, 402 to 412)
+    auto& b = w.st; b.frame({0, 0, 0}); const float YH = -145.55f, YF = -149.75f, ZH = w.groundZ(86, YH + .3f), ZF = w.groundZ(86, YF - .3f); const Tint G{196, 182, 166};      // a browner, sooty stone (owner's film, 402 to 412)
     if (int id = w.proto("hamilton"); id >= 0) { Proto q = w.protos[id]; q.name = "ham_statue"; w.addProto(std::move(q)); } hamiltonStones(w, 42.13f - ZH);
     auto pier = [&](float x0, float x1, float y0, float y1, float z0, float zt) { b.tint = G; size_t v0 = b.v.size(); b.box({x0 + .08f, y0 + .08f, z0}, {x1 - .08f, y1 - .08f, ZH + .02f}, M_LIMESTONE, 16); jointed(b, v0, .5f, z0); w.put("ham_pier", {(x0 + x1) / 2, (y0 + y1) / 2, ZH}); b.tint = {}; };
     // a low balustrade: plinth, balusters between two end posts, coping (1370; lidar: piers 1.4 m square, 42.13 at the top, coping 41.72)
