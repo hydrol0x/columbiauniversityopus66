@@ -2,7 +2,11 @@
 NAME_l.jpg: the room by its own lamps, NAME_d.jpg: by the light that falls in at the front (sRGB; times the gain in rooms.txt, the mean of the picture is then .5 by its lamps and .6 by day), NAME_z.png: red distance from the front in room depths, green 0 plain, 128 painted wall, 255 lamp. rooms.txt: name, width, depth, height, gain of the lamps, gain of the day.
 Noise is taken out with Intel's Open Image Denoise if OIDN names its library, else with a filter led by slope and distance."""
 import sys, os, ctypes, numpy as np; os.environ['OPENCV_IO_ENABLE_OPENEXR'] = '1'; import cv2
-def load(p): return cv2.imread(p, cv2.IMREAD_UNCHANGED)[..., ::-1].astype(np.float32).copy(order='C')
+def load(p):
+    a = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+    if a is None:      # an OpenCV without OpenEXR
+        import OpenEXR; c = OpenEXR.File(p, separate_channels=True).channels(); g = lambda n: next((v.pixels for k, v in c.items() if k.split('.')[-1] == n), None); r = [g(n) for n in 'RGB']; r = [next(iter(c.values())).pixels] * 3 if r[0] is None else r; return np.stack(r, -1).astype(np.float32).copy(order='C')
+    return a[..., ::-1].astype(np.float32).copy(order='C')
 def oidn(c, a, n):
     L = ctypes.CDLL(os.environ['OIDN']); V = ctypes.c_void_p
     for f in ('oidnNewDevice', 'oidnNewFilter'): getattr(L, f).restype = V

@@ -266,7 +266,7 @@ void birdShow(int kind, const char* pose, float t, BirdPose& p) {      // one of
     L.hold(b, 1); p = b.pose;
 }
 void birdsBuild(const World& w, const Bvh& col) { aloftBuild(w, col); if (birdLength(BIRD_PIGEON) > 0 && !getenv("NOBIRDS")) L.build(w, col), squirrelsBuild(w, col); }
-void birdsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt) { L.run(m, eye, feet, vel, dt); if (L.on && L.ready) squirrelsStep(m, eye, feet, vel, dt); else squirrelsFresh(); aloftStep(m, eye, dt); }
+void birdsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt) { L.run(m, eye, feet, vel, dt); if (L.on && L.ready) squirrelsStep(m, eye, feet, vel, dt); else squirrelsFresh(); aloftStep(m, eye, dt, L.on); }
 void birdsStill() { for (auto& d : gBirdDraws) { d.before = d.now; d.at0 = d.at; d.yaw0 = d.yaw; } aloftStill(); }
 bool birdsOn() { return L.on; } void birdsSet(bool on) { L.on = on; } void birdsFresh() { L.fresh(); squirrelsFresh(); } int birdsCount() { return int(L.bird.size()); }
 const std::vector<BirdNow>& birdsNow() { return L.now; }
@@ -275,7 +275,7 @@ __attribute__((weak)) float birdVoice(int) { return 0; }      // the sound (soun
 static bool gFilm = false; static vec3 gEye, gWho{0, 0, -99}; static vec2 gGo; static Moment gWhen;
 void birdsStage(const Moment& m, vec3 eye) { if (gFilm) { birdsStep(m, eye, gWho, gGo, 0); return; } L.fresh(); squirrelsFresh(); for (int f = 0; f < 240; f++) birdsStep(m, eye, {0, 0, -99}, {0, 0}, 1 / 30.f); birdsStill(); aloftStage(m, eye); }
 void birdsLine(const std::string& l, const Moment& m, vec3 eye) {
-    float x = 0, y = 0, z = 0, u = 0; if (l == "birds on" || l == "birds off") { L.on = l == "birds on"; L.fresh(); gFilm = false; gWho = {0, 0, -99}; gBirdDraws.resize(gBirdsPlaced); squirrelsFresh(); aloftFresh(); aloftRing(false); return; } if (l == "birds leaves") { aloftRing(true); return; } if (!L.w) return; (void)eye;
+    float x = 0, y = 0, z = 0, u = 0; if (l == "birds on" || l == "birds off") { L.on = l == "birds on"; L.fresh(); gFilm = false; gWho = {0, 0, -99}; gBirdDraws.resize(gBirdsPlaced); squirrelsFresh(); aloftFresh(); aloftRing(0); return; } if (l == "birds leaves") { aloftRing(1); return; } if (l == "birds insects") { aloftRing(2); return; } if (!L.w) return; (void)eye;
     if (sscanf(l.c_str(), "birds eye %f %f %f", &x, &y, &z) == 3) { gEye = {x, y, L.w->groundZ(x, y) + z}; gFilm = true; gWhen = m; L.fresh(); squirrelsFresh(); return; }
     if (sscanf(l.c_str(), "birds walker %f %f %f %f", &x, &y, &z, &u) == 4) { gWho = {x, y, L.w->groundZ(x, y)}; gGo = {z, u}; return; }
     if (sscanf(l.c_str(), "birds wait %f", &x) == 1) { for (float t = 0; t < x - 1e-4f; t += 1 / 60.f) { gWho.x += gGo.x / 60; gWho.y += gGo.y / 60; if (gWho.z > -50) gWho.z = L.w->groundZ(gWho.x, gWho.y); birdsStep(gWhen, gEye, gWho, gGo, 1 / 60.f); } return; }

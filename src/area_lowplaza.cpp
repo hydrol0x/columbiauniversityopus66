@@ -359,6 +359,12 @@ void build(World& w) {
     kentYard(w); newSlabs(w);      // the long stone benches: area_benches.cpp
     for (float x : {-50.40f, 49.68f}) for (float y : {-83.30f, -88.05f}) gatePier(w, {x, y}, int(y) + int(x));
     flagpole(w, {-41.5f, -46.3f}, false); flagpole(w, {41.5f, -46.4f}, true);
+    // lamp let into the brick beside the west pole, shining up it: weathered bronze ring with eight notches, glass over a reflector of silver scales (sept 1706)
+    { MeshBuilder& b = w.st; const vec2 c{-43.67f, -46.32f}; b.frame({c.x, c.y, w.groundZ(c.x, c.y) + .002f}, .3f, 1.08f); b.tint = {92, 96, 88}; b.lathe({{.187f, -.01f}, {.187f, .006f}, {.180f, .011f}, {.128f, .015f}, {.122f, .013f}, {.120f, .006f}}, 40, {0, 0, 0}, M_BRONZE); b.tint = {40, 42, 40}; b.lathe({{.120f, .0095f}, {.106f, .0098f}}, 40, {0, 0, 0}, M_PAINT);
+      for (int k = 0; k < 8; k++) { const float a = k * PI / 4; b.tint = {24, 24, 24}; const vec3 u{std::cos(a), std::sin(a), 0}, v{-u.y, u.x, 0}, o{0, 0, .0148f}; b.quad(o + u * .134f - v * .006f, o + u * .146f - v * .006f, o + u * .146f + v * .006f, o + u * .134f + v * .006f, M_PAINT); }
+      for (int r = 0; r < 6; r++) for (int k = 0; k < 28; k++) { const float r0 = .108f - .018f * r, r1 = r0 - .018f, a = (k + .5f * (r & 1)) * PI / 14, e = a + PI / 14, q = std::sin(float(k * 13 + r * 57)), z = .0085f + .002f * q; const uint8_t t = uint8_t(118 + 52 * q - 9 * r); b.tint = {t, uint8_t(t + 3), uint8_t(t + 7)};
+          b.quad({r0 * std::cos(a), r0 * std::sin(a), z}, {r0 * std::cos(e), r0 * std::sin(e), .0085f}, {r1 * std::cos(e), r1 * std::sin(e), .0085f - .002f * q}, {r1 * std::cos(a), r1 * std::sin(a), .0085f}, M_CHROME); }
+      b.tint = {}; b.frame({0, 0, 0}); }
     // lawns: posts stand a hand's breadth inside the edge of the grass
     for (int s = 0; s < 2; s++) { auto M = [&](std::vector<vec2> p) { if (s) for (auto& q : p) q.x = -1 - q.x; return p; };
         stakes(w, M({{-22.6f, -60.1f}, {-39.37f, -60.1f}, {-39.76f, -61.75f}, {-40.72f, -62.76f}, {-42.0f, -63.05f}, {-42.0f, -68.3f}}), 2.6f);
