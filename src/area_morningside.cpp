@@ -18,6 +18,7 @@ void morningsideLoad(World& w) {
     for (auto& kv : w.feat.o) if (kv.first == "parkwalls") {      // its walls were coarse lines; ours replace them
         std::vector<Json> a; for (auto& q : kv.second.a) { float x = 0, y = 0, n = float(std::max<size_t>(1, q.a.size())); for (auto& p : q.a) { x += p[0].f() / n; y += p[1].f() / n; } if (!(x > 230 && std::fabs(y) < 620)) a.push_back(q); }
         kv.second.a.swap(a); }
+    for (auto& t : w.ground["sidewalk"]) for (vec3* p : {&t.a, &t.b, &t.c}) if (p->x > 287.9f && p->x < 289.5f && p->y > 295.4f && p->y < 296.07f) p->z = std::max(p->z, 31.95f + .025f * (p->x - 284));      // a strip of the walk at W 121st Street lay 22 cm deep between its neighbours
 }
 
 // ---- a line with a normal: everything along it is placed by the length from its start ------------------------------------
