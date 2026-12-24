@@ -106,6 +106,7 @@ std::vector<House> houses;
 const char* creamEscape(World& w) {
     const char* n = "fire_escape_cream"; if (w.proto(n) >= 0) return n; int k = w.proto("fire_escape"); if (k < 0) return "fire_escape"; Proto P = w.protos[size_t(k)]; P.name = n; for (auto& m : P.lod) for (auto& v : m.v) { v.c[0] = 206; v.c[1] = 190; v.c[2] = 160; v.mat = M_PAINT; } w.addProto(std::move(P)); return n;
 }
+Own first({1}, parts);      // before every building with a file of its own: some of them use these windows
 #include "blocks_plans.inl"
 #include "blocks_west.inl"
 #include "blocks_river.inl"
