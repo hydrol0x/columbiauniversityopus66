@@ -20,12 +20,22 @@ void closeMetal(int mat, inout vec3 alb, inout vec3 N, inout float rough) {
 }
 // what is left of the relief of the coarse sheet close by, where the fine one has taken over: its lumps are too even to be looked at from a foot away
 float calm(int mat, vec2 gx, vec2 gy) { float px = sqrt(length(gx) * length(gy)); return px > .0038 ? 1. : 1. - fract(texelFetch(uMat, ivec2(3, mat), 0).x) * (1. - smoothstep(.0016, .0038, px)); }
-// joints of paving: open, and deeper than they are wide, so that little of the sun and half of the sky reach the sand in them (kid 140, 1274, 2170; tour 1236). jt: share of joint in this pixel; h: height of a hexagon,
-// whose worn rim holds the dirt over patches of some metres
-void openJoint(float jt, float h, vec2 p, float px, vec3 gN, inout vec3 alb, inout vec3 N, inout float ao, inout float sunVis) {
+// varnished oak in its own honey brown (Journalism, Philosophy: sept 132, kid 1750); the sheet is oak stained red. A light tint greener than red asks for it; no other wood has one
+void oak(vec3 c, vec3 tint, inout vec3 alb) { alb *= mix(vec3(1.), vec3(1.05, 1.5, 1.45) * mix(1., clamp(c.g / .039, .3, 1.8), .6), smoothstep(1.015, 1.05, tint.g / max(tint.r, 1e-3)) * step(.3, tint.r)); }
+// joints of paving: open, and deeper than they are wide, so that little of the sun and half of the sky reach the sand in them (kid 140, 1274, 2170; tour 1236). jt: share of joint in this pixel
+void openJoint(float jt, vec3 gN, inout vec3 N, inout float ao, inout float sunVis) {
     N = normalize(mix(N, gN, .55 * min(1., jt * 2.5)));      // the worn arris is dusty too: no bright line along it
-    if (uSunCol.w > 0.) { float z = max(uSunDir.z, .05); sunVis *= 1. - .85 * jt * min(1., 1.5 * sqrt(max(0., 1. - z * z)) / z); }
-    ao *= 1. - .35 * jt; if (h < .97 && px < .03) alb *= 1. - .45 * (1. - smoothstep(.72, .97, h)) * smoothstep(.36, .68, vnoise(p * .37 + 5.) * .7 + vnoise(p * 1.9) * .3);
+    if (uSunCol.w > 0.) { float z = max(uSunDir.z, .05); sunVis *= 1. - .85 * jt * min(1., 1.5 * sqrt(max(0., 1. - z * z)) / z); } ao *= 1. - .35 * jt;
+}
+// distance to the edge of the hexagon at q (m, on the sheet of tools/cook_ground.py) and the way outward
+vec3 hexEdge(vec2 q) {
+    const float A = .2035, C = .1780625; vec2 a = mod(q - vec2(.5 * C, .25 * A) + vec2(C, .5 * A), vec2(2. * C, A)) - vec2(C, .5 * A), b = mod(q - vec2(1.5 * C, .75 * A) + vec2(C, .5 * A), vec2(2. * C, A)) - vec2(C, .5 * A); vec2 s = vec2(.8660254, .5);
+    float da = .5 * A - max(abs(a.y), dot(abs(a), s)), db = .5 * A - max(abs(b.y), dot(abs(b), s)); if (db > da) { a = b; da = db; } return vec3(da, sign(a) * (abs(a.y) > dot(abs(a), s) ? vec2(0., 1.) : s));
+}
+// blocks worn round: the joint between them a finger wide and dark, the rim sloping into it, dirt on it over patches of some metres
+void hexRim(vec2 q, vec2 p, vec3 gN, float px, inout vec3 alb, inout vec3 N, inout float ao, inout float sunVis) {
+    vec3 e = hexEdge(q); float n = px < .02 ? vnoise(q * 90.) - .5 : 0., b = vnoise(p * 9.) * .6 + vnoise(p * 2.7 + 40.) * .4, w = .0016 + .0042 * b * b, d = e.x + n * .003, jt = clamp((w - d) / px + .5, 0., 1.) * min(1., 2. * w / px), near = 1. - smoothstep(.012, .05, px), dirty = smoothstep(.36, .68, vnoise(p * .37 + 5.) * .7 + vnoise(p * 1.9) * .3);
+    float rim = (1. - smoothstep(.002, .016 + .034 * b * dirty + .012 * n, d)) * near; alb *= 1. - rim * (.12 + .42 * dirty); alb = mix(alb, vec3(.030, .028, .027), .78 * jt); N = normalize(N + vec3(e.yz, 0.) * .26 * (1. - smoothstep(.003, .014, d)) * near); openJoint(jt, gN, N, ao, sunVis);
 }
 // washed concrete: single dark stones among the pale gravel (kid 182)
 void pebbles(vec2 p, float px, inout vec3 alb) { if (px < .02) alb *= 1. - .55 * spots(p + 6.1, .055, .003, .008, .55, px) - .45 * spots(p + 2.7, .31, .007, .017, .6, px); }
