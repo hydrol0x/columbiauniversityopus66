@@ -10,7 +10,7 @@
 namespace {
 const float HP = PI / 2, RAD = PI / 180;
 const Mat BRK = M_BRICK_MIXED, LIME = M_LIMESTONE, RG = M_PINKGRANITE;
-const Tint BT{176, 206, 222}, PALE{232, 222, 206}, SOIL{206, 198, 188}, DRUM{234, 234, 236}, ATT{222, 219, 214}, WHITEC{236, 234, 228}, DARKJ{86, 82, 78}, SLATE{76, 80, 92}, FRM{66, 67, 70}, AL{146, 148, 151}, ROSE{204, 150, 138}, GRAN{198, 172, 168}, GRS{206, 180, 178}, CAPT{176, 170, 160};
+const Tint BT{176, 206, 222}, PALE{232, 222, 206}, SOIL{206, 198, 188}, DRUM{234, 234, 236}, ATT{222, 219, 214}, WHITEC{236, 234, 228}, DARKJ{86, 82, 78}, SLATE{76, 80, 92}, FRM{66, 67, 70}, AL{146, 148, 151}, ROSE{204, 150, 138}, GRAN{198, 172, 168}, GRS{174, 148, 144}, CAPT{176, 170, 160};
 const vec3 INDOOR{1.f, .86f, .66f};
 const float X0 = 37.05f, X1 = 112.28f, Y0 = 173.42f, Y1 = 195.38f, LX = X1 - X0, LY = Y1 - Y0;
 const float ZB = 50.64f, ZA = 83.75f, ZS = 86.40f, ZT = 86.72f;            // brick begins, attic begins, its slab, top
