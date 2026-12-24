@@ -26,7 +26,7 @@ void avenue(World& w) {
         auto black = [&](const char* n, float x, float y, float s) { w.put(n, {x, y, w.groundZ(x, y)}, s * PI / 2, 0, 0, {}, .95f); if (lm > 0) { Light l = keep; l.p = {x + s * 2.9f, y, w.groundZ(x, y) + 7.6f}; w.lights.push_back(l); } };
         auto row = [](vec3 p) { return p.x > 118 && p.x < 156 && p.y > -285 && p.y < 212 && std::fabs(p.y + 104.7f) > 17; }; std::vector<vec3> at; for (auto& q : w.inst[size_t(w.proto("nyc_lamp"))]) if (row(q.p)) at.push_back(q.p); drop(row);
         for (vec3 p : at) if (p.y < -24 || p.y > 24) black("avenue_lamp", p.x, p.y, p.x < 133 ? 1.f : -1.f);
-        black("avenue_mast", 143.3f, -4.f, -1); black("avenue_mast", 123.4f, -7.f, 1); black("avenue_lamp", 123.4f, 4.5f, 1);
+        black("avenue_mast", 143.6f, -4.7f, -1); put(w, "sign_speed", 143.6f, -4.84f, 0, {}, .9f); if (int k = w.proto("sign_speed"); k >= 0 && !w.inst[size_t(k)].empty()) w.inst[size_t(k)].back().p.z = w.groundZ(143.6f, -4.84f) + 3.5f; /* sept 804: the speed limit faces the traffic from the bridge */ black("avenue_mast", 123.4f, -7.f, 1); black("avenue_lamp", 123.4f, 4.5f, 1);
     }
     drop([](vec3 p) { return std::fabs(p.x) < 118 && p.y < -270 && p.y > -281; });                // 1638: 114th Street has its lamps on the library's side, with banners
     for (int k = -2; k <= 2; k++) { const float x = 40.1f + 34 * k, y = -264.75f; if (has(w, "pole_banner")) put(w, "pole_banner", x, y); put(w, "nyc_lamp", x, y); if (lm > 0) { keep.p = vec3{x, y, w.groundZ(x, y)} + arm; w.lights.push_back(keep); } }
