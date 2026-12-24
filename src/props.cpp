@@ -63,9 +63,16 @@ static void streets(World& w) {
     for (vec2 q : {vec2{122, -84}, vec2{122, -126}, vec2{122, 172}}) { vec2 c, d; if (nearestRoad(R, q, c, d)) { vec2 p = toCurb(q, c, 1.35f); if (roofAt(p, -1) < -1e8f) put(w, "halal_cart", p.x, p.y, faceTo(c, p)); } }
     for (vec2 q : {vec2{122, -90}}) { vec2 c, d; if (!nearestRoad(R, q, c, d)) continue; vec2 p = toCurb(q, c, .75f); float yaw = faceTo(c, p); for (int k = 0; k < 4; k++) put(w, "newsbox", p.x + d.x * k * .56f, p.y + d.y * k * .56f, yaw, 0, CAR[(k * 5 + int(q.y + 300)) % 12]); }
     // tree pits where a street tree stands in the sidewalk
-    if (has(w, "planter_tree_pit")) for (auto& t : w.trees) { if (std::fabs(t.p.x) > 420 || std::fabs(t.p.y) > 640 || inRiverside(t.p.x, t.p.y)) continue; vec2 c, d; if (!nearestRoad(R, {t.p.x, t.p.y}, c, d, 13)) continue; if (std::fabs(t.p.x) < 119 && std::fabs(t.p.y) < 185) continue; if (t.p.x > -147 && t.p.x < -121.5f && (t.p.x < -134 || std::fabs(t.p.y + 50) < 28)) continue;      // Broadway's median and the planted pits by Lewisohn: median() in trees.cpp
+    std::vector<vec2> pits; if (has(w, "planter_tree_pit")) for (auto& t : w.trees) { if (std::fabs(t.p.x) > 420 || std::fabs(t.p.y) > 640 || inRiverside(t.p.x, t.p.y)) continue; vec2 c, d; if (!nearestRoad(R, {t.p.x, t.p.y}, c, d, 13)) continue; if (std::fabs(t.p.x) < 119 && std::fabs(t.p.y) < 185) continue; if (t.p.x > -147 && t.p.x < -121.5f && (t.p.x < -134 || std::fabs(t.p.y + 50) < 28)) continue;      // Broadway's median and the planted pits by Lewisohn: median() in trees.cpp
             if (onBroadway(t.p.x, t.p.y) && t.p.y > -62) continue;      // open pits, level with the pavement: area_broadway.cpp
-            put(w, "planter_tree_pit", t.p.x, t.p.y, std::atan2(d.y, d.x)); }
+            // the register is good to a metre: a trunk nearer to the kerb than half a pit moves inwards with it, so that it stands in the middle of its frame
+            { const vec2 n = normalize(c - vec2{t.p.x, t.p.y}); float e = 0; while (e < .98f && !M.on(t.p.x + n.x * e, t.p.y + n.y * e)) e += .04f; const vec2 q{t.p.x - n.x * (.98f - e), t.p.y - n.y * (.98f - e)}; if (e < .96f && roofAt(q, -1) < -1e8f) t.p.x = q.x, t.p.y = q.y; }
+            { bool two = false; for (vec2 q : pits) two |= std::fabs(dot(q - vec2{t.p.x, t.p.y}, d)) < 2.8f && length(q - vec2{t.p.x, t.p.y}) < 3; if (two) { t.dbh = -1; continue; } pits.push_back({t.p.x, t.p.y}); }      // an old and a new entry of the register for one pit
+            // and the frame lies on the slope of the pavement: one model for every two per cent
+            const vec2 h = d * 1.2f; const int sl = int(std::lround(clampf((w.groundZ(t.p.x + h.x, t.p.y + h.y) - w.groundZ(t.p.x - h.x, t.p.y - h.y)) / 2.4f, -.14f, .14f) / .02f)); std::string pit = "planter_tree_pit";
+            if (sl) { pit += (sl < 0 ? "_d" : "_u") + std::to_string(std::abs(sl)); if (!has(w, pit)) { Proto P = w.protos[size_t(w.proto("planter_tree_pit"))]; P.name = pit; for (auto& m : P.lod) for (auto& v : m.v) { v.p.z += v.p.x * sl * .02f; vec3 o = unpackN(v.n); if (std::fabs(o.z) > .3f) v.n = packN(normalize(vec3{o.x - o.z * sl * .02f, o.y, o.z})); } w.addProto(std::move(P)); } }
+            put(w, pit, t.p.x, t.p.y, std::atan2(d.y, d.x)); }
+    w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return t.dbh < 0; }), w.trees.end());
     gStreet = false; fprintf(stderr, "streets: %zu lamps, %zu junctions\n", lampAt.size(), done.size());
 }
 // ---- roofs of the surrounding blocks -----------------------------------------------------

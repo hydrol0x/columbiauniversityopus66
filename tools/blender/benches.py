@@ -4,7 +4,7 @@ Metres, front faces -Y, origin on the ground in the middle of the footprint (the
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import street_lib as L
-import glyphs
+import glyphs, numpy as np
 from street_lib import B, bez, arc, rdp, offset, pi, sin, cos, hypot, radians
 SERIF = os.path.join(L.mx.ROOT, "tools/fonts/Cinzel-SemiBold.ttf")
 CAST, LEG = ("JURA", (220, 218, 217)), ("JURA", (244, 233, 220))          # the pale cast limestone of the campus benches; the legs are a little browner under the slab
@@ -125,7 +125,9 @@ EXR = 3.42
 def exedra_bench():
     b = B(40); A = pi / 2 - .050; n = 9; J = [-A + 2 * A * i / n for i in range(1, n)]; arcbody(b, EXR, BODY, -A, A, J, MARB, .05)
     put = lambda s, v: (lambda q: ((EXR + q[0] - .006) * sin(s / (EXR + .56)), (EXR + q[0] - .006) * cos(s / (EXR + .56)), q[1]))(back_at(v))
-    carve(b, "TO \u00b7 FELLOWSHIP \u00b7 AND \u00b7 LOVE \u00b7 OF \u00b7 ALMA \u00b7 MATER", .205, .905, put, MARBD, 1.12); carve(b, "CLASS OF 1886 ARTS MINES POLITICAL SCIENCE 25TH ANNIVERSARY 1911", .108, .745, put, MARBD, 1.08)
+    if not L.Q:      # sizes from the film of October 2023 (1436 to 1444): the first line runs along nearly the whole seat
+        for l, cap, z, W in (("TO \u00b7 FELLOWSHIP \u00b7 AND \u00b7 LOVE \u00b7 OF \u00b7 ALMA \u00b7 MATER", .225, .775, 10.4), ("CLASS OF 1886 ARTS MINES POLITICAL SCIENCE 25TH ANNIVERSARY 1911", .108, .625, 6.75)):
+            k = cap / .70; v, t, _ = glyphs.text_mesh(l, SERIF, tracked(l, W, k), 2); x0, x1 = v[:, 0].min(), v[:, 0].max(); y0 = min(y for x, y in v.tolist() if x < x0 + .3); b.add([put((x - (x0 + x1) / 2) * k, z + (y - y0) * k) for x, y in v.tolist()], [tuple(q) for q in t.tolist()], ("MARBLE", (172, 166, 162)))
     for s in (-1, 1):           # the ends stand square to the walk: d runs outwards along x, the moulded face looks to -y
         with b.at(s * EXR, 0, 0, rx=90, sc=(s, 1, 1)):
             with b.at(0, 0, -.23): end_piece(b, .23, MARB, 1)
@@ -144,17 +146,91 @@ def pew_bench(lines=()):
     b.v = [type(p)((p[0], p[1], p[2] * .96)) for p in b.v]; return b
 
 # ---- the Goetze memorial bench on Low's west walk: white marble, three curved stones with a back on four legs --------------------------------------------
-GO = dict(R=2.55, da=.508)
-GSEC = [(.055, .352), (.024, .354), (.008, .364), (0, .388), (.003, .418), (.016, .440), (.042, .450), (.350, .440)] + bez([(.405, .448), (.450, .478), (.478, .530)], 2) + [(.560, .872)] + [(.566, .892), (.580, .902), (.658, .902), (.672, .892), (.676, .872), (.655, .700), (.625, .520), (.600, .420), (.575, .352)]
+# measured in the summer film (kid 650 to 658) against the windows of Low, and in the city's laser scan: radius of the seat's front edge, half thickness and step of the legs
+GO = dict(R=2.515, da=.515, t=.061)
+GFACE = [(.385, .530), (.420, .585), (.445, .660), (.475, .800), (.497, .945)]      # the back's front face
+GSEC = [(.045, .425), (.018, .427), (.004, .438), (0, .460), (.004, .485), (.018, .503), (.045, .510), (.200, .502), (.335, .505)] + GFACE + [(.502, .962), (.515, .972), (.560, .972), (.575, .965), (.588, .940), (.575, .850), (.545, .700), (.500, .550), (.475, .460), (.470, .425)]
+GMARB, GCUT = ("MARBLE", (240, 240, 236)), ("MARBLE", (124, 117, 106))
+def tracked(txt, W, k):
+    """letters of their natural width, set so far apart that the line is W long"""
+    lo, hi = .9, 1.9
+    for _ in range(14):
+        m = (lo + hi) / 2; v = glyphs.text_mesh(txt, SERIF, m, 1)[0]; w = (v[:, 0].max() - v[:, 0].min()) * k; lo, hi = (m, hi) if w < W else (lo, m)
+    return m
 def goetze_bench():
-    b = B(40); R, da = GO["R"], GO["da"]; A = 1.5 * da + .035; arcbody(b, R, GSEC, -A, A, [-da / 2, da / 2], MARB, .04)
-    for i in range(4):
-        a = (i - 1.5) * da; side = [(-.025, 0), (-.025, .040), (-.008, .052)] + bez([(.052, .110), (.096, .185), (.098, .250), (.088, .310), (.070, .353)], 2); back = [(.585, .353)] + bez([(.566, .310), (.552, .250), (.556, .185), (.580, .110), (.610, .052)], 2) + [(.625, .040), (.625, 0)]
-        o = rdp(side, (.001, .008, .03)[L.Q]) + rdp(back, (.001, .008, .03)[L.Q])
-        with b.at(R * sin(a), R * cos(a), 0, rz=-math.degrees(a)): prism(b, o, -.105, .105, MARB, .006)
-    d0, d1 = (.478, .530), (.560, .872)
-    def put(s, v): d = d0[0] + (d1[0] - d0[0]) * (v - d0[1]) / (d1[1] - d0[1]) - .005; a = s / (R + .52); return (R + d) * sin(a), (R + d) * cos(a), v
-    for i, (l, h) in enumerate((("IN MEMORY OF FREDERICK ARTHUR GOETZE Sc D", .080), ("1870 \u2014 1950", .060), ("A CHAMPION AND GUARDIAN OF THE UNIVERSITY FOR FIFTY THREE YEARS", .060), ("AS DEAN OF THE FACULTY OF APPLIED SCIENCE AND TREASURER OF THE UNIVERSITY", .060))): carve(b, l, h, (.800, .728, .664, .600)[i], put, ("MARBLE", (120, 112, 104)), 1.1, 4.45)
+    b = B(40); R, da, t = GO["R"], GO["da"], GO["t"]; A = 1.5 * da + t / R; arcbody(b, R, GSEC, -A, A, [-da / 2, da / 2], GMARB, .04)
+    for i in range(4):      # legs: a low plinth, hollow to the front and the back, spread under the seat
+        a = (i - 1.5) * da; side = [(.002, 0), (.002, .040), (.012, .050)] + bez([(.050, .092), (.080, .150), (.092, .215), (.088, .290), (.070, .355), (.046, .405), (.036, .427)], 2); back = [(.474, .427)] + bez([(.470, .390), (.466, .310), (.470, .230), (.486, .150), (.514, .092), (.545, .050)], 2) + [(.555, .040), (.555, 0)]
+        o = rdp(side, (.0008, .008, .03)[L.Q]) + rdp(back, (.0008, .008, .03)[L.Q])
+        with b.at(R * sin(a), R * cos(a), 0, rz=-math.degrees(a)): prism(b, o, -t, t, GMARB, .005)
+    if L.Q: return b
+    def put(s, v):
+        k = max(0, min(len(GFACE) - 2, sum(v > q[1] for q in GFACE) - 1)); p, q = GFACE[k], GFACE[k + 1]; d = p[0] + (q[0] - p[0]) * (v - p[1]) / (q[1] - p[1]) - .0016; a = s / (R + d); return (R + d) * sin(a), (R + d) * cos(a), v
+    for l, cap, z, W in (("IN MEMORY OF FREDERICK ARTHUR GOETZE ScD.", .041, .816, 2.44), ("1870 \u2014 1950", .034, .752, .56), ("A CHAMPION AND GUARDIAN OF THE UNIVERSITY FOR FIFTY THREE YEARS", .034, .680, 2.90), ("AS DEAN OF THE FACULTY OF APPLIED SCIENCE AND TREASURER OF THE UNIVERSITY", .031, .612, 3.20)):
+        k = cap / .70; v, tr, _ = glyphs.text_mesh(l, SERIF, tracked(l, W, k), 2); x0, x1 = v[:, 0].min(), v[:, 0].max(); y0 = min(y for x, y in v.tolist() if x < x0 + .3)
+        b.add([put((x - (x0 + x1) / 2) * k, z + (y - y0) * k) for x, y in v.tolist()], [tuple(q) for q in tr.tolist()], GCUT)
+    return b
+# the floor before it: white marble with grey veins in half rings about the same centre, a pale kerb along the walk, rough brown stones set on edge round the outside
+PM, PJ, PK, PE = ("MARBLE", (226, 234, 250)), ("GRANITE_PALE", (120, 116, 108)), ("GRANITE_PALE", (190, 184, 170)), ("GRANITE_PALE", (128, 112, 98))
+def goetze_paving():
+    b = B(40); g = .0022; H = pi / 2
+    def stone(r0, r1, a0, a1, m, z0, z1, j=g):      # a sector: top and sides
+        n = max(1, L.seg(max(2, int((a1 - a0) * r1 / .10)), 1)); q0, q1 = (j / max(r0, .05), j / r1); P = [((r1 - j) * sin(a0 + q1 + (a1 - a0 - 2 * q1) * i / n), (r1 - j) * cos(a0 + q1 + (a1 - a0 - 2 * q1) * i / n)) for i in range(n + 1)]
+        P += [((r0 + j) * sin(a1 - q0 - (a1 - a0 - 2 * q0) * i / n), (r0 + j) * cos(a1 - q0 - (a1 - a0 - 2 * q0) * i / n)) for i in range(n + 1)] if r0 > 0 else []
+        if r0 > 0:      # a strip of quads: the outline is not convex
+            k = n + 1; v = [(x, y, z1) for x, y in P]; f = [(i, i + 1, 2 * k - 2 - i, 2 * k - 1 - i) for i in range(n)]; f = [tuple(reversed(q)) for q in f]
+        else: v = [(x, y, z1) for x, y in P]; f = [tuple(reversed(range(len(v))))]
+        if z1 - z0 > .02:
+            N = len(P); v += [(x, y, z0) for x, y in P]; f += [(i, (i + 1) % N, N + (i + 1) % N, N + i) for i in range(N)]
+        b.add(v, f, m)
+    rad = lambda *d: [math.radians(x) for x in d]
+    if L.Q < 2:
+        n = 26; b.add([(2.735 * sin(-H + 2 * H * i / n), 2.735 * cos(-H + 2 * H * i / n), -.004) for i in range(n + 1)], [tuple(reversed(range(n + 1)))], PJ)      # mortar
+        for r0, r1, js in ((0, .81, ()), (.81, 1.21, (0,)), (1.21, 2.12, (-52, -30, 15, 48)), (2.12, 2.735, (-64, -32.6, 0, 33.2, 63))):
+            ks = [-H] + rad(*js) + [H]
+            for q0, q1 in zip(ks, ks[1:]): stone(r0, r1, q0, q1, PM, 0, 0)
+    else: stone(0, 2.735, -H, H, PM, 0, 0, 0)
+    rng = np.random.default_rng(4); x = -2.98
+    while x < 2.97:      # along the walk
+        l = min(2.98 - x, rng.uniform(1.0, 1.4)); l = 2.98 - x if 2.98 - x - l < .4 else l; c = int(rng.integers(-9, 9)); m = (PK[0], tuple(v + c for v in PK[1]))
+        with b.at(x + l / 2, -.190, -.02): b.plate([(-l / 2 + .003, -.215), (l / 2 - .003, -.215), (l / 2 - .003, .186), (-l / 2 + .003, .186)], .022 + (0 if L.Q else .001), m, bev=.003)
+        x += l
+    ae = 1.5 * GO["da"] + .075; f = pi / 2 - .02
+    for s in (-1, 1):      # rough stones from the walk to the bench, a step out, then behind its legs
+        a = ae
+        while a < f:
+            q = min(f, a + rng.uniform(.17, .30)); q = f if f - q < .08 else q; w = rng.uniform(.25, .34); c = int(rng.integers(-16, 16)); stone(2.750, 2.750 + w, *((a, q) if s > 0 else (-q, -a)), (PE[0], tuple(v + c for v in PE[1])), -.06, rng.uniform(.045, .075), .004); a = q
+    a = -ae
+    while a < ae:
+        q = min(ae, a + rng.uniform(.16, .28)); q = ae if ae - q < .07 else q; c = int(rng.integers(-16, 16)); stone(3.115, 3.115 + rng.uniform(.18, .24), a, q, (PE[0], tuple(v + c for v in PE[1])), -.06, rng.uniform(.045, .075), .004); a = q
+    return b
+
+# the floor inside the exedra (film of October 2023, 1436 to 1444): a half disc in a ring, from which two sets of 24 curves run out and cross; pale marble, some stones rosy, some cool
+def exedra_paving():
+    b = B(40); R0, R1, R2, RS, Y0 = .90, 1.18, 3.0, 3.56, -.10; D = radians(15); TM = 1.5 * D; rng = np.random.default_rng(9)
+    rad = lambda th: R1 + (R2 - R1) * (max(0, th) / TM) ** (1 / 1.7); at = lambda r, a: (r * sin(a), r * cos(a)); N = (5, 2, 1)[L.Q]
+    def tone(): c = rng.normal(0, 4); k = rng.random(); t = (232, 220, 220) if k < .34 else (222, 226, 226) if k < .6 else (231, 228, 222); return ("MARBLE", tuple(int(min(250, v + c)) for v in t))
+    def lay(P, m=None):
+        P = offset(P, .0024) if L.Q < 2 else P; o = []
+        for i in range(len(P)):
+            p, q = P[i], P[(i + 1) % len(P)]
+            if p[1] >= Y0: o.append(p)
+            if (p[1] >= Y0) != (q[1] >= Y0): t = (Y0 - p[1]) / (q[1] - p[1]); o.append((p[0] + (q[0] - p[0]) * t, Y0))
+        if len(o) > 2 and abs(L.area2(o)) > .004: o = o if L.area2(o) > 0 else o[::-1]; b.add([(x, y, 0) for x, y in o], [tuple(range(len(o)))], m or tone())
+    H = pi / 2 + .12; n = 40; b.add([(4.12, -.51, -.004), (4.12, Y0 + .02, -.004), (-4.12, Y0 + .02, -.004), (-4.12, -.51, -.004)], [(0, 1, 2, 3)], PJ); b.add([(RS * sin(-pi / 2 + pi * i / n), max(Y0, RS * cos(-pi / 2 + pi * i / n)), -.004) for i in range(n + 1)] + [(RS, Y0, -.004), (-RS, Y0, -.004)], [tuple(reversed(range(n + 3)))], PJ)
+    if L.Q == 2: lay([at(RS, -H + 2 * H * i / 16) for i in range(17)], ("MARBLE", (228, 225, 222)))
+    else:
+        k = 36 // (L.Q + 1); lay([at(R0, -H - .2 + (2 * H + .4) * i / k) for i in range(k + 1)], ("MARBLE", (232, 220, 220)))
+        for i in range(-5, 5): a0, a1 = i * radians(21) + .05, (i + 1) * radians(21) + .05; lay([at(R0, a0 + (a1 - a0) * j / 4) for j in range(5)] + [at(R1, a1 + (a0 - a1) * j / 4) for j in range(5)])
+        side = lambda a, s, t0, t1: [at(rad(t0 + (t1 - t0) * j / N), a + s * (t0 + (t1 - t0) * j / N)) for j in range(N)]      # along one curve; a: where it leaves the ring, s: which way it turns
+        for i in range(-9, 9):
+            a = i * D; lay(side(a, 1, 0, D / 2) + side(a + D, -1, D / 2, 0) + [at(R1, a + D - D * j / 3) for j in range(3)])
+            for t in (0, D / 2):      # diamonds: from their inner corner at t to the outer one at t + D
+                c = a + (0 if t == 0 else D / 2); lay(side(c - t, 1, t, t + D / 2) + side(c + t + D, -1, t + D / 2, t + D)[:0] + side(c - t - 0, 1, t + D / 2, t + D / 2)[:0] + side(c + t + D, -1, t + D / 2, t + D) + side(c - t - D, 1, t + D, t + D / 2) + side(c + t, -1, t + D / 2, t))
+            c = a; lay(side(c - D, 1, D, TM) + [at(R2, c + D / 2)] + [at(RS, c + D / 2 - D * j / 4) for j in range(5)] + side(c + D, -1, TM, D))
+    x = -4.12
+    while x < 4.11:
+        l = min(4.12 - x, rng.uniform(1.0, 1.7)); l = 4.12 - x if 4.12 - x - l < .5 else l; b.add([(x + .002, -.51, 0), (x + l - .002, -.51, 0), (x + l - .002, Y0 - .0045, 0), (x + .002, Y0 - .0045, 0)], [(0, 1, 2, 3)], tone()); x += l
     return b
 
 # ---- black steel strap benches: round tube frame, flat upright straps that run from the back through the seat ---------------------------------------------
@@ -251,6 +327,8 @@ T = {      # ao: how far the baked occlusion looks, in metres
     "cu_butler_bench": dict(ao=0.4, fn=butler_bench, dist=(18, 55, 220), views=V), "cu_slab_bench": dict(ao=0.4, fn=slab_bench, dist=(18, 55, 260), views=V),
     "cu_wall_seat": dict(fn=wall_seat, dist=(20, 60, 260), views=V), "exedra_bench": dict(fn=exedra_bench, dist=(24, 70, 320), views=[dict(d=(-.25, -1, .42), res=(900, 600)), dict(d=(.5, -1, .3), look=(3.8, 0, .6), r=.9), dict(d=(0, -1, .1), look=(0, 3.9, .75), r=1.4, res=(900, 520))]),
     "cu_pew_s": dict(ao=0.7, fn=lambda: pew_bench(PEW[0]), dist=(22, 65, 280), views=V + [dict(d=(-1, -.6, .4), look=(-2.2, 0, .7), r=.8)]), "cu_pew_n": dict(ao=0.7, fn=lambda: pew_bench(PEW[1]), dist=(22, 65, 280), views=V),
+    "exedra_paving": dict(ao=0.3, fn=exedra_paving, dist=(22, 65, 300), views=[dict(d=(0, -.35, 1), res=(1100, 800))]),
+    "goetze_paving": dict(ao=0.3, fn=goetze_paving, dist=(22, 65, 300), views=[dict(d=(-.3, -1, .9), res=(900, 600))]),
     "goetze_bench": dict(fn=goetze_bench, dist=(22, 65, 280), views=[dict(d=(-.3, -1, .4), res=(900, 600)), dict(d=(-1, -.4, .3), look=(-2.0, 1.9, .5), r=1.), dict(d=(0, -1, .1), look=(0, 3, .75), r=1.2, res=(900, 520))]),
     "cu_strap_bench": dict(fn=strap_bench, dist=(16, 50, 220), views=V), "cu_strap_long": dict(fn=strap_long, dist=(16, 50, 220), views=V),
     "wf_bench": dict(fn=worldsfair_bench, dist=(16, 50, 220), views=V), "wf_bench_long": dict(fn=worldsfair_long, dist=(16, 50, 240), views=V),
