@@ -1,11 +1,12 @@
 // Cathedral of St John the Divine, the oldest part: the crossing of 1892 to 1909 with its four arches of rough granite and Rafael Guastavino's tile dome, choir and
 // apse of 1911, the seven chapels of tongues round it, the stump of the north transept. Plan, heights and slopes from the city's lidar (half a metre); the look of the
 // walls from Library of Congress 3c18684 (south side, 1917) and 3c00113 (apse, 1911); colours of the roofs from the city's aerial photograph.
+#include <tuple>
 #include "cathedral.h"
 using namespace gth; using namespace cath;
 namespace {
 const float AX = -430.6f, DX = 267.7f;      // axis of the church; middle of the dome
-const Tint ROOFG{134, 146, 144}, ROOFB{106, 100, 90};
+const Tint ROOFG{209, 222, 199}, ROOFB{106, 100, 90};
 struct Pl { Side F; float L; Pl(World& w, vec2 a, vec2 c) : F(w, (a + c) * .5f, std::atan2(c.y - a.y, c.x - a.x)), L(length(c - a)) {} };      // a wall from a to c as seen from outside, x from -L/2 to L/2
 // tracery of three lights, the middle one higher, with a wheel over it
 void threeLights(MeshBuilder& b, float hw, float zs, float top, int l) {
@@ -53,10 +54,18 @@ void seams(MeshBuilder& b, vec3 a, vec3 c, vec3 d, vec3 e, float step, Tint t, M
 }
 void crossing(World& w) {
     MeshBuilder& b = w.st; const float R = 22.2f, ZC = 68.0f, D = 16.7f, Re = 18.6f, Ri = 14.4f, ZA = 64.4f, FR = 18.7f; b.frame({0, 0, 0});
-    // the dome: a cap of tiles under sheet copper gone brown, cut square by the four arches
-    { const int N = 64, M = 9; std::vector<uint32_t> prev; b.tint = {186, 156, 152}; for (int j = 0; j <= M; j++) { std::vector<uint32_t> row; for (int i = 0; i <= N; i++) { float a = 2 * PI * i / N, c = std::cos(a), s = std::sin(a), rb = std::min(D / std::max(std::fabs(c), std::fabs(s)), 21.3f), r = rb * j / M, z = ZC + std::sqrt(std::max(0.f, R * R - r * r)); row.push_back(b.vert({DX + r * c, AX + r * s, z}, normalize(vec3{r * c, r * s, z - ZC}), a * 9, r, M_COPPERDARK)); } if (j) for (int i = 0; i < N; i++) { b.i.insert(b.i.end(), {prev[i], row[i], row[i + 1]}); if (j > 1) b.i.insert(b.i.end(), {prev[i], row[i + 1], prev[i + 1]}); } prev = row; }
-      for (int i = 0; i < N; i++) { float a = 2 * PI * i / N, a2 = 2 * PI * (i + 1) / N; auto P = [&](float a) { float c = std::cos(a), s = std::sin(a), r = std::min(D / std::max(std::fabs(c), std::fabs(s)), 21.3f); return vec3{DX + r * c, AX + r * s, ZC + std::sqrt(R * R - r * r)}; }; vec3 p = P(a), q = P(a2); b.quad({p.x, p.y, 69}, {q.x, q.y, 69}, q, p, M_COPPERDARK); }
-      for (int i = 0; i < 72; i++) { float a = 2 * PI * i / 72, c = std::cos(a), s = std::sin(a); auto P = [&](float r, float o, float up) { return vec3{DX + r * c - o * s, AX + r * s + o * c, ZC + std::sqrt(R * R - r * r) + up}; }; b.quad(P(16.1f, -.14f, .16f), P(16.1f, .14f, .16f), P(14.9f, .14f, .16f), P(14.9f, -.14f, .16f), M_COPPERDARK); b.quad(P(16.1f, -.14f, 0), P(16.1f, .14f, 0), P(16.1f, .14f, .16f), P(16.1f, -.14f, .16f), M_COPPERDARK); b.quad(P(16.1f, .14f, 0), P(14.9f, .14f, 0), P(14.9f, .14f, .16f), P(16.1f, .14f, .16f), M_COPPERDARK); b.quad(P(14.9f, -.14f, 0), P(16.1f, -.14f, 0), P(16.1f, -.14f, .16f), P(14.9f, -.14f, .16f), M_COPPERDARK); } b.tint = {}; }
+    // the dome: Guastavino's cap of tiles under the sheet copper of 2022, already brown (drone1:154): a round shell with standing seams and a gutter all round, a flat lid on top; under the gutter
+    // the shell goes on, cut square by the four arches
+    { const int N = 64; const Mat CP = M_PAINT; const float RG = 16.2f; auto Z = [&](float r) { return ZC + std::sqrt(std::max(0.f, R * R - r * r)); }; auto edge = [&](float c, float s) { return std::min(D / std::max(std::fabs(c), std::fabs(s)), 21.3f); };
+      auto shell = [&](int M, Tint t, auto rad) { std::vector<uint32_t> prev; b.tint = t; for (int j = 0; j <= M; j++) { std::vector<uint32_t> row; for (int i = 0; i <= N; i++) { float a = 2 * PI * i / N, c = std::cos(a), s = std::sin(a), r = rad(j, c, s), z = Z(r); row.push_back(b.vert({DX + r * c, AX + r * s, z}, normalize(vec3{r * c, r * s, z - ZC}), a * 9, r, CP)); } if (j) for (int i = 0; i < N; i++) { b.i.insert(b.i.end(), {prev[i], row[i], row[i + 1]}); if (rad(j - 1, 1, 0) > .1f) b.i.insert(b.i.end(), {prev[i], row[i + 1], prev[i + 1]}); } prev = row; } };
+      shell(6, {92, 80, 81}, [&](int j, float, float) { return RG * j / 6; }); shell(3, {106, 78, 73}, [&](int j, float c, float s) { return mixf(RG, std::max(RG, edge(c, s)), j / 3.f); });
+      for (int i = 0; i < N; i++) { float a = 2 * PI * i / N, a2 = 2 * PI * (i + 1) / N; auto P = [&](float a) { float c = std::cos(a), s = std::sin(a), r = edge(c, s); return vec3{DX + r * c, AX + r * s, Z(r)}; }; vec3 p = P(a), q = P(a2); b.quad({p.x, p.y, 69}, {q.x, q.y, 69}, q, p, CP); }
+      // gutter: its top falls outward, a dark face, the underside goes back to the shell
+      const float g0 = Z(RG); const vec2 pr[5] = {{RG - .5f, Z(RG - .5f) + .02f}, {RG + .75f, g0 + .10f}, {RG + .80f, g0 - .02f}, {RG + .74f, g0 - .30f}, {RG + .1f, g0 - .42f}}; const Tint pt[4] = {{116, 94, 88}, {86, 66, 62}, {74, 56, 54}, {66, 54, 52}};
+      for (int k = 0; k < 4; k++) { b.tint = pt[k]; for (int i = 0; i < N; i++) { const float a = 2 * PI * i / N, c = 2 * PI * (i + 1) / N; auto P = [&](float t, vec2 q) { return vec3{DX + q.x * std::cos(t), AX + q.x * std::sin(t), q.y}; }; b.quad(P(a, pr[k + 1]), P(c, pr[k + 1]), P(c, pr[k]), P(a, pr[k]), CP); } }
+      b.tint = {104, 91, 90}; for (int i = 0; i < 96; i++) { const float a = 2 * PI * (i + .5f) / 96, c = std::cos(a), s = std::sin(a); auto P = [&](float r, float o, float up) { return vec3{DX + r * c - o * s, AX + r * s + o * c, Z(r) + up}; }; const float q[4] = {3.6f, 8.5f, 12.6f, RG}; for (int k = 0; k < 3; k++) { b.quad(P(q[k], -.03f, -.01f), P(q[k + 1], -.03f, -.01f), P(q[k + 1], 0, .07f), P(q[k], 0, .07f), CP); b.quad(P(q[k + 1], .03f, -.01f), P(q[k], .03f, -.01f), P(q[k], 0, .07f), P(q[k + 1], 0, .07f), CP); } }
+      const float zt = Z(0) + .22f; for (auto [r, z0, z1, t] : {std::tuple<float, float, float, Tint>{3.45f, Z(3.45f) - .1f, zt, {98, 90, 92}}, {1.1f, zt, zt + .42f, {208, 210, 214}}}) { b.tint = t; const int n = r > 2 ? 40 : 16; for (int i = 0; i < n; i++) { const float a = 2 * PI * i / n, c = 2 * PI * (i + 1) / n; const vec3 p{DX + r * std::cos(a), AX + r * std::sin(a), z0}, q{DX + r * std::cos(c), AX + r * std::sin(c), z0}; b.quad(p, q, {q.x, q.y, z1}, {p.x, p.y, z1}, CP); b.tri({p.x, p.y, z1}, {q.x, q.y, z1}, {DX, AX, z1}, CP); } }
+      b.tint = {}; }
     // the four arches; on the two that show, four rings of rough voussoirs on jambs of the same granite
     for (int q = 0; q < 4; q++) {
         float yw = q * PI / 2; Side F(w, {DX + FR * std::sin(yw), AX - FR * std::cos(yw)}, yw); Pts top; for (int k = 0; k <= 28; k++) { float a = PI - PI * k / 28; top.push_back({Re * std::cos(a), ZA + Re * std::sin(a)}); }
