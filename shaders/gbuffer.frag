@@ -49,6 +49,7 @@ uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform v
 #include "rears.glsl"
 #include "facade.glsl"
 #include "metal.glsl"
+#include "lampglass.glsl"
 #include "paving.glsl"
 #if KIND == 3
 uniform int uCar;
@@ -175,11 +176,11 @@ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inou
 }
 #ifndef INST
 // Grass and low herbs that come up through the litter on the slopes of the parks: the lawn's calendar and colours, without its blades. g: how much of the ground they cover here
-void slopeGrass(float g, float dist, vec3 V, vec3 gN, inout vec3 alb, inout float sunVis) {
+void slopeGrass(float g, float hgt, float dist, vec3 V, vec3 gN, inout vec3 alb, inout float ao, inout float sunVis) {
     alb = mix(vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1.10, .97, .80), alb, .42);      // the floor of a real wood is grey-brown, not red
     g *= smoothstep(.48, .70, gN.z); vec2 p = vP.xy; float n = vnoise(p * .83 + 5.) * .40 + vnoise(p * 2.9 + 31.) * .34 + vnoise(p * 11.3) * .26, k = smoothstep(.0, .22, g * mix(.80, 1.15, GRASSY) - .10 - n * .62); if (k < .01) return;
     vec4 c = texture(uAlb, vec3(p * .59, 16.)); Turf T = turf(p, vec2(2., .30)); float L = clamp(c.g / .098, .3, 2.2), old = c.r / max(c.g, 1e-3) - .80;
-    vec3 a = mix(T.live * 1.02, T.straw * .84, sat(T.dry * .95 + .06 + .25 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6); alb = mix(alb, a, k * .94); sunVis *= mix(1., .88 * canopySun(V, gN), k);
+    vec3 a = mix(T.live * 1.02, T.straw * .84, sat(T.dry * .95 + .06 + .25 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6); alb = mix(alb, a, k * .94); ao = min(1., ao / mix(1., .45 + .55 * smoothstep(.05, .75, hgt), k * smoothstep(45., 22., dist))) /* the hollows between the leaves are full of grass */; sunVis = mix(sunVis, .88 * canopySun(V, gN), k);
 }
 // A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
 // joint at least 5 cm away up to the edge itself, takes the face of a stretcher or a header, whichever fits, and has no mortar on its outer end. Slim piers: whole bricks
@@ -293,7 +294,7 @@ void main() {
         alb = pow(t.rgb, vec3(2.2)) * tint * (crown ? vec3(2.22, 1.93, 2.7) : vec3(1.5)); if (mat == 15 || mat == 16 || mat == 34 || (mat == 33 && (vUV.x < .5 || vUV.y < .5))) alb *= mix(vec3(1.), mat == 33 ? vec3(.90, 1.20, .86) : mat == 16 ? vec3(.78, 1.06, .66) : mix(vec3(.95, .98, .80), vec3(1.05, .97, .74), smoothstep(.52, .72, uYear.x)), SEASON) * mix(vec3(1.), vec3(.64, .62, .74), uHour.w * SUNNY);
         if (mat == 15 || mat == 16 || mat == 33 || mat == 34) { bool box = mat == 16 || (mat == 33 && vUV.x < .5 && vUV.y > .5); alb = mix(alb, vec3(mix(alb.r, alb.g * (box ? .56 : .76), .80), alb.g * (box ? .78 : .96), mix(alb.b, alb.g * (box ? .28 : .38), .7)), SEASON * smoothstep(.52, .66, uYear.x) * step(.66 * vIC.g, vIC.b)); }      // from August yew and box are one dull olive, without the gold of the young shoots, only the golden sorts keep theirs (300, 454, 472 and 1486 of the walk of early autumn)
         // the frost browns the evergreens, by June they are green
-        if (mat == 15 && vUV.x > .5 && vUV.y < .5) alb *= mix(vec3(.72, .98, 1.08), vec3(1., .92, .95), SEASON);      // yew seen from farther off: the picture of many shoots is redder than the single ones
+        if ((mat == 15 && vUV.x > .5 && vUV.y < .5) || (mat == 33 && vUV.y < .5 && vIC.w == 0.)) { bool skin = mat == 15; alb *= mix(skin ? vec3(.72, .98, 1.08) : vec3(1.), mix(skin ? vec3(.46, .76, .50) : vec3(.52, .66, .52), skin ? vec3(1.30, 1.42, 1.55) : vec3(1.12, 1.02, 1.15), smoothstep(.52, .70, uYear.x)), SEASON); }      // clipped yew: deep green in July, greyed and paler by September (both films, 2318 and 1486); the picture of many shoots is redder than the single ones
         if (vIC.w != 0. && (crown || mat == 11 || mat == 14)) {      // the seasons (season.glsl): every leaf goes its own way from green through the first colour to the full one, and browns at last
             alb = leafYear(alb, pic, pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 14.), mix(own, hash12(cell + 2.9), far), mix(fract(own * 7.31 + .17), hash12(cell + 6.7), far), vIC, vL, mat > 26 ? .55 : 1.);
         }
@@ -345,7 +346,20 @@ void main() {
     }
     else if (FLAG(16)) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (IS(GLOBE)) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, SWITCH) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
-            float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
+#ifdef INST
+            if (vC.b < .985 && vC.b > .90 && vC.r > .99) {      // the glass of the black campus lamps: tools/blender/b_posts.py
+                vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z), d; bool big = vC.b < .94; float k = lampGlass(big ? (vL.z - 3.7548) / 1.06 : vL.z - 3.78, vL, vLN, v, vI.z, dist / (uProj[1][1] * PIXH * .5), alb, rough, d); N = normalize(N + vec3(d.x * vYaw.x - d.y * vYaw.y, d.x * vYaw.y + d.y * vYaw.x, d.z));
+                emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), sat(k * 1.3)), uHour.w) * glow * 2300. * k + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .42; } else      // by day the sky shines through it
+            if (vC.b < .74 && vC.r > .99) {      // panes under the box lamps north of Uris: 185 one head, 175 two
+                vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z); bool one = vC.b > .70; float c = sat(dot(N, V)), k = boxLens(one ? vec2(vL.x + .485, vL.y) : vec2(abs(vL.x) - .535, vL.y), one ? vec2(.236, .216) : vec2(.285, .240), v, vI.z, alb, rough);
+                emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), c), uHour.w) * glow * 2300. * mix(.07, 1., c * c * c) * k; } else
+            if (vC.b < .82 && vC.r > .99) {      // flat panes: 205 in blue Butler's two door lanterns (milk glass, dark by day), 195 the bracket lanterns of the halls (thin frosting, they burn all day)
+                vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z); bool big = vC.b > .785; float dust = smoothstep(.12, 0., vL.z - (big ? 1.905 : .462)) * (.5 + .5 * vnoise(vL.xz * 60. + vI.z * 9.));
+                alb = (big ? vec3(.68, .71, .73) : vec3(.27, .245, .185)) * (1. - .28 * dust); rough = .16 + .4 * dust; float k = big ? paneGlass(vL - vec3(0., -.98, 2.215), vLN, v, .251, .12, 1.) : paneGlass(vL - vec3(0., -.50, .65), vLN, v, .180, .03, 0.);
+                emit = (big ? vec3(1., .92, .78) * step(.5, uHour.w) * glow * 450. : vec3(1., .74, .40) * .18 * (vI.w > 9.5 ? 0. : .5 + LAMPS * 680.)) * k * (1. - .3 * dust) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .16; } else
+            if (vC.b < .90 && vC.r > .99) { float k = sat(dot(N, V)), g = globeGlass(vLN.z, vLN, vI.z, k, alb, rough); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .9, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * g + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .22; } else      // round globes of the green lamps (225 in blue)
+#endif
+            {float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); } }      // the lamp burns in the middle: white there, yellow at the rim
         else if (IS(LAMPGLOW) && tint.b < .45 * tint.r && uKind != 1) { float k = sat(dot(N, V)); float t = 1.;
 #ifdef INST
             t = smoothstep(4.30, 4.56, vL.z);
@@ -545,7 +559,7 @@ void main() {
 #endif
         if (FLAG(4)) { cls = 2. / 3.; if (IS(LAWN)) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
 #ifndef INST
-        if (IS(BANKM)) slopeGrass(vE.y, dist, V, gN, alb, sunVis);
+        if (IS(BANKM)) slopeGrass(vE.y, hgt, dist, V, gN, alb, ao, sunVis);
         if (IS(CITYROOF) && gN.z > .9) flatRoof(tint, gN, dist, alb, N, rough); else
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
 #ifndef NOWEATHER
