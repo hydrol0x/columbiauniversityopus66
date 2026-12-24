@@ -66,6 +66,7 @@ void south(World& w) {
         else if (q.f.len > 3.2f) { const float a = ns ? std::min(q.f.o.x, 2 * cx - q.f.o.x) : std::min(q.f.o.y, 2 * cy - q.f.o.y); P.col = even(a + .3f, a + q.f.len - .3f, 3.7f, hw); if (q.z1 > 86.6f || (q.z1 > 74 && q.z0 > 70)) P.head = {}; }
         else P.head = {};
         tan(w, f, P, low); }
+    boxW(w, {205.55f, -317.45f, 44}, {210.9f, -301.85f, 70.2f}, BM, BRK, 32); w.st.tint = GRAV; w.st.quad({205.55f, -317.45f, 70.21f}, {210.9f, -317.45f, 70.21f}, {210.9f, -301.85f, 70.21f}, {205.55f, -301.85f, 70.21f}, M_CITYROOF); w.st.tint = {};      // the link to the pavilions
     lids(w, b, W, 45, 74);
     // roof of the Clark building: head house of pale metal at the corner, green and white plant on the core, railings, a thin flue
     boxW(w, {157.9f, -283.3f, 70.6f}, {160.6f, -281.2f, 73.6f}, M_PAINT, {178, 184, 184}, 16); boxW(w, {160.6f, -283.4f, 70.6f}, {166.3f, -280.5f, 73.5f}, M_PLASTIC, {}, 63); boxW(w, {160.6f, -283.4f, 70.6f}, {166.5f, -280.3f, 73.6f}, BM, BRK, 16 | 32); boxW(w, {160.4f, -283.5f, 73.6f}, {166.7f, -280.1f, 73.75f}, M_PALESTONE, {206, 200, 178}, 0);
