@@ -568,7 +568,7 @@ void main() {
         if (IS(CITYROOF) && gN.z > .9) flatRoof(tint, gN, dist, alb, N, rough); else
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
 #ifndef NOWEATHER
-        if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level) wornField(vP.xy, pr, alb);
+        if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb);
 #endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
         if (SILT && !IS(WATERM) && level && !(IS(ABLOCK) && gN.z > .7) /* boards let the sand fall through */ && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, IS(TANPAVER) ? .505 : .52); if (hexa) { alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))), .6); hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); } else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl
