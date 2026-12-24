@@ -290,15 +290,15 @@ static void urisBeds(World& w) {
 }
 // evergreens in pots, shrubs in the beds and purple-leaved plums; runs once the tree prototypes exist
 void tubPlant(World& w, float x, float y, float z, float half, float h, float seed);      // area_chapelcourt_grounds.cpp
-// the court of the Scholars' Lion and the south front of Havemeyer behind it (tour 426 to 446): two pots with clipped yews, tubs and tables along the wall, iron benches on its campus side
+// the court of the Scholars' Lion and the south front of Havemeyer behind it (tour 426 to 446): two pots with clipped yews, tables along the wall, iron benches on its campus side
 static void lionCourt(World& w) {
     for (vec2 q : {vec2{-53.35f, 58.35f}, vec2{-53.35f, 63.0f}}) { place(w, "uc_ballpot", q.x, q.y); plant(w, "yewball", q.x, q.y, .50f, .96f, {196, 206, 196}, w.groundZ(q.x, q.y) + .44f); }
-    for (float x : {-65.9f, -61.05f, -56.2f}) { place(w, "box_planter", x, 72.35f); tubPlant(w, x, 72.35f, w.groundZ(x, 72.35f), .49f, .76f, x); } for (float x : {-68.4f, -63.55f, -58.7f}) /* tables: area_tables.cpp */ place(w, "box_planter", -73.9f, 73.2f);
+    place(w, "box_planter", -73.9f, 73.2f);      // tables: area_tables.cpp
     { MeshBuilder& m = w.st; const float z = w.groundZ(-45.50f, 39.28f); m.frame({0, 0, 0}); m.tint = {30, 30, 31}; m.box({-45.53f, 39.18f, z - .05f}, {-45.47f, 39.24f, z + .78f}, M_PAINT); m.box({-45.56f, 39.13f, z + .52f}, {-45.54f, 39.29f, z + .78f}, M_PAINT); m.tint = {}; }      // small sign on a post at the mouth of the path, edge on (414)
 }
 void upperCampusPlants(World& w) {
     lionCourt(w);
-    Rng g(911); for (float x : {-14.85f, -8.88f, -4.85f, 4.8f, 8.88f, 14.85f}) { float z = w.groundZ(x, 69.f); w.put("uc_pot", {x, 68.9f, z}, 0, 0, 0, W0, .90f); g.f(); g.f(); plant(w, "yewcone", x, 68.9f, x < 0 ? .36f : .40f, x < 0 ? 1.18f : 1.30f, {240, 236, 210}, z + .66f); }
+    Rng g(911); for (int k = 0; k < 18; k++) g.f();      // no white pots before Uris any more (photograph of 29 April 2026, film of September 1244)
     auto plum = [&](float x, float y, float s, int v, Tint t, bool green = false, const char* kind = nullptr) { const float yaw = g.f() * 6.28f; const vec3 p{x, y, w.groundZ(x, y)}; for (const char* q : {"tree_cherry", "bole_cherry"}) w.put(q + std::to_string(v), p, yaw, 0, 0, t, s); putLeaves(w, "cherry" + std::to_string(v), p, yaw, green || t.r < t.g * 1.5f ? Tint{222, 232, 215} : Tint{168, 96, 110}, s, -1, leafKind(kind ? kind : green || t.r < t.g * 1.5f ? "crab-apple" : "purple plum")); };      // in summer the purple ones have dark red leaves
     for (const char* q : {"tree_", "bole_", "twig_", "leaf_", "dry_"}) for (int k = 0; k < 2; k++) if (k == 0 && q[0] == 'l') putLeaves(w, "dmaple0", {21.5f, 50.3f, w.groundZ(21.5f, 50.3f)}, 1.1f, {}, .80f, -1, leafKind("japanese maple")); else if (k == 0 || q[0] == 'd') w.put(std::string(q) + "dmaple0", {21.5f, 50.3f, w.groundZ(21.5f, 50.3f)}, 1.1f + 2.3f * k, 0, 0, q[0] == 'd' ? Tint{225, 205, 200} : Tint{}, .80f + .04f * k, -1, leafKind("japanese maple"));  plum(-21.9f, 50.4f, .7f, 1, {118, 58, 66});
     plum(48.9f, 58.0f, .86f, 0, {128, 52, 62}, true); plum(49.3f, 57.6f, .78f, 2, {136, 56, 66}, true);      // crab apples beside Avery
