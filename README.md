@@ -41,16 +41,23 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | W A S D, mouse | Walk and look (click the window to capture the mouse) |
 | Esc | Pause: menu with day and weather, graphics, sound, controls; Esc again goes back. What is changed there is kept for the next start |
 | M | Day of the year, hour, weather and wind on a sheet beside the running picture; mouse or arrow keys |
-| Shift, Space | Run, jump |
+| Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
+| Left Alt | Stroll |
+| Space | Jump; with W before an edge of up to 1.3 m, climb onto it |
+| X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
+| Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
+| C, mouse wheel | Look over the walker's shoulder or through their eyes; the wheel moves the camera away and back in |
+| Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
-| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (on by default in the overcast light) |
+| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (off at the start) |
 | + and - | Render scale: how many of the pixels are drawn in each frame |
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
 | V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain |
 | N | Sound off and on |
 | , and . | Exposure |
+| J | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](docs/HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
 | R, H | Toggle screen-space reflections, toggle help |
 
 ## Sound
