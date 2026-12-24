@@ -191,5 +191,6 @@ vec3 instXf(const Inst& i, const Vtx& v) {
 }
 vec3 instN(const Inst& i, const Vtx& v) { vec3 n = unpackN(v.n); float c = std::cos(i.yaw), s = std::sin(i.yaw); return {n.x * c - n.y * s, n.x * s + n.y * c, n.z}; }
 void World::put(int id, vec3 p, float yaw, float hw, float hh, Tint t, float scale, float seed, int e0, int e1) {
+    if (id < 0 || size_t(id) >= inst.size()) { static bool said = false; if (!said) fprintf(stderr, "put: no such model (%d) near %.0f %.0f\n", id, p.x, p.y); said = true; return; }      // a missing model must not end the program
     Inst n; n.p = p; n.yaw = yaw; n.hw = hw; n.hh = hh; n.scale = scale; n.seed = seed < 0 ? rng.f() : seed; n.c[0] = t.r; n.c[1] = t.g; n.c[2] = t.b; n.c[3] = 255; n.ex[0] = uint8_t(e0); n.ex[1] = uint8_t(e1); n.ex[2] = n.ex[3] = 0; inst[id].push_back(n);
 }

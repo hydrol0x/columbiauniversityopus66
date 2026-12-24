@@ -44,6 +44,8 @@ vec3 dayTint() { return mix(vec3(.60, .87, 1.22), vec3(.95, 1., 1.05), smoothste
 float cov(float x, float w, float e) { return clamp((w - abs(x)) / e + .5, 0., 1.) * min(1., 2. * w / e); }
 bool gHome = false;      // the window belongs to a flat or a student's room: no tubes and no ceiling grid, one small warm lamp
 #include "rooms.glsl"
+// Lamps of rooms that everybody sees into: by day a share of the level of all rooms, after dark they follow the street's lamps, so that behind wide glass more is seen than a white glow
+float afterDark(float day, float night) { return mix(ROOMS * day, LAMPS * night, sat(LAMPS / max(ROOMS, 1e-4) * 3000.)); }
 // A room for a pane that has none of its own (roomOf). o, d, S as in roomPicture. kind 0: an office or a room of a flat, chosen by the seed; rooms that go on along the wall: 1 library, 2 studio, 3 lobby, 4 seminar room, 6 reading room of the great library
 vec3 roomBehind(vec3 o, vec3 d, vec3 S, float seed, int kind, vec3 lamp, float dist) {
     float r = hash11(seed * 3.7), pic, day = 1.; if (kind == 0) { day = .5 + hash11(seed * 12.3); pic = gHome ? P_LIVING + floor(r * 7.) : S.x > 5. ? floor(r * 4.) : P_CELL + floor(r * 2.); pic += step(.5, hash11(seed * 5.9)) * .5; }
@@ -81,11 +83,11 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     float rs = IS(LITROOM) && kind > 0 ? 3. + float(kind) : seed;
 #ifdef INST
     float own = vI.w > 254.5 && !common_ ? floor(vI.w / 256.) : 0.; gHome = home && !big; if (gHome) lit *= step(.45, hash11(seed * 5.1));
-    if (common_) { rs = floor(vI.w / 65536.) + float(kind) * 7. + floor(vP.z / 40.); lit = .95 * glare; }
+    if (common_) { rs = floor(vI.w / 65536.) + float(kind) * 7. + floor(vP.z / 40.); lit = afterDark(.95, 220.); }
 #endif
     if (IS(CURTAIN)) lit *= .35; vec3 lamp = (kind == 4 ? vec3(1.05, .98, .66) : kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1.15, .80, .46) : gHome ? mix(vec3(1., .78, .54), vec3(1., .92, .80), hash11(rs * 13.7)) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
 #ifdef INST
-    vec3 ro, rS, rt, rl; float rp, rd; if (own > 0.) { if (roomOf(own, N0, vP, ro, rS, rp, rt, rl, rd)) lamp = rl * ROOMS; else own = 0.; } bool hall = own > 0. && rd > 2.; if (hall) { rd -= 4.; big = false; } float coatE = hall ? 0. : vE.w;      // hall: behind a door
+    vec3 ro, rS, rt, rl; float rp, rd; if (own > 0.) { if (roomOf(own, N0, vP, ro, rS, rp, rt, rl, rd)) lamp = rl * (rd > 2. ? afterDark(1., 550.) : ROOMS); else own = 0.; } bool hall = own > 0. && rd > 2.; if (hall) { rd -= 4.; big = false; } float coatE = hall ? 0. : vE.w;      // hall: behind a door
 #endif
 #ifdef INST
     int coat = int(coatE * 255. + .5); bool dim = coat == 16 || coat == 17 || coat == 18 || coat == 24 || coat == 25 || coat == 26 || (coatE > .2 && coatE < .3), night = own > 0. && uHour.w > .5 && LAMPS > 0.; if (night) dim = false; if (dim) lamp = vec3(0);      /* dark as the films show them by day; after dark their lamps burn like any other */
@@ -93,7 +95,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
     vec3 c = vec3(0);
 #ifdef INST
-    bool shop = common_ && kind == 5; if (shop) { vec4 q = floor(vIC * 255. + .5); int what = int(mod(q.b, 16.)); S = vec3((q.r + q.g) * .08, q.a * .1, 3.5); o = vec3(vL.x + q.r * .08, 0., vL.z + mod(floor(vI.w / 256.), 256.) * .05); c = shopRoom(o, d, S, vI.z, what, (what == 2 || what == 13 ? vec3(1., .86, .68) : mix(vec3(1., .97, .92), vec3(1., .91, .78), hash11(vI.z * 7.7))) * floor(q.b / 16.) * mix(ROOMS * .15, LAMPS * 30., sat(LAMPS / max(ROOMS, 1e-4) * 3000.)), dist); }      // the instance colour says how far the side walls are, what is sold and how bright the lamps burn
+    bool shop = common_ && kind == 5; if (shop) { vec4 q = floor(vIC * 255. + .5); int what = int(mod(q.b, 16.)); S = vec3((q.r + q.g) * .08, q.a * .1, 3.5); o = vec3(vL.x + q.r * .08, 0., vL.z + mod(floor(vI.w / 256.), 256.) * .05); c = shopRoom(o, d, S, vI.z, what, (what == 2 || what == 13 ? vec3(1., .86, .68) : mix(vec3(1., .97, .92), vec3(1., .91, .78), hash11(vI.z * 7.7))) * floor(q.b / 16.) * afterDark(.15, 30.), dist); }      // the instance colour says how far the side walls are, what is sold and how bright the lamps burn
     else
 #endif
 #ifdef INST
@@ -134,8 +136,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     }
     if (coat == 21) c = vIC.rgb * vIC.rgb * (sky * .05 + (vIC.g > vIC.b + .008 ? 0. : dot(lamp, vec3(.3, .5, .2)) * .011) * vec3(1.10, .98, .74));      // by day the light that falls through the glass shows it (light.frag); after dark a lit room glows through a shade, not through the enamelled band under the floor
     if (coatE > .3) { byDay = vec3(0); int k = coatE > .7 ? 0 : coatE > .5 ? 1 : 2; float dl = sat((.0134 - SWITCH) * 2500.); vec3 hl = k == 1 ? vec3(.12, .10, .09) : k == 2 ? vec3(1.9, 1.5, .9) : mix(vec3(1.5, 1.1, .8), vec3(.9), dl); hl *= ROOMS;      // 0: reading room, 1: dim panelled lobby, 2: the same, brightly lit
-        c = k == 0 ? roomBehind(vec3(m.x + 300., 0., vL.z + vI.y + .9), d, vec3(600., 11., max(2. * vI.y, 3.5) + 1.9), seed, 6, hl, dist) : roomPicture(vec3(vL.x + 4.8, 0., vL.z + vI.y + .9), d, vec3(9.6, 7., 5.2), k == 1 ? P_LOUNGE : P_STONE, vec3(1.), hl, 1., dist); if (k == 0) c *= mix(.14, 1., sat(LAMPS * 40.)); }      // by day the great rooms lie dark behind their panes (sept 36, 1858)
-    if (common_ && kind == 3 && abs(vP.x - 190.) < 14. && abs(vP.y - 27.) < 8.) c *= mix(.20, 1., sat(LAMPS * 40.));      // International Affairs: by day the lobby is black behind its doors (sept 876)
+        c = k == 0 ? roomBehind(vec3(m.x + 300., 0., vL.z + vI.y + .9), d, vec3(600., 11., max(2. * vI.y, 3.5) + 1.9), seed, 6, hl, dist) : roomPicture(vec3(vL.x + 4.8, 0., vL.z + vI.y + .9), d, vec3(9.6, 7., 5.2), k == 1 ? P_LOUNGE : P_STONE, vec3(1.), hl, 1., dist); if (k == 0) c *= mix(.70, 1., sat(LAMPS * 40.)); }      // by day the great rooms lie dark behind their panes (sept 36, 1858)
     if (big) pass = vec3(.80, .79, .73);
     if (coat == 16 || coat == 19) pass = vec3(.56, .82, .76);
     if (coat == 24 || coat == 26) pass = coat == 26 ? vec3(.06, .085, .085) : vec3(.42, .62, .68); if (coat == 27) pass = vec3(.12, .17, .175);
