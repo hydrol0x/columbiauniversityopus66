@@ -369,7 +369,7 @@ def houselobby():
     with at(.5, 1.0): plant(1.6, (.4, .3, .2), n=34)
     return W, D, H
 def marblehall():      # Low: the white marble vestibule with its bust and the brass signs in the floor; between green columns one sees across the walk into the rotunda, its ring of tall green columns under gilt capitals, the gallery and a gilded wall
-    W, D, H = 8.6, 18.0, 6.2; m = mat((.62, .60, .55), .28, 'marble', scale=1.1); dk = mat((.020, .058, .038), .16, 'marble', scale=2.); br = metal((.46, .34, .15), .3); au = metal((.62, .44, .17), .35); gold = mat((.62, .49, .27), .6, 'plaster'); shell(W, D, H, m, mat((.52, .49, .44), .12, 'marble', scale=.9), ceil_((.74, .72, .66)), .35, .34, m); Y = 6.4
+    W, D, H = 8.6, 18.0, 6.2; m = mat((.62, .60, .55), .28, 'marble', scale=1.1); dk = mat((.020, .058, .038), .16, 'marble', scale=2.); br = metal((.46, .34, .15), .3); au = metal((.62, .44, .17), .35); gold = mat((.62, .49, .27), .6, 'plaster'); shell(W, D, H, m, mat((.52, .49, .44), .34, 'marble', scale=.9), ceil_((.74, .72, .66)), .35, .34, m); Y = 6.4
     box(0, 2.30, Y - .30, Y + .30, 0, H, m, .02); box(6.30, W, Y - .30, Y + .30, 0, H, m, .02); box(2.30, 6.30, Y - .30, Y + .30, 4.75, H, m, .02); box(2.1, 6.5, Y - .44, Y - .28, 4.98, 5.12, m, .01)
     def column(x, y, h, r): cyl(x, y, .32, h - .42, r, dk, 32); cyl(x, y, .10, .22, r * 1.36, m, 32); cyl(x, y, .22, .32, r * 1.18, m, 32); cbox(x, y, 0, r * 2.9, r * 2.9, .10, m); cyl(x, y, h - .42, h - .30, r * 1.05, au, 32); cbox(x, y, h - .30, r * 2.7, r * 2.0, .20, au, .03); [cyl(x + s * r * 1.12, y - r * .9, h - .36, h - .13, .10, au, 14) for s in (-1, 1)]; cbox(x, y, h - .10, r * 2.8, r * 2.6, .10, au)
     for x in (2.75, 5.85): column(x, Y - .02, 4.75, .24)
@@ -383,18 +383,14 @@ def marblehall():      # Low: the white marble vestibule with its bust and the b
     y = 15.6; [column(x, y, 5.0, .30) for x in (.75, 3.0, 5.6, 7.85)]; box(0, W, y - .36, y + .36, 5.0, 5.42, m, .02); box(0, W, y - .42, y - .30, 5.42, 5.50, au); [cyl(.15 + k * .24, y - .3, 5.52, 5.98, .045, m, 8) for k in range(36)]; box(0, W, y - .40, y - .22, 5.98, 6.08, m)
     box(0, W, D - .06, D, .35, H, gold); [box(x - .62, x + .62, D - .10, D - .05, 0, 3.5, wood((.16, .08, .04)), .02) for x in (1.9, 6.7)]; box(3.35, 5.25, D - .10, D - .05, 0, 4.0, m, .02); box(3.55, 5.05, D - .12, D - .10, .05, 3.2, wood((.10, .05, .025)), .01); [box(3.65 + k * .68, 4.27 + k * .68, D - .14, D - .12, .2, 3.05, wood((.17, .085, .04)), .02) for k in range(2)]; box(3.45, 5.15, D - .16, D - .10, 3.25, 3.42, au, .02); lathe([(0, 0)], au) if 0 else None; cyl(4.3, D - .13, 3.42, 3.44, .3, au); [box(x - .5, x + .5, D - .09, D - .05, 3.8, 4.7, mat((.34, .20, .10), .6), .02) for x in (1.9, 6.7)]
     for r, c in ((1.7, dk), (1.35, m), (.9, dk)): cyl(4.3, 12.6, .0005 * (3 - r), .002 + .004 * (2 - r), r, c, 40)
-    for x in (1.35, 7.25): globe(x, 2.6, 3.9, .22, 13, SOFT, H)
-    for x in (1.7, 4.3, 6.9): globe(x, 8.0, 4.5, .2, 12, WARM, H)
+    for x in (1.35, 7.25): globe(x, 2.6, 3.9, .22, 13, SOFT, H, True)
+    for x in (1.7, 4.3, 6.9): globe(x, 8.0, 4.3, .2, 12, WARM, H, True)
     for x, yy in ((2.0, 14.9), (6.6, 14.9)): rod((x, yy, 0), (x, yy, 2.4), .04, br); cyl(x, yy, 0, .06, .24, br); [ball(x + .22 * math.cos(q), yy + .22 * math.sin(q), 2.55, .12, lamp(SOFT, 13)) for q in (0, 2.1, 4.2)]
     for x in (1.8, 4.3, 6.8): [downlight(x, yy, H, 200, (1, .80, .55)) for yy in (11.6, 13.6)]; downlight(x, 17.0, H, 120, (1, .78, .5))
     q = bpy.data.lights.new('eye', 'AREA'); q.size = 5; q.energy = 900; q.color = (.90, .95, 1.); o = bpy.data.objects.new('eye', q); o.location = (4.3, 12.4, H - .05); bpy.context.scene.collection.objects.link(o); o.lightgroup = 'day'; o.visible_camera = o.visible_glossy = False      # by day from the great windows under the dome
     box(3.2, 5.4, .1, 2.2, .001, .015, cloth((.05, .055, .06))); return W, D, H
-def caged(x, y, z, r, top, e=9, c=(1, .70, .38)):      # a great globe of milk glass between hoops of bronze, a dark band with figures round it, on a chain
-    g = metal((.10, .075, .045), .4); cyl(x, y, z + r * .96, z + r * 1.16, r * .30, g); [rod((x, y, z + r * 1.1 + k * .09), (x, y, min(top, z + r * 1.1 + k * .09 + .07)), .016 - .006 * (k % 2), g) for k in range(max(1, int((top - z - r * 1.1) / .09) + 1))]; cyl(x, y, top - .05, top, .16, g); ball(x, y, z, r, lamp(c, e)); q = r * 1.03
-    for k in range(12): a = 6.2832 * k / 12; P = [(x + q * math.sin(math.pi * i / 14) * math.cos(a), y + q * math.sin(math.pi * i / 14) * math.sin(a), z - q * math.cos(math.pi * i / 14)) for i in range(15)]; [rod(P[i], P[i + 1], .008, g, 5) for i in range(14)]
-    for u in (.20, .50): h = q * math.sqrt(1 - u * u) + .004; P = [(x + h * math.cos(6.2832 * k / 28), y + h * math.sin(6.2832 * k / 28), z + u * q) for k in range(29)]; [rod(P[k], P[k + 1], .013, g, 5) for k in range(28)]
-    for k in range(40): a = 6.2832 * k / 40; u = R.uniform(.24, .44); h = q * math.sqrt(1 - u * u); ball(x + h * math.cos(a), y + h * math.sin(a), z + u * q, R.uniform(.022, .036), g)
-    ball(x, y, z - r * 1.06, r * .11, g)
+def caged(x, y, z, r, top, e=9, c=(1, .70, .38)):      # a great globe of milk glass on a chain; the program draws the globe itself with its hoops of bronze and the band of figures
+    g = metal((.10, .075, .045), .4); [rod((x, y, z + r * 1.1 + k * .09), (x, y, min(top, z + r * 1.1 + k * .09 + .07)), .016 - .006 * (k % 2), g) for k in range(max(1, int((top - z - r * 1.1) / .09) + 1))]; cyl(x, y, top - .05, top, .16, g); unseen(ball(x, y, z, r, lamp(c, e)))
 def libraryhall():      # the hall of Butler: rosy marble under a painted ceiling of dark beams on amber, great globes, the desk between the gates where one shows a card, a wide painting over the inner doors
     W, D, H = 10.4, 8.4, 5.2; t = mat((.55, .42, .32), .30, 'marble', scale=1.4); dkm = mat((.17, .095, .065), .22, 'marble', scale=1.6); shell(W, D, H, t, mat((.38, .29, .21), .16, 'check', scale=.75), mat((.74, .43, .12), .55, 'plaster'), .45, .3, dkm); br = metal((.44, .32, .15), .3); bm = wood((.13, .065, .03)); au = metal((.66, .42, .12), .4)
     for y in (1.0, 2.5, 4.0, 5.5, 7.0): box(0, W, y - .13, y + .13, H - .36, H, bm); box(0, W, y - .135, y + .135, H - .24, H - .20, au)
@@ -408,8 +404,8 @@ def libraryhall():      # the hall of Butler: rosy marble under a painted ceilin
     with at(5.2, 6.4): taskchair(a=180)
     for x in (2.05, 2.95, 3.85, 6.55, 7.45, 8.35):
         with at(x, 5.2): box(-.10, .10, -.75, .75, 0, 1.0, metal((.50, .51, .52), .3), .04); box(-.08, .08, -.72, -.50, 1.0, 1.02, mat((.02, .13, .045), .3)); box(.10, .46, -.01, .01, .3, .95, mat((.24, .31, .31), .08))
-    for x in (1.45, 5.2, 8.95): caged(x, 2.1, 3.62, .33, H - .3)
-    caged(5.2, 6.2, 3.75, .30, H - .3); [shade(x, D - .2, 2.9, .12, .22, 14, WARM) for x in (1.3, 9.1)]
+    for x in (1.45, 5.2, 8.95): caged(x, 2.0, 3.15, .29, H - .3)
+    caged(5.2, 6.2, 3.15, .29, H - .3); [shade(x, D - .2, 2.9, .12, .22, 14, WARM) for x in (1.3, 9.1)]
     with at(9.9, 3.4, 0, -90): box(-1.0, 1.0, -.5, 0, .40, .48, wood(OAK), .01); [cbox(s * .8, -.25, 0, .08, .44, .4, wood(OAK)) for s in (-1, 1)]
     picture(W - .19, 1.9, 1.5, 1.0, 1.4, -90, br); box(3.3, 7.1, .1, 3.6, .001, .015, cloth((.022, .045, .11))); exitsign(5.2, D - .16, 2.60)
     with at(1.0, .9): plant(1.3, (.10, .08, .06), n=34)
@@ -421,28 +417,25 @@ def glasswindow(w, h, cols, e=1.1):      # a tall window of coloured glass in le
             u, v = (i + .5) / n - .5, (j + .5) / m; k = R.uniform(-.03, .03); robe = abs(u + k) < .16 + .17 * (1 - v) ** 1.3 and v < .74; head = abs(u) < .10 and .74 <= v < .86; col = abs(u) > .38 or v < .05 or v > .95
             c = (.50, .30, .15) if head else cols[(i * 3 + j) % len(cols)] if robe else (.55, .40, .16) if col else ((.10, .22, .34) if v > .55 else (.12, .28, .16)) if (i + j) % 3 else (.30, .38, .30); f = R.uniform(.55, 1.25); x0 = -w / 2 + w * i / n; z0 = h * j / m; box(x0 + .006, x0 + w / n - .006, -.012, -.004, z0 + .006, z0 + h / m - .006, aglow(tuple(round(q * f, 2) for q in c), e))
     box(-w / 2, w / 2, -.006, 0, 0, h, led)
-def hamhall():      # the lobby of Hamilton: pale marble walls and floor, two coloured windows that face each other, square piers, a few steps up to the oak doors and the stairs on either side
-    W, D, H = 9.8, 8.4, 4.5; m = mat((.62, .58, .50), .30, 'marble', scale=1.0); g = mat((.12, .15, .125), .2, 'marble', scale=1.6); shell(W, D, H, m, mat((.50, .46, .39), .13, 'tile', scale=.9), ceil_((.77, .74, .66)), .30, .30, m); box(.7, 9.1, .5, 5.7, .0005, .002, mat((.10, .13, .11), .14, 'marble', scale=1.6)); box(.95, 8.85, .75, 5.45, .002, .003, mat((.50, .46, .39), .13, 'tile', scale=.9)); ok = wood((.27, .14, .065), .38); br = metal((.46, .34, .15), .3); st = mat((.58, .55, .48), .28, 'marble', scale=.8)
+def hamhall():      # the lobby of Hamilton behind its three doors: pale marble walls and floor, two coloured windows that face each other, square piers, a few steps up to the oak doors and the stairs on either side
+    W, D, H = 13.0, 8.4, 4.75; m = mat((.62, .58, .50), .30, 'marble', scale=1.0); g = mat((.12, .15, .125), .2, 'marble', scale=1.6); shell(W, D, H, m, mat((.50, .46, .39), .26, 'tile', scale=.9), ceil_((.77, .74, .66)), .30, .30, m); box(.7, 12.3, .5, 5.7, .0005, .002, mat((.10, .13, .11), .14, 'marble', scale=1.6)); box(.95, 12.05, .75, 5.45, .002, .003, mat((.50, .46, .39), .26, 'tile', scale=.9)); ok = wood((.27, .14, .065), .38); br = metal((.46, .34, .15), .3); st = mat((.58, .55, .48), .28, 'marble', scale=.8)
     for y in (2.8, 5.6): box(0, W, y - .22, y + .22, H - .42, H, m, .02); box(0, W, y - .26, y + .26, H - .50, H - .42, m, .02)
-    for x in (2.55, 7.25):
+    for x in (3.75, 9.25):
         for y in (2.8, 5.6): box(x - .24, x + .24, y - .24, y + .24, .30, H - .72, m, .02); box(x - .30, x + .30, y - .30, y + .30, 0, .30, g, .015); box(x - .31, x + .31, y - .31, y + .31, H - .72, H - .50, m, .03)
     for x, a, c in ((.05, 90, [(.12, .24, .42), (.10, .18, .34), (.34, .42, .50)]), (W - .05, -90, [(.42, .16, .10), (.50, .30, .12), (.22, .10, .10)])):
         with at(x, 4.15, .85, a): glasswindow(1.15, 2.45, c)
         with at(x, 4.15, 0, a): box(-.85, .85, -.10, 0, .30, .72, m, .02)
-    for k in range(5): box(2.85, 6.95, 5.85 + k * .30, D, k * .155, (k + 1) * .155, st, .01)
-    z = .775; [box(x - .10, x + .10, 5.85, 7.4, 0, 1.05, m, .02) for x in (2.80, 7.0)]; [rod((x, 5.8, .95), (x, 7.35, .95 + z), .025, br) for x in (4.9,)]; [rod((4.9, 5.95 + k * .62, .155 + k * .32), (4.9, 5.95 + k * .62, .98 + k * .32), .016, br) for k in range(3)]
-    box(3.55, 6.25, D - .10, D, z, z + 2.75, ok, .01); [box(3.68 + k * 1.24, 4.88 + k * 1.24, D - .13, D - .10, z + .03, z + 2.12, wood((.32, .17, .08), .35), .01) for k in range(2)]; [passage(3.88 + k * 1.24, 4.68 + k * 1.24, z + .90, z + 1.98, D - .14) for k in range(2)]; passage(3.68, 6.12, z + 2.22, z + 2.66, D - .11); exitsign(4.9, D - .15, z + 2.45)
-    for s, x0, x1 in ((0, .5, 2.2), (1, 7.6, 9.3)):      # the stairs that climb away left and right
+    for k in range(5): box(4.05, 8.95, 5.85 + k * .30, D, k * .155, (k + 1) * .155, st, .01)
+    z = .775; [box(x - .10, x + .10, 5.85, 7.4, 0, 1.05, m, .02) for x in (4.0, 9.0)]; [rod((x, 5.8, .95), (x, 7.35, .95 + z), .025, br) for x in (6.5,)]; [rod((6.5, 5.95 + k * .62, .155 + k * .32), (6.5, 5.95 + k * .62, .98 + k * .32), .016, br) for k in range(3)]
+    box(5.15, 7.85, D - .10, D, z, z + 2.75, ok, .01); [box(5.28 + k * 1.24, 6.48 + k * 1.24, D - .13, D - .10, z + .03, z + 2.12, wood((.32, .17, .08), .35), .01) for k in range(2)]; [passage(5.48 + k * 1.24, 6.28 + k * 1.24, z + .90, z + 1.98, D - .14) for k in range(2)]; passage(5.28, 7.72, z + 2.22, z + 2.66, D - .11); exitsign(6.5, D - .15, z + 2.45)
+    for s, x0, x1 in ((0, .9, 3.1), (1, 9.9, 12.1)):      # the stairs that climb away left and right
         for k in range(9): box(x0, x1, 5.95 + k * .27, D, k * .165, (k + 1) * .165, st, .008)
         box(x0, x1, D - .02, D, 1.5, 3.6, mat((.10, .09, .075), .5)); x = x1 if not s else x0; [rod((x, 6.0 + k * .27, .1 + k * .165), (x, 6.0 + k * .27, 1.0 + k * .165), .012, mat((.02, .02, .02), .4)) for k in range(9)]; rod((x, 5.9, .98), (x, 8.3, 2.45), .032, ok)
-    for x in (4.9,):
-        for y in (1.5, 4.2):
-            zc = H - 1.05; rod((x, y, zc + .1), (x, y, H), .014, br); ball(x, y, zc - .06, .27, lamp((1, .78, .50), 8), .72); lathe([(.29, 0)] and [(.0, .02), (.10, .05), (.29, .10), (.30, .13), (.10, .16)], br) if 0 else None; cyl(x, y, zc + .06, zc + .13, .29, br, 28); [rod((x + .28 * math.cos(q), y + .28 * math.sin(q), zc + .1), (x, y, zc + .5), .008, br) for q in (0, 2.09, 4.19)]
-    for x in (1.3, 8.5): globe(x, 1.6, H - 1.0, .17, 11, SOFT, H)
+    for x, y in ((2.12, 1.9), (6.5, 1.9), (10.88, 1.9), (6.5, 4.3)): zc = 3.45; rod((x, y, zc + .1), (x, y, H), .014, br); unseen(ball(x, y, zc - .06, .24, lamp((1, .78, .50), 8))); cyl(x, y, zc + .10, zc + .16, .20, br, 28)
     for x, a in ((.03, 90), (W - .03, -90)):
         with at(x, 1.5, 0, a): box(-.62, .62, -.05, 0, 1.0, 2.2, br, .01); box(-.56, .56, -.055, -.05, 1.06, 2.14, mat((.035, .05, .045), .4)); [box(-.48, .1 + R.uniform(0, .35), -.058, -.055, 2.02 - .09 * k, 2.045 - .09 * k, mat((.78, .77, .70), .5)) for k in range(10)]
-    with at(8.6, 3.0, 0, -90): box(-.7, .7, -.42, 0, .40, .47, ok, .01); [cbox(q * .55, -.2, 0, .08, .36, .40, ok) for q in (-1, 1)]
-    box(3.6, 6.2, .1, 2.3, .003, .015, cloth((.055, .05, .05))); return W, D, H
+    with at(12.4, 2.6, 0, -90): box(-.7, .7, -.42, 0, .40, .47, ok, .01); [cbox(q * .55, -.2, 0, .08, .36, .40, ok) for q in (-1, 1)]
+    [box(x - .95, x + .95, .1, 2.0, .003, .015, cloth((.055, .05, .05))) for x in (2.12, 6.5, 10.88)]; return W, D, H
 def oakhall():      # the entrance of an old hall: oak to the shoulder, a stair that climbs out of sight, a glass case with notices
     W, D, H = 7.0, 7.4, 4.0; ok = wood((.30, .17, .08), .4); dk = wood((.17, .09, .045)); shell(W, D, H, paint((.70, .68, .60)), mat((.46, .43, .37), .22, 'stone', scale=.35), ceil_((.76, .75, .70)), .2, .16, ok)
     box(0, W, D - .04, D, .2, 1.5, ok); box(0, W, D - .06, D, 1.5, 1.56, dk, .01)
@@ -453,7 +446,7 @@ def oakhall():      # the entrance of an old hall: oak to the shoulder, a stair 
     box(3.9, 4.0, 3.2, D, 0, .2, dk); [rod((3.96, 3.35 + k * .30, k * .165 + .1), (3.96, 3.35 + k * .30, k * .165 + 1.08), .013, mat((.03, .03, .03), .4)) for k in range(n + 2)]; rod((3.96, 3.2, 1.02), (3.96, 7.3, 1.02 + 4.1 * .55), .035, dk); cbox(3.96, 3.15, 0, .14, .14, 1.22, dk, .02)
     box(4.0, 6.4, D - .05, D, 1.9, 3.7, dk); passage(4.15, 6.25, 2.0, 3.55, D - .06)
     box(1.0, 2.5, D - .08, D, 0, 2.6, dk, .01); [box(1.08 + k * .69, 1.73 + k * .69, D - .10, D - .08, .04, 2.2, ok, .01) for k in range(2)]; [passage(1.17 + k * .69, 1.64 + k * .69, 1.05, 2.05, D - .11) for k in range(2)]; exitsign(1.75, D - .1, 2.36)
-    pinboard(.045, 4.6, 1.1, 2.0, 1.1, 90, 14); [globe(2.3, y, H - 1.0, .19, 15, SOFT, H) for y in (1.7, 4.6)]; globe(5.3, 2.0, H - 1.0, .19, 15, SOFT, H)
+    pinboard(.045, 4.6, 1.1, 2.0, 1.1, 90, 14); [globe(2.3, y, H - 1.0, .19, 15, SOFT, H, True) for y in (1.7, 4.6)]; globe(5.3, 2.0, H - 1.0, .19, 15, SOFT, H, True)
     with at(W - .05, 1.7, 0, -90): box(-.7, .7, -.42, 0, .42, .48, dk, .01); [cbox(s * .58, -.2, 0, .07, .36, .42, dk) for s in (-1, 1)]; picture(0, 0, 1.75, .8, .95, 0, metal((.45, .33, .15), .3))
     with at(.4, 2.2): lathe([(.17, 0), (.2, .7), (.21, .72), (.17, .74)], mat((.10, .11, .10), .4))
     box(1.4, 3.4, .1, 2.6, .001, .015, cloth((.06, .06, .065))); return W, D, H

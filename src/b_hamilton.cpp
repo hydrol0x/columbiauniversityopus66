@@ -86,7 +86,7 @@ void barred(World& w, const char* nm, float W, float H, bool lattice) {      // 
     reg(w, nm, hw, hh, L, {24, 60, 600});
 }
 void doorway(World& w, const char* nm, int lit) {      // two leaves under a fixed light, each two panes wide: three high above, four high below, a solid panel and a brass kick plate at the foot. lit: which leaf glows with the lobby
-    std::vector<MeshBuilder> L(2); const float hw = 1.03f, hh = (Z_DH - Z_DOOR) / 2; auto z = [&](float a) { return a - Z_DOOR - hh; }; const Tint RD{176, 74, 66}, RD2{146, 58, 54};
+    std::vector<MeshBuilder> L(2); const float hw = 1.03f, hh = (Z_DH - Z_DOOR) / 2; auto z = [&](float a) { return a - Z_DOOR - hh; }; const Tint RD{170, 84, 52}, RD2{140, 66, 43};
     for (int l = 0; l < 2; l++) { auto& b = L[l]; b.tint = RD2; frameRect(b, hw, -hh, hh, .10f, -.02f, .16f, M_WOOD); b.box({-hw + .10f, -.035f, z(43.72f)}, {hw - .10f, .14f, z(43.93f)}, M_WOOD, 1 | 2 | 8); b.box({-hw + .10f, .0f, z(45.32f)}, {hw - .10f, .14f, hh - .10f}, M_WOOD, 1 | 2 | 8); if (!l) b.box({-hw + .10f, -.055f, z(43.79f)}, {hw - .10f, -.03f, z(43.85f)}, M_WOOD, 1 | 2 | 8);
         b.tint = RD2; b.box({-.03f, .015f, -hh + .02f}, {.03f, .06f, z(45.32f)}, M_WOOD, 8 | 16 | 32);
         for (int s = -1; s <= 1; s += 2) { const float a = s < 0 ? -hw + .10f : .012f, c = s < 0 ? -.012f : hw - .10f, m0 = a + .13f, m1 = c - .13f, x = (m0 + m1) / 2, h = (m1 - m0) / 2; const bool on = lit >> (s > 0) & 1; b.tint = RD;

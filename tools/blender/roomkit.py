@@ -171,7 +171,8 @@ def tube(x, y, z, l=1.2, e=22, c=COOL, along='x', top=None):      # a hung fluor
 def troffer(x, y, z, w=.6, l=1.2, e=18, c=COOL, cells=3): box(x - w / 2 - .02, x + w / 2 + .02, y - l / 2 - .02, y + l / 2 + .02, z - .012, z, mat((.78, .78, .77), .5)); box(x - w / 2, x + w / 2, y - l / 2, y + l / 2, z - .016, z - .013, lamp(c, e)); [box(x - w / 2 + w * k / cells - .006, x - w / 2 + w * k / cells + .006, y - l / 2, y + l / 2, z - .026, z - .012, mat((.7, .7, .69), .4)) for k in range(1, cells)]
 def downlight(x, y, z, e=60, c=NEUT, r=.07):
     with at(x, y, z): lathe([(r + .02, -.004), (r + .02, 0)], mat((.7, .7, .7), .4)); lathe([(r, -.007), (r, -.005)], lamp(c, e))
-def globe(x, y, z, r=.16, e=14, c=SOFT, top=3): g = metal((.35, .25, .12)); rod((x, y, z + r), (x, y, top), .008, g); cyl(x, y, z + r * .9, z + r * 1.25, r * .4, g); ball(x, y, z, r, lamp(c, e)); cyl(x, y, top - .03, top, .07, g)
+def unseen(o): o.visible_camera = False; return o      # gives light and stands in mirrors; the program draws it itself (globes in shaders/rooms.glsl)
+def globe(x, y, z, r=.16, e=14, c=SOFT, top=3, own=False): g = metal((.35, .25, .12)); rod((x, y, z + r), (x, y, top), .008, g); cyl(x, y, z + r * .9, z + r * 1.25, r * .4, g); (unseen if own else (lambda o: o))(ball(x, y, z, r, lamp(c, e))); cyl(x, y, top - .03, top, .07, g)
 def chandelier(x, y, z, r=.42, n=6, e=16, top=3, c=WARM):
     g = metal((.45, .32, .14)); rod((x, y, z), (x, y, top), .012, g); ball(x, y, z, .06, g); ball(x, y, z + .22, .045, g)
     for k in range(n): a = 6.283 * k / n; p = (x + r * math.cos(a), y + r * math.sin(a)); m = (x + r * .55 * math.cos(a), y + r * .55 * math.sin(a)); rod((x, y, z), (*m, z - .08), .009, g); rod((*m, z - .08), (*p, z + .02), .009, g); cyl(*p, z + .02, z + .10, .011, mat((.8, .76, .65), .5)); ball(*p, z + .14, .035, lamp(c, e * 3), 1.4)

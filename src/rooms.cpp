@@ -107,7 +107,8 @@ void assignRooms(World& w) {
                             if (s < bestS) { bestS = s; bp = p; bw = ww; bn = e; bf = fl < .5f; const float cx = (f.x0 + z.x1) / 2 + g.range(-.35f, .35f) * (ww - span); bx = clampf(cx - ww / 2, std::max(lo, z.x1 + .08f - ww), std::max(std::max(lo, z.x1 + .08f - ww), std::min(f.x0 - .08f, hi - ww))); }
                         }
                     }
-                    const Pic& c = gPic[bp]; r.pic = uint16_t(bp); r.flip = bf; r.x0 = bx; r.w = bw; r.h = std::max(need, c.H * g.range(.94f, 1.06f)); r.depth = c.D * g.range(.86f, 1.12f); r.paint = uint8_t(g.i(8)); last = bp; row.push_back({mid, bp * 2 + bf}); const size_t id = gRooms.size();
+                    const Pic& c = gPic[bp]; r.pic = uint16_t(bp); r.flip = bf; r.x0 = bx; r.w = bw; r.h = std::max(need, c.H * g.range(.94f, 1.06f)); r.depth = c.D * g.range(.86f, 1.12f); r.paint = uint8_t(g.i(8)); last = bp; if (door && (bp == MARBLEHALL || bp == LIBRARYHALL || bp == HAMHALL)) { if (bp == HAMHALL) bn = most; r.flip = false; r.w = c.W; r.depth = c.D; r.h = std::max(need, c.H); r.x0 = (f.x0 + o[bn - 1]->x1 - c.W) / 2; }      // a hall of its own stands as it was built, its middle before the door
+                    row.push_back({mid, bp * 2 + bf}); const size_t id = gRooms.size();
                     for (; k < bn; k++) { r.glass += (o[k]->x1 - o[k]->x0) * (o[k]->z1 - o[k]->z0); for (Inst* q : o[k]->q) { q->ex[0] = 255; q->ex[1] = uint8_t(id & 255); q->ex[2] = uint8_t(id >> 8); seen++; } } gRooms.push_back(r);
                 }
             }
