@@ -91,11 +91,19 @@ struct Pool {
 };
 }
 #endif
+// A rented machine may show 128 processors and grant 18: more helpers than that are not faster, they get the whole program put to sleep for the rest of every tenth of a second.
+int processors() {
+    int n = int(std::max(1u, std::thread::hardware_concurrency()));
+#ifdef __linux__
+    auto num = [](const char* f, long& a, long& b) { FILE* q = fopen(f, "r"); if (!q) return 0; const int k = fscanf(q, "%ld %ld", &a, &b); fclose(q); return k; }; long q = 0, p = 0, x = 0; if (num("/sys/fs/cgroup/cpu.max", q, p) != 2) { q = p = 0; num("/sys/fs/cgroup/cpu/cpu.cfs_quota_us", q, x); num("/sys/fs/cgroup/cpu/cpu.cfs_period_us", p, x); } if (q > 0 && p > 0) n = std::max(1, std::min(n, int((q + p - 1) / p)));
+#endif
+    return n;
+}
 void parallelFor(int n, const std::function<void(int)>& fn, int grain) {
 #ifdef __EMSCRIPTEN__
     for (int i = 0; i < n; i++) fn(i);
 #else
-    static const int T = int(std::max(1u, std::thread::hardware_concurrency())); if (n <= grain || T == 1 || Pool::inside()) { for (int i = 0; i < n; i++) fn(i); return; }
+    static const int T = processors(); if (n <= grain || T == 1 || Pool::inside()) { for (int i = 0; i < n; i++) fn(i); return; }
     static Pool& pool = *new Pool(T - 1); std::unique_lock<std::mutex> one(pool.call, std::try_to_lock); if (!one) { for (int i = 0; i < n; i++) fn(i); return; }      // never deleted: the helpers sleep in it until the program ends
     std::atomic<int> next{0}; pool.run([&] { for (;;) { int a = next.fetch_add(grain); if (a >= n) return; for (int i = a; i < std::min(n, a + grain); i++) fn(i); } }, std::min(T - 1, (n + grain - 1) / grain - 1));
 #endif

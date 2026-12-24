@@ -47,6 +47,8 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
 | C, mouse wheel | Look over the walker's shoulder or through their eyes; the wheel moves the camera away and back in |
+| O | Clothes of the walker: by season, summer, autumn, winter |
+| B, K | The walker's body on and off, their backpack on and off |
 | Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
@@ -54,7 +56,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (off at the start) |
 | + and - | Render scale: how many of the pixels are drawn in each frame |
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
-| V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain |
+| V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain, mist, fog, light rain, heavy rain, thunderstorm, light snow, heavy snow, sunshine on lying snow |
 | N | Sound off and on |
 | , and . | Exposure |
 | J | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](docs/HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
@@ -84,6 +86,7 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 - Lawns of single blades (`src/grass.cpp`, `shaders/grass.vert`): half-metre patches of up to 7,500 blades, each a bent strip built in the vertex shader. With distance fewer and wider blades are drawn, ranked so that none pops in or out, and beyond about 30 m the turf's surface alone goes on; `shaders/lawn.glsl` decides colour, straw and wear for both. The turf is lit as a layer of leaves: light falls off with depth between the blades, sunlit turf seen along the sun's rays is brighter than against them, blades lit from behind glow yellow-green, and clumps from the width of a hand upward differ in height, colour and straw as they do in the film. `GRASS=0` leaves the blades out, to compare the two.
 - Sun shadows from four cascades with variable penumbra plus screen-space contact shadows; ground-truth ambient occlusion; screen-space reflections.
 - The overcast sky of the walk (`src/sky.cpp`): a broken deck of stratocumulus fitted to the video and a thin veil, marched through procedural density offline into a 4096 x 1024 panorama.
+- Rain, snow, fog and thunder (`src/fall.cpp` says what falls and how it changes, `src/falling.cpp` draws it; nothing of it runs in dry weather). A map of depth looking the way the rain falls (`shaders/rainmap.glsl`) keeps dry what lies under a roof. One pass between geometry and light (`shaders/soak.frag`) darkens what is porous, lays a film of water on what is level, fills the hollows, sets rings on the puddles, wets the foot of the walls and lays snow on what faces up. Deep snow on lawns and beds has a skin of its own with banks along the walks (`shaders/lying.vert`); walks and steps are shovelled bare once it has stopped, as in the film of February 2021. Drops, flakes and splashes are worked out from their number, without lists (`shaders/fall.vert`), and are lit by the sky and the lamps. Lamps have halos in fog and rain, and a thunderstorm has strokes that light the campus, never more than two flashes a second (Graphics, Lightning flashes, turns them off). Shot lists take `at:MMDD-HHMM:` with clear, veil, fair, broken, overcast, wet, mist, fog, rain, pour, storm, flurry, snow or white.
 - Any day and hour (`src/moment.h`, `src/daylight.cpp`): the sun by the almanac, its light through a table of the air, and a sky drawn while the program runs (`shaders/air.frag`, `shaders/clouds.frag`): clear air with multiple scattering, high veils and two layers of cloud marched through noise. While the clock moves the panorama is drawn small every frame; once it stands, the full one is filled in over about a second and then nothing more is drawn. For stills, `--shots` takes `at:MMDD-HHMM:weather` where the name of a light stands, for example `at:0925-1856:veil` (weather: clear, veil, fair, broken, overcast, wet).
 - Bounce light from two baked volumes of light probes, path-traced on the CPU by the same program (`--bake`). For the free clock it is baked in parts, 21 places of the sun, the sky and the lamps (`--bake basis`), and added up on the graphics card for the moment that is shown (`src/bounce.cpp`): sunlit brick reddens the shade beside it at any hour. Probes two metres apart would tell the wall behind a colonnade how light it is outside, so they are then corrected (`fitSky` and `fitBounce` in `src/bake.cpp`): the light is also traced at about a million spots on walls, ceilings, columns and ground, and the probes are changed until reading them gives each spot its due, no probe by much more or less than the ones beside it (else single ones go to nought and show as black diamonds on open walls). `NOFIT=1` leaves that out, to compare. `NOOPEN=1` leaves out the sky openness of the ground, needed again only when the ground changed.
 - Brick paving laid brick by brick (`src/paving.cpp`, `shaders/paving.glsl`): the shader works out which brick of the bond a point belongs to and fetches it from a random brick of one scanned sheet, so herringbone, running bond and kerb courses share a texture and never repeat. A half-metre map holds the direction of each walk and its nearest edges.
@@ -112,6 +115,12 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 - Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
 - Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
 - `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade` and `GLARE=a,b,c` in the environment try other numbers without a build.
+
+### People
+
+`src/person.*` draws the walker (and whoever else is put into `Renderer::people`): one skeleton of 44 bones, at most four a vertex, matrices of this frame and the last in one float texture, three meshes by distance, drawn into the G-buffer and into the three near shadow maps. Gaits from motion capture are blended by speed with their strides in step. Each shoe stays where it touches the ground until it lifts: legs are solved to the ground under them, on slopes and stairs too, and the hips give way. Bag and hair hang on springs. In first person one sees one's own body without the head, and its shadow with it.
+
+The body is built by `tools/person`: `base.py` (mesh), `garments.py` (sews and drapes clothes), `tailor.py`, `shoe.py`, `extras.py`, `skin.py` (three ranges and pictures of each part), `motion.py` (clips) and `assemble.py` (writes `assets/person`). For a strip of pictures of a movement put a line `act name preset x y yaw keys from step pictures side distance height fov` into a list of `--shots`, e.g. `act walk overcast 0 -100 0 W@0-9 3 .0833 12 90 3.4 1 40`; it also prints how far the soles slid.
 
 ## World
 
@@ -155,6 +164,8 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
 - Aerial used for layout only: New York State orthoimagery.
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
+- The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
+- The walker's gaits: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; free for all uses, created with funding from NSF EIA-0196217), in the BVH conversion of Bruce Hahne, made to loop, cleaned and fitted by `tools/person/motion.py`.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 
