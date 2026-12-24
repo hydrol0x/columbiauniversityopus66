@@ -8,7 +8,7 @@ namespace {
 const float D = 48.4f;                                          // level of Revson Plaza
 const float LX0 = 161.9f, LX1 = 191.35f, LY0 = -80.19f, LY1 = -24.64f;                      // faces of the fins
 const float FOOT = 52.65f, BAND = 54.0f, STOREY = 3.575f, TOP = 75.47f, SOF = 52.88f, FL = 50.12f, GLS = .70f, GRD = .95f;      // foot of the fins, top of the lowest spandrel, roof edge, soffit, floor of the glass storey; glass behind the fin fronts: upper storeys, ground floor
-const Tint FIN{163, 157, 143}, CONC{198, 195, 188}, FRAME{46, 43, 54}, SILL{150, 154, 158}, SPAN{27, 48, 53}, SPANDREL{22, 52, 54}, PIER{72, 79, 92}, ZINC{150, 154, 166}, MAHO{140, 126, 120}, TANG{238, 204, 180};
+const Tint FIN{163, 157, 143}, CONC{198, 195, 188}, FRAME{46, 43, 54}, SILL{150, 154, 158}, SPAN{27, 48, 53}, SPANDREL{26, 44, 47}, PIER{72, 79, 92}, ZINC{150, 154, 166}, MAHO{140, 126, 120}, TANG{238, 204, 180};
 struct Frame { vec2 o; float yaw; vec3 at(float x, float y, float z) const { float c = std::cos(yaw), s = std::sin(yaw); return {o.x + x * c - y * s, o.y + x * s + y * c, z}; } void on(MeshBuilder& m, Tint t = {}) const { m.frame({o.x, o.y, 0}, yaw); m.tint = t; } };      // a wall seen from outside: x to the right, y into the building, z absolute
 void off(MeshBuilder& m) { m.frame({0, 0, 0}); m.tint = {}; }
 void own(World& w, const char* n, const std::function<void(MeshBuilder&, int)>& f, int nlod, float d0, float radius, bool shadow = true) { Proto p; p.name = n; p.nlod = nlod; p.dist[0] = d0; p.dist[1] = p.dist[2] = 1e9f; p.radius = radius; p.shadow = shadow; for (int l = 0; l < nlod; l++) { MeshBuilder m; m.tint = {}; f(m, l); p.lod[l].v = m.v; p.lod[l].i = m.i; } w.addProto(std::move(p)); }
@@ -57,7 +57,7 @@ struct Gal { int side; float x0, x1, z0, more; };               // reading galle
 const Gal GAL[2] = {{3, 8.80f, 25.45f, 53.15f, 0}, {1, 7.14f, 22.07f, 63.85f, .45f}};
 
 void tower(World& w) {
-    auto& m = w.st; Rng g(1076); static const Tint BLIND[6] = {{104, 102, 76}, {48, 106, 97}, {40, 100, 95}, {58, 114, 104}, {46, 102, 99}, {66, 112, 102}};
+    auto& m = w.st; Rng g(1076); static const Tint BLIND[6] = {{100, 98, 78}, {58, 94, 88}, {52, 88, 85}, {66, 102, 95}, {55, 90, 88}, {72, 102, 94}};
     for (int e = 0; e < 4; e++) { const Side& s = SIDE[e]; const float yaw = s.f.yaw;
         for (int k = 0; k < s.n; k++) { const float x = s.first + k * s.pitch; w.put(e == 3 && x > GAL[0].x0 + .2f && x < GAL[0].x1 - .2f ? std::string("law_finshort") : std::string("law_fin") + char('0' + hash2(k, e) % 3), s.f.at(x, 0, 64), yaw); }
         // lowest spandrel, a hand further out than the glass above; its ledge

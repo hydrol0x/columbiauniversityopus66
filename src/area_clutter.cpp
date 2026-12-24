@@ -178,6 +178,9 @@ void station(World& w) {
       { const float y = side(X) - .62f; board(X, y, w.streetZ(X, y), true); }
       for (int k = 0; k < 42; k++) { const float x = X - 1.25f - P * float(k), y = side(x) - .62f; if (x < -204.5f || y > -93) break; const float z = w.streetZ(x, y); w.put("cl_dock", {x, y, z}, PI / 2); if (k > 0 && k != 34) w.put("cl_sleeve", {x, y, z}, PI / 2, 0, 0, S[(k - 1) % 6]); m2++; if (k == 3 || k == 7 || (k > 34 && h.f() < .85f)) parkBike(w, BK_SHARE, {x + .012f * (h.f() - .5f), y - .72f, z + .030f}, PI / 2 + .05f * (h.f() - .5f), k == 7 ? Tint{150, 154, 158} : Tint{30, 86, 140}); }
       for (int k = 0; k < 10; k++) { const float x = X + .8f - 3.55f * float(k) + .3f * (h.f() - .5f), y = side(x) - 2.75f; w.put("cl_flexpost", {x, y, w.streetZ(x, y)}, 6.28f * h.f()); } fprintf(stderr, "clutter: %d posts west of Broadway at y %.2f\n", m2, side(X)); }
+    // third station, on the roadway of Amsterdam Avenue before the gatehouse at 119th Street (aerial of 2022): 21 posts along the eastern kerb, nearly full, the board at the north end
+    { const float P = .80f; Rng h{119}; auto side = [&](float y) { float x = 140.6f; for (; x < 144; x += .02f) if (w.streetZ(x + .03f, y) > w.streetZ(x, y) + .05f) break; return x; }; for (int k = 0; k < 21; k++) { const float y = 111.0f + P * float(k), x = side(y) - .62f, z = w.streetZ(x, y); w.put("cl_dock", {x, y, z}, 0); if (h.f() < .84f) parkBike(w, BK_SHARE, {x - .72f, y + .012f * (h.f() - .5f), z + .030f}, .05f * (h.f() - .5f), h.f() < .35f ? Tint{150, 154, 158} : Tint{30, 86, 140}); }
+      const float y = 111.0f + P * 21 + .55f, x = side(y) - .62f; board(x, y, w.streetZ(x, y)); for (int k = 0; k < 6; k++) { const float q = 109.8f + 3.7f * float(k), u = side(q) - 2.75f; w.put("cl_flexpost", {u, q, w.streetZ(u, q)}, 6.28f * h.f()); } }
     fprintf(stderr, "clutter: %d hire posts at y %.2f z %.2f\n", n, kerb(x0), zk);
 }
 }

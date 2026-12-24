@@ -113,7 +113,7 @@ struct Life {
         if ((k.seat & 4) && (best > 1e8f || g.f() < (kind == BIRD_PIGEON ? 1.f : .45f))) { Perch q; const float a = g.f() * TAU, d = (r0 + r1) * .5f; if (ledge(c + vec3{std::cos(a) * d, std::sin(a) * d, 0}, (r1 - r0) * .5f + 8, k.low, k.high, q) && free(q.p, L * .8f)) { out = q; return true; } }
         return best < 1e8f;
     }
-    bool likes(int kind, const Ground& q) const { return q.ok && (kind == BIRD_PIGEON || kind == BIRD_SPARROW ? !soft(q.mat) || q.mat == M_LAWN || (kind == BIRD_SPARROW && bare(q.mat)) : soft(q.mat)); }
+    bool likes(int kind, const Ground& q) const { return q.ok && (kind == BIRD_PIGEON || kind == BIRD_SPARROW ? !soft(q.mat) || q.mat == M_LAWN || (kind == BIRD_SPARROW && bare(q.mat)) : soft(q.mat) && !(kind == BIRD_STARLING && q.mat == M_LITTER)); }
     bool feedAt(int kind, vec3 c, float r0, float r1, vec3& out) { vec3 seat = c; if ((kind == BIRD_PIGEON || kind == BIRD_SPARROW) && g.f() < .6f) { auto it = stuffAt.find(key(c.x, c.y, SQ)); if (it != stuffAt.end()) for (int t = 0; t < 6; t++) { const vec4 q = stuff[size_t(it->second[size_t(g.i(int(it->second.size())))])]; if (q.w >= 2 && length(vec2{q.x - c.x, q.y - c.y}) < r1 * 1.4f) { seat = {q.x, q.y, q.z}; if (r0 > 1 && length(vec2{seat.x - c.x, seat.y - c.y}) < r0) { seat = c; continue; } r0 = 0; r1 = 3.5f; break; } } }
         for (int t = 0; t < 14; t++) { const float a = g.f() * TAU, d = std::sqrt(mixf(r0 * r0, r1 * r1, g.f())); const Ground q = open(seat.x + std::cos(a) * d, seat.y + std::sin(a) * d); if (likes(kind, q)) { out = {seat.x + std::cos(a) * d, seat.y + std::sin(a) * d, q.z}; if (length(out - eye) > 6 || !walker) return true; } } return false; }
     bool spotNear(int kind, vec3 c, float r, vec3& out) { for (int t = 0; t < 8; t++) { const float a = g.f() * TAU, d = r * std::sqrt(g.f()); const Ground q = under(c.x + std::cos(a) * d, c.y + std::sin(a) * d, c.z, .7f, 1.2f); if (!likes(kind, q) || road(q.mat)) continue; const vec3 p{c.x + std::cos(a) * d, c.y + std::sin(a) * d, q.z}; if (col->occluded(p + vec3{0, 0, .05f}, {0, 0, 1}, .8f) || !clearRound(p, .16f) || !free(p, birdLength(kind) * .9f)) continue; out = p; return true; } return false; }
@@ -264,19 +264,19 @@ void birdShow(int kind, const char* pose, float t, BirdPose& p) {      // one of
     if (is("up") || is("mid") || is("down") || is("land") || is("start")) { b.state = Bird::FLY; b.at = {0, 30}; b.s = is("start") ? .3f : is("land") ? 29.7f : 15; b.fly = is("start") ? .22f : 2; b.flare = is("land") ? 1 : 0; b.vel = is("start") ? vec3{2, 0, 2.5f} : is("land") ? vec3{1.4f, 0, -.6f} : vec3{9, 0, .5f}; b.wing = is("down") ? PI : is("mid") ? .55f * PI : t * TAU; b.own = 0; if (K[kind].way) b.fly = .5f * K[kind].on; }
     L.hold(b, 1); p = b.pose;
 }
-void birdsBuild(const World& w, const Bvh& col) { if (birdLength(BIRD_PIGEON) > 0 && !getenv("NOBIRDS")) L.build(w, col); }
-void birdsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt) { L.run(m, eye, feet, vel, dt); }
+void birdsBuild(const World& w, const Bvh& col) { if (birdLength(BIRD_PIGEON) > 0 && !getenv("NOBIRDS")) L.build(w, col), squirrelsBuild(w, col); }
+void birdsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt) { L.run(m, eye, feet, vel, dt); if (L.on && L.ready) squirrelsStep(m, eye, feet, vel, dt); else squirrelsFresh(); }
 void birdsStill() { for (auto& d : gBirdDraws) { d.before = d.now; d.at0 = d.at; d.yaw0 = d.yaw; } }
-bool birdsOn() { return L.on; } void birdsSet(bool on) { L.on = on; } void birdsFresh() { L.fresh(); } int birdsCount() { return int(L.bird.size()); }
+bool birdsOn() { return L.on; } void birdsSet(bool on) { L.on = on; } void birdsFresh() { L.fresh(); squirrelsFresh(); } int birdsCount() { return int(L.bird.size()); }
 const std::vector<BirdNow>& birdsNow() { return L.now; }
 __attribute__((weak)) float birdVoice(int) { return 0; }      // the sound (sound_world.cpp) has the real one
 // Pictures from a list: without "birds on" there are none, with it always the same ones. "birds eye" and "birds wait" make them live on from one picture to the next.
 static bool gFilm = false; static vec3 gEye, gWho{0, 0, -99}; static vec2 gGo; static Moment gWhen;
-void birdsStage(const Moment& m, vec3 eye) { if (gFilm) { birdsStep(m, eye, gWho, gGo, 0); return; } L.fresh(); for (int f = 0; f < 240; f++) birdsStep(m, eye, {0, 0, -99}, {0, 0}, 1 / 30.f); birdsStill(); }
+void birdsStage(const Moment& m, vec3 eye) { if (gFilm) { birdsStep(m, eye, gWho, gGo, 0); return; } L.fresh(); squirrelsFresh(); for (int f = 0; f < 240; f++) birdsStep(m, eye, {0, 0, -99}, {0, 0}, 1 / 30.f); birdsStill(); }
 void birdsLine(const std::string& l, const Moment& m, vec3 eye) {
-    float x = 0, y = 0, z = 0, u = 0; if (l == "birds on" || l == "birds off") { L.on = l == "birds on"; L.fresh(); gFilm = false; gWho = {0, 0, -99}; gBirdDraws.resize(gBirdsPlaced); return; } if (!L.w) return; (void)eye;
-    if (sscanf(l.c_str(), "birds eye %f %f %f", &x, &y, &z) == 3) { gEye = {x, y, L.w->groundZ(x, y) + z}; gFilm = true; gWhen = m; L.fresh(); return; }
+    float x = 0, y = 0, z = 0, u = 0; if (l == "birds on" || l == "birds off") { L.on = l == "birds on"; L.fresh(); gFilm = false; gWho = {0, 0, -99}; gBirdDraws.resize(gBirdsPlaced); squirrelsFresh(); return; } if (!L.w) return; (void)eye;
+    if (sscanf(l.c_str(), "birds eye %f %f %f", &x, &y, &z) == 3) { gEye = {x, y, L.w->groundZ(x, y) + z}; gFilm = true; gWhen = m; L.fresh(); squirrelsFresh(); return; }
     if (sscanf(l.c_str(), "birds walker %f %f %f %f", &x, &y, &z, &u) == 4) { gWho = {x, y, L.w->groundZ(x, y)}; gGo = {z, u}; return; }
     if (sscanf(l.c_str(), "birds wait %f", &x) == 1) { for (float t = 0; t < x - 1e-4f; t += 1 / 60.f) { gWho.x += gGo.x / 60; gWho.y += gGo.y / 60; if (gWho.z > -50) gWho.z = L.w->groundZ(gWho.x, gWho.y); birdsStep(gWhen, gEye, gWho, gGo, 1 / 60.f); } return; }
-    if (l == "birds list") { printf("birds: none flew nearer to the eye than %.2f m\n", L.nearest); L.nearest = 1e9f; std::map<int, std::array<int, 3>> n; for (auto& b : L.bird) n[b.kind][size_t(b.state)]++; for (auto& q : n) printf("birds kind %d: %d on the ground, %d perched, %d in the air\n", q.first, q.second[0], q.second[1], q.second[2]); for (auto& b : L.bird) if (length(b.p - gEye) < 60) printf("  %d %d state %d act %d at %.2f %.2f %.2f yaw %.0f\n", b.id, b.kind, int(b.state), int(b.act), b.p.x, b.p.y, b.p.z, b.yaw * 180 / PI); fflush(stdout); return; }
+    if (l == "birds list") { printf("birds: none flew nearer to the eye than %.2f m\n", L.nearest); L.nearest = 1e9f; std::map<int, std::array<int, 3>> n; for (auto& b : L.bird) n[b.kind][size_t(b.state)]++; for (auto& q : n) printf("birds kind %d: %d on the ground, %d perched, %d in the air\n", q.first, q.second[0], q.second[1], q.second[2]); for (auto& b : L.bird) if (length(b.p - gEye) < 60) printf("  %d %d state %d act %d at %.2f %.2f %.2f yaw %.0f\n", b.id, b.kind, int(b.state), int(b.act), b.p.x, b.p.y, b.p.z, b.yaw * 180 / PI); squirrelsList(gEye); fflush(stdout); return; }
 }

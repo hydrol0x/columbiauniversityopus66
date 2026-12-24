@@ -32,17 +32,18 @@ static void carvings(World& w) {
     proto(w, "pale_h96_block", [&](MeshBuilder& b, int l) { b.box({-.115f, -.37f, .155f}, {.115f, .06f, .335f}, L, 32); if (!l) b.box({-.130f, -.385f, .285f}, {.130f, .06f, .335f}, L, 32); }, 40);      // small block under the cornice, black between
 }
 static void build(World& w) {
-    using namespace h96; hero(w, 1084467)->hero = true; look.stone = M_PALESTONE; Spec s; s.stone = {207, 195, 187}; s.brick = {225, 214, 213}; s.sash = {200, 200, 196}; s.blind = {116, 150, 136}; s.copper = {225, 230, 216};      // colours measured in the drone film of December 2022 (202 and 300 s)
+    using namespace h96; hero(w, 1084467)->hero = true; look.stone = M_PALESTONE; Spec s; s.stone = {207, 195, 187}; s.brick = {225, 214, 213}; s.sash = {200, 200, 196}; s.blind = {92, 142, 118}; s.copper = {225, 230, 216};      // colours measured in the drone film of December 2022 (202 and 300 s)
     s.bin = 1084467; s.x0 = -117.36f; s.x1 = -100.20f; s.y0 = 17.81f; s.y1 = 63.35f; s.zf = 47.62f;
     // rooms as the walk-through shows them: x along the side from its left end as seen from outside. Closed and half drawn pale blinds, one lit office
     // (storey, x, room seed, quarters covered by the blind)
-    s.rooms[h96::E] = {{0, 42.24f, .5349f, 1}, {0, 37.92f, .5349f, 2}, {0, 33.09f, .6425f, 0}, {0, 30.41f, .6425f, 1}, {0, 27.74f, .3462f, 2}, {0, 17.80f, .6008f, 2}, {0, 15.13f, .6008f, 2}, {1, 42.24f, .6425f, 2}, {1, 37.92f, .1646f, 0}, {1, 33.09f, .3462f, 0}, {1, 30.41f, .6008f, 1}, {1, 27.74f, .5249f, 2}, {1, 17.80f, .5249f, 0}, {1, 15.13f, .3857f, 2}, {2, 42.24f, .3724f, 2}, {2, 37.92f, .3724f, 2}, {2, 27.74f, .6425f, 2}};      // pale green, drawn half way at most; the rest dark glass (tour 412 to 436, February 2021)
+    s.rooms[h96::E] = {{0, 42.24f, .5349f, 4}, {0, 37.92f, .5349f, 4}, {0, 33.09f, .6425f, 0}, {0, 30.41f, .6425f, 1}, {0, 27.74f, .3462f, 2}, {0, 17.80f, .6008f, 2}, {0, 15.13f, .6008f, 2}, {1, 42.24f, .6425f, 2}, {1, 37.92f, .1646f, 0}, {1, 33.09f, .3462f, 0}, {1, 30.41f, .6008f, 1}, {1, 27.74f, .5249f, 2}, {1, 17.80f, .5249f, 0}, {1, 15.13f, .3857f, 2}, {2, 42.24f, .3724f, 2}, {2, 37.92f, .3724f, 2}, {2, 27.74f, .6425f, 2}};      // pale green, drawn half way at most; the rest dark glass (tour 412 to 436, February 2021)
     s.rooms[h96::WE] = {{0, 22.77f, .6425f, 2}, {0, 27.74f, .6425f, 2}, {0, 30.41f, .1309f, 2}, {0, 33.09f, .1272f, 2}, {0, 37.92f, .3462f, 0}, {0, 42.24f, .0039f, 0}, {1, 22.77f, .5349f, 4}, {1, 27.74f, .5249f, 2}, {1, 30.41f, .5249f, 3}, {1, 42.24f, .5349f, 2}, {1, 37.92f, .5349f, 3}, {1, 33.09f, .3857f, 1}, {2, 30.41f, .3857f, 3}, {2, 42.24f, .3724f, 0}};
     for (auto q : {vec2{3.30f, 2}, vec2{7.62f, 2}, vec2{12.45f, 3}, vec2{15.13f, 0}, vec2{17.80f, 3}}) s.rooms[h96::E].push_back({3, q.x, .5349f, int(q.y)});      // attic as in the drone film: half drawn blinds, dark rooms
     s.rooms[h96::S] = {{0, 3.30f, .1272f, 0}, {0, 8.575f, .1309f, 1}, {1, 3.30f, .5349f, 4}, {1, 5.90f, .5349f, 4}, {1, 8.575f, .6425f, 3}, {1, 11.25f, .3462f, 0}, {1, 13.85f, .5349f, 3}};
     for (float x : {21.045f, 22.77f, 24.495f}) s.rooms[h96::E].push_back({3, x, .5349f, 0}); carvings(w);
     walls(w, s); base(w, s); belts(w, s); cornice(w, s); roof(w, s, 72.00f);
-    Face e = side(s, h96::E); vec3 g = fp(e, e.len / 2, -2.6f, 0); porchDoric(w, s, h96::E, w.groundZ(g.x, g.y)); porchLamps(w, s, h96::E, w.groundZ(g.x, g.y), 2.30f, 2.30f, true);
+    Face e = side(s, h96::E); vec3 g = fp(e, e.len / 2, -2.6f, 0); porchDoric(w, s, h96::E, w.groundZ(g.x, g.y)); w.put("txt_maths", fp(e, e.len / 2, -.735f, s.zf + 2.09f), e.yaw);      // the name over the door (owner's film, 1442)
+    porchLamps(w, s, h96::E, w.groundZ(g.x, g.y), 2.30f, 2.30f, true);
     // Broadway side: two air conditioners in the narrow windows, small round lamps over the base windows and the green exit light by the service door
     { Face e0 = side(s, h96::E); w.put("ac_window", fp(e0, 27.74f, s.rec + .10f, s.zf + s.sill[0] + .03f), e0.yaw); }      // north of the porch, under a green blind
     Face b0 = side(s, h96::WE); w.put("ac_window", fp(b0, 33.09f, s.rec + .10f, s.zf + s.sill[1] + 1.95f), b0.yaw); w.put("ac_window", fp(b0, 17.80f, s.rec + .10f, s.zf + s.sill[2] + 2.25f), b0.yaw);
