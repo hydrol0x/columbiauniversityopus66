@@ -1,0 +1,1457 @@
+# from the city's register of its parking signs by tools/cook_parksigns.py: see there
+P 140.9 -520.6 E DR Amsterdam Avenue
+S G 18 18 S |NO STANDING|March - November Saturday & Sunday|10am - 11pm
+S D 18 24 2 |BUS LAYOVER|Only|8am - 7pm|All Days
+P 131.9 -492.2 E DR Amsterdam Avenue
+S D 18 24 2 |BUS LAYOVER|Only|8am - 7pm|All Days
+P 131.8 -445.3 E DR Amsterdam Avenue
+S D 18 24 S |BUS LAYOVER|Only|8am - 7pm|All Days
+P 131.7 -432.5 E TS Amsterdam Avenue
+S G 18 12 S |NO STANDING|Anytime
+P 131.6 -372.3 E DR Amsterdam Avenue
+S D 18 24 2 |BUS LAYOVER|Only|8am - 7pm|All Days
+P 134.9 609.1 W DR Amsterdam Avenue
+S B 18 12 N |Saturday|8am - 8:30am
+S E 18 18 N |TRUCK LOADING|Only|Monday - Friday|7am - 1pm
+S C 18 24 N |2|Monday - Friday|1pm - 7pm|Saturday|8:30am - 7pm
+S Z 18 6 0 
+P 125.5 549.0 W DR Amsterdam Avenue
+S B 18 12 N |8am - 8:30am|Except Sunday
+S C 18 18 N |2|8:30am - 7pm|Except Sunday
+P 125.4 531.5 W LP Amsterdam Avenue
+S G 18 12 N |NO PARKING|Anytime
+P 125.8 485.4 W DR Amsterdam Avenue
+S B 18 12 2 |8am - 8:30am|Except Sunday
+S C 18 18 2 |2|8:30am - 7pm|Except Sunday
+S Z 18 6 0 
+P 134.4 398.3 E DR Amsterdam Avenue
+S G 18 12 2 |NO STANDING|School Days|7am - 4pm
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 134.3 442.8 E DR Amsterdam Avenue
+S G 18 12 N |NO STANDING|Anytime
+S G 18 12 S |NO STANDING|School Days|7am - 4pm
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P 131.6 -615.5 E DR Amsterdam Avenue
+S G 18 12 2 |NO STANDING|Anytime
+P 131.7 -637.1 W LP Amsterdam Avenue
+S G 18 12 N |NO STOPPING|Anytime
+S C 18 18 S |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P 129.4 -613.3 W DR Amsterdam Avenue
+S G 18 12 2 |NO STOPPING|Anytime
+P 131.9 -532.6 W DR Amsterdam Avenue
+S G 18 18 N |NO STANDING|March - November Saturday & Sunday|10am - 11pm
+S B 18 12 N |Saturday|8am - 8:30am
+S E 18 18 N |TRUCK LOADING|Only|Monday - Friday|7am - 1pm
+S D 18 6 0 |METERS ARE|Not in effect|above times
+S Z 18 6 0 
+P 122.9 -551.1 W LP Amsterdam Avenue
+S G 18 18 2 |NO STANDING|March - November Saturday & Sunday|10am - 11pm
+S B 18 12 2 |8am - 8:30am|Except Sunday
+S D 18 6 0 |METERS ARE|Not in effect|above times
+S C 18 18 2 |2|8:30am - 7pm|Except Sunday
+P 131.9 -571.2 W DR Amsterdam Avenue
+S G 18 12 S |NO STANDING|Anytime
+S G 18 18 N |NO STANDING|March - November Saturday & Sunday|10am - 11pm
+S B 18 12 N |8am - 8:30am|Except Sunday
+S D 18 6 0 |METERS ARE|Not in effect|above times
+S Z 18 6 0 
+P 131.9 -465.7 W LP Amsterdam Avenue
+S G 18 12 N |NO PARKING|Anytime
+S B 18 12 S |Monday Thursday|11am - 12:30pm
+P 132.2 -316.6 E DR Amsterdam Avenue
+S D 18 18 S |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 132.5 -308.2 E DR Amsterdam Avenue
+S G 18 12 S |NO STANDING|Anytime
+S G 18 12 N |NO PARKING|Anytime
+P 132.0 -364.1 W DR Amsterdam Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 132.1 -394.7 W LP Amsterdam Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 132.0 -399.6 W DR Amsterdam Avenue
+S D 18 12 S |AMBULETTE|Only
+P 132.2 -416.9 W DR Amsterdam Avenue
+S D 18 12 N |AMBULETTE|Only
+P 142.4 -230.3 E DR Amsterdam Avenue
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 143.1 -203.1 E DR Amsterdam Avenue
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 123.0 -339.1 W DR Amsterdam Avenue
+S B 18 12 2 |8am - 8:30am|Except Sunday
+S C 18 18 2 |2|8:30am - 7pm|Except Sunday
+S Z 18 6 0 
+P 142.4 -180.2 E LP Amsterdam Avenue
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P 143.1 -149.9 E LP Amsterdam Avenue
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P 141.7 -53.2 E DR Amsterdam Avenue
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P 142.1 -14.3 E DR Amsterdam Avenue
+S B 18 12 S |8:30am - 9am|Except Sunday
+S C 18 18 S |2|9am - 7pm|Except Sunday
+P 142.2 -2.5 E DR Amsterdam Avenue
+S G 18 12 S |NO STANDING|Anytime
+S B 18 12 N |8:30am - 9am|Except Sunday
+S C 18 18 N |2|9am - 7pm|Except Sunday
+P 142.7 36.4 E DR Amsterdam Avenue
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P 133.0 118.5 E DR Amsterdam Avenue
+S G 18 12 2 |NO PARKING|Anytime
+P 133.2 163.1 E DR Amsterdam Avenue
+S B 18 12 S |Saturday|8:30am - 9am
+S E 18 18 S |TRUCK LOADING|Only|Monday - Friday|7am - 1pm
+S C 18 24 S |2|Monday - Friday|1pm - 7pm|Saturday|9am - 7pm
+S Z 18 6 0 
+P 133.3 174.3 E DR Amsterdam Avenue
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P 134.0 265.8 E DR Amsterdam Avenue
+S B 18 12 2 |Saturday|8:30am - 9am
+S E 18 18 2 |TRUCK LOADING|Only|Monday - Friday|7am - 1pm
+S C 18 24 2 |2|Monday - Friday|1pm - 7pm|Saturday|9am - 7pm
+S Z 18 6 0 
+P 143.6 339.3 E LP Amsterdam Avenue
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P 125.0 272.7 W DR Amsterdam Avenue
+S B 18 12 N |8am - 8:30am|Except Sunday
+S C 18 18 N |2|8:30am - 7pm|Except Sunday
+S Z 18 6 0 
+P 124.9 260.1 W DR Amsterdam Avenue
+S G 18 12 N |NO PARKING|7am - 7pm|Except Sunday
+P 125.2 358.1 W DR Amsterdam Avenue
+S B 18 12 2 |8am - 8:30am|Except Sunday
+S C 18 18 2 |2|8:30am - 7pm|Except Sunday
+S Z 18 6 0 
+P 124.8 313.3 W DR Amsterdam Avenue
+S B 18 12 2 |8am - 8:30am|Except Sunday
+S C 18 18 2 |2|8:30am - 7pm|Except Sunday
+S Z 18 6 0 
+P 134.2 496.0 E DR Amsterdam Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 134.6 528.2 E DR Amsterdam Avenue
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P 134.4 543.0 E TS Amsterdam Avenue
+S G 18 12 S |NO PARKING|Anytime
+S B 18 12 N |Tuesday Friday|11am - 12:30pm
+P 134.4 554.9 E DR Amsterdam Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 134.8 608.0 E LP Amsterdam Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 134.6 623.5 E DR Amsterdam Avenue
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P 125.2 401.2 W DR Amsterdam Avenue
+S G 18 12 S |NO PARKING|Anytime
+S B 18 12 N |Saturday|8am - 8:30am
+S E 18 18 N |TRUCK LOADING|Only|Monday - Friday|7am - 1pm
+S Z 18 6 0 
+P -126.8 -519.8 E DR Broadway
+S E 18 12 S |TRUCK LOADING|Only
+P -149.2 627.6 E DR Broadway
+S B 18 12 2 |Wednesday|11am - 12:30pm
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+P -149.2 627.6 E DR Broadway
+S B 18 12 2 |Wednesday|11am - 12:30pm
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+P -149.2 627.6 E DR Broadway
+S B 18 12 S |Wednesday|11am - 12:30pm
+S D 18 12 S |BACK IN|ANGLE PARKING|Only
+P -139.2 555.2 W LP Broadway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -139.6 514.2 W LP Broadway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -139.6 475.0 W LP Broadway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -139.7 437.3 W LP Broadway
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -139.8 398.3 W LP Broadway
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -149.2 627.6 W DR Broadway
+S B 18 12 S |Wednesday|11am - 12:30pm
+S D 18 12 S |BACK IN|ANGLE PARKING|Only
+P -149.2 627.6 W DR Broadway
+S B 18 12 2 |Wednesday|11am - 12:30pm
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+P -149.2 627.6 W DR Broadway
+S B 18 12 2 |Wednesday|11am - 12:30pm
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+P -142.2 -617.5 E DR Broadway
+S G 18 12 N |NO STANDING|Anytime
+S E 18 18 S |TRUCK LOADING|Only|7am - 10am|All Days
+S C 18 18 S |2|10am - 10pm|Except Sunday
+S Z 18 6 0 
+P -126.6 -500.6 E DR Broadway
+S B 18 12 N |7:30am - 8am|Except Sunday
+S C 18 18 N |2|8am - 7pm|Except Sunday
+S Z 18 6 0 
+P -126.4 -463.6 E DR Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |2|8am - 7pm|Except Sunday
+S Z 18 6 0 
+P -158.0 -532.6 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P -158.1 -570.9 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P -126.0 -401.1 E DR Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |2|8am - 7pm|Except Sunday
+S Z 18 6 0 
+P -126.2 -375.5 E DR Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |2|8am - 7pm|Except Sunday
+S Z 18 6 0 
+P -157.3 -482.1 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P -125.6 -292.0 E DR Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |2|8am - 7pm|Except Sunday
+S Z 18 6 0 
+P -157.1 -358.7 W LP Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P -157.2 -414.1 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P -125.6 -254.7 E DR Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S E 18 18 2 |FARMERS MARKET|Only|Thursday Sunday|6am - 6pm
+P -125.6 -217.5 E DR Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+P -125.7 -174.4 E DR Broadway
+S G 18 12 S |NO PARKING|Anytime
+S B 18 12 N |7:30am - 8am|Except Sunday
+S E 18 18 N |FARMERS MARKET|Only|Thursday Sunday|6am - 6pm
+S D 18 6 0 |METERS ARE|Not in effect|above times
+S Z 18 6 0 
+P -125.4 -55.6 E LP Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+P -125.3 -22.8 E DR Broadway
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+P -125.2 -2.2 E DR Broadway
+S B 18 12 S |7:30am - 8am|Except Sunday
+S C 18 18 S |6|Monday - Friday|8am - 10pm
+P -125.1 26.7 E DR Broadway
+S B 18 12 S |7:30am - 8am|Except Sunday
+S E 18 18 S |TRUCK LOADING|Only|Monday - Friday|7am - 1pm
+S C 18 18 S |6|Monday - Friday|1pm - 10pm
+P -125.1 109.5 E DR Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P -157.5 -333.9 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P -156.9 -202.4 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P -157.0 -247.0 W DR Broadway
+S G 18 12 S |NO PARKING|Anytime
+S B 18 12 N |8:30am - 9am|Except Sunday
+S C 18 18 N |2|9am - 7pm|Except Sunday
+S Z 18 6 0 
+P -156.9 -180.8 W LP Broadway
+S E 18 18 N |TRUCK LOADING|Only|7am - 7pm|Except Sunday
+P -125.0 235.6 E DR Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P -124.7 269.1 E LP Broadway
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+P -124.7 290.7 E LP Broadway
+S B 18 12 S |7:30am - 8am|Except Sunday
+S C 18 18 S |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P -156.2 148.8 W LP Broadway
+S B 18 12 N |Saturday|8:30am - 9am
+S E 18 18 N |TRUCK LOADING|Only|Monday - Friday|8am - 6pm
+S C 18 18 N |4|Monday - Friday|6pm - 10pm
+S Z 18 6 0 
+P -156.1 133.5 W TS Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|9am - 10pm
+P -140.3 77.1 W LP Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|9am - 10pm
+P -140.2 40.3 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|9am - 10pm
+P -140.5 9.9 W DR Broadway
+S B 18 12 N |8:30am - 9am|Except Sunday
+S C 18 18 N |6|Monday - Friday|9am - 10pm
+P -140.3 -1.9 W DR Broadway
+S G 18 12 N |NO STANDING|Anytime
+P -140.5 -38.8 W LP Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|9am - 10pm
+P -140.5 -86.2 W LP Broadway
+S B 18 12 N |8:30am - 9am|Except Sunday
+S C 18 18 N |6|Monday - Friday|9am - 10pm
+S Z 18 6 0 
+P -140.3 316.5 E DR Broadway
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -140.0 346.3 E DR Broadway
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -123.8 451.3 E LP Broadway
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -137.0 307.9 W LP Broadway
+S B 18 12 N |8:30am - 9am|Except Sunday
+S C 18 18 N |6|Monday - Friday|9am - 10pm
+S Z 18 6 0 
+P -136.8 292.4 W TS Broadway
+S G 18 12 N |NO STANDING|Anytime
+P -137.1 269.6 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|9am - 10pm
+P -137.2 240.7 W DR Broadway
+S B 18 12 2 |8:30am - 9am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|9am - 10pm
+S Z 18 6 0 
+P -139.5 486.8 E LP Broadway
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -139.6 529.2 E LP Broadway
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -139.4 570.7 E LP Broadway
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -139.1 611.3 E LP Broadway
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 95.0 -583.8 N LP Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 62.4 -583.4 N DR Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 30.5 -583.6 N LP Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 4.6 -583.9 N DR Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -32.1 -583.6 N LP Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -69.1 -585.9 N DR Cathedral Parkway
+S B 18 12 E |Monday Thursday|11am - 12:30pm
+P -88.0 -585.8 N LP Cathedral Parkway
+S E 18 12 E |TRUCK LOADING|Only
+P 162.4 -593.7 S LP Cathedral Parkway
+S B 18 12 E |Tuesday Friday|11:30am - 1pm
+P 218.7 -593.6 S LP Cathedral Parkway
+S B 18 12 2 |Tuesday Friday|11:30am - 1pm
+P 283.1 -593.7 S LP Cathedral Parkway
+S B 18 12 W |Tuesday Friday|11:30am - 1pm
+P 288.9 -594.0 S DR Cathedral Parkway
+S G 18 12 W |NO STANDING|Anytime
+S B 18 12 E |Tuesday Friday|11:30am - 1pm
+P 318.1 -593.9 S DR Cathedral Parkway
+S B 18 12 2 |Tuesday Friday|11:30am - 1pm
+P 343.4 -593.9 S LP Cathedral Parkway
+S B 18 12 2 |Tuesday Friday|11:30am - 1pm
+P 358.7 -593.8 S DR Cathedral Parkway
+S G 18 12 E |NO STANDING|Anytime
+S B 18 12 W |Tuesday Friday|11:30am - 1pm
+P -142.1 -593.0 N DR Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -142.1 -593.0 N LP Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -142.1 -593.0 N DR Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -81.1 -593.2 S LP Cathedral Parkway
+S G 18 12 2 |NO PARKING|Anytime
+P 86.8 -593.6 S DR Cathedral Parkway
+S B 18 12 W |Tuesday Friday|11:30am - 1pm
+P -108.8 -592.8 S DR Cathedral Parkway
+S G 18 12 E |NO STANDING|Anytime
+S E 18 24 W |LOADING|Only|Monday - Friday|8am - 6pm|Saturday & Sunday|10am - 11pm
+P 426.1 -594.9 N DR Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 333.3 -593.8 N LP Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 295.4 -593.9 N DR Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 270.6 -593.6 N LP Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 211.5 -593.8 N LP Cathedral Parkway
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 178.4 -593.6 N DR Cathedral Parkway
+S G 18 12 W |NO STANDING|Anytime
+S B 18 12 E |Monday Thursday|11am - 12:30pm
+P 167.3 -593.8 N DR Cathedral Parkway
+S G 18 12 2 |NO STANDING|Anytime
+P -142.0 -592.6 S DR Cathedral Parkway
+S B 18 12 E |Tuesday Friday|11:30am - 1pm
+S E 18 18 W |LOADING|Only|Monday - Friday|8am - 6pm
+P -142.1 -593.0 S DR Cathedral Parkway
+S B 18 12 2 |Tuesday Friday|11:30am - 1pm
+P -142.1 -593.0 S DR Cathedral Parkway
+S B 18 12 2 |Tuesday Friday|11:30am - 1pm
+P -142.1 -593.0 S DR Cathedral Parkway
+S B 18 12 2 |Tuesday Friday|11:30am - 1pm
+P -286.4 -101.8 E DR Claremont Avenue
+S G 18 12 2 |NO STANDING|Anytime
+P -286.4 -101.8 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -235.7 617.2 W DR Claremont Avenue
+S G 18 12 N |NO STANDING|Anytime
+P -235.6 612.0 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -235.8 571.2 W LP Claremont Avenue
+S G 18 12 S |NO PARKING|Anytime
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -235.7 553.5 W DR Claremont Avenue
+S G 18 12 N |NO PARKING|Anytime
+P -235.7 531.3 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -235.7 497.9 W LP Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -235.9 464.0 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -235.9 423.0 W LP Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -235.9 403.4 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -236.3 214.6 E DR Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -230.2 -11.7 E LP Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.3 214.6 E DR Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.3 214.6 E LP Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.3 214.6 E DR Claremont Avenue
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P -236.3 214.6 E DR Claremont Avenue
+S E 18 18 S |TRUCK LOADING|Only|Monday - Friday|8am - 6pm
+P -236.3 214.6 E LP Claremont Avenue
+S G 18 12 S |NO STANDING|Anytime
+P -236.3 214.6 E DR Claremont Avenue
+S G 18 12 S |NO PARKING|Monday - Friday|7am - 7pm
+P -229.8 162.5 E DR Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.3 214.6 E LP Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.8 141.6 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -236.8 141.6 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -236.8 141.6 W LP Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -236.8 141.6 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -236.8 141.6 W LP Claremont Avenue
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -236.8 141.6 W DR Claremont Avenue
+S G 18 12 N |NO PARKING|Anytime
+P -236.8 141.6 W LP Claremont Avenue
+S G 18 12 2 |NO STANDING|Anytime
+P -236.5 233.3 E DR Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.3 266.5 E LP Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.2 307.9 E DR Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.2 347.2 E DR Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -236.6 211.3 W TS Claremont Avenue
+S G 18 12 S |NO PARKING|Monday - Friday|8am - 6pm
+P -236.6 168.5 W DR Claremont Avenue
+S G 18 12 N |NO PARKING|Monday - Friday|8am - 6pm
+S G 18 12 S |NO STANDING|Anytime
+P -236.0 411.8 E DR Claremont Avenue
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P -236.0 434.0 E DR Claremont Avenue
+S G 18 12 S |NO STANDING|Anytime
+P -235.9 447.0 E LP Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -235.6 482.6 E DR Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -235.6 511.5 E DR Claremont Avenue
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P -235.6 523.6 E LP Claremont Avenue
+S E 18 18 S |LOADING|Only|Monday - Friday|8am - 6pm
+P -235.6 555.7 E DR Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -235.3 590.0 E LP Claremont Avenue
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -235.3 600.7 E DR Claremont Avenue
+S G 18 12 N |NO STANDING|Anytime
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P -236.1 361.6 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -236.1 329.9 W LP Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -236.1 309.0 W DR Claremont Avenue
+S G 18 12 S |NO PARKING|Anytime
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -236.3 296.1 W DR Claremont Avenue
+S G 18 12 N |NO PARKING|Anytime
+S B 18 12 S |Monday Thursday|11am - 12:30pm
+P -236.3 247.0 W DR Claremont Avenue
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -236.5 233.3 W LP Claremont Avenue
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P 402.7 -624.9 E LP Columbus Avenue
+S C 18 18 2 |2|7am - 7pm|Except Sunday
+S Z 18 6 0 
+P 117.0 630.2 N DR La Salle Street
+S D 18 24 E |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P 92.7 630.1 N LP La Salle Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 53.0 629.4 N DR La Salle Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 11.2 629.0 N LP La Salle Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -33.6 628.7 N DR La Salle Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -73.0 628.2 N LP La Salle Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -130.0 627.4 S DR La Salle Street
+S G 18 12 W |NO STANDING|Anytime
+P -108.6 627.8 S DR La Salle Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -55.0 628.4 S LP La Salle Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -12.7 628.7 S DR La Salle Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 30.5 629.2 S LP La Salle Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 72.7 629.8 S DR La Salle Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 100.3 630.1 S DR La Salle Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -217.1 626.4 S DR La Salle Street
+S D 18 24 W |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P -211.7 626.6 S DR La Salle Street
+S G 18 18 2 |NO STANDING|May - October Thursday|3:30pm - 9pm
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -172.9 627.1 S DR La Salle Street
+S G 18 18 2 |NO STANDING|May - October Thursday|3:30pm - 9pm
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -154.2 627.3 N DR La Salle Street
+S G 18 18 2 |NO STANDING|May - October Thursday|3:30pm - 9pm
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -177.7 626.9 N LP La Salle Street
+S G 18 18 2 |NO STANDING|May - October Thursday|3:30pm - 9pm
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 409.9 -84.0 E DR Morningside Avenue
+S B 18 12 2 |Monday Thursday|9:30am - 11am
+P 408.2 -38.6 E LP Morningside Avenue
+S B 18 12 S |Monday Thursday|9:30am - 11am
+P 407.5 6.2 E DR Morningside Avenue
+S B 18 12 S |Monday Thursday|9:30am - 11am
+P 407.6 27.5 E DR Morningside Avenue
+S B 18 12 N |Monday Thursday|9:30am - 11am
+S E 18 18 S |LOADING|Only|Monday - Friday|8am - 6pm
+P 407.6 74.8 E DR Morningside Avenue
+S B 18 12 2 |Monday Thursday|8:30am - 10am
+P 407.9 95.9 E DR Morningside Avenue
+S B 18 12 2 |Monday Thursday|8:30am - 10am
+P 408.0 113.3 E DR Morningside Avenue
+S B 18 12 S |Monday Thursday|8:30am - 10am
+P 407.8 125.7 E LP Morningside Avenue
+S G 18 12 S |NO STANDING|Anytime
+P 163.9 362.4 W LP Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 189.6 348.7 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 212.5 336.2 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 244.3 318.9 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 265.6 307.4 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 399.5 -565.4 E DR Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 384.9 -508.7 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 375.3 -470.5 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 365.8 -432.9 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 358.7 -405.5 E DR Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 339.6 -372.2 E DR Morningside Drive
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P 337.2 -363.4 E LP Morningside Drive
+S G 18 12 2 |NO STANDING|Anytime
+P 332.8 -347.1 E DR Morningside Drive
+S G 18 12 S |NO STANDING|Anytime
+P 324.0 -314.7 E LP Morningside Drive
+S B 18 12 N |Tuesday Friday|11am - 12:30pm
+S D 18 18 S |DOCTOR|License plates only|Monday - Friday|6am - 7pm
+P 317.1 -289.6 E DR Morningside Drive
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P 311.2 -267.5 E DR Morningside Drive
+S G 18 12 S |NO STANDING|Anytime
+P 307.8 -255.0 E DR Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 313.4 -226.6 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 305.6 -196.1 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 289.9 -157.4 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 289.9 -126.4 E DR Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 273.4 -105.9 E TS Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 262.0 -65.2 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 251.5 -26.5 E DR Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 241.1 12.0 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 224.3 50.1 E TS Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 219.4 90.5 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 212.5 115.6 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 198.3 168.7 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 185.5 205.1 E TS Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 176.4 248.1 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 161.4 279.2 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 156.3 322.0 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 143.7 361.3 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+S D 18 24 N |AUTHORIZED|Vehicles only|Dept of Education|School Days|7am - 4pm
+P 161.0 281.8 E LP Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+S D 18 24 2 |AUTHORIZED|Vehicles only|Dept of Education|School Days|7am - 4pm
+P 161.0 281.8 E DR Morningside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+S D 18 24 2 |AUTHORIZED|Vehicles only|Dept of Education|School Days|7am - 4pm
+P 341.8 -360.9 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 343.5 -393.7 W LP Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 354.5 -437.1 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 362.1 -467.3 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 368.2 -490.4 W DR Morningside Drive
+S G 18 12 S |NO STANDING|School Days|7am - 4pm
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 371.5 -503.2 W DR Morningside Drive
+S G 18 12 2 |NO STANDING|School Days|7am - 4pm
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 382.3 -546.3 W LP Morningside Drive
+S G 18 12 2 |NO STANDING|School Days|7am - 4pm
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 389.1 -573.2 W DR Morningside Drive
+S G 18 12 2 |NO STANDING|School Days|7am - 4pm
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 316.3 -286.9 W DR Morningside Drive
+S G 18 12 N |NO STANDING|Anytime
+P 320.8 -303.9 W DR Morningside Drive
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 325.8 -323.8 W DR Morningside Drive
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 333.2 -327.0 W DR Morningside Drive
+S G 18 12 S |NO STANDING|Anytime
+P 297.3 -211.4 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 309.1 -232.8 W DR Morningside Drive
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P 312.1 -245.1 W DR Morningside Drive
+S G 18 12 S |NO STANDING|Anytime
+S G 18 12 N |NO PARKING|Anytime
+P 296.1 -125.1 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 297.3 -163.4 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 296.2 39.6 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 296.0 5.7 W DR Morningside Drive
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P 295.9 -6.6 W LP Morningside Drive
+S E 18 18 N |LOADING|Only|Monday - Friday|8am - 6pm
+P 295.8 -38.6 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 295.5 -67.3 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 296.2 126.2 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 296.3 80.4 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 289.6 197.4 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 292.8 172.0 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 278.4 282.8 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 283.8 243.3 W DR Morningside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -328.3 639.3 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -330.2 579.1 W DR Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -329.4 386.8 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -332.1 341.8 W DR Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -329.5 292.3 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -330.6 242.4 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -339.0 225.5 W DR Riverside Drive
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -337.2 185.5 W LP Riverside Drive
+S G 18 12 N |NO STANDING|Anytime
+P -336.9 154.0 W LP Riverside Drive
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -336.9 130.7 W DR Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -337.0 93.0 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -337.1 61.0 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -337.3 29.2 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -337.0 -0.6 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -336.9 -30.4 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -337.3 -60.6 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -338.2 -101.8 W DR Riverside Drive
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -344.0 -179.8 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -337.9 -201.6 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -339.3 -255.9 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -342.5 -398.6 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -339.2 -426.0 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -344.9 -453.5 W TS Riverside Drive
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -341.2 -481.8 W LP Riverside Drive
+S B 18 12 S |Monday Thursday|11am - 12:30pm
+P -333.3 -363.6 W DR Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -333.3 -363.6 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -333.3 -363.6 W DR Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -333.3 -363.6 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -333.3 -363.6 W LP Riverside Drive
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+S B 18 12 S |Tuesday Friday|9:30am - 11am
+P -284.4 -596.9 W LP Riverside Drive
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+S B 18 12 S |Tuesday Friday|9:30am - 11am
+P -275.3 -626.7 W LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|9:30am - 11am
+P -296.8 -429.8 E LP Riverside Drive
+S G 18 12 N |NO PARKING|Anytime
+P -296.8 -429.8 E LP Riverside Drive
+S G 18 12 2 |NO PARKING|Anytime
+P -296.8 -429.8 E LP Riverside Drive
+S G 18 12 S |NO PARKING|Anytime
+P -296.8 -429.8 E DR Riverside Drive
+S G 18 12 2 |NO PARKING|Anytime
+P -296.8 -429.8 E LP Riverside Drive
+S G 18 12 2 |NO PARKING|Anytime
+P -337.3 -314.6 E DR Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -330.1 -289.1 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -347.2 -191.0 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -347.2 -191.0 E DR Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -328.2 -151.6 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -323.6 -132.8 E DR Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -327.2 -63.7 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -327.1 -33.0 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -327.1 -2.8 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -327.3 30.5 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -327.2 67.1 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -327.1 97.8 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -327.2 126.3 E LP Riverside Drive
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P -327.3 162.0 E LP Riverside Drive
+S G 18 12 2 |NO PARKING|Monday - Friday|8am - 6pm
+P -327.5 176.2 E DR Riverside Drive
+S G 18 12 S |NO PARKING|Monday - Friday|8am - 6pm
+P -327.7 190.4 E DR Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -323.1 379.8 E LP Riverside Drive
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P -323.1 379.8 E LP Riverside Drive
+S G 18 12 2 |NO PARKING|Anytime
+P -323.1 379.8 E LP Riverside Drive
+S G 18 12 S |NO PARKING|Anytime
+P -323.1 379.8 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -316.7 451.5 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -316.7 466.8 E DR Riverside Drive
+S G 18 12 N |NO STANDING|Anytime
+S B 18 12 S |Tuesday Friday|11am - 12:30pm
+P -316.7 492.6 E DR Riverside Drive
+S G 18 12 2 |NO STANDING|Anytime
+P -316.0 514.2 E TS Riverside Drive
+S G 18 12 2 |NO STANDING|Anytime
+P -309.6 550.4 E DR Riverside Drive
+S G 18 12 S |NO STANDING|Anytime
+P -309.2 561.8 E DR Riverside Drive
+S G 18 12 S |NO PARKING|Anytime
+P -309.1 583.1 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -309.2 621.2 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -343.9 481.4 W DR Riverside Drive
+S G 18 12 S |NO STANDING|Anytime
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -346.4 499.9 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -350.9 530.1 W DR Riverside Drive
+S G 18 12 N |NO PARKING|Anytime
+S B 18 12 S |Monday Thursday|11am - 12:30pm
+P -353.4 547.9 W LP Riverside Drive
+S G 18 12 S |NO PARKING|Anytime
+S B 18 12 N |Monday Thursday|11am - 12:30pm
+P -362.5 611.1 W LP Riverside Drive
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -365.6 632.6 W DR Riverside Drive
+S G 18 12 N |NO STANDING|Anytime
+S B 18 12 S |Monday Thursday|11am - 12:30pm
+P -343.6 623.6 E LP Riverside Drive
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -343.2 570.5 E DR Riverside Drive
+S B 18 12 N |Tuesday Friday|11am - 12:30pm
+P -343.0 564.4 E LP Riverside Drive
+S G 18 12 S |NO PARKING|Anytime
+S D 18 24 N |AUTHORIZED|Vehicles only|Park Service|8am - 6pm|All Days
+P -329.9 505.1 E LP Riverside Drive
+S G 18 12 S |NO STANDING|Anytime
+S G 18 12 N |NO PARKING|Anytime
+P -316.6 450.8 E LP Riverside Drive
+S G 18 12 2 |NO STANDING|Anytime
+P 90.2 -510.0 N DR West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 54.7 -510.0 N DR West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 3.4 -509.7 N LP West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -49.0 -509.4 N DR West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -78.2 -509.5 N LP West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -97.9 -509.1 N DR West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 108.7 -510.2 S DR West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 46.6 -509.9 S LP West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 8.2 -509.6 S DR West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -39.4 -509.7 S LP West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -67.2 -509.3 S DR West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -101.0 -509.1 S DR West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -141.4 -509.1 N LP West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -141.4 -509.1 N DR West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -141.4 -509.1 N DR West 111th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -141.4 -509.1 S DR West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -141.4 -509.1 S DR West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -141.4 -509.1 S LP West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -141.4 -509.1 S DR West 111th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -97.5 -425.1 N DR West 112th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -64.8 -425.2 N DR West 112th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -43.8 -425.4 N LP West 112th Street
+S B 18 12 W |Monday Thursday|11am - 12:30pm
+P -29.8 -425.4 N DR West 112th Street
+S G 18 12 W |NO STANDING|7am - 7pm|Except Sunday
+P 0.0 -425.3 N DR West 112th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 40.8 -425.4 N LP West 112th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 56.9 -425.6 N DR West 112th Street
+S B 18 12 W |Monday Thursday|11am - 12:30pm
+P 72.9 -425.5 N DR West 112th Street
+S E 18 18 2 |TRUCK LOADING|Only|Monday - Friday|6am - 6pm
+P 92.8 -425.7 N DR West 112th Street
+S E 18 18 W |TRUCK LOADING|Only|Monday - Friday|6am - 6pm
+P 107.1 -425.8 N DR West 112th Street
+S B 18 12 E |Monday Thursday|11am - 12:30pm
+S D 18 18 W |DOCTOR|License plates only|Monday - Friday|8am - 6pm
+P -122.4 -429.8 S DR West 112th Street
+S D 18 24 W |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P -102.2 -429.8 S LP West 112th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -66.4 -429.9 S DR West 112th Street
+S G 18 12 E |NO PARKING|Anytime
+S B 18 12 W |Tuesday Friday|11am - 12:30pm
+P -53.4 -430.0 S DR West 112th Street
+S G 18 12 W |NO PARKING|Anytime
+P -18.2 -430.1 S LP West 112th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 19.5 -430.3 S DR West 112th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 42.0 -430.0 S DR West 112th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 66.4 -430.2 S LP West 112th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 89.7 -430.2 S DR West 112th Street
+S B 18 12 W |Tuesday Friday|11am - 12:30pm
+S D 18 24 E |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+P -273.5 -429.8 N DR West 112th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -240.4 -429.7 N LP West 112th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -205.7 -429.7 N DR West 112th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -175.6 -429.9 N DR West 112th Street
+S G 18 12 E |NO PARKING|Anytime
+S B 18 12 W |Monday Thursday|11am - 12:30pm
+P -272.8 -429.8 S LP West 112th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -245.6 -429.8 S DR West 112th Street
+S G 18 12 E |NO STANDING|School Days|7am - 4pm
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -215.8 -429.7 S LP West 112th Street
+S G 18 12 2 |NO STANDING|School Days|7am - 4pm
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -182.6 -429.9 S DR West 112th Street
+S G 18 12 W |NO STANDING|School Days|7am - 4pm
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 120.5 -350.9 N DR West 113th Street
+S D 18 18 2 |AUTHORIZED|Vehicles only|Fire Department
+P 90.1 -350.6 N LP West 113th Street
+S D 18 18 2 |AUTHORIZED|Vehicles only|Fire Department
+P 78.4 -350.8 N DR West 113th Street
+S D 18 18 E |AUTHORIZED|Vehicles only|Fire Department
+P 52.4 -350.5 N DR West 113th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 6.9 -350.5 N LP West 113th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -47.2 -350.4 N DR West 113th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 114.9 -350.9 S DR West 113th Street
+S D 18 18 E |AMBULETTE|Only|7am - 7pm|All Days
+P 155.1 -354.9 S DR West 113th Street
+S G 18 12 2 |NO STANDING|Anytime
+P 91.6 -350.8 S DR West 113th Street
+S G 18 12 E |NO STANDING|Fire zone
+S B 18 12 W |Tuesday Friday|11am - 12:30pm
+P 182.3 -355.1 S DR West 113th Street
+S G 18 12 W |NO STANDING|Anytime
+P 188.5 -354.9 S DR West 113th Street
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 214.3 -355.0 S DR West 113th Street
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 47.0 -350.7 S LP West 113th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 255.5 -355.2 S DR West 113th Street
+S G 18 12 E |NO STANDING|Anytime
+S D 18 18 W |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 5.5 -350.6 S DR West 113th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 290.4 -355.5 S LP West 113th Street
+S G 18 12 W |NO STANDING|Anytime
+P -35.3 -350.5 S LP West 113th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 317.7 -355.7 S DR West 113th Street
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P -90.0 -350.3 S DR West 113th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -141.6 -350.2 N DR West 113th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -141.6 -350.2 N LP West 113th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -141.6 -350.2 N DR West 113th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -141.6 -350.2 N LP West 113th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -141.6 -350.2 N DR West 113th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -141.6 -350.2 S DR West 113th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -141.6 -350.2 S DR West 113th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -141.6 -350.2 S DR West 113th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 310.1 -346.4 N DR West 113th Street
+S G 18 12 2 |NO STANDING|Anytime
+P 253.8 -346.4 N LP West 113th Street
+S G 18 12 2 |NO STANDING|Anytime
+P 200.8 -346.3 N DR West 113th Street
+S G 18 12 2 |NO STANDING|Anytime
+P 175.3 -350.6 N DR West 113th Street
+S G 18 12 2 |NO STANDING|Anytime
+P -340.2 -347.2 S DR West 113th Street
+S G 18 12 2 |NO STANDING|Anytime
+P 165.2 -271.0 N DR West 114th Street
+S D 18 12 W |AMBULETTE|Only
+P 173.9 -271.0 N DR West 114th Street
+S G 18 12 W |NO STANDING|Anytime
+P 211.9 -271.0 N DR West 114th Street
+S D 18 18 W |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 224.0 -270.9 N DR West 114th Street
+S G 18 12 W |NO PARKING|Anytime
+P 231.2 -270.8 N DR West 114th Street
+S G 18 12 E |NO STANDING|Monday - Friday|6am - 6pm
+S D 18 18 W |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 248.0 -270.9 N DR West 114th Street
+S G 18 12 W |NO STANDING|Monday - Friday|6am - 6pm
+P 271.9 -270.7 N LP West 114th Street
+S G 18 12 W |NO PARKING|Monday - Friday|8am - 6pm
+S G 18 12 E |NO STANDING|Anytime
+P 144.5 -271.2 S DR West 114th Street
+S G 18 12 2 |NO STANDING|Anytime
+P 164.3 -271.1 S DR West 114th Street
+S G 18 12 W |NO STANDING|Anytime
+P 181.6 -271.0 S DR West 114th Street
+S D 18 12 W |AMBULETTE|Only
+P 205.4 -275.6 S LP West 114th Street
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 222.2 -270.9 S DR West 114th Street
+S G 18 12 E |NO STANDING|Monday - Friday|6am - 6pm
+S D 18 18 W |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P 240.4 -271.0 S DR West 114th Street
+S G 18 12 W |NO STANDING|Monday - Friday|6am - 6pm
+P 257.3 -270.7 S DR West 114th Street
+S G 18 12 W |NO STANDING|Anytime
+P 289.9 -270.5 S DR West 114th Street
+S D 18 18 2 |DOCTOR|License plates only|Monday - Friday|7am - 7pm
+P -98.8 -265.4 N DR West 114th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P -43.2 -265.4 N LP West 114th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+P 6.9 -265.3 N DR West 114th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+P 42.3 -265.2 N LP West 114th Street
+S G 18 12 E |NO PARKING|Anytime
+S B 18 12 W |7:30am - 8am|Except Sunday
+S C 18 18 W |6|Monday - Friday|8am - 10pm
+P 62.5 -265.2 N DR West 114th Street
+S G 18 12 W |NO PARKING|Anytime
+P 106.6 -265.7 N DR West 114th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P -137.1 -270.5 S DR West 114th Street
+S D 18 24 E |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P -123.1 -270.7 S DR West 114th Street
+S D 18 24 W |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P -100.8 -270.7 S LP West 114th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -67.4 -270.7 S DR West 114th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -18.5 -270.9 S LP West 114th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 40.2 -270.9 S DR West 114th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 68.9 -271.1 S LP West 114th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 90.9 -271.2 S DR West 114th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 155.5 -191.4 N DR West 115th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 169.7 -191.3 N DR West 115th Street
+S G 18 12 E |NO STANDING|Anytime
+S B 18 12 W |Monday Thursday|11am - 12:30pm
+P 208.0 -190.7 N LP West 115th Street
+S G 18 12 W |NO STANDING|Anytime
+S B 18 12 E |Monday Thursday|11am - 12:30pm
+P 254.8 -190.3 N DR West 115th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 179.5 -195.9 S LP West 115th Street
+S G 18 12 E |NO STANDING|Anytime
+S E 18 18 W |TRUCK LOADING|Only|Monday - Friday|6am - 4pm
+P 222.0 -195.9 S DR West 115th Street
+S G 18 12 W |NO STANDING|Anytime
+S B 18 12 E |Tuesday Friday|11am - 12:30pm
+P 236.3 -190.4 S DR West 115th Street
+S G 18 12 E |NO STANDING|Anytime
+S B 18 12 W |Tuesday Friday|11am - 12:30pm
+P 245.3 -190.3 S LP West 115th Street
+S G 18 12 W |NO STANDING|Anytime
+S B 18 12 E |Tuesday Friday|11am - 12:30pm
+P 268.8 -189.9 S DR West 115th Street
+S D 18 24 E |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P -156.1 -190.5 N DR West 115th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -182.2 -190.6 N DR West 115th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -215.6 -190.5 N LP West 115th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -264.8 -190.9 N DR West 115th Street
+S B 18 12 E |Monday Thursday|11am - 12:30pm
+P -273.3 -190.7 N DR West 115th Street
+S G 18 12 E |NO PARKING|Anytime
+P -295.8 -190.9 N LP West 115th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -158.2 -190.6 S DR West 115th Street
+S D 18 24 E |CARSHARE|Parking only|Others|No standing|Anytime
+P -175.5 -190.7 S LP West 115th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -205.8 -190.7 S DR West 115th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -232.9 -190.7 S DR West 115th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -256.3 -190.7 S LP West 115th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -301.4 -190.8 S DR West 115th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -304.1 -190.9 S DR West 115th Street
+S D 18 24 W |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P 150.1 -104.6 S DR West 116th Street
+S D 18 24 W |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P 169.4 -104.8 S LP West 116th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 209.3 -104.7 S DR West 116th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 251.9 -104.9 S DR West 116th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 276.9 -104.7 S TS West 116th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -140.6 -105.7 N DR West 116th Street
+S G 18 12 E |NO STANDING|School Days|7am - 7pm
+S B 18 12 E |Monday Thursday|11am - 12:30pm
+P -140.4 -106.0 N LP West 116th Street
+S G 18 12 2 |NO STANDING|Anytime
+P -326.9 -102.2 N LP West 116th Street
+S G 18 12 2 |NO STANDING|Anytime
+P -326.9 -102.2 N DR West 116th Street
+S B 18 12 W |Monday Thursday|11am - 12:30pm
+P 267.4 -104.7 N DR West 116th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 221.5 -104.6 N LP West 116th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 160.6 -104.7 N DR West 116th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -284.3 -112.5 S LP West 116th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -252.5 -112.7 S DR West 116th Street
+S G 18 12 E |NO STANDING|Anytime
+S B 18 12 W |Tuesday Friday|11am - 12:30pm
+P -231.9 -104.1 S DR West 116th Street
+S G 18 12 W |NO STANDING|Anytime
+S B 18 12 E |Tuesday Friday|11am - 12:30pm
+P -191.4 -113.2 S LP West 116th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -175.6 -113.5 S DR West 116th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 151.4 60.4 N DR West 118th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 206.3 60.7 N LP West 118th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 257.0 60.8 N DR West 118th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 168.2 60.2 S LP West 118th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 204.5 60.7 S DR West 118th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 219.8 60.8 S DR West 118th Street
+S G 18 12 E |NO PARKING|Anytime
+P 240.0 60.8 S DR West 118th Street
+S G 18 12 W |NO PARKING|Anytime
+P 250.1 60.8 S LP West 118th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 276.4 61.0 S DR West 118th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -263.8 141.4 N DR West 119th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -284.5 141.1 N LP West 119th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -263.3 136.7 S LP West 119th Street
+S B 18 12 W |Tuesday Friday|11am - 12:30pm
+S E 18 18 E |TRUCK LOADING|Only|Monday - Friday|8am - 6pm
+P -291.1 136.7 S DR West 119th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 269.5 141.1 N DR West 119th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 225.4 140.8 N LP West 119th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 162.3 140.5 N DR West 119th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 276.5 141.1 S DR West 119th Street
+S D 18 24 E |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P 260.1 141.1 S DR West 119th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 223.0 140.9 S DR West 119th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 187.0 140.5 S LP West 119th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 172.8 140.4 S DR West 119th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 95.9 225.0 N DR West 120th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P 64.0 224.8 N DR West 120th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+P 19.8 224.8 N DR West 120th Street
+S B 18 12 E |7:30am - 8am|Except Sunday
+S D 18 12 E |BACK IN|ANGLE PARKING|Only
+S C 18 18 E |6|Monday - Friday|8am - 10pm
+P 4.6 215.1 N DR West 120th Street
+S G 18 12 E |NO STANDING|Anytime
+P -18.7 215.1 N DR West 120th Street
+S B 18 12 E |7:30am - 8am|Except Sunday
+S D 18 12 E |BACK IN|ANGLE PARKING|Only
+S C 18 18 E |6|Monday - Friday|8am - 10pm
+P -64.0 225.3 N LP West 120th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P 152.9 215.0 S DR West 120th Street
+S D 18 24 W |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+S I 8.5 14 0 |2
+P 158.1 215.1 S LP West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 189.1 205.0 S DR West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 226.0 204.8 S LP West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 270.4 204.6 S DR West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -161.7 215.0 N DR West 120th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -198.2 215.1 N DR West 120th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -99.1 207.0 S LP West 120th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P -39.9 206.9 S DR West 120th Street
+S B 18 12 W |7:30am - 8am|Except Sunday
+S C 18 18 W |6|Monday - Friday|8am - 10pm
+P -34.8 215.3 S DR West 120th Street
+S G 18 12 W |NO PARKING|Anytime
+P -24.6 215.0 S DR West 120th Street
+S B 18 12 W |7:30am - 8am|Except Sunday
+S C 18 18 W |6|Monday - Friday|8am - 10pm
+P -6.6 215.2 S DR West 120th Street
+S G 18 12 W |NO STANDING|Anytime
+P 35.6 206.8 S LP West 120th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+P 75.9 207.0 S DR West 120th Street
+S B 18 12 2 |7:30am - 8am|Except Sunday
+S C 18 18 2 |6|Monday - Friday|8am - 10pm
+S Z 18 6 0 
+P -254.5 214.3 N DR West 120th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -284.1 213.7 N LP West 120th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -219.6 214.7 S DR West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -198.8 214.8 S LP West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -179.4 215.0 S DR West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 257.5 222.9 N LP West 120th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+P 234.4 223.0 N DR West 120th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+P 196.8 223.2 N LP West 120th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+P 161.6 223.3 N DR West 120th Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+S D 18 12 2 |BACK IN|ANGLE PARKING|Only
+P -311.4 213.3 S DR West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -278.7 213.9 S LP West 120th Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 113.4 300.1 N DR West 121st Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 75.0 300.2 N LP West 121st Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 44.1 300.2 N LP West 121st Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 11.6 300.4 N LP West 121st Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -27.4 300.4 N DR West 121st Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -59.5 300.5 N DR West 121st Street
+S B 18 12 E |Monday Thursday|11am - 12:30pm
+P -78.2 300.3 N DR West 121st Street
+S G 18 12 E |NO PARKING|Anytime
+P -99.0 300.3 N DR West 121st Street
+S B 18 12 E |Monday Thursday|11am - 12:30pm
+S D 18 24 W |CARSHARE|Parking only|Others|No standing|Anytime
+S I 8.5 14 0 |1
+P 108.0 300.3 S LP West 121st Street
+S G 18 12 W |NO PARKING|8am - 6pm|Except Sunday
+S B 18 12 E |Tuesday Friday|11am - 12:30pm
+P 75.3 300.3 S DR West 121st Street
+S G 18 12 E |NO PARKING|8am - 6pm|Except Sunday
+S B 18 12 W |Tuesday Friday|11am - 12:30pm
+P 45.0 300.3 S DR West 121st Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 2.2 300.4 S DR West 121st Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -21.4 300.3 S LP West 121st Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -62.5 300.3 S DR West 121st Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -90.7 300.4 S LP West 121st Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 251.8 301.5 N DR West 121st Street
+S B 18 12 W |Monday Thursday|11am - 12:30pm
+S E 18 18 E |LOADING|Only|Monday - Friday|8am - 6pm
+P 223.4 301.2 N DR West 121st Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 176.4 300.7 N DR West 121st Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 111.7 378.8 N DR West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 74.1 379.0 N LP West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 30.8 379.2 N DR West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 7.8 379.3 N LP West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -16.5 379.2 N DR West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -57.5 379.6 N LP West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -86.4 379.7 N DR West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -173.7 380.3 N LP West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -199.1 380.2 N DR West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -125.4 379.8 S DR West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -87.7 379.6 S DR West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -48.3 379.4 S LP West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -14.9 379.4 S DR West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 19.8 379.0 S LP West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 63.3 379.0 S DR West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 88.1 378.7 S LP West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -260.4 381.6 N DR West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -291.6 383.2 N DR West 122nd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -219.4 380.5 S DR West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -179.6 380.2 S DR West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -350.5 385.9 S DR West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -325.9 384.9 S LP West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -302.0 383.8 S DR West 122nd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 104.8 459.6 N DR West 123rd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 74.5 459.6 N LP West 123rd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 42.2 459.6 N DR West 123rd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 7.7 459.7 N LP West 123rd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -26.0 459.6 N DR West 123rd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P -58.3 459.5 N LP West 123rd Street
+S B 18 12 2 |Monday Thursday|11am - 12:30pm
+P 109.3 459.6 S LP West 123rd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 79.7 459.7 S DR West 123rd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 42.5 459.7 S LP West 123rd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 5.6 459.6 S DR West 123rd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -24.2 459.5 S LP West 123rd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P -90.4 459.6 S LP West 123rd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+P 215.8 464.0 N LP West 123rd Street
+S B 18 12 2 |11am - 12:30pm|Monday Thursday
+P 192.5 464.1 N DR West 123rd Street
+S B 18 12 2 |11am - 12:30pm|Monday Thursday
+P 155.5 464.2 N DR West 123rd Street
+S B 18 12 2 |11am - 12:30pm|Monday Thursday
+P 203.1 454.9 S DR West 123rd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+S D 18 24 W |AUTHORIZED|Vehicles only|Dept of Education|School Days|7am - 4pm
+P 168.5 459.6 S DR West 123rd Street
+S B 18 12 2 |Tuesday Friday|11am - 12:30pm
+S D 18 24 2 |AUTHORIZED|Vehicles only|Dept of Education|School Days|7am - 4pm
