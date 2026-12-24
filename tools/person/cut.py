@@ -62,3 +62,54 @@ def picture(N):
             c0, bow, end = clump[g.integers(4)]; r0 = g.uniform(.05, .95); r1 = np.clip(r0 * .45 + c0 * .55 + g.normal() * .07, .04, .96); L = np.clip(end * g.uniform(.62, 1.02), .3, .995); m = (r0 + (r1 - r0) * y ** 1.3 + bow * np.sin(y * np.pi) * .6 + g.normal() * .02 * np.sin(y * g.uniform(4, 9))) * wd; th = N / 1024 * g.uniform(.65, 1.05) * np.clip((L - y) / .30, 0, 1) ** .5; a = np.clip(th[:, None] + .5 - np.abs(xx - m[:, None]), 0, 1); t = (.27 + .33 * q) * g.uniform(.82, 1.18); c_ = c_ * (1 - a) + t * a; a_ = np.maximum(a_, a)
         sl = slice(k * wd, k * wd + wd); C[top:, sl] = np.where(a_ > .02, c_ / np.maximum(a_, .25), .40); A[top:, sl] = a_
     return np.clip(C, .14, .8), A
+def edge(v, n, J, faces, hair, seed, curly=False):
+    """short hairs along the line where long hair leaves the face, which there is one hard edge: rooted in the skin just before it, combed back over it, the outermost thin and few. hair: a BVH tree of it. -> like tufts() in skin.py"""
+    g = np.random.default_rng(seed); e = J[ID['eye_l']]; mid = np.array([e[0], 0, e[2] - .015]); a = np.linalg.norm(np.cross(v[faces[:, 1]] - v[faces[:, 0]], v[faces[:, 2]] - v[faces[:, 0]]), axis=1); c = v[faces].mean(1); s = inside(c, J); a = a * (np.abs(s) < .045) * (c[:, 0] > J[ID['head']][0] + .010 + .35 * np.clip(e[2] + .02 - c[:, 2], 0, .1)); f_ = g.choice(len(faces), 60000, p=a / a.sum()); k_ = g.dirichlet([1, 1, 1], len(f_)); P0 = np.einsum('ij,ijk->ik', k_, v[faces[f_]]); N0 = np.einsum('ij,ijk->ik', k_, n[faces[f_]]); N0 /= np.linalg.norm(N0, axis=1, keepdims=True); ids, how = [], []
+    space, reach = (.0024, .0042) if curly else (.0030, .0065)
+    for i in range(len(P0)):
+        q, _, _, d = hair.find_nearest(list(P0[i]), .012)
+        if q is None or d > .012 or hair.ray_cast(list(P0[i] + N0[i] * .0004), list(N0[i]), .045)[0] is not None: continue
+        t = np.array(q) - P0[i]; t = t - N0[i] * (t @ N0[i]); far = np.linalg.norm(t)      # how far before the edge, along the skin
+        if far > reach or g.random() > 1.05 - .75 * far / reach or (len(ids) and np.min(((P0[ids] - P0[i]) ** 2).sum(1)) < space ** 2): continue
+        ids.append(i); how.append(far)
+    P, U, W, T, S, B = [], [], [], [], [], []
+    for i, far in zip(ids, how):
+        p, m = P0[i], N0[i]; w = p - mid; w = w - m * (w @ m); w /= max(np.linalg.norm(w), 1e-6); w = w + g.normal(size=3) * (.55 if curly else .16); w = w - m * (w @ m); w /= np.linalg.norm(w); L = g.uniform(.009, .016) if curly else g.uniform(.020, .038); wd = g.uniform(.0022, .0038); sd0 = np.cross(m, w); sw = g.normal() * .20; tilt = g.normal() * .25; k = int(g.integers(6)); b = len(P) * 8; c, nl = [], []; last = 0
+        for j in range(4):
+            r = j / 3; x = p + w * L * r + sd0 * L * sw * r * r; d = ((v - x) ** 2).sum(1); q = int(np.argmin(d)); mm = n[q]; x = x + mm * ((v[q] - x) @ mm); h = hair.ray_cast(list(x + mm * .06), list(-mm), .06); top = .06 - h[3] if h[0] is not None else 0; last = max(last * .6, min(max(top, 0) + .0010, .0006 + .0085 * r + (.010 if curly else 0) * r)) if j else -.0006; x = x + mm * last; sd = np.cross(mm, w); sd /= np.linalg.norm(sd); z = wd * (1 - .35 * r); c += [x - sd * z, x + sd * z]; nl += [mm - sd * (.3 - tilt) + w * .2 * r, mm + sd * (.3 + tilt) + w * .2 * r]
+        P.append(c); B.append(nl); U.append([[(k + .04 + .92 * z) / 6, j / 3] for j in range(4) for z in (0, 1)]); T.append(b + np.array([[2 * j + x_, 2 * j + y_, 2 * j + z_] for j in range(3) for x_, y_, z_ in ((0, 1, 3), (0, 3, 2))])); S.append([.75, .75, .85, .85, .95, .95, 1, 1])
+    P, U, T, S, B = map(np.array, (P, U, T, S, B)); return P, U, T, S, B / np.linalg.norm(B, axis=2, keepdims=True)
+def wisps(h, w, curly=False):
+    """the picture for edge(): six bundles of single hairs that begin and end at different heights"""
+    g = np.random.default_rng(11); C, A = np.zeros((h, w)), np.zeros((h, w)); y = (np.arange(h) + .5) / h; wd = w // 6; xx = np.arange(wd)[None] + .5
+    for k in range(6):
+        for _ in range((13, 10, 7, 12, 9, 5)[k] - 2 * curly):
+            a0, a1 = g.uniform(0, .22), g.uniform(.62, 1.02); r0, r1 = g.uniform(.12, .88), g.uniform(.2, .8); r1 = r0 * .6 + r1 * .4; x = (r0 + (r1 - r0) * y + g.normal() * .10 * np.sin(y * np.pi) + (.13 * np.sin(y * g.uniform(14, 26) + g.uniform(0, 6)) if curly else 0)) * wd; th = g.uniform(.7, 1.15) * (.6 if curly else 1) * h / 150 * np.sqrt(np.clip((y - a0) / .10, 0, 1) * np.clip((a1 - y) / .35, 0, 1)); a = np.clip(th[:, None] + .5 - np.abs(xx - x[:, None]), 0, 1) * (th > 0)[:, None]; sl = slice(k * wd, k * wd + wd); t = g.uniform(.30, .58); C[:, sl] = C[:, sl] * (1 - a) + t * a; A[:, sl] = np.maximum(A[:, sl], a)
+    return np.where(A > .02, np.clip(C / np.maximum(A, .3), .2, .7), .42), A
+def comb(hair, J, seed, y0=.010, z0=.03):
+    """locks laid over the crown of long hair, combed from a parting down to both sides: the crown itself is a few smooth sheets that cross. hair: a BVH tree of it. -> as edge()"""
+    g = np.random.default_rng(seed); e = J[ID['eye_l']]; mid = np.array([J[ID['head']][0] + .005, y0, e[2] + .015]); P, U, T, S, B, R = [], [], [], [], [], []
+    def on(x):      # the point of the hair straight out from the middle of the head, seen from outside
+        d = x - mid; d /= np.linalg.norm(d); h = hair.ray_cast(list(mid + d * .30), list(-d), .30)
+        return (None, None) if h[0] is None else (np.array(h[0]), d)
+    rows = [(x, s, 0.) for x in np.arange(-.075, .109, .0052) for s in (-1, 1)] + [(x, s, a) for a in (.35, .62, .90, 1.2) for x in np.arange(-.085, .10, .0085) for s in (-1, 1)]
+    for x0, s, a in rows:
+        a += g.uniform(-.10, .10) if a else .012; x0 += g.uniform(-.002, .002); back = np.clip(x0 / .11, -.8, .95); up = np.sqrt(1 - back * back); q = mid + .1 * np.array([back, s * np.sin(a) * up, np.cos(a) * up]); p, d = on(q)
+        if p is None or p[2] < e[2] + z0: continue
+        L, k, wd, b, c, nl, lift = g.uniform(.060, .085), int(g.integers(6)), g.uniform(.0050, .0074), len(P) * 14, [], [], g.uniform(.0008, .0024); sw = g.normal() * .10; ok = True; R.append(p)
+        for j in range(7):
+            m = d; w = np.array([-.10 - .25 * max(back, 0) + sw * (j - 2) * .3, s * 1., -.35 - .9 * min(a + j * .10, 1.5)]); w = w - m * (w @ m); w /= np.linalg.norm(w); sd = np.cross(m, w); sd /= np.linalg.norm(sd); r = j / 6; z = wd * (.55 + .45 * min(1, r * 4)) * (1 - .30 * r); x = p + m * (lift * np.sin(np.pi * min(1, .15 + r * .95)) + .0006); c += [x - sd * z, x + sd * z]; nl += [m - sd * .22 + w * .1, m + sd * .22 + w * .1]; n_, dn = on(p + w * L / 6)
+            if n_ is None and j < 2: ok = False; break
+            if n_ is None: q = p + w * L / 6; dn = (q - mid) / np.linalg.norm(q - mid); n_ = mid + dn * np.linalg.norm(p - mid)      # past the edge, over the forehead
+            if np.linalg.norm(n_ - p) > L / 6 * 2.2: n_ = p + w * L / 6      # over a gap between two sheets
+            p, d = n_, dn
+        if not ok: R.pop(); continue
+        P.append(c); B.append(nl); U.append([[(k + .05 + .90 * z) / 6, j / 6] for j in range(7) for z in (0, 1)]); T.append(b + np.array([[2 * j + x_, 2 * j + y_, 2 * j + z_] for j in range(6) for x_, y_, z_ in ((0, 1, 3), (0, 3, 2))])); S.append([.50 if not a > .1 else .85] * 2 + [.80 if not a > .1 else .95] * 2 + [1] * 10)
+    P, U, T, S, B = map(np.array, (P, U, T, S, B)); return P, U, T, S, B / np.linalg.norm(B, axis=2, keepdims=True)
+def combed(h, w):
+    """the picture for comb(): six full locks that thin out at both ends"""
+    g = np.random.default_rng(12); C, A = np.zeros((h, w)), np.zeros((h, w)); y = (np.arange(h) + .5) / h; wd = w // 6; xx = np.arange(wd)[None] + .5
+    for k in range(6):
+        for _ in range(34):
+            a0, a1 = g.uniform(-.1, .10), g.uniform(.62, 1.02); r0, r1 = g.uniform(.10, .90), g.uniform(.08, .92); r1 = r0 * .7 + r1 * .3; x = (r0 + (r1 - r0) * y + g.normal() * .05 * np.sin(y * np.pi)) * wd; th = g.uniform(.7, 1.5) * wd / 48 * np.sqrt(np.clip((y - a0) / .08, 0, 1) * np.clip((a1 - y) / .30, 0, 1)); a = np.clip(th[:, None] + .5 - np.abs(xx - x[:, None]), 0, 1) * (th > 0)[:, None]; sl = slice(k * wd, k * wd + wd); t = g.uniform(.30, .62); C[:, sl] = C[:, sl] * (1 - a) + t * a; A[:, sl] = np.maximum(A[:, sl], a)
+    return np.where(A > .02, np.clip(C / np.maximum(A, .3), .2, .7), .42), A

@@ -85,15 +85,17 @@ def skinned(name, pieces, trees, far):
         o, v, uv, lp, vi, hn, w, ao, lods = part(nm, V, vt, faces, W, sizes, trees, far); src = np.array([VT[b] for q in faces for _, b in q]); thick = np.array([body.ray_cast(Vector(p - n * .0006), Vector(-n), .04)[3] or .04 for p, n in zip(v, hn)])
         T, B = raster.frames(v[vi], hn[vi], uv, lp); mm = 1 / (N * np.maximum(np.linalg.norm(T, axis=1), np.linalg.norm(B, axis=1)).clip(1e-6)); at = np.concatenate([ao[vi][:, None], v[vi], src, np.exp(-thick[vi] / .007)[:, None], np.zeros((len(vi), 1))], 1)[lp].reshape(-1, 8); at[:, 7] = np.repeat(mm, 3)
         i2, h2 = raster.draw(uv[lp].reshape(-1, 2), np.arange(len(lp) * 3).reshape(-1, 3), at, N); more = h2 & ~hit; img[more] = i2[more]; hit |= h2
-        for L in lods: L['shade'] = np.clip(.12 + .97 * ao[near(L['v'], v)], 0, 1)
+        for L in lods:
+            i_ = near(L['v'], v); L['shade'] = np.clip(.12 + .97 * ao[i_], 0, 1); L['w'] = w[i_]      # by place: left and right, and more, lie on each other on the sheet
         done.append((nm, lods))
     img = raster.spread(img, hit, 24); u, v_ = img[..., 4], img[..., 5]; u = u if name == 'head' else np.where(v_ > .79, np.minimum(u, bh[0] + bh[2] - u), u); c = toned(sampled(u, v_)); l = c @ [.3, .6, .1]; H = np.clip(l - soft(l, 60), -.06, .06); X, Y, Z, thin, mm = img[..., 1], img[..., 2], img[..., 3], img[..., 6], np.clip(img[..., 7], .00012, .002)
     n3, n4 = noise(N, 380, 6), noise(N, 200, 7); red = np.clip((c[..., 0] - c[..., 1] - .27) * 7, 0, 1); rough = .49 + .03 * noise(N, 30, 8) + .035 * n4
     if name == 'head':      # forehead, nose, cheekbones and chin are a little greasy
         e = J[ID['eye_l']]; H = H * .0018 + .000040 * n3 - .00005 * np.maximum(n4 - .7, 0); at = lambda ay, az, r, rz: np.exp(-((np.abs(Y) - ay) / r) ** 2 - ((Z - e[2] - az) / rz) ** 2) * (X > .05); oil = np.clip(.8 * at(0, .048, .040, .020) + at(0, -.018, .011, .030) + .5 * at(.036, -.024, .013, .010) + .4 * at(0, -.104, .012, .009), 0, 1)
-        c, own, wet = alive(c, X, Y, Z, hit); rough = rough - .17 * oil - .13 * red * (Z < e[2] - .04); rough = rough * (1 - wet) + .16 * wet; rough = rough + (1 - rough) * own; thin = thin * (1 - own)
+        low = soft(l, 7); c = np.clip(c * (np.clip(np.median(l[hit]) / np.maximum(low, .05), .78, 1.25)[..., None]) ** (.70 if TONE else .40), 0, 1)      # a light was painted on forehead and cheeks: the middle of the face stood pale in it
+        c, own, wet = alive(c, X, Y, Z, hit); rough = rough - .17 * oil - .13 * red * (Z < e[2] - .04); rough = rough * (1 - wet) + .16 * wet; rough = rough + (1 - rough) * own; thin = thin * (1 - own) * np.clip(np.clip((np.abs(Y) - .058) / .008, 0, 1) + .7 * at(.012, -.050, .012, .012), .10, 1)      # only ears and the wings of the nose: over the mouth's hollow the lips and cheeks are not thin
     else:
-        z_ = J[ID['hand_l']][2]; k = np.exp(-((Z - z_) / .020) ** 2) * hit; ring = hit & (np.abs(Z - z_) < .012); smear = np.dstack([soft(c[..., q], 40) for q in range(3)]); c = np.clip(c * (1 + k[..., None] * (np.clip(np.median(c[ring], 0) / np.maximum(smear, .05), .7, 1.4) - 1)), 0, 1)      # hand and arm are from two pieces of the picture: at the wrist both take one tone
+        z_ = J[ID['hand_l']][2]; k = np.exp(-((Z - z_) / .020) ** 2) * hit; gy_, gx_ = np.mgrid[0:N, 0:N] / N; arm_ = hit & (gx_ > .645) & (gy_ > .34) & (gy_ < .75); k = np.maximum(k, np.clip((.97 - soft(arm_.astype(float), 12)) / .45, 0, 1) * arm_); ring = hit & (np.abs(Z - z_) < .012); smear = np.dstack([soft(c[..., q], 40) for q in range(3)]); c = np.clip(c * (1 + k[..., None] * (np.clip(np.median(c[ring], 0) / np.maximum(smear, .05), .7, 1.4) - 1)), 0, 1)      # hand and arm are from two pieces of the picture: at the wrist, and where the arm's picture meets itself under the arm, all take one tone
         c, h, r, nail = handmade(c, u, v_); H = H * .0030 + .000030 * n3 * (1 - nail) + h; rough = rough + r + .10 * np.clip((Z - 1.25) / .05, 0, 1)
     gy, gx = np.gradient(H); gx, gy = gx / mm, gy / mm; nz = 1 / np.sqrt(1 + gx * gx + gy * gy); save(OUT + '/%s_c.png' % name, np.clip(np.dstack([c, 1 - thin]), 0, 1)); save(OUT + '/%s_n.png' % name, np.clip(np.dstack([-gx * nz * .5 + .5, gy * nz * .5 + .5, rough]), 0, 1))
     for nm, lods in done: keep(nm, whole(lods))
@@ -106,7 +108,7 @@ skinned('head', [('head', headf, np.stack([np.interp(VT[:, 0], [.64, .77, 1], [0
 used = lambda f: sorted({b for q in f for _, b in q}); box = lambda i: (*VT[i].min(0), *VT[i].max(0)); half = lambda b: (b[0], b[1], (b[0] + b[2]) / 2, b[3]); axis = lambda b: (b[0] + b[2]) / 2; hand_ = [b for b in used(handf) if VT[b][1] > .79]; wrist = [b for b in used(handf) if VT[b][1] <= .79]; red_ = [b for b in used(neckf) if VT[b][0] < .17 and VT[b][1] > .3]; neck_ = [b for b in used(neckf) if VT[b][1] <= .3]
 ba, bh = box(used(armf) + wrist), box(hand_); VA = laid(VT[:, 0], VT[:, 1], half(ba), (.668, .37, .996, .88), axis(ba), True); VH = laid(VT[:, 0], VT[:, 1], box(neck_), (.004, .004, .66, .35)); VH[hand_] = laid(VT[hand_, 0], VT[hand_, 1], half(bh), (.004, .37, .65, .996), axis(bh)); VH[wrist] = VA[wrist]; print('sheet', ba, bh, box(neck_), len(red_))
 if red_: VH[red_] = laid(VT[red_, 0], VT[red_, 1], box(red_), (.70, .90, .80, .99))
-skinned('hands', [('hands', handf + neckf, VH, (5400, 1300, 300)), ('hands_summer', armf, VA, (1300, 500, 160))], [body], .10)      # left and right share one place on the sheet
+skinned('hands', [('hands', handf + neckf, VH, (5400, 1300, 300)), ('hands_summer', armf, VA, (2600, 700, 200))], [body], .10)      # left and right share one place on the sheet
 # eyes, brows and lashes share one picture: left half eye above; brows right above, lashes right below
 C = np.zeros((N, N, 4)); R_ = np.zeros((N, N, 3)); R_[..., :2] = .5; R_[..., 2] = .6; h = N // 2; yy, xx = np.mgrid[0:h, 0:h]
 def put(p, x, y, alpha): a = picture(p)[::2, ::2] * .5 + picture(p)[1::2, 1::2] * .5; C[y:y + h, x:x + h] = a; C[y:y + h, x:x + h, 3] = a[..., 3] if alpha else 1
@@ -142,11 +144,11 @@ def strands(p, hn, uv, w, alpha, seed, front=.03):
     g = np.random.default_rng(seed); e = J[ID['eye_l']]; cx = J[ID['head']][0]; crown = np.array([cx - .02, 0, p[:, 2].max()]); al = alpha[np.clip((uv[:, 1] * N).astype(int), 0, N - 1), np.clip((uv[:, 0] * N).astype(int), 0, N - 1)]
     ok = np.nonzero((al > .6) & (p[:, 2] > e[2] - .02) & (p[:, 0] < cx + front))[0]; ids = []
     for i in g.permutation(ok):
-        if len(ids) and np.min(np.linalg.norm(p[ids] - p[i], axis=1)) < .022: continue
+        if len(ids) and np.min(np.linalg.norm(p[ids] - p[i], axis=1)) < .028: continue
         ids.append(i)
     P, U, W_, T, S = [], [], [], [], []
     for i in ids:
-        q0, n = p[i], hn[i]; a = q0 - crown; a = a / max(np.linalg.norm(a), 1e-6); h_ = np.clip((crown[2] - q0[2]) / .07, 0, 1); a = a * (1 - h_) + np.array([0, 0, -1.]) * h_; t = a - n * (a @ n) + g.normal(size=3) * .16; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); L = g.uniform(.03, .065); wd = g.uniform(.0018, .0030); side = np.cross(n, t); sw = g.normal() * .10; lift = g.uniform(.001, .005) * g.random(); k = g.integers(4); base = len(P) * 10; c = []
+        q0, n = p[i], hn[i]; a = q0 - crown; a = a / max(np.linalg.norm(a), 1e-6); h_ = np.clip((crown[2] - q0[2]) / .07, 0, 1); a = a * (1 - h_) + np.array([0, 0, -1.]) * h_; t = a - n * (a @ n) + g.normal(size=3) * .16; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); L = g.uniform(.03, .065); wd = g.uniform(.0011, .0019); side = np.cross(n, t); sw = g.normal() * .10; lift = g.uniform(.001, .005) * g.random(); k = g.integers(4); base = len(P) * 10; c = []
         for j in range(5):
             s = j / 4; x = q0 + t * L * s + side * L * sw * s * s + np.array([0, 0, -1]) * L * .2 * s * s; m = int(np.argmin(((p - x) ** 2).sum(1))); x = x + hn[m] * (np.clip((p[m] - x) @ hn[m], -.01, .01) + .0009 + lift * np.sin(min(s * 1.3, 1) * np.pi / 2)); r = np.cross(hn[m], t); r /= max(np.linalg.norm(r), 1e-6); c += [x - r * wd, x + r * wd]
         P.append(c); U.append([[.702 + .29 * s / 4, .953 + .0112 * (k + z)] for s in range(5) for z in (0, 1)]); W_.append(np.repeat(w[i][None], 10, 0)); T.append(base + np.array([[2 * j + a_, 2 * j + b_, 2 * j + c_] for j in range(4) for a_, b_, c_ in ((0, 1, 3), (0, 3, 2))])); S.append([.8, .8] + [1] * 8)
@@ -155,7 +157,7 @@ def loose():
     """the picture for strands(): four rows of three or four single hairs, along the free strip below the hair's own picture"""
     w_, h = int(N * .294), int(N * .0112); g = np.random.default_rng(5); C_, A_ = np.zeros((h * 4, w_)), np.zeros((h * 4, w_)); x = np.arange(w_) / w_; yy = np.arange(h)[:, None] + .5
     for k in range(4):
-        for _ in range(2): r0, r1 = g.uniform(.3, .7), g.uniform(.15, .85); y = (r0 + (r1 - r0) * x + g.normal() * .08 * np.sin(x * np.pi)) * h; a = np.clip(1.2 * np.clip((g.uniform(.7, 1) - x) / .25, 0, 1) ** .5 + .5 - np.abs(yy - y[None]), 0, 1); sl = slice(k * h, k * h + h); C_[sl] = np.maximum(C_[sl], a * g.uniform(.34, .6)); A_[sl] = np.maximum(A_[sl], a)
+        for _ in range(2): r0, r1 = g.uniform(.3, .7), g.uniform(.15, .85); y = (r0 + (r1 - r0) * x + g.normal() * .08 * np.sin(x * np.pi)) * h; a = np.clip(1.2 * (np.clip((g.uniform(.7, 1) - x) / .25, 0, 1) * np.clip(x / .12, 0, 1)) ** .5 + .5 - np.abs(yy - y[None]), 0, 1); sl = slice(k * h, k * h + h); C_[sl] = np.maximum(C_[sl], a * g.uniform(.45, .7)); A_[sl] = np.maximum(A_[sl], a)
     return np.where(A_ > .02, np.clip(C_ / np.maximum(A_, .02), .2, .7), .42), A_
 def locks():
     """four locks of strands, side by side in a strip of the hair's picture: grey and cover"""
@@ -164,13 +166,22 @@ def locks():
         for _ in range(22):
             r0, r1 = g.uniform(.10, .90), g.uniform(.1, .9); r1 = r1 * .5 + r0 * .5; bow = g.normal() * .10; end = g.uniform(.45, 1); x = (r0 + (r1 - r0) * y + bow * np.sin(y * np.pi)) * wd; th = (.8 + .6 * g.random()) * N / 1024 * np.clip((end - y) / .35, 0, 1) ** .6; a = np.clip(th[:, None] + .5 - np.abs(xx - x[:, None]), 0, 1) * (np.clip(y / .06, 0, 1))[:, None]; tone = g.uniform(.24, .62); sl = slice(k * wd, k * wd + wd); C_[:, sl] = C_[:, sl] * (1 - a) + tone * a; A_[:, sl] = np.maximum(A_[:, sl], a)
     C_ = np.where(A_ > .02, C_ / np.maximum(A_, .3), .42); return np.clip(C_, .2, .7), A_
+HI = np.nonzero((W[:, ID['head']] > .3) & (np.abs(V[:, 1]) < .1) & np.isin(np.arange(len(V)), np.unique([a for q in headf for a, _ in q])))[0]; re = -np.ones(len(V), int); re[HI] = np.arange(len(HI)); HT = re[np.array([(q[0][0], q[j][0], q[j + 1][0]) for q in headf for j in range(1, len(q) - 1)])]; HT = HT[(HT >= 0).all(1)]      # the skin of the head
 for k, hname in enumerate(A[3:]):
     if hname.startswith('short'):      # cut here
-        i = np.nonzero((W[:, ID['head']] > .3) & (np.abs(V[:, 1]) < .1) & np.isin(np.arange(len(V)), np.unique([a for q in headf for a, _ in q])))[0]; re = -np.ones(len(V), int); re[i] = np.arange(len(i)); t = np.array([(q[0][0], q[j][0], q[j + 1][0]) for q in headf for j in range(1, len(q) - 1)]); t = re[t]; t = t[(t >= 0).all(1)]; up = np.clip((V[i, 2] - J[ID['eye_l']][2]) / .10, 0, 1)[:, None]; ow = W[i].copy(); ow *= 1 - .6 * up; ow[:, ID['hair']] += .6 * up[:, 0]
+        i, t = HI, HT; up = np.clip((V[i, 2] - J[ID['eye_l']][2]) / .10, 0, 1)[:, None]; ow = W[i].copy(); ow *= 1 - .6 * up; ow[:, ID['hair']] += .6 * up[:, 0]
         for q, lods in cut.cut(V[i], FN[i], J, int(hname[5:7]), sum(map(ord, os.path.basename(OUT.rstrip('/')))) + k, t).items(): [L.update(w=ow[L.pop('root')]) for L in lods]; keep('hair%d%s' % (k, q), lods)
         l, a = cut.picture(N); H = (l - soft(l, 60)) * .00016; gy, gx = np.gradient(H, .00012); nz = 1 / np.sqrt(1 + gx * gx + gy * gy); save(OUT + '/hair%d_c.png' % k, np.dstack([np.clip(l[..., None] * (.30 / l[a > .5].mean()) * np.array([1.02, .98, .92]) * 1.5, 0, 1), a])); save(OUT + '/hair%d_n.png' % k, np.dstack([-gx * nz * .5 + .5, gy * nz * .5 + .5, np.full((N, N), .58)])); continue
     c = fit.load(AS + '/hair/%s/%s' % (hname, hname), d); p, w = pose.posed(d, c['v'], c['w']); vt = np.stack([c['vt'][:, 0] % 1.0001, 1 - c['vt'][:, 1] % 1.0001], 1); ow = np.zeros_like(w); up = np.clip((p[:, 2] - J[ID['eye_l']][2]) / .10, 0, 1); ow[:, ID['head']] = 1 - .6 * up; ow[:, ID['hair']] = .6 * up; hv = BVHTree.FromPolygons(p.tolist(), [[a for a, _ in q] for q in c['f']]); a = picture(tex('hair', hname)); l = a[..., :3] @ [.3, .6, .1]; cx = J[ID['head']][0] + .03; rim = lambda q: J[ID['eye_l']][2] + .040 + .26 * np.clip(q[0] - cx, -.2, .2) - .012 * np.clip((cx - q[0]) / .09, 0, 1); high = [np.mean([p[i][2] - rim(p[i]) for i, _ in q]) > .012 for q in c['f']]
     rm = np.array([rim(q) for q in p]); low_ = np.array([body.find_nearest(Vector(q))[0] for q in p]); t = np.clip((p[:, 2] - rm + .055) / .045, 0, 1); pressed = p + (low_ + (p - low_) * np.minimum(1, .10 + .0030 / np.maximum(np.linalg.norm(p - low_, axis=1), 1e-5))[:, None] - p) * t[:, None]; near_ = [np.mean([p[i][2] - rm[i] for i, _ in q]) < .030 for q in c['f']]
+    ho = np.array([(q[0][1], q[j][1], q[j + 1][1]) for q in c['f'] for j in range(1, len(q) - 1)]); _, used = raster.draw(vt, ho, np.zeros((len(vt), 1)), 256); used[-14:, 176:] = 1; used = np.cumsum(np.cumsum(np.pad(used.astype(int), ((1, 0), (1, 0))), 0), 1); slot = None      # a place on the sheet that no lock of the style takes: for the short hairs along its edge
+    for w0, h0 in ((76, 38), (76, 26), (60, 20), (76, 11)):
+        s_ = used[h0 + 4:, w0 + 4:] - used[:-h0 - 4, w0 + 4:] - used[h0 + 4:, :-w0 - 4] + used[:-h0 - 4, :-w0 - 4]
+        if slot is None and (s_ == 0).any(): y0, x0 = np.argwhere(s_ == 0)[-1]; slot = ((x0 + 2) / 256, (y0 + 2) / 256, w0 / 256, h0 / 256)
+    curly = hname.startswith('afro'); fr = None if slot is None else cut.edge(V[HI], FN[HI], J, HT, hv, k + 5, curly); print(hname, 'slot', slot, 'hairs along the edge', 0 if fr is None else len(fr[0]))
+    co = cut.comb(hv, J, k + 9) if hname == 'long01' and slot and slot[3] > .1 else None
+    if co: co = (co[0], co[1] * [slot[2], slot[3] / 2 - .004] + [slot[0], slot[1] + slot[3] / 2 + .002], np.array([ow[np.argmin(((p - q[4]) ** 2).sum(1))] for q in co[0]])) + co[2:]; slot = (slot[0], slot[1], slot[2], slot[3] / 2 - .002); print(len(co[0]), 'locks combed from the parting')
+    if fr is not None: fr = (fr[0], fr[1] * [slot[2], slot[3]] + [slot[0], slot[1]], np.array([ow[np.argmin(((p - q[0]) ** 2).sum(1))] for q in fr[0]])) + fr[2:]; fh = np.array([q[0][2] - rim(q[0]) > .012 for q in fr[0]])
     for nm, sel in (('hair%d' % k, [q for q, t in zip(c['f'], high) if not t]), ('hair%dtop' % k, [q for q, t in zip(c['f'], high) if t]), ('hair%dcap' % k, [q for q, t in zip(c['f'], near_) if t])):      # above the rim of a cap, and below
         if not sel: continue
         o, v, uv, lp, vi, hn, w2, ao, lods = part(nm, pressed if nm.endswith('cap') else p, vt, sel, ow, (3600, 900, 260), [body, hv], .06, finer=1)
@@ -181,8 +192,15 @@ for k, hname in enumerate(A[3:]):
         if hname[:4] in ('long', 'bob0', 'pony') and not nm.endswith('cap'):
             P_, U_, W2, T_, S_ = strands(v, hn, uv0(o), w2, a[..., 3], k + len(nm), -.02 if hname[:4] == 'pony' else .03); print(nm, len(P_), 'loose strands')
             for i, L in enumerate(lods[:2]): z = len(P_) if not i else len(P_) // 4; b0 = len(L['v']); Q_ = P_[:z].reshape(-1, 3); L.update(n=np.concatenate([pack.normals(L['v'], L['tri']), hn[near(Q_, v)]]), v=np.concatenate([L['v'], Q_]), uv=np.concatenate([L['uv'], U_[:z].reshape(-1, 2)]), w=np.concatenate([L['w'], W2[:z].reshape(z * 10, -1)]), tri=np.concatenate([L['tri'], T_[:z].reshape(-1, 3) + b0]), shade=np.concatenate([L['shade'], S_[:z].ravel()]))
+        if co and nm.endswith('top'): L = lods[0]; b0 = len(L['v']); L['shade'] = L['shade'] * .55; L.update(v=np.concatenate([L['v'], co[0].reshape(-1, 3)]), uv=np.concatenate([L['uv'], co[1].reshape(-1, 2)]), w=np.concatenate([L['w'], np.repeat(co[2], 14, 0)]), tri=np.concatenate([L['tri'], co[3].reshape(-1, 3) + b0]), shade=np.concatenate([L['shade'], co[4].ravel()]), n=np.concatenate([L['n'], co[5].reshape(-1, 3)]))
+        if fr is not None:
+            on = np.nonzero(fh if nm.endswith('top') else ~fh)[0]
+            if len(on):
+                T_ = (np.arange(len(on)) * 8)[:, None, None] + (fr[3][0] - fr[3][0].min())[None]; L = lods[0]; b0 = len(L['v']); L.update(v=np.concatenate([L['v'], fr[0][on].reshape(-1, 3)]), uv=np.concatenate([L['uv'], fr[1][on].reshape(-1, 2)]), w=np.concatenate([L['w'], np.repeat(fr[2][on], 8, 0)]), tri=np.concatenate([L['tri'], T_.reshape(-1, 3) + b0]), shade=np.concatenate([L['shade'], fr[4][on].ravel()]), n=np.concatenate([L['n'], fr[5][on].reshape(-1, 3)]))
         keep(nm, lods)
     a[int(N * .95):, int(N * .7):] = 0; l = a[..., :3] @ [.3, .6, .1]; full = a[..., 3] > .5; mean_ = l[full].mean(); l = np.clip(mean_ + (l - mean_) * 1.5, .06, 1)
     if hname.startswith('short'): c_, a_ = locks(); y_, x_ = int(N * .53), int(N * .815); l[y_:y_ + c_.shape[0], x_:x_ + c_.shape[1]] = c_ * mean_ / .42; a[y_:y_ + c_.shape[0], x_:x_ + c_.shape[1], 3] = a_
     if hname[:4] in ('long', 'bob0', 'pony'): c_, a_ = loose(); y_, x_ = int(N * .953), int(N * .702); l[y_:y_ + c_.shape[0], x_:x_ + c_.shape[1]] = c_ * mean_ / .42; a[y_:y_ + c_.shape[0], x_:x_ + c_.shape[1], 3] = a_
+    if slot: x_, y_, w_, h_ = [int(round(q * N)) for q in slot]; c_, a_ = cut.wisps(h_, w_, curly); l[y_:y_ + h_, x_:x_ + a_.shape[1]] = c_ * mean_ / .42; a[y_:y_ + h_, x_:x_ + a_.shape[1], 3] = a_
+    if co: y_ += h_ + int(.004 * N); c_, a_ = cut.combed(h_ - int(.002 * N), w_); l[y_:y_ + c_.shape[0], x_:x_ + a_.shape[1]] = c_ * mean_ / .42 * 1.25; a[y_:y_ + c_.shape[0], x_:x_ + a_.shape[1], 3] = a_
     H = (l - soft(l, 40)) * .0012; gy, gx = np.gradient(H, .0006); nz = 1 / np.sqrt(1 + gx * gx + gy * gy); g = np.clip(l[..., None] * np.array([1.02, .98, .92]) * 1.5, 0, 1); save(OUT + '/hair%d_c.png' % k, np.dstack([g, a[..., 3]])); save(OUT + '/hair%d_n.png' % k, np.dstack([-gx * nz * .5 + .5, gy * nz * .5 + .5, np.full((N, N), .58)]))
