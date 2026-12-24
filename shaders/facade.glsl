@@ -138,7 +138,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (common_ && kind == 3 && abs(vP.x - 190.) < 14. && abs(vP.y - 27.) < 8.) c *= mix(.20, 1., sat(LAMPS * 40.));      // International Affairs: by day the lobby is black behind its doors (sept 876)
     if (big) pass = vec3(.80, .79, .73);
     if (coat == 16 || coat == 19) pass = vec3(.56, .82, .76);
-    if (coat == 24 || coat == 26) pass = coat == 26 ? vec3(.04, .09, .10) : vec3(.42, .62, .68); if (coat == 27) pass = vec3(.20, .33, .34);
+    if (coat == 24 || coat == 26) pass = coat == 26 ? vec3(.04, .09, .10) : vec3(.42, .62, .68); if (coat == 27) pass = vec3(.12, .17, .175);
 #endif
     if (IS(CURTAIN)) pass = vec3(.40, .70, .82); if (IS(LITROOM)) pass = kind == 3 ? vec3(.36, .47, .44) : vec3(.84, .80, .72);      // thick panes are green
     alb = IS(CURTAIN) ? vec3(.100, .200, .260) : vec3(.070); rough = .02 + .04 * sat(dot(byDay, vec3(1)) / max(dot(c, vec3(1)), 1e-4));      // carries to light.frag how much of the picture is cloth in daylight
