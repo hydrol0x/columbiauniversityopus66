@@ -13,7 +13,7 @@ void main() {
         return; }
     if (dot(N, Ng) < 0.) N = -N; vec3 p2 = cross(dy, Ng), p1 = cross(Ng, dx), tx = (p2 * du.x + p1 * dv.x) * f, ty = -(p2 * du.y + p1 * dv.y) * f; float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-20)); vec2 n = (q.xy * 2. - 1.) * (under ? -1. : 1.); N = normalize(normalize(N) + (tx * n.x + ty * n.y) * k * 1.4); float nv = dot(N, V); if (nv < .08) N = normalize(N + V * (.08 - nv));
     float own = vE.x, hu = fract(own * 7.31 + .17), l = pow(dot(pow(vI.rgb, vec3(.4545)), vec3(.35, .5, .15)), 2.2) * 14. * dot(pic, vec3(.33)); vec3 alb = vI.rgb * pic * tint; if (vIC.w != 0.) alb = leafYear(alb, t.rgb, l, own, hu, vIC, vL, 1.);
-    alb *= leafOwn(own, fract(own * 13.7), vIC.w, 0.) * mix(.62, 1.06, smoothstep(.10, .85, vE.z)); float thin = q.a * 1.25; vec3 tr = through(alb, thin * glow(length(uCam.xyz - vP))); if (under) alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1., 1.05, .80), .35) * 1.25;      // the lower face is paler and dull
+    alb *= leafOwn(own, fract(own * 13.7), vIC.w, 0.) * mix(.62, 1.06, smoothstep(.10, .85, vE.z)); float rib = (1. - smoothstep(.42, .70, q.a)) * smoothstep(.68, .76, t.g), thin = max(q.a * 1.25, .85); alb *= mix(vec3(1.), vec3(1.30, 1.24, 1.18), rib);      /* the ribs are paler than the blade, from either side; brown tips are not ribs */ vec3 tr = through(alb, thin * glow(length(uCam.xyz - vP))); if (under) alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1., 1.05, .80), .35) * 1.25;      // the lower face is paler and dull
     o0 = vec4(sqrt(sat3(alb)), vE.z); o1 = vec4(octEnc(N), clamp(q.z * mix(.85, 1.25, fract(own * 5.3)) + (under ? .25 : 0.), .2, 1.), 2. / 3.); o2 = vec4(tr, 2.);
 #ifdef MATID
     o0 = vec4(float(LEAFM + 1) / 255., N * .5 + .5);
