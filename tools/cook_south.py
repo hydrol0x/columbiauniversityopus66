@@ -2,7 +2,9 @@
 """108th Street and the blocks up to 109th, from Riverside Drive's corner to the houses on Amsterdam Avenue -> assets/world/south_ground.bin.
 The detailed ground of cook_world.py ends at y = -700; this carries roads, kerbs, pavements, yards, the mall in Broadway and the street trees on to the house fronts on the
 south side of 108th Street, draped on terrain.bin (its near grid ends at the same line, y = -760).
-  cook_south.py RAWDIR [WORLDDIR]      (RAWDIR: what fetch_geodata.py wrote). Read by southGround() in src/area_north.cpp."""
+  cook_south.py RAWDIR [WORLDDIR] [far]      (RAWDIR: what fetch_geodata.py wrote). Read by northGround() in src/area_north.cpp.
+With "far" -> assets/world/south_far.bin: what one sees from 108th Street looking south, down to y = -940 where the far city (cook_skyland.py) begins: both sides of Broadway with Straus Park,
+Amsterdam and Columbus Avenue. The fine grid of heights ends at 108th Street, so there the spot heights of the survey carry the ground; towards the edges it runs into the coarse land."""
 import sys, os, json, math, struct
 import numpy as np, shapely
 from shapely.geometry import Polygon, LineString, box
@@ -10,8 +12,8 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from frame import ll2loc
 import earcut
-RAW = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "assets", "world")
-AREA = box(-280, -760, 180, -700)      # the same rectangle stands in southBox() of src/area_north.cpp
+FAR = sys.argv[-1] == "far"; sys.argv = [a for a in sys.argv if a != "far"]; RAW = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "assets", "world")
+AREA = unary_union([box(-280, -940, 480, -760), box(180, -760, 480, -700)]) if FAR else box(-280, -760, 180, -700)      # the same rectangles stand in southBox() of src/area_north.cpp
 def load(n): return json.load(open(f"{RAW}/{n}.geojson"))["features"]
 def toloc(g):
     P = [] if not g else [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []; out = []
@@ -21,14 +23,27 @@ def toloc(g):
     return out
 def polys(g): return [] if g.is_empty else [g] if g.geom_type == "Polygon" else [p for q in getattr(g, "geoms", []) for p in polys(q)]
 d = open(f"{OUT}/terrain.bin", "rb").read(); x0, y0, st, w, h = struct.unpack_from("<fffii", d); Z = np.frombuffer(d, "<f4", w * h, 20).reshape(h, w)
-def H(x, y):
+def H0(x, y):
     u, v = min(max((x - x0) / st, 0), w - 1.001), min(max((y - y0) / st, 0), h - 1.001); i, j = int(u), int(v); a, b = u - i, v - j
     return float((Z[j, i] * (1 - a) + Z[j, i + 1] * a) * (1 - b) + (Z[j + 1, i] * (1 - a) + Z[j + 1, i + 1] * a) * b)
+if FAR:      # a grid of its own out of the spot heights, held to the fine grid along 108th Street
+    from scipy.interpolate import griddata
+    from scipy.ndimage import gaussian_filter
+    fx0, fy0, fst, fw, fh = struct.unpack_from("<fffii", d, 20 + 4 * w * h); FZ = np.frombuffer(d, "<f4", fw * fh, 40 + 4 * w * h).reshape(fh, fw)
+    def coarse(x, y): u, v = (x - fx0) / fst, (y - fy0) / fst; i, j = int(u), int(v); a, b = u - i, v - j; return float((FZ[j, i] * (1 - a) + FZ[j, i + 1] * a) * (1 - b) + (FZ[j + 1, i] * (1 - a) + FZ[j + 1, i + 1] * a) * b)
+    P = [(*ll2loc(*f["geometry"]["coordinates"][:2]), float(f["properties"]["elevation"]) * .3048) for f in load("elevation") if f["properties"]["feat_code"] == "3000"]; P = [q for q in P if -420 < q[0] < 620 and -1080 < q[1] < -762]
+    P += [(x, y, H0(x, y)) for x in range(-420, 541, 8) for y in range(-759, -690, 8)]; P = np.array(P); gx, gy = np.arange(-300, 505, 4.), np.arange(-960, -690, 4.); X, Y = np.meshgrid(gx, gy)
+    G = griddata(P[:, :2], P[:, 2], (X, Y), "linear"); G = np.where(np.isnan(G), griddata(P[:, :2], P[:, 2], (X, Y), "nearest"), G); G = gaussian_filter(G, 2.)
+    ease = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, (t - a) / (b - a))))
+    def H(x, y):
+        u, v = (x + 300) / 4, (y + 960) / 4; i, j = min(max(int(u), 0), len(gx) - 2), min(max(int(v), 0), len(gy) - 2); a, b = u - i, v - j; z = float((G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b)
+        k = ease(-940, -915, y) * ease(-280, -262, x) * ease(480, 462, x); f = coarse(x, y) if y < -760 else H0(x, y); z = f + (z - f) * k; return z + (H0(x, y) - z) * ease(-775, -760, y)
+else: H = H0
 road = unary_union([q for f in load("roadbed") for q in toloc(f["geometry"])]).intersection(AREA).buffer(.05).buffer(-.05)
 mall = unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Broadway Malls" for q in toloc(f["geometry"])]).intersection(AREA); road = road.difference(mall.buffer(.18)).buffer(0)
 curb = road.buffer(.18, join_style=2).difference(road).intersection(AREA)
 walk = unary_union([q for f in load("sidewalk") for q in toloc(f["geometry"])]).intersection(AREA).difference(unary_union([road, curb, mall])).buffer(0)
-nose = unary_union([mall.intersection(box(-150, -746, -120, -737)), mall.intersection(box(-150, -760, -120, -752))]); mall = mall.difference(nose).difference(curb).buffer(0); walk = unary_union([walk, nose]).difference(unary_union([road, curb])).buffer(0)      # the paved ends of the mall
+nose = unary_union([m.intersection(box(-200, m.bounds[1] - 1, 0, m.bounds[1] + 6).union(box(-200, m.bounds[3] - 6, 0, m.bounds[3] + 1))) for m in polys(mall) if m.bounds[3] < -770] + [m.intersection(box(-200, m.bounds[1] - 1, 0, m.bounds[1] + 6)) for m in polys(mall) if m.bounds[3] > -770]) if FAR else unary_union([mall.intersection(box(-150, -746, -120, -737)), mall.intersection(box(-150, -760, -120, -752))]); mall = mall.difference(nose).difference(curb).buffer(0); walk = unary_union([walk, nose]).difference(unary_union([road, curb])).buffer(0)      # the paved ends of the mall
 def feet():
     d = open(f"{OUT}/buildings.bin", "rb").read(); n = struct.unpack_from("<i", d)[0]; p = 4; out = []
     for _ in range(n):
@@ -37,7 +52,7 @@ def feet():
         m = struct.unpack_from("<i", d, p)[0]; p += 4
         for _ in range(m):
             t, k = chr(d[p]), d[p + 1]; p += 2
-            if t in "GR" and k > 2 and -830 < cy < -640: out.append(Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0))
+            if t in "GR" and k > 2 and -1010 < cy < -640: out.append(Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0))
             p += k * 6
     return unary_union(out).buffer(-.35)
 yard = AREA.difference(unary_union([road, curb, walk, mall, feet()]))
@@ -59,7 +74,11 @@ def drape(g, up):
                     V, T = earcut.triangulate(r); S = [H(x, y) + (kerbh(x, y) if up else 0) for x, y in V]
                     for a, b, c in T: out.append((*V[a], S[a], *V[b], S[b], *V[c], S[c]))
     return out
+if FAR:      # Straus Park: paving with a bed along each side
+    park = unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Straus Park" for q in toloc(f["geometry"])]).difference(unary_union([road, curb])); bed = park.buffer(-1.6).difference(park.buffer(-5.2)); bed = bed.difference(box(-160, -872, -100, -866)); mall = unary_union([mall, bed]); walk = unary_union([walk, park]).difference(mall); yard = yard.difference(park)
+    front = walk.buffer(7); inner = yard.difference(front); yard = yard.intersection(front)      # behind the houses wide pieces do
 L = {"road": drape(road, 0), "curb": drape(curb, 1), "sidewalk": drape(walk, 1), "yard": drape(yard, 1), "parkgrass": drape(mall, 1)}
+if FAR: CELL = 16; L["yard"] += drape(inner, 1); CELL = 4
 def cells(a, b):
     t = {0., 1.}
     for k in (0, 1):
@@ -79,11 +98,11 @@ for f in load("forestry_trees"):
     g, p = f["geometry"], f["properties"]
     if not g or p.get("tpstructure") not in (None, "Full") or p.get("tpcondition") == "Dead": continue
     x, y = ll2loc(*g["coordinates"][:2]); n = (p.get("genusspecies") or "").split(" - ")[-1].strip() or "Unknown"
-    if not (-760 < y <= -700 and -280 < x < 180) or shapely.contains_xy(road, x, y) or any((x - t[0]) ** 2 + (y - t[1]) ** 2 < 1.2 for t in TR): continue
+    if not shapely.contains_xy(AREA, x, y) or shapely.contains_xy(road, x, y) or any((x - t[0]) ** 2 + (y - t[1]) ** 2 < 1.2 for t in TR): continue
     if n not in SP: SP.append(n)
     TR.append((x, y, min(60, max(2., float(p.get("dbh") or 6))) * .0254, SP.index(n)))
 s1 = lambda s: bytes([len(s.encode())]) + s.encode()
-with open(f"{OUT}/south_ground.bin", "wb") as f:
+with open(f"{OUT}/south_{'far' if FAR else 'ground'}.bin", "wb") as f:
     f.write(struct.pack("<i", len(L)))
     for k, T in L.items(): f.write(s1(k) + struct.pack("<i", len(T)) + np.array(T, "<f4").reshape(-1, 9).tobytes())
     f.write(struct.pack("<i", len(F)) + np.array(F, "<f4").reshape(-1, 8).tobytes())

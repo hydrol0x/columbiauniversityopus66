@@ -359,8 +359,8 @@ void main() {
                 emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), c), uHour.w) * glow * 2300. * mix(.07, 1., c * c * c) * k; } else
             if (vC.b < .82 && vC.r > .99) {      // flat panes: 205 in blue Butler's two door lanterns (milk glass, dark by day), 195 the bracket lanterns of the halls (thin frosting, they burn all day)
                 vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z); bool big = vC.b > .785; float dust = smoothstep(.12, 0., vL.z - (big ? 1.905 : .462)) * (.5 + .5 * vnoise(vL.xz * 60. + vI.z * 9.));
-                alb = (big ? vec3(.68, .71, .73) : vec3(.27, .245, .185)) * (1. - .28 * dust); rough = .16 + .4 * dust; float k = big ? paneGlass(vL - vec3(0., -.98, 2.215), vLN, v, .251, .12, 1.) : paneGlass(vL - vec3(0., -.50, .65), vLN, v, .180, .03, 0.);
-                emit = (big ? vec3(1., .92, .78) * step(.5, uHour.w) * glow * 450. : vec3(1., .74, .40) * .18 * (vI.w > 9.5 ? 0. : .5 + LAMPS * 680.)) * k * (1. - .3 * dust) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .16; } else
+                alb = (big ? vec3(.68, .71, .73) : vI.w > 8.5 ? vec3(.055, .053, .048) : vec3(.27, .245, .185)) * (1. - .28 * dust); rough = .16 + .4 * dust; float k = big ? paneGlass(vL - vec3(0., -.98, 2.215), vLN, v, .251, .12, 1.) : paneGlass(vL - vec3(0., -.50, .65), vLN, v, .180, .03, 0.);
+                emit = (big ? vec3(1., .92, .78) * step(.5, uHour.w) * glow * 450. : vec3(1., .74, .40) * .18 * (vI.w > 9.5 ? 0. : vI.w > 8.5 ? step(.0135, SWITCH) * LAMPS * 680. : .5 + LAMPS * 680.)) * k * (1. - .3 * dust) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .16; } else
             if (vC.b < .90 && vC.r > .99) { float k = sat(dot(N, V)), g = globeGlass(vLN.z, vLN, vI.z, k, alb, rough); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .9, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * settled(dist, .022, 2.6) * mix(g, g * 2.6 * (.26 + .74 * k * k), smoothstep(11., 4., dist)) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .22; } else      // round globes of the green lamps (225 in blue)
 #endif
             {float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); } }      // the lamp burns in the middle: white there, yellow at the rim
@@ -378,6 +378,8 @@ void main() {
         else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd);
             if (vE.y < .5) hudson(vP.xy, V, dist, dist / (uProj[1][1] * PIXH * .5) / sqrt(max(sat(V.z), .004)), alb, N, rough);
             if (vE.y > .5) { cls = 0.; rough = .05; float s = vnoise(vP.xy * .23 + 3.) * .6 + vnoise(vP.xy * 1.7) * .25 + vnoise(vP.xy * 9.) * .15; N = normalize(vec3(g * .16, 1.)); alb = mix(vec3(.0050, .0055, .0032), vec3(.0056, .0068, .0032), GRASSY * smoothstep(.30, .80, s)); } }
+        if (IS(LAMPGLOW) && uHour.w < .5 && vP.z > 77. && uKind != 1) emit = vec3(0.);      // the panes in St Paul's lantern stay dark in the fixed evening
+        if (IS(GLOBE) && uHour.w > .5 && vI.w > 9.5 && vI.w < 10.5 && (vC.b < .74 || vC.b > .82)) { float k = sat(dot(N, V)); emit += mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k) * LAMPS * 2300. * mix(.07, 1., k * k * k); }      // door and wall lamps that no night picture shows: taken to burn (area_nightlights.cpp)
     }
     else {
         float inv = m1.x; vec2 st = uv * inv; float disp = m2.y * inv * (body ? mix(.35, 1., smoothstep(5., 8., dist)) : 1.); vec2 gx = dFdx(st), gy = dFdy(st); float hgt = 1.; float pk = 0.; vec2 pr = vec2(.5);
