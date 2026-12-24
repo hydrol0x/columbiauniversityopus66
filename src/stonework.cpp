@@ -8,10 +8,10 @@ Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top
 namespace {
 struct Bond { float x, y; int kind; float A, B, shift, jit, gap, round, wear, off; int stain; float deep; float rise = 0; };       // corner of the flight; two block lengths, shift of every second step, scatter, gap, radius of the arris (m), depth of wear, how far blocks have moved, stains 0..15 (even), how much further back the blocks of the top step reach, height of a riser where it is not the usual one
 const Bond BOND[] = {
-    {-50, -89, 1, 3.80f, 3.70f, .45f, .16f, .008f, .024f, .008f, .0045f, 5, 0},            // College Walk up to Low Plaza: pink granite, very round arrises
-    {-20.8f, -61.7f, 0, 3.0f, 2.06f, 2.53f, .03f, .005f, .013f, .006f, .0035f, 12, .255f}, {-20.8f, -54.35f, 0, 3.0f, 2.06f, 2.53f, .05f, .005f, .013f, .006f, .0040f, 13, .24f},
-    {-15.8f, -43, 7, 2.30f, 2.30f, 1.15f, .22f, .010f, .013f, .006f, .0055f, 8, 0},       // Low's upper flight
-    {-23.2f, -123.4f, 2, 2.75f, 2.35f, .90f, .18f, .007f, .014f, .005f, .0035f, 7, 0},     // down to South Lawn
+    {-50, -87.9f, 1, 3.80f, 3.70f, .45f, .16f, .008f, .024f, .008f, .0045f, 5, 0, .1545f},            // College Walk up to Low Plaza: pink granite, very round arrises; nine risers (owner's film, 526 and 532)
+    {-20.8f, -61.7f, 0, 3.0f, 2.06f, 2.53f, .03f, .005f, .006f, .004f, .0035f, 6, .255f}, {-20.8f, -54.35f, 0, 3.0f, 2.06f, 2.53f, .05f, .005f, .006f, .004f, .0040f, 7, .24f},
+    {-15.8f, -43, 7, 2.30f, 2.30f, 1.15f, .22f, .010f, .013f, .006f, .0055f, 5, 0},       // Low's upper flight
+    {-23.2f, -123.4f, 2, 2.75f, 2.35f, .90f, .18f, .007f, .014f, .005f, .0035f, 4, 0},     // down to South Lawn
     {-24.3f, 65, 3, 2.60f, 2.40f, 1.25f, .15f, .006f, .012f, .003f, .0025f, 5, 0},          // Uris
     {-47.5f, -122.6f, 4, 2.40f, 2.30f, 1.2f, .15f, .006f, .012f, .003f, .0025f, 4, 0}, {41.6f, -123.6f, 9, 2.70f, 2.70f, 1.35f, .10f, .006f, .012f, .003f, .0025f, 4, 0},
     {45.3f, -259.55f, 10, 1.75f, 1.55f, .85f, .24f, .016f, .012f, .008f, .0060f, 6, 0},      // up from John Jay's door: old brown blocks set in cement
@@ -23,9 +23,9 @@ const Bond BOND[] = {
 struct Tone { float share; vec3 a; };
 // albedo of the kinds of granite, most common first
 const Tone TONE[16][5] = {
-    {{1.f, {.332f, .316f, .284f}}, {.17f, {.335f, .311f, .267f}}, {.12f, {.332f, .305f, .282f}}, {.045f, {.280f, .292f, .305f}}, {.06f, {.365f, .358f, .335f}}},
-    {{1.f, {.294f, .209f, .187f}}, {.24f, {.289f, .224f, .171f}}, {.20f, {.267f, .177f, .158f}}, {.06f, {.299f, .235f, .207f}}, {.03f, {.247f, .206f, .179f}}},
-    {{1.f, {.342f, .270f, .198f}}, {.18f, {.342f, .257f, .202f}}, {.09f, {.303f, .281f, .256f}}, {.10f, {.318f, .239f, .184f}}, {.06f, {.364f, .311f, .247f}}},
+    {{1.f, {.360f, .356f, .350f}}, {.17f, {.362f, .350f, .334f}}, {.12f, {.352f, .344f, .342f}}, {.045f, {.300f, .312f, .325f}}, {.06f, {.392f, .390f, .380f}}},      // Low's lower flights: grey-white in the sun (sept 550 to 600, 1736 to 1794)
+    {{1.f, {.236f, .151f, .119f}}, {.24f, {.238f, .160f, .119f}}, {.20f, {.216f, .135f, .106f}}, {.06f, {.246f, .172f, .138f}}, {.03f, {.200f, .146f, .122f}}},      // warm buff-pink, one tone from end to end (sept 510, 532)
+    {{1.f, {.315f, .285f, .266f}}, {.18f, {.317f, .275f, .268f}}, {.09f, {.290f, .292f, .296f}}, {.10f, {.292f, .250f, .236f}}, {.06f, {.342f, .325f, .308f}}},      // pale grey-pink (sept 20, 498)
     {{1.f, {.243f, .173f, .176f}}, {.20f, {.221f, .157f, .163f}}, {.18f, {.258f, .190f, .188f}}, {.06f, {.227f, .182f, .186f}}, {0, {}}},
     {{1.f, {.315f, .238f, .196f}}, {.18f, {.300f, .234f, .200f}}, {.15f, {.335f, .250f, .200f}}, {.05f, {.300f, .222f, .176f}}, {0, {}}},
     {{1.f, {.375f, .345f, .312f}}, {.16f, {.390f, .345f, .298f}}, {.12f, {.345f, .330f, .318f}}, {.08f, {.400f, .345f, .318f}}, {0, {}}},
@@ -78,6 +78,10 @@ void row(float w, int k, const Bond& B, Rng& g, std::vector<float>& ends) {
     const float per = B.A + B.B; ends = {0}; float x = w / 2 - B.B / 2 + (k & 1 ? B.shift : 0); x -= per * std::ceil(x / per); int i = 0; std::vector<float> c; while (x < w + per) { c.push_back(x + B.jit * g.gauss() * .6f); x += i & 1 ? B.A : B.B; i++; }
     for (float q : c) { if (q < .45f || q > w - .45f || q - ends.back() < .5f) continue; ends.push_back(q); } ends.push_back(w); if (B.jit > .12f) for (size_t j = 1; j + 1 < ends.size(); j++) if (g.f() < .035f && ends[j + 1] - ends[j] > 2.f) ends.insert(ends.begin() + long(j) + 1, ends[j] + g.range(.8f, 1.2f));      // now and then a short piece let in
 }
+// Of the steps up to Low Plaza each has a block of white-grey granite under the middle rail, the last but one also a longer course east of it, and a single one is let in here and there (owner's film, 526 and 532). s: distance from that rail
+void greyJoints(std::vector<float>& e, float xm, int k, int n, Rng& g) { float a = xm - 2.0f + g.range(-.3f, .3f), c = xm + 1.6f + g.range(-.25f, .25f); if (k == n - 2) c = xm + 4.0f; std::vector<float> o; for (float q : e) if (q <= .001f || (q < a - .7f) || q > c + .7f) o.push_back(q); o.push_back(a); o.push_back(c); if (c - a > 4) o.push_back(a + 3.0f); std::sort(o.begin(), o.end()); e = o; }
+bool isGrey(float s, int k, int n, Rng& g) { return (s > -1.8f && s < (k == n - 2 ? 3.9f : 1.4f)) || g.f() < .03f; }
+Tint greyTone(Rng& g) { const float l = 1 + .035f * clampf(g.gauss(), -1.8f, 1.8f); return {enc(.255f * l), enc(.242f * l), enc(.236f * l)}; }
 const Bond& bondOf(float x, float y) { for (auto& q : BOND) if (std::fabs(q.x - x) < .3f && std::fabs(q.y - y) < .3f) return q; return BOND[sizeof(BOND) / sizeof(BOND[0]) - 1]; }
 }  // namespace
 
@@ -87,17 +91,17 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
     if (d == 'N') b.frame({x0, y0, 0}, 0); else if (d == 'S') { b.frame({x1, y1, 0}, PI); std::swap(a0, a1); } else if (d == 'E') { b.frame({x0, y1, 0}, -PI / 2); std::swap(a0, a1); } else b.frame({x1, y0, 0}, PI / 2);
     // a very wide flight follows the fall of the pavement along its top or foot with the same number of steps from end to end (College Walk falls 85 cm along the steps up to Low Plaza, 36 along those to South Lawn)
     const float da = std::fabs(a1 - a0), db = std::fabs(b1 - b0); const bool fall = d == 'N' && w > 20 && std::max(da, db) < .012f * w && std::max(da, db) > .05f; const float mean = (b0 + b1 - a0 - a1) / 2;
-    const Bond& B = bondOf(x0, y0); if (B.rise) rise = B.rise; const bool open = B.kind == 15; const int n = std::max(1, int((fall ? mean / .143f : (top - bot) / rise) + .5f)); const float r = (top - bot) / n, run = L / n; const size_t first = b.v.size(); const Tint t0 = b.tint;
+    const Bond& B = bondOf(x0, y0); if (B.rise) rise = B.rise; const bool open = B.kind == 15; const int n = std::max(1, int((fall ? mean / (B.rise ? B.rise : .143f) : (top - bot) / rise) + .5f)); const float r = (top - bot) / n, run = L / n; const size_t first = b.v.size(); const Tint t0 = b.tint;
     const bool stone = m == M_JURA || m == M_GRANITE || m == M_PINKGRANITE; const Mat ms = !stone ? m : m == M_PINKGRANITE || B.kind == 1 ? M_STEPPINK : M_STEP;
     { auto f = [](uint8_t c) { float x = c / 255.f; return x * x * (x * .3f + .7f); }; gTone = {1.12f * f(t0.r), 1.08f * f(t0.g), 1.03f * f(t0.b)}; }
     if (stone) {
         Rng g(uint64_t(std::fabs(x0 * 73 + y0 * 137) * 10) + 5); const bool near = std::fabs(y0) < 260 && std::fabs(x0) < 125; std::vector<float> e;
         for (int k = 0; k < n; k++) {
-            const float z = k == n - 1 ? top : top - (n - 1 - k) * r, y = k * run; row(w, n - 1 - k, B, g, e); const float ye = k == n - 1 ? run - .025f + B.deep : run;
-            for (size_t j = 0; j + 1 < e.size(); j++) { const float h = B.gap * g.range(.3f, .75f) / 2; b.tint = toneOf(B.kind, g); Bond C = B; if (!j || j + 2 == e.size()) C.off *= .5f; block(b, e[j] + (j ? h : 0), e[j + 1] - (j + 2 < e.size() ? h : 0), y, z, r, ye, .03f, C, ms, g, near, false, k == n - 1 && B.kind); }
+            const float z = k == n - 1 ? top : top - (n - 1 - k) * r, y = k * run; row(w, n - 1 - k, B, g, e); const bool grey = B.kind == 1 && w > 60; if (grey) greyJoints(e, -.45f - x0, k, n, g); const float ye = k == n - 1 ? run - .025f + B.deep : run;
+            for (size_t j = 0; j + 1 < e.size(); j++) { const float h = B.gap * g.range(.3f, .75f) / 2; b.tint = toneOf(B.kind, g); const bool pale = grey && isGrey((e[j] + e[j + 1]) / 2 - (-.45f - x0), k, n, g); if (pale) b.tint = greyTone(g); Bond C = B; if (!j || j + 2 == e.size()) C.off *= .5f; block(b, e[j] + (j ? h : 0), e[j + 1] - (j + 2 < e.size() ? h : 0), y, z, r, ye, k ? .03f : .14f, C, pale ? M_STEP : ms, g, near, false, k == n - 1 && B.kind); }
             // the bed behind the joints, in the dark
-            const bool mortar = B.kind == 10; const float in = mortar ? .007f : .016f; b.tint = mortar ? Tint{158, 158, 162} : B.kind == 1 || open ? Tint{120, 108, 92} : Tint{66, 60, 52}; size_t v = b.v.size(); const float yb = ye + (k == n - 1 ? .15f : 0);      // reaches under the landing, so that no light shows between
-            b.quad({0, y + in, z - r - .03f}, {w, y + in, z - r - .03f}, {w, y + in, z - in}, {0, y + in, z - in}, ms); b.quad({0, y + in, z - in - .002f}, {w, y + in, z - in - .002f}, {w, y + yb, z - in - .002f}, {0, y + yb, z - in - .002f}, ms); for (; v < b.v.size(); v++) b.v[v].ex[2] = mortar || B.kind == 1 || open ? 200 : 110;
+            const bool mortar = B.kind == 10; const float in = mortar ? .007f : .016f, fi = B.kind == 1 ? .034f : in;      /* the quarry-faced fronts of College Walk bulge and sink by more than a centimetre */ b.tint = mortar ? Tint{158, 158, 162} : B.kind == 1 || open ? Tint{120, 108, 92} : Tint{66, 60, 52}; size_t v = b.v.size(); const float yb = ye + (k == n - 1 ? .15f : 0);      // reaches under the landing, so that no light shows between
+            b.quad({0, y + fi, z - r - .03f}, {w, y + fi, z - r - .03f}, {w, y + fi, z - in}, {0, y + fi, z - in}, ms); b.quad({0, y + in, z - in - .002f}, {w, y + in, z - in - .002f}, {w, y + yb, z - in - .002f}, {0, y + yb, z - in - .002f}, ms); for (; v < b.v.size(); v++) b.v[v].ex[2] = mortar || B.kind == 1 || open ? 200 : 110;
             b.tint = toneOf(B.kind, g, .3f); const float zl = open ? z - r : bot - .3f, yl = open ? y + ye : L; b.quad({0, yl, zl}, {0, y + .008f, zl}, {0, y + .008f, z - .008f}, {0, yl, z - .008f}, ms); b.quad({w, y + .008f, zl}, {w, yl, zl}, {w, yl, z - .008f}, {w, y + .008f, z - .008f}, ms);
             if (open) for (int e = 0; e < 2; e++) {      // the ends of the steps show, a little proud of the wall that carries them (seconds 86, 90 and 202)
                 const float x = e ? w : 0, q = e ? w - .05f : .05f, ya = y + .02f, yb = y + run + .02f, zb = bot - .3f; b.quad({std::min(x, q), y, z - r}, {std::max(x, q), y, z - r}, {std::max(x, q), y + ye, z - r}, {std::min(x, q), y + ye, z - r}, ms);
@@ -120,9 +124,9 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
 }
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise) { stairFlight(b, x0, y0, x1, y1, d, a0, a1, b0, b1, m, rise, nullptr); }
 // Flat slabs in rows along x: landings and borders. depths = depth of each row from the south; zAt gives the paving they lie in.
-static void slabRows(MeshBuilder& b, float x0, float y0, float x1, const std::vector<float>& depths, int kind, int stain, float A, float B2, const std::function<float(float, float)>& zAt) {
+static void slabRows(MeshBuilder& b, float x0, float y0, float x1, const std::vector<float>& depths, int kind, int stain, float A, float B2, const std::function<float(float, float)>& zAt, float rail = 1e9f, const std::vector<float>& cuts = {}, vec3 tone = {}) {      // rail: grey blocks lie to either side of this x
     const Tint t0 = b.tint; b.frame({0, 0, 0}); Bond B{0, 0, kind, A, B2, (A + B2) * .27f, .22f, .007f, .006f, 0, .0025f, stain, 0}; Rng g(uint64_t(std::fabs(x0 * 31 + y0 * 57) * 10) + 9); std::vector<float> e; float y = y0; int k = 0;
-    for (float dp : depths) { row(x1 - x0, k++, B, g, e); for (size_t j = 0; j + 1 < e.size(); j++) { b.tint = toneOf(kind, g); float a = x0 + e[j] + (j ? .0025f : 0), c = x0 + e[j + 1] - (j + 2 < e.size() ? .0025f : 0); size_t v = b.v.size(); block(b, a, c, y + .0025f, 0, .1f, dp - .005f, 0, B, kind == 1 ? M_STEPPINK : M_STEP, g, true, true); for (; v < b.v.size(); v++) b.v[v].p.z += zAt(b.v[v].p.x, b.v[v].p.y); } y += dp; }
+    for (float dp : depths) { row(x1 - x0, k++, B, g, e); if (!cuts.empty()) { e = {0}; for (float q : cuts) if (q - x0 > .4f && q < x1 - .4f) e.push_back(q - x0); e.push_back(x1 - x0); B.kind = 10; } for (size_t j = 0; j + 1 < e.size(); j++) { if (!cuts.empty()) B.stain = e[j + 1] - e[j] > 1.2f ? stain : 2;  const bool pale = std::fabs(x0 + (e[j] + e[j + 1]) / 2 - rail) < 1.9f; b.tint = pale ? greyTone(g) : toneOf(kind, g); if (tone.x > 0) b.tint = stoneTint(tone * g.range(.95f, 1.05f)); if (rail < 1e8f) { b.tint = {uint8_t(b.tint.r * .93f), uint8_t(b.tint.g * .945f), uint8_t(b.tint.b * .95f)}; } float a = x0 + e[j] + (j ? .0025f : 0), c = x0 + e[j + 1] - (j + 2 < e.size() ? .0025f : 0); size_t v = b.v.size(); block(b, a, c, y + .0025f, 0, .1f, dp - .005f, 0, B, kind == 1 && !pale ? M_STEPPINK : M_STEP, g, true, true); for (; v < b.v.size(); v++) b.v[v].p.z += zAt(b.v[v].p.x, b.v[v].p.y); } y += dp; }
     b.tint = t0;
 }
 // What lies between the flights: Low's landing and the border of its terrace, the pale strip at the foot of the pink steps;
@@ -140,12 +144,15 @@ static void sideKerb(MeshBuilder& b, float xa, float xc, float y0, float y1, flo
 }
 void stepSlabs(World& w) {
     MeshBuilder& b = w.st; const float XA = -20.8f, XB = 20.2f; auto level = [](float z) { return [z](float, float) { return z; }; };
-    slabRows(b, XA, -56.495f, XB, {1.655f, .495f}, 0, 11, 2.06f, 3.0f, level(45.093f)); slabRows(b, XA, -49.52f, XB, {1.07f}, 0, 9, 2.4f, 2.1f, level(46.522f));
+    // the middle landing: slabs of 1.73 and .62 m in turn right through its depth, a brown stain in the middle of every wide one (owner's film, 1740 to 1760)
+    std::vector<float> cut; for (int k = -9; k <= 9; k++) for (float e : {-.865f, .865f}) cut.push_back(-.47f + 2.35f * k + e); slabRows(b, XA, -56.495f, XB, {2.15f}, 0, 7, 2.06f, 3.0f, level(45.093f), 1e9f, cut);
+    // the head of the flight: one row of coarse grey granite from the top riser to the brick, pale cement in its joints (owner's film, 1750)
+    cut.clear(); for (int k = -7; k <= 7; k++) cut.push_back(-.47f + 2.9f * k); slabRows(b, XA, -50.264f, XB, {1.814f}, 0, 14, 2.9f, 2.9f, level(46.529f), 1e9f, cut, {.135f, .134f, .134f});
     for (auto& s : w.stairR) {
         if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) { auto z = [&](float x, float y) { return w.groundZ(x, std::max(y, s.r[3] + .40f)) + .012f; }; slabRows(b, s.r[0], s.r[3] + .002f, s.r[2], {.77f}, 8, 6, 2.6f, 2.2f, z); for (int e = 0; e < 2; e++) { const float xo = e ? s.r[2] : s.r[0] - 2.4f; slabRows(b, xo, -120.50f, xo + 2.4f, {s.r[3] + 120.50f + .772f}, 8, 6, 1.4f, 1.0f, z); } }      // the band goes on before the piers (seconds 122 and 158)
         if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) for (int e = 0; e < 2; e++) sideKerb(b, e ? s.r[2] - .04f : s.r[0] - .28f, e ? s.r[2] + .28f : s.r[0] + .04f, s.r[1], s.r[3], s.r[3] - .05f, s.a[e], s.b[e], stoneTint({.30f, .245f, .205f}));
         if (s.d == 'N' && std::fabs(s.r[1] + 122.6f) < .1f && s.r[0] < -40) sideKerb(b, s.r[2] - .02f, s.r[2] + .62f, s.r[1], s.r[3], s.r[3] + .5f, s.a[1], s.b[1], stoneTint({.200f, .178f, .150f}));
-        if (s.d == 'N' && std::fabs(s.r[1] + 89) < .1f && s.r[2] - s.r[0] > 60) slabRows(b, s.r[0], s.r[1] - .47f, s.r[2], {.485f}, 6, 4, 2.9f, 3.4f, [&](float x, float y) { return std::max(w.groundZ(x, y - .02f), w.groundZ(x, s.r[1] - .5f)) + .009f; });
+        if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) slabRows(b, s.r[0], -88.92f, s.r[2], {.51f, .51f}, 1, 5, 2.9f, 3.4f, [&](float x, float y) { return w.groundZ(x, std::min(y, -87.95f)) + .009f; }, -.45f);      // two rows of flat slabs before the first riser
     }
     b.frame({0, 0, 0}); b.tint = stoneTint({.27f, .245f, .225f}); const float XC = -.15f, y0 = -53.095f, y1 = -50.25f, z0 = 45.757f, z1 = 46.55f, yb = -49.78f; b.box({XC - .98f, -52.0f, 45.0f}, {XC + .98f, yb, 46.522f}, M_GRANITE_PALE, 16);
     for (int s = -1; s <= 1; s += 2) { const float a = XC + s * .97f, c = XC + s * 1.31f, l = std::min(a, c), h = std::max(a, c); auto side = [&](float x, bool east) { vec3 p{x, y0, 45.0f}, q{x, yb, 45.0f}, r{x, yb, z1}, t{x, y1, z1}, u{x, y0, z0}; std::vector<vec3> f = east ? std::vector<vec3>{p, q, r, t, u} : std::vector<vec3>{q, p, u, t, r}; b.poly(f, M_GRANITE_PALE); };
