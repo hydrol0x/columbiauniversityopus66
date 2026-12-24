@@ -27,6 +27,8 @@ void groundPatches(World& w) {
     // the head of the steps before Butler's west side and the pockets beside the lights at both ends of its long flight
     patch("brick", -48.0f, -120.65f, -42.3f, -120.0f, northOf(-119.95f), 41); patch("brick", -23.6f, -120.8f, -23.2f, -120.0f, northOf(-119.95f), 41.2f); patch("brick", 21.4f, -120.8f, 22.6f, -120.0f, northOf(-119.95f), 41.2f);
     // joints between Uris's coping and its east terrace, and along the paving east of Fairchild; a finger lower than the bands of stone that cross them
+    // the strip between 116th Street's paving and the Law School's wall, open above the pit
+    patch("yard", 150.2f, 20.0f, 163.4f, 23.2f, [](float x, float) { return 41.38f + .051f * (x - 154); }, 41.8f);
     patch("brick", 35.0f, 76.4f, 35.1f, 123.5f, [](float, float) { return 47.785f; }, 47); patch("panel", 48.0f, 126.4f, 48.115f, 146.9f, [](float, float) { return 46.265f; }, 46.27f);
     w.buildGroundIndex();
 }

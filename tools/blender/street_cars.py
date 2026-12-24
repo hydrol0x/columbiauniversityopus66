@@ -197,7 +197,7 @@ class Car:
             for sg in (1, -1):
                 c = sf(s.mir[0], 0, s.mir[1], "x")[0]; x = c[1]; y = -s.mir[0]; z = s.mir[1]
                 with b.at(sg * (x + .125), y, z + .045 * s.mirs, sc=(sg, 1, s.mirs)):
-                    n = 12 if q == 0 else 7; m = 6 if q == 0 else 3; v = []; f = []
+                    n = 20 if q == 0 else 7; m = 8 if q == 0 else 3; v = []; f = []
                     for i in range(m + 1):          # housing: rounded box closing toward the front
                         u = i / m; k = (1 - (1 - u) ** 3.2) ** .42 if i else 0
                         for j in range(n): a = 2 * pi * j / n; ca, sa = cos(a), sin(a); e = .62; v.append((.112 * k * math.copysign(abs(ca) ** e, ca) + .012 * (1 - k), -.085 + .15 * u - .02 * ca * k * (1 - 0), .068 * k * math.copysign(abs(sa) ** e, sa) * (1 + .12 * ca)))
@@ -229,7 +229,7 @@ def rails(s, b):
 
 COMMON = dict(lines=[], haunch=[], flush=[], novent=True, taper_r=.09, taper_f=.04, hbow=.10, hcrown=.055, hcrease=.007, wbow=.2, rbow=.15, gcrown=.11, tilt=-.012, pinch=.03, crease=.008, crz=.80, crt=-.028, scallop=.02, flare=.014, kh=.06, kg=.085, kf=.09, kr=.08, fsweep=.36, fpow=3.4, rsweep=.27, rpow=3.6, ztc=.30, wellx=.56, cladding=False, wstyle=0,
     rimc=("SASH", (222, 224, 228)), rail=.062, rwside=.075, qpost=True, hatch=False, prec=None, recess=dict(grille=.03, vent=.012, prec=.02), pull=None, paint=CP, dltop=None, rwpoly=None, rhz=None, extra=None, reg="KRW 4817", regw=False, archp=2., cladw=.055, band=False, cutaway=False, eyer=.022, mirs=1, mirm=None, cowlx=.70, tailres=.15, apron=.03,  sill=.075, fin=-1.02)
-SEDAN = dict(COMMON, L2=2.43, W2=.92, R=.345, arch=.376, wf=1.44, wr=-1.39, track=1.6, tw=.22, rim=.252, wstyle=4, belt=.99, crease=.0, scallop=.0, hbow=.08, hcrown=.05, fsweep=.30, fpow=3.6, rsweep=.20, rpow=4., kf=.07, kr=.06, kh=.05, kg=.08, flare=.008, hcrease=.011, wbow=.17, rbow=.12, gcrown=.095, tilt=-.010, taper_r=.08, wellx=.56, sill=.085, apron=.05,
+SEDAN = dict(COMMON, L2=2.43, W2=.92, R=.345, arch=.386, wf=1.44, wr=-1.39, track=1.6, tw=.22, rim=.252, wstyle=4, belt=.99, crease=.0, scallop=.0, hbow=.08, hcrown=.05, fsweep=.30, fpow=3.6, rsweep=.20, rpow=4., kf=.07, kr=.06, kh=.05, kg=.08, flare=.008, hcrease=.011, wbow=.17, rbow=.12, gcrown=.095, tilt=-.010, taper_r=.08, wellx=.56, sill=.085, apron=.05,
     lines=[(.872, -.048, .034, .085, .13, -2.5, 2.3), (.365, -.05, .026, .10, .07, -1.05, 1.1)], haunch=[(-1.45, .82, .022, .48, .15), (1.42, .78, .012, .42, .14)],
     hood=[(2.62, .56), (2.48, .70), (2.38, .775), (2.22, .825), (2.0, .863), (1.7, .902), (1.4, .938), (1.15, .965), (.9, .982), (0, 1.0), (-1.2, 1.035), (-1.65, 1.082), (-1.95, 1.105), (-2.2, 1.118), (-2.32, 1.122), (-2.4, 1.105), (-2.6, .98)],
     green=[(1.5, .70), (1.3, .858), (1.1, .985), (.85, 1.128), (.6, 1.258), (.4, 1.345), (.2, 1.402), (-.05, 1.436), (-.35, 1.448), (-.7, 1.435), (-1.0, 1.398), (-1.3, 1.332), (-1.6, 1.243), (-1.9, 1.142), (-2.1, 1.065), (-2.3, .96)],
@@ -245,7 +245,7 @@ SEDAN = dict(COMMON, L2=2.43, W2=.92, R=.345, arch=.376, wf=1.44, wr=-1.39, trac
     grid=([-2.6, -2.47, -2.41, -2.34, -2.24, -2.1, -1.95, -1.8, -1.64, -1.5, -1.36, -1.2, -1.02, -.84, -.62, -.36, -.1, .14, .32, .46, .62, .8, .96, 1.08, 1.2, 1.34, 1.5, 1.68, 1.84, 1.98, 2.1, 2.2, 2.29, 2.37, 2.45, 2.6], [0, .2, .4, .6, .78, 1.1], [0, lambda s: .24, lambda s: .30 - .02 * s, lambda s: .335 - .05 * s, lambda s: .365 - .05 * s, lambda s: .40 - .05 * s, lambda s: .56 - .02 * s, lambda s: .74 - .03 * s, lambda s: .838 - .048 * s, lambda s: .872 - .048 * s, lambda s: .905 - .046 * s, lambda s: .985 - .015 * s, .10, .28, .55, 1.0]))
 sedan = Car(**SEDAN)
 
-SUV = dict(SEDAN, L2=2.30, W2=.925, R=.366, arch=.403, archp=2.3, wstyle=7, wf=1.375, wr=-1.315, track=1.61, tw=.235, rim=.264, belt=1.12, cladding=True, cladw=.045, hatch=True, crz=1.0, crt=-.045, crease=.0, sill=.16, apron=.10, scallop=.0, kg=.07, kh=.05, kr=.055, kf=.055, hbow=.07, hcrown=.045, fsweep=.25, fpow=3.8, rsweep=.15, rpow=4.4, gcrown=.07, taper_r=.05, taper_f=.03, hcrease=.012, wellx=.58, flare=.010,
+SUV = dict(SEDAN, L2=2.30, W2=.925, R=.366, arch=.411, archp=2.3, wstyle=7, wf=1.375, wr=-1.315, track=1.61, tw=.235, rim=.264, belt=1.12, cladding=True, cladw=.045, hatch=True, crz=1.0, crt=-.045, crease=.0, sill=.16, apron=.10, scallop=.0, kg=.07, kh=.05, kr=.055, kf=.055, hbow=.07, hcrown=.045, fsweep=.25, fpow=3.8, rsweep=.15, rpow=4.4, gcrown=.07, taper_r=.05, taper_f=.03, hcrease=.012, wellx=.58, flare=.010,
     lines=[(.985, -.045, .036, .09, .14, -2.4, 2.2), (.50, -.06, .028, .11, .07, -1.0, 1.05)], haunch=[(-1.40, .93, .022, .48, .17), (1.38, .93, .012, .42, .15)],
     hood=[(2.5, .80), (2.36, .92), (2.26, .985), (2.1, 1.022), (1.9, 1.045), (1.6, 1.068), (1.3, 1.088), (1.05, 1.105), (.8, 1.115), (0, 1.12), (-1.2, 1.13), (-2.4, 1.13)],
     green=[(1.5, .82), (1.3, .965), (1.1, 1.11), (.85, 1.29), (.62, 1.448), (.44, 1.555), (.25, 1.622), (0, 1.660), (-.4, 1.688), (-.9, 1.686), (-1.4, 1.664), (-1.8, 1.632), (-2.0, 1.608), (-2.1, 1.590), (-2.4, 1.52)],
@@ -313,7 +313,7 @@ SUVL = dict(SUV, L2=2.66, W2=1.015, R=.41, arch=.458, archp=2.7, cladding=False,
     grid=([-2.86, -2.66, -2.5, -2.32, -2.1, -1.9, -1.7, -1.5, -1.3, -1.05, -.8, -.5, -.2, .1, .35, .55, .75, .95, 1.12, 1.28, 1.42, 1.6, 1.78, 1.96, 2.1, 2.24, 2.38, 2.5, 2.6, 2.72, 2.86], [0, .22, .44, .66, .87, 1.22], [0, lambda s: .36, lambda s: .52 - .02 * s, lambda s: .72, lambda s: .94 - .01 * s, lambda s: 1.08 - .02 * s, lambda s: 1.15 - .012 * s, lambda s: 1.21 - .008 * s, lambda s: 1.27 - .006 * s, .22, .45, .7, 1.0]))
 suvl = Car(**SUVL)
 
-HATCH = dict(SEDAN, L2=2.13, W2=.895, R=.330, arch=.360, wf=1.27, wr=-1.33, track=1.55, tw=.205, rim=.235, wstyle=6, belt=.995, hatch=True, kr=.06, rsweep=.20, taper_r=.09, fsweep=.28,
+HATCH = dict(SEDAN, L2=2.13, W2=.895, R=.330, arch=.369, wf=1.27, wr=-1.33, track=1.55, tw=.205, rim=.235, wstyle=6, belt=.995, hatch=True, kr=.06, rsweep=.20, taper_r=.09, fsweep=.28,
     lines=[(.872, -.048, .030, .08, .13, -2.2, 2.0), (.365, -.05, .022, .10, .07, -1.0, .95)], haunch=[(-1.36, .84, .022, .42, .15), (1.25, .79, .012, .40, .14)],
     hood=[(2.3, .62), (2.17, .745), (2.06, .815), (1.9, .858), (1.6, .905), (1.3, .945), (1.0, .972), (.9, .98), (0, 1.0), (-1.2, 1.02), (-2.3, 1.02)],
     green=[(1.4, .74), (1.2, .892), (1.0, 1.02), (.75, 1.17), (.5, 1.30), (.3, 1.378), (.1, 1.432), (-.2, 1.470), (-.6, 1.478), (-1.0, 1.460), (-1.4, 1.422), (-1.7, 1.378), (-1.85, 1.352), (-2.2, 1.25)],
@@ -327,7 +327,7 @@ HATCH = dict(SEDAN, L2=2.13, W2=.895, R=.330, arch=.360, wf=1.27, wr=-1.33, trac
 hatch = Car(**HATCH)
 
 # ---- cars of ten and more years ago: rounder, with a drooping nose and tall lamps
-SEDANB = dict(COMMON, L2=2.44, W2=.92, R=.342, arch=.376, wf=1.485, wr=-1.34, track=1.6, tw=.215, rim=.240, wstyle=5, crease=0., lines=[(.80, -.028, .022, .09, .13, -2.5, 2.3), (.33, -.03, .016, .10, .06, -1.1, 1.15)], belt=.96,
+SEDANB = dict(COMMON, L2=2.44, W2=.92, R=.342, arch=.385, wf=1.485, wr=-1.34, track=1.6, tw=.215, rim=.240, wstyle=5, crease=0., lines=[(.80, -.028, .022, .09, .13, -2.5, 2.3), (.33, -.03, .016, .10, .06, -1.1, 1.15)], belt=.96,
     hood=[(2.62, .56), (2.46, .66), (2.32, .735), (2.1, .80), (1.8, .862), (1.5, .905), (1.2, .94), (.9, .955), (0, .96), (-1.2, .99), (-1.65, 1.045), (-2.0, 1.068), (-2.28, 1.07), (-2.4, 1.075), (-2.6, 1.02)],
     green=[(1.45, .72), (1.25, .865), (1.05, .985), (.8, 1.13), (.55, 1.262), (.35, 1.352), (.15, 1.413), (-.15, 1.443), (-.5, 1.438), (-.85, 1.4), (-1.15, 1.322), (-1.45, 1.205), (-1.7, 1.095), (-1.9, 1.0), (-2.1, .89)],
     side=[(.14, 0.790), (.2, 0.835), (.28, 0.872), (.4, 0.888), (.55, 0.900), (.7, 0.906), (.8, 0.898), (.88, 0.878), (.94, 0.850), (.98, 0.822), (1.05, 0.785), (1.2, 0.718), (1.35, 0.642), (1.5, 0.560)],
@@ -362,7 +362,7 @@ class Minivan(Car):
         Car.cuts(s, sh)
         if L.Q == 0: Z = lambda P: P[:, 2]; S = lambda P: P[:, 0]; sh.rect((lambda P: -2.28 - S(P), lambda P: S(P) + 1.06, lambda P: s.trk - Z(P), lambda P: Z(P) - s.trk - .022), "track", labels=("body",), where=lambda c, n: (n[:, 1] > .3) & (c[:, 0] < -.9))
         return sh
-MINIVAN = dict(SUV, L2=2.56, W2=.995, R=.355, arch=.392, archp=2., wf=1.56, wr=-1.50, track=1.72, tw=.235, rim=.255, wstyle=0, belt=1.12, cladding=False, sill=.09, apron=.05, wellx=.62, trk=1.055, flare=.007, fsweep=.34, fpow=3.2, rsweep=.14, rpow=4.4, gcrown=.055, taper_r=.035, taper_f=.05, hbow=.09,
+MINIVAN = dict(SUV, L2=2.56, W2=.995, R=.355, arch=.399, archp=2., wf=1.56, wr=-1.50, track=1.72, tw=.235, rim=.255, wstyle=0, belt=1.12, cladding=False, sill=.09, apron=.05, wellx=.62, trk=1.055, flare=.007, fsweep=.34, fpow=3.2, rsweep=.14, rpow=4.4, gcrown=.055, taper_r=.035, taper_f=.05, hbow=.09,
     lines=[(.985, -.02, .024, .08, .14, -2.6, 2.3), (.46, -.03, .024, .10, .07, -1.05, 1.1)], haunch=[(-1.55, .92, .014, .5, .17), (1.56, .88, .012, .42, .15)],
     hood=[(2.8, .70), (2.62, .84), (2.5, .925), (2.34, .985), (2.1, 1.035), (1.85, 1.075), (1.6, 1.11), (1.3, 1.135), (0, 1.14), (-1.2, 1.14), (-2.7, 1.14)],
     green=[(1.95, .86), (1.75, 1.01), (1.55, 1.14), (1.3, 1.295), (1.05, 1.435), (.8, 1.555), (.6, 1.632), (.35, 1.695), (0, 1.735), (-.5, 1.752), (-1.1, 1.748), (-1.7, 1.725), (-2.1, 1.70), (-2.3, 1.68), (-2.7, 1.60)],
