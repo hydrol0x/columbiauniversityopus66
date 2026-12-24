@@ -4,7 +4,7 @@ corner: 3 f32 place, normal 10:10:10:2, 2 u16 uv, 4 u8 bones, 4 u8 weights, u8 l
 import struct, numpy as np
 from skeleton import *
 KIND = dict(plain=0, skin=1, hair=2, eye=3, denim=4, knit=5, shell=6, rubber=7, leather=8)
-TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, cap=6, eyes=7)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
+TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, umbrella=5, cap=6, eyes=7)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
 def tint(name): return next((t for k, t in TINT.items() if name.startswith(k)), 7)
 def packn(n):
     q = np.round(np.clip(n, -1, 1) * 511).astype(int) & 1023; return (q[:, 0] | q[:, 1] << 10 | q[:, 2] << 20).astype('<u4')
@@ -22,6 +22,13 @@ def corners(v, vt, faces, w):
     I = np.array(list(seen)); return v[I[:, 0]], vt[I[:, 1]], np.array(tri), w[I[:, 0]], I[:, 0]
 class Lod:
     def __init__(s, v, uv, tri, w, n=None, shade=None): s.v, s.uv, s.tri, s.w = v, uv, tri, w; s.n = normals(v, tri) if n is None else n; s.shade = np.full(len(v), 255) if shade is None else np.clip(shade * 255, 0, 255)
+def places(v, eps=1e-4):
+    """for every corner the number of its place, and how many corners lie there"""
+    from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    q = cKDTree(v).query_pairs(eps, output_type='ndarray'); n, k = connected_components(coo_matrix((np.ones(len(q)), (q[:, 0], q[:, 1])), shape=(len(v), len(v))), directed=False); return k, np.bincount(k, minlength=n)
+def together(k, c, x):
+    """one value for all corners of a place: their mean"""
+    m = np.zeros((len(c), x.shape[1])); np.add.at(m, k, x); return (m / c[:, None])[k]
 def order(tri, nv):
     """corners in the order in which they are used"""
     m = np.full(nv, -1); k = 0
@@ -35,6 +42,7 @@ def write(path, joints, parts, sole=.022):
         for name, layer, kind, lods in parts:
             out = []; f.write(struct.pack('<B', len(name)) + name.encode() + struct.pack('<BBB', layer, KIND[kind], len(lods)))
             for l in lods:
+                l.w = together(*places(l.v), l.w)      # corners of two pieces sewn together follow the same bones, or the seam gapes when the arm hangs
                 tri, inv = order(l.tri, len(l.v)); bi, bw = four(l.w[inv]); d = np.zeros(len(inv), np.dtype([('p', '<3f4'), ('n', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])); d['p'] = l.v[inv] + [0, 0, sole]; d['n'] = packn(l.n[inv]); d['uv'] = np.round(np.clip(l.uv[inv], 0, 1) * 65535); d['b'], d['w'] = bi, bw; d['x'][:, 0] = layer; d['x'][:, 1] = KIND[kind]; d['x'][:, 2] = l.shade[inv]; d['x'][:, 3] = tint(name); out.append((d, tri)); f.write(struct.pack('<II', len(d), tri.size))
             for d, tri in out: f.write(d.tobytes()); f.write(tri.astype('<u4').tobytes())
             print('%-10s layer %d %-7s %s triangles' % (name, layer, kind, [len(t) for _, t in out]))
