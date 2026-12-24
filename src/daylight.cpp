@@ -2,6 +2,7 @@
 // Units: kilonits and kilolux while the sun is up. Towards the night everything that shines, sun, sky, lamps, rooms, is multiplied by one common gain, so that numbers stay near one; the eye adapts by the same amount in lum.frag.
 // While the clock moves the sky is drawn small every frame; once it stands, a panorama four times as wide is filled in over a second, one pixel in sixteen each frame, and then nothing is drawn any more.
 #include <sstream>
+#include <vector>
 #include "render.h"
 #include <tuple>
 #ifdef __EMSCRIPTEN__
@@ -130,11 +131,13 @@ void Daylight::step(Renderer& R, float dt) {
         dirty = false; look(R); air(R); clouds(R, fLo, wLo, wLo / 4, -1, 1, 0, false); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tLo); glGenerateMipmap(GL_TEXTURE_2D); fine = false; R.sky.w = wLo; phase = -3; const int k = tickNo % 3; if (asked[k] < 0) { clouds(R, fSm, SMW, SMH + 1, -1, 1, 0, true); glBindFramebuffer(GL_FRAMEBUFFER, fSm); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[k]); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); asked[k] = tickNo; }
         return;
     }
-    // single clouds sail on while the clock stands: a sixty-fourth of the panorama anew in every frame (one pixel of sixteen in one of four bands), the whole of it once a second; a veil or a closed deck may stay
+    // Single clouds sail on while the clock stands: one tile of 256 x 128 of the panorama anew in every frame, row by row. What stands high goes by fastest and is drawn every 84 frames,
+    // what is below 22 degrees half as often, the last six degrees an eighth. A veil or a closed deck may stay.
     static const bool sail = !getenv("NODRIFT"); if (phase >= 64 && sail && wx.v[SOFT] > .5f && !R.still && R.accum < 0 && !R.paused) {
-        const WeatherNow& w = weatherNow(); const float go = (w.mean * 1.2f + 2) * dt; drift = drift + vec3{std::cos(w.blow), std::sin(w.blow), 0} * go; const int part = tickNo & 63, high = wHi / 16;
-        glEnable(GL_SCISSOR_TEST); glScissor(0, (part & 3) * high, wHi, high); clouds(R, fHi, wHi, wHi / 4, part >> 2, .5f, float(tickNo / 64 % 8), false); glDisable(GL_SCISSOR_TEST);
-        if (part == 63) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tHi); glGenerateMipmap(GL_TEXTURE_2D); } return;
+        static const std::vector<int> order = [] { std::vector<int> o; for (int c = 0; c < 8; c++) for (int r = 7; r >= (c == 0 ? 0 : c % 2 == 0 ? 2 : 4); r--) for (int x = 0; x < 16; x++) o.push_back(r * 16 + x); return o; }();
+        const WeatherNow& w = weatherNow(); const float go = (w.mean * .8f + 1.4f) * dt; drift = drift + vec3{std::cos(w.blow), std::sin(w.blow), 0} * go; sailed = (sailed + 1) % order.size(); const int k = order[sailed], tw = wHi / 16, th = wHi / 32;
+        glEnable(GL_SCISSOR_TEST); glScissor(k % 16 * tw, k / 16 * th, tw, th); clouds(R, fHi, wHi, wHi / 4, -1, .75f, float(tickNo / 84 % 8), false); glDisable(GL_SCISSOR_TEST);
+        if (k == 4 * 16 + 15) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tHi); glGenerateMipmap(GL_TEXTURE_2D); } return;
     }
     if (phase >= 64) return; if (phase < 0) { phase++; return; }
     if (phase == 0) { glBindFramebuffer(GL_READ_FRAMEBUFFER, fLo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fHi); glBlitFramebuffer(0, 0, wLo, wLo / 4, 0, 0, wHi, wHi / 4, GL_COLOR_BUFFER_BIT, GL_LINEAR); fine = true; R.sky.w = wHi; }
