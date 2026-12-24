@@ -894,7 +894,7 @@ iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 170
 for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[238, 236, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
 for e in EDGING:      # the court of Mathematics: its stones are paler than the usual strips
     if e["k"] == "strip" and -99.5 < min(e["p"][0], e["p"][2]) and max(e["p"][0], e["p"][2]) < -84.6 and 34.4 < min(e["p"][1], e["p"][3]) and max(e["p"][1], e["p"][3]) < 47: e["t"] = [192, 186, 174]
-strip(-97.06, 40.65, -95.74, 40.65, 1.32, 1.32, t=[214, 214, 210]); strip(-92.91, 40.8, -91.59, 40.8, 1.40, 1.32, t=[232, 222, 204]); strip(-87.25, 34.25, -84.72, 34.25, .36, 1.27, t=[104, 112, 124])      # the two slabs before the door, one of bluestone across the walk (autumn 2026, 1434 and 1442)
+strip(-97.06, 40.65, -95.74, 40.65, 1.32, 1.32, t=[214, 214, 210]); strip(-92.91, 40.8, -91.59, 40.8, 1.40, 1.32, t=[166, 166, 166]); strip(-87.25, 34.25, -84.72, 34.25, .36, 1.27, t=[104, 112, 124])      # the two slabs before the door, one of bluestone across the walk (autumn 2026, 1434 and 1442)
 strip(LX, -15.3, -84.9, -15.3, .18, 1.4, t=[214, 210, 200]); iron("drain", -90.2, 63.18, 17.3, .12); iron("grate", -96.2, 75.2, 7.2, 1.5); iron("grate", -74.02, 40.3, .34, 1.45)      # where the path meets the ring round the plane
 strip(-24.0, 36.95, 23.8, 36.95, 1.08, 1.5, t=[160, 155, 146])                         # flags between the beds north of Low and the brick walk; the benches stand on them (tour 394 to 398)
 for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0, HEX_S, .32, 1.27)
