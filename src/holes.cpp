@@ -20,7 +20,8 @@
 #include <unordered_map>
 bool overDeck(float x, float y); void giveBack();
 namespace {
-const float C = .25f, X0 = -470, Y0 = -490; const int W = 3800, H = 4700;      // raster of the height of the ground
+const bool NORTH = getenv("HOLES_NORTH") != nullptr;      // look at the head of Riverside Drive and Manhattanville instead
+const float C = .25f, X0 = NORTH ? -570 : -470, Y0 = NORTH ? 560 : -490; const int W = NORTH ? 3000 : 3800, H = NORTH ? 1660 : 4700;      // raster of the height of the ground
 struct View { vec3 o, d, at; float sr; uint8_t under; uint32_t id; };
 struct Finder {
     World& w; Bvh bv; std::vector<float> gz, lo; std::vector<uint8_t> laid; uint32_t nStatic = 0; std::vector<uint8_t> mat; std::mutex mx; std::vector<View> seen;
@@ -53,8 +54,8 @@ struct Finder {
 };
 void places(Finder& F, std::vector<vec3>& feet, std::vector<vec3>& air) {
     // spots reached on foot, one to a metre
-    const int U = int(W * C), V = int(H * C); std::vector<uint8_t> on(size_t(U) * V, 0); std::vector<int> q; auto P = [&](int k) { float x = X0 + k % U + .5f, y = Y0 + k / U + .5f; return vec3{x, y, F.ground(x, y, F.gz)}; }; auto seed = [&](float x, float y) { int k = int(y - Y0) * U + int(x - X0); if (!on[size_t(k)]) { on[size_t(k)] = 1; q.push_back(k); } };
-    for (float y = -480; y < 670; y += 5) for (float x : {-131.f, 131.f, -430.f, 440.f}) seed(x, y); for (float x = -115; x < 115; x += 2) seed(x, -95); for (float y : {-40.f, 45.f, 62.f}) seed(0, y); seed(-46, 80); seed(0, -170);
+    const int U = int(W * C), V = int(H * C); std::vector<uint8_t> on(size_t(U) * V, 0); std::vector<int> q; auto P = [&](int k) { float x = X0 + k % U + .5f, y = Y0 + k / U + .5f; return vec3{x, y, F.ground(x, y, F.gz)}; }; auto seed = [&](float x, float y) { if (x < X0 + 2 || y < Y0 + 2 || x > X0 + U - 2 || y > Y0 + V - 2) return; int k = int(y - Y0) * U + int(x - X0); if (!on[size_t(k)]) { on[size_t(k)] = 1; q.push_back(k); } };
+    for (float y = -480; y < 670; y += 5) for (float x : {-131.f, 131.f, -430.f, 440.f}) seed(x, y); for (float x = -115; x < 115; x += 2) seed(x, -95); for (float y : {-40.f, 45.f, 62.f}) seed(0, y); seed(-46, 80); seed(0, -170); if (NORTH) for (float y = 565; y < 960; y += 5) for (float x : {-341.f, -314.f, -235.f, -156.f, 134.f, -445.f, -432.f, -561.f, -415.f}) seed(x, y);
     for (size_t a = 0; a < q.size();) { size_t b = q.size(); std::vector<uint8_t> ok((b - a) * 4, 0); parallelFor(int(b - a), [&](int i) { int k = q[a + size_t(i)], x = k % U, y = k / U; vec3 p = P(k); const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1}; for (int s = 0; s < 4; s++) { int X = x + dx[s], Y = y + dy[s]; if (X < 0 || Y < 0 || X >= U || Y >= V || on[size_t(Y) * U + X]) continue; vec3 r = P(Y * U + X); if (std::fabs(r.z - p.z) > .75f || !F.laid[size_t((Y + .5f) / C) * W + size_t((X + .5f) / C)]) continue; ok[size_t(i) * 4 + s] = F.clear(p + vec3{0, 0, 1.f}, r + vec3{0, 0, 1.f}) && F.clear(p + vec3{0, 0, 1.6f}, r + vec3{0, 0, 1.6f}); } }, 64);
         for (size_t i = 0; i < b - a; i++) for (int s = 0; s < 4; s++) if (ok[i * 4 + s]) { int k = q[a + i] + (s == 0 ? 1 : s == 1 ? -1 : s == 2 ? U : -U); if (!on[size_t(k)]) { on[size_t(k)] = 1; q.push_back(k); } } a = b; }
     for (int k : q) { vec3 p = P(k); if (!(p.x > -135 && p.x < 240 && p.y > -275 && p.y < 215) && (k % U + k / U) % 2) continue; /* the campus and its blocks closer than the streets round them */ p.x += std::fmod(k * .618f, 1.f) * .8f - .4f; p.y += std::fmod(k * .755f, 1.f) * .8f - .4f; const float g = F.ground(p.x, p.y, F.gz); if (std::fabs(g - p.z) < .75f) feet.push_back({p.x, p.y, g + 1.66f}); }

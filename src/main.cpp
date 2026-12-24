@@ -25,6 +25,7 @@
 #include "chapel_inside.h"
 #include "people.h"
 #include "birds.h"
+#include "aloft.h"
 #include "switches.h"
 #include "warm.h"
 #include "sound.h"
@@ -205,8 +206,8 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
 #ifndef __EMSCRIPTEN__
         if (l == "birds cost") {      // in the view of the last picture: frames with and without the birds by turns; and what a step of their lives costs the processor
             a.r.accum = -1; a.r.still = false; const std::vector<BirdDraw> all = gBirdDraws; std::vector<double> t[2]; double tri[2] = {0, 0}, dr[2] = {0, 0}; GLuint q; glGenQueries(1, &q);
-            for (int k = 0; k < 616; k++) { const bool on = k / 7 & 1; gBirdDraws = on ? all : std::vector<BirdDraw>(); if (k % 7 > 2) { glFinish(); glBeginQuery(GL_TIME_ELAPSED, q); } a.r.frame(a.cam, .016f, 0); if (k % 7 > 2) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); t[on].push_back(double(ns) * 1e-6); tri[on] += (a.r.stats[0] + a.r.stats[2]) / 176.; dr[on] += a.r.stats[1] / 176.; } }
-            auto mid = [](std::vector<double>& v) { std::sort(v.begin(), v.end()); double m = 0; for (size_t i = v.size() / 4; i < v.size() * 3 / 4; i++) m += v[i]; return m / double(v.size() * 3 / 4 - v.size() / 4); }; const double off = mid(t[0]), with = mid(t[1]); gBirdDraws = all; const double c0 = nowSeconds(); double worst = 0; for (int k = 0; k < 600; k++) { const double c = nowSeconds(); birdsStep(startMoment(a), a.cam.p, {0, 0, -99}, {0, 0}, 1 / 60.f); worst = std::max(worst, nowSeconds() - c); } const double c1 = nowSeconds();
+            for (int k = 0; k < 616; k++) { const bool on = k / 7 & 1; gBirdDraws = on ? all : std::vector<BirdDraw>(); aloftShow(on); if (k % 7 > 2) { glFinish(); glBeginQuery(GL_TIME_ELAPSED, q); } a.r.frame(a.cam, .016f, 0); if (k % 7 > 2) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); t[on].push_back(double(ns) * 1e-6); tri[on] += (a.r.stats[0] + a.r.stats[2]) / 176.; dr[on] += a.r.stats[1] / 176.; } }
+            auto mid = [](std::vector<double>& v) { std::sort(v.begin(), v.end()); double m = 0; for (size_t i = v.size() / 4; i < v.size() * 3 / 4; i++) m += v[i]; return m / double(v.size() * 3 / 4 - v.size() / 4); }; const double off = mid(t[0]), with = mid(t[1]); gBirdDraws = all; aloftShow(true); const double c0 = nowSeconds(); double worst = 0; for (int k = 0; k < 600; k++) { const double c = nowSeconds(); birdsStep(startMoment(a), a.cam.p, {0, 0, -99}, {0, 0}, 1 / 60.f); worst = std::max(worst, nowSeconds() - c); } const double c1 = nowSeconds();
             fprintf(stderr, "birds: %zu drawn of %d; %.3f ms without, %.3f ms with; %.0f draws, %.0f triangles more; a step %.3f ms, the longest %.2f ms\n", all.size(), birdsCount(), off, with, dr[1] - dr[0], tri[1] - tri[0], (c1 - c0) / 600 * 1e3, worst * 1e3); continue;
         }
 #endif
