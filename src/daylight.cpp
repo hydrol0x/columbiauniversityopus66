@@ -4,6 +4,7 @@
 #include <sstream>
 #include <vector>
 #include "render.h"
+#include "fall.h"
 #include <tuple>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -143,7 +144,7 @@ void Daylight::step(Renderer& R, float dt) {
     }
     // Single clouds sail on while the clock stands: one tile of 256 x 128 of the panorama anew in every frame, row by row. What stands high goes by fastest and is drawn every 84 frames,
     // what is below 22 degrees half as often, the last six degrees an eighth. A veil or a closed deck may stay.
-    static const bool sail = !getenv("NODRIFT"); if (phase >= 64 && sail && wx.v[SOFT] > .5f && !R.still && R.accum < 0 && !R.paused) {
+    if (phase >= 64 && cloudsDrift() && wx.v[SOFT] > .5f && !R.still && R.accum < 0 && !R.paused) {
         static const std::vector<int> order = [] { std::vector<int> o; for (int c = 0; c < 8; c++) for (int r = 7; r >= (c == 0 ? 0 : c % 2 == 0 ? 2 : 4); r--) for (int x = 0; x < 16; x++) o.push_back(r * 16 + x); return o; }();
         const WeatherNow& w = weatherNow(); const float go = (w.mean * .8f + 1.4f) * dt; drift = drift + vec3{std::cos(w.blow), std::sin(w.blow), 0} * go; sailed = (sailed + 1) % order.size(); const int k = order[sailed], tw = wHi / 16, th = wHi / 32;
         glEnable(GL_SCISSOR_TEST); glScissor(k % 16 * tw, k / 16 * th, tw, th); clouds(R, fHi, wHi, wHi / 4, -1, .75f, float(tickNo / 84 % 8), false); glDisable(GL_SCISSOR_TEST);

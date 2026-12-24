@@ -12,6 +12,7 @@ static WeatherNow N; static Moment M; static float gAsk = -1, gClock = 0, gBlown
 static float roll(float a, float b) { return a + (b - a) * (rng() % 10000 / 10000.f); }
 const WeatherNow& weatherNow() { return N; }
 float windAsked() { return gAsk; } void askWind(float v) { gAsk = v; }
+static bool gDrift = !getenv("NODRIFT"); bool cloudsDrift() { return gDrift; } void letCloudsDrift(bool on) { gDrift = on; }
 bool lightningOn() { return gFlashes; } void lightning(bool on) { gFlashes = on; }
 bool weatherRuns() { return gRun; } void letWeatherRun(bool on) { gRun = on; gLeft = 60; }
 std::string windWords(float v) { static const struct { float to; const char* n; } W[] = {{.5f, "calm"}, {1.6f, "light air"}, {3.4f, "light breeze"}, {5.5f, "gentle breeze"}, {8, "moderate breeze"}, {10.8f, "fresh breeze"}, {13.9f, "strong breeze"}, {99, "near gale"}}; int k = 0; while (v > W[k].to) k++; char b[48]; snprintf(b, sizeof b, "%.0f m/s, %s", v, W[k].n); return b; }
