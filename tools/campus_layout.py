@@ -531,7 +531,7 @@ SCOURT = Polygon([(79.1, -201.8)] + [(81.9, -198.5), (90.0, -198.5)] + [(92.85, 
 NPAVE = Polygon([(83.7, -152.5), (87.9, -152.5), (90.1, -156.6), (90.7, -159), (90.7, -179.0), (89.5, -180.4), (82.4, -180.4), (81.25, -179.0), (81.25, -159), (81.8, -156.6)])
 SPAVE = Polygon([(82.4, -201.7), (89.5, -201.7), (90.7, -203.2), (90.7, -220.5), (89.6, -223.6), (88.2, -226.8), (83.4, -226.8), (82.2, -223.6), (81.25, -220.5), (81.25, -203.2)])
 add("litter", "vam", NCOURT); add("litter", "vam", SCOURT); add("litter", "vam", NCOURT.buffer(-1.3)); add("litter", "vam", SCOURT.buffer(-1.3)); [add("ivy", "vam", q.difference(q.buffer(-.70))) for q in (NCOURT, SCOURT)]; add("flagstone", "vam", NPAVE); add("flagstone", "vam", SPAVE)
-add("brick", "south", R(78.9, -223.65, 79.2, -201.85)); add("brick", "south", R(78.9, -180.15, 79.2, -155.65))      # up to the face of the courts' kerbs
+add("brick", "south", R(78.9, -223.6, 79.3, -201.9)); add("brick", "south", R(78.9, -180.1, 79.3, -155.7))      # as far as the back of the courts' kerbs, or the earth of the beds creeps out before them
 add("granite", "south", MEM.buffer(4.06, 48)); add("concrete", "south", R(81.0, -233.9, 90.9, -231.95))      # a strip of concrete before John Jay's three doors (sept 346)
 add("brick", "gate114", R(41.4, -262, 55.0, -259.55)); add("brick", "south", R(43.5, -260.75, 44.9, -259.3)); add("brick", "south", R(48.7, -260.75, 50.1, -259.3))     # the two gate piers stand on the upper level
 # before John Jay Hall
@@ -689,7 +689,7 @@ for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (25.61, -48.6)
     pt("trash", x, y)
 for y in (51.5, 52.55, 53.5): pt("trash", -25.75, y)      # before the western of the two bluestone beds (420)
 for y in (50.75, 51.6, 52.45): pt("trash", 26.85, y)      # between the two benches behind the eastern one (370)
-for x, y in ((92.15, -154.4), (91.7, -153.95), (91.25, -153.45), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (74.6, -210.4), (90.58, -198.4), (91.03, -198.93), (91.49, -199.46), (80.15, -225.95), (79.62, -225.38)): pt("trash", x, y)      # Van Amringe court
+for x, y in ((92.15, -154.4), (91.7, -153.95), (91.25, -153.45), (79.75, -181.9), (80.35, -182.45), (92.25, -224.65), (91.7, -225.25), (90.58, -198.4), (91.03, -198.93), (91.49, -199.46), (80.15, -225.95), (79.62, -225.38)): pt("trash", x, y)      # Van Amringe court
 for x in (16.7, 22.0, -17.0, -22.3): pt("burlap", x, -42.8)          # either side of the benches by the great steps (278)
 for k in range(5): pt("burlap", round(63.45 + 2.42 * k, 2), round(12.28 + .045 * k, 2), 1)          # round the bed north of the chapel (866 to 884)
 for k in range(6): pt("burlap", round(62.55 + 2.2 * k, 2), -13.02, 0)          # and south of it (906, 914)
@@ -893,7 +893,7 @@ for e in EDGING:      # the band across the walk by the Scholars' Lion is a dark
     if e["k"] == "strip" and 26 < e["p"][0] < 43.6 and 26 < e["p"][2] < 43.6 and 58 < e["p"][1] < 66.7 and 58 < e["p"][3] < 66.7: e.update(t=[150, 152, 152], l=.63)      # nearly square slabs
 for x in (-27.0, 26.1): iron("slot", x, -127.33, 28.9, .125)      # along the kerb of the planted strip south of College Walk (sept 86)
 band(78.2, -144.93, 93.7, -144.93, "sSs", at=1); band(91.8, -140.91, 78.65, -140.91, "sSs", at=1)      # before Hamilton Hall: at the head of the front steps and at the foot of those to the doors (autumn film 414)
-strip(75.5, -211.35, 75.5, -212.27, .30, 1.25, t=[196, 195, 191]); band(79.1, -223.65, 79.1, -201.95, "ssss", at=1); iron("grate", 78.92, -201.6, .34, .60)      # red courses along the kerb of John Jay's court, the grate at their end (sept 342 to 364); the steel hatch is in src/area_clutter.cpp
+strip(75.5, -211.35, 75.5, -212.27, .30, 1.25, t=[196, 195, 191]); band(79.1, -223.65, 79.1, -201.95, "ssssssss", at=1)      # red courses along the kerb of John Jay's court, eight bricks on edge (sept 346 to 364); the gully at their end and the steel hatch are in src/area_clutter.cpp
 band(LX, -59.0, LX, -55.9, "Ss", at=-1); band(-85.6, -59.0, -85.6, -55.9, "Ss", at=1)      # the border of the walk runs on over Dodge's landing
 iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 1700)
 for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[238, 236, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
