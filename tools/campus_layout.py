@@ -286,7 +286,7 @@ add("concrete", "upper", R(-23.6, 36.3, 23.3, 37.45))      # paved strip under t
 add("concrete", "neramp", Polygon([(20.3, 21.5), (21.5, 20.3), (25.55, 24.35), (24.35, 25.55)]))
 bed(-55.3, -14.0, -43.9, 14.6, m="lawn")          # under a frost blanket in the drone films, with two round beds and the wellhead
 for x, y, q in ((-49.2, 6.7, 2.1), (-49.6, -7.2, 2.15), (-49.35, .45, 1.55)): add("ivy", "upper", Point(x, y).buffer(q, 12))
-add("mulch", "upper", R(-55.3, -15.45, -43.9, -13.9)); add("mulch", "upper", R(-82.0, 15.65, -45.5, 16.3)); add("concrete", "upper", R(-57.6, -14.0, -57.2, 14.6)); add("greywalk", "upper", R(-57.3, -14.0, -55.3, 14.6))
+add("mulch", "upper", R(-55.3, -15.45, -43.9, -13.9)); add("concrete", "upper", R(-57.6, -14.0, -57.2, 14.6)); add("greywalk", "upper", R(-57.3, -14.0, -55.3, 14.6))
 for xc, s_ in ((38.3, 1), (-38.6, -1)): add("leafbed", "upper", R(min(xc, xc - s_ * 7.0), -5.9, max(xc, xc - s_ * 7.0), 5.9)); add("limestone", "upper", Point(xc, 0).buffer(4.35, 32).intersection(R(min(xc, xc - s_ * 4.8), -4.4, max(xc, xc - s_ * 4.8), 4.4)))      # low shrubs behind the curved seats
 bed(-38.7, 43.3, -26.6, 60.6, m="lawn"); add("lawn", "upper", R(26.8, 43.3, 38, 60))
 for s_ in (1, -1):      # the two bluestone courts before Uris; the yew hedges on both sides stand back a metre behind the benches (lidar, 370, 372, 396)
@@ -752,6 +752,7 @@ for e, y1 in ((-1, -60.4), (1, -15.4)):      # the lawn north of the door reache
     c = [(x, LY(d, e)) for x, d in LBED] + ([(LX, y1)] if e > 0 else LMOUTH[:2] + [(-89.2, y1)]); LEWK.append((c if e > 0 else c[::-1], False, .30, .06, [196, 195, 187]))
     for d in (3.72, 5.92): add("palestone", "upper", R(-90.15 if d < 5 else LX - .35, LY(d - .175, e), -85.6, LY(d + .175, e)))
 add("palestone", "upper", R(LX - .35, LY(5.8, -1), LX, LY(5.8, 1))); add("palestone", "upper", R(-93.9, LY(3.0, -1), -93.55, LY(3.0, 1)))
+add("mulch", "upper", R(-82.0, 15.65, -45.5, 16.3));      # bark between the kerb and the hedge north of the walk to Low (1486)
 add("brick", "upper", R(-85.62, -45.2, -56.4, -43.25)); add("lawn", "upper", R(-85.6, -59.6, -84.4, -45.2).difference(Polygon(LMOUTH))); add("palestone", "upper", R(-85.6, -45.2, -85.25, -43.25))      # the path to Low is as wide as two men, the lawn south of it reaches as far west as the other
 add("bedsoil", "upper", Polygon([(-99.7, -60.9), (-89.2, -60.9), (-89.2, -57.3), (-90.6, -57.5), (-92.0, -58.6), (-99.7, -58.6)])); add("bedsoil", "upper", Polygon([(-83.85, -60.9), (-77.6, -60.9), (-77.6, -58.6), (-81.05, -58.6), (-82.45, -57.5), (-83.85, -57.3)]))      # earth under the bushes before Dodge's balustrades (1603, 1612, 1620)
 add("brick", "upper", R(LX, -55.9, -85.6, -53.5)); add("brick", "upper", R(-89.2, -59.32, -83.85, -55.9)); add("palestone", "upper", R(LX, -55.9, -85.6, -55.6)); add("palestone", "upper", R(-87.18, -58.12, -85.92, -56.75)); add("palestone", "upper", R(-89.2, -59.32, -83.85, -59.0))      # the landing, a strip of stone where the walk meets it, its square slab, the strip below the steps
