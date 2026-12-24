@@ -118,11 +118,38 @@ def z_fubed(x, y):  return max(lerp(y, [-149.9, -145.6], [39.52, 40.76]), z_fban
 def z_fivy(x, y):   return 39.44 + .44 * max(0, 1 - ((x + 85) / 6.6) ** 2) * max(0, 1 - ((y + 186.5) / 2.6) ** 2)
 def z_flane(x, y):  return lerp(x, [-118.9, -107, -101.4, -97.8, -95.4, -93, -90.6, -87.5, -84.6, -82.2, -79.8, -77, -73, -70], [37.80, 37.93, 38.0, 38.19, 38.37, 38.56, 38.70, 38.76, 38.98, 39.2, 39.36, 39.42, 39.8, 40.2])
 def z_hamilton(x, y): return lerp(y, [-215, -190, -145], [39.5, 39.6, 40.7])
-def z_north(x, y):  return lerp(y, [182, 191], [lerp(x, [-60, -44, -36, -28], [47.02, 47.0, 46.95, 46.9]), 46.25]) if x > -36 else lerp(x, [-60, -44, -36], [47.02, 47.0, 46.95])
-def z_uramp(x, y):  return lerp(y, [98.0, 99, 103, 110, 116, 121, 125.3, 126.03, 126.87], [46.23, 46.25, 46.39, 46.60, 46.77, 46.90, 46.96, 46.965, z_north(x, y) - .006])
+# The timber deck before Pupin stands on the old paving like a stage: 13 cm above the slabs before Schapiro, 20 cm above the bricks at the head of the ramp, 11 cm above the bricks along Pupin,
+# 10 cm above the concrete of the Northwest Corner Building, and all its edges slope down (one in 11 to one in 15) so that it can be walked on from every side.
+# Medians of 33 000 ground points of the 2017 lidar in cells of .25 to 2 m; the deck itself has settled by a few centimetres here and there.
+DECK = (-94.55, 129.6, -36.26, 173.2)                                  # west foot, head of the south ramp, east foot, north foot
+DKX = (-92.9, -86, -78, -70, -63, -55, -48, -40, -38.1); DKY = (129.6, 134, 138, 142, 148, 154, 160, 166, 171.45)
+DKZ = ((47.00, 47.00, 47.05, 47.07, 47.09, 47.10, 47.11, 47.11, 47.11), (46.98, 46.98, 47.02, 47.06, 47.06, 47.05, 47.07, 47.06, 47.05), (46.95, 46.95, 46.98, 47.02, 47.00, 46.99, 47.00, 47.03, 47.02),
+       (46.94, 46.93, 46.96, 47.00, 47.01, 46.97, 46.97, 47.02, 47.01), (47.02, 47.02, 46.99, 46.99, 47.00, 46.96, 46.96, 47.00, 47.00), (47.09, 47.09, 47.05, 47.01, 47.04, 47.03, 47.00, 47.00, 46.99),
+       (47.13, 47.12, 47.06, 47.03, 47.05, 47.04, 47.01, 46.985, 46.98), (47.08, 47.06, 47.02, 47.02, 47.03, 46.97, 46.97, 46.995, 46.99), (47.03, 47.02, 46.99, 47.00, 47.01, 46.965, 46.975, 47.00, 46.99))
+def z_deck(x, y):  return lerp(y, DKY, [lerp(x, DKX, r) for r in DKZ])
+def z_slabs(x, y): return lerp(y, [138, 144, 150, 156, 164, 169, 176, 182, 191], [46.90, 46.89, 46.875, 46.865, 46.865, 46.88, 46.885, 46.885, 46.25]) + lerp(x, [-30, -26], [0, .03])
+def z_pwalk(x, y): return lerp(y, [173.2, 180.5], [lerp(x, [-94, -84, -70, -67.9, -57.6, -54, -44, -38], [46.92, 46.90, 46.89, 46.89, 46.86, 46.85, 46.87, 46.885]), 46.90])      # the bricks along Pupin
+def z_pmat(x, y):  return lerp(max(-67.4 - x, x + 58.2, 0), [0, .55], [46.915, z_pwalk(x, y)])                                             # the red mat before its doors, a little higher, sloped at the sides
+def z_nwcon(x, y): return lerp(x, [-98.4, -97.6, -95.2, -94.55], [47.05, 47.05, 46.96, 46.96])                       # the pale strip before the Northwest Corner Building falls towards the deck
+def z_north(x, y):
+    if x > -36.27: return z_slabs(x, y)
+    d = z_deck(x, y); z = [d]
+    if y < 129.6: z.append(lerp(y, [127.2, 129.6], [46.905, d]))
+    if x > -38.1: z.append(lerp(x, [-38.1, -36.26], [d, z_slabs(-36.26, y)]))
+    if x < -92.9: z.append(lerp(x, [-94.55, -92.9], [z_nwcon(-94.55, y), d]))
+    n = (171.45, 173.2) if x > -83.3 else (175.7, 177.4)
+    if y > n[0]: z.append(lerp(y, n, [d, z_pmat(x, y) if -68 < x < -57.6 else z_pwalk(x, y)]))
+    return min(z)
+def z_uramp(x, y):  return lerp(y, [98.0, 99, 103, 110, 116, 121, 123.5, 127.2], [46.23, 46.25, 46.39, 46.60, 46.77, 46.87, 46.91, 46.905])
 def z_dodge(x, y):  return 43.25
 def z_dodgel(x, y): return 44.82                      # landing of its stair
-def z_pit(x, y):    return 38.3
+# The service yard behind Havemeyer and Chandler, level with the sidewalk of Broadway (2017 lidar, 480 ground points): a platform at 38.55 along Chandler and round the lecture wing, the bay for
+# trucks at 37.7 and, before the south edge of the platform, at 37.35 (a loading dock 1.15 m high), and a slope between the two on the west side. Above it, behind the bed, the slab with the plant at 46.6.
+def z_ypl(x, y):    return 38.55
+def z_ybay(x, y):   return lerp(y, [115.9, 118.5], [37.35, 37.68])
+def z_yslope(x, y): return lerp(x, [lerp(y, [116, 121, 125.5], [-87, -88, -88]), lerp(y, [116, 123.5, 125.5], [-82.6, -82.6, -85.2])], [38.55, z_ybay(x, y)])
+def z_ygap(x, y):   return 37.65
+def z_plant(x, y):  return lerp(x, [-73, -68.9], [46.62, z_north(-68.9, y)])
 def z_void(x, y):   return 37.0
 def z_sramp(x, y):  return lerp(abs(x), [25, 40.4], [47.76, 46.3])
 def z_ring(x, y):   return 47.84
@@ -342,8 +369,13 @@ for sg in (0, 1):
 add("brick", "uris", R(-24.3, 68.9, 24.7, 69.8))
 add("concrete", "sramp", R(-40.3, 67.8, -24.3, 69.6)); add("concrete", "sramp", R(24.7, 67.8, 40.6, 69.6))
 add("concrete", "void", R(-43.4, 98.6, -40.4, 124.4))                              # deep gap between the ramp and the terrace wall
-add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.3)); add("concrete", "uramp", R(-53.6, 123.95, -43.4, 124.3)); add("deckbrick", "uramp", R(-53, 124.3, -43.6, 126.03)); add("plaza", "uramp", R(-53, 126.02, -43.6, 126.87))
-add("concrete", "void", unary_union([R(-54.76, 98.5, -53.7, 105.8), R(-54.76, 107.6, -53.6, 124.2), R(-77, 122.95, -54.7, 124.2)])); add("concrete", "dodge", unary_union([R(-53.75, 105.7, -48.95, 122.3), R(-54.76, 105.8, -53.6, 107.6)])); add("concrete", "dodgel", R(-53.75, 99.2, -48.95, 105.7)); add("concrete", "pit", Polygon([(-98.4, 104), (-78, 104), (-78, 122.8), (-84.5, 133), (-98.4, 133)]))
+add("concrete", "uramp", R(-53.6, 98.0, -43.4, 125.32)); add("bandy", "uramp", R(-53, 125.3, -43.6, 127.2))      # bricks in rows along the way, from the aerial and lidar (tour 498, 500); the grey slabs before them are laid by src/area_northplaza.cpp
+add("concrete", "void", unary_union([R(-54.76, 98.5, -53.7, 105.8), R(-54.76, 107.6, -53.6, 124.2)])); add("concrete", "dodge", unary_union([R(-53.75, 105.7, -48.95, 122.3), R(-54.76, 105.8, -53.6, 107.6)])); add("concrete", "dodgel", R(-53.75, 99.2, -48.95, 105.7)); add("concrete", "ygap", R(-77.4, 122.9, -54.7, 124.2))
+YW = [(-84.3, 134.6), (-75.9, 124.4)]                                        # wall along the edge of the plant's slab (2022 aerial, lidar)
+add("concrete", "plant", Polygon([(-83.2, 141.6), (-98.4, 141.6), (-98.4, 135), YW[0], YW[1], (-67.4, 124.2), (-67.4, 134.0), (-68.9, 134.0), (-68.9, 138.5), (-83.2, 138.5)]))
+add("concrete", "ybay", unary_union([Polygon([(-92, 111.9), (-76.9, 111.9), (-76.9, 118.5), (-92, 118.5)])])); add("concrete", "ybay", Polygon([(-92, 118.5), (-76.9, 118.5), (-76.9, 123.0), (-76.4, 124.4), YW[1], YW[0], (-92, 134.6)]))
+add("concrete", "yslope", Polygon([(-87, 116), (-82.6, 116), (-82.6, 118.5), (-87.5, 118.5)])); add("concrete", "yslope", Polygon([(-87.5, 118.5), (-82.6, 118.5), (-82.6, 121), (-88, 121)])); add("concrete", "yslope", Polygon([(-88, 121), (-82.6, 121), (-82.6, 123.5), (-88, 123.5)])); add("concrete", "yslope", Polygon([(-88, 123.5), (-82.6, 123.5), (-85.2, 125.5), (-88, 125.5)]))
+add("concrete", "ypl", unary_union([Polygon([(-102, 100.5), (-69.5, 100.5), (-69.5, 111.9), (-87, 111.9), (-87, 116), (-88, 121), (-88, 125.5), (-89.6, 130), (-89.9, 134.6), (-102, 134.6)])]))
 for y, h, xb in ((68.7, .24, 54.6), (73.1, .27, 54.6), (81.9, .25, 54.6), (90.5, .25, 54.6), (99.1, .25, 54.6), (108.3, .25, 54.6), (115.5, .26, 55)): add("limestone", "upper", R(41.0, y - h, xb, y + h))
 add("limestone", "upper", R(54.45, 64.4, 55.0, 115.4)); add("limestone", "upper", R(40.85, 69.9, 41.35, 104));
 add("limestone", "upper", R(-54.7, 74, -54.1, 98.6)); add("limestone", "upper", R(-55, 73, -45, 73.5))
@@ -361,9 +393,16 @@ add("ivy", "wbed", WBED); add("ivy", "wbed", WBED.buffer(-.8)); add("ivy", "wbed
 # Schapiro walk and the engineering plaza: brick bands framing pale concrete panels, 3.6 m grid
 WALK = R(-26.0, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
 # pale concrete along the foot of the Northwest Corner Building and round to Pupin, and the brick mat before Pupin's door, both edged with grey plates that src/area_northplaza.cpp lays (drone1:178 to 184)
-add("concrete", "north", unary_union([R(-98.4, 139.4, -94.16, 176.97), R(-98.4, 176.97, -88.42, 180.6), R(-98.4, 177.35, -90.6, 184)]))
-add("concrete", "north", R(-67.95, 172.6, -57.75, 176.6)); add("deckbrick", "north", R(-67.4, 173.1, -58.25, 176.6))
-add("panel", "north", unary_union([R(-36.17, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)]))
+PB_ = unary_union([R(*b[0]) for b in PBEDS] + [R(-43.65, 125, -34.1, 129.85)]); lay = lambda m, z, g: add(m, z, g.difference(PB_))
+# the slopes at the edges of the deck, cut out so that their breaks are edges of the mesh: boards that follow the edge, and at the foot the grey ribbed plates, 55 cm wide (85 at the head of the ramp)
+lay("plaza", "north", R(-38.1, 131, -36.26, 171.45)); lay("plaza", "north", R(-94.55, 139.4, -92.9, 175.7)); lay("plaza", "north", R(-83.3, 171.45, -36.26, 173.2)); lay("plaza", "north", R(-94.55, 175.7, -83.2, 177.4))
+lay("deckew", "north", R(-83.3, 171.45, -36.81, 172.65)); lay("deckew", "north", R(-94.0, 175.7, -83.2, 176.85)); lay("deckew", "north", R(-53.2, 128.05, -43.4, 129.6)); lay("deckew", "north", R(-53.2, 129.6, -43.4, 129.86)); lay("platex", "north", R(-53.2, 127.2, -43.4, 128.05))
+lay("platey", "north", R(-36.81, 139.2, -36.26, 171.45)); lay("platey", "north", R(-94.55, 139.4, -94.0, 175.7)); lay("platey", "north", R(-94.55, 175.7, -94.0, 177.4))
+lay("pupinpav", "pwalk", unary_union([R(-88.42, 177.4, -72, 184), R(-83.2, 175.8, -72, 184), R(-72.05, 173.2, -53.75, 184), R(-53.8, 175.8, -42.3, 184), R(-42.35, 173.2, -36.17, 184)]))
+lay("platex", "north", R(-72.05, 172.65, -53.75, 173.2)); lay("platex", "north", R(-42.35, 172.65, -36.26, 173.2)); lay("platey", "north", R(-36.81, 171.45, -36.26, 172.65)); lay("platey", "pwalk", R(-36.81, 173.2, -36.26, 181.3)); lay("platex", "north", R(-88.42, 176.85, -83.2, 177.4))
+add("concrete", "nwcon", unary_union([R(-98.4, 139.4, -94.55, 177.4), R(-98.4, 177.4, -88.42, 180.6), R(-98.4, 177.4, -90.6, 184)]))
+add("pupinpav", "pmat", R(-67.95, 173.2, -57.65, 176.6))      # one field of bricks from the deck to the wall, nothing marks off the doors (kid 948 to 958)
+add("panel", "north", unary_union([R(-36.27, 139.2, -27.2, 181), R(-27.3, 171, -25, 191), R(-27.3, 149.6, -25.9, 161), R(-27.3, 161, -26.0, 171)]))
 BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
 for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 178.45))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
 for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.17, bandc(y) - BW / 2, -26.15 if y > 160 else -26.6, bandc(y) + BW / 2))
@@ -752,7 +791,7 @@ def edges():
                 return
         strip(*m, *n, w, 1.25 if w < .75 else 1.0, 2 if w > .84 else 1)
     for surf, zone, g in vis:
-        if surf not in WIDE or zone in ("void", "pit", "sunk", "nramp", "dodge", "dodgel", "uramp", "wramp", "pkerb", "cbed", "cepsr"): continue      # the last seven: kerbs, ledges and ramps built in src/area_northplaza.cpp and src/area_uppercampus.cpp
+        if surf not in WIDE or zone in ("void", "ygap", "ypl", "ybay", "yslope", "plant", "sunk", "nramp", "dodge", "dodgel", "uramp", "wramp", "pkerb", "cbed", "cepsr"): continue      # the last seven: kerbs, ledges and ramps built in src/area_northplaza.cpp and src/area_uppercampus.cpp
         for p in polys(g):
             one(p, surf)
     # a kerb round every bed and lawn that meets brick or hexagons and has none in WALLS
