@@ -41,7 +41,7 @@ void limpFlags(World& w); void stands(World& w);
 void ironwork(World& w) {
     slope(w); limpFlags(w);
     for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.9f, 38.1f, 90}, {42.85f, 4.1f, 90}, {42.8f, -13.3f, 90}, {42.8f, 16.6f, 90}, {42.8f, 11.3f, 90}, {42.8f, -18.0f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
-    slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f});
+    slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f}); slot(w, {-28.0f, -127.31f}, {-36.7f, -127.31f}, .14f);      /* the last along the kerb south of the steps (owner's film, 86) */
     for (vec2 q : {vec2{70.3f, -63.4f}, vec2{76.1f, -63.5f}, vec2{96.5f, -63.6f}, vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}, vec2{52.6f, -72.7f}}) cover(w, q.x, q.y);
 }
 // limp flags on the two poles: the pale blue one of the university to the east (224, 236, 1240), the national one to the west (drone1 172)
@@ -84,7 +84,6 @@ void shrubs(World& w) {
     for (int k = 0; k < 24; k++) for (int e = -1; e <= 1; e += 2) for (int r = 0; r < (k < 3 || k > 20 ? 2 : 1); r++) plant(w, "yew", e * (27.93f - .80f * r + g.range(-.05f, .05f)), 43.95f + .675f * k + g.range(-.06f, .06f), g.range(.50f, .60f), g.range(.52f, .66f), {uint8_t(190 + g.i(20)), 208, 186});      // two deep at the corners, where the bed comes forward before and behind the benches (lidar)
     rk::hoops(w, {{-38.4f, 60.55f}, {-26.7f, 60.55f}}, .48f, .235f, 0);      // low hoops along the north side of the western lawn of the planes, which has no kerb (418, 424); the southern ones: area_uppercampus.cpp
     // lawn before Philosophy: a dark red bush at its corner (drone2 316, 390)
-    B.push_back({"shrub_dome", 88.1f, -47.2f, .95f, {200, 84, 88}});
     for (auto& b : B) { std::string n = b.n; if (n == "shrub_twig") n += g.f() < .5f ? "0" : "1"; if (w.proto(n) >= 0) w.put(n, {b.x, b.y, w.groundZ(b.x, b.y) - .02f}, g.f() * 6.283f, 0, 0, b.t, b.s * g.range(.92f, 1.08f), g.f()); }
 }
 }  // namespace

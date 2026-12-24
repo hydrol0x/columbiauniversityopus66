@@ -2,6 +2,7 @@
 // by storey from lists of windows, traceried windows of any width, stepped buttresses, seamed metal roofs, clustered chimney pots, crocketed pinnacles.
 #pragma once
 #include "tc_kit.h"
+#include "union_roofs.h"
 namespace un {
 using namespace tc;
 const Tint SCH{216, 213, 204}, ST{222, 218, 210}, STD{204, 200, 192}, STL{234, 230, 221}, LEAD{99, 104, 109}, BROWN{88, 81, 82}, DK{46, 46, 44}, CREAM{196, 192, 180};

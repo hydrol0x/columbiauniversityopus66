@@ -3,13 +3,14 @@
 #include "render.h"
 #include "lists.h"
 #include "seasons.h"
+#include "spray_quads.h"
 #include "meter.h"
 #include "switches.h"
 #include <algorithm>
 #include <cstring>
 #include <string>
 // All off until each is shown to save time, the processor's work included, and not only triangles.
-Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 0}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"order", "things: triangles in the order in which neighbours share corners", 1}};
+Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 0}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first (A5000, 24 December: up to .7 of 4.3 ms, nowhere slower)", 1}, {"order", "things: triangles in the order in which neighbours share corners", 1}};
 bool setSwitch(const char* name, int on) { for (auto& s : gSwitch) if (!strcmp(s.name, name)) { s.on = on; return true; } return false; }
 void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
     long n = 0; for (GLsizei c : r.n) n += c / 3; gMeter.draws += long(r.n.size()); gMeter.tris += n;
@@ -40,10 +41,15 @@ void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float 
     }
 }
 // Those of them that one part shows (pl: its planes), ordered for drawing: by kind of thing, thing and version.
-void Renderer::arrange(List& l, const std::vector<Pick>& from, const vec4* pl) const {
+void Renderer::arrange(List& l, const std::vector<Pick>& from, const vec4* pl, const vec3* eye) const {
     if (pl) { l.pick.clear(); for (auto& p : from) { if (!seen(pl, p.r->lo, p.r->hi, 4)) continue; if (whole || pg[p.proto].count[p.lod] / 3 * p.n < 1500 || p.n > 4096) { l.pick.push_back(p); continue; }
         for (uint32_t j = p.first; j < p.first + p.n; j++) { const Inst& i = world->inst[p.proto][j]; const float R = reach(p.proto, i); if (!seen(pl, i.p - vec3{R, R, R}, i.p + vec3{R, R, R}, 4)) continue; auto& o = l.pick; if (!o.empty() && o.back().proto == p.proto && o.back().lod == p.lod && o.back().first + o.back().n == j) o.back().n++; else o.push_back({p.proto, p.lod, p.r, j, 1}); } } }
     static const int turn[4] = {0, 2, 3, 1}; auto key = [&](const Pick& p) { return uint64_t(turn[kindP[p.proto]]) << 40 | uint64_t(p.proto) << 8 | uint64_t(p.lod); }; std::stable_sort(l.pick.begin(), l.pick.end(), [&](const Pick& a, const Pick& b) { return key(a) < key(b); });
+    if (eye && sw(SW_NEARFIRST)) {      // crowns hide crowns: of trees and leaves the near copies are drawn first, and the things whose nearest copy is nearer before the others
+        struct Run { size_t a, b; float d; int turn; }; std::vector<Run> R; std::vector<std::pair<float, Pick>> q; std::vector<Pick> out; out.reserve(l.pick.size()); auto far = [&](const Pick& p) { return p.n == 1 ? length(world->inst[p.proto][p.first].p - *eye) : boxDist(*eye, p.r->lo, p.r->hi) + 4.f; };
+        for (size_t a = 0; a < l.pick.size();) { size_t b = a + 1; while (b < l.pick.size() && key(l.pick[b]) == key(l.pick[a])) b++; const int t = turn[kindP[l.pick[a].proto]]; Run r{a, b, 0, t}; if (t > 1) { q.clear(); for (size_t k = a; k < b; k++) q.push_back({far(l.pick[k]), l.pick[k]}); std::sort(q.begin(), q.end(), [](auto& x, auto& y) { return x.first != y.first ? x.first < y.first : x.second.first < y.second.first; }); for (size_t k = a; k < b; k++) l.pick[k] = q[k - a].second; r.d = q[0].first; } R.push_back(r); a = b; }
+        std::stable_sort(R.begin(), R.end(), [](const Run& x, const Run& y) { return x.turn != y.turn ? x.turn < y.turn : x.d < y.d; }); for (auto& r : R) out.insert(out.end(), l.pick.begin() + long(r.a), l.pick.begin() + long(r.b)); l.pick.swap(out);
+    }
     l.draws.clear(); l.n = 0; for (auto& p : l.pick) { if (l.draws.empty() || l.draws.back().proto != int(p.proto) || l.draws.back().lod != p.lod) l.draws.push_back({int(p.proto), p.lod, l.n, 0}); l.draws.back().count += p.n; l.n += p.n; }
 }
 void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all lists, one behind the other
@@ -59,7 +65,7 @@ void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
     movers();
     [[maybe_unused]] const double t1 = nowSeconds(); const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); front.look(F.curVP, cam.p, float(rw) / rh, cam.fov, cam.fov / 62.f * lodPx / instRange); const bool things = !(gMeter.skip & SKIP_INST);
     parallelFor(5, [&](int c) {      // the picture, and what the square of each map holds
-        if (c == 4) { seenList.pick.clear(); seenList.draws.clear(); seenList.n = 0; if (things) { choose(seenList.pick, pl, cam.p, cam.fov / 62.f, false, 1e9f, 0, {}); arrange(seenList, seenList.pick, nullptr); } return; }
+        if (c == 4) { seenList.pick.clear(); seenList.draws.clear(); seenList.n = 0; if (things) { choose(seenList.pick, pl, cam.p, cam.fov / 62.f, false, 1e9f, 0, {}); arrange(seenList, seenList.pick, nullptr, &cam.p); } return; }
         bool any = false; for (size_t k = 0; k < nCast; k++) any |= casts[k].map == c && casts[k].lamp < 0; if (!any) return; auto& W = wide[c]; W.pick.clear(); W.chunk.clear(); vec4 q[6]; frustum(F.shadow[c], q); static const std::vector<vec4> none; const std::vector<vec4>& more = c ? none : wedge;
         for (auto& o : cells) if (seen(q, o.lo, o.hi, 4)) for (int i = o.first; i < o.last; i++) if (seen(q, chunks[size_t(i)].lo, chunks[size_t(i)].hi, 4) && across(more, chunks[size_t(i)].lo, chunks[size_t(i)].hi)) W.chunk.push_back(i);
         static const float from[4] = {0, 11, 37, 127} /* where the map before it ends */; choose(W.pick, q, cam.p, c == 0 ? 1.f : c == 1 ? 1.4f : 2.f, true, 400.f, sw(SW_FARSHADE) ? from[c] : 0, more); });
@@ -76,6 +82,6 @@ void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)
     auto& draws = list.draws; int now = -1;
     static bool dbg = getenv("DRAWSTATS"); static const bool all = dbg && !strcmp(getenv("DRAWSTATS"), "all"); if (dbg) { std::vector<std::pair<size_t, std::string>> q; for (auto& d : draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " lod " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); if (all) fprintf(stderr, "list: %s\n", kinds == pShI ? "shadow" : "view"); for (size_t k = 0; k < q.size() && (all || k < 14); k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); dbg = all; }      // DRAWSTATS=all: every list of every picture
     if (draws.empty()) return; glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); glBindBuffer(GL_ARRAY_BUFFER, list.buf); GLint uc = -1; int cull = 1; glEnable(GL_CULL_FACE);
-    for (auto& d : draws) { size_t o = size_t(d.first) * 40; auto& P = world->protos[d.proto]; const int kind = kindP[size_t(d.proto)]; if (kind != now) { now = kind; load::pump(); Prog& p = kinds[kind]; glUseProgram(p.id); ready(p); uc = kind == 3 ? p.u("uCar") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); } } if (uc >= 0) glUniform1i(uc, P.vehicle); int wc = P.tree; if (wc != cull) { wc ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cull = wc; } glVertexAttribPointer(5, 4, GL_FLOAT, 0, 40, (void*)o); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 40, (void*)(o + 16)); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 32)); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 36)); glDrawElementsInstanced(GL_TRIANGLES, int(pg[d.proto].count[d.lod]), GL_UNSIGNED_INT, (void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4), int(d.count)); stats[1]++; stats[2] += int(pg[d.proto].count[d.lod] / 3 * d.count); gMeter.draws++; gMeter.tris += long(pg[d.proto].count[d.lod] / 3) * d.count; }
+    for (auto& d : draws) { size_t o = size_t(d.first) * 40; auto& P = world->protos[d.proto]; const int kind = kindP[size_t(d.proto)]; if (kind != now) { now = kind; load::pump(); Prog& p = kinds[kind]; glUseProgram(p.id); ready(p); uc = kind == 3 ? p.u("uCar") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); } } if (uc >= 0) glUniform1i(uc, P.vehicle); int wc = P.tree; if (wc != cull) { wc ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cull = wc; } glVertexAttribPointer(5, 4, GL_FLOAT, 0, 40, (void*)o); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 40, (void*)(o + 16)); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 32)); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 40, (void*)(o + 36)); glDrawElementsInstanced(GL_TRIANGLES, int(pg[d.proto].count[d.lod]), GL_UNSIGNED_INT, (void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4), int(d.count)); stats[1]++; stats[2] += int(pg[d.proto].count[d.lod] / 3 * d.count); gMeter.draws++; gMeter.tris += long(pg[d.proto].count[d.lod] / 3) * d.count; }
     if (!cull) glEnable(GL_CULL_FACE);
 }

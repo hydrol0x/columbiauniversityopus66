@@ -1,6 +1,7 @@
 // The court before Earl Hall: medieval wellhead, the pair of stone lanterns, handrails of the broad steps, clipped rings and rhododendrons beside them; and the carved bronze foot of the two flagpoles.
 // Places: 2017 lidar and rays from two solved films (feb21 386 to 392, drone1 170 and 172); what they look like: feb21 342 to 346 (flagpole), 386 to 392 (Earl) in 4K.
 #include "campus.h"
+#include "railkit.h"
 #include "lettering.h"
 Tint stoneTint(vec3 albedo);
 namespace {
@@ -57,16 +58,15 @@ void lantern(World& w, vec2 c, float zTip) {
 // two steel rails with eight posts each, on the second and third step and then on every third (feb21 388, drone2 300); the steps are those of b_earl.cpp
 void rails(World& w) {
     MeshBuilder& m = w.st; const float xt = -67.0f, run = .463f, ztop = 49.29f; const float zg = std::min(w.groundZ(-56.9f, .40f), 46.4f); const int n = 22; const float rise = (ztop - zg) / n; m.frame({0, 0, 0});
-    for (float y : {-.96f, 1.62f}) { m.tint = {186, 184, 168}; auto at = [&](float j) { return vec3{xt + (j - .5f) * run, y, ztop - j * rise}; }; std::vector<vec3> t; const vec3 a = at(2), e = at(21), d = normalize(e - a); t.push_back(a - d * .42f + vec3{0, 0, .915f}); t.push_back(a + vec3{0, 0, .915f}); t.push_back(e + vec3{.05f, 0, .895f}); t.push_back(e + vec3{.10f, 0, .855f}); m.tube(t, .0215f, 9, M_ALU);
-        for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.cyl(p, p + vec3{0, 0, .90f}, .0165f, .0165f, 8, M_ALU, false); m.lathe({{.034f, 0}, {.034f, .012f}, {.024f, .026f}, {.0165f, .03f}}, 10, p, M_ALU); }
+    for (float y : {-.96f, 1.62f}) { m.tint = {186, 184, 168}; auto at = [&](float j) { return vec3{xt + (j - .5f) * run, y, ztop - j * rise}; }; std::vector<vec3> t; const vec3 a = at(2), e = at(21), d = normalize(e - a); t.push_back(a - d * .42f + vec3{0, 0, .915f}); t.push_back(a + vec3{0, 0, .915f}); t.push_back(e + vec3{.05f, 0, .895f}); t.push_back(e + vec3{.10f, 0, .855f}); m.tint = {74, 58, 44}; rk::sweep(m, t, rk::cap(.060f, .042f), M_BRONZE);      // dark brown bronze, polished by hands along the top; the posts green only at the foot (owner's film, 1502)
+        for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.tint = {84, 78, 66}; m.cyl(p + vec3{0, 0, .10f}, p + vec3{0, 0, .90f}, .0175f, .0175f, 9, M_BRONZE, false); m.lathe({{.0175f, .79f}, {.024f, .80f}, {.024f, .812f}, {.0175f, .822f}}, 9, p, M_BRONZE); m.tint = {120, 160, 140}; m.lathe({{.036f, 0}, {.036f, .012f}, {.026f, .026f}, {.021f, .034f}, {.0205f, .085f}, {.0178f, .11f}}, 10, p, M_VERDIGRIS); }
         const vec3 p = a, q = e; const vec3 u{0, 0, .92f}; for (vec3 v : {p, q, q + u, p, q + u, p + u}) w.colTri.push_back(v); } m.tint = {};
 }
 void westRails(World& w) {
     MeshBuilder& m = w.st; m.frame({0, 0, 0});
     // brass-coloured hand rails on both sides of the two flights up from Broadway (drone2 202)
-    m.tint = {190, 182, 160}; for (float y : {-.55f, 1.95f}) for (int k = 0; k < 2; k++) { const vec3 a = k ? vec3{-109.2f, y, 43.55f} : vec3{-115.6f, y, 41.78f}, e = k ? vec3{-104.1f, y, 45.28f} : vec3{-109.8f, y, 43.55f}; const vec3 a1 = a + vec3{.35f, 0, .92f}, e1 = e + vec3{-.3f, 0, .92f}; m.tube({a + vec3{.05f, 0, .90f}, a1, e1, e + vec3{0, 0, .92f}}, .021f, 8, M_ALU); for (float t : {.04f, .35f, .66f, .97f}) { vec3 p = a1 + (e1 - a1) * t; m.cyl(p - vec3{0, 0, 1.0f}, p, .019f, .019f, 8, M_ALU, false); } }
-    // the call box on the lamp post at the crossing of the walks
-    const vec3 c{-87.9f, 16.75f, w.groundZ(-87.9f, 16.75f)}; const float ya = 2.0f; vec3 f{std::cos(ya), std::sin(ya), 0}; m.frame(c + f * .20f, ya + PI / 2); m.tint = {214, 208, 192}; m.box({-.10f, -.07f, 1.28f}, {.10f, .07f, 1.98f}, M_PAINT); m.tint = {176, 30, 32}; for (float s : {-1.f, 1.f}) m.box({s * .101f - .003f, -.05f, 1.34f}, {s * .101f + .003f, .05f, 1.92f}, M_PAINT); m.box({-.075f, -.074f, 1.34f}, {.075f, -.07f, 1.92f}, M_PAINT); m.box({-.075f, .07f, 1.34f}, {.075f, .074f, 1.92f}, M_PAINT); m.tint = {60, 62, 66}; for (float h : {1.40f, 1.86f}) m.box({-.02f, -.16f, h - .015f}, {.02f, -.06f, h + .015f}, M_SASH); m.frame({0, 0, 0}); m.tint = {};
+    m.tint = {190, 182, 160}; for (float y : {-.55f, 1.95f}) for (int k = 0; k < 2; k++) { const vec3 a = k ? vec3{-109.2f, y, 43.55f} : vec3{-115.6f, y, 41.78f}, e = k ? vec3{-104.1f, y, 45.28f} : vec3{-109.8f, y, 43.55f}; const vec3 a1 = a + vec3{.35f, 0, .92f}, e1 = e + vec3{-.3f, 0, .92f}; m.tube({a + vec3{.05f, 0, .90f}, a1, e1, e + vec3{0, 0, .92f}}, .021f, 8, M_ALU); for (float t : {.04f, .35f, .66f, .97f}) { vec3 p = a1 + (e1 - a1) * t; m.cyl(p - vec3{0, 0, 1.0f}, p, .019f, .019f, 8, M_ALU, false); } } m.tint = {};
+    if (w.proto("phone_box") >= 0) w.put("phone_box", {-87.9f, 16.75f, w.groundZ(-87.9f, 16.75f) + .52f}, PI / 2);      // the call box on the lamp post at the crossing of the walks (autumn 2026, 1466)
 }
 void build(World& w) {
     wellhead(w, {-49.35f, .35f}); for (int s = -1; s <= 1; s += 2) { std::vector<vec2> p; for (int k = 0; k <= 10; k++) { const float a = PI * k / 10; p.push_back({-49.35f + s * 1.42f * std::sin(a), .40f - s * 1.42f * std::cos(a)}); } for (int k = 10; k >= 0; k--) { const float a = PI * k / 10; p.push_back({-49.35f + s * .82f * std::sin(a), .40f - s * .82f * std::cos(a)}); } lilyturf(w, p, .25f, {150, 168, 150}); }      // dark straps in a ring round its foot (feb21 388, drone2 400)
