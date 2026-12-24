@@ -14,3 +14,4 @@ inline bool coldTree(const vec3& p) { for (auto& q : coldTrees()) if ((p.x - q.x
 void warmShrub(World& w, const char* species, int id, float R, float H, vec3 p, float r, float h, float yaw, Tint t = {}, float r2 = 0);      // an evergreen of src/area_shrubs.cpp that stands there in the warm half only; R, H: its size as built, r, h (r2 across): the one wanted
 void floraDoors(World& w);      // flora_doors.cpp
 void floraLawns(World& w);      // flora_lawns.cpp
+void floraEarl(World& w);      // area_mathcourt.cpp: the bed south of Earl Hall

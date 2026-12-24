@@ -47,9 +47,9 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 34. Flags that hang, lift and flap with the wind of the weather.
 
 ## Life
-35. Squirrels on lawns and trunks.
+35. Squirrels on lawns and trunks. Done (r4-birds).
 36. People also sitting: on lawns, steps, benches, with books and laptops (with the people switch).
-37. Bees and butterflies at the summer beds close by, leaves that come down singly.
+37. Bees and butterflies at the summer beds close by, leaves that come down singly (the leaves: done, r4-birds).
 
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).
