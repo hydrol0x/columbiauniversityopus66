@@ -66,6 +66,6 @@ void Renderer::fall(const Camera& cam, float dt) {
     glBindFramebuffer(GL_FRAMEBUFFER, fHist[hi]); glViewport(0, 0, hw, hh); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); glBindVertexArray(vaoE);
     auto box = [&](int kind, float side, float each, float n, const vec3* off, const vec3* v) { const int k = int(n); if (k < 1) return; glUniform1i(p.u("uKind"), kind); glUniform4f(p.u("uBox"), side, each, 1 / 70.f, 0); if (off) { glUniform3fv(p.u("uOff"), 4, &off[0].x); glUniform3fv(p.u("uVel"), 4, &v[0].x); } glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, k); gMeter.draws++; gMeter.tris += k * 2; };
     const float less = web ? .5f : 1; if (w.rain > .01f) { const float s = std::sqrt(w.rain / 20) * less; box(0, 9, 1, 9000 * s, f.offR, vr); box(0, 28, 1.6f, 14000 * s, f.offR, vr); box(0, 84, 3.2f, 14000 * s, f.offR, vr); if (w.rain > .8f) box(2, 26, 1, 9000 * std::min(1.2f, w.rain / 18) * less, nullptr, nullptr); }
-    if (w.snow > .01f) { const float s = std::pow(w.snow / 4, .7f) * less; box(1, 9, 1, 16000 * s, f.offS, vs); box(1, 28, 1.6f, 34000 * s, f.offS, vs); box(1, 84, 3, 44000 * s, f.offS, vs); }
+    if (w.snow > .01f) { const float s = std::pow(w.snow / 4, .7f) * less; box(1, 9, 1, 34000 * s, f.offS, vs); box(1, 28, 1.6f, 60000 * s, f.offS, vs); box(1, 84, 3, 44000 * s, f.offS, vs); }
     glDisable(GL_BLEND);
 }
