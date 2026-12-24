@@ -12,7 +12,7 @@ enum Mat : uint8_t {
     M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_PAINT, M_SCHIST, M_ASHLAR, M_CONCRETE, M_WOOD, M_TERRACOTTA, M_LAYERS,
     // derived materials reusing a layer with other parameters
     M_IRON = M_LAYERS, M_BRONZE, M_VERDIGRIS, M_ALU, M_SASH, M_GLASS, M_CURTAINWALL, M_CITYWALL, M_CITYROOF, M_GLOBE, M_LAMPGLOW, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME,
-    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_SLAB, M_ASPHBLOCK, M_FOUNT, M_FWATER, M_SUNDIAL, M_GRANITE_PALE, M_AGGREGATE, M_PLAZABRICK, M_QUARRY, M_PALESTONE, M_KERB, M_CATHSTONE, M_ECBRICK, M_BRICK_WING, M_PRECAST, M_ALMASTONE, M_BARK_SHAG, M_BARK_SCALE, M_BRICK_PRESSED, M_ROCK, M_COUNT
+    M_LEAF, M_FABRIC, M_ROADPAINT, M_SIGN, M_TAIL, M_HEAD, M_PAVER, M_BLUESTONE, M_DARK, M_MARBLE, M_ROOFTAR, M_WATER, M_STONEWALL, M_COPPERDARK, M_JURA, M_DECKBRICK, M_SETT, M_TANPAVER, M_LITROOM, M_HEXPALE, M_BANK, M_HEDGE, M_BURLAP, M_LEAFBED, M_PLASTIC, M_FROST, M_STEP, M_STEPPINK, M_MULCH, M_SOIL, M_BRICK_CHAPEL, M_STACKBRICK, M_BRICK_PALE, M_SLAB, M_ASPHBLOCK, M_FOUNT, M_FWATER, M_SUNDIAL, M_GRANITE_PALE, M_AGGREGATE, M_PLAZABRICK, M_QUARRY, M_PALESTONE, M_KERB, M_CATHSTONE, M_ECBRICK, M_BRICK_WING, M_PRECAST, M_ALMASTONE, M_BARK_SHAG, M_BARK_SCALE, M_BRICK_PRESSED, M_ROCK, M_ROOFPALE, M_COUNT
 };
 struct MatDef { int layer; float scale; float rough; float metal; float nstr; float r, g, b; float flags; };
 extern const MatDef kMat[M_COUNT];
@@ -62,9 +62,12 @@ struct Proto { std::string name; std::vector<Ink> ink; Mesh lod[3]; float dist[3
 struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; int kind = 0 /* 1 all round, 2 downward only, 3 upward only, 4 a narrow beam down; 0: by its strength */; };      // from: the strength of the evening at which this lamp is switched on
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
-    struct Surf { char t; std::vector<vec3> p; }; std::vector<Surf> surf;    // world coordinates
+    struct Surf { char t; std::vector<vec3> p; uint8_t tone[3] = {0, 0, 0}; /* flat roofs: square root of the measured albedo, 0 not known */ }; std::vector<Surf> surf;    // world coordinates
     vec3 lo, hi; bool hero = false;
 };
+void roofSkin(MeshBuilder& m, const Building::Surf& s, Tint old);      // city.cpp
+struct Tree;
+void correctTrees(std::vector<Tree>& t);      // trees.cpp: where the films show a tree elsewhere than the registers
 struct Tree { vec3 p; float dbh; std::string species; };
 struct Terrain {
     struct Grid { float x0, y0, st; int w, h; std::vector<float> z; bool in(float x, float y) const { return x >= x0 && y >= y0 && x < x0 + st * (w - 1) && y < y0 + st * (h - 1); }

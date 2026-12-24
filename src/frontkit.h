@@ -1,6 +1,7 @@
 // A front as a sheet with holes: walls with any set of openings, windows, mouldings and small parts of one wall, given in metres along it (from its left end, seen from outside)
 // and in heights above the sea. Used by the buildings east of Amsterdam Avenue (b_stlukes.cpp, b_notredame.cpp, area_amsterdam.cpp, area_morningside.cpp).
 #pragma once
+#include "weather.h"
 #include "campus.h"
 #include "ninekit.h"
 #include "masonry.h"
@@ -36,6 +37,11 @@ struct Front {
     void trim(const char* n, const Op& o, Tint t, float y = 0) { w.put(n, at(o.x, y, (o.z0 + o.z1) / 2), f.yaw, o.hw, (o.z1 - o.z0) / 2, t); }
     void box(float x0, float x1, float y0, float y1, float z0, float z1, Mat m, Tint t, int skip = 8) { in(); b.tint = t; size_t v0 = b.v.size(); b.box({x0, y0, z0}, {x1, y1, z1}, m, skip); rain(v0); out(); }
     void band(float z, float h, float proj, Mat m, Tint t, float x0 = 0, float x1 = -1, float y = 0) { if (x1 < 0) x1 = f.len; in(); b.tint = t; b.sweep({{x0, y}, {x1, y}}, false, {{0, z}, {proj * .5f, z + h * .12f}, {proj, z + h * .4f}, {proj, z + h * .84f}, {0, z + h}}, 0, m); out(); }
+    // Decades of rain: a dull wash as wide as the window under each sill, often a darker run at one of its ends, and clouds of dirt hanging from the coping (drone1, 154 s). Quads of the stain pass, gone at 75 m
+    void aged(const std::vector<Op>& o, float z1, float k, Tint t = {150, 140, 126}) {
+        Rng r(hash2(int(f.o.x * 31 + z1), int(f.o.y * 29))); r.f(); auto run = [&](float x, float z, float hw, float l, int kind, float s, Tint c) { if (x - hw > .02f && x + hw < f.len - .02f && l > .15f) stain(w, at(x, 0, z), f.yaw, hw, l, kind, s, c, int(r.f() * 255)); };
+        for (auto& a : o) { if (r.f() < .8f) run(a.x + r.range(-.1f, .1f), a.z0 - .10f, a.hw + r.range(.02f, .16f), r.range(.7f, 1.55f), STAIN_WASH, k * r.range(.5f, 1.f), t); for (int s = -1; s < 2; s += 2) if (r.f() < .45f) run(a.x + s * (a.hw + .02f), a.z0 - .10f, r.range(.10f, .22f), r.range(.6f, 1.6f), r.f() < .3f ? STAIN_DRIPS : STAIN_RUN, k * r.range(.6f, 1.2f), {104, 98, 88}); }
+        for (float x = r.range(.4f, 1.4f); x < f.len - .4f; x += r.range(.7f, 2.4f)) run(x, z1 - .09f, r.range(.25f, .75f), r.range(.5f, 1.3f) * (r.f() < .25f ? 1.8f : 1), r.f() < .35f ? STAIN_DRIPS : STAIN_WASH, k * r.range(.5f, 1.1f), t); }
     void backing(float z0, float z1, float y = .7f, float x0 = .1f, float x1 = -1) { if (x1 < 0) x1 = f.len - .1f; in(); b.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_DARK); out(); }
 };
 inline std::vector<Op> row(const std::vector<float>& x, float hw, float z0, float z1, bool arch = false) { std::vector<Op> r; for (float a : x) r.push_back({a, hw, z0, z1, arch}); return r; }

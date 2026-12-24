@@ -80,7 +80,6 @@ Of mockingbird and yellowthroat there was no free recording: the mockingbird rep
 | 380153 | BonnyOrbit | Heavy rain.wav | rain_heavy |
 | 328995 | davenatale | Rain in Discovery Park Seattle WA USA Nov 2015.ogg | rain_leaves |
 | 202898 | jongrubbs | EXT_RainInPuddle.wav | rain_puddle |
-| 180949 | jc144940 | water dripping from gutter to gutter.aiff | drip |
 | 398738 | Anthousai | rain - garage - left door.wav | rain_stone |
 | 398739 | Anthousai | rain - garage - back door.wav | rain_grass |
 | 420469 | glitterglass | Rain.wav | rain_cloth |

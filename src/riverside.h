@@ -10,7 +10,8 @@ void low(World& w);
 inline int seg(int l, int a, int b, int c) { return l == 0 ? a : l == 1 ? b : c; }
 // a part of the church at its true height, stored round the height z0
 inline void tall(World& w, const std::string& n, float z0, float d0, float d1, float rad, const std::function<void(MeshBuilder&, int)>& f, bool collide = false) {
-    cath::part(w, n, d0, d1, rad, [&](MeshBuilder& b, int l) { f(b, l); for (auto& v : b.v) { v.p.z -= z0; if (v.mat == CS) { v.c[0] = uint8_t(v.c[0] * STONE.r / 255); v.c[1] = uint8_t(v.c[1] * STONE.g / 255); v.c[2] = uint8_t(v.c[2] * STONE.b / 255); } } }, true, collide);
+    cath::part(w, n, d0, d1, rad, [&](MeshBuilder& b, int l) { f(b, l); const float dim = l == 0 ? 1.f : l == 1 ? .90f : .74f;      // from afar the shade of the recesses that the simple versions lack
+        for (auto& v : b.v) { v.p.z -= z0; if (v.mat == CS) { if (l) for (int q = 0; q < 3; q++) v.c[q] = uint8_t(v.c[q] * dim); v.c[0] = uint8_t(v.c[0] * STONE.r / 255); v.c[1] = uint8_t(v.c[1] * STONE.g / 255); v.c[2] = uint8_t(v.c[2] * STONE.b / 255); } } }, true, collide);
 }
 inline void turned(MeshBuilder& b, const MeshBuilder& g, vec3 o, float yaw) { float c = std::cos(yaw), s = std::sin(yaw); uint32_t v0 = uint32_t(b.v.size()); for (auto v : g.v) { vec3 n = unpackN(v.n); v.n = packN({n.x * c - n.y * s, n.x * s + n.y * c, n.z}); v.p = {o.x + v.p.x * c - v.p.y * s, o.y + v.p.x * s + v.p.y * c, o.z + v.p.z}; b.v.push_back(v); } for (uint32_t i : g.i) b.i.push_back(i + v0); }
 inline void W(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, const std::vector<Pts>& H = {}, float soot = .12f, int cut = ASHLAR, float zt = 0) { S s(b, cut, soot, zt ? zt : z1); face(b, rect(x0, x1, z0, z1), H, y, CS); }
