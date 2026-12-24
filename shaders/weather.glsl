@@ -10,16 +10,16 @@
 #define DMIN 0
 #endif
 vec4 gIn = vec4(99.);
-bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || m == PALEGR || m == CONCR || m == PRECAST || m == QUARRY || m == CHAPELB || m == WINGB || m == PRESSB || m == ECBRICK || m == STACKB || m == PALEBR || m == SCHISTM || m == RUBBLE || m == ROCKM || m == BLUEST || m == STEPM || m == STEPPINK; }      // walls, trim and bases; paving and metals have their own
+bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || ISM(PALEGR) || ISM(CONCR) || ISM(PRECAST) || ISM(QUARRY) || ISM(CHAPELB) || ISM(WINGB) || ISM(PRESSB) || ISM(ECBRICK) || ISM(STACKB) || ISM(PALEBR) || ISM(SCHISTM) || ISM(RUBBLE) || ISM(ROCKM) || ISM(BLUEST) || ISM(STEPM) || ISM(STEPPINK); }      // walls, trim and bases; paving and metals have their own
 float heightAbove(vec3 gN, float dist) { vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; return dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.))) ? max(vP.z - textureLod(uGz, gu, 0.).r, -.2) : 99.; }
 struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches (lightness, pink against green, warm against blue), strength of soot, of runs, of green films, of specks, of pale arrises; gain keeps the mean colour
 Wx wxOf(int mat, bool brick, bool pale) {
     if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);
     if (pale) return Wx(vec3(.24, .022, .065), .85, .22, .45, 0., .6, 1.04);
-    if (mat == STEPM || mat == STEPPINK) return Wx(vec3(.15, .05, .07), .75, .12, .5, .5, .3, 1.04);      // risers show dark flecks and dirt under the nosing, no runs (tour 240); stonework.cpp gives each block its tone
-    if (mat == PRECAST) return Wx(vec3(.15, .025, .06), .45, .26, .30, .3, .25, 1.04);      // smooth panels cast in the works stay far cleaner: faint marks under the sills (drone1:282, tour 1112)
-    if (mat == CONCR) return Wx(vec3(.42, .045, .12), .9, .9, .8, .5, .3, 1.07);
-    if (mat == PINKGRAN) return Wx(vec3(.40, .09, .16), .9, .85, .30, .6, .8, 1.06);      // the Lion: brown-grey runs from the roll, nothing green (tour 430, feb21:440)
+    if (IS(STEPM) || IS(STEPPINK)) return Wx(vec3(.15, .05, .07), .75, .12, .5, .5, .3, 1.04);      // risers show dark flecks and dirt under the nosing, no runs (tour 240); stonework.cpp gives each block its tone
+    if (IS(PRECAST)) return Wx(vec3(.15, .025, .06), .45, .26, .30, .3, .25, 1.04);      // smooth panels cast in the works stay far cleaner: faint marks under the sills (drone1:282, tour 1112)
+    if (IS(CONCR)) return Wx(vec3(.42, .045, .12), .9, .9, .8, .5, .3, 1.07);
+    if (IS(PINKGRAN)) return Wx(vec3(.40, .09, .16), .9, .85, .30, .6, .8, 1.06);      // the Lion: brown-grey runs from the roll, nothing green (tour 430, feb21:440)
     return Wx(vec3(.42, .055, .16), .9, 1.15, .8, .7, .8, 1.08);      // grey and pale granite, steps, schist
 }
 // the two pictures at one place: a: clouds, nothing finer than 1 cm in them. b: on a wall the same mottling drawn out downwards, streaks of 4 to 20 cm, and in g runs a few mm wide; on tops finer clouds
@@ -39,7 +39,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 #endif
     int cm = 0;      // 1 to 120: depth below the coping in steps of 2 cm on the stained walls of poured concrete, 129 to 248: the same, cast against boards (stained() in area_northplaza.cpp, b_uris_terrace.cpp)
 #ifndef INST
-    if (mat == CONCR && wall && vE.w == 0.) cm = int(vE.y * 255. + .5);
+    if (IS(CONCR) && wall && vE.w == 0.) cm = int(vE.y * 255. + .5);
 #endif
     bool clean = pale && vE.w > 0. && vE.w < .02;
 #ifndef INST
@@ -94,9 +94,9 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
     float e = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e < .04 && near > 0.) rub = W.edge * near * smoothstep(.022, .004, e + .025 * n1) * smoothstep(3.2, 1.6, hz);
 #endif
     s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7); g = min(g * W.wash, 1.) * (1. - .6 * s);
-    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(mat == PINKGRAN ? vec3(.56, .50, .47) : vec3(.50, .52, .45), vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * mix(vec3(1.), vec3(.965, .815, .715), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
+    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(IS(PINKGRAN) ? vec3(.56, .50, .47) : vec3(.50, .52, .45), vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * mix(vec3(1.), vec3(.965, .815, .715), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
 #if DMIN < 45
-    if ((mat == STEPM || mat == STEPPINK) && wall && px < .006) alb *= 1. - .42 * smoothstep(.30, .62, a.r) * spots(q * vec2(.85, 1.15) + 1.7, .021, .0010, .0048, .55, px);      // the flecks of the risers, up to 1 cm
+    if ((IS(STEPM) || IS(STEPPINK)) && wall && px < .006) alb *= 1. - .42 * smoothstep(.30, .62, a.r) * spots(q * vec2(.85, 1.15) + 1.7, .021, .0010, .0048, .55, px);      // the flecks of the risers, up to 1 cm
     if (W.spk > 0. && px < .004 && hz < 3.5) alb *= 1. - (wall ? 1. : .4) * W.spk * .6 * spots(q * vec2(.8, 1.3), .075, .0012, .0050, .40, px) - W.spk * .45 * spots(q * vec2(.7, 1.4) + 3.3, .21, .003, .011, .30, px);
 #endif
 }

@@ -1,0 +1,116 @@
+#include "sound_mixer.h"
+#include <sstream>
+#define STB_VORBIS_HEADER_ONLY
+#include "stb_vorbis.c"
+#if defined(__SSE__)
+#include <xmmintrin.h>
+#endif
+Mixer& mixer() { static Mixer* m = new Mixer; return *m; }      // never destroyed: the sound card may still ask for a moment when the program ends
+
+// ---- the bank ----------------------------------------------------------------------------------------------------------------------------------
+bool Bank::open() {
+    std::istringstream in(readText(assetPath("assets/sound/bank.txt"))); std::string l; std::map<std::string, int> id;
+    while (std::getline(in, l)) {
+        char f[64], n[64]; Clip c; int lp = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %63s %d %d %d %f", f, n, &c.first, &c.count, &lp, &c.add) != 6) continue;
+        auto it = id.find(n); if (it == id.end()) { it = id.emplace(n, int(files.size())).first; files.emplace_back(new SoundFile); files.back()->name = n; } c.file = it->second; c.loop = lp; fam[f].push_back(int(clips.size())); clips.push_back(c);
+    }
+    if (clips.empty()) return false;
+    // computed here, because nobody can stand still enough to record them: wind in bare twigs, and what a wind does at the opening of the ear
+    const int R = 32000, N = 14 * R, X = R; Rng g(5); std::vector<float> a(size_t(N + X)), b(a.size()); float y1 = 0, y2 = 0, z1 = 0, z2 = 0, p1 = 0, p2 = 0, w1 = 0, w2 = 0;
+    for (int i = 0; i < N + X; i++) {
+        const float t = float(i) / R, n1 = g.f() * 2 - 1, n2 = g.f() * 2 - 1, f1 = 520 + 260 * (fbm2(t * .9f, 3.5f, 3) - .5f) * 2, f2 = 1250 + 500 * (fbm2(t * 1.3f, 9.5f, 3) - .5f) * 2;
+        auto band = [&](float x, float f, float q, float& s1, float& s2) { const float k = 2 * std::sin(PI * f / R); s2 += k * s1; const float h = x - s2 - q * s1; s1 += k * h; return s1; };
+        a[size_t(i)] = band(n1, f1, .9f, y1, y2) + .45f * band(n2, f2, 1.1f, z1, z2);
+        p1 += .012f * (n1 - p1); p2 += .030f * (n2 - p2); w1 += .02f * (p1 + .5f * p2 - w1); w2 += .0045f * (w1 - w2); const float fl = fbm2(t * 5.f, 20.5f, 3); b[size_t(i)] = (w1 - w2) * (.25f + 2.2f * fl * fl);
+    }
+    for (auto* x : {&a, &b}) { for (int i = 0; i < X; i++) { const float u = float(i) / X * PI / 2; (*x)[size_t(i)] = (*x)[size_t(i)] * std::sin(u) + (*x)[size_t(N + i)] * std::cos(u); } x->resize(size_t(N)); double e = 0; for (float v : *x) e += double(v) * v; const float k = float(.05 / std::sqrt(e / N)); for (float& v : *x) v *= k; }
+    made("wind_twigs", std::move(a), R, 0); made("wind_ear", std::move(b), R, 0); return true;
+}
+void Bank::made(const char* n, std::vector<float> x, int rate, float add) {
+    files.emplace_back(new SoundFile); auto& f = *files.back(); f.name = n; f.rate = rate; f.s.resize(x.size()); for (size_t i = 0; i < x.size(); i++) f.s[i] = int16_t(clampf(x[i], -1, 1) * 32767); f.ready.store(true, std::memory_order_release);
+    Clip c; c.file = int(files.size()) - 1; c.count = int(x.size()); c.loop = true; c.add = add; fam[n].push_back(int(clips.size())); clips.push_back(c);
+}
+bool Bank::step(double seconds) {
+    const double t = nowSeconds();
+    while (next < files.size()) {
+        SoundFile& f = *files[next]; if (f.ready.load()) { next++; continue; }
+        if (!dec) { int e = 0; if (!readFile(assetPath("assets/sound/" + f.name + ".ogg"), raw) || !(dec = stb_vorbis_open_memory(raw.data(), int(raw.size()), &e, nullptr))) { fprintf(stderr, "sound: cannot read %s.ogg\n", f.name.c_str()); next++; continue; } auto* d = static_cast<stb_vorbis*>(dec); f.rate = int(stb_vorbis_get_info(d).sample_rate); part.assign(stb_vorbis_stream_length_in_samples(d), 0); at = 0; }
+        auto* d = static_cast<stb_vorbis*>(dec); int got = 0;
+        while (at < part.size() && (got = stb_vorbis_get_samples_short_interleaved(d, 1, &part[at], int(std::min<size_t>(part.size() - at, 8192)))) > 0) { at += size_t(got); if (nowSeconds() - t > seconds) return true; }
+        size_t need = 0; for (auto& c : clips) if (c.file == int(next)) need = std::max(need, size_t(c.first) + size_t(c.count)); part.resize(std::max(part.size(), need), 0);
+        stb_vorbis_close(d); dec = nullptr; f.s.swap(part); part = {}; f.ready.store(true, std::memory_order_release); next++; if (nowSeconds() - t > seconds) return next < files.size();
+    }
+    raw = {}; return false;
+}
+
+// ---- orders -----------------------------------------------------------------------------------------------------------------------------------
+bool Mixer::push(const Order& o) { const uint32_t h = head.load(std::memory_order_relaxed); if (h - tail.load(std::memory_order_acquire) >= RING) return false; ring[h % RING] = o; head.store(h + 1, std::memory_order_release); return true; }
+int Mixer::play(int clip, const Ears& e, float fadeIn, double start, bool own, float cutAfter) {
+    if (!bank.ready(clip)) return -1; for (int v = 0; v < NV; v++) if (gen[v].load(std::memory_order_acquire) == asked[v] && !live[v].load(std::memory_order_acquire)) {
+        Order o; o.what = 1; o.own = own; o.v = int16_t(v); o.clip = clip; o.g = asked[v] + 1; o.a = fadeIn; o.b = cutAfter; o.start = start; o.e = e; if (!push(o)) return -1; asked[v]++; return v; }
+    return -1;
+}
+void Mixer::set(int v, const Ears& e) { Order o; o.what = 2; o.v = int16_t(v); o.e = e; push(o); }
+void Mixer::stop(int v, float f) { Order o; o.what = 3; o.v = int16_t(v); o.a = f; push(o); }
+void Mixer::gain(float g) { Order o; o.what = 5; o.a = g; push(o); }
+static const int kLen[8] = {1423, 1787, 2141, 2549, 3067, 3659, 4337, 5051};      // 30 to 105 ms: the size of courts, not of rooms
+void Mixer::room(float rt, float damp, float w, float p, const Tap* t) { Order o; o.what = 4; o.a = rt; o.b = damp; o.start = w; o.e.dl = p; o.own = t != nullptr; if (t) for (int i = 0; i < NT; i++) o.t[i] = t[i]; push(o); }
+
+// ---- the rendering ---------------------------------------------------------------------------------------------------------------------------
+static inline float pole(float hz) { return hz >= 19000 ? 1.f : 1 - std::exp(-2 * PI * hz / Mixer::FS); }
+void Mixer::add(Voice& v, float* L, float* R, float* S, float* O, int n) {
+    const float k = 1.f / n; Ears a = v.now; const float q = .30f;      // glides towards what was asked, a block at a time
+    auto go = [&](float& x, float to) { x += (to - x) * q; }; go(v.now.gl, v.to.gl); go(v.now.gr, v.to.gr); go(v.now.dl, v.to.dl); go(v.now.dr, v.to.dr); go(v.now.cl, v.to.cl); go(v.now.cr, v.to.cr); go(v.now.send, v.to.send); go(v.now.rate, v.to.rate);
+    const double inc = v.inc * v.now.rate; if (v.left > 0 && (v.left -= n) <= 0) { v.end = true; v.dfade = -1.f / (.05f * FS); }
+    float f0 = v.fade, f1 = clampf(v.fade + v.dfade * n, 0, 1); v.fade = f1; if (v.end && f1 <= 0) v.on = false;
+    const float loud = std::max(std::max(std::max(a.gl, a.gr), std::max(v.now.gl, v.now.gr)), v.now.send) * std::max(f0, f1);
+    if (loud < 1e-5f) { v.pos += inc * n; if (v.loop) { while (v.pos >= v.n) v.pos -= v.n; } else if (v.pos >= v.n) v.on = false; memset(v.h, 0, sizeof v.h); return; }
+    float x[H + B]; memcpy(x, v.h, sizeof v.h); const int16_t* s = v.s; double p = v.pos; const float to1 = 1 / 32768.f;
+    if (int(p) >= 1 && p + inc * n + 3 < v.n) { const int b = int(p); const float fr = float(p - b), in = float(inc); const int16_t* d = s + b; for (int i = 0; i < n; i++) { const float u = fr + in * i; const int j = int(u); const float t = u - j, y0 = d[j - 1], y1 = d[j], y2 = d[j + 1], y3 = d[j + 2]; const float c1 = .5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2 * y2 - .5f * y3, c3 = .5f * (y3 - y0) + 1.5f * (y1 - y2); x[H + i] = (((c3 * t + c2) * t + c1) * t + y1) * to1; } p += inc * n; }
+    else for (int i = 0; i < n; i++) { const int j = int(p); const float t = float(p - j); auto at = [&](int q2) -> float { if (v.loop) { q2 = q2 < 0 ? q2 + v.n : q2 >= v.n ? q2 - v.n : q2; return s[q2]; } return q2 < 0 || q2 >= v.n ? 0.f : float(s[q2]); }; const float y0 = at(j - 1), y1 = at(j), y2 = at(j + 1), y3 = at(j + 2); const float c1 = .5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2 * y2 - .5f * y3, c3 = .5f * (y3 - y0) + 1.5f * (y1 - y2); x[H + i] = (((c3 * t + c2) * t + c1) * t + y1) * to1; p += inc; if (p >= v.n) { if (v.loop) p -= v.n; else { p = v.n + 8; } } }
+    v.pos = p; if (!v.loop && p >= v.n) { v.on = false; } for (int i = 0; i < n; i++) x[H + i] *= f0 + (f1 - f0) * k * i; memcpy(v.h, x + n, sizeof v.h);
+    if (v.own) { const float g = .5f * (v.now.gl + v.now.gr), c = pole(v.now.cl); float z = v.zl[0]; for (int i = 0; i < n; i++) { z += c * (x[H + i] - z); const float y = z * g; O[i] += y; S[i] += y * v.now.send; L[i] += z * v.now.gl; R[i] += z * v.now.gr; } v.zl[0] = z; return; }
+    // two ears: each hears the sound later or sooner and through two poles
+    const float dl0 = a.dl * FS, dr0 = a.dr * FS, ddl = (v.now.dl - a.dl) * FS * k, ddr = (v.now.dr - a.dr) * FS * k, cl = pole(v.now.cl), cr = pole(v.now.cr), gl0 = a.gl, gr0 = a.gr, dgl = (v.now.gl - a.gl) * k, dgr = (v.now.gr - a.gr) * k; float l1 = v.zl[0], l2 = v.zl[1], r1 = v.zr[0], r2 = v.zr[1]; const float sd = v.now.send;
+    for (int i = 0; i < n; i++) {
+        const float pl = H + i - (dl0 + ddl * i) - 1, pr = H + i - (dr0 + ddr * i) - 1; const int jl = int(pl), jr = int(pr); const float tl = pl - jl, tr = pr - jr, yl = x[jl] + (x[jl + 1] - x[jl]) * tl, yr = x[jr] + (x[jr + 1] - x[jr]) * tr;
+        l1 += cl * (yl - l1); r1 += cr * (yr - r1); l2 += cl * (l1 - l2); r2 += cr * (r1 - r2); L[i] += l2 * (gl0 + dgl * i); R[i] += r2 * (gr0 + dgr * i); S[i] += (l1 + r1) * sd;
+    }
+    v.zl[0] = l1; v.zl[1] = l2; v.zr[0] = r1; v.zr[1] = r2;
+}
+void Mixer::block(float* out, int n) {
+    for (uint32_t t = tail.load(std::memory_order_relaxed); t != head.load(std::memory_order_acquire); tail.store(++t, std::memory_order_release)) {
+        const Order& o = ring[t % RING]; Voice* v = o.v >= 0 && o.v < NV ? &vo[o.v] : nullptr;
+        if (o.what == 1) { const Clip& c = bank.clips[size_t(o.clip)]; const SoundFile& f = *bank.files[size_t(c.file)]; *v = Voice(); v->on = true; v->own = o.own; v->s = f.s.data() + c.first; v->n = c.count; v->loop = c.loop; v->inc = double(f.rate) / FS; v->pos = std::fmod(std::max(0., o.start) * f.rate, double(c.count)); v->now = v->to = o.e; v->fade = o.a > 0 ? 0.f : 1.f; v->dfade = o.a > 0 ? 1 / (o.a * FS) : 0; v->left = int(o.b * FS); live[o.v].store(true, std::memory_order_release); gen[o.v].store(o.g, std::memory_order_release); }
+        else if (o.what == 2) v->to = o.e;
+        else if (o.what == 3) { v->end = true; v->dfade = -1 / (std::max(.005f, o.a) * FS); }
+        else if (o.what == 4) { for (int i = 0; i < 8; i++) fgTo[i] = std::pow(10.f, -3 * kLen[i] / (std::max(.05f, o.a) * FS)); fd = pole(o.b); wetTo = float(o.start); pre = int(clampf(o.e.dl * FS, 1, 8000)); if (o.own && tx >= 1) { tnow ^= 1; for (int i = 0; i < NT; i++) { tap[tnow][i] = o.t[i]; tz[tnow][i] = 0; } tx = 0; } }
+        else if (o.what == 5) mgTo = o.a;
+    }
+    float L[B] = {0}, R[B] = {0}, S[B] = {0}, O[B] = {0}; int nv = 0;
+    for (int i = 0; i < NV; i++) if (vo[i].on) { nv++; add(vo[i], L, R, S, O, n); if (!vo[i].on) live[i].store(false, std::memory_order_release); } voices.store(nv, std::memory_order_relaxed);
+    // echoes of the walker's own sounds from the walls around, crossed over when the walls change
+    const int OM = (1 << 15) - 1; for (int i = 0; i < n; i++) ownLine[(ow + i) & OM] = O[i]; const float tx1 = std::min(1.f, tx + float(n) / (.12f * FS));
+    for (int s = 0; s < 2; s++) { const bool in = s == tnow; const float w0 = in ? tx : 1 - tx, w1 = in ? tx1 : 1 - tx1; if (w0 <= 0 && w1 <= 0) continue; for (int q = 0; q < NT; q++) { const Tap& t = tap[s][q]; if (t.gl + t.gr <= 0) continue; const int d = int(clampf(t.delay * FS, 1, OM - B)); const float c = pole(t.cut); float z = tz[s][q]; for (int i = 0; i < n; i++) { const float w = w0 + (w1 - w0) * i / n; z += c * (ownLine[(ow + i - d) & OM] - z); L[i] += z * t.gl * w; R[i] += z * t.gr * w; } tz[s][q] = z; } }
+    tx = tx1; ow = (ow + n) & OM;
+    // the tail: eight delays that feed each other
+    for (float& g : fgTo) { const size_t i = size_t(&g - fgTo); fg[i] += (g - fg[i]) * .02f; } wet += (wetTo - wet) * .02f; const float in8 = .35355f;
+    for (int i = 0; i < n; i++) {
+        preL[fw & 8191] = S[i]; float x = preL[(fw - pre) & 8191]; for (int a = 0; a < 2; a++) { float* l = ap[a]; const int d = a ? 337 : 211; const float y = l[(fw - d) & 1023], u = x - .6f * y; l[fw & 1023] = u; x = y + .6f * u; }
+        float o[8]; for (int k = 0; k < 8; k++) { const float y = fdn[k][(fw - kLen[k]) & 8191]; fz[k] += fd * (y - fz[k]); o[k] = fz[k] * fg[k]; }
+        L[i] += wet * (o[0] - o[3] + o[4] - o[7]); R[i] += wet * (o[1] - o[2] + o[5] - o[6]);
+        for (int h = 1; h < 8; h <<= 1) for (int k = 0; k < 8; k++) if (!(k & h)) { const float a = o[k], b = o[k | h]; o[k] = a + b; o[k | h] = a - b; }
+        for (int k = 0; k < 8; k++) fdn[k][fw & 8191] = o[k] * in8 + x * (k & 1 ? -.5f : .5f); fw++;
+    }
+    // loudness, and a hand on the knob when something comes too near full scale
+    float pk = 0; const float dg = (mgTo - mg) * .08f; for (int i = 0; i < n; i++) { const float g = mg + dg * i / n; hpL += .0026f * (L[i] - hpL); hpR += .0026f * (R[i] - hpR); L[i] = (L[i] - hpL) * g; R[i] = (R[i] - hpR) * g; pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i]))); } mg += dg;
+    const float want = pk > .7f ? .7f / pk : 1, l0 = lim; lim = want < lim ? want : std::min(want, lim + (1 - lim) * float(n) / (.35f * FS)); auto soft = [](float x) { const float a = std::fabs(x); return a < .7f ? x : std::copysign(.7f + .28f * std::tanh((a - .7f) / .28f), x); };
+    for (int i = 0; i < n; i++) { const float g = l0 + (lim - l0) * std::min(1.f, i * 4.f / n); out[2 * i] = soft(L[i] * g); out[2 * i + 1] = soft(R[i] * g); } peak.store(std::max(pk, peak.load(std::memory_order_relaxed) * .995f), std::memory_order_relaxed);
+}
+void Mixer::process(float* out, int n) {
+#if defined(__SSE__)
+    _mm_setcsr(_mm_getcsr() | 0x8040);      // no denormal numbers in the tails
+#endif
+    const double t = nowSeconds(); const int all = n; while (n > 0) { const int m = std::min(n, B); block(out, m); out += 2 * m; n -= m; }
+    busySec += nowSeconds() - t; realSec += double(all) / FS; if (realSec > 1) { load.store(float(busySec / realSec), std::memory_order_relaxed); busySec = realSec = 0; }
+}
