@@ -51,7 +51,7 @@ def clear(v, under, gap, may, rounds=4):
     """the points v, where may is 1, moved out until they lie gap above a mesh worn under them"""
     n = pack.normals(under.v, under.tri); tree = cKDTree(under.v); v = v.copy()
     for _ in range(rounds):
-        g, i = tree.query(v, 4); d = np.einsum('kij,kij->ki', v[:, None] - under.v[i], n[i]); near = g[:, :1] < .06; k = np.clip(gap - d.min(1), 0, .02) * near[:, 0] * may; v += n[i[:, 0]] * k[:, None]
+        g, i = tree.query(v, 4); d = np.einsum('kij,kij->ki', v[:, None] - under.v[i], n[i]); near = g[:, :1] < .06; k = np.clip(gap - d.min(1), 0, .012) * near[:, 0] * may; k = np.maximum(k, k[cKDTree(v).query(v, min(14, len(v)))[1]].mean(1)) * may; v += n[i[:, 0]] * k[:, None]
     return v
 def coat(d, top, bag):
     """a plain coat to the knee over the pullover, in two pieces that meet at the waist: the pullover itself a little wider, and from there down one piece round the hem of what is under it, with a line where it is buttoned
@@ -60,7 +60,7 @@ def coat(d, top, bag):
     for n, m_ in ((56, 15), (28, 8), (14, 4)):
         zs = np.concatenate([[z0 + .004], np.linspace(z0, end, m_)]); most = [None]
         def grow(k, a, q):
-            q = most[0] if q is None or zs[k] < hem else q if most[0] is None else np.maximum(q, most[0] * .97); most[0] = q; e = np.clip((z0 - zs[k]) / (z0 - end), 0, 1); f = np.sin(a * 5 + .6) * .6 + np.sin(a * 3 - 1) * .4; return q + (.004 if k == 0 else .009) + .036 * e ** 1.3 + (.010 * e * f if n > 20 else 0)
+            q = most[0] if q is None or zs[k] < hem else q if most[0] is None else np.maximum(q, most[0] * .97); most[0] = q; e = np.clip((z0 - zs[k]) / (z0 - end), 0, 1); f = np.sin(a * 5 + .6) * .6 + np.sin(a * 3 - 1) * .4; return q + (-.003 if k == 0 else .003) + .036 * e ** 1.3 + (.010 * e * f if n > 20 else 0)
         v, t = tube(P, zs, lambda z: c0, n, grow); q = Mesh().add(v, t, 'cloth'); R = v.reshape(len(zs), n, 3); ups.append((R[0, :, 0] - c0[0], R[0, :, 1]))
         if n > 20: x = R[1:, 0]; s = np.array([0, .0022, 0]); o = np.array([.0022, 0, 0]); k = len(x); q.add(np.concatenate([x + o - s, x + o + s]), [w_ for i in range(k - 1) for w_ in ((i, i + 1, k + i + 1), (i, k + i + 1, k + i))], 'black')
         v, u, f = q.out(); g, i = tree.query(v, 6); y = 1 / (g + .006); B = (Q[i] * (y / y.sum(1, keepdims=True))[..., None]).sum(1); k = ease((hip + .03 - v[:, 2]) / .16)[:, None]; s = ease(.5 + v[:, 1] / .16); b = .5 * ease((knee - v[:, 2] + .06) / .20); L = np.zeros_like(B)
@@ -68,7 +68,7 @@ def coat(d, top, bag):
         r.append(pack.Lod(v, u, f, B * (1 - k) + L * k))
     out = []
     for l, (x, y) in zip(top, ups):      # above the waist
-        w = np.asarray(l.w); n = pack.normals(l.v, l.tri); lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * (.003 + .009 * lie)[:, None]; body = w[:, arm].sum(1) < .3; a = np.arctan2(v[:, 1], v[:, 0] - c0[0]); q = np.arctan2(y, x); o = np.argsort(q); R = np.interp(a, q[o], np.hypot(x, y)[o], period=2 * np.pi); k = np.where(body, ease((z0 + .13 - l.v[:, 2]) / .13), 0) ; own = np.hypot(v[:, 1], v[:, 0] - c0[0]); to = own + (R - own) * k; f = to / np.maximum(own, 1e-6); v[:, 0] = c0[0] + (v[:, 0] - c0[0]) * f; v[:, 1] *= f; out.append(keep(pack.Lod(v, l.uv, l.tri, w), np.where(body, l.v[:, 2] - z0 + .004, 1.)))
+        w = np.asarray(l.w); n = pack.normals(l.v, l.tri); lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * (.003 + .009 * lie)[:, None]; body = w[:, arm].sum(1) < .3; a = np.arctan2(v[:, 1], v[:, 0] - c0[0]); q = np.arctan2(y, x); o = np.argsort(q); R = np.interp(a, q[o], np.hypot(x, y)[o], period=2 * np.pi); k = np.where(body, ease((z0 + .13 - l.v[:, 2]) / .13), 0) ; own = np.hypot(v[:, 1], v[:, 0] - c0[0]); to = own + (R + .007 - own) * k; f = to / np.maximum(own, 1e-6); v[:, 0] = c0[0] + (v[:, 0] - c0[0]) * f; v[:, 1] *= f; out.append(keep(pack.Lod(v, l.uv, l.tri, w), np.where(body, l.v[:, 2] - z0 + .022, 1.)))
     return out, r
 def jacket(d, top, bag, shirt):
     """the pullover of autumn cut open in front and a little wider: a jacket worn open over the shirt, its two edges turned in and hanging away from the body"""
@@ -77,7 +77,7 @@ def jacket(d, top, bag, shirt):
     strap = cKDTree(bag[0].v)      # under the straps of the backpack, which are made for the pullover, it lies as close as that does
     for l in top:
         w = np.asarray(l.w); n = pack.normals(l.v, l.tri); body = 1 - ease(w[:, arm].sum(1) * 2.5); front = ease((l.v[:, 0] - mid) / .05) * body; h = half(l.v[:, 2]); y = np.abs(l.v[:, 1])
-        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; v = clear(v, shirt[0], .005, 1. * (l.v[:, 2] > hem - .01)); q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
+        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; v = clear(v, shirt[0], .005, body * (body > .6) * ease((J[ID['neck_01']][2] - .035 - l.v[:, 2]) / .05)); q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
         k = len(v); new = np.arange(k, len(q.v)); e = q.v[new]; back = np.unique(q.tri); assert len(e) and len(back)
         # the edge turned in: a second row behind the cut
         edge = {}; [edge.__setitem__((a, b), (i, j)) for t in q.tri for i, j in zip(t, np.roll(t, -1)) for a, b in [(min(i, j), max(i, j))] if i >= k and j >= k]; cnt = {}; [cnt.__setitem__((min(i, j), max(i, j)), cnt.get((min(i, j), max(i, j)), 0) + 1) for t in q.tri for i, j in zip(t, np.roll(t, -1)) if i >= k and j >= k]
