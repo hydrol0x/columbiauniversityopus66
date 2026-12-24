@@ -28,7 +28,7 @@ bool southPlan(const Building& b, Plan& P, float& E, float gm) {
         const bool s = b.bin == 1057305; P.copy = 1057305; brick(M_BRICK_RED, {222, 186, 168}, PINK, DK); P.st = CREAM; P.mans = 6.6f; P.mm = M_SLATE; P.mt = {150, 154, 158}; E -= P.mans; fl(gm + 4.5f, 8, STONE | RUST, STONE | RUST | HOOD, KEYD | SPAN, KEYD); F(2) = SHELF | KEYD | SPAN; F(3) = KEYD | PEDI | CART; F(4) = KEYD | FLAT; F(5) = KEYD | FLAT | BALC; F(6) = KEYD | BALC; F(7) = SHELF | FRAME; F(8) = BELT | LIN;
         pats(s ? "sds.sds" : "", s ? "dsdst" : "tqssds", s ? "" : "sts.sdsds", "ssss"); P.quoin = true; top(C_METAL, 1.5f, 1.1f, {112, 146, 128}, .8f); P.brk = .8f; P.shop = -1; P.back = M_COUNT; P.stoop = .5f; P.yard = 0; return true; }
     // ---- Public School 165, Snyder, 1898: broad windows of a school under a steep roof
-    case 1056676: brick(M_BRICK_BUFF, {216, 200, 176}, CREAM, WH); P.mans = 5.5f; P.mm = M_SLATE; P.mt = {140, 142, 146}; E -= P.mans; fl(gm + 4.6f, std::max(3, int((E - gm - 4.6f) / 4.7f + .5f)), STONE | RUST, BELT, SILL, BELT); pats("eeeeeeee", "eee", "eeeeeeee", "eee"); top(C_STONE, 1.1f, .8f, CREAM, .8f); P.ac = .04f; P.back = M_COUNT; P.quoin = true; P.stoop = .4f; return true;
+    case 1056676: brick(M_BRICK_BUFF, {216, 200, 176}, CREAM, WH); P.mans = 5.5f; P.mm = M_SLATE; P.mt = {140, 142, 146}; E -= P.mans; fl(gm + 3.9f, std::max(3, int((E - gm - 3.9f) / 4.15f + .5f)), STONE | RUST, BELT, SILL, BELT); pats("eeeeeeee", "eee", "eeeeeeee", "eee"); P.court = {-22.6f, -704.2f, 12.6f, -682}; P.doorAt = {-5, -703.8f}; top(C_STONE, 1.1f, .8f, CREAM, .8f); P.ac = .04f; P.back = M_COUNT; P.quoin = true; P.stoop = .4f; return true;
     }
     P.shop = -1; P.yard = -1; P.ac = .10f; P.back = M_COUNT; P.margin = .7f; return false;
 }
