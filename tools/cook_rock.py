@@ -18,19 +18,19 @@ def warp(im, du, dv): x, y = np.meshgrid(np.arange(N, dtype=F), np.arange(N, dty
 def blur(x, s): k = int(s * 3) + 1; return cv2.GaussianBlur(np.pad(x, k, mode="wrap"), (0, 0), s)[k:-k, k:-k]
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 fold = 40 * noise(3, 3, 1, 3, .5) + 12 * noise(11, 9, 2, 4, .6); slip = 30 * noise(5, 5, 3, 3)
-s = [noise(5, 15, 10, 4, .65), noise(17, 54, 11, 3, .7), noise(56, 150, 12, 2, .8), noise(150, 330, 13, 1)]
+s = [noise(5, 15, 10, 4, .65), noise(17, 54, 11, 3, .7), noise(64, 120, 12, 2, .8), noise(190, 260, 13, 1)]
 s = [warp(a, slip, fold) for a in s]; grain = noise(500, 640, 20, 2, .7)
 lay = .55 * s[0] + .45 * s[1] + .30 * s[2]                         # layers that weather back or stand out
 f0 = lay * 1.5 + .2 * noise(6, 6, 21); step = np.floor(f0) + ss(.0, .30, f0 - np.floor(f0))      # small ledges where a parting has let go
 step = blur(step, 1.4)
 part = np.exp(-((f0 - np.floor(f0)) / .05) ** 2) * ss(-.3, .9, warp(noise(7, 30, 22, 2), slip, fold))      # open partings
-pit = ss(1.1, 2.4, noise(70, 90, 24, 3, .7)); h = 2.4 * step + 1.0 * s[1] + .55 * s[2] + .30 * s[3] + .30 * grain + 3.2 * noise(5, 7, 23, 5, .55) - 4 * part - 1.8 * pit
+pit = ss(1.1, 2.4, noise(70, 90, 24, 3, .7)); h = 3.0 * step + .8 * s[1] + .30 * s[2] + .12 * s[3] + .20 * grain + 5.0 * noise(4, 6, 23, 6, .58) - 4 * part - 1.8 * pit
 q = ss(1.75, 2.15, warp(noise(5, 44, 30, 2, .5), slip, fold)); q = q * ss(-.4, .5, noise(9, 9, 31)); h += 1.6 * q               # quartz
 g = np.zeros((N, N), F); m = R.integers(0, N, (520, 2)); keep = noise(4, 4, 32)
 for y, x in m:
     if keep[y, x] > .1: cv2.circle(g, (int(x), int(y)), int(R.integers(1, 3)), 1., -1, cv2.LINE_AA)
 g = blur(g, .8); h += 2.2 * g
-L = np.exp(.12 * s[0] + .10 * s[1] + .11 * s[2] + .12 * s[3] + .22 * grain + .24 * noise(4, 5, 33, 6, .62) - .35 * pit); c = np.stack([L * 1.00, L * .985, L * .95], -1)
+L = np.exp(.13 * s[0] + .10 * s[1] + .07 * s[2] + .06 * s[3] + .20 * grain + .24 * noise(4, 5, 33, 6, .62) - .35 * pit); c = np.stack([L * 1.00, L * .985, L * .95], -1)
 bt = ss(.2, 1.8, warp(noise(6, 40, 34, 3), slip, fold))[..., None]; c *= 1 - bt * np.array([.42, .44, .45], F)      # biotite-rich films, near black
 rust = (ss(.9, 2.6, .9 * noise(4, 8, 35, 5, .65) + .4 * s[1]))[..., None]; c *= 1 + rust * (np.array([1.22, .98, .70], F) - 1) * .8
 c = c * (1 - q[..., None]) + q[..., None] * np.array([2.15, 2.10, 1.95], F) * np.exp(.12 * grain)[..., None]; c *= 1 - g[..., None] * np.array([.35, .6, .6], F)
@@ -39,7 +39,7 @@ dk = ss(.5, 1.9, noise(5, 4, 42, 5, .6))[..., None]; c *= 1 - .34 * dk
 d = h - blur(h, 9); c *= np.clip(1 + .20 * np.clip(d / (np.percentile(np.abs(d), 90) + 1e-4), -2.4, .7), .45, 1.2)[..., None]; c *= (1 - .55 * part * (1 - q))[..., None]
 c = c / c.reshape(-1, 3).mean(0) * np.array([.145, .143, .135], F); c = np.clip(c, .012, .62)
 mica = (np.random.default_rng(50).random((N, N)) < .02).astype(F); mica = blur(mica, .6); mica /= mica.max(); mica *= ss(-.6, .8, s[1]) * (1 - li[..., 0]); c *= (1 + .8 * mica)[..., None]
-r = np.clip(.80 + .06 * grain * .4 + .10 * li[..., 0] - .12 * bt[..., 0] - .40 * mica - .16 * q, .2, 1); mm = 2000 / N; k = .9 / mm
+r = np.clip(.80 + .06 * grain * .4 + .10 * li[..., 0] - .12 * bt[..., 0] - .40 * mica - .16 * q, .2, 1); mm = 2000 / N; k = .75 / mm
 gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .5 * k, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5 * k; l = 1 / np.sqrt(gx * gx + gy * gy + 1); n = np.stack([-gx * l, gy * l], -1)
 hi, D = np.percentile(h[::4, ::4], 99.5), 24.; H = np.clip(1 + (h - hi) / D, 0, 1); srgb = np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055); p = np.dstack([n * .5 + .5, r])
 W = lambda a, x, q, o=[]: cv2.imwrite(f"{OUT}/32_rock_{a}.jpg", (np.clip(x, 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, q, *o])

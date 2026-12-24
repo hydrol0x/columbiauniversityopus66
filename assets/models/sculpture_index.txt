@@ -212,3 +212,7 @@ cath_saint4
 cath_saint5
 cath_john
 peace_fountain
+mp_schurz
+mp_lafayette
+mp_bear
+mp_relief

@@ -202,7 +202,7 @@ print("lawn", round(lawn.area), "clay", round(clay.area))
 street_e = box(465, Y0, X1, Y1).difference(oldstreet)
 park = parkpoly.difference(west).buffer(.02).buffer(-.02); park = U([park, U(q[1] for q in PLAT), wallg, stairg.intersection(PARK.buffer(3))]).difference(U([bldg.difference(PARK), box(200, 380, 239, 460)]))
 oldkerb = oldpoly(["road", "paint", "median", "crosswalk", "curb"]).buffer(.03)
-gap = U([U(LineString(w["c"]).buffer(-4, single_sided=True, cap_style=2) for w in W_ if w["kind"] == "main"), U(LineString(w["c"]).buffer(-10, single_sided=True, cap_style=2) for w in W_ if w["kind"] == "main" and "low" not in w).intersection(drive)]).difference(U([oldkerb, park, bldg.buffer(.05)])); gap = U(g for g in polys(gap.buffer(-.02).buffer(.02)) if g.area > .1); print("strip behind the wall", round(gap.area))
+gap = U([U(LineString(w["c"]).buffer(-4, single_sided=True, cap_style=2) for w in W_ if w["kind"] == "main"), U(LineString(w["c"]).buffer(-10, single_sided=True, cap_style=2) for w in W_ if w["kind"] == "main" and "low" not in w).intersection(drive), *[Polygon([w["c"][0], (w["c"][0][0] - 9, w["c"][0][1]), (w["c"][-1][0] - 9, w["c"][-1][1]), w["c"][-1]]).buffer(.02).intersection(U([drive, Polygon(w["c"]).buffer(.6)])) for w in W_ if w["kind"] == "bay"]]).difference(U([oldkerb, park, bldg.buffer(.05)])); gap = gap.buffer(.45, join_style=2).buffer(-.45, join_style=2).difference(U([oldkerb, park, bldg.buffer(.05)])); gap = U(g for g in polys(gap.buffer(-.02).buffer(.02)) if g.area > .1); print("strip behind the wall", round(gap.area))
 D = U([park, gap, street_e.difference(bldg.difference(PARK))]); D = U(g for g in polys(D) if g.area > 1.5)
 oldroad = oldpoly(["road", "paint", "median"]); roadn = road_s.intersection(box(460, Y0, X1, Y1)).difference(park.buffer(.2)).difference(oldstreet); swe = U(sw).intersection(box(460, Y0, X1, Y1)).difference(park)
 kerb = roadn.buffer(.18, join_style=2).difference(U([roadn, oldroad, med])); medn = med.intersection(box(460, Y0, X1, Y1))
@@ -249,7 +249,8 @@ def rough(g, r):
 ppl = paths.difference(U(CT.values()))
 edge = ppl.buffer(.12, quad_segs=1).difference(U([ppl, stairg.buffer(.3), rock, wallg, pond])).intersection(PARK).difference(U([*CT.values(), stru]))
 dirt = rough(ppl.simplify(.15).buffer(.12), 1.2); foot = pond.buffer(.75).difference(pond)
-STACK = [("", U([wallg, stairg, stru.buffer(-.02)]))] + [(q[0], q[1]) for q in PLAT] + [("rp_mline", cl), ("rp_mline", bb), ("road", roadn), ("curb", kerb), ("rp_mstrip", medn), ("sidewalk", swe), ("sidewalk", gap), ("rp_mhexd", SE), ("rp_mpond", pond), ("rp_mbank", foot),
+BAYS = U(q[1] for q in PLAT if q[3] > 0 and q[0] in ("rp_mbay", "rp_mbrick")); LIP = BAYS.buffer(1.6).intersection(gap.buffer(1.6)).difference(U([paths, drive]))      # the strip between the pavement of the Drive and the floor of a bay
+STACK = [("", U([wallg, stairg, stru.buffer(-.02)]))] + [(q[0], q[1]) for q in PLAT] + [("rp_mline", cl), ("rp_mline", bb), ("road", roadn), ("curb", kerb), ("rp_mstrip", medn), ("sidewalk", swe), ("sidewalk", gap), ("rp_mlip", LIP), ("rp_mhexd", SE), ("rp_mpond", pond), ("rp_mbank", foot),
          *CT.items(), ("rp_mconc", ppl.intersection(conc)), ("rp_mpath", ppl), ("rp_medge", edge), ("rp_mclay", clay), ("rp_mfield", field), ("rp_mrock", rock), ("rp_mdirt", dirt), ("rp_mlawn", lawn), ("rp_mwood", park), ("rp_myard", D)]
 left = D; LAY = []
 for nm, g in STACK:
@@ -341,6 +342,8 @@ for n, (V, T_, b) in OUTM.items():
     if not V: continue
     v, t = np.concatenate(V), np.concatenate(T_)
     if n in ("sidewalk", "curb", "rp_mstrip", "rp_myard"): v[:, 2] += .13 * np.clip(1.1 - np.clip(shapely.distance(shapely.points(v[:, :2]), roadn) / 9, 0, 1), 0, 1) if n != "curb" else .13
+    if n == "rp_mlip":
+        P_ = shapely.points(v[:, :2]); gi = gap.buffer(-.15); ng = shapely.get_point(shapely.shortest_line(gi, P_), 0); zg = heights(shapely.get_x(ng), shapely.get_y(ng)); zg += .13 * np.clip(1.1 - np.clip(shapely.distance(ng, roadn) / 9, 0, 1), 0, 1); dg = shapely.distance(gap, P_); bp = [(q[1], q[2]) for q in PLAT if q[3] > 0]; dd = np.stack([shapely.distance(g, P_) for g, _ in bp]); j = dd.argmin(0); dp = dd.min(0); zp = np.array([z for _, z in bp])[j]; v[:, 2] = (zg * dp + zp * dg) / np.maximum(dp + dg, 1e-3)
     key = np.round(v * [200, 200, 100]).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); f = inv[t]; ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); data[n] = (v[first].astype(np.float32), f[ok].astype(np.uint32))
 print({n: len(t) for n, (v, t) in data.items()}, "triangles", sum(len(t) for v, t in data.values()))
 faces = []; kz = U([kerb, medn]).buffer(.03); shapely.prepare(kz)
