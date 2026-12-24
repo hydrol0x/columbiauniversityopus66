@@ -3,6 +3,7 @@
 #include "campus.h"
 #include "railkit.h"
 #include <functional>
+namespace rk { void meshFence2(World& w, const std::vector<vec2>& p, float h, float pitch, float lift, float hi); }
 namespace {
 // the black steel ramp that lies over the steps of the library's side door: a landing on legs, then a turn north and down along the walk (1602, 1684 to 1692)
 void sideDoorRamp(World& w) {
@@ -20,9 +21,36 @@ void sideDoorRamp(World& w) {
     for (float y : {-220.75f, -220.10f}) { const float z = mixf(zp, zb, (y - y1) / (yb - y1)) - .06f; for (float x : {xb, x1}) { const float g = G(x, y); rod({x, y, g + .015f}, {x, y, z}); } rod({xb, y, G(xb, y) + .09f}, {x1, y, G(x1, y) + .09f}); } for (float x : {xb, x1}) rod({x, -220.75f, G(x, -220.75f) + .09f}, {x, -220.10f, G(x, -220.10f) + .09f});
     m.tint = {}; rk::quiet(m, v0);
 }
+// A sliding gate of the lawns, pushed open: two stout posts .8 m apart carry black rollers a hand and a half across, a leaf of wire hangs from them on the lawn's side (owner's film, 46 and 464 to 474).
+// p: the first post, dir: the way the leaf stands when open, side: from the posts to the leaf
+void slidingGate(World& w, vec2 p, vec2 dir, vec2 side, float len, bool sign) {
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {150, 154, 162}; const size_t v0 = m.v.size(); const float hp = 1.12f, off = .125f, z0 = w.groundZ(p.x, p.y);
+    auto P = [&](float u, float z) { const vec2 q = p + dir * u; return vec3{q.x + side.x * off, q.y + side.y * off, z0 + (w.groundZ(q.x, q.y) - z0) * .5f + z}; };
+    for (int k = 0; k < 2; k++) { const vec2 q = p + dir * (.80f * k); const float z = w.groundZ(q.x, q.y);
+        m.lathe({{.044f, -.1f}, {.044f, 1.19f}, {.052f, 1.192f}, {.052f, 1.235f}, {.047f, 1.27f}, {.036f, 1.305f}, {.018f, 1.33f}, {0, 1.336f}}, 18, {q.x, q.y, z}, M_IRON); for (float h : {1.115f, 1.165f}) m.cyl({q.x, q.y, z + h - .011f}, {q.x, q.y, z + h + .011f}, .062f, .062f, 16, M_IRON);
+        for (float h : {.10f, 1.225f}) { const vec3 c = P(.80f * k + .085f, 0) + vec3{0, 0, h}; const float r = h > 1 ? .118f : .085f, W = .026f; const vec3 o{side.x * W, side.y * W, 0}; m.cyl(c - o, c - o * .35f, r, r, 28, M_IRON); m.cyl(c - o * .35f, c + o * .35f, r * .86f, r * .86f, 28, M_IRON); m.cyl(c + o * .35f, c + o, r, r, 28, M_IRON); m.cyl(c - o * 1.6f, c + o * 1.6f, .020f, .020f, 10, M_IRON); m.tube({{q.x, q.y, z + std::min(h, 1.14f)}, c - o * 1.4f}, .013f, 6, M_IRON); } }
+    const float a = -.27f, e = len; rk::sweep(m, {P(a - .03f, hp - .04f), P(e, hp - .04f)}, rk::tube(.030f, 12), M_IRON); rk::sweep(m, {P(a - .03f, .055f), P(e, .055f)}, rk::tube(.024f, 10), M_IRON); for (float u : {a, e}) rk::sweep(m, {P(u, .055f), P(u, hp - .04f)}, rk::tube(.027f, 10), M_IRON, 0);
+    // inside the pipes a flat frame filled with diamonds of wire, bound to them by clips; a strap where it was chained
+    const float f0 = a + .085f, f1 = e - .085f, g0 = .16f, g1 = hp - .13f; for (float z : {g0, g1}) rk::sweep(m, {P(f0, z), P(f1, z)}, rk::bar(.022f, .010f, .002f, 0), M_IRON, 0); for (float u : {f0, f1}) m.tube({P(u, g0 - .05f), P(u, g1 + .05f)}, .010f, 6, M_IRON); for (float z : {.30f, .62f, .92f}) for (float u : {a, f1}) m.tube({P(u, z), P(u + .085f, z)}, .008f, 5, M_IRON); m.cyl(P(a, .66f), P(a, .75f), .036f, .036f, 10, M_IRON);
+    const float H = g1 - g0, L = f1 - f0; for (int s = 0; s < 2; s++) for (float u = -H; u < L; u += .078f) { const float x0 = std::max(u, 0.f), x1 = std::min(u + H, L); if (x1 - x0 < .01f) continue; auto Q = [&](float v) { return P(f0 + (s ? L - v : v), g0 + v - u); }; m.tube({Q(x0), Q(x1)}, .0021f, 3, M_IRON); }
+    rk::quiet(m, v0); m.tint = {}; const vec3 A = P(a, 0), B = P(e, 0); rk::strip(w, {A, B}, 1.15f); if (sign) w.put("no_pets", {p.x, p.y, z0 + 1.325f}, std::atan2(dir.y, dir.x) - PI / 2);
+}
+// the post at the gap in the hedge before Hamilton, with its drop bolt on the lawn's side and a hand of wire over to the hedge (owner's film, 472)
+void lawnPost(World& w) {
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {255, 255, 255}; const size_t v0 = m.v.size(); const float x = 40.31f, y = -136.33f, z = w.groundZ(x, y); m.lathe({{.038f, -.1f}, {.038f, 1.06f}, {.041f, 1.063f}, {.041f, 1.075f}, {.034f, 1.098f}, {.018f, 1.112f}, {0, 1.116f}}, 14, {x, y, z}, M_IRON);
+    m.cyl({x, y, z + .74f}, {x, y, z + .78f}, .046f, .046f, 12, M_IRON); m.box({x - .125f, y - .012f, z + .745f}, {x - .03f, y + .012f, z + .775f}, M_IRON); m.tint = {168, 168, 166}; m.cyl({x - .115f, y, z + .60f}, {x - .115f, y, z + .80f}, .0075f, .0075f, 8, M_ALU); m.box({x - .135f, y - .010f, z + .79f}, {x - .085f, y + .010f, z + .806f}, M_ALU); m.tint = {60, 60, 60}; m.box({x - .131f, y - .014f, z + .575f}, {x - .099f, y + .014f, z + .625f}, M_IRON); m.tint = {255, 255, 255};
+    rk::sweep(m, {{x, y, z + 1.0f}, {x, y - .75f, z + 1.0f}}, rk::tube(.017f, 8), M_IRON, 0); const float L = .75f, H = .92f; for (int s = 0; s < 2; s++) for (float u = -H; u < L; u += .0707f) { const float a = std::max(u, 0.f), c = std::min(u + H, L); if (c - a < .01f) continue; auto Q = [&](float v) { return vec3{x + s * .003f, y - (s ? L - v : v), z + .06f + v - u}; }; m.tube({Q(a), Q(c)}, .0018f, 3, M_IRON); }
+    rk::quiet(m, v0); m.tint = {}; rk::strip(w, {{x, y, z}, {x, y - .75f, z}}, 1.1f);
+}
 void lawns(World& w) {
     sideDoorRamp(w);
     for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -1 - x : x; }; rk::meshFence(w, {{X(24.4f), -202.72f}, {X(42.72f), -202.72f}, {X(42.72f), -196.f}}, 1.12f, 2.55f); rk::meshFence(w, {{X(13.45f), -194.0f}, {X(13.45f), -186.8f}}, 1.12f, 2.5f); }      // behind the bins by the apron (1780, 1788), and black chain-link inside the hedges by the library's ramps (1692, 1704, 1716, 1812; October film 1802)
+    // black chain-link under two rails inside the hedges along the middle walks, open at the two gaps; at the northern ones a narrow leaf stands folded back into the lawn (owner's film, 46, 1858 and 1874)
+    for (int s = 0; s < 2; s++) { const float x = s ? -10.56f : 10.13f, e = s ? -1.f : 1.f; rk::meshFence(w, {{x, -133.55f}, {x, -159.35f}}, 1.02f, 2.4f); rk::meshFence(w, {{x, -161.35f}, {x, -191.0f}}, 1.02f, 2.4f); slidingGate(w, {x + e * .07f, -133.75f}, {0, -1}, {e, 0}, 4.6f, false); rk::meshFence(w, {{s ? -11.0f : 10.05f, -129.56f}, {s ? -40.6f : 36.4f, -129.56f}}, 1.0f, 2.4f); }
+    slidingGate(w, {40.13f, -134.08f}, {0, 1}, {-1, 0}, 3.3f, true);
+    // two green steel cabinets in the line of the hedge by the flagpole (owner's film, 466 and 468)
+    { MeshBuilder& m = w.st; const float y0 = -129.60f, y1 = -128.95f; for (int k = 0; k < 2; k++) { const float x0 = 36.55f + 1.02f * k, x1 = x0 + 1.0f, z = w.groundZ(x0 + .5f, y0 - .1f); m.frame({0, 0, 0}); m.tint = {72, 92, 64}; m.box({x0, y0, z + .06f}, {x1, y1, z + 1.03f}, M_PAINT); m.box({x0 + .04f, y0 - .012f, z + .12f}, {x1 - .04f, y0, z + .97f}, M_PAINT); m.tint = {98, 116, 90}; m.box({x0 - .02f, y0 - .03f, z + 1.03f}, {x1 + .02f, y1 + .02f, z + 1.06f}, M_PAINT); m.tint = {150, 150, 146}; m.box({x0 - .04f, y0 - .06f, z - .1f}, {x1 + .04f, y1 + .04f, z + .06f}, M_CONCRETE); m.tint = {60, 62, 60}; m.cyl({x1 - .10f, y0 - .03f, z + .70f}, {x1 - .10f, y0 - .012f, z + .70f}, .022f, .022f, 12, M_IRON); m.tint = {}; } rk::strip(w, {{36.5f, y0, w.groundZ(36.5f, y0)}, {38.6f, y0, w.groundZ(38.6f, y0)}}, 1.3f); }
+    lawnPost(w);
     // College Walk: four lawns by the plaza and the four long tree beds
     for (float y : {-101.14f, -114.64f}) for (auto e : {vec2{-41.94f, -5.66f}, vec2{4.66f, 40.84f}, vec2{-112.64f, -49.36f}, vec2{47.76f, 112.64f}}) rk::chainLoop(w, {{e.x, y}, {e.y, y}, {e.y, y + 6.28f}, {e.x, y + 6.28f}}, true, 1.86f);      // just inside the kerbs of gate.cpp
 }

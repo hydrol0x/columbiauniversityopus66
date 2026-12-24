@@ -4,7 +4,7 @@ usage: assemble_cast.py BASEDIR FINEDIR assets/person NAME...
 'CAST' u16 people u16 pictures; pictures: u8 length and name (a file in assets/person without _c.jpg, or = and the part of the player whose picture it is); people: u32 length, a body as in body.bin with the numbers of these pictures"""
 import sys, os, struct, zlib, numpy as np
 from PIL import Image
-import pack, pose, things; from skeleton import *
+import pack, pose, things, more; from skeleton import *
 base, fine, out, who = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]; pics, blobs = [], []; os.makedirs(out + '/cast', exist_ok=True)
 def pic(n):
     if n not in pics: pics.append(n)
@@ -15,13 +15,13 @@ for n in who:
     d = pose.bound('%s/%s.npz' % (base, n)); F = '%s/%s/' % (fine, n); parts = []
     def lods(f, uv=(1, 0, 0)): z = np.load(F + f + '.npz'); return [pack.Lod(z['v%d' % i], np.clip(z['uv%d' % i], .003, .997) * uv[0] + [uv[1], uv[2]] if uv[0] != 1 else z['uv%d' % i], z['tri%d' % i], z['w%d' % i], shade=z['shade%d' % i] if 'shade%d' % i in z else None) for i in range(int(z['n']))]
     h, r = pic('cast/%s_head' % n), pic('cast/%s_rest' % n); parts.append(('head', h, 'skin', lods('head'))); parts += [(q, r, 'skin', lods(q, (.5, 0, 0))) for q in ('hands', 'hands_summer')]; parts += [(q, r, 'hair', lods(q, (.5, .5, .5 * k))) for k in (0, 1) for q in ('hair%d' % k, 'hair%dtop' % k, 'hair%dcap' % k) if os.path.exists(F + q + '.npz')]
-    for l in next(ls for name, _, _, ls in parts if name == 'hands'):      # under long sleeves the arm ends inside the cuff: further up it only came through the folds
-        for s in ('_l', '_r'): a, b = (d['joints'][ID[q + s]] for q in ('lowerarm', 'hand')); T = ((l.v - a) @ (b - a)) / ((b - a) @ (b - a)); arm = l.w[:, [ID[q + s] for q in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]].sum(1) > .5; l.tri = l.tri[~(arm & (T < .84))[l.tri].any(1)]
     for name, _, kind, ls in parts:      # long hair lies on the back and stays there when the head turns
         if kind == 'hair':
             for l in ls: t = np.clip((d['joints'][ID['neck_01']][2] + .075 - l.v[:, 2]) / .12, 0, 1)[:, None] * .85; l.w = l.w * (1 - t); l.w[:, ID['spine_03']] += t[:, 0]
     parts += [(q, pic('=eyes'), k, lods(q)) for q, k in (('eyes', 'eye'), ('brows', 'hair'), ('brows_lash', 'hair'))]; parts += [(e, pic('=' + e), k, lods(q)) for q, e, k in CLOTH if os.path.exists(F + q + '.npz')]
     parts += [(q, pic('cast/things'), k, l) for q, k, l in things.things(d)]
+    q = lods('hands_summer', (.5, 0, 0))[0]; a, b = d['joints'][ID['lowerarm_l']], d['joints'][ID['hand_l']]; q = q.uv[np.argmin(np.linalg.norm(q.v - (a * .65 + b * .35) - [0, .05, 0], axis=1))]      # bare legs take the colour of the forearm
+    parts += [(m, dict(things=pic('cast/things'), legs=pic('=legs'), rest=r)[w], k, l) for m, k, w, l in more.more(d, lods('jeans'), q)]
     save(Image.open(F + 'head_c.png').convert('RGBA'), '%s/cast/%s_head' % (out, n)); Image.open(F + 'head_n.png').convert('RGB').save('%s/cast/%s_head_n.jpg' % (out, n), quality=86, subsampling=0); N = Image.open(F + 'hands_c.png').width; half = lambda f, m: Image.open(F + f).convert(m).resize((N // 2, N // 2), Image.BOX)
     c = Image.new('RGBA', (N, N), (128, 128, 128, 255)); c.paste(half('hands_c.png', 'RGBA'), (0, 0)); [c.paste(half('hair%d_c.png' % k, 'RGBA'), (N // 2, k * N // 2)) for k in (0, 1) if os.path.exists(F + 'hair%d_c.png' % k)]; [c.paste((0, 0, 0, 0), (N // 2, k * N // 2, N // 2 + N // 8, k * N // 2 + N // 64)) for k in (0, 1)]; save(c, '%s/cast/%s_rest' % (out, n)); c = Image.new('RGB', (N, N), (128, 128, 128)); c.paste(half('hands_n.png', 'RGB'), (0, 0)); [c.paste(half('hair%d_n.png' % k, 'RGB'), (N // 2, k * N // 2)) for k in (0, 1) if os.path.exists(F + 'hair%d_n.png' % k)]; c.save('%s/cast/%s_rest_n.jpg' % (out, n), quality=86, subsampling=0)
     print('==', n); pack.write(out + '/cast/tmp.bin', d['joints'], parts); blobs.append(open(out + '/cast/tmp.bin', 'rb').read()); os.remove(out + '/cast/tmp.bin')
