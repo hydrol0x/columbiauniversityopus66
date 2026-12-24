@@ -55,9 +55,12 @@ def clear(v, under, gap, may, rounds=4):
     return v
 def shorter(d, top, trousers, hem):
     """a top whose hem ends hem above the hip joint, as most do in the films (they were made a hand longer): what is below the waist is drawn together upwards and kept clear of the trousers"""
-    J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w0 = np.asarray(top[0].w)[:, arm].sum(1) < .3; old = top[0].v[w0, 2].min(); zw = J[ID['thigh_l']][2] + .165; k = min(1, (zw - J[ID['thigh_l']][2] - hem) / (zw - old))
+    J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w0 = np.asarray(top[0].w)[:, arm].sum(1) < .3; old = top[0].v[w0, 2].min(); zw = J[ID['thigh_l']][2] + .165; k = min(1, (zw - J[ID['thigh_l']][2] - hem) / (zw - old)); c = np.array([J[ID['pelvis']][0], 0.]); m = 48; an = np.arange(m) * 2 * np.pi / m; zs = np.linspace(J[ID['thigh_l']][2] + hem - .02, zw, 9); T = trousers[0].v; R = np.array([round_(T[np.abs(T[:, 2] - z) < .02], c, an) for z in zs]); R = np.concatenate([R[:1], (R[:-2] + 2 * R[1:-1] + R[2:]) / 4, R[-1:]]) + .008
+    def out(v):      # not inside the outline of the trousers; that has no fly and no pockets which would show through
+        a = np.arctan2(v[:, 1], v[:, 0] - c[0]) / (2 * np.pi) * m % m; i = a.astype(int) % m; f = a - np.floor(a); y = np.clip((v[:, 2] - zs[0]) / (zs[1] - zs[0]), 0, len(zs) - 1.001); j = y.astype(int); g = y - j; at = lambda j: R[j, i] * (1 - f) + R[j, (i + 1) % m] * f; r = at(j) * (1 - g) + at(j + 1) * g; own = np.hypot(v[:, 0] - c[0], v[:, 1]); fade = ease((zw - v[:, 2]) / .05); k = 1 + (np.maximum(r / np.maximum(own, 1e-6), 1) - 1) * fade
+        return np.stack([c[0] + (v[:, 0] - c[0]) * k, v[:, 1] * k, v[:, 2]], 1)
     for l in top:
-        body = np.asarray(l.w)[:, arm].sum(1) < .3; low = body & (l.v[:, 2] < zw); l.v = l.v.copy(); l.v[low, 2] = zw - (zw - l.v[low, 2]) * k; l.v = clear(l.v, trousers[0], .007, 1. * low); l.v = pack.together(*pack.places(np.asarray(l.v)), l.v); l.n = pack.normals(l.v, l.tri)
+        body = np.asarray(l.w)[:, arm].sum(1) < .3; low = body & (l.v[:, 2] < zw); l.v = l.v.copy(); l.v[low, 2] = zw - (zw - l.v[low, 2]) * k; l.v[low] = out(l.v[low]); l.n = pack.normals(l.v, l.tri)
     return top
 def coat(d, top, bag):
     """a plain coat to the knee over the pullover, in two pieces that meet at the waist: the pullover itself a little wider, and from there down one piece round the hem of what is under it, with a line where it is buttoned
