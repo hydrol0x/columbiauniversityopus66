@@ -100,8 +100,8 @@ for name in A[3:]:
         if name == 'tee':      # behind, light cloth falls close along the seat instead of standing off below the bag
             pull_ = np.zeros_like(v)
             for i in np.nonzero((v[:, 2] < 1.10) & (v[:, 0] < mid_[0] + .03) & (np.abs(rest[:, 1]) < .24))[0]:
-                q, n, _, d_ = jt.find_nearest(Vector(v[i])); more = d_ - .024 - .010 * float(np.clip((.98 - v[i][2]) / .08, 0, 1))
-                if more > 0 and (Vector(v[i]) - q).dot(n) > 0: pull_[i] = -out_[i] * min(more, .035) * .8
+                q, n, _, d_ = jt.find_nearest(Vector(v[i])); more = d_ - .012 - .008 * float(np.clip((.98 - v[i][2]) / .08, 0, 1))
+                if more > 0 and (Vector(v[i]) - q).dot(n) > 0: pull_[i] = -out_[i] * min(more, .05)
             for _ in range(12): s_ = np.zeros_like(v); np.add.at(s_, en[:, 0], pull_[en[:, 1]]); np.add.at(s_, en[:, 1], pull_[en[:, 0]]); pull_ = .4 * pull_ + .6 * s_ / cn2
             v = v + pull_; print('   seat: drawn in by %.1f cm at most' % (100 * np.linalg.norm(pull_, axis=1).max()))
         print('   hollows bridged: %.1f cm at most' % (100 * np.linalg.norm(v - v1, axis=1).max()))
