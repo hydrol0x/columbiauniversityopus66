@@ -119,7 +119,7 @@ void Figure::step(const Walker& w, float dt) {
     { const float ex = clampf(wrap(w.view - H) - lookYaw, -.3f, .3f); for (int k = 38; k < 40; k++) s.q[k] = s.q[PB_HEAD] * yawq(ex); for (int k = 0; k < 2; k++) { const vec3 a = rot(s.q[THIGH[0]], {0, 0, -1}), b = rot(s.q[THIGH[1]], {0, 0, -1}); const float x = k ? std::min({a.x, b.x, 0.f}) : std::max({a.x, b.x, 0.f}); s.q[42 + k] = norm(about({0, 1, 0}, -std::asin(clampf(x, -.8f, .8f)) * .7f) * yawq(hips)); s.p[42 + k] = s.p[0] + rot(s.q[0], S.rest[42 + k] - S.rest[0]); } }
     const vec3 e = (s.p[38] + s.p[39]) * .5f; if (fresh) eye = e; ease(eye.x, e.x, 5); ease(eye.y, e.y, 2);
     matrices(s, d.now); d.at = at; d.yaw = H; d.at0 = fresh ? d.at : was.at; d.before = fresh ? d.now : was.now; d.yaw0 = fresh ? d.yaw : was.yaw;
-    d.noHead = w.first || w.camera < .5f; const int wear = outfit >= 0 ? outfit : day < 75 || day > 320 ? PP_WINTER : day > 135 && day < 265 ? PP_SUMMER : PP_AUTUMN; d.outfit = uint8_t(wear); d.bag = true; any = true;
+    d.noHead = w.first || w.camera < .5f; const int wear = outfit >= 0 ? outfit : day < 75 || day > 320 ? PP_WINTER : day > 135 && day < 265 ? PP_SUMMER : PP_AUTUMN; d.outfit = uint8_t(wear); d.bag = bagOn; d.capOn = wear == PP_WINTER; any = true;
 }
 vec3 Figure::sole(int k, bool ball, bool before) const { const int b = THIGH[k] + (ball ? 3 : 2); const Bones& B = before ? d.before : d.now; const float* m = B.m[b]; vec3 p = S.rest[b]; p.z = 0; if (!ball) p.x -= .062f; const vec3 q{m[0] * p.x + m[1] * p.y + m[2] * p.z + m[3], m[4] * p.x + m[5] * p.y + m[6] * p.z + m[7], m[8] * p.x + m[9] * p.y + m[10] * p.z + m[11]}; return (before ? d.at0 : d.at) + spin(q, before ? d.yaw0 : d.yaw); }
 // ---- tests -----------------------------------------------------------------------
@@ -132,9 +132,9 @@ bool personLine(const std::string& l, std::vector<PersonDraw>& people, World& w)
 void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
 static const int TW = PB_BONES * 6 + 10, ROWS = 128;    // of the texture of bones: this frame's matrices, last frame's, then place and colours
 static bool wears(const Part& p, const PersonDraw& d) {      // names of parts: head hands hair0.. eyes | top_summer legs shoes bag cap ...; without a season it goes with every outfit
-    static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; bool any = false, mine = false; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) { any = true; mine |= k == d.outfit; } if (any && !mine) return false; if (p.name.rfind("bag", 0) == 0) return d.bag; return true;
+    static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; bool any = false, mine = false; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) { any = true; mine |= k == d.outfit; } if (any && !mine) return false; if (p.name.rfind("bag", 0) == 0) return d.bag; if (p.name.rfind("cap", 0) == 0) return d.capOn; if (p.name.rfind("hair", 0) == 0) return p.name[4] == char('0' + d.hair) && !(d.capOn && p.name.size() > 5); return true;
 }
-static bool ofHead(const Part& p) { return p.name.rfind("head", 0) == 0 || p.name.rfind("hair", 0) == 0 || p.name.rfind("eyes", 0) == 0 || p.name.rfind("brows", 0) == 0 || p.name.rfind("cap", 0) == 0; }
+static bool ofHead(const Part& p) { return p.name.rfind("head", 0) == 0 || p.name.rfind("hair", 0) == 0 || p.name.rfind("eyes", 0) == 0 || p.name.rfind("brows", 0) == 0 || p.name.rfind("cap", 0) == 0 || p.name.rfind("topb", 0) == 0; }
 void Renderer::loadPeople() {
     personLoad(); if (!S.ok) return; auto& f = folk; f.p = build("person.vert", "person.frag"); f.sh = build("person.vert", "person.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& p : S.part) { char b[96]; snprintf(b, sizeof b, "assets/person/%02d_%s_", p.layer, p.name.c_str()); if (p.layer >= int(a.size())) { a.push_back(assetPath(std::string(b) + "c.jpg")); n.push_back(assetPath(std::string(b) + "n.jpg")); } }
     loadArray(f.alb, a, std::min(1024, texSize), bc, 0); loadArray(f.nrm, n, std::min(1024, texSize), bc, 1);
@@ -148,7 +148,7 @@ void Renderer::sendPeople(const Camera& cam) {      // matrices of everybody, be
     auto& f = folk; f.n = 0; if (!f.on || people.empty()) return; f.n = std::min(int(people.size()), ROWS); static std::vector<float> t; t.resize(size_t(f.n) * TW * 4);
     for (int k = 0; k < f.n; k++) { const PersonDraw& d = people[size_t(k)]; float* o = &t[size_t(k) * TW * 4]; for (int s = 0; s < 2; s++) { const Bones& b = s ? d.before : d.now; const float a = s ? d.yaw0 : d.yaw, c = std::cos(a) * d.height, e = std::sin(a) * d.height; const vec3 off = s ? d.at0 - d.at : vec3{0, 0, 0};
             for (int j = 0; j < PB_BONES; j++, o += 12) { const float* m = b.m[j]; for (int i = 0; i < 4; i++) { o[i] = c * m[i] - e * m[4 + i]; o[4 + i] = e * m[i] + c * m[4 + i]; o[8 + i] = d.height * m[8 + i]; } o[3] += off.x; o[7] += off.y; o[11] += off.z; } }
-        const vec3 c[8] = {d.skin, d.hairC, d.top, d.legs, d.shoes, d.bagC, d.cap, {1, 1, 1}}; float r[8] = {d.at.x, d.at.y, d.at.z, d.height, 0, 0, 0, 0}; memcpy(o, r, 32); o += 8; for (auto& q : c) { *o++ = q.x; *o++ = q.y; *o++ = q.z; *o++ = -1; } }
+        const vec3 c[8] = {d.skin, d.hairC, d.top, d.legs, d.shoes, d.bagC, d.cap, {1, 1, 1}}; float r[8] = {d.at.x, d.at.y, d.at.z, d.height, d.noHead ? 1.43f : 9.f, 0, 0, 0}; memcpy(o, r, 32); o += 8; for (auto& q : c) { *o++ = q.x; *o++ = q.y; *o++ = q.z; *o++ = -1; } }
     glBindTexture(GL_TEXTURE_2D, f.bones); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TW, f.n, GL_RGBA, GL_FLOAT, t.data()); (void)cam;
 }
 void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& range, bool head) {      // range: which of the three meshes, -1 not at all
