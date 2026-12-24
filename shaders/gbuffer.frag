@@ -123,6 +123,7 @@ vec4 wear(int mat, vec2 p, float px) {
         gJoint = e; float t = h.x * .28 + run.x * .72;
         if (p.x > 100.) a.rgb *= 1.38;      // the flags of Amsterdam Avenue are newer and paler than those of Broadway
         a.rgb *= mix(.68, 1.32, t) * mix(vec3(1.06, 1., .90), vec3(.96, 1., 1.05), run.y); if (h.y > .93) a.rgb *= vec3(1.17, 1.18, 1.20); else if (h.y < .07) a.rgb *= .74;
+        a.rgb = mix(a.rgb, vec3(1.62, 1.63, 1.60) * (p.x > 100. ? 1.15 : 1.), .85 * step(.94, run.x) * step(.5, h.x));      // cast anew this year, one or a few together, still pale (oct23 640, 2290)
         float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * jl * wide * smoothstep(.35, .5, vnoise(p * 3.1))); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.);
         if (h.x * h.y > .62) { float ck = (f.y - mix(h.x, 1. - h.y, f.x)) * 1.3 + .22 * (vnoise(vec2(f.x * 4.1, h.x * 40.)) - .5) + .05 * (vnoise(vec2(f.x * 27., 3.)) - .5); a.rgb *= 1. - .55 * line(ck, .005, px); }
         float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
