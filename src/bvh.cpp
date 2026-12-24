@@ -2,12 +2,14 @@
 #include <numeric>
 void Bvh::build(std::vector<vec3> v, const std::vector<uint32_t>& ids, uint32_t leaf) {
     size_t n = v.size() / 3; struct P { vec3 lo, hi; vec3 c() const { return (lo + hi) * .5f; } }; std::vector<P> pr(n); std::vector<uint32_t> ix(n); std::iota(ix.begin(), ix.end(), 0u);
-    for (size_t i = 0; i < n; i++) { P& p = pr[i]; p.lo = vmin(v[i * 3], vmin(v[i * 3 + 1], v[i * 3 + 2])); p.hi = vmax(v[i * 3], vmax(v[i * 3 + 1], v[i * 3 + 2])); }
-    nodes.clear(); nodes.reserve(n * 3 / leaf + 64); nodes.push_back({}); if (!n) { nodes.clear(); return; }
-    struct Job { uint32_t node, a, b; }; std::vector<Job> st{{0, 0, uint32_t(n)}}; auto ax = [](vec3 p, int k) { return k == 0 ? p.x : k == 1 ? p.y : p.z; };
-    while (!st.empty()) {
-        Job j = st.back(); st.pop_back(); vec3 lo{1e30f, 1e30f, 1e30f}, hi = -lo, cl = lo, ch = hi; for (uint32_t i = j.a; i < j.b; i++) { P& p = pr[ix[i]]; lo = vmin(lo, p.lo); hi = vmax(hi, p.hi); const vec3 c = p.c(); cl = vmin(cl, c); ch = vmax(ch, c); }
-        Node& nd = nodes[j.node]; nd.lo = lo; nd.hi = hi; uint32_t m = j.b - j.a; if (m <= leaf) { nd.first = j.a; nd.count = m; continue; }
+    const uint32_t P0 = 65536; auto all = [n](const std::function<void(size_t)>& f) { parallelFor(int((n + P0 - 1) / P0), [&](int q) { for (size_t i = size_t(q) * P0; i < std::min(n, size_t(q + 1) * P0); i++) f(i); }); };
+    all([&](size_t i) { P& p = pr[i]; p.lo = vmin(v[i * 3], vmin(v[i * 3 + 1], v[i * 3 + 2])); p.hi = vmax(v[i * 3], vmax(v[i * 3 + 1], v[i * 3 + 2])); });
+    nodes.clear(); if (!n) return;
+    struct Job { uint32_t node, a, b; }; auto ax = [](vec3 p, int k) { return k == 0 ? p.x : k == 1 ? p.y : p.z; };
+    // fills the node of a range of triangles; the place where the range is cut in two, 0 for a leaf
+    auto cut = [&](const Job& j, Node& nd) -> uint32_t {
+        vec3 lo{1e30f, 1e30f, 1e30f}, hi = -lo, cl = lo, ch = hi; for (uint32_t i = j.a; i < j.b; i++) { P& p = pr[ix[i]]; lo = vmin(lo, p.lo); hi = vmax(hi, p.hi); const vec3 c = p.c(); cl = vmin(cl, c); ch = vmax(ch, c); }
+        nd.lo = lo; nd.hi = hi; uint32_t m = j.b - j.a; if (m <= leaf) { nd.first = j.a; nd.count = m; return 0; }
         int bk = -1, bs = 0; float best = 1e30f; const int B = 12; auto area = [](vec3 l, vec3 h) { vec3 d = h - l; return d.x < 0 ? 0.f : d.x * d.y + d.y * d.z + d.z * d.x; };
         for (int k = 0; k < 3; k++) {
             float c0 = ax(cl, k), c1 = ax(ch, k); if (c1 - c0 < 1e-5f) continue; vec3 bl[B], bh[B]; int bn[B] = {0}; for (int q = 0; q < B; q++) { bl[q] = {1e30f, 1e30f, 1e30f}; bh[q] = -bl[q]; } float sc = B / (c1 - c0) * .9999f; uint32_t step = m > 200000 ? 7 : 1;
@@ -15,10 +17,18 @@ void Bvh::build(std::vector<vec3> v, const std::vector<uint32_t>& ids, uint32_t 
             float ra[B]; int rn[B]; vec3 l{1e30f, 1e30f, 1e30f}, h = -l; int c = 0; for (int q = B - 1; q > 0; q--) { l = vmin(l, bl[q]); h = vmax(h, bh[q]); c += bn[q]; ra[q] = area(l, h); rn[q] = c; } l = {1e30f, 1e30f, 1e30f}; h = -l; c = 0;
             for (int q = 1; q < B; q++) { l = vmin(l, bl[q - 1]); h = vmax(h, bh[q - 1]); c += bn[q - 1]; if (!c || !rn[q]) continue; float cost = area(l, h) * c + ra[q] * rn[q]; if (cost < best) { best = cost; bk = k; bs = q; } }
         }
-        uint32_t mid; if (bk < 0) mid = (j.a + j.b) / 2; else { float c0 = ax(cl, bk), sc = B / (ax(ch, bk) - c0) * .9999f; mid = uint32_t(std::partition(ix.begin() + j.a, ix.begin() + j.b, [&](uint32_t i) { return int((ax(pr[i].c(), bk) - c0) * sc) < bs; }) - ix.begin()); if (mid == j.a || mid == j.b) mid = (j.a + j.b) / 2; }
-        uint32_t f = uint32_t(nodes.size()); nodes[j.node].first = f; nodes[j.node].count = 0; nodes.push_back({}); nodes.push_back({}); st.push_back({f, j.a, mid}); st.push_back({f + 1, mid, j.b});
-    }
-    std::vector<P>().swap(pr); nodes.shrink_to_fit(); tris.resize(n); for (size_t i = 0; i < n; i++) { uint32_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? q : ids[q]}; }
+        uint32_t mid; if (bk < 0) mid = (j.a + j.b) / 2; else { float c0 = ax(cl, bk), sc = B / (ax(ch, bk) - c0) * .9999f; mid = uint32_t(std::partition(ix.begin() + j.a, ix.begin() + j.b, [&](uint32_t i) { return int((ax(pr[i].c(), bk) - c0) * sc) < bs; }) - ix.begin()); if (mid == j.a || mid == j.b) mid = (j.a + j.b) / 2; } nd.count = 0; return mid;
+    };
+    // Every part with all that hangs on it lies in one piece behind its forerunners, so the large ranges are cut first, all of one size at a time, then the small ones side by side, each by itself, and the pieces are put together in the order one thread would have made them.
+    struct Top { Job j; Node nd; int kid = -1; std::vector<Node> own; }; std::vector<Top> top(1); top[0].j = {0, 0, uint32_t(n)}; const uint32_t small = std::max(20000u, uint32_t(n / 200)); std::vector<int> now{0}, subs;
+    while (!now.empty()) { std::vector<int> big, next; for (int t : now) (top[size_t(t)].j.b - top[size_t(t)].j.a <= small ? subs : big).push_back(t); std::vector<uint32_t> mid(big.size()); parallelFor(int(big.size()), [&](int q) { Top& t = top[size_t(big[size_t(q)])]; mid[size_t(q)] = cut(t.j, t.nd); });
+        for (size_t q = 0; q < big.size(); q++) { const Job j = top[size_t(big[q])].j; if (!mid[q]) continue; const int k = int(top.size()); top[size_t(big[q])].kid = k; top.resize(size_t(k) + 2); top[size_t(k)].j = {0, j.a, mid[q]}; top[size_t(k) + 1].j = {0, mid[q], j.b}; next.push_back(k); next.push_back(k + 1); } now.swap(next); }
+    parallelFor(int(subs.size()), [&](int q) { Top& t = top[size_t(subs[size_t(q)])]; auto& N = t.own; N.push_back({}); std::vector<Job> st{{0, t.j.a, t.j.b}};
+        while (!st.empty()) { const Job j = st.back(); st.pop_back(); Node nd{}; const uint32_t mid = cut(j, nd); if (mid) { nd.first = uint32_t(N.size()); N.push_back({}); N.push_back({}); st.push_back({nd.first, j.a, mid}); st.push_back({nd.first + 1, mid, j.b}); } N[j.node] = nd; } });
+    size_t sum = 1; for (auto& t : top) sum += t.kid >= 0 ? 2 : t.own.empty() ? 0 : t.own.size() - 1; nodes.reserve(sum); nodes.push_back({}); std::vector<std::pair<int, uint32_t>> st{{0, 0}};
+    while (!st.empty()) { const auto [k, at] = st.back(); st.pop_back(); Top& t = top[size_t(k)]; const uint32_t f = uint32_t(nodes.size()); if (t.kid >= 0) { t.nd.first = f; nodes[at] = t.nd; nodes.push_back({}); nodes.push_back({}); st.push_back({t.kid, f}); st.push_back({t.kid + 1, f + 1}); continue; }
+        if (t.own.empty()) { nodes[at] = t.nd; continue; } for (auto& x : t.own) if (!x.count) x.first += f - 1; nodes[at] = t.own[0]; nodes.insert(nodes.end(), t.own.begin() + 1, t.own.end()); std::vector<Node>().swap(t.own); }
+    std::vector<P>().swap(pr); tris.resize(n); all([&](size_t i) { const uint32_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? q : ids[q]}; });
 }
 static inline float slab(const Bvh::Node& n, vec3 o, vec3 inv, float tm) { float a = (n.lo.x - o.x) * inv.x, b = (n.hi.x - o.x) * inv.x, c = (n.lo.y - o.y) * inv.y, d = (n.hi.y - o.y) * inv.y, e = (n.lo.z - o.z) * inv.z, f = (n.hi.z - o.z) * inv.z; float t0 = std::max(std::max(std::min(a, b), std::min(c, d)), std::max(std::min(e, f), 0.f)), t1 = std::min(std::min(std::max(a, b), std::max(c, d)), std::min(std::max(e, f), tm)); return t0 <= t1 ? t0 : 1e30f; }
 static inline bool hitTri(const Bvh::Tri& t, vec3 o, vec3 d, float tm, float& out, float& det) { vec3 p = cross(d, t.e2); det = dot(t.e1, p); if (std::fabs(det) < 1e-12f) return false; float iv = 1 / det; vec3 s = o - t.a; float u = dot(s, p) * iv; if (u < 0 || u > 1) return false; vec3 q = cross(s, t.e1); float v = dot(d, q) * iv; if (v < 0 || u + v > 1) return false; out = dot(t.e2, q) * iv; return out > 1e-4f && out < tm; }

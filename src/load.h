@@ -12,6 +12,7 @@ void pump();                                              // the window's own th
 void away(const std::function<void()>& f);                // f on a thread of its own, while this one draws and listens; without a picture: right here
 void sideBySide(const std::vector<std::function<void()>>& f);      // the same for several that do not touch each other's things
 void beside(const std::function<void()>& f, const std::function<void()>& g);      // f on a thread of its own, g meanwhile on this one, which has to pump() now and then
+void busyBeside(bool on); bool driverLocks();      // another thread has the driver make programs; some drivers let nobody else in meanwhile: true once that was noticed. The picture then stands still, and only the window is listened to
 void done();                                              // the first frame of the walk stands
 void over(int w, int h, float dt, unsigned fbo);          // the picture fades away over the first second of the walk
 extern bool table;                                        // --start-times
