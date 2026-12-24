@@ -87,7 +87,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
     if (IS(CURTAIN)) lit *= .35; vec3 lamp = (kind == 4 ? vec3(1.05, .98, .66) : kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1.15, .80, .46) : gHome ? mix(vec3(1., .78, .54), vec3(1., .92, .80), hash11(rs * 13.7)) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
 #ifdef INST
-    vec3 ro, rS, rt, rl; float rp, rd; if (own > 0.) { if (roomOf(own, N0, vP, ro, rS, rp, rt, rl, rd)) lamp = rl * ROOMS; else own = 0.; } bool hall = own > 0. && rd > 2.; if (hall) { rd -= 4.; big = false; } float coatE = hall ? 0. : vE.w;      // hall: behind a door
+    vec3 ro, rS, rt, rl; float rp, rd; if (own > 0.) { if (roomOf(own, N0, vP, ro, rS, rp, rt, rl, rd)) lamp = rl * (rd > 2. ? afterDark(1., 550.) : ROOMS); else own = 0.; } bool hall = own > 0. && rd > 2.; if (hall) { rd -= 4.; big = false; } float coatE = hall ? 0. : vE.w;      // hall: behind a door
 #endif
 #ifdef INST
     int coat = int(coatE * 255. + .5); bool dim = coat == 16 || coat == 17 || coat == 18 || coat == 24 || coat == 25 || coat == 26 || (coatE > .2 && coatE < .3), night = own > 0. && uHour.w > .5 && LAMPS > 0.; if (night) dim = false; if (dim) lamp = vec3(0);      /* dark as the films show them by day; after dark their lamps burn like any other */
