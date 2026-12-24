@@ -30,9 +30,7 @@ float People::crowd(const Moment& m, bool campus) {
 }
 // ---- the places ---------------------------------------------------------------------------------------------------------
 void People::build(const World& w, const Bvh& c) {
-#ifdef HAVE_TRAFFIC
-    peopleNear = [](vec2 p, float r) { return gPeople.near(p, r); };      // cars stop for them
-#endif
+    const double began = nowSeconds();
     col = &c; if (!nav.load(assetPath("assets/world/nav.bin"))) { fprintf(stderr, "no map for people: assets/world/nav.bin\n"); return; }
     { const std::string s = readText(assetPath("assets/world/doors.txt")); size_t p = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); float x, y, v; char k[16]; if (sscanf(s.substr(p, e - p).c_str(), "%f %f %f %15s", &x, &y, &v, k) == 4) { int best = -1; float d = 9; for (int dz = -1; dz <= 1; dz++) { const int n = nav.nearest({x, y, w.groundZ(x, y) + dz * 2.f}, 9); if (n < 0) continue; const vec3 q = nav.nodes[size_t(n)].p; const float f = length(vec2{q.x - x, q.y - y}); if (f < d) { d = f; best = n; } } if (best >= 0) { vec3 at{x, y, nav.nodes[size_t(best)].p.z}; const vec3 q = nav.nodes[size_t(best)].p; for (int i = 0; i < 24 && !nav.under(at, .8f); i++) at = mix(vec3{x, y, q.z}, q, i / 23.f); if (auto* u = nav.under(at, .8f)) at.z = u->h(); goals.push_back({at, v, best, 0}); } } p = e + 1; } }
     for (size_t k = 0; k < nav.nodes.size(); k++) { auto& n = nav.nodes[k]; const vec3 p = n.p; const bool rim = p.x < -424 || p.x > 322 || p.y < -552 || p.y > 492, street = std::fabs(p.x + 141) < 26 || std::fabs(p.x - 133) < 20 || std::fabs(p.x + 236) < 16; if (rim && n.kind == Nav::PAVED && n.room > 1.2f && (street || p.x < -424 || p.x > 322)) goals.push_back({p, street ? 2.6f : .5f, int(k), 1});
@@ -50,7 +48,7 @@ void People::build(const World& w, const Bvh& c) {
     // as in the film of 23 October (--crowd counts them): College Walk between the station at 116th Street and Amsterdam Avenue is full, the paths by the lawns less, the streets north of it nearly empty
     for (vec2 v : {vec2{131, -92}, vec2{131, -117}}) if (const int n = nav.nearest({v.x, v.y, w.groundZ(v.x, v.y)}, 8); n >= 0) goals.push_back({nav.nodes[size_t(n)].p, 26, n, 1});      // buses, and the Law School over the way
     for (auto& q : goals) { const bool in = q.p.x > -112 && q.p.x < 122 && q.p.y > -205 && q.p.y < 200; if (q.kind == 0 && q.w > 5 && q.p.y > -100) q.w = 24; else if (in) q.w *= q.kind == 0 ? 3.6f : 2.2f; }
-    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats\n", nav.nodes.size(), goals.size(), seats.size());
+    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats, read in %.0f ms\n", nav.nodes.size(), goals.size(), seats.size(), (nowSeconds() - began) * 1e3); built = true;
 }
 bool People::seen(vec3 p, float r) const { const vec3 d = p + vec3{0, 0, 1.2f} - eye; const float L = length(d); if (L > r) return false; return L < 3 || !col || !col->occluded(eye, d * (1 / L), L - .5f); }
 // a goal near enough to be walked to, those with more coming and going more often; hidden: not where the camera would see somebody appear
@@ -68,7 +66,7 @@ void People::work() {
     (void)one;
 #endif
 }
-People::~People() { if (works) { { std::lock_guard<std::mutex> l(works->m); works->stop = true; } works->c.notify_all(); works->t.join(); delete works; } }
+People::~People() { if (builder.joinable()) builder.join(); if (works) { { std::lock_guard<std::mutex> l(works->m); works->stop = true; } works->c.notify_all(); works->t.join(); delete works; } }
 void People::errands() {      // hands the ways that were found to those who asked
     std::vector<Errand> d; if (works) { std::lock_guard<std::mutex> l(works->m); d.swap(done); if (!ask.empty() || ready_.size() < 40) works->c.notify_one(); } for (auto& e : d) { if (e.who >= int(all.size())) continue; Folk& f = all[size_t(e.who)]; if (!f.on || f.id != e.id) continue; f.asked = false;
         if (e.seat >= 0) { if (f.seat != e.seat) continue; if (e.to < 0) { seats[size_t(e.seat)].by = -1; f.seat = -1; nSit--; if (f.act != Folk::WALK) { f.goal = -1; f.left = .3f; } continue; } f.way = std::move(e.way); f.way.push_back(seats[size_t(e.seat)].front); f.at = 1; f.goal = -1; f.act = Folk::WALK; f.stuck = f.wait = f.think = 0; continue; }
@@ -183,10 +181,21 @@ void People::body(Folk& f, float t) {
 }
 bool People::near(vec2 p, float r) const { for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(key(p.x, p.y) + j * 512 + i); if (it != cell.end()) for (int k : it->second) { const Folk& f = all[size_t(k)]; if (f.on && (f.p.x - p.x) * (f.p.x - p.x) + (f.p.y - p.y) * (f.p.y - p.y) < r * r) return true; } } return false; }
 void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
-    if (!ready() || goals.empty()) return; now = m; eye = e; feet = ft; pv = vel; clock += dt; turn++; errands(); if (want == OFF) { if (nOn) { all.clear(); for (auto& s : seats) s.by = -1; nOn = nSit = 0; } full = false; return; }
+    if (!ready()) {      // wanted for the first time: the map and the places are read beside the game, a moment later they are there
+        if (want == OFF || !world || builder.joinable()) return; const World* w = world; world = nullptr;
+#ifndef __EMSCRIPTEN__
+        builder = std::thread([this, w] { build(*w, *col); }); return;
+#else
+        build(*w, *col);
+#endif
+    }
+#ifdef HAVE_TRAFFIC
+    peopleNear = [](vec2 p, float r) { return gPeople.near(p, r); };      // cars stop for them
+#endif
+    if (goals.empty()) return; now = m; eye = e; feet = ft; pv = vel; clock += dt; turn++; errands(); if (want == OFF) { if (nOn) { all.clear(); for (auto& s : seats) s.by = -1; nOn = nSit = 0; } full = false; return; }
     if (!works) work();
     // how many there should be; the streets and the campus each by their own clock
-    const float n = most() * (.5f * crowd(m, true) + .5f * crowd(m, false)); const int N = int(n); if (!full) { full = true; for (int tries = 0; nOn < N && tries < N * 3; tries++) { const int k = slot(); if (start(all[size_t(k)], true) && all[size_t(k)].act == Folk::WALK) { const float q = g.f(); party(all[size_t(k)], q < .70f ? 1 : q < .94f || all[size_t(k)].beside ? 2 : 3); } } }
+    const float n = most() * (.5f * crowd(m, true) + .5f * crowd(m, false)); const int N = int(n); if (!full) { full = true; const double t0 = nowSeconds(); for (int tries = 0; nOn < N && tries < N * 3; tries++) { const int k = slot(); if (start(all[size_t(k)], true) && all[size_t(k)].act == Folk::WALK) { const float q = g.f(); party(all[size_t(k)], q < .70f ? 1 : q < .94f || all[size_t(k)].beside ? 2 : 3); } } fprintf(stderr, "people: %d about, placed in %.0f ms\n", nOn, (nowSeconds() - t0) * 1e3); }
     else if (nOn < N && turn % 6 == 0) { const int k = slot(); if (start(all[size_t(k)], false)) { const float q = g.f(); party(all[size_t(k)], q < .70f ? 1 : q < .94f || all[size_t(k)].beside ? 2 : 3); } }
     for (auto& c : cell) c.second.clear(); for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on) continue; const vec3 q = f.p - eye; f.d2 = dot(q, q); bool in = f.d2 < 100 * 100; if (!in && f.act == Folk::WALK) { const Nav::Cell* c = nav.under(f.p, .6f); in = c && c->kind == Nav::CROSS; } if (in) cell[key(f.p.x, f.p.y)].push_back(int(k)); }
     for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on) continue; f.dt += dt; f.foot = -1;  const bool close = f.d2 < 80 * 80; const int every = close ? 1 : f.d2 < 200 * 200 ? 3 : 12; if (every > 1 && (turn + int(k)) % every) continue; const float t = std::min(f.dt, .5f); f.dt = 0; if (t <= 0) continue; const vec3 a = f.p; f.was = f.p; f.yaw0 = f.yaw;
