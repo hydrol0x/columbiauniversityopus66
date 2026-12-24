@@ -11,8 +11,8 @@ def mat(col, rough=.6, kind=None, metal=0, scale=1, paint=False, emit=0):      #
     key = (tuple(round(c, 3) for c in col), rough, kind, metal, scale, paint, emit)
     if key in _m: return _m[key]
     m = bpy.data.materials.new('m'); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N['Principled BSDF']; I = b.inputs; I['Base Color'].default_value = (*col, 1); I['Roughness'].default_value = rough; I['Metallic'].default_value = metal; m.pass_index = 1 if paint else 0
-    if emit: I['Emission Color'].default_value = (*col, 1); I['Emission Strength'].default_value = emit; I['Base Color'].default_value = (.7, .7, .7, 1); m.pass_index = 2
-    if kind:
+    if emit: I['Emission Color'].default_value = (*col, 1); I['Emission Strength'].default_value = emit; I['Base Color'].default_value = (*[min(1, c) for c in col], 1) if kind == 'glow' else (.7, .7, .7, 1); m.pass_index = 2
+    if kind and kind != 'glow':
         co = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); L.new(co.outputs['Object'], mp.inputs[0]); mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; dark = [c * .55 for c in col]; lite = [min(1, c * 1.25) for c in col]; mix.inputs[6].default_value = (*dark, 1); mix.inputs[7].default_value = (*lite, 1); base = mix.outputs[2]
         def ramp(src, a, z, lo=0, hi=1): r = N.new('ShaderNodeMapRange'); r.inputs[1].default_value = a; r.inputs[2].default_value = z; r.inputs[3].default_value = lo; r.inputs[4].default_value = hi; L.new(src, r.inputs[0]); L.new(r.outputs[0], mix.inputs[0])
         def nz(sc, det, dist=0): t = N.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = sc; t.inputs['Detail'].default_value = det; t.inputs['Distortion'].default_value = dist; L.new(mp.outputs[0], t.inputs[0]); return t
@@ -23,6 +23,8 @@ def mat(col, rough=.6, kind=None, metal=0, scale=1, paint=False, emit=0):      #
         elif kind == 'brick': mp.inputs['Rotation'].default_value = (math.pi / 2, 0, 0); base = brick(.2, .068, .006, .5, [c * .7 for c in col], lite, (.4, .37, .33))
         elif kind == 'check': t = N.new('ShaderNodeTexChecker'); t.inputs['Scale'].default_value = 1 / scale; t.inputs[1].default_value = (*col, 1); t.inputs[2].default_value = (*[c * .12 for c in col], 1); L.new(mp.outputs[0], t.inputs[0]); base = t.outputs[0]
         elif kind == 'stone': mp.inputs['Scale'].default_value = (scale,) * 3; ramp(nz(1.3, 12, 2.2).outputs[0], .35, .65, .35)
+        elif kind == 'marble':      # slabs with open joints (rough says how blank), soft clouds and a few thin veins
+            t = nz(.9 * scale, 9, .9); v = nz(1.6 * scale, 6, 1.4); ab = N.new('ShaderNodeMath'); ab.operation = 'SUBTRACT'; ab.inputs[1].default_value = .5; L.new(v.outputs[0], ab.inputs[0]); a2 = N.new('ShaderNodeMath'); a2.operation = 'ABSOLUTE'; L.new(ab.outputs[0], a2.inputs[0]); a3 = N.new('ShaderNodeMapRange'); a3.inputs[1].default_value = 0; a3.inputs[2].default_value = .035; a3.inputs[3].default_value = .30; a3.inputs[4].default_value = 0; L.new(a2.outputs[0], a3.inputs[0]); c4 = N.new('ShaderNodeMapRange'); c4.inputs[1].default_value = .3; c4.inputs[2].default_value = .7; c4.inputs[3].default_value = .52; c4.inputs[4].default_value = .82; L.new(t.outputs[0], c4.inputs[0]); a5 = N.new('ShaderNodeMath'); a5.operation = 'SUBTRACT'; L.new(c4.outputs[0], a5.inputs[0]); L.new(a3.outputs[0], a5.inputs[1]); L.new(a5.outputs[0], mix.inputs[0])
         else:      # plaster, cloth: uneven
             mp.inputs['Scale'].default_value = (scale,) * 3; t = nz(60 if kind == 'cloth' else 1.4, 6); ramp(t.outputs[0], 0, 1, .2 if kind == 'cloth' else .45, .8)
             if kind == 'cloth': bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .4; L.new(t.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], I['Normal'])
@@ -60,6 +62,8 @@ def wood(c, r=.45): return mat(c, r, 'wood')
 def cloth(c): return mat(c, .95, 'cloth')
 def metal(c=STEEL, r=.35): return mat(c, r, None, 1)
 def lamp(c, e): return mat(c, .5, emit=e)
+def aglow(c, e):      # something bright that is still a thing and not a lamp: coloured glass, a lit sign
+    m = mat(c, .3, 'glow', emit=e); m.pass_index = 0; return m
 WARM, SOFT, COOL, NEUT = (1, .62, .30), (1, .74, .46), (.86, .96, 1), (1, .90, .74)
 BOOKS = [(.30, .05, .04), (.06, .10, .22), (.05, .14, .09), (.45, .36, .22), (.55, .52, .46), (.10, .08, .08), (.35, .18, .07), (.60, .45, .12), (.16, .16, .20), (.70, .68, .64), (.12, .24, .32), (.24, .03, .08)]
 _shades = {}

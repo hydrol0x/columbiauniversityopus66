@@ -3,7 +3,7 @@
 uniform sampler2DArray uRooms; uniform int uRoomRow;
 const float ROOMF = 1.25; const int ROOMW = 1024, ROOMPER = 341;
 // numbers of the pictures, as in src/rooms.cpp
-const float P_OFFICE2 = 0., P_PROF = 1., P_CLASS = 2., P_SEMINAR = 3., P_LAB = 4., P_STUDIO = 5., P_OPEN = 6., P_STACKS = 7., P_READING = 8., P_CORRIDOR = 9., P_LOUNGE = 10., P_STONE = 11., P_VESTIBULE = 12., P_GOLD = 13., P_CAFE = 14., P_GREAT = 15., P_CELL = 30., P_LIVING = 32., P_QUICK = 20., P_BISTRO = 21., P_DINER = 22., P_GROCERY = 23., P_DRUGS = 24., P_BOUTIQUE = 25., P_BOOKS = 26., P_WINE = 27., P_BANK = 28., P_SALON = 29.;
+const float P_OFFICE2 = 0., P_PROF = 1., P_CLASS = 2., P_SEMINAR = 3., P_LAB = 4., P_STUDIO = 5., P_OPEN = 6., P_STACKS = 7., P_READING = 8., P_CORRIDOR = 9., P_LOUNGE = 10., P_STONE = 11., P_VESTIBULE = 12., P_GOLD = 13., P_CAFE = 14., P_GREAT = 15., P_CELL = 31., P_LIVING = 33., P_HAM = 30., P_QUICK = 20., P_BISTRO = 21., P_DINER = 22., P_GROCERY = 23., P_DRUGS = 24., P_BOUTIQUE = 25., P_BOOKS = 26., P_WINE = 27., P_BANK = 28., P_SALON = 29.;
 vec2 roomUV(vec3 p) { return .5 + (p.xz - .5) * ROOMF / (ROOMF + p.y); }
 // o: where the ray enters, metres from the lower left corner of the front; d: its direction, y into the room; S: width, depth, height; pic: number of the picture, + .5 mirrored; tint: paint of the walls; lamp: its lamps, 1 is an office; day: share of the daylight
 // How much of a room's lamps and of its daylight the eye gets beside the light outside. Before a sunny front rooms are nearly black (September film: Mathematics 1438, Earl 1502, Havemeyer 1374), under clouds less so,
