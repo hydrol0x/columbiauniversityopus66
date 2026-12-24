@@ -188,7 +188,11 @@ def z_ebed(x, y):   return 46.74
 def z_garden(x, y): return 47.26
 def z_fbed(x, y):   return 46.9
 def z_sunk(x, y):   return 43.02
-def z_nramp(x, y):  return lerp(abs(x - .3), [8.3, 16.2, 22.2], [36.3, 39.4, 43.02])
+def z_nmid(x, y):   return 39.33
+def z_nside(x, y):  return 44.94
+def z_nwbed(x, y):  return 47.0
+def z_nwterr(x, y): return 46.25
+def z_nwbedl(x, y): return 43.52
 def z_pbed(x, y):   p = Point(x, y); return 47.34 + lerp(max([g.exterior.distance(p) for g in PSOIL if g.covers(p)], default=0), [0, .8, 2.5], [0, .11, .17])      # soil just below the kerb, crowned
 def z_wbed(x, y):   return 47.34 + min(lerp(WBED.exterior.distance(Point(x, y)), [0, .8, 2.5], [0, .20, .34]) + lerp(math.hypot((x + 60) / 1.6, y - 126.5), [0, 3, 5], [.42, .30, 0]), .9 * WBED.exterior.distance(Point(x, y)))
 def z_pkerb(x, y):  return 47.36
@@ -440,7 +444,7 @@ add("panel", "north", unary_union([R(-36.27, 139.2, -27.2, 181), R(-27.3, 171, -
 BW = 5 * .2065; bandc = lambda c: round((c - BW / 2) / .2065) * .2065 + BW / 2      # five bricks and their joints; edges on whole bricks of the bond that the shader lays
 for x in (-33.35, -29.75): add("bandx", "north", R(bandc(x) - BW / 2, 139.3, bandc(x) + BW / 2, 178.45))      # bands five bricks wide, laid across: bandx has its bricks along x, bandy along y, bandr radial (552, 584, 650)
 for y in (142.6, 146.15, 149.7, 156.8, 160.2, 163.75, 167.3, 170.85, 174.4, 177.95): add("bandy", "north", R(-36.17, bandc(y) - BW / 2, -26.15 if y > 160 else -26.6, bandc(y) + BW / 2))
-add("panel", "north", Point(-33.35, 153.21).buffer(2.78, 32).intersection(R(-36.17, 150.13, -30.21, 156.32))); add("bandr", "north", Point(-33.35, 153.21).buffer(2.52, 32)); add("panel", "north", Point(-33.35, 153.21).buffer(1.487, 24)); add("panel", "north", R(-36, 181, -27.5, 198.3))
+add("panel", "north", Point(-33.35, 153.21).buffer(2.78, 32).intersection(R(-36.17, 150.13, -30.21, 156.32))); add("bandr", "north", Point(-33.35, 153.21).buffer(2.52, 32)); add("panel", "north", Point(-33.35, 153.21).buffer(1.487, 24)); add("panel", "north", R(-36, 181, -27.5, 184.95))
 add("panel", "cepsr", WALK)
 for x in (-23, -19.3, -16, -12.2, -8.6, -5, -1.4, 2.2, 5.8, 9.4, 13, 16.6, 19.7, 23.2): add("bandx", "cepsr", R(bandc(x) - BW / 2, 148.4 if x > 17 else 147, bandc(x) + BW / 2, 156.3 if x > 17 else 160).intersection(WALK))
 for y, xa, xb in ((156.75, -16.4, 17.1), (160.05, -16.4, 17.1), (153.2, -26.2, -17)): add("bandy", "cepsr", R(xa, bandc(y) - BW / 2, xb, bandc(y) + BW / 2).intersection(WALK)); add("limestone", "cepsr", R(-26.2, 156.4, -16.4, 157.35)); add("limestone", "cepsr", R(17, 156.4, 27.4, 157.35))
@@ -467,10 +471,10 @@ T0 = 185.72
 TERR = unary_union([R(30.6, T0, 37.5, 198.4), R(37.5, 195.3, 118, 198.4)])
 add("flagstone", "term", TERR)      # the dark of the joints; the slabs, pink and cream, are laid one by one in src/area_northplaza.cpp
 add("concrete", "nterr", R(-27.6, 190.4, -19, 195.2)); add("concrete", "nterr", R(20.2, 189.6, 28.2, 195.2))
-# steps down from both sides of Schapiro to a landing and the ramps along its street front
-for s in (0, 1):
-    X = lambda a, b: (.6 - b, .6 - a) if s else (a, b)
-    for x0, y0, x1, y1, z in ((28.2, 185, 30.25, 199, "sunk"), (22.5, 195.2, 28.2, 199, "sunk"), (8.6, 194.5, 22.5, 197.4, "nramp")): a, b = X(x0, x1); add("concrete", z, R(a, y0, b, y1))
+# steps down from both sides of Schapiro to a landing over the street; along the street front two flights of 22 steps on either side with a landing between (2017 lidar, tour 626 to 632)
+for z, g in (("sunk", (28.0, 193.4, 30.25, 199.05)), ("sunk", (23.3, 194.6, 28.2, 199.05)), ("nmid", (14.9, 194.6, 17.0, 198.1)), ("nside", (28.0, 187.7, 30.25, 189.75)), ("sunk", (-32.3, 193.4, -27.3, 199.05)), ("sunk", (-27.3, 194.6, -22.7, 199.05)), ("nmid", (-16.4, 194.6, -14.3, 198.1)), ("nside", (-29.05, 187.7, -27.3, 189.75))): add("concrete", z, R(*g))
+# the corner by Pupin: a low bed, behind it a roof terrace a little lower, and at the foot a bed over the street (feb21 624, 2017 lidar)
+add("mulch", "nwbed", R(-35.1, 185.05, -29.9, 187.5)); add("concrete", "nwterr", R(-35.1, 187.5, -30.1, 193.2)); add("mulch", "nwbedl", R(-35.1, 193.9, -32.3, 198.1))
 add("lawn", "eng", R(82, 156.4, 98.4, 171.6)); add("concrete", "eng", R(78, 146.9, 105, 156))
 
 # ---- south campus -----------------------------------------------------------
@@ -567,7 +571,9 @@ stair((76.4, 43.0, 78.88, 44.5), "S", "avery", 46.85, "brick"); stair((76.4, 36.
 stair((72.7, 46.4, 76.1, 47.0), "S", "avery", 46.50, "brick"); stair((72.7, 33.6, 76.1, 34.2), "N", "avery", 46.50, "brick")      # up to Avery's doors (800, 870)
 stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [206, 190, 188]
 stair((-53.15, 99.2, -49.12, 101.6), "S", 44.82, 46.24, "concrete"); stair((-53.15, 103.4, -49.12, 105.9), "S", 43.25, 44.82, "concrete")      # to the fitness centre: two flights and a landing
-stair((28.2, 185, 30.25, 194.6), "S", "sunk", "eng", "concrete"); stair((-29.65, 185, -27.6, 194.6), "S", "sunk", "north", "concrete")
+for a, b, z in ((28.0, 30.25, 46.28), (-29.05, -27.3, 46.72)): stair((a, 185, b, 187.7), "S", "nside", z, "concrete"); stair((a, 189.75, b, 193.4), "S", "sunk", "nside", "concrete")
+for a, b, p, q in ((8.5, 14.9, 35.77, "nmid"), (17.0, 23.3, "nmid", "sunk")):
+    for e in (0, 1): stair((.6 - b, 194.6, .6 - a, 198.1) if e else (a, 194.6, b, 198.1), "W" if e else "E", p, q, "concrete"); STAIRS[-1]["tint"] = [232, 222, 204]
 stair((-26.66, 150.2, -25.84, 156.9), "E", "north", "cepsr", "limestone"); STAIRS[-1]["tint"] = [166, 164, 174]; stair((26.93, 149.5, 28.03, 156.2), "W", "eland", "cepsr", "limestone"); STAIRS[-1]["tint"] = [180, 170, 176]; stair((30.6, 146.6, 32.0, 156.2), "W", "eng", "eland", "limestone"); STAIRS[-1]["tint"] = [180, 170, 176]      # broad treads of pinkish stone (578, 580)
 stair((-4.0, -201.05, 5.45, -200.1), "S", "apron", "butler", "granite"); STAIRS[-1]["tint"] = [246, 228, 219]
 stair((-115.3, -.75, -110.1, 2.15), "E", 41.78, 43.55); stair((-110.1, -.75, -108.9, 2.15), "E", 43.55, 43.55); stair((-108.9, -.75, -104.4, 2.15), "E", 43.55, 45.28)   # from the Broadway gate to Earl Hall
@@ -832,7 +838,7 @@ def edges():
                 return
         strip(*m, *n, w, 1.25 if w < .75 else 1.0, 2 if w > .84 else 1)
     for surf, zone, g in vis:
-        if surf not in WIDE or zone in ("void", "ygap", "ypl", "ybay", "yslope", "plant", "sunk", "nramp", "dodge", "dodgel", "uramp", "wramp", "pkerb", "cbed", "cepsr"): continue      # the last seven: kerbs, ledges and ramps built in src/area_northplaza.cpp and src/area_uppercampus.cpp
+        if surf not in WIDE or zone in ("void", "ygap", "ypl", "ybay", "yslope", "plant", "sunk", "nmid", "nside", "nwbed", "nwterr", "nwbedl", "dodge", "dodgel", "uramp", "wramp", "pkerb", "cbed", "cepsr"): continue      # the last seven: kerbs, ledges and ramps built in src/area_northplaza.cpp and src/area_uppercampus.cpp
         for p in polys(g):
             one(p, surf)
     # a kerb round every bed and lawn that meets brick or hexagons and has none in WALLS
