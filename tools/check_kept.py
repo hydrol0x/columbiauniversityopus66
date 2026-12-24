@@ -13,6 +13,7 @@ EXE = sys.argv[1] if len(sys.argv) > 1 else './build/morningside'
 CUT = ('buildAll(', 'loadWorld(', 'walkTest(', 'bake(', 'robotTest(', 'truthInit(', 'navBake(', 'stage(', 'cameraTest(', 'moveTest(', 'soundListen(', 'personTest(', 'crowdTest(', 'peopleTest(', 'checkTreeBeds(', 'findGaps(', 'findHoles(', 'staticsBefore(', 'staticsAfter(')
 # read later, and right all the same: name in the program, and why
 FINE = {
+    'gFrom': 'who made what, for --zfight, which never starts with a kept world',
     'main::app': 'the World itself is in it, and the kept world is read into it',
     'gRoot': 'where the assets lie, found anew', '__libc_single_threaded@GLIBC_2.32': 'of the system', 'Json::operator[](char const*) const::nul': 'always empty',
     '(anonymous namespace)::road': 'only read by make() of area_markings.cpp, which does nothing once `made` is set', '(anonymous namespace)::sign': 'the same',
@@ -46,12 +47,12 @@ for l in p.stdout:
     m = addr.search(l)
     if m and cur is not None: refs[cur].add(int(m[1], 16))
 to = {f: {o for o in map(owner, t) if o is not None and o != f} for f, t in refs.items()}
-handed = {t for f, s in to.items() if re.match(r'(void )?keeps[A-Z]\w*\(kept::File&\)', D.get(f, '')) for t in s}
+handed = {t for f, s in to.items() if re.match(r'(void )?(\w+::)*keeps\w*\(kept::File&\)', D.get(f, '')) for t in s}
 # what is one call further (templates of kept.h take the variable's address from the function itself, so this is enough)
 cut = {a for a in at if D[a].startswith(CUT)}; seen = {}; todo = [(a, None) for a in at if name[a] == 'main']
 while todo:
     a, b = todo.pop()
-    if a in seen or a in cut or re.match(r'(void )?keeps[A-Z]', D[a]): continue
+    if a in seen or a in cut or re.match(r'(void )?(\w+::)*keeps\w*\(', D[a]): continue
     seen[a] = b; todo += [(t, a) for t in to.get(a, ())]
 if len(seen) < 500 or not handed: sys.exit('check_kept: could not follow the program (%d functions, %d variables handed over)' % (len(seen), len(handed)))
 bad = 0
