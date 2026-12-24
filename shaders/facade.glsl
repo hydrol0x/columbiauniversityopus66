@@ -106,7 +106,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #ifdef INST
     if (dim || shop || hall) b = .8;      // and bare
 #endif
-    if (vP.y > 60. && vP.y < 130. && abs(vP.x) < 47.) blindP = .05;      // University Hall: bare dark glass (September film, 1246)
+    if (vP.y > 60. && vP.y < 130. && abs(vP.x) < 47.) blindP = .05;      // Uris Hall: bare dark glass (September film, 1246)
     if (b < blindP) {                                                     // a blind hangs a hand behind the glass: slats, or a roller shade with a bar in its hem; seldom quite level
         vec2 lp0 = lp, ps0 = ps; float cover = b < blindP * .25 ? 1. : .48 + 2.5 * pow(abs(hash11(seed * 6.31) - .5), 3.) * sign(hash11(seed * 6.31) - .5), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); if (b < blindP * .25 && r8 < .75) cover = (r7 < .5 ? .985 : .94) - .16 * hash11(seed * 6.31);      // seldom pulled quite down to the sill
         if (ps.x > 1.75 && ps.y > 2.6) { cover = clamp(cover - (hash12(vec2(seed, step(.5, lp.x))) - .35) * .5, .12, 1.); lp.x = fract(lp.x * 2.); ps.x *= .5; }      // a broad window has two shades, each hung as somebody left it
