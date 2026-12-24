@@ -195,8 +195,8 @@ void amsterdamGate(World& w) {
 // The great stair before Low: ten risers, a landing, nine risers. Nosing line of the stair at y (metres above datum).
 static float nosing(float y) { const float P = 43.5f, L = 45.09f, T = 46.52f; if (y < -61.7f) return P; if (y < -57.245f) return mixf(P + .159f, L, (y + 61.7f) / 4.455f); if (y < -54.35f) return L; if (y < -50.27f) return mixf(L + .159f, T, (y + 54.35f) / 4.08f); return T; }
 void stepRails(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {252, 226, 182};          // satin brass, dulled by weather (216 s in 4K)
-    for (float x : {-17.5f, 16.5f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends
+    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {250, 208, 134};          // satin brass, dulled by weather (216 s in 4K)
+    for (float x : {-19.6f, 18.85f}) for (int s = 0; s < 2; s++) {                 // brass rails, one length on each flight, each running level for a step at both ends
         const float y0 = s ? -54.5f : -61.85f, y1 = s ? -50.11f : -57.08f; const int n = 4; auto Z = [&](float y) { return nosing(clampf(y, s ? -54.34f : -61.69f, s ? -50.28f : -57.255f)) + .90f; };
         const float yb = s ? -54.35f : -61.7f, td = s ? .51f : .495f, rs = .159f, zb = s ? 45.09f : 43.5f;
         std::vector<vec3> F; for (int t : s ? std::vector<int>{1, 3, 4, 5, 6, 8} : std::vector<int>{2, 4, 5, 6, 7, 8, 9}) F.push_back({x, yb + td * (t - .5f), zb + rs * t});      // treads counted at 216 s on the lower flight
