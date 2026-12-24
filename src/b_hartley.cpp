@@ -270,7 +270,7 @@ void lounge(World& w, const Hall& h) {
     for (float x : {half - 5.81f, half - 1.94f, half + 1.94f, half + 5.81f}) { roundel(b, x, 44.93f, .25f); halls::lantern(w, f, x, 42.64f); } b.frame({f.o.x, f.o.y, 0}, f.yaw);
     // raised centre of the parapet, with scrolled ends
     b.tint = LG; namePanel(w, f, half, BLT + BLTH - .02f, h.dy < 0 ? "WALLACH" : "HARTLEY"); b.frame({f.o.x, f.o.y, 0}, f.yaw);
-    { const float y = .36f + DP - .062f, x = half - .28f; b.tint = {70, 170, 110}; b.box({x - .10f, y, 40.80f}, {x + .10f, y + .01f, 40.94f}, M_SASH, 2); b.tint = {225, 230, 228}; b.box({x - .10f, y, 40.68f}, {x + .10f, y + .01f, 40.80f}, M_SASH, 2); }      // green and white notice at the foot of the left leaf (1402, 1526 s)
+    { const float y = .36f + DP - .066f, x = half - .28f; w.put("notice_green", fp(f, x, y, 40.93f), f.yaw); w.put("decal_aed", fp(f, x, y, 40.62f), f.yaw); }      // at the foot of the left leaf (1402, 1526 s)
     if (!h.dy) { litPane(w, faceOf(3, h.ySi, yc - half, XL), 7.98f - half, 40.82f, .54f, {236, 240, 255}, 200, 150); litPane(w, faceOf(3, h.yNi, h.yN + NB, XB), h.yN + NB - (h.yN + h.yNi) / 2 + .97f, 43.82f, .55f, {255, 205, 175}, 105, 120); b.frame({f.o.x, f.o.y, 0}, f.yaw); }      // a bright room at Hartley's south end (1402, 1446, 1448 s), a drawn blind with a lamp behind it at its north end (1380, 1404 s)
     b.tint = {}; text3d(w, h.name, fp(f, half - 1.94f, -.010f, 41.89f), f.yaw, {52, 50, 48});
     flat(w, XB + .22f, XM + .02f, h.ySi - .02f, h.yNi + .02f, 46.34f, 14, {{99.7f, yc + 6.4f}, {99.7f, yc - 6.4f}}, {{103.6f, yc + 5.2f, .11f}, {102.9f, yc - 6.6f, .09f}, {103.2f, yc + .6f, .95f}}); lobby(w, yc, h.dy != 0);

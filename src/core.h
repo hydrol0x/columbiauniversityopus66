@@ -87,7 +87,7 @@ std::string assetPath(const std::string& rel);     // resolves against the asset
 void setAssetRoot(const std::string& r);
 bool readFile(const std::string& path, std::vector<uint8_t>& out);
 std::string readText(const std::string& path);
-void parallelFor(int n, const std::function<void(int)>& fn, int grain = 1);
+int processors(); void parallelFor(int n, const std::function<void(int)>& fn, int grain = 1);
 double nowSeconds();
 
 struct Reader {                          // little-endian cursor over a loaded file
