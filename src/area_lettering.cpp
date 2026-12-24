@@ -94,6 +94,7 @@ void fixtures(World& w) {
     const Tint kent = grime({228, 220, 212}), furn = grime({231, 235, 236}, .78f);
     inscribe(w, "stone_kent", {{"CORNER–STONE", .094f, 0, .378f, .885f}, {"LAID", .094f, 0, .252f, .236f}, {"OCTOBER FOURTH", .094f, 0, .126f, .98f}, {"MDCCCCIX", .094f, 0, 0, .572f}}, kent); inscribe(w, "stone_furnald", {{"CORNER·STONE·LAID", .076f, 0, .222f, 1.12f}, {"DECEMBER·SECOND", .076f, 0, .111f, .966f}, {"MDCCCCXII", .076f, 0, 0, .672f}}, furn);      // 1250 and 1978 s
     { const Tint J = grime({229, 214, 198}, .62f); inscribe(w, "txt_pz_founder", {{"FOUNDED BY", .078f, 0, .116f, .60f}, {"JOSEPH PULITZER", .078f, 0, .021f, .86f}, {"1912", .078f, 0, -.074f, .198f}}, J, M_LIMESTONE, INCISED, -.002f, .008f); inscribe(w, "txt_pz_school", {{"GRADUATE", .076f, 0, .116f, .590f}, {"SCHOOL OF", .076f, 0, .021f, .66f}, {"JOURNALISM", .076f, 0, -.074f, .76f}}, J, M_LIMESTONE, INCISED, -.002f, .008f); }      // on two blocks of the ashlar under the lanterns (1906, 1922 s)
+    inscribe(w, "txt_buell", {{"BUELL HALL", .098f, 0, .555f, .84f}, {"THE TEMPLE HOYNE BUELL CENTER AND LA MAISON FRANÇAISE", .021f, 0, .430f, 1.10f}, {"COLUMBIA UNIVERSITY", .021f, 0, .365f, .38f}}, {214, 208, 190}, M_PAINT, RAISED, 0, .010f);      // cream letters on the cream board (owner's film, 1068); the small lines cannot be read there
     inscribe(w, "txt_lerner", {{"ALFRED LERNER HALL", .335f, 0, -.168f, 4.60f}}, {58, 54, 52}, M_PAINT, RAISED, 0, .035f);      // tall narrow capitals (1838, 2028 s); placed at .62
     inscribe(w, "txt_lerner2", {{"ALFRED LERNER HALL", .215f, 0, -.104f, 3.54f}}, {74, 58, 50}, M_PAINT, RAISED, 0, .035f);      // both beams over the entrance, letters standing on the stone (tour 1838 s, feb21 1584 s)
     inscribe(w, "txt_boone", {{"BOONE ARLEDGE", .092f, 0, .04f, .94f}, {"AUDITORIUM AND CINEMA", .092f, 0, -.115f, 1.66f}}, {128, 114, 92}, M_PAINT, RAISED, 0, .016f);
@@ -107,7 +108,7 @@ void build(World& w) {
     auto at = [&](const char* n, float x, float y, float z, float yaw, float s = 1) { w.put(n, {x, y, z}, yaw, 0, 0, {}, s); };
     at("stone_kent", 55.735f, -72.2235f, 46.765f, PI); at("stone_furnald", -98.917f, -186.02f, 40.99f, PI / 2);
     for (int k = 0; k < 5; k++) { const float y = 35.7f + 4.9f * k; at(("fence_art" + std::to_string(k)).c_str(), -164.37f, y, w.groundZ(-163.3f, y) + .34f, PI / 2); }
-    at("notice_paper", -117.330f, -79.66f, 42.92f, -PI / 2); at("notice_green", -117.330f, -80.42f, 42.54f, -PI / 2);      // Miller Theatre's doors
+    at("notice_paper", -117.330f, -79.66f, 42.92f, -PI / 2);      // Miller Theatre's doors
     auto& P = w.feat["points"]; for (size_t k = 0; k < P.size(); k++) if (P[k]["k"].s == "lion") { const float x = P[k]["x"].f(), y = P[k]["y"].f(), h = P[k]["h"].f() * PI / 180; at("lion_plaque", x + .472f * std::cos(h), y + .472f * std::sin(h), w.groundZ(x, y), h + PI / 2); }
     { MeshBuilder& b = w.st; b.frame({49.20f, -124.10f, 0}, -PI / 2); b.tint = {120, 108, 92}; const float y = -.006f; for (float z : {44.0f, 44.77f}) b.box({-.60f, y - .012f, z}, {.60f, y + .01f, z + .03f}, M_BRONZE); for (float x : {-.60f, .57f}) b.box({x, y - .012f, 44.03f}, {x + .03f, y + .01f, 44.77f}, M_BRONZE); b.tint = {}; b.frame({0, 0, 0}); }      // frame of the tablet by Hamilton's west ramp (1312 s; its text cannot be read)
 }

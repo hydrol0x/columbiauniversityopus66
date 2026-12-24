@@ -25,15 +25,17 @@ const Bench B[] = {
     {"cu_bench", 79.95f, 22.7f, 0}, {"cu_bench", 92.7f, 22.7f, 0}, {"cu_bench", 79.9f, 58.1f, 0}, {"cu_bench", 92.65f, 58.1f, 0}, {"cu_strap_long", 84.3f, 32.25f, 180, 46.85f}, {"cu_strap_long", 88.4f, 32.25f, 180, 46.85f}, {"cu_strap_long", 84.1f, 48.35f, 0, 46.85f}, {"cu_strap_long", 88.2f, 48.35f, 0, 46.85f},
     // Philosophy's walk (938), the lawns before Kent (kid 1724 to 1780) and the long three-legged slabs by the lawns of the lower plaza (1256, 1272)
     {"cu_bench", 96.5f, -20.35f, 90}, {"cu_bench", 96.5f, -26.6f, 90}, {"cu_bench", 96.45f, -32.95f, 90}, {"cu_bench", 84.8f, -51.9f, 90}, {"cu_bench", 88.4f, -51.8f, -90}, {"cu_bench", 91.05f, -46.8f, 180}, {"cu_bench3", -32.45f, -59.75f, 0}, {"cu_bench3", 31.6f, -59.4f, 0}, {"cu_bench3", 27.9f, -81.4f, 0},
-    // Revson Plaza (1164)
-    {"cu_slab_bench", 143.9f, -58.9f, 90}, {"cu_slab_bench", 143.9f, -54.2f, 90}, {"cu_slab_bench", 143.9f, -49.0f, 90}, {"cu_slab_bench", 143.9f, -43.9f, 90}, {"cu_slab_bench", 143.9f, -39.0f, 90}, {"cu_slab_bench", 143.9f, -34.0f, 90}, {"cu_slab_bench", 143.9f, -29.2f, 90}, {"cu_slab_bench", 143.9f, -24.3f, 90},
+    // left of Avery's steps (sept 1178, 1184)
+    {"cu_bench", 46.6f, 43.05f, 180},
+    // Revson Plaza (sept 784 to 794)
+    {"cu_slab_bench", 144.07f, -58.55f, 90}, {"cu_slab_bench", 144.07f, -53.50f, 90}, {"cu_slab_bench", 144.07f, -48.40f, 90}, {"cu_slab_bench", 144.07f, -43.35f, 90}, {"cu_slab_bench", 144.07f, -38.30f, 90}, {"cu_slab_bench", 144.07f, -33.25f, 90}, {"cu_slab_bench", 144.07f, -28.45f, 90}, {"cu_slab_bench", 144.07f, -23.15f, 90},
     // College Walk and the plaza's edges (100, 166, 1288, 1316)
     {"cu_bench", 47.0f, -97.9f, -90}, {"cu_bench", 47.0f, -111.3f, -90}, {"cu_bench", -48.6f, -97.6f, 90}, {"cu_bench", -27.4f, -119.95f, 180}, {"cu_bench", -37.3f, -120.1f, 180}, {"cu_bench", 36.8f, -120.1f, 180}, {"cu_bench", 25.1f, -120.1f, 180},
     {"cu_bench", -22.95f, -126.9f, 0}, {"cu_bench", -14.9f, -126.8f, 0}, {"cu_bench", 12.9f, -126.9f, 0}, {"cu_bench", 21.05f, -127.0f, 0}, {"cu_bench", 27.6f, -127.0f, 0},
     // the middle walks of the south lawns
     {"cu_bench", -9.85f, -136.5f, 90}, {"cu_bench", 9.0f, -136.6f, -90}, {"cu_bench", -9.85f, -152.0f, 90}, {"cu_bench", 9.0f, -152.0f, -90}, {"cu_bench", -9.85f, -167.4f, 90}, {"cu_bench", 8.95f, -167.3f, -90}, {"cu_bench", -9.8f, -182.65f, 90}, {"cu_bench", 9.0f, -182.6f, -90},
     // Journalism and Furnald (1884 to 1912)
-    {"cu_bench", -43.1f, -139.1f, 90}, {"cu_bench", -59.9f, -145.5f, 0}, {"cu_bench", -64.6f, -145.5f, 0}, {"cu_bench", -69.8f, -145.5f, 0}, {"cu_bench", -77.0f, -153.7f, 90}, {"cu_bench", -77.0f, -157.7f, 90}, {"cu_bench", -77.0f, -162.4f, 90}, {"cu_bench", -77.0f, -167.1f, 90}, {"cu_bench", -77.0f, -171.9f, 90}, {"cu_bench", -77.0f, -176.1f, 90}, {"cu_bench", -77.0f, -180.7f, 90}, {"cu_bench", -96.25f, -170.4f, 90}, {"cu_bench", -95.5f, -151.2f, 90}, {"cu_bench", -95.5f, -155.05f, 90},
+    {"cu_bench", -43.1f, -139.1f, 90}, {"cu_strap_bench", -59.75f, -145.45f, 180}, {"pz_planter", -62.6f, -145.62f, 0}, {"pz_planter", -64.55f, -145.62f, 0}, {"cu_strap_bench", -66.75f, -145.45f, 180}, {"cu_strap_bench", -69.6f, -145.45f, 180}, /* black, with their backs to the hedge, square planters between them (owner's film, 118) */ {"cu_bench", -77.0f, -153.7f, 90}, {"cu_bench", -77.0f, -157.7f, 90}, {"cu_bench", -77.0f, -162.4f, 90}, {"cu_bench", -77.0f, -167.1f, 90}, {"cu_bench", -77.0f, -171.9f, 90}, {"cu_bench", -77.0f, -176.1f, 90}, {"cu_bench", -77.0f, -180.7f, 90}, {"cu_bench", -96.25f, -170.4f, 90}, {"cu_bench", -95.5f, -151.2f, 90}, {"cu_bench", -95.5f, -155.05f, 90},
     // Hamilton, Hartley and John Jay (1356 to 1376, 1396, 1588)
     {"cu_bench", 66.45f, -137.85f, 0}, {"cu_bench", 76.6f, -144.7f, 0}, {"cu_bench", 96.3f, -144.6f, 0}, {"cu_bench", 59.9f, -228.8f, 0}, {"cu_bench", 62.6f, -228.8f, 0}, {"cu_bench", 65.9f, -228.95f, 0}, {"cu_bench", 71.4f, -229.0f, 0},
     {"cu_bench", 80.75f, -163.3f, 90}, {"cu_bench", 81.55f, -173.0f, 90}, {"cu_bench", 90.3f, -163.9f, 90}, {"cu_bench", 90.2f, -173.65f, 90}, {"cu_bench", 82.7f, -220.3f, 90}, {"cu_bench", 80.95f, -208.5f, 90}, {"cu_bench", 90.35f, -218.9f, 90}, {"cu_bench", 90.4f, -208.9f, 90},
@@ -64,6 +66,6 @@ void benchGround(World& w) {
         soil.swap(out); auto& F = w.ground["rp_seat"]; for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
     auto half = [&](float x, float y, float s, float r) { std::vector<vec2> p; for (int k = 0; k <= 24; k++) { const float a = PI * k / 24; p.push_back({x + s * r * std::sin(a), y - s * r * std::cos(a)}); } return p; };
     cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
-    cut(half(38.1f, 0, -1, 3.56f), .012f); cut({{38.1f, -4.12f}, {38.6f, -4.12f}, {38.6f, 4.12f}, {38.1f, 4.12f}}, .012f);
+    cut(half(38.1f, 0, -1, 3.275f), .012f); cut({{38.1f, -3.79f}, {38.57f, -3.79f}, {38.57f, 3.79f}, {38.1f, 3.79f}}, .012f);
     B.insert(B.end(), soil.begin(), soil.end());
 }

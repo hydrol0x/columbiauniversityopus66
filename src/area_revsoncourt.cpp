@@ -79,7 +79,7 @@ void lane(World& w) {
 }
 // ---- the court ------------------------------------------------------------------------------
 void railing(World& w, const std::vector<vec2>& p, float z, float H) {              // flat bar on square posts with a second bar at the foot (1098, drone 282)
-    auto& m = w.st; for (size_t k = 0; k + 1 < p.size(); k++) { const vec2 a = p[k], d = p[k + 1] - a; const float L = length(d); m.frame({a.x, a.y, z}, std::atan2(d.y, d.x)); m.tint = {150, 152, 156}; m.box({-.045f, -.045f, H - .028f}, {L + .045f, .045f, H}, M_SASH, 3); m.tint = {52, 53, 57}; m.box({0, -.016f, .14f}, {L, .016f, .175f}, M_SASH, 3); const int n = std::max(1, int(L / 1.95f + .5f)); for (int i = 0; i < n; i++) m.box({L * i / n - .022f, -.022f, 0}, {L * i / n + .022f, .022f, H - .028f}, M_SASH, 48); } m.frame({0, 0, 0}); m.tint = {};
+    auto& m = w.st; for (size_t k = 0; k + 1 < p.size(); k++) { const vec2 a = p[k], d = p[k + 1] - a; const float L = length(d); m.frame({a.x, a.y, z}, std::atan2(d.y, d.x)); m.tint = {96, 84, 74}; m.box({-.05f, -.05f, H - .036f}, {L + .05f, .05f, H}, M_SASH, 3); m.tint = {66, 60, 56}; m.box({0, -.016f, .14f}, {L, .016f, .175f}, M_SASH, 3); const int n = std::max(1, int(L / 1.95f + .5f)); for (int i = 0; i < n; i++) m.box({L * i / n - .022f, -.022f, 0}, {L * i / n + .022f, .022f, H - .028f}, M_SASH, 48); } m.frame({0, 0, 0}); m.tint = {};
 }
 void court(World& w) {
     auto& m = w.st; Rng g(4310);
