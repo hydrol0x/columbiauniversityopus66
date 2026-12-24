@@ -393,7 +393,6 @@ for y0, y1 in ((-132.0, None), (-159.5, -133.6), (-191.2, -161.2)):
         add("hex", "south", g); add("litter", "mwbed", g.buffer(-.1, join_style=2))
 add("limestone", "south", R(-5.07, -190.5, 4.13, -130.0)); add("lawn", "south", R(-4.74, -190.2, 3.80, -130.35)); add("limestone", "south", R(MIDW, -130.35, MIDE, -130.0))
 add("limestone", "land", R(-22.0, -56.76, 21.0, -54.2)); add("limestone", "upper", R(-22.0, -49.77, 21.0, -48.45))                                          # landing right behind the top step of the plaza stairs
-add("limestone", "south", R(-3.0, -126.75, 2.1, -125.65))                                     # inscribed slab
 add("lawn", "south", unary_union([R(-45.1, -204.2, -11.9, -143.2), R(-12.0, -191.2, -10.4, -143.2), R(-42.5, -143.3, -10.4, -129.2)])); add("lawn", "south", unary_union([R(9.8, -204.2, 41.05, -191.2), R(9.95, -191.2, 41.05, -129.2)])); add("lawn", "south", R(41.0, -203.4, 44.6, -142.75))
 add("limestone", "south", R(41.05, -142.75, 41.4, -124.1)); add("limestone", "south", R(41.05, -142.75, 44.6, -142.4)); add("palestone", "south", R(39.9, -136.4, 41.05, -134.2)); add("mulch", "south", R(39.8, -136.4, 40.0, -134.2))      # pale border of the walk before Hamilton, sill of the gap in the hedge (tour 1316, 1320; aerial)
 add("granite", "apron", R(-9.6, -201.3, 8.85, -196.0))                                        # Butler Library: apron, terrace, ramps with a planted bed against the wings
@@ -748,9 +747,11 @@ for e in EDGING:      # the stone of the south lawns is a pinker granite (tour 1
 for e in EDGING:      # the band across the walk by the Scholars' Lion is a darker stone than the slabs of the court (tour 440 to 446)
     if e["k"] == "strip" and -44.2 < e["p"][0] < -38 and -44.2 < e["p"][2] < -38 and 57 < e["p"][1] < 59: e["t"] = [150, 152, 152]
 iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 1700)
+for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[246, 241, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
 strip(-24.0, 36.95, 23.8, 36.95, 1.08, 1.5, t=[160, 155, 146])                         # flags between the beds north of Low and the brick walk; the benches stand on them (tour 394 to 398)
 for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0, HEX_S, .32, 1.27)
-for x in (-49, -42.3, -5.3, 4.3, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304)
+for x in (-49, -42.3, -18.1, -11.7, -5.3, 4.3, 10.7, 17.1, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304), and every 6.4 m along the steps (sept 60; the east half mirrored)
+band(-24.0, -119.86, 23.0, -119.86, "sSs", at=1)      # along the stone at the head of the steps; the round lights sit in its soldiers (sept 62)
 for x in (-26.45, -14.32, -13.50): band(x, 37.3, x, 43.4, "sSs")                    # the walk north of Low (tour 394, 402)
 for y in (-14.2, -4.1, 3.05, 3.75, 14.2): band(38.0, y, 43.9, y, "sSs")               # the walk east of Low (tour 286-316, 328)
 band(54, -67.2, 117, -67.2, "sSs")                                                 # along the terrace before Kent Hall, broken only by its cross bands (tour 1210, 1214, 1232)

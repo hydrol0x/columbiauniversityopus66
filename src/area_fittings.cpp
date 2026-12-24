@@ -1,0 +1,68 @@
+// Small fixtures of the walks, read off the owner's film of September ("sept", with its second): the stone with letters south of the sundial, the round lights let into the brick at the head of
+// College Walk's steps, the book returns on the library's terrace, the emergency telephones' posts with cameras and blue lamps.
+#include "campus.h"
+#include "signkit.h"
+namespace {
+const Tint BLACK{24, 25, 28}, DIRT{52, 48, 42};
+Type txt(int f, float cap, Tint t, int align = 0) { Type y; y.face = f; y.cap = cap; y.ink = t; y.m = M_PAINT; y.align = align; return y; }
+// ---- COLUMBIA COLLEGE CAMPUS (20 to 28): three slabs of 1.75, 1.48 and 1.39 m, a word on each, read with the sundial at one's back; thin Roman capitals, the later ones worn paler
+void inlay(World& w) {
+    signProto(w, "inlay_college", {30, 90, 260}, [](MeshBuilder& b, int l) {
+        struct Q { const char* s; float x, fit, a; }; for (const Q& q : {Q{"COLUMBIA", -1.435f, 1.46f, 0}, Q{"COLLEGE", .18f, 1.24f, .28f}, Q{"CAMPUS", 1.615f, 1.12f, .42f}}) {
+            const float k = q.a; Type t; t.face = T_ROMAN; t.cap = .158f; t.track = .30f; t.fit = q.fit; t.lod = l; t.m = M_GRANITE; t.cut = INCISED; t.depth = .005f; t.ink = {uint8_t(118 + 60 * k), uint8_t(110 + 58 * k), uint8_t(103 + 54 * k)}; type(b, lying(q.x, -.079f, 0), q.s, t); } });
+}
+// ---- the lights in the brick: thick dark glass in a ring of dull steel, 15 cm across. Never seen lit
+void lights(World& w) {
+    signProto(w, "step_light", {7, 24, 90}, [](MeshBuilder& b, int) {
+        if (!b.ink) return; Coat c; c.k = K_DISC; const Spot o = lying(0, 0, 0); auto D = [&](float d, Tint t, float gloss, float ring = 0) { c.t = t; c.gloss = gloss; c.r = ring; coat(b, o, d, d, c); };
+        c.wear = 60; D(.162f, {58, 40, 34}, .85f); D(.150f, {158, 158, 152}, .38f); D(.150f, {96, 96, 92}, .5f, .004f); c.wear = 20; D(.112f, {22, 22, 22}, .7f); D(.104f, {52, 58, 58}, .07f); D(.070f, {70, 76, 74}, .07f, .006f); });
+}
+// ---- book return: a steel cabinet .98 m deep under a hood that stands out over a tray (248 to 250; the profile is tools/blender/b_butler_carved.py's)
+void symbol(MeshBuilder& b, const Spot& o, int l, float worn) {      // the reader of American libraries, the two words round it
+    const Tint K{uint8_t(34 + 50 * worn), uint8_t(34 + 48 * worn), uint8_t(37 + 42 * worn)}, P{200, 193, 178}; auto at = [&](float x, float z, float out) { return o.o + o.r * x + o.u * z + o.n * out; };
+    auto fan = [&](std::vector<vec2> p, Tint t, float out) { std::vector<vec3> v; for (auto& q : p) v.push_back(at(q.x, q.y, out)); b.tint = t; b.poly(v, M_PAINT); b.tint = {}; }; auto round = [&](float x, float z, float r, int n, Tint t, float out) { std::vector<vec2> p; for (int k = 0; k < n; k++) p.push_back({x + r * std::cos(2 * PI * k / n), z + r * std::sin(2 * PI * k / n)}); fan(p, t, out); };
+    round(0, 0, .165f, l ? 16 : 40, K, .0012f); if (l > 1) return; round(-.045f, .088f, .040f, l ? 10 : 20, P, .0020f);
+    fan({{-.078f, -.122f}, {.052f, -.122f}, {.070f, -.112f}, {.074f, -.086f}, {.060f, -.078f}, {-.018f, -.074f}, {-.018f, .022f}, {-.030f, .036f}, {-.060f, .040f}, {-.078f, .028f}}, P, .0020f); fan({{.010f, -.046f}, {.066f, -.088f}, {.128f, -.036f}, {.118f, -.030f}, {.074f, .018f}}, P, .0020f);
+    Spot c = o; c.o = at(0, 0, .0012f); Type t = txt(T_GILLB, .046f, K); t.track = .06f; typeRing(b, c, "LIBRARY", t, .186f, PI / 2, true); typeRing(b, c, "RETURN", t, .186f + .046f, -PI / 2, false);
+}
+void returns(World& w) {
+    signProto(w, "butler_return", {12, 40, 400}, [](MeshBuilder& b, int l) {
+        const Tint C{212, 204, 188}, D{150, 144, 132}; const float W = .52f; const int n = l == 0 ? 6 : l == 1 ? 3 : 1; std::vector<vec2> back; for (int k = 0; k <= n; k++) { const float a = PI / 2 * k / n; back.push_back({.40f + .10f * std::sin(a), 1.24f + .10f * std::cos(a)}); }      // y, z
+        b.tint = C; for (float s : {-1.f, 1.f}) {      // sides: body, then the hood with the tray's cheek
+            const float x = s * W; auto F = [&](std::vector<vec2> p) { std::vector<vec3> v; for (auto& q : p) v.push_back({x, q.x, q.y}); if (s < 0) std::reverse(v.begin(), v.end()); b.poly(v, M_PAINT); };
+            F({{-.50f, 0}, {.50f, 0}, {.50f, 1.050f}, {-.50f, 1.050f}}); std::vector<vec2> h{{-.50f, 1.050f}, {.50f, 1.050f}}; h.insert(h.end(), back.rbegin(), back.rend()); h.push_back({-.78f, 1.34f}); h.push_back({-.655f, 1.165f}); h.push_back({-.700f, 1.150f}); F(h); }
+        auto Q = [&](vec2 p, vec2 q, float in = 0) { b.quad({-W + in, p.x, p.y}, {W - in, p.x, p.y}, {W - in, q.x, q.y}, {-W + in, q.x, q.y}, M_PAINT); };
+        Q({-.50f, 0}, {-.50f, 1.05f}); Q({-.50f, 1.05f}, {-.70f, 1.15f}); Q({.50f, 1.24f}, {.50f, 0}); for (int k = n; k > 0; k--) { Q(back[size_t(k)], back[size_t(k) - 1]); } Q(back[0], {-.78f, 1.34f}); b.tint = D; Q({-.78f, 1.318f}, {-.78f, 1.34f}); Q({-.70f, 1.15f}, {-.694f, 1.156f});
+        { const Tint I{70, 67, 62}; b.tint = I; const float in = .004f; Q({-.694f, 1.156f}, {-.34f, 1.02f}, in); Q({-.34f, 1.02f}, {-.34f, 1.318f}, in); Q({-.34f, 1.318f}, {-.78f, 1.318f}, in); for (float s : {-1.f, 1.f}) { std::vector<vec3> v; for (vec2 q : {vec2{-.694f, 1.156f}, {-.34f, 1.02f}, {-.34f, 1.318f}, {-.78f, 1.318f}}) v.push_back({s * (W - in), q.x, q.y}); if (s > 0) std::reverse(v.begin(), v.end()); b.poly(v, M_PAINT); } }      // the mouth
+        b.tint = {}; if (l > 1) { symbol(b, {{W, 0, .68f}, {0, 1, 0}, {0, 0, 1}, {1, 0, 0}}, l, 0); symbol(b, {{-W, 0, .68f}, {0, -1, 0}, {0, 0, 1}, {-1, 0, 0}}, l, 0); return; }
+        Coat c; auto seam = [&](const Spot& o, float ww, float h) { c = {}; c.t = {58, 55, 50}; c.gloss = .8f; c.wear = 0; c.far = 16; coat(b, o, ww, h, c); }; auto dirt = [&](const Spot& o, float ww, float h) { c = {}; c.k = K_GRIME; c.t = DIRT; c.a = .42f; c.r = .018f; c.w = .35f; coat(b, o, ww, h, c); };
+        for (float s : {-1.f, 1.f}) { Spot o{{s * (W + .0004f), 0, .68f}, {0, s, 0}, {0, 0, 1}, {s, 0, 0}}; symbol(b, o, l, 0); auto P = [&](float y, float z) { Spot q = o; q.o.y = y; q.o.z = z; return q; }; seam(P(0, 1.047f), 1.0f, .005f); seam(P(-.36f, .52f), .003f, 1.04f); dirt(P(0, .525f), 1.0f, 1.05f);
+            if (s > 0) { c = {}; c.k = K_BOARD; c.t = {206, 212, 226}; c.gloss = .3f; c.wear = 30; const float tilt = .05f; Spot q = P(-.265f, .985f); q.r = {0, std::cos(tilt), std::sin(tilt)}; q.u = {0, -std::sin(tilt), std::cos(tilt)}; coat(b, q, .216f, .279f, c); auto R = [&](float x, float z, float ww, float h, Tint t) { Spot k = q; k.o = q.o + q.r * x + q.u * z; c = {}; c.t = t; c.gloss = .3f; c.wear = 0; coat(b, k, ww, h, c); };      // a sheet of paper with a code of our own
+                R(0, -.122f, .208f, .034f, {20, 30, 66}); for (int i = 0; i < 11; i++) for (int j = 0; j < 11; j++) { const bool eye = (i < 3 || i > 7) && (j < 3 || j > 7) && !(i > 7 && j < 3); const int u = i < 3 ? i : i - 8, v = j < 3 ? j : j - 8; if (eye ? u != 1 || v != 1 : hash2(i * 31 + 7, j * 17 + 3) % 2) R(-.0375f + .0075f * i, -.055f + .0075f * j, .0076f, .0076f, {28, 34, 54}); }
+                Spot k = q; k.o = q.o + q.u * .092f; c = {}; c.k = K_DISC; c.t = {40, 52, 92}; c.r = .003f; coat(b, k, .036f, .036f, c); k.o = q.o + q.u * .046f; type(b, k, "WHERE IS MY BOOK?", txt(T_GILLB, .009f, {28, 34, 54})); k.o = q.o - q.u * .1255f; type(b, k, "ask at the desk inside", txt(T_GILL, .008f, {220, 224, 234})); } }
+        { Spot o = ahead(0, -.5004f, .68f); symbol(b, o, l, .45f); dirt(ahead(0, -.5004f, .525f), 2 * W, 1.05f); c = {}; c.t = {44, 42, 42}; c.gloss = .4f; c.wear = 140; c.r = .003f; coat(b, ahead(0, -.5005f, .975f), .44f, .062f, c); type(b, ahead(0, -.5006f, .982f), "Books and media of this library only.", txt(T_GILL, .0125f, {196, 190, 176})); type(b, ahead(0, -.5006f, .958f), "Loans from elsewhere: at the desk inside.", txt(T_GILL, .0125f, {196, 190, 176})); }
+        { Spot o{{0, -.21f, 1.3404f}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}}; dirt(o, 2 * W, 1.1f); } b.tint = {}; }, true, true);
+}
+// ---- telephones: the blue lamp is two sleeves of blue plastic over and under a black clamp (700, 1640); on Kent's post cameras in domes hang beside it
+void lampAt(MeshBuilder& b, vec3 p, int l) {
+    const int n = l ? 8 : 18; const size_t v0 = b.v.size(); b.tint = {8, 58, 226}; b.lathe({{0, .185f}, {.030f, .183f}, {.036f, .172f}, {.036f, .045f}}, n, p, M_SIGN); b.lathe({{.036f, -.045f}, {.036f, -.172f}, {.030f, -.183f}, {0, -.185f}}, n, p, M_SIGN); for (size_t k = v0; k < b.v.size(); k++) b.v[k].ex[1] = 255;      // shines after dark
+    b.tint = BLACK; b.lathe({{0, .050f}, {.046f, .050f}, {.046f, -.050f}, {0, -.050f}}, n, p, M_PAINT);
+}
+void dome(MeshBuilder& b, vec3 p, int l) {      // p: where it hangs
+    const int n = l ? 8 : 18; b.tint = BLACK; b.lathe({{.020f, 0}, {.020f, -.06f}}, n, p, M_PAINT); b.lathe({{0, -.056f}, {.036f, -.060f}, {.070f, -.080f}, {.084f, -.118f}, {.082f, -.150f}}, n, p, M_PAINT); b.tint = {30, 31, 34}; b.lathe({{.075f, -.150f}, {.072f, -.168f}, {.060f, -.190f}, {.034f, -.208f}, {0, -.214f}}, n, p, M_CARGLASS);
+}
+void posts(World& w) {
+    signProto(w, "call_post", {14, 50, 400}, [](MeshBuilder& b, int l) {      // square post .15 m, 2.9 m high
+        b.tint = BLACK; rbox(b, {-.076f, -.076f, -.1f}, {.076f, .076f, 2.72f}, .010f, M_PAINT, l, 16); rbox(b, {-.095f, -.105f, 2.66f}, {.095f, .105f, 2.90f}, .012f, M_PAINT, l); rbox(b, {-.030f, -.300f, 2.755f}, {.030f, -.09f, 2.815f}, .006f, M_PAINT, l); lampAt(b, {0, -.335f, 2.785f}, l);
+        b.tint = BLACK; rbox(b, {-.024f, .09f, 2.77f}, {.024f, .27f, 2.82f}, .006f, M_PAINT, l); dome(b, {0, .235f, 2.77f}, l); dome(b, {0, -.185f, 2.755f}, l); if (l < 2) rbox(b, {-.060f, .27f, 2.765f}, {.060f, .33f, 2.835f}, .012f, M_PAINT, l); Coat c; c.k = K_GRIME; c.t = {92, 84, 74}; c.a = .35f; c.r = .02f; c.w = .3f; if (!l) coat(b, ahead(0, -.0764f, .35f), .15f, .7f, c); b.tint = {}; }, true, true);
+    signProto(w, "call_pipe", {14, 50, 400}, [](MeshBuilder& b, int l) {      // the thin white pipe beside Dodge's ramp
+        b.tint = {206, 206, 200}; b.cyl({0, 0, -.1f}, {0, 0, 2.62f}, .024f, .024f, l ? 6 : 14, M_PAINT); b.lathe({{0, 2.636f}, {.020f, 2.632f}, {.026f, 2.62f}}, l ? 6 : 14, {0, 0, 0}, M_PAINT); b.tint = BLACK; rbox(b, {-.040f, -.135f, 2.40f}, {.040f, .036f, 2.50f}, .005f, M_PAINT, l); lampAt(b, {0, -.160f, 2.45f}, l); if (l < 2) { b.tint = {168, 170, 168}; rbox(b, {-.075f, -.05f, .52f}, {.075f, .03f, .70f}, .006f, M_PAINT, l); } b.tint = {}; }, true, true);
+}
+void build(World& w) {
+    w.put("inlay_college", {-.41f, -126.09f, w.groundZ(-.41f, -126.09f) + .004f}, PI);
+    // in the soldier course before the stone, every 2.66 m, pairs round the band of brick beside the sundial and next to it (sept 60 to 64, 1880, 1882; the east half was only seen from far and is the mirror image)
+    for (float x : {-21.69f, -19.04f, -16.39f, -13.72f, -11.04f, -8.39f, -7.42f, -5.79f, -4.82f, -2.62f}) for (float e : {x, -1.f - x}) w.put("step_light", {e, -119.66f, w.groundZ(e, -119.66f) + .004f}, hash2(int(e * 10), 3) % 7 * .9f);
+}
+}  // namespace
+void fittingModels(World& w) { inlay(w); lights(w); returns(w); posts(w); }
+static Own reg({}, build, 1);

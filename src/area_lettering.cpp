@@ -89,9 +89,6 @@ void fixtures(World& w) {
     if (int id = w.proto("scholars_lion"); id >= 0) for (auto& m : w.protos[size_t(id)].lod) {      // the blank plates of the statue's model make way for the lettered one
         std::vector<uint32_t> I; auto plate = [&](uint32_t k) { const vec3 p = m.v[k].p; return p.x > .4695f && std::fabs(p.y) < .215f && p.z > .39f && p.z < .77f; }; for (size_t k = 0; k + 2 < m.i.size(); k += 3) if (!(plate(m.i[k]) && plate(m.i[k + 1]) && plate(m.i[k + 2]))) I.insert(I.end(), {m.i[k], m.i[k + 1], m.i[k + 2]}); m.i = I;
         for (auto& v : m.v) if (const bool green = v.mat == M_VERDIGRIS; green || kMat[v.mat].metal < .5f) { const float f[3] = {green ? .955f : 1.05f, green ? 1.03f : .948f, green ? .98f : 1.13f}; for (int q = 0; q < 3; q++) v.c[q] = uint8_t(std::min(255.f, v.c[q] * f[q] + .5f)); } }      // its granite is a pinkish grey, its bronze green (tour 430, feb21 440)
-    signProto(w, "library_return", {20, 80, 300}, [](MeshBuilder& b, int l) {  // the reader's symbol of American libraries on the book drops of the terrace, LIBRARY over it and RETURN under (1790 s)
-        const Tint K{40, 40, 42}, P{186, 179, 164}; disc(b, 0, -.002f, 0, .165f, K, M_PAINT, l ? 16 : 36); disc(b, -.035f, -.0035f, .088f, .031f, P, M_PAINT, 14); b.tint = P; auto Q = [&](std::vector<vec2> p) { std::vector<vec3> v; for (auto& a : p) v.push_back({a.x, -.0035f, a.y}); b.poly(v, M_PAINT); }; Q({{-.075f, -.115f}, {.005f, -.115f}, {.005f, -.062f}, {-.012f, -.045f}, {-.012f, .045f}, {-.075f, .045f}}); Q({{.005f, -.115f}, {.090f, -.085f}, {.100f, -.055f}, {.005f, -.062f}}); Q({{.030f, -.030f}, {.095f, .012f}, {.075f, .068f}, {.012f, .026f}});
-        if (l < 2) { Type t = style(T_GILLB, .058f, K, M_PAINT, INK, l); t.track = .05f; Spot c = ahead(0, -.002f, 0); typeRing(b, c, "LIBRARY", t, .188f, PI / 2, true); typeRing(b, c, "RETURN", t, .188f + .058f, -PI / 2, false); } b.tint = {}; });
     for (int k = 0; k < 5; k++) art(w, k);
     const Tint kent = grime({228, 220, 212}), furn = grime({231, 235, 236}, .78f);
     inscribe(w, "stone_kent", {{"CORNER–STONE", .094f, 0, .378f, .885f}, {"LAID", .094f, 0, .252f, .236f}, {"OCTOBER FOURTH", .094f, 0, .126f, .98f}, {"MDCCCCIX", .094f, 0, 0, .572f}}, kent); inscribe(w, "stone_furnald", {{"CORNER·STONE·LAID", .076f, 0, .222f, 1.12f}, {"DECEMBER·SECOND", .076f, 0, .111f, .966f}, {"MDCCCCXII", .076f, 0, 0, .672f}}, furn);      // 1250 and 1978 s
@@ -114,5 +111,6 @@ void build(World& w) {
     { MeshBuilder& b = w.st; b.frame({49.20f, -124.10f, 0}, -PI / 2); b.tint = {120, 108, 92}; const float y = -.006f; for (float z : {44.0f, 44.77f}) b.box({-.60f, y - .012f, z}, {.60f, y + .01f, z + .03f}, M_BRONZE); for (float x : {-.60f, .57f}) b.box({x, y - .012f, 44.03f}, {x + .03f, y + .01f, 44.77f}, M_BRONZE); b.tint = {}; b.frame({0, 0, 0}); }      // frame of the tablet by Hamilton's west ramp (1312 s; its text cannot be read)
 }
 }  // namespace
-void signModels(World& w) { w.st.ink = &w.ink; carved(w); metal(w); fixtures(w); plateModels(w); campusSigns(w); streetSigns(w); }
+void fittingModels(World& w);      // area_fittings.cpp
+void signModels(World& w) { w.st.ink = &w.ink; carved(w); metal(w); fixtures(w); plateModels(w); campusSigns(w); streetSigns(w); fittingModels(w); }
 static Own reg({}, build, 1);
