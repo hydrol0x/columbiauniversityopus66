@@ -220,42 +220,114 @@ def drop(tris):
 # ---- stone bench by the door: 2.8 m slab on three scrolled legs, seat .39 above the terrace ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # ---- wrought-iron lantern: z = 0 is 43.00 m, the foot of its bracket plate is at .28 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def lantern(l):
-    b = new("IRON", (150, 152, 158)); I = mat("IRON", (150, 152, 158)); Y = -.98; HX = lambda r, z, off=0.: [(r * math.cos(math.radians(60 * i + 30 + off)), Y + r * math.sin(math.radians(60 * i + 30 + off)), z) for i in range(6)]
+    """six sides, a corner to the front. Heights and widths read off feb21 1534 and 1536 and the tour at 1760 with a metre scale laid through the solved cameras; the panes are milk glass (GLOBE, 205 in blue: shaders/lampglass.glsl)"""
+    UP = V(0, 0, 1); T = (44, 47, 54); I = mat("PAINT", T); b = new("PAINT", T); Y = -.98; R, z0, z1 = .325, 1.905, 2.555; AP = math.cos(PI / 6); hi = l == 0; O = V(0, Y, 0)
+    HX = lambda r, z: [(r * math.cos(math.radians(60 * i + 30)), Y + r * math.sin(math.radians(60 * i + 30)), z) for i in range(6)]
     def hexl(pr): b.grid(np.stack([A(HX(r, z)) for r, z in pr], 1), cu=True)
-    n = (8, 4, 2)[l]; edge = [(0, .28), (-.05, .28), (-.10, .33)] + [(-.115 - .05 * math.sin(t), .385 - .05 * math.cos(t)) for t in np.linspace(0, PI, n)] + [(-.12, .46)] + [(-.12 - .13 * math.sin(t * PI / 2), .60 - .14 * math.cos(t * PI / 2)) for t in np.linspace(.1, 1, n)] + [(-.30, .60)] + [(lerp(-.30, -.86, t), .60 + .17 * t + .09 * math.sin(t * PI) * (1 - t)) for t in np.linspace(.1, 1, n + 2)] + [(-.90, .93), (0, 1.10)]
-    f = [[(x, y, z) for y, z in edge] for x in (-.032, .032)]; b.ngon(f[0], flip=True); b.ngon(f[1]); b.grid(np.stack([A(f[0]), A(f[1])], 1), cu=True); b.box((-.085, -.03, .26), (.085, 0, 1.13), "b")
+    def side(deg, r):                                                                                 # x along the side, -y outwards, z up; origin r before the axis
+        n = V(math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0); b.at(np.stack([np.cross(-n, UP), -n, UP], 1), O + n * r)
+    def corner(pr, w, d):                                                                             # a moulding that breaks forward round the pier at every corner
+        for i in range(6): side(60 * i + 30, R); b.grid(np.stack([A([(w + o, .05, z), (w + o, -d - o, z), (-w - o, -d - o, z), (-w - o, .05, z)]) for o, z in pr], 1)[::-1], cu=True); b.ngon([(w + pr[-1][0], .05, pr[-1][1]), (w + pr[-1][0], -d - pr[-1][0], pr[-1][1]), (-w - pr[-1][0], -d - pr[-1][0], pr[-1][1]), (-w - pr[-1][0], .05, pr[-1][1])]); b.ngon([(w + pr[0][0], .05, pr[0][1]), (w + pr[0][0], -d - pr[0][0], pr[0][1]), (-w - pr[0][0], -d - pr[0][0], pr[0][1]), (-w - pr[0][0], .05, pr[0][1])], flip=True)
+        b.at()
+    # plate on the wall with a cable up its face, the arm to the drum
+    n = (9, 5, 2)[l]; q = np.linspace(0, 1, n); b.box((-.095, -.035, .10), (.095, 0, .84), "b"); b.box((-.075, -.055, .12), (.075, -.03, .82), "b")
     if l < 2:
-        for sx in (-1, 1):                                                                            # rings and tendrils on the plate
-            b.at(A([[0, -sx, 0], [1, 0, 0], [0, 0, 1.]]), (sx * .032, 0, 0))
-            for y, z, r in ((-.27, .83, .10), (-.50, .87, .075), (-.13, .52, .055)): spiral_relief(b, (y, z), r, 1.3, r * .3, .014, 14 if l == 0 else 7, 40, 1, .001, l == 0)
-            b.at()
-    hexl([(0, .66), (.022, .67), (.03, .71), (.014, .74), (.055, .79), (.075, .82), (.082, .95), (.098, .97), (.098, 1.01), (.06, 1.03), (.05, 1.06), (.042, 1.22), (.075, 1.25), (.075, 1.28), (.045, 1.31), (.04, 1.36), (.06, 1.40), (.0, 1.42)])
-    t = np.linspace(0, 1, (8, 5, 3)[l])
-    for i in range(6):                                                                                # six bent ribs up to the base of the cage
-        a = math.radians(60 * i + 30); d = V(math.cos(a), math.sin(a), 0); b.tube(np.stack([V(0, Y, 1.30) + d * (.035 + .285 * math.sin(q * PI / 2) ** 1.2) + V(0, 0, .285 * q ** 1.7 - .03 * math.sin(q * PI)) for q in t]), .020, (6, 4, 3)[l], False)
-        if l == 0: b.ball(V(0, Y, 1.40) + d * .245, (.030, .030, .040), 6, 4)
-    hexl([(0, 1.56), (.30, 1.56), (.35, 1.58), (.37, 1.61), (.37, 1.65), (.345, 1.665), (.345, 1.70), (.335, 1.715)]); hexl([(.335, 1.86), (.345, 1.875), (.345, 1.90), (.32, 1.91)])
-    R, z0, z1 = .325, 1.90, 2.56; b.mat(mat("PAINT", (236, 242, 250))); b.grid(np.stack([A(HX(R - .035, z0)), A(HX(R - .035, z1))], 1), cu=True); b.mat(I); hexl([(R - .06, 1.70), (R - .06, 1.88)])
-    lo, hi = A(HX(R, z0)), A(HX(R, z1 + .12))
+        for k in range(22 if hi else 8): N = 22 if hi else 8; z = .16 + .46 * (k + .5) / N; b.tube([(-.030, -.062, z - .012), (0, -.074, z), (.030, -.062, z + .012)], .011, 5 if hi else 3, False)
+        for s in (-1, 1): b.tube([(s * .058, -.056, .14), (s * .058, -.056, .80)], .010, 5 if hi else 3, False)
+    edge = [(0, .60), (-.07, .56)] + [(-.07 - .20 * math.sin(t * PI / 2), .56 + .07 * (1 - math.cos(t * PI / 2))) for t in q[1:]] + [(-.90, .635), (-.90, .765), (0, .80)]
+    f = [[(x, y, z) for y, z in edge] for x in (-.052, .052)]; b.ngon(f[0], flip=True); b.ngon(f[1]); b.grid(np.stack([A(f[0]), A(f[1])], 1), cu=True)
+    if l < 2:
+        for s in (-1, 1): b.tube([(s * .053, -.16, .75), (s * .053, -.85, .725)], .008, 4, False); b.tube([(s * .053, -.16, .665), (s * .053, -.85, .660)], .008, 4, False)
+    # drop: a ball, leaves, a moulding; the drum with sunk panels and dentils; the swept skirt, stem and rings
+    m = 18 if hi else 10; ro = lambda a, r, z: r * (1 + (.16 * np.abs(np.cos(a * 3 + PI / 2)) - .06) * smooth((z - .515) / .03) * smooth((.605 - z) / .03)); b.lathe([(0, .487), (.011, .491), (.016, .502), (.011, .513), (.014, .520), (.030, .540), (.045, .566), (.066, .590), (.076, .604), (.074, .610)], m * (2 if hi else 1), O, mod=ro if l < 2 else None)
+    K = 1.10; hexl([(r * K, z) for r, z in [(0, .600), (.088, .604), (.090, .612), (.082, .620), (.080, .628), (.080, .748), (.083, .752), (.083, .757)]]); hexl([(r * K, z) for r, z in [(.080, .757), (.080, .782), (.088, .788), (.094, .796), (.116, .806), (.120, .812), (.120, .826), (.110, .838), (.088, .852), (.070, .874), (.058, .905), (.050, .950), (.044, 1.000), (.043, 1.030), (.050, 1.038), (.052, 1.048), (.046, 1.056), (.044, 1.074), (.054, 1.084), (.068, 1.094), (.066, 1.104), (.050, 1.116), (.048, 1.130), (.056, 1.142), (.062, 1.152), (.060, 1.166), (.046, 1.180), (0, 1.182)]])
+    if hi:
+        for i in range(6):
+            side(60 * i + 60, .080 * K * AP)
+            for p, e in (((-.030, .642), (-.030, .734)), ((.030, .642), (.030, .734)), ((-.030, .642), (.030, .642)), ((-.030, .734), (.030, .734))): b.tube([(p[0], -.001, p[1]), (e[0], -.001, e[1])], .0045, 4, False)
+            for k in range(5): u = (k - 2) * .0165; b.box((u - .005, -.008, .760), (u + .005, .004, .779), "b")
+        b.at()
+    # six S-shaped ribs, each rolled up at its head, and a ball between every two of them
+    sp = [(.040, 1.150), (.085, 1.158), (.142, 1.205), (.180, 1.310), (.210, 1.415), (.250, 1.480), (.295, 1.492), (.336, 1.468), (.348, 1.425), (.322, 1.402), (.300, 1.420), (.310, 1.442)]; hw = [.020, .026, .027, .025, .024, .025, .027, .028, .027, .025, .022, .020]; th = [.022, .026, .026, .023, .021, .021, .021, .020, .018, .015, .012, .008]
+    if l == 2: sp = [sp[k] for k in (0, 2, 3, 5, 7, 8)]; hw = [hw[k] for k in (0, 2, 3, 5, 7, 8)]; th = [th[k] for k in (0, 2, 3, 5, 7, 8)]
+    C = spline(np.concatenate([A(sp), A(hw)[:, None], A(th)[:, None]], 1), (4, 2, 1)[l]); D = np.gradient(C[:, :2], axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True); N2 = np.stack([-D[:, 1], D[:, 0]], 1)
     for i in range(6):
-        j = (i + 1) % 6; b.tube([A(HX(R + .008, 1.70))[i], A(HX(R + .008, z1 + .12))[i]], .028, 6 if l == 0 else 4, False)
+        side(60 * i + 30, 0); ring = [(1, -.6), (1, .6), (.55, 1), (-.55, 1), (-1, .6), (-1, -.6), (-.55, -1), (.55, -1)] if hi else [(1, -1), (1, 1), (-1, 1), (-1, -1)]
+        b.grid(np.stack([np.stack([u * C[:, 2], -(C[:, 0] + v * C[:, 3] * N2[:, 0]), C[:, 1] + v * C[:, 3] * N2[:, 1]], 1) for u, v in ring]), cu=True)
         if l < 2:
-            m = 9 if l == 0 else 5; q = np.linspace(.10, .90, m); up = [lerp(hi[i], hi[j], u) for u in q]; ar = [p - V(0, 0, .06 + .17 * (1 - math.sqrt(max(0, 1 - (2 * k - 1) ** 2)))) for p, k in zip(up, np.linspace(0, 1, m))]; b.grid(np.stack([A(ar), A(up)], 1)); lo2 = [lo[i], lo[j]]
-            for u in (.10, .90): c0, c1 = lerp(lo[i], lo[j], u), lerp(hi[i], hi[j], u); b.tube([c0, c1 - V(0, 0, .22)], .010, 4, False)
-            for k in range(7 if l == 0 else 4): u = (k + .5) / (7 if l == 0 else 4); c = lerp(A(HX(R, 1.71))[i], A(HX(R, 1.71))[j], u); b.tube([c, c + V(0, 0, .05), c + V(0, 0, .08), c + V(0, 0, .16)], [.010, .020, .010, .012], 5 if l == 0 else 3, False)
-        else: b.ngon([lerp(lo[i], hi[i], .86), lerp(lo[j], hi[j], .86), hi[j], hi[i]])
-    hexl([(R, z1 + .02), (.335, z1 + .05), (.335, z1 + .10), (.365, z1 + .13), (.375, z1 + .18), (.405, z1 + .21), (.405, z1 + .25), (.385, z1 + .27), (.30, z1 + .29), (.17, z1 + .40), (.05, z1 + .52), (0, z1 + .53)])
+            for s in (-1, 1): b.tube([(s * .022, -.319, 1.428), (s * .038, -.319, 1.428)], [.022, .013], 8 if hi else 5)      # eye of the roll
+            b.at(); a = math.radians(60 * i + 60); b.ball(O + V(math.cos(a) * .070, math.sin(a) * .070, 1.205), (.030, .030, .034), 10 if hi else 6, 6 if hi else 3)
+            side(60 * i + 30, .300); b.extrude([(-.026, 1.470), (.026, 1.470), (.034, 1.505), (.036, 1.580), (-.036, 1.580), (-.034, 1.505)], -.012, .040, .006 if hi else 0); b.tube([(-.040, -.036, 1.540), (.040, -.036, 1.540)], .022, 10 if hi else 5)      # neck between rib and cage with a roll
+    b.at()
+    # floor of the cage: a rim and a star of six points, open between them
+    if l < 2:
+        hexl([(.315, 1.575), (.255, 1.575), (.250, 1.585)][::-1])
+        for i in range(6): a = math.radians(60 * i + 60); b.tube([O + V(0, 0, 1.578), O + V(math.cos(a) * .26, math.sin(a) * .26, 1.578)], [.030, .010], 4, False)
+        b.tube([O + V(0, 0, 1.17), O + V(0, 0, 1.60)], .012, 6, False)
+    hexl([(0, 1.592), (.30, 1.592)][::-1]); hexl([(.315, 1.572), (.330, 1.572), (.336, 1.580), (.338, 1.600), (.326, 1.610), (.324, 1.620), (.324, 1.690), (.330, 1.698), (.342, 1.704), (.344, 1.716), (.330, 1.726), (.322, 1.730)])
+    corner([(.012, 1.566), (.014, 1.602), (.004, 1.612), (.002, 1.690), (.012, 1.700), (.018, 1.708), (.018, 1.718), (.006, 1.730), (.002, 1.738), (.002, 1.752)], .036, .020)
+    # parapet of little balusters before a dark slot, the sill above it
+    r1 = .318; hexl([(r1, 1.728), (r1, 1.756), (r1 - .035, 1.756)]); hexl([(r1 - .045, 1.750), (r1 - .045, 1.880)]); hexl([(r1 - .035, 1.868), (r1, 1.868), (r1 + .006, 1.876), (r1 + .010, 1.888), (r1 + .010, 1.898), (r1 - .004, 1.906), (r1 - .030, 1.908)])
+    nb = 6; seg = 10 if hi else 5
     for i in range(6):
-        a = math.radians(60 * i + 30); d = V(math.cos(a), math.sin(a), 0); o = V(0, Y, z1 + .26) + d * .37; b.tube(np.stack([o + d * (-.035 * math.sin(q * PI) + .16 * q ** 2.4) + V(0, 0, .72 * q) for q in t]), .017 * (1 - t) ** .6 + .0025, (6, 4, 3)[l], False)
-        am = math.radians(60 * i + 60); dm = V(math.cos(am), math.sin(am), 0); q = V(-dm[1], dm[0], 0)
+        side(60 * i + 60, r1 * AP)
         if l < 2:
-            for k, h in (((0, .26), (-.12, .17), (.12, .17)) if l == 0 else ((0, .24),)):             # fleurs-de-lis between the horns
-                c = V(0, Y, z1 + .26) + dm * .335 + q * k; b.tube([c, c + V(0, 0, h * .35), c + V(0, 0, h * .65), c + V(0, 0, h)], [.015, .015, .040, .003], 5, False); b.ball(c + V(0, 0, h * .38), (.030, .030, .015), 6, 3)
-                for s in (-1, 1): b.tube([c + V(0, 0, h * .38), c + q * s * .036 + V(0, 0, h * .64), c + q * s * .072 + V(0, 0, h * .68), c + q * s * .078 + V(0, 0, h * .44)], [.012, .021, .020, .009], 5, False)
-    b.tube([V(0, Y, z1 + .50), V(0, Y, z1 + .60), V(0, Y, z1 + .66), V(0, Y, z1 + .72), V(0, Y, z1 + 1.60)], [.020, .034, .020, .022, .003], 6 if l == 0 else 4, False)
-    for p, e in ((V(-.30, Y + .12, z1 + .19), V(-.80, -.03, z1 + .33)), (V(.30, Y + .12, z1 + .19), V(.80, -.03, z1 + .33)), (V(0, Y + .30, 1.63), V(0, -.03, 1.63))):      # stays to the wall, ball at the end
-        b.tube([p, lerp(p, e, .5), e], [.013, .017, .013], 5 if l == 0 else 3, False)
-        if l < 2: b.ball(e, .045, 8, 5); b.ball(lerp(p, e, .5), .026, 6, 4)
+            for k in range(nb): b.lathe([(.011, 1.756), (.011, 1.764), (.006, 1.770), (.013, 1.786), (.0135, 1.796), (.006, 1.818), (.0055, 1.838), (.011, 1.848), (.011, 1.868)] if hi else [(.010, 1.756), (.013, 1.79), (.006, 1.83), (.010, 1.868)], seg, ((k - 2.5) * .0385, .018, 0))
+        else: b.box((-.12, .010, 1.756), (.12, .022, 1.868))
+        # front of the pane: round-headed opening with its moulding, imposts and keystone
+        W, zs, zt = .150, 2.445, 2.612; w = .1125; na = (14, 7, 4)[l]; an = np.linspace(0, PI, na + 1); arc = [(w * math.cos(a), zs + (z1 - zs) * math.sin(a)) for a in an]; top = [(W * (1 - 2 * k / na), zt) for k in range(na + 1)]
+        b.grid(np.stack([A([(x, 0, z) for x, z in arc]), A([(x, 0, z) for x, z in top])], 1))
+        for s in (-1, 1): b.ngon([(s * w, 0, 1.90), (s * W, 0, 1.90), (s * W, 0, zt), (s * w, 0, zs)] if s > 0 else [(s * W, 0, 1.90), (s * w, 0, 1.90), (s * w, 0, zs), (s * W, 0, zt)])
+        path = [(w, 1.90)] + arc + [(-w, 1.90)]; b.grid(np.stack([A([(x, 0, z) for x, z in path]), A([(x, .030, z) for x, z in path])], 1))
+        if l < 2:
+            b.tube([(x * 1.0 + .006 * (1 if x > 0 else -1), -.004, z) for x, z in path], .0065, 5 if hi else 3, False)
+            b.tube([(x * 1.17, -.003, zs + (z - zs) * 1.17) for x, z in arc], .0055, 5 if hi else 3, False)
+            for s in (-1, 1): b.box((min(s * .108, s * .140), -.011, zs - .016), (max(s * .108, s * .140), .004, zs + .002), "b"); b.box((min(s * .110, s * .136), -.007, zs - .026), (max(s * .110, s * .136), .004, zs - .016), "b")
+            b.extrude([(-.013, z1 - .012), (.013, z1 - .012), (.020, zt - .004), (-.020, zt - .004)], -.017, .004, .003 if hi else 0)
+        if hi: b.at(); 
+    b.at()
+    # half-round columns at the corners: base, shaft, leaf capital
+    for i in range(6):
+        a = math.radians(60 * i + 30); c = O + V(math.cos(a), math.sin(a), 0) * (R + .010); sg = (14, 8, 5)[l]
+        lf = lambda an, r, z: r * (1 + .20 * np.abs(np.cos(an * 4)) ** 1.5 * smooth((z - 2.560) / .02) * smooth((2.632 - z) / .015)) if hi else r
+        b.lathe([(.036, 1.752), (.036, 1.766), (.030, 1.772), (.033, 1.782), (.027, 1.792), (.0255, 1.800), (.0235, 2.540), (.0275, 2.546), (.0275, 2.553), (.024, 2.558), (.025, 2.570), (.029, 2.590), (.027, 2.598), (.030, 2.610), (.038, 2.628), (.036, 2.636), (.042, 2.640), (.042, 2.650)] if l < 2 else [(.034, 1.752), (.025, 1.80), (.024, 2.55), (.040, 2.65)], sg * (2 if hi else 1), c, mod=lf)
+        if hi:
+            for k in range(8): e = a + (k - 3.5) * PI / 6; p = c + V(math.cos(e), math.sin(e), 0) * .030; o = V(math.cos(e), math.sin(e), 0); b.tube([p + V(0, 0, 2.575), p + o * .006 + V(0, 0, 2.598), p + o * .013 + V(0, 0, 2.606), p + o * .015 + V(0, 0, 2.598)], [.008, .009, .007, .003], 5, False)
+    # frieze and cornice, both broken forward over the columns, the low roof
+    hexl([(R - .005, 2.600), (R + .004, 2.612), (R + .010, 2.640), (R + .012, 2.655), (R + .002, 2.662), (R + .002, 2.735), (R + .010, 2.742), (R + .018, 2.752), (R + .046, 2.768), (R + .052, 2.774), (R + .052, 2.790), (R + .060, 2.800), (R + .062, 2.812), (R + .054, 2.826), (R + .040, 2.832), (.26, 2.842), (.15, 2.88), (.045, 2.94), (0, 2.945)])
+    corner([(.006, 2.650), (.008, 2.660), (.002, 2.668), (.002, 2.735), (.010, 2.744), (.018, 2.754), (.044, 2.770), (.048, 2.776), (.048, 2.792), (.056, 2.802), (.058, 2.814), (.050, 2.830), (.030, 2.838)], .036, .024)
+    # milk glass, one flat pane a side
+    b.mat(mat("GLOBE", (255, 255, 205)))
+    for i in range(6): side(60 * i + 60, r1 * AP - .024); b.ngon([(-.125, 0, 1.895), (.125, 0, 1.895), (.125, 0, z1 + .02), (-.125, 0, z1 + .02)])
+    b.at(); b.mat(I)
+    # horns: a sickle blade at every corner with a second one that leaves it low down and bends further out
+    def blade(c, d, pts, w, k):
+        q = spline(A([(x, z, e) for (x, z), e in zip(pts, w)]), (5, 3, 1)[l]); s = np.cross(d, UP); t = np.gradient(q[:, :2], axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); rows = []
+        for u, v in ((0, 1.0), (k, .15), (.35 * k, -1.0), (-.35 * k, -1.0), (-k, .15)) if hi else ((0, 1.), (k, -.6), (-k, -.6)): rows.append(c + np.outer(q[:, 0] - t[:, 1] * v * q[:, 2] * -1, d) + np.outer(q[:, 1] - t[:, 0] * v * q[:, 2], UP) + np.outer(u * q[:, 2], s))
+        b.grid(np.stack(rows), cu=True)
+    for i in range(6):
+        a = math.radians(60 * i + 30); d = V(math.cos(a), math.sin(a), 0); c = O + d * (R + .012) + V(0, 0, 2.835)
+        b.ball(c + V(0, 0, .004), (.034, .034, .022), 10 if hi else 5, 4 if hi else 2)
+        blade(c, d, [(0, 0), (-.012, .13), (-.014, .27), (.006, .41), (.050, .54), (.118, .655)], [.024, .022, .019, .0155, .010, .0015], .85)
+        blade(c, d, [(-.004, .10), (.012, .19), (.040, .28), (.082, .355), (.138, .410), (.190, .432)], [.012, .0165, .0155, .012, .007, .001], .7)
+    # a lily between every two horns: spear, two arms that roll over and down, a clasp, two feet that roll outwards
+    for i in range(6):
+        side(60 * i + 60, (R + .018) * AP); z = 2.832; Q = lambda pts, r, s=5: b.tube(spline(A([(x, 0, z + h) for x, h in pts]), (5, 2)[l] if l < 2 else 1), np.interp(np.linspace(0, 1, (len(pts) - 1) * ((5, 2)[l] if l < 2 else 1) + 1), np.linspace(0, 1, len(r)), r), s if hi else 3, False)
+        if l < 2:
+            b.grid(np.stack([np.stack([x * A([.007, .014, .022, .026, .021, .011, .001]), A([y] * 7) * A([.7, .9, 1, 1, .9, .6, .1]), z + A([.075, .105, .135, .165, .195, .222, .252])], 1) for x, y in ((1, 0), (.0, .013), (-1, 0), (.0, -.013))])[::-1], cu=True)
+            for s in (-1, 1):
+                Q([(s * .010, .072), (s * .016, .105), (s * .032, .138), (s * .062, .155), (s * .088, .138), (s * .090, .110), (s * .074, .100), (s * .068, .116)], [.008, .011, .014, .015, .013, .011, .010, .008], 7)
+                Q([(s * .010, .070), (s * .022, .040), (s * .048, .014), (s * .082, .010), (s * .106, .030), (s * .102, .058), (s * .082, .060), (s * .084, .044)], [.009, .011, .012, .013, .012, .011, .009, .008], 7)
+                if hi: b.ball((s * .072, 0, z + .112), (.013, .013, .013), 8, 5); b.ball((s * .090, 0, z + .046), (.013, .013, .013), 8, 5)
+            b.box((-.030, -.015, z + .064), (.030, .015, z + .080)); b.box((-.012, -.010, z - .004), (.012, .010, z + .070))
+        else: b.ngon([(-.085, 0, z), (.085, 0, z), (.09, 0, z + .13), (.02, 0, z + .15), (0, 0, z + .25), (-.02, 0, z + .15), (-.09, 0, z + .13)])
+    b.at()
+    # stays to the wall: two from the frieze, a stout turned one from the foot of the cage
+    for p, e in ((V(-.30, Y + .17, 2.66), V(-.66, -.02, 2.545)), (V(.30, Y + .17, 2.66), V(.66, -.02, 2.545))):
+        b.tube([p, e], .0105, 6 if hi else 3, False); u = unit(p - e)
+        if l < 2: b.tube([e, e + u * .035], [.030, .030], 6); b.tube([e + u * .035, e + u * .05], [.018, .012], 6, False)
+    k = [(0, .013), (.12, .013), (.16, .022), (.20, .015), (.55, .017), (.72, .024), (.80, .015), (.92, .015), (1, .015)]; p, e = V(0, Y + .30, 1.60), V(0, -.02, 1.56); b.tube([lerp(p, e, t) for t, _ in k], [r for _, r in k], 8 if hi else 4, False)
+    if l < 2: b.tube([e, e + V(0, -.035, 0)], .034, 6)
     return b.obj("lantern", 32)
 
 # ---- reading-room window: three lights wide, a lattice of eight-rayed panes .835 m high behind heavy transoms, a palmette between scrolls on the sill (1748, square on) -----------
@@ -332,7 +404,7 @@ def eaglelamp(l):      # 1606 s, both lamps measured: globe centre 3.16 over the
         for i in range(9): a = 2 * PI * i / 9; b.at(rot((0, 0, 1), math.degrees(a)), (0, 0, 0)); b.grid(A([[(w * q, -r - .006 * (1 - abs(q)), z) for q in (-1, 0, 1)] for r, z, w in ((.080, 2.632, .024), (.083, 2.70, .028), (.092, 2.752, .022), (.112, 2.772, .012), (.118, 2.762, .003))]))
         b.at(); t = np.arange(36) * 2 * PI / 36
         for a in t: c, q = math.cos(a), math.sin(a); b.box((.137 * c - .007, .137 * q - .007, 2.948), (.137 * c + .007, .137 * q + .007, 2.976))
-    b.mat(mat("GLOBE", (255, 255, 255))); q = np.linspace(-1.02, 1.12, (12, 8, 5)[l]); lathe(b, [(.234 * math.cos(a), 3.16 + .234 * math.sin(a)) for a in q], (24, 14, 8)[l])
+    b.mat(mat("GLOBE", (255, 255, 225))); q = np.linspace(-1.02, 1.12, (12, 8, 5)[l]); lathe(b, [(.234 * math.cos(a), 3.16 + .234 * math.sin(a)) for a in q], (24, 14, 8)[l])
     b.mat(mat("VERDIGRIS", (88, 112, 118)))                                                           # greyer above the globe: leaf dish, stem with two collars, ball and eagle
     lathe(b, [(.118, 3.360), (.128, 3.372), (.132, 3.398), (.148, 3.418), (.146, 3.440), (.118, 3.462), (.072, 3.474), (.062, 3.496), (.046, 3.510), (.043, 3.556), (.052, 3.568), (.030, 3.588), (.027, 3.600), (.025, 3.772), (.034, 3.784), (.030, 3.798), (.034, 3.806), (.043, 3.826), (.045, 3.848), (.038, 3.870), (.018, 3.884), (0, 3.89)] if l < 2 else [(.13, 3.37), (.147, 3.43), (.05, 3.5), (.026, 3.6), (.026, 3.78), (.045, 3.85), (0, 3.89)], (18, 8, 5)[l])
     if l == 0:
