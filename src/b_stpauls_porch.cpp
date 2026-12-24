@@ -3,6 +3,7 @@
 #include "stpauls.h"
 #include "chapel_inside.h"
 #include "lettering.h"
+void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise);      // stonework.cpp
 namespace chapel {
 using mas::Mould;
 // ---- single bricks -------------------------------------------------------------------------------------------------
@@ -217,8 +218,8 @@ void porch(World& w) {
         for (int k = 0; k < 7; k++) { float p = jt[k], q = k < 6 ? jt[k + 1] : 54.06f; b.tint = mas::vary(SHAFT, uint32_t(++id * 131), .022f); std::vector<vec2> pr; const float g = .0022f; if (k) { pr.push_back({rad(p) - .0016f, p}); pr.push_back({rad(p), p + g}); } for (int i = k ? 1 : 0; i <= 3; i++) { float z = mixf(p, q, i / 3.f); pr.push_back({rad(z), i == 3 && k < 6 ? z - g : z}); } if (k < 6) pr.push_back({rad(q) - .0016f, q}); b.lathe(pr, 32, o, L); }
         W.put("sp_cap", u0 + x, y, ZB, {214, 202, 194}); } }
     // floor: marble by the doors, grey stone in front; four steps running to the pedestals
-    b.tint = {184, 171, 148}; b.box({a, -.02f, ZG}, {c, 1.05f, zf}, M_JURA, 8 | 16 | 4); b.tint = {132, 142, 134}; b.box({a, 1.05f, ZG}, {c, D + .05f, zf}, M_MARBLE, 8 | 16 | 4); b.tint = {196, 182, 158}; { const float yy[4] = {-1.05f, -1.47f, -1.89f, -2.29f}; for (int k = 0; k < 4; k++) b.box({a - .92f, yy[k], ZG}, {c + .92f, k ? yy[k - 1] + .02f : 0, zf - k * .115f}, M_JURA, 8 | 16); }
-    washed(b, v0);
+    b.tint = {184, 171, 148}; b.box({a, -.02f, ZG}, {c, 1.05f, zf}, M_JURA, 8 | 16 | 4); b.tint = {132, 142, 134}; b.box({a, 1.05f, ZG}, {c, D + .05f, zf}, M_MARBLE, 8 | 16 | 4); b.tint = {196, 182, 158}; b.box({a - .92f, -.66f, ZG}, {c + .92f, 0, zf}, M_JURA, 16);
+    washed(b, v0); b.tint = {}; stairFlight(b, PX - 2.31f, YC - PH - .92f, PX - .63f, YC + PH + .92f, 'E', zf - .46f, zf - .46f, zf, zf, M_GRANITE, .115f); b.frame(W.f.o, W.f.yaw); b.tint = {196, 182, 158};      // long blocks of cream granite with rough brown fronts (sept 1102)
     // brick inside: back wall with its pilasters, bands and blind arches, then the two side walls
     const float H = mas::sheet(B).course; const float C0 = std::round(51.71f / H) * H; auto bands = [&](mas::Wall& K, const std::vector<std::pair<float, float>>& xs, float dir) { for (auto& q : xs) { K.soldiers(q.first, q.second, C0 + 8 * H, 3 * H); int k = std::max(1, int(std::round((q.second - q.first) / .86f))); float s = (q.second - q.first) / k; for (int i = 0; i < k; i++) K.slant(q.first + i * s, q.first + (i + 1) * s, C0 + H, 5 * H, (i & 1) == (dir > 0) ? 60.f : 120.f); } };
     { Wall g(w, {PX + D, YC + PH}, {PX + D, YC - PH}); const float m = PH, bw = 2 * PH; mas::Wall K(b, B, BKI, 0, bw, ZP - .02f, 56.95f, -.06f); K.cornerL = K.cornerR = false; const float pl[3][2] = {{.53f, m - 2.35f}, {m - 1.47f, m + 1.47f}, {m + 2.35f, bw - .53f}}; for (auto& q : pl) K.panel(q[0], q[1], ZP - .03f, 57, .06f); K.leave(m - 1.30f, m + 1.30f, ZP - .03f, 51.33f);
