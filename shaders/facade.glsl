@@ -148,7 +148,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (coat == 64 && night && vP.z > 60.) {      // the ring under St Paul's dome: amber glass with blue and lavender pieces round a medallion, and little light behind it (photograph of 29 September, 18:52; the pattern is invented)
         vec2 q = vL.xz / vI.xy, g = vL.xz / vec2(.145, .19); g.x += .5 * mod(floor(g.y), 2.); vec2 id = floor(g) + seed, f = abs(fract(g) - .5); float near = clamp(1.6 - px * 14., 0., 1.), h = hash12(id), h2 = hash12(id * 1.7 + 9.), r = length(vec2(q.x, (q.y - .2) * vI.y / vI.x)), edge = max(abs(q.x), abs(q.y));
         vec3 a = h < .62 ? mix(vec3(1., .56, .19), vec3(1., .74, .36), h2) : h < .86 ? vec3(.46, .52, .92) : vec3(.62, .20, .09); a = mix(vec3(.84, .54, .32), a, .35 + .65 * near); a = mix(a, vec3(1., .66, .27), .8 * step(.76, edge)); a = mix(a, vec3(.40, .47, .86), .8 * smoothstep(.56, .48, r)); a = mix(a, vec3(1., .60, .22), .8 * smoothstep(.24, .16, r));
-        c = a * ROOMS * .016 * (.7 + .5 * vnoise(vL.xz * 2.3 + seed)) * (1. - .8 * near * max(smoothstep(.42, .48, f.x), smoothstep(.43, .48, f.y))) * (1. - .7 * near * smoothstep(.05, .02, abs(r - .52)));
+        c = a * ROOMS * mix(.014, .0035, smoothstep(.03, .15, LAMPS)) * (.7 + .5 * vnoise(vL.xz * 2.3 + seed)) * (1. - .8 * near * max(smoothstep(.42, .48, f.x), smoothstep(.43, .48, f.y))) * (1. - .7 * near * smoothstep(.05, .02, abs(r - .52)));
     }
     if (big) pass = vec3(.80, .79, .73);
     if (coat == 62) pass = vec3(.56, .64, .64);
