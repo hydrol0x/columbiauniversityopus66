@@ -122,7 +122,7 @@ void planting(World& w) {
     plant(w, "yew", -80.6f, 9.6f, 1.45f, 1.65f, {186, 200, 176}); plant(w, "yew", -80.2f, 7.4f, 1.35f, 1.5f, {180, 196, 172}); plant(w, "yew", -78.6f, 8.3f, 1.2f, 1.35f, {184, 198, 174});
     plant(w, "globe", -98.3f, 62.4f, .60f, 1.12f, {186, 206, 178});
     // before the granite of Earl Hall's south side: two golden yews (sept 1524 to 1528); what is low there comes with floraEarl()
-    plant(w, "yew", -72.3f, -8.55f, 1.05f, .85f, {226, 232, 158}); plant(w, "yew", -68.75f, -8.75f, 1.45f, 1.0f, {226, 234, 150});
+    plant(w, "yew", -72.3f, -8.55f, 1.05f, .85f, {226, 232, 158}); plant(w, "yew", -68.75f, -8.75f, 1.45f, 1.0f, {255, 232, 120});
     // before Lewisohn: a row of box balls along the north edge of the lawn; low hoops where the walk south of Earl Hall meets the bricks (autumn 2026, 1538 to 1546)
     for (int k = 0; k < 9 * 5; k++) g.f();      // the row of box balls stands at the kerb, in area_lewisohncourt.cpp
     rk::hoops(w, {{-83.2f, -13.40f}, {-87.9f, -13.40f}}, .40f, .20f);
