@@ -48,14 +48,14 @@ bool isMetal(int m) { return ISM(BRONZE) || ISM(VERDI) || ISM(IRONM) || ISM(SASH
 void ironUsed(vec3 p, vec3 n, float foot, float kept, float dist, inout vec3 alb, inout float rough, inout vec3 dn) {
     float k = ramp(5., 2.6, dist); if (k <= 0.) return; float px = length(fwidth(vP)) * .6 + 1e-5; bool flat_ = abs(n.z) > .7, side = abs(n.x) > abs(n.y); vec2 q = flat_ ? p.xy : side ? p.yz : p.xz; k *= 1. - .45 * kept;
     if (!flat_) {
-        float thread = vnoise(vec2(q.x * 170., q.y * 2.6)) * sat(1.5 - px * 170.) + .5 * sat(px * 170. - .5), broad = vnoise(vec2(q.x * 38. + 9., q.y * 1.1)); alb = mix(alb, vec3(.066, .061, .054), k * .42 * smoothstep(.30, .85, .5 * thread + .6 * broad)); rough += .10 * k * broad;
+        float thread = vnoise(vec2(q.x * 170., q.y * 2.6)) * sat(1.5 - px * 170.) + .5 * sat(px * 170. - .5), broad = vnoise(vec2(q.x * 38. + 9., q.y * 1.1)); alb = mix(alb, vec3(.066, .061, .054), k * .17 * smoothstep(.30, .85, .5 * thread + .6 * broad)); rough += .10 * k * broad;
         float mud = smoothstep(.42, .02, foot + .22 * (vnoise(q * 21.) - .5)) * step(-.05, foot); alb = mix(alb, vec3(.086, .071, .055), k * mud * (.25 + .5 * vnoise(q * 90.))); rough += .22 * k * mud;
         vec3 t = vec3(-n.y, n.x, 0.); float a = q.x * 60., b = q.y * 7. + 3.; dn += t * (vnoise(vec2(a + .3, b)) - vnoise(vec2(a - .3, b))) * .30 * k * sat(1.4 - px * 90.);      // sags run down
     }
     vec2 c = floor(q / .034), h = hash22(c + 71.3), g = hash22(c * 1.31 + 419.7); float thick = smoothstep(.35, .75, vnoise(q * 4.3 + 11.));
-    if (g.x < .10 + .34 * thick) {
-        float r = mix(.0010, .0062, g.y * g.y * g.y), e = max(px, .0004); vec2 f = q - c * .034 - mix(vec2(.008), vec2(.026), h); f.y *= .75; float d = length(f) + (vnoise(q * 420.) - .5) * r * .9, chip = sat((r - d) / e + .5) * min(1., r / px), rim = sat((r + .0012 - d) / e + .5) * min(1., r / px);
-        alb *= 1. - .35 * k * (rim - chip); alb = mix(alb, h.x < .62 ? vec3(.165, .160, .150) : vec3(.098, .050, .028), k * chip * (h.x < .62 ? .85 : .95)); rough = mix(rough, .72, k * chip);
+    if (g.x < .015 + .17 * thick) {
+        float r = mix(.0008, .0060, g.y * g.y * g.y * g.y), e = max(px, .0004); vec2 f = q - c * .034 - mix(vec2(.008), vec2(.026), h); f.y *= .75; float d = length(f) + ((vnoise(q * 310. + 5.) - .5) * 1.9 + (vnoise(q * 900.) - .5) * .9) * r, chip = sat((r - d) / e + .5) * min(1., r / px), rim = sat((r + .0012 - d) / e + .5) * min(1., r / px);
+        alb *= 1. - .35 * k * (rim - chip); alb = mix(alb, h.x < .62 ? vec3(.088, .084, .077) : vec3(.066, .036, .022), k * chip * .85); rough = mix(rough, .72, k * chip);
     }
     c = floor(q / vec2(.12, .07)); h = hash22(c + 907.1); if (h.x < .16 && foot > .15 && foot < 1.25) { vec2 f = q - (c + .5) * vec2(.12, .07); float an = (h.y - .5) * .9, v = f.y - f.x * an - .012 * (h.y - .5), w = .00035; alb += k * .055 * sat((w + px * .5 - abs(v)) / px) * min(1., 2. * w / px) * smoothstep(.055, .03, abs(f.x)) * step(.3, vnoise(vec2(q.x * 60., h.y * 50.))); }
 }
