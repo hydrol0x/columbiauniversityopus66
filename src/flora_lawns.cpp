@@ -62,8 +62,8 @@ void floraLawns(World& w) {
     // the crossing west of Low: the clipped hedge goes on along the walk; on the other side the corner lies open, low dark cover under the lamp (1514)
     for (int k = 0; k < 3; k++) warmShrub(w, "hedge", 3 + k % 2, 1, 1, G(-54.66f, -10.30f + .98f * float(k)), 1.0f, 1.16f, PI / 2, {232, 226, 210}, 1.14f);
     for (int k = 0; k < 9; k++) { const std::string n = "shrub_hedge_" + std::to_string(k); for (vec2 q : {vec2{-58.0f, -10.4f}, vec2{-58.0f, -12.2f}, vec2{-58.0f, -13.6f}, vec2{-59.3f, -13.3f}, vec2{-61.2f, -13.3f}, vec2{-62.5f, -13.3f}}) colder(w, q, 1.12f, {n.c_str()}); }
-    // the tubs of cast stone at the hedge of the west walk belong to the cold half (1336)
-    for (vec2 q : {vec2{-53.80f, 63.05f}, vec2{-53.75f, 58.30f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
+    // the tubs of cast stone at the hedge of the west walk at the northern end belongs to the cold half (1336); the other stands there in September too (1326)
+    for (vec2 q : {vec2{-53.80f, 63.05f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
     // the bed at the foot of the terrace wall before Dodge reaches three metres into the lawn, narrower to the east (1634, 1654 to 1662)
     for (int j = 0; j < 4; j++) for (float x = -84.4f + .3f * float(j & 1); x < (j < 2 ? -76.9f : j == 2 ? -78.2f : -80.2f); x += .84f) flora(w, "laurel", x + g.range(-.1f, .1f), -59.75f + .86f * float(j) + g.range(-.1f, .1f), g.range(.62f, .78f) - .05f * float(j), g.range(.54f, .64f), {206, 214, 178});
     // beside Hamilton's steps stand two hollies, closed domes of glossy leaves (390, 404, 432)
