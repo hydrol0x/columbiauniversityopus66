@@ -38,17 +38,44 @@ runs the same without the step that draws the depth of nearby buildings first. T
 
 | Key | Action |
 | --- | --- |
-| W A S D, mouse | Walk and look (click the window to capture the mouse, Esc to release) |
-| Shift, Space | Run, jump |
+| W A S D, mouse | Walk and look (click the window to capture the mouse) |
+| Esc | Pause: menu with day and weather, graphics, sound, controls; Esc again goes back. What is changed there is kept for the next start |
+| M | Day of the year, hour, weather and wind on a sheet beside the running picture; mouse or arrow keys |
+| Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
+| Left Alt | Stroll |
+| Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
+| X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
+| Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
+| C, mouse wheel | Look over the walker's shoulder or through their eyes; the wheel moves the camera away and back in |
+| Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
-| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (on by default in the overcast light) |
+| T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (off at the start) |
 | + and - | Render scale: how many of the pixels are drawn in each frame |
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
 | V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain |
+| N | Sound off and on |
 | , and . | Exposure |
+| J | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](docs/HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
 | R, H | Toggle screen-space reflections, toggle help |
+
+## Sound
+
+What is heard depends on place, hour, date and weather like what is seen (`src/sound_world.cpp`): the avenues, more or less behind buildings, the 1 train under Broadway and on its steel over 125th Street, sirens, aeroplanes, roof plant, fountains while they run, birds by season and hour from trees that stand there, cicadas and crickets in late summer, wind in leaves or bare twigs, rain, thunder after its lightning, the hour from Riverside Church, and the walker's own steps by the surface underfoot. Buildings muffle, courts echo (rays against the collision mesh, two or three a frame), distance dulls.
+Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`) runs on the sound card's thread and takes about 2 % of one core; without a sound card the walk is silent, `--silent` leaves the sound out. Recordings are public domain (CC0), cut by `tools/cook_sound.py`; `assets/sound/SOURCES.md` names each. To check without a loudspeaker,
+
+```bash
+./build/morningside --listen tests/listen.txt walk.wav
+```
+
+writes a scripted walk to a file, and beside it a list of what was to be heard, when, how loud and where.
+
+### How it walks
+
+`src/player.cpp` moves the walker in steps of 1/120 s, whatever the frame rate, and shows the state between the last two. A person of 1.75 m: walking 1.4 m/s, slower uphill and on stairs, a jump of 0.45 m under 9.81 m/s2. The eye follows the mean height of the ground over a pace, so a flight of steps feels like a ramp, and on stairs a foot comes down on every tread. `--walk FILE` walks scripted ways, then tries paces, jumps, stairs, fences and frame rates on a floor of its own (`src/movetest.cpp`); `--robot CSV` looks for places one gets into and not out of; `--film SCRIPT DIR` takes a scripted walk frame by frame.
+
+"Camera feel" in the menu (`src/camfeel.cpp`): Direct is the default, the picture goes with the mouse at once. Smooth lets it follow about a tenth of a second behind. Body camera is a small wide-angle camera worn on the body: it hangs back a few degrees, swings a little too far, leans into turns, and feels every heel. The walker always goes where the mouse points.
 
 ## Renderer
 

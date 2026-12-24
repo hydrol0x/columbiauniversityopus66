@@ -58,6 +58,10 @@ Brick pave(vec2 p, int kind) {
 }
 // anisotropic filtering by hand: where bricks fetched from different places meet, some drivers take the footprint from the jump instead of the given gradients and dot the joint
 void brickTex(vec3 st, vec2 gx, vec2 gy, out vec4 c, out vec4 n) {
-    float a = length(gx), b = length(gy); vec2 mj = a > b ? gx : gy; float hi = max(a, b), lo = max(min(a, b), hi / 7.), k = clamp(ceil(hi / lo - .25), 1., 7.), lod = log2(max(lo * float(textureSize(uAlb, 0).x), 1e-6)); c = vec4(0); n = vec4(0);
+    float a = length(gx), b = length(gy);
+#ifdef NO_ANISO
+    b = a = max(a, b);
+#endif
+    vec2 mj = a > b ? gx : gy; float hi = max(a, b), lo = max(min(a, b), hi / 7.), k = clamp(ceil(hi / lo - .25), 1., 7.), lod = log2(max(lo * float(textureSize(uAlb, 0).x), 1e-6)); c = vec4(0); n = vec4(0);
     for (float i = 0.; i < k; i++) { vec3 q = vec3(st.xy + mj * ((i + .5) / k - .5), st.z); c += textureLod(uAlb, q, lod); n += textureLod(uNrm, q, lod); } c /= k; n = (n / k).agbr;
 }

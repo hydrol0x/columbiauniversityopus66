@@ -1,0 +1,18 @@
+# A walk for the ears: ./build/morningside --listen tests/listen.txt out.wav  (out.wav.txt tells what was to be heard)
+seed 3
+light at:1227-1515:overcast
+at -146 -96 0
+stand 8
+at -126 -104.7 0
+walk 20
+at 6 -92.5 90
+walk 12
+at 12 -66 90
+walk 14
+at -.5 -98 270
+run 10
+jump
+at 78 -168 -120
+stand 12
+at 40 -30 90
+walk 8
