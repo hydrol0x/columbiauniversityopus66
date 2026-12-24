@@ -1,6 +1,7 @@
 // The bronzes along the walk and what stands round them: the paved court of the Scholar's Lion with its stone benches, tubs and kerbs.
 // Places were triangulated from the walking tour (seconds 426 to 446) against the campus model; the figures come from tools/blender/b_statues.py.
 #include "campus.h"
+Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
 namespace {
 const Tint PALE{250, 248, 246}, KERBS{232, 226, 222};
 void addProto(World& w, const char* name, MeshBuilder& m, float dist, bool collide) {
@@ -68,6 +69,36 @@ void pedestal(Proto& p) {
         }
     }
 }
+// ---- the Scholars' Lion: his pedestal of buff granite and the rough ground he stands on (owner's film, 1314 to 1320) ---------------------------
+// Two long slabs whose ends show at the short sides, a panel let in between them; a roll along the pavement, a fillet and a thick roll under the bronze.
+void lionStone(Proto& P) {
+    const float X = .475f, Y = 1.46f, Z0 = .125f, Z1 = .975f; auto vn = [](float x, float y) { return noise2(x * 11 + 40, y * 11 + 9) * .5f + noise2(x * 27 + 3, y * 27 + 70) * .3f + noise2(x * 61, y * 61 + 5) * .2f; };
+    auto ground = [&](float x, float y) {      // rocks, roots and a stump, highest between the paws and at the front edge
+        const float e = clampf(std::min(.415f - std::fabs(x), 1.375f - std::fabs(y)) / .05f, 0, 1); float h = .006f + .050f * vn(x, y) + .030f * std::fabs(noise2(x * 8 + 2, y * 8) - .5f);
+        const float B[][4] = {{-.12f, -1.17f, .055f, .17f}, {-.05f, -1.19f, .05f, .075f}, {.07f, -1.21f, .075f, .085f}, {.20f, -1.22f, .07f, .075f}, {.31f, -1.10f, .06f, .055f}, {-.33f, -.98f, .06f, .075f}, {-.36f, -.66f, .055f, .085f}, {-.24f, -.55f, .07f, .065f}, {-.38f, -.40f, .05f, .05f}, {.05f, -.42f, .10f, .055f}, {-.10f, .10f, .13f, .045f}, {.24f, .20f, .10f, .05f}, {-.35f, .62f, .07f, .07f}, {-.31f, 1.18f, .06f, .065f}, {.12f, .75f, .11f, .05f}, {.33f, 1.12f, .07f, .06f}, {.02f, 1.24f, .08f, .055f}};
+        for (auto& b : B) { const float d = std::hypot(x - b[0], y - b[1]) / (b[2] * (.85f + .5f * noise2(x * 19 + b[0] * 50, y * 19))); if (d < 1) h = std::max(h, b[3] * std::pow(1 - d * d, .65f)); } return h * (.12f + .88f * e * (2 - e)); };
+    for (int l = 0; l < P.nlod; l++) {
+        Mesh& M = P.lod[size_t(l)]; std::vector<uint32_t> I; float top = 0; for (auto& v : M.v) if (v.mat == M_BRONZE && std::fabs(v.p.x) > .40f && v.p.z < 1.32f) top = std::max(top, v.p.z); float c[3] = {}; int n = 0;
+        for (auto& v : M.v) if (v.mat == M_BRONZE) { if (v.p.z < 1.33f) { for (int q = 0; q < 3; q++) c[q] += v.c[q]; n++; } const float low = clampf((2.1f - v.p.z) / .5f, 0, 1), f[3] = {.775f - .02f * low, .835f + .015f * low, .800f + .02f * low}; for (int q = 0; q < 3; q++) v.c[q] = uint8_t(clampf(v.c[q] * f[q] + .5f, 0, 255)); }
+        for (size_t k = 0; k + 2 < M.i.size(); k += 3) { const Vtx &a = M.v[M.i[k]], &b = M.v[M.i[k + 1]], &d = M.v[M.i[k + 2]]; auto plate = [](const Vtx& v) { return v.p.x > .4695f && std::fabs(v.p.y) < .215f && v.p.z > .39f && v.p.z < .77f; }; if (a.mat == M_BRONZE && !(plate(a) && plate(b) && plate(d))) I.insert(I.end(), {M.i[k], M.i[k + 1], M.i[k + 2]}); }
+        M.i = I; MeshBuilder m; const std::vector<vec2> R{{-X, -Y}, {X, -Y}, {X, Y}, {-X, Y}}; const vec3 AL{.318f, .276f, .236f}; m.tint = stoneTint(AL * 1.03f);
+        auto arc = [&](std::vector<Prof>& p, float o, float z, float r, float rz, int k, float a0, float a1) { for (int e = 0; e <= k; e++) { const float a = mixf(a0, a1, float(e) / k); p.push_back({o + r * std::cos(a), z + rz * std::sin(a)}); } }; const int S = l == 0 ? 9 : l == 1 ? 5 : 2;
+        { std::vector<Prof> p{{.03f, -.35f}}; arc(p, .02f, .050f, .042f, .052f, S, -1.2f, PI / 2); if (l < 2) p.push_back({.006f, .106f}); p.push_back({0, Z0}); m.sweep(R, true, p, 0, M_GRANITE_PALE); }
+        { std::vector<Prof> p{{0, Z1}}; if (l < 2) { p.push_back({.016f, Z1 + .004f}); p.push_back({.018f, Z1 + .022f}); p.push_back({.008f, Z1 + .028f}); p.push_back({.014f, Z1 + .050f}); } arc(p, .018f, 1.112f, .074f, .078f, S + 2, -PI / 2 + .1f, PI / 2); p.push_back({-.06f, 1.190f}); m.sweep(R, true, p, 0, M_GRANITE_PALE); }
+        auto tone = [&](float u, float z, int s) { const float run = noise2(u * 5.f + s * 31, z * .7f), blot = noise2(u * 2.1f + s * 7, z * 2.4f + 3); const vec3 rough = s > 4 ? vec3{.66f, .55f, .49f} : s > 2 ? vec3{.88f, .80f, .75f} : vec3{1, 1, 1};      // the sunk panels of the short ends are left rough, brown with a tinge of red (1308, 1320)
+            return stoneTint(AL * rough * ((.94f + .10f * blot) * (1 - .05f * clampf((run - .55f) * 4, 0, 1) * clampf((z - .25f) / .6f, 0, 1)) * (1 - .12f * clampf((.22f - z) / .1f, 0, 1)))); };
+        const int nu = l == 0 ? 18 : l == 1 ? 6 : 1, nz = l == 0 ? 7 : l == 1 ? 3 : 1; auto face = [&](vec2 a, vec2 d, float L, int s, int N) { for (int i = 0; i < N; i++) for (int j = 0; j < nz; j++) { const float u0 = L * i / N, u1 = L * (i + 1) / N, za = mixf(Z0, Z1, float(j) / nz), zb = mixf(Z0, Z1, float(j + 1) / nz); const vec2 p = a + d * u0, q = a + d * u1; const size_t v0 = m.v.size(); m.quad({p.x, p.y, za}, {q.x, q.y, za}, {q.x, q.y, zb}, {p.x, p.y, zb}, M_GRANITE_PALE); for (size_t v = v0; v < m.v.size(); v++) { const Tint t = tone(m.v[v].p.x * d.x + m.v[v].p.y * d.y, m.v[v].p.z, s); m.v[v].c[0] = t.r; m.v[v].c[1] = t.g; m.v[v].c[2] = t.b; } } };
+        face({X, -Y}, {0, 1}, 2 * Y, 1, nu); face({X * -1, Y}, {0, -1}, 2 * Y, 2, nu);
+        const float W = .112f, D = l < 2 ? .013f : 0; for (int s = 0; s < 2; s++) { const float q = s ? 1.f : -1.f; const vec2 d{-q, 0}; auto at = [&](float u, float in) { return vec2{q * (X - u), q * (Y - in)}; }; if (l < 2) { face(at(0, 0), d, W, 3 + s, 1); face(at(2 * X - W, 0), d, W, 3 + s, 1); face(at(W, D), d, 2 * (X - W), 5 + s, std::max(1, nu / 3)); m.tint = stoneTint(AL * .72f); for (int e = 0; e < 2; e++) { vec2 a = at(e ? 2 * X - W : W, 0), b = at(e ? 2 * X - W : W, D); if (e) std::swap(a, b); m.quad({a.x, a.y, Z0}, {b.x, b.y, Z0}, {b.x, b.y, Z1}, {a.x, a.y, Z1}, M_GRANITE_PALE); } { const vec2 a = at(W, 0), b = at(2 * X - W, 0), c2 = at(2 * X - W, D), d2 = at(W, D); m.quad({a.x, a.y, Z0}, {b.x, b.y, Z0}, {c2.x, c2.y, Z0}, {d2.x, d2.y, Z0}, M_GRANITE_PALE); } } else face(at(0, 0), d, 2 * X, 5 + s, 1); }
+        paleStone(m, 0, 60.f); for (auto& v : m.v) { v.ex[1] = 255; v.ex[2] = std::max<uint8_t>(v.ex[2], 1); }
+        if (l < 2 && n) {      // bronze ground
+            const int NX = l ? 12 : 30, NY = l ? 34 : 92; const Tint t{uint8_t(c[0] / n * .70f), uint8_t(c[1] / n * .80f), uint8_t(c[2] / n * .77f)}; std::vector<uint32_t> id; const uint32_t b0 = uint32_t(m.v.size()); const float cy = -.02f;
+            for (int j = 0; j <= NY; j++) for (int i = 0; i <= NX; i++) { const float x = mixf(-.415f, .415f, float(i) / NX), y = mixf(-1.375f, 1.375f, float(j) / NY), h = ground(x, y), k = .012f; Vtx v{}; v.p = {x, y + cy, top + h}; v.n = packN(normalize(vec3{ground(x - k, y) - ground(x + k, y), ground(x, y - k) - ground(x, y + k), 2 * k})); v.u = x; v.v = y; const float o = .62f + 7.f * h; v.c[0] = uint8_t(clampf(t.r * o, 0, 255)); v.c[1] = uint8_t(clampf(t.g * o, 0, 255)); v.c[2] = uint8_t(clampf(t.b * o, 0, 255)); v.mat = M_BRONZE; v.ex[0] = 128; v.ex[2] = uint8_t(clampf(150 + 1500 * h, 0, 255)); m.v.push_back(v); }
+            for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) { const uint32_t a = b0 + uint32_t(j * (NX + 1) + i); for (uint32_t q : {a, a + 1, a + uint32_t(NX) + 2, a, a + uint32_t(NX) + 2, a + uint32_t(NX) + 1}) m.i.push_back(q); }
+        }
+        const uint32_t o = uint32_t(M.v.size()); M.v.insert(M.v.end(), m.v.begin(), m.v.end()); for (uint32_t k : m.i) M.i.push_back(o + k);
+    }
+}
 void build(World& w) {
     { MeshBuilder m; m.tint = {236, 226, 208}; m.lathe({{.26f, 0}, {.27f, .03f}, {.265f, .05f}, {.345f, .47f}, {.36f, .475f}, {.365f, .50f}, {.352f, .515f}, {.372f, .60f}, {.40f, .605f}, {.42f, .625f}, {.42f, .655f}, {.40f, .672f}, {.365f, .67f}, {.34f, .60f}}, 28, {0, 0, 0}, M_LIMESTONE);
       for (auto& v : m.v) { float a = std::atan2(v.p.y, v.p.x); if (v.p.z > .59f) v.p.z += .008f * std::sin(a * 11); } m.tint = {60, 52, 44}; m.lathe({{.36f, .61f}, {.02f, .63f}}, 20, {0, 0, 0}, M_LITTER);
@@ -78,5 +109,5 @@ void build(World& w) {
     if (w.proto("marteleur") >= 0) w.put("marteleur", {45.21f, 152.99f, 46.68f});      // Meunier's hammerman on the lawn before the computer science floor
 }
 }  // namespace
-void almaPedestal(World& w) { int k = w.proto("alma_mater"); if (k >= 0) pedestal(w.protos[size_t(k)]); }
+void almaPedestal(World& w) { int k = w.proto("alma_mater"); if (k >= 0) pedestal(w.protos[size_t(k)]); if (k = w.proto("scholars_lion"); k >= 0) lionStone(w.protos[size_t(k)]); }
 static Own reg({}, build, 2);
