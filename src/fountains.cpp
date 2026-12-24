@@ -6,7 +6,7 @@
 #include "lists.h"
 #include "meter.h"
 namespace {
-const float STEP = 1 / 100.f, WAVE = 1 / 60.f, G = 9.81f, NEAR = 62, FAR = 230;      // seconds; metres up to which the waves are reckoned and up to which drops are drawn
+const float STEP = 1 / 60.f, WAVE = 1 / 60.f, G = 9.81f, NEAR = 62, FAR = 230;      // seconds; metres up to which the waves are reckoned and up to which drops are drawn
 struct Rng { uint32_t s = 2463534242u; uint32_t next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; } float f() { return float(next() >> 8) / 16777216.f; } float r(float a, float b) { return a + (b - a) * f(); } float n() { return (f() + f() + f() + f() - 2) * 1.73f; } };
 enum Kind : uint8_t { THREAD, BEAD /* thrown up by another, dies where it lands */, BUBBLE, SPIKE /* the little column that rises where a drop went in */ };
 struct Blob { vec3 p, v; float r, half /* of its length while it still hangs together with the next */, age, tear /* when it lets go */, life; uint8_t kind, pool; };
