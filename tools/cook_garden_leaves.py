@@ -59,9 +59,9 @@ def quartet():      # four sepals round a bead: lacecap and mophead hydrangeas
 def star5():
     m = np.zeros((M, M), bool); v = E(); py = (Y - .5) * 2
     for k in range(5):
-        a = k * 2 * math.pi / 5; c, s = math.cos(a), math.sin(a); al = X * s + py * c; ac = X * c - py * s; u = np.clip(al / .97, 1e-3, .999); m |= (np.abs(ac) < .47 * np.sin(math.pi * u ** 1.35) ** .55 + .06) & (al > 0) & (al < .97)
+        a = k * 2 * math.pi / 5; c, s = math.cos(a), math.sin(a); al = X * s + py * c; ac = X * c - py * s; u = np.clip(al / .97, 1e-3, .999); m |= (np.abs(ac) < .405 * np.sin(math.pi * u ** 1.45) ** .62 + .05) & (al > 0) & (al < .97 - .05 * np.exp(-(ac / .07) ** 2)); r = np.hypot(X, py); gap = np.abs(np.sin(2.5 * np.arctan2(X, py) + math.pi / 2)) * r / 2.5; sh = .34 * np.exp(-(gap / .055) ** 2) * (r > .08)      # each petal lies in the shade of its neighbour at the edge
         for f in (-.5, 0, .5): line(v, [(t * s + f * .5 * t * c, .5 + (t * c - f * .5 * t * s) / 2) for t in np.linspace(.12, .9, 5)], .0045, .002, .35)
-    return m, v, np.exp(-(np.hypot(X, py) / .20) ** 2) * .55, np.hypot(X, py) < .06
+    return m, v, np.maximum(np.exp(-(np.hypot(X, py) / .20) ** 2) * .55, sh), np.hypot(X, py) < .06
 def fuzz():      # a flat head of hundreds of tiny flowers with their styles standing out
     r = np.random.default_rng(3); h = E(); t = E(); py = (Y - .5) * 2
     for k in range(760):

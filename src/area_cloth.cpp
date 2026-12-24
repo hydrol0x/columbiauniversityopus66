@@ -69,7 +69,7 @@ void build(World& w) {
     if (const int id = w.proto("sh_awn"); id >= 0) for (Mesh& m : w.protos[size_t(id)].lod) for (auto& v : m.v) if (v.mat == M_FABRIC && v.p.z < -1.10f) v.ex[3] = VALANCE;      // shops.cpp, cloth
     // umbrellas: taut on eight ribs, loose between them towards the edge; what hangs down there is loosest
     auto canopy = [](float R, float rim) { return [=](vec3 p) { const float r = length(vec2{p.x, p.y}), a = std::atan2(p.y, p.x) / (PI / 4), t = a - std::floor(a); return p.z < rim - .012f && r > R * .85f ? 1.f : 4 * t * (1 - t) * smoothstep(.05f, 1, r / R) * .8f; }; };
-    loosen(w, "shade_open", CANOPY, 9, 9, 9, canopy(1.13f, 1.985f)); loosen(w, "dg_umbrella", CANOPY, .5f, 9, 9, canopy(1.22f, 2.10f)); loosen(w, "mc_parasol", CANOPY, .5f, 9, 9, canopy(1.32f, 1.99f));
+    loosen(w, "shade_open", CANOPY, 9, 9, 9, canopy(1.13f, 1.985f)); loosen(w, "shade_domed", CANOPY, 9, 9, 9, canopy(1.18f, 2.11f)); loosen(w, "dg_umbrella", CANOPY, .5f, 9, 9, canopy(1.22f, 2.10f)); loosen(w, "mc_parasol", CANOPY, .5f, 9, 9, canopy(1.32f, 1.99f));
     loosen(w, "shade_shut", FURLED, 9, 9, 9, [](vec3 p) { return smoothstep(1.70f, 1.36f, p.z); });
 }
 Own reg({}, build, 2);
