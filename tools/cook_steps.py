@@ -10,6 +10,7 @@ FS = 44100; g = np.random.default_rng(1); STYLE = 'A'
 def cosup(n): return .5 - .5 * np.cos(np.pi * np.arange(n) / max(n, 1))
 def hp(x, f, o=3): return sg.sosfilt(sg.butter(o, f, 'high', fs=FS, output='sos'), x)
 def lp(x, f, o=1): return sg.sosfilt(sg.butter(o, min(f, 20000), 'low', fs=FS, output='sos'), x)
+def shelf(x, db, f=1400): l = lp(x, f); return l + 10**(-db / 20) * (x - l)      # duller above f. On film the campus' own steps stand over what else is to be heard no more at 5 kHz than at 500 Hz
 def unit(x): return x / (np.sqrt((x**2).mean()) + 1e-12)
 # ground: body strength, corner of the tap (Hz), roll strength, its band, corner below which nothing is left (Hz), ms the tap lasts, partials (Hz, s, strength), joint: chance of a second small touch at an edge
 G = {
@@ -73,7 +74,8 @@ def step(C, k, gait, fam):
     if 'ring' in q:
         t = np.arange(N) / FS; b = np.exp(g.normal(0, q.get('board', .05))); f = np.zeros(N); m = int(.006 * FS); f[:m] = np.hanning(m); f /= f.sum(); h = sum(a * np.exp(g.normal(0, .3)) * np.sin(2 * np.pi * fr * b * t) * np.exp(-2.3 * t / d) for fr, d, a in q['ring']); d = sg.fftconvolve(h, f)[:N] * (.22 if B else .15); y += d
         if gait in 'wd': put(y, d, ball if gait == 'w' else .08, .5 if gait == 'w' else .9)
-    y = hp(y, q['low'] * (1 if B or 'ring' in q else 1.25)); m = int(.06 * FS); y[-m:] *= cosup(m)[::-1]; return y
+    if not B: y = shelf(y, 6 if gait == 'r' else 11, 1100)
+    y = hp(y, q['low']); m = int(.06 * FS); y[-m:] *= cosup(m)[::-1]; return y
 def rubbed(C, k, fam):      # the sole turns on the ground: only sand and rubber
     q = G[k]; N = int(g.uniform(.12, .2) * FS); T = sg.sosfilt(sg.butter(1, [q['lo'], q['hi']], 'band', fs=FS, output='sos'), texture(C, N, fam)); return hp(unit(T) * np.sin(np.pi * np.linspace(0, 1, N))**1.4, q['low'])
 def whole(C, k, gait, fam):      # style C
@@ -87,7 +89,7 @@ def loose(C, k, gait, n, fam):
         y = ys[i % len(ys)]; y = sg.resample_poly(y, int(1000 * (g.uniform(.86, 1.16) if i >= len(ys) else g.uniform(.97, 1.03))), 1000); a = int((.006 if gait == 'r' or STYLE == 'C' else .016) * FS); y = y.copy(); y[:a] *= cosup(a)
         if gait == 'r': m = int(.26 * FS); y = y[:m].copy(); w2 = int(.10 * FS); y[-w2:] *= cosup(w2)[::-1]
         if gait == 's': m = int(.12 * FS); y = y[int(.05 * FS):][:m] * np.sin(np.pi * np.linspace(0, 1, len(y[int(.05 * FS):][:m])))
-        if STYLE == 'A': y = lp(y, 5500)      # soft soles press more than they scratch
+        if STYLE == 'A': y = shelf(lp(y, 5500), 4, 1800)      # soft soles press more than they scratch
         if STYLE == 'B' and gait != 's': z = y.copy(); put(z, hp(tap(C, G['hex'], fam, .005, 700, 34, 'flat'), 190), .008, .3 * np.sqrt((y**2).mean()) / .08); y = z
         out.append(y)
     return out
