@@ -95,8 +95,6 @@ void riversideLoad(World& w) {
     // the triangle south of the tomb ends at kerbs that came with the streets and lie up to 10 cm off the survey: its rim rises or sinks to them
     { struct E { vec3 a, b; }; std::vector<E> rim; for (auto& c : w.ground["curb"]) if (std::max({c.a.x, c.b.x, c.c.x}) > -328 && std::min({c.a.x, c.b.x, c.c.x}) < -324 && c.a.y > 222 && c.a.y < 338) { rim.push_back({c.a, c.b}); rim.push_back({c.b, c.c}); rim.push_back({c.c, c.a}); }
       for (const char* n : {"rp_slab", "rp_grass"}) { auto& s = S[n]; for (vec3& p : s.v) { if (p.x < -328.5f || p.x > -324 || p.y < 222 || p.y > 338) continue; float best = .10f, z = p.z; for (auto& e : rim) { vec2 d{e.b.x - e.a.x, e.b.y - e.a.y}, q{p.x - e.a.x, p.y - e.a.y}; float L = d.x * d.x + d.y * d.y, u = L > 1e-8f ? clampf((q.x * d.x + q.y * d.y) / L, 0, 1) : 0, r = length(q - d * u); if (r < best) { best = r; z = e.a.z + (e.b.z - e.a.z) * u; } } p.z = z; } } }
-    // the roads of the park are cut out under their paint: it must lie flush, not 12 mm up like paint on an unbroken road, or one sees through the slit along every line
-    for (const char* n : {"paint", "rp_yellow", "rp_hwpaint"}) for (vec3& p : S[n].v) p.z -= .012f;
     for (auto& kv : S) { auto& s = kv.second; auto& o = w.ground[kv.first]; for (size_t k = 0; k + 2 < s.i.size(); k += 3) o.push_back({s.v[s.i[k]], s.v[s.i[k + 1]], s.v[s.i[k + 2]]}); }
     w.terrain.parkG = std::move(g);
     // trees: the Parks inventory plus the crowns found in the lidar on the banks
@@ -208,10 +206,10 @@ static Look lookOf(const std::string& n) {
 static void drawGround(World& w) {
     auto& m = w.st; const size_t i0 = m.i.size(); m.frame({0, 0, 0}); std::map<std::array<int, 3>, vec3> nrm; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; };
     for (auto& kv : S) { if (kv.first == "road" || kv.first == "curb" || kv.first == "paint") continue; auto& s = kv.second; for (size_t k = 0; k + 2 < s.i.size(); k += 3) { vec3 a = s.v[s.i[k]], b = s.v[s.i[k + 1]], c = s.v[s.i[k + 2]], n = cross(b - a, c - a); if (n.z < 0) n = -n; for (vec3 p : {a, b, c}) nrm[key(p)] += n; } }
-    for (auto& kv : S) { const std::string& n = kv.first; if (n == "road" || n == "curb" || n == "paint") continue; auto& s = kv.second; Look L = lookOf(n); bool paint = L.m == M_ROADPAINT; uint32_t base = uint32_t(m.v.size()); std::vector<uint32_t> id(s.v.size(), ~0u); (void)base;
+    for (auto& kv : S) { const std::string& n = kv.first; if (n == "road" || n == "curb" || n == "paint") continue; auto& s = kv.second; Look L = lookOf(n); uint32_t base = uint32_t(m.v.size()); std::vector<uint32_t> id(s.v.size(), ~0u); (void)base;
         for (size_t k = 0; k + 2 < s.i.size(); k += 3) { uint32_t q[3] = {s.i[k], s.i[k + 1], s.i[k + 2]}; vec3 fn = cross(s.v[q[1]] - s.v[q[0]], s.v[q[2]] - s.v[q[0]]); if (fn.z < 0) { std::swap(q[1], q[2]); fn = -fn; } if (fn.z < 1e-7f) continue; for (int e = 0; e < 3; e++) { uint32_t& t = id[q[e]]; if (t == ~0u) { vec3 p = s.v[q[e]], N = normalize(nrm[key(p)]); float a = fbm2(p.x * .11f + 7, p.y * .11f, 3), b = fbm2(p.x * .031f, p.y * .031f + 3, 2); float r = L.t.r, g = L.t.g, bl = L.t.b, d = 1 - L.var * (a * .8f + b * .5f - .35f);
                     if (n == "rp_grass") { float bare = ss(.50f, .74f, a) * .75f; r = mixf(r, 224, bare); g = mixf(g, 196, bare); bl = mixf(bl, 176, bare); } if (n == "rp_wood") { float soil = ss(.45f, .75f, b); r = mixf(r, 208, soil); g = mixf(g, 206, soil); bl = mixf(bl, 212, soil); }
-                    m.tint = {u8(r * d), u8(g * d), u8(bl * d)}; t = m.vert({p.x, p.y, p.z + (paint ? .012f : 0)}, N, p.x, p.y, L.m); if (L.m == M_BANK) m.v[t].ex[1] = u8((n == "rp_dirt" ? 40 : 255) * parkGreen(w, p)); } m.i.push_back(t); } } }
+                    m.tint = {u8(r * d), u8(g * d), u8(bl * d)}; t = m.vert(p, N, p.x, p.y, L.m); /* paint is cut out of the asphalt and lies flush */ if (L.m == M_BANK) m.v[t].ex[1] = u8((n == "rp_dirt" ? 40 : 255) * parkGreen(w, p)); } m.i.push_back(t); } } }
     m.tint = {}; groundLips(m, i0);
 }
 // ---- furniture ---------------------------------------------------------------------------
