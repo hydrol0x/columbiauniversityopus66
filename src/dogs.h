@@ -18,4 +18,5 @@ float dogPose(int breed, const DogPose& p, DogBones& out);      // returns by ho
 struct DogForm { vec3 joint[DOG_BONES], tailEnd, eye, nose, mouth, corner, hollar /* middle of the collar */, along /* of the neck there */; float round = 0 /* radius of the collar */, eyeR = 0, size = 1, withers = .5f; vec3 toes(int foot) const; }; const DogForm& dogForm(int breed); bool dogsThere();
 void dogsLoad(Renderer& r); void dogsSend(Renderer& r, const Camera& c); void dogsSee(Renderer& r, const Camera& c, const vec4 pl[6]); void dogsCast(Renderer& r, const mat4& m, int map);      // called by the renderer
 void dogsStep(const Moment& m, vec3 eye, vec3 feet, const World& w, const std::vector<PersonDraw>& people, float dt);      // once a frame, after People::draw; dt 0: a single picture, every dog put where it belongs
-void dogsClear(); bool dogLine(const std::string& l, World& w); void dogsFilm(float dt); int dogsCount();      // "dog ..." in lists of --shots: see README
+void dogsClear(); void dogsStill();      // still: nothing moves between two pictures
+ bool dogLine(const std::string& l, World& w); void dogsFilm(float dt); int dogsCount();      // "dog ..." in lists of --shots: see README

@@ -14,7 +14,7 @@ uniform highp sampler2D uBones; uniform vec2 uDog;      // row; layers
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
-out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; out vec3 vB; out vec4 vMix; out vec3 vFl; out vec2 vH; flat out vec2 vKind; flat out int vRow;
+out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; out vec3 vB; out vec4 vMix; out vec3 vFl; out vec2 vH; out float vNose; flat out vec2 vKind; flat out int vRow;
 #endif
 void main() {
     int row = int(uDog.x + .5); ivec4 b = ivec4(aB + .5) * 3; vec4 A = vec4(0), B = vec4(0), C = vec4(0);
@@ -23,7 +23,7 @@ void main() {
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
-    vB = p; vMix = aMix; vH = vec2(h, L); vKind = vec2(aN.w, uDog.y); vRow = row; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); vFl = vec3(dot(A.xyz, f), dot(B.xyz, f), dot(C.xyz, f)); A = B = C = vec4(0);
+    vB = p; vMix = aMix; vH = vec2(h, L); vNose = aN.w > .5 && aN.w < 1.5 ? 1. : 0.; vKind = vec2(aN.w > 1.5 ? 2. : 0., uDog.y); vRow = row; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); vFl = f; A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 96, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 97, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 98, row), 0) * aW[k]; }
     vP = w; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at.xyz + vec3(dot(A, q), dot(B, q), dot(C, q)) + fall, 1.); gl_Position = seat(w, 0.);
 #endif
