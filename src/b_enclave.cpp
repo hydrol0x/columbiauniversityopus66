@@ -19,7 +19,7 @@ void end(Front& F) { const float L = F.len(), g = std::min(F.ground(0), F.ground
 void house(World& w, int bin, const std::vector<vec2>& P, const std::vector<int>& kind, int nN, int nS) {      // kind of each side: 0 plain glass, 1 fins, 2 end wall
     Building* b = hero(w, bin); if (!b) return; b->hero = true; MeshBuilder& m = w.st;
     for (size_t k = 0; k < P.size(); k++) { Front F(w, P[k], P[(k + 1) % P.size()], TOP); const float L = F.len(); if (kind[k] == 2) end(F); else { const int n = kind[k] == 1 ? (sideOf(F.f) == 2 ? nN : nS) : std::max(1, int(L / 3.3f + .5f)); glass(F, 0, L / n, n, kind[k] == 1, sideOf(F.f) == 2 ? 1.f : .8f); } }
-    m.frame({0, 0, 0}); m.tint = {196, 190, 180}; std::vector<vec3> r; for (auto& p : P) r.push_back({p.x, p.y, TOP - .5f}); m.poly(r, M_CITYROOF); Path in{P, true}; m.tint = FIN; m.sweep(in.p, true, {{0, TOP - .02f}, {.06f, TOP - .02f}, {.06f, TOP + .1f}, {-.35f, TOP + .1f}, {-.35f, TOP - .6f}}, 0, PC); m.tint = {};
+    m.frame({0, 0, 0}); m.tint = {150, 146, 138}; std::vector<vec3> r; for (auto& p : P) r.push_back({p.x, p.y, TOP - .5f}); m.poly(r, M_CITYROOF); Path in{P, true}; m.tint = FIN; m.sweep(in.p, true, {{0, TOP - .02f}, {.06f, TOP - .02f}, {.06f, TOP + .1f}, {-.35f, TOP + .1f}, {-.35f, TOP - .6f}}, 0, PC); m.tint = {};
 }
 void build(World& w) { fk::Count cn(w, "enclave");
     house(w, 1089808, {{171.4f, -382.6f}, {243.0f, -382.6f}, {243.0f, -380.6f}, {249.6f, -380.6f}, {249.6f, -374.f}, {256.8f, -374.f}, {256.8f, -367.6f}, {164.6f, -367.6f}, {164.6f, -373.1f}, {167.7f, -373.1f}, {167.7f, -378.3f}, {171.4f, -378.3f}}, {1, 0, 0, 2, 0, 2, 1, 2, 0, 2, 0, 2}, 24, 20);
