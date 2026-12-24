@@ -742,15 +742,15 @@ STREET_GONE = [(-139.2, 8.88)]
 # Owner's film of autumn 2026, 1544 to 1586 (cameras fitted to the kerbs and the pale strips), its scale from the aerial of 2024: bricks between two pockets that open the walk, a strip on either side of it,
 # a square stone where strips cross north and south of the door, one in the middle and one before the door; beds with azalea and maple behind two benches; lawns beyond a row of box
 LA = -39.16; LY = lambda d, e: round(LA + e * d, 3); LX = -87.5      # axis of the door, distance from it (e: 1 north, -1 south); outer face of the kerb of the lawns west of the walk
-add("brick", "upper", R(-100, -60.4, -85.6, -16.35)); add("concrete", "upper", R(-100, LY(1.75, -1), -98.95, LY(1.75, 1)))
-LBED = [(-99.95, 2.35), (-95.7, 2.9), (-94.4, 2.9), (-94.4, 3.68), (-90.15, 3.68), (-90.15, 6.1), (LX, 6.1)]; LEWK = []
+add("brick", "upper", R(-100, -60.4, -85.6, -16.35)); add("concrete", "upper", R(-100, LY(1.64, -1), -97.38, LY(1.64, 1)))      # the landing lies level with the bricks and reaches as far out as the feet of the columns (1566 to 1572 and the drone at 208 s in one fit; its scale is right by the porch roof in the 2017 lidar)
+LBED = [(-99.95, 3.0), (-93.75, 3.0), (-93.75, 3.72), (-90.15, 3.72), (-90.15, 6.1), (LX, 6.1)]; LEWK = []
 LMOUTH = [(LX, -55.9), (-89.2, -55.9), (-89.2, -61), (-83.85, -61), (-83.85, -55.9), (-85.6, -55.9)]      # before the steps to Dodge's terrace the walk opens into a square landing as broad as they are (seconds 1612 to 1620 laid flat)
 for e, y1 in ((-1, -60.4), (1, -15.4)):      # the lawn north of the door reaches to the walk from Earl Hall (1534 to 1542)
-    add("concrete", "upper", Polygon([(x, LY(d, e)) for x, d in ((-94.57, 1.88), (-94.57, 2.9), (-95.7, 2.9), (-99.95, 2.35), (-99.95, 1.88))]))      # pads of the two lamps
+    add("concrete", "upper", Polygon([(x, LY(d, e)) for x, d in ((-93.9, 1.64), (-93.9, 3.0), (-99.95, 3.0), (-99.95, 1.64))]))      # pads of the two lamps
     add("bedsoil", "upper", Polygon([(x, LY(d, e)) for x, d in LBED[:-2] + [(-90.15, 6.15), (-99.95, 6.15)]])); add("lawn", "upper", R(-99.95, LY(6.1, e), LX, y1).difference(Polygon(LMOUTH))); add("bedsoil", "upper", R(-99.95, LY(6.1, e), LX - .2, LY(6.85, e))); add("bedsoil", "upper", R(-99.95, LY(6.85, e), -98.35, y1))
     c = [(x, LY(d, e)) for x, d in LBED] + ([(LX, y1)] if e > 0 else LMOUTH[:2] + [(-89.2, y1)]); LEWK.append((c if e > 0 else c[::-1], False, .30, .06, [196, 195, 187]))
-    for d in (3.70, 5.92): add("palestone", "upper", R(-90.15 if d < 5 else LX - .35, LY(d - .175, e), -85.6, LY(d + .175, e)))
-add("palestone", "upper", R(LX - .35, LY(5.8, -1), LX, LY(5.8, 1))); add("palestone", "upper", R(-94.57, LY(2.9, -1), -94.22, LY(2.9, 1)))
+    for d in (3.72, 5.92): add("palestone", "upper", R(-90.15 if d < 5 else LX - .35, LY(d - .175, e), -85.6, LY(d + .175, e)))
+add("palestone", "upper", R(LX - .35, LY(5.8, -1), LX, LY(5.8, 1))); add("palestone", "upper", R(-93.9, LY(3.0, -1), -93.55, LY(3.0, 1)))
 add("brick", "upper", R(-85.62, -45.2, -56.4, -43.25)); add("lawn", "upper", R(-85.6, -59.6, -84.4, -45.2).difference(Polygon(LMOUTH))); add("palestone", "upper", R(-85.6, -45.2, -85.25, -43.25))      # the path to Low is as wide as two men, the lawn south of it reaches as far west as the other
 add("bedsoil", "upper", Polygon([(-99.7, -60.9), (-89.2, -60.9), (-89.2, -57.3), (-90.6, -57.5), (-92.0, -58.6), (-99.7, -58.6)])); add("bedsoil", "upper", Polygon([(-83.85, -60.9), (-77.6, -60.9), (-77.6, -58.6), (-81.05, -58.6), (-82.45, -57.5), (-83.85, -57.3)]))      # earth under the bushes before Dodge's balustrades (1603, 1612, 1620)
 add("brick", "upper", R(LX, -55.9, -85.6, -53.5)); add("brick", "upper", R(-89.2, -59.32, -83.85, -55.9)); add("palestone", "upper", R(LX, -55.9, -85.6, -55.6)); add("palestone", "upper", R(-87.18, -58.12, -85.92, -56.75)); add("palestone", "upper", R(-89.2, -59.32, -83.85, -59.0))      # the landing, a strip of stone where the walk meets it, its square slab, the strip below the steps
@@ -856,12 +856,12 @@ def flat_kerbs():      # beside the narrow walks between Lewisohn, Low and Earl 
         if k and k < len(p) - 1: kerb_(p[k:], e["w"], e["h"], e["r"]); e["p"] = p = p[:k + 1]
         e.update(w=.26, h=.04, r=.03, t=[190, 190, 183])
 flat_kerbs()
-for x, y, w, h in ((-86.55, LY(4.81, 1), 1.2, 1.2), (-86.55, LY(4.81, -1), 1.2, 1.2), (-91.13, LA, 1.2, 1.2), (-96.8, LA, 1.05, 1.2)):
+for x, y, w, h in ((-86.55, LY(4.81, 1), 1.2, 1.2), (-86.55, LY(4.81, -1), 1.2, 1.2), (-91.13, LA, 1.2, 1.2), (-95.54, LA, 1.22, 1.26)):
     strip(x - w / 2, y, x + w / 2, y, h, 9, t=[202, 202, 194]); EDGING[-1]["k"] = "slab"; w, h = w / 2, h / 2
     for q in ((x - w, y + h, x + w, y + h), (x + w, y + h, x + w, y - h), (x + w, y - h, x - w, y - h), (x - w, y - h, x - w, y + h)): band(*q, "s", at=1)
-for y0, y1 in ((LY(3.52, -1), LY(3.52, 1)),): band(LX, y0, LX, y1, "Ss", at=-1); band(LX - .35, y0, LX - .35, y1, "Ss", at=1); band(-94.22, y0 + .7, -94.22, y1 - .7, "Ss", at=-1)
+for y0, y1 in ((LY(3.52, -1), LY(3.52, 1)),): band(LX, y0, LX, y1, "Ss", at=-1); band(LX - .35, y0, LX - .35, y1, "Ss", at=1); band(-93.55, y0 + .7, -93.55, y1 - .7, "Ss", at=-1)
 for d in (1.80, .66):
-    for e in (1, -1): band(-94.1, LY(d, e), -88.2, LY(d, e), "s")
+    for e in (1, -1): band(-93.43, LY(d, e), -88.2, LY(d, e), "s")
 for x in (-91.79, -90.47): band(x, LY(3.62, -1), x, LY(3.62, 1), "s")
 for e in (1, -1): band(-98.95, LY(1.88, e), -94.6, LY(1.88, e), "Ss", at=-e)
 iron("drain", -89.5, LA + .1, .17, 2.1); iron("grate", -85.77, -39.85, .28, .5)
