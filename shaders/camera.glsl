@@ -13,7 +13,7 @@ vec3 over(vec3 l) { return 1.055 * pow(l, vec3(1. / 2.4)) - .055; }
 vec3 film(vec3 c) {
     const mat3 M = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
     const mat3 I = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116);
-    if (uNight > 0.) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(l * vec3(1.12, .99, .80), c, 1. - uNight * max(.55 * (1. - smoothstep(.0, .16, l)), .34 * smoothstep(1.9, 3.4, c.r / max(c.g, 1e-5))) * smoothstep(-.1, .25, (c.r - c.b) / max(c.r + c.b, 1e-5))); }      // in the dark colours fade, reds and blues first: the plaza's red brick is brown by lamplight in all night photographs
+    if (uNight > 0.) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(l * vec3(1.09, .99, .85), c, 1. - uNight * max(.74 * (1. - smoothstep(.0, .16, l)), .34 * smoothstep(1.9, 3.4, c.r / max(c.g, 1e-5))) * smoothstep(-.1, .25, (c.r - c.b) / max(c.r + c.b, 1e-5))); }      // in the dark colours fade, reds and blues first: the plaza's red brick is brown by lamplight in all night photographs
     vec3 y = pow(max(M * c, vec3(1e-7)) / .18, vec3(uCurve.x)); y = min(y, vec3(60.));
 #ifdef HDR
     vec3 v = y * (1. + uCurve.z * y * y * y) / (y + uCurve.y), x = max(M * c / uKnee.x - 1., vec3(0.)), r = x * (uKnee.z + uLift * x / (1. + x)); v = mix(v, max(min(v, vec3(1.)), over(uKnee.y + uKnee.y * r / (1. + r / (uKnee.w / uKnee.y - 1.)))), step(1e-9, x));      // never darker than the ordinary picture, however little room there is
