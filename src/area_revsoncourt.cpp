@@ -67,7 +67,7 @@ void lane(World& w) {
     { Side f(w, {161.32f, LN}, {LX, LN}); f.face(0, f.L, LF - .02f, 48.36f, 0, WALL, 48.8f); f.vj(f.L / 2, LF, 48.36f, 0); f.face(0, f.L, 48.36f, 48.46f, -.04f, FOOT); f.under(0, f.L, -.04f, 0, 48.36f, FOOT); f.top(0, f.L, -.04f, .30f, 48.46f, FOOT); }
     { Side f(w, {LX, LS_}, {158.4f, LS_}); f.face(0, f.L, LF - .02f, 48.40f, 0, WALL, 48.8f); f.vj(f.L / 2, LF, 48.4f, 0); f.top(0, f.L, -.02f, .34f, 48.44f, {222, 214, 204}, M_GRANITE_PALE); f.face(0, f.L, 48.38f, 48.44f, -.02f, {222, 214, 204}, 0, M_GRANITE_PALE); }
     // the stair down from the plaza, its cheek and the wall beside its head
-    stairFlight(m, 158.4f, LS_ + .05f, 162.4f, -12.60f, 'W', LF, LF, D, D, M_GRANITE_PALE, .163f); m.frame({0, 0, 0}); m.tint = WALL; m.poly({{158.4f, -12.60f, LF}, {158.4f, -12.60f, D}, {162.4f, -12.60f, LF}}, M_PRECAST);
+    stairFlight(m, 158.4f, LS_ + .05f, 162.4f, -12.60f, 'W', LF, LF, D, D, M_GRANITE_PALE, .163f); m.frame({0, 0, 0}); m.tint = WALL; m.poly({{158.4f, -12.596f, LF}, {158.4f, -12.596f, D}, {162.4f, -12.596f, LF}}, M_PRECAST);
     { Side f(w, {158.4f, -12.60f}, {158.4f, -10.3f}); f.face(0, f.L, LF, 48.42f, 0, WALL, 48.8f); f.top(0, f.L, 0, .3f, 48.42f, WALL); }
     // the area before Casa's front, west of its door: older and deeper
     m.tint = WALL; m.box({158.10f, -14.5f, 44.9f}, {158.4f, -10.3f, D + .02f}, M_PRECAST, 2 | 16); m.box({153.8f, -14.5f, 44.9f}, {154.2f, -10.3f, D + .02f}, M_PRECAST, 16); m.box({149, -14.7f, 44.9f}, {153.9f, -14.4f, D + .10f}, M_PRECAST, 16); m.tint = {};

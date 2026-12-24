@@ -38,10 +38,12 @@ out vec3 vLN; out vec4 vNow, vWas;      // place in the picture, now and one pic
 #endif
 #endif
 #ifndef SHADOW
-float place() {      // of surfaces in one plane: 0, 1, 2 for the still world, and before it what is fixed to it (a frame round a window, a sign)
+float place(vec3 p, vec3 n, int mat) {      // of surfaces in one plane: 0, 1, 2 for the still world, and before it what is fixed to it (a frame round a window, a sign)
     float k = aN.w > .6 ? 1. : aN.w < -.6 ? 2. : 0.;
-  #if defined(INST) && KIND == 0
-    k += 2.5;
+  #ifndef INST
+    if (dot(n, uCam.xyz - p) < 0.) k -= 3.;      // the still world is drawn from both sides: the back of a wall never covers what is let into its other face
+  #elif KIND == 0
+    k += mat == CLOTHM ? 5. : 3.5;      // blinds are hung a few mm before their panes, which are not seen through
   #endif
     return k; }
 #endif
@@ -110,7 +112,7 @@ void main() {
   #ifndef INST
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = seat(p, place());
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = seat(p, place(p, n, mat));
   #ifdef INST
     if (bulb) vE.y = glare;
     vL = L; vI = I; vIC = IC;
