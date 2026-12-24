@@ -8,7 +8,7 @@ void hudson(vec2 p, vec3 V, float dist, float px, inout vec3 alb, inout vec3 N, 
     }
     N = normalize(vec3(s, 1.)); vec3 R = reflect(-V, N); float lo = mix(.05, .26, smoothstep(20., 160., dist));      // from afar the slopes that face the eye are the ones seen: they mirror the sky well above the horizon
     { float d = R.z - lo; R.z = lo + .5 * (d + sqrt(d * d + .02)); } N = normalize(normalize(R) + V);
-    rough = mix(.11, .24, smoothstep(.05, 2., px)) * mix(.8, 1.1, slick); alb = vec3(.016, .021, .017) * (.85 + .3 * vnoise(p * .02));
+    rough = max(.108, mix(.11, .24, smoothstep(.05, 2., px)) * mix(.8, 1.1, slick));      /* below .1 light.frag takes it for a pane */ alb = vec3(.016, .021, .017) * (.85 + .3 * vnoise(p * .02));
     // too far off to see the waves: as many specks of a pixel or two as facets of a sea of this slope (variance .022) would stand to mirror the sun, each for a fraction of a second
     if (px > .04 && uSunDir.z > .02) {
         vec3 H = normalize(V + uSunDir.xyz); vec2 h = H.xy / H.z, c = floor(gl_FragCoord.xy / vec2(3., 1.5)); float t = TIME * 5. + hash12(c + 17.) * 9., go = .42 * exp(-dot(h, h) / .022) * mix(.35, 1.15, slick) * smoothstep(.04, .5, px) * (.5 + vnoise(p * .13 + TIME * .1));
