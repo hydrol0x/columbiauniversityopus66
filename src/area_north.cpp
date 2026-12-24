@@ -17,7 +17,7 @@ const Json& northRiver() { static const Json N = Json::parse(readText(assetPath(
 void northJson(Json& J) {      // parkway, railway, rails and lamps of Riverside Park go on beyond its survey's end at y = 700
     const Json& N = northRiver(); auto at = [](Json& q, const char* k) -> Json* { for (auto& p : q.o) if (p.first == k) return &p.second; return nullptr; }; auto app = [&](Json* to, const Json& from) { if (to) to->a.insert(to->a.end(), from.a.begin(), from.a.end()); }; auto before = [](Json& line, const Json& add) { line.a.insert(line.a.begin(), add.a.rbegin(), add.a.rend()); };
     if (Json* P = at(J, "parkway")) for (auto& q : P->a) { Json* c = at(q, "center"); if (!c || c->a.empty() || q["lanes"].f() < 3) continue; if (q["dir"].s == "S") before(c->a[0], N["parkway"]["S"]); else app(&c->a[0], N["parkway"]["N"]); }
-    app(at(J, "guardrails"), N["guardrails"]); app(at(J, "parkway_lamps"), N["lamps"]); if (Json* s = at(J, "shore")) if (Json* l = at(*s, "line")) if (!l->a.empty()) before(l->a[0], N["shore"]);
+    app(at(J, "guardrails"), N["guardrails"]); app(at(J, "parkway_lamps"), N["lamps"]); app(at(J, "fences"), N["fences"]); if (Json* s = at(J, "shore")) if (Json* l = at(*s, "line")) if (!l->a.empty()) before(l->a[0], N["shore"]);
     if (Json* r = at(J, "rail")) if (Json* t = at(*r, "open_tracks")) for (auto& l : t->a) for (auto& q : N["tracks"].a) if (l.size() && std::fabs(l[0][0].f() - q[0][0].f()) < 2.2f && l[0][1].f() > 699) { before(l, q); break; }
 }
 void northGround(World& w) {      // called by loadWorld before the ground is indexed

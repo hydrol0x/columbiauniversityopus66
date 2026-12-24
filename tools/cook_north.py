@@ -10,6 +10,7 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from frame import ll2loc
 import earcut
+from cook_north_lines import PLATEAU, WALLS, HEX
 RAW, RIV = sys.argv[1:3]; OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, "..", "assets", "world")
 def lines(n, d): return [np.array([ll2loc(*c[:2]) for c in r]) for f in json.load(open(f"{d}/{n}.geojson"))["features"] if f["geometry"] for r in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "LineString" else f["geometry"]["coordinates"])]
 SH = next(c for c in (r[(r[:, 1] > 660) & (r[:, 1] < 1010) & (r[:, 0] < -500)] for r in lines("shoreline", RIV)) if len(c)); SH = SH[np.argsort(SH[:, 1])]; STRIP = Polygon([*map(tuple, SH), (-470, 1010), (-470, 660)]).buffer(0).intersection(box(-600, 700, -470, 980))      # from the river to the bank
@@ -34,14 +35,19 @@ def at(g, x, y):
 q = open(f"{OUT}/north_z.bin", "rb").read(); nx, ny, ns, nw, nh = struct.unpack_from("<fffii", q); N = (nx, ny, ns, nw, nh, np.frombuffer(q, "<i2", nw * nh, 20).reshape(nh, nw) / 100.)
 def ss(a, b, x): t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 Q = np.load(f"{RIV}/north_river.npz"); Q = {k: (-600., 692., 1., Q[k].shape[1], Q[k].shape[0], Q[k]) for k in Q.files}
+HD = np.load(f"{RIV}/north_head.npz"); HD = {k: (-474., 770., 1., HD[k].shape[1], HD[k].shape[0], HD[k]) for k in HD.files}; shapely.prepare(PLATEAU)
 def H(x, y, deck=False):
     h = H0(x, y)
+    if -470 < x < -342 and 772 < y < 928:
+        k = ss(772, 790, y) * (1 - ss(905, 928, y)) * ss(-470, -462, x) * (1 - ss(-362, -342, x)); v = at(HD["top" if shapely.contains_xy(PLATEAU, x, y) else "bank"], x, y)
+        if 854 < y < 870 and -431 < x < -398.5: v = 18.1 + (x + 428) / 27 * .5      # the walk that goes through under the roadway
+        h += (v - h) * k
     if x > -466 and not deck: return h
     v = at(Q["deck"], x, y) if deck else max(.8, at(Q["south" if y < 938.5 else "north"], x, y)); k = ss(700, 712, y) * (1 if deck else 1 - ss(-480, -466, x) * (y < 930 or y > 947)); return h + (v - h) * k
 def H0(x, y):      # the same mix as northHeights(): survey grid inside, coarse terrain at its rims
     k = ss(640, 656, y) * (1 - ss(950, 985, y)) * ss(-590, -560, x) * (1 - ss(150, 185, x)); return (1 - k) * (at(G[0], x, y) if y < 700 else at(G[1], x, y)) + k * at(N, x, y)
 W = unary_union([box(-470, 700, -300, 980), STRIP])      # the head of the Drive and the strip along the river
-bridge = unary_union([q for f in load("transpstruct", RIV) for q in toloc(f["geometry"]) if q.bounds[0] < -400 and q.bounds[2] > -400]); bridge = bridge.union(box(-428, 862, -402.5, 990)).difference(box(-500, 0, 0, 862)).buffer(0)      # deck of the viaduct, drawn by src/area_drive.cpp
+bridge = unary_union([q for f in load("transpstruct", RIV) for q in toloc(f["geometry"]) if q.bounds[0] < -400 and q.bounds[2] > -400]); bridge = bridge.union(box(-428, 857, -402.5, 990)).difference(box(-500, 0, 0, 857)).buffer(0)      # deck of the viaduct, drawn by src/area_drive.cpp
 RB = [q.intersection(W) for f in load("roadbed", RIV) for q in toloc(f["geometry"])]; big = lambda q: q.bounds[0] < -505 and q.bounds[2] < -480 and q.area > 700      # the carriageways of the parkway, the ramp from 125th Street
 hwy = unary_union([q for q in RB if big(q)]); hx = [q for q in RB if big(q)]; ramp = unary_union([q for q in hx if q.bounds[1] > 730]); hwy = unary_union([q for q in hx if q.bounds[1] < 730]).difference(ramp).intersection(box(-600, 700, -470, 938.5)).buffer(0)
 kerbm = unary_union([q for f in load("median", RIV) if f["properties"].get("sub_code") == "360060" for q in toloc(f["geometry"])]).intersection(box(-600, 700, -470, 938.5)); hwy = hwy.difference(kerbm).buffer(0)
@@ -56,10 +62,11 @@ def park_walk(f, q): return q.intersects(W) and not q.is_empty and (f["propertie
 SW = [(f, q) for f in load("sidewalk") for q in toloc(f["geometry"])]; SR = [(f, q.intersection(W)) for f in load("sidewalk", RIV) for q in toloc(f["geometry"])]
 walk = unary_union([q for f, q in SW + SR if not park_walk(f, q)]).intersection(AREA).difference(unary_union([road, curb, green, bridge, special])).buffer(0)
 path = unary_union([q for f, q in SW + SR if park_walk(f, q)]).intersection(W).difference(unary_union([road, curb, green, walk, special])).buffer(0)
+hexw = unary_union([walk, path]).intersection(HEX).buffer(0); walk = walk.difference(HEX).buffer(0); path = path.difference(HEX).buffer(0); low = unary_union(WALLS).buffer(.24, cap_style=2); walk, path, hexw = (g.difference(low).buffer(0) for g in (walk, path, hexw)); special = special.union(low).union(hexw)
 foot = unary_union([q.buffer(-.3) for n in ("buildings_near", "buildings_far") for f in load(n) for q in toloc(f["geometry"])])
 rest = W.difference(unary_union([road, curb, walk, path, foot, special])).buffer(0)
 def park(n): return unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Riverside Park" for q in toloc(f["geometry"]) if (q.bounds[0] < -430) == n])
-wood = rest.intersection(unary_union([park(False).difference(green), Polygon([(-470, 700), (-455, 700), (-455, 750), (-436, 800), (-446, 846), (-428, 862), (-428, 936), (-470, 936)]), box(-404, 846, -385, 900), *(q.intersection(STRIP) for f in load("openpark", RIV) for q in toloc(f["geometry"]) if q.centroid.x > -480 or q.area > 2e4 and q.bounds[2] > -330)])).difference(green).buffer(0); lawn = rest.intersection(unary_union([park(True), green, STRIP.intersection(box(-600, 700, -470, 938.5))])).difference(wood).buffer(0)
+wood = rest.intersection(unary_union([park(False).difference(green), Polygon([(-470, 700), (-455, 700), (-455, 750), (-436, 800), (-446, 846), (-428, 857), (-428, 936), (-470, 936)]), box(-404, 846, -385, 900), Polygon([(-446.5, 812), (-446.5, 849), (-440, 860), (-426, 860), (-426, 846), (-444, 830)]), *(q.intersection(STRIP) for f in load("openpark", RIV) for q in toloc(f["geometry"]) if q.centroid.x > -480 or q.area > 2e4 and q.bounds[2] > -330)])).difference(green).buffer(0); lawn = rest.intersection(unary_union([park(True), green, STRIP.intersection(box(-600, 700, -470, 938.5))])).difference(wood).buffer(0)
 yard = AREA.difference(unary_union([road, curb, walk, path, wood, lawn, foot, special]))
 osm = json.load(open(f"{RAW}/osm.json"))["elements"]
 ways = [(e, [ll2loc(q["lon"], q["lat"]) for q in e["geometry"]]) for e in osm if e["type"] == "way" and e.get("geometry") and e.get("tags", {}).get("footway") == "crossing"]
@@ -78,7 +85,7 @@ def drape(g, up, cell, deck=False):
                     V, T = earcut.triangulate(r); Z = [H(x, y, deck) + (kerbh(x, y) if up else 0) for x, y in V]
                     for a, b, c in T: out.append((*V[a], Z[a], *V[b], Z[b], *V[c], Z[c]))
     return out
-L = {"road": drape(road, 0, 10), "curb": drape(curb, 1, 10), "sidewalk": drape(walk, 1, 10), "yard": drape(yard, 1, 12), "rp_path": drape(path, 1, 6), "rp_wood": drape(wood, 1, 4), "rp_grass": drape(lawn, 1, 5)}
+L = {"road": drape(road, 0, 10), "curb": drape(curb, 1, 10), "sidewalk": drape(walk, 1, 10), "yard": drape(yard, 1, 12), "rp_path": drape(path, 1, 6), "rp_hex": drape(hexw, 1, 5), "rp_wood": drape(wood, 1, 4), "rp_grass": drape(lawn, 1, 5)}
 M = {f["geometry"]["coordinates"][0][0][0][0]: q for f in load("median", RIV) if f["properties"].get("sub_code") == "360010" for q in toloc(f["geometry"])}      # painted buffers: a line round each, bars across every 6 m, yellow slants round the triangle
 white, yellow = [], []
 for q in M.values():
@@ -86,6 +93,7 @@ for q in M.values():
     if q.is_empty: continue
     if q.bounds[2] - q.bounds[0] > 40: yellow += [q.difference(q.buffer(-.12))] + [LineString([(-460, c - 45), (-360, c + 55)]).buffer(.13, cap_style=2).intersection(q) for c in np.arange(700, 930, 3.6)]
     else: white += [q.difference(q.buffer(-.13))] + [LineString([(-470, c + 12), (-330, c - 12)]).buffer(.11, cap_style=2).intersection(q) for c in np.arange(690, 900, 6.2)]
+east = Polygon([(-412.6, 880), (-412.6, 836), (-411, 830), (-398, 807), (-386, 797), (-374, 786), (-340, 786), (-340, 880)]); white += [q.intersection(east) for q in yellow]; yellow = [q.difference(east) for q in yellow]
 inner = road.buffer(-.12); L["rp_line"] = drape(unary_union(white).intersection(inner), 0, 6); L["rp_yellow"] = drape(unary_union(yellow).intersection(inner).difference(unary_union(white).buffer(.05)), 0, 6)
 for k in ("rp_line", "rp_yellow"): L[k] = [tuple(v + .012 if i % 3 == 2 else v for i, v in enumerate(t)) for t in L[k]]
 L["rp_hwy"] = drape(hwy, 0, 6, True); L["rp_hkerb"] = [tuple(v + .14 if i % 3 == 2 else v for i, v in enumerate(t)) for t in drape(kerbm, 0, 6, True)]; L["rp_slab"] = drape(ramp, 0, 6); L["rp_cherry"] = drape(cherry, 0, 5); L["rp_ballast"] = drape(ballast, 0, 4); L["rp_rip"] = drape(rip, 0, 4)
@@ -150,4 +158,4 @@ def grid(r): return [[round(float(x), 2), round(float(y), 2)] for x, y in r]
 def tab(f): return grid([(f(y), y) for y in np.arange(700.5, 938, 6)])
 mid = lambda k: tab(lambda y: sum(row(y, k)) / 2); over = lambda k: [[round((d[1 + 2 * k] + d[2 + 2 * k]) / 2, 2), d[0]] for d in DK[1:]]; ends = lambda k, e, o: tab(lambda y: row(y, k)[e] + o)      # what area_riverside.cpp puts along its lines goes on along these
 json.dump({"parkway": {"S": mid(0) + over(0), "N": mid(1) + over(1)}, "guardrails": [{"side": "nb_west", "kind": "wbeam", "p": ends(1, 0, -.75)}, {"side": "nb_east", "kind": "wbeam", "p": ends(1, 1, .6)}, {"side": "sb_west", "kind": "relief_wall", "p": tab(lambda y: west(y) - .6)}],
-    "deck": DK, "tracks": [grid(r[r[:, 1] > 700]) for r in TK], "shore": grid(SH[(SH[:, 1] > 700) & (SH[:, 1] < 985)]), "lamps": [{"x": round(west(y) - .5, 2), "y": float(y), "h": 9.1, "arms": "east"} for y in (736, 781, 826, 871, 916)], "walls": [[round(float(v), 2) for v in q] for q in WALL]}, open(f"{OUT}/north_river.json", "w"), separators=(",", ":")); print("walls", len(WALL), "tracks", len(TK))
+    "deck": DK, "fences": [{"kind": "pipe", "h": 1.1, "p": tab(lambda y: west(y) - 4.75)}, {"kind": "picket", "h": 1.1, "p": [[-459.1, 698], [-459.9, 712], [-460.3, 728], [-460.0, 744], [-458.4, 760], [-455.6, 774], [-451.4, 787], [-446.6, 797]]}], "tracks": [grid(r[r[:, 1] > 700]) for r in TK], "shore": grid(SH[(SH[:, 1] > 700) & (SH[:, 1] < 985)]), "lamps": [{"x": round(west(y) - .5, 2), "y": float(y), "h": 9.1, "arms": "east"} for y in (736, 781, 826, 871, 916)], "walls": [[round(float(v), 2) for v in q] for q in WALL]}, open(f"{OUT}/north_river.json", "w"), separators=(",", ":")); print("walls", len(WALL), "tracks", len(TK))
