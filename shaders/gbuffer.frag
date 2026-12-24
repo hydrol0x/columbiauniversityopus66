@@ -563,6 +563,7 @@ void main() {
 #endif
     if (cls > .99 && rough < .07 && mat != GLASS && mat != CURTAIN && mat != LITROOM) sunVis = 0.;      // for a pane this is its dirt (grime.glsl)
     float cl = cls > .99 ? 1. : cls;
+    if (IS(ABLOCK) && gN.z > .7) sunVis = .965;      // no gleam at flat angles (light.frag)
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
 #if KIND == 3
     if (goes) { o2 = moved(vNow, vWas, max(sunVis, 0.)); o2.z = emit.r > emit.b * 4. ? -emit.r : dot(emit, vec3(.3, .5, .2)); }
