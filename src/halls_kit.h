@@ -96,13 +96,13 @@ inline Mesh lanternMesh(int l) {
     { std::vector<vec2> p{{.075f, 1.19f}, {.050f, 1.22f}, {.060f, 1.25f}, {.034f, 1.28f}, {.026f, 1.33f}, {.022f, 1.45f}, {.015f, 1.62f}, {.007f, 1.78f}, {0, 1.86f}}; if (l == 2) p = {{.06f, 1.19f}, {.025f, 1.33f}, {0, 1.86f}}; b.lathe(p, l ? 4 : 8, {0, AY, 0}, I); }
     Mesh m; m.v = std::move(b.v); m.i = std::move(b.i); return m;
 }
-inline void lanternProtos(World& w) { if (w.proto("hl_lantern") >= 0) return; { Proto p; p.name = "hl_lantern"; p.nlod = 3; for (int l = 0; l < 3; l++) p.lod[l] = lanternMesh(l); p.dist[0] = 13; p.dist[1] = 40; p.dist[2] = 700; p.radius = 2; p.shadow = true; w.addProto(p); } { Proto p; p.name = "hl_lantern_glass"; p.nlod = 1; p.lod[0] = lanternPanes(); p.dist[0] = 700; p.radius = 2; p.shadow = false; w.addProto(p); } }
-// the frosted panes, lit from the bulb behind them by paneGlass() in shaders/lampglass.glsl: 195 in blue
 inline Mesh lanternPanes() {
     MeshBuilder b; const float AY = -.50f, O = PI / 8, g0 = .462f, g1 = .975f, r0 = .170f, r1 = .220f; b.tint = {255, 255, 195}; auto at = [&](float r, float a, float z) { return vec3{r * std::cos(a), AY + r * std::sin(a), z}; };
     for (int q = 0; q < 8; q++) { const float a = O + q * PI / 4, c = a + PI / 4; const vec3 n = normalize(vec3{std::cos(a + PI / 8), std::sin(a + PI / 8), -.11f}); const uint32_t i = b.vert(at(r0, a, g0), n, 0, 0, M_GLOBE); b.vert(at(r0, c, g0), n, 1, 0, M_GLOBE); b.vert(at(r1, c, g1), n, 1, 1, M_GLOBE); b.vert(at(r1, a, g1), n, 0, 1, M_GLOBE); b.i.insert(b.i.end(), {i, i + 1, i + 2, i, i + 2, i + 3}); }
     for (auto& v : b.v) { v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = 255; v.ex[3] = 0; } Mesh m; m.v = std::move(b.v); m.i = std::move(b.i); return m;
 }
+inline void lanternProtos(World& w) { if (w.proto("hl_lantern") >= 0) return; { Proto p; p.name = "hl_lantern"; p.nlod = 3; for (int l = 0; l < 3; l++) p.lod[l] = lanternMesh(l); p.dist[0] = 13; p.dist[1] = 40; p.dist[2] = 700; p.radius = 2; p.shadow = true; w.addProto(p); } { Proto p; p.name = "hl_lantern_glass"; p.nlod = 1; static_cast<Mesh&>(p.lod[0]) = lanternPanes(); p.dist[0] = 700; p.radius = 2; p.shadow = false; w.addProto(p); } }
+// the frosted panes, lit from the bulb behind them by paneGlass() in shaders/lampglass.glsl: 195 in blue
 // Hamilton's clear panes and two bulbs carry their own light: brightest a third of the way up, dull at the edges. kind as above
 inline void lanternGlass(World& w, const Face& f, float x, float y, float z, int kind, float k) {
     MeshBuilder& b = w.st; b.frame(fp(f, x, y, z), f.yaw, k); const float AY = -.50f, O = PI / 8, g0 = .462f, g1 = .975f, r0 = .170f, r1 = .220f; auto at = [&](float r, float a, float zz) { return vec3{r * std::cos(a), AY + r * std::sin(a), zz}; };
