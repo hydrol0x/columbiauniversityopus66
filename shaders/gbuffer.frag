@@ -46,6 +46,7 @@ layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(locat
 #define WEAR true
 #endif
 uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform vec4 uGzR;
+#include "rears.glsl"
 #include "facade.glsl"
 #include "metal.glsl"
 #include "paving.glsl"
@@ -546,6 +547,7 @@ void main() {
             if (FLAG(32)) pud *= .15; else if (brk) pud *= .3; float w = damp * mix(.55, 1., pud); alb *= mix(1., .55, w); rough = mix(rough, mix(.35, .05, pud), w); if (pud * damp > .5) N = normalize(mix(N, gN, .85));
         }
 #ifndef INST
+        if (IS(CITYROOF) && gN.z > .9) flatRoof(tint, gN, dist, alb, N, rough); else
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
 #ifndef NOWEATHER
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb);
