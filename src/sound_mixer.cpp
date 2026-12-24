@@ -1,4 +1,6 @@
 #include "sound_mixer.h"
+#include "sound_steps.h"
+#include <set>
 #include <sstream>
 #define STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis.c"
@@ -9,11 +11,10 @@ Mixer& mixer() { static Mixer* m = new Mixer; return *m; }      // never destroy
 
 // ---- the bank ----------------------------------------------------------------------------------------------------------------------------------
 bool Bank::open() {
-    std::istringstream in(readText(assetPath("assets/sound/bank.txt"))); std::string l; std::map<std::string, int> id;
-    while (std::getline(in, l)) {
-        char f[64], n[64]; Clip c; int lp = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %63s %d %d %d %f", f, n, &c.first, &c.count, &lp, &c.add) != 6) continue;
+    std::map<std::string, int> id; std::set<std::string> have; for (int other = VARIED_STEPS ? 1 : 0; other >= 0; other--) { std::istringstream in(readText(assetPath(other ? "assets/sound_varied/bank.txt" : "assets/sound/bank.txt"))); std::string l; while (std::getline(in, l)) {
+        char f[64], n[64]; Clip c; int lp = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %63s %d %d %d %f", f, n, &c.first, &c.count, &lp, &c.add) != 6) continue; if (other) { have.insert(f); const std::string v = std::string("../sound_varied/") + n; snprintf(n, sizeof n, "%s", v.c_str()); } else if (have.count(f)) continue;
         auto it = id.find(n); if (it == id.end()) { it = id.emplace(n, int(files.size())).first; files.emplace_back(new SoundFile); files.back()->name = n; } c.file = it->second; c.loop = lp; fam[f].push_back(int(clips.size())); clips.push_back(c);
-    }
+    } }
     if (clips.empty()) return false;
     // computed here, because nobody can stand still enough to record them: wind in bare twigs, and what a wind does at the opening of the ear
     const int R = 32000, N = 14 * R, X = R; Rng g(5); std::vector<float> a(size_t(N + X)), b(a.size()); float y1 = 0, y2 = 0, z1 = 0, z2 = 0, p1 = 0, p2 = 0, w1 = 0, w2 = 0;

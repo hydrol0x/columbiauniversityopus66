@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Cuts the sounds of the walk out of openly licensed recordings and writes assets/sound (one .ogg per family, bank.txt says what lies where, SOURCES.md who recorded it).
 
-    python3 tools/cook_sound.py RAWDIR [family ...]
+    python3 tools/cook_sound.py RAWDIR [family ...]          (VARIED=1 in front: the second set of footsteps, into assets/sound_varied; name its step families)
 
 All recordings are CC0 (public domain dedication) clips of FSD50K, the open research collection on Zenodo (record 4060432, metadata) and Hugging Face (Fhrozen/FSD50k, single clips), fetched once
 into RAWDIR. Bells, wind, hum, thunder's long tail and the ring of metal are computed, here or in src/sound_*.cpp. Needs numpy, scipy and ffmpeg.
 A family is a list of short sounds (steps, calls: "shots") or of seamless loops ("loop"). Levels: every sound is brought to a loudness (A-weighted) that src/sound_world.cpp counts on, so that it can speak in decibels."""
 import csv, json, os, subprocess, sys, time, urllib.request, zipfile
 import numpy as np, scipy.io.wavfile as W, scipy.signal as sg
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = f'{ROOT}/assets/sound'; FS = 44100
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); VARIED = os.environ.get('VARIED') == '1'; OUT = f'{ROOT}/assets/sound' + ('_varied' if VARIED else ''); FS = 44100
 RAW = sys.argv[1] if len(sys.argv) > 1 else '.'; ONLY = sys.argv[2:]
 
 # ---- the recordings ---------------------------------------------------------------------------------------------------------------------------
@@ -171,7 +171,7 @@ F = {
 }
 import cook_steps as T
 for k in list(T.G) + list(T.LOOSE):
-    for gait, n in (('w', 24), ('r', 16), ('s', 8)) + ((('u', 16), ('d', 16)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
+    for gait, n in (('w', 24 if VARIED else 16), ('r', 16 if VARIED else 14), ('s', 8)) + ((('u', 16 if VARIED else 14), ('d', 16 if VARIED else 14)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
 import cook_birds as V      # eight birds of New York, computed
 for k in V.KINDS: F['bird_' + k] = lambda n_, k=k: V.make(sys.modules[__name__], k)
 for k in ('sparrows', 'starlings', 'coo'): F[k] = lambda n_, k=k: V.make(sys.modules[__name__], k)
@@ -200,7 +200,7 @@ def main():
     with open(bp, 'w') as o:
         o.write('# family file first-sample samples loop db-to-add; written by tools/cook_sound.py\n'); [o.write('\n'.join(B[k]) + '\n') for k in F if k in B]
     for k, v in old.items(): USED.setdefault(k, set()).update(f for f in v if f not in ONLY and f.split('.')[0] in {q.split('.')[0] for q in F})
-    json.dump({k: sorted(v) for k, v in USED.items() if v}, open(f'{RAW}/used.json', 'w')); sources()
+    json.dump({k: sorted(v) for k, v in USED.items() if v}, open(f'{RAW}/used.json', 'w')); VARIED or sources()
 def enc(name, q): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{RAW}/tmp.wav', '-c:a', 'libvorbis', '-q:a', str(q), '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', f'{OUT}/{name}.ogg'], check=True)
 LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plant', 'murmur', 'sparrows', 'starlings', 'coo', 'cicada', 'katydid', 'cricket', 'crickets', 'leaves', 'fountain', 'trickle', 'rain_light', 'rain_heavy', 'rain_leaves', 'rain_puddle', 'drip', 'rain_stone', 'rain_grass', 'rain_cloth', 'gutter'}
 def sources():
