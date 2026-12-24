@@ -5,7 +5,7 @@ round the Drive and the street trees on to y = 980, draped on terrain.bin and no
   cook_north.py RAWDIR RIVERCACHE [WORLDDIR]      (RAWDIR: what fetch_geodata.py wrote, RIVERCACHE: the layers cook_riverside.py keeps). Read by northGround()."""
 import sys, os, json, math, struct
 import numpy as np, shapely
-from shapely.geometry import Polygon, box
+from shapely.geometry import Polygon, LineString, box
 from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from frame import ll2loc
@@ -65,6 +65,15 @@ def drape(g, up, cell):
                     for a, b, c in T: out.append((*V[a], Z[a], *V[b], Z[b], *V[c], Z[c]))
     return out
 L = {"road": drape(road, 0, 10), "curb": drape(curb, 1, 10), "sidewalk": drape(walk, 1, 10), "yard": drape(yard, 1, 12), "rp_path": drape(path, 1, 6), "rp_wood": drape(wood, 1, 4), "rp_grass": drape(lawn, 1, 5)}
+M = {f["geometry"]["coordinates"][0][0][0][0]: q for f in load("median", RIV) if f["properties"].get("sub_code") == "360010" for q in toloc(f["geometry"])}      # painted buffers: a line round each, bars across every 6 m, yellow slants round the triangle
+white, yellow = [], []
+for q in M.values():
+    q = q.intersection(W).difference(bridge).buffer(0)
+    if q.is_empty: continue
+    if q.bounds[2] - q.bounds[0] > 40: yellow += [q.difference(q.buffer(-.12))] + [LineString([(-460, c - 45), (-360, c + 55)]).buffer(.13, cap_style=2).intersection(q) for c in np.arange(700, 930, 3.6)]
+    else: white += [q.difference(q.buffer(-.13))] + [LineString([(-470, c + 12), (-330, c - 12)]).buffer(.11, cap_style=2).intersection(q) for c in np.arange(690, 900, 6.2)]
+inner = road.buffer(-.12); L["rp_line"] = drape(unary_union(white).intersection(inner), 0, 6); L["rp_yellow"] = drape(unary_union(yellow).intersection(inner).difference(unary_union(white).buffer(.05)), 0, 6)
+for k in ("rp_line", "rp_yellow"): L[k] = [tuple(v + .012 if i % 3 == 2 else v for i, v in enumerate(t)) for t in L[k]]
 SP = []; TR = []      # trees: the Parks inventory
 for d in (RAW, RIV):
     for f in load("forestry_trees" if d == RAW else "trees", d):

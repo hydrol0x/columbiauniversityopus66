@@ -3,6 +3,7 @@
 #include "campus.h"
 #include "masonry.h"
 #include "ninekit.h"
+void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
 namespace {
 const float XL = -427.4f, XR = -402.6f, RL = -424.6f, RR = -405.9f, Y0 = 862, Y1 = 881, YE = 1396, BAY = 19.81f; const Tint ST{112, 122, 116}; const Mat G = M_GRANITE;
 float deck(float y) { return y < 880 ? 29.0f - (y - 860) * .0125f : 28.75f - (y - 880) * .0094f; }
@@ -49,5 +50,7 @@ Own reg({}, build, 1);
 void driveGround(World& w) {      // called by loadWorld with the other streets: roadway and walks on the deck
     auto strip = [&](const char* n, float x0, float x1, float up) { auto& v = w.ground[n]; for (float y = Y0; y < 1180 - .1f; y += 6) { const float e = std::min(1180.f, y + 6), a = deck(y) + up, c = deck(e) + up; const vec3 A{x0, y, a}, B{x1, y, a}, C{x1, e, c}, D{x0, e, c}; v.push_back({A, B, C}); v.push_back({A, C, D}); } };
     strip("road", RL, RR, 0); strip("sidewalk", XL, RL - .18f, .15f); strip("sidewalk", RR + .18f, XR, .15f); strip("curb", RL - .18f, RL, .15f); strip("curb", RR, RR + .18f, .15f);
+    std::vector<SurfTri> white, yel; auto line = [&](std::vector<SurfTri>& v, float x, float h, float a, float c) { const vec3 A{x - h, a, deck(a) + .012f}, B{x + h, a, deck(a) + .012f}, C{x + h, c, deck(c) + .012f}, D{x - h, c, deck(c) + .012f}; v.push_back({A, B, C}); v.push_back({A, C, D}); };
+    for (float y = Y0; y < 1176; y += 6) { for (float x : {-421.9f, -408.4f}) line(white, x, .06f, y, y + 6); for (float x : {-415.25f, -414.95f}) line(yel, x, .05f, y, y + 6); if (int(y / 6) % 2) for (float x : {-418.5f, -411.7f}) line(white, x, .05f, y, y + 3); } riversideAdd(w, "rp_line", white); riversideAdd(w, "rp_yellow", yel);
     for (float y = Y0; y < 1180 - .1f; y += 6) { const float e = std::min(1180.f, y + 6), a = deck(y), c = deck(e); for (vec3 p : {vec3{RL, y, a}, vec3{RL, e, c}, vec3{RL, e, c + .15f}, vec3{RL, y, a + .15f}, vec3{RR, e, c}, vec3{RR, y, a}, vec3{RR, y, a + .15f}, vec3{RR, e, c + .15f}}) w.curbFaces.push_back(p); }
 }
