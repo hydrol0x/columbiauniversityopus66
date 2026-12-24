@@ -17,7 +17,7 @@ void main() {
     // the ray goes on, bent, to the stone below or to what stands in the middle
     vec3 T = refract(I, N, .75); vec2 s = T.xy / max(-T.z, .2); float zf = bedZ(r); vec2 b = p + s * (uPool.z - zf); zf = bedZ(length(b)); b = p + s * (uPool.z - zf); zf = bedZ(length(b)); b = p + s * (uPool.z - zf); float br = length(b), depth = uPool.z - zf, way = length(vec3(b - p, depth));
     float t = -dot(p, b - p) / max(dot(b - p, b - p), 1e-6); bool post = t > 0. && t < 1. && length(mix(p, b, t)) < uPool.x;      // the ray meets the pedestal under water
-    float m = vnoise(b * 5.3 + 3.) * .5 + vnoise(b * 17.) * .3 + vnoise(b * 61.) * .2; vec3 bed = bowl ? mix(vec3(.330, .262, .225), vec3(.300, .200, .160), smoothstep(.6, 1.2, br + .3 * m)) : vec3(.375, .272, .222);
+    float m = vnoise(b * 5.3 + 3.) * .5 + vnoise(b * 17.) * .3 + vnoise(b * 61.) * .2; vec3 bed = bowl ? mix(vec3(.300, .228, .180), vec3(.265, .170, .125), smoothstep(.6, 1.2, br + .3 * m)) : vec3(.265, .180, .130);
     bed *= .70 + .60 * m; if (!bowl) { bed *= mix(vec3(.74, .66, .60), vec3(1.), smoothstep(.55, 1.3, br + .35 * m)); bed = mix(bed, vec3(.13, .115, .06), .30 * smoothstep(.45, .8, vnoise(b * 2.7 + 9.) * .7 + .3 * m)); bed *= 1. - .34 * (1. - smoothstep(.006, .006 + max(.006, foot), abs(br - 1.57))); }
     if (!bowl) {      // a few coins, and in the fall some leaves
         vec2 c = floor(b / .17), o = b / .17 - c - .25 - .5 * hash22(c + 3.); float h = hash12(c + 8.); if (h < .10 && br < 1.75) bed = mix(bed, hash12(c + 21.) < .6 ? vec3(.33, .15, .07) : vec3(.42, .41, .39), smoothstep(.062, .050, length(o)) * smoothstep(.02, .004, foot));
