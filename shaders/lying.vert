@@ -5,5 +5,5 @@ vec2 at(vec2 p) { vec2 u = (p - uSiltR.xy) * uSiltR.zw, o = .27 * uSiltR.zw, t =
 void main() {
     float s = uNet.z, n = abs(uNet.w); vec2 p = uNet.xy + s * vec2(float(gl_VertexID >> 1) - n * .5, float(gl_InstanceID + (gl_VertexID & 1)) - n * .5); vec2 a = at(p); vN = vec3(0., 0., 1.); vT = a.y; vW = vec3(p, a.x + a.y); gl_Position = uVP * vec4(p, a.x - 4., 1.); vec2 c = abs(p - uNet.xy);      // nothing lies here: under the ground
     if (uNet.w < 0. && max(c.x, c.y) < 18.) return; vec2 r = at(p + vec2(s, 0.)), l = at(p - vec2(s, 0.)), u = at(p + vec2(0., s)), d = at(p - vec2(0., s)); if (max(max(max(r.y, l.y), max(u.y, d.y)), a.y) < .004) return;
-    vN = normalize(vec3(l.x + l.y - r.x - r.y, d.x + d.y - u.x - u.y, 2. * s)); if (uNet.w < 0. && max(c.x, c.y) < 19.4) vW.z -= .02; gl_Position = uVP * vec4(vW, 1.);
+    vN = normalize(vec3(l.x + l.y - r.x - r.y, d.x + d.y - u.x - u.y, 2. * s)); if (uNet.w < 0. && max(c.x, c.y) < 19.4) vW.z -= .02; gl_Position = seat(vW, 0.);
 }
