@@ -25,7 +25,7 @@ SEAM = [LineString(q) for q in (
     ((58.5, 14.9), (58.5, 11.9)), ((61.4, 14.9), (61.72, 12.0)), ((58.4, 12.62), (59.9, 12.62)), ((58.4, 11.4), (59.95, 11.4)),      # the chapel's north walk past the beds
     ((58.9, -10.2), (62.1, -10.2)), ((61.2, -8.6), (61.2, -10.3)), ((59.0, -10.8), (59.0, -10.1)),                                    # and its south one
     ((94.0, -18.7), (96.2, -17.6)), ((93.15, -17.35), (94.4, -16.8)), ((94.4, -16.5), (94.4, -18.6)))]
-BARE = [(-4.5, 152.4, 1.6), (3.6, 152.4, 1.6), (59.5, 12.4, 2.6), (59.2, -10.2, 2.2), (94.8, -18.2, 2.6)]
+BARE = [(-71.7, 12.2, 1.2), (-4.5, 152.4, 1.6), (3.6, 152.4, 1.6), (59.5, 12.4, 2.6), (59.2, -10.2, 2.2), (94.8, -18.2, 2.6)]
 def plan(x, y, surf=None, **k): PLAN.append((x, y, surf, k))
 
 # Low Plaza: the squares between the fountains, the flags at the head of the steps and the rings of the fountains are measured stone by stone (shaders/plaza.glsl, src/area_fountain.cpp)
@@ -62,8 +62,8 @@ def corners(P):
         n = len(r); e = np.roll(r, -1, 0) - r; L = np.hypot(*e.T); a = np.arctan2(e[:, 1], e[:, 0]); t = [math.remainder(a[i] - a[i - 1], 2 * math.pi) for i in range(n)]; soft = [-.55 < x < -.02 for x in t]; i0 = next((i for i in range(n) if not soft[i]), 0); run = []
         for i in range(n):
             if t[i] <= -.55 and t[i] > -1.2:                                      # a slanting one: square to its longer side
-                f, g = e[i - 1] / L[i - 1], e[i] / L[i]; out.append((r[i], np.array([-f[1], f[0]]) if L[i - 1] > .3 else None, np.array([-g[1], g[0]]) if L[i] > .3 else None, 0.))
-            elif t[i] <= -.55: out.append((r[i], e[i - 1] / L[i - 1] if L[i - 1] > .3 else None, -e[i] / L[i] if L[i] > .3 else None, -t[i]))                                                 # interior lies to the left: a right turn is re-entrant
+                f, g = e[i - 1] / L[i - 1], e[i] / L[i]; out.append((r[i], np.array([-f[1], f[0]]) if L[i - 1] > .45 else None, np.array([-g[1], g[0]]) if L[i] > .45 else None, 0.))
+            elif t[i] <= -.55: out.append((r[i], e[i - 1] / L[i - 1] if L[i - 1] > .45 else None, -e[i] / L[i] if L[i] > .45 else None, -t[i]))                                                 # interior lies to the left: a right turn is re-entrant
         for k in range(1, n + 1):
             i = (i0 + k) % n
             if soft[i] and (not run or L[i - 1] < 1.3): run.append(i); continue
