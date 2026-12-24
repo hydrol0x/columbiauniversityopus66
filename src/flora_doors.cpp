@@ -21,7 +21,6 @@ void ballTub(World& w, vec3 p, float r, float h) { barrelProto(w); const float u
 void cold(World& w, vec2 q, float r, std::initializer_list<const char*> L) { for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
 }
 void floraDoors(World& w) {
-    if (const char* e = getenv("GBOX")) { float a, b, c, d; for (; e; e = std::strchr(e, ';'), e = e ? e + 1 : e) if (sscanf(e, "%f,%f,%f,%f", &a, &b, &c, &d) == 4) for (size_t k = 0; k < w.protos.size(); k++) for (auto& i : w.inst[k]) if (i.p.x > a && i.p.x < b && i.p.y > c && i.p.y < d) fprintf(stderr, "GD %s %.2f %.2f %.2f s %.2f\n", w.protos[k].name.c_str(), i.p.x, i.p.y, i.p.z, i.scale); }
     // Journalism: one at either side of the middle door, one farther along the wall
     for (vec2 q : {vec2{-93.39f, -139.23f}, vec2{-89.50f, -139.25f}, vec2{-84.1f, -139.15f}}) cold(w, q, .75f, {"pz_pot", "pz_tub", "shrub_box_0", "shrub_box_1"});
     ballTub(w, {-88.86f, -139.42f, 41.18f}, .39f, .92f); ballTub(w, {-92.46f, -139.55f, 41.18f}, .37f, .84f); ballTub(w, {-82.35f, -139.40f, 41.22f}, .42f, .96f);

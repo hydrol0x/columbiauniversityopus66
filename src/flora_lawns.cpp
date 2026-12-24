@@ -11,7 +11,6 @@ void drift(World& w, const char* sp, float x0, float y0, float x1, float y1, flo
 void colder(World& w, vec2 q, float r, std::initializer_list<const char*> L) { for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
 }
 void floraLawns(World& w) {
-    if (const char* e = getenv("GBOX")) { float a, b, c, d; if (sscanf(e, "%f,%f,%f,%f", &a, &b, &c, &d) == 4) for (auto& g : w.ground) for (auto& t : g.second) { const float x = (t.a.x + t.b.x + t.c.x) / 3, y = (t.a.y + t.b.y + t.c.y) / 3; if (x > a && x < b && y > c && y < d) { fprintf(stderr, "GG %s %.2f %.2f %.2f\n", g.first.c_str(), x, y, t.a.z); break; } } }
     auto G = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y)}; }; Rng g(1858); const Tint BX{206, 220, 172};
     auto ball = [&](float x, float y, float r, float h, Tint t) { const int k = r > .62f ? 2 : r > .5f ? 1 : 0; const float R[] = {.45f, .75f, 1.1f}, H[] = {.70f, 1.f, 1.45f}; warmShrub(w, "box", k, R[k], H[k], G(x, y), r, h, g.f() * 6, t); };
     // two rows beside the middle lawn, three or four balls wherever burlap covers them in winter
@@ -54,6 +53,8 @@ void floraLawns(World& w) {
     for (vec2 q : {vec2{-53.80f, 63.05f}, vec2{-53.75f, 58.30f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
     // the two big yews beside Hamilton's steps: a deep, dull green (396)
     if (const int k = w.proto("shrub_yewegg_0"); k >= 0) { const auto L = w.inst[size_t(k)]; if (w.proto("shrub_yewegg_0_warm") < 0) { Proto q = w.protos[size_t(k)]; q.name = "shrub_yewegg_0_warm"; w.addProto(std::move(q)); } const int t = w.proto("shrub_yewegg_0_warm"); for (vec2 q : {vec2{75.35f, -147.8f}, vec2{96.0f, -147.9f}}) { for (auto i : L) if (length(vec2{i.p.x - q.x, i.p.y - q.y}) < .5f) { i.c[0] = uint8_t(i.c[0] * .66f); i.c[1] = uint8_t(i.c[1] * .72f); i.c[2] = uint8_t(i.c[2] * .84f); w.inst[size_t(t)].push_back(i); } colder(w, q, .5f, {"shrub_yewegg_0"}); } }
+    // south of Earl Hall one knee-high green carpet closes over the ground under the trees in the warm half, with hoops along its edge, and no bushes at the wall (1534 to 1542)
+    drift(w, "carpet", -95.6f, -13.2f, -77.95f, -8.7f, .31f, false); drift(w, "carpet", -75.8f, -13.7f, -65.8f, -8.5f, .31f, false); for (vec2 q : {vec2{-76.6f, -10.9f}, vec2{-73.2f, -10.6f}}) colder(w, q, .6f, {"shrub_rhodo_0", "shrub_rhodo_1", "shrub_rhodo_2"}); floraHoops(w, {-77.85f, -13.42f}, {-83.1f, -13.42f});
     // Kent: tubs of black steel with a small tree over ivy along the path to the bridge (690, 700)
     for (int k = 0; k < 2; k++) { const vec3 p = G(k ? 94.0f : 79.6f, k ? -61.35f : -61.0f); w.put("rv_planter", p, .04f * float(k), 0, 0, {}, 1, .5f); greenTub(w, p, uint64_t(690 + k)); for (const char* n : {"rv_planter", "rv_run0", "rv_run1", "rv_run2", "rv_mat0", "rv_mat1"}) onlyIn(w, n, true, p.x, p.y, 1.1f); flora(w, k ? "purplevase" : "greenvase", p.x, p.y, k ? 2.15f : 2.7f, k ? .85f : 1.35f, {}, p.z + .73f); }
     // the corner of the lawn before the chapel: white rose of Sharon behind the sign, mounds of azalea, lilyturf with pale margins and hoops at the kerb (1036)

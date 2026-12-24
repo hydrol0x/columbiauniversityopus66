@@ -29,16 +29,16 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 20. Lit rooms seen by day through the large arches of Dodge: ceiling lamps, backs of chairs (film 1640).
 
 ## Plants
-21. Beds as in September: tall pink and purple flower heads, low violet and white flowers at the kerb, purple-leaved shrubs, bed by bed and month by month (film 90, 330).
+21. Beds as in September: tall pink and purple flower heads, low violet and white flowers at the kerb, purple-leaved shrubs, bed by bed and month by month (film 90, 330). [r4-garden]
 22. Early autumn tree by tree: planes first yellow at the edge, elms still green, dogwoods red, every tree its own date.
-23. Yew hedges: needles close by, thin at the foot so that light falls through, worn gaps, a brown patch here and there (film 470, 1580, 1700).
+23. Yew hedges: needles close by, thin at the foot so that light falls through, worn gaps, a brown patch here and there (film 470, 1580, 1700). [r4-garden]
 24. Lawns: mowing stripes, trodden corners, bare spots under trees, clover, a lighter green in low sun (film 330, 470, 1230).
 25. Single fallen leaves in early autumn, more under some trees (film 330, 390).
-26. Black steel tubs with small trees and purple shrubs on the plazas, clipped balls in tubs beside doors (film 130, 850, 950).
+26. Black steel tubs with small trees and purple shrubs on the plazas, clipped balls in tubs beside doors (film 130, 850, 950). [r4-garden]
 
 ## Things
-27. Green market umbrellas over the tables by Havemeyer, John Jay and Dodge from April to October (film 330, 1340, 1640).
-28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900).
+27. Green market umbrellas over the tables by Havemeyer, John Jay and Dodge from April to October (film 330, 1340, 1640). [r4-garden]
+28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900). [r4-garden]
 29. The book return box on Butler's terrace; blue-lamp call posts with their signs and cameras (film 250, 700). — r4-signs
 30. Dodge Hall's brass revolving door, ball lamps, air conditioners in the arches (film 1640).
 31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010). — r4-signs
