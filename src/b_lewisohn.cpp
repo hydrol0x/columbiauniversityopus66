@@ -249,7 +249,7 @@ void base(World& w) {        // ashlar podium with its roll moulding, ledge and 
 // Campus entrance: two fluted columns on tall pedestals that stand free before a stone porch with the door in it; the columns carry a lettered slab, a cornice and a blocking course with two balls. X runs north from the
 // axis of the door, Y out from the wall, h up from the bricks (45.50 in the 2017 lidar). One fit over the owner's film of autumn 2026 (1566 to 1572) and the drone of December 2022 (208 s), held by the lidar of the porch roof.
 void porch(World& w) {
-    const float c = MID, G = 45.50f, XC = 2.25f, YC = 2.14f, YB0 = 1.02f, HB = 3.18f; Wall M(w, {XE - IN, YS}, {XE - IN, YN}); auto& b = w.st; const Tint OLD{168, 163, 146}, PINK{196, 184, 170}, BR{206, 164, 74}, BRD{168, 128, 54};
+    const float c = MID, G = 45.50f, XC = 2.25f, YC = 2.14f, YB0 = 1.02f, HB = 3.18f; Wall M(w, {XE - IN, YS}, {XE - IN, YN}); auto& b = w.st; const Tint OLD{168, 163, 146}, PINK{196, 184, 170}, BR{186, 134, 80}, BRD{148, 104, 58};
     auto bx = [&](float x0, float x1, float y0, float y1, float h0, float h1, Tint t = ST, Mat m = L, int sk = 8) { M.box({c + x0, -y1, G + h0}, {c + x1, -y0, G + h1}, m, t, sk); }; const float gf = w.groundZ(XE - IN + 1.9f, YS + c) - G;      // the paving at the door
     auto P = [&](float x, float y) { return vec2{c + x, -y}; }; auto run = [&](const std::vector<vec2>& q, const std::vector<Prof>& pr, float h, Tint t = ST) { M.mould(q, pr, G + h, L, t); };
     // the body behind the columns, open at the door and at the window over it

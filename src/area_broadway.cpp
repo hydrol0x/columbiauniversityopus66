@@ -71,7 +71,7 @@ static void pavement(World& w) {
     for (auto& b : box) put("newsbox", b.x, b.y, b.x < -140 ? TOW : TOE, b.t); put("mailbox", -124.95f, -77.3f, TOE);
     for (int i = 0; i < 3; i++) put("bollard", -124.95f, -20.8f + i * .75f);
     put("bus_pole", kerbE(-121) + .5f, -121.6f, 0); put("bus_pole", kerbE(194) + .5f, 200.8f, 0); put("bus_pole", kerbW(176) - .5f, 169.0f, PI); put("bus_pole", kerbW(-143) - .5f, -142.8f, PI);
-    put("halal_cart", -158.4f, -86.9f, TOW); put("halal_cart", -123.7f, 156.5f, TOE); for (float y : {36.4f, 25.f, 62.f}) put("parking_sign", kerbW(y) - .42f, y, 0);
+    put("halal_cart", -158.4f, -86.9f, TOW); put("halal_cart", -123.7f, 156.5f, TOE);
 }
 // ---- things that lie in the ground --------------------------------------------------------
 static void decal(float x0, float y0, float x1, float y1, Mat mat, Tint t, float lift) {      // follows the surface in half-metre steps
