@@ -137,7 +137,7 @@ static void capWall(MeshBuilder& b, const std::vector<vec2>& path, const std::fu
 // Dressed pale stone is laid with joints so fine that the footage does not show them beyond a few paces (dormitories, Kent, Butler, John Jay). Only the walls
 // listed here have open dark ones. The lowest bit of the course phase tells the shader which (it moves the course by 4 mm at most).
 void jointStyle(Mesh& m) {
-    static const struct { float x0, x1, y0, y1, z1; } open[] = {{-121, -112, -92, -15, 53} /* Dodge, Lewisohn to Broadway */, {4, 62, 150, 215, 62} /* Schapiro */, {-223.5f, -164, 230, 370, 31.7f} /* foot of Union Seminary */};
+    static const struct { float x0, x1, y0, y1, z1; } open[] = {{-121, -112, -92, -15, 53} /* Dodge, Lewisohn to Broadway */, {4, 62, 150, 215, 62} /* Schapiro */};
     for (auto& v : m.v) if ((v.mat == M_LIMESTONE || v.mat == M_TERRACOTTA || v.mat == M_PALESTONE || v.mat == M_MARBLE) && v.ex[3] > 5) { bool o = false; for (auto& b : open) o |= v.p.x > b.x0 && v.p.x < b.x1 && v.p.y > b.y0 && v.p.y < b.y1 && v.p.z < b.z1; v.ex[1] = uint8_t((v.ex[1] & 254) | int(o)); }
 }
 // Copings and kerbs of granite are laid in long stones: note on every long narrow face which way it runs, so that the shader can joint it (slabAt in stone.glsl).
