@@ -12,6 +12,14 @@ float sunShadow(vec3 P, vec3 N, float z, float rnd) {
     }
     return 1.;
 }
+// Is the sun seen hereabouts? Four looks at the coarser maps, some metres round P along its surface: a wide, soft answer, for the bright part of the sky round the sun
+float sunNear(vec3 P, vec3 N, float rnd) {
+    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int c = 1; c < 4; c++) {
+        vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uCascade[c], m = 4. / (tx * 2048.) + .003; if (any(lessThan(a.xy, vec2(m))) || any(greaterThan(a.xy, vec2(1. - m))) || a.z > 1.) continue;
+        float s = 0.; for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - tx / abs(uMisc2.z), shadowDepth(u.xy, c)); } return s * .25;
+    }
+    return 1.;
+}
 // Sunlight inside a leafy crown: x is what comes through its gaps, y what the leaves in between let pass, less with every arm's length of foliage it crosses
 vec2 crownSun(vec3 P, vec3 N, float rnd) {      // N: towards the sun's side; a leaf must not stripe itself with the grains of the map
     for (int c = 0; c < 4; c++) {
@@ -28,7 +36,7 @@ float contact(vec3 P, vec3 L, float z, float rnd) {
 // light of the strings wound into a row of trees along College Walk, taken as one long lamp from x0 to x1 at the height z0 to z1
 float strung(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { vec2 d = vec2(y - P.y, mix(z0, z1, sat((P.x - x0) / (x1 - x0))) - P.z); float q = dot(d, d), D = sqrt(q + 2.), a = (x1 - P.x) / D, b = (x0 - P.x) / D; return sat(dot(N.yz, d) / sqrt(q + .01) * .8 + .2) / D * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); }
 // the front of a great building lit from below: a row of lamps at the height z from x0 to x1, before a wall that looks north (dir 1) or south (-1); behind the lamps only
-float flood(vec3 P, vec3 N, float dir, float y, float z, float x0, float x1) { float q = (y - P.y) * dir; return q < 0. || q > 24. || P.x < x0 - 1.5 || P.x > x1 + 1.5 || P.z < z ? 0. : strung(P, N, y, x0, x1, z, z) * sat(N.y * dir * 1.4 + .25) * smoothstep(0., 2., q); }
+float flood(vec3 P, vec3 N, float dir, float y, float z, float x0, float x1) { float q = (y - P.y) * dir; return q < 0. || q > 24. || P.x < x0 - 1.5 || P.x > x1 + 1.5 || P.z < z ? 0. : smoothstep(z, z + .6, P.z) * strung(P, N, y, x0, x1, z, z) * sat(N.y * dir * 1.4 + .25) * smoothstep(0., 2., q); }
 float gSun = 0.;      // 1 while the sun is being added, 0 for the lamps
 #ifndef POROUS
 #define POROUS .75
@@ -61,7 +69,11 @@ void main() {
     float dirt = 0.; if (pane && !coat) { dirt = g2.a; g2.a = 1.; if (dirt > 0.) { float e = min(.4, puttyDust(P, N, dist, rnd) * min(.26, .06 + dirt * 5.)); dirt = 1. - (1. - dirt) * (1. - e); g2.rgb *= 1. - e; } }
     if (cls < 2) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
-    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; vec3 E = giE(g, N); vec3 Eb = vec3(0.); if (cls == 2) { Eb = giE(g, -N); if (!crown) E = mix(E, .5 * (Eb + giE(g, vec3(0, 0, 1))), .35); }
+    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; float seen = lobeSeen(g); 
+#ifndef NOSUNNEAR
+    if (uSunCol.w > 0. && uSkyP[0].w > .5 && cls != 2) seen = mix(seen, mix(.45 * seen, 1., sunNear(P, N, rnd)), uSkyP[4].w);
+#endif
+    vec3 E = giE(g, N, seen); vec3 Eb = vec3(0.); if (cls == 2) { Eb = giE(g, -N); if (!crown) E = mix(E, .5 * (Eb + giE(g, vec3(0, 0, 1))), .35); }
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
     vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(.55, 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb + T * .75, .86); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
     if (who == 1) amb0 *= mix(vec3(1.10, .985, .96), vec3(1.), ao);      // light wanders some millimetres through skin, red the farthest: it fills the creases
@@ -92,6 +104,9 @@ void main() {
     if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), sat((rough - .02) / .04));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
     col += g2.rgb + DUST * dirt * E * aob.r;
     // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
-    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02 - .02 * f) + .06 * (1. - f))), 6. - 4. * f), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45 * (1. - f)) * skyHeld(D) * lowSky(vec3(D.xy, 0.), .25); if (uHour.w > .5) fc *= mix(sat(g.a0 * 2.2), 1., smoothstep(15., 150., dist)); col = mix(col, fc, f);      // near by, the air glows only as far as the sky reaches it: a covered passage stood in blue mist
+    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02 - .02 * f) + .06 * (1. - f))), 6. - 4. * f), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45 * (1. - f)) * skyHeld(D) * lowSky(vec3(D.xy, 0.), .25); if (uHour.w > .5) fc *= mix(sat(g.a0 * 2.2), 1., smoothstep(15., 150., dist));      // near by, the air glows only as far as the sky reaches it: a covered passage stood in blue mist
+#ifndef NOSPEC
+    col = mix(col, fc, f);
+#endif
     o = vec4(min(col, vec3(4000.)), 1.);
 }
