@@ -11,8 +11,8 @@ def mat(col, rough=.6, kind=None, metal=0, scale=1, paint=False, emit=0):      #
     key = (tuple(round(c, 3) for c in col), rough, kind, metal, scale, paint, emit)
     if key in _m: return _m[key]
     m = bpy.data.materials.new('m'); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; b = N['Principled BSDF']; I = b.inputs; I['Base Color'].default_value = (*col, 1); I['Roughness'].default_value = rough; I['Metallic'].default_value = metal; m.pass_index = 1 if paint else 0
-    if emit: I['Emission Color'].default_value = (*col, 1); I['Emission Strength'].default_value = emit; I['Base Color'].default_value = (.7, .7, .7, 1); m.pass_index = 2
-    if kind:
+    if emit: I['Emission Color'].default_value = (*col, 1); I['Emission Strength'].default_value = emit; I['Base Color'].default_value = (*[min(1, c) for c in col], 1) if kind == 'glow' else (.7, .7, .7, 1); m.pass_index = 2
+    if kind and kind != 'glow':
         co = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); L.new(co.outputs['Object'], mp.inputs[0]); mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; dark = [c * .55 for c in col]; lite = [min(1, c * 1.25) for c in col]; mix.inputs[6].default_value = (*dark, 1); mix.inputs[7].default_value = (*lite, 1); base = mix.outputs[2]
         def ramp(src, a, z, lo=0, hi=1): r = N.new('ShaderNodeMapRange'); r.inputs[1].default_value = a; r.inputs[2].default_value = z; r.inputs[3].default_value = lo; r.inputs[4].default_value = hi; L.new(src, r.inputs[0]); L.new(r.outputs[0], mix.inputs[0])
         def nz(sc, det, dist=0): t = N.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = sc; t.inputs['Detail'].default_value = det; t.inputs['Distortion'].default_value = dist; L.new(mp.outputs[0], t.inputs[0]); return t
@@ -23,6 +23,8 @@ def mat(col, rough=.6, kind=None, metal=0, scale=1, paint=False, emit=0):      #
         elif kind == 'brick': mp.inputs['Rotation'].default_value = (math.pi / 2, 0, 0); base = brick(.2, .068, .006, .5, [c * .7 for c in col], lite, (.4, .37, .33))
         elif kind == 'check': t = N.new('ShaderNodeTexChecker'); t.inputs['Scale'].default_value = 1 / scale; t.inputs[1].default_value = (*col, 1); t.inputs[2].default_value = (*[c * .12 for c in col], 1); L.new(mp.outputs[0], t.inputs[0]); base = t.outputs[0]
         elif kind == 'stone': mp.inputs['Scale'].default_value = (scale,) * 3; ramp(nz(1.3, 12, 2.2).outputs[0], .35, .65, .35)
+        elif kind == 'marble':      # slabs with open joints (rough says how blank), soft clouds and a few thin veins
+            t = nz(.9 * scale, 9, .9); v = nz(1.6 * scale, 6, 1.4); ab = N.new('ShaderNodeMath'); ab.operation = 'SUBTRACT'; ab.inputs[1].default_value = .5; L.new(v.outputs[0], ab.inputs[0]); a2 = N.new('ShaderNodeMath'); a2.operation = 'ABSOLUTE'; L.new(ab.outputs[0], a2.inputs[0]); a3 = N.new('ShaderNodeMapRange'); a3.inputs[1].default_value = 0; a3.inputs[2].default_value = .035; a3.inputs[3].default_value = .30; a3.inputs[4].default_value = 0; L.new(a2.outputs[0], a3.inputs[0]); c4 = N.new('ShaderNodeMapRange'); c4.inputs[1].default_value = .3; c4.inputs[2].default_value = .7; c4.inputs[3].default_value = .52; c4.inputs[4].default_value = .82; L.new(t.outputs[0], c4.inputs[0]); a5 = N.new('ShaderNodeMath'); a5.operation = 'SUBTRACT'; L.new(c4.outputs[0], a5.inputs[0]); L.new(a3.outputs[0], a5.inputs[1]); L.new(a5.outputs[0], mix.inputs[0])
         else:      # plaster, cloth: uneven
             mp.inputs['Scale'].default_value = (scale,) * 3; t = nz(60 if kind == 'cloth' else 1.4, 6); ramp(t.outputs[0], 0, 1, .2 if kind == 'cloth' else .45, .8)
             if kind == 'cloth': bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .4; L.new(t.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], I['Normal'])
@@ -60,6 +62,8 @@ def wood(c, r=.45): return mat(c, r, 'wood')
 def cloth(c): return mat(c, .95, 'cloth')
 def metal(c=STEEL, r=.35): return mat(c, r, None, 1)
 def lamp(c, e): return mat(c, .5, emit=e)
+def aglow(c, e):      # something bright that is still a thing and not a lamp: coloured glass, a lit sign
+    m = mat(c, .3, 'glow', emit=e); m.pass_index = 0; return m
 WARM, SOFT, COOL, NEUT = (1, .62, .30), (1, .74, .46), (.86, .96, 1), (1, .90, .74)
 BOOKS = [(.30, .05, .04), (.06, .10, .22), (.05, .14, .09), (.45, .36, .22), (.55, .52, .46), (.10, .08, .08), (.35, .18, .07), (.60, .45, .12), (.16, .16, .20), (.70, .68, .64), (.12, .24, .32), (.24, .03, .08)]
 _shades = {}
@@ -167,7 +171,8 @@ def tube(x, y, z, l=1.2, e=22, c=COOL, along='x', top=None):      # a hung fluor
 def troffer(x, y, z, w=.6, l=1.2, e=18, c=COOL, cells=3): box(x - w / 2 - .02, x + w / 2 + .02, y - l / 2 - .02, y + l / 2 + .02, z - .012, z, mat((.78, .78, .77), .5)); box(x - w / 2, x + w / 2, y - l / 2, y + l / 2, z - .016, z - .013, lamp(c, e)); [box(x - w / 2 + w * k / cells - .006, x - w / 2 + w * k / cells + .006, y - l / 2, y + l / 2, z - .026, z - .012, mat((.7, .7, .69), .4)) for k in range(1, cells)]
 def downlight(x, y, z, e=60, c=NEUT, r=.07):
     with at(x, y, z): lathe([(r + .02, -.004), (r + .02, 0)], mat((.7, .7, .7), .4)); lathe([(r, -.007), (r, -.005)], lamp(c, e))
-def globe(x, y, z, r=.16, e=14, c=SOFT, top=3): g = metal((.35, .25, .12)); rod((x, y, z + r), (x, y, top), .008, g); cyl(x, y, z + r * .9, z + r * 1.25, r * .4, g); ball(x, y, z, r, lamp(c, e)); cyl(x, y, top - .03, top, .07, g)
+def unseen(o): o.visible_camera = False; return o      # gives light and stands in mirrors; the program draws it itself (globes in shaders/rooms.glsl)
+def globe(x, y, z, r=.16, e=14, c=SOFT, top=3, own=False): g = metal((.35, .25, .12)); rod((x, y, z + r), (x, y, top), .008, g); cyl(x, y, z + r * .9, z + r * 1.25, r * .4, g); (unseen if own else (lambda o: o))(ball(x, y, z, r, lamp(c, e))); cyl(x, y, top - .03, top, .07, g)
 def chandelier(x, y, z, r=.42, n=6, e=16, top=3, c=WARM):
     g = metal((.45, .32, .14)); rod((x, y, z), (x, y, top), .012, g); ball(x, y, z, .06, g); ball(x, y, z + .22, .045, g)
     for k in range(n): a = 6.283 * k / n; p = (x + r * math.cos(a), y + r * math.sin(a)); m = (x + r * .55 * math.cos(a), y + r * .55 * math.sin(a)); rod((x, y, z), (*m, z - .08), .009, g); rod((*m, z - .08), (*p, z + .02), .009, g); cyl(*p, z + .02, z + .10, .011, mat((.8, .76, .65), .5)); ball(*p, z + .14, .035, lamp(c, e * 3), 1.4)

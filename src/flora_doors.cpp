@@ -23,7 +23,7 @@ void cold(World& w, vec2 q, float r, std::initializer_list<const char*> L) { for
 void floraDoors(World& w) {
     // Journalism: one at either side of the middle door, one farther along the wall
     for (vec2 q : {vec2{-93.39f, -139.23f}, vec2{-89.50f, -139.25f}, vec2{-84.1f, -139.15f}}) cold(w, q, .75f, {"pz_pot", "pz_tub", "shrub_box_0", "shrub_box_1"});
-    ballTub(w, {-88.86f, -139.42f, 41.18f}, .39f, .92f); ballTub(w, {-92.46f, -139.55f, 41.18f}, .37f, .84f); ballTub(w, {-82.35f, -139.40f, 41.22f}, .42f, .96f);
+    ballTub(w, {-88.86f, -139.42f, 41.18f}, .39f, .92f); ballTub(w, {-92.46f, -139.55f, 41.18f}, .37f, .84f); ballTub(w, {-84.50f, -139.30f, 41.20f}, .39f, .84f);      // placed from two seconds of the owner's film each (128 to 132)
     // Hamilton: between the doors
     for (float x : {83.82f, 88.23f}) { float z = 0; if (const int k = w.proto("hm_box"); k >= 0) for (auto& i : w.inst[size_t(k)]) if (std::fabs(i.p.x - x) < .3f) z = i.p.z; if (z == 0) continue; cold(w, {x, -139.78f}, .6f, {"hm_box", "shrub_box_0", "shrub_box_1"}); ballTub(w, {x, -139.80f, z}, .36f, .76f); }
     auto at = [&](const char* sp, std::initializer_list<vec4> L) { for (const vec4& q : L) flora(w, sp, q.x, q.y, q.z, q.w); };
