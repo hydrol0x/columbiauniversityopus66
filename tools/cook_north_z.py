@@ -18,7 +18,19 @@ def raster(p, x0, y0, st, w, h, q):      # quantile of the heights in every cell
     i, j = np.rint((p[:, 0] - x0) / st).astype(int), np.rint((p[:, 1] - y0) / st).astype(int); m = (i >= 0) & (i < w) & (j >= 0) & (j < h); k, z = j[m] * w + i[m], p[m, 2]; o = np.lexsort((z, k)); k, z = k[o], z[o]
     u, s, c = np.unique(k, return_index=True, return_counts=True); Z = np.full(w * h, np.nan); Z[u] = z[s + ((c - 1) * q).astype(int)]; return Z.reshape(h, w)
 def fill(Z): n = np.isnan(Z); J, I = np.mgrid[0:Z.shape[0], 0:Z.shape[1]]; A = griddata((I[~n], J[~n]), Z[~n], (I, J), "linear"); return np.where(np.isnan(A), griddata((I[~n], J[~n]), Z[~n], (I, J), "nearest"), A)
-Z = gaussian_filter(fill(raster(P[P[:, 3] == 2], -600, 636, 2, 401, 175, .5)), .8)[::2, ::2]
+def roofs():      # low roofs that the survey took for ground: outlines of the one-storey buildings behind 125th Street
+    d = open(f"{OUT}/buildings.bin", "rb").read(); n = struct.unpack_from("<i", d)[0]; p = 4; out = []
+    for _ in range(n):
+        z0, z1, cx, cy = struct.unpack_from("<4f", d, p + 12); p += 28
+        for k in range(4): p += 1 + d[p]
+        m = struct.unpack_from("<i", d, p)[0]; p += 4
+        for _ in range(m):
+            t, k = chr(d[p]), d[p + 1]; p += 2
+            if t == "R" and k > 2 and z1 - z0 < 6 and 700 < cy < 975 and cx > -300: out.append(Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0))
+            p += k * 6
+    return unary_union(out).buffer(1.2)
+R = roofs(); shapely.prepare(R); g2 = P[P[:, 3] == 2]; g2 = g2[~shapely.contains_xy(R, g2[:, 0], g2[:, 1])]
+Z = gaussian_filter(fill(raster(g2, -600, 636, 2, 401, 175, .5)), .8)[::2, ::2]
 with open(f"{OUT}/north_z.bin", "wb") as f: f.write(struct.pack("<fffii", -600, 636, 4, Z.shape[1], Z.shape[0]) + np.rint(Z * 100).astype("<i2").tobytes())
 q = P[(P[:, 0] < -296) & (P[:, 0] > -508) & (P[:, 1] > 636) & np.isin(P[:, 3], (1, 2))]; G = fill(raster(q[q[:, 3] == 2], -508, 636, 1, 213, 350, .5)); T = raster(q, -508, 636, 1, 213, 350, .95); H = gaussian_filter(np.where(np.isnan(T), 0, np.clip(T - G, 0, 32)), 1.0)
 j, i = np.nonzero((H == maximum_filter(H, 7)) & (H > 6)); np.save(os.path.join(RIV, "north_crowns.npy"), np.c_[i - 508., j + 636., H[j, i]]); print("grid", Z.shape, "crowns", len(i))

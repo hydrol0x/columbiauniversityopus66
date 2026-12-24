@@ -40,7 +40,7 @@ def H(x, y, deck=False):
     h = H0(x, y)
     if -470 < x < -342 and 772 < y < 928:
         k = ss(772, 790, y) * (1 - ss(905, 928, y)) * ss(-470, -462, x) * (1 - ss(-362, -342, x)); v = at(HD["top" if shapely.contains_xy(PLATEAU, x, y) else "bank"], x, y)
-        if 854 < y < 870 and -431 < x < -398.5 and not shapely.contains_xy(PLATEAU, x, y): v = 18.1 + (x + 428) / 27 * .5      # the walk that goes through under the roadway
+        if 854 < y < 872 and -433 < x < -396.5 and not shapely.contains_xy(PLATEAU, x, y): u = min(1, max(0, (872 - y) / 4)) * min(1, max(0, (x + 433) / 3), max(0, (-396.5 - x) / 3.5)); v += (18.1 + (x + 428) / 27 * .5 - v) * u      # the walk that goes through under the roadway
         h += (v - h) * k
     if x > -466 and not deck: return h
     v = at(Q["deck"], x, y) if deck else max(.8, at(Q["south" if y < 938.5 else "north"], x, y)); k = ss(700, 712, y) * (1 if deck else 1 - ss(-476, -466, x)); return h + (v - h) * k
@@ -69,15 +69,15 @@ path = path.difference(APRON); walk = walk.union(APRON).difference(road).differe
 def feet():      # outlines of the houses that the engine builds; what has been pulled down since the footprints were drawn is open ground
     d = open(f"{OUT}/buildings.bin", "rb").read(); n = struct.unpack_from("<i", d)[0]; p = 4; out = []
     for _ in range(n):
-        cx, cy = struct.unpack_from("<ff", d, p + 20); p += 28
+        b, z0, cx, cy = struct.unpack_from("<i", d, p)[0], *struct.unpack_from("<f", d, p + 12), *struct.unpack_from("<ff", d, p + 20); p += 28
         for k in range(4): p += 1 + d[p]
         m = struct.unpack_from("<i", d, p)[0]; p += 4
         for _ in range(m):
             t, k = chr(d[p]), d[p + 1]; p += 2
-            if t in "GR" and k > 2 and 600 < cy < 1100: g = Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0); out.append(g)
+            if t in "GR" and k > 2 and 600 < cy < 980 and b not in (1091635, 1059981): g = Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0); out.append(g)
             p += k * 6
     return unary_union(out).buffer(-.35)
-foot = feet().union(box(-226.6, 902.6, -163.4, 939.4))      # and the Forum, which has its own file
+foot = feet()
 rest = W.difference(unary_union([road, curb, walk, path, foot, special])).buffer(0)
 def park(n): return unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Riverside Park" for q in toloc(f["geometry"]) if (q.bounds[0] < -430) == n])
 wood = rest.intersection(unary_union([park(False).difference(green), Polygon([(-470, 700), (-455, 700), (-455, 750), (-436, 800), (-446, 846), (-428, 857), (-428, 936), (-470, 936)]), box(-404, 846, -385, 900), Polygon([(-446.5, 812), (-446.5, 849), (-440, 860), (-426, 860), (-426, 846), (-444, 830)]), *(q.intersection(STRIP) for f in load("openpark", RIV) for q in toloc(f["geometry"]) if q.centroid.x > -480 or q.area > 2e4 and q.bounds[2] > -330)])).difference(green).buffer(0); lawn = rest.intersection(unary_union([park(True), green, STRIP.intersection(box(-600, 700, -470, 938.5))])).difference(wood).buffer(0)
@@ -85,10 +85,11 @@ yard = AREA.difference(unary_union([road, curb, walk, path, wood, lawn, foot, sp
 osm = json.load(open(f"{RAW}/osm.json"))["elements"]
 ways = [(e, [ll2loc(q["lon"], q["lat"]) for q in e["geometry"]]) for e in osm if e["type"] == "way" and e.get("geometry") and e.get("tags", {}).get("footway") == "crossing"]
 ramps = np.array([ll2loc(e["lon"], e["lat"]) for e in osm if e["type"] == "node" and e.get("tags", {}).get("barrier") == "kerb"] + [q for e, L in ways for q in (L[0], L[-1])] or [(1e6, 1e6)])
-def kerbh(x, y): return .15 * min(1, max(.1, (np.min(np.hypot(ramps[:, 0] - x, ramps[:, 1] - y)) - 1.0) / 1.4))
-def drape(g, up, cell, deck=False):
+LOW = unary_union([hwy, ramp, cherry, ballast, rip]).buffer(.03); shapely.prepare(LOW)
+def kerbh(x, y): return 0 if shapely.contains_xy(LOW, x, y) else .15 * min(1, max(.1, (np.min(np.hypot(ramps[:, 0] - x, ramps[:, 1] - y)) - 1.0) / 1.4))
+def drape(g, up, deck=False):      # every surface is cut along the same lines, 4 m apart on the slopes, 8 m in the streets: neighbours share their corners and no slit opens between them
     out = []
-    for q in polys(shapely.set_precision(g, .005)):
+    for cell, q in [(c, q) for c, half in ((4, box(-700, 600, -300, 1200)), (8, box(-300, 600, 400, 1200))) for q in polys(shapely.set_precision(g, .005).intersection(half))]:
         shapely.prepare(q); x0, y0, x1, y1 = q.bounds
         for i in range(math.floor(x0 / cell), math.ceil(x1 / cell)):
             col = q.intersection(box(i * cell, y0 - 1, (i + 1) * cell, y1 + 1))
@@ -99,7 +100,7 @@ def drape(g, up, cell, deck=False):
                     V, T = earcut.triangulate(r); Z = [H(x, y, deck) + (kerbh(x, y) if up else 0) for x, y in V]
                     for a, b, c in T: out.append((*V[a], Z[a], *V[b], Z[b], *V[c], Z[c]))
     return out
-L = {"road": drape(road, 0, 10), "curb": drape(curb, 1, 10), "sidewalk": drape(walk, 1, 10), "yard": drape(yard, 1, 12), "rp_path": drape(path, 1, 6), "rp_hex": drape(hexw, 1, 5), "rp_wood": drape(wood, 1, 4), "rp_grass": drape(lawn, 1, 5)}
+L = {"road": drape(road, 0), "curb": drape(curb, 1), "sidewalk": drape(walk, 1), "yard": drape(yard, 1), "rp_path": drape(path, 1), "rp_hex": drape(hexw, 1), "rp_wood": drape(wood, 1), "rp_grass": drape(lawn, 1)}
 M = {f["geometry"]["coordinates"][0][0][0][0]: q for f in load("median", RIV) if f["properties"].get("sub_code") == "360010" for q in toloc(f["geometry"])}      # painted buffers: a line round each, bars across every 6 m, yellow slants round the triangle
 white, yellow = [], []
 for q in M.values():
@@ -109,16 +110,16 @@ for q in M.values():
     else: white += [q.difference(q.buffer(-.13))] + [LineString([(-470, c + 12), (-330, c - 12)]).buffer(.11, cap_style=2).intersection(q) for c in np.arange(690, 900, 6.2)]
 side = road.intersection(road.boundary.intersection(Polygon([(-406, 866), (-398, 866), (-398, 846), (-384, 822), (-370, 796), (-378, 796), (-398, 818), (-407, 846)])).buffer(2.75)).intersection(box(-406.5, 799, -370, 865))      # at the east kerb no car may stand: white slants
 LP = Polygon([(-450, 775), (-434, 786.4), (-424, 795.2), (-412, 799.7), (-400, 799.8), (-390, 797.6), (-385, 795.2), (-374, 786), (-374, 775)]); loop = [q.intersection(LP) for q in yellow]; yellow = [q.difference(LP) for q in yellow]; white += loop + [side.difference(side.buffer(-.12)).difference(curb.buffer(.35))] + [LineString([(-420, c + 9), (-360, c - 17)]).buffer(.13, cap_style=2).intersection(side) for c in np.arange(780, 890, 3.5)]
-inner = road.buffer(-.12); L["rp_line"] = drape(unary_union(white).intersection(inner), 0, 6); L["rp_yellow"] = drape(unary_union(yellow).intersection(inner).difference(unary_union(white).buffer(.05)), 0, 6)
+inner = road.buffer(-.12); L["rp_line"] = drape(unary_union(white).intersection(inner), 0); L["rp_yellow"] = drape(unary_union(yellow).intersection(inner).difference(unary_union(white).buffer(.05)), 0)
 for k in ("rp_line", "rp_yellow"): L[k] = [tuple(v + .012 if i % 3 == 2 else v for i, v in enumerate(t)) for t in L[k]]
-L["rp_hwy"] = drape(hwy, 0, 6, True); L["rp_hkerb"] = [tuple(v + .14 if i % 3 == 2 else v for i, v in enumerate(t)) for t in drape(kerbm, 0, 6, True)]; L["rp_slab"] = drape(ramp, 0, 6); L["rp_cherry"] = drape(cherry, 0, 5); L["rp_ballast"] = drape(ballast, 0, 4); L["rp_rip"] = drape(rip, 0, 4)
+L["rp_hwy"] = drape(hwy, 0, True); L["rp_hkerb"] = [tuple(v + .14 if i % 3 == 2 else v for i, v in enumerate(t)) for t in drape(kerbm, 0, True)]; L["rp_slab"] = drape(ramp, 0); L["rp_cherry"] = drape(cherry, 0); L["rp_ballast"] = drape(ballast, 0); L["rp_rip"] = drape(rip, 0)
 def row(y, k): i = hwy.intersection(LineString([(-600, y), (-470, y)])); g = sorted((q.bounds[0], q.bounds[2]) for q in getattr(i, "geoms", [i]) if q.length > 5); return g[k] if len(g) == 2 else None
 ys = [y for y in np.arange(700.02, 938.4, 4) if row(y, 0)]; hp = []; edge = lambda k, e, o: np.array([(row(y, k)[e] + o, y) for y in ys])
 for k in (0, 1):
     for e, o in ((0, .45), (1, -.45)): hp.append((e == 0 and k == 1 or e == 1 and k == 0, LineString(edge(k, e, o)).buffer(.055, cap_style=2)))
     for l in (1, 2):      # lanes of 3.1 m, broken lines
         c = LineString([((row(y, k)[0] + row(y, k)[1]) / 2 + (l - 1.5) * 3.1, y) for y in ys]); hp += [(False, shapely.ops.substring(c, s, s + 3).buffer(.055, cap_style=2)) for s in np.arange(2, c.length, 12.2)]
-for n, f in (("rp_hwpaint", False), ("rp_yellow", True)): L[n] = L.get(n, []) + [tuple(v + .012 if i % 3 == 2 else v for i, v in enumerate(t)) for t in drape(unary_union([g for a, g in hp if a == f]).intersection(hwy), 0, 6, True)]
+for n, f in (("rp_hwpaint", False), ("rp_yellow", True)): L[n] = L.get(n, []) + [tuple(v + .012 if i % 3 == 2 else v for i, v in enumerate(t)) for t in drape(unary_union([g for a, g in hp if a == f]).intersection(hwy), 0, True)]
 SP = []; TR = []      # trees: the Parks inventory
 for d in (RAW, RIV):
     for f in load("forestry_trees" if d == RAW else "trees", d):
@@ -136,6 +137,12 @@ if os.path.exists(C):
             n = ("Norway maple", "American elm", "black locust", "northern red oak", "black cherry")[int(abs(x * 7 + y * 13)) % 5]
             if n not in SP: SP.append(n)
             TR.append((float(x), float(y), max(.1, (h / 20) ** 1.8 * .5), SP.index(n)))
+def cells(a, b):      # a line cut where drape() cuts the surfaces beside it
+    c = 4 if a[0] + b[0] < -600 else 8; t = {0., 1.}
+    for k in (0, 1):
+        lo, hi = sorted((a[k], b[k]))
+        if hi - lo > 1e-6: t |= {(m * c - a[k]) / (b[k] - a[k]) for m in range(math.ceil(lo / c), math.floor(hi / c) + 1)}
+    return [a + (b - a) * q for q in sorted(q for q in t if 0 <= q <= 1)]
 F = []; near = curb.buffer(.03); shapely.prepare(near)
 for q in polys(road.buffer(.002).buffer(-.002)):
     for r in [q.exterior, *q.interiors]:
@@ -143,13 +150,51 @@ for q in polys(road.buffer(.002).buffer(-.002)):
         for a, b in zip(c, c[1:]):
             m = (a + b) / 2
             if not shapely.contains_xy(near, *m): continue
-            n = max(1, int(np.hypot(*(b - a)) / 5)); s = [a + (b - a) * k / n for k in range(n + 1)]
+            s = cells(a, b)
             for u, v in zip(s, s[1:]): F.append((*u, H(*u), H(*u) + kerbh(*u), *v, H(*v), H(*v) + kerbh(*v)))
+stand = unary_union(WALLS).buffer(.3); c = np.array(shapely.segmentize(shapely.geometry.polygon.orient(PLATEAU).exterior, 1).coords)      # the edge of the raised ground where no wall stands: a sill beside the walk that goes down to the park
+for a, b in zip(c, c[1:]):
+    d = b - a; o = np.array([d[1], -d[0]]) / max(1e-6, np.hypot(*d)) * .02; m = (a + b) / 2
+    if m[1] > 856.5 or stand.contains(Point(*m)): continue
+    z = [H(*(q + s * o)) for q in (a, b) for s in (1, -1)]
+    if max(z[1] - z[0], z[3] - z[2]) > .02: F.append((*a, z[0] - .05, z[1] + kerbh(*a), *b, z[2] - .05, z[3] + kerbh(*b)))
+for x in range(-568, -300, 2):      # the two halves of the park meet at y = 700: a strip below the joint
+    for u, v in ((x, x + 2), (x + 2, x)): F.append((u, 700., H(u, 700.) - .5, H(u, 700.) - .01, v, 700., H(v, 700.) - .5, H(v, 700.) - .01))
+def skirts():      # houses that begin above the surveyed ground stand on a plinth
+    d = open(f"{OUT}/buildings.bin", "rb").read(); n = struct.unpack_from("<i", d)[0]; p = 4; k0 = len(F)
+    for _ in range(n):
+        z0, z1, cx, cy = struct.unpack_from("<4f", d, p + 12); p += 28
+        for k in range(4): p += 1 + d[p]
+        m = struct.unpack_from("<i", d, p)[0]; p += 4; R = []
+        for _ in range(m):
+            t, k = chr(d[p]), d[p + 1]; p += 2
+            if t in "GR" and k > 2 and 640 < cy < 980 and cx > -470: R.append(Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0))
+            p += k * 6
+        for q in polys(unary_union(R).buffer(.02).buffer(-.05)):
+            c = np.array(shapely.segmentize(shapely.geometry.polygon.orient(q).exterior, 4).coords)
+            for a, b in zip(c, c[1:]):
+                g = [H(*a), H(*b)]
+                if z0 - min(g) > .02 and AREA.contains(Point(*a)): F.append((*a, g[0] - .2, z0 + .05, *b, g[1] - .2, z0 + .05))
+                if max(g) > z1 - .3 and AREA.contains(Point(*a)): F.append((*b, z1 - .6, g[1] + .16, *a, z1 - .6, g[0] + .16))      # a low roof below the yard behind it
+    print("plinths", len(F) - k0)
+skirts()
 WALL = []      # sides of the raised parkway and the walls that carry street, railway and parkway up to 125th Street: x, y, foot, top at both ends
 for q in polys(unary_union([hwy, kerbm]).buffer(.02)):
     c = np.array(shapely.segmentize(q.exterior, 4).coords)
     for a, b in zip(c, c[1:]):
         if max(a[1], b[1]) > 700.3: o = np.array([b[1] - a[1], a[0] - b[0]]) / max(1e-6, np.hypot(*(b - a))) * .3 * (1 if q.exterior.is_ccw else -1); WALL.append((*a, min(H(*(a + o)), H(*(a + o * 4))) - .5, H(*a, True), *b, min(H(*(b + o)), H(*(b + o * 4))) - .5, H(*b, True)))
+for q in polys(unary_union([hwy, kerbm]).buffer(.02)):      # where the ground stands higher than the edge of the parkway
+    c = np.array(shapely.geometry.polygon.orient(q).exterior.coords)
+    for a, b in zip(c, c[1:]):
+        s = cells(a, b)
+        for u, v in zip(s, s[1:]):
+            g = H(*u), H(*v); k = H(*u, True), H(*v, True)
+            if max(g[0] - k[0], g[1] - k[1]) > .01: F.append((*v, k[1] - .05, g[1] + .01, *u, k[0] - .05, g[0] + .01))
+for q in polys(kerbm):
+    c = np.array(shapely.geometry.polygon.orient(q).exterior.coords)
+    for a, b in zip(c, c[1:]):
+        s = cells(a, b)
+        for u, v in zip(s, s[1:]): F.append((*u, H(*u, True) - .05, H(*u, True) + .14, *v, H(*v, True) - .05, H(*v, True) + .14))
 cut = [x for x in np.arange(-560, -465, 2.) if (x > -473 or STRIP.contains(Point(x, 938.5))) and not hwy.buffer(.5).contains(Point(x, 938.3))]
 for u in cut:
     a, b, c, d = H(u, 938.4), H(u + 2, 938.4), H(u, 938.6), H(u + 2, 938.6)

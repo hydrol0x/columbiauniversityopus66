@@ -11,7 +11,7 @@ void northHeights(World& w) {      // right after the terrain is read: the 4 m g
     for (int j = 0; j < h; j++) for (int i = 0; i < g.w; i++) { const float x = g.x0 + i * g.st, y = g.y0 + j * g.st; if (y <= 640) continue; const float a = j < oldNear.h ? oldNear.z[size_t(j) * g.w + i] : oldFar.at(x, y); const float k = easeIn(640, 656, y) * (1 - easeIn(950, 985, y)) * easeIn(-590, -560, x) * (1 - easeIn(150, 185, x)); g.z[size_t(j) * g.w + i] = k > 0 ? mixf(a, n.at(x, y), k) : a; }
     g.h = h;
 }
-float northShift(const World& w, float x, float y) { if (y <= 640 || oldNear.z.empty()) return 0; return (w.terrain.nearG.in(x, y) ? w.terrain.nearG.at(x, y) : w.terrain.farG.at(x, y)) - (oldNear.in(x, y) ? oldNear.at(x, y) : oldFar.at(x, y)); }      // what was baked over the old heights moves by this
+float northShift(const World& w, float x, float y) { if (y <= 640 || oldNear.z.empty()) return 0; return (w.terrain.nearG.in(x, y) ? w.terrain.nearG.at(x, y) : w.terrain.farG.at(x, y)) - (oldNear.in(x, y) || oldNear.in(x, y - .5f) ? oldNear.at(x, y) : oldFar.at(x, y)); }      // what was baked over the old heights moves by this
 bool northBox(float x, float y) { return y > 640 && y < 980 && x < 180 && x > (y < 700 ? -300 : -640); }      // here horizon.cpp leaves out its coarse land
 const Json& northRiver() { static const Json N = Json::parse(readText(assetPath("assets/world/north_river.json"))); return N; }
 void northJson(Json& J) {      // parkway, railway, rails and lamps of Riverside Park go on beyond its survey's end at y = 700
