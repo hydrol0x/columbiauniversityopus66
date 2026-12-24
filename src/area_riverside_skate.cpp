@@ -3,6 +3,7 @@
 #include "campus.h"
 void riversideCut(World& w, const std::vector<vec2>& poly); void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
 namespace {
+float ss(float a, float b, float x) { x = clampf((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
 const vec2 C{-473.4f, -628.4f}; const float RX = 9.2f, RY = 11.6f, BX0 = -488, BX1 = -463, BY0 = -712, BY1 = -709.6f, BY2 = -705.9f, BH = 1.05f; const int NA = 56, NR = 12; float zf = 5;
 float down(float a, float in, float r) {      // depth of the bowl at angle a, in metres inside its lip; r from the middle to the lip
     const float north = ss(.5f, 1.f, std::sin(a)), D = mixf(2.35f, 1.15f, ss(-.7f, .35f, std::sin(a) * (1 - in / r))), R = mixf(2.5f, 1.9f, north), t = std::min(1.f, .07f + in / R); float d = D * (std::sqrt(std::max(0.f, 1 - (1 - t) * (1 - t))) - .367f * std::max(0.f, 1 - in / (R * .4f)));
@@ -26,7 +27,7 @@ void skateGround(World& w) {      // while the ground is loaded, before its inde
     quad({BX0, BY0, z1}, {BX1, BY0, z1}, {BX1, BY1, z1}, {BX0, BY1, z1}); quad({BX0, BY1, z1}, {BX1, BY1, z1}, {BX1, BY2, zAt(BX1, BY2)}, {BX0, BY2, zAt(BX0, BY2)}); riversideAdd(w, "rp_skate", o); zf = z0;
 }
 void skateThings(World& w) {
-    if (!w.ground.count("rp_skate")) return; auto& m = w.st; m.frame({0, 0, 0}); const Tint T{206, 203, 196}, ST{150, 152, 152};
+    if (!w.ground.count("rp_skate")) return; auto& m = w.st; m.frame({0, 0, 0}); const Tint T{150, 148, 143}, ST{150, 152, 152};
     m.tint = ST; for (int k = 0; k < NA; k++) { if (std::sin(2 * PI * (k + .5f) / NA) > .95f) continue; vec2 a = dirAt(k), b = dirAt(k + 1); auto P = [&](vec2 d) { const float x = C.x + d.x * RX, y = C.y + d.y * RY; return vec3{x, y, w.groundZ(x + d.x * .12f, y + d.y * .12f) + .012f}; }; m.cyl(P(a), P(b), .03f, .03f, 6, M_ALU, false); }      // steel coping round the lip
     const float z1 = zf + BH; m.cyl({BX0, BY1, z1}, {BX1, BY1, z1}, .03f, .03f, 6, M_ALU); m.tint = T; for (float x : {BX0, BX1}) { const vec3 a{x, BY0, zf - .2f}, b{x, BY2, zf - .2f}, c{x, BY2, zf}, d{x, BY1, z1}, e{x, BY0, z1}; if (x == BX0) { m.tri(a, e, d, M_CONCRETE); m.tri(a, d, c, M_CONCRETE); m.tri(a, c, b, M_CONCRETE); } else { m.tri(a, d, e, M_CONCRETE); m.tri(a, c, d, M_CONCRETE); m.tri(a, b, c, M_CONCRETE); } }
     m.quad({BX1, BY0, zf - .2f}, {BX0, BY0, zf - .2f}, {BX0, BY0, z1}, {BX1, BY0, z1}, M_CONCRETE); m.tint = {60, 62, 62}; for (float z : {.55f, 1.05f}) m.cyl({BX0, BY0 + .06f, z1 + z}, {BX1, BY0 + .06f, z1 + z}, .021f, .021f, 6, M_IRON, false); for (int k = 0; k <= 12; k++) { const float x = mixf(BX0 + .05f, BX1 - .05f, k / 12.f); m.cyl({x, BY0 + .06f, z1}, {x, BY0 + .06f, z1 + 1.05f}, .021f, .021f, 6, M_IRON); }
