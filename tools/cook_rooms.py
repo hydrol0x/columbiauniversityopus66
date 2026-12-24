@@ -25,7 +25,7 @@ def guided(c, a, n, z):
         q = S / W
     return np.expm1(q) * np.maximum(a, .03)
 def srgb(x): x = np.clip(x, 0, 1); return np.where(x < .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055)
-LEVEL, WARMTH = {'marblehall': .38, 'hamhall': .42}, {'marblehall': .45, 'hamhall': .45, 'mathroom': .6, 'oldclass': .6, 'scholar': .45, 'dept': .6, 'narrow': .55, 'gradroom': .5}      # halls of pale marble under few warm lamps: how bright beside a common room, and how much of the lamps' colour the eye takes away (.8 elsewhere)
+LEVEL, WARMTH = {'marblehall': .15, 'hamhall': .28}, {'marblehall': .25, 'hamhall': .45, 'mathroom': .6, 'oldclass': .6, 'scholar': .45, 'dept': .6, 'narrow': .55, 'gradroom': .5}      # halls of pale marble under few warm lamps: how bright beside a common room, and how much of the lamps' colour the eye takes away (.8 elsewhere)
 def one(src, dst, name):      # rods and chains thinner than the search can hit lose their depth and lie on what is behind them
     g = {k: load(f'{src}/{name}.{k}0001.exr') for k in ('lamp', 'day', 'alb', 'nrm', 'z', 'mat')}; W, D, H = map(float, open(f'{src}/{name}.txt').read().split()); z = g['z'][..., :1] / D - 1.25; lamp = g['mat'][..., 0] > 1.5; wall = (g['mat'][..., 0] > .5) & ~lamp; a = np.clip(g['alb'], 0, 1); out = {}; gain = {}
     lum = lambda c: c @ np.array([.2126, .7152, .0722], np.float32)
