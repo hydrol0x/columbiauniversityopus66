@@ -67,15 +67,16 @@ def yew_loose():
     for p, d, u in t.along(m, .0098, .02, .93): S = -S; L = (.030 + .040 * math.sin(math.pi * min(1, .25 + u * .85))) * t.r.uniform(.8, 1.15); yewshoot(t, t.way(p, unit(V(S * t.r.uniform(.75, 1.1), t.r.uniform(.55, .95), t.r.normal(.15, .32))), L, 6, .05, .08), t.r.uniform(.25, .9))
     yewshoot(t, m[7:], .8, ranks=False); return t
 def yew_clipped():
-    """what the shears leave: a crowd of short shoots from cut twigs, most of them turned to the light"""
-    t = Twig(.19, 7); r = t.r
-    for k in range(9): a = (k - 4) / 4; w = t.way(V(.012 * a, -.01, -.03), V(a * .75, 1, .05), .118 * (1 - .40 * a * a), 8, .06); t.stem(w, .0024, .0012, (.34, .26, .16))
-    P = []
-    for _ in range(4000):
-        x, y = r.uniform(-.070, .070), r.uniform(.014, .150)
-        w = math.atan2(y - .083, x); q = .74 + .17 * math.sin(3 * w + .6) + .15 * math.sin(7 * w + 2.1) + .10 * math.sin(11 * w)      # a ragged edge, so that neighbouring cards grow into one another
-        if (x / .078) ** 2 + ((y - .083) / .076) ** 2 > q * q or any((x - p) ** 2 + (y - q) ** 2 < .0118 ** 2 for p, q in P): continue
-        P.append((x, y)); d = unit(V(x * 8 + r.normal(0, .4), .75 + (y - .08) * 5 + r.normal(0, .4), .62 + r.normal(0, .35))); L = r.uniform(.018, .036); yewshoot(t, t.way(V(x, y, r.uniform(-.028, .004)) - d * L * .5, d, L, 4, .05), r.uniform(.15, 1.), .0205, r.random() < .35, .00125)
+    """a piece of the skin of a clipped yew, seen square on: short shoots by the hundred that end in one surface, turned to the light, each a small star or a small feather, night between them; the rim is ragged so that neighbouring cards grow into one another"""
+    t = Twig(.24, 7); r = t.r; P = []
+    for _ in range(9000):
+        x, y = r.uniform(-.112, .112), r.uniform(.008, .232); w = math.atan2(y - .12, x); q = .96 + .05 * math.sin(3 * w + .6) + .05 * math.sin(7 * w + 2.1) + .04 * math.sin(13 * w); e = math.hypot(x / .108, (y - .12) / .108) / q
+        if e > 1 or any((x - p) ** 2 + (y - q) ** 2 < .0106 ** 2 for p, q in P): continue
+        P.append((x, y)); lump = .5 + .5 * math.sin(x * 61 + 1.3) * math.sin(y * 57 + .4); z = -.034 * (1 - lump) - .022 * r.random() - .02 * max(0, e - .7) / .3; lie = r.random() < .45
+        d = unit(V(r.normal(0, .55), .55 + r.normal(0, .45), (.35 if lie else 1.25) + r.normal(0, .2))); L = r.uniform(.020, .040) if lie else r.uniform(.016, .030)
+        yewshoot(t, t.way(V(x, y, z) - d * L * .6, d, L, 4, .05), float(np.clip(r.uniform(.05, .75) * (.5 + .7 * lump), 0, 1)), .0195, lie and r.random() < .6, .0013)
+    for _ in range(60):      # what shows in the depth: old needles, dull and dark, and the twigs
+        a, e = r.uniform(0, 6.283), .060 * math.sqrt(r.random()); w = t.way(V(e * math.cos(a), .10 + e * math.sin(a), -.075), V(r.normal(0, .6), 1, .3), .04, 5, .08); t.stem(w, .0016, .0008, (.17, .13, .09)); yewshoot(t, w, 0., .019, True, .0018)
     return t
 def leafy(t, main, side, leaf, gap, wood, w0=.0018, own=.06):
     """a main stem with side shoots (place 0..1, turn, length, towards the viewer) and leaves on all of them; leaf(place, direction, count, share, towards the tip)"""
