@@ -1,4 +1,6 @@
 #include "sound_mixer.h"
+#include "sound_steps.h"
+#include <set>
 #include <sstream>
 #define STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis.c"
@@ -9,11 +11,10 @@ Mixer& mixer() { static Mixer* m = new Mixer; return *m; }      // never destroy
 
 // ---- the bank ----------------------------------------------------------------------------------------------------------------------------------
 bool Bank::open() {
-    std::istringstream in(readText(assetPath("assets/sound/bank.txt"))); std::string l; std::map<std::string, int> id;
-    while (std::getline(in, l)) {
-        char f[64], n[64]; Clip c; int lp = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %63s %d %d %d %f", f, n, &c.first, &c.count, &lp, &c.add) != 6) continue;
+    std::map<std::string, int> id; std::set<std::string> have; for (int other = VARIED_STEPS ? 1 : 0; other >= 0; other--) { std::istringstream in(readText(assetPath(other ? "assets/sound_varied/bank.txt" : "assets/sound/bank.txt"))); std::string l; while (std::getline(in, l)) {
+        char f[64], n[64]; Clip c; int lp = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %63s %d %d %d %f", f, n, &c.first, &c.count, &lp, &c.add) != 6) continue; if (other) { have.insert(f); const std::string v = std::string("../sound_varied/") + n; snprintf(n, sizeof n, "%s", v.c_str()); } else if (have.count(f)) continue;
         auto it = id.find(n); if (it == id.end()) { it = id.emplace(n, int(files.size())).first; files.emplace_back(new SoundFile); files.back()->name = n; } c.file = it->second; c.loop = lp; fam[f].push_back(int(clips.size())); clips.push_back(c);
-    }
+    } }
     if (clips.empty()) return false;
     // computed here, because nobody can stand still enough to record them: wind in bare twigs, and what a wind does at the opening of the ear
     const int R = 32000, N = 14 * R, X = R; Rng g(5); std::vector<float> a(size_t(N + X)), b(a.size()); float y1 = 0, y2 = 0, z1 = 0, z2 = 0, p1 = 0, p2 = 0, w1 = 0, w2 = 0;
@@ -47,14 +48,14 @@ bool Bank::step(double seconds) {
 bool Mixer::push(const Order& o) { const uint32_t h = head.load(std::memory_order_relaxed); if (h - tail.load(std::memory_order_acquire) >= RING) return false; ring[h % RING] = o; head.store(h + 1, std::memory_order_release); return true; }
 int Mixer::play(int clip, const Ears& e, float fadeIn, double start, bool own, float cutAfter) {
     if (!bank.ready(clip)) return -1; for (int v = 0; v < NV; v++) if (gen[v].load(std::memory_order_acquire) == asked[v] && !live[v].load(std::memory_order_acquire)) {
-        Order o; o.what = 1; o.own = own; o.v = int16_t(v); o.clip = clip; o.g = asked[v] + 1; o.a = fadeIn; o.b = cutAfter; o.start = start; o.e = e; if (!push(o)) return -1; asked[v]++; return v; }
+        Order o; o.what = 1; o.own = own; o.v = int16_t(v); o.clip = clip; o.g = asked[v] + 1; o.a = fadeIn; o.b = cutAfter; o.start = start; o.e = e; if (!push(o)) return -1; asked[v]++; return int((asked[v] & 0x7fffff) << 8) | v; }
     return -1;
 }
-void Mixer::set(int v, const Ears& e) { Order o; o.what = 2; o.v = int16_t(v); o.e = e; push(o); }
-void Mixer::stop(int v, float f) { Order o; o.what = 3; o.v = int16_t(v); o.a = f; push(o); }
+void Mixer::set(int t, const Ears& e) { if (!mine(t)) return; Order o; o.what = 2; o.v = int16_t(voice(t)); o.e = e; push(o); }
+void Mixer::stop(int t, float f) { if (!mine(t)) return; Order o; o.what = 3; o.v = int16_t(voice(t)); o.a = f; push(o); }
 void Mixer::gain(float g) { Order o; o.what = 5; o.a = g; push(o); }
-static const int kLen[8] = {1423, 1787, 2141, 2549, 3067, 3659, 4337, 5051};      // 30 to 105 ms: the size of courts, not of rooms
-void Mixer::room(float rt, float damp, float w, float p, const Tap* t) { Order o; o.what = 4; o.a = rt; o.b = damp; o.start = w; o.e.dl = p; o.own = t != nullptr; if (t) for (int i = 0; i < NT; i++) o.t[i] = t[i]; push(o); }
+static const int kLen[2][8] = {{1423, 1787, 2141, 2549, 3067, 3659, 4337, 5051}, {241, 307, 379, 449, 541, 631, 743, 857}}, kAp[2][2] = {{211, 337}, {67, 113}};      // 30 to 105 ms, the size of courts; 5 to 18 ms, that of a porch or a stair
+void Mixer::room(float rt, float damp, float w, float p, const Tap* t, float small) { Order o; o.what = 4; o.a = rt; o.b = damp; o.start = w; o.e.dl = p; o.e.dr = small; o.own = t != nullptr; if (t) for (int i = 0; i < NT; i++) o.t[i] = t[i]; push(o); }
 
 // ---- the rendering ---------------------------------------------------------------------------------------------------------------------------
 static inline float pole(float hz) { return hz >= 19000 ? 1.f : 1 - std::exp(-2 * PI * hz / Mixer::FS); }
@@ -83,6 +84,16 @@ void Mixer::add(Voice& v, float* L, float* R, float* S, float* O, int n) {
     for (int i = 0; i < n; i++) L[i] += yl[i] * (gl0 + dgl * i); for (int i = 0; i < n; i++) R[i] += yr[i] * (gr0 + dgr * i); if (sd > 1e-6f) for (int i = 0; i < n; i++) S[i] += S1[i] * sd;
     v.zl[0] = l1; v.zl[1] = l2; v.zr[0] = r1; v.zr[1] = r2;
 }
+void Mixer::answer(Tank& T, int which, const float* in, float* L, float* R, int n) {      // eight delays that feed each other
+    if (T.to < 1e-5f && T.wet < 1e-5f) { if (!T.idle) { memset(T.l, 0, sizeof T.l); memset(T.ap, 0, sizeof T.ap); memset(T.z, 0, sizeof T.z); T.idle = true; } return; } T.idle = false; const int* K = kLen[which]; for (int i = 0; i < 8; i++) T.g[i] += (T.gTo[i] - T.g[i]) * .02f; T.wet += (T.to - T.wet) * .02f; const float in8 = .35355f, wet = T.wet; int w = fw;
+    for (int i = 0; i < n; i++, w++) {
+        float x = in[i]; for (int a = 0; a < 2; a++) { float* l = T.ap[a]; const float y = l[(w - kAp[which][a]) & 1023], u = x - .6f * y; l[w & 1023] = u; x = y + .6f * u; }
+        float o[8]; for (int k = 0; k < 8; k++) { const float y = T.l[k][(w - K[k]) & 8191]; T.z[k] += fd * (y - T.z[k]); o[k] = T.z[k] * T.g[k]; }
+        L[i] += wet * (o[0] - o[3] + o[4] - o[7]); R[i] += wet * (o[1] - o[2] + o[5] - o[6]);
+        for (int h = 1; h < 8; h <<= 1) for (int k = 0; k < 8; k++) if (!(k & h)) { const float a = o[k], b = o[k | h]; o[k] = a + b; o[k | h] = a - b; }
+        for (int k = 0; k < 8; k++) T.l[k][w & 8191] = o[k] * in8 + x * (k & 1 ? -.5f : .5f);
+    }
+}
 void Mixer::block(float* out, int n) {
     quiet = tail.load(std::memory_order_relaxed) != head.load(std::memory_order_acquire) ? 0 : std::min(quiet, 1 << 29) + n; const float wake0 = awake; awake = clampf(awake + (quiet < FS * 3 / 4 ? n / (1.2f * FS) : -n / (.5f * FS)), 0, 1);
     for (uint32_t t = tail.load(std::memory_order_relaxed); t != head.load(std::memory_order_acquire); tail.store(++t, std::memory_order_release)) {
@@ -90,7 +101,7 @@ void Mixer::block(float* out, int n) {
         if (o.what == 1) { const Clip& c = bank.clips[size_t(o.clip)]; const SoundFile& f = *bank.files[size_t(c.file)]; *v = Voice(); v->on = true; v->own = o.own; v->s = f.s.data() + c.first; v->n = c.count; v->loop = c.loop; v->inc = double(f.rate) / FS; v->pos = o.start < 0 ? o.start * f.rate * o.e.rate : std::fmod(o.start * f.rate, double(c.count)); v->now = v->to = o.e; v->fade = o.a > 0 ? 0.f : 1.f; v->dfade = o.a > 0 ? 1 / (o.a * FS) : 0; v->left = int(o.b * FS); live[o.v].store(true, std::memory_order_release); gen[o.v].store(o.g, std::memory_order_release); }
         else if (o.what == 2) v->to = o.e;
         else if (o.what == 3) { v->end = true; v->dfade = -1 / (std::max(.005f, o.a) * FS); }
-        else if (o.what == 4) { for (int i = 0; i < 8; i++) fgTo[i] = std::pow(10.f, -3 * kLen[i] / (std::max(.05f, o.a) * FS)); fd = pole(o.b); wetTo = float(o.start); pre = int(clampf(o.e.dl * FS, 1, 8000)); if (o.own && tx >= 1) { tnow ^= 1; for (int i = 0; i < NT; i++) { tap[tnow][i] = o.t[i]; tz[tnow][i] = 0; } tx = 0; } }
+        else if (o.what == 4) { const float rt = std::max(.05f, o.a); for (int q = 0; q < 2; q++) { for (int i = 0; i < 8; i++) tank[q].gTo[i] = std::pow(10.f, -3 * kLen[q][i] / (rt * FS)); tank[q].to = float(o.start) * std::sqrt(q ? o.e.dr : 1 - o.e.dr) * std::pow(10.f, q ? .02f - .45f * std::log10(rt) : .35f - .6f * std::log10(rt)); } /* so that the tail has the strength asked for, however long it is */ fd = pole(o.b); pre = int(clampf(o.e.dl * FS, 1, 8000)); if (o.own && tx >= 1) { tnow ^= 1; for (int i = 0; i < NT; i++) { tap[tnow][i] = o.t[i]; tz[tnow][i] = 0; } tx = 0; } }
         else if (o.what == 5) mgTo = o.a;
     }
     float L[B] = {0}, R[B] = {0}, S[B] = {0}, O[B] = {0}; int nv = 0;
@@ -99,15 +110,7 @@ void Mixer::block(float* out, int n) {
     const int OM = (1 << 15) - 1; for (int i = 0; i < n; i++) ownLine[(ow + i) & OM] = O[i]; const float tx1 = std::min(1.f, tx + float(n) / (.12f * FS));
     for (int s = 0; s < 2; s++) { const bool in = s == tnow; const float w0 = in ? tx : 1 - tx, w1 = in ? tx1 : 1 - tx1; if (w0 <= 0 && w1 <= 0) continue; for (int q = 0; q < NT; q++) { const Tap& t = tap[s][q]; if (t.gl + t.gr <= 0) continue; const int d = int(clampf(t.delay * FS, 1, OM - B)); const float c = pole(t.cut); const float dw = (w1 - w0) / n; float z = tz[s][q]; for (int i = 0; i < n; i++) { const float w = w0 + dw * i; z += c * (ownLine[(ow + i - d) & OM] - z); L[i] += z * t.gl * w; R[i] += z * t.gr * w; } tz[s][q] = z; } }
     tx = tx1; ow = (ow + n) & OM;
-    // the tail: eight delays that feed each other
-    for (float& g : fgTo) { const size_t i = size_t(&g - fgTo); fg[i] += (g - fg[i]) * .02f; } wet += (wetTo - wet) * .02f; const float in8 = .35355f;
-    for (int i = 0; i < n; i++) {
-        preL[fw & 8191] = S[i]; float x = preL[(fw - pre) & 8191]; for (int a = 0; a < 2; a++) { float* l = ap[a]; const int d = a ? 337 : 211; const float y = l[(fw - d) & 1023], u = x - .6f * y; l[fw & 1023] = u; x = y + .6f * u; }
-        float o[8]; for (int k = 0; k < 8; k++) { const float y = fdn[k][(fw - kLen[k]) & 8191]; fz[k] += fd * (y - fz[k]); o[k] = fz[k] * fg[k]; }
-        L[i] += wet * (o[0] - o[3] + o[4] - o[7]); R[i] += wet * (o[1] - o[2] + o[5] - o[6]);
-        for (int h = 1; h < 8; h <<= 1) for (int k = 0; k < 8; k++) if (!(k & h)) { const float a = o[k], b = o[k | h]; o[k] = a + b; o[k | h] = a - b; }
-        for (int k = 0; k < 8; k++) fdn[k][fw & 8191] = o[k] * in8 + x * (k & 1 ? -.5f : .5f); fw++;
-    }
+    for (int i = 0; i < n; i++) preL[(fw + i) & 8191] = S[i]; float in[B]; for (int i = 0; i < n; i++) in[i] = preL[(fw + i - pre) & 8191]; for (int q = 0; q < 2; q++) answer(tank[q], q, in, L, R, n); fw += n;
     // loudness, and a hand on the knob when something comes too near full scale
     float pk = 0; const float dg = (mgTo - mg) * .08f; for (int i = 0; i < n; i++) { const float g = (mg + dg * i / n) * (wake0 + (awake - wake0) * i / n); hpL += .0026f * (L[i] - hpL); hpR += .0026f * (R[i] - hpR); L[i] = (L[i] - hpL) * g; R[i] = (R[i] - hpR) * g; pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i]))); } mg += dg;
     const float want = pk > .7f ? .7f / pk : 1, l0 = lim; lim = want < lim ? want : std::min(want, lim + (1 - lim) * float(n) / (.35f * FS)); auto soft = [](float x) { const float a = std::fabs(x); return a < .7f ? x : std::copysign(.7f + .28f * std::tanh((a - .7f) / .28f), x); };

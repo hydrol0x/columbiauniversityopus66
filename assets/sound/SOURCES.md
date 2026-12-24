@@ -3,8 +3,9 @@
 Every recording below was given to the public domain by the person who made it (Creative Commons CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). They were taken from
 FSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432), an open research collection of clips from freesound.org whose list states the licence of each clip;
 only clips listed there as CC0 were used. The number is the clip's number in that collection and on freesound.org. `tools/cook_sound.py` cuts, cleans, levels and joins them.
-The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording, and so are starling, house sparrow, pigeon, crow, cardinal, blue jay,
-mockingbird and common yellowthroat with their wings (`bird_*.ogg`, `sparrows.ogg`, `starlings.ogg`, `coo.ogg`, `tools/cook_birds.py`). Wind, metal, hum and echoes are computed by the engine while it runs.
+The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording, and so are the cooing of the pigeon, the short call notes of cardinal,
+mockingbird and yellowthroat and the wings of small birds and crows (`tools/cook_birds.py`). Starling, sparrow, crow, jay and cardinal are recordings of these birds, their songs put together anew from single syllables.
+Of mockingbird and yellowthroat there was no free recording: the mockingbird repeats syllables of the other birds listed here, as it does in life, and the song of the yellowthroat is that of a wren, played faster. Wind, metal, hum and echoes are computed by the engine while it runs.
 
 | clip | recorded by | title | used in |
 |---|---|---|---|
@@ -51,12 +52,13 @@ mockingbird and common yellowthroat with their wings (`bird_*.ogg`, `sparrows.og
 | 372548 | askeseverin | Loud air condition/ventilator | plant |
 | 199340 | s9ames | small crowd outside hot weather | murmur |
 | 360702 | eguobyte | Large_crowd_far_away_stereo.wav | murmur |
+| 131991 | a-row | Doorslam.wav | door |
+| 324504 | Adam_N | Door int close.wav | door |
+| 335737 | cabled_mess | Door small hall 01 | door |
+| 406197 | kyles | door metal big heavy close kinda slam thud echo offmic.wav | door |
+| 421487 | vacuumfan7072 | Front door slam.flac | door |
 | 398885 | PHetish | dog.wav | dog |
 | 261846 | nathanvladimirovich | Staten Island Ferry Horn.mp3 | ship |
-| 434024 | JohnsonBrandEditing | Bird, Robin Isolated | robin |
-| 213341 | kvgarlic | CarolinaWrenAgitatedCallJanuary2014.mp3 | wren |
-| 427893 | smokeyvw | Bird Chirps | wren |
-| 271150 | Sevin7 | titmouse call | titmouse |
 | 182529 | keweldog | bird chirps2.wav | finch |
 | 184870 | keweldog | bird chirps5.wav | finch |
 | 197916 | Sclolex | Summer Loop.wav | cicada |
@@ -79,6 +81,13 @@ mockingbird and common yellowthroat with their wings (`bird_*.ogg`, `sparrows.og
 | 328995 | davenatale | Rain in Discovery Park Seattle WA USA Nov 2015.ogg | rain_leaves |
 | 202898 | jongrubbs | EXT_RainInPuddle.wav | rain_puddle |
 | 180949 | jc144940 | water dripping from gutter to gutter.aiff | drip |
+| 398738 | Anthousai | rain - garage - left door.wav | rain_stone |
+| 398739 | Anthousai | rain - garage - back door.wav | rain_grass |
+| 420469 | glitterglass | Rain.wav | rain_cloth |
+| 394792 | LanooskiProductions | Rain Trickle.wav | gutter |
+| 427602 | michorvath | Gutter water spout rain | gutter |
+| 395415 | mosvane | heavy raindrops.wav | drop |
+| 420221 | 14FPanska_Nemec_Petr | 37 - 10 Water drops.WAV | drop |
 | 37299 | Xythe | Thunder.wav | thunder |
 | 191992 | pyer75 | thunder.mp3 | thunder |
 | 253953 | Yoyodaman234 | Thunder 1 | thunder |
@@ -108,3 +117,23 @@ mockingbird and common yellowthroat with their wings (`bird_*.ogg`, `sparrows.og
 | 421791 | markbolden | Walking through leaves | step_leaves.r, step_leaves.s, step_leaves.w |
 | 187381 | jamesrodavidson | Foley Snow Footsteps .wav | step_snow.r, step_snow.s, step_snow.w |
 | 382275 | XiiiSamples | Footsteps in snow.wav | step_snow.r, step_snow.s, step_snow.w |
+| 342160 | Ragu21 | starling bird short voice_04.mp3 | bird_starling.call, starlings |
+| 342161 | Ragu21 | starling bird short voice_03.mp3 | bird_starling.call, starlings |
+| 341899 | Baldirideltasona | pardal V A.wav | bird_sparrow.song, sparrows |
+| 129355 | Bernardomatasoto | paloma.wav | bird_pigeon.off |
+| 153277 | gerardcatala | Beating wings of a pigeon | bird_pigeon.off |
+| 207387 | sinewave1kHz | pigeon_take_off | bird_pigeon.off |
+| 231270 | melc91 | (suddenly) flying pigeons in Istanbul.mp3 | bird_pigeon.off |
+| 414671 | zouzmusic | short pigeon wing flap | bird_pigeon.off |
+| 182090 | qubodup | U.S. National Park Service - American Crow.flac | bird_crow.song |
+| 389609 | 16coreyn | Crows-Clean_mixdown.wav | bird_crow.song |
+| 344678 | akooiman | BirdCallBackyard2016Long.wav | bird_cardinal.song, bird_mockingbird.song |
+| 57906 | cognito perceptu | blue jay.wav | bird_jay.song, bird_mockingbird.song |
+| 57907 | cognito perceptu | blue jays.wav | bird_jay.song |
+| 213341 | kvgarlic | CarolinaWrenAgitatedCallJanuary2014.mp3 | bird_mockingbird.song, wren |
+| 271150 | Sevin7 | titmouse call | bird_mockingbird.song, titmouse |
+| 342163 | Ragu21 | starling bird short voice_01.mp3 | bird_mockingbird.song, bird_starling.call, bird_starling.song, starlings |
+| 342164 | Ragu21 | starling bird twitter.mp3 | bird_mockingbird.song, bird_starling.call, bird_starling.song, starlings |
+| 369546 | cafity | Birds chirping | bird_mockingbird.song, bird_sparrow.song, sparrows |
+| 427893 | smokeyvw | Bird Chirps | bird_mockingbird.song, bird_yellowthroat.song, wren |
+| 434024 | JohnsonBrandEditing | Bird, Robin Isolated | bird_mockingbird.song, robin |
