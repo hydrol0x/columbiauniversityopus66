@@ -97,6 +97,13 @@ for name in A[3:]:
             v = calm(v, f, 2, 8)
         en = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', en); en = en.reshape(-1, 2); cn2 = np.bincount(en.ravel(), minlength=len(v))[:, None]; mid_ = v[(v[:, 2] < 1.0) & (np.abs(rest[:, 1]) < .24)].mean(0); out_ = (v - mid_) * [1, 1, 0]; out_ /= np.maximum(np.linalg.norm(out_, axis=1, keepdims=True), 1e-6); low_ = np.clip((1.02 - v[:, 2]) / .06, 0, 1) * np.clip((.24 - np.abs(rest[:, 1])) / .02, 0, 1); v1 = v.copy()
         for _ in range(60): s_ = np.zeros_like(v); np.add.at(s_, en[:, 0], v[en[:, 1]]); np.add.at(s_, en[:, 1], v[en[:, 0]]); v = v + out_ * (np.maximum(((s_ / cn2 - v) * out_).sum(1), 0) * .8 * low_)[:, None]      # hanging cloth goes straight over a hollow: between the legs, under the belt
+        if name == 'tee':      # behind, light cloth falls close along the seat instead of standing off below the bag
+            pull_ = np.zeros_like(v)
+            for i in np.nonzero((v[:, 2] < 1.10) & (v[:, 0] < mid_[0] + .03) & (np.abs(rest[:, 1]) < .24))[0]:
+                q, n, _, d_ = jt.find_nearest(Vector(v[i])); more = d_ - .024 - .010 * float(np.clip((.98 - v[i][2]) / .08, 0, 1))
+                if more > 0 and (Vector(v[i]) - q).dot(n) > 0: pull_[i] = -out_[i] * min(more, .035) * .8
+            for _ in range(12): s_ = np.zeros_like(v); np.add.at(s_, en[:, 0], pull_[en[:, 1]]); np.add.at(s_, en[:, 1], pull_[en[:, 0]]); pull_ = .4 * pull_ + .6 * s_ / cn2
+            v = v + pull_; print('   seat: drawn in by %.1f cm at most' % (100 * np.linalg.norm(pull_, axis=1).max()))
         print('   hollows bridged: %.1f cm at most' % (100 * np.linalg.norm(v - v1, axis=1).max()))
     # the draped shape is the fine one
     tri_v = vi[lp]; v = unfold(v, tri_v); hn = pack.normals(v, tri_v); own = BVHTree.FromPolygons(v.tolist(), f); others = [trees['body']]
