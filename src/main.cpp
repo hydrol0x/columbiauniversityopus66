@@ -196,12 +196,14 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
             for (int k = 0; k < 90; k++) { C = {}; C.on = k > 9; a.r.people = all; a.r.frame(a.cam, .016f, 0); if (C.on) { t[0].push_back(C.see); t[1].push_back(C.shade); t[2].push_back(C.see + C.shade); dr = std::max(dr, C.draws); tri = std::max(tri, C.tris); } } C = {};
             for (auto& v : t) std::sort(v.begin(), v.end()); fprintf(stderr, "cost at %.1f m: seen %.3f ms, shadows %.3f, together %.3f (best %.3f); %d draws, %d triangles at most\n", far, t[0][40], t[1][40], t[2][40], t[2][0], dr, tri); if (crowd) a.r.people.clear(); continue;
         }
+#ifndef __EMSCRIPTEN__
         if (l == "birds cost") {      // in the view of the last picture: frames with and without the birds by turns; and what a step of their lives costs the processor
             a.r.accum = -1; a.r.still = false; const std::vector<BirdDraw> all = gBirdDraws; std::vector<double> t[2]; double tri[2] = {0, 0}, dr[2] = {0, 0}; GLuint q; glGenQueries(1, &q);
             for (int k = 0; k < 616; k++) { const bool on = k / 7 & 1; gBirdDraws = on ? all : std::vector<BirdDraw>(); if (k % 7 > 2) { glFinish(); glBeginQuery(GL_TIME_ELAPSED, q); } a.r.frame(a.cam, .016f, 0); if (k % 7 > 2) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); t[on].push_back(double(ns) * 1e-6); tri[on] += (a.r.stats[0] + a.r.stats[2]) / 176.; dr[on] += a.r.stats[1] / 176.; } }
             auto mid = [](std::vector<double>& v) { std::sort(v.begin(), v.end()); double m = 0; for (size_t i = v.size() / 4; i < v.size() * 3 / 4; i++) m += v[i]; return m / double(v.size() * 3 / 4 - v.size() / 4); }; const double off = mid(t[0]), with = mid(t[1]); gBirdDraws = all; const double c0 = nowSeconds(); double worst = 0; for (int k = 0; k < 600; k++) { const double c = nowSeconds(); birdsStep(startMoment(a), a.cam.p, {0, 0, -99}, {0, 0}, 1 / 60.f); worst = std::max(worst, nowSeconds() - c); } const double c1 = nowSeconds();
             fprintf(stderr, "birds: %zu drawn of %d; %.3f ms without, %.3f ms with; %.0f draws, %.0f triangles more; a step %.3f ms, the longest %.2f ms\n", all.size(), birdsCount(), off, with, dr[1] - dr[0], tri[1] - tri[0], (c1 - c0) / 600 * 1e3, worst * 1e3); continue;
         }
+#endif
         if (l.rfind("birds ", 0) == 0) { birdsLine(l, startMoment(a), a.cam.p); continue; }      // "birds on", off; "birds eye x y z", "birds wait SECONDS", "birds walker x y vx vy": lets them live between pictures, somebody walks there
         if (l.rfind("people ", 0) == 0) { gPeople.set(l == "people filmed" ? People::FILMED : l == "people few" ? People::FEW : People::OFF); continue; }      // needs --people on the command line
         if (l.rfind("tune ", 0) == 0) { float* q = a.r.tune; sscanf(l.c_str() + 5, "%f %f %f %f %f %f %f %f", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6, q + 7); continue; }
