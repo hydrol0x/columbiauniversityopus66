@@ -49,6 +49,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain |
 | N | Sound off and on |
 | , and . | Exposure |
+| J | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](docs/HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
 | R, H | Toggle screen-space reflections, toggle help |
 
 ## Sound
