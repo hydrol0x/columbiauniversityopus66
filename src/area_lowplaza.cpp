@@ -260,7 +260,7 @@ void flagFoot(World& w) {
     w.addProto(std::move(P)); }
     {   // wreath of laurel in green bronze on the south side of the west pole's die, open at the top (owner's film, 1708)
         Proto P; P.name = "flag_wreath"; P.nlod = 3; P.dist[0] = 9; P.dist[1] = 26; P.dist[2] = 90; P.radius = .3f; const float R = .175f;
-        for (int l = 0; l < 3; l++) { MeshBuilder b; b.frame({0, 0, 0}); const Tint VB{104, 152, 136};
+        for (int l = 0; l < 3; l++) { MeshBuilder b; b.frame({0, 0, 0}); const Tint VB{128, 178, 160};
             for (int s = -1; s <= 1; s += 2) { std::vector<vec3> stem; const int n = l == 0 ? 22 : l == 1 ? 12 : 7; auto at = [&](float t) { const float a = -PI / 2 + s * mixf(-.10f, PI - .22f, t); return vec3{R * std::cos(a), -.018f, R * std::sin(a)}; };
                 for (int k = 0; k <= n; k++) stem.push_back(at(float(k) / n)); b.tint = mul(VB, .62f); b.tube(stem, l ? .026f : .022f, l ? 5 : 8, M_BRONZE);
                 for (int k = 0; k < n; k++) for (int row = 0; row < (l == 2 ? 1 : 3); row++) { const float t = (k + .5f + .33f * (row % 2)) / (n + .4f), e = (row - 1) * .62f, len = (l == 0 ? .066f : l == 1 ? .10f : .16f) * (1 - .25f * t), wd = l == 0 ? .0135f : l == 1 ? .021f : .040f; const vec3 q = at(t), d0 = normalize(at(t + .02f) - q), o0 = normalize(vec3{q.x, 0, q.z}); const vec3 d = normalize(d0 + o0 * (e * .75f)), sd = normalize(cross(d, vec3{0, -1, 0}));
@@ -275,7 +275,7 @@ void flagFoot(World& w) {
 }
 void flagpole(World& w, vec2 c, bool east) {                              // 25 m: octagonal bench and die, bronze foot, white pole; gilt eagle (west) or the King's Crown (east)
     flagFoot(w); MeshBuilder& b = w.st; const float z = w.groundZ(c.x, c.y); b.frame({c.x, c.y, z}, PI / 8); const float q = 1 / std::cos(PI / 8); auto oct = [&](std::vector<vec2> p, Tint t, float k = 1) { for (auto& a : p) a.x *= q; b.tint = mul(t, k); size_t v0 = b.v.size(); b.lathe(p, 8, {0, 0, 0}, G, 0, 2 * PI, false); for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255; };
-    const Tint BN{226, 226, 218}, DI{226, 230, 224};      /* grey-white, greenish where it drips (sept 1706) */ const float A = .875f, B = .818f, T = std::tan(PI / 8);
+    const Tint BN{214, 224, 228}, DI{212, 226, 228};      /* grey-white, greenish where it drips (sept 1706) */ const float A = .875f, B = .818f, T = std::tan(PI / 8);
     oct({{1.44f, -.1f}, {1.44f, .040f}, {1.43f, .050f}, {1.20f, .056f}}, {208, 206, 186}); oct({{1.25f, .03f}, {1.27f, .06f}, {1.390f, .335f}, {1.395f, .352f}, {1.387f, .362f}, {1.375f, .365f}, {.7f, .372f}}, BN); oct({{A, .972f}, {A - .013f, .985f}, {.66f, .985f}}, DI); oct({{B, 1.208f}, {B - .010f, 1.218f}, {.4f, 1.220f}}, DI, .98f);
     auto face = [&](vec3 p, vec3 q, vec3 r, vec3 s, Tint t) { b.tint = t; size_t v0 = b.v.size(); b.quad(p, q, r, s, G); for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255; };
     for (int k = 0; k < 8; k++) { b.frame({c.x, c.y, z}, k * PI / 4); const bool text = k == (east ? 6 : 2);

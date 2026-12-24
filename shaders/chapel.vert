@@ -9,5 +9,5 @@ void main() {
 #ifdef SEAT
     float c = cos(aI.w), s = sin(aI.w); p = vec3(aP.x * c - aP.y * s, aP.x * s + aP.y * c, aP.z) + aI.xyz; n = vec3(aN.x * c - aN.y * s, aN.x * s + aN.y * c, aN.z); k = (.30 + .70 * smoothstep(.05, .85, aP.z)) * (.62 + .38 * n.z);
 #endif
-    vP = p; vN = n; vUV = aUV; vC = vec4(aC.rgb, floor(aC.a * 255. + .5)); vE = (uDay * aD.rgb * aD.rgb + uDoor * mix(vec3(1.02, .84, .64), vec3(1.), max(n.z, 0.)) * (aD.a * aD.a * (.32 + 1.1 * max(n.z, 0.))) + uLamp.x * aL.rgb * aL.rgb) * k; gl_Position = uVP * vec4(p + uAt, 1.);
+    vP = p; vN = n; vUV = aUV; vC = vec4(aC.rgb, floor(aC.a * 255. + .5)); vE = (uDay * aD.rgb * aD.rgb + uDoor * mix(vec3(1.05, .70, .42) * mix(.16, .8, smoothstep(4., -11., aP.x)), vec3(1.), max(n.z, 0.)) * (aD.a * aD.a * (.32 + 1.1 * max(n.z, 0.))) + uLamp.x * aL.rgb * aL.rgb) * k; gl_Position = uVP * vec4(p + uAt, 1.);
 }

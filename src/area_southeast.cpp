@@ -145,19 +145,6 @@ void cornerBed(World& w) {
     wrap(w, "burlap_s1", {37.4f, -208.5f}, {33.9f, -208.5f}, .90f, .72f, 13); wrap(w, "burlap_s3", {28.4f, -208.6f}, {27.8f, -208.6f}, .66f, .60f, 15);
 }
 
-// The bolted steel ramp from the library's side door over its steps: a sloping deck, a square landing on legs, a steeper run down along the walk, pipe rails (tour 1672, 1680, 1690)
-void steelRamp(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); const Tint BLK{34, 35, 38}, DECK{84, 88, 94}; auto gz = [&](float x, float y) { return w.groundZ(x, y); };
-    auto slab = [&](vec3 a, vec3 b, float hw) { const vec2 d = normalize(vec2{b.x - a.x, b.y - a.y}); const vec3 s{-d.y * hw, d.x * hw, 0}, t{0, 0, .09f}; m.tint = DECK; m.quad(a - s, b - s, b + s, a + s, M_IRON); m.tint = BLK; m.quad(a - s - t, b - s - t, b - s, a - s, M_IRON); m.quad(b + s - t, a + s - t, a + s, b + s, M_IRON); m.quad(b - s - t, b + s - t, b + s, b - s, M_IRON); m.quad(a + s - t, a - s - t, a - s, a + s, M_IRON); m.quad(a + s - t, b + s - t, b - s - t, a - s - t, M_IRON); };
-    auto rail = [&](vec3 a, vec3 b, int n) { m.tint = BLK; for (float h : {.48f, .96f}) m.tube({a + vec3{0, 0, h}, b + vec3{0, 0, h}}, h > .9f ? .021f : .017f, 6, M_IRON); for (int k = 0; k <= n; k++) { const vec3 p = a + (b - a) * (float(k) / n); m.cyl(p - vec3{0, 0, .09f}, p + vec3{0, 0, .96f}, .019f, .019f, 6, M_IRON, false); } };
-    auto leg = [&](float x, float y, float z) { m.tint = BLK; m.cyl({x, y, gz(x, y) - .02f}, {x, y, z - .05f}, .019f, .019f, 6, M_IRON, false); m.box({x - .05f, y - .05f, gz(x, y) - .02f}, {x + .05f, y + .05f, gz(x, y) + .012f}, M_IRON, 16); };
-    const float ys = -224.92f, yn = -223.92f, x0 = 40.05f, x1 = 43.72f, x2 = 45.38f, yp = -223.28f, ye = -220.15f, xw = 44.28f, z0 = 41.30f, z1 = 41.04f, z2 = gz(44.8f, ye) + .035f, ym = (ys + yn) / 2, xm = (xw + x2) / 2;
-    slab({x0, ym, z0}, {x1, ym, z1}, .50f); slab({x1, (ys + yp) / 2, z1}, {x2, (ys + yp) / 2, z1}, (yp - ys) / 2); slab({xm, yp, z1}, {xm, ye, z2}, (x2 - xw) / 2);
-    rail({x0, ys, z0}, {x1, ys, z1}, 3); rail({x0 + .9f, yn, z0 - .06f}, {x1, yn, z1}, 2); rail({x1, ys, z1}, {x2, ys, z1}, 1); rail({x1, yn, z1}, {x1, yp, z1}, 1); rail({x1, yp, z1}, {xw, yp, z1}, 1); rail({x2, ys, z1}, {x2, yp, z1}, 1); rail({x2, yp, z1}, {x2, ye, z2}, 2); rail({xw, yp, z1}, {xw, ye, z2}, 2);
-    for (float x : {x1, x2}) for (float y : {ys, yp}) leg(x, y, z1); for (float y : {ys, yn}) { const float z = z0 + (z1 - z0) * .55f; leg(41.95f, y, z); m.cyl({41.55f, y, z}, {42.35f, y, gz(42.35f, y) + .30f}, .014f, .014f, 5, M_IRON, false); m.cyl({42.35f, y, z - .03f}, {41.55f, y, gz(42.0f, y) + .30f}, .014f, .014f, 5, M_IRON, false); } for (float y : {-222.2f, -221.3f}) { const float z = mixf(z1, z2, (y - yp) / (ye - yp)); for (float x : {xw, x2}) leg(x, y, z); m.tube({{xw, y, gz(xw, y) + .03f}, {x2, y, gz(x2, y) + .03f}}, .017f, 5, M_IRON); }
-    m.tint = {};
-}
-
 // ---- 114th Street ----
 // XL, XR: axes of the two piers; x0, x1: walls of the halls on either side
 void gate114(World& w, float XL, float XR, float x0, float x1, bool words) {
@@ -223,6 +210,6 @@ void flagRow(World& w) {
     }
 }
 // maroon board on two short posts at the corner of the hedge, for people coming down the steps by Hamilton (1316)
-void build(World& w) { protos(w); cornerPlants(w); steelRamp(w); walkLamps(w); poles(w); flagRow(w); amringe(w); court(w); forecourt(w); gate114(w, 44.2f, 49.4f, 41.4f, 55.0f, true); gate114(w, -50.7f, -45.5f, -54.45f, -42.6f, false); pavilion(w); }
+void build(World& w) { protos(w); cornerPlants(w); /* the bolted steel ramp of the tour is gone in September 2025 (312) */ walkLamps(w); poles(w); flagRow(w); amringe(w); court(w); forecourt(w); gate114(w, 44.2f, 49.4f, 41.4f, 55.0f, true); gate114(w, -50.7f, -45.5f, -54.45f, -42.6f, false); pavilion(w); }
 }  // namespace
 static Own reg({}, build, 1), late({}, [](World& w) { cornerBed(w); hamiltonBed(w); }, 2);
