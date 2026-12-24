@@ -47,9 +47,9 @@ Brick band(vec2 p, int k) {
 Brick pave(vec2 p, int kind) {
     ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(65535u, 16384u, 65535u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, EDGEN))) e = texelFetch(uEdge, c, 0); int zone = int(e.y >> 13u); float gap = 9.;
     if ((e.x & 4095u) != 4095u) {
-        vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy; float a = float(e.x & 4095u) * .00153548127; vec2 d = vec2(cos(a), sin(a)); float o = dot(f, vec2(-d.y, d.x)) + float(e.y & 4095u) * .001 - 2.; uint ph = e.x >> 12u | (e.y >> 12u & 1u) << 4u;
-        if ((e.z & 4095u) != 4095u) { float a2 = float(e.z & 4095u) * .00153548127; vec2 d2 = vec2(cos(a2), sin(a2)); float o2 = dot(f, vec2(-d2.y, d2.x)) + float(e.w & 4095u) * .001 - 2.; bool notch = (e.w >> 13u & 1u) == 1u; if (notch ? o2 > o : o2 < o) { d = d2; o = o2; ph = e.z >> 12u | (e.w >> 12u & 1u) << 4u; } }
-        if (kind > 0) gap = abs(o); else if (o > -.03) {
+        vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy; float a = float(e.x & 4095u) * .00153548127; vec2 d = vec2(cos(a), sin(a)); float o = dot(f, vec2(-d.y, d.x)) + float(e.y & 4095u) * .001 - 2., low = -.03; uint ph = e.x >> 12u | (e.y >> 12u & 1u) << 4u;
+        if ((e.z & 4095u) != 4095u) { float a2 = float(e.z & 4095u) * .00153548127; vec2 d2 = vec2(cos(a2), sin(a2)); float o2 = dot(f, vec2(-d2.y, d2.x)) + float(e.w & 4095u) * .001 - 2.; bool notch = (e.w >> 13u & 1u) == 1u; if (notch) low = -.17; /* bricks at a mitre reach the round of the kerb */ if (notch ? o2 > o : o2 < o) { d = d2; o = o2; ph = e.z >> 12u | (e.w >> 12u & 1u) << 4u; } }
+        if (kind > 0) gap = abs(o); else if (o > low) {
             int kerb = int(e.w >> 14u); bool two = kerb == 1 && zone < 3 && p.y > 52.; float W = zone > 4 ? FW : PW, B = two ? PL + PW : kerb == 3 ? PL + 2. * PW : float(kerb) * W, u = dot(p, d) + (ph > 0u ? float(ph - 1u) * .0133226 : 0.), s = 3.; o = max(o, 0.); if (two) { o += PW; B += PW; kerb = 3; }      // 3: a course set across between two along the kerb; before Uris Hall it touches the kerb. On a curve the bricks are counted along it
             if (o < B) { Brick b; float c = o - PW; if (kerb == 3 && c > 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(two ? o - PW : o, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
         }

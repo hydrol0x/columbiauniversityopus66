@@ -13,6 +13,17 @@ bool inside(const SurfTri& t, vec2 p, float z) {
     vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-7f) return false; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v;
     return u > -1e-3f && v > -1e-3f && q > -1e-3f && std::fabs(u * t.a.z + v * t.b.z + q * t.c.z - z) < .12f;
 }
+// The outline rounds its corners in facets of a few centimetres. The courses do not follow those: they run on to a mitre and are cut to the round of the kerb.
+void mitre(std::vector<Seg>& S) {
+    std::unordered_map<uint64_t, int> at; auto K = [](vec2 p, int i, int j) { return uint64_t(uint32_t(int(std::floor(p.x * 50)) + i + 50000)) << 32 | uint32_t(int(std::floor(p.y * 50)) + j + 50000); }; for (size_t k = 0; k < S.size(); k++) at[K(S[k].a, 0, 0)] = int(k);
+    auto next = [&](int k) { for (int c = 0; c < 9; c++) { auto it = at.find(K(S[size_t(k)].b, c % 3 - 1, c / 3 - 1)); if (it != at.end() && it->second != k && S[size_t(it->second)].cls == S[size_t(k)].cls && length(S[size_t(it->second)].a - S[size_t(k)].b) < .02f) return it->second; } return -1; }; auto len = [&](int k) { return length(S[size_t(k)].b - S[size_t(k)].a); };
+    std::vector<uint8_t> gone(S.size(), 0); for (int k = 0; k < int(S.size()); k++) { if (gone[size_t(k)] || len(k) < .45f) continue; std::vector<int> c; float total = 0; int n = next(k); while (n >= 0 && n != k && len(n) < .32f && total < 1.f && c.size() < 12) { c.push_back(n); total += len(n); n = next(n); }
+        if (c.empty() || n < 0 || n == k || total >= 1.f || len(n) < .45f || gone[size_t(n)]) continue; auto &s = S[size_t(k)], &t = S[size_t(n)]; if (std::fabs(std::remainder(t.th - s.th, 2 * PI)) < .25f) continue;
+        const vec2 u = normalize(s.b - s.a), v = normalize(t.b - t.a); const float den = cross(u, v); if (std::fabs(den) < .2f) continue; const vec2 X = s.a + u * (cross(t.a - s.a, v) / den); if (length(X - s.b) > .6f || length(X - t.a) > .6f || dot(X - s.a, u) < .2f || dot(t.b - X, v) < .2f) continue; s.b = X; t.a = X; for (int q : c) gone[size_t(q)] = 1; }
+    // a step of a hand's breadth between two edges in line is no edge of its own
+    for (int k = 0; k < int(S.size()); k++) { const int m = gone[size_t(k)] || len(k) < .3f ? -1 : next(k), n = m >= 0 && !gone[size_t(m)] && len(m) < .16f ? next(m) : -1; if (n >= 0 && n != k && len(n) > .3f && std::fabs(std::remainder(S[size_t(n)].th - S[size_t(k)].th, 2 * PI)) < .12f && std::fabs(std::remainder(S[size_t(m)].th - S[size_t(k)].th, 2 * PI)) > .5f) gone[size_t(m)] = 1; }
+    size_t o = 0; for (size_t k = 0; k < S.size(); k++) if (!gone[k]) S[o++] = S[k]; S.resize(o);
+}
 // Where the direction changes the border between the two is ragged at first, for it follows cells and slanted beds. A mason sets one straight band across the mouth of the walk: every ragged
 // piece becomes one line along its longer way, where the paving is narrowest. True corners, with a long run either way, stay.
 void straighten(const std::vector<uint8_t>& cls, std::vector<uint8_t>& zone, int W, int H) {
@@ -27,7 +38,10 @@ void straighten(const std::vector<uint8_t>& cls, std::vector<uint8_t>& zone, int
             // the narrowest place for it, and which way lies on its low side
             const int lo = k ? y0 : x0, hi = k ? y1 : x1, mid = ((k ? x0 + x1 : y0 + y1)) / 2; int best = 1 << 30, c = lo, side = 0; for (auto& e : E[k]) side += (k ? at(e.first, e.second - 1) : at(e.first - 1, e.second)) == 1 ? 1 : -1;
             for (int q = lo; q <= hi; q++) { int n = 0; for (auto& e : E[k]) n += (k ? e.second : e.first) == q; int wide = 0; for (int d = -1; d <= 1; d += 2) for (int t = d < 0 ? mid - 1 : mid; wide < 400; t += d) { if (k ? !(at(t, q) && at(t, q - 1)) : !(at(q, t) && at(q - 1, t))) break; wide++; } if (!wide) continue; const int cost = wide * 4 - n; if (cost < best) { best = cost; c = q; } }
-            for (int y = y0 - (k ? 0 : 2); y < y1 + (k ? 0 : 2); y++) for (int x = x0 - (k ? 2 : 0); x < x1 + (k ? 2 : 0); x++) { const int z = at(x, y); if (!z || z > 2) continue; const uint8_t to = ((k ? y : x) < c) == (side > 0) ? 1 : 2; if (z != to) { zone[size_t(y) * W + x] = to; changed++; } } }
+            // kept only where it leaves less border than there was: an island, or a piece with borders on two sides, is no mouth of a walk
+            const int ax = x0 - (k ? 2 : 0), bx = x1 + (k ? 2 : 0), ay = y0 - (k ? 0 : 2), by = y1 + (k ? 0 : 2); auto border = [&] { int n = 0; for (int y = ay; y <= by; y++) for (int x = ax; x <= bx; x++) n += (x >= 0 && y >= 0 && x <= W && y <= H) ? int(up(x, y)) + int(right(x, y)) : 0; return n; };
+            const int was = border(); std::vector<std::pair<size_t, uint8_t>> old; for (int y = ay; y < by; y++) for (int x = ax; x < bx; x++) { const int z = at(x, y); if (!z || z > 2) continue; const uint8_t to = ((k ? y : x) < c) == (side > 0) ? 1 : 2; if (z != to) { old.push_back({size_t(y) * W + x, uint8_t(z)}); zone[size_t(y) * W + x] = to; } }
+            if (border() < was) changed += int(old.size()); else for (auto& q : old) zone[q.first] = q.second; }
         if (!changed) break;
     }
 }
@@ -63,12 +77,13 @@ void pavingMap(const World& w, PaveMap& m) {
         if (part.size() < 70 && touch * 3 > int(std::sqrt(float(part.size())) * 4)) for (int k : part) zone[size_t(k)] = uint8_t(3 - zone[size_t(k)]); } }
     places(true);
     straighten(cls, zone, W, H);
+    mitre(seg);
     // where two directions meet, a band divides them, on the side of the rows along y
     const size_t kerbs = seg.size(); auto other = [&](int i, int j, int di, int dj) { int x = i + di, y = j + dj; if (x < 0 || y < 0 || x >= W || y >= H) return false; size_t k = size_t(j) * W + i, q = size_t(y) * W + x; return zone[k] == 2 && cls[q] == cls[k] && zone[q] != 2; };
     for (int s = -1; s <= 1; s += 2) { for (int i = 0; i < W; i++) for (int j = 0; j < H; j++) if (other(i, j, s, 0)) { int e = j; while (e < H && other(i, e, s, 0)) e++; float x = m.x0 + (i + (s > 0)) * m.s, ya = m.y0 + j * m.s, yb = m.y0 + e * m.s; seg.push_back(s > 0 ? Seg{{x, ya}, {x, yb}, PI / 2, 9} : Seg{{x, yb}, {x, ya}, -PI / 2, 9}); j = e; }
         for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) if (other(i, j, 0, s)) { int e = i; while (e < W && other(e, j, 0, s)) e++; float y = m.y0 + (j + (s > 0)) * m.s, xa = m.x0 + i * m.s, xb = m.x0 + e * m.s; seg.push_back(s > 0 ? Seg{{xb, y}, {xa, y}, PI, 9} : Seg{{xa, y}, {xb, y}, 0, 9}); i = e; } }
     // the two nearest lines of every cell
-    struct Near { float d; int k; }; std::vector<Near> best(size_t(W) * H * 2, {1e9f, -1}); const float R = 1.05f; const float U = 4092.f / (2 * PI); auto turn = [&](float th) { int q = int(std::lround((th < 0 ? th + 2 * PI : th) * U)); return q >= 4092 ? q - 4092 : q; }; auto dir = [&](int q) { float a = q / U; vec2 d{std::cos(a), std::sin(a)}; for (float* f : {&d.x, &d.y}) if (std::fabs(*f) < 1e-4f) *f = 0; return d; };
+    struct Near { float d; int k; }; std::vector<Near> best(size_t(W) * H * 2, {1e9f, -1}); const float R = .72f;      /* half a cell across and the widest border */ const float U = 4092.f / (2 * PI); auto turn = [&](float th) { int q = int(std::lround((th < 0 ? th + 2 * PI : th) * U)); return q >= 4092 ? q - 4092 : q; }; auto dir = [&](int q) { float a = q / U; vec2 d{std::cos(a), std::sin(a)}; for (float* f : {&d.x, &d.y}) if (std::fabs(*f) < 1e-4f) *f = 0; return d; };
     auto off = [&](const Seg& s, vec2 p) { vec2 d = dir(turn(s.th)); return cross(d, p - (s.a + s.b) * .5f); };      // distance of p from the line, positive on the paving
     {   // along a curve the bricks are counted from facet to facet, so that the courses run through; what is left over at the end is shared out among the facets
         const float T = 7 * .0590f; std::unordered_map<uint64_t, int> at; auto K = [](vec2 p, int i, int j) { return uint64_t(uint32_t(int(std::floor(p.x * 50)) + i + 50000)) << 32 | uint32_t(int(std::floor(p.y * 50)) + j + 50000); }; for (size_t k = 0; k < kerbs; k++) at[K(seg[k].a, 0, 0)] = int(k);
@@ -90,7 +105,7 @@ void pavingMap(const World& w, PaveMap& m) {
         size_t k = size_t(j) * W + i; vec2 p{m.x0 + (i + .5f) * m.s, m.y0 + (j + .5f) * m.s}; int zn = zone[k]; if (!zn) { int n[8] = {0}; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < W && y < H) n[zone[size_t(y) * W + x]]++; } zn = 1; for (int q = 2; q < 8; q++) if (n[q] > n[zn]) zn = q; }
         uint16_t* o = &m.t[k * 4]; o[0] = o[2] = 65535;      // direction 12 bits (4095: none), place of the bricks 5 bits, distance 12 bits (mm), then the way the herringbone runs, or whether the corner points inwards and the kind of border
          o[1] = uint16_t(zn << 13); o[3] = uint16_t(border(p) << 14); auto put = [&](int q, int s) { auto& g = seg[size_t(s)]; o[q] = uint16_t(turn(g.th) | (g.ph & 15) << 12); o[q + 1] = uint16_t((o[q + 1] & 0xE000) | (g.ph >> 4) << 12 | std::clamp(int(std::lround((off(g, p) + 2) * 1000)), 0, 4095)); }; int a = best[k * 2].k, b = best[k * 2 + 1].k; if (a >= 0) put(0, a);
-        if (a >= 0 && b >= 0) { put(2, b); auto &s = seg[size_t(a)], &t = seg[size_t(b)]; vec2 far = length(t.a - s.a) + length(t.a - s.b) > length(t.b - s.a) + length(t.b - s.b) ? t.a : t.b; if (off(s, far) < -.01f) o[3] |= 1 << 13; }      // a corner that points into the paving
+        if (a >= 0 && b >= 0) { put(2, b); auto &s = seg[size_t(a)], &t = seg[size_t(b)]; vec2 far = length(t.a - s.a) + length(t.a - s.b) > length(t.b - s.a) + length(t.b - s.b) ? t.a : t.b; const vec2 m1 = far.x == t.a.x && far.y == t.a.y ? t.b : t.a; if (off(s, far) < -.01f && std::min(length(m1 - s.a), length(m1 - s.b)) < .05f) o[3] |= 1 << 13; }      // a corner that points into the paving
     }
 }
 // covers let into the brick, placed from the frames named (film seconds); level with the paving
