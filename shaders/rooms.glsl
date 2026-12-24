@@ -11,9 +11,10 @@ vec3 roomPicture(vec3 o, vec3 d, vec3 S, float pic, vec3 tint, vec3 lamp, float 
     vec3 p = clamp(o / S, vec3(.002, 0., .002), vec3(.998)), v = d / S; if (mir) { p.x = 1. - p.x; v.x = -v.x; } vec3 av = max(abs(v), vec3(1e-5)), e = (step(vec3(0.), v) - p * sign(v + 1e-9)); e = max(e, vec3(0.)) / av; float t1 = min(e.y, min(e.x, e.z));
     float hw = hf < .5 ? 1. : .5, W = 1024. * hw * exp2(-step(float(textureSize(uRooms, 0).x), 600.)), lod = max(0., log2(px * dist * W / S.x * .85) - LODB), m = .5 * exp2(lod) / W; vec4 fit = vec4(hf > 1.5 ? .5 : 0., 0., hw, 1.);
 #define ROOMAT(q) vec3(fit.xy + fit.zw * vec2(clamp((q).x, m, 1. - m), 1. - clamp((q).y, .001, .999)), code)
-    int n = dist < 14. ? 20 : dist < 45. ? 14 : dist < 140. ? 7 : 0; float t = t1, a = 0., dt = t1 / float(max(n, 1)), th = max(.07, 1.3 * v.y * dt), ta = 0.; bool hit = false;
-    for (int k = 1; k < n; k++) { float s = dt * float(k); vec3 q = p + v * s; float g = q.y - textureLod(uRooms, ROOMAT(roomUV(q)), lod).a; if (g > .012 && g < th) { t = s; ta = s - dt; hit = true; break; } }
-    if (hit) for (int k = 0; k < 5; k++) { float s = (t + ta) * .5; vec3 q = p + v * s; if (q.y > textureLod(uRooms, ROOMAT(roomUV(q)), lod).a + .004) t = s; else ta = s; }
+    int n = dist < 9. ? 18 : dist < 28. ? 9 : dist < 90. ? 5 : 0; if (max(lamp.r, lamp.b) < 1e-4 && INTERIOR < .4) n = 0;      // a dark room after dark is not searched
+    float t = t1, dt = t1 / float(max(n, 1)), th = max(.07, 1.3 * v.y * dt), ta = 0., jt = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.), vec2(.06711056, .00583715)))) - .5; bool hit = false;      // steps begin at another place in every frame, so few of them are enough
+    for (int k = 1; k < n; k++) { float s = dt * (float(k) + jt); vec3 q = p + v * s; float g = q.y - textureLod(uRooms, ROOMAT(roomUV(q)), lod).a; if (g > .012 && g < th) { t = s; ta = max(s - dt, 0.); hit = true; break; } }
+    if (hit) for (int k = 0, e = dist < 28. ? 5 : 3; k < e; k++) { float s = (t + ta) * .5; vec3 q = p + v * s; if (q.y > textureLod(uRooms, ROOMAT(roomUV(q)), lod).a + .004) t = s; else ta = s; }
     vec3 h = p + v * t; vec3 at = ROOMAT(roomUV(h)); vec3 A = textureLod(uRooms, at, lod).rgb; vec4 B = textureLod(uRooms, vec3(at.xy, at.z + 1.), lod);
 #undef ROOMAT
     float shine = smoothstep(.72, .92, B.a), paint = sat(B.a * 2.) * (1. - shine); vec3 pt = mix(vec3(1.), tint, paint);
