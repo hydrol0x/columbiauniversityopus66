@@ -3,6 +3,7 @@
 // The park and street benches stand where their own files put them (area_broadway.cpp, area_riverside.cpp, props.cpp).
 #include "campus.h"
 #include "union_kit.h"
+Tint stoneTint(vec3 albedo);      // stonework.cpp
 namespace {
 const float GZX = -38.2f, GZY = .2f;      // the Goetze bench: summer film 652 to 658 against Low's windows, laser scan and aerial
 struct Bench { const char* n; float x, y, yaw, z = -1; };      // z: only where the paving the bench stands on is modelled apart from the ground
@@ -12,9 +13,9 @@ const Bench B[] = {
     // by the great steps (276), before the hedges north of Low (376, 392 to 400), the walk by Buell (290, 296)
     {"cu_bench", 19.4f, -42.3f, 0}, {"cu_bench", -19.65f, -42.3f, 0}, {"cu_bench", 24.6f, -21.8f, -46}, {"cu_bench", 10.6f, 36.95f, 180}, {"cu_bench", -19.9f, 37.0f, 180}, {"cu_bench", 14.55f, 47.95f, -90}, {"cu_bench", 14.55f, 55.1f, -90}, {"cu_bench", -14.55f, 47.95f, 90}, {"cu_bench", -14.55f, 55.1f, 90}, {"cu_bench", 26.95f, 47.95f, -90}, {"cu_bench", 26.95f, 55.1f, -90}, {"cu_bench", -26.95f, 47.95f, 90}, {"cu_bench", -26.95f, 55.1f, 90},
     // Havemeyer's walk and the court of the Lion (436)
-    {"cu_bench", -40.85f, 71.5f, -90}, {"cu_bench", -54.6f, 94.6f, 90}, {"cu_bench", -54.4f, 60.95f, 90}, {"cu_bench", -51.5f, 57.9f, 180}, {"cu_bench", -47.0f, 57.95f, 180}, {"cu_bench", -68.2f, 62.8f, 180}, {"cu_strap_bench", -54.8f, 82.3f, 90}, {"cu_strap_bench", -42.85f, 90.1f, -90}, {"cu_strap_bench", -42.85f, 93.6f, -90},
-    // beside Earl Hall's steps (February film 386 to 394)
-    {"cu_bench", -60.3f, 9.3f, 90}, 
+    {"cu_bench", -40.85f, 71.5f, -90}, {"cu_bench", -54.6f, 94.6f, 90}, {"cu_bench", -53.95f, 59.6f, 97} /* free on the brick (sept 1326) */, {"cu_bench", -51.5f, 57.9f, 180}, {"cu_bench", -47.0f, 57.95f, 180}, {"cu_bench", -68.2f, 62.8f, 180}, {"cu_strap_bench", -54.8f, 82.3f, 90}, {"cu_strap_bench", -42.85f, 90.1f, -90}, {"cu_strap_bench", -42.85f, 93.6f, -90},
+    // before the hedges either side of Earl Hall's steps, close to the walk (sept 1490 to 1500)
+    {"cu_bench", -57.76f, 7.45f, 90}, {"cu_bench", -57.76f, -7.15f, 90},
     // the walk to Mathematics and the pair before its door (drone2 284, 302; photographs of 2026)
     {"cu_bench", -88.1f, 22.1f, 90}, {"cu_bench", -88.1f, 31.55f, 90}, {"cu_bench", -92.35f, 43.75f, 180}, {"cu_bench", -92.35f, 37.35f, 0},
     // before its west door and north-west corner (drone2 202)
@@ -27,6 +28,8 @@ const Bench B[] = {
     {"cu_bench", 96.5f, -20.35f, 90}, {"cu_bench", 96.5f, -26.6f, 90}, {"cu_bench", 96.45f, -32.95f, 90}, {"cu_bench", 84.8f, -51.9f, 90}, {"cu_bench", 88.4f, -51.8f, -90}, {"cu_bench", 91.05f, -46.8f, 180}, {"cu_bench3", -32.45f, -59.75f, 0}, {"cu_bench3", 31.6f, -59.4f, 0}, {"cu_bench3", 27.9f, -81.4f, 0},
     // left of Avery's steps (sept 1178, 1184)
     {"cu_bench", 46.6f, 43.05f, 180},
+    // on a pale slab in the lawn before the chapel (sept 1154 to 1158)
+    {"cu_bench", 44.95f, 25.95f, -90},
     // Revson Plaza (sept 784 to 794)
     {"cu_slab_bench", 144.07f, -58.55f, 90}, {"cu_slab_bench", 144.07f, -53.50f, 90}, {"cu_slab_bench", 144.07f, -48.40f, 90}, {"cu_slab_bench", 144.07f, -43.35f, 90}, {"cu_slab_bench", 144.07f, -38.30f, 90}, {"cu_slab_bench", 144.07f, -33.25f, 90}, {"cu_slab_bench", 144.07f, -28.45f, 90}, {"cu_slab_bench", 144.07f, -23.15f, 90},
     // College Walk and the plaza's edges (100, 166, 1288, 1316)
@@ -52,6 +55,7 @@ void weather(Proto& P) {
 void build(World& w) {
     if (const int id = w.proto("goetze_bench"); id >= 0) weather(w.protos[size_t(id)]);
     for (const Bench& b : B) { if (w.proto(b.n) < 0) continue; w.put(b.n, {b.x, b.y, b.z > 0 ? b.z : w.groundZ(b.x + (b.x == GZX ? .4f : b.x == 38.1f ? -.4f : 0), b.y)}, b.yaw * PI / 180); }
+    { MeshBuilder& b = w.st; const size_t v0 = b.v.size(); const float x0 = 44.30f, x1 = 45.72f, y0 = 24.40f, y1 = 27.52f; auto z = [&](float x, float y) { return w.groundZ(x, y); }; for (int k = 0; k < 2; k++) { const float ya = mixf(y0, y1, k / 2.f) + .004f, yb = mixf(y0, y1, (k + 1) / 2.f) - .004f; b.tint = stoneTint(k ? vec3{.52f, .50f, .47f} : vec3{.48f, .465f, .435f}); const float t = .035f; const vec3 A{x0, ya, z(x0, ya)}, B{x1, ya, z(x1, ya)}, C{x1, yb, z(x1, yb)}, D{x0, yb, z(x0, yb)}, U{0, 0, t}, V{0, 0, -.1f}; b.quad(A + U, B + U, C + U, D + U, M_GRANITE_PALE); b.quad(A + V, B + V, B + U, A + U, M_GRANITE_PALE); b.quad(C + V, D + V, D + U, C + U, M_GRANITE_PALE); b.quad(D + V, A + V, A + U, D + U, M_GRANITE_PALE); b.quad(B + V, C + V, C + U, B + U, M_GRANITE_PALE); } for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[0] = 127; b.v[i].ex[1] = 255; } b.tint = {}; }
 }
 Own reg({}, build, 1);
 }
@@ -59,7 +63,7 @@ Own reg({}, build, 1);
 void benchGround(World& w) {
     auto& L = w.ground["limestone"]; std::vector<SurfTri> soil; for (size_t k = 0; k < L.size();) { const vec3 c = (L[k].a + L[k].b + L[k].c) * (1 / 3.f); if (std::fabs(c.y) < 4.5f && ((c.x > -38.7f && c.x < -33.5f) || (c.x > 33.5f && c.x < 38.7f))) { soil.push_back(L[k]); L[k] = L.back(); L.pop_back(); } else k++; }
     auto& B = w.ground["leafbed"]; for (size_t k = 0; k < B.size();) { const vec3 c = (B[k].a + B[k].b + B[k].c) * (1 / 3.f); if (std::fabs(c.y) < 6 && std::fabs(c.x) > 32 && std::fabs(c.x) < 38.7f) { soil.push_back(B[k]); B[k] = B.back(); B.pop_back(); } else k++; }
-    for (auto& kv : w.feat.o) if (kv.first == "hedges") { auto& H = kv.second.a; for (size_t k = 0; k < H.size();) { const Json& p = H[k]["p"][0]; if (std::fabs(p[0].f() + 37.25f) < .1f && std::fabs(std::fabs(p[1].f()) - 5.43f) < .1f || (p[1].f() < -187.9f && p[1].f() > -188.6f && p[0].f() > -71 && p[0].f() < -54)) H.erase(H.begin() + long(k)); else k++; } }      // beside the Goetze bench grow loose shrubs (area_lowgrounds.cpp); the tall hedge before Lerner has gone, low balls of box stand in its place (area_sitwalls.cpp)
+    for (auto& kv : w.feat.o) if (kv.first == "hedges") { auto& H = kv.second.a; for (size_t k = 0; k < H.size();) { const Json& p = H[k]["p"][0]; if (std::fabs(p[0].f() + 37.25f) < .1f && std::fabs(std::fabs(p[1].f()) - 5.43f) < .1f || (p[1].f() < -187.9f && p[1].f() > -188.6f && p[0].f() > -71 && p[0].f() < -54) || (std::fabs(p[0].f() - 44.1f) < .05f && std::fabs(p[1].f() - 33.f) < .05f) /* open lawn before the chapel (sept 1152 to 1158) */) H.erase(H.begin() + long(k)); else k++; } }      // beside the Goetze bench grow loose shrubs (area_lowgrounds.cpp); the tall hedge before Lerner has gone, low balls of box stand in its place (area_sitwalls.cpp)
     for (auto& kv : w.feat.o) if (kv.first == "hedges") for (auto& q : kv.second.a) { const Json& p = q["p"]; if (p.size() == 3 && std::fabs(p[0][0].f() - 55.7f) < .1f && std::fabs(p[0][1].f() + 230.62f) < .1f) for (auto& m : q.o) if (m.first == "p") m.second = Json::parse("[[55.7,-230.62],[73.68,-230.62],[73.68,-234.6]]"); else if (m.first == "h") m.second = Json::parse("1.3"); }      // Butler's bed: up to the corner of its iron fence, whose tips just look out (sept 336)
     for (auto& kv : w.feat.o) if (kv.first == "edging") for (auto& q : kv.second.a) { const auto& p = q["p"]; if (p.size() == 3 && std::fabs(p[0][0].f() + 76.608f) < .05f && std::fabs(p[2][0].f() + 50.75f) < .05f) for (auto& m : q.o) if (m.first == "p") { m.second = Json::parse("[[-76.608,-168.35],[-76.62,-185.1]]"); break; } }      // no kerb before the sitting wall
     auto cut = [&](const std::vector<vec2>& p, float up) {      // convex, counter-clockwise
