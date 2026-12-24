@@ -134,6 +134,7 @@ F = {
   'heli':        lambda n: [cut(249568, n, .2, 19.3, fi=6, fo=7)],
   'plant':       lambda n: loop([(241701, .5, 14.5)], n, 1.5) + loop([(372548, .5, 14.5)], n, 1.5),
   'murmur':      lambda n: loop([(360702, .3, 11.1), (199340, .4, 25.2)], n, 2, hp=140, lp=2600),
+  'door':        lambda n: [cut(131991, n, .12, .74, hp=45, clean=.5, fo=.25), cut(421487, n, .28, 1.15, hp=45, clean=.5, fo=.3), cut(324504, n, 1.52, 2.35, hp=60, clean=.5, fo=.3), cut(406197, n, .30, 1.7, hp=60, lp=5000, clean=.5, fo=.7), cut(335737, n, 3.55, 5.0, hp=50, clean=.8, fo=.5)],
   'dog':         lambda n: [cut(398885, n, 1.65, 2.75, hp=200, clean=.8), cut(398885, n, 5.4, 5.7, hp=200, clean=.8), cut(398885, n, 8.4, 9.15, hp=200, clean=.8)],
   'ship':        lambda n: [cut(261846, n, 1.1, 5.2, hp=90, clean=.7, fi=.5, fo=1.0)],
   # beasts of this place: no European songbird that never sang on Morningside Heights
@@ -155,6 +156,11 @@ F = {
   'rain_leaves': lambda n: loop([(328995, .5, 28)], n, 2, hp=180),
   'rain_puddle': lambda n: loop([(202898, .4, 18.4)], n, 1.5, hp=220),
   'drip':        lambda n: loop([(180949, .5, 27.5)], n, 1.0, hp=250, amount=.4),
+  'rain_stone':  lambda n: loop([(398738, .6, 12.6)], n, 1.5, hp=180),                  # one ground each: concrete, grass, cloth stretched over one's head (a car's roof, without its boom), and what runs down the pipes
+  'rain_grass':  lambda n: loop([(398739, .8, 15.6)], n, 1.5, hp=260),
+  'rain_cloth':  lambda n: loop([(420469, 12.5, 24.8)], n, 1.5, hp=170, lp=5200),
+  'gutter':      lambda n: loop([(394792, .5, 26)], n, 2, hp=160) + loop([(427602, .4, 22)], n, 1.5, hp=220, amount=.15),
+  'drop':        lambda n: steps([420221], n, 7, L=.17, gap=.12, thr=9, hp=350, lp=5200, spread=8) + steps([395415], n, 7, L=.13, gap=.12, thr=8, hp=500, lp=3600, spread=8),
   'thunder':     lambda n: [cut(253953, n, .9, 19.6, hp=25, fi=.002, fo=6), cut(191992, n, .9, 21.4, hp=25, fi=.01, fo=6), cut(37299, n, .15, 22.4, hp=25, fi=.002, fo=6), cut(336314, n, 1.6, 13.9, hp=25, fi=.02, fo=4)],
   'thunder_far': lambda n: [cut(242016, n, .3, 18.4, hp=25, fi=.3, fo=5), cut(414064, n, .2, 16.5, hp=25, fi=.2, fo=3), cut(242015, n, .1, 17.7, hp=25, fi=.2, fo=5), cut(236996, n, .3, 15.9, hp=25, fi=.6, fo=3), cut(360297, n, .5, 13.2, hp=25, fi=.2, fo=4)],
   'halyard':     lambda n: steps([181936], n, 9, L=.30, gap=.3, thr=9, hp=700),
@@ -196,7 +202,7 @@ def main():
     for k, v in old.items(): USED.setdefault(k, set()).update(f for f in v if f not in ONLY and f.split('.')[0] in {q.split('.')[0] for q in F})
     json.dump({k: sorted(v) for k, v in USED.items() if v}, open(f'{RAW}/used.json', 'w')); sources()
 def enc(name, q): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{RAW}/tmp.wav', '-c:a', 'libvorbis', '-q:a', str(q), '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', f'{OUT}/{name}.ogg'], check=True)
-LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plant', 'murmur', 'sparrows', 'starlings', 'coo', 'cicada', 'katydid', 'cricket', 'crickets', 'leaves', 'fountain', 'trickle', 'rain_light', 'rain_heavy', 'rain_leaves', 'rain_puddle', 'drip'}
+LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plant', 'murmur', 'sparrows', 'starlings', 'coo', 'cicada', 'katydid', 'cricket', 'crickets', 'leaves', 'fountain', 'trickle', 'rain_light', 'rain_heavy', 'rain_leaves', 'rain_puddle', 'drip', 'rain_stone', 'rain_grass', 'rain_cloth', 'gutter'}
 def sources():
     r = [(sorted(v)[0], k, sorted(v)) for k, v in USED.items() if v]; r.sort(key=lambda q: ([f.split('.')[0] for f in F].index(q[0].split('.')[0]), int(q[1])))
     with open(f'{OUT}/SOURCES.md', 'w') as o:
