@@ -116,7 +116,7 @@ def z_dterr(x, y):                                     # the terrace before Dodg
     z = lerp(y, [-71.5, -69, -66, -63.5, -61], [46.25, 46.23, 46.18, 46.15, 46.13]) - .22 * lerp(x, [-98, -95.5, -78.5, -75], [0, 1, 1, 0]) * lerp(y, [-68.4, -64], [1, 0])
     return z if x < -57.4 or y < -61.5 else mix_(z, z_upper(x, y), min(1, (y + 61.5) / 2))      # at the east end it runs on into the walk between the lawns
 def mix_(a, b, t): return a + (b - a) * t
-def z_kterr(x, y):  return lerp(x, [54, 58, 96.5, 100, 108], [46.27, 46.2, 46.2, 46.29, 46.36])      # the terrace before Kent, level past its steps, then climbing a little to the east (seconds 1204 to 1212; lidar)
+def z_kterr(x, y):  z = lerp(x, [54, 58, 96.5, 100, 108], [46.27, 46.2, 46.2, 46.29, 46.36]); return z + (z_upper(x, -61.2) - z) * lerp(x, [57, 59], [1, 0]) * lerp(y, [-65.5, -61.2], [0, 1])      # the terrace before Kent, level past its steps, then climbing a little to the east (seconds 1204 to 1212; lidar)
 def z_kslope(x, y): return lerp(x, [75.6, 78.2], [lerp(y, [-61.1, -58.6, -57.2], [46.2, 46.2, z_upper(x, -57.2)]), z_upper(x, max(y, -59.5))])               # the bank behind its western balustrade (lidar)
 def z_lowpath(x, y):return 46.72             # the raised walk along Low's basement, one low step above the beds (2017 lidar 46.67 to 46.75)
 def z_neramp(x, y): return lerp((x + y - 41.8) / 2 ** .5, [0, 5.75], [46.74, z_upper(25, 25)])          # flagged slope to the basement door on the north-east diagonal
@@ -547,7 +547,7 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     STAIRS.append(dict(r=list(r), d=d, z0=z0, z1=z1, mat=mat))
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50.15, -87.9, 49.5, -84.2), "N", "walk", Z_PLAZA, "limestone")
-stair((-20.8, -61.7, 20.2, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 20.2, -49.76), "N", Z_LAND, 46.52, "limestone")   # 10 risers, landing, 9 risers (counted in seconds 206 and 226, lidar)
+stair((-20.8, -61.7, 20.2, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 20.2, -49.76), "N", Z_LAND, 46.362, "limestone")   # 10 risers, landing, 9 risers (counted in seconds 206 and 226, lidar)
 stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
 stair((-23.2, -123.55, 21.4, -120.8), "N", "south", "walk", "limestone"); STAIRS[-1]["tint"] = [255, 240, 224]
 # no stair by Kent: the terrace runs on behind a fence to a wall along College Walk (kid 2096, feb21 1206, lidar)
@@ -919,7 +919,7 @@ for a, b in ((72.8, 81.0), (82.05, 84.0), (88.4, 90.65), (91.6, 99.9)): iron("dr
 # the pale bands of Revson Plaza (src/area_revson.cpp lays their ground): slabs with joints, no border of brick (tour 1160, 1186, 1194)
 DECK = [(121.9, y - .27, 127.6, y + .27) for y in (-31.3, -41.3, -51.2)] + [(139.2, y - .27, 144.4, y + .27) for y in (-31.3, -41.3, -51.2)] + [
     (121.3, -71.2, 121.9, -13.9), (138.4, -71.2 + .8, 139.0, -61.7), (138.4, -21.0, 139.0, -13.9), (144.4, -70.4, 145.0, -61.7), (144.9, -21.3, 145.4, -13.9), (120.3, -70.4, 120.9, -13.9), (120.3, -71.2, 144.6, -70.4), (120.3, -13.9, 150, -13.2),
-    (121.9, -21.6, 144.4, -21.0), (121.9, -61.7, 154, -61.1), (127.6, -70.4, 128.2, -61.7), (127.6, -21.0, 128.2, -13.9), (116.4, -69.0, 120.3, -68.6), (116.4, -65.7, 120.3, -65.3), (116.4, -68.6, 116.9, -65.7), (127.6, -61.1, 128.38, -21.6), (138.42, -61.1, 139.2, -21.6)]
+    (121.9, -21.6, 144.4, -21.0), (121.9, -61.7, 154, -61.1), (127.6, -70.4, 128.2, -61.7), (127.6, -21.0, 128.2, -13.9), (127.6, -61.1, 128.38, -21.6), (138.42, -61.1, 139.2, -21.6)]
 for x0, y0, x1, y1 in DECK:
     if x1 - x0 > y1 - y0: strip(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, y1 - y0, 1.35, t=[246, 240, 226])
     else: strip((x0 + x1) / 2, y0, (x0 + x1) / 2, y1, x1 - x0, 1.35, t=[246, 240, 226])
