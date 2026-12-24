@@ -114,7 +114,7 @@ void pruned(Mesh& m, int lod, uint64_t seed, float R, float H) {      // an old 
 struct Size { std::string proto; float R, H; std::string with; };      // half width and height as built; `with`: a second prototype standing in the same place (twigs beside leaves)
 std::map<std::string, std::vector<Size>> gLib; struct Ask { std::string sp; vec3 p; float r, h, yaw, seed; Tint t; }; std::vector<Ask> gAsk;
 void ever(World& w, const char* sp, int id, float R, float H, const Kind& K, Form F, float d0 = 13) {
-    std::string n = std::string("shrub_") + sp + "_" + std::to_string(id); add(w, n, false, d0, d0 * 3.2f, 420, [&](Mesh& m, int l) { leaves(m, l, F, K, uint64_t(F.seed)); }); gLib[sp].push_back({n, R, H, ""});
+    std::string n = std::string("shrub_") + sp + "_" + std::to_string(id); add(w, n, false, d0 * .92f, d0 * 1.9f, 420, [&](Mesh& m, int l) { leaves(m, l, F, K, uint64_t(F.seed)); }); w.protos[size_t(w.proto(n))].shadowLod = 2;      /* its closed body with a few bosses is all that a shadow shows */ gLib[sp].push_back({n, R, H, ""});
 }
 Form mound(int seed, float R, float H, int lobes, float rough, float fine = .02f, float p = 2) {      // a mound of the given size: one broad lobe with smaller ones leaning out of it
     Form F; F.seed = seed; F.zc = H * .34f; F.rough = rough; F.fine = fine; Rng g{uint64_t(seed) + 500}; if (p != 2) { F.zc = H * .5f; F.l.push_back({{0, 0, F.zc}, {R, R, H * .5f}, p}); return F; }
