@@ -107,6 +107,16 @@ struct Grow {
         else shoot(0, {0, 0, -.25f}, d, std::max(h.bole * 1.12f, h.height * h.lead) + .25f);
         girth();
     }
+    // Limbs grow short of the outline they are given and lean less than it. Here the finished crown is measured by its last twigs and drawn into the outline: above the fork it is widened and shifted, more the higher, and the boughs outside sink to the lowest twigs. One smooth field moves all wood, so nothing comes apart, and the lower limbs of a traced tree stay where the film shows them.
+    void settle(const Shape& f) {
+        const float H = f.height - f.base, z0 = std::max(h.bole, .5f * f.base); auto all = [&](auto&& fn) { for (auto& q : s) if (!q.stub) for (auto& p : q.p) fn(p); for (auto& t : tips) fn(t.first); };
+        auto part = [&](int a, float q) { std::vector<float> v; v.reserve(tips.size()); for (auto& t : tips) v.push_back(a == 0 ? t.first.x : a == 1 ? t.first.y : t.first.z); const size_t k = size_t(q * float(v.size() - 1)); std::nth_element(v.begin(), v.begin() + long(k), v.end()); return v[k]; }; if (tips.size() < 50) return;
+        for (int turn = 0; turn < 4; turn++) {
+            const float kz = clampf((f.height - .05f * H - z0) / std::max(1.f, part(2, .98f) - z0), .75f, 1.3f); all([&](vec3& p) { if (p.z > z0) p.z = z0 + (p.z - z0) * mixf(1, kz, smoothstep(0, .4f * H, p.z - z0)); });
+            const float x0 = part(0, .03f), x1 = part(0, .97f), y0 = part(1, .03f), y1 = part(1, .97f), kx = clampf(1.56f * f.R / (x1 - x0), .8f, 1.3f), ky = clampf(1.56f * f.R / (y1 - y0), .8f, 1.3f), dx = .55f * f.cx - (x0 + x1) * .5f * kx, dy = .55f * f.cy - (y0 + y1) * .5f * ky, lo = part(2, .03f), sink = clampf(lo - f.base - .05f * H, 0, .35f * lo), mid = f.base + .5f * H;
+            all([&](vec3& p) { const float w = smoothstep(.6f * z0, f.base + .35f * H, p.z), r = length(vec2{p.x, p.y}); if (const float low = .85f * f.base; p.z > low) p.z = std::max(low, p.z - sink * smoothstep(.35f * f.R, .85f * f.R, r) * smoothstep(mid, lo, p.z)); p.x += (p.x * (kx - 1) + dx) * w; p.y += (p.y * (ky - 1) + dy) * w; });
+        }
+    }
     void girth() {                                      // a limb is as thick as the number of twigs it feeds asks for: a power law through the last twig and the trunk at breast height, steeper among the twigs
         std::vector<float> foot(s.size(), 0.f); std::vector<std::vector<float>> M(s.size()); for (int i = int(s.size()) - 1; i >= 0; i--) { Seg& b = s[i]; int n = int(b.p.size()); M[i].assign(n, 0); if (b.stub) continue; for (auto& k : b.kids) M[i][k.first] += foot[k.second]; float a = b.level < 3 ? .5f : 1; for (int k = n - 1; k >= 0; k--) { a += M[i][k]; M[i][k] = a; } foot[i] = a; }
         float X = std::log(std::max(20.f, M[0][std::min<size_t>(3, M[0].size() - 1)])), Y = std::log(h.dbh * .5f / h.twig), c = (.40f - Y / X) / X, b1 = 2 * Y / X - .40f; if (h.bole <= 0) { c = 0; b1 = Y / X * 1.12f; } const float slim = h.dbh > .7f ? .74f : h.dbh > .55f ? .86f : 1;
