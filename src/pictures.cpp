@@ -18,6 +18,7 @@ static const Spot kSpots[] = {
     {{163.0f, -59.0f, 51.2f}, PI, 0, 1536, 1024, 1024, 1536, 1024, true},             // Law School, library behind the terrace: the same, from the height of the eye
     {{-197.6f, 67.0f, 42.6f}, 0, 0, 1024, 1024, 1024, 1024, 1024},                    // Milstein Center: sees the lawn of Barnard, Diana, Broadway
     {{97.0f, 40.0f, 54.5f}, PI, 0, 2560, 1024, 2048, 3584, 1024},                    // Fayerweather, on the court: sees Avery
+    {{-86.7f, -70.4f, 50.0f}, PI / 2, 3072, 3584, 512, 3584, 3584, 512},            // Dodge, on Low Plaza: sees Lewisohn and the crowns before it; small, the last free piece of the sheet
 };
 static const int N = int(sizeof kSpots / sizeof *kSpots), SOLID = N * TW * TH;
 static void planes(const mat4& m, vec4 p[6]) { for (int k = 0; k < 6; k++) { int r = k / 2; float s = k & 1 ? -1.f : 1.f; p[k] = {m.at(3, 0) + s * m.at(r, 0), m.at(3, 1) + s * m.at(r, 1), m.at(3, 2) + s * m.at(r, 2), m.at(3, 3) + s * m.at(r, 3)}; } }
