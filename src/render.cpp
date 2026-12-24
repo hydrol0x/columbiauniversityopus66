@@ -7,6 +7,7 @@
 #include "load.h"
 #include "traffic.h"
 #include "detail.h"
+#include "ties.h"
 #include "hdr.h"
 #include <functional>
 #include "fall.h"
@@ -103,7 +104,7 @@ static bool getFile(const std::string& path, std::vector<uint8_t>& d, size_t pla
 Renderer::Prog Renderer::build(const char* vs, const char* fs, const std::string& def) {
     std::string ids = "const int "; for (auto& i : kIds) ids += std::string(&i == kIds ? "" : ",") + i.n + "=" + std::to_string(i.m); ids += ";\n";
     load::pump(); const double t0 = nowSeconds(); Prog p; p.id = glCreateProgram(); const char* nm[2] = {vs, fs};
-    std::string text[2]; for (int k = 0; k < 2; k++) text[k] = std::string(getenv("ES") ? GLSL_ES : GLSL_HEADER) + def + (k && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "grass.frag") || !strcmp(fs, "cover.frag") || !strcmp(fs, "stain.frag") || !strcmp(fs, "print.frag") || !strcmp(fs, "person.frag") || !strcmp(fs, "bird.frag")) ? "#define SURFACE\n" : "") + ids + source("frame.glsl") + source(nm[k]); GLint ok = 0; const std::string keep = progFile(text[0] + text[1]);
+    std::string text[2]; for (int k = 0; k < 2; k++) text[k] = std::string(getenv("ES") ? GLSL_ES : GLSL_HEADER) + (getenv("NOTIES") ? "#define OLDSEAT\n" : "") + def + (k && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "grass.frag") || !strcmp(fs, "cover.frag") || !strcmp(fs, "stain.frag") || !strcmp(fs, "print.frag") || !strcmp(fs, "person.frag") || !strcmp(fs, "bird.frag")) ? "#define SURFACE\n" : "") + ids + source("frame.glsl") + source(nm[k]); GLint ok = 0; const std::string keep = progFile(text[0] + text[1]);
 #ifndef __EMSCRIPTEN__
     if (std::vector<uint8_t> z; !keep.empty() && getFile(keep, z) && z.size() > 4) { GLenum fmt; memcpy(&fmt, &z[0], 4); glProgramBinary(p.id, fmt, &z[4], GLsizei(z.size() - 4)); glWell("programs and textures"); glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok) { glDeleteProgram(p.id); p.id = glCreateProgram(); } }
 #endif
@@ -308,7 +309,7 @@ void Renderer::uploadWorld(World& w) {
     load::pump(); load::away([&] { std::sort(key.begin(), key.end()); }); std::vector<uint32_t> idx(nt * 3); chunks.clear(); std::vector<size_t> cell;
     // Every cell is cut into short runs, so that little is drawn that no pixel shows. The triangles keep their order: far away, surfaces a few centimetres apart have the same depth, and what is drawn later wins.
     for (size_t t = 0; t < nt; t++) if (!t || key[t].first != key[t - 1].first) cell.push_back(t);
-    cell.push_back(nt); { const double t1 = nowSeconds(); std::vector<size_t> moved(cell.size() - 1); load::away([&] { parallelFor(int(cell.size()) - 1, [&](int q) { moved[size_t(q)] = settleTies(m, &key[cell[size_t(q)]], cell[size_t(q) + 1] - cell[size_t(q)], cls); }); }); size_t n = 0; for (size_t k : moved) n += k; fprintf(stderr, "classes: %zu triangles keep their place over others, %.2fs\n", n, nowSeconds() - t1); }
+    cell.push_back(nt);
     std::vector<uint8_t> cut(nt, 0);
     parallelFor(int(cell.size()) - 1, [&](int q) {
         const float room = key[cell[q]].first >> 40 ? 10.f : 60.f; vec3 lo, hi; size_t from = 0; float first = 0; auto longest = [](vec3 a, vec3 b) { vec3 e = b - a; return std::max(e.x, std::max(e.y, e.z)); };
@@ -432,13 +433,13 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     tick(nullptr);
     fallStep(*this, dt); day.step(*this, dt); tick("sky"); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     if (sw(SW_TWIN)) swapTargets();
-    int jn = accum >= 0 ? 64 : up ? std::min(32, int(8.f * hh * hh / (rh * rh) + .5f)) : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, .15f, 40000); mat4 view = lookDir(cam.p, cam.dir(), vec3{0, 0, 1} * std::cos(cam.roll) + vec3{std::sin(cam.yaw), -std::cos(cam.yaw), 0} * std::sin(cam.roll)); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
+    int jn = accum >= 0 ? 64 : up ? std::min(32, int(8.f * hh * hh / (rh * rh) + .5f)) : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, nearZ, 40000); mat4 view = lookDir(cam.p, cam.dir(), vec3{0, 0, 1} * std::cos(cam.roll) + vec3{std::sin(cam.yaw), -std::cos(cam.yaw), 0} * std::sin(cam.roll)); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
     lodPx = std::max(1.f, 720.f / hh * std::tan(cam.fov * PI / 360) / .52f);          // a small picture needs no more detail than its pixels can show
     F.vp = pj * view; F.invVP = inverse(F.vp); F.curVP = cur; F.prevVP = haveLast ? lastVP : cur; F.view = view; F.proj = proj; F.cam = {cam.p.x, cam.p.y, cam.p.z, accum >= 0 || still ? 0.f : float(clock)}; F.res = {float(rw), float(rh), 1.f / rw, 1.f / rh}; vec3 sd = sunDirOf(P); F.sunDir = {sd.x, sd.y, sd.z, P.disc > 0 ? .0062f : 0}; F.sunCol = {P.sun.x, P.sun.y, P.sun.z, P.sun.x > 0 ? 1.f : 0.f}; const vec3 shd = day.on ? day.shade : vec3{1, 1, 1}, skl = sky.light * shd; for (int k = 0; k < 4; k++) { const vec3 q = day.skyP[k] * shd; F.skyP[k] = {q.x, q.y, q.z, day.on ? 1.f : 0.f}; } F.skyP[4] = {day.lobeAt.x, day.lobeAt.y, day.lobeAt.z, day.lobeSun}; for (int k = 0; k < 9; k++) F.sh[k] = {sky.sh[k].x * shd.x, sky.sh[k].y * shd.y, sky.sh[k].z * shd.z, k == 0 ? skl.x : k == 1 ? skl.y : k == 2 ? skl.z : k == 3 ? std::max(0.f, std::log2(sky.w / 2048.f)) : 0};
     fallNumbers(F, accum >= 0 || still); F.year = yearAt(dayShown); F.moon = day.moon(); F.disc = day.on ? vec4{day.disc.x, day.disc.y, day.disc.z, 1} : vec4{P.sun.x * 900 * P.disc, P.sun.y * 900 * P.disc, P.sun.z * 900 * P.disc, 0}; F.bounce = day.on ? vec4{day.bounce.x, day.bounce.y, day.bounce.z, 0} : vec4{1, 1, 1, 0}; F.hour = {day.on ? P.lamps > 0 ? 1.f : 0.f : P.lamps, day.on ? day.rooms : 1 + P.lamps * 1100, 0, day.on ? 1.f : 0.f}; F.v0a = {volOrg[0].x, volOrg[0].y, volOrg[0].z, volOn[0] ? 1.f : 0.f}; F.v0b = {volInv[0].x, volInv[0].y, volInv[0].z, 0}; F.v1a = {volOrg[1].x, volOrg[1].y, volOrg[1].z, volOn[1] ? 1.f : 0.f}; F.v1b = {volInv[1].x, volInv[1].y, volInv[1].z, 0}; F.fog = {P.fog, .008f, 20.f, P.disc}; vec3 vertE = sky.sh[0] + P.sun * (.25f / PI); F.fogCol = {vertE.x, vertE.y, vertE.z, !day.on && !strcmp(P.id, "overcast") ? smoothstep(75.f, 110.f, cam.p.z) : 0.f}; F.misc = {float(frameNo % 4096), day.on ? weatherNow().wet : P.wet /* the light is worked out anew only while the sky changes; the ground dries after that */, P.lamps, P.lit}; F.misc2.x = (day.on ? P.lit > .37f : P.lamps > .0135f) ? 1.f : 0.f; /* evening: which cars are about (gbuffer.vert) */ F.misc2.y = overcast() ? 1.f : 0.f; F.misc2.w = dot(vertE, vec3{.3f, .55f, .15f}) * P.interior; F.jit = {j.x, j.y, float(hh), float(rh) / hh}; F.hour.z = std::log2(float(rh) / hh) + (up ? tune[5] : 0);
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); nCast = 0; if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (skip & SKIP_SHADOWS) F.misc2.z = 1500; else if (accum <= 0) { placeShadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
     if (P.sun.x > 0 || P.lamps <= 0 || !day.on) freeLamps(); else if (accum <= 0 && !(skip & SKIP_SHADOWS)) placeLamps(cam); sendLamps();
-    lighten(); vec4 pl[6], plAll[6]; frustum(cur, pl); memcpy(plAll, pl, sizeof pl); chapel::narrow(cam, pl); makeLists(cam, pl); if (gMeter.count) return; Waters::step(*this, cam, pl, dt); sendPeople(cam); birdsSend(*this, cam); shadows(); { const bool had = front.on; front.on = false; pictures(); front.on = had; }
+    lighten(); vec4 pl[6], plAll[6]; frustum(cur, pl); memcpy(plAll, pl, sizeof pl); chapel::narrow(cam, pl); makeLists(cam, pl); if (gMeter.count) return; Waters::step(*this, cam, pl, dt); sendPeople(cam); birdsSend(*this, cam); shadows(); if (!(skip & SKIP_MIRROR)) { const bool had = front.on; front.on = false; pictures(); front.on = had; }
     stepRooms(day.on, day.m.hour, P.lit);
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
     overhead(cam); tick("shadows");
@@ -461,7 +462,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
 #else
         for (int k = 1; k < 3; k++) glColorMaski(k, 0, 0, 0, 0); glEnablei(GL_BLEND, 0);      // still the same targets, two of them shut: another set would mean that a chip with tiles writes everything out and reads it in again
 #endif
-        glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -2); glEnable(GL_CULL_FACE);
+        glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -6); glEnable(GL_CULL_FACE);
         glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
     }
     drawPrint(pl, cam);
