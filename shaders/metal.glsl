@@ -92,9 +92,9 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
                rough = .76 + .22 * (q.rgh - .5) + .08 * hol; ao = max(pow(ao, .65), .36 - .08 * half_); }
         nk = sheet ? .8 : .5;
     } else if (IS(IRONM)) {                                                                       // many coats of black paint over cast iron
-        alb = vec3(.0215, .0210, .0245) * tint * (.8 + .4 * q.mot); float dust = sat(up * 1.6 - .35) * (.30 + .7 * q.mot) + .10 * hol; alb = mix(alb, vec3(.105, .098, .088), dust * .26);
+        alb = vec3(.0100, .0098, .0112) * tint * (.8 + .4 * q.mot); float dust = sat(up * 1.6 - .35) * (.30 + .7 * q.mot) + .10 * hol; alb = mix(alb, vec3(.105, .098, .088), dust * .13);
         float ch = q.flk - .22 * kept + .20 * (big - .5) + .10 * edge + .06 * hol, rust = smoothstep(.70, .73, ch), halo = smoothstep(.57, .72, ch);       // kept: some posts were painted lately
-        alb = mix(alb, vec3(.060, .036, .024), halo * .35); alb = mix(alb, mix(vec3(.060, .029, .017), vec3(.112, .056, .029), q.mot), rust);
+        alb = mix(alb, vec3(.045, .028, .020), halo * .30); alb = mix(alb, mix(vec3(.060, .029, .017), vec3(.112, .056, .029), q.mot), rust);
         alb = mix(alb, vec3(.052, .040, .031), q.run * steep * .12); rough = .31 + .24 * (q.rgh - .5) + .26 * dust + .34 * rust + .08 * (big - .5); nk = .10 + .7 * halo; ao *= 1. - .25 * (halo - rust);
     } else if (IS(SASHM) || IS(PAINTM)) {                                                      // window frames, doors, panels: aged paint, washed by rain, dirt where it settles
         alb = base * tint; float lightp = ramp(.02, .25, tl), dirt = q.run * steep * (.06 + .30 * big) + ramp(.55, .10, q.mot) * .16 + .30 * hol;

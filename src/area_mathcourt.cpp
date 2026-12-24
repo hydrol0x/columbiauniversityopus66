@@ -3,6 +3,7 @@
 // autumn 2026, when the old yews along the bricks had given way to lilyturf and to a row of round box. The outlines of paving and beds are in tools/campus_layout.py.
 #include "campus.h"
 #include "railkit.h"
+#include "flora.h"
 namespace {
 const Tint BLACK{30, 31, 34};
 void sheet(World& w, vec3 a, vec3 b, float h) { const vec3 u{0, 0, h}; for (vec3 v : {a, b, b + u, a, b + u, a + u}) w.colTri.push_back(v); }
@@ -120,6 +121,8 @@ void planting(World& w) {
     // against the north side of Earl Hall: a broad yew at the corner of the walk (autumn 2026, 1462 to 1474)
     plant(w, "yew", -80.6f, 9.6f, 1.45f, 1.65f, {186, 200, 176}); plant(w, "yew", -80.2f, 7.4f, 1.35f, 1.5f, {180, 196, 172}); plant(w, "yew", -78.6f, 8.3f, 1.2f, 1.35f, {184, 198, 174});
     plant(w, "globe", -98.3f, 62.4f, .60f, 1.12f, {186, 206, 178});
+    // before the granite of Earl Hall's south side: two golden yews (sept 1524 to 1528); what is low there comes with floraEarl()
+    plant(w, "yew", -72.3f, -8.55f, 1.05f, .85f, {226, 232, 158}); plant(w, "yew", -68.75f, -8.75f, 1.45f, 1.0f, {226, 234, 150});
     // before Lewisohn: a row of box balls along the north edge of the lawn; low hoops where the walk south of Earl Hall meets the bricks (autumn 2026, 1538 to 1546)
     for (int k = 0; k < 9 * 5; k++) g.f();      // the row of box balls stands at the kerb, in area_lewisohncourt.cpp
     rk::hoops(w, {{-83.2f, -13.40f}, {-87.9f, -13.40f}}, .40f, .20f);
@@ -130,3 +133,12 @@ void planting(World& w) {
 }
 }  // namespace
 static Own reg({}, build, 1), reg2({}, planting, 2);
+void floraEarl(World& w) {
+    // the bed south of Earl Hall between the branch walk and the shrubs of area_earlcourt.cpp (sept 1524 to 1532): bare brown earth along the walk and under the lace-leaf maple, a drift of yellow-green false spirea, low cover in the sun
+    { Rng e(1526); for (vec2 q : {vec2{-72.95f, -12.35f}, vec2{-72.25f, -12.55f}, vec2{-72.60f, -11.80f}, vec2{-71.80f, -12.05f}, vec2{-71.15f, -12.40f}, vec2{-71.25f, -11.60f}, vec2{-70.55f, -11.95f}, vec2{-73.30f, -11.45f}, vec2{-71.95f, -11.30f}, vec2{-70.65f, -11.25f}, vec2{-72.75f, -10.95f}}) flora(w, "ferny", q.x + e.range(-.08f, .08f), q.y - .35f + e.range(-.08f, .08f), e.range(.52f, .74f), e.range(.46f, .60f), {uint8_t(222 + e.f() * 30), 255, uint8_t(205 + e.f() * 30)});
+      // a light green mat of small leaves from the walk to the shrubs, thin and brown at the edge of the concrete
+      for (float y = -13.80f; y < -7.0f; y += .25f) for (float x = -74.0f; x < -57.45f; x += .27f) { const float X = x + e.range(-.09f, .09f), Y = y + e.range(-.08f, .08f), edge = Y + 14.0f; const bool shrubs = X < -70.2f && X > -73.6f && Y > -13.05f && Y < -11.1f, bare = length(vec2{X + 70.05f, Y + 9.9f}) < 1.15f + .25f * e.f() || (Y > -10.35f + .25f * e.f() && X < -61.9f) || (X < -73.4f && Y < -11.6f) || edge < .10f + .35f * e.f() * e.f(); if (shrubs || bare || e.f() < .04f) continue; flora(w, "lowmat", X, Y, e.range(.10f, .16f), e.range(.20f, .26f), {uint8_t(226 + e.f() * 28), 250, uint8_t(196 + e.f() * 24)}); }
+      // in the corner beside the porch a broad dome of small pale leaves, a man's height; before it a knee-high leafy bush (1524)
+      flora(w, "paledome", -65.35f, -7.75f, 1.95f, 1.75f); flora(w, "rhodo", -64.1f, -9.75f, .92f, .68f, {236, 246, 196}); flora(w, "rhodo", -62.9f, -9.45f, .80f, .60f, {228, 240, 190});
+    }
+}

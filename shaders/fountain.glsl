@@ -65,5 +65,5 @@ void fountainStone(vec3 L, int part, float px, vec3 mean, inout vec3 alb, inout 
 #define LEAVEOUT return
 #endif
 void fountainWater(vec3 L, int part, vec2 q, float px, inout vec3 alb, inout vec3 N, inout float rough) {
-    if (part == 4) { float s = q.y - TIME, n = vnoise(vec2(q.x * 9.3, s * 3.1)) * .45 + vnoise(vec2(q.x * 31. + 3., s * 6.7)) * .55, e = q.y; if (n < mix(.40, .56, smoothstep(.0, .6, e))) LEAVEOUT; alb = vec3(.26, .29, .29) * (.6 + .8 * n); rough = .30; return; }      // the waterfall of a park: long threads of white water
+    if (part == 4) { float s = q.y - TIME, n = vnoise(vec2(q.x * 9.3, s * 3.1)) * .45 + vnoise(vec2(q.x * 31. + 3., s * 6.7)) * .55, e = vE.y; if (n < mix(.50, .56, smoothstep(.0, .7, e)) - .10 * smoothstep(.05, .25, e) * smoothstep(.7, .3, e) + .45 * vE.z * vE.z) LEAVEOUT; alb = mix(vec3(.055, .065, .062), vec3(.20, .22, .22), smoothstep(.03, .40, e)) * (.45 + 1.1 * n); rough = mix(.14, .32, e); return; }      // the waterfall of a park: long threads of white water
 }
