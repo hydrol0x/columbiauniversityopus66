@@ -7,7 +7,7 @@
 namespace {
 struct Seg { vec2 a, b; float th; int cls; int ph = 0; };      // ph: where the bricks of the border stand on an edge that is one of the facets of a curve (0: straight, they count from the origin)
 // places laid otherwise: x0, y0, x1, y1, pattern (1 herringbone with rows along x, 2 along y, 3 running bond along x, 4 along y; of bricks laid flat: 5 herringbone, rows along y, 6 running bond along x, 7 along y, 8 running bond across the walk: 550, 558)
-const float PLACES[][5] = {{-64, -147, -50.5f, -139.5f, 2}, {-120, 52, 112, 128, 5}, {-120, 128, 112, 214, 8}, {70, -236, 100, -154, 6}, {-41.4f, 52, 41.4f, 66.6f, 1}};       // by the south-west beds (1882); the north of the campus; the court by John Jay; the walk before Uris Hall (kid 1264, 1274)
+const float PLACES[][5] = {{-64, -147, -50.5f, -139.5f, 2}, {-120, 52, 112, 128, 5}, {-120, 128, 112, 214, 8}, {70, -236, 100, -154, 6}, {-39, 52, 38, 66.6f, 1}};       // by the south-west beds (1882); the north of the campus; the court by John Jay; the walk before Uris Hall (kid 1264, 1274)
 int border(vec2 p) { return p.y > 52 || (p.x > 70 && p.x < 100 && p.y > -236 && p.y < -154) ? 1 : p.y > -93.5f && p.y < -88 && std::fabs(p.x) < 46 ? 0 : p.y > -122 && p.y < -88 ? 1 : p.y >= -88 && p.y < -44 && std::fabs(p.x) < 46 ? 2 : 3; }      // courses along the kerb; 3: one along, one across, one along
 bool inside(const SurfTri& t, vec2 p, float z) {
     vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-7f) return false; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v;
