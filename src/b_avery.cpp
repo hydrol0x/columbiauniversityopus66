@@ -235,7 +235,7 @@ void porch(World& w, const Face& f) {
     // landing and five steps of dark granite, a ramp to the south behind the planting, iron handrails
     const float yl = -4.05f, wd = 1.62f; const float zg = 46.28f, rs = (ZD - zg) / 5; bx(w, f, {m - 1.38f, -3.05f, 45.8f}, {m + 1.38f, .0f, ZD}, M_GRANITE, GR0, 8 | 16); bx(w, f, {m - wd, yl, 45.8f}, {m + wd, -3.0f, ZD}, M_GRANITE, GR0, 8 | 16); for (int k = 1; k < 5; k++) { float y = yl - .34f * k; bx(w, f, {m - wd, y, 45.8f}, {m + wd, y + .36f, ZD - rs * k}, M_GRANITE, GR1, 8 | 16); bx(w, f, {m - wd, y - .015f, ZD - rs * k - .04f}, {m + wd, y, ZD - rs * k}, M_GRANITE, {196, 198, 204}, 8); }
     on(w, f, GR0); const float x0 = m + wd, x1 = m + 6.3f, y0 = yl, y1 = -3.02f, z1 = zg + .03f; b.quad({x0, y0, ZD}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, ZD}, M_GRANITE); b.quad({x0, y0, 45.8f}, {x1, y0, 45.8f}, {x1, y0, z1}, {x0, y0, ZD}, M_GRANITE); b.box({x0, y0 - .10f, 45.8f}, {x1, y0, 46.42f}, L, 8 | 16); b.tint = {40, 41, 46}; auto zr = [&](float x) { return ZD + (z1 - ZD) * (x - x0) / (x1 - x0); };
-    { rk::Rail r = rk::pipe({34, 35, 39}, .021f, M_SASH); r.ground = false; r.h = .92f; r.mids = {.52f}; r.mid = rk::tube(.0165f, 9); r.e0 = rk::FLUSH; r.e1 = rk::BEND; r.bend = .07f; r.pitch = 1.1f; rk::rail(w, {{x0 + .05f, y0 + .06f, ZD}, {x1 - .1f, y0 + .06f, z1}}, r);
+    { rk::Rail r = rk::pipe({34, 35, 39}, .021f, M_SASH); r.ground = false; r.h = .92f; r.mids = {.52f}; r.mid = rk::tube(.0165f, 9); r.e0 = rk::FLUSH; r.e1 = rk::BEND; r.bend = .07f; r.pitch = 1.1f; rk::rail(w, {{x0 + .05f, y0 + .06f, ZD}, {x1 - .1f, y0 + .06f, z1}}, r); rk::rail(w, {{x0 + .05f, y1 - .06f, ZD}, {x1 - .1f, y1 - .06f, z1}}, r);
       for (int s = -1; s <= 1; s += 2) { const float x = m + s * (wd - .07f), yb2 = yl - .34f * 4, yt = s < 0 ? -3.1f : yl + .10f; r.e0 = r.e1 = rk::BEND; r.pitch = 1.4f; std::vector<vec3> q{{x, yt, ZD}, {x, yl + .05f, ZD}, {x, yb2 - .1f, zg}, {x, yb2 - .32f, zg}}; if (s > 0) q.erase(q.begin()); rk::rail(w, q, r); } }
     off(w);
     // lobby: warm walls, a lit ceiling and an inner pair of doors
@@ -251,8 +251,10 @@ void porch(World& w, const Face& f) {
     light(w, fp(f, m, -.6f, 49.6f), WARM, 260, 5);
     // clipped yew north of the steps, a lower row and bare shrubs in front of the ramp
     auto yew = [&](float x, float y, float h, uint8_t k) { w.put("shrub_box", fp(f, x, y, 46.18f), f.yaw + .04f * float(k % 3), 0, 0, {uint8_t(150 + k * 3), uint8_t(156 + k * 3), 150}, h, .13f * k); };
-    yew(m - 4.4f, -3.9f, .88f, 2); for (int k = 0; k < 5; k++) yew(m + 2.35f + k * .62f, -4.75f, .56f, uint8_t(k)); yew(m + 8.1f, -3.5f, .95f, 4); yew(m + 8.6f, -3.8f, .85f, 7);
-    for (int k = 0; k < 4; k++) w.put(k % 2 ? "shrub_twig0" : "shrub_twig1", fp(f, m + 2.4f + k * .80f, -4.45f, 46.2f), 1.7f * k, 0, 0, {190, 170, 160}, .62f + .05f * (k % 3), .2f * k);
+    yew(m + 8.1f, -3.5f, .95f, 4); yew(m + 8.6f, -3.8f, .85f, 7);      // the hedges either side of the steps: features.json
+    // sept 1172 to 1184: hydrangeas behind the stone bench, lilyturf along the kerb, a few loose shrubs that stand out of the hedge before the ramp, three bins at its west end
+    { Rng g(1184); for (int k = 0; k < 5; k++) plant(w, "hydrangea", 45.95f + .74f * k + g.gauss() * .08f, 44.45f + g.gauss() * .12f, .46f + .06f * g.f(), .85f + .15f * g.f(), {226, 238, 190}); lilyturf(w, {{48.2f, 43.0f}, {51.8f, 43.0f}, {51.8f, 43.45f}, {48.2f, 43.45f}}, .30f, {215, 240, 180});
+      for (vec2 q : {vec2{47.3f, 36.2f}, vec2{48.3f, 36.4f}, vec2{49.5f, 36.1f}}) plant(w, "laurel", q.x, q.y, .42f, 1.30f + .25f * g.f(), {170, 190, 140}); int k = 0; for (vec2 q : {vec2{43.20f, 36.45f}, vec2{43.18f, 35.70f}, vec2{43.28f, 34.93f}}) w.put("trash_campus", {q.x, q.y, w.groundZ(q.x, q.y)}, PI / 2 + .3f * k++); }
 }
 // ---- court side: what shows behind the two pairs of doors, and the glazed light well in front of the middle arch (844 s) ---------------------
 void court(World& w, const Face& f) {

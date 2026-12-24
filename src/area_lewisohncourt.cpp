@@ -11,6 +11,7 @@ void build(World& w) {
 }
 void planting(World& w) {
     Rng g(1905);
+    for (int k = 0; k < 11; k++) plant(w, "box", -88.15f - .94f * k + g.range(-.04f, .04f), -15.98f + g.range(-.04f, .04f), g.range(.40f, .45f), g.range(.50f, .60f), about(g, {182, 206, 168}, .07f));      // along the walk from Earl Hall (1538, 1542)
     for (int e = -1; e <= 1; e += 2) {
         auto P = [&](const char* s, float x, float d, float r, float h, Tint t) { plant(w, s, x, A + e * d, r, h, about(g, t, .07f)); };
         // clipped balls of box in a row at the edge of the lawn, from the walk to the wall (1552, 1580)

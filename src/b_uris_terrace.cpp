@@ -11,17 +11,17 @@ void stained(Wall& f, float x0, float x1, float z0, float z1, float y, Tint t, f
     auto ss = [](float a, float b, float v) { v = clampf((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
     for (int i = 0; i <= nx; i++) {      // black right under the ledge, from there runs of every length with torn edges; thin white streaks of lime between them
         const float x = mix(x0, x1, float(i) / nx), fine = vn(x * 4.1f, seed + 1), hair = vn(x * 14.f, seed + 2), run = ss(.43f, .66f, .28f * vn(x * .8f, seed) + .40f * fine + .32f * hair), len = .15f + 1.3f * vn(x * 2.7f, seed + 4) * (.6f + .8f * hair), band = .01f + .13f * vn(x * 1.9f, seed + 6) * (.3f + 1.4f * hair), lime = ss(.70f, .86f, vn(x * 6.5f, seed + 3)) * (1 - run);
-        for (int k = 0; k <= nz; k++) { const float q = 1 - float(k) / nz, d = std::pow(q, 1.35f), z = z1 - (z1 - z0) * d, D = d * (z1 - z0), fall = ss(1.15f, .55f, D / len) * (.72f + .5f * vn(x * 9.f + 40 * d, seed + 7)), foot = ss(.32f, 0, z - z0) * (.3f + .5f * vn(x * 1.7f, seed + 5)); float c = 1 - amount * std::max({run * fall, .45f * foot, ss(band * 2.4f, band * .4f, D)}) + .30f * lime * ss(1.4f, .5f, D) + .10f * (vn(x * 1.3f + 7 * d, seed + 8) - .5f); c *= 1 + .05f * (2 * h01(seed + 9, uint32_t((x - x0) / slab)) - 1); m.tint = mul(t, clampf(c, .10f, 1.3f)); id[size_t(i) * (nz + 1) + k] = m.vert({x, y, z}, {0, -1, 0}, x, z, mt); if (mt == M_CONCRETE) { m.v.back().ex[1] = uint8_t(clampf(D * 50, 1, 120)); } /* for weather.glsl: depth below the coping */ } }
+        for (int k = 0; k <= nz; k++) { const float q = 1 - float(k) / nz, d = std::pow(q, 1.35f), z = z1 - (z1 - z0) * d, D = d * (z1 - z0), fall = ss(1.15f, .55f, D / len) * (.72f + .5f * vn(x * 9.f + 40 * d, seed + 7)), foot = ss(.32f, 0, z - z0) * (.3f + .5f * vn(x * 1.7f, seed + 5)); float c = 1 - amount * std::max({run * fall, .45f * foot, ss(band * 2.4f, band * .4f, D)}) + .12f * lime * ss(1.4f, .5f, D) + .10f * (vn(x * 1.3f + 7 * d, seed + 8) - .5f); c *= 1 + .05f * (2 * h01(seed + 9, uint32_t((x - x0) / slab)) - 1); m.tint = mul(t, clampf(c, .10f, 1.3f)); id[size_t(i) * (nz + 1) + k] = m.vert({x, y, z}, {0, -1, 0}, x, z, mt); if (mt == M_CONCRETE) { m.v.back().ex[1] = uint8_t(clampf(D * 50, 1, 120)); } /* for weather.glsl: depth below the coping */ } }
     for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) { const uint32_t a = id[size_t(i) * (nz + 1) + k], b = id[size_t(i + 1) * (nz + 1) + k]; for (uint32_t q : {a, b, b + 1, a, b + 1, a + 1}) m.i.push_back(q); }
     for (float x = x0 + slab; x < x1 - .3f; x += slab) { m.tint = mul(t, .5f); m.quad({x - .004f, y - .002f, z0}, {x + .004f, y - .002f, z0}, {x + .004f, y - .002f, z1}, {x - .004f, y - .002f, z1}, mt); }
     f.off();
 }
-enum Face { STAINED, SLABS, BRICK };
+enum Face { STAINED, SLABS, BRICK, PALE };
 // parapet from a to b, outside on the right hand. high: the openings are half a metre tall (west side and ramps), else a quarter
 void parapet(World& w, vec2 a, vec2 b, float zb, bool high, Face face, float pitch, uint32_t seed, float dz = 0, bool endA = true, bool endB = true) {
     const vec2 d = b - a; const float L = length(d), T = .42f; Wall f(w, a.x, a.y, std::atan2(d.y, d.x)); const float z3 = 48.65f - dz, z2 = 48.45f - dz, z1 = (high ? 47.89f : 48.22f) - dz, z0 = (high ? 47.69f : 48.05f) - dz;
     if (face == STAINED) { stained(f, 0, L, zb, z0, 0, {252, 236, 216}, .36f, seed, 1.9f, M_CONCRETE); f.box(-.03f, L + .03f, -.05f, 0, zb, 46.52f, UC, {150, 147, 156}, 8 | 16); }
-    else if (face == BRICK) f.quad(0, L, zb, z0, 0, M_BRICK_BUFF, {150, 146, 152});
+    else if (face == BRICK || face == PALE) f.quad(0, L, zb, z0, 0, M_BRICK_BUFF, face == PALE ? Tint{206, 198, 164} : Tint{150, 146, 152});
     else { Laying q; q.c = {{1.27f, 1.68f}}; q.z0 = 46.78f; q.t = {186, 180, 194}; q.bed = mul(q.t, .5f); q.vary = .03f; q.random = true; stone(f, 0, L, 46.78f, z0 - .05f, q, {}, seed, 0, z0 + .6f); f.quad(0, L, z0 - .05f, z0, .03f, UC, {60, 58, 62}); f.box(0, L, -.03f, 0, zb, 46.78f, M_GRANITE, {92, 96, 104}, 8 | 16); }
     f.on(mul(BASE, .8f)); f.m.quad({L, T, 46.0f}, {0, T, 46.0f}, {0, T, z0}, {L, T, z0}, UC); f.off(); if (endA) f.side(0, 0, T, zb, z0, false, UC, BASE); if (endB) f.side(L, 0, T, zb, z0, true, UC, BASE);
     coping(f, 0, L, -.05f, T + .05f, z0, z1, 1.86f, UC, LEDGE, seed + 1, .14f, mul(LIME, .8f)); coping(f, -.03f, L + .03f, -.08f, T + .08f, z2, z3, pitch, UC, COPING, seed + 2, .16f, LIME);
@@ -56,14 +56,32 @@ void lodge(World& w) {
       coping(r, -.06f, LL - .25f, -.10f, 1.25f, zc, zt - .004f, 1.55f, UC, COPING, 72, .14f, LIME); r.side(0, 0, 1.2f, zg, zc, false, UC, ST); r.on(BASE); m.quad({L + LL, 1.2f, 47.3f}, {0, 1.2f, 47.3f}, {0, 1.2f, zc}, {L + LL, 1.2f, zc}, UC); r.off(); r.box(0, LL, -.12f, 0, zg, 46.42f, UC, {150, 146, 144}, 8 | 16); }
 }
 }
+namespace {
+const float RZ = 46.78f;      // where the eastern way up to the terrace begins
+// the black steel ramp from the walk to that way (February film 776, children's film 1226, September film 1204): a landing on legs, a sloping deck with a yellow edge, two rails with closed ends
+void steelRamp(World& w) {
+    auto& m = w.st; m.frame({0, 0, 0}); const float x0 = 40.92f, x1 = 42.06f, yp = 67.84f, ys = 69.48f, ye = 74.85f, zg = w.groundZ(41.5f, 75.1f) + .014f, xi = 26.4f; const Tint DECK{92, 94, 98}, BLK{26, 26, 28}; auto zr = [&](float y) { return y < ys ? RZ : mix(RZ, zg, (y - ys) / (ye - ys)); };
+    m.tint = DECK; m.quad({x0, yp, RZ}, {x1, yp, RZ}, {x1, ys, RZ}, {x0, ys, RZ}, M_ROOFTAR); m.quad({x0, ys, RZ}, {x1, ys, RZ}, {x1, ye, zg}, {x0, ye, zg}, M_ROOFTAR); m.tint = {214, 186, 40}; m.quad({x0 + .14f, ye - .42f, zr(ye - .42f) + .003f}, {x1 - .14f, ye - .42f, zr(ye - .42f) + .003f}, {x1 - .14f, ye - .35f, zr(ye - .35f) + .003f}, {x0 + .14f, ye - .35f, zr(ye - .35f) + .003f}, M_PAINT);
+    m.tint = BLK; auto beam = [&](float x, float ya, float yb, bool out) { const vec3 a{x, ya, zr(ya)}, b{x, yb, zr(yb)}; auto low = [&](vec3 p) { return vec3{p.x, p.y, std::max(zg - .02f, p.z - .11f)}; }; if (out) m.quad(low(a), low(b), b, a, M_SASH); else m.quad(low(b), low(a), a, b, M_SASH); };
+    beam(x1, yp, ys, true); beam(x1, ys, ye, true); beam(x0, ys, ye, false); m.quad({x0, yp, RZ - .11f}, {x1, yp, RZ - .11f}, {x1, yp, RZ}, {x0, yp, RZ}, M_SASH); for (float y : {(yp + ys) / 2, 70.6f, 71.7f}) if (y > ys) m.quad({x0, y, zr(y) - .11f}, {x1, y, zr(y) - .11f}, {x1, y, zr(y)}, {x0, y, zr(y)}, M_SASH);
+    for (float x : {x0 + .03f, x1 - .03f}) for (float y : {yp + .03f, ys - .03f, 71.6f}) { const float g = w.groundZ(x, y); if (zr(y) - g > .08f) { m.box({x - .02f, y - .02f, g}, {x + .02f, y + .02f, zr(y) - .02f}, M_SASH, 48); m.box({x - .05f, y - .05f, g}, {x + .05f, y + .05f, g + .008f}, M_SASH, 16); } } m.tube({{x1 - .03f, yp + .06f, RZ - .08f}, {x1 - .03f, yp + .75f, 46.38f}}, .012f, 5, M_SASH); m.tube({{x1 - .03f, ys - .06f, RZ - .08f}, {x1 - .03f, ys - .75f, 46.38f}}, .012f, 5, M_SASH);
+    const float H = .93f, h = .50f, r = .021f; auto P = [&](float x, float y, float u) { return vec3{x, y, zr(std::min(y, ye)) + u}; };
+    for (int s = 0; s < 2; s++) { const float x = s ? x1 - .03f : x0 + .03f, ya = s ? yp + .03f : ys; std::vector<vec3> q{P(x, ya, H), P(x, ys, H), P(x, ye - .22f, H)}; if (!s) q.erase(q.begin()); for (int k = 1; k < 8; k++) { const float a = PI * k / 8, c = (H + h) / 2, R = (H - h) / 2; q.push_back(P(x, ye - .22f, c) + vec3{0, R * std::sin(a), R * std::cos(a)}); } q.push_back(P(x, ye - .22f, h)); q.push_back(P(x, ys, h)); if (s) q.push_back(P(x, ya, h)); m.tube(q, r, 8, M_SASH);
+        std::vector<float> Y{ys, ys + 1.28f, ys + 2.56f, ys + 3.84f, ye - .24f}; if (s) Y.insert(Y.begin(), ya); for (float y : Y) m.cyl(P(x, y, -.09f), P(x, y, H), .019f, .019f, 8, M_SASH, false); }
+    for (float u : {h, H}) m.tube({P(x0 + .03f, yp + .03f, u), P(x1 - .03f, yp + .03f, u)}, r, 8, M_SASH); m.cyl(P(x0 + .03f, yp + .03f, -.09f), P(x0 + .03f, yp + .03f, H), .019f, .019f, 8, M_SASH, false);
+    // the way up behind it begins at the height of the landing
+    m.tint = {176, 168, 160}; m.quad({xi, 67.76f, 47.695f}, {x0, 67.76f, RZ}, {x0, 69.54f, RZ}, {xi, 69.54f, 47.695f}, M_SLAB); m.quad({x0, 67.76f, 46.2f}, {x0, 69.54f, 46.2f}, {x0, 69.54f, RZ}, {x0, 67.76f, RZ}, M_CONCRETE); m.tint = {};
+}
+}
 void terrace(World& w) {
     const float xw = -40.56f, ys = 67.34f, yr = 69.54f, yn = 123.91f; auto M = [](float x) { return .21f - x; };
     parapet(w, {xw - .15f, ys}, {-24.32f, ys}, 45.9f, true, STAINED, 1.95f, 101); parapet(w, {xw, yr}, {-26.4f, yr}, 45.9f, true, STAINED, 1.98f, 111, .002f, true, false); parapet(w, {24.53f, ys}, {M(xw) + .15f, ys}, 45.9f, true, STAINED, 1.95f, 121); parapet(w, {26.6f, yr}, {M(xw), yr}, 45.9f, true, STAINED, 1.98f, 131, .002f, false, true);
     parapet(w, {xw, 82.34f}, {xw, yr + .42f}, 45.9f, true, STAINED, 1.80f, 141, .004f, false, false); parapet(w, {xw, yn}, {xw, 95.5f}, 45.2f, true, BRICK, 1.72f, 151, .004f); parapet(w, {-26.2f, yn}, {xw + .42f, yn}, 45.2f, true, BRICK, 1.72f, 161, .002f, false, false);
-    parapet(w, {M(xw), yr + .42f}, {M(xw), 97.0f}, 45.9f, false, SLABS, 1.72f, 171, .004f, false, true); parapet(w, {M(xw), 99.6f}, {M(xw), 103.38f}, 45.9f, false, SLABS, 1.72f, 181, .004f); parapet(w, {M(xw), 117.42f}, {M(xw), yn}, 45.2f, false, SLABS, 1.72f, 191, .004f, true, false); parapet(w, {M(xw) - .42f, yn}, {26.4f, yn}, 45.2f, false, SLABS, 1.72f, 201, .002f, false, false);
+    parapet(w, {M(xw), yr + .42f}, {M(xw), 97.0f}, 45.9f, false, SLABS, 1.72f, 171, .004f, false, true); parapet(w, {M(xw), 99.6f}, {M(xw), 103.38f}, 45.9f, false, SLABS, 1.72f, 181, .004f); parapet(w, {M(xw), 117.42f}, {M(xw), yn}, 45.2f, false, SLABS, 1.72f, 191, .004f, true, false); parapet(w, {M(xw) - .42f, yn}, {26.4f, yn}, 45.2f, false, PALE, 1.72f, 201, .002f, false, false);
     // the wall goes on below the landing of the outside stair (724)
     { Wall f(w, M(xw), 97.0f, PI / 2); Laying q; q.c = {{1.27f, 1.68f}}; q.z0 = 46.78f; q.t = {186, 180, 194}; q.bed = mul(q.t, .5f); q.vary = .03f; q.random = true; stone(f, 0, 2.6f, 46.78f, 47.5f, q, {}, 176); f.box(0, 2.6f, -.03f, 0, 45.9f, 46.78f, M_GRANITE, {92, 96, 104}, 8 | 16); }
-    for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? M(x) : x; }; pipe(w, {X(-40.2f), 68.0f, 46.35f}, {X(-26), 68.0f, 47.68f}, .9f, 2.4f); pipe(w, {X(-40.2f), 69.35f, 46.35f}, {X(-26), 69.35f, 47.68f}, .9f, 2.4f); }
+    steelRamp(w);
+    for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? M(x) : x; }; pipe(w, {X(-40.2f), 68.0f, s ? RZ : 46.35f}, {X(-26), 68.0f, 47.68f}, .9f, 2.4f); pipe(w, {X(-40.2f), 69.35f, s ? RZ : 46.35f}, {X(-26), 69.35f, 47.68f}, .9f, 2.4f); }
     lodge(w);
 }
 }
