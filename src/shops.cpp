@@ -60,8 +60,11 @@ const Look PLAIN[] = {
     {"", "LAUNDROMAT", 'a', ALU, {54, 88, 140}, WHITE, T_HELV, .32f, nullptr, 0, {}, COUNTER, 5, GATE}, {"", "NAILS", 'a', ALU, {226, 206, 212}, {120, 40, 70}, T_GILL, .32f, nullptr, 0, {}, COUNTER, 4.4f, GATE}, {"", "DELI  GROCERY", 'a', ALU, {52, 92, 58}, CREAM, T_HELV, .34f, nullptr, 'a', {44, 96, 64}, FOOD, 5.4f, HATCH}, {"", "PIZZA", 'a', ALU, {176, 48, 38}, WHITE, T_HELV, .36f, nullptr, 0, {}, COUNTER, 5, GATE | HATCH}, {"", "BARBER", 'a', ALU, {40, 44, 60}, WHITE, T_HELV, .28f, nullptr, 0, {}, COUNTER, 4, GATE}, {"", "CLEANERS", 'a', ALU, {60, 108, 112}, WHITE, T_HELV, .32f, nullptr, 0, {}, COUNTER, 4.6f, GATE}};
 struct Unit { float a, b; char k; const Look* L; };      // k: s shop, h window of a flat, d house door, o plain opening with a grille, D house door with a canopy
 struct Laid { int bin, side; std::vector<Unit> u; };
-const Look* look(const char* n) { for (auto& l : LOOK) if (!strcmp(l.name, n)) return &l; fprintf(stderr, "shops: no look for %s\n", n); return nullptr; }
+#include "shops_north.inl"
+const Look* look(const char* n) { for (auto& l : LOOK) if (!strcmp(l.name, n)) return &l; for (auto& q : NORTH) if (!strcmp(q.l.name, n)) return &q.l; fprintf(stderr, "shops: no look for %s\n", n); return nullptr; }
 const std::vector<Laid>& laid() { static const std::vector<Laid> T = {
+    {1075481, 1, {{.5f, 6.0f, 's', look("Claremont Pharmacy")}, {6.6f, 11.6f, 's', look("Jin Ramen")}, {13.0f, 15.0f, 'd', nullptr}, {16.6f, 17.9f, 'h', nullptr}, {19.4f, 20.7f, 'h', nullptr}, {22.0f, 23.3f, 'h', nullptr}}},      // behind the station's stair; places from the map
+    {1059837, 1, {{1.2f, 2.5f, 'h', nullptr}, {4.4f, 5.7f, 'h', nullptr}, {7.6f, 8.9f, 'h', nullptr}, {11.4f, 12.7f, 'h', nullptr}, {14.4f, 15.7f, 'h', nullptr}, {18.0f, 20.0f, 'D', nullptr}, {22.2f, 23.5f, 'h', nullptr}, {25.6f, 26.9f, 'h', nullptr}, {29.6f, 36.4f, 's', look("Chokolat Bakery & Tea")}}},      // one shop at the northern end, by the map; the rest guessed
     {1057380, 1, {{.70f, 8.15f, 's', look("Pret A Manger")}, {9.45f, 15.3f, 's', look("Ivy League Stationers")}, {15.95f, 21.9f, 's', look("Shake Shack")}, {23.5f, 29.65f, 's', look("Shake Shack")}}},      // tour 10, 12 s, 6 cm per pixel
     {1057380, 2, {{3.4f, 7.7f, 's', look("Shake Shack")}, {8.75f, 9.1f, 'o', nullptr}, {10.4f, 12.3f, 'd', nullptr}, {18.6f, 24.4f, 's', look("FedEx Office")}}},      // tour 12 s; FedEx from the map
     {1057379, 1, {{.6f, 30.f, 's', look("Morton Williams")}}},      // tour 10 s
@@ -69,7 +72,6 @@ const std::vector<Laid>& laid() { static const std::vector<Laid> T = {
     {1059499, 3, {{.5f, 8.6f, 's', look("South of the Clouds")}, {9.3f, 12.0f, 's', &PLAIN[0]}, {12.6f, 14.4f, 'd', nullptr}, {15.0f, 22.4f, 's', look("Village Copier")}}},      // tour 962 s
     {1057032, 1, {{2.f, 9.6f, 's', &PLAIN[1]}, {10.6f, 18.2f, 's', &PLAIN[1]}, {19.9f, 21.9f, 'D', nullptr}, {23.4f, 31.f, 's', &PLAIN[1]}, {33.6f, 45.2f, 's', look("Strokos Deli")}}},      // oct23 596 to 620 s
 }; return T; }
-#include "shops_north.inl"
 struct Named { const Look* L; vec2 p; bool used = false; };
 const Look* mute(const Look* l) { static std::map<const Look*, Look> M; auto i = M.find(l); if (i == M.end()) { Look q = *l; q.text = q.sub = nullptr; q.fl &= ~(BLADE | HATCH | BOARD); i = M.emplace(l, q).first; } return &i->second; }      // a second front of the same shop, without its name
 std::vector<Named>& named(World& w) { static std::vector<Named> T; static bool made = false; if (made) return T; made = true; auto& N = w.feat["names"]; for (size_t k = 0; k < N.size(); k++) for (auto& l : LOOK) if (N[k][0].s.compare(0, strlen(l.name), l.name) == 0) { T.push_back({&l, {N[k][1].f(), N[k][2].f()}}); break; } bool tom = false; for (auto& t : T) tom |= !strcmp(t.L->name, "Tom's Restaurant"); if (!tom) T.push_back({look("Tom's Restaurant"), {-116, -416}}); for (auto& q : NORTH) T.push_back({&q.l, q.p}); return T; }

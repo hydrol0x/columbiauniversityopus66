@@ -13,7 +13,7 @@ const float HP = PI / 2, RAD = PI / 180, C4 = .1016f, D = 48.4f, F = 49.55f, B0 
 const float XW = 265.9f, XE = 281.1f, YN = 47.15f, YS = -20.4f, YB = -23.1f, XB = 272.8f, ZB = 62.70f, ZT = 104.45f, ZR = 103.05f, ZP = 65.86f;      // the tower; YB, XB, ZB: the bay that hangs over the lane
 const float LX = 232.85f, LE = 248.f, LN = 44.6f, LT = 64.87f;      // the low block
 const Mat EB = M_ECBRICK;
-const Tint RED{100, 66, 64}, WHT{172, 167, 157}, WHL{149, 146, 136}, PLUM{68, 56, 63}, REDD{92, 58, 57}, GRA{122, 98, 90}, JT{188, 172, 166}, TEAL{108, 132, 126}, DGR{42, 66, 58}, MET{92, 94, 98}, SILL{206, 199, 188}, DARK{44, 43, 46}, SOF{236, 229, 210}, CON{176, 170, 158}, BLK{30, 31, 33};
+const Tint RED{90, 64, 62}, WHT{161, 161, 158}, WHL{146, 145, 138}, PLUM{68, 56, 63}, REDD{82, 57, 56}, GLZ{78, 63, 66}, GRA{122, 98, 90}, JT{188, 172, 166}, TEAL{108, 132, 126}, DGR{42, 66, 58}, MET{92, 94, 98}, SILL{206, 199, 188}, DARK{44, 43, 46}, SOF{236, 229, 210}, CON{176, 170, 158}, BLK{30, 31, 33};
 float lat(float z) { return std::round(z / C4) * C4; }
 
 float roomSeed(Rng& g, int kind) { auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); }; for (int k = 0; k < 400; k++) { float s = g.f(), e = s * 911 + 1, b = h(e * 2.17f), l = h(e * 1.93f); if (kind == 0 ? b > .57f && l < .5f : kind == 1 ? b < .5f && l < .5f : kind == 3 ? b < .13f && l < .5f : b > .57f && b < .88f && l > .93f) return s; } return .3f; }      // 0 dark room, 1 shade drawn, 2 lit, 3 shade all the way down (the hashes of shaders/facade.glsl)
@@ -151,7 +151,7 @@ void towerRoof(World& w, Rng& g) {
 // ---- the low block along the plaza ---------------------------------------------------------------------------------------------
 const float ROW[5] = {60.02f, 57.33f, 54.62f, 51.92f, 49.22f};      // sills, from the top
 void pairs(Side& f, mas::Wall& W, Rng& g, float u, bool l, bool r, int from, int to) { for (int k = from; k < to; k++) for (int s = -1; s <= 1; s += 2) if (s < 0 ? l : r) win(f, W, "ec_square", u + s * .98f, .59f, ROW[k], ROW[k] + 1.41f, true, anySeed(g), {104, 136, 130}); }
-void redPanel(Side& f, mas::Wall& W, float u, std::vector<vec3>& J) { W.panel(u - .99f, u + .99f, 54.66f, 58.96f, .03f); W.tone(u - .99f, u + .99f, lat(54.66f), lat(58.96f), RED); J.push_back({u, 56.02f, 0}); J.push_back({u, 58.73f, 0}); (void)f; }
+void redPanel(Side& f, mas::Wall& W, float u, std::vector<vec3>& J) { W.panel(u - .99f, u + .99f, 54.66f, 58.96f, .03f); W.tone(u - .99f, u + .99f, lat(54.66f), lat(58.96f), {76, 58, 56}); J.push_back({u, 56.02f, 0}); J.push_back({u, 58.73f, 0}); (void)f; }
 void stripes(mas::Wall& W, float x0, float x1, const std::vector<float>& at) { W.soldiers(x0, x1, lat(63.08f), 0, 0, PLUM); for (size_t k = 0; k + 1 < at.size(); k++) W.soldiers(at[k] + .385f, at[k + 1] - .385f, lat(62.66f), 0, 0, PLUM); }
 void boardSign(World& w, Side& f, float u, float zc, float y, const char* name, const char* head, float cap, const std::vector<Way>& T);
 void lowBlock(World& w, Rng& g) {

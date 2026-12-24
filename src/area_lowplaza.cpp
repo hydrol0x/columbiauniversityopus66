@@ -330,7 +330,7 @@ void brass(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet
 }
 // single slabs of Low Plaza renewed in near-white stone, and McKim's stone in the sandy tone of the slabs round it (owner's film, 546, 570, 580, 1744, 1760; aerial)
 void newSlabs(World& w) {
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); struct S { float x0, y0, x1, y1; vec3 a; float up; }; const vec3 W{.40f, .40f, .385f}, P{.32f, .31f, .285f}, K{.125f, .106f, .093f};
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); struct S { float x0, y0, x1, y1; vec3 a; float up; }; const vec3 W{.170f, .153f, .140f}, P{.150f, .133f, .119f}, K{.125f, .106f, .093f};
     for (const S& s : {S{3.38f, -76.92f, 4.78f, -76.30f, W, .004f}, S{3.38f, -74.96f, 4.78f, -74.66f, P, .004f}, S{5.94f, -76.78f, 6.73f, -76.42f, W, .004f}, S{5.94f, -73.95f, 6.73f, -73.16f, P, .004f}, S{10.59f, -76.82f, 11.38f, -76.20f, W, .004f}, S{-5.78f, -65.36f, -4.38f, -64.50f, W, .004f}, S{-7.73f, -66.80f, -6.94f, -65.95f, W, .004f}, S{12.54f, -77.0f, 13.94f, -76.25f, P, .004f}, S{-1.6f, -67.82f, .6f, -64.68f, K, .002f}}) {
         b.tint = stoneTint(s.a); const float e = .004f; auto z = [&](float x, float y) { return w.groundZ(x, y) + s.up; }; const int n = std::max(1, int((s.x1 - s.x0) / .5f)), m = std::max(1, int((s.y1 - s.y0) / .5f));
         for (int i = 0; i < n; i++) for (int j = 0; j < m; j++) { const float xa = mixf(s.x0 + e, s.x1 - e, float(i) / n), xb = mixf(s.x0 + e, s.x1 - e, float(i + 1) / n), ya = mixf(s.y0 + e, s.y1 - e, float(j) / m), yb = mixf(s.y0 + e, s.y1 - e, float(j + 1) / m); b.quad({xa, ya, z(xa, ya)}, {xb, ya, z(xb, ya)}, {xb, yb, z(xb, yb)}, {xa, yb, z(xa, yb)}, M_GRANITE_PALE); }
