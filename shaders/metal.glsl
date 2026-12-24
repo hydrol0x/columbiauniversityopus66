@@ -73,7 +73,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #endif
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges
-        if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
+        if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (tint.g > .90) tar *= .20, br = vec3(.70, .49, .27) * tint;      /* a door polished every morning: clean brass, not browned */ if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
         if (tint.g > .985 * tint.r && tint.b < .6 * tint.r) {      // door furniture (src/doorware.h): blue alone says how much hands and shoes have rubbed it, from its brown coat to bright brass
             float x = tint.b / tint.r, w = sat(1. - sqrt(x / (.7 + .3 * sqrt(x * 1.25))) * 2.125), b = smoothstep(.12, .95, w + .30 * (q.mot - .5) + .14 * (big - .5) - .15 * hol);
             alb = mix(vec3(.058, .042, .029) * (.7 + .6 * q.mot), vec3(.47, .365, .185) * (.92 + .16 * q.mot), b); metal = 1.; rough = mix(.50, .25, b) + .14 * (q.rgh - .5); nk = mix(.35, .08, b); }
