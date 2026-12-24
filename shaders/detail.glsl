@@ -1,0 +1,22 @@
+// Seen from less than some 4 m the scans run out of texels: a second sheet, a hand wide and fine enough for single grains of sand (src/detail.cpp), adds tone, relief and
+// gloss. Its mean is 1, so no material changes its colour. q: metres on the sheet of the material, already moved and turned stone by stone, gx, gy: its change from pixel to
+// pixel, PM: how the unit is turned, joint: share of mortar.
+void closeUp(int mat, vec2 q, vec2 gx, vec2 gy, mat2 PM, vec3 T, vec3 B, float joint, inout vec3 alb, inout vec3 N, inout float rough) {
+#ifdef NO_GRAIN
+    return;
+#endif
+    float px = sqrt(length(gx) * length(gy)); if (px > .0075) return; vec4 d = texelFetch(uMat, ivec2(3, joint > .5 ? CONCR : mat), 0); float lim = d.y < 2.9 ? .0075 : .0044; if (d.x < .5 || px > lim) return;      // the sheets with stones in them are seen from farther
+    float k = 1. - smoothstep(lim * .45, lim, px); vec3 at = vec3(q * d.y, floor(d.x)); vec4 n = nrmG(at, gx * d.y, gy * d.y); alb *= max(mix(vec3(1.), textureGrad(uAlb, at, gx * d.y, gy * d.y).rgb / .30, d.w * k), vec3(.15));
+    n.xy = (n.xy * 2. - 1.) * PM * (d.z * k); N = normalize(N + T * n.x + B * n.y); rough = clamp(rough * mix(1., n.b * 2., k), .04, 1.);
+}
+// the same for metal and its coats, whose shapes are round: laid on along the axis the surface faces most
+void closeMetal(int mat, inout vec3 alb, inout vec3 N, inout float rough) {
+    vec3 n = abs(vLN), p = vL; vec2 q; vec3 T, B; if (n.z > max(n.x, n.y)) { q = p.xy; T = vec3(1., 0., 0.); B = vec3(0., 1., 0.); } else if (n.x > n.y) { q = p.yz; T = vec3(0., 1., 0.); B = vec3(0., 0., 1.); } else { q = p.xz; T = vec3(1., 0., 0.); B = vec3(0., 0., 1.); }
+    T.xy = vec2(T.x * vYaw.x - T.y * vYaw.y, T.x * vYaw.y + T.y * vYaw.x); B.xy = vec2(B.x * vYaw.x - B.y * vYaw.y, B.x * vYaw.y + B.y * vYaw.x);
+#ifdef INST
+    q += vI.z * vec2(7.3, 3.1);
+#endif
+    vec2 gx = dFdx(q), gy = dFdy(q); closeUp(mat, q, gx, gy, mat2(1.), T, B, 0., alb, N, rough);
+}
+// what is left of the relief of the coarse sheet close by, where the fine one has taken over: its lumps are too even to be looked at from a foot away
+float calm(int mat, vec2 gx, vec2 gy) { float px = sqrt(length(gx) * length(gy)); return px > .0038 ? 1. : 1. - fract(texelFetch(uMat, ivec2(3, mat), 0).x) * (1. - smoothstep(.0016, .0038, px)); }
