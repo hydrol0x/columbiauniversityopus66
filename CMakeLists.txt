@@ -28,7 +28,7 @@ else()
     FetchContent_Declare(glfw URL https://github.com/glfw/glfw/archive/refs/tags/3.4.tar.gz)
     FetchContent_MakeAvailable(glfw)
   endif()
-  target_link_libraries(morningside PRIVATE glfw Threads::Threads)
+  target_link_libraries(morningside PRIVATE glfw Threads::Threads ${CMAKE_DL_LIBS})
   if(APPLE)      # light above paper white (docs/HDR.md); .mm files are Objective-C++ to the C++ compiler
     target_sources(morningside PRIVATE src/hdr_mac.mm)
     set_source_files_properties(src/hdr_mac.mm PROPERTIES LANGUAGE CXX COMPILE_OPTIONS "-xobjective-c++;-fno-objc-arc")
