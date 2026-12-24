@@ -18,6 +18,7 @@
 #include <chrono>
 #include <filesystem>
 #include "skyline.h"
+#include "chapel_inside.h"
 #include "stb_dxt.h"
 #include "stb_image.h"
 #include "stb_image_write.h"
@@ -426,7 +427,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     fallNumbers(F, accum >= 0 || still); F.year = yearAt(dayShown); F.moon = day.moon(); F.disc = day.on ? vec4{day.disc.x, day.disc.y, day.disc.z, 1} : vec4{P.sun.x * 900 * P.disc, P.sun.y * 900 * P.disc, P.sun.z * 900 * P.disc, 0}; F.bounce = day.on ? vec4{day.bounce.x, day.bounce.y, day.bounce.z, 0} : vec4{1, 1, 1, 0}; F.hour = {day.on ? P.lamps > 0 ? 1.f : 0.f : P.lamps, day.on ? day.rooms : 1 + P.lamps * 1100, 0, day.on ? 1.f : 0.f}; F.v0a = {volOrg[0].x, volOrg[0].y, volOrg[0].z, volOn[0] ? 1.f : 0.f}; F.v0b = {volInv[0].x, volInv[0].y, volInv[0].z, 0}; F.v1a = {volOrg[1].x, volOrg[1].y, volOrg[1].z, volOn[1] ? 1.f : 0.f}; F.v1b = {volInv[1].x, volInv[1].y, volInv[1].z, 0}; F.fog = {P.fog, .008f, 20.f, P.disc}; vec3 vertE = sky.sh[0] + P.sun * (.25f / PI); F.fogCol = {vertE.x, vertE.y, vertE.z, !day.on && !strcmp(P.id, "overcast") ? smoothstep(75.f, 110.f, cam.p.z) : 0.f}; F.misc = {float(frameNo % 4096), day.on ? weatherNow().wet : P.wet /* the light is worked out anew only while the sky changes; the ground dries after that */, P.lamps, P.lit}; F.misc2.x = (day.on ? P.lit > .37f : P.lamps > .0135f) ? 1.f : 0.f; /* evening: which cars are about (gbuffer.vert) */ F.misc2.y = overcast() ? 1.f : 0.f; F.misc2.w = dot(vertE, vec3{.3f, .55f, .15f}) * P.interior; F.jit = {j.x, j.y, float(hh), float(rh) / hh}; F.hour.z = std::log2(float(rh) / hh) + (up ? tune[5] : 0);
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glCullFace(GL_BACK); nCast = 0; if (P.sun.x > 0) { static mat4 keepSh[4]; static vec4 keepC; if (skip & SKIP_SHADOWS) F.misc2.z = 1500; else if (accum <= 0) { placeShadows(cam); memcpy(keepSh, F.shadow, sizeof keepSh); keepC = F.cascade; } else { memcpy(F.shadow, keepSh, sizeof keepSh); F.cascade = keepC; F.misc2.z = 1500; } }
     if (P.sun.x > 0 || P.lamps <= 0 || !day.on) freeLamps(); else if (accum <= 0 && !(skip & SKIP_SHADOWS)) placeLamps(cam); sendLamps();
-    lighten(); vec4 pl[6]; frustum(cur, pl); makeLists(cam, pl); if (gMeter.count) return; sendPeople(cam); shadows(); { const bool had = front.on; front.on = false; pictures(); front.on = had; }
+    lighten(); vec4 pl[6], plAll[6]; frustum(cur, pl); memcpy(plAll, pl, sizeof pl); chapel::narrow(cam, pl); makeLists(cam, pl); if (gMeter.count) return; sendPeople(cam); shadows(); { const bool had = front.on; front.on = false; pictures(); front.on = had; }
     stepRooms(day.on, day.m.hour, P.lit);
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
     overhead(cam); tick("shadows");
@@ -440,8 +441,8 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         static std::vector<int> show; show.clear();      // 0 off, 1 what is near, 2 all
         if (!(skip & SKIP_STATIC)) for (auto& v : vis) for (int q = cells[v.second].first; q < cells[v.second].last; q++) if (seen(pl, chunks[q].lo, chunks[q].hi) && !front.hidden(chunks[q].lo, chunks[q].hi)) show.push_back(q);
         if (early) { glColorMask(0, 0, 0, 0); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1, 8); glUseProgram(pEarly.id); for (int q : show) if (early > 1 || boxDist(cam.p, chunks[q].lo, chunks[q].hi) < 45) runs.add(chunks[q]); drawRuns(runs); glDisable(GL_POLYGON_OFFSET_FILL); glColorMask(1, 1, 1, 1); }
-        drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); drawSprigs(cam, pl); } if (!idPass) seePeople(cam, pl); }
-    if (!(skip & SKIP_STATIC)) Skyline::draw(*this, pl, cam);
+        drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); drawSprigs(cam, pl); } if (!idPass) seePeople(cam, plAll); }
+    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); Skyline::draw(*this, pl, cam); }
     static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
         Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glDepthMask(GL_FALSE);
 #ifdef __EMSCRIPTEN__

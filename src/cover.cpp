@@ -16,6 +16,7 @@ bool bareBed(float x, float y); int coverKind(float x, float y) {
     if (x > 162 && x < 201 && y > -14.2f && y < 23.4f) return x > 178 ? CV_LOW : x > 167.5f ? CV_IVY : CV_PACHYSANDRA;      // Revson Plaza: above the lane beside Casa Italiana, its beds, the sunken court (tour 1098 to 1112, drone 282)
     if ((x > -87.2f && x < -75.8f && y > 36.2f && y < 45.f) || (x > -95.6f && x < -84.7f && y > 6.8f && y < 14.2f) || (x > -96.2f && x < -77.5f && y > -13.7f && y < -8.3f)) return CV_PACHYSANDRA;      // round the great plane before Mathematics, north and south of Earl Hall's west end: film of autumn 2026, 1404 to 1466 and 1534
     if (x > -82.6f && x < -57.f && y > 5.2f && y < 14.2f) return CV_LOW;      // a low green carpet under the old crab north of Earl Hall: the same film, 1470 to 1482
+    if (x > 79 && x < 93 && y < -152 && y > -227) return CV_PACHYSANDRA;      // the rims of the beds round the Van Amringe memorial (autumn 2026, 356 to 398)
     if (std::fabs(x + 49.4f) < 2.5f && std::fabs(y) > 4.4f && std::fabs(y) < 9.5f) return CV_PACHYSANDRA;      // round the two elms before Earl Hall (feb21 386, drone2 400)
     if (std::fabs(x) < 190 && std::fabs(y) < 330 && !bareBed(x, y)) return CV_VINCA;      // every other bed on the campus
     return CV_NONE;

@@ -56,7 +56,9 @@ void court(World& w) {
     strew(w, {{92.33f, -179.6f}, {90.9f, -179.0f}, {90.9f, -159.0f}, {90.2f, -156.4f}, {88.1f, -152.7f}, {90.1f, -152.7f}, {92.33f, -155.6f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 43, keep);
     strew(w, {{79.62f, -202.6f}, {81.0f, -203.2f}, {81.0f, -220.5f}, {82.0f, -223.2f}, {83.2f, -226.1f}, {81.9f, -226.1f}, {79.62f, -223.1f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 47, keep);
     strew(w, {{92.33f, -202.6f}, {92.33f, -223.1f}, {90.1f, -226.1f}, {88.4f, -226.1f}, {89.8f, -223.2f}, {90.9f, -220.5f}, {90.9f, -203.2f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 53, keep);
-    for (float s : {-1.f}) { auto Y = [&](float d) { return MEM.y + s * d; };      /* the north side: area_beds.cpp */ for (int h = 0; h < 2; h++) { float x0 = h ? 86.3f : 82.0f, x1 = h ? 89.8f : 85.6f; strew(w, s > 0 ? std::vector<vec2>{{x0, Y(8.9f)}, {x1, Y(8.9f)}, {x1, Y(10.5f)}, {x0, Y(10.5f)}} : std::vector<vec2>{{x0, Y(10.5f)}, {x1, Y(10.5f)}, {x1, Y(8.9f)}, {x0, Y(8.9f)}}, "se_twig", .62f, .22f, .8f, 1.15f, 0, s > 0 ? Tint{176, 150, 74} : h ? Tint{160, 116, 84} : Tint{164, 128, 90}, s > 0 ? Tint{222, 196, 104} : h ? Tint{190, 146, 106} : Tint{196, 160, 114}, uint64_t(61 + h + (s > 0 ? 2 : 0))); } }
+    // the corners towards the memorial are full of it, broad leaves standing over it before the seats (autumn 2026, 360 and 364)
+    strew(w, {{79.62f, -204.4f}, {79.62f, -202.1f}, {82.15f, -199.1f}, {89.75f, -199.1f}, {92.33f, -202.1f}, {92.33f, -204.4f}, {90.8f, -203.0f}, {89.6f, -201.4f}, {82.4f, -201.4f}, {81.1f, -203.0f}}, "se_juniper", .80f, .36f, .80f, 1.10f, .04f, J0, J1, 59, keep);
+    { Rng g(61); for (int k = 0; k < 12; k++) plant(w, "rhodo", 82.3f + .62f * k + g.range(-.15f, .15f), -200.55f + g.range(-.3f, .3f), g.range(.55f, .75f), g.range(.95f, 1.30f), {uint8_t(205 + g.i(30)), uint8_t(215 + g.i(30)), 200}); }
     // beds of lilyturf at the mouth of the cross walk
     const Tint A{232, 250, 214}, B2{255, 255, 240};
     lilyturf(w, {{71.55f, -189.4f}, {75.3f, -189.4f}, {75.3f, -185.15f}}, .24f, {222, 245, 255}, "sedge"); lilyturf(w, {{71.75f, -192.8f}, {75.3f, -197.05f}, {75.3f, -192.8f}}, .24f, {222, 245, 255}, "sedge");      // a mat of pale sedge round the lamps (1458)
@@ -132,10 +134,6 @@ void carpet(World& w, vec2 lo, vec2 hi, float step, uint64_t seed, const std::fu
     Rng r(seed); const int nx = int((hi.x - lo.x) / step + .5f), ny = int((hi.y - lo.y) / step + .5f);
     for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { const vec2 q{mixf(lo.x, hi.x, (i + .5f + r.range(-.25f, .25f)) / nx), mixf(lo.y, hi.y, (j + .5f + r.range(-.25f, .25f)) / ny)}; const float s = r.range(1.05f, 1.40f), a = r.f() * 6.28f, u = r.f(); const uint8_t g = uint8_t(172 + r.i(54)); const int v = r.i(2); if (ok(q, u)) w.put(v ? "ivy_mat0" : "ivy_mat1", {q.x, q.y, w.groundZ(q.x, q.y) - .01f + .05f * r.f()}, a, 0, 0, {uint8_t(g * (u > .88f ? 1.12f : .95f)), uint8_t(g * .98f), uint8_t(g * 1.01f)}, s, u); }
 }
-// patches of it between the junipers and the kerbs of the court (1436, 1508, 1520)
-void courtIvy(World& w) {
-    for (int s = 0; s < 2; s++) { const float y0 = s ? -226.7f : -183.5f, y1 = s ? -198.5f : -152.6f; carpet(w, {79.1f, y0}, {92.85f, y1}, .40f, 407 + uint64_t(s), [&](vec2 q, float u) { const float dx = std::min(q.x - 79.1f, 92.85f - q.x), dy = std::min(q.y - y0, y1 - q.y), d = std::min({dx, dy, (dx + dy - 2.9f) * .70f}); return d > .42f && dx < 1.35f + 1.9f * (dy < 3) && u < (dy < 3 ? .95f : .5f) + .5f * std::sin(q.y * 1.3f + 2 * std::sin(q.x * .8f)) * std::sin(q.y * .53f); }); }
-}
 // Dark ivy among fallen leaves inside a low hoop fence, broad evergreens, a dome and a bush of yellow-green leaves; wrapped plants beside the ramp (tour 1696, 1700, 1704, 1720)
 void cornerBed(World& w) {
     ivyMat(w, {41.0f, -209.6f, w.groundZ(41.0f, -209.6f) - .02f}, 1.1f, 401); auto ivy = [&](vec2 lo, vec2 hi, float step, uint64_t seed, vec3 keep) { carpet(w, lo, hi, step, seed, [&](vec2 q, float) { return length(q - vec2{keep.x, keep.y}) > keep.z; }); };
@@ -210,4 +208,4 @@ void poles(World& w) { auto& m = w.st; for (vec2 q : {vec2{53.6f, -145.8f}, vec2
 // maroon board on two short posts at the corner of the hedge, for people coming down the steps by Hamilton (1316)
 void build(World& w) { protos(w); cornerPlants(w); steelRamp(w); walkLamps(w); poles(w); amringe(w); court(w); forecourt(w); gate114(w, 44.2f, 49.4f, 41.4f, 55.0f, true); gate114(w, -50.7f, -45.5f, -54.45f, -42.6f, false); pavilion(w); }
 }  // namespace
-static Own reg({}, build, 1), late({}, [](World& w) { cornerBed(w); courtIvy(w); hamiltonBed(w); }, 2);
+static Own reg({}, build, 1), late({}, [](World& w) { cornerBed(w); hamiltonBed(w); }, 2);

@@ -167,7 +167,7 @@ void protos2(World& w) {
 void lamp(World& w, const Face& f, float x, float z, float s, int kind) { halls::lantern(w, f, x, z, kind, 230, 0, 3.6f, s); }
 // ---- the entrance as the 4K film shows it (1540 and 1542 s) -------------------------------------------------------------------------
 void addM(World& w, const char* nm, MeshBuilder* m, int n, std::vector<float> d, float r = 2, bool sh = false) { Proto p; p.name = nm; p.nlod = n; p.radius = r; p.shadow = sh; for (int l = 0; l < n; l++) { p.dist[l] = d[l]; p.lod[l].v = m[l].v; p.lod[l].i = m[l].i; } w.addProto(std::move(p)); }
-const Tint IRON{36, 38, 48}, GOLD{128, 90, 34}, GOLDD{72, 50, 24}, NV{60, 65, 80};
+const Tint IRON{40, 38, 37}, GOLD{128, 90, 34}, GOLDD{72, 50, 24}, NV{64, 60, 57};
 // pierced quatrefoils in an iron plate: the plate is dark, the lit glass shows through the four lobes
 void foil(MeshBuilder& b, vec2 c, float r, float a, float y, Tint t, int S) { b.tint = t; for (int k = 0; k < 4; k++) { const float q = a + PI / 4 + k * PI / 2; const vec2 o{c.x + .52f * r * std::cos(q), c.y + .52f * r * std::sin(q)}; std::vector<vec3> p; for (int i = 0; i < S; i++) { float e = 2 * PI * i / S; p.push_back({o.x + .40f * r * std::cos(e), y, o.y + .40f * r * std::sin(e)}); } b.poly(p, M_SIGN); } }
 // the iron screen of a fanlight, seen from the spring of its arch: a band of quatrefoils round the edge, a sunburst inside, and under the doors' ones a scrolled rail and upright bars

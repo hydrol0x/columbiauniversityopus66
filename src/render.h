@@ -12,6 +12,7 @@
 #include "person.h"
 #include <functional>
 #include "matclass.h"
+#include "chapel_inside.h"
 struct Preset { const char* id; const char* name; float az, el; vec3 sun; float disc; float lamps, lit, wet, fog, expo, interior; float cover, cloudBase, haze; vec3 grade; float minEV, maxEV; int season; const char* base = nullptr; vec3 tint{1, 1, 1}; const char* moment = nullptr; };      // base: the preset whose baked sky and light it shares, with the sky's light multiplied by tint; moment: nothing baked, but this day, hour and weather
 extern const Preset kPresets[]; extern const int kPresetCount;
 vec3 sunDirOf(const Preset& p);
@@ -46,7 +47,7 @@ struct Renderer {
     struct Tex { GLuint id = 0; int w = 0, h = 0; };
     std::vector<PersonDraw> people;          // who is about in the next frame (person.h)
 private:
-    friend struct Daylight; friend struct Bounce; friend struct Canopy; friend struct Skyline; friend struct Warmer; friend void warmBegin(Renderer&, struct GLFWwindow*); struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
+    friend struct Daylight; friend void chapel::draw(Renderer& r, const vec4 pl[6], const Camera& c); friend bool chapel::wanted(const Renderer& r, const Camera& c, const vec4 pl[6]); friend struct Bounce; friend struct Canopy; friend struct Skyline; friend struct Warmer; friend void warmBegin(Renderer&, struct GLFWwindow*); struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
     Prog build(const char* vs, const char* fs, const std::string& def = ""); std::string source(const std::string& f, int depth = 0);
     Prog pEarly, pGlass, pMirror, pAir, pClouds, pBounce; GLuint texHgt = 0, texWallC = 0, texRoofC = 0; vec4 mirR; GLuint vaoG = 0, fGlass = 0; int nGlass = 0; Prog pStain; GLuint vaoSt = 0, fStain = 0; int nStain = 0;     // clear glass, see World::gl
     Prog pStill[NCLASS][NBAND], pStat[NBAND] /* measuring pass */, pInst[2][4] /* [measuring pass], [kind: kit part, tree, foliage, vehicle] */; bool idPass = false; std::vector<uint8_t> corner /* only while loading */; Prog pShS, pShI[4], pLight, pAO, pThin, pBlur, pSSR, pTAA, pTAAU, pDown, pUp, pLum, pPost, pPostH, pEye, pHud; std::vector<uint32_t> same /* only while loading */; bool weldOn = false; /* weld.h: 250 MB more; only where the switch "slim" may be on */ GLuint vaoSS = 0, vaoQ = 0; /* for shadow maps: the still world, things */ GLuint ubo = 0, vaoS = 0, vboS = 0, iboS = 0, vaoP = 0, vboP = 0, iboP = 0, dyn = 0, vaoE = 0, vaoH = 0, vboH = 0; FrameData F; mat4 lastVP; bool haveLast = false;

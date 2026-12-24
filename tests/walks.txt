@@ -200,3 +200,6 @@ yard_platform        -94 107.5 90 12 0
 # Havemeyer's west door: up the ramp from the east, up the three steps from the south
 have_west_ramp       -91.2 72.3 180 8 0
 have_west_steps      -103.0 67.5 90 3 0
+chapel_in 66.0 -0.3 0 14 0 26.4
+chapel_out 80.0 -0.3 180 11 0 20.7
+chapel_side 80.0 -0.3 90 6 0

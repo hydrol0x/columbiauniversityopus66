@@ -86,7 +86,8 @@ void barred(World& w, const char* nm, float W, float H, bool lattice) {      // 
     reg(w, nm, hw, hh, L, {24, 60, 600});
 }
 void doorway(World& w, const char* nm, int lit) {      // two leaves under a fixed light, each two panes wide: three high above, four high below, a solid panel and a brass kick plate at the foot. lit: which leaf glows with the lobby
-    std::vector<MeshBuilder> L(2); const float hw = 1.03f, hh = (Z_DH - Z_DOOR) / 2; auto z = [&](float a) { return a - Z_DOOR - hh; }; const Tint RD{176, 74, 66}, RD2{146, 58, 54};
+    std::vector<MeshBuilder> L(2); const float hw = 1.03f, hh = (Z_DH - Z_DOOR) / 2; auto z = [&](float a) { return a - Z_DOOR - hh; }; const Tint RD{186, 104, 62}, RD2{160, 86, 50};      // varnished oak (autumn 2026, 412)
+   
     for (int l = 0; l < 2; l++) { auto& b = L[l]; b.tint = RD2; frameRect(b, hw, -hh, hh, .10f, -.02f, .16f, M_WOOD); b.box({-hw + .10f, -.035f, z(43.72f)}, {hw - .10f, .14f, z(43.93f)}, M_WOOD, 1 | 2 | 8); b.box({-hw + .10f, .0f, z(45.32f)}, {hw - .10f, .14f, hh - .10f}, M_WOOD, 1 | 2 | 8); if (!l) b.box({-hw + .10f, -.055f, z(43.79f)}, {hw - .10f, -.03f, z(43.85f)}, M_WOOD, 1 | 2 | 8);
         b.tint = RD2; b.box({-.03f, .015f, -hh + .02f}, {.03f, .06f, z(45.32f)}, M_WOOD, 8 | 16 | 32);
         for (int s = -1; s <= 1; s += 2) { const float a = s < 0 ? -hw + .10f : .012f, c = s < 0 ? -.012f : hw - .10f, m0 = a + .13f, m1 = c - .13f, x = (m0 + m1) / 2, h = (m1 - m0) / 2; const bool on = lit >> (s > 0) & 1; b.tint = RD;
@@ -326,7 +327,7 @@ void forecourt(World& w) {
         float xr = (x0 + x1) / 2; { rk::Rail r = rk::pipe({112, 142, 124}, .019f, M_SASH); r.h = .66f; r.ground = false; r.pitch = 1.5f; r.e0 = r.e1 = rk::LEVEL; r.ext = .16f; r.collide = false; rk::rail(w, {{xr, YF - .15f, zf}, {xr, YF + .1f, zf}, {xr, ya - .02f, zh}}, r); }
         for (float x : {x0, x1}) { vec3 A{x, yb, ZF - .3f}, B{x, ya, ZF - .3f}, C{x, ya, zh + 1}, D{x, yb, zf + 1}; for (vec3 v : {A, B, C, A, C, D}) w.colTri.push_back(v); } { vec3 A{x0, yb, ZF - .3f}, B{x1, yb, ZF - .3f}, U{0, 0, zf + 1.3f - ZF}; for (vec3 v : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(v); } }      // nobody walks on top of the cheeks: one would be caught behind the evergreens
     for (auto r : {std::vector<vec2>{{77.45f, -150.0f}, {76.0f, -150.02f}, {74.6f, -150.04f}}, {{95.25f, -148.2f}, {96.0f, -147.7f}, {96.9f, -145.35f}}}) for (int k = 0; k < 2; k++) { vec3 A{r[k].x, r[k].y, 39}, B{r[k + 1].x, r[k + 1].y, 39}, U{0, 0, 3.2f}; for (vec3 v : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(v); }      // nor into the planted strip between hedge and cheek, or the pocket behind the east evergreen
-    if (int id = w.proto("hamilton"); id >= 0) { Proto q = w.protos[id]; q.name = "ham_statue"; w.addProto(std::move(q)); w.put("ham_statue", {85.95f, -145.52f, ZH}); }      // the twin of Jefferson's pedestal, the figure 2.05 m tall
+    if (int id = w.proto("hamilton"); id >= 0) { Proto q = w.protos[id]; for (auto& m : q.lod) for (auto& v : m.v) if (v.mat == M_LIMESTONE) { v.c[0] = uint8_t(v.c[0] * .72f); v.c[1] = uint8_t(v.c[1] * .765f); v.c[2] = uint8_t(v.c[2] * .77f); } /* weathered to a greenish grey (408) */ q.name = "ham_statue"; w.addProto(std::move(q)); w.put("ham_statue", {85.95f, -145.52f, ZH}); }      // the twin of Jefferson's pedestal, the figure 2.05 m tall
     b.box({85.95f - .41f, -145.52f - .38f, ZH - .1f}, {85.95f + .41f, -145.52f + .38f, ZH + 1.3f}, M_GRANITE, 16 | 32);      // the block inside the pedestal is what one bumps into
     // clipped evergreens beside the piers, two pots at the doors, the ramp's railing
     plant(w, "yewegg", 75.35f, -147.8f, 1.90f, 3.9f); plant(w, "yewegg", 96.0f, -147.9f, 1.75f, 3.9f);
