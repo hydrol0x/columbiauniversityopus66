@@ -146,9 +146,9 @@ const Plant kPlants[] = {
     {"lowmat", .24f, .12f, 0, T_OVATE, .036f, .024f, 300, 9, 0, .12f, .10f, {.17f, .25f, .08f}, {.31f, .43f, .14f}, {.44f, .55f, .20f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 80},      // creeping cover south of Earl Hall (1524)
     {"paledome", 1.75f, 1.95f, 0, T_OVATE, .066f, .040f, 15000, 9, 0, .22f, .14f, {.20f, .26f, .13f}, {.36f, .43f, .24f}, {.48f, .54f, .33f}, {.46f, .42f, .34f}, NONE, 0, 0, NOC, NOC, NOC, 260, 1, {.62f, .66f, .46f}},      // clipped round, small leaves with pale margins (1524)
     {"althea_white", 1.25f, 2.35f, 0, T_OAKLEAF, .062f, .046f, 6400, 9, .06f, .22f, .14f, {.12f, .18f, .06f}, {.27f, .37f, .12f}, {.40f, .50f, .19f}, {.48f, .44f, .38f}, MALLOW, .105f, 130, {.90f, .82f, .74f}, {.97f, .97f, .96f}, {.95f, .95f, .94f}, 300},
-    {"cornelcream", 1.05f, 1.30f, 0, T_LANCE, .070f, .027f, 7500, 9, .03f, .10f, .20f, {.15f, .20f, .11f}, {.32f, .41f, .23f}, {.48f, .57f, .36f}, {.40f, .26f, .20f}, NONE, 0, 0, NOC, NOC, NOC, 260, 1, {.72f, .74f, .56f}},
-    {"azaleagloss", 1.0f, 1.38f, 0, T_LANCE, .040f, .018f, 11000, 9, .03f, .16f, .18f, {.15f, .20f, .055f}, {.31f, .42f, .11f}, {.45f, .56f, .17f}, {.40f, .32f, .22f}, NONE, 0, 0, NOC, NOC, NOC, 240},
-    {"threadgreen", 1.0f, 1.30f, 0, T_ROSE, .030f, .020f, 13000, 9, .25f, .60f, .10f, {.12f, .185f, .065f}, {.24f, .34f, .12f}, {.37f, .47f, .18f}, {.36f, .32f, .22f}, NONE, 0, 0, NOC, NOC, NOC, 240},      // hangs like hair (882)
+    {"cornelcream", 1.05f, 1.30f, 0, T_LANCE, .070f, .027f, 7500, 9, .03f, .10f, .20f, {.20f, .27f, .15f}, {.40f, .50f, .30f}, {.56f, .65f, .44f}, {.40f, .26f, .20f}, NONE, 0, 0, NOC, NOC, NOC, 260, 1, {.72f, .74f, .56f}},
+    {"azaleagloss", 1.0f, 1.38f, 0, T_LANCE, .040f, .018f, 11000, 9, .03f, .16f, .18f, {.20f, .25f, .065f}, {.40f, .50f, .13f}, {.57f, .66f, .21f}, {.40f, .32f, .22f}, NONE, 0, 0, NOC, NOC, NOC, 240},
+    {"threadgreen", 1.0f, 1.30f, 0, T_ROSE, .030f, .020f, 13000, 9, .25f, .60f, .10f, {.15f, .22f, .080f}, {.30f, .41f, .15f}, {.45f, .56f, .23f}, {.36f, .32f, .22f}, NONE, 0, 0, NOC, NOC, NOC, 240},      // hangs like hair (882)
     {"rhodo", 1.15f, 1.95f, 0, T_LANCE, .084f, .033f, 11500, 7, .04f, .22f, .16f, {.15f, .22f, .08f}, {.28f, .39f, .14f}, {.41f, .51f, .20f}, {.36f, .30f, .22f}, NONE, 0, 0, NOC, NOC, NOC, 260},
     {"laurel", .60f, .85f, 0, T_LANCE, .115f, .034f, 1260, 7, 0, .14f, .18f, {.09f, .15f, .08f}, {.18f, .28f, .13f}, {.27f, .38f, .18f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 200},
     {"boxleaf", .42f, .50f, 0, T_OVATE, .022f, .013f, 3600, 9, 0, .10f, 0, {.12f, .18f, .07f}, {.22f, .33f, .12f}, {.34f, .46f, .18f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 180},
@@ -157,16 +157,16 @@ const Plant kPlants[] = {
     {"beech", 1.20f, 5.8f, 0, T_OVATE, .094f, .064f, 16000, 9, .03f, .25f, .16f, {.105f, .105f, .068f}, {.20f, .205f, .13f}, {.31f, .31f, .18f}, {.30f, .26f, .24f}, NONE, 0, 0, NOC, NOC, NOC, 420},
     // in the tubs: many thin stems, the crown open enough to see the sky through
     {"purplevase", .82f, 1.75f, 16, T_OVATE, 0.052f, 0.034f, 913, 8, 0.24f, .20f, .14f, {.10f, .07f, .08f}, {.20f, .115f, .135f}, {.31f, .19f, .20f}, {.26f, .19f, .18f}, NONE, 0, 0, NOC, NOC, NOC, 300},
-    {"tubdogwood", 1.0f, 2.35f, 14, T_BROAD, 0.085f, 0.050f, 1614, 8, 0.24f, .34f, .20f, {.095f, .150f, .075f}, {.165f, .240f, .115f}, {.29f, .37f, .19f}, {.40f, .38f, .32f}, NONE, 0, 0, NOC, NOC, NOC, 300},      // the small tree in the tub before Lerner (188)
+    {"tubdogwood", 1.0f, 2.35f, 16, T_BROAD, 0.092f, 0.054f, 2218, 8, 0.24f, .34f, .20f, {.13f, .20f, .10f}, {.23f, .33f, .16f}, {.37f, .47f, .25f}, {.40f, .38f, .32f}, NONE, 0, 0, NOC, NOC, NOC, 300},      // the small tree in the tub before Lerner (188)
     {"greenvase", .85f, 1.95f, 13, T_BROAD, 0.070f, 0.042f, 1918, 8, 0.20f, .30f, .16f, {.17f, .26f, .08f}, {.34f, .48f, .15f}, {.50f, .64f, .22f}, {.52f, .46f, .36f}, NONE, 0, 0, NOC, NOC, NOC, 300},
     {"fantree", 1.25f, 2.75f, 9, T_OVATE, .075f, .040f, 1413, 8, .34f, .30f, .16f, {.24f, .26f, .07f}, {.48f, .50f, .13f}, {.66f, .66f, .20f}, {.50f, .46f, .42f}, NONE, .036f, 0, NOC, NOC, NOC, 400},
-    {"liriope", .24f, .30f, 0, T_LINEAR, .30f, .012f, 60, 0, 0, .55f, .10f, {.14f, .22f, .10f}, {.27f, .40f, .20f}, {.38f, .52f, .30f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 90},
+    {"liriope", .24f, .25f, 0, T_LINEAR, .25f, .0062f, 125, 0, 0, .70f, .10f, {.105f, .165f, .070f}, {.205f, .300f, .135f}, {.300f, .400f, .205f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 90},
     {"yucca", .56f, .74f, 0, T_LINEAR, .70f, .031f, 150, 6, 0, .42f, .24f, {.24f, .29f, .14f}, {.50f, .53f, .26f}, {.74f, .74f, .46f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 140},
     // a clipped dome of white azalea, a cloth of single open flowers from the end of April to the middle of May; a hydrangea with flat cream heads close together over pale leaves
     {"azalea_white", 1.20f, 1.90f, 0, T_OVATE, .070f, .034f, 2500, 9, 0, .20f, .14f, {.14f, .20f, .08f}, {.27f, .38f, .14f}, {.40f, .52f, .20f}, G_WOOD, FIVE, .092f, 980, {.90f, .92f, .66f}, {.95f, .95f, .93f}, {.92f, .92f, .89f}, 190},
     {"hydrangea_cream", .66f, 1.35f, 0, T_BROAD, .118f, .078f, 620, 9, 0, .30f, .18f, {.18f, .27f, .10f}, {.38f, .50f, .19f}, {.54f, .65f, .28f}, {.44f, .46f, .26f}, PHLOX, .130f, 52, {.66f, .72f, .44f}, {.80f, .82f, .62f}, {.72f, .75f, .54f}, 190},
     {"shrubrose", .62f, 1.25f, 0, T_ROSE, .044f, .031f, 2600, 9, 0, .26f, .12f, {.15f, .22f, .10f}, {.31f, .41f, .18f}, {.44f, .54f, .24f}, {.40f, .42f, .22f}, MALLOW, .050f, 12, {.90f, .56f, .30f}, {.86f, .30f, .22f}, {.90f, .38f, .28f}, 150},
-    {"liriope_pale", .24f, .30f, 0, T_LINEAR, .30f, .012f, 60, 0, 0, .55f, .10f, {.19f, .25f, .12f}, {.41f, .49f, .26f}, {.64f, .70f, .46f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 90},
+    {"liriope_pale", .24f, .30f, 0, T_LINEAR, .29f, .0082f, 96, 0, 0, .55f, .10f, {.24f, .31f, .14f}, {.50f, .58f, .31f}, {.74f, .80f, .54f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 90},
     {"aster_mauve", .36f, 1.02f, 26, T_LINEAR, .075f, .015f, 24, 1, .20f, .15f, .15f, {.18f, .25f, .12f}, {.32f, .43f, .20f}, {.42f, .51f, .25f}, {.38f, .42f, .24f}, DAISY, .036f, 150, {.88f, .70f, .34f}, {.62f, .42f, .74f}, {.68f, .48f, .80f}, 140},
     // spring
     {"tulip_pink", .17f, .44f, 0, T_LINEAR, .24f, .050f, 13, 0, 0, .10f, .35f, {.24f, .34f, .20f}, {.40f, .52f, .34f}, {.48f, .60f, .40f}, G_WOOD, TULIP, .080f, 7, {.94f, .84f, .74f}, {.92f, .52f, .62f}, {.96f, .66f, .74f}, 110},

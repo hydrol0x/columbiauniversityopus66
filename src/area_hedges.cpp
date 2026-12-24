@@ -50,8 +50,9 @@ void hedgeRow(vec2 a, vec2 d, float L, float wd, float h) { hedgeRow(a, d, L, wd
 // The hedges round the lawns beside Earl Hall had grown to a man's chest in the walk of early autumn (1336, 1486, 1514), so had the one by the flagpole before Hamilton (464 to 476); in the cold half they keep the height of the survey. 0: as surveyed
 static float lateHeight(vec2 p) { return p.x > -83 && p.x < -44 && p.y > 9 && p.y < 17.5f ? 1.32f : p.x > -83 && p.x < -53.5f && p.y > 56 && p.y < 63 ? 1.24f : p.x > -55.6f && p.x < -44 && p.y > -14.2f && p.y < -10 ? 1.16f : p.x > 40 && p.x < 42 && p.y > -134.5f && p.y < -128 ? 1.22f : 0; }
 static void putHedge(World& w, const std::string& n, vec3 p, float yaw, float sx, float h, Tint t, float seed, float cut) {
-    const float late = lateHeight({p.x, p.y}); if (late <= h) { w.put(n, p, yaw, sx, h - cut, t, 1, seed); return; }
-    for (const char* e : {"_cold", "_warm"}) { if (w.proto(n + e) < 0) { Proto q = w.protos[size_t(w.proto(n))]; q.name = n + e; w.addProto(std::move(q)); } w.put(n + e, p, yaw, sx, (e[1] == 'w' ? late : h) - cut, t, 1, seed); }
+    auto mark = [&](const std::string& q) { if (const int k = w.proto(q); k >= 0) w.inst[size_t(k)].back().c[3] = 0; };      // by this gbuffer.frag knows the shoots of a clipped hedge from those of single yews and gives them the green of the season
+    const float late = lateHeight({p.x, p.y}); if (late <= h) { w.put(n, p, yaw, sx, h - cut, t, 1, seed); mark(n); return; }
+    for (const char* e : {"_cold", "_warm"}) { if (w.proto(n + e) < 0) { Proto q = w.protos[size_t(w.proto(n))]; q.name = n + e; w.addProto(std::move(q)); } w.put(n + e, p, yaw, sx, (e[1] == 'w' ? late : h) - cut, t, 1, seed); mark(n + e); }
 }
 void buildHedges(World& w) {
     for (int q = 0; q < 9; q++) add(w, "shrub_hedge_" + std::to_string(q), false, 9, 30, 260, [&](Mesh& m, int l) { length1(m, l, 201 + q, HW[q / 3], YEWSKIN, q % 3 == 2); }), w.protos.back().wideLod = 2; Rng g(0), g2(0); int n = 0;
