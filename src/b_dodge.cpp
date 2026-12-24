@@ -191,7 +191,7 @@ void granite(Fc& F, float x0, float x1, float z0, float z1, const std::vector<Op
 }
 // Pale roller blinds, drawn right behind the sashes; y: face of the frame, or, with one = true, the plane of the blind itself. how: 0 none, 1 down to the meeting rail or a little past it, 2 right down
 void blind(Fc& F, float x, float y, float z0, float z1, float W, int how, int k, bool one = false) {
-    if (how <= 0) return; const float r1 = hashf(k * 13 + 5, 71), r2 = hashf(k * 7 + 3, 37), lo = how == 2 ? z0 + .03f : mixf(z0, z1, .42f + .22f * r1), zm = one ? z0 : (z0 + z1) / 2; const Tint A{196, 201, 166}, B{208, 202, 172}, C{184, 196, 180}; Tint t = r2 < .45f ? A : r2 < .75f ? B : C; t = mas::shade(t, .84f + .16f * r1);
+    if (how <= 0) return; const float r1 = hashf(k * 13 + 5, 71), r2 = hashf(k * 7 + 3, 37), lo = how == 2 ? z0 + .03f : mixf(z0, z1, .42f + .22f * r1), zm = one ? z0 : (z0 + z1) / 2; const Tint A{172, 186, 180}, B{188, 188, 176}, C{160, 180, 178}; Tint t = r2 < .45f ? A : r2 < .75f ? B : C; t = mas::shade(t, .84f + .16f * r1);
     const float up = std::max(lo, zm); F.put("dg_blind", x, one ? y : y + .080f, (up + z1) / 2, W, z1 - up, t); if (lo < zm) F.put("dg_blind", x, y + .130f, (lo + zm) / 2, W, zm - lo, t);
 }
 int blindOf(int k) { const float r = hashf(k * 31 + 17, 5); return r < .10f ? 2 : r < .75f ? 1 : 0; }      // three windows in four have one, few of them right down (September film, 556: 2 of 22)
