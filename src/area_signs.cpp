@@ -144,7 +144,7 @@ void mapScreen(World& w) {
 // ---- bins (tour 660, oct23 996, feb21 336, 1302): small capitals round the band, white for the trash, pale blue for metal, plastic and glass, pale green for paper
 void bins(World& w) {
     const int id = w.proto("trash_campus"); if (id < 0) return; const char* N[3] = {"trash_campus", "trash_campus_b", "trash_campus_c"}; for (int k = 1; k < 3; k++) { Proto p = w.protos[size_t(id)]; p.name = N[k]; w.addProto(std::move(p)); }
-    for (int k = 0; k < 3; k++) { Proto& p = w.protos[size_t(w.proto(N[k]))]; for (int l = 0; l < p.nlod; l++) { Mesh& m = p.lod[l]; std::vector<uint32_t> i; for (size_t q = 0; q + 2 < m.i.size(); q += 3) if (m.v[m.i[q]].mat != M_SIGN) i.insert(i.end(), {m.i[q], m.i[q + 1], m.i[q + 2]}); m.i = std::move(i); }
+    for (int k = 0; k < 3; k++) { Proto& p = w.protos[size_t(w.proto(N[k]))]; for (int l = 0; l < p.nlod; l++) { Mesh& m = p.lod[l]; std::vector<uint32_t> i; for (size_t q = 0; q + 2 < m.i.size(); q += 3) if (m.v[m.i[q]].mat != M_SIGN) i.insert(i.end(), {m.i[q], m.i[q + 1], m.i[q + 2]}); m.i = std::move(i); for (auto& v : m.v) for (int c = 0; c < 3; c++) v.c[c] = uint8_t(v.c[c] * .60f); }      // black enamel, not grey (owner's film, 346, 436)
         MeshBuilder b; b.ink = &p.ink; const char* T[3][2] = {{"TRASH", "TRASH"}, {"METAL, PLASTIC, GLASS & CARTONS", "METAL, PLASTIC, GLASS & CARTONS"}, {"MIXED PAPER", "MIXED PAPER"}}; const Tint C[3] = {{216, 218, 218}, {120, 160, 206}, {132, 170, 142}}; const float R = .3115f; for (int e = 0; e < 2; e++) { const char* s = T[k][e]; Type t = txt(T_SERIF, .034f, C[k]); std::string all(s); const float W = typeWidth(s, t); for (size_t c = 0; c < all.size(); c++) { if (all[c] == ' ') continue; const float x0 = typeWidth(all.substr(0, c).c_str(), t), x1 = typeWidth(all.substr(0, c + 1).c_str(), t), a = -PI / 2 + e * PI + ((x0 + x1) / 2 - W / 2) / R; Spot q; q.n = {std::cos(a), std::sin(a), 0}; q.r = {-std::sin(a), std::cos(a), 0}; q.o = q.n * R + vec3{0, 0, .7515f}; Type one = t; one.align = 0; type(b, q, all.substr(c, 1).c_str(), one); } } }
 }
 void sortBins(World& w) {      // two or three that stand together take one each, the first keeps the trash
@@ -193,7 +193,7 @@ void build(World& w) {
     put("plan_stand_e", 29.77f, -41.97f, -2); put("plan_stand_w", -30.07f, -41.97f, 2);      // in the beds left and right of the great stair (tour 276 to 302, kid 290 to 300)
     put("map_stand", 36.4f, -41.3f, 0); put("way_east_s", 36.4f, -41.3f, 0);                  // the west board's twin (276, 286): its words cannot be read, ours follow the list of the plan
     put("way_south", 40.95f, -127.7f, 180 - 12.6f); put("lawn_hamilton", 52.6f, -189.38f, -3); put("lawn_furnald", -66.0f, -188.95f, 2); put("access_kent", 53.1f, -46.4f, 88); put("no_dogs", 44.65f, 3.75f, -60);
-    put("notice_case", 60.8f, 12.45f, 90); put("bed_plate", 75.50f, -211.55f, 90); put("bed_label", 75.80f, -210.30f, 0);
+    put("notice_case", 60.8f, 12.45f, 90); put("bed_plate", 74.65f, -210.20f, 90, 1.12f); put("bed_label", 75.05f, -208.90f, 0);      // in the bed before John Jay (sept 352, 354 and 356 together)
 }
 static Own reg({}, build, 1), regBins({}, sortBins, 2);
 }

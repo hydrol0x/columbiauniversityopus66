@@ -29,16 +29,16 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 20. Lit rooms seen by day through the large arches of Dodge: ceiling lamps, backs of chairs (film 1640). — r4-dodge
 
 ## Plants
-21. Beds as in September: tall pink and purple flower heads, low violet and white flowers at the kerb, purple-leaved shrubs, bed by bed and month by month (film 90, 330).
+21. Beds as in September: tall pink and purple flower heads, low violet and white flowers at the kerb, purple-leaved shrubs, bed by bed and month by month (film 90, 330). — r4-garden
 22. Early autumn tree by tree: planes first yellow at the edge, elms still green, dogwoods red, every tree its own date.
-23. Yew hedges: needles close by, thin at the foot so that light falls through, worn gaps, a brown patch here and there (film 470, 1580, 1700).
+23. Yew hedges: needles close by, thin at the foot so that light falls through, worn gaps, a brown patch here and there (film 470, 1580, 1700). — r4-garden
 24. Lawns: mowing stripes, trodden corners, bare spots under trees, clover, a lighter green in low sun (film 330, 470, 1230).
 25. Single fallen leaves in early autumn, more under some trees (film 330, 390).
-26. Black steel tubs with small trees and purple shrubs on the plazas, clipped balls in tubs beside doors (film 130, 850, 950).
+26. Black steel tubs with small trees and purple shrubs on the plazas, clipped balls in tubs beside doors (film 130, 850, 950). — r4-garden
 
 ## Things
-27. Green market umbrellas over the tables by Havemeyer, John Jay and Dodge from April to October (film 330, 1340, 1640). Dodge: r4-dodge
-28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900).
+27. Green market umbrellas over the tables by Havemeyer, John Jay and Dodge from April to October (film 330, 1340, 1640). — r4-garden, Dodge: r4-dodge
+28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900). — r4-garden
 29. The book return box on Butler's terrace; blue-lamp call posts with their signs and cameras (film 250, 700). — r4-signs
 30. Dodge Hall's north front, on the campus side (film 1612 to 1646; 1568 is Lewisohn's door): brass revolving door between black double doors, ball lamps, air conditioners in the arches, granite ramp with a black railing, terrace with balustrades and steps to the lawn. — r4-dodge
 31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010). — r4-signs
@@ -47,13 +47,13 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 34. Flags that hang, lift and flap with the wind of the weather.
 
 ## Life
-35. Squirrels on lawns and trunks.
+35. Squirrels on lawns and trunks. Done (r4-birds).
 36. People also sitting: on lawns, steps, benches, with books and laptops (with the people switch).
-37. Bees and butterflies at the summer beds close by, leaves that come down singly.
+37. Bees and butterflies at the summer beds close by, leaves that come down singly (the leaves: done, r4-birds).
 
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).
-39. Low Library's rotunda, the entrance halls of Butler, Lerner and Hamilton.
+39. Low Library's rotunda, the entrance halls of Butler, Lerner and Hamilton. Seen through their doors (Lerner through its glass front) since 24 December; not yet to walk into.
 
 ## The engine
 40. Finer contact shadows for grass, chairs and railings.

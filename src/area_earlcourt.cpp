@@ -55,12 +55,16 @@ void lantern(World& w, vec2 c, float zTip) {
     m.frame({c.x, c.y, z}); m.tint = D; m.quad({-.24f, -.24f, ze - .05f}, {-.24f, .24f, ze - .05f}, {.24f, .24f, ze - .05f}, {.24f, -.24f, ze - .05f}, L); m.box({-.235f, -.235f, z1}, {.235f, .235f, ze - .03f}, L); m.tint = ST;
     m.lathe({{.165f, zr - .02f}, {.165f, zr + .035f}, {.145f, zr + .05f}, {.105f, zr + .075f}, {.105f, zr + .10f}, {.135f, zr + .125f}, {.135f, zr + .155f}, {.10f, zr + .185f}, {.095f, zr + .20f}, {.128f, zr + .25f}, {.142f, zr + .305f}, {.132f, zr + .37f}, {.095f, zr + .435f}, {.045f, zr + .49f}, {.020f, zr + .53f}, {.0f, zr + .555f}}, 24, {0, 0, 0}, L); m.frame({0, 0, 0}); m.tint = {}; solid(w, c, .42f, z, z + T - .3f);
 }
-// two steel rails with eight posts each, on the second and third step and then on every third (feb21 388, drone2 300); the steps are those of b_earl.cpp
+// two moulded bronze rails, brown from hands, on eight posts each with green collars and feet; the lower end rolls under (September film 1502); posts on the second and third step and then on every third (feb21 388, drone2 300); the steps are those of b_earl.cpp
 void rails(World& w) {
-    MeshBuilder& m = w.st; const float xt = -67.0f, run = .463f, ztop = 49.29f; const float zg = std::min(w.groundZ(-56.9f, .40f), 46.4f); const int n = 22; const float rise = (ztop - zg) / n; m.frame({0, 0, 0});
-    for (float y : {-.96f, 1.62f}) { m.tint = {186, 184, 168}; auto at = [&](float j) { return vec3{xt + (j - .5f) * run, y, ztop - j * rise}; }; std::vector<vec3> t; const vec3 a = at(2), e = at(21), d = normalize(e - a); t.push_back(a - d * .42f + vec3{0, 0, .915f}); t.push_back(a + vec3{0, 0, .915f}); t.push_back(e + vec3{.05f, 0, .895f}); t.push_back(e + vec3{.10f, 0, .855f}); m.tint = {74, 58, 44}; rk::sweep(m, t, rk::cap(.060f, .042f), M_BRONZE);      // dark brown bronze, polished by hands along the top; the posts green only at the foot (owner's film, 1502)
-        for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.tint = {84, 78, 66}; m.cyl(p + vec3{0, 0, .10f}, p + vec3{0, 0, .90f}, .0175f, .0175f, 9, M_BRONZE, false); m.lathe({{.0175f, .79f}, {.024f, .80f}, {.024f, .812f}, {.0175f, .822f}}, 9, p, M_BRONZE); m.tint = {120, 160, 140}; m.lathe({{.036f, 0}, {.036f, .012f}, {.026f, .026f}, {.021f, .034f}, {.0205f, .085f}, {.0178f, .11f}}, 10, p, M_VERDIGRIS); }
-        const vec3 p = a, q = e; const vec3 u{0, 0, .92f}; for (vec3 v : {p, q, q + u, p, q + u, p + u}) w.colTri.push_back(v); } m.tint = {};
+    MeshBuilder& m = w.st; const float xt = -67.0f, run = .463f, ztop = 49.29f; const float zg = std::min(w.groundZ(-56.9f, .40f), 46.4f); const int n = 22; const float rise = (ztop - zg) / n; m.frame({0, 0, 0}); const Tint BR{104, 84, 72}, VG{120, 138, 124};
+    const vec2 half[] = {{.010f, -.017f}, {.022f, -.014f}, {.029f, -.006f}, {.029f, .002f}, {.0215f, .005f}, {.0215f, .011f}, {.016f, .018f}, {.007f, .022f}}; std::vector<vec2> ring; for (vec2 q : half) ring.push_back(q); for (int k = 7; k >= 0; k--) ring.push_back({-half[k].x, half[k].y}); const int R = int(ring.size());
+    for (float y : {-.96f, 1.62f}) { auto at = [&](float j) { return vec3{xt + (j - .5f) * run, y, ztop - j * rise}; }; const vec3 a = at(2), e = at(21), d = normalize(e - a), up{-d.z, 0, d.x}, H{0, 0, .93f}; std::vector<vec3> t{a - d * .42f + H, a + H, e + d * .13f + H}, u{up, up, up}; const float s = .042f; const vec3 c = t[2] - up * s;
+        for (int k = 1; k <= 9; k++) { const float f = k * 25 * PI / 180; const vec3 o = up * std::cos(f) + d * std::sin(f); t.push_back(c + o * (s - .0015f * k)); u.push_back(o); }
+        m.tint = BR; std::vector<uint32_t> id; for (size_t k = 0; k < t.size(); k++) for (int q = 0; q <= R; q++) { const vec2 p = ring[size_t(q % R)], l = ring[size_t((q + R - 1) % R)], h = ring[size_t((q + 1) % R)]; const vec2 g = normalize(h - l); const vec3 N = normalize(vec3{0, 1, 0} * g.y + u[k] * -g.x); id.push_back(m.vert(t[k] + vec3{0, p.x, 0} + u[k] * p.y, N, q * .01f, float(k), M_BRONZE)); }
+        for (size_t k = 0; k + 1 < t.size(); k++) for (int q = 0; q < R; q++) { const uint32_t A = id[k * size_t(R + 1) + size_t(q)], B = A + 1, C = A + uint32_t(R + 1), E = C + 1; m.i.insert(m.i.end(), {A, B, E, A, E, C}); } for (int f = 0; f < 2; f++) { std::vector<vec3> cap; const size_t k = f ? t.size() - 1 : 0; for (int q = 0; q < R; q++) { const vec2 p = ring[size_t(f ? q : R - 1 - q)]; cap.push_back(t[k] + vec3{0, p.x, 0} + u[k] * p.y); } m.poly(cap, M_BRONZE); }
+        for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.tint = BR; m.cyl(p, p + vec3{0, 0, .915f}, .0170f, .0165f, 10, M_BRONZE, false); m.tint = VG; m.lathe({{.040f, 0}, {.040f, .010f}, {.030f, .018f}, {.034f, .030f}, {.024f, .046f}, {.017f, .050f}}, 12, p, M_BRONZE); m.lathe({{.017f, .795f}, {.0235f, .800f}, {.0235f, .812f}, {.017f, .818f}}, 10, p, M_BRONZE); m.tint = BR; m.lathe({{.017f, .86f}, {.026f, .905f}, {.026f, .92f}}, 10, p, M_BRONZE); }
+        const vec3 p = a, q = e; const vec3 v0{0, 0, .92f}; for (vec3 v : {p, q, q + v0, p, q + v0, p + v0}) w.colTri.push_back(v); } m.tint = {};
 }
 void westRails(World& w) {
     MeshBuilder& m = w.st; m.frame({0, 0, 0});
@@ -88,13 +92,13 @@ void sacking(World& w) {
 void planting(World& w) {
     sacking(w);
     // rhododendrons between the steps and the clipped rings; tawny grass at the north end of the bed (feb21 388 to 392, heights from the lidar)
-    plant(w, "rhodo", -62.35f, -6.35f, 1.28f, 2.45f, {214, 222, 200}); plant(w, "rhodo", -62.6f, -8.25f, .98f, 2.2f, {222, 226, 200}); plant(w, "rhodo", -64.9f, -7.6f, 1.4f, 2.0f, {206, 216, 200}); plant(w, "rhodo", -62.5f, 7.1f, 1.22f, 2.5f, {214, 222, 200}); plant(w, "rhodo", -64.7f, 7.4f, 1.35f, 2.6f, {208, 218, 196}); plant(w, "laurel", -64.3f, 9.6f, 1.2f, 1.7f, {232, 232, 176});
+    plant(w, "rhodo", -62.35f, -6.35f, 1.28f, 2.45f, {214, 222, 200}); plant(w, "rhodo", -62.6f, -8.25f, .98f, 2.2f, {222, 226, 200}); plant(w, "rhodo", -62.5f, 7.1f, 1.22f, 2.5f, {214, 222, 200}); plant(w, "rhodo", -64.7f, 7.4f, 1.35f, 2.6f, {208, 218, 196}); plant(w, "laurel", -64.3f, 9.6f, 1.2f, 1.7f, {232, 232, 176});
     // south side, April 2026: a row of round box bushes along the lawn, a gap by the lamp; evergreens and a bare weeping shrub before the granite foot
     { Rng q(411); for (float x = -84.3f; x < -47.4f; x += .84f) { if (x > -76.7f && x < -75.6f) continue; plant(w, "box", x + q.range(-.05f, .05f), -16.1f + q.range(-.08f, .08f), q.range(.52f, .60f), q.range(.74f, .88f), {uint8_t(150 + q.i(18)), 166, 150}); }
-      plant(w, "rhodo", -76.6f, -10.9f, 1.15f, 1.8f, {170, 178, 160}); plant(w, "rhodo", -73.2f, -10.6f, 1.2f, 1.85f, {174, 180, 158}); plant(w, "laurel", -65.0f, -9.4f, 1.35f, 3.9f, {126, 134, 124}); plant(w, "rhodo", -63.4f, -10.9f, .9f, 1.5f, {226, 226, 196});
+      plant(w, "hollydome", -78.0f, -7.7f, .88f, 1.75f, {150, 160, 146});      /* autumn 2026, 1528 to 1534; the low shrubs before it: area_mathcourt.cpp */ 
       for (int k = 0; k < 15; k++) plant(w, "rhodo", -61.2f - 1.42f * k + q.range(-.2f, .2f), 9.6f + q.range(-.3f, .3f), q.range(.75f, .95f), q.range(.95f, 1.35f), {uint8_t(150 + q.i(24)), uint8_t(160 + q.i(20)), 140});      // azaleas between the clipped hedge and the north wall (April 2026)
     }
-    Rng g(388); for (int k = 0; k < 15; k++) { const float y = 10.75f + .27f * k, x = -57.95f - .55f * (k % 3) + g.range(-.12f, .12f); plant(w, "grass", x, y, g.range(.42f, .56f), g.range(.85f, 1.1f), {uint8_t(206 + g.i(18)), uint8_t(204 + g.i(16)), 200}); }
+    // the tawny grass of 2021 at the north end is gone: ivy and hydrangeas since (owner's film, 1486), src/flora_lawns.cpp
 }
 }  // namespace
 static Own reg({}, build, 1), reg2({}, planting, 2);
