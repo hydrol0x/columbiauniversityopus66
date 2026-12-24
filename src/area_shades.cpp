@@ -5,7 +5,7 @@
 #include "render.h"
 namespace {
 constexpr float RIM = 1.13f, ZRIM = 2.02f, ZTOP = 2.47f, VENT = .30f;
-const Tint CANVAS{21, 120, 84}, UNDER{14, 84, 60}, ALUM{226, 228, 228};
+const Tint CANVAS{14, 98, 74}, UNDER{9, 68, 52}, ALUM{226, 228, 228};
 float hem(float r) { const float t = (r - .06f) / (RIM - .06f); return ZTOP - (ZTOP - ZRIM) * (t * .94f + t * t * .06f); }      // height of a rib
 vec3 dirOf(float a) { return {std::cos(a), std::sin(a), 0}; }
 // cloth between ribs k and k+1 from radius r0 to r1, taut and a little hollow in the middle; `up` lifts it off the ribs
@@ -41,7 +41,7 @@ void build(World& w) {
                  {183.3f, -4.0f, true}, {190.0f, -3.9f, true},      // by the sunken court of Revson Plaza: 846, 960
                  {204.1f, -33.9f, false}, {204.1f, -40.1f, false}, {204.3f, -46.5f, false}, {204.3f, -54.9f, false}, {195.2f, -34.4f, false},      // east of the Law School: 896, 908
                  {57.5f, -233.3f, true}, {61.2f, -233.1f, true}, {64.1f, -233.2f, true}, {66.9f, -233.0f, true}, {69.6f, -233.2f, true}, {72.0f, -233.1f, true}, {60.6f, -235.9f, true}, {65.4f, -236.0f, true}, {70.8f, -235.9f, true},      // the dining terrace before John Jay: 316 to 332
-                 {-77.0f, -61.7f, true}, {-77.3f, -68.2f, true}, {-101.4f, -62.3f, true}, {-104.6f, -65.5f, true}, {-105.2f, -69.0f, true}, {-108.6f, -69.0f, true}, {-110.2f, -65.8f, true},      // the terrace before the porch of Dodge: 1630, 1646, 1662
+                 {-76.4f, -62.75f, true}, {-75.9f, -68.9f, true}, {-103.4f, -63.2f, true}, {-106.2f, -66.4f, true}, {-105.6f, -69.3f, true}, {-109.0f, -68.9f, true}, {-110.4f, -66.1f, true}, {-113.9f, -65.8f, true},      // the terrace before the porch of Dodge: 1620, 1630, 1640, 1646, 1662, placed with solved cameras
                  {-58.85f, 71.95f, false}, {-65.25f, 71.95f, false}, {-71.75f, 71.95f, false}, {-52.6f, 77.6f, false}, {-52.4f, 85.5f, false},      // Havemeyer: 1340 to 1344
                  {53.55f, 81.4f, false}, {53.5f, 87.6f, false}, {53.6f, 94.0f, false},      // Schermerhorn Extension
                  {103.5f, -62.8f, false}, {109.1f, -63.1f, false}, {102.8f, -70.6f, false}}) {      // Kent, by the stairs to the bridge: 706 to 712
