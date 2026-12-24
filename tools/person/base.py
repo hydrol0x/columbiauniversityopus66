@@ -41,7 +41,7 @@ def other(c):
             for m, wm in ms:
                 for f, wf in ws:
                     if wm * wf > 0: V[:] += wg * wa * wm * wf * target('macrodetails/universal-%s-%s-%s-%s' % (g, a, m, f)); V[:] += wg * wa * wm * wf * c.get('ideal', .3) * target('macrodetails/proportions/%s-%s-%s-%s-idealproportions' % (g, a, m, f))
-    for n, w in c['face'].items():
+    for n, w in list(c['face'].items()) + [('eyebrows/eyebrows-angle-up', .35), ('mouth/mouth-angles-up', .30), ('eyes/%s-eye-height2-decr', .40)]:      # and a face at rest: outer ends of the brows lower, corners of the mouth level, lids 1.6 mm closer
         if '%s' in n: both(n, w)
         else: V[:] += w * target(n)
 if len(sys.argv) > 4: other(json.load(open(sys.argv[3]))[sys.argv[4]])
