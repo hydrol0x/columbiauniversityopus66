@@ -165,7 +165,7 @@ F = {
 }
 import cook_steps as T
 for k in list(T.G) + list(T.LOOSE):
-    for gait, n in (('w', 16), ('r', 14), ('s', 8)) + ((('u', 14), ('d', 14)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
+    for gait, n in (('w', 24), ('r', 16), ('s', 8)) + ((('u', 16), ('d', 16)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
 import cook_birds as V      # eight birds of New York, computed
 for k in V.KINDS: F['bird_' + k] = lambda n_, k=k: V.make(sys.modules[__name__], k)
 for k in ('sparrows', 'starlings', 'coo'): F[k] = lambda n_, k=k: V.make(sys.modules[__name__], k)

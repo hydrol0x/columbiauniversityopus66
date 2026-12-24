@@ -57,12 +57,17 @@ def tap(C, q, fam, rise, corner, ms, src=None):
 def hump(n, a, top, b, k=1.6):      # rises from a to top, falls to b (seconds), round
     t = np.arange(n) / FS; return np.where(t < a, 0, np.where(t < top, ((t - a) / (top - a)).clip(0, 1)**k, np.exp(-2.3 * (t - top) / max(b - top, .01))))
 def put(y, z, at, a=1.0): i = int(at * FS); m = min(len(z), len(y) - i); y[i:i + m] += a * z[:m]
+def spot(y):
+    """no two spots of the ground ring alike, nor does the sole meet them alike: two broad bands a little up or down"""
+    for _ in range(2):
+        f = np.exp(g.uniform(np.log(300), np.log(3000))); db = float(np.clip(g.normal(0, 3.6), -6.5, 5.5)); A = 10**(db / 40); w = 2 * np.pi * f / FS; al = np.sin(w) / (2 * .8); y = sg.lfilter(np.array([1 + al * A, -2 * np.cos(w), 1 - al * A]) / (1 + al / A), np.array([1 + al / A, -2 * np.cos(w), 1 - al / A]) / (1 + al / A), y)
+    return y
 def step(C, k, gait, fam):
-    q = G[k]; N = int((.42 if 'ring' in q else .34) * FS); y = np.zeros(N); roll = q['roll'] * .22; T = texture(C, N, fam); v = lambda a, b: g.uniform(a, b)
-    src = None; rise = v(.011, .018); cor = q['tap']; ms = q['ms']; ball = v(.100, .135)
+    q = G[k]; N = int((.42 if 'ring' in q else .34) * FS); y = np.zeros(N); roll = q['roll'] * .22 * np.exp(np.clip(g.normal(0, .34), -.7, .6)); T = texture(C, N, fam); v = lambda a, b: g.uniform(a, b)
+    src = None; rise = v(.011, .018); cor = q['tap'] * np.exp(g.normal(0, .17)); ms = q['ms'] * np.exp(g.normal(0, .15)); ball = v(.088, .145); heel, fore = np.exp(g.normal(0, .28, 2))
     if gait == 'w':
-        put(y, tap(C, q, fam, rise, cor, ms, src), 0); put(y, tap(C, q, fam, .022, cor * .75, ms * 1.3, src), ball - .02, .12 * v(.5, 1.4))
-        e = .55 * hump(N, .001, .018, .10) + .50 * hump(N, .01, .06, .30) + 1.0 * hump(N, .035, ball, ball + v(.07, .11)); 
+        put(y, tap(C, q, fam, rise, cor, ms, src), 0); put(y, tap(C, q, fam, .022, cor * .75, ms * 1.3, src), ball - .02, .12 * v(.4, 1.8) * fore)
+        e = .55 * heel * hump(N, .001, .018, .10) + .50 * hump(N, .01, .06, .30) + 1.0 * fore * hump(N, .035, ball, ball + v(.06, .13)); 
         if g.random() < q.get('joint', 0): put(y, tap(C, q, fam, .004, cor * 1.5, 12, src), v(.014, .05), .30)
     elif gait == 'u':      # the ball only, softly, then the weight goes over it
         put(y, tap(C, q, fam, rise * 1.4, cor * .9, ms * 1.2, src), 0, .72); e = .8 * hump(N, 0, .03, .12) + 1.25 * hump(N, .06, v(.14, .20), v(.26, .31), 2)
@@ -74,7 +79,7 @@ def step(C, k, gait, fam):
     if 'ring' in q:
         t = np.arange(N) / FS; b = np.exp(g.normal(0, q.get('board', .05))); f = np.zeros(N); m = int(.006 * FS); f[:m] = np.hanning(m); f /= f.sum(); h = sum(a * np.exp(g.normal(0, .3)) * np.sin(2 * np.pi * fr * b * t) * np.exp(-2.3 * t / d) for fr, d, a in q['ring']); d = sg.fftconvolve(h, f)[:N] * .15; y += d
         if gait in 'wd': put(y, d, ball if gait == 'w' else .08, .5 if gait == 'w' else .9)
-    y = shelf(y, 6 if gait == 'r' else 11, 1100)
+    y = spot(shelf(y, 5.5 if gait == 'r' else 9.5, 1100))
     y = hp(y, q['low']); m = int(.06 * FS); y[-m:] *= cosup(m)[::-1]; return y
 def rubbed(C, k, fam):      # the sole turns on the ground: only sand and rubber
     q = G[k]; N = int(g.uniform(.12, .2) * FS); T = sg.sosfilt(sg.butter(1, [q['lo'], q['hi']], 'band', fs=FS, output='sos'), texture(C, N, fam)); return hp(unit(T) * np.sin(np.pi * np.linspace(0, 1, N))**1.4, q['low'])
@@ -87,9 +92,9 @@ def loose(C, k, gait, n, fam):
         y = shelf(lp(y, 5500), 4, 1800)      # soft soles press more than they scratch
         out.append(y)
     return out
-def level(C, ys, spread=1.6):
+def level(C, ys, spread=2.1):
     """to one loudness, but for what differs from step to step in life"""
-    return [y * 10**((-C.loud(y) + float(np.clip(g.normal(0, spread), -3, 2.2))) / 20) for y in ys]
+    return [y * 10**((-C.loud(y) + float(np.clip(g.normal(0, spread), -4, 2.6))) / 20) for y in ys]
 def make(C, ground, gait, n):
     global g; h = 7
     for c in ground + gait: h = (h * 31 + ord(c)) & 0x7fffffff
