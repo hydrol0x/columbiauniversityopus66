@@ -18,7 +18,7 @@ void tub(World& w, float x, float y, uint32_t seed) {
     for (int k = 0; k < 520; k++) { float a = g.f() * 6.283f, h = g.range(-.35f, 1.f), c = std::sqrt(1 - h * h); w.put(card, {x + .43f * c * std::cos(a), y + .43f * c * std::sin(a), z + .84f + .39f * h}, a + PI / 2 + g.gauss() * .4f, 0, 0, {uint8_t(126 + g.range(0, 40)), uint8_t(136 + g.range(0, 34)), 104}, g.range(.42f, .62f), g.f()); }
 }
 void lionCourt(World& w) {
-    tub(w, -53.75f, 58.30f, 11); tub(w, -53.80f, 63.05f, 23);
+    tub(w, -53.30f, 58.10f, 11); tub(w, -53.80f, 63.05f, 23);
     const float z = w.groundZ(-50, 58.0f); slab(w, {-54.75f, 57.62f, z - .1f}, {-44.35f, 57.86f, z + .045f}, M_LIMESTONE, KERBS); slab(w, {-54.75f, 57.86f, z - .1f}, {-54.55f, 63.6f, z + .045f}, M_LIMESTONE, KERBS);
 }
 // ---- the stones under Alma Mater (shaders/pedestal.glsl) ---------------------------------------------------------------------------------
