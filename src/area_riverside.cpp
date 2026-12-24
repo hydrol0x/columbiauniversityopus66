@@ -2,6 +2,7 @@
 // wooded bank, the lower promenade on the rail tunnel with the 116th Street arcade, the courts, the parkway, Cherry Walk and the river's edge.
 // The ground is cooked by tools/cook_riverpark.py from assets/world/riverside.json (survey layers) and riverside_z.bin (2 m lidar heights).
 #include "campus.h"
+#include "vehicles.h"
 #include "render.h"
 #include "roads.h"
 struct Surf { std::vector<vec3> v; std::vector<uint32_t> i; };
@@ -206,8 +207,8 @@ void riversidePlant(World& w) {
     for (size_t k = 0; k + 2 < T.i.size(); k += 3) { vec3 a = v[T.i[k]], b = v[T.i[k + 1]], c = v[T.i[k + 2]]; float A = length(cross(b - a, c - a)) * .5f; vec3 m = (a + b + c) * (1 / 3.f); float d = fbm2(m.x * .05f, m.y * .05f, 2); cs += A * .055f * ss(.35f, .7f, d) * 2; cl += A * .55f; ci += A * 1.6f * ss(.52f, .66f, fbm2(m.x * .045f + 40, m.y * .045f, 2));
         for (; cs >= 1; cs--) { vec3 p = rnd(a, b, c); int cc = 200 + g.i(50); w.put(sh[g.i(3)], p, g.f() * 6.283f, 0, 0, {uint8_t(cc), uint8_t(cc - 6), uint8_t(cc - 12)}, g.range(.6f, 1.35f), g.f()); } for (; cl >= 1; cl--) { vec3 p = rnd(a, b, c); uint8_t q = uint8_t(205 + g.i(50)); w.put("litter_leaf", p, g.f() * 6.283f, 0, 0, {q, q, q}, g.range(.9f, 1.7f), g.f()); } for (; ci >= 1; ci--) { vec3 p = rnd(a, b, c); uint8_t q = uint8_t(190 + g.i(60)); w.put("ivy_tuft", p, g.f() * 6.283f, 0, 0, {q, q, q}, g.range(1.5f, 2.5f), g.f()); } }
 }
-static void traffic(World& w) {        // cars on the parkway, frozen in their lanes
-    Rng g(9090); static const Tint CAR[] = {{225, 226, 228}, {28, 30, 33}, {150, 153, 157}, {92, 96, 101}, {40, 58, 92}, {110, 24, 26}, {205, 203, 196}, {62, 66, 70}, {20, 21, 22}, {238, 238, 238}}; auto& P = J["parkway"]; for (size_t k = 0; k < P.size(); k++) { std::string d = P[k]["dir"].s; int lanes = int(P[k]["lanes"].f()); if (lanes < 2 || !P[k]["center"].size()) continue; auto c = pts(P[k]["center"][0]); float L = lenOf(c); for (int l = 0; l < lanes; l++) for (float s = g.range(5, 60); s < L - 8; s += g.range(26, 95)) { vec2 q, t; at(c, s, q, t); vec2 n{t.y, -t.x}; vec2 p = q + n * ((l - (lanes - 1) * .5f) * 3.1f); if (std::fabs(p.y) > 690) continue; int kd = g.i(100); const char* nm = kd < 44 ? "car_suv" : kd < 78 ? "car_sedan" : kd < 92 ? "car_hatch" : "car_taxi"; Tint tt = kd < 92 ? CAR[g.i(10)] : Tint{250, 176, 6}; float z = w.groundZ(p.x, p.y); w.put(nm, {p.x, p.y, z}, std::atan2(t.y, t.x) + PI / 2, 0, 0, tt, 1, -1, 1 /* lights on */); } }
+static void traffic(World& w) {        // cars on the parkway, driven by area_traffic.cpp
+    auto& P = J["parkway"]; for (size_t k = 0; k < P.size(); k++) { std::string d = P[k]["dir"].s; int lanes = int(P[k]["lanes"].f()); if (lanes < 2 || !P[k]["center"].size()) continue; auto c = pts(P[k]["center"][0]); float L = lenOf(c); for (int l = 0; l < lanes; l++) { std::vector<vec2> way; for (float s = 1; s < L - 1; s += 2) { vec2 q, t; at(c, s, q, t); vec2 p = q + vec2{t.y, -t.x} * ((l - (lanes - 1) * .5f) * 3.1f); if (std::fabs(p.y) < 720) way.push_back(p); } trafficTrack(w, way, 22.5f + 1.5f * (lanes - 1 - l), 62, false, uint64_t(k * 8 + size_t(l) + 9090)); } }
 }
 static void shelter(World& w) {        // 123rd Street shelter, 1912: corner piers, six fluted Doric columns a side, pierced balustrade, bracketed hip roof
     Building* b = w.byBin(1057389); if (b) { b->hero = true; b->surf.clear(); } auto& m = w.st; const vec2 c{-435.22f, 450.88f}; const float yaw = 1.4537f; const float L = 20.4f, D = 8.9f, zf = w.groundZ(-428.6f, 451) + .02f, zg = w.groundZ(-442.5f, 449), H = 3.75f; const Tint T{246, 243, 234}, RF{40, 37, 35}; m.frame({c.x, c.y, 0}, yaw);       // local +X runs along the street side (north), +Y to the river
