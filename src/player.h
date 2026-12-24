@@ -37,4 +37,5 @@ struct Player {
 private:
     float vz = 0, bob = 0, from = 0, tried = 0; bool any = false, jumpHeld = false; vec3 good; void report(const Intent& in, vec3 was, float dt);
 };
+int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file);      // where one can walk to, for tools: REACH=file with --walk
 float floorUnder(vec3 p, float up, float down);      // the floor below p, looked for from so much above it to so much below it; -1e9: none. One ray against the collision mesh.
