@@ -71,7 +71,7 @@ static void streets(World& w) {
             // and the frame lies on the slope of the pavement, along it and across it: one model for every two and four per cent
             const vec2 h = d * 1.2f, hn = vec2{-d.y, d.x} * .7f; auto step = [&](vec2 e, float l, float q, int n) { return std::clamp(int(std::lround((w.groundZ(t.p.x + e.x, t.p.y + e.y) - w.groundZ(t.p.x - e.x, t.p.y - e.y)) / l / q)), -n, n); }; const int sl = step(h, 2.4f, .02f, 7), sn = step(hn, 1.4f, .04f, 9); std::string pit = "planter_tree_pit";
             if (sl || sn) { pit += "_" + std::to_string(sl) + "_" + std::to_string(sn); if (!has(w, pit)) { Proto P = w.protos[size_t(w.proto("planter_tree_pit"))]; P.name = pit; const float a = sl * .02f, b = sn * .04f; for (auto& m : P.lod) for (auto& v : m.v) { v.p.z += v.p.x * a + v.p.y * b; vec3 o = unpackN(v.n); if (std::fabs(o.z) > .3f) v.n = packN(normalize(vec3{o.x - o.z * a, o.y - o.z * b, o.z})); } w.addProto(std::move(P)); } }
-            put(w, pit, t.p.x, t.p.y, std::atan2(d.y, d.x)); }
+            put(w, pit, t.p.x, t.p.y, std::atan2(d.y, d.x), 0, {}, std::fabs(t.p.x + 326.5f) < 1.2f && t.p.y > 560 ? .52f : 1); }      // Sakura Park: a strip of a metre between kerb and railing
     w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return t.dbh < 0; }), w.trees.end());
     gStreet = false; fprintf(stderr, "streets: %zu lamps, %zu junctions\n", lampAt.size(), done.size());
 }
