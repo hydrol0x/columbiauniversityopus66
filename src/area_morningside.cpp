@@ -2,6 +2,7 @@
 // down from Morningside Drive, paths, pond, courts and fences. The ground is cooked by tools/cook_morningside.py; the outcrops are built in
 // src/area_morningside_rock.cpp. What stands where was read from the 2017 lidar, the aerial, OpenStreetMap and the photographs of the landmark report LP-2254.
 #include "stairfoot.h"
+#include "groundlip.h"
 #include "campus.h"
 #include "parkground.h"
 #include "render.h"
@@ -186,7 +187,7 @@ static Look lookOf(const std::string& n) {
     auto it = L.find(n); return it == L.end() ? Look{M_CONCRETE, {}, 0} : it->second;
 }
 static void drawGround(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); std::map<std::array<int, 3>, vec3> nrm; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; }; auto mine = [](const std::string& n) { return n.compare(0, 3, "rp_") == 0 && n != "rp_mstep"; };
+    auto& m = w.st; const size_t i0 = m.i.size(); m.frame({0, 0, 0}); std::map<std::array<int, 3>, vec3> nrm; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; }; auto mine = [](const std::string& n) { return n.compare(0, 3, "rp_") == 0 && n != "rp_mstep"; };
     for (auto& kv : G.S) { if (!mine(kv.first)) continue; auto& s = kv.second; for (size_t k = 0; k + 2 < s.i.size(); k += 3) { vec3 a = s.v[s.i[k]], b = s.v[s.i[k + 1]], c = s.v[s.i[k + 2]], n = cross(b - a, c - a); if (n.z < 0) n = -n; for (vec3 p : {a, b, c}) nrm[key(p)] += n; } }
     for (auto& kv : G.S) { const std::string& n = kv.first; if (!mine(n)) continue; auto& s = kv.second; const Look L = lookOf(n); const bool paint = L.m == M_ROADPAINT, green = n == "rp_mlawn" || n == "rp_mfield", wood = n == "rp_mwood"; std::vector<uint32_t> id(s.v.size(), ~0u), is(s.v.size(), ~0u);      // is: the same corners where the ground is too steep for a lawn
        
@@ -197,7 +198,7 @@ static void drawGround(World& w) {
             for (int e = 0; e < 3; e++) { uint32_t& t = (steep ? is : id)[q[e]]; if (t == ~0u) { vec3 p = s.v[q[e]], N = normalize(nrm[key(p)]); float a = fbm2(p.x * .11f + 7, p.y * .11f, 3), b = fbm2(p.x * .031f, p.y * .031f + 3, 2), r = L.t.r, g = L.t.g, bl = L.t.b, d = 1 - L.var * (a * .8f + b * .5f - .35f);
                     if (green) { float bare = ss(.50f, .74f, a) * (n == "rp_mfield" ? .45f : .8f); r = mixf(r, 224, bare); g = mixf(g, 196, bare); bl = mixf(bl, 176, bare); } if (wood) { float soil = ss(.45f, .75f, b); r = mixf(r, 208, soil); g = mixf(g, 206, soil); bl = mixf(bl, 212, soil); }
                     m.tint = {u8(r * d), u8(g * d), u8(bl * d)}; t = m.vert({p.x, p.y, p.z + (paint ? .012f : 0)}, N, p.x, p.y, M); if (M == M_BANK) m.v[t].ex[1] = u8(255 * parkGreen(w, p)); } m.i.push_back(t); } } }
-    m.tint = {};
+    m.tint = {}; groundLips(m, i0);
     auto& W = J["water"]; if (W["rings"].size()) { std::vector<vec3> p; for (auto& q : pts(W["rings"][0])) p.push_back({q.x, q.y, W["z"].f()}); float a = 0; for (size_t i = 0; i < p.size(); i++) { vec3 u = p[i], v = p[(i + 1) % p.size()]; a += u.x * v.y - u.y * v.x; } if (a < 0) std::reverse(p.begin(), p.end()); const size_t v0 = m.v.size(); m.tint = {46, 56, 44}; m.poly(p, M_WATER); for (size_t i = v0; i < m.v.size(); i++) m.v[i].ex[1] = 255;      // ex[1]: still water, shallow and full of algae
         Rng g(1989); auto up = [&](vec3 q, vec3 o) { float h = q.z + .02f; for (float d : {.1f, .3f, .6f}) h = std::max(h, w.groundZ(q.x + o.x * d, q.y + o.y * d) + .03f); return std::min(h, q.z + 1.1f); };      // the bank down into the water, boulders and rushes along it
         std::vector<vec3> e; for (size_t i = 0; i < p.size(); i++) { const vec3 u = p[i], v = p[(i + 1) % p.size()]; const int n = std::max(1, int(length(v - u) / .6f + .5f)); if (length(v - u) > .05f) for (int c = 0; c < n; c++) e.push_back(u + (v - u) * (float(c) / n)); }

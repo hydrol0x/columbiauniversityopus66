@@ -1,5 +1,7 @@
 // Cherry Walk along the Hudson, 100th to 125th Street, after panoramas of 31 March and 19 May 2024: an old, nearly black asphalt with cracks, patches and the rest of a green line in its middle,
 // long grass hanging over its edges, thickets on the crown of the rip-rap, and elms whose dark trunks lean out over the water.
+#include <cstring>
+#include "tuft.h"
 #include "campus.h"
 #include "markings.h"
 #include <unordered_map>
@@ -18,12 +20,12 @@ void marks(const std::vector<Row>& R) {
 }
 void grass(World& w, const std::vector<Row>& R) {      // nobody mows the last hand's breadth beside the asphalt
     Rng g(52); const int id[3] = {w.proto("grass0"), w.proto("grass1"), w.proto("grass2")}; if (id[0] < 0) return; size_t n = 0;
-    for (int k = 0; k + 1 < N; k++) for (int side = -1; side < 2; side += 2) { auto &p = R[size_t(k)], &q = R[size_t(k) + 1]; if (!p.on() || !q.on()) continue; const float y0 = Y0 + k * ST; for (int i = 0; i < 26; i++) { const float t = g.f(), y = y0 + t * ST, e = side < 0 ? mixf(p.a, q.a, t) : mixf(p.b, q.b, t); const float bare = fbm2(y * .21f, side * 9.f, 2); float o = .02f + 1.25f * g.f() * g.f(); if (bare > .56f && o < .45f) continue; if (side < 0 && o > .72f) o += .95f; const float x = e + side * o; w.put(id[g.i(3)], {x, y, w.groundZ(x, y) - .015f}, g.f() * 6.283f, 0, 0, {uint8_t(118 + g.i(40)), uint8_t(134 + g.i(38)), 122}, g.range(1.0f, 1.9f) * (o < .3f ? .85f : 1), g.f()); n++; } }
+    for (int k = 0; k + 1 < N; k++) for (int side = -1; side < 2; side += 2) { auto &p = R[size_t(k)], &q = R[size_t(k) + 1]; if (!p.on() || !q.on()) continue; const float y0 = Y0 + k * ST; for (int i = 0; i < 26; i++) { const float t = g.f(), y = y0 + t * ST, e = side < 0 ? mixf(p.a, q.a, t) : mixf(p.b, q.b, t); const float bare = fbm2(y * .21f, side * 9.f, 2); float o = .02f + 1.25f * g.f() * g.f(); if (bare > .56f && o < .45f) continue; if (side < 0 && o > .72f) o += .95f; const float x = e + side * o; { const int v = g.i(3); const float a = g.f() * 6.283f; const Tint c{uint8_t(118 + g.i(40)), uint8_t(134 + g.i(38)), 122}; const float s = g.range(1.0f, 1.9f) * (o < .3f ? .85f : 1); tuft(w, id[v], {x, y, w.groundZ(x, y) - .008f}, lieOf(w, x, y), c, s, a, g.f()); } n++; } }
     fprintf(stderr, "cherry walk: %zu tufts\n", n);
 }
 void thickets(World& w) {
     auto it = w.ground.find("rp_rip"); if (it == w.ground.end()) return; const std::vector<SurfTri> T = it->second; Rng g(77); double c = 0; static const char* const SP[] = {"haze", "rose", "open", "haze", "rose", "tan"};
-    for (auto& t : T) { const float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); if (m.z < 1.f) continue; c += A * (.035f + .22f * smoothstep(.44f, .64f, fbm2(m.x * .05f, m.y * .045f + 9, 2))); for (; c >= 1; c--) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; const float h = g.range(.9f, 2.2f) * (g.f() < .25f ? 1.6f : 1), r = h * g.range(.45f, .75f); const uint8_t q = uint8_t(196 + g.i(50)); plant(w, SP[g.i(6)], p.x, p.y, r, h, {q, uint8_t(q - 2), uint8_t(q - 10)}, p.z - .05f); } }
+    for (auto& t : T) { const float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); if (m.z < 1.f) continue; c += A * (.035f + .22f * smoothstep(.44f, .64f, fbm2(m.x * .05f, m.y * .045f + 9, 2))); for (; c >= 1; c--) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; float h = g.range(.9f, 2.2f) * (g.f() < .25f ? 1.6f : 1), r = h * g.range(.45f, .75f); const uint8_t q = uint8_t(196 + g.i(50)); const char* const sp = SP[g.i(6)]; if (!std::strcmp(sp, "rose")) { const float f = std::min(1.f, .95f / r); r *= f; h *= f; } /* its long canes look bare when blown up */ plant(w, sp, p.x, p.y, r, h, {q, uint8_t(q - 2), uint8_t(q - 10)}, p.z - .05f); } }
 }
 void litter(World& w, const std::vector<Row>& R) {      // leaves blown under the guard rail and against the edges of the asphalt
     Rng g(94); const int lf = w.proto("litter_leaf"), dr = w.proto("leaf_drift"), gp = w.proto("rp_gpost"); if (lf < 0 || dr < 0) return; auto put = [&](int id, float x, float y, float s) { const uint8_t q = uint8_t(150 + g.i(80)); w.put(id, {x, y, w.groundZ(x, y)}, g.f() * 6.283f, 0, 0, {q, uint8_t(q - 6), uint8_t(q - 16)}, s, g.f()); };
