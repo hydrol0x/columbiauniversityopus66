@@ -85,6 +85,11 @@ static float onTread(vec3 p, vec3 F, float& g) {
     float z[17]; bool step = false; const float D = .05f; for (int k = 0; k < 17; k++) { const float f = floorUnder({p.x + F.x * (k - 8) * D, p.y + F.y * (k - 8) * D, p.z}, .55f, .8f); z[k] = f > -1e8f ? f : k ? z[k - 1] : p.z; if (k > 4 && k <= 12) step |= std::fabs(z[k] - z[k - 1]) > .07f; }
     g = z[8]; if (!step) return 0; float best = 9, at = 0; for (int a = 0; a < 17;) { int b = a; while (b + 1 < 17 && std::fabs(z[b + 1] - z[b]) < .07f) b++; const float x0 = a ? (a - 8.5f) * D : -9, x1 = b < 16 ? (b - 7.5f) * D : 9; if (x1 - x0 > .17f) { const float c = x1 - x0 < .32f ? (x0 + x1) / 2 : clampf(0, x0 + .15f, x1 - .15f); if (std::fabs(c) < best) { best = std::fabs(c); at = c; g = z[a]; } } a = b + 1; } return best < .3f ? at : 0;
 }
+// the slope under a shoe that stands at p; an edge of a step is none
+static vec3 floorTilt(vec3 p, float yaw) {
+    const vec3 F{std::cos(yaw), std::sin(yaw), 0}, L{-F.y, F.x, 0}; float z[4]; const vec3 q[4] = {p + F * .09f, p - F * .09f, p + L * .05f, p - L * .05f}; for (int k = 0; k < 4; k++) { z[k] = floorUnder({q[k].x, q[k].y, p.z}, .3f, .3f); if (z[k] < -1e8f) return {0, 0, 1}; }
+    const float a = (z[0] - z[1]) / .18f, b = (z[2] - z[3]) / .10f; if (std::fabs(a) > .4f || std::fabs(b) > .4f) return {0, 0, 1}; return normalize(vec3{0, 0, 1} - F * a - L * b);
+}
 static const int THIGH[2] = {30, 34}, ARM[2] = {7, 20}, HAND[2] = {11, 23};
 static float dutyAt(float v) { static const float V[8] = {.5f, 1.3f, 2, 2.6f, 3.2f, 4.2f, 6, 8}, D[8] = {.68f, .62f, .58f, .40f, .35f, .30f, .24f, .21f}; int k = 0; while (k < 6 && v > V[k + 1]) k++; return mixf(D[k], D[k + 1], clampf((v - V[k]) / (V[k + 1] - V[k]), 0, 1)); }      // share of the stride for which a foot is down, the same as in tools/person/motion.py
 void Figure::step(const Walker& w, float dt) {
@@ -128,7 +133,8 @@ void Figure::step(const Walker& w, float dt) {
         }
         if (f.down) f.tw = wrap(f.yaw - yaw); if (const float tw2 = f.tw; tw2 != 0) { const quat z = yawq(clampf(tw2, -.9f, .9f)); const vec3 o2 = rot(z, off); a = a + off - o2; fq[k] = z * fq[k]; bq[k] = z * bq[k]; }
         a = a + spin(f.pull, -H); a.z += (f.z - at.z) * (1 - air); if (air > .01f) { const float tuck = air * (w.stand == Walker::RISING ? .10f : .05f) * (1 + .5f * effort); a.z += tuck * (k ? 1.5f : .8f) + dip; a.x += air * (k ? -.10f : .07f) * (1 - effort); fq[k] = fq[k] * about({0, 1, 0}, air * .45f); }
-        if (const vec3 n = spin(w.normal, -H); ground && n.z < .9995f && n.z > .7f) { const quat t = mixq({0, 0, 0, 1}, between({0, 0, 1}, n), f.down ? 1.f : .5f); fq[k] = t * fq[k]; bq[k] = t * bq[k]; }
+        if (!f.down) f.floor = f.set ? vec3{0, 0, 1} : f.floor; else if (!f.set) f.floor = floorTilt(f.at, H + dir); f.set = f.down;
+        f.up = normalize(f.up + ((ground ? f.floor : vec3{0, 0, 1}) - f.up) * (1 - std::exp(-dt * 18))); if (f.up.z < .9995f) { const quat t = between({0, 0, 1}, spin(f.up, -H)); const vec3 o2 = rot(yawq(f.tw), off); a = a + o2 - rot(t, o2); fq[k] = t * fq[k]; bq[k] = t * bq[k]; }      // the sole lies on the slope, turned about the point that stands
         if (ground && !f.down && moving > .5f) {      // a foot on its way stays clear of the ground and of the steps before it, and comes down from above at the very end
             const float room = std::min(.018f, .45f * (1 - m2)); float up = 0; for (int e = 0; e < 3; e++) { const vec3 o = rot(e ? bq[k] : fq[k], e ? vec3{e == 1 ? .075f : 0.f, 0, -S.rest[th + 3].z} : vec3{-.062f, 0, -S.rest[th + 2].z}), q = at + spin(a + (e ? rot(fq[k], toBall) + o : o), H); for (int i = 0; i < 4; i++) { const float far = i * .05f; if (far > (1 - m2) * w.stride) break; const vec3 g{q.x + F.x * far, q.y + F.y * far, w.feet.z}; const float z = floorUnder(g, .55f, .8f); if (z > -1e8f) up = std::max(up, z + room - far * 1.3f - q.z); } }
             f.clear = std::max(up, f.clear * std::exp(-dt * 14)); a.z += std::min(f.clear, .35f);
