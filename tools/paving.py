@@ -12,14 +12,20 @@ import math, struct, sys
 import numpy as np
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, polygonize, linemerge
-from shapely import STRtree
+from shapely import STRtree, union_all
 from shapely.prepared import prep
 
 CAMPUS = (-205, -275, 235, 215)
-SLABS = ["concrete", "panel", "aggregate", "greywalk", "courtslab", "chapelwalk", "bluestone"]
+SLABS = ["concrete", "panel", "aggregate", "greywalk", "courtslab", "chapelwalk"]
 FLAG = 1.524
 # x0, y0, x1, y1 of the region's middle, surface; L panel length, W widest panel, ring (centre, joint angles), own: laid elsewhere
 PLAN = []
+# joints given by hand where several walks meet, and the places (x, y, radius) where the rule for corners is left out
+SEAM = [LineString(q) for q in (
+    ((58.5, 14.9), (58.5, 11.9)), ((61.4, 14.9), (61.72, 12.0)), ((58.4, 12.62), (59.9, 12.62)), ((58.4, 11.4), (59.95, 11.4)),      # the chapel's north walk past the beds
+    ((58.9, -10.2), (62.1, -10.2)), ((61.2, -8.6), (61.2, -10.3)), ((59.0, -10.8), (59.0, -10.1)),                                    # and its south one
+    ((94.0, -18.7), (96.2, -17.6)), ((93.15, -17.35), (94.4, -16.8)), ((94.4, -16.5), (94.4, -18.6)))]
+BARE = [(-4.5, 152.4, 1.6), (3.6, 152.4, 1.6), (59.5, 12.4, 2.6), (59.2, -10.2, 2.2), (94.8, -18.2, 2.6)]
 def plan(x, y, surf=None, **k): PLAN.append((x, y, surf, k))
 
 # Low Plaza: the squares between the fountains, the flags at the head of the steps and the rings of the fountains are measured stone by stone (shaders/plaza.glsl, src/area_fountain.cpp)
@@ -50,14 +56,20 @@ def clean(g):
 # ---- one region ---------------------------------------------------------------------------------------------------------------
 def rings(P): return [np.array(P.exterior.coords[:-1] if P.exterior.is_ccw else P.exterior.coords[:-1][::-1])] + [np.array(r.coords[:-1] if not r.is_ccw else r.coords[:-1][::-1]) for r in P.interiors]
 def corners(P):
-    """re-entrant corners: point, directions of its two edges continued into the paving; the short links of a drawn curve are no corners"""
+    """re-entrant corners: point and the directions in which a joint may leave it. A sharp one continues its two edges; at a rounded one the joints run square to the sides, from where the round begins"""
     out = []
     for r in rings(P):
-        n = len(r); e = np.roll(r, -1, 0) - r; L = np.hypot(*e.T); a = np.arctan2(e[:, 1], e[:, 0])
+        n = len(r); e = np.roll(r, -1, 0) - r; L = np.hypot(*e.T); a = np.arctan2(e[:, 1], e[:, 0]); t = [math.remainder(a[i] - a[i - 1], 2 * math.pi) for i in range(n)]; soft = [-.55 < x < -.02 for x in t]; i0 = next((i for i in range(n) if not soft[i]), 0); run = []
         for i in range(n):
-            t = math.remainder(a[i] - a[i - 1], 2 * math.pi)
-            if t > -.55: continue                                                 # interior lies to the left: a right turn is re-entrant
-            out.append((r[i], e[i - 1] / L[i - 1], -e[i] / L[i], -t))
+            if t[i] <= -.55 and t[i] > -1.2:                                      # a slanting one: square to its longer side
+                f, g = e[i - 1] / L[i - 1], e[i] / L[i]; out.append((r[i], np.array([-f[1], f[0]]) if L[i - 1] > .3 else None, np.array([-g[1], g[0]]) if L[i] > .3 else None, 0.))
+            elif t[i] <= -.55: out.append((r[i], e[i - 1] / L[i - 1] if L[i - 1] > .3 else None, -e[i] / L[i] if L[i] > .3 else None, -t[i]))                                                 # interior lies to the left: a right turn is re-entrant
+        for k in range(1, n + 1):
+            i = (i0 + k) % n
+            if soft[i] and (not run or L[i - 1] < 1.3): run.append(i); continue
+            if run and -sum(t[q] for q in run) > .75 and sum(L[q] for q in run[:-1]) < 4.2:
+                for q, f in ((run[0], e[run[0] - 1] / L[run[0] - 1]), (run[-1], e[run[-1]] / L[run[-1]])): d = np.array([-f[1], f[0]]); out.append((r[q], d, None, 0.))
+            run = [i] if soft[i] else []
     return out
 def ray(P, B, p, d, far=60):
     """from a corner across the paving to the first edge or joint"""
@@ -69,22 +81,23 @@ def ray(P, B, p, d, far=60):
     return p + d * best, best
 def cutup(P, mouth, both):
     """joints at the re-entrant corners"""
-    C = corners(P); cuts = []; pts = np.array([c[0] for c in C]) if C else np.zeros((0, 2)); cand = []
+    C = [c for c in corners(P) if all(math.hypot(c[0][0] - x, c[0][1] - y) > r for x, y, r in BARE)]; cuts = []; pts = np.array([c[0] for c in C]) if C else np.zeros((0, 2)); cand = []
     for p, u, v, t in C:
-        for d in (u, v): cand.append((p, d))
+        for d in (u, v):
+            if d is not None: cand.append((p, d, t))
     def snap(p, q):
         if len(pts):
             k = np.hypot(*(pts - q).T); i = int(k.argmin())
             if k[i] < .22 and np.hypot(*(pts[i] - p)) > .1: return pts[i]
         return q
-    order = []
-    for p, d in cand:
+    order = []; soft = {tuple(c[0]) for c in C if c[3] == 0.}
+    for p, d, t in cand:
         h = ray(P, P.boundary, p, d)
-        if h: order.append((h[1], tuple(p), tuple(d)))
+        if h and (t > 0 or h[1] < mouth): order.append((h[1], tuple(p), tuple(d)))
     order.sort(); done = {}
     for L, p, d in order:
         have = done.get(p, 0); p, d = np.array(p), np.array(d)
-        if have and (L > both or not both): continue
+        if have and (L > both or not both or tuple(p) in soft): continue
         if L > mouth and have: continue
         B = unary_union([P.boundary] + cuts) if cuts else P.boundary; h = ray(P, B, p, d)
         if not h: done[tuple(p)] = have + 1; continue
@@ -127,7 +140,7 @@ def panels(Q, L, W, tries=(0, -1, 1)):
     a = arc(Q)
     if a and a[1] > .2 * Q.length:
         c, w, R = a; p = np.array(Q.exterior.coords) - c; th = np.unwrap(np.arctan2(p[:, 1], p[:, 0])); r = np.hypot(*p.T); th -= 2 * math.pi * round(th.mean() / 2 / math.pi)
-        if th.max() - th.min() < 5.5 and r.min() > .4:
+        if th.max() - th.min() < 5.5 and r.min() > .4 and r.max() - r.min() < 3.4:
             rm = Q.area / max(1e-6, (r.max() - r.min())) / (th.max() - th.min()) if r.max() - r.min() > .2 else r.mean(); rm = min(max(rm, r.min()), r.max()); n = max(1, round((th.max() - th.min()) * rm / L)); D = r.max() + 1
             return [g for i in range(1, n) for g in segs(LineString([c, c + D * np.array([math.cos(b), math.sin(b)])]).intersection(Q)) for b in [0]] if False else [g for i in range(1, n) for b in [th.min() + (th.max() - th.min()) * i / n] for g in segs(LineString([tuple(c), (c[0] + D * math.cos(b), c[1] + D * math.sin(b))]).intersection(Q))]
     u, v, s0, s1, t0, t1 = frame(Q); best = None
@@ -182,40 +195,104 @@ def lay(P, L=FLAG, W=2.3, mouth=3.6, both=3.2, ring=None, joints=None, only=Fals
     return out
 
 # ---- sidewalks ----------------------------------------------------------------------------------------------------------------
-def flags(P, holes=None):
-    """five foot flags from the kerb inwards; one grid for the whole block"""
-    u, v, *_ = frame(P); q = np.array(P.exterior.coords); s, t = q @ u, q @ v
-    def sides(a, b, dirn):      # kerb lines: the places along a where long edges lie square to it
-        d = np.diff(q, axis=0); L = np.hypot(*d.T); k = np.abs(d @ dirn) < .02 * L + .002; H = {}
-        for i in np.nonzero(k & (L > .5))[0]: key = round(float((a[i] + a[i + 1]) / 2) / .05); H[key] = H.get(key, 0) + L[i]
-        c = sorted(x * .05 for x, l in H.items() if l > .10 * (b.max() - b.min())); return (min(c), max(c)) if len(c) > 1 else (a.min(), a.max())
-    (s0, s1), (t0, t1) = sides(s, t, u), sides(t, s, v); n, m = max(1, round((s1 - s0) / FLAG)), max(1, round((t1 - t0) / FLAG)); a, b = (s1 - s0) / n, (t1 - t0) / m; i0, i1, j0, j1 = math.floor((s.min() - s0) / a), math.ceil((s.max() - s0) / a), math.floor((t.min() - t0) / b), math.ceil((t.max() - t0) / b)
-    out = []; pp = prep(P)
-    for i in range(i0, i1):
-        for j in range(j0, j1):
+WALKS = (-760, -720, 800, 660)
+def askew(P, deg=1.6):
+    """how much of the outline does not follow the two directions of the piece"""
+    u, v, *_ = frame(P); a = b = 0.
+    for r in rings(P):
+        e = np.roll(r, -1, 0) - r; l = np.hypot(*e.T); m = np.minimum(np.abs(e @ u), np.abs(e @ v)) > math.sin(math.radians(deg)) * l; a += l[(l > .8) & m].sum() + l[(l <= .8)].sum() * .3; b += l.sum()
+    return a / b
+def blocks(P):
+    """a walk that runs round several blocks, or turns: cut across at the corners of the blocks"""
+    if askew(P) < .16 and max(P.bounds[2] - P.bounds[0], P.bounds[3] - P.bounds[1]) < 340: return [P]
+    Q = P.simplify(.7); J = []
+    if Q.geom_type != "Polygon": return [P]
+    for p, u, v, t in corners(Q):
+        if t < .9: continue
+        for d in (u, v):
+            if d is None: continue
+            h = ray(P, P.boundary, p, d) or ray(P, P.boundary, p + d * .5, d)
+            if h and h[1] < 11: J.append(LineString([p - d * .8, h[0] + d * .05]))
+    out = []
+    for q in split(P, [g for j in J for g in segs(j.intersection(P))]) if J else [P]: out += clean(q)
+    return out
+def flags(P):
+    """five foot flags from the kerb inwards; one grid for the whole block. Whole flags as (i, j, count), the grid, cut ones as polygons"""
+    u, v, *_ = frame(P); q = [np.array(r.coords) for r in [P.exterior, *P.interiors]]; al = np.concatenate(q)
+    def sides(dirn):      # the places along it where long edges lie square to it: kerbs and walls
+        H = {}
+        for c in q:
+            d = np.diff(c, axis=0); L = np.hypot(*d.T); a = c @ dirn; k = (np.abs(d @ dirn) < .03 * L + .002) & (L > .5)
+            for i in np.nonzero(k)[0]: key = round(float((a[i] + a[i + 1]) / 2) / .05); H[key] = H.get(key, 0) + L[i]
+        o = al @ np.array([-dirn[1], dirn[0]]); c = sorted(x * .05 for x, l in H.items() if l > .10 * (o.max() - o.min())); return (min(c), max(c)) if len(c) > 1 and max(c) - min(c) > 1 else ((al @ dirn).min(), (al @ dirn).max())
+    s, t = al @ u, al @ v; (s0, s1), (t0, t1) = sides(u), sides(v); n, m = max(1, round((s1 - s0) / FLAG)), max(1, round((t1 - t0) / FLAG)); a, b = (s1 - s0) / n, (t1 - t0) / m
+    if min(a, b) < 1.1 or max(a, b) > 2.1: a, b = min(max(a, 1.3), 1.9), min(max(b, 1.3), 1.9)
+    out = []; pp = prep(P.buffer(.045)); full = {}      # a kerb that wavers by a thumb's breadth does not cut the flag
+    for j in range(math.floor((t.min() - t0) / b), math.ceil((t.max() - t0) / b)):
+        for i in range(math.floor((s.min() - s0) / a), math.ceil((s.max() - s0) / a)):
             c = Polygon([tuple(u * (s0 + a * (i + x)) + v * (t0 + b * (j + y))) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))])
-            if pp.contains(c): out.append(c)
+            if pp.contains(c): full[(i, j)] = c
             elif pp.intersects(c): out += [g for g in getattr(c.intersection(P), "geoms", [c.intersection(P)]) if g.geom_type == "Polygon" and g.area > 1e-4]
-    return join(out)
-def join(S, small=.40):
-    """cut flags narrower than a third are poured together with their neighbour"""
+    return full, (u * s0 + v * t0, math.atan2(u[1], u[0]), a, b), out
+def bent(P):
+    """flags along a kerb that curves: the joints stand square to it, the rows follow it"""
+    c = rings(P.simplify(.05))[0]; e = np.roll(c, -1, 0) - c; l = np.hypot(*e.T); a = np.arctan2(e[:, 1], e[:, 0]); n = len(c); t = np.array([math.remainder(a[i] - a[i - 1], 2 * math.pi) for i in range(n)]); hard = [i for i in range(n) if abs(t[i]) > .40] or [0]; best = (0, None)
+    for k, i in enumerate(hard):
+        j = hard[(k + 1) % len(hard)]; idx = [(i + q) % n for q in range((j - i) % n or n)]; L = l[idx].sum()
+        if L > best[0]: best = (L, [c[q] for q in idx] + [c[j]])
+    line = LineString(best[1]).simplify(.12); m = max(1, round(line.length / FLAG)); st = np.linspace(0, line.length, m + 1); p = np.array([line.interpolate(x).coords[0] for x in st]); f = lambda x: np.array(line.interpolate(min(max(x, 0), line.length)).coords[0])
+    d = np.array([f(x + 4) - f(x - 4) for x in st]); d /= np.hypot(*d.T)[:, None]; nn = np.stack([-d[:, 1], d[:, 0]], 1); w = min(16, 2 * P.area / line.length + 4); out = []
+    for i in range(m):
+        for r in range(-1, int(w / FLAG) + 1):
+            q = Polygon([p[i] + nn[i] * r * FLAG, p[i + 1] + nn[i + 1] * r * FLAG, p[i + 1] + nn[i + 1] * (r + 1) * FLAG, p[i] + nn[i] * (r + 1) * FLAG])
+            if not q.is_valid or q.area < .2 or not q.intersects(P): continue
+            for h in out:      # on the inside of a tight bend the rows run into each other
+                if h.intersects(q) and h.intersection(q).area > 1e-5: q = q.difference(h.buffer(.0005, join_style=2))
+            q = q.intersection(P); out += [g for g in getattr(q, "geoms", [q]) if g.geom_type == "Polygon" and g.area > 1e-3]
+    u = unary_union([o.buffer(.001, join_style=2) for o in out]); rest = P.difference(u)
+    rest = rest.buffer(-.004, join_style=2).buffer(.004, join_style=2); return out, [g for g in getattr(rest, "geoms", [rest]) if g.geom_type == "Polygon" and g.area > .01]
+def walks(G):
+    """[(outline, whole flags, grid, cut flags)]"""
+    R = []
+    for P in regions(G["sidewalk"], WALKS):
+        for B in blocks(P):
+            if B.area < .3: continue
+            if askew(B) < .17: full, g, cut = flags(B)
+            else:
+                cut, rest = bent(B); full, g = {}, None
+                for q in rest:
+                    if q.area > 6: f2, g2, c2 = flags(q); R.append((q, f2, g2, c2))
+                    else: cut.append(q)
+                if any(q.area > 6 for q in rest): B = B.difference(unary_union([q for q in rest if q.area > 6]).buffer(.002))
+            R.append((B, full, g, cut))
+    out = []
+    for B, full, g, cut in R:      # a scrap at the wall is poured in one with the whole flag before it
+        keys = list(full); n = len(cut); J = []; keep = {}
+        for g_, q in join(cut + [full[k] for k in keys]):
+            if len(g_) == 1 and g_[0] >= n: keep[keys[g_[0] - n]] = q
+            else: J.append(q)
+        out.append((B, keep, g, J))
+    return out
+def join(S, small=.60):
+    """cut flags narrower than a third are poured together with their neighbour: [(members, polygon)]"""
+    if not S: return []
     T = STRtree(S); parent = list(range(len(S)))
     def root(i):
         while parent[i] != i: i = parent[i]
         return i
     for i, p in enumerate(S):
-        if p.area > .9 or not (p.area < .35 or 2 * p.area / p.length < small * .62): continue
+        if p.area > 1. or not (p.area < .35 or 2 * p.area / p.length < small * .62): continue
         best = (0, -1)
         for k in T.query(p.buffer(.01)):
             if k == i or root(k) == root(i): continue
             l = p.buffer(.004).intersection(S[k]).area / .004
             if l > best[0]: best = (l, k)
         if best[1] >= 0 and best[0] > .1: parent[root(i)] = root(best[1])
-    G = {}
-    for i in range(len(S)): G.setdefault(root(i), []).append(S[i])
-    out = []
+    G = {}; out = []
+    for i in range(len(S)): G.setdefault(root(i), []).append(i)
     for g in G.values():
-        q = g[0] if len(g) == 1 else unary_union([p.buffer(.003, join_style=2) for p in g]).buffer(-.003, join_style=2); out += list(q.geoms) if q.geom_type == "MultiPolygon" else [q]
+        q = S[g[0]] if len(g) == 1 else unary_union([S[i].buffer(.003, join_style=2) for i in g]).buffer(-.003, join_style=2)
+        for h in getattr(q, "geoms", [q]): out.append((g, h))
     return out
 
 # ---- everything ---------------------------------------------------------------------------------------------------------------
@@ -223,50 +300,67 @@ def build(G):
     R = []
     for s in SLABS:
         for P in regions(G.get(s, np.zeros((0, 3, 3))), CAMPUS):
-            k = {}
+            k = dict(L=2.9, W=2.9) if s == "panel" else {}                    # one slab to a square between the brick bands (drone2:346)
             for x, y, surf, q in PLAN:
                 if (surf is None or surf == s) and P.covers(Point(x, y)): k = q; break
             if k.get("own"): continue
+            q = [l for l in SEAM if l.intersection(P).length > .05]
+            if q: k = dict(k, pre=list(k.get("pre", [])) + q)
             S = lay(P, **k); R.append((s, P.difference(k['less'].buffer(.03)) if 'less' in k else P, S))
     return R
-def check(R):
+def check(R, W=()):
     """slabs that overlap, gaps, scraps, joints that end in the middle of a slab"""
     bad = []
-    for s, P, S in R:
-        a = sum(p.area for p in S); u = unary_union(S)
-        if a - u.area > .002: bad.append(("overlap", s, P.representative_point(), a - u.area))
-        if P.area - u.area > .02: bad.append(("gap", s, P.difference(u).representative_point(), P.area - u.area))
+    for s, P, S in R + [("sidewalk", B.buffer(.05, join_style=2), list(f.values()) + c) for B, f, g, c in W]:
+        a = sum(p.area for p in S); u = union_all([q.buffer(0) for q in S], grid_size=1e-4) if s == "sidewalk" else unary_union(S)
+        if a - u.area > .005: bad.append(("overlap", s, P.representative_point(), a - u.area))
+        if (P.area if s != "sidewalk" else P.buffer(-.10, join_style=2).area) - u.area > .02: bad.append(("gap", s, P.difference(u).representative_point(), P.area - u.area))
         if len(S) > 1:
+            out = [q for g in getattr(P, 'geoms', [P]) for q in rings(g)]
             for p in S:
+                if s == "sidewalk": continue
                 if scrap(p, .40): bad.append(("scrap", s, p.representative_point(), p.area))
+                c = rings(p)[0]; e = np.roll(c, -1, 0) - c; l = np.hypot(*e.T); b = np.roll(e, 1, 0)      # a point that would break off
+                for i in range(len(c)):
+                    if min(l[i], l[i - 1]) > .35 and -(e[i] @ b[i]) > .94 * l[i] * l[i - 1] and P.boundary.distance(Point(c[i])) > -1 and not any(np.hypot(*(q - c[i]).T).min() < .03 for q in out): bad.append(("point", s, Point(c[i]), math.degrees(math.acos(min(1, -(e[i] @ b[i]) / l[i] / l[i - 1])))))
     return bad
-def write(path, R):
+def write(path, R, W=()):
     """slabs as corners in millimetres, with a mark on every side that is a joint"""
-    out = [b""]; n = 0
-    for s, P, S in R:
-        B = P.boundary.buffer(.012)
+    out = []; n = 0; g_ = []; m = 0
+    def put(P, S):
+        nonlocal n
+        B = prep(P.boundary.buffer(.012))
         for p in S:
             c = np.array(p.simplify(.002).exterior.coords)[:-1]
-            if len(c) > 250: continue
+            if len(c) > 250 or len(c) < 3: continue
             o = np.round(c[0] * 1000).astype(int); f = [0 if B.contains(LineString([c[i], c[(i + 1) % len(c)]])) else 1 for i in range(len(c))]
-            if not any(f) and len(S) == 1: pass
-            out.append(struct.pack("<ii B", *o, len(c)) + b"".join(struct.pack("<hhB", *np.clip(np.round(q * 1000).astype(int) - o, -32767, 32767), e) for q, e in zip(c, f))); n += 1
-    out[0] = struct.pack("<4si", b"SLB1", n); open(path, "wb").write(b"".join(out)); return n
-def draw(out, x0, y0, x1, y1, s, R, G):
+            out.append(struct.pack("<iiB", *o, len(c)) + b"".join(struct.pack("<hhB", *np.clip(np.round(q * 1000).astype(int) - o, -32767, 32767), e) for q, e in zip(c, f))); n += 1
+    for s, P, S in R: put(P, S)
+    for P, F, g, S in W:
+        put(P, S)
+        if not F: continue
+        k = sorted(F, key=lambda q: (q[1], q[0])); runs = []
+        for i, j in k:
+            if runs and runs[-1][1] == j and runs[-1][0] + runs[-1][2] == i: runs[-1][2] += 1
+            else: runs.append([i, j, 1])
+        g_.append(struct.pack("<fffffi", g[0][0], g[0][1], *g[1:], len(runs)) + b"".join(struct.pack("<hhH", *q) for q in runs)); m += len(F)
+    open(path, "wb").write(struct.pack("<4sii", b"SLB2", n, len(g_)) + b"".join(out) + b"".join(g_)); n += m
+    return n
+def draw(out, x0, y0, x1, y1, s, R, G, walk=()):
     import cv2
     H, W = int((y1 - y0) * s), int((x1 - x0) * s); im = np.zeros((H, W, 3), np.uint8); f = lambda c: np.round(np.stack([(np.asarray(c)[:, 0] - x0) * s, (y1 - np.asarray(c)[:, 1]) * s], 1) * 16).astype(int)
     for k, c in (("lawn", (60, 110, 60)), ("brick", (60, 60, 150)), ("plazabrick", (70, 70, 200)), ("hex", (110, 90, 90)), ("deckbrick", (50, 80, 120)), ("bandx", (50, 80, 140)), ("bandy", (50, 80, 140)), ("limestone", (170, 200, 215)), ("road", (50, 50, 50)), ("plaza", (80, 90, 80)), ("mulch", (40, 60, 80)), ("ivy", (40, 90, 40)), ("curb", (230, 230, 230))):
         for t in G.get(k, []): 
             if t[:, 0].max() > x0 and t[:, 0].min() < x1 and t[:, 1].max() > y0 and t[:, 1].min() < y1: cv2.fillConvexPoly(im, f(t[:, :2]), c, 4, 4)
     g = np.random.default_rng(3)
-    for m, P, S in R:
+    for m, P, S in R + [(0, B, list(f_.values()) + c) for B, f_, g_, c in walk]:
         if P.intersects(box(x0, y0, x1, y1)):
             for p in S: v = g.integers(150, 235); cv2.fillPoly(im, [f(p.exterior.coords)], (int(v), int(v), int(v)), 4, 4); cv2.polylines(im, [f(p.exterior.coords)], True, (0, 0, 0), 1, 16, 4)
     cv2.imwrite(out, im)
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; d = a.pop(0) if a and not a[0].startswith("--") else "assets/world"; G = load(d + "/ground.bin"); R = build(G); bad = check(R)
+    a = sys.argv[1:]; d = a.pop(0) if a and not a[0].startswith("--") else "assets/world"; G = load(d + "/ground.bin"); R = build(G); W = walks(G); bad = check(R, W)
     for k, s, p, q in bad: print(f"{k:8s} {s:10s} at {p.x:8.2f} {p.y:8.2f}  {q:.3f} m2")
-    print(f"{len(R)} regions, {sum(len(r[2]) for r in R)} slabs, {len(bad)} faults")
-    if a and a[0] == "--plan": draw(a[1], *map(float, a[2:7]), R, G)
-    else: print(write(d + "/paving.bin", R), "slabs written")
+    print(f"{len(R)} regions, {sum(len(r[2]) for r in R)} slabs, {sum(len(w[1]) + len(w[3]) for w in W)} flags, {len(bad)} faults")
+    if a and a[0] == "--plan": draw(a[1], *map(float, a[2:7]), R, G, W)
+    else: print(write(d + "/paving.bin", R, W), "slabs written")

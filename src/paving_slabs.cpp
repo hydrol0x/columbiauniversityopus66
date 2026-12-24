@@ -1,0 +1,59 @@
+// The poured slabs of the walks, terraces and sidewalks. tools/paving.py lays them (assets/world/paving.bin: every slab as a polygon whose sides are marked where they are joints);
+// here they become cells of half a metre that hold up to two joints as straight lines and the tones of the slabs between them (slabHere() in shaders/paving.glsl). The cells stand in
+// tiles below the map of the brick walks, in the same texture, with a table of the tiles before them.
+#include "world.h"
+#include "core.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+namespace {
+struct Slab { std::vector<vec2> p; std::vector<uint8_t> joint; vec2 lo, hi; uint8_t tone; };
+struct Line { float th, o, len, pos, neg; vec2 d, n; bool cross, open; };
+// the lines and stops of each cell are worked out below; kind says how they meet: 0 none, 1 one line, 2 two crossing, 3 the second only on the + side of the first, 4 only on the - side, 7 nothing laid here
+const float TX0 = -760, TY0 = -1320, CS = .5f; const int TW = 195, TH = 315, TC = 16;      // as in shaders/paving.glsl
+bool inside(const Slab& s, vec2 q) { bool in = false; for (size_t i = 0, j = s.p.size() - 1; i < s.p.size(); j = i++) if ((s.p[i].y > q.y) != (s.p[j].y > q.y) && q.x < (s.p[j].x - s.p[i].x) * (q.y - s.p[i].y) / (s.p[j].y - s.p[i].y) + s.p[i].x) in = !in; return in; }
+bool clip(vec2& a, vec2& b, vec2 c, float h) {      // to the square of half side h round c
+    float t0 = 0, t1 = 1; vec2 d = b - a; const float p[4] = {-d.x, d.x, -d.y, d.y}, q[4] = {a.x - c.x + h, c.x + h - a.x, a.y - c.y + h, c.y + h - a.y};
+    for (int k = 0; k < 4; k++) { if (std::fabs(p[k]) < 1e-9f) { if (q[k] < 0) return false; continue; } float r = q[k] / p[k]; if (p[k] < 0) t0 = std::max(t0, r); else t1 = std::min(t1, r); } if (t0 >= t1) return false; vec2 a0 = a; a = a0 + d * t0; b = a0 + d * t1; return true;
+}
+bool readSlabs(std::vector<Slab>& S) {
+    std::vector<uint8_t> d; if (!readFile(assetPath("assets/world/paving.bin"), d) || d.size() < 8 || memcmp(&d[0], "SLB2", 4)) return false; size_t q = 12; int n, ng; memcpy(&n, &d[4], 4); memcpy(&ng, &d[8], 4); S.reserve(size_t(n) + 70000);
+    for (int k = 0; k < n && q + 9 <= d.size(); k++) { int o[2]; memcpy(o, &d[q], 8); int m = d[q + 8]; q += 9; if (q + size_t(m) * 5 > d.size()) return false; Slab s; s.lo = {1e9f, 1e9f}; s.hi = {-1e9f, -1e9f};
+        for (int i = 0; i < m; i++, q += 5) { int16_t e[2]; memcpy(e, &d[q], 4); vec2 p{(o[0] + e[0]) * .001f, (o[1] + e[1]) * .001f}; s.p.push_back(p); s.joint.push_back(d[q + 4]); s.lo = {std::min(s.lo.x, p.x), std::min(s.lo.y, p.y)}; s.hi = {std::max(s.hi.x, p.x), std::max(s.hi.y, p.y)}; }
+        uint32_t h = uint32_t(o[0] * 73856093) ^ uint32_t(o[1] * 19349663); h = (h ^ h >> 15) * 2654435761u; s.tone = uint8_t(h >> 27); if (m > 2) S.push_back(std::move(s)); }
+    // whole flags of the sidewalks: runs along the rows of a block's grid. Two by three flags are poured together and share the upper bits of the tone; every fourth joint is an open one
+    for (int k = 0; k < ng && q + 24 <= d.size(); k++) { float g[5]; int nr; memcpy(g, &d[q], 20); memcpy(&nr, &d[q + 20], 4); q += 24; const vec2 u = vec2{std::cos(g[2]), std::sin(g[2])} * g[3], v = vec2{-std::sin(g[2]), std::cos(g[2])} * g[4], o{g[0], g[1]};
+        for (int i = 0; i < nr && q + 6 <= d.size(); i++, q += 6) { int16_t e[3]; memcpy(e, &d[q], 6); for (int x = 0; x < e[2]; x++) { const int a = e[0] + x, b = e[1]; auto at = [&](int i, int j) { return o + u * float(i) + v * float(j); }; auto open = [](int i) { return uint8_t((i & 3) == 0 ? 2 : 1); }; Slab s; s.p = {at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)}; s.joint = {open(b), open(a + 1), open(b + 1), open(a)};
+            s.lo = s.hi = s.p[0]; for (auto& c : s.p) { s.lo = {std::min(s.lo.x, c.x), std::min(s.lo.y, c.y)}; s.hi = {std::max(s.hi.x, c.x), std::max(s.hi.y, c.y)}; }
+            auto hash = [&](int i, int j) { uint32_t h = uint32_t(i * 73856093) ^ uint32_t(j * 19349663) ^ uint32_t(k * 83492791); h = (h ^ h >> 15) * 2654435761u; return h ^ h >> 13; }; const int row = b >= 0 ? b / 3 : (b - 2) / 3; s.tone = uint8_t((hash((a + (row & 1)) >> 1, row + 9000) >> 29) << 2 | hash(a, b) >> 30); S.push_back(std::move(s)); } } }
+    return true;
+}
+}
+void slabCells(PaveMap& m) {
+    const int W = m.W, H0 = m.H, IR = (TW * TH / 4 + W) / W, PER = W / TC; std::vector<Slab> S; if (!readSlabs(S)) S.clear(); std::vector<std::vector<int>> tile(size_t(TW) * TH);
+    for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; const float M = .14f, T = CS * TC; for (int j = std::max(0, int((s.lo.y - M - TY0) / T)); j <= std::min(TH - 1, int((s.hi.y + M - TY0) / T)); j++) for (int i = std::max(0, int((s.lo.x - M - TX0) / T)); i <= std::min(TW - 1, int((s.hi.x + M - TX0) / T)); i++) tile[size_t(j) * TW + i].push_back(int(k)); }
+    std::vector<int> used; for (size_t t = 0; t < tile.size(); t++) if (!tile[t].empty()) used.push_back(int(t)); const int rows = int(used.size() + PER - 1) / PER; m.H = H0 + IR + rows * TC; m.t.resize(size_t(W) * m.H * 4, 0); uint16_t* T0 = &m.t[size_t(W) * H0 * 4];
+    for (size_t n = 0; n < used.size(); n++) T0[used[n]] = uint16_t(n + 1);
+    std::vector<int> crowd(used.size(), 0);
+    parallelFor(int(used.size()), [&](int n) {
+        const int t = used[size_t(n)], ti = t % TW, tj = t / TW; const auto& L = tile[size_t(t)]; std::vector<Line> ln; std::vector<int> here;
+        for (int cj = 0; cj < TC; cj++) for (int ci = 0; ci < TC; ci++) {
+            const vec2 c{TX0 + (ti * TC + ci + .5f) * CS, TY0 + (tj * TC + cj + .5f) * CS}; const float M = .12f, hs = CS / 2; ln.clear(); here.clear();
+            for (int k : L) { auto& s = S[size_t(k)]; if (s.lo.x > c.x + hs + M || s.hi.x < c.x - hs - M || s.lo.y > c.y + hs + M || s.hi.y < c.y - hs - M) continue; here.push_back(k);
+                for (size_t i = 0; i < s.p.size(); i++) { if (!s.joint[i]) continue; vec2 a = s.p[i], b = s.p[(i + 1) % s.p.size()]; const vec2 d0 = normalize(b - a); if (!clip(a, b, c, hs + M)) continue; const float l = length(b - a); if (l < .012f) continue; float th = std::atan2(d0.y, d0.x); if (th < 0) th += PI; if (th >= PI - 1e-4f) th = 0; const vec2 d{std::cos(th), std::sin(th)}, nn{-d.y, d.x}; const float o = dot(c - a, nn); vec2 a1 = a, b1 = b; const bool cross = clip(a1, b1, c, hs + .012f);
+                    bool same = false; for (auto& q : ln) { float dt = std::fabs(std::remainder(q.th - th, PI)); if (dt < .05f && std::fabs(dot(c + q.n * -q.o - a, q.n)) < .012f && std::fabs(dot(c + q.n * -q.o - b, q.n)) < .012f) { if (l > q.len) { q.th = th; q.o = o; q.d = d; q.n = nn; } q.len = std::max(q.len, l); q.cross |= cross; q.open |= s.joint[i] == 2; q.pos = std::max({q.pos, dot(a - c, q.d), dot(b - c, q.d)}); q.neg = std::min({q.neg, dot(a - c, q.d), dot(b - c, q.d)}); same = true; break; } }
+                    if (!same) ln.push_back({th, o, l, std::max(dot(a - c, d), dot(b - c, d)), std::min(dot(a - c, d), dot(b - c, d)), d, nn, cross, s.joint[i] == 2}); } }
+            std::sort(ln.begin(), ln.end(), [](const Line& a, const Line& b) { return a.cross != b.cross ? a.cross : a.len > b.len; }); int nc = 0; for (auto& q : ln) nc += q.cross; if (ln.size() > 1 && ln[1].open && !ln[0].open && ln[1].cross) std::swap(ln[0], ln[1]); if (nc > 2) crowd[size_t(n)]++;
+            // which of the two stops at the other
+            int kind = std::min<int>(2, int(ln.size())); if (kind == 2) { auto sides = [&](const Line& a, const Line& b) { float lo = 0, hi = 0; for (int e = 0; e < 2; e++) { const vec2 p = c - a.n * a.o + a.d * (e ? a.neg : a.pos); /* foot of c on a is c - n*o */ const float s = dot(p - c, b.n) + b.o; lo = std::min(lo, s); hi = std::max(hi, s); } return vec2{lo, hi}; };
+                vec2 a = sides(ln[0], ln[1]), b = sides(ln[1], ln[0]); const float e = .02f; bool fa = a.x < -e && a.y > e, fb = b.x < -e && b.y > e; if (!fb && fa) kind = b.y > -b.x ? 3 : 4; else if (fb && !fa) { std::swap(ln[0], ln[1]); kind = a.y > -a.x ? 3 : 4; } }
+            uint32_t q[2] = {0, 512}, q2[2] = {0, 512}; float f[2][3] = {}; auto code = [&](const Line& l, uint32_t* u, float* g) { u[0] = uint32_t(std::lround(l.th / PI * 1024)) & 1023; u[1] = uint32_t(std::clamp<int>(int(std::lround(l.o * 1000)) + 512, 0, 1023)); const float th = u[0] * PI / 1024; g[0] = -std::sin(th); g[1] = std::cos(th); if (g[0] * l.n.x + g[1] * l.n.y < 0) u[1] = std::min(1023u, 1024 - u[1]); g[2] = (int(u[1]) - 512) * .001f; };
+            if (kind > 0) code(ln[0], q, f[0]); if (kind > 1) code(ln[1], q2, f[1]); if (kind > 2 && f[0][0] * ln[0].n.x + f[0][1] * ln[0].n.y < 0) kind = 7 - kind;
+            // what lies between the lines
+            int cnt[4][8] = {}, who[8]; const int nh = std::min<int>(8, int(here.size())); for (int k = 0; k < nh; k++) who[k] = here[size_t(k)]; for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) { const vec2 e{(x + .5f) / 6 * CS - hs, (y + .5f) / 6 * CS - hs}; const float o1 = e.x * f[0][0] + e.y * f[0][1] + f[0][2], o2 = e.x * f[1][0] + e.y * f[1][1] + f[1][2]; int r = kind > 0 && o1 > 0; if (kind == 2 || (kind == 3 && o1 > 0) || (kind == 4 && o1 <= 0)) r |= o2 > 0 ? 2 : 0; for (int k = 0; k < nh; k++) if (inside(S[size_t(who[k])], c + e)) { cnt[r][k]++; break; } }
+            uint32_t tone[4]; int any = nh ? who[0] : 0; int bn = 0; for (int r = 0; r < 4; r++) for (int k = 0; k < nh; k++) if (cnt[r][k] > bn) { bn = cnt[r][k]; any = who[k]; } for (int r = 0; r < 4; r++) { int b = -1, bc = 0; for (int k = 0; k < nh; k++) if (cnt[r][k] > bc) { bc = cnt[r][k]; b = who[k]; } tone[r] = here.empty() ? 0 : S[size_t(b < 0 ? any : b)].tone; }
+            uint16_t* o = &m.t[(size_t(H0 + IR + n / PER * TC + cj) * W + size_t(n % PER * TC + ci)) * 4]; o[0] = uint16_t(q[0] | uint32_t(here.empty() ? 7 : kind) << 10 | (tone[0] & 7) << 13); o[1] = uint16_t(q[1] | tone[1] << 10 | (tone[0] >> 3 & 1) << 15); o[2] = uint16_t(q2[0] | tone[2] << 10 | (tone[0] >> 4) << 15); o[3] = uint16_t(q2[1] | tone[3] << 10 | uint32_t(kind > 0 && ln[0].open) << 15);
+        }
+    });
+    int cr = 0; for (int k : crowd) cr += k; fprintf(stderr, "slabs: %zu, %zu tiles, %d cells with more than two joints, map %d x %d\n", S.size(), used.size(), cr, m.W, m.H);
+}

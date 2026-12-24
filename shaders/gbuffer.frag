@@ -117,17 +117,21 @@ float crazed(vec2 p, float px) {
 vec4 wear(int mat, vec2 p, float px) {
     vec4 a = vec4(1); float n = vnoise(p * .31 + 3.) * .6 + vnoise(p * 1.13) * .4;
     if (IS(WALKM)) {                                      // cast flags of five feet, scored joints with a tooled border, many renewed in other mixes; every fourth joint is an open one; gum everywhere
-        vec2 q = p / 1.524, id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h = hash22(id + 303.), run = hash22(vec2(floor(id.x * .5 + .5 * mod(floor(id.y / 3.), 2.)), floor(id.y / 3.)) + 61.); float t = h.x * .28 + run.x * .72, near = clamp(1.6 - px * 90., 0., 1.);
+        vec2 q = p / 1.524, id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h, run; float near = clamp(1.6 - px * 90., 0., 1.), e, wide; Slab sl;
+        if (slabHere(p, sl)) { e = sl.d; wide = sl.wide; h = hash22(vec2(sl.n, 303.)); run = hash22(vec2(floor(sl.n * .25), 61.)); gTilt = slabTilt(sl.n) * .6; f = fract(p * mat2(.8, .6, -.6, .8) * .23 + h); }      // laid by tools/paving.py: neighbours poured together share the upper bits of their number
+        else { vec2 far = step(3.5, mod(id + step(.5, f) + .5, 4.)); e = min(d.x, d.y); wide = d.x < d.y ? far.x : far.y; h = hash22(id + 303.); run = hash22(vec2(floor(id.x * .5 + .5 * mod(floor(id.y / 3.), 2.)), floor(id.y / 3.)) + 61.); }
+        gJoint = e; float t = h.x * .28 + run.x * .72;
         if (p.x > 100.) a.rgb *= 1.38;      // the flags of Amsterdam Avenue are newer and paler than those of Broadway
         a.rgb *= mix(.68, 1.32, t) * mix(vec3(1.06, 1., .90), vec3(.96, 1., 1.05), run.y); if (h.y > .93) a.rgb *= vec3(1.17, 1.18, 1.20); else if (h.y < .07) a.rgb *= .74;
-        vec2 far = step(3.5, mod(id + step(.5, f) + .5, 4.)); float jx = line(d.x, mix(.009, .017, far.x), px), jy = line(d.y, mix(.009, .017, far.y), px); a.rgb *= 1. - .62 * max(jx, jy); a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * max(jx * far.x, jy * far.y) * smoothstep(.35, .5, vnoise(p * 3.1))); float e = min(d.x, d.y); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.);
+        float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * jl * wide * smoothstep(.35, .5, vnoise(p * 3.1))); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.);
         if (h.x * h.y > .62) { float ck = (f.y - mix(h.x, 1. - h.y, f.x)) * 1.3 + .22 * (vnoise(vec2(f.x * 4.1, h.x * 40.)) - .5) + .05 * (vnoise(vec2(f.x * 27., 3.)) - .5); a.rgb *= 1. - .55 * line(ck, .005, px); }
         float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
         if (px < .2) { a.rgb *= 1. - .50 * spots(p, .47, .011, .030, .60, px) - .42 * spots(p + 7.7, .21, .005, .013, .34, px); vec2 cv = cover(p + 3.1, 8.3, .21, .26, px); a.rgb *= (1. - cv.x) * (1. + .10 * cv.y); a.w = 1. - .25 * step(.4, cv.x); }
     } else if (IS(SLABM)) {                               // smooth poured concrete: slow clouds of tone, scored joints outside the engineering plaza, little gum, a run of dirt here and there
         a.rgb *= .955 + .09 * smoothstep(.25, .75, n) - .045 * smoothstep(.60, .85, vnoise(p * vec2(.9, 2.7) + 13.)); a.rgb *= 1. - .30 * spots(p, .9, .008, .020, .30, px) - .09 * spots(p + 5.1, 1.7, .04, .16, .35, px);
-        if (p.y < 116.) { bool crt = p.y > 42.9 && p.y < 60.1 && abs(abs(p.x) - 20.4) < 7.2; vec2 s = crt ? vec2(.835, .90) : vec2(1.524);      // before Uris: bluestone, joints in line both ways, one slab in eight of a purplish tan (372, 374)
-            vec2 q = crt ? vec2(abs(p.x) - 17.46, p.y - 45.7) / s : p / s + vec2(.31, .47), id = floor(q), f = fract(q), d = min(f, 1. - f) * s, h = hash22(id + 303.); float e = min(d.x, d.y); if (crt) a.rgb *= h.y > .87 ? vec3(1.12, .97, 1.) : mix(vec3(.90, .93, .92), vec3(1.05, 1.04, 1.03), h.y); a.rgb *= (.93 + .13 * h.x) * (1. - .55 * line(e, .009, px)) * (1. - .12 * exp(-e * 24.)); }
+        Slab sl; if (slabHere(p, sl)) { vec2 h = hash22(vec2(sl.n, 303.)); gTilt = slabTilt(sl.n); gJoint = sl.d; a.rgb *= (.93 + .13 * h.x) * mix(vec3(1.02, 1., .97), vec3(.985, 1., 1.02), h.y) * (1. - .55 * line(sl.d, .009, px)) * (1. - .12 * exp(-sl.d * 24.)); }      // laid by tools/paving.py
+        else if (p.y < 116.) { bool crt = p.y > 42.9 && p.y < 60.1 && abs(abs(p.x) - 20.4) < 7.2; vec2 s = crt ? vec2(.835, .90) : vec2(1.524);      // before Uris: bluestone, joints in line both ways, one slab in eight of a purplish tan (372, 374)
+            vec2 q = crt ? vec2(abs(p.x) - 17.46, p.y - 45.7) / s : p / s + vec2(.31, .47), id = floor(q), f = fract(q), d = min(f, 1. - f) * s, h = hash22(id + 303.); float e = min(d.x, d.y); gJoint = e; if (crt) a.rgb *= h.y > .87 ? vec3(1.12, .97, 1.) : mix(vec3(.90, .93, .92), vec3(1.05, 1.04, 1.03), h.y); a.rgb *= (.93 + .13 * h.x) * (1. - .55 * line(e, .009, px)) * (1. - .12 * exp(-e * 24.)); }
     } else if (IS(ASPH)) {                                // terraces keep only a broad unevenness; streets have wheel tracks along the traffic, paving seams, cuts filled later, tarred cracks, oil and covers
         a.rgb *= .955 + .09 * smoothstep(.2, .8, n); a.rgb *= 1. + .17 * (vnoise(p * 3.1 + 17.) - .5) + .13 * (vnoise(p * 1.3 + 41.) - .5); if (p.x > -117. && p.x < 118. && p.y > -262. && p.y < 200.) { a.rgb *= 1. - .10 * spots(p, 1.3, .03, .12, .3, px); a.rgb *= 1. + .16 * spots(p + 9.1, .8, .05, .26, .30, px); return a; }
         a.rgb *= mix(.70, 1., smoothstep(-122., -90., p.x));      // Broadway and Riverside Drive are paved darker than Amsterdam Avenue
@@ -461,7 +465,7 @@ void main() {
             }
             rough = min(1., rough + .12 * j);
         }
-        if (WEAR && FLAG(8) && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w;
+        if (WEAR && FLAG(8) && gN.z > .9) { vec2 dx1 = dFdx(vP.xy), dy1 = dFdy(vP.xy); vec4 wr = wear(mat, vP.xy, max(length(dx1), length(dy1)) * .7 + 1e-4); alb *= wr.rgb; rough *= wr.w; if (gTilt != vec2(0.)) N = normalize(N + vec3(gTilt, 0.));
 #ifndef INST
             if (IS(ASPH)) streetMarks(vP.xy, dx1, dy1, hgt, gN, alb, rough, N, ao);
 #endif

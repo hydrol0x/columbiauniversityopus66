@@ -35,9 +35,9 @@ void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, i
         else if (f.h > .04) pale = max(pale, .8 * smoothstep(.40, .22, f.d + .25 * (b - .5)));      // the border courses along a kerb are the ones filled with pale sand
         pale *= 1. - .8 * WET; float k = jt * mid, m = k * full * (IS(HEXP) || IS(HEXPL) ? .15 : .45) * (.62 + .30 * d); alb = mix(alb, face * (.84 + .22 * d), m); ao = mix(ao, vE.z, m); N = normalize(mix(N, vec3(0., 0., 1.), m * .8)); alb = mix(alb, sand, k * pale * .55); alb = mix(alb, soil, k * dirt * full * .60); alb = mix(alb, moss, k * wet * .60); rough = mix(rough, .95, k * max(full, wet));
     }
-    // scored joints of the walks: soot and soil, and in autumn the crumbs of leaves (oct23 656); the same squares as in wear()
-    if (pour && mid > 0. && (IS(WALKM) || p.y < 116.)) {
-        vec2 q = fract(p / 1.524 + (IS(SLABM) ? vec2(.31, .47) : vec2(0.))); q = min(q, 1. - q) * 1.524; float w = min(q.x, q.y), on = smoothstep(.35, .65, b * .6 + s.r * .5 + a * .2), day = uYear.x * 365., fall = smoothstep(278., 300., day) * (1. - .7 * smoothstep(340., 362., day));
+    // scored joints of the walks: soot and soil, and in autumn the crumbs of leaves (oct23 656); as far from them as wear() found
+    if (gJoint >= 0. && mid > 0.) {
+        float w = gJoint, on = smoothstep(.35, .65, b * .6 + s.r * .5 + a * .2), day = uYear.x * 365., fall = smoothstep(278., 300., day) * (1. - .7 * smoothstep(340., 362., day));
         alb = mix(alb, vec3(.105, .086, .066) * (.6 + .8 * d), .55 * mid * on * (1. - smoothstep(.008, .018 + px, w))); if (fine > 0. && w < .05) alb = mix(alb, mix(vec3(.16, .085, .035), vec3(.36, .24, .06), g), .85 * fine * crumbs(p + 1.9, .5 * fall * on * smoothstep(.05, .01, w), px));
     }
     // along walls, kerbs and steps the rain leaves a tan band a foot wide on concrete and stone (tour 574)

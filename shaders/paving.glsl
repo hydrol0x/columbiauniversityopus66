@@ -2,6 +2,19 @@
 // every brick of the sheet carries its own half joints. The nearest edges and the direction of each walk come from src/paving.cpp.
 uniform highp usampler2D uEdge; uniform vec4 uEdgeR;
 const float PW = .0590, PL = .2065, PT = 1.168140, FW = .10325;      // module of one brick on edge (57 x 203 mm and its joints), size of the sheet, module of a brick laid flat (102 mm)
+// Poured slabs (src/paving_slabs.cpp): distance to the nearest joint, the way it runs, the number of the slab (0 to 31), or false where none are laid
+const ivec2 EDGEN = ivec2(880, 980);      // the map of the brick walks; below it the table of the tiles of slabs and the tiles
+struct Slab { float d; vec2 dir; float n, wide; };      // wide: an open joint, not a scored one
+float gJoint = -1.;      // distance to the nearest joint of the slabs at this place, for the dirt that lies in it
+bool slabHere(vec2 p, out Slab s) {
+    s.d = 9.; s.dir = vec2(1., 0.); s.n = 0.; s.wide = 0.; ivec2 c = ivec2(floor((p - vec2(-760., -1320.)) * 2.)), t = c >> 4; if (any(lessThan(c, ivec2(0))) || t.x >= 195 || t.y >= 315) return false;
+    int i = t.y * 195 + t.x, k = i >> 2, n = int(texelFetch(uEdge, ivec2(k % EDGEN.x, EDGEN.y + k / EDGEN.x), 0)[i & 3]) - 1; if (n < 0) return false; uvec4 e = texelFetch(uEdge, ivec2(n % 55, n / 55) * 16 + (c & 15) + ivec2(0, EDGEN.y + 18), 0); int kind = int(e.x >> 10u & 7u); if (kind == 7) return false;
+    vec2 f = p - (vec2(c) + .5) * .5 - vec2(-760., -1320.); float a = float(e.x & 1023u) * .00306796158, b = float(e.z & 1023u) * .00306796158; vec2 u = vec2(cos(a), sin(a)), v = vec2(cos(b), sin(b)); float o1 = dot(f, vec2(-u.y, u.x)) + float(int(e.y & 1023u) - 512) * .001, o2 = dot(f, vec2(-v.y, v.x)) + float(int(e.w & 1023u) - 512) * .001; int r = 0;
+    if (kind > 0) { s.d = abs(o1); s.dir = u; s.wide = float(e.w >> 15u); if (o1 > 0.) r = 1; } if (kind == 2 || kind == 3 && o1 > 0. || kind == 4 && o1 <= 0.) { if (abs(o2) < s.d) { s.d = abs(o2); s.dir = v; s.wide = 0.; } if (o2 > 0.) r += 2; }
+    s.n = float(r == 0 ? e.x >> 13u | (e.y >> 15u) << 3u | (e.z >> 15u) << 4u : (r == 1 ? e.y : r == 2 ? e.z : e.w) >> 10u & 31u); return true;
+}
+vec2 gTilt = vec2(0.);      // slabs settle, each a little its own way: added to the normal
+vec2 slabTilt(float n) { return (hash22(vec2(n, 907.)) - .5) * .018; }
 struct Brick { vec2 at; mat2 M; vec2 r; float gap; };   // place on the sheet (m), turn from the ground to the sheet, two random numbers, distance to the nearest line where two bonds or a kerb meet
 // herringbone of bricks W wide with zigzag rows along x: number of the brick at p, orientation in z
 vec3 herring(vec2 p, float W) {
@@ -31,7 +44,7 @@ Brick band(vec2 p, int k) {
 // kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x with pavers of mixed length (1094, 1134, 1138)
 // zones of the walks: 1, 2 herringbone of bricks on edge, rows along x or y; 3, 4 running bond of the same; 5 herringbone of bricks laid flat, rows along y; 6, 7 running bond of flat bricks along x or y
 Brick pave(vec2 p, int kind) {
-    ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(65535u, 16384u, 65535u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, textureSize(uEdge, 0)))) e = texelFetch(uEdge, c, 0); int zone = int(e.y >> 13u); float gap = 9.;
+    ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(65535u, 16384u, 65535u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, EDGEN))) e = texelFetch(uEdge, c, 0); int zone = int(e.y >> 13u); float gap = 9.;
     if (e.x != 65535u) {
         vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy; float a = float(e.x) * 9.58766e-5; vec2 d = vec2(cos(a), sin(a)); float o = dot(f, vec2(-d.y, d.x)) + float(e.y & 8191u) * .001 - 4.;
         if (e.z != 65535u) { float a2 = float(e.z) * 9.58766e-5; vec2 d2 = vec2(cos(a2), sin(a2)); float o2 = dot(f, vec2(-d2.y, d2.x)) + float(e.w & 8191u) * .001 - 4.; bool notch = (e.w >> 13u & 1u) == 1u; if (notch ? o2 > o : o2 < o) { d = d2; o = o2; a = a2; } }
