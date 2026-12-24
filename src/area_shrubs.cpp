@@ -196,10 +196,11 @@ int yearOf(const Ask& a) {      // which calendar a bush that drops its leaves k
     static const char* const M[][2] = {{"canes", "hydrangea"}, {"open", "spirea"}, {"pruned", "hydrangea"}, {"haze", "spirea"}, {"fall", "red osier"}, {"spirea", "spirea"}, {"tan", "red osier"}, {"nandina", "barberry"}, {"dogwood", "red osier"}, {"golden", "forsythia"}, {"barberry", "barberry"}, {"rose", "rose"}, {"hydrangea", "hydrangea"}};
     for (auto& m : M) if (a.sp == m[0]) return leafKind(m[1]); return 0;
 }
+bool tubs = false;      // the plant stands in a tub that is taken in before winter: species "fair:box"
 void set(World& w, const Ask& a) {
     static const char* const at = getenv("SHRUBAT"); if (at) { float x, y, r; if (sscanf(at, "%f,%f,%f", &x, &y, &r) == 3 && length(vec2{a.p.x - x, a.p.y - y}) < r) fprintf(stderr, "plant %s %.2f %.2f %.2f r %.2f h %.2f\n", a.sp.c_str(), a.p.x, a.p.y, a.p.z, a.r, a.h); }      // which plants stand here?
     const int year = yearOf(a); if (a.sp == "azalea") { const float q = a.r / .86f * 1.04f; w.put("leaf_azalea", a.p, a.yaw, 0, a.h / .86f / q - 1, {}, q, a.seed, leafKind(std::fabs(a.p.x) < 26 && a.p.y > 44 && a.p.y < 60 ? "white azalea" : "pink azalea")); }
-    const Size& s = pick(a.sp, a.r, a.h, std::fmod(a.seed * 7.31f, 1.f)); const float kr = a.r / s.R, kh = a.h / s.H, k = std::cbrt(kr * kr * kh); w.put(s.proto, a.p, a.yaw, kr / k - 1, kh / k - 1, a.t, k, a.seed, s.proto.rfind("twig_", 0) == 0 ? year : 0);
+    const Size& s = pick(a.sp, a.r, a.h, std::fmod(a.seed * 7.31f, 1.f)); const float kr = a.r / s.R, kh = a.h / s.H, k = std::cbrt(kr * kr * kh); std::string pn = s.proto; if (tubs) { pn += "_fair"; if (w.proto(pn) < 0) { Proto q = w.protos[size_t(w.proto(s.proto))]; q.name = pn; q.fair = true; w.addProto(std::move(q)); } } w.put(pn, a.p, a.yaw, kr / k - 1, kh / k - 1, a.t, k, a.seed, s.proto.rfind("twig_", 0) == 0 ? year : 0);
     auto leafy = [&](float q) { w.put("leaf_shrub" + std::to_string(int(a.seed * 97) % 3), a.p, a.yaw + 1, 0, a.h / 1.05f / q - 1, {225, 236, 196}, q, a.seed, year ? year : leafKind("red osier")); };
     if (s.with == "leaf_shrub") leafy(a.r / .75f * 1.10f); else if (!s.with.empty()) w.put(s.with, a.p, a.yaw, kr / k - 1, kh / k - 1, {}, k, a.seed); if (s.proto.rfind("twig_", 0) == 0 && a.sp != "grass") leafy(a.r / .75f * 1.05f);
 }
@@ -214,7 +215,7 @@ const Old kOld[] = {
 void resolve(World& w) {
     for (auto& o : kOld) { int k = w.proto(o.n); if (k < 0) continue; auto I = std::move(w.inst[size_t(k)]); w.inst[size_t(k)].clear(); if (!o.a[0]) continue;
         for (auto& i : I) { const bool a = hashf(int(i.p.x * 97), int(i.p.y * 89)) < o.share; auto c = [&](int e, uint8_t t) { return uint8_t((o.own || i.c[0] > i.c[1] + 60 ? i.c[e] : 170 + i.c[e] / 3) * t / 255); }; Ask q{a ? o.a : o.b, i.p, i.scale * o.r, i.scale * o.h, i.yaw, i.seed, {c(0, o.t.r), c(1, o.t.g), c(2, o.t.b)}}; if (q.sp == "yew" && q.h > 2.2f) q.sp = "yewcone"; set(w, q); } }
-    for (auto& a : gAsk) set(w, a); fprintf(stderr, "shrubs: %zu asked for by species\n", gAsk.size());
+    for (auto& a : gAsk) { tubs = a.sp.compare(0, 5, "fair:") == 0; if (tubs) a.sp = a.sp.substr(5); set(w, a); } tubs = false; fprintf(stderr, "shrubs: %zu asked for by species\n", gAsk.size());
 }
 }
 void shrubNames(World& w) { for (auto& o : kOld) if (w.proto(o.n) < 0) { Proto P; P.name = o.n; P.radius = 1; P.dist[0] = 1; w.addProto(std::move(P)); } }
