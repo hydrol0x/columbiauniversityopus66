@@ -63,6 +63,7 @@ private:
     // leaves of the ground cover (cover.cpp): half-metre patches of each plant
     struct CoverPatch { float x, y, z; int8_t dz[4]; uint8_t d[4]; uint8_t seed, tone /* yellower than usual */, leafy /* how many fallen leaves are caught in it */, kind; };
     struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, tex = 0; uint32_t first[4][8], count[4][8]; std::vector<CoverPatch> patch; std::vector<TurfBlock> block; } cover; void loadCover(World& w); void drawCover(const vec4 pl[6], const Camera& c);
+    GLuint vaoSp = 0, vboSp = 0; uint32_t spFirst[12][2] = {}, spCount[12][2] = {}; Prog pSprig[2]; void loadSprigs(); void drawSprigs(const Camera& cam, const vec4 pl[6]);      // leaves near the eye (sprigs.cpp)
     GLuint texLitter = 0; vec4 litterR{0, 0, 0, 0};      // fallen leaves (seasons.cpp, litter.glsl)
     GLuint texEd[3] = {0, 0, 0}; vec4 brR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (borders.cpp)
     struct { GLuint col = 0, dist = 0, fb = 0; Prog prog; int next = 0; bool ready = false; vec4 season; } pic; int crowns = 1;      /* 1 trees and all else, 0 no plants, 2 only trees, 3 all but trees */  void pictures(); void mirrorMaps(Prog& p, int unit);      // what the glass fronts mirror (pictures.cpp)
