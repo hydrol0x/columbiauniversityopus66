@@ -27,9 +27,9 @@ void length1(Mesh& m, int lod, uint64_t seed, float wd, const Skin& K, bool thin
         if (c.z < .012f) continue;
         if (skin) {
             const Skin& B = rusty ? BRONZE : K; const float tone = g.range(.86f, 1.12f), up = clampf(light * mixf(.30f, .95f, lump) + rim * .22f + g.gauss() * .10f, 0, 1), r = P.nz > .55f ? g.f() * 6.283f : g.gauss() * .45f; C3 t = mixc(B.side, B.top, up); t = {t.r * tone, t.g * tone, t.b * tone}; const vec3 e = normalize(cross(vec3{1, 0, 0}, n)), u = e * (std::cos(r) * (e.z < -.01f ? -1.f : 1.f)) + vec3{std::sin(r), 0, 0}, o = vec3{x, P.y, P.z + swell} - n * (dep * .75f + .014f);
-            cap(m, o - n * (.02f * Q), normalize(n + rnd3(g) * (lod ? .16f : .30f)), u, Q * g.range(.90f, 1.12f), .12f, K.farLayer, K.farTile, t, mixc(B.deep, t, .72f), std::max(K.dark, open), std::max(K.dark, open * .74f), .03f, .55f);
-            if (!lod) for (int k = 0, N = 3 + (rim > .8f); k < N; k++) {
-                const vec3 q = o + (vec3{1, 0, 0} * g.range(-.5f, .5f) + e * g.range(-.5f, .5f)) * (Q * .55f), d = normalize(n * g.range(.35f, 1.f) + rnd3(g) * .55f + vec3{0, 0, .45f}), v = normalize(cross(d, n + rnd3(g) * .4f)); const float l = K.L * g.range(.62f, .92f) * (g.f() < .06f ? 1.35f : 1.f), z = g.range(.78f, 1.22f); const C3 h{t.r * z, t.g * z, t.b * z};
+            cap(m, o - n * (.02f * Q), normalize(n + rnd3(g) * (lod ? .10f : P.nz > .55f ? .24f : .20f)), u, Q * g.range(.90f, 1.12f), .12f, K.farLayer, K.farTile, t, mixc(B.deep, t, lod ? .92f : .72f), std::max(K.dark, open), std::max(K.dark, open * (lod ? .93f : .76f)), .03f, .55f);
+            if (!lod) for (int k = 0, N = (P.nz > .55f ? 6 : 4) + (rim > .8f); k < N; k++) {
+                const vec3 q = o + (vec3{1, 0, 0} * g.range(-.5f, .5f) + e * g.range(-.5f, .5f)) * (Q * .55f), d = normalize(n * g.range(.35f, 1.f) + rnd3(g) * (P.nz > .55f ? .80f : .55f) + vec3{0, 0, .45f}), v = normalize(cross(d, n + rnd3(g) * .4f)); const float l = K.L * g.range(.62f, .92f) * (g.f() < .06f ? 1.35f : 1.f), z = g.range(.78f, 1.22f); const C3 h{t.r * z, t.g * z, t.b * z};
                 spray(m, q - d * (l * .45f), d, v, normalize(n + d * .4f), l, l * .85f, K.layer, K.tuft, 1, 0, mixc(B.deep, h, .45f), h, std::max(K.dark, open * .40f), std::max(K.dark, open), .05f); if (k < 2) face(m, q + d * (l * .22f), d, u, l * .95f, K.layer, K.face, h, std::max(K.dark, open), .05f, .22f); }
             continue; }
         boss(m, g, c, n, rusty ? BRONZE : K, sc, lod, open, light * mixf(.30f, .95f, lump) + rim * .22f + (proud ? .3f : 0));

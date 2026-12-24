@@ -70,7 +70,7 @@ def yew_clipped():
     """a piece of the skin of a clipped yew, seen square on: short shoots by the hundred that end in one surface, turned to the light, each a small star or a small feather, night between them; the rim is ragged so that neighbouring cards grow into one another"""
     t = Twig(.24, 7); r = t.r; P = []
     for _ in range(9000):
-        x, y = r.uniform(-.112, .112), r.uniform(.008, .232); w = math.atan2(y - .12, x); q = .84 + .08 * math.sin(3 * w + .6) + .07 * math.sin(7 * w + 2.1) + .05 * math.sin(13 * w); e = math.hypot(x / .108, (y - .12) / .108) / q
+        x, y = r.uniform(-.112, .112), r.uniform(.008, .232); w = math.atan2(y - .12, x); q = .96 + .05 * math.sin(3 * w + .6) + .05 * math.sin(7 * w + 2.1) + .04 * math.sin(13 * w); e = math.hypot(x / .108, (y - .12) / .108) / q
         if e > 1 or any((x - p) ** 2 + (y - q) ** 2 < .0106 ** 2 for p, q in P): continue
         P.append((x, y)); lump = .5 + .5 * math.sin(x * 61 + 1.3) * math.sin(y * 57 + .4); z = -.034 * (1 - lump) - .022 * r.random() - .02 * max(0, e - .7) / .3; lie = r.random() < .45
         d = unit(V(r.normal(0, .55), .55 + r.normal(0, .45), (.35 if lie else 1.25) + r.normal(0, .2))); L = r.uniform(.020, .040) if lie else r.uniform(.016, .030)
