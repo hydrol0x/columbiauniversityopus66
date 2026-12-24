@@ -595,12 +595,15 @@ void main() {
     bool goes = uCar > 0 && vNow.w > 0. && !(emit.g > emit.b * 6. && emit.g > emit.r * .2);      // it drives, and this is no amber lamp
 #endif
     if (cls > .99 && rough < .07 && mat != GLASS && mat != CURTAIN && mat != LITROOM) sunVis = 0.;      // for a pane this is its dirt (grime.glsl)
+#if KIND == 0
+    bool flag = IS(FABRICM) && vE.w > .92 && vE.w < .94; if (flag) cls = 2. / 3.;      // sun shines through the cloth
+#endif
     float cl = cls > .99 ? 1. : cls;
 #if KIND == 1 && defined(INST)
     if (wood && vI.w > 255.5 && uGrid.w > 0.) emit += alb * vec3(1., .78, .48) * (LAMPS * mix(65., 140., smoothstep(2.5, 4.5, dist)) * ao * smoothstep(.02, .45, vL.z) * smoothstep(11.5, 9., vL.z));      // wood that wears a string of lamps (treelamps.cpp): some 90 of them to a square metre of bark, 4 cm off. Close by half of it comes as a pool of light round each lamp
 #endif
 #if KIND == 0
-    if (cls > .6 && cls < .7) emit = alb * vec3(.41, .50, .16);      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
+    if (cls > .6 && cls < .7) emit = alb * (flag ? vec3(.5) : vec3(.41, .50, .16));      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
 #endif
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
     if (gWave != vec2(0)) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); o1.xy += (vec2(ign(j + 11.3), ign(j + 47.9)) - .5) / 1023.; }      // ten bits are too few for what a wavy pane mirrors: steps of a hand's breadth at thirty metres

@@ -69,9 +69,9 @@ void lowWall(World& w, float xa, float xb, bool east) {
     const float s = east ? -1.f : 1.f, e = east ? xb : xa; for (float d : {.55f, 1.27f, 2.0f}) { float x = e + s * d; w.put("trash_campus", {x, -120.02f, w.groundZ(x, -120.f)}, PI + d); }
 }
 // ---- the walk south, the cycle stand and the row before Journalism ----------------------------------------------
-void flagpole(World& w, float x, float y, float h) {      // white tapering pole standing in the hedge, a furled flag and a camera near its top
+void flagpole(World& w, float x, float y, float h) {      // white tapering pole standing in the hedge, a camera near its top (its flag: area_flags.cpp)
     MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {158, 161, 166}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .16f}, {.065f, h - .14f}, {.03f, h - .10f}}, 16, {0, 0, 0}, M_PAINT); b.sphere({0, 0, h - .04f}, {.085f, .085f, .085f}, 12, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
-    b.tint = {34, 58, 110}; for (int k = 0; k < 9; k++) { float a = k * .7f, z0 = z + h - .35f - k * .17f; b.quad({x + .06f, y, z0 - .19f}, {x + .06f + .16f * std::cos(.5f * std::sin(a)), y + .10f * std::sin(a), z0 - .21f}, {x + .06f + .16f * std::cos(.5f * std::sin(a - .7f)), y + .10f * std::sin(a - .7f), z0 - .02f}, {x + .06f, y, z0}, M_FABRIC); } b.tint = {214, 216, 218}; b.box({x + .06f, y - .22f, z + h - 2.05f}, {x + .20f, y - .06f, z + h - 1.93f}, M_PAINT); b.tint = {}; 
+    b.tint = {214, 216, 218}; b.box({x + .06f, y - .22f, z + h - 2.05f}, {x + .20f, y - .06f, z + h - 1.93f}, M_PAINT); b.tint = {}; 
 }
 void walk(World& w) {
     MeshBuilder& b = w.st; auto g = [&](float x, float y) { return w.groundZ(x, y); };
