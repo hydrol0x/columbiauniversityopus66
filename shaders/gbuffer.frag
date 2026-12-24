@@ -102,7 +102,7 @@ void edgeStone(vec3 p, float h, float px, vec3 gN, vec3 mean, inout vec3 alb, in
     if (h < .33) {
         float e = h + (b - .5) * .05 + (c - .5) * .02, side = smoothstep(.8, .3, gN.z), foot = smoothstep(.055, -.01, e); alb *= mix(vec3(1.), vec3(1.45, 1.44, 1.42), side); alb *= mix(vec3(1.), vec3(.90, .88, .84), foot);
         float moss = smoothstep(.50, .72, vnoise(q * .47 + 40.) * .62 + b * .25 + c * .13) * smoothstep(.10, .0, e); alb = mix(alb, vec3(.052, .064, .026), moss * .75); ao *= 1. - .15 * foot;
-        float ar = smoothstep(.25, .5, gN.z) * smoothstep(.985, .85, gN.z), chip = smoothstep(.60, .74, vnoise(q * 17. + 1.) * .6 + c * .4) * ar * near; alb *= 1. - .28 * chip; N = normalize(N + vec3(c - .5, b - .5, 0.) * chip * .9);
+        float ar = smoothstep(.25, .5, gN.z) * smoothstep(.985, .85, gN.z), chip = smoothstep(.60, .74, vnoise(q * 17. + 1.) * .6 + c * .4) * ar * near; alb *= 1. - .28 * chip; N = normalize(N + vec3(c - .5, b - .5, 0.) * chip * .9 + near * .30 * vec3(vnoise(q * 37. + 3.) - .5, vnoise(q * 37. + 71.) - .5, vnoise(vec2(p.z, q.x + q.y) * 37.) - .5));
     }
     rough = min(1., rough + .06);
 }
@@ -144,7 +144,7 @@ vec4 wear(int mat, vec2 p, float px) {
     } else if (IS(HEXP) || IS(HEXPL)) { a.rgb *= 1. - .22 * spots(p, .8, .008, .018, .32, px) - .10 * spots(p + 3.3, 2.6, .05, .22, .30, px); a.rgb *= mix(vec3(1.045), vec3(.945, .945, .95), smoothstep(.30, .74, n));
     } else if (IS(ABLOCK) || IS(SETT)) { a.rgb *= 1.04 - .09 * smoothstep(.3, .75, n); a.rgb *= 1. - .22 * spots(p, .9, .008, .018, .30, px); a.rgb *= 1. - .12 * spots(p + 3.3, 2.3, .05, .22, .30, px);
 #ifndef INST
-    } else if (IS(AGGR)) { a = plazaSlab(p, px);
+    } else if (IS(AGGR)) { a = plazaSlab(p, px); pebbles(p, px, a.rgb);
 #endif
     } else if (IS(HERRING) || IS(PLAZAB)) { a.rgb *= 1. - .20 * spots(p, .8, .009, .018, .35, px) - .14 * spots(p + 3.3, 2.6, .05, .22, .30, px); a.rgb *= mix(vec3(1.06), vec3(.92, .925, .93), smoothstep(.30, .74, n)); }
     return a;
@@ -416,7 +416,7 @@ void main() {
         if (vE.w > .003 && vE.w < .005) tableBoards(m0.w, tint, dist, alb, N, gN, rough);
 #endif
         if (brk) {                                          // bricks: +-3 % one to the next, a blue-grey one here and there; mauve and red drift into each other over a few metres; pale sand or moss in some of the joints; dark joints where the bond changes and along kerbs
-            float drift = vnoise(vP.xy * .42 + 31.) * .48 + vnoise(vP.xy * 1.3 + 7.) * .37 + vnoise(vP.xy * 3.7 + 3.) * .3 - .575; alb *= mix(vec3(1.), vec3(.68, .76, .90), pk * step(.988, pr.y)) * (1. + pk * .05 * (pr.x - .5)) * (1. + drift * vec3(.24, .17, .07)); float fill = vnoise(vP.xy * .8 + 17.) * .42 + vnoise(vP.xy * 8.3 + 9.) * .58, open = smoothstep(.62, .25, c.a); alb *= mix(vec3(1.), vec3(2.5, 1.5, 1.7), open); ao *= 1. - .3 * open; alb = mix(alb, vec3(.30, .225, .19), open * .8 * smoothstep(.70, .80, fill)); alb = mix(alb, vec3(.085, .105, .040), open * .8 * smoothstep(.31, .22, fill)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
+            float drift = vnoise(vP.xy * .42 + 31.) * .48 + vnoise(vP.xy * 1.3 + 7.) * .37 + vnoise(vP.xy * 3.7 + 3.) * .3 - .575; alb *= mix(vec3(1.), vec3(.68, .76, .90), pk * step(.988, pr.y)) * (1. + pk * (.24 * (pr.x - .5) - .20 * smoothstep(.86, .90, fract(pr.x * 5.3 + pr.y * 2.9)) + .02)) * (1. + drift * vec3(.24, .17, .07)); float fill = vnoise(vP.xy * .8 + 17.) * .42 + vnoise(vP.xy * 8.3 + 9.) * .58, open = smoothstep(.62, .25, c.a); alb *= mix(vec3(1.), IS(DECKBRICK) ? vec3(3.4, 3., 3.) : vec3(1.4, 1.15, 1.2), open); alb = mix(alb, vec3(.24, .18, .15), open * .6 * smoothstep(.74, .84, fill)); alb = mix(alb, vec3(.085, .105, .040), open * .8 * smoothstep(.31, .22, fill)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
             N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026);      // the bed has settled in long shallow waves; they show in the sheen
             if (IS(TANPAVER)) alb *= 1. + pk * (.34 * (pr.x - .5) - .30 * smoothstep(.84, .97, fract(pr.x * 7.31 + pr.y * 3.7)) + (pr.y - .5) * vec3(.20, .04, -.16));                            // buff, pinkish and grey units mixed
             if (IS(DECKBRICK) && vE.y == 0.) alb = mix(alb, vec3(.20, .175, .17), .34 * smoothstep(.66, .92, vnoise(vP.xy * vec2(1.5, .9) + 3.) * .65 + vnoise(vP.xy * 6.3) * .35));      // lime bloom on the bridge
@@ -549,7 +549,7 @@ void main() {
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb);
 #endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
-        if (SILT && level && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); }      // silt.glsl
+        if (SILT && level && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (brk || hexa) openJoint(sat(((hexa ? .66 : .76) - c.a) * (IS(DECKBRICK) ? .9 : 1.6)), hexa ? c.a : 1., vP.xy, epx, gN, alb, N, ao, sunVis); }      // silt.glsl, detail.glsl
         if (SILT && uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
             vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; if (abs(vP.z - textureLod(uGz, gu, 0.).r) < .75) fallen(vP, gN, epx, IS(LAWN) ? 1. : IS(LEAFBED) || IS(LITTERM) || IS(IVY) || IS(E_SOIL) ? 1.25 : IS(E_MULCH) ? .5 : swept(vP.xy, foot.d, foot.h), alb, N, rough, ao);
         }
