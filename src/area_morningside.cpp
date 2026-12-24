@@ -17,6 +17,7 @@ static std::vector<vec2> pts(const Json& P) { std::vector<vec2> r; for (size_t i
 
 // Corners of the Drive's sidewalk that the cook left out: the coarse old surface lies there up to .9 m too low, a step right across the walk. Where it touches the new one it takes that height,
 // at the kerb it stays, and in between the lift is shared out by distance.
+static std::vector<vec3> walkLip;
 static void levelWalk(World& w) {
     if (!G.S.count("sidewalk")) return; struct Side { vec3 a, b; }; std::vector<Side> side; const float C = 2, R = 8, E = .06f; std::map<std::pair<int, int>, std::vector<uint32_t>> cell; auto I = [&](float v) { return int(std::floor(v / C)); };
     for (auto [n, up] : {std::pair<const char*, float>{"sidewalk", 0}, {"rp_mpath", .03f}, {"rp_medge", .03f}}) { auto it = G.S.find(n); if (it == G.S.end()) continue; const auto& S = it->second; for (size_t k = 0; k < S.i.size(); k++) {      // the pavement lies a little over the landing of a stair that reaches under it
@@ -24,11 +25,21 @@ static void levelWalk(World& w) {
     auto near = [&](const vec3& p, float& z) { float best = E; auto f = cell.find({I(p.x), I(p.y)}); if (f != cell.end()) for (uint32_t k : f->second) {
         const vec3 &a = side[k].a, &b = side[k].b; const vec2 d{b.x - a.x, b.y - a.y}, q{p.x - a.x, p.y - a.y}; const float t = clampf(dot(q, d) / std::max(1e-8f, dot(d, d)), 0, 1), l = length(q - d * t); if (l < best) best = l, z = mixf(a.z, b.z, t); } return best < E; };
     auto mine = [](const SurfTri& t) { return std::min({t.a.x, t.b.x, t.c.x}) > 240 && std::max({t.a.x, t.b.x, t.c.x}) < 430 && std::fabs(t.a.y) < 640; }; std::map<std::pair<int, int>, std::vector<vec3>> lift; auto L = [&](float v) { return int(std::floor(v / R)); };
-    auto& W = w.ground["sidewalk"]; const size_t N = W.size() - G.S["sidewalk"].i.size() / 3;      // the new surface was put behind the old one
-    for (size_t k = 0; k < N; k++) if (mine(W[k])) for (const vec3& p : {W[k].a, W[k].b, W[k].c}) { float z = 0; if (near(p, z) && std::fabs(z - p.z) < 2.5f) lift[{L(p.x), L(p.y)}].push_back({p.x, p.y, z - p.z}); }
+    auto& W = w.ground["sidewalk"]; size_t N = W.size() - G.S["sidewalk"].i.size() / 3;      // the new surface was put behind the old one
+    // corners of the new surface on a side of an old triangle: the old one is split there, or the two would part between their corners
+    { std::vector<SurfTri> o; o.reserve(W.size() + 4000); std::vector<SurfTri> todo; for (size_t k = 0; k < N; k++) { if (!mine(W[k])) { o.push_back(W[k]); continue; } todo.assign(1, W[k]); int left = 60;
+        while (!todo.empty()) { const SurfTri t = todo.back(); todo.pop_back(); const vec3 v[3] = {t.a, t.b, t.c}; bool cut = false; for (int e = 0; e < 3 && !cut && left > 0; e++) { const vec3 a = v[e], b = v[(e + 1) % 3], c = v[(e + 2) % 3]; const vec2 d{b.x - a.x, b.y - a.y}; const float l = length(d); if (l < .12f) continue; const vec2 u = d * (1 / l);
+            for (int j = I(std::min(a.y, b.y) - E); j <= I(std::max(a.y, b.y) + E) && !cut; j++) for (int i = I(std::min(a.x, b.x) - E); i <= I(std::max(a.x, b.x) + E) && !cut; i++) { auto f = cell.find({i, j}); if (f == cell.end()) continue; for (uint32_t q : f->second) { const vec2 h{side[q].a.x - a.x, side[q].a.y - a.y}; const float x = dot(h, u); if (x < .05f || x > l - .05f || std::fabs(cross(u, h)) > .012f) continue; const vec3 m = a + (b - a) * (x / l); todo.push_back({a, m, c}); todo.push_back({m, b, c}); left--; cut = true; break; } } }
+            if (!cut) o.push_back(t); } }
+      const size_t M = o.size(); o.insert(o.end(), W.begin() + long(N), W.end()); W.swap(o); N = M; }
+    for (size_t k = 0; k < N; k++) if (mine(W[k])) for (const vec3& p : {W[k].a, W[k].b, W[k].c}) { float z = 0; if (near(p, z) && std::fabs(z - p.z) < 2.5f) lift[{L(p.x), L(p.y)}].push_back({p.x, p.y, z + .006f - p.z}); }
     for (auto& t : w.ground["curb"]) if (mine(t)) for (const vec3& p : {t.a, t.b, t.c}) lift[{L(p.x), L(p.y)}].push_back({p.x, p.y, 0});
-    for (size_t k = 0; k < N; k++) if (mine(W[k])) for (vec3* p : {&W[k].a, &W[k].b, &W[k].c}) { float s = 0, h = 0, m = R; for (int j = L(p->y) - 1; j <= L(p->y) + 1; j++) for (int i = L(p->x) - 1; i <= L(p->x) + 1; i++) { auto f = lift.find({i, j}); if (f == lift.end()) continue; for (auto& q : f->second) { const float d = length(vec2{q.x - p->x, q.y - p->y}); if (d > R) continue; const float g = 1 / (d * d * d + 1e-6f); s += g; h += g * q.z; m = std::min(m, d); } }
-        if (s > 0) p->z += h / s * (1 - ss(5, R, m)); }
+    std::vector<uint8_t> moved(N, 0); for (size_t k = 0; k < N; k++) if (mine(W[k])) for (vec3* p : {&W[k].a, &W[k].b, &W[k].c}) { float s = 0, h = 0, m = R; for (int j = L(p->y) - 1; j <= L(p->y) + 1; j++) for (int i = L(p->x) - 1; i <= L(p->x) + 1; i++) { auto f = lift.find({i, j}); if (f == lift.end()) continue; for (auto& q : f->second) { const float d = length(vec2{q.x - p->x, q.y - p->y}); if (d > R) continue; const float g = 1 / (d * d * d + 1e-6f); s += g; h += g * q.z; m = std::min(m, d); } }
+        if (s > 0) { const float up = h / s * (1 - ss(5, R, m)); p->z += up; if (std::fabs(up) > .004f) moved[k] = 1; } }
+    // its rim lies a hair over the new surface and has a lip down behind it, so that nobody looks through the joint
+    auto K = [](const vec3& p) { return std::pair<int, int>{int(std::lround(p.x * 200)), int(std::lround(p.y * 200))}; }; std::map<std::pair<std::pair<int, int>, std::pair<int, int>>, int> rim; auto key = [&](const vec3& a, const vec3& b) { auto p = K(a), q = K(b); return p < q ? std::make_pair(p, q) : std::make_pair(q, p); };
+    for (size_t k = 0; k < N; k++) if (mine(W[k])) { const vec3* v[3] = {&W[k].a, &W[k].b, &W[k].c}; for (int e = 0; e < 3; e++) rim[key(*v[e], *v[(e + 1) % 3])]++; }
+    for (size_t k = 0; k < N; k++) if (mine(W[k])) { const vec3 v[3] = {W[k].a, W[k].b, W[k].c}; for (int e = 0; e < 3; e++) { const vec3 a = v[e], b = v[(e + 1) % 3]; if (!moved[k] || rim[key(a, b)] != 1 || length(b - a) < .08f) continue; const vec3 d{0, 0, .07f}; for (vec3 q : {a - d, b - d, b, a}) walkLip.push_back(q); } }
 }
 void morningsideLoad(World& w) {
     if (!G.read(w, "morningpark")) return;
@@ -173,6 +184,7 @@ void morningsideStairs(World& w) {
         for (auto& t : q.t) { if (t.d1 - t.d0 < .004f) continue; int n = std::max(1, int((t.d1 - t.d0) / 1.2f)); for (int i = 0; i < n; i++) { float a = mixf(t.d0, t.d1, float(i) / n), b = mixf(t.d0, t.d1, float(i + 1) / n), za = mixf(t.z0, t.z1, float(i) / n), zb = mixf(t.z0, t.z1, float(i + 1) / n), h = q.w / 2; out.push_back({q.at(a, -h, za), q.at(b, -h, zb), q.at(b, h, zb)}); out.push_back({q.at(a, -h, za), q.at(b, h, zb), q.at(a, h, za)}); } }
         stairs.push_back(std::move(q)); }
 }
+static bool onWalk(World& w, vec2 p) { for (auto& t : w.ground["sidewalk"]) { if (std::min({t.a.x, t.b.x, t.c.x}) > p.x || std::max({t.a.x, t.b.x, t.c.x}) < p.x || std::min({t.a.y, t.b.y, t.c.y}) > p.y || std::max({t.a.y, t.b.y, t.c.y}) < p.y) continue; auto S = [&](vec3 a, vec3 b) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }; const float u = S(t.a, t.b), v = S(t.b, t.c), q = S(t.c, t.a); if ((u >= 0 && v >= 0 && q >= 0) || (u <= 0 && v <= 0 && q <= 0)) return true; } return false; }
 static void drawStairs(World& w) {
     auto& m = w.st; m.frame({0, 0, 0}); int id = 0;
     for (auto& s : stairs) { const float h = s.w / 2; float zl = s.t.empty() ? 0 : s.t[0].z0; id++; const Mat ST = s.grand ? M_GRANITE_PALE : M_STEP;
@@ -188,7 +200,7 @@ static void drawStairs(World& w) {
                 else { m.quad(s.at(a, -h, Z(a)), s.at(b, -h, Z(b)), s.at(b, h, Z(b)), s.at(a, h, Z(a)), stone ? ST : M_ASPHALT); if (!stone) for (size_t v = m.v.size() - 4; v < m.v.size(); v++) m.v[v].ex[0] = 240; }
                 m.tint = tone(T0, .8f, .8f, .8f); if (!s.grand) { const float dn = 1.0f; m.quad(s.at(a, -h, Z(a) - dn), s.at(b, -h, Z(b) - dn), s.at(b, -h, Z(b)), s.at(a, -h, Z(a)), ST); m.quad(s.at(b, h, Z(b) - dn), s.at(a, h, Z(a) - dn), s.at(a, h, Z(a)), s.at(b, h, Z(b)), ST); } } if (s.grand && !land) { m.tint = {52, 47, 41}; float o = -h + s.w * (.10f + .28f * hashf(id * 71, int(t.d0 * 100))); for (int q = 0; o < h - .4f && q < 4; q++, o += s.w * (.24f + .20f * hashf(id * 71 + q, int(t.d0 * 100) + 3))) { const float r = .0045f; const bool dn = zl > t.z0 + .02f; m.quad(s.at(t.d0, o - r, t.z0 + .003f), s.at(t.d1, o - r, t.z1 + .003f), s.at(t.d1, o + r, t.z1 + .003f), s.at(t.d0, o + r, t.z0 + .003f), M_CONCRETE); if (dn) m.quad(s.at(t.d0 + .003f, o - r, t.z0), s.at(t.d0 + .003f, o + r, t.z0), s.at(t.d0 + .003f, o + r, zl), s.at(t.d0 + .003f, o - r, zl), M_CONCRETE); else m.quad(s.at(t.d0 - .003f, o + r, zl), s.at(t.d0 - .003f, o - r, zl), s.at(t.d0 - .003f, o - r, t.z0), s.at(t.d0 - .003f, o + r, t.z0), M_CONCRETE); } }      // the steps are blocks of two metres, their joints never in one line
             zl = t.z1; }
-        if (!s.grand && !s.t.empty()) for (int e = 0; e < 2; e++) { const auto& t = e ? s.t.back() : s.t[0]; const float d0 = e ? s.c.L : 0; stairFoot(w, [&](float o, float z) { return s.at(d0, o, z); }, s.c.dir(clampf(d0, .02f, s.c.L - .02f)) * (e ? 1.f : -1.f), h, e ? t.z1 : t.z0, t.d1 - t.d0 > .62f, e, {150, 146, 143}, M_STEP); }
+        if (!s.grand && !s.t.empty()) for (int e = 0; e < 2; e++) { const auto& t = e ? s.t.back() : s.t[0]; const float d0 = e ? s.c.L : 0; if (onWalk(w, s.c.at(d0, 0) + s.c.dir(clampf(d0, .02f, s.c.L - .02f)) * (e ? .7f : -.7f))) continue; /* a gate on the street: the flags of the pavement run up to it */ stairFoot(w, [&](float o, float z) { return s.at(d0, o, z); }, s.c.dir(clampf(d0, .02f, s.c.L - .02f)) * (e ? 1.f : -1.f), h, e ? t.z1 : t.z0, t.d1 - t.d0 > .62f, e, {150, 146, 143}, M_STEP); }
         m.tint = {}; const float L = s.c.L; auto zAt = [&](float d) { for (auto& t : s.t) if (d <= t.d1) return mixf(t.z0, t.z1, clampf((d - t.d0) / std::max(.001f, t.d1 - t.d0), 0, 1)); return s.t.back().z1; };
         if (!s.grand && !s.t.empty()) for (int e : {-1, 1}) {      // a kerb of schist wherever the slope stands higher than the steps, a hand above the earth it holds
             const int n = std::max(2, int(L / 1.1f + .5f)); std::vector<float> g(size_t(n) + 1), t(g.size()); std::vector<uint8_t> on(g.size()); auto D = [&](int i) { return clampf(L * i / n, .02f, L - .02f); };
@@ -226,7 +238,7 @@ void stairLeaves(World& w) {
 float parkGreen(const World& w, vec3 p);      // area_morningside_plant.cpp
 namespace { struct Look { Mat m; Tint t; float var; }; }
 static Look lookOf(const std::string& n) {
-    static const std::map<std::string, Look> L = {{"rp_mbay", {M_SIDEWALK, {206, 202, 196}, .16f}}, {"rp_mlip", {M_SIDEWALK, {206, 202, 196}, .12f}}, {"rp_mbrick", {M_HERRINGBONE, {255, 246, 226}, .06f}}, {"rp_mstone", {M_GRANITE_PALE, {168, 161, 150}, .06f}}, {"rp_mhexd", {M_HEXPALE, {214, 212, 212}, .10f}}, {"rp_mline", {M_ROADPAINT, {244, 244, 238}, .1f}}, {"rp_mstrip", {M_BANK, {240, 236, 230}, .2f}}, {"rp_mbank", {M_BANK, {226, 222, 214}, .3f}},
+    static const std::map<std::string, Look> L = {{"rp_mbay", {M_SIDEWALK, {206, 202, 196}, .16f}}, {"rp_mlip", {M_SIDEWALK, {206, 202, 196}, .12f}}, {"rp_mbrick", {M_HERRINGBONE, {184, 244, 248}, .06f}}, {"rp_mstone", {M_GRANITE_PALE, {168, 161, 150}, .06f}}, {"rp_mhexd", {M_HEXPALE, {214, 212, 212}, .10f}}, {"rp_mline", {M_ROADPAINT, {244, 244, 238}, .1f}}, {"rp_mstrip", {M_BANK, {240, 236, 230}, .2f}}, {"rp_mbank", {M_BANK, {226, 222, 214}, .3f}},
         {"rp_mblue", {M_CONCRETE, {96, 118, 142}, .06f}}, {"rp_mcourt", {M_ASPHALT, {226, 226, 228}, .08f}}, {"rp_msafe", {M_ASPHALT, {196, 194, 192}, .10f}}, {"rp_mpad", {M_SIDEWALK, {226, 224, 220}, .1f}}, {"rp_mconc", {M_SIDEWALK, {222, 219, 214}, .12f}}, {"rp_mpath", {M_ASPHALT, {172, 168, 165}, .18f}}, {"rp_medge", {M_CONCRETE, {170, 166, 158}, .14f}}, {"rp_mclay", {M_GRAVEL, {176, 146, 118}, .14f}},
         {"rp_mfield", {M_LAWN, {228, 216, 206}, .16f}}, {"rp_mlawn", {M_LAWN, {224, 211, 202}, .22f}}, {"rp_mrock", {M_BANK, {196, 192, 186}, .3f}}, {"rp_mdirt", {M_BANK, {226, 216, 204}, .3f}}, {"rp_mwood", {M_BANK, {240, 238, 236}, .32f}}, {"rp_myard", {M_SLAB, {222, 219, 212}, .1f}}};
     auto it = L.find(n); return it == L.end() ? Look{M_CONCRETE, {}, 0} : it->second;
@@ -242,6 +254,10 @@ static void ledges(World& w, MeshBuilder& m, std::array<vec3, 3> p, std::array<v
     for (size_t k = 0; k < 3; k++) { const float g = .78f + .5f * fbm2((alongX ? p[k].x : p[k].y) * .4f + 7, p[k].z * 1.3f, 3); m.tint = {u8(108 * g), u8(106 * g), u8(100 * g)}; t[k] = pv(m, q[k], normalize(fn * 1.6f + n[k]), alongX ? q[k].x : q[k].y, q[k].z); m.v[t[k]].ex[0] = 240; m.v[t[k]].ex[1] = 0; } m.i.insert(m.i.end(), {t[0], t[1], t[2]});
 }
 std::vector<std::pair<vec3, vec3>> gRockFoot;      // edges where bare rock meets softer ground, for rockFoot() in area_morningside_plant.cpp
+static void drawLip(World& w) {      // levelWalk(): lit like the pavement, seen from both sides
+    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {150, 150, 150}; for (size_t k = 0; k + 3 < walkLip.size(); k += 4) { uint32_t i[4]; for (size_t e = 0; e < 4; e++) i[e] = m.vert(walkLip[k + e], {0, 0, 1}, walkLip[k + e].x, walkLip[k + e].y, M_CONCRETE); m.i.insert(m.i.end(), {i[0], i[1], i[2], i[0], i[2], i[3], i[0], i[2], i[1], i[0], i[3], i[2]}); }
+    m.tint = {}; if (!walkLip.empty()) printf("walk lips: %zu\n", walkLip.size() / 4); walkLip.clear();
+}
 static void drawGround(World& w) {
     gRockFoot.clear();
     auto& m = w.st; const size_t i0 = m.i.size(); m.frame({0, 0, 0}); std::map<std::array<int, 3>, vec3> nrm; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; }; auto mine = [](const std::string& n) { return n.compare(0, 3, "rp_") == 0 && n != "rp_mstep"; };
@@ -298,7 +314,7 @@ static void rocks(World& w) {
     for (auto& h : HU) if (!onPath({h[0], h[1]}, 2.0f * h[2])) w.put("mp_rock_block" + std::to_string(6 + g.i(3)), {h[0], h[1], w.groundZ(h[0], h[1]) + .12f * h[2]}, h[3], 0, 0, tint(g), h[2], g.f());
 }
 static void build(World& w) {
-    if (G.S.empty()) return; double t0 = nowSeconds(); size_t n0 = w.st.i.size(); protos(w); drawGround(w); size_t n1 = w.st.i.size(); drawStairs(w); stairRails(w);
+    if (G.S.empty()) return; double t0 = nowSeconds(); size_t n0 = w.st.i.size(); protos(w); drawGround(w); drawLip(w); size_t n1 = w.st.i.size(); drawStairs(w); stairRails(w);
     auto& A = J["walls"]; for (size_t k = 0; k < A.size(); k++) wall(w, A[k], int(k)); joints(w, A); const Line* west = nullptr; std::vector<Line> mains; for (size_t k = 0; k < A.size(); k++) if (A[k]["kind"].s == "main" && A[k]["low"].f() == 0) mains.emplace_back(A[k]); (void)west; int id = 0;
     for (float y : {-57.f, -64.f, 8.5f, 172.f, 179.f, 195.f, 260.f, 267.f, -128.f}) for (auto& c : mains) { bool done = false; for (float d = .5f; d < c.L && !done; d += .25f) if (std::fabs(c.at(d, 0).y - y) < .2f && c.val(c.top, d) - c.val(c.bot, d) > 3.5f) { buttress(w, c, d, id++); done = true; } if (done) break; }
     parapets(w); furniture(w); rocks(w); size_t n2 = w.st.i.size(); fprintf(stderr, "morningside park: ground %zuk, other fixed parts %zuk triangles, %zu wall stones, %.1fs\n", (n1 - n0) / 3000, (n2 - n1) / 3000, nStones, nowSeconds() - t0);

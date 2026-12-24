@@ -31,7 +31,7 @@ void cathStone(Cath c, vec3 P, vec3 gN, vec3 T, vec3 B, vec3 grain, float px, ve
     float n0 = vnoise(q * vec2(.13, .19) + 5.), n1 = vnoise(q * vec2(.55, .42) + 11.), n2 = vnoise(q * vec2(2.9, 2.3)), n3 = mix(.5, vnoise(q * vec2(13., 11.)), clamp(1.4 - px * 14., 0., 1.));
     float r1 = vnoise(vec2(q.x * 1.3, q.y * .11)), r2 = vnoise(vec2(q.x * 4.7, q.y * .17 + 7.)), r3 = mix(.5, vnoise(vec2(q.x * 14., q.y * .33 + 3.)), clamp(1.4 - px * 14., 0., 1.)), runs = r1 * .35 + r2 * .38 + r3 * .27;
     if (c.m == 5 || c.m == 8) {                              // Mohegan and field granite, split faces, brown with iron
-        vec3 a = mix(vec3(.275, .245, .205), vec3(.195, .180, .162), h); a = mix(a, vec3(.31, .255, .18), step(.82, h2)); a = mix(a, vec3(.20, .17, .14), smoothstep(.45, .85, runs) * .5); alb = a * (.62 + .38 * grain) * (.78 + .44 * n3) * tint; rough = .9;
+        vec3 a = mix(vec3(.275, .245, .205), vec3(.195, .180, .162), h); a = mix(a, vec3(.31, .255, .18), step(.82, h2)); a = mix(a, vec3(.20, .17, .14), smoothstep(.45, .85, runs) * .5); alb = a * (.62 + .38 * grain) * (.78 + .44 * n3) * tint; rough = .9; alb = mix(vec3(dot(alb, vec3(.33))), alb, .55) * .47;      // black with a century of soot, the mortar pale between
         N = normalize(N + (T * (vnoise(q * 7.1 + h * 9.) - .5) + B * (vnoise(q * 6.3 + 9. + h * 7.) - .5)) * .55 * clamp(1.5 - px * 9., 0., 1.) + (T * (h - .5) + B * (h2 - .5)) * .12);
     } else {
         float s = vE.y, foot = smoothstep(44.5, 40.5, P.z + n1 * 1.5) * (c.m == 6 ? .1 : .30), under = exp(-dl * 1.7), sheet = smoothstep(.42, .72, runs + .22 * exp(-dl * .6)) * exp(-dl * .30);
@@ -50,7 +50,7 @@ void cathStone(Cath c, vec3 P, vec3 gN, vec3 T, vec3 B, vec3 grain, float px, ve
     }
     if (c.m > 0) {                                          // joints: 6 mm of mortar, weathered back; darker where the wall is dark
         vec2 w = c.m == 5 || c.m == 8 ? vec2(.010) : c.m == 9 ? vec2(.006) : c.m == 4 ? vec2(.004, .022) : vec2(.0032), e = vec2(px), cov = clamp((w - abs(c.d)) / e + .5, 0., 1.) * min(w * 2. / e, 1.); float j = max(cov.x, cov.y); if (c.m == 1 || c.m == 2 || c.m == 6) { vec2 W = vec2(.014, .017), v = clamp((W - abs(c.d)) / e + .5, 0., 1.) * min(W * 2. / e, 1.); alb *= 1. - (c.m == 6 ? .14 : .34) * max(v.x * .7, v.y) * smoothstep(.15, .70, vnoise(q * vec2(.9, 3.1) + 23.)); }
-        alb *= 1. - (c.m == 5 ? -.10 : c.m == 9 ? .20 : c.m == 8 ? .50 : c.m == 4 ? .75 : c.m == 3 ? .62 : .48) * j; ao *= 1. - .3 * j;
+        alb *= 1. - (c.m == 5 || c.m == 8 ? -.80 : c.m == 9 ? .20 : c.m == 4 ? .75 : c.m == 3 ? .62 : .48) * j; ao *= 1. - .3 * j;
         vec2 nd = sign(c.d) * smoothstep(w + .011, w, abs(c.d)) * clamp(.011 / e, 0., 1.); N = normalize(N + (T * nd.x + (c.m == 4 ? vec3(0.) : B * nd.y)) * .42 * (1. - j));
         if (c.m == 4) { float g = clamp(1.4 - px * 7., 0., 1.); alb *= 1. - .35 * g * smoothstep(.10, .0, c.d.y); alb *= 1. + .5 * g * (h - .5); N = normalize(N + (B * -.25 + T * (h2 - .5) * .10) * g); }
     }
