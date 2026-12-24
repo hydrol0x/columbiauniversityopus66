@@ -43,6 +43,26 @@ void terraceEdge(World& w) {
     m.tint = LS; const int N = 6; for (int k = 0; k < N; k++) { const vec3 c{mixf(x0, x1, (k + .5f) / N), Y, z + .23f}; m.box(c + vec3{-.10f, -.10f, 0}, c + vec3{.10f, .10f, .05f}, M_LIMESTONE, 16); m.box(c + vec3{-.10f, -.10f, .565f}, c + vec3{.10f, .10f, .61f}, M_LIMESTONE, 32); m.lathe({{.085f, .05f}, {.092f, .065f}, {.085f, .08f}, {.058f, .095f}, {.055f, .11f}, {.075f, .15f}, {.100f, .20f}, {.108f, .245f}, {.100f, .29f}, {.078f, .35f}, {.058f, .42f}, {.050f, .47f}, {.052f, .50f}, {.070f, .515f}, {.076f, .53f}, {.070f, .545f}, {.088f, .565f}}, 18, c, M_LIMESTONE); }
     m.tint = {};
 }
+// the ramp and the three steps to the west door of Havemeyer: grey stone, a broad kerb with flat brass rails on both sides, two rails up the steps (autumn 2026, 1373 to 1375)
+void westRamp(World& w) {
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); const Tint G{176, 170, 162}, GD{160, 154, 147}; const float XE = -93.66f, XH = -102.0f, Y0 = 71.05f, Y1 = 73.55f, zl = 46.93f; auto z = [&](float x) { return mixf(w.groundZ(XE + .04f, 72), zl, clampf((XE - x) / (XE - XH), 0, 1)); };
+    struct S { float x1, y0, z; }; for (const S& s : {S{-99.12f, 70.0f, zl - .465f}, S{-100.25f, 70.35f, zl - .31f}, S{-101.6f, 70.7f, zl - .155f}}) { m.tint = G; m.box({-105.3f, s.y0, s.z - .45f}, {s.x1, Y0 + .02f, s.z}, M_GRANITE, 8 | 16 | 32); m.box({-105.305f, s.y0 - .012f, s.z - .05f}, {s.x1 + .012f, s.y0 + .02f, s.z + .004f}, M_GRANITE, 16); m.box({s.x1 - .02f, s.y0, s.z - .05f}, {s.x1 + .012f, Y0, s.z + .004f}, M_GRANITE, 16); }
+    m.tint = G; m.box({-105.5f, Y0, 45.9f}, {XH, 73.6f, zl}, M_GRANITE, 8 | 16 | 32);
+    for (float y : {Y0, Y1 - .28f}) { const int N = 6; for (int k = 0; k < N; k++) { const float a = mixf(XH, XE, k / float(N)) + (k ? .003f : 0), c = mixf(XH, XE, (k + 1) / float(N)) - .003f, za = z(a) + .06f, zc = z(c) + .06f, b = 45.9f, y1 = y + .28f; m.tint = k % 3 == 1 ? GD : G;      // six blocks a side
+            m.quad({a, y, b}, {c, y, b}, {c, y, zc}, {a, y, za}, M_GRANITE); m.quad({c, y1, b}, {a, y1, b}, {a, y1, za}, {c, y1, zc}, M_GRANITE); m.quad({a, y, za}, {c, y, zc}, {c, y1, zc}, {a, y1, za}, M_GRANITE); if (k + 1 == N) m.quad({c, y, b}, {c, y1, b}, {c, y1, zc}, {c, y, zc}, M_GRANITE); } }
+    m.tint = {};
+    rk::Rail r; r.m = M_ALU; r.t = {168, 140, 86}; r.h = .90f; r.top = rk::bar(.050f, .016f, .004f, 2); r.post = rk::bar(.040f, .016f, .002f); r.mid = rk::bar(.030f, .012f, .002f); r.mids = {.09f}; r.pitch = 1.38f; r.foot = 0; r.inset = .12f; r.e0 = r.e1 = rk::VOLUTE; r.collide = true;
+    for (float y : {Y0 + .14f, Y1 - .14f}) { std::vector<vec3> l; for (int k = 0; k <= 6; k++) { const float x = mixf(XE - .08f, XH + (y > 72 ? .15f : 0), k / 6.f); l.push_back({x, y, z(x) + .06f}); } rk::rail(w, l, r); }
+    r.mids.clear(); r.pitch = 1.1f; r.collide = false; for (float x : {-105.18f, -104.15f}) rk::rail(w, {{x, 69.95f, zl - .62f}, {x, Y0 + .02f, zl}, {x, Y0 + .55f, zl}}, r);
+}
+// open parasol of dark green cloth over a table: eight ribs, a small cap, the edge hanging a hand down (1375)
+void parasol(World& w, float x, float y, float a0) {
+    MeshBuilder& m = w.st; const float z = w.groundZ(x, y); m.frame({x, y, z}, a0); m.tint = {150, 152, 150}; m.cyl({0, 0, 0}, {0, 0, 2.52f}, .019f, .019f, 10, M_ALU); m.tint = {40, 40, 42}; m.cyl({0, 0, 0}, {0, 0, .10f}, .22f, .20f, 18, M_IRON);
+    const Tint C{22, 58, 46}; auto P = [](int k, float r, float h) { const float t = k * PI / 4; return vec3{r * std::cos(t), r * std::sin(t), h}; };
+    for (int k = 0; k < 8; k++) { const vec3 a = P(k, 1.32f, 2.02f), b = P(k + 1, 1.32f, 2.02f), a1 = P(k, .66f, 2.33f), b1 = P(k + 1, .66f, 2.33f), t{0, 0, 2.55f}, d{0, 0, -.13f}; const vec3 mid = (a + b) * .5f + vec3{0, 0, .035f}, u{0, 0, -.006f}; m.tint = C;
+        m.poly({a, mid, b1, a1}, M_FABRIC); m.poly({mid, b, b1}, M_FABRIC); m.poly({a1, b1, t}, M_FABRIC); m.poly({a1 + u, b1 + u, b + u, a + u}, M_FABRIC); m.poly({a1 + u, t + u, b1 + u}, M_FABRIC); m.quad(a + d, b + d, b, a, M_FABRIC); m.quad(b + d, a + d, a, b, M_FABRIC); m.tint = {120, 122, 120}; m.tube({P(k, .03f, 2.46f), P(k, .66f, 2.30f), P(k, 1.31f, 2.00f)}, .006f, 5, M_ALU); }
+    m.tint = C; m.lathe({{.0f, 2.60f}, {.10f, 2.575f}, {.16f, 2.54f}}, 8, {0, 0, 0}, M_FABRIC); m.tint = {}; m.frame({0, 0, 0});
+}
 // three dome cameras on short bent arms at two and a half metres, one small box behind each, and a flood light at the foot
 void postCameras(World& w, vec2 q) {
     MeshBuilder& m = w.st; const vec3 o{q.x, q.y, w.groundZ(q.x, q.y)}; const float S[3][2] = {{2.72f, 2.75f}, {2.42f, .45f}, {2.38f, -1.15f}};
@@ -53,34 +73,43 @@ void postCameras(World& w, vec2 q) {
     }
     const vec3 f{1, 0, 0}; m.tint = {36, 38, 42}; m.cyl(o + f * .09f + vec3{0, 0, .52f}, o + f * .20f + vec3{0, 0, .52f}, .03f, .03f, 8, M_PAINT); m.cyl(o + f * .19f + vec3{0, 0, .47f}, o + f * .29f + vec3{0, 0, .56f}, .055f, .075f, 14, M_PAINT); m.tint = {};
 }
+// the pair of lamps before the door: eight-sided bell foot, eagle (tools/blender/b_posts.py). Places and height triangulated from six cameras of the September film (1426 to 1446): globes at 48.88 m
+void doorLamps(World& w) {
+    for (float y : {38.25f, 42.92f}) { const vec3 q{-95.58f, y, w.groundZ(-95.58f, y)}; w.put("campus_lamp_bronze", q, PI / 2, 0, 0, {}, 1, -1, 9); light(w, {q.x, q.y, q.z + 3.30f}, WARM, 2200, 14); w.lights.back().from = .0135f; }
+}
 void build(World& w) {
-    const float E = -84.46f, R = -73.80f; railFence(w, {{E, 17.2f}, {E, 33.95f}, {R, 33.95f}, {R, 38.95f}}); railFence(w, {{E, 61.7f}, {E, 47.25f}, {R, 47.25f}, {R, 42.25f}});
-    rampRails(w); terraceEdge(w); postCameras(w, {-87.6f, 55.1f});
+    const float E = -84.0f, R = -73.62f; railFence(w, {{E, 17.2f}, {E, 33.95f}, {R, 33.95f}, {R, 38.95f}}); railFence(w, {{E, 47.25f}, {R, 47.25f}, {R, 42.25f}});
+    rampRails(w); terraceEdge(w); doorLamps(w); westRamp(w); parasol(w, -108.0f, 65.6f, .3f); parasol(w, -112.8f, 71.6f, .1f); postCameras(w, {-87.6f, 55.1f});
     MeshBuilder& m = w.st; for (vec2 q : {vec2{-92.35f, 52.8f}, vec2{-92.6f, 26.9f}}) { const int N = 48; std::vector<vec3> t; for (int k = 0; k <= N; k++) { const float a = 2 * PI * k / N, x = q.x + 1.80f * std::cos(a), y = q.y + 1.80f * std::sin(a); t.push_back({x, y, w.groundZ(x, y) + .012f}); } m.frame({0, 0, 0}); m.tint = {34, 33, 32}; m.tube(t, .022f, 6, M_RUBBER); } m.tint = {};
 }
 void planting(World& w) {
     Rng g(1896); auto u8 = [](float v) { return uint8_t(clampf(v, 0, 255)); };
     // lilyturf along the bricks and round the paving corners before the two lawns
-    const std::vector<std::vector<vec2>> T{{{-88.25f, 47.4f}, {-87.47f, 47.4f}, {-87.47f, 56.6f}, {-88.25f, 56.6f}}, {{-93.6f, 44.62f}, {-91.95f, 44.62f}, {-91.95f, 45.3f}, {-93.6f, 45.3f}}, {{-91.95f, 44.62f}, {-91.35f, 44.62f}, {-91.35f, 46.85f}, {-87.5f, 46.85f}, {-87.5f, 47.4f}, {-91.95f, 47.4f}},
+    const std::vector<std::vector<vec2>> T{{{-88.25f, 47.4f}, {-87.47f, 47.4f}, {-87.47f, 58.4f}, {-88.25f, 58.4f}}, {{-93.6f, 44.62f}, {-91.95f, 44.62f}, {-91.95f, 45.3f}, {-93.6f, 45.3f}}, {{-91.95f, 44.62f}, {-91.35f, 44.62f}, {-91.35f, 46.85f}, {-87.5f, 46.85f}, {-87.5f, 47.4f}, {-91.95f, 47.4f}},
         {{-88.25f, 17.6f}, {-87.47f, 17.6f}, {-87.47f, 20.3f}, {-88.25f, 20.3f}}, {{-88.25f, 23.9f}, {-87.47f, 23.9f}, {-87.47f, 29.7f}, {-88.25f, 29.7f}}, {{-93.6f, 36.6f}, {-91.95f, 36.6f}, {-91.95f, 35.9f}, {-93.6f, 35.9f}}, {{-91.95f, 36.6f}, {-91.35f, 36.6f}, {-91.35f, 34.4f}, {-87.5f, 34.4f}, {-87.5f, 33.85f}, {-91.95f, 33.85f}}, {{-89.35f, 20.2f}, {-89.0f, 20.2f}, {-89.0f, 24.0f}, {-89.35f, 24.0f}}, {{-89.35f, 29.6f}, {-89.0f, 29.6f}, {-89.0f, 33.5f}, {-89.35f, 33.5f}}};
-    for (auto& p : T) lilyturf(w, p, .27f, {206, 222, 205});
+    auto turf = [&](const std::vector<vec2>& p, float gap, float h, Tint t) {      // full clumps, leaves half as long as the arm hanging over the stone (autumn 2026, 1434 and 1462)
+        vec2 lo = p[0], hi = p[0]; for (auto& q : p) lo = {std::min(lo.x, q.x), std::min(lo.y, q.y)}, hi = {std::max(hi.x, q.x), std::max(hi.y, q.y)}; for (float y = lo.y + gap * .4f; y < hi.y; y += gap) for (float x = lo.x + gap * .4f; x < hi.x; x += gap) {
+            const vec2 q{x + g.range(-.3f, .3f) * gap, y + g.range(-.3f, .3f) * gap}; bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in;
+            if (in) { const float k = g.range(.80f, 1.05f); plant(w, "lilyturf", q.x, q.y, g.range(.27f, .35f), h * g.range(.82f, 1.15f), {u8(t.r * k), u8(t.g * k), u8(t.b * k)}); } } };
+    for (auto& p : T) turf(p, .27f, .36f, {182, 208, 164});
     // a row of clipped box at the foot of the wall, loose azaleas behind the benches, big evergreens at the north corner
     for (int e = 0; e < 2; e++) for (int k = 0; k < (e ? 16 : 12); k++) { const float y = e ? 33.0f - 1.0f * k : 48.6f + 1.02f * k; if (y < 17.9f) continue; plant(w, "box", -97.82f + g.range(-.05f, .05f), y + g.range(-.04f, .04f), g.range(.50f, .57f), g.range(.86f, .98f), {u8(168 + g.f() * 22), 196, 168}); }
-    for (int e = 0; e < 2; e++) for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) { const float x = -98.2f + 1.02f * i + (j & 1) * .4f + g.range(-.14f, .14f), d = .75f + .88f * j + g.range(-.1f, .1f); if (x > -94.3f + .5f * (j == 0)) continue; plant(w, g.f() < .7f ? "azalea" : "rhodo", x, e ? 36.85f - d : 44.35f + d, g.range(.58f, .72f), g.range(.62f, .80f), {u8(196 + g.f() * 34), u8(200 + g.f() * 30), 176}); }
-    plant(w, "yew", -97.7f, 60.9f, 1.05f, 2.0f, {176, 186, 172}); plant(w, "rhodo", -96.6f, 61.9f, 1.0f, 1.6f, {180, 190, 170});
+    for (int e = 0; e < 2; e++) for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) { const float x = -98.2f + 1.02f * i + (j & 1) * .4f + g.range(-.14f, .14f), d = .75f + .88f * j + g.range(-.1f, .1f); if (x > -94.3f + .5f * (j == 0)) continue; plant(w, j == 0 && i > 2 ? "euonymus" : "yew", x, e ? 36.85f - d : 44.35f + d, g.range(.60f, .74f), g.range(.58f, .72f), {u8(186 + g.f() * 30), u8(200 + g.f() * 30), 178}); }
     for (vec2 q : {vec2{-88.15f, 19.95f}}) plant(w, "box", q.x, q.y, .48f, .72f, {176, 200, 172});      // one by each bench of the south walk (drone2 302)
-    for (int i = 0; i < 3; i++) for (int j = 0; j < 7; j++) { const float x = -87.85f - .62f * i + g.range(-.08f, .08f), y = 57.2f + .66f * j + (i & 1) * .3f + g.range(-.08f, .08f); if (length(vec2{x + 88.35f, y - 61.7f}) < .42f || y > 61.75f) continue; plant(w, "azalea", x, y, g.range(.40f, .50f), g.range(.46f, .58f), {u8(214 + g.f() * 30), u8(222 + g.f() * 20), 206}); }      // low pale-leaved shrubs at the head of the ramp (autumn 2026, 1376)
-    lilyturf(w, {{-89.25f, 24.15f}, {-88.2f, 24.15f}, {-88.2f, 26.6f}, {-88.9f, 26.6f}}, .33f, {206, 222, 205});
+    for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) { const float x = -87.85f - .62f * i + g.range(-.08f, .08f), y = 58.9f + .60f * j + (i & 1) * .3f + g.range(-.08f, .08f); if (length(vec2{x + 88.35f, y - 61.7f}) < .42f || y > 61.75f) continue; plant(w, "euonymus", x, y, g.range(.40f, .50f), g.range(.46f, .58f), {u8(214 + g.f() * 30), u8(226 + g.f() * 20), 214}); }      // low pale-leaved shrubs at the head of the ramp (autumn 2026, 1376)
+    lilyturf(w, {{-89.25f, 24.15f}, {-88.2f, 24.15f}, {-88.2f, 26.6f}, {-88.9f, 26.6f}}, .33f, {182, 208, 164});
     // loosely clipped small mounds close together round the great plane, the pachysandra behind them nearly as high (autumn 2026, 1402 to 1434)
-    { const vec2 c[4] = {{-86.68f, 36.78f}, {-76.32f, 36.78f}, {-76.32f, 44.47f}, {-86.68f, 44.47f}}; for (int e = 0; e < 4; e++) { const vec2 a = c[e], d = c[(e + 1) & 3] - a; const int N = int(length(d) / .56f); for (int k = 0; k < N; k++) { const vec2 q = a + d * ((k + g.range(-.12f, .12f)) / N); plant(w, "box", q.x, q.y, g.range(.40f, .47f), g.range(.44f, .56f), {u8(186 + g.f() * 26), u8(208 + g.f() * 20), 172}); } } }
-    // against the north side of Earl Hall: azaleas and rhododendrons under the crab, a broad yew at the corner of the walk (autumn 2026, 1462 to 1474)
-    for (int k = 0; k < 17; k++) { const float x = -77.2f + 1.12f * k + g.range(-.2f, .2f); if (x > -59.5f) break; plant(w, k % 3 == 1 ? "rhodo" : "azalea", x, 6.4f + g.range(-.25f, .25f), g.range(.62f, .85f), g.range(.85f, 1.25f), {u8(190 + g.f() * 30), u8(200 + g.f() * 26), 176}); if (k % 2) plant(w, "leucothoe", x + .4f, 7.55f + g.range(-.2f, .2f), g.range(.42f, .55f), g.range(.45f, .6f), {190, 210, 180}); }
+    { const vec2 c[4] = {{-86.68f, 36.78f}, {-76.32f, 36.78f}, {-76.32f, 44.47f}, {-86.68f, 44.47f}}; for (int e = 0; e < 4; e++) { const vec2 a = c[e], d = c[(e + 1) & 3] - a; const vec2 n{-(d.y) / length(d), d.x / length(d)}; const int N = int(length(d) / .44f); for (int k = 0; k < N; k++) { const vec2 q = a + d * ((k + g.range(-.2f, .2f)) / N) + n * g.range(-.09f, .12f); plant(w, "box", q.x, q.y, g.range(.36f, .47f), g.range(.42f, .54f), {u8(170 + g.f() * 40), u8(196 + g.f() * 30), 164}); } } }
+    // against the north side of Earl Hall: a broad yew at the corner of the walk (autumn 2026, 1462 to 1474)
     plant(w, "yew", -80.6f, 9.6f, 1.45f, 1.65f, {186, 200, 176}); plant(w, "yew", -80.2f, 7.4f, 1.35f, 1.5f, {180, 196, 172}); plant(w, "yew", -78.6f, 8.3f, 1.2f, 1.35f, {184, 198, 174});
-    plant(w, "globe", -98.6f, 62.0f, .62f, 1.15f, {186, 206, 178});
-    // the dark low strips under the rails
-    const std::vector<std::vector<vec2>> D{{{-84.62f, 17.1f}, {-84.28f, 17.1f}, {-84.28f, 33.6f}, {-84.62f, 33.6f}}, {{-84.55f, 33.62f}, {-73.58f, 33.62f}, {-73.58f, 34.40f}, {-84.55f, 34.40f}}, {{-74.02f, 34.4f}, {-73.58f, 34.4f}, {-73.58f, 38.8f}, {-74.02f, 38.8f}},
-        {{-84.62f, 47.6f}, {-84.28f, 47.6f}, {-84.28f, 60.9f}, {-84.62f, 60.9f}}, {{-84.55f, 46.85f}, {-73.58f, 46.85f}, {-73.58f, 47.60f}, {-84.55f, 47.60f}}, {{-74.02f, 42.5f}, {-73.58f, 42.5f}, {-73.58f, 46.85f}, {-74.02f, 46.85f}}};
-    for (auto& p : D) lilyturf(w, p, .30f, {150, 168, 150});
+    plant(w, "globe", -98.3f, 62.4f, .60f, 1.12f, {186, 206, 178});
+    // before Lewisohn: a row of box balls along the north edge of the lawn; low hoops where the walk south of Earl Hall meets the bricks (autumn 2026, 1538 to 1546)
+    for (int k = 0; k < 9; k++) plant(w, "box", -89.55f - 1.02f * k + g.range(-.05f, .05f), -17.2f + g.range(-.04f, .04f), g.range(.40f, .45f), g.range(.62f, .72f), {u8(176 + g.f() * 22), 204, 168});
+    rk::hoops(w, {{-83.2f, -13.40f}, {-87.9f, -13.40f}}, .40f, .20f);
+    // the low strips under the rails
+    const std::vector<std::vector<vec2>> D{{{-84.42f, 17.1f}, {-83.9f, 17.1f}, {-83.9f, 33.6f}, {-84.42f, 33.6f}}, {{-84.42f, 33.62f}, {-73.55f, 33.62f}, {-73.55f, 34.42f}, {-84.42f, 34.42f}}, {{-74.02f, 34.4f}, {-73.55f, 34.4f}, {-73.55f, 38.8f}, {-74.02f, 38.8f}},
+        {{-84.42f, 47.6f}, {-83.9f, 47.6f}, {-83.9f, 61.6f}, {-84.42f, 61.6f}}, {{-84.42f, 46.85f}, {-73.55f, 46.85f}, {-73.55f, 47.60f}, {-84.42f, 47.60f}}, {{-74.02f, 42.5f}, {-73.55f, 42.5f}, {-73.55f, 46.85f}, {-74.02f, 46.85f}}};
+    for (auto& p : D) turf(p, .27f, .34f, {176, 202, 160});
 }
 }  // namespace
 static Own reg({}, build, 1), reg2({}, planting, 2);

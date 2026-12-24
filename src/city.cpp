@@ -33,12 +33,19 @@ static Style styleOf(const World& w, const Building& b, uint32_t h) {
     s.nt = s.t; return s;
 }
 void shell(World& w, const Building& b, Mat wm, Tint wt, Mat rm, Tint rt) { auto& m = w.st; m.frame({0, 0, 0}); for (auto& s : b.surf) { if (s.t == 'W') { m.tint = wt; m.poly(s.p, wm); } else if (s.t == 'R') { m.tint = rt; m.poly(s.p, rm); } } m.tint = {}; }
+// a flat roof as pale as the orthophoto shows it; old: the tint where it shows nothing (shadow, or too small)
+void roofSkin(MeshBuilder& m, const Building::Surf& s, Tint old) {
+    if (!s.tone[0]) { m.tint = old; m.poly(s.p, M_CITYROOF); m.tint = {}; return; }
+    float a[3], g = 0; for (int k = 0; k < 3; k++) { a[k] = s.tone[k] / 255.f; a[k] *= a[k]; g += a[k] / 3; } const bool pale = g > .13f; uint8_t t[3]; const float base = pale ? .82f : .152f;
+    for (int k = 0; k < 3; k++) { float y = std::min(a[k] / base, 1.f), x = std::sqrt(y); for (int i = 0; i < 4; i++) x -= (x * x * (.7f + .3f * x) - y) / (1.4f * x + .9f * x * x + 1e-4f); t[k] = uint8_t(clampf(x * 255 + .5f, 0, 255)); }      // the shader's own curve from tint to light, backwards
+    m.tint = {t[0], t[1], t[2]}; m.poly(s.p, pale ? M_ROOFPALE : M_CITYROOF); m.tint = {};
+}
 void buildCity(World& w) {
     auto& m = w.st; m.frame({0, 0, 0});
     for (size_t k = 0; k < w.bld.size(); k++) {
         auto& b = w.bld[k]; if (b.hero) continue; float dc = length(vec2{std::max(0.f, std::fabs(b.c.x) - 120), std::max(0.f, std::fabs(b.c.y + 30) - 230)}); if (dc > w.cityRadius || Skyline::mine(b.c)) continue; uint32_t h = hash2(b.bin, 77); Style st = styleOf(w, b, h);
         for (auto& s : b.surf) {
-            if (s.t == 'R') { bool flat = true; vec3 n{0, 0, 0}; for (size_t i = 0; i < s.p.size(); i++) n += cross(s.p[i], s.p[(i + 1) % s.p.size()]); n = normalize(n); flat = n.z > .97f; m.tint = flat ? roofCoat(b.bin) : Tint{170, 165, 165}; m.poly(s.p, flat ? M_CITYROOF : M_SLATE); continue; }
+            if (s.t == 'R') { bool flat = true; vec3 n{0, 0, 0}; for (size_t i = 0; i < s.p.size(); i++) n += cross(s.p[i], s.p[(i + 1) % s.p.size()]); n = normalize(n); flat = n.z > .97f; if (flat) roofSkin(m, s, roofCoat(b.bin)); else { m.tint = {170, 165, 165}; m.poly(s.p, M_SLATE); } continue; }
             if (s.t != 'W' || s.p.size() < 3) continue; vec3 n{0, 0, 0}; for (size_t i = 0; i < s.p.size(); i++) n += cross(s.p[i], s.p[(i + 1) % s.p.size()]); n = normalize(n); if (std::fabs(n.z) > .3f) { m.tint = st.t; m.poly(s.p, M_CONCRETE); continue; }
             vec2 t = normalize(vec2{-n.y, n.x}); float u0 = 1e9f, u1 = -1e9f, zt = -1e9f, zb = 1e9f; for (auto& p : s.p) { float u = p.x * t.x + p.y * t.y; u0 = std::min(u0, u); u1 = std::max(u1, u); zt = std::max(zt, p.z); zb = std::min(zb, p.z); } float L = u1 - u0; int nb = std::max(1, int(L / st.bay)); vec2 mid{(s.p[0].x + s.p[1].x) / 2, (s.p[0].y + s.p[1].y) / 2}; { vec3 c{0, 0, 0}; for (auto& p : s.p) c += p; mid = {c.x / s.p.size(), c.y / s.p.size()}; }
             bool party = L < 1.6f || roofAt({mid.x + n.x * .8f, mid.y + n.y * .8f}, int(k)) > zb + 3; size_t i0 = m.v.size(); m.tint = st.t; m.poly(s.p, M_CITYWALL); for (size_t i = i0; i < m.v.size(); i++) { auto& v = m.v[i]; v.u = (v.p.x * t.x + v.p.y * t.y - u0) / L * nb; v.v = (v.p.z - b.z0) / st.floor; v.ex[0] = uint8_t(clampf(L / nb * 40, 1, 255)); v.ex[1] = uint8_t(clampf(st.floor * 40, 1, 255)); v.ex[3] = uint8_t(st.kind | (st.shops ? 8 : 0) | (party ? 16 : 0)); }
