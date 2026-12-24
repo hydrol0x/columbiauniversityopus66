@@ -5,6 +5,7 @@
 #include "bikes.h"
 #include "lettering.h"
 void vase(World& w, float x, float y, float z, float r, float h);      // area_beds.cpp
+void areaStreetStair(World& w);      // area_streetstair.cpp
 #include "seasons.h"
 bool owned(int bin);                                   // campus.h
 namespace {
@@ -226,7 +227,7 @@ void plazas(World& w) {
     for (auto& r : std::vector<std::array<float, 4>>{{17.3f, 156.35f, 30.8f, 157.33f}, {17.3f, 159.47f, 30.8f, 162.55f}}) { const float lo = r[1] > 158 ? .06f : 0, hi = r[1] > 158 ? 0 : .06f, zt = 47.212f; groundBox(w, {r[0], r[1] - lo, 45.8f}, {r[2], r[3] + hi, 47.12f}, B, BT, 16 | 32); groundBox(w, {r[0] - .05f, r[1] - lo * 1.6f, 47.08f}, {r[2] + .05f, r[3] + hi * 1.6f, zt}, M_JURA, {226, 232, 232}, 0); for (float x = r[0] + 2.2f; x < r[2] - 1; x += 2.2f) groundBox(w, {x - .006f, r[1] - lo * 1.6f, zt}, {x + .006f, r[3] + hi * 1.6f, zt + .002f}, M_CONCRETE, {214, 216, 214}, 16); }
     groundBox(w, {30.7f, 160.4f, 45.9f}, {31.21f, 162.55f, 47.09f}, B, BT, 16 | 32); groundBox(w, {30.7f, 160.4f, 47.08f}, {31.27f, 162.55f, 47.212f}, M_JURA, {226, 232, 232}, 0);
     for (vec2 q : {vec2{30.82f, 149.58f}, vec2{31.4f, 145.6f}}) { groundBox(w, {q.x - .49f, q.y - .44f, 45.9f}, {q.x + .49f, q.y + .44f, 47.30f}, B, BT, 16 | 32); groundBox(w, {q.x - .54f, q.y - .49f, 47.28f}, {q.x + .54f, q.y + .49f, 47.42f}, CP, CPT); }
-    for (float y : {156.86f, 159.92f}) { groundBox(w, {30.28f, y - .52f, 45.9f}, {31.24f, y + .52f, 47.215f}, B, BT, 16 | 32); groundBox(w, {30.24f, y - .565f, 47.205f}, {31.28f, y + .565f, 47.32f}, CP, CPT); }      // flat caps under the lamps, laid on the ledges (572, 574, 582)
+    for (float y : {156.86f, 159.92f}) { groundBox(w, {30.28f, y - .52f, 45.9f}, {31.24f, y + .52f, 47.215f}, B, BT, 16 | 32); groundBox(w, {30.24f, y - .565f, 47.205f}, {31.28f, y + .565f, 47.32f}, CP, {184, 186, 182}); }      // flat caps under the lamps, laid on the ledges (572, 574, 582)
     // a course of brick and a cap at either end of the upper steps; on the northern one a bronze tablet on a block of rough red granite (572, 578)
     for (float y : {156.76f, 149.0f}) { groundBox(w, {26.85f, y - .48f, 46.7f}, {27.95f, y + .48f, 47.30f}, B, BT, 16 | 32); groundBox(w, {26.80f, y - .54f, 47.285f}, {28.0f, y + .54f, 47.41f}, CP, CPT); }
     { const Tint RG{178, 168, 170}; m.frame({0, 0, 0}); m.tint = RG; const vec3 a{26.94f, 156.33f, 47.40f}, c{27.90f, 157.19f, 47.40f}; const float h = .155f, e = .035f; const vec3 lo[4] = {a, {c.x, a.y, a.z}, c, {a.x, c.y, a.z}}, up[4] = {{a.x + e, a.y + e, a.z + h}, {c.x - e, a.y + e, a.z + h}, {c.x - e, c.y - e, a.z + h}, {a.x + e, c.y - e, a.z + h}}; for (int k = 0; k < 4; k++) m.quad(lo[k], lo[(k + 1) % 4], up[(k + 1) % 4], up[k], M_PINKGRANITE); m.quad(up[0], up[1], up[2], up[3], M_PINKGRANITE);
@@ -260,6 +261,7 @@ void plazas(World& w) {
         for (float e : {-1.f, 1.f}) { bar({e * .44f, .30f}, {-e * .43f, -.50f}, .055f, .000f); bar({e * .38f, .37f}, {e * .62f, .27f}, .075f, .001f); } bar({0, .20f}, {0, .39f}, .035f, .002f); bar({-.09f, .31f}, {.09f, .31f}, .035f, .003f);
         const vec2 K[8] = {{-.31f, -.29f}, {.31f, -.29f}, {.36f, -.10f}, {.40f, .10f}, {.36f, .23f}, {-.36f, .23f}, {-.40f, .10f}, {-.36f, -.10f}}; std::vector<vec3> q; for (auto& p : K) q.push_back({p.x, p.y, .004f}); m.poly(q, M_PAINT); m.tint = {40, 84, 72}; for (float e : {-1.f, 1.f}) for (int k = 0; k < 7; k++) { const float x0 = e * (.03f + .042f * k), x1 = e * (.05f + .046f * k); bar({x0, -.24f}, {x1, .16f - .012f * k}, .0035f, .005f); } } m.frame({0, 0, 0}); }
     // terrace over 120th Street: brown granite parapet with a white pipe rail on brackets; the stairs beside it are in area_streetstair.cpp
+    areaStreetStair(w);
     {   // the handrail on the parapet: a flat white bar on leaning flat bars, bolted to the inner face every .85 m (630, 634, 636)
         { MeshBuilder B; for (int l = 0; l < 1; l++) { B.tint = {222, 220, 214}; const float T = .0f; rk::sweep(B, rk::fillet({{0, 0, -.352f}, {.035f, 0, -.352f}, {.168f, 0, -.012f}}, .012f, 3), rk::bar(.062f, .010f, .002f, 1), M_SASH); B.box({-.010f + T, -.075f, -.405f}, {.006f, .060f, -.285f}, M_SASH, 0); for (float y : {-.058f, .043f}) for (float z : {-.388f, -.302f}) B.cyl({.006f, y, z}, {.013f, y, z}, .008f, .007f, 6, M_SASH); } rk::quiet(B, 0); Proto P; P.name = "uc_railbracket"; P.nlod = 1; P.dist[0] = 90; P.radius = .5f; P.lod[0] = std::move(B); const int id = w.addProto(P);
           const float zr = 47.24f; const Tint W{226, 226, 222}; const size_t v0 = m.v.size(); m.tint = W; const rk::Sec q = rk::bar(.058f, .030f, .008f, 3); auto run = [&](std::vector<vec3> p) { rk::sweep(m, p, q, M_SASH); }; run({{30.80f, 185.35f, zr}, {30.80f, 195.25f, zr}}); run({{30.80f, 195.32f, zr}, {30.80f, 198.445f, zr}, {37.6f, 198.445f, zr}}); for (int k = 0; k < 11; k++) run({{37.67f + 7.3f * k, 198.445f, zr}, {k == 10 ? 117.9f : 37.6f + 7.3f * (k + 1), 198.445f, zr}});
