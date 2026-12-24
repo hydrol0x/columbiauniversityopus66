@@ -13,4 +13,6 @@ void mark(MeshBuilder& b, const Spot& mid, Sign s, float size, Tint t, float tur
 void art(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, const char* name, float gloss = .3f, int wear = 60);      // picture of that name in assets/type/art.txt
 void letter(MeshBuilder& b, int face, int code, vec3 o, vec3 r, vec3 u, const Type& t, float gloss = .5f);      // o the pen on the base line, r and u one cap height long
 bool printed(const MeshBuilder& b, const Type& t);                                                      // is this line print or triangles?
-extern int gInkWear; extern float gInkGloss;                                                            // wear and roughness of the letters that follow
+extern int gInkWear; extern float gInkGloss, gInkFar;                                                            // wear and roughness of the letters that follow, and how many cap heights away they are seen
+void mapPanel(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, int here);                   // the print of the campus map (area_signs.cpp)
+void campusSigns(World& w);

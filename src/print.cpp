@@ -4,7 +4,7 @@
 #include "render.h"
 #include "stb_dxt.h"
 #include "stb_image.h"
-int gInkWear = 60; float gInkGloss = .5f;
+int gInkWear = 60; float gInkGloss = .5f, gInkFar = 560;
 // ---- the pictures: where each letter stands (print.bin) and each drawing (art.txt: name, layer, x0 y0 x1 y1 in texels of a sheet of ART, foot first)
 namespace {
 const int ART = 2048; struct Cell { float b[4]; uint16_t t[4]; }; struct Cells { std::map<int, Cell> c; std::map<std::string, std::array<int, 5>> art; int W = 0, H = 0, layers = 0; float cap = 0, pad = 0; };
@@ -21,11 +21,11 @@ void push(MeshBuilder& b, Ink i) { i.o = b.xf(i.o); i.r = b.xn(i.r) * b.scl; i.u
 bool printed(const MeshBuilder& b, const Type& t) { return b.ink && (t.cut == INK ? t.cap <= .30f : t.cap < .045f); }
 void letter(MeshBuilder& b, int f, int code, vec3 o, vec3 r, vec3 u, const Type& t, float gloss) {
     auto& C = sheets().c; auto it = C.find(f << 16 | code); if (it == C.end()) return; const Cell& q = it->second; Ink i; i.o = o + r * q.b[0] + u * q.b[1]; i.r = r * (q.b[2] - q.b[0]); i.u = u * (q.b[3] - q.b[1]);
-    if (t.cut == RAISED) i.o = i.o + normalize(cross(r, u)) * std::min(t.depth, .004f); memcpy(i.uv, q.t, 8); tintOf(i, t.ink); i.k[0] = t.cut == RAISED ? K_CAST : t.cut == INCISED ? K_CUT : K_GLYPH; i.k[1] = uint8_t(int(gloss * 127) << 1 | (t.m == M_SIGN)); i.k[3] = uint8_t(gInkWear); i.far = length(u) * (t.cut == INK ? 440.f : 520.f); push(b, i);
+    if (t.cut == RAISED) i.o = i.o + normalize(cross(r, u)) * std::min(t.depth, .004f); memcpy(i.uv, q.t, 8); tintOf(i, t.ink); i.k[0] = t.cut == RAISED ? K_CAST : t.cut == INCISED ? K_CUT : K_GLYPH; i.k[1] = uint8_t(int(gloss * 127) << 1 | (t.m == M_SIGN)); i.k[3] = uint8_t(gInkWear); i.far = length(u) * gInkFar; push(b, i);
 }
 void coat(MeshBuilder& b, const Spot& s, float w, float h, const Coat& c) {
     if (!b.ink) return; vec3 r = normalize(s.r), u = normalize(s.u); Ink i; i.o = s.o - r * (w / 2) - u * (h / 2); i.r = r * w; i.u = u * h; tintOf(i, c.t, c.a); i.k[0] = c.k; i.k[1] = uint8_t(int(c.gloss * 127) << 1 | c.lit); i.k[2] = uint8_t(c.seed); i.k[3] = uint8_t(c.wear); i.uv[0] = uint16_t(clampf(c.r, 0, 1) * 65535); i.uv[1] = uint16_t(clampf(c.w, 0, 1) * 65535);
-    i.far = c.far > 0 ? c.far : c.k == K_FRAME ? std::max(20.f, c.w * 2400) : c.k == K_GRIME || c.k == K_DROPS || c.k == K_GHOST || c.k == K_SHADE ? 26 : std::max(w, h) * 420; push(b, i);
+    i.far = c.far > 0 ? c.far : c.k == K_FRAME ? std::max(20.f, c.w * 2400) : c.k == K_GRIME || c.k == K_DROPS || c.k == K_GHOST || c.k == K_SHADE ? 26 : std::max(w, h) * 420; if (w * h > 0 && c.far <= 0 && c.k <= K_BRUSHED) i.far = std::min(std::max(i.far, 3.f), 400.f); push(b, i);
 }
 void coat(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, const Coat& c) { coat(b, ahead((x0 + x1) / 2, y, (z0 + z1) / 2), x1 - x0, z1 - z0, c); }
 void mark(MeshBuilder& b, const Spot& m, Sign s, float size, Tint t, float turn, float gloss) {
@@ -38,7 +38,7 @@ void art(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, const 
 void Renderer::loadPrint(World& w) {
     auto& P = print; std::vector<Ink> all; P.g.clear(); auto close = [&](size_t from) { if (all.size() == from) return; vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; float far = 0; for (size_t k = from; k < all.size(); k++) { const Ink& i = all[k]; for (vec3 p : {i.o, i.o + i.r, i.o + i.u, i.o + i.r + i.u}) { lo = vmin(lo, p); hi = vmax(hi, p); } far = std::max(far, i.far); } P.g.push_back({uint32_t(from), uint32_t(all.size() - from), lo, hi, far}); };
     size_t from = 0; for (const Ink& i : w.ink) { if (all.size() > from && (length(i.o - all[from].o) > 4 || all.size() - from > 400)) { close(from); from = all.size(); } all.push_back(i); } close(from); std::vector<Ink>().swap(w.ink);
-    for (size_t k = 0; k < w.protos.size(); k++) { auto& I = w.protos[k].ink; if (I.empty()) continue; for (const Inst& q : w.inst[k]) { const float c = std::cos(q.yaw), s = std::sin(q.yaw); auto R = [&](vec3 v) { v = v * q.scale; return vec3{v.x * c - v.y * s, v.x * s + v.y * c, v.z}; }; from = all.size(); for (Ink i : I) { i.o = q.p + R(i.o); i.r = R(i.r); i.u = R(i.u); i.far *= q.scale; all.push_back(i); } close(from); } std::vector<Ink>().swap(I); }
+    for (size_t k = 0; k < w.protos.size(); k++) { auto& I = w.protos[k].ink; if (I.empty()) continue; for (const Inst& q : w.inst[k]) { const float c = std::cos(q.yaw), s = std::sin(q.yaw); auto R = [&](vec3 v) { v = v * q.scale; return vec3{v.x * c - v.y * s, v.x * s + v.y * c, v.z}; }; from = all.size(); for (Ink i : I) { i.o = q.p + R(i.o); i.r = R(i.r); i.u = R(i.u); i.far *= q.scale; if (i.k[0] >= K_BOARD) i.k[2] = uint8_t(i.k[2] + int(std::fabs(q.p.x * 7 + q.p.y * 13))); all.push_back(i); } close(from); } std::vector<Ink>().swap(I); }
     if (all.empty() || !sheets().W) return;
     for (Ink& i : all) for (int k = 0; k < 3; k++) { const float c = i.c[k] / 255.f; i.c[k] = b8(c * std::sqrt(.3f * c + .7f)); }      // as gbuffer.frag reads a tint
     glGenVertexArrays(1, &P.vao); glBindVertexArray(P.vao); glGenBuffers(1, &P.vbo); glBindBuffer(GL_ARRAY_BUFFER, P.vbo); stillBuffer(GL_ARRAY_BUFFER, all.size() * sizeof(Ink), all.data()); for (int k = 0; k < 7; k++) { glEnableVertexAttribArray(GLuint(k)); glVertexAttribDivisor(GLuint(k), 1); } glBindVertexArray(0);

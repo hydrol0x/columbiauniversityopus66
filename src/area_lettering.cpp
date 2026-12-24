@@ -3,6 +3,7 @@
 // source named beside it. What could not be read is left blank: the middle frieze of the Casa Italiana, the side bays of Avery's frieze.
 #include "campus.h"
 #include "lettering.h"
+#include "print.h"
 void streetSigns(World& w);
 namespace {
 const Tint PALE{236, 238, 234}, BLACK{32, 32, 34};
@@ -120,5 +121,5 @@ void build(World& w) {
     { MeshBuilder& b = w.st; b.frame({49.20f, -124.10f, 0}, -PI / 2); b.tint = {120, 108, 92}; const float y = -.006f; for (float z : {44.0f, 44.77f}) b.box({-.60f, y - .012f, z}, {.60f, y + .01f, z + .03f}, M_BRONZE); for (float x : {-.60f, .57f}) b.box({x, y - .012f, 44.03f}, {x + .03f, y + .01f, 44.77f}, M_BRONZE); b.tint = {}; b.frame({0, 0, 0}); }      // frame of the tablet by Hamilton's west ramp (1312 s; its text cannot be read)
 }
 }  // namespace
-void signModels(World& w) { w.st.ink = &w.ink; carved(w); metal(w); fixtures(w); plateModels(w); streetSigns(w); }
+void signModels(World& w) { w.st.ink = &w.ink; carved(w); metal(w); fixtures(w); plateModels(w); campusSigns(w); streetSigns(w); }
 static Own reg({}, build, 1);
