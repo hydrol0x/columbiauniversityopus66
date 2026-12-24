@@ -70,7 +70,7 @@ const std::vector<Laid>& laid() { static const std::vector<Laid> T = {
     {1057379, 1, {{.6f, 30.f, 's', look("Morton Williams")}}},      // tour 10 s
     {1056058, 3, {{1.0f, 2.8f, 's', look("Arts & Crafts Beer Parlor")}, {4.0f, 7.6f, 's', look("Arts & Crafts Beer Parlor")}, {8.3f, 9.8f, 'd', nullptr}, {10.2f, 13.2f, 's', look("Haji's Famous Deli")}}},      // tour 1040 s
     {1059499, 3, {{.5f, 8.6f, 's', look("South of the Clouds")}, {9.3f, 12.0f, 's', &PLAIN[0]}, {12.6f, 14.4f, 'd', nullptr}, {15.0f, 22.4f, 's', look("Village Copier")}}},      // tour 962 s
-    {1057032, 1, {{2.f, 9.6f, 's', &PLAIN[1]}, {10.6f, 18.2f, 's', &PLAIN[1]}, {19.9f, 21.9f, 'D', nullptr}, {23.4f, 31.f, 's', &PLAIN[1]}, {33.6f, 45.2f, 's', look("Strokos Deli")}}},      // oct23 596 to 620 s
+    {1057032, 1, {{2.f, 9.6f, 's', &PLAIN[1]}, {10.6f, 18.2f, 's', &PLAIN[1]}, {19.9f, 21.9f, 'D', nullptr}, {26.2f, 28.6f, 'D', nullptr}, {33.6f, 45.2f, 's', look("Strokos Deli")}}},      // oct23 596 to 620 s
 }; return T; }
 struct Named { const Look* L; vec2 p; bool used = false; };
 const Look* mute(const Look* l) { static std::map<const Look*, Look> M; auto i = M.find(l); if (i == M.end()) { Look q = *l; q.text = q.sub = nullptr; q.fl &= ~(BLADE | HATCH | BOARD); i = M.emplace(l, q).first; } return &i->second; }      // a second front of the same shop, without its name
