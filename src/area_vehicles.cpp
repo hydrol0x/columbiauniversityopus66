@@ -6,7 +6,7 @@
 #include <unordered_map>
 float broadwayKerb(bool east, float y); bool onBroadway(float x, float y);      // area_broadway.cpp
 const Kind KIND_OF[KINDS] = {{"car_sedan", 2.44f, .93f, 1.44f, -1.39f, .345f}, {"car_suv", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"car_hatch", 2.15f, .90f, 1.27f, -1.33f, .330f}, {"car_taxi", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"van_delivery", 2.95f, 1.03f, 1.78f, -1.52f, .345f}, {"van_shuttle", 3.0f, 1.03f, 1.78f, -1.7f, .345f}, {"bus_mta", 6.15f, 1.29f, 3.86f, -3.34f, .485f}, {"car_suvl", 2.67f, 1.02f, 1.6f, -1.48f, .41f}, {"truck_box", 3.75f, 1.15f, 1.78f, -2.02f, .345f}, {"food_truck", 3.45f, 1.12f, 2.05f, -1.85f, .39f}, {"truck_kitchen", 3.75f, 1.15f, 1.78f, -2.02f, .345f},
-    {"car_sedan_b", 2.45f, .93f, 1.485f, -1.34f, .342f}, {"car_suv_b", 2.32f, .93f, 1.385f, -1.305f, .362f}, {"car_minivan", 2.57f, 1.0f, 1.56f, -1.50f, .355f}, {"car_pickup", 2.95f, 1.02f, 1.88f, -1.78f, .405f}, {"truck_refuse", 4.35f, 1.24f, 2.75f, -1.9f, .52f}, {"van_cargo", 2.84f, 1.0f, 1.96f, -1.47f, .365f}, {"bus_coach", 6.95f, 1.30f, 4.95f, -3.685f, .52f}, {"bus_school", 5.05f, 1.22f, 3.98f, -2.35f, .48f}};
+    {"car_sedan_b", 2.45f, .93f, 1.485f, -1.34f, .342f}, {"car_suv_b", 2.32f, .93f, 1.385f, -1.305f, .362f}, {"car_minivan", 2.57f, 1.0f, 1.56f, -1.50f, .355f}, {"car_pickup", 2.95f, 1.02f, 1.88f, -1.78f, .405f}, {"truck_refuse", 4.35f, 1.24f, 2.75f, -1.9f, .52f}, {"van_cargo", 2.84f, 1.0f, 1.96f, -1.47f, .365f}, {"bus_coach", 6.95f, 1.30f, 4.95f, -3.685f, .52f}, {"bus_school", 5.05f, 1.22f, 3.98f, -2.35f, .48f}, {"ebike_ride", .92f, .36f, .56f, -.54f, .30f}};
 std::vector<Spot> parkedAt;
 float driveDeck(float y);      // area_drive.cpp
 namespace {

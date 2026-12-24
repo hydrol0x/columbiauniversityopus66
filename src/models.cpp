@@ -2,11 +2,11 @@
 // Loads the meshes authored in Blender (tools/blender) as instanced prototypes.
 #include "render.h"
 #include "vehicles.h"
-static int vehicleKind(const std::string& n) { static const std::pair<const char*, int> K[] = {{"van_cargo", 17}, {"bus_coach", 18}, {"bus_school", 19}, {"car_sedan_b", 12}, {"car_suv_b", 13}, {"car_minivan", 14}, {"car_pickup", 15}, {"truck_refuse", 16}, {"car_sedan", 1}, {"car_suvl", 8}, {"car_suv", 2}, {"car_hatch", 3}, {"car_taxi", 4}, {"van_delivery", 5}, {"van_shuttle", 6}, {"bus_mta", 7}, {"truck_box", 9}, {"food_truck", 10}, {"truck_kitchen", 11}}; for (auto& k : K) if (n.rfind(k.first, 0) == 0) return k.second; return 0; }
+static int vehicleKind(const std::string& n) { static const std::pair<const char*, int> K[] = {{"van_cargo", 17}, {"bus_coach", 18}, {"bus_school", 19}, {"ebike_ride", 20}, {"car_sedan_b", 12}, {"car_suv_b", 13}, {"car_minivan", 14}, {"car_pickup", 15}, {"truck_refuse", 16}, {"car_sedan", 1}, {"car_suvl", 8}, {"car_suv", 2}, {"car_hatch", 3}, {"car_taxi", 4}, {"van_delivery", 5}, {"van_shuttle", 6}, {"bus_mta", 7}, {"truck_box", 9}, {"food_truck", 10}, {"truck_kitchen", 11}}; for (auto& k : K) if (n.rfind(k.first, 0) == 0) return k.second; return 0; }
 // the vertices of the wheels, so that gbuffer.vert can turn them: all that lies within the tyre's radius round an axle and outside the housing
 static void markWheels(Proto& P) {
     const Kind* K = nullptr; for (auto& k : KIND_OF) if (P.name == k.n) K = &k; if (!K) return; float in = 1e9f; for (auto& M : P.lod) for (auto& v : M.v) if (v.mat == M_RUBBER && v.p.z > .1f) in = std::min(in, std::fabs(v.p.x));
-    for (auto& M : P.lod) for (auto& v : M.v) { const float y = std::fabs(v.p.y + K->wf) < std::fabs(v.p.y + K->wr) ? v.p.y + K->wf : v.p.y + K->wr; v.ex[0] = std::fabs(v.p.x) > in - .004f && v.mat != M_CARPAINT && y * y + (v.p.z - K->R) * (v.p.z - K->R) < (K->R + .004f) * (K->R + .004f) ? 252 : 0; }
+    for (auto& M : P.lod) for (auto& v : M.v) { const float y = std::fabs(v.p.y + K->wf) < std::fabs(v.p.y + K->wr) ? v.p.y + K->wf : v.p.y + K->wr; v.ex[0] = std::fabs(v.p.x) > in - .004f && (K->hw > .5f || std::fabs(v.p.x) < .06f) /* not the pedal beside the wheel */ && v.mat != M_CARPAINT && y * y + (v.p.z - K->R) * (v.p.z - K->R) < (K->R + .004f) * (K->R + .004f) ? 252 : 0; }
 }
 // lenses of traffic lights by their colours (tools/blender/street_nyc.py), lit ones and dark ones alike: gbuffer.vert picks the one that is on
 static void markLenses(Proto& P) {

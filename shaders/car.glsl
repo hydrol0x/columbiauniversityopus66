@@ -82,6 +82,7 @@ vec3 plateFace(vec3 p, vec3 n, int k, float seed, float px, vec2 q) {
 const float SOLID = .070, FLAKES = .0855;
 // true: the surface keeps its clear coat and is reflected by mirror.frag
 bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, inout float rough, inout vec3 emit) {
+    if (k > 19) return false;      // a bicycle
     vec3 p = vL, n = vLN; float seed = vI.z; int sw = int(vI.w + .5); bool on = (sw & 1) != 0, brake = (sw & 2) != 0; vec3 dl = vec3(-V.x * vYaw.x - V.y * vYaw.y, V.x * vYaw.y - V.y * vYaw.x, -V.z); dl.z -= dot(dl.xy, vI.xy); float nv = sat(dot(N, V)), day = dot(uFogCol.rgb, vec3(.33));
     if (IS(CARGLASS)) {
         if (n.y > .8 && p.y < 0.) { alb = vec3(.62, .65, .68); rough = .04; emit = vec3(0); return false; }      // door mirrors

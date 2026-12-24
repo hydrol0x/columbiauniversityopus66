@@ -248,7 +248,7 @@ void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
 }
 // ---- shown ----------------------------------------------------------------------------------------------------------------
 void People::draw(const Camera& cam, std::vector<PersonDraw>& to, bool still) {
-    drawn = 0; if (want == OFF || !nOn) return; static std::vector<std::pair<float, int>> o; o.clear(); const vec3 dir = cam.dir(); const float wide = std::cos(std::min(1.5f, cam.fov * PI / 180 * .95f));
+    drawn = 0; ridersDraw(cam.p, warmth(now), falls(now.weather), still, to); if (want == OFF || !nOn) return; static std::vector<std::pair<float, int>> o; o.clear(); const vec3 dir = cam.dir(); const float wide = std::cos(std::min(1.5f, cam.fov * PI / 180 * .95f));
     for (size_t k = 0; k < all.size(); k++) { const Folk& f = all[k]; if (!f.on) continue; const vec3 d = f.p + vec3{0, 0, 1} - cam.p; const float L = length(d); if (L > 260) continue; const bool in = dot(d, dir) > wide * L || L < 4; if (!in && L > 25) continue; o.push_back({in ? L : L + 60, int(k)}); }
     const size_t most = 115 - std::min<size_t>(to.size(), 100); if (o.size() > most) { std::nth_element(o.begin(), o.begin() + long(most), o.end()); o.resize(most); }
     const float T = warmth(now); std::vector<char> used(shown.size(), 0); std::map<int, size_t>& at = index_; for (auto& q : o) {
