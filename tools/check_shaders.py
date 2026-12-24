@@ -56,4 +56,21 @@ for f, s in code.items():
                 if ';' in q and not l.lstrip().startswith('#') and q.count(')') > q.count('('): print('%s:%d: ) without its partner: %s' % (os.path.basename(f), i, q.strip()[:80])); bad = 1
     for m in re.finditer(r'\b(ISM?|HAS)\(([^()]*(?:\([^()]*\)[^()]*)*)\)?', s):
         if not s[s.rfind('\n', 0, m.start()) + 1:].lstrip().startswith('#') and not re.fullmatch(r'\s*\w+\s*', m[2]): print('%s:%d: %s takes one bare name: %s' % (os.path.basename(f), s.count('\n', 0, m.start()) + 1, m[1], m[0][:80])); bad = 1
+# two files that meet in one program must not both own a global of the same name
+def flat(t):      # the text outside all braces
+    o = []; d = 0
+    for c in t:
+        if c == '}': d -= 1
+        if d == 0: o.append(c)
+        if c == '{': d += 1
+    return ''.join(o)
+own = {f: {m[1] for m in re.finditer(r'^[ \t]*(?:const\s+)?(?:bool|int|uint|float|[biu]?vec[234]|mat[234])\s+(\w+)\s*(?:=|;|\[)', flat(s), re.M)} for f, s in code.items()}
+def joined(f, seen): seen.append(f); [joined(g, seen) for g in (os.path.join(R, m) for m in re.findall(r'^\s*#\s*include\s+"([^"]+)"', src[f], re.M)) if g in src and g not in seen]; return seen
+for f in src:
+    if f.endswith('.glsl'): continue
+    at = {}
+    for g in joined(f, []):
+        for n in own[g]: at.setdefault(n, []).append(os.path.basename(g))
+    for n, q in at.items():
+        if len(q) > 1: print('%s: the global %s stands in %s' % (os.path.basename(f), n, ' and '.join(q))); bad = 1
 sys.exit(bad)
