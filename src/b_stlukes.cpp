@@ -89,8 +89,6 @@ void south(World& w) {
     for (auto& q : w.bld) if (q.bin == 1000000 && q.c.x > 155 && q.c.x < 185 && q.c.y > -285 && q.c.y < -250) q.hero = true;
     struct Br { float x0, x1, y1, z0, z1; }; for (Br r : {Br{162.4f, 165.9f, -259.6f, 55.9f, 59.9f}, Br{177.2f, 181.0f, -252.3f, 49.1f, 52.9f}}) { boxW(w, {r.x0, -280.3f, r.z0}, {r.x1, r.y1, r.z0 + 1.05f}, M_PALESTONE, {150, 144, 132}, 12); boxW(w, {r.x0 + .08f, -280.3f, r.z0 + 1.05f}, {r.x1 - .08f, r.y1, r.z1 - .7f}, M_DARK, {}, 60); boxW(w, {r.x0, -280.3f, r.z1 - .7f}, {r.x1, r.y1, r.z1}, M_PALESTONE, {150, 144, 132}, 12);
         for (int s = 0; s < 2; s++) { Front F(w, s ? vec2{r.x1, -280.1f} : vec2{r.x0, r.y1}, s ? vec2{r.x1, r.y1} : vec2{r.x0, -280.1f}, r.z1); int n = int(F.len() / 1.5f); for (int k = 0; k < n; k++) F.win("win_fixed", {F.len() * (k + .5f) / n, F.len() / n / 2, r.z0 + 1.05f, r.z1 - .7f}, .02f, {150, 160, 156}); } }
-    // canopy over the doors on the avenue, blue banner
-    boxW(w, {143.8f, -315.6f, 41.0f}, {148.f, -306.2f, 41.35f}, M_ALU, {190, 194, 196}, 2); for (float y : {-315.2f, -306.6f}) boxW(w, {144.1f, y - .08f, 37.1f}, {144.26f, y + .08f, 41.f}, M_ALU, {170, 174, 176}, 48);
 }
 void north(World& w) {
     Building* b = hero(w, 1056036); if (!b) return; b->hero = true; std::vector<WallFace> W = facesDown(*b, .8f); const std::vector<float> H = heads(73.85f, 3.62f, 9); const float YS[15] = {-256.85f, -253.2f, -249.65f, -245.95f, -242.3f, -238.65f, -235.f, -231.35f, -227.6f, -224.f, -220.35f, -216.6f, -212.85f, -209.35f, -205.6f};
