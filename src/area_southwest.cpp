@@ -156,8 +156,8 @@ void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ra
    
     lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts
-    { Rng r(11); for (float x = -91.85f; x < -80.9f; x += .52f) for (float y = -188.15f; y < -185.1f; y += .52f) { const vec2 q{x + r.range(-.12f, .12f), y + r.range(-.12f, .12f)}; ivyMat(w, {q.x, q.y, w.groundZ(q.x, q.y) - .02f}, r.range(1.0f, 1.25f), uint64_t(r.i(1 << 20)), .82f); }      // one flat dark carpet of ivy behind its hoops (176 to 180)
-      for (float x = -77.45f; x < -74.f; x += .52f) for (float y = -188.4f; y < -185.7f; y += .52f) ivyMat(w, {x + r.range(-.1f, .1f), y + r.range(-.1f, .1f), 40.09f}, r.range(1.0f, 1.2f), uint64_t(r.i(1 << 20)), .78f); 
+    { Rng r(11); for (float x = -91.85f; x < -80.9f; x += .37f) for (float y = -188.45f; y < -185.0f; y += .37f) { const vec2 q{x + r.range(-.12f, .12f), y + r.range(-.12f, .12f)}; ivyMat(w, {q.x, q.y, w.groundZ(q.x, q.y) - .02f}, r.range(1.0f, 1.3f), uint64_t(r.i(1 << 20)), .86f); }      // one flat dark carpet of ivy behind its hoops (176 to 180)
+      for (float x = -77.45f; x < -74.f; x += .37f) for (float y = -188.4f; y < -185.7f; y += .37f) ivyMat(w, {x + r.range(-.1f, .1f), y + r.range(-.1f, .1f), 40.09f}, r.range(1.0f, 1.2f), uint64_t(r.i(1 << 20)), .78f); 
       for (int k = 0; k < 4; k++) { w.put("fu_hoop", {-77.72f, -188.27f + .702f * k, 40.10f}, PI / 2, 0, 0, {}); w.put("fu_hoop", {-77.30f + .702f * k, -185.60f, 40.10f}, 0, 0, 0, {}); } } ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
 }
 }  // namespace
