@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The outcrops of Manhattan schist in Morningside Park and the loose blocks laid beside its steps, as meshes (assets/models/rk_*.mdl).
+"""The outcrops of Manhattan schist in Morningside Park and the loose blocks laid beside its steps, as meshes (assets/models/mp_rock_*.mdl).
 
   cook_outcrops.py field WORK            signed distance fields of the rock -> fine meshes in WORK/rock_hi.npz (needs WORK/cooked.npz of cook_morningside.py)
   blender -b -P tools/blender/decimate.py -- WORK/rock_hi.npz WORK/rock_lo.npz
-  cook_outcrops.py pack WORK             normals, occlusion, texture directions and tones -> assets/models/rk_*.mdl, assets/world/outcrops.json
+  cook_outcrops.py pack WORK             normals, occlusion, texture directions and tones -> assets/models/mp_rock_*.mdl, assets/world/outcrops.json
 
 The lidar gives the shape at half a metre. Below that the rock breaks the way schist does: along the foliation, which dips about 18 degrees to the east here (photograph of the
 ledges at 114th Street in LP-2254), into slabs of 20 cm to a metre, and across it along two sets of steep joints. Each block bounded by them stands out or lies back a little.
@@ -78,14 +78,14 @@ def field():
             if len(Q) < 60: continue
             u, inv = np.unique(Q, return_inverse=True); P = P[u]; Q = inv.reshape(-1, 4); q = ((P - [x0, y0, lo]) / VX).T; gr = np.stack([map_coordinates(np.gradient(d, axis=a), q, order=1) for a in range(3)], 1); N = -gr / np.maximum(1e-6, np.linalg.norm(gr, axis=1))[:, None]
             occ = gaussian_filter((d > 0).astype(np.float32), 3.2); o2 = gaussian_filter((d > 0).astype(np.float32), 1.3); r = map_coordinates(occ, q + N.T * 2.6, order=1, mode="nearest"); r2 = map_coordinates(o2, q + N.T * 1.2, order=1, mode="nearest"); AO = np.clip(1 - (r - .20) * 1.5, .30, 1) * np.clip(1 - (r2 - .22) * 1.1, .55, 1)
-            o = np.array([cx + CH / 2, cy + CH / 2, float(np.median(P[:, 2]))]); out[f"rk_cliff{k:02d}"] = (P - o, Q, N, AO, o); total += len(Q) * 2; k += 1
+            o = np.array([cx + CH / 2, cy + CH / 2, float(np.median(P[:, 2]))]); out[f"mp_rock_cliff{k:02d}"] = (P - o, Q, N, AO, o); total += len(Q) * 2; k += 1
     rng = np.random.default_rng(116)
     for v in range(9):                                       # loose blocks: slabs of the same rock, corners off; the last three are the rounded humps that stand out of the slope
         hump = v > 5; vx = .05 if not hump else .09; he = np.array([rng.uniform(.6, .95), rng.uniform(.38, .6), rng.uniform(.28, .46)]) if not hump else np.array([rng.uniform(1.9, 2.6), rng.uniform(1.3, 1.8), rng.uniform(.8, 1.15)]); e = he + .4; g = [np.arange(-a, a, vx) for a in e]; X = np.stack(np.meshgrid(*g, indexing="ij"), -1); p = X.reshape(-1, 3); pw = 4.5 if not hump else 2.3
         off = rng.uniform(-50, 50, 3); t = rng.uniform(-.25, .25, 2); q = p.copy(); q[:, 2] = p[:, 2] + t[0] * p[:, 0] + t[1] * p[:, 1]; r = (np.abs(q / he) ** pw).sum(1) ** (1 / pw); d = (1 - r) * he.min()
         for _ in range(5): n = rng.normal(size=3); n /= np.linalg.norm(n); d = np.minimum(d, (he * np.abs(n)).sum() * rng.uniform(.62, .8) - p @ n)      # knocked off corners
         d = d + broken(p + off, np.full(len(p), .45 if not hump else .12), .8 if not hump else 1.); d = gaussian_filter(d.reshape(X.shape[:3]).astype(np.float32), .6); org = np.array([a[0] for a in g]); P, Q, m = nets(d, org, vx); q = ((P - org) / vx).T; gr = np.stack([map_coordinates(np.gradient(d, axis=a), q, order=1) for a in range(3)], 1); N = -gr / np.maximum(1e-6, np.linalg.norm(gr, axis=1))[:, None]
-        occ = gaussian_filter((d > 0).astype(np.float32), 3.); r = map_coordinates(occ, q + N.T * 2.4, order=1, mode="nearest"); out[f"rk_block{v}"] = (P, Q, N, np.clip(1 - (r - .16) * 1.3, .4, 1), np.zeros(3)); total += len(Q) * 2
+        occ = gaussian_filter((d > 0).astype(np.float32), 3.); r = map_coordinates(occ, q + N.T * 2.4, order=1, mode="nearest"); out[f"mp_rock_block{v}"] = (P, Q, N, np.clip(1 - (r - .16) * 1.3, .4, 1), np.zeros(3)); total += len(Q) * 2
     np.savez(f"{W}/rock_hi.npz", names=np.array(list(out)), **{f"{n}_{c}": a.astype(np.float32) if c != "q" else a.astype(np.int32) for n, v in out.items() for c, a in zip("pqnao", v)}); print(len(out), "pieces", total, "triangles")
 def pack():
     src = open(f"{ROOT}/src/world.h").read(); import re
