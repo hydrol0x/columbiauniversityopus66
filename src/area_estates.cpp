@@ -11,7 +11,7 @@ using Poly = std::vector<vec2>;                                      // convex, 
 struct Zone { Poly p; const char* to; };
 const Zone LAWNS[] = {{{{-98, 466}, {121.5f, 466}, {121.5f, 626}, {-98, 626}}, "lawn"}, {{{146, 464}, {337, 464}, {337, 641}, {146, 641}}, "lawn"}, {{{221, 432}, {239.9f, 432}, {239.9f, 452}, {221, 452}}, "lawn"}};
 const Zone HARD[] = {
-    {{{-92, 608.5f}, {97, 608.5f}, {97, 626}, {-92, 626}}, "blacktop"}, {{{-7, 545}, {16, 545}, {16, 577}, {-7, 577}}, "blacktop"}, {{{100, 536}, {121, 536}, {121, 548}, {100, 548}}, "concrete"},
+    {{{-92, 608.5f}, {97, 608.5f}, {97, 626}, {-92, 626}}, "blacktop"}, {{{-7, 545}, {16, 545}, {16, 577}, {-7, 577}}, "blacktop"}, {{{100, 536}, {121, 536}, {121, 548}, {100, 548}}, "concrete"}, {{{101, 468}, {123, 468}, {123, 611}, {101, 611}}, "sidewalk"},
     {{{197, 621}, {217, 601}, {228, 616}, {209, 634}}, "playcourt"}, {{{232, 641}, {238, 618}, {272, 598}, {286, 602}, {262, 641}}, "blacktop"}, {{{184, 521}, {208, 500}, {214, 522}, {204, 530}}, "blacktop"},
     {{{222, 562}, {230, 551}, {243, 547}, {256, 552}, {262, 566}, {257, 581}, {245, 588}, {232, 584}}, "blacktop"}, {{{233, 500}, {253, 500}, {253, 530}, {233, 530}}, "blacktop"}, {{{253, 502}, {293, 502}, {293, 530}, {253, 530}}, "playcourt"}, {{{293, 500}, {337, 500}, {337, 530}, {293, 530}}, "blacktop"},
     {{{148, 405}, {158.5f, 405}, {158.5f, 447}, {148, 447}}, "blacktop"}, {{{149, 393}, {178, 392.5f}, {178, 399.5f}, {158.5f, 405}, {149, 405}}, "playcourt"}};
@@ -26,6 +26,19 @@ void split(const std::vector<SurfTri>& in, const Poly& P, std::vector<SurfTri>& 
 float toSeg(vec2 p, vec2 a, vec2 b) { const vec2 d = b - a; return length(p - a - d * clampf(dot(p - a, d) / std::max(1e-6f, dot(d, d)), 0, 1)); }
 bool within(const Poly& P, vec2 q) { for (size_t k = 0; k < P.size(); k++) if (cross(P[(k + 1) % P.size()] - P[k], q - P[k]) < 0) return false; return true; }
 }
+// The survey leaves a hole in the ground under every building it knew. Where the houses that stand here now keep back from those outlines (foot of the Enclave, courts of the hospital), the hole
+// is paved at the height of the nearest ground: strips a metre wide, a finger lower than the paving beside them.
+static void paveHoles(World& w, float X0, float Y0, float X1, float Y1, int reach) {
+    const int NX = int(X1 - X0), NY = int(Y1 - Y0); std::vector<int> far(size_t(NX) * NY, -1); std::vector<float> z(far.size(), 0); auto at = [&](int i, int j) { return size_t(j) * NX + i; }; std::vector<int> q;
+    for (auto& kv : w.ground) for (auto& t : kv.second) { const vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; const float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; const int i0 = std::max(0, int(std::floor(std::min({a.x, b.x, c.x}) - X0))), i1 = std::min(NX - 1, int(std::floor(std::max({a.x, b.x, c.x}) - X0))), j0 = std::max(0, int(std::floor(std::min({a.y, b.y, c.y}) - Y0))), j1 = std::min(NY - 1, int(std::floor(std::max({a.y, b.y, c.y}) - Y0)));
+        for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { const vec2 p{X0 + i + .5f, Y0 + j + .5f}; const float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, s = 1 - u - v; if (u < 0 || v < 0 || s < 0) continue; const float h = u * t.a.z + v * t.b.z + s * t.c.z; auto k = at(i, j); z[k] = far[k] == 0 ? std::max(z[k], h) : h; far[k] = 0; } }
+    for (int k = 0; k < NX * NY; k++) if (far[size_t(k)] == 0) q.push_back(k); for (size_t s = 0; s < q.size(); s++) { const int i = q[s] % NX, j = q[s] / NX; if (far[size_t(q[s])] >= reach) continue; for (int e = 0; e < 4; e++) { const int a = i + (e == 0) - (e == 1), b = j + (e == 2) - (e == 3); if (a < 0 || b < 0 || a >= NX || b >= NY || far[at(a, b)] >= 0) continue; far[at(a, b)] = far[size_t(q[s])] + 1; z[at(a, b)] = z[size_t(q[s])]; q.push_back(int(at(a, b))); } }
+    for (auto& b : w.bld) if (b.hi.x > X0 && b.lo.x < X1 && b.hi.y > Y0 && b.lo.y < Y1) for (auto& r : b.surf) if (r.t == 'R') { vec2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f}; for (auto& p : r.p) lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)}, hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)}; for (int j = std::max(0, int(lo.y - Y0)); j < std::min(NY, int(hi.y - Y0) + 1); j++) for (int i = std::max(0, int(lo.x - X0)); i < std::min(NX, int(hi.x - X0) + 1); i++) { if (far[at(i, j)] <= 7) continue; const vec2 a{X0 + i + .5f, Y0 + j + .5f}; bool in = false; for (size_t k = 0, l = r.p.size() - 1; k < r.p.size(); l = k++) if ((r.p[k].y > a.y) != (r.p[l].y > a.y) && a.x < (r.p[l].x - r.p[k].x) * (a.y - r.p[k].y) / (r.p[l].y - r.p[k].y) + r.p[k].x) in = !in; if (in) far[at(i, j)] = -1; } }      // well inside a house nobody sees the floor
+    auto& g = w.ground["yard"]; int n = 0; for (int i = 0; i < NX; i++) for (int j = 0; j < NY;) { if (far[at(i, j)] < 1) { j++; continue; } int e = j; const float h = z[at(i, j)]; while (e < NY && far[at(i, e)] > 0 && e - j < 8 && std::fabs(z[at(i, e)] - h) < .05f) e++; const float x0 = X0 + i - .5f, x1 = X0 + i + 1.5f, y0 = Y0 + j - .5f, y1 = Y0 + e + .5f, a = h - .03f, b = z[at(i, e - 1)] - .03f; g.push_back({{x0, y0, a}, {x1, y0, a}, {x1, y1, b}}); g.push_back({{x0, y0, a}, {x1, y1, b}, {x0, y1, b}}); n++; j = e; }
+    fprintf(stderr, "hospital blocks: %d strips of paving in the holes of the survey\n", n);
+}
+void hospitalHoles(World& w) { paveHoles(w, 148, -416, 352, -196, 60);
+    std::vector<SurfTri> in, out; split(w.ground["yard"], {{208.9f, -235}, {249.4f, -235}, {249.4f, -231}, {262, -231}, {262, -197.5f}, {208.9f, -197.5f}}, in, out); w.ground["yard"].swap(out); auto& g = w.ground["blacktop"]; g.insert(g.end(), in.begin(), in.end()); }      // the car park behind the north wing
 void estatesGround(World& w) {      // called while the world loads (closeGround)
     gRim.clear(); std::vector<SurfTri> yard, keep; for (const char* s : {"yard", "parkgrass"}) { auto& g = w.ground[s]; keep.clear(); for (auto& t : g) { const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); const bool in = s[0] == 'y' ? c.x > -98 && c.x < 337 && c.y > 388 && c.y < 641 && (c.y > 464 || (c.x > 146 && c.x < 239.9f)) : c.x > 233 && c.x < 337 && c.y > 500 && c.y < 531; (in ? yard : keep).push_back(t); } g.swap(keep); }
     if (yard.empty()) return; std::vector<SurfTri> lawn;
@@ -48,7 +61,8 @@ void estatesGround(World& w) {      // called while the world loads (closeGround
 }
 namespace {
 // Rails round the lawns: two steel tubes on posts, waist high (Grant Houses, black), knee high in Morningside Gardens; benches along the walks, backs to the grass; the school's chain-link
-void rails(World& w) {
+void rails(World& w) { for (size_t k = gRim.size(); k-- > 0;) { const vec2 c = (gRim[k].a + gRim[k].b) * .5f; if (c.x > 101 && c.x < 125 && c.y > 470 && c.y < 611) gRim.erase(gRim.begin() + long(k)); }      // the shops on Amsterdam Avenue stand there
+   
     auto& m = w.st; m.frame({0, 0, 0}); std::unordered_map<int64_t, char> post; const size_t t0 = m.i.size(); const size_t c0 = m.v.size();
     for (auto& e : gRim) { const float h = e.grant ? .98f : .56f, r = .021f; const Tint T = e.grant ? Tint{52, 54, 55} : Tint{44, 50, 46}; m.tint = T; const vec2 o = e.in * .16f, d = normalize(e.b - e.a); const vec3 a{e.a.x + o.x, e.a.y + o.y, e.za}, b{e.b.x + o.x, e.b.y + o.y, e.zb}, n{e.in.x, e.in.y, 0};
         for (float z : {h, h * .5f}) { if (z < .3f) continue; const vec3 A = a + vec3{0, 0, z}, B = b + vec3{0, 0, z}, up{0, 0, r}; m.quad(A - n * r - up, B - n * r - up, B - n * r + up, A - n * r + up, M_PAINT); m.quad(B + n * r - up, A + n * r - up, A + n * r + up, B + n * r + up, M_PAINT); if (z == h) m.quad(A - n * r + up, B - n * r + up, B + n * r + up, A + n * r + up, M_PAINT); }
