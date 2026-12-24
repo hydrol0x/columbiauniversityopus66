@@ -1,0 +1,41 @@
+// What grows between the trees of Morningside and Riverside Park: thickets and single bushes on the slopes, low herbs and seedlings under the trees while they are in leaf, ivy at the foot of the
+// great wall, long grass along the walks. How green a slope is (parkGreen) is worked out once and shared with the ground (shaders/gbuffer.frag: slopeGrass).
+#include "campus.h"
+namespace {
+struct Part { float X0, Y0; int W, H; std::vector<uint8_t> kind; std::vector<float> path, lawn; }; Part gP[2] = {{230, -600, 320, 1075, {}, {}, {}}, {-650, -712, 350, 1424, {}, {}, {}}};      // Morningside, Riverside: rasters of one metre
+float ss(float a, float b, float x) { return smoothstep(a, b, x); }
+size_t cell(const Part& P, float x, float y) { int i = std::clamp(int(x - P.X0), 0, P.W - 1), j = std::clamp(int(y - P.Y0), 0, P.H - 1); return size_t(j) * size_t(P.W) + size_t(i); }
+void mark(const World& w, Part& P, const char* n, uint8_t k) { auto it = w.ground.find(n); if (it == w.ground.end()) return; for (auto& t : it->second) { float lx = std::min({t.a.x, t.b.x, t.c.x}), hx = std::max({t.a.x, t.b.x, t.c.x}), ly = std::min({t.a.y, t.b.y, t.c.y}), hy = std::max({t.a.y, t.b.y, t.c.y}); if (hx < P.X0 || lx > P.X0 + P.W || hy < P.Y0 || ly > P.Y0 + P.H) continue; int m = std::clamp(int(std::max(hx - lx, hy - ly) * 2.5f) + 1, 1, 24); for (int i = 0; i <= m; i++) for (int j = 0; i + j <= m; j++) { float u = float(i) / m, v = float(j) / m; P.kind[cell(P, t.a.x + (t.b.x - t.a.x) * u + (t.c.x - t.a.x) * v, t.a.y + (t.b.y - t.a.y) * u + (t.c.y - t.a.y) * v)] = k; } } }
+std::vector<float> spread(const Part& P, uint8_t k) {      // rough distance in metres to the next cell of a kind
+    std::vector<float> d(P.kind.size()); for (size_t i = 0; i < d.size(); i++) d[i] = P.kind[i] == k ? 0 : 99; const int W = P.W, H = P.H; auto at = [&](int x, int y) -> float& { return d[size_t(y) * size_t(W) + size_t(x)]; };
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float& q = at(x, y); if (x) q = std::min(q, at(x - 1, y) + 1); if (y) { q = std::min(q, at(x, y - 1) + 1); if (x) q = std::min(q, at(x - 1, y - 1) + 1.41f); if (x + 1 < W) q = std::min(q, at(x + 1, y - 1) + 1.41f); } }
+    for (int y = H; y--;) for (int x = W; x--;) { float& q = at(x, y); if (x + 1 < W) q = std::min(q, at(x + 1, y) + 1); if (y + 1 < H) { q = std::min(q, at(x, y + 1) + 1); if (x + 1 < W) q = std::min(q, at(x + 1, y + 1) + 1.41f); if (x) q = std::min(q, at(x - 1, y + 1) + 1.41f); } }
+    return d;
+}
+Part& part(const World& w, bool river) {
+    Part& P = gP[river]; if (!P.kind.empty()) return P; P.kind.assign(size_t(P.W) * size_t(P.H), 0);
+    if (river) { for (const char* n : {"rp_wood", "rp_rock", "rp_edge"}) mark(w, P, n, 3); mark(w, P, "rp_grass", 2); for (const char* n : {"rp_path", "rp_hex", "rp_cherry", "rp_gravel", "rp_granite", "rp_conc", "rp_slab", "rp_step", "rp_tennis", "rp_tennisg", "rp_play", "rp_skate", "rp_court", "rp_hwy", "rp_hkerb", "rp_ballast", "road", "sidewalk"}) mark(w, P, n, 1); }
+    else { for (const char* n : {"rp_mwood", "rp_mdirt", "rp_mrock"}) mark(w, P, n, 3); for (const char* n : {"rp_mlawn", "rp_mfield"}) mark(w, P, n, 2); for (const char* n : {"rp_mpath", "rp_mconc", "rp_mstep", "rp_mhexd", "rp_mpad", "rp_msafe", "rp_mcourt", "rp_mblue", "rp_mstone", "rp_mbrick", "sidewalk", "road"}) mark(w, P, n, 1); }
+    P.path = spread(P, 1); P.lawn = spread(P, 2); return P;
+}
+}
+float parkGreen(const World& w, vec3 p) {      // 0 litter and bare earth, 1 a closed sward
+    const bool river = p.x < 0; const Part& P = part(w, river); if (p.x < P.X0 || p.x > P.X0 + P.W || p.y < P.Y0 || p.y > P.Y0 + P.H) return 0; const size_t k = cell(P, p.x, p.y); const float a = fbm2(p.x * .045f + 11, p.y * .045f + 5, 3), b = fbm2(p.x * .21f, p.y * .21f + 9, 2);
+    return clampf(std::max(std::max(ss(8.f, .5f, P.lawn[k] + 5 * (b - .5f)), ss(.36f, .58f, a + .30f * (b - .5f)) * .92f), .60f * ss(.30f, .55f, b)) * (1 - .5f * ss(.55f, .8f, b)), 0, 1);
+}
+static void plantPark(World& w, bool river, Rng& g) {
+    const Part& P = part(w, river); size_t nb = 0, nh = 0, ni = 0, nt = 0; const int tuft[3] = {w.proto("grass0"), w.proto("grass1"), w.proto("grass2")}, iv = w.proto("ivy_tuft"), lf = w.proto("litter_leaf"); double cb = 0, ch = 0, ci = 0, ct = 0, cl = 0; auto far = [&](vec3 p) { return P.path[cell(P, p.x, p.y)]; };
+    std::vector<vec3> foot; if (!river) for (float y = -590; y < 440; y += 1.2f) for (float x = 300; x < 345; x += .5f) { float a = w.terrain.at(x, y), b = w.terrain.at(x + .8f, y); if (a - b > 3.f) { foot.push_back({x + 1.6f, y, 0}); break; } }
+    auto ivy = [&](vec3 p) { const int q = 96 + g.i(54); w.put(iv, p, g.f() * 6.283f, 0, 0, {uint8_t(q), uint8_t(q), uint8_t(q - 10)}, g.range(.9f, 1.7f), g.f()); ni++; };      // the old dark leaves of a ground that lies in the shade
+    for (const char* n : {river ? "rp_wood" : "rp_mwood", river ? "rp_edge" : "rp_mdirt"}) { auto it = w.ground.find(n); if (it == w.ground.end()) continue; const bool dirt = std::string(n) == "rp_mdirt"; const std::vector<SurfTri> T = it->second;
+        for (auto& t : T) { const vec3 cr = cross(t.b - t.a, t.c - t.a); const float A = length(cr) * .5f; const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); if (A < 1e-4f || std::fabs(cr.z) < A) continue; const float dp = far(m), gr = parkGreen(w, m), d = fbm2(m.x * .06f + 3, m.y * .06f + 21, 2);
+            auto rnd = [&]() { float u = g.f(), q = g.f(); if (u + q > 1) { u = 1 - u; q = 1 - q; } return t.a + (t.b - t.a) * u + (t.c - t.a) * q; };
+            cb += A * (river ? .075f : .055f) * ss(.42f, .66f, d) * (dirt ? .35f : 1) * (dp > 1.5f); for (; cb >= 1; cb--) { vec3 p = rnd(); float q = g.f(), h = g.range(.8f, 2.1f) * (g.f() < (river ? .42f : .24f) ? 1.9f : 1.f), r = h * g.range(.5f, .8f); static const char* const SP[] = {"haze", "thicket", "open", "tan", "spirea", "rose", "golden", "spirea"}; int s = std::min(7, int(q * 6 + 2 * fbm2(m.x * .02f, m.y * .02f, 2))); if (far(p) < r + 1.1f) continue; uint8_t c = uint8_t(205 + g.i(45)); plant(w, SP[s], p.x, p.y, r, h, {c, uint8_t(c - 4), uint8_t(c - 8)}, p.z - .04f); nb++; }
+            ch += A * (dirt ? .06f : .24f) * ss(.26f, .56f, fbm2(m.x * .11f + 60, m.y * .11f, 2)) * (dp > 1.f); for (; ch >= 1; ch--) { vec3 p = rnd(); float r = g.range(.45f, .95f), h = g.range(.25f, .60f); if (far(p) < 1.4f) continue; int c = 178 + g.i(50); plant(w, "herb", p.x, p.y, r, h, {uint8_t(c), uint8_t(c + 10), uint8_t(c - 34)}, p.z - .05f); nh++; }
+            if (iv >= 0) { ci += A * 4.5f * ss(.62f, .72f, fbm2(m.x * .05f + 40, m.y * .05f, 2)) * (dp > .8f); for (; ci >= 1; ci--) ivy(rnd()); }
+            if (lf >= 0) { cl += A * .5f; for (; cl >= 1; cl--) { uint8_t q = uint8_t(205 + g.i(50)); w.put(lf, rnd(), g.f() * 6.283f, 0, 0, {q, q, q}, g.range(.9f, 1.7f), g.f()); } }
+            if (tuft[0] >= 0) { ct += A * (dp < 2.5f ? 2.2f : .9f) * gr; for (; ct >= 1; ct--) { vec3 p = rnd(); w.put(tuft[g.i(3)], p, g.f() * 6.283f, 0, 0, {uint8_t(150 + g.i(40)), uint8_t(160 + g.i(35)), 150}, g.range(.8f, 1.6f), g.f()); nt++; } } } }
+    if (iv >= 0) for (auto& f : foot) { if (fbm2(f.y * .06f, 3, 2) < .46f) continue; for (int k = 0; k < 9; k++) { vec3 p{f.x + g.f() * 1.3f, f.y + g.range(-.7f, .7f), 0}; p.z = w.groundZ(p.x, p.y); if (far(p) >= 1) ivy(p); } }
+    fprintf(stderr, "%s planting: %zu bushes, %zu low herbs, %zu ivy, %zu tufts\n", river ? "riverside" : "morningside", nb, nh, ni, nt);
+}
+void morningsidePlant(World& w) { Rng g(1895); if (!w.terrain.parkM.z.empty()) plantPark(w, false, g); if (w.ground.count("rp_wood")) plantPark(w, true, g); }
