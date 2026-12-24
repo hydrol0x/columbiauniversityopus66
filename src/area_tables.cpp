@@ -36,7 +36,7 @@ void build(World& w) {
     // boards on black frames: Pupin plaza (536), Revson plaza (size and places fitted to 978, 980, 984, 986, 1000, 1008, 1180, 1184)
     for (At q : {At{-33.1f, 162.9f, 90}, {-33.1f, 167.8f, 91}, {-33.2f, 172.8f, 89},
         {123.12f, -22.9f, 91}, {123.16f, -28.0f, 89.3f}, {123.2f, -34.5f, 90.3f}, {122.98f, -39.27f, 90}, {124.82f, -39.4f, 89}, {124.0f, -47.65f, 93}}) picnic(w, q.x, q.y, q.deg, .61f, q.y > 100 ? Tint{255, 232, 212} : Tint{});      // the boards of Pupin plaza are younger, still warm (536)
-    for (At q : {At{123.4f, -55.25f, 0}, {127.45f, -68.7f, -1}, {130.3f, -68.05f, -3}, {133.4f, -67.75f, -1.6f}, {137.85f, -67.9f, -1}, {141.0f, -68.05f, 0}}) picnic(w, q.x, q.y, q.deg, .75f);
+    for (At q : {At{123.4f, -55.25f, 0}, {127.45f, -68.7f, -1}, {133.4f, -67.75f, -1.6f}}) picnic(w, q.x, q.y, q.deg, .75f);      // only one stands east of the lawn's corner in September 2026 (744 to 756)
     put(w, "tb_chair", -31.6f, 166.4f, -80);      // one left beside them (520, 536)
     // round tables with loose armchairs: setts before Greene Hall (1072 to 1088, 1144), Furnald's garden (1912), the glass link (1920)
     cafe(w, 150.4f, -53.2f, 30, {{-100, .12f}, {38, .2f}}); cafe(w, 150.8f, -43.3f, 10, {{80, .1f}}); cafe(w, 150.6f, -35.5f, 0, {{-104, .1f}, {74, .12f}, {-14, .3f}}); cafe(w, 151.0f, -28.9f, 70, {{6, .25f}}); cafe(w, 155.5f, -51.35f, 45, {{112, .16f}, {-78, .3f}});
