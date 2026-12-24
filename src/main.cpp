@@ -13,6 +13,7 @@
 #include "lettering.h"
 #include "panel.h"
 #include "render.h"
+#include "rooms.h"
 #include "traffic.h"
 #include "hdr.h"
 #include "meter.h"
@@ -42,7 +43,7 @@ static void stage(World& w) { float x = 0; size_t p = 0; while (p < gStage.size(
 void longStones(Mesh& m);      // world.cpp
 void jointStyle(Mesh& m);      // which walls of pale stone have open joints (world.cpp)
 static bool gNoCaps = false;
-static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.cityRadius = cityRadius; if (!loadWorld(w)) exit(1); buildKit(w); shrubNames(w); loadModels(w); signModels(w); buildGround(w); footprints(w); buildCampus(w); buildStreets(w); buildCity(w); buildHorizon(w); buildProps(w); buildTrees(w); upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); markHomes(w); if (!gNoCaps) addCaps(w); buildBorders(w); jointStyle(w.st); longStones(w.st); if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t); }
+static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.cityRadius = cityRadius; if (!loadWorld(w)) exit(1); buildKit(w); shrubNames(w); loadModels(w); signModels(w); buildGround(w); footprints(w); buildCampus(w); buildStreets(w); buildCity(w); buildHorizon(w); buildProps(w); buildTrees(w); upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); assignRooms(w); if (!gNoCaps) addCaps(w); buildBorders(w); jointStyle(w.st); longStones(w.st); if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t); }
 static float gDay = -1;      // --day MMDD: the day of the year that the plants show, whatever the light
 static void teleport(App& a, float x, float y, float yawDeg) { a.me.teleport(x, y, yawDeg); a.feel.reset(); a.me.look(a.cam, 0); a.cam.yaw = yawDeg * PI / 180; a.cam.pitch = 0; }
 static const struct { const char* n; float x, y, yaw; } kSpots[] = {{"College Walk, Broadway gate", -114, -104.7f, 0}, {"Low Plaza", -.5f, -84, 90}, {"Alma Mater", 7, -58, 118}, {"South Lawn and Butler Library", -.5f, -122, 270}, {"St Paul's Chapel", 47, 2, -4}, {"Uris Hall and the Curl", 9, 40, 110}, {"Avery Hall", 30, 26, 18}, {"Van Am Quad", 78, -168, -120}, {"Revson Plaza", 150, -22, -140}, {"Broadway at 116th Street", -148, -96, -28}, {"Barnard College", -158, -6, 160}, {"Amsterdam Avenue at 116th", 128, -92, 100}, {"Riverside Church", -338, 262, 48}, {"Grant's Tomb", -380, 400, 80}, {"Riverside Park and the Hudson", -352, 120, 172}};
@@ -211,12 +212,12 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
     }
     return 0;
 }
-// A walk as the window shows it, by a script, frame by frame at 30 a second into DIR: "light PRESET or at:...", "at X Y YAW PITCH", "third 0|1 [METRES]", "feel 0|1|2 [STRENGTH]", "keep N" (every Nth frame), "name WORD", and
+// A walk as the window shows it, by a script, frame by frame at 30 a second into DIR: "light PRESET or at:...", "then at:..." (the same, but changing as in the window), "wait SECONDS" (no pictures), "at X Y YAW PITCH", "third 0|1 [METRES]", "feel 0|1|2 [STRENGTH]", "keep N" (every Nth frame), "name WORD", and
 // "go SECONDS KEYS [TURN PITCH]": KEYS out of w a s d, f (Shift), r (sprint), j (jump), c (crouch) or -, TURN and PITCH in degrees a second.
 static int film(App& a, const std::string& list, const std::string& dir, int W, int H) {
     { std::error_code ec; std::filesystem::create_directories(dir, ec); } gHeadless = true; std::istringstream f(readText(list)); std::string l, name = "f"; int keep = 1, n = 0, shot = 0; const float dt = 1 / 30.f; a.r.setPreset(0);
     while (std::getline(f, l)) { std::istringstream q(l); std::string c, s; if (!(q >> c) || c[0] == '#') continue; float x = 0, y = 0, z = 0, p = 0;
-        if (c == "light") { q >> s; Moment m; if (parseMoment(s.c_str(), m)) a.r.setMoment(m, true); else for (int i = 0; i < kPresetCount; i++) if (s == kPresets[i].id) a.r.setPreset(i); } else if (c == "at") { q >> x >> y >> z >> p; teleport(a, x, y, z); a.cam.pitch = p * PI / 180; a.r.forget(); } else if (c == "third") { q >> x; a.me.set.third = x > 0; if (q >> y) a.me.set.far = y; } else if (c == "feel") { q >> x; a.feel.mode = int(x); if (q >> y) a.feel.strength = y; } else if (c == "keep") q >> keep; else if (c == "name") { q >> name; shot = 0; }
+        if (c == "wait") { q >> x; std::fill(gFake, gFake + 512, 0); for (int k = 0; k < int(x / dt + .5f); k++) { update(a, dt); a.r.people.clear(); a.r.frame(a.shown, dt, 0); } { const WeatherNow& n = weatherNow(); fprintf(stderr, "after %.1f s: rain %.2f mm/h, snow %.2f, wet %.3f, depth %.3f m\n", x, n.rain, n.snow, n.wet, n.depth); } } else if (c == "light" || c == "then") { q >> s; Moment m; if (parseMoment(s.c_str(), m)) a.r.setMoment(m, c == "light"); else for (int i = 0; i < kPresetCount; i++) if (s == kPresets[i].id) a.r.setPreset(i); } else if (c == "at") { q >> x >> y >> z >> p; teleport(a, x, y, z); a.cam.pitch = p * PI / 180; a.r.forget(); } else if (c == "third") { q >> x; a.me.set.third = x > 0; if (q >> y) a.me.set.far = y; } else if (c == "feel") { q >> x; a.feel.mode = int(x); if (q >> y) a.feel.strength = y; } else if (c == "keep") q >> keep; else if (c == "name") { q >> name; shot = 0; }
         else if (c == "go") { q >> x >> s >> y >> z; std::fill(gFake, gFake + 512, 0); const int m = int(x / dt + .5f); for (int k = 0; k < m; k++) { for (char h : s) if (const int key = h == 'w' ? GLFW_KEY_W : h == 'a' ? GLFW_KEY_A : h == 's' ? GLFW_KEY_S : h == 'd' ? GLFW_KEY_D : h == 'f' || h == 'r' ? GLFW_KEY_LEFT_SHIFT : h == 'j' ? GLFW_KEY_SPACE : h == 'c' ? GLFW_KEY_LEFT_CONTROL : 0) gFake[key] = h == 'r' ? k != 2 : 1; a.cam.yaw += y * dt * PI / 180; a.cam.pitch += z * dt * PI / 180;
                 update(a, dt); a.body.day = a.r.dayShown; a.body.step(a.me.s, dt); a.r.people.clear(); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); a.r.frame(a.shown, dt, 0); if (n++ % keep == 0) { std::vector<uint8_t> px; a.r.capture(px); char o[80]; snprintf(o, sizeof o, "/%s_%04d.jpg", name.c_str(), shot++); stbi_write_jpg((dir + o).c_str(), W, H, 3, px.data(), 90); } } } }
     return 0;
