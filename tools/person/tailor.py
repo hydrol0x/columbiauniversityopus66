@@ -105,7 +105,7 @@ for name in A[3:]:
     g = dict(ao=img[..., 3], rest=img[..., 4:7], ring_top=img[..., 7], ring_low=img[..., 8], ring_arm=img[..., 9], seam=img[..., 10], bump=img[..., 11], quilt=img[..., 12], nx=img[..., 13], uv=img[..., 14:16]); E = np.linalg.norm(rest[tri_v[:, 1]] - rest[tri_v[:, 0]], axis=1).sum() / np.linalg.norm(uv[lp[:, 1]] - uv[lp[:, 0]], axis=1).sum() / N; g['px'] = E; print(name, '%.2f mm a texel, %.0f %% of the square used' % (E * 1000, hit.mean() * 100), len(rings), 'openings')
     p_ = g['rest']; g['along'] = np.where(np.abs(g['nx']) > .75, p_[..., 1], np.where(p_[..., 2] < 9, np.arctan2(p_[..., 1], p_[..., 0] + 1e-6) * .16, 0)); c, rough, H = paint(name, g, hit)
     # ranges
-    keep = None if name == 'jeans' else np.clip((.11 - D['ring_arm']) / .02, 0, 1); lods = ranges(o, v, hn, w, RANGES[name], keep)
+    keep = None if name in ('jeans', 'tee') else np.clip((.11 - D['ring_arm']) / .02, 0, 1); lods = ranges(o, v, hn, w, RANGES[name], keep)
     if keep is not None: print('   within 9 cm of the cuffs', [int((np.linalg.norm(x['v'][x['tri'][:, 0]][:, None] - v[arms][None, ::4], axis=2).min(1) < .09).sum()) for x in lods], 'triangles')
     L = lods[0]; nm, ok = raster.bake(L['v'], L['n'], L['uv'], L['tri'], hnm, hit, N); gy, gx = np.gradient(H, E); nm[..., 0] -= gx * nm[..., 2]; nm[..., 1] += gy * nm[..., 2]; nm /= np.linalg.norm(nm, axis=-1, keepdims=True); A8 = np.clip(raster.spread(np.dstack([np.power(np.clip(c, 0, 1), 1 / 2.2), np.clip(.18 + .92 * g['ao'], 0, 1)]), hit), 0, 1); B8 = np.clip(raster.spread(np.dstack([nm[..., 0] * .5 + .5, nm[..., 1] * .5 + .5, rough]), ok), 0, 1)
     open_v = v[np.concatenate(rings)]; lods = [hemmed(x, open_v) if i < 2 else x for i, x in enumerate(lods)]

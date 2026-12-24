@@ -52,7 +52,7 @@ def ranges(o, v, hn, w, sizes, keep=None):
     lods = []
     for want in sizes:
         q = o.copy(); q.data = m.copy(); sc.collection.objects.link(q); q.data.vertices.foreach_set('co', v.ravel()); mod = q.modifiers.new('d', 'DECIMATE'); mod.ratio = min(1, want / len(lp)); mod.use_collapse_triangulate = True
-        if keep is not None:
+        if keep is not None and want == max(sizes):      # (in the simpler ones the rest would starve)
             vg = q.vertex_groups.new(name='less')
             for i, x in enumerate(keep): vg.add([i], float(1 - .8 * x), 'REPLACE')
             mod.vertex_group = 'less'; mod.vertex_group_factor = 3
