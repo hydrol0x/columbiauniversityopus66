@@ -7,8 +7,10 @@
 #include "player.h"
 #include "lettering.h"
 #include "render.h"
+#include "hdr.h"
 #include "meter.h"
 #include "robot.h"
+#include "sound.h"
 #include "stb_image_write.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -53,7 +55,7 @@ static void clockKeys(App& a, float dt) {
 }
 static void update(App& a, float dt) {
     auto K = [&](int k) { return down(a, k); }; Camera& c = a.cam; float f = (K(GLFW_KEY_W) || K(GLFW_KEY_UP)) - (K(GLFW_KEY_S) || K(GLFW_KEY_DOWN)), s = (K(GLFW_KEY_D) || K(GLFW_KEY_RIGHT)) - (K(GLFW_KEY_A) || K(GLFW_KEY_LEFT)); bool run = K(GLFW_KEY_LEFT_SHIFT);
-    for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k)) choosePreset(a, k); if (pressed(a, GLFW_KEY_F)) { a.me.fly(!a.me.s.flying); } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_T)) a.r.dayOn = !a.r.showDay(); if (pressed(a, GLFW_KEY_TAB)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
+    for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k)) choosePreset(a, k); if (pressed(a, GLFW_KEY_F)) { a.me.fly(!a.me.s.flying); } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_J)) hdrAsk(!hdrAsked()); if (pressed(a, GLFW_KEY_N)) soundSet(SND_MUTE, 1 - soundGet(SND_MUTE)); if (pressed(a, GLFW_KEY_T)) a.r.dayOn = !a.r.showDay(); if (pressed(a, GLFW_KEY_TAB)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
     if (pressed(a, GLFW_KEY_EQUAL)) a.r.resize(a.r.W, a.r.H, a.r.scale < .99f && a.r.scale > .87f ? 1.f : std::min(1.5f, a.r.scale + .1f)); if (pressed(a, GLFW_KEY_MINUS)) a.r.resize(a.r.W, a.r.H, std::max(.4f, a.r.scale - .1f)); if (pressed(a, GLFW_KEY_R)) a.r.ssrOn = !a.r.ssrOn; a.r.expoBias += dt * ((K(GLFW_KEY_PERIOD) ? 1.f : 0) - (K(GLFW_KEY_COMMA) ? 1.f : 0)); clockKeys(a, dt);
     Intent in; in.ahead = f; in.aside = s; in.run = run; in.jump = K(GLFW_KEY_SPACE); in.up = float(K(GLFW_KEY_E) || in.jump) - float(K(GLFW_KEY_Q)); in.yaw = c.yaw; in.pitch = c.pitch; a.me.update(in, dt); a.me.look(c);
 }
@@ -65,7 +67,7 @@ static float text(std::vector<float>& o, float x, float y, float px, const std::
 }
 static void drawHud(App& a, int w, int h, float dt) {
     std::vector<float> v; float k = std::max(1.f, h / 900.f); vec4 c{1, 1, 1, .92f}, sh{0, 0, 0, .55f}; auto T = [&](float x, float y, float px, const std::string& s, float al = 1) { text(v, x + k, y + k, px, s, {0, 0, 0, sh.w * al}); text(v, x, y, px, s, {1, 1, 1, c.w * al}); };
-    if (a.help) { const char* L[] = {"W A S D to walk, mouse to look", "Shift to run, Space to jump", "F to fly (E up, Q down)", "T to put on or take off the winter covers", "Tab to jump between places", "1-6 to change the light", "[ and ] to move the clock, with Shift the date", "V to change the weather", "+ and - for render scale", "H to hide this"}; float y = h - 34 * k - 10 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f); y += 22 * k; } char b[96]; snprintf(b, sizeof b, "%s   %.0f fps   render scale %.0f %%", a.r.look.name, a.fps, a.r.scale * 100); T(28 * k, 24 * k, 16 * k, b, .85f); }
+    if (a.help) { const char* L[] = {"W A S D to walk, mouse to look", "Shift to run, Space to jump", "F to fly (E up, Q down)", "T to put on or take off the winter covers", "Tab to jump between places", "1-6 to change the light", "[ and ] to move the clock, with Shift the date", "V to change the weather", "N to turn the sound off and on", "J for highlights brighter than white (HDR)", "+ and - for render scale", "H to hide this"}; float y = h - 34 * k - 12 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f); y += 22 * k; } char b[96]; snprintf(b, sizeof b, "%s   %.0f fps   render scale %.0f %%", a.r.look.name, a.fps, a.r.scale * 100); T(28 * k, 24 * k, 16 * k, b, .85f); }
     if (a.clock > 0 && a.r.day.on) {      // the bar at the foot: the hours of the day, light and dark as the sun has it, and where we are in the year
         const float al = std::min(1.f, a.clock), X0 = w * .5f - 300 * k, X1 = w * .5f + 300 * k, Y = h - 46 * k; const Moment& m = a.r.day.m; auto R = [&](float x0, float y0, float x1, float y1, vec4 q) { for (vec2 p : {vec2{x0, y0}, vec2{x1, y0}, vec2{x1, y1}, vec2{x0, y0}, vec2{x1, y1}, vec2{x0, y1}}) v.insert(v.end(), {p.x, p.y, -1, -1, q.x, q.y, q.z, q.w * al}); };
         R(X0 - 16 * k, Y - 38 * k, X1 + 16 * k, Y + 34 * k, {.03f, .05f, .07f, .55f}); for (int i = 0; i < 96; i++) { Moment q = m; q.hour = (i + .5f) / 4; const float s = std::asin(sunAt(q).z) * 180 / PI, d = smoothstep(-8, 8, s), g = std::exp(-s * s / 20); R(mixf(X0, X1, i / 96.f), Y, mixf(X0, X1, (i + 1) / 96.f), Y + 8 * k, {mixf(.10f, .52f, d) + .45f * g, mixf(.14f, .74f, d), mixf(.26f, .95f, d) - .35f * g, 1}); }
@@ -79,7 +81,7 @@ static void tick() {
     { double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); int ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (cw >= 16 && ch >= 16 && (int(cw) != ow || int(ch) != oh)) glfwSetWindowSize(a.win, int(cw), int(ch)); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); } }
 #endif
     int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask); if (pressed(a, GLFW_KEY_ESCAPE)) { glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); a.grabbed = false; }
-    update(a, dt); a.r.frame(a.cam, dt, 0); if (a.hud) drawHud(a, w, h, dt); glfwSwapBuffers(a.win);
+    update(a, dt); soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt); const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } a.r.frame(a.cam, dt, out); if (a.hud) drawHud(a, w, h, dt); hdrShow(a.win);
 }
 static void onMouse(GLFWwindow*, double x, double y) { App& a = *A; double dx = x - a.mx, dy = y - a.my; a.mx = x; a.my = y; if (!a.grabbed || std::fabs(dx) > 400 || std::fabs(dy) > 400) return; a.cam.yaw -= float(dx) * .0021f; a.cam.pitch = clampf(a.cam.pitch - float(dy) * .0021f, -1.5f, 1.5f); }
 static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS && !A->grabbed) { glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_DISABLED); glfwGetCursorPos(w, &A->mx, &A->my); A->grabbed = true; } }
@@ -89,7 +91,7 @@ static float dayOf(const std::string& s) { static const int m[12] = {0, 31, 59, 
 static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) { { std::error_code ec; std::filesystem::create_directories(dir, ec); }
     std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l;
     while (std::getline(in, l)) {
-        if (l == "reload") { a.r.reload(); continue; }
+        if (l == "reload") { a.r.reload(); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
         if (l.rfind("tune ", 0) == 0) { float* q = a.r.tune; sscanf(l.c_str() + 5, "%f %f %f %f %f %f %f %f", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6, q + 7); continue; }
         if (l.rfind("scale ", 0) == 0) { a.r.resize(W, H, float(atof(l.c_str() + 6))); continue; } if (l.rfind("move", 0) == 0) { if (l.size() > 5) setenv("MOVE", l.c_str() + 5, 1); else unsetenv("MOVE"); continue; }
         char nm[64], pr[40]; float x, y, z, yaw, pit, fov, roll = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %39s %f %f %f %f %f %f %f", nm, pr, &x, &y, &z, &yaw, &pit, &fov, &roll) < 8) continue;
@@ -102,7 +104,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
             for (int f = int(n) - 1; f >= 0; f--) { a.cam = to; a.cam.yaw -= tu * f * PI / 180; a.cam.p = to.p - (fw * fo + rt * as) * float(f); a.r.frame(a.cam, .016f, 0); }
             std::vector<uint8_t> px; a.r.capture(px); const std::string out = dir + "/" + nm + ".png"; stbi_write_png(out.c_str(), W, H, 3, px.data(), W * 3); fprintf(stderr, "%s moved\n", nm); continue; }
         a.r.accum = frames > 0 ? 0 : -1; for (int f = 0; f < std::max(1, std::abs(frames)); f++) a.r.frame(a.cam, .016f, 0);
-        if (getenv("HUDSHOT")) { a.clock = 3; drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3);
+        if (getenv("HUDSHOT")) { a.clock = 3; drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3); if (getenv("HDRSHOT")) hdrTest(a.r, a.cam, out);
         if (const char* e = getenv("MEASURE")) if (*e == '2') { std::vector<float> v; a.r.linear(v); if (FILE* o = fopen((out + ".lin").c_str(), "wb")) { fwrite(v.data(), 4, v.size(), o); fclose(o); } }
         if (getenv("MEASURE")) { std::vector<uint8_t> m; std::vector<float> d; a.r.measure(a.cam, m, d); if (FILE* o = fopen((out + ".msr").c_str(), "wb")) { int32_t hd[2] = {a.r.rw, a.r.rh}; float cm[8] = {a.cam.p.x, a.cam.p.y, a.cam.p.z, a.cam.yaw, a.cam.pitch, a.cam.fov, a.cam.roll, a.w.groundZ(a.cam.p.x, a.cam.p.y)}; fwrite(hd, 4, 2, o); fwrite(cm, 4, 8, o); fwrite(m.data(), 1, m.size(), o); fwrite(d.data(), 4, d.size(), o); fclose(o); } }
         if (const char* e = getenv("TRUTH")) { std::vector<float> v; SkyMap now; if (a.r.day.on) a.r.day.picture(a.r, now); truth(a.r.look, a.cam, W, H, atoi(e), v, a.r.day.on ? &now : nullptr); if (FILE* o = fopen((out + ".truth").c_str(), "wb")) { int32_t hd[2] = {W, H}; fwrite(hd, 4, 2, o); fwrite(v.data(), 4, v.size(), o); fclose(o); } }
@@ -137,16 +139,17 @@ extern "C" {
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tex, float city, float scale, float range, int shadow) {
     static App app; A = &app; App& a = app; setAssetRoot("/"); if (!glfwInit()) return 1; glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_ALPHA_BITS, 0); glfwWindowHint(GLFW_DEPTH_BITS, 0); a.win = glfwCreateWindow(W, H, "Morningside", nullptr, nullptr); if (!a.win) return 2; glfwMakeContextCurrent(a.win);
     auto ctx = emscripten_webgl_get_current_context(); if (!emscripten_webgl_enable_extension(ctx, "EXT_color_buffer_float")) return 3; for (const char* e : {"OES_texture_float_linear", "EXT_texture_filter_anisotropic", "EXT_float_blend"}) emscripten_webgl_enable_extension(ctx, e);
-    a.r.web = true; a.r.bc = emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc") && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc_srgb"); a.r.texSize = tex; a.r.scale = scale; a.r.instRange = range; a.r.shadowSize = shadow; buildAll(a.w, city); a.me.build(a.w); a.r.init(a.w); enter(a, 0, scale); emscripten_set_main_loop(tick, 0, 0); return 0;
+    a.r.web = true; a.r.bc = emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc") && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc_srgb"); a.r.texSize = tex; a.r.scale = scale; a.r.instRange = range; a.r.shadowSize = shadow; buildAll(a.w, city); a.me.build(a.w); soundStart(a.w, a.me.col); a.r.init(a.w); enter(a, 0, scale); emscripten_set_main_loop(tick, 0, 0); return 0;
 }
 EMSCRIPTEN_KEEPALIVE void web_light(int) { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else setMoment(*A, A->wantAt); } }
 EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) teleport(*A, x, y, yawDeg); }
 }
 #else
 int main(int argc, char** argv) {
-    static App app; A = &app; App& a = app; std::string shotList, shotDir = ".", bakeId, walkFile, where, robotCsv = "?"; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 0; bool full = false, speed = false;
-    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--day") gDay = dayOf(nx()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--gaps") { gNoCaps = true; buildAll(a.w, 1e9f); return findGaps(a.w); } else if (s == "--robot") robotCsv = nx(); else if (s == "--where") where = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; else if (s == "--bench") speed = true; else { fprintf(stderr, "unknown option %s\nmorningside [--size W H] [--fullscreen] [--bench] [--preset 1..%d] [--scale S] [--tex 1024] [--city M] [--assets DIR]\n            [--shots LIST DIR [--frames N]] [--walk FILE] [--robot CSV] [--bake ID] [--gaps] [--buildings]\n", s.c_str(), kPresetCount); return 2; } }
+    static App app; A = &app; App& a = app; std::string shotList, shotDir = ".", bakeId, walkFile, where, robotCsv = "?"; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 0; bool full = false, speed = false, silent = false; std::string listen, listenTo;
+    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--day") gDay = dayOf(nx()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--listen") { listen = nx(); listenTo = nx(); } else if (s == "--silent") silent = true; else if (s == "--gaps") { gNoCaps = true; buildAll(a.w, 1e9f); return findGaps(a.w); } else if (s == "--robot") robotCsv = nx(); else if (s == "--where") where = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; else if (s == "--bench") speed = true; else if (s == "--hdr") hdrAsk(true); else if (s == "--hdr-info") return hdrInfo(); else { fprintf(stderr, "unknown option %s\nmorningside [--size W H] [--fullscreen] [--hdr] [--hdr-info] [--bench] [--preset 1..%d] [--scale S] [--tex 1024] [--city M] [--assets DIR]\n            [--shots LIST DIR [--frames N]] [--walk FILE] [--robot CSV] [--bake ID] [--gaps] [--buildings]\n", s.c_str(), kPresetCount); return 2; } }
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
+    if (!listen.empty()) { buildAll(a.w, city); return soundListen(a.w, listen, listenTo); }
     if (!walkFile.empty()) { buildAll(a.w, city); return walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }
     if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
@@ -156,11 +159,11 @@ int main(int argc, char** argv) {
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1);
     a.r.texSize = tex; a.r.scale = a.r.ask = scale; buildAll(a.w, city); rss("world built"); if (const char* e = getenv("TRUTHAT")) { vec2 at{0, 0}; sscanf(e, "%f,%f", &at.x, &at.y); truthInit(a.w, at); }      // before the renderer sorts the props into cells of its own
-    if (shotList.empty() && !speed) { a.me.build(a.w); rss("collision"); }      // needs the meshes, which init() gives away
+    if (shotList.empty() && !speed) { a.me.build(a.w); rss("collision"); if (!silent) soundStart(a.w, a.me.col); }      // needs the meshes, which init() gives away
     a.r.init(a.w);
     if (!shotList.empty()) { dropPlans(a.w); rss("ready"); a.r.resize(W, H, scale > 0 ? scale : 1); return shots(a, shotList, shotDir, W, H, frames); }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
     enter(a, preset, scale); while (!glfwWindowShouldClose(a.win)) tick();
-    glfwTerminate(); return 0;
+    soundStop(); glfwTerminate(); return 0;
 }
 #endif
