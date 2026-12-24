@@ -551,7 +551,7 @@ void cafe(World& w) {      // glass link between Journalism and Furnald: an uppe
     b.tint = {}; b.quad({xw - .3f, y0, zt + .08f}, {xe, y0, zt + .08f}, {xe, y1, zt + .08f}, {xw - .3f, y1, zt + .08f}, M_ROOFTAR); b.quad({xl - 3.2f, y1, zm - .06f}, {xe, y1, zm - .06f}, {xe, y0, zm - .06f}, {xl - 3.2f, y0, zm - .06f}, M_ALU); for (float y : {-143.7f}) light(w, {xl - 1.2f, y, zm - .4f}, WARM, 220, 5);
 }
 void build(World& w) {
-    Building* self = hero(w, 1082164); if (!self) return; self->hero = true; kit(w); statueBlock(w, "jefferson", {.79f, .755f, .69f}, {.79f, .87f, 1.f}, .9f); furniture(w); MeshBuilder& b = w.st; const float L = X1 - X0, H = Y1 - Y0;
+    Building* self = hero(w, 1082164); if (!self) return; self->hero = true; kit(w); statueBlock(w, "jefferson", {1.02f, .96f, .86f}, {.79f, .87f, 1.f}, .9f); furniture(w); MeshBuilder& b = w.st; const float L = X1 - X0, H = Y1 - Y0;
     Face S{{X0, Y0, 0}, 0, L}, E{{X1, Y0, 0}, PI / 2, H}, N{{X1, Y1, 0}, PI, L}, W{{X0, Y1, 0}, -PI / 2, H}; Path up = rectPath(U0, V0, U1, V1);
     const Face uS{{U0, V0, 0}, 0, U1 - U0}, uE{{U1, V0, 0}, PI / 2, V1 - V0}, uN{{U1, V1, 0}, PI, U1 - U0}, uW{{U0, V1, 0}, -PI / 2, V1 - V0};      // brick of the upper storeys
     std::vector<float> cs, cn, us, un, ce{YC - Y0 - 4.27f, YC - Y0, YC - Y0 + 4.27f}, cw{Y1 - YC - 4.27f, Y1 - YC, Y1 - YC + 4.27f}, ue{YC - V0 - 4.27f, YC - V0, YC - V0 + 4.27f}, uw{V1 - YC - 4.27f, V1 - YC, V1 - YC + 4.27f}; for (float x : BX) cs.push_back(x - X0); for (int k = 12; k >= 0; k--) cn.push_back(X1 - NX[k]); for (float x : BX) us.push_back(x - U0); for (int k = 12; k >= 0; k--) un.push_back(U1 - NX[k]);
