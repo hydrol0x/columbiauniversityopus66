@@ -5,8 +5,8 @@
 #include <thread>
 static const float OX = -470, OY = -780; static const int GW = 960, GH = 1420;
 static vec3 colourOf(const Vtx& a, const std::vector<vec3>& mean) {
-    static const vec3 cw[8] = {{.20f, .09f, .07f}, {.36f, .28f, .2f}, {.45f, .40f, .33f}, {.27f, .16f, .12f}, {.4f, .38f, .35f}, {.38f, .2f, .14f}, {.19f, .10f, .09f}, {.34f, .3f, .26f}};
-    if (a.mat == M_CITYWALL) return cw[a.ex[3] & 7]; const MatDef& d = kMat[a.mat]; vec3 m = d.flags == 16 || d.metal > .5f ? vec3{1, 1, 1} : mean[d.layer]; auto t = [](uint8_t c) { return c / 255.f * (c / 255.f); }; return {std::min(.85f, m.x * d.r * t(a.c[0])), std::min(.85f, m.y * d.g * t(a.c[1])), std::min(.85f, m.z * d.b * t(a.c[2]))};
+    static const vec3 cw[8] = {{.150f, .114f, .100f}, {.30f, .255f, .195f}, {.42f, .385f, .32f}, {.20f, .15f, .125f}, {.4f, .38f, .35f}, {.27f, .20f, .16f}, {.155f, .112f, .102f}, {.34f, .3f, .26f}};
+    if (a.mat == M_CITYWALL) return cw[a.ex[3] & 7]; if (a.mat == M_CITYROOF) return vec3{a.c[0] / 255.f * (a.c[0] / 255.f), a.c[1] / 255.f * (a.c[1] / 255.f), a.c[2] / 255.f * (a.c[2] / 255.f)} * .88f; const MatDef& d = kMat[a.mat]; vec3 m = d.flags == 16 || d.metal > .5f ? vec3{1, 1, 1} : mean[d.layer]; auto t = [](uint8_t c) { return c / 255.f * (c / 255.f); }; return {std::min(.85f, m.x * d.r * t(a.c[0])), std::min(.85f, m.y * d.g * t(a.c[1])), std::min(.85f, m.z * d.b * t(a.c[2]))};
 }
 static bool masonry(int m) { for (int k : {M_ECBRICK, M_BRICK_CHAPEL, M_BRICK_WING, M_BRICK_PRESSED, M_STACKBRICK, M_PALESTONE, M_BRICK_HALL, M_BRICK_RED, M_BRICK_BUFF, M_BRICK_PALE, M_BRICK_MIXED, M_LIMESTONE, M_GRANITE, M_GRANITE_PALE, M_PINKGRANITE, M_SCHIST, M_ASHLAR, M_CONCRETE, M_TERRACOTTA, M_MARBLE, M_STONEWALL, M_CITYWALL}) if (m == k) return true; return false; }
 void MirrorMap::build(const World& w, const std::vector<vec3>& mean) {
