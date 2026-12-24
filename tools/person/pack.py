@@ -36,6 +36,16 @@ def sleeves(v, w, J):
         a, b = J[ID['lowerarm' + s]], J[ID['hand' + s]]; T = ((v - a) @ (b - a)) / ((b - a) @ (b - a)); I = [ID[x + s] for x in ('lowerarm', 'lowerarm_twist', 'hand')]; S = w[:, I].sum(1); at = [.2, .3, .4, .5, .6, .75, .85, .95, 1.05, 1.15]
         q = np.stack([np.interp(T, at, y) for y in ([.92, .80, .65, .47, .33, .14, .02, 0, 0, 0], [.08, .20, .35, .53, .67, .86, .91, .80, .38, .02], [0, 0, 0, 0, 0, 0, .07, .20, .62, .98])], 1); k = (np.clip((T - .15) / .2, 0, 1) * (S > .02))[:, None]; w[:, I] = w[:, I] * (1 - k) + q * S[:, None] * k
     return w
+def evencuff(l, J):
+    """the edge of a long sleeve lies in one plane: no corner of the coarser mesh sticks out over the hand"""
+    for s, g in (('_l', 1), ('_r', -1)):
+        a, b = J[ID['lowerarm' + s]], J[ID['hand' + s]]; u = (b - a) / np.linalg.norm(b - a); L = np.linalg.norm(b - a); t = (l.v - a) @ u; r = np.linalg.norm(l.v - a - np.outer(t, u), axis=1); m = (np.asarray(l.w)[:, [ID[x + s] for x in ('lowerarm', 'lowerarm_twist', 'hand')]].sum(1) > .6) & (r < .09) & (t > .6 * L)
+        if m.sum() < 12: continue
+        e1 = np.cross(u, [1., 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(u, e1); mid = l.v[m & (t > t[m].max() - .06)].mean(0); w_ = l.v - mid; an = np.arctan2(w_ @ e2, w_ @ e1); X = np.stack([np.ones(len(an)), np.cos(an), np.sin(an), np.cos(2 * an), np.sin(2 * an)], 1); n = 24; at = ((an / (2 * np.pi) + .5) * n).astype(int) % n; top = np.array([k_[np.argmax(t[k_])] for k_ in (np.nonzero(m & (at == q))[0] for q in range(n)) if len(k_)])      # the lowest corner in each direction, and an even line through them
+        if len(top) < 12: continue
+        wt = np.ones(len(top))
+        for _ in range(12): q = np.linalg.lstsq(X[top] * wt[:, None], t[top] * wt, rcond=None)[0]; d_ = t[top] - X[top] @ q; wt = 1 / np.sqrt(np.maximum(np.abs(d_), .0005))
+        d_ = t - X @ q; over = np.where(m & (d_ > .0015), d_ - .0015, 0); l.v = l.v - np.outer(over if over.max() < .03 else 0 * over, u)
 def shortsleeve(v, w, J):
     """the lower half of a short sleeve and the arm in it move as one: below the armpit both follow the upper arm and its twist bone alone, by the place along the arm"""
     w = np.array(w, float); S = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1))

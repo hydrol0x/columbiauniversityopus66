@@ -105,6 +105,9 @@ for name in A[3:]:
             for _ in range(12): s_ = np.zeros_like(v); np.add.at(s_, en[:, 0], pull_[en[:, 1]]); np.add.at(s_, en[:, 1], pull_[en[:, 0]]); pull_ = .4 * pull_ + .6 * s_ / cn2
             v = v + pull_; print('   seat: drawn in by %.1f cm at most' % (100 * np.linalg.norm(pull_, axis=1).max()))
         print('   hollows bridged: %.1f cm at most' % (100 * np.linalg.norm(v - v1, axis=1).max()))
+    if len(arms) and name != 'tee':      # the lower sleeve goes with the arm alone, also where it hangs beside the hip and took after that
+        A_ = [ID[b_ + s_] for s_ in ('_l', '_r') for b_ in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; on = np.clip((.30 - D['ring_arm']) / .08, 0, 1); S_ = w[:, A_].sum(1); low_a = [ID['lowerarm' + s_] for s_ in ('_l', '_r')]; print('   sleeves: %d points held by less than half to the arm' % ((on > .99) & (S_ < .5)).sum())
+        keep_ = np.isin(np.arange(w.shape[1]), A_); w = np.where(keep_, w, w * (1 - on)[:, None]); need = 1 - w.sum(1); far__ = S_ < .05; k_ = np.where(rest[:, 1] > 0, low_a[0], low_a[1]); w = np.where(keep_ & ~far__[:, None], w * (1 + need / np.maximum(w[:, A_].sum(1), 1e-6))[:, None], w); rest_ = 1 - w.sum(1); w[np.arange(len(w)), k_] += np.where(far__, rest_, 0)
     # the draped shape is the fine one
     tri_v = vi[lp]; v = unfold(v, tri_v); hn = pack.normals(v, tri_v); own = BVHTree.FromPolygons(v.tolist(), f); others = [trees['body']]
     for u in UNDER[name]:

@@ -96,7 +96,7 @@ def hemmed(L, openings=None, deep=.014, thick=.0035):
         for i in range(3): a, b = q[i], q[(i + 1) % 3]; k = (min(at[a], at[b]), max(at[a], at[b])); seen.setdefault(k, []).append((a, b))
     rim = [x[0] for x in seen.values() if len(x) == 1]
     if openings is not None and rim:      # elsewhere the two sides of a seam have come apart in the simpler mesh: closed, not hemmed
-        ids = np.unique(np.array(rim)); d = np.array([np.linalg.norm(openings - v[a], axis=1).min() for a in ids]); real = dict(zip(ids.tolist(), d < .012)); loose = [a for a in ids if not real[a]]; v = v.copy(); spots = {at[a]: v[a].copy() for a in loose}
+        ids = np.unique(np.array(rim)); d = np.array([np.linalg.norm(openings - v[a], axis=1).min() for a in ids]); real = dict(zip(ids.tolist(), d < .030)); loose = [a for a in ids if not real[a]]; v = v.copy(); spots = {at[a]: v[a].copy() for a in loose}
         for k, p in spots.items():
             o = [(np.linalg.norm(q - p), j) for j, q in spots.items() if j != k]
             if o and min(o)[0] < .010: v[at == k] = (p + spots[min(o)[1]]) / 2
