@@ -1,0 +1,140 @@
+{
+ "ada": {
+  "female": 1,
+  "age": 0.05,
+  "weight": -0.45,
+  "muscle": 0,
+  "race": {
+   "african": 0.85,
+   "caucasian": 0.15
+  },
+  "ideal": 0.45,
+  "height": 0.945,
+  "skin": "young_african_female",
+  "hair": "afro01 braid01",
+  "face": {
+   "head/head-oval": 0.35,
+   "nose/nose-point-width-incr": 0.1,
+   "mouth/mouth-scale-horiz-incr": 0.15,
+   "cheek/%s-cheek-bones-incr": 0.3,
+   "chin/chin-width-decr": 0.2
+  }
+ },
+ "mei": {
+  "female": 1,
+  "age": 0.08,
+  "weight": -0.25,
+  "muscle": -0.1,
+  "race": {
+   "asian": 0.9,
+   "caucasian": 0.1
+  },
+  "ideal": 0.3,
+  "height": 0.925,
+  "skin": "young_asian_female",
+  "hair": "long01 ponytail01",
+  "face": {
+   "head/head-round": 0.25,
+   "nose/nose-scale-horiz-decr": 0.12,
+   "chin/chin-height-decr": 0.2,
+   "eyes/%s-eye-scale-incr": 0.08,
+   "mouth/mouth-scale-horiz-decr": 0.12
+  }
+ },
+ "ruth": {
+  "female": 1,
+  "age": 0.45,
+  "weight": 0.42,
+  "muscle": 0,
+  "race": {
+   "caucasian": 0.85,
+   "asian": 0.15
+  },
+  "ideal": 0.05,
+  "height": 0.94,
+  "skin": "middleage_caucasian_female",
+  "hair": "bob01 ponytail01",
+  "face": {
+   "head/head-square": 0.2,
+   "nose/nose-hump-incr": 0.25,
+   "cheek/%s-cheek-volume-incr": 0.2,
+   "chin/chin-width-incr": 0.12
+  }
+ },
+ "ines": {
+  "female": 1,
+  "age": 0.85,
+  "weight": 0.22,
+  "muscle": -0.15,
+  "race": {
+   "african": 0.7,
+   "caucasian": 0.3
+  },
+  "ideal": 0,
+  "height": 0.915,
+  "skin": "old_african_female",
+  "hair": "short03 bob01",
+  "face": {
+   "head/head-round": 0.2,
+   "nose/nose-point-width-incr": 0.15,
+   "cheek/%s-cheek-bones-incr": 0.15
+  }
+ },
+ "kofi": {
+  "female": 0,
+  "age": 0.05,
+  "weight": -0.1,
+  "muscle": 0.25,
+  "race": {
+   "african": 0.9,
+   "caucasian": 0.1
+  },
+  "ideal": 0.4,
+  "height": 1.02,
+  "skin": "young_african_male",
+  "hair": "short04 afro01",
+  "face": {
+   "head/head-rectangular": 0.25,
+   "chin/chin-prominent-incr": 0.15,
+   "mouth/mouth-scale-horiz-incr": 0.1
+  }
+ },
+ "jun": {
+  "female": 0,
+  "age": 0.42,
+  "weight": 0.1,
+  "muscle": -0.1,
+  "race": {
+   "asian": 0.9,
+   "caucasian": 0.1
+  },
+  "ideal": 0.1,
+  "height": 0.975,
+  "skin": "middleage_asian_male",
+  "hair": "short01 short03",
+  "face": {
+   "head/head-diamond": 0.2,
+   "nose/nose-point-width-decr": 0.1,
+   "chin/chin-height-incr": 0.1
+  }
+ },
+ "walt": {
+  "female": 0,
+  "age": 0.85,
+  "weight": 0.5,
+  "muscle": -0.1,
+  "race": {
+   "caucasian": 1.0
+  },
+  "ideal": 0,
+  "height": 1.0,
+  "skin": "old_caucasian_male",
+  "hair": "short02 short04",
+  "face": {
+   "head/head-square": 0.25,
+   "nose/nose-hump-incr": 0.3,
+   "nose/nose-scale-vert-incr": 0.2,
+   "ears/%s-ear-scale-incr": 0.2
+  }
+ }
+}
