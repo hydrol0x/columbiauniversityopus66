@@ -6,6 +6,7 @@ vec3 moonSky(vec3 D, float clear) {      // a grey ball lit by the sun from wher
     if (m > .7) l += (.5 - .5 * dot(uMoon.xyz, uSunDir.xyz)) * 6.4e-5 * (hgMoon(m, .90) * .5 + hgMoon(m, .6)) * mix(.10, 1., sat((1. - clear) * 3.) * smoothstep(0., .25, clear)); return vec3(1., .93, .80) * (uMoon.w * l);
 }
 float lampThrow(float kind, float down) {      // against a lamp that shines alike to all sides; down: 1 straight below
+    if (kind > 3.5) return 5. * smoothstep(.42, .97, down); if (kind > 2.5) return 2.6 * smoothstep(.05, .5, -down);
     return kind > 1.5 ? smoothstep(.02, .24, down) * mix(3.1, 1.2, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
 }
 float lampDepth(vec2 u, vec2 tile, float R, float map) { vec2 p = (tile + clamp(u, .5 / R, 1. - .5 / R)) * R / 2048.; return textureLod(uSM, vec3(p, map), 0.).r; }
@@ -20,21 +21,22 @@ vec2 lampSeen(vec3 P, vec3 N, vec3 C, float reach, vec4 l2, float rnd, bool crow
     return mix(vec2(1., 0.), vec2(s, thr), l2.y);
 }
 vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float metal, int cls, bool crown, float ao, float rnd) {
-    ivec2 G = ivec2(textureSize(uLG, 0).x / 5, textureSize(uLG, 0).y), cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, G))) return vec3(0); bool old = uHour.w < .5; if (old) cell.x += G.x * 3; uvec4 A = texelFetch(uLG, cell, 0); if (A.x == 0u) return vec3(0); uvec4 B = A.w > 0u ? texelFetch(uLG, cell + ivec2(G.x, 0), 0) : uvec4(0u); vec3 col = vec3(0);
-    for (int i = 0; i < 8; i++) {
-        uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; int k = int(id) - 1; vec4 l0 = texelFetch(uLights, ivec2(0, k), 0); vec4 l2 = texelFetch(uLights, ivec2(2, k), 0); if (!old) l0.w = l2.w; vec3 L = l0.xyz - P; float d2 = dot(L, L), w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float dl = sqrt(d2); L /= dl; float nl = dot(N, L); if (!old && nl <= 0. && cls != 2) continue;
+    ivec2 G = ivec2(textureSize(uLG, 0).x / 7, textureSize(uLG, 0).y), cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, G))) return vec3(0); bool old = uHour.w < .5; if (old) cell.x += G.x * 3; uvec4 A = texelFetch(uLG, cell, 0); if (A.x == 0u) return vec3(0); vec3 col = vec3(0);
+    if (cls == 2 && !old) { float k = smoothstep(1., 1.25, alb.g / max(alb.r, .001)); alb *= mix(vec3(1), vec3(1.10, .84, 1.05), k); T *= mix(vec3(1), vec3(1.05, .72, 1.), k); }      // green leaves under a lamp are a dull olive in the photographs (red about as strong as green), not lime
+    for (int i = 0; i < (old ? 8 : 16); i++) {      // four at a time: few patches have more than eight
+        int q = i & 3; if (i > 0 && q == 0) A = texelFetch(uLG, cell + ivec2(G.x * (i < 8 ? 1 : i / 4 + 3), 0), 0); uint id = A[q]; if (id == 0u) break; int k = int(id) - 1; vec4 l0 = texelFetch(uLights, ivec2(0, k), 0); vec4 l2 = texelFetch(uLights, ivec2(2, k), 0); if (!old) l0.w = l2.w; vec3 L = l0.xyz - P; float d2 = dot(L, L), w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float dl = sqrt(d2); L /= dl; float nl = dot(N, L); if (!old && nl <= 0. && cls != 2) continue;
         vec4 l1 = texelFetch(uLights, ivec2(1, k), 0); if (l1.w > SWITCH) continue; if (!old) w *= lampThrow(l2.z, L.z); if (w <= 0.) continue; vec2 s = uHour.w > .5 && uSunCol.w <= 0. ? lampSeen(P, N, l0.xyz, l0.w, l2, rnd + float(i) * .37, crown) : vec2(1., 0.); if (s.x + s.y <= 0.) continue;
         float aa = min(1., a + .16 / (2. * dl)); vec3 c = brdf(N, V, L, alb, f0, aa, metal, cls == 2, T * .5) * s.x; if (s.y > 0.) c += T / PI * .5 * s.y;      /* T: what the leaf lets through (leaf.glsl) */ col += c * l1.rgb * (LAMPS * w / max(d2, .06) * mix(1., ao, .6));
     }
     return col;
 }
-// Buildings lit from below by rows of floodlights at their feet (the owner's photographs of December): Butler's front amber, Dodge and Hamilton Halls towards College Walk yellow, Low's columns pale.
+// Buildings lit from below by rows of floodlights at their feet (the owner's photographs of December): Butler's front amber, Dodge and Hamilton Halls towards College Walk yellow while the strings burn in its trees (on 9 September that side is dark), Low's columns pale.
 vec3 floods(vec3 P, vec3 N) {
-    return vec3(1., .67, .34) * 240. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .84, .24) * 1050. * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.);
+    return vec3(1., .67, .34) * 200. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .84, .24) * (uGrid.w > 0. ? 1050. : 0.) * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.);
 }
 // All the lamps farther off, from a table with one entry to 8 m (lampGrid in lampshade.cpp): on open ground together a lux or two.
 vec3 lampsFar(vec3 P, vec3 N) {
-    ivec2 G = ivec2(textureSize(uLG, 0).x / 5, textureSize(uLG, 0).y); vec2 q = (P.xy - uGrid.xy) * uGrid.z - .5, f = fract(q); ivec2 c = ivec2(floor(q)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c + 1, G))) return vec3(0); float E = 0.;
+    ivec2 G = ivec2(textureSize(uLG, 0).x / 7, textureSize(uLG, 0).y); vec2 q = (P.xy - uGrid.xy) * uGrid.z - .5, f = fract(q); ivec2 c = ivec2(floor(q)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c + 1, G))) return vec3(0); float E = 0.;
     for (int i = 0; i < 4; i++) { ivec2 o = ivec2(i & 1, i >> 1); vec4 t = vec4(texelFetch(uLG, c + o + ivec2(G.x * 2, 0), 0)); float S = t.x / 256., H = t.y / 1024., h = P.z - (t.w / 128. - 100.); vec2 V = (vec2(mod(t.z, 256.), floor(t.z / 256.)) - 127.5) / 127.; vec2 g = mix(1. - f, f, vec2(o)); float up = 1. / (1. + max(0., h - 3.) * max(0., h - 3.) * .004); E += g.x * g.y * (H * max(0., N.z) * smoothstep(4.5, 2., h) + S * up * max(0., .20 * length(N.xy) + .55 * dot(V, N.xy))); }
     return vec3(1., .82, .58) * E * 1.9;      // twice what the lamps alone give: walls and paving throw it on, and the photograph of 5 December wants it
 }

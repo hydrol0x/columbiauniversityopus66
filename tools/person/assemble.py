@@ -15,4 +15,7 @@ for pic, ps in LAYERS:
         if not os.path.exists('%s/%s.npz' % (fine, f)): print('not there yet:', f); continue
         z = np.load('%s/%s.npz' % (fine, f)); lods = [pack.Lod(z['v%d' % i], z['uv%d' % i], z['tri%d' % i], z['w%d' % i], shade=z['shade%d' % i] if 'shade%d' % i in z else None) for i in range(int(z['n']))]; parts.append((name, k, kind, lods)); any_ = True
     c = Image.open('%s/%s_c.png' % (fine, src)); c.convert('RGB').save('%s/%02d_%s_c.jpg' % (out, k, ps[0][0]), quality=90, subsampling=0); c.split()[3].save('%s/%02d_%s_h.jpg' % (out, k, ps[0][0]), quality=88); Image.open('%s/%s_n.png' % (fine, src)).convert('RGB').save('%s/%02d_%s_n.jpg' % (out, k, ps[0][0]), quality=90, subsampling=0); k += any_
+for name, _, _, ls in parts:      # cuffs that do not tear when the wrist turns
+    if name.startswith('top'):
+        for l in ls: l.w = pack.sleeves(l.v, l.w, d['joints'])
 pack.write(out + '/body.bin', d['joints'], parts); print(k, 'pictures', '%.1f MB' % (sum(os.path.getsize(f) for f in glob.glob(out + '/*')) / 1e6))

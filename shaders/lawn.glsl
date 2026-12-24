@@ -35,7 +35,8 @@ Turf turf(vec2 p, vec2 ew) {
     if (abs(DAY - 172.) > .5 && GRASSY > 0.) {
         float spring = smoothstep(84., 104., DAY) * (1. - smoothstep(128., 160., DAY)), late = smoothstep(272., 318., DAY), use = smoothstep(236., 256., DAY) * (1. - smoothstep(268., 292., DAY)); t.live *= mix(vec3(1.), vec3(.94, .92, .62), spring) * mix(vec3(1.), vec3(.95, .90, .82), late);
         // the first weeks of term wear the South Lawns down to the soil in places (22 September); they are sown again in October and even green by its end (28 October to 9 November)
-        if (use > 0.) { float s = step(abs(p.x), 57.) * step(-204., p.y) * step(p.y, -118.) * use, k = s * smoothstep(.44, .60, vnoise(p * .052 + 40.) * .62 + vnoise(p * .21 + 8.) * .26 + d * .12); t.dry = max(t.dry, .82 * k); t.bare = max(t.bare, .52 * k); t.vig *= 1. - .5 * k; t.straw = mix(t.straw, vec3(.150, .108, .064), k); }
+        if (use > 0.) { float s = step(abs(p.x), 57.) * step(-204., p.y) * step(p.y, -118.) * use, k = s * smoothstep(.44, .60, vnoise(p * .052 + 40.) * .62 + vnoise(p * .21 + 8.) * .26 + d * .12); k *= .22; t.dry = max(t.dry, .82 * k); t.bare = max(t.bare, .52 * k); t.vig *= 1. - .5 * k; t.straw = mix(t.straw, vec3(.150, .108, .064), k); }      // seldom: the owner's walk late in September finds them whole, with a bald palm of earth here and there
+        float ripe = smoothstep(214., 246., DAY) * (1. - smoothstep(284., 306., DAY)); t.live = mix(t.live, vec3(mix(t.live.r, t.live.g * .74, .8), t.live.g * .93, t.live.b), ripe);      // olive at the end of the summer (472, 1640)
     } return t;      // fit: measured on 21 frames of the film
 }
 // how much of the full stand of blades is drawn at a distance: in each patch the blades with a rank below this are, and they widen to make up for the others
