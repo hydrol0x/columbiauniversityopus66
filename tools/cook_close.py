@@ -37,7 +37,8 @@ bare = block.buffer(2.6, join_style=2).difference(unary_union([kept, area, box(2
 print('bare', [(round(g.area, 1), [round(q, 1) for q in g.bounds]) for g in bare if g.area > .5], file=sys.stderr); area = unary_union([area] + [g.buffer(.004, join_style=2) for g in bare])
 area = area.difference(inner)
 # the bank between the Cathedral School and Morningside Drive: a terrace along the school behind a wall, a path from the gate below it, a shelf under trees and the slope to the pavement
-xs = lambda y: 357.61 - .2745 * (y + 468)      # inner edge of the pavement
+EDGE = [(400, 340.48), (405, 341.77), (420, 345.63), (440, 350.77), (460, 355.71), (485, 362.23), (500, 366.19), (520, 371.58), (548, 379.02)]
+xs = lambda y: float(np.interp(-y, *zip(*EDGE)))      # inner edge of the pavement
 side = Polygon([(xs(-404) - 5.5, -404), (xs(-462) - 5.5, -462), (350.4, -461.6), (347.4, -461.6), (347.5, -506.2), (354.2, -506.2), (354.2, -516.6), (354.6, -520), (354.9, -529), (352.4, -533), (352, -546), (xs(-546) + 3, -546), (xs(-404) + 3, -404)]).difference(street).buffer(0)
 side = max(side.geoms, key=lambda g: g.area) if hasattr(side, 'geoms') else side; area = area.difference(side)
 P = lambda *a: Polygon(a).buffer(0)
@@ -108,11 +109,11 @@ for nm, i, j, r in piece:
 def smooth(a): a = min(max(a, 0), 1); return a * a * (3 - 2 * a)
 walk = LineString([(359, -470.6), (357, -471.8), (352.3, -478.4), (352.6, -488), (353.6, -500), (355.5, -508), (355.7, -516), (356.1, -529), (354.4, -533), (351, -536)]).buffer(1.1, join_style=1); terrace = box(347.3, -506.3, 350.7, -461.5)
 def zs(x, y): q = rim(x, y); return q if q is not None else rim(xs(y) + .12, y)
-pave_z = {k: zs(xs(k), k) for k in range(-546, -403)}; last = 31.
+pave_z = {k: zs(xs(k), k) for k in range(-546, -403)}; last = 34.6
 for k in sorted(pave_z, reverse=True): last = pave_z[k] = pave_z[k] if pave_z[k] is not None else last - .06
 def zpave(y): k = min(max(y, -545.9), -404.1); i = int(np.floor(k)); return pave_z[i] + (pave_z[i + 1] - pave_z[i]) * (k - i)
 def bank(x, y):
-    if abs(x - xs(y)) < .25 and rim(x, y) is not None: return rim(x, y)
+    if abs(x - xs(y)) < .12 and rim(x, y) is not None: return rim(x, y)
     zp = float(np.interp(-y, [471, 478, 496, 508, 516, 524, 532, 540], [31.85, 31.7, 31.75, 32.15, 32.6, 33.1, 33.55, 33.8])); q = Point(x, y); d = xs(y) - x; foot = zpave(y)
     if y > -479:      # behind the court: one slope from its edge to the pavement, or to the path below the gate
         up = z(xs(y) - 5.5, y) if y > -461.6 else 34.65 - .9 * min(max((-y - 466.2) / 11.8, 0), 1)
@@ -120,8 +121,8 @@ def bank(x, y):
         a = min(d / 4.6, walk.distance(q) / 2.6 if y < -466 else 9); return foot + (up - foot) * smooth(a) if y > -470 else zp + (up - zp) * smooth(walk.distance(q) / 2.6) * smooth((353.5 - x) / 2) + (foot - zp) * smooth(1 - d / 2)
     if x < 350.72 and y > -506.3: return 33.75
     w = float(np.interp(-y, [479, 490, 500, 516, 530, 546], [.8, 2.6, 3.6, 4.8, 6.4, 9])); h = zp + .12 * np.sin(x * 1.3 + y * .7) * min(walk.distance(q), 1)
-    if d < w: h = foot + (h - foot) * (1 - (1 - max(d, 0) / w) ** 1.6)
-    return h + (z(x, y) - h) * smooth((-538 - y) / 7)
+    h += (z(x, y) - h) * smooth((-538 - y) / 7)
+    return foot + (h - foot) * (1 - (1 - max(d, 0) / w) ** 1.6) if d < w else h
 cells = []
 for nm, a in (('concrete', walk), ('concrete', terrace), ('leafbed', side)):
     a = shapely.set_precision(a.intersection(side), .002); side = side.difference(a.buffer(.0005)); x0, y0, x1, y1 = a.bounds

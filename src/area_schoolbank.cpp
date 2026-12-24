@@ -4,7 +4,7 @@
 #include "railkit.h"
 namespace {
 using namespace cath;
-float edge(float y) { return 357.61f - .2745f * (y + 468); }      // inner edge of the pavement
+float edge(float y) { return y > -485 ? 355.71f - .2608f * (y + 460) : 362.23f - .2665f * (y + 485); }      // inner edge of the pavement
 // height of the ground laid there, found in the triangles themselves: trees are planted before the world has its lookup
 float onBank(World& w, float x, float y) {
     for (const char* n : {"leafbed", "concrete"}) for (auto& t : w.ground[n]) { const float d = (t.b.x - t.a.x) * (t.c.y - t.a.y) - (t.b.y - t.a.y) * (t.c.x - t.a.x); if (std::fabs(d) < 1e-6f) continue; const float u = ((x - t.a.x) * (t.c.y - t.a.y) - (y - t.a.y) * (t.c.x - t.a.x)) / d, v = ((t.b.x - t.a.x) * (y - t.a.y) - (t.b.y - t.a.y) * (x - t.a.x)) / d; if (u >= -.001f && v >= -.001f && u + v <= 1.002f) return t.a.z + (t.b.z - t.a.z) * u + (t.c.z - t.a.z) * v; }
