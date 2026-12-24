@@ -52,10 +52,12 @@ vec3 carLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float 
         if (i >= uBeams) break; vec4 b0 = uBeam[i * 3]; vec3 D = P - b0.xyz; vec4 b2 = uBeam[i * 3 + 2]; float d2 = dot(D, D); if (d2 > b2.w * b2.w) continue; vec4 b1 = uBeam[i * 3 + 1]; float w = 1. - d2 / (b2.w * b2.w); w *= w;
         if (b0.w > 1.5) { vec3 L = b1.xyz * clamp(dot(D, b1.xyz), -5., 5.) - D; float d = length(L), h = length(L.xy); if (h < b1.w) continue; L /= d; float up = smoothstep(-1.5, -.9, D.z * b1.w / h); if (up > 0.) col += brdf(N, V, L, alb, f0, min(1., a + .3), metal, cls == 2, T * .5) * b2.rgb * (w * up * .5 / (d * (d + 5.)) * mix(1., ao, .6)); continue; }
         if (dot(D, b1.xyz) < -.3) continue; vec3 side = normalize(vec3(-b1.y, b1.x, 0.));
-        for (float s = -1.; s < 2.; s += 2.) {
+        bool one = d2 > 64. && a > .2;      // far off on dry ground the two are one
+        for (float s = one ? 0. : -1.; s < (one ? .5 : 2.); s += 2.) {
             vec3 q = D - side * (s * b1.w); float f = dot(q, b1.xyz); if (f < .03) continue; float r2 = dot(q, q), r = sqrt(r2), g;
             if (b0.w > .5) g = 4. * f / r; else { float x = dot(q, side) / f, y = (q.z - b1.z * f) / f; g = 119. * exp(-x * x * 6.4 - y * y * 34.7) * smoothstep(.022, -.006, y) + .10 * f / r; }
-            col += brdf(N, V, -q / r, alb, f0, min(1., max(a, .10) + .10 / r), metal, cls == 2, T * .5) * b2.rgb * (.5 * g * w / max(r2, .04) * mix(1., ao, .6));
+            g *= (one ? 1. : .5) * w / max(r2, .04); if (g * b2.r < .5 || (cls != 2 && dot(N, q) >= 0.)) continue;      // less than a twentieth of a lux
+            col += brdf(N, V, -q / r, alb, f0, min(1., max(a, .10) + .10 / r), metal, cls == 2, T * .5) * b2.rgb * (g * mix(1., ao, .6));
         }
     }
     gSun = 0.; return col * LAMPS;
