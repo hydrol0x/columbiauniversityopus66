@@ -26,9 +26,9 @@ void keepsTraffic(kept::File&); void keepsRoofs(kept::File&); void keepsSprigs(k
 namespace kept {
 // ---- numbers that tell whether something is the same --------------------------------------------------------------------
 static inline uint64_t mix(uint64_t a, uint64_t b) { const unsigned __int128 m = (unsigned __int128)(a ^ 0x9E3779B97F4A7C15ull) * (b ^ 0xE7037ED1A0B428DBull); return uint64_t(m) ^ uint64_t(m >> 64); }
-static uint64_t sum(const uint8_t* p, size_t n, uint64_t s = 1) {
-    uint64_t a = s, b = s ^ 0x8EBC6AF09C88C6E3ull, w[8]; const size_t all = n; for (; n >= 64; n -= 64, p += 64) { memcpy(w, p, 64); a = mix(w[0] ^ a, w[1]) ^ mix(w[2] ^ a, w[3]); b = mix(w[4] ^ b, w[5]) ^ mix(w[6] ^ b, w[7]); }
-    memset(w, 0, 64); memcpy(w, p, n); for (int k = 0; k < 8; k += 2) a = mix(w[k] ^ a, w[k + 1] ^ b); return mix(a ^ all, b);
+static uint64_t sum(const uint8_t* p, size_t n, uint64_t s = 1) {      // four rows, each of which keeps what it has seen: nothing that follows, zeros least of all, may make them forget it
+    uint64_t a[4] = {s, s ^ 0x8EBC6AF09C88C6E3ull, s ^ 0x589965CC75374CC3ull, s ^ 0x1D8E4E27C47D124Full}, w[8]; const size_t all = n; auto take = [&] { for (int k = 0; k < 4; k++) a[k] = mix(w[k * 2] ^ a[k], w[k * 2 + 1]) + (a[k] << 23 | a[k] >> 41); };
+    for (; n >= 64; n -= 64, p += 64) { memcpy(w, p, 64); take(); } memset(w, 0, 64); if (n) memcpy(w, p, n); take(); return mix(mix(mix(a[0] ^ all, a[1]) ^ a[2], a[3]) + a[0], a[1] ^ a[2]);
 }
 // ---- packing: differences from one record to the next, byte by byte in rows of their own, then what repeats is only named --------------
 static void spread(const uint8_t* s, size_t n, size_t st, uint8_t* d) {      // records of st bytes, a multiple of four
