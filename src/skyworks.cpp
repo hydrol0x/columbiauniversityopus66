@@ -48,6 +48,10 @@ void works(World& w) {
     stand(m, -178.5f, -221.6f, 2.1f, 2.1f, 79.1f, 82.7f); tank(m, -178.5f, -221.6f, 83.0f, 86.7f, 1.62f, M_PAINT, CEDAR, M_PAINT, {46, 50, 52}, 1.0f); boxW(w, {-175.8f, -215.6f, 79.1f}, {-172.4f, -212.0f, 85.2f}, M_CONCRETE, {199, 190, 174}, 16); m.tint = {92, 94, 92}; hip(m, {-176.0f, -215.8f, 85.2f}, {-172.2f, -211.8f, 86.1f}, 1.5f, M_PAINT);
     // the Colosseum at the bend of Riverside Drive and the house beside it: two tanks of zinc on frames, one tarred on a rendered base
     stand(m, -297.0f, -135.0f, 2.6f, 2.0f, 73.0f, 75.6f); tank(m, -297.0f, -135.0f, 75.9f, 79.2f, 1.62f, M_ALU, ZINC, M_ALU, mul(ZINC, .92f), 1.0f); boxW(w, {-294.3f, -129.8f, 73}, {-288.8f, -124.6f, 76.3f}, M_CONCRETE, {226, 216, 192}, 16); tank(m, -291.5f, -127.3f, 76.6f, 79.2f, 1.6f, M_PAINT, TARRED, M_PAINT, {60, 64, 66}, .8f); stand(m, -277.5f, -132.4f, 1.9f, 1.9f, 66.3f, 68.7f); tank(m, -277.5f, -132.4f, 69.0f, 72.6f, 1.68f, M_ALU, ZINC, M_ALU, mul(ZINC, .92f), 1.05f);
+    // the Paterno's lift house, clad in green boards, a white one beside the turret
+    { const Tint GN{66, 142, 122}, WH{214, 220, 226}; boxW(w, {-277.5f, -70.1f, 75.6f}, {-271.8f, -65.8f, 78.55f}, M_PAINT, GN, 16); boxW(w, {-277.6f, -70.2f, 78.55f}, {-271.7f, -65.7f, 78.75f}, M_PAINT, WH); boxW(w, {-279.6f, -66.9f, 75.6f}, {-276.4f, -64.0f, 82.35f}, M_PAINT, GN, 16); boxW(w, {-279.7f, -67.0f, 80.7f}, {-276.3f, -63.9f, 80.85f}, M_PAINT, WH); boxW(w, {-289.4f, -78.4f, 75.6f}, {-286.5f, -70.7f, 79.5f}, M_PAINT, WH, 16); }
+    // the tanks of the two apartment houses above 119th Street that show from the bridge over Amsterdam Avenue (sept 802 s, tour 1008 s)
+    stand(m, 172.6f, 168.0f, 1.9f, 1.9f, 73.4f, 76.1f); tank(m, 172.6f, 168.0f, 76.4f, 80.0f, 1.66f, M_PAINT, CEDAR, M_PAINT, {92, 90, 84}, 1.1f); stand(m, 172.6f, 179.1f, 1.8f, 1.8f, 70.2f, 75.8f); tank(m, 172.6f, 179.1f, 76.1f, 79.0f, 1.55f, M_PAINT, {112, 80, 72}, M_PAINT, {96, 78, 72}, 1.0f);
     m.tint = {}; fprintf(stderr, "skyworks: %zu triangles\n", (m.i.size() - t0) / 3);
 }
 Own reg({}, works, 1);
