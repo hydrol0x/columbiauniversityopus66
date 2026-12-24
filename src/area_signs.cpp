@@ -29,8 +29,8 @@ const Tint BLACK{18, 19, 22}, TAUPE{62, 55, 53}, SLATE{60, 78, 92}, BIRD{208, 20
 void wear(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, float dirt = .5f, float runs = .3f) { Coat c; c.k = K_GRIME; c.t = DIRT; c.a = dirt; c.r = .009f; c.w = runs; coat(b, x0, x1, z0, z1, y, c); }
 void birds(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, int amount, int seed) { Coat c; c.k = K_DROPS; c.t = BIRD; c.a = .34f; c.wear = amount; c.seed = seed; c.far = 34; coat(b, x0, x1, z0, z1, y, c); }
 // the frame the direction boards and the map stands share: deep square posts, a beam, a rail under the panel, crosses below; the panel hangs between them on short clips
-void stand(MeshBuilder& b, int l, float hw, float H, float zp, float pw, float p0, float p1, Tint panel, bool two) {
-    const float wx = .025f, dy = .047f; b.tint = BLACK; legs(b, hw, H - .05f, wx, dy, l); rbox(b, {-hw - wx, -dy, H - .05f}, {hw + wx, dy, H}, .004f, M_PAINT, l); rbox(b, {-hw + wx, -dy, zp - .05f}, {hw - wx, dy, zp}, .004f, M_PAINT, l, 3); lattice(b, hw - wx, zp - .05f, dy, l);
+void stand(MeshBuilder& b, int l, float hw, float H, float zp, float pw, float p0, float p1, Tint panel, bool two, bool cross = true) {
+    const float wx = .025f, dy = .047f; b.tint = BLACK; legs(b, hw, H - .05f, wx, dy, l); rbox(b, {-hw - wx, -dy, H - .05f}, {hw + wx, dy, H}, .004f, M_PAINT, l); rbox(b, {-hw + wx, -dy, zp - .05f}, {hw - wx, dy, zp}, .004f, M_PAINT, l, 3); if (cross) lattice(b, hw - wx, zp - .05f, dy, l);
     if (!l) for (float s : {-1.f, 1.f}) { rbox(b, {s * (hw - wx) - (s > 0 ? .008f : 0), -.028f, zp}, {s * (hw - wx) + (s < 0 ? .008f : 0), .028f, H - .05f}, 0, M_PAINT, 1, 48); for (float z : {p0 + (p1 - p0) * .18f, p0 + (p1 - p0) * .82f}) rbox(b, {s > 0 ? pw : -hw + wx, -.012f, z - .02f}, {s > 0 ? hw - wx : -pw, .012f, z + .02f}, 0, M_PAINT, 1, 3); }
     if (!l) { rbox(b, {-.03f, -.012f, p1}, {.03f, .012f, H - .05f}, 0, M_PAINT, 1, 48); rbox(b, {-.03f, -.012f, zp}, {.03f, .012f, p0}, 0, M_PAINT, 1, 48); }
     b.tint = panel; rbox(b, {-pw, -.013f, p0}, {pw, .013f, p1}, .0025f, M_PAINT, l);
@@ -156,6 +156,8 @@ void sortBins(World& w) {      // two or three that stand together take one each
 void campusSigns(World& w) {
     bins(w); mapScreen(w);
     signProto(w, "map_stand", {14, 40, 280}, [](MeshBuilder& b, int l) { stand(b, l, .42f, 2.05f, 1.225f, .375f, 1.260f, 1.980f, TAUPE, true); }, true, true);
+    // low board on the lawn before the engineering terrace: .80 m wide, .84 m high, words on the south side (kid 1182, tour 684 from its edge)
+    signProto(w, "way_mudd", {14, 40, 240}, [](MeshBuilder& b, int l) { stand(b, l, .385f, .84f, .315f, .345f, .335f, .785f, TAUPE, true, false); const Tint P{214, 210, 204}; const float y = -.0136f; b.frame({0, 0, 0}); const char* L[4] = {"MUDD", "ENGINEERING", "TERRACE", "COMPUTER SCIENCE"}; const float z[4] = {.680f, .598f, .530f, .432f}, f[4] = {.154f, .340f, .230f, .495f}; for (int k = 0; k < 4; k++) { Type t = txt(T_SERIF, .038f, P); t.lod = l; t.fit = f[k]; type(b, ahead(-.247f, y, z[k]), L[k], t); } mark(b, ahead(.232f, y, .705f), S_ARROW, .060f, P, -PI / 4, .3f); b.tint = {}; }, true, true);
     for (int k = 0; k < 2; k++) signProto(w, k ? "plan_stand_w" : "plan_stand_e", {14, 40, 280}, [k](MeshBuilder& b, int l) { stand(b, l, .345f, 2.17f, 1.165f, .305f, 1.190f, 2.104f, SLATE, false); mapPanel(b, -.305f, .305f, 1.190f, 2.104f, -.0134f, k); if (!l) for (float x : {-.295f, .295f}) for (float z : {1.200f, 2.094f}) screw(b, x, -.0132f, z, .004f, STEEL); }, true, true);      // a print of 24 by 36 inches
     signProto(w, "access_post", {2, 4, 5}, [](MeshBuilder&, int) {});      // the model of old; its places carry the signs below, post and all
     const float NO = -10;
@@ -192,6 +194,7 @@ void build(World& w) {
     auto put = [&](const char* n, float x, float y, float deg, float s = 1) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180, 0, 0, {}, s); };
     put("plan_stand_e", 29.77f, -41.97f, -2); put("plan_stand_w", -30.07f, -41.97f, 2);      // in the beds left and right of the great stair (tour 276 to 302, kid 290 to 300)
     put("map_stand", 36.4f, -41.3f, 0); put("way_east_s", 36.4f, -41.3f, 0);                  // the west board's twin (276, 286): its words cannot be read, ours follow the list of the plan
+    put("way_mudd", 46.5f, 147.45f, 0);
     put("way_south", 40.95f, -127.7f, 180 - 12.6f); put("lawn_hamilton", 52.6f, -189.38f, -3); put("lawn_furnald", -66.0f, -188.95f, 2); put("access_kent", 53.1f, -46.4f, 88); put("no_dogs", 44.65f, 3.75f, -60);
     put("notice_case", 60.8f, 12.45f, 90); put("bed_plate", 74.65f, -210.20f, 90, 1.12f); put("bed_label", 75.05f, -208.90f, 0);      // in the bed before John Jay (sept 352, 354 and 356 together)
 }
