@@ -69,7 +69,6 @@ void grime(World& w) {
     static const float Y[] = {638.5f, 653, 668, 683, 700.5f, 723.5f, 738, 753, 768, 783.5f, 806.5f, 820, 834, 847.6f, 899, 913, 928, 943, 958}; Rng g(77);
     for (float y : Y) { for (float x : {-144.35f, -134.35f}) { for (int k = 0; k < 4; k++) { const float a = g.range(0, 2 * PI); const vec2 d{std::cos(a), std::sin(a)}; lie(vec2{x, y} - d * .3f, d, g.range(.5f, 1.1f), g.range(1.2f, 2.6f), STAIN_WASH, 1, k ? Tint{70, 66, 60} : Tint{96, 62, 40}, g.i(255)); } }
         for (int k = 0; k < 5; k++) lie({-144.f + 2.1f * k + g.range(-.4f, .4f), y - g.range(.4f, 1.2f)}, {g.range(-.2f, .2f), 1}, g.range(.8f, 1.5f), g.range(1.4f, 2.8f), STAIN_WASH, 1, {62, 59, 54}, g.i(255)); }
-    { const vec2 q{-139, 720}; fprintf(stderr, "grime: %zu triangles, ground %.3f street %.3f\n", w.stains.i.size() / 3, w.groundZ(q.x, q.y), w.streetZ(q.x, q.y)); }
     for (float y = 641; y < 960; y += 3.1f) for (float x : {-145.2f, -133.8f}) if (g.f() < .8f) lie({x + g.range(-.3f, .3f), y}, {0, 1}, g.range(.35f, .8f), g.range(1.6f, 3.6f), STAIN_RUN, .95f, {64, 60, 54}, g.i(255));
 }
 // platforms, canopies, the passages over the roadways and the escalator houses
