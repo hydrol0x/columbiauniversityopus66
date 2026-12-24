@@ -2,6 +2,7 @@
 uniform sampler2D uHgt, uWall, uRoof; uniform vec4 uMap;
 // The pictures of src/pictures.cpp: what stands round the great glass fronts, drawn once from a point before each. uPicC: that point and where it looks, uPicR: its part of the sheet, uPicT: the part that holds the trees by themselves (z 0: none; w below 0: something large stands close before this front)
 uniform sampler2D uPic, uPicD; uniform int uPicN; uniform vec4 uPicC[10], uPicR[10], uPicT[10];
+vec3 gJ = vec3(0);      // three random numbers of this pixel and frame, -.5 to .5: the grain of map and pictures is spread by them and settles into soft edges (taa.frag)
 bool gLeafy, gSeen, gPlain = false;      // trees come from a picture; a picture was used; keep to the map alone
 // The lamps on posts nearest to the eye (Renderer::mirrorMaps): the middle of the globe, and how much larger than life size the model stands
 uniform int uGlobes; uniform vec4 uGlobe[16];
@@ -22,7 +23,7 @@ float schapiro(float u, float z, float px) {
     k = !mid ? .16 : mix(mix(.13, .42, smoothstep(1.28 - w, 1.28 + w, y)), 1.05, max(smoothstep(.66 - w, .66 + w, abs(x)), smoothstep(2.62 - w, 2.62 + w, y))); return mix(a, k, in_);
 }
 // Where the direction d lies on the sheet; false: beyond the edge of the picture
-bool picAt(int k, vec4 r, vec3 d, out vec2 uv) { float y = uPicC[k].w; vec2 f = vec2(cos(y), sin(y)); vec2 q = vec2(atan(f.x * d.y - f.y * d.x, dot(f, d.xy)) / PI + .5, (asin(clamp(d.z / length(d), -1., 1.)) + .4363323) / 1.5707963); uv = r.xy + q * r.zw; return min(q.x, q.y) > .001 && max(q.x, q.y) < .999; }
+bool picAt(int k, vec4 r, vec3 d, out vec2 uv) { float y = uPicC[k].w; vec2 f = vec2(cos(y), sin(y)); vec2 q = vec2(atan(f.x * d.y - f.y * d.x, dot(f, d.xy)) / PI + .5, (asin(clamp(d.z / length(d), -1., 1.)) + .4363323) / 1.5707963); uv = r.xy + q * r.zw; return min(q.x, q.y - .05 * gJ.z) > .026 && max(q.x, q.y) < .999; }      // its lower border is spread, for the map goes on from there
 // The picture taken nearest to the pane at P that faces the same way
 int picOf(vec3 P, vec3 N) { int b = -1; float m = 46.; for (int k = 0; k < 10; k++) { if (k >= uPicN) break; float y = uPicC[k].w; vec3 d = P - uPicC[k].xyz; float r = length(vec3(d.xy, d.z * 1.3)); if (r < m && dot(N.xy, vec2(cos(y), sin(y))) > .55) { m = r; b = k; } } return b; }
 // Colour and slope of what the picture shows at uv. pane: a window
@@ -57,16 +58,17 @@ bool picMarch(int k, vec3 P, vec3 R, float off, float grow, out vec2 uv, out flo
 float roofZ(vec2 p) { return textureLod(uHgt, (p - uMap.xy) * uMap.zw, 0.).r; }
 bool sunny(vec3 p, vec3 n) { if (uSunCol.w <= 0.) return false; vec2 se = uSunDir.xy / max(length(uSunDir.xy), .05); float ss = uSunDir.z / max(length(uSunDir.xy), .05), r = 1.5; for (int i = 0; i < 14; i++) { r *= 1.42; if (p.z + ss * r <= roofZ(p.xy + n.xy * 1.5 + se * r)) return false; } return true; }
 vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky, out float far) {
-    gLeafy = gSeen = false;
-    float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh; vec3 col; float st = 4. / max(4., abs(s)), t = .35 * st, tp = 0., tau = 0.; hit = false; bool lean = N.z > .3 && N.z < .95; vec2 q = P.xy + N.xy * (lean ? .1 : .7); bool out_ = lean || P.z >= roofZ(q); float z = P.z, tb = 0., cover = 0., ca = 0., cb = 0., pn = max(dot(e, N.xy), .02), near = .07, tn = -1.;      // cover: how far from the wall the ray is when it comes out from under a roof: a portico, an arcade
+    gLeafy = gSeen = false; int own = picOf(P, N); { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); gJ = vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5; } float js = own >= 0 && dist > 9. ? 0. : 1.;      // where a picture leads and the pane is not close, the way over the map stays the same from pixel to pixel: much quicker
+    float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh; vec3 col; float st = 4. / max(4., abs(s)), t = .35 * st, tp = 0., tau = 0.; hit = false; bool lean = N.z > .3 && N.z < .95; vec2 q = P.xy + N.xy * (lean ? .1 : .7 + .8 * js * max(gJ.y, 0.)) + vec2(-N.y, N.x) * (lean ? 0. : js * gJ.x); bool out_ = lean || P.z >= roofZ(q); float z = P.z, tb = 0., cover = 0., ca = 0., cb = 0., pn = max(dot(e, N.xy), .02), near = .07, tn = -1.;      // cover: how far from the wall the ray is when it comes out from under a roof: a portico, an arcade
     for (int i = 0; i < 44; i++) {
         tp = t; t += max(.8, t * .115) * st; vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;
         vec4 m = textureLod(uHgt, uv, 0.); if (z >= m.x) { out_ = true; float gap = (z - m.x) / (t + 8.); if (gap < near) { near = gap; tn = t; } } else if (out_) { hit = true; break; } else { cover = pn * t; if (cover > 14. || (cover > 3.4 && z > m.x - 2.4)) { cover = 99.; break; } } if (m.w > 0. && z < m.y + 7.) { if (ca == 0.) ca = tp; cb = t; } if (m.w > 0. && z < m.y && z > m.z) { tau += m.w * (t - tp); if (tb == 0.) tb = t; }
     }
-    { vec3 u = vec3(R.xy, abs(R.z) + .01); sky = skyPane(skyL(u, 0.)) * skyHeld(u); }      // held back like the sky above (light.frag), or its clouds would stand brighter in the panes than they are
-    int own = picOf(P, N); vec2 pu = vec2(0); bool got = false;
+    { vec3 u = vec3(R.xy, abs(R.z) + .01); sky = skyPane(skyL(u, 0.)); if (uHour.w > .5) { float blue = sat((sky.b / max(sky.r, 1e-5) - 1.5) * .7); sky *= pow(skyHeld(u), .3) * mix(vec3(1.), vec3(.75, 1.40, 1.65), blue); } }      // the sky itself is held back a good deal more (light.frag); a pane shows a tenth of it beside sunlit walls: as bright and blue as on the films of July (kid 940, 950, 1740)
+    vec2 pu = vec2(0); bool got = false;
     if (own >= 0 && cover < 50.) {      // a point on the ray that the picture shows at its true distance: each look tells how far the next one must be taken
         // the map tells roughly where to look first: at its hit, or where the ray passes closest over a roof, and a little before and behind that; else far away
+        { float a = max(PI / (uPicR[own].z * float(textureSize(uPic, 0).x)), .0011); vec3 A = normalize(vec3(-R.y, R.x, 1e-4)); R = normalize(R + (A * gJ.x + cross(R, A) * gJ.y) * a); }
         vec3 C = uPicC[own].xyz; float t0 = (hit ? t : tn) / rh, tt = t0 > 0. ? t0 : 3000.; bool open = false, seen = false; vec2 u2 = vec2(0); int more = hit ? 0 : t0 > 0. ? 3 : 0; gLeafy = uPicT[own].z > 0.;
         bool near1 = uPicT[own].w < 0.; if (near1) { got = picMarch(own, P, R, dot(R, N), 1.36, u2, tt, open); pu = u2; if (!got) { tt = t0 > 0. && !open ? t0 : 3000.; if (open) more = 0; } open = false; }      // something large stands close before this front
         for (int i = 0; i < 9 && !got; i++) {
@@ -83,6 +85,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
     if (cover > 50.) col = vec3(0); else if (hit) {
         if (!got) for (int i = 0; i < 6; i++) { float m = .5 * (t + tp); if (P.z + s * m < roofZ(q + e * m)) t = m; else tp = m; }
         vec2 h = q + e * t, sg = sign(e) * 1.2; z = P.z + s * t; float zx = roofZ(h - vec2(sg.x, 0.)), zy = roofZ(h - vec2(0., sg.y)), zt = max(roofZ(h + e * .8), max(roofZ(h + vec2(sg.x, 0.)), roofZ(h + vec2(0., sg.y)))); bool wall = min(zx, zy) < zt - 1.5 && z < zt - .3; vec3 n = !wall ? vec3(0, 0, 1) : zx < zy ? vec3(-sign(e.x), 0, 0) : vec3(0, -sign(e.y), 0);
+        if (!got && wall) { float w = dot(e, n.xy), c = abs(w) > .08 ? dot(h - P.xy, n.xy) / w : -1.; if (c > .5) { h = P.xy + e * c; z = P.z + s * c; } }      // windows and joints keep their sharp place
         if (!got && !gPlain) for (int k = 0; k < 10 && !got; k++) { if (k >= uPicN) break; vec3 d = vec3(h, z) - uPicC[k].xyz; if (picAt(k, uPicR[k], d, pu)) { float r = length(d); got = abs(textureLod(uPicD, pu, 0.).r - r) < 1.1 + .012 * r; if (got) own = k; } }      // any other picture that shows this very spot
         vec2 uv = (h - n.xy - uMap.xy) * uMap.zw; float px = (dist + t / rh) * 1.4 / PIXH; bool pane = false; vec3 al = wall ? textureLod(uWall, uv, 0.).rgb : textureLod(uRoof, uv, 0.).rgb; al *= al; if (got) al = picCol(pu, log2(max(1., px * uPicR[own].z * float(textureSize(uPic, 0).x) / (PI * length(vec3(h, z) - uPicC[own].xyz)))), n, pane); if (pane) { n = -vec3(abs(e.x) > abs(e.y) ? vec2(sign(e.x), 0.) : vec2(0., sign(e.y)), 0.); al = vec3(.02); } GI g = giFetch(vec3(h, z) + n * 1.6); vec3 E = giE(g, n);
         vec3 glow = vec3(0); if (wall && !got && n.y < -.5 && abs(h.y - 160.5) < 1.6 && abs(h.x - .35) < 20.1) al *= schapiro(h.x - .35, z, px);

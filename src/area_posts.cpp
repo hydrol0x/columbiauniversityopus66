@@ -6,7 +6,7 @@ bool has(World& w, const char* n) { return w.proto(n) >= 0; }
 void put(World& w, const char* n, float x, float y, float deg = 0, Tint t = {}, float s = 1) { if (has(w, n)) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180, 0, 0, t, s); }
 const Tint BLACK{34, 35, 37}, GREY{118, 124, 126};
 // the box hangs on the -Y side of its pole; the blue strobe throws a little light once it is dark
-void phone(World& w, float x, float y, float deg, const Tint* pole, float dz = 0) { if (pole) put(w, "phone_pole", x, y, deg, *pole); if (has(w, "phone_box")) w.put("phone_box", {x, y, w.groundZ(x, y) + dz}, deg * PI / 180, 0, 0, {}, 1.1f); }      // body .53 x .29
+void phone(World& w, float x, float y, float deg, const Tint* pole, float dz = 0, bool lamp = true) { if (pole) put(w, "phone_pole", x, y, deg, *pole); if (has(w, "phone_box")) w.put("phone_box", {x, y, w.groundZ(x, y) + dz}, deg * PI / 180, 0, 0, {}, 1.1f); if (lamp && has(w, "phone_lamp")) w.put("phone_lamp", {x, y, w.groundZ(x, y) + dz}, deg * PI / 180, 0, 0, {}, 1.1f); }      // body .53 x .29
 // street poles that the film corrects, after streets() of props.cpp has set them out by rule
 void avenue(World& w) {
     const int id = w.proto("nyc_lamp"); if (id < 0) return; auto& I = w.inst[size_t(id)]; vec3 arm{0, -2.1f, 8.8f}; float lm = 0; Light keep{};
@@ -28,7 +28,7 @@ void build(World& w) {
     avenue(w);
     phone(w, -55.6f, 132.5f, 58, nullptr, .10f);                                                      // 508: strapped to a lamp of the Pupin plaza
     phone(w, 43.2f, -234.5f, 105, &GREY);                                                        // 1608: behind the hedge at the library's side
-    phone(w, 91.7f, -67.25f, 180, &BLACK);                                                        // 1216: at the end of Kent's area rail
+    put(w, "call_post", 91.7f, -67.25f, 180); phone(w, 91.7f, -67.25f, 180, nullptr, 0, false);                // 1216, sept 700: at the end of Kent's area rail, cameras and lamp on the post's head
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
     if (has(w, "camera_tree")) { w.put("camera_tree", {-54.46f, 99.97f, 46.2f}, 40 * PI / 180); MeshBuilder& b = w.st; b.tint = {52, 54, 58}; b.cyl({-54.46f, 99.97f, 43.9f}, {-54.46f, 99.97f, 46.25f}, .055f, .055f, 12, M_IRON); b.tint = {}; } put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
     // bicycle bollards
@@ -44,7 +44,7 @@ void build(World& w) {
     for (float x : {58.3f, 60.7f, 63.3f, 64.55f, 68.65f}) put(w, "bike_post", x, -138.25f, 90);                                      // 1356: on Hamilton's south pads
     // direction boards and signs
     if (has(w, "map_stand")) { w.put("map_stand", {130.25f, -24.2f, 48.52f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45, {}, .78f); put(w, "map_stand", 38.0f, 44.4f, 12);      // 984, 516, 362, 936
-    put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "cone_sign", -.45f, 64.35f, 25); put(w, "lawn_light", 47.3f, 150.6f); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 684, 1764
+    put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "lawn_light", 47.3f, 150.6f); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 684, 1764
     for (auto& P : w.protos) if (P.name == "bus_shelter") for (auto& l : P.lod) for (auto& v : l.v) if (v.c[0] == 188 && v.p.z > 2.6f) v.ex[2] = unpackN(v.n).z < -.5f ? 170 : 250;      // frosted glass of the roof: its baked shade was that of the closed box
     // floodlights on stakes at the feet of the old trees of College Walk (1290 to 1300)
     for (auto& t : w.trees) if (t.dbh > .33f && std::fabs(t.p.x) > 47 && std::fabs(t.p.x) < 113 && (std::fabs(t.p.y + 98) < 3.6f || std::fabs(t.p.y + 111.5f) < 3.6f)) { const float s = t.p.y > -104.7f ? -1.f : 1.f, y = t.p.y + s * 1.25f; put(w, "tree_spot", t.p.x + .35f, y, s > 0 ? 0.f : 180.f); }
