@@ -42,8 +42,8 @@ void lean(World& w, const std::vector<Row>& R) {      // hw of 2 and more is not
 }
 // the other asphalt walks of the two parks: laid decades ago over roots, cracked along and across, patched here and there
 static void oldPaths(World& w) {
-    Rng g(1934); double c = 0, q = 0; for (const char* n : {"rp_path", "rp_mpath"}) { auto it = w.ground.find(n); if (it == w.ground.end()) continue; for (auto& t : it->second) { const float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; c += A * .035f; q += A * .0022f; auto spot = [&]() { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; return vec2{p.x, p.y}; };
+    Rng g(1934); double c = 0, q = 0; for (const char* n : {"rp_path", "rp_mpath"}) { auto it = w.ground.find(n); if (it == w.ground.end()) continue; for (auto& t : it->second) { const float A = length(cross(t.b - t.a, t.c - t.a)) * .5f; c += A * .035f; q += A * .0014f; auto spot = [&]() { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; return vec2{p.x, p.y}; };
         for (; c >= 1; c--) { const vec2 p = spot(); const float a = g.f() * 6.283f, L = g.range(.8f, 3.4f); addCrack(p, p + vec2{std::cos(a), std::sin(a)} * L, g.range(.1f, .4f), g.range(.005f, .015f), g.f() < .15f); }
-        for (; q >= 1; q--) { const vec2 p = spot(); addPatch(p.x, p.y, p.x + g.range(.6f, 1.8f), p.y + g.range(.6f, 2.2f), g.f() < .6f ? .80f : 1.18f, .02f, false, g.f() * 3.f); } } }
+        for (; q >= 1; q--) { const vec2 p = spot(); addPatch(p.x, p.y, p.x + g.range(.6f, 1.8f), p.y + g.range(.6f, 2.2f), g.f() < .6f ? .86f : 1.12f, 0, false, g.f() * 3.f); } } }
 }
 void cherryWalk(World& w) { oldPaths(w); const auto R = rows(w); marks(R); grass(w, R); thickets(w); litter(w, R); lean(w, R); }
