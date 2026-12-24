@@ -37,9 +37,9 @@ def body(sh, b, plum, seed=1):
         if i1 - i0 < 2 or j1 - j0 < 2: continue
         dx = (np.arange(i0, i1) - u)[None] * a; dy = (np.arange(j0, j1) - v)[:, None] * c; an = flow[j, i] + rng.normal() * .12; x = dx * np.cos(an) + dy * np.sin(an); y = -dx * np.sin(an) + dy * np.cos(an); s = x / L; w = L * .40; sd = int(rng.integers(1 << 30)); bb = barbs(x, y * soft, max(.34, 2.8 * a, L * .05), sd); y2 = y / w; tip = 1 - np.clip((s - .55) / .45, 0, 1) ** 2.2; edge = np.sqrt(np.clip(tip, 0, 1)) - np.abs(y2) + bb * .06 * (s > .3); m = np.clip(edge / .16, 0, 1) * np.clip((s + .15) / .3, 0, 1)
         if m.max() <= 0: continue
-        sl = (slice(j0, j1), slice(i0, i1)); e = show[j, i]; tone = 1 + (rng.normal() * .06 + bb * .05) * (.35 + .65 * e); cc = base[sl] * tone[..., None]; cc = plum.feather(cc, s, y2, j, i, P, rng, edge, sl); hh = e * L * (.012 + .030 * np.clip(s, 0, 1)) * (1 - .5 * y2 ** 2) + bb * .006 * L ** .5;
+        sl = (slice(j0, j1), slice(i0, i1)); e = show[j, i]; tone = 1 + (rng.normal() * .10 + bb * .10) * (.55 + .45 * e); cc = base[sl] * tone[..., None]; cc = plum.feather(cc, s, y2, j, i, P, rng, edge, sl); hh = e * L * (.012 + .030 * np.clip(s, 0, 1)) * (1 - .5 * y2 ** 2) + bb * .006 * L ** .5;
         C[sl] += (cc - C[sl]) * m[..., None]; D[sl] += (hh - D[sl]) * m; Rr[sl] += (bb - Rr[sl]) * m
-    ao = np.clip(1 - (nd.gaussian_filter(D, 3) - D) * plum.dark / np.maximum(D.std(), 1e-6) * .09, .55, 1.12); C *= ao[..., None]; n1, n2 = noise(H, W, .75, 5, seed + 5), noise(H, W, 1.7, 11, seed + 6); far = plum.strand(P); C *= (1 + (n1 * .040 + n2 * .035) * far)[..., None]; D += (n1 * .010 + n2 * .016) * far * b.q['eye_r'] ** .5
+    ao = np.clip(1 - (nd.gaussian_filter(D, 3) - D) * plum.dark / np.maximum(D.std(), 1e-6) * .13, .5, 1.14); C *= ao[..., None]; n1, n2 = noise(H, W, .75, 5, seed + 5), noise(H, W, 1.7, 11, seed + 6); far = plum.strand(P); C *= (1 + (n1 * .055 + n2 * .06) * far)[..., None]; D += (n1 * .010 + n2 * .016) * far * b.q['eye_r'] ** .5
     s = (slice(y0, y1), slice(x0, x1)); sh.c[s] = np.clip(C, 0, 1); sh.h[s] = D; sh.r[s] = np.clip(rough + Rr * .05, .1, 1); sh.g[s] = gloss; sh.mm[s] = np.stack([mu, mv], -1)
 def quills(sh, b, plum):
     """Single feathers, each in its own box: long ones of wing and tail, coverts"""

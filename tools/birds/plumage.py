@@ -60,7 +60,7 @@ class PigeonRed(Pigeon): head, neck, breast, belly, rump, shield, bar, flight, t
 class PigeonPied(Pigeon): white = 1; check = .4
 class SparrowM(Plum):
     feather_mm = (1.1, 7.); leg = (C("9a6a50"), C("c9a48c")); claw = C("3a2c26"); lid = (C("1c1816"), C("2a2420")); iris = (C("24140c"), C("140b07"), .62); under = (*C("aaa59c"), .6); male = 1
-    crown, ruf, cheek, black, breast, belly, mantle, rump, buff, wing = map(C, "6b6660 653722 a8a296 191614 8f8574 a39a89 7e5637 766c5e a68459 302824".split())
+    crown, ruf, cheek, black, breast, belly, mantle, rump, buff, wing = map(C, "6b6660 653722 a8a296 100f0e 8f8574 a39a89 7e5637 766c5e a68459 302824".split())
     def skin(s, P):
         t, f, x, z = P["t"] + cloud(P, 7) * .18, P["f"], P["x"], P["z"]; c = mix(s.breast, s.belly, smooth(9, 14, t + smooth(1.8, 3, f) * 2)); back = smooth(1.45, .95, f + .1 * cloud(P, 9)); c = mix(c, s.mantle, back * smooth(6.6, 8.0, t) * smooth(13.6, 12.4, t)); c = mix(c, s.rump, back * smooth(12.6, 13.6, t))
         c = mix(c, s.crown * .95, smooth(7.9, 6.6, t) * smooth(1.9, 1.2, f) * smooth(4, 5.5, t))
@@ -149,12 +149,12 @@ class CardinalM(Plum):
     def sheet(s, n, a, v): return np.broadcast_to(C("b8705f") if n == "UNDER" else s.wing, a.shape + (3,)) * 1.
     def bill(s, a, v, n1, n2): c = mix(C("cf4a2c") if s.male else C("d2643c"), C("c23a22") if s.male else C("c85830"), a); return c * (1 + .05 * n2)[..., None], .40 + .04 * n1, 0 * a
 class CardinalF(CardinalM):
-    male = 0; red, back, wing, face = map(C, "ab8a66 85725a 8f4a3a 3a3432".split()); under = (*C("c08a78"), .5)
+    male = 0; red, back, wing, face = map(C, "94764f 736349 82402f 2e2926".split()); under = (*C("c08a78"), .5)
     def skin(s, P): c, g = CardinalM.skin(s, P); t, z = P["t"], P["z"]; return mix(c, C("a8402c"), .75 * smooth(262, 235, z + 10 * cloud(P, 9)) * smooth(5, 4, t)), g
 class Jay(Plum):
-    feather_mm = (2., 12.); leg = (C("26262a"), C("55555c")); claw = C("161616"); lid = (C("15151a"), C("1e1e24")); iris = (C("1a0f0a"), C("0d0705"), .62); under = (*C("8f979f"), .6); crest, back, blue, white, belly, black = map(C, "5670a8 6d7ea8 2f62ae dcdee2 b9b9bd 14151a".split()); rough = .60
+    feather_mm = (2., 12.); leg = (C("26262a"), C("55555c")); claw = C("161616"); lid = (C("15151a"), C("1e1e24")); iris = (C("1a0f0a"), C("0d0705"), .62); under = (*C("8f979f"), .6); crest, back, blue, white, belly, black = map(C, "4a649e 60719c 2a5aa4 cfd1d6 a3a3a8 121317".split()); rough = .60
     def skin(s, P):
-        t, f = P["t"] + cloud(P, 7) * .15, P["f"]; c = mix(s.belly, C("d6d6d8"), smooth(12, 15, t)); c = mix(c, s.back, smooth(1.85, 1.35, f + .15 * cloud(P, 6)) * smooth(4.2, 5.4, t)); c = mix(c, s.blue * 1.1, smooth(1.5, 1.1, f) * smooth(13.5, 15.5, t)); c = mix(c, s.white, smooth(5.4, 4.6, t))
+        t, f = P["t"] + cloud(P, 7) * .15, P["f"]; c = mix(s.belly, C("c2c2c6"), smooth(12, 15, t)); c = mix(c, s.back, smooth(1.85, 1.35, f + .15 * cloud(P, 6)) * smooth(4.2, 5.4, t)); c = mix(c, s.blue * 1.1, smooth(1.5, 1.1, f) * smooth(13.5, 15.5, t)); c = mix(c, s.white, smooth(5.4, 4.6, t))
         c = mix(c, s.crest, poly(P, [(776, 116), (745, 124), (722, 122), (700, 127), (676, 138), (640, 142), (600, 140), (600, 90), (770, 88)], .9)); c = mix(c, s.black, poly(P, [(775, 128), (764, 122), (752, 128), (736, 137), (712, 138), (692, 141), (668, 143), (664, 150), (690, 149), (712, 147), (738, 146), (765, 146)], .45, .2))
         n = poly(P, [(612, 128), (640, 142), (664, 146), (676, 165), (690, 195), (708, 224), (732, 248), (748, 262), (742, 278), (718, 258), (692, 230), (672, 200), (656, 172), (630, 152)], .8, .5); return mix(c, s.black, n * .97) * (1 + .06 * cloud(P, 22, 6))[..., None], 0.
     def size(s, P): t = P["t"]; return (2. + 3.5 * smooth(3, 8, t) + 6 * smooth(8, 12, t)).astype(np.float32)
@@ -174,9 +174,9 @@ class Jay(Plum):
     def sheet(s, n, a, v): return np.broadcast_to(C("9aa0a8") if n == "UNDER" else s.blue, a.shape + (3,)) * 1.
     def bill(s, a, v, n1, n2): return np.broadcast_to(C("1c1d20"), a.shape + (3,)) * (1 + .12 * n2)[..., None], .34 + .05 * n1, 0 * a
 class Mocker(Plum):
-    feather_mm = (1.6, 8.); leg = (C("2f2b29"), C("5f5954")); claw = C("191716"); lid = (C("45423e"), C("55524e")); iris = (C("b39a3a"), C("7c6420"), .50); under = (*C("b5b3ae"), .6); grey, pale, wing, white = map(C, "7d7a75 b9b5ad 2f2c2b dedcd6".split())
+    feather_mm = (1.6, 8.); leg = (C("2f2b29"), C("5f5954")); claw = C("191716"); lid = (C("45423e"), C("55524e")); iris = (C("b39a3a"), C("7c6420"), .50); under = (*C("b5b3ae"), .6); grey, pale, wing, white = map(C, "6c6964 a29e97 2a2726 d2cfc8".split())
     def skin(s, P):
-        t, f = P["t"] + cloud(P, 7) * .2, P["f"]; c = mix(s.grey, s.pale, smooth(1.5, 2.1, f + .1 * cloud(P, 8))); c = mix(c, C("cfccc4"), smooth(2.3, 2.8, f)); c = mix(c, s.pale * .9, smooth(6, 4.5, t) * smooth(1.6, 2.0, f)); c = mix(c, C("4c4844"), .7 * poly(P, [(988, 220), (960, 222), (932, 222), (932, 230), (960, 232), (985, 233)], .6)); c = mix(c, C("c5c2ba"), .5 * poly(P, [(985, 208), (950, 210), (900, 206), (890, 211), (930, 216), (975, 217)], .6)); return c * (1 + .07 * cloud(P, 22, 6))[..., None], 0.
+        t, f = P["t"] + cloud(P, 7) * .2, P["f"]; c = mix(s.grey, s.pale, smooth(1.5, 2.1, f + .1 * cloud(P, 8))); c = mix(c, C("b9b5ad"), smooth(2.3, 2.8, f)); c = mix(c, s.pale * .9, smooth(6, 4.5, t) * smooth(1.6, 2.0, f)); c = mix(c, C("4c4844"), .7 * poly(P, [(988, 220), (960, 222), (932, 222), (932, 230), (960, 232), (985, 233)], .6)); c = mix(c, C("c5c2ba"), .5 * poly(P, [(985, 208), (950, 210), (900, 206), (890, 211), (930, 216), (975, 217)], .6)); return c * (1 + .07 * cloud(P, 22, 6))[..., None], 0.
     def size(s, P): t = P["t"]; return (1.5 + 2.2 * smooth(3, 8, t) + 4.2 * smooth(8, 12, t)).astype(np.float32)
     def edge(s, P): return (.25 * np.ones_like(P["t"])).astype(np.float32)
     def feather(s, c, x, y, j, i, P, rng, edge, sl): return c * (1 - .18 * smooth(.3, .05, np.abs(y)))[..., None] if P["f"][j, i] < 1.7 else c
@@ -195,7 +195,7 @@ class Mocker(Plum):
     def sheet(s, n, a, v): return np.broadcast_to(C("c0beb8") if n == "UNDER" else s.grey, a.shape + (3,)) * 1.
     def bill(s, a, v, n1, n2): return mix(C("2a2826"), C("171615"), a) * (1 + .1 * n2)[..., None], .34 + .04 * n1, 0 * a
 class YellowM(Plum):
-    feather_mm = (1., 6.); male = 1; leg = (C("b08a78"), C("d8b8a8")); claw = C("6a5248"); lid = (C("1a1716"), C("262220")); iris = (C("1c100a"), C("0e0705"), .62); under = (*C("a5a184"), .55); olive, yellow, flank, belly, wing, mask, rim = map(C, "74684a cf9f1c a2937a c0b390 51472f 141313 b9b9b6".split())
+    feather_mm = (1., 6.); male = 1; leg = (C("b08a78"), C("d8b8a8")); claw = C("6a5248"); lid = (C("1a1716"), C("262220")); iris = (C("1c100a"), C("0e0705"), .62); under = (*C("a5a184"), .55); olive, yellow, flank, belly, wing, mask, rim = map(C, "65593c c8961a 8f8068 ab9d7c 463c28 121111 aeaeac".split())
     def skin(s, P):
         t, f = P["t"] + cloud(P, 7) * .15, P["f"]; c = mix(s.olive, s.flank, smooth(1.35, 1.75, f + .12 * cloud(P, 8))); c = mix(c, s.belly, smooth(2.3, 2.8, f)); c = mix(c, s.yellow, smooth(1.75, 2.05, f + .1 * cloud(P, 8)) * smooth(10.2, 7.8, t + .8 * cloud(P, 5, 4))); c = mix(c, s.yellow * .9, smooth(2.0, 2.5, f) * smooth(13.5, 15, t))
         if s.male: rim = poly(P, [(935, 278), (890, 246), (850, 232), (812, 238), (772, 275), (770, 330), (800, 384), (822, 384), (795, 330), (800, 290), (830, 262), (870, 256), (905, 270)], 1.0, .5); c = mix(c, s.rim, rim); m = poly(P, [(940, 285), (915, 268), (880, 252), (858, 252), (830, 268), (806, 292), (792, 322), (800, 362), (820, 384), (842, 372), (862, 356), (885, 340), (912, 316), (940, 306)], .5, .3); c = mix(c, s.mask, m * .97)
@@ -212,5 +212,5 @@ class YellowM(Plum):
         return c, 0 * x, .62 * one
     def sheet(s, n, a, v): return np.broadcast_to(C("b0a884") if n == "UNDER" else s.olive, a.shape + (3,)) * 1.
     def bill(s, a, v, n1, n2): return (mix(C("232020"), C("1a1817"), a) if s.male else mix(C("8a6a55"), C("4a3a32"), smooth(.6, .2, v))) * (1 + .08 * n2)[..., None], .36 + .04 * n1, 0 * a
-class YellowF(YellowM): male = 0; olive, yellow, flank, belly = map(C, "776b4a c4a03c a08f70 c2b594".split())
+class YellowF(YellowM): male = 0; olive, yellow, flank, belly = map(C, "685c3e b8942f 8c7c60 ac9e80".split())
 PLUMS = dict(pigeon=[("blue", Pigeon), ("check", PigeonCheck), ("dark", PigeonDark), ("red", PigeonRed), ("pied", PigeonPied)], sparrow=[("m", SparrowM), ("f", SparrowF)], starling=[("winter", Starling), ("spring", StarlingSpring)], crow=[("a", Crow)], cardinal=[("m", CardinalM), ("f", CardinalF)], jay=[("a", Jay)], mocker=[("a", Mocker)], yellow=[("m", YellowM), ("f", YellowF)])

@@ -8,16 +8,16 @@ layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(locat
 // Colour that is made by thin layers in the barbules and not by a pigment: it changes with the angle between eye, feather and light. way 1: neck of a pigeon, green above and purple below, and each turns into the other; 2: starling; 3: crow
 vec3 glitter(int way, vec3 N, vec3 V, float along, float g, float n) {
     vec3 L = normalize(mix(vec3(0., 0., 1.), uSunDir.xyz, .65 * SUNNY)), H = normalize(V + L); float a = sat(dot(N, H)), f = sat(dot(N, V)); vec3 green = vec3(.01, .23, .10), pink = vec3(.27, .03, .22), blue = vec3(.05, .10, .36);
-    if (way == 1) { float k = smoothstep(.30, .62, along + (1. - a) * .55 + (n - .5) * .14); vec3 c = mix(green, pink, k); return c * g * (.16 + 1.15 * a * a * a) * (.45 + 1.1 * n); }
-    if (way == 2) { float k = fract(along * 1.3 + (1. - f) * .9 + (n - .5) * .25); vec3 c = k < .5 ? mix(vec3(.18, .04, .24), vec3(.02, .20, .14), smoothstep(.12, .42, k)) : mix(vec3(.02, .20, .14), vec3(.18, .04, .24), smoothstep(.62, .95, k)); return c * g * (.12 + .8 * a * a * a * a); }
-    return mix(blue, vec3(.16, .07, .24), smoothstep(.35, .8, f)) * g * (.04 + .30 * a * a * a * a);
+    if (way == 1) { float k = smoothstep(.30, .62, along + (1. - a) * .55 + (n - .5) * .14); vec3 c = mix(green, pink, k); return c * g * (.10 + .78 * a * a * a) * (.35 + 1.3 * n); }
+    if (way == 2) { float k = fract(along * 1.3 + (1. - f) * .9 + (n - .5) * .25); vec3 c = k < .5 ? mix(vec3(.18, .04, .24), vec3(.02, .20, .14), smoothstep(.12, .42, k)) : mix(vec3(.02, .20, .14), vec3(.18, .04, .24), smoothstep(.62, .95, k)); return c * g * (.06 + .62 * a * a * a * a); }
+    return mix(blue, vec3(.16, .07, .24), smoothstep(.35, .8, f)) * g * (.008 + .07 * a * a * a * a);
 }
 void main() {
     int kind = int(vK.w + .5); vec4 c = texture(uAlb, vec3(vUV.xy, vK.x)), t = texture(uNrm, vec3(vUV.xy, vK.y)); if (kind == 1 && c.a < mix(.35, ign(gl_FragCoord.xy + FRAME * 5.3), .5)) discard;
     vec3 N = normalize(vN); bool back = !gl_FrontFacing; if (back) N = -N; vec3 V = normalize(uCam.xyz - vP), px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(vUV.xy), uy = dFdy(vUV.xy); vec3 a = cross(py, N), b = cross(N, px), T = a * ux.x + b * uy.x, B = -(a * ux.y + b * uy.y); float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
     vec2 q = vec2(t.a, t.g) * 2. - 1.; if (abs(q.x) < .006) q.x = 0.; if (abs(q.y) < .006) q.y = 0.; N = normalize(N * sqrt(max(.05, 1. - dot(q, q))) + (T * q.x + B * q.y) * s); vec3 alb = c.rgb; float rough = t.r;
     if (kind == 1 && back) alb = mix(alb, vU.rgb, vU.a);
-    int way = int(vK.z + .5); if (way > 0 && kind < 2) { float g = kind == 0 ? c.a : way == 1 ? 0. : .8; if (g > .02) alb = alb * (way == 1 ? 1. - .45 * g : 1.) + glitter(way, N, V, kind == 0 ? (vUV.x - .16) * 2.4 : vUV.x * 2., g, hash12(floor(vUV.xy * 700.))) * (way == 1 ? 1. : 1. - smoothstep(.02, .12, dot(c.rgb, vec3(.333)))); }
+    int way = int(vK.z + .5); if (way > 0 && kind < 2 && !(back && kind == 1)) { float g = kind == 0 ? c.a : way == 1 ? 0. : .8; if (g > .02) alb = alb * (way == 1 ? 1. - .5 * g : 1.) + glitter(way, N, V, kind == 0 ? (vUV.x - .16) * 2.4 : vUV.x * 2., g, hash12(floor(vUV.xy * 700.))) * (way == 1 ? 1. : 1. - smoothstep(.02, .12, dot(c.rgb, vec3(.333)))); }
     o0 = vec4(sqrt(sat3(alb)), vUV.z); o1 = vec4(octEnc(N), kind == 3 ? .06 : rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = kind < 2 ? 102. : 0.;
 }
 #endif
