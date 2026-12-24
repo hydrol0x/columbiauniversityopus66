@@ -11,6 +11,7 @@
   "ideal": 0.45,
   "height": 0.945,
   "skin": "young_african_female",
+  "tone": "0.165,0.093,0.060",
   "hair": "afro01 braid01",
   "face": {
    "head/head-oval": 0.35,
@@ -32,6 +33,7 @@
   "ideal": 0.3,
   "height": 0.925,
   "skin": "young_asian_female",
+  "tone": "0.420,0.255,0.175",
   "hair": "long01 ponytail01",
   "face": {
    "head/head-round": 0.25,
@@ -53,6 +55,7 @@
   "ideal": 0.05,
   "height": 0.94,
   "skin": "middleage_caucasian_female",
+  "tone": "0.450,0.280,0.200",
   "hair": "bob01 ponytail01",
   "face": {
    "head/head-square": 0.2,
@@ -73,6 +76,7 @@
   "ideal": 0,
   "height": 0.915,
   "skin": "old_african_female",
+  "tone": "0.125,0.070,0.046",
   "hair": "afro01 short04",
   "face": {
    "head/head-round": 0.2,
@@ -92,6 +96,7 @@
   "ideal": 0.4,
   "height": 1.02,
   "skin": "young_african_male",
+  "tone": "0.110,0.060,0.039",
   "hair": "short04 afro01",
   "face": {
    "head/head-rectangular": 0.25,
@@ -111,6 +116,7 @@
   "ideal": 0.1,
   "height": 0.975,
   "skin": "middleage_asian_male",
+  "tone": "0.385,0.235,0.160",
   "hair": "short01 short03",
   "face": {
    "head/head-diamond": 0.2,
@@ -129,6 +135,7 @@
   "ideal": 0,
   "height": 1.0,
   "skin": "old_caucasian_male",
+  "tone": "0.420,0.255,0.180",
   "hair": "short02 short04",
   "face": {
    "head/head-square": 0.25,
