@@ -19,7 +19,7 @@ float lampGlass(float h, vec3 p, vec3 n, vec3 v, float seed, float px, float nea
     alb = mix(milk, vec3(.085, .072, .056), sat(max(max(band, veil), max(step_, pile * .80)))); alb = mix(alb, vec3(.16, .15, .14), holder * (1. - pile)); rough = mix(.30, .14, lid) + .4 * max(band, .6 * veil);
     float k = u / max(r, .03), bowl = mix(.34, 1.90, smoothstep(.045, .125, mix(h, z, .4))) * (1. - .30 * k * k * k * k), top = mix(.085, .040, smoothstep(.24, .30, h)) + .025 * knob * smoothstep(.55, .0, abs(k));
     float heart = exp(-u * u / .0036 - (z - .122) * (z - .122) / .0066), cut = 1. + near_ * (.17 * ribs * (1. - .5 * heart) + .10 * rings);      // each rib is a small lens: bright line, dark line
-    bowl = mix(bowl, (.13 + 1.65 * heart + .12 * exp(-u * u / .0030)) * (1. - .42 * k * k * k * k) * cut, near); top *= mix(2.2, .95 * (1. + .6 * near_ * rings), near);
+    bowl = mix(bowl, (.13 + .85 * heart + .07 * exp(-u * u / .0030)) * (1. - .42 * k * k * k * k) * cut, near); top *= mix(2.2, .85 * (1. + .6 * near_ * rings), near);
     return mix(bowl * (1. - .50 * holder), top, lid) * (1. - .80 * max(band, pile)) * (1. - .5 * veil) * (1. - .55 * step_) * .57;
 }
 // The share of a lamp's light that reaches the eye as brightness of its glass. Seen from far off it is the whole; coming nearer the eye closes, as a telephone does, until close by the glass has form and only a thin halo.
