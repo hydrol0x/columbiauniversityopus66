@@ -87,10 +87,10 @@ def build(name):
     z = B0[:, 2]; nk = J['neck_01']
     if name in ('tee', 'hoodie', 'puffer'):
         T = B0[torso & (z > .86) & (z < nk[2] - .05)]; parts = [body, hull(T)]
-        ease, vox, soft = dict(tee=(.016, .0085, 8), hoodie=(.030, .0095, 10), puffer=(.040, .010, 12))[name]
+        ease, vox, soft = dict(tee=(.016, .0085, 8), hoodie=(.027, .0095, 12), puffer=(.032, .010, 14))[name]
         for s in (1, M1):      # sleeves are wider than the arm all the way
             a, b, c = sh * s, el * s, ha * s; r = dict(tee=(.062, .058, .054, .05), hoodie=(.060, .055, .046, .034), puffer=(.064, .060, .052, .040))[name]; parts.append(rings([a + (b - a) * .12, (a + b) / 2, b, b + (c - b) * .98], r))
-        o = shell(parts, vox, ease, soft, name); hem = dict(tee=.855, hoodie=.865, puffer=.835)[name]; cut(o, (0, 0, hem), (.03, 0, -1))
+        o = shell(parts, vox, ease, soft, name); hem = dict(tee=.835, hoodie=.835, puffer=.80)[name]; cut(o, (0, 0, hem), (.03, 0, -1))
         cut(o, nk + np.array([0, 0, dict(tee=.016, hoodie=.02, puffer=.055)[name]]), (.42 if name == 'tee' else .25, 0, 1), lambda c: np.abs(c[:, 1]) < .13)
         for s in (1, M1): a, b, c = sh * s, el * s, ha * s; p, n = (a + (b - a) * .72, b - a) if name == 'tee' else (b + (c - b) * .97, c - b); cut(o, p, n, lambda q: (q[:, 1] * -1 if s is M1 else q[:, 1]) > .2)
     else:
