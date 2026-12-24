@@ -35,7 +35,7 @@ void slot(World& w, vec2 a, vec2 b, float wd = .16f) {
     m.frame({0, 0, 0}); m.tint = {};
 }
 void cover(World& w, float x, float y, float s = .58f) {      // pale chequer plate in a dark frame
-    MeshBuilder& m = w.st; m.frame({x, y, w.groundZ(x, y)}); const float h = s / 2, k = s * .39f; m.tint = GAP; m.quad({-h, -k, .003f}, {h, -k, .003f}, {h, k, .003f}, {-h, k, .003f}, M_DARK); m.tint = {196, 204, 206}; const float e = .012f; m.quad({-h + e, -k + e, .007f}, {h - e, -k + e, .007f}, {h - e, k - e, .007f}, {-h + e, k - e, .007f}, M_CONCRETE); m.frame({0, 0, 0}); m.tint = {};
+    MeshBuilder& m = w.st; m.frame({x, y, w.groundZ(x, y)}); const float h = s / 2, k = s * .39f; m.tint = GAP; m.quad({-h, -k, .003f}, {h, -k, .003f}, {h, k, .003f}, {-h, k, .003f}, M_DARK); m.tint = {140, 146, 145}; const float e = .012f; m.quad({-h + e, -k + e, .007f}, {h - e, -k + e, .007f}, {h - e, k - e, .007f}, {-h + e, k - e, .007f}, M_CONCRETE); m.frame({0, 0, 0}); m.tint = {};
 }
 void limpFlags(World& w); void stands(World& w);
 void ironwork(World& w) {
