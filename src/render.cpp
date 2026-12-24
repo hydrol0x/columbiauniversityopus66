@@ -506,7 +506,8 @@ void Renderer::drawHud(const std::vector<float>& v, int ow, int oh) {
 // Measurement pass for comparing with photographs: material number, normal and depth per pixel, rows top first.
 void Renderer::measure(const Camera& cam, std::vector<uint8_t>& mat, std::vector<float>& z) {
     if (!pInst[1][0].id) buildSurface(true);
-    idPass = true; int a = accum; accum = 0; frame(cam, .016f, 0); accum = a; idPass = false; glBindFramebuffer(GL_FRAMEBUFFER, fG); std::vector<uint8_t> t(size_t(rw) * rh * 4); std::vector<float> d(size_t(rw) * rh); glReadPixels(0, 0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); glReadPixels(0, 0, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, d.data()); glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    idPass = true; int a = accum; accum = 0; frame(cam, .016f, 0); accum = a; idPass = false; haveLast = false;      /* what is kept now holds material numbers instead of light: bins and door plates of the next view mirrored them, flat green with black dots */
+    glBindFramebuffer(GL_FRAMEBUFFER, fG); std::vector<uint8_t> t(size_t(rw) * rh * 4); std::vector<float> d(size_t(rw) * rh); glReadPixels(0, 0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); glReadPixels(0, 0, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, d.data()); glBindFramebuffer(GL_FRAMEBUFFER, 0);
     mat = t; z = d; for (int y = 0; y < rh; y++) { memcpy(&mat[size_t(y) * rw * 4], &t[size_t(rh - 1 - y) * rw * 4], size_t(rw) * 4); for (int x = 0; x < rw; x++) { float q = d[size_t(rh - 1 - y) * rw + x]; z[size_t(y) * rw + x] = q >= 1 ? 0 : F.proj.at(2, 3) / (q * 2 - 1 + F.proj.at(2, 2)); } }
 }
 // What the camera's curve is given: linear light, adaptation (log2), surface colour with baked occlusion, light of its own, screen-space occlusion; rows bottom first.
