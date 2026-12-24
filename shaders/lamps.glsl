@@ -7,7 +7,7 @@ vec3 moonSky(vec3 D, float clear) {      // a grey ball lit by the sun from wher
 }
 float lampThrow(float kind, float down) {      // against a lamp that shines alike to all sides; down: 1 straight below
     if (kind > 4.5) kind = 1.; if (kind > 3.5) return 0.; if (kind > 2.5) return 2.6 * smoothstep(.05, .5, -down) * (uYear.x > .952 || uYear.x < .235 ? 0. : 1.);      /* the basins are dry and dark from the middle of December to the end of March (the days are a guess) */
-    return kind > 1.5 ? smoothstep(.02, .24, down) * mix(3.1, 1.2, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
+    return kind > 1.5 ? smoothstep(.02, .24, down) * mix(2.3, 1.9, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
 }
 float lampDepth(vec2 u, vec2 tile, float R, float map) { vec2 p = (tile + clamp(u, .5 / R, 1. - .5 / R)) * R / 2048.; return textureLod(uSM, vec3(p, map), 0.).r; }
 // share of the lamp seen from P; x for anything solid, y what still comes through leaves
@@ -33,16 +33,16 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float
     }
     gSun = 0.; return col;
 }
-// Buildings lit from below by rows of floodlights at their feet: Butler's front amber; Dodge and Hamilton Halls towards College Walk faintly, from the small lamps on the lawns, while the strings burn in its trees (photograph of 4 December: the stone no brighter than the paving; on 9 September that side is dark); Low's columns pale.
+// Buildings lit from below by rows of floodlights at their feet: Butler's front amber; Dodge and Hamilton Halls towards College Walk faintly, from the small lamps on the lawns, while the strings burn in its trees (photograph of 4 December: at the foot the stone is no brighter than the paving; on 5 December, from the terrace, the whole front above the trees glows evenly in a greenish yellow; on 9 September that side is dark); Low's columns pale.
 vec3 floods(vec3 P, vec3 N) {
-    return vec3(1., .69, .38) * 150. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .86, .46) * (uGrid.w > 0. ? 40. : 0.) * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.)
+    return vec3(1., .69, .38) * 150. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .96, .46) * (uGrid.w > 0. ? 130. * mix(.2, 1., smoothstep(46., 54., P.z)) : 0.) * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.)
         + vec3(1., .86, .64) * (P.z > 77.3 && dot(P.xy, P.xy) < 270. ? 26. * smoothstep(92., 78., P.z) * .7 * sat(.45 + .75 * dot(N.xy, P.xy) / max(length(P.xy), 1.)) : 0.);      // the drum and foot of its dome from lamps on the roof (a guess: no night picture of ours shows it)
 }
 // All the lamps farther off, from a table with one entry to 8 m (lampGrid in lampshade.cpp): on open ground together a lux or two.
 vec3 lampsFar(vec3 P, vec3 N) {
     ivec2 G = ivec2(textureSize(uLG, 0).x / 7, textureSize(uLG, 0).y); vec2 q = (P.xy - uGrid.xy) * uGrid.z - .5, f = fract(q); ivec2 c = ivec2(floor(q)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c + 1, G))) return vec3(0); float E = 0.;
-    for (int i = 0; i < 4; i++) { ivec2 o = ivec2(i & 1, i >> 1); vec4 t = vec4(texelFetch(uLG, c + o + ivec2(G.x * 2, 0), 0)); float S = t.x / 256., H = t.y / 1024., h = P.z - (t.w / 128. - 100.); vec2 V = (vec2(mod(t.z, 256.), floor(t.z / 256.)) - 127.5) / 127.; vec2 g = mix(1. - f, f, vec2(o)); float up = 1. / (1. + max(0., h - 3.) * max(0., h - 3.) * .004); E += g.x * g.y * (H * max(0., N.z) * smoothstep(4.5, 2., h) + S * up * max(0., .20 * length(N.xy) + .55 * dot(V, N.xy))); }
-    return vec3(1., .88, .70) * E * 1.9;      // twice what the lamps alone give: walls and paving throw it on, and the photograph of 5 December wants it
+    for (int i = 0; i < 4; i++) { ivec2 o = ivec2(i & 1, i >> 1); vec4 t = vec4(texelFetch(uLG, c + o + ivec2(G.x * 2, 0), 0)); float S = t.x / 256., H = t.y / 1024., h = P.z - (t.w / 128. - 100.); vec2 V = (vec2(mod(t.z, 256.), floor(t.z / 256.)) - 127.5) / 127.; vec2 g = mix(1. - f, f, vec2(o)); float up = 1. / (1. + max(0., h - 3.) * max(0., h - 3.) * .004); E += g.x * g.y * (H * (1. + 3.2 * exp(-H / 12.)) * max(0., N.z) * smoothstep(4.5, 2., h) + S * up * max(0., .20 * length(N.xy) + .55 * dot(V, N.xy))); }
+    return vec3(1., .88, .70) * E * 1.9;      // twice what the lamps alone give: walls and paving throw it on, and the photograph of 5 December wants it; where few lamps stand near, on the plaza, still more
 }
 // The lamps of vehicles under way (Renderer::sendCarLamps). Head lamps: a low beam, about 15 degrees to either side, 7 downward, cut off at the horizon; behind: a red glow; a bus: its lit panes, which leave the road close beside it dark.
 uniform vec4 uBeam[48]; uniform int uBeams;

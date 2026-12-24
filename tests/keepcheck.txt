@@ -18,3 +18,4 @@ barnard overcast -148 -2 1.7 150 6 74
 tomb clear -385 395 1.7 78 6 60
 drive fair 292 -60 1.7 80 0 70
 aerial golden 40 -420 150 96 -14 62
+waterfall at:0705-1100:clear 429.5 -308 1.65 140 2 62
