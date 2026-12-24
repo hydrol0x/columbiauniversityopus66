@@ -76,7 +76,7 @@ static const Correct kCorrect[] = {
     {{-70.05f, -9.9f}, {-70.05f, -9.9f}, 4, "Laceleaf Maple|h2.4 =Norway Maple"},      // sept 1526: a hanging umbrella of thread-fine yellow-green leaves
     {{-20.5f, 52.4f}, {-20.5f, 52.4f}, 9, "Dogwood|h4.6"},      // sept 1232: a low bronze-green one; the crimson plum of the older films is gone
     {{33.4f, -12.6f}, {33.4f, -9.5f}, 5, "Katsura|h4.1 =Late Plane"}, {{33.7f, -6.6f}, {}, 0, nullptr}, {{32.7f, 8.4f}, {33.4f, 9.5f}, 7, "Dogwood|h4.7"},                                                                                          // sept 1138: beside Low, a slim one by the lamp and a wide one north of the bench
-    {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"}};                                                                             // sept 1486: three before the west wall
+    {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"}, {{9e3f, 41.18f}, {-67.1f, -195.1f}, 3, "Dogwood|h2.6"}};                                                                             // sept 1486: three before the west wall; 188: one in the tub before Lerner Hall
 void correctTrees(std::vector<Tree>& T) {
     for (auto& c : kCorrect) { if (c.at.x > 8e3f) { T.push_back({{c.to.x, c.to.y, c.at.y}, c.in * .0254f, c.sp}); continue; }
         for (size_t k = 0; k < T.size(); k++) if (std::fabs(T[k].p.x - c.at.x) < .3f && std::fabs(T[k].p.y - c.at.y) < .3f) { if (!c.sp) T.erase(T.begin() + long(k)); else { T[k].p.x = c.to.x; T[k].p.y = c.to.y; T[k].dbh = c.in * .0254f; T[k].species = c.sp; } break; } }

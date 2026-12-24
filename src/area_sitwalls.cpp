@@ -5,11 +5,13 @@
 #include "railkit.h"
 #include <functional>
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
+float lernerWallTop(float x) {      // top of the wall before Lerner's glass, read off seconds 188 to 196 and the lidar; its short last piece past x -54.9 lies lower
+    static const float X[] = {-78.25f, -77.8f, -75.f, -72.6f, -70.8f, -66.f, -60.f, -54.9f, -54.85f}, Z[] = {40.13f, 40.13f, 40.18f, 40.50f, 40.72f, 40.80f, 40.77f, 40.68f, 40.60f}; for (int k = 0; k < 8; k++) if (x < X[k + 1]) return mixf(Z[k], Z[k + 1], clampf((x - X[k]) / (X[k + 1] - X[k]), 0, 1)); return Z[8]; }
 namespace {
 using Height = std::function<float(vec2)>;
 const Mat G = M_GRANITE_PALE;
 // p runs with the open side on its right; top and foot give the heights; w the depth of the coping. The last block of a run is as long as is left.
-void sitWall(World& w, const std::vector<vec2>& p, float wd, const Height& top, const Height& foot, const std::vector<float>& lights = {}) {
+void sitWall(World& w, const std::vector<vec2>& p, float wd, const Height& top, const Height& foot, const std::vector<float>& lights = {}, float shade = 1) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); const size_t v0 = b.v.size(); const float TH = .115f, OV = .012f; float run = 0;
     for (size_t s = 0; s + 1 < p.size(); s++) {
         const vec2 a = p[s], c = p[s + 1], d = normalize(c - a), n{d.y, -d.x}; const float L = length(c - a);      // n points to the open side
@@ -18,13 +20,13 @@ void sitWall(World& w, const std::vector<vec2>& p, float wd, const Height& top, 
         auto at = [&](float x, float y, float z) { const vec2 q = a + d * x + n * y; return vec3{q.x, q.y, z}; }; auto zt = [&](float x) { return top(a + d * x); }; auto zf = [&](float x) { return foot(a + d * x + n * .1f) - .25f; };
         const float S = 1.22f; const int N = std::max(1, int(L / S + .5f));
         for (int k = 0; k < N; k++) {      // the face
-            const float x0 = L * k / N + .003f, x1 = L * (k + 1) / N - .003f, h = hashf(int(std::floor(run * 3)) + k, int(s) + 7); const uint8_t t = uint8_t(118 + 16 * h); b.tint = stoneTint(vec3{.290f, .272f, .252f} * (t / 126.f));
+            const float x0 = L * k / N + .003f, x1 = L * (k + 1) / N - .003f, h = hashf(int(std::floor(run * 3)) + k, int(s) + 7); const uint8_t t = uint8_t(118 + 16 * h); b.tint = stoneTint(vec3{.290f, .272f, .252f} * (shade * t / 126.f));
             const float g0 = foot(a + d * x0 + n * .1f), g1 = foot(a + d * x1 + n * .1f), up0 = zt(x0) - TH, up1 = zt(x1) - TH, run0 = hashf(int(std::floor(run * 7)) + k, 31); const float R[5][2] = {{0, .62f}, {.10f + .06f * run0, .86f}, {.45f, 1.f}, {.82f, .97f}, {1, .80f}};      // splashed at the foot, a dirty line under the coping
             const Tint T0 = b.tint; b.quad(at(x0, 0, zf(x0)), at(x1, 0, zf(x1)), at(x1, 0, g1), at(x0, 0, g0), G); for (int r = 0; r < 4; r++) { const size_t q0 = b.v.size(); b.quad(at(x0, 0, mixf(g0, up0, R[r][0])), at(x1, 0, mixf(g1, up1, R[r][0])), at(x1, 0, mixf(g1, up1, R[r + 1][0])), at(x0, 0, mixf(g0, up0, R[r + 1][0])), G); for (size_t i = q0; i < b.v.size(); i++) { const float m = i - q0 < 2 ? R[r][1] : R[r + 1][1]; b.v[i].c[0] = uint8_t(T0.r * m); b.v[i].c[1] = uint8_t(T0.g * m * .995f); b.v[i].c[2] = uint8_t(T0.b * m * .98f); } } b.tint = {58, 54, 50}; if (k + 1 < N) b.quad(at(x1, -.006f, zf(x1)), at(x1 + .006f, -.006f, zf(x1)), at(x1 + .006f, -.006f, zt(x1) - TH), at(x1, -.006f, zt(x1) - TH), G);
         }
         const float c0 = t0 > .5f ? wd : t0 < -.5f ? -std::max(0.f, wd - L) : 0, c1 = t1 > .5f ? L + OV : L; const int M = std::max(1, int((c1 - c0) / 1.38f + .5f));
         for (int k = 0; k < M; k++) {      // the coping: rounded front edge, open joints
-            const float x0 = c0 + (c1 - c0) * k / M + .003f, x1 = c0 + (c1 - c0) * (k + 1) / M - .003f, h = hashf(int(std::floor(run * 5)) + k * 3, int(s) + 19); b.tint = stoneTint(vec3{.335f, .320f, .300f} * (.92f + .16f * h));
+            const float x0 = c0 + (c1 - c0) * k / M + .003f, x1 = c0 + (c1 - c0) * (k + 1) / M - .003f, h = hashf(int(std::floor(run * 5)) + k * 3, int(s) + 19); b.tint = stoneTint(vec3{.335f, .320f, .300f} * (shade * (.92f + .16f * h)));
             const float q[5][2] = {{OV, -TH}, {OV, -.018f}, {OV - .005f, -.005f}, {OV - .018f, 0}, {-wd, 0}}; for (int e = 0; e < 4; e++) b.quad(at(x0, q[e][0], zt(x0) + q[e][1]), at(x1, q[e][0], zt(x1) + q[e][1]), at(x1, q[e + 1][0], zt(x1) + q[e + 1][1]), at(x0, q[e + 1][0], zt(x0) + q[e + 1][1]), G);
             b.quad(at(x0, 0, zt(x0) - TH), at(x1, 0, zt(x1) - TH), at(x1, OV, zt(x1) - TH), at(x0, OV, zt(x0) - TH), G); b.quad(at(x1, -wd, zt(x1) - TH), at(x0, -wd, zt(x0) - TH), at(x0, -wd, zt(x0)), at(x1, -wd, zt(x1)), G);
             for (int e = 0; e < 2; e++) { const float x = e ? x1 : x0; const bool end = (e && k + 1 == M) || (!e && !k); if (end || length(at(x, 0, 0) - at(c0, 0, 0)) < 6) { vec3 A = at(x, OV, zt(x) - TH), B = at(x, -wd, zt(x) - TH), C = at(x, -wd, zt(x)), D = at(x, OV, zt(x)); if (e) b.quad(A, B, C, D, G); else b.quad(B, A, D, C, G); } }
@@ -54,8 +56,8 @@ void build(World& w) {
         paleStone(b, v0, 60.f); b.tint = {}; }
     // Butler's west bed: along the foot of the ramp and down the lane, stepping out a brick's length after the corner
     {   // before Lerner: wall, a strip of bark, a row of low box balls grown together, the wire fence of the lawn (sept 186 to 196)
-        const Height top = [](vec2 q) { static const float X[] = {-78.25f, -77.8f, -75.f, -72.6f, -70.8f, -54.9f}, Z[] = {40.13f, 40.13f, 40.16f, 40.42f, 40.56f, 40.60f}; for (int k = 0; k < 5; k++) if (q.x < X[k + 1]) return mixf(Z[k], Z[k + 1], clampf((q.x - X[k]) / (X[k + 1] - X[k]), 0, 1)); return Z[5]; };
-        sitWall(w, {{-77.82f, -189.02f}, {-54.9f, -189.02f}}, .50f, top, g, {10.92f, 14.52f, 18.12f, 21.72f}); sitWall(w, {{-54.89f, -188.88f}, {-50.62f, -188.88f}}, .46f, [](vec2) { return 40.54f; }, g);
+        const Height top = [](vec2 q) { return lernerWallTop(q.x); };
+        sitWall(w, {{-77.82f, -189.02f}, {-54.9f, -189.02f}}, .50f, top, g, {10.92f, 14.52f, 18.12f, 21.72f}, .82f); sitWall(w, {{-54.89f, -188.88f}, {-50.62f, -188.88f}}, .46f, [](vec2) { return 40.60f; }, g, {}, .82f);
         int k = 0; for (float x = -70.6f; x < -51.2f; x += .77f, k++) { const float u = hashf(k, 188), v = hashf(k, 187); if (std::fabs(x + 68.1f) < .55f) continue; plant(w, "box", x + (u - .5f) * .14f, -187.32f + (v - .5f) * .16f, .37f + .08f * u, .60f + .14f * v, {206, 220, 178}); }
         rk::meshFence(w, {{-73.3f, -186.50f}, {-52.3f, -186.50f}}, .95f, 2.43f); }
     const Height bed = [&](vec2 q) { return q.y > -208.2f ? 40.545f : 40.545f - (40.08f - w.groundZ(-46.2f, q.y)); };
