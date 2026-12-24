@@ -21,7 +21,7 @@ Part& part(const World& w, bool river) {
 }
 float parkGreen(const World& w, vec3 p) {      // 0 litter and bare earth, 1 a closed sward
     const bool river = p.x < 0; const Part& P = part(w, river); if (p.x < P.X0 || p.x > P.X0 + P.W || p.y < P.Y0 || p.y > P.Y0 + P.H) return 0; const size_t k = cell(P, p.x, p.y); const float a = fbm2(p.x * .045f + 11, p.y * .045f + 5, 3), b = fbm2(p.x * .21f, p.y * .21f + 9, 2);
-    return clampf(std::max(ss(8.f, .5f, P.lawn[k] + 5 * (b - .5f)), ss(.36f, .58f, a + .30f * (b - .5f)) * .92f) * (1 - .5f * ss(.55f, .8f, b)), 0, 1);
+    return clampf(std::max(std::max(ss(8.f, .5f, P.lawn[k] + 5 * (b - .5f)), ss(.36f, .58f, a + .30f * (b - .5f)) * .92f), .60f * ss(.30f, .55f, b)) * (1 - .5f * ss(.55f, .8f, b)), 0, 1);
 }
 static void plantPark(World& w, bool river, Rng& g) {
     const Part& P = part(w, river); size_t nb = 0, nh = 0, ni = 0, nt = 0; const int tuft[3] = {w.proto("grass0"), w.proto("grass1"), w.proto("grass2")}, iv = w.proto("ivy_tuft"), lf = w.proto("litter_leaf"); double cb = 0, ch = 0, ci = 0, ct = 0, cl = 0; auto far = [&](vec3 p) { return P.path[cell(P, p.x, p.y)]; };

@@ -1,6 +1,6 @@
 """Figures along Riverside Drive:  blender -b --python tools/blender/river_statues.py -- assets/models [names]
 rp_tilden: Samuel J. Tilden (William Ordway Partridge, 1926), long frock coat, a hand on the book of the law. rp_kossuth: Lajos Kossuth (Janos Horvay, 1928) in a braided coat under a cloak, one arm held out over
-rp_kpair: the old regime and the new republic, two men clasping hands at the foot of his pedestal. rp_lamp: two draped women lifting a lamp between them, the carving on the stele of the Woman's Health Protective
+rp_kpair: the old regime and the new republic, two men clasping hands at the foot of his pedestal. rp_stele: two draped women lifting a lamp between them, the carving on the stele of the Woman's Health Protective
 Association (Bruno Louis Zimm, 1910). Modelled free hand from written descriptions; feet at z = 0, facing -y."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import park_statues as ps, gents
@@ -44,7 +44,7 @@ def kpair(shot=None):
 def marble(P, N, A):
     n = fbm(P, 9, 4); c = mix(rgb(206, 198, 186), rgb(226, 220, 210), (n - .3) * 2); return mix(c, rgb(120, 112, 100), np.clip(1.10 - A * 1.15, 0, .75))
 def lamp(shot=None):
-    S = start("rp_lamp", BROWN); g = mat("LIMESTONE", (78, 78, 78)); S.m = g; MARK[(78, 78, 78)] = marble; G = Grid((-.72, -.34, -.02), (.72, .12, 1.98), .0078); G.box((0, .06, .97), (.70, .05, .97), .004, 0); G.local(np.diag([1., .62, 1.]), (0, -.02, 0), 1.)
+    S = start("rp_stele", BROWN); g = mat("LIMESTONE", (78, 78, 78)); S.m = g; MARK[(78, 78, 78)] = marble; G = Grid((-.72, -.34, -.02), (.72, .12, 1.98), .0078); G.box((0, .06, .97), (.70, .05, .97), .004, 0); G.local(np.diag([1., .62, 1.]), (0, -.02, 0), 1.)
     for s in (1, -1):
         x = s * .40; fold = pleats(9, lambda z: np.interp(z, [.05, .7, 1.1, 1.5], [.036, .024, .012, .005]), 31 + s, .5, .8); cloth(G, [(.04, x, -.02, .205, .20), (.45, x, -.02, .180, .175), (.86, x - s * .01, -.02, .172, .160), (1.06, x - s * .01, -.02, .130, .125), (1.24, x, -.03, .148, .140), (1.38, x, -.01, .125, .095), (1.45, x, .0, .062, .065)], fold)
         for i in range(5): t = i / 4; G.tube([(x + s * .14, -.10, 1.34 - .10 * t), (x, -.19 + .02 * t, 1.12 - .16 * t), (x - s * .15, -.10, .98 - .10 * t)], [.010, .018, .012], .014, sp=5)      # the mantle drawn across
@@ -54,8 +54,8 @@ def lamp(shot=None):
         for i in range(2): G.ell((x - s * (.03 + .09 * i), -.20 - .03 * i, .035), (.045, .09, .03), .02)
     G.ell((0, -.10, 1.66), (.120, .085, .045), .01); G.ell((0, -.10, 1.62), (.05, .05, .035), .01); G.tube([(0, -.10, 1.69), (.015, -.10, 1.76), (-.01, -.10, 1.85)], [.030, .036, .006], .01, sp=4)
     for i in range(11): a = math.radians(20 + 14 * i); G.tube([(.15 * math.cos(a), .0, 1.74 + .10 * math.sin(a)), (.52 * math.cos(a), .0, 1.72 + .20 * math.sin(a))], [.007, .003], .004)
-    G.world(); S.put(G, "relief", 16000, lambda p: .3 + .5 * (p[:, 2] > 1.42)); GRIDS.append(G); ps.ship2("rp_lamp", S.l, (12, 40, 260), stone=.9); return S.l[0]
-ALL = {"rp_lamp": lamp, "rp_tilden": tilden, "rp_kossuth": kossuth, "rp_kpair": kpair}
+    G.world(); S.put(G, "relief", 16000, lambda p: .3 + .5 * (p[:, 2] > 1.42)); GRIDS.append(G); ps.ship2("rp_stele", S.l, (12, 40, 260), stone=.9); return S.l[0]
+ALL = {"rp_stele": lamp, "rp_tilden": tilden, "rp_kossuth": kossuth, "rp_kpair": kpair}
 if __name__ == "__main__" and "--" in sys.argv:
     names, shot = args()
     for n in names or ALL: ALL[n](shot)

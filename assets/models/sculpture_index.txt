@@ -216,7 +216,7 @@ mp_schurz
 mp_lafayette
 mp_bear
 mp_relief
-rp_lamp
+rp_stele
 rp_tilden
 rp_kossuth
 rp_kpair
