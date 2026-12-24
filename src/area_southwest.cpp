@@ -157,7 +157,7 @@ void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ra
    
     lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts
-    ivy(w, {{-92.0f, -188.4f}, {-92.0f, -185.3f}, {-82.3f, -185.1f}, {-81.2f, -185.7f}, {-80.75f, -186.9f}, {-80.75f, -188.4f}}, 24.f, 0, 11); ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
+    ivy(w, {{-92.0f, -188.4f}, {-92.0f, -185.15f}, {-81.15f, -185.15f}, {-81.15f, -188.4f}}, 24.f, 0, 11); ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
 }
 }  // namespace
 static Own reg({}, build, 1), late({}, creepers, 2);

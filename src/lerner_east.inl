@@ -1,7 +1,7 @@
 // The entrance block of Lerner Hall: granite and slabs at the foot, brick, the glazed corner behind a round brick pier, a smooth stone attic. Included inside struct Lerner (b_lerner.cpp).
 // Measured on the facade planes from feb21 1584 and 1592 s, kid 2602 s, tour 1836, 1838 and 1840 s, drone1 288 s and drone2 566 s; the views from the ground agree within 8 cm. Their cameras stand .30 m too low:
 // with that added the pavement and the parapet both meet the lidar heights (40.17 and 55.79), so every height here is the measured one plus .30.
-const Tint PGE{176, 160, 150}, PAVE{146, 141, 138}, ALU{184, 186, 184}, ALUD{150, 153, 153}, DOOR{136, 129, 126}, POST{146, 140, 137};
+const Tint PGE{136, 118, 106}, PAVE{146, 141, 138}, ALU{184, 186, 184}, ALUD{150, 153, 153}, DOOR{186, 181, 170}, POST{146, 140, 137};
 static constexpr float FL = 40.17f, GT = 40.90f, C1 = 41.65f, C2 = 42.41f, BB = 43.20f, AJ = 51.38f, AT = 55.25f;      // floor of the porch, top of the granite, two bed joints, underside of the beam; joints below and above the attic windows
 static float bay(int k) { return -197.57f - 2.498f * k; }                                                              // window axes of the whole east front
 // metal-lined window of the attic: a pale frame round one dark pane, .16 m back, on a projecting sill

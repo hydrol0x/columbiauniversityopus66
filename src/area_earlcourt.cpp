@@ -94,7 +94,7 @@ void planting(World& w) {
       plant(w, "rhodo", -76.6f, -10.9f, 1.15f, 1.8f, {170, 178, 160}); plant(w, "rhodo", -73.2f, -10.6f, 1.2f, 1.85f, {174, 180, 158}); plant(w, "laurel", -65.0f, -9.4f, 1.35f, 3.9f, {126, 134, 124}); plant(w, "rhodo", -63.4f, -10.9f, .9f, 1.5f, {226, 226, 196});
       for (int k = 0; k < 15; k++) plant(w, "rhodo", -61.2f - 1.42f * k + q.range(-.2f, .2f), 9.6f + q.range(-.3f, .3f), q.range(.75f, .95f), q.range(.95f, 1.35f), {uint8_t(150 + q.i(24)), uint8_t(160 + q.i(20)), 140});      // azaleas between the clipped hedge and the north wall (April 2026)
     }
-    Rng g(388); for (int k = 0; k < 15; k++) { const float y = 10.75f + .27f * k, x = -57.95f - .55f * (k % 3) + g.range(-.12f, .12f); plant(w, "grass", x, y, g.range(.42f, .56f), g.range(.85f, 1.1f), {uint8_t(206 + g.i(18)), uint8_t(204 + g.i(16)), 200}); }
+    // the tawny grass of 2021 at the north end is gone: ivy and hydrangeas since (owner's film, 1486), src/flora_lawns.cpp
 }
 }  // namespace
 static Own reg({}, build, 1), reg2({}, planting, 2);

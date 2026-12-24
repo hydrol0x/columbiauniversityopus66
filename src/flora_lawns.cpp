@@ -22,7 +22,9 @@ void floraLawns(World& w) {
     // below the windows of Hamilton between the bench and the bins: a loose hydrangea turned pink, a rose above it (436)
     for (vec4 q : {vec4{71.6f, -138.1f, 1.15f, .62f}, vec4{70.7f, -138.2f, 1.45f, .62f}, vec4{69.8f, -138.15f, 1.1f, .58f}}) flora(w, "rose", q.x, q.y, q.z, q.w, {190, 200, 190}); flora(w, "spirea", 71.1f, -138.65f, .55f, .45f, {190, 206, 180}); flora(w, "hosta", 70.2f, -138.75f, .5f, .42f); flora(w, "liriope", 69.5f, -138.75f);
     // Lerner: no tub in the way; ivy and spurge stand thick and level behind the low kerb (176)
-    colder(w, {-77.85f, -184.55f}, .6f, {"sw_magnolia1", "fu_planter", "fu_bedcover"}); drift(w, "pachysandra", -92.2f, -188.6f, -80.6f, -185.0f, .27f, true, .27f, .20f);
+    colder(w, {-77.85f, -184.55f}, .6f, {"sw_magnolia1", "fu_planter", "fu_bedcover"}); drift(w, "pachysandra", -92.2f, -188.6f, -81.15f, -185.15f, .20f, true, .20f, .15f, {214, 226, 214});
+    // the corner of the bed north of Earl: ivy to the kerb, big soft hydrangeas over it (1486)
+    drift(w, "pachysandra", -61.6f, 10.6f, -57.4f, 14.0f, .24f, true, .20f, .17f, {220, 226, 214}); for (vec4 q : {vec4{-58.6f, 12.1f, 1.15f, .70f}, vec4{-59.7f, 12.5f, 1.0f, .62f}, vec4{-58.3f, 11.0f, 1.1f, .66f}, vec4{-59.6f, 11.2f, 1.05f, .62f}}) flora(w, "hydrangea", q.x, q.y, q.z, q.w, {226, 232, 196});
     // before Butler the hedge runs through behind the lamp, with a carpet of spindle with yellow margins inside (300)
     for (float y : {-207.75f, -208.35f, -208.95f}) warmShrub(w, "hedge", 3 + int(y * -10) % 2, 1, 1, G(50.0f, y), 1.0f, 1.03f, PI / 2, {232, 226, 210}); drift(w, "euonymus", 44.5f, -212.5f, 49.3f, -204.0f, .52f, true, .34f, .34f);
     // broad dark domes beside the urns at the head of Low's lower stairs, where a narrow holly stands in the older films (570)
