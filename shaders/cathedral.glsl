@@ -19,6 +19,11 @@ void cathGlass(Cath c, float px, vec3 T, vec3 B, inout vec3 alb, inout vec3 N, i
     float d = 9., w = .024; if (st == 1) { float y = mod(g.y + .22, .82) - .41; d = min(abs(y) - .006, abs(abs(g.x) - hw + .17) + .008); } else if (st == 2) { float y = mod(g.y, 1.46) - .73, z = abs(y), x = abs(g.x), H = max(hw - .05, .3); d = min(abs(length(vec2(x / H * .62, y)) - .52) * 1.1, abs(x / H * .60 + z - .60) * .8); d = min(d, abs(x / H * .60 - z + .30) * .8 + step(x, H * .38)); d = min(d, abs(z - .73) + .01); } else if (st == 4) d = min(abs(mod(g.y + .36, .72) - .36), abs(length(g) - hw * .68));
     float irn = clamp((w - d) / px + .5, 0., 1.) * min(2. * w / px, 1.); alb = mix(a, vec3(.030, .029, .028), irn); rough = mix(mix(.50, .34, near), .8, irn); N = normalize(N + (T * (h - .5) + B * (h2 - .5)) * .10 * near + (T * (m - .5) + B * (vnoise(g * 2.3 + 40.) - .5)) * .06); ao = min(ao, .35);
 }
+vec3 cathGlow(Cath c, vec3 P, float px) {               // the same glass after dark with the lamps on inside: deep blue and ruby, a little gold, brighter towards the foot
+    if (c.m != 7) return vec3(0.); vec2 g = c.uv, q = g + .035 * vec2(vnoise(g * 5.3), vnoise(g * 5.9 + 7.)), k = q / vec2(.115, .085); k.x += .5 * mod(floor(k.y), 2.); vec2 id = floor(k), f = abs(fract(k) - .5); float near = clamp(1.5 - px * 22., 0., 1.), h = hash12(id + 3.), m = vnoise(g * vec2(1.7, 1.3) + 3.), b = vnoise(g * vec2(2.3, 1.9) + 31.);
+    vec3 mean = mix(vec3(.16, .20, .52), vec3(.62, .20, .10), smoothstep(.45, .70, b)), a = h < .42 ? vec3(.07, .15, .62) : h < .66 ? vec3(.66, .06, .05) : h < .82 ? vec3(.80, .50, .13) : h < .92 ? vec3(.10, .34, .20) : vec3(.62, .56, .44); a = mix(mean, mix(a, mean, .35), near) * (.45 + 1.1 * m); a *= 1. - .85 * near * max(smoothstep(.40, .47, f.x), smoothstep(.40, .47, f.y));
+    return a * (P.x > -200. ? .4 : P.z > 82. ? .3 : 1.);
+}
 void cathStone(Cath c, vec3 P, vec3 gN, vec3 T, vec3 B, vec3 grain, float px, vec3 tint, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
     if (c.m == 7) { cathGlass(c, px, T, B, alb, N, rough, ao); return; }
     vec2 q = abs(gN.z) > .72 ? P.xy : vec2(dot(P.xy, T.xy), P.z); float up = gN.z, h = hash12(c.id + 3.7), h2 = hash12(c.id * 1.31 + 41.), dl = vE.x > .5 ? 9. : vE.x * 255. / 127. * 8.;
