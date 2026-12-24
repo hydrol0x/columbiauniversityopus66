@@ -6,6 +6,7 @@ vec3 moonSky(vec3 D, float clear) {      // a grey ball lit by the sun from wher
     if (m > .7) l += (.5 - .5 * dot(uMoon.xyz, uSunDir.xyz)) * 6.4e-5 * (hgMoon(m, .90) * .5 + hgMoon(m, .6)) * mix(.10, 1., sat((1. - clear) * 3.) * smoothstep(0., .25, clear)); return vec3(1., .93, .80) * (uMoon.w * l);
 }
 float lampThrow(float kind, float down) {      // against a lamp that shines alike to all sides; down: 1 straight below
+    if (kind > 3.5) return 5. * smoothstep(.58, .86, down); if (kind > 2.5) return 2.6 * smoothstep(.05, .5, -down);
     return kind > 1.5 ? smoothstep(.02, .24, down) * mix(3.1, 1.2, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
 }
 float lampDepth(vec2 u, vec2 tile, float R, float map) { vec2 p = (tile + clamp(u, .5 / R, 1. - .5 / R)) * R / 2048.; return textureLod(uSM, vec3(p, map), 0.).r; }
@@ -30,7 +31,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 f0, float a, float metal, 
 }
 // Buildings lit from below by rows of floodlights at their feet (the owner's photographs of December): Butler's front amber, Dodge and Hamilton Halls towards College Walk yellow, Low's columns pale.
 vec3 floods(vec3 P, vec3 N) {
-    return vec3(1., .67, .34) * 240. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .84, .24) * 1050. * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.);
+    return vec3(1., .67, .34) * 200. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .84, .24) * 1050. * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.);
 }
 // All the lamps farther off, from a table with one entry to 8 m (lampGrid in lampshade.cpp): on open ground together a lux or two.
 vec3 lampsFar(vec3 P, vec3 N) {
