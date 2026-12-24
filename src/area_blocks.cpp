@@ -101,6 +101,7 @@ void metalCornice(World& w, const Path& p, float zt, float h, float pr, Mat mt, 
 void parapet(World& w, const Path& p, float z, float h, Mat mt, Tint t, Tint cap, float d = .3f) {
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = t; m.sweep(p.p, p.closed, {{0, 0}, {0, h}}, z, mt); m.sweep(p.p, p.closed, {{-d, h}, {-d, 0}}, z, mt); m.tint = cap; m.sweep(p.p, p.closed, {{0, 0}, {.05f, 0}, {.05f, .10f}, {-d - .05f, .12f}, {-d - .05f, 0}, {-d, 0}}, z + h, M_LIMESTONE); m.tint = {};
 }
+const Tint CAPS[6] = {{182, 174, 162}, {156, 151, 143}, {118, 116, 112}, {178, 128, 108}, {140, 132, 122}, {94, 92, 90}};      // copings of the rear walls: limestone, bluestone, zinc, clay tile, sooty stone, tar
 Path withReturns(const Path& p, float d) {                       // an open run of cornice turns round its ends
     if (p.closed || p.p.size() < 2) return p; Path r = p; auto in = [](vec2 a, vec2 b) { vec2 e = normalize(b - a); return vec2{-e.y, e.x}; }; size_t n = p.p.size(); vec2 a = in(p.p[0], p.p[1]), b = in(p.p[n - 2], p.p[n - 1]); r.p.insert(r.p.begin(), p.p[0] + a * d); r.p.push_back(p.p[n - 1] + b * d); return r;
 }
@@ -250,7 +251,7 @@ bool blockHouse(World& w, Building& b, const std::vector<Rd>& rd, const std::vec
     for (int pass = 0; pass < (P.alt ? 2 : 1); pass++) { const Plan& own = pass ? *P.alt : P; const float M = own.mans, e = pass ? E0 - M : E0; if (M > 0) for (auto& rp : roofPaths(pass ? wing : street, 1.8f)) if (rp.second > e - .5f) { m.tint = own.mt; m.sweep(rp.first.p, rp.first.closed, {{.05f, .15f}, {-.35f, M * .30f}, {-1.75f, M * .94f}, {-1.80f, M}, {-2.4f, M + .06f}, {-2.45f, 0}}, e, own.mm); m.tint = {}; } }
     // mouldings run round the corners of the street fronts
     for (int pass = 0; pass < (P.alt ? 2 : 1); pass++) { const Plan& own = pass ? *P.alt : P; crown(w, own, pass ? wing : street, pass ? E0 - own.mans : E0); }
-    for (auto& rp : roofPaths(back, 1.0f)) if (rp.second > gm0 + 5) { const Mat bm = P.back != M_COUNT ? P.back : P.body == M_LIMESTONE ? M_BRICK_PALE : P.body; parapet(w, rp.first, rp.second - .05f, .5f, bm, bm == M_BRICK_RED ? Tint{250, 214, 200} : P.back != M_COUNT ? P.bkt : P.bt, {200, 192, 180}, .25f); }
+    for (auto& rp : roofPaths(back, 1.0f)) if (rp.second > gm0 + 5) { const Mat bm = P.back != M_COUNT ? P.back : P.body == M_LIMESTONE ? M_BRICK_PALE : P.body; parapet(w, rp.first, rp.second - .05f, .5f, bm, bm == M_BRICK_RED ? Tint{250, 214, 200} : P.back != M_COUNT ? P.bkt : P.bt, CAPS[hash2(b.bin, 311) % 6], .25f); }
     return true;
 }
 // ---- towers that the survey does not have ------------------------------------------------------------------------------------------

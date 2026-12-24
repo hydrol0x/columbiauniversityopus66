@@ -6,7 +6,7 @@ void redBrick(Tint& t, Mat m) { if (m != M_BRICK_RED) return; const float r = st
 Tint roofCoat(int bin, float z) {
     const int key = int(z * 5); uint64_t sd = uint64_t(bin) * 13 + 5; if (hash2(bin, key) % 3 == 0) sd = hash2(bin * 5 + 1, key); Rng g(sd); const int k = g.i(100), v = g.i(26); auto T = [&](int r, int q, int b) { return Tint{uint8_t(r + v), uint8_t(q + v), uint8_t(b + v + g.i(3))}; };
     if (bin == 1057319) return hash2(bin, key) % 2 ? Tint{122, 124, 125} : Tint{66, 64, 62};
-    return k < 33 ? T(106, 108, 110) /* aluminium paint, dulled */ : k < 47 ? T(144, 146, 146) /* fresh */ : k < 57 ? T(186, 186, 180) /* white */ : k < 82 ? T(50, 49, 48) /* bare felt */ : k < 93 ? T(100, 97, 90) /* gravel */ : k < 97 ? T(118, 110, 94) : T(104, 86, 74);
+    return k < 33 ? T(106, 108, 110) /* aluminium paint, dulled */ : k < 47 ? T(134, 136, 136) /* fresh */ : k < 57 ? T(156, 156, 151) /* white */ : k < 82 ? T(50, 49, 48) /* bare felt */ : k < 93 ? T(100, 97, 90) /* gravel */ : k < 97 ? T(118, 110, 94) : T(104, 86, 74);
 }
 void rearQuads(World& w, int bin, const WallFace& f, int kind, Tint t, bool party, int nb, float z0, float fh) {
     auto& m = w.st; Rng g(uint64_t(bin) * 31 + uint64_t(int(f.f.o.x * 2) * 7 + int(f.f.o.y * 2) * 13 + 100000)); const float L = f.f.len, H = f.z1 - f.z0; const bool brick = kind == 0 || kind == 1 || kind == 3 || kind == 6; const int k = g.i(100); int st = 0;

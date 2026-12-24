@@ -37,8 +37,9 @@ void shell(World& w, const Building& b, Mat wm, Tint wt, Mat rm, Tint rt) { auto
 // a flat roof as pale as the orthophoto shows it; old: the tint where it shows nothing (shadow, or too small)
 void roofSkin(MeshBuilder& m, const Building::Surf& s, Tint old) {
     if (!s.tone[0]) { m.tint = old; m.poly(s.p, M_CITYROOF); m.tint = {}; return; }
-    float a[3]; for (int k = 0; k < 3; k++) { a[k] = s.tone[k] / 255.f; a[k] *= a[k]; } uint8_t t[3]; const float base = 1.18f;      // brought to the drone films, where the roofs are a sixth duller than on the orthophoto; flatRoof() in rears.glsl takes the tint as the coat's albedo and wears, patches and stains it
-    for (int k = 0; k < 3; k++) { float y = std::min(a[k] / base, 1.f), x = std::sqrt(y); for (int i = 0; i < 4; i++) x -= (x * x * (.7f + .3f * x) - y) / (1.4f * x + .9f * x * x + 1e-4f); t[k] = uint8_t(clampf(x * 255 + .5f, 0, 255)); }      // the shader's own curve from tint to light, backwards
+    float a[3]; for (int k = 0; k < 3; k++) { a[k] = s.tone[k] / 255.f; a[k] *= a[k]; } uint8_t t[3]; const float d = length(vec2{s.p[0].x, s.p[0].y}), far = smoothstep(300.f, 700.f, d), base = mixf(1.10f, 1.25f, far), knee = mixf(.30f, .18f, far), hi = mixf(.35f, .22f, far);      // brought to the drone films: the roofs there are a sixth duller than on the orthophoto, the pale ones more so and the more the farther from the campus (r4 measurement, 36 frames); flatRoof() in rears.glsl takes the tint as the coat's albedo and wears, patches and stains it
+    const float top = std::max({a[0], a[1], a[2]}) / base, own = top > .15f ? .74f + .34f * float(hash2(int(s.p[0].x * 3) + 9000, int(s.p[0].y * 3) + 9000) % 101) / 100 : 1.f /* no two coats equally fresh */, dim = top > knee ? (knee + (top - knee) * hi) / top : 1;      // the whole colour, so that no hue shifts
+    for (int k = 0; k < 3; k++) { float y = std::min(a[k] / base, 1.f); y *= dim * own; float x = std::sqrt(y); for (int i = 0; i < 4; i++) x -= (x * x * (.7f + .3f * x) - y) / (1.4f * x + .9f * x * x + 1e-4f); t[k] = uint8_t(clampf(x * 255 + .5f, 0, 255)); }      // the shader's own curve from tint to light, backwards
     m.tint = {t[0], t[1], t[2]}; m.poly(s.p, M_CITYROOF); m.tint = {};
 }
 void buildCity(World& w) {
