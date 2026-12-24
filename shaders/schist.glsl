@@ -2,6 +2,7 @@
 // ledges, joints across them, moss where it is level, black runs under the ledges, rust; beside the waterfall black and shining. px: metres in a pixel
 float schistLeaf(float h, float u, vec2 k) { return vnoise(vec2(h * 6.5, u * .35)) * .46 + mix(.5, vnoise(vec2(h * 23. + 9., u * .9)), k.x) * .32 + mix(.5, vnoise(vec2(h * 74., u * 2.6 + 5.)), k.y) * .22; }
 void schist(vec3 P, vec3 gN, float px, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
+    float L0 = dot(alb, vec3(.3, .6, .1)); alb *= L0 > .17 ? pow(.17 / L0, .82) : 1.;      // the scan has one bare pale spot half a metre wide: it showed as a white disc on every boulder
     const vec3 A = vec3(.196, -.302, .933), U = vec3(.839, .545, 0.); float b0 = vnoise(P.xy * .8 + P.z * .37), b1 = vnoise(P.yx * 2.7 + P.z * 1.9), h = dot(P, A) + .30 * b0 + .07 * b1, u = dot(P, U) + .4 * P.z; vec2 k = vec2(smoothstep(.030, .008, px), smoothstep(.010, .0025, px));
     float r = schistLeaf(h, u, k), e = max(.004, px), s = (schistLeaf(h + e, u, k) - schistLeaf(h - e, u, k)) / (2. * e); vec3 t = A - gN * dot(A, gN); N = normalize(N - t * clamp(s * .045, -.9, .9));
     alb *= mix(.50, 1.24, smoothstep(.22, .74, r)) * mix(vec3(1.), vec3(1.16, .98, .78), .7 * smoothstep(.50, .80, b0 * .6 + .4 * b1)); ao *= mix(.62, 1., smoothstep(.20, .42, r));
