@@ -17,6 +17,7 @@
 #include "seasons.h"
 #include "switches.h"
 #include "weld.h"
+#include "pieces.h"
 #include <chrono>
 #include <filesystem>
 #include "skyline.h"
@@ -235,8 +236,9 @@ void Renderer::warmStill(const Camera& cam) {
 void Renderer::drawStill(const std::vector<int>& show, const std::function<float(const Chunk&)>& away, const Camera& cam) {
     static std::vector<uint32_t> bin[NBAND - 1][NCLASS]; for (auto& b : bin) for (auto& l : b) l.clear(); const Prog* now = nullptr;
     auto use = [&](Prog& p) { if (&p == now) return; drawRuns(runs); load::pump(); now = &p; glUseProgram(p.id); surface(p, cam); bound = true; /* the next programs read the same textures from the same units */ }; auto band = [&](const Chunk& c) { const float d = away(c); return d < 45 ? 0 : d < 90 ? 1 : 2; };
-    for (int q : show) { auto& c = chunks[size_t(q)]; stats[0] += int(c.count / 3); if (!split) { use(stillProg(NCLASS - 1, band(c))); runs.add(c); } else if (const int k = band(c); k < NBAND - 1) for (uint32_t i = c.part; i < c.part + c.parts; i++) bin[k][parts[i].cls].push_back(i); }
-    if (split) { for (int k = 0; k < NBAND - 1; k++) for (int o = 0; o < NCLASS; o++) { const int c = stillOrder(o); if (bin[k][c].empty()) continue; use(stillProg(c, k)); for (uint32_t i : bin[k][c]) runs.add(parts[i]); } for (int q : show) if (auto& c = chunks[size_t(q)]; band(c) == NBAND - 1) { use(stillProg(NCLASS - 1, NBAND - 1)); runs.add(c); } }
+    const float bias = sw(SW_TINY) ? cam.fov / 62.f * lodPx / instRange : 0; auto tiny = [&](const Chunk& c) { return c.tier && away(c) * bias > kPieceFar[c.tier]; };      // pieces.h
+    for (int q : show) { auto& c = chunks[size_t(q)]; if (tiny(c)) continue; stats[0] += int(c.count / 3); if (!split) { use(stillProg(NCLASS - 1, band(c))); runs.add(c); } else if (const int k = band(c); k < NBAND - 1) for (uint32_t i = c.part; i < c.part + c.parts; i++) bin[k][parts[i].cls].push_back(i); }
+    if (split) { for (int k = 0; k < NBAND - 1; k++) for (int o = 0; o < NCLASS; o++) { const int c = stillOrder(o); if (bin[k][c].empty()) continue; use(stillProg(c, k)); for (uint32_t i : bin[k][c]) runs.add(parts[i]); } for (int q : show) if (auto& c = chunks[size_t(q)]; !tiny(c) && band(c) == NBAND - 1) { use(stillProg(NCLASS - 1, NBAND - 1)); runs.add(c); } }
     drawRuns(runs); bound = false;
 }
 // any day and hour (daylight.cpp); snap: for stills, the whole sky at once
@@ -299,20 +301,20 @@ void Renderer::uploadWorld(World& w) {
     size_t ni = 0; for (size_t k = 0; k < w.protos.size(); k++) { for (auto& l : w.protos[k].lod) drop(l); w.inst[k].shrink_to_fit(); group(k); if (!(k & 63)) load::pump(); ni += w.inst[k].size(); }
     auto& m = w.st; size_t nt = m.i.size() / 3; const double tc = nowSeconds(); std::vector<uint8_t> cls; load::pump(); load::away([&] { cls = classify(w, corner); }); std::vector<uint8_t>().swap(corner); std::vector<std::pair<uint64_t, uint32_t>> key(nt); fprintf(stderr, "classes of materials %.2fs\n", nowSeconds() - tc);
     parallelFor(int((nt + 65535) / 65536), [&](int b) { for (size_t t = size_t(b) * 65536; t < std::min(nt, size_t(b + 1) * 65536); t++) { vec3 c = (m.v[m.i[t * 3]].p + m.v[m.i[t * 3 + 1]].p + m.v[m.i[t * 3 + 2]].p) * (1 / 3.f); bool nr = std::fabs(c.x) < 600 && std::fabs(c.y) < 800; float s = nr ? 64.f : 320.f; int i = int(std::floor(c.x / s)) + 2000, j = int(std::floor(c.y / s)) + 2000; key[t] = {uint64_t(nr) << 40 | uint64_t(i) << 20 | uint64_t(j), uint32_t(t)}; } });
-    load::pump(); load::away([&] { std::sort(key.begin(), key.end()); }); std::vector<uint32_t> idx(nt * 3); chunks.clear(); std::vector<size_t> cell;
+    load::pump(); load::away([&] { std::sort(key.begin(), key.end()); byPiece(m, key); }); std::vector<uint32_t> idx(nt * 3); chunks.clear(); std::vector<size_t> cell;
     // Every cell is cut into short runs, so that little is drawn that no pixel shows. The triangles keep their order: far away, surfaces a few centimetres apart have the same depth, and what is drawn later wins.
-    for (size_t t = 0; t < nt; t++) if (!t || key[t].first != key[t - 1].first) cell.push_back(t);
+    for (size_t t = 0; t < nt; t++) if (!t || key[t].first >> 2 != key[t - 1].first >> 2) cell.push_back(t);
     cell.push_back(nt); { const double t1 = nowSeconds(); std::vector<size_t> moved(cell.size() - 1); load::away([&] { parallelFor(int(cell.size()) - 1, [&](int q) { moved[size_t(q)] = settleTies(m, &key[cell[size_t(q)]], cell[size_t(q) + 1] - cell[size_t(q)], cls); }); }); size_t n = 0; for (size_t k : moved) n += k; fprintf(stderr, "classes: %zu triangles keep their place over others, %.2fs\n", n, nowSeconds() - t1); }
     std::vector<uint8_t> cut(nt, 0);
     parallelFor(int(cell.size()) - 1, [&](int q) {
-        const float room = key[cell[q]].first >> 40 ? 10.f : 60.f; vec3 lo, hi; size_t from = 0; float first = 0; auto longest = [](vec3 a, vec3 b) { vec3 e = b - a; return std::max(e.x, std::max(e.y, e.z)); };
+        const float room = key[cell[q]].first >> 42 ? 10.f : 60.f; vec3 lo, hi; size_t from = 0; float first = 0; auto longest = [](vec3 a, vec3 b) { vec3 e = b - a; return std::max(e.x, std::max(e.y, e.z)); };
         for (size_t t = cell[q]; t < cell[q + 1]; t++) { vec3 a = m.v[m.i[size_t(key[t].second) * 3]].p, b = m.v[m.i[size_t(key[t].second) * 3 + 1]].p, c = m.v[m.i[size_t(key[t].second) * 3 + 2]].p, l = vmin(a, vmin(b, c)), h = vmax(a, vmax(b, c)); const size_t n = t - from;
-            if (t == cell[q] || n >= 2048 || (n >= 64 && longest(vmin(lo, l), vmax(hi, h)) > std::max(room, first * 1.3f))) { cut[t] = 1; from = t; lo = l; hi = h; first = longest(l, h); } else { lo = vmin(lo, l); hi = vmax(hi, h); if (n < 64) first = longest(lo, hi); } }
+            if (t == cell[q] || key[t].first != key[t - 1].first || n >= 2048 || (n >= 64 && longest(vmin(lo, l), vmax(hi, h)) > std::max(room, first * 1.3f))) { cut[t] = 1; from = t; lo = l; hi = h; first = longest(l, h); } else { lo = vmin(lo, l); hi = vmax(hi, h); if (n < 64) first = longest(lo, hi); } }
     });
-    for (size_t t = 0; t < nt; t++) { if (cut[t]) chunks.push_back({uint32_t(t * 3), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, int(std::upper_bound(cell.begin(), cell.end(), t) - cell.begin()) - 1}); auto& c = chunks.back(); c.count += 3; for (int k = 0; k < 3; k++) { uint32_t i = m.i[size_t(key[t].second) * 3 + k]; idx[t * 3 + k] = same.empty() ? i : same[i]; c.lo = vmin(c.lo, m.v[i].p); c.hi = vmax(c.hi, m.v[i].p); } }
+    for (size_t t = 0; t < nt; t++) { if (cut[t]) chunks.push_back({uint32_t(t * 3), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, int(std::upper_bound(cell.begin(), cell.end(), t) - cell.begin()) - 1, 0, 0, uint8_t(key[t].first & 3)}); auto& c = chunks.back(); c.count += 3; for (int k = 0; k < 3; k++) { uint32_t i = m.i[size_t(key[t].second) * 3 + k]; idx[t * 3 + k] = same.empty() ? i : same[i]; c.lo = vmin(c.lo, m.v[i].p); c.hi = vmax(c.hi, m.v[i].p); } }
     load::pump(); cells.assign(cell.size() - 1, {{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, int(chunks.size()), 0}); for (size_t q = 0; q < chunks.size(); q++) { auto& c = chunks[q]; auto& o = cells[c.cell]; o.lo = vmin(o.lo, c.lo); o.hi = vmax(o.hi, c.hi); o.first = std::min(o.first, int(q)); o.last = int(q) + 1; }
     // Near by, a run is drawn class by class (matclass.cpp). For that the triangles of a cell stand in the buffer once more, first by class and then by run: neighbours in view join into one draw. Far cells, which few eyes come near, only have their mixed runs twice.
-    parts.clear(); for (auto& o : cells) { const bool near = key[chunks[size_t(o.first)].first / 3].first >> 40; std::vector<size_t> n(size_t(o.last - o.first) * NCLASS, 0); size_t sum[NCLASS] = {}; for (int q = o.first; q < o.last; q++) { auto& c = chunks[size_t(q)]; size_t* m = &n[size_t(q - o.first) * NCLASS]; for (size_t t = c.first / 3; t < (c.first + c.count) / 3; t++) m[cls[key[t].second]]++; }
+    parts.clear(); for (auto& o : cells) { const bool near = key[chunks[size_t(o.first)].first / 3].first >> 42; std::vector<size_t> n(size_t(o.last - o.first) * NCLASS, 0); size_t sum[NCLASS] = {}; for (int q = o.first; q < o.last; q++) { auto& c = chunks[size_t(q)]; size_t* m = &n[size_t(q - o.first) * NCLASS]; for (size_t t = c.first / 3; t < (c.first + c.count) / 3; t++) m[cls[key[t].second]]++; }
         bool one = true; for (int q = o.first; q < o.last; q++) for (int k = 0; k < NCLASS; k++) sum[k] += n[size_t(q - o.first) * NCLASS + size_t(k)]; for (int k = 0; k < NCLASS; k++) one &= !sum[k] || sum[k] == (chunks[size_t(o.last) - 1].first + chunks[size_t(o.last) - 1].count - chunks[size_t(o.first)].first) / 3;
         size_t at[NCLASS], to = idx.size() / 3; for (int k = 0; k < NCLASS; k++) { at[k] = to; if (near) to += sum[k]; } if (near && !one) idx.resize(to * 3);
         for (int q = o.first; q < o.last; q++) { auto& c = chunks[size_t(q)]; const size_t* m = &n[size_t(q - o.first) * NCLASS]; const size_t t0 = c.first / 3, t1 = t0 + c.count / 3; c.part = uint32_t(parts.size()); const bool whole = one || (!near && m[cls[key[t0].second]] == t1 - t0); size_t w[NCLASS]; if (!near && !whole) { size_t p = idx.size() / 3; for (int k = 0; k < NCLASS; k++) { at[k] = p; p += m[k]; } idx.resize(p * 3); }
