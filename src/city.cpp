@@ -1,5 +1,6 @@
 // Surrounding Manhattan: every surveyed building near campus, dressed by age, use and material.
 #include "world.h"
+#include "skyline.h"
 struct Foot { std::vector<vec2> p; float z1; int b; vec2 lo, hi; };
 static std::vector<Foot> gFoot; static std::vector<std::vector<int>> gCell; static const float FC = 24, FX = -2000, FY = -2400; static const int FW = 180, FH = 200;
 static bool inPoly(const std::vector<vec2>& p, vec2 q) { bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; return in; }
@@ -23,13 +24,19 @@ static Style styleOf(const World& w, const Building& b, uint32_t h) {
     Style s; float H = b.z1 - b.z0; int yr = b.year ? b.year : 1910; auto R = [&](int n) { h = h * 1664525u + 1013904223u; return int((h >> 8) % uint32_t(n)); }; bool ave = b.c.x < -120 && b.c.x > -175; (void)ave; const std::string& m = b.mat;
     if (m.find("limestone") != std::string::npos || m.find("stone") != std::string::npos) s.kind = 2; else if (m.find("terra") != std::string::npos) s.kind = 5; else if (m.find("concrete") != std::string::npos) s.kind = 4; else if (m.find("brick") != std::string::npos) s.kind = yr < 1935 ? (R(3) ? 1 : 3) : 0;
     else if (yr < 1935) { int r = R(10); s.kind = H > 24 ? (r < 5 ? 1 : r < 8 ? 3 : r < 9 ? 5 : 2) : (r < 4 ? 3 : r < 7 ? 2 : r < 9 ? 1 : 0); } else { int r = R(10); s.kind = r < 5 ? 0 : r < 7 ? 1 : r < 9 ? 3 : 4; }
-    s.floor = yr < 1935 ? (H > 24 ? 3.35f : 3.6f) : 2.95f; if (b.levels > 1) s.floor = clampf(H / b.levels, 2.7f, 4.6f); int fl = std::max(1, int(H / s.floor + .5f)); s.floor = H / fl; s.bay = yr < 1935 ? 2.5f + R(8) * .1f : 3.3f + R(10) * .1f; s.shops = false; int v = 205 + R(50); s.t = {uint8_t(v), uint8_t(v - R(16)), uint8_t(v - R(24))}; static const Mat M[8] = {M_BRICK_RED, M_BRICK_BUFF, M_LIMESTONE, M_BRICK_MIXED, M_CONCRETE, M_TERRACOTTA, M_BRICK_HALL, M_ASHLAR}; s.near = M[s.kind]; s.nt = s.t; return s;
+    s.floor = yr < 1935 ? (H > 24 ? 3.35f : 3.6f) : 2.95f; if (b.levels > 1) s.floor = clampf(H / b.levels, 2.7f, 4.6f); int fl = std::max(1, int(H / s.floor + .5f)); s.floor = H / fl; s.bay = yr < 1935 ? 2.5f + R(8) * .1f : 3.3f + R(10) * .1f; s.shops = false; int v = 205 + R(50); s.t = {uint8_t(v), uint8_t(v - R(16)), uint8_t(v - R(24))}; static const Mat M[8] = {M_BRICK_RED, M_BRICK_BUFF, M_LIMESTONE, M_BRICK_MIXED, M_CONCRETE, M_TERRACOTTA, M_BRICK_HALL, M_ASHLAR}; s.near = M[s.kind];
+    if (Skyline::ready()) {      // the tone seen in the drone films, or one like it: the kind of wall nearest in hue that is not darker, then the tint for the rest
+        vec3 a; if (!Skyline::tone(b.bin, a)) { static const vec3 P[8] = {{.145f, .085f, .068f}, {.22f, .18f, .138f}, {.28f, .25f, .205f}, {.125f, .092f, .078f}, {.19f, .175f, .16f}, {.24f, .205f, .165f}, {.115f, .078f, .068f}, {.16f, .145f, .125f}}; a = P[s.kind] * (.82f + R(36) * .01f); }
+        static const vec3 C[8] = {{.147f, .102f, .089f}, {.392f, .316f, .230f}, {.359f, .332f, .297f}, {.192f, .087f, .055f}, {.349f, .316f, .367f}, {.401f, .304f, .246f}, {.200f, .110f, .074f}, {.12f, .09f, .07f}}; float best = 1e9f; for (int k = 0; k < 7; k++) { const vec3 r{a.x / C[k].x, a.y / C[k].y, a.z / C[k].z}; const float hi = std::max(r.x, std::max(r.y, r.z)), lo = std::min(r.x, std::min(r.y, r.z)), e = std::log(hi / lo) + std::max(0.f, std::log(hi)) * 2 + (k == 4 && yr < 1945 ? .15f : 0) - (k == s.kind ? .12f : 0); if (e < best) best = e, s.kind = k; }
+        const vec3 r{a.x / C[s.kind].x, a.y / C[s.kind].y, a.z / C[s.kind].z}; auto q = [](float v) { return uint8_t(255 * std::sqrt(clampf(v, .04f, 1))); }; s.t = {q(r.x), q(r.y), q(r.z)};
+    }
+    s.nt = s.t; return s;
 }
 void shell(World& w, const Building& b, Mat wm, Tint wt, Mat rm, Tint rt) { auto& m = w.st; m.frame({0, 0, 0}); for (auto& s : b.surf) { if (s.t == 'W') { m.tint = wt; m.poly(s.p, wm); } else if (s.t == 'R') { m.tint = rt; m.poly(s.p, rm); } } m.tint = {}; }
 void buildCity(World& w) {
     auto& m = w.st; m.frame({0, 0, 0});
     for (size_t k = 0; k < w.bld.size(); k++) {
-        auto& b = w.bld[k]; if (b.hero) continue; float dc = length(vec2{std::max(0.f, std::fabs(b.c.x) - 120), std::max(0.f, std::fabs(b.c.y + 30) - 230)}); if (dc > w.cityRadius) continue; uint32_t h = hash2(b.bin, 77); Style st = styleOf(w, b, h);
+        auto& b = w.bld[k]; if (b.hero) continue; float dc = length(vec2{std::max(0.f, std::fabs(b.c.x) - 120), std::max(0.f, std::fabs(b.c.y + 30) - 230)}); if (dc > w.cityRadius || Skyline::mine(b.c)) continue; uint32_t h = hash2(b.bin, 77); Style st = styleOf(w, b, h);
         for (auto& s : b.surf) {
             if (s.t == 'R') { bool flat = true; vec3 n{0, 0, 0}; for (size_t i = 0; i < s.p.size(); i++) n += cross(s.p[i], s.p[(i + 1) % s.p.size()]); n = normalize(n); flat = n.z > .97f; m.tint = flat ? roofCoat(b.bin) : Tint{170, 165, 165}; m.poly(s.p, flat ? M_CITYROOF : M_SLATE); continue; }
             if (s.t != 'W' || s.p.size() < 3) continue; vec3 n{0, 0, 0}; for (size_t i = 0; i < s.p.size(); i++) n += cross(s.p[i], s.p[(i + 1) % s.p.size()]); n = normalize(n); if (std::fabs(n.z) > .3f) { m.tint = st.t; m.poly(s.p, M_CONCRETE); continue; }
