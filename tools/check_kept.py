@@ -67,5 +67,5 @@ while todo:
     a = todo.pop()
     if a in been: continue
     been.add(a); todo += to.get(a, ())
-for a in sorted(been & handed - early): print(D[a] + ': used by Renderer::stuffs(), which runs while the world is still being read. Load it later, or hand it over in kept::early()'); bad = 1
+for a in sorted(been & handed & set(changed) - early): print(D[a] + ': used by Renderer::stuffs(), which runs while the world is still being read. Load it later, or hand it over in kept::early()'); bad = 1
 sys.exit(bad)

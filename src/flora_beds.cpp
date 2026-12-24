@@ -1,4 +1,5 @@
 // Which bed holds what in the warm half of the year. Order and places of the two mixed borders south of the walls of Low Plaza after the walk of early autumn (seconds 78 to 92 in the west, 478 to 494 in the east).
+#include "kept.h"
 #include "flora.h"
 #include "campus.h"
 namespace {
@@ -73,6 +74,7 @@ void furniture(World& w) {
 }
 }
 std::vector<vec3>& coldTrees() { static std::vector<vec3> L; return L; }
+void keepsFlora(kept::File& f) { f(coldTrees()); }
 void floraHoops(World& w, vec2 a, vec2 b) { hoops(w, a, b); }
 void clearBed(World& w, float x0, float y0, float x1, float y1) { clear(w, x0, y0, x1, y1); }
 void floraBeds(World& w) { floraLibrary(w); furniture(w); westBorder(w); eastBorder(w); ramps(w); johnJay(w); floraPlaza(w); floraDoors(w); floraLawns(w); }
