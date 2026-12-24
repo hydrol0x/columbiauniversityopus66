@@ -3,6 +3,8 @@
 #include "render.h"
 #include "seasons.h"
 #include "treelamps.h"
+#include "flora.h"
+#include <map>
 #include <cctype>
 // Colours are those of a sunlit leaf in sRGB. young: just unfolded; early and full, full2: the way through autumn, every tree lies somewhere between full and full2; petal tints the picture of the flower.
 struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, leaf1, turn0, turn1, fall0, fall1; vec3 young, early, full, full2, petal; int flower /* 0..3 of leaf27, 4 dogwood */, sprout /* 0 lobed 1 simple 2 feathered */; float share /* of the sprays that carry flowers */, patchy /* how unevenly a crown turns */, thick = 1 /* how much of a flowering spray is flowers: the rest is bare twig and air */; };
@@ -81,19 +83,25 @@ bool Renderer::festoon() const { return dayForced < 0 ? preset == 3 : lightsUp(d
 // Trees carry their kind and state in the four spare bytes of an instance: kind, leaves, age (below 128 still growing, above turning), flowers. Within a square of 16 m those that need a part (leaves, twigs, withered leaves) stand first.
 void Renderer::setDay(float day) {
     F.grid.w = festoon() ? stringLight() : 0.f;      // lumens to a metre of each row of trees from their strings while these burn (light.frag, gbuffer.frag)
-    if (day == dayShown) return; dayShown = day; auto& W = *world; const bool summer = day > 125 && day < 310; live.assign(W.protos.size(), 1);
+    if (day == dayShown) { shades(day); return; } dayShown = day; auto& W = *world; const bool summer = day > 125 && day < 310; live.assign(W.protos.size(), 1);
     for (size_t k = 0; k < W.protos.size(); k++) {
-        auto& P = W.protos[k]; const std::string& n = P.name; auto is = [&](const char* s) { return n.rfind(s, 0) == 0; };
-        const bool blown = is("wind_plane") || is("wind_oak") || is("wind_oval"); if (is("twig_shrub_")) live[k] = day < 85 || day > 318; else if (is("turf_leaf")) live[k] = day > 318 || day < 85; else if (blown) live[k] = lain(day) > .01f; else if (is("yule_")) live[k] = day > 334 || day < 7; else if (is("wire_")) live[k] = wireUp(day); else if (is("spring_")) live[k] = day > 93 && day < (is("spring_pansy") ? 165 : 124); else if (P.leafy) live[k] = day > 118 && day < 318;
+        auto& P = W.protos[k]; const std::string& n = P.name; auto is = [&](const char* s) { return n.rfind(s, 0) == 0; }; auto ends = [&](const char* s) { return n.size() > 5 && n.compare(n.size() - 5, 5, s) == 0; };
+        const bool blown = is("wind_plane") || is("wind_oak") || is("wind_oval"); if (is("twig_shrub_")) live[k] = day < 85 || day > 318; else if (is("turf_leaf")) live[k] = day > 318 || day < 85; else if (blown) live[k] = lain(day) > .01f; else if (is("yule_")) live[k] = day > 334 || day < 7; else if (is("wire_")) live[k] = wireUp(day); else if (is("spring_")) live[k] = day > 93 && day < (is("spring_pansy") ? 165 : 124); else if (ends("_warm")) live[k] = warmHalf(day); else if (ends("_cold")) live[k] = !warmHalf(day); else if (P.leafy) live[k] = day > 118 && day < 318;
         if (is("pale_hydr") && day != kWinterDay) for (auto& r : pg[k].r) for (uint32_t q = 0; q < r.count; q++) {      // oak-leaved hydrangeas: fresh green in the photograph of 29 April, wine-red in November, pale all winter
             auto& i = W.inst[k][r.first + q]; const float v = 222 + 33 * i.seed, g = smoothstep(98, 116, day) * (1 - smoothstep(286, 312, day)), a = smoothstep(286, 312, day) * (1 - smoothstep(322, 345, day)), o = std::max(0.f, 1 - g - a); const vec3 c = vec3{.44f, .72f, .40f} * g + vec3{.66f, .36f, .42f} * a + vec3{1, 1, 1} * o; i.c[0] = uint8_t(v * c.x); i.c[1] = uint8_t(v * c.y); i.c[2] = uint8_t(v * c.z);
         }
+        if (is("flora_")) {      // src/flora.cpp keeps its own calendar; every day is worked out anew from the plant as it was set
+            static std::map<std::string, std::vector<Inst>> asSet; auto& O = asSet[n]; auto& I = W.inst[k]; if (O.size() != I.size()) O = I; bool any = false;
+            for (auto& r : pg[k].r) { std::vector<Inst> no; uint32_t c = 0; for (uint32_t q = 0; q < r.count; q++) { Inst i = O[r.first + q]; if (floraOn(n, day, i)) I[r.first + c++] = i; else no.push_back(i); } r.on = c; any |= c > 0; for (auto& i : no) I[r.first + c++] = i; }
+            live[k] = any; continue; }
+        if (is("shrub_")) { const bool warm = day > 112 && day < 322; for (auto& r : pg[k].r) { auto b = W.inst[k].begin() + r.first; r.on = warm ? uint32_t(std::stable_partition(b, b + r.count, [](const Inst& i) { return i.ex[3] != COLD_ONLY; }) - b) : r.count; } continue; }
+        if (!coldTrees().empty() && (is("tree_") || is("trefar_") || is("bole_"))) { const bool warm = day > 112 && day < 322; for (auto& r : pg[k].r) { auto b = W.inst[k].begin() + r.first; if (std::any_of(b, b + r.count, [](const Inst& i) { return coldTree(i.p); })) r.on = warm ? uint32_t(std::stable_partition(b, b + r.count, [](const Inst& i) { return !coldTree(i.p); }) - b) : r.count; } continue; }
         const bool leaf = P.foliage && (is("leaf_") || is("leaffar_")), twig = (P.foliage && is("twig")) || is("shoot_"), dry = is("dry_"); if (!leaf && !twig && !dry && !(blown && live[k])) continue; const float lies = lain(day); auto& I = W.inst[k];
         parallelFor(int((pg[k].r.size() + 63) / 64), [&](int b) { for (size_t q = size_t(b) * 64; q < std::min(pg[k].r.size(), size_t(b + 1) * 64); q++) {
-            auto& r = pg[k].r[q]; auto on = [&](Inst& i) { if (blown) return i.seed < lies; const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < 85); };
+            auto& r = pg[k].r[q]; auto on = [&](Inst& i) { if (day > 112 && day < 322 && (leaf || twig) && coldTree(i.p)) return false; if (blown) return i.seed < lies; const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < 85); };
             auto a = I.begin() + r.first; r.on = uint32_t(std::stable_partition(a, a + r.count, on) - a); } });
     }
-    layLitter(day);
+    shades(day); layLitter(day);
 }
 // ---- what lies on the ground ----------------------------------------------------------------------------------------------
 // How much a tree has dropped in the last weeks and what has become of it: rain, wind and the gardeners take away a tenth every day. Shares of its whole foliage, or of its flowers.
