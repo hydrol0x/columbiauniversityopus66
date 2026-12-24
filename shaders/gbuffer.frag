@@ -291,7 +291,7 @@ void main() {
         if (mat == 4) t.rgb = mix(vec3(dot(t.rgb, vec3(.35, .5, .15))) * 1.15, t.rgb, .35);      // withered leaves: the hue is the tree's, not the picture's
         vec3 pic = t.rgb; if (crown) t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(.35, .5, .15))), smoothstep(1.2, 1.6, tint.r / tint.g));      // purple plums and red maples
         alb = pow(t.rgb, vec3(2.2)) * tint * (crown ? vec3(2.22, 1.93, 2.7) : vec3(1.5)); if (mat == 15 || mat == 16 || mat == 34 || (mat == 33 && (vUV.x < .5 || vUV.y < .5))) alb *= mix(vec3(1.), mat == 33 ? vec3(.90, 1.20, .86) : mat == 16 ? vec3(.78, 1.06, .66) : mix(vec3(.95, .98, .80), vec3(1.05, .97, .74), smoothstep(.52, .72, uYear.x)), SEASON) * mix(vec3(1.), vec3(.64, .62, .74), uHour.w * SUNNY);
-        if (mat == 15 || mat == 16 || mat == 34) alb = mix(alb, vec3(mix(alb.r, alb.g * .80, .75), alb.g * (mat == 16 ? .80 : .92), mix(alb.b, alb.g * .36, .6)), SEASON * smoothstep(.52, .66, uYear.x));      // from August yew and box are one dull olive, without the gold of the young shoots (300, 454 and 472 of the walk of early autumn)
+        if (mat == 15 || mat == 16 || mat == 33 || mat == 34) { bool box = mat == 16 || (mat == 33 && vUV.x < .5 && vUV.y > .5); alb = mix(alb, vec3(mix(alb.r, alb.g * (box ? .56 : .76), .80), alb.g * (box ? .78 : .96), mix(alb.b, alb.g * (box ? .28 : .38), .7)), SEASON * smoothstep(.52, .66, uYear.x) * step(.66 * vIC.g, vIC.b)); }      // from August yew and box are one dull olive, without the gold of the young shoots, only the golden sorts keep theirs (300, 454, 472 and 1486 of the walk of early autumn)
         // the frost browns the evergreens, by June they are green
         if (mat == 15 && vUV.x > .5 && vUV.y < .5) alb *= mix(vec3(.72, .98, 1.08), vec3(1., .92, .95), SEASON);      // yew seen from farther off: the picture of many shoots is redder than the single ones
         if (vIC.w != 0. && (crown || mat == 11 || mat == 14)) {      // the seasons (season.glsl): every leaf goes its own way from green through the first colour to the full one, and browns at last
@@ -438,7 +438,7 @@ void main() {
         if (brk) {                                          // bricks: +-3 % one to the next, a blue-grey one here and there; mauve and red drift into each other over a few metres; pale sand or moss in some of the joints; dark joints where the bond changes and along kerbs
             float drift = vnoise(vP.xy * .42 + 31.) * .48 + vnoise(vP.xy * 1.3 + 7.) * .37 + vnoise(vP.xy * 3.7 + 3.) * .3 - .575; alb *= mix(vec3(1.), vec3(.68, .76, .90), pk * step(.988, pr.y)) * (1. + pk * (.15 * (pr.x - .5) - .13 * smoothstep(.86, .90, fract(pr.x * 5.3 + pr.y * 2.9)) + .02)) * (1. + drift * vec3(.24, .17, .07)); float fill = vnoise(vP.xy * .8 + 17.) * .42 + vnoise(vP.xy * 8.3 + 9.) * .58, open = smoothstep(.62, .25, c.a); alb *= mix(vec3(1.), IS(DECKBRICK) ? vec3(3.4, 3., 3.) : vec3(2.1, 1.75, 1.7), open); alb = mix(alb, vec3(.24, .18, .15), open * .6 * smoothstep(.74, .84, fill)); alb = mix(alb, vec3(.085, .105, .040), open * .8 * smoothstep(.31, .22, fill)); float px = max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) * .7 + 1e-4;
             N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026 + (gN.z > .9 ? vec3(brickTilt(pr) * pk, 0.) : vec3(0.)));      // the bed has settled in long shallow waves; they show in the sheen
-            if (IS(TANPAVER)) alb *= 1. + pk * (.20 * (pr.x - .5) - .20 * smoothstep(.90, .98, fract(pr.x * 7.31 + pr.y * 3.7)) - .34 * streak(pr) + (pr.y - .5) * vec3(.16, .03, -.12)); if (IS(TANPAVER)) alb = mix(alb, vec3(.105, .125, .145), .82 * pk * step(.985, fract(pr.x * 3.17 + pr.y * 8.9)));      /* slate-blue units put in for lost ones (autumn film, 950) */                            // buff, pinkish and grey units mixed
+            if (IS(TANPAVER)) alb *= 1. + pk * (.20 * (pr.x - .5) - .20 * smoothstep(.90, .98, fract(pr.x * 7.31 + pr.y * 3.7)) - .34 * streak(pr) + (pr.y - .5) * vec3(.16, .03, -.12)); if (IS(TANPAVER)) alb *= vec3(1.04, 1.13, 1.08); if (IS(TANPAVER)) alb = mix(alb, vec3(.105, .125, .145), .70 * pk * step(.993, fract(pr.x * 3.17 + pr.y * 8.9)));      /* slate-blue units put in for lost ones (autumn film, 950) */                            // buff, pinkish and grey units mixed
             if (IS(DECKBRICK) && vP.y > 172.6 && vP.y < 184.5 && vP.x < -36.2 && vP.x > -89. && vE.y > .006 && vE.y < .010) {      // before Pupin's porch: mended over and over, orange, red and grey bricks in patches, most of the grey before the doors (kid 950 to 958)
                 float door = exp(-abs(vP.x + 63.) * .30), gr = smoothstep(.50, .56, vnoise(vP.xy * .9 + 5.) * .55 + .45 * mix(.5, pr.x, pk) + .17 * door), rd = smoothstep(.60, .64, vnoise(vP.xy * 1.7 + 60.) * .66 + .34 * mix(.5, pr.y, pk));
                 alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.84, .50, .52), rd);
@@ -579,12 +579,15 @@ void main() {
     bool goes = uCar > 0 && vNow.w > 0. && !(emit.g > emit.b * 6. && emit.g > emit.r * .2);      // it drives, and this is no amber lamp
 #endif
     if (cls > .99 && rough < .07 && mat != GLASS && mat != CURTAIN && mat != LITROOM) sunVis = 0.;      // for a pane this is its dirt (grime.glsl)
+#if KIND == 0
+    bool flag = IS(FABRICM) && vE.w > .92 && vE.w < .94; if (flag) cls = 2. / 3.;      // sun shines through the cloth
+#endif
     float cl = cls > .99 ? 1. : cls;
 #if KIND == 1 && defined(INST)
     if (wood && vI.w > 255.5 && uGrid.w > 0.) emit += alb * vec3(1., .78, .48) * (LAMPS * mix(65., 140., smoothstep(2.5, 4.5, dist)) * ao * smoothstep(.02, .45, vL.z) * smoothstep(11.5, 9., vL.z));      // wood that wears a string of lamps (treelamps.cpp): some 90 of them to a square metre of bark, 4 cm off. Close by half of it comes as a pool of light round each lamp
 #endif
 #if KIND == 0
-    if (cls > .6 && cls < .7) emit = alb * vec3(.41, .50, .16);      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
+    if (cls > .6 && cls < .7) emit = alb * (flag ? vec3(.5) : vec3(.41, .50, .16));      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
 #endif
     if (IS(ABLOCK) && gN.z > .7) sunVis = .965;      // no gleam at flat angles (light.frag)
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
