@@ -235,7 +235,7 @@ void lernerGround(World& w) {
       std::vector<vec3> cf; for (size_t k = 0; k + 3 < w.curbFaces.size(); k += 4) { vec3 c = (w.curbFaces[k] + w.curbFaces[k + 2]) * .5f; if (c.x > wx - .3f && c.x < bx1 && c.y > by0 && c.y < by1) continue; cf.insert(cf.end(), w.curbFaces.begin() + long(k), w.curbFaces.begin() + long(k) + 4); } w.curbFaces.swap(cf); }
     // trees and lamps where the walk shows them
     std::vector<Tree> T; for (auto& t : w.trees) { bool path = t.p.x > -55 && t.p.x < -45 && t.p.y < -205 && t.p.y > -240; if (path) continue; t.p.z += dz(t.p.x, t.p.y); T.push_back(t); } w.trees.swap(T);
-    for (auto q : {vec4{-43.3f, -211.9f, .34f, 6}, vec4{-43.75f, -220.2f, .40f, 5}, vec4{-43.6f, -231.f, .36f, 5}, vec4{-43.6f, -241.5f, .36f, 5}}) { Tree b; b.p = {q.x, q.y, w.groundZ(-47.5f, q.y)}; b.dbh = q.z; b.species = q.w == 6 ? "crab apple" : "Callery pear"; w.trees.push_back(b); }
+    for (auto q : {vec4{-42.3f, -210.7f, .12f, 6}, vec4{-44.4f, -216.8f, .44f, 7}, vec4{-44.4f, -221.3f, .21f, 8}, vec4{-43.6f, -231.f, .36f, 5}, vec4{-43.6f, -241.5f, .36f, 5}}) { Tree b; b.p = {q.x, q.y, w.groundZ(-47.5f, q.y)}; b.dbh = q.z; b.species = q.w == 6 ? "crab apple" : q.w == 7 ? "Honey Locust" : q.w == 8 ? "Lawn Maple|=Norway Maple" : "Callery pear"; w.trees.push_back(b); }
     for (auto& f : w.feat.o) if (f.first == "points") for (auto& e : f.second.a) { auto is = [&](const char* k, float x, float y) { return e["k"].s == k && std::fabs(e["x"].f() - x) < .1f && std::fabs(e["y"].f() - y) < .1f; }; auto mv = [&](float x, float y) { for (auto& q : e.o) if (q.first == "x") q.second.n = x; else if (q.first == "y") q.second.n = y; }; if (is("lamp", -49.6f, -216)) mv(-41.f, -204.3f); }
 }
 static void lerner(World& w) {
