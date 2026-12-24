@@ -273,6 +273,6 @@ void buildTrees(World& w) {
     auto& HG = w.feat["hedges"]; for (size_t k = 0; k < HG.size(); k++) { std::vector<vec2> p; auto& a = HG[k]["p"]; for (size_t q = 0; q < a.size(); q++) p.push_back({a[q][0].f(), a[q][1].f()}); if (p.size() < 2) continue; const float wd = HG[k]["w"].f(1), ht = HG[k]["h"].f(1); if (ht < .3f) { /* not a hedge but a band of lilyturf */ for (size_t q = 0; q + 1 < p.size(); q++) { const float h2 = wd * .62f; vec2 d = normalize(p[q + 1] - p[q]) * h2, s{-d.y, d.x}; lilyturf(w, {p[q] - s - d * .5f, p[q + 1] - s + d * .5f, p[q + 1] + s + d * .5f, p[q] + s - d * .5f}, .27f, {196, 216, 186}); } continue; } hedge(w, p, wd, ht); }
     revsonPlants(w, hedge); median(w); broadwayPlants(w);
     scatter(w, "ivy", 7.f, {"ivy_tuft"}, -190, -330, 190, 330, .7f, 1.2f, 6, -1); scatter(w, "ivy", 4.f, {"litter_leaf"}, -117, -115.4f, 114, -94.1f, .8f, 1.3f, 15, -1); lawnLeaves(w); scatter(w, "brick", .03f, {"litter_leaf"}, -190, -330, 190, 330, .8f, 1.3f, 8);
-    riversidePlant(w);
+    riversidePlant(w); morningsidePlant(w);
     size_t tr = 0, tn = 0; for (auto& p : w.protos) if (p.tree && p.name.rfind("tree_", 0) == 0) { tr += p.lod[0].i.size() / 3; tn++; } fprintf(stderr, "trees: %zu placed, %.0fk triangles per detailed tree, %.1fs\n", cnt, tr / 1000.f / tn, nowSeconds() - t0);
 }
