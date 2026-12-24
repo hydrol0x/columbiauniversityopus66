@@ -24,6 +24,19 @@ Mesh opened(int l) {
         if (l == 0) for (int k : {1, 4}) { const vec3 d = dirOf((k + .5f) * PI / 4), s{-d.y, d.x, 0}; const vec3 p = d * (RIM * .90f) + vec3{0, 0, ZRIM + .0f}; b.tint = {16, 68, 52}; for (float e : {-1.f, 1.f}) b.quad(p - s * (.010f * e), p + s * (.010f * e), p + s * (.010f * e) - vec3{0, 0, .17f} + d * .015f, p - s * (.010f * e) - vec3{0, 0, .17f} + d * .015f, M_FABRIC); } }      // the ties hang down
     Mesh m; m.v = b.v; m.i = b.i; return m;
 }
+// the dining terrace before John Jay has another make: domed, without a vent, a valance with a notch at every rib, white piping round it and a white knob on top (320 to 334)
+Mesh domed(int l) {
+    MeshBuilder b; const float R = 1.18f, z1 = 2.46f, drop = .34f, V = .135f; pole(b, l, z1 + .02f); if (l < 2) { b.tint = {240, 240, 234}; b.sphere({0, 0, z1 + .055f}, {.034f, .034f, .036f}, l ? 6 : 12, M_FABRIC); }
+    const int nr = l == 0 ? 7 : l == 1 ? 3 : 2, na = l == 0 ? 8 : l == 1 ? 4 : 1; auto rise = [&](float q) { return z1 - drop * (.34f * q + .66f * q * q); };
+    auto at = [&](int k, float q, float t) { const vec3 e = dirOf(k * PI / 4) * (1 - t) + dirOf((k + 1) * PI / 4) * t; const float m = 4 * t * (1 - t); return e * (R * q) + vec3{0, 0, rise(q) - .020f * m * q * (1.5f - q)}; };
+    for (int k = 0; k < 8; k++) { for (int side = 0; side < 2; side++) { b.tint = side ? UNDER : CANVAS; std::vector<uint32_t> id; for (int i = 0; i <= nr; i++) for (int j = 0; j <= na; j++) { const float q = mixf(.02f, 1, float(i) / nr), t = float(j) / na; const vec3 p = at(k, q, t), n = normalize(cross(at(k, q + .02f, t) - at(k, q - .02f, t), at(k, q, t + .02f) - at(k, q, t - .02f))) * (side ? -1.f : 1.f); id.push_back(b.vert(p - vec3{0, 0, side ? .003f : 0}, n, q * R, t, M_FABRIC)); }
+            for (int i = 0; i < nr; i++) for (int j = 0; j < na; j++) { const uint32_t a = id[size_t(i * (na + 1) + j)], c = id[size_t((i + 1) * (na + 1) + j)], d = c + 1, e = a + 1; if (side) for (uint32_t q : {a, e, d, a, d, c}) b.i.push_back(q); else for (uint32_t q : {a, c, d, a, d, e}) b.i.push_back(q); } }
+        std::vector<vec2> c = l == 2 ? std::vector<vec2>{{0, .8f}, {1, .8f}} : std::vector<vec2>{{0, .30f}, {.022f, .36f}, {.058f, .97f}, {.12f, 1}, {.5f, .97f}, {.88f, 1}, {.942f, .97f}, {.978f, .36f}, {1, .30f}};      // along the edge: how far down the valance hangs
+        for (size_t j = 0; j + 1 < c.size(); j++) { auto P = [&](vec2 h, float add) { const vec3 e = at(k, 1, h.x); return e * vec3{1 - .010f * h.y, 1 - .010f * h.y, 1} - vec3{0, 0, V * h.y + add}; }; const vec3 a = at(k, 1, c[j].x), d = at(k, 1, c[j + 1].x), a1 = P(c[j], 0), d1 = P(c[j + 1], 0); b.tint = CANVAS; b.quad(a1, d1, d, a, M_FABRIC); b.tint = UNDER; b.quad(d1, a1, a, d, M_FABRIC);
+            if (l < 2) { b.tint = {232, 236, 230}; const vec3 o = dirOf((k + .5f) * PI / 4) * .002f; vec3 t = normalize(d1 - a1), n = normalize(cross(t, dirOf((k + .5f) * PI / 4))) * .010f; if (n.z > 0) n = n * -1.f; b.quad(a1 + n + o, d1 + n + o, d1 + o, a1 + o, M_FABRIC); b.quad(d1 + n - o, a1 + n - o, a1 - o, d1 - o, M_FABRIC); } }
+        if (l < 2) { b.tint = ALUM; const vec3 d = dirOf(k * PI / 4), z{0, 0, 1}; vec3 q = d * .03f + z * (rise(0) - .012f); for (int i = 1; i <= (l ? 2 : 5); i++) { const float u = float(i) / (l ? 2 : 5); const vec3 e = d * (R * u - .01f) + z * (rise(u) - .012f); b.cyl(q, e, .0042f, .0042f, l ? 3 : 5, M_ALU, false); q = e; } b.cyl(d * .03f + z * 1.98f, d * .56f + z * (rise(.56f / R) - .016f), .0040f, .0040f, l ? 3 : 5, M_ALU, false); } }
+    if (l < 2) { b.tint = ALUM; b.cyl({0, 0, 1.95f}, {0, 0, 2.01f}, .032f, .032f, l ? 6 : 14, M_ALU); } Mesh m; m.v = b.v; m.i = b.i; return m;
+}
 Mesh folded(int l) {      // ribs down against the pole, the cloth in eight folds between them, a tie round it at two thirds
     MeshBuilder b; pole(b, l, ZTOP + .045f); const int na = l == 0 ? 48 : l == 1 ? 16 : 6, nz = l == 0 ? 9 : l == 1 ? 4 : 2; std::vector<uint32_t> id; auto at = [&](float t, float a) { const float w = t < .62f ? mixf(.022f, .075f, std::pow(t / .62f, .7f)) - .022f * std::exp(-(t - .62f) * (t - .62f) * 700) : mixf(.075f, .118f, (t - .62f) / .38f) - .030f * std::exp(-(t - .62f) * (t - .62f) * 300), f = std::cos(8 * a + 1.4f * t * std::sin(3 * a)); return dirOf(a) * (w * (1 + .30f * f * smoothstep(.02f, .4f, t))) + vec3{0, 0, ZTOP + .02f - 1.17f * t - (t > .98f ? .03f * f : 0)}; };
     b.tint = CANVAS; for (int i = 0; i <= nz; i++) for (int j = 0; j <= na; j++) { const float t = float(i) / nz, a = 6.28318f * j / na; id.push_back(b.vert(at(t, a), normalize(cross(at(t, a + .02f) - at(t, a - .02f), at(t - .01f, a) - at(t + .01f, a))), a, t, M_FABRIC)); } for (int i = 0; i < nz; i++) for (int j = 0; j < na; j++) { const uint32_t p = id[size_t(i * (na + 1) + j)], q = id[size_t((i + 1) * (na + 1) + j)]; for (uint32_t x : {p, q, q + 1, p, q + 1, p + 1}) b.i.push_back(x); }
@@ -32,7 +45,7 @@ Mesh folded(int l) {      // ribs down against the pole, the cloth in eight fold
     Mesh m; m.v = b.v; m.i = b.i; return m;
 }
 void build(World& w) {
-    for (int k = 0; k < 2; k++) { Proto P; P.name = k ? "shade_shut" : "shade_open"; P.nlod = 3; P.dist[0] = 14; P.dist[1] = 60; P.dist[2] = 420; P.radius = 2.8f; P.shadowLod = 1; P.collide = false; for (int l = 0; l < 3; l++) P.lod[l] = k ? folded(l) : opened(l); if (getenv("SHRUBSTATS")) fprintf(stderr, "%-28s %6zu %6zu %6zu triangles\n", P.name.c_str(), P.lod[0].i.size() / 3, P.lod[1].i.size() / 3, P.lod[2].i.size() / 3); w.addProto(std::move(P)); }
+    for (int k = 0; k < 3; k++) { Proto P; P.name = k == 2 ? "shade_domed" : k ? "shade_shut" : "shade_open"; P.nlod = 3; P.dist[0] = 14; P.dist[1] = 60; P.dist[2] = 420; P.radius = 2.8f; P.shadowLod = 1; P.collide = false; for (int l = 0; l < 3; l++) P.lod[l] = k == 2 ? domed(l) : k ? folded(l) : opened(l); if (getenv("SHRUBSTATS")) fprintf(stderr, "%-28s %6zu %6zu %6zu triangles\n", P.name.c_str(), P.lod[0].i.size() / 3, P.lod[1].i.size() / 3, P.lod[2].i.size() / 3); w.addProto(std::move(P)); }
     // the tables the walk of early autumn found where the tour in December had none
     if (const int t = w.proto("tb_strap3"); t >= 0) { Proto q = w.protos[size_t(t)]; q.name = "tb_strap3_warm"; w.addProto(std::move(q)); }
     struct At { float x, y; bool table; };
@@ -45,12 +58,12 @@ void build(World& w) {
                  {-58.85f, 71.95f, false}, {-65.25f, 71.95f, false}, {-71.75f, 71.95f, false}, {-52.6f, 77.6f, false}, {-52.4f, 85.5f, false},      // Havemeyer: 1340 to 1344
                  {53.55f, 81.4f, false}, {53.5f, 87.6f, false}, {53.6f, 94.0f, false},      // Schermerhorn Extension
                  {103.5f, -62.8f, false}, {109.1f, -63.1f, false}, {102.8f, -70.6f, false}}) {      // Kent, by the stairs to the bridge: 706 to 712
-        const float u = hashf(int(q.x * 10), int(q.y * 10)), z = w.groundZ(q.x, q.y); if (q.table) w.put("tb_strap3_warm", {q.x, q.y, z}, u * 6.28f); const uint8_t v = uint8_t(236 + 19 * u); for (const char* n : {"shade_open", "shade_shut"}) w.put(n, {q.x, q.y, z}, u * 6.28f, 0, 0, Tint{v, v, v}); }
+        const float u = hashf(int(q.x * 10), int(q.y * 10)), z = w.groundZ(q.x, q.y); if (q.table) w.put("tb_strap3_warm", {q.x, q.y, z}, u * 6.28f); const uint8_t v = uint8_t(236 + 19 * u); const bool jay = q.y < -230.f; for (const char* n : {jay ? "shade_domed" : "shade_open", "shade_shut"}) w.put(n, {q.x, q.y, z}, u * 6.28f, 0, 0, Tint{v, v, v}); }
 }
 Own reg({}, build, 1);
 }
 // put up from April to October, folded in rain, snow and wind; not in the pictures of the tour and the old presets, which are winter's
 void Renderer::shades(float day) {
-    static int open = -1, shut = -1; if (open < 0) { open = world->proto("shade_open"); shut = world->proto("shade_shut"); } if (open < 0 || size_t(open) >= live.size()) return; const auto& now = weatherNow(); static bool folded = false; const float blow = now.mean; folded = now.rain > .05f || now.snow > .02f || blow > (folded ? 6.5f : 8.f);
-    const bool up = day > 98 && day < 304; live[size_t(open)] = up && !folded; live[size_t(shut)] = up && folded;
+    static int open = -1, shut = -1, dome = -1; if (open < 0) { open = world->proto("shade_open"); dome = world->proto("shade_domed"); shut = world->proto("shade_shut"); } if (open < 0 || size_t(open) >= live.size()) return; const auto& now = weatherNow(); static bool folded = false; const float blow = now.mean; folded = now.rain > .05f || now.snow > .02f || blow > (folded ? 6.5f : 8.f);
+    const bool up = day > 98 && day < 304; live[size_t(open)] = up && !folded; if (dome >= 0) live[size_t(dome)] = up && !folded; live[size_t(shut)] = up && folded;
 }
