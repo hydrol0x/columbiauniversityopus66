@@ -7,7 +7,7 @@ Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top
 namespace {
 const Mat L = M_LIMESTONE, G = M_GRANITE; const Tint TW{228, 219, 210}, GR{250, 224, 209}, GRD{42, 35, 33};
 const float ZT = 41.18f, XE = 39.5f, YF = -210.0f;
-rk::Rail butlerRail() { rk::Rail r; r.m = M_SASH; r.t = {66, 68, 72}; r.mTop = M_ALU; r.tTop = {226, 229, 233}; r.tLow = {128, 131, 137}; r.h = .91f; r.top = rk::cap(.056f, .036f); r.post = rk::bar(.032f, .032f, .004f, 1); r.foot = 1; r.footR = .045f; r.bend = .06f; r.e0 = r.e1 = rk::LEVEL; r.ext = .30f; return r; }      // moulded grey rail on slender square posts (1692 to 1728), its crown rubbed to bare metal (feb21 1516)
+rk::Rail butlerRail() { rk::Rail r; r.m = M_SASH; r.t = {66, 68, 72}; r.mTop = M_ALU; r.tTop = {182, 186, 192}; r.tLow = {98, 101, 107}; r.h = .91f; r.top = rk::cap(.056f, .036f); r.post = rk::bar(.032f, .032f, .004f, 1); r.foot = 1; r.footR = .045f; r.bend = .06f; r.e0 = r.e1 = rk::LEVEL; r.ext = .30f; return r; }      // moulded grey rail on slender square posts (1692 to 1728), its crown rubbed to bare metal (feb21 1516)
 // a wall of granite blocks n long: open joints of 9 mm with a dark core behind them, a coping course over a deeper joint
 void wall(World& w, vec2 a, vec2 b, float z0, float z1, float cop, int n, Tint t = GR, float gap = .018f, bool fine = false) {      // fine: smooth beige stone with thin joints (owner's film, 238 and 256)
     const bool lx = b.x - a.x > b.y - a.y; Rng g(int(a.x * 13 + b.y * 7) & 1023); boxW(w, {a.x + .014f, a.y + .014f, z0}, {b.x - .014f, b.y - .014f, z1 - .02f}, M_CONCRETE, fine ? Tint{128, 118, 108} : GRD, 16); if (fine) gap = .007f;
