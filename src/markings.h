@@ -5,6 +5,7 @@
 void addPatch(float x0, float y0, float x1, float y1, float tone, float seam = .03f, bool overPaint = false, float yaw = 0);      // cut open and filled again: how dark against the road round it, width of the tar along its edges
 void addCover(float x, float y, float r, int pattern, float collar = 0, float tone = 1);      // cast cover: 0 waffle, 1 rings, 2 knobs; collar: half width of the newer paving round it, square when negative
 void addCrack(vec2 a, vec2 b, float stray, float width, bool tar = false);                      // from a to b, wandering so far to either side
+void addStripe(vec2 a, vec2 b, float half, float wear, float tone);                                // a painted line; tone as in shaders/marks.glsl, 3 the bleached green of a park walk
 void addDrain(float x, float y, float hx, float hy);                                           // grate against the kerb
 void zebras(World& w, const std::function<void(vec2 middle, vec2 along, float half, float halfBand)>& f);      // the crossings: vehicles do not stop there
 void angledBays(const std::function<void(vec2 foot, vec2 in)>& f);                             // 120th Street, north side: the middle of each parking bay where it opens to the street, and the way in
