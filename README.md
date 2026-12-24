@@ -106,6 +106,7 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 | white balance R G B | .96 1 1.16 | .945 1 1.24 | takes out 100 % of the light's colour under a high sun, 27 % at 8 degrees |
 | slope, half point | 1.02, 1.45 | 1.02, 1.45 | 1.23, 1.89 |
 | saturation | .82 | .82 | 1.10 |
+| colour taken back in the darks | 0 | 0 | half, none from 5 degrees below the horizon |
 | shoulder | 3.5e-4 | 3.5e-4 | 0 |
 | vignette | .45 | .45 | .15 |
 | bright blues fade to white by | .35 | .35 | 0 |
@@ -116,7 +117,7 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 - Exposure follows the logarithmic mean of the picture, weighted to the centre. The evening's white balance comes in over the first third of its way.
 - Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
 - Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
-- `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade` and `GLARE=a,b,c` in the environment try other numbers without a build.
+- `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade,bright,dark,darks` and `GLARE=a,b,c` in the environment try other numbers without a build.
 
 ### People
 
