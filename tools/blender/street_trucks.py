@@ -119,5 +119,57 @@ def stepvan():
             with b.at(.9, 1.98): b.text("HALAL  FOOD", .42, ("SIGN", (190, 30, 28)), z=.006, bold=True)
             with b.at(.9, 1.55): b.text("CHICKEN  LAMB  FALAFEL", .21, ("SIGN", (30, 80, 44)), z=.006, bold=True)
     return b
-T = dict(truck_box=dict(CD, fn=box, dist=(28, 80, 600)), truck_kitchen=dict(CD, fn=kit, dist=(28, 80, 600)), food_truck=dict(CD, fn=stepvan, dist=(28, 80, 600)))
+def refuse():
+    """the city's rear loader: low cab over the front axle, a tall ribbed body, the hopper behind with its rounded tail"""
+    b = B(38); q = L.Q; shade(b, -4.2, 4.3, 1.2); P = (CP, (255, 255, 255)); K = BKS; W = 1.22; R = .52; ya, yb, yc = -2.75, 1.25, 2.55; RD = ("SIGN", (196, 40, 32)); YL = ("SIGN", (236, 196, 40))
+    for y, dual in ((ya, 0), (yb, 1), (yc, 1)):
+        for sg in (1, -1):
+            with b.at(sg * (1.0 if not dual else 1.03), y, R, ry=90 * sg): wheel(b, R, .30, .30, 3, ("SASH", (212, 212, 208))); b.lathe([(.13, .06), (.12, .15), (0, .16)], (14, 7, 5)[q], ("SASH", (120, 122, 124)), exact=True, tol=0) if q < 2 else None
+            if dual:
+                with b.at(sg * .70, y, R, ry=90 * sg): b.lathe([(R * .7, -.14), (R, -.12), (R, .12), (R * .7, .14)], (20, 10, 6)[q], RB, exact=True, tol=0)
+    for x in (-.45, .45): b.box((x - .06, -3.2, .72), (x + .06, 3.0, 1.0), "DARK")
+    b.box((-.9, 1.1, .45), (.9, 2.7, .60), "DARK")
+    # cab: flanks with door lines, raked windscreen
+    n = (10, 5, 3)[q]; ar = .66; yf, yk = -4.12, -2.02; z0, zb, zt = .62, 1.62, 2.72
+    for sg in (1, -1):
+        u = lambda y: y * sg; ac = [(u(ya + ar * cos(t)), max(z0, R + ar * sin(t))) for t in [pi * k / n for k in range(n + 1)]]; pts = [(u(yf), z0), (u(yf), 1.45), (u(yf + .20), zt - .10), (u(yf + .34), zt), (u(yk), zt), (u(yk), z0)] + ac
+        with side(b, sg * W):
+            b.face(pts if sg > 0 else pts[::-1], P, 0)
+            f = [(u(yf + .30), 1.66), (u(yf + .44), 2.46), (u(yf + 1.36), 2.46), (u(yf + 1.36), 1.50), (u(yf + .62), 1.50)]; g = lambda pp: pp[::-1] if sg > 0 else pp; b.face(g(f), K, .004); c = [sum(p[k] for p in f) / 5 for k in (0, 1)]; b.face(g([(c[0] + (p[0] - c[0]) * .93, c[1] + (p[1] - c[1]) * .93) for p in f]), CG, .008)
+            if q == 0:
+                a = sorted((u(yf + .22), u(yf + 1.46))); [q4(b, x - .004, 1.18, x + .004, 2.56, K, .003) for x in a]; q4(b, a[0], 1.175, a[1], 1.185, K, .003); h = u(yf + 1.28); b.box((h - .07, 1.40, .004), (h + .07, 1.44, .035), K, .008); b.box((u(yf + .75) - .28, .66, -.02), (u(yf + .75) + .28, .70, .05), ST)
+        arcv = [(sg * k, ya + ar * cos(t), max(z0, R + ar * sin(t))) for t in [pi * k / n for k in range(n + 1)] for k in (W, W - .42)]; b.add(arcv, [((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) if sg < 0 else (2 * i + 2, 2 * i + 3, 2 * i + 1, 2 * i)) for i in range(n)], "DARK")
+    sec = [(yf, z0), (yf, 1.45), (yf + .20, zt - .10), (yf + .34, zt), (yk, zt)]; v = [(x, y, z) for y, z in sec for x in (-W, W)]; b.add(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(4)], P); b.add([(-W, yk, z0), (W, yk, z0), (W, yk, zt), (-W, yk, zt)], [(1, 0, 3, 2)], P)
+    tilt = math.degrees(math.atan2(.20, zt - .10 - 1.45))
+    with b.at(0, yf, 1.45, rx=90 - tilt):
+        q4(b, -1.12, .04, 1.12, 1.10, K, .005); q4(b, -1.06, .10, 1.06, 1.04, CG, .010)
+        if q == 0: [b.tube([(x, .06, .022), (x + .5, .62, .02)], .011, 4, K, tol=0) for x in (-.95, -.1)]
+    with b.at(0, yf, 0, rx=90):
+        q4(b, -.62, .98, .62, 1.34, K, .004); [q4(b, -.58, 1.01 + .06 * i, .58, 1.035 + .06 * i, GRY, .009) for i in range(6 if q == 0 else 0)]
+        for x in (-1, 1): b.box((x * .95 - .17, .86, 0), (x * .95 + .17, 1.10, .012), K); b.box((x * .95 - .14, .89, .010), (x * .95 + .14, 1.07, .03), "HEAD", .01 if q == 0 else 0); q4(b, x * .95 - .14, 1.14, x * .95 + .14, 1.20, AMBR, .008)
+    b.box((-W, yf - .16, .48), (W, yf + .05, .78), ("SASH", (206, 206, 202)), .03 if q == 0 else 0); plate(b, 0, yf - .165, .62, True, "31 4406", white=True)
+    for sg in (1, -1) if q < 2 else ():
+        b.tube([(sg * W, yf + .3, 2.5), (sg * (W + .2), yf - .06, 2.46), (sg * (W + .2), yf - .06, 1.6), (sg * W, yf + .25, 1.5)], .015, 5, K, tol=0); b.box((sg * (W + .2) - .10, yf - .10, 1.70), (sg * (W + .2) + .10, yf - .02, 2.30), K, .02); b.box((sg * (W + .2) - .085, yf - .018, 1.73), (sg * (W + .2) + .085, yf - .016, 2.27), CG)
+    # exhaust and air intake behind the cab, body with ribs, hopper
+    b.cyl(.075, .9, 3.1, (12, 7, 5)[q], ("ALU", (150, 150, 150))) if False else None
+    y0, y1 = -1.86, 2.35; b.box((-W, y0, .95), (W, y1, 3.28), P, .10 if q == 0 else 0)
+    for sg in (1, -1) if q < 2 else ():
+        for y in lin(y0 + .16, y1 - .16, 5): b.box((sg * W - .01 if sg > 0 else -W - .05, y - .05, 1.05), (sg * W + .05 if sg > 0 else -W + .01, y + .05, 3.16), P)
+        b.box((sg * W - .02 if sg > 0 else -W - .04, y0, .93), (sg * W + .04 if sg > 0 else -W + .02, y1, 1.07), ("SASH", (70, 72, 74)))
+        with side(b, sg * W): a = sorted((-sg * 0 + sg * .30, sg * 1.18)); q4(b, a[0] + .06, 1.9, a[1] - .06, 2.5, ("SIGN", (34, 96, 60)), .004)
+    hp = [(2.35, .78), (2.35, 3.28), (3.05, 3.24), (3.62, 2.86), (3.98, 2.20), (4.12, 1.42), (4.12, .92), (3.90, .66), (2.6, .62)]
+    for sg in (1, -1):
+        with side(b, sg * (W - .02)): pp = [(y * sg, z) for y, z in hp]; b.face(pp[::-1] if sg > 0 else pp, P, 0); q4(b, *sorted((sg * 3.2, sg * 3.32)), 0, 0, P, 0) if False else None
+        if q < 2: b.rod((sg * (W + .02), 2.75, 2.95), (sg * (W + .02), 3.72, 1.75), .05, (8, 5, 4)[q], ("SASH", (60, 62, 64))); b.rod((sg * (W + .02), 3.2, 2.40), (sg * (W + .02), 3.80, 1.64), .028, (8, 5, 4)[q], "CHROME")
+    v = [(x, y, z) for y, z in hp for x in (-W + .02, W - .02)]; m = len(hp); mats = [None, P, P, P, None, None, P, "DARK"]
+    for i in range(1, m - 1):
+        if i in (4, 5): continue
+        b.add([v[2 * i], v[2 * i + 1], v[2 * i + 3], v[2 * i + 2]], [(0, 1, 2, 3)], mats[i] or P)
+    b.add([(-W + .02, 3.98, 2.20), (W - .02, 3.98, 2.20), (W - .1, 3.05, 1.75), (-W + .1, 3.05, 1.75)], [(0, 1, 2, 3)], "DARK"); b.add([(-W + .1, 3.05, 1.75), (W - .1, 3.05, 1.75), (W - .1, 3.10, .95), (-W + .1, 3.10, .95)], [(0, 1, 2, 3)], ("SASH", (62, 58, 52))); b.add([(-W + .1, 3.10, .95), (W - .1, 3.10, .95), (W - .02, 4.12, 1.12), (-W + .02, 4.12, 1.12)], [(0, 1, 2, 3)], ("SASH", (54, 50, 46)))
+    b.box((-W + .02, 4.02, .92), (W - .02, 4.14, 1.16), ("SASH", (190, 60, 40)) if False else P); [b.box((x0, 4.139, .95), (x0 + .22, 4.146, 1.13), RD if i % 2 else YL) for i, x0 in enumerate(lin(-1.12, .9, 8))] if q < 2 else None
+    for sg in (1, -1):
+        b.box((sg * 1.12 - .07, 4.10, 1.22) if sg > 0 else (-1.19, 4.06, 1.22), (sg * 1.12 + .07, 4.17, 1.60) if sg > 0 else (-1.05, 4.17, 1.60), "TAIL"); b.box((sg * 1.0 - .20, 3.95, .60), (sg * 1.0 + .20, 4.34, .64), ST) if q < 2 else None; b.rod((sg * 1.16, 4.12, 1.7), (sg * 1.16, 3.96, 2.35), .018, 5, YL) if q < 2 else None
+    plate(b, .6, 4.15, .80, False, "31 4406", white=True); b.box((-.5, 2.9, 3.26), (.5, 3.0, 3.36), AMBR) if q < 2 else None
+    return b
+T = dict(truck_box=dict(CD, fn=box, dist=(28, 80, 600)), truck_kitchen=dict(CD, fn=kit, dist=(28, 80, 600)), truck_refuse=dict(CD, fn=refuse, dist=(30, 90, 650)), food_truck=dict(CD, fn=stepvan, dist=(28, 80, 600)))
 if __name__ == "__main__": run(T)

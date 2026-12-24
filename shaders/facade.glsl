@@ -145,6 +145,8 @@ vec3 hallRoom(vec2 p, float H, float u, vec3 d, int kind) {
 }
 // What a pane shows of the room behind it. The seed of a window decides (buildings look for seeds that give what the film shows, so these hashes must stay):
 // 2.17: below .55 a blind (a quarter of them all the way down, the others over 6.31), above .9 curtains, between them bare; 1.93: lamps on; 4.7: how bright; 13.7: colour of the lamps; 9.1, 5.9: walls
+#include "grime.glsl"
+float gDirt = 0.; vec2 gWave = vec2(0);
 void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float rough, out vec3 emit, out float ao) {
     vec3 T = normalize(vec3(-N0.y, N0.x, 0.) + vec3(1e-5, 0., 0.)); vec3 d = vec3(-dot(V, T), max(dot(V, N0), .02), -V.z), o, S; vec2 lp, ps; float seed, blindP = .55, sill = -1.; int kind = 0; bool big = false; ao = 1.; vec2 m = vec2(dot(vP.xy, T.xy), vP.z);
 #ifdef INST
@@ -179,7 +181,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (dim || shop) b = .8;      // and bare
 #endif
     if (b < blindP) {                                                     // a blind hangs a hand behind the glass: slats, or a roller shade with a bar in its hem; seldom quite level
-        vec2 lp0 = lp, ps0 = ps; float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); if (b < blindP * .25 && r8 < .75) cover = .985 - .16 * hash11(seed * 6.31);      // seldom pulled quite down to the sill
+        vec2 lp0 = lp, ps0 = ps; float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); if (b < blindP * .25 && r8 < .75) cover = (r7 < .5 ? .985 : .94) - .16 * hash11(seed * 6.31);      // seldom pulled quite down to the sill
         if (ps.x > 1.75 && ps.y > 2.6) { cover = clamp(cover - (hash12(vec2(seed, step(.5, lp.x))) - .35) * .5, .12, 1.); lp.x = fract(lp.x * 2.); ps.x *= .5; }      // a broad window has two shades, each hung as somebody left it
         vec2 q = lp + clamp(d.xz / d.y, vec2(-2.), vec2(2.)) * .05 / ps; float z = (q.y - (1. - cover) + (q.x - .5) * .05 * (r7 - .5)) * ps.y, in_ = cover > .99 ? 1. : sat(z / px + .5); in_ *= sat((ps.x * .5 - .022 - abs(q.x - .5) * ps.x) / px + .5);      // a shade is a little narrower than its window
         if (in_ > 0.) { vec3 bc = mix(vec3(.34, .42, .42), vec3(.48, .67, .77), smoothstep(.1, .6, r8)); if (r7 >= .5) bc = mix(vec3(.31, .42, .37), vec3(.47, .63, .60), smoothstep(.1, .7, r8)); if (r7 >= .5 && r8 < .16) bc = vec3(.15, .23, .18);      /* roller shades of greenish cloth (tour 1206) */ if (r7 >= .5 && r8 > .92) bc = vec3(.10, .36, .34);
@@ -189,7 +191,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
             float sh = .80 + .20 * smoothstep(0., .5, (1. - q.y) * ps.y), open = 0.;
             if (r7 < .5) { float y = z / .05, f = fract(y), near = sat(1.5 - px * 45.); sh *= mix(.86, .62 + .46 * f, near); open = .8 * near * cov(f - .03, .05 + .12 * step(.3, r7), px / .05); sh *= 1. - .3 * cov(abs(q.x - .5) * ps.x - ps.x * .32, .012, px); }
             else { sh *= .95 + .10 * vnoise(vec2(q.x * ps.x * 3. + seed, q.y * .7)); sh *= 1. - .30 * cov(z - .02, .014, px) * step(cover, .99); }
-            vec3 bl = bc * sh * (sky * .32 + lamp * .030); c = mix(mix(c, min(c, bl * 1.6), in_), bl, in_ * (1. - open)); in_ *= 1. - open;      /* no lamp glares between the slats */ byDay = bc * sh * sky * (.32 * in_); }
+            float day = r7 < .5 ? .32 : .20; vec3 bl = bc * sh * (sky * day + lamp * .030); c = mix(mix(c, min(c, bl * 1.6), in_), bl, in_ * (1. - open)); in_ *= 1. - open;      /* no lamp glares between the slats */ byDay = bc * sh * sky * (day * in_); }
         lp = lp0; ps = ps0;
     } else if (b > .9 && kind == 0 && !IS(LITROOM)) {                   // curtains, drawn to the sides
         float x = (abs(lp.x - .5) - .5) * -ps.x, w = ps.x * (.12 + .16 * hash11(seed * 4.1 + step(.5, lp.x))) * (1. - .25 * sin(lp.y * 2.6)), in_ = sat((w - x) / px + .5); float u = x / max(w, .05) * 9. + sin(lp.y * 5. + seed) * .35, near = sat(1.4 - px * 14.); c = mix(c, mix(vec3(.50, .43, .35), vec3(.34, .30, .30), hash11(seed * 8.3)) * mix(.75, .52 + .5 * pow(.5 + .5 * sin(u * 3.1), .7), near) * (sky * .10 + lamp * .024), in_);
@@ -213,8 +215,16 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #ifdef INST
     { float D = .13 * min(ps.x, ps.y); vec2 w = lp * ps, j = w + D * d.xz / d.y; ao = 1. - sat(max(max(-j.x, j.x - ps.x), j.y - ps.y) / max(px * 2., .02) + .5); }      // seen at a slant a pane set back in the wall mirrors its own jamb and lintel (mirror.frag)
     if (coat == 13) alb = vec3(.070, .116, .113); if (coat == 26 || coat == 27) { alb = coat == 26 ? vec3(.012, .092, .110) : vec3(.016, .088, .100); ao = 1.; } if (coat == 20) alb = vec3(.078, .118, .112); if (coat > 22 && coat < 26) { alb = coat == 24 ? vec3(.100, .210, .230) : vec3(.066, .096, .100); ao = 1.; } if (coat > 13 && coat < 20 || coat == 22) { alb = coat == 15 || coat == 18 ? vec3(.040, .043, .044) : vec3(.030, .055, .066); if (coat == 22 || coat == 16 || coat == 19) alb = vec3(.044, .082, .080); if (coat != 15 && coat != 18) ao = 1.; } if (coat == 21) { alb = vIC.rgb * vIC.rgb; rough = .6; ao = 1.; }       // 15, 18: clear old panes (Low Library)
-    if (dist < 30. && vE.w < .3) { vec2 e = max(.5 - abs(lp - .5), 0.) * ps; float ez = max(lp.y, 0.) * ps.y, dirt = (.10 * exp(-min(e.x, ez) * 28.) + .05 * exp(-ez * 5.)) * (.4 + 1.2 * vnoise(vL.xz * 11. + seed)) + .012 * vnoise(vec2(vL.x * 23. + seed, vL.z * 1.3)); vec2 lq = abs(lp - .5); dirt *= sat(1.5 - dist / 20.) * step(max(lq.x, lq.y), .5);      /* glass that reaches beyond the size its window gives has no rim there */ emit = mix(emit, vec3(.30, .29, .27) * sky * .5, dirt); alb *= 1. - dirt; }      // rain leaves its dust along the edges
+    if (dist < 70. && coat != 21) {
+        vec2 S = ps, p = lp * ps, rim = vec2(.055); float id = seed; bool out_ = p.y > ps.y || p.x < 0. || p.x > ps.x; if (abs(vC.b * 255. - 77.) < .5) { vec2 n = max(floor(vC.rg * 255. + .5), 1.), s = ps / n; if (n.y == 2.) s.x = ps.x; vec2 c = step(vec2(.34), s), k = floor(p / s); if (c.x > 0.) { p.x -= k.x * s.x; S.x = s.x; id += k.x * 7.3; rim.x = .03; } if (c.y > 0.) { p.y -= k.y * s.y; S.y = s.y; id += k.y * 3.7; rim.y = .03; } }
+        vec2 gu = (vP.xy + N0.xy * .7 - uGzR.xy) * uGzR.zw; float low = 9., px = dist * 1.1 / PIXH / max(dot(V, N0), .15); if (dist < 14. && min(gu.x, gu.y) > 0. && max(gu.x, gu.y) < 1.) low = vP.z - p.y - textureLod(uGz, gu, 0.).r;
+        bool plain = coat > 11 && coat < 28 && coat != 15 && coat != 18 && coat != 23 && coat != 25 || big; if (out_) S = vec2(0.); gDirt = grime(p, S, rim.x, low, id, plain ? .55 : 1., px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (dist < 30.) gWave = waves(p, hash11(seed * 3.7), plain ? .12 : hash11(seed * 5.7) < .35 ? .25 : 1., px);
+        if (RAIN > 0. && dist < 25.) { vec3 w = rainOn(p, S.y > 0. ? S.y - rim.y - p.y : 1., id, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); }
+    }
+#else
+    if (dist < 70.) { bool flat_ = vE.w > .005; vec2 p = flat_ ? vUV : m, S = flat_ ? paneSize(vE.xy) : vec2(0.); float px = dist * 1.1 / PIXH / max(dot(V, N0), .15); gDirt = grime(p, S, .012, flat_ ? vE.z * 10.2 : 9., flat_ ? floor(vP.z - vUV.y + .213) + dot(floor(vP.xy - T.xy * vUV.x + .5), vec2(3.1, 7.7)) : seed, .55, px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (dist < 30.) gWave = waves(p, .3, .12, px); if (RAIN > 0. && dist < 25.) { vec3 w = rainOn(p, S.y > 0. ? S.y - p.y : 1., seed, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); } }
 #endif
+    emit *= 1. - gDirt; alb *= 1. - gDirt;      // the light that the dirt itself throws back: light.frag
 }
 void shadeCityWall(inout vec3 N, vec3 V, vec3 T, vec3 B, vec2 uv, float dist, vec3 tint, out vec3 alb, out float rough, out vec3 emit, out float ao, out float cls) {
     int st = int(vE.w * 255. + .5), kind = st & 7; bool shops = (st & 8) != 0, party = (st & 16) != 0; vec2 cellM = vec2(vE.x, vE.y) * 255. / 40.; vec2 m = vec2(dot(vP.xy, T.xy), vP.z); emit = vec3(0); ao = 1.; cls = 0.;
