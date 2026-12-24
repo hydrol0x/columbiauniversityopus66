@@ -104,7 +104,7 @@ void planting(World& w) {
     plant(w, "yew", -80.6f, 9.6f, 1.45f, 1.65f, {186, 200, 176}); plant(w, "yew", -80.2f, 7.4f, 1.35f, 1.5f, {180, 196, 172}); plant(w, "yew", -78.6f, 8.3f, 1.2f, 1.35f, {184, 198, 174});
     plant(w, "globe", -98.3f, 62.4f, .60f, 1.12f, {186, 206, 178});
     // before Lewisohn: a row of box balls along the north edge of the lawn; low hoops where the walk south of Earl Hall meets the bricks (autumn 2026, 1538 to 1546)
-    for (int k = 0; k < 9; k++) plant(w, "box", -89.55f - 1.02f * k + g.range(-.05f, .05f), -17.2f + g.range(-.04f, .04f), g.range(.40f, .45f), g.range(.62f, .72f), {u8(176 + g.f() * 22), 204, 168});
+    for (int k = 0; k < 9 * 5; k++) g.f();      // the row of box balls stands at the kerb, in area_lewisohncourt.cpp
     rk::hoops(w, {{-83.2f, -13.40f}, {-87.9f, -13.40f}}, .40f, .20f);
     // the low strips under the rails
     const std::vector<std::vector<vec2>> D{{{-84.42f, 17.1f}, {-83.9f, 17.1f}, {-83.9f, 33.6f}, {-84.42f, 33.6f}}, {{-84.42f, 33.62f}, {-73.55f, 33.62f}, {-73.55f, 34.42f}, {-84.42f, 34.42f}}, {{-74.02f, 34.4f}, {-73.55f, 34.4f}, {-73.55f, 38.8f}, {-74.02f, 38.8f}},
