@@ -27,8 +27,8 @@ void main() {
     if (kind == 1 && vF.y > 0.) {      // skin: blotches of some millimetres, redder and paler, small unevenness that breaks the sheen; where hair grows out of it (told by the roughness, skin.py) it has the colour of the hair
         float n = vnoise(vR.yz * 210. + vR.x * 160.), m = vnoise(vR.zy * 75. + vR.x * 60. + vF.x * 9.), own = smoothstep(.70, .97, t.r); alb *= vec3(1. + .12 * (m - .5)) - vec3(.02, .13, .12) * max(n - .35, 0.) - vec3(0., .08, .07) * m; rough = mix(rough + .16 * (n - .5), .75, own); alb = mix(alb, vH * (.10 + .22 * vnoise(vUV.xy * 900.)), own * .93); }
     if (sewn && vF.y > 0.) {
-        float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .014 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
-        dent = mix(1., .45 + 1.15 * h, .8 * k); alb *= mix(1., min(dent, 1.15), .45) * (.93 + .14 * vnoise(vR.zy * 7. + vF.x * 40.)); dent = min(dent, 1.); }
+        float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .017 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
+        dent = min(mix(1., .62 + 1.05 * h, .8 * k), 1.); }      // cloth is dyed evenly: a fold shows by the light on it, and a little by the sky it does not see
     o0 = vec4(sqrt(sat3(alb)), vUV.z * dent * (kind == 2 ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = kind == 1 ? 101. : kind == 2 ? 102. : 105.;
 }
 #endif
