@@ -346,7 +346,7 @@ add("brick", "kterr", unary_union([R(50, -88.1, 55.2, -72.9), R(50, -73, 117.9, 
 add("lawn", "kslope", R(72.0, -61.2, 78.2, -57.2))
 DSTEPS = R(-89.2, -60.92, -83.85, -59.3)      # and four before Dodge, down to the walk between the lawns (seconds 1612 and 1620 of the September film, lidar)
 add("brick", "dterr", unary_union([R(-116.6, -71.7, -57.4, -60.92), R(-57.41, -71.7, -50.4, -59.5), R(-55.04, -73, -51, -69)]).difference(DSTEPS))
-for x in (-83.45, -89.75, -78.07, -95.25): add("palestone", "dterr", R(x - .2, -68.4 if abs(x + 86.6) < 4 else -70.6 if x < -90 else -69.0, x + .2, -61.42))      # bands from the steps to the balustrade (1628, 1640, 1646; the leaf-off aerial shows two of them)
+for x in (-83.45, -89.75, -78.07, -95.25): add("palestone", "dterr", R(x - .24, -68.4 if abs(x + 86.6) < 4 else -70.6 if x < -90 else -69.0, x + .24, -61.42))      # bands from the steps to the balustrade (1628, 1640, 1646; the leaf-off aerial shows two of them)
 add("palestone", "dterr", R(-89.5, -68.44, -78.0, -68.05)); add("palestone", "dterr", R(-89.95, -61.42, -83.25, -60.92))      # along the foot of the portico's steps and at the head of the lower ones
 for x in (-80.85, -86.53, -92.5): add("palestone", "dterr", R(x - .32, -65.55, x + .32, -64.9))      # single square slabs in the middle of each field
 add("palestone", "upper", R(-87.1, -58.15, -85.95, -57.05)); add("palestone", "upper", R(-89.2, -59.32, -83.85, -59.0))      # below the steps
@@ -899,7 +899,7 @@ iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 170
 for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[238, 236, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
 for e in EDGING:      # the court of Mathematics: its stones are paler than the usual strips
     if e["k"] == "strip" and -99.5 < min(e["p"][0], e["p"][2]) and max(e["p"][0], e["p"][2]) < -84.6 and 34.4 < min(e["p"][1], e["p"][3]) and max(e["p"][1], e["p"][3]) < 47: e["t"] = [174, 174, 168] if .2 < e["w"] < .3 else [192, 186, 174]      # the two across the walk weathered to a plain light grey (1438)
-strip(-97.06, 40.65, -95.74, 40.65, 1.32, 1.32, t=[214, 214, 210]); strip(-92.91, 40.8, -91.59, 40.8, 1.40, 1.32, t=[212, 205, 190]); strip(-87.25, 34.25, -84.72, 34.25, .36, 1.27, t=[104, 112, 124])      # the two slabs before the door, one of bluestone across the walk (autumn 2026, 1434 and 1442)
+strip(-97.06, 40.65, -95.74, 40.65, 1.32, 1.32, t=[214, 214, 210]); strip(-92.91, 40.8, -91.59, 40.8, 1.40, 1.32, t=[194, 192, 186]); strip(-87.25, 34.25, -84.72, 34.25, .36, 1.27, t=[104, 112, 124])      # the two slabs before the door, one of bluestone across the walk (autumn 2026, 1434 and 1442)
 strip(LX, -15.3, -84.9, -15.3, .18, 1.4, t=[214, 210, 200]); iron("drain", -90.2, 63.18, 17.3, .12); iron("grate", -96.2, 75.2, 7.2, 1.5); iron("grate", -74.02, 40.3, .34, 1.45)      # where the path meets the ring round the plane
 strip(-24.0, 36.95, 23.8, 36.95, 1.08, 1.5, t=[160, 155, 146])                         # flags between the beds north of Low and the brick walk; the benches stand on them (tour 394 to 398)
 for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0, HEX_S, .32, 1.27)
