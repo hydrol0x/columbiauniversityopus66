@@ -9,3 +9,4 @@ void rearQuads(World& w, int bin, const WallFace& f, int kind, Tint t, bool part
 void redBrick(Tint& t, Mat m);      // the tints of red brick were chosen for a sheet that was red itself; brings them to the brick of the photographs
 Tint roofCoat(int bin, float z);  // the coat of a flat roof, by lot; one part in three at another height has its own
 void blockParts(World& w);        // the prototypes bk_... of the ordinary houses, made once
+void houseNumber(World& w, int bin, vec3 at, float yaw, bool marquee);      // over the door, if it is known (area_housenumbers.cpp)

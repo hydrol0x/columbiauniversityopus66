@@ -1,5 +1,6 @@
 // Surrounding Manhattan: every surveyed building near campus, dressed by age, use and material.
 #include "world.h"
+#include <cstring>
 #include "skyline.h"
 #include "chapel_inside.h"
 #include "roads.h"
@@ -30,7 +31,7 @@ static Style styleOf(const World& w, const Building& b, uint32_t h) {
     if (Skyline::ready()) {      // the tone seen in the drone films, or one like it: the kind of wall nearest in hue that is not darker, then the tint for the rest
         vec3 a; if (!Skyline::tone(b.bin, a)) { static const vec3 P[8] = {{.145f, .085f, .068f}, {.22f, .18f, .138f}, {.28f, .25f, .205f}, {.125f, .092f, .078f}, {.19f, .175f, .16f}, {.24f, .205f, .165f}, {.115f, .078f, .068f}, {.16f, .145f, .125f}}; a = P[s.kind] * (.82f + R(36) * .01f); a = {a.x * .98f, a.y, a.z * 1.06f}; }
         static const vec3 C[8] = {{.111f, .081f, .054f}, {.319f, .256f, .164f}, {.278f, .249f, .181f}, {.166f, .075f, .045f}, {.279f, .215f, .198f}, {.317f, .251f, .165f}, {.157f, .095f, .062f}, {.12f, .09f, .07f}};      // as the finished picture shows the sheets, soot and weather included (36 drone pictures)
-        float best = 1e9f; for (int k = 0; k < 7; k++) { const vec3 r{a.x / C[k].x, a.y / C[k].y, a.z / C[k].z}; const float hi = std::max(r.x, std::max(r.y, r.z)), lo = std::min(r.x, std::min(r.y, r.z)), e = std::log(hi / lo) + std::max(0.f, std::log(hi)) * 2 + (k == 4 && yr < 1945 ? .15f : 0) - (k == s.kind ? .12f : 0); if (e < best) best = e, s.kind = k; }
+        float best = 1e9f; for (int k = 0; k < 7; k++) { const vec3 r{a.x / C[k].x, a.y / C[k].y, a.z / C[k].z}; const float hi = std::max(r.x, std::max(r.y, r.z)), lo = std::min(r.x, std::min(r.y, r.z)), e = std::log(hi / lo) + std::max(0.f, std::log(hi)) * 2 + (k == 4 && m.find("concrete") == std::string::npos ? yr < 1945 ? 1.2f : .5f : 0) /* few houses here are of bare concrete, however grey the haze paints their brick */ - (k == s.kind ? .12f : 0); if (e < best) best = e, s.kind = k; }
         vec3 r{a.x / C[s.kind].x, a.y / C[s.kind].y, a.z / C[s.kind].z}; if (const float hi = std::max(r.x, std::max(r.y, r.z)); hi > 1) r = r * (1 / hi); /* brighter than the sheet can be: at least the right hue */ auto q = [](float v) { const float y = clampf(v, .04f, 1); float x = std::sqrt(y); for (int i = 0; i < 4; i++) x -= (x * x * (.7f + .3f * x) - y) / (1.4f * x + .9f * x * x + 1e-4f); return uint8_t(clampf(x * 255 + .5f, 0, 255)); }; s.t = {q(r.x), q(r.y), q(r.z)};
     }
     s.nt = s.t; return s;
@@ -57,5 +58,13 @@ void buildCity(World& w) {
             if (!party && Skyline::ready()) cityFront(w, b, st, t * u0 + vec2{n.x, n.y} * (mid.x * n.x + mid.y * n.y), t, {n.x, n.y}, L, zb, zt, hash2(b.bin, 78));
         }
     }
+    m.tint = {};
+}
+// Back walls that a house with a file of its own left out: assets/world/walls.txt, written by --walls (holes.cpp); number and register of the house, one end and the other, foot and top. Brick and windows as the city round about has them.
+void cityWalls(World& w) {
+    std::vector<uint8_t> d; if (!readFile(assetPath("assets/world/walls.txt"), d)) return; d.push_back(0); auto& m = w.st; m.frame({0, 0, 0});
+    for (char* c = reinterpret_cast<char*>(d.data()); c && *c; c = std::strchr(c, '\n'), c = c ? c + 1 : c) { int k, bin; float x0, y0, x1, y1, z0, z1; if (std::sscanf(c, "%d %d %f %f %f %f %f %f", &k, &bin, &x0, &y0, &x1, &y1, &z0, &z1) != 8 || k < 0 || size_t(k) >= w.bld.size() || w.bld[size_t(k)].bin != bin) continue;
+        auto& b = w.bld[size_t(k)]; const Style st = styleOf(w, b, hash2(b.bin, 77)); const float L = length(vec2{x1 - x0, y1 - y0}); const int nb = std::max(1, int(L / st.bay)); const size_t i0 = m.v.size(); m.tint = st.t; m.quad({x0, y0, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y0, z1}, M_CITYWALL);
+        for (size_t i = i0; i < m.v.size(); i++) { auto& v = m.v[i]; v.u = length(vec2{v.p.x - x0, v.p.y - y0}) / L * nb; v.v = (v.p.z - b.z0) / st.floor; v.ex[0] = uint8_t(clampf(L / nb * 40, 1, 255)); v.ex[1] = uint8_t(clampf(st.floor * 40, 1, 255)); v.ex[3] = uint8_t(st.kind | (L < 1.6f ? 16 : 0)); } }
     m.tint = {};
 }
