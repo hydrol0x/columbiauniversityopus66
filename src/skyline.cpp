@@ -58,6 +58,14 @@ void tank(Maker& M, vec3 p, float r, float h, uint32_t seed) {      // cedar tan
     for (int k = 0; k < N; k++) { const vec2 a = c[k], b = c[(k + 1) % N]; vec2 n = normalize(a + b); vec3 N3{n.x, n.y, 0}; auto V = [&](vec2 q, float z, float R, const uint8_t* t, vec3 nn) { return vtx({p.x + q.x * R, p.y + q.y * R, z}, nn, t, STEEL, 0, 0, 235, 0, 40, 40); }; M.quad(V(a, z0, r, w, N3), V(b, z0, r, w, N3), V(b, z1, r, w, N3), V(a, z1, r, w, N3)); vec3 u = normalize(vec3{n.x * .6f, n.y * .6f, 1}); M.quad(V(a, z1, r * 1.06f, w, u), V(b, z1, r * 1.06f, w, u), V(b, z1 + r * .55f, .02f, w, u), V(a, z1 + r * .55f, .02f, w, u)); }
     for (int k = 0; k < 2; k++) { vec2 d = k ? vec2{.7f, .7f} : vec2{.7f, -.7f}; vec2 n{-d.y, d.x}; for (float e : {-1.f, 1.f}) { const vec2 q = d * (e * r * .85f); auto V = [&](float o, float z, vec3 nn) { return vtx({p.x + q.x + n.x * o, p.y + q.y + n.y * o, z}, nn, s, STEEL, 0, 0, 200, 0, 40, 40); }; vec3 a{n.y, -n.x, 0}; M.quad(V(-.22f, p.z, a), V(.22f, p.z, a), V(.22f, z0, a), V(-.22f, z0, a)); M.quad(V(.22f, p.z, a * -1), V(-.22f, p.z, a * -1), V(-.22f, z0, a * -1), V(.22f, z0, a * -1)); } }
 }
+bool within(const std::vector<vec2>& r, vec2 p) { bool in = false; for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++) if ((r[i].y > p.y) != (r[j].y > p.y) && p.x < (r[j].x - r[i].x) * (p.y - r[i].y) / (r[j].y - r[i].y) + r[i].x) in = !in; return in; }
+// the house over the stairs and the lift, square to the longest front, where the roof has room for it
+void stairs(Maker& M, const std::vector<vec2>& r, float z, uint32_t s, const uint8_t* wall) {
+    vec2 d{1, 0}; float best = 0, ar = 0; vec2 c{0, 0}; for (size_t i = 0; i < r.size(); i++) { const vec2 e = r[(i + 1) % r.size()] - r[i]; const float l = length(e); if (l > best) best = l, d = e * (1 / l); const float k = r[i].x * r[(i + 1) % r.size()].y - r[(i + 1) % r.size()].x * r[i].y; ar += k * .5f; c = c + (r[i] + r[(i + 1) % r.size()]) * (k / 6); } if (std::fabs(ar) < 110) return; c = c * (1 / ar);
+    const vec2 n{-d.y, d.x}; const int many = std::fabs(ar) > 700 ? 2 : 1; for (int k = 0; k < many; k++) { const uint32_t h = hash2(s * 7 + 3, k * 31 + 5); const float hx = 1.4f + float(h & 7) * .22f, hy = 1.2f + float(h >> 3 & 7) * .15f, H = 2.5f + float(h >> 6 & 7) * .25f; const vec2 q = c + d * (best * (float(h >> 9 & 63) / 63 - .5f) * .7f) + n * (3.f * (float(h >> 15 & 63) / 63 - .5f)); vec2 p[4] = {q - d * hx - n * hy, q + d * hx - n * hy, q + d * hx + n * hy, q - d * hx + n * hy}; bool ok = true; for (auto& v : p) ok &= within(r, v); if (!ok) continue;
+        const int pale = int(h >> 21 & 3); uint8_t t[3]; for (int i = 0; i < 3; i++) t[i] = pale == 0 ? wall[i] : uint8_t((pale == 1 ? 150 : pale == 2 ? 112 : 84) - i * 6); const uint8_t top[3] = {126, 126, 124}; const float Z = z + H;
+        for (int i = 0; i < 4; i++) { const vec2 a = p[i], b = p[(i + 1) & 3], e = normalize(b - a); const vec3 N{e.y, -e.x, 0}; auto V = [&](vec2 v, float zz) { return vtx({v.x, v.y, zz}, N, t, STEEL, 0, 0, 235, 0, 40, 40); }; M.quad(V(a, z), V(b, z), V(b, Z), V(a, Z)); } auto V = [&](vec2 v) { return vtx({v.x, v.y, Z}, {0, 0, 1}, top, STEEL, 0, 0, 255, 0, 40, 40); }; M.quad(V(p[0]), V(p[1]), V(p[2]), V(p[3])); }
+}
 void houses(Maker& M, const std::vector<uint8_t>& hd, const std::vector<uint8_t>& lv, const std::vector<uint8_t>& rg, const std::vector<uint8_t>& ed) {
     size_t L = 0, R = 0, E = 0; const size_t n = hd.size() / 20; std::vector<std::vector<vec2>> ring; std::vector<vec2> P; std::vector<uint32_t> T;
     struct Lev { float a, b; size_t ring, nr, edge; }; std::vector<Lev> lev;
@@ -79,6 +87,7 @@ void houses(Maker& M, const std::vector<uint8_t>& hd, const std::vector<uint8_t>
                 e += size_t(m);
             }
             cap();
+            if (top && !pass && !ring.empty() && std::fabs(X) < 2600 && std::fabs(Y) < 2600 && q.b > 8 && kind != 7) stairs(M, ring[0], b, uint32_t(k), rgb);
             if (top && tk && !pass && !P.empty()) { vec2 c{0, 0}; for (auto& p : ring[0]) c = c + p; c = c * (1.f / ring[0].size()); vec2 t = ring[0][seed % ring[0].size()]; for (int s = 0; s < tk; s++) tank(M, {mixf(c.x, t.x, .35f), mixf(c.y, t.y, .35f), b}, 1.35f + (seed & 7) * .12f, 2.7f + (seed >> 3 & 7) * .25f, uint32_t(seed)); }
         } }
         M.side(false);
