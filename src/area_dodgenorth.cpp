@@ -142,7 +142,7 @@ void edge(World& w) {
     // stone edge behind the hedge east of the balustrade
     m.tint = LD; m.box({-77.74f, -61.05f, 45.0f}, {-57.42f, -60.86f, 46.15f}, M_GRANITE, 16); m.tint = {};
     // litter bins along the balustrade (1620, 1640, 1646)
-    if (w.proto("trash_campus") >= 0) for (float x : {-82.42f, -83.42f, -81.75f, -90.95f, -91.75f, -90.25f, -92.40f}) w.put("trash_campus", {x, yb - .62f, w.groundZ(x, yb - .62f)}, .16f * std::sin(x * 7));      // counted through the balusters (1620); area_signs.cpp gives them their words in this order: trash, metal and plastic, paper
+    if (w.proto("trash_campus") >= 0) for (float x : {-82.42f, -83.36f, -81.75f, -90.95f, -91.75f, -90.25f, -92.40f}) w.put("trash_campus", {x, yb - .62f, w.groundZ(x, yb - .62f)}, .16f * std::sin(x * 7));      // counted through the balusters (1620); area_signs.cpp gives them their words in this order: trash, metal and plastic, paper
 }
 // what stands on the terrace and at its foot: a round table with strap seats, two gratings, low bushes before the balustrades (1603 to 1646)
 void things(World& w) {
