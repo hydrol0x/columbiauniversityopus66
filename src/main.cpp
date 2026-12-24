@@ -9,6 +9,7 @@
 #include "render.h"
 #include "meter.h"
 #include "robot.h"
+#include "switches.h"
 #include "stb_image_write.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -129,14 +130,16 @@ static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS &
 // and answers "done name" after each one. With LOSSLESS set, a .png goes beside each picture. With MEASURE set, a .msr file with material, normal and depth per pixel goes beside each picture.
 static float dayOf(const std::string& s) { static const int m[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}; int v = atoi(s.c_str()); return v < 101 || v > 1231 ? -1.f : float(m[std::min(12, v / 100) - 1] + v % 100); }
 static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) { { std::error_code ec; std::filesystem::create_directories(dir, ec); }
-    std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l;
+    std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l; bool steady = false;
     while (std::getline(in, l)) {
+        if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }
         if (l == "reload") { a.r.reload(); continue; }
         if (l.rfind("tune ", 0) == 0) { float* q = a.r.tune; sscanf(l.c_str() + 5, "%f %f %f %f %f %f %f %f", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6, q + 7); continue; }
         if (l.rfind("scale ", 0) == 0) { a.r.resize(W, H, float(atof(l.c_str() + 6))); continue; } if (l.rfind("move", 0) == 0) { if (l.size() > 5) setenv("MOVE", l.c_str() + 5, 1); else unsetenv("MOVE"); continue; }
         char nm[64], pr[40]; float x, y, z, yaw, pit, fov, roll = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %39s %f %f %f %f %f %f %f", nm, pr, &x, &y, &z, &yaw, &pit, &fov, &roll) < 8) continue;
         Moment mo; if (!strncmp(pr, "at:", 3)) { if (!parseMoment(pr, mo)) continue; a.r.setMoment(mo, !getenv("SKYSTEP") /* tests the sky that is drawn bit by bit */); } else { int k = 0; float du = 1; if (char* c = strchr(pr, 64)) { a.r.dayForced = dayOf(c + 1); *c = 0; } else a.r.dayForced = gDay; /* overcast@1106: the light of a December day over the leaves of 6 November */ if (char* c = strchr(pr, 58)) { du = float(atof(c + 1)); *c = 0; } for (int i = 0; i < kPresetCount; i++) if (!strcmp(kPresets[i].id, pr)) k = i; if (k != a.r.preset || du != a.r.dusk || a.r.frameNo == 0 || a.r.day.on) { const float day = a.r.dayForced; a.r.setPreset(k, du); if (a.r.day.on && day >= 0) { Moment m = a.r.day.m; m.day = day; a.r.setMoment(m, true); } } }      // evening:0.5 is half way to the blue hour
         a.cam.p = {x, y, z < 10 ? a.w.groundZ(x, y) + z : z}; a.cam.yaw = yaw * PI / 180; a.cam.pitch = pit * PI / 180; a.cam.fov = fov; a.cam.roll = roll * PI / 180; double t = nowSeconds();
+        if (steady) a.r.again();
         if (const char* e = getenv("APPROACH")) { const Camera to = a.cam; const int n = atoi(e); for (int f = 0; f < n; f++) { const float u = 1 - float(f) / n; a.cam = to; a.cam.yaw += .5f * u; a.cam.p = to.p + vec3{3 * u, -2 * u, 0}; a.r.accum = 0; a.r.frame(a.cam, .016f, 0); } a.cam = to; }      // comes walking, to try what is kept from frame to frame
         if (getenv("COUNTLISTS")) { fprintf(stderr, "%-13s ", nm); gMeter.count = true; a.r.accum = -1; a.r.frame(a.cam, .016f, 0); continue; }      // what would be drawn, counted only (lists.cpp)
         if (const char* e = getenv("MOVE")) {      // "n,ahead,aside,turn": the last n frames of a walk that ends here, as the window draws them; metres and degrees per frame
@@ -197,6 +200,7 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_VISIBLE, shotList.empty()); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside   (speed test: start it with --bench)", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1);
+    if (const char* e = getenv("OFF")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 0)) fprintf(stderr, "no switch %s\n", n.c_str()); }      // OFF=wedge,strips: without these ways of saving work (switches.h)
     a.r.texSize = tex; a.r.scale = a.r.ask = scale; buildAll(a.w, city); rss("world built"); if (const char* e = getenv("TRUTHAT")) { vec2 at{0, 0}; sscanf(e, "%f,%f", &at.x, &at.y); truthInit(a.w, at); }      // before the renderer sorts the props into cells of its own
     if (shotList.empty() && !speed) { buildCollision(a); rss("collision"); }      // needs the meshes, which init() gives away
     a.r.init(a.w);
