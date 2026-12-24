@@ -92,10 +92,10 @@ void sacking(World& w) {
 void planting(World& w) {
     sacking(w);
     // rhododendrons between the steps and the clipped rings; tawny grass at the north end of the bed (feb21 388 to 392, heights from the lidar)
-    plant(w, "rhodo", -62.35f, -6.35f, 1.28f, 2.45f, {214, 222, 200}); plant(w, "rhodo", -62.6f, -8.25f, .98f, 2.2f, {222, 226, 200}); plant(w, "rhodo", -64.9f, -7.6f, 1.4f, 2.0f, {206, 216, 200}); plant(w, "rhodo", -62.5f, 7.1f, 1.22f, 2.5f, {214, 222, 200}); plant(w, "rhodo", -64.7f, 7.4f, 1.35f, 2.6f, {208, 218, 196}); plant(w, "laurel", -64.3f, 9.6f, 1.2f, 1.7f, {232, 232, 176});
+    plant(w, "rhodo", -62.35f, -6.35f, 1.28f, 2.45f, {214, 222, 200}); plant(w, "rhodo", -62.6f, -8.25f, .98f, 2.2f, {222, 226, 200}); plant(w, "rhodo", -62.5f, 7.1f, 1.22f, 2.5f, {214, 222, 200}); plant(w, "rhodo", -64.7f, 7.4f, 1.35f, 2.6f, {208, 218, 196}); plant(w, "laurel", -64.3f, 9.6f, 1.2f, 1.7f, {232, 232, 176});
     // south side, April 2026: a row of round box bushes along the lawn, a gap by the lamp; evergreens and a bare weeping shrub before the granite foot
     { Rng q(411); for (float x = -84.3f; x < -47.4f; x += .84f) { if (x > -76.7f && x < -75.6f) continue; plant(w, "box", x + q.range(-.05f, .05f), -16.1f + q.range(-.08f, .08f), q.range(.52f, .60f), q.range(.74f, .88f), {uint8_t(150 + q.i(18)), 166, 150}); }
-      plant(w, "hollydome", -78.0f, -7.7f, .88f, 1.75f, {150, 160, 146}); { Rng f(1530); for (int k = 0; k < 9; k++) plant(w, "palelow", -72.5f + .42f * k + f.range(-.12f, .12f), -11.5f + .16f * k + f.range(-.5f, .5f), f.range(.42f, .60f), f.range(.40f, .58f), {uint8_t(214 + f.i(24)), 236, 150}); }      /* autumn 2026, 1528 to 1534 */ plant(w, "laurel", -65.0f, -9.4f, 1.35f, 3.9f, {126, 134, 124}); plant(w, "rhodo", -63.4f, -10.9f, .9f, 1.5f, {226, 226, 196});
+      plant(w, "hollydome", -78.0f, -7.7f, .88f, 1.75f, {150, 160, 146});      /* autumn 2026, 1528 to 1534; the low shrubs before it: area_mathcourt.cpp */ 
       for (int k = 0; k < 15; k++) plant(w, "rhodo", -61.2f - 1.42f * k + q.range(-.2f, .2f), 9.6f + q.range(-.3f, .3f), q.range(.75f, .95f), q.range(.95f, 1.35f), {uint8_t(150 + q.i(24)), uint8_t(160 + q.i(20)), 140});      // azaleas between the clipped hedge and the north wall (April 2026)
     }
     // the tawny grass of 2021 at the north end is gone: ivy and hydrangeas since (owner's film, 1486), src/flora_lawns.cpp
