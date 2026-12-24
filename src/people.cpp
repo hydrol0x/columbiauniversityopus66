@@ -26,6 +26,9 @@ float People::crowd(const Moment& m, bool campus) {
 }
 // ---- the places ---------------------------------------------------------------------------------------------------------
 void People::build(const World& w, const Bvh& c) {
+#ifdef HAVE_TRAFFIC
+    peopleNear = [](vec2 p, float r) { return gPeople.near(p, r); };      // cars stop for them
+#endif
     col = &c; if (!nav.load(assetPath("assets/world/nav.bin"))) { fprintf(stderr, "no map for people: assets/world/nav.bin\n"); return; }
     { const std::string s = readText(assetPath("assets/world/doors.txt")); size_t p = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); float x, y, v; char k[16]; if (sscanf(s.substr(p, e - p).c_str(), "%f %f %f %15s", &x, &y, &v, k) == 4) { int best = -1; float d = 9; for (int dz = -1; dz <= 1; dz++) { const int n = nav.nearest({x, y, w.groundZ(x, y) + dz * 2.f}, 9); if (n < 0) continue; const vec3 q = nav.nodes[size_t(n)].p; const float f = length(vec2{q.x - x, q.y - y}); if (f < d) { d = f; best = n; } } if (best >= 0) { vec3 at{x, y, nav.nodes[size_t(best)].p.z}; const vec3 q = nav.nodes[size_t(best)].p; for (int i = 0; i < 24 && !nav.under(at, .8f); i++) at = mix(vec3{x, y, q.z}, q, i / 23.f); if (auto* u = nav.under(at, .8f)) at.z = u->h(); goals.push_back({at, v, best, 0}); } } p = e + 1; } }
     for (size_t k = 0; k < nav.nodes.size(); k++) { auto& n = nav.nodes[k]; const vec3 p = n.p; const bool rim = p.x < -424 || p.x > 322 || p.y < -552 || p.y > 492, street = std::fabs(p.x + 141) < 26 || std::fabs(p.x - 133) < 20 || std::fabs(p.x + 236) < 16; if (rim && n.kind == Nav::PAVED && n.room > 1.2f && (street || p.x < -424 || p.x > 322)) goals.push_back({p, street ? 2.6f : .5f, int(k), 1});
