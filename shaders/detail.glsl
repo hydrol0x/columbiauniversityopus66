@@ -42,5 +42,5 @@ void pebbles(vec2 p, float px, inout vec3 alb) { if (px < .02) alb *= 1. - .55 *
 // clinker of the plazas over Amsterdam Avenue: scorched bars across each brick, of any width, brown to nearly black. q: the place turned to the brick, x along it
 void clinker(vec2 q, vec2 r, float px, float near, inout vec3 alb) {
     float f = clamp(1.6 - px * 90., 0., 1.) * near; if (f <= 0.) return; float u = q.x * 31. + r.x * 97. + .5 * vnoise(q * vec2(9., 23.) + r * 40.), k = vnoise(vec2(u, r.y * 71.)) * .7 + vnoise(vec2(u * 2.7, r.x * 53.)) * .3;
-    float d = smoothstep(.50, .74, k + .16 * (r.y - .5)); alb *= mix(vec3(1.10, 1.09, 1.06), vec3(.50, .47, .50), f * d * (.45 + .55 * fract(r.x * 13.7)) + (1. - f) * .28);
+    float d = smoothstep(.50, .74, k + .16 * (r.y - .5)); alb *= mix(vec3(1.055, 1.059, 1.055), vec3(.76, .74, .76), f * d * (.45 + .55 * fract(r.x * 13.7)) + (1. - f) * .186);      // the mean stays where it is
 }
