@@ -7,6 +7,7 @@ void Meter::drain(bool) {}
 #else
 #include "bench.h"
 #include "load.h"
+#include <filesystem>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -97,9 +98,9 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
     // The ways of saving work (switches.h), the classes of materials, and all of them together: each one turned round by itself between two stretches as the program is, so that a chip that grows warm slows both alike. Twice at every place, the second time in reverse order: how far the two differ is the spread.
     static const int NW = SW_COUNT + 2; std::vector<float> diff[NW], base(NP, 0.f); for (auto& d : diff) d.assign(size_t(NP) * 2, 1e9f); auto wayName = [&](int q) { return std::string(q < SW_COUNT ? gSwitch[q].name : q == SW_COUNT ? "classes" : "all"); };
     auto turnRound = [&](int q) { for (int k = 0; k < SW_COUNT; k++) gSwitch[k].on = q == SW_COUNT + 1 ? k != SW_TWIN : k == q ? !usual[k] : usual[k]; r.split = q == SW_COUNT ? !split : split; };
-    if (!only) for (int round = 0; round < 2; round++) for (int p = 0; p < NP && !stop && left() > 24; p++) {
-        snprintf(title, sizeof title, "ways of saving work, round %d of 2, place %d of %d", round + 1, p + 1, NP); tell(std::string(title).c_str()); light(kPlaces[p].light); auto stretch = [&](int q) { Meter::Run R; turnRound(q); play(p, &R, 3, 8, 1); return R.each.empty() ? 0.f : R.each[0]; };
-        float before = stretch(-1), v[2]; base[size_t(p)] = round ? (base[size_t(p)] + before) / 2 : before; for (int k = 0; k < NW && !stop; k += 2) { const int n = std::min(2, NW - k); int at[2]; for (int j = 0; j < n; j++) { at[j] = round ? NW - 1 - k - j : k + j; v[j] = stretch(at[j]); } const float after = stretch(-1); if (stop) break; for (int j = 0; j < n; j++) { const float d = v[j] - (before + after) / 2; const bool was = at[j] < SW_COUNT ? usual[at[j]] != 0 : at[j] == SW_COUNT ? split : false; diff[at[j]][size_t(p) * 2 + size_t(round)] = was ? -d : d; } before = after; } }
+    int lost = 0; if (!only) for (int round = 0; round < 2; round++) for (int p = 0; p < NP && !stop && left() > 24; p++) {
+        snprintf(title, sizeof title, "ways of saving work, round %d of 2, place %d of %d", round + 1, p + 1, NP); tell(std::string(title).c_str()); light(kPlaces[p].light); auto stretch = [&](int q) { Meter::Run R; turnRound(q); play(p, &R, 2, 7, 1); return R.each.empty() ? 0.f : R.each[0]; };
+        float before = stretch(-1), v[2]; base[size_t(p)] = round ? (base[size_t(p)] + before) / 2 : before; for (int k = 0; k < NW && !stop; k += 2) { const int n = std::min(2, NW - k); int at[2]; for (int j = 0; j < n; j++) { at[j] = round ? NW - 1 - k - j : k + j; v[j] = stretch(at[j]); } const float after = stretch(-1); if (stop) break; for (int j = 0; j < n; j++) { const float usualMs = (before + after) / 2, d = v[j] - usualMs; if (v[j] > usualMs * 8 || v[j] * 8 < usualMs || before > after * 8 || after > before * 8) { lost++; continue; }      /* the machine stood still meanwhile */ const bool was = at[j] < SW_COUNT ? usual[at[j]] != 0 : at[j] == SW_COUNT ? split : false; diff[at[j]][size_t(p) * 2 + size_t(round)] = was ? -d : d; } before = after; } }
     turnRound(-1);
     done("ways"); by = begun + 208;
     // one part of the shader left out: its programs are built, measured at each view and thrown away again, so that they never pile up; what does not fit into the time is left blank
@@ -124,6 +125,7 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
         const bool was = q < SW_COUNT ? usual[q] != 0 : q == SW_COUNT ? split : false; if (!n) { say("%-10s%5s  no time left\n", wayName(q).c_str(), was ? "on" : "off"); continue; } const double mean = sum / n, one = std::sqrt(var / std::max(1, pairs)), sure = 2 * one / std::sqrt(double(n + pairs)), sure1 = 2 * one / std::sqrt(2.); int good = 0, bad = 0; for (float m : per[size_t(q)]) if (m < 1e8f) { good += m < -sure1; bad += m > sure1; }
         double mb = q <= SW_COUNT ? gCost[q] : 0; if (q > SW_COUNT) for (int k = 0; k < SW_COUNT; k++) if (k != SW_TWIN) mb += gCost[k]; char what[96]; if (n < NP || pairs < 4) snprintf(what, sizeof what, "no verdict: %d of %d places measured, %d twice", n, NP, pairs); else if (mean < -sure && hi < 0) snprintf(what, sizeof what, "PAYS at every place"); else if (mean < -sure && !bad) snprintf(what, sizeof what, "PAYS on average; clearly at %d of %d, nowhere clearly slower", good, NP); else if (bad && good) snprintf(what, sizeof what, "MIXED: faster at %d places, slower at %d", good, bad); else if (mean > sure) snprintf(what, sizeof what, "COSTS time"); else snprintf(what, sizeof what, "no clear difference");
         const double off = b / n - (was ? mean : 0); char apart[16] = "-"; if (pairs) snprintf(apart, sizeof apart, "%.2f", one); say("%-10s%5s%9.2f%9.2f%+9.2f%8s%+9.2f%+9.2f%8.0f  %s\n", wayName(q).c_str(), was ? "on" : "off", off + mean, off, -mean, apart, -lo, -hi, mb, what); }
+    if (lost) say("%d measurements left out: something else held the machine up during them\n", lost);
     say("\nms saved at each place (minus: slower)\n%-13s%9s", "", "as it is"); for (int q = 0; q < NW; q++) say("%9.8s", wayName(q).c_str()); say("\n"); for (int p = 0; p < NP; p++) if (base[size_t(p)] > 0) { say("%-13s%9.2f", kPlaces[p].n, base[size_t(p)]); for (int q = 0; q < NW; q++) if (per[size_t(q)][size_t(p)] < 1e8f) say("%+9.2f", -per[size_t(q)][size_t(p)]); else say("%9s", "-"); say("\n"); }
     for (int k = 0; k < SW_COUNT; k++) say("%s: %s\n", gSwitch[k].name, gSwitch[k].what); say("classes: a program for each class of materials; all: all of them but twin and classes\n");
     // the still world alone, waiting for the GPU
@@ -133,6 +135,6 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
     say("\nPICTURES THAT ARE BLACK OR HOLD NUMBERS THAT ARE NONE, looked for at %d places: %s\n%s", looked, faults.empty() ? "none" : "", faults.c_str());
     { std::istringstream in(load::startTable()); say("\n"); for (std::string l; std::getline(in, l);) say("%s\n", l.c_str()); }
     { long most = 0; const long now = heldMB(&most); say("\nSTART (made anew, nothing beside it) AND MEMORY: seconds since the program began, seconds for this step, MB held after it\n"); double last = 0; for (auto& m : gMarks) { say("%7.1f%7.1f%8ld  %s\n", m.at, m.at - last, m.now, m.what.c_str()); last = m.at; } say("now %ld MB, the most ever %ld MB; the test keeps the extra data of slim and blockers ready, which a walk does not\n", now, most); }
-    say("\n%s after %.0f s (%s)\n", stop ? "stopped" : "done", nowSeconds() - begun, clock.c_str()); gMeter.on = false; if (FILE* f = fopen("bench.txt", "wb")) { fwrite(gOut.data(), 1, gOut.size(), f); fclose(f); printf("written to bench.txt in this folder\n"); } glfwTerminate(); return 0;
+    say("\n%s after %.0f s (%s)\n", stop ? "stopped" : "done", nowSeconds() - begun, clock.c_str()); gMeter.on = false; if (FILE* f = fopen("bench.txt", "wb")) { fwrite(gOut.data(), 1, gOut.size(), f); fclose(f); std::error_code ec; const std::string at = std::filesystem::absolute("bench.txt", ec).string(); printf("\nPLEASE PASTE THIS FILE, ALL OF IT:  %s\n", ec ? "bench.txt, in this folder" : at.c_str()); } glfwTerminate(); return 0;
 }
 #endif

@@ -12,7 +12,7 @@ float lot(float a, float b = 0) { uint32_t h = uint32_t(int(std::floor(a * 16)) 
 void put(Mark m) { m.seed = std::floor(lot(m.o.x, m.o.y) * 400); marks.push_back(m); }
 // ---- where there is road ---------------------------------------------------------------------------------------------
 struct RoadMap {
-    static constexpr float X = -440, Y = -790, C = 4; static constexpr int W = 220, H = 445; std::vector<std::vector<int>> cell; std::vector<SurfTri>* g = nullptr;
+    static constexpr float X = -452, Y = -790, C = 4; static constexpr int W = 223, H = 445; std::vector<std::vector<int>> cell; std::vector<SurfTri>* g = nullptr;
     void init(World& w) { g = &w.ground["road"]; cell.assign(size_t(W) * H, {}); for (size_t k = 0; k < g->size(); k++) { auto& t = (*g)[k]; int i0 = std::max(0, int((std::min({t.a.x, t.b.x, t.c.x}) - X) / C)), i1 = std::min(W - 1, int((std::max({t.a.x, t.b.x, t.c.x}) - X) / C)), j0 = std::max(0, int((std::min({t.a.y, t.b.y, t.c.y}) - Y) / C)), j1 = std::min(H - 1, int((std::max({t.a.y, t.b.y, t.c.y}) - Y) / C)); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) cell[size_t(j) * W + i].push_back(int(k)); } }
     bool on(vec2 p) const { int i = int((p.x - X) / C), j = int((p.y - Y) / C); if (p.x < X || p.y < Y || i >= W || j >= H) return false; for (int k : cell[size_t(j) * W + i]) { auto& t = (*g)[size_t(k)]; vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float s = cross(b - a, c - a) < 0 ? -1.f : 1.f; if (cross(b - a, p - a) * s >= -1e-3f && cross(c - b, p - b) * s >= -1e-3f && cross(a - c, p - c) * s >= -1e-3f) return true; } return false; }
     float reach(vec2 p, vec2 d, float most = 14) const { float t = 0; while (t < most && on(p + d * t)) t += .1f; return t; }      // how far the road goes on from p
@@ -250,6 +250,27 @@ void viaduct() {
     for (float y : {638.5f, 653.f, 668.f, 683.f, 700.5f, 723.5f, 738.f, 753.f, 768.f, 783.5f, 806.5f, 820.f, 834.f, 913.f, 928.f}) { const float h = lot(y, 5); addPatch(-145.6f, y - .9f - .5f * h, -133.1f, y + .9f + .4f * lot(y, 9), 1.32f + .3f * h, 0, true); addPatch(-141.2f + 2 * h, y + 3, -138.9f + 2 * h, y + 7.5f + 3 * h, .72f, 0, true); }
     for (vec4 q : {vec4{-152.9f, 662, -151.6f, 688}, {-129.9f, 700, -128.6f, 716}, {-136.6f, 742, -133.9f, 744.4f}, {-153.5f, 828, -150.6f, 831.5f}, {-126.4f, 814, -124.2f, 822}, {-147, 866, -143, 868.2f}}) addPatch(q.x, q.y, q.z, q.w, .80f, .05f, true);
 }
+// ---- Riverside Drive from 122nd Street to the head of the viaduct, read off the same aerial. The painted buffers north of 700 come with cook_north.py ----
+void driveHead() {
+    auto run = [&](const std::vector<vec2>& p, float wd, float wear, float on = 0, float off = 0, float tone = WHITE) { for (size_t k = 0; k + 1 < p.size(); k++) line(p[k], p[k + 1], wd, tone, wear, on, off); };
+    auto dash = [&](const std::vector<vec2>& p) { for (size_t k = 0; k < p.size(); k++) { const vec2 d = normalize(k + 1 < p.size() ? p[k + 1] - p[k] : p[k] - p[k - 1]); line(p[k] - d * 1.52f, p[k] + d * 1.52f, .11f, WHITE, .16f + .2f * lot(p[k].x, p[k].y)); } };
+    const std::vector<vec2> W{{-327.0f, 384}, {-327.0f, 480}, {-327.4f, 505}, {-328.4f, 512.5f}}, W2{{-329.9f, 520}, {-332.5f, 530}, {-335.2f, 540}, {-338.0f, 550}, {-339.9f, 558}, {-340.7f, 566}, {-341.1f, 580}, {-341.6f, 605}, {-341.8f, 650}, {-342.0f, 670}, {-342.5f, 680}, {-344.1f, 689.3f}, {-346.4f, 700}, {-349.3f, 710.7f}, {-354.5f, 726.8f}, {-356.6f, 735.9f}, {-360.0f, 746.4f}, {-362.1f, 745.7f}};
+    run(W, .11f, .16f); run(W2, .11f, .16f);      // along the parked cars on the park side
+    std::vector<vec2> d; for (float y = 387; y < 505; y += 11.2f) d.push_back({-323.85f, y}); dash(d); dash({{-329.9f, 531.2f}, {-334.4f, 546.5f}, {-336.9f, 556.5f}, {-337.9f, 570}, {-338.0f, 582}, {-338.1f, 594.5f}, {-338.3f, 607}, {-338.5f, 621.5f}, {-338.6f, 632.5f}, {-338.8f, 644.5f}, {-338.7f, 657}, {-338.9f, 669}, {-339.5f, 680.5f}, {-341.4f, 691.6f}, {-343.7f, 700.9f}, {-346.6f, 712.6f}, {-349.5f, 723.6f}, {-352.3f, 734.4f}, {-355.5f, 745.3f}, {-358.6f, 756.2f}, {-362.5f, 767.7f}}); dash({{-385.6f, 803.2f}, {-393.1f, 812.5f}, {-399.4f, 822.7f}, {-404.7f, 833}, {-408.3f, 843.2f}, {-410.5f, 853.6f}});
+    // the park's side of 122nd Street: a bus stop marked by short dashes on either end of the parking lane, a pointed buffer before the island
+    run({{-320.6f, 391}, {-320.6f, 422.8f}}, .15f, .14f, .75f, .95f); run({{-317.9f, 422.8f}, {-320.6f, 422.8f}, {-320.6f, 466.8f}, {-317.9f, 466.8f}}, .13f, .14f); run({{-320.6f, 466.8f}, {-320.6f, 491.5f}}, .15f, .14f, .75f, .95f);
+    run({{-320.68f, 491}, {-320.78f, 496.5f}, {-321.2f, 501.5f}, {-322.05f, 513}, {-323.1f, 519}, {-326.7f, 536.5f}}, .15f, .12f); run({{-320.52f, 491}, {-320.66f, 496.5f}, {-320.25f, 501.5f}, {-319.5f, 513}, {-318.9f, 518}}, .15f, .12f); for (float s = 501.9f; s < 513; s += 2.85f) { const float k = (s - 491.5f) / 21.5f, l = -320.6f - 1.45f * k, r = -320.6f + 1.1f * k, m = (l + r) / 2; line({l, s + .55f}, {m, s}, .24f, WHITE, .14f); line({m, s}, {r, s + .55f}, .24f, WHITE, .14f); }
+    line({-328.1f, 509.4f}, {-322.3f, 509.4f}, .6f, WHITE, .13f); line({-319.7f, 509.4f}, {-317.0f, 509.4f}, .6f, WHITE, .13f); line({-330.0f, 519.1f}, {-325.1f, 519.9f}, .3f, WHITE, .2f); slant({-318.9f, 515.9f}, {-316.4f, 515.9f}, {.02f, 1}, 2.2f, .12f);
+    line({-321.35f, 543.8f}, {-320.75f, 538.6f}, .5f, WHITE, .14f); for (float e : {-.14f, .14f}) { run({{-323.5f, 537.7f + e}, {-319.2f, 539.3f + e}, {-316.2f, 541.5f + e}}, .10f, .16f, 0, 0, YELLOW); run({{-318.55f + e, 520}, {-317.6f + e, 529}, {-316.2f + e, 538.5f}}, .10f, .16f, 0, 0, YELLOW); }
+    // parked cars on the east side stand behind a hatched strip
+    run({{-328.4f, 546.7f}, {-331.0f, 546.5f}, {-332.2f, 551}, {-334.2f, 562}, {-334.7f, 580}, {-335.0f, 605}, {-335.3f, 625}, {-335.6f, 650}, {-335.9f, 670}, {-336.4f, 682}, {-338.2f, 693}, {-340.0f, 700.6f}}, .13f, .14f); run({{-334.0f, 564}, {-333.8f, 585}, {-333.5f, 600}, {-333.2f, 612}, {-332.6f, 622}, {-332.3f, 632}, {-332.4f, 648.6f}, {-333.3f, 663}, {-334.1f, 670.7f}, {-335.0f, 679.3f}, {-336.4f, 689.3f}, {-338.4f, 699.8f}}, .11f, .2f);
+    for (vec3 q : {vec3{582, -334.7f, .9f}, {591.5f, -334.85f, 1.2f}, {601.5f, -335.0f, 1.5f}, {611, -335.1f, 1.8f}, {620.8f, -335.2f, 2.5f}, {630, -335.4f, 3.1f}, {639.5f, -335.5f, 3.2f}, {648.5f, -335.6f, 3.2f}, {657.5f, -335.7f, 2.8f}, {666.3f, -335.85f, 2.4f}, {674.8f, -336.1f, 1.7f}, {683.4f, -336.6f, 1.3f}, {692.5f, -338.1f, 1.3f}}) line({q.y, q.x}, {q.y + q.z, q.x - q.z * .82f}, .22f, WHITE, .16f);
+    // the junction before the viaduct
+    run({{-372.5f, 781.7f}, {-368.7f, 774}, {-363.6f, 761.4f}, {-360.5f, 752.3f}}, .15f, .14f, .8f, 1.0f); run({{-367.7f, 786.5f}, {-361.0f, 773}, {-358.0f, 765.4f}}, .15f, .14f, .8f, 1.0f); line({-358.0f, 765.3f}, {-353.4f, 766.8f}, .13f, WHITE, .14f); line({-370.1f, 784}, {-366.8f, 778.3f}, .15f, WHITE, .1f); line({-379.2f, 795.5f}, {-377.5f, 793.2f}, .13f, WHITE, .14f);
+    line({-375.3f, 779.2f}, {-365.2f, 789.8f}, .6f, WHITE, .12f); slant({-381.0f, 785.7f}, {-371.0f, 795.8f}, normalize(vec2{.52f, -.85f}), 2.2f, .12f);
+    line({-438.2f, 795.2f}, {-432.0f, 792.0f}, .6f, WHITE, .13f); line({-426.7f, 789.0f}, {-422.8f, 786.3f}, .6f, WHITE, .12f); slant({-441.7f, 787.0f}, {-435.6f, 784.8f}, normalize(vec2{.46f, .89f}), 2.0f, .16f); slant({-431.5f, 782.0f}, {-428.2f, 779.9f}, normalize(vec2{.57f, .82f}), 2.0f, .12f);
+    run({{-418.5f, 857}, {-419.1f, 851.4f}, {-421.6f, 835}, {-423.6f, 824}, {-427.1f, 812.3f}}, .13f, .18f); run({{-427.1f, 812.3f}, {-432.2f, 800}, {-435.3f, 793.7f}, {-437.0f, 789}}, .13f, .2f, .75f, 1.1f); run({{-445.5f, 778.8f}, {-441.8f, 777}, {-440.3f, 781}}, .13f, .15f);
+}
 // ---- covers, drains and repairs ----------------------------------------------------------------------------------------
 void inTheRoad(World& w) {
     // Amsterdam Avenue and 116th Street, placed from the film (1040, 1042); drain by the gate on Broadway (16, 2184)
@@ -262,7 +283,7 @@ void inTheRoad(World& w) {
 }
 bool made = false;
 void make(World& w) {
-    if (made) return; made = true; road.init(w); for (auto& f : FITS) crossing(f); amsterdam(); broadway(); viaduct(); acrossTown(); inTheRoad(w);
+    if (made) return; made = true; road.init(w); for (auto& f : FITS) crossing(f); amsterdam(); broadway(); viaduct(); driveHead(); acrossTown(); inTheRoad(w);
     if (const char* f = getenv("MARKDUMP")) if (FILE* o = fopen(f, "w")) { for (auto& m : marks) { fprintf(o, "%d %.3f %.3f %.5f %.5f %.3f %.3f %g %g %g %g %g %g %g %g\n", m.kind, m.o.x, m.o.y, m.d.x, m.d.y, m.hu, m.hv, m.a.x, m.a.y, m.a.z, m.a.w, m.b.x, m.b.y, m.b.z, m.b.w); if (m.kind == SIGN) for (int k = 0; k < int(m.a.y) * 2; k++) { vec4 e = extra[size_t(m.a.x) + size_t(k)]; fprintf(o, "S %g %g %g %g\n", e.x, e.y, e.z, e.w); } } fclose(o); }
 }
 }  // namespace
