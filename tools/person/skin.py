@@ -53,13 +53,13 @@ def tufts(v, hn, uv, w, alpha, seed, many=1.):
     """short locks over a shell of short hair, as it grows from the crown: they break its outline. -> (points, uv, weights, triangles, shade) sorted so that the first third stands for all"""
     g = np.random.default_rng(seed); e = J[ID['eye_l']]; crown = np.array([J[ID['head']][0] - .025, .012, v[:, 2].max()]); al = alpha[np.clip((uv[:, 1] * N).astype(int), 0, N - 1), np.clip((uv[:, 0] * N).astype(int), 0, N - 1)]; ok = np.nonzero(al > .75)[0]; ids = []; order = g.permutation(ok)
     for i in order:      # evenly strewn
-        if len(ids) and np.min(np.linalg.norm(v[ids] - v[i], axis=1)) < .0105 / many: continue
+        if len(ids) and np.min(np.linalg.norm(v[ids] - v[i], axis=1)) < .0082 / many: continue
         ids.append(i)
     P, U, W_, T, S = [], [], [], [], []
-    for i in ids:
-        p, n = v[i], hn[i]; a = p - crown; t = a - n * (a @ n) + g.normal(size=3) * .012; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); high = np.clip((p[2] - e[2] - .03) / .07, 0, 1); L = (.020 + .016 * high) * g.uniform(.75, 1.3); wd = g.uniform(.0045, .0075); side = np.cross(n, t); sw = g.normal() * .25; lift = (.0015 + .0040 * high) * g.uniform(.4, 1.5); k = g.integers(4); base = len(P) * 8; c = []
+    for i in ids:      # (the tip lies down again, as after a comb: nothing sticks out of the outline)
+        p, n = v[i], hn[i]; a = p - crown; t = a - n * (a @ n) + g.normal(size=3) * .006; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); high = np.clip((p[2] - e[2] - .03) / .07, 0, 1); L = (.020 + .016 * high) * g.uniform(.75, 1.3); wd = g.uniform(.0040, .0066); side = np.cross(n, t); sw = g.normal() * .14; lift = (.0010 + .0020 * high) * g.uniform(.5, 1.3); k = g.integers(4); base = len(P) * 8; c = []
         for j in range(4):
-            q = j / 3; x = p + t * L * (q - .25) + side * L * sw * q * q; near__ = int(np.argmin(((v - x) ** 2).sum(1))); x = x + hn[near__] * ((v[near__] - x) @ hn[near__] + .0008 + lift * np.sin(q * np.pi * .8)); nn = hn[near__]; sd = np.cross(nn, t); sd /= np.linalg.norm(sd); c += [x - sd * wd * (1 - .35 * q), x + sd * wd * (1 - .35 * q)]
+            q = j / 3; x = p + t * L * (q - .25) + side * L * sw * q * q; near__ = int(np.argmin(((v - x) ** 2).sum(1))); x = x + hn[near__] * ((v[near__] - x) @ hn[near__] + .0007 + lift * np.sin(q * np.pi * .93)); nn = hn[near__]; sd = np.cross(nn, t); sd /= np.linalg.norm(sd); c += [x - sd * wd * (1 - .35 * q), x + sd * wd * (1 - .35 * q)]
         P.append(c); U.append([[.815 + .046 * (k + z), .53 + .38 * j / 3] for j in range(4) for z in (0, 1)]); W_.append(np.repeat(w[i][None], 8, 0)); T.append(base + np.array([[2 * j + a_, 2 * j + b_, 2 * j + c_] for j in range(3) for a_, b_, c_ in ((0, 1, 3), (0, 3, 2))])); S.append([.62, .62, .85, .85, 1, 1, 1, 1])
     P, U, W_, T, S = map(np.array, (P, U, W_, T, S)); f = P[0][[0, 1, 3]]; out = np.einsum('ki,ki->k', np.cross(P[:, 1] - P[:, 0], P[:, 3] - P[:, 0]), hn[ids]); T[out < 0] = T[out < 0][:, :, ::-1]; return P, U, W_, T, S
 def strands(p, hn, uv, w, alpha, seed):
