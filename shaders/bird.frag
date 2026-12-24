@@ -16,8 +16,8 @@ void main() {
     int kind = int(vK.w + .5); vec4 c = texture(uAlb, vec3(vUV.xy, vK.x)), t = texture(uNrm, vec3(vUV.xy, vK.y)); if (kind == 1 && c.a < mix(.35, ign(gl_FragCoord.xy + FRAME * 5.3), .5)) discard;
     vec3 N = normalize(vN); bool back = !gl_FrontFacing; if (back) N = -N; vec3 V = normalize(uCam.xyz - vP), px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(vUV.xy), uy = dFdy(vUV.xy); vec3 a = cross(py, N), b = cross(N, px), T = a * ux.x + b * uy.x, B = -(a * ux.y + b * uy.y); float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
     vec2 q = vec2(t.a, t.g) * 2. - 1.; if (abs(q.x) < .006) q.x = 0.; if (abs(q.y) < .006) q.y = 0.; N = normalize(N * sqrt(max(.05, 1. - dot(q, q))) + (T * q.x + B * q.y) * s); vec3 alb = c.rgb; float rough = t.r;
-    if (kind == 1 && back) alb = mix(alb, vU.rgb, vU.a);
-    int way = int(vK.z + .5); if (way > 0 && kind < 2 && !(back && kind == 1)) { float g = kind == 0 ? c.a : way == 1 ? 0. : .8; if (g > .02) alb = alb * (way == 1 ? 1. - .5 * g : 1.) + glitter(way, N, V, kind == 0 ? (vUV.x - .16) * 2.4 : vUV.x * 2., g, hash12(floor(vUV.xy * 700.))) * (way == 1 ? 1. : 1. - smoothstep(.02, .12, dot(c.rgb, vec3(.333)))); }
-    o0 = vec4(sqrt(sat3(alb)), vUV.z); o1 = vec4(octEnc(N), kind == 3 ? .06 : rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = kind < 2 ? 102. : 0.;
+    if (kind == 1 && back) { alb = mix(alb, vU.rgb, vU.a); rough = max(rough, .72); }
+    int way = int(vK.z + .5); if (way > 0 && kind < 2 && !(back && kind == 1)) { float g = kind == 0 ? c.a : way == 1 ? 0. : vUV.y < .79 ? .2 : .8; if (g > .02) alb = alb * (way == 1 ? 1. - .5 * g : 1.) + glitter(way, N, V, kind == 0 ? (vUV.x - .16) * 2.4 : vUV.x * 2., g, hash12(floor(vUV.xy * 700.))) * (way == 1 ? 1. : 1. - smoothstep(.02, .12, dot(c.rgb, vec3(.333)))); }
+    o0 = vec4(sqrt(sat3(alb)), vUV.z); o1 = vec4(octEnc(N), kind == 3 ? .06 : rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = kind < 2 ? 103. : 0.;
 }
 #endif

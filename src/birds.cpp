@@ -21,6 +21,7 @@ const Kind K[BIRD_KINDS] = {
     {.015f, .015f, .48f, .60f, true, 0, 11, 5.5f, .85f, .55f, 2, 1.3f, .7f, 7, .14f, 1, 3, .25f, 3, 16, 1},      // blue jay
     {.012f, .010f, .60f, .60f, false, .1f, 10, 8, 1.0f, .65f, 2, .8f, .3f, 5, .07f, 1, 1, .30f, 4, 25, 1 | 4},      // mockingbird
     {.012f, .012f, .50f, .40f, true, 0, 9, 18, 1.15f, .8f, 1, .4f, .15f, 4, .07f, 1, 2, .08f, .3f, 1.6f, 2}};      // yellowthroat
+const float UP[BIRD_KINDS] = {0, 0, 0, 0, .20f, 0, 0, .36f};      // how much more upright they stand than they are modelled
 float ease(float t) { t = clampf(t, 0, 1); return t * t * (3 - 2 * t); }
 float turnTo(float a, float b, float step) { float d = std::remainder(b - a, TAU); return a + clampf(d, -step, step); }
 vec3 ahead(float yaw) { return {std::cos(yaw), std::sin(yaw), 0}; }
@@ -53,11 +54,11 @@ struct Life {
             const Proto& P = W.protos[k]; const std::string& n = P.name; const bool tree = n.rfind("tree_", 0) == 0; auto has = [&](const char* t) { return n.find(t) != std::string::npos; };
             if (has("bench") || has("cafetable") || has("bistro") || has("cart") || has("bin")) { if (!P.tree && !has("cabin")) for (auto& i : W.inst[k]) if (in(i.p)) stuff.push_back({i.p.x, i.p.y, i.p.z, 3}); continue; }
             const bool shrub = !tree && (P.foliage || P.tree) && P.radius < 3.2f && (has("shrub") || has("hydra") || has("azalea") || has("boxwood") || has("yew") || has("holly") || has("rhodo") || has("laurel") || has("bush") || has("rose") || has("sh_"));
-            if (!tree && !shrub) continue; const Mesh& g = P.lod[0]; struct L { vec3 p; float yaw; }; std::vector<L> spots; int seen = 0; const size_t want = tree ? 26 : 5; float top = 0; for (auto& v : g.v) top = std::max(top, v.p.z);
+            if (!tree && !shrub) continue; const Mesh& g = P.lod[0]; struct Spot { vec3 p; float yaw; }; std::vector<Spot> spots; int seen = 0; const size_t want = tree ? 26 : 5; float top = 0; for (auto& v : g.v) top = std::max(top, v.p.z);
             for (size_t i = 0; i + 2 < g.i.size(); i += 3) {
                 const Vtx &a = g.v[g.i[i]], &b = g.v[g.i[i + 1]], &d = g.v[g.i[i + 2]]; const vec3 n2 = cross(b.p - a.p, d.p - a.p), mid = (a.p + b.p + d.p) * (1 / 3.f); const float l = length(n2); if (l < 1e-9f || n2.z / l < (tree ? .72f : .3f)) continue;
                 if (tree ? mid.z < 2.2f : mid.z < top * .55f) continue; vec3 e = b.p - a.p; for (vec3 f : {d.p - b.p, a.p - d.p}) if (length(f) > length(e)) e = f; const float wide = l / std::max(1e-4f, length(e)); if (tree && (wide > .11f || length(e) < .05f || std::fabs(e.z) > .45f * length(e))) continue;
-                L s{tree ? (std::fabs(e.x) + std::fabs(e.y) > 0 ? (a.p.z + b.p.z + d.p.z) / 3 > 0 ? mid : mid : mid) : mid, std::atan2(e.y, e.x) + PI / 2}; seen++; if (spots.size() < want) spots.push_back(s); else { const int j = q.i(seen); if (j < int(want)) spots[size_t(j)] = s; }
+                Spot s{mid, std::atan2(e.y, e.x) + PI / 2}; seen++; if (spots.size() < want) spots.push_back(s); else { const int j = q.i(seen); if (j < int(want)) spots[size_t(j)] = s; }
             }
             for (auto& i : W.inst[k]) { if (!in(i.p)) continue; stuff.push_back({i.p.x, i.p.y, i.p.z, tree ? 1.f : 2.f}); const float cs = std::cos(i.yaw), sn = std::sin(i.yaw); for (auto& s : spots) { const vec3 o = s.p * i.scale; perch.push_back({{i.p.x + o.x * cs - o.y * sn, i.p.y + o.x * sn + o.y * cs, i.p.z + o.z}, s.yaw + i.yaw, uint8_t(tree ? 1 : 2)}); } }
         }
@@ -127,12 +128,12 @@ struct Life {
     vec3 home(const Bird& b, int s) const { const vec3 f = birdFoot(b.kind, s) * b.size, a = ahead(b.yaw); return b.p + vec3{a.x * f.x - a.y * f.y, a.y * f.x + a.x * f.y, 0}; }      // where the foot stands when nothing is the matter
     void plant(Bird& b, int s) { b.foot[s] = home(b, s); if (b.state == Bird::GROUND) { const Ground q = under(b.foot[s].x, b.foot[s].y, b.p.z, .16f, .2f); b.foot[s].z = q.ok ? q.z : b.p.z; } else b.foot[s].z = b.p.z; }
     void come(int gi, Group& G) {      // a group is there, without having been seen to come
-        Rng r(G.seed); const std::pair<Rng, int> keep{g, 0}; g = Rng(G.seed ^ 0x55); const Kind& k = K[G.kind]; G.ground = r.f() < down(G.kind); const vec2 o = corner(G.square); const vec3 mid{o.x + SQ / 2, o.y + SQ / 2, w->groundZ(o.x + SQ / 2, o.y + SQ / 2)}; bool ok = false; Perch seat;
-        if (G.ground) ok = feedAt(G.kind, mid, 0, SQ * .6f, G.c); if (!ok) { G.ground = false; ok = sitAt(G.kind, mid, 0, SQ * .6f, seat); G.c = seat.p; } G.here = ok; G.left = r.range(25, 90); G.r = 1.2f + .45f * std::sqrt(float(G.n)) * (birdLength(G.kind) * 5 + .6f); if (!ok) { g = keep.first; G.left = 20; return; }
+        Rng r(G.seed); const Rng keep = g; g = Rng(G.seed ^ 0x55); const Kind& k = K[G.kind]; G.ground = r.f() < down(G.kind); const vec2 o = corner(G.square); const vec3 mid{o.x + SQ / 2, o.y + SQ / 2, w->groundZ(o.x + SQ / 2, o.y + SQ / 2)}; bool ok = false; Perch seat;
+        if (G.ground) ok = feedAt(G.kind, mid, 0, SQ * .6f, G.c); if (!ok) { G.ground = false; ok = sitAt(G.kind, mid, 0, SQ * .6f, seat); G.c = seat.p; } G.here = ok; G.left = r.range(25, 90); G.r = 1.2f + .45f * std::sqrt(float(G.n)) * (birdLength(G.kind) * 5 + .6f); if (!ok) { g = keep; G.left = 20; return; }
         for (int i = 0; i < G.n; i++) {
             Bird b; b.id = ++ids; b.kind = G.kind; b.group = gi; b.own = r.f(); b.size = r.range(.95f, 1.05f); b.male = G.kind == BIRD_CARDINAL || G.kind == BIRD_YELLOWTHROAT ? i == 0 : r.f() < .55f; if (b.male && (b.kind == BIRD_CARDINAL || b.kind == BIRD_CROW)) b.size *= 1.02f; b.yaw = b.yaw0 = r.f() * TAU; b.left = r.range(.2f, 3); b.wing = r.f() * TAU; b.plum = plumage(b, r);
             if (G.ground) { vec3 p = G.c; if (!spotNear(b.kind, G.c, G.r, p)) { if (i) continue; } b.p = p; b.state = Bird::GROUND; } else { Perch q = seat; if (i && !sitAt(b.kind, G.c, 0, 9, q)) continue; b.p = q.p; b.seat = q; b.state = Bird::PERCH; b.yaw = b.yaw0 = face(q); } b.at0 = b.p; bird.push_back(b); settle(bird.back()); (void)k; }
-        g = keep.first;
+        g = keep;
     }
     float face(const Perch& q) { return q.yaw + (q.kind != 4 && g.f() < .5f ? PI : 0) + g.range(-.25f, .25f); }
     int plumage(const Bird& b, Rng& r) const { const float d = m.day, u = r.f(); switch (b.kind) { case BIRD_PIGEON: return birdPlumage(b.kind, u < .40f ? "blue" : u < .70f ? "check" : u < .84f ? "dark" : u < .92f ? "red" : "pied"); case BIRD_STARLING: return birdPlumage(b.kind, d > 45 + 40 * u && d < 225 + 25 * u ? "spring" : "winter"); case BIRD_SPARROW: case BIRD_CARDINAL: case BIRD_YELLOWTHROAT: return birdPlumage(b.kind, b.male ? "m" : "f"); default: return birdPlumage(b.kind, "a"); } }
@@ -213,7 +214,8 @@ struct Life {
         else if (b.act == SLEEP) { p.head = mix(p.head, {-.15f * L, .02f * L, -.045f * L}, in); hy = 2.4f * in; hp = -.2f * in; crouch = .10f * in; }
         else if (b.act == SING) { p.head = p.head + vec3{0, 0, .03f * L * in}; hp = (.22f + .5f * birdVoice(b.id)) * in; p.tail = -.12f * in; p.shrug = .05f * birdVoice(b.id); }
         else if (b.act == BATHE) { crouch = .16f * in; p.shrug = (.16f + .16f * std::sin(t * 31)) * in; p.roll = .22f * std::sin(t * 13) * in; p.fan = .3f * in; p.head.z -= .05f * L * in; }
-        else if (b.act == FLASH) { const float f = std::max(0.f, std::sin(std::min(t, 1.55f) / 1.55f * PI * 2)); if (f > .12f) { p.open = true; p.lift = .2f + .85f * f; p.bend = .85f - .55f * f; } }
+        else if (b.act == FLASH) { const float f = std::max(0.f, std::sin(std::min(t, 1.55f) / 1.55f * PI * 2)); if (f > .12f) { p.open = true; p.lift = .62f + .50f * f; p.bend = .80f - .55f * f; p.pitch += .22f * f; } }
+        if (const float up2 = UP[b.kind] * (b.act == PECK ? 1 - in : 1); up2 > 0) { const vec3 J = birdJoint(b.kind, BB_BODY), h = birdJoint(b.kind, BB_NECK1) - J; const float c = std::cos(up2), s = std::sin(up2); p.pitch += up2; p.head = p.head + vec3{h.x * c - h.z * s - h.x, 0, h.x * s + h.z * c - h.z}; p.tail += .45f * up2; p.sink -= .16f * up2 * L; p.head.z += .10f * up2 * L; }      // the outline was read from one that crouches
         if (b.state == Bird::PERCH) { const float s = std::sin(clock * 1.7f + b.own * 9); p.curl[0] = p.curl[1] = b.seat.kind == 4 ? 0 : .55f; if (b.kind == BIRD_JAY || b.kind == BIRD_MOCKINGBIRD || b.kind == BIRD_CARDINAL) p.tail += .05f * s; }
         b.headYaw += (hy - b.headYaw) * fast; b.headPitch += (hp - b.headPitch) * std::min(1.f, dt * 18); b.crouch += (crouch - b.crouch) * std::min(1.f, dt * 8); p.headYaw = b.headYaw; p.headPitch = b.headPitch; p.sink += b.crouch * L; if (b.wait >= 0 && b.wait < .15f) p.sink += .06f * L;
         for (int s = 0; s < 2; s++) { const vec3 d = b.foot[s] - b.p, f = birdFoot(b.kind, s); p.foot[s] = vec3{(d.x * a.x + d.y * a.y) / b.size - f.x, (-d.x * a.y + d.y * a.x) / b.size - f.y, d.z / b.size}; if (b.swing[s]) { float q = b.phase + s * .5f; q -= std::floor(q); const float u = clampf((q - .6f) / .4f, 0, 1); p.curl[s] = .9f * std::sin(PI * u); p.footPitch[s] = -.7f * (1 - u) * (1 - u); } else if (b.hop >= 0) { p.curl[s] = .5f; p.footPitch[s] = -.4f; } }

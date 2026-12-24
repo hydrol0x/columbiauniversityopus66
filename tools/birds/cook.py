@@ -20,11 +20,11 @@ def mesh():
         for pn, pl in PLUMS[n]: H += struct.pack("<i", k) + st(pn) + struct.pack("<i4f", pl.irid, *pl.under)
     W.write(H + struct.pack("<II", nv, ni) + b"".join(V) + I); W.close(); os.replace(OUT + "/birds.bin.new", OUT + "/birds.bin"); print(nv, "corners", ni // 3, "triangles", os.path.getsize(OUT + "/birds.bin"))
 def save(name, pn, first):
-    b, m, t, q = pictures(name, dict(PLUMS[name])[pn]); srgb = lambda c: np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055); f = OUT + "/" + name; J = lambda path, im, ql: cv2.imwrite(path, im, [cv2.IMWRITE_JPEG_QUALITY, ql, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); J(f + "_" + pn + "_c.jpg", (np.clip(srgb(np.clip(t["c"], 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1], 80)
+    b, m, t, q = pictures(name, dict(PLUMS[name])[pn]); srgb = lambda c: np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055); f = OUT + "/" + name; J = lambda path, im, ql: cv2.imwrite(path, im, [cv2.IMWRITE_JPEG_QUALITY, ql, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); J(f + "_" + pn + "_c.jpg", (np.clip(srgb(np.clip(t["c"], 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)[..., ::-1], 76)
     h = t["mask"].copy(); skin = np.zeros_like(h, bool)
     for r in [BODY] + [CELL[k] for k in ("BILL", "EYE", "LID", "LEG", "OVER", "OVER2", "UNDER")]: skin[r[1]:r[3], r[0]:r[2]] = 1
-    h[skin] = (t["gloss"] * 255)[skin].astype(np.uint8); J(f + "_" + pn + "_h.jpg", h, 72)
-    if first: J(f + "_n.jpg", np.stack([t["rough"] * 255, t["n"][..., 1] * 127.5 + 127.5, t["n"][..., 0] * 127.5 + 127.5], -1).round().clip(0, 255).astype(np.uint8), 78)
+    h[skin] = (t["gloss"] * 255)[skin].astype(np.uint8); J(f + "_" + pn + "_h.jpg", h, 60)
+    if first: J(f + "_n.jpg", np.stack([t["rough"] * 255, t["n"][..., 1] * 127.5 + 127.5, t["n"][..., 0] * 127.5 + 127.5], -1).round().clip(0, 255).astype(np.uint8), 72)
 if __name__ == "__main__":
     if sys.argv[1] == "cook":      # cook [mesh | species ...]
         from concurrent.futures import ProcessPoolExecutor as Pool; os.makedirs(OUT, exist_ok=True); mesh(); want = sys.argv[2:] or list(PLUMS); jobs = [(n, p[0], k == 0) for n in want if n in PLUMS for k, p in enumerate(PLUMS[n])]

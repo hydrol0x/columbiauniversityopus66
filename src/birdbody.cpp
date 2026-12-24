@@ -4,12 +4,12 @@
 #include "gl.h"
 #include "meter.h"
 void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);      // render.cpp
-std::vector<BirdDraw> gBirdDraws;
+std::vector<BirdDraw> gBirdDraws; size_t gBirdsPlaced = 0;
 struct BirdArt { using Prog = Renderer::Prog; static Prog build(Renderer& R, const char* v, const char* f, const char* d = "") { return R.build(v, f, d); } static void bind(Renderer& R, int unit, GLenum t, GLuint id, Prog& p, const char* n) { R.bind(unit, t, id, p, n); } };      // what it needs of the renderer
 namespace {
 struct Corner { int16_t p[4]; uint32_t n; uint16_t uv[2]; uint8_t b[4], w[4]; };
 struct Range { uint32_t first = 0, count = 0; };
-struct Shape { std::string name; vec3 j[BIRD_BONES]; float length = .2f; Range sit[4], fly[4]; };
+struct Shape { std::string name; vec3 tip /* of the bill */; vec3 j[BIRD_BONES]; float length = .2f; Range sit[4], fly[4]; };
 struct Plumage { std::string name; int shape = 0, layer = 0, way = 0; vec4 under; };
 struct Birds { bool tried = false, ok = false; std::vector<Shape> shape; std::vector<Plumage> plum; std::vector<Corner> v; std::vector<uint32_t> i; std::vector<std::string> alb, nrm; int of[BIRD_KINDS] = {0}; } S;
 const char* NAMES[BIRD_KINDS] = {"starling", "sparrow", "pigeon", "crow", "cardinal", "jay", "mocker", "yellow"};
@@ -19,7 +19,7 @@ bool load() {
     int n = r.get<int32_t>(), m = r.get<int32_t>(); for (int k = 0; k < n; k++) { Shape s; s.name = r.str(); s.length = r.get<float>(); for (auto& q : s.j) { q.x = r.get<float>(); q.y = r.get<float>(); q.z = r.get<float>(); } for (int l = 0; l < 4; l++) { uint32_t f = r.get<uint32_t>(), a = r.get<uint32_t>(), b = r.get<uint32_t>(), c = r.get<uint32_t>(); s.sit[l] = {f, a + b}; s.fly[l] = {f + a, b + c}; } S.nrm.push_back("assets/birds/" + s.name + "_n.jpg"); for (int q = 0; q < BIRD_KINDS; q++) if (s.name == NAMES[q]) S.of[q] = k; S.shape.push_back(s); }
     for (int k = 0; k < m; k++) { Plumage p; p.shape = r.get<int32_t>(); p.name = r.str(); p.way = r.get<int32_t>(); p.under = r.get<vec4>(); p.layer = k; S.alb.push_back("assets/birds/" + S.shape[size_t(p.shape)].name + "_" + p.name + "_c.jpg"); S.plum.push_back(p); }
     const uint32_t nv = r.get<uint32_t>(), ni = r.get<uint32_t>(); S.v.resize(nv); S.i.resize(ni); if (r.p + nv * sizeof(Corner) > r.d.size()) return false; memcpy(S.v.data(), &r.d[r.p], nv * sizeof(Corner)); r.p += nv * sizeof(Corner);
-    uint32_t base = 0; for (uint32_t k = 0; k < ni; k++) { const uint16_t q = r.get<uint16_t>(); if (q == 0xffff) { base = r.get<uint32_t>(); k--; continue; } S.i[k] = base + q; } return S.ok = r.p <= r.d.size();      // 0xffff: from here on another piece's corners
+    uint32_t base = 0; for (uint32_t k = 0; k < ni; k++) { const uint16_t q = r.get<uint16_t>(); if (q == 0xffff) { base = r.get<uint32_t>(); k--; continue; } S.i[k] = base + q; } for (auto& q : S.shape) { q.tip = {-1, 0, 0}; for (uint32_t k = q.sit[0].first; k < q.sit[0].first + q.sit[0].count; k++) { const Corner& c = S.v[S.i[k]]; if (c.p[0] * 2e-5f > q.tip.x) q.tip = vec3{float(c.p[0]), 0, float(c.p[2])} * 2e-5f; } } return S.ok = r.p <= r.d.size();      // 0xffff: from here on another piece's corners
 }
 // ---- matrices: three rows of four
 struct M { float m[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}; };
@@ -35,13 +35,15 @@ vec3 knee(vec3 a, vec3 c, float l1, float l2, vec3 pole, vec3& end) { vec3 d = c
 }
 float birdLength(int kind) { return load() ? S.shape[size_t(S.of[kind])].length : .2f; }
 vec3 birdFoot(int kind, int side) { return load() ? S.shape[size_t(S.of[kind])].j[BB_LEG + side * 4 + 2] : vec3{}; }
+vec3 birdBill(int kind) { return load() ? S.shape[size_t(S.of[kind])].tip : vec3{}; }
+vec3 birdJoint(int kind, int bone) { return load() ? S.shape[size_t(S.of[kind])].j[bone] : vec3{}; }
 int birdPlumage(int kind, const char* name) { if (!load()) return 0; int first = -1; for (size_t k = 0; k < S.plum.size(); k++) if (S.plum[k].shape == S.of[kind]) { if (first < 0) first = int(k); if (S.plum[k].name == name) return int(k); } return std::max(0, first); }
 void birdPose(int kind, const BirdPose& p, BirdBones& out) {
     if (!load()) return; const vec3* J = S.shape[size_t(S.of[kind])].j; auto put = [&](int k, const M& m) { memcpy(out.m[k], m.m, 48); }; const vec3 Y{0, 1, 0};
     const M body = at(rot(2, p.bodyYaw) * rot(1, -p.pitch) * rot(0, p.roll), J[BB_BODY], J[BB_BODY] + vec3{p.shift, 0, -p.sink}); put(BB_BODY, body);
     // the head is carried where it is wanted, the neck follows: two pieces that bow forward when it is drawn in
-    { const vec3 a = body * J[BB_NECK1], want = J[BB_HEAD] + p.head + vec3{p.shift, 0, -p.sink} ; const float l1 = length(J[BB_NECK2] - J[BB_NECK1]), l2 = length(J[BB_HEAD] - J[BB_NECK2]); vec3 end; const vec3 mid = knee(a, want, l1, l2, turn(body, normalize(vec3{1, 0, .6f})), end); const vec3 give = (want - end) * .85f; end += give; const M h = at(rot(2, p.headYaw) * rot(1, -p.headPitch) * rot(0, p.headRoll), J[BB_HEAD], end); const vec3 s1 = turn(rot(2, p.headYaw * .25f) * body, Y), s2 = turn(rot(2, p.headYaw * .65f), Y);
-        put(BB_NECK1, along(J[BB_NECK1], J[BB_NECK2], a, mid + give * .5f, Y, s1)); put(BB_NECK2, along(J[BB_NECK2], J[BB_HEAD], mid + give * .5f, end, Y, s2)); put(BB_HEAD, h); put(BB_JAW, h * at(rot(1, p.jaw), J[BB_JAW], J[BB_JAW])); }
+    { const vec3 a = body * J[BB_NECK1], want = J[BB_HEAD] + p.head + vec3{p.shift, 0, -p.sink} ; const float l1 = length(J[BB_NECK2] - J[BB_NECK1]), l2 = length(J[BB_HEAD] - J[BB_NECK2]); vec3 end; vec3 mid = knee(a, want, l1, l2, turn(body, normalize(vec3{1, 0, .6f})), end); const vec3 give = (want - end) * .85f; end += give; mid = mix(a + (end - a) * (l1 / (l1 + l2)), mid + give * .5f, .22f); const M h = at(rot(2, p.headYaw) * rot(1, -p.headPitch) * rot(0, p.headRoll), J[BB_HEAD], end); const vec3 s1 = turn(rot(2, p.headYaw * .25f) * body, Y), s2 = turn(rot(2, p.headYaw * .65f), Y);
+        put(BB_NECK1, along(J[BB_NECK1], J[BB_NECK2], a, mid, Y, s1)); put(BB_NECK2, along(J[BB_NECK2], J[BB_HEAD], mid, end, Y, s2)); put(BB_HEAD, h); put(BB_JAW, h * at(rot(1, p.jaw), J[BB_JAW], J[BB_JAW])); }
     for (int s = 0; s < 2; s++) { const float g = s ? -1.f : 1.f; put(BB_TAILL + s, body * at(rot(1, -p.tail) * rot(2, p.tailYaw - g * p.fan), J[BB_TAILL], J[BB_TAILL]));
         const int l = BB_LEG + s * 4; const vec3 k = body * J[l], F0 = J[l + 2]; vec3 f = F0 + p.foot[s], away = body * (J[l] + vec3{-.30f * length(J[l] - J[l + 1]) - .55f * length(J[l + 1] - F0), 0, -.28f * length(J[l] - J[l + 1])}); f = mix(f, away, p.tuck); vec3 end; const vec3 an = knee(k, f, length(J[l + 1] - J[l]), length(F0 - J[l + 1]), turn(body, vec3{-1, 0, p.tuck * .4f}), end); const vec3 side = turn(rot(2, p.footYaw[s]), Y);
         put(l, along(J[l], J[l + 1], k, an, Y, side)); put(l + 1, along(J[l + 1], F0, an, end, Y, side)); const M fo = at(rot(2, p.footYaw[s] * (1 - p.tuck)) * rot(1, -(p.footPitch[s] * (1 - p.tuck) - 2.5f * p.tuck)), F0, end); put(l + 2, fo); put(l + 3, fo * at(rot(1, p.curl[s] + p.tuck * .9f), F0 + vec3{0, 0, 0}, F0));
@@ -81,7 +83,7 @@ void birdsCast(Renderer& R, const mat4& m, int map) {
 }
 // "bird KIND PLUMAGE x y yaw POSE [t]": one stands there; z over the ground may follow the pose as @2.5
 bool birdLine(const std::string& l, World& w) {
-    if (l.rfind("bird ", 0)) return false; if (l == "bird off") { gBirdDraws.clear(); return true; } char k[24], pl[24], po[24]; float x, y, yaw, t = 0; if (sscanf(l.c_str(), "bird %23s %23s %f %f %f %23s %f", k, pl, &x, &y, &yaw, po, &t) < 6) { fprintf(stderr, "bird kind plumage x y yaw pose [t]\n"); return true; }
+    if (l.rfind("bird ", 0)) return false; if (l == "bird off") { gBirdDraws.clear(); gBirdsPlaced = 0; return true; } char k[24], pl[24], po[24]; float x, y, yaw, t = 0; if (sscanf(l.c_str(), "bird %23s %23s %f %f %f %23s %f", k, pl, &x, &y, &yaw, po, &t) < 6) { fprintf(stderr, "bird kind plumage x y yaw pose [t]\n"); return true; }
     BirdDraw d; d.kind = -1; for (int q = 0; q < BIRD_KINDS; q++) if (!strcmp(k, NAMES[q])) d.kind = q; if (d.kind < 0 || !load()) return true; float up = 0; if (char* c = strchr(po, '@')) { *c = 0; up = float(atof(c + 1)); }
-    d.plum = birdPlumage(d.kind, pl); d.at = d.at0 = {x, y, w.groundZ(x, y) + up}; d.yaw = d.yaw0 = yaw * PI / 180; BirdPose p; birdShow(d.kind, po, t, p); d.open = p.open; birdPose(d.kind, p, d.now); d.before = d.now; gBirdDraws.push_back(d); return true;
+    d.plum = birdPlumage(d.kind, pl); d.at = d.at0 = {x, y, w.groundZ(x, y) + up}; d.yaw = d.yaw0 = yaw * PI / 180; BirdPose p; birdShow(d.kind, po, t, p); d.open = p.open; birdPose(d.kind, p, d.now); d.before = d.now; gBirdDraws.insert(gBirdDraws.begin() + long(gBirdsPlaced++), d); return true;
 }
