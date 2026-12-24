@@ -53,6 +53,11 @@ void build(World& w) {
         for (int k = 0; k < 3; k++) { const float x = XF + .02f + k * T, z = zb + (k + 1) * R, xe = k == 2 ? -44.10f : x + T + .02f; b.quad({x, y1, z - R - .1f}, {x, y0, z - R - .1f}, {x, y0, z - .014f}, {x, y1, z - .014f}, G); b.quad({x, y1, z - .014f}, {x, y0, z - .014f}, {x + .014f, y0, z}, {x + .014f, y1, z}, G); b.quad({x + .014f, y0, z}, {xe, y0, z}, {xe, y1, z}, {x + .014f, y1, z}, G); for (vec3 q : {vec3{x, y1, z - R}, vec3{x, y0, z - R}, vec3{x, y0, z}, vec3{x, y1, z - R}, vec3{x, y0, z}, vec3{x, y1, z}, vec3{x, y0, z}, vec3{xe, y0, z}, vec3{xe, y1, z}, vec3{x, y0, z}, vec3{xe, y1, z}, vec3{x, y1, z}}) w.colTri.push_back(q); }
         paleStone(b, v0, 60.f); b.tint = {}; }
     // Butler's west bed: along the foot of the ramp and down the lane, stepping out a brick's length after the corner
+    {   // before Lerner: wall, a strip of bark, a row of low box balls grown together, the wire fence of the lawn (sept 186 to 196)
+        const Height top = [](vec2 q) { static const float X[] = {-78.25f, -77.8f, -75.f, -72.6f, -70.8f, -54.9f}, Z[] = {40.13f, 40.13f, 40.16f, 40.42f, 40.56f, 40.60f}; for (int k = 0; k < 5; k++) if (q.x < X[k + 1]) return mixf(Z[k], Z[k + 1], clampf((q.x - X[k]) / (X[k + 1] - X[k]), 0, 1)); return Z[5]; };
+        sitWall(w, {{-77.82f, -189.02f}, {-54.9f, -189.02f}}, .50f, top, g, {10.92f, 14.52f, 18.12f, 21.72f}); sitWall(w, {{-54.89f, -188.88f}, {-50.62f, -188.88f}}, .46f, [](vec2) { return 40.54f; }, g);
+        int k = 0; for (float x = -70.6f; x < -51.2f; x += .77f, k++) { const float u = hashf(k, 188), v = hashf(k, 187); if (std::fabs(x + 68.1f) < .55f) continue; plant(w, "box", x + (u - .5f) * .14f, -187.32f + (v - .5f) * .16f, .37f + .08f * u, .60f + .14f * v, {206, 220, 178}); }
+        rk::meshFence(w, {{-73.3f, -186.50f}, {-52.3f, -186.50f}}, .95f, 2.43f); }
     const Height bed = [&](vec2 q) { return q.y > -208.2f ? 40.545f : 40.545f - (40.08f - w.groundZ(-46.2f, q.y)); };
     sitWall(w, {{-38.4f, -207.37f}, {-43.0f, -207.37f}}, .30f, [&](vec2 q) { return std::max(40.545f, w.groundZ(q.x, -207.0f) + .13f); }, [&](vec2 q) { return w.groundZ(q.x, -207.0f); });
     sitWall(w, {{-43.0f, -207.37f}, {-45.34f, -207.37f}, {-45.34f, -209.8f}, {-45.67f, -209.8f}, {-45.67f, -256.f}}, .48f, bed, g, {2.75f, 4.93f, 11.5f, 18.1f, 24.7f, 31.3f, 37.9f, 44.5f});
