@@ -9,7 +9,7 @@ namespace {
 const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD = 58.17f;                 // centre, below ground, top of brick, top of cornice, roof deck
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
 const Mat K = M_BRICK_BUFF, T = M_SASH, S = M_FABRIC;                      // the brick is painted: a pale sheet takes the red from the tint
-const Tint RED{178, 126, 120}, BARE{179, 149, 139}, GREY{168, 174, 164}, MOSS{128, 124, 54}, MOSSD{92, 94, 46}, LINE{168, 121, 114}, PLINTH{145, 130, 113}, SILL{114, 90, 82}, TRIM{142, 133, 129}, SASHC{180, 175, 172}, CU{250, 234, 222}, BLK{34, 35, 37};
+const Tint RED{168, 135, 120}, BARE{170, 150, 132}, GREY{168, 174, 164}, MOSS{128, 124, 54}, MOSSD{92, 94, 46}, LINE{168, 121, 114}, PLINTH{145, 130, 113}, SILL{114, 90, 82}, TRIM{142, 133, 129}, SASHC{180, 175, 172}, CU{250, 234, 222}, BLK{34, 35, 37};
 const Tint SL{66, 75, 86}, SLB{44, 48, 55}, FLAT{136, 141, 145}, LEAD{88, 82, 82};      // slate, what lies under it, roof membrane, its metal edge
 struct Win { int face; float c, hw, z0, z1; char kind; int bl, br; };       // c along the wall in world coordinates; kind of sash; what is seen behind the left and right leaf
 enum { DARK, BLIND, HALF, LIT, NET };
@@ -51,12 +51,12 @@ void sashProtos(World& w) {
 // ---- paint and weather, by place on the wall ----
 struct Skin { vec3 n; };
 Tint paint(vec3 p, vec3 n) {
-    float u = std::fabs(n.x) > .5f ? p.y : p.x, a = vn(u * .9f + 7, p.z * .8f), b = vn(u * 3.1f + 3, p.z * 2.6f), c = vn(u * .35f + 1, p.z * .30f + 5); Tint t = mixT(RED, {160, 84, 91}, a * .8f); t = mixT(t, {186, 104, 104}, c * .7f - .15f); bool north = n.y > .5f, wing = p.x < XA - .1f || p.x > XB + .1f;
+    float u = std::fabs(n.x) > .5f ? p.y : p.x, a = vn(u * .9f + 7, p.z * .8f), b = vn(u * 3.1f + 3, p.z * 2.6f), c = vn(u * .35f + 1, p.z * .30f + 5); Tint t = mixT(RED, {151, 94, 87}, a * .8f); t = mixT(t, {178, 113, 98}, c * .7f - .15f); bool north = n.y > .5f, wing = p.x < XA - .1f || p.x > XB + .1f;
     if (!wing) { float band = ss(49.75f, 50.0f, p.z) * (1 - ss(50.85f, 50.98f, p.z)); t = mixT(t, BARE, band * (.35f + .5f * b)); }                                   // the paint is thin below the string course
     if (north && !wing) { float e = ss(59.5f, 61.2f, p.x) * (1 - ss(48.4f, 49.2f, p.z)) * (p.y > YN + .3f ? 1.f : .25f); t = mixT(t, GREY, e * (.35f + .65f * a)); t = mixT(t, GREY, .35f * ss(.62f, .8f, a * .6f + b * .4f) * ss(52, 54, p.z)); }
     float m = 0, d = 0; if (p.x < XA + .5f) {        // the wet corner behind the west wing: yellow-green up the wing's flank beside the pipe, black-green on the wall behind it (306)
         if (north && wing) { const float q = p.x - XW, top = 51.5f + .5f * (b - .5f); m = ss(.55f, 1.0f, q + .3f * (b - .5f)) * (1 - ss(top - .5f, top, p.z)) * (.70f + .25f * a); }
-        if (n.x < -.5f && !wing && p.y > YB) { const float q = p.y - YB; d = (1 - ss(.45f, 1.15f, q + .7f * (b - .5f) + .22f * (p.z - 49.5f))) * (1 - ss(51.0f, 51.6f, p.z)) * .85f; t = mixT(t, {150, 88, 92}, .8f * (1 - ss(.5f, 2.0f, q + .8f * (a - .5f))) * ss(50.9f, 51.4f, p.z)); } }
+        if (n.x < -.5f && !wing && p.y > YB) { const float q = p.y - YB; d = (1 - ss(.45f, 1.15f, q + .7f * (b - .5f) + .22f * (p.z - 49.5f))) * (1 - ss(51.0f, 51.6f, p.z)) * .85f; t = mixT(t, {140, 88, 78}, .8f * (1 - ss(.5f, 2.0f, q + .8f * (a - .5f))) * ss(50.9f, 51.4f, p.z)); } }
     if (north) d = std::max(d, .3f * (1 - ss(46.4f, 47.0f, p.z + .6f * (a - .5f)))); return mixT(mixT(t, MOSS, m), MOSSD, d);
 }
 struct Hole { float x0, x1, z0, z1; bool lit = false; };
@@ -66,7 +66,7 @@ void brick(World& w, const Face& f, float x0, float x1, float z0, float z1, cons
     auto fill = [](std::vector<float>& v, float st) { std::sort(v.begin(), v.end()); std::vector<float> r; for (float q : v) { if (r.empty()) { r.push_back(q); continue; } float a = r.back(); if (q - a < .004f) continue; int k = std::max(1, int(std::ceil((q - a) / st))); for (int j = 1; j <= k; j++) r.push_back(mixf(a, q, float(j) / k)); } v = r; }; fill(X, .5f); fill(Z, .45f);
     for (size_t i = 0; i + 1 < X.size(); i++) for (size_t j = 0; j + 1 < Z.size(); j++) { float cx = (X[i] + X[i + 1]) / 2, cz = (Z[j] + Z[j + 1]) / 2; bool in = false; for (auto& o : h) in |= cx > o.x0 && cx < o.x1 && cz > o.z0 && cz < o.z1; if (in) continue;
         size_t v0 = b.v.size(); b.tint = {}; b.quad({X[i], 0, Z[j]}, {X[i + 1], 0, Z[j]}, {X[i + 1], 0, Z[j + 1]}, {X[i], 0, Z[j + 1]}, K); for (size_t v = v0; v < b.v.size(); v++) { Tint t = paint(b.v[v].p, n); b.v[v].c[0] = t.r; b.v[v].c[1] = t.g; b.v[v].c[2] = t.b; b.v[v].ex[0] = uint8_t(clampf((ZB - b.v[v].p.z) / 8.f * 127.f, 0, 128)); b.v[v].ex[3] = 4; } }
-    b.tint = {154, 84, 90}; for (auto& o : h) { b.quad({o.x0, 0, o.z0}, {o.x0, rev, o.z0}, {o.x0, rev, o.z1}, {o.x0, 0, o.z1}, K); b.quad({o.x1, rev, o.z0}, {o.x1, 0, o.z0}, {o.x1, 0, o.z1}, {o.x1, rev, o.z1}, K); b.quad({o.x0, rev, o.z1}, {o.x1, rev, o.z1}, {o.x1, 0, o.z1}, {o.x0, 0, o.z1}, K); b.quad({o.x0, 0, o.z0}, {o.x1, 0, o.z0}, {o.x1, rev, o.z0}, {o.x0, rev, o.z0}, K); b.tint = {}; if (!o.lit) b.quad({o.x0, rev + .12f, o.z0}, {o.x1, rev + .12f, o.z0}, {o.x1, rev + .12f, o.z1}, {o.x0, rev + .12f, o.z1}, M_DARK); b.tint = {154, 84, 90}; }
+    b.tint = {142, 86, 75}; for (auto& o : h) { b.quad({o.x0, 0, o.z0}, {o.x0, rev, o.z0}, {o.x0, rev, o.z1}, {o.x0, 0, o.z1}, K); b.quad({o.x1, rev, o.z0}, {o.x1, 0, o.z0}, {o.x1, 0, o.z1}, {o.x1, rev, o.z1}, K); b.quad({o.x0, rev, o.z1}, {o.x1, rev, o.z1}, {o.x1, 0, o.z1}, {o.x0, 0, o.z1}, K); b.quad({o.x0, 0, o.z0}, {o.x1, 0, o.z0}, {o.x1, rev, o.z0}, {o.x0, rev, o.z0}, K); b.tint = {}; if (!o.lit) b.quad({o.x0, rev + .12f, o.z0}, {o.x1, rev + .12f, o.z0}, {o.x1, rev + .12f, o.z1}, {o.x0, rev + .12f, o.z1}, M_DARK); b.tint = {154, 84, 90}; }
     b.tint = {};
 }
 void bx(World& w, const Face& f, float x0, float x1, float y0, float y1, float z0, float z1, Mat m, Tint t, int skip = 0) { w.st.frame({f.o.x, f.o.y, 0}, f.yaw); w.st.tint = t; size_t v0 = w.st.v.size(); w.st.box({x0, y0, z0}, {x1, y1, z1}, m, skip); if (m == K) for (size_t v = v0; v < w.st.v.size(); v++) w.st.v[v].ex[3] = 4; w.st.tint = {}; w.st.frame({0, 0, 0}); }
