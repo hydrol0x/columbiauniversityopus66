@@ -54,7 +54,7 @@ void main() {
     else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p; }
     else {
   #if KIND == 2
-        if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
+        if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(sprayCorner(mat, uv), p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
   #endif
         bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
         #if KIND == 2

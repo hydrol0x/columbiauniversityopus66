@@ -1,5 +1,6 @@
 // What sounds where on Morningside Heights, and when: avenues, trains, bells, beasts, weather, water, the walker's own feet; and how it reaches the ear: distance, air, walls, head, courts.
 // All strengths are sound pressure levels as a meter would show them, dB(A). 86 of them make a full sine; the ear gets used to noise, so a loud street is turned down a little and a quiet night up.
+#include "fountains.h"
 #include "sound.h"
 #include "bvh.h"
 #include "player.h"
@@ -147,7 +148,7 @@ struct Sound {
         const float warm = season(m.day, 135, 288, 15), dayl = smoothstep(-.05f, .12f, light), hot = season(m.day, 190, 252, 10), late = season(m.day, 208, 276, 10), calm = 1 - smoothstep(5, 11, a.wind), dry = 1 - smoothstep(.2f, 2, a.rain), nite = 1 - smoothstep(-.12f, .02f, light);
         for (int i : nearSites) { const Site& s = sites[size_t(i)]; float l = -99; int c = -1; float cut = 20000, rate = 1 + .05f * (s.seed - .5f); const uint32_t key = 2000000 + uint32_t(i); auto on = [&](const char* f, float share, int k = 0) { if (share > .003f) { c = one(f, k); l = s.spl + lg(share); } };
             switch (s.kind) {
-            case FOUNTAIN: if (yearAt(m.day).y > .5f) /* as fountainsRun() in fountains.h: drained in winter */ { on("fountain", 1); rate = 1.14f; /* small drops */ add(key + 1000000, one("trickle"), s.p - vec3{0, 0, 1.6f}, s.spl - 11, s.size, false); /* single threads into the lower basin */ } break; case POOL: on("fountain", season(m.day, 110, 300)); rate = .9f; break;
+            case FOUNTAIN: if (fountainsRun(m.day)) /* drained in winter */ { on("fountain", 1); rate = 1.14f; /* small drops */ add(key + 1000000, one("trickle"), s.p - vec3{0, 0, 1.6f}, s.spl - 11, s.size, false); /* single threads into the lower basin */ } break; case POOL: on("fountain", season(m.day, 110, 300)); rate = .9f; break;
             case PLANT: on("plant", mixf(.05f, .22f, warm)); rate = .85f + .2f * s.seed; cut = 1100; break; case VENT: on("plant", mixf(.05f, .4f, warm) * (.4f + .6f * s.seed), 1); cut = 2200; break;
             case LEAVES: { const float v = std::max(a.wind, .3f), gust = 28 * std::log10(v / 6) + 1.5f * lg(gale * smoothstep(2.6f, 6, v)); if (leaf > .04f) { if (gust > -30) { on("leaves", leaf); l += gust - 3; } add(key + 1000000, one("rain_leaves"), s.p, s.spl - 6 + lg(leaf) + 11 * std::log10(std::max(a.rain, 1e-3f) / 5), s.size, false); } const float bare = 1 - leaf * .85f; if (gust > -30) add(key + 2000000, one("wind_twigs"), s.p, s.spl - 15 + lg(bare) + 1.1f * gust, s.size, false, 500 + 110 * v, .8f + .03f * v); rate *= .95f + .012f * v; break; }      // they rustle while a gust goes through, and are still before and after
             case CICADA: { const float per = 38 + 30 * s.seed, u = std::fmod(float(std::fmod(now, 36000.)) + s.seed * per, per) / per; on("cicada", hot * dayl * dry * (1 - smoothstep(.35f, .85f, a.wet)) * smoothstep(.0f, .12f, u) * (1 - smoothstep(.35f, .5f, u)) * smoothstep(8.5f, 11, m.hour)); break; }
