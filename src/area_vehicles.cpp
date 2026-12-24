@@ -5,12 +5,12 @@
 #include "vehicles.h"
 #include <unordered_map>
 float broadwayKerb(bool east, float y); bool onBroadway(float x, float y);      // area_broadway.cpp
-const Kind KIND_OF[KINDS] = {{"car_sedan", 2.44f, .93f, 1.44f, -1.39f, .338f}, {"car_suv", 2.32f, .93f, 1.375f, -1.315f, .362f}, {"car_hatch", 2.15f, .90f, 1.27f, -1.33f, .325f}, {"car_taxi", 2.32f, .93f, 1.375f, -1.315f, .362f}, {"van_delivery", 2.95f, 1.03f, 1.78f, -1.52f, .345f}, {"van_shuttle", 3.0f, 1.03f, 1.78f, -1.7f, .345f}, {"bus_mta", 6.15f, 1.29f, 3.86f, -3.34f, .485f}, {"car_suvl", 2.67f, 1.02f, 1.6f, -1.48f, .41f}, {"truck_box", 3.75f, 1.15f, 1.78f, -2.02f, .345f}, {"food_truck", 3.45f, 1.12f, 2.05f, -1.85f, .39f}, {"truck_kitchen", 3.75f, 1.15f, 1.78f, -2.02f, .345f},
-    {"car_sedan_b", 2.45f, .93f, 1.485f, -1.34f, .335f}, {"car_suv_b", 2.32f, .93f, 1.385f, -1.305f, .362f}, {"car_minivan", 2.57f, 1.0f, 1.56f, -1.50f, .355f}, {"car_pickup", 2.95f, 1.02f, 1.88f, -1.78f, .405f}, {"truck_refuse", 4.35f, 1.24f, 2.75f, -1.9f, .52f}};
+const Kind KIND_OF[KINDS] = {{"car_sedan", 2.44f, .93f, 1.44f, -1.39f, .345f}, {"car_suv", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"car_hatch", 2.15f, .90f, 1.27f, -1.33f, .330f}, {"car_taxi", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"van_delivery", 2.95f, 1.03f, 1.78f, -1.52f, .345f}, {"van_shuttle", 3.0f, 1.03f, 1.78f, -1.7f, .345f}, {"bus_mta", 6.15f, 1.29f, 3.86f, -3.34f, .485f}, {"car_suvl", 2.67f, 1.02f, 1.6f, -1.48f, .41f}, {"truck_box", 3.75f, 1.15f, 1.78f, -2.02f, .345f}, {"food_truck", 3.45f, 1.12f, 2.05f, -1.85f, .39f}, {"truck_kitchen", 3.75f, 1.15f, 1.78f, -2.02f, .345f},
+    {"car_sedan_b", 2.45f, .93f, 1.485f, -1.34f, .342f}, {"car_suv_b", 2.32f, .93f, 1.385f, -1.305f, .362f}, {"car_minivan", 2.57f, 1.0f, 1.56f, -1.50f, .355f}, {"car_pickup", 2.95f, 1.02f, 1.88f, -1.78f, .405f}, {"truck_refuse", 4.35f, 1.24f, 2.75f, -1.9f, .52f}};
 std::vector<Spot> parkedAt;
 namespace {
 const Kind* const K = KIND_OF;
-const Tint WHITE{232, 233, 234}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{168, 171, 175}, YELLOW{232, 154, 10}, GREEN{118, 182, 58}, BLUE{26, 42, 84}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
+const Tint WHITE{213, 214, 215}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{168, 171, 175}, YELLOW{232, 154, 10}, GREEN{118, 182, 58}, BLUE{26, 42, 84}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
 World* W; std::vector<Spot>& taken = parkedAt; FILE* dump; int parked;
 std::vector<vec2> hyd, stops, sig; RoadMask M; std::vector<uint8_t> bars;      // cells painted as crossings
 Tint paintOf(Rng& g) { int k = g.i(100); return k < 25 ? BLACK : k < 47 ? WHITE : k < 60 ? GREY : k < 68 ? DARK : k < 79 ? SILVER : k < 86 ? BLUE : k < 89 ? NAVY : k < 94 ? RED : k < 97 ? TAUPE : Tint{38, 58, 50}; }
@@ -36,6 +36,7 @@ void init() {
 }
 bool onCrossing(vec2 p, vec2 d, float hl, float hw) { int n = 0; vec2 l{-d.y, d.x}; for (float a = -hl - .8f; a <= hl + .8f; a += .5f) for (float b = -hw; b <= hw; b += .45f) { vec2 q = p + d * a + l * b; int i = int((q.x - M.x0) / M.st), j = int((q.y - M.y0) / M.st); if (i >= 0 && j >= 0 && i < M.w && j < M.h) n += bars[size_t(j) * M.w + i]; } return n > 9; }
 bool mayPark(vec2 p, vec2 d, float hl) {
+    for (auto& c : KEEP_CLEAR) { const vec2 e{std::fabs(d.x) * hl, std::fabs(d.y) * hl}; if (p.x + e.x > c.x0 && p.x - e.x < c.x1 && p.y > c.y0 && p.y < c.y1) return false; }
     for (auto q : hyd) { vec2 e = q - p; if (std::fabs(cross(e, d)) < 5 && std::fabs(dot(e, d)) < hl + 3.3f) return false; } for (auto q : stops) { vec2 e = p - q; float a = dot(e, d); if (std::fabs(cross(e, d)) < 6 && a > -24 && a < 6) return false; }
     for (auto q : sig) if (length(q - p) < 11 + hl) return false;
     return true;
@@ -59,11 +60,12 @@ float twoWheels(vec2 c, vec2 d, vec2 n, float h, Rng& g) {
     const float l = m * .78f + .3f; taken.push_back({c + d * (l * .5f) + n * (h - 1.12f), d, l * .5f}); return l + .5f;
 }
 void row(const Rd& r, const Way& w, float side, Rng& g) {
-    float end = w.s.back(); int k = parkKind(g); for (float u = g.range(2.f, 7.f); u < end - 2;) {
+    float end = w.s.back(); int k = parkKind(g); struct { int k = -1; Tint t{}; } last[2]; for (float u = g.range(2.f, 7.f); u < end - 2;) {
         float hl = K[fallback(k)].hl, hw = K[fallback(k)].hw, um = u + hl; vec2 c, d; w.at(um, c, d); u += 1.6f; if (um > end - 2 || std::fabs(c.x) > 880 || std::fabs(c.y) > 1150 || !M.on(c.x, c.y)) continue; vec2 n = vec2{d.y, -d.x} * side; float h = kerbs.hit(c, n), a = kerbs.hit(c - d * (hl + 1.1f), n), b = kerbs.hit(c + d * (hl + 1.1f), n); if (h > 16.5f || h < 3.9f || std::fabs(h - (a + b) * .5f) > .22f || std::fabs(a - b) > 1.3f) continue;
         vec2 t = normalize(d * (2 * hl + 2.2f) + n * (b - a)); bool med = false; for (float q : {2.f, 3.5f, 5.f, 6.5f}) { vec2 f = c + n * (h + q); med |= M.on(f.x, f.y); } if (med) continue;      // no parking along a median
         vec2 in = vec2{-t.y, t.x} * side, p = c + n * h + in * (hw + g.range(.12f, .34f)); if (p.x > 120 && p.x < 130 && p.y > -662 && p.y < -608) { if (p.y > -642.5f || p.y < -657) continue; p.x = 127.5f; } /* outside the green bicycle lane below 110th Street */ vec2 hd = r.oneway || side > 0 ? t : t * -1.f; if (!ours(p) || !mayPark(p, hd, hl) || onCrossing(p, hd, hl, hw) || !freeAt(p, hd, hl)) continue;
-        float e = g.gauss() * .010f; set(k, p, hd + vec2{-hd.y, hd.x} * e, colourOf(k, g)); parked++; u += 2 * hl + gapOf(g) - 1.6f; k = parkKind(g);
+        float e = g.gauss() * .010f; Tint t2 = colourOf(k, g); auto same = [&](const Tint& a, const Tint& b) { return a.r == b.r && a.g == b.g && a.b == b.b; }; for (int n2 = 0; n2 < 6 && ((last[0].k == k && same(last[0].t, t2)) || (last[1].k == k && same(last[1].t, t2))) && k != CAB && k != TRUCK && k != SHUTTLE; n2++) t2 = colourOf(k, g); last[1] = last[0]; last[0].k = k; last[0].t = t2;      // no two alike within three
+        set(k, p, hd + vec2{-hd.y, hd.x} * e, t2); parked++; u += 2 * hl + gapOf(g) - 1.6f; k = parkKind(g);
         if (g.f() < .03f && std::fabs(p.x) < 420 && std::fabs(p.y) < 700) { const vec2 q = c + d * (hl + 1.9f); const float h2 = kerbs.hit(q, n); if (std::fabs(h2 - h) < .3f && mayPark(q + n * (h2 - 1), d, 3) && !onCrossing(q + n * (h2 - 1) + d * 1.5f, d, 2, .8f) && freeAt(q + n * (h2 - 1) + d * 1.5f, d, 2.2f)) u += twoWheels(q - d * 1.1f, d, n, h2, g) + 1.f; }
         // a delivery stands in the second row for a while, on the avenues only
         if (r.cls != "residential" && !med && g.f() < .012f && h > 7.5f) { const int v = fallback(g.f() < .7f ? VAN : TRUCK); const vec2 q = p + in * (hw + .55f + K[v].hw); if (!onCrossing(q, hd, K[v].hl, K[v].hw)) set(v, q, hd + vec2{-hd.y, hd.x} * (e * 2), WHITE, LIGHTS | NOON); }
