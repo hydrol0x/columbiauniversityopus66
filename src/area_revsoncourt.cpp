@@ -12,7 +12,7 @@ const float D = 48.4f, LF = 46.46f, CF = 43.1f;                                 
 const float LX = 168.30f, LN = 23.30f, LS_ = -14.40f;                             // lane: face of its long wall, of the wall at its head, of the wall under the plaza's edge
 const float X0 = 181.1f, X1 = 199.0f, Y0 = -2.0f, Y1 = 11.6f, SOF = 46.95f, LIP = 48.56f, GD = .60f, RIM = 1.28f;      // court: faces of its rim, soffit, top of the rim, how far the glass stands back, width of the planting
 const float WX = 175.95f, EX = 203.10f, NY = -9.40f, SY = -17.95f, TR = .45f, RS = .295f;      // raised lawn: first risers, face of the wall in its back, tread, rise
-const Tint CON{246, 243, 238}, LOW{255, 253, 250}, WALL{206, 210, 222}, FOOT{236, 240, 250}, DJ{120, 116, 110}, PINK{204, 184, 180}, STEP{150, 138, 130}, BZ{60, 54, 50}, BLACK{26, 27, 30};
+const Tint CON{246, 243, 238}, LOW{255, 253, 250}, WALL{206, 210, 222}, FOOT{236, 240, 250}, DJ{120, 116, 110}, PINK{204, 184, 180}, STEP{124, 112, 105}, BZ{60, 54, 50}, BLACK{26, 27, 30};
 void ground(World& w, const char* s, float x0, float y0, float x1, float y1, float z) { auto& g = w.ground[s]; const float M = 12; const int n = std::max(1, int(std::ceil((y1 - y0) / M))); for (int k = 0; k < n; k++) { const float a = mixf(y0, y1, float(k) / n), b = mixf(y0, y1, float(k + 1) / n); g.push_back({{x0, a, z}, {x1, a, z}, {x1, b, z}}); g.push_back({{x0, a, z}, {x1, b, z}, {x0, b, z}}); } }
 // ---- the two planted islands of the lane: three tiers of the same outline, a prow at either end and a bay cut out of every corner ----
 struct Plan { float y0, ya, yb, y1, hw, he, R; };                                  // prow, front and back of the wings, tail; half widths of prow and wings; radius of the bays

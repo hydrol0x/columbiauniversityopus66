@@ -25,7 +25,7 @@ struct Tone { float share; vec3 a; };
 // albedo of the kinds of granite, most common first
 const Tone TONE[17][5] = {
     {{1.f, {.415f, .408f, .408f}}, {.17f, {.415f, .400f, .388f}}, {.12f, {.400f, .390f, .394f}}, {.045f, {.345f, .355f, .374f}}, {.06f, {.450f, .444f, .438f}}},      // Low's lower flights: grey-white in the sun (sept 550 to 600, 1736 to 1794)
-    {{1.f, {.208f, .122f, .105f}}, {.24f, {.210f, .130f, .104f}}, {.20f, {.190f, .108f, .093f}}, {.06f, {.217f, .140f, .121f}}, {.03f, {.177f, .120f, .108f}}},      // warm buff-pink, one tone from end to end (sept 510, 532)
+    {{1.f, {.181f, .104f, .089f}}, {.24f, {.183f, .111f, .088f}}, {.20f, {.165f, .092f, .079f}}, {.06f, {.189f, .119f, .103f}}, {.03f, {.154f, .102f, .092f}}},      // warm buff-pink, one tone from end to end (sept 510, 532)
     {{1.f, {.305f, .264f, .250f}}, {.18f, {.310f, .249f, .238f}}, {.09f, {.278f, .272f, .274f}}, {.10f, {.262f, .172f, .142f}}, {.06f, {.332f, .306f, .292f}}},      // pale grey-pink (sept 20, 498)
     {{1.f, {.243f, .173f, .176f}}, {.20f, {.221f, .157f, .163f}}, {.18f, {.258f, .190f, .188f}}, {.06f, {.227f, .182f, .186f}}, {0, {}}},
     {{1.f, {.315f, .238f, .196f}}, {.18f, {.300f, .234f, .200f}}, {.15f, {.335f, .250f, .200f}}, {.05f, {.300f, .222f, .176f}}, {0, {}}},
@@ -40,7 +40,7 @@ const Tone TONE[17][5] = {
     {{1.f, {.182f, .170f, .170f}}, {.30f, {.168f, .160f, .164f}}, {.20f, {.196f, .180f, .174f}}, {0, {}}, {0, {}}},
     {{1.f, {.312f, .264f, .232f}}, {.30f, {.290f, .262f, .248f}}, {.18f, {.335f, .270f, .220f}}, {.08f, {.270f, .246f, .238f}}, {0, {}}},
     {{1.f, {.238f, .184f, .170f}}, {.24f, {.250f, .196f, .166f}}, {.20f, {.222f, .166f, .154f}}, {.06f, {.246f, .204f, .190f}}, {0, {}}},
-    {{1.f, {.500f, .425f, .325f}}, {.25f, {.480f, .415f, .330f}}, {.20f, {.500f, .405f, .300f}}, {0, {}}, {0, {}}} };      // the chapel: cream with a brown front (sept 1102)
+    {{1.f, {.435f, .355f, .262f}}, {.25f, {.418f, .347f, .266f}}, {.20f, {.435f, .338f, .242f}}, {0, {}}, {0, {}}} };      // the chapel: cream with a brown front (sept 1102)
 const float BASE = .50f;           // mean albedo of M_STEP and M_STEPPINK at full tint (world.cpp)
 uint8_t enc(float lin) { float L = clampf(lin / BASE, 0, 1), c = std::sqrt(L); for (int i = 0; i < 6; i++) { float f = c * c * (c * .3f + .7f) - L, d = .9f * c * c + 1.4f * c; c -= f / std::max(d, .05f); } return uint8_t(clampf(c, 0, 1) * 255 + .5f); }      // the shader's tint curve, backwards
 vec3 gTone{1, 1, 1};              // the tint of the flight in the layout, on the general kind
