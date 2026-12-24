@@ -64,7 +64,8 @@ void ground(World& w) {
     std::map<std::string, std::vector<SurfTri>> add; int np = 0;
     for (auto& kv : w.ground) {
         std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) {
-            const float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y}); if (x1 < -320 || x0 > -236 || y1 < 392.7f || y0 > 560) { o.push_back(t); continue; }
+            const float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y}); const vec2 mid{(t.a.x + t.b.x + t.c.x) / 3, (t.a.y + t.b.y + t.c.y) / 3}; if (mid.x < -315.5f && mid.x > -327 && mid.y > 513 && mid.y < 542 && kv.first != "road") { (kv.first == "parkgrass" ? add["bedsoil"] : kv.first == "parkpath" ? add["sidewalk"] : o).push_back(t); continue; }      // the island where the lower drive leaves: a poured walk round a bed
+            if (x1 < -320 || x0 > -236 || y1 < 392.7f || y0 > 560) { o.push_back(t); continue; }
             std::vector<std::vector<vec3>> P{{t.a, t.b, t.c}}; for (float x : XS) if (x0 < x && x1 > x) cutLine(P, {x, 0}, {0, 1}); for (float y : YS) if (y0 < y && y1 > y) cutLine(P, {0, y}, {1, 0});
             if (x1 > WX - .1f && x0 < -248) for (auto* B : {&SEB, &NEB}) for (size_t k = 0; k + 1 < B->size(); k++) if (y1 > (*B)[k].y - 3 && y0 < (*B)[k].y + 3) cutLine(P, (*B)[k], (*B)[k + 1] - (*B)[k]);
             for (auto& p : P) { vec2 c{0, 0}; for (auto& v : p) c = c + vec2{v.x, v.y} * (1.f / p.size()); std::string n = kv.first; const Zone z = zone(c, n); if (z == DROP) continue; np++;
@@ -229,13 +230,15 @@ void street(World& w) {
 }
 void hide(World& w) { for (auto& b : w.bld) if (std::fabs(b.c.x - PC.x) < 3 && std::fabs(b.c.y - PC.y) < 3 && b.hi.x - b.lo.x < 12) { b.hero = true; b.surf.clear(); } }      // the survey gives it the number of a building without one
 void build(World& w) { const size_t i0 = w.st.i.size(); walls(w); ivies(w); pavilion(w); street(w); w.st.frame({0, 0, 0}); fprintf(stderr, "Sakura Park: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
-// what the lists put along the Drive and is not there in the street pictures of March 2024 and the aerial of 2025: young lindens (their pits lie empty), a shelter where a pole with a sign marks the stop, a meter on the island
+// what the lists put along the Drive and is not there in the street pictures of March 2024 and the aerial of 2025: young lindens (their pits lie empty), a shelter where a pole with a sign marks the stop, meters by the stop and on the island
 void kerbside(World& w) {
-    for (size_t k = 0; k < w.protos.size(); k++) { const std::string& s = w.protos[k].name; const bool stop = s == "bus_shelter" || s.rfind("stop_", 0) == 0, meter = s == "muni_meter"; if (!stop && !meter) continue; auto& v = w.inst[k]; v.erase(std::remove_if(v.begin(), v.end(), [&](auto& i) { return stop ? i.p.x > -322 && i.p.x < -308 && i.p.y > 400 && i.p.y < 440 : i.p.x > -326 && i.p.x < -316.5f && i.p.y > 510 && i.p.y < 545; }), v.end()); }
+    for (size_t k = 0; k < w.protos.size(); k++) { const std::string& s = w.protos[k].name; const bool stop = s == "bus_shelter" || s.rfind("stop_", 0) == 0, meter = s == "muni_meter"; if (!stop && !meter) continue; auto& v = w.inst[k]; v.erase(std::remove_if(v.begin(), v.end(), [&](auto& i) { return stop ? i.p.x > -322 && i.p.x < -308 && i.p.y > 400 && i.p.y < 440 : i.p.x > -326 && i.p.x < -311 && i.p.y > 397 && i.p.y < 545; }), v.end()); }
+    for (size_t k = 0; k < w.protos.size(); k++) { const std::string& s = w.protos[k].name; if (s == "nyc_signal" || s == "street_pole" || s == "one_way" || s.rfind("blade_", 0) == 0 || s.rfind("parking_rule", 0) == 0 || s.rfind("cl_flyer", 0) == 0) { auto& v = w.inst[k]; v.erase(std::remove_if(v.begin(), v.end(), [](auto& i) { return i.p.x > -323 && i.p.x < -320 && i.p.y > 513.5f && i.p.y < 516; }), v.end()); } }      // no mast at the point of the island: the one on the park side reaches over the lanes
+    if (w.proto("hydrant") >= 0) w.put("hydrant", {-316.6f, 505.2f, w.groundZ(-316.6f, 505.2f)}, PI, 0, 0, {}, 1, .5f);
     if (w.proto("bus_pole") >= 0) w.put("bus_pole", {-317.2f, 417.6f, w.groundZ(-317.2f, 417.6f)}, 0, 0, 0, {}, 1, .5f);
     auto& b = w.st; b.frame({0, 0, 0}); Rng g(2024); for (float y : PITS) { const vec2 c{-315.8f, y}; const float a = g.range(.72f, .85f), h = g.range(.95f, 1.25f); vec3 p[14]; for (int k = 0; k < 14; k++) { const float t = k * PI / 7, e = std::pow(std::fabs(std::cos(t)), .45f), f = std::pow(std::fabs(std::sin(t)), .45f), r = g.range(.90f, 1.05f); const vec2 q{c.x + a * r * (std::cos(t) < 0 ? -e : e), c.y + h * r * (std::sin(t) < 0 ? -f : f)}; p[k] = {q.x, q.y, w.groundZ(q.x, q.y) + .018f}; }
         b.tint = {198, 176, 158}; for (int k = 1; k < 13; k++) b.tri(p[0], p[k], p[k + 1], M_LITTER); } b.tint = {};
 }
 Own reg0({PAV}, hide), reg({PAV}, build, 1), reg2({}, kerbside, 2);
 }
-void sakuraGround(World& w) { if (!owned(PAV)) return; ground(w); w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return t.p.x > -317 && t.p.x < -314 && t.p.y > 405 && t.p.y < 506; }), w.trees.end()); }
+void sakuraGround(World& w) { if (!owned(PAV)) return; ground(w); w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return (t.p.x > -317 && t.p.x < -314 && t.p.y > 405 && t.p.y < 506) || length(vec2{t.p.x + 321.63f, t.p.y - 548.27f}) < .4f /* the city lists a pear and an elm on one spot; an elm stands there */; }), w.trees.end()); }

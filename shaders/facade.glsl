@@ -36,6 +36,13 @@ void brickWear(vec2 q, vec2 id, float tone, float gloss, float amt, float dist, 
         float w = smoothstep(.45, .85, vnoise(q * vec2(7., 4.) + 5.) * .45 + vnoise(q * vec2(23., 13.)) * .35 + vnoise(q * vec2(71., 47.)) * .2) * smoothstep(.62, .92, vnoise(q * vec2(.33, .55) + 17.)); alb = mix(alb, vec3(.40, .375, .36), w * mix(.20, .10, face) * nf);
     }
 }
+// Buell Hall: old paint over brick (sept 654, 1068). The tint is the colour of the paint itself; of the sheet only the light and dark remain. Where the paint runs over a joint the course shows as a thin shade, where it has gone the pale mortar shows.
+void paintedBrick(vec2 q, vec2 id, vec3 mean, vec3 paint, float j, float px, bool north, inout vec3 alb) {
+    const vec3 L = vec3(.4, .4, .2); float d = clamp(dot(alb, L) / max(dot(mean, L), 1e-4), .4, 1.6), h = hash12(id + 3.), cl = vnoise(q * vec2(1.3, 2.6) + 3.) * .6 + vnoise(q * vec2(4.1, 6.3)) * .4;
+    float bare = max(smoothstep(.56, .70, cl + (north ? .16 : 0.) * smoothstep(50.4, 49.6, vP.z) + .12 * smoothstep(2.6, .3, vP.z - 47.)), .12), seen = smoothstep(.030, .012, px), J = mix(.18, j, seen); bare = mix(.45, bare, seen);      // far off the joints melt into the paint, and only their mean share of the colour stays
+    alb = paint * mix(1., mix(d, 1., .7 * j), .55) * mix(vec3(1.), mix(vec3(.90, .95, 1.06), vec3(1.10, 1.03, .92), h), .8 * seen);
+    alb = mix(alb, vec3(.27, .165, .145), J * bare * .8) * (1. - .30 * J * (1. - bare));
+}
 // The schist sheet (rubble in tools/cook_walls.py) is four strips that close on all sides: every row of a wall is shifted by its own amount and strings them together in another order.
 vec2 rubblePick(vec2 st) { float r = floor(st.y * 4.); vec2 h = hash22(vec2(r, 7.)); float b = mod(floor(h.y * 4.) + floor(st.x + h.x) * (fract(h.y * 37.) < .5 ? 1. : 3.), 4.); return vec2(h.x, (b - r) * .25); }
 vec3 lampTint(float s) { return s < .55 ? vec3(1., .79, .48) : s < .85 ? vec3(1., .89, .66) : vec3(.90, .96, .92); }
@@ -106,8 +113,9 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #ifdef INST
     if (dim || shop || hall) b = .8;      // and bare
 #endif
+    if (vP.y > 60. && vP.y < 130. && abs(vP.x) < 47.) blindP = .05;      // Uris Hall: bare dark glass (September film, 1246)
     if (b < blindP) {                                                     // a blind hangs a hand behind the glass: slats, or a roller shade with a bar in its hem; seldom quite level
-        vec2 lp0 = lp, ps0 = ps; float cover = b < blindP * .25 ? 1. : .15 + .6 * hash11(seed * 6.31), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); if (b < blindP * .25 && r8 < .75) cover = (r7 < .5 ? .985 : .94) - .16 * hash11(seed * 6.31);      // seldom pulled quite down to the sill
+        vec2 lp0 = lp, ps0 = ps; float cover = b < blindP * .25 ? 1. : .48 + 2.5 * pow(abs(hash11(seed * 6.31) - .5), 3.) * sign(hash11(seed * 6.31) - .5), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); if (b < blindP * .25 && r8 < .75) cover = (r7 < .5 ? .985 : .94) - .16 * hash11(seed * 6.31);      // seldom pulled quite down to the sill
         if (ps.x > 1.75 && ps.y > 2.6) { cover = clamp(cover - (hash12(vec2(seed, step(.5, lp.x))) - .35) * .5, .12, 1.); lp.x = fract(lp.x * 2.); ps.x *= .5; }      // a broad window has two shades, each hung as somebody left it
         vec2 q = lp + clamp(d.xz / d.y, vec2(-2.), vec2(2.)) * .05 / ps; float z = (q.y - (1. - cover) + (q.x - .5) * .05 * (r7 - .5)) * ps.y, in_ = cover > .99 ? 1. : sat(z / px + .5); in_ *= sat((ps.x * .5 - .022 - abs(q.x - .5) * ps.x) / px + .5);      // a shade is a little narrower than its window
         if (in_ > 0.) { vec3 bc = mix(vec3(.34, .42, .42), vec3(.48, .67, .77), smoothstep(.1, .6, r8)); if (r7 >= .5) bc = mix(vec3(.31, .42, .37), vec3(.47, .63, .60), smoothstep(.1, .7, r8)); if (r7 >= .5 && r8 < .16) bc = vec3(.15, .23, .18);      /* roller shades of greenish cloth (tour 1206) */ if (r7 >= .5 && r8 > .92) bc = vec3(.10, .36, .34);

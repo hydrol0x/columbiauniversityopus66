@@ -2,6 +2,10 @@
 // Layouts from the walking tour: blades at 2202 and 2294 s, the speed limit plate at 16 and 2188 s, the standing sign under the blade at 2202 s, banners at 2290 and 2344 s.
 #include "campus.h"
 #include "signkit.h"
+#include "roads.h"
+#include <map>
+#include <sstream>
+float roofAt(vec2 q, int skip); float broadwayKerb(bool east, float y); bool onBroadway(float x, float y);
 namespace {
 const Tint GREEN{0, 112, 78}, WHITE{236, 240, 238}, RED{190, 30, 44}, PGREEN{0, 112, 72}, SHEET{222, 226, 226}, INKD{34, 36, 40};
 Type T(int face, float cap, Tint t, float sx, int lod, int align = 0, float track = 0) { Type q; q.face = face; q.cap = cap; q.ink = t; q.sx = sx; q.lod = lod; q.align = align; q.track = track; return q; }
@@ -41,17 +45,48 @@ const Tint DRED{158, 26, 40}, DGRN{0, 92, 62};
 void broom(MeshBuilder& b, float x, float y, float z, float h) {         // the city's sign for street cleaning: P struck out on a red field
     Coat c; c.t = DRED; c.r = .006f; coat(b, x - h / 2, x + h / 2, z, z + h, y, c); const Spot m = ahead(x, y - .0002f, z + h / 2); mark(b, m, S_RING, h * .86f, WHITE, 0, .35f); Type t = T(T_ROAD, h * .46f, WHITE, 1, 0); type(b, ahead(x, y - .0002f, z + h * .27f), "P", t); mark(b, m, S_BAR, h * .86f, WHITE, 0, .35f);
 }
-// the plates of a parking post, in the frame of the model parking_sign (oct23 642, 670): kind 0 street cleaning, meters and the zone of the parking app; kind 1 street cleaning alone
-void rules(MeshBuilder& b, int l, int kind, const char* days, const char* zone) {
-    const float y = -.0190f, x0 = -.152f, x1 = .152f; for (int k = 0; k < (kind ? 1 : 2); k++) { const float z = k ? 1.90f : 2.42f; Tint c = k ? DGRN : DRED; plate(b, x0, x1, z, z + .457f, -.018f, -.0135f, M_PAINT, {206, 209, 207}, l ? 0 : .02f); if (l > 1) { rect(b, -.12f, z + .13f, .12f, z + .40f, y, Tint{uint8_t(k ? 150 : 196), uint8_t(k ? 182 : 150), uint8_t(k ? 168 : 152)}); continue; }
-        sheeting(b, ahead(0, -.0184f, z + .2285f), .304f, .457f, {206, 209, 207}, .02f); Coat f; f.k = K_FRAME; f.t = c; f.r = .012f; f.w = .004f; f.far = 45; if (b.ink) coat(b, x0 + .006f, x1 - .006f, z + .006f, z + .451f, y, f); else border(b, x0, z, x1, z + .457f, .008f, .004f, y, c);
-        auto L = [&](const char* s, float cap, float x, float h, float fit) { Type t = T(T_ROAD, cap, c, .86f, l, -1, .02f); const float w = typeWidth(s, t); if (w > fit) t.sx *= fit / w; type(b, ahead(x, y, z + h), s, t); };
-        if (k) { Coat g; g.t = DGRN; g.r = .006f; coat(b, -.128f, -.034f, z + .314f, z + .424f, y, g); if (b.ink) type(b, ahead(-.081f, y - .0002f, z + .336f), "2", T(T_ROAD, .066f, WHITE, 1, l)); L("hour", .026f, -.020f, .398f, .15f); L("metered", .026f, -.020f, .357f, .15f); L("parking", .026f, -.020f, .316f, .15f); L("8:30am - 7pm", .034f, -.128f, .226f, .258f); L("Except Sunday", .034f, -.128f, .172f, .258f); }
-        else if (kind) { broom(b, -.081f, y, z + .300f, .106f); L("No", .036f, -.012f, .366f, .14f); L("Parking", .036f, -.012f, .310f, .14f); L("9:30am - 11am", .034f, -.128f, .226f, .258f); L(days, .034f, -.128f, .172f, .258f); }
-        else { broom(b, -.081f, y, z + .300f, .106f); L("8am -", .034f, -.012f, .366f, .14f); L("8:30am", .034f, -.012f, .310f, .14f); L("Except", .034f, -.128f, .226f, .258f); L("Sunday", .034f, -.128f, .172f, .258f); }
-        arrow(b, 0, z + .092f, .118f, .016f, y, c, kind ? 0 : k ? 0 : 1); if (!l) { type(b, ahead(-.128f, y, z + .026f), "NYC DOT", T(T_HELV, .0065f, c, 1, l, -1)); for (float q : {.024f, .433f}) screw(b, 0, y - .0002f, z + q, .006f, {150, 152, 154}); } }
-    if (!kind && l < 2) { const Tint BL{24, 48, 118}; plate(b, x0, x1, 1.775f, 1.885f, -.018f, -.0135f, M_PAINT, BL, l ? 0 : .012f); sheeting(b, ahead(0, -.0184f, 1.83f), .304f, .110f, BL, .012f); type(b, ahead(0, y, 1.856f), "Zone#", T(T_ROAD, .016f, WHITE, 1, l)); type(b, ahead(0, y, 1.792f), zone, T(T_ROAD, .050f, WHITE, .95f, l, 0, .06f)); }
-    b.tint = {};
+// ---- the rules on the posts at the kerb: every plate the city's register has there (assets/type/streetrules.txt, tools/cook_parksigns.py). Printed on both sides, 18 inches wide, bolted by one edge to a
+// drive rail or strapped to a lamp, square across the pavement; the front looks at the traffic that comes (oct23 638 to 680, 2294)
+struct Rule { char kind; float w, h; char arrow; std::vector<std::string> t; }; struct Post { vec2 p; char side; std::string on, street; std::vector<Rule> r; };
+std::vector<Post> posts() {
+    std::vector<Post> P; std::vector<uint8_t> d; if (!readFile(assetPath("assets/type/streetrules.txt"), d)) { fprintf(stderr, "assets/type/streetrules.txt missing: no parking rules\n"); return P; } std::istringstream f(std::string(d.begin(), d.end())); std::string l;
+    while (std::getline(f, l)) { std::istringstream q(l); char k = 0; q >> k; if (k == 'P') { Post a; q >> a.p.x >> a.p.y >> a.side >> a.on >> std::ws; std::getline(q, a.street); P.push_back(a); } else if (k == 'S' && !P.empty()) { Rule r; q >> r.kind >> r.w >> r.h >> r.arrow; r.w *= .0254f; r.h *= .0254f; std::string t; std::getline(q, t, '|'); while (std::getline(q, t, '|')) r.t.push_back(t); P.back().r.push_back(r); } }
+    return P;
+}
+const Tint RULE{172, 28, 56}, METER{0, 104, 70}, BLUE{24, 46, 116};
+void face(MeshBuilder& b, const Rule& r, int dir, int zone) {              // one side of a plate, its middle at 0 0 0, before the plane y = 0; dir as in arrow(), 2 none
+    const float W = r.w, H = r.h, x0 = -W / 2, z0 = -H / 2, y = -.0006f; const bool blue = r.kind == 'Z' || (r.kind == 'I' && r.t[0] == "1"); const Tint c = r.kind == 'G' || r.kind == 'B' || r.kind == 'E' ? RULE : r.kind == 'I' ? BLUE : METER; sheeting(b, ahead(0, -.0002f, 0), W, H, blue ? BLUE : Tint{210, 213, 211}, .012f, 100);
+    if (!blue) { Coat f; f.k = K_FRAME; f.t = c; f.r = .009f; f.w = .0035f; f.far = 40; coat(b, x0 + .005f, -x0 - .005f, z0 + .005f, -z0 - .005f, y, f); } for (float x : {0.f, W > .4f ? .11f : 0.f}) for (float s : {-1.f, 1.f}) if (W > .4f || x == 0) screw(b, x, y, s * (H / 2 - .013f), .0055f, {150, 152, 154}); 
+    auto L = [&](const std::string& s, float x, float z, float cap, float fit, Tint t, int al = -1) { Type q = T(T_ROAD, cap, t, .88f, 0, al, .02f); const float w = typeWidth(s.c_str(), q); if (w > fit) q.sx *= fit / w; type(b, ahead(x, y - .0002f, z), s.c_str(), q); }; const Tint WH{236, 240, 238};
+    if (r.kind == 'Z') { char s[8]; snprintf(s, 8, "%d", zone); L("Zone#", x0 + .085f, z0 + .118f, .017f, .2f, WH); L(s, x0 + .050f, z0 + .030f, .073f, .285f, WH); Coat f; f.k = K_FRAME; f.t = WH; f.r = .012f; f.w = .005f; coat(b, .125f, .200f, z0 + .034f, z0 + .112f, y, f); L("P", .1625f, z0 + .051f, .043f, .06f, WH, 0); return; }
+    if (r.kind == 'I') { const Tint t = blue ? WH : BLUE; L("CAR", 0, .085f, .046f, W * .8f, t, 0); L("SHARE", 0, .022f, .046f, W * .8f, t, 0); L(blue ? "PARKING" : "Members only", 0, -.045f, .022f, W * .8f, t, 0); L(blue ? "NYC DOT" : "Find a car near you", 0, -.120f, .013f, W * .8f, t, 0); return; }
+    const float za = z0 + .058f; if (dir < 2) arrow(b, -.040f, za, .160f, .016f, y - .0002f, c, dir); const float lo = dir < 2 ? z0 + .112f : z0 + .035f; const int n = int(r.t.size()); const float X = x0 + .020f;
+    if (r.kind == 'B' || r.kind == 'C') {      // a square in the corner, words beside it
+        const float q = r.kind == 'B' ? .142f : .150f, xs = x0 + .008f, zs = -z0 - .008f - q, tx = xs + q + .016f, fit = -x0 - .012f - tx;
+        if (r.kind == 'B') { broom(b, xs + q / 2, y - .0002f, zs, q); const float cap = n > 2 ? .028f : .034f, st = n > 2 ? .046f : .060f; for (int k = 0; k < n; k++) L(r.t[size_t(k)], tx, -z0 - .030f - cap - st * k, cap, fit, c); return; }
+        Coat g; g.t = c; g.r = .004f; coat(b, xs, xs + q, zs, zs + q, y - .0002f, g); Type d = T(T_ROAD, .098f, WH, 1, 0); type(b, ahead(xs + q / 2, y - .0004f, zs + .026f), r.t[0].c_str(), d); const char* M[3] = {"hour", "metered", "parking"}; for (int k = 0; k < 3; k++) L(M[k], tx, zs + q - .032f - .044f * k, .030f, fit, c); for (int k = 1; k < n; k++) L(r.t[size_t(k)], X, zs - .060f - .062f * (k - 1), .040f, W - .04f, c); return; }
+    float top = -z0 - .022f; if (r.kind == 'E') { const float q = .100f, xs = x0 + .010f, zs = -z0 - .010f - q; Coat g; g.t = c; g.r = .004f; coat(b, xs, xs + q, zs, zs + q, y - .0002f, g); g.t = WH; g.r = .002f; coat(b, xs + .012f, xs + .060f, zs + .036f, zs + .072f, y - .0004f, g); coat(b, xs + .063f, xs + .088f, zs + .036f, zs + .060f, y - .0004f, g); g.k = K_DISC; for (float u : {.028f, .074f}) coat(b, ahead(xs + u, y - .0006f, zs + .033f), .018f, .018f, g); }      // a lorry from the side
+    const float st = std::min(.074f, (top - lo) / n), cap = std::min(.052f, st * .70f); bool red = false; for (int k = 0; k < n; k++) { const std::string& s = r.t[size_t(k)]; red |= s == "Others"; const bool in = r.kind == 'E' && top - st * k > -z0 - .11f; const float x = in ? x0 + .124f : X; L(s, x, top - st * k - cap, cap, -x0 - .018f - x, red ? RULE : c); }
+}
+void parkingRules(World& w) {
+    const std::vector<Rd> R = roads(w); static RoadMask M; M.init(w); std::vector<Post> P = posts(); struct Lamp { vec2 p; }; std::vector<Lamp> lamps; for (auto& q : w.protos) if (q.name.rfind("nyc_lamp", 0) == 0 || q.name == "nyc_signal") if (const int k = w.proto(q.name); k >= 0) for (auto& i : w.inst[size_t(k)]) lamps.push_back({{i.p.x, i.p.y}});
+    static const float HT[4] = {2.4f, 2.7f, 3.1f, 3.6f}; for (int k = 0; k < 4; k++) signProto(w, "parking_rail_" + std::to_string(k), {12, 40, 240}, [k](MeshBuilder& b, int l) {      // a rail with a hat for its section, holes all the way up
+        const float H = HT[k]; b.tint = {40, 50, 44}; b.box({-.016f, -.012f, -.3f}, {.016f, -.008f, H}, M_PAINT, 16); if (l < 2) { for (float s : {-1.f, 1.f}) { b.box({s * .018f - .002f, -.012f, -.3f}, {s * .018f + .002f, .022f, H}, M_PAINT, 16); b.box({s * .029f - .011f, .020f, -.3f}, {s * .029f + .011f, .024f, H}, M_PAINT, 16); } } else b.box({-.030f, -.008f, -.3f}, {.030f, .020f, H}, M_PAINT, 16);
+        if (b.ink && !l) for (int f = 0; f < 2; f++) for (float z = .06f; z < H; z += .0508f) mark(b, f ? Spot{{0, -.0078f, z}, {-1, 0, 0}, {0, 0, 1}, {0, 1, 0}} : ahead(0, -.0122f, z), S_DOT, .010f, {150, 156, 152}, 0, .6f); b.tint = {}; }, false, true);
+    MeshBuilder& b = w.st; int np = 0, nr = 0; std::vector<vec2> done;
+    for (const Post& q : P) {
+        const vec2 S = q.side == 'N' ? vec2{0, 1} : q.side == 'S' ? vec2{0, -1} : q.side == 'E' ? vec2{1, 0} : vec2{-1, 0}; vec2 c, d; bool one = false; float best = -1e9f;      // the carriageway of that name that lies outermost on its side
+        for (auto& r : R) if (r.name == q.street) for (size_t i = 0; i + 1 < r.p.size(); i++) { const vec2 a = r.p[i], e = r.p[i + 1] - a; const float L = length(e); if (L < .1f) continue; const vec2 u = e * (1 / L); const float t = dot(q.p - a, u); if (t < -1 || t > L + 1) continue; const vec2 g = a + u * t; const float off = dot(g - q.p, S); if (length(g - q.p) > 24 || off <= best || std::fabs(dot(u, S)) > .75f) continue; best = off; c = g; d = u; one = r.oneway; }
+        if (best < -1e8f) continue; vec2 n{-d.y, d.x}; if (dot(n, S) < 0) n = n * -1.f; float hw = 0; while (hw < 17 && M.on(c.x + n.x * hw, c.y + n.y * hw)) hw += .1f; if (hw < 2.2f || hw > 16.5f) continue; const vec2 t = one ? d : vec2{-n.y, n.x}; vec2 p = c + n * (hw + .42f);
+        if (onBroadway(p.x, p.y)) p.x = q.side == 'E' ? broadwayKerb(true, p.y) + .42f : broadwayKerb(false, p.y) - .42f; if (roofAt(p, -1) > -1e8f || overDeck(p.x, p.y) || underLine(p.x, p.y) || inRiverside(p.x, p.y)) continue; bool tight = false; for (auto& o : w.trees) tight |= length(vec2{o.p.x, o.p.y} - p) < .55f; if (tight) p = p + t * .9f; for (vec2 o : done) if (length(o - p) < 1.f) p = p + t * 1.2f;
+        bool strap = false; if (q.on != "DR") { float m = 9; vec2 at; for (auto& o : lamps) { const vec2 e = o.p - p; if (std::fabs(dot(e, n)) < 2.2f && std::fabs(dot(e, t)) < m) { m = std::fabs(dot(e, t)); at = o.p; strap = true; } } if (strap) for (vec2 o : done) strap &= length(o - at) > .5f; if (strap) p = at; } done.push_back(p);
+        float H = 0, W = 0; for (auto& r : q.r) { H += r.h; W = std::max(W, r.w); } int k = 0; while (k < 3 && HT[k] < 2.07f + H) k++; const float gz = w.streetZ(p.x, p.y), z = gz + (strap ? 2.55f + H : HT[k] + .012f), yaw = std::atan2(-t.x, t.y), side = t.y * n.x - t.x * n.y > 0 ? 1.f : -1.f, lean = strap ? 0 : .10f * (hashf(np, 5) - .5f);
+        if (!strap) w.put("parking_rail_" + std::to_string(k), {p.x, p.y, gz}, yaw + lean); float top = z; const vec2 X{t.y, -t.x}; const int zone = 110410 + (np * 37) % 180;
+        for (auto& r : q.r) { const float cx = strap ? side * (r.w > .4f ? .09f : 0) : side * (r.w / 2 + .008f), cy = strap ? -.112f : -.0165f; const float cl = std::cos(lean), sl = std::sin(lean); const vec2 lp{cx * cl - cy * sl, cx * sl + cy * cl}; const vec2 o = p + X * lp.x + t * lp.y; const vec3 mid{o.x, o.y, top - r.h / 2}; int dir = 2; if (r.arrow == '2') dir = 0; else if (r.arrow != '0') { const vec2 a = r.arrow == 'N' ? vec2{0, 1} : r.arrow == 'S' ? vec2{0, -1} : r.arrow == 'E' ? vec2{1, 0} : vec2{-1, 0}; dir = dot(a, t) > 0 ? -1 : 1; }
+            for (int f = 0; f < 2; f++) { b.frame(mid, yaw + lean + (f ? PI : 0)); if (!f) { b.tint = r.kind == 'Z' ? BLUE : Tint{206, 209, 207}; rplate(b, -r.w / 2, r.w / 2, -r.h / 2, r.h / 2, -.0010f, .0010f, .012f, M_PAINT, 1); b.tint = {}; } MeshBuilder g; g.ink = b.ink; g.frame(b.xf({0, -.0010f, 0}), b.yaw); face(g, r, dir == 2 || dir == 0 ? dir : f ? -dir : dir, zone); }
+            if (strap) { b.frame({p.x, p.y, top - r.h / 2}, yaw); b.tint = {150, 152, 152}; for (float e : {-r.h * .30f, r.h * .30f}) { b.lathe({{.104f, e - .008f}, {.106f, e - .007f}, {.106f, e + .007f}, {.104f, e + .008f}}, 10, {0, 0, 0}, M_ALU); } b.tint = {}; } top -= r.h + .004f; nr++; }
+        b.frame({0, 0, 0}); np++; }
+    fprintf(stderr, "parking rules: %d posts, %d plates of %zu posts in the register\n", np, nr, P.size());
 }
 void oneWay(MeshBuilder& b, int l) {                                     // 36 by 12 inches, the arrow towards +x on both faces (oct23 512, feb21 1830)
     const Tint K{24, 25, 27}; const float W = .457f, H = .152f; plate(b, -W, W, -H, H, -.052f, -.049f, M_PAINT, K, l ? 0 : .025f); plate(b, -W, W, -H, H, .049f, .052f, M_PAINT, K, l ? 0 : .025f); if (l < 2) for (float x : {-.05f, .05f}) b.box({x - .006f, -.049f, -.10f}, {x + .006f, .049f, .10f}, M_SASH, 12);
@@ -112,18 +147,18 @@ void subwayPanel(World& w, bool screen) {
     if (int id = w.proto(nm); id >= 0) for (auto& m : w.protos[size_t(id)].lod) for (auto& v : m.v) if (v.mat == M_SIGN) v.ex[1] = screen ? 255 : 128;
 }
 void banner(MeshBuilder& b, int l) {                                     // blue cloth with a white foot, hung on the side x > 0 of a median post; lettering invented, the film shows only where it stands
-    const float a = .10f, c = .80f, z0 = 4.36f, z1 = 6.40f, zf = 4.78f; const Tint BL{50, 62, 178}, WH{226, 232, 242}; for (int f = 0; f < 2; f++) { float e = f ? 1.f : -1.f, y = e * .004f; auto Q = [&](float x0, float h0, float x1, float h1, Tint t, float d) { b.tint = t; float yy = y + e * d; if (f) b.quad({x1, yy, h0}, {x0, yy, h0}, {x0, yy, h1}, {x1, yy, h1}, M_FABRIC); else b.quad({x0, yy, h0}, {x1, yy, h0}, {x1, yy, h1}, {x0, yy, h1}, M_FABRIC); };
-        Q(a, z0, c, zf, WH, 0); Q(a, zf, c, z1, BL, 0); if (l > 1) continue; Q(a + .22f, z0 + .10f, c - .22f, z0 + .13f, {70, 76, 92}, .002f); Q(a + .32f, z0 + .13f, c - .32f, z0 + .32f, {70, 76, 92}, .002f); Q(a + .06f, zf + .10f, c - .06f, zf + .115f, WH, .002f);
-        Spot o; o.r = {0, 0, 1}; o.u = {e, 0, 0}; o.n = {0, e, 0}; o.o = {(a + c) / 2 - e * .02f, y + e * .003f, (zf + z1) / 2 + .03f}; Type t = T(T_GEO, .125f, WH, .95f, l); t.m = M_FABRIC; type(b, o, "MORNINGSIDE", t); o.o.x -= e * .17f; t.face = T_GEOL; t.cap = .085f; t.track = .25f; type(b, o, "HEIGHTS", t); }
-    b.tint = {};
+    std::vector<Ink>* ink = b.ink; b.ink = nullptr;      // real polygons, since they stir with the cloth (area_cloth.cpp)
+    const float a = .10f, c = .80f, z0 = 4.36f, z1 = 6.40f, zf = 4.78f; const Tint BL{50, 62, 178}, WH{226, 232, 242}; for (int f = 0; f < 2; f++) { float e = f ? 1.f : -1.f, y = e * .003f; auto Q = [&](float x0, float h0, float x1, float h1, Tint t, float d) { b.tint = t; float yy = y + e * d; if (f) b.quad({x1, yy, h0}, {x0, yy, h0}, {x0, yy, h1}, {x1, yy, h1}, M_FABRIC); else b.quad({x0, yy, h0}, {x1, yy, h0}, {x1, yy, h1}, {x0, yy, h1}, M_FABRIC); };
+        Q(a, z0, c, zf, WH, 0); Q(a, zf, c, z1, BL, 0); if (l > 1) continue; Q(a + .22f, z0 + .10f, c - .22f, z0 + .13f, {70, 76, 92}, .004f); Q(a + .32f, z0 + .13f, c - .32f, z0 + .32f, {70, 76, 92}, .004f); Q(a + .06f, zf + .10f, c - .06f, zf + .115f, WH, .004f);
+        Spot o; o.r = {0, 0, 1}; o.u = {e, 0, 0}; o.n = {0, e, 0}; o.o = {(a + c) / 2 - e * .02f, y + e * .005f, (zf + z1) / 2 + .03f}; Type t = T(T_GEO, .125f, WH, .95f, l); t.m = M_FABRIC; type(b, o, "MORNINGSIDE", t); o.o.x -= e * .17f; t.face = T_GEOL; t.cap = .085f; t.track = .25f; type(b, o, "HEIGHTS", t); }
+    b.tint = {}; b.ink = ink;
 }
 void streets(World& w) {
     for (size_t k = 0, e = w.protos.size(); k < e; k++) { std::string n = w.protos[k].name; if (n.compare(0, 6, "blade_") == 0) { Name q = nameOf(n.substr(6)); signProto(w, n, {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, q, l, false); }); signProto(w, "arm" + n, {40, 100, 420}, [&](MeshBuilder& b, int l) { armBlade(b, q, l); }); } }
     signProto(w, "sign_speed", {45, 100, 320}, speed); signProto(w, "sign_standing", {14, 40, 200}, standing); signProto(w, "bw_banner", {30, 70, 420}, banner);
     { Name q{"", "Broadway", ""}, r{"W", "117", "St"}; signProto(w, "bladecaps_broadway", {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, q, l, true); }); signProto(w, "bladecaps_117", {22, 55, 260}, [&](MeshBuilder& b, int l) { blade(b, r, l, true); }); }
-    for (const char* n : {"parking_sign_1", "parking_sign_2", "parking_sign_3", "parking_rule", "parking_rule_1"}) copyProto(w, "parking_sign", n);
-    const auto old = [](const Vtx& v) { return v.mat == M_SIGN || (v.mat == M_ALU && v.p.z > 1.5f); }; static const char* Z[4] = {"110494", "110497", "110512", "110468"}; for (int k = 0; k < 4; k++) dress(w, k ? "parking_sign_" + std::to_string(k) : "parking_sign", old, [k](MeshBuilder& b, int l) { rules(b, l, 0, "", Z[k]); }); for (int k = 0; k < 2; k++) dress(w, k ? "parking_rule_1" : "parking_rule", old, [k](MeshBuilder& b, int l) { rules(b, l, 1, k ? "Mon & Thurs" : "Tues & Fri", ""); });
     signProto(w, "one_way", {30, 80, 260}, oneWay); furniture(w); subwayPanel(w, true); subwayPanel(w, false);
 }
 }  // namespace
 void streetSigns(World& w) { streets(w); }          // called once the models are loaded, before anything is placed
+static Own regRules({}, parkingRules, 1);      // after area_broadway.cpp and area_posts.cpp, which set the lamps the plates are strapped to
