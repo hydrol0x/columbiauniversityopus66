@@ -1,6 +1,6 @@
 """What is worn besides: hood, knitted cap, backpack with straps for each season. Made of simple solids melted into one skin, painted by measures.
 usage: blender -b -P extras.py -- base.npz CLOTHDIR OUTDIR name...      names: cap topb_autumn bag_summer bag_autumn bag_winter"""
-import bpy, bmesh, sys, os, numpy as np
+import bpy, bmesh, sys, os, faulthandler, numpy as np; faulthandler.dump_traceback_later(100, repeat=True)      # (tells where it is if it takes long)
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pose, raster, pack; from skeleton import *; from sew import *
