@@ -4,7 +4,7 @@ uniform highp usampler2D uEdge; uniform vec4 uEdgeR;
 const float PW = .0590, PL = .2065, PT = 1.168140, FW = .10325;      // module of one brick on edge (57 x 203 mm and its joints), size of the sheet, module of a brick laid flat (102 mm)
 // Poured slabs (src/paving_slabs.cpp): distance to the nearest joint, the way it runs, the number of the slab (0 to 31), or false where none are laid
 const ivec2 EDGEN = ivec2(880, 980);      // the map of the brick walks; below it the table of the tiles of slabs and the tiles
-vec2 gIn = vec2(0.);      // place in the brick (m): along it, across it; for streaks across a clinker
+vec2 gBrk = vec2(0.);      // place in the brick (m): along it, across it; for streaks across a clinker
 struct Slab { float d; vec2 dir; float n, wide; };      // wide: an open joint, not a scored one
 float gJoint = -1.;      // distance to the nearest joint of the slabs at this place, for the dirt that lies in it
 bool slabHere(vec2 p, out Slab s) {
@@ -39,7 +39,7 @@ vec3 herring(vec2 p, float W) {
 }
 // a brick lying along d (unit), local place l (along, across), number id; k: narrowness of the sheet's bricks against this one (bricks laid flat are 102 mm wide: the face is stretched, the joints are not)
 Brick single(vec2 l, vec2 d, vec2 id, float k) {
-    gIn = l; Brick b; b.r = hash22(id + 1031.); vec2 h = hash22(id + 1007.), g = hash22(id * 1.3 + 77.); vec2 e = sign(g - .5) + step(abs(g - .5), vec2(0.)); float i = floor(h.x * 14.), j = floor(h.y * 4.), ca = PL * .5 + i * PW + j * PL, cb = PW * .5 - i * PW + j * PL; const float s = .70710678, J = .012;
+    gBrk = l; Brick b; b.r = hash22(id + 1031.); vec2 h = hash22(id + 1007.), g = hash22(id * 1.3 + 77.); vec2 e = sign(g - .5) + step(abs(g - .5), vec2(0.)); float i = floor(h.x * 14.), j = floor(h.y * 4.), ca = PL * .5 + i * PW + j * PL, cb = PW * .5 - i * PW + j * PL; const float s = .70710678, J = .012;
     if (k < 1.) { float H = .5 * PW / k, t = abs(l.y); k = t > H - J ? 1. : (.5 * PW - J) / (H - J); l.y = sign(l.y) * (k == 1. ? t - H + .5 * PW : t * k) / k; }
     mat2 A = mat2(vec2(s, s) * e.x, vec2(-s, s) * e.y * k); b.at = vec2(ca - cb, ca + cb) * s + A * l; b.M = A * transpose(mat2(d, vec2(-d.y, d.x))); b.gap = 9.; return b;
 }
