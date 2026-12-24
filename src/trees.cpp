@@ -64,6 +64,16 @@ struct Crown {
 };
 struct Leafage { int layer, tile, tiles; float size, cover; int far, fars; };      // picture, first tile and how many of them, size of a spray in metres, share it covers; first tile and number of the boughs that stand for it further off
 static const Leafage kLeafage[] = {{0, 0, 2, .52f, .32f, 1, 1}, {1, 0, 1, .46f, .334f, 2, 2}, {2, 1, 1, .60f, .237f, 2, 2}, {1, 2, 1, .43f, .317f, 2, 2}, {1, 3, 1, .54f, .441f, 1, 1}, {2, 2, 1, .60f, .469f, 2, 2}, {2, 3, 1, .50f, .45f, 2, 2}, {0, 2, 1, .42f, .362f, 1, 1}, {0, 3, 1, .48f, .361f, 1, 1}, {1, 1, 1, .45f, .237f, 2, 2}, {2, 0, 1, .46f, .316f, 2, 2}};      // plane, elm, locust, broad, oak, magnolia, ginkgo, Japanese maple, maple, cherry, linden
+// The registers and the films do not always agree. Moved, renamed or gone: old place, new place, girth in inches, name (0: gone). An old place far out of the world: a tree the registers lack.
+struct Correct { vec2 at, to; float in; const char* sp; };
+static const Correct kCorrect[] = {
+    {{-65.6f, -54.4f}, {-67.05f, -52.2f}, 40, "Red Oak|=Late Oak"}, {{-97.3f, -34.2f}, {-97.3f, -34.2f}, 9, "Old Japanese Maple|h5.0 =Norway Maple"}, {{-97.2f, -44.1f}, {-97.2f, -44.1f}, 9, "Old Japanese Maple|h5.3 =Norway Maple"},      // sept 1662, 1564
+    {{33.4f, -12.6f}, {33.4f, -9.5f}, 5, "Katsura|h4.1 =Dogwood"}, {{33.7f, -6.6f}, {}, 0, nullptr}, {{32.7f, 8.4f}, {33.4f, 9.5f}, 7, "Dogwood|h4.7"},                                                                                          // sept 1138: beside Low, a slim one by the lamp and a wide one north of the bench
+    {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"}};                                                                             // sept 1486: three before the west wall
+void correctTrees(std::vector<Tree>& T) {
+    for (auto& c : kCorrect) { if (c.at.x > 8e3f) { T.push_back({{c.to.x, c.to.y, c.at.y}, c.in * .0254f, c.sp}); continue; }
+        for (size_t k = 0; k < T.size(); k++) if (std::fabs(T[k].p.x - c.at.x) < .3f && std::fabs(T[k].p.y - c.at.y) < .3f) { if (!c.sp) T.erase(T.begin() + long(k)); else { T[k].p.x = c.to.x; T[k].p.y = c.to.y; T[k].dbh = c.in * .0254f; T[k].species = c.sp; } break; } }
+}
 static const float kBough[4] = {.431f, .439f, .334f, .318f};      // shares the boughs of leaf10 cover
 static std::vector<std::pair<int, Bole>> gBoles;      // near trunks to be meshed, all at once at the end
 // The wood of a tree as points a hand apart: where is the nearest branch? Limbs up to the level `upto`, for the far forms draw only the thicker ones.
@@ -75,6 +85,8 @@ struct Wood {
 };
 static Build buildOf(const Habit& h, const char* kin, const Shape* f) {
     auto is = [&](const char* n) { return !strcmp(kin, n); }; const float k = clampf(h.dbh / .6f, .25f, 1.25f), rel = clampf(h.dbh / .5f, .4f, 1);
+    if (f && !strcmp(f->id, "leE")) return {.95f, 8, .34f, .06f, .085f, 6, 6, 0, 2, .021f, .50f};      // roots like buttresses
+    if (f && !strcmp(f->id, "loO")) return {.55f, 7, .22f, .05f, .07f, 6, 5, 0, 2, .022f, .60f};
     if (f && !strcmp(f->id, "buT")) return {.16f, 7, .12f, .06f, .09f, 30, 5, 0, 3, .038f, .5f};
     if (is("plane") || is("oplane")) return {.40f, 11, .32f, .05f, .06f, 3, 0, 15, 0, .0125f, .75f};
     if (is("old")) return {.26f, 7, .17f, .06f, .10f, 7, 6, 0, 3, .021f, .50f};
@@ -169,7 +181,7 @@ static void makeTree(World& w, const Habit& h, int var, const Shape* shape = nul
               for (int z = 0; z < Z; z++) for (int a = 0; a < A; a++) { float sum = 0, w = 0; for (int dz = -2; dz <= 2; dz++) for (int da = -3; da <= 3; da++) { if (z + dz < 0 || z + dz >= Z) continue; const float g = std::exp(-(dz * dz * .30f + da * da * .16f)), f = reach[size_t(z + dz) * A + (a + da + A) % A]; sum += g * f * f * f; w += g; } dome[size_t(z) * A + a] = std::cbrt(sum / std::max(w, 1e-4f)) * 1.06f; }
               Rng r(uint64_t(var) + 271); const size_t real = shoots.size(); const int m = int(far / e + 1), W = int(rad / e) + 1; std::vector<Shoot> more;
               for (int z = 0; z < Z; z++) for (int x = -W; x <= W; x++) for (int y = -W; y <= W; y++) { vec3 c{(x + r.f()) * e, (y + r.f()) * e, z0 + (z + r.f()) * e}; const vec2 v = vec2{c.x, c.y} - mid; const int cz = int(std::floor(c.z / e)); if (has.count({x, y, cz})) continue; const float l = length(v), out = dome[size_t(z) * A + turn(v)]; if (l > out || l < out * .55f) continue;
-                  size_t best = real; float bd = far; for (int i = -m; i <= m; i++) for (int j = -m; j <= m; j++) for (int k = -m; k <= m; k++) { auto it = has.find({x + i, y + j, cz + k}); if (it != has.end()) for (size_t q : it->second) { const float d = length(shoots[q].p - c); if (d < bd) { bd = d; best = q; } } } if (best == real || !wood.hold(c, .35f, 1.6f)) continue; if (h.leaf == 0 || h.leaf == 2 || (shape && h.leaf == 1)) { if (hash2(x * 31 + z, y * 17 + var) % 100 > 30) continue; }      /* planes, locusts and the traced elms stay airy: one sees their limbs and the sky between them (film of September) */
+                  size_t best = real; float bd = far; for (int i = -m; i <= m; i++) for (int j = -m; j <= m; j++) for (int k = -m; k <= m; k++) { auto it = has.find({x + i, y + j, cz + k}); if (it != has.end()) for (size_t q : it->second) { const float d = length(shoots[q].p - c); if (d < bd) { bd = d; best = q; } } } if (best == real || !wood.hold(c, .35f, 1.6f)) continue; if (h.leaf == 0 || h.leaf == 2 || (shape && h.leaf == 1) || kin("upright")) { if (hash2(x * 31 + z, y * 17 + var) % 100 > 30) continue; }      /* planes, locusts and the traced elms stay airy: one sees their limbs and the sky between them (film of September) */
                   const Shoot& q = shoots[best]; more.push_back({c, normalize((c - q.p) * (1 / std::max(bd, .1f)) + q.d * .4f), std::max(q.light, .45f * l / out), q.n}); }
               if (getenv("TREESTATS")) fprintf(stderr, "%-10s shoots: %zu grown, %zu between the limbs\n", id.c_str(), real, more.size()); shoots.insert(shoots.end(), more.begin(), more.end()); }
           { size_t n = 0; for (auto& q : shoots) { if (!wood.hold(q.p, .35f, 1.6f) || (id == "kwA0" && q.p.z < 2.95f && (q.p.y > .65f || (q.p.x > 1.2f && q.p.z < 2.2f))) /* cut back over the path beside it (film of September, 1480) */) continue; q.q = q.p; if (!thick.hold(q.q, .40f, 2.5f)) q.q = q.p; shoots[n++] = q; } shoots.resize(n); }

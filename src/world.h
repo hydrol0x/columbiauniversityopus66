@@ -65,6 +65,8 @@ struct Building {
     struct Surf { char t; std::vector<vec3> p; }; std::vector<Surf> surf;    // world coordinates
     vec3 lo, hi; bool hero = false;
 };
+struct Tree;
+void correctTrees(std::vector<Tree>& t);      // trees.cpp: where the films show a tree elsewhere than the registers
 struct Tree { vec3 p; float dbh; std::string species; };
 struct Terrain {
     struct Grid { float x0, y0, st; int w, h; std::vector<float> z; bool in(float x, float y) const { return x >= x0 && y >= y0 && x < x0 + st * (w - 1) && y < y0 + st * (h - 1); }
