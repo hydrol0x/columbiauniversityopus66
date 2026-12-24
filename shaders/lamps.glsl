@@ -33,9 +33,9 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float
     }
     gSun = 0.; return col;
 }
-// Buildings lit from below by rows of floodlights at their feet: Butler's front amber; Dodge and Hamilton Halls towards College Walk faintly, from the small lamps on the lawns, while the strings burn in its trees (photograph of 4 December: the stone no brighter than the paving; on 9 September that side is dark); Low's columns pale.
+// Buildings lit from below by rows of floodlights at their feet: Butler's front amber; Dodge and Hamilton Halls towards College Walk faintly, from the small lamps on the lawns, while the strings burn in its trees (photograph of 4 December: at the foot the stone is no brighter than the paving; on 5 December, from the terrace, the whole front above the trees glows evenly in a greenish yellow; on 9 September that side is dark); Low's columns pale.
 vec3 floods(vec3 P, vec3 N) {
-    return vec3(1., .69, .38) * 150. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .86, .46) * (uGrid.w > 0. ? 40. : 0.) * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.)
+    return vec3(1., .69, .38) * 150. * flood(P, N, 1., -203., 41.9, -41., 40.) + vec3(1., .96, .46) * (uGrid.w > 0. ? 130. * mix(.2, 1., smoothstep(46., 54., P.z)) : 0.) * (flood(P, N, 1., -113.6, 41.2, 54.5, 117.6) + flood(P, N, 1., -112.8, 41.2, -118.5, -54.6)) + vec3(1., .80, .50) * 90. * flood(P, N, -1., -38.5, 49., -17., 17.)
         + vec3(1., .86, .64) * (P.z > 77.3 && dot(P.xy, P.xy) < 270. ? 26. * smoothstep(92., 78., P.z) * .7 * sat(.45 + .75 * dot(N.xy, P.xy) / max(length(P.xy), 1.)) : 0.);      // the drum and foot of its dome from lamps on the roof (a guess: no night picture of ours shows it)
 }
 // All the lamps farther off, from a table with one entry to 8 m (lampGrid in lampshade.cpp): on open ground together a lux or two.
