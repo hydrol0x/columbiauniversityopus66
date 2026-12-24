@@ -152,7 +152,7 @@ void doorUnit(World& w, const char* nm, float hw, float lf, float h) {
 }
 void protos2(World& w) {
     if (w.proto("jj_door3") >= 0) return; doorUnit(w, "jj_door3", 1.325f, .80f, 3.28f); doorUnit(w, "jj_door2", .95f, .78f, 3.28f); doorUnit(w, "jj_door1", .82f, .74f, 2.75f);
-    {   Kt k[2]; for (int l = 0; l < 2; l++) { Kt& q = k[l]; q.inst = false; q.tint = {112, 86, 50}; q.fc({-1, 0}, {1, 0}, {-1, 0}, {1, 0}, 0, M_SIGN); q.spring(0); q.lunette(0, M_SIGN, l ? 10 : 20); } addKit(w, "jj_fanglass", k, 2, 60, 900, 0); }
+    {   Kt k[2]; for (int l = 0; l < 2; l++) { Kt& q = k[l]; q.inst = false; q.tint = {46, 42, 38};      /* dark behind the iron by day (owner's film, 346) */ q.fc({-1, 0}, {1, 0}, {-1, 0}, {1, 0}, 0, M_SIGN); q.spring(0); q.lunette(0, M_SIGN, l ? 10 : 20); } addKit(w, "jj_fanglass", k, 2, 60, 900, 0); }
     {   MeshBuilder m[3]; for (int l = 0; l < 3; l++) { MeshBuilder& b = m[l]; b.tint = {}; std::vector<vec2> pr{{.13f, .07f}, {.10f, .10f}, {.085f, .16f}, {.15f, .32f}, {.155f, .40f}, {.13f, .52f}, {.085f, .74f}, {.08f, .80f}, {.12f, .86f}, {.12f, .90f}}; if (l == 1) pr = {{.12f, .07f}, {.085f, .16f}, {.155f, .36f}, {.08f, .80f}, {.12f, .92f}}; if (l == 2) pr = {{.10f, .0f}, {.155f, .36f}, {.08f, .80f}, {.10f, 1}}; b.lathe(pr, l == 0 ? 12 : l == 1 ? 8 : 5, {0, 0, 0}, L); if (l < 2) { b.box({-.15f, -.15f, 0}, {.15f, .15f, .07f}, L, 16); b.box({-.14f, -.14f, .90f}, {.14f, .14f, 1}, L, 32); } }
         Proto p; p.name = "jj_balus"; p.nlod = 3; p.dist[0] = 16; p.dist[1] = 45; p.dist[2] = 260; p.radius = .6f; for (int l = 0; l < 3; l++) { p.lod[l].v = m[l].v; p.lod[l].i = m[l].i; } w.addProto(std::move(p)); }
     {   MeshBuilder m; m.tint = {216, 220, 220}; for (int k = 0; k < 7; k++) m.box({(k - 3) * .075f - .025f, -.014f, -.15f}, {(k - 3) * .075f + .025f, .01f, .15f}, L, 8); Proto p; p.name = "jj_flutes"; p.nlod = 1; p.dist[0] = 180; p.radius = .4f; p.shadow = false; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
@@ -167,7 +167,7 @@ void protos2(World& w) {
 void lamp(World& w, const Face& f, float x, float z, float s, int kind) { halls::lantern(w, f, x, z, kind, 230, 0, 3.6f, s); }
 // ---- the entrance as the 4K film shows it (1540 and 1542 s) -------------------------------------------------------------------------
 void addM(World& w, const char* nm, MeshBuilder* m, int n, std::vector<float> d, float r = 2, bool sh = false) { Proto p; p.name = nm; p.nlod = n; p.radius = r; p.shadow = sh; for (int l = 0; l < n; l++) { p.dist[l] = d[l]; p.lod[l].v = m[l].v; p.lod[l].i = m[l].i; } w.addProto(std::move(p)); }
-const Tint IRON{36, 38, 48}, GOLD{128, 90, 34}, GOLDD{72, 50, 24}, NV{40, 40, 42};
+const Tint IRON{36, 38, 48}, GOLD{74, 62, 42}, GOLDD{50, 42, 30}, NV{40, 40, 42};
 // pierced quatrefoils in an iron plate: the plate is dark, the lit glass shows through the four lobes
 void foil(MeshBuilder& b, vec2 c, float r, float a, float y, Tint t, int S) { b.tint = t; for (int k = 0; k < 4; k++) { const float q = a + PI / 4 + k * PI / 2; const vec2 o{c.x + .52f * r * std::cos(q), c.y + .52f * r * std::sin(q)}; std::vector<vec3> p; for (int i = 0; i < S; i++) { float e = 2 * PI * i / S; p.push_back({o.x + .40f * r * std::cos(e), y, o.y + .40f * r * std::sin(e)}); } b.poly(p, M_SIGN); } }
 // the iron screen of a fanlight, seen from the spring of its arch: a band of quatrefoils round the edge, a sunburst inside, and under the doors' ones a scrolled rail and upright bars
