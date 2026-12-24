@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The body of the walker: MakeHuman's base mesh (CC0) drawn into one invented adult by its own shape targets, 1.75 m tall.
-usage: base.py MAKEHUMAN_DATA_DIR OUT.npz      (the directory holds makehuman/data and src/mpfb/data as in the two public repositories)
+usage: base.py MAKEHUMAN_DATA_DIR OUT.npz [cast.json NAME]      (the directory holds makehuman/data and src/mpfb/data as in the two public repositories)
 Out: metres, x ahead, y to the left, z up, the soles at z = 0; joints, bone parents and weights of the 53-bone game rig."""
 import json, os, sys, numpy as np
 D, OUT = sys.argv[1], sys.argv[2]; T = D + '/makehuman/data/targets/'
@@ -20,16 +20,32 @@ def target(name):
         if l[0] != '#' and l.strip(): a = l.split(); d[int(a[0])] = [float(x) for x in a[1:4]]
     return d
 V, VT, F = obj(D + '/makehuman/data/3dobjs/base.obj')
-MALE, MUSCLE, SLIM = .86, .30, .34      # shares of the shapes: a slim, ordinary build
-race = {'caucasian': .46, 'african': .22, 'asian': .32}
-for g, wg in (('male', MALE), ('female', 1 - MALE)):
-    for r, wr in race.items(): V += wg * wr * target('macrodetails/%s-%s-young' % (r, g))
-    for m, wm in (('averagemuscle', 1 - MUSCLE), ('maxmuscle', MUSCLE)):
-        for f, wf in (('averageweight', 1 - SLIM), ('minweight', SLIM)):
-            V += wg * wm * wf * target('macrodetails/universal-%s-young-%s-%s' % (g, m, f)); V += wg * wm * wf * .55 * target('macrodetails/proportions/%s-young-%s-%s-idealproportions' % (g, m, f))
 def both(a, w): V[:] += w * (target(a % 'l') + target(a % 'r'))
-for n, w in (('head/head-oval', .35), ('head/head-scale-horiz-decr', .15), ('nose/nose-hump-incr', .22), ('nose/nose-point-width-decr', .15), ('nose/nose-scale-vert-incr', .10), ('chin/chin-width-incr', .15), ('chin/chin-prominent-incr', .12), ('mouth/mouth-scale-horiz-incr', .12), ('mouth/mouth-angles-up', .20), ('eyebrows/eyebrows-trans-down', .18), ('neck/neck-scale-horiz-decr', .12), ('forehead/forehead-scale-vert-incr', .12)): V += w * target(n)
-for n, w in (('cheek/%s-cheek-bones-incr', .22), ('cheek/%s-cheek-volume-decr', .18), ('eyes/%s-eye-scale-decr', .10), ('ears/%s-ear-wing-decr', .25)): both(n, w)
+def player():
+  MALE, MUSCLE, SLIM = .86, .30, .34      # shares of the shapes: a slim, ordinary build
+  race = {'caucasian': .46, 'african': .22, 'asian': .32}
+  for g, wg in (('male', MALE), ('female', 1 - MALE)):
+      for r, wr in race.items(): V[:] += wg * wr * target('macrodetails/%s-%s-young' % (r, g))
+      for m, wm in (('averagemuscle', 1 - MUSCLE), ('maxmuscle', MUSCLE)):
+          for f, wf in (('averageweight', 1 - SLIM), ('minweight', SLIM)):
+              V[:] += wg * wm * wf * target('macrodetails/universal-%s-young-%s-%s' % (g, m, f)); V[:] += wg * wm * wf * .55 * target('macrodetails/proportions/%s-young-%s-%s-idealproportions' % (g, m, f))
+  for n, w in (('head/head-oval', .35), ('head/head-scale-horiz-decr', .15), ('nose/nose-hump-incr', .22), ('nose/nose-point-width-decr', .15), ('nose/nose-scale-vert-incr', .10), ('chin/chin-width-incr', .15), ('chin/chin-prominent-incr', .12), ('mouth/mouth-scale-horiz-incr', .12), ('mouth/mouth-angles-up', .20), ('eyebrows/eyebrows-trans-down', .18), ('neck/neck-scale-horiz-decr', .12), ('forehead/forehead-scale-vert-incr', .12)): V[:] += w * target(n)
+  for n, w in (('cheek/%s-cheek-bones-incr', .22), ('cheek/%s-cheek-volume-decr', .18), ('eyes/%s-eye-scale-decr', .10), ('ears/%s-ear-wing-decr', .25)): both(n, w)
+def other(c):
+    """somebody else of the cast: female, age (0 young, 1 old), weight and muscle (-1..1, 0 average), race: shares, face: {target: share}; a target with %s is meant for both sides"""
+    F_, A_, W_, M_ = c['female'], c['age'], c['weight'], c['muscle']; ws = [('averageweight', 1 - abs(W_)), ('maxweight' if W_ > 0 else 'minweight', abs(W_))]; ms = [('averagemuscle', 1 - abs(M_)), ('maxmuscle' if M_ > 0 else 'minmuscle', abs(M_))]
+    for g, wg in (('female', F_), ('male', 1 - F_)):
+        for a, wa in (('young', 1 - A_), ('old', A_)):
+            if wg * wa <= 0: continue
+            for r_, wr in c['race'].items(): V[:] += wg * wa * wr * target('macrodetails/%s-%s-%s' % (r_, g, a))
+            for m, wm in ms:
+                for f, wf in ws:
+                    if wm * wf > 0: V[:] += wg * wa * wm * wf * target('macrodetails/universal-%s-%s-%s-%s' % (g, a, m, f)); V[:] += wg * wa * wm * wf * c.get('ideal', .3) * target('macrodetails/proportions/%s-%s-%s-%s-idealproportions' % (g, a, m, f))
+    for n, w in c['face'].items():
+        if '%s' in n: both(n, w)
+        else: V[:] += w * target(n)
+if len(sys.argv) > 4: other(json.load(open(sys.argv[3]))[sys.argv[4]])
+else: player()
 ring = {}
 for g, f in F:
     if g.startswith('joint-'): ring.setdefault(g, set()).update(i for i, _ in f)
