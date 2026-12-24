@@ -47,12 +47,14 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* BARK_SCALE: the old bark low on a London plane; the shader lays it under the pale skins of BARK_PLANE */ {L_BARK_SCALE, 1.2f, 1, 0, 1, 1.62f, 1.58f, 1.95f, 0},
     /* BRICK_PRESSED: Lerner's smooth crimson brick, Flemish bond, course 67 mm, pair 310 (feb21 1586); gbuffer.frag evens its bricks and gives it its mortar */ {Mat(L_BRICK_CHAPEL), 1.86f, 1, 0, .8f, 1, 1, 1, 1},
     /* ROCK: the bare face of Manhattan schist, on the outcrops of Morningside Park and on single stones of its great wall; a tint of 160 is its own colour */ {L_ROCK, 2.f, -1.f, 0, 1.f, 1.20f, 1.23f, 1.29f, 1},
+    /* ROOFPALE: the white and silver coatings of the city's flat roofs */ {M_CONCRETE, 5.f, 1, 0, .7f, 2.98f, 3.11f, 3.36f, 3},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
 const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .008f, .0f, .026f, .0125f, .024f};
 // brickwork sheets laid by tools/cook_walls.py: pairs (or bricks) across the sheet, then courses + 100 x bond (1 Flemish, 2 running, 3 running with a header course every sixth)
 const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {10, 214}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
+static bool readAny(const char* stem, std::vector<uint8_t>& d) { return readFile(assetPath(std::string("assets/world/") + stem + ".bin"), d); }
 static bool readWorld(const char* stem, std::vector<uint8_t>& d) { std::string p = assetPath(std::string("assets/world/") + stem); return readFile(p + ".bin", d) || packRead(p + ".pak", d); }      // the web bundle ships these packed
 bool loadWorld(World& w) {
     Reader r;
@@ -65,6 +67,8 @@ bool loadWorld(World& w) {
         int m = r.get<int>(); b.surf.resize(m); b.lo = {1e9f, 1e9f, 1e9f}; b.hi = {-1e9f, -1e9f, -1e9f};
         for (auto& s : b.surf) { s.t = char(r.get<uint8_t>()); int k = r.get<uint8_t>(); s.p.resize(k); for (auto& p : s.p) { p.x = r.get<int16_t>() * .01f + b.c.x; p.y = r.get<int16_t>() * .01f + b.c.y; p.z = r.get<int16_t>() * .01f + b.z0; b.lo = vmin(b.lo, p); b.hi = vmax(b.hi, p); } }
     }
+    // how pale each flat roof is: medians of the state's orthophoto of 2022, made by tools/cook_rooftone.py
+    r = Reader(); if (readAny("rooftone", r.d)) { std::map<int, size_t> at; for (size_t k = 0; k < w.bld.size(); k++) at.emplace(w.bld[k].bin, k); int k = r.get<int>(); while (k-- > 0) { int bin = r.get<int>(), i = r.get<uint16_t>(); uint8_t t[3]; for (uint8_t& c : t) c = r.get<uint8_t>(); auto q = at.find(bin); if (q != at.end() && size_t(i) < w.bld[q->second].surf.size()) memcpy(w.bld[q->second].surf[size_t(i)].tone, t, 3); } }
     r = Reader(); if (!readWorld("ground", r.d)) return false;
     n = r.get<int>();
     for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& v = w.ground[name]; v.resize(t); if (t) memcpy(v.data(), &r.d[r.p], size_t(t) * 36); r.p += size_t(t) * 36; }
@@ -72,6 +76,7 @@ bool loadWorld(World& w) {
     w.feat = Json::parse(readText(assetPath("assets/world/features.json")));
     auto& T = w.feat["trees"]; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; bool twin = false; for (auto& o : w.trees) twin |= std::fabs(o.p.x - t[0].f()) < .9f && std::fabs(o.p.y - t[1].f()) < .9f; if (twin) continue;      // the registers list some trees twice
         w.trees.push_back({{t[0].f(), t[1].f(), t[4].f()}, t[2].f() * .0254f, t[3].s}); }
+    correctTrees(w.trees);
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
