@@ -49,7 +49,7 @@ void main() {
         for (int i = 0; i < 4; i++) { float f = i == 0 ? .055 : i == 1 ? .17 : i == 2 ? .55 : 1.7, A = 1. - smoothstep(.15, .6, w * f * (1. + 3. * sat(.2 - V.z) * 5.)); if (A <= 0.) break; vec2 u = q * f + wd * t * (.5 + f); g += A * (i < 2 ? .35 : .9) * vec2(vnoise(u + vec2(.25, 0)) - vnoise(u - vec2(.25, 0)), vnoise(u + vec2(0, .25)) - vnoise(u - vec2(0, .25))); }
         float gust = vnoise(q * vec2(.0021, .0009) + t * .004) * .6 + vnoise(q * vec2(.009, .0035) + 5.) * .4; float sl = mix(.03, .085, gust); N = normalize(vec3(g * .12 - V.xy * sl * .8, 1.)); rough = mix(.16, .30, gust); col = vec3(.030, .040, .038); ao = 1.; emit = skyOn(vec3(0, 0, 1)) * vec3(.30, .27, .20) * uFogCol.w * pow(1. - sat(V.z), 5.) * (.35 + .65 * smoothstep(-.2, .9, V.y));      // the bright low sky of light.frag in it
     }
-    if (what != 3) { float far = smoothstep(1200., 6500., dist); col = mix(col, dot(col, vec3(.25, .65, .1)) * vec3(.90, 1., 1.14), .72 * far) * (1. - .30 * far); }      // through kilometres of air the drone films keep dark from light, hardly red from grey
+    if (what != 3) { float far = smoothstep(1000., 4500., dist); col = mix(col, dot(col, vec3(.25, .65, .1)) * vec3(.90, 1., 1.14), .8 * far) * (1. - .42 * smoothstep(900., 2400., dist) * (1. - .4 * smoothstep(4000., 7500., dist))); }      // through kilometres of air the drone films keep dark from light, hardly red from grey
     float sun = sunAt(vP, N);
     if (what == 1 || what == 2) N = normalize(N + V * (.45 * sat(1. - dot(N, V) * 4.) * sat(dist / 900.)));      // parapets, gables, hedges: seen flat, a town shows its sides and does not gleam
     o0 = vec4(sqrt(sat3(col)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, max(sun, .0));
