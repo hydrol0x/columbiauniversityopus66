@@ -12,10 +12,17 @@ void northHeights(World& w) {      // right after the terrain is read: the 4 m g
     g.h = h;
 }
 float northShift(const World& w, float x, float y) { if (y <= 640 || oldNear.z.empty()) return 0; return (w.terrain.nearG.in(x, y) ? w.terrain.nearG.at(x, y) : w.terrain.farG.at(x, y)) - (oldNear.in(x, y) ? oldNear.at(x, y) : oldFar.at(x, y)); }      // what was baked over the old heights moves by this
-bool northBox(float x, float y) { return y > 640 && y < 980 && x < 180 && x > (y < 700 ? -300 : -470); }      // here horizon.cpp leaves out its coarse land
+bool northBox(float x, float y) { return y > 640 && y < 980 && x < 180 && x > (y < 700 ? -300 : -640); }      // here horizon.cpp leaves out its coarse land
+const Json& northRiver() { static const Json N = Json::parse(readText(assetPath("assets/world/north_river.json"))); return N; }
+void northJson(Json& J) {      // parkway, railway, rails and lamps of Riverside Park go on beyond its survey's end at y = 700
+    const Json& N = northRiver(); auto at = [](Json& q, const char* k) -> Json* { for (auto& p : q.o) if (p.first == k) return &p.second; return nullptr; }; auto app = [&](Json* to, const Json& from) { if (to) to->a.insert(to->a.end(), from.a.begin(), from.a.end()); }; auto before = [](Json& line, const Json& add) { line.a.insert(line.a.begin(), add.a.rbegin(), add.a.rend()); };
+    if (Json* P = at(J, "parkway")) for (auto& q : P->a) { Json* c = at(q, "center"); if (!c || c->a.empty() || q["lanes"].f() < 3) continue; if (q["dir"].s == "S") before(c->a[0], N["parkway"]["S"]); else app(&c->a[0], N["parkway"]["N"]); }
+    app(at(J, "guardrails"), N["guardrails"]); app(at(J, "parkway_lamps"), N["lamps"]); if (Json* s = at(J, "shore")) if (Json* l = at(*s, "line")) if (!l->a.empty()) before(l->a[0], N["shore"]);
+    if (Json* r = at(J, "rail")) if (Json* t = at(*r, "open_tracks")) for (auto& l : t->a) for (auto& q : N["tracks"].a) if (l.size() && std::fabs(l[0][0].f() - q[0][0].f()) < 2.2f && l[0][1].f() > 699) { before(l, q); break; }
+}
 void northGround(World& w) {      // called by loadWorld before the ground is indexed
     Reader r; if (!readFile(assetPath("assets/world/north_ground.bin"), r.d)) { fprintf(stderr, "missing assets/world/north_ground.bin\n"); return; }
     int n = r.get<int>(); for (int k = 0; k < n; k++) { std::string s = r.str(); int t = r.get<int>(); std::vector<SurfTri> v; v.resize(size_t(t)); if (t) memcpy(&v[0], &r.d[r.p], size_t(t) * sizeof(SurfTri)); r.p += size_t(t) * sizeof(SurfTri); if (s.compare(0, 3, "rp_") == 0) riversideAdd(w, s.c_str(), v); else { auto& o = w.ground[s]; o.insert(o.end(), v.begin(), v.end()); } }
     n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); for (vec3 p : {vec3{q[0], q[1], q[2]}, vec3{q[4], q[5], q[6]}, vec3{q[4], q[5], q[7]}, vec3{q[0], q[1], q[3]}}) w.curbFaces.push_back(p); }
-    std::vector<std::string> sp; n = r.get<int>(); for (int k = 0; k < n; k++) sp.push_back(r.str()); n = r.get<int>(); for (int k = 0; k < n; k++) { const float x = r.get<float>(), y = r.get<float>(), d = r.get<float>(); w.trees.push_back({{x, y, 0}, d, sp[size_t(r.get<float>())]}); }
+    std::vector<std::string> sp; n = r.get<int>(); for (int k = 0; k < n; k++) sp.push_back(r.str()); n = r.get<int>(); for (int k = 0; k < n; k++) { float x = r.get<float>(); const float y = r.get<float>(), d = r.get<float>(); if (y > 846 && x > -430.4f && x < -399.6f) x = x < -415 ? -431.6f : -398.4f; /* beside the viaduct, not in it */ w.trees.push_back({{x, y, 0}, d, sp[size_t(r.get<float>())]}); }
 }

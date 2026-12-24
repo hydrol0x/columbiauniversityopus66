@@ -97,7 +97,7 @@ float World::groundZ(float x, float y) const {
     for (auto& s : stairR) if (x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]) { float u = (x - s.r[0]) / (s.r[2] - s.r[0]), v = (y - s.r[1]) / (s.r[3] - s.r[1]); bool ns = s.d == 'N' || s.d == 'S'; float along = s.d == 'N' ? v : s.d == 'S' ? 1 - v : s.d == 'E' ? u : 1 - u, across = ns ? u : v; best = std::max(best, mixf(mixf(s.a[0], s.a[1], across), mixf(s.b[0], s.b[1], across), along)); }
     return best > -1e8f ? best : terrain.at(x, y);
 }
-bool overDeck(float x, float y) { return x > 120.3f && x < 148.5f && y > -71.2f && y < -13.2f; }
+bool overDeck(float x, float y) { return (x > 120.3f && x < 148.5f && y > -71.2f && y < -13.2f) || (x > -427.6f && x < -402.4f && y > 881.f && y < 1180); }      // Revson's deck; the viaduct of Riverside Drive
 float World::streetZ(float x, float y) const {
     if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
 }

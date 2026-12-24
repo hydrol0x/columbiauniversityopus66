@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Heights and crowns north of y = 640 from the 2017 NYC topobathymetric lidar -> assets/world/north_z.bin (4 m grid of the bare ground, centimetres) and RIVERCACHE/north_crowns.npy.
+"""Heights and crowns north of y = 640 from the 2017 NYC topobathymetric lidar -> assets/world/north_z.bin (4 m grid of the bare ground, centimetres) and RIVERCACHE/north_crowns.npy; for the strip between the park's bank and the river also
+RIVERCACHE/north_river.npz: the ground without the raised parkway (with a clean step at the walls along 125th Street) and the parkway's own surface, both on 1 m grids.
   cook_north_z.py LAZDIR RIVERCACHE [WORLDDIR]      (LAZDIR: tiles 992235 and 995235, as cook_riverside.py fetches them). Run before cook_north.py."""
-import sys, os, struct, numpy as np, laspy
+import sys, os, struct, json, numpy as np, laspy, shapely
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
 from scipy.interpolate import griddata
 from scipy.ndimage import gaussian_filter, maximum_filter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from frame import sp2loc, FT
+from frame import sp2loc, ll2loc, FT
 LAZ, RIV = sys.argv[1:3]; OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, "..", "assets", "world")
 P = []
 for t in ("992235", "995235"):
@@ -17,5 +20,10 @@ def raster(p, x0, y0, st, w, h, q):      # quantile of the heights in every cell
 def fill(Z): n = np.isnan(Z); J, I = np.mgrid[0:Z.shape[0], 0:Z.shape[1]]; A = griddata((I[~n], J[~n]), Z[~n], (I, J), "linear"); return np.where(np.isnan(A), griddata((I[~n], J[~n]), Z[~n], (I, J), "nearest"), A)
 Z = gaussian_filter(fill(raster(P[P[:, 3] == 2], -600, 636, 2, 401, 175, .5)), .8)[::2, ::2]
 with open(f"{OUT}/north_z.bin", "wb") as f: f.write(struct.pack("<fffii", -600, 636, 4, Z.shape[1], Z.shape[0]) + np.rint(Z * 100).astype("<i2").tobytes())
-q = P[(P[:, 0] < -296) & (P[:, 0] > -474) & (P[:, 1] > 696) & np.isin(P[:, 3], (1, 2))]; G = fill(raster(q[q[:, 3] == 2], -474, 696, 1, 179, 290, .5)); T = raster(q, -474, 696, 1, 179, 290, .95); H = gaussian_filter(np.where(np.isnan(T), 0, np.clip(T - G, 0, 32)), 1.0)
-j, i = np.nonzero((H == maximum_filter(H, 7)) & (H > 6)); np.save(os.path.join(RIV, "north_crowns.npy"), np.c_[i - 474., j + 696., H[j, i]]); print("grid", Z.shape, "crowns", len(i))
+q = P[(P[:, 0] < -296) & (P[:, 0] > -474) & (P[:, 1] > 636) & np.isin(P[:, 3], (1, 2))]; G = fill(raster(q[q[:, 3] == 2], -474, 636, 1, 179, 350, .5)); T = raster(q, -474, 636, 1, 179, 350, .95); H = gaussian_filter(np.where(np.isnan(T), 0, np.clip(T - G, 0, 32)), 1.0)
+j, i = np.nonzero((H == maximum_filter(H, 7)) & (H > 6)); np.save(os.path.join(RIV, "north_crowns.npy"), np.c_[i - 474., j + 636., H[j, i]]); print("grid", Z.shape, "crowns", len(i))
+
+# west of x = -466: ground beside and below the parkway, and its carriageways
+hw = unary_union([Polygon([ll2loc(*q[:2]) for q in p[0]]).buffer(0) for f in json.load(open(f"{RIV}/roadbed.geojson"))["features"] for p in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) if len(p[0]) > 2000]).intersection(shapely.box(-580, 690, -460, 990)); hw = hw.buffer(.7).buffer(-.7)
+q = P[(P[:, 0] < -462) & (P[:, 1] > 692) & np.isin(P[:, 3], (2, 17))]; inn = shapely.contains_xy(hw.buffer(-.4), q[:, 0], q[:, 1]); far = ~shapely.contains_xy(hw.buffer(1.3), q[:, 0], q[:, 1]) & (q[:, 3] == 2)
+deck = gaussian_filter(fill(raster(q[inn], -600, 692, 1, 139, 298, .5)), 1.2); a, b = (fill(raster(q[far & m], -600, 692, 1, 139, 298, .5)) for m in (q[:, 1] < 937.5, q[:, 1] > 941)); np.savez(os.path.join(RIV, "north_river.npz"), deck=deck.astype("f4"), south=gaussian_filter(a, .8).astype("f4"), north=gaussian_filter(b, .8).astype("f4")); print("river strip", deck[:, 60:100].min(), deck[:, 60:100].max())

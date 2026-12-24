@@ -1,7 +1,7 @@
 // Everything past the surveyed blocks: open ground to the horizon, the Hudson, the New Jersey Palisades and the George Washington Bridge.
 #include "world.h"
 static float lerpTable(const std::vector<vec2>& t, float y) { if (y <= t.front().x) return t.front().y; for (size_t i = 1; i < t.size(); i++) if (y <= t[i].x) return mixf(t[i - 1].y, t[i].y, (y - t[i - 1].x) / (t[i].x - t[i - 1].x)); return t.back().y; }
-static float shoreNY(float y) { static const std::vector<vec2> t{{-9000, -560}, {-2000, -585}, {400, -600}, {1000, -665}, {2000, -830}, {3000, -930}, {4700, -1090}, {9000, -1500}}; return lerpTable(t, y); }
+static float shoreNY(float y) { static const std::vector<vec2> t{{-9000, -560}, {-2000, -585}, {400, -600}, {700, -575}, {1000, -540}, {1250, -518}, {1500, -488}, {1570, -495}, {1600, -655}, {2030, -674}, {2140, -645}, {2160, -527}, {2600, -520}, {3400, -700}, {4700, -1090}, {9000, -1500}}; return lerpTable(t, y); }
 static float shoreNJ(float y) { static const std::vector<vec2> t{{-9000, -1850}, {-2500, -1960}, {0, -1985}, {2500, -2090}, {4550, -2230}, {9000, -2650}}; return lerpTable(t, y); }
 static float n1(float x, uint32_t s) { int i = int(std::floor(x)); float f = x - i; f = f * f * (3 - 2 * f); auto h = [&](int k) { return float(hash2(uint32_t(k), s) & 0xffff) / 65535.f; }; return mixf(h(i), h(i + 1), f); }
 static float palisade(float y) { return 62 + 16 * n1(y / 900, 5) + 7 * n1(y / 140, 6); }
@@ -17,7 +17,7 @@ void buildHorizon(World& w) {
     land(-620, -700, -480, 640, 10); land(470, -700, 540, 640, 14); land(-1100, 640, 540, 700, 20); land(-620, -760, 540, -700, 20); land(-620, -3280, 3000, -760, 40); land(-1100, 700, 3000, 3680, 40); land(540, -760, 3000, 700, 40);
     m.tint = {150, 146, 140}; for (float y = 3680; y < 9000; y += 380) quad(shoreNY(y), y, 3000, y + 380, 30, 18, 18, 30, M_ASPHALT); quad(-560, -9000, 9000, -3280, 8, 8, 8, 8, M_ASPHALT); quad(3000, -3280, 9000, 9000, 8, 8, 8, 8, M_ASPHALT);
     // rip-rap edge, then the river
-    for (float y = -9000; y < 9000; y += 100) { float a = shoreNY(y), b = shoreNY(y + 100), c = shoreNJ(y), d = shoreNJ(y + 100); if (y >= -700 && y < 700) a = b = -537;      // Riverside Park has its own shore; the river runs in under its stones
+    for (float y = -9000; y < 9000; y += 100) { float a = shoreNY(y), b = shoreNY(y + 100), c = shoreNJ(y), d = shoreNJ(y + 100); if (y >= -700 && y < 1000) a = b = -537;      // Riverside Park has its own shore; the river runs in under its stones
         else { m.tint = {150, 145, 138}; m.quad({a - 4, y, .3f}, {a, y, Z(a, y)}, {b, y + 100, Z(b, y + 100)}, {b - 4, y + 100, .3f}, M_SCHIST); } m.tint = {}; const int n = 6; for (int k = 0; k < n; k++) { float s = float(k) / n, t = float(k + 1) / n; m.quad({mixf(c, a - 3, s), y, .6f}, {mixf(c, a - 3, t), y, .6f}, {mixf(d, b - 3, t), y + 100, .6f}, {mixf(d, b - 3, s), y + 100, .6f}, M_WATER); } }
     // New Jersey: flat shore road, wooded talus, basalt cliff, wooded plateau
     const float st = 45; for (float y = -8900; y < 8900; y += st) {
