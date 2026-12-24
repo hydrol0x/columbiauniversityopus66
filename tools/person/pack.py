@@ -3,8 +3,8 @@
 corner: 3 f32 place, normal 10:10:10:2, 2 u16 uv, 4 u8 bones, 4 u8 weights, u8 layer u8 kind u8 shade u8 tint"""
 import os, struct, numpy as np
 from skeleton import *
-KIND = dict(plain=0, skin=1, hair=2, eye=3, denim=4, knit=5, shell=6, rubber=7, leather=8)
-TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, umbrella=5, cap=6, eyes=7, bare=0, tights=3, skirt=8, tail=2, coat=2, tote=5, peak=6, helmet=6, sling=5, bikeframe=5, caseshell=5, towel=5)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
+KIND = dict(plain=0, skin=1, hair=2, eye=3, denim=4, knit=5, shell=6, rubber=7, leather=8, flesh=9)
+TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, umbrella=5, cap=6, eyes=7, bare=0, tights=3, skirt=8, tail=2, coat=2, jacket=8, scarf=6, tote=5, peak=6, helmet=6, sling=5, bikeframe=5, caseshell=5, towel=5)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
 def tint(name): return next((t for k, t in TINT.items() if name.startswith(k)), 7)
 def packn(n):
     q = np.round(np.clip(n, -1, 1) * 511).astype(int) & 1023; return (q[:, 0] | q[:, 1] << 10 | q[:, 2] << 20).astype('<u4')
