@@ -67,6 +67,7 @@ static const Leafage kLeafage[] = {{0, 0, 2, .52f, .32f, 1, 1}, {1, 0, 1, .46f, 
 // The registers and the films do not always agree. Moved, renamed or gone: old place, new place, girth in inches, name (0: gone). An old place far out of the world: a tree the registers lack.
 struct Correct { vec2 at, to; float in; const char* sp; };
 static const Correct kCorrect[] = {
+    {{52.4f, -222.8f}, {52.4f, -222.8f}, 9, "Gate Japanese Maple|h6.0 v0 =Norway Maple"}, {{52.7f, -231.7f}, {52.9f, -231.9f}, 8, "Gate Japanese Maple|h5.8 v1"},      // sept 308, 312, 316
     {{-65.6f, -54.4f}, {-67.05f, -52.2f}, 40, "Red Oak|=Late Oak"}, {{-97.3f, -34.2f}, {-97.3f, -34.2f}, 9, "Old Japanese Maple|h5.0 =Norway Maple"}, {{-97.2f, -44.1f}, {-97.2f, -44.1f}, 9, "Old Japanese Maple|h5.3 =Norway Maple"},      // sept 1662, 1564
     {{80.f, -222.2f}, {80.6f, -223.f}, 18, "Lawn Maple|h14 =Norway Maple"},      // sept 336: one old wide maple before Wallach
     {{80.85f, -157.f}, {80.2f, -159.6f}, 20, "American Elm"}, {{80.2f, -165.6f}, {80.2f, -168.1f}, 25, "American Elm"}, {{94.4f, -163.f}, {91.3f, -159.2f}, 24, "American Elm"}, {{92.f, -168.9f}, {90.9f, -168.6f}, 20, "American Elm"},      // before John Jay: feet crossed from sept 376 to 428, each stands within 0.5 m of a trunk in the lidar
@@ -93,7 +94,7 @@ struct Wood {
     bool hold(vec3& p, float most, float far) const { const auto o = key(p); const int m = int(far / c) + 1; float b = far; vec3 w{}; for (int r = 0; r <= m && b > (r - 1) * c; r++) for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) for (int k = -r; k <= r; k++) { if (std::max(std::abs(i), std::max(std::abs(j), std::abs(k))) != r) continue; auto it = at.find({o[0] + i, o[1] + j, o[2] + k}); if (it != at.end()) for (auto& q : it->second) { const float d = length(q - p); if (d < b) { b = d; w = q; } } } if (b >= far) return false; if (b > most) p = w + (p - w) * (most / b); return true; }
 };
 static Build buildOf(const Habit& h, const char* kin, const Shape* f) {
-    auto is = [&](const char* n) { return !strcmp(kin, n); }; const float k = clampf(h.dbh / .6f, .25f, 1.25f), rel = clampf(h.dbh / .5f, .4f, 1);
+    auto is = [&](const char* n) { return !strcmp(kin, "acer2") ? !strcmp(n, "acer") : !strcmp(kin, n); }; const float k = clampf(h.dbh / .6f, .25f, 1.25f), rel = clampf(h.dbh / .5f, .4f, 1);
     if (f && !strcmp(f->id, "leE")) return {.95f, 8, .34f, .06f, .085f, 6, 6, 0, 2, .021f, .50f};      // roots like buttresses
     if (f && !strcmp(f->id, "loO")) return {.55f, 7, .22f, .05f, .07f, 6, 5, 0, 2, .022f, .60f};
     if (f && !strcmp(f->id, "buT")) return {.16f, 7, .12f, .06f, .09f, 30, 5, 0, 3, .038f, .5f};
@@ -109,7 +110,7 @@ static Build buildOf(const Habit& h, const char* kin, const Shape* f) {
     return {.12f * k + .08f, 5, .16f, .06f, .07f, 3, 4, 0, 1, 0, .55f, .5f};      // smooth barks
 }
 static void makeTree(World& w, const Habit& h, int var, const Shape* shape = nullptr) {
-    Grow G(h, shape ? 900 + int(shape - kShapes) : int(&h - H) * 10 + var + 1); if (shape && *shape->limbs) G.steer(*shape); else G.build(shape); if (shape && settled(*shape)) G.settle(*shape); std::string id = std::string(h.id) + char('0' + var); auto kin = [&](const char* n) { return !strcmp(shape ? shape->habit : h.id, n); }; std::vector<Bump> bumps; if (h.bole > 1) { int nb = kin("old") || kin("oak") ? 7 : 4; for (int k = 0; k < nb; k++) bumps.push_back({h.bole * G.g.range(.35f, 1.05f), G.g.range(-PI, PI), h.dbh * G.g.range(.16f, .34f), h.dbh * G.g.range(.03f, .10f)}); }
+    Grow G(h, shape ? 900 + int(shape - kShapes) : int(&h - H) * 10 + var + 1); if (shape && *shape->limbs) G.steer(*shape); else G.build(shape); if (shape && settled(*shape)) G.settle(*shape); std::string id = std::string(h.id) + char('0' + var); auto kin = [&](const char* n) { const char* id = shape ? shape->habit : h.id; return !strcmp(id, "acer2") ? !strcmp(n, "acer") : !strcmp(id, n); }; std::vector<Bump> bumps; if (h.bole > 1) { int nb = kin("old") || kin("oak") ? 7 : 4; for (int k = 0; k < nb; k++) bumps.push_back({h.bole * G.g.range(.35f, 1.05f), G.g.range(-PI, PI), h.dbh * G.g.range(.16f, .34f), h.dbh * G.g.range(.03f, .10f)}); }
     // Wood: "tree_" is drawn to 60 m, "trefar_" beyond; each leaves the other's range empty, which gives four levels of detail out of three slots.
     Proto P, Q, F; F.name = "shoot_" + id; F.tree = true; F.nlod = 2; F.dist[0] = 16; F.dist[1] = 60; P.name = "tree_" + id; Q.name = "trefar_" + id; for (Proto* p : {&P, &Q}) { p->tree = true; p->nlod = 3; } P.dist[0] = 16; P.dist[1] = 60; P.dist[2] = 1400; Q.dist[0] = 60; Q.dist[1] = 170; Q.dist[2] = 1400;
     Rng g(uint64_t(var) + 5); float fine = 0; std::vector<std::pair<int, int>> root(G.s.size(), {-1, 0}); for (size_t k = 0; k < G.s.size(); k++) for (auto& c : G.s[k].kids) root[size_t(c.second)] = {int(k), c.first};
