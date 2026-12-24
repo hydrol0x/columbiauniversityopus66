@@ -2,7 +2,7 @@
 // great wall, long grass along the walks. How green a slope is (parkGreen) is worked out once and shared with the ground (shaders/gbuffer.frag: slopeGrass).
 #include "campus.h"
 namespace {
-struct Part { float X0, Y0; int W, H; std::vector<uint8_t> kind; std::vector<float> path, lawn; }; Part gP[2] = {{230, -600, 320, 1075, {}, {}, {}}, {-650, -712, 350, 1424, {}, {}, {}}};      // Morningside, Riverside: rasters of one metre
+struct Part { float X0, Y0; int W, H; std::vector<uint8_t> kind; std::vector<float> path, lawn; }; Part gP[2] = {{230, -600, 320, 1075, {}, {}, {}}, {-650, -712, 350, 1712, {}, {}, {}}};      // Morningside, Riverside: rasters of one metre
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 size_t cell(const Part& P, float x, float y) { int i = std::clamp(int(x - P.X0), 0, P.W - 1), j = std::clamp(int(y - P.Y0), 0, P.H - 1); return size_t(j) * size_t(P.W) + size_t(i); }
 void mark(const World& w, Part& P, const char* n, uint8_t k) { auto it = w.ground.find(n); if (it == w.ground.end()) return; for (auto& t : it->second) { float lx = std::min({t.a.x, t.b.x, t.c.x}), hx = std::max({t.a.x, t.b.x, t.c.x}), ly = std::min({t.a.y, t.b.y, t.c.y}), hy = std::max({t.a.y, t.b.y, t.c.y}); if (hx < P.X0 || lx > P.X0 + P.W || hy < P.Y0 || ly > P.Y0 + P.H) continue; int m = std::clamp(int(std::max(hx - lx, hy - ly) * 2.5f) + 1, 1, 24); for (int i = 0; i <= m; i++) for (int j = 0; i + j <= m; j++) { float u = float(i) / m, v = float(j) / m; P.kind[cell(P, t.a.x + (t.b.x - t.a.x) * u + (t.c.x - t.a.x) * v, t.a.y + (t.b.y - t.a.y) * u + (t.c.y - t.a.y) * v)] = k; } } }
