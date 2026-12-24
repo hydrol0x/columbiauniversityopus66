@@ -60,11 +60,13 @@ Brick pave(vec2 p, int kind) {
     if ((e.x & 4095u) != 4095u) {
         vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy; float a = float(e.x & 4095u) * .00153548127; vec2 d = vec2(cos(a), sin(a)); float o = dot(f, vec2(-d.y, d.x)) + float(e.y & 4095u) * .001 - 2., low = -.03; uint ph = e.x >> 12u | (e.y >> 12u & 1u) << 4u; int kerb = int(e.w >> 14u); bool two = kerb == 1 && zone < 3 && p.y > 52.; float W = zone > 4 ? FW : PW, B = two ? PL + PW : kerb == 3 ? PL + 2. * PW : float(kerb) * W;
         if ((e.z & 4095u) != 4095u) { float a2 = float(e.z & 4095u) * .00153548127; vec2 d2 = vec2(cos(a2), sin(a2)); float o2 = dot(f, vec2(-d2.y, d2.x)) + float(e.w & 4095u) * .001 - 2.; bool notch = (e.w >> 13u & 1u) == 1u; if (notch) low = -.17; /* bricks at a mitre reach the round of the kerb */ uint ph2 = e.z >> 12u | (e.w >> 12u & 1u) << 4u;
-            if (notch ? o2 > o : o <= low || o2 > low && (ph == 31u ? ph2 == 31u && o2 < o || ph2 != 31u && (o2 < B || o >= B) : ph2 == 31u ? o >= B : o2 < o)) { d = d2; o = o2; ph = ph2; } }      // the border along the kerb runs through, a band across the walk (31) ends at it
+            bool k1 = ph > 29u, k2 = ph2 > 29u, t; float B1 = ph == 30u ? 3. * PW : B, B2 = ph2 == 30u ? 3. * PW : B;      // 31: a band across the walk, 30: three courses along. The border on the kerb runs through and bands end at it; where two bands meet the one running uptown goes through
+            if (notch) t = o2 > o; else if (k1 && k2 && abs(dot(d, d2)) < .5) t = min(o, o2) < low ? o2 < o : abs(d2.y) > .5 ? o2 < B2 : o >= B1; else t = o <= low || o2 > low && (k1 == k2 ? o2 < o : k1 && o2 < B2 || o >= B1);
+            if (t) { d = d2; o = o2; ph = ph2; } } if (ph == 30u) { kerb = 0; two = false; W = PW; B = 3. * PW; }
         if (kind > 0) gap = abs(o); else if (o > low) {
-            float u = dot(p, d) + (ph > 0u && ph < 31u ? float(ph - 1u) * .0137667 : 0.), s = 3.; o = max(o, 0.); if (two) { o += PW; B += PW; kerb = 3; }      // 3: a course set across between two along the kerb; before Uris Hall it touches the kerb. On a curve the bricks are counted along it
+            float u = dot(p, d) + (ph > 0u && ph < 30u ? float(ph - 1u) * .0142414 : 0.), s = 3.; o = max(o, 0.); if (two) { o += PW; B += PW; kerb = 3; }      // 3: a course set across between two along the kerb; before Uris Hall it touches the kerb. On a curve the bricks are counted along it
             if (o < B) { Brick b; float c = o - PW; if (kerb == 3 && c > 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(two ? o - PW : o, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
-        } else if (ph == 31u) gap = -o;
+        } else if (ph > 29u) gap = -o;
     }
     if (kind == 2) {
         const float LS = .236; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .24 * (hash12(vec2(e.x, row)) - .5); e.y += .24 * (hash12(vec2(e.y, row)) - .5); e.z += .24 * (hash12(vec2(e.z, row)) - .5); e.w += .24 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall
