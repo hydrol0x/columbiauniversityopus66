@@ -1,4 +1,5 @@
-// The kept world, see kept.h. One file: sections of blocks of up to a megabyte, each packed for itself and with a number that tells whether it is whole; at the end a list of them all.
+// The kept world, see kept.h. One file for the world and one for every part, all under one name: KEY.world.world, KEY.walls.world ... So a start that needs a part which no other start has made (the walk needs walls, a
+// picture does not) only adds that one, and of a damaged file only that part is made anew. A file: blocks of up to a megabyte, each packed for itself and with a number that tells whether it is whole; at the end a list of them.
 #include "kept.h"
 #include "core.h"
 #include "load.h"
@@ -62,9 +63,10 @@ static bool loosen(const uint8_t* s, size_t m, uint8_t* d, size_t n) {
 }
 // ---- the file --------------------------------------------------------------------------------------------------
 struct Block { uint64_t at, sum; uint32_t size, plain, stride /* 0: as it was */, unused; };
-struct Section { std::string name; uint64_t small; std::vector<Block> block; };
+struct Section { uint64_t small = 0; std::vector<Block> block; };
 static const uint64_t MARK = 0x3130544B4E524F4Dull; static const size_t PIECE = 1 << 20;
-static std::string gName, gPart; static FILE* gOut = nullptr; static uint64_t gAt = 0; static bool gFailed = false, gUnfit = false; static std::vector<Section> gSec; static const uint8_t* gMap = nullptr; static size_t gLen = 0; static double gWork = 0; static const bool gHash = getenv("KEPTHASH");
+static std::string gName /* folder and key */; static FILE* gOut = nullptr; static uint64_t gAt = 0; static bool gFailed = false; static int gMay = 0 /* write: 0 not asked yet, 1 yes, -1 no */; static const uint8_t* gMap = nullptr; static size_t gLen = 0; static double gRead = 0, gWritten = 0, gReadMB = 0, gWrittenMB = 0; static const bool gHash = getenv("KEPTHASH");
+static std::string fileOf(const char* part) { std::string s = gName + "."; for (const char* c = part; *c; c++) s += *c == ' ' ? '_' : *c; return s + ".world"; }
 static size_t strideOf(size_t one) { return one % 4 ? 4 : one; }
 static size_t stepOf(size_t one) { return PIECE / strideOf(one) * strideOf(one); }
 static void put(const void* p, size_t n) { if (gFailed || !gOut) return; if (n && fwrite(p, 1, n, gOut) != n) gFailed = true; gAt += n; }
@@ -92,17 +94,31 @@ static bool unpack(File& f) {      // reading: everything on the list
 }
 void hash(const char* what, const void* p, size_t n) { if (gHash) fprintf(stderr, "hash %016llx %12zu %s\n", (unsigned long long)sum(static_cast<const uint8_t*>(p), n), n, what); }
 static void tell(const char* name, const std::function<void(File&)>& f) { if (!gHash) return; uint64_t s = 1; File F; F.writing = true; F.sum = &s; f(F); s = sum(F.small.data(), F.small.size(), s); fprintf(stderr, "hash %016llx %12zu %s\n", (unsigned long long)s, F.small.size(), name); }
+static bool list(Section& s) {      // the end of the file: the list of its blocks, then where it begins, its number, the mark and the length of the whole
+    uint64_t e[4], q[2]; if (gLen < 48) return false; memcpy(e, gMap + gLen - 32, 32); if (e[2] != MARK || e[3] != gLen || e[0] > gLen - 48 || sum(gMap + e[0], gLen - 32 - e[0]) != e[1]) return false; memcpy(q, gMap + e[0], 16); if (q[1] > gLen / 8 || gLen - 48 - e[0] != q[1] * sizeof(Block)) return false;
+    s.small = q[0]; s.block.resize(q[1]); if (q[1]) memcpy(s.block.data(), gMap + e[0] + 16, q[1] * sizeof(Block)); for (auto& b : s.block) if (b.at > e[0] || b.size > e[0] - b.at || b.plain > PIECE || !b.stride != (b.size == b.plain)) return false; return true;
+}
+static void unmap() { if (gMap) munmap(const_cast<uint8_t*>(gMap), gLen); gMap = nullptr; gLen = 0; }
+static bool map(const char* part) {
+    const int f = ::open(fileOf(part).c_str(), O_RDONLY); if (f < 0) return false; struct stat s; if (!fstat(f, &s) && s.st_size > 0) { void* m = mmap(nullptr, size_t(s.st_size), PROT_READ, MAP_PRIVATE, f, 0); if (m != MAP_FAILED) { gMap = static_cast<const uint8_t*>(m); gLen = size_t(s.st_size); madvise(m, gLen, MADV_WILLNEED); } } ::close(f); return gMap;
+}
 bool read(const char* name, const std::function<void(File&)>& f) {
-    if (!gMap) return false; bool ok = false; load::away([&] {
-        const double t = nowSeconds(); Section* S = nullptr; for (auto& s : gSec) if (s.name == name) S = &s; if (!S) { fprintf(stderr, "kept world: nothing for %s\n", name); gUnfit = true; return; }
+    if (gName.empty()) return false; bool ok = false; load::away([&] {
+        const double t = nowSeconds(); if (!map(name)) return; Section S; if (!list(S)) { fprintf(stderr, "kept world: the file of %s is damaged, made anew\n", name); unmap(); return; }
         // first look whether every block is whole, only then touch anything
-        const auto& B = S->block; std::atomic<bool> whole{true}; parallelFor(int((B.size() + 3) / 4), [&](int q) { for (size_t k = size_t(q) * 4; k < std::min(B.size(), size_t(q) * 4 + 4); k++) if (sum(gMap + B[k].at, B[k].size) != B[k].sum) whole = false; }); if (!whole) { fprintf(stderr, "kept world: %s is damaged, made anew\n", name); gUnfit = true; return; }
-        File F; F.sec = S; F.small.resize(S->small); const size_t ns = (S->small + PIECE - 1) / PIECE; ok = ns <= B.size(); for (size_t k = 0; k < ns && ok; k++) ok = B[B.size() - ns + k].plain == std::min(PIECE, S->small - k * PIECE) && open(B[B.size() - ns + k], &F.small[k * PIECE]);
-        if (ok) { f(F); ok = !F.bad && F.at == F.small.size() && F.block == B.size() - ns && unpack(F); } if (!ok) { fprintf(stderr, "kept world: %s does not fit, made anew\n", name); gUnfit = true; File E; E.bad = true; f(E); } gWork += nowSeconds() - t; });
+        const auto& B = S.block; std::atomic<bool> whole{true}; parallelFor(int((B.size() + 3) / 4), [&](int q) { for (size_t k = size_t(q) * 4; k < std::min(B.size(), size_t(q) * 4 + 4); k++) if (sum(gMap + B[k].at, B[k].size) != B[k].sum) whole = false; }); if (!whole) { fprintf(stderr, "kept world: %s is damaged, made anew\n", name); unmap(); return; }
+        File F; F.sec = &S; F.small.resize(S.small); const size_t ns = (S.small + PIECE - 1) / PIECE; ok = ns <= B.size(); for (size_t k = 0; k < ns && ok; k++) ok = B[B.size() - ns + k].plain == std::min(PIECE, S.small - k * PIECE) && open(B[B.size() - ns + k], &F.small[k * PIECE]);
+        if (ok) { f(F); ok = !F.bad && F.at == F.small.size() && F.block == B.size() - ns && unpack(F); } if (!ok) { fprintf(stderr, "kept world: %s does not fit, made anew\n", name); File E; E.bad = true; f(E); } gReadMB += double(gLen) * 1e-6; unmap(); gRead += nowSeconds() - t; });
     if (ok) tell(name, f); return ok;
 }
+static void tidy();
 void write(const char* name, const std::function<void(File&)>& f) {
-    tell(name, f); if (!gOut || gFailed) return; load::away([&] { const double t = nowSeconds(); gSec.push_back({name, 0, {}}); File F; F.writing = true; F.sec = &gSec.back(); f(F); pack(F); F.sec->small = F.small.size(); if (!F.small.empty()) { F.jobs.push_back({F.small.data(), F.small.size(), 4, nullptr, 0, 0}); pack(F); } gWork += nowSeconds() - t; });
+    tell(name, f); if (gName.empty() || gMay < 0) return; load::away([&] {
+        const double t = nowSeconds(); if (!gMay) { tidy(); struct statvfs v; gMay = !statvfs(cacheDir().c_str(), &v) && double(v.f_bavail) * double(v.f_frsize) < 5e9 ? -1 : 1; if (gMay < 0) { fprintf(stderr, "kept world: less than 5 GB free, nothing is kept\n"); return; } }
+        const std::string to = fileOf(name), part = to + "." + std::to_string(getpid()) + ".new"; gOut = fopen(part.c_str(), "wb"); if (!gOut) { gMay = -1; fprintf(stderr, "kept world: cannot be written\n"); return; } setvbuf(gOut, nullptr, _IOFBF, 1 << 20); gAt = 0; gFailed = false;
+        Section S; File F; F.writing = true; F.sec = &S; f(F); pack(F); S.small = F.small.size(); if (!F.small.empty()) { F.jobs.push_back({F.small.data(), F.small.size(), 4, nullptr, 0, 0}); pack(F); }
+        const uint64_t from = gAt, q[2] = {S.small, S.block.size()}; std::vector<uint8_t> d(16 + S.block.size() * sizeof(Block)); memcpy(d.data(), q, 16); if (!S.block.empty()) memcpy(&d[16], S.block.data(), S.block.size() * sizeof(Block)); put(d.data(), d.size()); const uint64_t e[4] = {from, sum(d.data(), d.size()), MARK, gAt + 32}; put(e, 32);
+        const bool bad = fclose(gOut) || gFailed; gOut = nullptr; if (bad || rename(part.c_str(), to.c_str())) { unlink(part.c_str()); gMay = -1; fprintf(stderr, "kept world: could not be written\n"); } else { gWrittenMB += double(gAt) * 1e-6; if (getenv("PASSTIME")) fprintf(stderr, "kept world: %s %.1f MB\n", name, double(gAt) * 1e-6); } gWritten += nowSeconds() - t; });
 }
 // ---- the name: program, assets, options, and every variable of the environment whose name occurs in the program ---------------
 static uint64_t nameOf(const std::string& options) {
@@ -123,31 +139,20 @@ static uint64_t nameOf(const std::string& options) {
         files.push_back(p + " " + std::to_string(s.st_size) + " " + std::to_string(m.tv_sec) + "." + std::to_string(m.tv_nsec) + " " + std::to_string(c.tv_sec) + "." + std::to_string(c.tv_nsec) + " " + std::to_string(s.st_ino)); } closedir(D); }
     std::sort(files.begin(), files.end()); for (auto& f : files) h = sum(reinterpret_cast<const uint8_t*>(f.data()), f.size(), h); return h;
 }
-static bool list() {      // the end of the file: the list of its sections, then where it begins, its number, the mark and the length of the whole
-    uint64_t e[4]; if (gLen < 64) return false; memcpy(e, gMap + gLen - 32, 32); if (e[2] != MARK || e[3] != gLen || e[0] > gLen - 32 || sum(gMap + e[0], gLen - 32 - e[0]) != e[1]) return false; const uint8_t *p = gMap + e[0], *to = gMap + gLen - 32; auto get = [&](void* d, size_t n) { if (size_t(to - p) < n) return false; memcpy(d, p, n); p += n; return true; };
-    uint64_t n = 0; if (!get(&n, 8)) return false; while (n--) { uint64_t q[3]; Section s; if (!get(q, 24) || q[0] > 200 || q[2] > gLen / 8) return false; s.name.resize(q[0]); s.small = q[1]; s.block.resize(q[2]); if (!get(&s.name[0], q[0]) || !get(s.block.data(), q[2] * sizeof(Block))) return false; for (auto& b : s.block) if (b.at > e[0] || b.size > e[0] - b.at || b.plain > PIECE || !b.stride != (b.size == b.plain)) return false; gSec.push_back(std::move(s)); } return p == to;
-}
 static void tidy() {      // half-written files of starts that were broken off, and the worlds of older programs: only one is kept
-    DIR* D = opendir(cacheDir().c_str()); if (!D) return; std::vector<std::string> away; while (dirent* e = readdir(D)) {
-        const std::string n = e->d_name, p = cacheDir() + "/" + n; const size_t at = n.find(".world"); if (at == std::string::npos || p == gName) continue; if (n.size() > at + 6) { const int pid = atoi(n.c_str() + at + 7); if (pid <= 0 || pid == getpid() || !kill(pid, 0) || errno != ESRCH) continue; } away.push_back(p); }
+    DIR* D = opendir(cacheDir().c_str()); if (!D) return; std::vector<std::string> away; const std::string mine = gName.substr(gName.rfind('/') + 1) + "."; while (dirent* e = readdir(D)) {
+        const std::string n = e->d_name; const size_t at = n.find(".world"), end = n.rfind(".world"); if (at == std::string::npos) continue; if (n.size() > end + 6) { const int pid = atoi(n.c_str() + end + 7); if (pid <= 0 || pid == getpid() || !kill(pid, 0) || errno != ESRCH) continue; } else if (!n.compare(0, mine.size(), mine)) continue; away.push_back(cacheDir() + "/" + n); }
     closedir(D); for (auto& p : away) unlink(p.c_str());
 }
 bool begin(const std::string& options, bool wanted) {
-    if (!wanted || cacheDir().empty()) return false; const double t = nowSeconds(); const uint64_t h = nameOf(options); if (!h) return false; char b[40]; snprintf(b, sizeof b, "/%016llx.world", (unsigned long long)h); gName = cacheDir() + b;
-    if (const int f = ::open(gName.c_str(), O_RDONLY); f >= 0) { struct stat s; if (!fstat(f, &s) && s.st_size > 0) { void* m = mmap(nullptr, size_t(s.st_size), PROT_READ, MAP_PRIVATE, f, 0); if (m != MAP_FAILED) { gMap = static_cast<const uint8_t*>(m); gLen = size_t(s.st_size); } } ::close(f); if (gMap && list()) { madvise(const_cast<uint8_t*>(gMap), gLen, MADV_WILLNEED); utimensat(AT_FDCWD, gName.c_str(), nullptr, 0); } else { fprintf(stderr, "kept world: the file is damaged, all is made anew\n"); if (gMap) munmap(const_cast<uint8_t*>(gMap), gLen); gMap = nullptr; gSec.clear(); unlink(gName.c_str()); } }
-    if (!gMap) { tidy(); struct statvfs v; if (!statvfs(cacheDir().c_str(), &v) && double(v.f_bavail) * double(v.f_frsize) < 5e9) { fprintf(stderr, "kept world: less than 5 GB free, nothing is kept\n"); return false; } gPart = gName + "." + std::to_string(getpid()) + ".new"; gOut = fopen(gPart.c_str(), "wb"); if (gOut) setvbuf(gOut, nullptr, _IOFBF, 1 << 20); gAt = 0; gFailed = false; }
-    fprintf(stderr, "kept world: %s, %.2fs\n", gMap ? "found" : gOut ? "none yet, it is written now" : "cannot be written", nowSeconds() - t); return gMap != nullptr;
+    if (!wanted || cacheDir().empty()) return false; const double t = nowSeconds(); const uint64_t h = nameOf(options); if (!h) return false; char b[40]; snprintf(b, sizeof b, "/%016llx", (unsigned long long)h); gName = cacheDir() + b;
+    struct stat s; const bool on = !stat(fileOf("world").c_str(), &s); fprintf(stderr, "kept world: %s, %.2fs\n", on ? "found" : "none yet", nowSeconds() - t); return on;
 }
 void away(const std::function<void()>& f) {      // KEPTHASH=2: names the variables that the work of a part changes, to see whether one is read later (Linux)
     static const bool tellAll = gHash && !strcmp(getenv("KEPTHASH"), "2"); if (tellAll) staticsBefore(); load::away(f); if (tellAll) for (auto& c : staticsAfter()) fprintf(stderr, "sets %7zu %s %s\n", c.size, c.file.c_str(), c.name.c_str());
 }
 void end() {
-    if (gMap) { fprintf(stderr, "kept world: read, %.0f MB, %.2fs\n", double(gLen) * 1e-6, gWork); munmap(const_cast<uint8_t*>(gMap), gLen); gMap = nullptr; if (gUnfit) unlink(gName.c_str()); }
-    if (gOut) {
-        const uint64_t from = gAt; std::vector<uint8_t> d; auto add = [&](const void* p, size_t n) { auto* b = static_cast<const uint8_t*>(p); d.insert(d.end(), b, b + n); }; const uint64_t n = gSec.size(); add(&n, 8); for (auto& s : gSec) { const uint64_t q[3] = {s.name.size(), s.small, s.block.size()}; add(q, 24); add(s.name.data(), s.name.size()); add(s.block.data(), s.block.size() * sizeof(Block)); }
-        put(d.data(), d.size()); const uint64_t e[4] = {from, sum(d.data(), d.size()), MARK, gAt + 32}; put(e, 32); const bool bad = fclose(gOut) || gFailed; gOut = nullptr; if (bad || rename(gPart.c_str(), gName.c_str())) { unlink(gPart.c_str()); fprintf(stderr, "kept world: could not be written\n"); } else { fprintf(stderr, "kept world: written, %.0f MB, %.2fs\n", double(gAt) * 1e-6, gWork); tidy(); }
-    }
-    gSec.clear();
+    if (gReadMB > 0) fprintf(stderr, "kept world: read, %.0f MB, %.2fs\n", gReadMB, gRead); if (gWrittenMB > 0) fprintf(stderr, "kept world: written, %.0f MB, %.2fs\n", gWrittenMB, gWritten); gName.clear();
 }
 // ---- the world ------------------------------------------------------------------------------------------------
 // Every member by name, and as many names as there are members. IF THIS DOES NOT BUILD (names provided for structured binding): a member was added; write its name into both lists of its line.
