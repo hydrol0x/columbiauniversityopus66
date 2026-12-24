@@ -8,7 +8,7 @@ struct Meter {
     bool on = false, time = false, sync = false, fill = false; bool count = false; int skip = 0;                 // skip: passes left out, to see what the frame takes without them; count: only say what would be drawn
     long tris = 0, draws = 0; double cull = 0, cullCpu = 0;                 // since the last tick; cull: seconds of choosing what to draw, cullCpu: what this thread itself worked on that
     struct Pass { std::string name; std::vector<float> gpu, wall; float tris = 0, draws = 0, fill = 0; int n = 0, nf = 0; };
-    struct Run { std::vector<Pass> pass; std::vector<float> frame, cull, cpu; } *run = nullptr;
+    struct Run { std::vector<Pass> pass; std::vector<float> each /* time of a stretch of frames until the GPU has finished, shared among them */, frame, cull, cpu; } *run = nullptr;
     void mark(const char* name); void drain(bool wait); int bits() const;      // bits: how many the driver's timer has, 0 if it cannot time
 };
 extern Meter gMeter; double cpuSeconds();      // what this thread itself has worked, without the time it waited
