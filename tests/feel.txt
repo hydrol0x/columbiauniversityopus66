@@ -1,0 +1,39 @@
+seed 11
+light at:0605-1300:overcast
+set 1 0
+at 0 -150 90
+stand 1
+feel brick flat 6
+feel hex flat 6
+feel granite flat 6
+feel polished flat 6
+feel limestone flat 6
+feel bluestone flat 6
+feel concrete flat 6
+feel asphalt flat 6
+feel tile flat 6
+feel deck flat 6
+feel wood flat 6
+feel grate flat 6
+feel court flat 6
+feel gravel flat 6
+feel grass flat 6
+feel soil flat 6
+feel mulch flat 6
+feel leaves flat 6
+feel granite up 6
+feel granite flat 6
+feel granite down 6
+feel granite run 6
+feel brick run 6
+feel concrete run 6
+air wet 1
+feel concrete flat 6
+feel polished flat 6
+feel court flat 6
+air wet 0
+air snow 0
+air cover 1
+feel concrete flat 6
+feel grass flat 6
+air calm 0
