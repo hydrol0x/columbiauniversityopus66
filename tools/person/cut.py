@@ -38,7 +38,7 @@ def cut(v, n, J, style, seed, faces):
             b = len(P); m_ = len(line) - 1; tl = SHELL + .012
             for j, x in enumerate(line):
                 t = line[min(j + 1, m_)] - line[max(j - 1, 0)]; t /= max(np.linalg.norm(t), 1e-9); sd = np.cross(ms[j], t); sd = sd / max(np.linalg.norm(sd), 1e-9); sd = sd * np.cos(roll) + np.cross(t, sd) * np.sin(roll); z = wd * fat * (1 - .35 * j / m_)
-                for q in (0, 1): P.append(x + sd * z * (2 * q - 1)); w_ = (q if not flip else 1 - q); U.append([(k + .03 + .94 * w_) / LOCK, tl + (.985 - tl) * j / m_]); B.append(ms[j] + sd * (.55 * (2 * q - 1) + roll) + t * .30 * j / m_); S.append((.62 + .38 * j / m_) * (.80 + .20 * layer)); R.append(i)
+                for q in (0, 1): P.append(x + sd * z * (2 * q - 1)); w_ = (q if not flip else 1 - q); U.append([(k + .03 + .94 * w_) / LOCK, tl + (.985 - tl) * j / m_]); B.append(ms[j] + sd * (.26 * (2 * q - 1) + .45 * roll) + t * .22 * j / m_); S.append((.62 + .38 * j / m_) * (.80 + .20 * layer)); R.append(i)
             for j in range(m_): c = b + 2 * j; T += [[c, c + 1, c + 3], [c, c + 3, c + 2]]
         B = np.array(B); return dict(v=np.array(P), uv=np.array(U), n=B / np.linalg.norm(B, axis=1, keepdims=True), tri=np.array(T, int), shade=np.array(S), root=np.array(R, int))
     def shell(sel, thin=1.):
