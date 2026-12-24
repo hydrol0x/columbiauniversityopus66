@@ -53,6 +53,7 @@ vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool 
     vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 - .20 * uHour.w : 1.)) * nl; if (leaf) r += T / PI * sat(-dot(N, L) * .8 + .2); return r;
 }
 #include "lamps.glsl"
+#include "streaks.glsl"
 bool haveBounce(vec4 a) { return a.g + a.b + a.a > 1e-6 || a.r > .97; }
 // No edge in the real world has a radius of zero. A point nearer than RB to a hard outside edge takes over part of the normal beyond it, as a round of that radius would
 // have; far away, where the round is smaller than a pixel, the same is done one pixel wide with less strength.
@@ -67,12 +68,14 @@ vec3 rounded(vec3 N, vec3 P, float d, float dist) {
 #include "dust.glsl"
 // The overcast sky low over the horizon, as the drone films show it from above the roofs: brighter and without blue, most to the south where the sun stands behind it. Not in the street, where the tour film is the measure.
 vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy + 1e-5).y) * south; return mix(vec3(1), mix(vec3(1.32, 1.13, .97), vec3(2.62, 1.98, 1.30), g), smoothstep(.34, .03, d.z) * uFogCol.w); }
-// light in the crowns: share of the sky straight above, how much light is left deep inside, light through a leaf from the sky, sun that the shadow maps hide from far leaves, sun that comes through other leaves
+// light in the crowns: share of the sky straight above, how much light is left deep inside, light through a leaf from the sky, sun that the shadow maps hide from far leaves, sun that comes through other leaves, sun through the leaf itself, how far the light in the shade has taken the colour of the green leaves it came through (it grows no brighter by that)
 #define LEAF_UP .45
 #define LEAF_IN .70
 #define LEAF_THRU .95
 #define LEAF_FAR .60
 #define LEAF_BETWEEN 1.2
+#define LEAF_SUN 1.2
+#define LEAF_HUE .8
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); o = vec4(col, 1.); return; }
@@ -86,7 +89,7 @@ void main() {
 #endif
     vec3 E = giE(g, water ? vec3(0, 0, 1) : N, seen); vec3 Eb = vec3(0.); if (cls == 2) { Eb = giE(g, -N); if (!crown) E = mix(E, .5 * (Eb + giE(g, vec3(0, 0, 1))), .35); else E = mix(E, giE(g, vec3(0, 0, 1)), LEAF_UP * aob.r); }      // the leaves at the outside of a crown lie flat and look up, whatever way their card stands
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
-    float gold = crown ? max(1. - LATE, smoothstep(.70, 1.05, alb.r / max(alb.g, .001))) : 0.;      /* a green leaf has mostly dark leaves behind it, not open sky: under a grey sky such a crown is dark olive with black gaps (film of October 2023); yellow and red ones glow */ vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(mix(LEAF_IN, LEAF_IN + .05, gold), 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb + T * mix(.58, .75, gold), .86); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
+    float gold = crown ? max(1. - LATE, smoothstep(.70, 1.05, alb.r / max(alb.g, .001))) : 0.;      /* a green leaf has mostly dark leaves behind it, not open sky: under a grey sky such a crown is dark olive with black gaps (film of October 2023); yellow and red ones glow */ vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(mix(LEAF_IN, LEAF_IN + .05, gold), 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb + T * mix(.58, .75, gold), .86); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); amb0 *= mix(vec3(1.), T / max(dot(T, vec3(.2126, .7152, .0722)), 1e-4), LEAF_HUE * smoothstep(1.25, .90, alb.r / max(alb.g, .001))); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
     if (who == 1) amb0 *= mix(vec3(1.10, .985, .96), vec3(1.), ao);      // light wanders some millimetres through skin, red the farthest: it fills the creases
     col = amb0 * alb * (1. - metal) + Eb * T * (crown ? mix(LEAF_THRU, max(LEAF_THRU, .70), gold) * amb0 / max(E, vec3(1e-4)) : vec3(ao * .8));
 #ifdef DBGE
@@ -108,7 +111,7 @@ void main() {
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .4 : 1.);      // panes: mirror.frag
 #endif
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
-        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); s.x *= mix(1., mix(LEAF_FAR, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = 1. + .7 * g1s * g1s * g1s * g1s;      // against the sun a leaf glows a little more
+        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); s.x *= mix(1., mix(LEAF_FAR, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = LEAF_SUN * (1. + 1.1 * g1s * g1s * g1s);      // against the sun a leaf glows a little more
         vec3 lit = vec3(s.x) + s.y * T * LEAF_BETWEEN;      // in the shade of other leaves only what those let through
         col += uSunCol.rgb * mix(1., ao, .5) * (lit / PI * (alb * sat(nl) + T * sat(-nl) * g1s) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
     } else if (uSunCol.w > 0. && who > 0) {      // and it reaches round the edge between light and shade, where only red is left; hair lets some of it through as well
@@ -118,7 +121,7 @@ void main() {
     if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 26. && abs(P.x) < 140.) col += alb * vec3(1., .82, .54) * (uGrid.w * LAMPS * mix(ao, 1., .2) / PI * smoothstep(26., 17., abs(P.y + 104.7)) * strings(P, N) * mix(1., .5, sat(length(N.xy) * 1.4 - .4) * float(cls != 2)));      // the crowns stand between most of the lamps and the walls (photograph of 4 December: stone 115 to 130 of 255)
     bool lacquer = coat && uHour.w > .5;      // the paint of a car: under lamps it was left out with the panes, and a dark car was a hole in the street
     if (LAMPS > 0. && uHour.w > .5 && (!pane || lacquer) && metal < .5) col += alb * (floods(P, water ? vec3(0, 0, 1) : N) + lampsFar(P, water ? vec3(0, 0, 1) : N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
-    if (LAMPS > 0. && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); }      // the stone under water lies level, only the mirror goes up and down
+    if (LAMPS > 0. && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) { col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); if (cls == 0 && a < .40 && N.z > .7) col += carStreaks(P, N, V, f0, a); } }      // the stone under water lies level, only the mirror goes up and down
     if (LAMPS > 0. && lacquer) {      // and what it mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
         vec3 M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); const vec3 up = vec3(0., 0., 1.);
         float hgt = .75, far = M.z < -.02 ? min(hgt / -M.z, 14.) : 14.; vec3 Q = P + M * far, n = M.z < -.02 ? up : normalize(vec3(-M.xy, .2)); vec3 q = lampsFar(Q, n) * (LAMPS * (M.z < -.02 ? .12 : .25) / PI);

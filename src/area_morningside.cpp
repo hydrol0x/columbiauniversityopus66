@@ -27,7 +27,7 @@ void morningsideLoad(World& w) {
 namespace { struct Line {
     std::vector<vec2> p, n; std::vector<float> s, top, bot; float L = 0;      // n: mitred normal on the left (the park's side)
     explicit Line(const std::vector<vec2>& q) : p(q) { init(); }
-    explicit Line(const Json& W) : p(pts(W["p"])) { for (size_t i = 0; i < p.size(); i++) { top.push_back(W["top"][i].f()); bot.push_back(W["bot"][i].f()); } init(); }
+    explicit Line(const Json& W) : p(pts(W["p"])) { for (size_t i = 0; i < p.size(); i++) { top.push_back(W["top"][i].f()); bot.push_back(W["bot"][i].f()); } if (W["kind"].s != "stair" && p.size() > 1) { const size_t e = p.size() - 1; bot[0] = std::min(bot[0], bot[1]); bot[e] = std::min(bot[e], bot[e - 1]); } init(); }      // in the corner between two walls the cook found the ground on top of the next one
     void init() {
         s.assign(p.size(), 0); n.resize(p.size()); for (size_t i = 1; i < p.size(); i++) s[i] = s[i - 1] + length(p[i] - p[i - 1]); L = s.empty() ? 0 : s.back();
         for (size_t i = 0; i < p.size(); i++) { vec2 a = i ? normalize(p[i] - p[i - 1]) : normalize(p[1] - p[0]), b = i + 1 < p.size() ? normalize(p[i + 1] - p[i]) : a, na{-a.y, a.x}, nb{-b.y, b.x}, m = normalize(na + nb); n[i] = m * (1 / std::max(.6f, dot(m, nb))); }
@@ -109,6 +109,12 @@ static void wall(World& w, const Json& W, int id) {
     // the body's two ends down to the foot, a little into the earth behind: where a wall stops beside a stair or a bay one looked into it
     if (!stair) for (int e = 0; e < 2; e++) { const float d = e ? c.L - .01f : .01f, zb = c.val(c.bot, d) - .5f, zt = c.val(c.top, d) - (bay ? .5f : .08f); if (zt - zb < .3f) continue; const vec3 f0 = at(d, zb), f1 = at(d, zt); const vec2 b = c.at(d, -HALF - .35f); m.tint = {112, 111, 109}; if (e) m.quad(f0, {b.x, b.y, zb}, {b.x, b.y, zt}, f1, M_STONEWALL); else m.quad({b.x, b.y, zb}, f0, f1, {b.x, b.y, zt}, M_STONEWALL); }
     m.tint = {};
+}
+// Where one wall stops and the next begins, up to a metre on (at every bay): the strip between their faces, front and back, one wedge of masonry
+static void joints(World& w, const Json& A) {
+    struct End { int wall; vec2 mid; vec3 f0, f1, b0, b1; }; std::vector<End> E; for (size_t k = 0; k < A.size(); k++) { const std::string kind = A[k]["kind"].s; Line c(A[k]); if (kind == "stair" || c.L < .3f) continue; for (float d : {.01f, c.L - .01f}) { const float zb = c.val(c.bot, d) - .5f, zt = c.val(c.top, d) - (kind == "bay" ? .5f : .08f); auto P = [&](float o, float z) { const vec2 q = c.at(d, o); return vec3{q.x, q.y, z}; };
+            const float h = std::max(0.f, zt - zb); E.push_back({int(k), c.at(d, 0), P(HALF + batterOf(kind) * h, zb), P(HALF, zt), P(-HALF, zb), P(-HALF, zt)}); } }
+    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {112, 111, 109}; for (size_t i = 0; i < E.size(); i++) for (size_t j = i + 1; j < E.size(); j++) { auto &p = E[i], &q = E[j]; if (p.wall == q.wall || length(p.mid - q.mid) > 1.1f) continue; m.quad(p.f0, q.f0, q.f1, p.f1, M_STONEWALL); m.quad(p.b0, q.b0, q.b1, p.b1, M_STONEWALL); } m.tint = {};
 }
 // A buttress: a rib a metre wide that leans on the wall from just under the coping to four metres out at its foot, one or two stones to a course
 static void buttress(World& w, const Line& c, float d, int id) {
@@ -263,7 +269,7 @@ static void rocks(World& w) {
 }
 static void build(World& w) {
     if (G.S.empty()) return; double t0 = nowSeconds(); size_t n0 = w.st.i.size(); protos(w); drawGround(w); size_t n1 = w.st.i.size(); drawStairs(w);
-    auto& A = J["walls"]; for (size_t k = 0; k < A.size(); k++) wall(w, A[k], int(k)); const Line* west = nullptr; std::vector<Line> mains; for (size_t k = 0; k < A.size(); k++) if (A[k]["kind"].s == "main" && A[k]["low"].f() == 0) mains.emplace_back(A[k]); (void)west; int id = 0;
+    auto& A = J["walls"]; for (size_t k = 0; k < A.size(); k++) wall(w, A[k], int(k)); joints(w, A); const Line* west = nullptr; std::vector<Line> mains; for (size_t k = 0; k < A.size(); k++) if (A[k]["kind"].s == "main" && A[k]["low"].f() == 0) mains.emplace_back(A[k]); (void)west; int id = 0;
     for (float y : {-57.f, -64.f, 8.5f, 172.f, 179.f, 195.f, 260.f, 267.f, -128.f}) for (auto& c : mains) { bool done = false; for (float d = .5f; d < c.L && !done; d += .25f) if (std::fabs(c.at(d, 0).y - y) < .2f && c.val(c.top, d) - c.val(c.bot, d) > 3.5f) { buttress(w, c, d, id++); done = true; } if (done) break; }
     parapets(w); furniture(w); rocks(w); size_t n2 = w.st.i.size(); fprintf(stderr, "morningside park: ground %zuk, other fixed parts %zuk triangles, %zu wall stones, %.1fs\n", (n1 - n0) / 3000, (n2 - n1) / 3000, nStones, nowSeconds() - t0);
 }
