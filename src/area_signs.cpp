@@ -148,6 +148,8 @@ void sortBins(World& w) {      // two or three that stand together take one each
 void campusSigns(World& w) {
     bins(w); mapScreen(w);
     signProto(w, "map_stand", {14, 40, 280}, [](MeshBuilder& b, int l) { stand(b, l, .42f, 2.05f, 1.225f, .375f, 1.260f, 1.980f, TAUPE, true); }, true, true);
+    // low board on the lawn before the engineering terrace: .80 m wide, 1.2 m high, words on the south side (kid 1182, tour 684 from its edge)
+    signProto(w, "way_mudd", {14, 40, 240}, [](MeshBuilder& b, int l) { stand(b, l, .385f, 1.20f, .665f, .345f, .690f, 1.140f, TAUPE, true); const Tint P{214, 210, 204}; const float y = -.0136f; b.frame({0, 0, 0}); const char* L[4] = {"MUDD", "ENGINEERING", "TERRACE", "COMPUTER SCIENCE"}; const float z[4] = {1.035f, .950f, .880f, .780f}; for (int k = 0; k < 4; k++) { Type t = txt(T_SERIF, .040f, P); t.lod = l; type(b, ahead(-.265f, y, z[k]), L[k], t); } mark(b, ahead(.250f, y, 1.045f), S_ARROW, .060f, P, -PI / 4, .3f); b.tint = {}; }, true, true);
     for (int k = 0; k < 2; k++) signProto(w, k ? "plan_stand_w" : "plan_stand_e", {14, 40, 280}, [k](MeshBuilder& b, int l) { stand(b, l, .345f, 2.17f, 1.165f, .305f, 1.190f, 2.104f, SLATE, false); mapPanel(b, -.305f, .305f, 1.190f, 2.104f, -.0134f, k); if (!l) for (float x : {-.295f, .295f}) for (float z : {1.200f, 2.094f}) screw(b, x, -.0132f, z, .004f, STEEL); }, true, true);      // a print of 24 by 36 inches
     signProto(w, "access_post", {2, 4, 5}, [](MeshBuilder&, int) {});      // the model of old; its places carry the signs below, post and all
     const float NO = -10;
@@ -184,6 +186,7 @@ void build(World& w) {
     auto put = [&](const char* n, float x, float y, float deg, float s = 1) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180, 0, 0, {}, s); };
     put("plan_stand_e", 29.77f, -41.97f, -2); put("plan_stand_w", -30.07f, -41.97f, 2);      // in the beds left and right of the great stair (tour 276 to 302, kid 290 to 300)
     put("map_stand", 36.4f, -41.3f, 0); put("way_east_s", 36.4f, -41.3f, 0);                  // the west board's twin (276, 286): its words cannot be read, ours follow the list of the plan
+    put("way_mudd", 46.5f, 147.45f, 0);
     put("way_south", 40.95f, -127.7f, 180 - 12.6f); put("lawn_hamilton", 52.6f, -189.38f, -3); put("lawn_furnald", -66.0f, -188.95f, 2); put("access_kent", 53.1f, -46.4f, 88); put("no_dogs", 44.65f, 3.75f, -60);
 }
 static Own reg({}, build, 1), regBins({}, sortBins, 2);

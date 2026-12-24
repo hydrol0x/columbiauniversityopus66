@@ -351,6 +351,11 @@ void build(World& w) {
     kentYard(w); newSlabs(w);      // the long stone benches: area_benches.cpp
     for (float x : {-50.40f, 49.68f}) for (float y : {-83.30f, -88.05f}) gatePier(w, {x, y}, int(y) + int(x));
     flagpole(w, {-41.5f, -46.3f}, false); flagpole(w, {41.5f, -46.4f}, true);
+    // lamp let into the brick beside the west pole, shining up it: weathered bronze ring with eight notches, glass over a reflector of silver scales (sept 1706: .37 m across, middle at -43.30, -46.08)
+    { MeshBuilder& b = w.st; const vec2 c{-43.30f, -46.08f}; b.frame({c.x, c.y, w.groundZ(c.x, c.y) + .002f}, .3f); b.tint = {104, 108, 98}; b.lathe({{.187f, -.01f}, {.187f, .006f}, {.180f, .011f}, {.128f, .015f}, {.122f, .013f}, {.120f, .006f}}, 40, {0, 0, 0}, M_BRONZE); b.tint = {46, 48, 46}; b.lathe({{.120f, .0075f}, {.108f, .0078f}}, 40, {0, 0, 0}, M_BRONZE);
+      for (int k = 0; k < 8; k++) { const float a = k * PI / 4; b.tint = {24, 24, 24}; const vec3 u{std::cos(a), std::sin(a), 0}, v{-u.y, u.x, 0}, o{0, 0, .0148f}; b.quad(o + u * .134f - v * .006f, o + u * .146f - v * .006f, o + u * .146f + v * .006f, o + u * .134f + v * .006f, M_PAINT); }
+      for (int r = 0; r < 4; r++) for (int k = 0; k < 16; k++) { const float r0 = .109f - .027f * r, r1 = r0 - .027f, a = (k + .5f * (r & 1)) * PI / 8, e = a + PI / 8, t = .0018f * std::sin(float(k * 7 + r * 31)); b.tint = (k * 5 + r * 3) % 7 < 2 ? Tint{120, 124, 126} : Tint{214, 218, 222}; b.quad({r0 * std::cos(a), r0 * std::sin(a), .0085f + t}, {r0 * std::cos(e), r0 * std::sin(e), .0085f - t}, {r1 * std::cos(e), r1 * std::sin(e), .0060f}, {r1 * std::cos(a), r1 * std::sin(a), .0060f}, M_ALU); }
+      b.tint = {}; b.frame({0, 0, 0}); }
     // lawns: posts stand a hand's breadth inside the edge of the grass
     for (int s = 0; s < 2; s++) { auto M = [&](std::vector<vec2> p) { if (s) for (auto& q : p) q.x = -1 - q.x; return p; };
         stakes(w, M({{-22.6f, -60.1f}, {-39.37f, -60.1f}, {-39.76f, -61.75f}, {-40.72f, -62.76f}, {-42.0f, -63.05f}, {-42.0f, -68.3f}}), 2.6f);

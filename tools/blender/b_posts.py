@@ -5,7 +5,7 @@ campus_lamp_c  4.20 m  Uris and Schapiro: vase foot, slim shaft, shallow dish
 campus_lamp_bronze  4.28 m (globe at 3.30)  green standards with an eagle: Mathematics, Philosophy, Schermerhorn, chapel court; _claw on lion's feet at Havemeyer, _ball without eagle at Lewisohn
 avenue_pole    9.5 m   black street poles with bracket lamps at Amsterdam and 116th; avenue_pole_b the same with its signals on the pole
 plaza_lamp     3.75 m  the plaza before Pupin: square post, twin box lights
-chain_post 1.0 m, bike_post .92 m, phone_box (emergency telephone with its strobe, strapped to a pole of radius .057), camera_pole 3.4 m, arrow_stand 1.5 m, access_post 1.76 m, map_stand 2.05 m, lawn_light .62 m, cone_sign 1.56 m"""
+chain_post 1.0 m, bike_post .92 m, phone_box (emergency telephone with its strobe, strapped to a pole of radius .057), camera_pole 3.4 m, arrow_stand 1.5 m, access_post 1.76 m, map_stand 2.05 m, cone_sign 1.56 m"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import street_lib as L
@@ -196,11 +196,6 @@ def map_stand():
                         if not a: b.face([(-.335, y + .004), (-.310, y + .004), (-.310, y - .004), (-.292, y + .012), (-.310, y + .028), (-.310, y + .020), (-.335, y + .020)], W, .001)
     return b
 
-def lawn_light():
-    """small dark bollard light with a slanting cap at a lawn's corner (684 s)"""
-    b = B(42); b.lathe([(0, 0), (.055, 0), (.055, .47), (.056, .475)], 16, BLK); b.lathe([(.047, .475), (.047, .535)], 16, "GLASS"); b.lathe([(.058, .535), (.058, .60), (.05, .612), (0, .615)], 16, BLK)
-    return b
-
 def tree_spot():
     """little floodlight on a stake that lights a trunk from the bed (1292, 1300 s)"""
     b = B(42); GY = ("PAINT", (112, 122, 138)); b.cyl(.012, 0, .17, 8, I); b.lathe([(0, 0), (.05, 0), (.05, .015), (.014, .025)], 12, I)
@@ -227,7 +222,7 @@ def plaza_lamp():
     b.box((-.24, -.035, H - .165), (.24, .035, H - .085), BZ, .004)
     for s in (-1, 1):
         x0, x1 = sorted((s * .20, s * .87)); b.box((x0, -.28, H - .22), (x1, .28, H - .02), BZ, .014); b.box((x0 + .02, -.26, H - .025), (x1 - .02, .26, H), BZ, .010)
-        b.box((x0 + .05, -.24, H - .226), (x1 - .05, .24, H - .218), "GLOBE")
+        b.box((x0 + .05, -.24, H - .226), (x1 - .05, .24, H - .218), ("GLOBE", (255, 255, 175)))
         if L.Q == 0: b.box((x0 + .03, -.262, H - .230), (x0 + .05, .262, H - .216), BZ); b.box((x1 - .05, -.262, H - .230), (x1 - .03, .262, H - .216), BZ)
     if L.Q == 0: b.box((-.045, -.078, .30), (.045, -.072, .52), BZ, .002)
     return b
@@ -262,7 +257,7 @@ def claw(b, a, m):
             T([(.36, 0, .372), (.410, 0, .368), (.446, 0, .335), (.448, 0, .300), (.428, 0, .290)], [.040, .040, .032, .022, .012])      # the scroll's own curl to the front
 def door_lamp(foot="bell", top=True, dark=False):
     """green bronze standards at the doors (September film 1362 to 1370, 1446, 1566; photographs of 4 Dec 2026): middle of the globe 3.30 m up, globe .46, 4.28 m in all with the eagle"""
-    b = B(40); o = B(16); W = V = ("VERDIGRIS", (190, 240, 208)); G = ("VERDIGRIS", (150, 142, 124))
+    b = B(40); o = B(16); W = V = ("VERDIGRIS", (182, 252, 218)); G = ("VERDIGRIS", (150, 142, 124))
     if dark: V = ("VERDIGRIS", (170, 232, 250)); W = ("VERDIGRIS", (255, 188, 202))      # Lewisohn: grey shaft over a teal foot, holder nearly black
     f = .84 if dark else 1.; D = ("BRONZE", (150, 132, 120)) if dark else V; zg = 3.30; R = .23
     if foot == "bell":
@@ -392,6 +387,6 @@ T = dict(
     phone_box=dict(fn=phone_box, dist=(14, 45, 260), collide=False, views=[{"r": .85}, {"look": (0, -.15, 1.08), "r": .42, "d": (-.5, -1, .1)}, {"look": (0, -.2, 2.0), "r": .25, "d": (-.7, -1, .1)}]),
     camera_tree=dict(fn=camera_tree, dist=(16, 50, 300), views=[{}, {"look": (0, 0, 3.1), "r": .5, "d": (-.5, -1, -.1)}]),
     phone_pole=dict(fn=phone_pole, dist=(14, 45, 260), views=[{}]), camera_pole=dict(fn=camera_pole, dist=(16, 50, 300), views=[{}, {"look": (0, -.1, 2.9), "r": .5, "d": (-.5, -1, -.1)}]),
-    map_stand=dict(fn=map_stand, dist=(16, 50, 280), views=[{}, {"look": (0, 0, 1.6), "r": .5, "d": (-.3, -1, .05)}]), tree_spot=dict(fn=tree_spot, dist=(9, 28, 90), collide=False, views=[{}]), lawn_light=dict(fn=lawn_light, dist=(12, 40, 160), collide=False, views=[{}]),
+    map_stand=dict(fn=map_stand, dist=(16, 50, 280), views=[{}, {"look": (0, 0, 1.6), "r": .5, "d": (-.3, -1, .05)}]), tree_spot=dict(fn=tree_spot, dist=(9, 28, 90), collide=False, views=[{}]),
     arrow_stand=dict(fn=arrow_stand, dist=(14, 45, 200), views=[{}]), access_post=dict(fn=access_post, dist=(14, 45, 200), views=[{}, {"look": (0, 0, 1.5), "r": .22, "d": (-.2, -1, 0)}]), cone_sign=dict(fn=cone_sign, dist=(14, 45, 200), views=[{}]))
 if __name__ == "__main__": run(T)

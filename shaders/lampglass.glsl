@@ -25,3 +25,19 @@ float globeGlass(float up, vec3 p, float seed, float k, out vec3 alb, out float 
     float n = vnoise(p.xy * 23. + seed * 60.), run = vnoise(vec2(atan(p.y, p.x) * 7. + seed * 30., up * 1.3)), dirt = .20 * smoothstep(.45, 1., up) * (.4 + .6 * n) + .16 * smoothstep(.1, .8, run) * smoothstep(-.6, .3, up) * smoothstep(1., .4, up) + .45 * smoothstep(-.80, -.90, up);
     alb = mix(vec3(.80, .80, .775), vec3(.27, .25, .21), dirt); rough = .20 + .35 * dirt; return .535 * (.55 + .45 * k) * (1. - .16 * up) * (1. - .55 * dirt);
 }
+
+// Lantern with flat panes round a bulb (Butler, John Jay, Hartley): p the place on the pane from the bulb, n its normal, v towards the eye, all in the lamp's own frame; r the distance from bulb to pane.
+// The glass scatters: every point shines by the light that falls on it, and brighter where one looks straight through it at the bulb (tour 1544). soft: 0 thin frosting, 1 milk glass. Mean over what is seen about 1
+float paneGlass(vec3 p, vec3 n, vec3 v, float r, float tall, float soft) {
+    vec3 q = p; q.z -= clamp(q.z, -tall, tall); float d2 = dot(q, q), fall = max(dot(n, q), 0.) * r * r / (d2 * sqrt(d2));      // two or three bulbs above each other: an upright line of light
+    vec3 w = p - v * dot(p, v); w.z -= clamp(w.z, -tall, tall); float s = mix(.045, .10, soft), hot = exp(-dot(w, w) / (2. * s * s));
+    return mix(.72 * fall + .13 + 3.4 * hot, .73 * fall + .29 + .42 * hot, soft);
+}
+
+// Pane under a box lamp (kid 932): a long oval of satin reflector behind the glass, a bright rim round it, pale corners. q from the pane's middle, h its half sizes, v towards the eye; returns the pattern of the light, mean about 1
+float boxLens(vec2 q, vec2 h, vec3 v, float seed, out vec3 alb, out float rough) {
+    vec2 a = q / h, d = a - v.xy / max(abs(v.z), .25) * .035 / h; float o = pow(pow(abs(a.x) / .97, 2.6) + pow(abs(a.y) / .93, 2.6), .385), i = pow(pow(abs(d.x) / .97, 2.6) + pow(abs(d.y) / .93, 2.6), .385);      // the rim lies at the glass, the reflector behind it
+    float in_ = smoothstep(1.02, .98, o), rim = smoothstep(.945, .965, o) * in_, band = .55 + .45 * smoothstep(.62, .20, abs(d.x)) - .22 * smoothstep(.10, .04, abs(d.x - .44)) + .16 * smoothstep(.10, .02, abs(d.x + .30)), dirt = vnoise(q * 40. + seed * 9.) * smoothstep(.6, 1., max(abs(a.x), abs(a.y)));
+    alb = mix(vec3(.30, .29, .25), mix(vec3(.19, .185, .155) * (.55 + .75 * band) * mix(1., .55, smoothstep(.75, 1.05, i)), vec3(.52, .51, .47), rim), in_) * (1. - .45 * dirt); rough = .14 + .3 * dirt;
+    return mix(.40, .62 + 1.1 * exp(-dot(d * vec2(1.6, 1.3), d * vec2(1.6, 1.3)) * 1.6) + .5 * rim, in_);
+}
