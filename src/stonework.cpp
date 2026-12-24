@@ -9,9 +9,9 @@ namespace {
 struct Bond { float x, y; int kind; float A, B, shift, jit, gap, round, wear, off; int stain; float deep; float rise = 0; };       // corner of the flight; two block lengths, shift of every second step, scatter, gap, radius of the arris (m), depth of wear, how far blocks have moved, stains 0..15 (even), how much further back the blocks of the top step reach, height of a riser where it is not the usual one
 const Bond BOND[] = {
     {-50, -87.9f, 1, 3.80f, 3.70f, .45f, .16f, .008f, .024f, .008f, .0045f, 5, 0, .1545f},            // College Walk up to Low Plaza: pink granite, very round arrises; nine risers (owner's film, 526 and 532)
-    {-20.8f, -61.7f, 0, 3.0f, 2.06f, 2.53f, .03f, .005f, .013f, .006f, .0035f, 12, .255f}, {-20.8f, -54.35f, 0, 3.0f, 2.06f, 2.53f, .05f, .005f, .013f, .006f, .0040f, 13, .24f},
-    {-15.8f, -43, 7, 2.30f, 2.30f, 1.15f, .22f, .010f, .013f, .006f, .0055f, 8, 0},       // Low's upper flight
-    {-23.2f, -123.4f, 2, 2.75f, 2.35f, .90f, .18f, .007f, .014f, .005f, .0035f, 7, 0},     // down to South Lawn
+    {-20.8f, -61.7f, 0, 3.0f, 2.06f, 2.53f, .03f, .005f, .013f, .006f, .0035f, 6, .255f}, {-20.8f, -54.35f, 0, 3.0f, 2.06f, 2.53f, .05f, .005f, .013f, .006f, .0040f, 7, .24f},
+    {-15.8f, -43, 7, 2.30f, 2.30f, 1.15f, .22f, .010f, .013f, .006f, .0055f, 5, 0},       // Low's upper flight
+    {-23.2f, -123.4f, 2, 2.75f, 2.35f, .90f, .18f, .007f, .014f, .005f, .0035f, 4, 0},     // down to South Lawn
     {-24.3f, 65, 3, 2.60f, 2.40f, 1.25f, .15f, .006f, .012f, .003f, .0025f, 5, 0},          // Uris
     {-47.5f, -122.6f, 4, 2.40f, 2.30f, 1.2f, .15f, .006f, .012f, .003f, .0025f, 4, 0}, {41.6f, -123.6f, 9, 2.70f, 2.70f, 1.35f, .10f, .006f, .012f, .003f, .0025f, 4, 0},
     {45.3f, -259.55f, 10, 1.75f, 1.55f, .85f, .24f, .016f, .012f, .008f, .0060f, 6, 0},      // up from John Jay's door: old brown blocks set in cement
@@ -23,9 +23,9 @@ const Bond BOND[] = {
 struct Tone { float share; vec3 a; };
 // albedo of the kinds of granite, most common first
 const Tone TONE[16][5] = {
-    {{1.f, {.332f, .316f, .284f}}, {.17f, {.335f, .311f, .267f}}, {.12f, {.332f, .305f, .282f}}, {.045f, {.280f, .292f, .305f}}, {.06f, {.365f, .358f, .335f}}},
-    {{1.f, {.288f, .179f, .146f}}, {.24f, {.286f, .190f, .139f}}, {.20f, {.270f, .163f, .133f}}, {.06f, {.284f, .204f, .170f}}, {.03f, {.244f, .180f, .148f}}},
-    {{1.f, {.342f, .270f, .198f}}, {.18f, {.342f, .257f, .202f}}, {.09f, {.303f, .281f, .256f}}, {.10f, {.318f, .239f, .184f}}, {.06f, {.364f, .311f, .247f}}},
+    {{1.f, {.360f, .356f, .350f}}, {.17f, {.362f, .350f, .334f}}, {.12f, {.352f, .344f, .342f}}, {.045f, {.300f, .312f, .325f}}, {.06f, {.392f, .390f, .380f}}},      // Low's lower flights: grey-white in the sun (sept 550 to 600, 1736 to 1794)
+    {{1.f, {.238f, .140f, .131f}}, {.24f, {.235f, .151f, .124f}}, {.20f, {.217f, .121f, .112f}}, {.06f, {.246f, .166f, .150f}}, {.03f, {.206f, .150f, .137f}}},      // orange-pink (sept 532, 1804)
+    {{1.f, {.315f, .285f, .266f}}, {.18f, {.317f, .275f, .268f}}, {.09f, {.290f, .292f, .296f}}, {.10f, {.292f, .250f, .236f}}, {.06f, {.342f, .325f, .308f}}},      // pale grey-pink (sept 20, 498)
     {{1.f, {.243f, .173f, .176f}}, {.20f, {.221f, .157f, .163f}}, {.18f, {.258f, .190f, .188f}}, {.06f, {.227f, .182f, .186f}}, {0, {}}},
     {{1.f, {.315f, .238f, .196f}}, {.18f, {.300f, .234f, .200f}}, {.15f, {.335f, .250f, .200f}}, {.05f, {.300f, .222f, .176f}}, {0, {}}},
     {{1.f, {.375f, .345f, .312f}}, {.16f, {.390f, .345f, .298f}}, {.12f, {.345f, .330f, .318f}}, {.08f, {.400f, .345f, .318f}}, {0, {}}},
@@ -81,7 +81,7 @@ void row(float w, int k, const Bond& B, Rng& g, std::vector<float>& ends) {
 // Of the steps up to Low Plaza each has a block of white-grey granite under the middle rail, the last but one also a longer course east of it, and a single one is let in here and there (owner's film, 526 and 532). s: distance from that rail
 void greyJoints(std::vector<float>& e, float xm, int k, int n, Rng& g) { float a = xm - 2.0f + g.range(-.3f, .3f), c = xm + 1.6f + g.range(-.25f, .25f); if (k == n - 2) c = xm + 4.0f; std::vector<float> o; for (float q : e) if (q <= .001f || (q < a - .7f) || q > c + .7f) o.push_back(q); o.push_back(a); o.push_back(c); if (c - a > 4) o.push_back(a + 3.0f); std::sort(o.begin(), o.end()); e = o; }
 bool isGrey(float s, int k, int n, Rng& g) { return (s > -1.8f && s < (k == n - 2 ? 3.9f : 1.4f)) || g.f() < .03f; }
-Tint greyTone(Rng& g) { const float l = 1 + .035f * clampf(g.gauss(), -1.8f, 1.8f); return {enc(.262f * l), enc(.266f * l), enc(.274f * l)}; }
+Tint greyTone(Rng& g) { const float l = 1 + .035f * clampf(g.gauss(), -1.8f, 1.8f); return {enc(.255f * l), enc(.242f * l), enc(.236f * l)}; }
 const Bond& bondOf(float x, float y) { for (auto& q : BOND) if (std::fabs(q.x - x) < .3f && std::fabs(q.y - y) < .3f) return q; return BOND[sizeof(BOND) / sizeof(BOND[0]) - 1]; }
 }  // namespace
 
