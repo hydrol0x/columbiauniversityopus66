@@ -53,17 +53,17 @@ def tufts(v, hn, uv, w, alpha, seed, many=1.):
         P.append(c); U.append([[.815 + .046 * (k + z), .53 + .38 * j / 3] for j in range(4) for z in (0, 1)]); W_.append(np.repeat(w[i][None], 8, 0)); T.append(base + np.array([[2 * j + a_, 2 * j + b_, 2 * j + c_] for j in range(3) for a_, b_, c_ in ((0, 1, 3), (0, 3, 2))])); S.append([.62, .62, .85, .85, 1, 1, 1, 1])
     P, U, W_, T, S = map(np.array, (P, U, W_, T, S)); f = P[0][[0, 1, 3]]; out = np.einsum('ki,ki->k', np.cross(P[:, 1] - P[:, 0], P[:, 3] - P[:, 0]), hn[ids]); T[out < 0] = T[out < 0][:, :, ::-1]; return P, U, W_, T, S
 def strands(p, hn, uv, w, alpha, seed):
-    """loose strands over long hair: some lie along the hairline over the forehead, some stand off the crown and the outline and fall with the rest. -> as tufts(); their picture is the strip that loose() draws"""
+    """loose strands over long hair: they stand off the crown and the outline a little and fall with the rest; none before the face, there they look wet. -> as tufts(); their picture is the strip that loose() draws"""
     g = np.random.default_rng(seed); e = J[ID['eye_l']]; cx = J[ID['head']][0]; crown = np.array([cx - .02, 0, p[:, 2].max()]); al = alpha[np.clip((uv[:, 1] * N).astype(int), 0, N - 1), np.clip((uv[:, 0] * N).astype(int), 0, N - 1)]
-    front = (p[:, 0] > cx + .045) & (p[:, 2] > e[2] + .025); ok = np.nonzero((al > .6) & (p[:, 2] > e[2] - .16))[0]; ids = []
+    ok = np.nonzero((al > .6) & (p[:, 2] > e[2] - .02) & (p[:, 0] < cx + .03))[0]; ids = []
     for i in g.permutation(ok):
-        if len(ids) and np.min(np.linalg.norm(p[ids] - p[i], axis=1)) < (.009 if front[i] else .024): continue
+        if len(ids) and np.min(np.linalg.norm(p[ids] - p[i], axis=1)) < .022: continue
         ids.append(i)
     P, U, W_, T, S = [], [], [], [], []
     for i in ids:
-        q0, n = p[i], hn[i]; a = q0 - crown; a = a / max(np.linalg.norm(a), 1e-6); h_ = np.clip((crown[2] - q0[2]) / .07, 0, 1); a = a * (1 - h_) + np.array([0, 0, -1.]) * h_; t = a - n * (a @ n) + g.normal(size=3) * .16; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); L = g.uniform(.035, .06) if front[i] else g.uniform(.06, .13); wd = g.uniform(.0018, .0030); side = np.cross(n, t); sw = g.normal() * .10; lift = g.uniform(.0005, .002) if front[i] else g.uniform(.001, .006) * g.random(); k = g.integers(4); base = len(P) * 10; c = []; ahead = np.array([.004, 0, -.002]) * g.uniform(.3, 1.2) if front[i] else 0
+        q0, n = p[i], hn[i]; a = q0 - crown; a = a / max(np.linalg.norm(a), 1e-6); h_ = np.clip((crown[2] - q0[2]) / .07, 0, 1); a = a * (1 - h_) + np.array([0, 0, -1.]) * h_; t = a - n * (a @ n) + g.normal(size=3) * .16; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); L = g.uniform(.03, .065); wd = g.uniform(.0018, .0030); side = np.cross(n, t); sw = g.normal() * .10; lift = g.uniform(.001, .005) * g.random(); k = g.integers(4); base = len(P) * 10; c = []
         for j in range(5):
-            s = j / 4; x = q0 + ahead + t * L * s + side * L * sw * s * s + np.array([0, 0, -1]) * L * .35 * s * s; m = int(np.argmin(((p - x) ** 2).sum(1))); x = x + hn[m] * (np.clip((p[m] - x) @ hn[m], -.01, .01) + .0009 + lift * np.sin(min(s * 1.3, 1) * np.pi / 2)); r = np.cross(hn[m], t); r /= max(np.linalg.norm(r), 1e-6); c += [x - r * wd, x + r * wd]
+            s = j / 4; x = q0 + t * L * s + side * L * sw * s * s + np.array([0, 0, -1]) * L * .2 * s * s; m = int(np.argmin(((p - x) ** 2).sum(1))); x = x + hn[m] * (np.clip((p[m] - x) @ hn[m], -.01, .01) + .0009 + lift * np.sin(min(s * 1.3, 1) * np.pi / 2)); r = np.cross(hn[m], t); r /= max(np.linalg.norm(r), 1e-6); c += [x - r * wd, x + r * wd]
         P.append(c); U.append([[.702 + .29 * s / 4, .953 + .0112 * (k + z)] for s in range(5) for z in (0, 1)]); W_.append(np.repeat(w[i][None], 10, 0)); T.append(base + np.array([[2 * j + a_, 2 * j + b_, 2 * j + c_] for j in range(4) for a_, b_, c_ in ((0, 1, 3), (0, 3, 2))])); S.append([.8, .8] + [1] * 8)
     P, U, W_, T, S = map(np.array, (P, U, W_, T, S)); out = np.einsum('ki,ki->k', np.cross(P[:, 1] - P[:, 0], P[:, 3] - P[:, 0]), hn[ids]); T[out < 0] = T[out < 0][:, :, ::-1]; return P, U, W_, T, S
 def loose():

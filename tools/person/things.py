@@ -39,6 +39,15 @@ def bicycle(give):
             for i in range(ns): a = i * 2 * np.pi / ns; e = np.array([np.sin(a), 0, np.cos(a)]); g = np.array([np.cos(a), 0, -np.sin(a)]) * .0011; o = np.array([0, .032 * (-1) ** i, 0]); m.add([c + o + e * .015 - g, c + o + e * .015 + g, c + e * .292 + g, c + e * .292 - g], [(0, 1, 2), (0, 2, 3)], 'steel')
             w.append(m)
     same = lambda v: v; give('bikeframe', frame, same, 'bag'); give('bikerest', rest, same, 'bag'); give('bikefront', wheels[0], same, 'coat_f'); give('bikerear', wheels[1], same, 'coat_b')
+def suitcase(give):      # drawn along behind at the right, on two wheels; its handle where arm_case in crowd_clips.py has the hand
+    G = np.array([-.17, -.30, .800]); F = np.array([-.56, -.30, .045]); up = (G - F) / np.linalg.norm(G - F); back = np.array([-up[2], 0, up[0]]); side = np.array([0, 1., 0]); L = np.linalg.norm(G - F); shell, rest = [], []      # up: along the handle; back: away from the one who pulls
+    for n in (4, 3, 2):
+        m = Mesh(); c = F + up * .30 + back * -.02; m.slab(c, side, up, np.cross(side, up), (.37, .50, .235), ('cloth', 'cloth', 'cloth'), .05, n)
+        if n > 2: [m.slab(c + side * o + np.cross(side, up) * k * .118, side, up, np.cross(side, up), (.022, .43, .010), ('cloth', 'cloth', 'cloth'), .008, 2) for o in (-.12, -.04, .04, .12) for k in (1, -1)]
+        shell.append(m); r = Mesh(); q = 6 if n > 3 else 4 if n > 2 else 3
+        for o in (.085, -.085): tube(r, F + up * .52 + side * o, G + side * o * .75, .008, .008, 'metal', q); [r.lathe(F + side * (o * 1.9 + k * .014) , side, [(0, -.011), (.040, -.011), (.040, .011), (0, .011)], 'black', q * 3, 1) for k in (0,)]
+        tube(r, G + side * .072, G - side * .072, .014, .014, 'black', q); rest.append(r)
+    same = lambda v: v; give('caseshell', shell, same, 'bag'); give('caserest', rest, same, 'bag')
 def things(d):
     J = d['joints']; h = ID['hand_r']; f0 = J[ID['finger_01_r']] - J[h]; r = []; B0 = basis(f0, [0, 1, 0])
     def give(name, ms, back, bone):
@@ -67,7 +76,7 @@ def things(d):
         v = np.concatenate([P + w + O * .003, P + w * .9 - O * .004, P - w * .9 - O * .004, P - w + O * .003]); m.add(v, [z for r_ in range(4) for i in range(k - 1) for z in ((r_ * k + i, r_ * k + i + 1, (r_ + 1) % 4 * k + i + 1), (r_ * k + i, (r_ + 1) % 4 * k + i + 1, (r_ + 1) % 4 * k + i))], 'black')
         for s_ in (1, -1): c = np.array([ear[0], s_ * (ear[1] - .026), ear[2]]); m.lathe(c, (0, s_, 0), [(.034, 0), (.038, .008), (.036, .017)], 'foam', n, 1).lathe(c, (0, s_, 0), [(.036, .017), (.036, .026), (.030, .034), (0, .036)], 'black', n, 1)
         ms.append(m)
-    give('muffs', ms, lambda v: v, 'head'); bicycle(give); return r
+    give('muffs', ms, lambda v: v, 'head'); bicycle(give); suitcase(give); return r
 def picture(stem):
     C = dict(cloth=(.80, .80, .80, .75), metal=(.32, .32, .34, .35), black=(.030, .030, .033, .55), glass=(.012, .013, .016, .10), white=(.78, .77, .74, .55), sleeve=(.36, .24, .14, .80), steel=(.42, .42, .43, .30), foam=(.022, .021, .021, .85)); c = np.zeros((128, 256, 3)); n = np.full((128, 256, 3), .5)
     for m, k in SW.items(): s = np.s_[k // 4 * 64:k // 4 * 64 + 64, k % 4 * 64:k % 4 * 64 + 64]; c[s] = np.array(C[m][:3]) ** (1 / 2.2); n[s][..., 2] = C[m][3]
