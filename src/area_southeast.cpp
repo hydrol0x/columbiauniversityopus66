@@ -207,17 +207,13 @@ void pavilion(World& w) {
 void walkLamps(World& w) { for (float x : {51.04f, 60.0f, 69.0f}) { float z = w.groundZ(x, -144.65f); w.put("campus_lamp", {x, -144.65f, z}, 0, 0, 0, {}, 1, -1, 9); light(w, {x, -144.65f, z + 3.95f}, WARM, 2600, 15); w.lights.back().from = .0135f; } }
 // white tapering flagpoles, 7.8 m: at the corner of Hamilton's lawn (1336) and at the north-east corner of South Field (1340)
 void poles(World& w) { auto& m = w.st; for (vec2 q : {vec2{53.6f, -145.8f}, vec2{39.8f, -129.95f}}) { float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {158, 161, 166}; m.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.085f, .12f}, {.082f, 2.6f}, {.045f, 7.62f}, {.06f, 7.64f}, {.03f, 7.68f}}, 16, {0, 0, 0}, M_PAINT); m.sphere({0, 0, 7.76f}, {.085f, .085f, .085f}, 12, M_PAINT); m.tint = {150, 152, 154}; m.box({.06f, -.03f, 1.15f}, {.12f, .03f, 1.30f}, M_IRON); m.cyl({.10f, 0, 1.2f}, {.075f, 0, 7.6f}, .006f, .006f, 4, M_IRON, false); m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 4; k++) { float a = k * PI / 2; solid(w, {q.x + .12f * std::cos(a), q.y + .12f * std::sin(a)}, {q.x + .12f * std::cos(a + PI / 2), q.y + .12f * std::sin(a + PI / 2)}, z, z + 2.5f); } } }
-// three white poles with the university's pale blue flags hanging in folds, in the bed east of South Lawn (sept 22 and 472: places from both, tops 8 m over the walk)
+// three white poles for the university's pale blue flags (area_flags.cpp), in the bed east of South Lawn (sept 22 and 472: places from both, tops 8 m over the walk)
 void flagRow(World& w) {
     auto& m = w.st; const float top = 48.08f; int s = 0;
     for (vec2 q : {vec2{50.7f, -162.5f}, vec2{50.75f, -166.55f}, vec2{50.7f, -170.4f}}) {
         const float z = w.groundZ(q.x, q.y), h = top - z; m.frame({q.x, q.y, z}); m.tint = {172, 174, 176};
         m.lathe({{.19f, -.05f}, {.19f, .04f}, {.13f, .10f}, {.095f, .12f}, {.09f, h * .34f}, {.05f, h - .20f}, {.065f, h - .18f}, {.03f, h - .14f}}, 14, {0, 0, 0}, M_PAINT); m.sphere({0, 0, h - .07f}, {.075f, .075f, .075f}, 10, M_PAINT);
         m.tint = {150, 152, 154}; m.box({.07f, -.03f, 1.25f}, {.13f, .03f, 1.40f}, M_IRON); m.cyl({.10f, 0, 1.3f}, {.075f, 0, h - .25f}, .006f, .006f, 4, M_IRON, false);
-        // the free end sinks and swings in under the halyard, the cloth falls in deep folds from the upper corner
-        m.frame({q.x, q.y, 0}, .92f + .16f * float(s)); const int R = 14, C = 14; vec3 p[R + 1][C + 1];
-        for (int r = 0; r <= R; r++) for (int c = 0; c <= C; c++) { const float v = float(r) / R, u = float(c) / C, sw = .82f - .10f * s; p[r][c] = {.09f + sw * u * (.42f + .58f * std::min(1.f, v * 1.5f)) * (1 - .35f * std::max(0.f, v - .55f)), (.02f + .10f * std::min(1.f, u * 3)) * std::sin(u * 12.5f + v * 1.4f + s), top - .62f - 1.55f * v - (.95f - .12f * s) * std::pow(u, .85f) * (1 - .18f * v)}; }
-        for (int r = 0; r < R; r++) for (int c = 0; c < C; c++) { const bool seam = r == 0 || r == R - 1, mark = std::abs(r - 7) < 3 && std::abs(c - 7) < 2; m.tint = mark ? Tint{190, 202, 216} : seam ? Tint{82, 126, 176} : Tint{90, 138, 192}; m.quad(p[r + 1][c], p[r + 1][c + 1], p[r][c + 1], p[r][c], M_FABRIC); }
         m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 4; k++) { const float a = k * PI / 2; solid(w, {q.x + .12f * std::cos(a), q.y + .12f * std::sin(a)}, {q.x + .12f * std::cos(a + PI / 2), q.y + .12f * std::sin(a + PI / 2)}, z, z + 2.5f); } s++;
     }
 }
