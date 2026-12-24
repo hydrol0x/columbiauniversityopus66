@@ -118,10 +118,9 @@ void screen(World& w, const char* name, const std::vector<vec2>& P, float h, uin
     w.addProto(std::move(p)); w.put(name, {c.x, c.y, z0});
     for (size_t k = 1; k < P.size(); k++) { const vec3 A{P[k - 1].x, P[k - 1].y, z0 - .3f}, B{P[k].x, P[k].y, z0 - .3f}, U{0, 0, h + 1.1f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
-// Hamilton's west end: yews and red twigs behind burlap at the corner, cycles between round-headed bollards on the pad (1350, 1356)
+// Hamilton's west end: yews and red twigs behind burlap at the corner (1350, 1356)
 void hamiltonBed(World& w) {
     screen(w, "burlap_h", {{48.95f, -128.2f}, {48.95f, -138.05f}, {54.3f, -138.25f}}, 1.12f, 21);
-    struct Q { const char* n; float x, y, a; }; for (Q q : {Q{"sw_bike1", 57.3f, -138.30f, .42f}, Q{"sw_bike2", 59.2f, -138.42f, .20f}, Q{"sw_bike3", 68.2f, -138.20f, .55f}, Q{"sw_bike0", 69.1f, -138.12f, .62f}}) if (w.proto(q.n) >= 0) w.put(q.n, {q.x, q.y, w.groundZ(q.x, -138.2f)}, q.a);
 }
 void cornerPlants(World& w) {
     for (float y : {-129.2f, -130.9f, -132.6f, -134.3f}) plant(w, "yew", 53.1f, y, .85f, .85f); for (float x : {50.6f, 52.0f, 53.3f}) plant(w, "yew", x, -135.9f, .75f, .8f); for (vec2 q : {vec2{51.2f, -136.9f}, {52.6f, -137.0f}, {53.7f, -136.9f}, {50.2f, -134.2f}, {50.1f, -131.4f}}) plant(w, "canes", q.x, q.y, .62f, 1.25f, {176, 120, 110});
@@ -207,7 +206,6 @@ void walkLamps(World& w) { for (float x : {51.04f, 60.0f, 69.0f}) { float z = w.
 // white tapering flagpoles, 7.8 m: at the corner of Hamilton's lawn (1336) and at the north-east corner of South Field (1340)
 void poles(World& w) { auto& m = w.st; for (vec2 q : {vec2{53.6f, -145.8f}, vec2{39.8f, -129.95f}}) { float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {158, 161, 166}; m.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.085f, .12f}, {.082f, 2.6f}, {.045f, 7.62f}, {.06f, 7.64f}, {.03f, 7.68f}}, 16, {0, 0, 0}, M_PAINT); m.sphere({0, 0, 7.76f}, {.085f, .085f, .085f}, 12, M_PAINT); m.tint = {150, 152, 154}; m.box({.06f, -.03f, 1.15f}, {.12f, .03f, 1.30f}, M_IRON); m.cyl({.10f, 0, 1.2f}, {.075f, 0, 7.6f}, .006f, .006f, 4, M_IRON, false); m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 4; k++) { float a = k * PI / 2; solid(w, {q.x + .12f * std::cos(a), q.y + .12f * std::sin(a)}, {q.x + .12f * std::cos(a + PI / 2), q.y + .12f * std::sin(a + PI / 2)}, z, z + 2.5f); } } }
 // maroon board on two short posts at the corner of the hedge, for people coming down the steps by Hamilton (1316)
-void lawnSign(World& w) { auto& m = w.st; const float x = 40.74f, y = -127.84f; m.frame({x, y, w.groundZ(x, y)}, -.22f); m.tint = {92, 24, 36}; m.box({-.30f, -.075f, -.1f}, {-.08f, -.03f, .74f}, M_PAINT); m.tint = {30, 28, 32}; m.box({-.27f, -.03f, .24f}, {.27f, .01f, .63f}, M_PAINT, 16); m.tint = {62, 64, 76}; m.box({-.245f, .01f, .265f}, {.245f, .014f, .605f}, M_SIGN, 8); m.tint = {190, 188, 186}; for (int k = 0; k < 4; k++) m.box({-.20f + .07f * float(k % 3), .014f, .53f - .065f * k}, {.20f, .016f, .543f - .065f * k}, M_PAINT); m.frame({0, 0, 0}); m.tint = {}; }      // small notice in the bed at the hedge's corner (1304, 1308, 1316)
-void build(World& w) { protos(w); cornerPlants(w); lawnSign(w); steelRamp(w); walkLamps(w); poles(w); amringe(w); court(w); forecourt(w); gate114(w, 44.2f, 49.4f, 41.4f, 55.0f, true); gate114(w, -50.7f, -45.5f, -54.45f, -42.6f, false); pavilion(w); }
+void build(World& w) { protos(w); cornerPlants(w); steelRamp(w); walkLamps(w); poles(w); amringe(w); court(w); forecourt(w); gate114(w, 44.2f, 49.4f, 41.4f, 55.0f, true); gate114(w, -50.7f, -45.5f, -54.45f, -42.6f, false); pavilion(w); }
 }  // namespace
 static Own reg({}, build, 1), late({}, [](World& w) { cornerBed(w); courtIvy(w); hamiltonBed(w); }, 2);
