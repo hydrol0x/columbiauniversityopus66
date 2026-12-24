@@ -3,7 +3,8 @@
 Every recording below was given to the public domain by the person who made it (Creative Commons CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). They were taken from
 FSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432), an open research collection of clips from freesound.org whose list states the licence of each clip;
 only clips listed there as CC0 were used. The number is the clip's number in that collection and on freesound.org. `tools/cook_sound.py` cuts, cleans, levels and joins them.
-The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording. Wind, metal, hum and echoes are computed by the engine while it runs.
+The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording, and so are starling, house sparrow, pigeon, crow, cardinal, blue jay,
+mockingbird and common yellowthroat with their wings (`bird_*.ogg`, `sparrows.ogg`, `starlings.ogg`, `coo.ogg`, `tools/cook_birds.py`). Wind, metal, hum and echoes are computed by the engine while it runs.
 
 | clip | recorded by | title | used in |
 |---|---|---|---|
@@ -52,32 +53,12 @@ The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and
 | 360702 | eguobyte | Large_crowd_far_away_stereo.wav | murmur |
 | 398885 | PHetish | dog.wav | dog |
 | 261846 | nathanvladimirovich | Staten Island Ferry Horn.mp3 | ship |
-| 341899 | Baldirideltasona | pardal V A.wav | sparrow |
-| 369546 | cafity | Birds chirping | sparrow |
-| 427369 | Douglas711 | birds swarm in bush.wav | sparrows |
-| 342160 | Ragu21 | starling bird short voice_04.mp3 | starling |
-| 342161 | Ragu21 | starling bird short voice_03.mp3 | starling |
-| 342163 | Ragu21 | starling bird short voice_01.mp3 | starling |
-| 342164 | Ragu21 | starling bird twitter.mp3 | starling |
-| 201725 | keweldog | starlings.wav | starlings |
-| 223125 | keweldog | starlings2.wav | starlings |
-| 57906 | cognito perceptu | blue jay.wav | jay |
-| 57907 | cognito perceptu | blue jays.wav | jay |
 | 434024 | JohnsonBrandEditing | Bird, Robin Isolated | robin |
-| 344678 | akooiman | BirdCallBackyard2016Long.wav | cardinal |
 | 213341 | kvgarlic | CarolinaWrenAgitatedCallJanuary2014.mp3 | wren |
 | 427893 | smokeyvw | Bird Chirps | wren |
 | 271150 | Sevin7 | titmouse call | titmouse |
 | 182529 | keweldog | bird chirps2.wav | finch |
 | 184870 | keweldog | bird chirps5.wav | finch |
-| 182090 | qubodup | U.S. National Park Service - American Crow.flac | crow |
-| 389609 | 16coreyn | Crows-Clean_mixdown.wav | crow |
-| 271038 | FairhavenCollection | Cooing Doves | coo |
-| 129355 | Bernardomatasoto | paloma.wav | wings |
-| 153277 | gerardcatala | Beating wings of a pigeon | wings |
-| 207387 | sinewave1kHz | pigeon_take_off | wings |
-| 231270 | melc91 | (suddenly) flying pigeons in Istanbul.mp3 | wings |
-| 414671 | zouzmusic | short pigeon wing flap | wings |
 | 197916 | Sclolex | Summer Loop.wav | cicada |
 | 268955 | harryScary | Cicada Insects 8_25_13 10_06 PM 2.wav | katydid |
 | 268956 | harryScary | Cicada Insects 8_25_13 10_06 PM 1.wav | katydid |

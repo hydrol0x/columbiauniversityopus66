@@ -137,19 +137,10 @@ F = {
   'dog':         lambda n: [cut(398885, n, 1.65, 2.75, hp=200, clean=.8), cut(398885, n, 5.4, 5.7, hp=200, clean=.8), cut(398885, n, 8.4, 9.15, hp=200, clean=.8)],
   'ship':        lambda n: [cut(261846, n, 1.1, 5.2, hp=90, clean=.7, fi=.5, fo=1.0)],
   # beasts of this place: no European songbird that never sang on Morningside Heights
-  'sparrow':     lambda n: calls(369546, n, 2200, gap=.12) + calls(341899, n, 2600, gap=.25, n=6),
-  'sparrows':    lambda n: loop([(427369, .5, 28.5)], n, 2, hp=1800),
-  'starling':    lambda n: [cut(342161, n, 0, .5, hp=700), cut(342163, n, 0, .33, hp=700), cut(342160, n, 0, .7, hp=700)] + calls(342164, n, 1200, gap=.3),
-  'starlings':   lambda n: loop([(201725, 1.2, 15), (223125, 1.6, 25.5)], n, 2, hp=1500),
-  'jay':         lambda n: calls(57906, n, 1100, gap=.5) + calls(57907, n, 1300, gap=.35, n=5),
   'robin':       lambda n: calls(434024, n, 1400, gap=.42, hi=3.2),
-  'cardinal':    lambda n: calls(344678, n, 1300, gap=.7),
   'wren':        lambda n: calls(427893, n, 1800, gap=.6) + calls(213341, n, 1700, gap=.5, n=4),
   'titmouse':    lambda n: [cut(271150, n, .02, 1.3, hp=1300, clean=.6)],
   'finch':       lambda n: calls(182529, n, 1800, gap=.5, n=3) + calls(184870, n, 1800, gap=.5, n=4),
-  'crow':        lambda n: calls(389609, n, 350, gap=.12, n=5) + calls(182090, n, 350, gap=.1, n=5),
-  'coo':         lambda n: loop([(271038, .5, 16.5)], n, 1.5, hp=180, lp=1400),
-  'wings':       lambda n: [cut(207387, n, .3, 2.0, hp=150, clean=.8, fo=.5), cut(231270, n, 4.6, 8.6, hp=250, clean=.6, fi=.05, fo=1.8), cut(153277, n, .03, 1.1, hp=180, clean=.6, fo=.3), cut(414671, n, .05, 1.3, hp=150, clean=.8, fo=.3), cut(129355, n, .02, 1.7, hp=180, clean=.6, fo=.5)],
   'cicada':      lambda n: loop([(197916, .3, 12.2)], n, 1.5, hp=1500),
   'katydid':     lambda n: loop([(268955, .4, 22), (268956, .4, 22)], n, 2, hp=1200),
   'cricket':     lambda n: loop([(134772, .4, 22.2)], n, .4, hp=2200, clean=1.2, amount=0) + loop([(263865, .2, 7.1)], n, .4, hp=2200, clean=1.0, amount=0),
@@ -176,6 +167,9 @@ import cook_steps as T
 T.STYLE = os.environ.get('SHOE', 'A')      # the shoe: see cook_steps.py
 for k in list(T.G) + list(T.LOOSE):
     for gait, n in (('w', 16), ('r', 14), ('s', 8)) + ((('u', 14), ('d', 14)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
+import cook_birds as V      # eight birds of New York, computed
+for k in V.KINDS: F['bird_' + k] = lambda n_, k=k: V.make(sys.modules[__name__], k)
+for k in ('sparrows', 'starlings', 'coo'): F[k] = lambda n_, k=k: V.make(sys.modules[__name__], k)
 F['squeak'] = lambda n_: T.make(sys.modules[__name__], 'squeak', '', 8)
 SHOTREF, LOOPREF = -20., -26.      # A-weighted level of the loudest 60 ms of a shot, of the whole of a loop, in dB below full scale
 LOW = {'bus', 'siren', 'train', 'plane', 'heli', 'thunder', 'thunder_far', 'bourdon', 'ship'}      # far or deep: nothing over 14 kHz in them
@@ -207,6 +201,6 @@ LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plan
 def sources():
     r = [(sorted(v)[0], k, sorted(v)) for k, v in USED.items() if v]; r.sort(key=lambda q: ([f.split('.')[0] for f in F].index(q[0].split('.')[0]), int(q[1])))
     with open(f'{OUT}/SOURCES.md', 'w') as o:
-        o.write('# Where the sounds come from\n\nEvery recording below was given to the public domain by the person who made it (Creative Commons CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). They were taken from\nFSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432), an open research collection of clips from freesound.org whose list states the licence of each clip;\nonly clips listed there as CC0 were used. The number is the clip\'s number in that collection and on freesound.org. `tools/cook_sound.py` cuts, cleans, levels and joins them.\nThe church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording. Wind, metal, hum and echoes are computed by the engine while it runs.\n\n| clip | recorded by | title | used in |\n|---|---|---|---|\n')
+        o.write('# Where the sounds come from\n\nEvery recording below was given to the public domain by the person who made it (Creative Commons CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). They were taken from\nFSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432), an open research collection of clips from freesound.org whose list states the licence of each clip;\nonly clips listed there as CC0 were used. The number is the clip\'s number in that collection and on freesound.org. `tools/cook_sound.py` cuts, cleans, levels and joins them.\nThe church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording, and so are starling, house sparrow, pigeon, crow, cardinal, blue jay,\nmockingbird and common yellowthroat with their wings (`bird_*.ogg`, `sparrows.ogg`, `starlings.ogg`, `coo.ogg`, `tools/cook_birds.py`). Wind, metal, hum and echoes are computed by the engine while it runs.\n\n| clip | recorded by | title | used in |\n|---|---|---|---|\n')
         for f, k, v in r: m = META[k]; t = m['title'].replace('|', '/'); o.write(f"| {k} | {m['uploader'].split('@')[0]} | {t} | {', '.join(v)} |\n")
 if __name__ == '__main__': main()

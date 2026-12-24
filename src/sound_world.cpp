@@ -7,6 +7,7 @@
 #include "seasons.h"
 #include "sound_mixer.h"
 #include "sound_steps.h"
+#include "sound_birds.h"
 #include <ctime>
 #include "panel.h"
 #include "traffic.h"
@@ -35,7 +36,7 @@ struct Near { const Way* w; vec2 c, d; float e, z; };
 struct Occ { float o = 0, to = 0; };
 struct Want { uint32_t key; int clip; vec3 p; float spl; float size; bool diffuse; float cut; float rate; };      // a sound that goes on. spl: a metre away; diffuse, or size below 0: at the ear
 struct Held { uint32_t key; int v; Occ occ; bool seen; int clip; float db; double again; };      // db: at the ear, for the list
-struct Shot { int v; vec3 p, vel; float spl, t, len, in, out; Occ occ; float cut; bool amb; };
+struct Shot { int v; vec3 p, vel; float spl, t, len, in, out; Occ occ; float cut; bool amb; int bird = -1 /* goes with this one */; };
 struct Later { double t; std::string fam; vec3 p; float spl, rate; int pick; };
 struct Singer { const char* fam; vec3 p; float spl, gap, next, left; int last; };
 
@@ -43,7 +44,7 @@ struct Sound {
     const Bvh* walls = nullptr; World* w = nullptr; std::vector<Way> ways; std::vector<Site> sites; std::vector<vec4> trees; std::vector<vec3> poles; std::vector<int> nearTrees, nearSites; std::vector<Near> nearWays; double waysAt = -9; vec2 nearAt{1e9f, 1e9f};
     std::thread loader; std::atomic<bool> open{false}, quit{false}; bool started = false, threaded = false; std::string log; bool logging = false;
     double now = 0, clock = -1; float lastHour = -1, lastDay = -1; Rng g{77}; vec3 ear; float yaw = 0; vec3 F, R; const Walker* s = nullptr; Air a; Moment m; float adapt = 0, amb = 50, master = -1, puff = 0 /* 0 between two gusts .. 1 in the middle of one */;
-    std::vector<Held> held; std::vector<Shot> shots; std::vector<Later> later; std::vector<Singer> singers; size_t turn = 0; std::map<std::string, int> lastPick;
+    std::vector<Held> held; std::vector<Shot> shots; std::vector<Later> later; std::vector<Singer> singers; std::unordered_map<int, BirdTalk> talk; std::vector<BirdNow> testBirds; double wings[BIRD_KINDS] = {}; size_t turn = 0; std::map<std::string, int> lastPick;
     static constexpr int ND = 16; float dist[ND] = {}; int hitMat[ND] = {}; float up[4] = {99, 99, 99, 99}; int probe = 0; float cover = 0, shut = 0, rtNow = .4f, wetNow = 0; double roomAt = 0; bool probed = false;      // the walls around, ray by ray
     uint32_t feet = 0, jumps = 0, lands = 0; bool any = false; int bolts = 0; bool anyBolt = false; vec3 was; float light = 1; bool settled = false; float often = 1, frameDt = .016f;
 
@@ -115,8 +116,8 @@ struct Sound {
             case LEAVES: { const float v = std::max(a.wind, .3f), gust = 28 * std::log10(v / 6) + 1.5f * lg(gale * smoothstep(2.6f, 6, v)); if (leaf > .04f) { if (gust > -30) { on("leaves", leaf); l += gust - 3; } add(key + 1000000, one("rain_leaves"), s.p, s.spl - 6 + lg(leaf) + 11 * std::log10(std::max(a.rain, 1e-3f) / 5), s.size, false); } const float bare = 1 - leaf * .85f; if (gust > -30) add(key + 2000000, one("wind_twigs"), s.p, s.spl - 15 + lg(bare) + 1.1f * gust, s.size, false, 500 + 110 * v, .8f + .03f * v); rate *= .95f + .012f * v; break; }      // they rustle while a gust goes through, and are still before and after
             case CICADA: { const float per = 38 + 30 * s.seed, u = std::fmod(float(std::fmod(now, 36000.)) + s.seed * per, per) / per; on("cicada", hot * dayl * dry * smoothstep(.0f, .12f, u) * (1 - smoothstep(.35f, .5f, u)) * smoothstep(8.5f, 11, m.hour)); break; }
             case KATYDID: on("katydid", late * nite * dry * calm); break; case CRICKET: on("cricket", late * nite * dry * (s.seed < .6f ? 1.f : 0.f), int(s.seed * 97)); rate = .92f + .16f * s.seed; break; case INSECTS: on("crickets", late * std::max(nite, .12f) * dry); break;
-            case SPARROWS: on("sparrows", dayl * dry * (light < .25f ? 1.f : std::fmod(float(std::fmod(now, 36000.)) + s.seed * 300, 150.f) < 60 ? .5f : 0.f)); break; case STARLINGS: on("starlings", dry * season(m.day, 270, 60, 15) * smoothstep(-.12f, -.02f, light) * (1 - smoothstep(.06f, .2f, light)) * (m.hour > 12 ? 1.f : .4f)); break;
-            case COO: on("coo", dayl * dry * (std::fmod(float(std::fmod(now, 36000.)) + s.seed * 200, 95.f) < 30 ? 1.f : 0.f)); break;
+            case SPARROWS: if (flock().empty()) on("sparrows", smoothstep(14, 30, length(s.p - ear)) * dayl * dry * (light < .25f ? 1.f : std::fmod(float(std::fmod(now, 36000.)) + s.seed * 300, 150.f) < 60 ? .5f : 0.f)); break; case STARLINGS: if (flock().empty()) on("starlings", smoothstep(14, 30, length(s.p - ear)) * dry * season(m.day, 270, 60, 15) * smoothstep(-.12f, -.02f, light) * (1 - smoothstep(.06f, .2f, light)) * (m.hour > 12 ? 1.f : .4f)); break;
+            case COO: if (flock().empty()) on("coo", dayl * dry * (std::fmod(float(std::fmod(now, 36000.)) + s.seed * 200, 95.f) < 30 ? 1.f : 0.f)); break;
             case MURMUR: { const float r = length(s.p - ear); on("murmur", fall(m.hour, 8, 22.5f, 1.5f) * (1 - .85f * smoothstep(.2f, 4, a.rain)) * mixf(.4f, 1, warm) * smoothstep(13, 28, r) * smoothstep(.40f, .62f, fbm2(float(std::fmod(now, 36000.)) * .12f, s.seed * 90, 3)) * 2.5f); cut = 2600; break; }      // nobody is to be seen, so it thins out where one comes near
             case WATER: on("trickle", .3f + .05f * a.mean); rate = .7f; cut = 2600; break; }
             if (c >= 0) add(key, c, s.p, l, s.size, false, cut, rate); }
@@ -152,16 +153,16 @@ struct Sound {
     }
 
     // ---- sounds that come and go -------------------------------------------------------------------------------------------------------------
-    int shot(const std::string& fam, vec3 p, float spl, vec3 vel = {}, float len = 0, float in = 0, float out = .3f, float rate = 1, float cut = 20000, int which = -1, bool amb_ = true, float o = -1) {
+    int shot(const std::string& fam, vec3 p, float spl, vec3 vel = {}, float len = 0, float in = 0, float out = .3f, float rate = 1, float cut = 20000, int which = -1, bool amb_ = true, float o = -1, float wait = 0) {
         auto& f = mixer().bank.of(fam); if (f.empty()) return -1; const int c = which >= 0 ? f[size_t(which) % f.size()] : pick(fam); if (!mixer().bank.ready(c) || shots.size() > 20) return -1; const Clip& k = mixer().bank.clips[size_t(c)]; Shot S{-1, p, vel, spl, 0, k.loop ? len : len > 0 ? len : 1e9f, in, out, {}, cut, amb_}; S.occ.o = S.occ.to = o >= 0 ? o : blocked(p);
         const float r = length(p - ear), l = spl - 20 * std::log10(std::max(r, 1.f)); if (l < 12 || l - 6 * S.occ.o < amb - 21) return -1;      // drowned by what goes on anyway
-         Ears e = hear(p, level(S, c), S.occ.o, cut, false); e.rate = rate * doppler(S); S.v = mixer().play(c, e, std::max(in, .002f), k.loop ? g.f() * 5 : 0); if (S.v < 0) return -1; clipOf[size_t(S.v)] = {c, rate}; shots.push_back(S); note(fam.c_str(), l - 8 * S.occ.o, p); return S.v;
+         Ears e = hear(p, level(S, c), S.occ.o, cut, false); e.rate = rate * doppler(S); S.v = mixer().play(c, e, std::max(in, .002f), k.loop ? g.f() * 5 : -double(wait)); if (S.v < 0) return -1; clipOf[size_t(S.v)] = {c, rate}; shots.push_back(S); note(fam.c_str(), l - 8 * S.occ.o, p); return S.v;
     }
     std::pair<int, float> clipOf[Mixer::NV];
     float level(const Shot& S, int c) const { const float v = row[SND_AMBIENCE] / .7f; return amp(c, S.spl - 20 * std::log10(std::max(length(S.p - ear), 1.f)) - (cover > 0 && S.p.z > ear.z + 60 ? 6 * cover : 0)) * v * v; }
     float doppler(const Shot& S) const { const vec3 d = S.p - ear; return 1 / (1 + dot(S.vel, d) / std::max(length(d), 1.f) / 343); }
     void moveShots(float dt) {
-        for (size_t i = 0; i < shots.size();) { Shot& S = shots[i]; S.t += dt; S.p += S.vel * dt; if (!mixer().busy(S.v)) { shots[i] = shots.back(); shots.pop_back(); continue; } if (S.t > S.len - S.out && S.len < 1e8f) { mixer().stop(S.v, S.out); S.len = 2e9f; } S.occ.o += (S.occ.to - S.occ.o) * std::min(1.f, dt / .4f); auto c = clipOf[size_t(S.v)]; Ears e = hear(S.p, level(S, c.first), S.occ.o, S.cut, false); e.rate = c.second * doppler(S); mixer().set(S.v, e); i++; }
+        for (size_t i = 0; i < shots.size();) { Shot& S = shots[i]; S.t += dt; if (S.bird >= 0) { for (auto& b : flock()) if (b.id == S.bird) { S.p = b.p; S.vel = b.v; } } else S.p += S.vel * dt; if (!mixer().busy(S.v)) { shots[i] = shots.back(); shots.pop_back(); continue; } if (S.t > S.len - S.out && S.len < 1e8f) { mixer().stop(S.v, S.out); S.len = 2e9f; } S.occ.o += (S.occ.to - S.occ.o) * std::min(1.f, dt / .4f); auto c = clipOf[size_t(S.v)]; Ears e = hear(S.p, level(S, c.first), S.occ.o, S.cut, false); e.rate = c.second * doppler(S); mixer().set(S.v, e); i++; }
         if (!shots.empty()) { Shot& S = shots[size_t(now * 60) % shots.size()]; if (S.vel.x != 0 || S.vel.y != 0) S.occ.to = blocked(S.p); }
         for (size_t i = 0; i < later.size();) if (now >= later[i].t) { const Later l = later[i]; later[i] = later.back(); later.pop_back(); shot(l.fam, l.p, l.spl, {}, 0, 0, .3f, l.rate, 20000, l.pick); } else i++;
     }
@@ -185,7 +186,7 @@ struct Sound {
         if (chance(.010f, dt)) shot("ship", {-900, ear.y + g.range(-900, 900), 8}, 124);
         if (chance(.10f * fall(h, 7, 22, 1) * dry, dt)) { static const vec2 P[] = {{-330, 60}, {-350, -150}, {330, -60}, {-140, -240}, {128, -240}, {-350, 330}}; vec2 b = P[0]; float bd = 1e9f; for (vec2 p : P) { const float d = length(p - q); if (d > 45 && d < bd) { bd = d; b = p; } } if (bd < 260) { const vec3 p{b.x, b.y, w->groundZ(b.x, b.y) + .5f}; const int n = 1 + g.i(4); for (int k = 0; k < n; k++) later.push_back({now + .1 + k * g.range(.45f, .9f), "dog", p, 92, 1.f, -1}); } }
         // pigeons go up from a ledge
-        if (chance(.30f * dayl * dry, dt)) { int k = g.i(ND); for (int t = 0; t < ND && !(dist[k] > 8 && dist[k] < 45); t++) k = (k + 1) % ND; if (dist[k] > 8 && dist[k] < 45) { const float an = 2 * PI * k / ND; const vec3 d{std::cos(an), std::sin(an), 0}; shot("wings", ear + d * (dist[k] - 1) + vec3{0, 0, 9}, 74, vec3{-d.y, d.x, .3f} * 5); } }
+        if (flock().empty() && chance(.10f * dayl * dry, dt)) { int k = g.i(ND); for (int t = 0; t < ND && !(dist[k] > 28 && dist[k] < 60); t++) k = (k + 1) % ND; if (dist[k] > 28 && dist[k] < 60) { const float an = 2 * PI * k / ND; const vec3 d{std::cos(an), std::sin(an), 0}; shot("bird_pigeon.off", ear + d * (dist[k] - 1) + vec3{0, 0, 9}, 74, vec3{-d.y, d.x, .3f} * 5); } }
         // rope against pole, cloth in the wind
         const float gust = 1.6f * smoothstep(.75f, 1.25f, a.wind / std::max(a.mean, .5f)); if (a.wind > 2.5f) for (auto& p : poles) if (length(vec2{p.x, p.y} - q) < 110) { if (chance(26 * smoothstep(3, 11, a.wind) * gust, dt)) shot("halyard", p + vec3{0, 0, g.range(4, 18)}, g.range(68, 82), {}, 0, 0, .3f, g.range(.9f, 1.1f)); if (chance(24 * smoothstep(5, 13, a.wind) * gust, dt)) shot("flag", p + vec3{0, 0, 22}, 76, {}, 0, 0, .3f, g.range(.8f, 1.2f)); }
         // dry leaves over the stones
@@ -195,10 +196,39 @@ struct Sound {
     // ---- birds: one sits down in a tree that stands here and sings for a while ----
     void birds(float dt) {
         const float d = m.day, el = light, up = smoothstep(-.10f, .02f, el), dawn = m.hour < 12 ? 1 + 2.2f * smoothstep(-.12f, -.03f, el) * (1 - smoothstep(.15f, .4f, el)) : 1 + .7f * (1 - smoothstep(.1f, .35f, el)), calm = (1 - .75f * smoothstep(1, 6, a.rain)) * (1 - .6f * smoothstep(6, 13, a.wind)); const float sp = season(d, 70, 205, 12);
-        struct Kind2 { const char* f; float per, spl, gap, stay; }; const Kind2 K[] = {{"robin", 1.3f * season(d, 78, 215, 10) * dawn * dawn * smoothstep(-.17f, -.06f, el), 87, 3.4f, 70}, {"cardinal", .6f * season(d, 45, 230) * dawn * up, 86, 6, 60}, {"wren", .45f * season(d, 112, 230) * up, 86, 5.5f, 60}, {"titmouse", .3f * season(d, 32, 170) * up, 83, 4, 35}, {"finch", .5f * season(d, 60, 220) * up * dawn, 82, 6, 50},
-            {"jay", (.10f + .28f * season(d, 250, 330)) * up, 93, 2.6f, 14}, {"crow", (.10f + .10f * season(d, 290, 70)) * up, 97, 1.1f, 6}, {"sparrow", (.8f + .5f * sp) * up, 77, 2.2f, 30}, {"starling", (.22f + .2f * season(d, 270, 90)) * up, 80, 3.5f, 25}};
-        const float span = settled ? dt : 25; settled = true; for (auto& k : K) if (singers.size() < 8 && chance(k.per * calm, span)) { const bool far = k.spl > 90; bool have = false; int same = 0; for (auto& s2 : singers) same += s2.fam == k.f; have = same > (k.f[0] == 's' || k.f[0] == 'r' ? 1 : 0); if (!have) singers.push_back({k.f, treeSpot(far ? 40.f : 9.f, far ? 125.f : 75.f), k.spl, k.gap, float(now) + g.range(0, 2), g.range(.5f, 1.5f) * k.stay, -1}); }
-        for (size_t i = 0; i < singers.size();) { Singer& S = singers[i]; S.left -= dt; if (S.left < 0 || length(S.p - ear) > 170) { singers[i] = singers.back(); singers.pop_back(); continue; } if (float(now) > S.next) { S.next = float(now) + S.gap * g.range(.7f, 1.6f); shot(S.fam, S.p, S.spl + g.range(-2, 1), {}, 0, 0, .3f, 1 + .02f * std::sin(S.p.x)); } i++; }
+        const bool live = !flock().empty(); const float dn = clampf((dawn - 1) / 2.2f, 0, 1), one8 = live ? 0.f : 1.f; auto Z = [&](int k) { return birdZeal(k, up, dn, season, d); };      // where birds are to be seen, only those speak; robin, wren, titmouse and finch are heard from trees farther off
+        struct Kind2 { const char* f; float per, spl, gap, stay; }; const Kind2 K[] = {{"robin", .7f * season(d, 78, 215, 10) * dawn * dawn * smoothstep(-.17f, -.06f, el), 83, 4.5f, 60}, {"wren", .22f * season(d, 112, 230) * up, 82, 7, 50}, {"titmouse", .15f * season(d, 32, 170) * up, 80, 5, 30}, {"finch", .25f * season(d, 60, 220) * up * dawn, 79, 8, 45},
+            {"bird_cardinal.song", .5f * one8 * Z(BIRD_CARDINAL), 83, 8, 50}, {"bird_jay.song", .2f * one8 * Z(BIRD_JAY), 90, 1.6f, 6}, {"bird_crow.song", .2f * one8 * Z(BIRD_CROW), 93, .8f, 4}, {"bird_sparrow.song", .5f * one8 * Z(BIRD_SPARROW), 75, 1.1f, 16}, {"bird_starling.song", .25f * one8 * Z(BIRD_STARLING), 75, 25, 30}, {"bird_mockingbird.song", .2f * one8 * Z(BIRD_MOCKINGBIRD), 83, 2.1f, 45}, {"bird_yellowthroat.song", .03f * one8 * Z(BIRD_YELLOWTHROAT), 82, 15, 60}};
+        const float span = settled ? dt : 25; settled = true; for (auto& k : K) if (singers.size() < 4 && chance(k.per * calm, span)) { const bool far = k.spl > 90; bool have = false; int same = 0; for (auto& s2 : singers) same += s2.fam == k.f; have = same > 0; if (!have) singers.push_back({k.f, treeSpot(far ? 60.f : 40.f, far ? 128.f : 95.f), k.spl, k.gap, float(now) + g.range(0, 2), g.range(.5f, 1.5f) * k.stay, -1}); }
+        for (size_t i = 0; i < singers.size();) { Singer& S = singers[i]; S.left -= dt; if (const float r = length(S.p - ear); S.left < 0 || r > 170 || r < 26 /* there is none to be seen */) { singers[i] = singers.back(); singers.pop_back(); continue; } if (float(now) > S.next) { S.next = float(now) + S.gap * g.range(.7f, 1.6f); shot(S.fam, S.p, S.spl + g.range(-2, 1), {}, 0, 0, .3f, 1 + .02f * std::sin(S.p.x)); } i++; }
+    }
+    // ---- the birds one sees ----
+    const std::vector<BirdNow>& flock() const { return testBirds.empty() ? birdsNow() : testBirds; }
+    void perched() {
+        const auto& B = flock(); for (auto& t : talk) t.second.seen = false;
+        const float up = smoothstep(-.10f, .02f, light), dn = m.hour < 12 ? smoothstep(-.12f, -.03f, light) * (1 - smoothstep(.15f, .4f, light)) : 0, calm = (1 - .8f * smoothstep(1, 6, a.rain)) * (1 - .6f * smoothstep(6, 13, a.wind)), all = std::max(often, .1f);
+        int many[BIRD_KINDS] = {}; for (const BirdNow& b : B) if (b.kind >= 0 && b.kind < BIRD_KINDS && length(b.p - ear) < 100) many[b.kind]++;      // of a flock not each one talks as if it were alone
+        for (const BirdNow& b : B) {
+            if (b.kind < 0 || b.kind >= BIRD_KINDS) continue; const float more = all / std::pow(std::max(1.f, many[b.kind] * .5f), .85f); BirdTalk& t = talk[b.id]; t.seen = true; const BirdHabit& h = birdHabit(b.kind); const float r = length(b.p - ear); const bool air = b.flying && b.kind != BIRD_CROW && b.kind != BIRD_JAY; if (!t.known) { t.known = true; t.takeoffs = b.takeoffs; t.next = now + g.f() * h.r1 / more; }
+            const float Z = b.male || b.kind == BIRD_CROW || b.kind == BIRD_JAY || b.kind == BIRD_SPARROW || b.kind == BIRD_STARLING ? birdZeal(b.kind, up, dn, season, m.day) * calm : 0; auto rest = [&] { t.left = 0; t.next = now + g.range(h.r0, h.r1) / (std::max(std::max(Z, .3f * up * calm), .08f) * more); };
+            if (b.takeoffs != t.takeoffs) {      // wings; a song breaks off, and who was startled calls
+                t.takeoffs = b.takeoffs; double& busy = wings[b.kind]; busy = std::max(busy, now - .1); if (r < 70 && busy < now + .29) { busy += .1;      // a whole flock goes up: four pairs of wings of a kind are as many as one tells apart
+                     const int v = b.kind == BIRD_STARLING ? 1 + 2 * g.i(3) : b.kind == BIRD_PIGEON ? g.i(6) : b.kind == BIRD_CROW ? g.i(3) : 2 * g.i(3); if (shot(h.off, b.p, b.kind == BIRD_PIGEON ? 74.f : b.kind == BIRD_CROW ? 64.f : 57.f, b.v, 0, 0, .2f, g.range(.95f, 1.06f), 20000, v, true, -1, r / 343) >= 0) shots.back().bird = b.id; }
+                if (t.left > 0 && t.song) rest(); if (b.wary && *h.call && g.f() < .4f) { t.song = false; t.left = 1 + g.i(3); t.next = now + g.range(.2f, .8f); }
+            }
+            if (now < t.next) continue;
+            if (t.left <= 0) { t.song = !b.wary && !air && Z > .02f && g.f() > h.share; if (!t.song && (!*h.call || up < .3f)) { rest(); continue; } t.left = t.song ? h.n0 + g.i(h.n1 - h.n0 + 1) : h.c0 + g.i(h.c1 - h.c0 + 1); t.which = -1; t.same = 0; }
+            if (t.song && (air || Z < .02f)) { rest(); continue; }      // it flew, or night fell
+            const char* fam = t.song ? h.song : h.call; auto& f = mixer().bank.of(fam); if (f.empty() || !mixer().bank.ready(f[0])) { rest(); continue; } int k = g.i(int(f.size())); if (f.size() > 2 && k == t.which) k = (k + 1) % int(f.size());
+            if (t.song && b.kind == BIRD_CARDINAL) { if (t.same > 0) { k = t.which; t.same--; } else t.same = 3 + g.i(5); } else if (t.song && b.kind == BIRD_YELLOWTHROAT) k = b.id % int(f.size());      // the cardinal sings one strophe several times, then another; the yellowthroat has but one
+            t.which = k; t.clip = f[size_t(k)]; t.since = now; t.rate = 1 + .025f * std::sin(b.id * 2.4f); if (r < 160 && shot(fam, b.p, (t.song ? h.splSong : h.splCall) + g.range(-1.5f, 1), b.v, 0, 0, .1f, t.rate, 20000, k, true, -1, r / 343) >= 0) shots.back().bird = b.id;
+            const Clip& c = mixer().bank.clips[size_t(t.clip)]; const float len = float(c.count) / float(std::max(1, mixer().bank.files[size_t(c.file)]->rate)), gap = t.song ? g.range(h.g0, h.g1) : g.range(h.h0, h.h1); if (--t.left <= 0) rest(); t.next = std::max(t.next, now + (t.song && b.kind == BIRD_MOCKINGBIRD ? len + gap : std::max(gap, len + .1f))) ;
+        }
+        for (auto it = talk.begin(); it != talk.end();) if (!it->second.seen) it = talk.erase(it); else ++it;
+    }
+    float voiceOf(int id) const {      // how far the beak is open: the loudness of the call at this moment
+        auto it = talk.find(id); if (it == talk.end() || it->second.clip < 0) return 0; const BirdTalk& t = it->second; const Clip& c = mixer().bank.clips[size_t(t.clip)]; const SoundFile& f = *mixer().bank.files[size_t(c.file)]; if (!f.ready.load(std::memory_order_acquire)) return 0; const int n = f.rate / 60, i = int((now - t.since) * t.rate * f.rate); if (i < 0 || i >= c.count) return 0;
+        double e = 0; int k = 0; for (int q = std::max(0, i - n / 2); q < std::min(c.count, i + n / 2); q += 2, k++) { const double v = f.s[size_t(c.first + q)] / 32768.; e += v * v; } return k ? clampf(float(std::pow(std::sqrt(e / k) / .10, .6)), 0, 1) : 0;
     }
     // ---- bells: Riverside Church strikes the hour on the great bell; St Paul's Chapel rings a short peal of its own at noon and at six ----
     void bells(float dt) {
@@ -250,7 +280,7 @@ struct Sound {
         if (!started) return; if (!open.load(std::memory_order_acquire)) return; if (!threaded) mixer().bank.step(.002);      // on the web a little of the recordings is unpacked in every frame
         dt = clampf(dt, .0005f, .1f); now += dt; s = &S; ear = eye; yaw = yw; F = {std::cos(yaw), std::sin(yaw), 0}; R = {F.y, -F.x, 0}; m = mo; a = airNow(mo, now); light = sunAt(mo).z; { const float x = smoothstep(.02f, .28f, a.wind / std::max(a.mean, .4f) - 1); puff += (x - puff) * std::min(1.f, dt / .7f); } if (length(ear - was) > 25) { probed = false; roomAt = 0; nearAt = {1e9f, 1e9f}; waysAt = -9; singers.clear(); settled = false; } was = ear;
         const float g0 = row[SND_MUTE] > .5f ? 0.f : hush * (row[SND_MASTER] / .7f) * (row[SND_MASTER] / .7f); if (g0 != master) { master = g0; mixer().gain(g0); }
-        around(); streets(); look(dt); goOn(dt); events(dt); birds(dt); bells(dt); thunder(); moveShots(dt); walkerSounds();
+        around(); streets(); look(dt); goOn(dt); events(dt); birds(dt); perched(); bells(dt); thunder(); moveShots(dt); walkerSounds();
     }
 } S;
 }
@@ -272,10 +302,11 @@ void soundStart(World& w, const Bvh& walls, bool device) {
 #endif
 }
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { S.frame(s, eye, yaw, m, dt); }
+float birdVoice(int id) { return S.voiceOf(id); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }
 
-// Script, a line each: "at X Y YAW", "light at:0925-1430:fair", "air rain|snow|cover|wet|wind VALUE", "bolt METRES", "walk|run|stand SECONDS", "turn DEGREES SECONDS", "jump", "clock HOUR", "often FACTOR" (more or fewer passing things), "seed N", "set ROW VALUE". Sixty frames a second.
+// Script, a line each: "at X Y YAW", "light at:0925-1430:fair", "air rain|snow|cover|wet|wind VALUE", "bolt METRES", "walk|run|stand SECONDS", "turn DEGREES SECONDS", "jump", "clock HOUR", "often FACTOR" (more or fewer passing things), "seed N", "set ROW VALUE", "bird KIND X Y HEIGHT" (one more that sits there), "off" (all of them fly up), "nobirds". Sixty frames a second.
 bool parseMoment(const char* s, Moment& m);
 static double cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return double(t.tv_sec) + 1e-9 * double(t.tv_nsec); }      // of this thread alone, whatever else the machine does
 int soundListen(World& w, const std::string& script, const std::string& wav) {
@@ -292,7 +323,7 @@ int soundListen(World& w, const std::string& script, const std::string& wav) {
     while (std::getline(in, l)) { std::istringstream q(l); std::string c; if (!(q >> c) || c[0] == '#') continue; float x = 0, y = 0, z = 0;
         if (c == "at") { q >> x >> y >> z; me.teleport(x, y, z); yaw = z * PI / 180; } else if (c == "light") { std::string n; q >> n; if (!parseMoment(n.c_str(), m)) fprintf(stderr, "no moment %s\n", n.c_str()); } else if (c == "clock") { q >> m.hour; } else if (c == "often") { q >> S.often; } else if (c == "seed") { q >> x; S.g = Rng(uint64_t(x)); } else if (c == "set") { int r; q >> r >> x; soundSet(r, x); }
         else if (c == "air") { std::string n; q >> n >> x; force = true; (n == "rain" ? forced.rain : n == "snow" ? forced.snow : n == "cover" ? forced.cover : n == "wet" ? forced.wet : forced.mean) = x; if (n == "calm") { forced = {}; force = false; } } else if (c == "bolt") { q >> x; force = true; forced.bolts++; forced.boltDist = x; forced.boltDir = 1; }
-        else if (c == "walk" || c == "run" || c == "sprint" || c == "stand") { q >> x; go(x, c == "stand" ? 0.f : 1.f, c == "run", 0, false, c == "sprint"); } else if (c == "turn") { q >> x >> y; go(y, 0, false, x, false); } else if (c == "jump") go(1.5f, 0, false, 0, true); else if (c == "feel") { std::string n, how; q >> n >> how >> x; feel(n, how, x); } else fprintf(stderr, "what is %s?\n", c.c_str()); }
+        else if (c == "walk" || c == "run" || c == "sprint" || c == "stand") { q >> x; go(x, c == "stand" ? 0.f : 1.f, c == "run", 0, false, c == "sprint"); } else if (c == "turn") { q >> x >> y; go(y, 0, false, x, false); } else if (c == "jump") go(1.5f, 0, false, 0, true); else if (c == "bird") { std::string n; q >> n >> x >> y >> z; BirdNow b{}; b.id = 100 + int(S.testBirds.size()); b.male = true; b.p = {x, y, z + w.groundZ(x, y)}; for (int k = 0; k < BIRD_KINDS; k++) if (n == birdHabit(k).name) { b.kind = k; S.testBirds.push_back(b); } } else if (c == "off") { for (auto& b : S.testBirds) b.takeoffs++; } else if (c == "nobirds") S.testBirds.clear(); else if (c == "feel") { std::string n, how; q >> n >> how >> x; feel(n, how, x); } else fprintf(stderr, "what is %s?\n", c.c_str()); }
     FILE* f = fopen(wav.c_str(), "wb"); if (!f) return 1; const uint32_t bytes = uint32_t(pcm.size() * 2), h1 = 36 + bytes, sixteen = 16, rate = Mixer::FS, bps = rate * 4; const uint16_t h2[] = {1, 2}, h3[] = {4, 16}; fwrite("RIFF", 1, 4, f); fwrite(&h1, 4, 1, f); fwrite("WAVEfmt ", 1, 8, f); fwrite(&sixteen, 4, 1, f); fwrite(h2, 2, 2, f); fwrite(&rate, 4, 1, f); fwrite(&bps, 4, 1, f); fwrite(h3, 2, 2, f); fwrite("data", 1, 4, f); fwrite(&bytes, 4, 1, f); fwrite(pcm.data(), 2, pcm.size(), f); fclose(f);
     char o[300]; snprintf(o, sizeof o, "mixing %.2f %% of one core, giving orders %.3f ms a frame (worst %.2f), at most %d voices\n", 100 * tm / (nf / 60.), 1000 * tf / nf, 1000 * worst, most); rep += o; printf("%s", rep.c_str()); if (FILE* g = fopen((wav + ".txt").c_str(), "w")) { fprintf(g, "%s\n%s", rep.c_str(), S.log.c_str()); fclose(g); } return 0;
 }

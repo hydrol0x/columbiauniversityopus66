@@ -71,7 +71,7 @@ def pump(i): f = u(1500, 1800); d = u(.11, .15); return row([(note([(0, f), (d, 
 
 # ---- crow -----------------------------------------------------------------------------------------------------------------------------------
 def caw(i):
-    d = [.36, .30, .42, .26, .38, .33, .46, .24, .40, .31][i % 10] * u(.95, 1.05); f = u(535, 620); s = u(.95, 1.06); return reed([(0, f * .86), (d * .22, f * 1.06), (d * .55, f), (d, f * .80)], [(0, .45), (d * .10, 1), (d * .62, .85), (d, .15)], [(1450 * s, 330, 0), (1950 * s, 300, -5), (3500 * s, 700, -15), (5200 * s, 1100, -18), (600, 150, -17)], .55, .30, .014, .07, .016, 8500, (u(55, 85), .35))
+    d = [.36, .30, .42, .26, .38, .33, .46, .24, .40, .31][i % 10] * u(.95, 1.05); f = u(535, 620); s = u(.95, 1.06); return reed([(0, f * .86), (d * .22, f * 1.06), (d * .55, f), (d, f * .80)], [(0, .45), (d * .10, 1), (d * .62, .85), (d, .15)], [(1450 * s, 330, 0), (1950 * s, 300, -5), (3500 * s, 700, -15), (5200 * s, 1100, -18), (600, 150, -17)], .46, .20, .014, .07, .013, 8500, (u(55, 85), .27))
 
 # ---- house sparrow --------------------------------------------------------------------------------------------------------------------------
 def chirrup(i):
@@ -125,8 +125,8 @@ def pigeon_off(i):
     P = []; t = .02; n = int(g.integers(11, 16)); C = int(g.integers(4, 8)); f = u(660, 740)
     for k in range(n):
         T = 1 / (8.9 - .13 * k) * u(.98, 1.02); w = .97**k * (1 - max(0, k - n + 5) * .17)
-        if k < C and g.random() < .93: P.append((t, clap(), u(.6, 1.0) * (1 - .07 * k)))      # the wings meet above the back
-        P.append((t + .008, swish(T * .62, 350, 3800), .55 * w)); P.append((t + T * .20, note([(0, f * .9), (T * .16, f * 1.03), (T * .40, f * .94)], None, .015, .02, .25, .12, .012, 3), .16 * w)); P.append((t + T * .62, swish(T * .4, 900, 6000), .16 * w)); t += T
+        if k < C and g.random() < .93: P.append((t, clap(), u(1.3, 2.1) * (1 - .07 * k)))      # the wings meet above the back
+        P.append((t + .008, swish(T * .62, 350, 3800), .55 * w)); P.append((t + T * .20, note([(0, f * .9), (T * .16, f * 1.03), (T * .40, f * .94)], None, .015, .02, .25, .12, .012, 3), .11 * w)); P.append((t + T * .62, swish(T * .4, 900, 6000), .16 * w)); t += T
     return lay(P, .05)
 def small_off(i):      # sparrow (15 to 20 beats a second), starling (12): a dry purr
     big = i % 2; r = 12.5 if big else u(17, 21); n = int(r * u(.45, .7)); return lay([(k / r * u(.985, 1.015), swish(.7 / r, 500 if big else 900, 6500 if big else 9000), (1 if big else .8) * .94**k) for k in range(n)], .03)
@@ -155,12 +155,23 @@ def witchity(i):
     return row(Y, lambda: u(.018, .026))
 def tchep(i): d = u(.035, .05); return reed([(0, 1500), (d * .3, 1750), (d, 1200)], [(0, .9), (d * .25, 1), (d, .1)], [(4000, 900, 0), (5600, 1000, -5), (2600, 500, -8)], .5, .55, .002, .015, .02, 10000)
 
+def together(kind, seconds=26):
+    """many of one kind at once, near and far, end joined to beginning: sparrows in a hedge, starlings at their roost, pigeons on a ledge"""
+    n = int(seconds * FS); o = np.zeros(n); many, f, wait, away = {'sparrows': (8, lambda k: chirrup(k), lambda: u(.35, 1.0), 14), 'starlings': (11, lambda k: [starling_song, tcheer, tchick, tchick][k % 4](k), lambda: u(.1, 1.6), 15), 'coo': (3, pigeon_coo, lambda: u(1.5, 6), 8)}[kind]
+    for b in range(many):
+        w = 10**(-u(0, away) / 20); c = 14000 * w**.7; t = u(0, 2); L = [f(int(g.integers(12))) for _ in range(6)]
+        while t < seconds - .5:
+            if g.random() < .06: t += u(2, 5)      # one falls silent for a while
+            y = air(L[int(g.integers(len(L)))] * u(.75, 1.1), 1.8); y = sg.lfilter([1 - np.exp(-2 * np.pi * c / FS)], [1, -np.exp(-2 * np.pi * c / FS)], y)[:n]; i = (int(t * FS) + np.arange(len(y))) % n; o[i] += w * y; t += len(y) / FS + wait()
+    return o
 KINDS = {'starling.song': (starling_song, 5), 'starling.call': (lambda i: tcheer(i) if i % 3 == 0 else tchick(i), 9), 'sparrow.song': (chirrup, 20), 'sparrow.call': (churr, 4), 'pigeon.song': (pigeon_coo, 6), 'pigeon.off': (pigeon_off, 6), 'crow.song': (caw, 10), 'crow.off': (crow_off, 3),
          'cardinal.song': (cardinal_song, 12), 'cardinal.call': (cardinal_chip, 6), 'jay.song': (jeer, 9), 'jay.call': (lambda i: tull(i) if i % 2 else pump(i), 6), 'mockingbird.song': (mock, 39), 'mockingbird.call': (chack, 5), 'yellowthroat.song': (witchity, 6), 'yellowthroat.call': (tchep, 5), 'small.off': (small_off, 6)}
 def make(C, name):
     global g; h = 11
     for c in name: h = (h * 31 + ord(c)) & 0x7fffffff
-    g = np.random.default_rng(h); f, n = KINDS[name]; out = []
+    g = np.random.default_rng(h)
+    if name in ('sparrows', 'starlings', 'coo'): y = sg.resample_poly(np.tile(together(name), 3), 32000, FS); m = len(y) // 3; y = y[m:2 * m]; return [y * 10**(-C.level(y, 32000) / 20)]
+    f, n = KINDS[name]; out = []
     for i in range(n): y = air(f(i)) if not name.endswith('.off') else f(i); y = sg.sosfilt(sg.butter(2, 150, 'high', fs=FS, output='sos'), y); out.append(y / np.abs(y).max())
     return [y * 10**(-C.loud(y) / 20) for y in out]
 if __name__ == '__main__':      # to look at: python3 tools/cook_birds.py DIR writes one wav a kind
