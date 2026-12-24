@@ -21,9 +21,9 @@ vec2 lampSeen(vec3 P, vec3 N, vec3 C, float reach, vec4 l2, float rnd, bool crow
     return mix(vec2(1., 0.), vec2(s, thr), l2.y);
 }
 vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 f0, float a, float metal, int cls, bool crown, float ao, float rnd) {
-    ivec2 G = ivec2(textureSize(uLG, 0).x / 5, textureSize(uLG, 0).y), cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, G))) return vec3(0); bool old = uHour.w < .5; if (old) cell.x += G.x * 3; uvec4 A = texelFetch(uLG, cell, 0); if (A.x == 0u) return vec3(0); uvec4 B = A.w > 0u ? texelFetch(uLG, cell + ivec2(G.x, 0), 0) : uvec4(0u); vec3 col = vec3(0);
-    for (int i = 0; i < 8; i++) {
-        uint id = i < 4 ? A[i] : B[i - 4]; if (id == 0u) break; int k = int(id) - 1; vec4 l0 = texelFetch(uLights, ivec2(0, k), 0); vec4 l2 = texelFetch(uLights, ivec2(2, k), 0); if (!old) l0.w = l2.w; vec3 L = l0.xyz - P; float d2 = dot(L, L), w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float dl = sqrt(d2); L /= dl; float nl = dot(N, L); if (!old && nl <= 0. && cls != 2) continue;
+    ivec2 G = ivec2(textureSize(uLG, 0).x / 7, textureSize(uLG, 0).y), cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, G))) return vec3(0); bool old = uHour.w < .5; if (old) cell.x += G.x * 3; uvec4 A = texelFetch(uLG, cell, 0); if (A.x == 0u) return vec3(0); vec3 col = vec3(0);
+    for (int i = 0; i < (old ? 8 : 16); i++) {      // four at a time: few patches have more than eight
+        int q = i & 3; if (i > 0 && q == 0) A = texelFetch(uLG, cell + ivec2(G.x * (i < 8 ? 1 : i / 4 + 3), 0), 0); uint id = A[q]; if (id == 0u) break; int k = int(id) - 1; vec4 l0 = texelFetch(uLights, ivec2(0, k), 0); vec4 l2 = texelFetch(uLights, ivec2(2, k), 0); if (!old) l0.w = l2.w; vec3 L = l0.xyz - P; float d2 = dot(L, L), w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float dl = sqrt(d2); L /= dl; float nl = dot(N, L); if (!old && nl <= 0. && cls != 2) continue;
         vec4 l1 = texelFetch(uLights, ivec2(1, k), 0); if (l1.w > SWITCH) continue; if (!old) w *= lampThrow(l2.z, L.z); if (w <= 0.) continue; vec2 s = uHour.w > .5 && uSunCol.w <= 0. ? lampSeen(P, N, l0.xyz, l0.w, l2, rnd + float(i) * .37, crown) : vec2(1., 0.); if (s.x + s.y <= 0.) continue;
         float aa = min(1., a + .16 / (2. * dl)); vec3 c = brdf(N, V, L, alb, f0, aa, metal, cls == 2) * s.x; if (s.y > 0.) c += alb / PI * vec3(.55, .62, .22) * s.y; col += c * l1.rgb * (LAMPS * w / max(d2, .06) * mix(1., ao, .6));
     }
@@ -35,7 +35,7 @@ vec3 floods(vec3 P, vec3 N) {
 }
 // All the lamps farther off, from a table with one entry to 8 m (lampGrid in lampshade.cpp): on open ground together a lux or two.
 vec3 lampsFar(vec3 P, vec3 N) {
-    ivec2 G = ivec2(textureSize(uLG, 0).x / 5, textureSize(uLG, 0).y); vec2 q = (P.xy - uGrid.xy) * uGrid.z - .5, f = fract(q); ivec2 c = ivec2(floor(q)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c + 1, G))) return vec3(0); float E = 0.;
+    ivec2 G = ivec2(textureSize(uLG, 0).x / 7, textureSize(uLG, 0).y); vec2 q = (P.xy - uGrid.xy) * uGrid.z - .5, f = fract(q); ivec2 c = ivec2(floor(q)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c + 1, G))) return vec3(0); float E = 0.;
     for (int i = 0; i < 4; i++) { ivec2 o = ivec2(i & 1, i >> 1); vec4 t = vec4(texelFetch(uLG, c + o + ivec2(G.x * 2, 0), 0)); float S = t.x / 256., H = t.y / 1024., h = P.z - (t.w / 128. - 100.); vec2 V = (vec2(mod(t.z, 256.), floor(t.z / 256.)) - 127.5) / 127.; vec2 g = mix(1. - f, f, vec2(o)); float up = 1. / (1. + max(0., h - 3.) * max(0., h - 3.) * .004); E += g.x * g.y * (H * max(0., N.z) * smoothstep(4.5, 2., h) + S * up * max(0., .20 * length(N.xy) + .55 * dot(V, N.xy))); }
     return vec3(1., .82, .58) * E * 1.9;      // twice what the lamps alone give: walls and paving throw it on, and the photograph of 5 December wants it
 }
