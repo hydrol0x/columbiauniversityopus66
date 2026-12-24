@@ -38,6 +38,13 @@ void stepStone(vec2 uv, vec4 ex, vec2 e, vec3 T, vec3 P, inout vec3 alb, inout f
     float hw = cem ? .006 : mix(.0018, .0048, h * h) * (riser ? 1.3 : 1.) * (1. - .4 * worn), j = clamp((hw - d) / e.x + .5, 0., 1.) * min(hw * 2. / e.x, 1.); alb *= 1. - (.08 + .22 * g) * (1. - .6 * worn) * exp(-max(d, 0.) * 38.); alb = mix(alb, cem ? vec3(.165, .160, .165) : low ? vec3(.30, .30, .305) : h > .4 && g > mix(.15, .70, smoothstep(.30, .40, st)) ? vec3(.24, .20, .165) : pink ? vec3(.085, .062, .054) : vec3(.034, .031, .027), .92 * j); rough = min(1., rough + .1 * j); ao *= 1. - .3 * j;
     if (!slab) { float bite = smoothstep(.74, .90, mix(.5, vnoise(vec2(p.x * 24., id)), f1) * .8 + n3 * .2) * smoothstep(.40, .8, n1); alb *= 1. - .30 * bite * smoothstep(.016, .004, abs(v + .003)); }
 }
+// Granite that is not laid block by block (cheek walls, plinths, kerb walls, plain steps) has stood a hundred years as well: brown-grey clouds a hand to a metre wide, runs on upright faces, pits within three metres (autumn film 126, 128, 404, 414). Mean tone kept.
+void agedGranite(vec3 P, vec3 gN, vec3 T, float dist, float k, inout vec3 alb, inout float rough, inout vec3 N) {
+    k *= smoothstep(26., 14., dist); if (k <= 0.) return; bool wall = abs(gN.z) < .6; vec2 q = wall ? vec2(dot(P.xy, vec2(-gN.y, gN.x)), P.z) + floor(gN.xy * 3. + .5) * 7.3 : P.xy;
+    float a = vnoise(q * vec2(.9, 1.5) + 11.) * .46 + vnoise(q * vec2(2.7, 3.9) + 3.) * .32 + vnoise(q * vec2(9.7, 11.)) * .22, r = wall ? smoothstep(.52, .86, vnoise(vec2(q.x * 7.3, q.y * .7)) * .6 + vnoise(vec2(q.x * 23., q.y * 1.3)) * .4) : 0.;
+    vec3 m = mix(vec3(1.115, 1.12, 1.13), vec3(.86, .815, .745), smoothstep(.33, .67, a)) * (1. - r * vec3(.20, .205, .21)); alb *= mix(vec3(1.), m * 1.03, k);
+    float f = k * smoothstep(3.2, 1.8, dist); if (f > 0.) { float p = vnoise(q * 190.) * .5 + vnoise(q.yx * 83. + 3.) * .5; alb *= 1. - f * (.26 * smoothstep(.60, .78, p) - .05); rough = min(1., rough + .04 * f); }
+}
 #ifdef INST
 // The 1885 sundial (tools/cook_sundial.py). p: metres from its axis, z from the top of its block. Weather follows the shape: the tops washed pale and grey, the sides brown and soiled, dark round the worn rim,
 // green runs under the bronzes, dust on the ledges of the panels. vE.w: stone, green bronze, dark plate, mortar in steps of a third; vC: colour of the metal.
