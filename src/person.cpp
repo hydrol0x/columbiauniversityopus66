@@ -1,4 +1,7 @@
 // Skeleton, clips and their blending; drawing of all people. The files are made by tools/person (README, "People").
+#include <array>
+#include <map>
+#include <set>
 #include "person.h"
 #include "render.h"
 #include "player.h"
@@ -15,7 +18,7 @@ static quat about(vec3 ax, float a) { float s = std::sin(a / 2); return {ax.x * 
 static quat yawq(float a) { return about({0, 0, 1}, a); }
 // ---- files -----------------------------------------------------------------------
 struct Clip { std::string name; bool loop; int n; float sec, v, L, duty; std::vector<vec3> hip; std::vector<int16_t> q; };
-struct Piece { std::string name; int layer, kind; struct R { uint32_t first, count, base; } r[3]; int ranges;
+struct Piece { std::string name; int layer, kind; struct R { uint32_t first, count, base; } r[4]; int ranges;
     int build = 0, season = -1, what = 0 /* 1 bag, 2 cap, 3 hair, 4 hair under a cap */, hair = 0, whole = 0 /* all that somebody of the cast has on in one mesh */; bool head = false; };
 struct Body { vec3 rest[PB_BONES]; float leg = 1 /* how long the legs are against the player's */; };
 struct Corner { float p[3]; uint32_t n; uint16_t uv[2]; uint8_t b[4], w[4], x[4]; };
@@ -34,6 +37,7 @@ static void sortOut(Piece& p) {      // names of parts: head hands hair0.. eyes 
 }
 vec3 personSkin(int b) { static const vec3 T[8] = {{.80f, .80f, .80f}, {.95f, 1.15f, 1.2f}, {.78f, .78f, .78f}, {.78f, .78f, .78f}, {.80f, 1.45f, 1.7f}, {1, 1.05f, 1.05f}, {.80f, .80f, .80f}, {.80f, .80f, .80f}}; return T[b & 7]; }      // the pictures of light skin are brighter than skin, those of dark skin redder
 int personBuilds() { return int(S.cast.size()); }
+bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 void personLoad() {
     static bool once = false; if (once) return; once = true; std::vector<uint8_t> a, b;
     if (!readFile(assetPath("assets/person/body.bin"), a) || !readFile(assetPath("assets/person/clips.bin"), b) || a.size() < 8 || b.size() < 8 || memcmp(&a[0], "BODY", 4) || memcmp(&b[0], "CLIP", 4)) { fprintf(stderr, "no people: assets/person\n"); return; }
@@ -42,7 +46,7 @@ void personLoad() {
         for (int r = 0; r < q.ranges; r++) { const uint32_t base = uint32_t(S.v.size()); q.r[r] = {uint32_t(S.i.size()), ni[r], base}; S.v.resize(base + nv[r]); memcpy(&S.v[base], p, nv[r] * sizeof(Corner)); p += nv[r] * sizeof(Corner); for (uint32_t j = 0; j < ni[r]; j++) S.i.push_back(base + take<uint32_t>(p)); }
         sortOut(q); S.part.push_back(q); } static const int T = personBone("thigh_l"); B.leg = B.rest[T].z / S.rest[T].z; S.cast.push_back(B); return true; };
     if (!body(&a[4], 0)) return;
-    if (std::vector<uint8_t> c; readFile(assetPath("assets/person/cast.bin"), c) && c.size() > 8 && !memcmp(&c[0], "CAST", 4)) { const uint8_t* p = &c[4]; const int people = take<uint16_t>(p), pics = take<uint16_t>(p); for (int k = 0; k < pics; k++) { const int l = take<uint8_t>(p); S.pics.emplace_back((const char*)p, size_t(l)); p += l; } for (int k = 0; k < people; k++) { const uint32_t l = take<uint32_t>(p); if (!body(p + 4, k + 1)) break; p += l; } }
+    if (std::vector<uint8_t> c; packRead(assetPath("assets/person/cast.bin"), c) && c.size() > 8 && !memcmp(&c[0], "CAST", 4)) { const uint8_t* p = &c[4]; const int people = take<uint16_t>(p), pics = take<uint16_t>(p); for (int k = 0; k < pics; k++) { const int l = take<uint8_t>(p); S.pics.emplace_back((const char*)p, size_t(l)); p += l; } for (int k = 0; k < people; k++) { const uint32_t l = take<uint32_t>(p); if (!body(p + 4, k + 1)) break; p += l; } }
     const auto clips = [](const std::vector<uint8_t>& b) { if (b.size() < 8 || memcmp(&b[0], "CLIP", 4)) return; const uint8_t* p = &b[4]; const int count = take<uint16_t>(p); if (take<uint16_t>(p) != PB_BONES) return;
         for (int k = 0; k < count; k++) { Clip c; int l = take<uint8_t>(p); c.name.assign((const char*)p, size_t(l)); p += l; c.loop = take<uint8_t>(p); c.n = take<uint16_t>(p); c.sec = take<float>(p); c.v = take<float>(p); c.L = take<float>(p); c.duty = take<float>(p); c.hip.resize(size_t(c.n)); memcpy(&c.hip[0], p, size_t(c.n) * 12); p += c.n * 12; for (auto& h : c.hip) h.z -= S.rest[0].z; /* the file has the height over the ground */ c.q.resize(size_t(c.n) * PB_BONES * 4); memcpy(&c.q[0], p, c.q.size() * 2); p += c.q.size() * 2; S.clip.push_back(std::move(c)); } };
     clips(b); if (std::vector<uint8_t> more; readFile(assetPath("assets/person/clips_people.bin"), more)) clips(more);      // the second file: what only passers-by do
@@ -167,13 +171,19 @@ bool personLine(const std::string& l, std::vector<PersonDraw>& people, World& w)
 void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
 static const int TW = PB_BONES * 6 + 10, ROWS = 128;    // of the texture of bones: this frame's matrices, last frame's, then place and colours
 static bool wears(const Piece& p, const PersonDraw& d) { return (p.season < 0 || p.season == d.outfit) && (p.what == 0 || (p.what > 8 ? d.muffs : p.what > 5 ? d.thing == p.what - 5 : p.what == 1 ? d.bag : p.what == 2 ? d.capOn : p.hair == d.hair && (p.what == 5 ? d.capOn : p.what == 4 ? !d.capOn : !d.capOn || !(capped >> p.build & 1)))); }
+// the fourth range of somebody all in one: corners of the third that lie in the same small box become one. For a person less than a hundred lines high
+static void coarse(Piece& w) {
+    std::map<std::array<int, 4>, uint32_t> box; std::set<std::array<uint32_t, 3>> seen; const auto q = w.r[2]; w.r[3] = {uint32_t(S.i.size()), 0, 0}; for (uint32_t k = 0; k + 2 < q.count; k += 3) { uint32_t t[3]; for (int j = 0; j < 3; j++) { const uint32_t v = S.i[q.first + k + uint32_t(j)]; const float* p = S.v[v].p; const float g = p[2] > 1.42f ? .055f : std::fabs(p[1]) > .26f ? .05f : .085f; t[j] = box.emplace(std::array<int, 4>{S.v[v].x[0], int(std::floor(p[0] / g)), int(std::floor(p[1] / g)), int(std::floor(p[2] / g))}, v).first->second; }
+        if (t[0] == t[1] || t[1] == t[2] || t[0] == t[2]) continue; std::array<uint32_t, 3> id{t[0], t[1], t[2]}; std::sort(id.begin(), id.end()); if (!seen.insert(id).second) continue; for (uint32_t v : t) S.i.push_back(v); }
+    w.r[3].count = uint32_t(S.i.size()) - w.r[3].first; static bool told = false; if (!told && getenv("MORE")) { told = true; fprintf(stderr, "somebody all in one: %u %u %u triangles\n", w.r[1].count / 3, w.r[2].count / 3, w.r[3].count / 3); }
+}
 void Renderer::loadPeople() {
     personLoad(); if (!S.ok) return; auto& f = folk; f.p = build("person.vert", "person.frag"); f.sh = build("person.vert", "person.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& p : S.part) if (!p.build) { char b[96]; snprintf(b, sizeof b, "assets/person/%02d_%s_", p.layer, p.name.c_str()); if (p.layer >= int(a.size())) { a.push_back(assetPath(std::string(b) + "c.jpg")); n.push_back(assetPath(std::string(b) + "n.jpg")); } }
     if (S.cast.size() > 1) {      // the others: their own pictures behind the player's, or his
         std::vector<int> to; for (auto& q : S.pics) if (q[0] == '=') { int l = 0; for (auto& p : S.part) if (!p.build && p.name == q.substr(1)) l = p.layer; to.push_back(l); } else { to.push_back(int(a.size())); a.push_back(assetPath("assets/person/" + q + "_c.jpg")); n.push_back(assetPath("assets/person/" + q + "_n.jpg")); }
         for (auto& p : S.part) if (p.build) { p.layer = to[size_t(p.layer)]; for (int r = 0; r < p.ranges; r++) for (uint32_t k = 0; k < p.r[r].count; k++) S.v[S.i[p.r[r].first + k]].x[0] = uint8_t(p.layer); }
         const size_t parts = S.part.size(); for (int b = 1; b < int(S.cast.size()); b++) for (int o = 0; o < 3; o++) for (int hair = 0; hair < 2; hair++) for (int cap = 0; cap < (o == PP_WINTER ? 2 : 1); cap++) {      // farther off than some steps everything somebody has on is one mesh, but for the bag
-            PersonDraw d; d.outfit = uint8_t(o); d.capOn = cap; d.bag = false; d.hair = uint8_t(hair); Piece w; w.name = "whole"; w.layer = w.kind = 0; w.build = b; w.season = o; w.whole = 1 + cap; w.hair = hair; w.ranges = 3; w.r[0] = {0, 0, 0}; for (int r = 1; r < 3; r++) { w.r[r].first = uint32_t(S.i.size()); w.r[r].base = 0; for (size_t k = 0; k < parts; k++) { const Piece& p = S.part[k]; if (p.build != b || p.whole || p.what == 1 || p.what > 5 || !wears(p, d)) continue; const auto q = p.r[std::min(r, p.ranges - 1)]; for (uint32_t e = 0; e < q.count; e++) { const uint32_t v = S.i[q.first + e]; S.i.push_back(v); } } w.r[r].count = uint32_t(S.i.size()) - w.r[r].first; } S.part.push_back(w); }
+            PersonDraw d; d.outfit = uint8_t(o); d.capOn = cap; d.bag = false; d.hair = uint8_t(hair); Piece w; w.name = "whole"; w.layer = w.kind = 0; w.build = b; w.season = o; w.whole = 1 + cap; w.hair = hair; w.ranges = 4; w.r[0] = {0, 0, 0}; for (int r = 1; r < 3; r++) { w.r[r].first = uint32_t(S.i.size()); w.r[r].base = 0; for (size_t k = 0; k < parts; k++) { const Piece& p = S.part[k]; if (p.build != b || p.whole || p.what == 1 || p.what > 5 || !wears(p, d)) continue; const auto q = p.r[std::min(r, p.ranges - 1)]; for (uint32_t e = 0; e < q.count; e++) { const uint32_t v = S.i[q.first + e]; S.i.push_back(v); } } w.r[r].count = uint32_t(S.i.size()) - w.r[r].first; } coarse(w); S.part.push_back(w); }
     }
     loadArray(f.alb, a, std::min(1024, texSize), bc, 0); loadArray(f.nrm, n, std::min(1024, texSize), bc, 1);
     glGenVertexArrays(1, &f.vao); glBindVertexArray(f.vao); GLuint b[3]; glGenBuffers(3, b); f.row = b[2]; glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(S.v.size() * sizeof(Corner)), S.v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(S.i.size() * 4), S.i.data(), GL_STATIC_DRAW);
@@ -198,9 +208,9 @@ void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& 
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {
-    if (!folk.n) return; glUseProgram(folk.p.id); const float k = std::tan(cam.fov * PI / 360) / .52f; drawPeople(folk.p, [&](const PersonDraw& d) { const vec3 c = d.at + vec3{0, 0, .95f}; for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -1.3f * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float z = length(c - cam.p) * k; return z < 7 ? 0 : z < 28 ? 1 : 2; }, false);
+    if (!folk.n) return; glUseProgram(folk.p.id); const float k = std::tan(cam.fov * PI / 360) / .52f; drawPeople(folk.p, [&](const PersonDraw& d) { const vec3 c = d.at + vec3{0, 0, .95f}; for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -1.3f * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float z = length(c - cam.p) * k; return z < 6 ? 0 : z < 17 ? 1 : z < 40 ? 2 : 3; }, false);
 }
 void Renderer::castPeople(const mat4& m, int map) {      // into the part of a shadow map that is being drawn; the farthest of the four maps has nothing of them
     if (!folk.n || map > 2) return; glUseProgram(folk.sh.id); glUniformMatrix4fv(folk.sh.u("uLVP"), 1, 0, m.m); const float r = 2.f * std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]) + 1;
-    drawPeople(folk.sh, [&](const PersonDraw& d) { const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + .9f, 1}; return std::fabs(q.x) < r && std::fabs(q.y) < r ? map ? 2 : 1 : -1; }, true);
+    drawPeople(folk.sh, [&](const PersonDraw& d) { const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + .9f, 1}; return std::fabs(q.x) < r && std::fabs(q.y) < r ? map ? 3 : 2 : -1; }, true);
 }
