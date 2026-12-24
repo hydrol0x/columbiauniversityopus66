@@ -8,6 +8,7 @@ float broadwayKerb(bool east, float y); bool onBroadway(float x, float y);      
 const Kind KIND_OF[KINDS] = {{"car_sedan", 2.44f, .93f, 1.44f, -1.39f, .345f}, {"car_suv", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"car_hatch", 2.15f, .90f, 1.27f, -1.33f, .330f}, {"car_taxi", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"van_delivery", 2.95f, 1.03f, 1.78f, -1.52f, .345f}, {"van_shuttle", 3.0f, 1.03f, 1.78f, -1.7f, .345f}, {"bus_mta", 6.15f, 1.29f, 3.86f, -3.34f, .485f}, {"car_suvl", 2.67f, 1.02f, 1.6f, -1.48f, .41f}, {"truck_box", 3.75f, 1.15f, 1.78f, -2.02f, .345f}, {"food_truck", 3.45f, 1.12f, 2.05f, -1.85f, .39f}, {"truck_kitchen", 3.75f, 1.15f, 1.78f, -2.02f, .345f},
     {"car_sedan_b", 2.45f, .93f, 1.485f, -1.34f, .342f}, {"car_suv_b", 2.32f, .93f, 1.385f, -1.305f, .362f}, {"car_minivan", 2.57f, 1.0f, 1.56f, -1.50f, .355f}, {"car_pickup", 2.95f, 1.02f, 1.88f, -1.78f, .405f}, {"truck_refuse", 4.35f, 1.24f, 2.75f, -1.9f, .52f}};
 std::vector<Spot> parkedAt;
+float driveDeck(float y);      // area_drive.cpp
 namespace {
 const Kind* const K = KIND_OF;
 const Tint WHITE{213, 214, 215}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{142, 145, 150}, YELLOW{232, 154, 10}, GREEN{108, 160, 62}, BLUE{26, 42, 84}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
@@ -47,7 +48,8 @@ int parkKind(Rng& g) { int k = g.i(1000); return k < 265 ? SUV : k < 415 ? SUVB 
 Tint colourOf(int k, Rng& g) { return k == CAB ? (g.f() < .7f ? YELLOW : GREEN) : k == VAN ? (g.f() < .8f ? WHITE : g.f() < .5f ? DARK : SILVER) : k == TRUCK || k == SHUTTLE ? WHITE : k == SUVL ? (g.f() < .72f ? BLACK : g.f() < .5f ? WHITE : GREY) : paintOf(g); }
 float gapOf(Rng& g) { return g.f() < .13f ? g.range(3.f, 9.f) : .55f + g.f() * g.f() * 1.5f; }      // a space just left, or as little as the driver dared
 struct Way { const std::vector<vec2>& p; std::vector<float> s{0}; explicit Way(const std::vector<vec2>& q) : p(q) { for (size_t k = 0; k + 1 < p.size(); k++) s.push_back(s.back() + length(p[k + 1] - p[k])); } void at(float u, vec2& c, vec2& d) const { size_t k = 0; while (k + 2 < p.size() && s[k + 1] < u) k++; d = normalize(p[k + 1] - p[k]); c = p[k] + d * (u - s[k]); } };
-bool ours(vec2 p) { if (p.x > 118 && p.x < 147 && ((p.y > -14 && p.y < 53) || (p.y > -96 && p.y < -72))) return false;      // Amsterdam below the plaza is laid out by hand
+bool ours(vec2 p) { if (p.x > -428 && p.x < -402 && p.y > 864) return false;      // on the viaduct: see build()
+    if (p.x > 118 && p.x < 147 && ((p.y > -14 && p.y < 53) || (p.y > -96 && p.y < -72))) return false;      // Amsterdam below the plaza is laid out by hand
     if (p.y > 216 && p.y < 227 && p.x > -122 && p.x < 276 && std::fabs(p.x - 133) > 14) return false;      // 120th Street, north side: angledRow()
     return !((std::fabs(p.y + 104.7f) < 12 && std::fabs(p.x) < 165) || onBroadway(p.x, p.y)); }
 void angledRow() {      // cars backed into the bays, their noses to the street
@@ -101,6 +103,9 @@ void broadway() {
 void build(World& w) {
     W = &w; const char* f = getenv("VEHDUMP"); dump = f ? fopen(f, "w") : nullptr; init(); broadway(); angledRow(); lots(); auto R = roads(w); std::vector<Way> ways; for (auto& r : R) ways.emplace_back(r.p);
     for (size_t k = 0; k < R.size(); k++) { Rng g(uint64_t(hash2(int(R[k].p[0].x * 4), int(R[k].p[0].y * 4))) + 77); for (float s : {1.f, -1.f}) row(R[k], ways[k], s, g); }
+    {      // both sides of the viaduct of Riverside Drive are full of parked cars; the streets run on below, so they are set by hand and only those south of 125th Street count as obstacles
+        Rng g(1901); for (float e : {-1.f, 1.f}) for (float y = e > 0 ? 868.f : 872.f; y < 1172;) { int k = fallback(parkKind(g)); if (k == SHUTTLE || k == TRUCK) k = SUV; const float hl = K[k].hl, yc = y + hl, x = (e < 0 ? -424.6f : -405.9f) - e * (K[k].hw + g.range(.14f, .34f)), a = g.gauss() * .010f, s = (driveDeck(yc - 1) - driveDeck(yc + 1)) * .5f; const Tint t = colourOf(k, g); w.put(K[k].n, {x, yc, driveDeck(yc)}, (e > 0 ? PI : 0) + a, 0, e > 0 ? s : -s, t); w.inst[size_t(w.proto(K[k].n))].back().c[3] = uint8_t(128 + int(clampf(g.gauss() * 9, -60, 60))); if (yc < 930) taken.push_back({{x, yc}, {0, e}, hl}); parked++; y += 2 * hl + gapOf(g); }
+    }
     if (dump) fclose(dump);
     trafficBuild(w);
     fprintf(stderr, "vehicles: %d parked\n", parked);
