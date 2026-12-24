@@ -96,7 +96,7 @@ void averyAreaway(World& w) {
     // u runs along the wall, d away from it: the front of the ledge is at d = 0
     struct Run { bool south; float u0, u1, top; }; const float C[3] = {64.0f, 25.75f, 54.85f};
     for (int k = 0; k < 3; k++) {
-        const float c = C[k], top = k == 0 ? 46.25f : w.groundZ(52.3f, c) + .015f; auto P = [&](float u, float d) { return k ? vec2{54.32f - d, u} : vec2{u, 16.55f - d}; };
+        const float c = C[k], top = k == 0 ? 46.25f : std::max({w.groundZ(52.3f, c) + .015f, w.groundZ(52.3f, c - 6.6f) + .005f, w.groundZ(52.3f, c + 6.4f) + .005f}); auto P = [&](float u, float d) { return k ? vec2{54.32f - d, u} : vec2{u, 16.55f - d}; };
         auto slab = [&](float u0, float u1, float d0, float d1, float z0, float z1, Mat mat, int skip) { vec2 a = P(u0, d0), b = P(u1, d1); m.box({std::min(a.x, b.x), std::min(a.y, b.y), z0}, {std::max(a.x, b.x), std::max(a.y, b.y), z1}, mat, skip); };
         m.frame({0, 0, 0}); const float X[4][2] = {{-6.6f, -5.8f}, {-2.9f, -2.45f}, {2.45f, 2.9f}, {5.8f, 6.4f}};
         // the border in blocks with fine joints; the course below it shows at the low end

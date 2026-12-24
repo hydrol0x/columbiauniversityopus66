@@ -17,19 +17,19 @@ from shapely.prepared import prep
 
 CAMPUS = (-205, -275, 235, 215)
 SLABS = ["concrete", "panel", "aggregate", "greywalk", "courtslab", "chapelwalk"]
-FLAG = 1.524
+FLAG = 1.524; MISS = .13      # joints of two pours that miss each other by less than this look like a mistake
 # x0, y0, x1, y1 of the region's middle, surface; L panel length, W widest panel, ring (centre, joint angles), own: laid elsewhere
 PLAN = []
 # joints given by hand where several walks meet, and the places (x, y, radius) where the rule for corners is left out
 SEAM = [LineString(q) for q in (
     ((58.5, 14.9), (58.5, 11.9)), ((61.4, 14.9), (61.72, 12.0)), ((58.4, 12.62), (59.9, 12.62)), ((58.4, 11.4), (59.95, 11.4)),      # the chapel's north walk past the beds
     ((58.9, -10.2), (62.1, -10.2)), ((61.2, -8.6), (61.2, -10.3)), ((59.0, -10.8), (59.0, -10.1)),                                    # and its south one
-    ((94.0, -18.7), (96.2, -17.6)), ((93.15, -17.35), (94.4, -16.8)), ((94.4, -16.5), (94.4, -18.6)))]
+    ((93.9, -18.57), (94.18, -18.57)), ((93.15, -17.35), (94.18, -16.95)), ((94.18, -16.6), (94.18, -18.6)))]
 BARE = [(-71.7, 12.2, 1.2), (-4.5, 152.4, 1.6), (3.6, 152.4, 1.6), (59.5, 12.4, 2.6), (59.2, -10.2, 2.2), (94.8, -18.2, 2.6)]
 def plan(x, y, surf=None, **k): PLAN.append((x, y, surf, k))
 
 # Low Plaza: the squares between the fountains, the flags at the head of the steps and the rings of the fountains are measured stone by stone (shaders/plaza.glsl, src/area_fountain.cpp)
-plan(-31.6, -70, "aggregate", L=1.55, pre=[LineString([(s * x0 - .5, y0), (s * x1 - .5, y1)]) for s in (-1, 1) for x0, y0, x1, y1 in ((37.35, -60, 37.35, -62), (42, -64.58, 40.0, -64.58), (41.25, -60.8, 41.25 - 4.5 * math.sin(math.radians(30)), -60.8 - 4.5 * math.cos(math.radians(30))), (41.25, -60.8, 41.25 - 4.5 * math.sin(math.radians(60)), -60.8 - 4.5 * math.cos(math.radians(60))))], less=unary_union([box(-22.7, -80.7, 21.7, -61.7), box(-60, -90, 60, -80.7), Point(-23.55, -71).buffer(3.735, 48), Point(22.55, -71).buffer(3.735, 48)]))
+plan(-31.6, -70, "aggregate", L=1.55, pre=[LineString([(s * x0 - .5, y0), (s * x1 - .5, y1)]) for s in (-1, 1) for x0, y0, x1, y1 in ((37.35, -60, 37.35, -62), (37.3, -61.72, 39.2, -61.72), (42, -64.58, 40.0, -64.58), (41.25, -60.8, 41.25 - 4.5 * math.sin(math.radians(30)), -60.8 - 4.5 * math.cos(math.radians(30))), (41.25, -60.8, 41.25 - 4.5 * math.sin(math.radians(60)), -60.8 - 4.5 * math.cos(math.radians(60))))], less=unary_union([box(-22.7, -80.7, 21.7, -61.7), box(-60, -90, 60, -80.7), Point(-23.55, -71).buffer(3.735, 48), Point(22.55, -71).buffer(3.735, 48)]))
 for _x in (-18.82, -9.66, -.5, 8.66, 17.82):
     for _y in (-66.25, -76.35): plan(_x, _y, "aggregate", own=True); plan(_x + 2.3, _y + 2.9, "aggregate", own=True); plan(_x - 2.3, _y - 2.9, "aggregate", own=True); plan(_x + .5, _y + 1.1, "aggregate", own=True); plan(_x - .5, _y - 1.1, "aggregate", own=True)
 
@@ -323,21 +323,34 @@ def check(R, W=()):
                 c = rings(p)[0]; e = np.roll(c, -1, 0) - c; l = np.hypot(*e.T); b = np.roll(e, 1, 0)      # a point that would break off
                 for i in range(len(c)):
                     if min(l[i], l[i - 1]) > .35 and -(e[i] @ b[i]) > .94 * l[i] * l[i - 1] and P.boundary.distance(Point(c[i])) > -1 and not any(np.hypot(*(q - c[i]).T).min() < .03 for q in out): bad.append(("point", s, Point(c[i]), math.degrees(math.acos(min(1, -(e[i] @ b[i]) / l[i] / l[i - 1])))))
+    # joints on either side of a line that just miss each other (the coping of the round bench before Uris Hall is cut to its own curve)
+    A = [p for s, P, S in R for p in S]; T = STRtree(A); seen = set()
+    for k, p in enumerate(A):
+        for c in rings(p)[0]:
+            for h in T.query(Point(c).buffer(.01)):
+                if h == k or A[h].distance(Point(c)) > .01: continue
+                r = rings(A[h])[0]; e = np.roll(r, -1, 0) - r; l = np.maximum(np.hypot(*e.T), 1e-9); t = ((c - r) * e).sum(1) / l; o = np.abs((c - r)[:, 0] * e[:, 1] - (c - r)[:, 1] * e[:, 0]) / l
+                for i in np.nonzero((o < .01) & (t > .03) & (t < l - .03))[0]:
+                    d = min(t[i], l[i] - t[i]); q = r[i] if t[i] < l[i] / 2 else r[(i + 1) % len(r)]
+                    if d < MISS and not (abs(c[0] + .5) < 33.5 and 120 < c[1] < 154) and np.hypot(*(rings(p)[0] - q).T).min() > .03 and (key := (round(c[0], 1), round(c[1], 1))) not in seen: seen.add(key); bad.append(("miss", "", Point(c), d))
     return bad
 def write(path, R, W=()):
     """slabs as corners in millimetres, with a mark on every side that is a joint"""
-    out = []; n = 0; g_ = []; m = 0
+    out = []; n = 0; g_ = []; m = 0; F_ = None
+    own = [p for _, _, S in R for p in S] + [q[0] for q in W]; T = STRtree(own)
+    def beyond(a, b):      # is there another slab on the far side? Against a lawn, a stair or bricks the line is theirs to draw
+        d = (b - a) / max(1e-9, np.hypot(*(b - a))); return any(any(own[k].covers(Point(a + (b - a) * t + np.array([d[1], -d[0]]) * .03)) for k in T.query(Point(a + (b - a) * t + np.array([d[1], -d[0]]) * .03))) for t in (.2, .5, .8))
     def put(P, S):
         nonlocal n
         B = prep(P.boundary.buffer(.012))
         for p in S:
             c = np.array(p.simplify(.002).exterior.coords)[:-1]
             if len(c) > 250 or len(c) < 3: continue
-            o = np.round(c[0] * 1000).astype(int); f = [0 if B.contains(LineString([c[i], c[(i + 1) % len(c)]])) else 1 for i in range(len(c))]
+            c = c if Polygon(c).exterior.is_ccw else c[::-1]; o = np.round(c[0] * 1000).astype(int); f = [int(beyond(c[i], c[(i + 1) % len(c)])) if S is not F_ else 0 if B.contains(LineString([c[i], c[(i + 1) % len(c)]])) else 1 for i in range(len(c))]
             out.append(struct.pack("<iiB", *o, len(c)) + b"".join(struct.pack("<hhB", *np.clip(np.round(q * 1000).astype(int) - o, -32767, 32767), e) for q, e in zip(c, f))); n += 1
     for s, P, S in R: put(P, S)
     for P, F, g, S in W:
-        put(P, S)
+        F_ = S; put(P, S)
         if not F: continue
         k = sorted(F, key=lambda q: (q[1], q[0])); runs = []
         for i, j in k:
