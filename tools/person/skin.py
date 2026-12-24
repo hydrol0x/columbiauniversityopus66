@@ -85,7 +85,9 @@ def skinned(name, pieces, trees, far):
         o, v, uv, lp, vi, hn, w, ao, lods = part(nm, V, vt, faces, W, sizes, trees, far); src = np.array([VT[b] for q in faces for _, b in q]); thick = np.array([body.ray_cast(Vector(p - n * .0006), Vector(-n), .04)[3] or .04 for p, n in zip(v, hn)])
         T, B = raster.frames(v[vi], hn[vi], uv, lp); mm = 1 / (N * np.maximum(np.linalg.norm(T, axis=1), np.linalg.norm(B, axis=1)).clip(1e-6)); at = np.concatenate([ao[vi][:, None], v[vi], src, np.exp(-thick[vi] / .007)[:, None], np.zeros((len(vi), 1))], 1)[lp].reshape(-1, 8); at[:, 7] = np.repeat(mm, 3)
         i2, h2 = raster.draw(uv[lp].reshape(-1, 2), np.arange(len(lp) * 3).reshape(-1, 3), at, N); more = h2 & ~hit; img[more] = i2[more]; hit |= h2
-        for L in lods: L['shade'] = np.clip(.12 + .97 * ao[near(L['v'], v)], 0, 1)
+        for L in lods:
+            i_ = near(L['v'], v); L['shade'] = np.clip(.12 + .97 * ao[i_], 0, 1); L['w'] = w[i_]      # by place: left and right, and more, lie on each other on the sheet
+            _, k_ = np.unique(np.round(L['v'] * 2e5).astype(int), axis=0, return_inverse=True); k_ = k_.ravel(); t_ = k_[L['tri']]; e_ = np.sort(np.concatenate([t_[:, [0, 1]], t_[:, [1, 2]], t_[:, [2, 0]]]), axis=1); q_, c_ = np.unique(e_, axis=0, return_counts=True); b_ = np.isin(k_, q_[c_ == 1]); L['n'] = L['n'].copy(); L['n'][b_] = FN[near(L['v'][b_], V)]      # where hand meets arm and head meets neck both sides lean the same way
         done.append((nm, lods))
     img = raster.spread(img, hit, 24); u, v_ = img[..., 4], img[..., 5]; u = u if name == 'head' else np.where(v_ > .79, np.minimum(u, bh[0] + bh[2] - u), u); c = toned(sampled(u, v_)); l = c @ [.3, .6, .1]; H = np.clip(l - soft(l, 60), -.06, .06); X, Y, Z, thin, mm = img[..., 1], img[..., 2], img[..., 3], img[..., 6], np.clip(img[..., 7], .00012, .002)
     n3, n4 = noise(N, 380, 6), noise(N, 200, 7); red = np.clip((c[..., 0] - c[..., 1] - .27) * 7, 0, 1); rough = .49 + .03 * noise(N, 30, 8) + .035 * n4
