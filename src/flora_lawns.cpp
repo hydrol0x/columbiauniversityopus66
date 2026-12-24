@@ -1,5 +1,6 @@
 // Low clipped box along the middle lawn and the beds between Hamilton, Lerner, Butler and Low in the warm half of the year (46, 176, 300, 436, 454, 570 and 1858 of the walk of early autumn)
 #include <array>
+#include "campus.h"
 #include "flora.h"
 void greenTub(World& w, vec3 p, uint64_t seed);      // area_revsoncourt.cpp
 void floraHoops(World& w, vec2 a, vec2 b); void clearBed(World& w, float x0, float y0, float x1, float y1);      // flora_beds.cpp
@@ -11,6 +12,9 @@ void drift(World& w, const char* sp, float x0, float y0, float x1, float y1, flo
 void colder(World& w, vec2 q, float r, std::initializer_list<const char*> L) { for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
 }
 void floraLawns(World& w) {
+    for (float y = 18.4f; y < 33.8f; y += 1.0f) for (int k = 0; k < 9; k++) colder(w, {44.1f, y}, .80f, {("shrub_hedge_" + std::to_string(k)).c_str()});      // the lawn before the chapel lies open to the kerb (1156)
+    // along the south side of the walk past Earl one closed yew hedge a metre high, where round box stood in the April before (1514 to 1524); the lamp's gap stays
+    for (float x = -84.4f; x < -47.0f; x += .8f) colder(w, {x, -16.1f}, .75f, {"shrub_box_0", "shrub_box_1", "shrub_box_2"}); for (int k = 0; k < 34; k++) { const float x = -84.2f + .98f * float(k) + (k > 7 ? 1.3f : 0); warmShrub(w, "hedge", 3 + k % 2, 1, 1, {x, -16.0f, w.groundZ(x, -16.0f)}, 1.02f, 1.02f, 0, {232, 226, 210}, 1.08f); }
     auto G = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y)}; }; Rng g(1858); const Tint BX{206, 220, 172};
     auto ball = [&](float x, float y, float r, float h, Tint t) { const int k = r > .62f ? 2 : r > .5f ? 1 : 0; const float R[] = {.45f, .75f, 1.1f}, H[] = {.70f, 1.f, 1.45f}; warmShrub(w, "box", k, R[k], H[k], G(x, y), r, h, g.f() * 6, t); };
     // two rows beside the middle lawn, three or four balls wherever burlap covers them in winter
@@ -31,10 +35,10 @@ void floraLawns(World& w) {
     for (float s : {-1.f, 1.f}) { colder(w, {s * 23.25f, -51.95f}, .8f, {"shrub_holly_0", "shrub_holly_1", "shrub_hollydome_0", "shrub_hollymound_0"}); warmShrub(w, "hollydome", 0, 1.95f, 4.7f, G(s * 23.1f, -51.7f), 2.05f, 4.8f, s, {200, 210, 200}); }
     // the bed at the east end of Low's stairs: a row of clipped balls along the kerb, big soft leaves behind them (626, 632)
     clearBed(w, 18.6f, -42.4f, 25.6f, -39.2f); for (int k = 0; k < 6; k++) ball(21.0f + .92f * float(k), -41.85f + g.range(-.05f, .05f), g.range(.46f, .52f), g.range(.66f, .76f), BX);
-    for (vec4 q : {vec4{19.4f, -41.3f, 1.0f, .72f}, vec4{20.4f, -40.6f, 1.15f, .78f}, vec4{21.6f, -40.7f, 1.0f, .72f}, vec4{22.9f, -40.6f, 1.05f, .74f}, vec4{24.2f, -40.7f, .95f, .68f}, vec4{19.5f, -40.0f, 1.2f, .78f}}) flora(w, "hydrangea_white", q.x, q.y, q.z, q.w); drift(w, "hosta", 18.9f, -42.2f, 20.6f, -41.5f, .62f, false); drift(w, "pachysandra", 20.4f, -42.3f, 25.2f, -39.6f, .32f, false);
+    for (vec4 q : {vec4{19.4f, -41.3f, 1.0f, .72f}, vec4{20.4f, -40.6f, 1.15f, .78f}, vec4{21.6f, -40.7f, 1.0f, .72f}, vec4{22.9f, -40.6f, 1.05f, .74f}, vec4{24.2f, -40.7f, .95f, .68f}, vec4{19.5f, -40.0f, 1.2f, .78f}}) flora(w, "hosta", q.x, q.y, q.z * .72f, q.w * .95f, {236, 244, 190}); drift(w, "hosta", 18.9f, -42.2f, 20.6f, -41.5f, .62f, false); drift(w, "pachysandra", 20.4f, -42.3f, 25.2f, -39.6f, .32f, false);
     // its western twin, with a bench between two rows (1720)
     clearBed(w, -25.8f, -42.6f, -14.0f, -39.2f); for (int k = 0; k < 9; k++) { const bool small = k > 5; ball(small ? -16.75f + .86f * float(k - 6) : -24.9f + .92f * float(k), -42.28f + g.range(-.05f, .05f), small ? .45f : g.range(.50f, .58f), small ? .64f : g.range(.78f, .92f), BX); } ball(-17.3f, -40.4f, .60f, .92f, BX);
-    for (vec4 q : {vec4{-24.9f, -40.6f, 1.1f, .78f}, vec4{-23.6f, -40.5f, 1.2f, .80f}, vec4{-22.3f, -40.7f, 1.05f, .76f}, vec4{-21.1f, -40.5f, 1.1f, .76f}, vec4{-19.6f, -40.4f, 1.0f, .74f}, vec4{-16.0f, -40.6f, 1.05f, .74f}, vec4{-14.9f, -40.5f, 1.0f, .72f}}) { if (q.w > .77f) flora(w, "hydrangea_white", q.x, q.y, q.z, q.w); else flora(w, "spirea", q.x, q.y, q.z * .8f, q.w * 1.1f, {236, 244, 190}); } drift(w, "pachysandra", -25.4f, -42.2f, -14.4f, -39.6f, .32f, false);
+    for (vec4 q : {vec4{-24.9f, -40.6f, 1.1f, .78f}, vec4{-23.6f, -40.5f, 1.2f, .80f}, vec4{-22.3f, -40.7f, 1.05f, .76f}, vec4{-21.1f, -40.5f, 1.1f, .76f}, vec4{-19.6f, -40.4f, 1.0f, .74f}, vec4{-16.0f, -40.6f, 1.05f, .74f}, vec4{-14.9f, -40.5f, 1.0f, .72f}}) { if (q.w > .77f) flora(w, "hosta", q.x, q.y, q.z * .72f, q.w * .95f, {236, 244, 190}); else flora(w, "spirea", q.x, q.y, q.z * .8f, q.w * 1.1f, {236, 244, 190}); } drift(w, "pachysandra", -25.4f, -42.2f, -14.4f, -39.6f, .32f, false);
     // the court before Lewisohn: behind each bench a broad pale hydrangea, wider than high and flat on top (1550)
     for (float e : {-1.f, 1.f}) { const vec2 c{-91.45f, -39.16f + e * 4.70f}; colder(w, c, 1.25f, {"shrub_azalea_0", "shrub_azalea_1", "shrub_azalea_2", "leaf_azalea"}); for (vec4 q : {vec4{-.62f, -.05f, 1.34f, .64f}, vec4{.08f, .10f, 1.44f, .68f}}) flora(w, "hydrangea_cream", c.x + q.x, c.y + q.y, q.z, q.w); }
     // the planters beside the steps of the School of International Affairs: roses as high as a man's chest that hang over the edge of the concrete (876)
@@ -53,8 +57,8 @@ void floraLawns(World& w) {
     for (int k = 0; k < 9; k++) { const std::string n = "shrub_hedge_" + std::to_string(k); for (vec2 q : {vec2{-58.0f, -10.4f}, vec2{-58.0f, -12.2f}, vec2{-58.0f, -13.6f}, vec2{-59.3f, -13.3f}, vec2{-61.2f, -13.3f}, vec2{-62.5f, -13.3f}}) colder(w, q, 1.12f, {n.c_str()}); }
     // the tubs of cast stone at the hedge of the west walk belong to the cold half (1336)
     for (vec2 q : {vec2{-53.80f, 63.05f}, vec2{-53.75f, 58.30f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
-    // the two big yews beside Hamilton's steps: a deep, dull green (396)
-    if (const int k = w.proto("shrub_yewegg_0"); k >= 0) { const auto L = w.inst[size_t(k)]; if (w.proto("shrub_yewegg_0_warm") < 0) { Proto q = w.protos[size_t(k)]; q.name = "shrub_yewegg_0_warm"; w.addProto(std::move(q)); } const int t = w.proto("shrub_yewegg_0_warm"); for (vec2 q : {vec2{75.35f, -147.8f}, vec2{96.0f, -147.9f}}) { for (auto i : L) if (length(vec2{i.p.x - q.x, i.p.y - q.y}) < .5f) { i.c[0] = uint8_t(i.c[0] * .66f); i.c[1] = uint8_t(i.c[1] * .72f); i.c[2] = uint8_t(i.c[2] * .84f); w.inst[size_t(t)].push_back(i); } colder(w, q, .5f, {"shrub_yewegg_0"}); } }
+    // beside Hamilton's steps stand two hollies, closed domes of glossy leaves (390, 404, 432)
+    { for (vec2 q : {vec2{75.35f, -147.8f}, vec2{96.0f, -147.9f}}) { warmShrub(w, "hollydome", 0, 1.95f, 4.7f, G(q.x, q.y), 1.52f, 3.6f, q.x, {236, 242, 226}); colder(w, q, .5f, {"shrub_yewegg_0"}); } }
     // south of Earl Hall one knee-high green carpet closes over the ground under the trees in the warm half, with hoops along its edge, and no bushes at the wall (1534 to 1542); the bed east of the branch walk: floraEarl()
     drift(w, "carpet", -95.6f, -13.2f, -77.95f, -8.7f, .31f, false); for (vec2 q : {vec2{-76.6f, -10.9f}, vec2{-73.2f, -10.6f}}) colder(w, q, .6f, {"shrub_rhodo_0", "shrub_rhodo_1", "shrub_rhodo_2"}); floraHoops(w, {-77.85f, -13.42f}, {-83.1f, -13.42f});
     // Kent: tubs of black steel with a small tree over ivy along the path to the bridge (690, 700)
@@ -82,3 +86,6 @@ void floraLawns(World& w) {
     // daffodils come before the tulips in the two borders below Low Plaza
     if (w.proto("spring_narcissus0") >= 0) for (vec4 b : {vec4{-41.5f, -122.9f, -25.8f, -122.0f}, vec4{22.9f, -122.9f, 41.8f, -122.0f}}) for (float x = b.x; x < b.z; x += .34f) for (float y = b.y; y < b.w; y += .34f) { if (std::sin(x * 1.9f + 1) + std::sin(y * 4.1f + x * .7f) < -.3f) continue; const vec3 p = G(x + g.range(-.12f, .12f), y + g.range(-.12f, .12f)); w.put(g.i(2) ? "spring_narcissus0" : "spring_narcissus1", p, g.f() * 6.283f, 0, 0, {}, g.range(.9f, 1.1f), g.f()); }
 }
+// two low maples with purple leaves on the lawns beside the chapel's porch, one of them missing in the survey (1150 to 1162)
+static void maples(World& w) { for (auto& t : w.trees) if (length(vec2{t.p.x - 47.6f, t.p.y - 53.8f}) < .3f) t.species = "Dwarf Maple|h3.0 =Purple Japanese Maple"; w.trees.push_back({{49.6f, 27.2f, w.groundZ(49.6f, 27.2f)}, .16f, "Dwarf Maple|h2.9 =Purple Japanese Maple"}); }
+static Own ownMaples({}, maples, 1);
