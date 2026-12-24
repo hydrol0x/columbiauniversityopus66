@@ -13,4 +13,4 @@ vec3 leafYear(vec3 alb, vec3 pic, float l, float own, float hu, vec4 tone, vec3 
 }
 // no two leaves are alike: lighter and darker, some yellower, some bluer
 // w: tone.w. Summer green is duller and bluer than the pictures, autumn colours only a little, petals not at all. far: 1 where the crown runs together; there the sunny side is a deep, nearly even green (July film).
-vec3 leafOwn(float a, float b, float w, float far) { float s = mix(1., .5, far); return (w > 8. ? vec3(1.14, 1.02, .98) : mix(vec3(.82, .80, 1.04), vec3(.92, .88, .90), smoothstep(0., .3, w))) * (1. + (a - .5) * .68 * s) * mix(vec3(1.), mix(vec3(.88, .98, 1.10), vec3(1.16, 1.02, .82), b), s); }
+vec3 leafOwn(float a, float b, float w, float far) { float s = mix(1., .5, far); return (w > 8. ? vec3(1.14, 1.02, .98) : mix(vec3(.82, .80, 1.04) * mix(1., .88, far), vec3(.92, .88, .90), smoothstep(0., .3, w))) * (1. + (a - .5) * .68 * s) * mix(vec3(1.), mix(vec3(.88, .98, 1.10), vec3(1.16, 1.02, .82), b), s); }
