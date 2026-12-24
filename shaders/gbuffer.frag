@@ -359,8 +359,8 @@ void main() {
                 emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), c), uHour.w) * glow * 2300. * mix(.07, 1., c * c * c) * k; } else
             if (vC.b < .82 && vC.r > .99) {      // flat panes: 205 in blue Butler's two door lanterns (milk glass, dark by day), 195 the bracket lanterns of the halls (thin frosting, they burn all day)
                 vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z); bool big = vC.b > .785; float dust = smoothstep(.12, 0., vL.z - (big ? 1.905 : .462)) * (.5 + .5 * vnoise(vL.xz * 60. + vI.z * 9.));
-                alb = (big ? vec3(.68, .71, .73) : vec3(.27, .245, .185)) * (1. - .28 * dust); rough = .16 + .4 * dust; float k = big ? paneGlass(vL - vec3(0., -.98, 2.215), vLN, v, .251, .12, 1.) : paneGlass(vL - vec3(0., -.50, .65), vLN, v, .180, .03, 0.);
-                emit = (big ? vec3(1., .92, .78) * step(.5, uHour.w) * glow * 450. : vec3(1., .74, .40) * .18 * (vI.w > 9.5 ? 0. : .5 + LAMPS * 680.)) * k * (1. - .3 * dust) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .16; } else
+                alb = (big ? vec3(.68, .71, .73) : vI.w > 8.5 ? vec3(.055, .053, .048) : vec3(.27, .245, .185)) * (1. - .28 * dust); rough = .16 + .4 * dust; float k = big ? paneGlass(vL - vec3(0., -.98, 2.215), vLN, v, .251, .12, 1.) : paneGlass(vL - vec3(0., -.50, .65), vLN, v, .180, .03, 0.);
+                emit = (big ? vec3(1., .92, .78) * step(.5, uHour.w) * glow * 450. : vec3(1., .74, .40) * .18 * (vI.w > 9.5 ? 0. : vI.w > 8.5 ? step(.0135, SWITCH) * LAMPS * 680. : .5 + LAMPS * 680.)) * k * (1. - .3 * dust) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .16; } else
             if (vC.b < .90 && vC.r > .99) { float k = sat(dot(N, V)), g = globeGlass(vLN.z, vLN, vI.z, k, alb, rough); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .9, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * settled(dist, .022, 2.6) * mix(g, g * 2.6 * (.26 + .74 * k * k), smoothstep(11., 4., dist)) + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .22; } else      // round globes of the green lamps (225 in blue)
 #endif
             {float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); } }      // the lamp burns in the middle: white there, yellow at the rim
@@ -378,6 +378,8 @@ void main() {
         else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd);
             if (vE.y < .5) hudson(vP.xy, V, dist, dist / (uProj[1][1] * PIXH * .5) / sqrt(max(sat(V.z), .004)), alb, N, rough);
             if (vE.y > .5) { cls = 0.; rough = .05; float s = vnoise(vP.xy * .23 + 3.) * .6 + vnoise(vP.xy * 1.7) * .25 + vnoise(vP.xy * 9.) * .15; N = normalize(vec3(g * .16, 1.)); alb = mix(vec3(.0050, .0055, .0032), vec3(.0056, .0068, .0032), GRASSY * smoothstep(.30, .80, s)); } }
+        if (IS(LAMPGLOW) && uHour.w < .5 && vP.z > 77. && uKind != 1) emit = vec3(0.);      // the panes in St Paul's lantern stay dark in the fixed evening
+        if (IS(GLOBE) && uHour.w > .5 && vI.w > 9.5 && vI.w < 10.5 && (vC.b < .74 || vC.b > .82)) { float k = sat(dot(N, V)); emit += mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k) * LAMPS * 2300. * mix(.07, 1., k * k * k); }      // door and wall lamps that no night picture shows: taken to burn (area_nightlights.cpp)
     }
     else {
         float inv = m1.x; vec2 st = uv * inv; float disp = m2.y * inv * (body ? mix(.35, 1., smoothstep(5., 8., dist)) : 1.); vec2 gx = dFdx(st), gy = dFdy(st); float hgt = 1.; float pk = 0.; vec2 pr = vec2(.5);
@@ -548,7 +550,7 @@ void main() {
                 vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) { float hz = vP.z - textureLod(uGz, gu, 0.).r, e = hz + (runs - .5) * .7 + (r3 - .5) * .15; float foot = smoothstep(1.0, .05, e) * step(-1.5, hz); alb *= mix(vec3(1.), brick ? vec3(.74, .76, .76) : vec3(.70, .70, .66), foot * .75) * (1. - .22 * smoothstep(.12, .0, hz) * step(-1.5, hz)); rough = min(1., rough + .06 * foot); }
 #endif
             } else if (flags == 1 && abs(gN.z) > .5 && !brick) alb *= gN.z > 0. ? mix(vec3(.80, .80, .77), vec3(.62, .62, .57), sat(a * 1.9 - .5)) : vec3(.90, .89, .87);   // soot settles on ledges and keeps under them
-            if (ashlar) { vec2 fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, d = abs(jd), jw = vec2(IS(PALEGR) ? .008 : IS(GRANITEM) || IS(PINKGRAN) ? .005 : .0026), cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float j = max(cov.x, cov.y); mort = max(mort, j); alb *= mix(vec3(.93, .92, .90), vec3(1.065, 1.07, 1.08), tone); alb *= 1. - (IS(PALEGR) ? .74 : .42) * j; if (jw.x > .003) alb *= .93 + .14 * hash11(tone * 91.); rough = min(1., rough + .1 * j); vec2 nd = sign(jd) * smoothstep(.009, .003, d) * step(fw, vec2(.010)); N = normalize(N + (T * nd.x + B * nd.y) * .35); }
+            if (ashlar) { vec2 fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, d = abs(jd), jw = vec2(IS(PALEGR) ? .008 : IS(GRANITEM) || IS(PINKGRAN) ? .005 : .0026), cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float j = max(cov.x, cov.y); mort = max(mort, j); alb *= mix(vec3(.93, .92, .90), vec3(1.065, 1.07, 1.08), tone); if (IS(BLUEST)) alb *= (.87 + .22 * tone) * (1. - .14 * step(.9, fract(tone * 7.3))); alb *= 1. - (IS(PALEGR) ? .74 : .42) * j; if (jw.x > .003) alb *= .93 + .14 * hash11(tone * 91.); rough = min(1., rough + .1 * j); vec2 nd = sign(jd) * smoothstep(.009, .003, d) * step(fw, vec2(.010)); N = normalize(N + (T * nd.x + B * nd.y) * .35); }
         }
         if (IS(E_SOIL)) alb = mix(alb, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, .85);      // no chips of wood in it
         closeUp(mat, st / inv, gx / inv, gy / inv, PM, T, B, mort, alb, N, rough);      // detail.glsl
@@ -567,7 +569,7 @@ void main() {
         if (IS(ROCKM) && vE.x > .93 && vE.x < .95) schist(vP, gN, dist / (uProj[1][1] * PIXH * .5), alb, N, rough, ao);
 #ifndef INST
         if (IS(BANKM)) slopeGrass(vE.y, hgt, dist, V, gN, alb, ao, sunVis);
-        if (IS(CITYROOF) && gN.z > .9) flatRoof(tint, gN, dist, alb, N, rough); else
+        if ((IS(CITYROOF) || IS(ROOFPALE)) && gN.z > .9) flatRoof(IS(ROOFPALE) ? tint * .72 : tint, gN, dist, alb, N, rough); else
         hueDrift(mat, bond, brk, gN, T, ashlar && pale ? stn.h : ashlar || laid ? fract(abs(bo) * 7.) : brk ? pr : vec2(-1.), pk, dist, alb);
 #ifndef NOWEATHER
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb);

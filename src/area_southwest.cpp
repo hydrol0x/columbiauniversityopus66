@@ -5,7 +5,7 @@
 #include "campus.h"
 #include "railkit.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
-void walkLamp(World& w, vec2 c, float yaw);      // area_lowplaza.cpp
+void smallGrating(World& w, vec2 c, float hx, float hy, bool dark = false); void walkLamp(World& w, vec2 c, float yaw);      // area_lowplaza.cpp
 namespace {
 const Mat LIM = M_LIMESTONE;
 const Tint LS{214, 216, 228}, LID{197, 191, 178}, SOOT{134, 120, 102}, GRA{204, 214, 230}, IRON{40, 42, 44}, BLACK{30, 32, 33};      // the first three as on Journalism, which the corner continues
@@ -151,13 +151,7 @@ void furnaldWalk(World& w) {
     const Tint YW{146, 160, 146}; auto row = [&](vec2 a, vec2 c, float gap, float r0) { const vec2 d = c - a; const int n = std::max(1, int(length(d) / gap + .5f)); for (int i = 0; i <= n; i++) { const vec2 p = a + d * (float(i) / n); const float u = hashf(int(p.x * 131), int(p.y * 97)), v = hashf(int(p.x * 57), int(p.y * 211)); plant(w, "yew", p.x + (u - .5f) * .12f, p.y + (v - .5f) * .22f, r0 * (.80f + .42f * u), r0 * 1.62f * (.78f + .46f * v), YW); } };
     row({-76.06f, -150.4f}, {-76.06f, -162.1f}, .60f, .30f); row({-76.06f, -168.6f}, {-76.06f, -184.0f}, .60f, .30f); row({-75.1f, -162.62f}, {-70.4f, -162.62f}, .72f, .36f); row({-74.9f, -167.78f}, {-70.4f, -167.78f}, .72f, .36f);
 }
-// slot drain in the brick: worn steel frame, some twenty bars across, open black joints round it (sept 110 to 118)
-void slotDrain(World& w, vec2 c, float hx, float hy) {
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), M_CONCRETE); }; const Tint S{104, 101, 98};
-    q(c.x - hx - .010f, c.y - hy - .010f, c.x + hx + .010f, c.y + hy + .010f, .0030f, {34, 30, 28}); q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .0040f, S); q(c.x - hx + .016f, c.y - hy + .022f, c.x + hx - .016f, c.y + hy - .022f, .0050f, {20, 19, 19});
-    const int n = int(hx * 2 / .026f); for (int k = 0; k < n; k++) { const float x = c.x - hx + .016f + (2 * hx - .032f) * (k + .5f) / n; q(x - .0060f, c.y - hy + .022f, x + .0060f, c.y + hy - .022f, .0062f, S); } b.tint = {};
-}
-void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w); furnaldWalk(w); for (vec2 q : {vec2{-63.01f, -142.43f}, vec2{-71.2f, -142.5f}, vec2{-79.3f, -143.2f}, vec2{-88.9f, -143.2f}}) slotDrain(w, q, .27f, .088f);      // in the brick before Journalism (owner's film, 114 to 142)
+void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w); furnaldWalk(w); for (vec2 q : {vec2{-63.1f, -142.5f}, vec2{-70.0f, -142.2f}, vec2{-78.15f, -143.0f}, vec2{-88.67f, -143.11f}}) smallGrating(w, q, .235f, .068f, true);      // in the brick before Journalism (owner's film, 114 to 142)
    
     lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts

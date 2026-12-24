@@ -22,8 +22,12 @@ Part& part(const World& w, bool river) {
 }
 float parkGreen(const World& w, vec3 p) {      // 0 litter and bare earth, 1 a closed sward
     const bool river = p.x < 0; const Part& P = part(w, river); if (p.x < P.X0 || p.x > P.X0 + P.W || p.y < P.Y0 || p.y > P.Y0 + P.H) return 0; const size_t k = cell(P, p.x, p.y); const float a = fbm2(p.x * .045f + 11, p.y * .045f + 5, 3), b = fbm2(p.x * .21f, p.y * .21f + 9, 2);
-    float bank = 1; if (river) { const float r = 1.5f, sx = w.groundZ(p.x + r, p.y) - w.groundZ(p.x - r, p.y), sy = w.groundZ(p.x, p.y + r) - w.groundZ(p.x, p.y - r); bank = 1 - .8f * ss(.12f, .26f, std::sqrt(sx * sx + sy * sy) / (2 * r)); }      // the wooded bank of Riverside Park has no sward but leaf litter, bare soil and ivy
+    float bank = 1; if (!river) { const float r = .8f, sx = w.groundZ(p.x + r, p.y) - w.groundZ(p.x - r, p.y), sy = w.groundZ(p.x, p.y + r) - w.groundZ(p.x, p.y - r); bank = 1 - .8f * ss(.20f, .46f, std::sqrt(sx * sx + sy * sy) / (2 * r)) * ss(.28f, .50f, fbm2(p.x * .75f + 3, p.y * .75f + 8, 2)); }      /* on a steep slope the rain washes the earth bare between the grass */ if (const float dq = length(vec2{p.x - 440, p.y + 318}); !river && dq < 46) bank *= 1 - .85f * ss(46, 36, dq) * ss(.44f, .60f, fbm2(p.x * .62f + 40, p.y * .62f + 3, 2)); /* thin and trodden round the pond */ if (river) { const float r = 1.5f, sx = w.groundZ(p.x + r, p.y) - w.groundZ(p.x - r, p.y), sy = w.groundZ(p.x, p.y + r) - w.groundZ(p.x, p.y - r); bank = 1 - .8f * ss(.12f, .26f, std::sqrt(sx * sx + sy * sy) / (2 * r)); }      // the wooded bank of Riverside Park has no sward but leaf litter, bare soil and ivy
     return bank * clampf(std::max(std::max(ss(8.f, .5f, P.lawn[k] + 5 * (b - .5f)), ss(.36f, .58f, a + .30f * (b - .5f)) * .92f), .60f * ss(.30f, .55f, b)) * (1 - .5f * ss(.55f, .8f, b)), 0, 1);
+}
+int parkGround(const World& w, float x, float y) {
+    if (x < 230 && x > -300) return 0; if (x > 404 && x < 482 && y > -356 && y < -284) return 2; const Part& P = part(w, x < 0); if (x < P.X0 + 3 || x > P.X0 + P.W - 3 || y < P.Y0 + 3 || y > P.Y0 + P.H - 3) return 0;
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) if (P.kind[cell(P, x + i, y + j)] >= 2) return 1; return 0;
 }
 float parkWalk(const World& w, vec3 p) { const bool river = p.x < 0; const Part& P = part(w, river); if (p.x < P.X0 || p.x > P.X0 + P.W || p.y < P.Y0 || p.y > P.Y0 + P.H) return 99; const float s = river ? 99 : std::max(0.f, std::hypot(p.x - 440, p.y + 318) - 22); return std::min(P.path[cell(P, p.x, p.y)], s); }
 float parkTurf(const World& w, vec3 p) {      // how thickly blades stand on the grassy banks: none farther from the walks than one sees them
@@ -45,5 +49,19 @@ static void plantPark(World& w, bool river, Rng& g) {
     if (iv >= 0) for (auto& f : foot) { if (fbm2(f.y * .06f, 3, 2) < .46f) continue; for (int k = 0; k < 9; k++) { vec3 p{f.x + g.f() * 1.3f, f.y + g.range(-.7f, .7f), 0}; p.z = w.groundZ(p.x, p.y); if (far(p) >= 1) ivy(p); } }
     fprintf(stderr, "%s planting: %zu bushes, %zu low herbs, %zu ivy, %zu tufts\n", river ? "riverside" : "morningside", nb, nh, ni, nt);
 }
+extern std::vector<std::pair<vec3, vec3>> gRockFoot;      // area_morningside.cpp
+static void rockFoot(World& w) {      // where the bare schist comes out of the slope: long unmown grass against the stone, crumbled pieces of it lying before it, so that no straight edge shows
+    const int id[3] = {w.proto("grass0"), w.proto("grass1"), w.proto("grass2")}; if (id[0] < 0) return; Rng g(4114); size_t n = 0, k = 0;
+    for (auto& e : gRockFoot) {
+        const vec3 d = e.second - e.first; const float L = length(d); const vec2 o = normalize(vec2{d.y, -d.x}); const bool near = parkWalk(w, (e.first + e.second) * .5f) < 6;
+        for (float s = g.f() * .3f; s < L; s += near ? g.range(.16f, .42f) : g.range(.35f, .8f)) {
+            const float side = g.range(-.30f, .30f); const vec3 m = e.first + d * (s / L); vec3 p{m.x + o.x * side, m.y + o.y * side, 0}; p.z = w.groundZ(p.x, p.y); if (std::fabs(p.z - m.z) > .45f) continue; const float a = g.f() * 6.283f, c = g.f();
+            if (c < .74f) { const int v = g.i(3); ::tuft(w, id[v], p, lieOf(w, p.x, p.y), {uint8_t(150 + g.i(44)), uint8_t(156 + g.i(34)), uint8_t(140 + g.i(12))}, g.range(1.1f, 2.3f), a, g.f()); n++; }
+            else if (c < .80f) plant(w, "grass", p.x, p.y, g.range(.16f, .30f), g.range(.28f, .55f), {206, 214, 180}, p.z - .04f);
+            else { const float r = .05f + .16f * g.f() * g.f(); const int q = 150 + g.i(70); w.put("mp_rock_block" + std::to_string(g.i(6)), {p.x, p.y, p.z - .1f * r}, a, 0, 0, {uint8_t(q), uint8_t(q), uint8_t(q - 6)}, r, g.f()); k++; }
+        }
+    }
+    fprintf(stderr, "morningside rock foot: %zu m of edges, %zu tufts, %zu stones\n", gRockFoot.size(), n, k);
+}
 void stairLeaves(World& w);      // area_morningside.cpp
-void morningsidePlant(World& w) { Rng g(1895); stairLeaves(w); if (!w.terrain.parkM.z.empty()) plantPark(w, false, g); if (w.ground.count("rp_wood")) plantPark(w, true, g); }
+void morningsidePlant(World& w) { Rng g(1895); stairLeaves(w); rockFoot(w); if (!w.terrain.parkM.z.empty()) plantPark(w, false, g); if (w.ground.count("rp_wood")) plantPark(w, true, g); }

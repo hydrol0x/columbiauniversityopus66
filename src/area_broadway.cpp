@@ -23,7 +23,7 @@ static const float TOW = -PI / 2, TOE = PI / 2, TOS = 0, TON = PI;
 static float fit(const char* n, float h) { int id = W->proto(n); float z = 0; if (id >= 0) for (auto& v : W->protos[size_t(id)].lod[0].v) z = std::max(z, v.p.z); return z > 1 ? h / z : 1.f; }
 static const float KERB_LAMP = 10.9f, CORNER_LAMP = 10.2f, MEDIAN_LAMP = 9.35f, SIGNAL = 6.45f;
 static void lamp(float h, float x, float y, float yaw) {
-    float k = fit("nyc_lamp", h); put("nyc_lamp", x, y, yaw, {}, 0, k); for (int half : {-1, 1}) { vec3 l = glow("nyc_lamp", half) * k; if (l.z < 1) continue; float c = std::cos(yaw), s = std::sin(yaw); W->lights.push_back({{x + l.x * c - l.y * s, y + l.x * s + l.y * c, gz(x, y) + l.z - .15f}, half < 0 ? 24.f : 17.f, half < 0 ? vec3{1.f, .85f, .66f} : vec3{1.f, .66f, .34f}, half < 0 ? 9500.f : 4200.f}); }
+    float k = fit("nyc_lamp", h); put("nyc_lamp", x, y, yaw, {}, 0, k); for (int half : {-1, 1}) { vec3 l = glow("nyc_lamp", half) * k; if (l.z < 1) continue; float c = std::cos(yaw), s = std::sin(yaw); W->lights.push_back({{x + l.x * c - l.y * s, y + l.x * s + l.y * c, gz(x, y) + l.z - .15f}, half < 0 ? 24.f : 17.f, half < 0 ? vec3{1.f, .80f, .56f} : vec3{1.f, .66f, .34f}, half < 0 ? 9500.f : 4200.f, 0, half < 0 ? 7 : 0}); }
 }
 static void names(const char* side, float x, float y, float dx, float dy, float z) {        // the blade along Broadway points dy, the one along the side street dx
     put("blade_broadway", x, y + dy * .55f, PI / 2, {}, z); if (side) put(side, x + dx * .55f, y, 0, {}, z - .25f);
