@@ -5,7 +5,7 @@
 #include "railkit.h"
 namespace {
 using namespace un;
-const Tint LS{250, 244, 228}, LSD{228, 220, 204}, TAN{238, 208, 194}, TAND{216, 186, 170}, CAP{220, 214, 204}, BRZ{58, 56, 52}, GRN{124, 138, 132};
+const Tint LS{250, 244, 228}, LSD{228, 220, 204}, TAN{232, 212, 204}, TAND{216, 186, 170}, CAP{226, 212, 194}, BRZ{58, 56, 52}, GRN{124, 138, 132};
 void parts(World& w) { kitParts(w); bwin(w, "ms_w", {1.45f, 2.3f, 1, 1, 0, BRZ, LS}); bwin(w, "ms_t", {1.6f, 3.2f, 2, 3, 2, BRZ, LS}); { BW q{2.2f, 4.6f, 4, 5, 2, BRZ, LS}; bwin(w, "ms_g", q); } bwin(w, "ms_b", {1.3f, 1.2f, 2, 1, 0, BRZ, LS});
     { BW q{1.62f, 1.75f, 1, 1, 0, GRN, CAP}; q.casement = true; q.deep = .16f; q.d0 = 45; q.d1 = 140; bwin(w, "an_w", q); } { BW q{2.7f, 1.8f, 3, 1, 0, GRN, CAP}; q.deep = .10f; q.d0 = 45; q.d1 = 140; bwin(w, "an_c", q); } }
 // courses of ashlar, drawn by the shader, on the walls made since vertex v0
@@ -40,7 +40,7 @@ void school(World& w) {
 // Andersen Hall
 const float FH = 2.84f, TOP = 81.15f;
 void block(World& w, Look& L, float x0, float y0, float x1, float y1, float z0, float z1, const std::vector<float>& S, const std::vector<float>& Y, bool corner, int sides = 15) {
-    for (int s = 0; s < 4; s++) { if (!(sides >> s & 1)) continue; Fr F(w, s, s == 0 ? y0 : s == 1 ? x1 : s == 2 ? y1 : x0); float a0 = s & 1 ? y0 : x0, a1 = s & 1 ? y1 : x1; const auto& B = s & 1 ? Y : S; float z = z0; int k0 = int(std::floor((z0 + .5f - TOP) / FH)); for (int k = k0; k < 12; k++) { float c = TOP + FH * k; if (c < z0 + .5f || c + 2.0f > z1) continue; std::vector<WI> v; if (corner && a1 - a0 > 6) v.push_back({"an_c", a0 + 1.62f, c, hash2(k, s) % 5 == 0}); for (float b : B) if (b > a0 + (corner ? 3.9f : 1.0f) && b < a1 - (corner ? 3.9f : 1.0f)) v.push_back({"an_w", b, c, hash2(int(b * 7), k) % 8 == 0}); if (corner && a1 - a0 > 6) v.push_back({"an_c", a1 - 1.62f, c, hash2(k, s + 9) % 5 == 0}); Look Q = L; storey(F, Q, a0, a1, z, c + 2.05f, v); if (k % 3 == 0 && z > z0) F.box(a0, a1, -.03f, .01f, c - .34f, c - .18f, SM, CAP, NB); z = c + 2.05f; } if (z < z1) F.wall(a0, a1, z, z1, {}, 0, L.m, L.t); F.mould(a0, a1, {{0, -.08f}, {.07f, -.04f}, {.07f, .34f}, {-.34f, .36f}, {-.34f, -.95f}}, z1, SM, CAP, 0, 0); F.box(a0, a1, -.05f, .01f, z1 - 1.25f, z1 - 1.0f, SM, CAP, NB); }
+    for (int s = 0; s < 4; s++) { if (!(sides >> s & 1)) continue; Fr F(w, s, s == 0 ? y0 : s == 1 ? x1 : s == 2 ? y1 : x0); float a0 = s & 1 ? y0 : x0, a1 = s & 1 ? y1 : x1; const auto& B = s & 1 ? Y : S; float z = z0; int k0 = int(std::floor((z0 + .5f - TOP) / FH)); for (int k = k0; k < 12; k++) { float c = TOP + FH * k; if (c < z0 + .5f || c + 2.0f > z1) continue; std::vector<WI> v; if (corner && a1 - a0 > 6) v.push_back({"an_c", a0 + 1.62f, c, hash2(k, s) % 5 == 0}); for (float b : B) if (b > a0 + (corner ? 3.9f : 1.0f) && b < a1 - (corner ? 3.9f : 1.0f)) v.push_back({"an_w", b, c, hash2(int(b * 7), k) % 8 == 0}); if (corner && a1 - a0 > 6) v.push_back({"an_c", a1 - 1.62f, c, hash2(k, s + 9) % 5 == 0}); Look Q = L; storey(F, Q, a0, a1, z, c + 2.05f, v); if (z > z0) F.box(a0, a1, -.03f, .01f, c - .42f, c - .10f, SM, CAP, NB);      /* a band of stone under every row of windows (drone2 268) */ z = c + 2.05f; } if (z < z1) F.wall(a0, a1, z, z1, {}, 0, L.m, L.t); F.mould(a0, a1, {{0, -.08f}, {.07f, -.04f}, {.07f, .34f}, {-.34f, .36f}, {-.34f, -.95f}}, z1, SM, CAP, 0, 0); F.box(a0, a1, -.05f, .01f, z1 - 1.25f, z1 - .52f, SM, CAP, NB); }
     roof(w, x0, y0, x1, y1, z1 - .85f, {150, 146, 138});
 }
 void andersen(World& w) {
