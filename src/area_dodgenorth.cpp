@@ -9,7 +9,7 @@
 namespace {
 const float CX = -86.665f, CY = -71.45f, ZF = 46.86f;                          // middle of the front, plane of its brick, floor. Local frame: x to the right as seen from the lawn, y into the house
 const float YG = .33f;                                                          // face of the door frames
-const Tint BLK{24, 26, 32}, BRASS{255, 244, 150}, BRASSD{206, 176, 112}, PINK{208, 191, 176};
+const Tint BLK{40, 46, 54}, BRASS{255, 244, 150}, BRASSD{206, 176, 112}, PINK{208, 191, 176};
 vec3 P(float x, float y, float z) { return {CX - x, CY - y, z}; }
 MeshBuilder& on(World& w, Tint t = {}) { w.st.frame({CX, CY, 0}, PI); w.st.tint = t; return w.st; }
 void off(World& w) { w.st.frame({0, 0, 0}); w.st.tint = {}; }
@@ -17,8 +17,8 @@ void glass(World& w, float x0, float x1, float y, float z0, float z1, Tint t = {
 void solid(World& w, vec2 a, vec2 b, float z0, float z1) { const vec3 p = P(a.x, a.y, z0), q = P(b.x, b.y, z0), r = P(b.x, b.y, z1), s = P(a.x, a.y, z1); for (vec3 v : {p, q, r, p, r, s}) w.colTri.push_back(v); }
 // rooms behind clear glass carry their own light in the vertex (gbuffer.frag); boxes are given in the local frame
 struct Room {
-    World& w; std::vector<vec4> lamps; float amb = .10f, day = .30f, reach = .34f;
-    void lit(size_t v0) { auto& m = w.st; for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; const vec3 n = unpackN(v.n); float e = amb; for (auto& l : lamps) { const vec3 d = P(l.x, l.y, l.z) - v.p; const float r2 = dot(d, d); if (r2 < 60) e += l.w * std::max(.10f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + 1.1f); }
+    World& w; std::vector<vec4> lamps; float amb = .10f, day = .30f, reach = .34f, up = 0;      // up: light thrown up on the ceiling
+    void lit(size_t v0) { auto& m = w.st; for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; const vec3 n = unpackN(v.n); float e = amb + (n.z < -.7f ? up : 0); for (auto& l : lamps) { const vec3 d = P(l.x, l.y, l.z) - v.p; const float r2 = dot(d, d); if (r2 < 60) e += l.w * std::max(.10f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + 1.1f); }
         const float in = CY - v.p.y; v.ex[0] = uint8_t(255 * std::sqrt(clampf(.36f * (1 - std::exp(-e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(day * std::exp(-in * reach) * (n.y > .5f || n.z > .5f ? 1.f : .5f), .004f, 1))); v.ex[2] = 0; v.ex[3] = 0; } }
     void quad(vec3 a, vec3 b, vec3 c, vec3 d, Tint t, float cell = 1.1f) { auto& m = on(w, t); const size_t v0 = m.v.size(); const int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto Q = [&](int i, int j) { const float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); }; for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(Q(i, j), Q(i + 1, j), Q(i + 1, j + 1), Q(i, j + 1), M_SASH); lit(v0); off(w); }
     void box(vec3 a, vec3 b, Tint t, int skip = 0) { auto& m = on(w, t); const size_t v0 = m.v.size(); m.box(a, b, M_SASH, skip); lit(v0); off(w); }
@@ -79,9 +79,10 @@ void lunette(World& w, float xc, float r, float za, bool rods) {
 void rooms(World& w) {
     const float x0 = -7.0f, x1 = 7.0f, y0 = .56f, y1 = 8.4f; Rng g(1646);
     {   // hall and café on the terrace floor: cream walls, warm lamps under a low ceiling, small tables with white chairs; to the right the counter
-        Room r{w}; r.amb = .13f; r.day = .24f; for (vec3 l : {vec3{-5.6f, 2.0f, .5f}, vec3{-3.6f, 4.6f, .5f}, vec3{-.9f, 2.9f, .55f}, vec3{1.0f, 5.2f, .55f}, vec3{4.0f, 2.2f, .6f}, vec3{5.6f, 3.4f, .6f}, vec3{4.7f, 5.6f, .5f}}) { r.lamps.push_back({l.x, l.y, 49.2f, l.z * 1.5f}); }
-        r.shell({x0, y0, ZF - .01f}, {x1, y1, ZH - .01f}, {146, 126, 108}, {214, 204, 186}, {206, 188, 156});
-        for (auto& l : r.lamps) { r.glow({l.x - .13f, l.y - .13f, 49.33f}, {l.x + .13f, l.y + .13f, 49.44f}, {255, 222, 164}, .8f); r.box({l.x - .012f, l.y - .012f, 49.44f}, {l.x + .012f, l.y + .012f, ZH - .02f}, {70, 62, 52}, 48); r.box({l.x - .17f, l.y - .17f, 49.44f}, {l.x + .17f, l.y + .17f, 49.47f}, {190, 176, 150}); }
+        Room r{w}; r.amb = .24f; r.day = .24f; r.up = .55f; for (vec3 l : {vec3{-5.6f, 2.0f, .5f}, vec3{-3.6f, 4.6f, .5f}, vec3{.14f, 2.9f, .55f}, vec3{-1.3f, 5.6f, .55f}, vec3{4.0f, 2.2f, .6f}, vec3{5.6f, 3.4f, .6f}, vec3{4.7f, 5.6f, .5f}}) { r.lamps.push_back({l.x, l.y, 49.2f, l.z * 2.6f}); }
+        r.shell({x0, y0, ZF - .01f}, {x1, y1, ZH - .01f}, {150, 124, 100}, {236, 206, 160}, {222, 188, 142});
+        for (auto& l : r.lamps) { r.glow({l.x - .13f, l.y - .13f, 49.33f}, {l.x + .13f, l.y + .13f, 49.44f}, {255, 222, 164}, .8f); r.box({l.x - .007f, l.y - .007f, 49.44f}, {l.x + .007f, l.y + .007f, ZH - .02f}, {196, 172, 134}, 48); r.box({l.x - .17f, l.y - .17f, 49.44f}, {l.x + .17f, l.y + .17f, 49.47f}, {232, 214, 180}); }
+        for (vec2 q : {vec2{-1.38f, 3.5f}, vec2{5.5f, 2.8f}, vec2{-5.2f, 3.2f}}) r.glow({q.x - .055f, q.y - .055f, ZH - .03f}, {q.x + .055f, q.y + .055f, ZH - .012f}, {255, 240, 208}, .95f);      // small lamps let into the ceiling, seen through the upper lights (1628)
         for (float x : {-2.36f, 2.36f}) r.box({x - .24f, 4.3f, ZF}, {x + .24f, 4.78f, ZH - .01f}, {198, 180, 150}, 48); r.box({x0, y1 - .08f, ZF}, {x1, y1, ZF + 1.0f}, {118, 78, 50}, 16); r.box({x0, y1 - .11f, ZF + 1.0f}, {x1, y1, ZF + 1.06f}, {134, 92, 60}); for (float x : {-5.4f, -3.3f, -.2f}) { r.box({x - .42f, y1 - .05f, 48.35f}, {x + .42f, y1 - .001f, 49.45f}, {60, 48, 40}); r.box({x - .36f, y1 - .058f, 48.41f}, {x + .36f, y1 - .05f, 49.39f}, x < -4 ? Tint{150, 120, 92} : x < -1 ? Tint{104, 122, 128} : Tint{176, 158, 126}); }
         auto table = [&](float x, float y, Tint t) { r.box({x - .33f, y - .33f, ZF + .70f}, {x + .33f, y + .33f, ZF + .74f}, t); r.box({x - .03f, y - .03f, ZF}, {x + .03f, y + .03f, ZF + .70f}, {52, 50, 50}, 48); r.box({x - .20f, y - .20f, ZF}, {x + .20f, y + .20f, ZF + .03f}, {52, 50, 50}, 16); };
         auto chair = [&](float x, float y, float dx, float dy, Tint t) { r.box({x - .20f, y - .20f, ZF + .43f}, {x + .20f, y + .20f, ZF + .46f}, t); for (float a : {-.18f, .18f}) for (float b : {-.18f, .18f}) r.box({x + a - .012f, y + b - .012f, ZF}, {x + a + .012f, y + b + .012f, ZF + .43f}, {190, 188, 182}, 48); if (dx != 0) r.box({x + dx * .20f - .012f, y - .20f, ZF + .52f}, {x + dx * .20f + .012f, y + .20f, ZF + .82f}, t); else r.box({x - .20f, y + dy * .20f - .012f, ZF + .52f}, {x + .20f, y + dy * .20f + .012f, ZF + .82f}, t); };
