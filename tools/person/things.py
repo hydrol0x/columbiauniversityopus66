@@ -1,0 +1,51 @@
+"""What people of the crowd carry: telephone, paper cup, umbrella, headphones. Each is modelled round the hand as the clip that holds it leaves it (hold() in crowd_clips.py) and turned back into the hand at rest, bound to that one bone.
+things(d) -> [(name, kind, lods)] for a body of pose.bound; picture(stem) paints the one sheet they share."""
+import numpy as np
+from PIL import Image
+import pack; from skeleton import *
+SW = dict(cloth=0, metal=1, black=2, glass=3, white=4, sleeve=5, steel=6, foam=7)      # squares of the sheet, 4 x 2
+def uv(m, n): return np.tile([(SW[m] % 4 + .5) / 4, (SW[m] // 4 + .5) / 2], (n, 1))
+def basis(f, p): f = np.array(f, float) / np.linalg.norm(f); p = np.array(p, float); p = p - f * (p @ f); p /= np.linalg.norm(p); return np.stack([f, p, np.cross(f, p)], 1)
+class Mesh:
+    def __init__(s): s.v, s.u, s.t, s.n = [], [], [], 0
+    def add(s, v, t, m): v = np.asarray(v, float); s.v.append(v); s.u.append(uv(m, len(v))); s.t.append(np.asarray(t) + s.n); s.n += len(v); return s
+    def lathe(s, c, ax, prof, m, n, squash=1):      # rings (radius, height) round the axis
+        ax = np.array(ax, float) / np.linalg.norm(ax); e = np.cross(ax, [1, 0, 0] if abs(ax[0]) < .8 else [0, 1, 0]); e /= np.linalg.norm(e); g = np.cross(ax, e); a = np.arange(n) * 2 * np.pi / n
+        v = np.concatenate([np.array(c) + ax * h + r * (np.cos(a)[:, None] * e + np.sin(a)[:, None] * g * squash) for r, h in prof]); t = [q for k in range(len(prof) - 1) for i in range(n) for q in ((k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n), (k * n + i, k * n + n + (i + 1) % n, k * n + n + i))]; return s.add(v, t, m)
+    def slab(s, c, X, Y, Z, size, m, r=.0, n=3):      # a plate with round corners, Z through it
+        a, b, h = np.array(size) / 2; q = [(np.sign(x) * (a - r) + r * np.cos(t), np.sign(y) * (b - r) + r * np.sin(t)) for x, y, t0 in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for t in (t0 + np.linspace(0, 1, n)) * np.pi / 2]; k = len(q); P = lambda z, f=1: [np.array(c) + X * x * f + Y * y * f + Z * z for x, y in q]
+        fan = lambda o, d: [(o, o + i, o + i + 1)[::d] for i in range(1, k - 1)]; s.add(P(h), fan(0, 1), m[0]); s.add(P(-h), fan(0, -1), m[1]); return s.add(P(h) + P(-h), [w for i in range(k) for w in ((i, k + i, k + (i + 1) % k), (i, k + (i + 1) % k, (i + 1) % k))], m[2])
+    def out(s): return np.concatenate(s.v), np.concatenate(s.u), np.concatenate(s.t)
+def things(d):
+    J = d['joints']; h = ID['hand_r']; f0 = J[ID['finger_01_r']] - J[h]; r = []; B0 = basis(f0, [0, 1, 0])
+    def give(name, ms, back, bone):
+        ls = []
+        for m in ms: v, u, t = m.out(); w = np.zeros((len(v), len(BONES)), np.float32); w[:, ID[bone]] = 1; ls.append(pack.Lod(back(v), u, t, w))
+        r.append((name, 'shell', ls))
+    def held(f, palm, wrist): R = basis(f, palm) @ B0.T; return lambda v: J[h] + (v - np.array(wrist)) @ R
+    f, p, W = np.array([.62, .50, .52]), np.array([-.62, .05, .78]), np.array([.27, -.07, 1.17]); B = basis(f, p); a = np.radians(24); X = B[:, 0] * np.cos(a) + B[:, 2] * np.sin(a); Z = B[:, 1]; Y = np.cross(Z, X)
+    give('phone', [Mesh().slab(W + B[:, 0] * .108 + Z * .030, X, Y, Z, (.148, .072, .008), ('glass', 'black', 'metal'), .010, n) for n in (4, 2, 2)], held(f, p, W), 'hand_r')
+    f, p, W = np.array([.92, .30, .16]), np.array([-.2, 1, 0]), np.array([.25, -.19, 1.10]); B = basis(f, p); C = W + B[:, 0] * .085 + B[:, 1] * .052 + np.array([0, 0, -.045])
+    give('cup', [Mesh().lathe(C, (0, 0, 1), [(0, 0), (.029, 0), (.0320, .030)], 'white', n).lathe(C, (0, 0, 1), [(.0330, .030), (.0372, .080)], 'sleeve', n).lathe(C, (0, 0, 1), [(.0362, .080), (.0395, .110)], 'white', n).lathe(C, (0, 0, 1), [(.0415, .109), (.0415, .114), (.0385, .124), (.033, .1235), (0, .121)], 'white', n) for n in (18, 10, 6)], held(f, p, W), 'hand_r')
+    f, p, W = np.array([.80, .55, .10]), np.array([-.45, .85, 0]), np.array([.20, -.15, 1.16]); B = basis(f, p); C = W + B[:, 0] * .082 + B[:, 1] * .034; ax = np.array([-.10, .04, 1.]); ax /= np.linalg.norm(ax); ms = []
+    for n, k in ((8, 6), (8, 3), (8, 2)):      # eight ribs; the cloth hangs in a little between them, and at the rim
+        m = Mesh().lathe(C, ax, [(0, -.075), (.013, -.070), (.0145, -.02), (.013, .055), (.006, .062)], 'black', 10 if k > 3 else 6).lathe(C, ax, [(.0055, .06), (.0050, .80), (.0030, .86), (0, .862)], 'steel', 6 if k > 3 else 3); e = np.cross(ax, [0, 1, 0]); e /= np.linalg.norm(e); g = np.cross(ax, e); s_ = 4 if k > 3 else 2; v = [C + ax * .815]; na = n * s_
+        for i in range(1, k + 1):
+            t = i / k
+            for j in range(na): u = (j % s_) / s_; dip = 4 * u * (1 - u); R_ = .52 * t * (np.cos(np.pi / n) / np.cos((u - .5) * 2 * np.pi / n) if s_ > 2 else 1) * (1 - .035 * dip * t); A_ = j * 2 * np.pi / na; v.append(C + ax * (.815 - .20 * t ** 1.9 - .012 * dip * t) + R_ * (np.cos(A_) * e + np.sin(A_) * g))
+        t = [(0, 1 + j, 1 + (j + 1) % na) for j in range(na)] + [w for i in range(k - 1) for j in range(na) for w in ((1 + i * na + j, 1 + i * na + na + j, 1 + i * na + na + (j + 1) % na), (1 + i * na + j, 1 + i * na + na + (j + 1) % na, 1 + i * na + (j + 1) % na))]; m.add(v, t, 'cloth')
+        if k > 3:
+            for j in range(n): A_ = j * 2 * np.pi / n; q = np.cos(A_) * e + np.sin(A_) * g; a0, b0 = C + ax * .52, C + ax * .725 + q * .27; m.lathe(a0, b0 - a0, [(.0018, 0), (.0018, np.linalg.norm(b0 - a0))], 'steel', 3)
+        ms.append(m)
+    give('umbrella', ms, held(f, p, W), 'hand_r')
+    V = d['vp']; hw = d['W'][:, ID['head']] > .5; ez = d['eye'][:, 2].mean() if np.ndim(d['eye']) == 2 else J[ID['eye_l']][2]; q = V[hw & (np.abs(V[:, 2] - ez + .015) < .02)]; side = q[q[:, 1] > np.quantile(q[:, 1], .97)]; ear = np.array([side[:, 0].mean(), side[:, 1].max(), ez - .018]); top = V[hw][:, 2].max() + .010 - ear[2]; ms = []
+    for n, k in ((14, 16), (8, 8), (6, 5)):
+        m = Mesh(); a = np.linspace(-.02, np.pi + .02, k); y0 = ear[1] + .004; P = np.stack([np.full(k, ear[0]), y0 * np.cos(a), ear[2] + top * np.clip(np.sin(a), 0, 1) ** .8], 1); w = np.array([.0125, 0, 0]); T = np.gradient(P, axis=0); O = np.cross(T, w); O /= np.linalg.norm(O, axis=1)[:, None]; O *= np.sign((O * (P - [ear[0], 0, ear[2]])).sum(1) + 1e-9)[:, None]
+        v = np.concatenate([P + w + O * .003, P + w * .9 - O * .004, P - w * .9 - O * .004, P - w + O * .003]); m.add(v, [z for r_ in range(4) for i in range(k - 1) for z in ((r_ * k + i, r_ * k + i + 1, (r_ + 1) % 4 * k + i + 1), (r_ * k + i, (r_ + 1) % 4 * k + i + 1, (r_ + 1) % 4 * k + i))], 'black')
+        for s_ in (1, -1): c = np.array([ear[0], s_ * (ear[1] - .026), ear[2]]); m.lathe(c, (0, s_, 0), [(.034, 0), (.038, .008), (.036, .017)], 'foam', n, 1).lathe(c, (0, s_, 0), [(.036, .017), (.036, .026), (.030, .034), (0, .036)], 'black', n, 1)
+        ms.append(m)
+    give('muffs', ms, lambda v: v, 'head'); return r
+def picture(stem):
+    C = dict(cloth=(.80, .80, .80, .75), metal=(.32, .32, .34, .35), black=(.030, .030, .033, .55), glass=(.012, .013, .016, .10), white=(.78, .77, .74, .55), sleeve=(.36, .24, .14, .80), steel=(.42, .42, .43, .30), foam=(.022, .021, .021, .85)); c = np.zeros((128, 256, 3)); n = np.full((128, 256, 3), .5)
+    for m, k in SW.items(): s = np.s_[k // 4 * 64:k // 4 * 64 + 64, k % 4 * 64:k % 4 * 64 + 64]; c[s] = np.array(C[m][:3]) ** (1 / 2.2); n[s][..., 2] = C[m][3]
+    im = lambda a: Image.fromarray(np.uint8(a * 255 + .5)).resize((512, 256), 0); q = np.dstack([np.array(im(c)), np.full((256, 512), 255, np.uint8)]); sq = lambda i: i.resize((1024, 1024), 0); a = sq(Image.fromarray(q)); a.convert('RGB').save(stem + '_c.jpg', quality=95, subsampling=0); a.split()[3].save(stem + '_h.jpg'); sq(im(n)).save(stem + '_n.jpg', quality=95, subsampling=0)

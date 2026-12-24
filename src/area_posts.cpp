@@ -6,7 +6,7 @@ bool has(World& w, const char* n) { return w.proto(n) >= 0; }
 void put(World& w, const char* n, float x, float y, float deg = 0, Tint t = {}, float s = 1) { if (has(w, n)) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180, 0, 0, t, s); }
 const Tint BLACK{34, 35, 37}, GREY{118, 124, 126};
 // the box hangs on the -Y side of its pole; the blue strobe throws a little light once it is dark
-void phone(World& w, float x, float y, float deg, const Tint* pole, float dz = 0) { if (pole) put(w, "phone_pole", x, y, deg, *pole); if (has(w, "phone_box")) w.put("phone_box", {x, y, w.groundZ(x, y) + dz}, deg * PI / 180, 0, 0, {}, 1.1f); }      // body .53 x .29
+void phone(World& w, float x, float y, float deg, const Tint* pole, float dz = 0, bool lamp = true) { if (pole) put(w, "phone_pole", x, y, deg, *pole); if (has(w, "phone_box")) w.put("phone_box", {x, y, w.groundZ(x, y) + dz}, deg * PI / 180, 0, 0, {}, 1.1f); if (lamp && has(w, "phone_lamp")) w.put("phone_lamp", {x, y, w.groundZ(x, y) + dz}, deg * PI / 180, 0, 0, {}, 1.1f); }      // body .53 x .29
 // street poles that the film corrects, after streets() of props.cpp has set them out by rule
 void avenue(World& w) {
     const int id = w.proto("nyc_lamp"); if (id < 0) return; auto& I = w.inst[size_t(id)]; vec3 arm{0, -2.1f, 8.8f}; float lm = 0; Light keep{};
@@ -28,7 +28,7 @@ void build(World& w) {
     avenue(w);
     phone(w, -55.6f, 132.5f, 58, nullptr, .10f);                                                      // 508: strapped to a lamp of the Pupin plaza
     phone(w, 43.2f, -234.5f, 105, &GREY);                                                        // 1608: behind the hedge at the library's side
-    phone(w, 91.7f, -67.25f, 180, &BLACK);                                                        // 1216: at the end of Kent's area rail
+    put(w, "call_post", 91.7f, -67.25f, 180); phone(w, 91.7f, -67.25f, 180, nullptr, 0, false);                // 1216, sept 700: at the end of Kent's area rail, cameras and lamp on the post's head
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
     if (has(w, "camera_tree")) { w.put("camera_tree", {-54.46f, 99.97f, 46.2f}, 40 * PI / 180); MeshBuilder& b = w.st; b.tint = {52, 54, 58}; b.cyl({-54.46f, 99.97f, 43.9f}, {-54.46f, 99.97f, 46.25f}, .055f, .055f, 12, M_IRON); b.tint = {}; } put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
     // bicycle bollards

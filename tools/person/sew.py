@@ -45,13 +45,32 @@ def away(m, rest, ids):
     e = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); l = np.linalg.norm(rest[e[:, 0]] - rest[e[:, 1]], axis=1); D = np.full(len(rest), 9.); D[ids] = 0
     for _ in range(140): o = D.copy(); np.minimum.at(D, e[:, 0], o[e[:, 1]] + l); np.minimum.at(D, e[:, 1], o[e[:, 0]] + l)
     return D
-def ranges(o, v, hn, w, sizes):
-    """the mesh in fewer and fewer triangles; uv from o, places v, weights w"""
+def unfold(v, tri, rounds=80, least=.1, limit=.02):
+    """cloth that lies folded over on itself is drawn flat: corners of triangles that look away from their surroundings go to the middle of their neighbours"""
+    _, at = np.unique(np.round(v * 2e5).astype(np.int64), axis=0, return_inverse=True); at = at.ravel(); k = at.max() + 1; one = np.zeros(k, int); one[at] = np.arange(len(v)); p0 = v[one].copy(); p = p0.copy(); t = at[tri]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; e = np.unique(np.sort(np.concatenate([t[:, :2], t[:, 1:], t[:, ::2]]), axis=1), axis=0); e2 = np.sort(np.concatenate([t[:, :2], t[:, 1:], t[:, ::2]]), axis=1); _, c = np.unique(e2, axis=0, return_counts=True); rim = np.zeros(k, bool); rim[e[c == 1].ravel()] = True; cnt = np.maximum(np.bincount(e.ravel(), minlength=k), 1)[:, None]
+    def mean(x): s = np.zeros_like(x); np.add.at(s, e[:, 0], x[e[:, 1]]); np.add.at(s, e[:, 1], x[e[:, 0]]); return s / cnt
+    first = None
+    for r in range(rounds):
+        f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); n = np.zeros((k, 3))
+        for j in range(3): np.add.at(n, t[:, j], f)
+        for _ in range(3): n = .5 * n + .5 * mean(n)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12); bad = (f * n[t].sum(1)).sum(1) / 3 < least; first = bad.sum() if first is None else first
+        if not bad.any(): break
+        go = np.zeros((k, 1)); go[t[bad].ravel()] = 1; go = np.maximum(go, .5 * (mean(go) > 0)); go[rim] = 0; p = p + .7 * go * (mean(p) - p); d = p - p0; p = p0 + d * np.minimum(1, limit / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9))
+    print('   folded over: %d triangles, %d after %d rounds; moved %.1f cm at most' % (first, bad.sum(), r + 1, 100 * np.linalg.norm(p[at] - v, axis=1).max())); return p[at]
+def ranges(o, v, hn, w, sizes, keep=None):
+    """the mesh in fewer and fewer triangles; uv from o, places v, weights w; keep: 1 where more of them stay"""
     m = o.data; lp = tris(m); vi = np.zeros(len(m.loops), int); m.loops.foreach_get('vertex_index', vi)
     ou = np.zeros(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', ou); ou = np.concatenate([ou.reshape(-1, 2), np.zeros((len(m.loops), 1))], 1)      # weights are looked up in the flat pattern: a cuff that lies against the hip stays a cuff
     lods = []
     for want in sizes:
-        q = o.copy(); q.data = m.copy(); sc.collection.objects.link(q); q.data.vertices.foreach_set('co', v.ravel()); mod = q.modifiers.new('d', 'DECIMATE'); mod.ratio = min(1, want / len(lp)); mod.use_collapse_triangulate = True; bpy.context.view_layer.update(); ev = q.evaluated_get(bpy.context.evaluated_depsgraph_get()); lm = bpy.data.meshes.new_from_object(ev); t = tris(lm); li = np.zeros(len(lm.loops), int); lm.loops.foreach_get('vertex_index', li); u = np.zeros(len(lm.loops) * 2); lm.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 2); u = np.stack([u[:, 0], 1 - u[:, 1]], 1); lv = get(lm, 'co', 3, len(lm.vertices)); nn = vi[near(np.concatenate([u * [1, -1] + [0, 1], np.zeros((len(u), 1))], 1), ou)]; key = np.concatenate([li[:, None], np.round(u * 4096).astype(int)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); L = dict(v=lv[li[first]], uv=u[first], tri=inv[t], w=w[nn[first]]); good = (L['tri'][:, 0] != L['tri'][:, 1]) & (L['tri'][:, 1] != L['tri'][:, 2]) & (L['tri'][:, 0] != L['tri'][:, 2]); L['tri'] = L['tri'][good]; L['n'] = hn[nn[li[first]]]; L['n'] = pack.normals(L['v'], L['tri']); lods.append(L); bpy.data.objects.remove(q)
+        q = o.copy(); q.data = m.copy(); sc.collection.objects.link(q); q.data.vertices.foreach_set('co', v.ravel()); mod = q.modifiers.new('d', 'DECIMATE'); mod.ratio = min(1, want / len(lp)); mod.use_collapse_triangulate = True
+        if keep is not None and want == max(sizes):      # (in the simpler ones the rest would starve)
+            vg = q.vertex_groups.new(name='less')
+            for i, x in enumerate(keep): vg.add([i], float(1 - .8 * x), 'REPLACE')
+            mod.vertex_group = 'less'; mod.vertex_group_factor = 3
+        bpy.context.view_layer.update(); ev = q.evaluated_get(bpy.context.evaluated_depsgraph_get()); lm = bpy.data.meshes.new_from_object(ev); t = tris(lm); li = np.zeros(len(lm.loops), int); lm.loops.foreach_get('vertex_index', li); u = np.zeros(len(lm.loops) * 2); lm.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 2); u = np.stack([u[:, 0], 1 - u[:, 1]], 1); lv = get(lm, 'co', 3, len(lm.vertices)); nn = vi[near(np.concatenate([u * [1, -1] + [0, 1], np.zeros((len(u), 1))], 1), ou)]; key = np.concatenate([li[:, None], np.round(u * 4096).astype(int)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); L = dict(v=lv[li[first]], uv=u[first], tri=inv[t], w=w[nn[first]]); good = (L['tri'][:, 0] != L['tri'][:, 1]) & (L['tri'][:, 1] != L['tri'][:, 2]) & (L['tri'][:, 0] != L['tri'][:, 2]); L['tri'] = L['tri'][good]; L['n'] = hn[nn[li[first]]]; L['v'] = unfold(L['v'], L['tri']); L['n'] = pack.normals(L['v'], L['tri']); lods.append(L); bpy.data.objects.remove(q)
     return lods
 def calm(p, f, inner=5, edge=30):
     """takes the crumbs out of draped cloth and leaves its folds; open edges become even lines (Taubin, so nothing shrinks)"""
@@ -70,18 +89,25 @@ def near_rim(e, on, n, steps=2):
     x = on.copy()
     for _ in range(steps): y = x.copy(); y[e[:, 0]] |= x[e[:, 1]]; y[e[:, 1]] |= x[e[:, 0]]; x = y
     return x
-def hemmed(L, deep=.014, thick=.0035):
+def hemmed(L, openings=None, deep=.014, thick=.0035):
     """the cloth goes round its open edges and a little way back inside, so that it has a thickness there"""
     v, t = L['v'], L['tri']; _, at = np.unique(np.round(v * 2e5).astype(np.int64), axis=0, return_inverse=True); at = at.ravel(); seen = {}
     for q in t:
         for i in range(3): a, b = q[i], q[(i + 1) % 3]; k = (min(at[a], at[b]), max(at[a], at[b])); seen.setdefault(k, []).append((a, b))
-    rim = [x[0] for x in seen.values() if len(x) == 1]; n = pack.normals(v, t); inward = np.zeros((at.max() + 1, 3))
+    rim = [x[0] for x in seen.values() if len(x) == 1]
+    if openings is not None and rim:      # elsewhere the two sides of a seam have come apart in the simpler mesh: closed, not hemmed
+        ids = np.unique(np.array(rim)); d = np.array([np.linalg.norm(openings - v[a], axis=1).min() for a in ids]); real = dict(zip(ids.tolist(), d < .012)); loose = [a for a in ids if not real[a]]; v = v.copy(); spots = {at[a]: v[a].copy() for a in loose}
+        for k, p in spots.items():
+            o = [(np.linalg.norm(q - p), j) for j, q in spots.items() if j != k]
+            if o and min(o)[0] < .010: v[at == k] = (p + spots[min(o)[1]]) / 2
+        rim = [x for x in rim if real[x[0]] and real[x[1]]]; print('   hem', len(rim), 'edges;', len(spots), 'points of open seams closed')
+    n = pack.normals(v, t); inward = np.zeros((at.max() + 1, 3))
     for q in t:
         c = v[q].mean(0)
         for a in q: inward[at[a]] += c - v[a]
     new_, out = {}, []; V, U, W_, S = [v], [L['uv']], [L['w']], []
     def put(a):
-        if a not in new_: i = inward[at[a]] - n[a] * (inward[at[a]] @ n[a]); i /= max(np.linalg.norm(i), 1e-9); new_[a] = len(v) + 2 * len(new_); V.append(np.array([v[a] - n[a] * thick * .6 - i * .0012, v[a] - n[a] * thick + i * deep])); U.append(np.repeat(L['uv'][a][None], 2, 0)); W_.append(np.repeat(L['w'][a][None], 2, 0)); S.extend([.7, .3])
+        if a not in new_: i = inward[at[a]] - n[a] * (inward[at[a]] @ n[a]); i /= max(np.linalg.norm(i), 1e-9); new_[a] = len(v) + 2 * len(new_); V.append(np.array([v[a] - n[a] * thick * .6 - i * .0012, v[a] - n[a] * (thick + .006) + i * deep])); U.append(np.repeat(L['uv'][a][None], 2, 0)); W_.append(np.repeat(L['w'][a][None], 2, 0)); S.extend([.7, .3])
         return new_[a]
     for a, b in rim: x, y = put(a), put(b); out += [[b, a, x], [b, x, y], [y, x, x + 1], [y, x + 1, y + 1]]
     if not out: return L
