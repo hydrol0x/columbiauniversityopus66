@@ -233,6 +233,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (birdsOn()) { Moment n = startMoment(a); if (!a.r.day.on && a.r.look.season) n.day = 200; birdsStage(n, a.cam.p); }      // the same ones in the same places every time
         if (clip > 0) { a.r.forget(); a.r.accum = -1; std::vector<uint8_t> px; for (int f = -40; f < clip; f++) { for (int k = 0; k < 2; k++) { trafficStep(a.w, 1 / 60.f, a.cam.p, false); a.r.frame(a.cam, 1 / 60.f, 0); } if (f < 0) continue; a.r.capture(px); char n[96]; snprintf(n, sizeof n, "/%s_%03d.jpg", nm, f); stbi_write_jpg((dir + n).c_str(), W, H, 3, px.data(), 92); } fprintf(stderr, "%s filmed\n", nm); continue; }
         if (gPeople.ready() && gPeople.level()) { Moment n = startMoment(a); if (!a.r.day.on && a.r.look.season) n.day = 200; a.r.people = placed; gPeople.stage(n, a.cam.p); for (int f = 0; f < 90; f++) gPeople.step(n, a.cam.p, {0, 0, -99}, {0, 0}, 1 / 30.f); gPeople.draw(a.cam, a.r.people, true); }
+        if (frames > 0) { const int n = a.r.frameNo; a.r.forget(); a.r.accum = 0; a.r.last = false; a.r.frame(a.cam, 0, 0); a.r.frameNo = n; }      // one picture to throw away, with all clocks held: what is mirrored and thrown back is taken from the picture before, and that one showed another place
         a.r.accum = frames > 0 ? 0 : -1; for (int f = 0, n = std::max(1, std::abs(frames)); f < n; f++) { a.r.last = f == n - 1; a.r.frame(a.cam, .016f, 0); }
         if (const char* e = getenv("HUDSHOT")) { a.clock = 3; if (strlen(e) > 1) { settings(a); if (strcmp(e, "sheet")) panel::pause(true, *e == '-' ? nullptr : e); else panel::show(true); a.clock = 0; panel::settle(); } drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; if (!a.r.capture(px)) return 3; std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3); if (getenv("HDRSHOT")) hdrTest(a.r, a.cam, out);
         if (const char* e = getenv("MEASURE")) if (*e == '2') { std::vector<float> v; a.r.linear(v); if (FILE* o = fopen((out + ".lin").c_str(), "wb")) { fwrite(v.data(), 4, v.size(), o); fclose(o); } }
@@ -294,6 +295,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!crowdOut.empty()) { buildAll(a.w, city); a.me.build(a.w); gPeople.build(a.w, a.me.col); return crowdTest(crowdOut, a.w); }
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!listen.empty()) { buildAll(a.w, city); return soundListen(a.w, listen, listenTo); }
+    if (getenv("PICSPOTS")) { void checkPictures(const World&); buildAll(a.w, city); checkPictures(a.w); return 0; }
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
     if (!walkFile.empty()) { buildAll(a.w, city); if (load::table) load::done(); return walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }
