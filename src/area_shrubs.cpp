@@ -133,7 +133,7 @@ void build(World& w) {
     ever(w, "yew", 1, .85f, 1.05f, YEW, dome(5, .85f, 1.05f)); ever(w, "yew", 2, .95f, .90f, YEW, dome(8, .95f, .90f)); ever(w, "yew", 3, 1.5f, 1.6f, YEW, dome(11, 1.5f, 1.6f), 12);
     ever(w, "box", 0, .45f, .70f, BOX, mound(21, .45f, .70f, 0, .025f, .012f), 11); ever(w, "box", 1, .75f, 1.f, BOX, mound(23, .75f, 1.f, 0, .025f, .012f)); ever(w, "box", 2, 1.1f, 1.45f, BOX, mound(25, 1.1f, 1.45f, 3, .035f, .015f));
     { Form F; F.seed = 31; F.zc = .5f; F.rough = .022f; F.fine = .012f; F.l.push_back({{0, 0, .5f}, {1.f, .5f, .5f}, 7}); Kind HB = LAUREL; HB.cover = 2.3f; HB.flat = .45f; HB.stray = .02f; HB.oneCov = 1.1f; ever(w, "block", 0, 1.f, 1.f, HB, F, 10); F.seed = 34; ever(w, "block", 1, 1.f, 1.f, HB, F, 10);      // hand-long glossy leaves (840, 872)
-      ever(w, "yewblock", 0, 1.f, 1.f, YEW, F); }
+      ever(w, "yewblock", 0, 1.f, 1.f, YEW, F); { Kind T = YEW; T.skin = nullptr; T.flat = .25f; T.up = .85f; T.cover = 2.7f; T.stray = .16f; T.deep = {.52f, .46f, .40f}; T.side = {.86f, .78f, .60f}; T.top = {1.f, .92f, .62f}; Form B; B.seed = 36; B.zc = .5f; B.rough = .075f; B.fine = .035f; B.l.push_back({{0, 0, .5f}, {1.f, .5f, .5f}, 6}); ever(w, "thujablock", 0, 1.f, 1.f, T, B); } }
     ever(w, "laurel", 0, .65f, .85f, LAUREL, mound(41, .65f, .85f, 3, .10f, .04f)); ever(w, "laurel", 1, .95f, 1.25f, LAUREL, mound(43, .95f, 1.25f, 4, .10f, .04f)); ever(w, "laurel", 2, 1.4f, 2.0f, LAUREL, mound(47, 1.4f, 2.0f, 5, .10f, .04f), 11);
     { Kind K = RHODO; K.L = .19f; K.cover = 3.0f; K.stray = .18f; K.oneL = .062f; K.dark = .16f; K.deep = {.66f, .62f, .46f}; K.side = {.96f, .92f, .62f}; K.top = {1.f, .70f, .44f}; ever(w, "pieris", 0, 1.25f, 2.3f, K, mound(59, 1.25f, 2.3f, 6, .13f, .05f), 11); }      // whorls of narrow leaves, the young ones coppery (1700)
     ever(w, "rhodo", 0, .75f, .90f, RHODO, mound(51, .75f, .90f, 4, .10f, .05f)); ever(w, "rhodo", 1, 1.15f, 1.35f, RHODO, mound(53, 1.15f, 1.35f, 5, .10f, .05f)); ever(w, "rhodo", 2, 1.7f, 2.0f, RHODO, mound(57, 1.7f, 2.0f, 6, .10f, .05f), 11);
@@ -229,4 +229,5 @@ void lilyturf(World& w, const std::vector<vec2>& p, float gap, Tint t, const cha
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t, float z) { vec2 d = b - a; float L = length(d), yaw = std::atan2(d.y, d.x); int n = std::max(1, int(L / (wd * 2) + .5f)); for (int k = 0; k < n; k++) { vec2 p = a + d * ((k + .5f) / n); float u = hashf(int(p.x * 131), int(p.y * 173)); gAsk.push_back({species, {p.x, p.y, z > -1e8f ? z : w.groundZ(p.x, p.y)}, L / n * .5f + (n > 1 ? .04f : 0), h, yaw + (u < .5f ? PI : 0), std::fmod(u * 91, 1.f), t}); } }
 void buildHedges(World& w);      // area_hedges.cpp
 void seasonBeds(World& w);      // season_beds.cpp
-void resolveShrubs(World& w) { build(w); buildHedges(w); resolve(w); seasonBeds(w); }
+void floraBeds(World& w);      // flora_beds.cpp
+void resolveShrubs(World& w) { build(w); buildHedges(w); resolve(w); seasonBeds(w); floraBeds(w); }
