@@ -21,8 +21,8 @@ vec3 film(vec3 c) {
     vec3 v = min(y * (1. + uCurve.z * y * y * y) / (y + uCurve.y), vec3(1.));
 #endif
     float l = dot(v, vec3(.2126, .7152, .0722)); // A curve for each channel alone raises the ratios between the channels to a power where it is steep: red brick came out twice as red in the shade as in the sun beside it. Telephones do the opposite, so there colour is taken back.
-    float leaf = smoothstep(.94, 1.10, v.g / max(v.r, 1e-4)) * smoothstep(1.25, 1.7, v.g / max(v.b, 1e-4)) * (1. - sat(uNight));      // but the green of leaves and lawns stays full in the shade (July film, crowns by Low 46 59 27, ours had 47 56 40)
-    return I * (l + (v - l) * uCurve.w * (1. - uDeep * (1. - .85 * leaf) * (1. - smoothstep(.2, .5, l))) * (1. - uPost.y * smoothstep(.6, 1., l) * min(max(v.b - v.r, 0.) * 8., 1.)));
+    float leaf = smoothstep(.94, 1.12, v.g / max(v.r, 1e-4)) * smoothstep(1.4, 1.9, v.g / max(v.b, 1e-4)) * (1. - sat(uNight));      // but the green of leaves and lawns stays in the shade (July film, crowns by Low 46 59 27, ours had 47 56 40); patina, green paint, glass and stone have too much blue to count
+    return I * (l + (v - l) * uCurve.w * (1. - uDeep * (1. - .70 * leaf) * (1. - smoothstep(.2, .5, l))) * (1. - uPost.y * smoothstep(.6, 1., l) * min(max(v.b - v.r, 0.) * 8., 1.)));
 }
 // how much the light is brightened at this place of the picture
 float exposure(vec3 c, vec2 uv) {
