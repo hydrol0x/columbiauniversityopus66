@@ -4,9 +4,13 @@ uniform highp usampler2D uEdge; uniform vec4 uEdgeR;
 const float PW = .0590, PL = .2065, PT = 1.168140, FW = .10325;      // module of one brick on edge (57 x 203 mm and its joints), size of the sheet, module of a brick laid flat (102 mm)
 // Poured slabs (src/paving_slabs.cpp): distance to the nearest joint, the way it runs, the number of the slab (0 to 31), or false where none are laid
 const ivec2 EDGEN = ivec2(880, 980);      // the map of the brick walks; below it the table of the tiles of slabs and the tiles
+vec2 gBrk = vec2(0.);      // place in the brick (m): along it, across it; for streaks across a clinker
 struct Slab { float d; vec2 dir; float n, wide; };      // wide: an open joint, not a scored one
 float gJoint = -1.;      // distance to the nearest joint of the slabs at this place, for the dirt that lies in it
 bool slabHere(vec2 p, out Slab s) {
+#ifdef NO_SLABS
+    s.d = 9.; s.dir = vec2(1., 0.); s.n = s.wide = 0.; return false;
+#endif
     s.d = 9.; s.dir = vec2(1., 0.); s.n = 0.; s.wide = 0.; ivec2 c = ivec2(floor((p - vec2(-760., -1320.)) * 2.)), t = c >> 4; if (any(lessThan(c, ivec2(0))) || t.x >= 195 || t.y >= 315) return false;
     int i = t.y * 195 + t.x, k = i >> 2, n = int(texelFetch(uEdge, ivec2(k % EDGEN.x, EDGEN.y + k / EDGEN.x), 0)[i & 3]) - 1; if (n < 0) return false; uvec4 e = texelFetch(uEdge, ivec2(n % 55, n / 55) * 16 + (c & 15) + ivec2(0, EDGEN.y + 18), 0); int kind = int(e.x >> 10u & 7u); if (kind == 7) return false;
     vec2 f = p - (vec2(c) + .5) * .5 - vec2(-760., -1320.); float a = float(e.x & 1023u) * .00306796158, b = float(e.z & 1023u) * .00306796158; vec2 u = vec2(cos(a), sin(a)), v = vec2(cos(b), sin(b)); float o1 = dot(f, vec2(-u.y, u.x)) + float(int(e.y & 1023u) - 512) * .001, o2 = dot(f, vec2(-v.y, v.x)) + float(int(e.w & 1023u) - 512) * .001; int r = 0;
@@ -16,6 +20,13 @@ bool slabHere(vec2 p, out Slab s) {
 }
 vec2 gTilt = vec2(0.);      // slabs settle, each a little its own way: added to the normal
 vec2 slabTilt(float n) { return (hash22(vec2(n, 907.)) - .5) * .018; }
+// no brick lies quite like its neighbours; one in sixty stands a few millimetres proud on one side and catches the low sun (film of early autumn, 1012, 1268)
+vec2 brickTilt(vec2 r) { vec2 q = fract(r * vec2(37.7, 53.3) + r.yx * 11.9) - .5; return q * (r.y > .983 ? .15 : .022); }
+// 0 to 1: blots of grey-black resin or asphalt poured over lost or broken bricks, 20 to 50 cm across, two or three together (820, 1010: Revson's bridge)
+float resin(vec2 p) {
+    float m = 0.; vec2 c = floor(p / 1.9); if (vnoise(p * .13 + 41.) < .54) return 0.; for (int k = 0; k < 4; k++) { vec2 g = c + vec2(k & 1, k >> 1) - step(fract(p / 1.9), vec2(.5)), h = hash22(g + 611.); if (hash12(g + 87.) > .34) continue; vec2 d = p - (g + .5 + (h - .5) * .6) * 1.9; m = max(m, 1. - length(d * vec2(1., 1.2 + .8 * h.x)) / (.10 + .17 * h.y)); }
+    return m <= 0. ? 0. : smoothstep(.0, .12, m - .5 * vnoise(p * 9. + 5.) * vnoise(p * 23.));
+}
 struct Brick { vec2 at; mat2 M; vec2 r; float gap; };   // place on the sheet (m), turn from the ground to the sheet, two random numbers, distance to the nearest line where two bonds or a kerb meet
 // herringbone of bricks W wide with zigzag rows along x: number of the brick at p, orientation in z
 vec3 herring(vec2 p, float W) {
@@ -28,7 +39,7 @@ vec3 herring(vec2 p, float W) {
 }
 // a brick lying along d (unit), local place l (along, across), number id; k: narrowness of the sheet's bricks against this one (bricks laid flat are 102 mm wide: the face is stretched, the joints are not)
 Brick single(vec2 l, vec2 d, vec2 id, float k) {
-    Brick b; b.r = hash22(id + 1031.); vec2 h = hash22(id + 1007.), g = hash22(id * 1.3 + 77.); vec2 e = sign(g - .5) + step(abs(g - .5), vec2(0.)); float i = floor(h.x * 14.), j = floor(h.y * 4.), ca = PL * .5 + i * PW + j * PL, cb = PW * .5 - i * PW + j * PL; const float s = .70710678, J = .012;
+    gBrk = l; Brick b; b.r = hash22(id + 1031.); vec2 h = hash22(id + 1007.), g = hash22(id * 1.3 + 77.); vec2 e = sign(g - .5) + step(abs(g - .5), vec2(0.)); float i = floor(h.x * 14.), j = floor(h.y * 4.), ca = PL * .5 + i * PW + j * PL, cb = PW * .5 - i * PW + j * PL; const float s = .70710678, J = .012;
     if (k < 1.) { float H = .5 * PW / k, t = abs(l.y); k = t > H - J ? 1. : (.5 * PW - J) / (H - J); l.y = sign(l.y) * (k == 1. ? t - H + .5 * PW : t * k) / k; }
     mat2 A = mat2(vec2(s, s) * e.x, vec2(-s, s) * e.y * k); b.at = vec2(ca - cb, ca + cb) * s + A * l; b.M = A * transpose(mat2(d, vec2(-d.y, d.x))); b.gap = 9.; return b;
 }
@@ -47,12 +58,15 @@ Brick band(vec2 p, int k) {
 Brick pave(vec2 p, int kind) {
     ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(65535u, 16384u, 65535u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, EDGEN))) e = texelFetch(uEdge, c, 0); int zone = int(e.y >> 13u); float gap = 9.;
     if ((e.x & 4095u) != 4095u) {
-        vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy; float a = float(e.x & 4095u) * .00153548127; vec2 d = vec2(cos(a), sin(a)); float o = dot(f, vec2(-d.y, d.x)) + float(e.y & 4095u) * .001 - 2.; uint ph = e.x >> 12u | (e.y >> 12u & 1u) << 4u;
-        if ((e.z & 4095u) != 4095u) { float a2 = float(e.z & 4095u) * .00153548127; vec2 d2 = vec2(cos(a2), sin(a2)); float o2 = dot(f, vec2(-d2.y, d2.x)) + float(e.w & 4095u) * .001 - 2.; bool notch = (e.w >> 13u & 1u) == 1u; if (notch ? o2 > o : o2 < o) { d = d2; o = o2; ph = e.z >> 12u | (e.w >> 12u & 1u) << 4u; } }
-        if (kind > 0) gap = abs(o); else if (o > -.03) {
-            int kerb = int(e.w >> 14u); bool two = kerb == 1 && zone < 3 && p.y > 52.; float W = zone > 4 ? FW : PW, B = two ? PL + PW : kerb == 3 ? PL + 2. * PW : float(kerb) * W, u = dot(p, d) + (ph > 0u ? float(ph - 1u) * .0133226 : 0.), s = 3.; o = max(o, 0.); if (two) { o += PW; B += PW; kerb = 3; }      // 3: a course set across between two along the kerb; before Uris Hall it touches the kerb. On a curve the bricks are counted along it
-            if (o < B) { Brick b; float c = o - PW; if (kerb == 3 && c > 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(two ? o - PW : o, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
-        }
+        vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy; float a = float(e.x & 4095u) * .00153548127; vec2 d = vec2(cos(a), sin(a)); float o = dot(f, vec2(-d.y, d.x)) + float(e.y & 4095u) * .001 - 2., low = -.03; uint ph = e.x >> 12u | (e.y >> 12u & 1u) << 4u; int kerb = int(e.w >> 14u); bool two = kerb == 1 && zone < 3 && abs(p.y + 74.) > 126.; float W = zone > 4 ? FW : PW, B = two ? PL + PW : kerb == 3 ? PL + 2. * PW : kerb == 2 ? PL : float(kerb) * W;
+        if ((e.z & 4095u) != 4095u) { float a2 = float(e.z & 4095u) * .00153548127; vec2 d2 = vec2(cos(a2), sin(a2)); float o2 = dot(f, vec2(-d2.y, d2.x)) + float(e.w & 4095u) * .001 - 2.; bool notch = (e.w >> 13u & 1u) == 1u; if (notch) low = -.17; /* bricks at a mitre reach the round of the kerb */ uint ph2 = e.z >> 12u | (e.w >> 12u & 1u) << 4u;
+            bool k1 = ph > 29u, k2 = ph2 > 29u, t; float B1 = ph == 30u ? 3. * PW : B, B2 = ph2 == 30u ? 3. * PW : B;      // 31: a band across the walk, 30: three courses along. The border on the kerb runs through and bands end at it; where two bands meet the one running uptown goes through
+            if (notch) t = o2 > o; else if (k1 && k2 && abs(dot(d, d2)) < .5) t = min(o, o2) < low ? o2 < o : abs(d2.y) > .5 ? o2 < B2 : o >= B1; else t = o <= low || o2 > low && (k1 == k2 ? o2 < o : k1 && o2 < B2 || o >= B1);
+            if (t) { d = d2; o = o2; ph = ph2; } } if (ph == 30u) { kerb = 0; two = false; W = PW; B = 3. * PW; }
+        if (kind > 0) gap = abs(o); else if (o > low) {
+            float u = dot(p, d) + (ph > 0u && ph < 30u ? float(ph - 1u) * .0142414 : 0.), s = 3.; o = max(o, 0.); if (two) { o += PW; B += PW; kerb = 3; }      // 3: a course set across between two along the kerb; before Uris Hall and Butler it touches the kerb; 2: that course alone. On a curve the bricks are counted along it
+            if (o < B) { Brick b; float c = kerb == 2 ? o : o - PW; if (kerb >= 2 && c >= 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(two ? o - PW : o, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
+        } else if (ph > 29u) gap = -o;
     }
     if (kind == 2) {
         const float LS = .236; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .24 * (hash12(vec2(e.x, row)) - .5); e.y += .24 * (hash12(vec2(e.y, row)) - .5); e.z += .24 * (hash12(vec2(e.z, row)) - .5); e.w += .24 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall

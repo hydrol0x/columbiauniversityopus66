@@ -13,7 +13,11 @@ vec2 winter(vec2 p) {
     float park = smoothstep(218., 230., max(abs(p.x), abs(p.y) - 130.)), avery = smoothstep(30., 34., p.x) * smoothstep(104., 100., p.x) * smoothstep(118., 122., p.y) * smoothstep(182., 178., p.y); return vec2(max(max(south, .52 * revson), .45 * park), avery) * (1. - GRASSY);
 }
 // The turf does not end on a drawn line: it laps over the stone by a finger's breadth here and falls short of it there.
-float ragged(vec2 p) { return .020 + .060 * (vnoise(p * 1.3 + 9.) - .5) + .065 * (vnoise(p * 5.1 + 3.) - .5) + .045 * (vnoise(p * 17.) - .5); }
+// Long stretches run nearly clean, others are worn or overgrown, and no two tufts are of a size: the noise is turned out of the walks' directions and its cells are pulled about.
+float ragged(vec2 p) {
+    vec2 q = mat2(.79, .61, -.61, .79) * p; q += .55 * (vec2(vnoise(q * .83 + 7.), vnoise(q * .83 + 31.)) - .5); float w = smoothstep(.30, .78, vnoise(q * .47 + 19.));
+    return .012 + .055 * (vnoise(q * .71 + 9.) - .5) + mix(.012, .070, w) * (vnoise(q * 2.9 + 3.) - .5) + mix(.010, .048, w) * (vnoise(q * 7.7 + 41.) - .5) + .024 * (vnoise(q * 23.) - .5);
+}
 vec2 lawnEdge(vec2 p) { vec2 u = (p - uLawnR.xy) * uLawnR.zw; if (any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return vec2(2., 0.); vec2 t = textureLod(uLawn, u, 0.).rg; float d = t.r * 2.5 - .5; return vec2(d < .3 ? d + ragged(p) : d, t.g); }
 // Sunlight on turf seen from some way off, where one blade stands for many: a layer of leaves, not a flat sheet. Lommel and Seeliger's law for such layers (brighter than paint at flat angles,
 // darker from above), with the hot spot of leaves that hide their own shadows when the sun is behind the eye. V to the eye, U up from the ground; 1 = like a painted surface.
