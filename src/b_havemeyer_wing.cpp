@@ -10,7 +10,7 @@ namespace hvw {
 using mas::Wall; using mas::Mould;
 const float EX = -54.78f, NY = 122.88f, WW = -77.45f, WS = 109.5f, WI = -74.40f, SY = 100.58f, HALL = 98.64f, PL = 47.55f, TOP = 67.12f;      // walls: east, north, west, its step, the joint to the old hall; foot of the green headers, brick top
 const float SILL[4] = {47.65f, 53.40f, 58.95f, 64.05f}, HEAD[4] = {51.90f, 57.60f, 62.95f, 66.50f}, REV = .35f, HW = 2.0f, HS = 1.34f, HL = .30f;
-const Mat BR = M_BRICK_WING, ST = M_PALESTONE; const Tint WB{170, 161, 147}, TILE{172, 174, 176}, ROLL{186, 188, 194}, SASH{92, 98, 94}, DKC{92, 102, 112}, CU{212, 230, 212}, CV{140, 172, 154}, SHADE{112, 132, 132};
+const Mat BR = M_BRICK_WING, ST = M_PALESTONE; const Tint WB{174, 169, 152}, TILE{172, 174, 176}, ROLL{186, 188, 194}, SASH{92, 98, 94}, DKC{92, 102, 112}, CU{212, 230, 212}, CV{140, 172, 154}, SHADE{112, 132, 132};
 float room(Rng& r, int kind, float c0 = 0, float c1 = 1) {                // seed of a room: 0 dark, 1 with the lights on, 2 with a blind behind the glass, drawn down over c0 to c1 of its height
     static const auto h = [](float p) { auto f = [](float x) { return x - std::floor(x); }; p = f(p * .1031f); p *= p + 33.33f; p *= p + p; return f(p); };
     for (int k = 0; k < 200; k++) { float s = r.f(), e = s * 911 + 1, b = h(e * 2.17f), l = h(e * 1.93f); if (kind == 2) { float c = .15f + .6f * h(e * 6.31f); if (b > .15f && b < .53f && l < .5f && c >= c0 && c <= c1) return s; } else if (b > .57f && b < .88f && (kind ? l > .93f : l < .5f)) return s; } return .3f; }
