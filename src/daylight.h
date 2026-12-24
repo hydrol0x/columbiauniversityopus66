@@ -14,6 +14,6 @@ struct Daylight {
     float visible = 1, rooms = 1;                                                // share of the sunlight that finds its way through the clouds
     float dim() const { return std::log2(gain); } vec4 moon() const /* where it stands, how bright (nightsky.cpp) */; vec3 disc{0, 0, 0}, bounce{1, 1, 1};
 private:
-    bool ready = false, dirty = false, fine = false; int phase = 1 << 20, wLo = 1024, wHi = 4096; float hazeDone = -1, lowDone = -1; GLuint tTr = 0, tMs = 0, tAir = 0, tNoise = 0, tLo = 0, tHi = 0, tSm = 0, t1 = 0, fTr = 0, fMs = 0, fAir = 0, fLo = 0, fHi = 0, fSm = 0, pbo[3] = {0, 0, 0}; int asked[3] = {-1, -1, -1}, tickNo = 0; float sentVis = 1;
+    bool ready = false, dirty = false, fine = false; vec3 drift{0, 0, 0} /* metres the low clouds have gone since the clock stands */; int phase = 1 << 20, wLo = 1024, wHi = 4096; float hazeDone = -1, lowDone = -1; GLuint tTr = 0, tMs = 0, tAir = 0, tNoise = 0, tLo = 0, tHi = 0, tSm = 0, t1 = 0, fTr = 0, fMs = 0, fAir = 0, fLo = 0, fHi = 0, fSm = 0, pbo[3] = {0, 0, 0}; int asked[3] = {-1, -1, -1}, tickNo = 0; float sentVis = 1;
     void init(Renderer& R); float through() const; void look(Renderer& R); void air(Renderer& R); void clouds(Renderer& R, GLuint fb, int w, int h, int pick, float alpha, float seed, bool light); void readback(Renderer& R, const float* px, float k); void uniforms(Renderer& R, GLuint prog); float gain = 1, warm = 1; vec3 sunTop, city; vec3 blue{1, 1, 1};      // the clear sky as a telephone draws it
 };

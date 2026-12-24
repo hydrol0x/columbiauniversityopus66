@@ -1,6 +1,7 @@
 // Any day, any hour, any weather. A Moment (moment.h) is turned into the numbers the renderer lights with (Renderer::look, a Preset made on the spot) and into a sky drawn by shaders/air.frag and shaders/clouds.frag.
 // Units: kilonits and kilolux while the sun is up. Towards the night everything that shines, sun, sky, lamps, rooms, is multiplied by one common gain, so that numbers stay near one; the eye adapts by the same amount in lum.frag.
 // While the clock moves the sky is drawn small every frame; once it stands, a panorama four times as wide is filled in over a second, one pixel in sixteen each frame, and then nothing is drawn any more.
+#include <sstream>
 #include "render.h"
 #include <tuple>
 #ifdef __EMSCRIPTEN__
@@ -21,12 +22,12 @@ bool parseMoment(const char* s, Moment& m) {
     m.day = float(kDays[mo - 1] + d); m.hour = hm / 100 + (hm % 100) / 60.f; m.weather = id; return true;
 }
 // ---- the weather in numbers -------------------------------------------------------
-enum { LOW = 0, MID = 10, VEIL = 20, HAZE = 26, WETN = 27, FOG = 28, CITY = 29, HOLE = 30, AIRS = 31 };
+enum { LOW = 0, MID = 10, VEIL = 20, HAZE = 26, WETN = 27, FOG = 28, CITY = 29, HOLE = 30, SOFT = 31 /* torn edges that let the sky through, and bodies that shade themselves: small clouds of fair weather */, AIRS = 32 };
 //                         low clouds: foot thick  extinct cover cell heaps ragged uneven dir stretch | middle clouds                               | veil: height amount threshold dir length breadth | haze wet fog city light, how much the sun's own place is kept clear
 static const float kAir[W_COUNT][AIRS] = {
-    /* clear    */ {1500, 420, .040f, 0, 2300, 1, .50f, .35f, .4f, 1.f,    4200, 380, .012f, 0, 900, .35f, .60f, .7f, .8f, 1.5f,    9000, .05f, .56f, .6f, 9000, 2600,     .16f, 0, .00020f, 1, .45f},
+    /* clear    */ {1400, 420, .010f, .305f, 1000, .30f, .85f, .45f, .5f, 1.5f,    4200, 380, .012f, 0, 900, .35f, .60f, .7f, .8f, 1.5f,    9000, .05f, .56f, .6f, 9000, 2600,     .16f, 0, .00020f, 1, .45f, 1},
     /* veil     */ {1700, 380, .040f, .18f, 2100, 1, .50f, .4f, .5f, 1.f,    4600, 420, .011f, .47f, 820, .30f, .70f, .9f, .9f, 1.7f,    8600, 1.0f, .30f, .5f, 9500, 2300,     .16f, 0, .00018f, 1.2f, .06f},
-    /* fair     */ {1350, 700, .0055f, .405f, 4200, .22f, .52f, .85f, .5f, 1.6f,     4400, 380, 0, 0, 900, .35f, .60f, .8f, .9f, 1.5f,    9200, .10f, .45f, .7f, 9000, 3200,     .20f, 0, .00019f, 1.2f, .40f},
+    /* fair     */ {1400, 420, .010f, .345f, 1100, .30f, .85f, .45f, .5f, 1.5f,     4400, 380, 0, 0, 900, .35f, .60f, .8f, .9f, 1.5f,    9200, .09f, .42f, .7f, 8000, 3000,     .20f, 0, .00019f, 1.2f, .40f, 1},
     /* broken   */ {1250, 620, .032f, .53f, 2300, .45f, .62f, .45f, .5f, 1.35f, 3600, 500, .012f, .50f, 1100, .25f, .60f, .6f, .9f, 1.4f, 9000, .50f, .35f, .7f, 9000, 2300,     .20f, 0, .00018f, 2, .06f},
     /* overcast */ {1100, 560, .040f, .92f, 2300, .10f, .55f, .30f, .5f, 1.5f, 3600, 500, .020f, .80f, 1500, .0f, .50f, .3f, .9f, 1.3f,  9000, 0, .35f, .7f, 9000, 2300,        .30f, 0, .00022f, 3, 0},
     /* wet      */ {950, 620, .034f, .74f, 2000, .30f, .66f, .40f, .6f, 1.4f, 3400, 500, .016f, .62f, 1300, .10f, .55f, .5f, .9f, 1.4f,  9000, .4f, .30f, .7f, 9000, 2300,      .26f, 1, .00026f, 3, 0},
@@ -37,7 +38,7 @@ static const float kAir[W_COUNT][AIRS] = {
     /* storm    */ {520, 2600, .044f, 1.0f, 3000, .22f, .75f, .42f, .9f, 1.7f,  4200, 1500, .025f, 1.0f, 1700, .10f, .55f, .3f, .9f, 1.4f, 9000, 0, .30f, .7f, 9000, 2300,        .30f, 1, .0023f, 3, 0},
     /* flurry   */ {700, 500, .036f, .92f, 2300, .10f, .55f, .28f, .5f, 1.5f,   3600, 500, .018f, .75f, 1500, .0f, .50f, .3f, .9f, 1.3f,   9000, 0, .35f, .7f, 9000, 2300,        .30f, 0, .0020f, 3, 0},
     /* snow     */ {420, 900, .036f, 1.0f, 2300, .04f, .50f, .16f, .5f, 1.4f,   3600, 700, .018f, .90f, 1500, .0f, .50f, .3f, .9f, 1.3f,   9000, 0, .35f, .7f, 9000, 2300,        .30f, 0, .0060f, 3, 0},
-    /* white    */ {1350, 700, .0055f, .385f, 4200, .22f, .52f, .85f, .5f, 1.6f,  4400, 420, .010f, .30f, 1000, .30f, .65f, .8f, .9f, 1.6f,  9000, .60f, .34f, .7f, 9000, 2600,    .18f, 0, .00020f, 1.6f, .30f},
+    /* white    */ {1400, 420, .010f, .330f, 1100, .30f, .85f, .45f, .5f, 1.5f,  4400, 420, .010f, .30f, 1000, .30f, .65f, .8f, .9f, 1.6f,  9000, .60f, .34f, .7f, 9000, 2600,    .18f, 0, .00020f, 1.6f, .30f, 1},
 };
 // ---- light by the height of the sun -------------------------------------------------
 static float curve(const float (*T)[2], int n, float x) { if (x <= T[0][0]) return T[0][1]; for (int k = 1; k < n; k++) if (x < T[k][0]) return mixf(T[k - 1][1], T[k][1], (x - T[k - 1][0]) / (T[k][0] - T[k - 1][0])); return T[n - 1][1]; }
@@ -89,7 +90,7 @@ void Daylight::air(Renderer& R) {
 void Daylight::clouds(Renderer& R, GLuint fb, int w, int h, int pick, float alpha, float seed, bool light) {
     auto& p = R.pClouds; glUseProgram(p.id); R.bind(0, GL_TEXTURE_2D, tAir, p, "uAir"); R.bind(1, GL_TEXTURE_2D, tTr, p, "uTr"); R.bind(2, GL_TEXTURE_2D, tMs, p, "uMs"); R.bind(3, GL_TEXTURE_3D, tNoise, p, "uNoise"); const vec3 S = sunAt(m); glUniform1f(p.u("uHaze"), wx.v[HAZE]); glUniform4f(p.u("uSun"), S.x, S.y, S.z, 0); glUniform3f(p.u("uE0"), E0.x * gain, E0.y * gain, E0.z * gain); glUniform3f(p.u("uCity"), city.x, city.y, city.z);
     const float* v = wx.v; vec4 L[8], V[2]; const float t = m.hour, d = m.day;      // clouds drift with the clock, a kilometre or two an hour, and another sky comes with every date
-    for (int k = 0; k < 2; k++) { const float* q = v + (k ? MID : LOW); L[k * 4] = {q[0], q[1], q[2], q[3]}; L[k * 4 + 1] = {q[4], q[5], q[6], q[7]}; L[k * 4 + 2] = {(k ? 900.f : 1500.f) * t + 730 * d + 4000 * k, (k ? 700.f : 500.f) * t - 1310 * d, q[8], q[9]}; }
+    for (int k = 0; k < 2; k++) { const float* q = v + (k ? MID : LOW); L[k * 4] = {q[0], q[1], q[2], q[3]}; L[k * 4 + 1] = {q[4], q[5], q[6], q[7]}; L[k * 4 + 2] = {(k ? 900.f : 1500.f) * t + 730 * d + 4000 * k - drift.x, (k ? 700.f : 500.f) * t - 1310 * d - drift.y, q[8], q[9]}; L[k * 4 + 3] = {k ? 0 : v[SOFT], 0, 0, 0}; }
     V[0] = {v[VEIL], v[VEIL + 1], v[VEIL + 2], v[VEIL + 3]}; V[1] = {1700 * t + 910 * d, 600 * t + 1730 * d, v[VEIL + 4], v[VEIL + 5]}; glUniform4fv(p.u("uLay"), 8, &L[0].x); glUniform4fv(p.u("uVeil"), 2, &V[0].x);
     { const vec3 t = light ? vec3{1, 1, 1} : mix(vec3{1, 1, 1}, vec3{.885f, 1, 1.12f}, smoothstep(.6f, .9f, v[LOW + 3]) * (1 - .8f * down)); glUniform3f(p.u("uTint"), t.x, t.y, t.z); } glUniform1f(p.u("uHole"), v[HOLE]); { const float low = sunDown(std::asin(S.z) * 180 / PI); glUniform1f(p.u("uLow"), low); glUniform1f(p.u("uGround"), mixf(1, visible * through(), 1 - smoothstep(2, 3.5f, std::asin(S.z) * 180 / PI))); } glUniform1f(p.u("uClear"), std::exp(-.10f * v[VEIL + 1] / std::max(.02f, std::fabs(S.z)))); glUniform4f(p.u("uSee"), seed, 0, 0, light ? float(SMH) : 0.f); { vec4 st[48]; int n = light || night <= 0 ? 0 : starsAt(m, st); for (int k = 0; k < n; k++) st[k].w *= 2.f * gain * .001f * night / (2 * PI * std::pow(.8f * 2 * PI / w, 2.f)); glUniform1i(p.u("uStarN"), n); if (n) glUniform4fv(p.u("uStar"), n, &st[0].x); } { const vec3 b = light ? vec3{1, 1, 1} : blue; glUniform3f(p.u("uBlue"), b.x, b.y, b.z); } glUniform4f(p.u("uPick"), float(pick), 2 * PI / w, 0, 0); if (alpha < 1) { glEnable(GL_BLEND); glBlendColor(0, 0, 0, alpha); glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA); } R.pass(p, fb, w, h); if (alpha < 1) glDisable(GL_BLEND);
 }
@@ -103,7 +104,7 @@ void Daylight::readback(Renderer& R, const float* px, float k) {
     double T = 0, W = 0; for (int x = 0; x < SMW; x++) { double w = std::exp(-3. * x / SMW); T += px[(SMH * SMW + x) * 4 + 3] * w; W += w; } visible = mixf(visible, float(T / W), k);
 }
 void Daylight::set(Renderer& R, const Moment& to, bool snap) {
-    if (!ready) init(R); const bool first = !on; m = to; m.day = m.day > 365.99f ? 1 : m.day < 1 ? 365.99f : m.day; if (m.hour >= 24) m.hour -= 24; if (m.hour < 0) m.hour += 24; memcpy(wxTo.v, kAir[std::max(0, std::min(W_COUNT - 1, m.weather))], sizeof kAir[0]); const float muggy = smoothstep(140, 200, m.day) * (1 - smoothstep(230, 275, m.day)); wxTo.v[HAZE] += .20f * muggy; if (first || snap) wx = wxTo;
+    if (!ready) init(R); const bool first = !on; m = to; m.day = m.day > 365.99f ? 1 : m.day < 1 ? 365.99f : m.day; if (m.hour >= 24) m.hour -= 24; if (m.hour < 0) m.hour += 24; memcpy(wxTo.v, kAir[std::max(0, std::min(W_COUNT - 1, m.weather))], sizeof kAir[0]); if (const char* e = getenv("AIRS")) { std::istringstream f(readText(e)); std::string l; while (std::getline(f, l)) { std::istringstream q(l); int w, k; float v; if (q >> w && w == m.weather) while (q >> k >> v) if (k >= 0 && k < AIRS) wxTo.v[k] = v; } }      /* for trying: lines of "weather, then pairs of place and value" */ const float muggy = smoothstep(140, 200, m.day) * (1 - smoothstep(230, 275, m.day)); wxTo.v[HAZE] += .20f * muggy; if (first || snap) wx = wxTo;
     on = true; dirty = true; if (!snap && !first) return;
     look(R); air(R);
     if (getenv("SKYDBG")) for (auto q : {std::make_tuple("tr", fTr, 64, 256), std::make_tuple("ms", fMs, 32, 32), std::make_tuple("air", fAir, 512, 256)}) { int w = std::get<2>(q), h = std::get<3>(q); std::vector<float> t(w * h * 4); glBindFramebuffer(GL_FRAMEBUFFER, std::get<1>(q)); glReadPixels(0, 0, w, h, GL_RGBA, GL_FLOAT, t.data()); int bad = 0; for (float f : t) bad += !(f > -1 && f < 1e6); for (int k = 0; k < 6; k++) { float* p = &t[((h - 1) * k / 5 * w + w / 3) * 4]; fprintf(stderr, "%s[%d] %g %g %g %g\n", std::get<0>(q), k, p[0], p[1], p[2], p[3]); } fprintf(stderr, "bad %d, glerror %x\n", bad, glGetError()); }
@@ -128,6 +129,12 @@ void Daylight::step(Renderer& R, float dt) {
     if (dirty) {
         dirty = false; look(R); air(R); clouds(R, fLo, wLo, wLo / 4, -1, 1, 0, false); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tLo); glGenerateMipmap(GL_TEXTURE_2D); fine = false; R.sky.w = wLo; phase = -3; const int k = tickNo % 3; if (asked[k] < 0) { clouds(R, fSm, SMW, SMH + 1, -1, 1, 0, true); glBindFramebuffer(GL_FRAMEBUFFER, fSm); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[k]); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); asked[k] = tickNo; }
         return;
+    }
+    // single clouds sail on while the clock stands: a sixty-fourth of the panorama anew in every frame (one pixel of sixteen in one of four bands), the whole of it once a second; a veil or a closed deck may stay
+    static const bool sail = !getenv("NODRIFT"); if (phase >= 64 && sail && wx.v[SOFT] > .5f && !R.still && R.accum < 0 && !R.paused) {
+        const WeatherNow& w = weatherNow(); const float go = (w.mean * 1.2f + 2) * dt; drift = drift + vec3{std::cos(w.blow), std::sin(w.blow), 0} * go; const int part = tickNo & 63, high = wHi / 16;
+        glEnable(GL_SCISSOR_TEST); glScissor(0, (part & 3) * high, wHi, high); clouds(R, fHi, wHi, wHi / 4, part >> 2, .5f, float(tickNo / 64 % 8), false); glDisable(GL_SCISSOR_TEST);
+        if (part == 63) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tHi); glGenerateMipmap(GL_TEXTURE_2D); } return;
     }
     if (phase >= 64) return; if (phase < 0) { phase++; return; }
     if (phase == 0) { glBindFramebuffer(GL_READ_FRAMEBUFFER, fLo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fHi); glBlitFramebuffer(0, 0, wLo, wLo / 4, 0, 0, wHi, wHi / 4, GL_COLOR_BUFFER_BIT, GL_LINEAR); fine = true; R.sky.w = wHi; }
