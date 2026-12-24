@@ -20,3 +20,12 @@ void closeMetal(int mat, inout vec3 alb, inout vec3 N, inout float rough) {
 }
 // what is left of the relief of the coarse sheet close by, where the fine one has taken over: its lumps are too even to be looked at from a foot away
 float calm(int mat, vec2 gx, vec2 gy) { float px = sqrt(length(gx) * length(gy)); return px > .0038 ? 1. : 1. - fract(texelFetch(uMat, ivec2(3, mat), 0).x) * (1. - smoothstep(.0016, .0038, px)); }
+// joints of paving: open, and deeper than they are wide, so that little of the sun and half of the sky reach the sand in them (kid 140, 1274, 2170; tour 1236). jt: share of joint in this pixel; h: height of a hexagon,
+// whose worn rim holds the dirt over patches of some metres
+void openJoint(float jt, float h, vec2 p, float px, vec3 gN, inout vec3 alb, inout vec3 N, inout float ao, inout float sunVis) {
+    N = normalize(mix(N, gN, .55 * min(1., jt * 2.5)));      // the worn arris is dusty too: no bright line along it
+    if (uSunCol.w > 0.) { float z = max(uSunDir.z, .05); sunVis *= 1. - .85 * jt * min(1., 1.5 * sqrt(max(0., 1. - z * z)) / z); }
+    ao *= 1. - .35 * jt; if (h < .97 && px < .03) alb *= 1. - .45 * (1. - smoothstep(.72, .97, h)) * smoothstep(.36, .68, vnoise(p * .37 + 5.) * .7 + vnoise(p * 1.9) * .3);
+}
+// washed concrete: single dark stones among the pale gravel (kid 182)
+void pebbles(vec2 p, float px, inout vec3 alb) { if (px < .02) alb *= 1. - .55 * spots(p + 6.1, .055, .003, .008, .55, px) - .45 * spots(p + 2.7, .31, .007, .017, .6, px); }
