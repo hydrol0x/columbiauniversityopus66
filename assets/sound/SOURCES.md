@@ -7,23 +7,6 @@ The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and
 
 | clip | recorded by | title | used in |
 |---|---|---|---|
-| 273115 | sturmankin | paving_11c_sneakers_run.wav | step_pave |
-| 278925 | sturmankin | soil_11c_sneakers_run.wav | step_soil |
-| 273406 | sturmankin | wood_11c_sneakers_run.wav | step_wood |
-| 275252 | lwdickens | footsteps wooden dock low boomy.wav | step_dock |
-| 405112 | monte32 | WoodType_1_Footstep_LeatherBoot.wav | step_dock |
-| 405114 | monte32 | WoodType_1_Footstep_Sneakers.wav | step_dock |
-| 249922 | hintringer | walking fast on stones | step_gravel |
-| 398778 | Anthousai | footsteps - gravel 01.wav | step_gravel |
-| 395562 | SoundsForHim | Jogging in a forest.MP3 | step_grass |
-| 429802 | Camilo_Vargas13 | Pasos Tierra.wav | step_grass |
-| 62591 | bsumusictech | Arch Leaf.wav | step_leaves |
-| 207125 | ahill86 | CrunchingThroughLeaves.wav | step_leaves |
-| 379175 | 13F_Panska_Petruzelova_Anna | feet in the leaves | step_leaves |
-| 421791 | markbolden | Walking through leaves | step_leaves |
-| 187381 | jamesrodavidson | Foley Snow Footsteps .wav | step_snow |
-| 382275 | XiiiSamples | Footsteps in snow.wav | step_snow |
-| 272547 | sturmankin | lino_11c_sneakers_run.wav | step_grate, step_hard |
 | 173596 | WarcakeStudios | Running | step_wet |
 | 249930 | hintringer | running through a puddle | step_splash |
 | 13849 | adcbicycle | 8.wav | cloth |
@@ -127,3 +110,29 @@ The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and
 | 181936 | aerror | flaggstaff_cord.wav | halyard |
 | 244976 | ani_music | Wing Flap (Flag Flapping) 4a | flag |
 | 244978 | ani_music | Wing Flap (Flag Flapping) 2a | flag |
+| 272380 | danhelbling | Footsteps On Sidewalk.wav | step_brick, step_concrete, step_limestone |
+| 272381 | danhelbling | Footsteps Coming To a Stop.wav | step_brick, step_concrete, step_limestone |
+| 431902 | callumgrgbrrgbrvb | Footsteps on concrete | step_brick, step_concrete, step_limestone |
+| 422756 | KieranKeegan | Footsteps_Stone_2.wav | step_bluestone, step_granite |
+| 422762 | KieranKeegan | Footsteps_Stone_4.wav | step_bluestone, step_granite |
+| 425672 | bparker4336 | Footsteps down stairs.mp3 | step_bluestone, step_granite |
+| 219673 | harrietniamh | Footsteps on Concrete.mp3 | step_asphalt, step_brick, step_concrete, step_hex, step_limestone |
+| 278925 | sturmankin | soil_11c_sneakers_run.wav | step_asphalt, step_hex, step_soil |
+| 422854 | IPaddeh | Footsteps_Dirt_02.wav | step_asphalt, step_hex, step_soil |
+| 273406 | sturmankin | wood_11c_sneakers_run.wav | step_wood |
+| 275252 | lwdickens | footsteps wooden dock low boomy.wav | step_deck |
+| 138071 | daboy291 | walking_footsteps_tennis_shoes_tile_floor_7.wav | step_grate, step_polished, step_tile |
+| 371015 | theshuggie | Footsteps on tile.wav | step_grate, step_polished, step_tile |
+| 425683 | Camo1018 | going down stairs.mp3 | step_grate, step_polished, step_tile |
+| 353799 | monte32 | Footsteps_6_Dirt_shoe.wav | step_dust |
+| 431893 | JanIsAGuy | Walking on dust.wav | step_dust |
+| 249922 | hintringer | walking fast on stones | step_gravel |
+| 398778 | Anthousai | footsteps - gravel 01.wav | step_gravel |
+| 395562 | SoundsForHim | Jogging in a forest.MP3 | step_grass |
+| 429802 | Camilo_Vargas13 | Pasos Tierra.wav | step_grass |
+| 62591 | bsumusictech | Arch Leaf.wav | step_leaves |
+| 207125 | ahill86 | CrunchingThroughLeaves.wav | step_leaves |
+| 379175 | 13F_Panska_Petruzelova_Anna | feet in the leaves | step_leaves |
+| 421791 | markbolden | Walking through leaves | step_leaves |
+| 187381 | jamesrodavidson | Foley Snow Footsteps .wav | step_snow |
+| 382275 | XiiiSamples | Footsteps in snow.wav | step_snow |

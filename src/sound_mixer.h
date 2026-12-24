@@ -16,7 +16,7 @@ struct Tap { float delay = 0, gl = 0, gr = 0, cut = 8000; };      // one echo of
 struct Mixer {
     static constexpr int FS = 48000, B = 128, H = 64, NV = 56, NT = 6; Bank bank;
     // the game's side
-    int play(int clip, const Ears& e, float fadeIn = 0, double start = 0, bool own = false, float cutAfter = 0 /* seconds, then a short fade */);      // -1: no voice free
+    int play(int clip, const Ears& e, float fadeIn = 0, double start = 0, bool own = false, float cutAfter = 0 /* seconds, then a short fade */);      // start: seconds into the sound; less than 0: so long to wait first. -1: no voice free
     void set(int v, const Ears& e); void stop(int v, float fade = .3f); bool busy(int v) const { return v >= 0 && gen[v].load(std::memory_order_acquire) == asked[v] ? live[v].load(std::memory_order_acquire) : v >= 0; }
     void room(float rt, float damp, float wet, float pre, const Tap* t); void gain(float master);
     // the sound card's side: n frames of two channels

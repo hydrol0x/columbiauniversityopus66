@@ -56,7 +56,7 @@ def onsets(x, gap=.22, thr=14):
         while k > 0 and e[k] > e[p] - 24 and p - k < 24: k -= 1
         out.append((k * h / FS, e[p]))
     return out
-def steps(ids, fam, n=16, L=.32, gap=.24, clean=1.0, hp=45, lp=None, thr=14, pre=.003, spread=4, t0=0, t1=1e9):
+def steps(ids, fam, n=16, L=.32, gap=.24, clean=1.0, hp=45, lp=None, thr=14, pre=.003, spread=4, t0=0, t1=1e9, quiet_print=False):
     """single footfalls out of recordings of somebody walking: the ones that stand clear of their neighbours and are alike in strength"""
     c = []
     for i in ids:
@@ -68,7 +68,7 @@ def steps(ids, fam, n=16, L=.32, gap=.24, clean=1.0, hp=45, lp=None, thr=14, pre
             y = x[int((t - pre) * FS):int(end * FS)]; before = x[int(max(0, t - .06) * FS):int((t - .004) * FS)]; c.append((loud(y), db(np.sqrt((before**2).mean()) + 1e-9), fade(y, .0015, min(.12, (end - t) * .4)), i))
     if not c: raise SystemExit(f'{fam}: no steps')
     m = np.median([q[0] for q in c]); c = [q for q in c if abs(q[0] - m) < spread * 1.6]; c.sort(key=lambda q: abs(q[0] - m) * 1.2 + max(0, q[1] - q[0] + 30) * .5); c = c[:n]
-    print(f'  {fam}: {len(c)} steps, spread {np.std([q[0] for q in c]):.1f} dB, silence before {np.median([q[1]-q[0] for q in c]):.0f} dB')
+    quiet_print or print(f'  {fam}: {len(c)} steps, spread {np.std([q[0] for q in c]):.1f} dB, silence before {np.median([q[1]-q[0] for q in c]):.0f} dB')
     return [q[2] * 10**((-(q[0] - m) * .55 - m) / 20) for q in c]      # natural differences halved
 def more(c, n):
     """further variants of a small family: two of them a few hundredths apart, a little higher or lower"""
@@ -112,28 +112,9 @@ def bell(f0, T, seed, strike=1.0, length=None, warm=1.0):
         for k, w in ((-1, 1 - q), (1, q)): y += a * w * np.sin(2 * np.pi * f * (1 + k * s) * t + g.uniform(0, 6.28)) * np.exp(-t / tau) * (1 - np.exp(-t / (.0008 + .0009 * r)))
     n = int(.09 * FS); c = g.normal(size=n) * np.exp(-np.arange(n) / (.012 * FS)); c = sg.sosfilt(sg.butter(2, [f0 * 2.2, min(9000, f0 * 14)], 'band', fs=FS, output='sos'), c); y[:n] += strike * .5 * c / np.abs(c).max(); y = fade(y, .0005, length * .35); return [y * 10**(-loud(y) / 20)]
 
-def grate(hits):
-    """the bearing bars of a grating over a shaft: some thirty partials, soon damped by the frame and the foot, and a loose panel that knocks back"""
-    g = np.random.default_rng(11); f = np.concatenate([g.uniform(90, 260, 4), np.geomspace(300, 5200, 26) * g.uniform(.94, 1.06, 26)]); out = []; t = np.arange(int(.45 * FS)) / FS
-    for h in hits:
-        a = g.normal(size=30) * (f / 700)**-.35 * g.uniform(.3, 1, 30); T = np.clip(.16 * (f / 600)**-.45, .035, .22) * g.uniform(.7, 1.3, 30); ir = sum(a[k] * np.sin(2 * np.pi * f[k] * (1 + g.uniform(-.004, .004)) * t + g.uniform(0, 6.28)) * np.exp(-t / T[k]) for k in range(30))
-        q = int(g.uniform(.035, .07) * FS); ir[q:] += .4 * ir[:-q].copy(); y = sg.fftconvolve(h, ir)[:int(.6 * FS)]; y *= 10**(-loud(y) / 20); d = np.pad(h, (0, len(y) - len(h))); y = y + .55 * d * 10**(-loud(d) / 20); out.append(fade(y, .0015, .2) * 10**(g.uniform(-1.5, 1.5) / 20 - loud(y) / 20))
-    return out
-
 # ---- the families -----------------------------------------------------------------------------------------------------------------------------
-SHOE = dict(gap=.26, L=.34)
 F = {
-  # one pair of sneakers on everything, as far as recordings go
-  'step_pave':   lambda n: steps([273115], n, 18, **SHOE),                          # concrete and stone slabs laid on earth
-  'step_hard':   lambda n: steps([272547], n, 16, **SHOE),                          # a floor that gives nothing: granite, terrazzo, tile
-  'step_soil':   lambda n: steps([278925], n, 16, **SHOE),
-  'step_wood':   lambda n: steps([273406], n, 16, **SHOE),
-  'step_dock':   lambda n: steps([275252, 405114, 405112], n, 12, L=.45, gap=.4, thr=7, spread=6),            # boards over a hollow
-  'step_gravel': lambda n: steps([249922, 398778], n, 18, L=.36, gap=.24, thr=9),
-  'step_grass':  lambda n: steps([429802, 395562], n, 14, L=.42, gap=.35, thr=6, hp=70),
-  'step_leaves': lambda n: steps([421791, 62591, 207125, 379175], n, 18, L=.55, gap=.42, thr=7, hp=120),
-  'step_snow':   lambda n: steps([382275, 187381], n, 16, L=.55, gap=.42, thr=7, hp=60),
-  'step_grate':  lambda n: grate(steps([272547], n, 12, **SHOE)),                   # a hard step that sets steel bars ringing
+  # the walker's feet: heel, ball and rub for every ground (cook_steps.py), then what lies on top of it
   'step_wet':    lambda n: steps([173596], n, 18, L=.28, gap=.26, hp=900),          # the film of water under the sole, laid over the dry step
   'step_splash': lambda n: more(steps([249930], n, 9, L=.40, gap=.22, thr=7, hp=250), 12),
   'cloth':       lambda n: steps([97167, 13849, 14186], n, 16, L=.40, gap=.35, thr=5, hp=350, spread=6),
@@ -191,6 +172,10 @@ F = {
   'bourdon':     lambda n: bell(130.8, 26, 7, .5, 20),
   'bell':        lambda n: bell(523.3, 7.5, 3, .8, 7),
 }
+import cook_steps as T
+for k in list(T.G) + list(T.LOOSE):
+    for part, n in (('h', 14), ('t', 14), ('s', 10)): F[f'step_{k}.{part}'] = lambda n_, k=k, part=part, n=n: T.make(sys.modules[__name__], k, part, n)
+F['squeak'] = lambda n_: T.make(sys.modules[__name__], 'squeak', '', 8)
 SHOTREF, LOOPREF = -20., -26.      # A-weighted level of the loudest 60 ms of a shot, of the whole of a loop, in dB below full scale
 LOW = {'bus', 'siren', 'train', 'plane', 'heli', 'thunder', 'thunder_far', 'bourdon', 'ship'}      # far or deep: nothing over 14 kHz in them
 def main():
@@ -200,7 +185,7 @@ def main():
             if l[0] != '#': k = l.split()[0]; B.setdefault(k, []).append(l.rstrip('\n'))
     old = json.load(open(f'{RAW}/used.json')) if ONLY and os.path.exists(f'{RAW}/used.json') else {}
     for fam, make in F.items():
-        if ONLY and fam not in ONLY: continue
+        if ONLY and fam not in ONLY and fam.split('.')[0] not in ONLY: continue
         c = make(fam); looped = fam in LOOPS; fs = 32000 if looped or fam in LOW else FS; c = [sg.resample_poly(q, fs, FS) for q in c] if fam in LOW else c; ref = LOOPREF if looped else SHOTREF; pk = max(np.abs(y).max() for y in c); g = min(10**(ref / 20), .92 / pk); lines = []; at = 0; y = []
         for q in c: pad = np.zeros(0 if looped else int(.05 * fs)); lines.append((fam, at, len(q))); y += [q * g, pad]; at += len(q) + len(pad)
         y = np.concatenate(y); lost = 20 * np.log10(g) - ref      # peaks that would not fit lower the whole family: bank.txt tells the engine by how much
@@ -214,12 +199,12 @@ def main():
     os.path.exists(f'{RAW}/tmp.wav') and os.remove(f'{RAW}/tmp.wav')
     with open(bp, 'w') as o:
         o.write('# family file first-sample samples loop db-to-add; written by tools/cook_sound.py\n'); [o.write('\n'.join(B[k]) + '\n') for k in F if k in B]
-    for k, v in old.items(): USED.setdefault(k, set()).update(f for f in v if f not in ONLY)
+    for k, v in old.items(): USED.setdefault(k, set()).update(f for f in v if f not in ONLY and f.split('.')[0] in {q.split('.')[0] for q in F})
     json.dump({k: sorted(v) for k, v in USED.items() if v}, open(f'{RAW}/used.json', 'w')); sources()
 def enc(name, q): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{RAW}/tmp.wav', '-c:a', 'libvorbis', '-q:a', str(q), '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', f'{OUT}/{name}.ogg'], check=True)
 LOOPS = {'bed_hum', 'bed_street', 'bed_fast', 'bed_wet', 'tyre', 'engine', 'plant', 'murmur', 'sparrows', 'starlings', 'coo', 'cicada', 'katydid', 'cricket', 'crickets', 'leaves', 'fountain', 'trickle', 'rain_light', 'rain_heavy', 'rain_leaves', 'rain_puddle', 'drip'}
 def sources():
-    r = [(sorted(v)[0], k, sorted(v)) for k, v in USED.items() if v]; r.sort(key=lambda q: (list(F).index(q[0]), int(q[1])))
+    r = [(sorted(v)[0], k, sorted(v)) for k, v in USED.items() if v]; r.sort(key=lambda q: ([f.split('.')[0] for f in F].index(q[0].split('.')[0]), int(q[1])))
     with open(f'{OUT}/SOURCES.md', 'w') as o:
         o.write('# Where the sounds come from\n\nEvery recording below was given to the public domain by the person who made it (Creative Commons CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). They were taken from\nFSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432), an open research collection of clips from freesound.org whose list states the licence of each clip;\nonly clips listed there as CC0 were used. The number is the clip\'s number in that collection and on freesound.org. `tools/cook_sound.py` cuts, cleans, levels and joins them.\nThe church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording. Wind, metal, hum and echoes are computed by the engine while it runs.\n\n| clip | recorded by | title | used in |\n|---|---|---|---|\n')
         for f, k, v in r: m = META[k]; t = m['title'].replace('|', '/'); o.write(f"| {k} | {m['uploader'].split('@')[0]} | {t} | {', '.join(v)} |\n")
