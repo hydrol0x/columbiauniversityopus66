@@ -18,11 +18,16 @@ for f in sorted(os.listdir(f'{R}/assets/sound')):
     if not f.endswith('.md'): core.append((f'assets/sound/{f}', open(f'{R}/assets/sound/{f}', 'rb').read()))
 for f in sorted(os.listdir(f'{R}/assets/textures')):
     p = f'{R}/assets/textures/{f}'
+    if os.path.isdir(p): continue
     if f.endswith('.jpg'):
         im = Image.open(p)
         if im.size[0] > SIZE: im = im.resize((SIZE, SIZE), Image.BOX)
         b = io.BytesIO(); im.save(b, 'JPEG', quality=80 if '_n.' in f else 78, subsampling=2); core.append((f'assets/textures/{f}', b.getvalue()))
     else: core.append((f'assets/textures/{f}', open(p, 'rb').read()))
+for f in sorted(os.listdir(f'{R}/assets/textures/rooms')):      # pictures of rooms: half the size, and the distances untouched by any smoothing across their edges
+    p = f'{R}/assets/textures/rooms/{f}'
+    if f.endswith('.txt'): core.append((f'assets/textures/rooms/{f}', open(p, 'rb').read())); continue
+    im = Image.open(p); im = im.resize((im.size[0] // 2, im.size[1] // 2), Image.BOX if f.endswith('.jpg') else Image.NEAREST) if im.size[1] > 256 else im; b = io.BytesIO(); im.save(b, 'JPEG' if f.endswith('.jpg') else 'PNG', quality=80); core.append((f'assets/textures/rooms/{f}', b.getvalue()))
 index = {'core': {'files': [], 'parts': []}, 'lights': []}
 def write(name, items):
     parts, files, cur = [], [], bytearray(HEAD)

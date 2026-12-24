@@ -63,7 +63,7 @@ void Daylight::look(Renderer& R) {
     P.grade = P.grade * mix(vec3{1, 1, 1}, vec3{1.03f, .92f, .74f}, night);      // lamplight stays yellow, as the photographs of 9 September and 3 to 5 December have it
     P.expo += .39f * phone * smoothstep(8, 22, el);      // high sun: as bright as the photographs of 27 July and 1 and 17 November, stone near white and the sky at two thirds
     P.season = yearAt(m.day).y > .4f;
-    rooms = std::max(12 * smoothstep(-2, 6, el), gain * .22f); const vec3 Eh = P.sun * (std::max(0.f, S.z) / PI), sky = R.sky.avgE;
+    rooms = std::max(12 * smoothstep(-2, 6, el), gain * mixf(.22f, .50f, night)); const vec3 Eh = P.sun * (std::max(0.f, S.z) / PI), sky = R.sky.avgE;
     if (R.bounce.have()) {      // the light part of the sky lies around the sun, below the horizon too: that share comes with the sun's own bounce, the rest from the sky's
         const float f = std::max(.05f, std::sqrt(S.x * S.x + S.y * S.y)); const vec3 g = vmax(R.sky.sh[3] * (S.x / f) + R.sky.sh[1] * (S.y / f), {0, 0, 0}) * (2 * PI * .8f / std::max(.4f, f)); bounce = {1, 1, 1}; R.bounce.aim(R, m, P.sun + g, vmax(sky - g * (std::max(S.z, .08f) / PI), sky * .3f), vec3{1, 1, 1} * P.lamps);
     } else { const vec3 was{3.69f, 3.87f, 4.12f}, lit = vec3{1.f, .74f, .48f} * (P.lamps * 6); bounce = {(sky.x + Eh.x * .5f + lit.x) / was.x, (sky.y + Eh.y * .5f + lit.y) / was.y, (sky.z + Eh.z * .5f + lit.z) / was.z}; }      // without the files: the bounce of the overcast day, made as strong as the light is
