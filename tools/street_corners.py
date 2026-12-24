@@ -3,12 +3,13 @@
 
   NOMEND=1 GROUNDDUMP=FILE ./build/morningside --walk tests/walks.txt ; street_corners.py FILE [x0 y0 x1 y1] [--mend assets/world/mend.bin]
 --mend writes a patch for every hole, of the surface it touches along most of its rim and at that surface's height; src/world.cpp adds them to the ground.
+Patches already in that file are laid in first and kept: delete it after a new cook, then run this twice, and a third time to see what is left.
 Lists   hole   ground covered by nothing, enclosed by streets, wider than 4 mm
         thick  a kerb broader than a kerb is: two that overlap, or a spike at a corner
         bare   pavement that stands higher than the road beside it with no kerb between
         step   one surface that jumps between two neighbouring triangles
 """
-import sys, struct, numpy as np, shapely
+import os, sys, struct, numpy as np, shapely
 import earcut
 from shapely import STRtree
 from shapely.geometry import Polygon, LineString, box
@@ -22,6 +23,9 @@ def polys(g): return [p for p in getattr(g, "geoms", [g]) if p.geom_type == "Pol
 def flat(T): P = shapely.polygons(T[..., :2]); return shapely.union_all(P[shapely.area(P) > 1e-7], grid_size=1e-3)
 def main():
     G = load(sys.argv[1]); a = sys.argv[2:]; mend = a.pop(a.index("--mend") + 1) if "--mend" in a else None; a = [q for q in a if q != "--mend"]; M = {}; B = [float(q) for q in a[:4]] or [-420, -760, 420, 720]; out = []
+    if mend and os.path.exists(mend):
+        d = open(mend, "rb").read(); n, = struct.unpack_from("<i", d); o = 4
+        for _ in range(n): e = o + 1 + d[o]; k = d[o + 1:e].decode(); c, = struct.unpack_from("<i", d, e); o = e + 4 + c * 36; q = np.frombuffer(d, np.float32, c * 9, e + 4).reshape(-1, 3, 3).astype(float); M[k] = q.tolist(); G[k] = np.concatenate([G[k], q]) if k in G else q
     street = [k for k in ("road", "curb", "sidewalk", "rp_mstrip", "rp_mlip", "median") if k in G]
     for i in range(int(B[0] // 60), int(B[2] // 60) + 1):
         for j in range(int(B[1] // 60), int(B[3] // 60) + 1):
@@ -69,20 +73,20 @@ def main():
         print("mended with", {k: len(t) for k, t in M.items()})
     for q in sorted(out, key=lambda q: (q[0], -q[3])): print("%-6s %8.2f %8.2f %7.3f" % q)
     print(len(out), "faults:", ", ".join("%d %s" % (sum(q[0] == k for q in out), k) for k in ("hole", "thick", "bare", "step")))
-def patch(M, T, hole):
+def patch(M, T, hole, last=False):
     best = None; broad = not hole.buffer(-.07).is_empty; rim = hole.exterior.buffer(.004)
     for k, t in T.items():
-        if not len(t) or k.startswith("rp_") or k in ("paint", "crosswalk") or (k == "curb" and broad): continue                       # the parks draw their own surfaces
+        if not len(t) or (k.startswith("rp_") and not last) or k in ("paint", "crosswalk") or (k == "curb" and broad and not last): continue                       # the parks draw their own surfaces: only their height is of use
         lo, hi = t[..., :2].min(1), t[..., :2].max(1); b = hole.bounds; n = t[(hi[:, 0] > b[0] - .01) & (lo[:, 0] < b[2] + .01) & (hi[:, 1] > b[1] - .01) & (lo[:, 1] < b[3] + .01)]
         if len(n):
             P = shapely.polygons(n[..., :2]); n = n[shapely.area(P) > 1e-7]
             if len(n): L = shapely.area(shapely.intersection(flat(n), rim)); best = max(best or (0,), (L, k, n), key=lambda q: q[0])
-    if not best or best[0] == 0: return
-    _, k, n = best; g = hole.buffer(.003, join_style=2).simplify(.0005); tr = shapely.polygons(n[..., :2])
+    if not best or best[0] == 0: return None if last else patch(M, T, hole, True)
+    _, k, n = best; k = k if not k.startswith("rp_") else "parkgrass" if any(q in k for q in ("grass", "verge", "dirt", "lawn", "isl")) else "sidewalk"; g = hole.buffer(.003, join_style=2).simplify(.0005); tr = shapely.polygons(n[..., :2])
     for p in polys(g):
         V, I = earcut.triangulate(p); V = [np.array(v[:2], float) for v in V]; Z = []
         for v in V:
-            q = shapely.Point(v); m = int(np.argmin(shapely.distance(tr, q))); c = shapely.shortest_line(tr[m], q).coords[0]; Z.append(height(n[m:m + 1], *c) or float(n[m, :, 2].mean()))
+            q = shapely.Point(v); m = int(np.argmin(shapely.distance(tr, q))); c = shapely.shortest_line(tr[m], q).coords[0]; z = height(n[m:m + 1], *c); Z.append(float(np.clip(n[m, :, 2].mean() if z is None else z, n[m, :, 2].min(), n[m, :, 2].max())))
         for f in I:
             if abs(turn(V[f[0]], V[f[1]], V[f[2]])) > 1e-7: M.setdefault(k, []).append([[*V[e], Z[e]] for e in (f if turn(V[f[0]], V[f[1]], V[f[2]]) > 0 else f[::-1])])
 def turn(a, b, c): return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
