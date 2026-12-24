@@ -101,9 +101,11 @@ def finish(C, name, to=None, bob=1, lean=0, armout=0, report=True, run=False):
         ang[s] = np.degrees(np.arccos(np.clip(((kn - th) * (an - kn)).sum(1) / l1 / l2, -1, 1))); e = kn - th; ang['hip' + s] = np.degrees(np.arctan2(e[:, 0], -e[:, 2]))
     curl = np.interp(v, [0, 1.5, 3, 5], [1, 1.1, 1.9, 2.2])
     for s, sg in (('_l', 1), ('_r', -1)):
-        fingers(G, s, curl)
         # forearm and hand: little of the noise of the recorded wrists; half of the twist goes to the twist bones
-        lo, ha = ID['lowerarm' + s], ID['hand' + s]; rel = np.swapaxes(G[:, lo], 1, 2) @ G[:, ha]; G[:, ha] = G[:, lo] @ ortho(np.eye(3) * .75 + .25 * ortho(loop(rel, 3)));
+        lo, ha = ID['lowerarm' + s], ID['hand' + s]; rel = np.swapaxes(G[:, lo], 1, 2) @ G[:, ha]; G[:, ha] = G[:, lo] @ ortho(np.eye(3) * .75 + .25 * ortho(loop(rel, 3)))
+    palms(G)
+    for s in ('_l', '_r'):
+        fingers(G, s, curl); lo, ha = ID['lowerarm' + s], ID['hand' + s]
         for a, b, tw in (('upperarm', 'lowerarm', 'upperarm_twist'), ('lowerarm', 'hand', 'lowerarm_twist')): G[:, ID[tw + s]] = G[:, ID[a + s]] if a == 'upperarm' else half(G[:, lo], G[:, ha], H[ha] - H[lo])
     for b in ('bag',): G[:, ID[b]] = G[:, ID['spine_03']]
     for b in ('hair', 'eye_l', 'eye_r'): G[:, ID[b]] = G[:, ID['head']]
@@ -121,7 +123,14 @@ def half(A, B, ax):
 def fingers(G, s, c):
     H = rig.H; sg = 1 if s == '_l' else -1; h = G[:, ID['hand' + s]]; ax = H[ID['index_01' + s]] - H[ID['finger_01' + s]]; ax = ax / np.linalg.norm(ax) * -sg
     for b, d, e in (('index', 17, 27), ('finger', 24, 33)): a = h @ axis(ax, d + 26 * (c - 1)); G[:, ID[b + '_01' + s]] = a; G[:, ID[b + '_02' + s]] = a @ axis(ax, e + 34 * (c - 1))
-    a = h @ axis([0, 0, 1], -sg * 18 * min(c, 1.5)) @ axis(ax, 8 * c); G[:, ID['thumb_01' + s]] = a; G[:, ID['thumb_02' + s]] = a @ axis(ax, 16 * c)
+    t = H[ID['thumb_02' + s]] - H[ID['thumb_01' + s]]; to = np.array([.50, -.42 * sg, -.76]); R = quat(turn(t, to)[None])[0]; R = R * np.sign(R[3] or 1); an = 2 * np.degrees(np.arccos(np.clip(R[3], -1, 1))); u = R[:3]      # the thumb of the base mesh stands off at a right angle; at rest it lies along the forefinger
+    G[:, ID['thumb_01' + s]] = h @ axis(u, an * .50); G[:, ID['thumb_02' + s]] = h @ axis(ax, 10 * c) @ axis(u, an)
+def palms(G, back=14):
+    """the recorded wrists know little of the roll of the hand: on the average the palm looks to the thigh, a little to the back"""
+    H = rig.H
+    for s, sg in (('_l', 1), ('_r', -1)):
+        ha = ID['hand' + s]; a = H[ID['finger_01' + s]] - H[ha]; a = a / np.linalg.norm(a); n = np.cross(a, H[ID['index_01' + s]] - H[ID['finger_01' + s]]) * sg; n /= np.linalg.norm(n); A = np.einsum('kij,j->ki', G[:, ha], a); Nn = np.einsum('kij,j->ki', G[:, ha], n)
+        m = np.array([-np.sin(np.radians(back)), -sg * np.cos(np.radians(back)), 0]); m = m - (A @ m)[:, None] * A; m /= np.linalg.norm(m, axis=1, keepdims=True); an = np.arctan2((np.cross(Nn, m) * A).sum(1), (Nn * m).sum(1)); th = np.degrees(np.arctan2(np.sin(an).mean(), np.cos(an).mean())); G[:, ha] = G[:, ha] @ axis(a, th); print('   palm', s, 'turned by %.0f' % th)
 def pack(name, G, pel, v=0, L=0, sec=1, duty=(1,), loop=1):
     n = len(G); Lq = np.zeros((n, len(BONES), 4))
     for b, p in enumerate(PARENT): Lq[:, b] = quat(G[:, b] if p < 0 else np.swapaxes(G[:, p], 1, 2) @ G[:, b])

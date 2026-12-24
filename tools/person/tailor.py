@@ -55,6 +55,10 @@ for name in A[3:]:
         q = rest[:, 2].copy()
         for s_ in ('_l', '_r'): a_ = R['upperarm' + s_]; dx_ = R['hand' + s_] - a_; dx_ /= np.linalg.norm(dx_); t_ = (rest - a_) @ dx_; on = np.clip((np.abs(rest[:, 1]) - abs(a_[1]) - .0) / .02, 0, 1) * (np.sign(rest[:, 1]) == np.sign(a_[1])); q = q * (1 - on) + (t_ + R['upperarm_l'][2] % .066) * on
         q += .003 * np.sin(rest[:, 1] * 31) * np.sin(rest[:, 2] * 17 + 1); tube = np.abs(np.sin(np.pi * q / .066)) ** .55; ends = np.clip(np.minimum(np.minimum(D['ring_low'], D['ring_top']), D['ring_arm']) / .05, .25, 1); n0 = pack.normals(v, vi[lp]); lump = np.sin(rest[:, 1] * 95 + 3 * np.sin(rest[:, 2] * 41)) * np.sin(rest[:, 2] * 78 + 2 * np.sin(rest[:, 1] * 37)); v = v + n0 * ((tube * (.0095 + .0016 * lump) - .002) * ends)[:, None]; D['quilt'] = np.minimum(q % .066, .066 - q % .066)
+    if UNDER[name]:      # the hem hangs in one piece: which leg carries it changes little by little across the front
+        ed_ = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', ed_); ed_ = ed_.reshape(-1, 2); cn_ = np.bincount(ed_.ravel(), minlength=len(v))[:, None]; w2 = w.copy(); torso_ = np.abs(rest[:, 1]) < .24
+        for _ in range(160): s_ = np.zeros_like(w2); np.add.at(s_, ed_[:, 0], w2[ed_[:, 1]]); np.add.at(s_, ed_[:, 1], w2[ed_[:, 0]]); w2 = .4 * w2 + .6 * s_ / cn_
+        t_ = (np.clip((1.04 - rest[:, 2]) / .12, 0, 1) * torso_)[:, None]; w = w * (1 - t_) + w2 * t_
     if UNDER[name]:      # what is worn over the trousers stays outside of them, also when it is made of few triangles
         jv, _, _, jf = load('jeans'); jv = calm(jv, jf, 5, 40); jt = BVHTree.FromPolygons(jv.tolist(), jf); gap = dict(tee=.009, hoodie=.013, puffer=.016)[name]
         for _ in range(3):
