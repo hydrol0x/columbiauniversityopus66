@@ -4,6 +4,7 @@
 // steps of the depth buffer nearer than the one below: that is .1 mm at 10 m, and nothing moves. In front is what stands out; of two in one plane, what was built later.
 // Triangles below 3 cm2 are left out: what they cover is smaller than a pixel before depth gets that coarse.
 #include "ties.h"
+#include "bvh.h"
 #include <algorithm>
 #include <cmath>
 static const float SMALL = 6e-4f /* twice the area */, GAP = .012f, SAME = 3e-4f;
@@ -33,4 +34,13 @@ void settleModels(World& w) {      // the same for the parts of each kind of thi
     std::vector<int> k; for (size_t p = 0; p < w.protos.size(); p++) { auto& P = w.protos[p]; if (!w.inst[p].empty() && !P.tree && !P.foliage) k.push_back(int(p)); } std::vector<size_t> n(k.size()); const double t0 = nowSeconds();
     parallelFor(int(k.size()), [&](int q) { auto& P = w.protos[size_t(k[size_t(q)])]; Inst s = w.inst[size_t(k[size_t(q)])][0]; s.p = {0, 0, 0}; s.yaw = 0; const std::function<vec3(const Vtx&)> at = [&](const Vtx& v) { return instXf(s, v); }; for (int l = 0; l < P.nlod; l++) if (P.lod[l].i.size() < 600000) n[size_t(q)] += settleTies(P.lod[l], &at, false); }, 1);
     size_t all = 0; for (size_t q : n) all += q; fprintf(stderr, "ties: %zu triangles of %zu models lie on others, %.2fs\n", all, k.size(), nowSeconds() - t0);
+}
+// Depth is the coarser the nearer the picture begins: from .15 m on, one step at 200 m is 16 mm, from .35 m on it is 7. So where nothing stands close the picture begins farther out. Whoever looks down sees his own chest and arms.
+float nearPlane(const Bvh& col, vec3 eye, float pitch) {
+    const float LEAST = .15f, MOST = .35f, R = .62f; if (pitch < -.45f) return LEAST; float d2 = R * R;
+    col.query(eye - vec3{R, R, R}, eye + vec3{R, R, R}, [&](const Bvh::Tri& t) {      // nearest point of the triangle (Ericson)
+        const vec3 a = t.a - eye, ab = t.e1, ac = t.e2; const float d1 = -dot(ab, a), d3 = -dot(ac, a); vec3 q; if (d1 <= 0 && d3 <= 0) q = a; else { const vec3 b = a + ab, c = a + ac; const float d4 = -dot(ab, b), d5 = -dot(ac, b), d6 = -dot(ab, c), d7 = -dot(ac, c); const float vc = d1 * d5 - d4 * d3, vb = d6 * d3 - d1 * d7, va = d4 * d7 - d6 * d5;
+            if (d4 >= 0 && d5 <= d4) q = b; else if (vc <= 0 && d1 >= 0 && d4 <= 0) q = a + ab * (d1 / std::max(d1 - d4, 1e-12f)); else if (d7 >= 0 && d6 <= d7) q = c; else if (vb <= 0 && d3 >= 0 && d7 <= 0) q = a + ac * (d3 / std::max(d3 - d7, 1e-12f)); else if (va <= 0 && d5 - d4 >= 0 && d6 - d7 >= 0) q = b + (c - b) * ((d5 - d4) / std::max(d5 - d4 + d6 - d7, 1e-12f)); else { const float s = 1 / std::max(va + vb + vc, 1e-20f); q = a + ab * (vb * s) + ac * (vc * s); } }
+        d2 = std::min(d2, dot(q, q)); });
+    return clampf(std::sqrt(d2) * .57f, LEAST, MOST);      // the corners of a wide picture look 58 degrees aside, where a thing at d is only .53 d deep; the walls one can come near to are upright, and .3 m off
 }

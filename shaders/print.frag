@@ -19,6 +19,7 @@ uniform sampler2D uGlyph; uniform highp sampler2DArray uArt; uniform vec4 uGl;  
 #define GHOST 14
 #define SHADE 15
 float round4(vec2 p, vec2 h, float r) { vec2 q = abs(p) - h + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }      // distance to a rectangle with round corners
+float grain(vec2 p) { return vnoise(p) * .5 + vnoise(mat2(.80, .60, -.60, .80) * p * 2.03 + 17.) * .3 + vnoise(mat2(.28, .96, -.96, .28) * p * 4.1 + 41.) * .2; }      // three layers turned against each other, so that no grid shows
 void main() {
     int k = int(vK.x + .5); float gloss = floor(vK.y * .5) / 127., lit = mod(vK.y, 2.), seed = vK.z, wear = vK.w / 255., dist = length(uCam.xyz - vP); vec2 q = vS * vD, dq = fwidth(q); float px = max(max(dq.x, dq.y), 1e-5);
     vec3 N = normalize(cross(vT, vB)), c = vC.rgb; float a = vC.a, near = clamp(1.6 - px * 900., 0., 1.);      // near: details of a millimetre can be seen
@@ -29,7 +30,7 @@ void main() {
         if (k == GLYPH) { if (near > 0. && wear > 0.) cov *= 1. - near * smoothstep(1. - .30 * wear, 1.02 - .22 * wear, vnoise(w2 * 420.) * .55 + vnoise(w2 * 61.) * .45); c *= 1. + .05 * (vnoise(w2 * 7.) - .5); a *= cov; }
         else {
             vec2 e = 1. / uGl.xy; float g = clamp(2.2 - f * .8, 0., 1.); vec2 d = vec2(0.); if (g > 0.) d = vec2(texture(uGlyph, uv + vec2(e.x, 0.)).r - texture(uGlyph, uv - vec2(e.x, 0.)).r, texture(uGlyph, uv + vec2(0., e.y)).r - texture(uGlyph, uv - vec2(0., e.y)).r) * uGl.z;      // unit vector towards the middle of the stroke
-            if (k == CAST) { float side = exp(-sd * sd * .55), halo = smoothstep(-4.5, -.5, sd) * (1. - cov) * g; N = normalize(N - (vT * d.x + vB * d.y) * side * 1.5 * g); vec3 rub = c * (.80 + .35 * vnoise(w2 * 90.) * near); c = mix(rub * .42, rub, smoothstep(-.6, .9, sd)); a *= max(cov, max(side * g * .8, .45 * halo)); rough = mix(.60, gloss, cov); }
+            if (k == CAST) { float side = exp(-sd * sd * .55), halo = smoothstep(-4.5, -.5, sd) * (1. - cov) * g; N = normalize(N - (vT * d.x + vB * d.y) * side * 1.5 * g); vec3 rub = c * (.80 + .35 * vnoise(w2 * 90.) * near); c = mix(rub * .42, rub, smoothstep(-.6, .9, sd)); c *= 1. + .30 * exp(-(sd - 1.6) * (sd - 1.6) * .7) * g; a *= max(cov, max(side * g * .8, .45 * halo)); rough = mix(.60, gloss, cov); }
             else { float in1 = clamp(sd / 3.2, 0., 1.); N = normalize(N + (vT * d.x + vB * d.y) * cov * (1. - .8 * in1) * .95 * g); c *= mix(1., .62, in1); a *= cov; }
         }
     } else if (k == ART) { vec3 uv = vec3(mix(vR.xy, vR.zw, vS), seed); vec3 t = texture(uArt, uv).rgb; c = sqrt(t); }
@@ -54,7 +55,7 @@ void main() {
             N = normalize(N + (vT * (vnoise(w2 * 2.3 + seed) - .5) + vB * (vnoise(w2 * 2.7 + seed + 40.) - .5)) * .012); float sc = 0.; if (near > 0.) for (float j = 0.; j < 3.; j++) { float an = 1.9 * j + seed, u = dot(w2, vec2(cos(an), sin(an))) * 26., v = dot(w2, vec2(-sin(an), cos(an))); float id = floor(u), y = (fract(u) - .5) / 26. + .012 * (vnoise(vec2(v * 6., id)) - .5); sc = max(sc, step(hash12(vec2(id, seed + j)), .35 * wear) * clamp((.0004 - abs(y)) / px + .5, 0., 1.) * min(1., .0008 / px) * smoothstep(.55, .75, vnoise(vec2(v * 7. + id * 3., j)))); }
             c = mix(c, vec3(.62), sc * .12) * (.985 + .03 * n); rough = mix(rough, rough + .16, wear * smoothstep(.35, .75, n)) + .25 * sc;
         } else if (k == BRONZE) {      // cast ground, sanded and lacquered dark; brown and green where the lacquer has gone
-            float g = vnoise(w2 * 620. + seed) - .5, g2 = vnoise(w2 * 260.) - .5; N = normalize(N + (vT * g + vB * g2) * .30 * near); c *= .82 + .36 * n + .22 * fine * near; c = mix(c, vec3(.40, .50, .43), wear * .55 * smoothstep(.52, .80, vnoise(w2 * 17. + seed + 9.) * .6 + vnoise(w2 * 63.) * .4)); rough = clamp(rough + .22 * (n - .5) + .1 * wear, .2, .9);
+            vec2 e = vec2(.0009, 0.), h = q * 210. + seed; float g = grain(h), fade = clamp(1.3 - px * 500., 0., 1.), st = grain(q * 15. + seed + 9.); vec2 d2 = vec2(grain(h + e.xy * 210.), grain(h + e.yx * 210.)) - g; N = normalize(N - (vT * d2.x + vB * d2.y) * .42 * fade); c *= .86 + .28 * grain(q * 9. + seed) + .16 * (g - .5) * fade; c = mix(c, c * .55 + vec3(.15, .20, .165), wear * .55 * smoothstep(.50, .72, st)); rough = clamp(rough + .20 * (n - .5) + .1 * wear, .2, .9);
         } else if (k == BRUSHED) { float s = vnoise(vec2(w2.x * 6., w2.y * 900.)) * near + .5 * (1. - near); c *= .94 + .12 * s; rough += .10 * (s - .5) + .15 * wear * n; N = normalize(N + vB * (s - .5) * .10 * near); }
         else if (k == ENAMEL) { N = normalize(N + (vT * (vnoise(w2 * 9. + seed) - .5) + vB * (vnoise(w2 * 8. + seed + 5.) - .5)) * .03); float chip = smoothstep(.0, -.004, d) * smoothstep(.70, .74, vnoise(w2 * 60. + seed) * .6 + vnoise(w2 * 160.) * .4 + .22 * exp(d * 120.)) * wear; c = mix(c, vec3(.27, .20, .16), chip); rough = mix(rough, .85, chip); }
         else { c *= 1. + (.05 * fine * near + .05 * (n - .5)) * (.4 + wear); rough += .12 * (n - .5) * wear; }

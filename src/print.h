@@ -5,7 +5,7 @@
 #include "lettering.h"
 enum InkKind : uint8_t { K_GLYPH, K_CAST /* raised letter of a casting */, K_CUT /* engraved */, K_ART /* picture from assets/type/art*.png */, K_PLATE, K_FRAME /* outline with round corners */, K_DISC, K_SHEET /* reflective sheeting */, K_BOARD /* glossy printed panel */, K_BRONZE /* ground of a tablet */, K_ENAMEL,
     K_BRUSHED, K_GRIME /* dirt along the edges and runs from the top */, K_DROPS /* birds */, K_GHOST /* what a sticker left */, K_SHADE /* soft shadow along the edges of something set back */ };
-enum Sign : char { S_ARROW = 'A', S_ROADARROW = 'B', S_BOTHWAYS = 'C', S_ONEWAY = 'D', S_WHEELCHAIR = 'W', S_BICYCLE = 'b', S_CAMERA = 'k', S_PHONE = 'p', S_DOG = 'd', S_RING = 'O', S_BAR = 'X', S_DOT = 'o', S_CIGARETTE = 'c', S_WALKER = 'M', S_FLAME = 'f', S_STAR = '*', S_NORTH = 'N', S_HERE = 'V' };
+enum Sign : char { S_ARROW = 'A', S_ROADARROW = 'B', S_BOTHWAYS = 'C', S_ONEWAY = 'D', S_WHEELCHAIR = 'W', S_BICYCLE = 'b', S_CAMERA = 'k', S_PHONE = 'p', S_DOG = 'd', S_RING = 'O', S_BAR = 'X', S_DOT = 'o', S_CIGARETTE = 'c', S_WALKER = 'M', S_FLAME = 'f', S_STAR = '*', S_NORTH = 'N', S_HERE = 'V', S_HEAD = 'T', S_HEART = 'H', S_BOLT = 'Z' };
 struct Coat { InkKind k = K_PLATE; Tint t; float gloss = .5f /* its roughness */; float r = 0 /* corner radius, m */, w = 0 /* width of an outline; other uses: print.frag */; int wear = 60 /* 0 new, 255 worn */; bool lit = false; float far = 0 /* seen so far, m; 0: by its size */; int seed = 0; float a = 1; };
 void coat(MeshBuilder& b, const Spot& mid, float w, float h, const Coat& c);                           // about its middle
 void coat(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, const Coat& c);             // on a wall seen from outside
@@ -16,3 +16,5 @@ bool printed(const MeshBuilder& b, const Type& t);                              
 extern int gInkWear; extern float gInkGloss, gInkFar;                                                            // wear and roughness of the letters that follow, and how many cap heights away they are seen
 void mapPanel(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, int here);                   // the print of the campus map (area_signs.cpp)
 void campusSigns(World& w);
+struct Way { float turn; std::vector<const char*> s; };                                                  // an arrow (0 right, 1 up, 2 left, .5 and 1.5 aslant; below 0 none) and the lines that belong to it
+void wallBoard(MeshBuilder& b, int l, const char* head, float cap, const std::vector<Way>& W, float hw = .33f, float hh = .36f);      // direction board on a wall, its middle at 0 0 0

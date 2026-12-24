@@ -160,11 +160,11 @@ void steelRamp(World& w) {
 // ---- 114th Street ----
 // XL, XR: axes of the two piers; x0, x1: walls of the halls on either side
 void gate114(World& w, float XL, float XR, float x0, float x1, bool words) {
-    auto& m = w.st; const float y = -260.0f, ZH = w.groundZ((XL + XR) / 2, -254.0f), ZS = w.groundZ((XL + XR) / 2, -260.4f), YH = -254.55f; const Mat J = M_LIMESTONE; const Tint S1{212, 204, 190}, S2{228, 220, 206};
+    auto& m = w.st; const float y = -260.0f, ZH = w.groundZ((XL + XR) / 2, -254.0f), ZS = w.groundZ((XL + XR) / 2, -260.4f), YH = -254.55f; const Mat J = M_LIMESTONE; const Tint S1{186, 173, 154}, S2{192, 180, 162};      // weathered grey-brown (1656 to 1664)
     for (float x : {XL, XR}) { const float e = x < XL + 1 ? 1.f : -1.f;            // parapets either side of the steps: solid below, balusters under a level coping, a square pedestal at the head
         bx(w, x - .76f, y - .76f, ZS - .4f, x + .76f, y + .76f, ZH + .1f, J, S1, 16 | 32); const float xa = x + e * .10f, xb = x + e * .62f; bx(w, xa, y + .6f, ZS - .4f, xb, YH, ZH + .16f, J, S1, 16); bx(w, xa - e * .03f, y + .6f, ZH + .16f, xb + e * .03f, YH, ZH + .28f, J, S2); bx(w, xa - e * .06f, y + .6f, ZH + .98f, xb + e * .06f, YH, ZH + 1.12f, J, S2);
         const float yp = YH - .95f; bx(w, xa - e * .08f, yp, ZS - .4f, xb + e * .02f, YH + .05f, ZH + .98f, J, S1, 16); bx(w, xa - e * .14f, yp - .06f, ZH + .98f, xb + e * .08f, YH + .11f, ZH + 1.14f, J, S2); bx(w, xa - e * .13f, yp - .05f, ZH - .3f, xb + e * .06f, YH + .10f, ZH + .26f, J, S1, 16);
-        int id = w.proto("baluster"); const int n = 9; const float ya = y + .72f; if (id >= 0) for (int k = 0; k < n; k++) w.put(id, {(xa + xb) / 2, mixf(ya, yp, (k + .5f) / n), ZH + .28f}, PI / 2, 0, 0, {222, 214, 200}, .70f / .96f, k * .13f);
+        int id = w.proto("jj_balus"); const int n = 11; const float ya = y + .72f; if (id >= 0) for (int k = 0; k < n; k++) w.put(id, {(xa + xb) / 2, mixf(ya, yp, (k + .5f) / n), ZH + .28f}, PI / 2, 0, 0, {186, 173, 154}, .70f, k * .13f);      // stout vases
         solidBox(w, std::min(xa, xb), y - .7f, std::max(xa, xb), YH + .1f, ZS - .2f, ZH + 1.6f);
         bx(w, x < XL + 1 ? x0 : x + .5f, y - .24f, ZS - .4f, x < XL + 1 ? x - .5f : x1, y + .5f, ZH, J, S1, 16); }
     const float xm = (XL + XR) / 2, zb = ZS, a = XL + .74f, b = XR - .74f; m.frame({0, 0, 0}); { const float yt = YH + .10f, yk = YH - .15f, yf = -259.55f, ye = -259.85f; rk::Rail r; r.m = M_ALU; r.t = {214, 216, 220}; r.tPost = {112, 86, 66}; r.h = .90f; r.top = rk::tube(.0245f, 16); r.mid = rk::tube(.017f, 12); r.mids = {.54f}; r.post = rk::tube(.0205f, 12); r.foot = 1; r.footR = .045f; r.bend = .05f; r.e0 = rk::FLUSH; r.e1 = rk::LEVEL; r.ext = .10f; r.ground = true; r.pitch = 1.35f;

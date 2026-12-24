@@ -7,12 +7,13 @@ layout(location = 1) in vec4 aB;      // t along the blade, side (0, .5 at the p
 layout(location = 2) in vec3 iP;      // middle of the patch
 layout(location = 3) in vec2 iG;      // slope of the ground along x and y (halved)
 layout(location = 4) in vec4 iT;      // tint of the ground, a random number
+layout(location = 5) in uvec2 iR;     // where a blade may root: 8 x 8 cells
 #include "lawn.glsl"
 #include "litter.glsl"
 out vec3 vN; out vec3 vCol; out vec4 vM; out vec2 vS;
 void main() {
     gl_Position = vec4(2., 2., 2., 1.); vN = vec3(0, 0, 1); vCol = vec3(0); vM = vec4(0); vS = vec2(0); const float S = .5;
-    float sd = iT.a * 255.; vec2 h0 = hash22(vec2(sd, sd * 1.7 + 3.)), q = fract(aA.xy + h0); if (h0.x > .5) q = q.yx; vec2 o = (q - .5) * S, sl = iG * 2., root = iP.xy + o; vec3 P0 = vec3(root, iP.z + dot(sl, o)), V = uCam.xyz - P0; float d = length(V), de = d * uGrass.x; V /= d;
+    float sd = iT.a * 255.; vec2 h0 = hash22(vec2(sd, sd * 1.7 + 3.)), q = fract(aA.xy + h0); if (h0.x > .5) q = q.yx; vec2 o = (q - .5) * S, sl = iG * 2., root = iP.xy + o; ivec2 rc = ivec2(clamp((o / S + .5) * 8., 0., 7.)); int rb = rc.y * 8 + rc.x; if ((((rb < 32 ? iR.x : iR.y) >> uint(rb & 31)) & 1u) == 0u) return; vec3 P0 = vec3(root, iP.z + dot(sl, o)), V = uCam.xyz - P0; float d = length(V), de = d * uGrass.x; V /= d;
     float f = stand(de), grow = clamp((f - aA.z) / max(.35 * f, 1e-5), 0., 1.); if (grow <= 0.) return; vec2 ew = lawnEdge(root); if (ew.x < .006) return; Turf T = turf(root, ew);
     vec3 r = fract(vec3(aA.w, aB.zw) + iT.a * vec3(7.13, 11.7, 5.3)); float r4 = fract(r.x * 17. + r.y * 5.), r5 = fract(r.y * 23. + r.z * 3.); if (r4 < T.bare * 1.15) return;
     // farther off a blade stands for many: it takes their mean colour, light and shade, or the turf speckles
