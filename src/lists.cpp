@@ -7,7 +7,8 @@
 #include <algorithm>
 #include <cstring>
 #include <string>
-Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 1}, {"farshade", "shadow maps: versions for the distance they serve", 1}, {"strips", "shadow maps: moved in steps of 16 texels", 1}, {"slim", "shadow maps: a corner once for all that share its place", 1}, {"blockers", "what near walls and ground hide is left out", 1}, {"twin", "two sets of pictures to draw into, by turns", 0}};
+// All off until each is shown to save time, the processor's work included, and not only triangles.
+Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 0}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}};
 bool setSwitch(const char* name, int on) { for (auto& s : gSwitch) if (!strcmp(s.name, name)) { s.on = on; return true; } return false; }
 void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
     long n = 0; for (GLsizei c : r.n) n += c / 3; gMeter.draws += long(r.n.size()); gMeter.tris += n;

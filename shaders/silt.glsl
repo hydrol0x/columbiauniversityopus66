@@ -9,10 +9,6 @@
 uniform sampler2D uSilt; uniform vec4 uSiltR;
 // slow noise for one fetch (drift.glsl), 0 to 1, repeats after 32 cells: only for what is broader than a hand, the finest two are worked out
 float sn(vec2 p) { return clamp(.5 + .22 * drift1(p), 0., 1.); }
-// rain stands where the ground is hollow; the map knows where, the noise given only frays the edge
-float puddle(vec2 p, float n) { vec2 u = (p - uSiltR.xy) * uSiltR.zw; if (uSiltR.z <= 0. || any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return n; float r = textureLod(uSilt, u, 0.).r; return smoothstep(.34, .52, r * .8 + .22 * sn(p * .8) + .10 * sn(p * 3.7)); }
-// after the rain the ground dries in patches with a sharp edge, the hollows last (feb21 273)
-float drying(vec2 p, float pud) { return WET <= 0. || WET >= 1. ? WET : smoothstep(.95 - WET, 1.05 - WET, clamp(.10 + .40 * pud + .30 * sn(p * .7) + .20 * sn(p * 2.9 + 7.) + .12 * sn(p * 9.1), .06, .94)); }
 void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, inout vec3 alb, inout float rough, inout vec3 N, inout float ao) {
     vec2 u = (p - uSiltR.xy) * uSiltR.zw; if (uSiltR.z <= 0. || px > .30 || any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.)))) return; vec4 s = textureLod(uSilt, u, 0.); if (dot(s, vec4(1.)) < .01) return;
     bool stone = IS(GRANITEM) || IS(PINKGRAN) || IS(E_JURA) || IS(STEPM) || IS(STEPPINK) || IS(PALEGR) || IS(BLUEST) || IS(AGGR), pour = IS(SLABM) || IS(WALKM), road = IS(ASPH); if (!(laid || stone || pour || road)) return;      // ledges and copings belong to the weathering of walls
@@ -35,9 +31,9 @@ void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, i
         else if (f.h > .04) pale = max(pale, .8 * smoothstep(.40, .22, f.d + .25 * (b - .5)));      // the border courses along a kerb are the ones filled with pale sand
         pale *= 1. - .8 * WET; float k = jt * mid, m = k * full * (IS(HEXP) || IS(HEXPL) ? .15 : .45) * (.62 + .30 * d); alb = mix(alb, face * (.84 + .22 * d), m); ao = mix(ao, vE.z, m); N = normalize(mix(N, vec3(0., 0., 1.), m * .8)); alb = mix(alb, sand, k * pale * .55); alb = mix(alb, soil, k * dirt * full * .60); alb = mix(alb, moss, k * wet * .60); rough = mix(rough, .95, k * max(full, wet));
     }
-    // scored joints of the walks: soot and soil, and in autumn the crumbs of leaves (oct23 656); the same squares as in wear()
-    if (pour && mid > 0. && (IS(WALKM) || p.y < 116.)) {
-        vec2 q = fract(p / 1.524 + (IS(SLABM) ? vec2(.31, .47) : vec2(0.))); q = min(q, 1. - q) * 1.524; float w = min(q.x, q.y), on = smoothstep(.35, .65, b * .6 + s.r * .5 + a * .2), day = uYear.x * 365., fall = smoothstep(278., 300., day) * (1. - .7 * smoothstep(340., 362., day));
+    // scored joints of the walks: soot and soil, and in autumn the crumbs of leaves (oct23 656); as far from them as wear() found
+    if (gJoint >= 0. && mid > 0.) {
+        float w = gJoint, on = smoothstep(.35, .65, b * .6 + s.r * .5 + a * .2), day = uYear.x * 365., fall = smoothstep(278., 300., day) * (1. - .7 * smoothstep(340., 362., day));
         alb = mix(alb, vec3(.105, .086, .066) * (.6 + .8 * d), .55 * mid * on * (1. - smoothstep(.008, .018 + px, w))); if (fine > 0. && w < .05) alb = mix(alb, mix(vec3(.16, .085, .035), vec3(.36, .24, .06), g), .85 * fine * crumbs(p + 1.9, .5 * fall * on * smoothstep(.05, .01, w), px));
     }
     // along walls, kerbs and steps the rain leaves a tan band a foot wide on concrete and stone (tour 574)
