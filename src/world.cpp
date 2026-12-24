@@ -5,7 +5,7 @@
 #include <array>
 #include <unordered_map>
 const char* kLayerName[N_LAYERS] = {"brick_hall", "brick_red", "brick_buff", "brick_mixed", "limestone", "granite", "granite_pink", "herringbone", "hexpaver", "asphalt", "sidewalk", "copper", "slate",
-    "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta", "hedge", "mulch", "brick_chapel", "slab", "bark_shag", "bark_scale"};
+    "bark_plane", "bark_rough", "bark_smooth", "lawn", "ivy", "litter", "gravel", "paint", "schist", "ashlar", "concrete", "wood", "terracotta", "hedge", "mulch", "brick_chapel", "slab", "bark_shag", "bark_scale", "rock"};
 // layer, tile size (m), roughness multiplier (negative: absolute), metalness, normal strength, albedo multiplier (linear), flags
 // flags: 1 macro variation  2 anti-tile blend  4 vegetation  8 wet-able ground  16 no texture (constant albedo)  32 sheds water: no puddles
 // the copper layer holds masks, not colours: shaders/metal.glsl colours all aged metals, and the multipliers here only give the light bake their mean albedo
@@ -46,9 +46,10 @@ const MatDef kMat[M_COUNT] = {      // multipliers bring the mean of each linear
     /* BARK_SHAG: bark that comes off in long upright strips */ {L_BARK_SHAG, 1.2f, 1, 0, 1, 2.2f, 2.2f, 2.3f, 0},
     /* BARK_SCALE: the old bark low on a London plane; the shader lays it under the pale skins of BARK_PLANE */ {L_BARK_SCALE, 1.2f, 1, 0, 1, 1.62f, 1.58f, 1.95f, 0},
     /* BRICK_PRESSED: Lerner's smooth crimson brick, Flemish bond, course 67 mm, pair 310 (feb21 1586); gbuffer.frag evens its bricks and gives it its mortar */ {Mat(L_BRICK_CHAPEL), 1.86f, 1, 0, .8f, 1, 1, 1, 1},
+    /* ROCK: the bare face of Manhattan schist, on the outcrops of Morningside Park and on single stones of its great wall; a tint of 160 is its own colour */ {L_ROCK, 2.f, 1, 0, 1.1f, 1.6f, 1.6f, 1.6f, 1},
 };
 // displacement amplitude per layer in metres (mortar joints, paver gaps, stone relief)
-const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .008f, .0f, .026f, .0125f};
+const float kDepth[N_LAYERS] = {.007f, .006f, .006f, .007f, .0f, .0f, .0f, .0045f, .005f, .006f, .0f, .0f, .010f, .0f, .022f, .0f, .018f, .032f, .026f, .014f, .0f, .028f, .014f, .0f, .0f, .0f, .042f, .014f, .008f, .0f, .026f, .0125f, .024f};
 // brickwork sheets laid by tools/cook_walls.py: pairs (or bricks) across the sheet, then courses + 100 x bond (1 Flemish, 2 running, 3 running with a header course every sixth)
 const float kBond[N_LAYERS][2] = {{6, 128}, {8, 224}, {11, 336}, {11, 336}, {}, {}, {}, {}, {}, {}, {}, {}, {10, 214}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {6, 128}};
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
@@ -74,7 +75,7 @@ bool loadWorld(World& w) {
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
-    riversideLoad(w); zebraGround(w); w.buildGroundIndex(); riversideStairs(w);
+    riversideLoad(w); morningsideLoad(w); zebraGround(w); w.buildGroundIndex(); riversideStairs(w); morningsideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
     barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); w.buildGroundIndex(); return true;
 }
