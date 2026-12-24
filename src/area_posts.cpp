@@ -24,7 +24,7 @@ void avenue(World& w) {
     // the film of September (736 to 804 s): the same black standards all along the avenue beside the campus; north of the bridge two of them carry signals over the lanes
     if (int al = w.proto("avenue_lamp"); al >= 0 && has(w, "avenue_mast") && w.proto("nyc_lamp") >= 0) {
         auto black = [&](const char* n, float x, float y, float s) { w.put(n, {x, y, w.groundZ(x, y)}, s * PI / 2, 0, 0, {}, .95f); if (lm > 0) { Light l = keep; l.p = {x + s * 2.9f, y, w.groundZ(x, y) + 7.6f}; w.lights.push_back(l); } };
-        auto row = [](vec3 p) { return p.x > 118 && p.x < 156 && p.y > -285 && p.y < 212 && std::fabs(p.y + 104.7f) > 17; }; std::vector<vec3> at; for (auto& q : w.inst[size_t(w.proto("nyc_lamp"))]) if (row(q.p)) at.push_back(q.p); drop(row);
+        auto row = [](vec3 p) { return p.x > 118 && p.x < 156 && p.y > -470 && p.y < 212 /* black down to 112th (oct23 540, 612) */ && std::fabs(p.y + 104.7f) > 17; }; std::vector<vec3> at; for (auto& q : w.inst[size_t(w.proto("nyc_lamp"))]) if (row(q.p)) at.push_back(q.p); drop(row);
         for (vec3 p : at) if (p.y < -24 || p.y > 24) black("avenue_lamp", p.x, p.y, p.x < 133 ? 1.f : -1.f);
         black("avenue_mast", 143.6f, -4.7f, -1); put(w, "sign_speed", 143.6f, -4.84f, 0, {}, .9f); if (int k = w.proto("sign_speed"); k >= 0 && !w.inst[size_t(k)].empty()) w.inst[size_t(k)].back().p.z = w.groundZ(143.6f, -4.84f) + 3.5f; /* sept 804: the speed limit faces the traffic from the bridge */ black("avenue_mast", 123.4f, -7.f, 1); black("avenue_lamp", 123.4f, 4.5f, 1);
     }
@@ -53,7 +53,7 @@ void build(World& w) {
     for (float x : {58.3f, 60.7f, 63.3f, 64.55f, 68.65f}) put(w, "bike_post", x, -138.25f, 90);                                      // 1356: on Hamilton's south pads
     // direction boards and signs
     if (has(w, "map_stand")) { w.put("map_stand", {130.25f, -24.2f, 48.52f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45, {}, .78f); put(w, "map_stand", 35.95f, 44.45f, 27);      // 984, 516, 362, 936
-    put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 1764
+    put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "door_post", -1.75f, -209.52f, 90); put(w, "door_post", 83.98f, -233.05f, 90);      // 944, 896, 1410, 1920, 1764, 344
     for (auto& P : w.protos) if (P.name == "bus_shelter") for (auto& l : P.lod) for (auto& v : l.v) if (v.c[0] == 188 && v.p.z > 2.6f) v.ex[2] = unpackN(v.n).z < -.5f ? 170 : 250;      // frosted glass of the roof: its baked shade was that of the closed box
     // floodlights on stakes at the feet of the old trees of College Walk (1290 to 1300)
     for (auto& t : w.trees) if (t.dbh > .33f && std::fabs(t.p.x) > 47 && std::fabs(t.p.x) < 113 && (std::fabs(t.p.y + 98) < 3.6f || std::fabs(t.p.y + 111.5f) < 3.6f)) { const float s = t.p.y > -104.7f ? -1.f : 1.f, y = t.p.y + s * 1.25f; put(w, "tree_spot", t.p.x + .35f, y, s > 0 ? 0.f : 180.f); }
