@@ -7,4 +7,5 @@ void fallStep(Renderer& R, float dt);              // once a frame, before anyth
 void fallNumbers(FrameData& F, bool still);        // RAIN, SNOW, SWAY .. of frame.glsl
 float windAsked(); void askWind(float mps);        // m/s without gusts; -1: as the weather has it
 bool weatherRuns(); void letWeatherRun(bool on);   // changes by itself
+bool lightningOn(); void lightning(bool on);        // the flashes, for those who cannot bear them
 std::string windWords(float mps);
