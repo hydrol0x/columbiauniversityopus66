@@ -35,12 +35,13 @@ void build(World& w) {
     if (int id = w.proto("phone_pole"); id >= 0) for (auto& l : w.protos[size_t(id)].lod) for (auto& v : l.v) if (v.mat == M_PAINT) v.ex[1] = 255;      // takes the paint of the instance
     avenue(w);
     phone(w, -55.6f, 132.5f, 58, nullptr, .10f);                                                      // 508: strapped to a lamp of the Pupin plaza
+    phone(w, -10.2f, -129.35f, 140, nullptr);                                                     // 1854 to 1880: on the lamp at the corner of the west South Lawn, behind the bins
     phone(w, 43.2f, -234.5f, 105, &GREY);                                                        // 1608: behind the hedge at the library's side
     put(w, "call_post", 91.7f, -67.25f, 180); phone(w, 91.7f, -67.25f, 180, nullptr, 0, false);                // 1216, sept 700: at the end of Kent's area rail, cameras and lamp on the post's head
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
     if (has(w, "camera_tree")) { w.put("camera_tree", {-54.46f, 99.97f, 46.2f}, 40 * PI / 180); MeshBuilder& b = w.st; b.tint = {52, 54, 58}; b.cyl({-54.46f, 99.97f, 43.9f}, {-54.46f, 99.97f, 46.25f}, .055f, .055f, 12, M_IRON); b.tint = {}; } put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
     // bicycle bollards
-    for (float x : {-22.53f, -21.63f, -20.73f, -19.83f, -18.93f, -18.03f}) for (float s : {-1.f, 1.f}) put(w, "bike_post", s * x, -204.2f, 0);      // 1740 and 1800: along the parapet of the library's terrace, at both its ends
+    for (float x : {-22.35f, -21.23f, -20.12f, -19.0f, 18.3f, 19.35f, 20.4f, 21.45f}) put(w, "bike_post", x, -202.94f, 0);      // 236, 274; kid 2270, 2588: close along the parapet of the library's terrace, at both its ends
     for (float y : {80.15f, 78.8f, 77.5f, 76.2f}) { MeshBuilder& b = w.st; const float z = w.groundZ(-42.1f, y); b.tint = {214, 212, 204}; b.box({-42.42f, y - .30f, z - .05f}, {-41.82f, y + .30f, z + .012f}, M_CONCRETE, 16); b.tint = {}; put(w, "bike_post", -42.1f, y, 90); w.inst[size_t(w.proto("bike_post"))].back().p.z = z + .012f; }      // 464, 466: on small pads of new concrete before the door in Uris's west wall
     for (float x : {42.3f, 41.2f, 40.1f}) put(w, "bike_post", x, 126.5f, 90);      // 700: under the bridge between Mudd and Fairchild
     for (float x : {-73.3f, -74.65f, -75.95f, -77.25f}) put(w, "bike_post", x, 74.32f, 90);      // kid 770: Havemeyer, on the stone band
