@@ -200,3 +200,7 @@ seam_broadway  -156 612 90 45 0
 seam_amsterdam 134.4 612 90 45 0
 drive_viaduct  -398 822 118 45 0
 viaduct_deck   -415 850 90 40 0
+underpass      -387 862.2 180 42 0
+cherry_north   -561.5 690 84 60 0
+bank_stairs    -381 822 95 30 0
+125th_west     -395 949.5 178 45 0
