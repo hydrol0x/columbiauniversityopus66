@@ -61,8 +61,8 @@ void Renderer::lampGrid(const World& w) {
 // Head and tail lamps of the vehicles that drive and the light inside buses, straight to the light pass: three vectors each, the one that matters most to the eye first (carLight in shaders/lamps.glsl)
 void Renderer::sendCarLamps(Prog& p, vec3 eye) {
     static const bool off = getenv("NOCARLAMPS") != nullptr; vec4 b[48]; int n = 0;
-    if (!off && F.misc.z > 0 && F.hour.w > .5f) for (auto& c : carLamps(eye, 16)) {
+    if (!off && F.misc.z > 0 && F.hour.w > .5f) for (auto& c : carLamps(eye, 12)) {
         vec3 d = c.d; float lm = c.lm; if (c.kind == 2) lm *= .35f;      // so much gets out through the panes
-        b[n * 3] = {c.p.x, c.p.y, c.p.z, float(c.kind)}; b[n * 3 + 1] = {d.x, d.y, d.z, c.half}; b[n * 3 + 2] = {c.c.x * lm, c.c.y * lm, c.c.z * lm, c.kind == 0 ? 48.f : c.kind == 1 ? 9.f : 13.f}; n++; }
+        b[n * 3] = {c.p.x, c.p.y, c.p.z, float(c.kind)}; b[n * 3 + 1] = {d.x, d.y, d.z, c.half}; b[n * 3 + 2] = {c.c.x * lm, c.c.y * lm, c.c.z * lm, c.kind == 0 ? 40.f : c.kind == 1 ? 9.f : 13.f}; n++; }
     glUniform1i(p.u("uBeams"), n); if (n) glUniform4fv(p.u("uBeam"), n * 3, &b[0].x);
 }
