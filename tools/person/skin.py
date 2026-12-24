@@ -27,7 +27,7 @@ o, v, uv, lp, vi, hn, w, ao, lods = part('arms', V, VT, armf, W, (1300, 500, 160
 C = np.zeros((N, N, 4)); R_ = np.zeros((N, N, 3)); R_[..., :2] = .5; R_[..., 2] = .6; h = N // 2; yy, xx = np.mgrid[0:h, 0:h]
 def put(p, x, y, alpha): a = picture(p)[::2, ::2] * .5 + picture(p)[1::2, 1::2] * .5; C[y:y + h, x:x + h] = a; C[y:y + h, x:x + h, 3] = a[..., 3] if alpha else 1
 put(AS + '/eyes/materials/brown_eye.png', 0, 0, False); e_ = C[:h, :h, :3]; red = np.clip((e_[..., :1] - e_[..., 1:2]) * 3, 0, 1); C[:h, :h, :3] = e_ * (1 - red) + red * (e_ @ np.array([.45, .4, .15]))[..., None] * np.array([1.35, .92, .55]);      # brown, not red
- R_[:h, :h, 2] = .10
+R_[:h, :h, 2] = .10
 def cards(kind, stem, x, y, name, sizes):
     c = fit.load(AS + '/%s/%s/%s' % (kind, stem, stem), d); p, w = pose.posed(d, c['v'], c['w']); vt = np.stack([c['vt'][:, 0] % 1.0001, 1 - c['vt'][:, 1] % 1.0001], 1) * .5 + [x / N, y / N]; o, v, uv, lp, vi, hn, w, ao, lods = part(name, p, vt, c['f'], w, sizes, [], flat=True); keep(name, lods)
 vt = np.stack([eyes['vt'][:, 0] % 1.0001, 1 - eyes['vt'][:, 1] % 1.0001], 1) * .5; o, v, uv, lp, vi, hn, w, ao, lods = part('eyes', ev, vt, eyes['f'], ew, (1000, 300, 100), [body], .03); w = lods
