@@ -10,7 +10,7 @@ const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD =
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
 const Mat K = M_BRICK_MIXED, T = M_SASH, S = M_FABRIC;                     // old red brick in common bond with worn arrises; what is left of its paint tints it (the film of September 2025, 1062 to 1068)
 const Tint RED{168, 116, 106}, GREY{168, 140, 146}, MOSS{128, 124, 54}, MOSSD{92, 94, 46}, LINE{168, 121, 114}, PLINTH{145, 130, 113}, SILL{106, 91, 79}, TRIM{142, 133, 129}, SASHC{180, 175, 172}, CU{250, 234, 222}, BLK{34, 35, 37};
-const Tint SL{44, 48, 53}, SLB{44, 48, 55}, FLAT{136, 141, 145}, LEAD{88, 82, 82};      // slate, what lies under it, roof membrane, its metal edge
+const Tint SL{44, 48, 53}, SLB{44, 48, 55}, FLAT{108, 111, 113}, LEAD{88, 82, 82};      // slate, what lies under it, roof membrane, its metal edge
 inline Tint br(Tint t) {      // the painted wall: the tint is the colour of the paint itself (gbuffer.frag, paintedBrick), the numbers below are three times lighter
     auto f = [](uint8_t c, float k) { const float x = c / 255.f, y = x * x * (.3f * x + .7f) * k; float a = 0, b = 1; for (int i = 0; i < 12; i++) { const float m = (a + b) / 2; (m * m * (.3f * m + .7f) < y ? a : b) = m; } return uint8_t(a * 255 + .5f); }; return {f(t.r, .32f), f(t.g, .268f), f(t.b, .222f)}; }
 struct Win { int face; float c, hw, z0, z1; char kind; int bl, br; };       // c along the wall in world coordinates; kind of sash; what is seen behind the left and right leaf

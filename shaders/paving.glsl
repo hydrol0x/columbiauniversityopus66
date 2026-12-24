@@ -25,7 +25,7 @@ vec2 brickTilt(vec2 r) { vec2 q = fract(r * vec2(37.7, 53.3) + r.yx * 11.9) - .5
 // 0 to 1: blots of grey-black resin or asphalt poured over lost or broken bricks, 20 to 50 cm across, two or three together (820, 1010: Revson's bridge)
 float resin(vec2 p) {
     float m = 0.; vec2 c = floor(p / 1.9); if (vnoise(p * .13 + 41.) < .54) return 0.; for (int k = 0; k < 4; k++) { vec2 g = c + vec2(k & 1, k >> 1) - step(fract(p / 1.9), vec2(.5)), h = hash22(g + 611.); if (hash12(g + 87.) > .34) continue; vec2 d = p - (g + .5 + (h - .5) * .6) * 1.9; m = max(m, 1. - length(d * vec2(1., 1.2 + .8 * h.x)) / (.10 + .17 * h.y)); }
-    return m <= 0. ? 0. : smoothstep(.0, .12, m - .5 * vnoise(p * 9. + 5.) * vnoise(p * 23.));
+    return m <= 0. ? 0. : smoothstep(.0, .12, m + 1.1 * (vnoise(p * 6.3 + 5.) * .55 + vnoise(p * 17.) * .45 - .62));
 }
 // the pavers of the Law School's plaza: a darker streak through the middle of the face, along the row in one and across it in the next, strong in some, hardly seen in others (autumn film 944 to 964)
 float streak(vec2 r) { vec2 h = fract(r * vec2(17.3, 29.1) + r.yx * 5.7); float v = (h.x < .5 ? gBrk.x : gBrk.y) + (h.y - .5) * .036, w = .016 + .016 * fract(h.y * 9.7); return smoothstep(w + .009, w - .004, abs(v)) * smoothstep(.10, .75, fract(h.x * 7.9 + h.y * 3.1)); }
@@ -55,6 +55,12 @@ Brick band(vec2 p, int k) {
     if (row < 9.) { float m = R - (row + .5) * PL, u = a * m / FW + .37 * row, i = floor(u); return single(vec2(v - (row + .5) * PL, (i + .5 - u) * FW), -n, vec2(i, row + 40.), PW / FW); }
     return running(p.x, p.y, vec2(1, 0), 7., FW);      // between the two rings of headers the bricks lie straight, cut to the curve
 }
+bool gBorder = false;      // the brick belongs to the courses along a kerb
+// Where most people walk the field of two paths is worn to a grey-brown, while the courses along the kerb keep their red: from John Jay north (film of early autumn, 352 to 384) and the one between Lewisohn and Mathematics (1544, 1552); before John Jay's doors half as much (346). Lightness stays.
+void wornField(vec2 p, vec2 unit, inout vec3 alb) {
+    vec4 w = vec4(smoothstep(-184., -200., p.y) * step(-232., p.y) * step(abs(p.x - 77.5), 7.), step(abs(p.x + 89.), 11.) * step(abs(p.y + 22.), 15.), .55 * step(abs(p.x - 87.), 17.) * step(abs(p.y + 230.), 10.), 0.); float k = max(w.x, max(w.y, w.z)); if (k <= 0. || gBorder) return;
+    k *= .72 + .5 * vnoise(p * .9 + 17.) - .22 * smoothstep(.8, .95, unit.x); alb = mix(alb, dot(alb, vec3(.2126, .7152, .0722)) * mix(vec3(1.42, .92, .60), vec3(1.20, .97, .72), unit.y), min(k, 1.) * .88);
+}
 // kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x, the pavers nearly square (autumn film 944 to 964)
 // zones of the walks: 1, 2 herringbone of bricks on edge, rows along x or y; 3, 4 running bond of the same; 5 herringbone of bricks laid flat, rows along y; 6, 7 running bond of flat bricks along x or y
 Brick pave(vec2 p, int kind) {
@@ -68,7 +74,7 @@ Brick pave(vec2 p, int kind) {
         if (ph > 29u) low = 0.;      // only at a kerb the border reaches under the stone; a band that lies free begins at its line
         if (kind > 0) gap = abs(o); else if (o > low) {
             float u = dot(p, d) + (ph > 0u && ph < 30u ? float(ph - 1u) * .0142414 : 0.), s = 3., sh = 0.; o = max(o, 0.); if (two) { sh = ph == 31u && p.x > 70. ? 0. : PW; /* the frames of Kent's covers have the soldiers inside */ o += sh; B += sh; kerb = 3; }      // 3: a course set across between two along the kerb; before Uris Hall, Kent and Butler it touches the kerb; 2: that course alone. On a curve the bricks are counted along it
-            if (o < B) { Brick b; float c = kerb == 2 ? o : o - PW; if (kerb >= 2 && c >= 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(o - sh, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
+            if (o < B) { gBorder = true; Brick b; float c = kerb == 2 ? o : o - PW; if (kerb >= 2 && c >= 0. && c < PL) { float k = floor(u / PW); b = single(vec2(c - .5 * PL, (k + .5) * PW - u), vec2(-d.y, d.x), vec2(k, s + 57.), 1.); } else b = running(u, kerb == 3 && c > 0. ? c - PL + PW : o, d, s, W); b.gap = min(min(o - sh, B - o), kerb == 3 ? min(abs(c), abs(c - PL)) : 9.); return b; } gap = o - B;
         } else if (ph > 29u) gap = -o;
     }
     if (kind == 2) {
@@ -84,7 +90,7 @@ Brick pave(vec2 p, int kind) {
         const float R2 = .70710678; vec2 q = vec2(p.y, -p.x); vec3 h = herring(q, FW); float a = (q.x + q.y) * R2 - h.y * PL - h.x * FW, c = (q.y - q.x) * R2 - h.y * PL + h.x * FW; Brick b;
         if (h.z > .5) b = single(vec2(c - .5 * PL, PL + .5 * FW - a), vec2(-R2, -R2), vec2(h.x, h.y + 5000.), PW / FW); else b = single(vec2(a - .5 * PL, c - .5 * FW), vec2(-R2, R2), h.xy, PW / FW); b.gap = gap; return b;
     }
-    if (zone > 2) { float W = zone > 4 ? FW : PW; Brick b; if (zone == 3 || zone == 6) b = running(p.x, p.y, vec2(1, 0), 3., W); else b = running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
+    if (zone > 2) { float W = zone > 4 ? FW : PW; Brick b; if (zone < 5 && p.y < -184. && p.x > 70.) gBorder = true; /* the eight narrow courses along the court before John Jay */ if (zone == 3 || zone == 6) b = running(p.x, p.y, vec2(1, 0), 3., W); else b = running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
     bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 k = id.xy + vec2(0., id.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(k + 1031.); b.at = q + floor(hash22(k + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;
 }
 // anisotropic filtering by hand: where bricks fetched from different places meet, some drivers take the footprint from the jump instead of the given gradients and dot the joint

@@ -42,6 +42,7 @@ void paintedBrick(vec2 q, vec2 id, vec3 mean, vec3 paint, float j, float px, boo
     float bare = max(smoothstep(.56, .70, cl + (north ? .16 : 0.) * smoothstep(50.4, 49.6, vP.z) + .12 * smoothstep(2.6, .3, vP.z - 47.)), .12), seen = smoothstep(.030, .012, px), J = mix(.18, j, seen); bare = mix(.45, bare, seen);      // far off the joints melt into the paint, and only their mean share of the colour stays
     alb = paint * mix(1., mix(d, 1., .7 * j), .55) * mix(vec3(1.), mix(vec3(.90, .95, 1.06), vec3(1.10, 1.03, .92), h), .8 * seen);
     alb = mix(alb, vec3(.27, .165, .145), J * bare * .8) * (1. - .30 * J * (1. - bare));
+    if (north) alb *= mix(vec3(1.05, 1.14, 1.06), vec3(1.30, 1.55, 1.55), smoothstep(49.2, 51.4, vP.z + .8 * (cl - .5)));      // the side that never sees the sun kept a paler, more orange coat, most of all upstairs (autumn film 1068)
 }
 // The schist sheet (rubble in tools/cook_walls.py) is four strips that close on all sides: every row of a wall is shifted by its own amount and strings them together in another order.
 vec2 rubblePick(vec2 st) { float r = floor(st.y * 4.); vec2 h = hash22(vec2(r, 7.)); float b = mod(floor(h.y * 4.) + floor(st.x + h.x) * (fract(h.y * 37.) < .5 ? 1. : 3.), 4.); return vec2(h.x, (b - r) * .25); }
@@ -145,6 +146,11 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (coat == 21) c = vIC.rgb * vIC.rgb * (sky * .05 + (vIC.g > vIC.b + .008 ? 0. : dot(lamp, vec3(.3, .5, .2)) * .011) * vec3(1.10, .98, .74));      // by day the light that falls through the glass shows it (light.frag); after dark a lit room glows through a shade, not through the enamelled band under the floor
     if (coatE > .3) { byDay = vec3(0); int k = coatE > .7 ? 0 : coatE > .5 ? 1 : 2; float dl = sat((.0134 - SWITCH) * 2500.); vec3 hl = k == 1 ? vec3(.12, .10, .09) : k == 2 ? vec3(1.9, 1.5, .9) : mix(vec3(1.5, 1.1, .8), vec3(.9), dl); hl *= ROOMS;      // 0: reading room, 1: dim panelled lobby, 2: the same, brightly lit
         c = k == 0 ? roomBehind(vec3(m.x + 300., 0., vL.z + vI.y + .9), d, vec3(600., 11., max(2. * vI.y, 3.5) + 1.9), seed, 6, hl, dist) : roomPicture(vec3(vL.x + 4.8, 0., vL.z + vI.y + .9), d, vec3(9.6, 7., 5.2), k == 1 ? P_LOUNGE : P_STONE, vec3(1.), hl, 1., dist); if (k == 0) c *= mix(.70, 1., sat(LAMPS * 40.)); }      // by day the great rooms lie dark behind their panes (sept 36, 1858)
+    if (coat == 64 && night && vP.z > 60.) {      // the ring under St Paul's dome: amber glass with blue and lavender pieces round a medallion, and little light behind it (photograph of 29 September, 18:52; the pattern is invented)
+        vec2 q = vL.xz / vI.xy, g = vL.xz / vec2(.145, .19); g.x += .5 * mod(floor(g.y), 2.); vec2 id = floor(g) + seed, f = abs(fract(g) - .5); float near = clamp(1.6 - px * 14., 0., 1.), h = hash12(id), h2 = hash12(id * 1.7 + 9.), r = length(vec2(q.x, (q.y - .2) * vI.y / vI.x)), edge = max(abs(q.x), abs(q.y));
+        vec3 a = h < .62 ? mix(vec3(1., .56, .19), vec3(1., .74, .36), h2) : h < .86 ? vec3(.46, .52, .92) : vec3(.62, .20, .09); a = mix(vec3(.84, .54, .32), a, .35 + .65 * near); a = mix(a, vec3(1., .66, .27), .8 * step(.76, edge)); a = mix(a, vec3(.40, .47, .86), .8 * smoothstep(.56, .48, r)); a = mix(a, vec3(1., .60, .22), .8 * smoothstep(.24, .16, r));
+        c = a * ROOMS * mix(.014, .0035, smoothstep(.03, .15, LAMPS)) * (.7 + .5 * vnoise(vL.xz * 2.3 + seed)) * (1. - .8 * near * max(smoothstep(.42, .48, f.x), smoothstep(.43, .48, f.y))) * (1. - .7 * near * smoothstep(.05, .02, abs(r - .52)));
+    }
     if (big) pass = vec3(.80, .79, .73);
     if (coat == 62) pass = vec3(.56, .64, .64);
     if (coat == 16 || coat == 19) pass = vec3(.56, .82, .76);

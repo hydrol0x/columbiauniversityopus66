@@ -23,7 +23,7 @@ static const float TOW = -PI / 2, TOE = PI / 2, TOS = 0, TON = PI;
 static float fit(const char* n, float h) { int id = W->proto(n); float z = 0; if (id >= 0) for (auto& v : W->protos[size_t(id)].lod[0].v) z = std::max(z, v.p.z); return z > 1 ? h / z : 1.f; }
 static const float KERB_LAMP = 10.9f, CORNER_LAMP = 10.2f, MEDIAN_LAMP = 9.35f, SIGNAL = 6.45f;
 static void lamp(float h, float x, float y, float yaw) {
-    float k = fit("nyc_lamp", h); put("nyc_lamp", x, y, yaw, {}, 0, k); for (int half : {-1, 1}) { vec3 l = glow("nyc_lamp", half) * k; if (l.z < 1) continue; float c = std::cos(yaw), s = std::sin(yaw); W->lights.push_back({{x + l.x * c - l.y * s, y + l.x * s + l.y * c, gz(x, y) + l.z - .15f}, half < 0 ? 24.f : 17.f, half < 0 ? vec3{1.f, .85f, .66f} : vec3{1.f, .66f, .34f}, half < 0 ? 9500.f : 4200.f}); }
+    float k = fit("nyc_lamp", h); put("nyc_lamp", x, y, yaw, {}, 0, k); for (int half : {-1, 1}) { vec3 l = glow("nyc_lamp", half) * k; if (l.z < 1) continue; float c = std::cos(yaw), s = std::sin(yaw); W->lights.push_back({{x + l.x * c - l.y * s, y + l.x * s + l.y * c, gz(x, y) + l.z - .15f}, half < 0 ? 24.f : 17.f, half < 0 ? vec3{1.f, .80f, .56f} : vec3{1.f, .66f, .34f}, half < 0 ? 9500.f : 4200.f, 0, half < 0 ? 7 : 0}); }
 }
 static void names(const char* side, float x, float y, float dx, float dy, float z) {        // the blade along Broadway points dy, the one along the side street dx
     put("blade_broadway", x, y + dy * .55f, PI / 2, {}, z); if (side) put(side, x + dx * .55f, y, 0, {}, z - .25f);
@@ -71,7 +71,7 @@ static void pavement(World& w) {
     for (auto& b : box) put("newsbox", b.x, b.y, b.x < -140 ? TOW : TOE, b.t); put("mailbox", -124.95f, -77.3f, TOE);
     for (int i = 0; i < 3; i++) put("bollard", -124.95f, -20.8f + i * .75f);
     put("bus_pole", kerbE(-121) + .5f, -121.6f, 0); put("bus_pole", kerbE(194) + .5f, 200.8f, 0); put("bus_pole", kerbW(176) - .5f, 169.0f, PI); put("bus_pole", kerbW(-143) - .5f, -142.8f, PI);
-    put("halal_cart", -158.4f, -86.9f, TOW); put("halal_cart", -123.7f, 156.5f, TOE); for (float y : {36.4f, 25.f, 62.f}) put("parking_sign", kerbW(y) - .42f, y, 0);
+    put("halal_cart", -158.4f, -86.9f, TOW); put("halal_cart", -123.7f, 156.5f, TOE);
 }
 // ---- things that lie in the ground --------------------------------------------------------
 static void decal(float x0, float y0, float x1, float y1, Mat mat, Tint t, float lift) {      // follows the surface in half-metre steps

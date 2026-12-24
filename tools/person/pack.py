@@ -1,10 +1,10 @@
 """The file the engine reads: assets/person/body.bin. Parts (head, hands, trousers ...) of 32-byte corners, each at up to three ranges, bound to the 44 bones.
 'BODY' u16 parts u16 bones; bones: 3 f32 place, i16 parent; parts: name, u8 layer, u8 kind, u8 ranges, per range u32 corners u32 indices, then all corners and all indices (u32).
 corner: 3 f32 place, normal 10:10:10:2, 2 u16 uv, 4 u8 bones, 4 u8 weights, u8 layer u8 kind u8 shade u8 tint"""
-import struct, numpy as np
+import os, struct, numpy as np
 from skeleton import *
 KIND = dict(plain=0, skin=1, hair=2, eye=3, denim=4, knit=5, shell=6, rubber=7, leather=8)
-TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, umbrella=5, cap=6, eyes=7, bare=0, tights=3, skirt=8, tail=2, tote=5, peak=6, bikeframe=5, caseshell=5, towel=5)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
+TINT = dict(head=0, hands=0, hair=1, brows=1, top=2, legs=3, shoes=4, bag=5, umbrella=5, cap=6, eyes=7, bare=0, tights=3, skirt=8, tail=2, tote=5, peak=6, helmet=6, bikeframe=5, caseshell=5, towel=5)      # which colour of PersonDraw a part takes; by the beginning of its name, else none
 def tint(name): return next((t for k, t in TINT.items() if name.startswith(k)), 7)
 def packn(n):
     q = np.round(np.clip(n, -1, 1) * 511).astype(int) & 1023; return (q[:, 0] | q[:, 1] << 10 | q[:, 2] << 20).astype('<u4')
@@ -36,6 +36,16 @@ def sleeves(v, w, J):
         a, b = J[ID['lowerarm' + s]], J[ID['hand' + s]]; T = ((v - a) @ (b - a)) / ((b - a) @ (b - a)); I = [ID[x + s] for x in ('lowerarm', 'lowerarm_twist', 'hand')]; S = w[:, I].sum(1); at = [.2, .3, .4, .5, .6, .75, .85, .95, 1.05, 1.15]
         q = np.stack([np.interp(T, at, y) for y in ([.92, .80, .65, .47, .33, .14, .02, 0, 0, 0], [.08, .20, .35, .53, .67, .86, .91, .80, .38, .02], [0, 0, 0, 0, 0, 0, .07, .20, .62, .98])], 1); k = (np.clip((T - .15) / .2, 0, 1) * (S > .02))[:, None]; w[:, I] = w[:, I] * (1 - k) + q * S[:, None] * k
     return w
+def evencuff(l, J):
+    """the edge of a long sleeve lies in one plane: no corner of the coarser mesh sticks out over the hand"""
+    for s, g in (('_l', 1), ('_r', -1)):
+        a, b = J[ID['lowerarm' + s]], J[ID['hand' + s]]; u = (b - a) / np.linalg.norm(b - a); L = np.linalg.norm(b - a); t = (l.v - a) @ u; r = np.linalg.norm(l.v - a - np.outer(t, u), axis=1); m = (np.asarray(l.w)[:, [ID[x + s] for x in ('lowerarm', 'lowerarm_twist', 'hand')]].sum(1) > .6) & (r < .09) & (t > .6 * L)
+        if m.sum() < 12: continue
+        e1 = np.cross(u, [1., 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(u, e1); mid = l.v[m & (t > t[m].max() - .06)].mean(0); w_ = l.v - mid; an = np.arctan2(w_ @ e2, w_ @ e1); X = np.stack([np.ones(len(an)), np.cos(an), np.sin(an), np.cos(2 * an), np.sin(2 * an)], 1); n = 24; at = ((an / (2 * np.pi) + .5) * n).astype(int) % n; top = np.array([k_[np.argmax(t[k_])] for k_ in (np.nonzero(m & (at == q))[0] for q in range(n)) if len(k_)])      # the lowest corner in each direction, and an even line through them
+        if len(top) < 12: continue
+        wt = np.ones(len(top))
+        for _ in range(12): q = np.linalg.lstsq(X[top] * wt[:, None], t[top] * wt, rcond=None)[0]; d_ = t[top] - X[top] @ q; wt = 1 / np.sqrt(np.maximum(np.abs(d_), .0005))
+        d_ = t - X @ q; over = np.where(m & (d_ > .0015), d_ - .0015, 0); l.v = l.v - np.outer(over if over.max() < .03 else 0 * over, u)
 def shortsleeve(v, w, J):
     """the lower half of a short sleeve and the arm in it move as one: below the armpit both follow the upper arm and its twist bone alone, by the place along the arm"""
     w = np.array(w, float); S = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1))
@@ -56,7 +66,7 @@ def order(tri, nv):
         if m[i] < 0: m[i] = k; k += 1
     inv = np.argsort(np.where(m < 0, 1 << 30, m), kind='stable')[:k]; return m[tri], inv
 def write(path, joints, parts, sole=.022):
-    with open(path, 'wb') as f:
+    with open(path + '.new', 'wb') as f:      # work trees share these files (hard links): never write into the old one
         f.write(struct.pack('<4sHH', b'BODY', len(parts), len(BONES)))
         for b in range(len(BONES)): f.write(struct.pack('<3fh', *(joints[b] + [0, 0, sole]), PARENT[b]))
         for name, layer, kind, lods in parts:
@@ -67,3 +77,4 @@ def write(path, joints, parts, sole=.022):
                 tri, inv = order(l.tri, len(l.v)); bi, bw = four(l.w[inv]); d = np.zeros(len(inv), np.dtype([('p', '<3f4'), ('n', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])); d['p'] = l.v[inv] + [0, 0, sole]; d['n'] = packn(l.n[inv]); d['uv'] = np.round(np.clip(l.uv[inv], 0, 1) * 65535); d['b'], d['w'] = bi, bw; d['x'][:, 0] = layer; d['x'][:, 1] = KIND[kind]; d['x'][:, 2] = l.shade[inv]; d['x'][:, 3] = tint(name); out.append((d, tri)); f.write(struct.pack('<II', len(d), tri.size))
             for d, tri in out: f.write(d.tobytes()); f.write(tri.astype('<u4').tobytes())
             print('%-10s layer %d %-7s %s triangles' % (name, layer, kind, [len(t) for _, t in out]))
+    os.replace(path + '.new', path)
