@@ -112,6 +112,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         float ch = q.flk - .22 * kept - (post ? .38 - .28 * ramp(.25, .02, p.z) : 0.) + .20 * (big - .5) + .10 * edge + .06 * hol, rust = smoothstep(.70, .73, ch), halo = smoothstep(.57, .72, ch);       // kept: some posts were painted lately
         alb = mix(alb, vec3(.045, .028, .020), halo * .30); alb = mix(alb, mix(vec3(.060, .029, .017), vec3(.112, .056, .029), q.mot), rust);
         alb = mix(alb, post ? vec3(.044, .043, .040) : vec3(.052, .040, .031), q.run * steep * .12); rough = .31 + .24 * (q.rgh - .5) + .26 * dust + .34 * rust + .08 * (big - .5); nk = .10 + .7 * halo; ao *= 1. - .25 * (halo - rust);
+        float chalk = (1. - .5 * kept) * (1. - rust) * (post ? .25 + .75 * smoothstep(.5, 1.3, p.z) : .3) * (.65 + .5 * big) * (1. - .5 * sat(up)); alb = mix(alb, vec3(.0225, .0196, .0176) * min(tint, vec3(1.2)), .6 * chalk); rough += .25 * chalk;      // old paint goes dull and brown where nobody leans on it; foot and ledges are rubbed bright (autumn film 164, 1462)
         if (dist < 5.) { vec3 sag = vec3(0.); ironUsed(p, n, p.z, kept, dist, alb, rough, sag); dn = (dn * nk + sag) / nk; }
     } else if (IS(SASHM) || IS(PAINTM)) {                                                      // window frames, doors, panels: aged paint, washed by rain, dirt where it settles
         alb = base * tint; float lightp = ramp(.02, .25, tl), dirt = q.run * steep * (.06 + .30 * big) + ramp(.55, .10, q.mot) * .16 + .30 * hol;

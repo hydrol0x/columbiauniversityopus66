@@ -59,10 +59,10 @@ float zoneOf(vec2 p, vec4 r) { vec2 d = min(p - r.xz, r.yw - p); return smoothst
 // The paving was laid and mended at different times, and its red differs from court to court: measured on the autumn film in sun and shade, area by area. Low Plaza is an even crimson with fine pale joints; along College Walk and to the north it is greyer.
 // mean: colour of the sheet as a whole, j: 1 in a joint
 void brickArea(vec2 p, bool deck, vec3 mean, float j, inout vec3 alb) {
-    if (deck) { if (p.x > 115.) alb *= vec3(.86, .90, .86); return; }
+    if (deck) { if (p.x > 115.) alb *= vec3(.80, .895, .88); return; }
     float low = zoneOf(p, vec4(-46., 46., -106., -38.)), w = zoneOf(p, vec4(-120., 118., -142., -106.));
-    vec3 k = mix(vec3(1.), vec3(.90, 1.06, 1.16), w); k = mix(k, vec3(1.13, 1.17, 1.20), zoneOf(p, vec4(46., 115., -106., 60.))); k = mix(k, vec3(.97, 1.10, 1.22), zoneOf(p, vec4(-120., 115., 60., 215.)));
-    k = mix(k, vec3(1.13, 1.13, 1.11), zoneOf(p, vec4(-120., -46., -106., 60.))); k = mix(k, vec3(1.06, 1.03, 1.05), zoneOf(p, vec4(-120., 66., -265., -142.))); k = mix(k, vec3(1.06, .90, .93), low);
+    vec3 k = mix(vec3(1.), vec3(.90, 1.06, 1.16), w); k = mix(k, vec3(1.18, 1.09, 1.00), zoneOf(p, vec4(46., 115., -106., 60.))); k = mix(k, vec3(.83, 1.04, 1.27), zoneOf(p, vec4(-120., 115., 63., 215.)));
+    k = mix(k, vec3(1.05, 1.11, 1.17), zoneOf(p, vec4(-120., -46., -106., 60.))); k = mix(k, vec3(1.06, 1.03, 1.05), zoneOf(p, vec4(-120., 66., -265., -142.))); k = mix(k, vec3(.86, .92, 1.08), zoneOf(p, vec4(-120., -66., -166., -138.))); k = mix(k, vec3(1.02, .86, .90), low);
     if (low > 0.) { alb = mix(alb, mean, .62 * low * (1. - j)); alb = mix(alb, vec3(.34, .285, .265), low * j * (.30 + .55 * smoothstep(.30, .62, vnoise(p * .37 + 5.) * .6 + vnoise(p * 1.9) * .4))); } alb *= k;
 }
 bool gBorder = false;      // the brick belongs to the courses along a kerb
