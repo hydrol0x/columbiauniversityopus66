@@ -35,7 +35,7 @@ void init() {
     auto& S = W->feat["street"]; for (size_t k = 0; k < S.size(); k++) { vec2 q{S[k][1].f(), S[k][2].f()}; const std::string& s = S[k][0].s; if (s == "hydrant") hyd.push_back(q); if (s == "busstop") stops.push_back(q); if (s == "signal") sig.push_back(q); }
 }
 bool onCrossing(vec2 p, vec2 d, float hl, float hw) { int n = 0; vec2 l{-d.y, d.x}; for (float a = -hl - .8f; a <= hl + .8f; a += .5f) for (float b = -hw; b <= hw; b += .45f) { vec2 q = p + d * a + l * b; int i = int((q.x - M.x0) / M.st), j = int((q.y - M.y0) / M.st); if (i >= 0 && j >= 0 && i < M.w && j < M.h) n += bars[size_t(j) * M.w + i]; } return n > 9; }
-bool mayPark(vec2 p, vec2 d, float hl) {
+bool mayPark(vec2 p, vec2 d, float hl) { if (p.x > 137 && p.x < 143.5f && p.y > 108 && p.y < 130) return false; /* hire bicycles, area_clutter.cpp */
     for (auto& c : KEEP_CLEAR) { const vec2 e{std::fabs(d.x) * hl, std::fabs(d.y) * hl}; if (p.x + e.x > c.x0 && p.x - e.x < c.x1 && p.y > c.y0 && p.y < c.y1) return false; }
     for (auto q : hyd) { vec2 e = q - p; if (std::fabs(cross(e, d)) < 5 && std::fabs(dot(e, d)) < hl + 3.3f) return false; } for (auto q : stops) { vec2 e = p - q; float a = dot(e, d); if (std::fabs(cross(e, d)) < 6 && a > -24 && a < 6) return false; }
     for (auto q : sig) if (length(q - p) < 11 + hl) return false;
