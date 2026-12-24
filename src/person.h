@@ -9,7 +9,7 @@ enum PersonPart { PP_SUMMER, PP_AUTUMN, PP_WINTER };    // what somebody wears
 struct PersonDraw {
     vec3 at, at0; float yaw = 0, yaw0 = 0;              // the point between the feet and where the body looks, now and in the frame before
     Bones now, before; float height = 1;                // height: 1 is 1.75 m
-    uint8_t outfit = PP_SUMMER, build = 0, hair = 0; bool noHead = false /* seen through its own eyes: the head only throws a shadow */, bag = false, capOn = false;
+    uint8_t outfit = PP_SUMMER, build = 0, hair = 0; bool noHead = false /* seen through its own eyes: the head only throws a shadow */, bag = false, capOn = false; uint8_t thing = 0 /* in the right hand: 1 telephone, 2 cup, 3 umbrella */; bool muffs = false /* headphones */;
     vec3 skin{1, 1, 1}, hairC{1, 1, 1}, top{1, 1, 1}, legs{1, 1, 1}, shoes{1, 1, 1}, bagC{1, 1, 1}, cap{1, 1, 1};      // what the colours of the textures are multiplied with; those of cloth are nearly white
 };
 struct PersonIn { float speed = 0, phase = 0 /* 0 left heel down, .5 right */, time = 0 /* seconds, for standing */, lookYaw = 0, lookPitch = 0 /* of the head against the hips, radians, left and up */; bool back = false; int clip = -1 /* play this one instead, at phase */; float clipW = 1 /* how much of it, the rest is the gait */; int over = -1; float overW = 1 /* a clip whose right arm is laid over the pose: something is held */; int build = 0 /* whose bones: PersonDraw::build */; };
@@ -20,10 +20,13 @@ vec3 personSkin(int build);                              // what its skin is mul
 int personBuilds();                                     // how many bodies there are; 0 is the player's, the others come from cast.bin
 int personClip(const char* name); float personClipTime(int clip);      // -1: none; seconds of one round
 bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w);      // "person ..." in lists of --shots, see person.cpp
+struct PeopleCost { bool on = false; int draws = 0, tris = 0; double see = 0, shade = 0; };      // what drawing people costs, in milliseconds of the card; only while a test asks ("cost" in a list of --shots)
+extern PeopleCost gPeopleCost;
 // The player's own body: reads the Walker once a frame and keeps what it needs from frame to frame.
 struct Figure {
     bool show = true, bagOn = true; int outfit = -1 /* PersonPart; -1: what the day of the year asks for */; float day = 0;      // for the settings panel; day 0..364
     PersonDraw d; void step(const Walker& w, float dt); bool seen(const Walker&) const { return show && !hidden; }
+    float knee(int leg) const;      // its bend in degrees
     vec3 sole(int foot, bool ball, bool before = false) const;      // where the shoe touches the ground: tests measure with it how far feet slide
 private:
     struct Foot { vec3 at; float yaw = 0, tw = 0 /* turned against its clip */, clear = 0; vec3 pull /* how far the lock draws the foot from its clip */; vec3 floor{0, 0, 1}, up{0, 0, 1} /* slope under it, and how far it has given in to that */; bool down = false, heel = false, set = false; float t = 1 /* of a small step on the spot */; vec3 from; float fromYaw = 0, z = 0, z0 = 0; } foot[2];

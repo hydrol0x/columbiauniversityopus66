@@ -271,7 +271,10 @@ def stop_name(t):
     return f
 
 # ---- subway entrance ------------------------------------------------------------------------------------------------
-def subway_entrance():
+def subway_110():
+    """the same stair at 110th Street under its own name"""
+    return subway_entrance(("Cathedral Pkwy", "(110 St) Station"))
+def subway_entrance(name=("116 Street Station", "Columbia University")):
     """116 Street kiosk-less stair: opening 1.76 x 4.95 m (x -0.88..0.88, y -2.65..2.53); street end at -y; needs a hole in the pavement"""
     b = B(40); c = B(30); C = ("SASH", (31, 73, 63)); CB = ("SASH", (44, 44, 46)); W, D = 2.2, 5.5; xr = W / 2 - .11; y0, y1 = -D / 2 + .11, D / 2 - .11; q0 = L.Q == 0
     # dark stone curb on three sides
@@ -301,7 +304,7 @@ def subway_entrance():
                 with b.at(x, y): b.text(t, sz, "SIGN", align="LEFT")
             if bullet:
                 with b.at(*bullet[:2]): disc(b, bullet[2], (22, 14, 8)[L.Q], ("SIGN", (238, 53, 46)), .0015); b.text("1", bullet[2] * 1.5, "SIGN", z=.003, bold=True)
-    with b.at(0, D / 2 - .01, 0, rz=180): sign(1.72, .84, .42, (("116 Street Station", .165, -.8, .2), ("Columbia University", .165, -.8, .02)), (-.7, -.24, .105))
+    with b.at(0, D / 2 - .01, 0, rz=180): sign(1.72, .84, .42, ((name[0], .165, -.8, .2), (name[1], .165, -.8, .02)), (-.7, -.24, .105))
     for s in (-1, 1):
         with b.at(s * (xr + .05), ys[2] + (ys[3] - ys[2]) / 2, 0, rz=90 * s): sign(.9, .3, .93, (("Subway", .17, -.36, -.012),))
     # globe standards at the street end
@@ -467,6 +470,7 @@ T = dict(
     trash_nyc=dict(fn=trash_nyc, dist=(14, 45, 240), views=[{}, {"d": (.4, -1, 1.)}]),
     bus_shelter=dict(fn=bus_shelter, dist=(30, 90, 400), views=[{}, {"d": (.7, -1, .1)}, {"d": (.8, .7, .2)}]),
     subway_entrance=dict(fn=subway_entrance, dist=(28, 85, 400), ao=2., views=[{"d": (-.8, -1, .5), "nog": True, "r": 3.6, "look": (0, 0, .9)}, {"d": (.6, 1, .3), "nog": True, "r": 3.2, "look": (0, .6, 1.)}, {"d": (0, -1, .9), "nog": True, "r": 2.6, "look": (0, -.6, .0)}]),
+    subway_110=dict(fn=subway_110, dist=(28, 85, 400), ao=2., views=[{}]),
     newsbox=dict(fn=newsbox, dist=(18, 50, 220), views=[{}, {"d": (.6, -1, .6)}]),
     planter_tree_pit=dict(fn=planter_tree_pit, dist=(20, 55, 260), views=[{}]),
     muni_meter=dict(fn=muni_meter, dist=(20, 55, 240), views=[{}, {"look": (0, 0, 1.4), "r": .5}]),
