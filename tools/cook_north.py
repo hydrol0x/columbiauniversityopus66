@@ -74,7 +74,7 @@ def feet():      # outlines of the houses that the engine builds; what has been 
         m = struct.unpack_from("<i", d, p)[0]; p += 4
         for _ in range(m):
             t, k = chr(d[p]), d[p + 1]; p += 2
-            if t in "GR" and k > 2 and 600 < cy < 980 and b not in (1091635, 1059981): g = Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0); out.append(g)
+            if t in "GR" and k > 2 and 600 < cy < 980 and b not in (1091635, 1059981, 1000000): g = Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0); out.append(g)
             p += k * 6
     return unary_union(out).buffer(-.35)
 foot = feet()
@@ -97,6 +97,7 @@ def drape(g, up, deck=False):      # every surface is cut along the same lines, 
             for j in range(math.floor(y0 / cell), math.ceil(y1 / cell)):
                 for r in polys(col.intersection(box(i * cell, j * cell, (i + 1) * cell, (j + 1) * cell))):
                     if r.area < 1e-2: continue
+                    if cell > 4 and r.bounds[0] == -300: r = Polygon([v for u, w in zip(r.exterior.coords, r.exterior.coords[1:]) for v in ((u, (-300, j * cell + 4)) if u[0] == w[0] == -300 and min(u[1], w[1]) < j * cell + 4 < max(u[1], w[1]) else (u,))], r.interiors)      # the corners of the finer cells next door
                     V, T = earcut.triangulate(r); Z = [H(x, y, deck) + (kerbh(x, y) if up else 0) for x, y in V]
                     for a, b, c in T: out.append((*V[a], Z[a], *V[b], Z[b], *V[c], Z[c]))
     return out
