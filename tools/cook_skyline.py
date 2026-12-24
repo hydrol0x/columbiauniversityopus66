@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from frame import sp2loc, ll2loc, FT, _T, _c, _s, OX, OY
 T0 = time.time(); RAW, WRAW, OUT = sys.argv[1:4]
 def say(*a): print(f"{time.time() - T0:6.1f}", *a, flush=True)
-NEAR = (-640., -950., 620., 900.)                      # the blocks which city.cpp and its finer relatives build
+NEAR = (-640., -950., 620., 980.)                      # the blocks which city.cpp and its finer relatives build
 BOX = (-6200., -13200., 9000., 9300.)
 VIEW = [(0, 0, 230), (-100, 200, 150), (80, -140, 145), (0, -400, 145), (60, -160, 160), (-470, -100, 60), (285, -36, 60), (285, 200, 100), (-130, 80, 130), (-250, 500, 120), (100, 600, 120)]
 PX = .00055                                            # one pixel of a 1080 line picture through a lens of 34 degrees, in radians
