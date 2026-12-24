@@ -23,7 +23,7 @@ const Look LOOK[] = {
     {"Pret A Manger", nullptr, 'f', BLACK, {44, 45, 48}, WHITE, T_HELV, .3f, nullptr, 0, {}, EMPTY, 7.4f, PAPER | BARE},
     {"Morton Williams", "MORTON WILLIAMS   SUPERMARKET", 'a', BRONZE, {120, 108, 100}, {206, 26, 44}, T_GEO, .50f, nullptr, 'l', {128, 116, 108}, FOOD, 30, PAPER | BLADE},
     {"Haji's Famous Deli", "Haji's", 'a', BLACK, {24, 92, 74}, WHITE, T_SERIF, .40f, nullptr, 'a', {22, 104, 82}, FOOD, 3.2f, 0},
-    {"Arts & Crafts Beer Parlor", nullptr, 'g', BLACK, {60, 34, 36}, CREAM, T_SERIF, .2f, nullptr, 'a', {126, 34, 54}, TABLES, 5, LAMPS},
+    {"Arts & Crafts Beer Parlor", nullptr, 'g', BLACK, {60, 34, 36}, CREAM, T_SERIF, .2f, nullptr, 'a', {98, 32, 46}, TABLES, 5, LAMPS},
     {"Village Copier", "VILLAGE COPIER", 'a', ALU, {34, 66, 140}, WHITE, T_HELV, .34f, "COPIES   PRINTING   BINDING", 0, {}, COUNTER, 7, GATE},
     {"South of the Clouds", "SOUTH OF THE CLOUDS", 'g', BLACK, {36, 36, 40}, CREAM, T_GILL, .24f, nullptr, 'a', {34, 34, 38}, TABLES, 7, 0},
     {"Town Drug Pharmacy", "Town Drug Pharmacy", 'a', ALU, {26, 26, 30}, WHITE, T_SERIF, .44f, nullptr, 0, {}, PHARMACY, 9, GATE},
@@ -69,9 +69,10 @@ const std::vector<Laid>& laid() { static const std::vector<Laid> T = {
     {1059499, 3, {{.5f, 8.6f, 's', look("South of the Clouds")}, {9.3f, 12.0f, 's', &PLAIN[0]}, {12.6f, 14.4f, 'd', nullptr}, {15.0f, 22.4f, 's', look("Village Copier")}}},      // tour 962 s
     {1057032, 1, {{2.f, 9.6f, 's', &PLAIN[1]}, {10.6f, 18.2f, 's', &PLAIN[1]}, {19.9f, 21.9f, 'D', nullptr}, {23.4f, 31.f, 's', &PLAIN[1]}, {33.6f, 45.2f, 's', look("Strokos Deli")}}},      // oct23 596 to 620 s
 }; return T; }
+#include "shops_north.inl"
 struct Named { const Look* L; vec2 p; bool used = false; };
 const Look* mute(const Look* l) { static std::map<const Look*, Look> M; auto i = M.find(l); if (i == M.end()) { Look q = *l; q.text = q.sub = nullptr; q.fl &= ~(BLADE | HATCH | BOARD); i = M.emplace(l, q).first; } return &i->second; }      // a second front of the same shop, without its name
-std::vector<Named>& named(World& w) { static std::vector<Named> T; static bool made = false; if (made) return T; made = true; auto& N = w.feat["names"]; for (size_t k = 0; k < N.size(); k++) for (auto& l : LOOK) if (N[k][0].s.compare(0, strlen(l.name), l.name) == 0) { T.push_back({&l, {N[k][1].f(), N[k][2].f()}}); break; } bool tom = false; for (auto& t : T) tom |= !strcmp(t.L->name, "Tom's Restaurant"); if (!tom) T.push_back({look("Tom's Restaurant"), {-116, -416}}); return T; }
+std::vector<Named>& named(World& w) { static std::vector<Named> T; static bool made = false; if (made) return T; made = true; auto& N = w.feat["names"]; for (size_t k = 0; k < N.size(); k++) for (auto& l : LOOK) if (N[k][0].s.compare(0, strlen(l.name), l.name) == 0) { T.push_back({&l, {N[k][1].f(), N[k][2].f()}}); break; } bool tom = false; for (auto& t : T) tom |= !strcmp(t.L->name, "Tom's Restaurant"); if (!tom) T.push_back({look("Tom's Restaurant"), {-116, -416}}); for (auto& q : NORTH) T.push_back({&q.l, q.p}); return T; }
 
 // ---- parts -----------------------------------------------------------------------------------------------------------------------
 using P = Kit::P;
@@ -116,6 +117,7 @@ void parts(World& w) {
 }
 struct Line { float u, z, y; std::string s; Type t; bool slope = false; };      // slope: lies on the cloth of an awning
 }  // namespace
+std::vector<vec2> northShops() { std::vector<vec2> v; for (auto& q : NORTH) v.push_back(q.p); return v; }
 bool onAvenue(const Face& f) { const float x = f.o.x; const int s = sideOf(f); return std::fabs(std::remainder(f.yaw, PI) ) > 1.3f && f.o.y > -606 && f.o.y < 450 && ((s == 1 && (std::fabs(x + 165) < 2 || std::fabs(x - 118.4f) < 2)) || (s == 3 && (std::fabs(x + 118.8f) < 2 || std::fabs(x - 149.8f) < 3))); }
 bool shopWall(World& w, int bin, const Face& F, bool guess) {
     static const int NO[] = {1057367 /* Broadway Presbyterian Church */, 1084028 /* St Luke's */, 1087901 /* School of Social Work */, 1057007, 1057049 /* Hogan Hall */}; for (int b : NO) if (b == bin) return false; const int side = sideOf(F); if (bin == 1056058 && (side != 3 || F.o.y < -130)) return false;      // the south half of that lot is a building of its own, plain brick
