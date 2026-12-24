@@ -125,7 +125,7 @@ def z_deck(x, y):  return lerp(y, DKY, [lerp(x, DKX, r) for r in DKZ])
 def z_slabs(x, y): return lerp(y, [138, 144, 150, 156, 164, 169, 176, 182, 191], [46.90, 46.89, 46.875, 46.865, 46.865, 46.88, 46.885, 46.885, 46.25]) + lerp(x, [-30, -26], [0, .03])
 def z_pwalk(x, y): return lerp(y, [173.2, 180.5], [lerp(x, [-94, -84, -70, -67.9, -57.6, -54, -44, -38], [46.92, 46.90, 46.89, 46.89, 46.86, 46.85, 46.87, 46.885]), 46.90])      # the bricks along Pupin
 def z_pmat(x, y):  return lerp(max(-67.4 - x, x + 58.2, 0), [0, .55], [46.915, z_pwalk(x, y)])                                             # the red mat before its doors, a little higher, sloped at the sides
-def z_nwcon(x, y): return lerp(x, [-98.4, -97.6, -95.2, -94.55], [47.05, 47.05, 46.96, 46.95 if y > 146 else 46.98])                       # the pale strip before the Northwest Corner Building falls towards the deck
+def z_nwcon(x, y): return lerp(x, [-98.4, -97.6, -95.2, -94.55], [47.05, 47.05, 46.96, lerp(y, [143, 149], [46.98, 46.95])])                       # the pale strip before the Northwest Corner Building falls towards the deck
 def z_north(x, y):
     if x > -36.27: return z_slabs(x, y)
     d = z_deck(x, y); z = [d]
