@@ -37,7 +37,7 @@ def ways(t, L0, n, reach, spread, order=2, wob=.05, deep=.12, side=.55, up=.05, 
             l = R * r.uniform(.75, 1.15) * (1.05 - .5 * u ** 2); z = z0 + r.normal(0, deep); q = t.way(w[i], unit(e + V(0, 0, z / max(.05, l))), l, 9, wob * 1.2, up, V(0, 0, -hang * .16)); out.append((q, k))
             if k < order: branch(q, k + 1, max(1, int(m * side)), R * .52, z)
     branch(out[0][0], 1, n, reach, 0); return out
-def woods(t, W, r0, col=(.33, .28, .20)):
+def woods(t, W, r0, col=(.25, .24, .125)):
     for w, k in W: t.wood(w, r0 * .58 ** k, r0 * .58 ** k * .5, col)
 def beside(d, a, z): return V(d[0] * math.cos(a) - d[1] * math.sin(a), d[0] * math.sin(a) + d[1] * math.cos(a), z)
 def lobed(seed, size, L0, n, step, order, reach, deep, cols, kind="plane", stalk=(.25, .5), tilt=.5, hang=.5, pairs=False, rough=.42, r0=.0042, tuft=.5):
@@ -79,7 +79,7 @@ def locust(seed, size=.60):
                 for m in (-1, 1): t.leaf(g, unit(b * m + h * .28 + V(*r.normal(0, .08, 3))), up + V(*r.normal(0, .25, 3)), l, l * .40, OVAL, col * r.uniform(.9, 1.1), None, .12, .15, 0, 0, .15, 0, rough=.40, nu=5, wide=(-1, -.5, 0, .5, 1))
     return t
 def ginkgo(seed, size=.50):
-    t = Twig(size, seed); r = t.r; W = ways(t, size * .86, 5, .22, .75, 1, .03, .04); woods(t, W, .0040, (.40, .36, .28))
+    t = Twig(size, seed); r = t.r; W = ways(t, size * .86, 5, .22, .75, 1, .03, .04); woods(t, W, .0040, (.30, .32, .17))
     for w, o in W:
         for p, d, u in t.along(w, .034, .05, 1.):
             for j in range(5):

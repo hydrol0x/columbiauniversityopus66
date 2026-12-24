@@ -72,14 +72,14 @@ def cook(name, make, k):
         n = noise(6, 5, 4) * .5 + cv2.resize(np.random.default_rng(3).random((8, 200)).astype(np.float32), (M, M), interpolation=cv2.INTER_CUBIC) * .8 - .4; c = np.clip(1 + .22 * n, .4, 1.6)[..., None] * np.array((1.02, 1., .95)); return np.clip(c / 2, 0, 1) ** .5, np.ones((M, M)), np.full((M, M), .5), np.full((M, M), .5), np.full((M, M), .8), np.zeros((M, M))
     m, v = make(); m = m.astype(np.float32); hurt = name.endswith("2"); inside = dist(m > .5); rim = np.exp(-inside / .012); net = cells(1500, k + 40) if name != "pinnate" else np.zeros((M, M), np.float32); spot = noise(7, k + 60, 4); fine = noise(60, k + 80, 2); vs = cv2.GaussianBlur(v, (0, 0), 1.5); near = cv2.GaussianBlur(v, (0, 0), 14)
     # upper face: veins a little paler and yellower, the blade between them deeper towards the middle, mottled; margin thin
-    base = 1 + .07 * spot + .05 * fine - .10 * net - .16 * np.clip(near * 2, 0, 1); c = base[..., None] * np.ones(3); c = c * (1 - vs[..., None]) + vs[..., None] * np.array((1.55, 1.38, 1.30)); c *= (1 + rim * .10)[..., None]
-    thin = np.clip(1.02 - .80 * vs - .22 * net * (1 - vs) + .06 * spot + .05 * fine + .12 * rim, .05, 1.25) / 1.25; brown = np.zeros((M, M), np.float32)
+    base = 1 + .035 * spot + .03 * fine - .06 * net - .16 * np.clip(near * 2, 0, 1); c = base[..., None] * np.ones(3); c = c * (1 - vs[..., None]) + vs[..., None] * np.array((1.55, 1.38, 1.30)); c *= (1 + rim * .10)[..., None]
+    thin = np.clip(1.02 - .80 * vs - .16 * net * (1 - vs) + .035 * spot + .03 * fine + .12 * rim, .05, 1.25) / 1.25; brown = np.zeros((M, M), np.float32)
     if hurt:      # a few holes with a brown edge, a dry tip, rusty spots
         r = np.random.default_rng(k * 7 + 1); ys, xs = np.where(inside > .02)
         for _ in range(7): j = r.integers(len(ys)); d = np.hypot((X - X[ys[j], xs[j]]) / 2, Y - Y[ys[j], xs[j]]) + .007 * noise(30, int(r.integers(9999)), 1) * .5; R = r.uniform(.008, .030); m = np.where(d < R, 0, m); brown = np.maximum(brown, np.exp(-np.clip(d - R, 0, 1) / .007))
         for _ in range(14): j = r.integers(len(ys)); d = np.hypot((X - X[ys[j], xs[j]]) / 2, Y - Y[ys[j], xs[j]]); brown = np.maximum(brown, .8 * (d < r.uniform(.003, .010)))
-        brown = np.maximum(brown, np.clip((Y + .05 * spot - .84) / .05, 0, 1)); brown = np.maximum(brown, np.clip(rim * 1.6 - .7 + .35 * spot, 0, 1) * .8)
-    else: brown = np.clip(rim * 1.2 - 1.0 + .22 * spot, 0, 1) * .6
+        brown = np.maximum(brown, np.clip((Y + .05 * spot - .84) / .05, 0, 1)); brown = np.maximum(brown, np.clip(rim * 1.6 - .7 + .2 * spot, 0, 1) * .5)
+    else: brown = np.clip(rim * 1.1 - 1.0 + .15 * spot, 0, 1) * .6
     c = c * (1 - brown[..., None]) + brown[..., None] * np.array((2.3, 1.0, .9)) * (.8 + .2 * fine[..., None].clip(-1, 1)); thin = thin * (1 - .72 * brown)
     h = -.9 * vs + .35 * np.clip(near * 2, 0, 1) - .10 * net + .10 * cv2.GaussianBlur(spot, (0, 0), 6); gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=5) / 16, cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=5) / 16; s = 2.2; nx, ny = -gx * s, gy * s; q = np.sqrt(1 + nx * nx + ny * ny); rough = np.clip(.40 + .05 * spot + .10 * vs + .25 * brown, .2, .9)
     return np.clip(c / 2, 0, 1) ** .5, m, nx / q * .5 + .5, ny / q * .5 + .5, rough, thin

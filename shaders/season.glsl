@@ -29,7 +29,7 @@ void turnSpray(inout vec3 p, inout vec2 uv, out vec3 face, vec3 e, float s0, out
     vec3 u = normalize(cross(d, abs(d.z) < .9 ? vec3(0., 0., 1.) : vec3(1., 0., 0.))), w = cross(d, u); float r = float(a >> 13) / 512. * 6.2831853, L = float((b >> 13) & 1023) / 1023. * 4.; vec3 s = u * cos(r) + w * sin(r); face = cross(s, d); near = false;
     uv = vec2((a >> 1) & 1, (b >> 1) & 1) * .5 + .002 + co * .496;
 #ifndef SHADOW
-    vec3 c = p - (s * (co.x - .5) + d * (.5 - co.y)) * L, v = e / s0 - c; float far = length(v), on = smoothstep(4., 9., far); near = far * s0 < 8. - 1.6 * fract(CE.x * 157.7); v /= max(far, .01);
+    vec3 c = p - (s * (co.x - .5) + d * (.5 - co.y)) * L, v = e / s0 - c; float far = length(v), on = smoothstep(4., 8., far); near = far * s0 < 7. - 1.4 * fract(CE.x * 157.7); v /= max(far, .01);
     vec3 d2 = normalize(d - v * dot(d, v) * .62 * on), h = cross(d2, v); h /= max(length(h), 1e-3); vec3 f = cross(h, d2), s1 = s - d2 * dot(s, d2); float q = atan(dot(s1, f), dot(s1, h)); q -= .66 * on * sin(2. * q); vec3 s2 = h * cos(q) + f * sin(q);
 #ifdef SPRIG
     vec3 f2 = cross(s2, d2); n = s2 * aN.x + d2 * aN.y + f2 * aN.z; p = c + (s2 * aP.x + d2 * (aP.y - .5) + f2 * aP.z) * L + n * (aE.y * L * .05 * (sin(TIME * (5. + 3. * aE.z) + aE.z * 91. + dot(c, vec3(1.7))) * (.6 + .4 * sin(TIME * .9 + dot(c, vec3(.6))))));      // every leaf trembles on its own stalk
