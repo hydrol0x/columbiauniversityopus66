@@ -25,6 +25,10 @@ void things(World& w) {
     // the sign of the park on the fence beside the gate, read from the Drive
     { auto& m = w.st; const float x = -309.18f, y = 491.2f, z = w.groundZ(-310.5f, y); m.frame({x, y, z}, -PI / 2); m.tint = {30, 62, 46}; m.box({-.62f, -.03f, .72f}, {.62f, 0, 1.36f}, M_PAINT); m.tint = {226, 222, 204}; for (float s : {-1.f, 1.f}) { m.box({s * .585f - .006f, -.0325f, .755f}, {s * .585f + .006f, -.029f, 1.325f}, M_PAINT, 8 | 16 | 32); m.box({-.585f, -.0325f, 1.04f + s * .285f - .006f}, {.585f, -.029f, 1.04f + s * .285f + .006f}, M_PAINT, 8 | 16 | 32); } Type t; t.ink = {226, 222, 204}; t.cap = .115f; t.fit = .92f; type(m, ahead(0, -.0315f, 1.12f), "Sakura Park", t); t.cap = .042f; t.fit = .74f; type(m, ahead(0, -.0315f, .97f), "City of New York", t); type(m, ahead(0, -.0315f, .87f), "Parks & Recreation", t); m.tint = {}; m.frame({0, 0, 0}); }
 }
+void island(World& w) {      // planted triangle where the lower drive leaves: low shrubs, taller in the middle
+    Rng g(524); const vec2 T[3] = {{-323.6f, 536.f}, {-317.4f, 537.2f}, {-321.4f, 525.4f}}; for (int k = 0; k < 46; k++) { float a = g.f(), b = g.f(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const vec2 p = T[0] + (T[1] - T[0]) * a + (T[2] - T[0]) * b, c = (T[0] + T[1] + T[2]) * (1 / 3.f); const float in = clampf(1 - length(p - c) / 5.5f, 0, 1); const int q = g.i(10); plant(w, q < 3 ? "euonymus" : q < 5 ? "barberry" : q < 8 ? "yewloose" : "azalea", p.x, p.y, g.range(.45f, .7f) + .25f * in, g.range(.5f, .8f) + .7f * in, q < 5 ? Tint{255, 250, 190} : Tint{}); }
+    for (vec2 p : {vec2{-326.4f, 575}, {-325.8f, 597}, {-326.0f, 590}, {-324, 603}}) plant(w, "holly", p.x, p.y, 1.3f, 1.9f);      // evergreens on the bank behind the fence
+}
 void build(World& w) { urn(w); if (owned(1090100)) things(w); }
-Own reg({}, build, 1);
+Own reg({}, build, 1), regP({}, island, 2);
 }

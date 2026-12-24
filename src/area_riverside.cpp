@@ -30,6 +30,7 @@ void riversideCut(World& w, const std::vector<vec2>& poly) {
     for (auto& kv : S) { auto& s = kv.second; Surf n; n.v = s.v; for (size_t k = 0; k + 2 < s.i.size(); k += 3) { vec3 a = s.v[s.i[k]], b = s.v[s.i[k + 1]], c = s.v[s.i[k + 2]]; std::vector<SurfTri> o; cut(a, b, c, o); if (o.size() == 1 && o[0].a.x == a.x && o[0].b.x == b.x && o[0].c.x == c.x && o[0].a.y == a.y && o[0].b.y == b.y && o[0].c.y == c.y) { n.i.insert(n.i.end(), {s.i[k], s.i[k + 1], s.i[k + 2]}); continue; } for (auto& t : o) for (vec3 p : {t.a, t.b, t.c}) { n.i.push_back(uint32_t(n.v.size())); n.v.push_back(p); } } s = std::move(n); }
 }
 void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t) { auto& s = S[name]; auto& g = w.ground[name]; for (auto& q : t) { g.push_back(q); for (vec3 p : {q.a, q.b, q.c}) { s.i.push_back(uint32_t(s.v.size())); s.v.push_back(p); } } }
+float northShift(const World& w, float x, float y);      // area_north.cpp
 void riversideLoad(World& w) {
     Reader r; if (!readAny("riverside_z", r.d)) { fprintf(stderr, "missing assets/world/riverside_z.bin\n"); return; }
     Terrain::Grid g; g.x0 = r.get<float>(); g.y0 = r.get<float>(); g.st = r.get<float>(); g.w = r.get<int>(); g.h = r.get<int>(); g.z.resize(size_t(g.w) * g.h); memcpy(g.z.data(), &r.d[r.p], g.z.size() * 4);
@@ -39,7 +40,11 @@ void riversideLoad(World& w) {
     r = Reader(); if (!readAny("riverpark", r.d)) { fprintf(stderr, "missing assets/world/riverpark.bin\n"); return; }
     J = Json::parse(readText(assetPath("assets/world/riverside.json"))); S.clear(); foot.clear();
     int n = r.get<int>(); for (int k = 0; k < n; k++) { std::string nm = r.str(); Surf s; int nv = r.get<int>(); s.v.resize(size_t(nv)); memcpy(s.v.data(), &r.d[r.p], size_t(nv) * 12); r.p += size_t(nv) * 12; int ni = r.get<int>(); s.i.resize(size_t(ni)); memcpy(s.i.data(), &r.d[r.p], size_t(ni) * 4); r.p += size_t(ni) * 4; S[nm] = std::move(s); }
+    {   // the bank between the two roadways north of 122nd Street is wooded
+        auto& a = S["rp_grass"]; auto& b = S["rp_wood"]; std::vector<uint32_t> stay; for (size_t k = 0; k + 2 < a.i.size(); k += 3) { const vec3 p[3] = {a.v[a.i[k]], a.v[a.i[k + 1]], a.v[a.i[k + 2]]}, c = (p[0] + p[1] + p[2]) * (1 / 3.f); if (c.x > -334 && c.x < -317 && c.y > 551) for (vec3 q : p) { b.i.push_back(uint32_t(b.v.size())); b.v.push_back(q); } else stay.insert(stay.end(), {a.i[k], a.i[k + 1], a.i[k + 2]}); } a.i.swap(stay); }
     n = r.get<int>(); std::vector<vec3> cf; for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); for (vec3 v : {vec3{q[0], q[1], q[2]}, vec3{q[4], q[5], q[6]}, vec3{q[4], q[5], q[7]}, vec3{q[0], q[1], q[3]}}) cf.push_back(v); }
+    for (auto& kv : S) for (vec3& p : kv.second.v) if (p.y > 640) p.z += (1 - keep(p.x, p.y)) * northShift(w, p.x, p.y);      // baked while the grid beyond 640 was coarse
+    for (vec3& p : cf) if (p.y > 640) p.z += (1 - keep(p.x, p.y)) * northShift(w, p.x, p.y);
     n = r.get<int>(); foot.resize(size_t(n)); for (auto& t : foot) { for (auto& p : t) { p.x = r.get<float>(); p.y = r.get<float>(); } if (cross(t[1] - t[0], t[2] - t[0]) < 0) std::swap(t[1], t[2]); }
     footCell.assign(size_t(FW) * FH, {}); for (size_t k = 0; k < foot.size(); k++) { auto& t = foot[k]; float x0 = std::min({t[0].x, t[1].x, t[2].x}), x1 = std::max({t[0].x, t[1].x, t[2].x}), y0 = std::min({t[0].y, t[1].y, t[2].y}), y1 = std::max({t[0].y, t[1].y, t[2].y}); for (int j = std::max(0, int((y0 - FY) / FC)); j <= std::min(FH - 1, int((y1 - FY) / FC)); j++) for (int i = std::max(0, int((x0 - FX) / FC)); i <= std::min(FW - 1, int((x1 - FX) / FC)); i++) footCell[size_t(j) * FW + i].push_back(int(k)); }
     // re-level the streets that stay (they were draped over the coarse grid) and cut our footprint out of everything that was there

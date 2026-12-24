@@ -223,10 +223,10 @@ void street(World& w) {
     for (float s = 513.2f; s < 526.5f; s += .9f) plant(w, "yewloose", -253.95f, s, .42f, .7f);
     // lamps along the two walks and at the stairs
     for (vec2 q : {vec2{-298.5f, 409}, {-291.2f, 434.5f}, {-298.3f, 456}, {-291.0f, 478}, {-263.9f, 407}, {-257.2f, 432}, {-263.9f, 456}, {-257.3f, 480}, {-283.5f, 494.6f}, {-268.5f, 480.5f}, {-288.5f, 507.6f}, {-262.6f, 508.6f}, {-254.0f, 528.8f}}) if (w.proto("rp_lamp") >= 0) { const float z = Z(q.x, q.y); w.put("rp_lamp", {q.x, q.y, z}, g.f() * 6.28f, 0, 0, {}, 1, .5f); w.lights.push_back({{q.x, q.y, z + 3.4f}, 15, {1.f, .76f, .48f}, 2400}); }
-    if (w.proto("sakura_butterfield") >= 0) w.put("sakura_butterfield", {-254.55f, 407.95f, Z(-254.55f, 407.95f)}, -PI / 2, 0, 0, {}, 1, .5f);
-    if (w.proto("sakura_lantern") >= 0) w.put("sakura_lantern", {-273.0f, 516.3f, Z(-273.f, 516.3f)}, .3f, 0, 0, {}, 1, .5f);
+    if (w.proto("sakura_butterfield") >= 0) w.put("sakura_butterfield", {-254.55f, 407.95f, Z(-254.55f, 407.95f)}, -PI / 2, 0, 0, {216, 213, 205}, 1, .5f);
+    if (w.proto("sakura_lantern") >= 0) w.put("sakura_lantern", {-273.0f, 516.3f, Z(-273.f, 516.3f)}, .3f, 0, 0, {186, 184, 174}, 1, .5f);
 }
-void hide(World& w) { if (Building* b = hero(w, PAV)) b->hero = true; }
+void hide(World& w) { for (auto& b : w.bld) if (std::fabs(b.c.x - PC.x) < 3 && std::fabs(b.c.y - PC.y) < 3 && b.hi.x - b.lo.x < 12) { b.hero = true; b.surf.clear(); } }      // the survey gives it the number of a building without one
 void build(World& w) { const size_t i0 = w.st.i.size(); walls(w); ivies(w); pavilion(w); street(w); w.st.frame({0, 0, 0}); fprintf(stderr, "Sakura Park: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 Own reg0({PAV}, hide), reg({PAV}, build, 1);
 }
