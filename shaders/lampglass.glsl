@@ -1,8 +1,9 @@
 // Glass of the black campus lamps (campus_lamp, _b, _c): a bowl of moulded prisms under a lid of clearer glass, after the photographs of 4 Dec 2026 (day) and 25 Sep and 3 Dec 2026 (night).
 // Milky below, greyer above; soot gathers under the rim, dead insects lie round the lamp holder, on one post more than on the next. Lit, the bowl is white and its foot less so; the lid, seen beside it, is many times darker.
+// Close by (near = 1) the eye has settled on the lamp: it finds the bulb as a bright heart, the glass falling off to its rim, and the ribs and rings of the prisms cut into the light. From the path the bowl is one white (3 Dec 2026).
 // h: height above the seat of the glass (0 to .42), p and n: place and normal in the lamp's own frame, v: towards the eye in the same frame, px: size of a pixel in metres.
 // Returns the light of the glass; its mean over the lamp as seen from a path is .52, as with the round globes.
-float lampGlass(float h, vec3 p, vec3 n, vec3 v, float seed, float px, out vec3 alb, out float rough, out vec3 dn) {
+float lampGlass(float h, vec3 p, vec3 n, vec3 v, float seed, float px, float near, out vec3 alb, out float rough, out vec3 dn) {
     float a = atan(p.y, p.x), r = length(p.xy), lid = smoothstep(.2375, .2395, h), knob = smoothstep(.335, .352, h); vec2 vh = normalize(v.xy + vec2(1e-5, 0.)), side = vec2(-vh.y, vh.x);
     // the middle of the lamp, looked at through the glass
     float u = dot(p.xy, side), z = h - v.z * max(dot(p.xy, vh), 0.) / max(length(v.xy), .15), s1 = hash11(seed * 71. + 3.), s2 = hash11(seed * 37. + 8.), s3 = hash11(seed * 19. + 1.);
@@ -17,8 +18,13 @@ float lampGlass(float h, vec3 p, vec3 n, vec3 v, float seed, float px, out vec3 
     vec3 milk = mix(vec3(.74, .715, .66), vec3(.60, .63, .64), lid); milk = mix(milk, vec3(.46, .49, .51), knob); milk *= 1. + near_ * .022 * (ribs + rings) + .05 * (wob - .5); milk += vec3(.05, .045, .03) * exp(-u * u / .0018) * (1. - lid);
     alb = mix(milk, vec3(.085, .072, .056), sat(max(max(band, veil), max(step_, pile * .80)))); alb = mix(alb, vec3(.16, .15, .14), holder * (1. - pile)); rough = mix(.30, .14, lid) + .4 * max(band, .6 * veil);
     float k = u / max(r, .03), bowl = mix(.34, 1.90, smoothstep(.045, .125, mix(h, z, .4))) * (1. - .30 * k * k * k * k), top = mix(.085, .040, smoothstep(.24, .30, h)) + .025 * knob * smoothstep(.55, .0, abs(k));
+    float heart = exp(-u * u / .0036 - (z - .122) * (z - .122) / .0066), cut = 1. + near_ * (.17 * ribs * (1. - .5 * heart) + .10 * rings);      // each rib is a small lens: bright line, dark line
+    bowl = mix(bowl, (.13 + .85 * heart + .07 * exp(-u * u / .0030)) * (1. - .42 * k * k * k * k) * cut, near); top *= mix(2.2, .85 * (1. + .6 * near_ * rings), near);
     return mix(bowl * (1. - .50 * holder), top, lid) * (1. - .80 * max(band, pile)) * (1. - .5 * veil) * (1. - .55 * step_) * .57;
 }
+// The share of a lamp's light that reaches the eye as brightness of its glass. Seen from far off it is the whole; coming nearer the eye closes, as a telephone does, until close by the glass has form and only a thin halo.
+// (The light it throws on ground and walls is another matter, light.frag.)
+float settled(float dist, float low, float from) { return mix(mix(low, .30, smoothstep(from, 14., dist)), 1., smoothstep(22., 90., dist)); }
 // A round globe of white opal glass: lit, it is one even ball, a little paler to the rim and brighter towards its foot, where the lamp sits; by day glossy, a grey film of rain dirt on its crown and in the ring of its holder.
 // up: how far the place looks up (-1 to 1). Returns its light with the same mean over the disc as before, .44.
 float globeGlass(float up, vec3 p, float seed, float k, out vec3 alb, out float rough) {

@@ -70,7 +70,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
         float dl = vE.x * 255. / 127. * 8.; if (pale && dl < 7.9) s += .62 * smoothstep(.20, .46, a.a + .35 * m1 + .2 * n2) * exp(-dl * 1.1) * (.55 + .6 * b.r);      // grey-black clouds under the cornices that are never washed (John Jay, tour 1504)
 #endif
         if (up < 4.) s += .75 * smoothstep(.022 + .05 * old, .0, up + .02 * n1) + .42 * exp(-up * 11.) * (.35 + old);
-        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, gIn.w + .012 * n2) * near + (pale ? .08 : .24) * smoothstep(.50, .0, f); float t = (.18 + .6 * old) * smoothstep(.20, .0, f); g += clean ? .08 * t : pale ? .3 * t : t; if (pale) h = (.45 + .65 * smoothstep(.36, .66, a.r)) * smoothstep(1.05, .35, hz + .16 * n1); }      // splash from the ground: tan and a little darker (Pulitzer tour 1884, Butler 1350, Kent 1248)
+        if (foot < 1.2) { float f = foot + .16 * n1 - .06 * old; s += .55 * smoothstep(.018, .0, gIn.w + .012 * n2) * near + (pale ? .08 : .24) * smoothstep(.50, .0, f); float t = (.18 + .6 * old) * smoothstep(.20, .0, f); g += clean ? .08 * t : pale ? .3 * t : t; if (pale) h = (.45 + .65 * smoothstep(.36, .66, a.r)) * smoothstep(1.05, .35, hz + .16 * n1) * (clean ? .22 : 1.); if (clean) s += .9 * smoothstep(.26, .10, f + .30 * (a.a - .32)) * smoothstep(.22, .50, a.r); }      // splash from the ground: tan and a little darker (Pulitzer tour 1884, Butler 1350, Kent 1248)
 #ifndef INST
         if (!brick && !clean && up > 4. && tall < .6 && hz > 2.4) { float c = smoothstep(.36, .60, a.a * .5 + b.r * .55 + .12 * (gN.y > .5 ? 1. : 0.)) * exp(-gEd.z * 5. * (1. - .5 * b.a)); moss += c * (.3 + .7 * smoothstep(2.4, 6., hz)); }      // the front of a cornice or hood nobody reaches: green and black from its top edge (feb21:760, tour 876)
 #endif
@@ -93,8 +93,9 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 #if !defined(INST) && DMIN < 45
     float e = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e < .04 && near > 0.) rub = W.edge * near * smoothstep(.022, .004, e + .025 * n1) * smoothstep(3.2, 1.6, hz);
 #endif
-    s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7); g = min(g * W.wash, 1.) * (1. - .6 * s);
-    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(IS(PINKGRAN) ? vec3(.56, .50, .47) : vec3(.50, .52, .45), vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), vec3(.66, .73, .55), g * .8) * mix(vec3(1.), vec3(.965, .815, .715), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
+    s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7) * (clean ? .45 : 1.); g = min(g * W.wash, 1.) * (1. - .6 * s);
+    vec3 film = clean ? vec3(.70, .70, .68) : vec3(.66, .73, .55), streak = clean ? vec3(.53, .52, .51) : vec3(.50, .52, .45);      // Butler is stained grey, not green (sept 240, 272)
+    alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(IS(PINKGRAN) ? vec3(.56, .50, .47) : streak, clean ? streak : vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), film, g * .8) * mix(vec3(1.), vec3(.965, .815, .715), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));
 #if DMIN < 45
     if ((IS(STEPM) || IS(STEPPINK)) && wall && px < .006) alb *= 1. - .42 * smoothstep(.30, .62, a.r) * spots(q * vec2(.85, 1.15) + 1.7, .021, .0010, .0048, .55, px);      // the flecks of the risers, up to 1 cm
     if (W.spk > 0. && px < .004 && hz < 3.5) alb *= 1. - (wall ? 1. : .4) * W.spk * .6 * spots(q * vec2(.8, 1.3), .075, .0012, .0050, .40, px) - W.spk * .45 * spots(q * vec2(.7, 1.4) + 3.3, .21, .003, .011, .30, px);

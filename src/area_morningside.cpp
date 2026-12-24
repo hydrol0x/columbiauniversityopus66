@@ -15,8 +15,24 @@ static uint8_t u8(float x) { return uint8_t(clampf(x, 0, 255)); }
 static Tint tone(Tint t, float r, float g, float b) { return {u8(t.r * r), u8(t.g * g), u8(t.b * b)}; }
 static std::vector<vec2> pts(const Json& P) { std::vector<vec2> r; for (size_t i = 0; i < P.size(); i++) r.push_back({P[i][0].f(), P[i][1].f()}); return r; }
 
+// Corners of the Drive's sidewalk that the cook left out: the coarse old surface lies there up to .9 m too low, a step right across the walk. Where it touches the new one it takes that height,
+// at the kerb it stays, and in between the lift is shared out by distance.
+static void levelWalk(World& w) {
+    if (!G.S.count("sidewalk")) return; struct Side { vec3 a, b; }; std::vector<Side> side; const float C = 2, R = 8, E = .06f; std::map<std::pair<int, int>, std::vector<uint32_t>> cell; auto I = [&](float v) { return int(std::floor(v / C)); };
+    for (auto [n, up] : {std::pair<const char*, float>{"sidewalk", 0}, {"rp_mpath", .03f}, {"rp_medge", .03f}}) { auto it = G.S.find(n); if (it == G.S.end()) continue; const auto& S = it->second; for (size_t k = 0; k < S.i.size(); k++) {      // the pavement lies a little over the landing of a stair that reaches under it
+        vec3 a = S.v[S.i[k]], b = S.v[S.i[k % 3 == 2 ? k - 2 : k + 1]]; if (a.x > 430) continue; a.z += up; b.z += up; for (int j = I(std::min(a.y, b.y) - E); j <= I(std::max(a.y, b.y) + E); j++) for (int i = I(std::min(a.x, b.x) - E); i <= I(std::max(a.x, b.x) + E); i++) cell[{i, j}].push_back(uint32_t(side.size())); side.push_back({a, b}); } }
+    auto near = [&](const vec3& p, float& z) { float best = E; auto f = cell.find({I(p.x), I(p.y)}); if (f != cell.end()) for (uint32_t k : f->second) {
+        const vec3 &a = side[k].a, &b = side[k].b; const vec2 d{b.x - a.x, b.y - a.y}, q{p.x - a.x, p.y - a.y}; const float t = clampf(dot(q, d) / std::max(1e-8f, dot(d, d)), 0, 1), l = length(q - d * t); if (l < best) best = l, z = mixf(a.z, b.z, t); } return best < E; };
+    auto mine = [](const SurfTri& t) { return std::min({t.a.x, t.b.x, t.c.x}) > 240 && std::max({t.a.x, t.b.x, t.c.x}) < 430 && std::fabs(t.a.y) < 640; }; std::map<std::pair<int, int>, std::vector<vec3>> lift; auto L = [&](float v) { return int(std::floor(v / R)); };
+    auto& W = w.ground["sidewalk"]; const size_t N = W.size() - G.S["sidewalk"].i.size() / 3;      // the new surface was put behind the old one
+    for (size_t k = 0; k < N; k++) if (mine(W[k])) for (const vec3& p : {W[k].a, W[k].b, W[k].c}) { float z = 0; if (near(p, z) && std::fabs(z - p.z) < 2.5f) lift[{L(p.x), L(p.y)}].push_back({p.x, p.y, z - p.z}); }
+    for (auto& t : w.ground["curb"]) if (mine(t)) for (const vec3& p : {t.a, t.b, t.c}) lift[{L(p.x), L(p.y)}].push_back({p.x, p.y, 0});
+    for (size_t k = 0; k < N; k++) if (mine(W[k])) for (vec3* p : {&W[k].a, &W[k].b, &W[k].c}) { float s = 0, h = 0, m = R; for (int j = L(p->y) - 1; j <= L(p->y) + 1; j++) for (int i = L(p->x) - 1; i <= L(p->x) + 1; i++) { auto f = lift.find({i, j}); if (f == lift.end()) continue; for (auto& q : f->second) { const float d = length(vec2{q.x - p->x, q.y - p->y}); if (d > R) continue; const float g = 1 / (d * d * d + 1e-6f); s += g; h += g * q.z; m = std::min(m, d); } }
+        if (s > 0) p->z += h / s * (1 - ss(5, R, m)); }
+}
 void morningsideLoad(World& w) {
     if (!G.read(w, "morningpark")) return;
+    levelWalk(w);
     J = Json::parse(readText(assetPath("assets/world/morningpark.json")));
     for (auto& kv : w.feat.o) if (kv.first == "parkwalls") {      // its walls were coarse lines; ours replace them
         std::vector<Json> a; for (auto& q : kv.second.a) { float x = 0, y = 0, n = float(std::max<size_t>(1, q.a.size())); for (auto& p : q.a) { x += p[0].f() / n; y += p[1].f() / n; } if (!(x > 230 && std::fabs(y) < 620)) a.push_back(q); }
