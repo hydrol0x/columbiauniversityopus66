@@ -165,7 +165,7 @@ static uint64_t nameOf(const std::string& options) {
     static const char* harmless[] = {"HOME", "PATH", "PWD", "OLDPWD", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TMPDIR", "TMP", "TEMP", "DISPLAY", "XAUTHORITY", "SHLVL", "_", "PASSTIME", "MORNINGSIDE_CACHE", "LOADSHOTS", "STARTONLY", "KEPTHASH", "KEEPWORLD", "HUDSHOT", "DRAWSTATS", "HDRSHOT", "LOSSLESS"};
     std::vector<std::string> env; for (char** e = environ; e && *e; e++) { const std::string s = *e, k = s.substr(0, s.find('=')); bool on = !k.empty(); for (auto* q : harmless) on &= k != q; if (on) env.push_back(s); } std::sort(env.begin(), env.end());
     std::vector<uint8_t> in(env.size(), 0); parallelFor(int(env.size()), [&](int k) { const std::string n = std::string(1, '\0') + env[size_t(k)].substr(0, env[size_t(k)].find('=')) + '\0'; in[size_t(k)] = memmem(d.data(), d.size(), n.data(), n.size()) != nullptr; }); for (size_t k = 0; k < env.size(); k++) if (in[k]) { h = sum(reinterpret_cast<const uint8_t*>(env[k].data()), env[k].size(), h); }
-    std::vector<std::string> todo{assetPath("assets")}, files; const std::string skip = assetPath("assets/cache"); while (!todo.empty()) { const std::string dir = todo.back(); todo.pop_back(); DIR* D = opendir(dir.c_str()); if (!D) return 0; while (dirent* e = readdir(D)) { if (e->d_name[0] == '.') continue; const std::string p = dir + "/" + e->d_name; struct stat s; if (p == skip || stat(p.c_str(), &s)) continue; if (S_ISDIR(s.st_mode)) { todo.push_back(p); continue; }
+    std::vector<std::string> todo{assetPath("shaders"), assetPath("assets")}, files; const std::string skip = assetPath("assets/cache"); while (!todo.empty()) { const std::string dir = todo.back(); todo.pop_back(); DIR* D = opendir(dir.c_str()); if (!D) return 0; while (dirent* e = readdir(D)) { if (e->d_name[0] == '.') continue; const std::string p = dir + "/" + e->d_name; struct stat s; if (p == skip || stat(p.c_str(), &s)) continue; if (S_ISDIR(s.st_mode)) { todo.push_back(p); continue; }
 #ifdef __APPLE__
         const auto m = s.st_mtimespec, c = s.st_ctimespec;
 #else
@@ -193,7 +193,7 @@ void end() {
 // Every member by name, and as many names as there are members. IF THIS DOES NOT BUILD (names provided for structured binding): a member was added; write its name into both lists of its line.
 void fields(File& f, Mesh& m) { f(m.v, m.i); }
 void fields(File& f, Proto& p) { auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, fair, veil, leafy, nlod, vehicle, shadowLod] = p; f(name, ink, lod[0], lod[1], lod[2], dist, radius, body, tree, foliage, shadow, collide, day, eve, fair, veil, leafy, nlod, vehicle, shadowLod); }
-void fields(File& f, Building::Surf& s) { auto& [t, p] = s; f(t, p); }
+void fields(File& f, Building::Surf& s) { auto& [t, p, tone] = s; f(t, p, tone); }
 void fields(File& f, Building& b) { auto& [bin, year, levels, z0, z1, c, name, mat, style, type, surf, lo, hi, hero] = b; f(bin, year, levels, z0, z1, c, name, mat, style, type, surf, lo, hi, hero); }
 void fields(File& f, Tree& t) { auto& [p, dbh, species] = t; f(p, dbh, species); }
 void fields(File& f, Terrain::Grid& g) { auto& [x0, y0, st, w, h, z] = g; f(x0, y0, st, w, h, z); }
