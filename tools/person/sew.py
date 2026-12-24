@@ -88,7 +88,7 @@ def hemmed(L, openings=None, deep=.014, thick=.0035):
         for a in q: inward[at[a]] += c - v[a]
     new_, out = {}, []; V, U, W_, S = [v], [L['uv']], [L['w']], []
     def put(a):
-        if a not in new_: i = inward[at[a]] - n[a] * (inward[at[a]] @ n[a]); i /= max(np.linalg.norm(i), 1e-9); new_[a] = len(v) + 2 * len(new_); V.append(np.array([v[a] - n[a] * thick * .6 - i * .0012, v[a] - n[a] * thick + i * deep])); U.append(np.repeat(L['uv'][a][None], 2, 0)); W_.append(np.repeat(L['w'][a][None], 2, 0)); S.extend([.7, .3])
+        if a not in new_: i = inward[at[a]] - n[a] * (inward[at[a]] @ n[a]); i /= max(np.linalg.norm(i), 1e-9); new_[a] = len(v) + 2 * len(new_); V.append(np.array([v[a] - n[a] * thick * .6 - i * .0012, v[a] - n[a] * (thick + .006) + i * deep])); U.append(np.repeat(L['uv'][a][None], 2, 0)); W_.append(np.repeat(L['w'][a][None], 2, 0)); S.extend([.7, .3])
         return new_[a]
     for a, b in rim: x, y = put(a), put(b); out += [[b, a, x], [b, x, y], [y, x, x + 1], [y, x + 1, y + 1]]
     if not out: return L
