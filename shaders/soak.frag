@@ -24,10 +24,10 @@ void main() {
         float left = WET >= 1. ? 1. : smoothstep(.95 - WET, 1.08 - WET, clamp(.10 + .40 * smoothstep(.2, .6, silt.r) + .5 * n1 + .12 * (n2 - .5), .04, .94)); w *= left;      // it dries in patches, the hollows last
         if (w > .003) {
             float por = cls == 0 ? smoothstep(.26, .72, rough) : cls == 2 ? .35 : 0., k = w * por; alb = pow(max(alb, vec3(1e-4)), vec3(1. + .24 * k)) * mix(1., .80, k);
-            float film = cls == 2 ? .45 : up > .6 ? mix(.36, mix(.21, .15, sat(RAIN / 15.)), level) + .22 * (fb(P.xy * 1.7 + 9.) - .45) : .40; rough = mix(rough, min(rough, film), w * (cls == 2 ? .6 : 1.)); if (up > .6 && cls == 0) N = normalize(mix(N, gN, .45 * w * level));
+            float film = cls == 2 ? .45 : up > .6 ? mix(.38, mix(.27, .22, sat(RAIN / 15.)), level) + .22 * (fb(P.xy * 1.7 + 9.) - .45) : .40; rough = mix(rough, min(rough, film), w * (cls == 2 ? .6 : 1.)); if (up > .6 && cls == 0) N = normalize(mix(N, gN, .45 * w * level));
             if (level > 0. && ground && kind != 1.) {
                 float joint = smoothstep(.80, .55, ao) * smoothstep(.02, .006, px), deep = pool * .9 + silt.r * .62 + .30 * (fb(P.xy * .55 + 3.) - .5) + .14 * (vnoise(P.xy * 3.7) - .5), th = mix(.50, .41, sat(RAIN / 18.)), pud = max(smoothstep(th, th + .07, deep + .12 * (vnoise(P.xy * 2.1 + 4.) - .5)) * smoothstep(.985, .995, mix(up, 1., smoothstep(25., 70., dist))), max(joint * .6, sat(RAIN / 25.) * .22 * smoothstep(.985, .997, up))) * w * level;
-                vec2 r = RAIN > 0. && pud > .02 ? rings(P.xy, px, sat(.10 + RAIN * .045)) * .10 * open : vec2(0.); alb *= mix(1., .72, pud); rough = mix(rough, .035 + sat(RAIN / 30.) * .10 * smoothstep(.004, .02, px), pud); N = normalize(mix(N, normalize(vec3(r, 1.)), pud * .96)); ao = mix(ao, 1., pud * .8); }
+                vec2 r = RAIN > 0. && pud > .02 ? rings(P.xy, px, sat(.10 + RAIN * .045)) * .22 * open : vec2(0.); alb *= mix(1., .72, pud); rough = mix(rough, .035 + sat(RAIN / 30.) * .10 * smoothstep(.004, .02, px), pud); N = normalize(mix(N, normalize(vec3(r, 1.)), pud * .96)); ao = mix(ao, 1., pud * .8); }
         }
     }
     if (SNOW > 0. && g2a > -.5) {
@@ -38,7 +38,7 @@ void main() {
         if (uShow == 2) { o0 = vec4(sqrt(sat3(vec3(s, face, open))), 1.); o1 = vec4(g1.xy, 1., 0.); return; }
         // where people walk. While it falls it is trodden to tracks and grey slush; afterwards the walks and steps are shovelled bare, and only a rim is left along the lawns (film of 20 February 2021)
         if (kind >= 2. && ground) {
-            float feet = silt.b < .70 ? silt.b / .7 : 0., rag = fb(P.xy * 1.6 + 11.) - .5, nick = vnoise(P.xy * 3.1 + 5.) - .5, rim = 0.; for (int i = 0; i < 8; i++) { float t = float(i) * .7854 + rnd; vec2 q = P.xy + vec2(cos(t), sin(t)) * (i % 2 == 0 ? .45 : .95); float k = floor(textureLod(uGround, (q - uSiltR.xy) * uSiltR.zw, 0.).r * 255. + .5); rim += k == 1. || k == 0. ? .125 : 0.; }
+            float feet = silt.b < .70 ? silt.b / .7 : 0., rag = fb(P.xy * 1.6 + 11.) - .5, nick = vnoise(P.xy * 3.1 + 5.) - .5, rim = 0.; for (int i = 0; i < 8; i++) { float t = float(i) * .7854 + rnd; vec2 q = P.xy + vec2(cos(t), sin(t)) * (i % 2 == 0 ? .25 : .60); float k = floor(textureLod(uGround, (q - uSiltR.xy) * uSiltR.zw, 0.).r * 255. + .5); rim += k == 1. ? .125 : k == 0. && kind == 4. ? .09 : 0.; } if (kind == 3.) rim *= .45;
             float cleared = 1. - smoothstep(.16, .40, rim + .30 * rag + .22 * nick + .12 * (fine - .5)), tracks = kind == 2. ? .92 : kind == 3. ? feet * .6 : smoothstep(.40, .50, feet + .10 * rag + .16 * nick + .14 * (fine - .5)), tr = mix(cleared, tracks, sat(SNOWFALL * 1.5));
             float left = smoothstep(.0, .14, .62 - tr + .35 * (fine - .5) + .18 * (grain - .5) + .25 * rag); grey = smoothstep(.15, .8, tr) * .9; s *= mix(1., left, smoothstep(.0, .3, tr));
             float w = max(smoothstep(.1, .6, tr) * mix(smoothstep(.10, .30, rim + .4 * rag), .9, sat(SNOWFALL * 1.5)), smoothstep(0., .4, s)) * SNOW * open * level * (1. - WET); alb = mix(alb, pow(max(alb, vec3(1e-4)), vec3(1.2)) * .80, w * .9); rough = mix(rough, .28, w * .8); }      // melt water round it
