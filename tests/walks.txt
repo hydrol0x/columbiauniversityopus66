@@ -208,3 +208,5 @@ dodge_terrace_long   -101.5 -65 0 30 0
 # and down again: from the landing down the ramp, and down the steps to the south
 have_west_ramp_down  -102.8 72.3 0 9 0 17.0
 have_west_steps_down -103.4 72.2 270 5 0 8.0
+butler_west_ramp     -50 -206 0 24 0 26
+lerner_corner        -48 -189 -90 14 0 14

@@ -34,6 +34,7 @@ void sitWall(World& w, const std::vector<vec2>& p, float wd, const Height& top, 
         for (float x : lights) if (x >= run && x < run + L) { const float u = x - run, z = zt(u) - TH - .075f; w.put("step_louvre", at(u, .002f, z), std::atan2(d.y, d.x)); }
         run += L;
     }
+    for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255;      // the joints are modelled
     paleStone(b, v0, 60.f); b.tint = {}; b.frame({0, 0, 0});
 }
 void soil(World& w, float x0, float x1, float y0, float y1, const Height& z) { auto& v = w.ground["mulch"]; const int n = std::max(1, int((y1 - y0) / 3.f)), m = std::max(1, int((x1 - x0) / 3.f)); for (int i = 0; i < m; i++) for (int j = 0; j < n; j++) { auto q = [&](int a, int c) { const vec2 r{mixf(x0, x1, float(a) / m), mixf(y0, y1, float(c) / n)}; return vec3{r.x, r.y, z(r)}; }; v.push_back({q(i, j), q(i + 1, j), q(i + 1, j + 1)}); v.push_back({q(i, j), q(i + 1, j + 1), q(i, j + 1)}); } }
