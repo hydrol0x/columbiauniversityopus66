@@ -78,6 +78,7 @@ void build(World& w) {
     b.tint = {214, 212, 210}; for (float y = 1180; y < YE; y += 24) { const float e = std::min(YE, y + 24), a = deck(y), c = deck(e); b.quad({XL, y, a}, {XR, y, a}, {XR, e, c}, {XL, e, c}, M_ASPHALT); }
     b.tint = {150, 152, 148}; for (float y = Y1; y < YE; y += 24) { const float e = std::min(YE, y + 24), a = deck(y), c = deck(e); b.quad({XL, e, c - .55f}, {XL, y, a - .55f}, {XL, y, a + .16f}, {XL, e, c + .16f}, M_CONCRETE); b.quad({XR, y, a - .55f}, {XR, e, c - .55f}, {XR, e, c + .16f}, {XR, y, a + .16f}, M_CONCRETE); }
     for (float e : {-1.f, 1.f}) { const float x = e < 0 ? XL + .12f : XR - .12f; for (float y = 878.2f; y < YE - 1; y += 2.44f) { const float z = deck(y + 1.22f) + .15f, yaw = e < 0 ? PI / 2 : -PI / 2; w.put("dv_rail", {x, y + 1.22f, z}, yaw, 1.22f, 0, {}, 1, .5f); w.put("dv_guard", {x, y + 1.22f, z}, yaw, 1.22f, 0, {}, 1, .5f); if (e < 0 && y < 1100 && w.proto("rp_chain") >= 0) { w.put("rp_chain", {x - .12f, y + 1.22f, z}, yaw, 0, 0, {}, 2.44f / 3, .5f); w.put("rp_chainpost", {x - .12f, y + 1.22f, z}, yaw, 0, 0, {}, 2.44f / 3, .5f); } } curtain(w, {x, 878, deck(878) - .2f}, {x, 1180, deck(1180) - .2f}, 1.6f); }
+    for (int k = 0; k < 13; k++) for (float e : {-1.f, 1.f}) { const float x = e < 0 ? RL - .62f : RR + .62f, y = 895.5f + 41 * k, z = deck(y) + .15f; w.put("nyc_lamp", {x, y, z}, e < 0 ? PI / 2 : -PI / 2, 0, 0, {}, 1, .5f); if (y < 1000) w.lights.push_back({{x - e * 2.1f, y, z + 8.65f}, 24.f, {1.f, .80f, .56f}, 9500.f}); }      // lamps at both kerbs
     curtain(w, {XL, 990, deck(990) - .2f}, {XR, 990, deck(990) - .2f}, 2.4f);      // nobody walks on where the ground of the streets stops
     // iron fence between the walk of the Drive and the wooded bank, on from where the park's survey ends
     const vec2 F[] = {{-332.2f, 700}, {-335.0f, 712}, {-339.6f, 730}, {-345.6f, 750}, {-352.6f, 770}, {-359.6f, 784.5f}, {-366.2f, 794.f}};
@@ -91,6 +92,7 @@ void build(World& w) {
 }
 Own reg({}, build, 1);
 }
+float driveDeck(float y) { return deck(y); }
 void driveGround(World& w) {      // called by loadWorld with the other streets: roadway and walks on the deck
     auto strip = [&](const char* n, float x0, float x1, float up) { auto& v = w.ground[n]; for (float y = Y0; y < 1180 - .1f; y += 6) { const float e = std::min(1180.f, y + 6), a = deck(y) + up, c = deck(e) + up; const vec3 A{x0, y, a}, B{x1, y, a}, C{x1, e, c}, D{x0, e, c}; v.push_back({A, B, C}); v.push_back({A, C, D}); } };
     strip("road", RL, RR, 0); strip("sidewalk", XL, RL - .18f, .15f); strip("sidewalk", RR + .18f, XR, .15f); strip("curb", RL - .18f, RL, .15f); strip("curb", RR, RR + .18f, .15f);
