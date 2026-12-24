@@ -18,7 +18,7 @@ constexpr bool kWalkCherries = false;
 static bool walkCherries() { static const bool on = kWalkCherries || getenv("WALKCHERRIES"); return on; }
 static const Habit H[] = {
     {"plane", M_BARK_PLANE, 0, {240, 236, 220}, 18.5f, .84f, 2.9f, .60f, 12, 3, 82, 36, 10.0f, 2.2f, .46f, .0f, .92f, .74f, .13f, .08f, .53f, .30f, .175f, .48f, .0027f, .26f, .55f, {216, 206, 168}, {140, 131, 122}},
-    {"elm", M_BARK_ROUGH, 1, {225, 235, 215}, 19, .62f, 3.6f, .40f, 6, 4, 50, 22, 8.4f, 3.4f, .68f, .0f, .34f, .20f, .30f, .34f, .44f, .18f, .10f, .52f, .0021f, .50f, .50f, {150, 148, 144}, {86, 74, 68}},
+    {"elm", M_BARK_ROUGH, 1, {244, 246, 206}, 19, .62f, 3.6f, .40f, 6, 4, 50, 22, 8.4f, 3.4f, .68f, .0f, .34f, .20f, .30f, .34f, .44f, .18f, .10f, .52f, .0021f, .50f, .50f, {150, 148, 144}, {86, 74, 68}},
     {"oak", M_BARK_ROUGH, 4, {215, 230, 200}, 17, .50f, 4.6f, .74f, 12, 4, 68, 24, 6.2f, 3.6f, .48f, .15f, .38f, .18f, .20f, .10f, .40f, .18f, .105f, .50f, .0022f, .40f, .45f, {165, 164, 162}, {92, 78, 70}},
     {"locust", M_BARK_SHAG, 2, {255, 255, 225}, 13, .42f, 2.8f, .55f, 8, 3, 58, 30, 5.8f, 2.6f, .60f, .0f, .55f, .30f, .20f, .12f, .46f, .24f, .13f, .50f, .0024f, .36f, .50f, {156, 150, 148}, {88, 76, 70}},
     {"ginkgo", M_BARK_ROUGH, 6, {255, 250, 190}, 14, .36f, 2.8f, .95f, 17, 2, 58, 30, 3.8f, 2.4f, .36f, .50f, .26f, .10f, .28f, .0f, .46f, .20f, .12f, .36f, .0032f, .28f, .20f, {180, 178, 176}, {88, 80, 77}},
@@ -28,7 +28,7 @@ static const Habit H[] = {
     {"old", M_BARK_ROUGH, 10, {250, 252, 225}, 15.4f, .52f, 4.1f, .36f, 3, 3, 60, 28, 6.4f, 2.5f, .60f, .0f, .72f, .52f, .22f, .16f, .39f, .18f, .105f, .54f, .0024f, .41f, .52f, {136, 134, 133}, {88, 75, 70}},
     {"young", M_BARK_ROUGH, 3, {240, 248, 225}, 10.2f, .27f, 1.9f, .70f, 14, 4, 48, 15, 3.6f, 1.8f, .56f, .10f, .34f, .12f, .22f, .0f, .34f, .17f, .10f, .50f, .0019f, .48f, .25f, {154, 152, 150}, {94, 80, 76}},
     {"column", M_BARK_SMOOTH, 3, {230, 240, 215}, 9.0f, .22f, .5f, .97f, 62, 2, 34, 11, 1.70f, .3f, .30f, .45f, .22f, .06f, .40f, .0f, .27f, .15f, .09f, .60f, .0018f, 1.4f, .05f, {172, 158, 148}, {158, 130, 126}},
-    {"spread", M_BARK_ROUGH, 1, {225, 235, 215}, 16, .80f, 3.4f, .36f, 5, 4, 66, 26, 9.4f, 3.0f, .62f, .0f, .58f, .40f, .20f, .30f, .44f, .20f, .115f, .52f, .0024f, .38f, .50f, {132, 126, 121}, {86, 73, 68}},      // wide dark trees on the lawn by Philosophy
+    {"spread", M_BARK_ROUGH, 1, {244, 246, 206}, 16, .80f, 3.4f, .36f, 5, 4, 66, 26, 9.4f, 3.0f, .62f, .0f, .58f, .40f, .20f, .30f, .44f, .20f, .115f, .52f, .0024f, .38f, .50f, {132, 126, 121}, {86, 73, 68}},      // wide dark trees on the lawn by Philosophy
     {"fan", M_BARK_ROUGH, 1, {225, 240, 210}, 11.2f, .50f, .9f, .40f, 14, 8, 58, 9, 4.8f, 1.3f, .64f, .0f, .16f, .05f, .22f, .0f, .38f, .25f, .16f, .46f, .0020f, .60f, .10f, {140, 132, 122}, {112, 104, 92}},      // the two hornbeams before the chapel: a sheaf of straight limbs from a short trunk
     {"jmaple", M_BARK_ROUGH, 7, {148, 152, 126}, 4.3f, .32f, .30f, .12f, 3, 9, 82, 40, 4.9f, .8f, .50f, .0f, .60f, .30f, .13f, .12f, .29f, .17f, .110f, .60f, .0017f, .46f, .15f, {104, 90, 90}, {128, 112, 114}},      // the low wide Japanese maples along Avery: seven or eight limbs from a knee-high trunk, red-twigged
     {"front", M_BARK_ROUGH, 10, {240, 248, 225}, 9.2f, .29f, 1.55f, .30f, 4, 5, 56, 20, 4.0f, 1.7f, .60f, .0f, .44f, .30f, .20f, .06f, .31f, .15f, .09f, .54f, .0020f, .48f, .28f, {146, 143, 141}, {84, 71, 67}},      // the low forked trees along the kerbs of College Walk
