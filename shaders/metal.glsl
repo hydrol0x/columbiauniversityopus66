@@ -89,6 +89,9 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges
         if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (tint.g > .90) tar *= .20, br = vec3(.70, .49, .27) * tint;      /* a door polished every morning: clean brass, not browned */ if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
+        if (tint.g > .985 * tint.r && tint.b < .6 * tint.r) {      // door furniture (src/doorware.h): blue alone says how much hands and shoes have rubbed it, from its brown coat to bright brass
+            float x = tint.b / tint.r, w = sat(1. - sqrt(x / (.7 + .3 * sqrt(x * 1.25))) * 2.125), b = smoothstep(.12, .95, w + .30 * (q.mot - .5) + .14 * (big - .5) - .15 * hol);
+            alb = mix(vec3(.058, .042, .029) * (.7 + .6 * q.mot), vec3(.47, .365, .185) * (.92 + .16 * q.mot), b); metal = 1.; rough = mix(.50, .25, b) + .14 * (q.rgh - .5); nk = mix(.35, .08, b); }
     } else if (IS(VERDI) || IS(COPPERM) || IS(COPPERD)) {
         bool sheet = !IS(VERDI); float g = q.mot, wash = 1.; float brown = 0., tone = 0.; vec2 st = vec2(0);
 #ifndef INST
@@ -108,10 +111,15 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         nk = sheet ? .8 : .5;
     } else if (IS(IRONM)) {                                                                       // many coats of black paint over cast iron
         bool post = tint.b < .985 * tint.r && tint.b > .90 * tint.r;       // the lamp posts (a little less blue): coats of cool black that flake only at the foot, grey dust
-        alb = (post ? vec3(.0094, .0099, .0118) : vec3(.0100, .0098, .0112)) * tint * (.8 + .4 * q.mot); float dust = sat(up * 1.6 - .35) * (.30 + .7 * q.mot) + .10 * hol; alb = mix(alb, post ? vec3(.094, .098, .098) : vec3(.105, .098, .088), dust * .13);
-        float ch = q.flk - .22 * kept - (post ? .38 - .28 * ramp(.25, .02, p.z) : 0.) + .20 * (big - .5) + .10 * edge + .06 * hol, rust = smoothstep(.70, .73, ch), halo = smoothstep(.57, .72, ch);       // kept: some posts were painted lately
+        alb = vec3(.0094, .0099, .0118) * tint * (.8 + .4 * q.mot); float dust = sat(up * 1.6 - .35) * (.30 + .7 * q.mot) + .10 * hol; alb = mix(alb, vec3(.094, .098, .098), dust * .13);
+        float ch = q.flk - .22 * kept - (post ? .38 - .28 * ramp(.25, .02, p.z) : 0.) + .20 * (big - .5) + (post ? .10 : .20) * edge + .06 * hol, rust = smoothstep(.70, .73, ch), halo = smoothstep(.57, .72, ch);       // kept: some posts were painted lately
         alb = mix(alb, vec3(.045, .028, .020), halo * .30); alb = mix(alb, mix(vec3(.060, .029, .017), vec3(.112, .056, .029), q.mot), rust);
-        alb = mix(alb, post ? vec3(.044, .043, .040) : vec3(.052, .040, .031), q.run * steep * .12); rough = .31 + .24 * (q.rgh - .5) + .26 * dust + .34 * rust + .08 * (big - .5); nk = .10 + .7 * halo; ao *= 1. - .25 * (halo - rust);
+        alb = mix(alb, vec3(.044, .043, .040), q.run * steep * .12);
+        if (!post) { float bleed = steep * smoothstep(.30, .85, q.run) * smoothstep(.46, .74, big + .30 * hol + .12 * kept); alb = mix(alb, vec3(.092, .048, .026), bleed * .38);      // rust that the rain has drawn down from the joints
+            float bare = edge * smoothstep(.40, .66, q.flk + .25 * (q.mot - .5)) * (1. - rust); alb = mix(alb, mix(vec3(.105, .098, .092), vec3(.118, .066, .038), smoothstep(.45, .75, q.mot)), bare * .75); }      // arrises where bolts and bicycles have knocked the paint off, grey primer or fresh rust
+        rough = .31 + .24 * (q.rgh - .5) + .26 * dust + .34 * rust + .08 * (big - .5); nk = .10 + .7 * halo; ao *= 1. - .25 * (halo - rust);
+        float rub = ramp(.80, .30, tint.b / max(tint.r, 1e-3));      // a tint gone brown marks where iron rubs on iron, a link in its neighbour or a lock on its ring: no paint there, dark steel with rust round it
+        if (rub > 0.) { float w = sat(rub * 1.2 + 1.1 * (q.mot - .60)), st = smoothstep(.55, .95, w); alb = mix(alb, vec3(.085, .047, .029), smoothstep(.10, .55, w) * (1. - st)); alb = mix(alb, vec3(.150, .146, .142), st); metal = st; rough = mix(rough, .42 + .2 * (q.rgh - .5), st); }
         if (dist < 5.) { vec3 sag = vec3(0.); ironUsed(p, n, p.z, kept, dist, alb, rough, sag); dn = (dn * nk + sag) / nk; }
     } else if (IS(SASHM) || IS(PAINTM)) {                                                      // window frames, doors, panels: aged paint, washed by rain, dirt where it settles
         alb = base * tint; float lightp = ramp(.02, .25, tl), dirt = q.run * steep * (.06 + .30 * big) + ramp(.55, .10, q.mot) * .16 + .30 * hol;
@@ -120,7 +128,9 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #endif
         alb = mix(alb, alb * vec3(.52, .49, .44), sat(dirt) * (.35 + .65 * lightp)); alb = mix(alb, vec3(.12, .113, .10), (1. - lightp) * sat(sat(up * 1.4 - .3) * .5 + .05 * q.mot)); alb *= .95 + .10 * big;
         rough = (IS(SASHM) ? .50 : .46) + .26 * (q.rgh - .5) + .14 * sat(dirt); nk = .06;
-    } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = 1.; nk = .07; }
+    } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = 1.; nk = .07;
+        float br = ramp(.50, .36, tint.b / max(tint.r, 1e-3));      // brass out of doors: brown where nobody touches it, rubbed bright along the top of the rail where every hand slides
+        if (br > 0.) { float hand = sat(up * 1.7 - .25), tar = br * ramp(.72, .30, q.mot + .30 * (big - .5) - .12 * q.run * steep) * (1. - .80 * hand); alb = mix(alb, alb * vec3(.46, .38, .30), tar); rough = mix(rough + .16 * tar, .20 + .16 * (q.rgh - .5) + .10 * ramp(.5, .2, q.mot), br * hand * .75); } }
     else if (IS(CHROME)) { alb = base * tint; rough = mr.x + .10 * ramp(.6, .2, q.mot) + .05 * q.run; metal = 1.; nk = .06; }
     else { alb = mix(vec3(.022), vec3(.085, .079, .070), .10 + .45 * q.mot * q.mot + .2 * sat(up)) * mix(1., tl, .5); rough = .82 + .2 * (q.rgh - .5); nk = .5; }      // tyres and cable: grey with road dust
 #ifdef INST

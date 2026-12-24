@@ -7,6 +7,7 @@
 #include "campus.h"
 #include "masonry.h"
 #include "railkit.h"
+#include "doorware.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
 #include <array>
 void hamiltonStones(World& w, float H);      // b_pulitzer.cpp, beside the mouldings of Jefferson's stone
@@ -93,7 +94,7 @@ void doorway(World& w, const char* nm, int lit) {      // two leaves under a fix
         for (int s = -1; s <= 1; s += 2) { const float a = s < 0 ? -hw + .10f : .012f, c = s < 0 ? -.012f : hw - .10f, m0 = a + .13f, m1 = c - .13f, x = (m0 + m1) / 2, h = (m1 - m0) / 2; const bool on = lit >> (s > 0) & 1; b.tint = RD;
             cut(b, a, c, .04f, z(43.93f), z(45.32f), {{x, h, z(44.02f), z(45.24f), false, .05f}}, M_WOOD); cut(b, a, c, .04f, -hh + .02f, z(43.72f), {{x, h, z(42.10f), z(43.60f), false, .05f}}, M_WOOD); if (!l) { archivolt(b, x, h - .06f, z(41.44f), z(41.90f), false, {{0, 0}, {0, .018f}, {.03f, .022f}, {.05f, .008f}, {.05f, 0}}, .04f, M_WOOD, 4, true); for (int k = 0; k < 2; k++) archivolt(b, x, h, z(k ? 44.02f : 42.10f), z(k ? 45.24f : 43.60f), false, {{0, -.01f}, {0, .012f}, {.022f, .016f}, {.028f, 0}}, .04f, M_WOOD, 4, true); }
             for (int k = 0; k < 2; k++) { const float a0 = z(k ? 44.02f : 42.10f), a1 = z(k ? 45.24f : 43.60f); const int nz = k ? 3 : 4; for (int q = 0; q < nz; q++) { bool glow = on && (k ? q == 0 : q > 0); b.tint = {}; (void)glow; float u0 = mixf(a0, a1, float(q) / nz), u1 = mixf(a0, a1, float(q + 1) / nz); b.quad({m0, .085f, u0}, {m1, .085f, u0}, {m1, .085f, u1}, {m0, .085f, u1}, M_GLASS); } b.tint = RD2; b.box({x - .016f, .05f, a0}, {x + .016f, .08f, a1}, M_WOOD, 8 | 16 | 32); for (int q = 1; q < nz; q++) { float zz = mixf(a0, a1, float(q) / nz); b.box({m0, .052f, zz - .016f}, {m1, .08f, zz + .016f}, M_WOOD, 1 | 2 | 8); } }
-            b.tint = {104, 84, 42}; b.box({a + .04f, .022f, -hh + .03f}, {c - .04f, .042f, -hh + .24f}, M_PAINT, 8); if (!l) { b.cyl({s * .09f, -.035f, z(42.05f)}, {s * .09f, -.035f, z(42.62f)}, .013f, .013f, 6, M_PAINT); for (float q : {42.08f, 42.59f}) b.cyl({s * .09f, -.035f, z(q)}, {s * .09f, .04f, z(q)}, .010f, .010f, 5, M_PAINT); b.box({s * .09f - .035f, .03f, z(41.98f)}, {s * .09f + .035f, .042f, z(42.68f)}, M_PAINT, 8); } b.tint = {}; } }
+            dw::kick(b, a + .04f, c - .04f, -hh + .03f, -hh + .24f, .038f, l, float(-s)); dw::push(b, s * .09f, .035f, z(41.98f), z(42.68f), .038f, l); dw::pull(b, s * .09f, z(42.05f), z(42.62f), .035f, l, .013f, .068f); if (!l) { dw::lock(b, s * .09f, z(42.80f), .040f); for (float q : {41.60f, 43.10f, 45.12f}) dw::hinge(b, s < 0 ? a : c, z(q), .040f, .13f); } b.tint = {}; } }
     reg(w, nm, hw, hh, L, {30, 500}, false, true);
 }
 // ---- the walls ---------------------------------------------------------------------------------------------------------

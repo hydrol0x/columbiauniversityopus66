@@ -5,6 +5,7 @@
 #include "signkit.h"
 #include "campus.h"
 #include "railkit.h"
+#include "doorware.h"
 #include "lettering.h"
 #include "masonry.h"
 Tint stoneTint(vec3 albedo);      // stonework.cpp
@@ -120,15 +121,15 @@ void vestibule(MeshBuilder& m, float a, float H, int l) {      // seen through t
 }
 // the varnished doors: four lights over a double leaf, each leaf a tall pane in a moulded frame over a raised panel and a brass plate; blue steel angles stand in the corners of the reveal
 void entrance(MeshBuilder& m, int l) {
-    const float a = 1.05f, H = 4.12f, T = 2.46f; const Tint BR{104, 84, 42}, BH{128, 102, 52}, D2{178, 189, 178}, D3{222, 235, 226}; auto bx = [&](float x0, float x1, float y0, float z0, float z1, Tint t, Mat mt = M_WOOD) { m.tint = t; m.box({x0, y0, z0}, {x1, .06f, z1}, mt, 8); };
+    const float a = 1.05f, H = 4.12f, T = 2.46f; const Tint D2{178, 189, 178}, D3{222, 235, 226}; auto bx = [&](float x0, float x1, float y0, float z0, float z1, Tint t, Mat mt = M_WOOD) { m.tint = t; m.box({x0, y0, z0}, {x1, .06f, z1}, mt, 8); };
     bx(-a, -a + .09f, -.17f, 0, H, STEELB, M_PAINT); bx(a - .09f, a, -.17f, 0, H, STEELB, M_PAINT); if (!l) for (int s = -1; s <= 1; s += 2) bx(s < 0 ? -a + .02f : a - .06f, s < 0 ? -a + .06f : a - .02f, -.185f, 0, H, {22, 32, 48}, M_PAINT);
     bx(-a + .09f, -a + .17f, -.05f, 0, H, DOOR); bx(a - .17f, a - .09f, -.05f, 0, H, DOOR); bx(-a + .09f, a - .09f, -.05f, H - .11f, H, D2); bx(-a + .09f, a - .09f, -.075f, T, T + .15f, DOOR); bx(-.045f, .045f, -.045f, T + .15f, H - .11f, DOOR); bx(-a + .17f, a - .17f, -.040f, 3.19f, 3.26f, DOOR);
     auto frame = [&](float x0, float x1, float z0, float z1, float t, float y, Tint c) { bx(x0, x0 + t, y, z0, z1, c); bx(x1 - t, x1, y, z0, z1, c); bx(x0 + t, x1 - t, y, z0, z0 + t, c); bx(x0 + t, x1 - t, y, z1 - t, z1, c); };
     if (!l) for (int s = -1; s <= 1; s += 2) for (int q = 0; q < 2; q++) frame(s < 0 ? -a + .17f : .045f, s < 0 ? -.045f : a - .17f, q ? 3.26f : T + .15f, q ? H - .11f : 3.19f, .025f, -.015f, D3);
-    for (int s = -1; s <= 1; s += 2) { float x0 = s < 0 ? -a + .17f : .010f, x1 = s < 0 ? -.010f : a - .17f; if (l) { bx(x0, x1, -.02f, 0, .95f, DOOR); bx(x0, x0 + .12f, -.02f, .95f, T, DOOR); bx(x1 - .12f, x1, -.02f, .95f, T, DOOR); bx(x0, x1, -.03f, .03f, .27f, BR, M_PAINT); continue; }
+    for (int s = -1; s <= 1; s += 2) { float x0 = s < 0 ? -a + .17f : .010f, x1 = s < 0 ? -.010f : a - .17f; if (l) { bx(x0, x1, -.02f, 0, .95f, DOOR); bx(x0, x0 + .12f, -.02f, .95f, T, DOOR); bx(x1 - .12f, x1, -.02f, .95f, T, DOOR); dw::kick(m, x0, x1, .03f, .27f, -.022f, l, float(-s)); continue; }
         bx(x0, x0 + .12f, -.02f, .02f, T, DOOR); bx(x1 - .12f, x1, -.02f, .02f, T, DOOR); bx(x0 + .12f, x1 - .12f, -.02f, .02f, .30f, DOOR); bx(x0 + .12f, x1 - .12f, -.02f, .80f, .97f, DOOR); bx(x0 + .12f, x1 - .12f, -.02f, T - .13f, T, DOOR);
         frame(x0 + .12f, x1 - .12f, .97f, T - .13f, .035f, -.034f, D3); frame(x0 + .155f, x1 - .155f, 1.005f, T - .165f, .018f, -.008f, D2); bx(x0 + .12f, x1 - .12f, .015f, .30f, .80f, D2); frame(x0 + .12f, x1 - .12f, .30f, .80f, .028f, -.030f, D3); bx(x0 + .185f, x1 - .185f, -.008f, .365f, .735f, DOOR);
-        bx(x0 + .015f, x1 - .015f, -.027f, .03f, .27f, BR, M_PAINT); float px = s * .075f; bx(px - .034f, px + .034f, -.028f, .84f, 1.26f, BR, M_PAINT); m.tint = BH; m.box({px - .012f, -.085f, .95f}, {px + .012f, -.065f, 1.16f}, M_PAINT); for (float z : {.955f, 1.135f}) m.box({px - .009f, -.075f, z}, {px + .009f, -.02f, z + .02f}, M_PAINT); }
+        dw::kick(m, x0 + .015f, x1 - .015f, .03f, .27f, -.020f, l, float(-s)); const float px = s * .075f; dw::push(m, px, .034f, .84f, 1.26f, -.020f, l); dw::pull(m, px, .915f, 1.20f, -.023f, l); dw::lock(m, px, 1.36f, -.020f); for (float z : {.24f, 1.20f, 2.24f}) dw::hinge(m, s < 0 ? x0 : x1, z, -.020f); }
     vestibule(m, a - .08f, H, l); m.tint = {};
 }
 void twigs(MeshBuilder& m, float z0, float h, float r0, float r1, int n, float th, int seed) {      // small conifer gone red-brown for the winter: a dense cone of short upturned sprays with a ragged outline
