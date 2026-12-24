@@ -27,6 +27,8 @@ float resin(vec2 p) {
     float m = 0.; vec2 c = floor(p / 1.9); if (vnoise(p * .13 + 41.) < .54) return 0.; for (int k = 0; k < 4; k++) { vec2 g = c + vec2(k & 1, k >> 1) - step(fract(p / 1.9), vec2(.5)), h = hash22(g + 611.); if (hash12(g + 87.) > .34) continue; vec2 d = p - (g + .5 + (h - .5) * .6) * 1.9; m = max(m, 1. - length(d * vec2(1., 1.2 + .8 * h.x)) / (.10 + .17 * h.y)); }
     return m <= 0. ? 0. : smoothstep(.0, .12, m - .5 * vnoise(p * 9. + 5.) * vnoise(p * 23.));
 }
+// the pavers of the Law School's plaza: a darker streak through the middle of the face, along the row in one and across it in the next, strong in some, hardly seen in others (autumn film 944 to 964)
+float streak(vec2 r) { vec2 h = fract(r * vec2(17.3, 29.1) + r.yx * 5.7); float v = (h.x < .5 ? gBrk.x : gBrk.y) + (h.y - .5) * .036, w = .016 + .016 * fract(h.y * 9.7); return smoothstep(w + .009, w - .004, abs(v)) * smoothstep(.10, .75, fract(h.x * 7.9 + h.y * 3.1)); }
 struct Brick { vec2 at; mat2 M; vec2 r; float gap; };   // place on the sheet (m), turn from the ground to the sheet, two random numbers, distance to the nearest line where two bonds or a kerb meet
 // herringbone of bricks W wide with zigzag rows along x: number of the brick at p, orientation in z
 vec3 herring(vec2 p, float W) {
@@ -53,7 +55,7 @@ Brick band(vec2 p, int k) {
     if (row < 9.) { float m = R - (row + .5) * PL, u = a * m / FW + .37 * row, i = floor(u); return single(vec2(v - (row + .5) * PL, (i + .5 - u) * FW), -n, vec2(i, row + 40.), PW / FW); }
     return running(p.x, p.y, vec2(1, 0), 7., FW);      // between the two rings of headers the bricks lie straight, cut to the curve
 }
-// kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x with pavers of mixed length (1094, 1134, 1138)
+// kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x, the pavers nearly square (autumn film 944 to 964)
 // zones of the walks: 1, 2 herringbone of bricks on edge, rows along x or y; 3, 4 running bond of the same; 5 herringbone of bricks laid flat, rows along y; 6, 7 running bond of flat bricks along x or y
 Brick pave(vec2 p, int kind) {
     ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(65535u, 16384u, 65535u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, EDGEN))) e = texelFetch(uEdge, c, 0); int zone = int(e.y >> 13u); float gap = 9.;
@@ -70,7 +72,7 @@ Brick pave(vec2 p, int kind) {
         } else if (ph > 29u) gap = -o;
     }
     if (kind == 2) {
-        const float LS = .236; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .24 * (hash12(vec2(e.x, row)) - .5); e.y += .24 * (hash12(vec2(e.y, row)) - .5); e.z += .24 * (hash12(vec2(e.z, row)) - .5); e.w += .24 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall
+        const float LS = .217; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .14 * (hash12(vec2(e.x, row)) - .5); e.y += .14 * (hash12(vec2(e.y, row)) - .5); e.z += .14 * (hash12(vec2(e.z, row)) - .5); e.w += .14 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall
         if (x < e.y) { e.z = e.y; e.y = e.x; i -= 1.; } else if (x > e.z) { e.y = e.z; e.z = e.w; i += 1.; } float h = .5 * LS * (e.z - e.y), a = LS * (x - .5 * (e.y + e.z)), t = h - abs(a); a = sign(a) * (t < .012 ? .5 * PL - t : abs(a) * (.5 * PL - .012) / (h - .012));
         Brick b = single(vec2(a, p.y - (row + .5) * PL), vec2(1, 0), vec2(i, row), PW / PL); b.gap = gap; return b;
     }

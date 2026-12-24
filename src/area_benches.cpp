@@ -37,7 +37,7 @@ const Bench B[] = {
     // Journalism and Furnald (1884 to 1912)
     {"cu_bench", -43.1f, -139.1f, 90}, {"cu_strap_bench", -59.75f, -145.45f, 180}, {"cu_strap_bench", -66.75f, -145.45f, 180}, {"cu_strap_bench", -69.6f, -145.45f, 180}, /* black, with their backs to the hedge, the two tubs of area_southwest.cpp between them (owner's film, 118) */ {"cu_bench", -77.0f, -153.1f, 90}, {"cu_bench", -77.0f, -158.6f, 90}, {"cu_bench", -77.0f, -171.4f, 90}, {"cu_bench", -77.0f, -176.2f, 90}, {"cu_bench", -77.0f, -181.0f, 90}, {"cu_bench", -96.25f, -170.4f, 90},
     // Hamilton, Hartley and John Jay (1356 to 1376, 1396, 1588)
-    {"cu_bench", 66.45f, -137.85f, 0}, {"cu_bench", 76.6f, -144.7f, 0}, {"cu_bench", 96.3f, -144.6f, 0}, {"cu_bench", 59.9f, -228.8f, 0}, {"cu_bench", 62.6f, -228.8f, 0}, {"cu_bench", 65.9f, -228.95f, 0}, {"cu_bench", 71.4f, -229.0f, 0},
+    {"cu_bench", 66.45f, -137.85f, 0}, {"cu_bench", 76.6f, -144.7f, 0}, {"cu_bench", 96.3f, -144.6f, 0}, {"cu_bench", 59.6f, -228.95f, 0}, {"cu_bench", 63.6f, -228.95f, 0}, {"cu_bench", 67.7f, -228.95f, 0}, {"cu_bench", 72.0f, -229.0f, 0},
     {"cu_bench", 80.75f, -163.3f, 90}, {"cu_bench", 81.55f, -173.0f, 90}, {"cu_bench", 90.3f, -163.9f, 90}, {"cu_bench", 90.2f, -173.65f, 90}, {"cu_bench", 82.7f, -220.3f, 90}, {"cu_bench", 80.95f, -208.5f, 90}, {"cu_bench", 90.35f, -218.9f, 90}, {"cu_bench", 90.4f, -208.9f, 90},
     // the two long seats that face the Van Amringe memorial (1514), the seat along Wallach's area, the polished slabs against Butler (1764)
     {"cu_pew_n", 85.9f, -183.0f, 0}, {"cu_pew_s", 85.75f, -198.9f, 180}, {"cu_wall_seat", 97.3f, -211.5f, -90}, {"cu_butler_bench", -4.1f, -209.65f, 180, 41.18f}, {"cu_butler_bench", 3.35f, -209.65f, 180, 41.18f},
