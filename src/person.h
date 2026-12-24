@@ -20,10 +20,13 @@ vec3 personSkin(int build);                              // what its skin is mul
 int personBuilds();                                     // how many bodies there are; 0 is the player's, the others come from cast.bin
 int personClip(const char* name); float personClipTime(int clip);      // -1: none; seconds of one round
 bool personLine(const std::string& line, std::vector<PersonDraw>& people, World& w);      // "person ..." in lists of --shots, see person.cpp
+struct PeopleCost { bool on = false; int draws = 0, tris = 0; double see = 0, shade = 0; };      // what drawing people costs, in milliseconds of the card; only while a test asks ("cost" in a list of --shots)
+extern PeopleCost gPeopleCost;
 // The player's own body: reads the Walker once a frame and keeps what it needs from frame to frame.
 struct Figure {
     bool show = true, bagOn = true; int outfit = -1 /* PersonPart; -1: what the day of the year asks for */; float day = 0;      // for the settings panel; day 0..364
     PersonDraw d; void step(const Walker& w, float dt); bool seen(const Walker&) const { return show && !hidden; }
+    float knee(int leg) const;      // its bend in degrees
     vec3 sole(int foot, bool ball, bool before = false) const;      // where the shoe touches the ground: tests measure with it how far feet slide
 private:
     struct Foot { vec3 at; float yaw = 0, tw = 0 /* turned against its clip */, clear = 0; vec3 pull /* how far the lock draws the foot from its clip */; vec3 floor{0, 0, 1}, up{0, 0, 1} /* slope under it, and how far it has given in to that */; bool down = false, heel = false, set = false; float t = 1 /* of a small step on the spot */; vec3 from; float fromYaw = 0, z = 0, z0 = 0; } foot[2];

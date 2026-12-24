@@ -16,7 +16,7 @@ def paint(name, g, h):
     """colour (nearly white, or denim), roughness and a small relief in metres. g: pictures of the measures"""
     z, y, x = g['rest'][..., 2], g['rest'][..., 1], g['rest'][..., 0]; c = np.ones((N, N, 3)); rough = np.full((N, N), .86); H = np.zeros((N, N)); n1, n2, n3 = noise(N, 6, 1), noise(N, 40, 2), noise(N, 300, 3); px = g['px']; warp, weft = g['uv'][..., 0] * N, g['uv'][..., 1] * N
     if name == 'jeans':
-        thigh = np.exp(-((z - .68) / .13) ** 2) * np.clip(x * 14 + .1, 0, 1) + .8 * np.exp(-((z - .50) / .06) ** 2) * np.clip(x * 14, 0, 1) + .5 * np.exp(-((z - .80) / .08) ** 2) * np.clip(-x * 10 - .3, 0, 1); fade = np.clip(.30 + .55 * thigh + .05 * n1 + .05 * n2 + .32 * np.clip(g['bump'], -.5, .9), 0, 1)[..., None]; dark, pale = np.array([.030, .042, .075]), np.array([.150, .195, .275]); c = dark * (1 - fade) + pale * fade; c *= (1 + .13 * n3[..., None] + .05 * np.random.default_rng(5).normal(size=(N, N, 1))); s = np.zeros((N, N)); seam = g['seam']
+        thigh = np.exp(-((z - .68) / .13) ** 2) * np.clip(x * 14 + .1, 0, 1) + .8 * np.exp(-((z - .50) / .06) ** 2) * np.clip(x * 14, 0, 1) + .5 * np.exp(-((z - .80) / .08) ** 2) * np.clip(-x * 10 - .3, 0, 1); fade = np.clip(.22 + .42 * thigh + .03 * n1 + .015 * n2 + .05 * np.clip(g['bump'], -.5, .9), 0, 1)[..., None]; dark, pale = np.array([.030, .042, .075]), np.array([.150, .195, .275]); c = dark * (1 - fade) + pale * fade; c *= (1 + .13 * n3[..., None] + .05 * np.random.default_rng(5).normal(size=(N, N, 1))); s = np.zeros((N, N)); seam = g['seam']
         edge = line(seam, 0, .0016); H -= .0009 * edge; H += .0007 * np.clip(1 - seam / .009, 0, 1); s = np.maximum(s, line(seam, .0075, .0009) * (np.sin(g['along'] * 2 * np.pi / .0032) > -.3)); hem = g['ring_low']; s = np.maximum(s, line(hem, .018, .0009)); H -= .0010 * line(hem, .0195, .0012); band = g['ring_top']; s = np.maximum(s, np.maximum(line(band, .038, .0009), line(band, .003, .0009))); H += .0012 * (band < .040); H -= .0012 * line(band, .0405, .0012); c = c * (1 - .35 * edge[..., None])
         for sg in (1, -1):      # pockets behind, the slanted ones in front, the fly
             u, v = (y * sg - .083) / .072, (z - .905) / .078; q = np.maximum(np.maximum(np.abs(u), v), -v - .22 * (1 - np.abs(u))) ; back = g['nx'] < -.15; s = np.maximum(s, back * line(q, .95, .016)); H += .0011 * back * (q < 1); H -= .0011 * back * line(q, 1.02, .02); r = np.hypot((y * sg - .150) * 1.0, z - 1.0) ; f = (g['nx'] > .05) & (z < .985); s = np.maximum(s, f * line(r, .088, .0010) * (y * sg > .045)); H -= .0013 * f * line(r, .082, .0014)
@@ -37,7 +37,7 @@ def paint(name, g, h):
         c *= (1 - .10 * line(seam, 0, .0012))[..., None]
     return np.clip(c, 0, 1), rough, H
 for name in A[3:]:
-    v, rest, w, f = load(name); v, rest = calm(v, f, dict(tee=7, jeans=14, hoodie=6, puffer=4)[name]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
+    v, rest, w, f = load(name); v, rest = calm(v, f, dict(tee=7, jeans=22, hoodie=6, puffer=4)[name]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
     side = nf[:, 0] > 0
     if name == 'jeans': side = majority((cf[:, 0] > R['thigh_l'][0] - .005 - .05 * np.clip((.9 - cf[:, 2]), 0, .2)).astype(int), adj, 30) + 2 * (cf[:, 1] > 0)
     else:
@@ -51,6 +51,13 @@ for name in A[3:]:
     if name == 'jeans': k = int(np.argmax([c[2] for c in cen])); top = rings[k]; low = sum([r for i, r in enumerate(rings) if i != k], []); arms = []
     else: arms = sum([r for r, c in zip(rings, cen) if abs(c[1]) > .25], []); mids = [(c[2], r) for r, c in zip(rings, cen) if abs(c[1]) <= .25]; top = max(mids)[1]; low = min(mids)[1]
     D = {n: away(m, rest, r) if len(r) else np.full(len(rest), 9.) for n, r in (('ring_top', top), ('ring_low', low), ('ring_arm', arms), ('seam', sv))}
+    for rg in rings:      # a sewn edge is an even one: ribbed cuffs lie round the wrist, hems hang in a few wide waves
+        kind = 'low' if set(rg) <= set(low) else 'arm' if set(rg) <= set(arms) else 'top'
+        if name == 'jeans' and kind == 'top': continue
+        deep, waves, most = {('jeans', 'low'): (.05, 2, .070), ('tee', 'arm'): (.05, 3, 9), ('tee', 'low'): (.05, 6, 9), ('hoodie', 'arm'): (.062, 2, .036), ('hoodie', 'low'): (.058, 5, 9), ('puffer', 'arm'): (.03, 2, .042), ('puffer', 'low'): (.04, 5, 9)}.get((name, kind), (.02, 5, 9)); dr = away(m, rest, rg); q = np.nonzero(dr < deep * 1.6)[0]; rr, vv = rest[rg], v[rg]; cr, cv = rr.mean(0), vv.mean(0); U_, _, Vt = np.linalg.svd((rr - cr).T @ (vv - cv)); Q = Vt.T @ np.diag([1, 1, np.sign(np.linalg.det(Vt.T @ U_.T))]) @ U_.T
+        nr = np.linalg.svd(rr - cr)[2][2]; inn = rest[(dr > deep) & (dr < deep * 1.8)].mean(0) - cr; nr *= np.sign(nr @ inn); e1 = np.cross(nr, [0, 0, 1.] if abs(nr[2]) < .8 else [1., 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(nr, e1); th_ = np.arctan2((rest[q] - cr) @ e2, (rest[q] - cr) @ e1); n1_, f1, f2 = Q @ nr, Q @ e1, Q @ e2
+        x = v[q] - cv; A_ = np.stack([f(k * th_) for k in range(waves + 1) for f in ((np.cos, np.sin) if k else (np.cos,))], 1); A2 = np.concatenate([A_, A_ * (dr[q] / deep)[:, None]], 1); near__ = np.exp(-(dr[q] / deep) ** 2)[:, None]; fit_ = lambda y: A2 @ np.linalg.solve((A2 * near__).T @ A2 + 1e-3 * np.eye(A2.shape[1]), (A2 * near__).T @ y); px_ = fit_(x @ f1), fit_(x @ f2); up_ = A_[:, :3] @ np.linalg.lstsq(A_[dr[q] < .002][:, :3], (x @ n1_)[dr[q] < .002], rcond=None)[0] + dr[q]; mean_ = np.hypot(*px_)[dr[q] < deep].mean(); k_ = min(1, most / mean_)
+        to = cv + np.outer(px_[0] * k_, f1) + np.outer(px_[1] * k_, f2) + np.outer(up_ if kind == 'arm' or name == 'jeans' else x @ n1_ * .3 + up_ * .7, n1_); t_ = np.clip((deep * 1.6 - dr[q]) / (deep * .6), 0, 1); t_ = (t_ * t_ * (3 - 2 * t_))[:, None]; v[q] = v[q] * (1 - t_) + to * t_; print('   edge', kind, 'radius %.3f to %.3f' % (mean_, mean_ * k_), 'moved %.1f cm at most' % (100 * np.abs(to - (cv + x))[dr[q] < deep].max()))
     if name == 'puffer':      # down in tubes, sewn through every 8 cm: round the body, and round the sleeves
         q = rest[:, 2].copy()
         for s_ in ('_l', '_r'): a_ = R['upperarm' + s_]; dx_ = R['hand' + s_] - a_; dx_ /= np.linalg.norm(dx_); t_ = (rest - a_) @ dx_; on = np.clip((np.abs(rest[:, 1]) - abs(a_[1]) - .0) / .02, 0, 1) * (np.sign(rest[:, 1]) == np.sign(a_[1])); q = q * (1 - on) + (t_ + R['upperarm_l'][2] % .066) * on
@@ -59,6 +66,8 @@ for name in A[3:]:
         ed_ = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', ed_); ed_ = ed_.reshape(-1, 2); cn_ = np.bincount(ed_.ravel(), minlength=len(v))[:, None]; w2 = w.copy(); torso_ = np.abs(rest[:, 1]) < .24
         for _ in range(160): s_ = np.zeros_like(w2); np.add.at(s_, ed_[:, 0], w2[ed_[:, 1]]); np.add.at(s_, ed_[:, 1], w2[ed_[:, 0]]); w2 = .4 * w2 + .6 * s_ / cn_
         t_ = (np.clip((1.04 - rest[:, 2]) / .12, 0, 1) * torso_)[:, None]; w = w * (1 - t_) + w2 * t_
+        for _ in range(40): s_ = np.zeros_like(w2); np.add.at(s_, ed_[:, 0], w2[ed_[:, 1]]); np.add.at(s_, ed_[:, 1], w2[ed_[:, 0]]); w2 = .4 * w2 + .6 * s_ / cn_
+        t_ = np.clip((.20 - np.sqrt(v[:, 0] ** 2 + (np.abs(v[:, 1]) - .17) ** 2 + ((v[:, 2] - 1.24) * .8) ** 2)) / .10, 0, 1)[:, None]; w = w * (1 - t_) + w2 * t_      # under the arm the cloth goes over from the sleeve to the side little by little: no wing when the arm swings
     if UNDER[name]:      # what is worn over the trousers stays outside of them, also when it is made of few triangles
         jv, _, _, jf = load('jeans'); jv = calm(jv, jf, 5, 40); jt = BVHTree.FromPolygons(jv.tolist(), jf); gap = dict(tee=.009, hoodie=.013, puffer=.016)[name]
         for _ in range(3):
@@ -79,5 +88,5 @@ for name in A[3:]:
     # ranges
     lods = ranges(o, v, hn, w, RANGES[name])
     L = lods[0]; nm, ok = raster.bake(L['v'], L['n'], L['uv'], L['tri'], hnm, hit, N); gy, gx = np.gradient(H, E); nm[..., 0] -= gx * nm[..., 2]; nm[..., 1] += gy * nm[..., 2]; nm /= np.linalg.norm(nm, axis=-1, keepdims=True); A8 = np.clip(raster.spread(np.dstack([np.power(np.clip(c, 0, 1), 1 / 2.2), np.clip(.18 + .92 * g['ao'], 0, 1)]), hit), 0, 1); B8 = np.clip(raster.spread(np.dstack([nm[..., 0] * .5 + .5, nm[..., 1] * .5 + .5, rough]), ok), 0, 1)
-    lods = [hemmed(x) if i < 2 else x for i, x in enumerate(lods)]
+    open_v = v[np.concatenate(rings)]; lods = [hemmed(x, open_v) if i < 2 else x for i, x in enumerate(lods)]
     save('%s/%s_c.png' % (OUT, name), A8); save('%s/%s_n.png' % (OUT, name), B8); np.savez_compressed('%s/%s.npz' % (OUT, name), n=len(lods), **{k + str(i): x[k] for i, x in enumerate(lods) for k in x}); print(name, [len(x['tri']) for x in lods], 'triangles'); bpy.data.objects.remove(o)
