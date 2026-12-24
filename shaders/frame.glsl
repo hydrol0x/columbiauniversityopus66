@@ -49,6 +49,7 @@ layout(std140) uniform Frame {
 #define LITFRAC uMisc.w
 #define SUNNY smoothstep(3., 25., uSunCol.g)      // how much of a sun there is: uSunCol.w is 1 even when it only glimmers through the clouds
 #define SEASON uYear.y      // leaves: 0 bare, 1 full; x day / 365, z autumn 0 green .. 1 turned .. 2 fallen, w blossom (moment.h)
+#define LATE smoothstep(.6575, .734, uYear.x)      // the tired crowns of the end of summer: 0 until the end of August, 1 from 25 September on (film of September)
 #define INTERIOR uMisc2.w
 #define SWITCH uHour.x
 #define ROOMS uHour.y
