@@ -24,7 +24,7 @@ struct Figure {
     PersonDraw d; void step(const Walker& w, float dt); bool seen(const Walker&) const { return show && !hidden; }
     vec3 sole(int foot, bool ball, bool before = false) const;      // where the shoe touches the ground: tests measure with it how far feet slide
 private:
-    struct Foot { vec3 at; float yaw = 0, off = 0 /* how far the lock drew the foot from its clip */; vec3 pull; bool down = false, heel = false; float clear = 0; float t = 1 /* of a small step on the spot */; vec3 from; float fromYaw = 0, z = 0, z0 = 0; } foot[2];
+    struct Foot { vec3 at; float yaw = 0, clear = 0; vec3 pull /* how far the lock draws the foot from its clip */; bool down = false, heel = false; float t = 1 /* of a small step on the spot */; vec3 from; float fromYaw = 0, z = 0, z0 = 0; } foot[2];
     struct Swing { vec3 at, v; bool on = false; } bag, hair;
     bool any = false, hidden = false, back = false; float time = 0, speed = 0, dir = 0, turn = 0, base = 0, drop = 0, dip = 0, dipV = 0, air = 0, airPhase = 0, crouch = 0, lean = 0, bank = 0, lookYaw = 0, lookPitch = 0, breath = 0, climb = 0; vec3 vel, eye; uint32_t steps = 0;
 };
