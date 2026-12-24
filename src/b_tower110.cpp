@@ -3,7 +3,7 @@
 #include "frontkit.h"
 namespace {
 using namespace fk;
-const Tint RED{221, 176, 168}, WHT{250, 248, 244}, GRN{168, 192, 184}; const float LOW = 44.8f, P = 2.73f, B1 = 91.2f, TOP = 95.8f; const Mat BR = M_BRICK_PALE;      // pale sheet, dark tint: the maroon of the film has more blue than the red sheet can give
+const Tint RED{149, 94, 107}, WHT{250, 248, 244}, GRN{168, 192, 184}; const float LOW = 44.8f, P = 2.73f, B1 = 91.2f, TOP = 95.8f; const Mat BR = M_BRICK_PALE;      // pale sheet, dark tint: the maroon of the film has more blue than the red sheet can give
 struct Bay { float at, hw; bool glass; };
 void build(World& w) {
     Building* b = hero(w, 1056982); if (!b) return; const Count count(w, "tower at 110th Street"); b->hero = false; std::vector<Building::Surf> keep; struct Wall { vec2 a, c; float z0, z1; }; std::vector<Wall> walls;

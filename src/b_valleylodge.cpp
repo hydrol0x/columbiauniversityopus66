@@ -3,7 +3,7 @@
 #include "frontkit.h"
 namespace {
 using namespace fk;
-const Tint PAN{236, 242, 246}, SHT{96, 94, 102}, FR{54, 56, 60}; const Mat PM = M_PAINT; const float TOP = 66.0f, PAIR = 5.88f, HEAD = 63.85f;
+const Tint PAN{178, 184, 187}, SHT{96, 94, 102}, FR{54, 56, 60}; const Mat PM = M_PAINT; const float TOP = 66.0f, PAIR = 5.88f, HEAD = 63.85f;
 struct Col { float x, hw; bool tall; };      // x: metres east; tall: one opening through both storeys
 void windows(Front& F, const std::vector<Col>& cs, float z0, float z1, bool east /* the front runs toward greater x */, float low) {
     std::vector<Op> o; std::vector<char> tall; const float L = F.len(); for (auto& c : cs) { const float u = east ? c.x - F.f.o.x : F.f.o.x - c.x; if (u - c.hw < .2f || u + c.hw > L - .2f) continue; for (int k = 0; k < 6; k++) { const float h = HEAD - PAIR * k; if (h - 4.75f < std::max(z0, low)) break; if (h > z1 - .3f) continue; if (c.tall) o.push_back({u, c.hw, h - 4.75f, h}), tall.push_back(1); else for (float q : {h, h - 2.8f}) o.push_back({u, c.hw, q - 1.95f, q}), tall.push_back(0); } }
@@ -11,7 +11,7 @@ void windows(Front& F, const std::vector<Col>& cs, float z0, float z1, bool east
 }
 void build(World& w) {
     Building* b = hero(w, 1090749); if (!b) return; const Count count(w, "Valley Lodge"); b->hero = true; auto& m = w.st;
-    const std::vector<Col> N{{183.5f, .70f, false}, {186.2f, .70f, false}, {189.1f, 1.40f, true}, {192.6f, 1.0f, false}, {195.1f, .72f, false}, {198.7f, 1.40f, true}, {203.7f, .95f, true}, {207.3f, 1.05f, false}, {211.5f, 1.40f, true}, {216.0f, 1.05f, false}, {220.4f, 1.40f, true}, {224.5f, 1.40f, true}, {228.4f, 1.40f, true}, {232.3f, .75f, false}, {235.6f, 1.40f, true}, {242.0f, 1.05f, false}, {246.2f, 1.40f, true}, {250.2f, 1.40f, true}, {254.4f, 1.05f, false}, {258.6f, 1.40f, true}, {262.8f, 1.40f, true}, {266.8f, .75f, false}};
+    const std::vector<Col> N{{183.5f, .70f, false}, {186.2f, .70f, false}, {189.1f, 1.40f, true}, {192.6f, 1.0f, false}, {195.1f, .72f, false}, {198.7f, 1.40f, true}, {204.0f, .85f, true}, {207.3f, 1.05f, false}, {211.5f, 1.40f, true}, {216.0f, 1.05f, false}, {220.4f, 1.40f, true}, {224.5f, 1.40f, true}, {228.4f, 1.40f, true}, {232.3f, .75f, false}, {235.6f, 1.40f, true}, {242.0f, 1.05f, false}, {246.2f, 1.40f, true}, {250.2f, 1.40f, true}, {254.4f, 1.05f, false}, {258.6f, 1.40f, true}, {262.8f, 1.40f, true}, {266.8f, .75f, false}};
     // round the outline as the city draws it, seen from above against the clock: street, east end, and the garden side in its three steps
     struct Edge { vec2 a, c; float z1; }; const float Y = -740.1f, W1 = 182.3f; const Edge E[] = {{{W1, Y}, {269, Y}, TOP}, {{269, Y}, {269, -716.8f}, TOP}, {{269, -716.8f}, {239.8f, -716.8f}, TOP}, {{239.8f, -716.8f}, {239.8f, -718.4f}, TOP}, {{239.8f, -718.4f}, {202.9f, -718.4f}, TOP}, {{202.9f, -718.4f}, {202.9f, -719.8f}, TOP}, {{202.9f, -719.8f}, {W1, -719.8f}, TOP}, {{W1, -719.8f}, {W1, Y}, TOP},
         {{177.6f, Y}, {W1, Y}, 54.9f}, {{W1, -719.8f}, {177.6f, -719.8f}, 54.9f}, {{177.6f, -719.8f}, {177.6f, Y}, 56.2f}};

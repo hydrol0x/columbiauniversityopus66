@@ -119,7 +119,9 @@ def levels(L, z0, q):
 SPOT = {}                                              # the survey number of the house on this spot, for its tone, even where its heights are not used
 # the number of the footprint on the city's map that holds the middle of the house, for its year
 _f = [(int(f["properties"]["bin"] or 0), shapely.geometry.shape(f["geometry"])) for f in json.load(open(f"{WRAW}/buildings_far.geojson"))["features"] if f["geometry"]]; _g = [shapely.transform(g, lambda c: np.stack(ll2loc(c[:, 0], c[:, 1]), 1)) for _, g in _f]
-_a, _b = STRtree(_g).query(shapely.points(cx, cy), predicate="within"); MAP = {int(i): _f[j][0] for i, j in zip(_a, _b)}; say("on the city's map", len(MAP))
+_a, _b = STRtree(_g).query(shapely.points(cx, cy), predicate="within"); KNOWN = {(1023, -4849): (5, (188, 182, 170)), (823, -4848): (4, (118, 128, 138)), (46, -6858): (4, (84, 98, 112)), (49, -6783): (4, (80, 92, 104)), (38, -7019): (4, (70, 84, 96)), (580, -4728): (4, (60, 72, 86)),
+         (31, -1432): (4, (50, 64, 82)), (-51, -1441): (3, (112, 110, 108))}      # high towers by what they are made of: limestone on Central Park South, glass at Hudson Yards and at 99th Street
+MAP = {int(i): _f[j][0] for i, j in zip(_a, _b)}; say("on the city's map", len(MAP))
 CUT = {(1743, -2253): (1753, 26.)}                      # 45 East 89th Street: the tower stands on the western part of its base (drone1 at 154 s)
 def shapes(i):
     """the levels of building i, their source and its survey number"""
@@ -256,6 +258,8 @@ def dress(i, L, num, H, a):
     else: rgb = PAL[k][int(r2 * len(PAL[k]))]
     dark = (1 if d[i] < 2200 else .84 if d[i] < 3500 else .72) * {0: .68, 1: .80, 2: .72, 3: .80, 4: .85, 5: .76, 6: .74, 7: .84}[k]
     if man and x > 1250 and -5400 < yy < -1300 and k in (0, 2) and (r * 419.3) % 1 < .72: rgb = [(172, 163, 148), (158, 147, 132), (184, 178, 168), (148, 136, 122), (166, 159, 151), (142, 128, 114)][int(r2 * 6)]      # the Upper East Side: limestone, buff and white brick
+    for (x_, y_), (k_, c_) in KNOWN.items():
+        if abs(x - x_) < 9 and abs(yy - y_) < 9 and H > 90: k, rgb, dark = k_, c_, 1
     if nj[i] and H < 15 and a < 1200: r4 = (r * 613.7) % 1; rgb = [208, 206, 201] if r4 < .55 else [172, 166, 154] if r4 < .75 else [122, 112, 104] if r4 < .9 else [134, 88, 76]; dark = .97      # the houses on the heights: white clapboard, most of them (drone2 at 180 s)
     num = SPOT.get(i, num)
     if num in TONE:
@@ -269,7 +273,7 @@ def dress(i, L, num, H, a):
     ro = 1 if r3 < .42 else 0 if r3 < .66 else 2 if r3 < .84 else 3
     if y > 2000 and r3 > .4: ro = 3
     if k == 7 and a < 420: ro = 5
-    tank = (0 if nj[i] or not man or H < 17 or H > 75 or (y and y > 1950) or k in (4, 6) else 1 if r2 < (.36 if H > 24 else .10) else 0) * (d[i] < 3600)
+    tank = (0 if nj[i] or not man or H < 17 or H > 75 or (y and y > 1950) or k in (4, 6) else 1 if r2 < (.66 if H > 24 else .16) else 0) * (d[i] < 3600)
     return k, rgb, fl, bay, ro, tank
 def u16(v): return int(min(65535, max(0, round(v))))
 hd, lvb, rgb_, edb = bytearray(), bytearray(), bytearray(), bytearray(); ne = collections.Counter(); cnt = collections.Counter(); keepE = free < E[:, 7] - .6
