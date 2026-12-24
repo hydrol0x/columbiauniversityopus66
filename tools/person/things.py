@@ -48,6 +48,12 @@ def suitcase(give):      # drawn along behind at the right, on two wheels; its h
         for o in (.085, -.085): tube(r, F + up * .52 + side * o, G + side * o * .75, .008, .008, 'metal', q); [r.lathe(F + side * (o * 1.9 + k * .014) , side, [(0, -.011), (.040, -.011), (.040, .011), (0, .011)], 'black', q * 3, 1) for k in (0,)]
         tube(r, G + side * .072, G - side * .072, .014, .014, 'black', q); rest.append(r)
     same = lambda v: v; give('caseshell', shell, same, 'bag'); give('caserest', rest, same, 'bag')
+def towel(give):      # under somebody who sits or lies on the grass, the origin beneath their hips
+    ls = []
+    for a, b in ((22, 10), (8, 4), (2, 1)):
+        x, y = np.meshgrid(np.linspace(-.98, .98, a + 1), np.linspace(-.44, .44, b + 1), indexing='ij'); e = np.minimum(1 - np.abs(x) / .98, (1 - np.abs(y) / .44) * .45); z = .012 + .030 * np.clip(e / .05, 0, 1) + (.006 * np.sin(x * 9 + y * 5) + .005 * np.sin(y * 17 - x * 4)) * np.clip(e / .1, 0, 1); x = x + .02 * np.sin(y * 6); y = y + .025 * np.sin(x * 4 + 1)
+        m = Mesh(); i = np.arange((a + 1) * (b + 1)).reshape(a + 1, b + 1); m.add(np.stack([x, y, z], -1).reshape(-1, 3), np.concatenate([np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:]], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 3)]), 'cloth'); ls.append(m)
+    give('towel', ls, lambda v: v, 'bag')
 def things(d):
     J = d['joints']; h = ID['hand_r']; f0 = J[ID['finger_01_r']] - J[h]; r = []; B0 = basis(f0, [0, 1, 0])
     def give(name, ms, back, bone):
@@ -76,7 +82,7 @@ def things(d):
         v = np.concatenate([P + w + O * .003, P + w * .9 - O * .004, P - w * .9 - O * .004, P - w + O * .003]); m.add(v, [z for r_ in range(4) for i in range(k - 1) for z in ((r_ * k + i, r_ * k + i + 1, (r_ + 1) % 4 * k + i + 1), (r_ * k + i, (r_ + 1) % 4 * k + i + 1, (r_ + 1) % 4 * k + i))], 'black')
         for s_ in (1, -1): c = np.array([ear[0], s_ * (ear[1] - .026), ear[2]]); m.lathe(c, (0, s_, 0), [(.034, 0), (.038, .008), (.036, .017)], 'foam', n, 1).lathe(c, (0, s_, 0), [(.036, .017), (.036, .026), (.030, .034), (0, .036)], 'black', n, 1)
         ms.append(m)
-    give('muffs', ms, lambda v: v, 'head'); bicycle(give); suitcase(give); return r
+    give('muffs', ms, lambda v: v, 'head'); bicycle(give); suitcase(give); towel(give); return r
 def picture(stem):
     C = dict(cloth=(.80, .80, .80, .75), metal=(.32, .32, .34, .35), black=(.030, .030, .033, .55), glass=(.012, .013, .016, .10), white=(.78, .77, .74, .55), sleeve=(.36, .24, .14, .80), steel=(.42, .42, .43, .30), foam=(.022, .021, .021, .85)); c = np.zeros((128, 256, 3)); n = np.full((128, 256, 3), .5)
     for m, k in SW.items(): s = np.s_[k // 4 * 64:k // 4 * 64 + 64, k % 4 * 64:k % 4 * 64 + 64]; c[s] = np.array(C[m][:3]) ** (1 / 2.2); n[s][..., 2] = C[m][3]
