@@ -28,6 +28,7 @@ def more(d, jeans, skin_uv):
     B = np.unique(d['f'][d['g'] == list(d['groups']).index('body')][..., 0]); B = B[B >= 0]; V, W, J = d['vp'][B], d['W'][B], d['joints'];      # the skin alone, without the helper shells of the base mesh
     near = cKDTree(V); r = []; at = lambda n: J[ID[n]]; hip = at('thigh_l')[2]; knee = at('calf_l')[2]; ankle = at('foot_l')[2]; legs = [ID[b + s] for s in ('_l', '_r') for b in ('thigh', 'calf', 'foot', 'ball')]; low = V[W[:, legs + [ID['pelvis'], ID['spine_01']]].sum(1) > .6]
     def bones(v): q, i = near.query(v, 6); k = 1 / (q + .004); return (W[i] * (k / k.sum(1, keepdims=True))[..., None]).sum(1)
+    def legs(w): k = np.zeros(w.shape[1]); k[[ID['pelvis']] + [ID[b + s] for b in ('thigh', 'calf', 'foot', 'ball') for s in ('_l', '_r')]] = 1; w = w * k; return w / np.maximum(w.sum(1, keepdims=True), 1e-9)      # never a hand that hangs beside them
     # shorts: the trousers above the knee, a little wider below
     ls = []
     for l in jeans:
@@ -41,7 +42,7 @@ def more(d, jeans, skin_uv):
             vs, ts, k0 = [], [], 0
             for s in ('_l', '_r'):
                 ids = [ID[b + s] for b in ('thigh', 'calf', 'foot', 'ball')]; P = V[W[:, ids].sum(1) > .55]; H = np.array([at(b + s) for b in ('foot', 'calf', 'thigh')]); c = lambda z: np.array([np.interp(z, H[:, 2], H[:, i]) for i in (0, 1)]); v, t = tube(P, np.linspace(hip - .15, ankle + foot, m), c, n, lambda k, a, r: (r if r is not None else np.full(n, .05)) + out); vs.append(v); ts.append(t + k0); k0 += len(v)
-            v, t = np.concatenate(vs), np.concatenate(ts); ls.append(pack.Lod(v, np.tile(skin_uv, (len(v), 1)) if pic == 'rest' else uv('cloth', len(v)), t, bones(v)))
+            v, t = np.concatenate(vs), np.concatenate(ts); ls.append(pack.Lod(v, np.tile(skin_uv, (len(v), 1)) if pic == 'rest' else uv('cloth', len(v)), t, legs(bones(v))))
         r.append((name, kind, pic, ls))
     def hang(name, top, end, off, flare, folds, n0):      # hangs from the hips; over the thighs it goes with them, below the knee half with the shin
         c0 = np.array([at('pelvis')[0] - .005, 0]); ls = []
