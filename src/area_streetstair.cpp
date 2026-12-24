@@ -29,7 +29,8 @@ void urn(World& w, float x, float y) {
 }
 }
 void areaStreetStair(World& w) {
-    const float YI = 198.08f, YO = 198.98f; MeshBuilder& m = w.st;
+    const float YI = 198.08f, YO = 199.08f;      // the edge of the floor behind them is at 199.05
+    MeshBuilder& m = w.st;
     // piers, falling with the stair to a kerb beside the door; the two sides are not quite alike
     struct Q { float a, b, z; int f; }; for (const Q& q : {Q{-26.05f, -18.38f, 44.24f, 7}, Q{-18.38f, -12.42f, 42.42f, 11}, Q{-12.42f, -7.08f, 39.98f, 11}, Q{-7.08f, -2.75f, 36.44f, 3}, Q{-35.0f, -30.80f, 44.24f, 11}, Q{19.05f, 24.12f, 44.24f, 11}, Q{13.25f, 19.05f, 42.42f, 7}, Q{8.05f, 13.25f, 39.98f, 7}, Q{3.65f, 8.05f, 36.44f, 3}, Q{29.55f, 30.40f, 44.24f, 7}}) pier(w, q.a, q.b, YI, YO, 34.6f, q.z, q.f);
     { const float YO = 199.14f; for (vec2 g : {vec2{-30.80f, -26.05f}, vec2{24.12f, 29.55f}}) {      // open landings: only a coping level with the floor, and a rail
