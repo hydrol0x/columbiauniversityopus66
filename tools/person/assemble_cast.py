@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Everybody of the cast in one file for the engine: assets/person/cast.bin and two pictures each, the head and, on one sheet, hands and hair. Clothes, shoes and eyes take the player's pictures.
+"""Everybody of the cast in one file for the engine: assets/person/cast.bin and two pictures each, the head and, on one sheet, hands and both ways of wearing the hair. Clothes, shoes and eyes take the player's pictures.
 usage: assemble_cast.py BASEDIR FINEDIR assets/person NAME...
 'CAST' u16 people u16 pictures; pictures: u8 length and name (a file in assets/person without _c.jpg, or = and the part of the player whose picture it is); people: u32 length, a body as in body.bin with the numbers of these pictures"""
 import sys, os, struct, numpy as np
@@ -14,10 +14,10 @@ def save(im, stem): im.convert('RGB').save(stem + '_c.jpg', quality=90, subsampl
 for n in who:
     d = pose.bound('%s/%s.npz' % (base, n)); F = '%s/%s/' % (fine, n); parts = []
     def lods(f, uv=(1, 0, 0)): z = np.load(F + f + '.npz'); return [pack.Lod(z['v%d' % i], np.clip(z['uv%d' % i], .003, .997) * uv[0] + [uv[1], uv[2]] if uv[0] != 1 else z['uv%d' % i], z['tri%d' % i], z['w%d' % i], shade=z['shade%d' % i] if 'shade%d' % i in z else None) for i in range(int(z['n']))]
-    h, r = pic('cast/%s_head' % n), pic('cast/%s_rest' % n); parts.append(('head', h, 'skin', lods('head'))); parts += [(q, r, 'skin', lods(q, (.5, 0, 0))) for q in ('hands', 'hands_summer')]; parts += [(q, r, 'hair', lods(q, (.5, .5, 0))) for q in ('hair0', 'hair0top') if os.path.exists(F + q + '.npz')]
+    h, r = pic('cast/%s_head' % n), pic('cast/%s_rest' % n); parts.append(('head', h, 'skin', lods('head'))); parts += [(q, r, 'skin', lods(q, (.5, 0, 0))) for q in ('hands', 'hands_summer')]; parts += [(q, r, 'hair', lods(q, (.5, .5, .5 * k))) for k in (0, 1) for q in ('hair%d' % k, 'hair%dtop' % k) if os.path.exists(F + q + '.npz')]
     parts += [(q, pic('=eyes'), k, lods(q)) for q, k in (('eyes', 'eye'), ('brows', 'hair'), ('brows_lash', 'hair'))]; parts += [(e, pic('=' + e), k, lods(q)) for q, e, k in CLOTH]
     save(Image.open(F + 'head_c.png').convert('RGBA'), '%s/cast/%s_head' % (out, n)); Image.open(F + 'head_n.png').convert('RGB').save('%s/cast/%s_head_n.jpg' % (out, n), quality=90, subsampling=0); N = Image.open(F + 'hands_c.png').width; half = lambda f, m: Image.open(F + f).convert(m).resize((N // 2, N // 2), Image.BOX)
-    c = Image.new('RGBA', (N, N), (128, 128, 128, 255)); c.paste(half('hands_c.png', 'RGBA'), (0, 0)); c.paste(half('hair0_c.png', 'RGBA'), (N // 2, 0)); save(c, '%s/cast/%s_rest' % (out, n)); c = Image.new('RGB', (N, N), (128, 128, 128)); c.paste(half('hands_n.png', 'RGB'), (0, 0)); c.paste(half('hair0_n.png', 'RGB'), (N // 2, 0)); c.save('%s/cast/%s_rest_n.jpg' % (out, n), quality=90, subsampling=0)
+    c = Image.new('RGBA', (N, N), (128, 128, 128, 255)); c.paste(half('hands_c.png', 'RGBA'), (0, 0)); [c.paste(half('hair%d_c.png' % k, 'RGBA'), (N // 2, k * N // 2)) for k in (0, 1) if os.path.exists(F + 'hair%d_c.png' % k)]; save(c, '%s/cast/%s_rest' % (out, n)); c = Image.new('RGB', (N, N), (128, 128, 128)); c.paste(half('hands_n.png', 'RGB'), (0, 0)); [c.paste(half('hair%d_n.png' % k, 'RGB'), (N // 2, k * N // 2)) for k in (0, 1) if os.path.exists(F + 'hair%d_n.png' % k)]; c.save('%s/cast/%s_rest_n.jpg' % (out, n), quality=90, subsampling=0)
     print('==', n); pack.write(out + '/cast/tmp.bin', d['joints'], parts); blobs.append(open(out + '/cast/tmp.bin', 'rb').read()); os.remove(out + '/cast/tmp.bin')
 with open(out + '/cast.bin', 'wb') as f:
     f.write(struct.pack('<4sHH', b'CAST', len(blobs), len(pics))); [f.write(struct.pack('<B', len(p)) + p.encode()) for p in pics]; [f.write(struct.pack('<I', len(b)) + b) for b in blobs]
