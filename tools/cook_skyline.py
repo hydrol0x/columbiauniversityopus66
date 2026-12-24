@@ -117,6 +117,10 @@ def levels(L, z0, q):
         a = [(p, t, b) for p, t, b in L if t >= g[0] - .011]; w = [(p.area, t) for p, t, b in L if g[0] - .011 <= t <= g[-1] + .011]; top = sum(x * y for x, y in w) / max(1e-6, sum(x for x, _ in w)); u = unary_union([p.buffer(.05, join_style=2) for p, t, b in a if b < top - .5]); out.append((u, prev, top)); prev = top
     return out
 SPOT = {}                                              # the survey number of the house on this spot, for its tone, even where its heights are not used
+# the number of the footprint on the city's map that holds the middle of the house, for its year
+_f = [(int(f["properties"]["bin"] or 0), shapely.geometry.shape(f["geometry"])) for f in json.load(open(f"{WRAW}/buildings_far.geojson"))["features"] if f["geometry"]]; _g = [shapely.transform(g, lambda c: np.stack(ll2loc(c[:, 0], c[:, 1]), 1)) for _, g in _f]
+_a, _b = STRtree(_g).query(shapely.points(cx, cy), predicate="within"); MAP = {int(i): _f[j][0] for i, j in zip(_a, _b)}; say("on the city's map", len(MAP))
+CUT = {(1743, -2253): (1753, 26.)}                      # 45 East 89th Street: the tower stands on the western part of its base (drone1 at 154 s)
 def shapes(i):
     """the levels of building i, their source and its survey number"""
     g = G[i]; g = g if g.is_valid else g.buffer(0); q = max(.9, d[i] * PX * (1.6 if d[i] < 1000 else 2.8 if d[i] < 1400 else 3.6)); z0 = float(gz[i]); H = float(hh[i]); lv = None; src = 0; num = 0
@@ -138,6 +142,8 @@ def shapes(i):
                 if not (H > (top - zg) * 1.18 + 8) and not (B[i]["height"] and H < (top - zg) * .6 - 6) and (src != 2 or top - zg > H * .93 and len(R) > 3 * len(lv)): z0 = zg; lv = levels(R, z0, q); src = 1
             else: num = 0
     if lv is None: lv = [(g, z0, z0 + H)]
+    for (x_, y_), (xe, hb) in CUT.items():
+        if abs(cx[i] - x_) < 14 and abs(cy[i] - y_) < 14: g1 = g.intersection(box(-1e5, -1e5, xe, 1e5)); lv = levels([(g, z0 + hb, z0), (g1, z0 + H, z0)], z0, q)
     return lv, src, num, z0
 D = []; stat = collections.Counter()
 for n, i in enumerate(ix):
@@ -182,8 +188,8 @@ E = np.array(E, np.float64); say("edges", len(E), "rings", len(rings)); ex, ey =
 cov = np.full(len(E), 1e9)
 for t in (.2, .5, .8): cov = np.minimum(cov, rast(E[:, 2] + ex * t + nx * off, E[:, 3] + ey * t + ny * off, de))
 gnd = rast(E[:, 2] + ex * .5, E[:, 3] + ey * .5, de * 0 + 1e9) * 0 + ground((E[:, 2] + E[:, 4]) / 2, (E[:, 3] + E[:, 5]) / 2); free = np.clip(np.maximum(E[:, 6], cov - .8), E[:, 6], E[:, 7]); party = (cov > E[:, 6] + 4) & (cov < E[:, 7] - 1)
-# Walls and roofs that stay hidden from every place over the campus and its neighbourhood (behind the house opposite, in courts, or a roof seen so flat that it is less than a pixel): once for eyes up to 155 m, where people walk and the
-# drones flew, once for eyes up to 245 m. The rest is drawn only for whoever flies higher or out there.
+# Walls and roofs that stay hidden from every place over the campus and its neighbourhood (behind the house opposite, in courts, or a roof seen so flat that it is less than a pixel): once for eyes up to 62 m, where people walk (whoever
+# stands lower on the same spot sees less), once up to 155 m, where the drones flew, once up to 245 m. The rest is drawn only for whoever flies higher or out there.
 def clear(px_, py_, eye, dd):      # how high something has to stand at these places to be seen from there
     vx, vy, vz = eye; dx, dy = vx - px_, vy - py_; dist = np.hypot(dx, dy); low = np.full(len(px_), -1e9); st = np.where(dd < 2900, 3.5, 8.)
     for _ in range(64):
@@ -198,9 +204,9 @@ for k, (i, L, *_) in enumerate(D):
             c = p.representative_point(); r = np.asarray(p.exterior.coords)[:-1]; w = math.sqrt(p.area); RF.append((k, l, c.x, c.y, b, w))
             for q in r[::max(1, len(r) // 4)]: RF.append((k, l, c.x + (q[0] - c.x) * .7, c.y + (q[1] - c.y) * .7, b, w))
 RF = np.array(RF, np.float64); rd = dcampus(RF[:, 2], RF[:, 3]); far = np.flatnonzero(de > 500); rf = np.flatnonzero(rd > 500); hidden, flatly = [], []
-for zz in (155., 245.):
+for zz in (62., 155., 245.):
     best = np.full(len(E), 99.); best[far] = 0; bestr = np.full(len(RF), 99.); bestr[rf] = 0
-    for eye in [(x_, y_, zz) for x_ in (-1050, -350, 350, 1000) for y_ in (-1250, -600, 0, 600, 1250)] + [q for q in VIEW if q[2] <= zz]:
+    for eye in ([(x_, y_, zz) for x_ in range(-660, 661, 132) for y_ in range(-960, 981, 138)] if zz < 100 else [(x_, y_, zz) for x_ in (-1050, -350, 350, 1000) for y_ in (-1250, -600, 0, 600, 1250)]) + [q for q in VIEW if q[2] <= zz]:
         for t in (.12, .5, .88):
             f = far[(eye[0] - E[far, 2]) * nx[far] + (eye[1] - E[far, 3]) * ny[far] > 0]; low, dist = clear(E[f, 2] + ex[f] * t + nx[f] * .8, E[f, 3] + ey[f] * t + ny[f] * .8, eye, de[f]); best[f] = np.maximum(best[f], (E[f, 7] - np.maximum(low, free[f])) / dist / PX)
         low, dist = clear(RF[rf, 2], RF[rf, 3], eye, rd[rf]); bestr[rf] = np.maximum(bestr[rf], np.where(low < RF[rf, 4] + .3, RF[rf, 5] * np.maximum(0, eye[2] - RF[rf, 4]) / dist / dist / PX, 0))
@@ -233,7 +239,7 @@ FIX = {int(q): v for q, v in json.load(open(f"{RAW}/fix.json")).items()} if os.p
 CAST = np.array([-.018, 0, .059])      # and what all walls had too much of yellow
 for q, t in TONE.items(): TONE[q] = np.clip(np.array(t) * np.exp(np.array(FIX[q][:3] if q in FIX else CAST) / 2), 30, 225).astype(int).tolist()
 def dress(i, L, num, H, a):
-    b = B[i]; r = rnd[i]; r2 = (r * 97.3) % 1; r3 = (r * 991.7) % 1; y = yr.get(num, 0); c = b["class"] or ""; x, yy = cx[i], cy[i]; mat = b["facade_material"]; man = not nj[i] and x < 3300 + max(0, yy * .1); mid = man and yy < -4300
+    b = B[i]; r = rnd[i]; r2 = (r * 97.3) % 1; r3 = (r * 991.7) % 1; y = yr.get(num) or yr.get(SPOT.get(i, 0)) or yr.get(MAP.get(i, 0)) or 0; c = b["class"] or ""; x, yy = cx[i], cy[i]; mat = b["facade_material"]; man = not nj[i] and x < 3300 + max(0, yy * .1); mid = man and yy < -4300
     if mat == "glass": k = 4
     elif nj[i]: k = 3 if H > 32 else 7 if a < 420 and H < 16 else 3 if r < .4 else 0 if r < .7 else 6
     elif H < 19: k = (6 if a > 1500 else 1) if man else (7 if a < 260 and r < .5 else 6 if a > 1500 else 1)
@@ -249,6 +255,8 @@ def dress(i, L, num, H, a):
         else: rgb = PAL[k][int(r2 * len(PAL[k]))]
     else: rgb = PAL[k][int(r2 * len(PAL[k]))]
     dark = (1 if d[i] < 2200 else .84 if d[i] < 3500 else .72) * {0: .68, 1: .80, 2: .72, 3: .80, 4: .85, 5: .76, 6: .74, 7: .84}[k]
+    if man and x > 1250 and -5400 < yy < -1300 and k in (0, 2) and (r * 419.3) % 1 < .72: rgb = [(172, 163, 148), (158, 147, 132), (184, 178, 168), (148, 136, 122), (166, 159, 151), (142, 128, 114)][int(r2 * 6)]      # the Upper East Side: limestone, buff and white brick
+    if nj[i] and H < 15 and a < 1200: r4 = (r * 613.7) % 1; rgb = [208, 206, 201] if r4 < .55 else [172, 166, 154] if r4 < .75 else [122, 112, 104] if r4 < .9 else [134, 88, 76]; dark = .97      # the houses on the heights: white clapboard, most of them (drone2 at 180 s)
     num = SPOT.get(i, num)
     if num in TONE:
         rgb = TONE[num]; dark = 1 / (.9 + .2 * r3)
@@ -272,11 +280,11 @@ for k in order:
     i, L, src, num, z0 = D[k]; H = L[-1][2] - z0; K, col, fl, bay, ro, tank = dress(i, L, num, H, area[i]); X0, Y0 = round(cx[i], 1), round(cy[i], 1); cnt[K] += 1; NB += 1
     hd += struct.pack("<ffhBBBBBBBBBB", X0, Y0, int(round(z0 * 10)), K, ro, *col, int(fl * 40), int(bay * 40), int(tank), len(L) if len(L) < 255 else 255, int(rnd[i] * 255))
     for l, (pp, a, b) in enumerate(L[:255]):
-        rr = [q for q in rk[k] if q[1] == l]; lvb += struct.pack("<HHH", u16((a - z0) * 10), u16((b - z0) * 10), len(rr) | (0x4000 if (k, l) in flatly[1] else 0) | (0x8000 if (k, l) in flatly[0] else 0))
+        rr = [q for q in rk[k] if q[1] == l]; lvb += struct.pack("<HHH", u16((a - z0) * 10), u16((b - z0) * 10), len(rr) | (0x4000 if (k, l) in flatly[2] else 0) | (0x8000 if (k, l) in flatly[1] else 0) | (0x2000 if (k, l) in flatly[0] else 0))
         for _, _, hole, at, n in rr:
             rgb_ += struct.pack("<HB", n, int(hole)); tri += n - 2
             for e in range(at, at + n):
-                w = keepE[e]; tri += 2 * int(w); edb += struct.pack("<hhHBBB", int(np.clip(round((E[e, 2] - X0) * 10), -32767, 32767)), int(np.clip(round((E[e, 3] - Y0) * 10), -32767, 32767)), u16((free[e] - z0) * 10), int(255 * min(1, max(0, s0[e]))), int(255 * min(1, max(0, s1[e]))), (1 if w else 0) | (2 if party[e] else 0) | (4 if hidden[1][e] else 0) | (8 if hidden[0][e] else 0))
+                w = keepE[e]; tri += 2 * int(w); edb += struct.pack("<hhHBBB", int(np.clip(round((E[e, 2] - X0) * 10), -32767, 32767)), int(np.clip(round((E[e, 3] - Y0) * 10), -32767, 32767)), u16((free[e] - z0) * 10), int(255 * min(1, max(0, s0[e]))), int(255 * min(1, max(0, s1[e]))), (1 if w else 0) | (2 if party[e] else 0) | (4 if hidden[2][e] else 0) | (8 if hidden[1][e] else 0) | (16 if hidden[0][e] else 0))
 say("buildings", NB, "kinds", dict(cnt), "triangles", tri, "bytes", len(hd), len(lvb), len(rgb_), len(edb))
 def pack(raw, st):
     a = np.frombuffer(bytes(raw), np.uint8).reshape(-1, st).T; return zlib.compress(np.diff(a, axis=1, prepend=np.uint8(0)).astype(np.uint8).tobytes(), 9)

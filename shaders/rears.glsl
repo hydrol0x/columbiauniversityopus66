@@ -7,7 +7,7 @@ float wallSeed(vec3 n) { return hash11(floor(dot(vP.xy, n.xy) * .37 + n.x * 91. 
 void rearWall(int st, bool party, vec2 m, vec2 cellM, vec2 uv, vec3 gN, vec3 T, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
     float s = wallSeed(gN), px = dist * .0011 + .002; vec2 w = vec2(m.x + s * 71., m.y);
     float big = vnoise(w * vec2(.11, .16)), mid = vnoise(w * vec2(.47, .71) + 9.), fin = vnoise(w * vec2(3.1, 4.3)), run = vnoise(vec2(w.x * 2.3, w.y * .07)) * .6 + vnoise(vec2(w.x * 7.1, w.y * .16 + 4.)) * .4; float grey = dot(alb, vec3(.3, .55, .15));
-    alb = mix(alb * vec3(1.04, 1., .86), vec3(grey) * vec3(1.16, .97, .82), .30 + .45 * smoothstep(.35, .75, big));      // some stretches washed grey, some still warm
+    alb = mix(alb * vec3(1.02, 1., .95), vec3(grey) * vec3(1.06, .985, .93), .30 + .45 * smoothstep(.35, .75, big));      // some stretches washed grey, some still warm
     if (st == 1 || st == 0) {      // squares broken out and laid again with whatever brick there was
         vec2 g = vec2(5.3, 6.1), c = floor(w / g), h = hash22(c + s * 31.), k = hash22(c + 7.7); if (h.x < (st == 1 ? .55 : .16)) { vec2 q = w - (c + .5 + (k - .5) * .5) * g, z = vec2(.5 + 1.9 * h.y, .4 + 2.1 * k.x); q.x += (step(.5, fract(w.y * 6.6)) - .5) * .11; float a = rfBox(q, z, vec2(px + .02)); alb = mix(alb, k.y < .4 ? alb * vec3(1.42, 1.26, 1.18) : k.y < .7 ? alb * vec3(.72, .76, .80) : mix(vec3(.19, .172, .15), alb, .45), a * .8); }
     }
