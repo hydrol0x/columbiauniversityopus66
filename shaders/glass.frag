@@ -31,7 +31,16 @@ void unitPane(vec3 V, vec3 N0) {
     float dirt = dirtOn(N0, sat(dot(N0, V)), dist, true, .55); F *= 1. - dirt; N = normalize(N + T * gRain.x + B * gRain.y); if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }
     vec3 R = reflect(-V, N), sky; bool hit; float far; vec3 col = mirrorTrace(vP, N0, R, dist, hit, sky, far); col = lampsIn(col, vP, R, hit ? far : 1e4, dist); o = vec4(min(col * F + skyE(vec3(0, 0, 1)) * vec3(.004, .017, .023) * step(59.3, vP.z) + dirtLit(dirt, N0, dist), vec3(4000.)), 1.);      // and a film of blue-green from the coating, which shows where nothing bright stands behind the glass or before it
 }
+// Wire cloth in a railing (vE.w = 2, vUV in metres): square, a wire every 8.2 mm as the film's own moire gives it (sept 800, 1010), 1.3 mm thick. Every wire is averaged exactly over the pixel, so that from
+// afar an even veil is left and nothing shimmers; seen aslant the round wires close up as real ones do.
+float wires(float x, float w, float f) { const float P = .0082; vec2 q = (vec2(x) + vec2(.5, -.5) * f) / P, i = floor(q) * w + min(fract(q) * P, vec2(w)); return (i.x - i.y) / f; }
+void wireCloth(vec3 V, vec3 N) {
+    float nv = max(abs(dot(N, V)), .02); vec3 Z = vec3(0, 0, 1), T = normalize(cross(Z, N)); vec2 f = max(fwidth(vUV), vec2(1e-4)), c = nv / vec2(length(V - Z * V.z), length(V - T * dot(V, T))), w = min(vec2(.0013) / max(c, vec2(.05)), vec2(.0082));
+    vec2 a = vec2(wires(vUV.x, w.x, f.x), wires(vUV.y, w.y, f.y)); float k = 1. - (1. - a.x) * (1. - a.y); if (uPass == 0) { o = vec4(vec3(1. - k), 1.); return; }
+    vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * (max(nl, 0.) * .7 + .18) / PI; o = vec4(vC.rgb * vC.rgb * E * k, 1.);
+}
 void main() {
+    if (abs(vE.w * 255. - 2.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); wireCloth(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .108 : .08 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
     float dist = length(uCam.xyz - vP), dirt = dirtOn(N, nv, dist, false, rail ? 1.5 : coat ? .6 : .55); if (rail && dist < 40.) { vec2 p = vE.w > .005 ? vUV : vec2(dot(vP.xy, normalize(vec2(-N.y, N.x) + 1e-5)), vP.z); dirt = min(.6, dirt + scratches(p, floor(vP.z * .2 + 3.), dist * 1.1 / PIXH / max(nv, .15))); } F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }

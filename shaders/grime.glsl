@@ -31,7 +31,7 @@ float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float 
     if (S.x > 0.) { vec2 e = vec2(min(p.x, S.x - p.x), p.y) - rim; e = max(e, vec2(0.)); float q = vnoise(p * 13. + seed), hd = max(drop, 0.); c += (.08 * exp(-e.y * 38.) + .04 * exp(-e.x * 55.) + .04 * exp(-hd * 50.)) * (.35 + 1.1 * q) + .016 * exp(-e.y * 6.) * (.5 + n) + .06 * exp(-(e.x + e.y) * 16.) * (.4 + q); c += .010 * smoothstep(.0, .05, .11 + .10 * q - hd); }      // where cloth and rain do not reach
     c *= k; float near = sat(2.2 - px * 110.); if (near > 0.) c += near * k * ((trails(p, drop, seed + 11., .115, .62, px) + .75 * trails(p + .031, drop, seed + 29., .047, .40, px)) * .115);
     if (px < .006) c += k * .085 * (spots(p, seed, .013, px) + spots(p + .4, seed + 7., .031, px));
-    if (low && px < .012) { vec2 w = p - vec2(min(S.x, 4.) * (h1 * 1.6 - .3), -.2 - 1.3 * fract(h1 * 7.)); float r = length(w) + .03 * vnoise(p * 2.3), th = atan(w.x, w.y), arc = .6 * vnoise(vec2(r * 17., th * 1.1 + seed)) + .4 * vnoise(vec2(r * 74., th * 2. + seed)); c += .010 * smoothstep(.40, .85, arc) * smoothstep(.45, .8, vnoise(p * 1.7 + 40. + seed)) + .055 * hands(p, sill + p.y, seed, px); }
+    if (low && px < .012) { vec2 w = p - vec2(min(S.x, 4.) * (h1 * 1.6 - .3), -.2 - 1.3 * fract(h1 * 7.)); float r = length(w) + .03 * vnoise(p * 2.3), th = atan(w.x, w.y), arc = .6 * vnoise(vec2(r * 17., th * 1.1 + seed)) + .4 * vnoise(vec2(r * 74., th * 2. + seed)); c += .007 * smoothstep(.40, .85, arc) * smoothstep(.45, .8, vnoise(p * 1.7 + 40. + seed)) + .034 * hands(p, sill + p.y, seed, px); }
     return min(c, .6);
 }
 // Plastic and glass in railings: fine scratches in all directions, some deep, a milky rim along the frame (tour 954)

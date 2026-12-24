@@ -59,7 +59,7 @@ void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
 struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
 static_assert(sizeof(Inst) == 40, "instance layout");
 struct Proto { std::string name; std::vector<Ink> ink; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2, body = 0 /* models that hand over to each other with the distance (trees.cpp) measure it from this radius, each copy for itself */; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */, veil = false /* its shader leaves pixels out: render.cpp, kindOf */, leafy = false /* only while the trees are in leaf */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */, shadowLod = 0 /* finest level that casts shadows */; };
-struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; int kind = 0 /* 1 all round, 2 downward only; 0: by its strength */; };      // from: the strength of the evening at which this lamp is switched on
+struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; int kind = 0 /* 1 all round, 2 downward only, 3 upward only, 4 a narrow beam down; 0: by its strength */; };      // from: the strength of the evening at which this lamp is switched on
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
     struct Surf { char t; std::vector<vec3> p; }; std::vector<Surf> surf;    // world coordinates
@@ -136,7 +136,6 @@ void morningsidePlant(World& w); void morningsideLoad(World& w); void morningsid
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 std::vector<uint64_t> findCorners(World& w);                 // outside edges of masonry faces (edges.cpp)
 void addCaps(World& w); int findGaps(World& w);   // lids over gaps between roofs and parapets (gaps.cpp)
-void markHomes(World& w);      // facade.cpp: windows of flats and student rooms
 void buildBorders(World& w); bool softMat(int m), groundMat(int m);      // where materials meet, borders.cpp; call when all static geometry stands
 void buildProps(World& w);                   // lamps, benches, statues, street furniture, cars
 void buildTrees(World& w); void treeCrown(const Tree& t, float& R, float& seed); void putTree(World& w, const std::string& id, vec3 p, float yaw, Tint wood, Tint leaf, float k, float seed, int kind = 0);   // "cherry0": trunk, twigs and summer leaves at every range
