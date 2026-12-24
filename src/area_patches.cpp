@@ -25,6 +25,8 @@ void groundPatches(World& w) {
     // Kent's terrace meets the walk past Buell without a step, a band of pale stone across it (sept 664 to 672); campus_layout.py says the same for the next cook
     { auto z = [&w](float x, float y) { const float a = w.groundZ(x, -65.6f), b = std::min(a, w.groundZ(x, -61.1f)); return a + (b - a) * clampf((59 - x) / 2, 0, 1) * clampf((y + 65.5f) / 4.3f, 0, 1); }; std::vector<float> h; for (int i = 0; i <= 9; i++) for (int j = 0; j <= 4; j++) h.push_back(z(50.8f + 8.2f * i / 9, -65.5f + 4.3f * j / 4));
       auto at = [&](float x, float y) { const float u = clampf((x - 50.8f) / 8.2f * 9, 0, 8.999f), v = clampf((y + 65.5f) / 4.3f * 4, 0, 3.999f); const int i = int(u), j = int(v); const float a = u - i, b = v - j; const float* q = &h[size_t(i * 5 + j)]; return (q[0] * (1 - b) + q[1] * b) * (1 - a) + (q[5] * (1 - b) + q[6] * b) * a; }; patch("brick", 50.8f, -65.5f, 59.0f, -61.2f, at, 47, .95f); patch("palestone", 50.8f, -61.75f, 56.0f, -61.2f, at, 47, .95f); }
+    // brick through the gap in the hedge before Hartley, up to its wire gate (sept 384, 386)
+    patch("brick", 74.05f, -173.25f, 75.45f, -171.45f, [&w](float, float y) { return w.groundZ(75.7f, y); }, 45);
     // Uris: between the landings of the two ramps and the terrace, and the slit along their parapets
     auto ramp = [](float x, float) { return mixf(47.76f, 46.3f, clampf((std::fabs(x) - 25) / 15.4f, 0, 1)); }; for (int s = 0; s < 2; s++) { const float a = s ? 24.7f : -26.6f, b = s ? 26.8f : -24.3f; patch("concrete", a, 69.6f, b, 69.9f, ramp, 47); patch("concrete", s ? 24.7f : -40.2f, 67.7f, s ? 40.5f : -24.3f, 67.8f, ramp, 47); }
     // the head of the steps before Butler's west side and the pockets beside the lights at both ends of its long flight

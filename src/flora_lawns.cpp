@@ -88,6 +88,7 @@ void floraLawns(World& w) {
     // before the ramp of Avery Library: hedges close the west end of the bed, tall wild shoots between them (1184)
     for (float y : {35.85f, 36.75f}) warmShrub(w, "hedge", 3 + int(y) % 2, 1, 1, G(45.35f, y), 1.0f, 1.04f, PI / 2, {214, 214, 196}); for (vec4 q : {vec4{46.4f, 36.4f, 1.55f, .55f}, vec4{47.5f, 36.1f, 1.80f, .60f}, vec4{48.6f, 36.5f, 1.60f, .60f}, vec4{49.6f, 36.2f, 1.45f, .5f}}) flora(w, "dogwood", q.x, q.y, q.z, q.w, {176, 190, 150});
     drift(w, "pachysandra", 79.62f, -205.0f, 80.35f, -200.6f, .25f, false, .21f, .19f, {206, 214, 200});
+    drift(w, "pachysandra", 79.42f, -179.9f, 80.15f, -157.3f, .33f, true, .19f, .21f, {232, 240, 196});      // a fresh green edge between the hoops and the juniper before Hartley (382 to 394)
     // under its trees a closed dark carpet a hand high that leans over the coping, instead of the thin turf (820, 824)
     drift(w, "pachysandra", 145.35f, -56.6f, 149.95f, -22.3f, .40f, false, .25f, .29f, {196, 214, 178}); colder(w, {147.3f, -19.9f}, .8f, {"shrub_dogwood_0", "shrub_dogwood_1", "leaf_shrub0", "leaf_shrub1", "leaf_shrub2"});
     // daffodils come before the tulips in the two borders below Low Plaza
