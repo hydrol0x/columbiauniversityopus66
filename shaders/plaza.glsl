@@ -25,7 +25,7 @@ Brick plazaBrick(vec2 p) {
         float o = P1 - e; bool in0 = o < e; e = max(min(e, o), 0.); if (e < B) { float m = PC * (floor(e / PC) + .5); if (k.arc > 0.) s *= PR + (in0 ? P1 - m : m); Brick b = course(in0 ? -s : s, e, in0 ? -C : C, seed + (in0 ? 2. : 0.), PC); b.gap = min(b.gap, min(e, B - e)); return b; } gap = e - B;
     } else {                                                // the bricks round the back of the fountain and beside the walk from there to the stair
         float x = p.x + .5, g = x < 0. ? -1. : 1., X = abs(x), h = p.y < PFY ? -1. : 1.; vec2 v = vec2(x - g * PFX, p.y - PFY); float R = length(v), a = abs(v.y); bool walk = v.x * g > 0.;
-        float i1 = R - PR, i2 = walk ? a - .72 : 9., o1 = 4.89 - R, o2 = walk ? 2. - a : -9., e1 = X - 23.95, e2 = X < 31.5 ? 30.7 - X : X - 32.3; e = max(min(min(min(i1, i2), max(o1, o2)), min(e1, e2)), 0.);
+        float i1 = R - PR, i2 = walk ? a - .72 : 9., o1 = 4.89 - R, o2 = walk ? 2. - a : -9., e1 = X - 23.5, e2 = X < 31.5 ? 30.7 - X : X - 32.3; e = max(min(min(min(i1, i2), max(o1, o2)), min(e1, e2)), 0.);
         if (e < B) {
             C = e == i1 ? v / R : e == i2 ? vec2(0., h) : e == o1 ? -v / R : e == o2 ? vec2(0., -h) : vec2(e == e1 || X > 31.5 ? g : -g, 0.); s = e == i1 ? around(v, g) * (PR + PC) : e == o1 ? -around(v, g) * (4.89 - PC) : dot(p, vec2(-C.y, C.x));
             Brick b = course(s, e, C, 90. + g, PC); b.gap = min(b.gap, min(e, B - e)); return b;
@@ -39,8 +39,9 @@ Brick plazaBrick(vec2 p) {
 float cuts(float s, float L, out float n) { float t = s / L; n = floor(t); t -= n; return min(t, 1. - t) * L; }
 // The slabs: tan concrete with its fine gravel laid bare by eighty years of feet. Multiplies the albedo, w the roughness.
 vec4 plazaSlab(vec2 p, float px) {
-    vec4 a = vec4(1.); Cell k = plazaCell(p); float x = p.x + .5, X = abs(x), jd = 9., ed = 9., n = 0., j2; vec2 id = k.c * vec2(3., 17.) + 5.; bool grey = false, flag = false; float wob = .012 * (vnoise(p * 2.7) - .5);
-    if (k.e > 0.) {
+    vec4 a = vec4(1.); Cell k = plazaCell(p); float x = p.x + .5, X = abs(x), jd = 9., ed = 9., n = 0., j2; vec2 id = k.c * vec2(3., 17.) + 5.; bool grey = false, flag = false; float wob = .005 * (vnoise(p * 2.7) - .5); Slab sl;
+    if (slabHere(p, sl)) { jd = sl.d; n = sl.n; id = vec2(31., 400.); gTilt = slabTilt(sl.n); }      // laid by tools/paving.py
+    else if (k.e > 0.) {
         vec2 h = hash22(id + 3.); bool cut = abs(k.c.x) > 1.5; float in0 = k.c.y < .5 ? 1. : -1., sx = sign(k.c.x);      // in0: towards the walk between the two rows
         if (k.e > P3 - .1) {                                // the field in the middle
             ed = k.e - P3; id += 40.;
@@ -61,14 +62,13 @@ vec4 plazaSlab(vec2 p, float px) {
         else { float m = floor(x / 9.16); jd = cuts(p.y + .9 * (hash11(m) - .5), 2.17, n); ed = -k.e; n += step(-71.3, p.y) * 7.; id = vec2(m, 160.); }
     } else {                                                // outside the squares: the strips by the lawns and the walks between them
         float ay = abs(p.y - PFY), g = x < 0. ? 0. : 31.;
-        if (X < 23.95) { jd = cuts(p.y + 76.5, 2.05, n); id = vec2(g, 180.); } else if (p.y > -62.) { jd = cuts(X, 1.5, n); id = vec2(g, 200.); } else if (X > 30.6 && X < 32.4) { jd = min(cuts(p.y, 1.5, n), ay < 1.0 ? abs(ay - .72) : 9.); id = vec2(g, 220.); }
+        if (X < 23.5) { jd = cuts(p.y + 76.5, 2.05, n); id = vec2(g, 180.); } else if (p.y > -62.) { jd = cuts(X, 1.5, n); id = vec2(g, 200.); } else if (X > 30.6 && X < 32.4) { jd = min(cuts(p.y, 1.5, n), ay < 1.0 ? abs(ay - .72) : 9.); id = vec2(g, 220.); }
         else if (ay < .73) { jd = cuts(X, 1.52, n); id = vec2(g, 240.); } else { jd = cuts(p.y, 1.6, n); if (X > 40.) jd = min(jd, abs(X - 40.5)); id = vec2(g, 260. + step(40.5, X)); }
     }
-    id += n * vec2(1.7, 5.3); jd = abs(jd + wob); vec2 h = hash22(id + 11.), g = hash22(id * 1.3 + 47.); float m1 = vnoise(p * .73 + 5.), m2 = vnoise(p * 2.9 + 11.), m3 = mix(.5, vnoise(p * 13.), clamp(1.5 - px * 14., 0., 1.));
-    a.rgb *= mix(.92, 1.07, h.x) * mix(vec3(1.02, 1., .96), vec3(.985, 1., 1.025), h.y); if (g.x > .92) a.rgb *= vec3(1.20, 1.22, 1.30); else if (g.x < .07) a.rgb *= vec3(.86, .88, .93); if (grey) a.rgb *= mix(vec3(.80, .83, .94), vec3(.98, 1.02, 1.10), g.y);
+    id += n * vec2(1.7, 5.3); jd = abs(jd + wob); gJoint = jd; vec2 h = hash22(id + 11.), g = hash22(id * 1.3 + 47.); float m1 = vnoise(p * .73 + 5.), m2 = vnoise(p * 2.9 + 11.), m3 = mix(.5, vnoise(p * 13.), clamp(1.5 - px * 14., 0., 1.));
+    a.rgb *= mix(.92, 1.07, h.x) * mix(vec3(1.02, 1., .96), vec3(.985, 1., 1.025), h.y); if (g.x > .94) a.rgb *= vec3(1.09, 1.10, 1.11); else if (g.x < .07) a.rgb *= vec3(.90, .91, .93); if (grey) a.rgb *= mix(vec3(.80, .83, .94), vec3(.98, 1.02, 1.10), g.y);
     a.rgb *= 1.06 - .13 * smoothstep(.35, .80, m1 * .6 + m2 * .4) - .07 * smoothstep(.45, .75, m3); a.rgb *= 1. - .14 * smoothstep(.56, .80, vnoise(p * vec2(.41, .57) + 31.)) * (.6 + .8 * m2);      // slow clouds, a few darker stains
-    if (g.y < .20) { float b = clamp((.085 + .05 * h.x - abs(jd - .085 - .05 * h.x)) / px + .5, 0., 1.); a.rgb *= mix(vec3(1.), vec3(1.26, 1.27, 1.33), b * smoothstep(.25, .45, m2)); }      // a strip renewed along the joint
-    if (h.x * h.y > .52) { float c = dot(p, normalize(g - .5 + .01)) + .16 * (vnoise(p * 1.9 + 7.) - .5) + .035 * (vnoise(p * 11.) - .5); c = (fract(c / 3.1 + g.x) - .5) * 3.1; a.rgb *= 1. - .50 * line(c, .0045, px) * smoothstep(.35, .5, vnoise(p * .9 + 2.)); }
+    if (h.x * h.y > .74) { float c = dot(p, normalize(g - .5 + .01)) + .16 * (vnoise(p * 1.9 + 7.) - .5) + .035 * (vnoise(p * 11.) - .5); c = (fract(c / 3.1 + g.x) - .5) * 3.1; a.rgb *= 1. - .50 * line(c, .0045, px) * smoothstep(.35, .5, vnoise(p * .9 + 2.)); }
     if (flag) { a.rgb = mix(a.rgb * mix(vec3(1.26, 1.03, 1.06), vec3(1.16, 1.05, 1.06), smoothstep(.3, .7, vnoise(p * .8 + 40.))) * (1. - .12 * exp(-jd * 30.)), vec3(1.42, 1.46, 1.62), .9 * line(jd * 2., .027, px)); jd = 9.; }
     a.rgb *= 1. - .11 * exp(-jd * 22.) - .17 * exp(-max(ed, 0.) * 16.) * (.5 + m2); a.rgb *= 1. - .66 * max(line(jd * 2., .021, px) * .8, line(ed, .016, px));      // dirt drawn to the joints and to the bricks
     a.rgb *= 1. - .30 * spots(p, .9, .008, .022, .32, px) - .16 * spots(p + 5.1, 1.9, .04, .15, .30, px); float gr = clamp(1.4 - px * 330., 0., 1.); if (gr > 0.) { vec2 q = p * 118.; a.rgb *= 1. + gr * .36 * (vnoise(q) - .5) + gr * .26 * (vnoise(q * 2.3 + 9.) - .5); }
