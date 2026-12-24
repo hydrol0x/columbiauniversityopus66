@@ -69,9 +69,10 @@ const std::vector<Laid>& laid() { static const std::vector<Laid> T = {
     {1059499, 3, {{.5f, 8.6f, 's', look("South of the Clouds")}, {9.3f, 12.0f, 's', &PLAIN[0]}, {12.6f, 14.4f, 'd', nullptr}, {15.0f, 22.4f, 's', look("Village Copier")}}},      // tour 962 s
     {1057032, 1, {{2.f, 9.6f, 's', &PLAIN[1]}, {10.6f, 18.2f, 's', &PLAIN[1]}, {19.9f, 21.9f, 'D', nullptr}, {23.4f, 31.f, 's', &PLAIN[1]}, {33.6f, 45.2f, 's', look("Strokos Deli")}}},      // oct23 596 to 620 s
 }; return T; }
+#include "shops_north.inl"
 struct Named { const Look* L; vec2 p; bool used = false; };
 const Look* mute(const Look* l) { static std::map<const Look*, Look> M; auto i = M.find(l); if (i == M.end()) { Look q = *l; q.text = q.sub = nullptr; q.fl &= ~(BLADE | HATCH | BOARD); i = M.emplace(l, q).first; } return &i->second; }      // a second front of the same shop, without its name
-std::vector<Named>& named(World& w) { static std::vector<Named> T; static bool made = false; if (made) return T; made = true; auto& N = w.feat["names"]; for (size_t k = 0; k < N.size(); k++) for (auto& l : LOOK) if (N[k][0].s.compare(0, strlen(l.name), l.name) == 0) { T.push_back({&l, {N[k][1].f(), N[k][2].f()}}); break; } bool tom = false; for (auto& t : T) tom |= !strcmp(t.L->name, "Tom's Restaurant"); if (!tom) T.push_back({look("Tom's Restaurant"), {-116, -416}}); return T; }
+std::vector<Named>& named(World& w) { static std::vector<Named> T; static bool made = false; if (made) return T; made = true; auto& N = w.feat["names"]; for (size_t k = 0; k < N.size(); k++) for (auto& l : LOOK) if (N[k][0].s.compare(0, strlen(l.name), l.name) == 0) { T.push_back({&l, {N[k][1].f(), N[k][2].f()}}); break; } bool tom = false; for (auto& t : T) tom |= !strcmp(t.L->name, "Tom's Restaurant"); if (!tom) T.push_back({look("Tom's Restaurant"), {-116, -416}}); for (auto& q : NORTH) T.push_back({&q.l, q.p}); return T; }
 
 // ---- parts -----------------------------------------------------------------------------------------------------------------------
 using P = Kit::P;

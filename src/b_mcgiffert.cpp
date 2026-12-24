@@ -65,7 +65,7 @@ void grounds(World& w) {      // kerb and rail before the avenue, beds of evergr
     { const float z0 = gz(-246.0f, 332.5f), z1 = 35.42f; const int n = std::max(1, int((z1 - z0) / .16f + .5f)); if (z1 > z0) for (int k = 0; k < n; k++) boxW(w, {XT, 330.6f, z0 - .4f}, {XT + .5f + .34f * (n - k), 334.4f, z0 + (z1 - z0) * (k + 1) / n}, M_GRANITE, {226, 222, 214}, 16); m.frame({0, 0, 0}); for (float s : {-1.f, 1.f}) boxW(w, {XT, 332.5f + s * 2.15f - .24f, z0 - .4f}, {XT + 2.1f, 332.5f + s * 2.15f + .24f, z1 + .45f}, SM, ST, 16); }
 }
 void build(World& w) {
-    if (Building* b = hero(w, 1075480)) b->hero = true; parts(w); const size_t t0 = w.st.i.size(), v0 = w.st.v.size(); shell(w); grounds(w); for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.45f; w.st.v[k].v *= 1.45f; } fprintf(stderr, "mcgiffert: %zu static triangles\n", (w.st.i.size() - t0) / 3);
+    if (Building* b = hero(w, 1075480)) b->hero = true; parts(w); const size_t t0 = w.st.i.size(), v0 = w.st.v.size(); shell(w); grounds(w); for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.45f; w.st.v[k].v *= 1.45f; } coursed(w, t0, .42f); fprintf(stderr, "mcgiffert: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1075480}, build);
 }
