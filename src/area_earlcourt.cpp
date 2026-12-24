@@ -1,6 +1,7 @@
 // The court before Earl Hall: medieval wellhead, the pair of stone lanterns, handrails of the broad steps, clipped rings and rhododendrons beside them; and the carved bronze foot of the two flagpoles.
 // Places: 2017 lidar and rays from two solved films (feb21 386 to 392, drone1 170 and 172); what they look like: feb21 342 to 346 (flagpole), 386 to 392 (Earl) in 4K.
 #include "campus.h"
+#include "railkit.h"
 #include "lettering.h"
 Tint stoneTint(vec3 albedo);
 namespace {

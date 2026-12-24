@@ -185,6 +185,24 @@ void northEdge(World& w) {
     tubeRail(w, {{231.7f, 44.72f, D}, {232.f, 44.72f, D}, {242.f, 44.72f, F}, {245.2f, 44.72f, F}}, .9f, M_IRON, BLK, 1.9f, false);
 }
 void boardSign(World& w, Side& f, float u, float zc, float y, const char* name, const char* head, float cap, const std::vector<Way>& T);
+void mainBoard(World& w, float W) {      // board by the plaza stair (owner's film, 920 to 932): blue head with a crown, black field with two names, the way without steps in small type at the foot; scratches and the rest of a sticker on the right
+    signProto(w, "ec_board", {10, 40, 260}, [W](MeshBuilder& b, int l) {
+        const float X = W / 2, H = .435f, y = -.05f, zb = H - .215f; const Tint BLUE{28, 66, 168}, BLACK{40, 42, 44}, P{232, 234, 236}; b.tint = BLACK; b.box({-X, y, -H}, {X, 0, zb}, M_PAINT, 8); b.box({-X, y, zb}, {X, 0, H}, M_PAINT, 8);
+        b.quad({-X, y, -H}, {X, y, -H}, {X, y, zb}, {-X, y, zb}, M_PAINT); b.tint = BLUE; b.quad({-X, y, zb}, {X, y, zb}, {X, y, H}, {-X, y, H}, M_PAINT); b.tint = {};
+        Coat c; c.k = K_BOARD; c.gloss = .30f; c.wear = 90; c.t = BLUE; coat(b, -X, X, zb, H, y - .0002f, c); c.t = BLACK; c.wear = 150; coat(b, -X, X, -H, zb, y - .0002f, c);
+        auto line = [&](const char* s, float cap, float x, float z, float fit, int face = T_ROMAN) { Type q; q.face = face; q.cap = cap; q.ink = P; q.m = M_PAINT; q.align = -1; q.lod = l; q.fit = fit; type(b, ahead(x, y - .0005f, z), s, q); };
+        const float k = W / 255.f, x0 = -X + 12 * k; line("East Campus Complex", .083f, x0, zb + .065f, 184 * k); line("East Campus Residence Hall", .060f, x0, .078f, 181 * k); line("Heyman Center for the Humanities", .060f, x0, -.062f, 231 * k);
+        if (l > 1) return; const float xs = x0 + .115f; line("Accessible entrance via Wien Courtyard on 116th Street", .023f, xs, -H + .100f, 138 * k, T_GILL); line("between Amsterdam Ave. and Morningside Dr.", .023f, xs, -H + .055f, 116 * k, T_GILL);
+        c = {}; c.k = K_DISC; c.t = {40, 92, 190}; c.gloss = .3f; coat(b, ahead(x0 + .042f, y - .0004f, -H + .088f), .070f, .070f, c); mark(b, ahead(x0 + .042f, y - .0006f, -H + .088f), S_WHEELCHAIR, .050f, P, 0, .3f);
+        // the crown, drawn plainly: a band, five points with a ball each, the arches between them and a cross on top
+        const float cx = X - 27 * k, cz = zb + .108f, s = .098f; auto dot = [&](float x, float z, float r) { Coat q; q.k = K_DISC; q.t = P; q.gloss = .3f; coat(b, ahead(cx + x * s, y - .0005f, cz + z * s), 2 * r * s, 2 * r * s, q); }; auto bar = [&](vec2 a, vec2 e, float h) { vec2 d = normalize(e - a), n{-d.y * h, d.x * h}; auto P3 = [&](vec2 v) { return vec3{cx + v.x * s, y - .0006f, cz + v.y * s}; }; b.tint = P; b.quad(P3(a - n), P3(e - n), P3(e + n), P3(a + n), M_PAINT); b.tint = {}; };
+        bar({-.66f, -.78f}, {.66f, -.78f}, .10f); bar({-.66f, -.54f}, {.66f, -.54f}, .05f); vec2 last{-.66f, -.54f}; for (vec2 q : {vec2{-.96f, .34f}, vec2{-.52f, -.08f}, vec2{-.40f, .30f}, vec2{0, -.10f}, vec2{.40f, .30f}, vec2{.52f, -.08f}, vec2{.96f, .34f}, vec2{.66f, -.54f}}) { bar(last, q, .055f); last = q; }
+        for (vec2 q : {vec2{-.96f, .40f}, vec2{-.40f, .38f}, vec2{.40f, .38f}, vec2{.96f, .40f}}) dot(q.x, q.y, .11f); bar({0, -.10f}, {0, .92f}, .07f); bar({-.20f, .62f}, {.20f, .62f}, .07f);
+        // what is left of a sticker, and scratches
+        for (vec3 q : {vec3{-.028f, .118f, .018f}, vec3{-.018f, .128f, .016f}, vec3{-.022f, .107f, .014f}}) { Coat v; v.k = K_DISC; v.t = {222, 222, 218}; v.gloss = .7f; coat(b, ahead(cx + q.x, y - .0007f, q.y), q.z * 2, q.z * 1.7f, v); }
+        for (int n = 0; n < 9; n++) { const float x = X - .03f - .24f * hashf(77, n), z = .09f - .30f * hashf(78, n), a = .6f + 1.2f * hashf(79, n), h = .008f + .016f * hashf(80, n); vec2 d{std::cos(a) * h, std::sin(a) * h}; b.tint = {150, 152, 150}; b.quad({x - d.x, y - .0006f, z - d.y}, {x - d.x + .0025f, y - .0006f, z - d.y}, {x + d.x + .0025f, y - .0006f, z + d.y}, {x + d.x, y - .0006f, z + d.y}, M_PAINT); b.tint = {}; }
+    }, true);
+}
 void frontTurret(World& w, Rng& g) {      // the round stair on the plaza with a strip of glass up its south side
     // stacked upright bricks; south of 188 degrees the wall steps back to a flat one under the round hood (September film 914, 920)
     const Tint TB{84, 60, 56}; const float XR = 233.05f, ZH = 52.50f, R8 = .2032f; Turret t(w, {232.75f, -15.25f}, PI, 2.0f, 5.95f); t.row = R8; std::vector<Hole> H; const float u0 = t.ang(208), u1 = t.ang(236.5f), uc = t.ang(188), uf = t.ang(270) + XR - t.c.x; for (vec2 z : {vec2{54.0f, 56.05f}, vec2{56.72f, 58.76f}, vec2{59.42f, 61.46f}, vec2{62.12f, 64.16f}}) H.push_back({u0, u1, z.x, z.y}); H.push_back({uc, uf, D - .4f, ZH});
@@ -194,8 +212,7 @@ void frontTurret(World& w, Rng& g) {      // the round stair on the plaza with a
     {   auto& m = w.st; std::vector<vec3> f{{XR, a.y, ZH}, {XR, t.c.y - t.r, ZH}}; auto U = t.cuts(uc, t.ang(270)); for (size_t k = U.size(); k-- > 0;) { vec2 p, o; t.P(U[k], p, o); f.push_back({p.x, p.y, ZH}); } m.tint = SOF; m.poly(f, M_PAINT); m.tint = {}; }
     Side s(w, XR, a.y, -HP); { mas::Wall W = brick(s, REDD, 0, l, D - .25f, ZH); W.soldiers(0, l, lat(48.62f), 0, 0, PLUM); W.build(); s.off(); }
     // the board: white capitals on a blue head and a black field
-    const float s0 = .09f, s1 = l - .03f, zt = 51.24f, zm = 50.96f, zb = 50.13f; s.box(s0, s1, -.03f, .0f, zb, zm, M_SASH, {24, 25, 27}, 0); s.box(s0, s1, -.031f, .0f, zm, zt, M_SASH, {24, 62, 142}, 0); s.on(); auto say = [&](float x, float z, const char* q, int face, float cap, float fit = 0) { Type y; y.face = face; y.cap = cap; y.align = -1; y.fit = fit; y.ink = {232, 235, 238}; type(w.st, ahead(x, -.033f, z), q, y); };
-    say(s0 + .05f, 51.06f, "EAST CAMPUS COMPLEX", T_ROMAN, .078f, 1.16f); say(s0 + .05f, 50.80f, "EAST CAMPUS RESIDENCE HALL", T_ROMAN, .056f, 1.08f); say(s0 + .05f, 50.64f, "HEYMAN CENTER FOR THE HUMANITIES", T_ROMAN, .056f, 1.40f); say(s0 + .14f, 50.235f, "Accessible entrance through the Wien courtyard on 116th Street", T_GILL, .022f); s.off();
+    const float K = 1.276f; mainBoard(w, (l - .12f) / K); w.put("ec_board", s.at(l / 2 + .03f, 0, 50.685f), s.yaw, 0, 0, {}, K);
     s.box(l * .55f, l * .55f + .20f, -.16f, .0f, 51.44f, 51.62f, M_SASH, {128, 126, 120}, 0); s.box(l * .55f + .02f, l * .55f + .18f, -.14f, -.02f, 51.43f, 51.442f, M_LAMPGLOW); light(w, s.at(l * .55f + .1f, -.2f, 51.40f), WARM, 520, 6); s.box(l * .70f, l * .70f + .11f, -.02f, .0f, 52.02f, 52.08f, M_SASH, {176, 170, 160}, 0);
 }
 void courtTurrets(World& w, Rng& g) {

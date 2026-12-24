@@ -109,17 +109,17 @@ void rail(World& w, const std::vector<vec3>& p, float H, float pitch /* pairs of
 // round the area ways before Casa Italiana (1104, 1108, 1146): a broad flat bar with worn paint on square posts, towards the plaza a second one near the ground
 void areaRail(World& w, const std::vector<vec3>& p, bool low) { w.st.frame({0, 0, 0}); rk::Rail r; r.m = M_SASH; r.t = {62, 62, 66}; r.tTop = {78, 76, 78}; r.h = .86f; r.top = rk::bar(.085f, .026f, .005f, 2); r.post = rk::bar(.045f, .045f, .004f, 1); r.foot = 0; r.bend = 0; r.pitch = 1.3f; if (low) { r.mids = {.18f}; r.mid = rk::bar(.040f, .030f, .003f, 1); } rk::rail(w, p, r); }
 void handrail(World& w, const std::vector<vec3>& p, float H = .92f) { w.st.frame({0, 0, 0}); rk::Rail r = rk::pipe({52, 54, 58}, .021f, M_SASH); r.h = H; r.pitch = 1.4f; r.mids = {H * .52f}; r.ground = false; rk::rail(w, p, r); }
-// The stair from the campus: fifteen long treads of concrete that slope gently, each edged with a rounded bar of pink granite,
-// between low cheeks. Pitch 1.205 m, 20 cm a step, from the 2017 lidar (sawtooth fit); shapes from seconds 942 to 950.
+// The stair from the campus: fifteen long treads that slope gently, worn dark by 2026, each edged with a rounded bar, thin and pale from above,
+// between low cheeks. Pitch 1.205 m, 20 cm a step, from the 2017 lidar (sawtooth fit); shapes from seconds 942 to 950, colours from the autumn film (1018).
 void bigStair(World& w, float x0, float x1, float y0, float y1, float z0, float z1, int n, Tint t) {
     auto& m = w.st; m.frame({0, 0, 0}); const float run = 1.205f, xa = x0 + 1.41f, xl = xa + run * (n - 1), h = .09f, s = .09f, zl = z1 - s * (x1 - xl), za = z0 + .135f, rise = (zl - za) / (n - 1), ym = (y0 + y1) / 2; Rng g(944);
     auto slope = [&](float a, float b, float za_, float zb_, Tint c, Mat mt) { m.tint = c; for (int e = 0; e < 2; e++) { const float p = e ? ym + .003f : y0, q = e ? y1 : ym - .003f; m.quad({a, p, za_}, {b, p, zb_}, {b, q, zb_}, {a, q, za_}, mt); } m.tint = {70, 68, 64}; m.quad({a, ym - .003f, za_ - .004f}, {b, ym - .003f, zb_ - .004f}, {b, ym + .003f, zb_ - .004f}, {a, ym + .003f, za_ - .004f}, mt); };
     slope(x0 + .03f, xa + .02f, z0 + .004f, za - h, t, M_CONCRETE); m.tint = {66, 64, 62}; m.quad({x0, y0, z0 + .005f}, {x0 + .032f, y0, z0 + .005f}, {x0 + .032f, y1, z0 + .005f}, {x0, y1, z0 + .005f}, M_CONCRETE);
     for (int k = 0; k < n; k++) {
-        const float x = xa + run * k, z = za + rise * k, R = h / 2, back = .155f;
-        for (int e = 0; e < 2; e++) { const float p = e ? ym + .003f : y0, q = e ? y1 : ym - .003f; const uint8_t v = uint8_t(g.i(14)); m.tint = {uint8_t(188 + v), uint8_t(180 + v), uint8_t(172 + v)};
-            for (int i = 0; i < 7; i++) { const float a = PI * i / 7 - PI / 2, b = PI * (i + 1) / 7 - PI / 2; m.quad({x + R - R * std::cos(a), q, z - R + R * std::sin(a)}, {x + R - R * std::cos(a), p, z - R + R * std::sin(a)}, {x + R - R * std::cos(b), p, z - R + R * std::sin(b)}, {x + R - R * std::cos(b), q, z - R + R * std::sin(b)}, M_PINKGRANITE); }
-            m.quad({x + R, p, z}, {x + back, p, z + .003f}, {x + back, q, z + .003f}, {x + R, q, z}, M_PINKGRANITE); }
+        const float x = xa + run * k, z = za + rise * k, R = h / 2, back = .10f;
+        for (int e = 0; e < 2; e++) { const float p = e ? ym + .003f : y0, q = e ? y1 : ym - .003f; const uint8_t v = uint8_t(g.i(14)); m.tint = {uint8_t(150 + v), uint8_t(151 + v), uint8_t(147 + v)};
+            for (int i = 0; i < 7; i++) { const float a = PI * i / 7 - PI / 2, b = PI * (i + 1) / 7 - PI / 2; m.quad({x + R - R * std::cos(a), q, z - R + R * std::sin(a)}, {x + R - R * std::cos(a), p, z - R + R * std::sin(a)}, {x + R - R * std::cos(b), p, z - R + R * std::sin(b)}, {x + R - R * std::cos(b), q, z - R + R * std::sin(b)}, M_CONCRETE); }
+            m.quad({x + R, p, z}, {x + back, p, z + .003f}, {x + back, q, z + .003f}, {x + R, q, z}, M_CONCRETE); }
         const float xe = k + 1 < n ? x + run + .02f : x1; const uint8_t d = uint8_t(g.i(10)); slope(x + back, xe, z + .002f, z + s * (xe - x), {uint8_t(t.r - d), uint8_t(t.g - d), uint8_t(t.b - d)}, M_CONCRETE);
     }
     // the cheeks: level beside the apron, then climbing a hand's breadth above the bars
@@ -181,7 +181,7 @@ void furnish(World& w) {
     // the railings of the deck, its two stairs and the Casa Italiana area way
     const float N = -13.5f, Wx = 120.6f, S = -70.95f; auto V = [](float x, float y, float z = D) { return vec3{x, y, z}; };
     meshRail(w, {V(97.72f, N, 45.70f), V(98.87f, N, 45.72f), V(115.93f, N, 48.46f), V(116.7f, N)}, true); meshRail(w, {V(116.82f, N), V(149.2f, N)}, false); areaRail(w, {V(149.2f, N - .1f), V(149.2f, -14.5f), V(154.1f, -14.5f), V(154.1f, -10.7f)}, true); meshRail(w, {V(97.72f, -16.80f, 45.70f), V(98.87f, -16.80f, 45.72f), V(115.93f, -16.80f, 48.46f), V(116.7f, -16.80f)}, true); meshRail(w, {V(116.82f, -16.80f), V(Wx, -16.80f), V(Wx, -65.45f), V(116.6f, -65.45f), V(110.6f, -65.45f, 45.75f)}, false); meshRail(w, {V(110.6f, -68.85f, 45.75f), V(116.6f, -68.85f), V(Wx, -68.85f), V(Wx, S), V(148.4f, S)}, false); areaRail(w, {V(158.5f, -14.6f), V(169.9f, -14.6f)}, false); meshRail(w, {V(168.8f, 22.9f), V(161.8f, 22.9f)}, false);
-    bigStair(w, 97.65f, 116.6f, -16.62f, -13.70f, 45.425f, D, 15, {238, 236, 222}); stairFlight(w.st, 110.6f, -68.6f, 116.4f, -65.7f, 'E', 45.75f, 45.75f, D, D, M_GRANITE, .17f); handrail(w, {V(158.4f, -12.6f), V(162.4f, -12.6f, 46.46f)});
+    bigStair(w, 97.65f, 116.6f, -16.62f, -13.70f, 45.425f, D, 15, {110, 114, 113}); stairFlight(w.st, 110.6f, -68.6f, 116.4f, -65.7f, 'E', 45.75f, 45.75f, D, D, M_GRANITE, .17f); handrail(w, {V(158.4f, -12.6f), V(162.4f, -12.6f, 46.46f)});
     // deck edge seen from the avenue: fascia is drawn with the deck; here the west light well between the bridge and Philosophy
     bx(w, {116.4f, -69.0f, D - .5f}, {120.3f, -65.3f, D - .02f}, M_CONCRETE, CONC, 32); bx(w, {116.6f, -16.8f, D - .5f}, {120.3f, -13.4f, D - .02f}, M_CONCRETE, CONC, 32);
     auto put = [&](const char* n, float x, float y, float yaw = 0, float dz = 0, float s = 1, Tint t = {}) { if (w.proto(n) >= 0) w.put(n, {x, y, w.groundZ(x, y) + dz}, yaw * PI / 180, 0, 0, t, s); };

@@ -33,6 +33,8 @@ plan(-31.6, -70, "aggregate", L=1.55, pre=[LineString([(s * x0 - .5, y0), (s * x
 for _x in (-18.82, -9.66, -.5, 8.66, 17.82):
     for _y in (-66.25, -76.35): plan(_x, _y, "aggregate", own=True); plan(_x + 2.3, _y + 2.9, "aggregate", own=True); plan(_x - 2.3, _y - 2.9, "aggregate", own=True); plan(_x + .5, _y + 1.1, "aggregate", own=True); plan(_x - .5, _y - 1.1, "aggregate", own=True)
 
+plan(-56.3, 3, "greywalk", L=4.6)      # the walk along the steps of Earl Hall: long slabs of pebbled concrete, one across the whole width (autumn film 1492 to 1500)
+
 def load(path):
     d = open(path, "rb").read(); n, = struct.unpack_from("<i", d, 0); q = 4; G = {}
     for _ in range(n):
