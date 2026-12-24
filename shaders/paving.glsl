@@ -90,7 +90,7 @@ Brick pave(vec2 p, int kind) {
         const float R2 = .70710678; vec2 q = vec2(p.y, -p.x); vec3 h = herring(q, FW); float a = (q.x + q.y) * R2 - h.y * PL - h.x * FW, c = (q.y - q.x) * R2 - h.y * PL + h.x * FW; Brick b;
         if (h.z > .5) b = single(vec2(c - .5 * PL, PL + .5 * FW - a), vec2(-R2, -R2), vec2(h.x, h.y + 5000.), PW / FW); else b = single(vec2(a - .5 * PL, c - .5 * FW), vec2(-R2, R2), h.xy, PW / FW); b.gap = gap; return b;
     }
-    if (zone > 2) { float W = zone > 4 ? FW : PW; Brick b; if (zone == 3 || zone == 6) b = running(p.x, p.y, vec2(1, 0), 3., W); else b = running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
+    if (zone > 2) { float W = zone > 4 ? FW : PW; Brick b; if (zone < 5 && p.y < -184. && p.x > 70.) gBorder = true; /* the eight narrow courses along the court before John Jay */ if (zone == 3 || zone == 6) b = running(p.x, p.y, vec2(1, 0), 3., W); else b = running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
     bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 k = id.xy + vec2(0., id.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(k + 1031.); b.at = q + floor(hash22(k + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;
 }
 // anisotropic filtering by hand: where bricks fetched from different places meet, some drivers take the footprint from the jump instead of the given gradients and dot the joint
