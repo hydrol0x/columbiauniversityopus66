@@ -11,11 +11,52 @@ def tris(m): m.calc_loop_triangles(); a = np.zeros(len(m.loop_triangles) * 3, in
 def majority(l, adj, n):
     for _ in range(n): s = np.zeros((len(l), 2)); np.add.at(s, (adj[:, 0], l[adj[:, 1]]), 1); np.add.at(s, (adj[:, 1], l[adj[:, 0]]), 1); s[np.arange(len(l)), l] += .5; l = s.argmax(1)
     return l
-def unwrap(o, side):
+def unwrap(o, side, size=None):
     """seams where front and back meet, then flattened as it was sewn"""
     m = o.data; b = bmesh.new(); b.from_mesh(m); b.faces.ensure_lookup_table()
     for e in b.edges: e.seam = len(e.link_faces) == 2 and side[e.link_faces[0].index] != side[e.link_faces[1].index]
-    b.to_mesh(m); b.free(); bpy.context.view_layer.objects.active = o; o.select_set(True); m.uv_layers.new(name='uv'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.004); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin=.008); bpy.ops.object.mode_set(mode='OBJECT'); uv = np.zeros(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', uv); return uv.reshape(-1, 2)
+    b.to_mesh(m); b.free(); bpy.context.view_layer.objects.active = o; o.select_set(True); m.uv_layers.new(name='uv'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.004); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin=.008); bpy.ops.object.mode_set(mode='OBJECT'); uv = np.zeros(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    if size is not None: uv = laid_out(m, uv, size); m.uv_layers[0].data.foreach_set('uv', uv.ravel())
+    return uv
+def laid_out(m, uv, size, N=384, gap=1.6):
+    """the pieces of a pattern laid closely on the sheet, large ones first, each where it comes lowest: long bent straps leave blender's own packing three quarters empty; size: how large each face is wanted"""
+    fi = np.concatenate([[k] * len(p.loop_indices) for k, p in enumerate(m.polygons)]); vi = np.zeros(len(uv), int); m.loops.foreach_get('vertex_index', vi); own = np.arange(len(m.polygons)); _, key = np.unique(np.concatenate([vi[:, None], np.round(uv * 8192).astype(int)], 1), axis=0, return_inverse=True); key = key.ravel()
+    while True:      # faces that share a corner in the flat are one piece
+        c = np.full(key.max() + 1, 1 << 30); np.minimum.at(c, key, own[fi]); n = own.copy(); np.minimum.at(n, fi, c[key])
+        if (n == own).all(): break
+        own = n
+    t = tris(m); it = own[fi[t[:, 0]]]; il = own[fi]; P = {}
+    for i in np.unique(own):
+        q = uv[il == i]; best = None; big = float(size[i])
+        for a in np.radians(np.arange(0, 90, 5)):
+            R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]); e = np.ptp(q @ R.T, axis=0)
+            if best is None or e.prod() < best[0]: best = e.prod(), R
+        q = uv @ best[1].T * big; P[i] = q - q[il == i].min(0), np.ptp(q[il == i], axis=0)
+    order = sorted(P, key=lambda i: -P[i][1].prod()); lo, hi, done = 0., 4., None
+    def mask(i, s, turn):
+        q = P[i][0] * s; q = np.stack([P[i][1][1] * s - q[:, 1], q[:, 0]], 1) if turn else q; w = np.ceil(np.ptp(q[il == i], axis=0) * N).astype(int) + 4
+        if w.max() > N: return None
+        a = np.zeros((w[1], w[0]), bool); k = t[it == i]; g = np.linspace(0, 1, max(4, int(np.sqrt(max(np.abs(np.cross(q[k[:, 1]] - q[k[:, 0]], q[k[:, 2]] - q[k[:, 0]])).max(), 1e-9)) * N * 1.6) + 4)); b, c = np.meshgrid(g, g); on = b + c <= 1.0001
+        x = q[k[:, 0], None] * N + b[on][None, :, None] * (q[k[:, 1]] - q[k[:, 0]])[:, None] * N + c[on][None, :, None] * (q[k[:, 2]] - q[k[:, 0]])[:, None] * N + 2
+        for dx in (-gap / 2, gap / 2):
+            for dy in (-gap / 2, gap / 2): a[np.clip((x[..., 1] + dy).astype(int), 0, w[1] - 1), np.clip((x[..., 0] + dx).astype(int), 0, w[0] - 1)] = True
+        return a, q
+    for _ in range(9):
+        s = (lo + hi) / 2 if done or hi < 4 else 1.; F = np.zeros((N, N)); at = {}
+        for i in order:
+            best = None
+            for turn in (0, 1):
+                r_ = mask(i, s, turn)
+                if r_ is None: continue
+                a, q = r_; h, w = a.shape; K = np.zeros((N, N)); K[:h, :w] = a; free = np.fft.irfft2(np.fft.rfft2(F) * np.conj(np.fft.rfft2(K)), (N, N))[:N - h + 1, :N - w + 1] < .5
+                if free.any(): y, x = np.unravel_index(np.argmax(free), free.shape); best = (y + h, y, x, a, q) if best is None or y + h < best[0] else best
+            if best is None: at = None; break
+            _, y, x, a, q = best; F[y:y + a.shape[0], x:x + a.shape[1]] += a; at[i] = q + (np.array([x, y]) + 2) / N
+        if at: done = s, at; lo = s
+        else: hi = s
+    out = uv.copy()
+    for i, q in done[1].items(): out[il == i] = q[il == i]
+    print('   laid out %.2f times as large' % done[0]); return np.clip(out, 0, 1)
 def near(p, q):
     t = KDTree(len(q)); [t.insert(Vector(x), i) for i, x in enumerate(q)]; t.balance(); return np.array([t.find(Vector(x))[1] for x in p])
 def open_(v, n, trees, rays=40, far=.35):
@@ -59,10 +100,10 @@ def unfold(v, tri, rounds=80, least=.1, limit=.02):
         if not bad.any(): break
         go = np.zeros((k, 1)); go[t[bad].ravel()] = 1; go = np.maximum(go, .5 * (mean(go) > 0)); go[rim] = 0; p = p + .7 * go * (mean(p) - p); d = p - p0; p = p0 + d * np.minimum(1, limit / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9))
     print('   folded over: %d triangles, %d after %d rounds; moved %.1f cm at most' % (first, bad.sum(), r + 1, 100 * np.linalg.norm(p[at] - v, axis=1).max())); return p[at]
-def ranges(o, v, hn, w, sizes, keep=None):
-    """the mesh in fewer and fewer triangles; uv from o, places v, weights w; keep: 1 where more of them stay"""
+def ranges(o, v, hn, w, sizes, keep=None, mirror=0):
+    """the mesh in fewer and fewer triangles; uv from o, places v, weights w; keep: 1 where more of them stay; mirror: 1 if left and right share the pattern"""
     m = o.data; lp = tris(m); vi = np.zeros(len(m.loops), int); m.loops.foreach_get('vertex_index', vi)
-    ou = np.zeros(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', ou); ou = np.concatenate([ou.reshape(-1, 2), np.zeros((len(m.loops), 1))], 1)      # weights are looked up in the flat pattern: a cuff that lies against the hip stays a cuff
+    ou = np.zeros(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', ou); half = lambda y: .5 * np.sign(y) * (np.abs(y) > .03) * mirror; ou = np.concatenate([ou.reshape(-1, 2), half(v[vi][:, 1:2])], 1)      # weights are looked up in the flat pattern: a cuff that lies against the hip stays a cuff
     lods = []
     for want in sizes:
         q = o.copy(); q.data = m.copy(); sc.collection.objects.link(q); q.data.vertices.foreach_set('co', v.ravel()); mod = q.modifiers.new('d', 'DECIMATE'); mod.ratio = min(1, want / len(lp)); mod.use_collapse_triangulate = True
@@ -70,7 +111,7 @@ def ranges(o, v, hn, w, sizes, keep=None):
             vg = q.vertex_groups.new(name='less')
             for i, x in enumerate(keep): vg.add([i], float(1 - .8 * x), 'REPLACE')
             mod.vertex_group = 'less'; mod.vertex_group_factor = 3
-        bpy.context.view_layer.update(); ev = q.evaluated_get(bpy.context.evaluated_depsgraph_get()); lm = bpy.data.meshes.new_from_object(ev); t = tris(lm); li = np.zeros(len(lm.loops), int); lm.loops.foreach_get('vertex_index', li); u = np.zeros(len(lm.loops) * 2); lm.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 2); u = np.stack([u[:, 0], 1 - u[:, 1]], 1); lv = get(lm, 'co', 3, len(lm.vertices)); nn = vi[near(np.concatenate([u * [1, -1] + [0, 1], np.zeros((len(u), 1))], 1), ou)]; key = np.concatenate([li[:, None], np.round(u * 4096).astype(int)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); L = dict(v=lv[li[first]], uv=u[first], tri=inv[t], w=w[nn[first]]); good = (L['tri'][:, 0] != L['tri'][:, 1]) & (L['tri'][:, 1] != L['tri'][:, 2]) & (L['tri'][:, 0] != L['tri'][:, 2]); L['tri'] = L['tri'][good]; L['n'] = hn[nn[li[first]]]; L['v'] = unfold(L['v'], L['tri']); L['n'] = pack.normals(L['v'], L['tri']); lods.append(L); bpy.data.objects.remove(q)
+        bpy.context.view_layer.update(); ev = q.evaluated_get(bpy.context.evaluated_depsgraph_get()); lm = bpy.data.meshes.new_from_object(ev); t = tris(lm); li = np.zeros(len(lm.loops), int); lm.loops.foreach_get('vertex_index', li); u = np.zeros(len(lm.loops) * 2); lm.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 2); u = np.stack([u[:, 0], 1 - u[:, 1]], 1); lv = get(lm, 'co', 3, len(lm.vertices)); nn = vi[near(np.concatenate([u * [1, -1] + [0, 1], half(lv[li][:, 1:2])], 1), ou)]; key = np.concatenate([li[:, None], np.round(u * 4096).astype(int)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); L = dict(v=lv[li[first]], uv=u[first], tri=inv[t], w=w[nn[first]]); good = (L['tri'][:, 0] != L['tri'][:, 1]) & (L['tri'][:, 1] != L['tri'][:, 2]) & (L['tri'][:, 0] != L['tri'][:, 2]); L['tri'] = L['tri'][good]; L['n'] = hn[nn[li[first]]]; L['v'] = unfold(L['v'], L['tri']); L['n'] = pack.normals(L['v'], L['tri']); lods.append(L); bpy.data.objects.remove(q)
     return lods
 def calm(p, f, inner=5, edge=30):
     """takes the crumbs out of draped cloth and leaves its folds; open edges become even lines (Taubin, so nothing shrinks)"""
