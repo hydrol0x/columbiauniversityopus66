@@ -50,8 +50,8 @@ void metal(World& w) {                                                      // l
     inscribe(w, "txt_dg_arts", {{"COLUMBIA UNIVERSITY", .165f, 0, .050f, 3.02f}, {"SCHOOL OF THE ARTS   MILLER THEATRE", .095f, 0, -.160f, 3.02f}}, BLACK, M_PAINT, RAISED, 0, .016f);
     signProto(w, "txt_dg_banner", {40, 90, 420}, [](MeshBuilder& b, int l) {      // reads downwards in three lines of one length: MILLER heavy and THEATRE light run together
         const Tint c{206, 222, 236}; const float L = 2.98f, top = 1.50f, y = -.0015f; auto at = [&](float base, float down) { Spot s; s.o = {base, y, top - down}; s.r = {0, 0, -1}; s.u = {1, 0, 0}; return s; }; auto S = [&](int f, float cap, float tr) { Type t = style(f, cap, c, M_FABRIC, INK, l); t.align = -1; t.track = tr; return t; };
-        Type a = S(T_GEO, .225f, 0), d = S(T_GEOL, .225f, .02f); float wa = typeWidth("MILLER", a), wd = typeWidth("THEATRE", d), k = L / (wa + wd + .03f); a.sx = d.sx = k; type(b, at(.10f, 0), "MILLER", a); type(b, at(.10f, wa * k + .03f), "THEATRE", d);
-        Type e = S(T_GEOL, .130f, 0); e.fit = L; type(b, at(-.13f, 0), "COLUMBIA UNIVERSITY", e); Type g = S(T_GEOL, .092f, .62f); g.sx = L / typeWidth("SCHOOL OF THE ARTS", g); type(b, at(-.345f, 0), "SCHOOL OF THE ARTS", g); });
+        Type a = S(T_GEO, .225f, 0), d = S(T_GEOL, .225f, .02f); float wa = typeWidth("MILLER", a), wd = typeWidth("THEATRE", d), k = L / (wa + wd + .03f); a.sx = d.sx = k; type(b, at(.10f, 0), "MILLER", a); for (float q : {-.004f, .004f}) type(b, at(.10f + q, wa * k + .03f + q), "THEATRE", d);
+        Type e = S(T_GEOL, .130f, 0); e.fit = L; for (float q : {-.004f, .004f}) type(b, at(-.13f + q, q), "COLUMBIA UNIVERSITY", e); Type g = S(T_GEOL, .092f, .62f); g.sx = L / typeWidth("SCHOOL OF THE ARTS", g); type(b, at(-.345f, 0), "SCHOOL OF THE ARTS", g); });
 }
 // ---- signs on posts, plaques and printed panels ----
 void disc(MeshBuilder& b, float x, float y, float z, float r, Tint t, Mat m, int n = 20) { b.tint = t; std::vector<vec3> p; for (int k = 0; k < n; k++) p.push_back({x + r * std::cos(2 * PI * k / n), y, z + r * std::sin(2 * PI * k / n)}); b.poly(p, m); }
