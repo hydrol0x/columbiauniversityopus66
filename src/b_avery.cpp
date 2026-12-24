@@ -9,7 +9,7 @@
 #include "railkit.h"
 namespace {
 const Mat L = M_PALESTONE, K = M_BRICK_HALL;
-const Tint STONE{218, 209, 193}, FOOT{214, 206, 191}, T = STONE, TP = FOOT, TW{172, 158, 138}, TD{168, 157, 144}, BK{182, 182, 195}, PT{214, 214, 212}, P2{222, 212, 205}, PU{218, 208, 202}, BAR{204, 197, 192}, DKF{46, 38, 40}, GR0{150, 152, 158}, GR1{84, 88, 96}, CU{235, 235, 228};
+const Tint STONE{218, 209, 193}, FOOT{214, 206, 191}, T = STONE, TP = FOOT, TW{172, 158, 138}, TD{168, 157, 144}, BK{222, 222, 230}, PT{214, 214, 212}, P2{222, 212, 205}, PU{218, 208, 202}, BAR{204, 197, 192}, DKF{46, 38, 40}, GR0{150, 152, 158}, GR1{84, 88, 96}, CU{235, 235, 228};
 const float X0 = 55.5f, Y0 = 17.7f, X1 = 72.6f, Y1 = 62.9f, YM = 40.3f, ZB = 43.f, ZP = 47.50f, ZS = 51.60f, ZD = 46.97f;      // footprint, middle bay, footing, plinth top, springing, entrance floor
 const float R0 = 1.955f, RS = 1.62f, RW = 1.095f, YWIN = .32f, CH = .4617f;                                             // outer edge of the brick arches (RS: the one between the narrow windows of the ends), window half width, depth of the frames, height of a stone course
 const float ZT = 58.12f, ZC = 59.45f, Z3 = 60.05f, ZA = 65.95f, ZE = 66.48f;                                // string course, second cornice, upper storeys, architrave, main cornice
