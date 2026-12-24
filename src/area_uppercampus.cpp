@@ -2,6 +2,7 @@
 // ramps, walls and furniture between them. Levels, parapets, sills, wall lines and lamp positions come from the city's 2017 lidar,
 // paving from the 2025 orthophotos, bay layouts and colours from the reference walk.
 #include "railkit.h"
+#include "bikes.h"
 #include "lettering.h"
 void vase(World& w, float x, float y, float z, float r, float h);      // area_beds.cpp
 #include "seasons.h"
@@ -163,6 +164,22 @@ void streaks(World& w, vec2 a, vec2 b, float z0a, float z0b, float z1a, float z1
     auto& m = w.st; Rng g(seed); vec2 d = b - a; float L = length(d); d = d * (1 / L); vec2 o{d.y * .006f, -d.x * .006f}; m.frame({0, 0, 0}); float x = 0, run = 0; auto T = [&](float k) { k = clampf(k, .1f, 1.08f); return Tint{uint8_t(std::min(255.f, base.r * k)), uint8_t(std::min(255.f, base.g * k)), uint8_t(std::min(255.f, base.b * k))}; };
     while (x < L) { float e = std::min(L, x + g.range(wmin, wmax)); run = .55f * run + .45f * g.f() * g.f() * 1.6f; float dk = stain * run * (wmax < .2f ? .3f : 1.f) /* board-marked walls: the shader draws the tears */, low = g.f() < .3f ? .75f : .25f; size_t v0 = m.v.size(); float t0 = x / L, t1 = e / L; vec2 p = a + d * x + o, q = a + d * e + o; m.tint = T(1.02f - dk * low - .08f * g.f()); m.quad({p.x, p.y, mixf(z0a, z0b, t0)}, {q.x, q.y, mixf(z0a, z0b, t1)}, {q.x, q.y, mixf(z1a, z1b, t1)}, {p.x, p.y, mixf(z1a, z1b, t0)}, M_CONCRETE); Tint u = T(.98f - dk); for (size_t k = v0; k < v0 + 4; k++) m.v[k].ex[0] = k < v0 + 2 ? uint8_t(clampf((z1a - z0a) * 127 / 8, 0, 126)) : 0; for (size_t k = v0 + 2; k < v0 + 4; k++) { m.v[k].c[0] = u.r; m.v[k].c[1] = u.g; m.v[k].c[2] = u.b; } x = e; } m.tint = {};
 }
+// open room under the landing of the outside stair, where bicycles stand (children's film 1200, 1204; February film 744, 748; tour 712): a front of tan stone slabs with a painted panel
+// beside a wide opening, two camera domes on arms, walls of poured concrete inside
+void bikeRoom(World& w, Mat C) {
+    auto& m = w.st; auto mul = [](Tint t, float k) { return Tint{uint8_t(t.r * k), uint8_t(t.g * k), uint8_t(t.b * k)}; }; const Tint BG{204, 190, 170}, IN{150, 146, 140}, BLK{30, 30, 32}; const float X = 44.6f, XB = 40.86f, Y0 = 105.0f, z0 = 45.9f, zh = 48.42f, zt = 48.86f, L = 11.85f; Wall f(w, X, Y0, PI / 2);
+    f.wall(0, L, z0, zt, {{2.975f, z0, zh + .04f, 1.325f}, {8.10f, z0, zh, 3.05f}}, .34f, C, BG); f.on({88, 80, 72}); auto line = [&](float a, float b, float c, float d) { m.quad({a, -.003f, c}, {b, -.003f, c}, {b, -.003f, d}, {a, -.003f, d}, C); };
+    line(0, L, zh + .036f, zh + .046f); for (float x : {.80f, 2.55f, 4.30f, 6.06f, 7.62f, 9.18f, 10.72f}) line(x - .004f, x + .004f, zh + .046f, zt); line(.80f - .004f, .80f + .004f, z0, zh + .036f); f.off();
+    f.quad(1.65f, 4.30f, z0, zh + .04f, .15f, M_PAINT, {188, 180, 180}); f.box(1.74f, 2.52f, .115f, .152f, 48.05f, 48.38f, M_SASH, {46, 42, 44}, 8);
+    for (float x : {1.42f, 4.62f}) { f.on(BLK); m.tube({{x, 0, 48.52f}, {x, -.34f, 48.52f}}, .013f, 6, M_SASH); m.lathe({{0, -.075f}, {.045f, -.060f}, {.070f, -.020f}, {.072f, .030f}, {.050f, .062f}, {0, .072f}}, 12, {x, -.38f, 48.50f}, M_SASH); f.off(); }
+    // the room: back wall with the joints of its shuttering, two cheeks, a notice, a tube light
+    m.frame({0, 0, 0}); m.tint = IN; m.quad({XB, 117.0f, z0}, {XB, 105.3f, z0}, {XB, 105.3f, zt}, {XB, 117.0f, zt}, C); m.tint = mul(IN, .55f); for (float y : {111.2f, 112.45f, 113.7f, 114.95f, 116.2f}) m.quad({XB + .003f, y + .006f, z0}, {XB + .003f, y - .006f, z0}, {XB + .003f, y - .006f, zt}, {XB + .003f, y + .006f, zt}, C);
+    groundBox(w, {40.4f, 105.0f, z0}, {X - .01f, 105.3f, zt}, C, BG, 16); groundBox(w, {XB, 109.55f, z0}, {X - .34f, 109.75f, zt}, C, IN, 16); groundBox(w, {40.4f, 116.55f, z0}, {X - .01f, 116.85f, zt}, C, mul(BG, .86f), 16);
+    m.tint = {226, 226, 220}; m.box({XB, 113.95f, 47.55f}, {XB + .012f, 114.40f, 48.12f}, M_PAINT, 1); m.tint = {60, 62, 66}; for (int k = 0; k < 6; k++) m.quad({XB + .014f, 114.34f, 48.02f - .07f * k}, {XB + .014f, 114.01f + .05f * (k % 3), 48.02f - .07f * k}, {XB + .014f, 114.01f + .05f * (k % 3), 48.045f - .07f * k}, {XB + .014f, 114.34f, 48.045f - .07f * k}, M_PAINT);
+    m.tint = {236, 238, 236}; m.box({42.6f, 111.2f, zt - .07f}, {42.72f, 112.4f, zt}, M_LAMPGLOW, 32); m.tint = {}; lightAt(w, {42.66f, 111.8f, zt - .2f}, INDOOR, 500, 6);
+    const BikeKind K[] = {BK_HYBRID, BK_ROAD, BK_CITY, BK_MOUNTAIN, BK_FIXED, BK_OLD, BK_HYBRID, BK_ROAD}; const Tint P[] = {{30, 31, 34}, {150, 34, 36}, {40, 60, 96}, {92, 94, 98}, {214, 214, 208}, {46, 78, 60}, {24, 24, 26}, {60, 62, 66}};
+    for (int k = 0; k < 4; k++) { const float y = 111.0f + 1.32f * k; if (const int id = w.proto("bike_post"); id >= 0) w.put(id, {42.75f, y, w.groundZ(42.75f, y)}, PI / 2); lockBike(w, K[2 * k], {42.75f, y}, .06f * (k % 3) - .05f, P[2 * k], .06f); if (k != 2) lockBike(w, K[2 * k + 1], {42.75f, y}, PI + .05f * (k % 2), P[2 * k + 1], -.05f); }
+}
 void urisTerrace(World& w) {
     auto& m = w.st; const Mat C = M_CONCRETE; const float zt = 48.65f, zf = 47.88f;
     if (!owned(1084473)) for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? .2f - x : x; }; auto L = [&](std::vector<vec2> p) { for (auto& q : p) q.x = X(q.x); if (s) std::reverse(p.begin(), p.end()); return p; };
@@ -182,7 +199,7 @@ void urisTerrace(World& w) {
     // the ramp to the Pupin plaza, the sunken way to the fitness centre and all that stands on the plaza: area_northplaza.cpp
     const Tint BM{236, 236, 224};
     // parapet of the delivery yard (the low wing beside it belongs to b_noco.cpp)
-    copedWall(w, {{-82.55f, 133.0f}, {-84.2f, 132.9f}, {-77.75f, 122.75f}}, .4f, 37.0f, {48.05f}, C, BM, C, {190, 184, 172}, .05f, .0f);
+    copedWall(w, {{-82.6f, 134.75f}, {-84.2f, 134.65f}, {-75.95f, 124.55f}}, .4f, 37.0f, {48.05f}, C, BM, C, {190, 184, 172}, .05f, .0f);
     // parapet where the Schermerhorn court looks down into the yard behind it
     copedWall(w, {{72.45f, 98.9f}, {72.45f, 118.3f}}, .5f, 36.0f, {47.22f}, C, BM, C, {190, 184, 172}, .05f, .0f); pipeRail(w, {72.45f, 99.2f, 47.3f}, {72.45f, 118.0f, 47.3f}, .45f, M_ALU, 1.8f);
     // open concrete stair on the east side, up to the terrace and on to the raised deck: a folded slab whose steps show at the sides, five-bar rails
@@ -195,7 +212,7 @@ void urisTerrace(World& w) {
         beam({vec3{42.36f, 97.98f, 46.22f}, {42.36f, 98.14f, 46.22f}, {42.36f, 98.14f, 46.40f}, {42.36f, 97.98f, 46.40f}}, {vec3{40.45f, 97.98f, 47.30f}, {40.45f, 98.14f, 47.30f}, {40.45f, 98.14f, 47.48f}, {40.45f, 97.98f, 47.48f}});
         beam({vec3{42.90f, 97.90f, 46.30f}, {43.02f, 97.90f, 46.30f}, {43.02f, 98.00f, 46.30f}, {42.90f, 98.00f, 46.30f}}, {vec3{42.90f, 98.42f, 47.48f}, {43.02f, 98.42f, 47.48f}, {43.02f, 98.78f, 47.48f}, {42.90f, 98.78f, 47.48f}}); }
       groundBox(w, {40.3f, 103.4f, 48.85f}, {44.95f, 117.4f, 49.2f}, C, WEATHER); for (auto& e : std::vector<std::pair<vec3, vec3>>{{{44.85f, 103.5f, 49.2f}, {44.85f, 117.2f, 49.2f}}, {{40.4f, 103.5f, 49.2f}, {41.8f, 103.5f, 49.2f}}, {{44.85f, 117.3f, 49.2f}, {40.4f, 117.3f, 49.2f}}}) pipeRail(w, e.first, e.second, 1.05f, M_ALU, 1.5f, true);
-      groundBox(w, {44.55f, 104.8f, 45.9f}, {44.72f, 107.1f, 46.75f}, M_GRANITE, {170, 172, 172}, 16); groundBox(w, {44.55f, 110.1f, 45.9f}, {44.72f, 117.4f, 46.75f}, M_GRANITE, {170, 172, 172}, 16); Wall f(w, 44.6f, 105.2f, PI / 2); const Tint BG{196, 184, 166}; f.wall(0, 12.1f, 45.9f, 48.9f, {{3.4f, 46.2f, 48.6f, 1.5f}}, .6f, C, BG); f.quad(1.9f, 4.9f, 46.2f, 48.6f, .6f, C, BG); f.win("win_fixed", 2.7f, .55f, 46.24f, 48.3f, .95f, {210, 206, 196}, .3f); f.box(4.2f, 4.5f, .40f, .58f, 48.05f, 48.25f, M_LAMPGLOW); lightAt(w, f.at(3.6f, .1f, 48.2f), INDOOR, 900, 7); groundBox(w, {40.4f, 104.8f, 45.9f}, {44.59f, 105.2f, 48.9f}, C, BG, 16); groundBox(w, {40.4f, 116.9f, 45.9f}, {44.59f, 117.3f, 48.9f}, C, BG, 16); }
+      bikeRoom(w, C); }
 }
 void plazas(World& w) {
     auto& m = w.st; const Mat B = M_BRICK_RED, CP = M_JURA; const Tint BT{204, 168, 165}, CPT{226, 220, 214};      // copings of smooth pale stone (578, 660)
@@ -265,9 +282,9 @@ void urisLawn(World& w) {
     m.tint = {};
 }
 void furniture(World& w) {
-    for (auto& q : std::vector<vec3>{{-53, 88, 0}, {-53, 83.5f, 10}, {-53.4f, 75, 0}, {-42.5f, 88.2f, 0}, {-42.6f, 97.6f, 0}, {-41.9f, 70.3f, 0}, {41.6f, 76.2f, 0}, {41.7f, 88.6f, 0}, {54.3f, 93.9f, 0}, {54.3f, 87.4f, 0}, {54.3f, 80.9f, 0}, {38.4f, 129.0f, 0}}) place(w, "uc_planter", q.x, q.y, q.z), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + .82f, .85f, 2.0f);
+    for (auto& q : std::vector<vec3>{{-42.5f, 88.2f, 0}, {-42.6f, 97.6f, 0}, {41.6f, 76.2f, 0}, {41.7f, 88.6f, 0}, {38.4f, 129.0f, 0}}) place(w, "uc_planter", q.x, q.y, q.z), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + .82f, .85f, 2.0f);
     for (auto& q : std::vector<vec3>{{-37.9f, 66.84f, 90}, {-36.5f, 66.95f, 90}, {-35.2f, 67.0f, 90}, {-17.3f, 150.6f, 0}, {-18.4f, 150.6f, 0}}) place(w, "bike_post", q.x, q.y, q.z);
-    for (auto& q : std::vector<vec3>{{30.95f, 183.2f, 0}, {30.95f, 184.0f, 0}, {30.95f, 184.8f, 0}, {48.6f, 143.0f, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
+    for (auto& q : std::vector<vec3>{{30.95f, 183.2f, 0}, {30.95f, 184.0f, 0}, {30.95f, 184.8f, 0}, {48.6f, 143.0f, 0}, {-56.15f, 72.55f, 0}, {-55.47f, 72.60f, 90}, {-54.78f, 72.52f, 40}}) place(w, "trash_campus", q.x, q.y, q.z);
     for (vec2 q : {vec2{48.2f, 138.2f}, vec2{48.15f, 131.7f}}) place(w, "uc_planterlow", q.x, q.y), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + 1.0f, .62f, 1.05f); for (auto& q : std::vector<vec3>{{56.9f, 72.9f, .82f}, {58.0f, 63.9f, .70f}, {66.4f, 63.9f, .70f}}) { const float z = w.groundZ(q.x, q.y); w.put("uc_planterlow", {q.x, q.y, z}, 0, 0, 0, {}, q.z); vase(w, q.x, q.y, z + 1.0f * q.z, .62f, 1.45f); for (int k = 0; k < 4; k++) ivyTub(w, {q.x, q.y, z + 1.08f * q.z + .02f}, 0, .62f * q.z - .02f, .62f * q.z - .02f, 1.0f * q.z, 13, uint64_t(q.x * 10) + uint64_t(k) * 71); }      // ivy down to the ground (750)
     for (auto& q : std::vector<vec3>{{-55.6f, 132.5f, 0}, {-45.2f, 132.6f, 0}}) { if (w.proto("plaza_lamp") < 0) break; float z = w.groundZ(q.x, q.y); w.put("plaza_lamp", {q.x, q.y, z}, q.z * PI / 180, 0, 0, {}, 1, -1, 9); for (float s : {-.55f, .55f}) { lightAt(w, {q.x + s, q.y, z + 3.4f}, WARM, 900, 12); w.lights.back().from = .0135f; } }      // dark at 500 to 528 while the globes burn
     // white tapering flagpole on a small concrete plate (the emergency phone box on the twin-headed lamp: area_posts.cpp)
@@ -292,16 +309,17 @@ static void urisBeds(World& w) {
 void tubPlant(World& w, float x, float y, float z, float half, float h, float seed);      // area_chapelcourt_grounds.cpp
 // the court of the Scholars' Lion and the south front of Havemeyer behind it (tour 426 to 446): two pots with clipped yews, tubs and tables along the wall, iron benches on its campus side
 static void lionCourt(World& w) {
+    { const float x = -41.15f, y = 75.35f, z = w.groundZ(x, y); place(w, "box_planter", x, y); tubPlant(w, x, y, z, .49f, .76f, x); vase(w, x + .1f, y, z + .72f, 1.05f, 2.85f); }      // before the wall of Uris's terrace: ivy over the rim and a tall bare shrub (464)
     for (vec2 q : {vec2{-53.35f, 58.35f}, vec2{-53.35f, 63.0f}}) { place(w, "uc_ballpot", q.x, q.y); plant(w, "yewball", q.x, q.y, .50f, .96f, {196, 206, 196}, w.groundZ(q.x, q.y) + .44f); }
-    for (float x : {-65.9f, -61.05f, -56.2f}) { place(w, "box_planter", x, 72.35f); tubPlant(w, x, 72.35f, w.groundZ(x, 72.35f), .49f, .76f, x); } for (float x : {-68.4f, -63.55f, -58.7f}) /* tables: area_tables.cpp */ place(w, "box_planter", -73.9f, 73.2f);
+    // the tubs along Havemeyer and before the Schermerhorn Extension and the white pots before Uris had gone by the film of September; tables with shades stand there (area_tables.cpp)
     { MeshBuilder& m = w.st; const float z = w.groundZ(-45.50f, 39.28f); m.frame({0, 0, 0}); m.tint = {30, 30, 31}; m.box({-45.53f, 39.18f, z - .05f}, {-45.47f, 39.24f, z + .78f}, M_PAINT); m.box({-45.56f, 39.13f, z + .52f}, {-45.54f, 39.29f, z + .78f}, M_PAINT); m.tint = {}; }      // small sign on a post at the mouth of the path, edge on (414)
 }
 void upperCampusPlants(World& w) {
     lionCourt(w);
-    Rng g(911); for (float x : {-14.85f, -8.88f, -4.85f, 4.8f, 8.88f, 14.85f}) { float z = w.groundZ(x, 69.f); w.put("uc_pot", {x, 68.9f, z}, 0, 0, 0, W0, .90f); g.f(); g.f(); plant(w, "yewcone", x, 68.9f, x < 0 ? .36f : .40f, x < 0 ? 1.18f : 1.30f, {240, 236, 210}, z + .66f); }
-    auto plum = [&](float x, float y, float s, int v, Tint t, bool green = false, const char* kind = nullptr) { const float yaw = g.f() * 6.28f; const vec3 p{x, y, w.groundZ(x, y)}; for (const char* q : {"tree_cherry", "bole_cherry"}) w.put(q + std::to_string(v), p, yaw, 0, 0, t, s); putLeaves(w, "cherry" + std::to_string(v), p, yaw, green || t.r < t.g * 1.5f ? Tint{222, 232, 215} : Tint{168, 96, 110}, s, -1, leafKind(kind ? kind : green || t.r < t.g * 1.5f ? "crab-apple" : "purple plum")); };      // in summer the purple ones have dark red leaves
+    Rng g(911); for (int k = 0; k < 12; k++) g.f();
+    auto plum = [&](float x, float y, float s, int v, Tint t, bool green = false, const char* kind = nullptr) { const float yaw = g.f() * 6.28f; const vec3 p{x, y, w.groundZ(x, y)}; for (const char* q : {"tree_cherry", "bole_cherry"}) w.put(q + std::to_string(v), p, yaw, 0, 0, t, s); putLeaves(w, "cherry" + std::to_string(v), p, yaw, green || t.r < t.g * 1.5f ? Tint{222, 232, 215} : Tint{222, 206, 190}, s, -1, leafKind(kind ? kind : green || t.r < t.g * 1.5f ? "crab-apple" : "purple plum")); };      // the purple ones are bronze (September film 1232)
     for (const char* q : {"tree_", "bole_", "twig_", "leaf_", "dry_"}) for (int k = 0; k < 2; k++) if (k == 0 && q[0] == 'l') putLeaves(w, "dmaple0", {21.5f, 50.3f, w.groundZ(21.5f, 50.3f)}, 1.1f, {}, .80f, -1, leafKind("japanese maple")); else if (k == 0 || q[0] == 'd') w.put(std::string(q) + "dmaple0", {21.5f, 50.3f, w.groundZ(21.5f, 50.3f)}, 1.1f + 2.3f * k, 0, 0, q[0] == 'd' ? Tint{225, 205, 200} : Tint{}, .80f + .04f * k, -1, leafKind("japanese maple"));  plum(-21.9f, 50.4f, .7f, 1, {118, 58, 66});
-    plum(48.9f, 58.0f, .86f, 0, {128, 52, 62}, true); plum(49.3f, 57.6f, .78f, 2, {136, 56, 66}, true);      // crab apples beside Avery
+    g.f(); g.f();
     // raised beds in front of Uris: clipped box ball at the end, tan and red winter shrubs, low evergreen cover
     urisBeds(w);
     // the bed of the plum before Pupin: straw, tan and yellow-green shrubs round it (512, 528); all other beds of that plaza are in area_northplaza.cpp

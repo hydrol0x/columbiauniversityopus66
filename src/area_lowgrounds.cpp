@@ -75,7 +75,6 @@ void shrubs(World& w) {
     for (int k = 0; k < 24; k++) for (int e = -1; e <= 1; e += 2) for (int r = 0; r < (k < 3 || k > 20 ? 2 : 1); r++) plant(w, "yew", e * (27.93f - .80f * r + g.range(-.05f, .05f)), 43.95f + .675f * k + g.range(-.06f, .06f), g.range(.50f, .60f), g.range(.52f, .66f), {uint8_t(190 + g.i(20)), 208, 186});      // two deep at the corners, where the bed comes forward before and behind the benches (lidar)
     rk::hoops(w, {{-38.4f, 60.55f}, {-26.7f, 60.55f}}, .48f, .235f, 0);      // low hoops along the north side of the western lawn of the planes, which has no kerb (418, 424); the southern ones: area_uppercampus.cpp
     // lawn before Philosophy: a dark red bush at its corner (drone2 316, 390)
-    B.push_back({"shrub_dome", 88.1f, -47.2f, .95f, {200, 84, 88}});
     for (auto& b : B) { std::string n = b.n; if (n == "shrub_twig") n += g.f() < .5f ? "0" : "1"; if (w.proto(n) >= 0) w.put(n, {b.x, b.y, w.groundZ(b.x, b.y) - .02f}, g.f() * 6.283f, 0, 0, b.t, b.s * g.range(.92f, 1.08f), g.f()); }
 }
 }  // namespace

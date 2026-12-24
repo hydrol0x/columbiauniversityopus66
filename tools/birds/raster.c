@@ -15,3 +15,16 @@ void raster(int nf, const int* f, const float* p, const float* uv, const unsigne
         }
     }
 }
+// Hairs, one after the other: s holds for each x, y, the way to its tip, how far it bends aside, its half width (all in pixels), its height at root and tip, and four colours from root to tip. col 3 a pixel, hgt and cov 1.
+void hairs(int n, const float* s, int W, int H, float* col, float* hgt, float* cov) {
+    for (int i = 0; i < n; i++, s += 20) {
+        float L = sqrtf(s[2] * s[2] + s[3] * s[3]); if (L < .5f) continue; float nx = -s[3] / L, ny = s[2] / L; int m = (int)(L * 1.6f) + 2;
+        for (int k = 0; k <= m; k++) {
+            float t = (float)k / m, b = s[4] * 4 * t * (1 - t) * .5f + s[4] * t * t, x = s[0] + s[2] * t + nx * b, y = s[1] + s[3] * t + ny * b, r = s[5] * (1 - t * t * t * .85f) * (t < .12f ? .5f + t * 4 : 1), q = t * 3; int c = q >= 3 ? 2 : (int)q; q -= c; const float *A = s + 8 + 3 * c, *B = A + 3; float h = s[6] + (s[7] - s[6]) * t;
+            for (int Y = (int)floorf(y - r - 1); Y <= (int)ceilf(y + r + 1); Y++) for (int X = (int)floorf(x - r - 1); X <= (int)ceilf(x + r + 1); X++) {
+                if (X < 0 || Y < 0 || X >= W || Y >= H) continue; float d = fabsf((X - x) * nx + (Y - y) * ny), u = fabsf((X - x) * ny - (Y - y) * nx); if (u > .8f) continue; float a = r + .5f - d; if (a <= 0) continue; if (a > 1) a = 1; a *= r < .5f ? 2 * r : 1; int o = Y * W + X; a *= .8f;
+                for (int e = 0; e < 3; e++) col[3 * o + e] += ((A[e] + (B[e] - A[e]) * q) * (.72f + .28f * (1 - d * d / ((r + .5f) * (r + .5f)))) - col[3 * o + e]) * a; hgt[o] += (h - d * .25f - hgt[o]) * a; cov[o] += (1 - cov[o]) * a;
+            }
+        }
+    }
+}
