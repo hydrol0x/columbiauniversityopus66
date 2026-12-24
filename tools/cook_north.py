@@ -82,6 +82,7 @@ rest = W.difference(unary_union([road, curb, walk, path, foot, special])).buffer
 def park(n): return unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Riverside Park" for q in toloc(f["geometry"]) if (q.bounds[0] < -430) == n])
 wood = rest.intersection(unary_union([park(False).difference(green), Polygon([(-470, 700), (-455, 700), (-455, 750), (-436, 800), (-446, 846), (-428, 857), (-428, 936), (-470, 936)]), box(-404, 846, -385, 900), Polygon([(-446.5, 812), (-446.5, 849), (-440, 860), (-426, 860), (-426, 846), (-444, 830)]), *(q.intersection(STRIP) for f in load("openpark", RIV) for q in toloc(f["geometry"]) if q.centroid.x > -480 or q.area > 2e4 and q.bounds[2] > -330)])).difference(green).buffer(0); lawn = rest.intersection(unary_union([park(True), green, STRIP.intersection(box(-600, 700, -470, 938.5))])).difference(wood).buffer(0)
 yard = AREA.difference(unary_union([road, curb, walk, path, wood, lawn, foot, special]))
+dry = box(-428.4, 880, -401.6, 937).intersection(unary_union([yard, wood, lawn])); yard, wood, lawn = (g.difference(dry).buffer(0) for g in (yard, wood, lawn))      # under the viaduct no rain falls and no grass grows
 osm = json.load(open(f"{RAW}/osm.json"))["elements"]
 ways = [(e, [ll2loc(q["lon"], q["lat"]) for q in e["geometry"]]) for e in osm if e["type"] == "way" and e.get("geometry") and e.get("tags", {}).get("footway") == "crossing"]
 ramps = np.array([ll2loc(e["lon"], e["lat"]) for e in osm if e["type"] == "node" and e.get("tags", {}).get("barrier") == "kerb"] + [q for e, L in ways for q in (L[0], L[-1])] or [(1e6, 1e6)])
@@ -101,7 +102,7 @@ def drape(g, up, deck=False):      # every surface is cut along the same lines, 
                     V, T = earcut.triangulate(r); Z = [H(x, y, deck) + (kerbh(x, y) if up else 0) for x, y in V]
                     for a, b, c in T: out.append((*V[a], Z[a], *V[b], Z[b], *V[c], Z[c]))
     return out
-L = {"road": drape(road, 0), "curb": drape(curb, 1), "sidewalk": drape(walk, 1), "yard": drape(yard, 1), "rp_path": drape(path, 1), "rp_hex": drape(hexw, 1), "rp_wood": drape(wood, 1), "rp_grass": drape(lawn, 1)}
+L = {"road": drape(road, 0), "curb": drape(curb, 1), "sidewalk": drape(walk, 1), "yard": drape(yard, 1), "rp_path": drape(path, 1), "rp_hex": drape(hexw, 1), "rp_wood": drape(wood, 1), "rp_grass": drape(lawn, 1), "rp_dirt": drape(dry, 1)}
 M = {f["geometry"]["coordinates"][0][0][0][0]: q for f in load("median", RIV) if f["properties"].get("sub_code") == "360010" for q in toloc(f["geometry"])}      # painted buffers: a line round each, bars across every 6 m, yellow slants round the triangle
 white, yellow = [], []
 for q in M.values():
