@@ -804,7 +804,7 @@ for e in EDGING:      # the stone of the south lawns is a pinker granite (tour 1
 for e in EDGING:      # the band across the walk by the Scholars' Lion is a darker stone than the slabs of the court (tour 440 to 446)
     if e["k"] == "strip" and -44.2 < e["p"][0] < -38 and -44.2 < e["p"][2] < -38 and 57 < e["p"][1] < 59: e["t"] = [150, 152, 152]
 iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 1700)
-for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[246, 241, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
+for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[238, 236, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
 for e in EDGING:      # the court of Mathematics: its stones are paler than the usual strips
     if e["k"] == "strip" and -99.5 < min(e["p"][0], e["p"][2]) and max(e["p"][0], e["p"][2]) < -84.6 and 34.4 < min(e["p"][1], e["p"][3]) and max(e["p"][1], e["p"][3]) < 47: e["t"] = [236, 230, 216]
 strip(-97.06, 40.65, -95.74, 40.65, 1.32, 1.32, t=[214, 214, 210]); strip(-92.91, 40.8, -91.59, 40.8, 1.40, 1.32, t=[246, 240, 226]); strip(-87.25, 34.25, -84.72, 34.25, .36, 1.27, t=[104, 112, 124])      # the two slabs before the door, one of bluestone across the walk (autumn 2026, 1434 and 1442)

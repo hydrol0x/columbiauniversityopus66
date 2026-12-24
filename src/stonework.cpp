@@ -24,7 +24,7 @@ struct Tone { float share; vec3 a; };
 // albedo of the kinds of granite, most common first
 const Tone TONE[16][5] = {
     {{1.f, {.332f, .316f, .284f}}, {.17f, {.335f, .311f, .267f}}, {.12f, {.332f, .305f, .282f}}, {.045f, {.280f, .292f, .305f}}, {.06f, {.365f, .358f, .335f}}},
-    {{1.f, {.309f, .203f, .175f}}, {.24f, {.306f, .213f, .164f}}, {.20f, {.290f, .185f, .158f}}, {.06f, {.305f, .225f, .195f}}, {.03f, {.262f, .200f, .172f}}},
+    {{1.f, {.288f, .179f, .146f}}, {.24f, {.286f, .190f, .139f}}, {.20f, {.270f, .163f, .133f}}, {.06f, {.284f, .204f, .170f}}, {.03f, {.244f, .180f, .148f}}},
     {{1.f, {.342f, .270f, .198f}}, {.18f, {.342f, .257f, .202f}}, {.09f, {.303f, .281f, .256f}}, {.10f, {.318f, .239f, .184f}}, {.06f, {.364f, .311f, .247f}}},
     {{1.f, {.243f, .173f, .176f}}, {.20f, {.221f, .157f, .163f}}, {.18f, {.258f, .190f, .188f}}, {.06f, {.227f, .182f, .186f}}, {0, {}}},
     {{1.f, {.315f, .238f, .196f}}, {.18f, {.300f, .234f, .200f}}, {.15f, {.335f, .250f, .200f}}, {.05f, {.300f, .222f, .176f}}, {0, {}}},
@@ -79,9 +79,9 @@ void row(float w, int k, const Bond& B, Rng& g, std::vector<float>& ends) {
     for (float q : c) { if (q < .45f || q > w - .45f || q - ends.back() < .5f) continue; ends.push_back(q); } ends.push_back(w); if (B.jit > .12f) for (size_t j = 1; j + 1 < ends.size(); j++) if (g.f() < .035f && ends[j + 1] - ends[j] > 2.f) ends.insert(ends.begin() + long(j) + 1, ends[j] + g.range(.8f, 1.2f));      // now and then a short piece let in
 }
 // Of the steps up to Low Plaza each has a block of white-grey granite under the middle rail, the last but one also a longer course east of it, and a single one is let in here and there (owner's film, 526 and 532). s: distance from that rail
-void greyJoints(std::vector<float>& e, float xm, int k, int n, Rng& g) { float a = xm - 1.5f + g.range(-.25f, .25f), c = xm + 1.3f + g.range(-.25f, .25f); if (k == n - 2) c = xm + 4.0f; std::vector<float> o; for (float q : e) if (q <= .001f || (q < a - .7f) || q > c + .7f) o.push_back(q); o.push_back(a); o.push_back(c); if (c - a > 4) o.push_back(a + 2.75f); std::sort(o.begin(), o.end()); e = o; }
-bool isGrey(float s, int k, int n, Rng& g) { return (s > -1.3f && s < (k == n - 2 ? 3.9f : 1.1f)) || g.f() < .03f; }
-Tint greyTone(Rng& g) { const float l = 1 + .035f * clampf(g.gauss(), -1.8f, 1.8f); return {enc(.290f * l), enc(.270f * l), enc(.254f * l)}; }
+void greyJoints(std::vector<float>& e, float xm, int k, int n, Rng& g) { float a = xm - 2.0f + g.range(-.3f, .3f), c = xm + 1.6f + g.range(-.25f, .25f); if (k == n - 2) c = xm + 4.0f; std::vector<float> o; for (float q : e) if (q <= .001f || (q < a - .7f) || q > c + .7f) o.push_back(q); o.push_back(a); o.push_back(c); if (c - a > 4) o.push_back(a + 3.0f); std::sort(o.begin(), o.end()); e = o; }
+bool isGrey(float s, int k, int n, Rng& g) { return (s > -1.8f && s < (k == n - 2 ? 3.9f : 1.4f)) || g.f() < .03f; }
+Tint greyTone(Rng& g) { const float l = 1 + .035f * clampf(g.gauss(), -1.8f, 1.8f); return {enc(.262f * l), enc(.266f * l), enc(.274f * l)}; }
 const Bond& bondOf(float x, float y) { for (auto& q : BOND) if (std::fabs(q.x - x) < .3f && std::fabs(q.y - y) < .3f) return q; return BOND[sizeof(BOND) / sizeof(BOND[0]) - 1]; }
 }  // namespace
 
@@ -100,8 +100,8 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
             const float z = k == n - 1 ? top : top - (n - 1 - k) * r, y = k * run; row(w, n - 1 - k, B, g, e); const bool grey = B.kind == 1 && w > 60; if (grey) greyJoints(e, -.45f - x0, k, n, g); const float ye = k == n - 1 ? run - .025f + B.deep : run;
             for (size_t j = 0; j + 1 < e.size(); j++) { const float h = B.gap * g.range(.3f, .75f) / 2; b.tint = toneOf(B.kind, g); const bool pale = grey && isGrey((e[j] + e[j + 1]) / 2 - (-.45f - x0), k, n, g); if (pale) b.tint = greyTone(g); Bond C = B; if (!j || j + 2 == e.size()) C.off *= .5f; block(b, e[j] + (j ? h : 0), e[j + 1] - (j + 2 < e.size() ? h : 0), y, z, r, ye, .03f, C, pale ? M_STEP : ms, g, near, false, k == n - 1 && B.kind); }
             // the bed behind the joints, in the dark
-            const bool mortar = B.kind == 10; const float in = mortar ? .007f : .016f; b.tint = mortar ? Tint{158, 158, 162} : B.kind == 1 || open ? Tint{120, 108, 92} : Tint{66, 60, 52}; size_t v = b.v.size(); const float yb = ye + (k == n - 1 ? .15f : 0);      // reaches under the landing, so that no light shows between
-            b.quad({0, y + in, z - r - .03f}, {w, y + in, z - r - .03f}, {w, y + in, z - in}, {0, y + in, z - in}, ms); b.quad({0, y + in, z - in - .002f}, {w, y + in, z - in - .002f}, {w, y + yb, z - in - .002f}, {0, y + yb, z - in - .002f}, ms); for (; v < b.v.size(); v++) b.v[v].ex[2] = mortar || B.kind == 1 || open ? 200 : 110;
+            const bool mortar = B.kind == 10; const float in = mortar ? .007f : .016f, fi = B.kind == 1 ? .034f : in;      /* the quarry-faced fronts of College Walk bulge and sink by more than a centimetre */ b.tint = mortar ? Tint{158, 158, 162} : B.kind == 1 || open ? Tint{120, 108, 92} : Tint{66, 60, 52}; size_t v = b.v.size(); const float yb = ye + (k == n - 1 ? .15f : 0);      // reaches under the landing, so that no light shows between
+            b.quad({0, y + fi, z - r - .03f}, {w, y + fi, z - r - .03f}, {w, y + fi, z - in}, {0, y + fi, z - in}, ms); b.quad({0, y + in, z - in - .002f}, {w, y + in, z - in - .002f}, {w, y + yb, z - in - .002f}, {0, y + yb, z - in - .002f}, ms); for (; v < b.v.size(); v++) b.v[v].ex[2] = mortar || B.kind == 1 || open ? 200 : 110;
             b.tint = toneOf(B.kind, g, .3f); const float zl = open ? z - r : bot - .3f, yl = open ? y + ye : L; b.quad({0, yl, zl}, {0, y + .008f, zl}, {0, y + .008f, z - .008f}, {0, yl, z - .008f}, ms); b.quad({w, y + .008f, zl}, {w, yl, zl}, {w, yl, z - .008f}, {w, y + .008f, z - .008f}, ms);
             if (open) for (int e = 0; e < 2; e++) {      // the ends of the steps show, a little proud of the wall that carries them (seconds 86, 90 and 202)
                 const float x = e ? w : 0, q = e ? w - .05f : .05f, ya = y + .02f, yb = y + run + .02f, zb = bot - .3f; b.quad({std::min(x, q), y, z - r}, {std::max(x, q), y, z - r}, {std::max(x, q), y + ye, z - r}, {std::min(x, q), y + ye, z - r}, ms);
