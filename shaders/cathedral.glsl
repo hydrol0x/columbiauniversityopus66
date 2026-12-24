@@ -26,7 +26,8 @@ vec3 cathGlow(Cath c, vec3 P, float px) {               // the same glass after 
 }
 void cathStone(Cath c, vec3 P, vec3 gN, vec3 T, vec3 B, vec3 grain, float px, vec3 tint, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
     if (c.m == 7) { cathGlass(c, px, T, B, alb, N, rough, ao); return; }
-    vec2 q = abs(gN.z) > .72 ? P.xy : vec2(dot(P.xy, T.xy), P.z); float up = gN.z, h = hash12(c.id + 3.7), h2 = hash12(c.id * 1.31 + 41.), dl = vE.x > .5 ? 9. : vE.x * 255. / 127. * 8.;
+    vec2 q = abs(gN.z) > .72 ? P.xy : vec2(dot(P.xy, T.xy), P.z); if (c.m == 0 && abs(gN.z) <= .72) { vec2 d = vec2(.3827, .9239), t = vec2(-gN.y, gN.x); q.x = abs(dot(t, d)) > abs(dot(t, vec2(-d.y, d.x))) ? dot(P.xy, d) : dot(P.xy, vec2(-d.y, d.x)); }      // round and carved things: from one of two fixed directions; with the tangent, which turns, the stains crowded into fine upright lines
+    float up = gN.z, h = hash12(c.id + 3.7), h2 = hash12(c.id * 1.31 + 41.), dl = vE.x > .5 ? 9. : vE.x * 255. / 127. * 8.;
     float n0 = vnoise(q * vec2(.13, .19) + 5.), n1 = vnoise(q * vec2(.55, .42) + 11.), n2 = vnoise(q * vec2(2.9, 2.3)), n3 = mix(.5, vnoise(q * vec2(13., 11.)), clamp(1.4 - px * 14., 0., 1.));
     float r1 = vnoise(vec2(q.x * 1.3, q.y * .11)), r2 = vnoise(vec2(q.x * 4.7, q.y * .17 + 7.)), r3 = mix(.5, vnoise(vec2(q.x * 14., q.y * .33 + 3.)), clamp(1.4 - px * 14., 0., 1.)), runs = r1 * .35 + r2 * .38 + r3 * .27;
     if (c.m == 5 || c.m == 8) {                              // Mohegan and field granite, split faces, brown with iron
