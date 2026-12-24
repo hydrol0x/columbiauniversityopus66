@@ -100,7 +100,7 @@ void Figure::step(const Walker& w, float dt) {
     // which way it goes against the way the hips look: aside with the hips half turned, backwards with the walk played backwards
     float to = v > .15f ? wrap(std::atan2(w.vel.y, w.vel.x) - H) : 0; if (std::fabs(to) > (back ? 1.45f : 1.85f)) { back = true; to = wrap(to + PI); } else if (v > .15f) back = false; dir = wrap(dir); ease(dir, to, v > .15f ? 9 : 5); const float hips = dir * .55f, rest = dir - hips;
     const vec3 acc = fresh ? vec3{} : (w.vel - vel) * (1 / dt); vel = w.vel; const vec3 fw{std::cos(H), std::sin(H), 0}, lf{-fw.y, fw.x, 0}; const bool ground = w.onGround(); ease(lean, ground ? clampf(dot(acc, fw) * .022f, -.10f, .14f) : 0, 7); ease(bank, ground ? clampf(dot(acc, lf) * .025f, -.13f, .13f) : 0, 6);
-    ease(turn, fresh ? 0 : clampf(wrap(H - was.yaw) / dt, -5, 5), 10); if (w.jumped) airPhase = w.phase; ease(air, ground ? 0.f : 1.f, ground ? 16 : 14); ease(crouch, w.crouch, 10);
+    ease(turn, fresh ? 0 : clampf(wrap(H - was.yaw) / dt, -5, 5), 10); if (w.jumped) airPhase = w.phase; ease(air, ground ? 0.f : 1.f, ground ? 30 : 14); ease(crouch, w.crouch, 10);
     // the knees give on landing, and bend before a jump
     if (w.landed) dipV += clampf(w.landSpeed, 0, 6) * 1.25f; { const float k = 190, c = 21; for (int i = 0; i < 4; i++) { dipV += (-k * dip - c * dipV) * dt / 4; dip = clampf(dip + dipV * dt / 4, -.05f, .42f); } } const float want = dip + (w.jumpIn > 0 ? .13f * smoothstep(0, .09f, w.jumpIn) : 0) + crouch * .36f;
     PersonIn in; in.speed = speed; in.phase = air > .3f && !ground ? airPhase : w.phase; in.time = time; in.back = back; Pose p; gaitPose(in, p); const float clipL = personStride(speed), reach = clampf(w.stride / std::max(.4f, clipL), .55f, 1.35f), moving = smoothstep(.12f, .5f, speed);
@@ -134,7 +134,7 @@ void Figure::step(const Walker& w, float dt) {
             f.pull = f.at - ball; f.pull.z = 0;
         }
         if (f.down) f.tw = wrap(f.yaw - yaw); if (const float tw2 = f.tw; tw2 != 0) { const quat z = yawq(clampf(tw2, -.9f, .9f)); const vec3 o2 = rot(z, off); a = a + off - o2; fq[k] = z * fq[k]; bq[k] = z * bq[k]; }
-        a = a + spin(f.pull, -H); a.z += (f.z - at.z) * (1 - air); if (air > .01f) { const float tuck = air * (w.stand == Walker::RISING ? .10f : .05f) * (1 + .5f * effort); a.z += tuck * (k ? 1.5f : .8f) + dip; a.x += air * (k ? -.10f : .07f) * (1 - effort); fq[k] = fq[k] * about({0, 1, 0}, air * .45f); }
+        a = a + spin(f.pull, -H); a.z += (f.z - at.z) * (1 - air); if (air > .01f) { const float tuck = air * (w.stand == Walker::RISING ? .10f : .05f) * (1 + .5f * effort); a.z += tuck * (k ? 1.5f : .8f) * (ground ? air : 1.f) + (ground ? 0.f : dip); a.x += air * (k ? -.10f : .07f) * (1 - effort); fq[k] = fq[k] * about({0, 1, 0}, air * .45f); }
         if (!f.down) f.floor = f.set ? vec3{0, 0, 1} : f.floor; else if (!f.set) f.floor = floorTilt(f.at, H + dir); f.set = f.down;
         f.up = normalize(f.up + ((ground ? f.floor : vec3{0, 0, 1}) - f.up) * (1 - std::exp(-dt * 18))); if (f.up.z < .9995f) { const quat t = between({0, 0, 1}, spin(f.up, -H)); const vec3 o2 = rot(yawq(f.tw), off); a = a + o2 - rot(t, o2); fq[k] = t * fq[k]; bq[k] = t * bq[k]; }      // the sole lies on the slope, turned about the point that stands
         if (ground && !f.down && moving > .5f) {      // a foot on its way stays clear of the ground and of the steps before it, and comes down from above at the very end
