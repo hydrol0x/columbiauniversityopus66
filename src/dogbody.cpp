@@ -73,10 +73,10 @@ void dogsSend(Renderer& R, const Camera& cam) { (void)R;      // before the shad
 static void drawRope(DogArt::Prog& p) { if (!G.rope) return; glUseProgram(p.id); glBindVertexArray(G.rvao); glDisable(GL_CULL_FACE); glDrawArrays(GL_TRIANGLES, 0, GLsizei(G.rope)); glEnable(GL_CULL_FACE); glBindVertexArray(0); gMeter.draws++; gMeter.tris += int(G.rope / 3); }
 static void drawDog(Renderer& R, DogArt::Prog& p, int k, int lod, int layers) { const DogDraw& d = gDogDraws[size_t(k)]; const Range r = S.lod[d.breed][lod]; glUniform2f(p.u("uDog"), float(k), float(layers)); glDrawElementsInstanced(GL_TRIANGLES, GLsizei(r.count), GL_UNSIGNED_INT, (void*)(size_t(r.first) * 4), layers); const int n = int(r.count / 3) * layers; gMeter.draws++; gMeter.tris += n; R.stats[1]++; R.stats[2] += n; }
 void dogsSee(Renderer& R, const Camera& cam, const vec4 pl[6]) {
-    if (!G.n) return; AnimalWatch watch; const float f = float(R.H) / (2 * std::tan(cam.fov * PI / 360)); bool any = false; static const int most = getenv("DOGLAYERS") ? atoi(getenv("DOGLAYERS")) : 16;
+    if (!G.n) return; AnimalWatch watch; const float f = float(R.H) / (2 * std::tan(cam.fov * PI / 360)); bool any = false; static const int most = getenv("DOGLAYERS") ? atoi(getenv("DOGLAYERS")) : 14;
     for (int k = 0; k < G.n; k++) { const DogDraw& d = gDogDraws[size_t(k)]; const DogForm& F = S.form[d.breed]; const float L = F.withers * d.size; const vec3 c = d.at + vec3{0, 0, L * .6f}; bool out = false; for (int q = 0; q < 6; q++) out |= pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -L * 1.4f * length(vec3{pl[q].x, pl[q].y, pl[q].z}); if (out) continue; const float m = f / std::max(.3f, length(c - cam.p)), px = L * m; if (px < 2) continue;
         if (!any) { any = true; glUseProgram(G.p.id); glBindVertexArray(G.vao); DogArt::bind(R, 0, GL_TEXTURE_2D, G.bones, G.p, "uBones"); DogArt::bind(R, 1, GL_TEXTURE_3D, G.hair, G.p, "uHair"); }
-        const float hair = (d.breed == DOG_DOODLE ? .030f : d.breed == DOG_TERRIER ? .034f : .014f) * F.size * m; drawDog(R, G.p, k, px > 170 ? 0 : px > 60 ? 1 : px > 22 ? 2 : 3, px < 26 ? 1 : int(clampf(3 + hair * .9f, 3, float(most)))); }
+        const float hair = (d.breed == DOG_DOODLE ? .030f : d.breed == DOG_TERRIER ? .034f : .014f) * F.size * m; drawDog(R, G.p, k, px > 280 ? 0 : px > 60 ? 1 : px > 22 ? 2 : 3, px < 26 ? 1 : int(clampf(3 + hair * .9f, 3, float(most)))); }
     if (any) glBindVertexArray(0); drawRope(G.ro);
 }
 void dogsCast(Renderer& R, const mat4& m, int map) {

@@ -18,7 +18,7 @@ void main() {      // vB: the place on the skin before anything moved; vH: how f
     vec3 own = vec3(d.w * 7., d.w * 3., 0.), P = vB + own; vec4 b = T(P * 30.); vec3 q = P + (b.y * vec3(1., .4, -.3) + b.z * vec3(-.3, 1., .5)) * (curl * h * L); float big = T(P * 22.).w, clump = T(q * (curl > 0. ? 70. : 110.)).z, fine = T(q * (curl > 0. ? 620. : 900.)).x, mid = T(q * 300.).y; bool shorn = L < .0012;
     float hair = (curl > 0. ? .55 * fine + .45 * mid : .75 * fine + .25 * mid) * (curl > 0. ? .75 : .85) + clump * (curl > 0. ? .65 : L > .016 ? .22 : .08), th = -1.6 + 2.35 * pow(h, .8); if (vKind.y > 1.5) { th += (ign(gl_FragCoord.xy + FRAME * 5.3) - .5) * .30; if (h > 0. && !shorn && hair < th) discard; }
     float ao = shorn ? 1. : mix(curl > 0. ? .30 : L < .016 ? .62 : .45, 1., pow(h, .9)) + (curl > 0. ? .10 : .04) * clump; if (vKind.y < 1.5) ao = .80; float tip = 1. + (curl > 0. ? .20 : .09) * T(P * 420.).y; vec3 c = a.rgb * vMix.x + l.rgb * vMix.y + d.rgb * vMix.z; c *= 1. - .93 * smoothstep(.35, .65, vMix.w); c *= tip * (1. + .10 * big) * mix(.45, 1., sat(ao)); { vec3 f = normalize(vFl + 1e-4); float st = T((P - f * dot(P, f) * .86) * (curl > 0. ? 170. : 230.)).x; c *= 1. + (curl > 0. ? .10 : .13) * st + .10 * T(P * 9.).x; }
-    vec3 g = T(q * (curl > 0. ? 130. : 260.)).xyz; N = normalize(N + g * (curl > 0. ? .22 : L > .016 ? .10 : .045) * (shorn ? .3 : 1.));
+    vec3 g = T(q * (curl > 0. ? 130. : 260.)).xyz; if (curl == 0.) { vec3 f = normalize(vFl + 1e-4); g += T((P - f * dot(P, f) * .90) * 150.).yzw * 2.2; } N = normalize(N + g * (curl > 0. ? .22 : L > .016 ? .10 : .045) * (shorn ? .3 : 1.));
     o0 = vec4(sqrt(sat3(c)), sat(ao)); o1 = vec4(octEnc(N), mix(.85, .42, a.w), 0.); o2 = moved(vNow, vWas, 1.); o2.b = 103.;
 }
 #endif

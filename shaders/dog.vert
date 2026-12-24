@@ -19,7 +19,7 @@ out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; out vec3 vB; out vec4 vM
 void main() {
     int row = int(uDog.x + .5); ivec4 b = ivec4(aB + .5) * 3; vec4 A = vec4(0), B = vec4(0), C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
-    vec4 at = texelFetch(uBones, ivec2(192, row), 0); float L = aFur * 2e-5, h = uDog.y < 1.5 ? .52 : float(gl_InstanceID) / (uDog.y - 1.); vec3 n = aN.xyz / 127., f = aFl.xyz / 127., p = aP * 5e-5; vec4 q = vec4(p + n * L * h * (1. - .42 * h) + f * L * h * h * .62, 1.); vec3 fall = vec3(0., 0., -3. * L * L * h * h * at.w), w = at.xyz + vec3(dot(A, q), dot(B, q), dot(C, q)) + fall;
+    vec4 at = texelFetch(uBones, ivec2(192, row), 0); float L = aFur * 2e-5, h = uDog.y < 1.5 ? .52 : 1. - float(gl_InstanceID) / (uDog.y - 1.);      /* the outermost first: what it hides need not be painted */ vec3 n = aN.xyz / 127., f = aFl.xyz / 127., p = aP * 5e-5; vec4 q = vec4(p + n * L * h * (1. - .42 * h) + f * L * h * h * .62, 1.); vec3 fall = vec3(0., 0., -3. * L * L * h * h * at.w), w = at.xyz + vec3(dot(A, q), dot(B, q), dot(C, q)) + fall;
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else

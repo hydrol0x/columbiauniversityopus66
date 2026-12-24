@@ -13,7 +13,7 @@ for n in ('features', 'riverside'): core.append((f'assets/world/{n}.json', open(
 for n in ('caps.txt', 'close_ground.bin', 'close_z.bin', 'paving.bin', 'north_ground.bin', 'skyline.pak', 'skyland.pak', 'skyroad.pak', 'chapel_light.pak'): core.append((f'assets/world/{n}', open(f'{R}/assets/world/{n}', 'rb').read()))
 core.append(('assets/world/rooftone.bin', open(f'{R}/assets/world/rooftone.bin', 'rb').read()))      # how pale each flat roof is
 core.append(('assets/world/floors.txt', open(f'{R}/assets/world/floors.txt', 'rb').read()))      # the ground on the plots that no house covers
-for d in ('shaders', 'assets/ui', 'assets/models', 'assets/type', 'assets/person', 'assets/birds'):
+for d in ('shaders', 'assets/ui', 'assets/models', 'assets/type', 'assets/person', 'assets/birds', 'assets/dogs'):
     for f in sorted(os.listdir(f'{R}/{d}')):
         if not f.endswith('.txt'): core.append((f'{d}/{f}', open(f'{R}/{d}/{f}', 'rb').read()))
 for f in sorted(os.listdir(f'{R}/assets/sound')):
