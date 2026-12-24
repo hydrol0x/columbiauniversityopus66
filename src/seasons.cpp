@@ -13,7 +13,7 @@ static const Kind kKinds[] = {      // gbuffer.frag knows by the number of the r
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
     {"plane", 0, 0, 0, 0, 110, 136, 215, 318, 292, 330, LIME, {.53f, .52f, .32f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive-gold and thin by 25 September (film: 1590, 1696, 1486)
     {"late plane", 0, 0, 0, 0, 102, 132, 220, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
-    {"elm", 0, 0, 0, 0, 100, 126, 243, 309, 301, 326, LIME, {.72f, .63f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"elm", 0, 0, 0, 0, 100, 126, 254, 309, 301, 326, LIME, {.67f, .65f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"zelkova", 0, 0, 0, 0, 99, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"locust", 0, 0, 0, 0, 115, 136, 279, 300, 298, 317, LIME, {.70f, .64f, .22f}, {.93f, .75f, .17f}, {.88f, .67f, .18f}, {1, 1, 1}, 0, 2, 0, .7f},
     {"pin oak", 0, 0, 0, 0, 110, 134, 292, 322, 318, 344, LIME, {.63f, .52f, .24f}, {.62f, .32f, .18f}, {.66f, .40f, .22f}, {1, 1, 1}, 0, 1, 0, .8f},
@@ -72,7 +72,7 @@ Foliage foliageOn(int kind, float day, float seed) {
     f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; if (kind == 1 || kind == 2) f.leaf *= 1 - (kind == 1 ? .40f : .12f) * smoothstep(240, 266, day) * (1 - smoothstep(290, 322, day));      /* planes drop leaves singly from the end of August */ f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
 }
 const std::vector<vec4>& leafTable() {
-    static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, &k == kKinds + 3 || !strcmp(k.name, "late elm") ? .38f : strstr(k.name, "plane") ? .42f : strstr(k.name, "oak") || !strcmp(k.name, "locust") ? .85f : 1.f /* share of the boughs that throw shade */)); t.push_back(lin(k.petal, k.thick)); } return t;
+    static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, &k == kKinds + 3 || !strcmp(k.name, "late elm") ? .50f : strstr(k.name, "plane") ? .42f : strstr(k.name, "oak") || !strcmp(k.name, "locust") ? .85f : 1.f /* share of the boughs that throw shade */)); t.push_back(lin(k.petal, k.thick)); } return t;
 }
 // how much of the brown leaves along kerbs and walls lies there: they gather from the middle of October and are swept up towards April
 static float lain(float day) { return day > 200 ? smoothstep(284, 334, day) : 1 - smoothstep(70, 100, day); }
@@ -94,6 +94,7 @@ void Renderer::setDay(float day) {
             static std::map<std::string, std::vector<Inst>> asSet; auto& O = asSet[n]; auto& I = W.inst[k]; if (O.size() != I.size()) O = I; bool any = false;
             for (auto& r : pg[k].r) { std::vector<Inst> no; uint32_t c = 0; for (uint32_t q = 0; q < r.count; q++) { Inst i = O[r.first + q]; if (floraOn(n, day, i)) I[r.first + c++] = i; else no.push_back(i); } r.on = c; any |= c > 0; for (auto& i : no) I[r.first + c++] = i; }
             live[k] = any; continue; }
+        if (is("fu_redleaf") || is("fu_tanleaf")) { const bool cold = day > 310 || day < 60; for (auto& r : pg[k].r) r.on = cold ? r.count : 0; continue; }      // dead leaves that hung on at Furnald on 27 December: the two trees have their own in summer
         if (is("shrub_")) { const bool warm = day > 112 && day < 322; for (auto& r : pg[k].r) { auto b = W.inst[k].begin() + r.first; r.on = warm ? uint32_t(std::stable_partition(b, b + r.count, [](const Inst& i) { return i.ex[3] != COLD_ONLY; }) - b) : r.count; } continue; }
         if (!coldTrees().empty() && (is("tree_") || is("trefar_") || is("bole_"))) { const bool warm = day > 112 && day < 322; for (auto& r : pg[k].r) { auto b = W.inst[k].begin() + r.first; if (std::any_of(b, b + r.count, [](const Inst& i) { return coldTree(i.p); })) r.on = warm ? uint32_t(std::stable_partition(b, b + r.count, [](const Inst& i) { return !coldTree(i.p); }) - b) : r.count; } continue; }
         const bool leaf = P.foliage && (is("leaf_") || is("leaffar_")), twig = (P.foliage && is("twig")) || is("shoot_"), dry = is("dry_"); if (!leaf && !twig && !dry && !(blown && live[k])) continue; const float lies = lain(day); auto& I = W.inst[k];
