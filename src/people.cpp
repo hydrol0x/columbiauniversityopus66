@@ -9,7 +9,9 @@
 #if __has_include("traffic.h")
 #include "traffic.h"
 #define HAVE_TRAFFIC 1
+#define LEFT walkLeft
 #else
+#define LEFT(a, b) 99.f
 static int walkSign(vec2, vec2 d) { const float t = std::fmod(float(nowSeconds()), 90.f); const bool ns = std::fabs(d.y) > std::fabs(d.x); const float u = ns ? t : std::fmod(t + 45, 90.f); return u < 25 ? 2 : u < 38 ? 1 : 0; }
 #endif
 People gPeople;
@@ -41,7 +43,7 @@ void People::build(const World& w, const Bvh& c) {
             bool free = true; for (auto& s : seats) if (s.kind == 1 && std::fabs(s.p.y - e) < 1.1f && std::fabs(s.p.x - x) < .62f) free = false; if (free) seats.push_back({{x, e + .14f, z}, -PI / 2 + r.range(-.2f, .2f), 1, -1, f.w, {}, -1}); } }
     { std::vector<Seat> ok; for (auto& q : seats) { const float f = q.kind ? .60f : .44f, d = q.kind ? .31f : .45f; q.front = q.p + vec3{std::cos(q.yaw) * f, std::sin(q.yaw) * f, -d}; const Nav::Cell* u = nav.under(q.front, .4f); if (!u) continue; q.front.z = q.kind ? q.p.z - d : nav.height({q.front.x, q.front.y, u->h()}); q.node = nav.nearest(q.front, 9); if (q.node >= 0) ok.push_back(q); } seats.swap(ok); }
     for (auto& q : goals) if (q.p.x > -112 && q.p.x < 122 && q.p.y > -205 && q.p.y < 200) q.w *= 2.2f;      // as many on the campus as in the film of 23 October (--crowd counts them)
-    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); if (!works) work(); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats\n", nav.nodes.size(), goals.size(), seats.size());
+    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats\n", nav.nodes.size(), goals.size(), seats.size());
 }
 bool People::seen(vec3 p, float r) const { const vec3 d = p + vec3{0, 0, 1.2f} - eye; const float L = length(d); if (L > r) return false; return L < 3 || !col || !col->occluded(eye, d * (1 / L), L - .5f); }
 // a goal near enough to be walked to, those with more coming and going more often; hidden: not where the camera would see somebody appear
@@ -76,7 +78,7 @@ void People::sit(Folk& f, int s) { Seat& q = seats[size_t(s)]; q.by = int(&f - &
 // somebody new. anywhere: in the middle of a way, for the first time the place is filled; else out of a door the camera does not see
 bool People::start(Folk& f, bool anywhere) {
     const uint32_t id = uint32_t(++made); const int me = int(&f - &all[0]); std::vector<vec3> keepWay; f = Folk(); f.id = id; Rng r(id * 31 + 5); f.pace = clampf(1.36f + .15f * r.gauss(), 1.08f, 1.68f); f.keep = r.range(.1f, 1); f.phase = r.f(); f.yaw = r.f() * 2 * PI; f.think = r.f() * .4f;
-    if (anywhere && !seats.empty() && now.weather != W_WET && nSit < int(sitters() * (want == FEW ? 320 : 1000) * .8f)) { for (int n = 0; n < 30; n++) { const int s = g.i(int(seats.size())); if (seats[size_t(s)].by >= 0 || g.f() * 1.6f > seats[size_t(s)].w) continue; f.on = true; nOn++; sit(f, s); return true; } }
+    if (anywhere && !seats.empty() && now.weather != W_WET && nSit < int(sitters() * most() * .8f)) { for (int n = 0; n < 30; n++) { const int s = g.i(int(seats.size())); if (seats[size_t(s)].by >= 0 || g.f() * 1.6f > seats[size_t(s)].w) continue; f.on = true; nOn++; sit(f, s); return true; } }
     if (works && !anywhere) { std::unique_lock<std::mutex> l(works->m); for (size_t k = 0; k < ready_.size(); k++) { const Goal& a = goals[size_t(ready_[k].from)]; if (seen(a.p, a.kind == 2 ? 1e9f : 35)) continue; f.way = std::move(ready_[k].way); f.goal = ready_[k].to; f.way.push_back(goals[size_t(f.goal)].p); ready_.erase(ready_.begin() + long(k)); l.unlock(); f.at = 1; f.p = f.was = a.p; const vec3 d = f.way[1] - f.p; f.yaw = std::atan2(d.y, d.x); f.v = f.pace * .7f; f.on = true; nOn++; if (g.f() < .5f) toSeat(f); return true; } if (!ready_.empty() && turn % 60 == 0) ready_.erase(ready_.begin()); return false; }
     for (int n = 0; n < 6; n++) { const Goal* a = nullptr; int k = -1; if (anywhere) { k = std::min(int(goals.size()) - 1, int(std::lower_bound(sum.begin(), sum.end(), g.f() * sum.back()) - sum.begin())); } else k = pick(feet, true); if (k < 0) continue; a = &goals[size_t(k)]; const int to = pick(a->p, false); if (to < 0 || to == k || !trip(f, a->node, to)) continue;
         f.p = a->p; if (anywhere) { float L = 0; for (size_t i = 1; i < f.way.size(); i++) L += length(f.way[i] - f.way[i - 1]); float u = g.f() * L; for (size_t i = 1; i < f.way.size(); i++) { const float l = length(f.way[i] - f.way[i - 1]); if (u < l || i + 1 == f.way.size()) { f.p = mix(f.way[i - 1], f.way[i], l > 0 ? clampf(u / l, 0, 1) : 0); f.at = int(i); break; } u -= l; } if (auto* c = nav.under(f.p, 1.5f)) f.p.z = c->h(); }
@@ -95,7 +97,7 @@ void People::next(Folk& f) {      // what now?
 }
 // one step that way if the ground allows it
 bool People::step(Folk& f, vec2 d, float s) {
-    const vec3 q{f.p.x + d.x * s, f.p.y + d.y * s, f.p.z}; const Nav::Cell* c = nav.under(q, .5f); if (!c) return false; if (c->kind == Nav::LAWN && !f.grass) { const Nav::Cell* a = nav.under(f.p, .5f); if (a && a->kind != Nav::LAWN) return false; } if (c->room < 5 && s > 1e-4f) { const Nav::Cell* a = nav.under(f.p, .5f); if (a && c->room < a->room && c->room < 4) return false; }
+    const vec3 q{f.p.x + d.x * s, f.p.y + d.y * s, f.p.z}; const Nav::Cell* c = nav.under(q, .5f); if (!c) return false; if (c->kind == Nav::LAWN && !f.grass) { const Nav::Cell* a = nav.under(f.p, .5f); if (a && a->kind != Nav::LAWN) return false; } if (c->room < 5 && s > 1e-4f) { const Nav::Cell* a = nav.under(f.p, .5f); if (a && c->room < a->room && c->room < (f.plain > 0 ? 2 : 4)) return false; }
     f.p = q; const float z = nav.height({q.x, q.y, c->h()}); f.slope = s > 1e-3f ? mixf(f.slope, clampf((z - f.p.z) / s, -.7f, .7f), .15f) : f.slope; f.p.z = mixf(f.p.z, z, std::min(1.f, .15f + s * 8)); return true;
 }
 // others: where shall we be nearest to each other, and when? Gives a push to the side for the direction d and how much slower to go
@@ -110,21 +112,43 @@ vec2 People::avoid(Folk& f, vec2 d, float& slow, float dt) {
     if (std::fabs(feet.z - f.p.z) < 1.5f) other({feet.x, feet.y}, pv, f.stuck > 2 ? .55f : .95f, false, length(pv) < .1f);
     const float al = length(apart); if (al > 1e-4f) step(f, apart * (1 / al), std::min(al * 3 * dt, .02f)); return push;      // too close already: a little apart, whoever one is
 }
+// which way a crossing leads: it is longer than it is wide
+static vec2 across(const Nav& nav, vec3 p, vec2 d, float* far) {      // far: metres to its other side
+    int n[2] = {0, 0}, up[2][2] = {{0, 0}, {0, 0}}; for (int k = 0; k < 2; k++) for (int s = -1; s <= 1; s += 2) for (int i = 1; i < 44; i++) { const float l = i * .5f * s; const Nav::Cell* c = nav.under({p.x + (k ? 0 : l), p.y + (k ? l : 0), p.z}, .7f); if (!c || c->kind != Nav::CROSS) break; n[k]++; up[k][s > 0]++; }
+    const bool x = std::abs(n[0] - n[1]) < 3 ? std::fabs(d.x) > std::fabs(d.y) : n[0] > n[1]; *far = 2 + .5f * (x ? up[0][d.x > 0] : up[1][d.y > 0]); return x ? vec2{d.x > 0 ? 1.f : -1.f, 0} : vec2{0, d.y > 0 ? 1.f : -1.f};
+}
+// would somebody at p who goes to d meet a car within so many metres? kerb: before stepping off; else on the way over, where whoever is in a car's way already goes on
+static bool carComes(vec2 p, vec2 d, float ahead, bool kerb, bool bold) {
+#ifdef HAVE_TRAFFIC
+    for (auto& c : movingCars()) { if (c.v < 1 || (c.brake && (kerb || c.v < 4))) continue; const vec2 e{p.x - c.p.x, p.y - c.p.y}; if (dot(e, e) > 90 * 90) continue; const float side = d.x * -c.d.y + d.y * c.d.x; if (std::fabs(side) < .5f) continue;      // along the street with us, not across
+        const float to = -(e.x * -c.d.y + e.y * c.d.x) / side, half = (c.hw + .5f) / std::fabs(side); if (to < (kerb ? -half : half) || to > ahead) continue; const float run = -dot(vec2{e.x + d.x * to, e.y + d.y * to}, c.d);      // metres the car has still to go to where the ways cross
+        if (run < -c.hl - .5f) continue; const float car = (run - c.hl) / c.v, gone = (run + c.hl) / c.v, in = (to - half) / 1.35f, out = (to + half) / 1.35f; if (car < out + (bold ? .3f : 1.2f) && gone > in - .4f) return true; }
+#else
+    (void)p; (void)d; (void)ahead; (void)kerb; (void)bold;
+#endif
+    return false;
+}
 void People::walk(Folk& f, float dt, bool close) {
     if (f.at >= int(f.way.size())) { next(f); return; }
     // pull the way straight
-    f.think -= dt; if (f.think < 0) { f.think = .35f + .1f * hashf(int(f.id), turn); const int last = std::min(int(f.way.size()) - 1, f.at + 9); for (int k = last; k > f.at; k--) if (length(f.way[size_t(k)] - f.p) < 26 && nav.clear(f.p, f.way[size_t(k)], .5f, false)) { f.at = k; break; }
-        const vec3 t = f.way[size_t(f.at)]; f.aim = t; if (f.at + 1 < int(f.way.size())) { const vec3 d = t - f.p; const float L = std::sqrt(d.x * d.x + d.y * d.y); const Nav::Cell* c = nav.under(t, 1); const float r = c ? clampf(c->room / 8.f - .6f, 0, 2.2f) * f.keep : 0; if (L > 2 && r > .05f) { const vec3 q = t + vec3{d.y / L, -d.x / L, 0} * r; if (nav.clear(f.p, q, .4f, false)) f.aim = q; } } }
-    vec2 d{f.aim.x - f.p.x, f.aim.y - f.p.y}; float L = length(d); if (L < (f.at + 1 < int(f.way.size()) ? 1.f : .45f)) { f.at++; f.think = 0; if (f.at >= int(f.way.size())) { if (f.goal >= 0 && goals[size_t(f.goal)].kind != 2) { if (!seen(f.p, 35)) { f.gone = true; return; } f.goal = -1; } next(f); return; } f.aim = f.way[size_t(f.at)]; d = {f.aim.x - f.p.x, f.aim.y - f.p.y}; L = length(d); } if (L > 1e-3f) d = d * (1 / L);
+    f.think -= dt; if (f.think < 0) { f.think = .35f + .1f * hashf(int(f.id), turn); const int last = std::min(int(f.way.size()) - 1, f.at + 9); if (f.plain <= 0) for (int k = last; k > f.at; k--) if (length(f.way[size_t(k)] - f.p) < 26 && nav.clear(f.p, f.way[size_t(k)], .5f, false)) { f.at = k; break; }
+        const vec3 t = f.way[size_t(f.at)]; f.aim = t; if (f.plain <= 0 && f.at + 1 < int(f.way.size())) { const vec3 d = t - f.p; const float L = std::sqrt(d.x * d.x + d.y * d.y); const Nav::Cell* c = nav.under(t, 1); const float r = c ? clampf(c->room / 8.f - .6f, 0, 2.2f) * f.keep : 0; if (L > 2 && r > .05f) { const vec3 q = t + vec3{d.y / L, -d.x / L, 0} * r; if (nav.clear(f.p, q, .4f, false)) f.aim = q; } } }
+    vec2 d{f.aim.x - f.p.x, f.aim.y - f.p.y}; float L = length(d); const bool more = f.at + 1 < int(f.way.size()); bool round = L < (more ? .3f : .45f); if (more && !round && L < 1) round = nav.clear(f.p, f.way[size_t(f.at + 1)], .5f, true);
+    if (round && more && L < .3f && !nav.clear(f.p, f.way[size_t(f.at + 1)], .5f, true)) { const vec3 c = f.way[size_t(f.at)]; if (length(vec2{c.x - f.p.x, c.y - f.p.y}) > .3f) { f.aim = c; f.plain = std::max(f.plain, 1.5f); round = false; d = {c.x - f.p.x, c.y - f.p.y}; L = length(d); } }      // something stands between here and the next corner: first to this corner itself
+    if (round) { f.at++; f.think = 0; if (f.at >= int(f.way.size())) { if (f.goal >= 0 && goals[size_t(f.goal)].kind != 2) { if (!seen(f.p, 35)) { f.gone = true; return; } f.goal = -1; } next(f); return; } f.aim = f.way[size_t(f.at)]; d = {f.aim.x - f.p.x, f.aim.y - f.p.y}; L = length(d); } if (L > 1e-3f) d = d * (1 / L);
     // a door the player watches from close by is not gone into: nobody dissolves before one's eyes
     if (f.goal >= 0 && goals[size_t(f.goal)].kind != 2 && f.at + 1 >= int(f.way.size()) && L < 7 && close && seen(goals[size_t(f.goal)].p, 22)) { f.goal = -1; next(f); return; }
     float pace = f.pace; const Nav::Cell* here = nav.under(f.p, .6f); if (here && here->kind == Nav::STAIR) pace = std::min(pace * .74f, 1.0f);
     // at the kerb
-    if (here && here->kind != Nav::CROSS) { const Nav::Cell* a = nav.under({f.p.x + d.x * 1.1f, f.p.y + d.y * 1.1f, f.p.z}, .5f); if (a && a->kind == Nav::CROSS) { const vec2 axis = std::fabs(d.x) > std::fabs(d.y) ? vec2{d.x > 0 ? 1.f : -1.f, 0} : vec2{0, d.y > 0 ? 1.f : -1.f}; if (walkSign({f.p.x + axis.x * 6, f.p.y + axis.y * 6}, axis) < 2) { f.v = std::max(0.f, f.v - 2.4f * dt); f.act = Folk::WAIT; f.wait += dt; f.yaw = turnTo(f.yaw, std::atan2(d.y, d.x), 1.2f * dt); if (f.v > .05f) step(f, {std::cos(f.yaw), std::sin(f.yaw)}, f.v * dt); return; } } }
+    if (here && here->kind != Nav::CROSS) { const Nav::Cell* a = nav.under({f.p.x + d.x * 1.1f, f.p.y + d.y * 1.1f, f.p.z}, .5f); if (a && a->kind == Nav::CROSS) { float far = 0; const vec2 axis = across(nav, {f.p.x + d.x * 1.6f, f.p.y + d.y * 1.6f, f.p.z}, d, &far), mid{f.p.x + axis.x * 6, f.p.y + axis.y * 6}; if (walkSign(mid, axis) < 2 || LEFT(mid, axis) < std::min(20.f, far / 1.4f) || carComes({f.p.x, f.p.y}, axis, far, true, f.wait > 25)) { f.v = std::max(0.f, f.v - 2.4f * dt); f.act = Folk::WAIT; f.wait += dt; f.yaw = turnTo(f.yaw, std::atan2(d.y, d.x), 1.2f * dt); if (f.v > .05f) step(f, {std::cos(f.yaw), std::sin(f.yaw)}, f.v * dt); return; } } }
+    if (here && here->kind == Nav::CROSS && carComes({f.p.x, f.p.y}, {std::cos(f.yaw), std::sin(f.yaw)}, 4, false, true)) { f.v = std::max(0.f, f.v - 4 * dt); if (f.v > .05f) step(f, {std::cos(f.yaw), std::sin(f.yaw)}, f.v * dt); return; }
     f.act = Folk::WALK; f.wait = 0;
     float slow = 1; const vec2 push = close ? avoid(f, d, slow, dt) : vec2{0, 0};
     vec2 go = d + push; const float gl = length(go); if (gl > 1e-3f) go = go * (1 / gl); const float want_ = std::atan2(go.y, go.x), off = std::fabs(std::remainder(want_ - f.yaw, 2 * PI)); f.yaw = turnTo(f.yaw, want_, (1.5f + 1.6f * (off > 1)) * dt); const float target = pace * slow * (off > 1.f ? .35f : off > .5f ? .8f : 1); f.v += clampf(target - f.v, -2.6f * dt, 1.3f * dt);
     const vec2 h{std::cos(f.yaw), std::sin(f.yaw)}; const float s = f.v * dt; bool ok = step(f, h, s); if (!ok) for (float a : {.5f, -.5f, 1.f, -1.f, 1.6f, -1.6f}) { const float b = f.yaw + a; if (step(f, {std::cos(b), std::sin(b)}, s * .7f)) { f.yaw = turnTo(f.yaw, b, 2.5f * dt); ok = true; break; } }
+    f.plain -= dt; const vec3 c = f.way[size_t(f.at)]; const float gone = length(vec2{c.x - f.p.x, c.y - f.p.y}); if (f.bestAt != f.at || gone < f.best - .25f) f.bestAt = f.at, f.best = gone, f.since = 0; else if ((f.since += dt) > 4) {      // walks, but comes no nearer: back to a corner that can be reached, and from there without short cuts
+        const bool again = f.plain > 0; f.since = 0; f.best = 1e9f; f.plain = 8; int to = -1; if (!again) for (int k = std::min(int(f.way.size()) - 1, f.at); k >= std::max(0, f.at - 6); k--) if (nav.clear(f.p, f.way[size_t(k)], .25f, true)) { to = k; break; }
+        if (to >= 0) f.at = to; else if (!seen(f.p, 60)) f.p = f.way[size_t(f.at)]; else if (again) f.stuck = 6; f.aim = f.way[size_t(f.at)]; }
     f.stuck = ok && f.v > .25f ? std::max(0.f, f.stuck - 2 * dt) : f.stuck + dt; if (!ok) f.v *= .8f; if (f.stuck > 5) { f.stuck = 0; if (!seen(f.p, 60)) { const int n = nav.nearest(f.p, 20); if (n >= 0) f.p = nav.nodes[size_t(n)].p; } next(f); }
 }
 // beside or, where it is narrow, behind the one that leads
@@ -148,10 +172,11 @@ void People::body(Folk& f, float t) {
 bool People::near(vec2 p, float r) const { for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(key(p.x, p.y) + j * 512 + i); if (it != cell.end()) for (int k : it->second) { const Folk& f = all[size_t(k)]; if (f.on && (f.p.x - p.x) * (f.p.x - p.x) + (f.p.y - p.y) * (f.p.y - p.y) < r * r) return true; } } return false; }
 void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
     if (!ready() || goals.empty()) return; now = m; eye = e; feet = ft; pv = vel; clock += dt; turn++; errands(); if (want == OFF) { if (nOn) { all.clear(); for (auto& s : seats) s.by = -1; nOn = nSit = 0; } full = false; return; }
+    if (!works) work();
     // how many there should be; the streets and the campus each by their own clock
-    const float n = (want == FEW ? 320.f : 1000.f) * (.5f * crowd(m, true) + .5f * crowd(m, false)); const int N = int(n); if (!full) { full = true; for (int tries = 0; nOn < N && tries < N * 3; tries++) { const int k = slot(); if (start(all[size_t(k)], true) && all[size_t(k)].act == Folk::WALK) { const float q = g.f(); party(all[size_t(k)], q < .70f ? 1 : q < .94f ? 2 : 3); } } }
+    const float n = most() * (.5f * crowd(m, true) + .5f * crowd(m, false)); const int N = int(n); if (!full) { full = true; for (int tries = 0; nOn < N && tries < N * 3; tries++) { const int k = slot(); if (start(all[size_t(k)], true) && all[size_t(k)].act == Folk::WALK) { const float q = g.f(); party(all[size_t(k)], q < .70f ? 1 : q < .94f ? 2 : 3); } } }
     else if (nOn < N && turn % 6 == 0) { const int k = slot(); if (start(all[size_t(k)], false)) { const float q = g.f(); party(all[size_t(k)], q < .70f ? 1 : q < .94f ? 2 : 3); } }
-    for (auto& c : cell) c.second.clear(); for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on) continue; const vec3 q = f.p - eye; f.d2 = dot(q, q); if (f.d2 < 100 * 100) cell[key(f.p.x, f.p.y)].push_back(int(k)); }
+    for (auto& c : cell) c.second.clear(); for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on) continue; const vec3 q = f.p - eye; f.d2 = dot(q, q); bool in = f.d2 < 100 * 100; if (!in && f.act == Folk::WALK) { const Nav::Cell* c = nav.under(f.p, .6f); in = c && c->kind == Nav::CROSS; } if (in) cell[key(f.p.x, f.p.y)].push_back(int(k)); }
     for (size_t k = 0; k < all.size(); k++) { Folk& f = all[k]; if (!f.on) continue; f.dt += dt; f.foot = -1;  const bool close = f.d2 < 80 * 80; const int every = close ? 1 : f.d2 < 200 * 200 ? 3 : 12; if (every > 1 && (turn + int(k)) % every) continue; const float t = std::min(f.dt, .5f); f.dt = 0; if (t <= 0) continue; const vec3 a = f.p; f.was = f.p; f.yaw0 = f.yaw;
         if (f.act == Folk::SIT) { const Seat& q = seats[size_t(f.seat)]; f.v = 0; if (f.down <= 0 && !f.up) { f.yaw = turnTo(f.yaw, q.yaw, 2.6f * t); f.p = f.p + (q.front - f.p) * (1 - std::exp(-t * 3)); f.from = f.p; if (std::fabs(std::remainder(q.yaw - f.yaw, 2 * PI)) < .06f) f.down = 1e-3f; }
             else { f.left -= t; if (f.left < 0 || sitters() == 0) f.up = true; f.down = clampf(f.down + (f.up ? -t : t) / 1.5f, 0, 1); f.yaw = turnTo(f.yaw, q.yaw, t); const float u = f.down * f.down * (3 - 2 * f.down); f.p = mix(f.from, q.p, u); if (f.up && f.down <= 0) { seats[size_t(f.seat)].by = -1; f.seat = -1; nSit--; f.goal = -1; f.act = Folk::STAND; f.left = 0; } } }

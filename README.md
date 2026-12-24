@@ -38,7 +38,9 @@ runs the same without the step that draws the depth of nearby buildings first. T
 
 | Key | Action |
 | --- | --- |
-| W A S D, mouse | Walk and look (click the window to capture the mouse, Esc to release) |
+| W A S D, mouse | Walk and look (click the window to capture the mouse) |
+| Esc | Pause: menu with day and weather, graphics, sound, controls; Esc again goes back. What is changed there is kept for the next start |
+| M | Day of the year, hour, weather and wind on a sheet beside the running picture; mouse or arrow keys |
 | Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
 | Left Alt | Stroll |
 | Space | Jump; with W before an edge of up to 1.3 m, climb onto it |
