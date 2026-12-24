@@ -484,7 +484,7 @@ add("brick", "south", unary_union([R(-53.9, -148.3, -50.8, -144.7), R(-53.2, -14
 add("lawn", "flawn", Polygon([(-91.3, -155.4), (-89.6, -153.6), (-83.1, -153.6), (-81.6, -155.2), (-81.6, -180.0), (-83.2, -181.6), (-89.4, -181.6), (-91.3, -179.6)]))
 add("limestone", "flawn", R(-90.1, -156.4, -88.8, -155.8))                                     # flat stone in the lawn beside the lamp
 add("ivy", "fubed", R(-98.9, -149.8, -94.19, -145.4)); add("mulch", "furnald", R(-98.9, -157.4, -95.2, -149.8)); add("ivy", "fubed", R(-78.71, -149.8, -73, -145.44))
-add("mulch", "fivy", Polygon([(-92.2, -188.7), (-92.2, -185.1), (-82.2, -184.9), (-81.0, -185.5), (-80.5, -186.8), (-80.5, -188.7)]))
+add("mulch", "fivy", Polygon([(-92.2, -188.7), (-92.2, -185.1), (-80.95, -184.85), (-80.5, -188.7)]))
 # South-east quadrangle: Hamilton's lawn, the court of the Van Amringe memorial and the ground between Butler and John Jay (furniture and planting in src/area_southeast.cpp)
 MEM = Point(85.95, -191.02); PB = "concrete"
 def line(p, t=.32): return LineString(p).buffer(t / 2, cap_style=2, join_style=2)
