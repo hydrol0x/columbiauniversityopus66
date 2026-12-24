@@ -38,10 +38,10 @@ def keep(l, g):
     return pack.Lod(np.concatenate(V), np.concatenate(U), np.array(T), np.concatenate(W))
 def sling(d, top):
     """a bag at the left hip, a little behind it, its strap over the right shoulder: laid round the finished top of that season"""
-    J = d['joints']; l = top[0]; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w = np.asarray(l.w); m = w[:, arm].sum(1) < .35; P, Q = l.v[m], w[m]; tree = cKDTree(P); hip = J[ID['thigh_l']]; sh = J[ID['upperarm_r']]
+    J = d['joints']; l = top[0]; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w = np.asarray(l.w); m = (w[:, arm].sum(1) < .35) | ((np.abs(l.v[:, 1]) < sh[1] * .86) & (l.v[:, 2] > sh[2] - .02)); P, Q = l.v[m], w[m]; tree = cKDTree(P); hip = J[ID['thigh_l']]; sh = J[ID['upperarm_r']]
     a, b = np.array([J[ID['spine_03']][0], sh[1] * .52, sh[2] + .05]), np.array([J[ID['pelvis']][0], .155, hip[2] + .05]); c = (a + b) / 2; e = (b - a) / np.linalg.norm(b - a); X = np.array([1., 0, 0]); nrm = np.cross(X, e); r = []
     for n in (40, 20, 10):
-        t = np.arange(n) * 2 * np.pi / n; s = (P - c); s = s[np.abs(s @ nrm) < .045]; s = np.stack([s @ X, s @ e, np.zeros(len(s))], 1); R = round_(s, np.zeros(2), t); D = np.cos(t)[:, None] * X + np.sin(t)[:, None] * e; q = Mesh(); C = c + D * (R + .012)[:, None]; side = nrm * .019
+        t = np.arange(n) * 2 * np.pi / n; s = (P - c); s = s[np.abs(s @ nrm) < .045]; s = np.stack([s @ X, s @ e, np.zeros(len(s))], 1); R = round_(s, np.zeros(2), t); D = np.cos(t)[:, None] * X + np.sin(t)[:, None] * e; q = Mesh(); C = c + D * (R + .015)[:, None]; side = nrm * .019
         q.add(np.concatenate([C - side, C + side, C - side - D * .005, C + side - D * .005]), [w_ for i in range(n) for j in [(i + 1) % n] for w_ in ((i, j, n + j), (i, n + j, n + i), (i, 2 * n + i, 2 * n + j), (i, 2 * n + j, j), (n + i, n + j, 3 * n + j), (n + i, 3 * n + j, 3 * n + i))], 'cloth'); k = len(q.v[0]); v0 = q.v[0]; sgn = np.einsum('ij,ij->', np.cross(v0[1] - v0[0], v0[n + 1] - v0[0])[None], D[:1]); q.t[0] = q.t[0][:, ::-1] if sgn < 0 else q.t[0]
         low = P[(np.abs(P[:, 2] - b[2] + .06) < .10) & (np.abs(P[:, 0] - b[0] + .07) < .10)]; y = low[:, 1].max() + .038; o = np.array([b[0] - .075, y, b[2] - .085]); q.slab(o, np.array([1., 0, 0]), np.array([0, 0, 1.]), np.array([0, -1., 0]), (.29, .20, .066), ('cloth', 'cloth', 'cloth'), .035, 4 if n > 20 else 2)
         if n > 10: q.slab(o + [0, .034, .035], np.array([1., 0, 0]), np.array([0, 0, 1.]), np.array([0, -1., 0]), (.292, .135, .008), ('cloth', 'cloth', 'cloth'), .03, 4 if n > 20 else 2)      # its flap
@@ -61,13 +61,14 @@ def coat(d, top):
         for x_, h in (('_l', s), ('_r', 1 - s)): L[:, ID['thigh' + x_]] = h * (1 - b); L[:, ID['calf' + x_]] = h * b
         r.append(pack.Lod(v, u, f, B * (1 - k) + L * k))
     return r
-def jacket(d, top):
+def jacket(d, top, bag):
     """the pullover of autumn cut open in front and a little wider: a jacket worn open over the shirt, its two edges turned in and hanging away from the body"""
     J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; r = []; hem = top[0].v[:, 2].min(); mid = J[ID['spine_02']][0] + .02
     def half(z): return np.interp(z, [hem, hem + .10, 1.12, 1.30, 1.42, 1.50], [.088, .080, .062, .052, .050, .062])
+    strap = cKDTree(bag[0].v)      # under the straps of the backpack, which are made for the pullover, it lies as close as that does
     for l in top:
         w = np.asarray(l.w); n = pack.normals(l.v, l.tri); body = 1 - ease(w[:, arm].sum(1) * 2.5); front = ease((l.v[:, 0] - mid) / .05) * body; h = half(l.v[:, 2]); y = np.abs(l.v[:, 1])
-        v = l.v + n * (.005 + .007 * body)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near; q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
+        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
         k = len(v); new = np.arange(k, len(q.v)); e = q.v[new]; back = np.unique(q.tri); assert len(e) and len(back)
         # the edge turned in: a second row behind the cut
         edge = {}; [edge.__setitem__((a, b), (i, j)) for t in q.tri for i, j in zip(t, np.roll(t, -1)) for a, b in [(min(i, j), max(i, j))] if i >= k and j >= k]; cnt = {}; [cnt.__setitem__((min(i, j), max(i, j)), cnt.get((min(i, j), max(i, j)), 0) + 1) for t in q.tri for i, j in zip(t, np.roll(t, -1)) if i >= k and j >= k]
