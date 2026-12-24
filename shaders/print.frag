@@ -18,6 +18,7 @@ uniform sampler2D uGlyph; uniform highp sampler2DArray uArt; uniform vec4 uGl;  
 #define DROPS 13
 #define GHOST 14
 #define SHADE 15
+#define STAIN 16
 float round4(vec2 p, vec2 h, float r) { vec2 q = abs(p) - h + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }      // distance to a rectangle with round corners
 float grain(vec2 p) { return vnoise(p) * .5 + vnoise(mat2(.80, .60, -.60, .80) * p * 2.03 + 17.) * .3 + vnoise(mat2(.28, .96, -.96, .28) * p * 4.1 + 41.) * .2; }      // three layers turned against each other, so that no grid shows
 void main() {
@@ -46,6 +47,9 @@ void main() {
         a *= g * (.7 + .3 * vnoise(w2 * 300.)); c *= .92 + .14 * vnoise(w2 * 170.); rough = .85;
     } else if (k == GHOST) { float d = round4(q - vD * .5, vD * .5, .004), n = vnoise(w2 * 55. + seed) * .55 + vnoise(w2 * 240. + seed) * .45; a *= smoothstep(.0, -.0015, d) * smoothstep(.30, .75, n + .35 * exp(d * 260.)); rough = .8; }
     else if (k == SHADE) { vec2 e = min(q, vD - q); float t = vD.y - q.y, w = max(vR.x, .001); a *= max(exp(-e.x / w), max(exp(-t / (w * 1.6)), .6 * exp(-q.y / w))); c = vec3(0.); rough = 1.; }
+    else if (k == STAIN) {      // something that ran out or dried on the ground: vR.x how soft its edge is, vR.y how much it is broken up into grains
+        float r = length(vS * 2. - 1.), n = vnoise(w2 * 4.7 + seed) * .45 + vnoise(w2 * 13. + seed) * .32 + vnoise(w2 * 37. + seed) * .23, v = 1. - r + (n - .5) * 1.5, g = vnoise(w2 * 29. + seed) * .5 + vnoise(w2 * 83. + seed) * .3 + vnoise(w2 * 7. - seed) * .2;
+        a *= smoothstep(.30, .33 + .5 * vR.x + px * 4., v) * smoothstep(1., .82, r) * mix(1., smoothstep(.36, .62, g), vR.y) * (.85 + .3 * (g - .5)); rough = gloss; }
     else {      // a plate, whole or as an outline: vR.x corner radius, vR.y width of the outline
         float d = round4(q - vD * .5, vD * .5, vR.x), in1 = clamp(.5 - d / px, 0., 1.); if (k == OUTLINE) in1 *= clamp((d + vR.y) / px + .5, 0., 1.) * min(1., vR.y / px); a *= in1;
         float n = vnoise(w2 * 3.1 + seed) * .6 + vnoise(w2 * 11. + seed) * .4, fine = vnoise(w2 * 190. + seed) - .5;
@@ -60,6 +64,6 @@ void main() {
         else if (k == ENAMEL) { N = normalize(N + (vT * (vnoise(w2 * 9. + seed) - .5) + vB * (vnoise(w2 * 8. + seed + 5.) - .5)) * .03); float chip = smoothstep(.0, -.004, d) * smoothstep(.70, .74, vnoise(w2 * 60. + seed) * .6 + vnoise(w2 * 160.) * .4 + .22 * exp(d * 120.)) * wear; c = mix(c, vec3(.27, .20, .16), chip); rough = mix(rough, .85, chip); }
         else { c *= 1. + (.05 * fine * near + .05 * (n - .5)) * (.4 + wear); rough += .12 * (n - .5) * wear; }
     }
-    if (a < .004) discard; if (wear > 0. && k != DROPS && k != SHADE && k != GRIME) c *= 1. - .10 * wear * smoothstep(.45, .8, vnoise(w2 * 1.7) * .6 + vnoise(w2 * 5.3) * .4);
+    if (a < .004) discard; if (wear > 0. && k != DROPS && k != SHADE && k != GRIME && k != STAIN) c *= 1. - .10 * wear * smoothstep(.45, .8, vnoise(w2 * 1.7) * .6 + vnoise(w2 * 5.3) * .4);
     vec3 lin = c * c; o0 = vec4(sat3(c), a); o1 = vec4(octEnc(N), clamp(rough, .05, 1.), a); o2 = vec4(lit > .5 ? lin * vec3(1., .82, .56) * (LAMPS * 52. + .002) : vec3(0.), a);
 }
