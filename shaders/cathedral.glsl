@@ -13,11 +13,11 @@ void cathBlock(vec3 P, vec3 T, vec2 uv, float px, out Cath c) {
     else if (c.m == 3 || c.m == 8) { float f = fract(uv.x), e = fwidth(uv.x) + 1e-5; c.id = vec2(floor(uv.x), floor(P.z * .2)); c.d.x = (f < .5 ? f : f - 1.) * px / e * 1.4; }
     else if (c.m == 4) { float r = floor(uv.y); vec2 q = vec2(uv.x + .5 * mod(r, 2.), uv.y - r); float f = fract(q.x), e = fwidth(uv.x) + 1e-5, g = fwidth(uv.y) + 1e-5; c.id = vec2(floor(q.x), r); c.d = vec2((f < .5 ? f : f - 1.) * px / e * 1.4, q.y * px / g * 1.4); }
 }
-void cathGlass(Cath c, float px, vec3 T, vec3 B, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {      // stained glass from outside: black by day, its pieces catching a little sky, held by leads and irons
+void cathGlass(Cath c, vec3 P, float px, vec3 T, vec3 B, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {      // stained glass from outside: black by day, its pieces catching a little sky, held by leads and irons
     vec2 g = c.uv; float hw = vE.x * 2.55, near = clamp(1.5 - px * 22., 0., 1.); int st = int(vE.y * 255. + .5); vec2 q = g + .035 * vec2(vnoise(g * 5.3), vnoise(g * 5.9 + 7.)), k = q / vec2(.115, .085); k.x += .5 * mod(floor(k.y), 2.); vec2 id = floor(k), f = abs(fract(k) - .5); float h = hash12(id + 3.), h2 = hash12(id * 1.7 + 9.);
     float m = vnoise(g * vec2(1.7, 1.3) + 3.), t = mix(.36, mix(.36, h * h, .55), near); vec3 a = mix(vec3(.027, .028, .031), vec3(.092, .095, .101), t * (.5 + m)); a = mix(a, mix(vec3(.10, .055, .05), vec3(.05, .075, .12), h2), .35 * near * step(.8, h)); float lead = max(smoothstep(.40, .47, f.x), smoothstep(.40, .47, f.y)) * near; a *= 1. - .34 * lead;
     float d = 9., w = .024; if (st == 1) { float y = mod(g.y + .22, .82) - .41; d = min(abs(y) - .006, abs(abs(g.x) - hw + .17) + .008); } else if (st == 2) { float y = mod(g.y, 1.46) - .73, z = abs(y), x = abs(g.x), H = max(hw - .05, .3); d = min(abs(length(vec2(x / H * .62, y)) - .52) * 1.1, abs(x / H * .60 + z - .60) * .8); d = min(d, abs(x / H * .60 - z + .30) * .8 + step(x, H * .38)); d = min(d, abs(z - .73) + .01); } else if (st == 4) d = min(abs(mod(g.y + .36, .72) - .36), abs(length(g) - hw * .68));
-    float irn = clamp((w - d) / px + .5, 0., 1.) * min(2. * w / px, 1.); alb = mix(a, vec3(.030, .029, .028), irn); rough = mix(mix(.50, .34, near), .8, irn); N = normalize(N + (T * (h - .5) + B * (h2 - .5)) * .10 * near + (T * (m - .5) + B * (vnoise(g * 2.3 + 40.) - .5)) * .06); ao = min(ao, .35);
+    a *= P.x > -240. ? 1. : .5; float irn = clamp((w - d) / px + .5, 0., 1.) * min(2. * w / px, 1.); alb = mix(a, vec3(.030, .029, .028), irn); rough = mix(mix(.50, .34, near), .8, irn); N = normalize(N + (T * (h - .5) + B * (h2 - .5)) * .10 * near + (T * (m - .5) + B * (vnoise(g * 2.3 + 40.) - .5)) * .06); ao = min(ao, .35);
 }
 vec3 cathGlow(Cath c, vec3 P, float px) {               // the same glass after dark with the lamps on inside: deep blue and ruby, a little gold, brighter towards the foot
     if (c.m != 7) return vec3(0.); vec2 g = c.uv, q = g + .035 * vec2(vnoise(g * 5.3), vnoise(g * 5.9 + 7.)), k = q / vec2(.115, .085); k.x += .5 * mod(floor(k.y), 2.); vec2 id = floor(k), f = abs(fract(k) - .5); float near = clamp(1.5 - px * 22., 0., 1.), h = hash12(id + 3.), m = vnoise(g * vec2(1.7, 1.3) + 3.), b = vnoise(g * vec2(2.3, 1.9) + 31.);
@@ -25,7 +25,7 @@ vec3 cathGlow(Cath c, vec3 P, float px) {               // the same glass after 
     return a * (P.x > -200. ? .4 : P.z > 82. ? .3 : 1.);
 }
 void cathStone(Cath c, vec3 P, vec3 gN, vec3 T, vec3 B, vec3 grain, float px, vec3 tint, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
-    if (c.m == 7) { cathGlass(c, px, T, B, alb, N, rough, ao); return; }
+    if (c.m == 7) { cathGlass(c, P, px, T, B, alb, N, rough, ao); return; }
     vec2 q = abs(gN.z) > .72 ? P.xy : vec2(dot(P.xy, T.xy), P.z); if (c.m == 0 && abs(gN.z) <= .72) { vec2 d = vec2(.3827, .9239), t = vec2(-gN.y, gN.x); q.x = abs(dot(t, d)) > abs(dot(t, vec2(-d.y, d.x))) ? dot(P.xy, d) : dot(P.xy, vec2(-d.y, d.x)); }      // round and carved things: from one of two fixed directions; with the tangent, which turns, the stains crowded into fine upright lines
     float up = gN.z, h = hash12(c.id + 3.7), h2 = hash12(c.id * 1.31 + 41.), dl = vE.x > .5 ? 9. : vE.x * 255. / 127. * 8.;
     float n0 = vnoise(q * vec2(.13, .19) + 5.), n1 = vnoise(q * vec2(.55, .42) + 11.), n2 = vnoise(q * vec2(2.9, 2.3)), n3 = mix(.5, vnoise(q * vec2(13., 11.)), clamp(1.4 - px * 14., 0., 1.));
