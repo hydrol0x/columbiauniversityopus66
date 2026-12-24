@@ -23,7 +23,7 @@ const Look LOOK[] = {
     {"Pret A Manger", nullptr, 'f', BLACK, {44, 45, 48}, WHITE, T_HELV, .3f, nullptr, 0, {}, EMPTY, 7.4f, PAPER | BARE},
     {"Morton Williams", "MORTON WILLIAMS   SUPERMARKET", 'a', BRONZE, {120, 108, 100}, {206, 26, 44}, T_GEO, .50f, nullptr, 'l', {128, 116, 108}, FOOD, 30, PAPER | BLADE},
     {"Haji's Famous Deli", "Haji's", 'a', BLACK, {24, 92, 74}, WHITE, T_SERIF, .40f, nullptr, 'a', {22, 104, 82}, FOOD, 3.2f, 0},
-    {"Arts & Crafts Beer Parlor", nullptr, 'g', BLACK, {60, 34, 36}, CREAM, T_SERIF, .2f, nullptr, 'a', {98, 32, 46}, TABLES, 5, LAMPS},
+    {"Arts & Crafts Beer Parlor", nullptr, 'g', BLACK, {60, 34, 36}, CREAM, T_SERIF, .2f, nullptr, 'a', {134, 58, 60}, TABLES, 5, LAMPS},
     {"Village Copier", "VILLAGE COPIER", 'a', ALU, {34, 66, 140}, WHITE, T_HELV, .34f, "COPIES   PRINTING   BINDING", 0, {}, COUNTER, 7, GATE},
     {"South of the Clouds", "SOUTH OF THE CLOUDS", 'g', BLACK, {36, 36, 40}, CREAM, T_GILL, .24f, nullptr, 'a', {34, 34, 38}, TABLES, 7, 0},
     {"Town Drug Pharmacy", "Town Drug Pharmacy", 'a', ALU, {26, 26, 30}, WHITE, T_SERIF, .44f, nullptr, 0, {}, PHARMACY, 9, GATE},
@@ -68,7 +68,7 @@ const std::vector<Laid>& laid() { static const std::vector<Laid> T = {
     {1057380, 1, {{.70f, 8.15f, 's', look("Pret A Manger")}, {9.45f, 15.3f, 's', look("Ivy League Stationers")}, {15.95f, 21.9f, 's', look("Shake Shack")}, {23.5f, 29.65f, 's', look("Shake Shack")}}},      // tour 10, 12 s, 6 cm per pixel
     {1057380, 2, {{3.4f, 7.7f, 's', look("Shake Shack")}, {8.75f, 9.1f, 'o', nullptr}, {10.4f, 12.3f, 'd', nullptr}, {18.6f, 24.4f, 's', look("FedEx Office")}}},      // tour 12 s; FedEx from the map
     {1057379, 1, {{.6f, 30.f, 's', look("Morton Williams")}}},      // tour 10 s
-    {1056058, 3, {{1.0f, 2.8f, 's', look("Arts & Crafts Beer Parlor")}, {4.0f, 7.6f, 's', look("Arts & Crafts Beer Parlor")}, {8.3f, 9.8f, 'd', nullptr}, {10.2f, 13.2f, 's', look("Haji's Famous Deli")}}},      // tour 1040 s
+    {1056058, 3, {{2.0f, 4.9f, 's', look("Arts & Crafts Beer Parlor")}, {5.5f, 8.2f, 's', look("Arts & Crafts Beer Parlor")}, {8.9f, 12.1f, 's', look("Arts & Crafts Beer Parlor")}, {12.7f, 15.4f, 's', look("Arts & Crafts Beer Parlor")}, {16.4f, 17.6f, 'd', nullptr}, {21.4f, 27.6f, 's', look("Haji's Famous Deli")}}},      // sept 740 s: four red awnings and a green one
     {1059499, 3, {{.5f, 8.6f, 's', look("South of the Clouds")}, {9.3f, 12.0f, 's', &PLAIN[0]}, {12.6f, 14.4f, 'd', nullptr}, {15.0f, 22.4f, 's', look("Village Copier")}}},      // tour 962 s
     {1057032, 1, {{2.f, 9.6f, 's', &PLAIN[1]}, {10.6f, 18.2f, 's', &PLAIN[1]}, {19.9f, 21.9f, 'D', nullptr}, {23.4f, 31.f, 's', &PLAIN[1]}, {33.6f, 45.2f, 's', look("Strokos Deli")}}},      // oct23 596 to 620 s
 }; return T; }

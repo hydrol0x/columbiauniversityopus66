@@ -1,4 +1,5 @@
 // The two small houses inside Morningside Park: the comfort station of 1935 by the playground at 123rd Street and the brick house of 1956 beside the courts at 117th.
+// Also the two of 1937 in Riverside Park, by the courts at 119th Street and at Claremont.
 // Plans and heights from the city's building layer; doors, windows and trim after the Parks Department's usual pattern of those years (no photograph found).
 #include "campus.h"
 namespace {
@@ -31,5 +32,22 @@ void build(World& w) {
         m.tint = {196, 192, 184}; m.box({x0 - .55f, y0 - .95f, z + dz + H}, {x1 + .55f, y1 + .55f, z + dz + H + .32f}, M_CONCRETE, 16); m.tint = {120, 120, 120}; m.box({x0 - .45f, y0 - .85f, z + dz + H + .32f}, {x1 + .45f, y1 + .45f, z + dz + H + .36f}, M_ROOFTAR); m.tint = {}; solid(w, x0, y0, x1, y1, z, z + 6); w.lights.push_back({{(x0 + x1) / 2, y0 - .5f, z + dz + H - .2f}, 7, {1.f, .80f, .55f}, 500}); }
     m.tint = {};
 }
+// A comfort station of 1937: red brick over a course of granite, a door at each end of the front, small high windows between, a flat roof behind a stone coping. The plan is taken from the city's shell, which it replaces.
+void station(World& w, Building& b, bool front /* the front is the side the first wall lies on, else the one opposite */) {
+    const Building::Surf* s = nullptr; float most = 0; vec3 lo{1e9f, 1e9f, 0}, hi{-1e9f, -1e9f, 0}; for (auto& q : b.surf) if (q.t == 'W') for (size_t k = 0; k < q.p.size(); k++) { const vec3 e = q.p[(k + 1) % q.p.size()] - q.p[k]; if (const float l = std::hypot(e.x, e.y); l > most) most = l, s = &q; } if (!s || most < 3) return;
+    vec2 d{1, 0}; for (size_t k = 0; k < s->p.size(); k++) { const vec3 e = s->p[(k + 1) % s->p.size()] - s->p[k]; if (std::hypot(e.x, e.y) > most * .99f) d = normalize(vec2{e.x, e.y}); } const vec2 n{-d.y, d.x};
+    for (auto& q : b.surf) if (q.t == 'W') for (vec3 p : q.p) { const float x = p.x * d.x + p.y * d.y, y = p.x * n.x + p.y * n.y; lo.x = std::min(lo.x, x); hi.x = std::max(hi.x, x); lo.y = std::min(lo.y, y); hi.y = std::max(hi.y, y); }
+    const vec2 c = d * ((lo.x + hi.x) / 2) + n * ((lo.y + hi.y) / 2); const float X = (hi.x - lo.x) / 2, Y = (hi.y - lo.y) / 2, yaw = std::atan2(d.y, d.x) + (front ? 0 : PI), cs = std::cos(yaw), sn = std::sin(yaw); auto W = [&](float x, float y) { return vec2{c.x + x * cs - y * sn, c.y + x * sn + y * cs}; };
+    float zl = 1e9f, zh = -1e9f; for (vec2 q : {vec2{-X, -Y}, vec2{X, -Y}, vec2{X, Y}, vec2{-X, Y}}) { const vec2 p = W(q.x * 1.06f, q.y * 1.06f); const float g = w.groundZ(p.x, p.y); zl = std::min(zl, g); zh = std::max(zh, g); }
+    b.hero = true; b.surf.clear(); auto& m = w.st; const float z = zl - .15f, dz = std::min(zh + .06f - z, .9f), H = 3.15f; const Mat B = M_BRICK_RED; const Tint RED{188, 154, 140}, ST{206, 200, 188}; m.frame({c.x, c.y, 0}, yaw); auto up = [&](std::vector<Hole> h) { for (auto& q : h) q.z += dz; return h; };
+    const float L = 2 * X, D = 2 * Y; std::vector<Hole> f{{1.15f, 0, 1.f, 2.15f, true}}; const int nw = std::max(1, int((L - 4) / 1.7f)); for (int k = 0; k < nw; k++) f.push_back({L / 2 + (k - (nw - 1) / 2.f) * 1.7f, 1.7f, .9f, .8f, false}); f.push_back({L - 1.15f, 0, 1.f, 2.15f, true});
+    face(m, {-X, -Y, z}, {X, -Y, z}, H + dz, up(f), B, RED, ST); face(m, {X, -Y, z}, {X, Y, z}, H + dz, up({{D * .32f, 1.7f, 1.0f, .8f, false}, {D * .68f, 1.7f, 1.0f, .8f, false}}), B, RED, ST); face(m, {X, Y, z}, {-X, Y, z}, H + dz, up({{L * .25f, 1.7f, 1.0f, .8f, false}, {L * .5f, 0, .95f, 2.1f, true}, {L * .75f, 1.7f, 1.0f, .8f, false}}), B, RED, ST); face(m, {-X, Y, z}, {-X, -Y, z}, H + dz, up({{D * .32f, 1.7f, 1.0f, .8f, false}, {D * .68f, 1.7f, 1.0f, .8f, false}}), B, RED, ST);
+    m.tint = {190, 186, 178}; m.box({-X - .03f, -Y - .03f, z}, {X + .03f, Y + .03f, z + std::max(.05f, dz - .02f)}, M_GRANITE, 16 | 32); m.tint = ST; const float t = z + dz + H; for (int k = 0; k < 4; k++) { const float o = .07f, i = .30f; const vec3 a = k == 0 ? vec3{-X - o, -Y - o, t} : k == 1 ? vec3{-X - o, Y - i, t} : k == 2 ? vec3{-X - o, -Y + i, t} : vec3{X - i, -Y + i, t}, e = k == 0 ? vec3{X + o, -Y + i, t + .16f} : k == 1 ? vec3{X + o, Y + o, t + .16f} : k == 2 ? vec3{-X + i, Y - i, t + .16f} : vec3{X + o, Y - i, t + .16f}; m.box(a, e, M_LIMESTONE); }
+    m.tint = {104, 104, 104}; m.quad({-X + .2f, -Y + .2f, t - .02f}, {X - .2f, -Y + .2f, t - .02f}, {X - .2f, Y - .2f, t - .02f}, {-X + .2f, Y - .2f, t - .02f}, M_ROOFTAR); m.tint = RED; m.box({X * .25f, -.3f, t}, {X * .25f + .6f, .3f, t + 1.1f}, B, 16 | 32); m.tint = ST; m.box({X * .25f - .06f, -.36f, t + 1.1f}, {X * .25f + .66f, .36f, t + 1.2f}, M_LIMESTONE); m.tint = {}; m.frame({0, 0, 0});
+    const vec2 q[4] = {W(-X, -Y), W(X, -Y), W(X, Y), W(-X, Y)}; for (int k = 0; k < 4; k++) { const vec3 a{q[k].x, q[k].y, z}, e{q[(k + 1) & 3].x, q[(k + 1) & 3].y, z}, u{0, 0, 6}; for (vec3 p : {a, e, e + u, a, e + u, a + u}) w.colTri.push_back(p); }
+    for (float x : {-X + 1.15f, X - 1.15f}) { const vec2 p = W(x, -Y - .3f); w.lights.push_back({{p.x, p.y, z + dz + 2.7f}, 7, {1.f, .80f, .55f}, 500}); }
+}
+void riverHouses(World& w) { if (Building* b = w.byBin(1089101)) station(w, *b, true); }
 Own reg({1084026, 1084027}, build, 0);
+Own reg2({1089101}, riverHouses, 0);
 }
