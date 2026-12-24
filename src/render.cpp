@@ -475,4 +475,6 @@ void Renderer::linear(std::vector<float>& o) {
     std::vector<float> a(size_t(aoB.w) * aoB.h * 4); get(fAOB, 0, aoB.w, aoB.h, a.data()); for (int y = 0; y < rh; y++) for (int x = 0; x < rw; x++) o[1 + (size_t(y) * rw + x) * 12 + 11] = a[(size_t(std::min(aoB.h - 1, y * aoB.h / rh)) * aoB.w + std::min(aoB.w - 1, x * aoB.w / rw)) * 4];
     glBindFramebuffer(GL_FRAMEBUFFER, fG); glReadBuffer(GL_COLOR_ATTACHMENT0); glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
-void Renderer::capture(std::vector<uint8_t>& rgb) { rgb.resize(size_t(W) * H * 3); std::vector<uint8_t> t(size_t(W) * H * 4); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) memcpy(&rgb[size_t(y * W + x) * 3], &t[size_t((H - 1 - y) * W + x) * 4], 3); }
+void Renderer::capture(std::vector<uint8_t>& rgb) { rgb.resize(size_t(W) * H * 3); std::vector<uint8_t> t(size_t(W) * H * 4); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) memcpy(&rgb[size_t(y * W + x) * 3], &t[size_t((H - 1 - y) * W + x) * 4], 3);
+    if (std::all_of(rgb.begin(), rgb.end(), [](uint8_t v) { return v == 0; })) { float l = 0; glBindFramebuffer(GL_FRAMEBUFFER, fLumA[0]); glReadPixels(0, 0, 1, 1, GL_RED, GL_FLOAT, &l); glBindFramebuffer(GL_FRAMEBUFFER, 0); fprintf(stderr, "a wholly black picture: GL error %x, measured brightness %g\n", glGetError(), l); }
+}
