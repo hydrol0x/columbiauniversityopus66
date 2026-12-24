@@ -238,3 +238,5 @@ grant_bench5
 grant_bench6
 grant_bench7
 grant_bench8
+sakura_butterfield
+sakura_lantern
