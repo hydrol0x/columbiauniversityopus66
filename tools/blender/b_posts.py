@@ -12,6 +12,7 @@ import street_lib as L
 from street_lib import *
 I = "IRON"; LI = ("IRON", (255, 255, 248)); BLK = ("PAINT", (34, 35, 37))
 
+def far(n, k): return n if L.Q < 2 else int(k * 3.6 + .5)      # sides of the third version: seen from 25 m on, and the only one in the shadow maps
 def flutes(n, depth, z0=-9, z1=99):
     def f(a, r, z):
         u = (a * n / (2 * pi)) % 1; k = max(0, 1 - (abs(u - .5) / .42) ** 2.2); return r - depth * k * (z0 <= z <= z1)
@@ -28,7 +29,7 @@ def cup(b, z, h, r0):
     """fitter under the glass (4 Dec 2026): band with a bead, flaring fluted body with rounded lower edge, neck with bolts, two beads; r0 = radius of the shaft, z..z+h"""
     t = z + h; b.lathe([(0, t - .035), (.104, t - .03), (.109, t - .004), (.113, t), (.1165, t - .003), (.1165, t - .022), (.120, t - .026), (.1215, t - .034), (.120, t - .042), (.1155, t - .046), (.1145, t - .058)][::-1], 32, LI, tol=.5)
     f = [(.062, t - .262), (.074, t - .257), (.085, t - .249), (.0925, t - .236), (.0955, t - .220), (.0962, t - .200), (.0975, t - .175), (.1000, t - .145), (.1040, t - .112), (.1085, t - .084), (.1125, t - .066), (.1145, t - .058)]
-    b.lathe(f, 80, LI, rf=(lambda a, r, zz: flutes(20, .0062, t - .226, t - .080)(a, r, zz)), exact=L.Q == 0, tol=2 if L.Q else 0)
+    b.lathe(f, far(80, 10), LI, rf=(lambda a, r, zz: flutes(20, .0062, t - .226, t - .080)(a, r, zz)), exact=L.Q == 0, tol=2 if L.Q else 0)
     b.lathe([(r0, z - .03), (r0 + .002, z - .018), (r0 + .008, z - .014), (r0 + .010, z - .007), (r0 + .008, z), (r0 + .003, z + .003), (r0 + .008, z + .007), (r0 + .010, z + .013), (r0 + .008, z + .019), (.0555, z + .024), (.0565, t - .272), (.062, t - .262)], 28, LI, tol=.6)
     if L.Q == 0:
         for i in range(4):
@@ -39,9 +40,9 @@ def cup(b, z, h, r0):
 def campus_lamp(H=4.20):
     b = B(40); zg = H - .42; hc = .32; zc = zg - hc
     b.lathe([(0, 0), (.149, 0), (.150, .066), (.156, .074), (.158, .088), (.155, .100), (.145, .106), (.143, .116), (.146, .124), (.143, .136), (.134, .146), (.127, .164), (.122, .182), (.1215, .195)], 28, LI)
-    b.lathe([(.1215, .195), (.1215, .21), (.1165, 1.000), (.1165, 1.022)], 72, LI, rf=flutes(18, .0085, .205, 1.005), exact=L.Q == 0, tol=3)
+    b.lathe([(.1215, .195), (.1215, .21), (.1165, 1.000), (.1165, 1.022)], far(72, 8), LI, rf=flutes(18, .0085, .205, 1.005), exact=L.Q == 0, tol=3)
     b.lathe([(.1165, 1.022), (.122, 1.034), (.137, 1.050), (.146, 1.064), (.149, 1.076), (.147, 1.086), (.140, 1.092), (.129, 1.094), (.127, 1.099), (.118, 1.110), (.108, 1.130), (.102, 1.155), (.1005, 1.175), (.102, 1.196), (.109, 1.207), (.117, 1.214), (.1195, 1.223), (.118, 1.232), (.111, 1.237), (.103, 1.238), (.102, 1.243), (.094, 1.254), (.085, 1.274), (.079, 1.296), (.0775, 1.310)], 32, LI)      # two dished rings .145 m apart, each under a lip and a groove, a hollow neck between them (measured in 1454 and 1486)
-    b.lathe([(.0775, 1.310), (.077, 1.33), (.0505, zc - .06), (.050, zc - .03)], 48, LI, rf=flutes(12, .0060, 1.325, zc - .05), exact=L.Q == 0, tol=3); cup(b, zc, hc, .050)
+    b.lathe([(.0775, 1.310), (.077, 1.33), (.0505, zc - .06), (.050, zc - .03)], far(48, 8), LI, rf=flutes(12, .0060, 1.325, zc - .05), exact=L.Q == 0, tol=3); cup(b, zc, hc, .050)
     if L.Q == 0:
         with b.at(0, -.1195, .60, rx=90): b.plate(rrect(.10, .34, .018, 2), .006, LI, bev=.002)          # hand-hole cover
         for i in range(4):
@@ -51,7 +52,7 @@ def campus_lamp(H=4.20):
 def campus_lamp_b():
     b = B(40); H = 4.20; zg = H - .42; hc = .32; zc = zg - hc
     b.lathe([(0, 0), (.150, 0), (.153, .01), (.153, .035), (.147, .05), (.139, .058), (.137, .075), (.146, .088), (.150, .104), (.147, .122), (.136, .134), (.122, .146), (.113, .165), (.110, .19), (.113, .212), (.122, .222), (.128, .236), (.128, .254), (.121, .266), (.114, .272), (.119, .28), (.121, .292), (.117, .304), (.104, .314), (.094, .33), (.088, .35)], 28, LI)
-    b.lathe([(.088, .35), (.0865, .38), (.060, zc - .06), (.0595, zc - .03)], 64, LI, rf=flutes(16, .0060, .37, zc - .05), exact=L.Q == 0, tol=3); cup(b, zc, hc, .0595)
+    b.lathe([(.088, .35), (.0865, .38), (.060, zc - .06), (.0595, zc - .03)], far(64, 8), LI, rf=flutes(16, .0060, .37, zc - .05), exact=L.Q == 0, tol=3); cup(b, zc, hc, .0595)
     if L.Q == 0:
         for i in range(4):
             with b.at(rz=45 + i * 90): b.box((.126, -.012, .035), (.149, .012, .052), LI, .004)
@@ -60,7 +61,7 @@ def campus_lamp_b():
 def campus_lamp_c():
     b = B(40); H = 4.20; k = 1.06; zg = H - .42 * k; hc = .15; zc = zg - hc
     b.lathe([(0, 0), (.178, 0), (.182, .012), (.182, .055), (.176, .066), (.160, .074), (.146, .088), (.134, .115), (.127, .145), (.124, .165), (.130, .176), (.134, .19), (.131, .205), (.118, .215), (.103, .228), (.09, .25), (.081, .285), (.077, .33), (.075, .36)], 32, LI)
-    b.lathe([(.075, .36), (.0745, .385), (.044, zc - .10), (.0435, zc - .07)], 48, LI, rf=flutes(12, .0050, .38, zc - .09), exact=L.Q == 0, tol=3)
+    b.lathe([(.075, .36), (.0745, .385), (.044, zc - .10), (.0435, zc - .07)], far(48, 8), LI, rf=flutes(12, .0050, .38, zc - .09), exact=L.Q == 0, tol=3)
     b.lathe([(.0435, zc - .07), (.053, zc - .064), (.058, zc - .054), (.056, zc - .042), (.047, zc - .03), (.047, zc - .005), (.06, zc + .02), (.085, zc + .05), (.103, zc + .078), (.112, zc + .105), (.120, zc + .112), (.123, zc + .122), (.123, zc + hc - .006), (.117, zc + hc), (.108, zc + hc), (0, zc + hc - .03)], 28, LI, tol=.6)
     glass(b, zg, k, ACORN_C); return b
 
@@ -76,7 +77,9 @@ def bike_post():
     """steel bollard with a D-ring welded to each side"""
     b = B(42); b.lathe([(0, 0), (.108, 0), (.110, .004), (.110, .014), (.104, .018), (.064, .020), (.0585, .026), (.0575, .835), (.058, .858), (.055, .878), (.046, .896), (.031, .91), (.014, .918), (0, .92)], 26, I)
     for s in (-1, 1):
-        b.tube([(s * .052, 0, .36), (s * .085, 0, .365)] + [(s * (.085 + .045 * sin(a)), 0, .41 - .045 * cos(a)) for a in [pi / 2 * i / 5 for i in range(1, 6)]] + [(s * (.085 + .045 * cos(a)), 0, .665 + .045 * sin(a)) for a in [pi / 2 * i / 5 for i in range(0, 5)]] + [(s * .085, 0, .71), (s * .052, 0, .715)], .0115, 9, I, tol=.7)
+        b.tube([(s * .052, 0, .36), (s * .085, 0, .365)] + [(s * (.085 + .045 * sin(a)), 0, .41 - .045 * cos(a)) for a in [pi / 2 * i / 5 for i in range(1, 6)]] + [(s * (.085 + .045 * cos(a)), 0, .665 + .045 * sin(a)) for a in [pi / 2 * i / 5 for i in range(0, 5)]] + [(s * .085, 0, .71), (s * .052, 0, .715)], .0115, (14, 9, 6)[L.Q], ("IRON", (255, 206, 160)) if L.Q == 0 else I, tol=.7)      # a ring that has had locks on it for years
+        if L.Q == 0:
+            for z in (.36, .715): b.ball((s * .0585, 0, z), .0165, 10, I)          # weld
     if L.Q == 0:
         for i in range(4):
             a = pi / 4 + i * pi / 2
@@ -387,9 +390,9 @@ def crossing_sign():
 
 TOP = lambda z, r=.42: {"look": (0, 0, z), "r": r, "d": (-.5, -1, -.05)}
 T = dict(
-    campus_lamp=dict(fn=campus_lamp, dist=(16, 48, 420), views=[{"r": 2.7}, {"look": (0, 0, .65), "r": .78, "d": (-.5, -1, .25)}, TOP(3.82, .40)]),
-    campus_lamp_b=dict(fn=campus_lamp_b, dist=(16, 48, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.82, .40)]),
-    campus_lamp_c=dict(fn=campus_lamp_c, dist=(16, 48, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.82, .40)]),
+    campus_lamp=dict(fn=campus_lamp, dist=(16, 25, 420), views=[{"r": 2.7}, {"look": (0, 0, .65), "r": .78, "d": (-.5, -1, .25)}, TOP(3.82, .40)]),
+    campus_lamp_b=dict(fn=campus_lamp_b, dist=(16, 25, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.82, .40)]),
+    campus_lamp_c=dict(fn=campus_lamp_c, dist=(16, 25, 420), views=[{"r": 2.0}, {"look": (0, 0, .3), "r": .5, "d": (-.5, -1, .25)}, TOP(3.82, .40)]),
     campus_lamp_bronze=dict(fn=campus_lamp_bronze, dist=(16, 48, 420), views=[{"r": 2.3}, {"look": (0, 0, .5), "r": .62, "d": (-.5, -1, .25)}, {"look": (0, 0, 3.55), "r": .85, "d": (-.5, -1, -.05)}]), campus_lamp_claw=dict(fn=campus_lamp_claw, dist=(16, 48, 420), views=[{"r": 2.3}, {"look": (0, 0, .5), "r": .62, "d": (-.5, -1, .25)}, {"look": (0, 0, 3.55), "r": .85, "d": (-.5, -1, -.05)}]), campus_lamp_ball=dict(fn=campus_lamp_ball, dist=(16, 48, 420), views=[{"r": 2.3}, {"look": (0, 0, .5), "r": .62, "d": (-.5, -1, .25)}, {"look": (0, 0, 3.55), "r": .85, "d": (-.5, -1, -.05)}]), chain_bollard=dict(fn=chain_bollard, dist=(9, 30, 200), views=[{}]), door_post=dict(fn=door_post, dist=(12, 40, 200), views=[{}]), pole_banner=dict(fn=pole_banner, dist=(25, 80, 300), collide=False, views=[{"look": (0, -.5, 6.4), "r": 1.4, "d": (-1, -.3, -.2)}]),
     plaza_lamp=dict(fn=plaza_lamp, dist=(20, 70, 420), views=[{}, {"look": (0, 0, 3.5), "r": .9, "d": (-.5, -1, -.2)}]),
     avenue_pole=dict(fn=avenue_pole, dist=(30, 100, 600), views=[{}, {"look": (0, -1.6, 8.6), "r": 1.9, "d": (1, -.3, -.1)}, {"look": (0, 0, .75), "r": 1.0}, {"look": (0, -2.4, 5.6), "r": 2.2, "d": (1, -.4, 0)}]),
