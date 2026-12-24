@@ -4,7 +4,7 @@ import sys, os, glob, numpy as np
 from PIL import Image
 import pack; from skeleton import *
 #        picture     parts of it: name in the engine, file, kind
-LAYERS = [('head', [('head', 'head', 'skin')]), ('hands', [('hands', 'hands', 'skin'), ('hands_summer', 'hands_summer', 'skin')]), ('hair0', [('hair0', 'hair0', 'hair'), ('hair0top', 'hair0top', 'hair')]), ('eyes', [('eyes', 'eyes', 'eye'), ('brows', 'brows', 'hair'), ('brows_lash', 'brows_lash', 'hair')]),
+LAYERS = [('head', [('head', 'head', 'skin')]), ('hands', [('hands', 'hands', 'skin'), ('hands_summer', 'hands_summer', 'skin')]), ('hair0', [('hair0', 'hair0', 'hair'), ('hair0top', 'hair0top', 'hair'), ('hair0cap', 'hair0cap', 'hair')]), ('eyes', [('eyes', 'eyes', 'eye'), ('brows', 'brows', 'hair'), ('brows_lash', 'brows_lash', 'hair')]),
           ('tee', [('top_summer', 'tee', 'plain')]), ('jeans', [('legs', 'jeans', 'denim')]), ('hoodie', [('top_autumn', 'hoodie', 'knit')]), ('topb_autumn', [('topb_autumn', 'topb_autumn', 'knit')]), ('puffer', [('top_winter', 'puffer', 'shell')]), ('shoes', [('shoes', 'shoes', 'leather')]), ('bag', [('bag_' + s, 'bag_' + s, 'shell') for s in ('summer', 'autumn', 'winter')]), ('cap', [('cap', 'cap', 'knit')])]
 body, fine, out = sys.argv[1:4]; d = np.load(body); parts = []; [os.remove(f) for f in glob.glob(out + '/[0-9][0-9]_*.jpg')]; k = 0; total = [0, 0, 0]
 for pic, ps in LAYERS:

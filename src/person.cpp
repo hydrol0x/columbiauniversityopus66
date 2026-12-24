@@ -28,8 +28,9 @@ int personClip(const char* n) { for (size_t k = 0; k < S.clip.size(); k++) if (S
 float personClipTime(int c) { return c >= 0 && c < int(S.clip.size()) ? S.clip[size_t(c)].sec : 1; }
 template <class T> static T take(const uint8_t*& p) { T t; memcpy(&t, p, sizeof t); p += sizeof t; return t; }
 static bool begins(const std::string& s, const char* w) { return s.rfind(w, 0) == 0; }
+static uint32_t capped = 0;                             // bodies with a part hair0cap: hair pressed down for the cap, which stands for hair0 then
 static void sortOut(Piece& p) {      // names of parts: head hands hair0.. eyes | top_summer legs shoes bag cap ...; without a season it goes with every outfit
-    static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) p.season = k; p.what = begins(p.name, "bag") ? 1 : begins(p.name, "cap") ? 2 : begins(p.name, "hair") ? (p.name.size() > 5 ? 4 : 3) : 0; if (p.what > 2) p.hair = p.name[4] - '0'; for (const char* w : {"head", "hair", "eyes", "brows", "cap", "topb"}) p.head |= begins(p.name, w);
+    static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) p.season = k; p.what = begins(p.name, "bag") ? 1 : begins(p.name, "cap") ? 2 : begins(p.name, "hair") ? (p.name.size() > 5 ? (p.name[5] == 'c' ? 5 : 4) : 3) : 0; if (p.what == 5) capped |= 1u << p.build; if (p.what > 2) p.hair = p.name[4] - '0'; for (const char* w : {"head", "hair", "eyes", "brows", "cap", "topb"}) p.head |= begins(p.name, w);
 }
 int personBuilds() { return int(S.cast.size()); }
 void personLoad() {
@@ -163,7 +164,7 @@ bool personLine(const std::string& l, std::vector<PersonDraw>& people, World& w)
 // ---- drawing ---------------------------------------------------------------------
 void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
 static const int TW = PB_BONES * 6 + 10, ROWS = 128;    // of the texture of bones: this frame's matrices, last frame's, then place and colours
-static bool wears(const Piece& p, const PersonDraw& d) { return (p.season < 0 || p.season == d.outfit) && (p.what == 0 || (p.what == 1 ? d.bag : p.what == 2 ? d.capOn : p.hair == d.hair && !(p.what == 4 && d.capOn))); }
+static bool wears(const Piece& p, const PersonDraw& d) { return (p.season < 0 || p.season == d.outfit) && (p.what == 0 || (p.what == 1 ? d.bag : p.what == 2 ? d.capOn : p.hair == d.hair && (p.what == 5 ? d.capOn : p.what == 4 ? !d.capOn : !d.capOn || !(capped >> p.build & 1)))); }
 void Renderer::loadPeople() {
     personLoad(); if (!S.ok) return; auto& f = folk; f.p = build("person.vert", "person.frag"); f.sh = build("person.vert", "person.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& p : S.part) if (!p.build) { char b[96]; snprintf(b, sizeof b, "assets/person/%02d_%s_", p.layer, p.name.c_str()); if (p.layer >= int(a.size())) { a.push_back(assetPath(std::string(b) + "c.jpg")); n.push_back(assetPath(std::string(b) + "n.jpg")); } }
     if (S.cast.size() > 1) {      // the others: their own pictures behind the player's, or his
