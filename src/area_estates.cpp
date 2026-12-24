@@ -61,7 +61,8 @@ void estatesGround(World& w) {      // called while the world loads (closeGround
 }
 namespace {
 // Rails round the lawns: two steel tubes on posts, waist high (Grant Houses, black), knee high in Morningside Gardens; benches along the walks, backs to the grass; the school's chain-link
-void rails(World& w) {
+void rails(World& w) { for (size_t k = gRim.size(); k-- > 0;) { const vec2 c = (gRim[k].a + gRim[k].b) * .5f; if (c.x > 101 && c.x < 125 && c.y > 470 && c.y < 611) gRim.erase(gRim.begin() + long(k)); }      // the shops on Amsterdam Avenue stand there
+   
     auto& m = w.st; m.frame({0, 0, 0}); std::unordered_map<int64_t, char> post; const size_t t0 = m.i.size(); const size_t c0 = m.v.size();
     for (auto& e : gRim) { const float h = e.grant ? .98f : .56f, r = .021f; const Tint T = e.grant ? Tint{52, 54, 55} : Tint{44, 50, 46}; m.tint = T; const vec2 o = e.in * .16f, d = normalize(e.b - e.a); const vec3 a{e.a.x + o.x, e.a.y + o.y, e.za}, b{e.b.x + o.x, e.b.y + o.y, e.zb}, n{e.in.x, e.in.y, 0};
         for (float z : {h, h * .5f}) { if (z < .3f) continue; const vec3 A = a + vec3{0, 0, z}, B = b + vec3{0, 0, z}, up{0, 0, r}; m.quad(A - n * r - up, B - n * r - up, B - n * r + up, A - n * r + up, M_PAINT); m.quad(B + n * r - up, A + n * r - up, A + n * r + up, B + n * r + up, M_PAINT); if (z == h) m.quad(A - n * r + up, B - n * r + up, B + n * r + up, A + n * r + up, M_PAINT); }

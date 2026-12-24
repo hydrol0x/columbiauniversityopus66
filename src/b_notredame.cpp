@@ -2,6 +2,8 @@
 // east, the same motif in pilasters to the south, a band of swags round the whole building, a round apse to the west and the low octagon that stands in place of the dome that was never built;
 // and its rectory (1056038), three storeys of grey brick and stone with a rounded corner. Plan and heights from the survey, the rest after the reports LP-0301 and LP-0300 and the aerial picture.
 #include "frontkit.h"
+#include "blocks.h"
+void lukeParts(World& w);      // b_stlukes_pavilions.cpp
 using namespace fk;
 namespace {
 const Tint S{226, 220, 206}, SD{204, 198, 184}, DARK{60, 62, 60}, CU{176, 212, 190}; const Mat ST = M_LIMESTONE;
@@ -32,7 +34,7 @@ void church(World& w) {
       pediment(w, F.f, L / 2, L / 2 + .95f, -.80f, 1.6f, ZE, 3.1f, ST, S, M_COPPER); }
     // roofs: flat arms, copper domes on the corner stubs, the octagon with its low tent of sheet metal
     boxW(w, {x0 - .4f, y0 - .4f, ZE - .3f}, {x1 + .4f, y1 + .4f, ZE - .03f}, ST, SD, 31);      // the ledge behind the cornice
-    boxW(w, {x0 + .36f, y0 + .36f, 55.2f}, {x1 - .36f, y1 - .36f, 55.5f}, M_CITYROOF, {168, 164, 156}, 1 | 2 | 4 | 8 | 16); Path oc{{{272.9f, -258.0f}, {285.8f, -258.0f}, {290.7f, -252.9f}, {290.7f, -240.6f}, {285.8f, -235.7f}, {272.9f, -235.7f}, {268.2f, -240.4f}, {268.2f, -252.7f}}, true}; b.frame({0, 0, 0}); b.tint = SD; b.sweep(oc.p, true, {{0, 55.3f}, {0, 58.6f}, {.35f, 58.7f}, {.35f, 59.0f}, {0, 59.05f}}, 0, ST); b.tint = {156, 160, 162}; for (size_t k = 0; k < 8; k++) { vec2 a = oc.p[k], c = oc.p[(k + 1) % 8]; b.tri({a.x, a.y, 59.0f}, {c.x, c.y, 59.0f}, {279.4f, -246.8f, 63.6f}, M_ROOFTAR); }
+    boxW(w, {x0 + .36f, y0 + .36f, 55.2f}, {x1 - .36f, y1 - .36f, 55.5f}, M_CITYROOF, {122, 118, 110}, 1 | 2 | 4 | 8 | 16); Path oc{{{272.9f, -258.0f}, {285.8f, -258.0f}, {290.7f, -252.9f}, {290.7f, -240.6f}, {285.8f, -235.7f}, {272.9f, -235.7f}, {268.2f, -240.4f}, {268.2f, -252.7f}}, true}; b.frame({0, 0, 0}); b.tint = SD; b.sweep(oc.p, true, {{0, 55.3f}, {0, 58.6f}, {.35f, 58.7f}, {.35f, 59.0f}, {0, 59.05f}}, 0, ST); b.tint = {156, 160, 162}; for (size_t k = 0; k < 8; k++) { vec2 a = oc.p[k], c = oc.p[(k + 1) % 8]; b.tri({a.x, a.y, 59.0f}, {c.x, c.y, 59.0f}, {279.4f, -246.8f, 63.6f}, M_ROOFTAR); }
     b.tint = CU; for (vec2 q : {vec2{270.0f, -257.0f}, vec2{289.6f, -257.0f}, vec2{289.6f, -237.0f}}) { b.lathe({{1.1f, 55.3f}, {1.1f, 56.6f}, {1.0f, 57.2f}, {.6f, 57.8f}, {0, 58.1f}}, 12, {q.x, q.y, 0}, M_COPPER); }
     // apse of the first chapel and its lower ambulatory
     b.tint = S; auto half = [&](float r, float zt, float cr) { const vec2 C{261.4f, -246.9f}; b.tint = S; b.lathe({{r, 36.5f}, {r, zt - 1.2f}, {r + .15f, zt - 1.15f}, {r + .15f, zt - .6f}, {r + .55f, zt - .3f}, {r + .55f, zt}, {r - .1f, zt + .05f}}, 28, {C.x, C.y, 0}, ST, PI / 2, 3 * PI / 2); b.tint = CU; b.lathe({{r, zt}, {r * .82f, zt + cr * .55f}, {r * .45f, zt + cr * .9f}, {0, zt + cr}}, 28, {C.x, C.y, 0}, M_COPPER, PI / 2, 3 * PI / 2); }; half(6.6f, 53.f, 3.0f); half(9.3f, 45.0f, 1.6f); b.tint = S; b.box({257.f, -253.6f, 36.5f}, {264.9f, -240.2f, 53.f}, ST, 2 | 16); b.tint = {}; for (int k = 0; k < 7; k++) { float a = PI / 2 + PI * (k + .5f) / 7; vec2 d{std::cos(a), std::sin(a)}; w.put("win_arch", {261.4f + d.x * 6.55f, -246.9f + d.y * 6.55f, 49.2f}, a + PI / 2, .6f, 1.5f, DARK); w.put("tr_arch", {261.4f + d.x * 6.6f, -246.9f + d.y * 6.6f, 49.2f}, a + PI / 2, .6f, 1.5f, S); }
@@ -46,8 +48,8 @@ void rectory(World& w) {
         F.wall(0, L, zt, zt + .9f, {}, ST, S, 0, .1f, .45f); F.box(0, L, .0f, .45f, zt + .9f, zt + 1.05f, ST, S, 0); };
     front({x0, y0}, {x1 - R, y0}, {1.2f}, true); front({x1, y0 + R}, {x1, -234.1f}, {1.6f, 4.9f, 8.2f, 13.f, 16.4f, 19.8f, 23.2f}, false); { Front F(w, {x0 + 0, -234.1f}, {x0, y0}, zt); F.wall(0, F.len(), 37, zt + 1, {}, BM, BRK, 0); Front G(w, {x1, -234.1f}, {x0, -234.1f}, zt); std::vector<Op> o; for (auto& h : H) add(o, row({2, 5, 8}, .55f, h.x, h.y)); G.wall(0, G.len(), 37, zt + 1, o, BM, BRK, .2f); for (auto& q : o) G.win("win_dh", q, .15f, SD); }
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); const vec3 C{x1 - R, y0 + R, 0}; const int K = 10; auto sect = [&](float r, float a, float c, Mat m, Tint t) { b.tint = t; b.lathe({{r, a}, {r, c}}, K, C, m, -PI / 2, 0); }; sect(R, 36.4f, 42.8f, ST, S); sect(R, 42.8f, 51.f, BM, BRK); sect(R, 51.f, zt, ST, S); sect(R - .1f, zt, zt + 1.0f, ST, S); for (float z : {42.6f, 47.0f, 50.8f}) { b.tint = S; b.lathe({{R, z}, {R + .2f, z + .14f}, {R + .2f, z + .29f}, {R, z + .34f}}, K, C, ST, -PI / 2, 0); } for (auto& h : H) { w.put("win_dh6", {C.x + (R - .02f) * .7071f, C.y - (R - .02f) * .7071f, (h.x + h.y) / 2}, PI / 4, .55f, (h.y - h.x) / 2, {214, 212, 204}); w.put("tr_key", {C.x + R * .7071f, C.y - R * .7071f, (h.x + h.y) / 2}, PI / 4, .55f, (h.y - h.x) / 2, S); }
-    boxW(w, {x0 + .1f, y0 + .3f, 52.4f}, {x1 - .2f, -234.3f, 52.6f}, M_CITYROOF, {170, 166, 158}, 31); boxW(w, {240.6f, -248.9f, 52.5f}, {249.0f, -244.7f, 56.6f}, BM, BRK, 16); b.tint = {};
+    boxW(w, {x0 + .1f, y0 + .3f, 52.4f}, {x1 - .2f, -234.3f, 52.6f}, M_CITYROOF, {140, 137, 130}, 31); boxW(w, {240.6f, -248.9f, 52.5f}, {249.0f, -244.7f, 56.6f}, BM, BRK, 16); b.tint = {};
 }
-void build(World& w) { fk::Count cn(w, "notre dame"); parts(w); church(w); rectory(w); }
+void build(World& w) { fk::Count cn(w, "notre dame"); parts(w); blockParts(w); lukeParts(w); church(w); rectory(w); }
 Own reg({1056038, 1056039}, build);
 }

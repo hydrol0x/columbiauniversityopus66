@@ -4,7 +4,7 @@
 #include "frontkit.h"
 using namespace fk;
 namespace {
-const Tint BRK{193, 184, 181}, COPE{180, 172, 164}, GRAV{160, 156, 150}, PALE{206, 202, 192}, STEELW{198, 202, 200}, SASH{120, 122, 118}, SPAND{118, 108, 98}, DUCT{188, 190, 190}, BASE{150, 146, 138};
+const Tint BRK{193, 184, 181}, COPE{180, 172, 164}, GRAV{114, 109, 102}, PALE{206, 202, 192}, STEELW{198, 202, 200}, SASH{120, 122, 118}, SPAND{118, 108, 98}, DUCT{188, 190, 190}, BASE{150, 146, 138};
 const Mat BM = M_BRICK_BUFF;
 void parts(World& w) {
     if (w.proto("sl_win") >= 0) return; Mat F = M_SASH;
@@ -33,7 +33,7 @@ void tan(World& w, const WallFace& q, const Plan& P, float low) {
 // parapets with their coping on the free edges of the roofs, the roof itself lying .8 m lower
 void lids(World& w, const Building& b, const std::vector<WallFace>& W, float zMin, float pale) {
     MeshBuilder& m = w.st; const float D = .8f; m.frame({0, 0, 0}); for (auto& s : b.surf) if (s.t == 'R') { std::vector<vec3> p = s.p; vec2 c{0, 0}; for (auto& v : p) v.z -= D, c = c + vec2{v.x, v.y} * (1.f / p.size());      // colours by the aerial of 2022: white paint, buff and grey gravel, silver
-        m.tint = c.y > -262 && c.x > 208 && c.x < 250 ? Tint{228, 228, 224} : c.y < -335 && c.x > 188 ? Tint{218, 208, 194} : c.x > 157 && c.x < 172 && p[0].z > pale - 3 ? Tint{196, 180, 164} : c.x > 188 && c.x < 203 && c.y > -262 && c.y < -238 ? Tint{200, 184, 168} : GRAV; m.poly(p, M_CITYROOF); } roofKit(w, b, D);
+        m.tint = c.y > -262 && c.x > 208 && c.x < 250 ? Tint{142, 141, 137} : c.y < -335 && c.x > 188 ? Tint{136, 129, 118} : c.x > 157 && c.x < 172 && p[0].z > pale - 3 ? Tint{140, 124, 106} : c.x > 188 && c.x < 203 && c.y > -262 && c.y < -238 ? Tint{146, 130, 110} : GRAV; m.poly(p, M_CITYROOF); } roofKit(w, b, D);
     for (auto& q : W) { if (q.f.len < .25f || q.z1 < zMin) continue; Front F(w, q); const float L = F.len(); F.in(); m.tint = COPE; m.box({-.05f, -.06f, q.z1 - .1f}, {L + .05f, .34f, q.z1 + .02f}, M_PALESTONE, 0); m.tint = BRK; m.quad({L, .30f, q.z1 - D - .02f}, {0, .30f, q.z1 - D - .02f}, {0, .30f, q.z1 - .1f}, {L, .30f, q.z1 - .1f}, BM); F.out(); }
 }
 std::vector<float> heads(float top, float step, int n) { std::vector<float> r; for (int k = 0; k < n; k++) r.push_back(top - k * step); return r; }
