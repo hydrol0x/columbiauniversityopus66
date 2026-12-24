@@ -63,11 +63,11 @@ void Canopy::send(Renderer& R) {
         if (tex[g]) glDeleteTextures(1, &tex[g]); glGenTextures(1, &tex[g]); glBindTexture(GL_TEXTURE_3D, tex[g]); glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA8, b.nx, b.ny, b.nz, 0, GL_RGBA, GL_UNSIGNED_BYTE, C.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_3D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(GL_TEXTURE_3D, p, GL_CLAMP_TO_EDGE);
         if (!g) { auto& F = made[0].F; F.resize(size_t(b.nx) * b.ny, 255); if (floor) glDeleteTextures(1, &floor); glGenTextures(1, &floor); glBindTexture(GL_TEXTURE_2D, floor); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, b.nx, b.ny, 0, GL_RED, GL_UNSIGNED_BYTE, F.data()); for (GLenum q : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, q, GL_LINEAR); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, q, GL_CLAMP_TO_EDGE); floorR = {b.org.x, b.org.y, 1 / (b.nx * b.cell.x), 1 / (b.ny * b.cell.y)}; F = {}; }
         bare[g] = !any; made[g].S = {}; made[g].C = {}; }
-    R.bounce.renew(); if (R.accum >= 0) { R.bounce.step(R, 1000); R.bounce.step(R, 1000); }
+    R.bounce.renew(); if (R.accum >= 0 || R.still) { R.bounce.step(R, 1000); R.bounce.step(R, 1000); }
 }
-// Pictures and the start wait for it; while one walks it is made aside, and the light follows a moment later.
+// Pictures (also those of a walk, for comparing) and the start wait for it; while one walks it is made aside, and the light follows a moment later.
 void Canopy::show(Renderer& R, float day) {
     static const bool off = getenv("NOCANOPY"); if (off || !world || crowns.empty()) return;
-    if (job.valid()) { if (!R.web && R.accum < 0 && job.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return; job.get(); send(R); shown = asked; }
-    if (day == shown) return; const bool wait = R.web || shown < 0 || R.accum >= 0; asked = day; if (wait) { work(day); send(R); shown = day; } else job = std::async(std::launch::async, [this, day] { work(day); });
+    if (job.valid()) { if (!R.web && R.accum < 0 && !R.still && job.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return; job.get(); send(R); shown = asked; }
+    if (day == shown) return; const bool wait = R.web || shown < 0 || R.accum >= 0 || R.still; asked = day; if (wait) { work(day); send(R); shown = day; } else job = std::async(std::launch::async, [this, day] { work(day); });
 }

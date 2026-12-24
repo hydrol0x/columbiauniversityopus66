@@ -20,6 +20,14 @@ void avenue(World& w) {
         auto pole = [&](const char* n, float x, float y, float s) { w.put(n, {x, y, w.groundZ(x, y)}, s * PI / 2, 0, 0, {}, .95f); if (lm > 0) { Light l = keep; l.p = {x + s * 2.9f, y, w.groundZ(x, y) + 7.6f}; l.from = .02f; w.lights.push_back(l); } };      // s: 1 reaches east, -1 west; still dark at 1040
         pole("avenue_pole", 123.5f, -97.5f, 1); pole("avenue_pole", 143.4f, -114.1f, -1); pole("avenue_pole_b", 142.9f, -91.1f, -1); put(w, "crossing_sign", 123.5f, -97.5f, 180);
     }
+    w.trees.erase(std::remove_if(w.trees.begin(), w.trees.end(), [](const Tree& t) { return t.p.x > 162 && t.p.x < 195 && t.p.y > -118 && t.p.y < -114; }), w.trees.end());      // of the five ginkgos in the census only the first is left before the corner house (September, 736 s)
+    // the film of September (736 to 804 s): the same black standards all along the avenue beside the campus; north of the bridge two of them carry signals over the lanes
+    if (int al = w.proto("avenue_lamp"); al >= 0 && has(w, "avenue_mast") && w.proto("nyc_lamp") >= 0) {
+        auto black = [&](const char* n, float x, float y, float s) { w.put(n, {x, y, w.groundZ(x, y)}, s * PI / 2, 0, 0, {}, .95f); if (lm > 0) { Light l = keep; l.p = {x + s * 2.9f, y, w.groundZ(x, y) + 7.6f}; w.lights.push_back(l); } };
+        auto row = [](vec3 p) { return p.x > 118 && p.x < 156 && p.y > -285 && p.y < 212 && std::fabs(p.y + 104.7f) > 17; }; std::vector<vec3> at; for (auto& q : w.inst[size_t(w.proto("nyc_lamp"))]) if (row(q.p)) at.push_back(q.p); drop(row);
+        for (vec3 p : at) if (p.y < -24 || p.y > 24) black("avenue_lamp", p.x, p.y, p.x < 133 ? 1.f : -1.f);
+        black("avenue_mast", 143.3f, -4.f, -1); black("avenue_mast", 123.4f, -7.f, 1); black("avenue_lamp", 123.4f, 4.5f, 1);
+    }
     drop([](vec3 p) { return std::fabs(p.x) < 118 && p.y < -270 && p.y > -281; });                // 1638: 114th Street has its lamps on the library's side, with banners
     for (int k = -2; k <= 2; k++) { const float x = 40.1f + 34 * k, y = -264.75f; if (has(w, "pole_banner")) put(w, "pole_banner", x, y); put(w, "nyc_lamp", x, y); if (lm > 0) { keep.p = vec3{x, y, w.groundZ(x, y)} + arm; w.lights.push_back(keep); } }
 }
@@ -27,6 +35,7 @@ void build(World& w) {
     if (int id = w.proto("phone_pole"); id >= 0) for (auto& l : w.protos[size_t(id)].lod) for (auto& v : l.v) if (v.mat == M_PAINT) v.ex[1] = 255;      // takes the paint of the instance
     avenue(w);
     phone(w, -55.6f, 132.5f, 58, nullptr, .10f);                                                      // 508: strapped to a lamp of the Pupin plaza
+    phone(w, -10.2f, -129.35f, 140, nullptr);                                                     // 1854 to 1880: on the lamp at the corner of the west South Lawn, behind the bins
     phone(w, 43.2f, -234.5f, 105, &GREY);                                                        // 1608: behind the hedge at the library's side
     put(w, "call_post", 91.7f, -67.25f, 180); phone(w, 91.7f, -67.25f, 180, nullptr, 0, false);                // 1216, sept 700: at the end of Kent's area rail, cameras and lamp on the post's head
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
@@ -44,7 +53,7 @@ void build(World& w) {
     for (float x : {58.3f, 60.7f, 63.3f, 64.55f, 68.65f}) put(w, "bike_post", x, -138.25f, 90);                                      // 1356: on Hamilton's south pads
     // direction boards and signs
     if (has(w, "map_stand")) { w.put("map_stand", {130.25f, -24.2f, 48.52f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45, {}, .78f); put(w, "map_stand", 38.0f, 44.4f, 12);      // 984, 516, 362, 936
-    put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "lawn_light", 47.3f, 150.6f); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 684, 1764
+    put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37); put(w, "door_post", -1.75f, -209.52f, 90);      // 944, 896, 1410, 1920, 1764
     for (auto& P : w.protos) if (P.name == "bus_shelter") for (auto& l : P.lod) for (auto& v : l.v) if (v.c[0] == 188 && v.p.z > 2.6f) v.ex[2] = unpackN(v.n).z < -.5f ? 170 : 250;      // frosted glass of the roof: its baked shade was that of the closed box
     // floodlights on stakes at the feet of the old trees of College Walk (1290 to 1300)
     for (auto& t : w.trees) if (t.dbh > .33f && std::fabs(t.p.x) > 47 && std::fabs(t.p.x) < 113 && (std::fabs(t.p.y + 98) < 3.6f || std::fabs(t.p.y + 111.5f) < 3.6f)) { const float s = t.p.y > -104.7f ? -1.f : 1.f, y = t.p.y + s * 1.25f; put(w, "tree_spot", t.p.x + .35f, y, s > 0 ? 0.f : 180.f); }

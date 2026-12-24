@@ -11,9 +11,9 @@ struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, lea
 static const vec3 LIME{.56f, .61f, .28f}, FRESH{.51f, .59f, .28f}, OLIVE{.60f, .60f, .27f};
 static const Kind kKinds[] = {
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
-    {"plane", 0, 0, 0, 0, 110, 136, 254, 318, 292, 330, LIME, {.59f, .58f, .29f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .9f},
-    {"late plane", 0, 0, 0, 0, 102, 132, 258, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
-    {"elm", 0, 0, 0, 0, 100, 126, 281, 309, 301, 326, LIME, {.72f, .63f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"plane", 0, 0, 0, 0, 110, 136, 226, 318, 292, 330, LIME, {.59f, .58f, .29f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive-gold and thin by 25 September (film: 1590, 1696, 1486)
+    {"late plane", 0, 0, 0, 0, 102, 132, 226, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
+    {"elm", 0, 0, 0, 0, 100, 126, 252, 309, 301, 326, LIME, {.72f, .63f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"zelkova", 0, 0, 0, 0, 99, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"locust", 0, 0, 0, 0, 115, 136, 279, 300, 298, 317, LIME, {.70f, .64f, .22f}, {.93f, .75f, .17f}, {.88f, .67f, .18f}, {1, 1, 1}, 0, 2, 0, .7f},
     {"pin oak", 0, 0, 0, 0, 110, 134, 292, 322, 318, 344, LIME, {.63f, .52f, .24f}, {.62f, .32f, .18f}, {.66f, .40f, .22f}, {1, 1, 1}, 0, 1, 0, .8f},
@@ -28,7 +28,7 @@ static const Kind kKinds[] = {
     {"ginkgo", 0, 0, 0, 0, 105, 125, 300, 315, 315, 326, FRESH, {.80f, .81f, .25f}, {.96f, .81f, .15f}, {.95f, .77f, .16f}, {1, 1, 1}, 0, 1, 0, .4f},
     {"pear", 88, 94, 98, 111, 92, 107, 302, 326, 324, 343, FRESH, {.62f, .44f, .22f}, {.72f, .17f, .14f}, {.76f, .30f, .15f}, {1, 1, 1}, 2, 1, .80f, 1, .55f},
     {"double cherry", 94, 100, 108, 115, 103, 120, 285, 307, 291, 325, {.51f, .44f, .26f}, {.71f, .59f, .23f}, {.78f, .42f, .21f}, {.79f, .53f, .23f}, {.83f, .78f, .81f}, 0, 1, .62f, 1, .42f},
-    {"walk cherry", 96, 102, 112, 120, 102, 124, 306, 336, 313, 332, {.60f, .42f, .22f}, {.66f, .60f, .29f}, {.76f, .46f, .26f}, {.74f, .54f, .28f}, {.85f, .83f, .87f}, 0, 1, .52f, 1, .42f},
+    {"walk cherry", 96, 102, 112, 120, 102, 124, 301, 337, 313, 332, {.60f, .42f, .22f}, {.56f, .51f, .27f}, {.63f, .40f, .27f}, {.60f, .46f, .28f}, {.85f, .83f, .87f}, 0, 1, .52f, 1, .42f},
     {"cherry", 88, 94, 100, 109, 100, 122, 285, 307, 300, 326, {.58f, .52f, .24f}, {.72f, .60f, .23f}, {.79f, .43f, .20f}, {.80f, .55f, .22f}, {1, .99f, 1}, 1, 1, .8f, 1, .62f},
     {"crab-apple", 98, 104, 113, 122, 102, 126, 285, 308, 301, 325, FRESH, {.74f, .62f, .24f}, {.80f, .50f, .20f}, {.66f, .36f, .20f}, {1, .84f, .93f}, 1, 1, .66f, 1, .60f},
     {"magnolia", 88, 95, 102, 111, 104, 128, 294, 314, 308, 326, FRESH, {.70f, .64f, .25f}, {.72f, .55f, .22f}, {.55f, .38f, .20f}, {1, 1, 1}, 3, 1, .75f, .9f},
@@ -69,7 +69,7 @@ Foliage foliageOn(int kind, float day, float seed) {
     if (day == kSummerDay) return kind > 0 && kind < kKindCount && kKinds[kind].leaf0 > 400 ? Foliage{0, 0, 0, 0} : Foliage{}; if (day == kWinterDay) return {0, 0, 1, 0}; if (kind <= 0 || kind >= kKindCount) return {day > 112 && day < 320 ? 1.f : 0.f, 0, 0, 0};
     const Kind& k = kKinds[kind]; const float a = std::fmod(seed * 13.7f, 1.f) * 2 - 1, b = std::fmod(seed * 29.3f + .41f, 1.f) * 2 - 1, d = day - a * 2.5f, e = day - b * 5; Foliage f;      // spring within a week for all, autumn more loosely
     f.leaf = day < 200 ? smoothstep(k.leaf0, k.leaf0 + (k.leaf1 - k.leaf0) * .75f, d) : 1 - std::pow(clampf((e - k.fall0) / (k.fall1 - k.fall0), 0, 1), 1.25f); f.young = day < 200 ? 1 - smoothstep(k.leaf0 + (k.leaf1 - k.leaf0) * .30f, k.leaf1 + 4, d) : 0;
-    f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
+    f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; if (kind == 1 || kind == 2) f.leaf *= 1 - .28f * smoothstep(240, 266, day) * (1 - smoothstep(290, 322, day));      /* planes drop leaves singly from the end of August */ f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
 }
 const std::vector<vec4>& leafTable() {
     static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, 0)); t.push_back(lin(k.petal, k.thick)); } return t;

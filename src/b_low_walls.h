@@ -75,8 +75,8 @@ template <class F, class K = All> void grime(World& w, const Path& p, float z0, 
 inline float runs(float s, float v, float k = 1) { return .55f * noise2(s * 6.5f * k + 3, v * .5f + 1) + .45f * noise2(s * 15.f * k + 9, v * .7f + 5); }        // the uneven tongues in which water runs down a wall
 // ---- the granite basement: a lintel course, one tall course of single slabs between the windows, a low course; x are the window centres, door the centre of a doorway ----
 const float BZ[4] = {47.86f, 48.29f, 49.50f, ZS0 + .02f}, BW = .76f;
-inline void jointV(MeshBuilder& m, float x, float z0, float z1, Tint t = {142, 148, 152}) { m.tint = t; rect(m, x - .003f, x + .003f, z0, z1, -.0015f, GS); }
-inline void jointH(MeshBuilder& m, float x0, float x1, float z, Tint t = {142, 148, 152}) { m.tint = t; rect(m, x0, x1, z - .003f, z + .003f, -.0015f, GS); }
+inline void jointV(MeshBuilder& m, float x, float z0, float z1, Tint t = {142, 148, 152}, float h = .003f) { m.tint = t; rect(m, x - h, x + h, z0, z1, -.0015f, GS); }
+inline void jointH(MeshBuilder& m, float x0, float x1, float z, Tint t = {142, 148, 152}, float h = .003f) { m.tint = t; rect(m, x0, x1, z - h, z + h, -.0015f, GS); }
 inline Face basement(World& w, vec2 a, vec2 b, std::vector<float> xs, float door = -1) {
     MeshBuilder& m = w.st; vec2 d = b - a; Face f{{a.x, a.y, 0}, std::atan2(d.y, d.x), length(d)}; m.frame({a.x, a.y, 0}, f.yaw); std::sort(xs.begin(), xs.end()); const float DW = .66f, rev = .40f; Rng g(uint64_t(std::fabs(a.x * 31 + a.y * 77)) + 5); auto tone = [&] { return mul(TB, g.range(.955f, 1.f)); };
     struct H { float x, w; bool door; }; std::vector<H> h; for (float x : xs) h.push_back({x, BW, false}); if (door > 0) h.push_back({door, DW, true}); std::sort(h.begin(), h.end(), [](const H& p, const H& q) { return p.x < q.x; });
@@ -105,6 +105,6 @@ inline void footing(World& w, const Path& B, const std::vector<vec2>& marks) {
 struct Course { float z0, z1, len, off; };
 inline void granite(World& w, vec2 a, vec2 b, const std::vector<Course>& cs, Tint t) {
     MeshBuilder& m = w.st; vec2 d = b - a; float len = length(d); m.frame({a.x, a.y, 0}, std::atan2(d.y, d.x)); Rng g(uint64_t(std::fabs(a.x * 13 + b.y * 71)) + 9);
-    for (size_t k = 0; k < cs.size(); k++) { auto& c = cs[k]; float x = 0, n = c.off; while (x < len - .01f) { float e = n > len - .35f ? len : n; if (e <= x + .02f) { n += c.len; continue; } m.tint = mul(t, g.range(.95f, 1.f)); rect(m, x, e, c.z0, c.z1, 0, GS); if (x > 0) jointV(m, x, c.z0, c.z1); x = e; n = e + c.len * g.range(.9f, 1.1f); } if (k) jointH(m, 0, len, c.z0); } m.tint = {}; m.frame({0, 0, 0});
+    for (size_t k = 0; k < cs.size(); k++) { auto& c = cs[k]; float x = 0, n = c.off; while (x < len - .01f) { float e = n > len - .35f ? len : n; if (e <= x + .02f) { n += c.len; continue; } m.tint = mul(t, g.range(.90f, 1.03f)); rect(m, x, e, c.z0, c.z1, 0, GS); if (x > 0) jointV(m, x, c.z0, c.z1, {104, 110, 114}, .007f); x = e; n = e + c.len * g.range(.9f, 1.1f); } if (k) jointH(m, 0, len, c.z0, {104, 110, 114}, .007f); } m.tint = {}; m.frame({0, 0, 0});
 }
 }  // namespace low

@@ -539,7 +539,7 @@ void cafe(World& w) {      // glass link between Journalism and Furnald: an uppe
     b.tint = {}; b.quad({xw - .3f, y0, zt + .08f}, {xe, y0, zt + .08f}, {xe, y1, zt + .08f}, {xw - .3f, y1, zt + .08f}, M_ROOFTAR); b.quad({xl - 3.2f, y1, zm - .06f}, {xe, y1, zm - .06f}, {xe, y0, zm - .06f}, {xl - 3.2f, y0, zm - .06f}, M_ALU); for (float y : {-143.7f}) light(w, {xl - 1.2f, y, zm - .4f}, WARM, 220, 5);
 }
 void build(World& w) {
-    Building* self = hero(w, 1082164); if (!self) return; self->hero = true; kit(w); statueBlock(w, "jefferson", {.73f, .74f, .70f}, {.79f, .87f, 1.f}); furniture(w); MeshBuilder& b = w.st; const float L = X1 - X0, H = Y1 - Y0;
+    Building* self = hero(w, 1082164); if (!self) return; self->hero = true; kit(w); statueBlock(w, "jefferson", {.55f, .515f, .435f}, {.79f, .87f, 1.f}); furniture(w); MeshBuilder& b = w.st; const float L = X1 - X0, H = Y1 - Y0;
     Face S{{X0, Y0, 0}, 0, L}, E{{X1, Y0, 0}, PI / 2, H}, N{{X1, Y1, 0}, PI, L}, W{{X0, Y1, 0}, -PI / 2, H}; Path up = rectPath(U0, V0, U1, V1);
     const Face uS{{U0, V0, 0}, 0, U1 - U0}, uE{{U1, V0, 0}, PI / 2, V1 - V0}, uN{{U1, V1, 0}, PI, U1 - U0}, uW{{U0, V1, 0}, -PI / 2, V1 - V0};      // brick of the upper storeys
     std::vector<float> cs, cn, us, un, ce{YC - Y0 - 4.27f, YC - Y0, YC - Y0 + 4.27f}, cw{Y1 - YC - 4.27f, Y1 - YC, Y1 - YC + 4.27f}, ue{YC - V0 - 4.27f, YC - V0, YC - V0 + 4.27f}, uw{V1 - YC - 4.27f, V1 - YC, V1 - YC + 4.27f}; for (float x : BX) cs.push_back(x - X0); for (int k = 12; k >= 0; k--) cn.push_back(X1 - NX[k]); for (float x : BX) us.push_back(x - U0); for (int k = 12; k >= 0; k--) un.push_back(U1 - NX[k]);
@@ -605,8 +605,8 @@ void build(World& w) {
 }
 }  // namespace
 void hamiltonStones(World& w, float H) {      // the twin of Jefferson's stone under Hamilton, and the two end piers of the steps before the hall in the same mouldings, H high and a little wider (owner's film, 402 to 412)
-    statueBlock(w, "ham_statue", {1.18f, 1.06f, 1.02f}, {1.5f, 1.55f, 1.45f}); if (w.proto("ham_pier") >= 0) return; Proto p; p.name = "ham_pier"; p.nlod = 3; p.dist[0] = 28; p.dist[1] = 80; p.dist[2] = 420; p.radius = 1.3f; p.collide = true; const float k = (H - .61f) / .89f;
-    for (int l = 0; l < 3; l++) { MeshBuilder m; pedestal(m, l); for (auto& v : m.v) { const float z = v.p.z; v.p.z = z < .22f ? z : z < 1.11f ? .22f + (z - .22f) * k : z - 1.5f + H; const float g = v.p.z > H - .16f ? .06f : .035f; v.p.x += v.p.x > 0 ? g : -g; v.p.y += v.p.y > 0 ? g : -g; const float d = z > 1.3f ? .80f : 1.f; v.c[0] = uint8_t(v.c[0] * .84f * d); v.c[1] = uint8_t(v.c[1] * .80f * d); v.c[2] = uint8_t(v.c[2] * .74f * d); v.u = v.v = 0; v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = uint8_t(z > 1.24f && z < 1.296f ? 215 : 255); } p.lod[l].v = m.v; p.lod[l].i = m.i; }
+    statueBlock(w, "ham_statue", {.89f, .86f, .75f}, {1.5f, 1.55f, 1.45f}); if (w.proto("ham_pier") >= 0) return; Proto p; p.name = "ham_pier"; p.nlod = 3; p.dist[0] = 28; p.dist[1] = 80; p.dist[2] = 420; p.radius = 1.3f; p.collide = true; const float k = (H - .61f) / .89f;
+    for (int l = 0; l < 3; l++) { MeshBuilder m; pedestal(m, l); for (auto& v : m.v) { const float z = v.p.z; v.p.z = z < .22f ? z : z < 1.11f ? .22f + (z - .22f) * k : z - 1.5f + H; const float g = v.p.z > H - .16f ? .06f : .035f; v.p.x += v.p.x > 0 ? g : -g; v.p.y += v.p.y > 0 ? g : -g; const float d = z > 1.3f ? .80f : 1.f; v.c[0] = uint8_t(v.c[0] * .86f * d); v.c[1] = uint8_t(v.c[1] * .78f * d); v.c[2] = uint8_t(v.c[2] * .72f * d); v.u = v.v = 0; v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = uint8_t(z > 1.24f && z < 1.296f ? 215 : 255); } p.lod[l].v = m.v; p.lod[l].i = m.i; }
     w.addProto(std::move(p));
 }
 static Own reg({1082164}, build);
