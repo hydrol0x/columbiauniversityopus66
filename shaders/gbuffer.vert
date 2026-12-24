@@ -37,6 +37,14 @@ out vec3 vLN; out vec4 vNow, vWas;      // place in the picture, now and one pic
 #endif
 #endif
 #endif
+#if defined(INST) && KIND == 0
+// A flag (src/area_flags.cpp): q metres along the fly and down the hoist. In calm air the cloth hangs from its upper corner as a narrow bundle of folds, wind opens it like a fan, and waves run out along it.
+vec3 flagAt(vec2 q, float sd) {
+    float v = length(uWind.xy) * (.5 + vnoise(vec2(WINDT * .35, sd))), k = .10 + .86 * smoothstep(.6, 7.5, v), r = length(q), f = atan(q.x, q.y + 1e-4), g = f * k;
+    float side = min(.26, .085 * r) * sqrt(1. - k) * sin(f * 13. + r * .7 + sd + .5 * sin(WINDT * .9 + sd)) + r * .05 * (1. - .6 * k) * sin(WINDT * .8 + sd) + min(.17, .09 * q.x) * k * 1.3 * (sin(q.x * 3.4 - WINDT * 6.5 + q.y * .9 + sd) + .3 * sin(q.x * 6.1 - WINDT * 9.7 - q.y * 1.6));
+    return vec3(r * sin(g), side, .03 * k * q.x * sin(q.x * 2. - WINDT * 5.) - r * cos(g));
+}
+#endif
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
 #ifdef SPRIG
@@ -51,7 +59,13 @@ void main() {
         float low = max(0., ax.w * -.965 - q.y); q.y += low; p.x += sign(p.x) * low * .5 * step(.5, abs(n.x)); if (fr) { float xc = sign(p.x) * CX[uCar], sc = cos(steer), ss = sin(steer), x = p.x - xc; p.x = xc + x * sc - q.x * ss; q.x = x * ss + q.x * sc; n.xy = vec2(n.x * sc - n.y * ss, n.x * ss + n.y * sc); } p.yz = q + vec2(fr ? ax.x : ax.y, ax.w); ln = n; }
   #endif
     if (uCar > 0) { p *= iS.z; L = p; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
-    else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p; }
+    else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p;
+  #if KIND == 0
+        if (mat == FABRICM && aE.w > .92 && aE.w < .94) {      // iS.x: from the middle of the pole to the cloth
+            vec2 q = vec2(p.x - iS.x, -p.z), d = normalize(uWind.xy + vec2(1e-4, 0.)); float sd = iS.w * 40.; vec3 a = flagAt(q, sd), m = normalize(cross(flagAt(q + vec2(.03, 0.), sd) - a, flagAt(q + vec2(0., .03), sd) - a)); a += m * p.y; a.x += iS.x; m *= sign(n.y);
+            p = vec3(d * a.x + vec2(-d.y, d.x) * a.y, a.z); n = vec3(d * m.x + vec2(-d.y, d.x) * m.y, m.z); }
+  #endif
+        }
     else {
   #if KIND == 2
         if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(sprayCorner(mat, uv), p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
