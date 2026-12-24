@@ -12,6 +12,8 @@ void Meter::drain(bool) {}
 #include <cstdarg>
 #include <ctime>
 #include <deque>
+#include <sstream>
+#include "switches.h"
 #include <thread>
 #ifdef __APPLE__
 #include <sys/sysctl.h>
@@ -24,7 +26,7 @@ void Meter::drain(bool wait) {      // results are fetched some frames later, so
     while (!gWait.empty()) { Pending& q = gWait.front(); GLint ok = 0; if (!wait) { glGetQueryObjectiv(q.id, GL_QUERY_RESULT_AVAILABLE, &ok); if (!ok) return; }
         GLuint64 v = 0; glGetQueryObjectui64v(q.id, GL_QUERY_RESULT, &v); if (q.run) { auto& p = q.run->pass[q.pass]; if (q.time) p.gpu.push_back(float(v * 1e-6)); else { p.fill += float(v); p.nf++; } } gFree[q.time].push_back(q.id); gWait.pop_front(); }
 }
-// QUICK=n: only n timed frames at each place, for comparing two versions; COUNT=0x82F4 counts fragments shaded instead of pixels passed, 0x82F0 vertices, 0x82F7 triangles left after clipping (where the driver knows ARB_pipeline_statistics_query)
+// QUICK=n: only n timed frames at each place, for comparing two versions; WAYS="a,b;none": once for each list of switches put out (switches.h); COUNT=0x82F4 counts fragments shaded instead of pixels passed, 0x82F0 vertices, 0x82F7 triangles left after clipping (where the driver knows ARB_pipeline_statistics_query)
 static GLenum counted() { static const char* e = getenv("COUNT"); static const GLenum c = e ? GLenum(strtoul(e, nullptr, 0)) : GL_SAMPLES_PASSED; return c; }
 // waiting for the GPU is timed by the clock; where the processor itself draws (llvmpipe, on a machine that others use too) by what all its threads have worked
 static double stopwatch() {
@@ -56,13 +58,13 @@ static std::string machine() {
 #endif
     return s + ", " + std::to_string(std::thread::hardware_concurrency()) + " threads";
 }
-static const struct { const char *n, *light; float x, y, z, yaw, pitch, fov; } kPlaces[] = {
+static struct { const char *n, *light; float x, y, z, yaw, pitch, fov; } kPlaces[] = {
     {"Low Plaza", "overcast", -.5f, -98, 1.7f, 90, 0, 62}, {"College Walk", "overcast", -100, -104.7f, 1.7f, 0, 2, 62}, {"Butler", "golden", -14, -128, 1.7f, -72, 5, 62}, {"lawn close", "summer", -14, -140, 1.7f, 60, -28, 62},
     {"St Paul's", "clear", 47, -4, 1.7f, 8, 12, 74}, {"Broadway", "golden", -158, -140, 1.7f, 82, 5, 62}, {"gate, dusk", "dusk", -146, -98, 1.7f, -28, 6, 72}, {"from above", "golden", 40, -420, 150, 96, -14, 62},
     {"South Lawn", "summer", 0, -178, 1.7f, 90, 2, 62}, {"Walk, summer", "summer", -60, -104.7f, 1.7f, 0, 4, 62}, {"Revson", "clear", 150, -30, 1.7f, 100, 5, 70}, {"air, summer", "summer", -200, -300, 180, 50, -25, 62}};
 static const int NP = int(sizeof(kPlaces) / sizeof(kPlaces[0]));
 // Parts of the surface shader that are left out one at a time to see what each costs. The first leaves out all of it: what remains is the triangles and the writing.
-static const struct { const char *n, *defs; } kParts[] = {{"surface", "#define NO_SURFACE\n"}, {"borders", "#define NO_BORDERS\n"}, {"silt", "#define NO_SILT\n"}, {"weather", "#define NOWEATHER\n"}, {"relief", "#define NO_RELIEF\n"}, {"noise", "#define NO_NOISE\n"}, {"laying", "#define NO_LAYING\n"}, {"wear", "#define NO_WEAR\n"}, {"corners", "#define NO_CORNERS\n"}, {"aniso", "#define NO_ANISO\n"}};
+static const struct { const char *n, *defs; } kParts[] = {{"surface", "#define NO_SURFACE\n"}, {"borders", "#define NO_BORDERS\n"}, {"silt", "#define NO_SILT\n"}, {"weather", "#define NOWEATHER\n"}, {"relief", "#define NO_RELIEF\n"}, {"noise", "#define NO_NOISE\n"}, {"laying", "#define NO_LAYING\n"}, {"wear", "#define NO_WEAR\n"}, {"corners", "#define NO_CORNERS\n"}, {"aniso", "#define NO_ANISO\n"}, {"grain", "#define NO_GRAIN\n"}};
 static const int NPART = int(sizeof(kParts) / sizeof(kParts[0])), kViews[] = {0, 3, 4}, NV = 3;
 int bench(Renderer& r, World& w, GLFWwindow* win) {
     glfwSwapInterval(0); gMeter.on = true; int fw = 0, fh = 0, ww = 0, wh = 0; glfwPollEvents(); glfwGetFramebufferSize(win, &fw, &fh); glfwGetWindowSize(win, &ww, &wh); if (fw != r.W || fh != r.H) r.resize(fw, fh, r.ask); const float S = r.scale, S2 = S < 1 ? 1.f : S * .70711f; const double begun = nowSeconds();
@@ -77,7 +79,8 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
     const bool only = getenv("PARTS") /* just the still world, for comparing here */, split = r.split; const int early = r.early; std::vector<Meter::Run> parts(size_t(NV) * NPART), again((size_t(NV)));
     auto light = [&](const char* id) { for (int k = 0; k < kPresetCount; k++) if (!strcmp(kPresets[k].id, id) && (k != r.preset || !r.frameNo)) r.setPreset(k); if (const char* e = getenv("BENCHAT")) { Moment m; if (parseMoment(e, m)) r.setMoment(m, true); } };      // BENCHAT=at:1005-2200:clear puts all places into that hour
     std::vector<Meter::Run> A(NP), B(NP), C(NP), D[3]; for (auto& d : D) d.resize(NP); char title[160]; auto tell = [&](const char* what) { snprintf(title, sizeof title, "Morningside speed test: %s (about three minutes in all; leave this window in front, Esc stops)", what); glfwSetWindowTitle(win, title); };
-    if (const char* e = getenv("QUICK")) { const int n = std::max(1, atoi(e)); say("%-13s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s | cull, other CPU\n", "GPU ms", "all", "shadows", "grass", "static", "things", "ao", "ssr", "light", "mirror", "glass", "taa", "bloom", "post"); for (int p = 0; p < NP; p++) { light(kPlaces[p].light); gMeter.time = true; play(p, &A[p], 12, n, 60); gMeter.time = false; float all = 0; for (auto& q : A[p].pass) all += pick(q.gpu, .3f); say("%-13s%8.2f", kPlaces[p].n, all); for (const char* m : {"shadows", "grass", "static", "things", "ao", "ssr", "light", "mirror", "glass", "taa", "bloom", "post"}) { float v = 0; for (auto& q : A[p].pass) if (q.name == m) v = pick(q.gpu, .3f); say("%8.2f", v); } say(" | %.2f %.2f\n", pick(A[p].cull, .3f), pick(A[p].cpu, .3f)); if (getenv("COUNT")) { gMeter.sync = gMeter.fill = true; play(p, &B[p], 2, 4, 9); gMeter.sync = gMeter.fill = false; say("%-21s", "  counted, millions"); for (const char* m : {"shadows", "grass", "static", "things"}) { float v = 0; for (auto& q : B[p].pass) if (q.name == m && q.nf) v = q.fill / q.nf; say("%8.2f", v * 1e-6); } say("\n"); } } return 0; }
+    if (const char* e = getenv("PLACES")) if (FILE* f = fopen(e, "r")) { static char nm[12][32], li[12][32]; for (int k = 0; k < NP; k++) { auto& P = kPlaces[k]; if (fscanf(f, "%31s %31s %f %f %f %f %f %f", nm[k], li[k], &P.x, &P.y, &P.z, &P.yaw, &P.pitch, &P.fov) != 8) break; P.n = nm[k]; P.light = li[k]; } fclose(f); }      // other places: lines of name, light, x, y, z, yaw, pitch, field of view
+    if (const char* e = getenv("QUICK")) { const int n = std::max(1, atoi(e)); std::istringstream way(getenv("WAYS") ? getenv("WAYS") : "as it is"); for (std::string off; std::getline(way, off, ';');) { say("without: %s\n", off.c_str()); for (auto& x : gSwitch) x.on = off.find(x.name) == std::string::npos; for (auto* R : {&A, &B}) for (auto& q : *R) q = {}; say("%-13s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s%8s | cull, other CPU\n", "GPU ms", "all", "shadows", "grass", "static", "things", "ao", "ssr", "light", "mirror", "glass", "taa", "bloom", "post"); for (int p = 0; p < NP; p++) { light(kPlaces[p].light); gMeter.time = true; play(p, &A[p], 12, n, 60); gMeter.time = false; float all = 0; for (auto& q : A[p].pass) all += pick(q.gpu, .3f); say("%-13s%8.2f", kPlaces[p].n, all); for (const char* m : {"shadows", "grass", "static", "things", "ao", "ssr", "light", "mirror", "glass", "taa", "bloom", "post"}) { float v = 0; for (auto& q : A[p].pass) if (q.name == m) v = pick(q.gpu, .3f); say("%8.2f", v); } say(" | %.2f %.2f\n", pick(A[p].cull, .3f), pick(A[p].cpu, .3f)); if (getenv("COUNT")) { gMeter.sync = gMeter.fill = true; play(p, &B[p], 2, 4, 9); gMeter.sync = gMeter.fill = false; say("%-21s", "  counted, millions"); for (const char* m : {"shadows", "grass", "static", "things"}) { float v = 0; for (auto& q : B[p].pass) if (q.name == m && q.nf) v = q.fill / q.nf; say("%8.2f", v * 1e-6); } say("\n"); } } } return 0; }
     for (int p = 0; p < NP && !stop; p++) { snprintf(title, sizeof title, "place %d of %d", p + 1, NP); tell(std::string(title).c_str()); light(kPlaces[p].light); Meter::Run t;
         if (!only) { play(p, &A[p], 12, 48, 6); gMeter.time = true; play(p, &t, 2, 16, 3); gMeter.time = false; A[p].pass = t.pass;      // the frame is timed without queries, which can cut a pass in two on some chips
         gMeter.sync = gMeter.fill = true; play(p, &B[p], 2, 10, 3); gMeter.sync = gMeter.fill = false; r.resize(fw, fh, S2); play(p, &C[p], 6, 24, 3); t = {}; gMeter.time = true; play(p, &t, 2, 10, 3); gMeter.time = false; C[p].pass = t.pass; r.resize(fw, fh, S); }
