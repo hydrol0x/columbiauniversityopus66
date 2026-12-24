@@ -2,6 +2,7 @@
 // to the fitness centre, garden walls, furniture. Levels and outlines from the city's 2017 lidar and the leaf-off aerial, faces and colours from the walking tour
 // (seconds 464 to 540). Paving, soil and stairs are authored in tools/campus_layout.py.
 #include "campus.h"
+#include "print.h"
 #include "railkit.h"
 namespace {
 const Mat C = M_CONCRETE;
@@ -175,7 +176,8 @@ void sculpture(World& w) {
     m.tint = DK; m.lathe({{.158f, .452f}, {.158f, .474f}, {.150f, .480f}, {.092f, .484f}, {.070f, .510f}, {.062f, .560f}, {.060f, .635f}}, 32, O, M_VERDIGRIS); for (int k = 0; k < 6; k++) { const float a = .4f + k * PI / 3; m.cyl(O + vec3{.126f * std::cos(a), .126f * std::sin(a), .478f}, O + vec3{.126f * std::cos(a), .126f * std::sin(a), .490f}, .010f, .010f, 6, M_VERDIGRIS); }
     m.tint = LT; m.cyl(O + vec3{.075f, -.115f, .478f}, P(R + T, -.10f, -.13f), .008f, .008f, 8, M_VERDIGRIS);
     { std::vector<vec3> q; for (vec2 p : {vec2{.229f, -.219f}, vec2{.161f, -.154f}, vec2{.142f, -.107f}, vec2{-.001f, -.164f}, vec2{-.011f, -.241f}, vec2{.044f, -.271f}, vec2{.141f, -.250f}}) q.push_back(O + vec3{p.x * .92f, p.y * .92f, .4605f}); vec3 n = cross(q[1] - q[0], q[2] - q[0]); if (n.z < 0) std::reverse(q.begin(), q.end()); m.tint = {120, 176, 166}; m.poly(q, M_VERDIGRIS); }
-    m.frame(O + vec3{.155f, -.376f, .29f}, 22.9f * PI / 180); m.tint = {74, 92, 84}; m.box({-.10f, -.056f, 0}, {.10f, .056f, .011f}, M_BRONZE, 16); m.tint = {104, 122, 112}; for (float y : {-.030f, -.010f, .010f, .030f}) m.box({-.075f, y - .003f, .011f}, {.075f, y + .003f, .0118f}, M_BRONZE, 16); m.tint = {}; m.frame({0, 0, 0});
+    m.frame(O + vec3{.155f, -.376f, .29f}, 22.9f * PI / 180); m.tint = {74, 92, 84}; m.box({-.10f, -.056f, 0}, {.10f, .056f, .011f}, M_BRONZE, 16); for (float y : {-.056f, .053f}) m.box({-.10f, y, .011f}, {.10f, y + .003f, .0125f}, M_BRONZE, 16); for (float x : {-.10f, .097f}) m.box({x, -.053f, .011f}, {x + .003f, .053f, .0125f}, M_BRONZE, 16);
+    { Coat c; c.k = K_BRONZE; c.t = {56, 84, 74}; c.gloss = .5f; c.wear = 170; coat(m, lying(0, 0, .0112f), .194f, .106f, c); struct Q { const char* s; float cap, y, fit; }; for (const Q& q : {Q{"THE CAMP COLUMBIA SUNDIAL", .0073f, .0345f, .162f}, Q{"DEDICATED HERE TO THE MEMORY OF", .0058f, .0230f, .162f}, Q{"DEAN WESLEY J. HENNESSY", .0088f, .0075f, .172f}, Q{"1917 — 1991", .0058f, -.0035f, .066f}, Q{"BY HIS MANY FRIENDS AND", .0065f, -.0175f, .136f}, Q{"FELLOW SUPPORTERS OF", .0065f, -.0280f, .116f}, Q{"CAMP COLUMBIA", .0082f, -.0425f, .100f}}) { Type t; t.face = T_GILLB; t.cap = q.cap; t.fit = q.fit; t.cut = RAISED; t.depth = .0008f; t.ink = {86, 120, 108}; t.m = M_PAINT; type(m, lying(0, q.y, .0113f), q.s, t); } c = {}; c.k = K_GRIME; c.t = {40, 46, 40}; c.a = .5f; c.r = .005f; coat(m, lying(0, 0, .0114f), .2f, .112f, c); }      // feb21 642 m.tint = {}; m.frame({0, 0, 0});
 }
 void place(World& w, const char* n, float x, float y, float yawDeg = 0, float dz = 0, Tint t = {}, float s = 1) { w.put(n, {x, y, w.groundZ(x, y) + dz}, yawDeg * PI / 180, 0, 0, t, s); }
 }      // the function below is shared with area_uppercampus.cpp

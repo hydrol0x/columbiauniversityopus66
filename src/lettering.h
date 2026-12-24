@@ -2,7 +2,7 @@
 // A Spot says where the middle (or left end) of the base line lies and which way the line runs, all in the MeshBuilder's local frame.
 #pragma once
 #include "world.h"
-enum Typeface { T_ROMAN, T_ROAD, T_HELV, T_GEO, T_GEOL, T_GILL, T_GILLB, T_SERIF };    // Cinzel, Overpass, Arimo, Montserrat heavy and light, Cabin and its bold, EB Garamond
+enum Typeface { T_ROMAN, T_ROAD, T_HELV, T_GEO, T_GEOL, T_GILL, T_GILLB, T_SERIF, T_SIGNS /* our own signs, print only */ };    // Cinzel, Overpass, Arimo, Montserrat heavy and light, Cabin and its bold, EB Garamond
 enum Cut { INK, RAISED, INCISED };
 struct Spot { vec3 o, r{1, 0, 0}, u{0, 0, 1}, n{0, -1, 0}; };               // origin, reading direction, up, towards the reader
 struct Type {

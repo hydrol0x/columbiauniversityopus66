@@ -29,7 +29,9 @@ struct Mesh { std::vector<Vtx> v; std::vector<uint32_t> i; };
 struct Prof { float o, z; };             // moulding profile point: projection from wall, height
 struct Opening { float x, z0, z1, hw; bool arch = false; };   // centre x, sill, top (spring line + hw if arched)
 
+struct Ink { vec3 o, r, u; uint16_t uv[4]{0, 0, 0, 0}; uint8_t c[4]{0, 0, 0, 255}, k[4]{0, 0, 0, 0}; float far = 0; };      // something printed on, let into or worn off a surface: print.h
 struct MeshBuilder : Mesh {
+    std::vector<Ink>* ink = nullptr;      // where small lettering goes instead of into triangles
     // local frame
     vec3 org; float yaw = 0, cs = 1, sn = 0, scl = 1; Tint tint; bool flip = false;
     void frame(vec3 o, float yawRad = 0, float s = 1) { org = o; yaw = yawRad; cs = std::cos(yaw); sn = std::sin(yaw); scl = s; }
@@ -56,7 +58,7 @@ void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
 // Vertex = offset * scale + (ax*hw, 0, ay*hh + cy*hw): "nine-slice" stretch that keeps frame widths constant.
 struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
 static_assert(sizeof(Inst) == 40, "instance layout");
-struct Proto { std::string name; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2, body = 0 /* models that hand over to each other with the distance (trees.cpp) measure it from this radius, each copy for itself */; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */, veil = false /* its shader leaves pixels out: render.cpp, kindOf */, leafy = false /* only while the trees are in leaf */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */, shadowLod = 0 /* finest level that casts shadows */; };
+struct Proto { std::string name; std::vector<Ink> ink; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2, body = 0 /* models that hand over to each other with the distance (trees.cpp) measure it from this radius, each copy for itself */; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */, veil = false /* its shader leaves pixels out: render.cpp, kindOf */, leafy = false /* only while the trees are in leaf */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */, shadowLod = 0 /* finest level that casts shadows */; };
 struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; };      // from: the strength of the evening at which this lamp is switched on
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
@@ -78,6 +80,7 @@ struct World {
     MeshBuilder st;                      // static geometry (chunked by the renderer)
     MeshBuilder gl;                      // clear glass drawn over the lit picture: tint is what it lets through
     MeshBuilder stains;                  // leaks and runs drawn over walls (weather.h)
+    std::vector<Ink> ink;                // print on the still world (print.h)
     std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
