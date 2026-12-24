@@ -25,7 +25,7 @@ struct Renderer {
     void drawHud(const std::vector<float>& verts, int ow, int oh);           // x,y,u,v,r,g,b,a per vertex, pixels
     struct Tex { GLuint id = 0; int w = 0, h = 0; };
 private:
-    friend struct Daylight; friend struct Bounce; struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
+    friend struct Daylight; friend struct Bounce; friend struct Skyline; struct Prog { GLuint id = 0; std::map<std::string, GLint> loc; GLint u(const char* n) { auto it = loc.find(n); if (it != loc.end()) return it->second; return loc[n] = glGetUniformLocation(id, n); } };
     Prog build(const char* vs, const char* fs, const std::string& def = ""); std::string source(const std::string& f, int depth = 0);
     Prog pEarly, pGlass, pMirror, pAir, pClouds, pBounce; GLuint texHgt = 0, texWallC = 0, texRoofC = 0; vec4 mirR; GLuint vaoG = 0, fGlass = 0; int nGlass = 0; Prog pStain; GLuint vaoSt = 0, fStain = 0; int nStain = 0;     // clear glass, see World::gl
     Prog pStat[2][3], pInst[2][4] /* [measuring pass] and [nearest it can be: 0, 45, 90 m], [kind: kit part, tree, foliage, vehicle] */; bool idPass = false; Prog pShS, pShI[4], pLight, pAO, pThin, pBlur, pSSR, pTAA, pTAAU, pDown, pUp, pLum, pPost, pEye, pHud; GLuint ubo = 0, vaoS = 0, vboS = 0, iboS = 0, vaoP = 0, vboP = 0, iboP = 0, dyn = 0, vaoE = 0, vaoH = 0, vboH = 0; FrameData F; mat4 lastVP; bool haveLast = false;

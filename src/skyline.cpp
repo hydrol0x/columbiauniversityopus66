@@ -1,0 +1,148 @@
+// The city beyond the detailed blocks: about forty thousand buildings between Harlem, the Bronx, Queens, the harbour and the New Jersey shore, their land, water and trees, in
+// one mesh with a shader of its own. Whoever walks sees all this from the campus only, so it is cut once and for all to what a pixel shows from there: tools/cook_skyline.py.
+// Everything lies in the index buffer from near to far and is drawn in that order with "nearer than what is there": at seven kilometres one step of the depth buffer is 20 m,
+// and the first to be drawn keeps its place.
+#include <algorithm>
+#include <cstring>
+#include <unordered_map>
+#include "render.h"
+#include "lists.h"
+#include "meter.h"
+#include "skyline.h"
+extern "C" char* stbi_zlib_decode_malloc(const char* buffer, int len, int* outlen); float roofAt(vec2 q, int skip);
+namespace {
+struct FV { vec3 p; int8_t n[4]; uint8_t c[4]; uint16_t uv[2]; uint8_t e[4]; };      // e: sky it sees, seed, width of a bay and height of a floor in 1/40 m; c.a: what it is, see kind()
+static_assert(sizeof(FV) == 28, "skyline vertex");
+enum { WALL = 0, ROOF = 1, LAND = 2, WATER = 3, STEEL = 4 };
+struct Mesh2 { std::vector<FV> v; std::vector<uint32_t> i; };
+struct Piece { uint32_t cell, first, n; bool back; };      // a run of indices of one building
+struct Cell { vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; uint32_t first = 0, n = 0, back = 0; };
+std::vector<Cell> cells, trees; GLuint vao = 0, vaoT = 0, tex = 0; std::vector<uint8_t> hgt; const int HN = 1024; const float HC = 8;
+int state = -1; std::vector<uint8_t> file;
+bool block(const std::vector<uint8_t>& file, size_t& at, std::vector<uint8_t>& raw) {
+    uint32_t h[3]; if (at + 12 > file.size()) return false; memcpy(h, &file[at], 12); int len = 0; char* t = stbi_zlib_decode_malloc((char*)&file[at + 12], int(h[2]), &len); at += 12 + h[2]; if (!t || len != int(h[0])) return false;
+    raw.resize(h[0]); const size_t st = h[1], n = h[0] / st; for (size_t k = 0; k < st; k++) { uint8_t a = 0; for (size_t i = 0; i < n; i++) { a = uint8_t(a + uint8_t(t[k * n + i])); raw[i * st + k] = a; } } free(t); return true;
+}
+template <class T> T rd(const std::vector<uint8_t>& b, size_t at) { T t; memcpy(&t, &b[at], sizeof t); return t; }
+FV vtx(vec3 p, vec3 n, const uint8_t* rgb, int kind, float u, float v, int ao, int seed, int bay, int fl) {
+    FV f; f.p = p; f.n[0] = int8_t(std::lround(n.x * 127)); f.n[1] = int8_t(std::lround(n.y * 127)); f.n[2] = int8_t(std::lround(n.z * 127)); f.n[3] = 0; memcpy(f.c, rgb, 3); f.c[3] = uint8_t(kind); f.uv[0] = uint16_t(clampf(u * 256, 0, 65535)); f.uv[1] = uint16_t(clampf(v * 256, 0, 65535)); f.e[0] = uint8_t(ao); f.e[1] = uint8_t(seed); f.e[2] = uint8_t(bay); f.e[3] = uint8_t(fl); return f;
+}
+// ear clipping with holes bridged in: outlines here have few corners
+void fan(const std::vector<std::vector<vec2>>& ring, std::vector<vec2>& P, std::vector<uint32_t>& T) {
+    P = ring[0]; std::vector<int> o; for (size_t h = 1; h < ring.size(); h++) {      // each hole is joined to the corner that sees it best: the nearest one
+        auto& H = ring[h]; float best = 1e18f; size_t a = 0, b = 0; for (size_t i = 0; i < P.size(); i++) for (size_t j = 0; j < H.size(); j++) { vec2 d = P[i] - H[j]; float q = dot(d, d); if (q < best) best = q, a = i, b = j; }
+        std::vector<vec2> N(P.begin(), P.begin() + long(a) + 1); for (size_t j = 0; j <= H.size(); j++) N.push_back(H[(b + j) % H.size()]); N.insert(N.end(), P.begin() + long(a), P.end()); P.swap(N); }
+    const int n = int(P.size()); std::vector<int> q(static_cast<size_t>(n)); for (int i = 0; i < n; i++) q[size_t(i)] = i; auto cr = [&](int a, int b, int c) { return (P[size_t(b)].x - P[size_t(a)].x) * (P[size_t(c)].y - P[size_t(a)].y) - (P[size_t(c)].x - P[size_t(a)].x) * (P[size_t(b)].y - P[size_t(a)].y); };
+    int guard = 0; size_t i = 0; while (q.size() > 2 && guard < int(q.size()) + 2) {
+        const size_t m = q.size(); int a = q[(i + m - 1) % m], b = q[i % m], c = q[(i + 1) % m]; bool ear = cr(a, b, c) > 1e-6f; if (ear) for (int k : q) if (k != a && k != b && k != c) { if (cr(a, b, k) > 1e-5f && cr(b, c, k) > 1e-5f && cr(c, a, k) > 1e-5f) { ear = false; break; } }
+        const bool flat = std::fabs(cr(a, b, c)) <= 1e-6f; if (ear || flat) { if (ear) { T.push_back(uint32_t(a)); T.push_back(uint32_t(b)); T.push_back(uint32_t(c)); } q.erase(q.begin() + long(i % m)); guard = 0; if (i) i--; } else { i++; guard++; } if (!q.empty()) i %= q.size(); }
+}
+uint32_t cellOf(vec2 c) {      // rings round the campus, cut into sectors: far rings are longer than near ones
+    static const float R[] = {700, 950, 1250, 1600, 2000, 2500, 3200, 4200, 5500, 7500, 10000, 14000}; const float d = length(c); uint32_t r = 0; while (r < 12 && d > R[r]) r++; const uint32_t a = uint32_t((std::atan2(c.y, c.x) / (2 * PI) + .5f) * 47.999f); return r * 48 + a;
+}
+void raise(const std::vector<vec2>& r, float z) {      // into the map of heights that shadows are followed through
+    float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; for (auto& p : r) { x0 = std::min(x0, p.x); x1 = std::max(x1, p.x); y0 = std::min(y0, p.y); y1 = std::max(y1, p.y); } const float O = -HN * HC / 2; if (x1 < O || y1 < O || x0 > -O || y0 > -O) return;
+    for (int j = std::max(0, int((y0 - O) / HC)); j <= std::min(HN - 1, int((y1 - O) / HC)); j++) for (int i = std::max(0, int((x0 - O) / HC)); i <= std::min(HN - 1, int((x1 - O) / HC)); i++) { const vec2 q{O + (i + .5f) * HC, O + (j + .5f) * HC}; bool in = false; for (size_t a = 0, b = r.size() - 1; a < r.size(); b = a++) if ((r[a].y > q.y) != (r[b].y > q.y) && q.x < (r[b].x - r[a].x) * (q.y - r[a].y) / (r[b].y - r[a].y) + r[a].x) in = !in; if (in) { auto& h = hgt[size_t(j) * HN + size_t(i)]; h = std::max(h, uint8_t(clampf(z, 0, 255))); } }
+}
+void layout() { auto A = [](GLuint k, int n, GLenum t, GLboolean norm, size_t o) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, norm, sizeof(FV), (void*)o); }; A(0, 3, GL_FLOAT, 0, 0); A(1, 4, GL_BYTE, 1, 12); A(2, 4, GL_UNSIGNED_BYTE, 1, 16); A(3, 2, GL_UNSIGNED_SHORT, 0, 20); A(4, 4, GL_UNSIGNED_BYTE, 1, 24); }
+struct Maker {
+    Mesh2 m; std::vector<Piece> pc; uint32_t from = 0, cell = 0; bool back = false;
+    void begin(uint32_t c) { flush(); cell = c; } void side(bool b) { if (b != back) { flush(); back = b; } } void flush() { if (m.i.size() > from) pc.push_back({cell, from, uint32_t(m.i.size()) - from, back}); from = uint32_t(m.i.size()); }
+    void quad(const FV& a, const FV& b, const FV& c, const FV& d) { const uint32_t k = uint32_t(m.v.size()); m.v.push_back(a); m.v.push_back(b); m.v.push_back(c); m.v.push_back(d); for (uint32_t q : {0u, 1u, 2u, 0u, 2u, 3u}) m.i.push_back(k + q); }
+};
+// A wall that turns its back on every place from which this world is looked at needs drawing only for whoever flies out there.
+bool away(vec2 p, vec2 n) { float b = -1e9f; for (float x : {-1100.f, 1000.f}) for (float y : {-1300.f, 1300.f}) b = std::max(b, (x - p.x) * n.x + (y - p.y) * n.y); return b < 0; }
+void tank(Maker& M, vec3 p, float r, float h, uint32_t seed) {      // cedar tank on its steel legs
+    uint8_t w[3] = {uint8_t(98 + seed % 40), uint8_t(86 + seed % 36), uint8_t(76 + seed % 32)}, s[3] = {50, 50, 52}; const int N = 6; vec2 c[N]; for (int k = 0; k < N; k++) { float a = 2 * PI * k / N + .3f; c[k] = {std::cos(a), std::sin(a)}; } const float z0 = p.z + 3.2f, z1 = z0 + h;
+    for (int k = 0; k < N; k++) { const vec2 a = c[k], b = c[(k + 1) % N]; vec2 n = normalize(a + b); vec3 N3{n.x, n.y, 0}; auto V = [&](vec2 q, float z, float R, const uint8_t* t, vec3 nn) { return vtx({p.x + q.x * R, p.y + q.y * R, z}, nn, t, STEEL, 0, 0, 235, 0, 40, 40); }; M.quad(V(a, z0, r, w, N3), V(b, z0, r, w, N3), V(b, z1, r, w, N3), V(a, z1, r, w, N3)); vec3 u = normalize(vec3{n.x * .6f, n.y * .6f, 1}); M.quad(V(a, z1, r * 1.06f, w, u), V(b, z1, r * 1.06f, w, u), V(b, z1 + r * .55f, .02f, w, u), V(a, z1 + r * .55f, .02f, w, u)); }
+    for (int k = 0; k < 2; k++) { vec2 d = k ? vec2{.7f, .7f} : vec2{.7f, -.7f}; vec2 n{-d.y, d.x}; for (float e : {-1.f, 1.f}) { const vec2 q = d * (e * r * .85f); auto V = [&](float o, float z, vec3 nn) { return vtx({p.x + q.x + n.x * o, p.y + q.y + n.y * o, z}, nn, s, STEEL, 0, 0, 200, 0, 40, 40); }; vec3 a{n.y, -n.x, 0}; M.quad(V(-.22f, p.z, a), V(.22f, p.z, a), V(.22f, z0, a), V(-.22f, z0, a)); M.quad(V(.22f, p.z, a * -1), V(-.22f, p.z, a * -1), V(-.22f, z0, a * -1), V(.22f, z0, a * -1)); } }
+}
+void houses(Maker& M, const std::vector<uint8_t>& hd, const std::vector<uint8_t>& lv, const std::vector<uint8_t>& rg, const std::vector<uint8_t>& ed) {
+    size_t L = 0, R = 0, E = 0; const size_t n = hd.size() / 20; std::vector<std::vector<vec2>> ring; std::vector<vec2> P; std::vector<uint32_t> T;
+    struct Lev { float a, b; size_t ring, nr, edge; }; std::vector<Lev> lev;
+    for (size_t k = 0; k < n; k++) {
+        const uint8_t* h = &hd[k * 20]; const float X = rd<float>(hd, k * 20), Y = rd<float>(hd, k * 20 + 4), z0 = rd<int16_t>(hd, k * 20 + 8) * .1f; const int kind = h[10], roof = h[11]; const float fl = h[15] / 40.f, bay = h[16] / 40.f; const int tk = h[17], nl = h[18]; 
+        const uint8_t* rgb = h + 12; const int seed = int(hash2(uint32_t(k), 911) & 255); M.begin(cellOf({X, Y})); const bool far = !(std::fabs(X) < 2600 && std::fabs(Y) < 2600);
+        lev.clear(); for (int l = 0; l < nl; l++, L++) { Lev q{rd<uint16_t>(lv, L * 6) * .1f, rd<uint16_t>(lv, L * 6 + 2) * .1f, R, rd<uint16_t>(lv, L * 6 + 4), E}; for (size_t r = 0; r < q.nr; r++, R++) E += rd<uint16_t>(rg, R * 3); lev.push_back(q); }
+        for (int pass = 0; pass < (far ? 2 : 1); pass++) { M.side(pass == 1); for (int l = nl - 1; l >= 0; l--) {      // from the top down
+            auto& q = lev[size_t(l)]; const float a = z0 + q.a, b = z0 + q.b; const bool top = l == nl - 1; size_t e = q.edge; const int floors = std::max(1, int((q.b - (top ? 1.f : .8f)) / fl + .5f)); const float f2 = std::max(2.2f, (q.b - (top ? 1.f : .8f)) / floors); ring.clear(); (void)a;
+            auto cap = [&]() { if (pass || ring.empty()) return; T.clear(); fan(ring, P, T); if (T.empty()) return; const uint8_t* c = rgb; const uint32_t at = uint32_t(M.m.v.size()); for (auto& p : P) M.m.v.push_back(vtx({p.x, p.y, b}, {0, 0, 1}, c, ROOF | roof << 3, 0, 0, top ? 255 : 215, seed, h[16], h[15])); for (uint32_t t : T) M.m.i.push_back(at + t); };
+            for (size_t r = 0; r < q.nr; r++) {
+                const int m = rd<uint16_t>(rg, (q.ring + r) * 3); const bool hole = rg[(q.ring + r) * 3 + 2]; std::vector<vec2> c(static_cast<size_t>(m)); for (int j = 0; j < m; j++) c[size_t(j)] = {X + rd<int16_t>(ed, (e + size_t(j)) * 9) * .1f, Y + rd<int16_t>(ed, (e + size_t(j)) * 9 + 2) * .1f};
+                if (!hole) { cap(); ring.clear(); if (!pass) raise(c, b); } ring.push_back(c);
+                for (int j = 0; j < m; j++) {
+                    const size_t w = (e + size_t(j)) * 9; if (!(ed[w + 8] & 1)) continue; const vec2 p = c[size_t(j)], s = c[size_t((j + 1) % m)]; const vec2 d = s - p; const float len = length(d); if (len < .05f) continue; const vec2 nn{d.y / len, -d.x / len}; if (far && away(p, nn) != (pass == 1)) continue;
+                    const float cut = rd<uint16_t>(ed, w + 4) * .1f, lo = z0 + cut - (l == 0 && cut < .3f ? 5.f : 0.f); const int nb = std::max(1, int(len / bay + .4f)); const bool party = ed[w + 8] & 2 || len < 1.8f; const float v0 = (b - lo) / f2 + 1 - (top ? 1.f : .8f) / f2, v1 = 1 - (top ? 1.f : .8f) / f2; const int K = WALL | kind << 3 | (party ? 64 : 0) | (top ? 128 : 0), B8 = int(clampf(len / nb * 40, 1, 255)), F8 = int(clampf(f2 * 40, 1, 255)); const vec3 N{nn.x, nn.y, 0};
+                    M.quad(vtx({p.x, p.y, lo}, N, rgb, K, 0, v0, ed[w + 6], seed, B8, F8), vtx({s.x, s.y, lo}, N, rgb, K, float(nb), v0, ed[w + 6], seed, B8, F8), vtx({s.x, s.y, b}, N, rgb, K, float(nb), v1, ed[w + 7], seed, B8, F8), vtx({p.x, p.y, b}, N, rgb, K, 0, v1, ed[w + 7], seed, B8, F8));
+                }
+                e += size_t(m);
+            }
+            cap();
+            if (top && tk && !pass && !P.empty()) { vec2 c{0, 0}; for (auto& p : ring[0]) c = c + p; c = c * (1.f / ring[0].size()); vec2 t = ring[0][seed % ring[0].size()]; for (int s = 0; s < tk; s++) tank(M, {mixf(c.x, t.x, .35f), mixf(c.y, t.y, .35f), b}, 1.7f + (seed & 7) * .08f, 3.4f + (seed >> 3 & 3) * .3f, uint32_t(seed)); }
+        } }
+        M.side(false);
+    }
+    M.flush();
+}
+// What stands out against the sky and is no building of the survey: masts, needles, the bridges over the East River.
+struct Steel {
+    Maker& M; uint8_t c[3]; FV at(vec3 p, vec3 n) { return vtx(p, n, c, STEEL, 0, 0, 235, 0, 40, 40); }
+    void cone(vec2 q, float r0, float r1, float z0, float z1, int n = 8) { for (int k = 0; k < n; k++) { const float a = 2 * PI * k / n, b = 2 * PI * (k + 1) / n; const vec2 u{std::cos(a), std::sin(a)}, w{std::cos(b), std::sin(b)}; const vec3 N = normalize(vec3{(u.x + w.x) / 2, (u.y + w.y) / 2, (r0 - r1) / (z1 - z0)}); M.quad(at({q.x + u.x * r0, q.y + u.y * r0, z0}, N), at({q.x + w.x * r0, q.y + w.y * r0, z0}, N), at({q.x + w.x * r1, q.y + w.y * r1, z1}, N), at({q.x + u.x * r1, q.y + u.y * r1, z1}, N)); } }
+    void beam(vec3 a, vec3 b, float w, float h) { const vec3 d = normalize(b - a); vec3 r = std::fabs(d.z) > .95f ? vec3{1, 0, 0} : normalize(vec3{d.y, -d.x, 0}); const vec3 u = cross(r, d); const vec3 R = r * (w / 2), U = u * (h / 2); const vec3 o[4] = {R * -1 - U, R - U, R + U, U - R}, n[4] = {u * -1, r, u, r * -1}; for (int k = 0; k < 4; k++) M.quad(at(a + o[k], n[k]), at(a + o[(k + 1) % 4], n[k]), at(b + o[(k + 1) % 4], n[k]), at(b + o[k], n[k])); }
+    void paint(int r, int g, int b) { c[0] = uint8_t(r); c[1] = uint8_t(g); c[2] = uint8_t(b); }
+    void sag(vec3 a, vec3 b, float low, float w) { const int n = 14; vec3 p = a; for (int k = 1; k <= n; k++) { const float t = float(k) / n; vec3 q = mix(a, b, t); q.z -= 4 * low * t * (1 - t); beam(p, q, w, w); p = q; } }
+};
+void landmarks(Maker& M) {
+    Steel S{M, {0, 0, 0}}; auto go = [&](float x, float y) { M.begin(cellOf({x, y})); };
+    struct Mast { float x, y, z0, z1, r0, r1; uint8_t c[3]; }; static const Mast K[] = {{1444, -6785, 330, 378, 6.5f, 5, {165, 165, 162}}, {1444, -6785, 378, 396, 5, 1.8f, {150, 152, 154}}, {1444, -6785, 396, 458, 1.6f, .5f, {130, 132, 134}}, {2027, -6059, 235, 268, 9, 4.5f, {185, 188, 192}}, {2027, -6059, 268, 334, 4.5f, .3f, {185, 188, 192}}, {1727, -6054, 395, 442, 2.6f, .6f, {160, 166, 172}},
+        {1132, -6054, 300, 381, 2.4f, .5f, {170, 176, 182}}, {1030, -6053, 255, 356, 1.8f, .8f, {150, 140, 138}}, {722, -6228, 235, 334, 1.3f, .4f, {175, 176, 178}}, {1306, -11354, 415, 546, 3, .8f, {160, 164, 168}}}; for (auto& k : K) { go(k.x, k.y); S.paint(k.c[0], k.c[1], k.c[2]); S.cone({k.x, k.y}, k.r0, k.r1, k.z0, k.z1); }
+    { const vec2 C{4124, -1342}, d = normalize(vec2{4485 - 3769.f, -1558 + 1130.f}), n{-d.y, d.x}; auto P = [&](float s, float o, float z) { return vec3{C.x + d.x * s + n.x * o, C.y + d.y * s + n.y * o, z}; }; go(C.x, C.y); S.paint(112, 120, 124);      // the Triborough Bridge: suspended span, then its viaduct over the islands
+      for (float t : {-210.f, 210.f}) { for (float o : {-14.f, 14.f}) S.beam(P(t, o, 0), P(t, o, 96), 6, 6); for (float z : {40.f, 66.f, 93.f}) S.beam(P(t, -14, z), P(t, 14, z), 5, 6); } S.beam(P(-425, 0, 44), P(425, 0, 44), 30, 6); for (float o : {-14.f, 14.f}) { S.sag(P(-210, o, 95), P(210, o, 95), 44, 1.2f); S.sag(P(-425, o, 46), P(-210, o, 95), 8, 1.2f); S.sag(P(210, o, 95), P(425, o, 46), 8, 1.2f); }
+      static const vec2 V[] = {{3769, -1130}, {3669, -1051}, {3585, -929}, {3561, -778}, {3569, -659}, {3598, -324}, {3628, -8}, {3659, 394}, {3670, 679}, {3673, 1189}}; for (size_t k = 0; k + 1 < sizeof V / sizeof *V; k++) { const float a = 44 - 3.f * k, b = 41 - 3.f * k; S.beam({V[k].x, V[k].y, a}, {V[k + 1].x, V[k + 1].y, b}, 28, 4); const float L = length(V[k + 1] - V[k]); for (float s = 0; s < L; s += 40) { const vec2 q = V[k] + (V[k + 1] - V[k]) * (s / L); S.beam({q.x, q.y, 0}, {q.x, q.y, b - 2}, 16, 3); } }
+      for (float x : {2811.f, 3033.f}) for (float y : {600.f, 636.f}) S.beam({x, y, 0}, {x, y, 64}, 7, 7); S.beam({2720, 610, 22}, {3650, 640, 24}, 26, 4); }      // the lift span over the Harlem River
+    { const vec2 A{4176, -836}, B{4474, -913}, d = normalize(B - A), n{-d.y, d.x}; const float L = length(B - A); go(4325, -870); auto P = [&](float s, float o, float z) { return vec3{A.x + d.x * s + n.x * o, A.y + d.y * s + n.y * o, z}; };      // Hell Gate: an arch between towers of stone
+      S.paint(118, 78, 74); for (float o : {-9.f, 9.f}) for (int k = 0; k < 16; k++) { auto z = [&](float t, float h) { return h * (1 - (2 * t - 1) * (2 * t - 1)); }; const float a = k / 16.f, b = (k + 1) / 16.f; S.beam(P(a * L, o, 8 + z(a, 72)), P(b * L, o, 8 + z(b, 72)), 2, 3); S.beam(P(a * L, o, 48 + z(a, 45)), P(b * L, o, 48 + z(b, 45)), 2, 3); S.beam(P(a * L, o, 8 + z(a, 72)), P(b * L, o, 48 + z(b, 45)), 1.2f, 1.2f); S.beam(P(b * L, o, 8 + z(b, 72)), P(b * L, o, 48 + z(b, 45)), 1.2f, 1.2f); }
+      S.beam(P(-700, 0, 41), P(L + 700, 0, 41), 18, 4); S.paint(150, 140, 126); for (float t : {-9.f, L + 9}) S.beam(P(t, 0, 0), P(t, 0, 67), 32, 16); for (float s = 40; s < 700; s += 28) { S.beam(P(-s, 0, 0), P(-s, 0, 39), 14, 3); S.beam(P(L + s, 0, 0), P(L + s, 0, 39), 14, 3); } }
+    { go(3250, -4697); S.paint(134, 122, 104); const float X[] = {2705, 2832, 3192, 3384, 3684, 3839}; for (float o : {-13.f, 13.f}) { for (int k = 1; k < 5; k++) { S.beam({X[k], -4697 + o, 0}, {X[k], -4697 + o, 104}, 6, 6); } for (int k = 0; k < 5; k++) { const vec3 a{X[k], -4697 + o, k ? 98.f : 46.f}, b{X[k + 1], -4697 + o, k < 4 ? 98.f : 46.f}; S.sag(a, b, k && k < 4 ? 40.f : 6.f, 2.4f); const float L = X[k + 1] - X[k]; for (float s = 12; s < L; s += 18) { const float t = s / L; const float z = mixf(a.z, b.z, t) - 4 * (k && k < 4 ? 40.f : 6.f) * t * (1 - t); S.beam({X[k] + s, -4697 + o, 42}, {X[k] + s, -4697 + o, z}, .9f, .9f); } } } S.beam({2560, -4690, 40}, {4300, -4712, 40}, 28, 8); }      // Queensboro
+    M.flush();
+}
+// Ground and rivers. The land goes first: it lies a metre above the water, which at two kilometres is less than a step of the depth buffer.
+void land(Maker& M, const std::vector<uint8_t>& vb, const std::vector<uint8_t>& ib, const std::vector<uint8_t>& wb) {
+    struct V { float x, y; int16_t z; uint16_t k; }; const size_t nv = vb.size() / 12, nt = ib.size() / 12; std::vector<V> v(nv); memcpy(v.data(), vb.data(), nv * 12); std::vector<uint32_t> t(nt * 3); memcpy(t.data(), ib.data(), nt * 12); std::vector<vec3> n(nv, vec3{0, 0, 0}); auto P = [&](uint32_t k) { return vec3{v[k].x, v[k].y, v[k].z * .1f}; };
+    std::unordered_map<uint64_t, vec3> flatN; auto key = [&](uint32_t k) { return uint64_t(uint32_t(int(std::lround(v[k].x * 4)))) << 32 | uint32_t(int(std::lround(v[k].y * 4))); };      // the kinds of ground share their light where they meet
+    for (size_t k = 0; k < nt; k++) { const vec3 a = P(t[k * 3]), b = P(t[k * 3 + 1]), c = P(t[k * 3 + 2]), q = cross(b - a, c - a); for (int j = 0; j < 3; j++) { auto& o = flatN[key(t[k * 3 + size_t(j)])]; o = o + q; } } for (uint32_t k = 0; k < nv; k++) n[k] = normalize(flatN[key(k)] + vec3{0, 0, 1e-3f});
+    const uint32_t base = uint32_t(M.m.v.size()); static const uint8_t col[3][3] = {{74, 73, 72}, {84, 78, 66}, {100, 104, 72}}; for (uint32_t k = 0; k < nv; k++) M.m.v.push_back(vtx(P(k), n[k], col[v[k].k % 3], LAND | v[k].k << 3, 0, 0, v[k].k ? 225 : std::hypot(v[k].x, v[k].y) < 5000 ? 120 : 200, 0, 40, 40));
+    for (size_t k = 0; k < nt; k++) { const vec3 c = (P(t[k * 3]) + P(t[k * 3 + 1]) + P(t[k * 3 + 2])) * (1 / 3.f); M.begin(cellOf({c.x, c.y})); for (int j = 0; j < 3; j++) M.m.i.push_back(base + t[k * 3 + size_t(j)]); }
+    const uint8_t w[3] = {40, 46, 45}; for (size_t k = 0; k < wb.size() / 12; k++) { const float x = rd<float>(wb, k * 12), y = rd<float>(wb, k * 12 + 4), s = rd<float>(wb, k * 12 + 8); M.begin(cellOf({x, y}) + 10000); auto C = [&](float a, float b) { return vtx({x + a * s, y + b * s, .5f}, {0, 0, 1}, w, WATER, 0, 0, 255, 0, 40, 40); }; M.quad(C(-1, -1), C(1, -1), C(1, 1), C(-1, 1)); }
+    M.flush();
+}
+}
+bool Skyline::tone(int bin, vec3& a) {
+    static std::unordered_map<int, vec3> T; static bool read = false; if (!read) { read = true; std::vector<uint8_t> r; size_t at = 4; bool ok = ready(); for (int k = 0; k < 4 && ok; k++) { uint32_t h[3]; ok = at + 12 <= file.size(); if (ok) { memcpy(h, &file[at], 12); at += 12 + h[2]; } } if (ok && block(file, at, r)) for (size_t k = 0; k + 8 <= r.size(); k += 8) { auto q = [&](size_t j) { const float v = r[k + 4 + j] / 255.f; return v * v; }; T[int(rd<uint32_t>(r, k))] = {q(0), q(1), q(2)}; } }
+    auto i = T.find(bin); if (i == T.end()) return false; a = i->second; return true;
+}
+bool Skyline::ready() { if (state < 0) { state = !getenv("OLDCITY") && readFile(assetPath("assets/world/skyline.pak"), file) && file.size() > 8 && !memcmp(file.data(), "SKY1", 4); } return state > 0; }
+void Skyline::load(Renderer& r, World& w) {
+    if (!ready()) return; const double t0 = nowSeconds(); hgt.assign(size_t(HN) * HN, 0); std::vector<uint8_t> hd, lv, rg, ed; size_t at = 4; if (!block(file, at, hd) || !block(file, at, lv) || !block(file, at, rg) || !block(file, at, ed)) { fprintf(stderr, "skyline.pak is damaged\n"); state = 0; return; }
+    Maker M; houses(M, hd, lv, rg, ed); landmarks(M); std::vector<uint8_t> lf, vb, ib, wb, tb; at = 4; if (readFile(assetPath("assets/world/skyland.pak"), lf) && block(lf, at, vb) && block(lf, at, ib) && block(lf, at, wb) && block(lf, at, tb)) land(M, vb, ib, wb);
+    std::vector<Piece>& pc = M.pc; std::stable_sort(pc.begin(), pc.end(), [](const Piece& a, const Piece& b) { return a.cell != b.cell ? a.cell < b.cell : a.back < b.back; });
+    std::vector<uint32_t> idx; idx.reserve(M.m.i.size()); cells.clear(); uint32_t last = ~0u; for (auto& p : pc) { if (p.cell != last) { cells.push_back({}); cells.back().first = uint32_t(idx.size()); last = p.cell; } auto& c = cells.back(); for (uint32_t k = 0; k < p.n; k++) { const uint32_t i = M.m.i[p.first + k]; idx.push_back(i); c.lo = vmin(c.lo, M.m.v[i].p); c.hi = vmax(c.hi, M.m.v[i].p); } (p.back ? c.back : c.n) += p.n; }
+    // the near blocks stand in the way of the sun too
+    { const float O = -HN * HC / 2; for (int j = 0; j < HN; j++) for (int i = 0; i < HN; i++) { const vec2 q{O + (i + .5f) * HC, O + (j + .5f) * HC}; if (!mine(q)) { const float z = roofAt(q, -1); hgt[size_t(j) * HN + size_t(i)] = uint8_t(clampf(z, 0, 255)); } } }
+    glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, HN, HN, 0, GL_RED, GL_UNSIGNED_BYTE, hgt.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
+    GLuint b[2]; glGenVertexArrays(1, &vao); glBindVertexArray(vao); glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, M.m.v.size() * sizeof(FV), M.m.v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, idx.size() * 4, idx.data()); layout();
+    // trees: one card each that turns to the eye
+    { std::vector<FV> q; std::vector<uint32_t> ti; const size_t n = tb.size() / 12; trees.clear(); struct T { float x, y; int16_t z; uint8_t s, k; }; std::vector<std::pair<uint32_t, T>> o(n); for (size_t k = 0; k < n; k++) { T t = rd<T>(tb, k * 12); o[k] = {cellOf({t.x, t.y}), t}; } std::stable_sort(o.begin(), o.end(), [](auto& a, auto& b) { return a.first < b.first; }); uint32_t last = ~0u;
+      for (auto& e : o) { const T& t = e.second; const vec3 p{t.x, t.y, t.z * .1f}; const float s = t.s * .25f; if (e.first != last) { trees.push_back({}); trees.back().first = uint32_t(ti.size()); last = e.first; } auto& c = trees.back(); c.lo = vmin(c.lo, p - vec3{s, s, 2}); c.hi = vmax(c.hi, p + vec3{s, s, 20}); c.n += 6;
+          const uint32_t b = uint32_t(q.size()), h = hash2(uint32_t(int(t.x * 10)), uint32_t(int(t.y * 10))); const uint8_t rgb[3] = {uint8_t(h & 255), uint8_t(h >> 8 & 255), uint8_t(h >> 16 & 255)}; for (int k = 0; k < 4; k++) { FV f = vtx(p, {0, 0, 1}, rgb, t.k, 0, 0, 255, 0, t.s, 0); f.n[0] = int8_t(k == 1 || k == 2 ? 127 : -127); f.n[1] = int8_t(k > 1 ? 127 : 0); q.push_back(f); } for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) ti.push_back(b + k); }
+      if (n) { GLuint b[2]; glGenVertexArrays(1, &vaoT); glBindVertexArray(vaoT); glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, q.size() * sizeof(FV), q.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, ti.size() * 4, ti.data()); layout(); } fprintf(stderr, "skyline: %zu trees\n", n); }
+    std::vector<uint8_t>().swap(file); std::vector<uint8_t>().swap(hgt); size_t nb = 0; for (auto& c : cells) nb += c.back; fprintf(stderr, "skyline: %zu buildings, %zu tris (%zu turned away), %zu verts, %zu cells, %.0f MB, %.2fs\n", hd.size() / 20, idx.size() / 3, nb / 3, M.m.v.size(), cells.size(), (M.m.v.size() * sizeof(FV) + idx.size() * 4) * 1e-6, nowSeconds() - t0); (void)r; (void)w;
+}
+void Skyline::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
+    if (!vao) return; static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skyline.frag", r.idPass ? "#define SURFACE\n#define MATID\n" : "#define SURFACE\n");
+    const bool out = std::fabs(c.p.x) > 1100 || std::fabs(c.p.y) > 1300; static Renderer::Runs runs; runs.clear(); size_t n = 0, nc = 0;
+    for (auto& q : cells) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { const uint32_t k = q.n + (out ? q.back : 0); runs.add({q.first, k, q.lo, q.hi, 0}); n += k; nc++; }
+    if (!n) return; glUseProgram(p.id); r.bind(0, GL_TEXTURE_2D, tex, p, "uHgt"); glUniform4f(p.u("uHgtR"), -HN * HC / 2, -HN * HC / 2, 1 / (HN * HC), 0); glBindVertexArray(vao); glEnable(GL_CULL_FACE); glDepthFunc(GL_LESS); r.drawRuns(runs); glDepthFunc(GL_LEQUAL); r.stats[0] += int(n / 3); size_t nt = 0;
+    if (vaoT) { runs.clear(); for (auto& q : trees) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add({q.first, q.n, q.lo, q.hi, 0}); nt += q.n; } if (nt) { static Renderer::Prog tree[2]; Renderer::Prog& p = tree[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skytree.frag", r.idPass ? "#define SURFACE\n#define TREES\n#define MATID\n" : "#define SURFACE\n#define TREES\n"); glUseProgram(p.id); glBindVertexArray(vaoT); glDisable(GL_CULL_FACE); r.drawRuns(runs); glEnable(GL_CULL_FACE); r.stats[0] += int(nt / 3); } }
+    static const bool say = getenv("SKYSTATS"); if (say) fprintf(stderr, "skyline: %zu tris, %zu cells, %zu trees\n", n / 3, nc, nt / 6);
+}
