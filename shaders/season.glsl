@@ -10,9 +10,14 @@ uniform vec4 uLeafT[200];      // five to a kind: young leaf and which picture o
 bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out float keep) {
     tone = vec4(0.); full = vec3(0.); keep = 1.; int k = int(iE.x * 255. + .5) * 5; if (k == 0) return true;
     float leaf = iE.y, age = iE.z * 255., own = floor(CE.x * 255. + .5), h = fract(own * .61803 + iS.w * 17.31), g = fract(own * .75488 + iS.w * 41.7 + .3), patchy = uLeafT[k + 2].w, pl = smoothstep(.15, .85, CE.w); bool big = mat == 10;
-    if ((mat < 3 || big) && (int(CE.w * 255. + .5) & 1) == 1 && fract(own * .38197 + iS.w * 5.3) * .98 < LATE - .01) return false;      // full and closed until the end of August; by the end of September these have gone (trees.cpp)
 #ifdef SHADOW
-    if ((mat < 3 || big) && fract(own * .23607 + iS.w * 11.9) > uLeafT[k + 3].w) return false;      // the sun finds more ways through a crown than flat boughs leave it: these throw no shade (shares of sunny ground, films of July and September)
+    bool plane = uLeafT[k + 3].w < .56; float thrown = plane ? .6 : 1.; if (plane) leaf = min(1., leaf * mix(1., 1.4, LATE));      // under the thinned planes of late September lies more shade than their leaves alone would throw: the twigs do the rest (shares of shade on the ground, sept 1590)
+#else
+    const float thrown = 1.;
+#endif
+    if ((mat < 3 || big) && (int(CE.w * 255. + .5) & 1) == 1 && fract(own * .38197 + iS.w * 5.3) * .98 < LATE * thrown - .01) return false;      // full and closed until the end of August; by the end of September these have gone (trees.cpp)
+#ifdef SHADOW
+    if ((mat < 3 || big) && fract(own * .23607 + iS.w * 11.9) > (plane ? mix(uLeafT[k + 3].w, 1., LATE) : uLeafT[k + 3].w)) return false;      // the sun finds more ways through a crown than flat boughs leave it: these throw no shade (shares of sunny ground, films of July and September)
 #endif
     vec2 l = (uv - floor(uv * 2.) * .5 - .002) / .496; int pic = -1;
     if (g < iE.w) { int f = int(uLeafT[k + 1].w + .5); mat = big ? 29 : f == 4 ? 28 : 27; pic = big ? (f == 0 ? 0 : 1) : f == 4 ? 3 : f; full = uLeafT[k + 4].rgb; tone.w = 9.;      // 9: a flower
