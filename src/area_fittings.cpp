@@ -58,7 +58,14 @@ void posts(World& w) {
     signProto(w, "call_pipe", {14, 50, 400}, [](MeshBuilder& b, int l) {      // the thin white pipe beside Dodge's ramp
         b.tint = {206, 206, 200}; b.cyl({0, 0, -.1f}, {0, 0, 2.62f}, .024f, .024f, l ? 6 : 14, M_PAINT); b.lathe({{0, 2.636f}, {.020f, 2.632f}, {.026f, 2.62f}}, l ? 6 : 14, {0, 0, 0}, M_PAINT); b.tint = BLACK; rbox(b, {-.040f, -.135f, 2.40f}, {.040f, .036f, 2.50f}, .005f, M_PAINT, l); lampAt(b, {0, -.160f, 2.45f}, l); if (l < 2) { b.tint = {168, 170, 168}; rbox(b, {-.075f, -.05f, .52f}, {.075f, .03f, .70f}, .006f, M_PAINT, l); } b.tint = {}; }, true, true);
 }
+// The drum of the sundial has twenty-four flat sides, one to each relief and rosette (owner's film, 1858); the model is round
+void flatSides(World& w) {
+    const int id = w.proto("sundial"); if (id < 0) return;
+    for (auto& m : w.protos[size_t(id)].lod) for (auto& v : m.v) { const float r = std::hypot(v.p.x, v.p.y); if (r < 1.10f || r > 1.27f || v.p.z < .20f) continue; const float a = std::atan2(v.p.y, v.p.x), s = PI / 12, q = a - PI / 2, d = q - s * std::floor(q / s + .5f), k = smoothstep(1.10f, 1.19f, r), f = 1 + (.9958f / std::cos(d) - 1) * k; v.p.x *= f; v.p.y *= f;
+        vec3 n = unpackN(v.n); if (std::fabs(n.z) < .7f) { const float c = std::cos(-d * k), e = std::sin(-d * k); n = {n.x * c - n.y * e, n.x * e + n.y * c, n.z}; v.n = packN(n); } }
+}
 void build(World& w) {
+    flatSides(w);
     w.put("inlay_college", {-.41f, -126.09f, w.groundZ(-.41f, -126.09f) + .004f}, PI);
     // in the soldier course before the stone, every 2.66 m, pairs round the band of brick beside the sundial and next to it (sept 60 to 64, 1880, 1882; the east half was only seen from far and is the mirror image)
     for (float x : {-21.69f, -19.04f, -16.39f, -13.72f, -11.04f, -8.39f, -7.42f, -5.79f, -4.82f, -2.62f}) for (float e : {x, -1.f - x}) w.put("step_light", {e, -119.66f, w.groundZ(e, -119.66f) + .004f}, hash2(int(e * 10), 3) % 7 * .9f);

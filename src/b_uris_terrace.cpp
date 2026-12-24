@@ -7,6 +7,7 @@ const Tint COPING{108, 106, 118}, LIME{150, 148, 150}, LEDGE{146, 144, 158}, PIE
 float vn(float x, uint32_t s) { const int i = int(std::floor(x)); const float t = x - i, u = t * t * (3 - 2 * t); return mix(h01(s, uint32_t(i + 4000)), h01(s, uint32_t(i + 4001)), u); }
 // a face with the runs of a hundred rains: dark under the ledge, in tongues of all lengths, a few of them white with lime. Colours lie in the vertices of a fine net
 void stained(Wall& f, float x0, float x1, float z0, float z1, float y, Tint t, float amount, uint32_t seed, float slab = 1.9f, Mat mt = UC) {
+    if (seed == 101 || seed == 121) { amount = .07f; t = {190, 184, 194}; mt = UC; }      // the long walls to the south are clean grey concrete in every film (sept 1202, 1210, 1278; kid 1472)
     auto& m = f.m; f.on(); const int nx = std::max(1, int((x1 - x0) / .065f + .5f)), nz = std::max(2, int((z1 - z0) / .17f + .5f)); std::vector<uint32_t> id(size_t(nx + 1) * (nz + 1));
     auto ss = [](float a, float b, float v) { v = clampf((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
     for (int i = 0; i <= nx; i++) {      // black right under the ledge, from there runs of every length with torn edges; thin white streaks of lime between them
