@@ -121,7 +121,7 @@ void lampProto(World& w, bool dark = false) {                                   
     w.addProto(std::move(P));
 }
 void globeLamp(World& w, vec2 c, float yaw, bool lit) {                     // the pair by Kent was dark on the evening of the walk
-    lampProto(w); const float z = w.groundZ(c.x, c.y); w.put("plaza_globelamp", {c.x, c.y, z}, yaw, 0, 0, {}, 1, -1, lit ? 0 : 10); if (lit) light(w, {c.x, c.y, z + 3.45f}, WARM, 2600, 13); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2});
+    lampProto(w); const float z = w.groundZ(c.x, c.y); w.put("plaza_globelamp", {c.x, c.y, z}, yaw, 0, 0, {}, 1, -1, lit ? 0 : 10); if (lit) light(w, {c.x, c.y, z + 3.45f}, WARM, 1700, 13); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2});
 }
 void railProtos(World& w) {
     if (w.proto("plaza_rail") >= 0) return; const float H = .87f;         // bars stand on the treads, so each is put at its own height and the arches between their heads climb with the rail
@@ -265,12 +265,13 @@ void flagFoot(World& w) {
     w.addProto(std::move(P)); }
     {   // wreath of laurel in green bronze on the south side of the west pole's die, open at the top (owner's film, 1708)
         Proto P; P.name = "flag_wreath"; P.nlod = 3; P.dist[0] = 9; P.dist[1] = 26; P.dist[2] = 90; P.radius = .3f; const float R = .175f;
-        for (int l = 0; l < 3; l++) { MeshBuilder b; b.frame({0, 0, 0}); const Tint VB{128, 178, 160};
+        for (int l = 0; l < 3; l++) { MeshBuilder b; b.frame({0, 0, 0}); const Tint VB{150, 196, 178};
             for (int s = -1; s <= 1; s += 2) { std::vector<vec3> stem; const int n = l == 0 ? 22 : l == 1 ? 12 : 7; auto at = [&](float t) { const float a = -PI / 2 + s * mixf(-.10f, PI - .22f, t); return vec3{R * std::cos(a), -.018f, R * std::sin(a)}; };
-                for (int k = 0; k <= n; k++) stem.push_back(at(float(k) / n)); b.tint = mul(VB, .62f); b.tube(stem, l ? .026f : .022f, l ? 5 : 8, M_BRONZE);
+                for (int k = 0; k <= n; k++) stem.push_back(at(float(k) / n)); b.tint = mul(VB, .62f); b.tube(stem, l ? .026f : .022f, l ? 5 : 8, M_VERDIGRIS);
                 for (int k = 0; k < n; k++) for (int row = 0; row < (l == 2 ? 1 : 3); row++) { const float t = (k + .5f + .33f * (row % 2)) / (n + .4f), e = (row - 1) * .62f, len = (l == 0 ? .066f : l == 1 ? .10f : .16f) * (1 - .25f * t), wd = l == 0 ? .0135f : l == 1 ? .021f : .040f; const vec3 q = at(t), d0 = normalize(at(t + .02f) - q), o0 = normalize(vec3{q.x, 0, q.z}); const vec3 d = normalize(d0 + o0 * (e * .75f)), sd = normalize(cross(d, vec3{0, -1, 0}));
-                    const vec3 c = q + o0 * (e * .021f) + vec3{0, -.016f + .006f * std::fabs(e), 0}, tip = c + d * len + vec3{0, -.008f, 0}, m = c + d * (len * .45f) + vec3{0, -.011f, 0}; b.tint = mul(VB, .86f + .20f * float((k * 7 + row * 5) % 5) / 4); for (int h = -1; h <= 1; h += 2) { const vec3 w1 = c + d * (len * .45f) + sd * (wd * h) + vec3{0, .004f, 0}; if (h > 0) { b.tri(c, w1, m, M_BRONZE); b.tri(m, w1, tip, M_BRONZE); } else { b.tri(c, m, w1, M_BRONZE); b.tri(m, tip, w1, M_BRONZE); } } } }
-            if (l < 2) { b.tint = mul(VB, .9f); for (int s = -1; s <= 1; s += 2) { b.tube({{0, -.036f, -R - .004f}, {s * .030f, -.044f, -R + .022f}, {s * .052f, -.036f, -R - .004f}, {s * .022f, -.040f, -R - .012f}}, .008f, 5, M_BRONZE); b.tube({{0, -.036f, -R - .008f}, {s * .030f, -.028f, -R - .040f}, {s * .058f, -.014f, -R - .046f}}, .007f, 5, M_BRONZE); } }
+                    const vec3 c = q + o0 * (e * .021f) + vec3{0, -.016f + .006f * std::fabs(e), 0}, tip = c + d * len + vec3{0, -.008f, 0}, m = c + d * (len * .45f) + vec3{0, -.011f, 0}; b.tint = mul(VB, .86f + .20f * float((k * 7 + row * 5) % 5) / 4); for (int h = -1; h <= 1; h += 2) { const vec3 w1 = c + d * (len * .45f) + sd * (wd * h) + vec3{0, .004f, 0}; if (h > 0) { b.tri(c, w1, m, M_VERDIGRIS); b.tri(m, w1, tip, M_VERDIGRIS); } else { b.tri(c, m, w1, M_VERDIGRIS); b.tri(m, tip, w1, M_VERDIGRIS); } } } }
+            if (l < 2) { b.tint = mul(VB, .9f); for (int s = -1; s <= 1; s += 2) { b.tube({{0, -.036f, -R - .004f}, {s * .030f, -.044f, -R + .022f}, {s * .052f, -.036f, -R - .004f}, {s * .022f, -.040f, -R - .012f}}, .008f, 5, M_VERDIGRIS); b.tube({{0, -.036f, -R - .008f}, {s * .030f, -.028f, -R - .040f}, {s * .058f, -.014f, -R - .046f}}, .007f, 5, M_VERDIGRIS); } }
+            if (l < 2) { b.tint = VB; b.tube({{-.004f, -.012f, -.105f}, {0, -.016f, 0}, {.004f, -.012f, .150f}}, .008f, 5, M_VERDIGRIS); b.tube({{.004f, -.016f, .148f}, {.006f, -.020f, .175f}, {.004f, -.012f, .205f}}, .016f, 6, M_VERDIGRIS); b.tube({{-.045f, -.012f, .125f}, {0, -.020f, .118f}, {.045f, -.012f, .125f}}, .009f, 5, M_VERDIGRIS); }      // a slender staff with a small eagle at its head stands in it
             b.tint = {}; P.lod[l] = std::move(static_cast<Mesh&>(b)); }
         w.addProto(std::move(P)); }
     // the die's east side (west pole) and west side (east pole). West: read from the film but for its last line, too small there and filled in from the giver's full name. East: only the number of lines and their widths can be seen; the words are put together from what is known of the gift (Class of 1881, 1906)
@@ -320,8 +321,8 @@ void stakes(World& w, std::vector<vec2> p, float pitch) {
 }
 // a flat steel grating let into a pavement, bars along x; hx, hy: half its size
 void smallGrating(World& w, vec2 c, float hx, float hy) {
-    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float e = .035f, a = .012f; auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), M_IRON); };
-    q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .004f, {186, 208, 212}); q(c.x - hx + e, c.y - hy + a, c.x + hx - e, c.y + hy - a, .0052f, {14, 17, 19}); const int n = int(hy * 97); for (int k = 0; k < n; k++) { const float y = c.y - hy + a + (2 * hy - 2 * a) * (k + .5f) / n; q(c.x - hx + e, y - .0045f, c.x + hx - e, y + .0045f, .0064f, {186, 208, 212}); } b.tint = {};
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float e = .035f, a = .012f; auto q = [&](float x0, float y0, float x1, float y1, float h, Tint t) { b.tint = t; auto P = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y) + h}; }; b.quad(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1), M_SASH); };
+    q(c.x - hx, c.y - hy, c.x + hx, c.y + hy, .004f, {132, 146, 152}); q(c.x - hx + e, c.y - hy + a, c.x + hx - e, c.y + hy - a, .0052f, {30, 34, 36}); const int n = int(hy * 97); for (int k = 0; k < n; k++) { const float y = c.y - hy + a + (2 * hy - 2 * a) * (k + .5f) / n; q(c.x - hx + e, y - .0045f, c.x + hx - e, y + .0045f, .0064f, {132, 146, 152}); } b.tint = {};
 }
 namespace {
 void brass(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet) {      // moulded brass rail on flat posts, railkit.cpp
@@ -380,7 +381,7 @@ void build(World& w) {
     // the steps down to South Lawn: a rail beside the kerb at either end (seconds 158 and 166)
     for (float x : {-20.15f, 19.2f}) { std::vector<vec3> t, f; const float zt = w.groundZ(x, -119.9f), zb = w.groundZ(x, -123.9f); auto Z = [&](float y) { return std::min(zt, mixf(zb, zt, (y + 123.75f) / 2.95f)) + .90f; }; t = {{x, -120.70f, zt + .90f}, {x, -121.30f, zt + .90f}, {x, -123.72f, Z(-123.72f)}, {x, -123.80f, Z(-123.80f) - .005f}}; for (float y : {-120.76f, -121.69f, -122.61f, -123.52f}) f.push_back({x, y, w.groundZ(x, y) - .03f}); brass(w, t, f); }
     // two gratings in the walk before the lawns (owner's film, 506 to 514 and 1880 to 1886)
-    { MeshBuilder& b = w.st; b.frame({0, 0, 0}); for (vec2 c : {vec2{5.60f, -115.80f}, vec2{-3.85f, -117.65f}}) smallGrating(w, c, .30f, .165f); b.tint = {}; }
+    { MeshBuilder& b = w.st; b.frame({0, 0, 0}); for (vec2 c : {vec2{-3.85f, -117.65f}}) smallGrating(w, c, .30f, .165f); b.tint = {}; }
     // College Walk steps: three brass rails, posts on the lower slab, on every second tread and on the landing, the rail curling over a hand before the lowest post (aerial of 2024; owner's film, 526 and 532)
     for (float x : {-33.0f, -.45f, 32.2f}) for (auto& s : w.stairR) if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) {
         const float u = (x - s.r[0]) / (s.r[2] - s.r[0]), za = mixf(s.a[0], s.a[1], u), zb = mixf(s.b[0], s.b[1], u), run = (s.r[3] - s.r[1]) / 9, H = .96f; auto T = [&](int k) { return mixf(za, zb, k / 9.f); }; std::vector<vec3> t, f; f.push_back({x, -88.55f, w.groundZ(x, -88.55f)}); for (int k : {2, 4, 6, 8}) f.push_back({x, s.r[1] + run * (k - .5f), T(k)}); f.push_back({x, -83.95f, w.groundZ(x, -83.95f)});
