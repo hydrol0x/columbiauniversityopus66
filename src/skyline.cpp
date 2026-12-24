@@ -15,7 +15,7 @@ extern "C" char* stbi_zlib_decode_malloc(const char* buffer, int len, int* outle
 namespace {
 struct FV { vec3 p; int8_t n[4]; uint8_t c[4]; uint16_t uv[2]; uint8_t e[4]; };      // e: sky it sees, seed, width of a bay and height of a floor in 1/40 m; c.a: what it is, see kind()
 static_assert(sizeof(FV) == 28, "skyline vertex");
-enum { WALL = 0, ROOF = 1, LAND = 2, WATER = 3, STEEL = 4, STREET = 5 }; const uint32_t ROADS = 30000;
+enum { WALL = 0, ROOF = 1, LAND = 2, WATER = 3, STEEL = 4, STREET = 5, LAMP = 6 }; const uint32_t ROADS = 30000;
 struct Mesh2 { std::vector<FV> v; std::vector<uint32_t> i; };
 struct Piece { uint32_t cell, first, n; bool back; };      // a run of indices of one building
 struct Cell { vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; uint32_t first = 0, n = 0, back = 0; };
@@ -129,6 +129,9 @@ void land(Maker& M, const std::vector<uint8_t>& vb, const std::vector<uint8_t>& 
     for (size_t k = 0; k < nt; k++) { const vec3 a = P(t[k * 3]), b = P(t[k * 3 + 1]), c = P(t[k * 3 + 2]), q = cross(b - a, c - a); for (int j = 0; j < 3; j++) { auto& o = flatN[key(t[k * 3 + size_t(j)])]; o = o + q; } } for (uint32_t k = 0; k < nv; k++) n[k] = normalize(flatN[key(k)] + vec3{0, 0, 1e-3f});
     const uint32_t base = uint32_t(M.m.v.size()); static const uint8_t col[3][3] = {{74, 73, 72}, {84, 78, 66}, {100, 104, 72}}; for (uint32_t k = 0; k < nv; k++) M.m.v.push_back(vtx(P(k), n[k], col[v[k].k % 3], LAND | v[k].k << 3, 0, 0, v[k].k ? 225 : std::hypot(v[k].x, v[k].y) < 5000 ? 120 : 200, 0, 40, 40));
     for (size_t k = 0; k < nt; k++) { const vec3 c = (P(t[k * 3]) + P(t[k * 3 + 1]) + P(t[k * 3 + 2])) * (1 / 3.f); M.begin(cellOf({c.x, c.y})); for (int j = 0; j < 3; j++) M.m.i.push_back(base + t[k * 3 + size_t(j)]); }
+    // the edge of the land goes down into the water, or the sky would shine through under it
+    { std::unordered_map<uint64_t, std::pair<int, std::pair<uint32_t, uint32_t>>> E; auto low = [&](uint32_t a) { return v[a].z < 45; }; for (size_t k = 0; k < nt; k++) for (size_t j = 0; j < 3; j++) { const uint32_t a = t[k * 3 + j], b = t[k * 3 + (j + 1) % 3]; if (!low(a) || !low(b)) continue; const uint64_t A = key(a), B = key(b); auto& e = E[(A < B ? A : B) * 0x9E3779B97F4A7C15ull ^ (A < B ? B : A)]; e.first++; e.second = {a, b}; }
+      static const uint8_t stone[3] = {92, 88, 84}; for (auto& e : E) if (e.second.first == 1) { const vec3 a = P(e.second.second.first), b = P(e.second.second.second); const vec2 d{b.x - a.x, b.y - a.y}; if (length(d) < .5f || std::hypot(a.x, a.y) > 9000) continue; const vec3 N = normalize(vec3{d.y, -d.x, 0}); M.begin(cellOf({a.x, a.y})); auto V = [&](vec3 p, float z) { return vtx({p.x, p.y, z}, N, stone, STEEL, 0, 0, 190, 0, 40, 40); }; M.quad(V(a, -.5f), V(b, -.5f), V(b, b.z), V(a, a.z)); } }
     const uint8_t w[3] = {40, 46, 45}; for (size_t k = 0; k < wb.size() / 12; k++) { const float x = rd<float>(wb, k * 12), y = rd<float>(wb, k * 12 + 4), s = rd<float>(wb, k * 12 + 8); M.begin(cellOf({x, y}) + 10000); auto C = [&](float a, float b) { return vtx({x + a * s, y + b * s, .5f}, {0, 0, 1}, w, WATER, 0, 0, 255, 0, 40, 40); }; M.quad(C(-1, -1), C(1, -1), C(1, 1), C(-1, 1)); }
     M.flush();
 }
@@ -150,8 +153,16 @@ void parked(Maker& M, vec3 p, vec2 d, uint32_t h) {      // a car at the kerb: b
         for (int k = 0; k < 4; k++) { const int j = (k + 1) & 3; const vec3 N = normalize(cross(lo[j] - lo[k], hi[k] - lo[k])); auto V = [&](vec3 q) { return vtx(q, N, wall, STEEL, 0, 0, 170, 0, 40, 40); }; M.quad(V(lo[k]), V(lo[j]), V(hi[j]), V(hi[k])); } auto V = [&](vec3 q) { return vtx(q, {0, 0, 1}, top, STEEL, 0, 0, 200, 0, 40, 40); }; M.quad(V(hi[0]), V(hi[1]), V(hi[2]), V(hi[3])); };
     box(c, c, -L, L, -L + .1f, L - .15f, W, W - .05f, .22f, H); box(glass, c, -L + .5f, L - .95f, -L + 1.1f, L - 1.75f, W - .08f, W - .25f, H, T);
 }
+// Lamps that are seen as points of light: along the walk on the Jersey shore and on the cables of the George Washington Bridge.
+void lamps(Maker& M, const Relief& R) {
+    auto one = [&](vec3 p, float r, const uint8_t* c) { const vec2 n = normalize(vec2{-p.x, -p.y}), s{-n.y, n.x}; M.begin(cellOf({p.x, p.y})); auto V = [&](float a, float b) { return vtx({p.x + s.x * a * r, p.y + s.y * a * r, p.z + b * r}, {n.x, n.y, 0}, c, LAMP, a + 1, b + 1, 255, 0, 40, 40); }; M.quad(V(-1, -1), V(1, -1), V(1, 1), V(-1, 1)); };
+    static const uint8_t warm[3] = {255, 208, 140}, cold[3] = {236, 240, 255};
+    for (float y = -4100; y < 4100; y += 42) { float z = 0, x = -1450; while (x > -2400 && !R.at({x, y}, z)) x -= 6; if (x <= -2400) continue; const uint32_t h = hash2(uint32_t(int(y)), 77); if ((h & 7) > 5) continue; for (float d : {8.f, 120.f + float(h >> 3 & 63)}) if (R.at({x - d, y + float(h >> 9 & 15)}, z) && z < 30) one({x - d, y + float(h >> 9 & 15), z + (d > 9 ? 8.f : 4.5f)}, 1.6f, warm); }
+    const vec2 A{-1135, 4739}, B{-2203, 4528}, d = normalize(B - A), n{-d.y, d.x}; const float span = length(B - A), deck = 65, top = 184; for (float s = -180; s < span + 180; s += 18) { const float t = s / span, z = s < 0 ? mixf(top, deck - 6, -s / 200) : s > span ? mixf(top, deck - 6, (s - span) / 190) : deck + 8 + (top - deck - 8) * 4 * (t - .5f) * (t - .5f); for (float o : {-16.f, 16.f}) one({A.x + d.x * s + n.x * o, A.y + d.y * s + n.y * o, z + 1.5f}, 2.2f, cold); }
+    M.flush();
+}
 void streets(Maker& M, const World& w, const std::vector<uint8_t>& vb, const std::vector<uint8_t>& ib) {
-    std::vector<uint8_t> f, r; size_t at = 4; if (!readFile(assetPath("assets/world/skyroad.pak"), f) || !block(f, at, r)) return; const Relief R(w, vb, ib); size_t np = 0, nc = 0;
+    std::vector<uint8_t> f, r; size_t at = 4; if (!readFile(assetPath("assets/world/skyroad.pak"), f) || !block(f, at, r)) return; const Relief R(w, vb, ib); lamps(M, R); size_t np = 0, nc = 0;
     for (size_t k = 0; k + sizeof(Road) <= r.size(); k += sizeof(Road)) { const Road q = rd<Road>(r, k); const vec2 A{q.ax, q.ay}, B{q.bx, q.by}, d = normalize(B - A); const float L = length(B - A), half = q.half * .25f, w0 = std::min(L / 2, q.c0 ? q.c0 * .25f + 9 : 0.f), w1 = std::min(L / 2, q.c1 ? q.c1 * .25f + 9 : 0.f); const int sort = q.kind & 3, lanes = std::min<int>(q.lanes, 15);
         auto run = [&](float s0, float s1, bool node, bool back) {      // back: counted from the far end, so that s is always the way from the crossing
             if (s1 - s0 < .1f) return; const vec2 O = back ? B : A, e = back ? d * -1.f : d, n{-e.y, e.x}; const float lt = (back ? q.right : q.left) * .25f, rt = (back ? q.left : q.right) * .25f; const bool ml = q.kind & (back ? 16 : 8), mr = q.kind & (back ? 8 : 16); const vec2 mid = O + e * ((s0 + s1) / 2); const bool near = !Skyline::mine(mid) || std::max(std::fabs(mid.x), std::fabs(mid.y)) < 1500; const float step = near ? 9.f : 25.f; const int m = std::max(1, int(std::ceil((s1 - s0) / step)));

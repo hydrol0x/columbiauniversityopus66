@@ -121,13 +121,13 @@ def arcbody(b, R, sec, a0, a1, joints, m, seg, core=("MARBLE", (150, 146, 142)))
         f = [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(n) for j in range(k)] + [tuple(range(k)), tuple(n * k + j for j in reversed(range(k)))]; b.add(v, f, mm)
     for u0, u1 in zip(ks, ks[1:]): piece(sec, u0 + g, u1 - g, max(1, L.seg(max(2, int(abs(u1 - u0) / seg)), 1)), m)
     if L.Q == 0: piece(offset(sec, .007), a0 + .01, a1 - .01, int((a1 - a0) / seg), core)
-EXR = 3.42
+EXR = 3.12      # 7.75 m over both ends: the film of September, 1088, 1130 and 1140, against the windows behind it
 def exedra_bench():
     b = B(40); A = pi / 2 - .050; n = 9; J = [-A + 2 * A * i / n for i in range(1, n)]; arcbody(b, EXR, BODY, -A, A, J, MARB, .05)
     put = lambda s, v: (lambda q: ((EXR + q[0] - .006) * sin(s / (EXR + .56)), (EXR + q[0] - .006) * cos(s / (EXR + .56)), q[1]))(back_at(v))
     if not L.Q:      # sizes from the film of October 2023 (1436 to 1444): the first line runs along nearly the whole seat
-        for l, cap, z, W in (("TO \u00b7 FELLOWSHIP \u00b7 AND \u00b7 LOVE \u00b7 OF \u00b7 ALMA \u00b7 MATER", .225, .775, 10.4), ("CLASS OF 1886 ARTS MINES POLITICAL SCIENCE 25TH ANNIVERSARY 1911", .108, .625, 6.75)):
-            k = cap / .70; v, t, _ = glyphs.text_mesh(l, SERIF, tracked(l, W, k), 2); x0, x1 = v[:, 0].min(), v[:, 0].max(); y0 = min(y for x, y in v.tolist() if x < x0 + .3); b.add([put((x - (x0 + x1) / 2) * k, z + (y - y0) * k) for x, y in v.tolist()], [tuple(q) for q in t.tolist()], ("MARBLE", (172, 166, 162)))
+        for l, cap, z, W in (("TO \u00b7 FELLOWSHIP \u00b7 AND \u00b7 LOVE \u00b7 OF \u00b7 ALMA \u00b7 MATER", .215, .775, 9.6), ("CLASS OF 1886 ARTS MINES POLITICAL SCIENCE 25TH ANNIVERSARY 1911", .104, .625, 6.25)):
+            k = cap / .70; v, t, _ = glyphs.text_mesh(l, SERIF, tracked(l, W, k), 2); x0, x1 = v[:, 0].min(), v[:, 0].max(); y0 = min(y for x, y in v.tolist() if x < x0 + .3); b.add([put((x - (x0 + x1) / 2) * k, z + (y - y0) * k) for x, y in v.tolist()], [tuple(q) for q in t.tolist()], ("MARBLE", (188, 183, 178)))
     for s in (-1, 1):           # the ends stand square to the walk: d runs outwards along x, the moulded face looks to -y
         with b.at(s * EXR, 0, 0, rx=90, sc=(s, 1, 1)):
             with b.at(0, 0, -.23): end_piece(b, .23, MARB, 1)
@@ -207,7 +207,11 @@ def goetze_paving():
 
 # the floor inside the exedra (film of October 2023, 1436 to 1444): a half disc in a ring, from which two sets of 24 curves run out and cross; pale marble, some stones rosy, some cool
 def exedra_paving():
-    b = B(40); R0, R1, R2, RS, Y0 = .90, 1.18, 3.0, 3.56, -.10; D = radians(15); TM = 1.5 * D; rng = np.random.default_rng(9)
+    b = B(40)
+    with b.at(0, 0, 0, sc=(.92, .92, 1)): exedra_floor(b)
+    return b
+def exedra_floor(b):
+    R0, R1, R2, RS, Y0 = .90, 1.18, 3.0, 3.56, -.10; D = radians(15); TM = 1.5 * D; rng = np.random.default_rng(9)
     rad = lambda th: R1 + (R2 - R1) * (max(0, th) / TM) ** (1 / 1.7); at = lambda r, a: (r * sin(a), r * cos(a)); N = (5, 2, 1)[L.Q]
     def tone(): c = rng.normal(0, 4); k = rng.random(); t = (232, 220, 220) if k < .34 else (222, 226, 226) if k < .6 else (231, 228, 222); return ("MARBLE", tuple(int(min(250, v + c)) for v in t))
     def lay(P, m=None):
