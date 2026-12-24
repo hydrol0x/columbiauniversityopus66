@@ -1,7 +1,7 @@
 // Dressed pale stone: Indiana limestone, pale terracotta and precast, marble. Fitted to 4K footage: the stones are smooth and even and are told apart by their tone; joints
 // are hairlines, except on the walls jointStyle() (world.cpp) names; dark runs start under mouldings, soot sits on ledges. vE.w: height of a course (1 = 2.55 m; below .02:
 // a wall whose joints do not show, Butler), vE.y: where the courses start, its lowest bit: open joints, vE.x: metres below a ledge (127 = 8 m).
-bool paleMat(int m) { return m == LIMEST || m == TERRAC || m == PALEST || m == ASHLARM || m == MARBLEM || m == E_JURA; }
+bool paleMat(int m) { return ISM(LIMEST) || ISM(TERRAC) || ISM(PALEST) || ISM(ASHLARM) || ISM(MARBLEM) || ISM(E_JURA); }
 // stones laid end to end, no two quite the same length (x counted in mean lengths): number of the stone that holds x, and how far x is from its two ends
 vec2 stoneIn(float x, float row, out vec2 e) {
     float c = floor(x), f = x - c, a = .42 * (hash12(vec2(c, row) + 3.7) - .5), b = 1. + .42 * (hash12(vec2(c + 1., row) + 3.7) - .5);
@@ -11,7 +11,7 @@ vec2 stoneIn(float x, float row, out vec2 e) {
 struct Stone { vec2 jd, h, bo; float open; };      // signed distance to the nearest upright and bed joint, two random numbers, place on the sheet
 // q: metres along the wall and up, ch: height of a course, ed: metres to the ends of the wall at +T and -T
 Stone layStone(int mat, vec2 q, float ch, float phase, vec2 ed) {
-    Stone s; float y = q.y / ch - phase, row = floor(y), f = y - row, L = mat == TERRAC ? clamp(ch * 1.6, .42, .66) : clamp(ch * 2., min(1.05, ch * 3.), max(1.7, ch * 1.3)); vec2 e, id = stoneIn(q.x / L + .5 * mod(row, 2.) + .16 * hash11(row * 3.1), row, e); e *= L;
+    Stone s; float y = q.y / ch - phase, row = floor(y), f = y - row, L = IS(TERRAC) ? clamp(ch * 1.6, .42, .66) : clamp(ch * 2., min(1.05, ch * 3.), max(1.7, ch * 1.3)); vec2 e, id = stoneIn(q.x / L + .5 * mod(row, 2.) + .16 * hash11(row * 3.1), row, e); e *= L;
     if (ed.x + ed.y > L * .9) {      // no slivers at the end of a wall: a last piece shorter than a third is one with the stone before it
         float c = L * .34; if (ed.x < e.y) { if (ed.x + e.x < c) { id.x -= 1.; e.x = 9.; } } else if (ed.x - e.y < c) e.y = 9.;
         if (ed.y < e.x) { if (ed.y + e.y < c) { id.x += 1.; e.y = 9.; } } else if (ed.y - e.x < c) e.x = 9.;
@@ -22,7 +22,7 @@ Stone layStone(int mat, vec2 q, float ch, float phase, vec2 ed) {
 void paleFace(int mat, bool ashlar, bool ledge, Stone s, vec2 q, vec3 gN, vec3 T, vec3 B, vec3 mean, float foot, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
     bool wall = abs(gN.z) < .5, clean = vE.w > 0. && vE.w < .02; vec2 qc = ashlar ? q * 1.6 + s.bo * 23. : q; float a = texture(uAlb, vec3(qc * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g;
     alb *= clamp(1. + (a / .53 - 1.) * .15, .9, 1.1) * (1. + .045 * (vnoise(qc * vec2(2.6, 3.4)) - .5) + .022 * (vnoise(qc * vec2(6.5, 11.) + 3.) - .5));
-    if (mat == MARBLEM) { vec2 g = qc + vec2(.3, .13) * vec2(vnoise(qc * 1.9), vnoise(qc * 1.9 + 7.)); g = vec2(g.x * .97 + g.y * .26, g.y * .97 - g.x * .26); float c = smoothstep(.38, .72, vnoise(qc * vec2(1.3, 2.3) + 9.)), v = smoothstep(.60, .92, vnoise(g * vec2(1.4, 21.)) * .7 + vnoise(g * vec2(4.7, 57.) + 3.) * .3), v2 = smoothstep(.62, .9, vnoise(g * vec2(7., 19.) + 11.) * .65 + vnoise(g * vec2(23., 41.)) * .35);
+    if (IS(MARBLEM)) { vec2 g = qc + vec2(.3, .13) * vec2(vnoise(qc * 1.9), vnoise(qc * 1.9 + 7.)); g = vec2(g.x * .97 + g.y * .26, g.y * .97 - g.x * .26); float c = smoothstep(.38, .72, vnoise(qc * vec2(1.3, 2.3) + 9.)), v = smoothstep(.60, .92, vnoise(g * vec2(1.4, 21.)) * .7 + vnoise(g * vec2(4.7, 57.) + 3.) * .3), v2 = smoothstep(.62, .9, vnoise(g * vec2(7., 19.) + 11.) * .65 + vnoise(g * vec2(23., 41.)) * .35);
         alb *= 1.03 + .07 * (vnoise(qc * vec2(.9, 2.1) + 4.) - .5) - vec3(.30, .29, .25) * v * c - vec3(.24, .23, .20) * v2 * smoothstep(.5, .85, vnoise(qc * vec2(2.3, 3.) + 2.)); }
     if (wall) {
         float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55));
