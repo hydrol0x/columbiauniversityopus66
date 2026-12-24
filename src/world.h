@@ -119,6 +119,7 @@ void cepsrGround(World& w);                  // the edges of the two street terr
 void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
 void grantGround(World& w);                  // terrace, steps and plaza of Grant's Tomb (b_grant.cpp)
 void closeGround(World& w);                  // the close of the cathedral (b_close.cpp)
+void dodgeGymGround(World& w);               // stairs and floor of the way down to the fitness centre (area_dodgegym.cpp)
 void unionGround(World& w);                  // quadrangle and beds of Union Seminary (b_union.cpp)
 void barnardGround(World& w);                // the yard of Barnard Hall and the street in front of it (b_barnard.cpp)
 void lernerGround(World& w);                 // the sloping passage beside Lerner Hall and the paving round it (b_lerner.cpp)
