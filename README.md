@@ -65,7 +65,8 @@ runs the same without the step that draws the depth of nearby buildings first. T
 ## Sound
 
 What is heard depends on place, hour, date and weather like what is seen (`src/sound_world.cpp`): the avenues, more or less behind buildings, the 1 train under Broadway and on its steel over 125th Street, sirens, aeroplanes, roof plant, fountains while they run, birds by season and hour from trees that stand there, cicadas and crickets in late summer, wind in leaves or bare twigs, rain, thunder after its lightning, the hour from Riverside Church, and the walker's own steps by the surface underfoot. Buildings muffle, courts echo (rays against the collision mesh, two or three a frame), distance dulls.
-Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`) runs on the sound card's thread and takes about 2 % of one core; without a sound card the walk is silent, `--silent` leaves the sound out. Recordings are public domain (CC0), cut by `tools/cook_sound.py`; `assets/sound/SOURCES.md` names each. To check without a loudspeaker,
+The walker weighs what people weigh and wears sneakers: a step is one soft touch that runs into the roll of the sole, cooked for 18 grounds and for walking, running, stairs up and stairs down (`tools/cook_steps.py`; `SHOE=B` or `C` in front of `tools/cook_sound.py` gives a flat casual shoe or whole recorded steps, `tests/feel.txt` plays all grounds). Cars, buses and their doors are those one sees.
+Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`) runs on the sound card's thread and takes about 1.5 % of one core; without a sound card the walk is silent, `--silent` leaves the sound out. Recordings are public domain (CC0), cut by `tools/cook_sound.py`; `assets/sound/SOURCES.md` names each. To check without a loudspeaker,
 
 ```bash
 ./build/morningside --listen tests/listen.txt walk.wav
@@ -166,6 +167,7 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 
 - Building shells: NYC 3D Building Model and building footprints (NYC Open Data). Street trees: NYC Parks. Terrain: NYC lidar elevation.
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
+- The city beyond (`src/skyline.cpp`, `tools/cook_skyline.py`, `tools/cook_skyland.py`): outlines, heights, water, parks and bridges from the Overture Maps Foundation (© OpenStreetMap contributors and others, ODbL), roofs and years from the NYC 3D Building Model and building footprints (NYC Open Data), street trees from NYC Parks, terrain tiles from USGS elevation data.
 - Aerial used for layout only: New York State orthoimagery.
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
 - The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
