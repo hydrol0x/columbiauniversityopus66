@@ -177,9 +177,10 @@ struct Lerner {
         // the bed's kerb, the steps, terrace, gate, area fence and camera pole at Furnald's south end, and its lawn edging are in b_furnald.cpp
         // the low walls round the bed on the lawn side are in area_southwest.cpp
         // bins, tables
-        auto P = [&](const char* s, float x, float y, float yaw) { w.put(s, {x, y, gz(x, y)}, yaw); }; for (float y : {-204.32f, -203.42f, -202.52f}) P("trash_campus", -54.02f, y, PI / 2); P("mailbox", -54.0f, -205.55f, PI / 2); for (float x : {-64.0f, -64.8f}) P("trash_campus", x, -195.5f, .1f);
+        auto P = [&](const char* s, float x, float y, float yaw) { w.put(s, {x, y, gz(x, y)}, yaw); }; for (float y : {-204.32f, -203.42f, -202.52f}) P("trash_campus", -54.02f, y, PI / 2); P("mailbox", -54.0f, -205.55f, PI / 2); P("trash_campus", -63.85f, -195.5f, .1f);
         { Proto p; MeshBuilder k; k.tint = BLK; k.box({-.55f, -.42f, .06f}, {.55f, .42f, 1.02f}, M_IRON); k.box({-.62f, -.49f, 1.02f}, {.62f, .49f, 1.12f}, M_IRON); for (float x = -.52f; x < .56f; x += .13f) for (float s : {-1.f, 1.f}) k.box({x - .035f, s * .45f - .02f, .06f}, {x + .035f, s * .45f + .02f, 1.02f}, M_IRON, 16 | 32); for (float y = -.38f; y < .4f; y += .126f) for (float s : {-1.f, 1.f}) k.box({s * .58f - .02f, y - .035f, .06f}, {s * .58f + .02f, y + .035f, 1.02f}, M_IRON, 16 | 32); p.name = "bin_square"; p.lod[0].v = k.v; p.lod[0].i = k.i; p.nlod = 1; p.dist[0] = 220; p.radius = 1; p.collide = true; w.addProto(std::move(p)); }
-        for (vec2 q : {vec2{-51.95f, -214.1f}, vec2{-51.95f, -220.7f}, vec2{-51.95f, -227.0f}}) { P("bin_square", q.x, q.y, PI / 2); const float z = gz(q.x, q.y) + 1.02f; plant(w, "open", q.x, q.y, .72f, 1.75f, {}, z); plant(w, "open", q.x + .12f, q.y - .15f, .5f, 1.35f, {}, z); } m.tint = {};
+        { const vec2 q{-65.45f, -195.34f}; P("bin_square", q.x, q.y, .05f); const float z = gz(q.x, q.y); plant(w, "open", q.x, q.y, 1.05f, 2.55f, {}, z + .95f); plant(w, "open", q.x - .1f, q.y + .05f, .75f, 1.9f, {}, z + .95f); }      // under the wall of glass bricks (186); its ivy: area_clutter.cpp
+        for (vec2 q : {vec2{-53.80f, -211.2f}, vec2{-53.80f, -215.4f}, vec2{-53.80f, -223.1f}}) { P("bin_square", q.x, q.y, PI / 2); const float z = gz(q.x, q.y) + 1.02f; plant(w, "open", q.x, q.y, .72f, 1.75f, {}, z); plant(w, "open", q.x + .12f, q.y - .15f, .5f, 1.35f, {}, z); } m.tint = {};
     }
 };
 }  // namespace

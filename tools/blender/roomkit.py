@@ -25,6 +25,12 @@ def mat(col, rough=.6, kind=None, metal=0, scale=1, paint=False, emit=0):      #
         elif kind == 'stone': mp.inputs['Scale'].default_value = (scale,) * 3; ramp(nz(1.3, 12, 2.2).outputs[0], .35, .65, .35)
         elif kind == 'marble':      # slabs with open joints (rough says how blank), soft clouds and a few thin veins
             t = nz(.9 * scale, 9, .9); v = nz(1.6 * scale, 6, 1.4); ab = N.new('ShaderNodeMath'); ab.operation = 'SUBTRACT'; ab.inputs[1].default_value = .5; L.new(v.outputs[0], ab.inputs[0]); a2 = N.new('ShaderNodeMath'); a2.operation = 'ABSOLUTE'; L.new(ab.outputs[0], a2.inputs[0]); a3 = N.new('ShaderNodeMapRange'); a3.inputs[1].default_value = 0; a3.inputs[2].default_value = .035; a3.inputs[3].default_value = .30; a3.inputs[4].default_value = 0; L.new(a2.outputs[0], a3.inputs[0]); c4 = N.new('ShaderNodeMapRange'); c4.inputs[1].default_value = .3; c4.inputs[2].default_value = .7; c4.inputs[3].default_value = .52; c4.inputs[4].default_value = .82; L.new(t.outputs[0], c4.inputs[0]); a5 = N.new('ShaderNodeMath'); a5.operation = 'SUBTRACT'; L.new(c4.outputs[0], a5.inputs[0]); L.new(a3.outputs[0], a5.inputs[1]); L.new(a5.outputs[0], mix.inputs[0])
+        elif kind == 'verd':      # green Connemara marble: clouds from nearly black to moss, torn by many white and pale green veins, wide and hair thin
+            mp.inputs['Scale'].default_value = (scale, scale, scale * .55); mp.inputs['Rotation'].default_value = (.5, .35, 0)
+            def op(o, a, b): q = N.new('ShaderNodeMath'); q.operation = o; [L.new(x, q.inputs[i]) if hasattr(x, 'node') else setattr(q.inputs[i], 'default_value', x) for i, x in enumerate((a, b))]; return q.outputs[0]
+            def vein(sc, w, s, dist): r = N.new('ShaderNodeMapRange'); L.new(op('ABSOLUTE', op('SUBTRACT', nz(sc, 7, dist).outputs[0], .5), 0), r.inputs[0]); r.inputs[1].default_value = 0; r.inputs[2].default_value = w; r.inputs[3].default_value = s; r.inputs[4].default_value = 0; return r.outputs[0]
+            c5 = N.new('ShaderNodeMapRange'); c5.inputs[1].default_value = .35; c5.inputs[2].default_value = .75; c5.inputs[3].default_value = 0; c5.inputs[4].default_value = .16; L.new(nz(2.2, 9, 1.2).outputs[0], c5.inputs[0])
+            br_ = op('GREATER_THAN', nz(1.1, 3).outputs[0], .46); L.new(op('MAXIMUM', op('MAXIMUM', op('MULTIPLY', vein(1.3, .022, .85, 2.2), br_), vein(3.4, .016, .42, 1.8)), c5.outputs[0]), mix.inputs[0]); mix.inputs[6].default_value = (*col, 1); mix.inputs[7].default_value = (.46, .52, .44, 1)
         else:      # plaster, cloth: uneven
             mp.inputs['Scale'].default_value = (scale,) * 3; t = nz(60 if kind == 'cloth' else 1.4, 6); ramp(t.outputs[0], 0, 1, .2 if kind == 'cloth' else .45, .8)
             if kind == 'cloth': bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .4; L.new(t.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], I['Normal'])
@@ -162,6 +168,19 @@ def bed(w=.95, l=2.0, c=(.35, .40, .50), a=0, frame=None):      # head at y = 0,
 def shade(x, y, z, r=.17, h=.22, e=9, c=SOFT, taper=.72):      # a cloth shade, lit from inside, its foot at z
     with at(x, y, z): lathe([(r, 0), (r * taper, h)], lamp(c, e), 24)
 def floorlamp(x, y, h=1.6, e=9, c=WARM): k = metal((.1, .09, .08)); cyl(x, y, 0, .025, .14, k); rod((x, y, .02), (x, y, h - .15), .012, k); shade(x, y, h - .22, .2, .26, e, c)
+def bust(x, y, z, m, h=.95):      # a helmeted goddess, looking towards -y: simple bodies melted into one and smoothed
+    s = h / .95; parts = []
+    def e(p, r, rx=0, rz=0): bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, location=(0, 0, 0)); o = bpy.context.object; o.data.transform(Matrix.Translation(Vector(p)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Diagonal((*r, 1))); parts.append(o)
+    e((0, .01, .05), (.105, .095, .06)); e((0, .01, .15), (.125, .10, .13)); e((0, .02, .27), (.185, .115, .13)); e((0, .02, .345), (.13, .088, .085)); e((0, .01, .47), (.062, .066, .13))
+    for q in (-1, 1): [e((q * (.05 + .034 * i), .025, .405 - .0032 * i * i), (.062, .070 - .003 * i, .056)) for i in range(6)]      # shoulders falling away from the neck
+    for j in range(5):      # the cloak hangs in curves from shoulder to shoulder, each lower and wider than the last
+        for i in range(25): u = (i - 12) / 12; e((u * (.115 + .017 * j), -.075 - .032 * math.cos(u * 1.4) + .055 * u * u - .004 * j, .385 - .012 * j - (.045 + .034 * j) * (1 - u * u)), (.017, .013, .011))
+    e((0, .0, .635), (.080, .098, .105)); e((0, -.035, .575), (.055, .062, .058)); e((0, -.100, .625), (.0125, .022, .036), -.25); e((0, -.084, .665), (.058, .022, .014)); e((0, -.092, .580), (.024, .014, .009)); e((0, -.082, .548), (.022, .020, .018)); [e((q * .036, -.074, .612), (.022, .020, .024)) for q in (-1, 1)]
+    [e((q * .078, .03, .56 - .035 * i), (.026, .040, .034)) for q in (-1, 1) for i in range(4)]
+    e((0, .022, .705), (.098, .128, .092), -.35); e((0, -.075, .728), (.076, .052, .022), .5); [e((0, .02 + .135 * math.sin(a), .70 + .135 * math.cos(a)), (.017, .036, .034), -a) for a in [-.55 + .2 * i for i in range(14)]]
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in parts]; bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); o = bpy.context.object
+    q = o.modifiers.new('r', 'REMESH'); q.mode = 'VOXEL'; q.voxel_size = .0065; q.use_smooth_shade = True; q = o.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = 5
+    o.data.materials.clear(); o.data.materials.append(m); o.matrix_world = _T[-1] @ Matrix.Translation((x, y, z)) @ Matrix.Scale(s, 4); return o
 def tablelamp(x, y, z, e=9, c=WARM, k=1):
     with at(x, y, z, 0, k): lathe([(.07, 0), (.075, .02), (.02, .05), (.06, .14), (.05, .22), (.012, .28), (.012, .34)], mat(R.choice([(.6, .55, .45), (.1, .2, .25), (.3, .1, .06)]), .25)); shade(0, 0, .29, .16, .2, e, c)
 def tube(x, y, z, l=1.2, e=22, c=COOL, along='x', top=None):      # a hung fluorescent fitting
