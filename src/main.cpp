@@ -1,13 +1,17 @@
 #include <filesystem>
 #include <iostream>
 #include <sstream>
+#include <thread>
 // Entry point: window, input, walking, HUD, and the headless --shots / --bake tools.
 #include "bake.h"
 #include "bench.h"
+#include "fall.h"
 #include "player.h"
 #include "pad.h"
 #include "lettering.h"
+#include "panel.h"
 #include "render.h"
+#include "traffic.h"
 #include "hdr.h"
 #include "meter.h"
 #include "robot.h"
@@ -19,12 +23,13 @@
 #endif
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+const int kReady = W_WET + 1;      // weathers that can be chosen
 struct App {
-    World w; Renderer r; Camera cam; Player me; GLFWwindow* win = nullptr; double last = 0, mx = 0, my = 0; bool grabbed = false, hud = true, help = true; float fps = 60; int keyPrev[512] = {0}; float place = 0; std::string placeName; bool night = false; float clock = 0 /* seconds for which the clock bar is still shown */, held = 0; int want = 0; Moment wantAt;      // the light a web page is still downloading: a preset, or with -1 a moment
+    World w; Renderer r; Camera cam; Player me; GLFWwindow* win = nullptr; double last = 0, mx = 0, my = 0; bool grabbed = false, hud = true, help = true; float fps = 60; int keyPrev[512] = {0}; float place = 0; std::string placeName; int lookNo = 0; int limit = 0 /* at most 30, 60, 120 pictures a second; 0: no limit */; bool vsync = true; bool night = false; float clock = 0 /* seconds for which the clock bar is still shown */, held = 0; int want = 0; Moment wantAt;      // the light a web page is still downloading: a preset, or with -1 a moment
 };
 static App* A;
 static bool gHeadless = false; static int gFake[512] = {0};      // scripted keys for --walk
-static bool down(App& a, int k) { return gHeadless ? gFake[k] != 0 : glfwGetKey(a.win, k) == GLFW_PRESS; }
+static bool down(App& a, int k) { return gHeadless ? gFake[k] != 0 : (k == GLFW_KEY_F12 || !panel::takes(k)) && glfwGetKey(a.win, k) == GLFW_PRESS; }
 static std::string gStage;
 static void stage(World& w) { float x = 0; size_t p = 0; while (p < gStage.size()) { size_t e = gStage.find(',', p); if (e == std::string::npos) e = gStage.size(); std::string n = gStage.substr(p, e - p); p = e + 1; int k = w.proto(n); if (k < 0) { fprintf(stderr, "no model %s\n", n.c_str()); continue; } float r = w.protos[k].radius * .8f; x += r; w.put(k, {x, -900, 200}); x += r + .5f; } w.st.frame({0, 0, 0}); w.st.tint = {150, 150, 150}; w.st.box({-20, -940, 199}, {x + 20, -860, 200}, M_CONCRETE); w.st.tint = {}; }
 void longStones(Mesh& m);      // world.cpp
@@ -39,21 +44,45 @@ static void choosePreset(App& a, int k) {
 #ifdef __EMSCRIPTEN__
     a.want = k; if (EM_ASM_INT({ return Module.needLight($0) ? 1 : 0; }, kPresets[k].moment ? 1 : 0)) return;      // the page downloads the light of the overcast looks (0) or of the free clock (1) and calls web_light when it is here
 #endif
-    a.r.dayForced = gDay; a.r.setPreset(k);
+    a.r.dayForced = gDay; a.r.setPreset(k); a.lookNo = k;
 }
 // The clock, the calendar and the weather by hand: [ ] move the hour, with Shift the date, V the weather. The first touch starts from the hour that the present look shows.
 static Moment startMoment(App& a) { return a.r.day.on ? a.r.day.m : Moment{361, a.r.look.base ? 16.7f : 15.25f, W_OVERCAST}; }
+Moment momentShown() { return A ? startMoment(*A) : Moment{}; }
 static void setMoment(App& a, const Moment& m) {
 #ifdef __EMSCRIPTEN__
     if (EM_ASM_INT({ return Module.needLight($0) ? 1 : 0; }, 1)) { a.want = -1; a.wantAt = m; return; }
 #endif
-    a.r.setMoment(m); a.clock = 3.5f;
+    a.r.setMoment(m); a.lookNo = -1; a.clock = panel::open() ? 0 : 3.5f;
 }
 static void clockKeys(App& a, float dt) {
     const bool sh = down(a, GLFW_KEY_LEFT_SHIFT) || down(a, GLFW_KEY_RIGHT_SHIFT); const float d = float(down(a, GLFW_KEY_RIGHT_BRACKET)) - float(down(a, GLFW_KEY_LEFT_BRACKET)); a.clock = std::max(0.f, a.clock - dt); a.held = d != 0 ? std::min(1.f, a.held + dt * 1.6f) : 0;      // starts slowly, so that a tap moves a few minutes
     if (d != 0) { Moment m = startMoment(a); if (sh) m.day += d * dt * mixf(2, 24, a.held); else { m.hour += d * dt * mixf(.12f, 1.1f, a.held); if (m.hour >= 24) { m.hour -= 24; m.day += 1; } if (m.hour < 0) { m.hour += 24; m.day -= 1; } } setMoment(a, m); }
-    if (pressed(a, GLFW_KEY_V)) { Moment m = startMoment(a); m.weather = a.r.day.on ? (m.weather + 1) % W_COUNT : m.weather; setMoment(a, m); }
+    if (pressed(a, GLFW_KEY_V)) { Moment m = startMoment(a); if (a.r.day.on) do m.weather = (m.weather + 1) % kReady; while (m.day > 105 && m.day < 310 && (m.weather == W_FLURRY || m.weather == W_SNOW || m.weather == W_WHITE)); setMoment(a, m); }
 }
+// The rows of the settings panel (panel.h) that belong to nobody else.
+static void settings(App& a) {
+    panel::title([&a] { const std::string n = momentName(startMoment(a)); return n.substr(0, n.rfind(',')); }, [&a] { std::string n = weatherName(startMoment(a).weather); n[0] = char(toupper(n[0])); return n + ", wind " + windWords(weatherNow().mean); });
+    panel::style("Day of the year", panel::MONTHS); panel::style("Time of day", panel::HOURS); panel::style("Weather", panel::SKIES);
+    panel::slider("Weather", "Day of the year", [&a] { return startMoment(a).day; }, [&a](float v) { Moment m = startMoment(a); m.day = v; setMoment(a, m); }, 1, 365.9f, 1, [](float v) { const std::string n = momentName({v, 0, 0}); return n.substr(0, n.find(',')); }, "Shift [ ]");
+    panel::slider("Weather", "Time of day", [&a] { return startMoment(a).hour; }, [&a](float v) { Moment m = startMoment(a); m.hour = std::min(v, 23.99f); setMoment(a, m); }, 0, 24, .25f, [](float v) { const std::string n = momentName({1, v, 0}); return n.substr(n.find(',') + 2, n.rfind(',') - n.find(',') - 2); }, "[ ]");
+    std::vector<std::string> sky; for (int k = 0; k < kReady; k++) { sky.push_back(weatherName(k)); sky[k][0] = char(toupper(sky[k][0])); } panel::choice("Weather", "Weather", sky, [&a] { return startMoment(a).weather; }, [&a](int k) { Moment m = startMoment(a); m.weather = k; setMoment(a, m); }, "V");
+    panel::slider("Weather", "Wind", [] { return weatherNow().mean; }, [](float v) { askWind(v); }, 0, 16, .5f, windWords); panel::toggle("Weather", "Changes by itself", weatherRuns, letWeatherRun);
+    std::vector<std::string> looks; for (int k = 0; k < kPresetCount; k++) looks.push_back(std::to_string(k + 1) + "  " + kPresets[k].name); panel::choice("Weather", "Ready-made lights", looks, [&a] { return a.lookNo; }, [&a](int k) { choosePreset(a, k); }, "1 to 6");
+    panel::slider("Graphics", "Render scale", [&a] { return a.r.scale; }, [&a](float v) { if (std::fabs(v - a.r.scale) > .02f) a.r.resize(a.r.W, a.r.H, v); }, .4f, 1.5f, .05f, panel::percent, "+ -"); panel::slider("Graphics", "Brightness", [&a] { return a.r.expoBias; }, [&a](float v) { a.r.expoBias = v; }, -2, 2, .1f, [](float v) { char b[24]; snprintf(b, sizeof b, "%+.1f stops", v); return std::string(b); }, ", .");
+    panel::toggle("Graphics", "Reflections", [&a] { return a.r.ssrOn; }, [&a](bool on) { a.r.ssrOn = on; }, "R"); panel::toggle("Graphics", "Winter covers on hedges", [&a] { return a.r.showDay(); }, [&a](bool on) { a.r.dayOn = on; }, "T"); panel::toggle("Graphics", "Help at the left", [&a] { return a.help; }, [&a](bool on) { a.help = on; }, "H");
+    panel::slider("Graphics", "Detail distance", [&a] { return a.r.instRange; }, [&a](float v) { a.r.instRange = v; }, .6f, 2, .1f, panel::percent); panel::slider("Graphics", "Field of view", [&a] { return a.me.set.fov; }, [&a](float v) { a.me.set.fov = v; }, 45, 80, 1, [](float v) { return panel::number(std::round(v)) + " degrees"; });
+#ifndef __EMSCRIPTEN__
+    panel::toggle("Graphics", "Full screen", [&a] { return glfwGetWindowMonitor(a.win) != nullptr; }, [&a](bool on) { static int r[4] = {80, 80, 1280, 800}; if (on == (glfwGetWindowMonitor(a.win) != nullptr)) return; if (on) { glfwGetWindowPos(a.win, r, r + 1); glfwGetWindowSize(a.win, r + 2, r + 3); GLFWmonitor* m = glfwGetPrimaryMonitor(); const GLFWvidmode* v = m ? glfwGetVideoMode(m) : nullptr; if (v) glfwSetWindowMonitor(a.win, m, 0, 0, v->width, v->height, v->refreshRate); } else glfwSetWindowMonitor(a.win, nullptr, r[0], r[1], r[2], r[3], 0); glfwSwapInterval(a.vsync); });
+    panel::toggle("Graphics", "Vertical sync", [&a] { return a.vsync; }, [&a](bool on) { a.vsync = on; glfwSwapInterval(on); }); panel::choice("Graphics", "Frame limit", {"None", "30", "60", "120"}, [&a] { return a.limit; }, [&a](int k) { a.limit = k; }, "", 4); panel::onQuit([&a] { glfwSetWindowShouldClose(a.win, 1); });
+#endif
+    for (int k : {SND_MASTER, SND_AMBIENCE, SND_STEPS}) panel::slider("Sound", soundRowName(k), [k] { return soundGet(k); }, [k](float v) { soundSet(k, v); }, 0, 1, .05f, panel::percent); panel::toggle("Sound", soundRowName(SND_MUTE), [] { return soundGet(SND_MUTE) > .5f; }, [](bool on) { soundSet(SND_MUTE, on); }, "N");
+    panel::slider("Controls", "Mouse", [&a] { return a.me.set.mouse; }, [&a](float v) { a.me.set.mouse = v; }, .2f, 3, .05f, panel::percent); panel::toggle("Controls", "Fly", [&a] { return a.me.s.flying; }, [&a](bool on) { a.me.fly(on); }, "F"); panel::dontKeep("Fly");
+    static const char* K[][2] = {{"W A S D", "walk"}, {"Shift", "jog, twice to sprint"}, {"left Alt", "walk slowly"}, {"Space", "jump, climb"}, {"X", "crouch"}, {"Z", "everything faster"}, {"C, wheel", "camera behind the shoulder"}, {"Tab", "next place"}, {"F, E and Q", "fly, up and down"}, {"M", "day, hour and weather"}, {"[ and ]", "clock, with Shift the date"}, {"V", "next weather"}, {"1 to 6", "ready-made lights"}, {", and .", "darker, brighter"}, {"+ and -", "render scale"}, {"J", "HDR"}, {"T, R", "winter covers, reflections"}, {"N", "sound off and on"}, {"H", "help at the left"}, {"Esc", "this menu"}}; for (auto& q : K) panel::hint("Keys", q[0], q[1]);
+    panel::toggle("Graphics", "HDR", hdrAsked, hdrAsk, "J"); panel::dontKeep("HDR"); panel::slider("Graphics", "Brightest light in HDR", hdrLimit, hdrSetLimit, 1.5f, 8, .5f, [](float v) { char b[32]; snprintf(b, sizeof b, "%.1f x white", v); return std::string(b); }); panel::note("Graphics", hdrStatus);
+}
+static float penText(std::vector<float>& o, float x, float y, float px, const std::string& s, const float c[4], bool measure);
+static void lookRound(App& a, bool on) { a.grabbed = on; glfwSetInputMode(a.win, GLFW_CURSOR, on ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL); if (on) glfwGetCursorPos(a.win, &a.mx, &a.my); }      // the mouse belongs to the view, or to the panel
 // The gamepad: left stick to walk (as fast as it is pushed), right stick to look, A jump, B crouch, right trigger or bumper to jog, left stick pressed to sprint, Y the camera.
 static void padKeys(App& a, Intent& in, float dt) {
     Pad p; if (!readPad(p)) return; static Pad was; auto bend = [](float x, float y) { const float l = std::sqrt(x * x + y * y), k = l < .14f ? 0 : std::min(1.f, (l - .14f) / .8f) / l; return vec2{x * k, y * k}; };
@@ -77,27 +106,37 @@ static float text(std::vector<float>& o, float x, float y, float px, const std::
     if (fontMeta.t == Json::Null) fontMeta = Json::parse(readText(assetPath("assets/ui/font.json"))); float k = px / fontMeta["size"].f(48), W = fontMeta["w"].f(1), H = fontMeta["h"].f(1); auto& G = fontMeta["glyphs"]; float x0 = x;
     for (unsigned char ch : s) { auto& g = G[size_t(std::min(94, std::max(0, ch - 32)))]; float gx = g[0].f(), gy = g[1].f(), gw = g[2].f(), gh = g[3].f(), ox = g[4].f(), oy = g[5].f(), ad = g[6].f(); if (!measure && gw > 0) { float X0 = x + ox * k, Y0 = y + oy * k, X1 = X0 + gw * k, Y1 = Y0 + gh * k, u0 = gx / W, v0 = gy / H, u1 = (gx + gw) / W, v1 = (gy + gh) / H; float q[6][4] = {{X0, Y0, u0, v0}, {X1, Y0, u1, v0}, {X1, Y1, u1, v1}, {X0, Y0, u0, v0}, {X1, Y1, u1, v1}, {X0, Y1, u0, v1}}; for (auto& r : q) o.insert(o.end(), {r[0], r[1], r[2], r[3], col.x, col.y, col.z, col.w}); } x += ad * k; } return x - x0;
 }
+static float penText(std::vector<float>& o, float x, float y, float px, const std::string& s, const float c[4], bool measure) { return text(o, x, y, px, s, {c[0], c[1], c[2], c[3]}, measure); }
 static void drawHud(App& a, int w, int h, float dt) {
     std::vector<float> v; float k = std::max(1.f, h / 900.f); vec4 c{1, 1, 1, .92f}, sh{0, 0, 0, .55f}; auto T = [&](float x, float y, float px, const std::string& s, float al = 1) { text(v, x + k, y + k, px, s, {0, 0, 0, sh.w * al}); text(v, x, y, px, s, {1, 1, 1, c.w * al}); };
-    if (a.help) { const char* L[] = {"W A S D to walk, mouse to look", "Shift to jog, twice to sprint, Space to jump and climb", "C or the wheel for the camera, X to crouch, Z to go faster", "F to fly (E up, Q down)", "T to put on or take off the winter covers", "Tab to jump between places", "1-6 to change the light", "[ and ] to move the clock, with Shift the date", "V to change the weather", "N to turn the sound off and on", "J for highlights brighter than white (HDR)", "+ and - for render scale", "H to hide this"}; float y = h - 34 * k - 13 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f); y += 22 * k; } char b[96]; snprintf(b, sizeof b, "%s   %.0f fps   render scale %.0f %%", a.r.look.name, a.fps, a.r.scale * 100); T(28 * k, 24 * k, 16 * k, b, .85f); }
+    if (a.help && !panel::paused()) { const char* L[] = {"W A S D to walk, mouse to look, Shift to jog, Space to jump", "Tab to go to the next place, C for the camera", "M for day, hour and weather", "Esc for the menu: settings and all keys", "H to hide this"}; float y = h - 34 * k - 5 * 22 * k; for (auto* s : L) { T(28 * k, y, 16 * k, s, .85f); y += 22 * k; } char b[96]; snprintf(b, sizeof b, "%s   %.0f fps   render scale %.0f %%", a.r.look.name, a.fps, a.r.scale * 100); T(28 * k, 24 * k, 16 * k, b, .85f); }
     if (a.clock > 0 && a.r.day.on) {      // the bar at the foot: the hours of the day, light and dark as the sun has it, and where we are in the year
         const float al = std::min(1.f, a.clock), X0 = w * .5f - 300 * k, X1 = w * .5f + 300 * k, Y = h - 46 * k; const Moment& m = a.r.day.m; auto R = [&](float x0, float y0, float x1, float y1, vec4 q) { for (vec2 p : {vec2{x0, y0}, vec2{x1, y0}, vec2{x1, y1}, vec2{x0, y0}, vec2{x1, y1}, vec2{x0, y1}}) v.insert(v.end(), {p.x, p.y, -1, -1, q.x, q.y, q.z, q.w * al}); };
         R(X0 - 16 * k, Y - 38 * k, X1 + 16 * k, Y + 34 * k, {.03f, .05f, .07f, .55f}); for (int i = 0; i < 96; i++) { Moment q = m; q.hour = (i + .5f) / 4; const float s = std::asin(sunAt(q).z) * 180 / PI, d = smoothstep(-8, 8, s), g = std::exp(-s * s / 20); R(mixf(X0, X1, i / 96.f), Y, mixf(X0, X1, (i + 1) / 96.f), Y + 8 * k, {mixf(.10f, .52f, d) + .45f * g, mixf(.14f, .74f, d), mixf(.26f, .95f, d) - .35f * g, 1}); }
         const float x = mixf(X0, X1, m.hour / 24); R(x - 2 * k, Y - 5 * k, x + 2 * k, Y + 13 * k, {1, 1, 1, 1}); R(X0, Y + 20 * k, X1, Y + 23 * k, {1, 1, 1, .25f}); const float z = mixf(X0, X1, (m.day - 1) / 364); R(z - 2 * k, Y + 16 * k, z + 2 * k, Y + 27 * k, {1, 1, 1, .9f}); T(X0, Y - 26 * k, 18 * k, momentName(m), al);
     }
-    if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } a.r.drawHud(v, w, h);
+    if (a.place > 0) { a.place -= dt; float al = std::min(1.f, a.place); float px = 34 * k; float tw = text(v, 0, 0, px, a.placeName, c, true); T(w * .5f - tw / 2, h * .16f, px, a.placeName, al); } panel::draw(v, w, h, penText); a.r.drawHud(v, w, h);
 }
 static void tick() {
     App& a = *A; double t = glfwGetTime(); float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
-    { double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); int ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (cw >= 16 && ch >= 16 && (int(cw) != ow || int(ch) != oh)) glfwSetWindowSize(a.win, int(cw), int(ch)); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); } }
+    { double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); int ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (cw >= 16 && ch >= 16 && (int(cw) != ow || int(ch) != oh)) glfwSetWindowSize(a.win, int(cw), int(ch)); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); if (!panel::open()) panel::pause(true); } }      // the browser takes Esc for itself
 #endif
-    int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask); if (pressed(a, GLFW_KEY_ESCAPE)) { glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); a.grabbed = false; }
-    update(a, dt); soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt); const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } a.r.frame(a.cam, dt, out); if (a.hud) drawHud(a, w, h, dt); hdrShow(a.win);
+    int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask);
+    { const bool was = panel::open(); static bool back = false; panel::poll(a.win, dt, w, h, !a.grabbed); if (panel::open() && !was) { back = a.grabbed; if (back) lookRound(a, false); } if (!panel::open() && was && back && !glfwWindowShouldClose(a.win)) lookRound(a, true); }
+    a.r.paused = panel::paused(); if (!a.r.paused) { update(a, dt); trafficStep(a.w, dt, a.cam.p, !a.me.s.flying); } else a.cam.fov = a.me.set.fov; soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt);
+    const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } a.r.frame(a.cam, dt, out); if (a.hud) drawHud(a, w, h, dt);
+#ifndef __EMSCRIPTEN__
+    if (static const char* g = getenv("GRAB"); g && pressed(a, GLFW_KEY_F12)) { static int n = 0; std::vector<uint8_t> px(size_t(w) * h * 3); glBindFramebuffer(GL_READ_FRAMEBUFFER, out); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data()); stbi_flip_vertically_on_write(1); stbi_write_jpg((std::string(g) + "/" + std::to_string(n++) + ".jpg").c_str(), w, h, 3, px.data(), 88); stbi_flip_vertically_on_write(0); }      // tests of the menu: F12 keeps the window as it is
+#endif
+    hdrShow(a.win);
+#ifndef __EMSCRIPTEN__
+    if (a.limit) { static const double L[4] = {0, 1 / 30., 1 / 60., 1 / 120.}; const double left = L[a.limit & 3] - (glfwGetTime() - t); if (left > .0005) std::this_thread::sleep_for(std::chrono::duration<double>(left)); }
+#endif
 }
 static void onMouse(GLFWwindow*, double x, double y) { App& a = *A; double dx = x - a.mx, dy = y - a.my; a.mx = x; a.my = y; if (!a.grabbed || std::fabs(dx) > 400 || std::fabs(dy) > 400) return; const float k = .0021f * a.me.set.mouse; a.cam.yaw -= float(dx) * k; a.cam.pitch = clampf(a.cam.pitch - float(dy) * k * (a.me.set.flipY ? -1 : 1), -1.5f, 1.5f); }
-static void onWheel(GLFWwindow*, double, double y) { A->me.zoom(float(y)); }
-static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS && !A->grabbed) { glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_DISABLED); glfwGetCursorPos(w, &A->mx, &A->my); A->grabbed = true; } }
+static void onWheel(GLFWwindow*, double, double y) { if (!panel::open()) A->me.zoom(float(y)); }
+static void onButton(GLFWwindow* w, int, int act, int) { if (act == GLFW_PRESS && !A->grabbed && !panel::over()) { panel::show(false); glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_DISABLED); glfwGetCursorPos(w, &A->mx, &A->my); A->grabbed = true; } }
 // Stills: each line is "name preset x y z yaw pitch fov [roll]", with z under 10 meaning height above the ground. "-" reads lines from standard input
 // and answers "done name" after each one. With LOSSLESS set, a .png goes beside each picture. With MEASURE set, a .msr file with material, normal and depth per pixel goes beside each picture.
 static float dayOf(const std::string& s) { static const int m[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}; int v = atoi(s.c_str()); return v < 101 || v > 1231 ? -1.f : float(m[std::min(12, v / 100) - 1] + v % 100); }
@@ -114,10 +153,10 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (getenv("COUNTLISTS")) { fprintf(stderr, "%-13s ", nm); gMeter.count = true; a.r.accum = -1; a.r.frame(a.cam, .016f, 0); continue; }      // what would be drawn, counted only (lists.cpp)
         if (const char* e = getenv("MOVE")) {      // "n,ahead,aside,turn": the last n frames of a walk that ends here, as the window draws them; metres and degrees per frame
             float n = 32, fo = 0, as = 0, tu = 0; sscanf(e, "%f,%f,%f,%f", &n, &fo, &as, &tu); const Camera to = a.cam; a.r.forget(); a.r.accum = -1; a.r.still = true; const vec3 fw{std::cos(to.yaw), std::sin(to.yaw), 0}, rt{fw.y, -fw.x, 0};
-            for (int f = int(n) - 1; f >= 0; f--) { a.cam = to; a.cam.yaw -= tu * f * PI / 180; a.cam.p = to.p - (fw * fo + rt * as) * float(f); a.r.frame(a.cam, .016f, 0); }
+            for (int f = int(n) - 1; f >= 0; f--) { a.cam = to; a.cam.yaw -= tu * f * PI / 180; a.cam.p = to.p - (fw * fo + rt * as) * float(f); trafficStep(a.w, .033f, a.cam.p, false); a.r.frame(a.cam, .016f, 0); }
             std::vector<uint8_t> px; a.r.capture(px); const std::string out = dir + "/" + nm + ".png"; stbi_write_png(out.c_str(), W, H, 3, px.data(), W * 3); fprintf(stderr, "%s moved\n", nm); continue; }
         a.r.accum = frames > 0 ? 0 : -1; for (int f = 0; f < std::max(1, std::abs(frames)); f++) a.r.frame(a.cam, .016f, 0);
-        if (getenv("HUDSHOT")) { a.clock = 3; drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3); if (getenv("HDRSHOT")) hdrTest(a.r, a.cam, out);
+        if (const char* e = getenv("HUDSHOT")) { a.clock = 3; if (strlen(e) > 1) { settings(a); if (strcmp(e, "sheet")) panel::pause(true, *e == '-' ? nullptr : e); else panel::show(true); a.clock = 0; panel::settle(); } drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3); if (getenv("HDRSHOT")) hdrTest(a.r, a.cam, out);
         if (const char* e = getenv("MEASURE")) if (*e == '2') { std::vector<float> v; a.r.linear(v); if (FILE* o = fopen((out + ".lin").c_str(), "wb")) { fwrite(v.data(), 4, v.size(), o); fclose(o); } }
         if (getenv("MEASURE")) { std::vector<uint8_t> m; std::vector<float> d; a.r.measure(a.cam, m, d); if (FILE* o = fopen((out + ".msr").c_str(), "wb")) { int32_t hd[2] = {a.r.rw, a.r.rh}; float cm[8] = {a.cam.p.x, a.cam.p.y, a.cam.p.z, a.cam.yaw, a.cam.pitch, a.cam.fov, a.cam.roll, a.w.groundZ(a.cam.p.x, a.cam.p.y)}; fwrite(hd, 4, 2, o); fwrite(cm, 4, 8, o); fwrite(m.data(), 1, m.size(), o); fwrite(d.data(), 4, d.size(), o); fclose(o); } }
         if (const char* e = getenv("TRUTH")) { std::vector<float> v; SkyMap now; if (a.r.day.on) a.r.day.picture(a.r, now); truth(a.r.look, a.cam, W, H, atoi(e), v, a.r.day.on ? &now : nullptr); if (FILE* o = fopen((out + ".truth").c_str(), "wb")) { int32_t hd[2] = {W, H}; fwrite(hd, 4, 2, o); fwrite(v.data(), 4, v.size(), o); fclose(o); } }
@@ -146,7 +185,7 @@ static int robotTest(App& a, const std::string& csv) {
 }
 // what only the building of the world needs, and nothing afterwards
 static void dropPlans(World& w) { std::vector<GroundEdge>().swap(w.edges); std::vector<vec3>().swap(w.curbFaces); std::vector<vec3>().swap(w.colTri); w.feat = {}; for (auto& b : w.bld) std::vector<Building::Surf>().swap(b.surf); w.gAll.shrink_to_fit(); giveBack(); }
-static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); a.last = glfwGetTime(); }
+static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); settings(a); panel::load(); }
 #ifdef __EMSCRIPTEN__
 extern "C" {
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tex, float city, float scale, float range, int shadow) {
@@ -176,7 +215,7 @@ int main(int argc, char** argv) {
     a.r.init(a.w);
     if (!shotList.empty()) { dropPlans(a.w); rss("ready"); a.r.resize(W, H, scale > 0 ? scale : 1); return shots(a, shotList, shotDir, W, H, frames); }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
-    enter(a, preset, scale); while (!glfwWindowShouldClose(a.win)) tick();
+    enter(a, preset, scale); while (!glfwWindowShouldClose(a.win)) tick(); panel::save();
     soundStop(); glfwTerminate(); return 0;
 }
 #endif
