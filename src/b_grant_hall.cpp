@@ -8,7 +8,7 @@ namespace {
 const float GX = -370.55f, GY = 459.1f, GZ = 42.92f, GA = .13614f;      // as in b_grant.cpp
 const float F = .30f, AN = 5.18f, AE = 5.24f, C = 6.44f, YN = 9.04f, XE = 11.50f, ZE = 7.50f, ZS = 9.50f, DR = 1.15f;      // floor; half widths of the arms, of the crossing; ends of the arms; entablature, springing; the door
 const float RO = 3.80f, ZC = -4.60f;                                    // the opening, the floor of the crypt
-const Tint WHITE{236, 230, 219}, GREYM{176, 172, 166}, PALE{222, 214, 200}, AMBER{255, 190, 92}, BRZ{104, 92, 70}, RED{132, 74, 66};
+const Tint WHITE{236, 230, 219}, GREYM{176, 172, 166}, PALE{222, 214, 200}, AMBER{255, 190, 92}, BRZ{104, 92, 70}, RED{176, 98, 86};
 vec3 at(float x, float y, float z) { const float c = std::cos(GA), s = std::sin(GA); return {GX + x * c - y * s, GY + x * s + y * c, GZ + z}; }
 struct Hall {
     World& w; MeshBuilder& m; size_t v0;
@@ -22,7 +22,7 @@ struct Hall {
         struct L { vec3 p; float e, k; }; const L day[] = {{{0, -10.2f, 3.0f}, 15, 4}, {{0, YN - .4f, 6.4f}, 5, 5}, {{XE - .4f, 0, 6.4f}, 6, 5}, {{-XE + .4f, 0, 6.4f}, 6, 5}, {{0, 0, 21.5f}, 62, 30}}, lamp[] = {{{5.6f, 5.6f, 10.2f}, 1.0f, 5}, {{-5.6f, 5.6f, 10.2f}, 1.0f, 5}, {{5.6f, -5.6f, 10.2f}, 1.0f, 5}, {{-5.6f, -5.6f, 10.2f}, 1.0f, 5}, {{0, 3.0f, -1.5f}, .55f, 1.5f}, {{0, -3.0f, -1.5f}, .55f, 1.5f}};
         const float c = std::cos(GA), s = std::sin(GA); for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; if (v.ex[3] == 77) { v.ex[2] = 0; v.ex[3] = 0; continue; } const vec3 d0 = v.p - vec3{GX, GY, GZ}, nn = unpackN(v.n), p{d0.x * c + d0.y * s, -d0.x * s + d0.y * c, d0.z}, n{nn.x * c + nn.y * s, -nn.x * s + nn.y * c, nn.z}; const bool low = p.z < -.9f;
             auto sum = [&](const L* l, size_t N) { float e = 0; for (size_t k = 0; k < N; k++) { if (low && l[k].p.z > 0 && l[k].p.z < 20) continue; const vec3 r = l[k].p - p; const float r2 = dot(r, r), g = dot(r, n) / std::sqrt(r2 + .01f); e += l[k].e * std::max(.16f, .22f + .78f * g) / (r2 + l[k].k); } return e; };
-            float dl = .022f + sum(day, 5) * (low ? .35f : 1), la = .010f + .5f * sum(lamp, 6); const float cor = low ? 1 : 1 - .22f * std::exp(-std::max(0.f, p.z - F) * 2.2f); dl *= cor; la *= cor; v.ex[0] = uint8_t(255 * std::sqrt(clampf(.075f * (1 - std::exp(-2.4f * la)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(.90f * (1 - std::exp(-1.7f * dl)), 0, 1))); v.ex[2] = 0; v.ex[3] = 0; }
+            float dl = .022f + sum(day, 5) * (low ? .6f : 1), la = .010f + .5f * sum(lamp, 6); const float cor = low ? 1 : 1 - .22f * std::exp(-std::max(0.f, p.z - F) * 2.2f); dl *= cor; la *= cor; v.ex[0] = uint8_t(255 * std::sqrt(clampf(.075f * (1 - std::exp(-2.4f * la)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(.90f * (1 - std::exp(-1.7f * dl)), 0, 1))); v.ex[2] = 0; v.ex[3] = 0; }
     }
     void glow(size_t a, float day, float lamp) { for (size_t i = a; i < m.v.size(); i++) { m.v[i].ex[0] = uint8_t(255 * std::sqrt(lamp)); m.v[i].ex[1] = uint8_t(255 * std::sqrt(day)); m.v[i].ex[3] = 77; } }
 };
