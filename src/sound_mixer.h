@@ -16,8 +16,9 @@ struct Tap { float delay = 0, gl = 0, gr = 0, cut = 8000; };      // one echo of
 struct Mixer {
     static constexpr int FS = 48000, B = 128, H = 64, NV = 56, NT = 6; Bank bank;
     // the game's side
-    int play(int clip, const Ears& e, float fadeIn = 0, double start = 0, bool own = false, float cutAfter = 0 /* seconds, then a short fade */);      // -1: no voice free
-    void set(int v, const Ears& e); void stop(int v, float fade = .3f); bool busy(int v) const { return v >= 0 && gen[v].load(std::memory_order_acquire) == asked[v] ? live[v].load(std::memory_order_acquire) : v >= 0; }
+    int play(int clip, const Ears& e, float fadeIn = 0, double start = 0, bool own = false, float cutAfter = 0 /* seconds, then a short fade */);      // start: seconds into the sound; less than 0: so long to wait first. -1: no voice free. What it gives back is a ticket: the voice in the lowest eight bits, above them the how manieth sound of that voice, so that who held it before has no say over the next one
+    void set(int t, const Ears& e); void stop(int t, float fade = .3f); static int voice(int t) { return t & 255; } bool mine(int t) const { return t >= 0 && (asked[t & 255] & 0x7fffff) == uint32_t(t >> 8); }
+    bool busy(int t) const { const int v = t & 255; return mine(t) && (gen[v].load(std::memory_order_acquire) != asked[v] || live[v].load(std::memory_order_acquire)); }
     void room(float rt, float damp, float wet, float pre, const Tap* t); void gain(float master);
     // the sound card's side: n frames of two channels
     void process(float* out, int n); std::atomic<float> load{0}, peak{0}; std::atomic<int> voices{0};      // share of one core, loudest sample lately, voices at work
@@ -27,7 +28,8 @@ private:
     uint32_t asked[NV] = {0}; std::atomic<uint32_t> gen[NV] = {}; std::atomic<bool> live[NV] = {};
     struct Voice { bool on = false, own = false, end = false; const int16_t* s = nullptr; int n = 0; bool loop = false; double pos = 0, inc = 1; Ears now, to; float fade = 1, dfade = 0; int left = 0; float h[H] = {0}, zl[2] = {0}, zr[2] = {0}; } vo[NV];
     void block(float* out, int n); void add(Voice& v, float* L, float* R, float* S, float* O, int n);
-    float mg = 0, mgTo = 1, lim = 1; float ownLine[1 << 15] = {0}; int ow = 0; Tap tap[2][NT]; float tz[2][NT] = {{0}}, tx = 1; int tnow = 0;
+    float mg = 0, mgTo = 1, lim = 1, awake = 0; int quiet = 1 << 30;      // awake: rises over a second when the game begins to speak, falls when it falls silent (hidden page, stalled frame)
+    float ownLine[1 << 15] = {0}; int ow = 0; Tap tap[2][NT]; float tz[2][NT] = {{0}}, tx = 1; int tnow = 0;
     float fdn[8][8192] = {{0}}, fz[8] = {0}, ap[2][1024] = {{0}}, preL[8192] = {0}; int fw = 0; float fg[8] = {0}, fgTo[8] = {0}, fd = .3f, wet = 0, wetTo = 0; int pre = 500; float hpL = 0, hpR = 0; double busySec = 0, realSec = 0;
 };
 Mixer& mixer();

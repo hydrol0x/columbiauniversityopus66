@@ -96,7 +96,7 @@ void averyAreaway(World& w) {
     // u runs along the wall, d away from it: the front of the ledge is at d = 0
     struct Run { bool south; float u0, u1, top; }; const float C[3] = {64.0f, 25.75f, 54.85f};
     for (int k = 0; k < 3; k++) {
-        const float c = C[k], top = k == 0 ? 46.25f : w.groundZ(52.3f, c) + .015f; auto P = [&](float u, float d) { return k ? vec2{54.32f - d, u} : vec2{u, 16.55f - d}; };
+        const float c = C[k], top = k == 0 ? 46.25f : std::max({w.groundZ(52.3f, c) + .015f, w.groundZ(52.3f, c - 6.6f) + .005f, w.groundZ(52.3f, c + 6.4f) + .005f}); auto P = [&](float u, float d) { return k ? vec2{54.32f - d, u} : vec2{u, 16.55f - d}; };
         auto slab = [&](float u0, float u1, float d0, float d1, float z0, float z1, Mat mat, int skip) { vec2 a = P(u0, d0), b = P(u1, d1); m.box({std::min(a.x, b.x), std::min(a.y, b.y), z0}, {std::max(a.x, b.x), std::max(a.y, b.y), z1}, mat, skip); };
         m.frame({0, 0, 0}); const float X[4][2] = {{-6.6f, -5.8f}, {-2.9f, -2.45f}, {2.45f, 2.9f}, {5.8f, 6.4f}};
         // the border in blocks with fine joints; the course below it shows at the low end
@@ -176,9 +176,6 @@ void lawnCourt(World& w) {
     for (int k = 0; k < 3; k++) { w.put("trash_campus", {74.6f + k * .72f, yp - .66f, G(75.f, yp - .9f)}, 0); w.put("trash_campus", {96.83f + k * .77f, yp - .66f, G(97.6f, yp - .9f)}, 0); } for (float y : {-64.0f, -70.7f}) { float x = y < -65 ? 105.0f : 105.4f; w.put("box_planter", {x, y, G(x, y)}); tubPlant(w, x, y, G(x, y), .42f, .74f, x + y); }
     m.frame({0, 0, 0}); m.tint = STONE; const float ya = -69.30f, yb = -67.77f, xa = 100.2f, xb = 93.8f, zt = KENT_PORTICO, zr = G(xa, -67.8f); m.box({89.4f, -70.6f, 45.3f}, {xb, yb + .15f, zt - .004f}, M_GRANITE, 8 | 16); m.box({78.25f, -59.75f, 45.2f}, {94.15f, -59.52f, 45.6f}, M_GRANITE); /* the bed of the steps down to the lawns */ m.quad({xb, ya, zt}, {xa, ya, zr + .01f}, {xa, yb, zr + .01f}, {xb, yb, zt}, M_CONCRETE); for (float y : {ya, yb}) { m.quad({xa, y + .15f, zr - .2f}, {xb, y + .15f, zr - .2f}, {xb, y + .15f, zt + .16f}, {xa, y + .15f, zr + .16f}, M_GRANITE); m.quad({xb, y - .15f, zr - .2f}, {xa, y - .15f, zr - .2f}, {xa, y - .15f, zr + .16f}, {xb, y - .15f, zt + .16f}, M_GRANITE); m.quad({xb, y - .15f, zt + .16f}, {xa, y - .15f, zr + .16f}, {xa, y + .15f, zr + .16f}, {xb, y + .15f, zt + .16f}, M_GRANITE); m.quad({xa, y - .15f, zr - .2f}, {xa, y + .15f, zr - .2f}, {xa, y + .15f, zr + .16f}, {xa, y - .15f, zr + .16f}, M_GRANITE);
         rk::Rail r = rk::iron(.19f); r.h = .75f; r.barHi = .735f; r.mids = {.07f}; r.barLo = .07f; r.pitch = .76f; r.collide = false; rk::rail(w, {{xa - .30f, y, mixf(zr, zt, .30f / (xa - xb)) + .16f}, {xb, y, zt + .16f}}, r); rk::strip(w, {{xa, y, zr}, {xb, y, zt}}, 1.f); m.frame({0, 0, 0}); /* a post, then three bars, .19 apart (1212) */ m.tint = STONE; }
-    // the one pole at the end of the rail (1216): post and emergency telephone come from area_posts.cpp, here the arm with its two cameras
-    { const bool post = w.proto("phone_pole") >= 0; const float x = post ? 91.7f : 90.7f, y = post ? -67.25f : -66.5f, z = post ? w.groundZ(x, y) - .20f : zk; m.tint = BLACK; if (!post) m.cyl({x, y, z}, {x, y, z + 2.75f}, .055f, .055f, 10, M_IRON);
-      m.box({x - .03f, y - .30f, z + 2.55f}, {x + .03f, y + .30f, z + 2.61f}, M_IRON); for (int e = -1; e <= 1; e += 2) m.box({x - .07f, y + e * .36f - .09f, z + 2.50f}, {x + .07f, y + e * .36f + .09f, z + 2.67f}, M_IRON); }
     m.tint = {};
     // weeping evergreen on the south lawn
     plant(w, "weeping", 60.4f, -55.3f, 3.9f, 3.8f, {255, 255, 255});
