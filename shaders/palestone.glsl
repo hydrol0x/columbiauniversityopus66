@@ -23,7 +23,11 @@ void paleFace(int mat, bool ashlar, bool ledge, Stone s, vec2 q, vec3 gN, vec3 T
     bool wall = abs(gN.z) < .5, clean = vE.w > 0. && vE.w < .02; vec2 qc = ashlar ? q * 1.6 + s.bo * 23. : q; float a = texture(uAlb, vec3(qc * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g;
     alb *= clamp(1. + (a / .53 - 1.) * .15, .9, 1.1) * (1. + .045 * (vnoise(qc * vec2(2.6, 3.4)) - .5) + .022 * (vnoise(qc * vec2(6.5, 11.) + 3.) - .5));
     if (IS(MARBLEM)) { vec2 g = qc + vec2(.3, .13) * vec2(vnoise(qc * 1.9), vnoise(qc * 1.9 + 7.)); g = vec2(g.x * .97 + g.y * .26, g.y * .97 - g.x * .26); float c = smoothstep(.38, .72, vnoise(qc * vec2(1.3, 2.3) + 9.)), v = smoothstep(.60, .92, vnoise(g * vec2(1.4, 21.)) * .7 + vnoise(g * vec2(4.7, 57.) + 3.) * .3), v2 = smoothstep(.62, .9, vnoise(g * vec2(7., 19.) + 11.) * .65 + vnoise(g * vec2(23., 41.)) * .35);
-        alb *= 1.03 + .07 * (vnoise(qc * vec2(.9, 2.1) + 4.) - .5) - vec3(.30, .29, .25) * (abs(gN.z) > .9 ? 1. + 1.1 * smoothstep(.78, .86, mean.b / mean.r) : 1.) /* the floor before the Goetze bench is of a bluer, darker veined kind */ * v * c - vec3(.24, .23, .20) * v2 * smoothstep(.5, .85, vnoise(qc * vec2(2.3, 3.) + 2.)); }
+        alb *= 1.03 + .07 * (vnoise(qc * vec2(.9, 2.1) + 4.) - .5) - vec3(.30, .29, .25) * v * c - vec3(.24, .23, .20) * v2 * smoothstep(.5, .85, vnoise(qc * vec2(2.3, 3.) + 2.)); 
+        if (abs(gN.z) > .9 && mean.b > .69 * mean.r) {      // the floor before the Goetze bench: a bluer kind, drawn through by slate-grey feathers that run one way; warm where leaves have lain
+            vec2 e = q + .11 * vec2(vnoise(q * 2.3 + 1.), vnoise(q * 2.3 + 8.)); e = vec2(e.x * .80 + e.y * .60, e.y * .80 - e.x * .60); float n1 = vnoise(e * vec2(1.7, 13.) + 3.), n2 = vnoise(e * vec2(5.3, 47.) + 21.), n3 = vnoise(e * vec2(17., 120.)), f = n1 * .52 + n2 * .33 + n3 * .15;
+            alb *= 1. - vec3(.52, .47, .38) * smoothstep(.56, .80, f) * (.25 + .75 * smoothstep(.30, .62, vnoise(e * vec2(.9, 2.6) + 5.))) - vec3(.10, .09, .07) * smoothstep(.40, .75, n2);
+            alb *= mix(vec3(1.), vec3(.97, .88, .72), .75 * smoothstep(.50, .82, vnoise(q * 1.45 + 31.) * .7 + vnoise(q * 6.1) * .3)); }}
     if (wall) {
         float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), r3 = vnoise(vec2(q.x * 15., q.y * .21 + 3.)), runs = r1 * .5 + r2 * .3 + r3 * .2, lay = vnoise(vec2(q.x * .11 + 9., q.y * .55));
         if (clean) alb = mix(alb, mean, .35); alb *= mix((.925 + .07 * runs) * (.97 + .06 * lay), 1., clean ? .6 : 0.);
