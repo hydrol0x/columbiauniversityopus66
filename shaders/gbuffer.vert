@@ -56,7 +56,7 @@ void main() {
   #if KIND == 2
         if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
   #endif
-        p *= vec3(vec2(1. + iS.x), 1. + iS.y) * iS.z; L = p;
+        bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
         #if KIND == 2
         float wy = CE.y;
 #else
@@ -64,13 +64,20 @@ void main() {
 #endif
         if (uKind == 1 && aE.x > .998) { float k = floor(aE.y * 255. + .5) - 128.; wy = 0.; if (k != 0.) { vec3 q = iP.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) - uCam.xyz; p -= n * k * (.045 / 127.) * iS.z * smoothstep(5., 8., length(q)); } }      // near trunks (src/trunk.h): the plates of the bark sink back into the trunk before the coarser mesh takes over, while the parallax of the sheet takes their place
         float wind = wy * (.018 + .05 * wy) * SWAY; vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(WINDT * 1.3 + w0.x + iS.w * 40.) + .5 * sin(WINDT * 2.9 + w0.y * 1.7), cos(WINDT * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
-    p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+    p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+  #if KIND == 1
+    if (iE.z > 0. && p.z < 1.2) p.z += dot(p.xy, floor(iE.zw * 255. - 127.5) / 100.) * (1. - smoothstep(.05, 1.2, p.z));      // the roots of a tree on a slope lie on the slope (putTree)
+  #endif
+    p += iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
     if (uKind == 0 && mat == SIGNM && aE.w > .92 && aE.w < .96) {      // a lens of a traffic light (models.cpp): 1 green, 2 amber, 3 red, 4 the hand, 5 the walker. Which is lit area_traffic.cpp writes into the copy
         int e = int(aE.x * 255. + .5), sv = int(iE.x * 255. + .5), sp = int(iE.y * 255. + .5); bool on = e < 4 ? e == (sv > 0 ? sv : 3) : e == 4 ? sp < 2 : sp == 3; lens = on ? 1. : 0.; gone = !on && e > 3; }
     I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
     if (uKind > 0) col.rgb *= iC.rgb;
   #if KIND == 2
-    if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
+    if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
+        float id = aE.x, t = clamp(iE.z * 2.2 - id * 1.1, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
+        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else col.rgb = mix(aC.rgb, iC.rgb * (.55 + .5 * dot(aC.rgb, vec3(1.))), t) * (.76 + .48 * iC.w); }
+    else if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
     #ifdef SPRIG
         gone = gone || !close || mat > 2 || (aE.w > .75 && aE.x > keep); uv = aUV; mat = 39; } if (false) {
     #else
@@ -92,9 +99,7 @@ void main() {
 #else
     float cov = 1.;
   #ifdef INST
-    bool bulb = uKind == 1 && mat == LAMPGLOW && aE.x > .9; float glare = 0.;
-    if (bulb) { float r = aE.w * .1 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))), ps = z / (uProj[1][1] * PIXH * .5) * 1.05, px = ps * min(PIXH / uRes.y, 1.1), w = max(r, ps) / max(r, px); if (r < px) p += n * (px - r); glare = aE.z * min(1., r / ps) * w * w; }      // a bulb of the strings in the trees is never less than two pixels wide, and as bright as with every pixel drawn
-    if (uKind == 1 && !bulb) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
+    if (uKind == 1) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
         float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
         if (r < px) { p += n * (px - r); cov = max(.12, r / px); }
     }
@@ -104,7 +109,6 @@ void main() {
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; gl_Position = uVP * vec4(p, 1.);
   #ifdef INST
-    if (bulb) vE.y = glare;
     vL = L; vI = I; vIC = IC;
   #ifdef SPRIG
     vI.rgb = pow(aC.rgb, vec3(2.2)); vE = vec4(aE.x, cE.y, cE.z, aE.w);

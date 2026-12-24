@@ -3,21 +3,25 @@
 uniform sampler2DArray uRooms; uniform int uRoomRow;
 const float ROOMF = 1.25; const int ROOMW = 1024, ROOMPER = 341;
 // numbers of the pictures, as in src/rooms.cpp
-const float P_OFFICE2 = 0., P_PROF = 1., P_CLASS = 2., P_SEMINAR = 3., P_LAB = 4., P_STUDIO = 5., P_OPEN = 6., P_STACKS = 7., P_READING = 8., P_CORRIDOR = 9., P_LOUNGE = 10., P_STONE = 11., P_VESTIBULE = 12., P_GOLD = 13., P_CAFE = 14., P_GREAT = 15., P_CELL = 20., P_LIVING = 22.;
+const float P_OFFICE2 = 0., P_PROF = 1., P_CLASS = 2., P_SEMINAR = 3., P_LAB = 4., P_STUDIO = 5., P_OPEN = 6., P_STACKS = 7., P_READING = 8., P_CORRIDOR = 9., P_LOUNGE = 10., P_STONE = 11., P_VESTIBULE = 12., P_GOLD = 13., P_CAFE = 14., P_GREAT = 15., P_CELL = 30., P_LIVING = 32., P_QUICK = 20., P_BISTRO = 21., P_DINER = 22., P_GROCERY = 23., P_DRUGS = 24., P_BOUTIQUE = 25., P_BOOKS = 26., P_WINE = 27., P_BANK = 28., P_SALON = 29.;
 vec2 roomUV(vec3 p) { return .5 + (p.xz - .5) * ROOMF / (ROOMF + p.y); }
 // o: where the ray enters, metres from the lower left corner of the front; d: its direction, y into the room; S: width, depth, height; pic: number of the picture, + .5 mirrored; tint: paint of the walls; lamp: its lamps, 1 is an office; day: share of the daylight
+// How much of a room's lamps and of its daylight the eye gets beside the light outside. Before a sunny front rooms are nearly black (September film: Mathematics 1438, Earl 1502, Havemeyer 1374), under clouds less so,
+// when the sun has gone and the street's lamps are not lit yet they stand out, and after dark the level is that of all lamps
+vec2 roomLevel() { float dusk = 1. - smoothstep(-.03, .12, uSunDir.z), dark = sat(LAMPS / max(ROOMS, 1e-4) * 3000.); return vec2(mix(mix(mix(.60, .25, SUNNY), 2.5, dusk), 1., dark), mix(.42, .17, SUNNY)); }
 vec3 roomPicture(vec3 o, vec3 d, vec3 S, float pic, vec3 tint, vec3 lamp, float day, float dist) {
     vec4 info = texelFetch(uMat, ivec2(int(pic), ROOMPICS), 0); float code = mod(info.x, 256.), hf = floor(info.x / 256.), px = 1.1 / PIXH; bool mir = fract(pic) > .25;
     vec3 p = clamp(o / S, vec3(.002, 0., .002), vec3(.998)), v = d / S; if (mir) { p.x = 1. - p.x; v.x = -v.x; } vec3 av = max(abs(v), vec3(1e-5)), e = (step(vec3(0.), v) - p * sign(v + 1e-9)); e = max(e, vec3(0.)) / av; float t1 = min(e.y, min(e.x, e.z));
     float hw = hf < .5 ? 1. : .5, W = 1024. * hw * exp2(-step(float(textureSize(uRooms, 0).x), 600.)), lod = max(0., log2(px * dist * W / S.x * .85) - LODB), m = .5 * exp2(lod) / W; vec4 fit = vec4(hf > 1.5 ? .5 : 0., 0., hw, 1.);
 #define ROOMAT(q) vec3(fit.xy + fit.zw * vec2(clamp((q).x, m, 1. - m), 1. - clamp((q).y, .001, .999)), code)
-    int n = dist < 14. ? 20 : dist < 45. ? 14 : dist < 140. ? 7 : 0; float t = t1, a = 0., dt = t1 / float(max(n, 1)), th = max(.07, 1.3 * v.y * dt), ta = 0.; bool hit = false;
-    for (int k = 1; k < n; k++) { float s = dt * float(k); vec3 q = p + v * s; float g = q.y - textureLod(uRooms, ROOMAT(roomUV(q)), lod).a; if (g > .012 && g < th) { t = s; ta = s - dt; hit = true; break; } }
-    if (hit) for (int k = 0; k < 5; k++) { float s = (t + ta) * .5; vec3 q = p + v * s; if (q.y > textureLod(uRooms, ROOMAT(roomUV(q)), lod).a + .004) t = s; else ta = s; }
-    vec3 h = p + v * t; vec3 at = ROOMAT(roomUV(h)); vec3 A = textureLod(uRooms, at, lod).rgb; vec4 B = textureLod(uRooms, vec3(at.xy, at.z + 1.), lod);
+    int n = dist < 9. ? 18 : dist < 28. ? 9 : dist < 90. ? 5 : 0; if (max(lamp.r, lamp.b) < 1e-4 && INTERIOR < .4) n = 0;      // a dark room after dark is not searched
+    float t = t1, dt = t1 / float(max(n, 1)), th = max(.05, 1.3 * v.y * dt), ta = 0., jt = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)) - .5; bool hit = false;      // steps begin at another place in every frame, so few of them are enough
+    for (int k = 1; k < n; k++) { float s = dt * (float(k) + jt); vec3 q = p + v * s; float g = q.y - textureLod(uRooms, ROOMAT(roomUV(q)), lod).a; if (g > .012 && g < th) { t = s; ta = max(s - dt, 0.); hit = true; break; } }
+    if (hit) for (int k = 0, e = dist < 28. ? 5 : 3; k < e; k++) { float s = (t + ta) * .5; vec3 q = p + v * s; if (q.y > textureLod(uRooms, ROOMAT(roomUV(q)), lod).a + .004) t = s; else ta = s; }
+    vec3 h = p + v * t; vec3 at = ROOMAT(roomUV(h)); vec4 A4 = textureLod(uRooms, at, lod); float hid = smoothstep(.03, .09, h.y - A4.a); if (hid > 0.) { lod = mix(lod, max(lod, 5.), hid); A4 = textureLod(uRooms, at, lod); }      /* floor and walls that something hid from the picture: only their rough colour, no copy of what stood before them */ vec3 A = A4.rgb; vec4 B = textureLod(uRooms, vec3(at.xy, at.z + 1.), lod);
 #undef ROOMAT
     float shine = smoothstep(.72, .92, B.a), paint = sat(B.a * 2.) * (1. - shine); vec3 pt = mix(vec3(1.), tint, paint);
-    return pt * (A * info.y * (1. - shine) * lamp * .0195 + B.rgb * info.z * day * INTERIOR * .036 * dayTint()) + A * shine * lamp * .50;
+    vec2 lv = roomLevel(); return pt * (A * info.y * (1. - shine) * lamp * (lv.x * .0195) + B.rgb * info.z * day * INTERIOR * (lv.y * .036) * dayTint()) + A * shine * lamp * (.50 * mix(lv.x, 1., .4));
 }
 // The room of a window that src/rooms.cpp has given one: its number stands in the instance. False if the pane does not lie in the wall the room belongs to.
 bool roomOf(float id, vec3 N0, vec3 wp, out vec3 o, out vec3 S, out float pic, out vec3 tint, out vec3 lamp, out float day) {

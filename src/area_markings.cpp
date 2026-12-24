@@ -12,7 +12,7 @@ float lot(float a, float b = 0) { uint32_t h = uint32_t(int(std::floor(a * 16)) 
 void put(Mark m) { m.seed = std::floor(lot(m.o.x, m.o.y) * 400); marks.push_back(m); }
 // ---- where there is road ---------------------------------------------------------------------------------------------
 struct RoadMap {
-    static constexpr float X = -440, Y = -790, C = 4; static constexpr int W = 220, H = 370; std::vector<std::vector<int>> cell; std::vector<SurfTri>* g = nullptr;
+    static constexpr float X = -440, Y = -790, C = 4; static constexpr int W = 220, H = 445; std::vector<std::vector<int>> cell; std::vector<SurfTri>* g = nullptr;
     void init(World& w) { g = &w.ground["road"]; cell.assign(size_t(W) * H, {}); for (size_t k = 0; k < g->size(); k++) { auto& t = (*g)[k]; int i0 = std::max(0, int((std::min({t.a.x, t.b.x, t.c.x}) - X) / C)), i1 = std::min(W - 1, int((std::max({t.a.x, t.b.x, t.c.x}) - X) / C)), j0 = std::max(0, int((std::min({t.a.y, t.b.y, t.c.y}) - Y) / C)), j1 = std::min(H - 1, int((std::max({t.a.y, t.b.y, t.c.y}) - Y) / C)); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) cell[size_t(j) * W + i].push_back(int(k)); } }
     bool on(vec2 p) const { int i = int((p.x - X) / C), j = int((p.y - Y) / C); if (p.x < X || p.y < Y || i >= W || j >= H) return false; for (int k : cell[size_t(j) * W + i]) { auto& t = (*g)[size_t(k)]; vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float s = cross(b - a, c - a) < 0 ? -1.f : 1.f; if (cross(b - a, p - a) * s >= -1e-3f && cross(c - b, p - b) * s >= -1e-3f && cross(a - c, p - c) * s >= -1e-3f) return true; } return false; }
     float reach(vec2 p, vec2 d, float most = 14) const { float t = 0; while (t < most && on(p + d * t)) t += .1f; return t; }      // how far the road goes on from p
@@ -173,7 +173,7 @@ void broadway() {
     // a short solid run at either end, 2.9 m dashes every 9.5 m between
     auto lane = [&](float x, float a, float b) { if (b - a < 8) return; int k = std::max(1, int(std::lround((b - a - 6.4f) / 9.5f))); float p = (b - a - 6.4f) / k; line(X(x, a), X(x, a + 3.2f), .11f, WHITE, .2f); line(X(x, b - 3.2f), X(x, b), .11f, WHITE, .16f); vec2 A = X(x, a + 3.2f), B = X(x, b - 3.2f); line(A, B, .11f, WHITE, .2f, 2.9f, p - 2.9f, .35f); marks.back().a.z = -length(B - A) / 2 + p / 2; };
     for (int k = 0; k <= n; k++) {
-        float a = k ? T[k - 1].n1 : -676, b = k < n ? T[k].s0 : 440; if (b - a < 20) continue; float sN = k < n ? T[k].stopN : 440, sS = k ? T[k - 1].stopS : -676;
+        float a = k ? T[k - 1].n1 : -676, b = k < n ? T[k].s0 : 440; if (k == n || b - a < 20) continue; float sN = k < n ? T[k].stopN : 440, sS = k ? T[k - 1].stopS : -676;
         for (float x : {-134.4f, -131.2f, -127.95f}) lane(x, a + .1f, sN - .3f); for (float x : {-153.75f, -151.1f, -147.8f}) lane(x, sS + .3f, b - .1f);
         // stop bars from the median to the parked cars; yellow line along both kerbs of the median
         auto edge = [&](float y, float s) { vec2 q = X(-141.5f, y); float t = 0; while (t < 8 && !road.on(q + vec2{s * t, 0})) t += .05f; return t < 8 && t > .3f ? q.x + s * t : 1e9f; };
@@ -229,6 +229,27 @@ void acrossTown() {
     // Morningside Drive
     C.twin(296.9f, -183, -117, .22f, 295.8f); C.twin(296.2f, -90, 50, .22f); C.twin(296.2f, 75, 130, .22f, 295.5f); C.twin(295.2f, 155, 200, .22f, 290.2f); for (vec2 r : {vec2{72, -1}, {129, 1}, {153, -1}, {199, 1}, {-90, -1}, {-118.5f, 1}}) stop({295.2f, r.x}, {0, r.y}, 2, .18f);
 }
+// ---- Broadway along and under the elevated line, 122nd to 129th Street, and 125th Street: read off the same aerial, where the line's shadow lets it be seen ----
+void slant(vec2 a, vec2 b, vec2 d, float half, float wear) {      // crossing whose bars lie along d although it runs from a to b at some other angle
+    const vec2 r{d.y, -d.x}; const float L = std::fabs(dot(b - a, r)); const int n = std::max(2, int(L / .90f + .5f)); for (int k = 0; k <= n; k++) { const vec2 c = a + (b - a) * (float(k) / n); if (!road.on(c)) continue; const float h = lot(c.x * 3, c.y * 3); line(c - d * half, c + d * half, .31f, WHITE, wear * (.5f + h) + (h > .93f ? .35f : 0)); }
+    runs.push_back({(a + b) * .5f, normalize(b - a), length(b - a) / 2, half}); }
+void viaduct() {
+    const vec2 V{0, 1}, H{1, 0}, D = normalize(vec2{.90f, -.435f});
+    // lanes: ten feet of paint, thirty without
+    auto lane = [&](float x0, float y0, float x1, float y1) { line({x0, y0}, {x1, y1}, .11f, WHITE, .22f, 3.05f, 9.15f, .3f); }; lane(-131.05f, 396, -130.5f, 610); lane(-127.45f, 396, -127.0f, 610); lane(-149.95f, 398, -149.9f, 613); lane(-131.0f, 640, -130.6f, 770); lane(-127.8f, 640, -127.7f, 770); lane(-150.2f, 640, -150.6f, 782); lane(-151.0f, 812, -151.8f, 846); lane(-127.2f, 806, -127.4f, 843); lane(-150.6f, 902, -150.4f, 938); lane(-128.0f, 890, -127.8f, 934);
+    line({-131.1f, 770}, {-131.1f, 779}, .11f, WHITE, .15f); line({-127.8f, 771}, {-127.8f, 779}, .11f, WHITE, .15f); line({-153.2f, 902}, {-153.2f, 925}, .11f, WHITE, .14f);
+    for (vec4 q : {vec4{-133.1f, 610.0f, -124.6f, 612.0f}, {-155.0f, 395.0f, -148.4f, 395.0f}, {-131.3f, 779.0f, -122.8f, 779.0f}, {-154.0f, 812.4f, -148.0f, 809.8f}, {-132.3f, 936.0f, -123.8f, 936.0f}, {-155.9f, 902.0f, -153.2f, 900.7f}, {-164.4f, 886.3f, -166.4f, 878.9f}, {-113.2f, 868.4f, -112.6f, 855.4f}, {-113.0f, 957, -113.0f, 953}}) line({q.x, q.y}, {q.z, q.w}, .60f, WHITE, .16f);
+    slant({-154.5f, 806.3f}, {-147.6f, 803.2f}, V, 2.2f, .14f); slant({-131.0f, 800.6f}, {-122.3f, 799.4f}, V, 2.0f, .12f); slant({-158.2f, 787.8f}, {-158.2f, 803.4f}, H, 3.1f, .10f); slant({-154.3f, 784.9f}, {-147.2f, 784.9f}, V, 2.2f, .14f); slant({-131.0f, 784.6f}, {-122.3f, 784.6f}, V, 2.3f, .10f);
+    slant({-129.6f, 850.6f}, {-121.5f, 846.6f}, V, 2.3f, .14f); slant({-119.8f, 871.6f}, {-118.9f, 848.6f}, D, 3.3f, .12f); slant({-129.6f, 882.1f}, {-123.3f, 878.8f}, V, 2.8f, .10f); slant({-157.0f, 895.2f}, {-148.6f, 891.3f}, V, 3.3f, .15f); slant({-161.0f, 893.0f}, {-158.4f, 870.6f}, D, 3.2f, .12f); slant({-154.7f, 864.0f}, {-148.2f, 861.2f}, V, 2.3f, .15f);
+    slant({-153.9f, 943.3f}, {-146.0f, 942.7f}, V, 2.8f, .14f); slant({-132.3f, 944.4f}, {-123.6f, 944.4f}, V, 1.7f, .12f); slant({-152.6f, 957.3f}, {-145.6f, 957.3f}, V, 2.1f, .14f); slant({-158.9f, 947.0f}, {-158.9f, 953.3f}, H, 3.2f, .08f); slant({-117.8f, 947.2f}, {-117.8f, 958.6f}, H, 3.2f, .10f);
+    for (float y : {916.f, 907.f}) draw("right", {-154.7f, y}, {0, -1}, .16f);
+    // 125th Street: double yellow in the middle, a pocket for the turn before Broadway, lanes either side
+    const vec2 r{D.y, -D.x}, W0{-167.0f, 886.6f}, W1{-255.f, 929.0f}, E0{-112.8f, 855.6f}, E1{-62.f, 831.0f}; auto two = [&](vec2 a, vec2 b) { const vec2 n = normalize(b - a), q{n.y, -n.x}; for (float e : {-.15f, .15f}) line(a + q * e, b + q * e, .10f, YELLOW, .12f); }; two(W0, W1); two(E0, E1);
+    auto off = [&](vec2 a, vec2 b, float o, bool dash) { line(a + r * o, b + r * o, dash ? .11f : .13f, WHITE, .18f, dash ? 3.05f : 0, dash ? 9.15f : 0, .3f); }; off(W0 + D * -14.f, W1, 3.4f, true); off(W0, W0 + D * -14.f, 3.2f, false); off(W0, W1, -3.4f, true); off(E0, E1, 3.4f, true); off(E0 + D * 14.f, E1, -3.4f, true); off(E0, E0 + D * 14.f, -3.2f, false);
+    // under the line the asphalt is old: oil where cars stand, soot and droppings below the girders, trenches cut and filled
+    for (float y : {638.5f, 653.f, 668.f, 683.f, 700.5f, 723.5f, 738.f, 753.f, 768.f, 783.5f, 806.5f, 820.f, 834.f, 913.f, 928.f}) { const float h = lot(y, 5); addPatch(-145.6f, y - .9f - .5f * h, -133.1f, y + .9f + .4f * lot(y, 9), 1.32f + .3f * h, 0, true); addPatch(-141.2f + 2 * h, y + 3, -138.9f + 2 * h, y + 7.5f + 3 * h, .72f, 0, true); }
+    for (vec4 q : {vec4{-152.9f, 662, -151.6f, 688}, {-129.9f, 700, -128.6f, 716}, {-136.6f, 742, -133.9f, 744.4f}, {-153.5f, 828, -150.6f, 831.5f}, {-126.4f, 814, -124.2f, 822}, {-147, 866, -143, 868.2f}}) addPatch(q.x, q.y, q.z, q.w, .80f, .05f, true);
+}
 // ---- covers, drains and repairs ----------------------------------------------------------------------------------------
 void inTheRoad(World& w) {
     // Amsterdam Avenue and 116th Street, placed from the film (1040, 1042); drain by the gate on Broadway (16, 2184)
@@ -237,16 +258,17 @@ void inTheRoad(World& w) {
     addPatch(132.9f, -463.3f, 138.6f, -457.2f, .96f);
     for (int k = 0; k < 4; k++) { const float y = -86.6f + 54 * k, x = 134.4f + .0024f * (y + 27); addPatch(x, y, x + 4.0f, y + 54, .50f, 0, false, -.00242f); }      // a trench down the northbound lane, filled with new asphalt (September, 740 and 804 s)
     // elsewhere by lot: along the middle of each street, one every thirty metres or so; every third in a collar of newer paving
-    for (auto& r : roads(w)) { if (r.cls == "service" || r.cls == "footway" || r.cls == "motorway" || r.cls == "motorway_link") continue; float run = 9; for (size_t k = 0; k + 1 < r.p.size(); k++) { vec2 a = r.p[k], d = r.p[k + 1] - a; float L = length(d); d = normalize(d); while (run < L) { vec2 p = a + d * run; float h = lot(p.x, p.y), h2 = lot(p.y + 3, p.x), h3 = lot(p.x * 1.7f, p.y + 8); run += 17 + 26 * h; p = p + vec2{-d.y, d.x} * ((h2 - .5f) * 5.2f); if (std::fabs(p.x) > 410 || std::fabs(p.y) > 640 || (p.x > -162 && p.x < -120 && p.y > -284 && p.y < 396) || (p.x > 121 && p.x < 149 && p.y > -122 && p.y < -86) || !road.on(p) || !road.on(p + d) || !road.on(p - d)) continue; addCover(p.x, p.y, h3 < .22f ? .50f : .34f + .07f * h2, int(h * 2.999f), h3 > .68f ? (h2 < .6f ? -.60f : .60f) : 0, h2 < .5f ? .72f : 1.22f); } run -= L; } }
+    for (auto& r : roads(w)) { if (r.cls == "service" || r.cls == "footway" || r.cls == "motorway" || r.cls == "motorway_link") continue; float run = 9; for (size_t k = 0; k + 1 < r.p.size(); k++) { vec2 a = r.p[k], d = r.p[k + 1] - a; float L = length(d); d = normalize(d); while (run < L) { vec2 p = a + d * run; float h = lot(p.x, p.y), h2 = lot(p.y + 3, p.x), h3 = lot(p.x * 1.7f, p.y + 8); run += 17 + 26 * h; p = p + vec2{-d.y, d.x} * ((h2 - .5f) * 5.2f); if (std::fabs(p.x) > 410 || p.y < -640 || p.y > 975 || (p.x < -300 && p.y > 640) || (p.x > -162 && p.x < -120 && p.y > -284 && p.y < 396) || (p.x > 121 && p.x < 149 && p.y > -122 && p.y < -86) || !road.on(p) || !road.on(p + d) || !road.on(p - d)) continue; addCover(p.x, p.y, h3 < .22f ? .50f : .34f + .07f * h2, int(h * 2.999f), h3 > .68f ? (h2 < .6f ? -.60f : .60f) : 0, h2 < .5f ? .72f : 1.22f); } run -= L; } }
 }
 bool made = false;
 void make(World& w) {
-    if (made) return; made = true; road.init(w); for (auto& f : FITS) crossing(f); amsterdam(); broadway(); acrossTown(); inTheRoad(w);
+    if (made) return; made = true; road.init(w); for (auto& f : FITS) crossing(f); amsterdam(); broadway(); viaduct(); acrossTown(); inTheRoad(w);
     if (const char* f = getenv("MARKDUMP")) if (FILE* o = fopen(f, "w")) { for (auto& m : marks) { fprintf(o, "%d %.3f %.3f %.5f %.5f %.3f %.3f %g %g %g %g %g %g %g %g\n", m.kind, m.o.x, m.o.y, m.d.x, m.d.y, m.hu, m.hv, m.a.x, m.a.y, m.a.z, m.a.w, m.b.x, m.b.y, m.b.z, m.b.w); if (m.kind == SIGN) for (int k = 0; k < int(m.a.y) * 2; k++) { vec4 e = extra[size_t(m.a.x) + size_t(k)]; fprintf(o, "S %g %g %g %g\n", e.x, e.y, e.z, e.w); } } fclose(o); }
 }
 }  // namespace
 void addPatch(float x0, float y0, float x1, float y1, float tone, float seam, bool over, float yaw) { put({{(x0 + x1) / 2, (y0 + y1) / 2}, {-std::sin(yaw), std::cos(yaw)}, (x1 - x0) / 2, (y1 - y0) / 2, PATCH, 0, {tone, seam, .02f, over ? 1.f : 0.f}, {}, over ? 2 : 0}); }
 void addCover(float x, float y, float r, int pattern, float collar, float tone) { float a = lot(x, y) * 6.28f, h = std::max(r, std::fabs(collar)); if (collar < 0) a = 0; put({{x, y}, {std::sin(a), std::cos(a)}, h, h, COVER, 0, {r, float(pattern), collar, tone}, {}, 3}); }
+void addStripe(vec2 a, vec2 b, float half, float wear, float tone) { put({(a + b) * .5f, normalize(b - a), half, length(b - a) / 2, BOX, 0, {}, {wear, 0, tone, 0}, 1}); }
 void addCrack(vec2 a, vec2 b, float stray, float width, bool tar) { put({(a + b) * .5f, normalize(b - a), std::max(stray, .05f), length(b - a) / 2, CRACK, 0, {width, tar ? 1.f : 0.f, 0, 0}, {}, 0}); }
 void addDrain(float x, float y, float hx, float hy) { put({{x, y}, {0, 1}, hx, hy, DRAIN, 0, {.075f, 0, 0, 0}, {}, 4}); }
 void zebras(World& w, const std::function<void(vec2, vec2, float, float)>& f) { make(w); for (auto& r : runs) f(r.o, r.a, r.hu, r.hv); }
@@ -257,7 +279,7 @@ void zebraGround(World& w) {
 }
 // The table the shader reads: squares of 2 m with the numbers of up to eight marks that reach into them, then the marks, then bars and strokes
 void markTable(World& w, MarkTable& t) {
-    make(w); std::stable_sort(marks.begin(), marks.end(), [](const Mark& a, const Mark& b) { return a.layer < b.layer; }); t.x0 = -420; t.y0 = -780; t.gw = 380; t.gh = 712; t.w = t.gw; int n = int(marks.size()), texels = n * 4 + int(extra.size()); t.h = t.gh + (texels + t.w - 1) / t.w; t.px.assign(size_t(t.w) * t.h * 4, 0); std::vector<uint8_t> used(size_t(t.gw) * t.gh, 0); int full = 0; auto* id = reinterpret_cast<uint16_t*>(t.px.data());
+    make(w); std::stable_sort(marks.begin(), marks.end(), [](const Mark& a, const Mark& b) { return a.layer < b.layer; }); t.x0 = -564; t.y0 = -780; t.gw = 520; t.gh = 880; t.w = t.gw; int n = int(marks.size()), texels = n * 4 + int(extra.size()); t.h = t.gh + (texels + t.w - 1) / t.w; t.px.assign(size_t(t.w) * t.h * 4, 0); std::vector<uint8_t> used(size_t(t.gw) * t.gh, 0); int full = 0; auto* id = reinterpret_cast<uint16_t*>(t.px.data());
     auto put4 = [&](int at, vec4 v) { memcpy(&t.px[(size_t(t.gh) * t.w + size_t(at)) * 4], &v, 16); }; const float grow = .8f;
     for (int k = 0; k < n; k++) {
         Mark m = marks[size_t(k)]; if (m.kind == ZEBRA) m.a.z += n * 4; if (m.kind == SIGN) m.a.x += n * 4; put4(k * 4, {m.o.x, m.o.y, m.d.x, m.d.y}); put4(k * 4 + 1, {m.hu, m.hv, float(m.kind), m.seed}); put4(k * 4 + 2, m.a); put4(k * 4 + 3, m.b);

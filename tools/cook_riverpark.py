@@ -109,7 +109,7 @@ cw = R["paths"][5]["rings"][0]; ys = np.arange(-690, 455, 2.); wedge = []
 for y in ys:
     I = cherry.intersection(LineString([(-600, y), (-500, y)])); b = [q.bounds for q in getattr(I, "geoms", [I]) if not q.is_empty]
     wedge.append((min(q[0] for q in b), y) if b else None)
-wl_line = LineString([q for q in wedge if q]).simplify(.3); track = meander(wl_line, 1.2, .3, 17, .5).intersection(box(X0, -690, X1, 452))
+wl_line = LineString([q for q in wedge if q]).simplify(.3); track = meander(wl_line, 1.25, .35, 17, .9).intersection(box(X0, -690, X1, 452))
 def rough(g, r):                                              # worn strip of uneven width outside an edge
     q = []
     for e in [r_ for p_ in polys(g) for r_ in (p_.exterior, *p_.interiors)]:
