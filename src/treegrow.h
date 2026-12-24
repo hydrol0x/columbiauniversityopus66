@@ -17,10 +17,10 @@ struct Habit {
 constexpr bool kWalkCherries = false;
 static bool walkCherries() { static const bool on = kWalkCherries || getenv("WALKCHERRIES"); return on; }
 static const Habit H[] = {
-    {"plane", M_BARK_PLANE, 0, {250, 238, 190}, 18.5f, .84f, 2.9f, .60f, 12, 3, 82, 36, 10.0f, 2.2f, .46f, .0f, .92f, .74f, .13f, .08f, .53f, .30f, .175f, .48f, .0027f, .26f, .55f, {230, 219, 194}, {140, 131, 127}},
-    {"elm", M_BARK_ROUGH, 1, {206, 210, 196}, 19, .62f, 3.6f, .40f, 6, 4, 50, 22, 8.4f, 3.4f, .68f, .0f, .34f, .20f, .30f, .34f, .44f, .18f, .10f, .52f, .0021f, .50f, .50f, {150, 148, 144}, {86, 74, 68}},
-    {"oak", M_BARK_ROUGH, 4, {196, 202, 180}, 17, .50f, 4.6f, .74f, 12, 4, 68, 24, 6.2f, 3.6f, .48f, .15f, .38f, .18f, .20f, .10f, .40f, .18f, .105f, .50f, .0022f, .40f, .45f, {165, 164, 162}, {92, 78, 70}},
-    {"locust", M_BARK_SHAG, 2, {216, 214, 196}, 13, .42f, 2.8f, .55f, 8, 3, 58, 30, 5.8f, 2.6f, .60f, .0f, .55f, .30f, .20f, .12f, .46f, .24f, .13f, .50f, .0024f, .36f, .50f, {156, 150, 148}, {88, 76, 70}},
+    {"plane", M_BARK_PLANE, 0, {224, 240, 208}, 18.5f, .84f, 2.9f, .60f, 12, 3, 82, 36, 10.0f, 2.2f, .46f, .0f, .92f, .74f, .13f, .08f, .53f, .30f, .175f, .48f, .0027f, .26f, .55f, {216, 206, 168}, {140, 131, 122}},
+    {"elm", M_BARK_ROUGH, 1, {244, 246, 206}, 19, .62f, 3.6f, .40f, 6, 4, 50, 22, 8.4f, 3.4f, .68f, .0f, .34f, .20f, .30f, .34f, .44f, .18f, .10f, .52f, .0021f, .50f, .50f, {150, 148, 144}, {86, 74, 68}},
+    {"oak", M_BARK_ROUGH, 4, {215, 230, 200}, 17, .50f, 4.6f, .74f, 12, 4, 68, 24, 6.2f, 3.6f, .48f, .15f, .38f, .18f, .20f, .10f, .40f, .18f, .105f, .50f, .0022f, .40f, .45f, {165, 164, 162}, {92, 78, 70}},
+    {"locust", M_BARK_SHAG, 2, {255, 255, 225}, 13, .42f, 2.8f, .55f, 8, 3, 58, 30, 5.8f, 2.6f, .60f, .0f, .55f, .30f, .20f, .12f, .46f, .24f, .13f, .50f, .0024f, .36f, .50f, {156, 150, 148}, {88, 76, 70}},
     {"ginkgo", M_BARK_ROUGH, 6, {255, 250, 190}, 14, .36f, 2.8f, .95f, 17, 2, 58, 30, 3.8f, 2.4f, .36f, .50f, .26f, .10f, .28f, .0f, .46f, .20f, .12f, .36f, .0032f, .28f, .20f, {180, 178, 176}, {88, 80, 77}},
     {"pear", M_BARK_SMOOTH, 3, {235, 245, 230}, 10.5f, .30f, 2.0f, .66f, 12, 4, 44, 18, 3.4f, 1.8f, .46f, .20f, .30f, .14f, .32f, .0f, .34f, .17f, .10f, .48f, .0020f, .42f, .25f, {170, 160, 152}, {147, 133, 125}},
     {"cherry", M_BARK_SMOOTH, 9, {225, 235, 205}, 5.8f, .26f, 1.35f, .22f, 3, 10, 86, 42, 4.8f, 1.1f, .44f, .0f, .28f, .14f, .12f, .05f, .27f, .135f, .100f, .60f, .0019f, .46f, .30f, {208, 194, 188}, {152, 130, 126}},
@@ -28,17 +28,17 @@ static const Habit H[] = {
     {"old", M_BARK_ROUGH, 10, {250, 252, 225}, 15.4f, .52f, 4.1f, .36f, 3, 3, 60, 28, 6.4f, 2.5f, .60f, .0f, .72f, .52f, .22f, .16f, .39f, .18f, .105f, .54f, .0024f, .41f, .52f, {136, 134, 133}, {88, 75, 70}},
     {"young", M_BARK_ROUGH, 3, {240, 248, 225}, 10.2f, .27f, 1.9f, .70f, 14, 4, 48, 15, 3.6f, 1.8f, .56f, .10f, .34f, .12f, .22f, .0f, .34f, .17f, .10f, .50f, .0019f, .48f, .25f, {154, 152, 150}, {94, 80, 76}},
     {"column", M_BARK_SMOOTH, 3, {230, 240, 215}, 9.0f, .22f, .5f, .97f, 62, 2, 34, 11, 1.70f, .3f, .30f, .45f, .22f, .06f, .40f, .0f, .27f, .15f, .09f, .60f, .0018f, 1.4f, .05f, {172, 158, 148}, {158, 130, 126}},
-    {"spread", M_BARK_ROUGH, 1, {200, 202, 190}, 16, .80f, 3.4f, .36f, 5, 4, 66, 26, 9.4f, 3.0f, .62f, .0f, .58f, .40f, .20f, .30f, .44f, .20f, .115f, .52f, .0024f, .38f, .50f, {132, 126, 121}, {86, 73, 68}},      // wide dark trees on the lawn by Philosophy
+    {"spread", M_BARK_ROUGH, 1, {244, 246, 206}, 16, .80f, 3.4f, .36f, 5, 4, 66, 26, 9.4f, 3.0f, .62f, .0f, .58f, .40f, .20f, .30f, .44f, .20f, .115f, .52f, .0024f, .38f, .50f, {132, 126, 121}, {86, 73, 68}},      // wide dark trees on the lawn by Philosophy
     {"fan", M_BARK_ROUGH, 1, {225, 240, 210}, 11.2f, .50f, .9f, .40f, 14, 8, 58, 9, 4.8f, 1.3f, .64f, .0f, .16f, .05f, .22f, .0f, .38f, .25f, .16f, .46f, .0020f, .60f, .10f, {140, 132, 122}, {112, 104, 92}},      // the two hornbeams before the chapel: a sheaf of straight limbs from a short trunk
-    {"jmaple", M_BARK_ROUGH, 7, {148, 152, 126}, 4.3f, .32f, .30f, .12f, 3, 9, 82, 40, 4.9f, .8f, .50f, .0f, .60f, .30f, .13f, .12f, .29f, .17f, .110f, .60f, .0017f, .46f, .15f, {104, 90, 90}, {128, 112, 114}},      // the low wide Japanese maples along Avery: seven or eight limbs from a knee-high trunk, red-twigged
+    {"jmaple", M_BARK_ROUGH, 7, {128, 146, 112}, 4.3f, .32f, .30f, .12f, 3, 9, 82, 40, 4.9f, .8f, .50f, .0f, .60f, .30f, .13f, .12f, .29f, .17f, .110f, .60f, .0017f, .46f, .15f, {104, 90, 90}, {128, 112, 114}},      // the low wide Japanese maples along Avery: seven or eight limbs from a knee-high trunk, red-twigged
     {"front", M_BARK_ROUGH, 10, {240, 248, 225}, 9.2f, .29f, 1.55f, .30f, 4, 5, 56, 20, 4.0f, 1.7f, .60f, .0f, .44f, .30f, .20f, .06f, .31f, .15f, .09f, .54f, .0020f, .48f, .28f, {146, 143, 141}, {84, 71, 67}},      // the low forked trees along the kerbs of College Walk
-    {"oplane", M_BARK_PLANE, 0, {252, 236, 188}, 18.5f, .84f, 3.6f, .31f, 5, 4, 80, 24, 9.6f, 3.7f, .52f, .0f, .86f, .70f, .15f, .10f, .53f, .30f, .175f, .50f, .0027f, .26f, .70f, {230, 219, 194}, {140, 131, 127}},      // the old planes round Low: a clean trunk that breaks into a few great limbs
+    {"oplane", M_BARK_PLANE, 0, {224, 240, 208}, 18.5f, .84f, 3.6f, .31f, 5, 4, 80, 24, 9.6f, 3.7f, .52f, .0f, .86f, .70f, .15f, .10f, .53f, .30f, .175f, .50f, .0027f, .26f, .70f, {216, 206, 168}, {140, 131, 122}},      // the old planes round Low: a clean trunk that breaks into a few great limbs
     {"crab", M_BARK_SMOOTH, 3, {235, 220, 185}, 5.8f, .22f, .0f, .0f, 0, 8, 60, 12, 4.3f, .6f, .60f, .0f, .46f, .24f, .22f, .04f, .26f, .14f, .09f, .55f, .0021f, .46f, .26f, {186, 168, 160}, {150, 122, 116}},      // crab-apples: many stems out of one stool, a low wide bowl of fine twigs
     {"dmaple", M_BARK_ROUGH, 7, {150, 132, 110}, 2.8f, .13f, .62f, .52f, 9, 6, 84, 26, 1.42f, .85f, .55f, .0f, .60f, .40f, .14f, .16f, .15f, .09f, .06f, .55f, .0014f, .50f, .10f, {104, 90, 90}, {112, 94, 96}},      // the dwarf red maple in the round bed by Uris, still in leaf
     {"shag", M_BARK_SHAG, 2, {250, 252, 225}, 18, .60f, 7.6f, .45f, 3, 3, 58, 24, 6.4f, 6.5f, .60f, .0f, .60f, .40f, .30f, .20f, .44f, .22f, .13f, .54f, .0024f, .29f, .60f, {160, 153, 153}, {86, 74, 70}},      // a tall trunk in long ragged strips; only for traced trees
     {"maple", M_BARK_ROUGH, 8, {225, 235, 215}, 10.4f, .36f, 1.7f, .80f, 17, 4, 76, 24, 5.4f, 1.15f, .34f, .30f, .30f, .12f, .26f, .06f, .40f, .20f, .12f, .52f, .0021f, .48f, .30f, {146, 143, 141}, {122, 92, 88}},      // red maples: a broad closed dome from head height up on a short trunk
-    {"upright", M_BARK_SMOOTH, 3, {200, 206, 204}, 7.4f, .17f, .75f, .97f, 44, 2, 40, 13, 1.45f, .65f, .30f, .40f, .24f, .08f, .36f, .0f, .28f, .15f, .09f, .58f, .0018f, .95f, .08f, {170, 160, 152}, {147, 133, 125}},      // the narrow pears along Earl Hall
-    {"acer", M_BARK_SMOOTH, 7, {160, 164, 134}, 7.7f, .34f, .55f, .20f, 4, 6, 46, 30, 5.0f, 1.5f, .45f, .0f, .46f, .26f, .20f, .08f, .27f, .145f, .090f, .60f, .0018f, .58f, .15f, {196, 176, 170}, {128, 98, 100}},      // tall old Japanese maples
+    {"upright", M_BARK_SMOOTH, 3, {235, 245, 230}, 7.4f, .17f, 1.35f, .97f, 44, 2, 46, 13, 1.90f, .65f, .30f, .40f, .24f, .08f, .36f, .0f, .28f, .15f, .09f, .58f, .0018f, .95f, .08f, {170, 160, 152}, {147, 133, 125}},      // the narrow pears along Earl Hall
+    {"acer", M_BARK_SMOOTH, 7, {136, 150, 116}, 7.7f, .34f, .55f, .20f, 4, 6, 46, 30, 5.0f, 1.5f, .45f, .0f, .46f, .26f, .20f, .08f, .27f, .145f, .090f, .60f, .0018f, .58f, .15f, {196, 176, 170}, {128, 98, 100}},      // tall old Japanese maples
     {"walkch", M_BARK_ROUGH, 9, {232, 240, 214}, 6.0f, .17f, 1.30f, .25f, 2, 8, 46, 14, 2.35f, 1.75f, .66f, .0f, .34f, .18f, .28f, .0f, .27f, .14f, .09f, .54f, .0019f, .46f, .22f, {158, 146, 138}, {104, 88, 80}},      // small double cherries in vase shape, see walkCherries()
     {"lace", M_BARK_SMOOTH, 7, {236, 255, 196}, 2.8f, .115f, .62f, .30f, 6, 6, 74, 34, 2.25f, .75f, .58f, .0f, .75f, .55f, .02f, .58f, .15f, .085f, .055f, .62f, .0014f, .62f, .10f, {186, 164, 146}, {150, 124, 104}},      // the green laceleaf maple before Earl Hall: a crooked stem, crooked limbs that lie flat, shoots hanging down all round (autumn 2026, 1524 and 1526)
 };
@@ -101,11 +101,21 @@ struct Grow {
         }
         girth();
     }
-    void build() {
-        vec3 d = normalize(vec3{g.gauss() * .035f, g.gauss() * .035f, 1}); off = {d.x * h.height + g.gauss() * h.R * .06f, d.y * h.height + g.gauss() * h.R * .06f};
+    void build(const Shape* f = nullptr) {
+        vec3 d = normalize(vec3{g.gauss() * .035f, g.gauss() * .035f, 1}); off = {d.x * h.height + g.gauss() * h.R * .06f, d.y * h.height + g.gauss() * h.R * .06f}; if (f) off = {f->cx, f->cy};
         if (h.bole <= 0) { std::vector<vec3> st; float a = g.f() * 6.28f; s.push_back({}); s[0].level = 0; s[0].p = {{0, 0, -.25f}, {0, 0, .02f}, {0, 0, .12f}}; for (int k = 0; k < h.stems; k++) { a += 6.28f / h.stems + g.gauss() * .25f; limb(0, 2, {std::cos(a) * .10f, std::sin(a) * .10f, .08f}, mixf(h.a1, h.a0, g.f()), a); } }
         else shoot(0, {0, 0, -.25f}, d, std::max(h.bole * 1.12f, h.height * h.lead) + .25f);
         girth();
+    }
+    // Limbs grow short of the outline they are given and lean less than it. Here the finished crown is measured by its last twigs and drawn into the outline: above the fork it is widened and shifted, more the higher, and the boughs outside sink to the lowest twigs. One smooth field moves all wood, so nothing comes apart, and the lower limbs of a traced tree stay where the film shows them.
+    void settle(const Shape& f) {
+        const float H = f.height - f.base, z0 = std::max(h.bole, .5f * f.base); auto all = [&](auto&& fn) { for (auto& q : s) if (!q.stub) for (auto& p : q.p) fn(p); for (auto& t : tips) fn(t.first); };
+        auto part = [&](int a, float q) { std::vector<float> v; v.reserve(tips.size()); for (auto& t : tips) v.push_back(a == 0 ? t.first.x : a == 1 ? t.first.y : t.first.z); const size_t k = size_t(q * float(v.size() - 1)); std::nth_element(v.begin(), v.begin() + long(k), v.end()); return v[k]; }; if (tips.size() < 50) return;
+        for (int turn = 0; turn < 4; turn++) {
+            const float kz = clampf((f.height - .05f * H - z0) / std::max(1.f, part(2, .98f) - z0), .75f, 1.3f); all([&](vec3& p) { if (p.z > z0) p.z = z0 + (p.z - z0) * mixf(1, kz, smoothstep(0, .4f * H, p.z - z0)); });
+            const float x0 = part(0, .03f), x1 = part(0, .97f), y0 = part(1, .03f), y1 = part(1, .97f), kx = clampf(1.56f * f.R / (x1 - x0), .8f, 1.3f), ky = clampf(1.56f * f.R / (y1 - y0), .8f, 1.3f), dx = .55f * f.cx - (x0 + x1) * .5f * kx, dy = .55f * f.cy - (y0 + y1) * .5f * ky, lo = part(2, .03f), sink = clampf(lo - f.base - .05f * H, 0, .2f * lo), mid = f.base + .5f * H;
+            all([&](vec3& p) { const float w = smoothstep(.5f * z0, z0 + .62f * H, p.z), r = length(vec2{p.x, p.y}); if (const float low = .85f * f.base; p.z > low) p.z = std::max(low, p.z - sink * smoothstep(.35f * f.R, .85f * f.R, r) * smoothstep(mid, lo, p.z)); p.x += (p.x * (kx - 1) + dx) * w; p.y += (p.y * (ky - 1) + dy) * w; });
+        }
     }
     void girth() {                                      // a limb is as thick as the number of twigs it feeds asks for: a power law through the last twig and the trunk at breast height, steeper among the twigs
         std::vector<float> foot(s.size(), 0.f); std::vector<std::vector<float>> M(s.size()); for (int i = int(s.size()) - 1; i >= 0; i--) { Seg& b = s[i]; int n = int(b.p.size()); M[i].assign(n, 0); if (b.stub) continue; for (auto& k : b.kids) M[i][k.first] += foot[k.second]; float a = b.level < 3 ? .5f : 1; for (int k = n - 1; k >= 0; k--) { a += M[i][k]; M[i][k] = a; } foot[i] = a; }

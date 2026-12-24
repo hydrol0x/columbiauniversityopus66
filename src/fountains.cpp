@@ -3,6 +3,7 @@
 // cup, and only a few threads leave the rim of the bowl, most of them on its north side; the rest creeps along the underside. The basin below is a hand and a half deep, clear, full of small waves.
 // Every drop is a body of its own here: thrown, pulled down, held back by the air and carried by the wind (WeatherNow). The waves are the wave equation on a grid of 15 mm; what falls in pushes it down where it strikes.
 #include "fountains.h"
+#include "cascade.h"
 #include "lists.h"
 #include "meter.h"
 namespace {
@@ -96,7 +97,9 @@ struct { GLuint vao = 0, vbo = 0, vaoS = 0; std::vector<Shot> s; std::vector<int
 void addFountain(vec3 foot, float power) { Fountain f; f.foot = foot; f.power = power; all().push_back(std::move(f)); }
 bool fountainsRun(float day) { return yearAt(day).y > .5f; }
 void Waters::step(Renderer& R, const Camera& cam, const vec4 pl[6], float dt) {
-    D.near.clear(); D.seen.clear(); D.s.clear(); static const bool off = getenv("NOFOUNTAIN"); if (R.idPass || off || !fountainsRun(R.dayShown)) return; const WeatherNow& W = weatherNow(); const vec2 wind{std::cos(W.blow) * W.wind * .55f, std::sin(W.blow) * W.wind * .55f};      // a man's height above the ground the wind has half its strength
+    D.near.clear(); D.seen.clear(); D.s.clear(); static const bool off = getenv("NOFOUNTAIN");
+    if (!R.idPass && !off) cascadeDrops(cam.p, R.F.cam.w, 2 * std::tan(cam.fov * PI / 360) / R.hh, R.F.sunCol.w > 0 && R.F.sunCol.y > 3 ? 1 / 500.f : 1 / 160.f, [](vec3 p, float r, vec3 a, float c) { D.s.push_back({{p.x, p.y, p.z, r}, {a.x, a.y, a.z, float(THREAD) + clampf(c, .01f, .99f)}}); });
+    if (R.idPass || off || !fountainsRun(R.dayShown)) return; const WeatherNow& W = weatherNow(); const vec2 wind{std::cos(W.blow) * W.wind * .55f, std::sin(W.blow) * W.wind * .55f};      // a man's height above the ground the wind has half its strength
     for (size_t k = 0; k < all().size(); k++) {
         Fountain& f = all()[k]; const vec3 lo = f.foot + vec3{-2.2f, -2.2f, .1f}, hi = f.foot + vec3{2.2f, 2.2f, 4}; const float d = boxDist(cam.p, lo, hi); if (d > FAR || !seen(pl, lo, hi) || (R.occOn && d > 8 && R.occ.hidden(lo, hi))) continue;
         if (!f.ready) f.make(); const bool waves = d < NEAR; int n;

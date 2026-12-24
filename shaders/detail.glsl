@@ -21,7 +21,7 @@ void closeMetal(int mat, inout vec3 alb, inout vec3 N, inout float rough) {
 // what is left of the relief of the coarse sheet close by, where the fine one has taken over: its lumps are too even to be looked at from a foot away
 float calm(int mat, vec2 gx, vec2 gy) { float px = sqrt(length(gx) * length(gy)); return px > .0038 ? 1. : 1. - fract(texelFetch(uMat, ivec2(3, mat), 0).x) * (1. - smoothstep(.0016, .0038, px)); }
 // varnished oak in its own honey brown (Journalism, Philosophy: sept 132, kid 1750); the sheet is oak stained red. A light tint greener than red asks for it; no other wood has one
-void oak(vec3 c, vec3 tint, inout vec3 alb) { alb *= mix(vec3(1.), vec3(1.05, 1.5, 1.45) * mix(1., clamp(c.g / .039, .3, 1.8), .6), smoothstep(1.015, 1.05, tint.g / max(tint.r, 1e-3)) * step(.3, tint.r)); }
+void oak(vec3 c, vec3 tint, inout vec3 alb) { alb *= mix(vec3(1.), vec3(1.05, 1.5, 1.45) * mix(1., clamp(c.g / .039, .3, 1.8), .6), smoothstep(1.015, 1.05, tint.g / max(tint.r, 1e-3)) * step(.3, tint.r)); alb.gb = max(alb.gb, alb.r * vec2(.27, .13)); alb = mix(alb, dot(alb, vec3(.30, .45, .25)) * vec3(1.12, 1.02, .90), .85 * smoothstep(1.08, 1.13, tint.g / max(tint.r, 1e-3)) * step(.3, tint.r)); }      // stained wood is never pure red (sept 1366: green .40, blue .22 of the red); the greener tints: boards that have gone silver grey
 // joints of paving: open, and deeper than they are wide, so that little of the sun and half of the sky reach the sand in them (kid 140, 1274, 2170; tour 1236). jt: share of joint in this pixel
 void openJoint(float jt, vec3 gN, inout vec3 N, inout float ao, inout float sunVis) {
     N = normalize(mix(N, gN, .55 * min(1., jt * 2.5)));      // the worn arris is dusty too: no bright line along it
@@ -34,8 +34,13 @@ vec3 hexEdge(vec2 q) {
 }
 // blocks worn round: the joint between them a finger wide and dark, the rim sloping into it, dirt on it over patches of some metres
 void hexRim(vec2 q, vec2 p, vec3 gN, float px, inout vec3 alb, inout vec3 N, inout float ao, inout float sunVis) {
-    vec3 e = hexEdge(q); float n = px < .02 ? vnoise(q * 90.) - .5 : 0., b = vnoise(p * 9.) * .6 + vnoise(p * 2.7 + 40.) * .4, w = .0016 + .0042 * b * b, d = e.x + n * .003, jt = clamp((w - d) / px + .5, 0., 1.) * min(1., 2. * w / px), near = 1. - smoothstep(.012, .05, px), dirty = smoothstep(.36, .68, vnoise(p * .37 + 5.) * .7 + vnoise(p * 1.9) * .3);
-    float rim = (1. - smoothstep(.002, .016 + .034 * b * dirty + .012 * n, d)) * near; alb *= 1. - rim * (.12 + .42 * dirty); alb = mix(alb, vec3(.030, .028, .027), .78 * jt); N = normalize(N + vec3(e.yz, 0.) * .26 * (1. - smoothstep(.003, .014, d)) * near); openJoint(jt, gN, N, ao, sunVis);
+    vec3 e = hexEdge(q); float n = px < .02 ? vnoise(q * 90.) - .5 : 0., b = vnoise(p * 9.) * .6 + vnoise(p * 2.7 + 40.) * .4, w = .0008 + .0020 * b * b, d = e.x + n * .003, jt = clamp((w - d) / px + .5, 0., 1.) * min(1., 2. * w / px), near = 1. - smoothstep(.012, .05, px), dirty = smoothstep(.36, .68, vnoise(p * .37 + 5.) * .7 + vnoise(p * 1.9) * .3);
+    float rim = (1. - smoothstep(.0015, .011 + .030 * b * dirty + .010 * n, d)) * near; alb *= 1. - rim * (.05 + .42 * dirty); alb = mix(alb, vec3(.030, .028, .027), .62 * jt); N = normalize(N + vec3(e.yz, 0.) * .26 * (1. - smoothstep(.003, .014, d)) * near); openJoint(jt * .35, gN, N, ao, sunVis);
 }
 // washed concrete: single dark stones among the pale gravel (kid 182)
 void pebbles(vec2 p, float px, inout vec3 alb) { if (px < .02) alb *= 1. - .55 * spots(p + 6.1, .055, .003, .008, .55, px) - .45 * spots(p + 2.7, .31, .007, .017, .6, px); }
+// clinker of the plazas over Amsterdam Avenue: scorched bars across each brick, of any width, brown to nearly black. q: the place turned to the brick, x along it
+void clinker(vec2 q, vec2 r, float px, float near, inout vec3 alb) {
+    float f = clamp(1.6 - px * 90., 0., 1.) * near; if (f <= 0.) return; float u = q.x * 31. + r.x * 97. + .5 * vnoise(q * vec2(9., 23.) + r * 40.), k = vnoise(vec2(u, r.y * 71.)) * .7 + vnoise(vec2(u * 2.7, r.x * 53.)) * .3;
+    float d = smoothstep(.50, .74, k + .16 * (r.y - .5)); alb *= mix(vec3(1.055, 1.059, 1.055), vec3(.76, .74, .76), f * d * (.45 + .55 * fract(r.x * 13.7)) + (1. - f) * .186);      // the mean stays where it is
+}

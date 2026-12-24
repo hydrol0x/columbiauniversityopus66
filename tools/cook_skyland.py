@@ -17,7 +17,7 @@ from frame import sp2loc, ll2loc, FT, _T, _c, _s, OX, OY
 import earcut
 R0 = 19200.; T0 = time.time(); RAW, OUT = sys.argv[1:3]
 def say(*a): print(f"{time.time() - T0:6.1f}", *a, flush=True)
-NEAR = (-640., -950., 620., 900.); BOX = (-6200., -13200., 9000., 9300.); HOLE = box(-560, -940, 610, 890)
+NEAR = (-640., -950., 620., 980.); BOX = (-6200., -13200., 9000., 9300.); HOLE = box(-560, -940, 610, 972)
 VIEW = [(0, 0, 230), (-100, 200, 150), (80, -140, 145), (0, -400, 145), (60, -160, 160), (-470, -100, 60), (285, -36, 60), (285, 200, 100), (-130, 80, 130), (-250, 500, 120), (100, 600, 120)]
 def ll2(c):
     X, Y = _T.transform(c[:, 0], c[:, 1]); dx, dy = X - OX, Y - OY; return np.stack([(dx * _c + dy * _s) * FT, (-dx * _s + dy * _c) * FT], 1)
