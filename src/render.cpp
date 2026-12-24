@@ -421,7 +421,7 @@ void Renderer::surface(Prog& p, const Camera& cam) {      // what every program 
 }
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     tick(nullptr);
-    fallStep(*this, dt); day.step(*this, dt); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
+    fallStep(*this, dt); day.step(*this, dt); tick("sky"); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     if (sw(SW_TWIN)) swapTargets();
     int jn = accum >= 0 ? 64 : up ? std::min(32, int(8.f * hh * hh / (rh * rh) + .5f)) : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, .15f, 40000); mat4 view = lookDir(cam.p, cam.dir(), vec3{0, 0, 1} * std::cos(cam.roll) + vec3{std::sin(cam.yaw), -std::cos(cam.yaw), 0} * std::sin(cam.roll)); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
     lodPx = std::max(1.f, 720.f / hh * std::tan(cam.fov * PI / 360) / .52f);          // a small picture needs no more detail than its pixels can show
