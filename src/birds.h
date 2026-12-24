@@ -30,6 +30,7 @@ struct BirdDraw { vec3 at, at0; float yaw = 0, yaw0 = 0, size = 1; int kind = BI
 void birdPose(int kind, const BirdPose& p, BirdBones& out); int birdPlumage(int kind, const char* name); float birdLength(int kind);      // metres from bill to tail as it stands; plumage by its name in tools/birds/plumage.py
 vec3 birdFoot(int kind, int side);      // where a foot stands in the model
 void birdsLoad(Renderer& r); void birdsSend(Renderer& r, const Camera& c); void birdsSee(Renderer& r, const Camera& c, const vec4 pl[6]); void birdsCast(Renderer& r, const mat4& m, int map);      // called by the renderer
+extern double* gAnimalClock; struct AnimalWatch { unsigned q = 0; AnimalWatch(); ~AnimalWatch(); };      // "birds cost": milliseconds of the graphics card for what is drawn while one of these lives
 extern std::vector<BirdDraw> gBirdDraws;      // who is there in this frame
 void birdShow(int kind, const char* pose, float t, BirdPose& p);      // a pose by its name, for pictures: birds.cpp
 extern size_t gBirdsPlaced;      // the first so many of them were put there by a list
