@@ -29,6 +29,8 @@ void floraPlaza(World& w) {
     for (vec2 q : {vec2{178.6f, 4.3f}, vec2{201.2f, 4.4f}}) { coldTrees().push_back({q.x, q.y, .6f}); flora(w, "fantree", q.x, q.y, 2.75f, 1.25f, {}, D + .60f); }
     // four round tables that only the aerial showed
     for (float y : {10.f, 3.6f, -2.6f, -10.f}) both(w, false, {218.6f, y}, .5f, {"tb_strap3"});
+    // the clipped block at the head of the lane: taller and uneven, bronze in its green (854, 858)
+    both(w, false, {171.9f, 13.5f}, 3.8f, {"shrub_yewblock_0"}); for (float x : {171.23f, 172.57f}) plantRow(w, "thujablock", {x, 10.0f}, {x, 17.0f}, 1.42f, 1.78f, {}, D + .55f);
     // round the sunken court the ivy closes over the ground by May (868, 884)
     const float X0 = 181.1f, X1 = 199.0f, Y0 = -2.0f, Y1 = 11.6f, R = 1.24f, Z = 48.55f, A = .36f; for (float x = X0 - R + .1f; x < X1 + R; x += A) for (float y = Y0 - R + .1f; y < Y1 + R; y += A) { if (x > X0 - .05f && x < X1 + .05f && y > Y0 - .05f && y < Y1 + .05f) continue; ivy(w, {x + g.range(-.1f, .1f), y + g.range(-.1f, .1f), Z}, g.range(.85f, 1.15f), g); }
 }
