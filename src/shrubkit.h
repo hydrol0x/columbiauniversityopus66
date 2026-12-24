@@ -46,7 +46,7 @@ inline void stick(Mesh& m, const std::vector<vec3>& p, float r0, float r1, C3 c,
 }
 // what the shears leave: the skin of a clipped hedge is a crowd of bosses four to eight centimetres wide, each a tuft of short shoots out of one cut twig, dark between them
 struct Skin { int layer, tuft, face; float L; C3 deep, side, top; float dark, tight = 1 /* distance between the bosses in hands */; int farLayer = -1, farTile = 0; float farL = 0; /* further off: a finer crowd in one picture */ };
-const Skin YEWSKIN{L_TUFT, 0, 1, .084f, {.54f, .50f, .46f}, {.88f, .84f, .80f}, {1.f, .96f, .75f}, .085f, .88f, L_EVER, 1, .190f}, BOXSKIN{L_TUFT, 2, 2, .098f, {.60f, .54f, .52f}, {.98f, .88f, .82f}, {1.f, .95f, .80f}, .032f}, HOLLYSKIN{L_EVER, 3, 3, .17f, {.54f, .54f, .48f}, {.86f, .84f, .76f}, {1.f, .98f, .84f}, .035f};
+const Skin YEWSKIN{L_TUFT, 0, 1, .084f, {.54f, .50f, .46f}, {.86f, .86f, .82f}, {.98f, .97f, .84f}, .085f, .88f, L_EVER, 1, .190f}, BOXSKIN{L_TUFT, 2, 2, .098f, {.60f, .54f, .52f}, {.98f, .88f, .82f}, {1.f, .95f, .80f}, .032f}, HOLLYSKIN{L_EVER, 3, 3, .17f, {.54f, .54f, .48f}, {.86f, .84f, .76f}, {1.f, .98f, .84f}, .035f};
 // c: the cut twig, n: outwards, open: share of the light that gets here, young: 1 new growth on top; lod 0 leaves by twos and threes, 1 and 2 fewer and larger
 inline void boss(Mesh& m, Rng& g, vec3 c, vec3 n, const Skin& K, float sc, int lod, float open, float young) {
     const vec3 a = normalize(n + vec3{0, 0, .22f * (1 - std::fabs(n.z))} + rnd3(g) * .16f), e = normalize(cross(a, std::fabs(a.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), f = cross(a, e); const float L = K.L * sc * g.range(.80f, 1.18f), ph = g.f() * 6.283f, tone = g.range(.82f, 1.14f); const int N = lod == 0 ? 4 : lod == 1 ? 2 : 1;
