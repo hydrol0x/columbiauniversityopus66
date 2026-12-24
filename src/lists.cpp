@@ -1,6 +1,7 @@
 // Which pieces of the world a frame draws: the lists of all its passes (the picture and every part of the shadow maps) are made together before anything is drawn, shared out among the threads.
 #include "load.h"
 #include "render.h"
+#include "pieces.h"
 #include "lists.h"
 #include "seasons.h"
 #include "spray_quads.h"
@@ -10,7 +11,7 @@
 #include <cstring>
 #include <string>
 // All off until each is shown to save time, the processor's work included, and not only triangles.
-Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 0}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"tiny", "still world: pieces under two or three pixels are left out", 1}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first (A5000, 24 December: up to .7 of 4.3 ms, nowhere slower)", 1}};
+Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 0}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"tiny", "still world: pieces under a pixel and a half are left out, in the widest shadow map those under a texel", 1}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first (A5000, 24 December: up to .7 of 4.3 ms, nowhere slower)", 1}};
 bool setSwitch(const char* name, int on) { for (auto& s : gSwitch) if (!strcmp(s.name, name)) { s.on = on; return true; } return false; }
 void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
     long n = 0; for (GLsizei c : r.n) n += c / 3; gMeter.draws += long(r.n.size()); gMeter.tris += n;
@@ -67,7 +68,7 @@ void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
     parallelFor(5, [&](int c) {      // the picture, and what the square of each map holds
         if (c == 4) { seenList.pick.clear(); seenList.draws.clear(); seenList.n = 0; if (things) { choose(seenList.pick, pl, cam.p, cam.fov / 62.f, false, 1e9f, 0, {}); arrange(seenList, seenList.pick, nullptr, &cam.p); } return; }
         bool any = false; for (size_t k = 0; k < nCast; k++) any |= casts[k].map == c && casts[k].lamp < 0; if (!any) return; auto& W = wide[c]; W.pick.clear(); W.chunk.clear(); vec4 q[6]; frustum(F.shadow[c], q); static const std::vector<vec4> none; const std::vector<vec4>& more = c ? none : wedge;
-        for (auto& o : cells) if (seen(q, o.lo, o.hi, 4)) for (int i = o.first; i < o.last; i++) if (seen(q, chunks[size_t(i)].lo, chunks[size_t(i)].hi, 4) && across(more, chunks[size_t(i)].lo, chunks[size_t(i)].hi)) W.chunk.push_back(i);
+        for (auto& o : cells) if (seen(q, o.lo, o.hi, 4)) for (int i = o.first; i < o.last; i++) if (seen(q, chunks[size_t(i)].lo, chunks[size_t(i)].hi, 4) && !(c >= kPieceShade[chunks[size_t(i)].tier] && sw(SW_TINY)) && across(more, chunks[size_t(i)].lo, chunks[size_t(i)].hi)) W.chunk.push_back(i);
         static const float from[4] = {0, 11, 37, 127} /* where the map before it ends */; choose(W.pick, q, cam.p, c == 0 ? 1.f : c == 1 ? 1.4f : 2.f, true, 400.f, sw(SW_FARSHADE) ? from[c] : 0, more); });
     static std::vector<Wide> round; size_t nl = 0; if (nCast && casts[0].lamp >= 0) nl = nCast / 6; if (round.size() < nl) round.resize(nl);      // what stands round each lamp
     parallelFor(int(nl), [&](int c) { auto& l = world->lights[size_t(casts[size_t(c) * 6].lamp)]; const float R = l.radius * (l.lumens >= 1500 ? 1.5f : 1.f); const vec4 q[6] = {{1, 0, 0, R - l.p.x}, {-1, 0, 0, R + l.p.x}, {0, 1, 0, R - l.p.y}, {0, -1, 0, R + l.p.y}, {0, 0, 0, 1}, {0, 0, -1, R + l.p.z}}; auto& W = round[size_t(c)]; W.pick.clear(); W.chunk.clear(); for (auto& o : cells) if (boxDist(l.p, o.lo, o.hi) < R) for (int i = o.first; i < o.last; i++) if (boxDist(l.p, chunks[size_t(i)].lo, chunks[size_t(i)].hi) < R) W.chunk.push_back(i); choose(W.pick, q, l.p, 2.5f, true, R * 2.5f); });
