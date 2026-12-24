@@ -2,6 +2,7 @@
 #include "kept.h"
 #include "world.h"
 #include "skyline.h"
+#include "chapel_inside.h"
 struct Foot { std::vector<vec2> p; float z1; int b; vec2 lo, hi; };
 static std::vector<Foot> gFoot; static std::vector<std::vector<int>> gCell; static const float FC = 24, FX = -2000, FY = -2400; static const int FW = 180, FH = 200;
 static bool inPoly(const std::vector<vec2>& p, vec2 q) { bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; return in; }
@@ -15,7 +16,7 @@ void keepsRoofs(kept::File& f) { f(gFoot, gCell); }
 float roofAt(vec2 q, int skip) { int i = int((q.x - FX) / FC), j = int((q.y - FY) / FC); float z = -1e9f; if (i < 0 || j < 0 || i >= FW || j >= FH) return z; for (int id : gCell[j * FW + i]) { auto& f = gFoot[id]; if (f.b == skip || q.x < f.lo.x || q.x > f.hi.x || q.y < f.lo.y || q.y > f.hi.y) continue; if (inPoly(f.p, q)) z = std::max(z, f.z1); } return z; }
 // Rooms have no walls to bump into behind their doors and glass. What lies more than 1.5 m under a surveyed roof is indoors (its roof in decimetres, per half metre). The height of the ceiling tells an empty shell from a porch: shellAt(), main.cpp.
 static std::vector<int16_t> gRoom; static const float RC = .5f, RX = -600, RY = -700; static const int RW = 2400, RH = 2800;
-bool roomAt(vec3 p) { const float x = p.x, y = p.y; const int i = int((x - RX) / RC), j = int((y - RY) / RC); return !gRoom.empty() && x > RX && y > RY && i < RW && j < RH && gRoom[size_t(j) * RW + i] * .1f > p.z + 3; }
+bool roomAt(vec3 p) { if (chapel::within(p)) return false; /* it has an inside */ const float x = p.x, y = p.y; const int i = int((x - RX) / RC), j = int((y - RY) / RC); return !gRoom.empty() && x > RX && y > RY && i < RW && j < RH && gRoom[size_t(j) * RW + i] * .1f > p.z + 3; }
 void findRooms() {
     std::vector<int16_t> in(size_t(RW) * RH, 0), out(in.size(), 0); parallelFor(RH, [&](int j) { for (int i = 0; i < RW; i++) { const vec2 q{RX + (i + .5f) * RC, RY + (j + .5f) * RC}; in[size_t(j) * RW + i] = overDeck(q.x, q.y) ? 0 : int16_t(std::max(0.f, roofAt(q, -1) * 10)); } });
     parallelFor(RH, [&](int j) { for (int i = 0; i < RW; i++) { int16_t deep = in[size_t(j) * RW + i]; for (int y = -3; deep && y <= 3; y++) for (int x = -3; deep && x <= 3; x++) if (x * x + y * y <= 10) deep = i + x >= 0 && j + y >= 0 && i + x < RW && j + y < RH ? std::min(deep, in[size_t(j + y) * RW + i + x]) : int16_t(0); if (!deep) continue; out[size_t(j) * RW + i] = deep; } });

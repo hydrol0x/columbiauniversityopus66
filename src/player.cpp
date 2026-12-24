@@ -3,6 +3,7 @@
 #include "player.h"
 #include "render.h"
 #include "robot.h"
+#include "chapel_inside.h"
 #include <unordered_map>
 #include "traffic.h"
 static const Bvh* gCol = nullptr;      // for floorUnder
@@ -22,7 +23,7 @@ void Player::build(World& world) {
     for (size_t k = 0; k < W.protos.size(); k++) if (W.protos[k].collide) { auto& P = W.protos[k]; const Mesh& g = P.lod[bodyLod(P)]; for (auto& in : W.inst[k]) if (keep(in.p) && !aloft(in) && !(P.vehicle && (in.ex[0] & 28))) for (size_t n = 0; n < g.i.size(); n++) { uint32_t i = g.i[n]; if (P.tree) { if (n % 3 == 0) { vec3 lo = g.v[g.i[n]].p, hi = lo; for (int e = 1; e < 3; e++) { vec3 q = g.v[g.i[n + e]].p; lo = {std::min(lo.x, q.x), std::min(lo.y, q.y), std::min(lo.z, q.z)}; hi = {std::max(hi.x, q.x), std::max(hi.y, q.y), std::max(hi.z, q.z)}; } vec3 m = (lo + hi) * (.5f * in.scale); if (lo.z * in.scale > 2.2f || m.x * m.x + m.y * m.y > 1.4f) { n += 2; continue; } } /* only the trunk stops a walker: one ducks under a limb and brushes twigs aside */ const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); if (n % 3 == 2) id.push_back(g.v[i].mat); } }
     if (getenv("PASSTIME")) { std::vector<std::pair<size_t, std::string>> top; for (size_t k = 0; k < W.protos.size(); k++) if (W.protos[k].collide) { auto& P = W.protos[k]; const Mesh& g = P.lod[bodyLod(P)]; size_t c = 0; for (auto& in : W.inst[k]) c += keep(in.p) && !aloft(in); top.push_back({c * g.i.size() / 3, P.name + (P.tree ? " (tree)" : "")}); } std::sort(top.rbegin(), top.rend()); fprintf(stderr, "collision: %zu triangles, %zu of them static\n", v.size() / 3, m.i.size() / 3); for (size_t i = 0; i < 25 && i < top.size(); i++) if (top[i].first) fprintf(stderr, "  %9zu %s\n", top[i].first, top[i].second.c_str()); }
     v.insert(v.end(), W.colTri.begin(), W.colTri.end()); id.resize(v.size() / 3, 255); col.build(std::move(v), id, 6);
-    }, col.nodes, col.tris); gCol = &col;
+    }, col.nodes, col.tris); gCol = &col; if (const char* e = getenv("HITAT")) { vec3 q; sscanf(e, "%f,%f,%f", &q.x, &q.y, &q.z); col.query(q - vec3{.4f, .4f, .5f}, q + vec3{.4f, .4f, .8f}, [&](const Bvh::Tri& t) { const vec3 b = t.a + t.e1, c = t.a + t.e2; fprintf(stderr, "hit: material %u  %.2f %.2f %.2f  %.2f %.2f %.2f  %.2f %.2f %.2f\n", t.id, t.a.x, t.a.y, t.a.z, b.x, b.y, b.z, c.x, c.y, c.z); }); }      // HITAT=x,y,z: what a walker would touch there
 }
 float Player::floorAt(vec3 p, float up, float down) const { Bvh::Hit h; float best = -1e9f; for (int k = 0; k < 5; k++) { vec3 o{p.x + (k == 1 ? .16f : k == 2 ? -.16f : 0), p.y + (k == 3 ? .16f : k == 4 ? -.16f : 0), p.z + up}; if (col.trace(o, {0, 0, -1}, up + down, h) && std::fabs(h.n.z) > .5f) best = std::max(best, o.z - h.t); } return best; }
 float floorUnder(vec3 p, float up, float down) { Bvh::Hit h; return gCol && gCol->trace({p.x, p.y, p.z + up}, {0, 0, -1}, up + down, h) ? p.z + up - h.t : -1e9f; }
