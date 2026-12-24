@@ -243,9 +243,9 @@ void Renderer::drawStill(const std::vector<int>& show, const std::function<float
 }
 // any day and hour (daylight.cpp); snap: for stills, the whole sky at once
 void Renderer::setMoment(const Moment& m, bool snap) { const bool first = !day.on; fallChoose(m, snap || first); day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; } }
-// with PASSTIME set: memory held now and the most ever held, at each step of the start
+// a step of the start is done: time and memory, for the speed test's list; with PASSTIME set also printed at once
 void rss(const char* what) {
-    static const char* on = getenv("PASSTIME"); FILE* f = on ? fopen("/proc/self/status", "r") : nullptr; if (!f) return; long now = 0, most = 0; char l[256]; while (fgets(l, sizeof l, f)) { sscanf(l, "VmRSS: %ld", &now); sscanf(l, "VmHWM: %ld", &most); } fclose(f); fprintf(stderr, "%5ld MB (most %ld)  %s\n", now >> 10, most >> 10, what);
+    static const char* on = getenv("PASSTIME"); long most = 0; const long now = heldMB(&most); gMarks.push_back({what, nowSeconds() - gBegun, now, most}); if (on) fprintf(stderr, "%5ld MB (most %ld)  %s\n", now, most, what);
 }
 // The programs that every picture needs; first what belongs to the window's own context and cannot be shared, then the rest, which another thread may make beside it (warm.cpp).
 void Renderer::programs(bool mine) {
@@ -256,9 +256,17 @@ void Renderer::programs(bool mine) {
 void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
 bool Renderer::init(World& w) {
     world = &w; double t0 = nowSeconds(), t1 = 0; auto clampOf = [](GLenum kind, GLenum how) { for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(kind, p, GLint(how)); };
+<<<<<<< ours
     { load::Step now("Counting the leaves"); load::away([&] { canopy.build(w); }); } if (!programsOn) { load::Step now("Preparing the light"); programs(true); programs(false); programsOn = true; }
     if (sw(SW_BLOCKERS) || weldOn) kept::part("blockers", [&] { front.build(w); }, front.face, front.cell); /* else for tests only */ rss("blockers"); if (load::driverLocks()) { load::Step now("Preparing the light"); warmWait(); } { load::Step now("Carrying in statues and trees"); sendModels(w); } rss("models sent"); { load::Step now("Rounding the corners of the stones"); sendCorners(w); } rss("corners");
     stuffs(); loadSprigs(); { load::Step now("Laying the paving"); loadGroundMap(w); loadOpenMap(); loadPaving(w); }
+=======
+    { load::Step now("Preparing the light"); canopy.build(w); glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE);
+        buildSurface(false); pShS = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define KIND 0\n"); for (int k = 0; k < 4; k++) pShI[k] = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define INST\n#define KIND " + std::to_string(k) + "\n");
+        pLight = build("fs.vert", "light.frag", getenv("LIGHTDEF") ? "#define " + std::string(getenv("LIGHTDEF")) + "\n" : ""); pAO = build("fs.vert", "gtao.frag"); pThin = build("fs.vert", "thin.frag"); pEarly = build("gbuffer.vert", "early.frag", "#define KIND 0\n"); pBlur = build("fs.vert", "aoblur.frag"); pSSR = build("fs.vert", "ssr.frag"); pTAA = build("fs.vert", "taa.frag"); pTAAU = build("fs.vert", "taa.frag", "#define UP\n"); pDown = build("fs.vert", "down.frag"); pUp = build("fs.vert", "up.frag"); pLum = build("fs.vert", "lum.frag"); pPost = build("fs.vert", "post.frag"); pEye = build("fs.vert", "eye.frag"); pHud = build("hud.vert", "hud.frag"); pGlass = build("gbuffer.vert", "glass.frag", "#define KIND 0\n"); pStain = build("gbuffer.vert", "stain.frag", "#define KIND 0\n"); pMirror = build("fs.vert", "mirror.frag"); }
+    if (sw(SW_BLOCKERS) || weldOn) front.build(w); /* else for tests only */ gCost[SW_BLOCKERS] = double(front.face.capacity() * sizeof(Blockers::Face) + front.cell.capacity() * sizeof(Blockers::Cell)) * 1e-6; rss("blockers"); { load::Step now("Carrying in statues and trees"); sendModels(w); } rss("models sent"); { load::Step now("Rounding the corners of the stones"); sendCorners(w); } rss("corners");
+    { load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); load::pump(); loadMaterials(); loadSprigs(); } { load::Step now("Laying the paving"); loadGroundMap(w); loadOpenMap(); loadPaving(w); }
+>>>>>>> theirs
     glGenTextures(1, &shadowTex); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, 4, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); clampOf(GL_TEXTURE_2D_ARRAY, GL_REPEAT);
     for (int k = 0; k < 4; k++) { glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
     int fw, fh, fc; std::vector<uint8_t> file; if (readFile(assetPath("assets/ui/font.png"), file)) { uint8_t* px = stbi_load_from_memory(file.data(), int(file.size()), &fw, &fh, &fc, 1); if (px) { glGenTextures(1, &texFont); glBindTexture(GL_TEXTURE_2D, texFont); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, fw, fh, 0, GL_RED, GL_UNSIGNED_BYTE, px); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); stbi_image_free(px); } }
@@ -270,7 +278,8 @@ bool Renderer::init(World& w) {
 void vtxLayout() { glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_INT_2_10_10_10_REV, 1, 32, (void*)12); glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, 0, 32, (void*)16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)24); glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)28); }
 // how far a copy reaches from its foot, stretched as gbuffer.vert does it
 float Renderer::reach(size_t k, const Inst& i) const {
-    const PG& G = pg[k]; const float R = G.R * i.scale, w = std::fabs(i.hw), h = std::fabs(i.hh); switch (kindP[k]) { case 0: return R + w * (G.A + 1) + h * G.A; case 3: return R * (1 + w + h); case 1: return R * (1 + std::max(w, h)) + .1f; default: return R * (1 + std::max(w, h)) + .4f; }      // plants: the wind, and sprays that turn towards the eye
+    const PG& G = pg[k]; const float R = G.R * i.scale, w = std::fabs((kindP[k] == 1 || kindP[k] == 2) && i.hw > 1.5f ? i.hw - 2 : i.hw), h = std::fabs(i.hh);      // a leaning tree, see gbuffer.vert
+    switch (kindP[k]) { case 0: return R + w * (G.A + 1) + h * G.A; case 3: return R * (1 + w + h); case 1: return R * (1 + std::max(w, h)) + .1f; default: return R * (1 + std::max(w, h)) + .4f; }      // plants: the wind, and sprays that turn towards the eye
 }
 // the copies of one model, sorted into squares of 16 m (32 m for buildings), which are drawn or left out as one
 void Renderer::group(size_t k) {
@@ -304,7 +313,7 @@ void Renderer::sendModels(World& w) {
             stillPart(GL_ARRAY_BUFFER, o.v * 32, M.v.size() * 32, M.v.data()); stillPart(GL_ELEMENT_ARRAY_BUFFER, o.i * 4, o.pi.size() * 4, o.pi.data()); for (int e = 0; e < 2; e++) left[e] += o.left[e]; } o = {}; if (l != last) drop(M); } if (!(k & 15)) load::pump(); }
     }
     vtxLayout(); glGenBuffers(1, &dyn); for (int k = 5; k < 9; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); }
-    if (weldOn) { glGenVertexArrays(1, &vaoQ); glBindVertexArray(vaoQ); glBindBuffer(GL_ARRAY_BUFFER, vboP); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboQ); for (int k = 5; k < 9; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(vaoP); fprintf(stderr, "models: %zu corners, %zu differ, %zu for shadows\n", npv, left[0], left[1]); } giveBack(); fprintf(stderr, "models: %zu tris, %zu verts, %.0f MB\n", npi / 3, npv, npv * 32e-6 + npi * 4e-6);
+    if (weldOn) { gCost[SW_SLIM] += double(npi) * 4e-6; glGenVertexArrays(1, &vaoQ); glBindVertexArray(vaoQ); glBindBuffer(GL_ARRAY_BUFFER, vboP); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboQ); for (int k = 5; k < 9; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(vaoP); fprintf(stderr, "models: %zu corners, %zu differ, %zu for shadows\n", npv, left[0], left[1]); } giveBack(); fprintf(stderr, "models: %zu tris, %zu verts, %.0f MB\n", npi / 3, npv, npv * 32e-6 + npi * 4e-6);
 }
 void Renderer::sendCorners(World& w) {      // the search needs a gigabyte for a moment, so it comes while little else is there
     double t0 = nowSeconds(); static const bool off = getenv("NOCORNERS"); { std::vector<uint64_t> ed; auto& R = w.stains; const size_t nv = R.v.size(), ni = R.i.size(); std::vector<Vtx> rv; std::vector<uint32_t> ri;      // the search also adds what runs down under sills (weather.cpp)
@@ -334,8 +343,14 @@ void Renderer::uploadWorld(World& w) {
         for (int q = o.first; q < o.last; q++) { auto& c = chunks[size_t(q)]; const size_t* m = &n[size_t(q - o.first) * NCLASS]; const size_t t0 = c.first / 3, t1 = t0 + c.count / 3; c.part = uint32_t(parts.size()); const bool whole = one || (!near && m[cls[key[t0].second]] == t1 - t0); size_t w[NCLASS]; if (!near && !whole) { size_t p = idx.size() / 3; for (int k = 0; k < NCLASS; k++) { at[k] = p; p += m[k]; } idx.resize(p * 3); }
             for (int k = 0; k < NCLASS; k++) { w[k] = at[k]; if (m[k]) parts.push_back({uint32_t((whole ? t0 : at[k]) * 3), uint32_t(m[k] * 3), uint32_t(k)}); if (!whole) at[k] += m[k]; } c.parts = uint32_t(parts.size()) - c.part; if (!whole) for (size_t t = t0; t < t1; t++) { const size_t p = w[cls[key[t].second]]++ * 3; for (size_t k = 0; k < 3; k++) idx[p + k] = idx[t * 3 + k]; } } }
     fprintf(stderr, "classes: %zu runs in %zu parts, %.1f MB of indices more\n", chunks.size(), parts.size(), double(idx.size() - nt * 3) * 4e-6);
+    gCost[SW_COUNT] = double(idx.size() - nt * 3) * 4e-6;
     if (weldOn) {      // for the shadow maps: places alone, each once, in the order of the triangles
+<<<<<<< ours
         const double t1 = nowSeconds(); std::vector<uint32_t>().swap(same); std::vector<uint32_t> one = alike(m.v.size(), [&](size_t i) { return hashOf(&m.v[i].p, 12); }, [&](size_t a, size_t b) { return !memcmp(&m.v[a].p, &m.v[b].p, 12); }), id(m.v.size(), ~0u), left(nt * 3); si.swap(left); for (size_t k = 0; k < nt * 3; k++) { uint32_t& j = id[one[idx[k]]]; if (j == ~0u) { j = uint32_t(P.size()); P.push_back(m.v[idx[k]].p); } si[k] = j; }
+=======
+        const double t1 = nowSeconds(); std::vector<uint32_t>().swap(same); std::vector<uint32_t> one = alike(m.v.size(), [&](size_t i) { return hashOf(&m.v[i].p, 12); }, [&](size_t a, size_t b) { return !memcmp(&m.v[a].p, &m.v[b].p, 12); }), id(m.v.size(), ~0u), si(nt * 3); std::vector<vec3> P; for (size_t k = 0; k < nt * 3; k++) { uint32_t& j = id[one[idx[k]]]; if (j == ~0u) { j = uint32_t(P.size()); P.push_back(m.v[idx[k]].p); } si[k] = j; }
+        glGenVertexArrays(1, &vaoSS); glBindVertexArray(vaoSS); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, P.size() * 12, P.data()); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 12, (void*)0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, si.size() * 4, si.data()); gCost[SW_SLIM] += double(P.size() * 12 + si.size() * 4) * 1e-6;
+>>>>>>> theirs
         size_t used = 0; { std::vector<uint8_t> u(m.v.size(), 0); for (uint32_t i : idx) u[i] = 1; for (uint8_t x : u) used += x; } fprintf(stderr, "welded: %zu corners of %zu triangles, %zu differ, %zu places, %.0f MB more, %.2fs\n", m.v.size(), nt, used, P.size(), double(P.size() * 12 + si.size() * 4) * 1e-6, nowSeconds() - t1); }
     }, idx, chunks, cells, parts, si, P); std::vector<uint8_t>().swap(corner); std::vector<uint32_t>().swap(same);
     if (weldOn) {
@@ -358,7 +373,7 @@ void Renderer::frameTargets() { const int w2 = (rw + 1) / 2, h2 = (rh + 1) / 2;
 }
 void Renderer::swapTargets() {
     auto turn = [&] { std::swap(T.g0, g0); std::swap(T.g1, g1); std::swap(T.g2, g2); std::swap(T.depth, depth); std::swap(T.thin, thin); std::swap(T.ao, ao); std::swap(T.aoB, aoB); std::swap(T.ssr, ssr); std::swap(T.lit, lit); std::swap(T.fG, fG); std::swap(T.fStain, fStain); std::swap(T.fThin, fThin); std::swap(T.fAO, fAO); std::swap(T.fAOB, fAOB); std::swap(T.fSSR, fSSR); std::swap(T.fLit, fLit); std::swap(T.fGlass, fGlass); };
-    turn(); if (!T.on) { T.on = true; frameTargets(); }
+    turn(); if (!T.on) { T.on = true; frameTargets(); gCost[SW_TWIN] = (rw * double(rh) * 32 + rw * double(rh) / 4 * 30) * 1e-6; /* the formats above */ }
 }
 void Renderer::resize(int w, int h, float sc) {
     if (!owned.empty()) { glDeleteTextures(int(owned.size()), owned.data()); glDeleteFramebuffers(int(ownedF.size()), ownedF.data()); owned.clear(); ownedF.clear(); falls.a.id = 0; } W = w; H = h; ask = sc;
@@ -440,7 +455,7 @@ void Renderer::surface(Prog& p, const Camera& cam) {      // what every program 
 }
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     tick(nullptr);
-    fallStep(*this, dt); day.step(*this, dt); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
+    fallStep(*this, dt); day.step(*this, dt); tick("sky"); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     if (sw(SW_TWIN)) swapTargets();
     int jn = accum >= 0 ? 64 : up ? std::min(32, int(8.f * hh * hh / (rh * rh) + .5f)) : 8; vec2 j{(halton(frameNo % jn + 1, 2) - .5f) * 2 / rw, (halton(frameNo % jn + 1, 3) - .5f) * 2 / rh}; mat4 proj = perspective(cam.fov * PI / 180, float(rw) / rh, .15f, 40000); mat4 view = lookDir(cam.p, cam.dir(), vec3{0, 0, 1} * std::cos(cam.roll) + vec3{std::sin(cam.yaw), -std::cos(cam.yaw), 0} * std::sin(cam.roll)); mat4 cur = proj * view, pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y;
     lodPx = std::max(1.f, 720.f / hh * std::tan(cam.fov * PI / 360) / .52f);          // a small picture needs no more detail than its pixels can show
@@ -486,6 +501,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         Prog& p = pMirror; glUseProgram(p.id); int u = 0; bind(u++, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(u++, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(u++, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(u++, GL_TEXTURE_2D, ssr.id, p, "uSSR"); mirrorMaps(p, u); u += 5; const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(u++, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(u++, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); pass(p, fLit, rw, rh); glDisable(GL_BLEND);
     }
     tick("mirror");
+    drawStrings(pl, cam);
     if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
         Prog& p = pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x);
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = 0; k < 2; k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);
@@ -529,7 +545,7 @@ void Renderer::linear(std::vector<float>& o) {
 bool glWell(const char* where) {      // errors are kept by the driver until somebody asks, so a few places are enough: after what is made at the start, after a change of size, before a picture is saved
     static std::atomic<bool> well{true}; for (int k = 0; k < 64; k++) { const GLenum e = glGetError(); if (!e) break; if (e == GL_OUT_OF_MEMORY) { if (well.exchange(false)) fprintf(stderr, "OUT OF GRAPHICS MEMORY: %s\n", where); } else if (e == GL_INVALID_FRAMEBUFFER_OPERATION) fprintf(stderr, "a picture to draw into is not complete: %s\n", where); } return well;
 }
-bool Renderer::capture(std::vector<uint8_t>& rgb) { bool good = glWell("drawing"); rgb.resize(size_t(W) * H * 3); std::vector<uint8_t> t(size_t(W) * H * 4); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) memcpy(&rgb[size_t(y * W + x) * 3], &t[size_t((H - 1 - y) * W + x) * 4], 3);
+bool Renderer::capture(std::vector<uint8_t>& rgb) { bool good = glWell("drawing"); if (const std::string f = pictureFault(*this); !f.empty()) fprintf(stderr, "PICTURE BROKEN: %s\n", f.c_str()); rgb.resize(size_t(W) * H * 3); std::vector<uint8_t> t(size_t(W) * H * 4); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) memcpy(&rgb[size_t(y * W + x) * 3], &t[size_t((H - 1 - y) * W + x) * 4], 3);
     if (std::all_of(rgb.begin(), rgb.end(), [](uint8_t v) { return v == 0; })) { float l = 0; glBindFramebuffer(GL_FRAMEBUFFER, fLumA[0]); glReadPixels(0, 0, 1, 1, GL_RED, GL_FLOAT, &l); glBindFramebuffer(GL_FRAMEBUFFER, 0); fprintf(stderr, "a wholly black picture, measured brightness %g\n", l); good = false; }
     return good;
 }
