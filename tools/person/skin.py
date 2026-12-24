@@ -192,7 +192,7 @@ for k, hname in enumerate(A[3:]):
         if hname[:4] in ('long', 'bob0', 'pony') and not nm.endswith('cap'):
             P_, U_, W2, T_, S_ = strands(v, hn, uv0(o), w2, a[..., 3], k + len(nm), -.02 if hname[:4] == 'pony' else .03); print(nm, len(P_), 'loose strands')
             for i, L in enumerate(lods[:2]): z = len(P_) if not i else len(P_) // 4; b0 = len(L['v']); Q_ = P_[:z].reshape(-1, 3); L.update(n=np.concatenate([pack.normals(L['v'], L['tri']), hn[near(Q_, v)]]), v=np.concatenate([L['v'], Q_]), uv=np.concatenate([L['uv'], U_[:z].reshape(-1, 2)]), w=np.concatenate([L['w'], W2[:z].reshape(z * 10, -1)]), tri=np.concatenate([L['tri'], T_[:z].reshape(-1, 3) + b0]), shade=np.concatenate([L['shade'], S_[:z].ravel()]))
-        if co and nm.endswith('top'): L = lods[0]; b0 = len(L['v']); L.update(v=np.concatenate([L['v'], co[0].reshape(-1, 3)]), uv=np.concatenate([L['uv'], co[1].reshape(-1, 2)]), w=np.concatenate([L['w'], np.repeat(co[2], 14, 0)]), tri=np.concatenate([L['tri'], co[3].reshape(-1, 3) + b0]), shade=np.concatenate([L['shade'], co[4].ravel()]), n=np.concatenate([L['n'], co[5].reshape(-1, 3)]))
+        if co and nm.endswith('top'): L = lods[0]; b0 = len(L['v']); L['shade'] = L['shade'] * .55; L.update(v=np.concatenate([L['v'], co[0].reshape(-1, 3)]), uv=np.concatenate([L['uv'], co[1].reshape(-1, 2)]), w=np.concatenate([L['w'], np.repeat(co[2], 14, 0)]), tri=np.concatenate([L['tri'], co[3].reshape(-1, 3) + b0]), shade=np.concatenate([L['shade'], co[4].ravel()]), n=np.concatenate([L['n'], co[5].reshape(-1, 3)]))
         if fr is not None:
             on = np.nonzero(fh if nm.endswith('top') else ~fh)[0]
             if len(on):
