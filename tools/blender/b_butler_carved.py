@@ -505,6 +505,11 @@ def reel(b, x, y, z, along, step, r):      # an oval bead and two thin discs
     for f in ((0, 1, 8), (1, 2, 9, 8), (2, 3, 9), (3, 4, 9), (4, 5, 9), (5, 6, 8, 9), (6, 7, 8), (7, 0, 8)): b.face(*(k + i for i in f))
     for u in (.36, .47): c, e, v = P(step * u, 0, 0), step * .034, r * .92; b.box((c[0] - (e if along else v), c[1] - r * .9, c[2] - (v if along else e)), (c[0] + (e if along else v), c[1], c[2] + (v if along else e)), "b")
 def bar2(b, x0, x1, z0, z1, y, d, skip="b"): b.box((min(x0, x1), y - d, z0), (max(x0, x1), y + .06, z1), skip)
+def worn(w):      # brass rubbed bright (1) down to its brown coat (0); the same scale as src/doorware.h
+    return mat("BRONZE", (255, 255, int(120 * (1 - min(1, max(0, w))) + .5)))
+def grip(b, pts, r, n, f):      # a tube whose polish changes along it: f(point) in 0..1
+    if n > 6: pts = [tuple(lerp(x, y, i / 4) for x, y in zip(p, q)) for p, q in zip(pts, pts[1:]) for i in range(4)] + [tuple(pts[-1])]      # short steps, so that the wear has no seams
+    for p, q in zip(pts, pts[1:]): b.mat(worn(f([(x + y) / 2 for x, y in zip(p, q)]))); b.tube([p, q], r, n)
 def door(l):
     S = (255, 251, 244); b = new("LIMESTONE", S); D = mat("LIMESTONE", (234, 226, 217))
     prof = [(0, -.45), (0, .012), (.045, .012), (.05, .030), (.10, .034), (.105, .050), (.145, .054), (.15, .062), (.165, .062), (.17, .050), (.285, .050), (.29, .062), (.305, .062), (.31, .042), (.330, .042), (.36, .042), (.515, .042), (.545, .042), (.565, .042), (.57, .060), (.598, .060), (.60, 0)] if l < 2 else [(0, -.45), (0, .02), (.15, .055), (.6, .045), (.6, 0)]
@@ -570,9 +575,22 @@ def door(l):
     b.mat(mat("BRONZE", (196, 160, 104)))
     if l < 2:
         for s in (-1, 1):
-            for z in (1.03, 1.22): b.tube([(s * .08, y - .075, z), (s * .90, y - .075, z)], .014, 6 if l == 0 else 4)
-            for x in (.09, .89): b.tube([(s * x, y - .075, .97), (s * x, y - .075, 1.28)], .015, 5); b.box((min(s * x - .016, s * x + .016), y - .075, 1.20), (max(s * x - .016, s * x + .016), y, 1.24))
+            hand = lambda p: .06 + .94 * math.exp(-((abs(p[0]) - .20) / .20) ** 2)      # hands take the bars beside the middle; towards the hinges they are nearly black (feb21 1532, 1536)
+            for z in (1.03, 1.22): grip(b, [(s * x, y - .075, z) for x in ((.08, .13, .18, .24, .30, .38, .48, .60, .75, .90) if l == 0 else (.08, .30, .90))], .014, 10 if l == 0 else 4, hand)
+            for x in (.09, .89):
+                b.mat(worn(.75 if x < .5 else .08)); b.tube([(s * x, y - .075, .97), (s * x, y - .075, 1.28)], .015, 10 if l == 0 else 5); b.box((min(s * x - .016, s * x + .016), y - .075, 1.20), (max(s * x - .016, s * x + .016), y, 1.24))
+                if l == 0:
+                    for z in (.965, 1.285): b.ball((s * x, y - .075, z), .0185, 10, 6)
+            b.mat(worn(.10))
+            if l == 0:
+                for z in (.42, 1.45, 2.10):                                                          # knuckles of the hinges at the jamb
+                    for k in range(5): b.tube([(s * .935, y - .032, z + .024 * k), (s * .935, y - .032, z + .0225 + .024 * k)], .010, 10)
+                    for e in (-.008, .128): b.ball((s * .935, y - .032, z + e), .0095, 8, 5)
             b.ball((s * .96, y - .05, 2.29), .022, 6, 4)
+    if l < 2:                                                                                             # brass strip over the gap of the leaves, bright at the height of the lock; the key cylinder in the right-hand leaf
+        grip(b, [(0, y - .040, z) for z in ((.03, .5, .85, 1.0, 1.1, 1.2, 1.3, 1.45, 1.7, 2.0, 2.24) if l == 0 else (.03, .9, 1.4, 2.24))], .013, 8 if l == 0 else 4, lambda p: .10 + .75 * math.exp(-((p[2] - 1.15) / .28) ** 2))
+        if l == 0:
+            b.mat(worn(.35)); b.box((.030, y - .036, 1.06), (.066, y - .008, 1.19)); b.mat(worn(.9)); b.tube([(.048, y - .036, 1.145), (.048, y - .046, 1.145)], .0125, 14); b.mat(mat("DARK")); b.box((.047, y - .0475, 1.139), (.049, y - .0455, 1.151))
     b.mat(mat("VERDIGRIS", (104, 124, 126)))
     for s in (-1, 1): bar2(b, s * .06, s * .92, .03, .27, y, .016)
     # transom: rows of pointed scales before a pale blind, gilt name
