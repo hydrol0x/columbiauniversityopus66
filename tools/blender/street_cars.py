@@ -173,7 +173,7 @@ class Car:
         q = L.Q
         if s.raw is None: L.Q = 0; sh = s.sh = Shell(s.field); sh.cage(*s.grid, s.top, (s.L2 + .15, s.W2 + .2), (s.L2 - .62, .40), ztc=s.ztc); s.cuts(sh); s.raw = sh; L.Q = q
         sh = s.sh = s.raw.copy()
-        if q: sh.merge("body", s.SEAMS); sh.merge("tail", ("tail2", "rev")); sh.merge("head", ("drl",) if q == 2 else ()); sh.merge("glass", ("glass2", "glass3") + (("trim", "post") if q == 2 else ())); sh.merge("glass", ("bg",)) if q else None; sh.merge("body", ("clad",)) if q == 2 else None; sh.merge("wglass", ("wtrim", "cowl") if q == 2 else ()); sh.merge("rglass", ("rtrim",) if q == 2 else ()); sh.merge("body", ("prec",) + (("vent",) if q == 2 and s.novent else ()))
+        if q: sh.merge("stripe", ("flap2",)); sh.merge("body", s.SEAMS); sh.merge("tail", ("tail2", "rev")); sh.merge("head", ("drl",) if q == 2 else ()); sh.merge("glass", ("glass2", "glass3") + (("trim", "post") if q == 2 else ())); sh.merge("glass", ("bg",)) if q else None; sh.merge("body", ("clad",)) if q == 2 else None; sh.merge("wglass", ("wtrim", "cowl") if q == 2 else ()); sh.merge("rglass", ("rtrim",) if q == 2 else ()); sh.merge("body", ("prec",) + (("vent",) if q == 2 and s.novent else ()))
         n0 = len(sh.F); sh.simplify(*((.0022, 2.6, .0015), (.007, 8, .005), ((.09, 55, .08, 1.9), (.13, 62, .12, 4.5))[s.L2 > 4])[q]); print("  simplified", n0, len(sh.F))
         g = [("trim", "glass", "glass2", "glass3", "post"), ("wtrim", "wglass", "cowl"), ("rtrim", "rglass"), ("head", "drl"), ("tail", "tail2", "rev"), ("sill", "clad")] + s.flush
         return sh.object(s.MATS, gap=.0025, depth=.014, flush=g, holes=("hole",), recess=s.recess if q == 0 else {}, grooves=q == 0, well=dict(at=getattr(s, "axles", (s.wf, s.wr)), x=s.wellx, z=s.R, lip=.03) if q < 2 else None, lip=PL if s.cladding else None, paint=s.paint, creased=s.creased)
@@ -617,7 +617,6 @@ COACH = dict(BUS, paint=(CP, (255, 255, 255)), L2=6.86, W2=1.30, R=.52, arch=.60
     head=[(.74, .69), (1.17, .71), (1.17, .92), (.76, .91)], flush=[("trim", "g0", "g1", "g2", "g3", "g4", "g5"), ("body", "stripe")],
     grid=([-7.05, -6.8, -6.55, -6.2, -5.6, -4.92, -4.32, -3.68, -3.05, -2.45, -1.6, -.45, .6, 1.4, 2.4, 3.25, 4.33, 4.95, 5.57, 5.95, 6.2, 6.42, 6.6, 6.76, 7.05], [0, .3, .6, .85, 1.08, 1.5], [0, lambda s: .50, lambda s: .74, lambda s: 1.06, lambda s: 1.45, lambda s: 2.05, lambda s: 2.75, .35, .62, .84, 1.0]))
 Coach.MATS = dict(Bus.MATS, stripe=(CP, (96, 100, 108)), flap2=(CP, (96, 100, 108)), rpanel=(CP, (60, 62, 66)))
-Coach.SEAMS = Car.SEAMS + ("flap2",)
 coach45 = Coach(**COACH)
 
 def shuttle_extra(s, b): van_extra(s, b)

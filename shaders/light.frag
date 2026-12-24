@@ -53,6 +53,7 @@ vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool 
     vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 - .20 * uHour.w : 1.)) * nl; if (leaf) r += T / PI * sat(-dot(N, L) * .8 + .2); return r;
 }
 #include "lamps.glsl"
+#include "streaks.glsl"
 bool haveBounce(vec4 a) { return a.g + a.b + a.a > 1e-6 || a.r > .97; }
 // No edge in the real world has a radius of zero. A point nearer than RB to a hard outside edge takes over part of the normal beyond it, as a round of that radius would
 // have; far away, where the round is smaller than a pixel, the same is done one pixel wide with less strength.
@@ -109,7 +110,7 @@ void main() {
     if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 26. && abs(P.x) < 140.) col += alb * vec3(1., .82, .54) * (uGrid.w * LAMPS * mix(ao, 1., .2) / PI * smoothstep(26., 17., abs(P.y + 104.7)) * strings(P, N) * mix(1., .5, sat(length(N.xy) * 1.4 - .4) * float(cls != 2)));      // the crowns stand between most of the lamps and the walls (photograph of 4 December: stone 115 to 130 of 255)
     bool lacquer = coat && uHour.w > .5;      // the paint of a car: under lamps it was left out with the panes, and a dark car was a hole in the street
     if (LAMPS > 0. && uHour.w > .5 && (!pane || lacquer) && metal < .5) col += alb * (floods(P, water ? vec3(0, 0, 1) : N) + lampsFar(P, water ? vec3(0, 0, 1) : N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
-    if (LAMPS > 0. && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); }      // the stone under water lies level, only the mirror goes up and down
+    if (LAMPS > 0. && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) { col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); if (cls == 0 && a < .40 && N.z > .7) col += carStreaks(P, N, V, f0, a); } }      // the stone under water lies level, only the mirror goes up and down
     if (LAMPS > 0. && lacquer) {      // and what it mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
         vec3 M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); const vec3 up = vec3(0., 0., 1.);
         float hgt = .75, far = M.z < -.02 ? min(hgt / -M.z, 14.) : 14.; vec3 Q = P + M * far, n = M.z < -.02 ? up : normalize(vec3(-M.xy, .2)); vec3 q = lampsFar(Q, n) * (LAMPS * (M.z < -.02 ? .12 : .25) / PI);
