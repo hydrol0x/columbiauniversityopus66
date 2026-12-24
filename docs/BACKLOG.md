@@ -26,21 +26,21 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 ## Glass
 18. Lerner's front: a mirror of the trees and Furnald in front, ramps and people-height rails behind, slightly uneven panes (film 176).
 19. Blinds at uneven heights, blue and green shades, some open windows, papers and plants on sills (film 90, 130, 1360).
-20. Lit rooms seen by day through the large arches of Dodge: ceiling lamps, backs of chairs (film 1640).
+20. Lit rooms seen by day through the large arches of Dodge: ceiling lamps, backs of chairs (film 1640). — r4-dodge
 
 ## Plants
-21. Beds as in September: tall pink and purple flower heads, low violet and white flowers at the kerb, purple-leaved shrubs, bed by bed and month by month (film 90, 330).
+21. Beds as in September: tall pink and purple flower heads, low violet and white flowers at the kerb, purple-leaved shrubs, bed by bed and month by month (film 90, 330). — r4-garden
 22. Early autumn tree by tree: planes first yellow at the edge, elms still green, dogwoods red, every tree its own date.
-23. Yew hedges: needles close by, thin at the foot so that light falls through, worn gaps, a brown patch here and there (film 470, 1580, 1700).
+23. Yew hedges: needles close by, thin at the foot so that light falls through, worn gaps, a brown patch here and there (film 470, 1580, 1700). — r4-garden
 24. Lawns: mowing stripes, trodden corners, bare spots under trees, clover, a lighter green in low sun (film 330, 470, 1230).
 25. Single fallen leaves in early autumn, more under some trees (film 330, 390).
-26. Black steel tubs with small trees and purple shrubs on the plazas, clipped balls in tubs beside doors (film 130, 850, 950).
+26. Black steel tubs with small trees and purple shrubs on the plazas, clipped balls in tubs beside doors (film 130, 850, 950). — r4-garden
 
 ## Things
-27. Green market umbrellas over the tables by Havemeyer, John Jay and Dodge from April to October (film 330, 1340, 1640).
-28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900).
+27. Green market umbrellas over the tables by Havemeyer, John Jay and Dodge from April to October (film 330, 1340, 1640). — r4-garden, Dodge: r4-dodge
+28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900). — r4-garden
 29. The book return box on Butler's terrace; blue-lamp call posts with their signs and cameras (film 250, 700). — r4-signs
-30. Dodge Hall's brass revolving door, ball lamps, air conditioners in the arches (film 1640).
+30. Dodge Hall's north front, on the campus side (film 1612 to 1646; 1568 is Lewisohn's door): brass revolving door between black double doors, ball lamps, air conditioners in the arches, granite ramp with a black railing, terrace with balustrades and steps to the lawn. — r4-dodge
 31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010). — r4-signs
 32. The verdigris lamps with globes at Mathematics and Havemeyer: brighter green, streaks, stone feet (film 1360, 1440).
 33. Amsterdam Avenue from above: arrow and ONLY, bicycles, yellow kerb extension, bus shelter, seams of patched asphalt (film 740). — r4-signs

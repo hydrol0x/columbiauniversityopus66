@@ -11,17 +11,19 @@ std::vector<Spot> parkedAt;
 float driveDeck(float y);      // area_drive.cpp
 namespace {
 const Kind* const K = KIND_OF;
-const Tint WHITE{213, 214, 215}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{168, 171, 175}, YELLOW{232, 154, 10}, GREEN{118, 182, 58}, BLUE{26, 42, 84}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
+const Tint WHITE{213, 214, 215}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{142, 145, 150}, YELLOW{232, 154, 10}, GREEN{108, 160, 62}, BLUE{26, 42, 84}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
 World* W; std::vector<Spot>& taken = parkedAt; FILE* dump; int parked;
 std::vector<vec2> hyd, stops, sig; RoadMask M; std::vector<uint8_t> bars;      // cells painted as crossings
-Tint paintOf(Rng& g) { int k = g.i(100); return k < 25 ? BLACK : k < 47 ? WHITE : k < 60 ? GREY : k < 68 ? DARK : k < 79 ? SILVER : k < 86 ? BLUE : k < 89 ? NAVY : k < 94 ? RED : k < 97 ? TAUPE : Tint{38, 58, 50}; }
+Tint paintOf(Rng& g) { int k = g.i(100); return k < 26 ? BLACK : k < 40 ? WHITE : k < 44 ? Tint{206, 203, 194} : k < 58 ? GREY : k < 67 ? DARK : k < 80 ? SILVER : k < 86 ? BLUE : k < 90 ? NAVY : k < 95 ? RED : k < 97 ? TAUPE : k < 99 ? Tint{38, 58, 50} : Tint{84, 98, 88}; }
 int fallback(int k) { return W->proto(K[k].n) >= 0 ? k : k == SUVL || k == SUVB || k == MINIVAN || k == PICKUP ? SUV : k == SEDANB ? SEDAN : k == KITCHEN ? FOOD : k == REFUSE ? TRUCK : VAN; }
 bool freeAt(vec2 p, vec2 d, float hl, float gap = .45f) { for (auto& t : taken) { if (std::fabs(t.p.x - p.x) > 16 || std::fabs(t.p.y - p.y) > 16) continue; for (float a = -1; a < 1.1f; a += .5f) for (float b = -1; b < 1.1f; b += .5f) { vec2 q = p + d * (a * (hl - .9f)) - (t.p + t.d * (b * (t.hl - .9f))); float al = std::fabs(dot(q, t.d)), ac = std::fabs(cross(q, t.d)); if (al < 1.8f + gap && ac < 2.0f) return false; } } return true; }
+// models of one class differ by a hand's breadth in height and length
+float sizeOf(int k) { static Rng g(907); const float u = g.f(); return k == SUV || k == SUVB ? .965f + .075f * u : k == SEDAN || k == SEDANB || k == HATCH || k == SUVL ? .98f + .04f * u : 1; }
 // d: where the vehicle heads. The body follows the slope of the street: the vertex shader shears it by the two gradients stored in place of the size of a kit part
 void set(int k, vec2 p, vec2 d, Tint t, int sw = 0) {
     if (underLine(p.x, p.y)) return;
     k = fallback(k); d = normalize(d); float yaw = std::atan2(d.y, d.x) + PI / 2; vec2 l{-d.y, d.x}; float a = K[k].hl * .58f; auto z = [&](vec2 q) { return W->streetZ(q.x, q.y); }; float zf = z(p + d * a), zb = z(p - d * a), zl = z(p + l * .72f), zr = z(p - l * .72f);
-    float sy = clampf((zb - zf) / (2 * a), -.14f, .14f), sx = clampf((zl - zr) / 1.44f, -.08f, .08f); W->put(K[k].n, {p.x, p.y, (zf + zb) * .5f}, yaw, sx, sy, t, 1, -1, sw); { static Rng wheel(4711); const float q = wheel.f(); W->inst[size_t(W->proto(K[k].n))].back().c[3] = uint8_t(128 + int(clampf(wheel.gauss() * (q < .2f ? 60.f : 9.f), -100, 100))); } /* few leave their front wheels quite straight */ taken.push_back({p, d, K[k].hl}); if ((sw & LIGHTS) && !(sw & NOON) && std::fabs(p.x) < 420 && std::fabs(p.y) < 460) { vec2 q = p + d * (K[k].hl + 2.6f); W->lights.push_back({{q.x, q.y, z(q) + .9f}, 7.5f, {1.f, .95f, .86f}, 140, sw & DUSK ? .0135f : 0.f}); }      // the pool in front of the headlamps
+    float sy = clampf((zb - zf) / (2 * a), -.14f, .14f), sx = clampf((zl - zr) / 1.44f, -.08f, .08f); W->put(K[k].n, {p.x, p.y, (zf + zb) * .5f}, yaw, sx, sy, t, sizeOf(k), -1, sw); { static Rng wheel(4711); const float q = wheel.f(); W->inst[size_t(W->proto(K[k].n))].back().c[3] = uint8_t(128 + int(clampf(wheel.gauss() * (q < .2f ? 60.f : 9.f), -100, 100))); } /* few leave their front wheels quite straight */ taken.push_back({p, d, K[k].hl}); if ((sw & LIGHTS) && !(sw & NOON) && std::fabs(p.x) < 420 && std::fabs(p.y) < 460) { vec2 q = p + d * (K[k].hl + 2.6f); W->lights.push_back({{q.x, q.y, z(q) + .9f}, 7.5f, {1.f, .95f, .86f}, 140, sw & DUSK ? .0135f : 0.f}); }      // the pool in front of the headlamps
     if (dump) fprintf(dump, "%s %.2f %.2f %.4f %d\n", K[k].n, p.x, p.y, yaw, sw);
 }
 // ---- kerbs ------------------------------------------------------------------------------
@@ -42,7 +44,7 @@ bool mayPark(vec2 p, vec2 d, float hl) { if (p.x > 137 && p.x < 143.5f && p.y > 
     for (auto q : sig) if (length(q - p) < 11 + hl) return false;
     return true;
 }
-int parkKind(Rng& g) { int k = g.i(1000); return k < 330 ? SUV : k < 430 ? SUVB : k < 620 ? SEDAN : k < 725 ? SEDANB : k < 790 ? HATCH : k < 860 ? SUVL : k < 902 ? MINIVAN : k < 925 ? PICKUP : k < 950 ? CAB : k < 978 ? VAN : k < 993 ? TRUCK : SHUTTLE; }
+int parkKind(Rng& g) { int k = g.i(1000); return k < 265 ? SUV : k < 415 ? SUVB : k < 585 ? SEDAN : k < 705 ? SEDANB : k < 780 ? HATCH : k < 860 ? SUVL : k < 902 ? MINIVAN : k < 930 ? PICKUP : k < 960 ? CAB : k < 984 ? VAN : k < 996 ? TRUCK : SHUTTLE; }
 Tint colourOf(int k, Rng& g) { return k == CAB ? (g.f() < .7f ? YELLOW : GREEN) : k == VAN ? (g.f() < .8f ? WHITE : g.f() < .5f ? DARK : SILVER) : k == TRUCK || k == SHUTTLE ? WHITE : k == SUVL ? (g.f() < .72f ? BLACK : g.f() < .5f ? WHITE : GREY) : paintOf(g); }
 float gapOf(Rng& g) { return g.f() < .13f ? g.range(3.f, 9.f) : .55f + g.f() * g.f() * 1.5f; }      // a space just left, or as little as the driver dared
 struct Way { const std::vector<vec2>& p; std::vector<float> s{0}; explicit Way(const std::vector<vec2>& q) : p(q) { for (size_t k = 0; k + 1 < p.size(); k++) s.push_back(s.back() + length(p[k + 1] - p[k])); } void at(float u, vec2& c, vec2& d) const { size_t k = 0; while (k + 2 < p.size() && s[k + 1] < u) k++; d = normalize(p[k + 1] - p[k]); c = p[k] + d * (u - s[k]); } };
@@ -93,7 +95,7 @@ void broadway() {
     // Amsterdam Avenue below the plaza (960 to 968 s): the kerb by Casa Italiana, and nothing at the stop across
     set(SUV, {141.7f, 13.0f}, N, {92, 106, 106}); set(SUVL, {141.6f, 18.7f}, N, WHITE); set(SUV, {141.3f, 36.6f}, N, SILVER);
     // and its crossing with 116th Street, seen from the plaza (1038 to 1042 s): white cars at the western kerb, a hatchback parked beyond them
-    set(SUVL, {124.8f, -82.2f}, S, WHITE); set(SEDAN, {125.5f, -99.9f}, S, WHITE); set(SEDAN, {126.f, -111.8f}, S, WHITE); set(HATCH, {158.4f, -113.1f}, {1.f, -.03f}, WHITE); set(SUV, {163.6f, -113.3f}, {1.f, -.03f}, DARK);
+    set(SUVL, {124.8f, -82.2f}, S, WHITE); set(SEDAN, {125.5f, -99.9f}, S, WHITE); set(SEDANB, {126.f, -111.8f}, S, WHITE); set(HATCH, {158.4f, -113.1f}, {1.f, -.03f}, WHITE); set(SUV, {163.6f, -113.3f}, {1.f, -.03f}, DARK);
     // the other blocks
     static const float F[][3] = {{1, -258, -204}, {1, -176, -152}, {1, 77, 127}, {1, 155, 183}, {1, 236, 284}, {1, 316, 362}, {0, -253, -206}, {0, -173, -160}, {0, -83, -14}, {0, 78, 127}, {0, 155, 160}, {0, 188, 194}, {0, 238, 284}, {0, 318, 362}};
     for (auto& f : F) { bool e = f[0] > 0; for (float y = f[1] + .4f; y < f[2];) { int k = parkKind(g); if (k == SHUTTLE) k = SUV; float hl = K[k].hl, yc = y + hl; if (y + 2 * hl > f[2]) break; vec2 p{broadwayKerb(e, yc), yc}; bool bad = false; for (auto h : hyd) bad |= std::fabs(h.x - p.x) < 5 && std::fabs(h.y - yc) < hl + 3.3f; if (bad) { y += 1.6f; continue; } Tint t = !e && yc < 0 && yc > -40 ? (k == VAN || k == TRUCK ? (k = SUV, DARK) : g.f() < .5f ? BLACK : DARK) : colourOf(k, g); float x = p.x + (e ? -1 : 1) * (K[k].hw + g.range(.12f, .32f)); set(k, {x, yc}, (e ? N : S) + vec2{g.gauss() * .010f, 0}, t); parked++; y += 2 * hl + gapOf(g); } }
