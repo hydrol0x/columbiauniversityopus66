@@ -13,6 +13,11 @@ for f, s in src.items():
         for part in line.split('//')[0].split(';'):
             p = inner(part)
             if '?' in p and (re.search(r'\b(?:%s)\s+\w+\s*=' % types, p) or re.search(r'[?:]\s*(?:%s)\b' % makers, p)): print('%s:%d: a struct chosen by ?:, which WebGL refuses: %s' % (os.path.basename(f), i, part.strip()[:140])); bad = 1
+ids = set(re.findall(r'^ID\((\w+)', open(os.path.join(R, '..', 'src', 'shader_ids.inc')).read(), re.M))      # materials are asked for by the names of this list
+for f, s in src.items():
+    for i, line in enumerate(s.split('\n'), 1):
+        for n in re.findall(r'\b(?:IS|HAS)\((\w+)\)', line.split('//')[0]):
+            if n not in ids and n != 'X': print('%s:%d: no material is called %s in src/shader_ids.inc' % (os.path.basename(f), i, n)); bad = 1
 # how many arguments each of our functions takes (any version of it, in any file), and what the calls give
 def clean(t): return re.sub(r'//[^\n]*|/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m[0]), t, flags=re.S)
 def given(t, i):      # number of arguments in the brackets that open at i
