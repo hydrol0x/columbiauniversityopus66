@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Look for faults where the streets of one cook meet those of another, and at every corner of a pavement.
 
-  GROUNDDUMP=file ./build/morningside --walk none.txt ; street_corners.py FILE [x0 y0 x1 y1]
+  NOMEND=1 GROUNDDUMP=FILE ./build/morningside --walk tests/walks.txt ; street_corners.py FILE [x0 y0 x1 y1] [--mend assets/world/mend.bin]
+--mend writes a patch for every hole, of the surface it touches along most of its rim and at that surface's height; src/world.cpp adds them to the ground.
 Lists   hole   ground covered by nothing, enclosed by streets, wider than 4 mm
         thick  a kerb broader than a kerb is: two that overlap, or a spike at a corner
         bare   pavement that stands higher than the road beside it with no kerb between
         step   one surface that jumps between two neighbouring triangles
 """
-import sys, numpy as np, shapely
+import sys, struct, numpy as np, shapely
+import earcut
 from shapely import STRtree
 from shapely.geometry import Polygon, LineString, box
 from shapely.ops import unary_union
@@ -17,22 +19,22 @@ def load(f):
         e = d.index(b"\n", o); nm, n = d[o:e].decode().rsplit(" ", 1); n = int(n); o = e + 1; G[nm] = np.frombuffer(d, np.float32, n * 9, o).reshape(-1, 3, 3).astype(float); o += n * 36
     return G
 def polys(g): return [p for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and not p.is_empty]
-def flat(T): P = shapely.polygons(T[..., :2]); return shapely.union_all(shapely.set_precision(P[shapely.area(P) > 1e-7], 1e-3))
+def flat(T): P = shapely.polygons(T[..., :2]); return shapely.union_all(P[shapely.area(P) > 1e-7], grid_size=1e-3)
 def main():
-    G = load(sys.argv[1]); B = [float(q) for q in sys.argv[2:6]] or [-420, -760, 420, 720]; out = []
+    G = load(sys.argv[1]); a = sys.argv[2:]; mend = a.pop(a.index("--mend") + 1) if "--mend" in a else None; a = [q for q in a if q != "--mend"]; M = {}; B = [float(q) for q in a[:4]] or [-420, -760, 420, 720]; out = []
     street = [k for k in ("road", "curb", "sidewalk", "rp_mstrip", "rp_mlip", "median") if k in G]
     for i in range(int(B[0] // 60), int(B[2] // 60) + 1):
         for j in range(int(B[1] // 60), int(B[3] // 60) + 1):
-            b = np.array([i * 60 - 2, j * 60 - 2, i * 60 + 62, j * 60 + 62.]); own = box(*(b + [2, 2, -2, -2])); T = {}
+            b = np.array([i * 60 - 12, j * 60 - 12, i * 60 + 72, j * 60 + 72.]); own = box(*(b + [12, 12, -12, -12])); T = {}
             for k, t in G.items():
                 lo, hi = t[..., :2].min(1), t[..., :2].max(1); m = (hi[:, 0] > b[0]) & (lo[:, 0] < b[2]) & (hi[:, 1] > b[1]) & (lo[:, 1] < b[3]); T[k] = t[m]
             S = {k: flat(T[k]) for k in street if len(T[k])}
             if "road" not in S and "sidewalk" not in S: continue
-            U = shapely.union_all([flat(t) for t in T.values() if len(t)]); st = shapely.union_all(list(S.values()))
+            U = shapely.union_all([flat(t) for t in T.values() if len(t)], grid_size=1e-3); st = shapely.union_all(list(S.values()))
             for p in polys(U):
                 for r in p.interiors:
                     q = Polygon(r); c = q.representative_point()
-                    if q.area < 3 and own.contains(c) and st.distance(q) < .01 and not q.buffer(-.002).is_empty: out.append(("hole", c.x, c.y, q.area))
+                    if q.area < 3 and own.contains(c) and st.distance(q) < .01 and not q.buffer(-.002).is_empty: out.append(("hole", c.x, c.y, q.area)); mend and patch(M, T, q)
             if "curb" in S:
                 for p in polys(S["curb"].buffer(-.125)):
                     c = p.representative_point()
@@ -60,8 +62,30 @@ def main():
                     x, y = P[ii[e]][:2]; s = (round(x), round(y))
                     if s in seen or not own.contains(shapely.Point(x, y)): continue
                     seen.add(s); out.append(("step", x, y, dz[e]))
+    if mend:
+        with open(mend, "wb") as f:
+            f.write(struct.pack("<i", len(M)))
+            for k, t in M.items(): f.write(bytes([len(k)]) + k.encode() + struct.pack("<i", len(t)) + np.array(t, np.float32).tobytes())
+        print("mended with", {k: len(t) for k, t in M.items()})
     for q in sorted(out, key=lambda q: (q[0], -q[3])): print("%-6s %8.2f %8.2f %7.3f" % q)
     print(len(out), "faults:", ", ".join("%d %s" % (sum(q[0] == k for q in out), k) for k in ("hole", "thick", "bare", "step")))
+def patch(M, T, hole):
+    best = None; broad = not hole.buffer(-.07).is_empty; rim = hole.exterior.buffer(.004)
+    for k, t in T.items():
+        if not len(t) or k.startswith("rp_") or k in ("paint", "crosswalk") or (k == "curb" and broad): continue                       # the parks draw their own surfaces
+        lo, hi = t[..., :2].min(1), t[..., :2].max(1); b = hole.bounds; n = t[(hi[:, 0] > b[0] - .01) & (lo[:, 0] < b[2] + .01) & (hi[:, 1] > b[1] - .01) & (lo[:, 1] < b[3] + .01)]
+        if len(n):
+            P = shapely.polygons(n[..., :2]); n = n[shapely.area(P) > 1e-7]
+            if len(n): L = shapely.area(shapely.intersection(flat(n), rim)); best = max(best or (0,), (L, k, n), key=lambda q: q[0])
+    if not best or best[0] == 0: return
+    _, k, n = best; g = hole.buffer(.003, join_style=2).simplify(.0005); tr = shapely.polygons(n[..., :2])
+    for p in polys(g):
+        V, I = earcut.triangulate(p); V = [np.array(v[:2], float) for v in V]; Z = []
+        for v in V:
+            q = shapely.Point(v); m = int(np.argmin(shapely.distance(tr, q))); c = shapely.shortest_line(tr[m], q).coords[0]; Z.append(height(n[m:m + 1], *c) or float(n[m, :, 2].mean()))
+        for f in I:
+            if abs(turn(V[f[0]], V[f[1]], V[f[2]])) > 1e-7: M.setdefault(k, []).append([[*V[e], Z[e]] for e in (f if turn(V[f[0]], V[f[1]], V[f[2]]) > 0 else f[::-1])])
+def turn(a, b, c): return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 def height(T, x, y):
     a, b, c = T[:, 0], T[:, 1], T[:, 2]; A = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0]); A = np.where(abs(A) < 1e-9, 1e-9, A)
     v = ((x - a[:, 0]) * (c[:, 1] - a[:, 1]) - (y - a[:, 1]) * (c[:, 0] - a[:, 0])) / A; w = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (b[:, 1] - a[:, 1]) * (x - a[:, 0])) / A; m = np.minimum(np.minimum(v, w), 1 - v - w); k = int(np.argmax(m))
