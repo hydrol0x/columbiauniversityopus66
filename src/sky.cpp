@@ -109,9 +109,9 @@ void bakeSky(int k, int W, int H, const char* to) {
 }
 // The same clouds an hour later, for presets that share a sky: red goes out of the light first, the gaps and thin parts turn cyan, the deck gains contrast. t: 0 afternoon, 1 blue hour; tint: what is left of the light on the ground.
 void lateSky(SkyMap& s, float t, vec3 tint) {
-    static const float T[4] = {0, .3f, .55f, .9f}; static const vec3 K[4] = {{1, 1, 1}, {.37f, .55f, .86f}, {.053f, .76f, 1.62f}, {.036f, .59f, .94f}};      // colour of the deck against the afternoon, fitted to 13 frames between seconds 1060 and 2264
+    static const float T[4] = {0, .3f, .55f, .9f}; static const vec3 K[4] = {{1, 1, 1}, {.28f, .41f, .53f}, {.135f, .40f, .60f}, {.095f, .225f, .335f}};      // colour of the deck against the afternoon, fitted to seven frames between seconds 1260 and 2340 in which the film's sky is not blown out: a dull blue (L 80 to 86, a* -4 to -8)
     int i = t < T[1] ? 0 : t < T[2] ? 1 : 2; float f = clampf((t - T[i]) / (T[i + 1] - T[i]), 0, 1), a = std::min(1.f, t / .35f); auto lerp = [&](float p, float q) { return std::exp(mixf(std::log(p), std::log(q), f)); };
-    const vec3 k{lerp(K[i].x, K[i + 1].x), lerp(K[i].y, K[i + 1].y), lerp(K[i].z, K[i + 1].z)}, gap{1.6f, 1.9f, 1.22f}; const vec3 e = s.avgE;
-    parallelFor(s.h, [&](int y) { for (int x = 0; x < s.w; x++) { uint32_t& q = s.px[size_t(y) * s.w + x]; vec3 c = unrgb9e5(q); float w = a * (1 - smoothstep(.15f, .85f, c.x / std::max(c.z, 1e-3f))); vec3 g = c * k * (vec3{1, 1, 1} + (gap - vec3{1, 1, 1}) * w) * std::pow(clampf(lum(c) / 2.5f, 1e-3f, 1), .5f * a); float l = lum(g); q = pack9(vec3{l, l, l} + (g - vec3{l, l, l}) * (1 - .1f * a), bayer(x, y)); } });
+    const vec3 k{lerp(K[i].x, K[i + 1].x), lerp(K[i].y, K[i + 1].y), lerp(K[i].z, K[i + 1].z)}, gap{1.35f, 1.3f, 1.15f}; const vec3 e = s.avgE;
+    parallelFor(s.h, [&](int y) { for (int x = 0; x < s.w; x++) { uint32_t& q = s.px[size_t(y) * s.w + x]; vec3 c = unrgb9e5(q); float w = a * (1 - smoothstep(.15f, .85f, c.x / std::max(c.z, 1e-3f))); vec3 g = c * k * (vec3{1, 1, 1} + (gap - vec3{1, 1, 1}) * w) * std::pow(clampf(lum(c) / 2.5f, 1e-3f, 1), .15f * a); float l = lum(g); q = pack9(vec3{l, l, l} + (g - vec3{l, l, l}) * (1 - .1f * a), bayer(x, y)); } });
     vec3 keep[9]; for (int i = 0; i < 9; i++) keep[i] = s.sh[i] * tint; s.light = {1, 1, 1}; finishSky(s); vec3 n = s.avgE; s.light = {e.x * tint.x / n.x, e.y * tint.y / n.y, e.z * tint.z / n.z}; for (int i = 0; i < 9; i++) s.sh[i] = keep[i]; s.avgE = e * tint;
 }

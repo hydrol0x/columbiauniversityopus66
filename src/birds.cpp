@@ -1,6 +1,7 @@
 // What the birds do: who is about at which hour, in which season and weather, where each kind feeds and perches, how it walks, hops, startles and flies. See birds.h; the body is in birdbody.cpp.
 // All of them live in groups that belong to a square of the map. A square near the eye has its groups, always the same ones for the same day; squares left behind are forgotten.
 #include "birds.h"
+#include "aloft.h"
 #include "bvh.h"
 #include "people.h"
 #include <cstring>
@@ -264,17 +265,17 @@ void birdShow(int kind, const char* pose, float t, BirdPose& p) {      // one of
     if (is("up") || is("mid") || is("down") || is("land") || is("start")) { b.state = Bird::FLY; b.at = {0, 30}; b.s = is("start") ? .3f : is("land") ? 29.7f : 15; b.fly = is("start") ? .22f : 2; b.flare = is("land") ? 1 : 0; b.vel = is("start") ? vec3{2, 0, 2.5f} : is("land") ? vec3{1.4f, 0, -.6f} : vec3{9, 0, .5f}; b.wing = is("down") ? PI : is("mid") ? .55f * PI : t * TAU; b.own = 0; if (K[kind].way) b.fly = .5f * K[kind].on; }
     L.hold(b, 1); p = b.pose;
 }
-void birdsBuild(const World& w, const Bvh& col) { if (birdLength(BIRD_PIGEON) > 0 && !getenv("NOBIRDS")) L.build(w, col), squirrelsBuild(w, col); }
-void birdsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt) { L.run(m, eye, feet, vel, dt); if (L.on && L.ready) squirrelsStep(m, eye, feet, vel, dt); else squirrelsFresh(); }
-void birdsStill() { for (auto& d : gBirdDraws) { d.before = d.now; d.at0 = d.at; d.yaw0 = d.yaw; } }
+void birdsBuild(const World& w, const Bvh& col) { aloftBuild(w, col); if (birdLength(BIRD_PIGEON) > 0 && !getenv("NOBIRDS")) L.build(w, col), squirrelsBuild(w, col); }
+void birdsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt) { L.run(m, eye, feet, vel, dt); if (L.on && L.ready) squirrelsStep(m, eye, feet, vel, dt); else squirrelsFresh(); aloftStep(m, eye, dt); }
+void birdsStill() { for (auto& d : gBirdDraws) { d.before = d.now; d.at0 = d.at; d.yaw0 = d.yaw; } aloftStill(); }
 bool birdsOn() { return L.on; } void birdsSet(bool on) { L.on = on; } void birdsFresh() { L.fresh(); squirrelsFresh(); } int birdsCount() { return int(L.bird.size()); }
 const std::vector<BirdNow>& birdsNow() { return L.now; }
 __attribute__((weak)) float birdVoice(int) { return 0; }      // the sound (sound_world.cpp) has the real one
 // Pictures from a list: without "birds on" there are none, with it always the same ones. "birds eye" and "birds wait" make them live on from one picture to the next.
 static bool gFilm = false; static vec3 gEye, gWho{0, 0, -99}; static vec2 gGo; static Moment gWhen;
-void birdsStage(const Moment& m, vec3 eye) { if (gFilm) { birdsStep(m, eye, gWho, gGo, 0); return; } L.fresh(); squirrelsFresh(); for (int f = 0; f < 240; f++) birdsStep(m, eye, {0, 0, -99}, {0, 0}, 1 / 30.f); birdsStill(); }
+void birdsStage(const Moment& m, vec3 eye) { if (gFilm) { birdsStep(m, eye, gWho, gGo, 0); return; } L.fresh(); squirrelsFresh(); for (int f = 0; f < 240; f++) birdsStep(m, eye, {0, 0, -99}, {0, 0}, 1 / 30.f); birdsStill(); aloftStage(m, eye); }
 void birdsLine(const std::string& l, const Moment& m, vec3 eye) {
-    float x = 0, y = 0, z = 0, u = 0; if (l == "birds on" || l == "birds off") { L.on = l == "birds on"; L.fresh(); gFilm = false; gWho = {0, 0, -99}; gBirdDraws.resize(gBirdsPlaced); squirrelsFresh(); return; } if (!L.w) return; (void)eye;
+    float x = 0, y = 0, z = 0, u = 0; if (l == "birds on" || l == "birds off") { L.on = l == "birds on"; L.fresh(); gFilm = false; gWho = {0, 0, -99}; gBirdDraws.resize(gBirdsPlaced); squirrelsFresh(); aloftFresh(); aloftRing(false); return; } if (l == "birds leaves") { aloftRing(true); return; } if (!L.w) return; (void)eye;
     if (sscanf(l.c_str(), "birds eye %f %f %f", &x, &y, &z) == 3) { gEye = {x, y, L.w->groundZ(x, y) + z}; gFilm = true; gWhen = m; L.fresh(); squirrelsFresh(); return; }
     if (sscanf(l.c_str(), "birds walker %f %f %f %f", &x, &y, &z, &u) == 4) { gWho = {x, y, L.w->groundZ(x, y)}; gGo = {z, u}; return; }
     if (sscanf(l.c_str(), "birds wait %f", &x) == 1) { for (float t = 0; t < x - 1e-4f; t += 1 / 60.f) { gWho.x += gGo.x / 60; gWho.y += gGo.y / 60; if (gWho.z > -50) gWho.z = L.w->groundZ(gWho.x, gWho.y); birdsStep(gWhen, gEye, gWho, gGo, 1 / 60.f); } return; }

@@ -6,8 +6,9 @@ static std::vector<OwnRec>& ownList() { static std::vector<OwnRec> v; return v; 
 Own::Own(std::initializer_list<int> bins, void (*fn)(World&), int order, const char* file) { const char* n = file; for (const char* p = file; *p; p++) if (*p == '/' || *p == '\\') n = p + 1; ownList().push_back({bins, fn, order, n}); }
 bool owned(int bin) { for (auto& o : ownList()) for (int b : o.bins) if (b == bin) return true; return false; }
 // Order by building number, then by file name, and every file draws from its own random numbers: a new file must not move what others have placed.
+void madeBy(const World& w, const char* what);      // zfight.cpp
 void runOwn(World& w, int order) { auto v = ownList(); std::stable_sort(v.begin(), v.end(), [](const OwnRec& a, const OwnRec& b) { const int x = a.bins.empty() ? 1 << 30 : a.bins[0], y = b.bins.empty() ? 1 << 30 : b.bins[0]; return x != y ? x < y : a.file < b.file; });
-    const Rng keep = w.rng; for (auto& o : v) if (o.order == order) { uint64_t h = 1469598103934665603ull + uint64_t(order); for (char ch : o.file) h = (h ^ uint8_t(ch)) * 1099511628211ull; w.rng = Rng(h); o.fn(w); } w.rng = keep; }
+    const Rng keep = w.rng; for (auto& o : v) if (o.order == order) { uint64_t h = 1469598103934665603ull + uint64_t(order); for (char ch : o.file) h = (h ^ uint8_t(ch)) * 1099511628211ull; w.rng = Rng(h); madeBy(w, "campus.cpp and others"); o.fn(w); madeBy(w, o.file.c_str()); } w.rng = keep; }
 static void hall(World& w, const Hall& h) {
     if (owned(h.bin)) return;
     Building* b = hero(w, h.bin); if (b) b->hero = true; Path p = rectPath(h.x0, h.y0, h.x1, h.y1); std::vector<Face> F; faces({p.p, h.z0, h.eave}, F); float cor = h.kind == 1 ? 1.7f : 2.3f, zc = h.eave - cor; std::vector<Row> rows; float E = h.eave; float baseTop = 47.0f;
@@ -184,4 +185,4 @@ static void barnard(World& w) {
     // The Milstein Center tower, zinc over ribbon glazing, with terraces stepping down towards the lawn
     if (!owned(1082350)) { const Tint ZN{120, 122, 124}; float Y[4] = {78, 82.5f, 88, 94}, Z0 = 57.6f; for (int k = 0; k < 6; k++) { float y0 = Y[std::min(3, k / 2)], z0 = Z0 + k * 3.75f, z1 = z0 + 3.75f; Path p = rectPath(-219.5f, y0, -201.3f, 106.5f); std::vector<Face> F; faces({p.p, z0, z1}, F); for (auto& f : F) { FacadeSpec S; S.seedBase = 1350 + k; S.sash = {70, 72, 74}; S.bay = 3.0f; S.margin = .7f; S.rows = levels(z0, {{z1, R(M_ALU, ZN, "win_fixed2", 2.5f, 1.9f, z0 + 1.1f, nullptr, false, .22f)}}); facade(w, f, S); } std::vector<vec3> t; for (auto& q : p.p) t.push_back({q.x, q.y, z1}); w.st.frame({0, 0, 0}); w.st.tint = {}; w.st.poly(t, M_ROOFTAR); if (k & 1) for (float x = -219.3f; x < -201.4f; x += 1.2f) boxW(w, {x, y0 + .1f, z1}, {x + 1.14f, y0 + .13f, z1 + 1.1f}, M_GLASS); } }
 }
-void buildCampus(World& w) { lowLibrary(w); halls(w); scienceBlocks(w); dorms(w); butler(w); earl(w); chapelCourt(w); modern(w); barnard(w); buildUpperCampus(w); runOwn(w, 0); }
+void buildCampus(World& w) { lowLibrary(w); halls(w); scienceBlocks(w); dorms(w); butler(w); earl(w); madeBy(w, "campus.cpp"); chapelCourt(w); madeBy(w, "chapelCourt"); modern(w); barnard(w); madeBy(w, "campus.cpp"); buildUpperCampus(w); madeBy(w, "buildUpperCampus"); runOwn(w, 0); }

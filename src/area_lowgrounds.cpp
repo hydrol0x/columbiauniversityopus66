@@ -37,21 +37,12 @@ void slot(World& w, vec2 a, vec2 b, float wd = .16f) {
 void cover(World& w, float x, float y, float s = .58f) {      // pale chequer plate in a dark frame
     MeshBuilder& m = w.st; m.frame({x, y, w.groundZ(x, y)}); const float h = s / 2, k = s * .39f; m.tint = GAP; m.quad({-h, -k, .003f}, {h, -k, .003f}, {h, k, .003f}, {-h, k, .003f}, M_DARK); m.tint = {140, 146, 145}; const float e = .012f; m.quad({-h + e, -k + e, .007f}, {h - e, -k + e, .007f}, {h - e, k - e, .007f}, {-h + e, k - e, .007f}, M_CONCRETE); m.frame({0, 0, 0}); m.tint = {};
 }
-void limpFlags(World& w); void stands(World& w);
+void stands(World& w);
 void ironwork(World& w) {
-    slope(w); limpFlags(w);
+    slope(w);
     for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.9f, 38.1f, 90}, {42.85f, 4.1f, 90}, {42.8f, -13.3f, 90}, {42.8f, 16.6f, 90}, {42.8f, 11.3f, 90}, {42.8f, -18.0f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
     slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f}); slot(w, {-28.0f, -127.31f}, {-36.7f, -127.31f}, .14f);      /* the last along the kerb south of the steps (owner's film, 86) */
     for (vec2 q : {vec2{70.3f, -63.4f}, vec2{76.1f, -63.5f}, vec2{96.5f, -63.6f}, vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}, vec2{52.6f, -72.7f}}) cover(w, q.x, q.y);
-}
-// limp flags on the two poles: the pale blue one of the university to the east (224, 236, 1240), the national one to the west (drone1 172)
-void limpFlags(World& w) {
-    MeshBuilder& m = w.st; for (int s = 0; s < 2; s++) {
-        const float x = s ? -41.2f : 41.2f, y = s ? -46.5f : -46.3f, zt = w.groundZ(x, y) + 24.1f; m.frame({x, y, 0}, s ? 2.3f : -2.2f); const int R = 14, C = 9; vec3 p[R + 1][C + 1];
-        for (int r = 0; r <= R; r++) for (int c = 0; c <= C; c++) { const float v = float(r) / R, u = float(c) / C, wd = .10f + .44f * std::sin(std::min(1.f, v * 1.25f) * PI / 2) * (v > .8f ? 1 - .75f * (v - .8f) / .2f : 1), a = .035f + .085f * v; p[r][c] = {.11f + wd * u, a * std::sin(u * 13 + v * 2.2f) * (1 - .3f * u), zt - 3.6f * v - .55f * u * v}; }
-        for (int r = 0; r < R; r++) for (int c = 0; c < C; c++) { const bool canton = r < 6 && c > 1; m.tint = !s ? Tint{uint8_t(112 + 6 * (c & 1)), 176, 222} : canton ? Tint{42, 52, 98} : c % 2 ? Tint{178, 38, 50} : Tint{232, 230, 226}; m.quad(p[r + 1][c], p[r + 1][c + 1], p[r][c + 1], p[r][c], M_FABRIC); }
-    }
-    m.frame({0, 0, 0}); m.tint = {};
 }
 // kind, x, y, scale; colours of late December
 struct Bush { const char* n; float x, y, s; Tint t; };
