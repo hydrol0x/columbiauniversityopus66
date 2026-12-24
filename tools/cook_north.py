@@ -55,7 +55,7 @@ def west(y): i = unary_union([hwy, ramp]).intersection(LineString([(-600, y), (-
 WE = np.array([(west(y), y) for y in np.arange(700.01, 938, 4)]); cherry = Polygon([*((x - 4.4, y) for x, y in WE), *((x - 1.25, y) for x, y in WE[::-1])]).buffer(0).intersection(STRIP)
 RL = [r for r in lines("railline", RIV)]; TK = [r[(r[:, 0] < -470) & (r[:, 1] > 600) & (r[:, 1] < 1100)] for r in RL]; TK = [r for r in TK if len(r) > 1 and r[:, 1].min() < 720]; TK = [r[np.argsort(r[:, 1])] for r in TK]; ballast = unary_union([Polygon([*((x - 2.7, y) for x, y in r), *((x + 2.6, y) for x, y in r[::-1])]).buffer(0) for r in TK]).buffer(1).buffer(-1).intersection(STRIP).intersection(box(-600, 700, -470, 938.5))
 rip = STRIP.intersection(LineString(SH).buffer(6.5)).difference(cherry.buffer(.4)); special = unary_union([hwy, ramp, cherry, ballast, rip, kerbm])
-special = special.union(box(-427.2, 857, -402.8, 880.5).difference(box(-430, 859.2, -400, 865.8)))      # solid under the first span but for the vaulted walk
+special = special.union(box(-427.65, 857, -402.64, 880.5).difference(box(-430, 859.2, -400, 865.8)))      # solid under the first span but for the vaulted walk
 road = unary_union([q for f in load("roadbed") for q in toloc(f["geometry"])] + [q for q in RB if not big(q)]).difference(bridge.intersection(box(-500, 0, 0, 935))).intersection(AREA).buffer(.05).buffer(-.05)
 green = unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Greenstreet" for q in toloc(f["geometry"])]).intersection(W); road = road.difference(green.buffer(.18)).buffer(0)
 tri = Polygon([(-411.2, 834.2), (-413.4, 833.4), (-418, 818), (-423, 803), (-421.8, 799.6), (-418, 800.4), (-408, 801.6), (-398.4, 802), (-395.2, 804.2), (-402, 815), (-409, 831)]).buffer(-.5).buffer(.5); APRON = unary_union([g for g in polys(green) if tri.centroid.within(g)]).difference(tri).buffer(0); green = green.difference(APRON)      # the island between the arms: lawn in the middle, concrete round it
@@ -64,9 +64,20 @@ def park_walk(f, q): return q.intersects(W) and not q.is_empty and (f["propertie
 SW = [(f, q) for f in load("sidewalk") for q in toloc(f["geometry"])]; SR = [(f, q.intersection(W)) for f in load("sidewalk", RIV) for q in toloc(f["geometry"])]
 walk = unary_union([q for f, q in SW + SR if not park_walk(f, q)]).intersection(AREA).difference(unary_union([road, curb, green, bridge, special])).buffer(0)
 path = unary_union([q for f, q in SW + SR if park_walk(f, q)]).intersection(W).difference(unary_union([road, curb, green, walk, special])).buffer(0)
-BANK = unary_union([box(-402.6, 847.45, -396, 857), box(-402.8, 856.99, -396, 857.3), box(-431, 847.7, -427.55, 857.3)]); walk = walk.union(box(-427.55, 846.9, -425.2, 857)).difference(road).difference(curb).buffer(0); walk = walk.difference(BANK); path = path.difference(BANK)      # behind the pedestals the bank falls away
-path = path.difference(APRON); walk = walk.union(APRON).difference(road).difference(curb).buffer(0); hexw = unary_union([walk, path]).intersection(HEX.difference(APRON)).buffer(0); walk = walk.difference(HEX.difference(APRON)).buffer(0); path = path.difference(HEX).buffer(0); low = unary_union(WALLS).buffer(.24, cap_style=2).union(box(-402.6, 847, -402.3, 857)).difference(unary_union([walk, path.intersection(PLATEAU), road, curb])).buffer(0); walk, path, hexw = (g.difference(low).buffer(0) for g in (walk, path, hexw)); special = special.union(low).union(hexw)
-foot = unary_union([q.buffer(-.3) for n in ("buildings_near", "buildings_far") for f in load(n) for q in toloc(f["geometry"])])
+BANK = unary_union([box(-402.68, 847.45, -396, 857.3), box(-431, 847.7, -427.55, 857.3)]); walk = walk.union(box(-427.55, 846.9, -425.2, 857)).difference(road).difference(curb).buffer(0); walk = walk.difference(BANK); path = path.difference(BANK)      # behind the pedestals the bank falls away
+path = path.difference(APRON); walk = walk.union(APRON).difference(road).difference(curb).buffer(0); hexw = unary_union([walk, path]).intersection(HEX.difference(APRON)).buffer(0); walk = walk.difference(HEX.difference(APRON)).buffer(0); path = path.difference(HEX).buffer(0); low = unary_union(WALLS).buffer(.24, cap_style=2).union(box(-402.68, 847.45, -402.64, 857)).union(box(-427.65, 847.7, -427.55, 857)).difference(unary_union([walk, path.intersection(PLATEAU), road, curb])).buffer(0); walk, path, hexw = (g.difference(low).buffer(0) for g in (walk, path, hexw)); special = special.union(low).union(hexw)
+def feet():      # outlines of the houses that the engine builds; what has been pulled down since the footprints were drawn is open ground
+    d = open(f"{OUT}/buildings.bin", "rb").read(); n = struct.unpack_from("<i", d)[0]; p = 4; out = []
+    for _ in range(n):
+        cx, cy = struct.unpack_from("<ff", d, p + 20); p += 28
+        for k in range(4): p += 1 + d[p]
+        m = struct.unpack_from("<i", d, p)[0]; p += 4
+        for _ in range(m):
+            t, k = chr(d[p]), d[p + 1]; p += 2
+            if t in "GR" and k > 2 and 600 < cy < 1100: g = Polygon(np.frombuffer(d, "<i2", k * 3, p).reshape(-1, 3)[:, :2] / 100. + [cx, cy]).buffer(0); out.append(g)
+            p += k * 6
+    return unary_union(out).buffer(-.35)
+foot = feet().union(box(-226.6, 902.6, -163.4, 939.4))      # and the Forum, which has its own file
 rest = W.difference(unary_union([road, curb, walk, path, foot, special])).buffer(0)
 def park(n): return unary_union([q for f in load("openspace") if f["properties"].get("park_name") == "Riverside Park" for q in toloc(f["geometry"]) if (q.bounds[0] < -430) == n])
 wood = rest.intersection(unary_union([park(False).difference(green), Polygon([(-470, 700), (-455, 700), (-455, 750), (-436, 800), (-446, 846), (-428, 857), (-428, 936), (-470, 936)]), box(-404, 846, -385, 900), Polygon([(-446.5, 812), (-446.5, 849), (-440, 860), (-426, 860), (-426, 846), (-444, 830)]), *(q.intersection(STRIP) for f in load("openpark", RIV) for q in toloc(f["geometry"]) if q.centroid.x > -480 or q.area > 2e4 and q.bounds[2] > -330)])).difference(green).buffer(0); lawn = rest.intersection(unary_union([park(True), green, STRIP.intersection(box(-600, 700, -470, 938.5))])).difference(wood).buffer(0)

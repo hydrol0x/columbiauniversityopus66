@@ -23,7 +23,7 @@ bool northPlan(const Building& b, Plan& P, float E, float gm) {
     case 1059880: {                                              // cream house on Tiemann Place with a dark cornice below its top storey
         brick(M_BRICK_PALE, {244, 236, 214}, {236, 228, 206}, DK); P.fl = storeys(gm, gm + 3.9f, E, 7, .76f, 1.9f, STONE, BELT | FLAT, FLAT, FLAT); P.cor = C_METAL; P.corZ = P.fl.back().z0 + .35f; P.corH = .8f; P.corP = .7f; P.ct = {44, 42, 42}; P.par = .5f; P.ac = .12f; return true; }
     case 1059891: {                                              // 560 Riverside Drive, slab of 1964 beside the viaduct on the plain drum of its garage: tan brick, a two-part window every 2.9 m
-        brick(M_BRICK_PALE, {202, 172, 138}, {196, 168, 136}, {188, 190, 190}); P.back = M_BRICK_PALE; P.bkt = {202, 172, 138}; P.cor = C_NONE; P.par = .7f; P.ac = .22f; P.door = false; P.fl = {{gm - 6, 13.4f, 14.6f, BARE}}; for (int k = 0; k < 21; k++) { const float z = 16.9f + 2.69f * k; P.fl.push_back({z, z + .86f, z + 2.26f, SILL}); }
+        brick(M_BRICK_BUFF, {214, 200, 186}, {206, 192, 178}, {188, 190, 190}); P.back = M_BRICK_BUFF; P.bkt = {214, 200, 186}; P.cor = C_NONE; P.par = .7f; P.ac = .22f; P.door = false; P.fl = {{gm - 6, 13.4f, 14.6f, BARE}}; for (int k = 0; k < 21; k++) { const float z = 16.9f + 2.69f * k; P.fl.push_back({z, z + .86f, z + 2.26f, SILL}); }
         for (int s : {0, 2}) for (float x = -388.3f; x < -329; x += 2.32f) { P.wat[s].push_back(x); P.wpat[s] += 'd'; } for (int s : {1, 3}) for (float y = 882.6f; y < 934; y += 2.7f) { P.wat[s].push_back(y); P.wpat[s] += 's'; } return true; }
     }
     return false;
