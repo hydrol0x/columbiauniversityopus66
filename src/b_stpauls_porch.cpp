@@ -203,7 +203,7 @@ static void noticeBoard(MeshBuilder& b, vec2 at, float z, float yaw, bool green 
     b.frame({0, 0, 0}); b.tint = {};
 }
 void porch(World& w) {
-    Wall W(w, {PX, PN}, {PX, PS}); MeshBuilder& b = W.b; const float n = W.f.len, u0 = PN - YC, a = u0 - PH, c = u0 + PH, D = PD, zf = 46.51f, LI = 1.0f, zs = 55.07f; const Tint SHAFT{184, 173, 166};
+    Wall W(w, {PX, PN}, {PX, PS}); MeshBuilder& b = W.b; const float n = W.f.len, u0 = PN - YC, a = u0 - PH, c = u0 + PH, D = PD, zf = 46.51f, LI = 1.0f, zs = 55.07f; const Tint SHAFT{175, 175, 170};
     pier(W, 0, a, 1.78f, 0); W.here(); pier(W, c, n, 16.42f, 1); W.here(); frieze(W, 0, a, 0); W.here(); frieze(W, c, n, 1); W.here(); for (int s = 0; s < 2; s++) lampPedestal(W, s ? 16.47f : 1.73f, s);
     size_t v0 = b.v.size();
     // lintel, set back from the piers: inscription, moulded underside between the capitals, and its short returns
@@ -217,7 +217,7 @@ void porch(World& w) {
         for (int k = 0; k < 7; k++) { float p = jt[k], q = k < 6 ? jt[k + 1] : 54.06f; b.tint = mas::vary(SHAFT, uint32_t(++id * 131), .022f); std::vector<vec2> pr; const float g = .0022f; if (k) { pr.push_back({rad(p) - .0016f, p}); pr.push_back({rad(p), p + g}); } for (int i = k ? 1 : 0; i <= 3; i++) { float z = mixf(p, q, i / 3.f); pr.push_back({rad(z), i == 3 && k < 6 ? z - g : z}); } if (k < 6) pr.push_back({rad(q) - .0016f, q}); b.lathe(pr, 32, o, L); }
         W.put("sp_cap", u0 + x, y, ZB, {214, 202, 194}); } }
     // floor: marble by the doors, grey stone in front; four steps running to the pedestals
-    b.tint = {206, 185, 163}; b.box({a, -.02f, ZG}, {c, 1.05f, zf}, M_JURA, 8 | 16 | 4); b.tint = {132, 142, 134}; b.box({a, 1.05f, ZG}, {c, D + .05f, zf}, M_MARBLE, 8 | 16 | 4); b.tint = {212, 193, 171}; { const float yy[4] = {-1.05f, -1.47f, -1.89f, -2.29f}; for (int k = 0; k < 4; k++) b.box({a - .92f, yy[k], ZG}, {c + .92f, k ? yy[k - 1] + .02f : 0, zf - k * .115f}, M_JURA, 8 | 16); }
+    b.tint = {184, 171, 148}; b.box({a, -.02f, ZG}, {c, 1.05f, zf}, M_JURA, 8 | 16 | 4); b.tint = {132, 142, 134}; b.box({a, 1.05f, ZG}, {c, D + .05f, zf}, M_MARBLE, 8 | 16 | 4); b.tint = {196, 182, 158}; { const float yy[4] = {-1.05f, -1.47f, -1.89f, -2.29f}; for (int k = 0; k < 4; k++) b.box({a - .92f, yy[k], ZG}, {c + .92f, k ? yy[k - 1] + .02f : 0, zf - k * .115f}, M_JURA, 8 | 16); }
     washed(b, v0);
     // brick inside: back wall with its pilasters, bands and blind arches, then the two side walls
     const float H = mas::sheet(B).course; const float C0 = std::round(51.71f / H) * H; auto bands = [&](mas::Wall& K, const std::vector<std::pair<float, float>>& xs, float dir) { for (auto& q : xs) { K.soldiers(q.first, q.second, C0 + 8 * H, 3 * H); int k = std::max(1, int(std::round((q.second - q.first) / .86f))); float s = (q.second - q.first) / k; for (int i = 0; i < k; i++) K.slant(q.first + i * s, q.first + (i + 1) * s, C0 + H, 5 * H, (i & 1) == (dir > 0) ? 60.f : 120.f); } };
