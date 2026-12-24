@@ -198,7 +198,7 @@ void buildGround(World& w) {
     for (size_t k = 0; k + 3 < w.curbFaces.size() + 0; k += 4) b.quad(w.curbFaces[k], w.curbFaces[k + 1], w.curbFaces[k + 2], w.curbFaces[k + 3], M_GRANITE);
     b.tint = {235, 232, 226}; for (auto& q : step) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); vec3 in{-d.y * .002f, d.x * .002f, 0}, dn{0, 0, -.10f}; b.quad(q[2] + in + dn, q[3] + in + dn, q[1] + in, q[0] + in, M_GRANITE); }
     // where the drop is higher there is nearly always a wall; behind it, or where it stops short, this face keeps the sky out. It leans, so that it lies in the plane of no wall
-    for (auto& q : tall) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); if (overDeck((q[0].x + q[1].x) / 2, (q[0].y + q[1].y) / 2) || std::max(q[0].z - q[2].z, q[1].z - q[3].z) > 14) continue; vec3 in{-d.y * .03f, d.x * .03f, -.004f}, dn{d.y * .001f, -d.x * .001f, -.05f}; const size_t v0 = b.v.size(); b.quad(q[2] + dn, q[3] + dn, q[1] + in, q[0] + in, M_GRANITE); for (size_t v = v0; v < b.v.size(); v++) b.v[v].ex[3] = 60; }
+    for (auto& q : tall) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); if (overDeck((q[0].x + q[1].x) / 2, (q[0].y + q[1].y) / 2) || std::max(q[0].z - q[2].z, q[1].z - q[3].z) > 14) continue; vec3 in{-d.y * .03f, d.x * .03f, -.004f}, dn{-d.y * .004f, d.x * .004f, -.05f}; const size_t v0 = b.v.size(); b.quad(q[2] + dn, q[3] + dn, q[1] + in, q[0] + in, M_GRANITE); for (size_t v = v0; v < b.v.size(); v++) b.v[v].ex[3] = 60; }
     // terrace skirts: any campus paving edge standing above what lies just outside it becomes a stone face
     b.tint = {235, 232, 226};
     for (auto& e : edge) {

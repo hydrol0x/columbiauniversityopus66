@@ -186,7 +186,7 @@ void porch(World& w, const Face& f) {
     for (int e = -1; e <= 1; e += 2) { float a = e < 0 ? -7.65f : 6.43f, c = a + 1.22f, y0 = -1.45f, zt2 = hz(48.40f); const float mx = (a + c) / 2, hx = (c - a) / 2, my = (y0 - .02f) / 2, hy = (-.02f - y0) / 2; b.tint = st; const std::vector<vec2> U{{a, .0f}, {a, y0}, {c, y0}, {c, .0f}};
         run(b, U, false, {{.09f, gz - .5f}, {.09f, gz + .26f}, {.08f, gz + .27f}, {.095f, gz + .30f}, {.09f, gz + .335f}, {.05f, gz + .36f}, {.02f, gz + .43f}, {0, gz + .44f}}, 0, L); run(b, U, false, {{0, zt2 - .27f}, {.02f, zt2 - .265f}, {.03f, zt2 - .235f}, {.07f, zt2 - .18f}, {.12f, zt2 - .165f}, {.13f, zt2 - .10f}, {.15f, zt2 - .08f}, {.155f, zt2 - .03f}, {.14f, zt2 - .005f}, {-.25f, zt2}}, 0, L); b.quad({a + .25f, y0 + .25f, zt2}, {c - .25f, y0 + .25f, zt2}, {c - .25f, 0, zt2}, {a + .25f, 0, zt2}, L);
         pedestal(b, fp(f, XC + mx, CEN + my, ZF), f.yaw, hx, hy, gz + .44f, zt2 - .27f, .17f, .035f, 4); b.frame(fp(f, XC, CEN, ZF), f.yaw); }
-    b.tint = {}; b.frame({0, 0, 0}); Spec q = sp; q.x0 = X0; q.x1 = X1; q.y0 = Y0 + CEN; q.y1 = YN; porchLamps(w, q, S, ZF + s1 - .07f, 2.24f, 2.10f);
+    b.tint = {}; b.frame({0, 0, 0}); Spec q = sp; q.x0 = X0; q.x1 = X1; q.y0 = Y0 + CEN; q.y1 = YN; porchLamps(w, q, S, ZF + s1 - .075f /* the lamp stands in the step, its own stone does not show */, 2.24f, 2.10f);
 }
 // ---- what runs round the old hall ----------------------------------------------------------------------------------------------
 std::vector<vec2> outlineH(bool centre) {                                 // from the north end of the Broadway side round the south front to the wing
