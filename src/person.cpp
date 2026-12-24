@@ -1,4 +1,5 @@
 // Skeleton, clips and their blending; drawing of all people. The files are made by tools/person (README, "People").
+#include "load.h"
 #include "person.h"
 #include "render.h"
 #include "player.h"
@@ -168,7 +169,7 @@ void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, boo
 static const int TW = PB_BONES * 6 + 10, ROWS = 128;    // of the texture of bones: this frame's matrices, last frame's, then place and colours
 static bool wears(const Piece& p, const PersonDraw& d) { return (p.season < 0 || p.season == d.outfit) && (p.what == 0 || (p.what == 1 ? d.bag : p.what == 2 ? d.capOn : p.hair == d.hair && (p.what == 5 ? d.capOn : p.what == 4 ? !d.capOn : !d.capOn || !(capped >> p.build & 1)))); }
 void Renderer::loadPeople() {
-    personLoad(); if (!S.ok) return; auto& f = folk; f.p = build("person.vert", "person.frag"); f.sh = build("person.vert", "person.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& p : S.part) if (!p.build) { char b[96]; snprintf(b, sizeof b, "assets/person/%02d_%s_", p.layer, p.name.c_str()); if (p.layer >= int(a.size())) { a.push_back(assetPath(std::string(b) + "c.jpg")); n.push_back(assetPath(std::string(b) + "n.jpg")); } }
+    load::away(personLoad); if (!S.ok) return; auto& f = folk; f.p = build("person.vert", "person.frag"); f.sh = build("person.vert", "person.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& p : S.part) if (!p.build) { char b[96]; snprintf(b, sizeof b, "assets/person/%02d_%s_", p.layer, p.name.c_str()); if (p.layer >= int(a.size())) { a.push_back(assetPath(std::string(b) + "c.jpg")); n.push_back(assetPath(std::string(b) + "n.jpg")); } }
     if (S.cast.size() > 1) {      // the others: their own pictures behind the player's, or his
         std::vector<int> to; for (auto& q : S.pics) if (q[0] == '=') { int l = 0; for (auto& p : S.part) if (!p.build && p.name == q.substr(1)) l = p.layer; to.push_back(l); } else { to.push_back(int(a.size())); a.push_back(assetPath("assets/person/" + q + "_c.jpg")); n.push_back(assetPath("assets/person/" + q + "_n.jpg")); }
         for (auto& p : S.part) if (p.build) { p.layer = to[size_t(p.layer)]; for (int r = 0; r < p.ranges; r++) for (uint32_t k = 0; k < p.r[r].count; k++) S.v[S.i[p.r[r].first + k]].x[0] = uint8_t(p.layer); }
