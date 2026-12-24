@@ -52,8 +52,8 @@ void main() {
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
     GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; vec3 E = giE(g, N); vec3 Eb = vec3(0.); if (cls == 2) { Eb = giE(g, -N); if (!crown) E = mix(E, .5 * (Eb + giE(g, vec3(0, 0, 1))), .35); }
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
-    vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(.55, 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb + T, .92); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
-    col = amb0 * alb * (1. - metal) + Eb * T * (crown ? amb0 / max(E, vec3(1e-4)) : vec3(ao * .5));
+    vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(.55, 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb + T * .6, .80); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
+    col = amb0 * alb * (1. - metal) + Eb * T * (crown ? .55 * amb0 / max(E, vec3(1e-4)) : vec3(ao * .5));
 #ifdef DBGE
     o = vec4(E, 1.); return;
 #endif
