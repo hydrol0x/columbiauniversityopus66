@@ -65,5 +65,11 @@ void fountainStone(vec3 L, int part, float px, vec3 mean, inout vec3 alb, inout 
 #define LEAVEOUT return
 #endif
 void fountainWater(vec3 L, int part, vec2 q, float px, inout vec3 alb, inout vec3 N, inout float rough) {
-    if (part == 4) { float s = q.y - TIME, n = vnoise(vec2(q.x * 9.3, s * 3.1)) * .45 + vnoise(vec2(q.x * 31. + 3., s * 6.7)) * .55, e = vE.y; if (n < mix(.50, .56, smoothstep(.0, .7, e)) - .10 * smoothstep(.05, .25, e) * smoothstep(.7, .3, e) + .45 * vE.z * vE.z) LEAVEOUT; alb = mix(vec3(.055, .065, .062), vec3(.20, .22, .22), smoothstep(.03, .40, e)) * (.45 + 1.1 * n); rough = mix(.14, .32, e); return; }      // the waterfall of a park: long threads of white water
+    // the waterfall of a park: where it falls free a thin curtain, torn into threads that hang together above and come apart below; over the rock hardly more than a shine with a few white runs; foam only where it strikes.
+    // vE: y how long it has been in the air, z towards its edge, w foam. How much of it stands in a pixel is thrown for each frame, and the frames together make it half clear
+    if (part == 4) {
+        q.x += .05 * vnoise(vec2(q.y * 2.1, q.x * 1.3)) + .02 * vnoise(vec2(q.y * 7. - TIME * 7., 3.)); float s = q.y - TIME, air = vE.y, f = vE.w, a = vnoise(vec2(q.x * 5.1, s * 1.5)), b = vnoise(vec2(q.x * 17. + 3., s * 1.9)), c = vnoise(vec2(q.x * 47. + 9., s * 3.7)), hole = vnoise(vec2(q.x * 3.3 + 20., s * 5.3)), fine = smoothstep(.012, .003, px);
+        float thread = a * .34 + b * .38 + mix(.5, c, fine) * .28, fall = smoothstep(.40, .66, thread) * mix(1., smoothstep(.22, .52, hole), smoothstep(.1, .7, air)), film = .55 * smoothstep(.60, .74, thread), edge = 1. - smoothstep(.45, 1., vE.z + .5 * (a - .5));
+        float foam = f * smoothstep(.34, .62, vnoise(vec2(q.x * 9., s * 8.)) * .55 + .45 * vnoise(vec2(q.x * 31., s * 21.))), cover = max(mix(film, fall * .80, smoothstep(.02, .16, air)) * edge, foam * .85); cover = smoothstep(.04, .92, cover);
+        if (cover < .04 + .94 * fract(ign(gl_FragCoord.xy) + .61803 * mod(FRAME, 32.))) LEAVEOUT; alb = mix(vec3(.10, .115, .12) + .12 * b, vec3(.40, .425, .435), foam); rough = mix(.12, .55, foam); return; }
 }
