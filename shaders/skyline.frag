@@ -64,7 +64,7 @@ void main() {
             col = mix(col, vec3(.30, .295, .28), LINE(aa - hw - .08, .08) * .8); }
         ao = vA * (1. - .35 * smoothstep(500., 1800., dist)); emit = vec3(1., .80, .55) * col * LAMPS * 9. * mix(.35 + 1.1 * exp(-pow((fract(vUV.x / 28.) - .5) * 4.2, 2.)), .81, sat(px * .1));      // pools under the lamps
     }
-    else if (what == 6) { vec2 q = vUV - 1.; float a = exp(-3.5 * dot(q, q)); if (LAMPS <= 0. || a < .06) discard; emit = col * LAMPS * a * 260.; col = vec3(.02); }
+    else if (what == 6) { vec2 q = vUV - 1.; float a = exp(-3.5 * dot(q, q)); if (col.r > col.g * 3.) a *= smoothstep(.05, .12, LAMPS);      /* the red ones go on when it is dark, not on a grey afternoon */ if (LAMPS <= 0. || a < .06) discard; emit = col * LAMPS * a * 260.; col = vec3(.02); }
     if (what != 3) { float far = smoothstep(1700., 5000., dist), grey = 1. - smoothstep(.00004, .00012, uFog.x), L = dot(col, vec3(.25, .65, .1)); vec3 dull = mix(col, L * vec3(.90, 1., 1.14), .8 * far) * (1. - .46 * smoothstep(600., 2000., dist) * (1. - .4 * smoothstep(4000., 7500., dist)) * (vP.x < -1500. ? 1.15 : 1.));
         col = mix(mix(col, L * vec3(1.10, 1., .76), .5 * smoothstep(300., 1800., dist)), dull, grey); if (what == 2) { float veil = .7 * grey * smoothstep(6000., 15000., dist); col *= 1. - veil; emit += skyOn(normalize(vec3(-V.xy, .06))) * .68 * veil; } }      // the tones of the overcast drone films; on a clear day the air itself lays its blue over them, and red brick under it would turn violet      // through kilometres of air the drone films keep dark from light, hardly red from grey
     float sun = sunAt(vP, N);

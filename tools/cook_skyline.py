@@ -46,6 +46,7 @@ def ground(x, y):
 B = pickle.load(open(f"{RAW}/b.pkl", "rb")); G = geoms(B); bd = shapely.bounds(G); cx, cy = (bd[:, 0] + bd[:, 2]) / 2, (bd[:, 1] + bd[:, 3]) / 2; d = dcampus(cx, cy); area = shapely.area(G)
 hh = np.array([b["height"] or (b["num_floors"] or 0) * 3.2 or 0. for b in B], np.float32); nj = (cx < -1500 - .12 * np.maximum(0, cy - 2000)) & (cy > -7000) | (cx < -400) & (cy <= -7000)
 fl = np.array([b["num_floors"] or 0 for b in B], np.float32); m = nj & (fl > 7) & ((hh < fl * 2.2) | (hh > fl * 2.95)); hh = np.where(m, fl * 2.65, hh); say('New Jersey towers by their floors', int(m.sum()))      # their given heights are those of a podium, or guesses: 31 storeys of the Winston Towers measure some 82 m in drone2
+hh = np.where((np.hypot(cx + 2430, cy - 1457) < 12) | (np.hypot(cx + 2422, cy - 1378) < 12), 64, hh)      # the two slim towers beside the Winston Towers: some 18 m lower than those in drone2 at 180 s, not a third of their height
 rnd = np.array([zlib.crc32(b["id"].encode()) & 0xffff for b in B]) / 65536.
 hh = np.where(hh > 0, hh, np.where(area < 45, 3.2, np.where(area < 260, 7.5 + 3 * rnd, 8 + 5 * rnd)))
 names = [(b["names"] or {}).get("primary") or "" for b in B]
