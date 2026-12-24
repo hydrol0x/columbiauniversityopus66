@@ -7,6 +7,7 @@ layout(std140) uniform Frame {
     vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
     vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, LODB, 1 = any hour (daylight.cpp)
     vec4 uWrap[4];      // xy: where the corner of each shadow map's square lies in its texture
+    vec4 uFall, uWind;      // fall.cpp: rain and snowfall in mm of water an hour, lying snow 0..1 and its depth in m; velocity of the wind in m/s, how far it bends things (1: a light breeze), seconds it has blown (runs faster in a storm)
 };
 // A picture may be drawn with fewer pixels than it is shown with; taa.frag then puts it together from the pixels of many frames (render.cpp, resize). Surfaces are given the detail of the picture that is shown:
 #define PIXH uJit.z      // its height in pixels
@@ -36,6 +37,11 @@ layout(std140) uniform Frame {
 #define IS(X) (HAS(X) && mat == (X))      // for the material of the surface itself; what lies beyond a border is asked for with ==
 #define ISM(X) (HAS(X) && m == (X))
 #define TIME uCam.w
+#define RAIN uFall.x
+#define SNOWFALL uFall.y
+#define SNOW uFall.z
+#define SWAY uWind.z
+#define WINDT uWind.w
 #define FRAME uMisc.x
 #define WET uMisc.y
 #define LAMPS uMisc.z
