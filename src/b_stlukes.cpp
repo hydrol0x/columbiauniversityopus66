@@ -4,7 +4,7 @@
 #include "frontkit.h"
 using namespace fk;
 namespace {
-const Tint BRK{193, 184, 181}, COPE{180, 172, 164}, GRAV{150, 138, 122}, PALE{206, 202, 192}, STEELW{198, 202, 200}, SASH{120, 122, 118}, SPAND{118, 108, 98}, DUCT{188, 190, 190}, BASE{150, 146, 138};
+const Tint BRK{193, 184, 181}, COPE{180, 172, 164}, GRAV{160, 156, 150}, PALE{206, 202, 192}, STEELW{198, 202, 200}, SASH{120, 122, 118}, SPAND{118, 108, 98}, DUCT{188, 190, 190}, BASE{150, 146, 138};
 const Mat BM = M_BRICK_BUFF;
 void parts(World& w) {
     if (w.proto("sl_win") >= 0) return; Mat F = M_SASH;
@@ -32,7 +32,8 @@ void tan(World& w, const WallFace& q, const Plan& P, float low) {
 }
 // parapets with their coping on the free edges of the roofs, the roof itself lying .8 m lower
 void lids(World& w, const Building& b, const std::vector<WallFace>& W, float zMin, float pale) {
-    MeshBuilder& m = w.st; const float D = .8f; m.frame({0, 0, 0}); for (auto& s : b.surf) if (s.t == 'R') { std::vector<vec3> p = s.p; for (auto& v : p) v.z -= D; m.tint = p[0].z > pale ? Tint{212, 196, 174} : GRAV; m.poly(p, M_CITYROOF); }
+    MeshBuilder& m = w.st; const float D = .8f; m.frame({0, 0, 0}); for (auto& s : b.surf) if (s.t == 'R') { std::vector<vec3> p = s.p; vec2 c{0, 0}; for (auto& v : p) v.z -= D, c = c + vec2{v.x, v.y} * (1.f / p.size());      // colours by the aerial of 2022: white paint, buff and grey gravel, silver
+        m.tint = c.y > -262 && c.x > 208 && c.x < 250 ? Tint{228, 228, 224} : c.y < -335 && c.x > 188 ? Tint{218, 208, 194} : c.x > 157 && c.x < 172 && p[0].z > pale - 3 ? Tint{196, 180, 164} : c.x > 188 && c.x < 203 && c.y > -262 && c.y < -238 ? Tint{200, 184, 168} : GRAV; m.poly(p, M_CITYROOF); } roofKit(w, b, D);
     for (auto& q : W) { if (q.f.len < .25f || q.z1 < zMin) continue; Front F(w, q); const float L = F.len(); F.in(); m.tint = COPE; m.box({-.05f, -.06f, q.z1 - .1f}, {L + .05f, .34f, q.z1 + .02f}, M_PALESTONE, 0); m.tint = BRK; m.quad({L, .30f, q.z1 - D - .02f}, {0, .30f, q.z1 - D - .02f}, {0, .30f, q.z1 - .1f}, {L, .30f, q.z1 - .1f}, BM); F.out(); }
 }
 std::vector<float> heads(float top, float step, int n) { std::vector<float> r; for (int k = 0; k < n; k++) r.push_back(top - k * step); return r; }
@@ -45,8 +46,8 @@ void duct(World& w, const std::vector<vec3>& c, float hw, float h, Tint t) {    
 Building only(const Building& b, const std::function<bool(vec3)>& keep) { Building c = b; c.surf.clear(); for (auto& s : b.surf) { vec3 m{0, 0, 0}; for (auto& p : s.p) m += p; m = m * (1.f / s.p.size()); if (keep(m)) c.surf.push_back(s); } return c; }
 void south(World& w) {
     Building* b0 = hero(w, 1084028); if (!b0) return; b0->hero = true; Building b = only(*b0, [](vec3 c) { return !(c.x > 210.95f && c.y < -301.75f && !(c.x < 217.6f && c.y < -328.5f)); });
-    std::vector<WallFace> W = wallFaces(b); const std::vector<float> H = heads(69.2f, 3.66f, 9), S = heads(84.05f, 3.66f, 13); const float hw = .75f;
-    for (auto& q : W) { const int s = sideOf(q.f); const float p = s & 1 ? q.f.o.x : q.f.o.y; const bool ns = !(s & 1); Plan P; P.head = q.f.o.x > 184 && q.z1 > 80 ? S : H; auto is = [&](int side, float at) { return s == side && std::fabs(p - at) < .6f; }; const float cx = q.f.o.x + std::cos(q.f.yaw) * q.f.len / 2, cy = q.f.o.y + std::sin(q.f.yaw) * q.f.len / 2; float low = 0; WallFace f = q; if (f.z0 > 41) f.z0 -= .8f;
+    std::vector<WallFace> W = facesDown(b, .8f); const std::vector<float> H = heads(69.2f, 3.66f, 9), S = heads(84.05f, 3.66f, 13); const float hw = .75f;
+    for (auto& q : W) { const int s = sideOf(q.f); const float p = s & 1 ? q.f.o.x : q.f.o.y; const bool ns = !(s & 1); Plan P; P.head = q.f.o.x > 184 && q.z1 > 80 ? S : H; auto is = [&](int side, float at) { return s == side && std::fabs(p - at) < .6f; }; const float cx = q.f.o.x + std::cos(q.f.yaw) * q.f.len / 2, cy = q.f.o.y + std::sin(q.f.yaw) * q.f.len / 2; float low = 0; WallFace f = q;
         if (is(2, -280.1f) && cx < 172) { P.col = {{160.97f, hw}, {164.6f, hw}, {168.3f, hw}}; P.head = heads(69.3f, 3.65f, 5); for (float x : {160.95f, 164.6f, 168.3f}) P.bands.push_back({x, 1.2f, 41.7f, 51.05f, 3, false}); low = 40.2f; }
         else if (is(3, 157.7f) && cy > -304) { P.col = {{-284.75f, 1.05f}, {-288.45f, .59f}, {-290.3f, .59f}, {-292.2f, .59f}, {-295.25f, .59f}, {-297.15f, .59f}, {-300.3f, .59f}, {-302.15f, .59f}}; }
         else if (is(2, -303.2f) && cx < 158) P.col = {{154.8f, .63f}, {151.55f, .63f}};
@@ -66,6 +67,7 @@ void south(World& w) {
         else if (q.f.len > 3.2f) { const float a = ns ? std::min(q.f.o.x, 2 * cx - q.f.o.x) : std::min(q.f.o.y, 2 * cy - q.f.o.y); P.col = even(a + .3f, a + q.f.len - .3f, 3.7f, hw); if (q.z1 > 86.6f || (q.z1 > 74 && q.z0 > 70)) P.head = {}; }
         else P.head = {};
         tan(w, f, P, low); }
+    { Front F = side(w, 205, -328.9f, 211.08f, -317.45f, 1, 70.2f); const float L = F.len(); std::vector<Op> o; for (float h : H) if (h < 69.5f && h > 42) for (float x : {2.f, 5.7f, 9.4f}) o.push_back({x, hw, h - 1.9f, h}); F.wall(0, L, 37, 67.6f, o, BM, BRK, .24f); for (auto& p : o) if (p.z1 < 67.5f) F.win("sl_win", p, .16f, SASH); }      // the return to the court, which the survey does not have
     boxW(w, {205.55f, -317.45f, 44}, {210.9f, -301.85f, 70.2f}, BM, BRK, 32); w.st.tint = GRAV; w.st.quad({205.55f, -317.45f, 70.21f}, {210.9f, -317.45f, 70.21f}, {210.9f, -301.85f, 70.21f}, {205.55f, -301.85f, 70.21f}, M_CITYROOF); w.st.tint = {};      // the link to the pavilions
     lids(w, b, W, 45, 74);
     // roof of the Clark building: head house of pale metal at the corner, green and white plant on the core, railings, a thin flue
@@ -88,17 +90,20 @@ void south(World& w) {
     boxW(w, {143.8f, -315.6f, 41.0f}, {148.f, -306.2f, 41.35f}, M_ALU, {190, 194, 196}, 2); for (float y : {-315.2f, -306.6f}) boxW(w, {144.1f, y - .08f, 37.1f}, {144.26f, y + .08f, 41.f}, M_ALU, {170, 174, 176}, 48);
 }
 void north(World& w) {
-    Building* b = hero(w, 1056036); if (!b) return; b->hero = true; std::vector<WallFace> W = wallFaces(*b); const std::vector<float> H = heads(73.85f, 3.62f, 9); const float YS[15] = {-256.85f, -253.2f, -249.65f, -245.95f, -242.3f, -238.65f, -235.f, -231.35f, -227.6f, -224.f, -220.35f, -216.6f, -212.85f, -209.35f, -205.6f};
-    for (auto& q : W) { const int s = sideOf(q.f); const bool ns = !(s & 1); const float p = ns ? q.f.o.y : q.f.o.x, cx = q.f.o.x + std::cos(q.f.yaw) * q.f.len / 2, cy = q.f.o.y + std::sin(q.f.yaw) * q.f.len / 2; Plan P; P.head = H; P.h = 1.85f; P.win = "sl_win"; P.sash = {214, 216, 212}; WallFace f = q; if (f.z0 > 43) f.z0 -= .8f; float low = 0; const float a = ns ? std::min(q.f.o.x, 2 * cx - q.f.o.x) : std::min(q.f.o.y, 2 * cy - q.f.o.y);
+    Building* b = hero(w, 1056036); if (!b) return; b->hero = true; std::vector<WallFace> W = facesDown(*b, .8f); const std::vector<float> H = heads(73.85f, 3.62f, 9); const float YS[15] = {-256.85f, -253.2f, -249.65f, -245.95f, -242.3f, -238.65f, -235.f, -231.35f, -227.6f, -224.f, -220.35f, -216.6f, -212.85f, -209.35f, -205.6f};
+    for (auto& q : W) { const int s = sideOf(q.f); const bool ns = !(s & 1); const float p = ns ? q.f.o.y : q.f.o.x, cx = q.f.o.x + std::cos(q.f.yaw) * q.f.len / 2, cy = q.f.o.y + std::sin(q.f.yaw) * q.f.len / 2; Plan P; P.head = H; P.h = 1.85f; P.win = "sl_win"; P.sash = {214, 216, 212}; WallFace f = q; float low = 0; const float a = ns ? std::min(q.f.o.x, 2 * cx - q.f.o.x) : std::min(q.f.o.y, 2 * cy - q.f.o.y);
         if (s == 3 && std::fabs(p - 150.8f) < .5f) { for (float y : YS) P.col.push_back({y, 1.02f}); low = 42.4f; for (float y : YS) P.extra.push_back({y, 1.1f, 38.9f, 41.2f}); P.head.resize(8); }
         else if (q.z1 > 77 && q.z0 > 70) P.head = {}; else if (q.f.len > 3.4f) { P.col = even(a + .2f, a + q.f.len - .2f, 3.66f, 1.02f); if (s == 0 && q.z0 < 42) low = 42.4f; } else P.head = {};
         tan(w, f, P, low); (void)cy; }
     lids(w, *b, W, 41, 76); Front F(w, {156.8f, -222.3f}, {156.8f, -235.f}, 84); for (int k = 0; k < 11; k++) F.put("win_louvre", 12.7f * (k + .5f) / 11, -.03f, 82.25f, .52f, 1.25f, {150, 154, 156}); F.box(-.1f, 12.8f, -.08f, .02f, 80.85f, 81.0f, M_PAINT, {150, 154, 156}); F.box(-.1f, 12.8f, -.08f, .02f, 83.5f, 83.65f, M_PAINT, {150, 154, 156});
     const Tint cr{160, 158, 152}; w.put("sl_fan", {161.6f, -227.2f, 81.6f}, 0); w.put("sl_fan", {161.6f, -232.f, 81.6f}, 0); boxW(w, {158.7f, -235.2f, 77.8f}, {164.7f, -224.f, 81.6f}, M_PAINT, {92, 88, 84}, 16); for (int k = 0; k < 8; k++) boxW(w, {158.62f, -235.28f, 78.1f + k * .42f}, {164.78f, -223.92f, 78.22f + k * .42f}, M_PAINT, cr, 16);
-    boxW(w, {192.3f, -227.4f, 74.6f}, {208.2f, -207.7f, 80.6f}, M_PAINT, {168, 186, 196}, 16); for (int k = 0; k < 4; k++) w.put("sl_fan", {194.6f + k * 3.8f, -233.f, 78.8f}, 0, 0, 0, {}, .85f); boxW(w, {192.6f, -235.4f, 74.6f}, {208.f, -230.6f, 78.8f}, M_PAINT, {150, 152, 150}, 16); boxW(w, {175.f, -243.f, 80.2f}, {190.4f, -230.6f, 83.4f}, M_PAINT, {176, 190, 198}, 16);
+    boxW(w, {192.3f, -227.4f, 74.6f}, {208.2f, -207.7f, 80.6f}, M_PAINT, {152, 160, 164}, 16); for (int k = 0; k < 4; k++) w.put("sl_fan", {194.6f + k * 3.8f, -233.f, 78.8f}, 0, 0, 0, {}, .85f); boxW(w, {192.6f, -235.4f, 74.6f}, {208.f, -230.6f, 78.8f}, M_PAINT, {150, 152, 150}, 16); boxW(w, {175.f, -243.f, 80.2f}, {190.4f, -230.6f, 83.4f}, M_PAINT, {158, 166, 170}, 16);
+    // the plant rooms are clad in ribbed sheet; the flues of the laboratories stand in a row on the larger one
+    { const Tint RB{136, 144, 148}; for (int k = 0; k <= 16; k++) { const float x = 192.3f + 15.9f * k / 16; boxW(w, {x - .05f, -227.47f, 74.6f}, {x + .05f, -207.63f, 80.66f}, M_PAINT, RB, 16); } for (int k = 0; k <= 20; k++) { const float y = -227.4f + 19.7f * k / 20; boxW(w, {192.23f, y - .05f, 74.6f}, {208.27f, y + .05f, 80.65f}, M_PAINT, RB, 16 | 32); } for (int k = 0; k <= 12; k++) { const float x = 175.f + 15.4f * k / 12; boxW(w, {x - .05f, -243.07f, 80.2f}, {x + .05f, -230.53f, 83.46f}, M_PAINT, RB, 16); }
+      MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {176, 178, 178}; for (float y : {-209.6f, -213.f, -216.4f, -219.8f, -223.2f}) { b.cyl({203.4f, y, 80.5f}, {203.4f, y, 84.4f}, .42f, .36f, 10, M_PAINT); b.cyl({203.4f, y, 80.5f}, {203.4f, y, 81.1f}, .7f, .7f, 10, M_PAINT); } b.tint = {}; }
     for (int k = 0; k < 5; k++) duct(w, {{203.6f + k * .95f, -257.f, 75.2f}, {203.6f + k * .95f, -241.f, 75.2f}}, .3f, .6f, {214, 216, 214}); for (float y : {-251.2f, -250.2f, -249.f}) w.put("ac_unit_roof", {155.4f, y, 74.7f}, PI / 2);
     // the lower part towards the rectory, limestone below and tan brick above, light courts inside
-    Building* c = hero(w, 1056037); if (!c) return; c->hero = true; W = wallFaces(*c); for (auto& q : W) { const int s = sideOf(q.f); const bool ns = !(s & 1); const float cx = q.f.o.x + std::cos(q.f.yaw) * q.f.len / 2, cy = q.f.o.y + std::sin(q.f.yaw) * q.f.len / 2, a = ns ? std::min(q.f.o.x, 2 * cx - q.f.o.x) : std::min(q.f.o.y, 2 * cy - q.f.o.y); Plan P; if (q.f.len > 3) P.col = even(a + .3f, a + q.f.len - .3f, 2.9f, .62f); P.head = heads(59.2f, 3.7f, 6); P.h = 2.f; WallFace f = q; if (f.z0 > 43) f.z0 -= .8f; tan(w, f, P, s == 0 && q.z0 < 42 ? 43.4f : 0); (void)cy; } lids(w, *c, W, 41, 50);
+    Building* c = hero(w, 1056037); if (!c) return; c->hero = true; W = facesDown(*c, .8f); for (auto& q : W) { const int s = sideOf(q.f); const bool ns = !(s & 1); const float cx = q.f.o.x + std::cos(q.f.yaw) * q.f.len / 2, cy = q.f.o.y + std::sin(q.f.yaw) * q.f.len / 2, a = ns ? std::min(q.f.o.x, 2 * cx - q.f.o.x) : std::min(q.f.o.y, 2 * cy - q.f.o.y); Plan P; if (q.f.len > 3) P.col = even(a + .3f, a + q.f.len - .3f, 2.9f, .62f); P.head = heads(59.2f, 3.7f, 6); P.h = 2.f; WallFace f = q; tan(w, f, P, s == 0 && q.z0 < 42 ? 43.4f : 0); (void)cy; } lids(w, *c, W, 41, 50);
 }
 void build(World& w) { fk::Count cn(w, "St Luke's wings"); parts(w); south(w); north(w); }
 Own reg({1084028, 1056036, 1056037}, build);

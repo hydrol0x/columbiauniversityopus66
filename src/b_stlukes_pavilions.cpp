@@ -146,7 +146,7 @@ void tower(World& w) {
 }
 // the pieces between the pavilions as the survey has them, pale brick with plain windows
 void between(World& w, const Building& b, const std::function<bool(vec3)>& keep, float roofLo) {
-    Building c = b; c.surf.clear(); for (auto& s : b.surf) { vec3 m{0, 0, 0}; for (auto& p : s.p) m += p; m = m * (1.f / s.p.size()); if (keep(m)) c.surf.push_back(s); } MeshBuilder& m = w.st; m.frame({0, 0, 0}); for (auto& s : c.surf) if (s.t == 'R') { m.tint = {186, 178, 162}; m.poly(s.p, M_CITYROOF); } m.tint = {};
+    Building c = b; c.surf.clear(); for (auto& s : b.surf) { vec3 m{0, 0, 0}; for (auto& p : s.p) m += p; m = m * (1.f / s.p.size()); if (keep(m)) c.surf.push_back(s); } MeshBuilder& m = w.st; m.frame({0, 0, 0}); for (auto& s : c.surf) if (s.t == 'R') { m.tint = {176, 170, 160}; m.poly(s.p, M_CITYROOF); } roofKit(w, c, 0, 30); m.tint = {};
     for (auto& q : wallFaces(c)) { Front F(w, q); const float L = F.len(); std::vector<Op> o; const float hw = .58f; if (L > 2.6f) { int n = std::max(1, int(L / 3.5f)); for (float h : {41.f, 45.6f, 51.3f, 56.8f, 62.4f, 66.4f}) if (h < q.z1 - 1 && h - 2.3f > q.z0 + .4f && h - 2.3f > F.ground(L / 2) + .4f) for (int k = 0; k < n; k++) o.push_back({L * (k + .5f) / n, hw, h - 2.3f, h}); } F.wall(0, L, q.z0, q.z1, o, BR, BUFF, .2f); for (auto& p : o) { F.win("win_dh", p, .14f, DARKS); F.trim("tr_sill", p, MARB); } if (L > .5f) F.band(q.z1 - .35f, .35f, .2f, ST, MARB); } (void)roofLo;
 }
 void build(World& w) { fk::Count cn(w, "St Luke's pavilions");
@@ -159,7 +159,11 @@ void build(World& w) { fk::Count cn(w, "St Luke's pavilions");
     for (int bin : {1084032, 1084033}) if (Building* b = w.byBin(bin)) between(w, *b, [&](vec3 c) { return c.y < -297.5f; }, 0);
     // the yard between the tower and Minturn, where the survey's outline leaves the ground open
     { MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {150, 148, 144}; for (int k = 0; k < 4; k++) { float a = 238.f + k * 2.7f, c = a + 2.7f; b.quad({a, -341.5f, w.groundZ(a, -342.4f) + .01f}, {c, -341.5f, w.groundZ(c, -342.4f) + .01f}, {c, -319.6f, 39.0f}, {a, -319.6f, 39.0f}, M_CONCRETE); } b.tint = {}; }
-    boxW(w, {222.8f, -309.2f, 38}, {235.f, -301.8f, 68.6f}, BR, BUFF, 16); boxW(w, {211.f, -309.7f, 38}, {223.f, -301.8f, 67.f}, BR, BUFF, 16); boxW(w, {235.f, -309.f, 38}, {249.f, -302.2f, 67.f}, BR, BUFF, 16); boxW(w, {247.f, -318.9f, 38}, {255.2f, -303.3f, 70.7f}, BR, BUFF, 16);
+    // the halls and lifts between the pavilions: windows on every side that is seen, a coping, gravel below it
+    struct Bk { float x0, y0, x1, y1, z; int sides; }; for (const Bk& k : {Bk{222.8f, -309.2f, 235.f, -301.8f, 68.6f, 4}, Bk{211.f, -309.7f, 223.f, -301.8f, 67.f, 4 | 8}, Bk{235.f, -309.f, 249.f, -302.2f, 67.f, 1 | 4}, Bk{247.f, -318.9f, 255.2f, -303.3f, 70.7f, 15}})
+        for (int s = 0; s < 4; s++) { Front F = side(w, k.x0, k.y0, k.x1, k.y1, s, k.z); const float L = F.len(); std::vector<Op> o; if (k.sides >> s & 1) { const int n = std::max(1, int(L / 3.1f)); for (float h = k.z - 1.6f; h > 42; h -= 4.6f) for (int j = 0; j < n; j++) if ((j + int(h)) % 5) o.push_back({L * (j + .5f) / n, .56f, h - 2.2f, h}); } F.wall(0, L, 38, k.z, o, BR, BUFF, .2f); for (auto& p : o) { F.win("win_dh", p, .14f, DARKS); F.trim("tr_sill", p, MARB); } F.band(k.z - .3f, .3f, .12f, ST, MARB);
+            F.in(); F.b.tint = BUFF; F.b.quad({L, .3f, k.z - .75f}, {0, .3f, k.z - .75f}, {0, .3f, k.z}, {L, .3f, k.z}, BR); F.b.tint = MARB; F.b.quad({0, 0, k.z}, {L, 0, k.z}, {L, .3f, k.z}, {0, .3f, k.z}, ST); F.out();
+            if (!s) { boxW(w, {k.x0 + .02f, k.y0 + .02f, k.z - .8f}, {k.x1 - .02f, k.y1 - .02f, k.z - .7f}, M_CITYROOF, {168, 162, 154}, 31); w.put("roof_vent", {k.x0 + 2.2f, k.y1 - 1.6f, k.z - .7f}); w.put("ac_unit_roof", {(k.x0 + k.x1) / 2 + .8f, (k.y0 + k.y1) / 2, k.z - .7f}, k.x1 - k.x0 > 9 ? 0 : PI / 2); } }
 }
 Own reg({1084029, 1084030, 1084031, 1084032, 1084033, 1089099}, build);
 }

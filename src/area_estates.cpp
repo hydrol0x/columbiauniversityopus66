@@ -37,7 +37,8 @@ static void paveHoles(World& w, float X0, float Y0, float X1, float Y1, int reac
     auto& g = w.ground["yard"]; int n = 0; for (int i = 0; i < NX; i++) for (int j = 0; j < NY;) { if (far[at(i, j)] < 1) { j++; continue; } int e = j; const float h = z[at(i, j)]; while (e < NY && far[at(i, e)] > 0 && e - j < 8 && std::fabs(z[at(i, e)] - h) < .05f) e++; const float x0 = X0 + i - .5f, x1 = X0 + i + 1.5f, y0 = Y0 + j - .5f, y1 = Y0 + e + .5f, a = h - .03f, b = z[at(i, e - 1)] - .03f; g.push_back({{x0, y0, a}, {x1, y0, a}, {x1, y1, b}}); g.push_back({{x0, y0, a}, {x1, y1, b}, {x0, y1, b}}); n++; j = e; }
     fprintf(stderr, "hospital blocks: %d strips of paving in the holes of the survey\n", n);
 }
-void hospitalHoles(World& w) { paveHoles(w, 148, -416, 352, -196, 60); }
+void hospitalHoles(World& w) { paveHoles(w, 148, -416, 352, -196, 60);
+    std::vector<SurfTri> in, out; split(w.ground["yard"], {{208.9f, -235}, {249.4f, -235}, {249.4f, -231}, {262, -231}, {262, -197.5f}, {208.9f, -197.5f}}, in, out); w.ground["yard"].swap(out); auto& g = w.ground["blacktop"]; g.insert(g.end(), in.begin(), in.end()); }      // the car park behind the north wing
 void estatesGround(World& w) {      // called while the world loads (closeGround)
     gRim.clear(); std::vector<SurfTri> yard, keep; for (const char* s : {"yard", "parkgrass"}) { auto& g = w.ground[s]; keep.clear(); for (auto& t : g) { const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); const bool in = s[0] == 'y' ? c.x > -98 && c.x < 337 && c.y > 388 && c.y < 641 && (c.y > 464 || (c.x > 146 && c.x < 239.9f)) : c.x > 233 && c.x < 337 && c.y > 500 && c.y < 531; (in ? yard : keep).push_back(t); } g.swap(keep); }
     if (yard.empty()) return; std::vector<SurfTri> lawn;
