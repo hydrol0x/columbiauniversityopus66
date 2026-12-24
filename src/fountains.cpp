@@ -44,12 +44,14 @@ struct Drip { float ang, r, z, rate, wide, due = 0; };
 struct Fountain {
     vec3 foot; float power; Rng g; std::vector<Blob> b; std::vector<Jet> jets; std::vector<Drip> drips; Pool pool[2]; double t = 0; float left = 0, due = 0; int done = 0; bool ready = false;
     void make() {
-        g.s = uint32_t(int(foot.x * 97) + 7001) * 2654435761u | 1; pool[0].make(1.885f, .50f, .2665f, 200); pool[1].make(1.302f, .2255f, 2.0600f, 144); pool[1].push = .46f; b.reserve(4096);
-        for (int k = 0; k < 8; k++) jets.push_back({k * PI / 4 + g.r(-.12f, .12f) + .2f, g.r(.62f, .98f), std::sqrt(2 * G * power * g.r(.84f, 1.12f)), g.r(.00115f, .00145f), 170, g.r(0, 6), g.r(0, 6)});
-        for (int k = 0; k < 2; k++) jets.push_back({g.r(0, 6), g.r(.05f, .16f), std::sqrt(2 * G * g.r(.66f, .80f)), .0015f, 170, g.r(0, 6), g.r(0, 6)});
+        g.s = uint32_t(int(foot.x * 97) + 7001) * 2654435761u | 1; pool[0].make(1.885f, .50f, .2665f, 200); pool[1].make(1.334f, .2255f, 2.0682f, 144); pool[1].push = .60f; b.reserve(4096);
+        auto jet = [&](float ang, float out, float high, float r) { jets.push_back({ang, out, std::sqrt(2 * G * high), r, 170, g.r(0, 6), g.r(0, 6)}); };
+        if (power < .45f) { static const float W[6][3] = {{2.43f, .96f, 1.06f}, {2.95f, .74f, .92f}, {-.72f, .44f, 1.10f}, {-.10f, .54f, .95f}, {-1.55f, .60f, 1.02f}, {1.15f, .50f, .84f}}; for (auto& q : W) jet(q[0], q[1], power * q[2], g.r(.00115f, .00145f)); }      // the western one from the September film, second 1760: one long arc to the north west, short ones across from it
+        else for (int k = 0; k < 7; k++) jet(k * 2 * PI / 7 + g.r(-.25f, .25f) + .2f, g.r(.50f, 1.0f), power * g.r(.80f, 1.12f), g.r(.00115f, .00145f));
+        for (int k = 0; k < 2; k++) jet(g.r(0, 6), g.r(.04f, .15f), k ? g.r(.62f, .72f) : g.r(.76f, .86f), .0015f);
         for (int k = 0; k < 11; k++) drips.push_back({g.r(0, 2 * PI), .262f, 2.549f, g.r(.6f, 5), .012f});                                       // from the cup of the acorn
         const float w = PI / 2 + g.r(-.25f, .25f); for (int k = 0; k < 5; k++) drips.push_back({w + g.r(-.38f, .38f), 1.386f, 1.966f, k ? g.r(3, 11) : 26.f, k ? .010f : .004f});      // the low side of the bowl
-        for (int k = 0; k < 9; k++) drips.push_back({g.r(0, 2 * PI), 1.386f, 1.966f, g.r(.15f, 1.6f), .012f}); for (int k = 0; k < 7; k++) drips.push_back({g.r(0, 2 * PI), .505f, 1.70f, g.r(.4f, 3), .01f});      // here and there, and from the neck
+        for (int k = 0; k < 11; k++) drips.push_back({g.r(0, 2 * PI), 1.386f, 1.966f, g.r(.15f, 2.2f), .012f}); for (int k = 0; k < 7; k++) drips.push_back({g.r(0, 2 * PI), .505f, 1.70f, g.r(.4f, 3), .01f});      // here and there, and from the neck
         ready = true;
     }
     Blob& put(vec3 p, vec3 v, float r, uint8_t kind, float life) { b.push_back({p, v, r, 0, 0, 0, life, kind, 0}); return b.back(); }
@@ -62,7 +64,7 @@ struct Fountain {
     bool gone(Blob& d) {      // has it struck something? the shapes are those of area_fountain.cpp
         const float r = std::hypot(d.p.x, d.p.y), z = d.p.z; if (d.v.z > 0 && d.age < .05f) return false;
         if (z < 2.87f && z > 2.50f) { if (r < (z > 2.57f ? .267f * std::sqrt(std::max(0.f, 1 - (z - 2.57f) * (z - 2.57f) / .09f)) : .25f)) { if (d.kind == THREAD) for (int i = int(g.r(0, 2.6f)); i > 0; i--) { const float a = std::atan2(d.p.y, d.p.x) + g.n(); put(d.p + vec3{std::cos(a) * .01f, std::sin(a) * .01f, .012f}, {std::cos(a) * g.r(.2f, .8f), std::sin(a) * g.r(.2f, .8f), g.r(.2f, .9f)}, g.r(.0004f, .0011f), BEAD, 2); } return true; } return false; }
-        if (z < 2.50f && z > 2.06f) return r < .2255f; if (z <= 2.06f && z > 1.94f && r < 1.30f) { strike(d, 1); return true; }
+        if (z < 2.50f && z > 2.068f) return r < .2255f; if (z <= 2.068f && z > 1.94f && r < 1.32f) { strike(d, 1); return true; }
         if (z < 2.066f && z > 1.99f && r < 1.404f) return true; if (z > .70f) return false;
         if (r < 1.885f) { if (z > .2665f) return false; strike(d, 0); return true; }
         return z < (r < 2.31f ? mixf(.2665f, .622f, (r - 1.885f) / .425f) : r < 2.6f ? .64f : .01f);
@@ -126,4 +128,16 @@ void Waters::drops(Renderer& R, bool last) {
     const int w = last ? R.hw : R.rw, h = last ? R.hh : R.rh; glBindFramebuffer(GL_FRAMEBUFFER, last ? R.fHist[R.hi] : R.fLit); glViewport(0, 0, w, h); glBindVertexArray(D.vao); glBindBuffer(GL_ARRAY_BUFFER, D.vbo); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(D.s.size() * sizeof(Shot)), D.s.data(), GL_STREAM_DRAW);
     glUseProgram(P.id); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) R.bind(k, GL_TEXTURE_3D, R.vol[k], P, vn[k]); R.bind(6, GL_TEXTURE_2D, R.day.on ? R.day.tex() : R.texSky, P, "uSky"); R.bind(7, GL_TEXTURE_2D, R.depth.id, P, "uDepth"); R.bind(8, GL_TEXTURE_2D_ARRAY, R.shadowTex, P, "uSM"); R.bind(9, GL_TEXTURE_2D, R.texLights, P, "uLights"); R.bind(10, GL_TEXTURE_2D, R.texLG, P, "uLG");
     glUniformMatrix4fv(P.u("uTo"), 1, 0, last ? R.F.curVP.m : R.F.vp.m); glUniform2f(P.u("uSize"), float(w), float(h)); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(D.s.size())); glDisable(GL_BLEND); glBindVertexArray(0); gMeter.draws++; gMeter.tris += D.s.size() * 2;
+}
+// The baked map of open sky (bake.cpp) was measured on the ground, which lies inside the stone here: it says 0 round the pedestal, and the dry floor in winter lay under a black blot, the water in half of it.
+// What a point of the floor sees past the bowl, the pedestal and the wall of the basin is worked out here once, times what the fountain as a whole sees (the map just outside its wall).
+void fountainsOpen(uint8_t* px, int w, int h, const vec4& r) {
+    const float sx = 1 / (r.z * w), sy = 1 / (r.w * h); for (vec2 c : {vec2{-23.55f, -71.f}, vec2{22.60f, -71.f}}) {
+        auto at = [&](float x, float y) -> uint8_t* { const int i = int((x - r.x) / sx), j = int((y - r.y) / sy); return i < 0 || j < 0 || i >= w || j >= h ? nullptr : px + size_t(j) * w + i; };
+        float round = 0; int n = 0; for (int k = 0; k < 16; k++) if (const uint8_t* q = at(c.x + 3.6f * std::cos(k * PI / 8), c.y + 3.6f * std::sin(k * PI / 8))) round += *q, n++; if (!n) continue; round /= n;
+        std::vector<float> open(48); for (size_t k = 0; k < open.size(); k++) { const float p = std::max(.50f, 2.4f * k / (open.size() - 1)); int free = 0; const int N = 400; for (int s = 0; s < N; s++) {      // rays spread by the cosine from the floor at p
+                const float u = std::sqrt((s + .5f) / N), a = s * 2.39996f, dx = u * std::cos(a), dy = u * std::sin(a), dz = std::sqrt(1 - u * u), b = p * dx, v = u * u; const auto meets = [&](float R) { const float q = b * b - v * (p * p - R * R); return q < 0 || p <= R ? -1.f : (-b - std::sqrt(q)) / v; };
+                const float bowl = 1.72f / dz, wall = (-b + std::sqrt(std::max(0.f, b * b - v * (p * p - 2.35f * 2.35f)))) / v, post = meets(.37f), foot = meets(.485f); if (std::hypot(p + dx * bowl, dy * bowl) < 1.40f || (wall > 0 && dz * wall < .42f) || (post > 0 && post * dz < 1.72f) || (foot > 0 && foot * dz < .40f)) continue; free++; } open[k] = float(free) / N; }
+        for (float y = -2.4f; y <= 2.4f; y += sy) for (float x = -2.4f; x <= 2.4f; x += sx) { const float d = std::hypot(x, y); uint8_t* q = at(c.x + x, c.y + y); if (!q || d > 2.35f) continue; const float t = d / 2.4f * (open.size() - 1); const size_t k = std::min(size_t(t), open.size() - 2); *q = uint8_t(clampf(mixf(open[k], open[k + 1], t - k) * round, 0, 255)); }
+    }
 }

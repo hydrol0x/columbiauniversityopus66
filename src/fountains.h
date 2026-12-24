@@ -8,3 +8,4 @@ struct Waters {
     static void surface(Renderer& R);                                                  // the water in the bowls, into the G-buffer
     static void drops(Renderer& R, bool last);                                         // what falls and floats; last: over the finished picture (after taa.frag, which would wipe out half of anything so quick), else into the light, for stills
 };
+void fountainsOpen(uint8_t* px, int w, int h, const vec4& r);      // puts the open sky over the floors of the basins into the baked map of open sky

@@ -173,7 +173,7 @@ void Renderer::loadGroundMap(World& w) {
 }
 // how much open sky the ground sees, every 16 cm (bake.cpp)
 void Renderer::loadOpenMap() {
-    std::vector<uint8_t> d; int wh[2] = {1, 1}; const uint8_t one = 127; const uint8_t* px = &one; opR = {0, 0, 0, 0}; if (!getenv("NOBAKE") && !getenv("NOOPEN") && packRead(assetPath("assets/light/open.pak"), d) && d.size() > 24) { memcpy(wh, &d[0], 8); if (d.size() == 24 + size_t(wh[0]) * wh[1]) { memcpy(&opR, &d[8], 16); px = &d[24]; } else wh[0] = wh[1] = 1; }
+    std::vector<uint8_t> d; int wh[2] = {1, 1}; const uint8_t one = 127; const uint8_t* px = &one; opR = {0, 0, 0, 0}; if (!getenv("NOBAKE") && !getenv("NOOPEN") && packRead(assetPath("assets/light/open.pak"), d) && d.size() > 24) { memcpy(wh, &d[0], 8); if (d.size() == 24 + size_t(wh[0]) * wh[1]) { memcpy(&opR, &d[8], 16); fountainsOpen(&d[24], wh[0], wh[1], opR); px = &d[24]; } else wh[0] = wh[1] = 1; }
     glGenTextures(1, &texOpen); glBindTexture(GL_TEXTURE_2D, texOpen); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, wh[0], wh[1], 0, GL_RED, GL_UNSIGNED_BYTE, px); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glGenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); openData.swap(d);      // loadSilt reads it too
 }
