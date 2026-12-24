@@ -137,7 +137,7 @@ vec4 wear(int mat, vec2 p, float px) {
             vec2 q = crt ? vec2(abs(p.x) - 17.46, p.y - 45.7) / s : p / s + vec2(.31, .47), id = floor(q), f = fract(q), d = min(f, 1. - f) * s, h = hash22(id + 303.); float e = min(d.x, d.y); gJoint = e; if (crt) a.rgb *= h.y > .87 ? vec3(1.12, .97, 1.) : mix(vec3(.90, .93, .92), vec3(1.05, 1.04, 1.03), h.y); a.rgb *= (.93 + .13 * h.x) * (1. - .55 * line(e, .009, px)) * (1. - .12 * exp(-e * 24.)); }
     } else if (IS(ASPH)) {                                // terraces keep only a broad unevenness; streets have wheel tracks along the traffic, paving seams, cuts filled later, tarred cracks, oil and covers
         a.rgb *= .955 + .09 * smoothstep(.2, .8, n); a.rgb *= 1. + .17 * (vnoise(p * 3.1 + 17.) - .5) + .13 * (vnoise(p * 1.3 + 41.) - .5); if (p.x > -117. && p.x < 118. && p.y > -262. && p.y < 200.) { a.rgb *= 1. - .10 * spots(p, 1.3, .03, .12, .3, px); a.rgb *= 1. + .16 * spots(p + 9.1, .8, .05, .26, .30, px); return a; }
-        a.rgb *= mix(.70, 1., smoothstep(-122., -90., p.x));      // Broadway and Riverside Drive are paved darker than Amsterdam Avenue
+        a.rgb *= mix(.70, 1., smoothstep(-122., -90., p.x)); if (vE.x > .93 && vE.x < .95) { a.rgb *= 1. - .10 * spots(p, 1.3, .03, .12, .3, px); return a; }      /* walks of the parks (ex[0] 240) know no lanes, trenches and tar */      // Broadway and Riverside Drive are paved darker than Amsterdam Avenue
         bool ns = (p.x > -162. && p.x < -122.) || (p.x > 119. && p.x < 148.) || (p.x > -246. && p.x < -227.); vec2 q = ns ? p.yx : p; float tr = (.5 + .5 * cos(q.y * 3.81 + .8 * vnoise(vec2(q.x * .03, 7.)))) * (.4 + .6 * vnoise(vec2(q.x * .05, q.y * .6))); a.rgb *= .965 + .09 * tr; a.w = 1. - .12 * tr;
         a.rgb *= 1. - .13 * smoothstep(.55, .85, vnoise(vec2(q.x * .055, q.y * 1.7 + 9.))) * (1. - tr);
         vec2 cs = vec2(13., 3.4), c = floor(q / cs), h = hash22(c + 401.), g = hash22(c + 433.); bool known = p.y < -80. && p.y > -135. && ((p.x > -158. && p.x < -124.) || (p.x > 122. && p.x < 149.)); if (h.x < .20 && !known /* its repairs are in the table of marks */) { vec2 hs = cs * mix(vec2(.06, .14), vec2(.40, .44), g), dd = abs(q - (c + .5) * cs) - hs; float e = max(dd.x, dd.y) + .012 * (vnoise(q * 7.) - .5); a.rgb *= mix(1., h.y < .65 ? .82 : 1.10, clamp(.5 - e / px, 0., 1.)); a.rgb *= 1. - .55 * line(e, .030, px); }
@@ -180,7 +180,7 @@ void slopeGrass(float g, float hgt, float dist, vec3 V, vec3 gN, inout vec3 alb,
     alb = mix(vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1.10, .97, .80), alb, .42);      // the floor of a real wood is grey-brown, not red
     g *= smoothstep(.48, .70, gN.z); vec2 p = vP.xy; float n = vnoise(p * .83 + 5.) * .40 + vnoise(p * 2.9 + 31.) * .34 + vnoise(p * 11.3) * .26, k = smoothstep(.0, .22, g * mix(.80, 1.15, GRASSY) - .10 - n * .62); if (k < .01) return;
     vec4 c = texture(uAlb, vec3(p * .59, 16.)); Turf T = turf(p, vec2(2., .30)); float L = clamp(c.g / .098, .3, 2.2), old = c.r / max(c.g, 1e-3) - .80;
-    vec3 a = mix(T.live * 1.02, T.straw * .84, sat(T.dry * .95 + .06 + .25 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6); alb = mix(alb, a, k * .94); ao = min(1., ao / mix(1., .45 + .55 * smoothstep(.05, .75, hgt), k * smoothstep(45., 22., dist))) /* the hollows between the leaves are full of grass */; sunVis = mix(sunVis, .88 * canopySun(V, gN), k);
+    vec3 a = mix(T.live * 1.02, T.straw * .84, sat(T.dry * .72 + .04 + .22 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6); alb = mix(alb, a, k * .94); ao = min(1., ao / mix(1., .45 + .55 * smoothstep(.05, .75, hgt), k * smoothstep(45., 22., dist))) /* the hollows between the leaves are full of grass */; sunVis = mix(sunVis, .88 * canopySun(V, gN), k);
 }
 // A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
 // joint at least 5 cm away up to the edge itself, takes the face of a stretcher or a header, whichever fits, and has no mortar on its outer end. Slim piers: whole bricks
@@ -227,6 +227,7 @@ float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); re
 #include "bark.glsl"
 #include "edges.glsl"
 #include "fountain.glsl"
+#include "schist.glsl"
 #ifdef INST
 // tables and chairs outdoors (area_tables.cpp). Powder coat: black and smooth, a little dust and the marks of dried drops on the flats, scuffs, splashed feet
 void tableCoat(vec3 tint, float dist, vec3 gN, inout vec3 alb, inout vec3 N, inout float rough) {
@@ -444,7 +445,11 @@ void main() {
         if (FLAG(2)) {                             // blend in a rotated, rescaled copy to break visible tiling
             mat2 rm = mat2(.62, .785, -.785, .62) * .83; vec2 s2 = rm * st + 3.7; float w = smoothstep(.35, .65, vnoise(vP.xy * .55) * .7 + vnoise(vP.xy * 2.3) * .3); c = mix(c, textureGrad(uAlb, vec3(s2, m0.w), rm * gx, rm * gy), w); nt = mix(nt, nrmG(vec3(s2, m0.w), rm * gx, rm * gy), w * .8);
         }
-        alb = c.rgb * m0.rgb * (vE.w > 0. && vE.w < .02 ? tint : mix(tint, vec3(sqrt(dot(tint, vec3(.25, .6, .15)))), .7 * mort)); if (IS(HALLB) && bond) { if (vP.y > 179.5 && vP.y < 199.6 && vP.x < -34.5 && vP.x > -91.2) {      /* Pupin: broad pale joints that keep their light in the sun, faces of a dusty red, one brick in sixteen nearly black (kid 950 at 80 pixels to the metre) */ float dk = step(hash12(bid + 7.7), .06) * smoothstep(75., 40., dist); alb *= mix(.80 - .34 * dk, 1.72, mort); } else alb *= .94 + .36 * mort; } if (IS(WOOD)) oak(c.rgb, tint, alb); vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w * calm(mat, gx / inv, gy / inv); nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN)); else if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
+        alb = c.rgb * m0.rgb * (vE.w > 0. && vE.w < .02 ? tint : mix(tint, vec3(sqrt(dot(tint, vec3(.25, .6, .15)))), .7 * mort)); if (IS(HALLB) && bond) { if (vP.y > 179.5 && vP.y < 199.6 && vP.x < -34.5 && vP.x > -91.2) {      /* Pupin: broad pale joints that keep their light in the sun, faces of a dusty red, one brick in sixteen nearly black (kid 950 at 80 pixels to the metre) */ float dk = step(hash12(bid + 7.7), .06) * smoothstep(75., 40., dist); alb *= mix(.80 - .34 * dk, 1.72, mort); } else if (vP.y > 124.5 && vP.y < 135.1 && vP.x < -27.5 && vP.x > -33.3) alb *= mix(1.24, .44, mort) * pow(max(dot(alb, vec3(.333)), .01) / .07, -.45 * (1. - mort));      /* the plant room on the north plaza: joints as dark as its bricks (kid 912, tour 532) */
+            else alb *= .94 + .36 * mort; }
+        if (abs(vP.x - .35) < 29. && vP.y > 159.9 && vP.y < 195.5 && vP.z > 46.9) {      // the Schapiro Center: pale even stone without clouds, red brick with light joints (kid 908 and 912, tour 512)
+            if (IS(E_JURA)) alb = mix(alb, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint, .55) * vec3(1.18, 1.25, 1.34); else if (bond) alb *= mix(vec3(.90, .92, 1.12), vec3(1.75, 1.95, 2.3), mort); }
+        if (IS(WOOD)) oak(c.rgb, tint, alb); vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w * calm(mat, gx / inv, gy / inv); nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN)); else if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
 #ifdef INST
         if (vE.w > .003 && vE.w < .005) tableBoards(m0.w, tint, dist, alb, N, gN, rough);
@@ -499,9 +504,9 @@ void main() {
             alb *= mix(vec3(1.), mix(vec3(.80, .84, .90), vec3(1.20, 1.10, 1.04), h.x), seen); alb = mix(alb, vec3(.19, .150, .145) * (.45 + 1.1 * vnoise(uv * vec2(2.3, 5.1))), j * (h.y > .25 ? .72 : .45)); rough = min(1., rough + .35 * j); vec2 nd = vec2(sign(fr.x - .5), sign(fr.y - .5)) * smoothstep(vec2(.0085), vec2(.0032), d) * clamp(.006 / fw, 0., 1.); N = normalize(N + (T * (nd.x * .28 + (h.x - .5) * .03) + B * (nd.y * .28 + (h.y - .5) * .02)) * (1. - j)); ao *= 1. - .2 * j;
         }
         if (IS(QUARRY) && abs(gN.z) < .5) {              // Fairchild's screens: ram-pressed tiles of 5 by 10 inches, joint over joint, pointed in pinkish grey; here and there a patch pointed again in a dark mortar
-            alb = mix(alb, vec3(.487, .437, .333) * m0.rgb * tint, .6);      // the scan is a coarser clay
+            alb = mix(alb, vec3(.487, .437, .333) * m0.rgb * tint, .75) * vec3(1.03, 1.42, 1.50);      // the scan is a coarser clay
             const vec2 bs = vec2(.127, .254); vec2 id = floor(uv / bs), fr = fract(uv / bs), d = min(fr, 1. - fr) * bs, fw = vec2(fwidth(uv.x), fwidth(uv.y)) + 1e-4, h = hash22(id + 13.), jw = vec2(.0085) + .003 * (vec2(vnoise(uv * vec2(3.1, 17.)), vnoise(uv * vec2(17., 3.1) + 5.)) - .5), cov = clamp((jw * .5 - d) / fw + .5, 0., 1.) * min(jw / fw, 1.); float j = max(cov.x, cov.y), seen = clamp(1.4 - max(fw.x / bs.x, fw.y / bs.y) * 2., 0., 1.);
-            vec2 e = floor(uv / bs + .5), nd = vec2(sign(fr.x - .5), sign(fr.y - .5)) * smoothstep(vec2(.0095), vec2(.0036), d) * clamp(.006 / fw, 0., 1.); float drag = vnoise(vec2(uv.x * 330., uv.y * 5. + h.y * 40.)), patch2 = step(.93, hash12(floor((e + vec2(3., 2.) * h.xy * .6) / vec2(6., 5.)) + 41.));
+            vec2 e = floor(uv / bs + .5), nd = vec2(sign(fr.x - .5), sign(fr.y - .5)) * smoothstep(vec2(.0095), vec2(.0036), d) * clamp(.006 / fw, 0., 1.); float drag = vnoise(vec2(uv.x * 330., uv.y * 5. + h.y * 40.)), patch2 = step(.97, hash12(floor((e + vec2(3., 2.) * h.xy * .6) / vec2(6., 5.)) + 41.));
             alb *= mix(vec3(1.), mix(vec3(.94, .92, .92), vec3(1.06, 1.08, 1.08), h.x), seen) * (1. + (drag - .5) * .16 * clamp(.0022 / fw.x, 0., 1.)); vec3 mortar = mix(vec3(.27, .185, .19), vec3(.075, .034, .034), patch2) * (.80 + .4 * vnoise(uv * vec2(5.3, 9.1)));
             mort = max(mort, j); alb = mix(alb, mortar, j * .92); rough = mix(rough * (.88 + .24 * h.y), .92, j); N = normalize(N + (T * (nd.x * .34 + (h.x - .5) * .05 * seen) + B * (nd.y * .34 + (h.y - .5) * .05 * seen)) * (1. - j)); ao *= 1. - .18 * j;
         }
@@ -558,6 +563,7 @@ void main() {
         }
 #endif
         if (FLAG(4)) { cls = 2. / 3.; if (IS(LAWN)) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
+        if (IS(ROCKM) && vE.x > .93 && vE.x < .95) schist(vP, gN, dist / (uProj[1][1] * PIXH * .5), alb, N, rough, ao);
 #ifndef INST
         if (IS(BANKM)) slopeGrass(vE.y, hgt, dist, V, gN, alb, ao, sunVis);
         if (IS(CITYROOF) && gN.z > .9) flatRoof(tint, gN, dist, alb, N, rough); else
@@ -576,7 +582,7 @@ void main() {
         if (IS(FOUNT)) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (uProj[1][1] * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
     }
 #ifndef INST
-    if (vE.z < .002 && !IS(CITYWALL)) { bool dim = abs(vE.w - .5) < .1; emit = alb * (vec3(1., dim ? .77 : .82, dim ? .46 : .58) * (vE.x * vE.x * (1. + 7. * step(.99, vE.w)) * (dim ? .05 + LAMPS * 1900. * (1. - .92 * sat((.0134 - LAMPS) * 2500.)) : 2.6 + LAMPS * 680.)) + min(INTERIOR, .445 * dot(uSkySH[0].rgb + uSkySH[2].rgb + 2. * uSkySH[6].rgb, vec3(.2126, .7152, .0722)) + .008 * uSunCol.g) * vE.y * vE.y * .9 * vec3(.95, 1., 1.05)); ao = 0.; }   // rooms behind clear glass carry their own light, and by day what falls in from the sky and the sunny ground (INTERIOR counts the sun itself too, which seldom reaches the back of a room)
+    if (vE.z < .002 && !IS(CITYWALL)) { bool dim = abs(vE.w - .5) < .1; emit = alb * (vec3(1., dim ? .77 : .82, dim ? .46 : .58) * (vE.x * vE.x * (1. + 7. * step(.99, vE.w)) * (dim ? .05 + LAMPS * 1900. * (1. - .92 * sat((.0134 - LAMPS) * 2500.)) : 2.6 + LAMPS * 680.)) + min(INTERIOR, .445 * dot(uSkySH[0].rgb + uSkySH[2].rgb + 2. * uSkySH[6].rgb, vec3(.2126, .7152, .0722)) + .008 * uSunCol.g) * vE.y * vE.y * .9 * vec3(.95, 1., 1.05)); ao = 0.; if (uSunCol.w > 0. && vP.y > 175.9 && vP.y < 181.2 && vP.x > -67.6 && vP.x < -51.9 && vP.z < 50.5) { emit *= .10; sunVis *= .1; } }      /* Pupin's lobby behind smoked glass: black beside a sunny wall (kid 950), lit on a dull day (tour 522) */   // rooms behind clear glass carry their own light, and by day what falls in from the sky and the sunny ground (INTERIOR counts the sun itself too, which seldom reaches the back of a room)
 #endif
     bool coat = false;
 #if KIND == 3

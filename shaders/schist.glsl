@@ -1,0 +1,15 @@
+// Manhattan schist where it stands bare (M_ROCK with ex[0] = 240: the outcrops, boulders and steep ground of Morningside Park): leaves of mica and quartz that dip to one side and are worn back into thin
+// ledges, joints across them, moss where it is level, black runs under the ledges, rust; beside the waterfall black and shining. px: metres in a pixel
+float schistLeaf(float h, float u, vec2 k) { return vnoise(vec2(h * 6.5, u * .35)) * .46 + mix(.5, vnoise(vec2(h * 23. + 9., u * .9)), k.x) * .32 + mix(.5, vnoise(vec2(h * 74., u * 2.6 + 5.)), k.y) * .22; }
+void schist(vec3 P, vec3 gN, float px, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
+    const vec3 A = vec3(.196, -.302, .933), U = vec3(.839, .545, 0.); float b0 = vnoise(P.xy * .8 + P.z * .37), b1 = vnoise(P.yx * 2.7 + P.z * 1.9), h = dot(P, A) + .30 * b0 + .07 * b1, u = dot(P, U) + .4 * P.z; vec2 k = vec2(smoothstep(.030, .008, px), smoothstep(.010, .0025, px));
+    float r = schistLeaf(h, u, k), e = max(.004, px), s = (schistLeaf(h + e, u, k) - schistLeaf(h - e, u, k)) / (2. * e); vec3 t = A - gN * dot(A, gN); N = normalize(N - t * clamp(s * .045, -.9, .9));
+    alb *= mix(.50, 1.24, smoothstep(.22, .74, r)) * mix(vec3(1.), vec3(1.16, .98, .78), .7 * smoothstep(.50, .80, b0 * .6 + .4 * b1)); ao *= mix(.62, 1., smoothstep(.20, .42, r));
+    float v = vnoise(vec2(h * 3.1 + 40., u * .22)); alb = mix(alb, vec3(.235, .225, .205), .40 * smoothstep(.80, .90, v) * k.x);      // seams of quartz
+    vec2 J = vec2(h * 1.55 + .5 * b0, 0.); J.y = floor(J.x); float c = u * mix(.45, 1.5, hash12(vec2(J.y, 3.))) + .30 * (P.z - gN.z) * (hash12(vec2(J.y, 8.)) - .5) + 9. * hash12(vec2(J.y, 5.)) + .05 * b1, cw = max(length(vec2(dFdx(c), dFdy(c))) / px, .05), q0 = fract(c), id = hash12(vec2(floor(c), J.y)), w = abs(q0 - .3 - .4 * id) / cw;      // joints: straight cracks across a few leaves each, none runs through from ledge to ledge
+    float j = smoothstep(max(.014, px * 1.4), max(.003, px * .5), w) * min(1., .016 / px) * step(.35, id); alb *= 1. - .70 * j; ao *= 1. - .4 * j;
+    float side = 1. - abs(gN.z), run = smoothstep(.52, .76, vnoise(vec2(u * 1.7 + 11., P.z * .11)) * .7 + .3 * vnoise(vec2(u * 6.1, P.z * .5))) * side; alb *= 1. - .58 * run;
+    float m = smoothstep(.30, .80, gN.z + .5 * (b1 - .5)) * smoothstep(.50, .60, vnoise(P.xy * .41 + 50.) * .55 + .25 * b1 + .20 * vnoise(P.xy * 13. + P.z * 5.) + .22 * (.5 - r)); alb = mix(alb, mix(vec3(.018, .024, .010), vec3(.046, .054, .019), vnoise(P.xy * 31.) * .6 + .4 * b1), .80 * m); rough = mix(rough, .95, m);      // moss: in the hollows of level stone
+    vec2 q = P.xy - vec2(415.6, -300.9); float d = abs(dot(q, vec2(.2425, .9702)) + .5 * (b1 - .5)), a = dot(q, vec2(.9702, -.2425)), wet = smoothstep(2.7, 1.0, d) * step(-2., a) * step(a, 13.); alb *= 1. - .66 * wet; rough = mix(rough, .15 + .16 * r, wet);
+    if (px < .006 && wet < .5) { float g = hash12(floor(vec2(u, h) * 210.)); rough = mix(rough, .22, step(.982, g) * (1. - m)); }      // flakes of mica
+}
