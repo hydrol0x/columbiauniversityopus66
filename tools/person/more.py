@@ -1,4 +1,4 @@
-"""More to wear for the crowd, made by measuring round the body instead of draping cloth: shorts, bare legs, tights, skirts (with a top of the same colour a dress), the lower half of a coat, a cloth bag in the hand, a cap with a peak.
+"""More to wear for the crowd, made by measuring round the body instead of draping cloth: shorts, bare legs, tights, skirts (with a top of the same colour a dress), plain coats, open jackets, scarfs, a cloth bag in the hand, a cap with a peak.
 more(d, jeans, skin_uv) -> [(name, kind, picture, lods)]: d of pose.bound, jeans the finished trousers, skin_uv a place of bare skin in the picture of the hands; picture: 'things', 'legs' or 'rest'"""
 import numpy as np
 import pack; from skeleton import *; from things import Mesh, uv; from scipy.spatial import cKDTree
@@ -55,7 +55,7 @@ def clear(v, under, gap, may, rounds=4):
     return v
 def shorter(d, top, trousers, hem):
     """a top whose hem ends hem above the hip joint, as most do in the films (they were made a hand longer): what is below the waist is drawn together upwards and kept clear of the trousers"""
-    J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w0 = np.asarray(top[0].w)[:, arm].sum(1) < .3; old = top[0].v[w0, 2].min(); zw = J[ID['thigh_l']][2] + .165; k = min(1, (zw - J[ID['thigh_l']][2] - hem) / (zw - old)); c = np.array([J[ID['pelvis']][0], 0.]); m = 48; an = np.arange(m) * 2 * np.pi / m; zs = np.linspace(J[ID['thigh_l']][2] + hem - .02, zw, 9); T = trousers[0].v; R = np.array([round_(T[np.abs(T[:, 2] - z) < .02], c, an) for z in zs]); R = np.concatenate([R[:1], (R[:-2] + 2 * R[1:-1] + R[2:]) / 4, R[-1:]]) + .008
+    J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w0 = np.asarray(top[0].w)[:, arm].sum(1) < .3; old = top[0].v[w0, 2].min(); zw = J[ID['thigh_l']][2] + .165; k = min(1, (zw - J[ID['thigh_l']][2] - hem) / (zw - old)); c = np.array([J[ID['pelvis']][0], 0.]); m = 48; an = np.arange(m) * 2 * np.pi / m; T = trousers[0].v; zs = np.linspace(J[ID['thigh_l']][2] + hem - .02, T[:, 2].max() - .02, 9); R = np.array([round_(T[np.abs(T[:, 2] - z) < .02], c, an) for z in zs]); R = np.concatenate([R[:1], (R[:-2] + 2 * R[1:-1] + R[2:]) / 4, R[-1:]]) + .008
     def out(v):      # not inside the outline of the trousers; that has no fly and no pockets which would show through
         a = np.arctan2(v[:, 1], v[:, 0] - c[0]) / (2 * np.pi) * m % m; i = a.astype(int) % m; f = a - np.floor(a); y = np.clip((v[:, 2] - zs[0]) / (zs[1] - zs[0]), 0, len(zs) - 1.001); j = y.astype(int); g = y - j; at = lambda j: R[j, i] * (1 - f) + R[j, (i + 1) % m] * f; r = at(j) * (1 - g) + at(j + 1) * g; own = np.hypot(v[:, 0] - c[0], v[:, 1]); fade = ease((zw - v[:, 2]) / .05); k = 1 + (np.maximum(r / np.maximum(own, 1e-6), 1) - 1) * fade
         return np.stack([c[0] + (v[:, 0] - c[0]) * k, v[:, 1] * k, v[:, 2]], 1)
@@ -137,7 +137,7 @@ def more(d, jeans, skin_uv):
         c0 = np.array([at('pelvis')[0] - .005, 0]); ls = []
         for n, m in ((n0, 16), (n0 // 2, 8), (14, 4)):
             zs = np.linspace(top, end, m); most = [None]
-            hem = hip - .115 if name != 'tail' else 9      # above the hem of what is worn over it a skirt lies close, or it comes through
+            hem = hip - .045      # above the hem of what is worn over it a skirt lies close, or it comes through
             def grow(k, a, q):
                 if zs[k] > hem and q is not None: return q + .005
                 q = most[0] if q is None else q if most[0] is None else np.maximum(q, most[0]); most[0] = q; e = max(0, min(top, hem) - zs[k]) / (min(top, hem) - end); f = 0 if n < 20 else np.sin(a * folds) * .55 + np.sin(a * (folds * 2 - 3) + 1) * .45; return q + .002 + (off - .002) * min(1, e * 3.5) + flare * e ** 1.2 + .014 * e * f
@@ -145,7 +145,7 @@ def more(d, jeans, skin_uv):
             for q, x in (('_l', s), ('_r', 1 - s)): w[:, ID['thigh' + q]] = k * x * (1 - b); w[:, ID['calf' + q]] = k * x * b
             ls.append(pack.Lod(v, uv('cloth', len(v)), t, w))
         r.append((name, 'knit', 'things', ls))
-    hang('skirt', hip + .07, knee + .045, .010, .045, 9, 64); hang('skirtlong', hip + .07, ankle + .24, .010, .075, 8, 64); hang('tail', hip + .03, knee + .07, .034, .022, 3, 48)
+    hang('skirt', hip + .07, knee + .045, .010, .045, 9, 64); hang('skirtlong', hip + .07, ankle + .24, .010, .075, 8, 64);
     # a cloth bag, carried by its handles in the left hand
     h, f = at('hand_l'), at('finger_01_l'); g = h + (f - h) * 1.10 + np.array([.01, -.012, -.028]); ls = []
     for n, m in ((8, 7), (4, 4), (3, 2)):
