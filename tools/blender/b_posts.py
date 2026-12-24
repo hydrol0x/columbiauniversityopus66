@@ -3,7 +3,7 @@ campus_lamp    4.20 m  College Walk, South Field, the courts (tops in the lidar 
 campus_lamp_b  4.20 m  Low, Butler, the upper campus: two stacked mouldings, one stout shaft, the same cup and glass
 campus_lamp_c  4.20 m  Uris and Schapiro: vase foot, slim shaft, shallow dish
 campus_lamp_bronze  4.1 m (globe at 3.20)  green standards of the chapel court, Schermerhorn, Philosophy
-avenue_pole    9.5 m   black street poles with bracket lamps at Amsterdam and 116th; avenue_pole_b the same with its signals on the pole
+avenue_pole    9.5 m   black street poles with bracket lamps at Amsterdam and 116th; avenue_pole_b the same with its signals on the pole, avenue_lamp the lamp alone, avenue_mast with a signal arm and no street names
 plaza_lamp     3.75 m  the plaza before Pupin: square post, twin box lights
 chain_post 1.0 m, bike_post .92 m, phone_box (emergency telephone with its strobe, strapped to a pole of radius .057), camera_pole 3.4 m, arrow_stand 1.5 m, access_post 1.76 m, map_stand 2.05 m, lawn_light .62 m, cone_sign 1.56 m"""
 import os, sys
@@ -271,7 +271,7 @@ def pole_banner():
                         with b.at(0, 5.56): b.text("COLUMBIA", .085, ("SIGN", (60, 100, 170)), z=.001, font="/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf")
     return b
 
-def avenue_pole(arm=True):
+def avenue_pole(arm=True, names=True, signals=True):
     """black ornamental street pole of W 116th Street and Amsterdam (1040 s: 9.5 m, lamp on a 3.1 m bracket at 8.7 m, foot .5 m); all arms on its -y side. arm: signal on a mast arm, else heads clamped to the pole"""
     from street_nyc import head, walker, octo, YEL, BLK as BK
     b = B(35); c = B(42)
@@ -289,6 +289,7 @@ def avenue_pole(arm=True):
     # pendent lantern: canopy, skirt, glass drop
     with b.at(0, -3.06, 8.70):
         b.lathe([(0, .16), (.022, .13), (.038, .08), (.050, .02), (.046, -.05), (.052, -.10), (.080, -.15), (.128, -.19), (.170, -.235), (.205, -.29), (.212, -.31), (.196, -.316), (0, -.316)], 24, I, tol=.5); b.lathe([(.186, -.312), (.190, -.36), (.180, -.43), (.150, -.505), (.100, -.565), (.045, -.595), (0, -.60)], 24, "GLOBE", tol=.5)
+    if not signals: return b
     # walking figure in its box, push button
     with c.at(0, -.30, 2.85, rx=90):
         c.box((-.21, -.21, -.1), (.21, .21, .05), YEL, .014); c.box((-.185, -.185, .05), (.185, .185, .056), BK)
@@ -307,6 +308,7 @@ def avenue_pole(arm=True):
         c.tube([(0, 0, 5.75), (0, -1.2, 5.92), (0, -4.1, 6.05)], .042, 10, I, tol=0); c.tube([(0, 0, 6.60), (0, -2.6, 6.02)], .009, 5, I); c.lathe([(.088, 5.6), (.100, 5.62), (.100, 5.88), (.088, 5.9)], 14, I); c.box((-.05, -3.86, 6.09), (.05, -3.74, 5.96), I, .008); c.tube([(0, -3.8, 6.03), (0, -3.8, 5.2)], .024, 8, I)
         for s in (1, -1):
             with c.at(s * .2, -3.8, 5.58, rx=90, rz=90 * s): head(c, 0)
+        if not names: return [b, c]
         with c.at(0, -1.55, 5.62): name("W 116 St", 1.35, .36, .21)
         for y in (-1.05, -2.05): c.tube([(0, y, 5.80), (0, y, 5.95)], .008, 4, I)
     else:
@@ -335,6 +337,7 @@ T = dict(
     campus_lamp_bronze=dict(fn=campus_lamp_bronze, dist=(16, 48, 420), views=[{"r": 2.3}, {"look": (0, 0, .4), "r": .6, "d": (-.5, -1, .25)}, {"look": (0, 0, 3.4), "r": .85, "d": (-.5, -1, -.05)}]), chain_bollard=dict(fn=chain_bollard, dist=(9, 30, 200), views=[{}]), door_post=dict(fn=door_post, dist=(12, 40, 200), views=[{}]), pole_banner=dict(fn=pole_banner, dist=(25, 80, 300), collide=False, views=[{"look": (0, -.5, 6.4), "r": 1.4, "d": (-1, -.3, -.2)}]),
     plaza_lamp=dict(fn=plaza_lamp, dist=(20, 70, 420), views=[{}, {"look": (0, 0, 3.5), "r": .9, "d": (-.5, -1, -.2)}]),
     avenue_pole=dict(fn=avenue_pole, dist=(30, 100, 600), views=[{}, {"look": (0, -1.6, 8.6), "r": 1.9, "d": (1, -.3, -.1)}, {"look": (0, 0, .75), "r": 1.0}, {"look": (0, -2.4, 5.6), "r": 2.2, "d": (1, -.4, 0)}]),
+    avenue_lamp=dict(fn=lambda: avenue_pole(signals=False), dist=(30, 100, 600), views=[{}]), avenue_mast=dict(fn=lambda: avenue_pole(names=False), dist=(30, 100, 600), views=[{}, {"look": (0, -2.4, 5.6), "r": 2.2, "d": (1, -.4, 0)}]),
     avenue_pole_b=dict(fn=lambda: avenue_pole(False), dist=(30, 100, 600), views=[{}, {"look": (0, -.2, 4.4), "r": 1.6, "d": (1, -.5, 0)}]), crossing_sign=dict(fn=crossing_sign, dist=(30, 90, 300), collide=False, views=[{"look": (0, -.1, 5.45), "r": .7}]),
     chain_post=dict(fn=chain_post, dist=(9, 30, 220), views=[{}, {"look": (0, 0, .93), "r": .15}]),
     bike_post=dict(fn=bike_post, dist=(12, 40, 240), views=[{}, {"look": (0, 0, .1), "r": .22}]),
