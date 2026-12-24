@@ -132,7 +132,7 @@ void edge(World& w) {
     // stone edge behind the hedge east of the balustrade
     m.tint = LD; m.box({-77.74f, -61.05f, 45.0f}, {-57.42f, -60.86f, 46.15f}, M_GRANITE, 16); m.tint = {};
     // litter bins along the balustrade (1620, 1640, 1646)
-    if (w.proto("trash_campus") >= 0) for (float x : {-84.35f, -82.9f, -82.25f, -81.6f, -90.1f, -90.75f, -91.4f, -93.2f, -93.85f, -94.5f}) w.put("trash_campus", {x, yb - .62f, w.groundZ(x, yb - .62f)}, x);
+    if (w.proto("trash_campus") >= 0) { w.put("trash_campus", {-82.15f, -64.5f, w.groundZ(-82.15f, -64.5f)}, 2.f); for (float x : {-82.9f, -82.25f, -81.6f, -90.1f, -90.75f, -91.4f, -93.2f, -93.85f, -94.5f}) w.put("trash_campus", {x, yb - .62f, w.groundZ(x, yb - .62f)}, x); }
 }
 // what stands on the terrace and at its foot: round tables with strap seats under green umbrellas, two gratings, low bushes before the balustrades (1603 to 1646)
 void things(World& w) {
