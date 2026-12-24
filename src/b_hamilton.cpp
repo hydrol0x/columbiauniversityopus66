@@ -87,8 +87,7 @@ void barred(World& w, const char* nm, float W, float H, bool lattice) {      // 
     reg(w, nm, hw, hh, L, {24, 60, 600});
 }
 void doorway(World& w, const char* nm, int lit) {      // two leaves under a fixed light, each two panes wide: three high above, four high below, a solid panel and a brass kick plate at the foot. lit: which leaf glows with the lobby
-    std::vector<MeshBuilder> L(2); const float hw = 1.03f, hh = (Z_DH - Z_DOOR) / 2; auto z = [&](float a) { return a - Z_DOOR - hh; }; const Tint RD{186, 104, 62}, RD2{160, 86, 50};      // varnished oak (autumn 2026, 412)
-   
+    std::vector<MeshBuilder> L(2); const float hw = 1.03f, hh = (Z_DH - Z_DOOR) / 2; auto z = [&](float a) { return a - Z_DOOR - hh; }; const Tint RD{196, 191, 172}, RD2{166, 162, 147};
     for (int l = 0; l < 2; l++) { auto& b = L[l]; b.tint = RD2; frameRect(b, hw, -hh, hh, .10f, -.02f, .16f, M_WOOD); b.box({-hw + .10f, -.035f, z(43.72f)}, {hw - .10f, .14f, z(43.93f)}, M_WOOD, 1 | 2 | 8); b.box({-hw + .10f, .0f, z(45.32f)}, {hw - .10f, .14f, hh - .10f}, M_WOOD, 1 | 2 | 8); if (!l) b.box({-hw + .10f, -.055f, z(43.79f)}, {hw - .10f, -.03f, z(43.85f)}, M_WOOD, 1 | 2 | 8);
         b.tint = RD2; b.box({-.03f, .015f, -hh + .02f}, {.03f, .06f, z(45.32f)}, M_WOOD, 8 | 16 | 32);
         for (int s = -1; s <= 1; s += 2) { const float a = s < 0 ? -hw + .10f : .012f, c = s < 0 ? -.012f : hw - .10f, m0 = a + .13f, m1 = c - .13f, x = (m0 + m1) / 2, h = (m1 - m0) / 2; const bool on = lit >> (s > 0) & 1; b.tint = RD;
@@ -320,7 +319,7 @@ void westEnd(World& w) {
 }
 // The approach: nine steps up from the sunken court between cheek walls with handrails, square piers and parapets at the head, the statue set into the top steps.
 void forecourt(World& w) {
-    auto& b = w.st; b.frame({0, 0, 0}); const float YH = -145.55f, YF = -149.75f, ZH = w.groundZ(86, YH + .3f), ZF = w.groundZ(86, YF - .3f); const Tint G{196, 184, 165};      // a browner, sooty stone (owner's film, 402 to 412)
+    auto& b = w.st; b.frame({0, 0, 0}); const float YH = -145.55f, YF = -149.75f, ZH = w.groundZ(86, YH + .3f), ZF = w.groundZ(86, YF - .3f); const Tint G{196, 182, 166};      // a browner, sooty stone (owner's film, 402 to 412)
     if (int id = w.proto("hamilton"); id >= 0) { Proto q = w.protos[id]; q.name = "ham_statue"; w.addProto(std::move(q)); } hamiltonStones(w, 42.13f - ZH);
     auto pier = [&](float x0, float x1, float y0, float y1, float z0, float zt) { b.tint = G; size_t v0 = b.v.size(); b.box({x0 + .08f, y0 + .08f, z0}, {x1 - .08f, y1 - .08f, ZH + .02f}, M_LIMESTONE, 16); jointed(b, v0, .5f, z0); w.put("ham_pier", {(x0 + x1) / 2, (y0 + y1) / 2, ZH}); b.tint = {}; };
     // a low balustrade: plinth, balusters between two end posts, coping (1370; lidar: piers 1.4 m square, 42.13 at the top, coping 41.72)
