@@ -37,7 +37,7 @@ def paint(name, g, h):
         c *= (1 - .10 * line(seam, 0, .0012))[..., None]
     return np.clip(c, 0, 1), rough, H
 for name in A[3:]:
-    v, rest, w, f = load(name); v, rest = calm(v, f, dict(tee=7, jeans=5, hoodie=6, puffer=4)[name]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
+    v, rest, w, f = load(name); v, rest = calm(v, f, dict(tee=7, jeans=14, hoodie=6, puffer=4)[name]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
     side = nf[:, 0] > 0
     if name == 'jeans': side = majority((cf[:, 0] > R['thigh_l'][0] - .005 - .05 * np.clip((.9 - cf[:, 2]), 0, .2)).astype(int), adj, 30) + 2 * (cf[:, 1] > 0)
     else:
@@ -60,7 +60,8 @@ for name in A[3:]:
         for _ in range(3):
             for i in np.nonzero(v[:, 2] < 1.06)[0]:
                 q, n, _, _ = jt.find_nearest(Vector(v[i])); d_ = (Vector(v[i]) - q).dot(n)
-                if d_ < gap and (Vector(v[i]) - q).length < .06: v[i] += np.array(n) * (gap - d_)
+                if d_ < gap and (Vector(v[i]) - q).length < .06 and n.x * q.x + n.y * q.y > .25 * np.hypot(q.x, q.y):      # (the inner side of the waistband does not count)
+                    v[i] += np.array(n) * (gap - d_)
             v = calm(v, f, 2, 8)
     # the draped shape is the fine one
     tri_v = vi[lp]; hn = pack.normals(v, tri_v); own = BVHTree.FromPolygons(v.tolist(), f); others = [trees['body']]
