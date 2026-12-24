@@ -182,7 +182,7 @@ void urisTerrace(World& w) {
     // the ramp to the Pupin plaza, the sunken way to the fitness centre and all that stands on the plaza: area_northplaza.cpp
     const Tint BM{236, 236, 224};
     // parapet of the delivery yard (the low wing beside it belongs to b_noco.cpp)
-    copedWall(w, {{-82.55f, 133.0f}, {-84.2f, 132.9f}, {-77.75f, 122.75f}}, .4f, 37.0f, {48.05f}, C, BM, C, {190, 184, 172}, .05f, .0f);
+    copedWall(w, {{-82.6f, 134.75f}, {-84.2f, 134.65f}, {-75.95f, 124.55f}}, .4f, 37.0f, {48.05f}, C, BM, C, {190, 184, 172}, .05f, .0f);
     // parapet where the Schermerhorn court looks down into the yard behind it
     copedWall(w, {{72.45f, 98.9f}, {72.45f, 118.3f}}, .5f, 36.0f, {47.22f}, C, BM, C, {190, 184, 172}, .05f, .0f); pipeRail(w, {72.45f, 99.2f, 47.3f}, {72.45f, 118.0f, 47.3f}, .45f, M_ALU, 1.8f);
     // open concrete stair on the east side, up to the terrace and on to the raised deck: a folded slab whose steps show at the sides, five-bar rails
