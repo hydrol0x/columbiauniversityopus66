@@ -15,6 +15,8 @@ for n in who:
     d = pose.bound('%s/%s.npz' % (base, n)); F = '%s/%s/' % (fine, n); parts = []
     def lods(f, uv=(1, 0, 0)): z = np.load(F + f + '.npz'); return [pack.Lod(z['v%d' % i], np.clip(z['uv%d' % i], .003, .997) * uv[0] + [uv[1], uv[2]] if uv[0] != 1 else z['uv%d' % i], z['tri%d' % i], z['w%d' % i], shade=z['shade%d' % i] if 'shade%d' % i in z else None) for i in range(int(z['n']))]
     h, r = pic('cast/%s_head' % n), pic('cast/%s_rest' % n); parts.append(('head', h, 'skin', lods('head'))); parts += [(q, r, 'skin', lods(q, (.5, 0, 0))) for q in ('hands', 'hands_summer')]; parts += [(q, r, 'hair', lods(q, (.5, .5, .5 * k))) for k in (0, 1) for q in ('hair%d' % k, 'hair%dtop' % k, 'hair%dcap' % k) if os.path.exists(F + q + '.npz')]
+    for l in next(ls for name, _, _, ls in parts if name == 'hands'):      # under long sleeves the arm ends inside the cuff: further up it only came through the folds
+        for s in ('_l', '_r'): a, b = (d['joints'][ID[q + s]] for q in ('lowerarm', 'hand')); T = ((l.v - a) @ (b - a)) / ((b - a) @ (b - a)); arm = l.w[:, [ID[q + s] for q in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]].sum(1) > .5; l.tri = l.tri[~(arm & (T < .84))[l.tri].any(1)]
     for name, _, kind, ls in parts:      # long hair lies on the back and stays there when the head turns
         if kind == 'hair':
             for l in ls: t = np.clip((d['joints'][ID['neck_01']][2] + .075 - l.v[:, 2]) / .12, 0, 1)[:, None] * .85; l.w = l.w * (1 - t); l.w[:, ID['spine_03']] += t[:, 0]
