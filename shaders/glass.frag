@@ -18,7 +18,8 @@ float dirtOn(vec3 N, float nv, float dist, bool un, float old) {
     if (un) { vec2 a = dFdx(vUV), b = dFdy(vUV); vec3 A = dFdx(vP), B = dFdy(vP); float D = a.x * b.y - a.y * b.x; if (abs(D) > 1e-12) S = 2. * vec2(length(A * b.y - B * a.y), length(B * a.x - A * b.x)) / abs(D); p = (vUV * .5 + .5) * S; id = dot(floor(vE.xyz * 255. + .5), vec3(1., 3.7, 7.1)); }
     else if (vE.w > .005) { S = paneSize(vE.xy); p = vUV; sill = vE.z * 10.2; id = floor(vP.z - p.y + .213) + dot(floor(vP.xy - T.xy * p.x + .5), vec2(3.1, 7.7)); }
     else p = vec2(dot(vP.xy, T.xy), vP.z);
-    if (RAIN > 0. && dist < 25.) gRain = rainOn(p, S.y > 0. ? S.y - p.y : 1., id, RAIN, TIME, px);
+    if (RAIN > 0. && dist < (uPass == 0 ? 10. : 25.)) gRain = rainOn(p, S.y > 0. ? S.y - p.y : 1., id, RAIN, TIME, px);
+    if (uPass == 0) px = max(px, .0199);      // what it takes from the light that comes through: the film alone, its marks show by the light they throw back
     return 1. - pow(1. - (1. - .7 * sat(RAIN)) * (1. - gRain.z) * grime(p, S, .010, sill, id, old, px), 1. / max(nv, .3));
 }
 vec3 dirtLit(float c, vec3 N, float dist) { if (c < .002) return vec3(0); vec3 E = giE(giFetch(vP + N * .9), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI; return vec3(.36, .34, .30) * c * E; }
