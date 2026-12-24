@@ -78,7 +78,6 @@ vec3 plateFace(vec3 p, vec3 n, int k, float seed, float px, vec2 q) {
     vec2 a = vec2((q.x + .058) / .0145, (.0675 - q.y) / .0021); if (head > .5 && a.x > 0. && a.x < 8.) { int i = int(a.x), gl = i == 0 ? 22 : i == 1 ? 14 : i == 2 ? 29 : i == 3 ? -1 : i == 4 ? 31 : i == 5 ? 0 : i == 6 ? 24 : 19; float v = dot57(gl, ivec2(floor(vec2(fract(a.x) * 6.9, a.y)))); c = mix(c, wh ? navy : g, mix(v, gl < 0 ? 0. : .4, smoothstep(.0008, .003, px))); }
     return c;
 }
-bool gChrome = false;      // bright metal, mirrored whole by mirror.frag
 // roughness of a clear coat. Above .084 aluminium flakes lie under it: light.frag then lights the colour from where the paint looks
 const float SOLID = .070, FLAKES = .0855;
 // true: the surface keeps its clear coat and is reflected by mirror.frag
@@ -134,7 +133,7 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
     vec2 wq = vec2(abs(p.y - CD[k].x) < abs(p.y - CD[k].y) ? p.y - CD[k].x : p.y - CD[k].y, p.z - CD[k].w); float wr = length(wq) / CD[k].w; bool inArch = wr < 1.34 && p.z > .10;
     if (inArch && !IS(RUBBERM) && dot(alb, vec3(.33)) < .03 && (dot(wq, n.yz) < -.3 * wr * CD[k].w || abs(p.x) < CX[k] - .13)) { alb = vec3(.0035); rough = .95; return false; }      // inside of the wheel arch: no light gets there
     // the frame of the side windows: bright on some cars all round, on others only along the sill, black on the rest
-    if (IS(SASHM) && !WORKS(k) && k != 4 && abs(n.x) > .4 && abs(p.x) < CF[k].z - .02 && p.z > CA[k].w - .09 && abs(vC.r * 255. - 18.) < .9 && abs(vC.b * 255. - 20.) < .9) { float h = hash11(seed * 67.3); if (h < .30 || (h < .48 && p.z < CA[k].w + .07)) { bool nr = dist < 24.; alb = vec3(.60, .61, .62) * (nr ? 1. : .55); gChrome = nr; rough = nr ? .05 : .25; emit = vec3(0); return false; } alb = vec3(.009); rough = .22; return false; }
+    if (IS(SASHM) && !WORKS(k) && k != 4 && abs(n.x) > .4 && abs(p.x) < CF[k].z - .02 && p.z > CA[k].w - .09 && abs(vC.r * 255. - 18.) < .9 && abs(vC.b * 255. - 20.) < .9) { float h = hash11(seed * 67.3); if (h < .16 || (h < .42 && p.z < CA[k].w + .07)) { alb = vec3(.58, .59, .60) * mix(.12, 1., smoothstep(-.35, .55, n.z + reflect(-V, N).z)); rough = .22; emit = vec3(0); return false; } alb = vec3(.009); rough = .22; return false; }      // bright metal: it shows the sky from its upper side and the road from its lower one
     if (IS(RUBBERM)) {
         alb = vec3(1.05, 1., .94) * dot(alb, vec3(.33)); alb = mix(alb * .62, film, .015 + .10 * f); if (wr < 1.03 && !PAIR(k) && k != 7) {
             float px = dist * 1.4 / PIXH, near = smoothstep(.006, .002, px), g = abs(p.x) - CX[k];
