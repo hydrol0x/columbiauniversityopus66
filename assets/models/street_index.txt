@@ -96,6 +96,8 @@ door_post
 pole_banner
 avenue_pole
 avenue_pole_b
+avenue_lamp
+avenue_mast
 crossing_sign
 sig_red
 sig_green
