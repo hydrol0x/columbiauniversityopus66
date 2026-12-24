@@ -88,7 +88,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     vec3 ro, rS, rt, rl; float rp, rd; if (own > 0.) { if (roomOf(own, N0, vP, ro, rS, rp, rt, rl, rd)) lamp = rl * ROOMS; else own = 0.; } bool hall = own > 0. && rd > 2.; if (hall) { rd -= 4.; big = false; } float coatE = hall ? 0. : vE.w;      // hall: behind a door
 #endif
 #ifdef INST
-    int coat = int(coatE * 255. + .5); bool dim = coat == 16 || coat == 17 || coat == 18 || coat == 24 || coat == 25 || coat == 26 || (coatE > .2 && coatE < .3), night = own > 0. && uHour.w > .5 && LAMPS > 0.; if (night) dim = false; if (dim) lamp = vec3(0);      /* dark as the films show them by day; after dark their lamps burn like any other */
+    int coat = int(coatE * 255. + .5); bool dim = coat == 16 || coat == 17 || coat == 18 || coat == 24 || coat == 25 || coat == 26 || (coatE > .2 && coatE < .3 && coat != 62), night = own > 0. && uHour.w > .5 && LAMPS > 0.; if (night) dim = false; if (dim) lamp = vec3(0); if (coat == 62 && !night) lamp *= .30;      /* dark as the films show them by day; after dark their lamps burn like any other */
     room = coat != 12 && coat != 14 && coat != 15 && coat != 22 && coat != 21 && coat != 23 && coat != 27 && (coatE < .1 || coatE > .2 && coatE < .3 || dim);      // 22, 16, 19: the coated glass of the Northwest Corner Building, before a plain colour (shade, ceiling), an unlit room, any room; 21: cloth or enamel hung behind a sheet of clear glass; 14, 17: the same as 22 and 16, bluer; 12: a blind of the vertex own colour, 13: green tinted glass (Schapiro); 25, 23: a dark room, a drawn blind behind old greenish panes (Pulitzer, Furnald), 24: strong blue-green mirror (the link between them), 26, 27: teal mirror between the fins of the Law School, before a room or a plain colour
 #endif
     vec3 c = vec3(0);
@@ -136,6 +136,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (coatE > .3) { byDay = vec3(0); int k = coatE > .7 ? 0 : coatE > .5 ? 1 : 2; float dl = sat((.0134 - SWITCH) * 2500.); vec3 hl = k == 1 ? vec3(.12, .10, .09) : k == 2 ? vec3(1.9, 1.5, .9) : mix(vec3(1.5, 1.1, .8), vec3(.9), dl); hl *= ROOMS;      // 0: reading room, 1: dim panelled lobby, 2: the same, brightly lit
         c = k == 0 ? roomBehind(vec3(m.x + 300., 0., vL.z + vI.y + .9), d, vec3(600., 11., max(2. * vI.y, 3.5) + 1.9), seed, 6, hl, dist) : roomPicture(vec3(vL.x + 4.8, 0., vL.z + vI.y + .9), d, vec3(9.6, 7., 5.2), k == 1 ? P_LOUNGE : P_STONE, vec3(1.), hl, 1., dist); }
     if (big) pass = vec3(.80, .79, .73);
+    if (coat == 62) pass = vec3(.56, .64, .64);
     if (coat == 16 || coat == 19) pass = vec3(.56, .82, .76);
     if (coat == 24 || coat == 26) pass = coat == 26 ? vec3(.07, .115, .12) : vec3(.42, .62, .68); if (coat == 27) pass = vec3(.36, .53, .54);
 #endif
@@ -145,6 +146,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     float F = .070 + .930 * pow(1. - sat(dot(N0, V)), 3.6); emit = c * (1. - F) * pass;
 #ifdef INST
     { float D = .13 * min(ps.x, ps.y); vec2 w = lp * ps, j = w + D * d.xz / d.y; ao = 1. - sat(max(max(-j.x, j.x - ps.x), j.y - ps.y) / max(px * 2., .02) + .5); }      // seen at a slant a pane set back in the wall mirrors its own jamb and lintel (mirror.frag)
+    if (coat == 62) alb = vec3(.100, .145, .180);      // Pupin
     if (coat == 13) alb = vec3(.070, .116, .113); if (coat == 26 || coat == 27) { alb = coat == 26 ? vec3(.017, .032, .037) : vec3(.018, .048, .053); ao = 1.; } if (coat == 20) alb = vec3(.078, .118, .112); if (coat > 22 && coat < 26) { alb = coat == 24 ? vec3(.100, .210, .230) : vec3(.066, .096, .100); ao = 1.; } if (coat > 13 && coat < 20 || coat == 22) { alb = coat == 15 || coat == 18 ? vec3(.040, .043, .044) : vec3(.030, .055, .066); if (coat == 22 || coat == 16 || coat == 19) alb = vec3(.044, .082, .080); if (coat != 15 && coat != 18) ao = 1.; } if (coat == 21) { alb = vIC.rgb * vIC.rgb; rough = .6; ao = 1.; }       // 15, 18: clear old panes (Low Library)
     if (dist < 70. && coat != 21) {
         vec2 S = ps, p = lp * ps, rim = vec2(.055); float id = seed; bool out_ = p.y > ps.y || p.x < 0. || p.x > ps.x; if (abs(vC.b * 255. - 77.) < .5) { vec2 n = max(floor(vC.rg * 255. + .5), 1.), s = ps / n; if (n.y == 2.) s.x = ps.x; vec2 c = step(vec2(.34), s), k = floor(p / s); if (c.x > 0.) { p.x -= k.x * s.x; S.x = s.x; id += k.x * 7.3; rim.x = .03; } if (c.y > 0.) { p.y -= k.y * s.y; S.y = s.y; id += k.y * 3.7; rim.y = .03; } }
