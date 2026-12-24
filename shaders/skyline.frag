@@ -28,10 +28,10 @@ void main() {
         vec3 inside = vec3(.035, .036, .038) * INTERIOR * (.4 + h), pane = kind == 4 ? mix(vec3(1), normalize(vC.rgb * vC.rgb + .02) * 1.73, .7) : vec3(1);
         vec3 gcol = mix(vec3(.02), vec3(.22, .21, .19), bl * (1. - F)); vec3 ge = sky * F * pane * (1. - .6 * bl) + inside * (1. - bl);
         if (uSunCol.w > 0.) { float a = mix(.022, .05, lod), q = sat(dot(Rr, uSunDir.xyz)); ge += uSunCol.rgb * F * min(40., exp((q - 1.) / (a * a)) / (PI * 2. * a * a)) * .12; }
-        float on = LITFRAC * .8; if (kind == 4 || kind == 5) { float fh = mix(hash11(row * 1.31 + seed), .5, sat(fw.y * 1.5 - .4)); on *= .4 + 1.3 * fh; } float lit = mix(step(1. - on, h), on, lod); vec3 warm = mix(kind == 4 || kind == 5 ? vec3(.95, .92, .80) : vec3(1., .74, .42), vec3(1., .88, .66), h2);
+        float on = LITFRAC * (kind == 4 || kind == 5 ? .8 : .5); if (kind == 4 || kind == 5) { float fh = mix(hash11(row * 1.31 + seed), .5, sat(fw.y * 1.5 - .4)); on *= .4 + 1.3 * fh; } float lit = mix(step(1. - on, h), on, lod); vec3 warm = mix(kind == 4 || kind == 5 ? vec3(.95, .92, .80) : vec3(1., .74, .42), vec3(1., .88, .66), h2);
         if (lod > 0.) {      // far off a pixel holds many windows: blocks of them, a pixel large, are lit or dark, so that towers sparkle instead of glowing evenly
-            vec2 k = exp2(ceil(log2(max(fw * 1.3, vec2(1.))))), g = floor(vUV / k); float a = hash12(g * vec2(1.3, 1.7) + seed), many = clamp(k.x * k.y, 1., 64.); lit = mix(lit, on * mix(step(.45, a) * 1.8, .25 + 1.5 * a * a * a * 2., sat((many - 1.) / 12.)), lod); }
-        ge += warm * ROOMS * lit * (kind == 4 || kind == 5 ? .014 : .030) * (.35 + 1.3 * h2);
+            vec2 k = exp2(ceil(log2(max(fw * 1.3, vec2(1.))))), g = floor(vUV / k); float a = hash12(g * vec2(1.3, 1.7) + seed), many = clamp(k.x * k.y, 1., 64.); lit = mix(lit, on * mix(step(.45, a) * 1.8, .10 + 6. * pow(a, 6.), sat((many - 1.) / 12.)), lod); }
+        ge += warm * ROOMS * lit * (kind == 4 || kind == 5 ? .010 : .026) * mix(1., .6, lod) * (.35 + 1.3 * h2);
         col = mix(col, gcol, glass); emit = ge * glass; rough = mix(.85, .5, glass * .5);
     } else if (what == 1) {      // roofs: black tar, silver paint, gravel, white sheets, copper, shingle
         int k = id >> 3 & 7; float a = vnoise(vP.xy * .12 + seed), b = vnoise(vP.xy * .9 + seed), t = hash11(seed * 1.7 + 3.); vec3 tone = k == 0 ? vec3(.045, .046, .050) : k == 1 ? vec3(.27, .275, .28) : k == 2 ? vec3(.17, .155, .135) : k == 3 ? vec3(.42, .42, .41) : k == 4 ? vec3(.16, .30, .25) : vec3(.10, .095, .09);
@@ -39,7 +39,7 @@ void main() {
         vec2 c = floor(vP.xy / 5.), f = vP.xy - c * 5.; float r = hash12(c + seed); if (r > .80 && k != 5) { vec2 o = vec2(hash12(c + 3.1), hash12(c + 7.7)) * 2.6 + .5, s = .5 + 1.2 * vec2(hash12(c + 1.3), hash12(c + 5.2)); vec2 q = abs(f - o - s * .5) - s * .5; float e = max(q.x, q.y); vec2 q2 = abs(f - o - s * .5 - vec2(.5, -.6)) - s * .5; float sh = sat(.5 - max(q2.x, q2.y) / max(px, .1)); col *= 1. - .55 * sh; col = mix(col, vec3(.30) * (.5 + r), sat(.5 - e / max(px, .1))); }      // machines, hatches, their shade
     } else if (what == 2) {      // land
         int k = id >> 3 & 7; float a = vnoise(vP.xy * .02), b = vnoise(vP.xy * .11 + 7.), c = vnoise(vP.xy * .5); col *= .7 + .35 * a + .25 * b + .15 * c; ao = vA;
-        if (k == 1) { float sum = SEASON; col = mix(col, mix(vec3(.060, .058, .040), vec3(.030, .055, .014), sum) * (.6 + .9 * b), .85); }      // woods
+        if (k == 1) { float sum = SEASON; col = mix(col, mix(vec3(.040, .034, .027), vec3(.030, .055, .014), sum) * (.6 + .9 * b), .85); }      // woods
         if (k == 2) col = mix(vec3(.105, .110, .045), vec3(.075, .115, .025), SEASON) * (.75 + .5 * b);                                       // lawns
         if (k == 0) { vec2 g = vP.xy / vec2(27., 34.), q = floor(g); float h = hash12(q); col = mix(col, h < .35 ? vec3(.05) : h < .6 ? vec3(.20) : h < .8 ? vec3(.13, .095, .08) : mix(vec3(.06, .058, .045), vec3(.03, .055, .015), SEASON), smoothstep(2500., 5000., dist)); }      // far off, the low town that is not modelled: roofs, trees, yards
         rough = .95;
