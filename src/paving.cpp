@@ -86,6 +86,8 @@ void pavingMap(const World& w, PaveMap& m) {
     places(true);
     straighten(cls, zone, W, H);
     for (auto& g : seg) if (std::fabs(g.a.y + 48.5f) < .02f && std::fabs(g.b.y + 48.5f) < .02f && std::min(std::fabs(g.a.x), std::fabs(g.b.x)) > 21.5f && std::fabs(g.a.x) < 52) g.a.y = g.b.y = -48.70f;      // the brick runs to the broad step before the balustrade, not to the edge of the upper ground beneath it (sept 654)
+    // the slab before Mathematics' door lies in the bricks without a border of its own (sept 1447); in that narrow court its border and those round the court cut each other
+    seg.erase(std::remove_if(seg.begin(), seg.end(), [](const Seg& g) { auto on = [](vec2 p) { return std::fabs(p.x + 96.40f) < .70f && std::fabs(p.y - 40.65f) < .70f; }; return on(g.a) && on(g.b); }), seg.end());
     mitre(seg);
     // where two directions meet, a band divides them, on the side of the rows along y
     const size_t kerbs = seg.size(); auto other = [&](int i, int j, int di, int dj) { int x = i + di, y = j + dj; if (x < 0 || y < 0 || x >= W || y >= H) return false; size_t k = size_t(j) * W + i, q = size_t(y) * W + x; return zone[k] == 2 && cls[q] == cls[k] && zone[q] != 2; };
