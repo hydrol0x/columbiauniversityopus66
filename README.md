@@ -166,6 +166,7 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 
 - Building shells: NYC 3D Building Model and building footprints (NYC Open Data). Street trees: NYC Parks. Terrain: NYC lidar elevation.
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
+- The city beyond (`src/skyline.cpp`, `tools/cook_skyline.py`, `tools/cook_skyland.py`): outlines, heights, water, parks and bridges from the Overture Maps Foundation (© OpenStreetMap contributors and others, ODbL), roofs and years from the NYC 3D Building Model and building footprints (NYC Open Data), street trees from NYC Parks, terrain tiles from USGS elevation data.
 - Aerial used for layout only: New York State orthoimagery.
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
 - The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
