@@ -29,6 +29,13 @@ def places(v, eps=1e-4):
 def together(k, c, x):
     """one value for all corners of a place: their mean"""
     m = np.zeros((len(c), x.shape[1])); np.add.at(m, k, x); return (m / c[:, None])[k]
+def sleeves(v, w, J):
+    """how a sleeve shares itself between forearm, twist bone and hand depends on the place along the arm alone, as in the skin under it: corners side by side in a cuff that follow different bones tear it when the wrist turns"""
+    w = np.array(w, float)
+    for s in ('_l', '_r'):
+        a, b = J[ID['lowerarm' + s]], J[ID['hand' + s]]; T = ((v - a) @ (b - a)) / ((b - a) @ (b - a)); I = [ID[x + s] for x in ('lowerarm', 'lowerarm_twist', 'hand')]; S = w[:, I].sum(1); at = [.2, .3, .4, .5, .6, .75, .85, .95, 1.05, 1.15]
+        q = np.stack([np.interp(T, at, y) for y in ([.92, .80, .65, .47, .33, .14, .02, 0, 0, 0], [.08, .20, .35, .53, .67, .86, .91, .80, .38, .02], [0, 0, 0, 0, 0, 0, .07, .20, .62, .98])], 1); k = (np.clip((T - .15) / .2, 0, 1) * (S > .02))[:, None]; w[:, I] = w[:, I] * (1 - k) + q * S[:, None] * k
+    return w
 def order(tri, nv):
     """corners in the order in which they are used"""
     m = np.full(nv, -1); k = 0
