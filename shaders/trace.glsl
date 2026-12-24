@@ -101,7 +101,9 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
     }
     if (tau > 0. && !gLeafy) {      // the haze of a bare crown breaks up into boughs and twigs
         float c = 1. - exp(-tau * mix(1., 5., SEASON)), az = atan(e.y, e.x) * tb, el = s * tb; vec2 b = vec2(az, el * .8); vec2 wv = vec2(vnoise(b * .55), vnoise(b * .55 + 17.)) * 2.2; float px = (dist + tb) * 1.4 / PIXH, r1 = abs(vnoise(b * .62 + wv) - .5), r2 = abs(vnoise(b * 1.9 + wv * 1.6 + 5.) - .5), r3 = abs(vnoise(b * 5.1 + wv * 2.3 + 9.) - .5); float br = max(max(smoothstep(.055, .02, r1), .9 * smoothstep(.09, .04, r2)), .75 * smoothstep(.13, .05, r3)); br = mix(br, .62, sat(px * 4.)); br = mix(br, 1., SEASON * .7);
-        col = mix(col, mix(vec3(.085, .075, .07), mix(vec3(.05, .09, .02), vec3(.16, .09, .025), sat(uYear.z)), SEASON) * giE(giFetch(P + N * 2.), vec3(0, 0, 1)), sat(c * 1.55 * br));
+        vec3 X = P + R * (tb / rh), E = giE(giFetch(X), normalize(vec3(-e * .7, .7))); float fine = sat(px * 9.), spot = mix(smoothstep(.34, .70, vnoise(b * 2.4 + wv) * .40 + vnoise(b * 6.3 + 3.) * .32 + mix(vnoise(b * 19. + wv * 3.), .5, fine) * .28), .40, sat(px * 3.));      // what the sun does not reach in a crown and what it does stand in clear spots beside each other
+        if (sunny(X, vec3(0))) E += uSunCol.rgb * mix(.35, .30 + .55 * sat(.5 - .5 * dot(e, uSunDir.xy)), SEASON) * spot * mix(1., .75, SEASON) / PI;      // in full leaf the crowns opposite are the brightest thing a shaded front mirrors (September film, 1440 to 1448)
+        col = mix(col, mix(vec3(.085, .075, .07), mix(vec3(.07, .11, .025), vec3(.16, .09, .025), sat(uYear.z)), SEASON) * E, sat(c * 1.55 * br));
     }
     if (cover > 3.) col = mix(col, vec3(.16, .15, .14) * giE(giFetch(P + N * 1.2), N), cover > 50. ? 1. : .72 * smoothstep(3., 6., cover));      // ceiling and columns take most of the sky from the panes under a portico
     if (P.x > -64. && P.x < -46. && P.y > -202. && P.y < -195. && P.z < 45.5) col *= .42;      // Lerner's doors under their lintel give back less than half as much (sept 198)
