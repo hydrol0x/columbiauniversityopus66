@@ -35,6 +35,7 @@ void build(World& w) {
     if (int id = w.proto("phone_pole"); id >= 0) for (auto& l : w.protos[size_t(id)].lod) for (auto& v : l.v) if (v.mat == M_PAINT) v.ex[1] = 255;      // takes the paint of the instance
     avenue(w);
     phone(w, -55.6f, 132.5f, 58, nullptr, .10f);                                                      // 508: strapped to a lamp of the Pupin plaza
+    phone(w, -10.2f, -129.35f, 140, nullptr);                                                     // 1854 to 1880: on the lamp at the corner of the west South Lawn, behind the bins
     phone(w, 43.2f, -234.5f, 105, &GREY);                                                        // 1608: behind the hedge at the library's side
     put(w, "call_post", 91.7f, -67.25f, 180); phone(w, 91.7f, -67.25f, 180, nullptr, 0, false);                // 1216, sept 700: at the end of Kent's area rail, cameras and lamp on the post's head
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
