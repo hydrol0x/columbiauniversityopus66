@@ -127,6 +127,12 @@ The body is built by `tools/person`: `base.py` (mesh), `garments.py` (sews and d
 
 Seven invented bodies (`tools/person/cast.json`) come out of the same mesh as the walker, whose clothes `warp.py` moves onto them; `things.py` makes what they carry, `crowd_clips.py` how they sit, wait and talk, `assemble_cast.py` puts it all into `assets/person/cast.bin`. In a list for `--shots`: `people few|filmed|off`, `person X Y YAW CLIP[+arm_phone] PHASE autumn3` (the third of the cast), `cost all` (what the crowd of the last picture costs).
 
+### Birds
+
+Starling, house sparrow, rock pigeon (five kinds of plumage), American crow, cardinal, blue jay, mockingbird and common yellowthroat (menu, Graphics, "Birds": on at the start; `NOBIRDS=1` in the environment leaves them out altogether). `src/birds.cpp` decides who is about: every square of 50 m has its own groups by what stands and lies there (lawn, paving, trees, shrubs, benches, bins), by season (yellowthroats from the end of April to October only), hour and weather. They feed on the ground, walk or hop with their feet planted, perch on limbs, in shrubs and on the edges of roofs, walk away from somebody who comes near and fly when that does not help; flights are curves that were tried against the walls first. `src/birdbody.cpp` poses and draws them: 23 joints, four meshes by distance, one draw a shape and distance. Neck of the pigeon, starling and crow change colour with the angle (`shaders/bird.frag`).
+
+The bodies are made from numbers by `tools/birds` (`python3 tools/birds/cook.py cook`): `species.py` outlines and sizes, `plumage.py` which colour lies where, `paint.py` feather after feather, `build.py` meshes. In lists for `--shots` there are none, unless a line asks for them: `birds on`, `birds off`; `birds eye x y height` makes those round that place live on from picture to picture, `birds wait SECONDS`, `birds walker x y vx vy` (somebody walks there), `birds list`, `birds cost`; `bird KIND PLUMAGE x y yaw POSE[@height] [t]` puts a single one there, e.g. `bird pigeon blue 6 -92 0 walk .3`.
+
 ## World
 
 - `src/b_<name>.cpp`: one file per building (Low, Butler, St Paul's Chapel, Kent, Philosophy, Hamilton, Pupin, Barnard Hall and so on), each fitted to the walking-tour video, lidar and photographs. `src/campus.h` explains how a file takes over a building from the generic model.
@@ -172,6 +178,7 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
 - The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
 - The walker's gaits: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; free for all uses, created with funding from NSF EIA-0196217), in the BVH conversion of Bruce Hahne, made to loop, cleaned and fitted by `tools/person/motion.py`.
+- Birds: outlines and sizes were read off photographs (looked at only; nothing of them is in the assets) and off the figures in the Wikipedia articles of the eight species. Shapes and pictures are made by `tools/birds`.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 
