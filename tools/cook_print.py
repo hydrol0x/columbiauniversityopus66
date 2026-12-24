@@ -28,6 +28,8 @@ def signs():
     S["A"] = thin.intersection(box(0, 0, 1, .975))
     S["B"] = unary_union([box(.41, 0, .59, .62), Polygon([(.5, 1), (.12, .52), (.88, .52)])])                                                 # B: road arrow, up
     S["C"] = unary_union([box(.24, .455, .76, .545), Polygon([(0, .5), (.26, .37), (.26, .63)]), Polygon([(1, .5), (.74, .37), (.74, .63)])])  # C: both ways
+    tt = np.linspace(0, 2 * np.pi, 80, endpoint=False); S["H"] = Polygon([(.5 + 16 * np.sin(t) ** 3 / 33.5, .56 + (13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)) / 33.5) for t in tt])      # H: heart
+    S["Z"] = Polygon([(.62, 1), (.18, .46), (.46, .46), (.30, 0), (.84, .60), (.54, .60)])                                                      # Z: flash
     S["T"] = Polygon([(0, 0), (.78, .5), (0, 1)])                                                                                            # T: head of the broad arrow on ONE WAY
     S["D"] = unary_union([box(0, .455, .74, .545), Polygon([(1, .5), (.72, .36), (.72, .64)])])                                               # D: one way, to the right
     # W: a person in a wheelchair, from the rules for the sign (head, back, seat, leg, wheel)
