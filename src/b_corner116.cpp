@@ -1,4 +1,4 @@
-// The apartment house of 1905 at the south-east corner of Amsterdam Avenue and 116th Street (BIN 1056058), across from the gate of College Walk: buff brick in panels between strips of limestone,
+// The apartment house of 1905 at the south-east corner of Amsterdam Avenue and 116th Street (BIN 1056058), across from the gate of College Walk: grey brick in panels between strips of limestone,
 // carved aprons, segmental pediments with a mask, scrolls under a cornice that bridges the two light courts, fluted pilasters in the top storey. Heights measured on its walls in tour 1040 and 1042 s,
 // ornament after feb21 1288 and 1312 s and sept 736 and 740 s; courts and back guessed.
 #include "frontkit.h"
@@ -6,7 +6,7 @@
 #include "blocks.h"
 using namespace fk;
 namespace {
-const Mat S = M_LIMESTONE, B = M_BRICK_PALE, C = M_BRICK_BUFF; const Tint ST{242, 235, 222}, SD{206, 194, 176}, BR{174, 158, 140}, CO{186, 146, 124}, SH{48, 44, 42}, CORN{222, 212, 198};
+const Mat S = M_LIMESTONE, B = M_BRICK_PALE, C = M_BRICK_BUFF; const Tint ST{232, 228, 226}, SD{194, 188, 182}, BR{166, 170, 182}, CO{186, 146, 124}, SH{48, 44, 42}, CORN{212, 208, 206};
 const float YN = -120.39f, XW = 148.51f, XE = 178.68f, ZB = 46.75f, Z1 = 50.1f, ZC = 62.55f, ZA = 63.62f, ZT = 67.0f;      // plane of the two fronts, top of the rusticated foot, floor of the iron rail, underside and top of the great cornice, roof
 struct Row { float a, e; }; const Row R[7] = {{43.6f, 45.75f}, {47.25f, 49.15f}, {50.75f, 52.5f}, {53.9f, 55.8f}, {57.1f, 58.95f}, {60.1f, 62.0f}, {63.95f, 65.72f}};
 struct Block { float a, e; std::vector<float> c; };      // a stretch of front between two courts, and the middles of its windows
