@@ -42,6 +42,16 @@ inline std::vector<Op> row(const std::vector<float>& x, float hw, float z0, floa
 inline std::vector<Op>& add(std::vector<Op>& a, const std::vector<Op>& c) { a.insert(a.end(), c.begin(), c.end()); return a; }
 inline std::vector<std::vector<vec2>> outlines(const std::vector<Op>& o) { std::vector<std::vector<vec2>> r; for (auto& q : o) r.push_back({{q.x - q.hw, q.z0}, {q.x + q.hw, q.z0}, {q.x + q.hw, q.z1}, {q.x - q.hw, q.z1}}); return r; }
 // the four fronts of a block: 0 south, 1 east, 2 north, 3 west
+// the walls of a building whose roofs are laid `drop` below the survey's: walls that stand on such a roof reach down to it
+inline std::vector<WallFace> facesDown(const Building& b, float drop) { auto W = wallFaces(b); for (auto& q : W) for (auto& s : b.surf) if (s.t == 'R' && std::fabs(s.p[0].z - q.z0) < .12f) { q.z0 -= drop + .05f; break; } return W; }
+// air units, vents and pipes on the flat roofs of one building, kept off its edges and off whatever stands higher; `drop`: how far the roof lies below the survey's
+inline void roofKit(World& w, const Building& b, float drop, float minArea = 40, float vents = 70) {
+    auto in = [](const std::vector<vec3>& p, vec2 a) { bool r = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > a.y) != (p[j].y > a.y) && a.x < (p[j].x - p[i].x) * (a.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) r = !r; return r; };
+    Rng g(uint64_t(b.bin) + 17); for (auto& s : b.surf) { if (s.t != 'R' || s.p.size() < 3) continue; vec2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f}; vec3 n{0, 0, 0}; const float z = s.p[0].z; bool flat = true; for (size_t i = 0; i < s.p.size(); i++) { auto& q = s.p[i]; n += cross(s.p[i], s.p[(i + 1) % s.p.size()]); lo = {std::min(lo.x, q.x), std::min(lo.y, q.y)}; hi = {std::max(hi.x, q.x), std::max(hi.y, q.y)}; if (std::fabs(q.z - z) > .1f) flat = false; } const float A = length(n) / 2; if (!flat || A < minArea) continue;
+        auto free = [&](vec2 q, float r) { for (int e = 0; e < 4; e++) { vec2 a = q + vec2{e & 1 ? r : -r, e & 2 ? r : -r}; if (!in(s.p, a)) return false; for (auto& t : b.surf) if (t.t == 'R' && &t != &s && t.p[0].z > z + .2f && in(t.p, a)) return false; } return true; }; std::vector<vec3> used;
+        auto place = [&](const char* nm, float r) { if (w.proto(nm) < 0) return; for (int t = 0; t < 12; t++) { vec2 q{g.range(lo.x, hi.x), g.range(lo.y, hi.y)}; bool ok = free(q, r); for (auto& u : used) if (length(vec2{u.x - q.x, u.y - q.y}) < r + u.z + .3f) ok = false; if (!ok) continue; used.push_back({q.x, q.y, r}); w.put(nm, {q.x, q.y, z - drop}, float(g.i(4)) * PI / 2); return; } };
+        for (int k = 0; k < std::min(4, int(A / 130)); k++) place("ac_unit_roof", 1.5f); for (int k = 0; k < std::min(9, 1 + int(A / vents)); k++) place("roof_vent", .7f); }
+}
 inline Front side(World& w, float x0, float y0, float x1, float y1, int s, float top) { vec2 c[4] = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; return Front(w, c[s], c[(s + 1) % 4], top); }
 // a part of fixed shape, drawn at two or three distances: the farthest version is kept for ever
 inline void solid(World& w, const char* nm, int nlod, float d0, float d1, const std::function<void(MeshBuilder&, int)>& fn, bool shadow = true, float radius = 1.5f) {

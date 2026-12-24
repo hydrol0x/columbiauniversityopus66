@@ -2,6 +2,7 @@
 // it), .d downstairs (toes, then the heel follows and carries), .s the sole that rubs. The person is of ordinary weight and wears sneakers: walking is hardly to be heard, running is.
 #pragma once
 #include "world.h"
+inline constexpr bool VARIED_STEPS = false;      // true: twenty-four instead of sixteen sounds a ground (assets/sound_varied), each foot its own, now firmer, now softer, sand in patches, a sole that drags now and then. Waits for the owner's ear
 struct GroundSound { const char* name; float spl, rate, cut; bool smooth /* squeaks when wet */, soft /* gives way: squelches when wet */; const char* over = nullptr; float overSpl = 0; /* what lies on it */ };
 enum { GROUND_DUST = 226, GROUND_COURT };      // beside the materials
 inline const GroundSound& groundSound(int mat) {

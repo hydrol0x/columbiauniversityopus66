@@ -1,6 +1,7 @@
 // The court before Earl Hall: medieval wellhead, the pair of stone lanterns, handrails of the broad steps, clipped rings and rhododendrons beside them; and the carved bronze foot of the two flagpoles.
 // Places: 2017 lidar and rays from two solved films (feb21 386 to 392, drone1 170 and 172); what they look like: feb21 342 to 346 (flagpole), 386 to 392 (Earl) in 4K.
 #include "campus.h"
+#include "railkit.h"
 #include "lettering.h"
 Tint stoneTint(vec3 albedo);
 namespace {
@@ -57,8 +58,8 @@ void lantern(World& w, vec2 c, float zTip) {
 // two steel rails with eight posts each, on the second and third step and then on every third (feb21 388, drone2 300); the steps are those of b_earl.cpp
 void rails(World& w) {
     MeshBuilder& m = w.st; const float xt = -67.0f, run = .463f, ztop = 49.29f; const float zg = std::min(w.groundZ(-56.9f, .40f), 46.4f); const int n = 22; const float rise = (ztop - zg) / n; m.frame({0, 0, 0});
-    for (float y : {-.96f, 1.62f}) { m.tint = {186, 184, 168}; auto at = [&](float j) { return vec3{xt + (j - .5f) * run, y, ztop - j * rise}; }; std::vector<vec3> t; const vec3 a = at(2), e = at(21), d = normalize(e - a); t.push_back(a - d * .42f + vec3{0, 0, .915f}); t.push_back(a + vec3{0, 0, .915f}); t.push_back(e + vec3{.05f, 0, .895f}); t.push_back(e + vec3{.10f, 0, .855f}); m.tube(t, .0215f, 9, M_ALU);
-        for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.cyl(p, p + vec3{0, 0, .90f}, .0165f, .0165f, 8, M_ALU, false); m.lathe({{.034f, 0}, {.034f, .012f}, {.024f, .026f}, {.0165f, .03f}}, 10, p, M_ALU); }
+    for (float y : {-.96f, 1.62f}) { m.tint = {186, 184, 168}; auto at = [&](float j) { return vec3{xt + (j - .5f) * run, y, ztop - j * rise}; }; std::vector<vec3> t; const vec3 a = at(2), e = at(21), d = normalize(e - a); t.push_back(a - d * .42f + vec3{0, 0, .915f}); t.push_back(a + vec3{0, 0, .915f}); t.push_back(e + vec3{.05f, 0, .895f}); t.push_back(e + vec3{.10f, 0, .855f}); m.tint = {74, 58, 44}; rk::sweep(m, t, rk::cap(.060f, .042f), M_BRONZE);      // dark brown bronze, polished by hands along the top; the posts green only at the foot (owner's film, 1502)
+        for (int k : {2, 3, 6, 9, 12, 15, 18, 21}) { const vec3 p = at(float(k)); m.tint = {84, 78, 66}; m.cyl(p + vec3{0, 0, .10f}, p + vec3{0, 0, .90f}, .0175f, .0175f, 9, M_BRONZE, false); m.lathe({{.0175f, .79f}, {.024f, .80f}, {.024f, .812f}, {.0175f, .822f}}, 9, p, M_BRONZE); m.tint = {120, 160, 140}; m.lathe({{.036f, 0}, {.036f, .012f}, {.026f, .026f}, {.021f, .034f}, {.0205f, .085f}, {.0178f, .11f}}, 10, p, M_VERDIGRIS); }
         const vec3 p = a, q = e; const vec3 u{0, 0, .92f}; for (vec3 v : {p, q, q + u, p, q + u, p + u}) w.colTri.push_back(v); } m.tint = {};
 }
 void westRails(World& w) {
