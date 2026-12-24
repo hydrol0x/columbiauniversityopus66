@@ -40,7 +40,7 @@ static void campusProps(World& w) {
         else if (s == "lion") put(w, "scholars_lion", x, y, h, 46.25f - w.groundZ(x, y)); else if (s == "thinker") put(w, s, x, y, h, .27f); else if (s == "points") put(w, "three_way_points", x, y, h, 0, {224, 214, 208}); else if (s == "tightrope") put(w, "tightrope_walker", x, y, h, .0f); else if (s == "letrobe") { auto& m = w.st; m.frame({x, y, z}); m.tint = {236, 230, 218}; m.box({-.5f, -.5f, 0}, {.5f, .5f, .9f}, M_GRANITE, 16); m.lathe({{.34f, 0}, {.30f, .08f}, {.24f, .14f}, {.22f, 1.5f}, {.27f, 1.56f}, {.24f, 1.6f}, {.34f, 2.0f}, {.42f, 2.16f}, {.42f, 2.24f}, {0, 2.24f}}, 24, {0, 0, .9f}, M_LIMESTONE); m.tint = {}; m.frame({0, 0, 0}); }
         else if (s == "alma_mater") { if (has(w, s) && !owned(1084472)) w.put(s, {x, y, 45.14f}, 0); } else if (s == "reclining") { if (has(w, "reclining_figure")) put(w, "reclining_figure", x, y, h); } else put(w, s, x, y, h);
     }
-    if (has(w, LAMP[0])) for (vec2 q : {vec2{20.5f, -42.4f}, vec2{-23.5f, -42.2f}, vec2{59.5f, -46.4f}}) { const float z = w.groundZ(q.x, q.y); w.put(LAMP[0], {q.x, q.y, z}, 0, 0, 0, {}, 1, -1, 0); lit(w, {q.x, q.y, z}, 0, gl[0], WARM, 2600, 15); }      // a pair in the beds before Low (sept 626, 1716), one behind the hedge between Buell and Kent (660)
+    if (has(w, LAMP[0])) for (vec2 q : {vec2{22.2f, -41.4f}, vec2{-23.1f, -41.8f}, vec2{59.5f, -46.4f}}) { const float z = w.groundZ(q.x, q.y); w.put(LAMP[0], {q.x, q.y, z}, 0, 0, 0, {}, 1, -1, 0); lit(w, {q.x, q.y, z}, 0, gl[0], WARM, 2600, 15); }      // a pair in the beds before Low (sept 630, 1716, tour 278, feb21 308), one behind the hedge between Buell and Kent (660)
     gates(w);
 }
 // ---- streets ---------------------------------------------------------------------------

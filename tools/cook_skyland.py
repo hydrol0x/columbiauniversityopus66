@@ -41,7 +41,13 @@ _b = pickle.load(open(f"{RAW}/b.pkl", "rb")); _g = geoms([b for b in _b if not b
 wat = shapely.clip_by_rect(wat, -R0, -R0, R0, R0).buffer(0); WIN = shapely.transform(box(-74.06, 40.69, -73.87, 40.90).segmentize(.02), ll2)      # inside this the maps know what is water
 wat = wat.union(box(-1900, -700, -537, 700).intersection(wat.buffer(60))); say("water", wat.area / 1e6, "km2")
 U = pickle.load(open(f"{RAW}/u.pkl", "rb")); GU = geoms(U); L = pickle.load(open(f"{RAW}/l.pkl", "rb")); GL = geoms(L)
-def uni(k, G, R, amin=0): return unary_union([g for r, g in zip(R, G) if r["class"] in k and "Polygon" in g.geom_type and g.area > amin]).simplify(3)
+def uni(k, G, R, amin=0):      # what is too small from the campus is left out, what is far has fewer corners
+    o = []
+    for r, g in zip(R, G):
+        if r["class"] in k and "Polygon" in g.geom_type and g.area > amin:
+            c = g.centroid; d = max(0, math.hypot(c.x, c.y) - math.sqrt(g.area) * .6)
+            if g.area > (d * .0066) ** 2: o.append(g.simplify(max(3, d * .0016)).buffer(0))
+    return unary_union(o).simplify(5)
 wood = uni({"wood", "forest", "scrub"}, GL, L, 400); park = uni({"park", "cemetery", "golf_course", "nature_reserve"}, GU, U, 3000); lawn = uni({"grass", "pitch", "fairway", "green", "meadow", "track"}, GU, U, 1500); wood = wood.difference(wat); green = park.union(lawn).difference(wood).difference(wat); say("greens", wood.area / 1e6, green.area / 1e6)
 for g in (wat, wood, green): shapely.prepare(g)
 
@@ -49,7 +55,10 @@ for g in (wat, wood, green): shapely.prepare(g)
 leaf = {}
 def size_at(x, y, s):
     d = math.hypot(max(0, abs(x) - s), max(0, abs(y) - s)); nj = -3300 < x < -1700 and abs(y) < 5600
-    return 50 if nj and d < 6000 else 100 if d < 3600 else 200 if d < 8000 else 400 if d < 14000 else 1600
+    if s > 200 and d < 14000 or s > 800: return 0
+    if d < 1500 or s * 2 <= (50 if nj and d < 6000 else 100 if d < 3600 else 200 if d < 8000 else 400 if d < 14000 else 1600): return 100 if d < 1500 and not nj else 1600 if d >= 1500 else 50
+    u = np.linspace(-1, 1, 9); a, b = np.meshgrid(u, u); g = ground(x + a * s, y + b * s); f = lambda i, j: g[i, j] * (1 + (1 if j else -1) * a) * (1 + (1 if i else -1) * b) / 4; bent = np.abs(g - f(0, 0) - f(0, -1) - f(-1, 0) - f(-1, -1)).max()
+    return 1600 if bent < d * (.0011 if d < 2500 else .002) else 0      # as big as it can be without the hill losing its shape: two pixels
 def split(x, y, s):      # centre, half side
     if s * 2 > size_at(x, y, s) and s > 25:
         for a in (-1, 1):
@@ -77,6 +86,8 @@ def piece(name, G, x, y):      # the part of a big outline in a square of 1600 m
     k = (name, math.floor(x / 1600), math.floor(y / 1600))
     if k not in _part: _part[k] = shapely.clip_by_rect(G, k[1] * 1600 - 1, k[2] * 1600 - 1, k[1] * 1600 + 1601, k[2] * 1600 + 1601).buffer(0)
     return _part[k]
+CORNER = {(float(x + a * h), float(y + b * h)) for (x, y), h in zip(bc, hs) for a in (-1, 1) for b in (-1, 1)}
+WFAR = shapely.simplify(wat, 10).buffer(0)
 WQ = []                                                 # cells with water in them
 for n in range(len(cells)):
     c = cells[n]; x, y = bc[n]; h = hs[n]
@@ -86,13 +97,10 @@ for n in range(len(cells)):
     # a finer neighbour puts corners on this cell's edges
     e = []
     for (ax, ay), (bx, by), (nx, ny) in (((x - h, y - h), (x + h, y - h), (0, -1)), ((x + h, y - h), (x + h, y + h), (1, 0)), ((x + h, y + h), (x - h, y + h), (0, 1)), ((x - h, y + h), (x - h, y - h), (-1, 0))):
-        e.append((ax, ay)); f = h
-        while f > 25 and (x + nx * (h + f / 2) + ny * f / 2, y + ny * (h + f / 2) + nx * f / 2) in leaf: f /= 2
-        m = int(round(h / f)) if f < h else 1
-        for k in range(1, 2 * m if f < h else 1): e.append((ax + (bx - ax) * k / (2 * m), ay + (by - ay) * k / (2 * m)))
+        e.append((ax, ay)); m = int(round(h / 25)); e += [q for k in range(1, m) for q in [(ax + (bx - ax) * k / m, ay + (by - ay) * k / m)] if q in CORNER]
     p = Polygon(e)
     if ho[n]: p = p.difference(HOLE)
-    if inwin[n] and iw[n]: p = p.difference(piece('w', wat, x, y) if h <= 400 else wat)
+    if inwin[n] and iw[n]: p = p.difference(WFAR if h > 400 else piece('v', WFAR, x, y) if math.hypot(x, y) > 6500 else piece('w', wat, x, y))
     if p.is_empty: continue
     if wc[n]: emit(p, 1); continue
     if wi[n]: q = piece('f', wood, x, y) if h <= 400 else wood; emit(p.intersection(q), 1); p = p.difference(q)

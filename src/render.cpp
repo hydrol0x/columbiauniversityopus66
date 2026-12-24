@@ -525,3 +525,7 @@ bool Renderer::capture(std::vector<uint8_t>& rgb) { bool good = glWell("drawing"
     if (std::all_of(rgb.begin(), rgb.end(), [](uint8_t v) { return v == 0; })) { float l = 0; glBindFramebuffer(GL_FRAMEBUFFER, fLumA[0]); glReadPixels(0, 0, 1, 1, GL_RED, GL_FLOAT, &l); glBindFramebuffer(GL_FRAMEBUFFER, 0); fprintf(stderr, "a wholly black picture, measured brightness %g\n", l); good = false; }
     return good;
 }
+size_t Renderer::setAside(const std::string& prefixes, bool on) {
+    static std::vector<std::pair<size_t, std::vector<Range>>> kept; if (!on) { for (auto& q : kept) pg[q.first].r = q.second; kept.clear(); return 0; }
+    size_t n = 0; std::string s = prefixes + ","; for (size_t a = 0, b; (b = s.find(',', a)) != std::string::npos; a = b + 1) { const std::string f = s.substr(a, b - a); if (!f.empty()) for (size_t k = 0; k < pg.size(); k++) if (world->protos[k].name.compare(0, f.size(), f) == 0 && !pg[k].r.empty()) { for (auto& r : pg[k].r) n += r.count; kept.push_back({k, pg[k].r}); pg[k].r.clear(); } } return n;
+}
