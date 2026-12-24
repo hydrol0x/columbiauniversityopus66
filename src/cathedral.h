@@ -2,7 +2,7 @@
 #pragma once
 #include "gothic.h"
 namespace cath {
-void west(World& w); void east(World& w);
+void west(World& w); void dress(World& w) /* flags and banners, area_cathfront.cpp */; void east(World& w);
 float closeZ(float x, float y);      // bare ground of the close, b_close.cpp
 std::vector<SurfTri>& rimWalls();    // low walls round the close, from tools/cook_close.py
 // a part built at real size round its own origin, in three levels; unlike wk::proto it keeps what the stone's shader is told in uv and ex
