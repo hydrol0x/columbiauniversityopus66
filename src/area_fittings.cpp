@@ -8,7 +8,7 @@ Type txt(int f, float cap, Tint t, int align = 0) { Type y; y.face = f; y.cap = 
 // ---- COLUMBIA COLLEGE CAMPUS (20 to 28): three slabs of 1.75, 1.48 and 1.39 m, a word on each, read with the sundial at one's back; thin Roman capitals, the later ones worn paler
 void inlay(World& w) {
     signProto(w, "inlay_college", {30, 90, 260}, [](MeshBuilder& b, int l) {
-        struct Q { const char* s; float x, fit, a; }; for (const Q& q : {Q{"COLUMBIA", -1.435f, 1.46f, 0}, Q{"COLLEGE", .18f, 1.24f, .28f}, Q{"CAMPUS", 1.615f, 1.12f, .42f}}) {
+        struct Q { const char* s; float x, fit, a; }; for (const Q& q : {Q{"COLUMBIA", -1.435f, 1.46f, .1f}, Q{"COLLEGE", .18f, 1.24f, .85f}, Q{"CAMPUS", 1.615f, 1.12f, .60f}}) {
             const float k = q.a; Type t; t.face = T_ROMAN; t.cap = .158f; t.track = .30f; t.fit = q.fit; t.lod = l; t.m = M_GRANITE; t.cut = INCISED; t.depth = .005f; t.ink = {uint8_t(118 + 60 * k), uint8_t(110 + 58 * k), uint8_t(103 + 54 * k)}; type(b, lying(q.x, -.079f, 0), q.s, t); } });
 }
 // ---- the lights in the brick: thick dark glass in a ring of dull steel, 15 cm across. Never seen lit
