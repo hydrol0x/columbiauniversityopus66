@@ -109,7 +109,7 @@ cw = R["paths"][5]["rings"][0]; ys = np.arange(-690, 455, 2.); wedge = []
 for y in ys:
     I = cherry.intersection(LineString([(-600, y), (-500, y)])); b = [q.bounds for q in getattr(I, "geoms", [I]) if not q.is_empty]
     wedge.append((min(q[0] for q in b), y) if b else None)
-wl_line = LineString([q for q in wedge if q]).simplify(.3); track = meander(wl_line, 1.25, .35, 17, .9).intersection(box(X0, -690, X1, 452))
+wl_line = LineString([q for q in wedge if q]).simplify(.3); track = meander(wl_line, 1.8, .95, 14, .55).intersection(box(X0, -690, X1, 452))
 def rough(g, r):                                              # worn strip of uneven width outside an edge
     q = []
     for e in [r_ for p_ in polys(g) for r_ in (p_.exterior, *p_.interiors)]:
@@ -120,7 +120,7 @@ def rough(g, r):                                              # worn strip of un
     return U(q)
 asph = paths["asphalt"]; hexp = paths["hex"]
 beside = U(LineString(w["p"]).buffer(w["w"] / 2 + 1.6, cap_style=2, join_style=2) for w in R["stairs"]); hexp = hexp.difference(beside)      # no paving squeezed between a stair and its bank
-verge = U([rough(cherry, .42), rough(asph.difference(cherry.buffer(1)), .5), rough(hexp, .3), rough(U(walks["asphalt"]), .45)])
+verge = U([rough(cherry, .8), rough(track, .35), rough(asph.difference(cherry.buffer(1)), .5), rough(hexp, .3), rough(U(walks["asphalt"]), .45)])
 
 # concrete slabs let into Cherry Walk, read off the 2024 aerial (y from, y to)
 SLABS = [(-619, -615), (-527.5, -519.5), (-477, -467.3), (-466.5, -465.4), (-413.6, -410.6), (-408.6, -407), (-403.6, -401.4), (-341, -338.4), (-315.2, -312), (-181.6, -179.4), (100.9, 102.3)]
@@ -257,6 +257,9 @@ for nm, g in STACK:
     q = set_precision(g.intersection(left), .002); q = U(a for a in polys(q) if a.area > .004)
     left = left.difference(q)
     if nm and not q.is_empty: LAY.append([nm, q])
+gi, wi = (next(k for k, l in enumerate(LAY) if l[0] == n) for n in ("rp_grass", "rp_wood")); gr = LAY[gi][1]; wood = LAY[wi][1]      # scraps of lawn at the edge of a wood (narrower than 3 m, or under 90 m2) belong to the wood: nobody mows them
+broad = U(a for a in polys(gr.buffer(-1.5).buffer(1.52)) if a.area > 90); scrap = [a for a in polys(set_precision(gr.difference(broad), .002)) if a.area > .004 and a.distance(wood) < .02]
+if scrap: s_ = U(scrap); LAY[gi][1] = set_precision(gr.difference(s_), .002); LAY[wi][1] = set_precision(wood.union(s_), .002); print("scraps of lawn given to the wood:", len(scrap), round(s_.area), "m2")
 print({n: round(g.area) for n, g in LAY}, "unclaimed", round(left.area, 2))
 
 # levelled surfaces
@@ -372,7 +375,7 @@ DT = np.concatenate(DT).astype(np.float32)
 bad = U([road, hwy, cherry.buffer(-.2), asp.buffer(-.4), hexw.buffer(-.6), wallg.buffer(.35), stairg.buffer(.2), struct_, tennis, yardc, ballast, rip.buffer(-1.5)]); TR = []; cat = []
 nowhere = [t for t in R["trees"]]; inD = shapely.contains_xy(D, [t[0] for t in nowhere], [t[1] for t in nowhere]); inB = shapely.contains_xy(bad, [t[0] for t in nowhere], [t[1] for t in nowhere])
 for t, a, b in zip(nowhere, inD, inB):
-    if a and not b:
+    if (a and not b) or t[6] == "lidar river":      # those stand between the blocks of the bank
         if t[3] not in cat: cat.append(t[3])
         TR.append((t[0], t[1], t[2] * .0254, cat.index(t[3]), t[4]))
 def ws(f, s): b = s.encode(); f.write(struct.pack("<B", len(b)) + b)
