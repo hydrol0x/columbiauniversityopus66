@@ -85,7 +85,7 @@ bool loadWorld(World& w) {
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
     riversideLoad(w); morningsideLoad(w); grantGround(w); sakuraGround(w); zebraGround(w); w.buildGroundIndex(); riversideStairs(w); morningsideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); w.buildGroundIndex(); northGaps(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void World::buildGroundIndex() {
