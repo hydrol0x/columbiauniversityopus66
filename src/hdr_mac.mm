@@ -17,7 +17,7 @@
 - (BOOL)isOpaque { return YES; }
 - (BOOL)acceptsFirstResponder { return NO; }
 @end
-static MorningsideHdrView* gView = nil; static NSOpenGLContext* gCtx = nil; static bool gSpace = false; static int gW = 0, gH = 0, gNew = 0;
+static MorningsideHdrView* gView = nil; static NSOpenGLContext* gCtx = nil; static bool gSpace = false; static int gW = 0, gH = 0, gNew = 0; static GLint gSync = -1;
 static std::string text(NSString* s) { return s ? std::string([s UTF8String]) : std::string("?"); }
 static NSScreen* screenOf(NSWindow* w) { NSScreen* s = w ? [w screen] : nil; return s ? s : [NSScreen mainScreen]; }
 static HdrScreen look(NSScreen* s) {
@@ -37,13 +37,14 @@ bool open(GLFWwindow* w, bool linear, std::string& why) { @autoreleasepool {
     gCtx = [[NSOpenGLContext alloc] initWithFormat:f shareContext:own]; [f release]; if (!gCtx) { why = "macOS gives no second context"; return false; }
     if (linear) if (CGColorSpaceRef c = CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearDisplayP3)) { if (NSColorSpace* n = [[NSColorSpace alloc] initWithCGColorSpace:c]) { [win setColorSpace:n]; [n release]; gSpace = true; } CGColorSpaceRelease(c); }
     gView = [[MorningsideHdrView alloc] initWithFrame:[under bounds]]; [gView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable]; [gView setWantsBestResolutionOpenGLSurface:[under wantsBestResolutionOpenGLSurface]]; [gView setWantsExtendedDynamicRangeOpenGLSurface:YES];
-    [under addSubview:gView]; [gCtx setView:gView]; GLint one = 1; [gCtx setValues:&one forParameter:NSOpenGLContextParameterSwapInterval]; gW = gH = 0; gNew = 5; [own makeCurrentContext]; return true;
+    [under addSubview:gView]; [gCtx setView:gView]; gSync = -1; gW = gH = 0; gNew = 5; [own makeCurrentContext]; return true;
 } }
 void close(GLFWwindow* w) { @autoreleasepool {
     NSOpenGLContext* own = glfwGetNSGLContext(w); [own makeCurrentContext]; if (gCtx) { [gCtx clearDrawable]; [gCtx release]; gCtx = nil; } if (gView) { [gView removeFromSuperview]; [gView release]; gView = nil; }
     if (gSpace) { [(NSWindow*)glfwGetCocoaWindow(w) setColorSpace:nil]; gSpace = false; } [own update];
 } }
-bool enter(GLFWwindow*, int W, int H) { @autoreleasepool { if (!gCtx || !gView) return false; if (W != gW || H != gH || gNew > 0) { [gCtx update]; gW = W; gH = H; if (gNew > 0) gNew--; }      /* a fresh view may get its surface only after the first frames */ [gCtx makeCurrentContext]; return [NSOpenGLContext currentContext] == gCtx; } }
+bool enter(GLFWwindow* w, int W, int H) { @autoreleasepool { if (!gCtx || !gView) return false; GLint sync = 1; [(NSOpenGLContext*)glfwGetNSGLContext(w) getValues:&sync forParameter:NSOpenGLContextParameterSwapInterval]; if (sync != gSync) { [gCtx setValues:&sync forParameter:NSOpenGLContextParameterSwapInterval]; gSync = sync; }      /* waits for the screen when the window's own context is told to */
+    if (W != gW || H != gH || gNew > 0) { [gCtx update]; gW = W; gH = H; if (gNew > 0) gNew--; }      /* a fresh view may get its surface only after the first frames */ [gCtx makeCurrentContext]; return [NSOpenGLContext currentContext] == gCtx; } }
 void leave(GLFWwindow* w, bool show) { @autoreleasepool {
     if (show && gCtx) { [gCtx flushBuffer]; if (!([(NSWindow*)glfwGetCocoaWindow(w) occlusionState] & NSWindowOcclusionStateVisible)) usleep(16000); }      // nothing waits for the screen while the window is hidden
     [(NSOpenGLContext*)glfwGetNSGLContext(w) makeCurrentContext];
