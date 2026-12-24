@@ -17,7 +17,7 @@ void wallRun(World& w, vec2 a, vec2 c, float th, float fa, float fc, float ta, f
 }
 }
 void schoolTrees(World& w) {      // called by closeGround
-    struct T { float x, y, dbh; const char* sp; }; static const T TR[] = {{358.4f, -487.f, .34f, "pin oak"}, {361.6f, -496.5f, .42f, "northern red oak"}, {359.f, -503.8f, .30f, "Norway maple"}, {363.2f, -509.5f, .46f, "pin oak"}, {359.8f, -515.4f, .28f, "Norway maple"}, {365.4f, -520.6f, .38f, "American elm"}, {360.4f, -524.8f, .44f, "northern red oak"}, {366.8f, -530.6f, .30f, "Norway maple"}, {361.2f, -534.f, .33f, "littleleaf linden"}, {367.f, -540.4f, .40f, "pin oak"}, {352.9f, -458.f, .26f, "Norway maple"}, {350.f, -447.5f, .30f, "Norway maple"}};
+    struct T { float x, y, dbh; const char* sp; }; static const T TR[] = {{358.4f, -487.f, .34f, "pin oak"}, {361.6f, -496.5f, .42f, "northern red oak"}, {359.f, -503.8f, .30f, "Norway maple"}, {363.2f, -509.5f, .46f, "pin oak"}, {359.8f, -515.4f, .28f, "Norway maple"}, {365.4f, -520.6f, .38f, "American elm"}, {360.4f, -524.8f, .44f, "northern red oak"}, {366.8f, -530.6f, .30f, "Norway maple"}, {361.2f, -534.f, .33f, "littleleaf linden"}, {367.f, -540.4f, .40f, "pin oak"}, {349.6f, -457.f, .26f, "Norway maple"}, {346.9f, -446.5f, .30f, "Norway maple"}};
     for (auto& t : TR) w.trees.push_back({{t.x, t.y, onBank(w, t.x, t.y)}, t.dbh, t.sp});
 }
 void schoolBank(World& w) {
