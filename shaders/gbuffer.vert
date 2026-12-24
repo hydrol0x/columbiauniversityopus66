@@ -44,7 +44,7 @@ void main() {
         bool fr = abs(p.y - ax.x) < abs(p.y - ax.y); float t = floor(iE.w * 255. + .5) * 6.2831853 / 256., tc = cos(t), ts = sin(t); vec2 q = p.yz - vec2(fr ? ax.x : ax.y, ax.w); q = vec2(q.x * tc - q.y * ts, q.x * ts + q.y * tc); n.yz = vec2(n.y * tc - n.z * ts, n.y * ts + n.z * tc);
         float low = max(0., ax.w * -.965 - q.y); q.y += low; p.x += sign(p.x) * low * .5 * step(.5, abs(n.x)); if (fr) { float xc = sign(p.x) * CX[uCar], sc = cos(steer), ss = sin(steer), x = p.x - xc; p.x = xc + x * sc - q.x * ss; q.x = x * ss + q.x * sc; n.xy = vec2(n.x * sc - n.y * ss, n.x * ss + n.y * sc); } p.yz = q + vec2(fr ? ax.x : ax.y, ax.w); ln = n; }
   #endif
-    if (uCar > 0) { p *= iS.z; L = p; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
+    if (uCar > 0) { L = p; p *= iS.z; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
     else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p; }
     else {
   #if KIND == 2
