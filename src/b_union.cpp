@@ -82,8 +82,8 @@ void west(World& w) {
 void cornerPair(World& w, vec2 c, float hx, float hy, int side, const std::vector<Stage>& S, float z0, float in) { Fr F(w, side, side == 0 ? c.y - hy : side == 1 ? c.x + hx : side == 2 ? c.y + hy : c.x - hx); float m = side & 1 ? c.y : c.x, H = side & 1 ? hy : hx; for (int e = -1; e <= 1; e += 2) buttress(F, m + e * (H - in), z0, S); }
 void jamesTower(World& w) {
     const vec2 c{-215.0f, 300.9f}; const float h = 5.75f, z0 = 33.4f; const float zt = 71.0f;
-    for (int s = 0; s < 4; s++) { Fr F(w, s, s == 0 ? c.y - h : s == 1 ? c.x + h : s == 2 ? c.y + h : c.x - h); float m = s & 1 ? c.y : c.x; F.eave = 0; const bool st = s == 3; std::vector<Op> d; if (st) d.push_back(op(m, 35.0f, 37.6f, 3.6f, 2, 1.5f));
-        storey(F, L, m - h, m + h, z0, 41.0f, st ? std::vector<WI>{} : std::vector<WI>{{"un_3g", m, 36.6f}}, 0, d); if (st) { door(F, m, 3.3f, 35.2f, 37.5f, 1.4f, .05f, 4); steps(F, m, 2.2f, 34.6f, 35.2f, .1f); }
+    for (int s = 0; s < 4; s++) { Fr F(w, s, s == 0 ? c.y - h : s == 1 ? c.x + h : s == 2 ? c.y + h : c.x - h); float m = s & 1 ? c.y : c.x; F.eave = 0; const bool st = s == 3; std::vector<Op> d; if (st) d.push_back(op(m, 35.8f, 38.4f, 3.6f, 2, 1.5f));
+        storey(F, L, m - h, m + h, z0, 41.0f, st ? std::vector<WI>{} : std::vector<WI>{{"un_3g", m, 36.6f}}, 0, d); if (st) { door(F, m, 3.3f, 36.0f, 38.3f, 1.4f, .05f, 4); steps(F, m, 2.2f, 35.3f, 36.0f, .1f); }
         F.mould(m - h, m + h, STR, 41.0f, SM, ST); storey(F, L, m - h, m + h, 41.0f, 46.5f, {{"un_3t", m, 42.6f}}); storey(F, L, m - h, m + h, 46.5f, 50.6f, {{"un_1", m - 2.2f, 47.2f}, {"un_1", m, 47.2f}, {"un_1", m + 2.2f, 47.2f}}); F.mould(m - 3.6f, m + 3.6f, STR, 50.7f, SM, ST, 0, 0); storey(F, L, m - h, m + h, 50.6f, 54.6f, {{"un_1", m - 2.0f, 51.6f, -1}, {"un_1", m + 2.0f, 51.6f, -1}}); crenels(F, m - 1.5f, m + 1.5f, 50.8f, .6f, .6f, .4f, ST, -.12f, .2f);
         F.mould(m - h, m + h, STR, 54.7f, SM, STL); F.wall(m - h, m + h, 54.6f, 67.6f, {opOf({"un_james", m - 1.45f, 57.9f}), opOf({"un_james", m + 1.45f, 57.9f})}, 0, L.m, L.t); for (int e = -1; e <= 1; e += 2) F.win("un_james", m + e * 1.45f, 0, 57.9f, .31f); quoins(F, m - 2.75f, -1, 55.4f, 65.6f); quoins(F, m + 2.75f, 1, 55.4f, 65.6f); F.box(m - 2.75f, m + 2.75f, -.012f, .02f, 54.9f, 56.8f, SM, ST, NB); F.box(m - .5f, m + .5f, -.012f, .02f, 56.7f, 65.4f, SM, ST, NB);
         // parapet: two rows of blind panels, battlements, small pinnacles standing on them
@@ -180,7 +180,7 @@ void build(World& w) {
     size_t t0 = w.st.i.size(), v0 = w.st.v.size(); south(w); west(w); jamesTower(w); brownTower(w); library(w); gateTower(w); hastings(w); north(w); court(w); grounds(w); for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.45f; w.st.v[k].v *= 1.45f; }      // the stones are smaller here than those of the park walls
     // lead floors of the gutters between the parapets and the eaves
     { auto& b = w.st; b.frame({0, 0, 0}); b.tint = LEAD; for (vec4 q : {vec4{XC + .1f, YS + .1f, XE - .1f, YN - .1f}, vec4{XW + .1f, YS + .1f, XC + .1f, YC - .1f}, vec4{XW + .1f, 355.4f, XC + .1f, YN - .1f}}) b.quad({q.x, q.y, 51.3f}, {q.z, q.y, 51.3f}, {q.z, q.w, 51.3f}, {q.x, q.w, 51.3f}, M_PAINT); b.tint = {}; }
-    fprintf(stderr, "union: %zu static triangles\n", (w.st.i.size() - t0) / 3);
+    coursed(w, t0, .42f); fprintf(stderr, "union: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1059836}, build);
 }
@@ -191,8 +191,10 @@ void unionGround(World& w) {                                             // call
     for (auto& kv : w.ground) { auto& v = kv.second; v.erase(std::remove_if(v.begin(), v.end(), [](const SurfTri& t) { float x = (t.a.x + t.b.x + t.c.x) / 3, y = (t.a.y + t.b.y + t.c.y) / 3; return x > -222.0f && x < -178.3f && y > 246 && y < 355; }), v.end()); }
     const float x0 = -209.4f, x1 = -177.8f, y0 = 262.0f, y1 = 355.3f, w2 = 1.3f; const float cx = -193.6f, cy = 300.75f; lay(w, "bluestone", R(x0, y0, x0 + 1.4f, 309.8f), flat, 4); lay(w, "bluestone", R(x0 + 1.4f, cy - w2, x1, cy + w2), flat, 4); lay(w, "bluestone", R(cx - w2, 266, cx + w2, cy - w2), flat, 4); lay(w, "bluestone", R(cx - w2 + 6, cy + w2, cx + w2 + 6, y1), flat, 4);
     lay(w, "bluestone", R(-222.2f, 236.0f, x1, y0), flat, 4); lay(w, "bluestone", R(-222.2f, y0, x0, 309.8f), flat, 4); lay(w, "bluestone", R(cx - w2, y0, cx + w2, 266), flat, 4);      // the yards round the chapel and behind the west range
+    // before the tower on Claremont Avenue, which stands back from the line of the ranges, the pavement goes on to its foot
+    lay(w, "yard", R(-225.9f, 293.6f, -220.7f, 309.0f), [&w](float x, float y) { return w.groundZ(-226.3f, y) - .015f - (x + 226.3f) * mixf(.052f, .072f, clampf((y - 293) / 17, 0, 1)); }, 2);      // it falls towards the wall as the pavement on both sides does
     lay(w, "lawn", R(x0 + 1.4f, y0, cx - w2, cy - w2), flat, 4); lay(w, "lawn", R(cx + w2, y0, x1, cy - w2), flat, 4); lay(w, "lawn", R(x0 + 1.4f, cy + w2, cx - w2 + 6, 309.8f), flat, 4); lay(w, "lawn", R(-190.7f, 309.8f, cx - w2 + 6, y1), flat, 4); lay(w, "lawn", R(cx + w2 + 6, cy + w2, x1, y1), flat, 4); lay(w, "sidewalk", R(-222.6f, 347.5f, -190.7f, y1), [](float x, float) { return mixf(34.6f, QZ, clampf((x + 222.6f) / 6, 0, 1)); }, 4);
-    lay(w, "mulch", R(-164.9f, 246.2f, -160.4f, 296.9f), up(.05f)); lay(w, "mulch", R(-164.9f, 304.7f, -160.4f, 368.0f), up(.05f)); lay(w, "mulch", R(-211.4f, 229.9f, -179.2f, 231.9f), up(.05f)); lay(w, "bluestone", R(-169.0f, 298.8f, -160.4f, 302.7f), [&w](float x, float y) { return w.groundZ(std::max(x, -163.5f), y) + .02f; });
-    lay(w, "yard", R(-225.7f, 293.6f, -221.4f, 309.0f), [](float, float y) { return 35.76f - .0155f * (y - 293.7f); });      // the pavement runs in between the buttresses of the Brown Memorial Tower: the survey left the whole footprint open there
+    lay(w, "mulch", R(-164.9f, 246.2f, -160.4f, 296.9f), up(.05f)); lay(w, "mulch", R(-164.9f, 304.7f, -160.4f, 368.0f), up(.05f)); lay(w, "mulch", R(-211.4f, 229.9f, -179.2f, 231.9f), up(.05f)); lay(w, "bluestone", R(-169.0f, 298.8f, -165.0f, 302.7f), [&w](float x, float y) { return w.groundZ(std::max(x, -163.5f), y) + .02f; });
+
     for (vec2 p : {vec2{-201.5f, 274}, {-186.0f, 281}, {-200.5f, 291}, {-184.5f, 317}, {-182.5f, 336}}) w.trees.push_back({{p.x, p.y, QZ}, p.y > 300 ? .24f : .32f, "honeylocust"});
 }
