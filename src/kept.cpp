@@ -24,7 +24,7 @@
 #include <mach-o/dyld.h>
 #endif
 extern char** environ; std::string cacheDir();      // render.cpp
-void keepsTraffic(kept::File&); void keepsRoofs(kept::File&); void keepsSprigs(kept::File&); void keepsMarkings(kept::File&); void keepsRooms(kept::File&); void keepsFlora(kept::File&);      // variables outside of World, each beside the ones it hands over
+void keepsTraffic(kept::File&); void keepsRoofs(kept::File&); void keepsSprigs(kept::File&); void keepsMarkings(kept::File&); void keepsRooms(kept::File&); void keepsFlora(kept::File&); void keepsStrings(kept::File&);      // variables outside of World, each beside the ones it hands over
 namespace kept {
 // ---- numbers that tell whether something is the same --------------------------------------------------------------------
 static inline uint64_t mix(uint64_t a, uint64_t b) { const unsigned __int128 m = (unsigned __int128)(a ^ 0x9E3779B97F4A7C15ull) * (b ^ 0xE7037ED1A0B428DBull); return uint64_t(m) ^ uint64_t(m >> 64); }
@@ -203,7 +203,7 @@ static void all(File& f, World& w) {
     if (f.writing) for (auto& r : w.stairR) { World::StairR t; memset(static_cast<void*>(&t), 0, sizeof t); memcpy(t.r, r.r, sizeof t.r); t.d = r.d; memcpy(t.a, r.a, sizeof t.a); memcpy(t.b, r.b, sizeof t.b); memcpy(static_cast<void*>(&r), &t, sizeof t); }      // nothing between the members: two starts shall give the same file
     auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll] = w;
     f(static_cast<Mesh&>(st), static_cast<Mesh&>(gl), static_cast<Mesh&>(stains), ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll);
-    keepsTraffic(f); keepsRoofs(f); keepsSprigs(f); keepsMarkings(f); keepsFlora(f);
+    keepsTraffic(f); keepsRoofs(f); keepsSprigs(f); keepsMarkings(f); keepsFlora(f); keepsStrings(f);
 }
 static bool gEarly = false; bool early() { return gEarly = gEarly || read("rooms", keepsRooms); }
 static World* gWorld = nullptr; void after(const char* name) { if (gHash && gWorld) tell((std::string("world after ") + name).c_str(), [](File& f) { all(f, *gWorld); }); }
@@ -212,7 +212,7 @@ void keepWorld(World& w) {
     gWorld = &w;     write("rooms", keepsRooms); write("world", [&](File& f) { all(f, w); }); if (!gHash) return;
     auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll] = w; auto one = [](const char* n, auto& x) { tell(n, [&](File& f) { f(x); }); };      // to see which one differs
     one("  st.v", st.v); one("  gl.v", gl.v); one("  stains.v", stains.v); one("  ink", ink); one("  mirrorTree", mirrorTree); one("  protos", protos); one("  inst", inst); one("  lights", lights); one("  bld", bld); one("  trees", trees); one("  terrain", terrain); one("  feat", feat); one("  ground", ground); one("  curbFaces", curbFaces); one("  edges", edges); one("  protoId", protoId); one("  colTri", colTri); one("  rng", rng); one("  gIdx", gIdx); one("  gAll", gAll); one("  radius", cityRadius); one("  stairR", stairR); one("  st.i", st.i); one("  gl.i", gl.i); one("  stains.i", stains.i);
-    tell("  traffic", keepsTraffic); tell("  roofs", keepsRoofs); tell("  sprigs", keepsSprigs); tell("  markings", keepsMarkings); tell("  flora", keepsFlora);
+    tell("  traffic", keepsTraffic); tell("  roofs", keepsRoofs); tell("  sprigs", keepsSprigs); tell("  markings", keepsMarkings); tell("  flora", keepsFlora); tell("  strings", keepsStrings);
 }
 }
 #else
