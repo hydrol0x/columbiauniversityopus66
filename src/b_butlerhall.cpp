@@ -3,7 +3,7 @@
 namespace {
 using namespace fk;
 void build(World& w) {
-    const Tint B{146, 138, 135}, W{206, 202, 196}, FR{58, 54, 50}; const Mat M = M_BRICK_BUFF;
+    const Tint B{140, 138, 148}, W{206, 202, 196}, FR{58, 54, 50}; const Mat M = M_BRICK_BUFF;
     Front F(w, {237.5f, 130.9f}, {237.5f, 101.6f}, 88.5f); const float L = F.len(), g = 42.4f, Z = 85.0f; std::vector<Op> o, t; std::vector<char> two;
     struct Col { float x, hw; bool pair; }; for (auto& c : {Col{2.0f, .46f, false}, Col{5.6f, .28f, false}, Col{7.8f, .46f, false}, Col{11.1f, .48f, false}, Col{14.6f, .98f, true}, Col{18.2f, .98f, true}, Col{21.6f, .46f, false}, Col{25.1f, .98f, true}, Col{28.2f, .46f, false}}) for (int k = 0; k < 14; k++) { const float h = 84.6f - 2.95f * k; if (h - 1.5f < g + .6f) break; o.push_back({c.x, c.hw, h - (c.hw < .3f ? .8f : 1.5f), h}); two.push_back(c.pair); }
     F.wall(0, L, 37.6f, Z, o, M, B, .16f); for (size_t k = 0; k < o.size(); k++) { const Op& a = o[k]; F.win(two[k] ? "win_pair" : a.hw < .3f ? "win_fixed" : "win_dh", a, .13f, FR); F.box(a.x - a.hw - .05f, a.x + a.hw + .05f, -.05f, .02f, a.z0 - .11f, a.z0, M_LIMESTONE, W, 8); }

@@ -6,7 +6,7 @@ float wallSeed(vec3 n) { return hash11(floor(dot(vP.xy, n.xy) * .37 + n.x * 91. 
 // st: 0 plain, 1 patched with other brick, 2 painted pale and peeling, 3 washed with cement, 4 an old painted sign, 5 painted cream
 void rearWall(int st, bool party, vec2 m, vec2 cellM, vec2 uv, vec3 gN, vec3 T, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
     float s = wallSeed(gN), px = dist * .0011 + .002; vec2 w = vec2(m.x + s * 71., m.y);
-    float big = vnoise(w * vec2(.11, .16)), mid = vnoise(w * vec2(.47, .71) + 9.), fin = vnoise(w * vec2(3.1, 4.3)), run = vnoise(vec2(w.x * 2.3, w.y * .07)) * .6 + vnoise(vec2(w.x * 7.1, w.y * .16 + 4.)) * .4; float grey = dot(alb, vec3(.3, .55, .15));
+    float big = vnoise(w * vec2(.11, .16)), mid = vnoise(w * vec2(.47, .71) + 9.), fin = vnoise(w * vec2(3.1, 4.3)), run = vnoise(vec2(w.x * 1.7, w.y * .13)) * .6 + vnoise(vec2(w.x * 7.1, w.y * .37 + 4.)) * .4; float grey = dot(alb, vec3(.3, .55, .15));
     alb = mix(alb * vec3(1.02, 1., .95), vec3(grey) * vec3(1.06, .985, .93), .30 + .45 * smoothstep(.35, .75, big));      // some stretches washed grey, some still warm
     if (st == 1 || st == 0) {      // squares broken out and laid again with whatever brick there was
         vec2 g = vec2(5.3, 6.1), c = floor(w / g), h = hash22(c + s * 31.), k = hash22(c + 7.7); if (h.x < (st == 1 ? .55 : .16)) { vec2 q = w - (c + .5 + (k - .5) * .5) * g, z = vec2(.5 + 1.9 * h.y, .4 + 2.1 * k.x); q.x += (step(.5, fract(w.y * 6.6)) - .5) * .11; float a = rfBox(q, z, vec2(px + .02)); alb = mix(alb, k.y < .4 ? alb * vec3(1.42, 1.26, 1.18) : k.y < .7 ? alb * vec3(.72, .76, .80) : mix(vec3(.19, .172, .15), alb, .45), a * .8); }
@@ -24,7 +24,7 @@ void rearWall(int st, bool party, vec2 m, vec2 cellM, vec2 uv, vec3 gN, vec3 T, 
     }
     float x = mod(w.x, 8.7) - 1.3 - 5. * hash11(floor(w.x / 8.7) + s * 40.), pw = .065, cov = clamp((pw - abs(x)) / px + .5, 0., 1.) * min(2. * pw / px, 1.);      // rain and soil pipes, stained brick beside them
     if (hash11(floor(w.x / 8.7) + s * 77.) < (party ? .22 : .62)) { alb *= 1. - .30 * smoothstep(.75, .05, abs(x)) * smoothstep(.35, .7, run) - .35 * smoothstep(.10, .0, abs(x - .11)); float jn = smoothstep(.03 + px, .0, abs(mod(m.y, 1.83) - .1)); alb = mix(alb, mix(vec3(.095, .085, .078), vec3(.22, .21, .195), step(.5, s)) * (.7 + .5 * fin) * (1. - .4 * jn), cov); N = normalize(mix(N, normalize(gN + T * x / pw * 1.2), cov)); rough = mix(rough, .55, cov); }
-    alb *= mix(.80, 1.12, smoothstep(.30, .72, run)); alb *= 1. - .22 * smoothstep(.55, .85, big * .5 + run * .5);
+    alb *= mix(.88, 1.06, smoothstep(.30, .72, run * .45 + mid * .30 + fin * .25));      /* long even runs from roof to street read as boards, not as brick */ alb *= 1. - .22 * smoothstep(.55, .85, big * .5 + run * .5);
 }
 // a flat roof; tint: colour of the coat as it was laid. h: the seed of the house
 void flatRoof(vec3 tint, vec3 gN, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
