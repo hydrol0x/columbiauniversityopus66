@@ -38,7 +38,9 @@ runs the same without the step that draws the depth of nearby buildings first. T
 
 | Key | Action |
 | --- | --- |
-| W A S D, mouse | Walk and look (click the window to capture the mouse, Esc to release) |
+| W A S D, mouse | Walk and look (click the window to capture the mouse) |
+| Esc | Pause: menu with day and weather, graphics, sound, controls; Esc again goes back. What is changed there is kept for the next start |
+| M | Day of the year, hour, weather and wind on a sheet beside the running picture; mouse or arrow keys |
 | Shift, Space | Run, jump |
 | Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
