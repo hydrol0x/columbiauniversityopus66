@@ -70,9 +70,9 @@ void bill(World& w, const std::string& name, Tint bg, Tint c2, Tint c3, int lay,
         else if (lay == 2) { q(0, 1, 0, .34f, c2, .001f); q(.10f, .56f, .38f, .74f, c3, .001f); q(.62f, .90f, .38f, .55f, mixT(c3, c2, .6f), .001f); q(.62f, .90f, .57f, .74f, mixT(c2, bg, .4f), .001f); bz = .08f; }
         else if (lay == 3) { for (int r = 0; r < 4; r++) for (int c = 0; c < 3; c++) q(.08f + .29f * c, .34f + .29f * c, .20f + .135f * r, .315f + .135f * r, (r * 2 + c * 3) % 4 == 0 ? c3 : (r + c) & 1 ? c2 : mixT(c2, c3, .4f), .001f); bz = .06f; }
         else if (lay == 4) { for (int k = 0; k < 4; k++) D(.5f, .46f, .40f - .10f * k, k & 1 ? bg : k ? c3 : c2, .001f + .0008f * k); }
-        else { for (int k = 0; k < 6; k++) { float u = .10f + .14f * k, h = .16f + .42f * std::fabs(std::sin(k * 1.9f + 1)); q(u, u + .10f, .24f, .24f + h, k % 3 == 1 ? c3 : c2, .001f); } }
-        Type t = style(lay == 1 || lay == 4 ? T_SERIF : lay == 3 ? T_HELV : lay == 5 ? T_GILLB : T_GEO, W * tc * 1.25f, ink, mat, INK, l); t.align = -1; for (const char* s : {l1, l2}) if (s && *s) { Type f = t; f.sx = std::min(1.f, W * .82f / std::max(.01f, typeWidth(s, t))); type(b, ahead(-a + W * .09f, -.0036f, z0 + H * tz + (s == l1 ? H * .052f : -H * .022f)), s, f); }
-        if (l < 2) { const bool on2 = (lay == 0 || lay == 2) && c2.r + c2.g + c2.b > 450; Type u = style(T_GILL, W * .022f, lay == 0 || lay == 2 ? (on2 ? Tint{60, 62, 70} : Tint{214, 214, 208}) : soft, mat, INK, 2); u.align = -1; static const char* L[4] = {"a line that says when and where", "doors open at the usual hour", "free and open to all who come", "ask at the desk"}; for (int k = 0; k < 4; k++) type(b, ahead(-a + W * .09f, -.0016f, z0 + H * (bz - .026f * k + .02f)), L[(k + lay) % 4], u); }
+        else { for (int k = 0; k < 6; k++) { float u = .10f + .14f * k, h = .12f + .30f * std::fabs(std::sin(k * 1.9f + 1)); q(u, u + .10f, .24f, .24f + h, k % 3 == 1 ? c3 : c2, .001f); } }
+        Type t = style(lay == 1 || lay == 4 ? T_SERIF : lay == 3 ? T_HELV : lay == 5 ? T_GILLB : T_GEO, W * tc * 1.25f, ink, mat, INK, l); t.align = -1; for (const char* s : {l1, l2}) if (s && *s) { Type f = t; f.sx = std::min(1.f, W * .82f / std::max(.01f, typeWidth(s, t))); type(b, ahead(-a + W * .09f, -.0036f, z0 + H * tz + (s == l1 ? H * .074f - W * .060f : H * .074f - W * .060f - W * tc * 1.80f)), s, f); }
+        if (l < 2) { const bool on2 = (lay == 0 || lay == 2) && c2.r + c2.g + c2.b > 450; Type u = style(T_GILL, W * .022f, lay == 0 || lay == 2 ? (on2 ? Tint{60, 62, 70} : Tint{214, 214, 208}) : mixT(soft, ink, .5f), mat, INK, l ? 2 : 0); u.align = -1; static const char* L[4] = {"Tuesdays at seven in the small hall", "Doors open half an hour before", "Free and open to all who come", "Ask at the desk for the programme"}; for (int k = 0; k < 4; k++) type(b, ahead(-a + W * .09f, -.0016f, z0 + H * (bz - .026f * k + .02f)), L[(k + lay) % 4], u); }
         b.tint = {}; });
 }
 namespace {
@@ -114,5 +114,5 @@ void build(World& w) {
 }
 }  // namespace
 void fittingModels(World& w);      // area_fittings.cpp
-void signModels(World& w) { w.st.ink = &w.ink; carved(w); metal(w); fixtures(w); plateModels(w); campusSigns(w); streetSigns(w); fittingModels(w); }
+void signModels(World& w) { w.st.ink = &w.ink; carved(w); metal(w); fixtures(w); plateModels(w); campusSigns(w); streetSigns(w); fittingModels(w); noticeProtos(w); }
 static Own reg({}, build, 1);
