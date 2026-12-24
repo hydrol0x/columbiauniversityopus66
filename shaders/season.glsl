@@ -41,7 +41,7 @@ void turnSpray(vec2 to, inout vec3 p, inout vec2 uv, out vec3 face, vec3 e, floa
     vec3 v = e / s0 - c; float far = length(v), on = smoothstep(4., 8., far); near = far * s0 < 7. - 1.4 * fract(CE.x * 157.7); v /= max(far, .01);
     vec3 d2 = normalize(d - v * dot(d, v) * .62 * on), h = cross(d2, v); h /= max(length(h), 1e-3); vec3 f = cross(h, d2), s1 = s - d2 * dot(s, d2); float q = atan(dot(s1, f), dot(s1, h)); q -= .66 * on * sin(2. * q); vec3 s2 = h * cos(q) + f * sin(q);
 #ifdef SPRIG
-    vec3 f2 = cross(s2, d2); n = s2 * aN.x + d2 * aN.y + f2 * aN.z; p = c + (s2 * aP.x + d2 * (aP.y - .5) + f2 * aP.z) * L + n * (aE.y * L * .05 * (sin(TIME * (5. + 3. * aE.z) + aE.z * 91. + dot(c, vec3(1.7))) * (.6 + .4 * sin(TIME * .9 + dot(c, vec3(.6))))));      // every leaf trembles on its own stalk
+    vec3 f2 = cross(s2, d2); n = s2 * aN.x + d2 * aN.y + f2 * aN.z; p = c + (s2 * aP.x + d2 * (aP.y - .5) + f2 * aP.z) * L + n * (aE.y * L * .05 * min(SWAY, 2.5) * (sin(WINDT * (5. + 3. * aE.z) + aE.z * 91. + dot(c, vec3(1.7))) * (.6 + .4 * sin(WINDT * .9 + dot(c, vec3(.6))))));      // every leaf trembles on its own stalk
 #else
     p = c + (s2 * (to.x - .5) + d2 * (.5 - to.y)) * L;
 #endif
