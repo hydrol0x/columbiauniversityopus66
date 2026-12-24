@@ -18,6 +18,7 @@ for pic, ps in LAYERS:
 for name, _, _, ls in parts:      # cuffs that do not tear when the wrist turns
     if name.startswith('top'):
         for l in ls: l.w = pack.sleeves(l.v, l.w, d['joints'])
+        if name != 'top_summer' and not name.startswith('topb'): [pack.evencuff(l, d['joints']) for l in ls[:2]]
 for name, _, _, ls in parts:
     if name in ('hands_summer', 'top_summer'):
         for l in ls: l.w = pack.shortsleeve(l.v, l.w, d['joints'])

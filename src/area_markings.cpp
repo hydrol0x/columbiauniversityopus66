@@ -272,6 +272,28 @@ void driveHead() {
     line({-438.2f, 795.2f}, {-432.0f, 792.0f}, .6f, WHITE, .13f); line({-426.7f, 789.0f}, {-422.8f, 786.3f}, .6f, WHITE, .12f); slant({-441.7f, 787.0f}, {-435.6f, 784.8f}, normalize(vec2{.46f, .89f}), 2.0f, .16f); slant({-431.5f, 782.0f}, {-428.2f, 779.9f}, normalize(vec2{.57f, .82f}), 2.0f, .12f);
     run({{-418.5f, 857}, {-419.1f, 851.4f}, {-421.6f, 835}, {-423.6f, 824}, {-427.1f, 812.3f}}, .13f, .18f); run({{-427.1f, 812.3f}, {-432.2f, 800}, {-435.3f, 793.7f}, {-437.0f, 789}}, .13f, .2f, .75f, 1.1f); run({{-445.5f, 778.8f}, {-441.8f, 777}, {-440.3f, 781}}, .13f, .15f);
 }
+// ---- how the asphalt of the Drive and of upper Claremont Avenue has aged (street pictures of March to May 2024): south of 123rd Street one coat laid in one go, dark and nearly whole;
+// north of it an older strip along the middle, parted from the newer one by a broken seam and full of cracks; oil where cars stand, cuts of the gas and water men ----
+void blot(vec2 c, float r, float tone) { for (int k = 0; k < 2; k++) { const float q = r * (k ? .62f : 1), a = lot(c.x, c.y + k) * 3.1f; put({c, {std::sin(a), std::cos(a)}, q * .8f, q * 1.1f, PATCH, 0, {std::sqrt(tone), 0, .20f * q + .05f, 0}, {}, 0}); } }
+void oily(vec2 a, vec2 b, float side) {      // a row of standing cars from a to b: a drip under most engines, a long stain where one has leaked for years
+    const vec2 d = normalize(b - a), r{d.y, -d.x}; const float L = length(b - a); for (float s = 2; s < L; s += 5.7f) { const vec2 p = a + d * (s + 1.2f * lot(a.x + s, 3)); const float h = lot(p.x, p.y), g = lot(p.y, p.x); if (!road.on(p) || h < .28f) continue; blot(p + r * (side * (g - .5f) * .5f), .16f + .34f * h * h, .84f - .30f * g); if (h > .72f) blot(p + d * (.8f + g) + r * (.2f * g), .10f + .12f * g, .70f); }
+}
+void aged() {
+    addPatch(-333.5f, 383.4f, -313.8f, 519.5f, .84f, .02f);      // the newer coat
+    for (float y = 389; y < 512; y += 11.5f) { const float h = lot(y, 2), g = lot(y, 6); if (h < .35f) continue; const float x0 = -327.5f + 5 * g; addCrack({x0, y}, {x0 + 3.4f + 3 * h, y + .9f * (g - .5f)}, .28f, .007f + .006f * h, h > .8f); }
+    addPatch(-325.6f, 431.2f, -324.2f, 434.0f, .78f, .025f); addPatch(-321.4f, 463.5f, -316.9f, 464.5f, .80f, .03f, false, .02f); addPatch(-329.6f, 402.2f, -328.2f, 404.6f, 1.16f, .02f);
+    oily({-329.4f, 386}, {-329.6f, 505}, 1); oily({-318.7f, 424}, {-318.7f, 466}, 1);
+    const std::vector<vec2> mid{{-333.9f, 546}, {-336.2f, 556}, {-337.3f, 568}, {-337.5f, 582}, {-337.7f, 597}, {-337.9f, 612}, {-338.0f, 628}, {-338.2f, 644}, {-338.2f, 659}, {-338.6f, 673}, {-339.9f, 684}, {-342.0f, 695}, {-344.8f, 707}, {-347.9f, 719}, {-351.3f, 731}, {-354.9f, 743}};
+    for (size_t k = 0; k + 1 < mid.size(); k++) { const vec2 a = mid[k], b = mid[k + 1], d = normalize(b - a), l{-d.y, d.x}, c = (a + b) * .5f; const float L = length(b - a), h = lot(c.x, c.y), g = lot(c.y, c.x); const float wd = 1.45f + .5f * h;
+        put({c + l * wd, d, wd, L / 2 + .3f, PATCH, 0, {.80f + .10f * g, 0, .10f, 0}, {}, 0}); addCrack(a - d * .4f, b + d * .4f, .10f, .030f, true); addCrack(a + l * .1f, b + l * .25f, .24f, .013f);
+        for (int j = 0; j < 3; j++) { const float s = L * (.18f + .3f * j), e = lot(c.x + j * 7, c.y); addCrack(a + d * s, a + d * (s + 1.2f + 2 * e) + l * (1.6f + 1.3f * e), .35f, .008f + .008f * e); } }
+    for (vec4 q : {vec4{-341.0f, 588.5f, -334.9f, 589.5f}, {-336.6f, 616, -335.4f, 621.5f}, {-341.3f, 652, -339.3f, 654.4f}, {-334.6f, 668.5f, -333.2f, 671.6f}}) { const float t = lot(q.x, q.y); addPatch(q.x, q.y, q.z, q.w, t < .4f ? 1.18f : .74f + .1f * t, .035f, false, .02f * (t - .5f)); }
+    oily({-343.0f, 562}, {-343.3f, 672}, 1); oily({-331.5f, 566}, {-331.0f, 660}, -1); oily({-331.6f, 662}, {-335.6f, 694}, -1); oily({-343.6f, 676}, {-354, 716}, 1);
+    // Claremont Avenue, 122nd Street to Tiemann Place: two rows of standing cars, a long cut for a main, squares over the services
+    addPatch(-238.6f, 532, -237.5f, 611, .80f, .03f); addPatch(-235.4f, 641, -234.2f, 742, .84f, .03f, false, .001f); for (float y : {548.f, 573.f, 604.f, 648.f, 671.f, 697.f, 713.f, 739.f, 771.f}) { const float h = lot(y, 4), x = h < .5f ? -238.4f : -234.2f; addPatch(x - (h < .5f ? 3.0f : 0), y, x + (h < .5f ? 0 : 3.0f), y + .8f + .5f * h, .76f + .5f * lot(y, 8), .03f); }
+    for (float y = 528; y < 800; y += 13.f) { const float h = lot(y, 12), g = lot(y, 16); addCrack({-240.6f + 2 * g, y}, {-235.5f + 3 * h, y + 1.4f * (g - .5f)}, .30f, .008f + .010f * h, h > .6f); }
+    oily({-241.2f, 520}, {-241.2f, 800}, 1); oily({-231.9f, 520}, {-231.9f, 800}, -1);
+}
 // ---- covers, drains and repairs ----------------------------------------------------------------------------------------
 void inTheRoad(World& w) {
     // Amsterdam Avenue and 116th Street, placed from the film (1040, 1042); drain by the gate on Broadway (16, 2184)
@@ -291,7 +313,7 @@ void southward(World& w) {
 }
 bool made = false;
 void make(World& w) {
-    if (made) return; made = true; road.init(w); for (auto& f : FITS) crossing(f); amsterdam(); broadway(); southward(w); viaduct(); driveHead(); acrossTown(); inTheRoad(w);
+    if (made) return; made = true; road.init(w); for (auto& f : FITS) crossing(f); amsterdam(); broadway(); southward(w); viaduct(); driveHead(); aged(); acrossTown(); inTheRoad(w);
     if (const char* f = getenv("MARKDUMP")) if (FILE* o = fopen(f, "w")) { for (auto& m : marks) { fprintf(o, "%d %.3f %.3f %.5f %.5f %.3f %.3f %g %g %g %g %g %g %g %g\n", m.kind, m.o.x, m.o.y, m.d.x, m.d.y, m.hu, m.hv, m.a.x, m.a.y, m.a.z, m.a.w, m.b.x, m.b.y, m.b.z, m.b.w); if (m.kind == SIGN) for (int k = 0; k < int(m.a.y) * 2; k++) { vec4 e = extra[size_t(m.a.x) + size_t(k)]; fprintf(o, "S %g %g %g %g\n", e.x, e.y, e.z, e.w); } } fclose(o); }
 }
 }  // namespace
