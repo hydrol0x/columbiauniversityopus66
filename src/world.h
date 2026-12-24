@@ -120,7 +120,7 @@ void runOwn(World& w, int order);            // buildings and areas that live in
 void muddGround(World& w);                   // the terrace strip between Mudd and Amsterdam Avenue (b_mudd.cpp)
 void cepsrGround(World& w);                  // the edges of the two street terraces of the Schapiro Center (b_cepsr.cpp)
 void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
-void sakuraGround(World& w);                 // Sakura Park: the terrace as it is, not the slope of the coarse terrain (area_sakura.cpp)
+void northGaps(World& w); void sakuraGround(World& w);                 // Sakura Park: the terrace as it is, not the slope of the coarse terrain (area_sakura.cpp)
 void grantGround(World& w);                  // terrace, steps and plaza of Grant's Tomb (b_grant.cpp)
 void closeGround(World& w);                  // the close of the cathedral (b_close.cpp)
 bool northBox(float x, float y); bool southBox(float x, float y); bool southBed(const World& w, vec2 p); void southPlants(World& w); void northGround(World& w);      // area_north.cpp
