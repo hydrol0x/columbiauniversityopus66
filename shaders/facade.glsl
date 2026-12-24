@@ -42,6 +42,7 @@ void paintedBrick(vec2 q, vec2 id, vec3 mean, vec3 paint, float j, float px, boo
     float bare = max(smoothstep(.56, .70, cl + (north ? .16 : 0.) * smoothstep(50.4, 49.6, vP.z) + .12 * smoothstep(2.6, .3, vP.z - 47.)), .12), seen = smoothstep(.030, .012, px), J = mix(.18, j, seen); bare = mix(.45, bare, seen);      // far off the joints melt into the paint, and only their mean share of the colour stays
     alb = paint * mix(1., mix(d, 1., .7 * j), .55) * mix(vec3(1.), mix(vec3(.90, .95, 1.06), vec3(1.10, 1.03, .92), h), .8 * seen);
     alb = mix(alb, vec3(.27, .165, .145), J * bare * .8) * (1. - .30 * J * (1. - bare));
+    if (north) alb *= mix(vec3(1.05, 1.14, 1.06), vec3(1.30, 1.55, 1.55), smoothstep(49.2, 51.4, vP.z + .8 * (cl - .5)));      // the side that never sees the sun kept a paler, more orange coat, most of all upstairs (autumn film 1068)
 }
 // The schist sheet (rubble in tools/cook_walls.py) is four strips that close on all sides: every row of a wall is shifted by its own amount and strings them together in another order.
 vec2 rubblePick(vec2 st) { float r = floor(st.y * 4.); vec2 h = hash22(vec2(r, 7.)); float b = mod(floor(h.y * 4.) + floor(st.x + h.x) * (fract(h.y * 37.) < .5 ? 1. : 3.), 4.); return vec2(h.x, (b - r) * .25); }
