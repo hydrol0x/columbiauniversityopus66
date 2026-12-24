@@ -23,7 +23,12 @@ for n in who:
     d = pose.bound('%s/%s.npz' % (base, n)); F = '%s/%s/' % (fine, n); parts = []
     def lods(f, uv=(1, 0, 0)): z = np.load(F + f + '.npz'); return [pack.Lod(z['v%d' % i], np.clip(z['uv%d' % i], .003, .997) * uv[0] + [uv[1], uv[2]] if uv[0] != 1 else z['uv%d' % i], z['tri%d' % i], z['w%d' % i], n=z['n%d' % i] if f[:4] in ('hair', 'head', 'hand') and len(z.get('n%d' % i, [])) == len(z['v%d' % i]) else None, shade=z['shade%d' % i] if 'shade%d' % i in z else None) for i in range(int(z['n']))]
     raw = lods; HEM = dict(tee=-.045, hoodie=-.040, puffer=-.050)
-    def lods(f, uv=(1, 0, 0)): return more.shorter(d, raw(f, uv), raw('jeans'), HEM[f]) if f in HEM else raw(f, uv)
+    def lods(f, uv=(1, 0, 0)):
+        if f in HEM: return more.shorter(d, raw(f, uv), raw('jeans'), HEM[f])
+        ls = raw(f, uv)
+        if f[:4] == 'bag_':      # as on the player: straps clear of the cloth, the bands from their lower ends laid anew on it
+            top = lods(dict(summer='tee', autumn='hoodie', winter='puffer')[f[4:]]); up = [pack.above(b, top[min(i, len(top) - 1)], d['joints']) for i, b in enumerate(ls)]; print(f, 'lifted by', up, 'bands', [pack.webbing(b, top[min(i, len(top) - 1)], d['joints'], (14, 8, 4)[min(i, 2)]) for i, b in enumerate(ls)])
+        return ls
     h, r = pic('cast/%s_head' % n), pic('cast/%s_rest' % n); parts.append(('head', h, 'flesh', lods('head'))); parts += [(q, r, 'flesh', lods(q, (.5, 0, 0))) for q in ('hands', 'hands_summer')]; parts += [(q, r, 'hair', lods(q, (.5, .5, .5 * k))) for k in (0, 1) for q in ('hair%d' % k, 'hair%dtop' % k, 'hair%dcap' % k) if os.path.exists(F + q + '.npz')]
     for name, _, kind, ls in parts:      # long hair lies on the back and stays there when the head turns
         if kind == 'hair':
