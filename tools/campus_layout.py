@@ -85,6 +85,12 @@ EBOWL = [(-15, [45.44, 45.44, 45.43, 45.53, 45.63, 45.70, 45.80, 45.91, 45.98, 4
 def z_mbank(x, y):     # the small lawn north of the court rises beside the ramp
     z = z_upper(x, y); return z if y < 47 else z + (z_mramp(x, y) - .03 - z) * lerp(x, [-91.0, -88.3], [0, 1])
 def z_mramp(x, y): return lerp(y, [47.0, 62.2], [z_upper(-86, 47), z_upper(-86, 62.7)])      # bricks climbing one in twenty to the terrace before Havemeyer, laid over the three steps the lidar of 2017 still has
+HLAND = 46.93                # the west door of Havemeyer: a landing up three steps, and a ramp to it from the east (autumn 2026, 1373 to 1375)
+def z_hland(x, y): return HLAND
+def z_hramp(x, y): return lerp(x, [-102.0, -93.66], [HLAND, z_upper(-93.6, 72)])
+def z_hsta(x, y): return HLAND - .465
+def z_hstb(x, y): return HLAND - .31
+def z_hstc(x, y): return HLAND - .155
 def z_mew(x, y): return z_upper(x, y) + .16      # behind its high kerb
 def z_mbed(x, y): d = min(x + 87.05, -75.95 - x, y - 36.4, 44.85 - y); return z_upper(x, y) + lerp(d, [0, .3, 2.2], [.03, .12, .24])      # soil of the great plane's bed
 def z_upper(x, y):
@@ -282,6 +288,7 @@ add("lawn", "upper", pol((MX0, 15.65), (-43.5, 15.65), (-43.5, 39.55), (MX1, 39.
 MRING = R(-84.72, 34.5, -74.1, 46.75); MBED = curved([(-87.05, 36.4), (-75.95, 36.4), (-75.95, 44.85), (-87.05, 44.85)], .25)
 add("greywalk", "upper", unary_union([MRING, R(-74.2, 39.55, -43.45, 41.65), R(-44.75, 36.85, -43.45, 39.6)]).difference(MBED)); add("ivy", "mbed", MBED)
 add("brick", "mramp", R(-87.25, 47.0, -84.72, 62.7))
+add("granite", "hsta", R(-105.3, 70.0, -99.12, 71.05)); add("granite", "hstb", R(-105.3, 70.35, -100.25, 71.05)); add("granite", "hstc", R(-105.3, 70.7, -101.6, 71.05)); add("concrete", "hland", R(-105.5, 71.05, -102.0, 73.6)); add("concrete", "hramp", R(-102.0, 71.05, -93.66, 73.55))
 # court of the Scholars' Lion: slabs along its two hedges, the benches stand half on them; from their east end a band crosses the walk to the corner of the next lawn (tour 428 to 446, lidar)
 add("palestone", "upper", R(-54.08, 57.93, -44.0, 58.48)); add("palestone", "upper", R(-54.08, 58.48, -53.68, 62.9)); add("granite", "upper", pol((-44.0, 57.96), (-38.7, 57.51), (-38.7, 58.01), (-44.0, 58.46))); add("palestone", "upper", R(-72.2, 73.0, -54.2, 73.3))
 add("granite", "upper", R(26.65, 60.07, 27.28, 66.0)); add("granite", "upper", R(27.28, 60.07, 38.65, 60.70)); add("granite", "upper", R(38.02, 58.32, 38.65, 60.07)); add("granite", "upper", R(38.65, 58.32, 43.40, 58.95))      # one row of dark slabs parts the walks on edge from the flat brick east of Uris and turns round the lawn's corner (sept 1202, 1210, 1214)
@@ -301,7 +308,7 @@ bed(-53.2, -43.4, -43.75, -15.4, m="mulch"); bed(-55.9, -43.4, -53.2, -41.9, m="
 add("lawn", "earlw", R(-118.4, -14.4, -104.4, 17.8)); add("concrete", "earlp", R(-118.4, -.75, -115.3, 2.15)); add("brick", "earlt", R(-104.4, -16.9, -101.8, 17.8)); add("concrete", "earlt", R(-104.4, -8.6, -101.8, 10.2)); add("concrete", "upper", R(-101.8, -8.6, -99.4, 10.2)); add("ivy", "upper", curved([(-96, -13.5), (-77.7, -13.5), (-77.7, -8.5), (-96, -8.5)], .3))
 bed(-76, -14.0, -57.3, -5.2, m="leafbed"); bed(-82.4, 5.4, -57.3, 14.0)      # the walk runs between the leaf bed and the hedge of the lawn (2017 lidar, drone2 284 and 302, April 2026)
 for x in (-94, -80, -73.6, -55, -99.7):
-    for u in (-1.04, .34): add("palestone", "upper", R(x + u, 63.4, x + u + .7, 74))      # two bands of slabs with a border of brick between them (tour 432)
+    for u in (-1.04, .34): add("palestone", "upper", R(x + u, 63.4, x + u + .7, 69.95 if x + u < -98 else 70.98 if x + u < -94 else 74))      # two bands of slabs with a border of brick between them (tour 432)
 # east upper quad
 # before the chapel's porch: flush pale strips along the brick, no hedge there any more; behind each lawn a planted bed under its tree with a low box edge, partly wrapped (320 to 330, 886 to 890; lidar)
 CHAPEL_LAWNS = [[(43.4, 2.75), (56.95, 2.75), (56.95, 6.95), (54.6, 6.95), (54.6, 7.6), (53.2, 8.2), (53.2, 12.5), (45.2, 12.5), (44.6, 11.6), (43.4, 9.9)], [(43.4, -13.75), (43.95, -14.25), (45.1, -14.5), (52.6, -14.5), (52.6, -8.9), (54.8, -8.2), (56.95, -8.2), (56.95, -3.45), (43.4, -3.45)]]
@@ -653,7 +660,7 @@ for x, y in ((88.8, -160.4), (81.5, -160.4), (89.4, -177.0), (82.0, -176.6)): pt
 # benches: src/area_benches.cpp
 for x, y in ((89, 164), (91, 168), (95, 162)):
     pt("cafetable", x, y)
-for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (25.61, -48.6), (26.4, -48.5), (27.2, -48.45), (43.4, 10.75), (43.85, 12.4), (-43.72, 37.5), (-43.62, 38.22), (-43.8, 38.92), (-44.3, 13.25), (-44.15, 14.0), (-44.05, 14.75), (-31.5, 66.95), (-30.65, 66.95), (-29.8, 66.95), (43.6, -17.5), (43.95, -16.75), (40.6, 62), (103, 14), (-101, 15.4), (-90.25, 45.95), (-89.55, 45.95), (-88.85, 46.0), (-90.2, 35.45), (-89.5, 35.4), (-88.8, 35.4)):
+for x, y in ((-92.05, -177.6), (-91.95, -176.6), (-91.8, -175.6), (25.61, -48.6), (26.4, -48.5), (27.2, -48.45), (43.4, 10.75), (43.85, 12.4), (-43.72, 37.5), (-43.62, 38.22), (-43.8, 38.92), (-44.3, 13.25), (-44.15, 14.0), (-44.05, 14.75), (-31.5, 66.95), (-30.65, 66.95), (-29.8, 66.95), (43.6, -17.5), (43.95, -16.75), (40.6, 62), (103, 14), (-101, 15.4), (-90.25, 45.95), (-89.55, 45.95), (-88.85, 46.0), (-90.2, 35.45), (-89.5, 35.4), (-88.8, 35.4), (-97.45, 64.4), (-98.6, 64.65)):
     pt("trash", x, y)
 for y in (51.5, 52.55, 53.5): pt("trash", -25.75, y)      # before the western of the two bluestone beds (420)
 for y in (50.75, 51.6, 52.45): pt("trash", 26.85, y)      # between the two benches behind the eastern one (370)
@@ -854,7 +861,7 @@ for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1
 for e in EDGING:      # the court of Mathematics: its stones are paler than the usual strips
     if e["k"] == "strip" and -99.5 < min(e["p"][0], e["p"][2]) and max(e["p"][0], e["p"][2]) < -84.6 and 34.4 < min(e["p"][1], e["p"][3]) and max(e["p"][1], e["p"][3]) < 47: e["t"] = [236, 230, 216]
 strip(-97.06, 40.65, -95.74, 40.65, 1.32, 1.32, t=[214, 214, 210]); strip(-92.91, 40.8, -91.59, 40.8, 1.40, 1.32, t=[246, 240, 226]); strip(-87.25, 34.25, -84.72, 34.25, .36, 1.27, t=[104, 112, 124])      # the two slabs before the door, one of bluestone across the walk (autumn 2026, 1434 and 1442)
-strip(-88.4, -16.3, -85.6, -16.3, .30, 1.4, t=[214, 210, 200]); iron("drain", -90.2, 63.18, 17.3, .12); iron("grate", -74.02, 40.3, .34, 1.45)      # where the path meets the ring round the plane
+strip(-88.4, -16.3, -85.6, -16.3, .30, 1.4, t=[214, 210, 200]); iron("drain", -90.2, 63.18, 17.3, .12); iron("grate", -96.2, 75.2, 7.2, 1.5); iron("grate", -74.02, 40.3, .34, 1.45)      # where the path meets the ring round the plane
 strip(-24.0, 36.95, 23.8, 36.95, 1.08, 1.5, t=[160, 155, 146])                         # flags between the beds north of Low and the brick walk; the benches stand on them (tour 394 to 398)
 for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0, HEX_S, .32, 1.27)
 for x in (-49, -42.3, -18.1, -11.7, -5.3, 4.3, 10.7, 17.1, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304), and every 6.4 m along the steps (sept 60; the east half mirrored)

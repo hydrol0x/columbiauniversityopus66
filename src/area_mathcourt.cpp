@@ -43,6 +43,26 @@ void terraceEdge(World& w) {
     m.tint = LS; const int N = 6; for (int k = 0; k < N; k++) { const vec3 c{mixf(x0, x1, (k + .5f) / N), Y, z + .23f}; m.box(c + vec3{-.10f, -.10f, 0}, c + vec3{.10f, .10f, .05f}, M_LIMESTONE, 16); m.box(c + vec3{-.10f, -.10f, .565f}, c + vec3{.10f, .10f, .61f}, M_LIMESTONE, 32); m.lathe({{.085f, .05f}, {.092f, .065f}, {.085f, .08f}, {.058f, .095f}, {.055f, .11f}, {.075f, .15f}, {.100f, .20f}, {.108f, .245f}, {.100f, .29f}, {.078f, .35f}, {.058f, .42f}, {.050f, .47f}, {.052f, .50f}, {.070f, .515f}, {.076f, .53f}, {.070f, .545f}, {.088f, .565f}}, 18, c, M_LIMESTONE); }
     m.tint = {};
 }
+// the ramp and the three steps to the west door of Havemeyer: grey stone, a broad kerb with flat brass rails on both sides, two rails up the steps (autumn 2026, 1373 to 1375)
+void westRamp(World& w) {
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); const Tint G{176, 170, 162}, GD{160, 154, 147}; const float XE = -93.66f, XH = -102.0f, Y0 = 71.05f, Y1 = 73.55f, zl = 46.93f; auto z = [&](float x) { return mixf(w.groundZ(XE + .04f, 72), zl, clampf((XE - x) / (XE - XH), 0, 1)); };
+    struct S { float x1, y0, z; }; for (const S& s : {S{-99.12f, 70.0f, zl - .465f}, S{-100.25f, 70.35f, zl - .31f}, S{-101.6f, 70.7f, zl - .155f}}) { m.tint = G; m.box({-105.3f, s.y0, s.z - .19f}, {s.x1, Y0 + .02f, s.z}, M_GRANITE, 8 | 16 | 32); m.box({-105.305f, s.y0 - .012f, s.z - .05f}, {s.x1 + .012f, s.y0 + .02f, s.z + .004f}, M_GRANITE, 16); m.box({s.x1 - .02f, s.y0, s.z - .05f}, {s.x1 + .012f, Y0, s.z + .004f}, M_GRANITE, 16); }
+    m.tint = G; m.box({-105.5f, Y0, 45.9f}, {XH, 73.6f, zl}, M_GRANITE, 8 | 16 | 32);
+    for (float y : {Y0, Y1 - .28f}) { const int N = 6; for (int k = 0; k < N; k++) { const float a = mixf(XH, XE, k / float(N)) + (k ? .003f : 0), c = mixf(XH, XE, (k + 1) / float(N)) - .003f, za = z(a) + .06f, zc = z(c) + .06f, b = 45.9f, y1 = y + .28f; m.tint = k % 3 == 1 ? GD : G;      // six blocks a side
+            m.quad({a, y, b}, {c, y, b}, {c, y, zc}, {a, y, za}, M_GRANITE); m.quad({c, y1, b}, {a, y1, b}, {a, y1, za}, {c, y1, zc}, M_GRANITE); m.quad({a, y, za}, {c, y, zc}, {c, y1, zc}, {a, y1, za}, M_GRANITE); if (k + 1 == N) m.quad({c, y, b}, {c, y1, b}, {c, y1, zc}, {c, y, zc}, M_GRANITE); } }
+    m.tint = {};
+    rk::Rail r; r.m = M_ALU; r.t = {168, 140, 86}; r.h = .90f; r.top = rk::bar(.050f, .016f, .004f, 2); r.post = rk::bar(.040f, .016f, .002f); r.mid = rk::bar(.030f, .012f, .002f); r.mids = {.09f}; r.pitch = 1.38f; r.foot = 0; r.inset = .12f; r.e0 = r.e1 = rk::VOLUTE; r.collide = true;
+    for (float y : {Y0 + .14f, Y1 - .14f}) { std::vector<vec3> l; for (int k = 0; k <= 6; k++) { const float x = mixf(XE - .08f, XH + (y > 72 ? .15f : 0), k / 6.f); l.push_back({x, y, z(x) + .06f}); } rk::rail(w, l, r); }
+    r.mids.clear(); r.pitch = 1.1f; r.collide = false; for (float x : {-105.18f, -104.15f}) rk::rail(w, {{x, 69.95f, zl - .62f}, {x, Y0 + .02f, zl}, {x, Y0 + .55f, zl}}, r);
+}
+// open parasol of dark green cloth over a table: eight ribs, a small cap, the edge hanging a hand down (1375)
+void parasol(World& w, float x, float y, float a0) {
+    MeshBuilder& m = w.st; const float z = w.groundZ(x, y); m.frame({x, y, z}, a0); m.tint = {150, 152, 150}; m.cyl({0, 0, 0}, {0, 0, 2.52f}, .019f, .019f, 10, M_ALU); m.tint = {40, 40, 42}; m.cyl({0, 0, 0}, {0, 0, .10f}, .22f, .20f, 18, M_IRON);
+    const Tint C{22, 58, 46}; auto P = [](int k, float r, float h) { const float t = k * PI / 4; return vec3{r * std::cos(t), r * std::sin(t), h}; };
+    for (int k = 0; k < 8; k++) { const vec3 a = P(k, 1.32f, 2.02f), b = P(k + 1, 1.32f, 2.02f), a1 = P(k, .66f, 2.33f), b1 = P(k + 1, .66f, 2.33f), t{0, 0, 2.55f}, d{0, 0, -.13f}; const vec3 mid = (a + b) * .5f + vec3{0, 0, .035f}, u{0, 0, -.006f}; m.tint = C;
+        m.poly({a, mid, b1, a1}, M_FABRIC); m.poly({mid, b, b1}, M_FABRIC); m.poly({a1, b1, t}, M_FABRIC); m.poly({a1 + u, b1 + u, b + u, a + u}, M_FABRIC); m.poly({a1 + u, t + u, b1 + u}, M_FABRIC); m.quad(a + d, b + d, b, a, M_FABRIC); m.quad(b + d, a + d, a, b, M_FABRIC); m.tint = {120, 122, 120}; m.tube({P(k, .03f, 2.46f), P(k, .66f, 2.30f), P(k, 1.31f, 2.00f)}, .006f, 5, M_ALU); }
+    m.tint = C; m.lathe({{.0f, 2.60f}, {.10f, 2.575f}, {.16f, 2.54f}}, 8, {0, 0, 0}, M_FABRIC); m.tint = {}; m.frame({0, 0, 0});
+}
 // three dome cameras on short bent arms at two and a half metres, one small box behind each, and a flood light at the foot
 void postCameras(World& w, vec2 q) {
     MeshBuilder& m = w.st; const vec3 o{q.x, q.y, w.groundZ(q.x, q.y)}; const float S[3][2] = {{2.72f, 2.75f}, {2.42f, .45f}, {2.38f, -1.15f}};
@@ -55,7 +75,7 @@ void postCameras(World& w, vec2 q) {
 }
 void build(World& w) {
     const float E = -84.0f, R = -73.62f; railFence(w, {{E, 17.2f}, {E, 33.95f}, {R, 33.95f}, {R, 38.95f}}); railFence(w, {{E, 47.25f}, {R, 47.25f}, {R, 42.25f}});
-    rampRails(w); terraceEdge(w); postCameras(w, {-87.6f, 55.1f});
+    rampRails(w); terraceEdge(w); westRamp(w); parasol(w, -108.0f, 65.6f, .3f); parasol(w, -112.8f, 71.6f, .1f); postCameras(w, {-87.6f, 55.1f});
     MeshBuilder& m = w.st; for (vec2 q : {vec2{-92.35f, 52.8f}, vec2{-92.6f, 26.9f}}) { const int N = 48; std::vector<vec3> t; for (int k = 0; k <= N; k++) { const float a = 2 * PI * k / N, x = q.x + 1.80f * std::cos(a), y = q.y + 1.80f * std::sin(a); t.push_back({x, y, w.groundZ(x, y) + .012f}); } m.frame({0, 0, 0}); m.tint = {34, 33, 32}; m.tube(t, .022f, 6, M_RUBBER); } m.tint = {};
 }
 void planting(World& w) {
