@@ -3,27 +3,11 @@
 Every recording below was given to the public domain by the person who made it (Creative Commons CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/). They were taken from
 FSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra, https://zenodo.org/records/4060432), an open research collection of clips from freesound.org whose list states the licence of each clip;
 only clips listed there as CC0 were used. The number is the clip's number in that collection and on freesound.org. `tools/cook_sound.py` cuts, cleans, levels and joins them.
-The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording. Wind, metal, hum and echoes are computed by the engine while it runs.
+The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and contain no recording, and so are starling, house sparrow, pigeon, crow, cardinal, blue jay,
+mockingbird and common yellowthroat with their wings (`bird_*.ogg`, `sparrows.ogg`, `starlings.ogg`, `coo.ogg`, `tools/cook_birds.py`). Wind, metal, hum and echoes are computed by the engine while it runs.
 
 | clip | recorded by | title | used in |
 |---|---|---|---|
-| 273115 | sturmankin | paving_11c_sneakers_run.wav | step_pave |
-| 278925 | sturmankin | soil_11c_sneakers_run.wav | step_soil |
-| 273406 | sturmankin | wood_11c_sneakers_run.wav | step_wood |
-| 275252 | lwdickens | footsteps wooden dock low boomy.wav | step_dock |
-| 405112 | monte32 | WoodType_1_Footstep_LeatherBoot.wav | step_dock |
-| 405114 | monte32 | WoodType_1_Footstep_Sneakers.wav | step_dock |
-| 249922 | hintringer | walking fast on stones | step_gravel |
-| 398778 | Anthousai | footsteps - gravel 01.wav | step_gravel |
-| 395562 | SoundsForHim | Jogging in a forest.MP3 | step_grass |
-| 429802 | Camilo_Vargas13 | Pasos Tierra.wav | step_grass |
-| 62591 | bsumusictech | Arch Leaf.wav | step_leaves |
-| 207125 | ahill86 | CrunchingThroughLeaves.wav | step_leaves |
-| 379175 | 13F_Panska_Petruzelova_Anna | feet in the leaves | step_leaves |
-| 421791 | markbolden | Walking through leaves | step_leaves |
-| 187381 | jamesrodavidson | Foley Snow Footsteps .wav | step_snow |
-| 382275 | XiiiSamples | Footsteps in snow.wav | step_snow |
-| 272547 | sturmankin | lino_11c_sneakers_run.wav | step_grate, step_hard |
 | 173596 | WarcakeStudios | Running | step_wet |
 | 249930 | hintringer | running through a puddle | step_splash |
 | 13849 | adcbicycle | 8.wav | cloth |
@@ -69,32 +53,12 @@ The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and
 | 360702 | eguobyte | Large_crowd_far_away_stereo.wav | murmur |
 | 398885 | PHetish | dog.wav | dog |
 | 261846 | nathanvladimirovich | Staten Island Ferry Horn.mp3 | ship |
-| 341899 | Baldirideltasona | pardal V A.wav | sparrow |
-| 369546 | cafity | Birds chirping | sparrow |
-| 427369 | Douglas711 | birds swarm in bush.wav | sparrows |
-| 342160 | Ragu21 | starling bird short voice_04.mp3 | starling |
-| 342161 | Ragu21 | starling bird short voice_03.mp3 | starling |
-| 342163 | Ragu21 | starling bird short voice_01.mp3 | starling |
-| 342164 | Ragu21 | starling bird twitter.mp3 | starling |
-| 201725 | keweldog | starlings.wav | starlings |
-| 223125 | keweldog | starlings2.wav | starlings |
-| 57906 | cognito perceptu | blue jay.wav | jay |
-| 57907 | cognito perceptu | blue jays.wav | jay |
 | 434024 | JohnsonBrandEditing | Bird, Robin Isolated | robin |
-| 344678 | akooiman | BirdCallBackyard2016Long.wav | cardinal |
 | 213341 | kvgarlic | CarolinaWrenAgitatedCallJanuary2014.mp3 | wren |
 | 427893 | smokeyvw | Bird Chirps | wren |
 | 271150 | Sevin7 | titmouse call | titmouse |
 | 182529 | keweldog | bird chirps2.wav | finch |
 | 184870 | keweldog | bird chirps5.wav | finch |
-| 182090 | qubodup | U.S. National Park Service - American Crow.flac | crow |
-| 389609 | 16coreyn | Crows-Clean_mixdown.wav | crow |
-| 271038 | FairhavenCollection | Cooing Doves | coo |
-| 129355 | Bernardomatasoto | paloma.wav | wings |
-| 153277 | gerardcatala | Beating wings of a pigeon | wings |
-| 207387 | sinewave1kHz | pigeon_take_off | wings |
-| 231270 | melc91 | (suddenly) flying pigeons in Istanbul.mp3 | wings |
-| 414671 | zouzmusic | short pigeon wing flap | wings |
 | 197916 | Sclolex | Summer Loop.wav | cicada |
 | 268955 | harryScary | Cicada Insects 8_25_13 10_06 PM 2.wav | katydid |
 | 268956 | harryScary | Cicada Insects 8_25_13 10_06 PM 1.wav | katydid |
@@ -127,3 +91,20 @@ The church bells (`bourdon.ogg`, `bell.ogg`) are computed by the same script and
 | 181936 | aerror | flaggstaff_cord.wav | halyard |
 | 244976 | ani_music | Wing Flap (Flag Flapping) 4a | flag |
 | 244978 | ani_music | Wing Flap (Flag Flapping) 2a | flag |
+| 170505 | SpliceSound | Footsteps, Tile, Male Sneakers, Fast Pace.wav | step_asphalt.d, step_asphalt.r, step_asphalt.u, step_asphalt.w, step_bluestone.d, step_bluestone.r, step_bluestone.u, step_bluestone.w, step_brick.d, step_brick.r, step_brick.u, step_brick.w, step_concrete.d, step_concrete.r, step_concrete.u, step_concrete.w, step_dust.r, step_dust.w, step_granite.d, step_granite.r, step_granite.u, step_granite.w, step_grate.d, step_grate.r, step_grate.u, step_grate.w, step_hex.d, step_hex.r, step_hex.u, step_hex.w, step_limestone.d, step_limestone.r, step_limestone.u, step_limestone.w, step_polished.d, step_polished.r, step_polished.u, step_polished.w, step_tile.d, step_tile.r, step_tile.u, step_tile.w |
+| 273108 | sturmankin | paving_12c_squeakysportshoes_run.wav | step_asphalt.d, step_asphalt.r, step_asphalt.u, step_asphalt.w, step_bluestone.d, step_bluestone.r, step_bluestone.u, step_bluestone.w, step_brick.d, step_brick.r, step_brick.u, step_brick.w, step_concrete.d, step_concrete.r, step_concrete.u, step_concrete.w, step_dust.r, step_dust.w, step_granite.d, step_granite.r, step_granite.u, step_granite.w, step_grate.d, step_grate.r, step_grate.u, step_grate.w, step_hex.d, step_hex.r, step_hex.u, step_hex.w, step_limestone.d, step_limestone.r, step_limestone.u, step_limestone.w, step_polished.d, step_polished.r, step_polished.u, step_polished.w, step_tile.d, step_tile.r, step_tile.u, step_tile.w |
+| 273113 | sturmankin | paving_10c_startassneakers_run.wav | step_asphalt.d, step_asphalt.r, step_asphalt.u, step_asphalt.w, step_bluestone.d, step_bluestone.r, step_bluestone.u, step_bluestone.w, step_brick.d, step_brick.r, step_brick.u, step_brick.w, step_concrete.d, step_concrete.r, step_concrete.u, step_concrete.w, step_dust.r, step_dust.w, step_granite.d, step_granite.r, step_granite.u, step_granite.w, step_grate.d, step_grate.r, step_grate.u, step_grate.w, step_hex.d, step_hex.r, step_hex.u, step_hex.w, step_limestone.d, step_limestone.r, step_limestone.u, step_limestone.w, step_polished.d, step_polished.r, step_polished.u, step_polished.w, step_tile.d, step_tile.r, step_tile.u, step_tile.w |
+| 273115 | sturmankin | paving_11c_sneakers_run.wav | step_asphalt.d, step_asphalt.r, step_asphalt.u, step_asphalt.w, step_bluestone.d, step_bluestone.r, step_bluestone.u, step_bluestone.w, step_brick.d, step_brick.r, step_brick.u, step_brick.w, step_concrete.d, step_concrete.r, step_concrete.u, step_concrete.w, step_dust.r, step_dust.w, step_granite.d, step_granite.r, step_granite.u, step_granite.w, step_grate.d, step_grate.r, step_grate.u, step_grate.w, step_hex.d, step_hex.r, step_hex.u, step_hex.w, step_limestone.d, step_limestone.r, step_limestone.u, step_limestone.w, step_polished.d, step_polished.r, step_polished.u, step_polished.w, step_tile.d, step_tile.r, step_tile.u, step_tile.w |
+| 431893 | JanIsAGuy | Walking on dust.wav | step_asphalt.d, step_asphalt.r, step_asphalt.s, step_asphalt.u, step_asphalt.w, step_bluestone.d, step_bluestone.r, step_bluestone.s, step_bluestone.u, step_bluestone.w, step_brick.d, step_brick.r, step_brick.s, step_brick.u, step_brick.w, step_concrete.d, step_concrete.r, step_concrete.s, step_concrete.u, step_concrete.w, step_deck.d, step_deck.r, step_deck.s, step_deck.u, step_deck.w, step_dust.r, step_dust.s, step_dust.w, step_granite.d, step_granite.r, step_granite.s, step_granite.u, step_granite.w, step_grate.d, step_grate.r, step_grate.s, step_grate.u, step_grate.w, step_hex.d, step_hex.r, step_hex.s, step_hex.u, step_hex.w, step_limestone.d, step_limestone.r, step_limestone.s, step_limestone.u, step_limestone.w, step_polished.d, step_polished.r, step_polished.s, step_polished.u, step_polished.w, step_tile.d, step_tile.r, step_tile.s, step_tile.u, step_tile.w, step_wood.d, step_wood.r, step_wood.s, step_wood.u, step_wood.w |
+| 389658 | TylerAM | Footsteps; running; wood; sneakers; consistently close.wav | step_deck.d, step_deck.r, step_deck.u, step_deck.w, step_wood.d, step_wood.r, step_wood.u, step_wood.w |
+| 405114 | monte32 | WoodType_1_Footstep_Sneakers.wav | step_deck.d, step_deck.r, step_deck.u, step_deck.w, step_wood.d, step_wood.r, step_wood.u, step_wood.w |
+| 249922 | hintringer | walking fast on stones | step_gravel.r, step_gravel.s, step_gravel.w |
+| 398778 | Anthousai | footsteps - gravel 01.wav | step_gravel.r, step_gravel.s, step_gravel.w |
+| 395562 | SoundsForHim | Jogging in a forest.MP3 | step_grass.r, step_grass.s, step_grass.w |
+| 429802 | Camilo_Vargas13 | Pasos Tierra.wav | step_grass.r, step_grass.s, step_grass.w |
+| 278925 | sturmankin | soil_11c_sneakers_run.wav | step_soil.r, step_soil.s, step_soil.w |
+| 62591 | bsumusictech | Arch Leaf.wav | step_leaves.r, step_leaves.s, step_leaves.w |
+| 207125 | ahill86 | CrunchingThroughLeaves.wav | step_leaves.r, step_leaves.s, step_leaves.w |
+| 421791 | markbolden | Walking through leaves | step_leaves.r, step_leaves.s, step_leaves.w |
+| 187381 | jamesrodavidson | Foley Snow Footsteps .wav | step_snow.r, step_snow.s, step_snow.w |
+| 382275 | XiiiSamples | Footsteps in snow.wav | step_snow.r, step_snow.s, step_snow.w |
