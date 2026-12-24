@@ -1,4 +1,5 @@
 #include "rooms.h"
+#include "kept.h"
 #include "render.h"
 #include "stb_image.h"
 #include "stb_dxt.h"
@@ -6,6 +7,10 @@
 #include <cstring>
 #include <unordered_map>
 std::vector<Room> gRooms;
+void keepsRooms(kept::File& f) {      // handed on by itself, before the world: the renderer wants the rooms together with the materials
+    if (f.writing) for (auto& r : gRooms) { auto [x0, w, z0, h, depth, dir, pic, flip, use, paint, storey, seed, glass, at, out, hall, always, film] = r; memset(static_cast<void*>(&r), 0, sizeof r); r.x0 = x0; r.w = w; r.z0 = z0; r.h = h; r.depth = depth; r.dir = dir; r.pic = pic; r.flip = flip; r.use = use; r.paint = paint; r.storey = storey; r.seed = seed; r.glass = glass; r.at = at; r.out = out; r.hall = hall; r.always = always; r.film = film; }      // nothing between the members
+    f(gRooms);
+}
 namespace {
 // Pictures of rooms in the order of the texture; a small one takes half a layer. tools/cook_rooms.py writes their measures into assets/textures/rooms/rooms.txt
 const char* const kPic[] = {"office2", "prof", "classroom", "seminar", "lab", "studio", "openoffice", "stacks", "reading", "corridor", "lounge", "stonelobby", "vestibule", "goldlobby", "cafe", "greathall", "marblehall", "libraryhall", "oakhall", "whitelobby",

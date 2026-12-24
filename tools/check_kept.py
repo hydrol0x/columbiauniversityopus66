@@ -17,6 +17,7 @@ FINE = {
     'gRoot': 'where the assets lie, found anew', '__libc_single_threaded@GLIBC_2.32': 'of the system', 'Json::operator[](char const*) const::nul': 'always empty',
     '(anonymous namespace)::road': 'only read by make() of area_markings.cpp, which does nothing once `made` is set', '(anonymous namespace)::sign': 'the same',
     '(anonymous namespace)::sheets()::done': 'read from its file at the first call', '(anonymous namespace)::sheets()::C': 'the same',
+    '(anonymous namespace)::readPics()::done': 'the same', '(anonymous namespace)::gPic': 'the same', '(anonymous namespace)::state': 'the same (skyline.cpp)', '(anonymous namespace)::file': 'the same (skyline.cpp)', 'Skyline::tone(int, vec3&)::read': 'the same',
 }
 def fine(n): return n in FINE or n.startswith(('guard variable', 'parallelFor(', 'load::', 'kept::', '(anonymous namespace)::sign('))
 def out(*a): return subprocess.run(a, capture_output=True, text=True, errors='replace').stdout
@@ -59,4 +60,12 @@ for a in at:
     way = []; k = a
     while k is not None and len(way) < 7: way.append(D[k][:60]); k = seen[k]
     print('%s (%s): set while the world is built and read later, but not kept. Hand it over like keepsTraffic, see src/kept.h\n    %s' % (D[a], changed[a], '  <-  '.join(way))); bad = 1
+# Renderer::stuffs() runs while the world is still being read: it may only use what kept::early() has brought
+early = {t for f, s in to.items() if D.get(f, '').startswith('keepsRooms(') for t in s}; been = set(); todo = [a for a in at if D[a].startswith('Renderer::stuffs(')]
+if not todo: sys.exit('check_kept: no Renderer::stuffs()')
+while todo:
+    a = todo.pop()
+    if a in been: continue
+    been.add(a); todo += to.get(a, ())
+for a in sorted(been & handed - early): print(D[a] + ': used by Renderer::stuffs(), which runs while the world is still being read. Load it later, or hand it over in kept::early()'); bad = 1
 sys.exit(bad)

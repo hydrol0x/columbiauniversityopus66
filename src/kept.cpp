@@ -22,7 +22,7 @@
 #include <mach-o/dyld.h>
 #endif
 extern char** environ; std::string cacheDir();      // render.cpp
-void keepsTraffic(kept::File&); void keepsRoofs(kept::File&); void keepsSprigs(kept::File&); void keepsMarkings(kept::File&);      // variables outside of World, each beside the ones it hands over
+void keepsTraffic(kept::File&); void keepsRoofs(kept::File&); void keepsSprigs(kept::File&); void keepsMarkings(kept::File&); void keepsRooms(kept::File&);      // variables outside of World, each beside the ones it hands over
 namespace kept {
 // ---- numbers that tell whether something is the same --------------------------------------------------------------------
 static inline uint64_t mix(uint64_t a, uint64_t b) { const unsigned __int128 m = (unsigned __int128)(a ^ 0x9E3779B97F4A7C15ull) * (b ^ 0xE7037ED1A0B428DBull); return uint64_t(m) ^ uint64_t(m >> 64); }
@@ -150,14 +150,14 @@ void end() {
     gSec.clear();
 }
 // ---- the world ------------------------------------------------------------------------------------------------
-// Every member by name, and as many names as there are members: with a new one this does not build until it is taken in here.
+// Every member by name, and as many names as there are members. IF THIS DOES NOT BUILD (names provided for structured binding): a member was added; write its name into both lists of its line.
 void fields(File& f, Mesh& m) { f(m.v, m.i); }
 void fields(File& f, Proto& p) { auto& [name, ink, lod, dist, radius, body, tree, foliage, shadow, collide, day, eve, fair, veil, leafy, nlod, vehicle, shadowLod] = p; f(name, ink, lod[0], lod[1], lod[2], dist, radius, body, tree, foliage, shadow, collide, day, eve, fair, veil, leafy, nlod, vehicle, shadowLod); }
 void fields(File& f, Building::Surf& s) { auto& [t, p] = s; f(t, p); }
 void fields(File& f, Building& b) { auto& [bin, year, levels, z0, z1, c, name, mat, style, type, surf, lo, hi, hero] = b; f(bin, year, levels, z0, z1, c, name, mat, style, type, surf, lo, hi, hero); }
 void fields(File& f, Tree& t) { auto& [p, dbh, species] = t; f(p, dbh, species); }
 void fields(File& f, Terrain::Grid& g) { auto& [x0, y0, st, w, h, z] = g; f(x0, y0, st, w, h, z); }
-void fields(File& f, Terrain& t) { auto& [a, b, c] = t; f(a, b, c); }
+void fields(File& f, Terrain& t) { auto& [a, b, c, d] = t; f(a, b, c, d); }
 void fields(File& f, Json& j) { auto& [t, n, s, a, o] = j; f(t, n, s, a, o); }
 static void all(File& f, World& w) {
     if (f.writing) for (auto& r : w.stairR) { World::StairR t; memset(static_cast<void*>(&t), 0, sizeof t); memcpy(t.r, r.r, sizeof t.r); t.d = r.d; memcpy(t.a, r.a, sizeof t.a); memcpy(t.b, r.b, sizeof t.b); memcpy(static_cast<void*>(&r), &t, sizeof t); }      // nothing between the members: two starts shall give the same file
@@ -165,14 +165,15 @@ static void all(File& f, World& w) {
     f(static_cast<Mesh&>(st), static_cast<Mesh&>(gl), static_cast<Mesh&>(stains), ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll);
     keepsTraffic(f); keepsRoofs(f); keepsSprigs(f); keepsMarkings(f);
 }
-bool world(World& w) { if (read("world", [&](File& f) { all(f, w); })) return true; const float r = w.cityRadius; w.~World(); new (&w) World; w.cityRadius = r; return false; }
+static bool gEarly = false; bool early() { return gEarly = gEarly || read("rooms", keepsRooms); }
+bool world(World& w) { if (early() && read("world", [&](File& f) { all(f, w); })) return true; const float r = w.cityRadius; w.~World(); new (&w) World; w.cityRadius = r; return false; }
 void keepWorld(World& w) {
-    write("world", [&](File& f) { all(f, w); }); if (!gHash) return;
+    write("rooms", keepsRooms); write("world", [&](File& f) { all(f, w); }); if (!gHash) return;
     auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll] = w; auto one = [](const char* n, auto& x) { tell(n, [&](File& f) { f(x); }); };      // to see which one differs
     one("  st.v", st.v); one("  gl.v", gl.v); one("  stains.v", stains.v); one("  ink", ink); one("  mirrorTree", mirrorTree); one("  protos", protos); one("  inst", inst); one("  lights", lights); one("  bld", bld); one("  trees", trees); one("  terrain", terrain); one("  feat", feat); one("  ground", ground); one("  curbFaces", curbFaces); one("  edges", edges); one("  protoId", protoId); one("  colTri", colTri); one("  rng", rng); one("  gIdx", gIdx); one("  gAll", gAll); one("  radius", cityRadius); one("  stairR", stairR); one("  st.i", st.i); one("  gl.i", gl.i); one("  stains.i", stains.i);
     tell("  traffic", keepsTraffic); tell("  roofs", keepsRoofs); tell("  sprigs", keepsSprigs); tell("  markings", keepsMarkings);
 }
 }
 #else
-namespace kept { void File::raw(void*, size_t) {} void File::big(void*, size_t, size_t) {} void File::big(void*, void* (*)(void*, size_t), size_t, size_t) {} bool begin(const std::string&, bool) { return false; } bool world(World&) { return false; } void keepWorld(World&) {} bool read(const char*, const std::function<void(File&)>&) { return false; } void write(const char*, const std::function<void(File&)>&) {} void end() {} void away(const std::function<void()>& f) { load::away(f); } void hash(const char*, const void*, size_t) {} }
+namespace kept { void File::raw(void*, size_t) {} void File::big(void*, size_t, size_t) {} void File::big(void*, void* (*)(void*, size_t), size_t, size_t) {} bool begin(const std::string&, bool) { return false; } bool early() { return false; } bool world(World&) { return false; } void keepWorld(World&) {} bool read(const char*, const std::function<void(File&)>&) { return false; } void write(const char*, const std::function<void(File&)>&) {} void end() {} void away(const std::function<void()>& f) { load::away(f); } void hash(const char*, const void*, size_t) {} }
 #endif

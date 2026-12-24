@@ -248,14 +248,14 @@ void rss(const char* what) {
 }
 // The programs that every picture needs; first what belongs to the window's own context and cannot be shared, then the rest, which another thread may make beside it (warm.cpp).
 void Renderer::programs(bool mine) {
-    if (mine) { canopy.build(w); glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE); progFile(""); return; }
+    if (mine) { glGenBuffers(1, &ubo); glGenVertexArrays(1, &vaoE); progFile(""); return; }
     buildSurface(false); pShS = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define KIND 0\n"); for (int k = 0; k < 4; k++) pShI[k] = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define INST\n#define KIND " + std::to_string(k) + "\n");
     pLight = build("fs.vert", "light.frag", getenv("LIGHTDEF") ? "#define " + std::string(getenv("LIGHTDEF")) + "\n" : ""); pAO = build("fs.vert", "gtao.frag"); pThin = build("fs.vert", "thin.frag"); pEarly = build("gbuffer.vert", "early.frag", "#define KIND 0\n"); pBlur = build("fs.vert", "aoblur.frag"); pSSR = build("fs.vert", "ssr.frag"); pTAA = build("fs.vert", "taa.frag"); pTAAU = build("fs.vert", "taa.frag", "#define UP\n"); pDown = build("fs.vert", "down.frag"); pUp = build("fs.vert", "up.frag"); pLum = build("fs.vert", "lum.frag"); pPost = build("fs.vert", "post.frag"); pEye = build("fs.vert", "eye.frag"); pHud = build("hud.vert", "hud.frag"); pGlass = build("gbuffer.vert", "glass.frag", "#define KIND 0\n"); pStain = build("gbuffer.vert", "stain.frag", "#define KIND 0\n"); pMirror = build("fs.vert", "mirror.frag");
 }
 void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
 bool Renderer::init(World& w) {
     world = &w; double t0 = nowSeconds(), t1 = 0; auto clampOf = [](GLenum kind, GLenum how) { for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(kind, p, GLint(how)); };
-    if (!programsOn) { load::Step now("Preparing the light"); programs(true); programs(false); programsOn = true; }
+    { load::Step now("Counting the leaves"); load::away([&] { canopy.build(w); }); } if (!programsOn) { load::Step now("Preparing the light"); programs(true); programs(false); programsOn = true; }
     if (sw(SW_BLOCKERS) || weldOn) kept::part("blockers", [&] { front.build(w); }, front.face, front.cell); /* else for tests only */ rss("blockers"); if (load::driverLocks()) { load::Step now("Preparing the light"); warmWait(); } { load::Step now("Carrying in statues and trees"); sendModels(w); } rss("models sent"); { load::Step now("Rounding the corners of the stones"); sendCorners(w); } rss("corners");
     stuffs(); loadSprigs(); { load::Step now("Laying the paving"); loadGroundMap(w); loadOpenMap(); loadPaving(w); }
     glGenTextures(1, &shadowTex); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, 4, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); clampOf(GL_TEXTURE_2D_ARRAY, GL_REPEAT);

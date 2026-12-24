@@ -38,6 +38,7 @@ template <class T> void fields(File& f, std::vector<T>& v) {
 template <class K, class V> void fields(File& f, std::map<K, V>& m) { size_t n = f.count(m.size()); if (f.writing) { for (auto& q : m) { K k = q.first; f(k); f(q.second); } return; } m.clear(); while (n-- && !f.bad) { K k{}; f(k); f(m[k]); } }
 
 bool begin(const std::string& options, bool wanted);      // options: what the world depends on beside program and assets. True: a file was found. From here to end() it is read, or a new one is written
+bool early();                                             // hands over what is wanted before the world stands (Renderer::stuffs)
 bool world(World& w);                                     // true: the world stands as it stood when it was built, and nothing need be built
 void keepWorld(World& w);                                 // after it was built
 bool read(const char* name, const std::function<void(File&)>& f); void write(const char* name, const std::function<void(File&)>& f);
