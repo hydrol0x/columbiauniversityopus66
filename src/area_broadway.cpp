@@ -86,7 +86,7 @@ static void grating(float x0, float y0, float x1, float y1, bool rim) {         
 }
 static void inGround() {
     // open tree pits with litter, edged in steel and level with the flags (2318, 2326, 2340); guards stand only south of 116th Street
-    for (auto& t : W->trees) if (onBroadway(t.p.x, t.p.y) && t.p.y > -62 && (t.p.x < -156 || t.p.x > -124.8f)) { float x = t.p.x, y = t.p.y; bool dup = false; for (auto& u : W->trees) dup |= &u < &t && std::fabs(u.p.x - x) < 1 && std::fabs(u.p.y - y) < 1.5f; if (dup) continue; float a = x < -140 ? x - .85f : x - .62f, b = x < -140 ? x + .62f : x + .85f; decal(a - .035f, y - 1.285f, b + .035f, y + 1.285f, M_SASH, {92, 88, 84}, .004f); decal(a, y - 1.25f, b, y + 1.25f, M_LITTER, {200, 194, 188}, .012f); }
+    for (auto& t : W->trees) if (onBroadway(t.p.x, t.p.y) && t.p.y > -62 && (t.p.x < -156 || t.p.x > -124.8f)) { float x = t.p.x, y = t.p.y; bool dup = false; for (auto& u : W->trees) dup |= &u < &t && std::fabs(u.p.x - x) < 1 && std::fabs(u.p.y - y) < 1.5f; if (dup) continue; const float a = x - .735f, b = x + .735f; decal(a - .035f, y - 1.285f, b + .035f, y + 1.285f, M_SASH, {92, 88, 84}, .004f); decal(a, y - 1.25f, b, y + 1.25f, M_LITTER, {200, 194, 188}, .012f); }
     cover(-158.6f, 21.9f, .36f, {92, 88, 86}); cover(-158.9f, -6.2f, .30f, {92, 88, 86}); decal(-157.6f, 33.2f, -156.8f, 34.6f, M_CONCRETE, {150, 146, 142}, .006f);      // covers in Barnard's pavement (2322, 2330)
     Rng g(77);
     cover(-120.84f, 1.83f, .40f, {104, 88, 84}); cover(-122.0f, -16.2f, .42f, {92, 82, 80}); 
