@@ -9,6 +9,8 @@ struct Folk {
     vec3 p, was; float yaw = 0, pace = 1.35f /* what this one likes to walk, metres a second */, v = 0 /* how fast now */, phase = 0, slope = 0;
     std::vector<vec3> way; int at = 0 /* the corner now walked to */, goal = -1, lead = -1 /* walks with this one */; int8_t side = 0; float keep = 0 /* how far to the right */, left = 0 /* seconds until something else is done */, think = 0, stuck = 0, wait = 0, dt = 0, look = 0, lookTo = 0; float yaw0 = 0; bool asked = false, grass = false, on = false, gone = false; int seat = -1; uint32_t id = 0;
     vec3 aim; float d2 = 1e9f /* to the camera, squared */; vec2 lean{0, 0}; int foot = -1 /* that came down in this frame: 0 left, 1 right */;
+    enum Pose : uint8_t { GAIT, IDLE, LISTEN, SPEAK, SIT0 /* and five more */ }; uint8_t pose = GAIT; float fade = 0 /* how much of it is shown over the gait */, down = 0 /* 0 stands, 1 sits */; vec3 from /* where one stood before sitting down */; bool up = false;
+    enum Hold : uint8_t { NOTHING, PHONING, CALLING, CUP, UMBRELLA, STRAP }; uint8_t hold = NOTHING; float arm = 0;
 };
 struct People {
     enum { OFF, FEW, MANY }; void build(const World& w, const Bvh& col); void set(int level) { want = level; } int level() const { return want; }
@@ -17,11 +19,11 @@ struct People {
     ~People(); std::vector<Folk> all; bool near(vec2 p, float r) const; int count() const { return nOn; } bool ready() const { return !nav.nodes.empty(); } const Nav& map() const { return nav; }
     static float crowd(const Moment& m, bool campus); static float warmth(const Moment& m);      // how many are about, 1 on a working day at noon; degrees Celsius
 private:
-    struct Goal { vec3 p; float w; int node; uint8_t kind; /* 0 door, 1 the end of the map, 2 a place to stand about */ }; struct Seat { vec3 p; float yaw; uint8_t kind /* 0 bench, 1 step, 2 grass */; int by = -1; float w; };
+    struct Goal { vec3 p; float w; int node; uint8_t kind; /* 0 door, 1 the end of the map, 2 a place to stand about */ }; struct Seat { vec3 p; float yaw; uint8_t kind /* 0 bench, 1 step */; int by = -1; float w; vec3 front; int node = -1; };
     Nav nav; const Bvh* col = nullptr; std::vector<Goal> goals; std::vector<Seat> seats; std::vector<float> sum; int want = FEW, nOn = 0, made = 0; bool full = false; Rng g{77}; Moment now; float clock = 0; int turn = 0; std::map<int, std::vector<int>> cell; vec3 eye, feet; vec2 pv;
-    bool seen(vec3 p, float r) const; int pick(vec3 from, bool hidden); bool trip(Folk& f, int from, int to); bool start(Folk& f, bool anywhere); void party(Folk& f, int n); void next(Folk& f); void walk(Folk& f, float dt, bool close); void sit(Folk& f, int seat); int slot(); void leave(Folk& f); void follow(Folk& f, float dt); bool step(Folk& f, vec2 dir, float dist);
+    bool seen(vec3 p, float r) const; int pick(vec3 from, bool hidden); bool trip(Folk& f, int from, int to); bool start(Folk& f, bool anywhere); void party(Folk& f, int n); void next(Folk& f); void walk(Folk& f, float dt, bool close); void sit(Folk& f, int seat); bool toSeat(Folk& f); float sitters() const; void body(Folk& f, float dt); int nSit = 0; int slot(); void leave(Folk& f); void follow(Folk& f, float dt); bool step(Folk& f, vec2 dir, float dist);
     // ways are looked for by a thread of its own: some for those who will come next, some for those who stand there and want to go on
-    struct Errand { int who = -1; uint32_t id = 0; int from = -1, to = -1, at = -1; vec3 p; std::vector<vec3> way; }; std::vector<Errand> ready_, ask, done; struct Works; Works* works = nullptr; void work(); void errands(); int far(Rng& r, vec3 from) const;
+    struct Errand { int who = -1; uint32_t id = 0; int from = -1, to = -1, at = -1, seat = -1, end = -1; vec3 p; std::vector<vec3> way; }; std::vector<Errand> ready_, ask, done; struct Works; Works* works = nullptr; void work(); void errands(); int far(Rng& r, vec3 from) const;
     struct Shown { int who = -1; uint32_t id = 0; int age = 0; std::shared_ptr<Bones> b; }; std::vector<Shown> shown; std::map<int, size_t> index_; int drawn = 0;
 };
 extern People gPeople;
