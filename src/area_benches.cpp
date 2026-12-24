@@ -38,7 +38,15 @@ const Bench B[] = {
     // the two long seats that face the Van Amringe memorial (1514), the seat along Wallach's area, the polished slabs against Butler (1764)
     {"cu_pew_n", 85.9f, -183.0f, 0}, {"cu_pew_s", 85.75f, -198.9f, 180}, {"cu_wall_seat", 97.3f, -211.5f, -90}, {"cu_butler_bench", -4.1f, -209.65f, 180, 41.18f}, {"cu_butler_bench", 3.35f, -209.65f, 180, 41.18f},
 };
+// Weather on the marble of the Goetze bench (summer film 652 to 658): yellow where water stands, that is in the angle of seat and back, under the front edge and at the feet, grey-green clouds on the back
+void weather(Proto& P) {
+    for (auto& m : P.lod) for (auto& v : m.v) { if (v.mat != M_MARBLE || v.c[0] < 200) continue; const float a = std::atan2(v.p.x, v.p.y) * 2.8f, r = std::hypot(v.p.x, v.p.y) - 2.515f, z = v.p.z; auto n = [&](float f, float s) { return noise2(a * f + s, z * f * .8f + r * f + s * 1.7f); };
+        const float angle = std::exp(-std::fabs(r - .36f) * 11 - std::fabs(z - .53f) * 9), front = std::exp(-std::max(0.f, r) * 14) * (z > .40f ? 1.f : 0), foot = z < .42f ? std::exp(-z * 16) : 0, end = std::exp(-std::max(0.f, 2.25f - std::fabs(a)) * 9);
+        const float y = clampf((angle * .55f + front * .45f + foot * .8f + end * .35f) * clampf((n(3.1f, 2) - .34f) * 2.6f, .12f, 1) + .02f, 0, 1), g = (z > .55f ? 1.f : .4f) * clampf((n(2.3f, 11) - .52f) * 3.2f, 0, 1) * (.5f + n(9, 5));
+        const vec3 k = vec3{1 - .10f * y - .13f * g, 1 - .17f * y - .12f * g, 1 - .36f * y - .17f * g}; v.c[0] = uint8_t(v.c[0] * k.x); v.c[1] = uint8_t(v.c[1] * k.y); v.c[2] = uint8_t(v.c[2] * k.z); }
+}
 void build(World& w) {
+    if (const int id = w.proto("goetze_bench"); id >= 0) weather(w.protos[size_t(id)]);
     for (const Bench& b : B) { if (w.proto(b.n) < 0) continue; w.put(b.n, {b.x, b.y, b.z > 0 ? b.z : w.groundZ(b.x + (b.x == GZX ? .4f : b.x == 38.1f ? -.4f : 0), b.y)}, b.yaw * PI / 180); }
 }
 Own reg({}, build, 1);

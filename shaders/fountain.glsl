@@ -61,6 +61,7 @@ vec2 rings(vec2 p, float cell, float rate, float px) {     // slopes of the ring
 #define LEAVEOUT return
 #endif
 void fountainWater(vec3 L, int part, vec2 q, float px, inout vec3 alb, inout vec3 N, inout float rough) {
+    if (part == 4) { float s = q.y - TIME, n = vnoise(vec2(q.x * 9.3, s * 3.1)) * .45 + vnoise(vec2(q.x * 31. + 3., s * 6.7)) * .55, e = q.y; if (n < mix(.40, .56, smoothstep(.0, .6, e))) LEAVEOUT; alb = vec3(.26, .29, .29) * (.6 + .8 * n); rough = .30; return; }      // the waterfall of a park: long threads of white water
     if (part == 2) { float s = q.y - TIME, n = vnoise(vec2(s * 34., q.x * 7.3)) * .7 + vnoise(vec2(s * 90., q.x * 3.1 + 9.)) * .3; if (n < (q.x > 50. ? .70 : mix(.10, .60, smoothstep(.08, .55, q.y)))) LEAVEOUT; alb = vec3(.50, .53, .55); rough = .16; return; }
     float r = length(L.xy), depth = part == 0 ? .155 * smoothstep(1.90, 1.50, r) : .045 * smoothstep(1.05, .75, r); vec2 p = L.xy + vI.xy * 0., f = p * 7. + TIME * .35, h = p * 19. - TIME * .6; const vec2 e = vec2(.12, 0.);
     vec2 g = .55 * vec2(vnoise(f + e) - vnoise(f - e), vnoise(f + e.yx) - vnoise(f - e.yx)) + .35 * vec2(vnoise(h + e) - vnoise(h - e), vnoise(h + e.yx) - vnoise(h - e.yx)) + (part == 0 ? .12 : .14) * (rings(p, .34, 1.1, px) + rings(p + 5.3, .23, 1.5, px)); g *= 1. / (1. + px * 60.);
