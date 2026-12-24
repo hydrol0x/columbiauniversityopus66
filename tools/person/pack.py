@@ -49,6 +49,7 @@ def write(path, joints, parts, sole=.022):
         for name, layer, kind, lods in parts:
             out = []; f.write(struct.pack('<B', len(name)) + name.encode() + struct.pack('<BBB', layer, KIND[kind], len(lods)))
             for l in lods:
+                if name.startswith('top'): l.w = sleeves(l.v, l.w, joints)
                 l.w = together(*places(l.v), l.w)      # corners of two pieces sewn together follow the same bones, or the seam gapes when the arm hangs
                 tri, inv = order(l.tri, len(l.v)); bi, bw = four(l.w[inv]); d = np.zeros(len(inv), np.dtype([('p', '<3f4'), ('n', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])); d['p'] = l.v[inv] + [0, 0, sole]; d['n'] = packn(l.n[inv]); d['uv'] = np.round(np.clip(l.uv[inv], 0, 1) * 65535); d['b'], d['w'] = bi, bw; d['x'][:, 0] = layer; d['x'][:, 1] = KIND[kind]; d['x'][:, 2] = l.shade[inv]; d['x'][:, 3] = tint(name); out.append((d, tri)); f.write(struct.pack('<II', len(d), tri.size))
             for d, tri in out: f.write(d.tobytes()); f.write(tri.astype('<u4').tobytes())
