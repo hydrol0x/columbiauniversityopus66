@@ -120,7 +120,7 @@ int hdrInfo() {
     printf("Look at the window: four squares. If the second, third and fourth are each brighter than the first, HDR works in that way (first A for six seconds, then B). If all four look the same white, it does not.\nThe left square and the grey should look the same in A and in B.\n---- to here ----\n"); glfwDestroyWindow(w); glfwTerminate(); return 0;
 }
 
-#ifndef __APPLE__
+#ifndef HDR_MAC
 // No other system of ours offers this through GLFW: HDR cannot be switched on. HDRFAKE=3 pretends a screen three times as bright as white, for trying the code (into a floating-point picture that nobody sees).
 namespace hdrsys {
 static GLFWwindow* fake = nullptr; static double most() { static const double m = getenv("HDRFAKE") ? atof(getenv("HDRFAKE")) : 1; return m; }
