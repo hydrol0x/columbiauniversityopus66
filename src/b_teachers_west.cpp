@@ -6,7 +6,7 @@ void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 using namespace tc;
 namespace {
 const Mat BM = M_BRICK_RED;
-const Tint BK{236, 200, 200}, BKD{206, 178, 181}, SB{180, 143, 148}, SD{140, 115, 120}, SX{96, 80, 85}, SM1{146, 122, 127}, HB{242, 210, 190}, HBD{217, 187, 178}, HS{196, 162, 162}, HSD{148, 120, 122}, HFR{160, 130, 133}, HSW{142, 135, 138}, PINK{205, 162, 156}, BOARD{192, 182, 195}, DI{203, 178, 170}, SLT{255, 250, 216}, SLG{224, 228, 202}, GUT{62, 54, 54}, LEAD{126, 134, 142}, GRN{150, 214, 188};
+const Tint BK{236, 200, 200}, BKD{206, 178, 181}, SB{174, 142, 153}, SD{140, 115, 120}, SX{96, 80, 85}, SM1{146, 122, 127}, HB{242, 210, 190}, HBD{217, 187, 178}, HS{192, 162, 170}, HSD{148, 120, 122}, HFR{160, 130, 133}, HSW{142, 135, 138}, PINK{205, 162, 156}, BOARD{192, 182, 195}, DI{203, 178, 170}, SLT{255, 250, 216}, SLG{224, 228, 202}, GUT{62, 54, 54}, LEAD{126, 134, 142}, GRN{150, 214, 188};
 struct Ex { float X, z0, z1; }; std::map<std::string, Ex> ext;
 void G(World& w, const char* n, GW g) { if (g.fr.r == 255) g.fr = PINK; float W = 0; for (size_t i = 0; i < g.L.size(); i++) W += g.L[i] + (i ? (g.M.empty() ? .16f : g.M[std::min(i - 1, g.M.size() - 1)]) : 0); const Rw& r = g.R.back(); float zt = r.z1 + (r.k == 1 ? .5f * g.L[0] : r.r); ext[n] = {W / 2 + g.jamb, g.R[0].z0 - g.bot, zt + g.top}; gwin(w, n, g); }
 // wooden sashes: a transom bar at zt with a double-hung pair under it
