@@ -5,7 +5,7 @@
 #include <unordered_map>
 void ridersDraw(vec3 eye, float warmth, bool wet, bool still, std::vector<PersonDraw>& to) {
     struct Last { PersonDraw d; float roll = 0; bool on = false; }; static std::unordered_map<int, Last> last;
-    for (auto& m : movingCars()) {
+    for (auto& m : trafficNow()) {
         if (m.kind != EBIKE) continue; Last& l = last[m.id]; if (length(m.p - eye) > 200) { l.on = false; continue; }
         const bool fresh = !l.on || still || length(m.p - l.d.at) > 4; PersonDraw d; dress(d, 40000 + uint32_t(m.id) * 7, warmth, wet);
         d.height = 1; d.outfit = warmth > 16 ? PP_AUTUMN : PP_WINTER; d.low = 0; d.bag = d.tote = d.tail = d.muffs = false; d.thing = d.beside = 0; d.capOn = 3; d.cap = {.06f, .065f, .07f};
