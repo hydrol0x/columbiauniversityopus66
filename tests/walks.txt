@@ -186,6 +186,7 @@ grant_front -361.57 421.98 97.8 24 0 27.0
 grant_north -374.8 493.4 277.8 24 0 20.0
 grant_bench -352.9 460.0 7.8 6 0 6.0
 uris_steel_ramp      41.5 78.5 -90 7 0
+sipa_ramp            180.7 18.1 180 4 0
 deck_south_ramp      -48.5 118 90 12 0
 deck_east_ramp       -31.5 147.5 180 9 0
 deck_north_ramp      -47.9 167.5 90 6 0
@@ -198,6 +199,9 @@ yard_platform        -94 107.5 90 12 0
 # Havemeyer's west door: up the ramp from the east, up the three steps from the south
 have_west_ramp       -91.2 72.3 180 8 0
 have_west_steps      -103.0 67.5 90 3 0
+chapel_in 66.0 -0.3 0 14 0 26.4
+chapel_out 80.0 -0.3 180 11 0 20.7
+chapel_side 80.0 -0.3 90 6 0
 dodge_north_steps    -86.6 -52 270 14 0
 dodge_north_ramp     -103.5 -69.1 0 9 0
 dodge_terrace_long   -101.5 -65 0 30 0
