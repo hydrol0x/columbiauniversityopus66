@@ -9,7 +9,7 @@ enum DogBone { DB_PEL, DB_LOIN, DB_CHE, DB_NECK1, DB_NECK2, DB_HEAD, DB_JAW, DB_
 struct DogBones { float m[DOG_BONES][12]; };
 constexpr int DOG_LEAD = 14;      // pieces of the lead
 struct DogPose {      // metres and radians in the frame of the dog, x ahead, y left, z up from the ground between its feet. The breast carries the rest
-    float ahead = 0, aside = 0, down = 0, pitch = 0 /* breast up */, roll = 0, yaw = 0, loin = 0, pelvis = 0 /* the hindquarters sink, each against the last */, bend = 0 /* hindquarters to the left */, hipRoll = 0; float neck = 0 /* up, against how it is modelled */, neckYaw = 0, head = 0, headYaw = 0, headRoll = 0, jaw = 0, ear = 0 /* laid back */, tail[5] = {0} /* up */, tailYaw[5] = {0};
+    float ahead = 0, aside = 0, down = 0, pitch = 0 /* breast up */, roll = 0, yaw = 0, loin = 0, pelvis = 0 /* the hindquarters sink, each against the last */, bend = 0 /* hindquarters to the left */, hipRoll = 0; float neck = 0 /* up, against how it is modelled */, neckYaw = 0, head = 0, headYaw = 0, headRoll = 0, jaw = 0, ear = 0 /* laid back */, tail[5] = {0} /* up */, tailYaw[5] = {0}, floor = -1e9f /* how low the middle of the tail may lie */;
     struct Foot { vec3 off /* of the toes from where they stand in the model */; float yaw = 0, toe = 0 /* the heel is lifted */, shank = 0 /* metacarpus or metatarsus leans ahead */; } foot[4];      // fore left, fore right, hind left, hind right
 };
 struct DogDraw { vec3 at, at0; float yaw = 0, yaw0 = 0, size = 1; int breed = 0; vec3 coat[3] /* most of it, light parts, dark parts */; float gloss = 0, own = 0; vec3 collar{.3f, .02f, .02f}; DogBones now, before; bool lead = false; vec3 leadC{.03f, .03f, .035f}; float leadW = .018f; vec3 rope[DOG_LEAD + 1], rope0[DOG_LEAD + 1]; };
