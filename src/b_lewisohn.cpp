@@ -3,6 +3,8 @@
 // chimneys. Heights and bay positions were measured on calibrated photographs of 1907 (Broadway and north fronts), about
 // 1915 (campus and south fronts) and 1923 (porch); base, grilles, areaways, fence and colours follow the walk-through.
 // The surveyed top (72.1 m) is the roof ridge; the stone cornice ends at 66.4 m.
+#include "doorware.h"
+#include "smith.h"
 #include "campus.h"
 #include "hall1896.h"
 namespace {
@@ -309,7 +311,8 @@ void earlGate(World& w) {
         b.lathe({{.17f, 0}, {.17f, .04f}, {.09f, .08f}, {.075f, .16f}, {.10f, .19f}, {.12f, .21f}, {.23f, .29f}, {.265f, .38f}, {.25f, .47f}, {.265f, .49f}, {.265f, .53f}, {.235f, .56f}, {.24f, .74f}, {.30f, .86f}, {.33f, .88f}, {.33f, .92f}, {.27f, .93f}, {0, .90f}}, 24, {0, 0, 3.96f}, L); b.tint = {}; b.frame({0, 0, 0});
         float ya = y - s * hp, yb = yg + s * 1.44f; low(std::min(ya, yb), std::max(ya, yb), .62f, .17f); b.tint = W0; float g = G((ya + yb) / 2) + .62f; for (float q : {.08f, 2.13f, 2.27f}) b.box({X - .024f, std::min(ya, yb), g + q}, {X + .024f, std::max(ya, yb), g + q + .04f}, M_IRON); for (int k = 0; k < 5; k++) { float q = mixf(ya, yb, (k + .5f) / 5); b.box({X - .01f, q - .01f, g}, {X + .01f, q + .01f, g + 2.44f}, M_IRON, 32); vec3 c{X, q, g + 2.40f}; b.cyl(c, c + vec3{0, 0, .05f}, .010f, .024f, 6, M_IRON, false); b.cyl(c + vec3{0, 0, .05f}, c + vec3{0, 0, .19f}, .024f, .001f, 6, M_IRON, false); } b.tint = {};
     }
-    { float g = G(yg); w.put("lw_gate", {X, yg, g + .01f}, -PI / 2); light(w, {X, yg, g + 4.0f}, WARM, 1500, 12); vec3 A{X, yg - 1.45f, g}, B{X, yg + 1.45f, g}, U{0, 0, 3}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
+    { float g = G(yg); w.put("lw_gate", {X, yg, g + .01f}, -PI / 2);
+      dw::set(w, "lw_gatelock", 14, 60, 1.6f, [](MeshBuilder& m, int l) { m.box({.030f, -.040f, .948f}, {.205f, .040f, 1.105f}, M_IRON); if (l) return; for (float x : {-1.f, 1.f}) for (float z : {.30f, 1.36f, 2.10f}) smith::hinge(m, {x * 1.094f, -.030f, z}, {-x, 0, 0}, .015f, .13f); for (int e = -1; e <= 1; e += 2) smith::lockFace(m, .1175f, 1.0265f, e * .040f, float(e), -1, .165f, .150f); smith::dropBolt(m, -.030f, .020f, 1, .010f, .52f); smith::bar(m, {-.012f, -.030f, .07f}, {.012f, -.018f, 2.66f}, .003f); }); w.put("lw_gatelock", {X, yg, g + .01f}, -PI / 2); light(w, {X, yg, g + 4.0f}, WARM, 1500, 12); vec3 A{X, yg - 1.45f, g}, B{X, yg + 1.45f, g}, U{0, 0, 3}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
     // brick apron across the pavement
     { b.frame({0, 0, 0}); const float x0 = -124.9f, y0 = yg - dp - hp, y1 = yg + dp + hp; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { float a = mixf(x0, X + .1f, i / 4.f), c = mixf(x0, X + .1f, (i + 1) / 4.f), d = mixf(y0, y1, j / 4.f), e = mixf(y0, y1, (j + 1) / 4.f); auto V = [&](float x, float y) { return vec3{x, y, w.groundZ(std::min(x, X - .1f), y) + .012f}; }; b.quad(V(a, d), V(c, d), V(c, e), V(a, e), M_HERRINGBONE); } }
     // cheek walls: two sloping pieces on each side, stepped at the landing; low kerb where the lawn ends
