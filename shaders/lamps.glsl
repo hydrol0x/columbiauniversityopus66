@@ -41,8 +41,8 @@ vec3 floods(vec3 P, vec3 N) {
 // All the lamps farther off, from a table with one entry to 8 m (lampGrid in lampshade.cpp): on open ground together a lux or two.
 vec3 lampsFar(vec3 P, vec3 N) {
     ivec2 G = ivec2(textureSize(uLG, 0).x / 7, textureSize(uLG, 0).y); vec2 q = (P.xy - uGrid.xy) * uGrid.z - .5, f = fract(q); ivec2 c = ivec2(floor(q)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c + 1, G))) return vec3(0); float E = 0.;
-    for (int i = 0; i < 4; i++) { ivec2 o = ivec2(i & 1, i >> 1); vec4 t = vec4(texelFetch(uLG, c + o + ivec2(G.x * 2, 0), 0)); float S = t.x / 256., H = t.y / 1024., h = P.z - (t.w / 128. - 100.); vec2 V = (vec2(mod(t.z, 256.), floor(t.z / 256.)) - 127.5) / 127.; vec2 g = mix(1. - f, f, vec2(o)); float up = 1. / (1. + max(0., h - 3.) * max(0., h - 3.) * .004); E += g.x * g.y * (H * 1.3 * max(0., N.z) * smoothstep(4.5, 2., h) + S * up * max(0., .20 * length(N.xy) + .55 * dot(V, N.xy))); }
-    return vec3(1., .88, .70) * E * 1.9;      // twice what the lamps alone give: walls and paving throw it on, and the photograph of 5 December wants it
+    for (int i = 0; i < 4; i++) { ivec2 o = ivec2(i & 1, i >> 1); vec4 t = vec4(texelFetch(uLG, c + o + ivec2(G.x * 2, 0), 0)); float S = t.x / 256., H = t.y / 1024., h = P.z - (t.w / 128. - 100.); vec2 V = (vec2(mod(t.z, 256.), floor(t.z / 256.)) - 127.5) / 127.; vec2 g = mix(1. - f, f, vec2(o)); float up = 1. / (1. + max(0., h - 3.) * max(0., h - 3.) * .004); E += g.x * g.y * (H * (1. + 1.5 * exp(-H / 6.)) * max(0., N.z) * smoothstep(4.5, 2., h) + S * up * max(0., .20 * length(N.xy) + .55 * dot(V, N.xy))); }
+    return vec3(1., .88, .70) * E * 1.9;      // twice what the lamps alone give: walls and paving throw it on, and the photograph of 5 December wants it; where few lamps stand near, on the plaza, still more
 }
 // The lamps of vehicles under way (Renderer::sendCarLamps). Head lamps: a low beam, about 15 degrees to either side, 7 downward, cut off at the horizon; behind: a red glow; a bus: its lit panes, which leave the road close beside it dark.
 uniform vec4 uBeam[48]; uniform int uBeams;
