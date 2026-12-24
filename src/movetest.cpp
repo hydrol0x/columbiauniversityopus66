@@ -1,6 +1,7 @@
 // Is the walker a person? Speeds, stopping, jumps, stairs, walls and ledges on a small test floor far from everything, at many frame rates.
 #include "player.h"
 #include "render.h"
+#include "camfeel.h"
 #include "robot.h"
 namespace {
 const float X = 3000, Y = 3000, Z = 500;
@@ -49,6 +50,9 @@ int moveTest(World& w) {
           at(5, -5, -45); P.s.footfalls = 0; Intent in = fw; in.yaw = -45 * PI / 180; go(in, 2, dt, none); in.fast = true; go(in, 2, dt, none); in.yaw = -90 * PI / 180; go(in, 1, dt, none); in.yaw = 0; in.jump = true; go(in, 1, dt, none); in.jump = false; go(in, 4, dt, none); in.fast = false; in.aside = .5f; go(in, 2, dt, none); in.ahead = in.aside = 0; go(in, 2, dt, none);
           if (n == 0) { ref = P.s.feet; ph = P.s.phase; n = P.s.footfalls; } else { worst = std::max(worst, length(P.s.feet - ref)); wp = std::max(wp, std::fabs(std::remainder(P.s.phase - ph, 1.f))); same = same && P.s.footfalls == n; } }
       say(worst < .06f && same, "12 to 240 frames", f("end within %.3f m, stride within %.3f, %.0f footfalls each", worst, wp, n)); }
+    // how the picture follows the aim: a turn of 90 degrees in a quarter of a second, at several frame rates
+    for (int mode = 0; mode < 3; mode++) { float at[2] = {0, 0}, over = 0, spread = 0, lag = 0, rest = 0; bool same = true; for (float dt : {1 / 240.f, 1 / 20.f, 1 / 30.f, 1 / 60.f, 1 / 144.f}) { CamFeel F; F.mode = mode; Walker s; Camera c; float mid = 0, top = 0, half = 0; const int n = int(3 / dt + .5f); for (int k = 0; k <= n; k++) { const float t = k * dt - 1; c = {}; c.yaw = clampf(t / .25f, 0, 1) * PI / 2; c.pitch = .1f; const float aim = c.yaw; F.turn(c, s, dt); same = same && c.yaw == aim && c.pitch == .1f && c.roll == 0; if (c.yaw < PI / 4) half = t; if (std::fabs(t - .2f) < dt * .4f) mid = c.yaw; top = std::max(top, c.yaw); if (k == n) rest = c.yaw - aim; } if (dt < .005f) { at[0] = mid; over = top - PI / 2; lag = half - .125f; } else if (mid > 0) spread = std::max(spread, std::fabs(mid - at[0])); }
+        const char* what[] = {"camera direct", "camera soft", "camera on the body"}; say(mode == 0 ? same : lag > .05f && lag < .25f && over < .12f && std::fabs(rest) < .004f && spread < .02f, what[mode], mode == 0 ? "is the aim, to the last bit" : f("%.2f s behind, %.1f degrees too far on the way", lag, over * 180 / PI) + f(", %.2f off at rest, %.2f between frame rates", rest * 180 / PI, spread * 180 / PI)); }
     return bad;
 }
 int cameraTest(Player& P) {

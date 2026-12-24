@@ -148,7 +148,7 @@ float Player::clear(vec3 a, vec3 d, float far, float r) const { const vec3 x = n
 // would the near edge of the picture cut into something?
 bool Player::cuts(const Camera& c) const { const vec3 f = c.dir(), r{std::sin(c.yaw), -std::cos(c.yaw), 0}, u = cross(r, f); const float ty = std::tan(c.fov * PI / 360) * .16f, tx = ty * 1.8f; for (int q = 0; q < 4; q++) { const vec3 e = f * .16f + r * (q & 1 ? tx : -tx) + u * (q & 2 ? ty : -ty); const float l = length(e); if (sight(c.p, e * (1 / l), l) < l) return true; } return false; }
 void Player::look(Camera& c, float dt) {
-    c.p = eyeAt; c.fov = set.fov; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
+    c.p = eyeAt; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
     const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, s.ground + mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
     const float so = std::max(0.f, sight(head, rt, .36f + R) - R); shoulder = mixf(shoulder, so, 1 - std::exp(-dt * 10)); shoulder = std::min(shoulder, so); const vec3 pivot = head + rt * (shoulder * in) + vec3{0, 0, .04f * in};
     const float hard = std::max(0.f, clear(pivot, d, wish + R, .22f) - R), soft = std::max(0.f, clear(pivot, d, wish + .4f, .55f) - .4f);

@@ -6,6 +6,7 @@
 #include "bench.h"
 #include "player.h"
 #include "pad.h"
+#include "camfeel.h"
 #include "lettering.h"
 #include "render.h"
 #include "hdr.h"
@@ -20,7 +21,7 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 struct App {
-    World w; Renderer r; Camera cam; Player me; GLFWwindow* win = nullptr; double last = 0, mx = 0, my = 0; bool grabbed = false, hud = true, help = true; float fps = 60; int keyPrev[512] = {0}; float place = 0; std::string placeName; bool night = false; float clock = 0 /* seconds for which the clock bar is still shown */, held = 0; int want = 0; Moment wantAt;      // the light a web page is still downloading: a preset, or with -1 a moment
+    World w; Renderer r; Camera cam /* where the mouse points and one walks */, shown /* what the picture shows */; Player me; CamFeel feel; GLFWwindow* win = nullptr; double last = 0, mx = 0, my = 0; bool grabbed = false, hud = true, help = true; float fps = 60; int keyPrev[512] = {0}; float place = 0; std::string placeName; bool night = false; float clock = 0 /* seconds for which the clock bar is still shown */, held = 0; int want = 0; Moment wantAt;      // the light a web page is still downloading: a preset, or with -1 a moment
 };
 static App* A;
 static bool gHeadless = false; static int gFake[512] = {0};      // scripted keys for --walk
@@ -32,7 +33,7 @@ void jointStyle(Mesh& m);      // which walls of pale stone have open joints (wo
 static bool gNoCaps = false;
 static void buildAll(World& w, float cityRadius) { double t = nowSeconds(); w.cityRadius = cityRadius; if (!loadWorld(w)) exit(1); buildKit(w); shrubNames(w); loadModels(w); signModels(w); buildGround(w); footprints(w); buildCampus(w); buildStreets(w); buildCity(w); buildHorizon(w); buildProps(w); buildTrees(w); upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); markHomes(w); if (!gNoCaps) addCaps(w); buildBorders(w); jointStyle(w.st); longStones(w.st); if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t); }
 static float gDay = -1;      // --day MMDD: the day of the year that the plants show, whatever the light
-static void teleport(App& a, float x, float y, float yawDeg) { a.me.teleport(x, y, yawDeg); a.me.look(a.cam, 0); a.cam.yaw = yawDeg * PI / 180; a.cam.pitch = 0; }
+static void teleport(App& a, float x, float y, float yawDeg) { a.me.teleport(x, y, yawDeg); a.feel.reset(); a.me.look(a.cam, 0); a.cam.yaw = yawDeg * PI / 180; a.cam.pitch = 0; }
 static const struct { const char* n; float x, y, yaw; } kSpots[] = {{"College Walk, Broadway gate", -114, -104.7f, 0}, {"Low Plaza", -.5f, -84, 90}, {"Alma Mater", 7, -58, 118}, {"South Lawn and Butler Library", -.5f, -122, 270}, {"St Paul's Chapel", 47, 2, -4}, {"Uris Hall and the Curl", 9, 40, 110}, {"Avery Hall", 30, 26, 18}, {"Van Am Quad", 78, -168, -120}, {"Revson Plaza", 150, -22, -140}, {"Broadway at 116th Street", -148, -96, -28}, {"Barnard College", -158, -6, 160}, {"Amsterdam Avenue at 116th", 128, -92, 100}, {"Riverside Church", -338, 262, 48}, {"Grant's Tomb", -380, 400, 80}, {"Riverside Park and the Hudson", -352, 120, 172}};
 static bool pressed(App& a, int k) { int s = down(a, k); bool e = s && !a.keyPrev[k]; a.keyPrev[k] = s; return e; }
 static void choosePreset(App& a, int k) {
@@ -69,7 +70,7 @@ static void update(App& a, float dt) {
 #ifndef __EMSCRIPTEN__
     in.duck = K(GLFW_KEY_LEFT_CONTROL);      // not in a browser, where Ctrl and W close the page
 #endif
-    a.me.update(in, dt); a.me.look(c, dt);
+    a.me.update(in, dt); a.shown = c; a.shown.roll = 0; a.shown.fov = a.me.set.fov; a.feel.turn(a.shown, a.me.s, dt); a.me.look(a.shown, dt); { const vec3 at = a.shown.p; a.feel.shift(a.shown, a.me.s, dt); if (a.me.cuts(a.shown)) a.shown.p = at; } c.p = a.shown.p; c.fov = a.shown.fov; a.r.lens = a.feel.lens();
 }
 // ---- HUD ----------------------------------------------------------------------------
 static Json fontMeta;
@@ -93,7 +94,7 @@ static void tick() {
     { double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); int ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (cw >= 16 && ch >= 16 && (int(cw) != ow || int(ch) != oh)) glfwSetWindowSize(a.win, int(cw), int(ch)); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); } }
 #endif
     int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask); if (pressed(a, GLFW_KEY_ESCAPE)) { glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); a.grabbed = false; }
-    update(a, dt); soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt); const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } a.r.frame(a.cam, dt, out); if (a.hud) drawHud(a, w, h, dt); hdrShow(a.win);
+    update(a, dt); soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt); const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } a.r.frame(a.shown, dt, out); if (a.hud) drawHud(a, w, h, dt); hdrShow(a.win);
 }
 static void onMouse(GLFWwindow*, double x, double y) { App& a = *A; double dx = x - a.mx, dy = y - a.my; a.mx = x; a.my = y; if (!a.grabbed || std::fabs(dx) > 400 || std::fabs(dy) > 400) return; const float k = .0021f * a.me.set.mouse; a.cam.yaw -= float(dx) * k; a.cam.pitch = clampf(a.cam.pitch - float(dy) * k * (a.me.set.flipY ? -1 : 1), -1.5f, 1.5f); }
 static void onWheel(GLFWwindow*, double, double y) { A->me.zoom(float(y)); }
@@ -123,6 +124,16 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (const char* e = getenv("TRUTH")) { std::vector<float> v; SkyMap now; if (a.r.day.on) a.r.day.picture(a.r, now); truth(a.r.look, a.cam, W, H, atoi(e), v, a.r.day.on ? &now : nullptr); if (FILE* o = fopen((out + ".truth").c_str(), "wb")) { int32_t hd[2] = {W, H}; fwrite(hd, 4, 2, o); fwrite(v.data(), 4, v.size(), o); fclose(o); } }
         if (list == "-") { printf("done %s\n", nm); fflush(stdout); } else fprintf(stderr, "%s: %.1fs, %d static + %d instanced tris, %d draws\n", nm, nowSeconds() - t, a.r.stats[0], a.r.stats[2], a.r.stats[1]);
     }
+    return 0;
+}
+// A walk as the window shows it, by a script, frame by frame at 30 a second into DIR: "light PRESET or at:...", "at X Y YAW PITCH", "third 0|1 [METRES]", "feel 0|1|2 [STRENGTH]", "keep N" (every Nth frame), "name WORD", and
+// "go SECONDS KEYS [TURN PITCH]": KEYS out of w a s d, f (Shift), r (sprint), j (jump), c (crouch) or -, TURN and PITCH in degrees a second.
+static int film(App& a, const std::string& list, const std::string& dir, int W, int H) {
+    { std::error_code ec; std::filesystem::create_directories(dir, ec); } gHeadless = true; std::istringstream f(readText(list)); std::string l, name = "f"; int keep = 1, n = 0, shot = 0; const float dt = 1 / 30.f; a.r.setPreset(0);
+    while (std::getline(f, l)) { std::istringstream q(l); std::string c, s; if (!(q >> c) || c[0] == '#') continue; float x = 0, y = 0, z = 0, p = 0;
+        if (c == "light") { q >> s; Moment m; if (parseMoment(s.c_str(), m)) a.r.setMoment(m, true); else for (int i = 0; i < kPresetCount; i++) if (s == kPresets[i].id) a.r.setPreset(i); } else if (c == "at") { q >> x >> y >> z >> p; teleport(a, x, y, z); a.cam.pitch = p * PI / 180; a.r.forget(); } else if (c == "third") { q >> x; a.me.set.third = x > 0; if (q >> y) a.me.set.far = y; } else if (c == "feel") { q >> x; a.feel.mode = int(x); if (q >> y) a.feel.strength = y; } else if (c == "keep") q >> keep; else if (c == "name") { q >> name; shot = 0; }
+        else if (c == "go") { q >> x >> s >> y >> z; std::fill(gFake, gFake + 512, 0); const int m = int(x / dt + .5f); for (int k = 0; k < m; k++) { for (char h : s) if (const int key = h == 'w' ? GLFW_KEY_W : h == 'a' ? GLFW_KEY_A : h == 's' ? GLFW_KEY_S : h == 'd' ? GLFW_KEY_D : h == 'f' || h == 'r' ? GLFW_KEY_LEFT_SHIFT : h == 'j' ? GLFW_KEY_SPACE : h == 'c' ? GLFW_KEY_LEFT_CONTROL : 0) gFake[key] = h == 'r' ? k != 2 : 1; a.cam.yaw += y * dt * PI / 180; a.cam.pitch += z * dt * PI / 180;
+                update(a, dt); a.r.frame(a.shown, dt, 0); if (n++ % keep == 0) { std::vector<uint8_t> px; a.r.capture(px); char o[80]; snprintf(o, sizeof o, "/%s_%04d.jpg", name.c_str(), shot++); stbi_write_jpg((dir + o).c_str(), W, H, 3, px.data(), 90); } } } }
     return 0;
 }
 // Scripted walks without a window: each line is "name x y yawDeg seconds run(0/1)". The seconds are those of the first walker, who went 1.9 m/s and ran 5.2: they stand for a way in metres, whatever the pace is now. Prints where the walker ends up and how the ground changed.
@@ -159,8 +170,8 @@ EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) tele
 }
 #else
 int main(int argc, char** argv) {
-    static App app; A = &app; App& a = app; std::string shotList, shotDir = ".", bakeId, walkFile, where, robotCsv = "?"; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 0; bool full = false, speed = false, silent = false; std::string listen, listenTo;
-    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--day") gDay = dayOf(nx()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--listen") { listen = nx(); listenTo = nx(); } else if (s == "--silent") silent = true; else if (s == "--gaps") { gNoCaps = true; buildAll(a.w, 1e9f); return findGaps(a.w); } else if (s == "--robot") robotCsv = nx(); else if (s == "--where") where = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; else if (s == "--bench") speed = true; else if (s == "--hdr") hdrAsk(true); else if (s == "--hdr-info") return hdrInfo(); else { fprintf(stderr, "unknown option %s\nmorningside [--size W H] [--fullscreen] [--hdr] [--hdr-info] [--bench] [--preset 1..%d] [--scale S] [--tex 1024] [--city M] [--assets DIR]\n            [--shots LIST DIR [--frames N]] [--walk FILE] [--robot CSV] [--bake ID] [--gaps] [--buildings]\n", s.c_str(), kPresetCount); return 2; } }
+    static App app; A = &app; App& a = app; std::string filmList, shotList, shotDir = ".", bakeId, walkFile, where, robotCsv = "?"; int W = 1600, H = 900, frames = 16, tex = 2048; float city = 1e9f; int preset = 0; float scale = 0; bool full = false, speed = false, silent = false; std::string listen, listenTo;
+    for (int i = 1; i < argc; i++) { std::string s = argv[i]; auto nx = [&]() { return std::string(i + 1 < argc ? argv[++i] : ""); }; if (s == "--shots") { shotList = nx(); shotDir = nx(); } else if (s == "--film") { filmList = nx(); shotDir = nx(); } else if (s == "--size") { W = atoi(nx().c_str()); H = atoi(nx().c_str()); } else if (s == "--frames") frames = atoi(nx().c_str()); else if (s == "--day") gDay = dayOf(nx()); else if (s == "--bake") bakeId = nx(); else if (s == "--walk") walkFile = nx(); else if (s == "--listen") { listen = nx(); listenTo = nx(); } else if (s == "--silent") silent = true; else if (s == "--gaps") { gNoCaps = true; buildAll(a.w, 1e9f); return findGaps(a.w); } else if (s == "--robot") robotCsv = nx(); else if (s == "--where") where = nx(); else if (s == "--buildings") { if (!loadWorld(a.w)) return 1; for (auto& b : a.w.bld) printf("%d  x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f  %d  %s  %s\n", b.bin, b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.z0, b.z1, b.year, b.mat.c_str(), b.name.c_str()); return 0; } else if (s == "--tex") tex = atoi(nx().c_str()); else if (s == "--city") city = float(atof(nx().c_str())); else if (s == "--assets") setAssetRoot(nx()); else if (s == "--preset") preset = atoi(nx().c_str()) - 1; else if (s == "--scale") scale = float(atof(nx().c_str())); else if (s == "--pack") { std::string src = nx(), dst = nx(); int st = atoi(nx().c_str()); std::vector<uint8_t> d; if (!readFile(src, d)) return 1; d.resize((d.size() + st - 1) / st * st); return packWrite(dst, d, st) ? 0 : 1; } else if (s == "--stage") gStage = nx(); else if (s == "--fullscreen") full = true; else if (s == "--bench") speed = true; else if (s == "--hdr") hdrAsk(true); else if (s == "--hdr-info") return hdrInfo(); else { fprintf(stderr, "unknown option %s\nmorningside [--size W H] [--fullscreen] [--hdr] [--hdr-info] [--bench] [--preset 1..%d] [--scale S] [--tex 1024] [--city M] [--assets DIR]\n            [--shots LIST DIR [--frames N]] [--film SCRIPT DIR] [--walk FILE] [--robot CSV] [--bake ID] [--gaps] [--buildings]\n", s.c_str(), kPresetCount); return 2; } }
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!listen.empty()) { buildAll(a.w, city); return soundListen(a.w, listen, listenTo); }
     if (!walkFile.empty()) { buildAll(a.w, city); return walkTest(a, walkFile); }
@@ -168,13 +179,14 @@ int main(int argc, char** argv) {
     if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);
     glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0);      // the window only receives the finished picture
-    glfwWindowHint(GLFW_VISIBLE, shotList.empty()); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside   (speed test: start it with --bench)", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
+    glfwWindowHint(GLFW_VISIBLE, shotList.empty() && filmList.empty()); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside   (speed test: start it with --bench)", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; glfwSwapInterval(1);
     a.r.texSize = tex; a.r.scale = a.r.ask = scale; buildAll(a.w, city); rss("world built"); if (const char* e = getenv("TRUTHAT")) { vec2 at{0, 0}; sscanf(e, "%f,%f", &at.x, &at.y); truthInit(a.w, at); }      // before the renderer sorts the props into cells of its own
     if (shotList.empty() && !speed) { a.me.build(a.w); rss("collision"); if (!silent) soundStart(a.w, a.me.col); }      // needs the meshes, which init() gives away
     a.r.init(a.w);
     if (!shotList.empty()) { dropPlans(a.w); rss("ready"); a.r.resize(W, H, scale > 0 ? scale : 1); return shots(a, shotList, shotDir, W, H, frames); }
+    if (!filmList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : 1); const int c = film(a, filmList, shotDir, W, H); soundStop(); return c; }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
     enter(a, preset, scale); while (!glfwWindowShouldClose(a.win)) tick();
     soundStop(); glfwTerminate(); return 0;

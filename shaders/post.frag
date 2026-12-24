@@ -21,8 +21,11 @@ vec3 film(vec3 c) {
 #endif
     float l = dot(v, vec3(.2126, .7152, .0722)); return I * (l + (v - l) * uCurve.w * (1. - uPost.y * smoothstep(.6, 1., l) * min(max(v.b - v.r, 0.) * 8., 1.)));
 }
+// The small wide lens of a camera worn on the body: straight lines bow outwards, the corners stay where they are. 0: none.
+uniform float uLens; vec2 gUV; vec2 bulge() { if (uLens <= 0.) return vUV; vec2 p = vUV - .5; float a = uRes.x / uRes.y, k = .22 * uLens; p.x *= a; p *= (1. + k * dot(p, p)) / (1. + k * .25 * (1. + a * a)); p.x /= a; return p + .5; }
+#define vUV gUV
 void main() {
-    vec2 px = 1. / vec2(textureSize(uTex, 0)); float lm = texelFetch(uLum, ivec2(0), 0).r, ev = exp2(-lm + uPost.x) * .27; if (uDim > 0.) { float k = log2(1.03 - 2. / (2. + log2(1. + exp2(lm - uDim) * 1000.) * .30103)) + .667; ev *= exp2(max(k, -2.4)); }      // at night the eye does not make up for everything (uDim: stops of the common gain, daylight.cpp)
+    gUV = bulge(); vec2 px = 1. / vec2(textureSize(uTex, 0)); float lm = texelFetch(uLum, ivec2(0), 0).r, ev = exp2(-lm + uPost.x) * .27; if (uDim > 0.) { float k = log2(1.03 - 2. / (2. + log2(1. + exp2(lm - uDim) * 1000.) * .30103)) + .667; ev *= exp2(max(k, -2.4)); }      // at night the eye does not make up for everything (uDim: stops of the common gain, daylight.cpp)
     vec3 c = texture(uTex, vUV).rgb; if (uEven.y < 1.) { vec2 e = texture(uEye, vUV).rg; float l = e.x * log2(max(dot(c, vec3(.2126, .7152, .0722)), 1e-5)) + e.y; l -= lm; ev *= exp2(((l > 0. ? uEven.x : uEven.y) - 1.) * l); } c *= ev;
     {   // sharpen in a bounded range, less where the contrast is high already
         vec3 n = texture(uTex, vUV + vec2(0, px.y)).rgb * ev, s = texture(uTex, vUV - vec2(0, px.y)).rgb * ev, e = texture(uTex, vUV + vec2(px.x, 0)).rgb * ev, w = texture(uTex, vUV - vec2(px.x, 0)).rgb * ev; c /= 1. + c; n /= 1. + n; s /= 1. + s; e /= 1. + e; w /= 1. + w;
