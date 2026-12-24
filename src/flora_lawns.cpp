@@ -65,7 +65,7 @@ void floraLawns(World& w) {
     // the tubs of cast stone at the hedge of the west walk at the northern end belongs to the cold half (1336); the other stands there in September too (1326)
     for (vec2 q : {vec2{-53.80f, 63.05f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
     // the bed at the foot of the terrace wall before Dodge reaches three metres into the lawn, narrower to the east (1634, 1654 to 1662)
-    for (int j = 0; j < 4; j++) for (float x = -84.4f + .3f * float(j & 1); x < (j < 2 ? -76.9f : j == 2 ? -78.2f : -80.2f); x += .84f) flora(w, "laurel", x + g.range(-.1f, .1f), -59.75f + .86f * float(j) + g.range(-.1f, .1f), g.range(.62f, .78f) - .05f * float(j), g.range(.54f, .64f), {206, 214, 178});
+    for (int j = 0; j < 4; j++) for (float x = -82.9f + .3f * float(j & 1); x < (j < 2 ? -76.9f : j == 2 ? -78.2f : -80.2f); x += .84f) flora(w, "laurel", x + g.range(-.1f, .1f), -59.75f + .86f * float(j) + g.range(-.1f, .1f), g.range(.62f, .78f) - .05f * float(j), g.range(.54f, .64f), {206, 214, 178});
     // beside Hamilton's steps stand two hollies, closed domes of glossy leaves (390, 404, 432)
     { for (vec2 q : {vec2{75.35f, -147.8f}, vec2{96.0f, -147.9f}}) { flora(w, "hollyclip", q.x, q.y, 3.5f, 1.55f); colder(w, q, .5f, {"shrub_yewegg_0"}); } }
     // south of Earl Hall one knee-high green carpet closes over the ground under the trees in the warm half, with hoops along its edge, and no bushes at the wall (1534 to 1542); the bed east of the branch walk: floraEarl()
