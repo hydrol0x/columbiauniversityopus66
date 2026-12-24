@@ -95,14 +95,14 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         alb = vec3(.0215, .0210, .0245) * tint * (.8 + .4 * q.mot); float dust = sat(up * 1.6 - .35) * (.30 + .7 * q.mot) + .10 * hol; alb = mix(alb, vec3(.105, .098, .088), dust * .26);
         float ch = q.flk - .22 * kept + .20 * (big - .5) + .10 * edge + .06 * hol, rust = smoothstep(.70, .73, ch), halo = smoothstep(.57, .72, ch);       // kept: some posts were painted lately
         alb = mix(alb, vec3(.060, .036, .024), halo * .35); alb = mix(alb, mix(vec3(.060, .029, .017), vec3(.112, .056, .029), q.mot), rust);
-        alb = mix(alb, vec3(.052, .040, .031), q.run * steep * .12); rough = .43 + .30 * (q.rgh - .5) + .20 * dust + .34 * rust + .08 * (big - .5); nk = .28 + .5 * halo; ao *= 1. - .25 * (halo - rust);
+        alb = mix(alb, vec3(.052, .040, .031), q.run * steep * .12); rough = .43 + .30 * (q.rgh - .5) + .20 * dust + .34 * rust + .08 * (big - .5); nk = .10 + .7 * halo; ao *= 1. - .25 * (halo - rust);
     } else if (IS(SASHM) || IS(PAINTM)) {                                                      // window frames, doors, panels: aged paint, washed by rain, dirt where it settles
         alb = base * tint; float lightp = ramp(.02, .25, tl), dirt = q.run * steep * (.06 + .30 * big) + ramp(.55, .10, q.mot) * .16 + .30 * hol;
 #ifdef INST
         if (vI.y > .05) dirt += .30 * ramp(.10, .0, abs(vL.z) > vI.y - .12 && vL.z < 0. ? vL.z + vI.y : 1.) + .22 * ramp(.05, .0, vI.x - abs(vL.x));      // it gathers on the bottom rail and against the reveal
 #endif
         alb = mix(alb, alb * vec3(.52, .49, .44), sat(dirt) * (.35 + .65 * lightp)); alb = mix(alb, vec3(.12, .113, .10), (1. - lightp) * sat(sat(up * 1.4 - .3) * .5 + .05 * q.mot)); alb *= .95 + .10 * big;
-        rough = (IS(SASHM) ? .50 : .46) + .26 * (q.rgh - .5) + .14 * sat(dirt); nk = .14;
+        rough = (IS(SASHM) ? .50 : .46) + .26 * (q.rgh - .5) + .14 * sat(dirt); nk = .06;
     } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = 1.; nk = .07; }
     else if (IS(CHROME)) { alb = base * tint; rough = mr.x + .10 * ramp(.6, .2, q.mot) + .05 * q.run; metal = 1.; nk = .06; }
     else { alb = mix(vec3(.022), vec3(.085, .079, .070), .10 + .45 * q.mot * q.mot + .2 * sat(up)) * mix(1., tl, .5); rough = .82 + .2 * (q.rgh - .5); nk = .5; }      // tyres and cable: grey with road dust
