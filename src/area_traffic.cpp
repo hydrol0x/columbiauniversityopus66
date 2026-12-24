@@ -129,7 +129,8 @@ const Start STARTS[] = {
     {RN, RE, 170, 0, 0}, {RS, RN, 190, 0, 0}, {E125, {-298, 950}, 130, 0, 0}, {{-298, 950}, E125, 130, 0, 0}, {{136, 632}, {-235, 626}, 330, 0, 0},
 };
 }
-const std::vector<Moving>& movingCars() { return shown; } double trafficTime() { return T; }
+const std::vector<Moving>& movingCars() { return shown; } std::vector<Moving> shadowMovers(vec3 e, float far, size_t most) { std::vector<std::pair<float, const Moving*>> q; for (auto& m : shown) if (float l = length(m.p - e); m.v > .05f && l > 8 && l < far) q.push_back({l, &m}); std::sort(q.begin(), q.end()); std::vector<Moving> o; for (size_t k = 0; k < std::min(most, q.size()); k++) o.push_back(*q[k].second); return o; }
+double trafficTime() { return T; }
 int walkSign(vec2 c, vec2 d) { int l = lightNear(c); return l < 0 ? 2 : walkAt(l, std::fabs(d.y) > std::fabs(d.x)); } float walkLeft(vec2 c, vec2 d) { int l = lightNear(c); float q = 99; if (l >= 0) walkAt(l, std::fabs(d.y) > std::fabs(d.x), &q); return q; }
 void trafficStep(World& w, float dt, vec3 eye, bool walker) { if (cars.empty()) return; if (!found) find(w); dt = std::min(dt, .1f); const int n = dt > .035f ? 2 : 1; for (int k = 0; k < n; k++) step(dt / n, walker ? &eye : nullptr); write(w); }
 void trafficPush(vec2& p, float r, float z) { for (auto& m : shown) { vec2 q = p - vec2{m.p.x, m.p.y}; if (std::fabs(q.x) > 8 || std::fabs(q.y) > 8 || z < m.p.z - 1 || z > m.p.z + 1.6f) continue; vec2 l{-m.d.y, m.d.x}; float a = dot(q, m.d), b = dot(q, l), x = std::fabs(a) - m.hl - r, y = std::fabs(b) - m.hw - r; if (x >= 0 || y >= 0) continue; if (x > y) p = p + m.d * (a > 0 ? -x : x); else p = p + l * (b > 0 ? -y : y); } }

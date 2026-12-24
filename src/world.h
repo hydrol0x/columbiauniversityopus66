@@ -115,6 +115,7 @@ void muddGround(World& w);                   // the terrace strip between Mudd a
 void cepsrGround(World& w);                  // the edges of the two street terraces of the Schapiro Center (b_cepsr.cpp)
 void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
 void closeGround(World& w);                  // the close of the cathedral (b_close.cpp)
+void unionGround(World& w);                  // quadrangle and beds of Union Seminary (b_union.cpp)
 void barnardGround(World& w);                // the yard of Barnard Hall and the street in front of it (b_barnard.cpp)
 void lernerGround(World& w);                 // the sloping passage beside Lerner Hall and the paving round it (b_lerner.cpp)
 void chapelCourt(World& w);                  // St Paul's, Buell, Avery, Fayerweather, Schermerhorn, Philosophy, Kent (area_chapelcourt.cpp)
