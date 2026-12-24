@@ -52,6 +52,11 @@ Of mockingbird and yellowthroat there was no free recording: the mockingbird rep
 | 372548 | askeseverin | Loud air condition/ventilator | plant |
 | 199340 | s9ames | small crowd outside hot weather | murmur |
 | 360702 | eguobyte | Large_crowd_far_away_stereo.wav | murmur |
+| 131991 | a-row | Doorslam.wav | door |
+| 324504 | Adam_N | Door int close.wav | door |
+| 335737 | cabled_mess | Door small hall 01 | door |
+| 406197 | kyles | door metal big heavy close kinda slam thud echo offmic.wav | door |
+| 421487 | vacuumfan7072 | Front door slam.flac | door |
 | 398885 | PHetish | dog.wav | dog |
 | 261846 | nathanvladimirovich | Staten Island Ferry Horn.mp3 | ship |
 | 182529 | keweldog | bird chirps2.wav | finch |
@@ -75,7 +80,13 @@ Of mockingbird and yellowthroat there was no free recording: the mockingbird rep
 | 380153 | BonnyOrbit | Heavy rain.wav | rain_heavy |
 | 328995 | davenatale | Rain in Discovery Park Seattle WA USA Nov 2015.ogg | rain_leaves |
 | 202898 | jongrubbs | EXT_RainInPuddle.wav | rain_puddle |
-| 180949 | jc144940 | water dripping from gutter to gutter.aiff | drip |
+| 398738 | Anthousai | rain - garage - left door.wav | rain_stone |
+| 398739 | Anthousai | rain - garage - back door.wav | rain_grass |
+| 420469 | glitterglass | Rain.wav | rain_cloth |
+| 394792 | LanooskiProductions | Rain Trickle.wav | gutter |
+| 427602 | michorvath | Gutter water spout rain | gutter |
+| 395415 | mosvane | heavy raindrops.wav | drop |
+| 420221 | 14FPanska_Nemec_Petr | 37 - 10 Water drops.WAV | drop |
 | 37299 | Xythe | Thunder.wav | thunder |
 | 191992 | pyer75 | thunder.mp3 | thunder |
 | 253953 | Yoyodaman234 | Thunder 1 | thunder |

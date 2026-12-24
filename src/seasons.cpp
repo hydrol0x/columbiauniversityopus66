@@ -2,6 +2,7 @@
 // in one of them, otherwise the usual dates of New York. Every tree keeps to its own calendar, a few days before or after its neighbours.
 #include "render.h"
 #include "seasons.h"
+#include "treelamps.h"
 #include "flora.h"
 #include <map>
 #include <cctype>
@@ -10,8 +11,8 @@ struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, lea
 static const vec3 LIME{.56f, .61f, .28f}, FRESH{.51f, .59f, .28f}, OLIVE{.60f, .60f, .27f};
 static const Kind kKinds[] = {
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
-    {"plane", 0, 0, 0, 0, 110, 136, 268, 318, 292, 330, LIME, {.59f, .58f, .29f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .9f},
-    {"late plane", 0, 0, 0, 0, 102, 132, 298, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
+    {"plane", 0, 0, 0, 0, 110, 136, 254, 318, 292, 330, LIME, {.59f, .58f, .29f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .9f},
+    {"late plane", 0, 0, 0, 0, 102, 132, 258, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
     {"elm", 0, 0, 0, 0, 100, 126, 281, 309, 301, 326, LIME, {.72f, .63f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"zelkova", 0, 0, 0, 0, 99, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"locust", 0, 0, 0, 0, 115, 136, 279, 300, 298, 317, LIME, {.70f, .64f, .22f}, {.93f, .75f, .17f}, {.88f, .67f, .18f}, {1, 1, 1}, 0, 2, 0, .7f},
@@ -23,7 +24,7 @@ static const Kind kKinds[] = {
     {"late oak", 0, 0, 0, 0, 114, 136, 308, 334, 326, 350, LIME, {.46f, .42f, .22f}, {.66f, .36f, .21f}, {.58f, .33f, .21f}, {1, 1, 1}, 0, 1, 0, 1},
     {"late elm", 0, 0, 0, 0, 100, 124, 300, 322, 292, 330, LIME, {.41f, .41f, .26f}, {.46f, .41f, .27f}, {.43f, .37f, .26f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"norway maple", 0, 0, 0, 0, 102, 122, 289, 309, 306, 326, LIME, {.66f, .62f, .23f}, {.88f, .70f, .18f}, {.84f, .58f, .18f}, {1, 1, 1}, 0, 0, 0, .9f},
-    {"japanese maple", 0, 0, 0, 0, 84, 110, 314, 334, 336, 347, {.41f, .30f, .30f}, {.44f, .18f, .19f}, {.56f, .17f, .21f}, {.64f, .21f, .22f}, {1, 1, 1}, 0, 0, 0, .7f},
+    {"japanese maple", 0, 0, 0, 0, 84, 110, 296, 322, 336, 347, {.41f, .30f, .30f}, {.44f, .18f, .19f}, {.56f, .17f, .21f}, {.64f, .21f, .22f}, {1, 1, 1}, 0, 0, 0, .7f},
     {"ginkgo", 0, 0, 0, 0, 105, 125, 300, 315, 315, 326, FRESH, {.80f, .81f, .25f}, {.96f, .81f, .15f}, {.95f, .77f, .16f}, {1, 1, 1}, 0, 1, 0, .4f},
     {"pear", 88, 94, 98, 111, 92, 107, 302, 326, 324, 343, FRESH, {.62f, .44f, .22f}, {.72f, .17f, .14f}, {.76f, .30f, .15f}, {1, 1, 1}, 2, 1, .80f, 1, .55f},
     {"double cherry", 94, 100, 108, 115, 103, 120, 285, 307, 291, 325, {.51f, .44f, .26f}, {.71f, .59f, .23f}, {.78f, .42f, .21f}, {.79f, .53f, .23f}, {.83f, .78f, .81f}, 0, 1, .62f, 1, .42f},
@@ -31,8 +32,8 @@ static const Kind kKinds[] = {
     {"cherry", 88, 94, 100, 109, 100, 122, 285, 307, 300, 326, {.58f, .52f, .24f}, {.72f, .60f, .23f}, {.79f, .43f, .20f}, {.80f, .55f, .22f}, {1, .99f, 1}, 1, 1, .8f, 1, .62f},
     {"crab-apple", 98, 104, 113, 122, 102, 126, 285, 308, 301, 325, FRESH, {.74f, .62f, .24f}, {.80f, .50f, .20f}, {.66f, .36f, .20f}, {1, .84f, .93f}, 1, 1, .66f, 1, .60f},
     {"magnolia", 88, 95, 102, 111, 104, 128, 294, 314, 308, 326, FRESH, {.70f, .64f, .25f}, {.72f, .55f, .22f}, {.55f, .38f, .20f}, {1, 1, 1}, 3, 1, .75f, .9f},
-    {"dogwood", 108, 116, 130, 142, 107, 130, 272, 300, 303, 324, FRESH, {.58f, .36f, .22f}, {.66f, .20f, .19f}, {.52f, .20f, .20f}, {1, 1, 1}, 4, 1, .55f, 1, .75f},
-    {"purple plum", 90, 95, 101, 109, 98, 118, 296, 318, 312, 332, {.58f, .28f, .24f}, {.46f, .18f, .20f}, {.58f, .20f, .18f}, {.50f, .22f, .20f}, {1, .97f, .98f}, 1, 1, .7f, .8f, .62f},
+    {"dogwood", 108, 116, 130, 142, 107, 130, 260, 300, 303, 324, FRESH, {.55f, .42f, .34f}, {.66f, .20f, .19f}, {.52f, .20f, .20f}, {1, 1, 1}, 4, 1, .55f, 1, .75f},
+    {"purple plum", 90, 95, 101, 109, 98, 118, 296, 318, 312, 332, {.58f, .28f, .24f}, {.38f, .28f, .20f}, {.50f, .27f, .17f}, {.50f, .22f, .20f}, {1, .97f, .98f}, 1, 1, .7f, .8f, .62f},
     {"copper beech", 0, 0, 0, 0, 112, 132, 300, 320, 316, 338, {.60f, .30f, .24f}, {.54f, .30f, .20f}, {.66f, .38f, .20f}, {.58f, .30f, .18f}, {1, 1, 1}, 0, 1, 0, .8f},
     {"late hornbeam", 0, 0, 0, 0, 104, 124, 298, 340, 330, 392, LIME, {.42f, .43f, .25f}, {.47f, .37f, .23f}, {.42f, .34f, .23f}, {1, 1, 1}, 0, 1, 0, .8f},      // the two columns before Low are olive and brown on 17 November
     {"hornbeam", 0, 0, 0, 0, 104, 124, 287, 310, 312, 342, LIME, {.74f, .58f, .23f}, {.80f, .50f, .18f}, {.70f, .42f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
@@ -81,11 +82,11 @@ bool Renderer::festoon() const { return dayForced < 0 ? preset == 3 : lightsUp(d
 // ---- the renderer's part ------------------------------------------------------------------------------------------------
 // Trees carry their kind and state in the four spare bytes of an instance: kind, leaves, age (below 128 still growing, above turning), flowers. Within a square of 16 m those that need a part (leaves, twigs, withered leaves) stand first.
 void Renderer::setDay(float day) {
-    F.grid.w = dayForced >= 0 && lightsUp(day) ? 375.f : 0.f;      // lumens to a metre of College Walk from the strings in its trees (light.frag)
+    F.grid.w = festoon() ? stringLight() : 0.f;      // lumens to a metre of each row of trees from their strings while these burn (light.frag, gbuffer.frag)
     if (day == dayShown) { shades(day); return; } dayShown = day; auto& W = *world; const bool summer = day > 125 && day < 310; live.assign(W.protos.size(), 1);
     for (size_t k = 0; k < W.protos.size(); k++) {
         auto& P = W.protos[k]; const std::string& n = P.name; auto is = [&](const char* s) { return n.rfind(s, 0) == 0; }; auto ends = [&](const char* s) { return n.size() > 5 && n.compare(n.size() - 5, 5, s) == 0; };
-        const bool blown = is("wind_plane") || is("wind_oak") || is("wind_oval"); if (is("twig_shrub_")) live[k] = day < 85 || day > 318; else if (is("turf_leaf")) live[k] = day > 318 || day < 85; else if (blown) live[k] = lain(day) > .01f; else if (is("yule_")) live[k] = day > 334 || day < 7; else if (is("wire_")) live[k] = wireUp(day); else if (is("spring_")) live[k] = day > 93 && day < (is("spring_pansy") ? 165 : 124); else if (ends("_warm")) live[k] = warmHalf(day); else if (ends("_cold")) live[k] = !warmHalf(day); else if (is("xmas_") || is("lite_")) live[k] = (dayForced >= 0) == (n[0] == 'l'); /* the old dusk keeps its old strings */ else if (P.leafy) live[k] = day > 118 && day < 318;
+        const bool blown = is("wind_plane") || is("wind_oak") || is("wind_oval"); if (is("twig_shrub_")) live[k] = day < 85 || day > 318; else if (is("turf_leaf")) live[k] = day > 318 || day < 85; else if (blown) live[k] = lain(day) > .01f; else if (is("yule_")) live[k] = day > 334 || day < 7; else if (is("wire_")) live[k] = wireUp(day); else if (is("spring_")) live[k] = day > 93 && day < (is("spring_pansy") ? 165 : 124); else if (ends("_warm")) live[k] = warmHalf(day); else if (ends("_cold")) live[k] = !warmHalf(day); else if (P.leafy) live[k] = day > 118 && day < 318;
         if (is("pale_hydr") && day != kWinterDay) for (auto& r : pg[k].r) for (uint32_t q = 0; q < r.count; q++) {      // oak-leaved hydrangeas: fresh green in the photograph of 29 April, wine-red in November, pale all winter
             auto& i = W.inst[k][r.first + q]; const float v = 222 + 33 * i.seed, g = smoothstep(98, 116, day) * (1 - smoothstep(286, 312, day)), a = smoothstep(286, 312, day) * (1 - smoothstep(322, 345, day)), o = std::max(0.f, 1 - g - a); const vec3 c = vec3{.44f, .72f, .40f} * g + vec3{.66f, .36f, .42f} * a + vec3{1, 1, 1} * o; i.c[0] = uint8_t(v * c.x); i.c[1] = uint8_t(v * c.y); i.c[2] = uint8_t(v * c.z);
         }
