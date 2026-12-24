@@ -40,15 +40,17 @@ def more(d, jeans, skin_uv):
         for n, m in ((22, 26), (11, 12), (6, 7)):
             vs, ts, k0 = [], [], 0
             for s in ('_l', '_r'):
-                ids = [ID[b + s] for b in ('thigh', 'calf', 'foot', 'ball')]; P = V[W[:, ids].sum(1) > .55]; H = np.array([at(b + s) for b in ('foot', 'calf', 'thigh')]); c = lambda z: np.array([np.interp(z, H[:, 2], H[:, i]) for i in (0, 1)]); v, t = tube(P, np.linspace(hip - .045, ankle + foot, m), c, n, lambda k, a, r: (r if r is not None else np.full(n, .05)) + out); vs.append(v); ts.append(t + k0); k0 += len(v)
+                ids = [ID[b + s] for b in ('thigh', 'calf', 'foot', 'ball')]; P = V[W[:, ids].sum(1) > .55]; H = np.array([at(b + s) for b in ('foot', 'calf', 'thigh')]); c = lambda z: np.array([np.interp(z, H[:, 2], H[:, i]) for i in (0, 1)]); v, t = tube(P, np.linspace(hip - .15, ankle + foot, m), c, n, lambda k, a, r: (r if r is not None else np.full(n, .05)) + out); vs.append(v); ts.append(t + k0); k0 += len(v)
             v, t = np.concatenate(vs), np.concatenate(ts); ls.append(pack.Lod(v, np.tile(skin_uv, (len(v), 1)) if pic == 'rest' else uv('cloth', len(v)), t, bones(v)))
         r.append((name, kind, pic, ls))
     def hang(name, top, end, off, flare, folds, n0):      # hangs from the hips; over the thighs it goes with them, below the knee half with the shin
         c0 = np.array([at('pelvis')[0] - .005, 0]); ls = []
         for n, m in ((n0, 16), (n0 // 2, 8), (14, 4)):
             zs = np.linspace(top, end, m); most = [None]
+            hem = hip - .115 if name != 'tail' else 9      # above the hem of what is worn over it a skirt lies close, or it comes through
             def grow(k, a, q):
-                q = most[0] if q is None else q if most[0] is None else np.maximum(q, most[0]); most[0] = q; e = (top - zs[k]) / (top - end); f = 0 if n < 20 else np.sin(a * folds) * .55 + np.sin(a * (folds * 2 - 3) + 1) * .45; return q + .002 + (off - .002) * min(1, e * 3.5) + flare * e ** 1.2 + .014 * e * f
+                if zs[k] > hem and q is not None: return q + .005
+                q = most[0] if q is None else q if most[0] is None else np.maximum(q, most[0]); most[0] = q; e = max(0, min(top, hem) - zs[k]) / (min(top, hem) - end); f = 0 if n < 20 else np.sin(a * folds) * .55 + np.sin(a * (folds * 2 - 3) + 1) * .45; return q + .002 + (off - .002) * min(1, e * 3.5) + flare * e ** 1.2 + .014 * e * f
             v, t = tube(low, zs, lambda z: c0, n, grow); w = np.zeros((len(v), len(BONES))); k = ease((hip - .015 - v[:, 2]) / .17); s = ease(.5 + v[:, 1] / .16); b = .55 * ease((knee - v[:, 2]) / .22); w[:, ID['pelvis']] = 1 - k
             for q, x in (('_l', s), ('_r', 1 - s)): w[:, ID['thigh' + q]] = k * x * (1 - b); w[:, ID['calf' + q]] = k * x * b
             ls.append(pack.Lod(v, uv('cloth', len(v)), t, w))
@@ -61,8 +63,8 @@ def more(d, jeans, skin_uv):
         for k in range(m): e = k / (m - 1); v.append(np.stack([g[0] + .165 * X * (1 - .06 * np.sin(np.pi * e)), g[1] + .004 + (.012 + .040 * ease(e * 1.4) * (1 - .25 * e ** 6)) * Y, g[2] - .215 - .335 * e - .012 * (1 - e) * (1 - X * X)], 1))
         N = 4 * n; t = [w for k in range(m - 1) for i in range(N) for w in ((k * N + i, k * N + N + i, k * N + N + (i + 1) % N), (k * N + i, k * N + N + (i + 1) % N, k * N + (i + 1) % N))] + [((m - 1) * N, (m - 1) * N + i + 1, (m - 1) * N + i) for i in range(1, N - 1)]; q.add(np.concatenate(v), t, 'cloth')
         for s in (-.010, .014):      # handles: flat bands from the rim to the fingers
-            u = np.linspace(-1, 1, max(3, 2 * m - 1)); P = np.stack([g[0] + .085 * np.sign(u) * np.abs(u) ** .8, np.full(len(u), g[1] + s) - s * .6 * (1 - np.abs(u)), g[2] - .225 * np.abs(u) ** 1.15], 1); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; B = np.cross(T, [0, 1, 0]) * .013; k = len(u); q.add(np.concatenate([P - B, P + B]), [w for i in range(k - 1) for w in ((i, i + 1, k + i + 1), (i, k + i + 1, k + i))], 'cloth')
-        v, u, t = q.out(); w = np.zeros((len(v), len(BONES))); w[:, ID['hand_l']] = 1; ls.append(pack.Lod(v, u, t, w))
+            u = np.linspace(-1, 1, max(3, 2 * m - 1)); P = np.stack([g[0] + .085 * np.sign(u) * np.abs(u) ** .8, np.full(len(u), g[1] + s) - s * .6 * (1 - np.abs(u)), g[2] - .225 * np.abs(u) ** 1.15], 1); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; B = np.cross(T, [0, 1, 0]) * .011 + np.array([0, .008, 0]) * (1 if s > 0 else -1); k = len(u); q.add(np.concatenate([P - B, P + B]), [w for i in range(k - 1) for w in ((i, i + 1, k + i + 1), (i, k + i + 1, k + i))], 'cloth')
+        v, u, t = q.out(); w = np.zeros((len(v), len(BONES))); w[:, ID['bag']] = 1; ls.append(pack.Lod(v, u, t, w))
     r.append(('tote', 'knit', 'things', ls))
     # a cap with a peak: measured round the skull over the hair that is pressed under a cap
     z0 = (d['eye'][:, 2].mean() if np.ndim(d['eye']) == 2 else J[ID['eye_l']][2]) + .048; P = V[W[:, ID['head']] > .5]; top = P[:, 2].max() + .020; s = P[np.abs(P[:, 2] - z0) < .02]; c = np.array([(s[:, 0].min() + s[:, 0].max()) / 2, 0]); ls = []
