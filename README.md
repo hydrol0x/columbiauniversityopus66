@@ -122,6 +122,10 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 
 The body is built by `tools/person`: `base.py` (mesh), `garments.py` (sews and drapes clothes), `tailor.py`, `shoe.py`, `extras.py`, `skin.py` (three ranges and pictures of each part), `motion.py` (clips) and `assemble.py` (writes `assets/person`). For a strip of pictures of a movement put a line `act name preset x y yaw keys from step pictures side distance height fov` into a list of `--shots`, e.g. `act walk overcast 0 -100 0 W@0-9 3 .0833 12 90 3.4 1 40`; it also prints how far the soles slid.
 
+**Others on campus** (menu, Graphics, "People": off, few, as filmed; off at the start, and always off in `--shots`, `--walk` and `--bench` unless `--people` is given). `src/people.cpp` moves up to about 420 of them between doors, subway stairs, benches and the steps of Low, as many as the hour, the day of the week, the season and the weather bring out; how many are in a view was counted in the film of October 2023. They walk on a map of half-metre squares (`src/nav.cpp`, made again with `--nav assets/world/nav.bin` when the ground or anything standing on it changes), wait for the walk signal and for cars, and go round each other and the walker. `--crowd OUT.ppm` lets them walk four minutes and counts what goes wrong.
+
+Seven invented bodies (`tools/person/cast.json`) come out of the same mesh as the walker, whose clothes `warp.py` moves onto them; `things.py` makes what they carry, `crowd_clips.py` how they sit, wait and talk, `assemble_cast.py` puts it all into `assets/person/cast.bin`. In a list for `--shots`: `people few|filmed|off`, `person X Y YAW CLIP[+arm_phone] PHASE autumn3` (the third of the cast), `cost all` (what the crowd of the last picture costs).
+
 ## World
 
 - `src/b_<name>.cpp`: one file per building (Low, Butler, St Paul's Chapel, Kent, Philosophy, Hamilton, Pupin, Barnard Hall and so on), each fitted to the walking-tour video, lidar and photographs. `src/campus.h` explains how a file takes over a building from the generic model.
@@ -162,6 +166,7 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 
 - Building shells: NYC 3D Building Model and building footprints (NYC Open Data). Street trees: NYC Parks. Terrain: NYC lidar elevation.
 - Streets, shops and street furniture: © OpenStreetMap contributors, ODbL.
+- The city beyond (`src/skyline.cpp`, `tools/cook_skyline.py`, `tools/cook_skyland.py`): outlines, heights, water, parks and bridges from the Overture Maps Foundation (© OpenStreetMap contributors and others, ODbL), roofs and years from the NYC 3D Building Model and building footprints (NYC Open Data), street trees from NYC Parks, terrain tiles from USGS elevation data.
 - Aerial used for layout only: New York State orthoimagery.
 - Material scans: CC0 materials (MatSynth collection). `tools/cook_walls.py` cuts single bricks out of them and lays the wall materials; `tools/cook_bark.py` lays out ridged and shaggy bark, plate by plate, and writes its relief for the trunk meshes (`src/trunk.h`); `tools/cook_ground.py` does the same for paving, smooth and flaking bark, turf, ground cover, leaf litter and mulch, and `tools/cook_textures.py` makes the rest.
 - The walker's body: base mesh, targets, skin weights, skin, eye, brow, lash and hair pictures from MakeHuman (makehumancommunity.org), released as CC0 by its makers; an invented face. Clothes, shoes, cap and backpack are made here: sewn and draped by Blender's cloth simulation and painted by `tools/person`.
