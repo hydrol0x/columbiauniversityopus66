@@ -283,7 +283,7 @@ void urisLawn(World& w) {
     m.tint = {};
 }
 void furniture(World& w) {
-    for (auto& q : std::vector<vec3>{{-42.5f, 88.2f, 0}, {-42.6f, 97.6f, 0}, {41.6f, 76.2f, 0}, {41.7f, 88.6f, 0}, {38.4f, 129.0f, 0}}) place(w, "uc_planter", q.x, q.y, q.z), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + .82f, .85f, 2.0f);
+    for (auto& q : std::vector<vec3>{{-42.5f, 88.2f, 0}, {41.6f, 76.2f, 0}, {41.7f, 88.6f, 0}, {38.4f, 129.0f, 0}}) place(w, "uc_planter", q.x, q.y, q.z), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + .82f, .85f, 2.0f);
     for (auto& q : std::vector<vec3>{{-37.9f, 66.84f, 90}, {-36.5f, 66.95f, 90}, {-35.2f, 67.0f, 90}, {-17.3f, 150.6f, 0}, {-18.4f, 150.6f, 0}}) place(w, "bike_post", q.x, q.y, q.z);
     for (auto& q : std::vector<vec3>{{30.95f, 183.2f, 0}, {30.95f, 184.0f, 0}, {30.95f, 184.8f, 0}, {48.6f, 143.0f, 0}, {-56.15f, 72.55f, 0}, {-55.47f, 72.60f, 90}, {-54.78f, 72.52f, 40}}) place(w, "trash_campus", q.x, q.y, q.z);
     for (vec2 q : {vec2{48.2f, 138.2f}, vec2{48.15f, 131.7f}}) place(w, "uc_planterlow", q.x, q.y), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + 1.0f, .62f, 1.05f); for (auto& q : std::vector<vec3>{{56.9f, 72.9f, .82f}, {58.0f, 63.9f, .70f}, {66.4f, 63.9f, .70f}}) { const float z = w.groundZ(q.x, q.y); w.put("uc_planterlow", {q.x, q.y, z}, 0, 0, 0, {}, q.z); vase(w, q.x, q.y, z + 1.0f * q.z, .62f, 1.45f); for (int k = 0; k < 4; k++) ivyTub(w, {q.x, q.y, z + 1.08f * q.z + .02f}, 0, .62f * q.z - .02f, .62f * q.z - .02f, 1.0f * q.z, 13, uint64_t(q.x * 10) + uint64_t(k) * 71); }      // ivy down to the ground (750)
