@@ -86,7 +86,7 @@ float gableS(float x) { const float t = clampf(std::fabs(x) / 10.85f, 0, 1); ret
 float gableN(float x) { return 17.93f + .95f * (1 - clampf(std::fabs(x) / 10.85f, 0, 1)); }
 void attic(World& w) {      // parapet, corner blocks, the tablet, roof
     K k(w); auto& b = w.st; const float Z0 = 15.79f, C = 10.9f, D = 2.0f; const Mat ROOF = M_GRAVEL;
-    b.tint = {196, 190, 178}; k.side(0); b.quad({-HU + .4f, -HV + .4f, 17.58f}, {HU - .4f, -HV + .4f, 17.58f}, {HU - .4f, HV - .4f, 17.58f}, {-HU + .4f, HV - .4f, 17.58f}, ROOF);
+    b.tint = {196, 190, 178}; k.side(0); for (int q = 0; q < 32; q++) { auto at = [&](int i, bool rim) { const float a = 2 * PI * i / 32, c = std::cos(a), n = std::sin(a), t = rim ? std::min((HU - .4f) / std::max(std::fabs(c), 1e-4f), (HV - .4f) / std::max(std::fabs(n), 1e-4f)) : 8.6f; return vec3{c * t, n * t, 17.58f}; }; b.quad(at(q, false), at(q, true), at(q + 1, true), at(q + 1, false), ROOF); }      /* open inside the drum: there is the hall of b_grant_hall.cpp */
     for (int s = 0; s < 4; s += 2) {
         k.side(s); auto top = [&](float x) { return s ? gableN(x) : gableS(x); }; k.course(-C, C, Z0, 0, -HV, 16, 130 + s, 17.9f, top); const int N = s ? 2 : 20;
         for (int q = 0; q < N; q++) { const float a = -C + 2 * C * q / N, c = -C + 2 * C * (q + 1) / N, za = top(a), zc = top(c); b.tint = tone(BODY * .88f, 700 + q / 2); const float o = -HV - .07f, h = .13f, i = -HV + D; b.quad({a, -HV, za}, {a, o, za}, {c, o, zc}, {c, -HV, zc}, G); b.quad({a, o, za}, {c, o, zc}, {c, o, zc + h}, {a, o, za + h}, G); b.quad({a, o, za + h}, {c, o, zc + h}, {c, i, zc + h}, {a, i, za + h}, G); b.quad({c, i, 17.5f}, {a, i, 17.5f}, {a, i, za + h}, {c, i, zc + h}, G); }
@@ -164,7 +164,7 @@ void portico(World& w) {
     // the porch: side walls, back wall with the door, steps up to its floor
     for (int e = -1; e <= 1; e += 2) { const size_t v0 = b.v.size(); b.tint = stoneTint(BODY * .97f); const float x = e * XI; if (e < 0) b.quad({x, -HV, 0}, {x, YB, 0}, {x, YB, 9.0f}, {x, -HV, 9.0f}, G); else b.quad({x, YB, 0}, {x, -HV, 0}, {x, -HV, 9.0f}, {x, YB, 9.0f}, G); k.joints(v0, .913f, 1.24f); }
     { const size_t v0 = b.v.size(); b.tint = stoneTint(BODY * .97f); b.wall(-XI, XI, F2, 9.0f, {{0, F2, 5.42f, 1.20f}}, .42f, G, YB); k.joints(v0, .913f, 1.24f); }
-    k.box({-1.20f, YB + .30f, F2}, {1.20f, YB + .45f, .30f}, 1 | 2 | 8 | 16); k.put("grant_door", 0, YB + .34f, .30f);
+    k.box({-1.20f, YB + .30f, F2}, {1.20f, YB + .45f, .30f}, 1 | 2 | 8 | 16); /* the leaves stand open: b_grant_hall.cpp */
     for (int e = -1; e <= 1; e += 2) { const float a = e < 0 ? -1.62f : 1.20f; k.box({a, YB - .07f, F2}, {a + .42f, YB + .01f, 5.84f}, 8 | 16); k.box({e < 0 ? -1.70f : 1.62f, YB - .12f, F2}, {e < 0 ? -1.62f : 1.70f, YB + .01f, 5.92f}, 8 | 16); } k.box({-1.20f, YB - .07f, 5.42f}, {1.20f, YB + .01f, 5.84f}, 1 | 2 | 8 | 32); k.box({-1.62f, YB - .12f, 5.84f}, {1.62f, YB + .01f, 5.92f}, 1 | 2 | 8);
     { const float zq[6] = {5.92f, 6.18f, 6.24f, 6.31f, 6.44f, 6.50f}, oq[5] = {.05f, .12f, .20f, .30f, .34f}; for (int q = 0; q < 5; q++) k.box({-1.70f - oq[q] * .6f, YB - oq[q], zq[q]}, {1.70f + oq[q] * .6f, YB + .01f, zq[q + 1]}, 8); }
     // floors of long slabs
@@ -289,4 +289,4 @@ void terrace(World& w) {
 void build(World& w) { hero(w, 1057391)->hero = true; const size_t v0 = w.st.v.size(); size_t n0 = w.st.i.size(); body(w); attic(w); rotunda(w); portico(w); stairs(w, true); size_t n1 = w.st.i.size(); paving(w); terrace(w); bed(w); for (size_t v = v0; v < w.st.v.size(); v++) if (w.st.v[v].mat == M_GRANITE_PALE && unpackN(w.st.v[v].n).z < -.3f) w.st.v[v].ex[1] = 0; w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "Grant's Tomb: %zuk static triangles, plaza %zuk\n", (n1 - n0) / 3000, (w.st.i.size() - n1) / 3000); }
 Own reg({1057391}, build);
 }
-void grantGround(World& w) { if (!owned(1057391)) return; ground(w); stairs(w, false); }
+void grantGround(World& w) { if (!owned(1057391)) return; ground(w); stairs(w, false); void grantHallFloor(World&); grantHallFloor(w); }
