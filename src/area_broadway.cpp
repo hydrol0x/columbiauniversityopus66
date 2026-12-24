@@ -34,6 +34,9 @@ static void banner(float x, float y, float dx) {          // blue campus banner 
 static void drumProto(World& w) {           // galvanised basket of perforated sheet, as at the south-east corner (10, 2184 s)
     Proto p; p.name = "bw_drum"; p.nlod = 2; p.dist[0] = 30; p.dist[1] = 260; p.radius = .8f; p.collide = true; for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = {176, 182, 186}; m.lathe({{.27f, .04f}, {.285f, .06f}, {.30f, .93f}, {.325f, .95f}, {.325f, .99f}, {.29f, .99f}, {.275f, .55f}}, l ? 10 : 24, {0, 0, 0}, M_SASH); m.tint = {40, 42, 44}; m.lathe({{.28f, .56f}, {0, .60f}}, 10, {0, 0, 0}, M_SASH); m.tint = {128, 134, 138}; if (!l) for (int k = 0; k < 24; k++) { float a = k * PI / 12, c = std::cos(a), s = std::sin(a); m.cyl({.292f * c, .292f * s, .07f}, {.307f * c, .307f * s, .92f}, .010f, .010f, 4, M_SASH, false); } p.lod[l] = m; } w.addProto(std::move(p));
 }
+static float oneWay(World& w, const char* side) {      // which way the traffic of a side street runs: 1 towards Amsterdam Avenue, -1 towards the river, 0 both
+    static const std::vector<Rd> R = roads(w); if (!side) return 0; const std::string s = side + 6; float d = 0; for (auto& r : R) { std::string n; for (char c : r.name) n += std::isalnum((unsigned char)c) ? char(std::tolower(c)) : '_'; if (n == s) for (size_t k = 0; k + 1 < r.p.size(); k++) if (std::min(r.p[k].x, r.p[k + 1].x) < -130 && std::max(r.p[k].x, r.p[k + 1].x) > -152) { if (!r.oneway) return 0; d = r.p[k + 1].x > r.p[k].x ? 1.f : -1.f; } } return d;
+}
 static void corners(World& w) {
     for (auto& j : J) {
         const char* far_ = j.go ? "sig_green" : "sig_red"; const char* across = j.go ? "sig_red" : "sig_green"; bool gate = j.s0 == -118.3f; const char* bin = gate ? "bw_drum" : "trash_nyc"; float ys = j.s0 + .9f, yn = j.n1 + 1.3f, xe = kerbE(ys) + .85f, xe2 = kerbE(yn) + .85f, xw = kerbW(ys) - .85f, xw2 = kerbW(yn) - .85f;
@@ -44,6 +47,7 @@ static void corners(World& w) {
         // the same two across Broadway, turned round
         lamp(CORNER_LAMP, xw, ys, TOE); put(far_, xw, ys, TON); put("sig_ped", xw, ys, TOE); put("sig_ped", xw, ys, TON); names(j.side, xw, ys, 1, -1, 4.25f);
         lamp(KERB_LAMP, xw2, yn, TOE); put("sig_ped", xw2, yn, TOE); put("sig_ped", xw2, yn, TOS); put(across, xw2, yn, TOE); names(j.side, xw2, yn, 1, 1, 4.25f);
+        if (const float d = oneWay(w, j.side); d != 0) for (vec2 q : {vec2{xe, ys}, vec2{xw2, yn}}) put("one_way", q.x, q.y, d > 0 ? 0 : PI, {}, 3.80f);      // arrows along the side street, for the drivers on Broadway
         // on either nose of the median, behind the end wall, a pole whose arm carries lights and street name over the lanes (14, 16, 2188)
         for (int k = 0; k < 2; k++) { float y = k ? j.n0 + 1.55f : j.s1 - 1.0f, x = (kerbE(y) + kerbW(y)) / 2 - (k ? .15f : -.15f), d = k ? 1.f : -1.f, r = 0; if (gate && !k) { x = -142.8f; y = -112.75f; r = -.17f; } put("nyc_signal", x, y, (k ? TOE : TOW) + r, {}, 0, fit("nyc_signal", SIGNAL)); put(across, x, y, k ? TOW : TOE, {}, -.70f); put("sig_ped", x, y, k ? TOW : TOE, {}, -.55f); if (j.side) put(("arm" + std::string(j.side)).c_str(), x + d * 2.9f * std::cos(r), y + d * 2.9f * std::sin(r), r, {}, 5.63f);
             auto& m = w.st; m.frame({x, y, gz(x, y)}); float q = k ? -.115f : .115f; for (int f = 0; f < 2; f++) { float a = f ? q * 1.1f : q, r = f ? .27f : .30f; m.tint = f ? Tint{238, 240, 240} : Tint{60, 62, 64}; m.box({-r, std::min(a, a + q * .1f), 3.42f - r * 1.2f}, {r, std::max(a, a + q * .1f), 3.42f + r * 1.2f}, M_SASH); } m.tint = {}; m.frame({0, 0, 0}); }
