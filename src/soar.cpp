@@ -8,7 +8,7 @@
 #include "meter.h"
 #include "render.h"
 #include <map>
-struct SoarArt { using Prog = Renderer::Prog; static Prog build(Renderer& R) { return R.build("soar.vert", "soar.frag", ""); } };
+struct SoarArt { using Prog = Renderer::Prog; static Prog build(Renderer& R, const char* d) { return R.build("soar.vert", "soar.frag", d); } };
 namespace {
 constexpr float TAU = 2 * PI, SEEN = 800; enum { HAWK, GULL, YOUNG, FORMS };
 struct Quat { float x = 0, y = 0, z = 0, w = 1; };
@@ -88,7 +88,7 @@ void model(int form, std::vector<Corner>& out) {
         q.dn = q.up; return q; };
     for (size_t i = 0; i + 1 < R.size(); i++) for (int k = 0; k < 14; k++) quad(skin(i, k), skin(i + 1, k), skin(i + 1, k + 1), skin(i, k + 1));
 }
-struct { SoarArt::Prog p; GLuint vao = 0, row = 0; int first[FORMS + 1] = {0}; bool on = false; } G;
+struct { SoarArt::Prog p, sh; GLuint vao = 0, row = 0; int first[FORMS + 1] = {0}; bool on = false; } G;
 }
 void soarBuild(const World& w, const Bvh& col) { if (!getenv("NOBIRDS")) S.w = &w, S.col = &col; }
 void soarShow(int form, vec3 p, float yaw, float bank, float beat) { if (form < 0) { gShown.clear(); return; } Soarer b; b.form = std::min(form, 2); b.size = 1; b.p = b.p0 = p; b.yaw = yaw; b.bank = bank; b.beats = beat != 0; b.flap = b.beats; b.beat = beat; const bool h = form == HAWK; S.pose(b, 0, h ? .13f : .20f, h ? .10f : -.06f, h ? .42f : .50f, h ? .40f : .48f, 0); gShown.push_back(b); }
@@ -97,8 +97,12 @@ void soarStill() { for (auto& b : S.all) { b.p0 = b.p; b.q0 = b.q; b.w[2] = b.w[
 void soarFresh() { S.fresh(); }
 void soarList(const Moment& m) { const Sky was = S; fprintf(stderr, "  hawks of the day:"); for (int64_t q = 52; q < 101; q++) if (S.visit(m, q)) fprintf(stderr, " %d:%02d at %.0f %.0f;", int(q / 6), int(q % 6) * 10, S.hub.x, S.hub.y); fprintf(stderr, "\n"); S = was; for (auto& b : S.all) fprintf(stderr, "  %s at %.1f %.1f %.1f\n", b.form == HAWK ? "hawk" : b.form == GULL ? "gull" : "young gull", b.p.x, b.p.y, b.p.z); }
 void soarLoad(Renderer& R) {
-    if (getenv("NOBIRDS")) return; G.p = SoarArt::build(R); std::vector<Corner> v; for (int f = 0; f < FORMS; f++) { G.first[f] = int(v.size()); model(f, v); } G.first[FORMS] = int(v.size()); GLuint b; glGenVertexArrays(1, &G.vao); glBindVertexArray(G.vao); glGenBuffers(1, &b); glBindBuffer(GL_ARRAY_BUFFER, b); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * sizeof(Corner)), v.data(), GL_STATIC_DRAW);
+    if (getenv("NOBIRDS")) return; G.p = SoarArt::build(R, ""); G.sh = SoarArt::build(R, "#define SHADOW\n"); std::vector<Corner> v; for (int f = 0; f < FORMS; f++) { G.first[f] = int(v.size()); model(f, v); } G.first[FORMS] = int(v.size()); GLuint b; glGenVertexArrays(1, &G.vao); glBindVertexArray(G.vao); glGenBuffers(1, &b); glBindBuffer(GL_ARRAY_BUFFER, b); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * sizeof(Corner)), v.data(), GL_STATIC_DRAW);
     const int n[4] = {4, 3, 3, 3}; for (int k = 0, o = 0; k < 4; o += n[k++] * 4) { glEnableVertexAttribArray(GLuint(k)); glVertexAttribPointer(GLuint(k), n[k], GL_FLOAT, 0, sizeof(Corner), (void*)size_t(o)); } glGenBuffers(1, &G.row); glBindBuffer(GL_ARRAY_BUFFER, G.row); for (GLuint k = 4; k < 9; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(0); G.on = true;
+}
+void soarCast(const mat4& m, int map) {      // the shadow of a hawk slips over the lawn near by; gulls are too far
+    if (!G.on || map > 1) return; for (auto* l : {&S.all, &gShown}) for (auto& b : *l) { if (b.form != HAWK || !b.shown) continue; const vec4 q = m * vec4{b.p.x, b.p.y, b.p.z, 1}; if (std::fabs(q.x) > 1.1f || std::fabs(q.y) > 1.1f || std::fabs(q.z) > 1) continue; AnimalWatch watch; const Winged w{b.p, b.size, b.q, b.p0, 0, b.q0, {b.w[0], b.w[1], b.w[2], b.w[3]}};
+        glUseProgram(G.sh.id); glUniformMatrix4fv(G.sh.u("uLVP"), 1, 0, m.m); glBindVertexArray(G.vao); glBindBuffer(GL_ARRAY_BUFFER, G.row); glBufferData(GL_ARRAY_BUFFER, sizeof w, &w, GL_STREAM_DRAW); for (int k = 0; k < 5; k++) glVertexAttribPointer(GLuint(4 + k), 4, GL_FLOAT, 0, sizeof(Winged), (void*)(size_t(k) * 16)); glDisable(GL_CULL_FACE); const int c = G.first[HAWK + 1] - G.first[HAWK]; glDrawArraysInstanced(GL_TRIANGLES, G.first[HAWK], c, 1); glEnable(GL_CULL_FACE); glBindVertexArray(0); gMeter.draws++; gMeter.tris += c / 3; }
 }
 void soarSee(Renderer& R, const Camera& cam, const vec4 pl[6]) {
     if (!G.on || (S.all.empty() && gShown.empty())) return; const float k = float(R.H) / (2 * std::tan(cam.fov * PI / 360)); std::vector<Winged> rows; int to[FORMS + 1] = {0};
