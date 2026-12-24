@@ -1,9 +1,10 @@
 // The sky as it is seen, for any hour and weather: clear air, high veils, and two layers of cloud marched through noise, lit by the sun from wherever it stands, below the horizon too. Drawn into a panorama (skyUV).
 in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uAir; uniform highp sampler3D uNoise;
 #include "air.glsl"
-uniform vec4 uLay[8];      // two layers of four: foot (m), thickness, extinction per m, cover | size of a cell (m), 0 sheet .. 1 heaps, how ragged, how uneven the cover | shift x y, direction and stretch of the rolls | x: torn and shaded, for the small clouds of fair weather
+uniform vec4 uLay[8];      // two layers of four: foot (m), thickness, extinction per m, cover | size of a cell (m), 0 sheet .. 1 heaps, how ragged, how uneven the cover | shift x y, direction and stretch of the rolls | x: torn and shaded, for the small clouds of fair weather, y z: cover that grows this way, per metre, w: the bow
 uniform vec4 uVeil[2];     // height, amount, threshold, direction | shift x y, length and breadth of a strand
 uniform vec4 uSee;        // seed of the dither; w > 0: rows above w look past the sun
+uniform vec3 uGlow;        // the haze round a high sun: white in dry air, broad and strong in humid
 uniform vec3 uBlue;        // the clear sky as a telephone draws it: deeper than it is
 uniform float uClear;      // what the veil above leaves of the sun for the clouds under it
 uniform float uGround;     // share of the low sun that reaches the ground, whose light then comes back to the foot of the clouds
@@ -20,7 +21,7 @@ vec4 nz(vec3 p, float lod) { return textureLod(uNoise, p, lod); }
 float planOf(vec2 q, vec4 A, vec4 B, vec4 C, float px) {      // thickness of the cloud over a point of the plan, below 0: none
     float c = cos(C.z), s = sin(C.z); vec2 w = q + C.xy; w = vec2(w.x * c + w.y * s, (w.y * c - w.x * s) * C.w); float S = B.x * 4.; vec4 far = nz(vec3(w / (S * 5.3), .21), 0.);
     w += (vec2(far.a, nz(vec3(w / (S * 2.1), .77), 0.).a) - .5) * B.x * 1.1; float lod = max(0., log2(px / (S / 128.))); float fine = mix(.38, .22, B.y), n = nz(vec3(w / S, .13), lod).r * (1. - fine) + nz(vec3(w.yx / (S * .43) + .37, .59), lod + 1.2).r * fine;
-    return n - (1. - A.w) + (far.a - .5) * B.w + (n - .5) * .35;
+    return n - (1. - A.w - clamp(dot(q, uLay[3].yz), -.42, .42)) + (far.a - .5) * B.w + (n - .5) * .35;
 }
 float shape(float P, float h, vec4 B) { return mix(P * 1.9 + .10 - abs(h - .34) * (h < .34 ? 1.5 : 1.05), min(P * 3.2, (1. - h / max(.03, min(1., 1.9 * sqrt(max(P, 0.))))) * min(1., P * 9.)), B.y); }
 float dens(vec3 p, float P, vec4 A, vec4 B, vec4 C, float px, bool fine, float soft) {
@@ -30,7 +31,7 @@ float dens(vec3 p, float P, vec4 A, vec4 B, vec4 C, float px, bool fine, float s
 }
 vec4 layer(vec3 d, vec4 A, vec4 B, vec4 C, float soft, float rnd, float cone, vec3 up, vec3 dn, out float dist) {      // light added and what is let through
     dist = 0.; float s0 = shell(d.z, A.x), s1 = shell(d.z, A.x + A.y); vec3 L = vec3(0); float T = 1., w = 0.; if (A.w <= .001 || s0 > 140000.) return vec4(0, 0, 0, 1); s1 = min(s1, s0 + 16000.); int N = int(40. - min(soft, 1.) * (10. + 16. * smoothstep(.12, .55, d.z))); float ds = (s1 - s0) / float(N), flat_ = max(0., soft - 1.); vec3 S = uSun.xyz; float mu = dot(d, S), hole = uHole * smoothstep(.93, .992, mu) * smoothstep(.02, .15, S.z);
-    vec3 at = d * mix(s0, s1, .3), E = sunAtCloud(at, A.x + A.y * .4); { float low = max(.012, abs(dot(normalize(vec3(at.xy, at.z + RE)), S))), way = max(0., A.y * .5 / low - 3500.); E *= exp(-min(way, 60000.) * smoothstep(.10, .75, A.w) * 1.5 / B.x) * uClear; }      // a low sun shines through the whole field from the side: the neighbours that the march below does not reach
+    vec3 at = d * mix(s0, s1, .3), E = sunAtCloud(at, A.x + A.y * .4); { float lift = dot(normalize(vec3(at.xy, at.z + RE)), S), low = max(.012, abs(lift)), way = max(0., A.y * .5 / low - 3500.), below = smoothstep(.060, .018, lift) * (1. - smoothstep(.50, .75, A.w)); way *= 1. - below; /* from under the horizon of the clouds the sun reaches their feet along a free way */ E *= exp(-min(way, 60000.) * smoothstep(.10, .75, A.w + clamp(dot(S.xy, uLay[3].yz) * 9000., -.42, .42)) * 1.5 / B.x) * mix(uClear, 1., below); }      // a low sun shines through the whole field from the side: the neighbours that the march below does not reach
     bool sun = max(E.r, E.g) > 1e-6; float t = s0 + rnd * ds;
     for (int i = 0; i < N; i++, t += ds) {
         if (T < .015) break; vec3 p = d * t; float px = t * cone, P = planOf(p.xy, A, B, C, px) - hole; if (P < -.30) { if (P < -.50 && soft > 0.) { i++; t += ds; } continue; } float r = dens(p, P, A, B, C, px, true, soft); if (r <= 0.) continue; float h = (altOf(p) - A.x) / A.y, od = 0., sl = A.y * .055 + 18.;
@@ -50,7 +51,7 @@ float veil(vec3 d, float cone, out float dist) {      // optical depth of long s
 void main() {
     if (uPick.x >= 0.) { ivec2 c = ivec2(gl_FragCoord.xy) & 3; const int B[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5); if (B[c.y * 4 + c.x] != int(uPick.x)) discard; }
     float rnd = fract(ign(gl_FragCoord.xy) + uSee.x * .61803); vec3 d = skyDirOf(vUV); bool look = uSee.w > 0. && gl_FragCoord.y > uSee.w; if (look) { float a = gl_FragCoord.x * 2.39996, r = sqrt(gl_FragCoord.x / 64.) * .035; vec3 S = normalize(vec3(uSun.xy, max(uSun.z, .004))), X = normalize(vec3(-S.y, S.x, 0)), Y = cross(S, X); d = normalize(S + X * (cos(a) * r) + Y * (sin(a) * r)); d.z = max(d.z, .002); }
-    vec3 air = textureLod(uAir, skyUV(d), 0.).rgb, bg = air; float T = 1., mu = dot(d, uSun.xyz); bg = air * uBlue * mix(vec3(1.), vec3(.93, .77, .91), smoothstep(.15, .5, d.z) * clamp((1. - uBlue.r) * 1.45, 0., 1.)) * (1. + vec3(22., 8., 2.2) * exp(-length(vec2(acos(clamp(mu, -1., 1.)) * 57.3, 15.)) / 18.) * clamp((1. - uBlue.r) * 1.45, 0., 1.) * smoothstep(.25, .5, uSun.z)) + uCity * (vec3(.55, .84, 1.62) * (.10 + .08 * uLow) + mix(vec3(.55, .84, 1.62), vec3(.48, .82, 1.75), uLow) * .55 * (1. + .25 * uLow) * exp(-d.z * 5.)); vec3 clear = bg;       // the glow of the haze around a high sun is white: the blue of the air must not colour it (films kid and sept, 20 to 60 degrees from the sun)
+    vec3 air = textureLod(uAir, skyUV(d), 0.).rgb, bg = air; float T = 1., mu = dot(d, uSun.xyz); bg = air * mix(uBlue, vec3(.52, .82, 1.08), clamp((1. - uBlue.r) * 1.45, 0., 1.) * exp(-max(0., d.z) * 10.) * smoothstep(.15, .35, uSun.z)) /* the long way through the haze is paler: a light band over the roofs */ * mix(vec3(1.), vec3(1., .88, .91), smoothstep(.15, .5, d.z) * clamp((1. - uBlue.r) * 1.45, 0., 1.)) * (1. + uGlow * exp(-length(vec2(acos(clamp(mu, -1., 1.)) * 57.3, 15.)) / 18.) * clamp((1. - uBlue.r) * 1.45, 0., 1.) * smoothstep(.25, .5, uSun.z)) + uCity * (vec3(.55, .84, 1.62) * (.10 + .08 * uLow) + mix(vec3(.55, .84, 1.62), vec3(.48, .82, 1.75), uLow) * .55 * (1. + .25 * uLow) * exp(-d.z * 5.)); vec3 clear = bg;       // the glow of the haze around a high sun is white: the blue of the air must not colour it (films kid and sept, 20 to 60 degrees from the sun)
     for (int k = 0; k < uStarN; k++) { vec3 e = d - uStar[k].xyz; float q = dot(e, e) / (1.28 * uPick.y * uPick.y); if (q < 9.) bg += uStar[k].w * exp(-q); }      // over New York the night air itself glows, most over the roofs
    
     // light from the whole sky on top of the clouds, from the ground and the low sky underneath
@@ -58,8 +59,12 @@ void main() {
     vec3 up = mix(zen * .62 + hz * .38, zen * .88 + hz * .12, uLow), Eg = airTrans(R0 + .05, uSun.z) * uE0 * (uGround * max(uSun.z, 0.) / PI), dn = (Eg + up) * .16 + hz * mix(.10, .05, uLow) + uCity;      // the glow of dusk lies in the last few degrees, from which a flat sheet of cloud gets next to nothing
     float haze = .010 + .055 * uHaze, m;
     if (uVeil[0].y > 0.) { float t = veil(d, uPick.y, m) / max(.22, sqrt(d.z)) * smoothstep(0., .08, d.z); if (t > .002) {
-            vec3 E = sunAtCloud(d * m, uVeil[0].x); float low = max(.03, abs(dot(normalize(vec3(d.xy * m, d.z * m + RE)), uSun.xyz))); E /= 1. + .75 * t * sqrt(d.z) / low;      // the same light, spread along a sheet that it only grazes
+            vec3 E = sunAtCloud(d * m, uVeil[0].x); float low = max(.03, abs(dot(normalize(vec3(d.xy * m, d.z * m + RE)), uSun.xyz))); E /= 1. + mix(.22, .75, smoothstep(.03, .22, low)) * t * sqrt(d.z) / low;      // the same light, spread along a sheet that it only grazes
             vec3 L = E * (.060 + .60 * hg(mu, .75) + .12 * hg(mu, -.2)) + up * .75 + dn * .5; float a = 1. - exp(-t); bg = mix(bg, mix(clear, L, exp(-m * .001 * haze * .4)), a); T *= 1. - a; } }
     if (d.z > .004) for (int k = 1; k >= 0; k--) { vec4 A = uLay[k * 4]; if (A.w <= .001) continue; vec4 c = layer(d, A, uLay[k * 4 + 1], uLay[k * 4 + 2], uLay[k * 4 + 3].x, fract(rnd + .37 * float(k)), uPick.y, up, dn, m); if (c.a < 1.) { float f = exp(-m * .001 * haze) * smoothstep(.004, .05, d.z); bg = bg * c.a + mix(clear * (1. - c.a), c.rgb * uTint, f); T *= c.a; } }
+    if (uLay[3].y > 0.) {      // the shower that went by: its grey curtain under the bank in the east, and in it the bow, 42 degrees round the point opposite the sun
+        float e = smoothstep(.15, .85, dot(normalize(d.xy + 1e-5), normalize(uLay[3].yz))), a = acos(clamp(-mu, -1., 1.)) * 57.3; bg *= mix(vec3(1), vec3(.22, .27, .35), e * smoothstep(.80, .10, d.z));
+        vec3 q = (a - vec3(42.1, 41.3, 40.5)) / vec3(.62, .55, .60), w = (a - vec3(50.7, 51.9, 53.1)) / vec3(.95, .85, .95), b = exp(-q * q) + .28 * exp(-w * w) + .10 * smoothstep(41., 39., a); bg += b * vec3(1., .82, 1.05) * airTrans(R0 + .05, uSun.z) * uE0 * (.022 * uLay[3].w * e);
+    }
     o = vec4(min(bg, vec3(3e4)), T);
 }
