@@ -26,7 +26,7 @@ void morningsideLoad(World& w) {
 namespace { struct Line {
     std::vector<vec2> p, n; std::vector<float> s, top, bot; float L = 0;      // n: mitred normal on the left (the park's side)
     explicit Line(const std::vector<vec2>& q) : p(q) { init(); }
-    explicit Line(const Json& W) : p(pts(W["p"])) { for (size_t i = 0; i < p.size(); i++) { top.push_back(W["top"][i].f()); bot.push_back(W["bot"][i].f()); } init(); }
+    explicit Line(const Json& W) : p(pts(W["p"])) { for (size_t i = 0; i < p.size(); i++) { top.push_back(W["top"][i].f()); bot.push_back(W["bot"][i].f()); } if (W["kind"].s != "stair" && p.size() > 1) { const size_t e = p.size() - 1; bot[0] = std::min(bot[0], bot[1]); bot[e] = std::min(bot[e], bot[e - 1]); } init(); }      // in the corner between two walls the cook found the ground on top of the next one
     void init() {
         s.assign(p.size(), 0); n.resize(p.size()); for (size_t i = 1; i < p.size(); i++) s[i] = s[i - 1] + length(p[i] - p[i - 1]); L = s.empty() ? 0 : s.back();
         for (size_t i = 0; i < p.size(); i++) { vec2 a = i ? normalize(p[i] - p[i - 1]) : normalize(p[1] - p[0]), b = i + 1 < p.size() ? normalize(p[i + 1] - p[i]) : a, na{-a.y, a.x}, nb{-b.y, b.x}, m = normalize(na + nb); n[i] = m * (1 / std::max(.6f, dot(m, nb))); }
