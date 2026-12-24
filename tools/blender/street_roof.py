@@ -7,7 +7,7 @@ I = "IRON"; RST = ("SASH", (74, 62, 54)); GAL = ("SASH", (158, 160, 160))
 
 def water_tower():
     """cedar tank on a steel dunnage frame, conical roof, about 7.2 m overall"""
-    b = B(34); w = B(24); R, z0, z1 = 1.62, 2.75, 5.95; q0 = L.Q == 0; n = (40, 20, 10)[L.Q]; WD = ("SASH", (206, 193, 197)); taper = lambda z: R - .05 * (z - z0) / (z1 - z0)
+    b = B(34); w = B(24); R, z0, z1 = 1.62, 2.75, 5.95; q0 = L.Q == 0; n = (40, 20, 10)[L.Q]; WD = ("SASH", (166, 155, 154)); taper = lambda z: R - .05 * (z - z0) / (z1 - z0)
     # stand: four legs, two rings of beams, cross rods
     h = 1.2; P = [(-h, -h), (h, -h), (h, h), (-h, h)]
     for x, y in P:
@@ -24,7 +24,7 @@ def water_tower():
     # barrel of individual staves
     if q0:
         for i in range(n):
-            a0, a1 = 2 * pi * (i + .035) / n, 2 * pi * (i + .965) / n; k = .985 + .015 * ((i * 7919) % 13) / 13; tn = ("SASH", tuple(int(v * (.70 + .30 * ((i * 5477) % 17) / 17)) for v in (236, 222, 226)))
+            a0, a1 = 2 * pi * (i + .035) / n, 2 * pi * (i + .965) / n; k = .985 + .015 * ((i * 7919) % 13) / 13; tn = ("SASH", tuple(int(v * (.56 + .44 * ((i * 5477) % 17) / 17)) for v in (212, 198, 196)))
             v = [((taper(z) + d) * cos(a), (taper(z) + d) * sin(a), z) for z in (z0, z1) for a, d in ((a0, 0), ((a0 + a1) / 2, .006), (a1, 0))]; w.add(v, [(0, 1, 4, 3), (1, 2, 5, 4)], tn)
         w.lathe([(R - .012, z0), (taper(z1) - .012, z1)], n, "DARK", exact=True, tol=0)
     else: w.lathe([(R, z0), (taper(z1), z1)], n, WD, exact=True, tol=0)
