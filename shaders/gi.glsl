@@ -21,13 +21,18 @@ GI giNear(vec3 P, vec3 N) {
 }
 // mean brightness of the part of the sky that lights a surface facing n. How high that part stands follows from the probes: a wall in the open is lit from low down (an overcast sky is three times
 // dimmer there than overhead), one in a narrow court from high up.
+vec3 skyBand(float m) { return max(uSkyP[0].rgb + uSkyP[1].rgb * m + uSkyP[2].rgb * (m * m + .05 * pow((1. - m) * 1.736, .4)), uSkyP[2].rgb * .02); }      // sky seen at heights round m
+vec3 skyLobe(vec3 n, float seen) { return uSkyP[3].rgb * max(0., (dot(n, uSkyP[4].xyz) + .4) / 1.4) * seen; }      // the bright part round the sun
+float lobeSeen(GI g) { return sat(g.a0 + dot(g.a1, uSkyP[4].xyz)); }      // as far as the probes know
 vec3 skyMean(GI g, vec3 n) {
     float zb = clamp(g.a1.z / max(3. * g.a0, .03), .1, 1.), up = sat(n.z), dn = sat(-n.z), mz = zb + (1. - zb) * (-.15 + .48 * up - .48 * dn), bz = clamp((mz - .424) / .243, -.25, 1.); vec2 h = n.xy * .7 + g.a1.xy; float l = length(h);
+    if (uSkyP[0].w > .5) return skyBand(mz);
     vec3 b = vec3(h / max(l, 1e-3) * sqrt(max(0., 1. - bz * bz)) * min(1., l * 3.), bz); return skyE(b) / (.5 + .5 * bz);      // shorter than 1 where no side is favoured: straight down there would be no sky to divide by
 }
-vec3 giE(GI g, vec3 n) {           // irradiance / pi arriving at a surface facing n
-    return skyMean(g, n) * sat(g.a0 + .667 * dot(g.a1, n)) + max(vec3(0), g.b0 * max(.12, 1. + .667 * dot(g.d, n)));
+vec3 giE(GI g, vec3 n, float seen) {           // irradiance / pi arriving at a surface facing n; seen: how much of the sky round the sun is not hidden
+    return skyMean(g, n) * sat(g.a0 + .667 * dot(g.a1, n)) + (uSkyP[0].w > .5 ? skyLobe(n, seen) : vec3(0)) + max(vec3(0), g.b0 * max(.12, 1. + .667 * dot(g.d, n)));
 }
+vec3 giE(GI g, vec3 n) { return giE(g, n, lobeSeen(g)); }
 vec3 skyL(vec3 d, float lod) { return textureLod(uSky, skyUV(d), lod > 0. ? lod + uSkySH[3].w : 0.).rgb; }      // the sky as it is seen; lod counts from a panorama 2048 wide
 vec3 skyPane(vec3 c) { return mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, clamp(uSkySH[2].w / uSkySH[0].w, .5, 1.)); }      // and as window panes give it back: a dim blue would come out far deeper than the sky above it
 vec3 skyShed(vec3 c) { vec3 k = vec3(uSkySH[0].w, uSkySH[1].w, uSkySH[2].w); c *= k; return mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, clamp(k.b / k.r, 0., 1.)); }      // the same part of the sky as light on a rough surface: a blue that only the camera made does not colour the paving

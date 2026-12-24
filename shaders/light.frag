@@ -12,6 +12,14 @@ float sunShadow(vec3 P, vec3 N, float z, float rnd) {
     }
     return 1.;
 }
+// Is the sun seen hereabouts? Four looks at the coarser maps, some metres round P along its surface: a wide, soft answer, for the bright part of the sky round the sun
+float sunNear(vec3 P, vec3 N, float rnd) {
+    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int c = 1; c < 4; c++) {
+        vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uCascade[c], m = 4. / (tx * 2048.) + .003; if (any(lessThan(a.xy, vec2(m))) || any(greaterThan(a.xy, vec2(1. - m))) || a.z > 1.) continue;
+        float s = 0.; for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - tx / abs(uMisc2.z), shadowDepth(u.xy, c)); } return s * .25;
+    }
+    return 1.;
+}
 // Sunlight inside a leafy crown: x is what comes through its gaps, y what the leaves in between let pass, less with every arm's length of foliage it crosses
 vec2 crownSun(vec3 P, float rnd) {
     for (int c = 0; c < 4; c++) {
@@ -51,7 +59,7 @@ void main() {
     vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(.04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
     if (cls < 2) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
-    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; vec3 E = giE(g, N); if (crown) E = mix(E, giE(g, -N) * vec3(1.05, 1.15, .5), .42); else if (cls == 2) E = mix(E, .5 * (giE(g, -N) + giE(g, vec3(0, 0, 1))), .35);
+    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; float seen = lobeSeen(g); if (uSunCol.w > 0. && uSkyP[0].w > .5 && cls != 2) seen = mix(seen, mix(.45 * seen, 1., sunNear(P, N, rnd)), uSkyP[4].w); vec3 E = giE(g, N, seen); if (crown) E = mix(E, giE(g, -N) * vec3(1.05, 1.15, .5), .42); else if (cls == 2) E = mix(E, .5 * (giE(g, -N) + giE(g, vec3(0, 0, 1))), .35);
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
     vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; if (crown) { vec3 w = min(alb * 2., .92); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); }      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
     col = amb0 * alb * (1. - metal);
@@ -87,6 +95,9 @@ void main() {
     if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), sat((rough - .02) / .04));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
     col += g2.rgb;
     // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
-    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02) + .06)), 6.), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45) * skyHeld(D); col = mix(col, fc, f);
+    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02) + .06)), 6.), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45) * skyHeld(D); 
+#ifndef NOSPEC
+    col = mix(col, fc, f);
+#endif
     o = vec4(min(col, vec3(4000.)), 1.);
 }
