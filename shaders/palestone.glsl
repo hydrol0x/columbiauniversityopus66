@@ -62,3 +62,21 @@ void castWall(vec2 q, float dl, vec3 mean, inout vec3 alb) {
     float spot = smoothstep(.70, .80, vnoise(q * vec2(33., 25.)) * .6 + vnoise(q * vec2(83., 97.)) * .4) * smoothstep(.40, .75, vnoise(q * 2.3 + 4.));
     alb = mix(alb, mean, .45) * mix(vec3(1.70, 1.64, 1.52), vec3(1.46, 1.49, 1.46), low) * (.94 + .12 * hash11(bi)) * (.93 + .14 * vnoise(q * vec2(1.3, 2.1))) * (1. - .52 * mix(.55, 1., low) * seam) * (1. - vec3(.50, .49, .50) * tear) * (1. - .70 * crust) * (1. - .45 * low * spot);
 }
+
+// The hall of Grant's Tomb (b_grant_hall.cpp): vE.x is the light of the amber panes (at night that of the lamps behind the cornices), vE.y daylight from the open door. The marble is waxed: panes, door and dome stand mirrored in it.
+void tombHall(vec3 alb, vec3 N, vec3 V, float dayIn, inout vec3 emit) {
+    vec3 h = vP - vec3(-370.55, 459.1, 42.92); if (dot(h.xy, h.xy) > 185. || h.z > 34. || h.z < -6.) return;
+    const vec3 AMB = vec3(1.17, .80, .42); vec3 night = vec3(1., .80, .54) * LAMPS * 190.; float K = 1.75 * dayIn;
+    emit = alb * (vE.x * vE.x * (AMB * K * 1.9 + night) + dayIn * .9 * vE.y * vE.y * vec3(.95, 1., 1.05));
+    if (!IS(MARBLEM) && !IS(PINKGRAN)) return;
+    const vec2 cs = vec2(cos(.13614), sin(.13614)); vec3 p = vec3(h.x * cs.x + h.y * cs.y, -h.x * cs.y + h.y * cs.x, h.z), R = reflect(-V, N); R = vec3(R.x * cs.x + R.y * cs.y, -R.x * cs.y + R.y * cs.x, R.z);
+    float nv = clamp(dot(N, V), 0., 1.), F = .045 + .80 * pow(1. - nv, 5.); vec3 env = vec3(0);
+    float up = clamp(R.z, 0., 1.); env += (AMB * K * .24 + night * .04) * mix(.42, 1., up) * alb;      // walls and vaults
+    if (p.z > -.8 && p.z < 9.4) {      // which end of the cross does the ray meet
+        vec2 a = abs(R.xy) + 1e-4, sg = sign(R.xy), t2 = (vec2(11.5, 9.04) - sg * p.xy) / a; bool ex = t2.x < t2.y; float t = ex ? t2.x : t2.y; vec3 q = p + R * t; float s = ex ? q.y : q.x, b = .03 + .030 * t; bool south = !ex && R.y < 0.;
+        float z = smoothstep(5.4 - b, 5.4 + b, q.z) * smoothstep(6.96 + b, 6.96 - b, q.z), k = 0.; for (int i = -1; i <= 1; i++) if (!(south && i == 0)) { float e = abs(s - 3.62 * float(i)); k += smoothstep(.78 + b, .78 - b, e); }
+        env += AMB * dayIn * .62 * z * k; if (south) env += vec3(.95, 1., 1.06) * dayIn * 1.7 * smoothstep(1.15 + b, 1.15 - b, abs(s)) * smoothstep(5.4 + b, 5.4 - b, q.z);
+        if (R.z > .55) { vec2 u = p.xy + R.xy * (21.3 - p.z) / R.z; float r = length(u); env += AMB * dayIn * .5 * smoothstep(5.4, 6.4, r) * smoothstep(8.6, 7.4, r) * smoothstep(-.2, .5, cos(12. * atan(u.y, u.x) + 3.14159)); }
+    }
+    emit += F * env;
+}
