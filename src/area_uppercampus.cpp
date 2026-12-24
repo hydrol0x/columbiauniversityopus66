@@ -265,9 +265,9 @@ void urisLawn(World& w) {
     m.tint = {};
 }
 void furniture(World& w) {
-    for (auto& q : std::vector<vec3>{{-53, 88, 0}, {-53, 83.5f, 10}, {-53.4f, 75, 0}, {-42.5f, 88.2f, 0}, {-42.6f, 97.6f, 0}, {-41.9f, 70.3f, 0}, {41.6f, 76.2f, 0}, {41.7f, 88.6f, 0}, {54.3f, 93.9f, 0}, {54.3f, 87.4f, 0}, {54.3f, 80.9f, 0}, {38.4f, 129.0f, 0}}) place(w, "uc_planter", q.x, q.y, q.z), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + .82f, .85f, 2.0f);
+    for (auto& q : std::vector<vec3>{{-42.5f, 88.2f, 0}, {-42.6f, 97.6f, 0}, {41.6f, 76.2f, 0}, {41.7f, 88.6f, 0}, {38.4f, 129.0f, 0}}) place(w, "uc_planter", q.x, q.y, q.z), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + .82f, .85f, 2.0f);
     for (auto& q : std::vector<vec3>{{-37.9f, 66.84f, 90}, {-36.5f, 66.95f, 90}, {-35.2f, 67.0f, 90}, {-17.3f, 150.6f, 0}, {-18.4f, 150.6f, 0}}) place(w, "bike_post", q.x, q.y, q.z);
-    for (auto& q : std::vector<vec3>{{30.95f, 183.2f, 0}, {30.95f, 184.0f, 0}, {30.95f, 184.8f, 0}, {48.6f, 143.0f, 0}}) place(w, "trash_campus", q.x, q.y, q.z);
+    for (auto& q : std::vector<vec3>{{30.95f, 183.2f, 0}, {30.95f, 184.0f, 0}, {30.95f, 184.8f, 0}, {48.6f, 143.0f, 0}, {-56.15f, 72.55f, 0}, {-55.47f, 72.60f, 90}, {-54.78f, 72.52f, 40}}) place(w, "trash_campus", q.x, q.y, q.z);
     for (vec2 q : {vec2{48.2f, 138.2f}, vec2{48.15f, 131.7f}}) place(w, "uc_planterlow", q.x, q.y), vase(w, q.x, q.y, w.groundZ(q.x, q.y) + 1.0f, .62f, 1.05f); for (auto& q : std::vector<vec3>{{56.9f, 72.9f, .82f}, {58.0f, 63.9f, .70f}, {66.4f, 63.9f, .70f}}) { const float z = w.groundZ(q.x, q.y); w.put("uc_planterlow", {q.x, q.y, z}, 0, 0, 0, {}, q.z); vase(w, q.x, q.y, z + 1.0f * q.z, .62f, 1.45f); for (int k = 0; k < 4; k++) ivyTub(w, {q.x, q.y, z + 1.08f * q.z + .02f}, 0, .62f * q.z - .02f, .62f * q.z - .02f, 1.0f * q.z, 13, uint64_t(q.x * 10) + uint64_t(k) * 71); }      // ivy down to the ground (750)
     for (auto& q : std::vector<vec3>{{-55.6f, 132.5f, 0}, {-45.2f, 132.6f, 0}}) { if (w.proto("plaza_lamp") < 0) break; float z = w.groundZ(q.x, q.y); w.put("plaza_lamp", {q.x, q.y, z}, q.z * PI / 180, 0, 0, {}, 1, -1, 9); for (float s : {-.55f, .55f}) { lightAt(w, {q.x + s, q.y, z + 3.4f}, WARM, 900, 12); w.lights.back().from = .0135f; } }      // dark at 500 to 528 while the globes burn
     // white tapering flagpole on a small concrete plate (the emergency phone box on the twin-headed lamp: area_posts.cpp)
@@ -292,13 +292,14 @@ static void urisBeds(World& w) {
 void tubPlant(World& w, float x, float y, float z, float half, float h, float seed);      // area_chapelcourt_grounds.cpp
 // the court of the Scholars' Lion and the south front of Havemeyer behind it (tour 426 to 446): two pots with clipped yews, tubs and tables along the wall, iron benches on its campus side
 static void lionCourt(World& w) {
+    { const float x = -41.15f, y = 75.35f, z = w.groundZ(x, y); place(w, "box_planter", x, y); tubPlant(w, x, y, z, .49f, .76f, x); vase(w, x + .1f, y, z + .72f, 1.05f, 2.85f); }      // before the wall of Uris's terrace: ivy over the rim and a tall bare shrub (464)
     for (vec2 q : {vec2{-53.35f, 58.35f}, vec2{-53.35f, 63.0f}}) { place(w, "uc_ballpot", q.x, q.y); plant(w, "yewball", q.x, q.y, .50f, .96f, {196, 206, 196}, w.groundZ(q.x, q.y) + .44f); }
-    for (float x : {-65.9f, -61.05f, -56.2f}) { place(w, "box_planter", x, 72.35f); tubPlant(w, x, 72.35f, w.groundZ(x, 72.35f), .49f, .76f, x); } for (float x : {-68.4f, -63.55f, -58.7f}) /* tables: area_tables.cpp */ place(w, "box_planter", -73.9f, 73.2f);
+    // the tubs along Havemeyer and before the Schermerhorn Extension and the white pots before Uris had gone by the film of September; tables with shades stand there (area_tables.cpp)
     { MeshBuilder& m = w.st; const float z = w.groundZ(-45.50f, 39.28f); m.frame({0, 0, 0}); m.tint = {30, 30, 31}; m.box({-45.53f, 39.18f, z - .05f}, {-45.47f, 39.24f, z + .78f}, M_PAINT); m.box({-45.56f, 39.13f, z + .52f}, {-45.54f, 39.29f, z + .78f}, M_PAINT); m.tint = {}; }      // small sign on a post at the mouth of the path, edge on (414)
 }
 void upperCampusPlants(World& w) {
     lionCourt(w);
-    Rng g(911); for (float x : {-14.85f, -8.88f, -4.85f, 4.8f, 8.88f, 14.85f}) { float z = w.groundZ(x, 69.f); w.put("uc_pot", {x, 68.9f, z}, 0, 0, 0, W0, .90f); g.f(); g.f(); plant(w, "yewcone", x, 68.9f, x < 0 ? .36f : .40f, x < 0 ? 1.18f : 1.30f, {240, 236, 210}, z + .66f); }
+    Rng g(911); for (int k = 0; k < 12; k++) g.f();
     auto plum = [&](float x, float y, float s, int v, Tint t, bool green = false, const char* kind = nullptr) { const float yaw = g.f() * 6.28f; const vec3 p{x, y, w.groundZ(x, y)}; for (const char* q : {"tree_cherry", "bole_cherry"}) w.put(q + std::to_string(v), p, yaw, 0, 0, t, s); putLeaves(w, "cherry" + std::to_string(v), p, yaw, green || t.r < t.g * 1.5f ? Tint{222, 232, 215} : Tint{168, 96, 110}, s, -1, leafKind(kind ? kind : green || t.r < t.g * 1.5f ? "crab-apple" : "purple plum")); };      // in summer the purple ones have dark red leaves
     for (const char* q : {"tree_", "bole_", "twig_", "leaf_", "dry_"}) for (int k = 0; k < 2; k++) if (k == 0 && q[0] == 'l') putLeaves(w, "dmaple0", {21.5f, 50.3f, w.groundZ(21.5f, 50.3f)}, 1.1f, {}, .80f, -1, leafKind("japanese maple")); else if (k == 0 || q[0] == 'd') w.put(std::string(q) + "dmaple0", {21.5f, 50.3f, w.groundZ(21.5f, 50.3f)}, 1.1f + 2.3f * k, 0, 0, q[0] == 'd' ? Tint{225, 205, 200} : Tint{}, .80f + .04f * k, -1, leafKind("japanese maple"));  plum(-21.9f, 50.4f, .7f, 1, {118, 58, 66});
     plum(48.9f, 58.0f, .86f, 0, {128, 52, 62}, true); plum(49.3f, 57.6f, .78f, 2, {136, 56, 66}, true);      // crab apples beside Avery
