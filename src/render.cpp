@@ -91,7 +91,7 @@ static bool getFile(const std::string& path, std::vector<uint8_t>& d, size_t pla
 Renderer::Prog Renderer::build(const char* vs, const char* fs, const std::string& def) {
     std::string ids = "const int "; for (auto& i : kIds) ids += std::string(&i == kIds ? "" : ",") + i.n + "=" + std::to_string(i.m); ids += ";\n";
     const double t0 = nowSeconds(); Prog p; p.id = glCreateProgram(); const char* nm[2] = {vs, fs};
-    std::string text[2]; for (int k = 0; k < 2; k++) text[k] = std::string(getenv("ES") ? GLSL_ES : GLSL_HEADER) + def + (k && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "grass.frag") || !strcmp(fs, "cover.frag") || !strcmp(fs, "stain.frag") || !strcmp(fs, "person.frag") || !strcmp(fs, "print.frag")) ? "#define SURFACE\n" : "") + ids + source("frame.glsl") + source(nm[k]); GLint ok = 0; const std::string keep = progFile(text[0] + text[1]);
+    std::string text[2]; for (int k = 0; k < 2; k++) text[k] = std::string(getenv("ES") ? GLSL_ES : GLSL_HEADER) + def + (k && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "grass.frag") || !strcmp(fs, "cover.frag") || !strcmp(fs, "stain.frag") || !strcmp(fs, "print.frag") || !strcmp(fs, "person.frag")) ? "#define SURFACE\n" : "") + ids + source("frame.glsl") + source(nm[k]); GLint ok = 0; const std::string keep = progFile(text[0] + text[1]);
 #ifndef __EMSCRIPTEN__
     if (std::vector<uint8_t> z; !keep.empty() && getFile(keep, z) && z.size() > 4) { GLenum fmt; memcpy(&fmt, &z[0], 4); glProgramBinary(p.id, fmt, &z[4], GLsizei(z.size() - 4)); while (glGetError()) {} glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok) { glDeleteProgram(p.id); p.id = glCreateProgram(); } }
 #endif
