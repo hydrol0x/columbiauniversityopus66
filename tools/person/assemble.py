@@ -18,4 +18,8 @@ for pic, ps in LAYERS:
 for name, _, _, ls in parts:      # cuffs that do not tear when the wrist turns
     if name.startswith('top'):
         for l in ls: l.w = pack.sleeves(l.v, l.w, d['joints'])
+for name, _, _, ls in parts:
+    if name in ('hands_summer', 'top_summer'):
+        for l in ls: l.w = pack.shortsleeve(l.v, l.w, d['joints'])
+    if name == 'hands_summer': [pack.bared(l, d['joints']) for l in ls]
 pack.write(out + '/body.bin', d['joints'], parts); print(k, 'pictures', '%.1f MB' % (sum(os.path.getsize(f) for f in glob.glob(out + '/*')) / 1e6))
