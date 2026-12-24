@@ -87,10 +87,12 @@ int findHoles(World& w, const std::string& out, float density) {
 // Floors of plots. The ground is cut out along the outline of every surveyed house; where the house as it is built here is smaller than that, in light wells, yards and beside set back fronts, nothing lies on
 // the earth. `--floors` tries every bare half metre: a spot from which one sees the open sky, and that has no floor of its own further down (an areaway, a sunk court), gets paving as high as the
 // ground round the plot. The pieces, joined to large ones, stand in assets/world/floors.txt; addFloors() lays them whenever the world is built. Run it again when houses have changed.
-bool gNoFloors = false;
+bool gNoFloors = false; bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
 void addFloors(World& w) {
     std::vector<uint8_t> d; if (gNoFloors || !readFile(assetPath("assets/world/floors.txt"), d)) return; d.push_back(0); auto& m = w.st; m.frame({0, 0, 0}); m.tint = {206, 203, 196}; char* c = reinterpret_cast<char*>(d.data()); const float o = .02f;
     while (true) { float v[8]; int k = 0; for (; k < 8; k++) { char* e; v[k] = std::strtof(c, &e); if (e == c) break; c = e; } if (k < 8) break; const float sx = (v[5] - v[4]) / (v[2] - v[0]) * o, sy = (v[7] - v[4]) / (v[3] - v[1]) * o;      // x0 y0 x1 y1, heights from the lower left corner round; every piece laps two centimetres under its neighbours
+        // left out where someone has laid ground further down since the list was made
+        int below = 0; for (int e = 0; e < 5; e++) { const float a = e == 4 ? .5f : e & 1 ? .85f : .15f, b = e == 4 ? .5f : e & 2 ? .85f : .15f; float g; if (!groundAt(w, mixf(v[0], v[2], a), mixf(v[1], v[3], b), g) || g > mixf(mixf(v[4], v[5], a), mixf(v[7], v[6], a), b) - .15f) break; below++; } if (below == 5) continue;
         m.quad({v[0] - o, v[1] - o, v[4] - sx - sy}, {v[2] + o, v[1] - o, v[5] + sx - sy}, {v[2] + o, v[3] + o, v[6] + sx + sy}, {v[0] - o, v[3] + o, v[7] - sx + sy}, M_SLAB); } m.tint = {};
 }
 int findFloors(World& w, const std::string& out) {

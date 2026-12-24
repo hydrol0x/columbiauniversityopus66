@@ -86,6 +86,14 @@ void World::buildGroundIndex() {
         for (int j = std::max(0, int((y0 - GY0) / GS)); j <= std::min(GH - 1, int((y1 - GY0) / GS)); j++) for (int i = std::max(0, int((x0 - GX0) / GS)); i <= std::min(GW - 1, int((x1 - GX0) / GS)); i++) gIdx[size_t(j) * GW + i].push_back(id);
     } }
 }
+bool groundAt(const World& w, float x, float y, float& best) {      // the laid ground alone: false where there is none
+    int i = int((x - GX0) / GS), j = int((y - GY0) / GS); best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return false;
+    for (int id : w.gIdx[size_t(j) * GW + i]) {
+        auto& t = w.gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
+        float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
+    }
+    return best > -1e8f;
+}
 float World::groundZ(float x, float y) const {
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return terrain.at(x, y);
     for (int id : gIdx[size_t(j) * GW + i]) {
@@ -194,6 +202,7 @@ void buildGround(World& w) {
         }
     }
     b.tint = {};
+    { void groundRims(World&, MeshBuilder&); groundRims(w, b); }
     for (size_t k = 0; k + 3 < w.curbFaces.size() + 0; k += 4) b.quad(w.curbFaces[k], w.curbFaces[k + 1], w.curbFaces[k + 2], w.curbFaces[k + 3], M_GRANITE);
     b.tint = {235, 232, 226}; for (auto& q : step) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); vec3 in{-d.y * .002f, d.x * .002f, 0}, dn{0, 0, -.10f}; b.quad(q[2] + in + dn, q[3] + in + dn, q[1] + in, q[0] + in, M_GRANITE); }
     // where the drop is higher there is nearly always a wall; behind it, or where it stops short, this face keeps the sky out. It leans, so that it lies in the plane of no wall
