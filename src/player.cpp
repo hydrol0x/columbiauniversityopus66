@@ -66,10 +66,17 @@ bool Player::edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const {
         const vec3 up{q.x, q.y, g}, o = slide(up, {0, 0, 0}) - up; if (dot(o, o) > .0025f || (shellAt(up) && !shellAt(p))) continue; const vec3 mid{p.x, p.y, g}, m = slide(mid, {0, 0, 0}) - mid; if (dot(m, m) > .04f) continue; to = up; return true; }
     return false;
 }
+// Or a fence, a chain or a low wall to climb over: no higher than 1.3 m from either side, so that there is always a way back.
+bool Player::fenceAhead(vec3 p, vec3 dir, vec3& to) const {
+    for (float L = .7f; L < 1.45f; L += .12f) { const vec3 q{p.x + dir.x * L, p.y + dir.y * L, p.z}; const float g = floorAt(q, UP, LEDGE); if (g < p.z - LEDGE) continue; const vec3 at{q.x, q.y, g}, o = slide(at, {0, 0, 0}) - at; if (dot(o, o) > .001f || (shellAt(at) && !shellAt(p))) continue; Bvh::Hit h; if (col.trace({q.x, q.y, g + .5f}, {0, 0, 1}, 2.1f, h)) continue;
+        vec3 s{p.x, p.y, std::min(p.z, g) + .87f}; bool free = true; const int n = int(L / .1f) + 1; for (int k = 0; k < n && free; k++) { const vec3 e = s + dir * (L / n), m = slide(s, dir * (L / n)) - e; free = dot(m, m) < .0009f; s = e; } if (!free) continue;
+        to = at; return true; }
+    return false;
+}
 void Player::tick(const Intent& in, vec3 want, float along) {
     clock += H; sinceTurn += H; last = now; vec3& p = now.p; const float amount = length(want);
     if (s.climb > 0) {      // up over an edge: first the height, then the last half pace
-        s.climb += H / climbFor; const float u = std::min(1.f, s.climb), a = smoothstep(0, .75f, u), b = smoothstep(.45f, 1, u); p = {mixf(edge0.x, edge1.x, b), mixf(edge0.y, edge1.y, b), mixf(edge0.z, edge1.z, a)}; v = {0, 0, 0}; now.lift *= 1 - 10 * H; liftV = 0; now.dip *= 1 - 10 * H; dipV = 0; jumpHeld = in.jump; s.sinceLand += H; if (set.third) { const float d = turned(std::atan2(edge1.y - edge0.y, edge1.x - edge0.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
+        s.climb += H / climbFor; const float u = std::min(1.f, s.climb), a = smoothstep(0, .75f, u), b = smoothstep(.45f, 1, u); p = {mixf(edge0.x, edge1.x, b), mixf(edge0.y, edge1.y, b), mixf(edge0.z, edge1.z, hump > 0 ? smoothstep(.25f, .9f, u) : a) + hump * std::sin(PI * std::min(1.f, u * 1.1f))}; if (hump > 0) { const float c = smoothstep(.2f, .85f, u); p.x = mixf(edge0.x, edge1.x, c); p.y = mixf(edge0.y, edge1.y, c); if (u >= 1) p.z = edge1.z; } v = {0, 0, 0}; now.lift *= 1 - 10 * H; liftV = 0; now.dip *= 1 - 10 * H; dipV = 0; jumpHeld = in.jump; s.sinceLand += H; if (set.third) { const float d = turned(std::atan2(edge1.y - edge0.y, edge1.x - edge0.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
         if (u >= 1) { s.climb = 0; ground = true; vz = air = 0; leapt = false; from = p.z; } return; }
     // the gears: stroll, walk, jog, sprint, and one to cross the map with
     if (in.fast && !fastHeld) { dash = clock - fastAt < .35f; fastAt = clock; } if (!in.fast) dash = false; fastHeld = in.fast;
@@ -106,8 +113,9 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     if (!set.third) { tilt = in.yaw; turning = false; } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); turning = false; } else { const float d = turned(in.yaw - tilt); if (std::fabs(d) > 50 * PI / 180) turning = true; if (std::fabs(d) < .05f) turning = false; if (turning) tilt = turned(tilt + clampf(d, -4 * H, 4 * H)); }
 }
 bool Player::climb(vec3 dir, float least) {
-    vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); if (most < .5f || !edgeAhead(now.p, dir, most, to) || to.z < now.p.z + least) return false;
-    edge0 = now.p; edge1 = to; climbFor = .30f + .32f * (to.z - now.p.z); s.climb = H / climbFor; ground = false; vz = 0; s.jumpIn = 0; return true;
+    vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); const vec3 q = slide(now.p, dir * .2f) - now.p; const bool shut = ground && dot(q, dir) < .1f; hump = 0;      // shut: something bars the way
+    if (most > .5f && edgeAhead(now.p, dir, most, to) && to.z > now.p.z + (shut ? UP : least)) climbFor = .30f + .32f * (to.z - now.p.z); else if (shut && fenceAhead(now.p, dir, to)) { hump = std::max(0.f, .55f - std::max(0.f, to.z - now.p.z)); climbFor = .85f; } else return false;
+    edge0 = now.p; edge1 = to; s.over = hump > 0; s.climb = H / climbFor; ground = false; vz = 0; s.jumpIn = 0; return true;
 }
 void Player::footfall(int f, vec3 dir, float sp) {
     const float on = s.stride * .25f; const vec3 base{now.p.x - dir.y * (f ? -.09f : .09f), now.p.y + dir.x * (f ? -.09f : .09f), now.p.z}; Bvh::Hit h; float u = on;

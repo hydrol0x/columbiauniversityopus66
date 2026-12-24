@@ -16,7 +16,7 @@ int moveTest(World& w) {
     bad = 0; Player P; P.w = &w; std::vector<vec3> v; const float RISE = .17f, TREAD = .30f; const int STEPS = 12;
     box(v, {-150, -60, -1}, {150, 60, 0});                                                                  // a floor
     for (int k = 0; k < STEPS; k++) box(v, {20 + k * TREAD, -20, -1}, {20 + (k + 1) * TREAD, -10, RISE * (k + 1)}); box(v, {20 + STEPS * TREAD, -20, -1}, {60, -10, RISE * STEPS});      // a flight of steps to a landing 2.04 m up
-    box(v, {-60, 20, -1}, {60, 21, 3}); box(v, {-20, -40, -1}, {-10, -30, 1}); box(v, {-40, -40, -1}, {-30, -30, 3}); box(v, {-60, 5, -1}, {-55, 10, .5f});      // a wall, a block 1 m high, one of 3 m, one of 0.5 m
+    box(v, {-60, 20, -1}, {60, 21, 3}); box(v, {-20, -40, -1}, {-10, -30, 1}); box(v, {-40, -40, -1}, {-30, -30, 3}); box(v, {-60, 5, -1}, {-55, 10, .5f}); for (float h : {1.f, 1.6f}) { const float x = h > 1.2f ? 80 : 70; box(v, {x, -5, -1}, {x + .06f, 5, h}); }      // a wall, a block 1 m high, one of 3 m, one of 0.5 m
     P.col.build(v, {}, 4);
     auto go = [&](Intent in, float sec, float dt, auto&& each) { const int n = int(sec / dt + .5f); for (int k = 0; k < n; k++) { P.update(in, dt); each(); } }; auto none = [] {}; Intent fw; fw.ahead = 1; auto at = [&](float x, float y, float yaw, float z = 0) { P.set = {}; fw.yaw = yaw * PI / 180; P.teleport(X + x, Y + y, yaw, Z + z); P.update({}, 1 / 60.f); P.teleport(X + x, Y + y, yaw, Z + z); /* the first lets go of all keys */ }; const float D = 1 / 60.f;
     // paces
@@ -44,6 +44,7 @@ int moveTest(World& w) {
     { at(-11, -35, 0, 1); go(fw, 2, D, none); say(std::fabs(P.s.feet.z - Z) < .01f && P.s.feet.x - X > -9.5f, "off a ledge of 1 m", f("lands with %.1f m/s", P.s.landSpeed)); at(-31, -35, 0, 3); go(fw, 3, D, none); say(P.s.feet.z - Z > 2.9f, "a ledge of 3 m", "stops"); }
     { at(-61.5f, 7, 0); go(fw, 2, D, none); const bool stood = P.s.feet.z - Z < .01f; at(-61.5f, 7, 0); Intent in = fw; go(in, .5f, D, none); in.jump = true; go(in, 1.5f, D, none); say(stood && P.s.feet.z - Z > .49f, "onto a block of 0.5 m", "only with a jump"); }
     for (float x : {-21.f, -41.f}) { at(x, -35, 0); go(fw, 1, D, none); Intent in = fw; in.jump = true; go(in, 2, D, none); const float z = P.s.feet.z - Z; say(x > -30 ? std::fabs(z - 1) < .01f : z < .01f, x > -30 ? "climbs 1 m" : "climbs no 3 m", f("feet at %.2f m", z)); }
+    for (float x : {69.f, 79.f}) { at(x, 0, 0); go(fw, 1, D, none); const float x0 = P.s.feet.x - X; Intent in = fw; in.jump = true; go(in, 2, D, none); const float d = P.s.feet.x - X - x; say(x0 < x + .8f && (x < 75 ? d > 1.8f && P.s.feet.z - Z < .01f : d < .8f), x < 75 ? "over a fence of 1 m" : "over none of 1.6 m", f("%.1f m on", d)); }
     { at(0, 0, 0); Intent in = fw; in.duck = true; go(in, 2, D, none); const float e = P.eyeAt.z - Z; in.duck = false; in.ahead = 0; go(in, 1.5f, D, none); say(e < 1.2f && P.s.speed == 0 && std::fabs(P.eyeAt.z - Z - 1.63f) < .002f, "crouch", f("eye %.2f m, upright %.2f m", e, P.eyeAt.z - Z)); }
     // the same way at every frame rate: a jog with bends, a jump, the steps, a stop
     { vec3 ref; float ph = 0, worst = 0, wp = 0; bool same = true; uint32_t n = 0; for (float dt : {1 / 120.f, 1 / 12.f, 1 / 15.f, 1 / 24.f, 1 / 30.f, 1 / 60.f, 1 / 144.f, 1 / 240.f}) {
