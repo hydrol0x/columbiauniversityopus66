@@ -5,7 +5,7 @@ struct OwnRec { std::vector<int> bins; void (*fn)(World&); int order; };
 static std::vector<OwnRec>& ownList() { static std::vector<OwnRec> v; return v; }
 Own::Own(std::initializer_list<int> bins, void (*fn)(World&), int order) { ownList().push_back({bins, fn, order}); }
 bool owned(int bin) { for (auto& o : ownList()) for (int b : o.bins) if (b == bin) return true; return false; }
-void runOwn(World& w, int order) { auto v = ownList(); std::sort(v.begin(), v.end(), [](const OwnRec& a, const OwnRec& b) { return (a.bins.empty() ? 1 << 30 : a.bins[0]) < (b.bins.empty() ? 1 << 30 : b.bins[0]); }); for (auto& o : v) if (o.order == order) o.fn(w); }
+void runOwn(World& w, int order) { auto v = ownList(); std::stable_sort(v.begin(), v.end(), [](const OwnRec& a, const OwnRec& b) { return (a.bins.empty() ? 1 << 30 : a.bins[0]) < (b.bins.empty() ? 1 << 30 : b.bins[0]); }); for (auto& o : v) if (o.order == order) o.fn(w); }
 static void hall(World& w, const Hall& h) {
     if (owned(h.bin)) return;
     Building* b = hero(w, h.bin); if (b) b->hero = true; Path p = rectPath(h.x0, h.y0, h.x1, h.y1); std::vector<Face> F; faces({p.p, h.z0, h.eave}, F); float cor = h.kind == 1 ? 1.7f : 2.3f, zc = h.eave - cor; std::vector<Row> rows; float E = h.eave; float baseTop = 47.0f;
