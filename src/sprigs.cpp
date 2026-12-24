@@ -3,6 +3,7 @@
 #include "render.h"
 #include "lists.h"
 #include "seasons.h"
+#include "spray_quads.h"
 #include "meter.h"
 #include <algorithm>
 #include <cstring>
@@ -54,11 +55,11 @@ void Renderer::loadSprigs() {
 void Renderer::drawSprigs(const Camera& cam, const vec4 pl[6]) {
     if (!vaoSp || !crowns) return; static std::vector<SprigCopy> list[kSprigs][2]; for (auto& q : list) for (auto& l : q) l.clear(); size_t all = 0; const vec3 e = cam.p;
     for (auto& [proto, S] : gCards) { const size_t k = size_t(proto); if (k >= pg.size() || !live[k]) continue; const float R = pg[k].R; for (auto& r : pg[k].r) { if (!r.on || boxDist(e, r.lo, r.hi) > kSprigFar + 1) continue; for (uint32_t j = r.first; j < r.first + r.on; j++) {
-        const Inst& i = world->inst[k][j]; if (length(i.p - e) > R * i.scale + kSprigFar) continue; const float c = std::cos(i.yaw), s = std::sin(i.yaw), z = 1 / i.scale; const vec3 q = e - i.p, o = vec3{q.x * c + q.y * s, q.y * c - q.x * s, q.z} * z; const float far = kSprigFar * z;
+        const Inst& i = world->inst[k][j]; if (length(i.p - e) > R * i.scale * (i.hw > 1.5f ? 1.4f : 1) + kSprigFar) continue; const float c = std::cos(i.yaw), s = std::sin(i.yaw), z = 1 / i.scale; const vec3 q = e - i.p, o = vec3{q.x * c + q.y * s - (i.hw > 1.5f ? (i.hw - 2) * q.z * std::max(.3f, 1 - q.z * .03f) : 0), q.y * c - q.x * s, q.z} * z; const float far = kSprigFar * z;
         for (auto& cell : S.cells) { if (boxDist(o, cell.lo, cell.hi) > far) continue; const vec3 m = (cell.lo + cell.hi) * .5f, w = i.p + vec3{m.x * c - m.y * s, m.x * s + m.y * c, m.z} * i.scale; const float h = length(cell.hi - cell.lo) * .5f * i.scale + .8f; if (!seen(pl, w - vec3{h, h, h}, w + vec3{h, h, h}, -1)) continue;
             for (uint32_t n = cell.first; n < cell.first + cell.n; n++) { const Vtx& v = S.card[n]; const uint32_t X = uint32_t(v.u), Y = uint32_t(v.v); const int tile = v.mat * 4 + int(X >> 1 & 1) + int(Y >> 1 & 1) * 2; if (tile >= kSprigs) continue; const float d = length(v.p - o) * i.scale; if (d > kSprigFar + .6f) continue; list[tile][d > kSprigFine].push_back({v, i}); all++; } } } } }
     if (!all) return; glBindBuffer(GL_ARRAY_BUFFER, vboSp); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(all * 72), nullptr, GL_STREAM_DRAW); size_t at = 0; for (auto& q : list) for (auto& l : q) if (!l.empty()) { glBufferSubData(GL_ARRAY_BUFFER, GLintptr(at * 72), GLsizeiptr(l.size() * 72), l.data()); at += l.size(); }
-    Prog& p = pSprig[idPass]; glUseProgram(p.id); surface(p, cam); auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glBindVertexArray(vaoSp); glBindBuffer(GL_ARRAY_BUFFER, vboSp); glDisable(GL_CULL_FACE); at = 0; size_t tris = 0;
+    Prog& p = pSprig[idPass]; glUseProgram(p.id); surface(p, cam); auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); glBindVertexArray(vaoSp); glBindBuffer(GL_ARRAY_BUFFER, vboSp); glDisable(GL_CULL_FACE); at = 0; size_t tris = 0;
     for (int s = 0; s < kSprigs; s++) for (int l = 0; l < 2; l++) { const size_t n = list[s][l].size(); if (!n) continue; const char* o = reinterpret_cast<const char*>(at * 72); at += n;
         glVertexAttribPointer(9, 3, GL_FLOAT, 0, 72, o); glVertexAttribPointer(10, 2, GL_FLOAT, 0, 72, o + 16); glVertexAttribPointer(11, 4, GL_UNSIGNED_BYTE, 1, 72, o + 24); glVertexAttribPointer(12, 4, GL_UNSIGNED_BYTE, 1, 72, o + 28); glVertexAttribPointer(5, 4, GL_FLOAT, 0, 72, o + 32); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 72, o + 48); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 72, o + 64); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 72, o + 68);
         glDrawElementsInstanced(GL_TRIANGLES, int(spCount[s][l]), GL_UNSIGNED_INT, (void*)(size_t(spFirst[s][l]) * 4), int(n)); const long q = long(spCount[s][l] / 3 * n); tris += size_t(q); gMeter.draws++; gMeter.tris += q; stats[1]++; stats[2] += int(q); }
