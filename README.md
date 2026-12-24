@@ -113,7 +113,7 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 
 - The last column is a second camera, a telephone of 2026, fitted to 16 dated photographs of the campus between July and November with one set of numbers. It evens out broad contrasts the way such a telephone does (`shaders/eye.frag`: a guided filter on the logarithm of the light, so that edges keep no halo), takes about a third of the sky's blue out of the shade and draws the clear sky deeper. Under a closed deck it gives way to the film's camera.
 - Curve per channel, in AgX's gamut: with y = (x / .18)^slope, the output is y (1 + shoulder y^3) / (y + half point). The film's curve is the same at every hour; it shows no sunshine.
-- Exposure follows the logarithmic mean of the picture, weighted to the centre. The evening's white balance comes in over the first third of its way.
+- Exposure follows the logarithmic mean of the picture, weighted to the centre. Into brighter light it goes in about .45 s, into darker in .75 s, as in the film of September. The evening's white balance comes in over the first third of its way.
 - Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
 - Haze is .00015 per metre in the overcast; the film asks for no more. Sharpening .04, grain .012.
 - `LENS=slope,half,shoulder,saturation,vignette,sharpening,fade` and `GLARE=a,b,c` in the environment try other numbers without a build.
