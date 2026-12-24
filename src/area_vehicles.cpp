@@ -12,10 +12,10 @@ std::vector<Spot> parkedAt;
 float driveDeck(float y);      // area_drive.cpp
 namespace {
 const Kind* const K = KIND_OF;
-const Tint WHITE{213, 214, 215}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{142, 145, 150}, YELLOW{232, 154, 10}, GREEN{75, 117, 37}, BLUE{34, 46, 70}, NAVY{15, 21, 38}, RED{98, 11, 27}, TAUPE{146, 136, 120};
+const Tint WHITE{213, 214, 215}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{142, 145, 150}, YELLOW{232, 154, 10}, GREEN{75, 117, 37}, BLUE{30, 38, 55}, NAVY{15, 21, 38}, RED{98, 11, 27}, TAUPE{146, 136, 120};
 World* W; std::vector<Spot>& taken = parkedAt; FILE* dump; int parked;
 std::vector<vec2> hyd, stops, sig; RoadMask M; std::vector<uint8_t> bars;      // cells painted as crossings
-Tint paintOf(Rng& g) { int k = g.i(100); return k < 26 ? BLACK : k < 40 ? WHITE : k < 44 ? Tint{206, 203, 194} : k < 58 ? GREY : k < 67 ? DARK : k < 80 ? SILVER : k < 86 ? BLUE : k < 90 ? NAVY : k < 95 ? RED : k < 97 ? TAUPE : k < 99 ? Tint{38, 58, 50} : Tint{84, 98, 88}; }
+Tint paintOf(Rng& g) { int k = g.i(100); return k < 26 ? BLACK : k < 40 ? WHITE : k < 44 ? Tint{206, 203, 194} : k < 58 ? GREY : k < 67 ? DARK : k < 80 ? SILVER : k < 86 ? BLUE : k < 90 ? NAVY : k < 95 ? RED : k < 97 ? TAUPE : k < 99 ? Tint{44, 57, 49} : Tint{84, 98, 88}; }
 int fallback(int k) { return W->proto(K[k].n) >= 0 ? k : k == SUVL || k == SUVB || k == MINIVAN || k == PICKUP ? SUV : k == SEDANB ? SEDAN : k == KITCHEN ? FOOD : k == REFUSE ? TRUCK : k == COACH || k == SCHOOL ? BUS : VAN; }
 bool freeAt(vec2 p, vec2 d, float hl, float gap = .45f) { for (auto& t : taken) { if (std::fabs(t.p.x - p.x) > 16 || std::fabs(t.p.y - p.y) > 16) continue; for (float a = -1; a < 1.1f; a += .5f) for (float b = -1; b < 1.1f; b += .5f) { vec2 q = p + d * (a * (hl - .9f)) - (t.p + t.d * (b * (t.hl - .9f))); float al = std::fabs(dot(q, t.d)), ac = std::fabs(cross(q, t.d)); if (al < 1.8f + gap && ac < 2.0f) return false; } } return true; }
 // models of one class differ by a hand's breadth in height and length
