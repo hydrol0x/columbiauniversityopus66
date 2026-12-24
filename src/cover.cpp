@@ -14,11 +14,12 @@ bool bareBed(float x, float y); int coverKind(float x, float y) {
     if (x > 21 && x < 44.8f && y > -218.5f && y < -207.2f) return y > -208.75f + .35f * std::sin(x * 1.9f) || (x > 43.2f + .3f * std::sin(y * 2.1f) && y > -212.4f) ? CV_IVY : CV_VINCA;      // dark evergreen carpet, along the kerbs paler lobed leaves mixed with brown ones: tour 1698 to 1704
     if (x > 144 && x < 150.2f && y > -61 && y < -21) return CV_LOW;      // the long tree bed on Revson Plaza: tour 1072 to 1080
     if (x > 162 && x < 201 && y > -14.2f && y < 23.4f) return x > 178 ? CV_LOW : x > 167.5f ? CV_IVY : CV_PACHYSANDRA;      // Revson Plaza: above the lane beside Casa Italiana, its beds, the sunken court (tour 1098 to 1112, drone 282)
+    if (std::fabs(x + 49.4f) < 2.5f && std::fabs(y) > 4.4f && std::fabs(y) < 9.5f) return CV_PACHYSANDRA;      // round the two elms before Earl Hall (feb21 386, drone2 400)
     if (std::fabs(x) < 190 && std::fabs(y) < 330 && !bareBed(x, y)) return CV_VINCA;      // every other bed on the campus
     return CV_NONE;
 }
 bool bareBed(float x, float y) {      // under and behind clipped hedges: tour 1608 to 1612 beside Butler and John Jay, and the hedges along the middle walk
-    if (x > -68.6f && x < -53.0f && y > 124.4f && y < 132.7f) return true; return (y < -218.5f && y > -259 && ((x > 39 && x < 44.8f) || (x > 49.3f && x < 55.5f && y < -228.5f))) || (y < -133 && y > -202 && ((x > -10.8f && x < -9.3f) || (x > 8.8f && x < 10.2f)));
+    if (x > -68.6f && x < -53.0f && y > 124.4f && y < 132.7f) return true; if (std::fabs(x + 49.35f) < 1.7f && std::fabs(y - .45f) < 1.7f) return true; /* lilyturf round the wellhead: area_earlcourt.cpp */ return (y < -218.5f && y > -259 && ((x > 39 && x < 44.8f) || (x > 49.3f && x < 55.5f && y < -228.5f))) || (y < -133 && y > -202 && ((x > -10.8f && x < -9.3f) || (x > 8.8f && x < 10.2f)));
 }
 namespace {
 struct Leaf { vec3 b; float yaw, pitch, bend, L, W, fold, roll, rnd, up; };      // foot, direction, rise at the foot, how far it bends down to the tip, length, half width, fold along the rib, up: 1 young leaf at the top, 0 old one below

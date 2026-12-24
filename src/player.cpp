@@ -2,6 +2,7 @@
 #include "player.h"
 #include "render.h"
 #include "robot.h"
+#include <unordered_map>
 #include "traffic.h"
 static const Bvh* gCol = nullptr;      // for floorUnder
 // what a walker bumps into: the finest shape of a thing that is still cheap (a parked car is a plain body), nothing for what stands on roofs
@@ -34,6 +35,11 @@ vec3 Player::slide(vec3 p, vec3 d, bool low) const {            // push a vertic
 bool Player::freeAt(vec3 p) const {                    // can one walk off in at least three of eight directions?
     int n = 0; for (int k = 0; k < 8; k++) { vec3 d{std::cos(k * PI / 4) * .1f, std::sin(k * PI / 4) * .1f, 0}, q = p; for (int i = 0; i < 4; i++) { vec3 r = slide(q, d); float g = floorAt(r, .55f, 60); if (g > q.z + .42f) break; r.z = g; q = r; } n += length(vec3{q.x - p.x, q.y - p.y, 0}) > .3f; } return n >= 3;
 }
+// Free, and can one get 1.2 m away? Behind a panel along a wall one can shuffle to and fro and still not leave.
+bool Player::openAt(vec3 p) const {
+    if (!freeAt(p)) return false; for (int k = 0; k < 16; k++) { const vec3 d{std::cos(k * PI / 8) * .1f, std::sin(k * PI / 8) * .1f, 0}; vec3 q = p; for (int i = 0; i < 24; i++) { vec3 r = slide(q, d); const float g = floorAt(r, .55f, 60); if (g > q.z + .42f || g < q.z - LEDGE) break; r.z = g; q = r; if (length(vec3{q.x - p.x, q.y - p.y, 0}) > 1.2f) return true; } }
+    return false;
+}
 // ---- one step of 1/120 s ------------------------------------------------------------------------------------------------------------------
 static const float H = 1 / 120.f, G = 9.81f, LEAP = 2.971f /* m/s: 0.45 m high */, BEND = .07f /* s in the knees before it */, UP = .42f, DOWN = .45f /* what a foot reaches without a jump */, EYE = 1.63f, LOW = 1.02f /* the eye upright and crouching */;
 static float turned(float a) { return std::remainder(a, 2 * PI); }
@@ -48,9 +54,9 @@ bool Player::step(vec3 d) {
 // wedged between things that stop every step (a hedge and a trunk): after a second of trying without getting anywhere, back to the last free place
 void Player::unwedge(float gone, bool trying) {
     vec3& p = now.p; const float far = length(p - good); if (!trying || !ground || length(p - mark) > .25f) { mark = p; tried = 0; } else tried += H; if (any && far > 6) any = false;
-    if ((!any || far > 1.2f) && ground && gone > .06f * H && freeAt(p)) { good = p; any = true; }
-    if (tried <= 1) return; tried = 0; if (freeAt(p)) return; vec3 to = any ? good : p;
-    for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (freeAt(q)) { to = q; break; } } }
+    if ((!any || far > 1.2f) && ground && gone > .06f * H && openAt(p)) { good = p; any = true; }
+    if (tried <= 1) return; tried = 0; if (openAt(p)) return; vec3 to = any ? good : p;
+    for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (openAt(q)) { to = q; break; } } }
     p = to; v = {0, 0, 0}; now.lift = liftV = 0; last = now;
 }
 // The ground over a pace before and behind: its mean is what the eye follows, so that a flight of steps feels like a ramp, and its fall is what makes one slower.
@@ -158,7 +164,9 @@ float Player::clear(vec3 a, vec3 d, float far, float r) const { const vec3 x = n
 bool Player::cuts(const Camera& c) const { const vec3 f = c.dir(), r{std::sin(c.yaw), -std::cos(c.yaw), 0}, u = cross(r, f); const float ty = std::tan(c.fov * PI / 360) * .16f, tx = ty * 1.8f; for (int q = 0; q < 4; q++) { const vec3 e = f * .16f + r * (q & 1 ? tx : -tx) + u * (q & 2 ? ty : -ty); const float l = length(e); if (sight(c.p, e * (1 / l), l) < l) return true; } return false; }
 void Player::look(Camera& c, float dt) {
     c.p = eyeAt; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
-    const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, s.ground + mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
+    // a jump is seen from where one stands: the camera hardly rises with it, and follows a fall sooner
+    if (cam == 0 || std::fabs(s.ground - stay) > 1.5f) stay = s.ground; stay = mixf(stay, s.ground, 1 - std::exp(-dt * (s.climb > 0 ? 7.f : ground ? 14.f : s.ground > stay ? 1.2f : 9.f))); stay = clampf(stay, s.ground - .5f, s.ground + .3f);
+    const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, stay + mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
     const float so = std::max(0.f, sight(head, rt, .36f + R) - R); shoulder = mixf(shoulder, so, 1 - std::exp(-dt * 10)); shoulder = std::min(shoulder, so); const vec3 pivot = head + rt * (shoulder * in) + vec3{0, 0, .04f * in};
     const float hard = std::max(0.f, clear(pivot, d, wish + R, .22f) - R), soft = std::max(0.f, clear(pivot, d, wish + .4f, .55f) - .4f);
     // where the camera will be in a quarter of a second: it starts to come in before the wall is there
@@ -169,5 +177,14 @@ void Player::look(Camera& c, float dt) {
     for (int k = 0; k < 9; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; cam = k == 8 ? 0 : cam * .84f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
 }
 void Player::zoom(float n) {
-    if (!set.third) { if (n < 0) { set.third = true; set.far = 1.3f; } return; } set.far *= std::pow(.86f, n); if (set.far < 1.1f) { set.third = false; set.far = 2.6f; } set.far = std::min(set.far, 7.f);
+    if (!set.third) { if (n < 0) { set.third = true; set.far = 1.3f; } return; } set.far *= std::pow(.86f, n); if (set.far < 1.1f) { set.third = false; set.far = 3.2f; } set.far = std::min(set.far, 7.f);
+}
+// Every place that can be walked to from (x, y): "x y level" of the cells of a grid of 60 cm, one a line, into a text file. Climbing and jumping do not count.
+int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file) {
+    const float S = .6f; struct C { int x, y; float z; }; std::unordered_map<uint64_t, char> seen; std::vector<C> q; auto key = [](int a, int b, float z) { return uint64_t(uint32_t(a + 4096)) << 32 | uint64_t(uint32_t(b + 4096)) << 8 | uint64_t(uint8_t(int(z / 1.6f))); };
+    q.push_back({int(std::round(x / S)), int(std::round(y / S)), me.floorAt({x, y, me.w->groundZ(x, y) + .3f}, .55f, 60)}); seen[key(q[0].x, q[0].y, q[0].z)] = 1;
+    for (size_t k = 0; k < q.size(); k++) for (int d = 0; d < 4; d++) { const C c = q[k]; const int nx = c.x + (d == 0) - (d == 1), ny = c.y + (d == 2) - (d == 3); const float X = nx * S, Y = ny * S; if (X < lo.x || X > hi.x || Y < lo.y || Y > hi.y) continue; vec3 p{c.x * S, c.y * S, c.z}; const vec3 v = vec3{X - p.x, Y - p.y, 0} * .25f; bool ok = true;
+        for (int i = 0; i < 6 && ok; i++) { const vec3 to{X, Y, p.z}, left = to - p; vec3 r = me.slide(p, length(left) < length(v) ? left : v); const float g = me.floorAt(r, .55f, 60); if (g > p.z + .55f || g < p.z - LEDGE || (me.shellAt({r.x, r.y, g}) && !me.shellAt(p))) ok = false; r.z = g; p = r; }
+        if (!ok || std::fabs(p.x - X) > .25f || std::fabs(p.y - Y) > .25f) continue; const uint64_t id = key(nx, ny, p.z); if (seen.count(id)) continue; seen[id] = 1; q.push_back({nx, ny, p.z}); }
+    FILE* f = fopen(file, "w"); if (!f) return 1; for (auto& c : q) fprintf(f, "%.1f %.1f %.2f\n", c.x * S, c.y * S, c.z); fclose(f); printf("%zu places of %.0f cm can be walked to\n", q.size(), S * 100); return 0;
 }

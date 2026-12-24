@@ -37,14 +37,8 @@ void slot(World& w, vec2 a, vec2 b, float wd = .16f) {
 void cover(World& w, float x, float y, float s = .58f) {      // pale chequer plate in a dark frame
     MeshBuilder& m = w.st; m.frame({x, y, w.groundZ(x, y)}); const float h = s / 2, k = s * .39f; m.tint = GAP; m.quad({-h, -k, .003f}, {h, -k, .003f}, {h, k, .003f}, {-h, k, .003f}, M_DARK); m.tint = {196, 204, 206}; const float e = .012f; m.quad({-h + e, -k + e, .007f}, {h - e, -k + e, .007f}, {h - e, k - e, .007f}, {-h + e, k - e, .007f}, M_CONCRETE); m.frame({0, 0, 0}); m.tint = {};
 }
-// steel lids over the pumps' pits by the fountains of Low Plaza, painted grey: .87 x .69 m south of each (204, drone1 44, drone2 36), a larger one turned with the ring of the west one, bedded in pale concrete on that side (206, 208)
-void hatches(World& w) {
-    MeshBuilder& m = w.st; auto lid = [&](float x, float y, float deg, float hx, float hy) { m.frame({x, y, w.groundZ(x, y)}, deg * PI / 180); auto q = [&](float e, float z, Mat k, Tint t) { m.tint = t; m.quad({-hx - e, -hy - e, z}, {hx + e, -hy - e, z}, {hx + e, hy + e, z}, {-hx - e, hy + e, z}, k); }; q(.012f, .003f, M_DARK, GAP); q(0, .006f, M_PAINT, {101, 104, 109}); };
-    lid(-23.565f, -75.36f, 0, .435f, .345f); lid(22.565f, -75.36f, 0, .435f, .345f); m.frame({-19.44f, -69.41f, w.groundZ(-19.44f, -69.41f)}, 23 * PI / 180); m.tint = {206, 204, 198}; m.quad({-.76f, -.74f, .002f}, {.3f, -.74f, .002f}, {.3f, .66f, .002f}, {-.76f, .66f, .002f}, M_CONCRETE); lid(-19.44f, -69.41f, 23, .60f, .57f); m.tint = {};
-}
 void limpFlags(World& w); void stands(World& w);
 void ironwork(World& w) {
-    hatches(w);
     slope(w); limpFlags(w);
     for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.9f, 38.1f, 90}, {42.85f, 4.1f, 90}, {42.8f, -13.3f, 90}, {42.8f, 16.6f, 90}, {42.8f, 11.3f, 90}, {42.8f, -18.0f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
     slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f});
@@ -74,8 +68,11 @@ void shrubs(World& w) {
     for (vec2 q : {vec2{34.4f, -4.6f}, vec2{33.4f, -3.6f}, vec2{35.6f, -5.2f}, vec2{32.8f, -2.4f}, vec2{33.3f, 3.6f}, vec2{34.6f, 4.7f}}) east("shrub_twig", q.x, q.y, .95f, TAN);
     for (vec2 q : {vec2{32.9f, .2f}, vec2{33.0f, 1.8f}, vec2{32.8f, -1.1f}}) east("shrub_leafy", q.x, q.y, 1.05f, LIME);
     for (float y : {-5.1f, 5.1f}) { east("shrub_low", 37.2f, y, .7f, {176, 128, 140}); east("shrub_low", 36.3f, y, .75f, GREEN); }
-    // behind the western one: loose rhododendrons, the tallest in the middle (feb21 376 to 384; places and heights from the lidar)
-    struct Rh { float x, y, r, h; }; for (auto& q : {Rh{-36.3f, 5.1f, .72f, 1.2f}, Rh{-34.9f, 4.8f, .85f, 1.4f}, Rh{-33.5f, 4.0f, .70f, 1.1f}, Rh{-34.7f, 2.4f, .72f, 1.55f}, Rh{-32.95f, .35f, 1.0f, 1.95f}, Rh{-34.9f, -1.8f, .66f, 1.3f}, Rh{-33.4f, -1.6f, .65f, 1.0f}, Rh{-33.6f, -3.6f, .75f, 1.05f}, Rh{-35.0f, -4.5f, .85f, 1.4f}, Rh{-36.4f, -4.8f, .78f, 1.35f}}) plant(w, "rhodo", q.x, q.y, q.r, q.h, {uint8_t(236 + g.i(18)), uint8_t(236 + g.i(18)), 176});
+    // behind and beside the western one, from north to south (summer film 650 to 658; places and heights also from the lidar): box mounds along the edge, dogwoods, hydrangeas in the middle, rhododendrons at both ends. All of it clear of the stone
+    { struct Pl { const char* n; float x, y, r, h; Tint t; }; const Tint BX{236, 240, 214}, RH{244, 246, 186}, DW{186, 150, 96}, HY{236, 240, 210};
+      for (auto& q : {Pl{"box", -37.95f, 3.95f, .50f, .52f, BX}, Pl{"box", -36.95f, 3.80f, .50f, .50f, BX}, Pl{"box", -36.05f, 3.35f, .46f, .55f, BX}, Pl{"rhodo", -36.5f, 5.2f, .80f, 1.15f, RH}, Pl{"rhodo", -35.0f, 5.1f, .85f, 1.3f, RH}, Pl{"hydrangea", -35.05f, 3.35f, .60f, .85f, HY},
+          Pl{"dogwood", -34.2f, 2.65f, .72f, 1.42f, DW}, Pl{"dogwood", -33.95f, 1.35f, .72f, 1.38f, DW}, Pl{"hydrangea", -34.15f, .10f, .72f, 1.22f, HY}, Pl{"hydrangea", -34.05f, -1.05f, .66f, 1.12f, HY}, Pl{"dogwood", -34.35f, -2.35f, .85f, 1.72f, DW}, Pl{"hydrangea", -32.95f, .55f, .70f, 1.3f, HY},
+          Pl{"box", -36.05f, -2.95f, .48f, .60f, BX}, Pl{"box", -36.95f, -3.50f, .58f, .66f, BX}, Pl{"box", -37.90f, -3.75f, .60f, .70f, BX}, Pl{"rhodo", -34.95f, -4.35f, 1.05f, 1.7f, RH}, Pl{"rhodo", -36.55f, -5.05f, 1.0f, 1.45f, RH}, Pl{"rhodo", -33.5f, -4.0f, .75f, 1.2f, RH}, Pl{"euonymus", -37.95f, -4.75f, .42f, .52f, {}}}) plant(w, q.n, q.x, q.y, q.r, q.h, q.t); }
     // Low's north-west door (400): one round bare shrub beside the walk; the north-east slope (346 to 350): low planting on both sides
     B.push_back({"shrub_twig", -20.7f, 28.6f, 1.25f, RED}); B.push_back({"shrub_twig", -20.9f, 27.3f, 1.1f, RED}); for (vec2 q : {vec2{21.6f, 25.9f}, vec2{22.4f, 27.4f}, vec2{20.5f, 24.2f}, vec2{20.2f, 27.6f}, vec2{26.6f, 21.6f}, vec2{25.0f, 20.6f}, vec2{27.9f, 20.6f}}) B.push_back({g.f() < .5f ? "shrub_low" : "shrub_twig", q.x, q.y, g.range(.65f, .9f), GREEN});
     // thicket of grey-brown twigs behind the hedge of the west walk, tall in a row, low before it (feb21 344 to 348; rows and heights from the lidar)

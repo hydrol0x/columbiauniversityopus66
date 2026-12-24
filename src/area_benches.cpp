@@ -2,11 +2,13 @@
 // the places are fits of each model's box to the films through the solved cameras, the tour of December 2021 first. Yaw in degrees: 0 faces south, 90 east.
 // The park and street benches stand where their own files put them (area_broadway.cpp, area_riverside.cpp, props.cpp).
 #include "campus.h"
+#include "union_kit.h"
 namespace {
+const float GZX = -38.2f, GZY = .2f;      // the Goetze bench: summer film 652 to 658 against Low's windows, laser scan and aerial
 struct Bench { const char* n; float x, y, yaw, z = -1; };      // z: only where the paving the bench stands on is modelled apart from the ground
 const Bench B[] = {
     // Low: the exedra of the class of 1886 and the Goetze bench, both with their circle's centre as origin (seconds 316, 472, 1012)
-    {"exedra_bench", 38.1f, 0, 90}, {"goetze_bench", -37.5f, .1f, -90},
+    {"exedra_bench", 38.1f, 0, 90}, {"exedra_paving", 38.1f, 0, 90}, {"goetze_bench", GZX, GZY, -90}, {"goetze_paving", GZX, GZY, -90},
     // by the great steps (276), before the hedges north of Low (376, 392 to 400), the walk by Buell (290, 296)
     {"cu_bench", 19.4f, -42.3f, 0}, {"cu_bench", -19.65f, -42.3f, 0}, {"cu_bench", 24.6f, -21.8f, -46}, {"cu_bench", 10.6f, 36.95f, 180}, {"cu_bench", -19.9f, 37.0f, 180}, {"cu_bench", 14.55f, 47.95f, -90}, {"cu_bench", 14.55f, 55.1f, -90}, {"cu_bench", -14.55f, 47.95f, 90}, {"cu_bench", -14.55f, 55.1f, 90}, {"cu_bench", 26.95f, 47.95f, -90}, {"cu_bench", 26.95f, 55.1f, -90}, {"cu_bench", -26.95f, 47.95f, 90}, {"cu_bench", -26.95f, 55.1f, 90},
     // Havemeyer's walk and the court of the Lion (436)
@@ -36,8 +38,30 @@ const Bench B[] = {
     // the two long seats that face the Van Amringe memorial (1514), the seat along Wallach's area, the polished slabs against Butler (1764)
     {"cu_pew_n", 85.9f, -183.0f, 0}, {"cu_pew_s", 85.75f, -198.9f, 180}, {"cu_wall_seat", 97.3f, -211.5f, -90}, {"cu_butler_bench", -4.1f, -209.65f, 180, 41.18f}, {"cu_butler_bench", 3.35f, -209.65f, 180, 41.18f},
 };
+// Weather on the marble of the Goetze bench (summer film 652 to 658): yellow where water stands, that is in the angle of seat and back, under the front edge and at the feet, grey-green clouds on the back
+void weather(Proto& P) {
+    for (auto& m : P.lod) for (auto& v : m.v) { if (v.mat != M_MARBLE || v.c[0] < 200) continue; const float a = std::atan2(v.p.x, v.p.y) * 2.8f, r = std::hypot(v.p.x, v.p.y) - 2.515f, z = v.p.z; auto n = [&](float f, float s) { return noise2(a * f + s, z * f * .8f + r * f + s * 1.7f); };
+        const float angle = std::exp(-std::fabs(r - .36f) * 11 - std::fabs(z - .53f) * 9), front = std::exp(-std::max(0.f, r) * 14) * (z > .40f ? 1.f : 0), foot = z < .42f ? std::exp(-z * 16) : 0, end = std::exp(-std::max(0.f, 2.25f - std::fabs(a)) * 9);
+        const float y = clampf((angle * .55f + front * .45f + foot * .8f + end * .35f) * clampf((n(3.1f, 2) - .34f) * 2.6f, .12f, 1) + .02f, 0, 1), g = (z > .55f ? 1.f : .4f) * clampf((n(2.3f, 11) - .52f) * 3.2f, 0, 1) * (.5f + n(9, 5));
+        const vec3 k = vec3{1 - .10f * y - .13f * g, 1 - .17f * y - .12f * g, 1 - .36f * y - .17f * g}; v.c[0] = uint8_t(v.c[0] * k.x); v.c[1] = uint8_t(v.c[1] * k.y); v.c[2] = uint8_t(v.c[2] * k.z); }
+}
 void build(World& w) {
-    for (const Bench& b : B) { if (w.proto(b.n) < 0) continue; w.put(b.n, {b.x, b.y, b.z > 0 ? b.z : w.groundZ(b.x, b.y)}, b.yaw * PI / 180); }
+    if (const int id = w.proto("goetze_bench"); id >= 0) weather(w.protos[size_t(id)]);
+    for (const Bench& b : B) { if (w.proto(b.n) < 0) continue; w.put(b.n, {b.x, b.y, b.z > 0 ? b.z : w.groundZ(b.x + (b.x == GZX ? .4f : b.x == 38.1f ? -.4f : 0), b.y)}, b.yaw * PI / 180); }
 }
 Own reg({}, build, 1);
+}
+// Both seats stand on floors of their own (exedra_paving, goetze_paving): the plain stone the survey has there becomes planted ground, and the floor is cut out of it.
+void benchGround(World& w) {
+    auto& L = w.ground["limestone"]; std::vector<SurfTri> soil; for (size_t k = 0; k < L.size();) { const vec3 c = (L[k].a + L[k].b + L[k].c) * (1 / 3.f); if (std::fabs(c.y) < 4.5f && ((c.x > -38.7f && c.x < -33.5f) || (c.x > 33.5f && c.x < 38.7f))) { soil.push_back(L[k]); L[k] = L.back(); L.pop_back(); } else k++; }
+    auto& B = w.ground["leafbed"]; for (size_t k = 0; k < B.size();) { const vec3 c = (B[k].a + B[k].b + B[k].c) * (1 / 3.f); if (std::fabs(c.y) < 6 && std::fabs(c.x) > 32 && std::fabs(c.x) < 38.7f) { soil.push_back(B[k]); B[k] = B.back(); B.pop_back(); } else k++; }
+    for (auto& kv : w.feat.o) if (kv.first == "hedges") { auto& H = kv.second.a; for (size_t k = 0; k < H.size();) { const Json& p = H[k]["p"][0]; if (std::fabs(p[0].f() + 37.25f) < .1f && std::fabs(std::fabs(p[1].f()) - 5.43f) < .1f) H.erase(H.begin() + long(k)); else k++; } }      // beside the Goetze bench grow loose shrubs (area_lowgrounds.cpp)
+    auto cut = [&](const std::vector<vec2>& p, float up) {      // convex, counter-clockwise
+        std::vector<SurfTri> in = std::move(soil), out; soil.clear();
+        for (size_t i = 0; i < p.size(); i++) { const vec2 a = p[i], d = normalize(p[(i + 1) % p.size()] - a), n{d.y, -d.x}; const float c = dot(n, a); un::cutTris(in, n, c); std::vector<SurfTri> keep; for (auto& t : in) { const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); (n.x * m.x + n.y * m.y > c ? out : keep).push_back(t); } in.swap(keep); }
+        soil.swap(out); auto& F = w.ground["rp_seat"]; for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
+    auto half = [&](float x, float y, float s, float r) { std::vector<vec2> p; for (int k = 0; k <= 24; k++) { const float a = PI * k / 24; p.push_back({x + s * r * std::sin(a), y - s * r * std::cos(a)}); } return p; };
+    cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
+    cut(half(38.1f, 0, -1, 3.56f), .012f); cut({{38.1f, -4.12f}, {38.6f, -4.12f}, {38.6f, 4.12f}, {38.1f, 4.12f}}, .012f);
+    B.insert(B.end(), soil.begin(), soil.end());
 }
