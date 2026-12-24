@@ -60,13 +60,12 @@ void benchGround(World& w) {
     auto& L = w.ground["limestone"]; std::vector<SurfTri> soil; for (size_t k = 0; k < L.size();) { const vec3 c = (L[k].a + L[k].b + L[k].c) * (1 / 3.f); if (std::fabs(c.y) < 4.5f && ((c.x > -38.7f && c.x < -33.5f) || (c.x > 33.5f && c.x < 38.7f))) { soil.push_back(L[k]); L[k] = L.back(); L.pop_back(); } else k++; }
     auto& B = w.ground["leafbed"]; for (size_t k = 0; k < B.size();) { const vec3 c = (B[k].a + B[k].b + B[k].c) * (1 / 3.f); if (std::fabs(c.y) < 6 && std::fabs(c.x) > 32 && std::fabs(c.x) < 38.7f) { soil.push_back(B[k]); B[k] = B.back(); B.pop_back(); } else k++; }
     for (auto& kv : w.feat.o) if (kv.first == "hedges") { auto& H = kv.second.a; for (size_t k = 0; k < H.size();) { const Json& p = H[k]["p"][0]; if (std::fabs(p[0].f() + 37.25f) < .1f && std::fabs(std::fabs(p[1].f()) - 5.43f) < .1f) H.erase(H.begin() + long(k)); else k++; } }      // beside the Goetze bench grow loose shrubs (area_lowgrounds.cpp)
-    auto cut = [&](const std::vector<vec2>& p, float up, const char* into = "rp_seat") {      // convex, counter-clockwise
+    auto cut = [&](const std::vector<vec2>& p, float up) {      // convex, counter-clockwise
         std::vector<SurfTri> in = std::move(soil), out; soil.clear();
         for (size_t i = 0; i < p.size(); i++) { const vec2 a = p[i], d = normalize(p[(i + 1) % p.size()] - a), n{d.y, -d.x}; const float c = dot(n, a); un::cutTris(in, n, c); std::vector<SurfTri> keep; for (auto& t : in) { const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); (n.x * m.x + n.y * m.y > c ? out : keep).push_back(t); } in.swap(keep); }
-        soil.swap(out); auto& F = w.ground[into]; for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
+        soil.swap(out); auto& F = w.ground["rp_seat"]; L.insert(L.end(), in.begin(), in.end()); /* rp_seat is for heights only and is not drawn: the stone stays under the floor, which lies level while the ground falls 15 mm to its ends, or one sees the sky through that crack */ for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
     auto half = [&](float x, float y, float s, float r) { std::vector<vec2> p; for (int k = 0; k <= 24; k++) { const float a = PI * k / 24; p.push_back({x + s * r * std::sin(a), y - s * r * std::cos(a)}); } return p; };
     cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
-    cut(half(38.1f, 0, -1, 3.275f), .012f); const float XS = 38.192f, RE = 3.275f, HE = 3.79f;      // the round floor of exedra_paving runs on to XS, where its long stones begin, half HE wide
-    cut({{38.1f, -RE}, {XS, -RE}, {XS, RE}, {38.1f, RE}}, .012f); cut({{XS, -HE}, {38.57f, -HE}, {38.57f, HE}, {XS, HE}}, .012f); for (float s : {-HE, RE}) cut({{38.1f, s}, {XS, s}, {XS, s + HE - RE}, {38.1f, s + HE - RE}}, .010f, "limestone");      // under the ends of the seat: the model has no stone there
+    cut(half(38.1f, 0, -1, 3.275f), .012f); cut({{38.1f, -3.79f}, {38.57f, -3.79f}, {38.57f, 3.79f}, {38.1f, 3.79f}}, .012f);
     B.insert(B.end(), soil.begin(), soil.end());
 }
