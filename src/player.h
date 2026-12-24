@@ -51,7 +51,7 @@ struct Player {
     bool cuts(const Camera& c) const;                        // would the near edge of its picture stand in a wall?
     float asked = 0;                                         // metres the walker would have covered with nothing in the way (tests)
     // the walker's own ground probe and pushing out of walls, also for the robot
-    float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const; bool fenceAhead(vec3 p, vec3 dir, vec3& to) const;
+    float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool openAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const; bool fenceAhead(vec3 p, vec3 dir, vec3& to) const;
 private:
     struct Pose { vec3 p; float lift = 0 /* smooth ground less true ground */, dip = 0 /* knees */, duck = 0, phase = 0, amp = 0 /* how much the head moves */; } now, last;
     vec3 v, good, mark /* since when one gets nowhere */, edge0, edge1; float climbFor = 1, hump = 0, stay = 0 /* height the camera behind goes by */; float vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0; float fix = 0; vec3 stepped /* the last footfall */; void footfall(int f, vec3 dir, float sp);

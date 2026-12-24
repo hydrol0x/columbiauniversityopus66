@@ -34,6 +34,11 @@ vec3 Player::slide(vec3 p, vec3 d, bool low) const {            // push a vertic
 bool Player::freeAt(vec3 p) const {                    // can one walk off in at least three of eight directions?
     int n = 0; for (int k = 0; k < 8; k++) { vec3 d{std::cos(k * PI / 4) * .1f, std::sin(k * PI / 4) * .1f, 0}, q = p; for (int i = 0; i < 4; i++) { vec3 r = slide(q, d); float g = floorAt(r, .55f, 60); if (g > q.z + .42f) break; r.z = g; q = r; } n += length(vec3{q.x - p.x, q.y - p.y, 0}) > .3f; } return n >= 3;
 }
+// Free, and can one get 1.2 m away? Behind a panel along a wall one can shuffle to and fro and still not leave.
+bool Player::openAt(vec3 p) const {
+    if (!freeAt(p)) return false; for (int k = 0; k < 16; k++) { const vec3 d{std::cos(k * PI / 8) * .1f, std::sin(k * PI / 8) * .1f, 0}; vec3 q = p; for (int i = 0; i < 24; i++) { vec3 r = slide(q, d); const float g = floorAt(r, .55f, 60); if (g > q.z + .42f || g < q.z - LEDGE) break; r.z = g; q = r; if (length(vec3{q.x - p.x, q.y - p.y, 0}) > 1.2f) return true; } }
+    return false;
+}
 // ---- one step of 1/120 s ------------------------------------------------------------------------------------------------------------------
 static const float H = 1 / 120.f, G = 9.81f, LEAP = 2.971f /* m/s: 0.45 m high */, BEND = .07f /* s in the knees before it */, UP = .42f, DOWN = .45f /* what a foot reaches without a jump */, EYE = 1.63f, LOW = 1.02f /* the eye upright and crouching */;
 static float turned(float a) { return std::remainder(a, 2 * PI); }
@@ -48,9 +53,9 @@ bool Player::step(vec3 d) {
 // wedged between things that stop every step (a hedge and a trunk): after a second of trying without getting anywhere, back to the last free place
 void Player::unwedge(float gone, bool trying) {
     vec3& p = now.p; const float far = length(p - good); if (!trying || !ground || length(p - mark) > .25f) { mark = p; tried = 0; } else tried += H; if (any && far > 6) any = false;
-    if ((!any || far > 1.2f) && ground && gone > .06f * H && freeAt(p)) { good = p; any = true; }
-    if (tried <= 1) return; tried = 0; if (freeAt(p)) return; vec3 to = any ? good : p;
-    for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (freeAt(q)) { to = q; break; } } }
+    if ((!any || far > 1.2f) && ground && gone > .06f * H && openAt(p)) { good = p; any = true; }
+    if (tried <= 1) return; tried = 0; if (openAt(p)) return; vec3 to = any ? good : p;
+    for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (openAt(q)) { to = q; break; } } }
     p = to; v = {0, 0, 0}; now.lift = liftV = 0; last = now;
 }
 // The ground over a pace before and behind: its mean is what the eye follows, so that a flight of steps feels like a ramp, and its fall is what makes one slower.
