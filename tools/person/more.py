@@ -8,28 +8,95 @@ def round_(P, c, a):
     q = np.linspace(0, 2 * np.pi, 72, endpoint=False); h = ((P[:, :2] - c) @ np.stack([np.cos(q), np.sin(q)])).max(0); k = np.cos(a[:, None] - q[None]); return np.where(k > .05, h[None] / np.maximum(k, .05), 9).min(1)
 def tube(P, zs, centre, n, grow, turns=0.):
     """rings round the points P at the heights zs, from above down; grow(k, a, r) -> radius"""
-    a = np.arange(n) * 2 * np.pi / n + turns; v = []
+    a = np.arange(n) * 2 * np.pi / n + turns; v, R = [], []
     for k, z in enumerate(zs):
         c = centre(z); q = None
         for wide in (.022, .035, .05, .07):      # until the points stand all round the middle
             s = P[np.abs(P[:, 2] - z) < wide]; q = round_(s, c, a) if len(s) > 5 else None
             if q is not None and q.min() > .45 * np.median(q) > .01: break
         else: q = None if q is None else np.clip(q, .7 * abs(np.median(q)), None)
-        r = grow(k, a, None if q is None else np.minimum(q, 1.35 * np.median(q))); v.append(np.stack([c[0] + r * np.cos(a), c[1] + r * np.sin(a), np.full(n, z)], 1))
+        R.append(grow(k, a, None if q is None else np.minimum(q, 1.35 * np.median(q))))
+    R = np.array(R); G = [R]
+    for _ in range(3 if len(zs) > 20 else 1 if len(zs) > 10 else 0): Q = G[-1]; G.append(np.concatenate([Q[:1], (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4, Q[-1:]]))      # no ring stands out from its neighbours
+    for z, r in zip(zs, G[-1]): c = centre(z); v.append(np.stack([c[0] + r * np.cos(a), c[1] + r * np.sin(a), np.full(n, z)], 1))
     t = [q for k in range(len(zs) - 1) for i in range(n) for q in ((k * n + i, k * n + n + i, k * n + n + (i + 1) % n), (k * n + i, k * n + n + (i + 1) % n, k * n + (i + 1) % n))]; return np.concatenate(v), np.array(t)
 def cut(l, z):
     """what of a mesh lies above the height z, cut straight"""
-    V, U, W, T, new = [l.v], [l.uv], [l.w], [], {}; n = len(l.v); up = l.v[:, 2] >= z
+    return keep(l, l.v[:, 2] - z)
+def keep(l, g):
+    """what of a mesh has g, a number for each point, above nothing"""
+    V, U, W, T, new = [l.v], [l.uv], [l.w], [], {}; n = len(l.v); up = g >= 0
     def at(i, j):
         nonlocal n
         k = (min(i, j), max(i, j))
-        if k not in new: f = (z - l.v[k[0], 2]) / (l.v[k[1], 2] - l.v[k[0], 2]); [L.append((x[k[0]] * (1 - f) + x[k[1]] * f)[None]) for L, x in ((V, l.v), (U, l.uv), (W, l.w))]; new[k] = n; n += 1
+        if k not in new: f = g[k[0]] / (g[k[0]] - g[k[1]]); [L.append((x[k[0]] * (1 - f) + x[k[1]] * f)[None]) for L, x in ((V, l.v), (U, l.uv), (W, l.w))]; new[k] = n; n += 1
         return new[k]
     for t in l.tri:
         p = []
         for i, j in zip(t, np.roll(t, -1)): p += [i] if up[i] else []; p += [at(i, j)] if up[i] != up[j] else []
         T += [(p[0], p[k], p[k + 1]) for k in range(1, len(p) - 1)]
     return pack.Lod(np.concatenate(V), np.concatenate(U), np.array(T), np.concatenate(W))
+def sling(d, top):
+    """a bag at the left hip, a little behind it, its strap over the right shoulder: laid round the finished top of that season"""
+    J = d['joints']; l = top[0]; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; w = np.asarray(l.w); sh = J[ID['upperarm_r']]; m = (w[:, arm].sum(1) < .35) | ((np.abs(l.v[:, 1]) < sh[1] * .86) & (l.v[:, 2] > sh[2] - .02)); P, Q = l.v[m], w[m]; tree = cKDTree(P); hip = J[ID['thigh_l']]
+    a, b = np.array([J[ID['spine_03']][0], sh[1] * .52, sh[2] + .05]), np.array([J[ID['pelvis']][0], .155, hip[2] + .05]); c = (a + b) / 2; e = (b - a) / np.linalg.norm(b - a); X = np.array([1., 0, 0]); nrm = np.cross(X, e); r = []
+    for n in (40, 20, 10):
+        t = np.arange(n) * 2 * np.pi / n; s = (P - c); s = s[np.abs(s @ nrm) < .045]; s = np.stack([s @ X, s @ e, np.zeros(len(s))], 1); R = round_(s, np.zeros(2), t); D = np.cos(t)[:, None] * X + np.sin(t)[:, None] * e; q = Mesh(); C = c + D * (R + .015)[:, None]; side = nrm * .019
+        q.add(np.concatenate([C - side, C + side, C - side - D * .005, C + side - D * .005]), [w_ for i in range(n) for j in [(i + 1) % n] for w_ in ((i, j, n + j), (i, n + j, n + i), (i, 2 * n + i, 2 * n + j), (i, 2 * n + j, j), (n + i, n + j, 3 * n + j), (n + i, 3 * n + j, 3 * n + i))], 'cloth'); k = len(q.v[0]); v0 = q.v[0]; sgn = np.einsum('ij,ij->', np.cross(v0[1] - v0[0], v0[n + 1] - v0[0])[None], D[:1]); q.t[0] = q.t[0][:, ::-1] if sgn < 0 else q.t[0]
+        low = P[(np.abs(P[:, 2] - b[2] + .06) < .10) & (np.abs(P[:, 0] - b[0] + .07) < .10)]; y = low[:, 1].max() + .038; o = np.array([b[0] - .075, y, b[2] - .085]); q.slab(o, np.array([1., 0, 0]), np.array([0, 0, 1.]), np.array([0, -1., 0]), (.29, .20, .066), ('cloth', 'cloth', 'cloth'), .035, 4 if n > 20 else 2)
+        if n > 10: q.slab(o + [0, .034, .035], np.array([1., 0, 0]), np.array([0, 0, 1.]), np.array([0, -1., 0]), (.292, .135, .008), ('cloth', 'cloth', 'cloth'), .03, 4 if n > 20 else 2)      # its flap
+        v, u, f = q.out(); g, i = tree.query(v, 8); z = 1 / (g + .01); B = (Q[i] * (z / z.sum(1, keepdims=True))[..., None]).sum(1); B[k:] = 0; B[k:, ID['pelvis']] = .7; B[k:, ID['spine_01']] = .3; r.append(pack.Lod(v, u, f, B))
+    return r
+def coat(d, top, bag):
+    """a plain coat to the knee over the pullover, in two pieces that meet at the waist: the pullover itself a little wider, and from there down one piece round the hem of what is under it, with a line where it is buttoned
+    -> lods of the upper, of the lower piece"""
+    J = d['joints']; l = top[0]; w = np.asarray(l.w); arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; m = w[:, arm].sum(1) < .3; P, Q = l.v[m], w[m]; tree = cKDTree(P); hip = J[ID['thigh_l']][2]; knee = J[ID['calf_l']][2]; z0, end = hip + .175, knee + .05; hem = P[:, 2].min() + .03; c0 = np.array([J[ID['pelvis']][0] - .005, 0]); r, ups = [], []; strap = cKDTree(bag[0].v)
+    for n, m_ in ((56, 15), (28, 8), (14, 4)):
+        zs = np.concatenate([[z0 + .004], np.linspace(z0, end, m_)]); most = [None]
+        def grow(k, a, q):
+            q = most[0] if q is None or zs[k] < hem else q if most[0] is None else np.maximum(q, most[0] * .97); most[0] = q; e = np.clip((z0 - zs[k]) / (z0 - end), 0, 1); f = np.sin(a * 5 + .6) * .6 + np.sin(a * 3 - 1) * .4; return q + (.004 if k == 0 else .009) + .036 * e ** 1.3 + (.010 * e * f if n > 20 else 0)
+        v, t = tube(P, zs, lambda z: c0, n, grow); q = Mesh().add(v, t, 'cloth'); R = v.reshape(len(zs), n, 3); ups.append((R[0, :, 0] - c0[0], R[0, :, 1]))
+        if n > 20: x = R[1:, 0]; s = np.array([0, .0022, 0]); o = np.array([.0022, 0, 0]); k = len(x); q.add(np.concatenate([x + o - s, x + o + s]), [w_ for i in range(k - 1) for w_ in ((i, i + 1, k + i + 1), (i, k + i + 1, k + i))], 'black')
+        v, u, f = q.out(); g, i = tree.query(v, 6); y = 1 / (g + .006); B = (Q[i] * (y / y.sum(1, keepdims=True))[..., None]).sum(1); k = ease((hip + .03 - v[:, 2]) / .16)[:, None]; s = ease(.5 + v[:, 1] / .16); b = .5 * ease((knee - v[:, 2] + .06) / .20); L = np.zeros_like(B)
+        for x_, h in (('_l', s), ('_r', 1 - s)): L[:, ID['thigh' + x_]] = h * (1 - b); L[:, ID['calf' + x_]] = h * b
+        r.append(pack.Lod(v, u, f, B * (1 - k) + L * k))
+    out = []
+    for l, (x, y) in zip(top, ups):      # above the waist
+        w = np.asarray(l.w); n = pack.normals(l.v, l.tri); lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * (.003 + .009 * lie)[:, None]; body = w[:, arm].sum(1) < .3; a = np.arctan2(v[:, 1], v[:, 0] - c0[0]); q = np.arctan2(y, x); o = np.argsort(q); R = np.interp(a, q[o], np.hypot(x, y)[o], period=2 * np.pi); k = np.where(body, ease((z0 + .13 - l.v[:, 2]) / .13), 0) ; own = np.hypot(v[:, 1], v[:, 0] - c0[0]); to = own + (R - own) * k; f = to / np.maximum(own, 1e-6); v[:, 0] = c0[0] + (v[:, 0] - c0[0]) * f; v[:, 1] *= f; out.append(keep(pack.Lod(v, l.uv, l.tri, w), np.where(body, l.v[:, 2] - z0 + .004, 1.)))
+    return out, r
+def jacket(d, top, bag):
+    """the pullover of autumn cut open in front and a little wider: a jacket worn open over the shirt, its two edges turned in and hanging away from the body"""
+    J = d['joints']; arm = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]; r = []; hem = top[0].v[:, 2].min(); mid = J[ID['spine_02']][0] + .02
+    def half(z): return np.interp(z, [hem, hem + .10, 1.12, 1.30, 1.42, 1.50], [.088, .080, .062, .052, .050, .062])
+    strap = cKDTree(bag[0].v)      # under the straps of the backpack, which are made for the pullover, it lies as close as that does
+    for l in top:
+        w = np.asarray(l.w); n = pack.normals(l.v, l.tri); body = 1 - ease(w[:, arm].sum(1) * 2.5); front = ease((l.v[:, 0] - mid) / .05) * body; h = half(l.v[:, 2]); y = np.abs(l.v[:, 1])
+        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
+        k = len(v); new = np.arange(k, len(q.v)); e = q.v[new]; back = np.unique(q.tri); assert len(e) and len(back)
+        # the edge turned in: a second row behind the cut
+        edge = {}; [edge.__setitem__((a, b), (i, j)) for t in q.tri for i, j in zip(t, np.roll(t, -1)) for a, b in [(min(i, j), max(i, j))] if i >= k and j >= k]; cnt = {}; [cnt.__setitem__((min(i, j), max(i, j)), cnt.get((min(i, j), max(i, j)), 0) + 1) for t in q.tri for i, j in zip(t, np.roll(t, -1)) if i >= k and j >= k]
+        m = len(q.v); inn = e + np.stack([np.full(len(e), -.012), .010 * np.sign(e[:, 1]), np.zeros(len(e))], 1); extra = [t for c, (i, j) in edge.items() if cnt[c] == 1 for t in ((j, i, m + i - k), (j, m + i - k, m + j - k))]
+        r.append(pack.Lod(np.concatenate([q.v, inn]), np.concatenate([q.uv, q.uv[new]]), np.concatenate([q.tri, np.array(extra).reshape(-1, 3)]), np.concatenate([q.w, q.w[new]])))
+    return r
+def scarf(d, top):
+    """wound once round the neck over that top, one end hanging down in front"""
+    J = d['joints']; P = top[0].v; nk = J[ID['neck_01']]; s0 = P[(np.abs(P[:, 1]) < .035) & (P[:, 0] > nk[0])]; r = []
+    ring = P[(np.abs(P[:, 2] - nk[2]) < .03) & (np.abs(P[:, 1]) < .11)]; base = nk[2] + .012; c = np.array([nk[0] + .014, 0.]); rad = lambda a: np.sqrt((.074 * np.cos(a)) ** 2 + (.074 * np.sin(a)) ** 2) + .004
+    for n, m, rows in ((48, 24, 14), (22, 9, 7), (12, 5, 4)):
+        a = np.arange(n) * 2 * np.pi / n; b = np.arange(m) * 2 * np.pi / m; A, B = np.meshgrid(a, b, indexing='ij'); f = .45 - np.abs(np.sin(2.5 * B + A * .5 + .5 * np.sin(3 * A))) * .75 + np.sin(2 * B - 3 * A) * .25; t = 1 + .42 * f + .12 * np.sin(4 * A + 1)      # it lies in folds along its length
+       
+        R = rad(A) + .017 + .023 * t * np.cos(B); z = base - .028 * np.cos(A) * 1.0 - .012 * np.abs(np.sin(A)) * 0 + .030 * t * np.sin(B) + .010 * np.sin(2 * A + .5); q = Mesh(); v = np.stack([c[0] + R * np.cos(A), c[1] + R * np.sin(A), z], -1).reshape(-1, 3)
+        q.add(v, [w_ for i in range(n) for j in range(m) for i2, j2 in [((i + 1) % n, (j + 1) % m)] for w_ in ((i * m + j, i2 * m + j, i2 * m + j2), (i * m + j, i2 * m + j2, i * m + j2))], 'cloth')
+        zs = np.linspace(base - .045, base - .43, rows); ys = np.linspace(-.05, .05, 6 if n > 20 else 3); V = []
+        for z_ in zs:
+            k = (base - z_) / .43
+            for y in ys: yy = .045 + .02 * k + y * (.75 + .35 * k); near = P[(np.abs(P[:, 2] - z_) < .03) & (np.abs(P[:, 1] - yy) < .03)]; V.append([(near[:, 0].max() if len(near) else c[0] + .12) + .024 + .006 * np.sin(y * 110 + 5 * k), yy, z_])
+        V = np.array(V); w = len(ys); X = V.reshape(rows, w, 3); top_ = np.maximum.accumulate(X[..., 0][::-1], 0)[::-1] * .5 + X[..., 0] * .5; X[..., 0] = top_; V = np.concatenate([X.reshape(-1, 3), X.reshape(-1, 3) - [.009, 0, 0]]); k = rows * w; T = []
+        for i in range(rows - 1):
+            for j in range(w - 1): u = i * w + j; T += [(u, u + w, u + w + 1), (u, u + w + 1, u + 1), (k + u, k + u + w + 1, k + u + w), (k + u, k + u + 1, k + u + w + 1)]
+            for u, s_ in ((i * w, 1), (i * w + w - 1, -1)): T += [(u, k + u, k + u + w)[::s_], (u, k + u + w, u + w)[::s_]]
+        T += [t for j in range(w - 1) for u in [(rows - 1) * w + j] for t in ((u, k + u, k + u + 1), (u, k + u + 1, u + 1))]; q.add(V, T, 'cloth'); v, u, f_ = q.out(); W = np.zeros((len(v), len(BONES))); h = ease((v[:, 2] - base + .02) / .06) * .45; W[:, ID['neck_01']] = h; low = ease((base - .20 - v[:, 2]) / .2) * .5; W[:, ID['spine_03']] = (1 - h) * (1 - low); W[:, ID['spine_02']] = (1 - h) * low; r.append(pack.Lod(v, u, f_, W))
+    return r
 def more(d, jeans, skin_uv):
     B = np.unique(d['f'][d['g'] == list(d['groups']).index('body')][..., 0]); B = B[B >= 0]; V, W, J = d['vp'][B], d['W'][B], d['joints'];      # the skin alone, without the helper shells of the base mesh
     near = cKDTree(V); r = []; at = lambda n: J[ID[n]]; hip = at('thigh_l')[2]; knee = at('calf_l')[2]; ankle = at('foot_l')[2]; legs = [ID[b + s] for s in ('_l', '_r') for b in ('thigh', 'calf', 'foot', 'ball')]; low = V[W[:, legs + [ID['pelvis'], ID['spine_01']]].sum(1) > .6]
@@ -42,7 +109,7 @@ def more(d, jeans, skin_uv):
         for side in ('_l', '_r'): a, b = at('thigh' + side), at('calf' + side); m = (s.v[:, 1] > 0) == (a[1] > 0); c = a + (b - a) * ((s.v[:, 2] - a[2]) / (b[2] - a[2]))[:, None]; s.v[m, :2] += ((s.v - c)[:, :2] * (.16 * k)[:, None])[m]
         ls.append(pack.Lod(s.v, s.uv, s.tri, s.w))
     r.append(('legsshort', 'denim', 'legs', ls))
-    for name, kind, pic, out, foot in (('bare', 'skin', 'rest', .000, .06), ('tights', 'plain', 'things', .003, .03)):      # both legs, ring by ring
+    for name, kind, pic, out, foot in (('bare', 'flesh', 'rest', .000, .06), ('tights', 'plain', 'things', .003, .03)):      # both legs, ring by ring
         ls = []
         for n, m in ((22, 26), (11, 12), (6, 7)):
             vs, ts, k0 = [], [], 0
@@ -85,7 +152,7 @@ def more(d, jeans, skin_uv):
     r.append(('peak', 'knit', 'things', ls)); ls = []
     # a bicycle helmet: a shell round the same skull, longer behind than before, lower at the nape, with dark slots along it
     for n, m in ((32, 9), (16, 5), (8, 3)):
-        a = np.arange(n) * 2 * np.pi / n; back = .5 - .5 * np.cos(a); R = (round_(s, c, a) + .026) * (1 + .05 * back) + .010 * np.abs(np.cos(a)) ** 3; hi = top + .030; low = z0 + .006 - .034 * back ** 1.5 + .010 * np.sin(a) ** 2; ring_ = lambda f, y: np.interp(f % (2 * np.pi), np.append(a, 2 * np.pi), np.append(y, y[0]))
+        a = np.arange(n) * 2 * np.pi / n; back = .5 - .5 * np.cos(a); R = (round_(s, c, a) + .021) * (1 + .05 * back) + .010 * np.abs(np.cos(a)) ** 3; hi = top + .020; low = z0 - .004 - .034 * back ** 1.5 + .010 * np.sin(a) ** 2; ring_ = lambda f, y: np.interp(f % (2 * np.pi), np.append(a, 2 * np.pi), np.append(y, y[0]))
         at_ = lambda f, e, o=0.: np.stack([c[0] - .006 * np.sin(e * np.pi / 2) + (ring_(f, R) + o) * np.cos(f) * np.cos(e * np.pi / 2) ** .62, c[1] + (ring_(f, R) + o) * np.sin(f) * np.cos(e * np.pi / 2) ** .62, ring_(f, low) * (1 - np.sin(e * np.pi / 2)) + (hi + o) * np.sin(e * np.pi / 2)], 1)
         v = [at_(a, np.full(n, k / m)) for k in range(m)]; inn = at_(a, np.zeros(n), -.024); v = np.concatenate(v + [np.array([[c[0] - .006, c[1], hi]])]); t = [w for k in range(m - 1) for i in range(n) for w in ((k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n), (k * n + i, k * n + n + (i + 1) % n, k * n + n + i))] + [((m - 1) * n + i, (m - 1) * n + (i + 1) % n, m * n) for i in range(n)]; q = Mesh().add(v, t, 'cloth')
         q.add(np.concatenate([v[:n], inn]), [w for i in range(n) for w in ((i, n + (i + 1) % n, (i + 1) % n), (i, n + i, n + (i + 1) % n))], 'black')      # the rim from below
