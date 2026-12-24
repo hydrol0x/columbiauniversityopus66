@@ -64,7 +64,7 @@ def picture(N):
     return np.clip(C, .14, .8), A
 def edge(v, n, J, faces, hair, seed, curly=False):
     """short hairs along the line where long hair leaves the face, which there is one hard edge: rooted in the skin just before it, combed back over it, the outermost thin and few. hair: a BVH tree of it. -> like tufts() in skin.py"""
-    g = np.random.default_rng(seed); e = J[ID['eye_l']]; mid = np.array([e[0], 0, e[2] - .015]); a = np.linalg.norm(np.cross(v[faces[:, 1]] - v[faces[:, 0]], v[faces[:, 2]] - v[faces[:, 0]]), axis=1); c = v[faces].mean(1); s = inside(c, J); a = a * (np.abs(s) < .045) * (c[:, 0] > J[ID['head']][0] - .015); f_ = g.choice(len(faces), 60000, p=a / a.sum()); k_ = g.dirichlet([1, 1, 1], len(f_)); P0 = np.einsum('ij,ijk->ik', k_, v[faces[f_]]); N0 = np.einsum('ij,ijk->ik', k_, n[faces[f_]]); N0 /= np.linalg.norm(N0, axis=1, keepdims=True); ids, how = [], []
+    g = np.random.default_rng(seed); e = J[ID['eye_l']]; mid = np.array([e[0], 0, e[2] - .015]); a = np.linalg.norm(np.cross(v[faces[:, 1]] - v[faces[:, 0]], v[faces[:, 2]] - v[faces[:, 0]]), axis=1); c = v[faces].mean(1); s = inside(c, J); a = a * (np.abs(s) < .045) * (c[:, 0] > J[ID['head']][0] + .010 + .35 * np.clip(e[2] + .02 - c[:, 2], 0, .1)); f_ = g.choice(len(faces), 60000, p=a / a.sum()); k_ = g.dirichlet([1, 1, 1], len(f_)); P0 = np.einsum('ij,ijk->ik', k_, v[faces[f_]]); N0 = np.einsum('ij,ijk->ik', k_, n[faces[f_]]); N0 /= np.linalg.norm(N0, axis=1, keepdims=True); ids, how = [], []
     space, reach = (.0024, .0055) if curly else (.0030, .0065)
     for i in range(len(P0)):
         q, _, _, d = hair.find_nearest(list(P0[i]), .012)
