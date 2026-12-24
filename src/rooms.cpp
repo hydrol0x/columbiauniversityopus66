@@ -146,6 +146,14 @@ void Renderer::stepRooms(bool dated, float hour, float lit) {
     static std::vector<float> v; const int a = jump ? 0 : roomNext % rows, c = jump ? rows : 1; roomNext = a + 1; roomKey = jump ? key : roomKey + (key - roomKey) * .1f; v.assign(size_t(c) * TW * 4, 0); for (int k = a * TW; k < std::min(n, (a + c) * TW); k++) { const vec3 l = roomLamp(gRooms[size_t(k)], size_t(k), dated, hour, lit); float* q = &v[size_t(k - a * TW) * 4]; q[0] = l.x; q[1] = l.y; q[2] = l.z; q[3] = 1; }
     glBindTexture(GL_TEXTURE_2D, texMat); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, roomRow + a, TW, c, GL_RGBA, GL_FLOAT, v.data());
 }
+// How bright the picture was (lum.frag, log2) comes back three frames later without waiting. After dark the eye opens before a wall that no lamp reaches, and a lit window in it would burn white: there the rooms are seen dimmer, as they are when one stands before them.
+bool fetchBack(GLuint b, std::vector<float>& px);      // daylight.cpp
+void Renderer::eyeOnRooms(GLuint f, bool dark, bool now) {
+    static GLuint b[3] = {0, 0, 0}; static bool asked[3]; static int at = 0; static std::vector<float> px(4); if (!dark) { eyeKeeps = 1; asked[0] = asked[1] = asked[2] = false; return; }
+    if (!b[0]) { glGenBuffers(3, b); for (GLuint q : b) { glBindBuffer(GL_PIXEL_PACK_BUFFER, q); glBufferData(GL_PIXEL_PACK_BUFFER, 16, nullptr, GL_STREAM_READ); } }
+    glBindFramebuffer(GL_FRAMEBUFFER, f); glReadBuffer(GL_COLOR_ATTACHMENT0); glBindBuffer(GL_PIXEL_PACK_BUFFER, b[at]); glReadPixels(0, 0, 1, 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); asked[at] = true;
+    const int k = now ? at : (at + 1) % 3; at = (at + 1) % 3; if (asked[k] && fetchBack(b[k], px)) eyeKeeps = clampf(std::exp2(.65f * std::min(0.f, px[0] + 2.8f)), .08f, 1);      /* for the halls behind doors; other rooms from 2.2 stops darker on (rooms.glsl). Broadway -2.2, Butler's door -.8; Low's porch -4, the barred windows of Hamilton -5 to -7 */
+}
 void hallPane(World& w, vec3 p, float yaw, float hw, float hh, float seed) {
     if (w.proto("hall_doorpane") < 0) { Proto q; q.name = "hall_doorpane"; q.nlod = 1; q.dist[0] = 1e9f; q.radius = 1.6f; q.shadow = false; MeshBuilder b; b.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); for (auto& v : b.v) { v.u = v.p.x; v.v = v.p.z; v.p = {0, 0, 0}; } q.lod[0].v = b.v; q.lod[0].i = b.i; w.addProto(std::move(q)); }
     w.put("hall_doorpane", p, yaw, hw, hh, {}, 1, seed);

@@ -98,13 +98,13 @@ for b in bnear:                                         # the blocks of the camp
 del bnear
 
 # ---------------------------------------------------------------- levels
-def clean(g, tol):
+def clean(g, tol, rough=0):
     if g.is_empty: return []
     if tol > .3: g = g.buffer(tol, join_style=2, mitre_limit=2).buffer(-tol * 2, join_style=2, mitre_limit=2).buffer(tol, join_style=2, mitre_limit=2)
-    g = g.simplify(max(.12, tol), preserve_topology=True); g = g if g.is_valid else g.buffer(0); out = []
+    g = g.simplify(max(.12, tol, rough), preserve_topology=True); g = g if g.is_valid else g.buffer(0); out = []
     for p in getattr(g, "geoms", [g]):
         if p.geom_type != "Polygon" or p.area < max(3., (tol * 3) ** 2): continue
-        out.append(shapely.geometry.polygon.orient(Polygon(p.exterior, [r for r in p.interiors if Polygon(r).area > max(6., (tol * 4) ** 2)])))
+        out.append(shapely.geometry.polygon.orient(Polygon(p.exterior, [r for r in p.interiors if Polygon(r).area > max(6., (tol * 4) ** 2, (rough * 5) ** 2)])))
     return out
 def levels(L, z0, q):
     """L: (outline, top, bottom) pieces; -> [(outline, from, to)] stacked from the ground, each the union of all that reach higher"""
@@ -116,9 +116,10 @@ def levels(L, z0, q):
     for g in G_:
         a = [(p, t, b) for p, t, b in L if t >= g[0] - .011]; w = [(p.area, t) for p, t, b in L if g[0] - .011 <= t <= g[-1] + .011]; top = sum(x * y for x, y in w) / max(1e-6, sum(x for x, _ in w)); u = unary_union([p.buffer(.05, join_style=2) for p, t, b in a if b < top - .5]); out.append((u, prev, top)); prev = top
     return out
+SPOT = {}                                              # the survey number of the house on this spot, for its tone, even where its heights are not used
 def shapes(i):
     """the levels of building i, their source and its survey number"""
-    g = G[i]; g = g if g.is_valid else g.buffer(0); q = max(.9, d[i] * PX * 1.6); z0 = float(gz[i]); H = float(hh[i]); lv = None; src = 0; num = 0
+    g = G[i]; g = g if g.is_valid else g.buffer(0); q = max(.9, d[i] * PX * (1.6 if d[i] < 1000 else 2.8 if d[i] < 1400 else 3.6)); z0 = float(gz[i]); H = float(hh[i]); lv = None; src = 0; num = 0
     if B[i]["id"] in parts and (H > 60 or d[i] < 3000): 
         L = [(p if p.is_valid else p.buffer(0), z0 + float(a["height"] or H), z0 + float(a["min_height"] or 0)) for p, a in parts[B[i]["id"]]]; L = [l for l in L if l[1] - z0 < 1.4 * H + 60 and l[1] > l[2]]
         cov = unary_union([p for p, *_ in L]).area if L else 0
@@ -131,7 +132,7 @@ def shapes(i):
             a = SF[k].intersection(g).area
             if a > a0 and a > .55 * min(SF[k].area, g.area * 1.3): best, a0 = k, a
         if best is not None:
-            num, S = SV[best]; R = [(p if p.is_valid else p.buffer(0), float(z.mean()), -99.) for p, z in flat(S, "R")]; R = [r for r in R if r[0].area > .3]; ov = sum(r[0].intersection(g).area for r in R)
+            num, S = SV[best]; SPOT[i] = num; R = [(p if p.is_valid else p.buffer(0), float(z.mean()), -99.) for p, z in flat(S, "R")]; R = [r for r in R if r[0].area > .3]; ov = sum(r[0].intersection(g).area for r in R)
             if R and ov > .55 * g.area and ov > .4 * sum(r[0].area for r in R):
                 top = max(r[1] for r in R); zg = min([float(z.min()) for _, z in flat(S, "G")] or [z0])
                 if not (H > (top - zg) * 1.18 + 8) and not (B[i]["height"] and H < (top - zg) * .6 - 6) and (src != 2 or top - zg > H * .93 and len(R) > 3 * len(lv)): z0 = zg; lv = levels(R, z0, q); src = 1
@@ -143,7 +144,9 @@ for n, i in enumerate(ix):
     lv, src, num, z0 = shapes(i); stat[src] += 1; tol = max(.18, d[i] * PX * .55); L = []; 
     for g, a, b in lv:
         if b - a < .3: continue
-        pp = clean(g, tol)
+        pp = clean(g, tol, d[i] * PX * 2.2 * min(1, max(0, (d[i] - 300) / 1600)))
+        if pp and L and d[i] > 900 and sum(p.area for p in pp) > .8 * sum(p.area for p in L[-1][0]) and b - a < d[i] * PX * 5: L[-1] = (L[-1][0], L[-1][1], b); continue      # a ledge nobody sees from here: the storey below goes on up
+        if pp and L and d[i] > 1500 and sum(p.area for p in pp) < (d[i] * PX * 3) ** 2: continue
         if pp: L.append((pp, a if L else z0, b))
     if not L: continue
     ras = R1 if d[i] < 2900 else R2
@@ -179,6 +182,31 @@ E = np.array(E, np.float64); say("edges", len(E), "rings", len(rings)); ex, ey =
 cov = np.full(len(E), 1e9)
 for t in (.2, .5, .8): cov = np.minimum(cov, rast(E[:, 2] + ex * t + nx * off, E[:, 3] + ey * t + ny * off, de))
 gnd = rast(E[:, 2] + ex * .5, E[:, 3] + ey * .5, de * 0 + 1e9) * 0 + ground((E[:, 2] + E[:, 4]) / 2, (E[:, 3] + E[:, 5]) / 2); free = np.clip(np.maximum(E[:, 6], cov - .8), E[:, 6], E[:, 7]); party = (cov > E[:, 6] + 4) & (cov < E[:, 7] - 1)
+# Walls and roofs that stay hidden from every place over the campus and its neighbourhood (behind the house opposite, in courts, or a roof seen so flat that it is less than a pixel): once for eyes up to 155 m, where people walk and the
+# drones flew, once for eyes up to 245 m. The rest is drawn only for whoever flies higher or out there.
+def clear(px_, py_, eye, dd):      # how high something has to stand at these places to be seen from there
+    vx, vy, vz = eye; dx, dy = vx - px_, vy - py_; dist = np.hypot(dx, dy); low = np.full(len(px_), -1e9); st = np.where(dd < 2900, 3.5, 8.)
+    for _ in range(64):
+        o = np.flatnonzero(st < dist - 60)
+        if not len(o): break
+        q = st[o] / dist[o]; h = rast(px_[o] + dx[o] * q, py_[o] + dy[o] * q, dd[o]); low[o] = np.maximum(low[o], (h - vz * q) / (1 - q)); st[o] = st[o] + np.maximum(4, st[o] * .055)      # the line from the eye over this roof comes down here at this height
+    return low, dist
+RF = []                                                 # house, level, a place on its roof, its height, its breadth
+for k, (i, L, *_) in enumerate(D):
+    for l, (pp, a, b) in enumerate(L):
+        for p in pp:
+            c = p.representative_point(); r = np.asarray(p.exterior.coords)[:-1]; w = math.sqrt(p.area); RF.append((k, l, c.x, c.y, b, w))
+            for q in r[::max(1, len(r) // 4)]: RF.append((k, l, c.x + (q[0] - c.x) * .7, c.y + (q[1] - c.y) * .7, b, w))
+RF = np.array(RF, np.float64); rd = dcampus(RF[:, 2], RF[:, 3]); far = np.flatnonzero(de > 500); rf = np.flatnonzero(rd > 500); hidden, flatly = [], []
+for zz in (155., 245.):
+    best = np.full(len(E), 99.); best[far] = 0; bestr = np.full(len(RF), 99.); bestr[rf] = 0
+    for eye in [(x_, y_, zz) for x_ in (-1050, -350, 350, 1000) for y_ in (-1250, -600, 0, 600, 1250)] + [q for q in VIEW if q[2] <= zz]:
+        for t in (.12, .5, .88):
+            f = far[(eye[0] - E[far, 2]) * nx[far] + (eye[1] - E[far, 3]) * ny[far] > 0]; low, dist = clear(E[f, 2] + ex[f] * t + nx[f] * .8, E[f, 3] + ey[f] * t + ny[f] * .8, eye, de[f]); best[f] = np.maximum(best[f], (E[f, 7] - np.maximum(low, free[f])) / dist / PX)
+        low, dist = clear(RF[rf, 2], RF[rf, 3], eye, rd[rf]); bestr[rf] = np.maximum(bestr[rf], np.where(low < RF[rf, 4] + .3, RF[rf, 5] * np.maximum(0, eye[2] - RF[rf, 4]) / dist / dist / PX, 0))
+    hidden.append(best < 1.4); r = {}
+    for (k, l), v in zip(RF[:, :2].astype(int), bestr): r[k, l] = max(r.get((k, l), 0), v)
+    flatly.append({q for q, v in r.items() if v < .7}); say("eyes up to", zz, "walls hidden", int(hidden[-1].sum()), "of", len(E), "roofs", len(flatly[-1]), "of", len(r))
 def sky(z):
     acc = np.zeros(len(E)); mx, my = (E[:, 2] + E[:, 4]) / 2 + nx * 1.5, (E[:, 3] + E[:, 5]) / 2 + ny * 1.5
     for a, w in ((-1.1, .5), (-.45, .95), (0., 1.), (.45, .95), (1.1, .5)):
@@ -200,6 +228,10 @@ if os.path.exists(f"{RAW}/tones.json"):
     for q, (r_, g_, b_, n_) in json.load(open(f"{RAW}/tones.json")).items():
         if n_ >= 2:
             v = np.clip(np.array([r_, g_, b_]), .2, 4.5) ** (n_ / (n_ + 1.)); l = v @ [.21, .72, .07]; v = np.maximum(l + (v - l) * 1.45, .12); v = v * np.array([np.clip(v[0] / v[2], .78, 2.6) / (v[0] / v[2]), 1, 1]) ** .7; v[1] = min(v[1], v[0] * 1.03); v[2] = min(v[2], v[1] * 1.12); TONE[int(q)] = np.clip(np.sqrt(np.clip(MID * v, .022, .62)) * 255, 0, 255).astype(int).tolist(); t = TONE[int(q)]; t[1] = min(t[1], int((t[0] + t[2]) / 2 + 1))
+# second round: our own pictures from the same places as the films, house against house (audit of 36 frames of drone1 and drone2): what is left of the difference, as logarithms, damped by how often and how evenly it was seen
+FIX = {int(q): v for q, v in json.load(open(f"{RAW}/fix.json")).items()} if os.path.exists(f"{RAW}/fix.json") else {}
+CAST = np.array([-.018, 0, .059])      # and what all walls had too much of yellow
+for q, t in TONE.items(): TONE[q] = np.clip(np.array(t) * np.exp(np.array(FIX[q][:3] if q in FIX else CAST) / 2), 30, 225).astype(int).tolist()
 def dress(i, L, num, H, a):
     b = B[i]; r = rnd[i]; r2 = (r * 97.3) % 1; r3 = (r * 991.7) % 1; y = yr.get(num, 0); c = b["class"] or ""; x, yy = cx[i], cy[i]; mat = b["facade_material"]; man = not nj[i] and x < 3300 + max(0, yy * .1); mid = man and yy < -4300
     if mat == "glass": k = 4
@@ -217,10 +249,12 @@ def dress(i, L, num, H, a):
         else: rgb = PAL[k][int(r2 * len(PAL[k]))]
     else: rgb = PAL[k][int(r2 * len(PAL[k]))]
     dark = (1 if d[i] < 2200 else .84 if d[i] < 3500 else .72) * {0: .68, 1: .80, 2: .72, 3: .80, 4: .85, 5: .76, 6: .74, 7: .84}[k]
+    num = SPOT.get(i, num)
     if num in TONE:
         rgb = TONE[num]; dark = 1 / (.9 + .2 * r3)
         if d[i] > 2200: m = sum(rgb) / 3; rgb = [m + (v - m) * .5 for v in rgb]; dark *= .9
-    if k != 4: rgb = [rgb[0], min(rgb[1], (rgb[0] + rgb[2]) / 2 + 1), min(rgb[2], rgb[1] * .96)]      # no green masonry
+    elif num in FIX: rgb = [min(225, max(30, v * math.exp(e / 2))) for v, e in zip(rgb, FIX[num])]
+    if k != 4: rgb = [rgb[0], min(rgb[1], (rgb[0] + rgb[2]) / 2 + 1), min(rgb[2], rgb[1] * (1.03 if num in FIX else .96))]      # no green masonry
     v = (.9 + .2 * r3) * dark; rgb = [int(min(235, q * v + (hash((i, t)) % 9 - 4))) for t, q in enumerate(rgb)]
     fl = {0: 3.2, 1: 3.4, 2: 2.75, 3: 2.95, 4: 3.9 if mid else 3.2, 5: 3.7, 6: 4.2, 7: 3.0}[k] + .2 * r3; bay = {0: 2.7, 1: 2.2, 2: 3.4, 3: 3.6, 4: 1.7, 5: 2.6, 6: 4.4, 7: 3.2}[k] * (.9 + .25 * r2)
     # roofs: silver paint, black tar, gravel, white membrane, copper seldom
@@ -238,11 +272,11 @@ for k in order:
     i, L, src, num, z0 = D[k]; H = L[-1][2] - z0; K, col, fl, bay, ro, tank = dress(i, L, num, H, area[i]); X0, Y0 = round(cx[i], 1), round(cy[i], 1); cnt[K] += 1; NB += 1
     hd += struct.pack("<ffhBBBBBBBBBB", X0, Y0, int(round(z0 * 10)), K, ro, *col, int(fl * 40), int(bay * 40), int(tank), len(L) if len(L) < 255 else 255, int(rnd[i] * 255))
     for l, (pp, a, b) in enumerate(L[:255]):
-        rr = [q for q in rk[k] if q[1] == l]; lvb += struct.pack("<HHH", u16((a - z0) * 10), u16((b - z0) * 10), len(rr))
+        rr = [q for q in rk[k] if q[1] == l]; lvb += struct.pack("<HHH", u16((a - z0) * 10), u16((b - z0) * 10), len(rr) | (0x4000 if (k, l) in flatly[1] else 0) | (0x8000 if (k, l) in flatly[0] else 0))
         for _, _, hole, at, n in rr:
             rgb_ += struct.pack("<HB", n, int(hole)); tri += n - 2
             for e in range(at, at + n):
-                w = keepE[e]; tri += 2 * int(w); edb += struct.pack("<hhHBBB", int(np.clip(round((E[e, 2] - X0) * 10), -32767, 32767)), int(np.clip(round((E[e, 3] - Y0) * 10), -32767, 32767)), u16((free[e] - z0) * 10), int(255 * min(1, max(0, s0[e]))), int(255 * min(1, max(0, s1[e]))), (1 if w else 0) | (2 if party[e] else 0))
+                w = keepE[e]; tri += 2 * int(w); edb += struct.pack("<hhHBBB", int(np.clip(round((E[e, 2] - X0) * 10), -32767, 32767)), int(np.clip(round((E[e, 3] - Y0) * 10), -32767, 32767)), u16((free[e] - z0) * 10), int(255 * min(1, max(0, s0[e]))), int(255 * min(1, max(0, s1[e]))), (1 if w else 0) | (2 if party[e] else 0) | (4 if hidden[1][e] else 0) | (8 if hidden[0][e] else 0))
 say("buildings", NB, "kinds", dict(cnt), "triangles", tri, "bytes", len(hd), len(lvb), len(rgb_), len(edb))
 def pack(raw, st):
     a = np.frombuffer(bytes(raw), np.uint8).reshape(-1, st).T; return zlib.compress(np.diff(a, axis=1, prepend=np.uint8(0)).astype(np.uint8).tobytes(), 9)

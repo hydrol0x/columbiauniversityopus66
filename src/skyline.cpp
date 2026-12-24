@@ -17,8 +17,8 @@ struct FV { vec3 p; int8_t n[4]; uint8_t c[4]; uint16_t uv[2]; uint8_t e[4]; }; 
 static_assert(sizeof(FV) == 28, "skyline vertex");
 enum { WALL = 0, ROOF = 1, LAND = 2, WATER = 3, STEEL = 4, STREET = 5, LAMP = 6 }; const uint32_t ROADS = 30000;
 struct Mesh2 { std::vector<FV> v; std::vector<uint32_t> i; };
-struct Piece { uint32_t cell, first, n; bool back; };      // a run of indices of one building
-struct Cell { vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; uint32_t first = 0, n = 0, back = 0; };
+struct Piece { uint32_t cell, first, n; int back; };      // a run of indices of one building
+struct Cell { vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; uint32_t first = 0, n = 0, mid = 0, back = 0; };      // what eyes up to 155 m can see, what eyes up to 245 m see besides, the rest
 std::vector<Cell> cells, trees, roads; GLuint vao = 0, vaoT = 0, tex = 0; std::vector<uint8_t> hgt; const int HN = 1024; const float HC = 8;
 int state = -1; std::vector<uint8_t> file;
 bool block(const std::vector<uint8_t>& file, size_t& at, std::vector<uint8_t>& raw) {
@@ -48,16 +48,17 @@ void raise(const std::vector<vec2>& r, float z) {      // into the map of height
 }
 void layout() { auto A = [](GLuint k, int n, GLenum t, GLboolean norm, size_t o) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, norm, sizeof(FV), (void*)o); }; A(0, 3, GL_FLOAT, 0, 0); A(1, 4, GL_BYTE, 1, 12); A(2, 4, GL_UNSIGNED_BYTE, 1, 16); A(3, 2, GL_UNSIGNED_SHORT, 0, 20); A(4, 4, GL_UNSIGNED_BYTE, 1, 24); }
 struct Maker {
-    Mesh2 m; std::vector<Piece> pc; uint32_t from = 0, cell = 0; bool back = false;
-    void begin(uint32_t c) { flush(); cell = c; } void side(bool b) { if (b != back) { flush(); back = b; } } void flush() { if (m.i.size() > from) pc.push_back({cell, from, uint32_t(m.i.size()) - from, back}); from = uint32_t(m.i.size()); }
+    Mesh2 m; std::vector<Piece> pc; uint32_t from = 0, cell = 0; int back = 0;
+    void begin(uint32_t c) { flush(); cell = c; } void side(int b) { if (b != back) { flush(); back = b; } } void flush() { if (m.i.size() > from) pc.push_back({cell, from, uint32_t(m.i.size()) - from, back}); from = uint32_t(m.i.size()); }
+    void tri(const FV& a, const FV& b, const FV& c) { for (const FV* q : {&a, &b, &c}) { m.i.push_back(uint32_t(m.v.size())); m.v.push_back(*q); } }
     void quad(const FV& a, const FV& b, const FV& c, const FV& d) { const uint32_t k = uint32_t(m.v.size()); m.v.push_back(a); m.v.push_back(b); m.v.push_back(c); m.v.push_back(d); for (uint32_t q : {0u, 1u, 2u, 0u, 2u, 3u}) m.i.push_back(k + q); }
 };
-// A wall that turns its back on every place from which this world is looked at needs drawing only for whoever flies out there.
+// A wall that turns its back on every place from which this world is looked at (or that other houses hide from all of them: bit 4, cook_skyline.py) needs drawing only for whoever flies out there.
 bool away(vec2 p, vec2 n) { float b = -1e9f; for (float x : {-1100.f, 1000.f}) for (float y : {-1300.f, 1300.f}) b = std::max(b, (x - p.x) * n.x + (y - p.y) * n.y); return b < 0; }
 void tank(Maker& M, vec3 p, float r, float h, uint32_t seed) {      // cedar tank on its steel legs
-    const int age = int(seed * 7 % 60), grey = int(seed * 13 % 22); uint8_t w[3] = {uint8_t(88 + age), uint8_t(78 + age - grey / 4), uint8_t(62 + age + grey - 12)}, s[3] = {50, 50, 52}; const int N = 6; vec2 c[N]; for (int k = 0; k < N; k++) { float a = 2 * PI * k / N + .3f; c[k] = {std::cos(a), std::sin(a)}; } const float z0 = p.z + 1.6f + float(seed * 5 % 9) * .4f, z1 = z0 + h;
-    for (int k = 0; k < N; k++) { const vec2 a = c[k], b = c[(k + 1) % N]; vec2 n = normalize(a + b); vec3 N3{n.x, n.y, 0}; auto V = [&](vec2 q, float z, float R, const uint8_t* t, vec3 nn) { return vtx({p.x + q.x * R, p.y + q.y * R, z}, nn, t, STEEL, 0, 0, 235, 0, 40, 40); }; M.quad(V(a, z0, r, w, N3), V(b, z0, r, w, N3), V(b, z1, r, w, N3), V(a, z1, r, w, N3)); vec3 u = normalize(vec3{n.x * .6f, n.y * .6f, 1}); M.quad(V(a, z1, r * 1.06f, w, u), V(b, z1, r * 1.06f, w, u), V(b, z1 + r * .55f, .02f, w, u), V(a, z1 + r * .55f, .02f, w, u)); }
-    for (int k = 0; k < 2; k++) { vec2 d = k ? vec2{.7f, .7f} : vec2{.7f, -.7f}; vec2 n{-d.y, d.x}; for (float e : {-1.f, 1.f}) { const vec2 q = d * (e * r * .85f); auto V = [&](float o, float z, vec3 nn) { return vtx({p.x + q.x + n.x * o, p.y + q.y + n.y * o, z}, nn, s, STEEL, 0, 0, 200, 0, 40, 40); }; vec3 a{n.y, -n.x, 0}; M.quad(V(-.22f, p.z, a), V(.22f, p.z, a), V(.22f, z0, a), V(-.22f, z0, a)); M.quad(V(.22f, p.z, a * -1), V(-.22f, p.z, a * -1), V(-.22f, z0, a * -1), V(.22f, z0, a * -1)); } }
+    const int age = int(seed * 7 % 60), grey = int(seed * 13 % 22); uint8_t w[3] = {uint8_t(88 + age), uint8_t(78 + age - grey / 4), uint8_t(62 + age + grey - 12)}, s[3] = {50, 50, 52}; const bool small = p.x * p.x + p.y * p.y > 1200.f * 1200; const bool tiny = p.x * p.x + p.y * p.y > 2000.f * 2000; const int N = tiny ? 3 : small ? 4 : 6; vec2 c[6]; for (int k = 0; k < N; k++) { float a = 2 * PI * k / N + .3f; c[k] = {std::cos(a), std::sin(a)}; } const float z1 = p.z + 1.6f + float(seed * 5 % 9) * .4f + h, z0 = tiny ? p.z : z1 - h;
+    for (int k = 0; k < N; k++) { const vec2 a = c[k], b = c[(k + 1) % N]; vec2 n = normalize(a + b); vec3 N3{n.x, n.y, 0}; auto V = [&](vec2 q, float z, float R, const uint8_t* t, vec3 nn) { return vtx({p.x + q.x * R, p.y + q.y * R, z}, nn, t, STEEL, 0, 0, 235, 0, 40, 40); }; M.quad(V(a, z0, r, w, N3), V(b, z0, r, w, N3), V(b, z1, r, w, N3), V(a, z1, r, w, N3)); vec3 u = normalize(vec3{n.x * .6f, n.y * .6f, 1}); M.tri(V(a, z1, r * 1.06f, w, u), V(b, z1, r * 1.06f, w, u), V({0, 0}, z1 + r * .55f, 0, w, u)); }
+    for (int k = 0; k < (tiny ? 0 : small ? 1 : 2); k++) { vec2 d = k ? vec2{.7f, .7f} : vec2{.7f, -.7f}; vec2 n{-d.y, d.x}; for (float e : {-1.f, 1.f}) { const vec2 q = d * (e * r * .85f); auto V = [&](float o, float z, vec3 nn) { return vtx({p.x + q.x + n.x * o, p.y + q.y + n.y * o, z}, nn, s, STEEL, 0, 0, 200, 0, 40, 40); }; vec3 a{n.y, -n.x, 0}; M.quad(V(-.22f, p.z, a), V(.22f, p.z, a), V(.22f, z0, a), V(-.22f, z0, a)); M.quad(V(.22f, p.z, a * -1), V(-.22f, p.z, a * -1), V(-.22f, z0, a * -1), V(.22f, z0, a * -1)); } }
 }
 // a lamp seen as a point: it grows with the distance, so that it never falls between two pixels
 void beacon(Maker& M, vec3 p, const uint8_t* c, float big = 1) { const float d = length(vec2{p.x, p.y}), r = clampf(d * .0008f, 1.2f, 6) * big; const vec2 n{-p.x / d, -p.y / d}, s{-n.y, n.x}; auto V = [&](float a, float b) { return vtx({p.x + s.x * a * r, p.y + s.y * a * r, p.z + b * r}, {n.x, n.y, 0}, c, LAMP, a + 1, b + 1, 255, 0, 40, 40); }; M.quad(V(-1, -1), V(1, -1), V(1, 1), V(-1, 1)); }
@@ -72,30 +73,31 @@ void stairs(Maker& M, const std::vector<vec2>& r, float z, uint32_t s, const uin
 }
 void houses(Maker& M, const std::vector<uint8_t>& hd, const std::vector<uint8_t>& lv, const std::vector<uint8_t>& rg, const std::vector<uint8_t>& ed) {
     size_t L = 0, R = 0, E = 0; const size_t n = hd.size() / 20; std::vector<std::vector<vec2>> ring; std::vector<vec2> P; std::vector<uint32_t> T;
-    struct Lev { float a, b; size_t ring, nr, edge; }; std::vector<Lev> lev;
+    struct Lev { float a, b; size_t ring, nr, edge; int roof; }; std::vector<Lev> lev;
     for (size_t k = 0; k < n; k++) {
         const uint8_t* h = &hd[k * 20]; const float X = rd<float>(hd, k * 20), Y = rd<float>(hd, k * 20 + 4), z0 = rd<int16_t>(hd, k * 20 + 8) * .1f; const int kind = h[10], roof = h[11]; const float fl = h[15] / 40.f, bay = h[16] / 40.f; const int tk = h[17], nl = h[18]; 
         const uint8_t* rgb = h + 12; const int seed = int(hash2(uint32_t(k), 911) & 255); M.begin(cellOf({X, Y})); const bool far = !(std::fabs(X) < 2600 && std::fabs(Y) < 2600);
-        lev.clear(); for (int l = 0; l < nl; l++, L++) { Lev q{rd<uint16_t>(lv, L * 6) * .1f, rd<uint16_t>(lv, L * 6 + 2) * .1f, R, rd<uint16_t>(lv, L * 6 + 4), E}; for (size_t r = 0; r < q.nr; r++, R++) E += rd<uint16_t>(rg, R * 3); lev.push_back(q); }
-        for (int pass = 0; pass < (far ? 2 : 1); pass++) { M.side(pass == 1); for (int l = nl - 1; l >= 0; l--) {      // from the top down
+        lev.clear(); for (int l = 0; l < nl; l++, L++) { Lev q{rd<uint16_t>(lv, L * 6) * .1f, rd<uint16_t>(lv, L * 6 + 2) * .1f, R, size_t(rd<uint16_t>(lv, L * 6 + 4) & 0x3fff), E, rd<uint16_t>(lv, L * 6 + 4) >> 14}; for (size_t r = 0; r < q.nr; r++, R++) E += rd<uint16_t>(rg, R * 3); lev.push_back(q); }
+        vec2 lo{X, Y}, hi{X, Y}; for (int pass = 0; pass < 3; pass++) { M.side(pass); for (int l = nl - 1; l >= 0; l--) {      // from the top down
             auto& q = lev[size_t(l)]; const float a = z0 + q.a, b = z0 + q.b; const bool top = l == nl - 1; size_t e = q.edge; const int floors = std::max(1, int((q.b - (top ? 1.f : .8f)) / fl + .5f)); const float f2 = std::max(2.2f, (q.b - (top ? 1.f : .8f)) / floors); ring.clear(); (void)a;
-            auto cap = [&]() { if (pass || ring.empty()) return; T.clear(); fan(ring, P, T); if (T.empty()) return; const uint8_t* c = rgb; const uint32_t at = uint32_t(M.m.v.size()); for (auto& p : P) M.m.v.push_back(vtx({p.x, p.y, b}, {0, 0, 1}, c, ROOF | roof << 3, 0, 0, top ? 255 : 215, seed, h[16], h[15])); for (uint32_t t : T) M.m.i.push_back(at + t); };
+            auto cap = [&]() { if (pass != (q.roof & 1 ? 2 : q.roof & 2 ? 1 : 0) || ring.empty()) return; T.clear(); fan(ring, P, T); if (T.empty()) return; const uint8_t* c = rgb; const uint32_t at = uint32_t(M.m.v.size()); for (auto& p : P) M.m.v.push_back(vtx({p.x, p.y, b}, {0, 0, 1}, c, ROOF | roof << 3, 0, 0, top ? 255 : 215, seed, h[16], h[15])); for (uint32_t t : T) M.m.i.push_back(at + t); };
             for (size_t r = 0; r < q.nr; r++) {
                 const int m = rd<uint16_t>(rg, (q.ring + r) * 3); const bool hole = rg[(q.ring + r) * 3 + 2]; std::vector<vec2> c(static_cast<size_t>(m)); for (int j = 0; j < m; j++) c[size_t(j)] = {X + rd<int16_t>(ed, (e + size_t(j)) * 9) * .1f, Y + rd<int16_t>(ed, (e + size_t(j)) * 9 + 2) * .1f};
                 if (!hole) { cap(); ring.clear(); if (!pass) raise(c, b); } ring.push_back(c);
                 for (int j = 0; j < m; j++) {
-                    const size_t w = (e + size_t(j)) * 9; if (!(ed[w + 8] & 1)) continue; const vec2 p = c[size_t(j)], s = c[size_t((j + 1) % m)]; const vec2 d = s - p; const float len = length(d); if (len < .05f) continue; const vec2 nn{d.y / len, -d.x / len}; if (far && away(p, nn) != (pass == 1)) continue;
+                    const size_t w = (e + size_t(j)) * 9; if (!(ed[w + 8] & 1)) continue; const vec2 p = c[size_t(j)], s = c[size_t((j + 1) % m)]; const vec2 d = s - p; const float len = length(d); if (len < .05f) continue; const vec2 nn{d.y / len, -d.x / len}; if (pass != ((ed[w + 8] & 4) || (far && away(p, nn)) ? 2 : ed[w + 8] & 8 ? 1 : 0)) continue;
                     const float cut = rd<uint16_t>(ed, w + 4) * .1f, lo = z0 + cut - (l == 0 && cut < .3f ? 5.f : 0.f); const int nb = std::max(1, int(len / bay + .4f)); const bool party = ed[w + 8] & 2 || len < 1.8f; const float v0 = (b - lo) / f2 + 1 - (top ? 1.f : .8f) / f2, v1 = 1 - (top ? 1.f : .8f) / f2; const int K = WALL | kind << 3 | (party ? 64 : 0) | (top ? 128 : 0), B8 = int(clampf(len / nb * 40, 1, 255)), F8 = int(clampf(f2 * 40, 1, 255)); const vec3 N{nn.x, nn.y, 0};
                     M.quad(vtx({p.x, p.y, lo}, N, rgb, K, 0, v0, ed[w + 6], seed, B8, F8), vtx({s.x, s.y, lo}, N, rgb, K, float(nb), v0, ed[w + 6], seed, B8, F8), vtx({s.x, s.y, b}, N, rgb, K, float(nb), v1, ed[w + 7], seed, B8, F8), vtx({p.x, p.y, b}, N, rgb, K, 0, v1, ed[w + 7], seed, B8, F8));
                 }
                 e += size_t(m);
             }
             cap();
-            if (top && !pass && !ring.empty() && std::fabs(X) < 2600 && std::fabs(Y) < 2600 && q.b > 8 && kind != 7) stairs(M, ring[0], b, uint32_t(k), rgb);
-            if (top && tk && !pass && !P.empty()) { vec2 c{0, 0}; for (auto& p : ring[0]) c = c + p; c = c * (1.f / ring[0].size()); vec2 t = ring[0][seed % ring[0].size()]; for (int s = 0; s < tk; s++) tank(M, {mixf(c.x, t.x, .35f), mixf(c.y, t.y, .35f), b}, 1.35f + (seed & 7) * .12f, 2.7f + (seed >> 3 & 7) * .25f, uint32_t(seed)); }
+            if (top && !pass && !ring.empty()) { lo = hi = ring[0][0]; for (auto& p : ring[0]) { lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)}; hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)}; } }
+            if (top && !pass && !ring.empty() && X * X + Y * Y < 1150.f * 1150 && q.b > 8 && kind != 7) stairs(M, ring[0], b, uint32_t(k), rgb);
+            if (top && tk && !pass && !ring.empty()) { vec2 c{0, 0}; for (auto& p : ring[0]) c = c + p; c = c * (1.f / ring[0].size()); vec2 t = ring[0][seed % ring[0].size()]; for (int s = 0; s < tk; s++) tank(M, {mixf(c.x, t.x, .35f), mixf(c.y, t.y, .35f), b}, 1.35f + (seed & 7) * .12f, 2.7f + (seed >> 3 & 7) * .25f, uint32_t(seed)); }
         } }
-        M.side(false);
-        if (nl > 0 && !lev.empty()) { const float H = lev.back().b; if ((H > 150 || (H > 85 && seed % 3 == 0)) && !P.empty()) { vec2 lo = P[0], hi = P[0]; for (auto& p : P) { lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)}; hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)}; } const float z = z0 + H + 2; if (H > 150) { beacon(M, {lo.x, lo.y, z}, RED); beacon(M, {hi.x, hi.y, z}, RED); } else beacon(M, {(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, z + 1}, RED); } }      // red lamps on the high roofs
+        M.side(0);
+        if (nl > 0 && !lev.empty()) { const float H = lev.back().b; if ((H > 150 || (H > 85 && seed % 3 == 0)) ) { const float z = z0 + H + 2; if (H > 150) { beacon(M, {lo.x, lo.y, z}, RED); beacon(M, {hi.x, hi.y, z}, RED); } else beacon(M, {(lo.x + hi.x) / 2, (lo.y + hi.y) / 2, z + 1}, RED); } }      // red lamps on the high roofs
     }
     M.flush();
 }
@@ -156,6 +158,7 @@ void parked(Maker& M, vec3 p, vec2 d, uint32_t h) {      // a car at the kerb: b
     static const uint8_t C[8][3] = {{40, 41, 44}, {58, 60, 64}, {196, 198, 200}, {150, 153, 156}, {214, 214, 210}, {46, 58, 92}, {118, 34, 32}, {92, 96, 100}}; const uint8_t* c = C[h & 7]; static const uint8_t glass[3] = {30, 34, 38}; const vec2 n{-d.y, d.x}; const float L = 2.2f + float(h >> 3 & 7) * .04f, W = .92f, H = .92f, T = 1.45f + float(h >> 6 & 3) * .12f;
     auto box = [&](const uint8_t* wall, const uint8_t* top, float a0, float a1, float b0, float b1, float w0, float w1, float z0, float z1) { auto P = [&](float s, float o, float z) { return vec3{p.x + d.x * s + n.x * o, p.y + d.y * s + n.y * o, p.z + z}; }; const vec3 lo[4] = {P(a0, -w0, z0), P(a1, -w0, z0), P(a1, w0, z0), P(a0, w0, z0)}, hi[4] = {P(b0, -w1, z1), P(b1, -w1, z1), P(b1, w1, z1), P(b0, w1, z1)};
         for (int k = 0; k < 4; k++) { const int j = (k + 1) & 3; const vec3 N = normalize(cross(lo[j] - lo[k], hi[k] - lo[k])); auto V = [&](vec3 q) { return vtx(q, N, wall, STEEL, 0, 0, 170, 0, 40, 40); }; M.quad(V(lo[k]), V(lo[j]), V(hi[j]), V(hi[k])); } auto V = [&](vec3 q) { return vtx(q, {0, 0, 1}, top, STEEL, 0, 0, 200, 0, 40, 40); }; M.quad(V(hi[0]), V(hi[1]), V(hi[2]), V(hi[3])); };
+    if (p.x * p.x + p.y * p.y > 1150.f * 1150) { box(c, c, -L, L, -L + .9f, L - 1.3f, W, W - .2f, .25f, T - .1f); return; }      // far off: one body
     box(c, c, -L, L, -L + .1f, L - .15f, W, W - .05f, .22f, H); box(glass, c, -L + .5f, L - .95f, -L + 1.1f, L - 1.75f, W - .08f, W - .25f, H, T);
 }
 // Lamps that are seen as points of light: along the walk on the Jersey shore and on the cables of the George Washington Bridge.
@@ -183,12 +186,22 @@ bool Skyline::tone(int bin, vec3& a) {
     static std::unordered_map<int, vec3> T; static bool read = false; if (!read) { read = true; std::vector<uint8_t> r; size_t at = 4; bool ok = ready(); for (int k = 0; k < 4 && ok; k++) { uint32_t h[3]; ok = at + 12 <= file.size(); if (ok) { memcpy(h, &file[at], 12); at += 12 + h[2]; } } if (ok && block(file, at, r)) for (size_t k = 0; k + 8 <= r.size(); k += 8) { auto q = [&](size_t j) { const float v = r[k + 4 + j] / 255.f; return v * v; }; T[int(rd<uint32_t>(r, k))] = {q(0), q(1), q(2)}; } }
     auto i = T.find(bin); if (i == T.end()) return false; a = i->second; return true;
 }
+// how much a tint takes from a sheet of the wall library: gbuffer.frag squares it and a little more
+static uint8_t tintFor(float f) { const float y = clampf(f, .02f, 1); float x = std::sqrt(y); for (int i = 0; i < 4; i++) x -= (x * x * (.7f + .3f * x) - y) / (1.4f * x + .9f * x * x + 1e-4f); return uint8_t(clampf(x * 255 + .5f, 0, 255)); }
+bool Skyline::brick(int bin, Mat& m, Tint& t) {
+    vec3 a; if (!ready() || !tone(bin, a)) return false; struct K { Mat m; vec3 c; }; static const K C[] = {{M_BRICK_RED, {.204f, .155f, .111f}}, {M_BRICK_BUFF, {.299f, .257f, .173f}}, {M_BRICK_PALE, {.366f, .336f, .252f}}, {M_BRICK_MIXED, {.169f, .071f, .047f}}, {M_LIMESTONE, {.362f, .326f, .284f}}};      // the sheets' mean colours as the finished picture shows them, soot and weather included: measured on 36 drone pictures
+    const K* k = &C[4]; if (m != M_LIMESTONE) { float best = 1e9f; for (int i = 0; i < 4; i++) { const vec3 r{a.x / C[i].c.x, a.y / C[i].c.y, a.z / C[i].c.z}; const float hi = std::max(r.x, std::max(r.y, r.z)), lo = std::min(r.x, std::min(r.y, r.z)), e = std::log(hi / lo) + std::max(0.f, std::log(hi)) * 2 + std::max(0.f, std::log(.22f / hi)); if (e < best) best = e, k = &C[i]; } }
+    m = k->m; { const float hi = std::max(a.x / k->c.x, std::max(a.y / k->c.y, a.z / k->c.z)); if (hi > 1) a = a * (1 / hi); }      // brighter than the sheet can be: at least the right hue
+    t = {tintFor(a.x / k->c.x), tintFor(a.y / k->c.y), tintFor(a.z / k->c.z)};
+    if (m == M_BRICK_RED) { const float v = std::max<float>(152, std::max(t.r, std::max(t.g, t.b))), r = std::min(255.f, (v - 150) / .46f); auto f = [&](uint8_t c, float e) { return uint8_t(clampf(r * std::pow(std::min(1.f, c / v), 1 / e), 0, 255)); }; t = {uint8_t(r), f(t.g, .62f), f(t.b, .84f)}; }      // redBrick() turns it back
+    return true;
+}
 bool Skyline::ready() { if (state < 0) { state = !getenv("OLDCITY") && readFile(assetPath("assets/world/skyline.pak"), file) && file.size() > 8 && !memcmp(file.data(), "SKY1", 4); } return state > 0; }
 void Skyline::load(Renderer& r, World& w) {
     if (!ready()) return; const double t0 = nowSeconds(); hgt.assign(size_t(HN) * HN, 0); std::vector<uint8_t> hd, lv, rg, ed; size_t at = 4; if (!block(file, at, hd) || !block(file, at, lv) || !block(file, at, rg) || !block(file, at, ed)) { fprintf(stderr, "skyline.pak is damaged\n"); state = 0; return; }
     Maker M; houses(M, hd, lv, rg, ed); landmarks(M); std::vector<uint8_t> lf, vb, ib, wb, tb; at = 4; if (readFile(assetPath("assets/world/skyland.pak"), lf) && block(lf, at, vb) && block(lf, at, ib) && block(lf, at, wb) && block(lf, at, tb)) { land(M, vb, ib, wb); streets(M, w, vb, ib); }
     std::vector<Piece>& pc = M.pc; std::stable_sort(pc.begin(), pc.end(), [](const Piece& a, const Piece& b) { return a.cell != b.cell ? a.cell < b.cell : a.back < b.back; });
-    std::vector<uint32_t> idx; idx.reserve(M.m.i.size()); cells.clear(); roads.clear(); uint32_t last = ~0u; for (auto& p : pc) { auto& cs = p.cell >= ROADS ? roads : cells; if (p.cell != last) { cs.push_back({}); cs.back().first = uint32_t(idx.size()); last = p.cell; } auto& c = cs.back(); for (uint32_t k = 0; k < p.n; k++) { const uint32_t i = M.m.i[p.first + k]; idx.push_back(i); c.lo = vmin(c.lo, M.m.v[i].p); c.hi = vmax(c.hi, M.m.v[i].p); } (p.back ? c.back : c.n) += p.n; }
+    std::vector<uint32_t> idx; idx.reserve(M.m.i.size()); cells.clear(); roads.clear(); uint32_t last = ~0u; for (auto& p : pc) { auto& cs = p.cell >= ROADS ? roads : cells; if (p.cell != last) { cs.push_back({}); cs.back().first = uint32_t(idx.size()); last = p.cell; } auto& c = cs.back(); for (uint32_t k = 0; k < p.n; k++) { const uint32_t i = M.m.i[p.first + k]; idx.push_back(i); c.lo = vmin(c.lo, M.m.v[i].p); c.hi = vmax(c.hi, M.m.v[i].p); } (p.back == 2 ? c.back : p.back ? c.mid : c.n) += p.n; }
     // the near blocks stand in the way of the sun too
     { const float O = -HN * HC / 2; for (int j = 0; j < HN; j++) for (int i = 0; i < HN; i++) { const vec2 q{O + (i + .5f) * HC, O + (j + .5f) * HC}; if (!mine(q)) { const float z = roofAt(q, -1); hgt[size_t(j) * HN + size_t(i)] = uint8_t(clampf(z, 0, 255)); } } }
     glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, HN, HN, 0, GL_RED, GL_UNSIGNED_BYTE, hgt.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
@@ -202,8 +215,8 @@ void Skyline::load(Renderer& r, World& w) {
 }
 void Skyline::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
     if (!vao || !sw(SW_SKYLINE)) return; static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skyline.frag", r.idPass ? "#define SURFACE\n#define MATID\n" : "#define SURFACE\n");
-    const bool out = std::fabs(c.p.x) > 1100 || std::fabs(c.p.y) > 1300; static Renderer::Runs runs; runs.clear(); size_t n = 0, nc = 0;
-    for (auto& q : cells) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { const uint32_t k = q.n + (out ? q.back : 0); runs.add(Renderer::Range{q.first, k, q.lo, q.hi}); n += k; nc++; }
+    const bool out = std::fabs(c.p.x) > 1100 || std::fabs(c.p.y) > 1300 || c.p.z > 245; static Renderer::Runs runs; runs.clear(); size_t n = 0, nc = 0;
+    for (auto& q : cells) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { const uint32_t k = q.n + (out || c.p.z > 157 ? q.mid : 0) + (out ? q.back : 0); runs.add(Renderer::Range{q.first, k, q.lo, q.hi}); n += k; nc++; }
     if (!n) return; glUseProgram(p.id); r.bind(0, GL_TEXTURE_2D, tex, p, "uHgt"); glUniform4f(p.u("uHgtR"), -HN * HC / 2, -HN * HC / 2, 1 / (HN * HC), 0); glBindVertexArray(vao); glEnable(GL_CULL_FACE); glDepthFunc(GL_LESS); r.drawRuns(runs); r.stats[0] += int(n / 3); size_t nt = 0;
     runs.clear(); for (auto& q : roads) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add(Renderer::Range{q.first, q.n, q.lo, q.hi}); nt += q.n; } if (nt) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-2, -2); r.drawRuns(runs); glPolygonOffset(0, 0); glDisable(GL_POLYGON_OFFSET_FILL); r.stats[0] += int(nt / 3); nt = 0; } glDepthFunc(GL_LEQUAL);
     if (vaoT) { runs.clear(); for (auto& q : trees) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add(Renderer::Range{q.first, q.n, q.lo, q.hi}); nt += q.n; } if (nt) { static Renderer::Prog tree[2]; Renderer::Prog& p = tree[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skytree.frag", r.idPass ? "#define SURFACE\n#define TREES\n#define MATID\n" : "#define SURFACE\n#define TREES\n"); glUseProgram(p.id); glBindVertexArray(vaoT); glDisable(GL_CULL_FACE); r.drawRuns(runs); glEnable(GL_CULL_FACE); r.stats[0] += int(nt / 3); } }
