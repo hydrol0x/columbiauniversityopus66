@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include "render.h"
+void streetLeaves(World& w, const std::function<int(vec2, float, float&)>& ground);      // area_clutter.cpp
 bool groundMat(int m) {
     switch (m) { case M_GRANITE: case M_PINKGRANITE: case M_HERRINGBONE: case M_HEX: case M_ASPHALT: case M_SIDEWALK: case M_LAWN: case M_IVY: case M_LITTER: case M_GRAVEL: case M_CONCRETE: case M_PAVER: case M_BLUESTONE: case M_JURA: case M_DECKBRICK: case M_SETT: case M_TANPAVER: case M_HEXPALE:
         case M_BANK: case M_LEAFBED: case M_LIMESTONE: case M_BRICK_HALL: case M_BRICK_RED: case M_STEP: case M_STEPPINK: case M_MULCH: case M_SOIL: case M_STONEWALL: case M_SCHIST: case M_SLAB: case M_ASPHBLOCK: case M_AGGREGATE: case M_PLAZABRICK: case M_KERB: return true; default: return false; }
@@ -153,7 +154,7 @@ void buildBorders(World& w) {
         uint32_t q = w.st.vert({a.x, a.y, za}, N, u, za, k); w.st.vert({b.x, b.y, zb}, N, v, zb, k); w.st.vert({b.x, b.y, zb - h}, N, v, zb - h, k); w.st.vert({a.x, a.y, za - h}, N, u, za - h, k); bool ccw = dot(cross(vec3{b.x - a.x, b.y - a.y, 0}, vec3{0, 0, -1}), N) > 0; for (uint32_t i : {0u, ccw ? 1u : 2u, ccw ? 2u : 1u, 0u, ccw ? 2u : 3u, ccw ? 3u : 2u}) w.st.i.push_back(q + i); w.st.tint = keep; closed++; }
     w.edges.erase(std::remove_if(w.edges.begin(), w.edges.end(), [](const GroundEdge& e) { return e.kind == 0 && e.ml == e.mr && std::fabs(e.dz) < .015f; }), w.edges.end());      // the same paving a little higher: closed, but no border
     fprintf(stderr, "borders: %zu small steps closed, %zu had a face\n", closed, had);
-    if (!getenv("NOLITTER")) litter(w, G);
+    if (!getenv("NOLITTER")) { litter(w, G); if (!getenv("NOCLUTTER")) streetLeaves(w, [&](vec2 p, float z0, float& z) { const int o = G.at(p, z0 - .3f, z0 + .3f, z); return o >= 0 ? int(G.t[size_t(o)].m) : -1; }); }
     if (const char* f = getenv("EDGEDUMP")) if (FILE* o = fopen(f, "wb")) { for (auto& e : w.edges) { float v[12] = {e.a.x, e.a.y, e.b.x, e.b.y, e.za, e.zb, e.dz, float(e.ml), float(e.mr), float(e.kind), 0, 0}; fwrite(v, 4, 12, o); } fclose(o); }
 }
 

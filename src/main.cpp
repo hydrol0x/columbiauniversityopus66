@@ -11,6 +11,7 @@
 #include "lettering.h"
 #include "panel.h"
 #include "render.h"
+#include "traffic.h"
 #include "hdr.h"
 #include "meter.h"
 #include "robot.h"
@@ -123,7 +124,7 @@ static void tick() {
 #endif
     int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask);
     { const bool was = panel::open(); static bool back = false; panel::poll(a.win, dt, w, h, !a.grabbed); if (panel::open() && !was) { back = a.grabbed; if (back) lookRound(a, false); } if (!panel::open() && was && back && !glfwWindowShouldClose(a.win)) lookRound(a, true); }
-    a.r.paused = panel::paused(); if (!a.r.paused) update(a, dt); else a.cam.fov = a.me.set.fov; soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt);
+    a.r.paused = panel::paused(); if (!a.r.paused) { update(a, dt); trafficStep(a.w, dt, a.cam.p, !a.me.s.flying); } else a.cam.fov = a.me.set.fov; soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt);
     const GLuint out = hdrBegin(a.win, w, h, dt); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } a.r.frame(a.cam, dt, out); if (a.hud) drawHud(a, w, h, dt);
 #ifndef __EMSCRIPTEN__
     if (static const char* g = getenv("GRAB"); g && pressed(a, GLFW_KEY_F12)) { static int n = 0; std::vector<uint8_t> px(size_t(w) * h * 3); glBindFramebuffer(GL_READ_FRAMEBUFFER, out); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data()); stbi_flip_vertically_on_write(1); stbi_write_jpg((std::string(g) + "/" + std::to_string(n++) + ".jpg").c_str(), w, h, 3, px.data(), 88); stbi_flip_vertically_on_write(0); }      // tests of the menu: F12 keeps the window as it is
@@ -152,7 +153,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (getenv("COUNTLISTS")) { fprintf(stderr, "%-13s ", nm); gMeter.count = true; a.r.accum = -1; a.r.frame(a.cam, .016f, 0); continue; }      // what would be drawn, counted only (lists.cpp)
         if (const char* e = getenv("MOVE")) {      // "n,ahead,aside,turn": the last n frames of a walk that ends here, as the window draws them; metres and degrees per frame
             float n = 32, fo = 0, as = 0, tu = 0; sscanf(e, "%f,%f,%f,%f", &n, &fo, &as, &tu); const Camera to = a.cam; a.r.forget(); a.r.accum = -1; a.r.still = true; const vec3 fw{std::cos(to.yaw), std::sin(to.yaw), 0}, rt{fw.y, -fw.x, 0};
-            for (int f = int(n) - 1; f >= 0; f--) { a.cam = to; a.cam.yaw -= tu * f * PI / 180; a.cam.p = to.p - (fw * fo + rt * as) * float(f); a.r.frame(a.cam, .016f, 0); }
+            for (int f = int(n) - 1; f >= 0; f--) { a.cam = to; a.cam.yaw -= tu * f * PI / 180; a.cam.p = to.p - (fw * fo + rt * as) * float(f); trafficStep(a.w, .033f, a.cam.p, false); a.r.frame(a.cam, .016f, 0); }
             std::vector<uint8_t> px; a.r.capture(px); const std::string out = dir + "/" + nm + ".png"; stbi_write_png(out.c_str(), W, H, 3, px.data(), W * 3); fprintf(stderr, "%s moved\n", nm); continue; }
         a.r.accum = frames > 0 ? 0 : -1; for (int f = 0, n = std::max(1, std::abs(frames)); f < n; f++) { a.r.last = f == n - 1; a.r.frame(a.cam, .016f, 0); }
         if (const char* e = getenv("HUDSHOT")) { a.clock = 3; if (strlen(e) > 1) { settings(a); if (strcmp(e, "sheet")) panel::pause(true, *e == '-' ? nullptr : e); else panel::show(true); a.clock = 0; panel::settle(); } drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; a.r.capture(px); std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3); if (getenv("HDRSHOT")) hdrTest(a.r, a.cam, out);
