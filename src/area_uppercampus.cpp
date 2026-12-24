@@ -5,6 +5,7 @@
 #include "bikes.h"
 #include "lettering.h"
 void vase(World& w, float x, float y, float z, float r, float h);      // area_beds.cpp
+void areaStreetStair(World& w);      // area_streetstair.cpp
 #include "seasons.h"
 bool owned(int bin);                                   // campus.h
 namespace {
@@ -260,6 +261,7 @@ void plazas(World& w) {
         for (float e : {-1.f, 1.f}) { bar({e * .44f, .30f}, {-e * .43f, -.50f}, .055f, .000f); bar({e * .38f, .37f}, {e * .62f, .27f}, .075f, .001f); } bar({0, .20f}, {0, .39f}, .035f, .002f); bar({-.09f, .31f}, {.09f, .31f}, .035f, .003f);
         const vec2 K[8] = {{-.31f, -.29f}, {.31f, -.29f}, {.36f, -.10f}, {.40f, .10f}, {.36f, .23f}, {-.36f, .23f}, {-.40f, .10f}, {-.36f, -.10f}}; std::vector<vec3> q; for (auto& p : K) q.push_back({p.x, p.y, .004f}); m.poly(q, M_PAINT); m.tint = {40, 84, 72}; for (float e : {-1.f, 1.f}) for (int k = 0; k < 7; k++) { const float x0 = e * (.03f + .042f * k), x1 = e * (.05f + .046f * k); bar({x0, -.24f}, {x1, .16f - .012f * k}, .0035f, .005f); } } m.frame({0, 0, 0}); }
     // terrace over 120th Street: brown granite parapet with a white pipe rail on brackets; the stairs beside it are in area_streetstair.cpp
+    areaStreetStair(w);
     {   // the handrail on the parapet: a flat white bar on leaning flat bars, bolted to the inner face every .85 m (630, 634, 636)
         { MeshBuilder B; for (int l = 0; l < 1; l++) { B.tint = {222, 220, 214}; const float T = .0f; rk::sweep(B, rk::fillet({{0, 0, -.352f}, {.035f, 0, -.352f}, {.168f, 0, -.012f}}, .012f, 3), rk::bar(.062f, .010f, .002f, 1), M_SASH); B.box({-.010f + T, -.075f, -.405f}, {.006f, .060f, -.285f}, M_SASH, 0); for (float y : {-.058f, .043f}) for (float z : {-.388f, -.302f}) B.cyl({.006f, y, z}, {.013f, y, z}, .008f, .007f, 6, M_SASH); } rk::quiet(B, 0); Proto P; P.name = "uc_railbracket"; P.nlod = 1; P.dist[0] = 90; P.radius = .5f; P.lod[0] = std::move(B); const int id = w.addProto(P);
           const float zr = 47.24f; const Tint W{226, 226, 222}; const size_t v0 = m.v.size(); m.tint = W; const rk::Sec q = rk::bar(.058f, .030f, .008f, 3); auto run = [&](std::vector<vec3> p) { rk::sweep(m, p, q, M_SASH); }; run({{30.80f, 185.35f, zr}, {30.80f, 195.25f, zr}}); run({{30.80f, 195.32f, zr}, {30.80f, 198.445f, zr}, {37.6f, 198.445f, zr}}); for (int k = 0; k < 11; k++) run({{37.67f + 7.3f * k, 198.445f, zr}, {k == 10 ? 117.9f : 37.6f + 7.3f * (k + 1), 198.445f, zr}});

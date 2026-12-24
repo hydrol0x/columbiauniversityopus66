@@ -8,7 +8,7 @@
 #include <array>
 namespace {
 const int NOB = 8;
-const Tint FRAME{170, 171, 173}, METAL{212, 217, 224}, REVEAL{186, 188, 190}, BAND{200, 203, 207}, ALUM{150, 153, 156}, SOFF{190, 182, 168}, STONEW{184, 181, 176}, LINT{222, 220, 214}, UNDW{246, 222, 210}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
+const Tint FRAME{170, 171, 173}, METAL{212, 217, 224}, REVEAL{186, 188, 190}, BAND{200, 203, 207}, ALUM{150, 153, 156}, SOFF{190, 182, 168}, STONEW{184, 181, 176}, LINT{222, 220, 214}, UNDW{238, 224, 216}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
 const vec3 LAMP{1.f, .83f, .60f};
 const float XW = 47.55f, XE = 77.45f, YN = 168.71f, YS = 125.57f, YT = 117.87f, G = 46.2f, ST = 3.937f, Z0 = 53.83f;       // outer faces of the screens; storey height and first storey joint
 const float U[14] = {0, 2.90f, 6.71f, 9.61f, 13.42f, 16.32f, 20.13f, 23.02f, 26.83f, 29.73f, 33.54f, 36.43f, 40.24f, 43.14f};       // edges of the panels along the long screens: pier, bay, pier ...
