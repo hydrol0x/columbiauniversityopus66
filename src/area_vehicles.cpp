@@ -12,7 +12,7 @@ std::vector<Spot> parkedAt;
 float driveDeck(float y);      // area_drive.cpp
 namespace {
 const Kind* const K = KIND_OF;
-const Tint WHITE{213, 214, 215}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{142, 145, 150}, YELLOW{232, 154, 10}, GREEN{75, 117, 37}, BLUE{26, 42, 84}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
+const Tint WHITE{213, 214, 215}, BLACK{17, 18, 20}, GREY{88, 92, 97}, DARK{46, 49, 53}, SILVER{142, 145, 150}, YELLOW{232, 154, 10}, GREEN{75, 117, 37}, BLUE{34, 46, 70}, NAVY{15, 21, 38}, RED{118, 16, 18}, TAUPE{146, 136, 120};
 World* W; std::vector<Spot>& taken = parkedAt; FILE* dump; int parked;
 std::vector<vec2> hyd, stops, sig; RoadMask M; std::vector<uint8_t> bars;      // cells painted as crossings
 Tint paintOf(Rng& g) { int k = g.i(100); return k < 26 ? BLACK : k < 40 ? WHITE : k < 44 ? Tint{206, 203, 194} : k < 58 ? GREY : k < 67 ? DARK : k < 80 ? SILVER : k < 86 ? BLUE : k < 90 ? NAVY : k < 95 ? RED : k < 97 ? TAUPE : k < 99 ? Tint{38, 58, 50} : Tint{84, 98, 88}; }
