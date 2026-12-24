@@ -261,9 +261,8 @@ add("lawn", "mbank", MCN); add("lawn", "upper", MCS)      # the two small lawns 
 MTREE = ((-92.35, 52.8), (-92.6, 26.9)); MDISC = [Point(*q).buffer(1.78, 16) for q in MTREE]; MMUL = [R(-98.95, 47.2, -96.9, 61.5), R(-98.95, 15.7, -96.9, 34.2), pol((-98.95, 43.5), (-91.9, 43.5), (-91.9, 45.3), (-94.4, 47.4), (-98.95, 47.4)), pol((-98.95, 37.7), (-91.9, 37.7), (-91.9, 35.9), (-94.4, 33.8), (-98.95, 33.8))]
 MTURF = [R(-88.25, 47.3, -87.25, 62.3), R(-91.9, 44.3, -91.1, 47.4), R(-91.9, 46.55, -87.25, 47.4), R(-94.5, 44.3, -91.1, 45.2), R(-88.25, 16.5, -87.25, 34.7), R(-89.4, 20.0, -88.2, 24.2), R(-89.4, 29.4, -88.2, 34.0), R(-91.9, 33.8, -91.1, 36.9), R(-91.9, 33.8, -87.25, 34.7), R(-94.5, 36.0, -91.1, 36.9)]
 for q in MMUL + MDISC + MTURF: add("bedsoil", "mbank" if q.centroid.y > MY else "upper", q.intersection(MCN if q.centroid.y > MY else MCS))
-for x0, x1, y0, y1 in ((-94.69, -94.41, 36.95, 44.25), (-90.08, -89.83, 36.95, 44.25), (-87.33, -86.98, 34.75, 46.5), (-98.7, -98.2, 39.0, 42.25), (-98.95, -94.7, 42.3, 43.45), (-98.95, -94.7, 37.75, 38.95), (-86.98, -84.72, 34.5, 34.85), (-86.98, -84.72, 46.45, 46.8)): add("palestone", "upper", R(x0, y0, x1, y1))      # flush pale stone: bands across the bricks, a slab under each lamp by the door
+for x0, x1, y0, y1 in ((-94.64, -94.46, 36.95, 44.25), (-90.05, -89.87, 36.95, 44.25), (-87.33, -86.98, 34.75, 46.5), (-98.7, -98.2, 39.0, 42.25), (-98.95, -94.7, 42.3, 43.45), (-98.95, -94.7, 37.75, 38.95), (-86.98, -84.72, 34.5, 34.85), (-86.98, -84.72, 46.45, 46.8)): add("palestone", "upper", R(x0, y0, x1, y1))      # flush pale stone: bands across the bricks, a slab under each lamp by the door
 for y0, y1 in ((62.74, 63.12), (63.24, 63.84)): add("palestone", "upper", R(-98.95, y0, -81.5, y1))      # the edge of the terrace: two rows of slabs with a slot drain between them (autumn 2026, 1376)
-for x, y in ((-96.4, 40.65), (-92.25, 40.8)): add("palestone", "upper", R(x - .66, y - .66, x + .66, y + .66))
 for y in (45.65, 35.6): add("greywalk", "upper", R(-89.05, y - .7, -87.95, y + .7))      # under the bins
 MEW = curved([(-95.4, 7.0), (-84.95, 7.0), (-84.95, 14.05), (-95.4, 14.05)], .3); add("ivy", "mew", MEW); bed(-99.5, -35.6, -88.4, -16.5); bed(-100, -62, -86.4, -43.4, m="mulch")
 add("lawn", "upper", R(-85.6, -43.4, -44.4, -15.4)); add("lawn", "upper", R(-84.5, -59.6, -56.4, -44.6))
@@ -551,8 +550,7 @@ for q in W_: hedge(q, 1.25, 1.02)                    # along the west walk and r
 hedge([[-58.0, -9.2], [-58.0, -13.3], [-62.6, -13.3]], 1.1, 1.0); hedge([[-58.55, -5.35], [-58.55, -9.0]], 1.1, 1.15); hedge([[-58.55, 6.05], [-58.55, 9.95]], 1.1, 1.15)
 for y in (-7.7, 8.35): hedge([[round(-60.15 + .68 * math.cos(k * math.pi / 6), 3), round(y + .70 * math.sin(k * math.pi / 6), 3)] for k in range(13)], 1.36, 1.68)      # clipped rings before the two stone lanterns (feb21 388, 392; lidar)
 hedge([[-85.1, -16.6], [-85.1, -42.8]], .95, .95); hedge([[-85.1, -45.2], [-85.1, -56.0]], 1.0, .98); hedge([[-79.0, -60.2], [-57.4, -60.2]], 1.2, .95)
-hedge([[-89.0, 16.4], [-98.2, 16.4]], 1.05, 1.1); hedge([[-98.3, 62.35], [-90.9, 62.35]], 1.0, 1.0)
-for q in ([[-86.75, 37.0], [-86.75, 44.25]], [[-76.3, 37.0], [-76.3, 44.25]], [[-86.45, 36.75], [-76.6, 36.75]], [[-86.45, 44.5], [-76.6, 44.5]]): hedge(q, .62, .48)      # the low clipped frame round the plane      # April 2026: grass and one bench beside the brick path to Mathematics, the old high hedge along it is gone (drone2 300 of 2022 too)
+hedge([[-89.0, 16.4], [-98.2, 16.4]], 1.05, 1.1); hedge([[-98.3, 62.35], [-90.9, 62.35]], 1.0, 1.0)      # April 2026: grass and one bench beside the brick path to Mathematics, the old high hedge along it is gone (drone2 300 of 2022 too)
 for y_ in (3.2, -1.8): hedge([[-115.2, y_], [-104.7, y_]], .95, .85)      # beside the steps up from Broadway and along the top of the bank before the west door (drone2 202, lidar)
 hedge([[-103.85, 3.2], [-103.85, 9.6]], 1.3, .95); hedge([[-103.85, 12.4], [-103.85, 16.8]], 1.3, .95); hedge([[-103.85, -1.8], [-103.85, -9.4]], 1.3, .95)
 hedge([[43.98, -3.8], [43.98, -13.3], [44.75, -13.85], [58.6, -13.85]], .95, .84); hedge([[43.98, 2.95], [43.98, 9.95], [45.25, 12.02], [57.6, 12.02]], .95, .84); hedge([[53.55, 9.4], [53.55, 11.5]], .75, .5); hedge([[53.0, -9.1], [53.0, -13.3]], .85, .6)      # the ends by the gates are only wrapped, see b_winter.cpp
@@ -775,7 +773,8 @@ for e in EDGING:      # the band across the walk by the Scholars' Lion is a dark
     if e["k"] == "strip" and -44.2 < e["p"][0] < -38 and -44.2 < e["p"][2] < -38 and 57 < e["p"][1] < 59: e["t"] = [150, 152, 152]
 iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 1700)
 for e in EDGING:      # the court of Mathematics: its stones are paler than the usual strips
-    if e["k"] == "strip" and -99.5 < min(e["p"][0], e["p"][2]) and max(e["p"][0], e["p"][2]) < -84.6 and 34 < min(e["p"][1], e["p"][3]) and max(e["p"][1], e["p"][3]) < 47: e["t"] = [236, 230, 216]
+    if e["k"] == "strip" and -99.5 < min(e["p"][0], e["p"][2]) and max(e["p"][0], e["p"][2]) < -84.6 and 34.4 < min(e["p"][1], e["p"][3]) and max(e["p"][1], e["p"][3]) < 47: e["t"] = [236, 230, 216]
+strip(-97.06, 40.65, -95.74, 40.65, 1.32, 1.32, t=[214, 214, 210]); strip(-92.91, 40.8, -91.59, 40.8, 1.40, 1.32, t=[246, 240, 226]); strip(-87.25, 34.25, -84.72, 34.25, .36, 1.27, t=[104, 112, 124])      # the two slabs before the door, one of bluestone across the walk (autumn 2026, 1434 and 1442)
 iron("drain", -90.2, 63.18, 17.3, .12); iron("grate", -74.02, 40.3, .34, 1.45)      # where the path meets the ring round the plane
 strip(-24.0, 36.95, 23.8, 36.95, 1.08, 1.5, t=[160, 155, 146])                         # flags between the beds north of Low and the brick walk; the benches stand on them (tour 394 to 398)
 for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0, HEX_S, .32, 1.27)

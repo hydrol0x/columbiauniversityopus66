@@ -27,7 +27,7 @@ void rampRails(World& w) {
 }
 // limestone at the edge of the terrace: a balustrade of six balusters between two panelled piers west of the ramp, a single pier east of it
 void terraceEdge(World& w) {
-    MeshBuilder& m = w.st; const Tint LS{214, 200, 176}, LD{194, 180, 156}; const float Y = 62.36f, z = w.groundZ(-88.f, 63.3f);
+    MeshBuilder& m = w.st; const Tint LS{212, 205, 190}, LD{193, 185, 170}; const float Y = 62.36f, z = w.groundZ(-88.f, 63.3f);
     auto pier = [&](float x) {
         const float R[][3] = {{.36f, -.9f, 0}, {.36f, .17f, 0}, {.345f, .19f, 1}, {.30f, .23f, 1}, {.29f, .25f, 1}, {.29f, .84f, 1}, {.305f, .86f, 1}, {.305f, .885f, 1}, {.345f, .93f, 1}, {.365f, .94f, 1}, {.365f, 1.005f, 1}, {.35f, 1.02f, 1}};
         for (int q = 0; q < 4; q++) { m.frame({x, Y, z}, q * PI / 2); for (size_t k = 0; k + 1 < sizeof R / sizeof R[0]; k++) { m.tint = R[k][2] > 0 ? LS : LD; const float a = R[k][0], b = R[k + 1][0]; if (std::fabs(R[k][1] - .25f) > .01f) { m.quad({-a, -a, R[k][1]}, {a, -a, R[k][1]}, {b, -b, R[k + 1][1]}, {-b, -b, R[k + 1][1]}, M_LIMESTONE); continue; }
@@ -70,6 +70,12 @@ void planting(World& w) {
     plant(w, "yew", -97.7f, 60.9f, 1.05f, 2.0f, {176, 186, 172}); plant(w, "rhodo", -96.6f, 61.9f, 1.0f, 1.6f, {180, 190, 170});
     for (vec2 q : {vec2{-88.15f, 19.95f}}) plant(w, "box", q.x, q.y, .48f, .72f, {176, 200, 172});      // one by each bench of the south walk (drone2 302)
     for (int i = 0; i < 3; i++) for (int j = 0; j < 7; j++) { const float x = -87.85f - .62f * i + g.range(-.08f, .08f), y = 57.2f + .66f * j + (i & 1) * .3f + g.range(-.08f, .08f); if (length(vec2{x + 88.35f, y - 61.7f}) < .42f || y > 61.75f) continue; plant(w, "azalea", x, y, g.range(.40f, .50f), g.range(.46f, .58f), {u8(214 + g.f() * 30), u8(222 + g.f() * 20), 206}); }      // low pale-leaved shrubs at the head of the ramp (autumn 2026, 1376)
+    lilyturf(w, {{-89.25f, 24.15f}, {-88.2f, 24.15f}, {-88.2f, 26.6f}, {-88.9f, 26.6f}}, .33f, {206, 222, 205});
+    // loosely clipped small mounds close together round the great plane, the pachysandra behind them nearly as high (autumn 2026, 1402 to 1434)
+    { const vec2 c[4] = {{-86.68f, 36.78f}, {-76.32f, 36.78f}, {-76.32f, 44.47f}, {-86.68f, 44.47f}}; for (int e = 0; e < 4; e++) { const vec2 a = c[e], d = c[(e + 1) & 3] - a; const int N = int(length(d) / .56f); for (int k = 0; k < N; k++) { const vec2 q = a + d * ((k + g.range(-.12f, .12f)) / N); plant(w, "box", q.x, q.y, g.range(.40f, .47f), g.range(.44f, .56f), {u8(186 + g.f() * 26), u8(208 + g.f() * 20), 172}); } } }
+    // against the north side of Earl Hall: azaleas and rhododendrons under the crab, a broad yew at the corner of the walk (autumn 2026, 1462 to 1474)
+    for (int k = 0; k < 17; k++) { const float x = -77.2f + 1.12f * k + g.range(-.2f, .2f); if (x > -59.5f) break; plant(w, k % 3 == 1 ? "rhodo" : "azalea", x, 6.4f + g.range(-.25f, .25f), g.range(.62f, .85f), g.range(.85f, 1.25f), {u8(190 + g.f() * 30), u8(200 + g.f() * 26), 176}); if (k % 2) plant(w, "leucothoe", x + .4f, 7.55f + g.range(-.2f, .2f), g.range(.42f, .55f), g.range(.45f, .6f), {190, 210, 180}); }
+    plant(w, "yew", -80.6f, 9.6f, 1.45f, 1.65f, {186, 200, 176}); plant(w, "yew", -80.2f, 7.4f, 1.35f, 1.5f, {180, 196, 172}); plant(w, "yew", -78.6f, 8.3f, 1.2f, 1.35f, {184, 198, 174});
     plant(w, "globe", -98.6f, 62.0f, .62f, 1.15f, {186, 206, 178});
     // the dark low strips under the rails
     const std::vector<std::vector<vec2>> D{{{-84.62f, 17.1f}, {-84.28f, 17.1f}, {-84.28f, 33.6f}, {-84.62f, 33.6f}}, {{-84.55f, 33.62f}, {-73.58f, 33.62f}, {-73.58f, 34.40f}, {-84.55f, 34.40f}}, {{-74.02f, 34.4f}, {-73.58f, 34.4f}, {-73.58f, 38.8f}, {-74.02f, 38.8f}},
