@@ -16,4 +16,6 @@ void plazaNightLights(World& w) {      // called by area_fountain.cpp: a registr
     for (float x : {-21.3f, -19.f, -16.7f, -14.6f, -12.9f, -10.6f, -8.f, -5.6f, -2.4f, 3.1f, /* guessed */ 5.6f, 8.f, 10.4f, 12.8f, 15.2f, 17.6f}) w.lights.push_back({{x, -84.05f, w.groundZ(x, -84.05f) + .20f}, 2.6f, COOL, 50 + 45 * std::fabs(std::sin(x * 7)), 0, 4});
     // the two great lanterns beside Butler's door burn white (photograph of 9 September, 21:03); their panes: gbuffer.frag. Kind 5: as 1, but not in the fixed evening
     if (const int p = w.proto("butler_lantern"); p >= 0) for (auto& q : w.inst[size_t(p)]) { const float c = std::cos(q.yaw), s = std::sin(q.yaw); w.lights.push_back({{q.p.x + .98f * s, q.p.y - .98f * c, q.p.z + 2.23f}, 11.f, {1.f, .92f, .80f}, 1100, 0, 5}); }
+    // the stone lantern on St Paul's dome glows yellow from within at dusk and lights the crown of the dome (film alumni, 7 to 12 s)
+    w.lights.push_back({{86.15f, -.12f, 78.45f}, 9.f, {1.f, .80f, .46f}, 1400, 0, 5});
 }
