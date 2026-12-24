@@ -29,7 +29,7 @@ float Player::floorAt(vec3 p, float up, float down) const { Bvh::Hit h; float be
 float floorUnder(vec3 p, float up, float down) { Bvh::Hit h; return gCol && gCol->trace({p.x, p.y, p.z + up}, {0, 0, -1}, up + down, h) ? p.z + up - h.t : -1e9f; }
 float Player::ceilingOver(vec3 p) const { Bvh::Hit h; return col.trace({p.x, p.y, p.z + 1.7f}, {0, 0, 1}, 200, h) ? h.t + 1.7f : 200; }
 // The inside of a building behind a door or a pane, empty up to the roof. Porches, arcades and lobbies have a ceiling: the highest, Low's, is 11 m up; no ceiling at all is a yard.
-bool Player::shellAt(vec3 p) const { if (!roomAt(p) || (p.x > 233 && p.x < 248 && p.y > -23 && p.y < -15) /* East Campus: an open stair in a tall shaft */) return false; const float c = ceilingOver(p); return c > 12.5f && c < 190; }
+bool Player::shellAt(vec3 p) const { if (!roomAt(p) || (p.x > 233 && p.x < 248 && p.y > -23 && p.y < -15) /* East Campus: an open stair in a tall shaft */ || length(vec2{p.x + 370.55f, p.y - 459.1f}) < 15 /* the hall of Grant's Tomb */) return false; const float c = ceilingOver(p); return c > 12.5f && c < 190; }
 vec3 Player::slide(vec3 p, vec3 d, bool low) const {            // push a vertical capsule out of walls; low: crouching
     const float R = .30f; vec3 q = p + d; for (int it = 0; it < 4; it++) { bool hit = false; for (float hz : {.73f, 1.1f, 1.55f}) { if (low && hz > 1) break; vec3 c{q.x, q.y, q.z + hz}; vec3 push{0, 0, 0}; float deep = 0; col.query(c - vec3{R, R, R}, c + vec3{R, R, R}, [&](const Bvh::Tri& t) {
         vec3 ab = t.e1, ac = t.e2, ap = c - t.a; float d1 = dot(ab, ap), d2 = dot(ac, ap); vec3 cp; vec3 b = t.a + ab, e = t.a + ac; vec3 bp = c - b, ep = c - e; float d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, ep), d6 = dot(ac, ep), vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
@@ -113,9 +113,12 @@ void Player::tick(const Intent& in, vec3 want, float along) {
         if (gone < .5f) run += gone; if (run > .8f) treads = 0;
     }
     const float vn = length(v); s.sinceLand += H;
-    if (ground) { if (vn > .05f) ahead(v * (1 / vn), .42f * std::min(1.f, vn / .7f)); else { aim = 0; rise *= 1 - 3 * H; } } else aim = 0;
+    if (ground) { if (vn > .05f) ahead(v * (1 / vn), mixf(.42f, 1.41f * clampf(tread, .25f, .40f), now.steep) * std::min(1.f, vn / .7f)); /* over three whole treads the steps leave no ripple in the height of the eyes */ else { aim = 0; rise *= 1 - 3 * H; } } else aim = 0;
     { const float w0 = ground ? 18.f : 12.f; liftV += (w0 * w0 * (aim - now.lift) - 2 * w0 * liftV) * H; now.lift += liftV * H; if (aim == 0 && std::fabs(now.lift) < 1e-4f && std::fabs(liftV) < 1e-3f) now.lift = liftV = 0; }
     { const float w0 = 13; dipV += (w0 * w0 * ((s.jumpIn > 0 ? -.06f : 0.f) - now.dip) - 1.5f * w0 * dipV) * H; now.dip = clampf(now.dip + dipV * H, -.30f, .05f); if (s.jumpIn == 0 && std::fabs(now.dip) < 1e-4f && std::fabs(dipV) < 1e-3f) now.dip = dipV = 0; }
+    { const float to2 = ground && treads > 0 && vn > .2f ? smoothstep(.18f, .36f, rise) : 0; now.steep += (to2 - now.steep) * (1 - std::exp(-3 * H)); }      // going up steps the head bobs more, as in the owner's film; it comes and goes softly
+    // who has stood sets off with one foot under the hips and the other on its way past it: the nearer of the two such points of the stride, unseen, for the head does not move yet
+    if (vn < .05f || !ground) stood = ground ? stood + H : 0; else { if (stood > .13f) { const float a = std::fabs(std::remainder(now.phase - .30f, 1.f)), b = std::fabs(std::remainder(now.phase - .80f, 1.f)); now.phase = last.phase = a < b ? .30f : .80f; } stood = 0; }
     // the walking cycle goes with the way covered; on steps a foot comes down on every tread, running on every second one
     if (ground) { const float len = treads > 1 ? tread * (vn > 1.3f ? 2 : 1) : (.36f + .26f * vn) * (1 - .3f * now.duck), covered = std::min(.5f, length(vec3{p.x - x0, p.y - y0, 0})); s.stride += (2 * len - s.stride) * std::min(1.f, covered * 6);
         if (vn > .05f) { const float ease = clampf(fix, -covered * .3f, covered * .3f); fix -= ease; const float q = now.phase + covered / s.stride + ease; const int f = q >= 1 ? 0 : now.phase < .5f && q >= .5f ? 1 : -1; if (f >= 0) footfall(f, v * (1 / vn), vn); now.phase = q - std::floor(q); } }
@@ -141,12 +144,12 @@ void Player::footfall(int f, vec3 dir, float sp) {
 }
 // ---- one frame ------------------------------------------------------------------------------------------------------------------------
 void Player::teleport(float x, float y, float yawDeg, float at) {
-    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = 0; ground = true; leapt = dash = any = turning = false; tilt = yaw;
+    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = turning = false; tilt = yaw;
     s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; eyeAt = {x, y, z + EYE};
 }
 void Player::fly(bool on) { s.flying = on; s.climb = vz = 0; v = {0, 0, 0}; now.lift = liftV = now.dip = dipV = now.amp = 0; from = now.p.z; last = now; if (!on) { ground = false; air = 1; from = -1e9f; } }
 vec3 Player::eye(const Pose& q) const {      // the head sits on the neck: looking down it goes forward and down, walking it rises over the standing leg and leans to it
-    const float a = q.amp * set.sway, up = -a * std::cos(4 * PI * (q.phase - .04f)), si = .6f * a * std::sin(2 * PI * (q.phase - .04f)), cp = std::cos(s.pitch), sp = std::sin(s.pitch), f = .08f * cp - .10f * sp, h = .10f * (cp - 1) + .08f * sp;
+    const float a = q.amp * set.sway, up = -a * (1 + .35f * q.steep) * std::cos(4 * PI * (q.phase - .04f)), si = .6f * a * (1 + .35f * q.steep) * std::sin(2 * PI * (q.phase - .04f)), cp = std::cos(s.pitch), sp = std::sin(s.pitch), f = .08f * cp - .10f * sp, h = .10f * (cp - 1) + .08f * sp;
     const float cy = std::cos(s.view), sy = std::sin(s.view); return {q.p.x + cy * f - sy * si, q.p.y + sy * f + cy * si, q.p.z + q.lift + q.dip * .7f + mixf(EYE, LOW, smoothstep(0, 1, q.duck)) + up + h};
 }
 void Player::update(const Intent& in, float dt) {
@@ -154,7 +157,7 @@ void Player::update(const Intent& in, float dt) {
     const vec3 fw{std::cos(in.yaw), std::sin(in.yaw), 0}, rt{fw.y, -fw.x, 0}; vec3 want = fw * in.ahead + rt * in.aside; const float l = length(want); if (l > 1) want = want * (1 / l);
     if (s.flying) { const vec3 d = vec3{std::cos(in.pitch) * fw.x, std::cos(in.pitch) * fw.y, std::sin(in.pitch)} * in.ahead + rt * in.aside + vec3{0, 0, in.up}; s.vel = mix(s.vel, d * (in.fast ? 60.f : 14.f), 1 - std::exp(-dt * 6)); eyeAt += s.vel * dt; now.p = eyeAt - vec3{0, 0, EYE}; last = now; s.feet = now.p; s.ground = now.p.z; s.speed = s.walk = s.jog = s.sprint = 0; jumpHeld = in.jump; return; }
     left += dt; const float along = l > .01f ? dot(want, fw) / length(want) : 1; while (left > H * .999f) { left -= H; tick(in, want, along); } const float t = clampf(left / H, 0, 1);
-    Pose q = now; q.p = {mixf(last.p.x, now.p.x, t), mixf(last.p.y, now.p.y, t), mixf(last.p.z, now.p.z, t)}; q.lift = mixf(last.lift, now.lift, t); q.dip = mixf(last.dip, now.dip, t); q.duck = mixf(last.duck, now.duck, t); q.amp = mixf(last.amp, now.amp, t); { const float d = now.phase - last.phase; q.phase = last.phase + (d < -.5f ? d + 1 : d) * t; q.phase -= std::floor(q.phase); }
+    Pose q = now; q.p = {mixf(last.p.x, now.p.x, t), mixf(last.p.y, now.p.y, t), mixf(last.p.z, now.p.z, t)}; q.lift = mixf(last.lift, now.lift, t); q.dip = mixf(last.dip, now.dip, t); q.duck = mixf(last.duck, now.duck, t); q.amp = mixf(last.amp, now.amp, t); q.steep = mixf(last.steep, now.steep, t); { const float d = now.phase - last.phase; q.phase = last.phase + (d < -.5f ? d + 1 : d) * t; q.phase -= std::floor(q.phase); }
     eyeAt = eye(q); s.eye = eyeAt.z - q.p.z - q.lift; s.ground = q.p.z + q.lift; s.feet = q.p; if (ground) s.feet.z = now.p.z; s.phase = q.phase; s.crouch = smoothstep(0, 1, q.duck); s.vel = {v.x, v.y, ground ? 0 : vz}; s.speed = length(v); s.slope = rise; s.air = ground ? 0 : air; s.stand = ground ? Walker::GROUND : vz > 0 || s.climb > 0 ? Walker::RISING : Walker::FALLING; s.heading = set.third ? tilt : in.yaw; s.jumps += s.jumped; s.landings += s.landed;
     const float n = s.speed; s.jog = smoothstep(1.9f, 2.6f, n); s.sprint = smoothstep(3.8f, 5.4f, n); s.walk = smoothstep(.05f, .5f, n) * (1 - s.jog); s.jog *= 1 - s.sprint;
     if (ground) { Bvh::Hit h; if (col.trace({s.feet.x, s.feet.y, s.feet.z + .3f}, {0, 0, -1}, .8f, h)) { if (h.id < M_COUNT) s.mat = int(h.id); s.normal = h.n.z < 0 ? h.n * -1.f : h.n; } }

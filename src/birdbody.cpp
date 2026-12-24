@@ -70,7 +70,14 @@ void birdsLoad(Renderer& R) {
     glGenTextures(1, &G.bones); glBindTexture(GL_TEXTURE_2D, G.bones); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, TW, ROWS, 0, GL_RGBA, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
     std::vector<Corner>().swap(S.v); std::vector<uint32_t>().swap(S.i); G.on = true;
 }
-void birdsSend(Renderer& R, const Camera& cam) {      // matrices of all that may be seen or throw a shadow into the picture, before the shadows
+double* gAnimalClock = nullptr;
+#ifndef __EMSCRIPTEN__
+AnimalWatch::AnimalWatch() { if (!gAnimalClock) return; static GLuint one = 0; if (!one) glGenQueries(1, &one); q = one; glFinish(); glBeginQuery(GL_TIME_ELAPSED, q); }
+AnimalWatch::~AnimalWatch() { if (!q) return; glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); if (gAnimalClock) *gAnimalClock += double(ns) * 1e-6; }
+#else
+AnimalWatch::AnimalWatch() {} AnimalWatch::~AnimalWatch() {}
+#endif
+void birdsSend(Renderer& R, const Camera& cam) { AnimalWatch watch;      // matrices of all that may be seen or throw a shadow into the picture, before the shadows
     G.n = 0; if (!G.on || gBirdDraws.empty()) return; if (gBirdDraws.size() > size_t(ROWS)) { std::nth_element(gBirdDraws.begin(), gBirdDraws.begin() + ROWS, gBirdDraws.end(), [&](const BirdDraw& a, const BirdDraw& b) { return length(a.at - cam.p) < length(b.at - cam.p); }); gBirdDraws.resize(ROWS); }
     G.n = int(gBirdDraws.size()); static std::vector<float> t; t.resize(size_t(G.n) * TW * 4);
     for (int k = 0; k < G.n; k++) { const BirdDraw& d = gBirdDraws[size_t(k)]; float* o = &t[size_t(k) * TW * 4]; for (int s = 0; s < 2; s++) { const BirdBones& b = s ? d.before : d.now; const float a = s ? d.yaw0 : d.yaw, c = std::cos(a) * d.size, e = std::sin(a) * d.size; const vec3 off = s ? d.at0 - d.at : vec3{};
@@ -85,11 +92,11 @@ static void drawBirds(Renderer& R, BirdArt::Prog& p, const std::function<int(con
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void birdsSee(Renderer& R, const Camera& cam, const vec4 pl[6]) {
-    if (!G.n) return; const float k = float(R.H) / (2 * std::tan(cam.fov * PI / 360)); static const int force = getenv("BIRDLOD") ? atoi(getenv("BIRDLOD")) : -1;
+    if (!G.n) return; AnimalWatch watch; const float k = float(R.H) / (2 * std::tan(cam.fov * PI / 360)); static const int force = getenv("BIRDLOD") ? atoi(getenv("BIRDLOD")) : -1;
     drawBirds(R, G.p, [&](const BirdDraw& d) { const float L = S.shape[size_t(S.plum[size_t(d.plum)].shape)].length * d.size; const vec3 c = d.at + vec3{0, 0, L * .4f}; const float r = L * (d.open ? 1.3f : .8f); for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -r * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float px = L * k / std::max(.05f, length(c - cam.p)); return force >= 0 ? force : px > 150 ? 0 : px > 42 ? 1 : px > 13 ? 2 : px > .9f ? 3 : -1; });
 }
 void birdsCast(Renderer& R, const mat4& m, int map) {
-    if (!G.n || map > 2) return; glUseProgram(G.sh.id); glUniformMatrix4fv(G.sh.u("uLVP"), 1, 0, m.m); const float g = std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]);
+    if (!G.n || map > 2) return; AnimalWatch watch; glUseProgram(G.sh.id); glUniformMatrix4fv(G.sh.u("uLVP"), 1, 0, m.m); const float g = std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]);
     drawBirds(R, G.sh, [&](const BirdDraw& d) { const float L = S.shape[size_t(S.plum[size_t(d.plum)].shape)].length * d.size, r = 1 + g * L; const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + L * .4f, 1}; if (std::fabs(q.x) > r || std::fabs(q.y) > r) return -1; const float tx = L * g * float(R.shadowSize) * .5f; return tx > 90 ? 1 : tx > 14 ? 2 : tx > 2.5f ? 3 : -1; });
 }
 // "bird KIND PLUMAGE x y yaw POSE [t]": one stands there; z over the ground may follow the pose as @2.5
