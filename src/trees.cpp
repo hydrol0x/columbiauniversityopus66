@@ -68,6 +68,7 @@ static const Leafage kLeafage[] = {{0, 0, 2, .52f, .32f, 1, 1}, {1, 0, 1, .46f, 
 struct Correct { vec2 at, to; float in; const char* sp; };
 static const Correct kCorrect[] = {
     {{52.4f, -222.8f}, {52.4f, -222.8f}, 9, "Gate Japanese Maple|h6.0 v0 =Norway Maple"}, {{52.7f, -231.7f}, {52.9f, -231.9f}, 8, "Gate Japanese Maple|h5.8 v1"},      // sept 308, 312, 316
+    {{47.2f, -19.f}, {47.2f, -19.f}, 13, "Young Hornbeam|h8.6 =Late Hornbeam"},      // sept 1064, 1070: a round crown over the lawn west of Buell
     {{-65.6f, -54.4f}, {-67.05f, -52.2f}, 40, "Red Oak|=Late Oak"}, {{-97.3f, -34.2f}, {-97.3f, -34.2f}, 9, "Old Japanese Maple|h5.0 =Norway Maple"}, {{-97.2f, -44.1f}, {-97.2f, -44.1f}, 9, "Old Japanese Maple|h5.3 =Norway Maple"},      // sept 1662, 1564
     {{80.f, -222.2f}, {80.6f, -223.f}, 18, "Lawn Maple|h14 =Norway Maple"},      // sept 336: one old wide maple before Wallach
     {{80.85f, -157.f}, {80.2f, -159.6f}, 20, "American Elm"}, {{80.2f, -165.6f}, {80.2f, -168.1f}, 25, "American Elm"}, {{94.4f, -163.f}, {91.3f, -159.2f}, 24, "American Elm"}, {{92.f, -168.9f}, {90.9f, -168.6f}, 20, "American Elm"},      // before John Jay: feet crossed from sept 376 to 428, each stands within 0.5 m of a trunk in the lidar
@@ -77,7 +78,7 @@ static const Correct kCorrect[] = {
     {{-70.05f, -9.9f}, {-70.05f, -9.9f}, 4, "Laceleaf Maple|h2.4 =Norway Maple"},      // sept 1526: a hanging umbrella of thread-fine yellow-green leaves
     {{-20.5f, 52.4f}, {-20.5f, 52.4f}, 9, "Dogwood|h4.6"},      // sept 1232: a low bronze-green one; the crimson plum of the older films is gone
     {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"}, {{9e3f, 41.18f}, {-65.45f, -195.34f}, 3, "Dogwood|h2.6"},                                                                             // sept 1486: three before the west wall; 188: one in the tub before Lerner Hall
-    {{48.7f, 18.6f}, {48.7f, 18.6f}, 6, "Dogwood|h5.2"}, {{50.8f, -17.9f}, {47.2f, -19.f}, 13, "Dogwood|h8"},      // a low one beside the hornbeam in lidar and film (1084, 1130), none of 13 m; foot crossed from 1064 and 1070
+    {{48.7f, 18.6f}, {48.7f, 18.6f}, 6, "Dogwood|h5.2"},       // a low one beside the hornbeam in lidar and film (1084, 1130), none of 13 m; foot crossed from 1064 and 1070
     {{53.6f, -196.5f}, {54.8f, -195.6f}, 18, "Lawn Maple|h11 =Red Maple"}, {{58.5f, -211.f}, {53.5f, -211.4f}, 10, "Dogwood|h5.1"}, {{-73.f, -151.4f}, {-71.4f, -150.9f}, 9, "Yoshino Cherry|h4.7"}};      // sept 294 to 300; 112 to 148
 void correctTrees(std::vector<Tree>& T) {
     // A correction is done already when the register took it over; when nothing stands at either place it has gone quiet, and that is said aloud.
@@ -320,7 +321,7 @@ void buildTrees(World& w) {
         const bool chapel = length(p[0] - vec2{44.1f, 33.0f}) < .1f && p.size() == 5; if (chapel) { hedge(w, {p[2], p[3], p[4]}, wd, ht); p.resize(3); }      // along the west walk before the chapel the lawn lies open in the walk of early autumn (1150 to 1162), only the hedge at its south end stands
         const size_t v0 = w.st.v.size(), i0 = w.st.i.size(); hedge(w, p, lawn ? 1.0f : wd, lawn ? 1.18f : ht);
         if (pul || chapel) { Proto P; P.name = "hedge_corner" + std::to_string(k) + "_cold"; P.nlod = 1; P.dist[0] = 1e9f; P.radius = std::max(4.f, length(p.back() - p[0]) + 1.5f); const vec3 o{p[0].x, p[0].y, w.groundZ(p[0].x, p[0].y)}; auto& L = P.lod[0]; L.v.assign(w.st.v.begin() + long(v0), w.st.v.end()); for (size_t q = i0; q < w.st.i.size(); q++) L.i.push_back(w.st.i[q] - uint32_t(v0)); for (auto& v : L.v) v.p = v.p - o; w.st.v.resize(v0); w.st.i.resize(i0); w.addProto(std::move(P)); w.put("hedge_corner" + std::to_string(k) + "_cold", o, 0, 0, 0, {}, 1); } }
-    revsonPlants(w, hedge); median(w); broadwayPlants(w);
+    revsonPlants(w, hedge); median(w); southPlants(w); broadwayPlants(w);
     scatter(w, "ivy", 7.f, {"ivy_tuft"}, -190, -330, 190, 330, .7f, 1.2f, 6, -1); scatter(w, "ivy", 4.f, {"litter_leaf"}, -117, -115.4f, 114, -94.1f, .8f, 1.3f, 15, -1); lawnLeaves(w); scatter(w, "brick", .03f, {"litter_leaf"}, -190, -330, 190, 330, .8f, 1.3f, 8);
     riversidePlant(w); morningsidePlant(w); cherryWalk(w);
     size_t tr = 0, tn = 0; for (auto& p : w.protos) if (p.tree && p.name.rfind("tree_", 0) == 0) { tr += p.lod[0].i.size() / 3; tn++; } fprintf(stderr, "trees: %zu placed, %.0fk triangles per detailed tree, %.1fs\n", cnt, tr / 1000.f / tn, nowSeconds() - t0);

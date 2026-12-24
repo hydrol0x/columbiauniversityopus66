@@ -120,6 +120,7 @@ void paveGaps(World& w) {
 }
 Json num(float v) { Json j; j.t = Json::Num; j.n = v; return j; }
 }
+void barnardCourtGround(World& w);      // b_barnardcourt.cpp
 void barnardGround(World& w) {                                           // called by loadWorld in place of the plain patches it used to lay here
     if (!owned(1082351)) return;
     for (auto& kv : w.ground) { if (kv.first.compare(0, 3, "rp_") == 0) continue; std::vector<SurfTri> o, q; o.reserve(kv.second.size()); for (auto& t : kv.second) { bool in = std::max({t.a.x, t.b.x, t.c.x}) > -226 && std::min({t.a.x, t.b.x, t.c.x}) < -134 && std::max({t.a.y, t.b.y, t.c.y}) > -78 && std::min({t.a.y, t.b.y, t.c.y}) < 96; (in ? q : o).push_back(t); } if (q.empty()) continue;
@@ -138,6 +139,7 @@ void barnardGround(World& w) {                                           // call
     auto tree = [&](float x, float y, float dbh, const char* sp) { Tree t; t.p = {x, y, w.groundZ(x, y)}; t.dbh = dbh; t.species = sp; w.trees.push_back(t); }; tree(-167.2f, 12.3f, .74f, "pin oak"); tree(-168.0f, 21.6f, .56f, "pin oak"); tree(-167.1f, -9.3f, .82f, "pin oak"); tree(-169.6f, -18.4f, .46f, "pin oak"); tree(-176.5f, 60, .40f, "northern red oak");
     for (auto& kv : w.feat.o) if (kv.first == "conifers") { auto ever = [&](float x, float y, float h, const char* id) { Json j; j.t = Json::Arr; j.a = {num(x), num(y), num(h)}; if (id) { Json s; s.t = Json::Str; s.s = id; j.a.push_back(s); } kv.second.a.push_back(j); };
         ever(-169.6f, 17.4f, 2.4f, "yew"); if (kv.second.a.size() % 2) ever(-170.8f, 25.4f, 2.2f, "yew"); ever(-177.6f, 32.4f, 10.6f, nullptr); ever(-171.8f, 9.6f, 1.9f, "yew"); ever(-171.4f, 47.4f, 15.0f, nullptr); }
+    barnardCourtGround(w);
 }
 namespace {
 void apron(World& w) {                                                    // the survey leaves a slit of nothing between the paving and the walls: a narrow strip of paving closes it
