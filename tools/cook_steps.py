@@ -1,113 +1,109 @@
-"""The walker's feet: every ground gets three small families, put together step by step while one walks (src/sound_steps.cpp): h the heel coming down, t the ball of the foot and toes, s the sole that rubs and pushes off.
+"""The walker's feet: an ordinary person of 70 kg in sneakers, heard from their own ears. One sound is one whole step, from the heel's touch to the ball lying flat (.w walking on the level, .u upstairs, .d downstairs,
+.r running), and .s the sole that rubs, for standing and turning (src/sound_steps.h).
 
-A hard ground answers a rubber sole with very little: a dull blow of the shoe itself, a few short partials of the slab, brick or stone, the patter of the tread, and the sand that lies between. These parts are laid
-together here: blows cut out of real walking on hard floors (CC0) where there are good ones, partials, grains and rubbing computed. The mean spectrum of each family is then led to the one measured from real steps
-on that ground (TARGET: octaves 250 Hz to 14 kHz, from the recordings named beside it and, above 1 kHz, from the sound of a walk over the campus). Loose grounds are recordings, cut into heel and roll."""
+A soft sole takes 5 to 15 ms to give its force to the ground, so there is no click and, on stone and brick, no boom: what one hears is a short dull tap between 300 and 1500 Hz that runs, without a gap, into the quiet
+rolling of the sole over whatever sand lies there, a little stronger where the ball comes down. The taps are cut out of recordings of sneakers (paving, tile, wood; CC0) and rounded off, the roll is the texture of a
+recorded walk in sneakers over dust in the open, both shaped for each ground. Loose grounds, leaves and snow are recorded steps with the thud taken out.
+Styles: A soft sneaker, B flat casual shoe (firmer tap, two touches), C whole recorded steps, only filtered."""
 import numpy as np, scipy.signal as sg
-FS = 44100; BANDS = [(120, 250), (250, 500), (500, 1000), (1000, 2000), (2000, 4000), (4000, 8000), (8000, 14000)]
-g = np.random.default_rng(2024)
-def env(n, a, d):      # rises in a, falls to a tenth in d (seconds)
-    t = np.arange(n) / FS; return np.minimum(1, t / max(a, 1e-5)) * np.exp(-2.3 * np.maximum(0, t - a) / d)
-def band(x, lo, hi, o=2): return sg.sosfilt(sg.butter(o, [lo, min(hi, 20000)], 'band', fs=FS, output='sos'), x)
-def partials(n, L, jit=.06):      # (Hz, seconds to a tenth, strength): every stone has its own
-    y = np.zeros(n); t = np.arange(n) / FS
-    for f, d, a in L: q = f * np.exp(g.normal(0, jit)); y += a * np.exp(g.normal(0, .35)) * np.sin(2 * np.pi * q * t + g.uniform(0, 6.28)) * np.exp(-2.3 * t / (d * g.uniform(.8, 1.25)))
-    m = int(.0012 * FS); y[:m] *= np.linspace(0, 1, m); return y
-def grains(n, rate, e, lo, hi, ms=.7, spread=1.0):      # sand: rate grains a second where e is 1, each a tick of its own pitch and force
-    y = np.zeros(n + 400); k = np.flatnonzero(g.random(n) < np.clip(rate * e[:n] / FS, 0, .5))
-    for i in k: m = int(FS * .004); t = np.arange(m) / FS; f = np.exp(g.uniform(np.log(lo), np.log(hi))); y[i:i + m] += np.exp(g.normal(0, spread)) * np.sin(2 * np.pi * f * t) * np.exp(-t / (ms * 1e-3 * g.uniform(.5, 1.8)))[:len(y[i:i + m])]
-    return y[:n] * np.sqrt(e[:n].clip(0, 1))
-def rub(n, e, lo, hi, rough=60):      # sole over stone: hiss that catches and lets go
-    m = np.interp(np.arange(n), np.arange(0, n + 900, FS / rough / 2), np.exp(g.normal(0, .55, int(np.ceil((n + 900) / (FS / rough / 2)))))) ; return band(g.normal(size=n), lo, hi) * e[:n] * m
-def unit(x): return x / (np.sqrt((x**2).max()) + 1e-12)
-def swell(n, a, b, k=1.5): t = np.linspace(0, 1, n); return np.where(t < a, (t / a)**k, np.where(t > b, ((1 - t) / (1 - b)).clip(0, 1)**k, 1))
-
-# thump: Hz of the shoe on this ground and its strength; ring: partials; skin: the tread's patter (lo, hi, seconds, strength); sand: (grains a second, lo, hi, strength); brush: (lo, hi, strength); pool: recorded blows and their share
+FS = 44100; g = np.random.default_rng(1); STYLE = 'A'
+def cosup(n): return .5 - .5 * np.cos(np.pi * np.arange(n) / max(n, 1))
+def hp(x, f, o=3): return sg.sosfilt(sg.butter(o, f, 'high', fs=FS, output='sos'), x)
+def lp(x, f, o=1): return sg.sosfilt(sg.butter(o, min(f, 20000), 'low', fs=FS, output='sos'), x)
+def unit(x): return x / (np.sqrt((x**2).mean()) + 1e-12)
+# ground: body strength, corner of the tap (Hz), roll strength, its band, corner below which nothing is left (Hz), ms the tap lasts, partials (Hz, s, strength), joint: chance of a second small touch at an edge
 G = {
- 'brick':     dict(thump=(190, .8), ring=[(340, .030, .9), (560, .026, 1.0), (1130, .014, .8), (1720, .010, .5), (2600, .007, .3)], skin=(900, 5200, .010, .55), sand=(900, 2200, 9000, .30), brush=(1200, 7500, .25), pool=('conc', .55), click=2),      # brick on edge in sand: short, a little hollow, joints under the sole
- 'hex':       dict(thump=(150, 1.0), ring=[(260, .030, .8), (410, .022, .5)], skin=(400, 2600, .016, .45), sand=(1300, 1200, 5200, .28), brush=(700, 4200, .32), pool=('dull', .5), dry=.7),      # asphalt blocks: soft, sandy
- 'granite':   dict(thump=(230, .35), ring=[(880, .009, .6), (1480, .008, .9), (2350, .007, .9), (3600, .005, .6), (5400, .004, .35)], skin=(1600, 9000, .005, .9), sand=(420, 3500, 11000, .22), brush=(2200, 9000, .14), pool=('stone', .8)),      # dressed granite: hard, dense, gone at once
- 'polished':  dict(thump=(240, .45), ring=[(1150, .009, .5), (1900, .008, .6), (3050, .006, .6), (4700, .005, .45), (7200, .004, .3)], skin=(2200, 12000, .004, 1.0), sand=(120, 4000, 12000, .10), brush=(3000, 11000, .07), pool=('tile', .5)),      # polished granite, marble
- 'limestone': dict(thump=(200, .7), ring=[(620, .010, .8), (930, .009, 1.0), (1420, .006, .5)], skin=(700, 2600, .007, .6), sand=(1500, 1500, 5200, .17), brush=(900, 4800, .22), pool=('conc', .5)),      # softer stone, a trace of chalk
- 'bluestone': dict(thump=(210, .55), ring=[(520, .018, .8), (840, .017, 1.0), (1390, .012, .6)], skin=(1000, 5600, .007, .7), sand=(700, 2500, 8000, .22), brush=(1500, 6500, .24), pool=('stone', .4)),
- 'concrete':  dict(thump=(165, 1.0), ring=[(310, .018, .8), (560, .014, .7)], skin=(500, 3800, .011, .6), sand=(1100, 1800, 7500, .26), brush=(900, 6000, .30), pool=('conc', .9)),      # slabs on earth: flat slap, sandy scrape
- 'asphalt':   dict(thump=(135, 1.0), ring=[(220, .026, .6)], skin=(300, 1900, .018, .5), sand=(3000, 900, 3600, .34), brush=(500, 3000, .50), pool=('dull', .4), dry=1),      # coarse and open: swallows the blow, rasps
- 'tile':      dict(thump=(205, .6), ring=[(760, .020, .5), (1240, .022, .6), (2010, .016, .45), (3180, .010, .3)], skin=(1300, 7500, .006, .8), sand=(260, 3000, 9000, .14), brush=(1800, 8000, .12), pool=('tile', .5)),      # fired clay: rings
- 'wood':      dict(thump=(125, 1.0), ring=[(180, .085, 1.0), (290, .065, .8), (470, .045, .5), (810, .028, .3)], skin=(400, 2600, .012, .30), sand=(150, 2000, 7000, .10), brush=(800, 4000, .16), pool=('wood', .6)),
- 'deck':      dict(thump=(88, 1.0), ring=[(104, .16, 1.2), (158, .13, 1.0), (246, .10, .7), (395, .06, .45), (690, .035, .25)], skin=(300, 2200, .016, .30), sand=(500, 1500, 6500, .13), brush=(700, 4000, .22), pool=('dock', .45), board=.16),      # boards over air: every board its own drum
- 'grate':     dict(thump=(150, .5), ring=[(150, .05, .9), (210, .08, .8), (365, .11, .7), (371, .11, .6), (590, .13, .6), (603, .12, .5), (930, .12, .6), (1410, .10, .5), (1432, .10, .4), (2080, .08, .4), (2950, .06, .3), (4100, .05, .25), (5600, .03, .2)], skin=(1000, 7000, .007, 1.0), sand=(120, 3000, 9000, .10), brush=(1500, 7000, .10), pool=('tile', .7), board=.07),
- 'dust':      dict(thump=(150, .55), ring=[(300, .020, .3)], skin=(500, 5000, .020, .45), sand=(5200, 1500, 11000, .9), brush=(900, 11000, .75), pool=('dust', .6), long=1, dry=1),      # stone dust of Van Am: crisp, 170 ms long in the film
-}
-# what real steps measure, dB per octave from 120 Hz (first two numbers: heel's time to a hundredth of its energy flow in ms, and who says so)
-TARGET = {
- 'brick':     [-3, 0, 0, -3, -7, -13, -20], 'hex': [0, 0, -4, -8, -14, -21, -28], 'granite': [-9, -5, -2, -1, 0, -9, -20], 'polished': [-9, -7, -4, 0, 0, -5, -13], 'limestone': [-6, -2, 0, -4, -13, -22, -32], 'bluestone': [-6, -3, 0, -1, -7, -16, -26],
- 'concrete':  [-1, 0, -4, -7, -11, -16, -22], 'asphalt': [0, -1, -7, -11, -16, -23, -31], 'tile': [-7, -4, 0, 0, -5, -11, -20], 'wood': [1, 0, -7, -14, -21, -26, -32], 'deck': [3, 0, -9, -15, -18, -23, -27], 'grate': [-7, -4, -1, 0, -3, -8, -16], 'dust': [-7, -5, -3, 0, 0, -4, -12]}
-def spectrum(ys):
-    S = np.zeros(len(BANDS))
-    for y in ys: Y = np.abs(np.fft.rfft(y))**2; f = np.fft.rfftfreq(len(y), 1 / FS); S += np.array([Y[(f >= a) & (f < b)].sum() for a, b in BANDS]) / (Y.sum() + 1e-12)
-    return 10 * np.log10(S / S.max() + 1e-9)
-def lead(ys, want, times=4, most=16):
-    """brings the mean spectrum of a family to the measured one with one smooth filter for all its sounds, so that their differences stay"""
-    want = np.array(want, float); mid = np.array([np.sqrt(a * b) for a, b in BANDS]); G2 = np.zeros(len(BANDS))
-    def go(y, G2): n = len(y) + 1024; f = np.fft.rfftfreq(n, 1 / FS); q = np.interp(np.log(np.maximum(f, 20)), np.log(mid), G2); lg = q * np.log(10) / 20; full = np.concatenate([lg, lg[-2:0:-1]]) if n % 2 == 0 else np.concatenate([lg, lg[:0:-1]]); c = np.fft.ifft(full).real; h = np.zeros(n); h[0] = c[0]; h[1:(n + 1) // 2] = 2 * c[1:(n + 1) // 2]; H = np.exp(np.fft.fft(h))[:len(f)]; return np.fft.irfft(np.fft.rfft(y, n) * H, n)[:len(y)]      # minimum phase: no sound before its cause
-    for _ in range(times): d = want - spectrum([go(y, G2) for y in ys]); G2 = np.clip(G2 + d - d.mean(), -most, most)
-    return [go(y, G2) for y in ys]
-def blows(C, i, fam, gap=.26, thr=10, L=.09, clean=1.0):
-    """single blows, heel or toe, out of somebody's walking"""
-    x = C.gate(C.filt(C.raw(i, fam), 'high', 90), clean); e = C.db(C.rms(C.filt(x, 'high', 200), 5, 2)); pk, _ = sg.find_peaks(e, distance=30, prominence=thr); r = []
-    if not len(pk): return r
-    top = np.percentile(e[pk], 90)
-    for p in pk:
-        if e[p] < top - 16: continue
-        k = p
-        while k > 0 and e[k] > e[p] - 20 and p - k < 15: k -= 1
-        a = int(max(0, k * .002 - .0015) * FS); y = x[a:a + int(L * FS)].copy()
-        if len(y) > .02 * FS: r.append(unit(C.fade(np.pad(y, (0, max(0, int(L * FS) - len(y)))), .0008, .05)))
-    return r
-POOL = {'conc': [272380, 272381, 431902, 219673], 'stone': [422756, 422762, 425672], 'tile': [138071, 371015, 425683], 'dull': [422854, 278925, 219673], 'wood': [273406], 'dock': [275252], 'dust': [431893, 353799]}
-_pool = {}
-def pool(C, k, fam):
-    if k not in _pool: _pool[k] = [b for i in POOL[k] for b in blows(C, i, fam)[:14]]; print(f'  {k}: {len(_pool[k])} real blows')
-    for i in POOL[k]: C.USED.setdefault(str(i), set()).add(fam)
-    return _pool[k]
-def hard(C, k, part, n):
-    q = G[k]; out = []; P = pool(C, q['pool'][0], 'step_' + k); long = q.get('long', 0)
-    for v in range(n):
-        N = int((.60 if part != 's' else .34) * FS) if k in ('grate', 'deck') else int((.30 if part != 's' or long else .26) * FS); board = np.exp(g.normal(0, q.get('board', .0))); ring = [(f * board, d, a) for f, d, a in q['ring']]; y = np.zeros(N); f0, th = q['thump']; lo, hi, sd, sk = q['skin']
-        if part in 'ht':
-            heel = part == 'h'; w = 1.0 if heel else .75
-            y += th * (1.0 if heel else .55) * partials(N, [(f0 * (1 if heel else 1.35), .024, 1.0), (f0 * 1.9, .014, .4)], .07) * 1.2
-            hit = partials(N, ring) / np.sqrt(sum(a * a for _, _, a in ring)); y += hit * (1 if heel else .8)
-            for c in range(q.get('click', 1) if heel else 1 + (g.random() < .5)):      # over a joint the sole meets two edges
-                o = 0 if c == 0 else int(g.uniform(.006, .022) * FS); e = np.zeros(N); e[o:] = env(N - o, .0006 if heel else .0016, sd * (1 if heel else 1.5)); y += sk * (1 if c == 0 else .45) * 1.6 * band(g.normal(size=N), lo, hi) * e
-            b = P[int(g.integers(len(P)))]; b = sg.resample_poly(b, int(1000 * g.uniform(.90, 1.12)), 1000); m = min(N, len(b)); y[:m] += q['pool'][1] * 1.5 * b[:m]
-            dry = q.get('dry', .45); L = (.17 if long else .11 if k == 'asphalt' else .045 if heel else .06) * g.uniform(.8, 1.25); e = env(N, .003 if heel else .006, L); y += dry * q['sand'][3] * grains(N, q['sand'][0] * (1.6 if long else 1), e, q['sand'][1], q['sand'][2]) + dry * (.55 if not long else .8) * q['brush'][2] * unit(rub(N, e, q['brush'][0], q['brush'][1])) * w
-        else:      # the sole turns and leaves the ground: sand and rubber, no blow
-            m = int(g.uniform(.10, .19) * FS); e = np.zeros(N); e[:m] = swell(m, g.uniform(.25, .6), g.uniform(.65, .85)); y += q['brush'][2] * 1.3 * unit(rub(N, e, q['brush'][0], q['brush'][1], 45)) + q['sand'][3] * 1.3 * grains(N, q['sand'][0] * 1.3, e, q['sand'][1], q['sand'][2]); y += .05 * partials(N, ring) * e
-        out.append(C.fade(y, .0006, .06))
-    want = np.array(TARGET[k], float); want = want + (np.array([-2, -1, 0, 0, 1, 2, 2]) if part == 't' else np.array([-14, -11, -6, -1, 0, 2, 2]) if part == 's' else 0); return level(C, lead(out, want))
-def level(C, ys, keep=.5):
-    l = [C.loud(y) for y in ys]; m = np.median(l); return [y * 10**((-(a - m) * (1 - keep) - m) / 20) for y, a in zip(ys, l)]
-def loose(C, k, ids, part, n, L, split, **kw):
-    """recorded ground that gives way: the heel's part and the roll's part of real walking steps"""
-    w = [C.steps([i], 'step_' + k, n, L=L, quiet_print=True, **kw) for i in ids]; ys = [y for q in w for y in q][:max(n, 12)]; out = []
-    for y in ys:
-        c = int(split * FS)
-        if part == 'h': z = C.fade(y[:c + int(.05 * FS)], .0015, .07)
-        elif part == 't': z = C.fade(y[max(0, c - int(.02 * FS)):], .02, .08)
-        else: z = C.fade(y[max(0, len(y) // 2 - int(.03 * FS)):len(y) // 2 + int(.13 * FS)], .05, .07)
-        if len(z) > .05 * FS: out.append(z)
-    while len(out) < n: a, b = g.choice(len(out), 2, replace=False); z = np.zeros(max(len(out[a]), len(out[b]))); z[:len(out[a])] += out[a]; o = int(g.uniform(.004, .02) * FS); z[o:len(out[b])] += .6 * out[b][:max(0, len(z[o:len(out[b])]))]; out.append(sg.resample_poly(z, int(1000 * g.uniform(.88, 1.14)), 1000))
-    return level(C, out[:n])
-LOOSE = {'gravel': dict(ids=[398778, 249922], L=.36, split=.13, gap=.24, thr=9, hp=170), 'grass': dict(ids=[429802, 395562], L=.42, split=.16, gap=.35, thr=6, hp=70), 'soil': dict(ids=[278925, 422854], L=.32, split=.11, gap=.26, thr=9), 'leaves': dict(ids=[421791, 62591, 207125, 379175], L=.5, split=.20, gap=.42, thr=7, hp=120), 'snow': dict(ids=[382275, 187381], L=.5, split=.20, gap=.42, thr=7, hp=60)}
-def make(C, ground, part, n):
-    global g; g = np.random.default_rng(abs(hash_(ground + part)) % (1 << 31))
+ 'granite':   dict(tap=1800, roll=.30, lo=1700, hi=9000, low=210, ms=26), 'polished': dict(tap=2600, roll=.14, lo=2500, hi=11000, low=220, ms=22), 'brick': dict(tap=1350, roll=.52, lo=1000, hi=7500, low=190, ms=30, joint=.7),
+ 'concrete':  dict(tap=1150, roll=.48, lo=1500, hi=8500, low=180, ms=32), 'hex': dict(tap=760, roll=.46, lo=700, hi=4200, low=165, ms=36, joint=.25), 'asphalt': dict(tap=700, roll=.80, lo=800, hi=5200, low=165, ms=36),
+ 'limestone': dict(tap=1050, roll=.32, lo=1000, hi=4800, low=190, ms=28), 'bluestone': dict(tap=1450, roll=.40, lo=1300, hi=6500, low=195, ms=28), 'tile': dict(tap=2100, roll=.18, lo=2000, hi=9000, low=200, ms=24),
+ 'wood':      dict(tap=900, roll=.20, lo=1000, hi=5000, low=110, ms=40, ring=[(150, .05, .35), (240, .04, .25)], src='wood'), 'deck': dict(tap=700, roll=.26, lo=900, hi=5000, low=95, ms=46, ring=[(98, .10, .55), (150, .08, .5), (236, .06, .3)], src='wood', board=.15),
+ 'grate':     dict(tap=1900, roll=.18, lo=1500, hi=8000, low=130, ms=26, ring=[(365, .09, .16), (592, .11, .16), (931, .10, .14), (1420, .08, .10), (2080, .06, .07), (2950, .05, .05)], board=.06), 'dust': dict(tap=800, roll=1.7, lo=900, hi=11000, low=190, ms=34)}
+LOOSE = {'gravel': dict(ids=[398778, 249922], L=.40, gap=.24, thr=9, hp=230), 'grass': dict(ids=[429802, 395562], L=.44, gap=.35, thr=6, hp=230), 'soil': dict(ids=[278925], L=.34, gap=.26, thr=9, hp=150), 'leaves': dict(ids=[421791, 62591, 207125], L=.52, gap=.42, thr=7, hp=260), 'snow': dict(ids=[382275, 187381], L=.50, gap=.42, thr=7, hp=150)}
+TAP = {'stone': [273115, 273113, 273108, 170505], 'wood': [405114, 389658], 'flat': [138093, 138095, 138071]}; WHOLE = {'stone': [273115, 273113, 273108, 170505], 'wood': [405114, 389658], 'up': [233065]}      # all sneakers or rubber soles, but for 'flat': women's flats and tennis shoes on tile
+_c = {}
+def cuts(C, key, ids, L, fam, thr=11, gap=.26, clean=1.0):
+    """single steps, from the onset, out of recordings"""
+    if (key, L) not in _c:
+        r = []
+        for i in ids:
+            x = C.gate(C.filt(C.raw(i, fam), 'high', 60), clean); e = C.db(C.rms(C.filt(x, 'high', 250), 5, 2)); pk, _ = sg.find_peaks(e, distance=int(gap / .002), prominence=thr)
+            if len(pk) == 0: pk = np.array([int(e.argmax())])
+            top = np.percentile(e[pk], 85); m = 0
+            for p in pk:
+                if abs(e[p] - top) > 9 or m >= 16: continue
+                k = p
+                while k > 0 and e[k] > e[p] - 18 and p - k < 20: k -= 1
+                a = max(0, int((k * .002 - .001) * FS)); y = x[a:a + int(L * FS)]
+                if len(y) > .7 * L * FS: r.append(np.pad(y, (0, int(L * FS) - len(y)))); m += 1
+        _c[(key, L)] = r; print(f'  {key}: {len(r)} recorded steps')
+    for i in ids: C.USED.setdefault(str(i), set()).add(fam)
+    return _c[(key, L)]
+def texture(C, n, fam):
+    """what a sneaker's sole does to sand, without its rise and fall: pieces of a recorded walk over dust, laid over one another"""
+    if 'tex' not in _c:
+        q = []
+        for y in cuts(C, 'roll', [431893], .24, fam, thr=8, gap=.4, clean=1.0):
+            y = hp(y, 600); e = np.sqrt(np.convolve(y**2, np.ones(700) / 700, 'same')) + 1e-9; a, b = np.flatnonzero(e > .25 * e.max())[[0, -1]]; z = (y / e)[a:b]
+            if len(z) > 3000: q.append(z)
+        _c['tex'] = q
+    C.USED.setdefault('431893', set()).add(fam); w = 2600; y = np.zeros(n + 2 * w); win = np.sin(np.pi * (np.arange(w) + .5) / w)
+    for p in range(0, n + w, w // 2): z = _c['tex'][g.integers(len(_c['tex']))]; k = g.integers(0, max(1, len(z) - w)); s = z[k:k + w]; y[p:p + len(s)] += (s * win[:len(s)] * (1 if g.random() < .5 else -1))[:len(y[p:p + len(s)])]
+    return unit(y[w // 2:w // 2 + n])
+def tap(C, q, fam, rise, corner, ms, src=None):
+    """one touch of a soft sole: a recorded blow without its click"""
+    k = src or q.get('src', 'stone'); P = cuts(C, 'tap ' + k, TAP[k], .10, fam); y = P[g.integers(len(P))]; y = sg.resample_poly(y, int(1000 * g.uniform(.88, 1.14)), 1000); n = len(y); t = np.arange(n) / FS; y = lp(lp(y, corner * g.uniform(.85, 1.2)), corner * 2.2)
+    a = max(8, int(rise * FS)); r = np.ones(n); r[:a] = cosup(a); return unit((y * r * np.exp(-2.3 * np.maximum(0, t - rise) / (ms * 1e-3 * g.uniform(.8, 1.3))))[:int(.09 * FS)]) * (.30 if STYLE == 'B' else .19)
+def hump(n, a, top, b, k=1.6):      # rises from a to top, falls to b (seconds), round
+    t = np.arange(n) / FS; return np.where(t < a, 0, np.where(t < top, ((t - a) / (top - a)).clip(0, 1)**k, np.exp(-2.3 * (t - top) / max(b - top, .01))))
+def put(y, z, at, a=1.0): i = int(at * FS); m = min(len(z), len(y) - i); y[i:i + m] += a * z[:m]
+def step(C, k, gait, fam):
+    q = G[k]; N = int((.42 if 'ring' in q else .34) * FS); y = np.zeros(N); B = STYLE == 'B'; roll = q['roll'] * (.8 if B else 1.0) * .22; T = texture(C, N, fam); v = lambda a, b: g.uniform(a, b)
+    src = 'flat' if B and 'src' not in q else None; rise = v(.0035, .006) if B else v(.011, .018); cor = q['tap'] * (1.7 if B else 1.0); ms = q['ms'] * (.8 if B else 1.0); ball = v(.100, .135)
+    if gait == 'w':
+        put(y, tap(C, q, fam, rise, cor, ms, src), 0); put(y, tap(C, q, fam, .012 if B else .022, cor * .75, ms * 1.3, src), ball - .02, (.42 if B else .12) * v(.5, 1.4))
+        e = .55 * hump(N, .001, .018, .10) + .50 * hump(N, .01, .06, .30) + 1.0 * hump(N, .035, ball, ball + v(.07, .11)); 
+        if g.random() < q.get('joint', 0): put(y, tap(C, q, fam, .004, cor * 1.5, 12, src), v(.014, .05), .30)
+    elif gait == 'u':      # the ball only, softly, then the weight goes over it
+        put(y, tap(C, q, fam, rise * 1.4, cor * .9, ms * 1.2, src), 0, .72); e = .8 * hump(N, 0, .03, .12) + 1.25 * hump(N, .06, v(.14, .20), v(.26, .31), 2)
+    elif gait == 'd':      # toes, then the heel follows and carries
+        h = v(.065, .11); put(y, tap(C, q, fam, rise * 1.2, cor, ms, src), 0, .62); put(y, tap(C, q, fam, rise, cor * .95, ms * 1.15, src), h, 1.1); e = .8 * hump(N, 0, .02, .09) + 1.0 * hump(N, .01, h + .012, h + v(.06, .10)); 
+    else:      # running: one touch of the middle of the foot, and off again
+        put(y, tap(C, q, fam, rise * .6, cor * 1.25, ms * 1.15, src), 0, 1.25); e = 1.3 * hump(N, 0, .014, .075) + .55 * hump(N, .07, v(.13, .17), .24)
+    r = sg.sosfilt(sg.butter(1, [q['lo'], q['hi']], 'band', fs=FS, output='sos'), T); y += roll * unit(r) * e * (1 + .35 * np.interp(np.arange(N), np.arange(0, N + 900, 900), g.normal(size=len(range(0, N + 900, 900)))))
+    if 'ring' in q:
+        t = np.arange(N) / FS; b = np.exp(g.normal(0, q.get('board', .05))); f = np.zeros(N); m = int(.006 * FS); f[:m] = np.hanning(m); f /= f.sum(); h = sum(a * np.exp(g.normal(0, .3)) * np.sin(2 * np.pi * fr * b * t) * np.exp(-2.3 * t / d) for fr, d, a in q['ring']); d = sg.fftconvolve(h, f)[:N] * (.22 if B else .15); y += d
+        if gait in 'wd': put(y, d, ball if gait == 'w' else .08, .5 if gait == 'w' else .9)
+    y = hp(y, q['low'] * (1 if B or 'ring' in q else 1.25)); m = int(.06 * FS); y[-m:] *= cosup(m)[::-1]; return y
+def rubbed(C, k, fam):      # the sole turns on the ground: only sand and rubber
+    q = G[k]; N = int(g.uniform(.12, .2) * FS); T = sg.sosfilt(sg.butter(1, [q['lo'], q['hi']], 'band', fs=FS, output='sos'), texture(C, N, fam)); return hp(unit(T) * np.sin(np.pi * np.linspace(0, 1, N))**1.4, q['low'])
+def whole(C, k, gait, fam):      # style C
+    q = G[k]; src = q.get('src', 'stone'); L = .32; P = cuts(C, 'whole ' + ('up' if gait == 'u' and src == 'stone' else src), WHOLE['up' if gait == 'u' and src == 'stone' else src], L, fam); y = P[g.integers(len(P))].copy(); y = sg.resample_poly(y, int(1000 * g.uniform(.93, 1.08)), 1000)
+    a = int((.004 if gait == 'r' else .006) * FS); y[:a] *= cosup(a); y = lp(y, q['tap'] * 2.2); N = max(len(y), int(.34 * FS)); z = np.zeros(N); z[:len(y)] = unit(y) * .08; D = cuts(C, 'dust', [431893], .24, fam, thr=8, gap=.4)
+    if gait == 'd': w = P[g.integers(len(P))]; put(z, lp(unit(w) * .08, q['tap'] * 2), g.uniform(.065, .1), 1.0); 
+    d = D[g.integers(len(D))]; d = sg.sosfilt(sg.butter(1, [q['lo'], q['hi']], 'band', fs=FS, output='sos'), d); put(z, unit(d) * .085 * min(1.3, q['roll'] * 1.3), 0 if gait != 'u' else .03); z = hp(z, q['low'] * .9); m = int(.08 * FS); z[-m:] *= cosup(m)[::-1]; return z
+def loose(C, k, gait, n, fam):
+    q = dict(LOOSE[k]); ids = q.pop('ids'); w = [C.steps([i], fam, max(6, n // len(ids) + 2), quiet_print=True, **q) for i in ids]; ys = [y for r in zip(*[a + [None] * (n - len(a)) for a in w]) for y in r if y is not None][:n]; out = []
+    for i in range(n):
+        y = ys[i % len(ys)]; y = sg.resample_poly(y, int(1000 * (g.uniform(.86, 1.16) if i >= len(ys) else g.uniform(.97, 1.03))), 1000); a = int((.006 if gait == 'r' or STYLE == 'C' else .016) * FS); y = y.copy(); y[:a] *= cosup(a)
+        if gait == 'r': m = int(.26 * FS); y = y[:m].copy(); w2 = int(.10 * FS); y[-w2:] *= cosup(w2)[::-1]
+        if gait == 's': m = int(.12 * FS); y = y[int(.05 * FS):][:m] * np.sin(np.pi * np.linspace(0, 1, len(y[int(.05 * FS):][:m])))
+        if STYLE == 'A': y = lp(y, 5500)      # soft soles press more than they scratch
+        if STYLE == 'B' and gait != 's': z = y.copy(); put(z, hp(tap(C, G['hex'], fam, .005, 700, 34, 'flat'), 190), .008, .3 * np.sqrt((y**2).mean()) / .08); y = z
+        out.append(y)
+    return out
+def level(C, ys, spread=1.6):
+    """to one loudness, but for what differs from step to step in life"""
+    return [y * 10**((-C.loud(y) + float(np.clip(g.normal(0, spread), -3, 2.2))) / 20) for y in ys]
+def make(C, ground, gait, n):
+    global g; h = 7
+    for c in ground + gait: h = (h * 31 + ord(c)) & 0x7fffffff
+    g = np.random.default_rng(h); fam = f'step_{ground}.{gait}'
     if ground == 'squeak': return squeak(C, n)
-    if ground in LOOSE: return loose(C, ground, part=part, n=n, **LOOSE[ground])
-    return hard(C, ground, part, n)
-def hash_(s): h = 7; [h := (h * 31 + ord(c)) & 0x7fffffff for c in s]; return h
+    if ground in LOOSE: return level(C, loose(C, ground, gait, n, fam))
+    if gait == 's': return level(C, [rubbed(C, ground, fam) for _ in range(n)])
+    return level(C, [(whole if STYLE == 'C' else step)(C, ground, gait, fam) for _ in range(n)])
 def squeak(C, n):
     """wet rubber on polished stone: it sticks and slips a thousand times a second"""
     out = []
-    for _ in range(n): m = int(g.uniform(.05, .14) * FS); t = np.arange(m) / FS; f = g.uniform(900, 2100) * (1 + g.uniform(-.25, .35) * t / t[-1] + .02 * np.interp(t, np.linspace(0, t[-1], 9), g.normal(size=9))); p = np.cumsum(f) / FS * 2 * np.pi; y = sum(np.sin(k * p + g.uniform(0, 6)) / k**1.2 for k in range(1, 6)) * swell(m, .15, .6) * (1 + .3 * g.normal(size=m).cumsum() / np.sqrt(m)); out.append(C.fade(band(y, 700, 9000), .004, .03))
+    for _ in range(n): m = int(g.uniform(.04, .10) * FS); t = np.arange(m) / FS; f = g.uniform(900, 1900) * (1 + g.uniform(-.25, .35) * t / t[-1] + .02 * np.interp(t, np.linspace(0, t[-1], 9), g.normal(size=9))); p = np.cumsum(f) / FS * 2 * np.pi; y = sum(np.sin(j * p + g.uniform(0, 6)) / j**1.4 for j in range(1, 5)) * np.sin(np.pi * np.linspace(0, 1, m))**2 * (1 + .3 * g.normal(size=m).cumsum() / np.sqrt(m)); out.append(C.fade(sg.sosfilt(sg.butter(2, [700, 9000], 'band', fs=FS, output='sos'), y), .004, .03))
     return level(C, out)
