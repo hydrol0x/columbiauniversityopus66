@@ -81,7 +81,7 @@ void build(World& w) {
 }
 void seminaryGround(World& w) {
     // the pavement round the seminary is one sheet of pale new concrete from the wall to the kerb, unlike the grey flags across the street (drone2 268)
-    if (owned(1059669)) { std::vector<SurfTri> pale; for (const char* n : {"sidewalk", "yard"}) { auto& g = w.ground[n]; auto in = [](const SurfTri& t) { const float x = (t.a.x + t.b.x + t.c.x) / 3, y = (t.a.y + t.b.y + t.c.y) / 3; return x > -126 && y > 372 && ((x < -103 && y < 466) || (x < -58 && y < 397)); }; for (auto& t : g) if (in(t)) pale.push_back(t); g.erase(std::remove_if(g.begin(), g.end(), in), g.end()); } auto& c = w.ground["concrete"]; c.insert(c.end(), pale.begin(), pale.end()); }
+    if (owned(1059669)) { std::vector<SurfTri> pale; for (const char* n : {"sidewalk", "yard"}) { auto& g = w.ground[n]; auto in = [](const SurfTri& t) { const float x = (t.a.x + t.b.x + t.c.x) / 3, y = (t.a.y + t.b.y + t.c.y) / 3; return x > -126 && y > 372 && ((x < -103 && y < 466) || (x < -58 && y < 397)); }; for (auto& t : g) if (in(t)) pale.push_back(t); g.erase(std::remove_if(g.begin(), g.end(), in), g.end()); } auto& c = w.ground["panel"]; c.insert(c.end(), pale.begin(), pale.end()); }
     if (owned(1059669)) un::lay(w, "bluestone", {{-104, 409}, {-58.5f, 409}, {-58.5f, 441}, {-104, 441}}, [](float, float) { return 28.4f; }, 6); }
 namespace {
 static Own reg({1059669}, build);
