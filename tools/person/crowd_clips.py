@@ -75,7 +75,7 @@ def main():
     def tap(name, G, pel, *a, **k): keep.update(G=G.copy(), pel=pel.copy()); return old(name, G, pel, *a, **k)
     M.pack = tap; b = M.stand('idle', B + '82_08.bvh', .2, 7.8, n=24); M.pack = old; base = dict(keep, sec=b['sec'])
     out.append(hold('arm_phone', base, (.27, -.07, 1.17), (-.25, -.55, -1), (.62, .50, .52), (-.62, .05, .78), 2.2)); out.append(hold('arm_call', base, (.055, -.165, 1.485), (.35, -.75, -.7), (.05, .16, 1), (.1, 1, -.1), 2.0, (0, 0)))
-    out.append(hold('arm_cup', base, (.25, -.19, 1.10), (-.35, -.35, -1), (.92, .30, .16), (-.2, 1, 0), 3.0)); out.append(hold('arm_umbrella', base, (.20, -.15, 1.16), (-.25, -.45, -1), (.80, .55, .10), (-.45, .85, 0), 4.2)); out.append(hold('arm_strap', base, (.13, -.155, 1.23), (-.35, -.6, -1), (-.10, .55, .85), (-1, -.2, 0), 4.0))
+    out.append(hold('arm_cup', base, (.25, -.19, 1.10), (-.35, -.35, -1), (.92, .30, .16), (-.2, 1, 0), 3.0)); out.append(hold('arm_umbrella', base, (.20, -.15, 1.16), (-.25, -.45, -1), (.80, .55, .10), (-.45, .85, 0), 4.2)); out.append(hold('arm_strap', base, (.13, -.155, 1.23), (-.35, -.6, -1), (-.10, .55, .85), (-1, -.2, 0), 4.0)); out.append(hold('arm_bike', base, (.33, -.225, 1.035), (-.5, -.5, -1), (.90, .04, -.32), (-.32, 0, -.95), 4.0))
     for c in out: P, G = fkc(c, 0); print('%-14s %.1f s, %3d keys, hips at %.2f, feet %s, hand %s, elbow %s' % (c['name'], c['sec'], len(c['q']), P[0][2], np.round(P[ID['foot_l']], 2), np.round(P[ID['hand_r']], 2), np.round(P[ID['lowerarm_r']], 2)))
     write(sys.argv[3], out)
 if __name__ == '__main__': main()

@@ -57,20 +57,20 @@ def strands(p, hn, uv, w, alpha, seed):
     g = np.random.default_rng(seed); e = J[ID['eye_l']]; cx = J[ID['head']][0]; crown = np.array([cx - .02, 0, p[:, 2].max()]); al = alpha[np.clip((uv[:, 1] * N).astype(int), 0, N - 1), np.clip((uv[:, 0] * N).astype(int), 0, N - 1)]
     front = (p[:, 0] > cx + .045) & (p[:, 2] > e[2] + .025); ok = np.nonzero((al > .6) & (p[:, 2] > e[2] - .16))[0]; ids = []
     for i in g.permutation(ok):
-        if len(ids) and np.min(np.linalg.norm(p[ids] - p[i], axis=1)) < (.009 if front[i] else .021): continue
+        if len(ids) and np.min(np.linalg.norm(p[ids] - p[i], axis=1)) < (.009 if front[i] else .024): continue
         ids.append(i)
     P, U, W_, T, S = [], [], [], [], []
     for i in ids:
-        q0, n = p[i], hn[i]; a = (q0 - crown) * [1, 1, .4] + [0, 0, -.05]; t = a - n * (a @ n) + g.normal(size=3) * .02; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); L = g.uniform(.035, .06) if front[i] else g.uniform(.06, .13); wd = g.uniform(.0025, .0045); side = np.cross(n, t); sw = g.normal() * .16; lift = g.uniform(.001, .003) if front[i] else g.uniform(.002, .009) * g.random(); k = g.integers(4); base = len(P) * 10; c = []; ahead = np.array([.004, 0, -.002]) * g.uniform(.3, 1.2) if front[i] else 0
+        q0, n = p[i], hn[i]; a = q0 - crown; a = a / max(np.linalg.norm(a), 1e-6); h_ = np.clip((crown[2] - q0[2]) / .07, 0, 1); a = a * (1 - h_) + np.array([0, 0, -1.]) * h_; t = a - n * (a @ n) + g.normal(size=3) * .16; t -= n * (t @ n); t /= max(np.linalg.norm(t), 1e-6); L = g.uniform(.035, .06) if front[i] else g.uniform(.06, .13); wd = g.uniform(.0018, .0030); side = np.cross(n, t); sw = g.normal() * .10; lift = g.uniform(.0005, .002) if front[i] else g.uniform(.001, .006) * g.random(); k = g.integers(4); base = len(P) * 10; c = []; ahead = np.array([.004, 0, -.002]) * g.uniform(.3, 1.2) if front[i] else 0
         for j in range(5):
-            s = j / 4; x = q0 + ahead + t * L * s + side * L * sw * s * s + np.array([0, 0, -1]) * L * .25 * s * s; m = int(np.argmin(((p - x) ** 2).sum(1))); x = x + hn[m] * (max(0, (p[m] - x) @ hn[m]) + .0009 + lift * np.sin(min(s * 1.3, 1) * np.pi / 2)); r = np.cross(hn[m], t); r /= max(np.linalg.norm(r), 1e-6); c += [x - r * wd, x + r * wd]
+            s = j / 4; x = q0 + ahead + t * L * s + side * L * sw * s * s + np.array([0, 0, -1]) * L * .35 * s * s; m = int(np.argmin(((p - x) ** 2).sum(1))); x = x + hn[m] * (np.clip((p[m] - x) @ hn[m], -.01, .01) + .0009 + lift * np.sin(min(s * 1.3, 1) * np.pi / 2)); r = np.cross(hn[m], t); r /= max(np.linalg.norm(r), 1e-6); c += [x - r * wd, x + r * wd]
         P.append(c); U.append([[.702 + .29 * s / 4, .953 + .0112 * (k + z)] for s in range(5) for z in (0, 1)]); W_.append(np.repeat(w[i][None], 10, 0)); T.append(base + np.array([[2 * j + a_, 2 * j + b_, 2 * j + c_] for j in range(4) for a_, b_, c_ in ((0, 1, 3), (0, 3, 2))])); S.append([.8, .8] + [1] * 8)
     P, U, W_, T, S = map(np.array, (P, U, W_, T, S)); out = np.einsum('ki,ki->k', np.cross(P[:, 1] - P[:, 0], P[:, 3] - P[:, 0]), hn[ids]); T[out < 0] = T[out < 0][:, :, ::-1]; return P, U, W_, T, S
 def loose():
     """the picture for strands(): four rows of three or four single hairs, along the free strip below the hair's own picture"""
     w_, h = int(N * .294), int(N * .0112); g = np.random.default_rng(5); C_, A_ = np.zeros((h * 4, w_)), np.zeros((h * 4, w_)); x = np.arange(w_) / w_; yy = np.arange(h)[:, None] + .5
     for k in range(4):
-        for _ in range(3 + k % 2): r0, r1 = g.uniform(.3, .7), g.uniform(.15, .85); y = (r0 + (r1 - r0) * x + g.normal() * .08 * np.sin(x * np.pi)) * h; a = np.clip(.62 * np.clip((g.uniform(.7, 1) - x) / .25, 0, 1) ** .5 + .5 - np.abs(yy - y[None]), 0, 1); sl = slice(k * h, k * h + h); C_[sl] = np.maximum(C_[sl], a * g.uniform(.34, .6)); A_[sl] = np.maximum(A_[sl], a)
+        for _ in range(2): r0, r1 = g.uniform(.3, .7), g.uniform(.15, .85); y = (r0 + (r1 - r0) * x + g.normal() * .08 * np.sin(x * np.pi)) * h; a = np.clip(1.2 * np.clip((g.uniform(.7, 1) - x) / .25, 0, 1) ** .5 + .5 - np.abs(yy - y[None]), 0, 1); sl = slice(k * h, k * h + h); C_[sl] = np.maximum(C_[sl], a * g.uniform(.34, .6)); A_[sl] = np.maximum(A_[sl], a)
     return np.where(A_ > .02, np.clip(C_ / np.maximum(A_, .02), .2, .7), .42), A_
 def locks():
     """four locks of strands, side by side in a strip of the hair's picture: grey and cover"""
