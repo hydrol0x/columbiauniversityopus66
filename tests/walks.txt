@@ -187,3 +187,4 @@ grant_front -361.57 421.98 97.8 24 0 27.0
 grant_north -374.8 493.4 277.8 24 0 20.0
 grant_bench -352.9 460.0 7.8 6 0 6.0
 uris_steel_ramp      41.5 78.5 -90 7 0
+sipa_ramp            180.7 18.1 180 4 0
