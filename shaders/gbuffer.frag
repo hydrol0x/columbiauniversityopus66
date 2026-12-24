@@ -179,7 +179,7 @@ void slopeGrass(float g, float hgt, float dist, vec3 V, vec3 gN, inout vec3 alb,
     alb = mix(vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1.10, .97, .80), alb, .42);      // the floor of a real wood is grey-brown, not red
     g *= smoothstep(.48, .70, gN.z); vec2 p = vP.xy; float n = vnoise(p * .83 + 5.) * .40 + vnoise(p * 2.9 + 31.) * .34 + vnoise(p * 11.3) * .26, k = smoothstep(.0, .22, g * mix(.80, 1.15, GRASSY) - .10 - n * .62); if (k < .01) return;
     vec4 c = texture(uAlb, vec3(p * .59, 16.)); Turf T = turf(p, vec2(2., .30)); float L = clamp(c.g / .098, .3, 2.2), old = c.r / max(c.g, 1e-3) - .80;
-    vec3 a = mix(T.live * 1.02, T.straw * .84, sat(T.dry * .95 + .06 + .25 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6); alb = mix(alb, a, k * .94); ao = min(1., ao / mix(1., .45 + .55 * smoothstep(.05, .75, hgt), k * smoothstep(45., 22., dist))) /* the hollows between the leaves are full of grass */; sunVis = mix(sunVis, .88 * canopySun(V, gN), k);
+    vec3 a = mix(T.live * 1.02, T.straw * .84, sat(T.dry * .72 + .04 + .22 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6); alb = mix(alb, a, k * .94); ao = min(1., ao / mix(1., .45 + .55 * smoothstep(.05, .75, hgt), k * smoothstep(45., 22., dist))) /* the hollows between the leaves are full of grass */; sunVis = mix(sunVis, .88 * canopySun(V, gN), k);
 }
 // A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
 // joint at least 5 cm away up to the edge itself, takes the face of a stretcher or a header, whichever fits, and has no mortar on its outer end. Slim piers: whole bricks
@@ -226,6 +226,7 @@ float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); re
 #include "bark.glsl"
 #include "edges.glsl"
 #include "fountain.glsl"
+#include "schist.glsl"
 #ifdef INST
 // tables and chairs outdoors (area_tables.cpp). Powder coat: black and smooth, a little dust and the marks of dried drops on the flats, scuffs, splashed feet
 void tableCoat(vec3 tint, float dist, vec3 gN, inout vec3 alb, inout vec3 N, inout float rough) {
@@ -544,6 +545,7 @@ void main() {
         }
 #endif
         if (FLAG(4)) { cls = 2. / 3.; if (IS(LAWN)) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
+        if (IS(ROCKM) && vE.x > .93 && vE.x < .95) schist(vP, gN, dist / (uProj[1][1] * PIXH * .5), alb, N, rough, ao);
 #ifndef INST
         if (IS(BANKM)) slopeGrass(vE.y, hgt, dist, V, gN, alb, ao, sunVis);
         if (IS(CITYROOF) && gN.z > .9) flatRoof(tint, gN, dist, alb, N, rough); else

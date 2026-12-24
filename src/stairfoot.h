@@ -8,12 +8,12 @@ template <class At> void stairFoot(World& w, At at, vec2 r, float h, float z, bo
     const vec3 a = at(s, z - .05f) - o * .1f, b = at(-s, z - .05f) - o * .1f, A = a + o * .45f, B = b + o * .45f;
     m.tint = {92, 88, 82}; m.quad(a, b, B, A, stone); m.quad(A, B, B + dn, A + dn, stone);
     if (land) {
-        const int K = std::max(4, int(h / .25f)); m.tint = walk; vec3 a0[3]{};
-        for (int k = 0; k <= K; k++) {      // three lines: on the landing where the walk lies higher, the end of the flight, and out on the walk, over whatever scrap of another paving the survey left there
+        const int K = std::max(4, int(h / .25f)); m.tint = walk; vec3 a0[5]{};
+        for (int k = 0; k <= K; k++) {      // lines: on the landing where the walk lies higher, the end of the flight, and three out on the walk, following it over whatever scrap of another paving the survey left there
             const vec3 p = at(s * (1 - 2.f * k / K), z); const float dz = clampf(w.groundZ(p.x + r.x * .06f, p.y + r.y * .06f) - z, -.3f, .3f), in = dz > 0 ? std::min(.05f + 4 * dz, 1.2f) : .02f, out = std::min(.7f + 3 * std::max(-dz, 0.f), 1.3f);
-            vec3 q[3] = {p - o * in, p, p + o * out}; q[0].z = z + .002f; q[1].z = z + std::max(dz, 0.f) + .004f; q[2].z = w.groundZ(q[2].x, q[2].y) + .003f;
-            if (k) for (int l = 0; l < 2; l++) m.quad(a0[l], q[l], q[l + 1], a0[l + 1], M_ASPHALT);
-            for (int l = 0; l < 3; l++) a0[l] = q[l];
+            vec3 q[5] = {p - o * in, p, p + o * (out * .33f), p + o * (out * .66f), p + o * out}; q[0].z = z + .002f; q[1].z = z + std::max(dz, 0.f) + .006f; for (int l = 2; l < 5; l++) q[l].z = std::max(w.groundZ(q[l].x, q[l].y) + (l < 4 ? .008f : .003f), dz < 0 ? z + dz * (l - 1) / 3.f : -1e9f);
+            if (k) for (int l = 0; l < 4; l++) m.quad(a0[l], q[l], q[l + 1], a0[l + 1], M_ASPHALT);
+            for (int l = 0; l < 5; l++) a0[l] = q[l];
         }
     }
     m.tint = {};

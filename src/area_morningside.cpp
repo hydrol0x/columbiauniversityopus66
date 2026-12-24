@@ -2,6 +2,7 @@
 // down from Morningside Drive, paths, pond, courts and fences. The ground is cooked by tools/cook_morningside.py; the outcrops are built in
 // src/area_morningside_rock.cpp. What stands where was read from the 2017 lidar, the aerial, OpenStreetMap and the photographs of the landmark report LP-2254.
 #include "stairfoot.h"
+#include <set>
 #include "groundlip.h"
 #include "campus.h"
 #include "parkground.h"
@@ -186,14 +187,24 @@ static Look lookOf(const std::string& n) {
         {"rp_mfield", {M_LAWN, {236, 234, 222}, .16f}}, {"rp_mlawn", {M_LAWN, {232, 230, 218}, .22f}}, {"rp_mrock", {M_BANK, {196, 192, 186}, .3f}}, {"rp_mdirt", {M_BANK, {226, 216, 204}, .3f}}, {"rp_mwood", {M_BANK, {240, 238, 236}, .32f}}, {"rp_myard", {M_SLAB, {222, 219, 212}, .1f}}};
     auto it = L.find(n); return it == L.end() ? Look{M_CONCRETE, {}, 0} : it->second;
 }
+// Ground too steep for soil: the bare schist, broken into ledges 30 to 60 cm high that stand out up to a hand's length; f: 0 where the face meets softer ground, so that nothing gapes there.
+// Sides longer than 45 cm are halved, whichever triangle they belong to, so that neighbours keep the same points.
+static void ledges(MeshBuilder& m, std::array<vec3, 3> p, std::array<vec3, 3> n, std::array<float, 3> f, int depth = 0) {
+    int e = -1; float L = .45f; for (int k = 0; k < 3; k++) { const float l = length(p[size_t(k + 1) % 3] - p[size_t(k)]); if (l > L) L = l, e = k; }
+    if (e >= 0 && depth < 14) { const size_t a = size_t(e), b = (a + 1) % 3, c = (a + 2) % 3; const vec3 q = (p[a] + p[b]) * .5f, nq = normalize(n[a] + n[b]); const float fq = (f[a] + f[b]) * .5f; ledges(m, {p[a], q, p[c]}, {n[a], nq, n[c]}, {f[a], fq, f[c]}, depth + 1); ledges(m, {q, p[b], p[c]}, {nq, n[b], n[c]}, {fq, f[b], f[c]}, depth + 1); return; }
+    auto out = [&](size_t k) { const vec3 q = p[k]; const float h = q.x * .21f - q.y * .32f + q.z + .55f * (fbm2(q.x * .45f + q.z * .2f, q.y * .45f, 2) - .5f), s = h / .52f, u = s - std::floor(s), one = hashf(int(std::floor(s)), 77), led = ss(0, .22f, u) * (1 - .85f * u); vec3 o{n[k].x, n[k].y, .15f}; o = normalize(o); return q + o * (f[k] * (.10f + .34f * one) * led); };
+    const vec3 a = out(0), b = out(1), c = out(2); vec3 fn = cross(b - a, c - a); if (length(fn) < 1e-7f) return; fn = normalize(fn); const bool alongX = std::fabs(fn.y) > std::fabs(fn.x); const vec3 q[3] = {a, b, c}; uint32_t t[3];
+    for (size_t k = 0; k < 3; k++) { const float g = .78f + .5f * fbm2((alongX ? p[k].x : p[k].y) * .4f + 7, p[k].z * 1.3f, 3); m.tint = {u8(108 * g), u8(106 * g), u8(100 * g)}; t[k] = pv(m, q[k], normalize(fn * 1.6f + n[k]), alongX ? q[k].x : q[k].y, q[k].z); m.v[t[k]].ex[0] = 240; m.v[t[k]].ex[1] = 0; } m.i.insert(m.i.end(), {t[0], t[1], t[2]});
+}
 static void drawGround(World& w) {
     auto& m = w.st; const size_t i0 = m.i.size(); m.frame({0, 0, 0}); std::map<std::array<int, 3>, vec3> nrm; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; }; auto mine = [](const std::string& n) { return n.compare(0, 3, "rp_") == 0 && n != "rp_mstep"; };
     for (auto& kv : G.S) { if (!mine(kv.first)) continue; auto& s = kv.second; for (size_t k = 0; k + 2 < s.i.size(); k += 3) { vec3 a = s.v[s.i[k]], b = s.v[s.i[k + 1]], c = s.v[s.i[k + 2]], n = cross(b - a, c - a); if (n.z < 0) n = -n; for (vec3 p : {a, b, c}) nrm[key(p)] += n; } }
+    std::set<std::array<int, 3>> soft; for (auto& kv : G.S) { if (!mine(kv.first)) continue; const auto& s = kv.second; const bool bank = lookOf(kv.first).m == M_BANK; for (size_t k = 0; k + 2 < s.i.size(); k += 3) { const vec3 a = s.v[s.i[k]], b = s.v[s.i[k + 1]], c = s.v[s.i[k + 2]], n = cross(b - a, c - a); const float l = length(n); if (l < 1e-9f || (bank && std::fabs(n.z) / l < (kv.first == "rp_mrock" ? .74f : .60f))) continue; for (vec3 p : {a, b, c}) soft.insert(key(p)); } }
     for (auto& kv : G.S) { const std::string& n = kv.first; if (!mine(n)) continue; auto& s = kv.second; const Look L = lookOf(n); const bool paint = L.m == M_ROADPAINT, green = n == "rp_mlawn" || n == "rp_mfield", wood = n == "rp_mwood"; std::vector<uint32_t> id(s.v.size(), ~0u), is(s.v.size(), ~0u);      // is: the same corners where the ground is too steep for a lawn
        
         for (size_t k = 0; k + 2 < s.i.size(); k += 3) { uint32_t q[3] = {s.i[k], s.i[k + 1], s.i[k + 2]}; vec3 fn = cross(s.v[q[1]] - s.v[q[0]], s.v[q[2]] - s.v[q[0]]); if (fn.z < 0) { std::swap(q[1], q[2]); fn = -fn; } if (fn.z < 1e-7f) continue; const float nz = fn.z / length(fn);
             if (L.m == M_BANK && nz < (n == "rp_mrock" ? .74f : .60f)) {      // too steep for soil: the bare rock, its sheet laid along the face
-                const bool alongX = std::fabs(fn.y) > std::fabs(fn.x); uint32_t t[3]; for (int e = 0; e < 3; e++) { const vec3 p = s.v[q[e]]; const float a = fbm2((alongX ? p.x : p.y) * .4f + 7, p.z * 1.3f, 3), f = .70f + .75f * a; m.tint = {u8(120 * f), u8(117 * f), u8(110 * f)}; t[e] = pv(m, p, normalize(nrm[key(p)] + fn * (2.f / length(fn))), alongX ? p.x : p.y, p.z); } m.i.insert(m.i.end(), {t[0], t[1], t[2]}); continue; }
+                ledges(m, {s.v[q[0]], s.v[q[1]], s.v[q[2]]}, {normalize(nrm[key(s.v[q[0]])]), normalize(nrm[key(s.v[q[1]])]), normalize(nrm[key(s.v[q[2]])])}, {soft.count(key(s.v[q[0]])) ? 0.f : 1.f, soft.count(key(s.v[q[1]])) ? 0.f : 1.f, soft.count(key(s.v[q[2]])) ? 0.f : 1.f}); continue; }
             const bool steep = green && nz < .80f; const Mat M = steep ? M_BANK : L.m;
             for (int e = 0; e < 3; e++) { uint32_t& t = (steep ? is : id)[q[e]]; if (t == ~0u) { vec3 p = s.v[q[e]], N = normalize(nrm[key(p)]); float a = fbm2(p.x * .11f + 7, p.y * .11f, 3), b = fbm2(p.x * .031f, p.y * .031f + 3, 2), r = L.t.r, g = L.t.g, bl = L.t.b, d = 1 - L.var * (a * .8f + b * .5f - .35f);
                     if (green) { float bare = ss(.50f, .74f, a) * (n == "rp_mfield" ? .45f : .8f); r = mixf(r, 224, bare); g = mixf(g, 196, bare); bl = mixf(bl, 176, bare); } if (wood) { float soil = ss(.45f, .75f, b); r = mixf(r, 208, soil); g = mixf(g, 206, soil); bl = mixf(bl, 212, soil); }
@@ -230,7 +241,7 @@ static void furniture(World& w) {
 }
 // ---- outcrops (tools/cook_outcrops.py) and the blocks laid beside the steps --------------------------------------------
 static void rocks(World& w) {
-    Json R = Json::parse(readText(assetPath("assets/world/outcrops.json"))); for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].name.compare(0, 8, "mp_rock_") == 0) w.protos[k].tree = true;      // drawn with their own texture directions
+    Json R = Json::parse(readText(assetPath("assets/world/outcrops.json"))); for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].name.compare(0, 8, "mp_rock_") == 0) { w.protos[k].tree = true;      /* drawn with their own texture directions */ for (auto& l : w.protos[k].lod) for (auto& v : l.v) if (v.mat == M_ROCK) v.ex[0] = 240, v.ex[1] = 0; }      // 240: shaders/schist.glsl
     for (auto& kv : R.o) w.put(kv.first, {kv.second[0].f(), kv.second[1].f(), kv.second[2].f()}, 0, 0, 0, {}, 1, .5f);
     auto tint = [](Rng& g) { float f = g.range(.80f, 1.0f); return Tint{u8(255 * f), u8(244 * f), u8(226 * f)}; }; Rng g(1887); auto name = [&]() { return "mp_rock_block" + std::to_string(g.i(6)); };
     for (auto& s : stairs) { if (s.grand) continue; for (float sd : {-1.f, 1.f}) for (float d = .1f; d < s.c.L; d += g.range(.75f, 1.35f)) { const Tread* t = &s.t.back(); for (auto& q : s.t) if (d <= q.d1) { t = &q; break; } if (t->d1 - t->d0 > 2.2f && g.f() < .7f) continue; float z = mixf(t->z0, t->z1, clampf((d - t->d0) / std::max(.01f, t->d1 - t->d0), 0, 1)), sc = g.range(.55f, 1.05f); vec3 p = s.at(d, sd * (s.w / 2 + .30f + .28f * sc), 0); float zg = w.groundZ(p.x, p.y); vec2 e = s.c.dir(d); w.put(name(), {p.x, p.y, std::max(z - .06f, std::min(zg, z + .8f)) + sc * g.range(-.12f, .10f)}, std::atan2(e.y, e.x) + g.range(-.35f, .35f) + (g.f() < .5f ? PI : 0), 0, 0, tint(g), sc, g.f()); } }
