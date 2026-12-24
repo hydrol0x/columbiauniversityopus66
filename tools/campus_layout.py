@@ -225,13 +225,16 @@ for cx in (-18.82, -9.66, -0.5, 8.66, 17.82):
             if abs(cx) > 15: g = g.difference((FOUNT if cx < 0 else Point(-1 - FOUNT.x, FOUNT.y)).buffer(3.73 + d, 48))
             add(m, "plaza", g)
 W = []
-add("lawn", "slope", Polygon([(-50.5, -50), (-22, -50), (-22, -60.5), (-39.2, -60.5), (-39.35, -61.9), (-40.3, -63.1), (-41.8, -63.7), (-41.8, -68.55), (-50.5, -68.55)]), True)
+BEND = (-41.75, -60.8)                                                           # the walk round the corner of the upper lawn is a quarter of a ring, 2.45 to 3.95 m from here (drone1 28, 30, 46 laid flat; the aerial)
+def bend(r, a0, a1): return [(BEND[0] + r * math.cos(math.radians(a0 + (a1 - a0) * k / 16)), BEND[1] + r * math.sin(math.radians(a0 + (a1 - a0) * k / 16))) for k in range(17)]
+add("lawn", "slope", Polygon([(-50.5, -50), (-22, -50), (-22, -60.3), (-39.25, -60.3)] + bend(2.45, 0, -90) + [(-41.8, -63.25), (-41.8, -68.55), (-50.5, -68.55)]), True)
 ring = FOUNT.buffer(4.35, 32)
-for q in (Polygon([(-32.8, -61.7), (-38.0, -61.7), (-38.6, -63.3), (-39.4, -64.1), (-40.6, -64.7), (-40.6, -69), (-32.8, -69)]), R(-31.2, -69, -24.0, -61.6), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
+for q in (Polygon([(-32.8, -61.7)] + bend(3.95, -13.17, -73.07) + [(-40.6, -69), (-32.8, -69)]), R(-31.2, -69, -24.0, -61.7), R(-38.9, -80.2, -32.8, -73), R(-31.2, -80.2, -24.0, -73)):
     add("lawn", "plaza", q.difference(ring), True)
 add("lawn", "plaza", R(-49.7, -81.3, -42, -73.9), True)
-BACK = unary_union([FOUNT.buffer(4.89, 48), R(-40.6, -71, -23.55, -69.0), R(-38.9, -73.0, -23.55, -71)]).difference(unary_union([FOUNT.buffer(3.73, 48), R(-41, -71.72, -23.55, -70.28), R(-32.8, -80, -31.2, -60), R(-24.45, -80, 0, -60)]))
-add("aggregate", "plaza", FOUNT.buffer(3.73, 48).union(R(-24.45, -76.5, -22.7, -65.5)), True); add("plazabrick", "plaza", BACK, True)      # bricks round the back of the fountain and on both sides of the walk from it to the stair
+add("aggregate", "plaza", R(-34.9, -60.35, -30.55, -58.9), True)                 # under the benches at the head of the middle walks
+BACK = unary_union([FOUNT.buffer(4.89, 48), R(-40.6, -71, -23.55, -69.0), R(-38.9, -73.0, -23.55, -71)]).difference(unary_union([FOUNT.buffer(3.73, 48), R(-41, -71.72, -23.55, -70.28), R(-32.8, -80, -31.2, -60), R(-24.0, -80, 0, -60)]))
+add("aggregate", "plaza", FOUNT.buffer(3.73, 48).union(R(-24.0, -76.5, -22.7, -65.5)), True); add("plazabrick", "plaza", BACK, True)      # bricks round the back of the fountain and on both sides of the walk from it to the stair
 
 # ---- upper campus: beds and lawns around Low --------------------------------
 # Outlines from the hedges and walks in the 2017 lidar (.1 m), the leaf-off aerial and the tour's frames 278 to 404; the west side is the mirror image to .3 m.
@@ -596,9 +599,7 @@ pt("reclining", -69.1, 58.3, 0)
 # fluted casing at its foot (College Walk, South Field, the courts); t="b" two stacked mouldings (Low, Butler, the upper campus); t="c" a vase foot (Schapiro). s: scale, top: level of the tip.
 for x, y in ((-37.15, -100.35), (-23.45, -95.83), (-10.0, -100.0), (-37.25, -113.85), (-23.6, -109.3), (-9.95, -114.05), (9.4, -96.05), (23.0, -100.15), (9.32, -109.41), (23.28, -114.08), (36.6, -109.3)): pt("lamp", x, y)      # lawns of Low Plaza
 pt("lamp", 36.6, -95.95, off=1)                      # dark at 1284 while all the others burn
-for x in (-65.3, -78.1, -90.9, -103.7): pt("lamp", x, -100.4); pt("lamp", x, -109.3)          # the Broadway half zigzags between the road and the walls (seconds 40 to 160 and 2112 to 2176)
-for x in (-59.0, -71.8, -84.6, -97.5, -110.0): pt("lamp", x, -95.6); pt("lamp", x, -114.3)
-pt("lamp", -55.3, -109.1)
+for x, y in ((-54.0, -108.6), (-65.6, -114.9), (-67.8, -97.9), (-71.5, -102.3), (-81.4, -94.6), (-82.0, -114.7), (-93.0, -109.4), (-98.1, -94.6), (-98.8, -114.4), (-110.9, -101.2)): pt("lamp", x, y)      # the Broadway half, each measured
 for x, y in ((67.0, -95.6), (74.3, -100.4), (81.5, -95.6), (88.6, -100.4), (96.0, -95.6), (103.2, -100.4), (55.0, -109.3), (67.1, -114.05), (82.0, -114.3), (96.3, -114.3), (103.2, -109.3)): pt("lamp", x, y)      # the Amsterdam half, from seconds 1290 to 1300 only
 for x in (-31.93, -20.71, 20.27, 31.5): pt("lamp", x, -128.05)      # South Field: along the north hedge (1868, 1878)
 for y in (-129.35, -144.5, -159.9, -175.1, -190.3): pt("lamp", -10.2, y); pt("lamp", 9.5, y)      # both sides of the middle walk, 15.3 m apart
@@ -792,7 +793,7 @@ for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0
 for x in (-49, -42.3, -5.3, 4.3, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304)
 for x in (-26.45, -14.32, -13.50): band(x, 37.3, x, 43.4, "sSs")                    # the walk north of Low (tour 394, 402)
 for y in (-14.2, -4.1, 3.05, 3.75, 14.2): band(38.0, y, 43.9, y, "sSs")               # the walk east of Low (tour 286-316, 328)
-band(54, -67.2, 117, -67.2, "sSs")                                                 # along the terrace before Kent Hall, broken only by its cross bands (tour 1210, 1214, 1232)
+band(54, -66.35, 117, -66.35, "sSs"); band(65.28, -71.4, 65.28, -66.52, "sSs"); band(65.28, -66.18, 65.28, -60, "sSs")                                                 # along the terrace before Kent Hall, broken only by its cross bands (tour 1210, 1214, 1232, 1236; laid flat out of kid 2082, 2086)
 for y, x1 in ((-138.85, 47.15), (-134.3, 45.9), (-129.6, 45.9)): strip(41.45, y, x1, y, .040, 4.0, t=[214, 204, 190])      # expansion joints filled with pale mastic, a border on either side (tour 1336, 1338)
 for x, y in ((42, -103.3), (-42.6, -103.9), (-52, -107.7), (48.8, -189.3), (48.8, -194.9)): iron("grate", x, y)
 for x, y, w, d in ((45.19, -241.9, .40, .38), (48.74, -241.95, .40, .38), (85.9, -227.25, .55, .4)): iron("grate", x, y, w, d)      # tour 1616, 1544

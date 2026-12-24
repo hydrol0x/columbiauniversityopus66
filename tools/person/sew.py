@@ -70,18 +70,25 @@ def near_rim(e, on, n, steps=2):
     x = on.copy()
     for _ in range(steps): y = x.copy(); y[e[:, 0]] |= x[e[:, 1]]; y[e[:, 1]] |= x[e[:, 0]]; x = y
     return x
-def hemmed(L, deep=.014, thick=.0035):
+def hemmed(L, openings=None, deep=.014, thick=.0035):
     """the cloth goes round its open edges and a little way back inside, so that it has a thickness there"""
     v, t = L['v'], L['tri']; _, at = np.unique(np.round(v * 2e5).astype(np.int64), axis=0, return_inverse=True); at = at.ravel(); seen = {}
     for q in t:
         for i in range(3): a, b = q[i], q[(i + 1) % 3]; k = (min(at[a], at[b]), max(at[a], at[b])); seen.setdefault(k, []).append((a, b))
-    rim = [x[0] for x in seen.values() if len(x) == 1]; n = pack.normals(v, t); inward = np.zeros((at.max() + 1, 3))
+    rim = [x[0] for x in seen.values() if len(x) == 1]
+    if openings is not None and rim:      # elsewhere the two sides of a seam have come apart in the simpler mesh: closed, not hemmed
+        ids = np.unique(np.array(rim)); d = np.array([np.linalg.norm(openings - v[a], axis=1).min() for a in ids]); real = dict(zip(ids.tolist(), d < .012)); loose = [a for a in ids if not real[a]]; v = v.copy(); spots = {at[a]: v[a].copy() for a in loose}
+        for k, p in spots.items():
+            o = [(np.linalg.norm(q - p), j) for j, q in spots.items() if j != k]
+            if o and min(o)[0] < .010: v[at == k] = (p + spots[min(o)[1]]) / 2
+        rim = [x for x in rim if real[x[0]] and real[x[1]]]; print('   hem', len(rim), 'edges;', len(spots), 'points of open seams closed')
+    n = pack.normals(v, t); inward = np.zeros((at.max() + 1, 3))
     for q in t:
         c = v[q].mean(0)
         for a in q: inward[at[a]] += c - v[a]
     new_, out = {}, []; V, U, W_, S = [v], [L['uv']], [L['w']], []
     def put(a):
-        if a not in new_: i = inward[at[a]] - n[a] * (inward[at[a]] @ n[a]); i /= max(np.linalg.norm(i), 1e-9); new_[a] = len(v) + 2 * len(new_); V.append(np.array([v[a] - n[a] * thick * .6 - i * .0012, v[a] - n[a] * thick + i * deep])); U.append(np.repeat(L['uv'][a][None], 2, 0)); W_.append(np.repeat(L['w'][a][None], 2, 0)); S.extend([.7, .3])
+        if a not in new_: i = inward[at[a]] - n[a] * (inward[at[a]] @ n[a]); i /= max(np.linalg.norm(i), 1e-9); new_[a] = len(v) + 2 * len(new_); V.append(np.array([v[a] - n[a] * thick * .6 - i * .0012, v[a] - n[a] * (thick + .006) + i * deep])); U.append(np.repeat(L['uv'][a][None], 2, 0)); W_.append(np.repeat(L['w'][a][None], 2, 0)); S.extend([.7, .3])
         return new_[a]
     for a, b in rim: x, y = put(a), put(b); out += [[b, a, x], [b, x, y], [y, x, x + 1], [y, x + 1, y + 1]]
     if not out: return L
