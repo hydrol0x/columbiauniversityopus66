@@ -12,6 +12,6 @@ void main() {
 #define ADD(T, U, at, c) b = texture(T, at).rgb * (c); l = dot(b, W); B += b; D += (texture(U, at).rgb * 4. - 2.) * l; L += l;
     ADD(uB0, uD0, p, uSunC * uShare.x) ADD(uB1, uD1, p, uSunC * uShare.y) ADD(uB2, uD2, p, uSunC * uShare.z) ADD(uB3, uD3, p, uSunC * uShare.w) ADD(uBS, uDS, q, uSkyC) ADD(uBL, uDL, q, uLampC)
     vec4 c = texture(uLeaves, q); B *= c.a; D *= c.a; L *= c.a; // What the leaves send down of the sun that falls on them, by its height and only where no house shades them: traced on shaded ground under trees it was .4 to .7 of the sun's part where the crowns stood in the sun and next to none in the shade of John Jay; one number for all, .30, was wrong for both.
-    b = c.rgb * c.rgb; if (b.r + b.g + b.b > 0.) b *= uSunC * mix(.30, uLit * uToSun.z * crownLit(uOrg + q * uSize), smoothstep(0., .06, uToSun.z)) + uSkyC * .35; l = dot(b, W); B += b; D += vec3(0., 0., 1.4) * l; L += l;
+    b = c.rgb * c.rgb; if (b.r + b.g + b.b > 0.) b *= uSunC * (uLit < 0. ? .30 : mix(.30, uLit * uToSun.z * crownLit(uOrg + q * uSize), smoothstep(0., .06, uToSun.z))) + uSkyC * .35; l = dot(b, W); B += b; D += vec3(0., 0., 1.4) * l; L += l;
     o0 = vec4(B, 1.); o1 = vec4(L > 0. ? clamp(D / L * .25 + .5, 0., 1.) : vec3(.5), 1.);
 }
