@@ -4,6 +4,7 @@
 // like keepsTraffic. `python3 tools/check_kept.py` finds the ones that were forgotten. A step of Renderer::init that takes long is wrapped in kept::part; what is not wrapped is simply worked out at every start.
 #pragma once
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <map>
 #include <string>
@@ -13,6 +14,16 @@
 #include <vector>
 struct World;
 namespace kept {
+// Bytes between the members that belong to none are set to nought before anything is written or added up: they hold whatever stood there, and two equal worlds would look different (compilers without this leave them as they are, which does no harm).
+template <class T> void tidyGaps(T* p, size_t n) {
+#ifdef __has_builtin
+#if __has_builtin(__builtin_clear_padding)
+    T t; std::memset(static_cast<void*>(&t), 255, sizeof t); __builtin_clear_padding(&t); const auto* q = reinterpret_cast<const unsigned char*>(&t); bool gaps = false; for (size_t k = 0; k < sizeof t; k++) gaps |= q[k] != 255;
+    if (gaps) for (size_t k = 0; k < n; k++) __builtin_clear_padding(p + k);
+#endif
+#endif
+    (void)p; (void)n;
+}
 struct File {      // reads or writes, by the same calls in the same order
     bool writing = false, bad = false; std::vector<uint8_t> small; size_t at = 0;      // what is small stands in one row; bad: everything read comes out empty
     struct Job { void* data; size_t bytes, stride; void* (*size)(void*, size_t); size_t n, block; }; std::vector<Job> jobs; size_t waiting = 0, block = 0; struct Section* sec = nullptr; uint64_t* sum = nullptr /* only add up */;
@@ -21,7 +32,7 @@ struct File {      // reads or writes, by the same calls in the same order
     void big(void* vec, void* (*size)(void* vec, size_t n), size_t n, size_t one);   // reading: likewise
     template <class T> void operator()(T& x) {
         static_assert(!std::is_pointer<T>::value, "a pointer means nothing in the next start");
-        if constexpr (std::is_trivially_copyable<T>::value) raw(&x, sizeof x); else fields(*this, x);
+        if constexpr (std::is_trivially_copyable<T>::value) { if constexpr (std::is_class<T>::value) if (writing) tidyGaps(&x, 1); raw(&x, sizeof x); } else fields(*this, x);
     }
     template <class A, class B, class... R> void operator()(A& a, B& b, R&... r) { (*this)(a); (*this)(b, r...); }
     size_t count(size_t n) { uint64_t c = n; raw(&c, 8); if (!writing && c > (uint64_t(1) << 33)) { bad = true; c = 0; } return size_t(c); }
@@ -31,6 +42,7 @@ inline void fields(File& f, std::string& s) { const size_t n = f.count(s.size())
 template <class T> void fields(File& f, std::vector<T>& v) {
     const size_t n = f.count(v.size());
     if constexpr (std::is_trivially_copyable<T>::value) {
+        if constexpr (std::is_class<T>::value) if (f.writing && n) tidyGaps(v.data(), n);
         if (n * sizeof(T) >= 4096) { if (f.writing) f.big(v.data(), n * sizeof(T), sizeof(T)); else f.big(&v, [](void* q, size_t k) -> void* { auto& u = *static_cast<std::vector<T>*>(q); u.clear(); u.shrink_to_fit(); u.resize(k); return u.data(); }, n, sizeof(T)); return; }
         if (!f.writing) { v.clear(); v.resize(n); } if (n) f.raw(v.data(), n * sizeof(T));
     } else { if (!f.writing) { v.clear(); v.resize(n); } for (auto& x : v) f(x); }
