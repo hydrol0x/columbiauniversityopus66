@@ -191,6 +191,16 @@ for surf, zone, g in reversed(C.S):
 streetcut = unary_union([s[2] for s in C.S if s[1] != "law"]).difference(C.PAVE).buffer(0)
 stairs = unary_union([box(*s["r"]) for s in C.STAIRS])
 layers = [(s, z, g.difference(stairs)) for s, z, g in layers]
+# strips of panel narrower than .6 m between a brick band and a kerb are not poured: the band runs on to the kerb (drone2:346)
+_L = []
+for s, z, g in layers:
+    if s == "panel":
+        h = g.difference(g.buffer(-.31, join_style=2).buffer(.32, join_style=2)); bits = [q for q in getattr(h, "geoms", [h]) if q.geom_type == "Polygon" and q.area > .02 and q.buffer(-.02).area > 0]
+        if bits:
+            for q in bits: x0, y0, x1, y1 = q.bounds; _L.append(("bandx" if y1 - y0 > x1 - x0 else "bandy", z, q))
+            g = g.difference(unary_union(bits))
+    _L.append((s, z, g))
+layers = _L
 road_ = road.difference(streetcut).difference(BW.NOSES)
 curb = road_.buffer(.18, join_style=2).difference(road_).difference(streetcut).intersection(DET)
 walk_ = walk.difference(streetcut).difference(curb)
@@ -290,6 +300,7 @@ for f in sorted(load("forestry_trees"), key=lambda f: f["properties"].get("updat
     d = float(p.get("dbh") or 6)
     if BW.AREA.contains(Point(x, y)) and (e := road_.distance(Point(x, y))) < 1: q = shapely.ops.nearest_points(road_, Point(x, y))[0]; x, y = q.x + (x - q.x) / max(e, 1e-3), q.y + (y - q.y) / max(e, 1e-3)      # the city's points west of Broadway stand on the kerb
     if math.hypot(x + 142.71, y - 4.67) < .5: y += 1.9                  # stands behind the end wall by the Earl Hall crossing, not before it (2282 s)
+    if math.hypot(x + 435.92, y + 694.55) < .5: x, y = -435.48, -694.54      # in the middle of its square of grass
     F["trees"].append([round(x, 2), round(y, 2), min(d, 60), sp_(p.get("genusspecies")), round(H(x, y) + .12, 2)])
 print("trees", n0, len(F["trees"]))
 for e in osm:
