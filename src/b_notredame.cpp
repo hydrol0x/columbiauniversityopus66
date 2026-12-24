@@ -47,6 +47,6 @@ void rectory(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); const vec3 C{x1 - R, y0 + R, 0}; const int K = 10; auto sect = [&](float r, float a, float c, Mat m, Tint t) { b.tint = t; b.lathe({{r, a}, {r, c}}, K, C, m, -PI / 2, 0); }; sect(R, 36.4f, 42.8f, ST, S); sect(R, 42.8f, 51.f, BM, BRK); sect(R, 51.f, zt, ST, S); sect(R - .1f, zt, zt + 1.0f, ST, S); for (float z : {42.6f, 47.0f, 50.8f}) { b.tint = S; b.lathe({{R, z}, {R + .2f, z + .14f}, {R + .2f, z + .29f}, {R, z + .34f}}, K, C, ST, -PI / 2, 0); } for (auto& h : H) { w.put("win_dh6", {C.x + (R - .02f) * .7071f, C.y - (R - .02f) * .7071f, (h.x + h.y) / 2}, PI / 4, .55f, (h.y - h.x) / 2, {214, 212, 204}); w.put("tr_key", {C.x + R * .7071f, C.y - R * .7071f, (h.x + h.y) / 2}, PI / 4, .55f, (h.y - h.x) / 2, S); }
     boxW(w, {x0 + .1f, y0 + .3f, 52.4f}, {x1 - .2f, -234.3f, 52.6f}, M_CITYROOF, {170, 166, 158}, 31); boxW(w, {240.6f, -248.9f, 52.5f}, {249.0f, -244.7f, 56.6f}, BM, BRK, 16); b.tint = {};
 }
-void build(World& w) { parts(w); church(w); rectory(w); }
+void build(World& w) { fk::Count cn(w, "notre dame"); parts(w); church(w); rectory(w); }
 Own reg({1056038, 1056039}, build);
 }

@@ -99,6 +99,6 @@ void north(World& w) {
     // the lower part towards the rectory, limestone below and tan brick above, light courts inside
     Building* c = hero(w, 1056037); if (!c) return; c->hero = true; W = wallFaces(*c); for (auto& q : W) { const int s = sideOf(q.f); const bool ns = !(s & 1); const float cx = q.f.o.x + std::cos(q.f.yaw) * q.f.len / 2, cy = q.f.o.y + std::sin(q.f.yaw) * q.f.len / 2, a = ns ? std::min(q.f.o.x, 2 * cx - q.f.o.x) : std::min(q.f.o.y, 2 * cy - q.f.o.y); Plan P; if (q.f.len > 3) P.col = even(a + .3f, a + q.f.len - .3f, 2.9f, .62f); P.head = heads(59.2f, 3.7f, 6); P.h = 2.f; WallFace f = q; if (f.z0 > 43) f.z0 -= .8f; tan(w, f, P, s == 0 && q.z0 < 42 ? 43.4f : 0); (void)cy; } lids(w, *c, W, 41, 50);
 }
-void build(World& w) { parts(w); south(w); north(w); }
+void build(World& w) { fk::Count cn(w, "St Luke's wings"); parts(w); south(w); north(w); }
 Own reg({1084028, 1056036, 1056037}, build);
 }

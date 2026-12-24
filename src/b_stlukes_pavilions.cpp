@@ -149,7 +149,7 @@ void between(World& w, const Building& b, const std::function<bool(vec3)>& keep,
     Building c = b; c.surf.clear(); for (auto& s : b.surf) { vec3 m{0, 0, 0}; for (auto& p : s.p) m += p; m = m * (1.f / s.p.size()); if (keep(m)) c.surf.push_back(s); } MeshBuilder& m = w.st; m.frame({0, 0, 0}); for (auto& s : c.surf) if (s.t == 'R') { m.tint = {186, 178, 162}; m.poly(s.p, M_CITYROOF); } m.tint = {};
     for (auto& q : wallFaces(c)) { Front F(w, q); const float L = F.len(); std::vector<Op> o; const float hw = .58f; if (L > 2.6f) { int n = std::max(1, int(L / 3.5f)); for (float h : {41.f, 45.6f, 51.3f, 56.8f, 62.4f, 66.4f}) if (h < q.z1 - 1 && h - 2.3f > q.z0 + .4f && h - 2.3f > F.ground(L / 2) + .4f) for (int k = 0; k < n; k++) o.push_back({L * (k + .5f) / n, hw, h - 2.3f, h}); } F.wall(0, L, q.z0, q.z1, o, BR, BUFF, .2f); for (auto& p : o) { F.win("win_dh", p, .14f, DARKS); F.trim("tr_sill", p, MARB); } if (L > .5f) F.band(q.z1 - .35f, .35f, .2f, ST, MARB); } (void)roofLo;
 }
-void build(World& w) {
+void build(World& w) { fk::Count cn(w, "St Luke's pavilions");
     parts(w); for (int bin : {1084029, 1084030, 1084031, 1084032, 1084033, 1089099}) if (Building* b = hero(w, bin)) b->hero = true; auto in = [](vec3 c, float x0, float y0, float x1, float y1) { return c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1; };
     pavilion96(w, 248.7f, -341.3f, 271.6f, -319.0f, 0, 74.3f, M_QUARRY, TILE, {{264.3f, -329.9f, 1.9f, 1.4f}, {255.7f, -329.8f, 2.1f, 1.4f}}, 1 | 2 | 4 | 8);      // Minturn
     pavilion96(w, 248.7f, -303.3f, 272.1f, -280.4f, 2, 73.9f, M_QUARRY, TILE, {{260.2f, -292.2f, 1.3f, 1.9f}}, 1 | 2 | 4 | 8);      // Travers

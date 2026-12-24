@@ -6,6 +6,7 @@
 #include "masonry.h"
 #include <algorithm>
 namespace fk {
+struct Count { World& w; const char* n; size_t t, i; Count(World& W, const char* N) : w(W), n(N), t(W.st.i.size()), i(all(W)) {} static size_t all(World& w) { size_t s = 0; for (auto& q : w.inst) s += q.size(); return s; } ~Count() { if (getenv("MASONRY_STATS")) fprintf(stderr, "%s: %zu triangles, %zu parts\n", n, (w.st.i.size() - t) / 3, all(w) - i); } };      // what a building costs
 struct Op { float x, hw, z0, z1; bool arch = false; };      // centre, half width, sill, top (of the arch if it has one)
 inline float span(const std::vector<float>& v, float x) { for (float q : v) if (std::fabs(q - x) < .01f) return q; return x; }
 struct Front {

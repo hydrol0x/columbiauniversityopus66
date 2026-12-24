@@ -5,7 +5,7 @@ using namespace fk;
 namespace {
 const Tint FIN{214, 216, 220}, PAN{186, 188, 192}, DK{58, 60, 64}, FR{52, 54, 58}; const float TOP = 82.6f, ST = 2.96f; const int NS = 15; const Mat PC = M_PALESTONE;
 // the outer edge of a fin as (height, distance before the glass)
-const std::vector<vec2> EDGE{{38.2f, 2.2f}, {56.f, 1.55f}, {70.6f, 3.75f}, {84.3f, 2.0f}};
+const std::vector<vec2> EDGE{{38.2f, 1.5f}, {56.f, 1.05f}, {70.6f, 2.6f}, {84.3f, 1.35f}};
 const std::vector<vec2> FLAT{{38.2f, .62f}, {84.3f, .62f}};      // on the south they stand upright and shallow
 void fin(Front& F, float x, float hw, float scale, float zLow) { const std::vector<vec2>& EDGE = scale < 1 ? FLAT : ::EDGE; if (scale < 1) scale = 1; F.in(); MeshBuilder& b = F.b; b.tint = FIN; std::vector<vec3> p; auto Y = [&](float d) { return -d * scale; }; for (size_t k = 0; k + 1 < EDGE.size(); k++) { vec2 a = EDGE[k], c = EDGE[k + 1]; if (c.x <= zLow) continue; if (a.x < zLow) a = {zLow, mixf(a.y, c.y, (zLow - a.x) / (c.x - a.x))}; const float ya = Y(a.y), yc = Y(c.y);
         b.quad({x - hw, ya, a.x}, {x + hw, ya, a.x}, {x + hw, yc, c.x}, {x - hw, yc, c.x}, PC); b.quad({x - hw, .05f, a.x}, {x - hw, ya, a.x}, {x - hw, yc, c.x}, {x - hw, .05f, c.x}, PC); b.quad({x + hw, ya, a.x}, {x + hw, .05f, a.x}, {x + hw, .05f, c.x}, {x + hw, yc, c.x}, PC); }
@@ -21,7 +21,7 @@ void house(World& w, int bin, const std::vector<vec2>& P, const std::vector<int>
     for (size_t k = 0; k < P.size(); k++) { Front F(w, P[k], P[(k + 1) % P.size()], TOP); const float L = F.len(); if (kind[k] == 2) end(F); else { const int n = kind[k] == 1 ? (sideOf(F.f) == 2 ? nN : nS) : std::max(1, int(L / 3.3f + .5f)); glass(F, 0, L / n, n, kind[k] == 1, sideOf(F.f) == 2 ? 1.f : .8f); } }
     m.frame({0, 0, 0}); m.tint = {196, 190, 180}; std::vector<vec3> r; for (auto& p : P) r.push_back({p.x, p.y, TOP - .5f}); m.poly(r, M_CITYROOF); Path in{P, true}; m.tint = FIN; m.sweep(in.p, true, {{0, TOP - .02f}, {.06f, TOP - .02f}, {.06f, TOP + .1f}, {-.35f, TOP + .1f}, {-.35f, TOP - .6f}}, 0, PC); m.tint = {};
 }
-void build(World& w) {
+void build(World& w) { fk::Count cn(w, "enclave");
     house(w, 1089808, {{171.4f, -382.6f}, {243.0f, -382.6f}, {243.0f, -380.6f}, {249.6f, -380.6f}, {249.6f, -374.f}, {256.8f, -374.f}, {256.8f, -367.6f}, {164.6f, -367.6f}, {164.6f, -373.1f}, {167.7f, -373.1f}, {167.7f, -378.3f}, {171.4f, -378.3f}}, {1, 0, 0, 2, 0, 2, 1, 2, 0, 2, 0, 2}, 24, 20);
     house(w, 1090570, {{291.8f, -382.8f}, {308.9f, -382.8f}, {308.9f, -367.8f}, {278.0f, -367.8f}, {278.0f, -374.f}, {285.3f, -374.f}, {285.3f, -380.7f}, {291.8f, -380.7f}}, {1, 2, 1, 2, 0, 2, 0, 0}, 8, 5);
     // roofs: white boxes for the lifts, long runs of pipe and small cooling plant
