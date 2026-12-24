@@ -2,8 +2,10 @@
 // great wall, long grass along the walks. How green a slope is (parkGreen) is worked out once and shared with the ground (shaders/gbuffer.frag: slopeGrass).
 #include "tuft.h"
 #include "campus.h"
+#include "kept.h"
 namespace {
 struct Part { float X0, Y0; int W, H; std::vector<uint8_t> kind; std::vector<float> path, lawn; }; Part gP[2] = {{230, -600, 320, 1075, {}, {}, {}}, {-650, -712, 350, 1712, {}, {}, {}}};      // Morningside, Riverside: rasters of one metre
+void fields(kept::File& f, Part& p) { f(p.X0, p.Y0, p.W, p.H, p.kind, p.path, p.lawn); }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 size_t cell(const Part& P, float x, float y) { int i = std::clamp(int(x - P.X0), 0, P.W - 1), j = std::clamp(int(y - P.Y0), 0, P.H - 1); return size_t(j) * size_t(P.W) + size_t(i); }
 void mark(const World& w, Part& P, const char* n, uint8_t k) { auto it = w.ground.find(n); if (it == w.ground.end()) return; for (auto& t : it->second) { float lx = std::min({t.a.x, t.b.x, t.c.x}), hx = std::max({t.a.x, t.b.x, t.c.x}), ly = std::min({t.a.y, t.b.y, t.c.y}), hy = std::max({t.a.y, t.b.y, t.c.y}); if (hx < P.X0 || lx > P.X0 + P.W || hy < P.Y0 || ly > P.Y0 + P.H) continue; int m = std::clamp(int(std::max(hx - lx, hy - ly) * 2.5f) + 1, 1, 24); for (int i = 0; i <= m; i++) for (int j = 0; i + j <= m; j++) { float u = float(i) / m, v = float(j) / m; P.kind[cell(P, t.a.x + (t.b.x - t.a.x) * u + (t.c.x - t.a.x) * v, t.a.y + (t.b.y - t.a.y) * u + (t.c.y - t.a.y) * v)] = k; } } }
@@ -20,6 +22,7 @@ Part& part(const World& w, bool river) {
     P.path = spread(P, 1); P.lawn = spread(P, 2); return P;
 }
 }
+void keepsParks(kept::File& f) { f(gP[0], gP[1]); }      // the grass asks once more when the ground it was made from may be gone
 float parkGreen(const World& w, vec3 p) {      // 0 litter and bare earth, 1 a closed sward
     const bool river = p.x < 0; const Part& P = part(w, river); if (p.x < P.X0 || p.x > P.X0 + P.W || p.y < P.Y0 || p.y > P.Y0 + P.H) return 0; const size_t k = cell(P, p.x, p.y); const float a = fbm2(p.x * .045f + 11, p.y * .045f + 5, 3), b = fbm2(p.x * .21f, p.y * .21f + 9, 2);
     float bank = 1; if (river) { const float r = 1.5f, sx = w.groundZ(p.x + r, p.y) - w.groundZ(p.x - r, p.y), sy = w.groundZ(p.x, p.y + r) - w.groundZ(p.x, p.y - r); bank = 1 - .8f * ss(.12f, .26f, std::sqrt(sx * sx + sy * sy) / (2 * r)); }      // the wooded bank of Riverside Park has no sward but leaf litter, bare soil and ivy
