@@ -94,6 +94,14 @@ void World::buildGroundIndex() {
         for (int j = std::max(0, int((y0 - GY0) / GS)); j <= std::min(GH - 1, int((y1 - GY0) / GS)); j++) for (int i = std::max(0, int((x0 - GX0) / GS)); i <= std::min(GW - 1, int((x1 - GX0) / GS)); i++) gIdx[size_t(j) * GW + i].push_back(id);
     } }
 }
+bool groundAt(const World& w, float x, float y, float& best) {      // the laid ground alone: false where there is none
+    int i = int((x - GX0) / GS), j = int((y - GY0) / GS); best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return false;
+    for (int id : w.gIdx[size_t(j) * GW + i]) {
+        auto& t = w.gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
+        float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
+    }
+    return best > -1e8f;
+}
 float World::groundZ(float x, float y) const {
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return terrain.at(x, y);
     for (int id : gIdx[size_t(j) * GW + i]) {
@@ -197,12 +205,14 @@ void buildGround(World& w) {
             if (kv.first == "flagstone" && t.a.y < 78) { if (t.a.x > 75) { m = M_GRAVEL; b.tint = {132, 134, 142}; } else b.tint = {138, 146, 153}; }      // stone dust under the tables of the Van Amringe court (autumn film 356), blacktop behind Havemeyer's bay
             const float bx = (t.a.x + t.b.x + t.c.x) / 3; const uint8_t bond = uint8_t(m0 != M_DECKBRICK ? band : band == 1 && bx > -34.f && bx < -29.1f ? 5 : band == 3 && bx < 0 ? 4 : band);      // how the bricks of the north plaza's bands lie (shaders/paving.glsl)
             uint32_t id[3]; vec3 q[3] = {t.a, t.b, t.c}; vec3 n = normalize(cross(t.b - t.a, t.c - t.a)); if (n.z < 0) n = -n;
-            for (int k = 0; k < 3; k++) { q[k].z += lift; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); if (bond) b.v[id[k]].ex[1] = bond; weld[key] = id[k]; } }
+            float up = lift; if (paint) { const vec3 c = (t.a + t.b + t.c) * (1.f / 3); float g; if (!groundAt(w, c.x, c.y, g) || g < c.z - .10f) up = 0; }      // paint that was cut out of the asphalt lies flush with it: one looked through the crack under a raised line
+            for (int k = 0; k < 3; k++) { q[k].z += up; uint64_t key = kv3(q[k]) * 31 + uint64_t(int(q[k].z * 100) + 100000); auto f = weld.find(key); if (f != weld.end() && dot(unpackN(b.v[f->second].n), n) > .97f) id[k] = f->second; else { id[k] = b.vert(q[k], n, q[k].x, q[k].y, m); if (bond) b.v[id[k]].ex[1] = bond; weld[key] = id[k]; } }
             b.i.insert(b.i.end(), {id[0], id[1], id[2]});
-            if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; if (e.first == 1) { vec3 P = e.second.first, Q = e.second.second; if (length(vec2{P.x - A.x, P.y - A.y}) > .02f) std::swap(P, Q); float da = A.z - P.z, db = B.z - Q.z; if (std::max(da, db) >= 1.2f && std::min(da, db) > -.01f) tall.push_back({A, B, P, Q}); else if (std::min(da, db) <= -1.2f && std::max(da, db) < .01f) tall.push_back({Q, P, B, A}); else if (kerbed) {} else if (std::max(da, db) > .035f && std::max(da, db) < 1.2f && std::min(da, db) > -.01f) step.push_back({A, B, P, Q}); else if (std::min(da, db) < -.035f && std::min(da, db) > -1.2f && std::max(da, db) < .01f) step.push_back({Q, P, B, A}); } e.first++; e.second = {A, B}; }
+            if (!paint && q[0].x > -135 && q[0].x < 235 && q[0].y > -275 && q[0].y < 215) for (int k = 0; k < 3; k++) { vec3 A = q[k], B = q[(k + 1) % 3]; uint64_t a = kv3(A), c = kv3(B); auto& e = edge[a < c ? a * 1000003u + c : c * 1000003u + a]; if (e.first == 1) { vec3 P = e.second.first, Q = e.second.second; if (length(vec2{P.x - A.x, P.y - A.y}) > .02f) std::swap(P, Q); float da = A.z - P.z, db = B.z - Q.z; if (std::max(da, db) >= 1.2f && std::min(da, db) > -.01f) tall.push_back({A, B, P, Q}); else if (std::min(da, db) <= -1.2f && std::max(da, db) < .01f) tall.push_back({Q, P, B, A}); else if (kerbed && std::max(std::fabs(da), std::fabs(db)) < .22f) {} else if (std::max(da, db) > .035f && std::max(da, db) < 1.2f && std::min(da, db) > -.01f) step.push_back({A, B, P, Q}); else if (std::min(da, db) < -.035f && std::min(da, db) > -1.2f && std::max(da, db) < .01f) step.push_back({Q, P, B, A}); } e.first++; e.second = {A, B}; }
         }
     }
     b.tint = {};
+    { void groundRims(World&, MeshBuilder&); groundRims(w, b); }
     for (size_t k = 0; k + 3 < w.curbFaces.size() + 0; k += 4) b.quad(w.curbFaces[k], w.curbFaces[k + 1], w.curbFaces[k + 2], w.curbFaces[k + 3], M_GRANITE);
     b.tint = {235, 232, 226}; for (auto& q : step) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); vec3 in{-d.y * .002f, d.x * .002f, 0}, dn{0, 0, -.10f}; b.quad(q[2] + in + dn, q[3] + in + dn, q[1] + in, q[0] + in, M_GRANITE); }
     // where the drop is higher there is nearly always a wall; behind it, or where it stops short, this face keeps the sky out. It leans, so that it lies in the plane of no wall
