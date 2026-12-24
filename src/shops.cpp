@@ -117,6 +117,7 @@ void parts(World& w) {
 }
 struct Line { float u, z, y; std::string s; Type t; bool slope = false; };      // slope: lies on the cloth of an awning
 }  // namespace
+std::vector<vec2> northShops() { std::vector<vec2> v; for (auto& q : NORTH) v.push_back(q.p); return v; }
 bool onAvenue(const Face& f) { const float x = f.o.x; const int s = sideOf(f); return std::fabs(std::remainder(f.yaw, PI) ) > 1.3f && f.o.y > -606 && f.o.y < 450 && ((s == 1 && (std::fabs(x + 165) < 2 || std::fabs(x - 118.4f) < 2)) || (s == 3 && (std::fabs(x + 118.8f) < 2 || std::fabs(x - 149.8f) < 3))); }
 bool shopWall(World& w, int bin, const Face& F, bool guess) {
     static const int NO[] = {1057367 /* Broadway Presbyterian Church */, 1084028 /* St Luke's */, 1087901 /* School of Social Work */, 1057007, 1057049 /* Hogan Hall */}; for (int b : NO) if (b == bin) return false; const int side = sideOf(F); if (bin == 1056058 && (side != 3 || F.o.y < -130)) return false;      // the south half of that lot is a building of its own, plain brick
