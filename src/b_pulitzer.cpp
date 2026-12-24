@@ -2,6 +2,7 @@
 // Heights come from the walking tour (seconds 4, 36-42, 1800, 1880, 1924) and a photograph of about 1915, both fitted to
 // the surveyed footprint. The survey's 71.5 m is the ridge: the cornice ends at 67.5 m.
 #include "ashlar.h"
+#include "signkit.h"
 #include "campus.h"
 #include "railkit.h"
 #include "lettering.h"
@@ -596,7 +597,8 @@ void build(World& w) {
     // College Walk side: lit poster cases in pairs, the campus map, fire alarm sign and standpipe
     { static const int kind[22] = {0, 1, 2, 3, 4, 5, 6, 7, 2, 0, 12, 10, 11, 8, 9, 10, 11, 3, 12, 2, 10, 12}; for (int q = 0; q < 11; q++) { float m = (cn[q] + cn[q + 1]) / 2; for (int e = -1; e <= 1; e += 2) { std::string n = "pz_case" + std::to_string(kind[(10 - q) * 2 + (e < 0)]); w.put(n.c_str(), fp(N, m + e * (q == 8 ? .87f : .68f), 0, X1 - m > -71 ? 42.54f : 41.74f), N.yaw); } } }      // counted from the Broadway end
     { const float u = 56.62f, dz = -.50f; b.frame({N.o.x, N.o.y, dz}, N.yaw); b.tint = {112, 122, 120}; b.box({u - .70f, -.12f, 41.25f}, {u + .70f, 0, 42.9f}, M_ALU, 8); auto q = [&](float x0, float z0, float x1, float z1, float y, Tint t) { b.tint = t; b.quad({u + x0, -y, z0}, {u + x1, -y, z0}, {u + x1, -y, z1}, {u + x0, -y, z1}, M_SIGN); };      // campus map: lawns, plan and key, lit by two small lamps on arms
-      (void)q; b.tint = {26, 27, 29}; b.box({u - .66f, -.128f, 41.29f}, {u + .66f, -.10f, 42.86f}, M_IRON, 8); campusMap(b, u - .61f, u + .61f, 41.34f, 42.81f, -.1300f);
+      (void)q; const Tint GR{70, 82, 84}; b.tint = {26, 27, 29}; b.quad({u - .655f, -.121f, 41.295f}, {u + .655f, -.121f, 41.295f}, {u + .655f, -.121f, 42.855f}, {u - .655f, -.121f, 42.855f}, M_IRON); for (float x : {-.67f, .64f}) rbox(b, {u + x, -.138f, 41.28f}, {u + x + .03f, -.119f, 42.87f}, .004f, M_IRON, 0, 8); for (float z : {41.28f, 42.84f}) rbox(b, {u - .64f, -.138f, z}, {u + .64f, -.119f, z + .03f}, .004f, M_IRON, 0, 8 | 3);      // a door of flat bar round the sheet
+      { Coat c; c.k = K_BOARD; c.t = GR; c.gloss = .14f; c.wear = 70; c.far = 300; coat(b, u - .64f, u + .64f, 41.31f, 42.84f, -.1214f, c); c = {}; c.k = K_SHADE; c.r = .010f; c.a = .5f; mapPanel(b, u - .61f, u + .61f, 41.34f, 42.81f, -.1217f, 2); coat(b, u - .64f, u + .64f, 41.31f, 42.84f, -.1220f, c); c = {}; c.k = K_GRIME; c.t = {52, 50, 44}; c.a = .45f; c.r = .012f; c.w = .35f; coat(b, u - .67f, u + .67f, 41.28f, 42.87f, -.1385f, c); }
       b.tint = DK; for (float x : {-.45f, .0f, .45f}) { b.cyl({u + x, 0, 43.02f}, {u + x, -.30f, 43.12f}, .012f, .012f, 5, M_IRON, false); b.box({u + x - .035f, -.37f, 43.06f}, {u + x + .035f, -.27f, 43.13f}, M_IRON); } b.tint = {}; b.frame({0, 0, 0}); }
 }
 }  // namespace

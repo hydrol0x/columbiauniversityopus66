@@ -72,7 +72,7 @@ for own in (0, 1):
 # the way without steps (dotted, light blue on white): College Walk from gate to gate, the two walks of the upper campus, the Revson bridge
 for P in ([(-124, -104.7), (124, -104.7)], [(-32, -104.7), (-32, -89)], [(124, -30), (150, -30)]): line(P, 2.6, WALK); [cv2.circle(im, tuple(int(v) for v in px([(np.array(a) + (np.array(b) - a) * t)])[0]), int(.95 * K * SS * 16), (38, 104, 190), -1, cv2.LINE_AA, SH) for a, b in zip(P, P[1:]) for t in np.arange(0, 1.0001, 3.4 / max(3.4, math.dist(a, b)))]
 q = cv2.resize(im, (PW, PH), interpolation=cv2.INTER_AREA); out = np.zeros((N, N, 3), np.uint8); out[:] = NAVY; out[:PH, :PW] = q; out[PH:, :PW] = q[-1:]; out[:, PW:] = out[:, PW - 1:PW]
-cv2.imwrite(A + '/type/art0.png', out[:, :, ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 9]); open(A + '/type/art.txt', 'w').write(f'campus 0 2 2 {PW - 2} {PH - 2}\n')
+cv2.imwrite(A + '/type/art0.png', out[:, :, ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 9]); open(A + '/type/art.txt', 'w').write(f'campus 0 2 2 {PW - 2} {PH - 2}\ncampus_gate 0 {round(PW * .200)} 2 {round(PW * .815)} {PH - 2}\n')      # the second: the part of it that hangs by the Broadway gate, see mapPanel
 u = lambda x, y: (round((x - X0) / (X1 - X0), 4), round((y - Y0) / (Y1 - Y0), 4)); L = []; names = [(n, g, b[2], b[3]) for b in B for n, g in [OWN.get(b[0], (None, 0))] if n] + AT
 MOVE = {'Uris Hall': (0, 100), 'Buell Hall': (59, -34), 'Computer Science': (99, 160), 'Knox Hall': (-194, 226), 'Milbank Hall': (-194, 190), 'Casa Hispanica': (-237, -128)}
 for g in range(4):
