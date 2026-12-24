@@ -69,7 +69,7 @@ void floraLawns(World& w) {
     // the tubs of cast stone at the hedge of the west walk at the northern end belongs to the cold half (1336); the other stands there in September too (1326)
     for (vec2 q : {vec2{-53.80f, 63.05f}}) { onlyIn(w, "st_tub", false, q.x, q.y, .5f); onlyIn(w, "hedge_card", false, q.x, q.y, .75f); }
     // the bed at the foot of the terrace wall before Dodge reaches three metres into the lawn, narrower to the east (1634, 1654 to 1662)
-    for (int j = 0; j < 4; j++) for (float x = -84.4f + .3f * float(j & 1); x < (j < 2 ? -76.9f : j == 2 ? -78.2f : -80.2f); x += .84f) flora(w, "laurel", x + g.range(-.1f, .1f), -59.75f + .86f * float(j) + g.range(-.1f, .1f), g.range(.86f, 1.04f) - .08f * float(j), g.range(.54f, .64f), {232, 240, 200});
+    for (int j = 0; j < 4; j++) for (float x = -82.9f + .3f * float(j & 1); x < (j < 2 ? -76.9f : j == 2 ? -78.2f : -80.2f); x += .84f) flora(w, "laurel", x + g.range(-.1f, .1f), -59.75f + .86f * float(j) + g.range(-.1f, .1f), g.range(.62f, .78f) - .05f * float(j), g.range(.54f, .64f), {206, 214, 178});
     // the tub under Lerner's glass bricks: a small tree of flat green tiers, bare twigs in winter (184 to 188)
     { vec3 p = G(-67.0f, -195.34f); if (const int b = w.proto("bin_square"); b >= 0) for (auto& i : w.inst[size_t(b)]) if (i.p.x > -69 && i.p.x < -64 && std::fabs(i.p.y + 195.34f) < 1) p = i.p;      /* it grows wherever b_lerner.cpp has set the tub */
       flora(w, "tubdogwood", p.x, p.y, 2.60f, 1.40f, {}, p.z + .95f); if (const int k = w.proto("shrub_open_0"); k >= 0) { if (w.proto("shrub_open_0_cold") < 0) { Proto q = w.protos[size_t(k)]; q.name = "shrub_open_0_cold"; w.addProto(std::move(q)); } w.put("shrub_open_0_cold", {p.x, p.y, p.z + .95f}, 1, 0, 0, {}, 1.35f); } }

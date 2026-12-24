@@ -15,6 +15,8 @@ void floraPlaza(World& w) {
     struct Tub { const char* sp; float x, y, h, r; bool ivy = false; }; Rng g(850); for (const char* n : {"rv_mat0", "rv_mat1"}) if (const int k = w.proto(n); k >= 0 && w.proto(std::string(n) + "_warm") < 0) { Proto q = w.protos[size_t(k)]; q.name = std::string(n) + "_warm"; w.addProto(std::move(q)); }
     // tubs that stand where the drone saw them, with what grows in them in summer
     for (const Tub& t : {Tub{"purplevase", 178.7f, -1.0f, 1.85f, .95f}, {"greenvase", 179.0f, 10.8f, 2.0f, .62f}, {"greenvase", 201.3f, 10.6f, 2.0f, .85f}, {"purplevase", 201.3f, -2.0f, 1.75f, .80f}, {"greenvase", 184.95f, -19.15f, 1.6f, .7f}, {"purplevase", 191.8f, -19.15f, 1.6f, .7f}, {"greenvase", 197.65f, -19.2f, 1.6f, .7f}}) { clearBed(w, t.x - .7f, t.y - .7f, t.x + .7f, t.y + .7f); flora(w, t.sp, t.x, t.y, t.h, t.r, {}, D + .73f); }
+    // the row on the south side of Pulitzer's walk: loose green shrubs in the tubs under ivy, dark purple ones in the others (sept 108 to 118)
+    { int k = 0; for (float x : {-58.12f, -61.75f, -65.42f, -68.85f, -72.45f}) { both(w, false, {x, -145.82f}, .5f, {"sw_magnolia0", "sw_magnolia1"}); const float z = w.groundZ(x, -145.82f) + .84f; flora(w, k & 1 ? "purplevase" : "greenvase", x, -145.82f, k == 1 ? 1.95f : 1.6f + .1f * float(k % 3), k == 1 ? 1.05f : .80f + .06f * float(k % 3), {}, z); k++; } }
     // tubs that had gone from their winter places
     for (vec2 q : {vec2{183.0f, 14.5f}, vec2{195.2f, 14.5f}, vec2{193.5f, -4.25f}, vec2{185.1f, -4.25f}, vec2{171.6f, -1.6f}}) { both(w, false, q, 1.0f, TUB); clearBed(w, q.x - .7f, q.y - .7f, q.x + .7f, q.y + .7f); }
     // and stood out on the open plaza
