@@ -34,7 +34,7 @@ void main() {
         if (!gl_FrontFacing) a = mix(a, vec3(dot(a, vec3(.3, .6, .1))), .25) * 1.18;
     }
     if (sp == 0 && vK != 2 && vK != 3) a *= mix(vec3(1.), mix(vec3(.52, .60, .90), vec3(.40, .48, .90), SUNNY), uHour.w);      // at dated hours the whorls are a deep, dull green, in the sun (photograph of 26 March) as under cloud (film of 8 October, 2210 s)
-    o0 = vec4(sqrt(sat3(a)), ao); o1 = vec4(octEnc(N), rough, 2. / 3.); o2 = vec4(0., 0., 0., sun);
+    o0 = vec4(sqrt(sat3(a)), ao); o1 = vec4(octEnc(N), rough, 2. / 3.); o2 = vec4(vK == 2 ? vec3(0.) : a * vec3(.52, .66, .15) * (sp == 0 ? 1. : .5) * (vK == 0 ? 1. - .6 * vR.w * exp(-vL.x * vL.x * 160.) : .8), sun);
 #ifdef MATID
     o0 = vec4(float(IVY + 1) / 255., N * .5 + .5);
 #endif

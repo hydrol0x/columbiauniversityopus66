@@ -153,3 +153,5 @@ wf_bench_long
 rp_settee
 rp_settee_long
 subway_110
+goetze_paving
+exedra_paving
