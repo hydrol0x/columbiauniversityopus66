@@ -25,8 +25,8 @@ void main() {
     }
     if (post) bed = bowl ? vec3(.16, .055, .035) : vec3(.105, .070, .048);
     // the waves gather the sun's light on the stone into a net of bright lines
-    if (uSunCol.w > 0.) { vec2 sd = uSunDir.xy / max(uSunDir.z, .15); sd *= .75 / sqrt(1. + .44 * dot(sd, sd)); vec3 q = waveAt(b + sd * depth, max(0., log2(foot / uCell.y))); float k = 1. + .27 * depth * q.z; bed *= mix(1., clamp(1. / max(k, .22), .55, 2.5), SUNNY); }
-    vec3 alb = bed * exp(-way * vec3(1.5, .35, .55)) * (1. - .02 - .98 * pow(1. - max(dot(N, -I), 0.), 5.)); alb = mix(alb, vec3(.20, .22, .20), .10 * (1. - exp(-way * 3.)));      // a little milk of lime
+    if (uSunCol.w > 0.) { vec2 sd = uSunDir.xy / max(uSunDir.z, .15); sd *= .75 / sqrt(1. + .44 * dot(sd, sd)); vec3 q = waveAt(b + sd * depth, max(0., log2(foot / uCell.y))); float k = 1. + .36 * depth * q.z; bed *= mix(1., clamp(1. / max(k, .22), .55, 3.2), SUNNY); }
+    vec3 alb = bed * exp(-way * vec3(1.5, .35, .55)) * (1. - .02 - .98 * pow(1. - max(dot(N, -I), 0.), 5.)); alb = mix(alb, vec3(.20, .22, .20), .05 * (1. - exp(-way * 3.)));      // a little milk of lime
     float lost = uPool.w * (1. - exp2(-1.4 * lod)), rough = sqrt(sqrt(.0000065 + min(2. * lost, .012)));      // waves smaller than a pixel make it duller
     o0 = vec4(sqrt(sat3(alb)), 1.); o1 = vec4(octEnc(N), clamp(rough, .05, .113), 0.); o2 = moved(vNow, vWas, 1.); o2.a -= 2.;      // below -2.5: water, which taa.frag forgets quickly and which gives back 2 % (light.frag)
 }
