@@ -10,7 +10,11 @@ out vec3 vUV; flat out vec2 vK;
 void main() {
     int row = int(iRow + .5); ivec4 b = ivec4(aB + .5) * 3; vec4 A = vec4(0), B = vec4(0), C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
-    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(aP, 1.); vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; vUV = vec3(aUV, aX.z / 255.);
+    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(aP, 1.);
+#ifndef SHADOW
+    p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
+#endif
+    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; vUV = vec3(aUV, aX.z / 255.);
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
