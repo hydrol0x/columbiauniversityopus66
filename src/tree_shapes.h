@@ -115,8 +115,20 @@ static const Shape kShapes[] = {
     {"lwP", -93.0f, -50.5f, "oak", 0.9f, 27.2f, 10.4f, 4.8f, 3.2f, -3.7f, ""},
     {"phS", 92.7f, -52.7f, "spread", 0.71f, 18.6f, 9.3f, 2.8f, -2.6f, -2.0f, ""},
     {"fuC", -72.5f, -185.0f, "cherry", 0.3f, 4.7f, 3.1f, 0.9f, 0.0f, 0.0f, ""},
-    {"fhS", 57.0f, -12.2f, "fan", 0.64f, 9.4f, 5.0f, 1.0f, -1.6f, -0.7f, ""},
-    {"fhN", 57.4f, 10.9f, "fan", 0.56f, 9.8f, 5.4f, 1.5f, -1.8f, -1.5f, ""},
+    {"fhS", 57.0f, -12.2f, "fan", 0.64f, 9.4f, 5.0f, 2.3f, -1.6f, -0.7f, ""},
+    {"fhN", 57.4f, 10.9f, "fan", 0.56f, 9.8f, 5.4f, 1.9f, -1.8f, -1.5f, ""},
+    {"dwS", 47.2f, -19.0f, "front", 0.33f, 8.2f, 5.2f, 1.7f, 0.0f, 0.0f, ""},      // feet and outlines from here on crossed in the film itself: sept 1064 and 1070
+    {"sfW", -57.0f, -152.5f, "maple", 0.42f, 13.6f, 6.6f, 2.2f, 0.2f, 0.0f, ""},      // 98 and 104
+    {"sfS", -57.5f, -183.0f, "maple", 0.44f, 14.8f, 6.0f, 2.5f, 0.0f, 0.0f, ""},      // 148 and 158
+    {"sfE", 53.6f, -196.5f, "maple", 0.46f, 11.0f, 5.7f, 1.3f, 0.2f, 0.2f, ""},      // 290 and 296
+    {"sfC", 53.5f, -211.4f, "cherry", 0.24f, 5.1f, 3.7f, 1.3f, 0.2f, 0.2f, ""},      // 294 to 300
+    {"waM", 80.6f, -223.0f, "maple", 0.46f, 14.4f, 6.0f, 2.2f, 0.0f, 0.0f, ""},      // 316 to 340
+    {"doC", -71.4f, -150.9f, "cherry", 0.22f, 4.7f, 3.4f, 1.0f, -0.3f, 0.0f, ""},      // 112, 146 and 148
+    {"jjA", 52.4f, -222.8f, "acer", 0.28f, 6.7f, 4.3f, 2.4f, 0.0f, 0.0f, ""},      // 296 to 308
+    {"jjB", 52.7f, -231.7f, "acer", 0.24f, 6.8f, 3.8f, 2.2f, 0.0f, 0.0f, ""},      // 308 to 316: thin, over John Jay's rails
+    {"buL", -44.4f, -216.8f, "locust", 0.44f, 17.6f, 7.0f, 4.8f, -3.2f, -2.0f, ""},      // the corner of Butler, 210 to 220: a leaning honey locust, a low green one behind it, a thin one of many stems
+    {"buG", -44.4f, -221.3f, "maple", 0.21f, 7.5f, 3.1f, 1.1f, 0.2f, 0.0f, ""},
+    {"buM", -42.3f, -210.7f, "crab", 0.12f, 4.0f, 1.9f, 0.6f, 0.0f, 0.0f, ""},
 };
 // Whose crown is drawn into its outline once it is grown (Grow::settle): sizes and leans of these come from the lidar and from their shade.
 static bool settled(const Shape& f) { static const char* const all = " plG plP1 plP2 plP3 plP4 plP5 plP6 plSW plSE haE haP haL haM haR soB fuE fuV fuR leE eaV eaS buA buC keK "; return !*f.limbs || std::strstr(all, f.id); }

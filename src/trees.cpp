@@ -68,7 +68,7 @@ static const Leafage kLeafage[] = {{0, 0, 2, .52f, .32f, 1, 1}, {1, 0, 1, .46f, 
 struct Correct { vec2 at, to; float in; const char* sp; };
 static const Correct kCorrect[] = {
     {{-65.6f, -54.4f}, {-67.05f, -52.2f}, 40, "Red Oak|=Late Oak"}, {{-97.3f, -34.2f}, {-97.3f, -34.2f}, 9, "Old Japanese Maple|h5.0 =Norway Maple"}, {{-97.2f, -44.1f}, {-97.2f, -44.1f}, 9, "Old Japanese Maple|h5.3 =Norway Maple"},      // sept 1662, 1564
-    {{80.f, -222.2f}, {82.f, -222.8f}, 17, "Lawn Maple|h10 =Norway Maple"},      // sept 336: one old wide maple before Wallach
+    {{80.f, -222.2f}, {80.6f, -223.f}, 18, "Lawn Maple|h14 =Norway Maple"},      // sept 336: one old wide maple before Wallach
     {{80.85f, -157.f}, {80.2f, -159.6f}, 20, "American Elm"}, {{80.2f, -165.6f}, {80.2f, -168.1f}, 25, "American Elm"}, {{94.4f, -163.f}, {91.3f, -159.2f}, 24, "American Elm"}, {{92.f, -168.9f}, {90.9f, -168.6f}, 20, "American Elm"},      // before John Jay: feet crossed from sept 376 to 428, each stands within 0.5 m of a trunk in the lidar
     {{30.5f, 60.5f}, {32.4f, 58.f}, 27, "Old Planetree"}, {{73.2f, -153.2f}, {71.7f, -156.f}, 23, "Gnarled Elm"}, {{65.5f, -150.f}, {63.6f, -148.7f}, 34, "Old Planetree"}, {{-90.2f, -182.6f}, {-85.7f, -183.6f}, 33, "American Elm"}, {{-64.7f, 55.3f}, {-61.2f, 56.5f}, 36, "American Elm"}, {{-79.5f, 54.7f}, {-75.2f, 55.6f}, 24, "American Elm"},      // the same way: sept 384 to 428, 158 and 168, 1290 to 1336, 1168 to 1194
     {{-81.2f, 39.2f}, {-81.9f, 39.3f}, 38, "Old Planetree|h25 =Late Plane"},      // foot and low limb crossed from sept 1422 to 1428
@@ -76,7 +76,9 @@ static const Correct kCorrect[] = {
     {{-70.05f, -9.9f}, {-70.05f, -9.9f}, 4, "Laceleaf Maple|h2.4 =Norway Maple"},      // sept 1526: a hanging umbrella of thread-fine yellow-green leaves
     {{-20.5f, 52.4f}, {-20.5f, 52.4f}, 9, "Dogwood|h4.6"},      // sept 1232: a low bronze-green one; the crimson plum of the older films is gone
     {{33.4f, -12.6f}, {33.4f, -9.5f}, 5, "Katsura|h4.1 =Late Plane"}, {{33.7f, -6.6f}, {}, 0, nullptr}, {{32.7f, 8.4f}, {33.4f, 9.5f}, 7, "Dogwood|h4.7"},                                                                                          // sept 1138: beside Low, a slim one by the lamp and a wide one north of the bench
-    {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"}, {{9e3f, 41.18f}, {-67.1f, -195.1f}, 3, "Dogwood|h2.6"}};                                                                             // sept 1486: three before the west wall; 188: one in the tub before Lerner Hall
+    {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"}, {{9e3f, 41.18f}, {-67.1f, -195.1f}, 3, "Dogwood|h2.6"},                                                                             // sept 1486: three before the west wall; 188: one in the tub before Lerner Hall
+    {{48.7f, 18.6f}, {48.7f, 18.6f}, 6, "Dogwood|h5.2"}, {{50.8f, -17.9f}, {47.2f, -19.f}, 13, "Dogwood|h8"},      // a low one beside the hornbeam in lidar and film (1084, 1130), none of 13 m; foot crossed from 1064 and 1070
+    {{58.5f, -211.f}, {53.5f, -211.4f}, 10, "Dogwood|h5.1"}, {{-73.f, -151.4f}, {-71.4f, -150.9f}, 9, "Yoshino Cherry|h4.7"}};      // sept 294 to 300; 112 to 148
 void correctTrees(std::vector<Tree>& T) {
     for (auto& c : kCorrect) { if (c.at.x > 8e3f) { T.push_back({{c.to.x, c.to.y, c.at.y}, c.in * .0254f, c.sp}); continue; }
         for (size_t k = 0; k < T.size(); k++) if (std::fabs(T[k].p.x - c.at.x) < .3f && std::fabs(T[k].p.y - c.at.y) < .3f) { if (!c.sp) T.erase(T.begin() + long(k)); else { T[k].p.x = c.to.x; T[k].p.y = c.to.y; T[k].dbh = c.in * .0254f; T[k].species = c.sp; } break; } }
