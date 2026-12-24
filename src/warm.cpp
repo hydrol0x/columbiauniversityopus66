@@ -1,6 +1,6 @@
 // The first start on a machine: compiling the programs for all classes of materials (matclass.cpp) can take a minute. So walking begins with the one program that knows every material, and a second context, which shares textures,
 // buffers and programs with the window, compiles the others beside it. Drivers finish a program only when it first draws, so each draws one triangle there that no pixel can pass, into a small picture of the same formats. Each is
-// put to use when it is ready, a few frames apart. The programs that every picture needs are made the same way while the world is being built (warmFirst). Both ways draw the same picture. At later starts the programs come from the driver's cache or ours (progFile in render.cpp), and all this is over in a moment.
+// put to use when it is ready, a few frames apart. The programs that every picture needs are made the same way while the world is being built (warmFirst); meanwhile this thread draws only the picture of the start, and sends nothing before warmWait(). Both ways draw the same picture. At later starts the programs come from the driver's cache or ours (progFile in render.cpp), and all this is over in a moment.
 #include "load.h"
 #include "matclass.h"
 #include "render.h"
