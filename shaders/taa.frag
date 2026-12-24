@@ -6,7 +6,7 @@ vec4 catmull(sampler2D t, vec2 uv) { vec2 sz = vec2(textureSize(t, 0)), p = uv *
 // Fewer pixels are drawn than shown. Every frame's pixels lie elsewhere (uJit); each shown pixel gathers those that fall near its middle and adds them to what the frames before left there, by their weight.
 // a: the weight that has come together. A pixel that was just uncovered has none and starts with what is drawn there; one at rest ends as sharp as if all pixels had been drawn.
 uniform vec4 uOut, uKeep; uniform vec2 uWide;
-void main() {
+void gather() {
     vec2 px = uRes.zw, at = (vUV - uJit.xy * .5) * uRes.xy, c0 = floor(at), r = uOut.xy * px; vec3 m1 = vec3(0), m2 = vec3(0), c = vec3(0), cm = vec3(0); float dm = 1., w = 0., wm = 0.; vec2 duv = vUV; ivec2 hi_ = ivec2(uRes.xy) - 1;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
         vec2 t = c0 + vec2(x, y) + .5; ivec2 i = clamp(ivec2(t), ivec2(0), hi_); vec3 s = yc(tm(texelFetch(uCur, i, 0).rgb)); vec2 e = (t - at) * r; vec2 k = exp(-uWide * dot(e, e)); c += s * k.x; w += k.x; cm += s * k.y; wm += k.y; m1 += s; m2 += s * s;
@@ -19,7 +19,7 @@ void main() {
     o = vec4(itm(max(vec3(0), rg(mix(h, c, w / (W + w))))), W + w);
 }
 #else
-void main() {
+void gather() {
     vec2 px = uRes.zw; vec3 c = texture(uCur, vUV).rgb; if (uAccum >= 0.) { vec3 h = texture(uHist, vUV).rgb; o = vec4(uAccum < .5 ? c : itm(mix(tm(h), tm(c), 1. / (uAccum + 1.))), 1.); return; }
     vec3 m1 = vec3(0), m2 = vec3(0); float dm = 1.; vec2 duv = vUV; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 u = vUV + vec2(x, y) * px; vec3 s = yc(tm(texture(uCur, u).rgb)); m1 += s; m2 += s * s; float d = texture(uDepth, u).r; if (d < dm) { dm = d; duv = u; } }
     m1 /= 9.; m2 /= 9.; vec3 sd = sqrt(max(vec3(0), m2 - m1 * m1)); vec3 wp = worldPos(duv, dm); vec4 q = uPrevVP * vec4(wp, 1.), q0 = uCurVP * vec4(wp, 1.); vec2 vel = q0.xy / q0.w - q.xy / q.w; { vec4 g = texelFetch(uG2, ivec2(duv * uRes.xy), 0); if (g.a < 0.) vel = g.xy; } vec2 pu = vUV - vel * .5; if (any(lessThan(pu, vec2(0))) || any(greaterThan(pu, vec2(1)))) { o = vec4(c, 1); return; }
@@ -27,3 +27,5 @@ void main() {
     vec3 cc = yc(tm(c)); float al = mix(.06, .14, sat(mv * .15)); o = vec4(itm(max(vec3(0), rg(mix(h, cc, al)))), 1.);
 }
 #endif
+// Everything after this, and every frame to come, is made from this picture: one pixel that is no number would spread through glare and exposure and leave the screen black for good. It is left out here, whichever pass it came from.
+void main() { gather(); if (any(equal(floatBitsToUint(o) & uvec4(0x7f800000u), uvec4(0x7f800000u)))) o = vec4(0.); }
