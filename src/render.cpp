@@ -34,7 +34,11 @@ uint32_t rgb9e5(vec3 c) { float m = std::max(c.x, std::max(c.y, c.z)); if (m < 1
 vec3 unrgb9e5(uint32_t v) { float s = std::ldexp(1.f, int(v >> 27) - 24); return {(v & 511) * s, (v >> 9 & 511) * s, (v >> 18 & 511) * s}; }
 bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int st) {   // planar + delta + deflate
     std::vector<uint8_t> t(raw.size()); size_t n = raw.size() / st; for (int k = 0; k < st; k++) for (size_t i = 0; i < n; i++) t[k * n + i] = uint8_t(raw[i * st + k] - (i ? raw[(i - 1) * st + k] : 0));
-    int len = 0; uint8_t* z = stbi_zlib_compress(t.data(), int(t.size()), &len, 9); FILE* f = fopen(path.c_str(), "wb"); if (!f || !z) return false; uint32_t h[2] = {uint32_t(raw.size()), uint32_t(st)}; fwrite(h, 4, 2, f); fwrite(z, 1, len, f); fclose(f); free(z); return true;
+    int len = 0; uint8_t* z = stbi_zlib_compress(t.data(), int(t.size()), &len, 9); const std::string part = path + ".new"; FILE* f = fopen(part.c_str(), "wb"); if (!f || !z) { if (f) fclose(f); free(z); return false; } uint32_t h[2] = {uint32_t(raw.size()), uint32_t(st)}; bool good = fwrite(h, 4, 2, f) == 2 && fwrite(z, 1, size_t(len), f) == size_t(len); good = fclose(f) == 0 && good; free(z);      // whole or not at all: whoever reads the old file meanwhile keeps it
+#ifdef _WIN32
+    if (good) remove(path.c_str());
+#endif
+    if (good && rename(part.c_str(), path.c_str()) == 0) return true; remove(part.c_str()); fprintf(stderr, "%s could not be written\n", path.c_str()); return false;
 }
 bool packRead(const std::string& path, std::vector<uint8_t>& raw) {
     std::vector<uint8_t> d; if (!readFile(path, d) || d.size() < 8) return false; uint32_t h[2]; memcpy(h, d.data(), 8); int len = 0; char* t = stbi_zlib_decode_malloc((char*)d.data() + 8, int(d.size() - 8), &len); if (!t || len != int(h[0])) return false;
