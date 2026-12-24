@@ -191,6 +191,16 @@ for surf, zone, g in reversed(C.S):
 streetcut = unary_union([s[2] for s in C.S if s[1] != "law"]).difference(C.PAVE).buffer(0)
 stairs = unary_union([box(*s["r"]) for s in C.STAIRS])
 layers = [(s, z, g.difference(stairs)) for s, z, g in layers]
+# strips of panel narrower than .6 m between a brick band and a kerb are not poured: the band runs on to the kerb (drone2:346)
+_L = []
+for s, z, g in layers:
+    if s == "panel":
+        h = g.difference(g.buffer(-.31, join_style=2).buffer(.32, join_style=2)); bits = [q for q in getattr(h, "geoms", [h]) if q.geom_type == "Polygon" and q.area > .02 and q.buffer(-.02).area > 0]
+        if bits:
+            for q in bits: x0, y0, x1, y1 = q.bounds; _L.append(("bandx" if y1 - y0 > x1 - x0 else "bandy", z, q))
+            g = g.difference(unary_union(bits))
+    _L.append((s, z, g))
+layers = _L
 road_ = road.difference(streetcut).difference(BW.NOSES)
 curb = road_.buffer(.18, join_style=2).difference(road_).difference(streetcut).intersection(DET)
 walk_ = walk.difference(streetcut).difference(curb)
