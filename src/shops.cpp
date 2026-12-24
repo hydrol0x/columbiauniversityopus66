@@ -123,7 +123,7 @@ void shopFloor(World& w, const ShopWall& S0) {
     ShopWall S = S0; S.z0 = std::min(S.z0, std::min(S.g0, S.g1) - .2f);
     parts(w); const Face& F = S.f; const float len = F.len; const int side = sideOf(F); auto& m = w.st; Rng g(uint64_t(S.bin) * 13 + uint64_t(side) * 5 + 3); std::vector<Unit> U;
     for (auto& l : laid()) if (l.bin == S.bin && l.side == side && len > 14) for (auto& u : l.u) { if (u.a < len - .4f) { U.push_back(u); U.back().b = std::min(u.b, len - .3f); } if (u.L) for (auto& n : named(w)) if (n.L == u.L) n.used = true; }
-    if (U.empty() && (side == 0 || side == 2)) {      // round the corner: the window of the corner shop, then the flats and their door
+    if (U.empty() && !S.row && (side == 0 || side == 2)) {      // round the corner: the window of the corner shop, then the flats and their door
         const bool left = std::fabs(std::fabs(F.o.x) - 141.5f) < std::fabs(std::fabs(fp(F, len, 0, 0).x) - 141.5f); vec3 c = fp(F, left ? 0 : len, 0, 0); const Look* L = nullptr; float bd = 9; for (auto& n : named(w)) if (float d = length(n.p - vec2{c.x, c.y}); d < bd) { bd = d; L = n.L; }
         float u = .5f; auto add = [&](float ww, char k, const Look* q) { float a = left ? u : len - u - ww; U.push_back({a, a + ww, k, q}); u += ww; }; if (L && len > 5) { add(std::min(L->w, 5.2f), 's', L); u += 1.2f; } int n = std::max(0, int((len - u) / 3.1f)), dk = n > 3 ? n / 2 : -1; float st = n ? (len - u) / n : 0, u0 = u; for (int k = 0; k < n; k++) { u = u0 + st * k + (st - (k == dk ? 2.f : 1.3f)) / 2; k == dk ? add(2.0f, len > 20 ? 'D' : 'd', nullptr) : add(1.3f, 'h', nullptr); } std::sort(U.begin(), U.end(), [](const Unit& a, const Unit& b) { return a.a < b.a; }); }
     else if (U.empty()) {      // by the places of the shops in the map
