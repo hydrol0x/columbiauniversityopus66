@@ -58,7 +58,7 @@ void main() {
         bool fr = abs(p.y - ax.x) < abs(p.y - ax.y); float t = floor(iE.w * 255. + .5) * 6.2831853 / 256., tc = cos(t), ts = sin(t); vec2 q = p.yz - vec2(fr ? ax.x : ax.y, ax.w); q = vec2(q.x * tc - q.y * ts, q.x * ts + q.y * tc); n.yz = vec2(n.y * tc - n.z * ts, n.y * ts + n.z * tc);
         float low = max(0., ax.w * -.965 - q.y); q.y += low; p.x += sign(p.x) * low * .5 * step(.5, abs(n.x)); if (fr) { float xc = sign(p.x) * CX[uCar], sc = cos(steer), ss = sin(steer), x = p.x - xc; p.x = xc + x * sc - q.x * ss; q.x = x * ss + q.x * sc; n.xy = vec2(n.x * sc - n.y * ss, n.x * ss + n.y * sc); } p.yz = q + vec2(fr ? ax.x : ax.y, ax.w); ln = n; }
   #endif
-    if (uCar > 0) { p *= iS.z; L = p; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
+    if (uCar > 0) { L = p; p *= iS.z; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
     else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p;
   #if KIND == 0
         if (mat == FABRICM && aE.w > .92 && aE.w < .94) {      // iS.x: from the middle of the pole to the cloth
@@ -110,6 +110,9 @@ void main() {
     vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
     gl_Position = uLVP * vec4(p, 1.);
+  #if defined(INST) && KIND == 3
+    if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
+  #endif
 #else
     float cov = 1.;
   #ifdef INST
