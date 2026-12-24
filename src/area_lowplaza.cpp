@@ -293,8 +293,8 @@ void brass(World& w, const std::vector<vec3>& top, const std::vector<vec3>& feet
     rk::brassPath(w, top, feet);
     for (size_t k = 0; k + 1 < top.size(); k++) colQuad(w, top[k] - vec3{0, 0, .95f}, top[k + 1] - vec3{0, 0, .95f}, top[k + 1], top[k]);
 }
-void yew(World& w, vec2 c, float r, float h) {                            // a broad dark holly beside each urn, seen from above and below at 272 and 282
-    float z = w.groundZ(c.x, c.y); plant(w, "holly", c.x, c.y, r * 1.02f, h, {196, 206, 204}); const float o = c.x < 0 ? -1.f : 1.f; for (int k = 0; k < 9; k++) { const float x = c.x + o * (r * .75f + .30f * k), y = c.y - r * (.9f - .05f * k) + .55f * (k % 3); plant(w, k % 4 == 3 ? "juniper" : "lilyturf", x, y, .40f + .04f * (k % 3), .26f + .05f * (k & 1), {176, 190, 176}); }
+void yew(World& w, vec2 c, float r, float h) {                            // a broad dark ball beside each urn, clipped lower by September 2026 than in the film of the tour (sept 532, 570)
+    float z = w.groundZ(c.x, c.y); plant(w, "yewball", c.x, c.y, r, h, {176, 178, 180}); const float o = c.x < 0 ? -1.f : 1.f; for (int k = 0; k < 9; k++) { const float x = c.x + o * (r * .75f + .30f * k), y = c.y - r * (.9f - .05f * k) + .55f * (k % 3); plant(w, k % 4 == 3 ? "juniper" : "lilyturf", x, y, .40f + .04f * (k % 3), .26f + .05f * (k & 1), {176, 190, 176}); }
     for (int k = 0; k < 8; k++) { float a = k * PI / 4, e = a + PI / 4; vec3 A{c.x + r * std::cos(a), c.y + r * std::sin(a), z}, B{c.x + r * std::cos(e), c.y + r * std::sin(e), z}, U{0, 0, 2.5f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
 // the yard between the wall and Kent: paved like the terrace, shut off by an iron fence whose end fans out over the parapet (kid 2096 and 2100, tour 1252)
@@ -330,7 +330,7 @@ void build(World& w) {
     for (float x : {-22.84f, 21.04f}) { std::vector<vec3> t, f; const float zt = w.groundZ(x, -119.9f), zb = w.groundZ(x, -123.9f); auto Z = [&](float y) { return std::min(zt, mixf(zb, zt, (y + 123.75f) / 2.95f)) + .90f; }; t = {{x, -119.95f, zt + .88f}, {x, -120.0f, zt + .90f}, {x, -120.80f, zt + .90f}, {x, -123.20f, Z(-123.20f)}, {x, -123.28f, Z(-123.28f) - .02f}}; for (float y : {-120.22f, -120.80f, -121.55f, -122.30f, -123.02f}) f.push_back({x, y, w.groundZ(x, y) - .03f}); brass(w, t, f); }
     // College Walk steps: one brass rail down each side
     for (float x : {-32.80f, 32.05f}) { std::vector<vec3> t, f; const float ya = -84.35f, yb = -88.75f; float za = w.groundZ(x, -84.0f), zb = w.groundZ(x, -89.3f); auto Z = [&](float y) { return mixf(zb, za, clampf((y + 89.0f) / 4.8f, 0, 1)) + .92f; }; t = {{x, ya + .42f, Z(-84.2f) - .02f}, {x, ya + .05f, Z(-84.2f)}, {x, yb + .15f, Z(yb)}, {x, yb - .15f, Z(yb) - .02f}}; for (int k = 0; k < 5; k++) { float y = mixf(ya + .1f, yb + .15f, k / 4.f); f.push_back({x, y, w.groundZ(x, y) - .03f}); } brass(w, t, f); }
-    yew(w, {-23.75f, -51.95f}, 1.15f, 3.9f); yew(w, {22.75f, -51.95f}, 1.15f, 3.7f);
+    yew(w, {-23.75f, -51.95f}, 1.02f, 2.15f); yew(w, {22.75f, -51.95f}, 1.02f, 2.10f);
 }
 }  // namespace
 static Own reg({}, build, 1);

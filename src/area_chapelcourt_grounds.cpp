@@ -181,7 +181,7 @@ void lawnCourt(World& w) {
       m.box({x - .03f, y - .30f, z + 2.55f}, {x + .03f, y + .30f, z + 2.61f}, M_IRON); for (int e = -1; e <= 1; e += 2) m.box({x - .07f, y + e * .36f - .09f, z + 2.50f}, {x + .07f, y + e * .36f + .09f, z + 2.67f}, M_IRON); }
     m.tint = {};
     // weeping evergreen on the south lawn
-    plant(w, "weeping", 60.4f, -55.3f, 3.9f, 3.8f, {255, 255, 255});
+    plant(w, "weeping", 60.0f, -55.6f, 2.5f, 3.0f, {255, 255, 255});
 }
 }
 // a square tub hung with ivy and the bare shrub standing in it
