@@ -58,11 +58,12 @@ void westRamp(World& w) {
 }
 // open parasol of dark green cloth over a table: eight ribs, a small cap, the edge hanging a hand down (1375)
 void parasol(World& w, float x, float y, float a0) {
-    MeshBuilder& m = w.st; const float z = w.groundZ(x, y); m.frame({x, y, z}, a0); m.tint = {150, 152, 150}; m.cyl({0, 0, 0}, {0, 0, 2.52f}, .019f, .019f, 10, M_ALU); m.tint = {40, 40, 42}; m.cyl({0, 0, 0}, {0, 0, .10f}, .22f, .20f, 18, M_IRON);
+    if (w.proto("mc_parasol") < 0) { MeshBuilder m; m.tint = {150, 152, 150}; m.cyl({0, 0, 0}, {0, 0, 2.52f}, .019f, .019f, 10, M_ALU); m.tint = {40, 40, 42}; m.cyl({0, 0, 0}, {0, 0, .10f}, .22f, .20f, 18, M_IRON);
     const Tint C{22, 58, 46}; auto P = [](int k, float r, float h) { const float t = k * PI / 4; return vec3{r * std::cos(t), r * std::sin(t), h}; };
     for (int k = 0; k < 8; k++) { const vec3 a = P(k, 1.32f, 2.02f), b = P(k + 1, 1.32f, 2.02f), a1 = P(k, .66f, 2.33f), b1 = P(k + 1, .66f, 2.33f), t{0, 0, 2.55f}, d{0, 0, -.13f}; const vec3 mid = (a + b) * .5f + vec3{0, 0, .035f}, u{0, 0, -.006f}; m.tint = C;
         m.poly({a, mid, b1, a1}, M_FABRIC); m.poly({mid, b, b1}, M_FABRIC); m.poly({a1, b1, t}, M_FABRIC); m.poly({a1 + u, b1 + u, b + u, a + u}, M_FABRIC); m.poly({a1 + u, t + u, b1 + u}, M_FABRIC); m.quad(a + d, b + d, b, a, M_FABRIC); m.quad(b + d, a + d, a, b, M_FABRIC); m.tint = {120, 122, 120}; m.tube({P(k, .03f, 2.46f), P(k, .66f, 2.30f), P(k, 1.31f, 2.00f)}, .006f, 5, M_ALU); }
-    m.tint = C; m.lathe({{.0f, 2.60f}, {.10f, 2.575f}, {.16f, 2.54f}}, 8, {0, 0, 0}, M_FABRIC); m.tint = {}; m.frame({0, 0, 0});
+    m.tint = C; m.lathe({{.0f, 2.60f}, {.10f, 2.575f}, {.16f, 2.54f}}, 8, {0, 0, 0}, M_FABRIC); Proto Q; Q.name = "mc_parasol"; Q.nlod = 1; Q.dist[0] = 700; Q.radius = 2.9f; Q.lod[0].v = m.v; Q.lod[0].i = m.i; w.addProto(std::move(Q)); }
+    w.put("mc_parasol", {x, y, w.groundZ(x, y)}, a0);
 }
 // three dome cameras on short bent arms at two and a half metres, one small box behind each, and a flood light at the foot
 void postCameras(World& w, vec2 q) {
