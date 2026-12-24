@@ -116,8 +116,8 @@ void build(World& w) {
 Own reg({}, build, 1);
 }
 int kindThere(int k) { return fallback(k); } float kerbAt(vec2 c, vec2 n, float far) { return kerbs.hit(c, n, far); } bool roadAt(vec2 p) { return M.on(p.x, p.y); } Tint tintOf(int k, Rng& g) { return colourOf(k, g); }
-bool laneAt(const Rd& r, vec2 c, vec2 d, int lane, float& x) {
+bool laneAt(const Rd& r, vec2 c, vec2 d, int lane, float& x, float other) {      // other: how far to the left the opposite direction runs; where only paint parts the two each keeps to its half
     vec2 n{d.y, -d.x}; float hr = kerbs.hit(c, n), hl = kerbs.hit(c, n * -1.f); if (hr > 17 || hl > 17) return false; auto edge = [&](float h, float s) { vec2 f = c + n * (s * (h + 4)); return h - (M.on(f.x, f.y) ? .5f : 2.35f); };      // room for parked cars, but none along a median
-    const float lo = r.oneway ? -edge(hl, -1) : .15f, hi = edge(hr, 1), wd = hi - lo; const int nl = std::max(1, int(wd / 2.95f)); if (wd < 2.3f) return false; x = lo + wd * (std::min(lane, nl - 1) + .5f) / nl;
+    const float lo = r.oneway ? -std::min(edge(hl, -1), other * .5f - .15f) : .15f, hi = edge(hr, 1), wd = hi - lo; const int nl = std::max(1, int(wd / 2.95f)); if (wd < 2.3f) return false; x = lo + wd * (std::min(lane, nl - 1) + .5f) / nl;
     if (float at; painted(c + n * x, d, at)) { if (at > 1e8f) return false; vec2 q = std::fabs(d.x) > .7f ? vec2{c.x, at} : vec2{at, c.y}; x = dot(q - c, n); } return true;
 }

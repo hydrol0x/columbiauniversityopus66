@@ -8,7 +8,7 @@ struct Kind { const char* n; float hl, hw, wf, wr, R; };      // model, half len
 extern const Kind KIND_OF[KINDS]; int kindThere(int k);          // k, or what stands in for it when there is no such model
 struct Spot { vec2 p, d; float hl; }; extern std::vector<Spot> parkedAt;
 float kerbAt(vec2 c, vec2 n, float far = 17); bool roadAt(vec2 p); Tint tintOf(int k, Rng& g);
-bool laneAt(const Rd& r, vec2 c, vec2 d, int lane, float& x);      // middle of that lane, metres to the right of the street's middle; lanes count from the middle outward
+bool laneAt(const Rd& r, vec2 c, vec2 d, int lane, float& x, float other = 1e9f);      // middle of that lane, metres to the right of the street's middle; lanes count from the middle outward
 const vec2 MORE_SIGNALS[] = {{-151.5f, -591.9f}, {-132.9f, -591.8f}, {134.5f, 727.f}};      // junctions with lights that the survey has none for: Broadway at 110th, Amsterdam at 125th
 struct Clear { float x0, y0, x1, y1; }; const Clear KEEP_CLEAR[] = {{-206, -104.5f, -168, -92}};      // no parked cars whose middle lies within: docks of the hire bicycles on 116th Street west of Broadway, north side (area_clutter.cpp)
 void trafficBuild(World& w); void trafficTrack(World& w, const std::vector<vec2>& p, float v, float gap, bool street, uint64_t seed);      // a way of its own (the parkway), with a car about every `gap` metres
