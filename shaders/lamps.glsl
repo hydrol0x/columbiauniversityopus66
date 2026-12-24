@@ -1,6 +1,10 @@
 // Light of the lamps at any hour: how a lamp throws it, and what stands in its way (src/lampshade.cpp lays the pictures of its surroundings into the maps of the sun, which are idle by then).
 // l2: first of its six pictures + 1024 x map, how far they have faded in, kind (1 lantern or globe, 2 street lamp that shines downward only), how far it reaches
 float hgMoon(float mu, float g) { float d = 1. + g * g - 2. * g * mu; return (1. - g * g) / (12.566 * d * sqrt(d)); }      // haze and thin cloud round the moon
+vec3 moonSky(vec3 D, float clear) {      // a grey ball lit by the sun from wherever that stands; thin cloud before it glows. clear: what the clouds let through
+    float m = dot(D, uMoon.xyz), l = 0.; vec3 e = D - uMoon.xyz * m; float r2 = dot(e, e) / (.00452 * .00452); if (m > 0. && r2 < 1.) { vec3 n = e / .00452 - uMoon.xyz * sqrt(1. - r2); l = clear * sqrt(sat(dot(n, uSunDir.xyz) * 1.2)) * smoothstep(1., .85, r2) * (.72 + .28 * smoothstep(-.3, .3, sin(n.x * 5. + 1.) * sin(n.z * 4. + n.y * 3.))); }
+    if (m > .7) l += (.5 - .5 * dot(uMoon.xyz, uSunDir.xyz)) * 6.4e-5 * (hgMoon(m, .90) * .5 + hgMoon(m, .6)) * mix(.10, 1., sat((1. - clear) * 3.) * smoothstep(0., .25, clear)); return vec3(1., .93, .80) * (uMoon.w * l);
+}
 float lampThrow(float kind, float down) {      // against a lamp that shines alike to all sides; down: 1 straight below
     return kind > 1.5 ? smoothstep(.02, .24, down) * mix(3.1, 1.2, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
 }

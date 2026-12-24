@@ -19,3 +19,5 @@ static const float kStars[][3] = {{6.752f, -16.72f, -1.46f}, {14.261f, 19.18f, -
 int starsAt(const Moment& m, vec4 out[48]) {      // direction, light in lux at the ground
     const double n = daysOf(m); int k = 0; for (auto& s : kStars) { const vec3 d = fromEquator(s[0] * 15 * DEG, s[1] * DEG, n); if (d.z < .08f) continue; out[k++] = {d.x, d.y, d.z, 2.5e-6f * std::pow(10.f, -.4f * s[2]) * std::exp(-.28f / d.z)}; } return k;
 }
+// 2500 cd/m2 at its brightest, three times as much here, like the lamps; the air near the horizon takes most of it
+vec4 Daylight::moon() const { if (!on) return {0, 0, 1, 0}; const float el = std::asin(sunAt(m).z) * 180 / PI; if (el >= 0) return {0, 0, 1, 0}; float ph; const vec3 M = moonAt(m, ph); return {M.x, M.y, M.z, M.z < 0 ? 0.f : 7.5e-3f * gain * std::exp(-.32f / std::max(.03f, M.z)) * smoothstep(0, -4, el)}; }

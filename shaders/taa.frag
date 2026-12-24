@@ -1,4 +1,4 @@
-in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uCur, uHist, uDepth; uniform float uAccum;
+in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uCur, uHist, uDepth, uG2; uniform float uAccum;
 vec3 yc(vec3 c) { return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0, -.5)), dot(c, vec3(-.25, .5, -.25))); } vec3 rg(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
 vec3 tm(vec3 c) { return c / (1. + max(c.r, max(c.g, c.b))); } vec3 itm(vec3 c) { return c / max(1e-4, 1. - max(c.r, max(c.g, c.b))); }
 vec4 catmull(sampler2D t, vec2 uv) { vec2 sz = vec2(textureSize(t, 0)), p = uv * sz, c = floor(p - .5) + .5, f = p - c; vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2; vec2 t0 = (c - 1.) / sz, t3 = (c + 2.) / sz, t12 = (c + w2 / w12) / sz; vec4 r = texture(t, vec2(t12.x, t0.y)) * w12.x * w0.y + texture(t, vec2(t0.x, t12.y)) * w0.x * w12.y + texture(t, t12) * w12.x * w12.y + texture(t, vec2(t3.x, t12.y)) * w3.x * w12.y + texture(t, vec2(t12.x, t3.y)) * w12.x * w3.y; float w = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y; return max(r / w, vec4(0)); }
@@ -13,7 +13,7 @@ void main() {
         float d = texelFetch(uDepth, i, 0).r; if (d < dm) { dm = d; duv = t * px; } }
     c /= max(w, 1e-4); w = clamp(w, .02, 1.); cm /= max(wm, 1e-4); wm = clamp(wm, .02, 1.); m1 /= 9.; m2 /= 9.;
     if (uAccum >= 0.) { vec4 h = texelFetch(uHist, ivec2(gl_FragCoord.xy), 0); if (uAccum < .5) h = vec4(0); vec3 k = mix(yc(tm(h.rgb)), c, w / (h.a + w)); o = vec4(itm(max(vec3(0), rg(k))), h.a + w); return; }
-    vec3 wp = worldPos(duv, dm); vec4 q = uPrevVP * vec4(wp, 1.), q0 = uCurVP * vec4(wp, 1.); vec2 vel = q0.xy / q0.w - q.xy / q.w; vec2 pu = vUV - vel * .5; if (any(lessThan(pu, vec2(0))) || any(greaterThan(pu, vec2(1)))) { o = vec4(itm(max(vec3(0), rg(c))), w); return; }
+    vec3 wp = worldPos(duv, dm); vec4 q = uPrevVP * vec4(wp, 1.), q0 = uCurVP * vec4(wp, 1.); vec2 vel = q0.xy / q0.w - q.xy / q.w; { vec4 g = texelFetch(uG2, ivec2(duv * uRes.xy), 0); if (g.a < 0.) vel = g.xy; } vec2 pu = vUV - vel * .5; if (any(lessThan(pu, vec2(0))) || any(greaterThan(pu, vec2(1)))) { o = vec4(itm(max(vec3(0), rg(c))), w); return; }
     float mv = length(vel * uOut.xy) * .5, go = sat(mv * .6); c = mix(c, cm, go); w = mix(w, wm, go); vec4 hs = mv < .01 ? texelFetch(uHist, ivec2(gl_FragCoord.xy), 0) : catmull(uHist, pu); vec3 h = yc(tm(hs.rgb)), sd = sqrt(max(vec3(0), m2 - m1 * m1)), ex = sd * mix(uKeep.z, uKeep.w, sat(mv * .6)) + 1e-4, dl = h - m1; float k = max(abs(dl.x / ex.x), max(abs(dl.y / ex.y), abs(dl.z / ex.z))), W = min(hs.a, mix(uKeep.x, uKeep.y, sat(mv * .3)));
     if (k > 1.) { h = m1 + dl / k; W *= mix(1., .5, sat((k - 1.) * .5)); }
     o = vec4(itm(max(vec3(0), rg(mix(h, c, w / (W + w))))), W + w);
@@ -22,7 +22,7 @@ void main() {
 void main() {
     vec2 px = uRes.zw; vec3 c = texture(uCur, vUV).rgb; if (uAccum >= 0.) { vec3 h = texture(uHist, vUV).rgb; o = vec4(uAccum < .5 ? c : itm(mix(tm(h), tm(c), 1. / (uAccum + 1.))), 1.); return; }
     vec3 m1 = vec3(0), m2 = vec3(0); float dm = 1.; vec2 duv = vUV; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 u = vUV + vec2(x, y) * px; vec3 s = yc(tm(texture(uCur, u).rgb)); m1 += s; m2 += s * s; float d = texture(uDepth, u).r; if (d < dm) { dm = d; duv = u; } }
-    m1 /= 9.; m2 /= 9.; vec3 sd = sqrt(max(vec3(0), m2 - m1 * m1)); vec3 wp = worldPos(duv, dm); vec4 q = uPrevVP * vec4(wp, 1.), q0 = uCurVP * vec4(wp, 1.); vec2 vel = q0.xy / q0.w - q.xy / q.w; vec2 pu = vUV - vel * .5; if (any(lessThan(pu, vec2(0))) || any(greaterThan(pu, vec2(1)))) { o = vec4(c, 1); return; }
+    m1 /= 9.; m2 /= 9.; vec3 sd = sqrt(max(vec3(0), m2 - m1 * m1)); vec3 wp = worldPos(duv, dm); vec4 q = uPrevVP * vec4(wp, 1.), q0 = uCurVP * vec4(wp, 1.); vec2 vel = q0.xy / q0.w - q.xy / q.w; { vec4 g = texelFetch(uG2, ivec2(duv * uRes.xy), 0); if (g.a < 0.) vel = g.xy; } vec2 pu = vUV - vel * .5; if (any(lessThan(pu, vec2(0))) || any(greaterThan(pu, vec2(1)))) { o = vec4(c, 1); return; }
     vec3 h = yc(tm(catmull(uHist, pu).rgb)); float mv = length(vel * uRes.xy); float g = mix(1.6, 1., sat(mv * .3)); vec3 lo = m1 - sd * g, hi = m1 + sd * g; vec3 ce = (lo + hi) * .5, ex = (hi - lo) * .5 + 1e-4, dl = h - ce; float k = max(abs(dl.x / ex.x), max(abs(dl.y / ex.y), abs(dl.z / ex.z))); if (k > 1.) h = ce + dl / k;
     vec3 cc = yc(tm(c)); float al = mix(.06, .14, sat(mv * .15)); o = vec4(itm(max(vec3(0), rg(mix(h, cc, al)))), 1.);
 }
