@@ -108,7 +108,7 @@ def leaf(p, d, n, l, w, u=9, side=0.):
     for a, b in zip(t, o):
         c = p + d * l * a + n * (l * .20 * a * a) + s * (side * l * a * a); h = b * w / 2; e = min(.9, .3 + h); R.append([c + s * h * x + n * (h * .30 * abs(x) ** 1.5 + z) for x, z in ((1, 0), (.55, e * .5), (0, e + .55 * (a < .93)), (-.55, e * .5), (-1, 0), (-.55, -e * .5), (0, -e * .9), (.55, -e * .5))])
     return A(R)
-STEM = ((93, -2, 122), (95, -4, 160), (90, -7, 204), (75, -11, 248), (43, -17, 292))
+STEM = ((91, -26, 120), (94, -12, 158), (89, 14, 198), (73, 46, 236), (43, 78, 266))
 def wreath(u=9, every=1):
     """two laurel sprays that rise from behind the ears and nearly meet over the crown: skins (rings, points, 3) in millimetres of the head"""
     L = []

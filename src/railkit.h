@@ -21,6 +21,7 @@ void strip(World& w, const std::vector<vec3>& p, float h);         // the walker
 enum End { FLUSH, LOOP, BEND, LEVEL, VOLUTE, WALL };               // stops on its post | turns back to the post under itself | bends down and becomes the post | runs on level by ext | curls | runs on to a wall
 struct Rail {
     Mat m = M_IRON; Tint t, tPost{0, 0, 0}, tTop{0, 0, 0}, tMid{0, 0, 0};         // tPost, tTop, tMid: 0 = as t
+    Tint tLow{0, 0, 0}; int mTop = -1;                             // flanks and underside of the handrail where hands have rubbed its crown (tTop) bright; its own material
     float h = .92f; Sec top = tube(.021f), post = tube(.019f), mid = tube(.0125f), pick = bar(.016f, .016f, .002f);
     std::vector<float> mids;                                       // heights of the lower rails
     float pitch = 1.5f, bend = .05f, ext = .15f; int foot = 1; float footR = .045f;

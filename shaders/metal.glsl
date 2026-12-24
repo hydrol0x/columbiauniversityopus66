@@ -44,6 +44,21 @@ void toolMarks(vec3 p, vec3 n, float k, float px, out float h, out vec3 slope) {
 }
 #endif
 bool isMetal(int m) { return ISM(BRONZE) || ISM(VERDI) || ISM(IRONM) || ISM(SASHM) || ISM(PAINTM) || ISM(ALUM) || ISM(COPPERM) || ISM(COPPERD) || ISM(CHROME) || ISM(RUBBER); }
+// Painted iron within reach (rails, posts, lamp posts; autumn film 164, 1462): dust that rain has drawn into fine threads, mud at the foot, chips down to the pale primer, some of them rusting, scratches of bicycles and chains, and the sags of many thick coats. p, n: place and normal on the thing itself, foot: height above its foot
+void ironUsed(vec3 p, vec3 n, float foot, float kept, float dist, inout vec3 alb, inout float rough, inout vec3 dn) {
+    float k = ramp(5., 2.6, dist); if (k <= 0.) return; float px = length(fwidth(vP)) * .6 + 1e-5; bool flat_ = abs(n.z) > .7, side = abs(n.x) > abs(n.y); vec2 q = flat_ ? p.xy : side ? p.yz : p.xz; k *= 1. - .45 * kept;
+    if (!flat_) {
+        float thread = vnoise(vec2(q.x * 170., q.y * 2.6)) * sat(1.5 - px * 170.) + .5 * sat(px * 170. - .5), broad = vnoise(vec2(q.x * 38. + 9., q.y * 1.1)); alb = mix(alb, vec3(.066, .061, .054), k * .17 * smoothstep(.30, .85, .5 * thread + .6 * broad)); rough += .10 * k * broad;
+        float mud = smoothstep(.42, .02, foot + .22 * (vnoise(q * 21.) - .5)) * step(-.05, foot); alb = mix(alb, vec3(.086, .071, .055), k * mud * (.25 + .5 * vnoise(q * 90.))); rough += .22 * k * mud;
+        vec3 t = vec3(-n.y, n.x, 0.); float a = q.x * 60., b = q.y * 7. + 3.; dn += t * (vnoise(vec2(a + .3, b)) - vnoise(vec2(a - .3, b))) * .30 * k * sat(1.4 - px * 90.);      // sags run down
+    }
+    vec2 c = floor(q / .034), h = hash22(c + 71.3), g = hash22(c * 1.31 + 419.7); float thick = smoothstep(.35, .75, vnoise(q * 4.3 + 11.));
+    if (g.x < .015 + .17 * thick) {
+        float r = mix(.0008, .0060, g.y * g.y * g.y * g.y), e = max(px, .0004); vec2 f = q - c * .034 - mix(vec2(.008), vec2(.026), h); f.y *= .75; float d = length(f) + ((vnoise(q * 310. + 5.) - .5) * 1.9 + (vnoise(q * 900.) - .5) * .9) * r, chip = sat((r - d) / e + .5) * min(1., r / px), rim = sat((r + .0012 - d) / e + .5) * min(1., r / px);
+        alb *= 1. - .35 * k * (rim - chip); alb = mix(alb, h.x < .62 ? vec3(.088, .084, .077) : vec3(.066, .036, .022), k * chip * .85); rough = mix(rough, .72, k * chip);
+    }
+    c = floor(q / vec2(.12, .07)); h = hash22(c + 907.1); if (h.x < .16 && foot > .15 && foot < 1.25) { vec2 f = q - (c + .5) * vec2(.12, .07); float an = (h.y - .5) * .9, v = f.y - f.x * an - .012 * (h.y - .5), w = .00035; alb += k * .055 * sat((w + px * .5 - abs(v)) / px) * min(1., 2. * w / px) * smoothstep(.055, .03, abs(f.x)) * step(.3, vnoise(vec2(q.x * 60., h.y * 50.))); }
+}
 // gN: normal of the mesh, vE.z: its baked occlusion (hollows). Leaves albedo, roughness, metalness and the tilted normal.
 void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 base, vec2 mr, inout vec3 N, inout float ao, out vec3 alb, out float rough, out float metal) {
     vec3 p = vP, n = gN, off = vec3(0); metal = 0.; float up = gN.z, hol = ramp(.62, .16, vE.z), seen = 1. / (1. + dist * .02); float tl = dot(tint, vec3(.3, .59, .11));
@@ -74,6 +89,9 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges
         if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (tint.g > .90) tar *= .20, br = vec3(.70, .49, .27) * tint;      /* a door polished every morning: clean brass, not browned */ if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
+        if (tint.g > .985 * tint.r && tint.b < .6 * tint.r) {      // door furniture (src/doorware.h): blue alone says how much hands and shoes have rubbed it, from its brown coat to bright brass
+            float x = tint.b / tint.r, w = sat(1. - sqrt(x / (.7 + .3 * sqrt(x * 1.25))) * 2.125), b = smoothstep(.12, .95, w + .30 * (q.mot - .5) + .14 * (big - .5) - .15 * hol);
+            alb = mix(vec3(.058, .042, .029) * (.7 + .6 * q.mot), vec3(.47, .365, .185) * (.92 + .16 * q.mot), b); metal = 1.; rough = mix(.50, .25, b) + .14 * (q.rgh - .5); nk = mix(.35, .08, b); }
     } else if (IS(VERDI) || IS(COPPERM) || IS(COPPERD)) {
         bool sheet = !IS(VERDI); float g = q.mot, wash = 1.; float brown = 0., tone = 0.; vec2 st = vec2(0);
 #ifndef INST
@@ -93,10 +111,16 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         nk = sheet ? .8 : .5;
     } else if (IS(IRONM)) {                                                                       // many coats of black paint over cast iron
         bool post = tint.b < .985 * tint.r && tint.b > .90 * tint.r;       // the lamp posts (a little less blue): coats of cool black that flake only at the foot, grey dust
-        alb = (post ? vec3(.0094, .0099, .0118) : vec3(.0100, .0098, .0112)) * tint * (.8 + .4 * q.mot); float dust = sat(up * 1.6 - .35) * (.30 + .7 * q.mot) + .10 * hol; alb = mix(alb, post ? vec3(.094, .098, .098) : vec3(.105, .098, .088), dust * .13);
-        float ch = q.flk - .22 * kept - (post ? .38 - .28 * ramp(.25, .02, p.z) : 0.) + .20 * (big - .5) + .10 * edge + .06 * hol, rust = smoothstep(.70, .73, ch), halo = smoothstep(.57, .72, ch);       // kept: some posts were painted lately
+        alb = vec3(.0094, .0099, .0118) * tint * (.8 + .4 * q.mot); float dust = sat(up * 1.6 - .35) * (.30 + .7 * q.mot) + .10 * hol; alb = mix(alb, vec3(.094, .098, .098), dust * .13);
+        float ch = q.flk - .22 * kept - (post ? .38 - .28 * ramp(.25, .02, p.z) : 0.) + .20 * (big - .5) + (post ? .10 : .20) * edge + .06 * hol, rust = smoothstep(.70, .73, ch), halo = smoothstep(.57, .72, ch);       // kept: some posts were painted lately
         alb = mix(alb, vec3(.045, .028, .020), halo * .30); alb = mix(alb, mix(vec3(.060, .029, .017), vec3(.112, .056, .029), q.mot), rust);
-        alb = mix(alb, post ? vec3(.044, .043, .040) : vec3(.052, .040, .031), q.run * steep * .12); rough = .31 + .24 * (q.rgh - .5) + .26 * dust + .34 * rust + .08 * (big - .5); nk = .10 + .7 * halo; ao *= 1. - .25 * (halo - rust);
+        alb = mix(alb, vec3(.044, .043, .040), q.run * steep * (post ? .12 : .07));
+        if (!post) { float bleed = steep * smoothstep(.30, .85, q.run) * smoothstep(.46, .74, big + .30 * hol + .12 * kept); alb = mix(alb, vec3(.092, .048, .026), bleed * .24);      // rust that the rain has drawn down from the joints
+            float bare = edge * smoothstep(.40, .66, q.flk + .25 * (q.mot - .5)) * (1. - rust); alb = mix(alb, mix(vec3(.105, .098, .092), vec3(.118, .066, .038), smoothstep(.45, .75, q.mot)), bare * .75); }      // arrises where bolts and bicycles have knocked the paint off, grey primer or fresh rust
+        rough = .31 + .24 * (q.rgh - .5) + .26 * dust + .34 * rust + .08 * (big - .5); nk = .10 + .7 * halo; ao *= 1. - .25 * (halo - rust);
+        float rub = ramp(.80, .30, tint.b / max(tint.r, 1e-3));      // a tint gone brown marks where iron rubs on iron, a link in its neighbour or a lock on its ring: no paint there, dark steel with rust round it
+        if (rub > 0.) { float w = sat(rub * 1.2 + 1.1 * (q.mot - .60)), st = smoothstep(.55, .95, w); alb = mix(alb, vec3(.085, .047, .029), smoothstep(.10, .55, w) * (1. - st)); alb = mix(alb, vec3(.150, .146, .142), st); metal = st; rough = mix(rough, .42 + .2 * (q.rgh - .5), st); }
+        if (dist < 5.) { vec3 sag = vec3(0.); float r0 = rough, w = post ? 1. : .45; vec3 a0 = alb; ironUsed(p, n, p.z, kept, dist, alb, rough, sag); alb = mix(a0, alb, w); rough = mix(r0, rough, w); dn = (dn * nk + sag * w) / nk;      /* gates and fences carry their own chips and rust runs already */ }
     } else if (IS(SASHM) || IS(PAINTM)) {                                                      // window frames, doors, panels: aged paint, washed by rain, dirt where it settles
         alb = base * tint; float lightp = ramp(.02, .25, tl), dirt = q.run * steep * (.06 + .30 * big) + ramp(.55, .10, q.mot) * .16 + .30 * hol;
 #ifdef INST
@@ -104,7 +128,9 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #endif
         alb = mix(alb, alb * vec3(.52, .49, .44), sat(dirt) * (.35 + .65 * lightp)); alb = mix(alb, vec3(.12, .113, .10), (1. - lightp) * sat(sat(up * 1.4 - .3) * .5 + .05 * q.mot)); alb *= .95 + .10 * big;
         rough = (IS(SASHM) ? .50 : .46) + .26 * (q.rgh - .5) + .14 * sat(dirt); nk = .06;
-    } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = 1.; nk = .07; }
+    } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = 1.; nk = .07;
+        float br = ramp(.50, .36, tint.b / max(tint.r, 1e-3));      // brass out of doors: brown where nobody touches it, rubbed bright along the top of the rail where every hand slides
+        if (br > 0.) { float hand = sat(up * 1.7 - .25), tar = br * ramp(.72, .30, q.mot + .30 * (big - .5) - .12 * q.run * steep) * (1. - .80 * hand); alb = mix(alb, alb * vec3(.46, .38, .30), tar); rough = mix(rough + .16 * tar, .20 + .16 * (q.rgh - .5) + .10 * ramp(.5, .2, q.mot), br * hand * .75); } }
     else if (IS(CHROME)) { alb = base * tint; rough = mr.x + .10 * ramp(.6, .2, q.mot) + .05 * q.run; metal = 1.; nk = .06; }
     else { alb = mix(vec3(.022), vec3(.085, .079, .070), .10 + .45 * q.mot * q.mot + .2 * sat(up)) * mix(1., tl, .5); rough = .82 + .2 * (q.rgh - .5); nk = .5; }      // tyres and cable: grey with road dust
 #ifdef INST

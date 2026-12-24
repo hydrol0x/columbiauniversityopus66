@@ -5,7 +5,7 @@
 #include "campus.h"
 #include "railkit.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
-void smallGrating(World& w, vec2 c, float hx, float hy); void walkLamp(World& w, vec2 c, float yaw);      // area_lowplaza.cpp
+void smallGrating(World& w, vec2 c, float hx, float hy, bool dark = false); void walkLamp(World& w, vec2 c, float yaw);      // area_lowplaza.cpp
 namespace {
 const Mat LIM = M_LIMESTONE;
 const Tint LS{214, 216, 228}, LID{197, 191, 178}, SOOT{134, 120, 102}, GRA{204, 214, 230}, IRON{40, 42, 44}, BLACK{30, 32, 33};      // the first three as on Journalism, which the corner continues
@@ -125,7 +125,7 @@ void lip(World& w, const std::vector<vec2>& p, float in, float deep) {
 }
 void cornerBed(World& w) {
     MeshBuilder& b = w.st; const float x0 = -78.25f, x1 = -77.82f, y0 = -189.08f, y1 = -188.74f, yn = -185.20f, zt = 40.13f; b.frame({0, 0, 0}); b.tint = {150, 154, 162}; b.box({x0, y0, 39.1f}, {x1, yn, zt}, LIM, 16); solid(w, x0, y0, x1, yn, 39.1f, zt);
-    const float X[] = {x1, -75.f, -72.6f, -70.8f, -54.9f}, Z[] = {zt, 40.16f, 40.42f, 40.56f, 40.60f}; for (int k = 0; k < 4; k++) { const vec3 A{X[k], y0, Z[k]}, B{X[k + 1], y0, Z[k + 1]}, C{X[k + 1], y1, Z[k + 1]}, D{X[k], y1, Z[k]}; const vec3 a{A.x, A.y, 39.1f}, c{B.x, B.y, 39.1f}; b.quad(a, c, B, A, LIM); b.quad(A, B, C, D, LIM); b.quad({C.x, C.y, 39.4f}, {D.x, D.y, 39.4f}, D, C, LIM); if (k == 3) b.quad(c, {C.x, C.y, 39.1f}, C, B, LIM); solid(w, X[k], y0, X[k + 1], y1, 39.1f, Z[k + 1]); }
+    // the wall along the lane: area_sitwalls.cpp
     b.box({x1, yn - .32f, 39.1f}, {-74.4f, yn, zt}, LIM, 16 | 1); b.tint = {};
     auto& v = w.ground["mulch"]; const float gx[] = {x1, -76.5f, -75.2f, -73.7f}; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { const float a = gx[i], c = gx[i + 1], d = mixf(y1, yn - .32f, j / 3.f), e = mixf(y1, yn - .32f, (j + 1) / 3.f), z = zt - .03f; v.push_back({{a, d, z}, {c, d, z}, {c, e, z}}); v.push_back({{a, d, z}, {c, e, z}, {a, e, z}}); }
     Rng r(12); if (w.proto("shrub_loose") >= 0) for (int k = 0; k < 14; k++) w.put("shrub_loose", {r.range(-77.3f, -74.0f), r.range(-188.3f, -185.9f), zt - .10f}, r.f() * 6.28f, 0, 0, {uint8_t(110 + r.i(30)), uint8_t(136 + r.i(30)), uint8_t(132 + r.i(30))}, r.range(.16f, .24f), r.f());
@@ -146,13 +146,13 @@ void furnaldWalk(World& w) {
         const float yr = yc - s * .43f; rk::Rail r = rk::brass(); r.h = .94f; r.e0 = r.e1 = rk::LEVEL; r.ext = .42f; r.collide = true; r.foot = 1; r.footR = .042f; const float zf = Z0, zh = Z1; rk::rail(w, {{X0 - .06f, yr, zf}, {X1 - .02f, yr, zh}, {X1 + .12f, yr, zh}}, r, {.02f, .95f, 2.24f});
     }
     for (float y : {-152.15f, -181.70f}) if (w.proto("lawn_furnald") >= 0) w.put("lawn_furnald", {-75.66f, y, w.groundZ(-75.66f, y) + .06f}, -PI / 2);      // the lawn's board, hung on the fence twice (150, 172)
-    smallGrating(w, {-81.32f, -155.25f}, .20f, .29f);
+    // the plate with round holes at the kerb's bend: area_clutter.cpp
     // wire fence, open at the steps; the yews in front of it and beside the steps
     const float xf = -75.60f; rk::meshFence(w, {{xf, -150.2f}, {xf, -162.35f}}, .92f, 2.43f); rk::meshFence(w, {{xf, -168.40f}, {xf, -184.1f}}, .92f, 2.43f);
     const Tint YW{146, 160, 146}; auto row = [&](vec2 a, vec2 c, float gap, float r0) { const vec2 d = c - a; const int n = std::max(1, int(length(d) / gap + .5f)); for (int i = 0; i <= n; i++) { const vec2 p = a + d * (float(i) / n); const float u = hashf(int(p.x * 131), int(p.y * 97)), v = hashf(int(p.x * 57), int(p.y * 211)); plant(w, "yew", p.x + (u - .5f) * .12f, p.y + (v - .5f) * .22f, r0 * (.80f + .42f * u), r0 * 1.62f * (.78f + .46f * v), YW); } };
     row({-76.06f, -150.4f}, {-76.06f, -162.1f}, .60f, .30f); row({-76.06f, -168.6f}, {-76.06f, -184.0f}, .60f, .30f); row({-75.1f, -162.62f}, {-70.4f, -162.62f}, .72f, .36f); row({-74.9f, -167.78f}, {-70.4f, -167.78f}, .72f, .36f);
 }
-void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w); furnaldWalk(w); for (vec2 q : {vec2{-63.1f, -142.5f}, vec2{-71.2f, -142.5f}, vec2{-79.3f, -143.2f}, vec2{-88.9f, -143.2f}}) smallGrating(w, q, .22f, .085f);      // in the brick before Journalism (owner's film, 114 to 142)
+void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w); furnaldWalk(w); for (vec2 q : {vec2{-63.1f, -142.5f}, vec2{-70.0f, -142.2f}, vec2{-78.15f, -143.0f}, vec2{-88.67f, -143.11f}}) smallGrating(w, q, .235f, .068f, true);      // in the brick before Journalism (owner's film, 114 to 142)
    
     lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts
