@@ -19,6 +19,7 @@
 #include "robot.h"
 #include "nav.h"
 #include "people.h"
+#include "birds.h"
 #include "switches.h"
 #include "warm.h"
 #include "sound.h"
@@ -175,7 +176,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }
         if (l == "reload") { a.r.reload(); continue; }
         if (l == "reload") { a.r.reload(); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
-        if (personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
+        if (birdLine(l, a.w) || personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("cost ", 0) == 0) {      // "cost FAR": what the bodies placed before cost the card in this view, FAR metres in front: frames with and without them by turns
             const float far = float(atof(l.c_str() + 5)); PersonDraw d; if (a.r.people.empty()) continue; d = a.r.people[0]; a.cam.p = d.at + vec3{far, 0, 1.6f}; a.cam.yaw = PI; a.cam.pitch = std::atan2(-.6f, far); a.r.accum = -1; a.r.still = false; const std::vector<PersonDraw> all = a.r.people; std::vector<double> t[2]; int tri[2], dr[2]; GLuint q; glGenQueries(1, &q);
             for (int k = 0; k < 240; k++) { const bool on = k / 4 & 1; a.r.people = on ? all : std::vector<PersonDraw>(); if (k % 4 == 3) { glFinish(); glBeginQuery(GL_TIME_ELAPSED, q); } a.r.frame(a.cam, .016f, 0); if (k % 4 == 3) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); t[on].push_back(double(ns) * 1e-6); tri[on] = a.r.stats[0] + a.r.stats[2]; dr[on] = a.r.stats[1]; } }

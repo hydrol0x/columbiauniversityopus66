@@ -40,6 +40,7 @@ class Bird:
     def u_of(s, t): return np.interp(t, s.tt, s.tu)
     def spine(s, t):      # weights of body, neck and head along the rings
         a, b, c = s.q["neck"]; h = 1 - smooth(a - 1.6, a + 1.6, t); n2 = (1 - smooth(b - 1.6, b + 1.6, t)) - h; n1 = (1 - smooth(c - 2, c + 2, t)) - n2 - h; n2, n1 = np.maximum(n2, 0), np.maximum(n1, 0); return [("head", h), ("neck2", n2), ("neck1", n1), ("body", np.maximum(1 - h - n1 - n2, 0))]
+    def length(s): e = s.mm(s.q["bill"]["top"][-1]) - s.mm(s.q["tail"][1]); return float(np.linalg.norm(e)) / 1000      # bill to tail as it stands, metres
     def joints(s):
         a, b, c = s.q["neck"]; mid = lambda t, f=.5: (lambda T, Bt: T + (Bt - T) * f)(*s.ring(np.array(t))[:2]); q = s.q; J = {}; v = lambda p, y=0.: np.array([p[0], y, p[1]])
         J["body"] = v(mid(q["hip_ring"], .5)); J["neck1"] = v(mid(c, .42)); J["neck2"] = v(mid(b, .42)); J["head"] = v(mid(a, .45)); J["jaw"] = v(s.mm(q["gape"])); J["tailL"] = J["tailR"] = v(s.mm(q["tail"][0]))
@@ -55,10 +56,18 @@ def put(M, b, P, uv, bones, kind, flip=False, ao=1., wrap=False, sides=(1, -1), 
 class Folded:
     def __init__(s, b):
         w = np.array(b.q["wing"], float); s.c = b.mm(w[:, 0:2]); s.h = w[:, 2] / b.q["scale"]; s.yo, s.yt, s.yb = w[:, 3], w[:, 4], w[:, 5]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s.c, axis=0), axis=1))]; s.k = L / L[-1]; s.len = L[-1]
-    def at(s, a, v):      # a 0 wrist .. 1 tips, v -1 upper edge .. 1 lower edge
-        a, v = np.broadcast_arrays(np.asarray(a, float), np.asarray(v, float)); q = lambda x: spline(s.k, x, np.clip(a, -.03, 1.03)); c = q(s.c); d = unit(spline(s.k, s.c, np.clip(a + .02, 0, 1)) - spline(s.k, s.c, np.clip(a - .02, 0, 1))); up = np.stack([d[..., 1], -d[..., 0]], -1); up = np.where(up[..., 1:] < 0, -up, up)
+    def raw(s, a, v):
+        a, v = np.broadcast_arrays(np.asarray(a, float), np.asarray(v, float)); q = lambda x: spline(s.k, x, a); c = q(s.c); d = unit(spline(s.k, s.c, np.clip(a + .02, 0, 1)) - spline(s.k, s.c, np.clip(a - .02, 0, 1))); up = np.stack([d[..., 1], -d[..., 0]], -1); up = np.where(up[..., 1:] < 0, -up, up)
         h, yo, yt, yb = q(s.h), q(s.yo), q(s.yt), q(s.yb); xz = c - up * (v * h)[..., None]; y = np.where(v < 0, yo + (yt - yo) * np.abs(v) ** 2.2, yo + (yb - yo) * np.abs(v) ** 2.2); return np.stack([xz[..., 0], y, xz[..., 1]], -1)
-    def normal(s, a, v): e = .01; n = np.cross(s.at(a + e, v) - s.at(a - e, v), s.at(a, v + e) - s.at(a, v - e)); n = unit(n); return np.where(n[..., 1:2] < 0, -n, n)
+    def at(s, a, v):      # a 0 wrist .. 1 tips, v -1 upper edge .. 1 lower edge, measured along the round of the leaf
+        a, v = np.broadcast_arrays(np.asarray(a, float), np.asarray(v, float))
+        if not hasattr(s, "tab"):
+            A, V = np.meshgrid(np.linspace(0, 1, 49), np.linspace(-1.15, 1.25, 97), indexing="ij"); P = s.raw(A, V); L = np.concatenate([np.zeros((49, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=-1), 1)], 1); s.tab = np.empty((49, 97, 3)); W = np.linspace(-1.15, 1.25, 97)
+            for i in range(49):
+                l0, l1 = np.interp([-1, 1], W, L[i]); w = l0 + (W + 1) / 2 * (l1 - l0)
+                for k in range(3): s.tab[i, :, k] = np.interp(w, L[i], P[i, :, k])
+        from scipy.ndimage import map_coordinates as mc; g = np.stack([np.clip(a, 0, 1) * 48, (np.clip(v, -1.15, 1.25) + 1.15) / 2.4 * 96]); p = np.stack([mc(s.tab[..., k], g, order=1, mode="nearest") for k in range(3)], -1); past = np.clip(a - 1, 0, None)[..., None]; return p + past * s.len * np.array([-.95, -.05, -.3])
+    def normal(s, a, v): e = .03; a = np.clip(a, e, 1 - e); n = np.cross(s.at(a + e, v) - s.at(a - e, v), s.at(a, v + e) - s.at(a, v - e)); n = unit(n); return np.where(n[..., 1:2] < 0, -n, n)
 def feather(M, place, bones, name, nl, nw, width, lift, camber, sides=(1, -1), droop=0., ao=(.75, 1.), root=.0, under=True):
     """place(s) -> middle line, its outward normal; width(s) half width in mm. One strip of nl by nw corners."""
     s = np.linspace(root, 1, nl); c, n = place(s); d = unit(np.gradient(c, axis=0)); side = unit(np.cross(n, d)); v = np.linspace(-1, 1, nw); w = width(s); P = c[:, None] + side[:, None] * (v[None, :, None] * w[:, None, None]) + n[:, None] * ((lift(s)[:, None] - camber * w[:, None] * v[None] ** 2)[..., None])

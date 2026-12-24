@@ -83,6 +83,10 @@ def openwing(b, M, lod):
     for up, name in ((1, "OVER2"), (-1, "UNDER")):
         v = np.linspace(0, 1, nv) ** 1.4; P = line[:, None] + np.array([-1., 0, 0]) * (ch[:, None] * v[None] * (1 if up > 0 else .92))[..., None]; prof = np.sqrt(np.clip(v * 4, 0, 1)) * (1 - .8 * v); P[..., 2] += Z(P[..., 1]) + up * th[:, None] * prof[None] + (o["hw"][0] * .30 if up > 0 else -.2) * smooth(0, .4, v)[None]; N = normals(P); N = np.where((N[..., 2:] * up) < 0, -N, N); fl = np.cross(P[1, 1] - P[0, 1], P[0, 2 if nv > 2 else 1] - P[0, 1 if nv > 2 else 0]) @ [0, 0, up] < 0
         put(M, b, P, cell(name, np.repeat(s[:, None], nv, 1), np.repeat(v[None], nu, 0)), wt(P.reshape(-1, 3)), KIND["body"], flip=not fl, N=N)
+def outward(m):      # corners of every triangle counted so that its front is where its normals point
+    f = m["f"].reshape(-1, 3); p = m["p"]; g = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]); bad = (g * m["n"][f].mean(1)).sum(1) < 0; f = f.copy(); f[bad] = f[bad][:, ::-1]; m["f"] = f; return m
+def pieces(b, lod):      # folded wings, all the rest, spread wings
+    F, M, O = Mesh(), Mesh(), Mesh(); folded(b, F, lod); body(b, M, lod); bill(b, M, lod); eye(b, M, lod); leg(b, M, lod); tail(b, M, lod); openwing(b, O, lod); return tuple(outward(m.done()) for m in (F, M, O))
 def make(name, lod=0, wings="folded"):
     b = Bird(S[name]) if isinstance(name, str) else name; M = Mesh(); body(b, M, lod); bill(b, M, lod); eye(b, M, lod); leg(b, M, lod); tail(b, M, lod); (folded if wings == "folded" else openwing)(b, M, lod); m = M.done(); m["j"] = b.joints(); return b, m
 if __name__ == "__main__":
