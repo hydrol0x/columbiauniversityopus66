@@ -124,7 +124,7 @@ void lernerGround(World& w);                 // the sloping passage beside Lerne
 void chapelCourt(World& w);                  // St Paul's, Buell, Avery, Fayerweather, Schermerhorn, Philosophy, Kent (area_chapelcourt.cpp)
 void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse); bool roomAt(vec3 feet); void findRooms(); bool overDeck(float x, float y);              // footprint of Revson Plaza over Amsterdam Avenue
 void riversideLoad(World& w); void riversideStairs(World& w); void riversidePlant(World& w); bool inRiverside(float x, float y);      // area_riverside.cpp: the park's own ground, cut into the street data while it loads
-void morningsideLoad(World& w); void morningsideStairs(World& w); bool inMorningside(float x, float y);      // area_morningside.cpp: Morningside Park and the streets east of it
+void morningsidePlant(World& w); void morningsideLoad(World& w); void morningsideStairs(World& w); bool inMorningside(float x, float y);      // area_morningside.cpp: Morningside Park and the streets east of it
 void buildHorizon(World& w); void buildStreets(World& w);                 // dressed blocks around campus and landmarks
 std::vector<uint64_t> findCorners(World& w);                 // outside edges of masonry faces (edges.cpp)
 void addCaps(World& w); int findGaps(World& w);   // lids over gaps between roofs and parapets (gaps.cpp)

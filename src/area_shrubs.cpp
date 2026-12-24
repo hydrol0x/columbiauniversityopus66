@@ -198,6 +198,7 @@ int yearOf(const Ask& a) {      // which calendar a bush that drops its leaves k
 }
 void set(World& w, const Ask& a) {
     static const char* const at = getenv("SHRUBAT"); if (at) { float x, y, r; if (sscanf(at, "%f,%f,%f", &x, &y, &r) == 3 && length(vec2{a.p.x - x, a.p.y - y}) < r) fprintf(stderr, "plant %s %.2f %.2f %.2f r %.2f h %.2f\n", a.sp.c_str(), a.p.x, a.p.y, a.p.z, a.r, a.h); }      // which plants stand here?
+    if (a.sp == "herb") { const float q = a.r / .75f; static const int kd[3] = {leafKind("red osier"), leafKind("spirea"), leafKind("hydrangea")}; w.put("leaf_shrub" + std::to_string(int(a.seed * 97) % 3), a.p, a.yaw, 0, a.h / 1.05f / q - 1, a.t, q, a.seed, kd[int(a.seed * 31) % 3]); return; }      // low growth of a wood, gone in winter
     const int year = yearOf(a); if (a.sp == "azalea") { const float q = a.r / .86f * 1.04f; w.put("leaf_azalea", a.p, a.yaw, 0, a.h / .86f / q - 1, {}, q, a.seed, leafKind(std::fabs(a.p.x) < 26 && a.p.y > 44 && a.p.y < 60 ? "white azalea" : "pink azalea")); }
     const Size& s = pick(a.sp, a.r, a.h, std::fmod(a.seed * 7.31f, 1.f)); const float kr = a.r / s.R, kh = a.h / s.H, k = std::cbrt(kr * kr * kh); w.put(s.proto, a.p, a.yaw, kr / k - 1, kh / k - 1, a.t, k, a.seed, s.proto.rfind("twig_", 0) == 0 ? year : 0);
     auto leafy = [&](float q) { w.put("leaf_shrub" + std::to_string(int(a.seed * 97) % 3), a.p, a.yaw + 1, 0, a.h / 1.05f / q - 1, {225, 236, 196}, q, a.seed, year ? year : leafKind("red osier")); };
