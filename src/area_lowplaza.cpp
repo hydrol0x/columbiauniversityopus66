@@ -328,8 +328,8 @@ void newSlabs(World& w) {
     }
     b.tint = {};
 }
-void yew(World& w, vec2 c, float r, float h) {                            // a broad dark holly beside each urn, seen from above and below at 272 and 282
-    float z = w.groundZ(c.x, c.y); plant(w, "holly", c.x, c.y, r * 1.02f, h, {196, 206, 204}); const float o = c.x < 0 ? -1.f : 1.f; for (int k = 0; k < 9; k++) { const float x = c.x + o * (r * .75f + .30f * k), y = c.y - r * (.9f - .05f * k) + .55f * (k % 3); plant(w, k % 4 == 3 ? "juniper" : "lilyturf", x, y, .40f + .04f * (k % 3), .26f + .05f * (k & 1), {176, 190, 176}); }
+void yew(World& w, vec2 c, float r, float h) {                            // a broad dark ball beside each urn, clipped lower by September 2026 than in the film of the tour (sept 532, 570)
+    float z = w.groundZ(c.x, c.y); plant(w, "yewball", c.x, c.y, r, h, {176, 178, 180}); const float o = c.x < 0 ? -1.f : 1.f; for (int k = 0; k < 9; k++) { const float x = c.x + o * (r * .75f + .30f * k), y = c.y - r * (.9f - .05f * k) + .55f * (k % 3); plant(w, k % 4 == 3 ? "juniper" : "lilyturf", x, y, .40f + .04f * (k % 3), .26f + .05f * (k & 1), {176, 190, 176}); }
     for (int k = 0; k < 8; k++) { float a = k * PI / 4, e = a + PI / 4; vec3 A{c.x + r * std::cos(a), c.y + r * std::sin(a), z}, B{c.x + r * std::cos(e), c.y + r * std::sin(e), z}, U{0, 0, 2.5f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
 // the yard between the wall and Kent: paved like the terrace, shut off by an iron fence whose end fans out over the parapet (kid 2096 and 2100, tour 1252)
@@ -375,7 +375,7 @@ void build(World& w) {
     for (float x : {-33.0f, -.45f, 32.2f}) for (auto& s : w.stairR) if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) {
         const float u = (x - s.r[0]) / (s.r[2] - s.r[0]), za = mixf(s.a[0], s.a[1], u), zb = mixf(s.b[0], s.b[1], u), run = (s.r[3] - s.r[1]) / 9, H = .96f; auto T = [&](int k) { return mixf(za, zb, k / 9.f); }; std::vector<vec3> t, f; f.push_back({x, -88.55f, w.groundZ(x, -88.55f)}); for (int k : {2, 4, 6, 8}) f.push_back({x, s.r[1] + run * (k - .5f), T(k)}); f.push_back({x, -83.95f, w.groundZ(x, -83.95f)});
         const float y1 = s.r[1] + run * 7.5f, z1 = T(8) + H, y0 = s.r[1] + run * .5f, z0 = T(1) + H; t = {{x, -83.70f, zb + H}, {x, y1 + run, zb + H}, {x, y0, z0}, {x, -88.45f, mixf(z0, z1, (-88.45f - y0) / (y1 - y0))}, {x, -88.92f, mixf(z0, z1, (-88.45f - y0) / (y1 - y0)) - .02f}}; brass(w, t, f); }
-    yew(w, {-23.75f, -51.95f}, 1.15f, 3.9f); yew(w, {22.75f, -51.95f}, 1.15f, 3.7f);
+    yew(w, {-23.75f, -51.95f}, 1.02f, 2.15f); yew(w, {22.75f, -51.95f}, 1.02f, 2.10f);
 }
 }  // namespace
 void walkLamp(World& w, vec2 c, float yaw) { lampProto(w, true); const float z = w.groundZ(c.x, c.y); w.put("walk_globelamp", {c.x, c.y, z}, yaw); light(w, {c.x, c.y, z + 3.45f}, WARM, 2600, 13); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2}); }      // the dark bronze pair at the steps of Furnald's walk (area_southwest.cpp)
