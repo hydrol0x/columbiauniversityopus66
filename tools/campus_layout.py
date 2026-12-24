@@ -690,6 +690,7 @@ for e, y1 in ((-1, -60.4), (1, -16.45)):
 add("palestone", "upper", R(LX - .35, LY(5.8, -1), LX, LY(5.8, 1))); add("palestone", "upper", R(-94.57, LY(2.9, -1), -94.22, LY(2.9, 1)))
 add("brick", "upper", R(-85.62, -45.2, -56.4, -43.25)); add("lawn", "upper", R(-85.6, -59.6, -84.4, -45.2).difference(Polygon(LMOUTH))); add("palestone", "upper", R(-85.6, -45.2, -85.25, -43.25))      # the path to Low is as wide as two men, the lawn south of it reaches as far west as the other
 add("bedsoil", "upper", Polygon([(-99.7, -60.9), (-89.5, -60.9), (-89.5, -58.5), (-89.15, -56.8), (-89.6, -56.7), (-90.6, -58.2), (-92.0, -58.6), (-99.7, -58.6)])); add("bedsoil", "upper", Polygon([(-83.5, -60.9), (-77.6, -60.9), (-77.6, -58.6), (-82.4, -58.6), (-83.1, -57.0), (-83.6, -57.0), (-83.9, -57.6), (-83.55, -58.9)]))      # earth under the bushes before Dodge's balustrades (1603, 1612, 1620)
+add("brick", "upper", Polygon([(LX, -53.5)] + LMOUTH[:3] + [(-89.2, -59.32), (-83.85, -59.32)] + LMOUTH[5:] + [(-85.6, -53.5)])); add("palestone", "upper", R(-87.1, -58.15, -85.95, -57.05)); add("palestone", "upper", R(-89.2, -59.32, -83.85, -59.0))      # the mouth in one piece, its square slab and the strip below the steps (1620)
 add("palestone", "upper", R(-91.5, -18.55, -90.55, -17.95))      # a slab in the grass (1544)
 for h in HEDGES:
     if h["p"][0] == [-85.1, -45.2]: h["p"][0] = [-85.1, -45.8]
