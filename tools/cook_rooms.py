@@ -21,7 +21,7 @@ def guided(c, a, n, z):
         q = S / W
     return np.expm1(q) * np.maximum(a, .03)
 def srgb(x): x = np.clip(x, 0, 1); return np.where(x < .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055)
-def one(src, dst, name):
+def one(src, dst, name):      # rods and chains thinner than the search can hit lose their depth and lie on what is behind them
     g = {k: load(f'{src}/{name}.{k}0001.exr') for k in ('lamp', 'day', 'alb', 'nrm', 'z', 'mat')}; W, D, H = map(float, open(f'{src}/{name}.txt').read().split()); z = g['z'][..., :1] / D - 1.25; lamp = g['mat'][..., 0] > 1.5; wall = (g['mat'][..., 0] > .5) & ~lamp; a = np.clip(g['alb'], 0, 1); out = {}; gain = {}
     lum = lambda c: c @ np.array([.2126, .7152, .0722], np.float32)
     for k in ('lamp', 'day'):
@@ -32,7 +32,7 @@ def one(src, dst, name):
         out[k] = c; print(f'{name:12s} {k} light {mid:.4f}  gain {g1:.2f}  mean {lum(c)[~lamp].mean() * g1:.3f}', flush=True)
     os.makedirs(dst, exist_ok=True)
     for k, s in (('lamp', 'l'), ('day', 'd')): cv2.imwrite(f'{dst}/{name}_{s}.jpg', (srgb(out[k]) * 255 + .5).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
-    m = np.zeros(z.shape[:2] + (3,), np.uint8); m[..., 2] = np.clip(z[..., 0] * 255 + .5, 0, 255); m[..., 1] = np.where(lamp, 255, np.where(wall, 128, 0)); cv2.imwrite(f'{dst}/{name}_z.png', m); return f"{name} {W} {D} {H} {gain['lamp']:.3f} {gain['day']:.3f}"
+    m = np.zeros(z.shape[:2] + (3,), np.uint8); m[..., 2] = np.clip(z[..., 0] * 255 + .5, 0, 255); m[..., 1] = np.where(lamp, 255, np.where(wall, 128, 0)); m[..., 2] = cv2.medianBlur(m[..., 2], 5); cv2.imwrite(f'{dst}/{name}_z.png', m); return f"{name} {W} {D} {H} {gain['lamp']:.3f} {gain['day']:.3f}"
 if __name__ == '__main__':
     src, dst = sys.argv[1:3]; t = f'{dst}/rooms.txt'; got = {l.split()[0]: l for l in open(t).read().splitlines()} if os.path.exists(t) else {}
     for n in sys.argv[3:] or sorted(f[:-4] for f in os.listdir(src) if f.endswith('.txt')): got[n] = one(src, dst, n)
