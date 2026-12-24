@@ -92,6 +92,7 @@ void broadway() {
     // 2280 to 2346 s: minibus, hatchback at the stop line, dark sedan, and the one that has pulled in with its lights on; no one else between 118th and 116th Street that would hide the campus
     V(SHUTTLE, -4.7f, {240, 240, 240}); V(HATCH, 7.2f, {22, 36, 70}); V(SEDANB, 13.2f, {14, 18, 30}); V(SEDAN, 43.9f, {22, 28, 48}, LIGHTS);
     { const float y = 262, x = broadwayKerb(false, y); set(VAN, {x + 2.15f + .5f + K[VAN].hw, y}, S, WHITE, LIGHTS | NOON); } { const float y = -232, x = broadwayKerb(true, y); set(TRUCK, {x - 2.15f - .55f - K[TRUCK].hw, y}, N, WHITE, LIGHTS | NOON); }      // deliveries in the second row
+    if (fallback(SCHOOL) == SCHOOL) { const vec2 c{-22.f, 300.5f}; if (const float h = kerbs.hit(c, {0, 1}); h < 16) set(SCHOOL, {c.x, c.y + h - K[SCHOOL].hw - .28f}, {-1, 0}, {236, 152, 8}); }      // 121st Street, before the parish school on its north side
     if (fallback(REFUSE) == REFUSE) set(REFUSE, {-190.f, -347.4f}, {-1, 0}, WHITE, LIGHTS);      // 113th Street, collecting
     // Amsterdam Avenue below the plaza (960 to 968 s): the kerb by Casa Italiana, and nothing at the stop across
     set(SUV, {141.7f, 13.0f}, N, {92, 106, 106}); set(SUVL, {141.6f, 18.7f}, N, WHITE); set(SUV, {141.3f, 36.6f}, N, SILVER);
