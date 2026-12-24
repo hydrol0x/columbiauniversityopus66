@@ -43,7 +43,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | M | Day of the year, hour, weather and wind on a sheet beside the running picture; mouse or arrow keys |
 | Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
 | Left Alt | Stroll |
-| Space | Jump; with W before an edge of up to 1.3 m, climb onto it |
+| Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
 | X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
 | C, mouse wheel | Look over the walker's shoulder or through their eyes; the wheel moves the camera away and back in |
@@ -72,6 +72,12 @@ Levels are kept as decibels a meter would show. The mixer (`src/sound_mixer.cpp`
 ```
 
 writes a scripted walk to a file, and beside it a list of what was to be heard, when, how loud and where.
+
+### How it walks
+
+`src/player.cpp` moves the walker in steps of 1/120 s, whatever the frame rate, and shows the state between the last two. A person of 1.75 m: walking 1.4 m/s, slower uphill and on stairs, a jump of 0.45 m under 9.81 m/s2. The eye follows the mean height of the ground over a pace, so a flight of steps feels like a ramp, and on stairs a foot comes down on every tread. `--walk FILE` walks scripted ways, then tries paces, jumps, stairs, fences and frame rates on a floor of its own (`src/movetest.cpp`); `--robot CSV` looks for places one gets into and not out of; `--film SCRIPT DIR` takes a scripted walk frame by frame.
+
+"Camera feel" in the menu (`src/camfeel.cpp`): Direct is the default, the picture goes with the mouse at once. Smooth lets it follow about a tenth of a second behind. Body camera is a small wide-angle camera worn on the body: it hangs back a few degrees, swings a little too far, leans into turns, and feels every heel. The walker always goes where the mouse points.
 
 ## Renderer
 

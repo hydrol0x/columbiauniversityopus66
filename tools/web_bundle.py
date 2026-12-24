@@ -10,7 +10,7 @@ for n, st in (('terrain', 4), ('buildings', 12), ('ground', 36), ('riverpark', 1
     if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src): subprocess.run([f'{R}/build/morningside', '--pack', src, dst, str(st)], check=True)
     core.append((f'assets/world/{n}.pak', open(dst, 'rb').read()))
 for n in ('features', 'riverside'): core.append((f'assets/world/{n}.json', open(f'{R}/assets/world/{n}.json', 'rb').read()))
-for n in ('caps.txt', 'close_ground.bin', 'close_z.bin'): core.append((f'assets/world/{n}', open(f'{R}/assets/world/{n}', 'rb').read()))
+for n in ('caps.txt', 'close_ground.bin', 'close_z.bin', 'north_ground.bin'): core.append((f'assets/world/{n}', open(f'{R}/assets/world/{n}', 'rb').read()))
 for d in ('shaders', 'assets/ui', 'assets/models', 'assets/type', 'assets/person'):
     for f in sorted(os.listdir(f'{R}/{d}')):
         if not f.endswith('.txt'): core.append((f'{d}/{f}', open(f'{R}/{d}/{f}', 'rb').read()))
