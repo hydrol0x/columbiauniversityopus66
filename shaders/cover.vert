@@ -17,6 +17,7 @@ void main() {
     vec2 h0 = hash22(vec2(sd, sd * 1.7 + 3.)), q = aR.xy; if (!sheet) { q = fract(q + h0); if (h0.x > .5) q = q.yx; } vec2 root = iP.xy + (q - .5) * S; float d = bil(iD, q) * 2.5 - .5; vec3 P0 = vec3(root, iP.z + .5 * bil(iZ, q)), V = uCam.xyz - P0; float de = length(V) * uCov.x; V = normalize(V);
     float n1 = vnoise(root * 1.15 + 13.), n2 = vnoise(root * 4.1 + 9.), n3 = vnoise(root * .31 + 4.), far = smoothstep(9., 34., de), tone = n3 * .55 + n1 * .30 + n2 * .15 + iT.y;
     float edge = smoothstep(-.03, .20, d), tall = H * mix(.82, 1.12, n1) * mix(.90, 1.08, n2) * mix(.74, 1., edge);
+    if (abs(root.y + 122.7) < 2.4 && abs(abs(root.x) - 32.) < 11. && abs(uYear.x * 365. - 218.) < 100.) return;      // the two borders below Low Plaza are cleared to the bare earth for their summer planting (482)
     if (sheet) {
         float up = mix(.30, .88, far) * smoothstep(.04, .24, d); vec2 e = vec2(.06, 0.); float b0 = vnoise(root * 9.), bx = vnoise((root + e.xy) * 9.), by = vnoise((root + e.yx) * 9.); vec3 P = P0 + vec3(0, 0, tall * up * mix(.82, 1.12, b0) - .02);
         vN = normalize(vec3((b0 - bx) * .8, (b0 - by) * .8, 1.)); vW = P; vK = 1; vM = vec4(mix(.74, 1., far), mix(.62, .95, far), tone, d); vR = vec4(.5, 1., 0., 0.); gl_Position = uVP * vec4(P, 1.); return;
