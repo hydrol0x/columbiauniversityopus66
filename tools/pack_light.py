@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the baked light tighter, without changing a value: the engine writes assets/light/*.pak with fixed code tables, zlib with fitted ones. Run after `morningside --bake gi` or `--bake basis`."""
+"""Packs the baked light tighter, without changing a value: the engine writes assets/light/*.pak with fixed code tables, zlib with fitted ones. Run by tools/rebake.sh."""
 import glob, os, struct, zlib
 from concurrent.futures import ThreadPoolExecutor
 

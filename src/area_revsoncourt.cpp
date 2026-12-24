@@ -129,7 +129,7 @@ void furnish(World& w) {
     for (vec2 q : BOWLS) { m.tint = BLACK; m.lathe({{.26f, 0}, {.42f, .16f}, {.50f, .40f}, {.47f, .62f}, {.46f, .66f}, {.50f, .67f}, {.50f, .70f}, {.43f, .70f}, {.42f, .62f}, {0, .62f}}, 28, {q.x, q.y, D}, M_SASH); } m.tint = {};
     for (vec2 q : {vec2{188.55f, -4.02f}, vec2{189.4f, -4.06f}}) if (w.proto("rv_bin") >= 0) w.put("rv_bin", {q.x, q.y, D}, q.x * 3, 0, 0);
     // the long yew block at the head of the lane grows in a black trough; two benches of pale stone before the hedge (drone 282, walk with children 1942)
-    m.tint = BLACK; m.box({170.5f, 10.0f, D + .05f}, {170.56f, 17.0f, D + .62f}, M_SASH); m.box({173.24f, 10.0f, D + .05f}, {173.3f, 17.0f, D + .62f}, M_SASH); m.box({170.56f, 10.0f, D + .05f}, {173.24f, 10.06f, D + .62f}, M_SASH, 3); m.box({170.56f, 16.94f, D + .05f}, {173.24f, 17.0f, D + .62f}, M_SASH, 3); m.tint = {};
+    m.tint = {34, 35, 38}; m.box({170.42f, 9.92f, D + .05f}, {170.50f, 17.08f, D + .62f}, M_IRON); m.box({173.30f, 9.92f, D + .05f}, {173.38f, 17.08f, D + .62f}, M_IRON); m.box({170.50f, 9.92f, D + .05f}, {173.30f, 10.0f, D + .62f}, M_IRON, 3); m.box({170.50f, 17.0f, D + .05f}, {173.30f, 17.08f, D + .62f}, M_IRON, 3); m.tint = {};
     for (float y : {1.75f, 8.1f}) { m.tint = {226, 222, 214}; m.box({171.15f, y - .95f, D + .38f}, {171.65f, y + .95f, D + .47f}, M_GRANITE_PALE); for (float s : {-.70f, .50f}) m.box({171.22f, y + s, D}, {171.58f, y + s + .20f, D + .38f}, M_GRANITE_PALE, 48); } m.tint = {};
     m.tint = {54, 56, 58}; for (vec2 q : {vec2{176.6f, -.9f}, vec2{190.8f, -7.0f}, vec2{205.4f, 4.6f}, vec2{205.2f, -13.6f}, vec2{172.6f, -19.2f}, vec2{187.6f, -20.6f}}) { m.lathe({{.15f, 0}, {.15f, .006f}, {.13f, .008f}, {0, .008f}}, 20, {q.x, q.y, D}, M_IRON); for (int k = -3; k <= 3; k++) { const float h = .118f * std::sqrt(1 - k * k / 16.f); m.tint = {12, 12, 13}; m.box({q.x + k * .032f - .008f, q.y - h, D + .007f}, {q.x + k * .032f + .008f, q.y + h, D + .0095f}, M_DARK, 31); } m.tint = {54, 56, 58}; } m.tint = {};      // cast drain covers
 }
@@ -164,8 +164,8 @@ static void runners(World& w, vec3 a, vec3 b, float hang, float dens, uint64_t s
 static Tint dull(Rng& g) { const int v = 118 + g.i(46); return {uint8_t(v * .92f), uint8_t(v), uint8_t(v)}; }      // the darker, older ivy of the tubs (1008, 282)
 // ivy in a square black tub (rv_planter) on the ground at p: a thin mat inside, runners over the rim between which its ribs show
 void greenTub(World& w, vec3 p, uint64_t seed) {
-    runners(w, p, p + vec3{0, .1f, 0}, .1f, 0, seed); if (w.proto("rv_mat0") < 0) return; Rng g(seed * 31 + 7); for (int k = 0; k < 6; k++) w.put(g.i(2) ? "rv_mat0" : "rv_mat1", p + vec3{g.range(-.33f, .33f), g.range(-.33f, .33f), .70f}, g.f() * 6.283f, 0, 0, dull(g), g.range(.7f, .95f), g.f());
-    const float o = .54f, z = .75f; const vec3 q[4] = {p + vec3{-o, -o, z}, p + vec3{o, -o, z}, p + vec3{o, o, z}, p + vec3{-o, o, z}}; for (int k = 0; k < 4; k++) runners(w, q[k], q[(k + 1) & 3], .40f, 15, seed * 7 + uint64_t(k), {126, 136, 134});
+    runners(w, p, p + vec3{0, .1f, 0}, .1f, 0, seed); if (w.proto("rv_mat0") < 0) return; Rng g(seed * 31 + 7); for (int k = 0; k < 6; k++) w.put(g.i(2) ? "rv_mat0" : "rv_mat1", p + vec3{g.range(-.33f, .33f), g.range(-.33f, .33f), .77f}, g.f() * 6.283f, 0, 0, dull(g), g.range(.7f, .95f), g.f());
+    const float o = .55f, z = .83f; const vec3 q[4] = {p + vec3{-o, -o, z}, p + vec3{o, -o, z}, p + vec3{o, o, z}, p + vec3{-o, o, z}}; for (int k = 0; k < 4; k++) runners(w, q[k], q[(k + 1) & 3], .40f, 15, seed * 7 + uint64_t(k), {126, 136, 134});
 }
 static void fringe(World& w, vec3 a, vec3 b, float step, uint64_t seed, float s0 = .9f, float s1 = 1.2f) {      // low evergreen cover that leans out over an edge, seen from its right: narrow yellow-green leaves (drone 278, 282)
     if (w.proto("rv_fringe0") < 0) for (int q = 0; q < 2; q++) { Proto P; P.name = "rv_fringe" + std::to_string(q); for (int l = 0; l < 3; l++) { Rng g(uint64_t(q) + 2780); MeshBuilder m; const int n = l == 0 ? 120 : l == 1 ? 62 : 26, K = l == 2 ? 2 : 3; for (int k = 0; k < n; k++) {
@@ -188,7 +188,7 @@ void revsonCourtPlants(World& w) {      // from revsonPlants, once the shrubs ex
 // two slender young trees, open enough to see the building through them (1112)
     { struct T { const char* n; vec3 p; float yaw, k, sd; }; for (const T& t : {T{"upright0", {164.12f, -3.6f, LF + 3 * TIER - .05f}, 1.3f, .64f, .3f}, T{"upright1", {164.5f, 13.0f, LF + 3 * TIER - .05f}, .4f, .52f, .6f}}) putTree(w, t.n, t.p, t.yaw, {255, 252, 248}, {225, 235, 220}, t.k, t.sd, leafKind("hornbeam")); }
     for (vec2 q : {vec2{167.05f, 1.55f}, vec2{167.0f, 7.2f}}) plant(w, "arbor", q.x, q.y, .30f, 1.55f, {214, 226, 210}, LF + .45f); for (vec2 q : {vec2{162.6f, 19.9f}, vec2{164.6f, 20.4f}, vec2{166.3f, 20.0f}}) plant(w, "box", q.x, q.y, .36f, .66f, {190, 200, 186}, LF + .36f);
-    int n = 0; for (vec2 q : TUBS) { plant(w, "open", q.x, q.y, .36f, 1.0f, {190, 180, 175}, D + .66f); greenTub(w, {q.x, q.y, D}, uint64_t(900 + n++)); }
+    int n = 0; for (vec2 q : TUBS) { plant(w, "open", q.x, q.y, .36f, 1.0f, {190, 180, 175}, D + .73f); greenTub(w, {q.x, q.y, D}, uint64_t(900 + n++)); }
     for (vec2 q : BOWLS) { const vec3 o{q.x, q.y, D + .60f}; for (const char* n : {"tree_fan0", "trefar_fan0", "bole_fan0"}) w.put(n, o, q.x, 0, 0, {255, 252, 248}, .35f, .4f); for (const char* n : {"leaf_fan0", "leaffar_fan0"}) w.put(n, o, q.x, 0, 0, {225, 235, 220}, .35f, .4f, leafKind("crab-apple"));      // a pale stem that opens into a loose fan, the front of the building showing through (1112)
          ivyMat(w, {q.x, q.y, D + .64f}, .9f, uint64_t(q.x)); }
 }
