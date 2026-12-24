@@ -8,6 +8,7 @@
 #include "render.h"
 #include "lists.h"
 #include "meter.h"
+#include "switches.h"
 #include "skyline.h"
 extern "C" char* stbi_zlib_decode_malloc(const char* buffer, int len, int* outlen); float roofAt(vec2 q, int skip);
 namespace {
@@ -53,7 +54,7 @@ struct Maker {
 // A wall that turns its back on every place from which this world is looked at needs drawing only for whoever flies out there.
 bool away(vec2 p, vec2 n) { float b = -1e9f; for (float x : {-1100.f, 1000.f}) for (float y : {-1300.f, 1300.f}) b = std::max(b, (x - p.x) * n.x + (y - p.y) * n.y); return b < 0; }
 void tank(Maker& M, vec3 p, float r, float h, uint32_t seed) {      // cedar tank on its steel legs
-    uint8_t w[3] = {uint8_t(92 + seed % 40), uint8_t(82 + seed % 40), uint8_t(74 + seed % 40)}, s[3] = {50, 50, 52}; const int N = 6; vec2 c[N]; for (int k = 0; k < N; k++) { float a = 2 * PI * k / N + .3f; c[k] = {std::cos(a), std::sin(a)}; } const float z0 = p.z + 3.2f, z1 = z0 + h;
+    const int age = int(seed * 7 % 60), grey = int(seed * 13 % 22); uint8_t w[3] = {uint8_t(88 + age), uint8_t(78 + age - grey / 4), uint8_t(62 + age + grey - 12)}, s[3] = {50, 50, 52}; const int N = 6; vec2 c[N]; for (int k = 0; k < N; k++) { float a = 2 * PI * k / N + .3f; c[k] = {std::cos(a), std::sin(a)}; } const float z0 = p.z + 1.6f + float(seed * 5 % 9) * .4f, z1 = z0 + h;
     for (int k = 0; k < N; k++) { const vec2 a = c[k], b = c[(k + 1) % N]; vec2 n = normalize(a + b); vec3 N3{n.x, n.y, 0}; auto V = [&](vec2 q, float z, float R, const uint8_t* t, vec3 nn) { return vtx({p.x + q.x * R, p.y + q.y * R, z}, nn, t, STEEL, 0, 0, 235, 0, 40, 40); }; M.quad(V(a, z0, r, w, N3), V(b, z0, r, w, N3), V(b, z1, r, w, N3), V(a, z1, r, w, N3)); vec3 u = normalize(vec3{n.x * .6f, n.y * .6f, 1}); M.quad(V(a, z1, r * 1.06f, w, u), V(b, z1, r * 1.06f, w, u), V(b, z1 + r * .55f, .02f, w, u), V(a, z1 + r * .55f, .02f, w, u)); }
     for (int k = 0; k < 2; k++) { vec2 d = k ? vec2{.7f, .7f} : vec2{.7f, -.7f}; vec2 n{-d.y, d.x}; for (float e : {-1.f, 1.f}) { const vec2 q = d * (e * r * .85f); auto V = [&](float o, float z, vec3 nn) { return vtx({p.x + q.x + n.x * o, p.y + q.y + n.y * o, z}, nn, s, STEEL, 0, 0, 200, 0, 40, 40); }; vec3 a{n.y, -n.x, 0}; M.quad(V(-.22f, p.z, a), V(.22f, p.z, a), V(.22f, z0, a), V(-.22f, z0, a)); M.quad(V(.22f, p.z, a * -1), V(-.22f, p.z, a * -1), V(-.22f, z0, a * -1), V(.22f, z0, a * -1)); } }
 }
@@ -78,7 +79,7 @@ void houses(Maker& M, const std::vector<uint8_t>& hd, const std::vector<uint8_t>
                 e += size_t(m);
             }
             cap();
-            if (top && tk && !pass && !P.empty()) { vec2 c{0, 0}; for (auto& p : ring[0]) c = c + p; c = c * (1.f / ring[0].size()); vec2 t = ring[0][seed % ring[0].size()]; for (int s = 0; s < tk; s++) tank(M, {mixf(c.x, t.x, .35f), mixf(c.y, t.y, .35f), b}, 1.7f + (seed & 7) * .08f, 3.4f + (seed >> 3 & 3) * .3f, uint32_t(seed)); }
+            if (top && tk && !pass && !P.empty()) { vec2 c{0, 0}; for (auto& p : ring[0]) c = c + p; c = c * (1.f / ring[0].size()); vec2 t = ring[0][seed % ring[0].size()]; for (int s = 0; s < tk; s++) tank(M, {mixf(c.x, t.x, .35f), mixf(c.y, t.y, .35f), b}, 1.35f + (seed & 7) * .12f, 2.7f + (seed >> 3 & 7) * .25f, uint32_t(seed)); }
         } }
         M.side(false);
     }
@@ -144,7 +145,7 @@ void Skyline::load(Renderer& r, World& w) {
     std::vector<uint8_t>().swap(file); std::vector<uint8_t>().swap(hgt); size_t nb = 0; for (auto& c : cells) nb += c.back; fprintf(stderr, "skyline: %zu buildings, %zu tris (%zu turned away), %zu verts, %zu cells, %.0f MB, %.2fs\n", hd.size() / 20, idx.size() / 3, nb / 3, M.m.v.size(), cells.size(), (M.m.v.size() * sizeof(FV) + idx.size() * 4) * 1e-6, nowSeconds() - t0); (void)r; (void)w;
 }
 void Skyline::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
-    if (!vao) return; static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skyline.frag", r.idPass ? "#define SURFACE\n#define MATID\n" : "#define SURFACE\n");
+    if (!vao || !sw(SW_SKYLINE)) return; static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skyline.frag", r.idPass ? "#define SURFACE\n#define MATID\n" : "#define SURFACE\n");
     const bool out = std::fabs(c.p.x) > 1100 || std::fabs(c.p.y) > 1300; static Renderer::Runs runs; runs.clear(); size_t n = 0, nc = 0;
     for (auto& q : cells) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { const uint32_t k = q.n + (out ? q.back : 0); runs.add(Renderer::Range{q.first, k, q.lo, q.hi}); n += k; nc++; }
     if (!n) return; glUseProgram(p.id); r.bind(0, GL_TEXTURE_2D, tex, p, "uHgt"); glUniform4f(p.u("uHgtR"), -HN * HC / 2, -HN * HC / 2, 1 / (HN * HC), 0); glBindVertexArray(vao); glEnable(GL_CULL_FACE); glDepthFunc(GL_LESS); r.drawRuns(runs); glDepthFunc(GL_LEQUAL); r.stats[0] += int(n / 3); size_t nt = 0;

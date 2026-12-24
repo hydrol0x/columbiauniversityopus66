@@ -186,15 +186,15 @@ s0, s1 = sky(free + 1.5), sky(E[:, 7] - 1.); say("light", s0.mean(), s1.mean(), 
 # ---------------------------------------------------------------- dress and write
 KIND = dict(old=0, row=1, slab=2, white=3, glass=4, stone=5, works=6, house=7)
 def lin(h): return [int(h[k:k + 2], 16) for k in (1, 3, 5)]
-PAL = {0: [(168, 150, 122), (150, 128, 100), (140, 96, 78), (120, 84, 72), (176, 164, 146), (146, 134, 118), (128, 104, 88), (188, 178, 160), (110, 80, 70)], 1: [(118, 84, 72), (134, 96, 80), (112, 88, 78), (150, 132, 112), (92, 74, 68), (140, 118, 100), (170, 160, 146)],
-       2: [(124, 88, 76), (116, 84, 74), (134, 98, 84), (128, 104, 92), (150, 124, 104)], 3: [(196, 188, 174), (178, 168, 152), (206, 202, 194), (164, 150, 134), (150, 134, 118), (186, 176, 158)], 4: [(96, 116, 132), (84, 100, 114), (110, 128, 138), (70, 82, 94), (124, 138, 144)],
+PAL = {0: [(168, 150, 122), (150, 128, 100), (140, 96, 78), (120, 84, 72), (176, 164, 146), (146, 134, 118), (128, 104, 88), (188, 178, 160), (110, 80, 70), (124, 66, 52), (108, 58, 48), (206, 198, 182), (172, 146, 104)], 1: [(118, 84, 72), (122, 62, 48), (104, 60, 50), (196, 184, 164), (134, 96, 80), (112, 88, 78), (150, 132, 112), (92, 74, 68), (140, 118, 100), (170, 160, 146)],
+       2: [(124, 70, 56), (112, 66, 56), (124, 88, 76), (116, 84, 74), (134, 98, 84), (128, 104, 92), (150, 124, 104)], 3: [(196, 188, 174), (178, 168, 152), (206, 202, 194), (164, 150, 134), (150, 134, 118), (186, 176, 158)], 4: [(96, 116, 132), (84, 100, 114), (110, 128, 138), (70, 82, 94), (124, 138, 144)],
        5: [(170, 162, 148), (156, 146, 130), (182, 174, 160), (138, 126, 112), (122, 114, 106)], 6: [(140, 124, 110), (150, 146, 140), (124, 100, 88), (166, 160, 150)], 7: [(190, 186, 178), (164, 156, 146), (150, 120, 104), (176, 170, 150), (136, 142, 146)]}
 # tones of walls measured in the drone films (measure_tones.py), against the median wall; that one is taken for the usual brick of these blocks
 TONE = {}; MID = np.array([.136, .115, .102])
 if os.path.exists(f"{RAW}/tones.json"):
     for q, (r_, g_, b_, n_) in json.load(open(f"{RAW}/tones.json")).items():
         if n_ >= 2:
-            v = np.clip(np.array([r_, g_, b_]), .2, 4.5) ** (n_ / (n_ + 1.)); l = v @ [.21, .72, .07]; v = l + (v - l) * .85; v = v * np.array([np.clip(v[0] / v[2], .72, 1.6) / (v[0] / v[2]), 1, 1]) ** .5; v[1] = min(v[1], v[0] * 1.03); TONE[int(q)] = np.clip(np.sqrt(np.clip(MID * v, .022, .62)) * 255, 0, 255).astype(int).tolist(); t = TONE[int(q)]; t[1] = min(t[1], int(.965 * (t[0] + t[2]) / 2 + 2))
+            v = np.clip(np.array([r_, g_, b_]), .2, 4.5) ** (n_ / (n_ + 1.)); l = v @ [.21, .72, .07]; v = np.maximum(l + (v - l) * 1.45, .12); v = v * np.array([np.clip(v[0] / v[2], .78, 2.6) / (v[0] / v[2]), 1, 1]) ** .7; v[1] = min(v[1], v[0] * 1.03); v[2] = min(v[2], v[1] * 1.12); TONE[int(q)] = np.clip(np.sqrt(np.clip(MID * v, .022, .62)) * 255, 0, 255).astype(int).tolist(); t = TONE[int(q)]; t[1] = min(t[1], int((t[0] + t[2]) / 2 + 1))
 def dress(i, L, num, H, a):
     b = B[i]; r = rnd[i]; r2 = (r * 97.3) % 1; r3 = (r * 991.7) % 1; y = yr.get(num, 0); c = b["class"] or ""; x, yy = cx[i], cy[i]; mat = b["facade_material"]; man = not nj[i] and x < 3300 + max(0, yy * .1); mid = man and yy < -4300
     if mat == "glass": k = 4
@@ -207,20 +207,22 @@ def dress(i, L, num, H, a):
     col = b["facade_color"]; n = names[i]
     pc = [q["facade_color"] for _, q in parts.get(b["id"], []) if q["facade_color"]]; col = col or (max(set(pc), key=pc.count) if pc else None)
     if col and len(col) == 7 and col.startswith("#"):
-        q = lin(col); m = sum(q) / 3; q = [min(210, max(38, m + (v - m) * .7)) for v in q]
+        q = lin(col); m = sum(q) / 3; q = [min(210, max(38, m + (v - m) * (.85 if d[i] < 2200 else .55 if d[i] < 3500 else .35))) for v in q]
         if m > 60 or k == 4: rgb = q
         else: rgb = PAL[k][int(r2 * len(PAL[k]))]
     else: rgb = PAL[k][int(r2 * len(PAL[k]))]
-    dark = {0: .68, 1: .70, 2: .72, 3: .80, 4: .85, 5: .76, 6: .74, 7: .84}[k]
-    if num in TONE: rgb = TONE[num]; dark = 1 / (.9 + .2 * r3)
-    if k != 4: rgb = [rgb[0], min(rgb[1], .97 * (rgb[0] + rgb[2]) / 2 + 1), rgb[2]]      # no green masonry
+    dark = (1 if d[i] < 2200 else .84 if d[i] < 3500 else .72) * {0: .68, 1: .70, 2: .72, 3: .80, 4: .85, 5: .76, 6: .74, 7: .84}[k]
+    if num in TONE:
+        rgb = TONE[num]; dark = 1 / (.9 + .2 * r3)
+        if d[i] > 2200: m = sum(rgb) / 3; rgb = [m + (v - m) * .5 for v in rgb]; dark *= .9
+    if k != 4: rgb = [rgb[0], min(rgb[1], (rgb[0] + rgb[2]) / 2 + 1), min(rgb[2], rgb[1] * .96)]      # no green masonry
     v = (.9 + .2 * r3) * dark; rgb = [int(min(235, q * v + (hash((i, t)) % 9 - 4))) for t, q in enumerate(rgb)]
     fl = {0: 3.2, 1: 3.4, 2: 2.75, 3: 2.95, 4: 3.9 if mid else 3.2, 5: 3.7, 6: 4.2, 7: 3.0}[k] + .2 * r3; bay = {0: 2.7, 1: 2.2, 2: 3.4, 3: 3.6, 4: 1.7, 5: 2.6, 6: 4.4, 7: 3.2}[k] * (.9 + .25 * r2)
     # roofs: silver paint, black tar, gravel, white membrane, copper seldom
     ro = 1 if r3 < .42 else 0 if r3 < .66 else 2 if r3 < .84 else 3
     if y > 2000 and r3 > .4: ro = 3
     if k == 7 and a < 420: ro = 5
-    tank = (0 if nj[i] or not man or H < 17 or H > 75 or (y and y > 1950) or k in (4, 6) else 1 if r2 < (.62 if H > 24 else .22) else 0) * (d[i] < 3600)
+    tank = (0 if nj[i] or not man or H < 17 or H > 75 or (y and y > 1950) or k in (4, 6) else 1 if r2 < (.36 if H > 24 else .10) else 0) * (d[i] < 3600)
     return k, rgb, fl, bay, ro, tank
 def u16(v): return int(min(65535, max(0, round(v))))
 hd, lvb, rgb_, edb = bytearray(), bytearray(), bytearray(), bytearray(); ne = collections.Counter(); cnt = collections.Counter(); keepE = free < E[:, 7] - .6
