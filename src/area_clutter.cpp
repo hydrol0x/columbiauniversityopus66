@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-void greenTub(World& w, vec3 p, uint64_t seed);      // area_revsoncourt.cpp
 void clearBed(World& w, float x0, float y0, float x1, float y1);      // flora_beds.cpp
 namespace {
 const Tint SILVER{176, 170, 156}, CREAM{214, 212, 186}, NAVY{24, 30, 62}, BLACK{26, 27, 30}, RED{138, 22, 24}, BLUE{34, 64, 148}, VIOLET{52, 44, 150}, TEAL{50, 150, 146}, WHITE{222, 222, 218}, GREEN{34, 74, 50}, PINK{186, 52, 98}, GREY{92, 96, 100}, ORANGE{202, 84, 22};
@@ -381,7 +380,6 @@ void newestFilm(World& w) {
     // hatch of pale green steel in its frame before John Jay, 1.2 by 1.6 m (346), another in the walk beside the library (312); small grating in the walk by Mathematics (1454)
     for (vec4 h : {vec4{79.64f, 80.84f, -228.40f, -226.80f}, vec4{46.40f, 47.70f, -226.60f, -225.20f}}) { const float x0 = h.x, x1 = h.y, y0 = h.z, y1 = h.w, z = G((x0 + x1) / 2, (y0 + y1) / 2); b.tint = {66, 82, 75}; b.box({x0, y0, z - .04f}, {x1, y1, z + .006f}, M_PAINT, 16); b.tint = {34, 38, 36}; b.box({x0 + .055f, y0 + .055f, z}, {x1 - .055f, y1 - .055f, z + .0068f}, M_PAINT, 16); b.tint = {70, 87, 80}; b.box({x0 + .062f, y0 + .062f, z}, {x1 - .062f, y1 - .062f, z + .0085f}, M_PAINT, 16); b.tint = {58, 62, 60}; for (vec2 q : {vec2{x0 + .16f, y1 - .14f}, vec2{x1 - .16f, y1 - .14f}, vec2{x0 + .16f, y0 + .14f}}) b.box({q.x - .055f, q.y - .013f, z}, {q.x + .055f, q.y + .013f, z + .0092f}, M_IRON, 16); b.tint = {}; }
     { Rng q(346); const float z = G(80.2f, -227.6f) + .0092f; for (int k = 0; k < 26; k++) { const float x = q.range(79.72f, 80.68f), y = q.range(-228.28f, -226.92f), a = q.range(0, PI), L = q.range(.03f, .16f), t = q.range(.0008f, .0022f); const vec2 d{std::cos(a) * L, std::sin(a) * L}, n{-std::sin(a) * t, std::cos(a) * t}; b.tint = k % 3 ? Tint{44, 52, 48} : Tint{104, 118, 112}; b.quad({x - n.x, y - n.y, z}, {x + d.x - n.x, y + d.y - n.y, z}, {x + d.x + n.x, y + d.y + n.y, z}, {x + n.x, y + n.y, z}, M_PAINT); } b.tint = {}; }      // scratches of shoes and barrows
-    greenTub(w, {-65.45f, -195.34f, G(-65.45f, -195.34f) + .22f}, 186);
     // square grating at the kerb of the walk before Furnald (164); three posts of a barrier pushed together at the corner of the bed below Low (1712, 1716)
     grid(-81.56f, -168.30f, -80.98f, -167.72f, G(-81.3f, -168) + .004f, .030f, true);
     for (int k = 0; k < 3; k++) { const float x = -27.25f + .27f * k, y = -44.22f - .13f * k, z = G(x, y), t = .02f * (k - 1); b.tint = {30, 30, 31}; b.lathe({{.175f, 0}, {.175f, .010f}, {.150f, .022f}, {.030f, .034f}, {0, .034f}}, 28, {x, y, z}, M_IRON); b.tint = {176, 180, 184}; b.cyl({x, y, z + .03f}, {x + t, y, z + .93f}, .031f, .031f, 18, M_ALU); b.tint = {28, 28, 30}; b.lathe({{.036f, -.055f}, {.038f, 0}, {.036f, .030f}, {0, .034f}}, 18, {x + t, y, z + .93f}, M_SASH); if (k < 2) { b.tint = {24, 24, 28}; const vec3 A{x + t + .036f, y - .017f, z + .895f}, B{x + .27f + .02f * k - .036f, y - .13f + .017f, z + .895f}, u{0, 0, .048f}; b.quad(A, B, B + u, A + u, M_FABRIC); b.quad(B, A, A + u, B + u, M_FABRIC); } } b.tint = {};
