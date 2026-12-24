@@ -71,7 +71,7 @@ static const Correct kCorrect[] = {
     {{80.f, -222.2f}, {82.f, -222.8f}, 17, "Lawn Maple|h10 =Norway Maple"},      // sept 336: one old wide maple before Wallach
     {{-81.7f, 40.4f}, {-81.9f, 39.3f}, 38, "Old Planetree|h25 =Late Plane"},      // foot and low limb crossed from sept 1422 to 1428
     {{-90.0f, -27.1f}, {-88.5f, -25.9f}, 42, "American Elm"}, {{-72.4f, 10.4f}, {-71.9f, 11.4f}, 20, "Crabapple|h7.5 =Kwanzan Cherry"},      // feet crossed from sept 1424 to 1534
-    {{-70.05f, -9.9f}, {}, 0, nullptr},      // a cut-leaved maple of man's height, no dogwood: flora_doors.cpp
+    {{-70.05f, -9.9f}, {-70.05f, -9.9f}, 4, "Laceleaf Maple|h2.4 =Norway Maple"},      // sept 1526: a hanging umbrella of thread-fine yellow-green leaves
     {{-20.5f, 52.4f}, {-20.5f, 52.4f}, 9, "Dogwood|h4.6"},      // sept 1232: a low bronze-green one; the crimson plum of the older films is gone
     {{33.4f, -12.6f}, {33.4f, -9.5f}, 5, "Katsura|h4.1 =Late Plane"}, {{33.7f, -6.6f}, {}, 0, nullptr}, {{32.7f, 8.4f}, {33.4f, 9.5f}, 7, "Dogwood|h4.7"},                                                                                          // sept 1138: beside Low, a slim one by the lamp and a wide one north of the bench
     {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"}};                                                                             // sept 1486: three before the west wall
@@ -100,7 +100,7 @@ static Build buildOf(const Habit& h, const char* kin, const Shape* f) {
     if (is("locust")) return {.24f, 6, .16f, .06f, .08f, 4, 4, 0, 2, .024f * rel, .48f};
     if (is("fan")) return {.30f, 8, .30f, .05f, .08f, 4, 2, 0, 1, .015f, .70f};      // hornbeam: sinewy and fluted
     if (is("ginkgo") || is("young") || is("front") || is("walkch") || is("maple")) return {.24f, 5, .14f, .05f, .07f, 3, 4, 0, 2, .021f * rel, .50f};
-    if (is("jmaple") || is("dmaple") || is("acer")) return {.03f, 5, .10f, .05f, .10f, 2, 2, 0, 0, 0, .55f, .5f, .20f, .13f};      // a slim stem out of which the limbs part, grown together like the fingers of a glove
+    if (is("jmaple") || is("dmaple") || is("lace") || is("acer")) return {.03f, 5, .10f, .05f, .10f, 2, 2, 0, 0, 0, .55f, .5f, .20f, .13f};      // a slim stem out of which the limbs part, grown together like the fingers of a glove
     if (is("cherry")) return {.04f, 5, .22f, .07f, .07f, 0, 2, 0, 1, 0, .55f, .85f, .30f, .05f};      // slimmer than its fork (tour 412), the roots strong on one side
     return {.12f * k + .08f, 5, .16f, .06f, .07f, 3, 4, 0, 1, 0, .55f, .5f};      // smooth barks
 }

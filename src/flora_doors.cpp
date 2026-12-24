@@ -33,7 +33,7 @@ void floraDoors(World& w) {
     clearBed(w, 46.6f, -43.4f, 54.4f, -42.1f); at("paniculata", {{47.3f, -42.65f, 1.35f, .70f}, {48.4f, -42.55f, 1.40f, .72f}, {49.5f, -42.7f, 1.25f, .66f}, {50.6f, -42.6f, 1.22f, .68f}, {51.6f, -42.65f, 1.05f, .60f}, {52.5f, -42.7f, .95f, .55f}}); drift("liriope", 46.8f, -43.28f, 54.2f, -42.95f, .24f);
     warmShrub(w, "yewcone", 0, 1, 3.1f, {53.65f, -42.6f, w.groundZ(53.65f, -42.6f)}, .50f, 2.35f, 1, {150, 164, 150}); at("paniculata", {{66.4f, -42.9f, 1.0f, .55f}, {67.4f, -42.85f, 1.1f, .60f}, {68.4f, -42.8f, 1.0f, .55f}});
     // Buell, north: a cone at either side of the ramp, lilyturf below the rails (1066, 1070)
-    clearBed(w, 59.0f, -23.2f, 61.6f, -17.3f); clearBed(w, 54.0f, -23.2f, 56.6f, -17.3f); for (float x : {60.75f, 55.45f}) warmShrub(w, "yewcone", 0, 1, 3.1f, {x, -22.75f, w.groundZ(x, -22.75f)}, .50f, 1.40f, x, {170, 184, 170}); drift("liriope", 59.1f, -23.1f, 61.4f, -17.4f, .28f); drift("liriope", 54.2f, -23.1f, 56.5f, -17.4f, .28f);
+    clearBed(w, 59.0f, -23.2f, 61.6f, -17.3f); clearBed(w, 54.0f, -23.2f, 56.6f, -17.3f); for (float x : {60.75f, 55.45f}) warmShrub(w, "yewcone", 0, 1, 3.1f, {x, -22.75f, w.groundZ(x, -22.75f)}, .34f, 1.22f, x, {170, 184, 170}); drift("liriope", 59.1f, -23.1f, 61.4f, -17.4f, .28f); drift("liriope", 54.2f, -23.1f, 56.5f, -17.4f, .28f);
     // the corner before Pulitzer Hall: clipped balls round the flagpole where the hedge stands in the older films, white anemones at the kerb (106)
     for (int k = 0; k < 9; k++) { const std::string n = "shrub_hedge_" + std::to_string(k); for (vec2 q : {vec2{-51.2f, -144.0f}, vec2{-52.6f, -144.0f}, vec2{-53.7f, -144.2f}, vec2{-54.35f, -145.3f}, vec2{-54.35f, -146.4f}}) cold(w, q, .95f, {n.c_str()}); }
     for (vec4 q : {vec4{-50.98f, -144.07f, .50f, .76f}, vec4{-51.85f, -144.02f, .47f, .72f}, vec4{-53.05f, -144.15f, .43f, .66f}, vec4{-53.80f, -144.15f, .45f, .68f}}) warmShrub(w, "yew", 1, .85f, 1.05f, {q.x, q.y, w.groundZ(q.x, q.y)}, q.z, q.w, q.x * 3);
@@ -53,7 +53,7 @@ void floraDoors(World& w) {
     warmShrub(w, "magnolia", 0, 1.3f, 4.2f, G(72.4f, -10.9f), 1.35f, 4.7f, 2); at("oakleaf", {{69.3f, -10.2f, 1.45f, .95f}, {67.8f, -9.95f, 1.60f, 1.05f}});
     // the great blue-green hostas with yellow margins, three rows deep between the box and the shrubs (1052, 1054)
     for (int j = 0; j < 3; j++) for (float x = 65.6f + .35f * float(j & 1); x < 71.6f; x += .80f) { const float big = g.range(.84f, 1.12f); flora(w, "hosta_rim", x + g.range(-.14f, .14f), -12.0f + .62f * j + g.range(-.10f, .10f), (.56f + .06f * j) * big, .62f * big); }
-    at("dogwood", {{65.3f, -10.7f, 1.45f, 1.12f}, {64.6f, -9.9f, 1.55f, 1.05f}}); at("laceleaf", {{62.7f, -10.9f, 1.70f, 1.45f}}); at("lacegreen", {{-70.05f, -9.9f, 1.75f, 2.30f}});      /* the hanging umbrella south of Earl Hall (sept 1526) */
+    at("dogwood", {{65.3f, -10.7f, 1.45f, 1.12f}, {64.6f, -9.9f, 1.55f, 1.05f}}); at("laceleaf", {{62.7f, -10.9f, 1.70f, 1.45f}});
     drift("liriope_pale", 60.9f, -12.2f, 63.6f, -11.5f, .27f); drift("liriope_pale", 60.9f, -11.5f, 61.6f, -10.0f, .27f); drift("pachysandra", 63.6f, -12.4f, 73.9f, -9.9f, .31f);
     // Revson Plaza, the raised bed beside the bridge: full of white roses to .8 m above the coping, lilyturf hanging over its edge (786, 992 to 998)
     for (int j = 0; j < 3; j++) for (int k = 0; k < 5; k++) flora(w, "rose", 145.85f + .92f * k + (j & 1 ? .3f : 0) + g.range(-.12f, .12f), -15.45f + .72f * j + g.range(-.10f, .10f), g.range(.72f, 1.05f), g.range(.50f, .62f), {}, 48.82f);
