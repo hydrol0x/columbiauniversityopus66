@@ -393,8 +393,8 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -2); glEnable(GL_CULL_FACE);
         glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
     }
-    drawPrint(pl, cam); Waters::surface(*this);
-    tick("things");
+    drawPrint(pl, cam);
+    tick("things"); Waters::surface(*this); tick("water");
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int w2 = ao.w, h2 = ao.h;
     if (!(skip & SKIP_AO)) { glUseProgram(pThin.id); bind(0, GL_TEXTURE_2D, depth.id, pThin, "uDepth"); for (int k = 0; k < 4; k++) { glUniform1i(pThin.u("uK"), k); pass(pThin, fThin[k], std::max(1, w2 >> k), std::max(1, h2 >> k), true); } glUseProgram(pAO.id); bind(11, GL_TEXTURE_2D, thin.id, pAO, "uThin"); bind(0, GL_TEXTURE_2D, depth.id, pAO, "uDepth"); bind(1, GL_TEXTURE_2D, g1.id, pAO, "uG1"); bind(2, GL_TEXTURE_2D, hist[hi].id, pAO, "uPrev"); { static const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(3 + k, GL_TEXTURE_3D, vol[k], pAO, vn[k]); } bind(9, GL_TEXTURE_2D, texOpen, pAO, "uOpen"); bind(10, GL_TEXTURE_2D, texGz, pAO, "uGz"); glUniform4f(pAO.u("uOpR"), opR.x, opR.y, opR.z, opR.w); glUniform4f(pAO.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); static const bool noBnc = getenv("NOBOUNCE"); glUniform1f(pAO.u("uBounce"), haveLast && !noBnc ? 1.f : 0.f); pass(pAO, fAO, w2, h2, true); glUseProgram(pBlur.id); bind(0, GL_TEXTURE_2D, ao.id, pBlur, "uTex"); bind(1, GL_TEXTURE_2D, depth.id, pBlur, "uDepth"); pass(pBlur, fAOB, w2, h2, true); }
     tick("ao");
@@ -410,8 +410,8 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = 0; k < 2; k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);
     }
     tick("glass"); Waters::drops(*this, false);
-    if (!(skip & SKIP_TAA)) { Prog& p = up ? pTAAU : pTAA; glUseProgram(p.id); if (up) { glUniform4f(p.u("uOut"), float(hw), float(hh), 1.f / hw, 1.f / hh); glUniform2f(p.u("uWide"), tune[0], tune[7]); glUniform4f(p.u("uKeep"), tune[1], tune[2], tune[3], tune[4]); } bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(3, GL_TEXTURE_2D, g2.id, p, "uG2"); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], hw, hh, true); if (accum >= 0) accum++; else Waters::drops(*this, true); }
-    tick("taa");
+    if (!(skip & SKIP_TAA)) { Prog& p = up ? pTAAU : pTAA; glUseProgram(p.id); if (up) { glUniform4f(p.u("uOut"), float(hw), float(hh), 1.f / hw, 1.f / hh); glUniform2f(p.u("uWide"), tune[0], tune[7]); glUniform4f(p.u("uKeep"), tune[1], tune[2], tune[3], tune[4]); } bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(3, GL_TEXTURE_2D, g2.id, p, "uG2"); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], hw, hh, true); if (accum >= 0) accum++; else { tick("taa"); Waters::drops(*this, true); } }
+    tick(accum < 0 && !(skip & SKIP_TAA) ? "drops" : "taa");
     // bloom, exposure
     if (!(skip & SKIP_POST)) {
     glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h, true); }
