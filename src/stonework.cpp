@@ -24,7 +24,7 @@ struct Tone { float share; vec3 a; };
 // albedo of the kinds of granite, most common first
 const Tone TONE[16][5] = {
     {{1.f, {.360f, .356f, .350f}}, {.17f, {.362f, .350f, .334f}}, {.12f, {.352f, .344f, .342f}}, {.045f, {.300f, .312f, .325f}}, {.06f, {.392f, .390f, .380f}}},      // Low's lower flights: grey-white in the sun (sept 550 to 600, 1736 to 1794)
-    {{1.f, {.238f, .140f, .131f}}, {.24f, {.235f, .151f, .124f}}, {.20f, {.217f, .121f, .112f}}, {.06f, {.246f, .166f, .150f}}, {.03f, {.206f, .150f, .137f}}},      // orange-pink (sept 532, 1804)
+    {{1.f, {.236f, .151f, .119f}}, {.24f, {.238f, .160f, .119f}}, {.20f, {.216f, .135f, .106f}}, {.06f, {.246f, .172f, .138f}}, {.03f, {.200f, .146f, .122f}}},      // warm buff-pink, one tone from end to end (sept 510, 532)
     {{1.f, {.315f, .285f, .266f}}, {.18f, {.317f, .275f, .268f}}, {.09f, {.290f, .292f, .296f}}, {.10f, {.292f, .250f, .236f}}, {.06f, {.342f, .325f, .308f}}},      // pale grey-pink (sept 20, 498)
     {{1.f, {.243f, .173f, .176f}}, {.20f, {.221f, .157f, .163f}}, {.18f, {.258f, .190f, .188f}}, {.06f, {.227f, .182f, .186f}}, {0, {}}},
     {{1.f, {.315f, .238f, .196f}}, {.18f, {.300f, .234f, .200f}}, {.15f, {.335f, .250f, .200f}}, {.05f, {.300f, .222f, .176f}}, {0, {}}},
@@ -94,7 +94,7 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
         Rng g(uint64_t(std::fabs(x0 * 73 + y0 * 137) * 10) + 5); const bool near = std::fabs(y0) < 260 && std::fabs(x0) < 125; std::vector<float> e;
         for (int k = 0; k < n; k++) {
             const float z = k == n - 1 ? top : top - (n - 1 - k) * r, y = k * run; row(w, n - 1 - k, B, g, e); const float ye = k == n - 1 ? run - .025f + B.deep : run;
-            for (size_t j = 0; j + 1 < e.size(); j++) { const float h = B.gap * g.range(.3f, .75f) / 2; b.tint = toneOf(B.kind, g); if (const float xm = B.x + (e[j] + e[j + 1]) / 2; B.kind == 1 && xm > -5 && xm < -.8f) { const float v = g.range(.94f, 1.05f); b.tint = Tint{enc(.262f * v), enc(.236f * v), enc(.228f * v)}; } Bond C = B; if (!j || j + 2 == e.size()) C.off *= .5f; block(b, e[j] + (j ? h : 0), e[j + 1] - (j + 2 < e.size() ? h : 0), y, z, r, ye, .03f, C, ms, g, near, false, k == n - 1 && B.kind); }
+            for (size_t j = 0; j + 1 < e.size(); j++) { const float h = B.gap * g.range(.3f, .75f) / 2; b.tint = toneOf(B.kind, g); Bond C = B; if (!j || j + 2 == e.size()) C.off *= .5f; block(b, e[j] + (j ? h : 0), e[j + 1] - (j + 2 < e.size() ? h : 0), y, z, r, ye, .03f, C, ms, g, near, false, k == n - 1 && B.kind); }
             // the bed behind the joints, in the dark
             const bool mortar = B.kind == 10; const float in = mortar ? .007f : .016f; b.tint = mortar ? Tint{158, 158, 162} : B.kind == 1 || open ? Tint{120, 108, 92} : Tint{66, 60, 52}; size_t v = b.v.size(); const float yb = ye + (k == n - 1 ? .15f : 0);      // reaches under the landing, so that no light shows between
             b.quad({0, y + in, z - r - .03f}, {w, y + in, z - r - .03f}, {w, y + in, z - in}, {0, y + in, z - in}, ms); b.quad({0, y + in, z - in - .002f}, {w, y + in, z - in - .002f}, {w, y + yb, z - in - .002f}, {0, y + yb, z - in - .002f}, ms); for (; v < b.v.size(); v++) b.v[v].ex[2] = mortar || B.kind == 1 || open ? 200 : 110;
