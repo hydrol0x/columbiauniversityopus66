@@ -47,6 +47,15 @@ def sling(d, top):
         if n > 10: q.slab(o + [0, .034, .035], np.array([1., 0, 0]), np.array([0, 0, 1.]), np.array([0, -1., 0]), (.292, .135, .008), ('cloth', 'cloth', 'cloth'), .03, 4 if n > 20 else 2)      # its flap
         v, u, f = q.out(); g, i = tree.query(v, 8); z = 1 / (g + .01); B = (Q[i] * (z / z.sum(1, keepdims=True))[..., None]).sum(1); B[k:] = 0; B[k:, ID['pelvis']] = .7; B[k:, ID['spine_01']] = .3; r.append(pack.Lod(v, u, f, B))
     return r
+def above_all(v, tri, w, under, gap, may, rounds=14):
+    """the whole surface v, tri moved out until no spot of the mesh under it, taken in points a centimetre apart, is nearer to it than gap: between its points a coarse surface cuts through what a finer one goes round. Gives also how far the worst spot still comes through"""
+    un = pack.normals(under.v, under.tri); un = un / np.maximum(np.linalg.norm(un, axis=1, keepdims=True), 1e-9); a = np.array([(i, j, 5 - i - j) for i in range(6) for j in range(6 - i)]) / 5.; P = np.einsum('ki,nij->nkj', a, under.v[under.tri]).reshape(-1, 3); N = np.einsum('ki,nij->nkj', a, un[under.tri]).reshape(-1, 3); _, k = np.unique(np.round(P / .007).astype(int), axis=0, return_index=True); P, N = P[k], N[k]; k = ((P[:, :2] - [np.median(P[:, 0]), 0]) * N[:, :2]).sum(1) > .2 * np.hypot(P[:, 0] - np.median(P[:, 0]), P[:, 1]); P, N = P[k], N[k]      # not the turned-in side of a hem
+    b = np.array([(i, j, 7 - i - j) for i in range(8) for j in range(8 - i)]) / 7.; v = v.copy(); part, cnt = pack.places(v); worst = 0
+    for _ in range(rounds):
+        Q = np.einsum('ki,nij->nkj', b, v[tri]).reshape(-1, 3); m = np.einsum('ki,ni->nk', b, may[tri].astype(float).mean(1, keepdims=True) * np.ones(3)).reshape(-1); e, j = cKDTree(Q).query(P, distance_upper_bound=.05); ok = np.isfinite(e); j = np.where(ok, j, 0); h = ((Q[j] - P) * N).sum(1); need = np.where(ok & (m[j] > .5), np.clip(gap - h, 0, .02), 0); worst = need.max()
+        if worst < .001: break
+        t = tri[j // len(b)]; c = b[j % len(b)]; mv = np.zeros(len(v)); [np.maximum.at(mv, t[:, i], need * (c[:, i] > .05)) for i in range(3)]; dv = np.zeros((len(v), 3)); [np.add.at(dv, t[:, i], N * need[:, None]) for i in range(3)]; dv /= np.maximum(np.linalg.norm(dv, axis=1, keepdims=True), 1e-9); v = pack.together(part, cnt, v + dv * (mv * may)[:, None])
+    return v, worst
 def clear(v, under, gap, may, rounds=4):
     """the points v, where may is 1, moved out until they lie gap above a mesh worn under them"""
     n = pack.normals(under.v, under.tri); tree = cKDTree(under.v); v = v.copy()
@@ -86,7 +95,7 @@ def jacket(d, top, bag, shirt):
     strap = cKDTree(bag[0].v)      # under the straps of the backpack, which are made for the pullover, it lies as close as that does
     for l in top:
         w = np.asarray(l.w); n = pack.normals(l.v, l.tri); body = 1 - ease(w[:, arm].sum(1) * 2.5); front = ease((l.v[:, 0] - mid) / .05) * body; h = half(l.v[:, 2]); y = np.abs(l.v[:, 1])
-        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; v = clear(v, shirt[0], .005, body * (body > .6) * ease((J[ID['neck_01']][2] - .035 - l.v[:, 2]) / .05)); q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
+        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; v = clear(v, shirt[0], .005, body * (body > .6) * ease((J[ID['neck_01']][2] - .035 - l.v[:, 2]) / .05)); u = shirt[min(len(r), len(shirt) - 1)]; v, bad = above_all(v, l.tri, w, u, (.006, .008, .012, .016)[min(len(r), 3)], body * (body > .6) * ease((J[ID['neck_01']][2] - .035 - l.v[:, 2]) / .05) * ~((l.v[:, 0] > mid) & (y < h - .02))); print('jacket', len(r), 'shirt nearer than wanted by %.1f mm' % (bad * 1e3)); q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
         k = len(v); new = np.arange(k, len(q.v)); e = q.v[new]; back = np.unique(q.tri); assert len(e) and len(back)
         # the edge turned in: a second row behind the cut
         edge = {}; [edge.__setitem__((a, b), (i, j)) for t in q.tri for i, j in zip(t, np.roll(t, -1)) for a, b in [(min(i, j), max(i, j))] if i >= k and j >= k]; cnt = {}; [cnt.__setitem__((min(i, j), max(i, j)), cnt.get((min(i, j), max(i, j)), 0) + 1) for t in q.tri for i, j in zip(t, np.roll(t, -1)) if i >= k and j >= k]
