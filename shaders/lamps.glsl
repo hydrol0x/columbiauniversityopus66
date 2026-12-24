@@ -6,7 +6,7 @@ vec3 moonSky(vec3 D, float clear) {      // a grey ball lit by the sun from wher
     if (m > .7) l += (.5 - .5 * dot(uMoon.xyz, uSunDir.xyz)) * 6.4e-5 * (hgMoon(m, .90) * .5 + hgMoon(m, .6)) * mix(.10, 1., sat((1. - clear) * 3.) * smoothstep(0., .25, clear)); return vec3(1., .93, .80) * (uMoon.w * l);
 }
 float lampThrow(float kind, float down) {      // against a lamp that shines alike to all sides; down: 1 straight below
-    if (kind > 4.5) kind = 1.; if (kind > 3.5) return 0.; if (kind > 2.5) return 2.6 * smoothstep(.05, .5, -down);
+    if (kind > 4.5) kind = 1.; if (kind > 3.5) return 0.; if (kind > 2.5) return 2.6 * smoothstep(.05, .5, -down) * (uYear.x > .952 || uYear.x < .235 ? 0. : 1.);      /* the basins are dry and dark from the middle of December to the end of March (the days are a guess) */
     return kind > 1.5 ? smoothstep(.02, .24, down) * mix(3.1, 1.2, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
 }
 float lampDepth(vec2 u, vec2 tile, float R, float map) { vec2 p = (tile + clamp(u, .5 / R, 1. - .5 / R)) * R / 2048.; return textureLod(uSM, vec3(p, map), 0.).r; }
@@ -29,7 +29,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float
         if (!old && l2.z > 3.5 && l2.z < 4.5) { if (N.z > .5 && d2 < 9.) { float y = L.y / .24, x2 = L.x * L.x; y *= y; col += alb / PI * texelFetch(uLights, ivec2(1, k), 0).rgb * (LAMPS * exp(-y * y) * (exp(-x2 * 4.) + .13 * exp(-x2 * .45))); } continue; }      // the bright strip along the edge of the plaza: a course of stone half a metre wide, with brighter lengths on it
         float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float dl = sqrt(d2); L /= dl; float nl = dot(N, L); if (!old && nl <= 0. && cls != 2) continue;
         vec4 l1 = texelFetch(uLights, ivec2(1, k), 0); if (l1.w > SWITCH) continue; if (!old) w *= lampThrow(l2.z, L.z); if (w <= 0.) continue; vec2 s = uHour.w > .5 && uSunCol.w <= 0. ? lampSeen(P, N, l0.xyz, l0.w, l2, rnd + float(i) * .37, crown) : vec2(1., 0.); if (s.x + s.y <= 0.) continue;
-        float aa = min(1., a + .16 / (2. * dl)); vec3 c = brdf(N, V, L, alb, f0, aa, metal, cls == 2, T * .5) * s.x; if (s.y > 0.) c += T / PI * .5 * s.y;      /* T: what the leaf lets through (leaf.glsl) */ col += c * l1.rgb * (LAMPS * w / max(d2, .06) * mix(1., ao, .6));
+        float aa = min(1., a + .16 / (2. * dl)); vec3 c = brdf(N, V, L, alb, f0, aa, metal, cls == 2, T * .5) * s.x; if (s.y > 0.) c += T / PI * .5 * s.y;      /* T: what the leaf lets through (leaf.glsl) */ if (!old && l2.z > 2.5 && l2.z < 3.5) { d2 += .45; if (SEASON > .5) w *= .55 + .9 * vnoise(P.xy * 5. + vec2(P.z * 4. - TIME * .7, TIME * .5)); }      /* no point but a pane under water, and that moves */ col += c * l1.rgb * (LAMPS * w / max(d2, .06) * mix(1., ao, .6));
     }
     gSun = 0.; return col;
 }

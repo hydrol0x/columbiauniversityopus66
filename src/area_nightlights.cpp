@@ -8,9 +8,10 @@ const vec3 COOL{1.f, .90f, .78f};
 }  // namespace
 void plazaNightLights(World& w) {      // called by area_fountain.cpp: a registration of its own would change the order in which equal areas are built (std::sort in campus.cpp), and with it every random draw after
 
+    // the lamps at the foot of the pedestal (their housings: area_fountain.cpp, line "lamps at the foot"): on 5 December, 18:00, pedestal and bowl stand white and evenly lit, no water falling. Strength: twice what lies on Dodge's front in the same photograph
     for (vec2 at : {vec2{-23.55f, -71.f}, vec2{22.60f, -71.f}}) {
         float z = 0; for (int k = 0; k < 16; k++) z += w.groundZ(at.x + 3 * std::cos(k * PI / 8), at.y + 3 * std::sin(k * PI / 8)) / 16;
-        for (int k = 0; k < 4; k++) { const vec2 p{at.x + 1.12f * std::cos(k * PI / 2), at.y + 1.12f * std::sin(k * PI / 2)}; boxW(w, {p.x - .05f, p.y - .05f, z + .10f}, {p.x + .05f, p.y + .05f, z + .17f}, M_DARK); boxW(w, {p.x - .035f, p.y - .035f, z + .165f}, {p.x + .035f, p.y + .035f, z + .185f}, M_LAMPGLOW, {255, 244, 228}); w.lights.push_back({{p.x, p.y, z + .22f}, 5.f, COOL, 420, 0, 3}); }
+        for (int k = 0; k < 4; k++) { const float a = -.70f + k * PI / 2; w.lights.push_back({{at.x + .95f * std::cos(a), at.y + .95f * std::sin(a), z + .27f}, 5.f, {1.f, .90f, .76f}, 140, 0, 3}); }
     }
     for (float x : {-21.3f, -19.f, -16.7f, -14.6f, -12.9f, -10.6f, -8.f, -5.6f, -2.4f, 3.1f, /* guessed */ 5.6f, 8.f, 10.4f, 12.8f, 15.2f, 17.6f}) w.lights.push_back({{x, -84.05f, w.groundZ(x, -84.05f) + .20f}, 2.6f, COOL, 50 + 45 * std::fabs(std::sin(x * 7)), 0, 4});
     // the two great lanterns beside Butler's door burn white (photograph of 9 September, 21:03); their panes: gbuffer.frag. Kind 5: as 1, but not in the fixed evening
