@@ -2,7 +2,7 @@ in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; flat in int vMat; in vec4 vE;
 #ifdef INST
 in vec3 vL; flat in vec4 vI; flat in vec4 vIC;
 #if KIND == 3
-in vec3 vLN; flat in vec2 vYaw;
+in vec3 vLN; flat in vec2 vYaw; in vec4 vNow, vWas;
 #elif KIND != 2
 flat in vec2 vYaw;      // the normal before the copy was turned: worked out here, so that no corner has to carry it
 #define vLN vec3(dot(vN.xy, vYaw), vN.y * vYaw.x - vN.x * vYaw.y, vN.z)
@@ -51,6 +51,7 @@ uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform v
 #include "paving.glsl"
 #if KIND == 3
 uniform int uCar;
+#include "axles.glsl"
 #include "car.glsl"
 #define ONCAR (uCar > 0)
 #else
@@ -310,7 +311,7 @@ void main() {
 #ifndef INST
     if (slopeFrame(mat, N, T, B)) uv = vec2(dot(vP.xy, T.xy), dot(vP, B));
 #endif
-    if (IS(GLASS) || IS(CURTAIN) || IS(LITROOM)) { shadeGlass(mat, N, V, dist, alb, rough, emit, ao); cls = 1.;
+    if (IS(GLASS) || IS(CURTAIN) || IS(LITROOM)) { shadeGlass(mat, N, V, dist, alb, rough, emit, ao); cls = 1.; sunVis = gDirt; N = normalize(N + T * gWave.x + B * gWave.y);
 #ifdef INST
         vec2 pn = vec2(1.1 < vI.x ? 2. : 1., 2.), q = vL.xz / max(vI.xy * 2., vec2(.1)) + .5; if (abs(vC.b * 255. - 77.) < .5) pn = max(floor(vC.rg * 255. + .5), pn); vec2 id = floor(q * pn), tl = hash22(id * 7.3 + floor(vI.z * 4093.)) - .5; if (dist < 90.) tl += (q * pn - id - .5) * (hash22(id + floor(vI.z * 977.)) - .5) * .8 * (1. - dist / 90.);
         if (dist < 40.) tl += (vec2(vnoise(vL.xz * 2.3 + vI.z * 40.), vnoise(vL.xz * 2.3 + 60.)) - .5) * .5 * (1. - dist / 40.); N = normalize(N + (T * tl.x + B * tl.y) * (pn.x * pn.y > 2.5 ? .030 : .022) * sat(dot(N, V) * 10.));      // no two panes hang quite in line, and old glass is not quite flat
@@ -328,7 +329,7 @@ void main() {
    else if (isMetal(mat) && !ONCAR) metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal), closeMetal(mat, alb, N, rough);
     else if (FLAG(16)) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (IS(GLOBE)) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, SWITCH) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
-            float k = sat(dot(N, V)); emit = vec3(1., .64, .12) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
+            float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
         else if (IS(LAMPGLOW) && tint.b < .45 * tint.r && uKind != 1) { float k = sat(dot(N, V)); float t = 1.;
 #ifdef INST
             t = smoothstep(4.30, 4.56, vL.z);
@@ -336,6 +337,7 @@ void main() {
             emit = mix(vec3(1., .80, .27) * .62, vec3(1., .94, .62), k * k * k) * mix(.50, 1.05, t) * LAMPS * 80.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
         else if (IS(LAMPGLOW)) emit = uKind == 1 && vE.x > .9 ? vec3(1., .82, .58) * vE.y * LAMPS * 900. : vec3(1., .72, .42) * LAMPS * 330.;
         else if (IS(HEADLT)) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (IS(TAILLT)) emit = vec3(1., .05, .03) * LAMPS * 14.;
+        else if (IS(SIGNM) && vE.w > .92 && vE.w < .96) emit = alb * (vE.x < .5 ? 0. : 1.) * (dot(uFogCol.rgb, vec3(.33)) * 2.4 + .02 + LAMPS * 260.);      // lens of a traffic light
         else if (IS(SIGNM)) { emit = alb * vec3(1., .82, .56) * (LAMPS * 52. + .002); }
         else if (IS(CARPAINT) || IS(CARGLASS)) { cls = 1.; if (IS(CARPAINT) && !ONCAR) roadDust(gN, dist, alb, rough); } else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (IS(FWATER)) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (uProj[1][1] * PIXH * .5), alb, N, rough); }
@@ -466,7 +468,7 @@ void main() {
 #ifndef INST
         if (IS(KERB)) edgeStone(vP, vE.x > .995 ? 1. : vE.x * .5 - .16, max(length(dFdx(vP)), length(dFdy(vP))) * .7 + 1e-4, gN, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, alb, rough, ao, N);
 #endif
-        if (IS(CATHST)) cathStone(cb, vP, gN, T, B, c.rgb / max(textureLod(uAlb, vec3(st, m0.w), 9.).rgb, vec3(.05)), cpx, tint, alb, N, rough, ao);
+        if (IS(CATHST)) { cathStone(cb, vP, gN, T, B, c.rgb / max(textureLod(uAlb, vec3(st, m0.w), 9.).rgb, vec3(.05)), cpx, tint, alb, N, rough, ao); if (cb.m == 7) emit = cathGlow(cb, vP, cpx) * LAMPS * 5.5 * step(alb.r + alb.g, .5); }
         if (step1 || IS(PALEGR)) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint; float d = dot(alb, vec3(.3, .59, .11)) / dot(q, vec3(.3, .59, .11)); alb = mix(alb, q, laid || IS(PALEGR) ? .15 + .62 * smoothstep(.86, .45, d) : .52 + .30 * smoothstep(.86, .45, d)); }      // feet and grime even out the grain, the black mica most of all
         if (laid && step1) stepStone(uv, vE, vec2(length(vec2(dFdx(uv.x), dFdy(uv.x))), length(vec2(dFdx(uv.y), dFdy(uv.y)))) * .7 + 1e-4, T, vP, alb, rough, N, ao, uv.y < 0., IS(STEPPINK));
         else if (laid) { float u = dot(vP.xy, slT.xy); alb *= mix(vec3(.90, .89, .87), vec3(1.08, 1.08, 1.09), hash12(vec2(slab.x, 77.))); slabJoint(slab.y, .008, length(vec2(dFdx(u), dFdy(u))) * .7 + 1e-4, .8, slT, alb, N); }
@@ -567,13 +569,20 @@ void main() {
 #endif
     if (metal > .5) cls = 1. / 3.;
     // specular antialiasing from normal variance (Tokuyoshi and Kaplanyan)
+    float was = rough;
     vec3 dx = dFdx(N), dy = dFdy(N); float var = .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
-    if (cls > .99) { if (coat) rough = rough < .25 ? .085 : rough; else if (rough < .1) rough = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? min(rough, .06) : .02; }      // light.frag tells a pane (.02, up to .06 with a shade drawn) from a clear coat (.085) by its roughness
+    if (gWave != vec2(0) && was < .1) rough = was;      // drops and waves on a pane bend what it mirrors, they do not make it dull
+    if (cls > .99) { if (coat) rough = rough < .25 ? clamp(rough, .07, .099) : rough; else if (rough < .1) rough = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? min(rough, .06) : .02; }      // light.frag tells a pane (.02, up to .06 with a shade drawn) from a clear coat (.085) by its roughness
 #if KIND == 3
     if (uCar > 0 && IS(CARGLASS) && rough < .22) rough = .05;
+    bool goes = uCar > 0 && vNow.w > 0. && !(emit.g > emit.b * 6. && emit.g > emit.r * .2);      // it drives, and this is no amber lamp
 #endif
+    if (cls > .99 && rough < .07 && mat != GLASS && mat != CURTAIN && mat != LITROOM) sunVis = 0.;      // for a pane this is its dirt (grime.glsl)
     float cl = cls > .99 ? 1. : cls;
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
+#if KIND == 3
+    if (goes) { o2 = moved(vNow, vWas, max(sunVis, 0.)); o2.z = emit.r > emit.b * 4. ? -emit.r : dot(emit, vec3(.3, .5, .2)); }
+#endif
 #ifdef MATID
     o0 = vec4(float(mat + 1) / 255., N * .5 + .5);      // measurement pass: material number and normal
 #endif
