@@ -70,4 +70,4 @@ void furniture(World& w) {
 }
 std::vector<vec3>& coldTrees() { static std::vector<vec3> L; return L; }
 void clearBed(World& w, float x0, float y0, float x1, float y1) { clear(w, x0, y0, x1, y1); }
-void floraBeds(World& w) { floraLibrary(w); furniture(w); westBorder(w); eastBorder(w); ramps(w); johnJay(w); floraPlaza(w); }
+void floraBeds(World& w) { floraLibrary(w); furniture(w); westBorder(w); eastBorder(w); ramps(w); johnJay(w); floraPlaza(w); floraDoors(w); }

@@ -41,6 +41,7 @@ void build(World& w) {
                  {183.3f, -4.0f, true}, {190.0f, -3.9f, true},      // by the sunken court of Revson Plaza: 846, 960
                  {204.1f, -33.9f, false}, {204.1f, -40.1f, false}, {204.3f, -46.5f, false}, {204.3f, -54.9f, false}, {195.2f, -34.4f, false},      // east of the Law School: 896, 908
                  {58.4f, -233.2f, true}, {61.2f, -233.1f, true}, {64.1f, -233.2f, true}, {66.9f, -233.0f, true}, {69.6f, -233.2f, true}, {72.0f, -233.1f, true}, {59.8f, -235.9f, true}, {65.4f, -236.0f, true}, {70.8f, -235.9f, true},      // the dining terrace before John Jay: 316 to 332
+                 {-77.0f, -61.7f, true}, {-77.3f, -68.2f, true}, {-101.4f, -62.3f, true}, {-104.6f, -65.5f, true}, {-105.2f, -69.0f, true}, {-108.6f, -69.0f, true}, {-110.2f, -65.8f, true},      // the terrace before the porch of Dodge: 1630, 1646, 1662
                  {-58.85f, 71.95f, false}, {-65.25f, 71.95f, false}, {-71.75f, 71.95f, false},      // Havemeyer: 1340 to 1344
                  {103.5f, -62.8f, false}, {109.1f, -63.1f, false}, {102.8f, -70.6f, false}}) {      // Kent, by the stairs to the bridge: 706 to 712
         const float u = hashf(int(q.x * 10), int(q.y * 10)), z = w.groundZ(q.x, q.y); if (q.table) w.put("tb_strap3_warm", {q.x, q.y, z}, u * 6.28f); const uint8_t v = uint8_t(236 + 19 * u); for (const char* n : {"shade_open", "shade_shut"}) w.put(n, {q.x, q.y, z}, u * 6.28f, 0, 0, Tint{v, v, v}); }
