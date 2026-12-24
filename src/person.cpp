@@ -15,9 +15,9 @@ static quat about(vec3 ax, float a) { float s = std::sin(a / 2); return {ax.x * 
 static quat yawq(float a) { return about({0, 0, 1}, a); }
 // ---- files -----------------------------------------------------------------------
 struct Clip { std::string name; bool loop; int n; float sec, v, L, duty; std::vector<vec3> hip; std::vector<int16_t> q; };
-struct Part { std::string name; int layer, kind; struct R { uint32_t first, count, base; } r[3]; int ranges; };
+struct Piece { std::string name; int layer, kind; struct R { uint32_t first, count, base; } r[3]; int ranges; };
 struct Corner { float p[3]; uint32_t n; uint16_t uv[2]; uint8_t b[4], w[4], x[4]; };
-static struct { bool ok = false; vec3 rest[PB_BONES]; int parent[PB_BONES]; std::vector<Clip> clip; std::vector<int> gait; std::vector<Part> part; std::vector<Corner> v; std::vector<uint32_t> i; } S;
+static struct { bool ok = false; vec3 rest[PB_BONES]; int parent[PB_BONES]; std::vector<Clip> clip; std::vector<int> gait; std::vector<Piece> part; std::vector<Corner> v; std::vector<uint32_t> i; } S;
 static const char* kBone[PB_BONES] = {
 #include "person_bones.inc"
 };
@@ -29,7 +29,7 @@ void personLoad() {
     static bool once = false; if (once) return; once = true; std::vector<uint8_t> a, b;
     if (!readFile(assetPath("assets/person/body.bin"), a) || !readFile(assetPath("assets/person/clips.bin"), b) || a.size() < 8 || b.size() < 8 || memcmp(&a[0], "BODY", 4) || memcmp(&b[0], "CLIP", 4)) { fprintf(stderr, "no people: assets/person\n"); return; }
     const uint8_t* p = &a[4]; int parts = take<uint16_t>(p), n = take<uint16_t>(p); if (n != PB_BONES) return; for (int k = 0; k < n; k++) { S.rest[k] = take<vec3>(p); S.parent[k] = take<int16_t>(p); }
-    for (int k = 0; k < parts; k++) { Part q; int l = take<uint8_t>(p); q.name.assign((const char*)p, size_t(l)); p += l; q.layer = take<uint8_t>(p); q.kind = take<uint8_t>(p); q.ranges = take<uint8_t>(p); uint32_t nv[3], ni[3]; for (int r = 0; r < q.ranges; r++) { nv[r] = take<uint32_t>(p); ni[r] = take<uint32_t>(p); }
+    for (int k = 0; k < parts; k++) { Piece q; int l = take<uint8_t>(p); q.name.assign((const char*)p, size_t(l)); p += l; q.layer = take<uint8_t>(p); q.kind = take<uint8_t>(p); q.ranges = take<uint8_t>(p); uint32_t nv[3], ni[3]; for (int r = 0; r < q.ranges; r++) { nv[r] = take<uint32_t>(p); ni[r] = take<uint32_t>(p); }
         for (int r = 0; r < q.ranges; r++) { const uint32_t base = uint32_t(S.v.size()); q.r[r] = {uint32_t(S.i.size()), ni[r], base}; S.v.resize(base + nv[r]); memcpy(&S.v[base], p, nv[r] * sizeof(Corner)); p += nv[r] * sizeof(Corner); for (uint32_t j = 0; j < ni[r]; j++) S.i.push_back(base + take<uint32_t>(p)); }
         S.part.push_back(q); }
     const auto clips = [](const std::vector<uint8_t>& b) { if (b.size() < 8 || memcmp(&b[0], "CLIP", 4)) return; const uint8_t* p = &b[4]; const int count = take<uint16_t>(p); if (take<uint16_t>(p) != PB_BONES) return;
@@ -71,6 +71,11 @@ static float leg(Stand& s, int thigh, vec3 to, quat foot, quat ball) {
     const auto put = [&](int b, vec3 was, vec3 now) { s.q[b] = norm(between(was, now) * s.q[b]); vec3 g = rot(s.q[b], {1, 0, 0}), ax = normalize(now), w = f - ax * dot(f, ax), q = g - ax * dot(g, ax); s.q[b] = norm(about(ax, std::atan2(dot(cross(q, w), ax), dot(q, w))) * s.q[b]); };
     put(thigh, rot(s.q[thigh], S.rest[thigh + 1] - S.rest[thigh]), knee - h); s.p[thigh + 1] = knee; put(thigh + 1, rot(s.q[thigh + 1], S.rest[thigh + 2] - S.rest[thigh + 1]), an - knee); s.p[thigh + 2] = an; s.q[thigh + 2] = foot; s.q[thigh + 3] = ball; s.p[thigh + 3] = an + rot(foot, S.rest[thigh + 3] - S.rest[thigh + 2]); return D - R;
 }
+// Is there an edge within a foot's length of p? Then how far along F the foot has to go so that it stands in the middle of a tread; g: the floor there.
+static float onTread(vec3 p, vec3 F, float& g) {
+    float z[17]; bool step = false; const float D = .05f; for (int k = 0; k < 17; k++) { const float f = floorUnder({p.x + F.x * (k - 8) * D, p.y + F.y * (k - 8) * D, p.z}, .55f, .8f); z[k] = f > -1e8f ? f : k ? z[k - 1] : p.z; if (k > 4 && k <= 12) step |= std::fabs(z[k] - z[k - 1]) > .07f; }
+    g = z[8]; if (!step) return 0; float best = 9, at = 0; for (int a = 0; a < 17;) { int b = a; while (b + 1 < 17 && std::fabs(z[b + 1] - z[b]) < .07f) b++; const float x0 = a ? (a - 8.5f) * D : -9, x1 = b < 16 ? (b - 7.5f) * D : 9; if (x1 - x0 > .17f) { const float c = x1 - x0 < .32f ? (x0 + x1) / 2 : clampf(0, x0 + .15f, x1 - .15f); if (std::fabs(c) < best) { best = std::fabs(c); at = c; g = z[a]; } } a = b + 1; } return best < .3f ? at : 0;
+}
 static const int THIGH[2] = {30, 34}, ARM[2] = {7, 20}, HAND[2] = {11, 23};
 static float dutyAt(float v) { static const float V[8] = {.5f, 1.3f, 2, 2.6f, 3.2f, 4.2f, 6, 8}, D[8] = {.68f, .62f, .58f, .40f, .35f, .30f, .24f, .21f}; int k = 0; while (k < 6 && v > V[k + 1]) k++; return mixf(D[k], D[k + 1], clampf((v - V[k]) / (V[k + 1] - V[k]), 0, 1)); }      // share of the stride for which a foot is down, the same as in tools/person/motion.py
 void Figure::step(const Walker& w, float dt) {
@@ -79,7 +84,7 @@ void Figure::step(const Walker& w, float dt) {
     // which way it goes against the way the hips look: aside with the hips half turned, backwards with the walk played backwards
     float to = v > .15f ? wrap(std::atan2(w.vel.y, w.vel.x) - H) : 0; if (std::fabs(to) > (back ? 1.45f : 1.85f)) { back = true; to = wrap(to + PI); } else if (v > .15f) back = false; dir = wrap(dir); ease(dir, to, v > .15f ? 9 : 5); const float hips = dir * .55f, rest = dir - hips;
     const vec3 acc = fresh ? vec3{} : (w.vel - vel) * (1 / dt); vel = w.vel; const vec3 fw{std::cos(H), std::sin(H), 0}, lf{-fw.y, fw.x, 0}; const bool ground = w.onGround(); ease(lean, ground ? clampf(dot(acc, fw) * .022f, -.10f, .14f) : 0, 7); ease(bank, ground ? clampf(dot(acc, lf) * .025f, -.13f, .13f) : 0, 6);
-    if (w.jumped) airPhase = w.phase; ease(air, ground ? 0.f : 1.f, ground ? 16 : 14); ease(crouch, w.crouch, 10);
+    ease(turn, fresh ? 0 : clampf(wrap(H - was.yaw) / dt, -5, 5), 10); if (w.jumped) airPhase = w.phase; ease(air, ground ? 0.f : 1.f, ground ? 16 : 14); ease(crouch, w.crouch, 10);
     // the knees give on landing, and bend before a jump
     if (w.landed) dipV += clampf(w.landSpeed, 0, 9) * .55f; { const float k = 190, c = 21; for (int i = 0; i < 4; i++) { dipV += (-k * dip - c * dipV) * dt / 4; dip = clampf(dip + dipV * dt / 4, -.05f, .42f); } } const float want = dip + (w.jumpIn > 0 ? .13f * smoothstep(0, .09f, w.jumpIn) : 0) + crouch * .36f;
     PersonIn in; in.speed = speed; in.phase = air > .3f && !ground ? airPhase : w.phase; in.time = time; in.back = back; Pose p; gaitPose(in, p); const float clipL = personStride(speed), reach = clampf(w.stride / std::max(.4f, clipL), .55f, 1.35f), moving = smoothstep(.12f, .5f, speed);
@@ -88,6 +93,7 @@ void Figure::step(const Walker& w, float dt) {
     p.q[0] = yawq(hips) * about({0, 1, 0}, lean * .6f + fold * .45f) * about({1, 0, 0}, -bank * .7f) * p.q[0]; for (int k = 1; k < 4; k++) p.q[k] = yawq(-hips / 3) * about({0, 1, 0}, lean * .15f + fold * .30f + (k == 3 ? -br : 0)) * p.q[k];
     // jump: arms go up and out, and are held out on the way down
     if (air > .01f) { const float up = w.stand == Walker::RISING ? 1.f : .55f; for (int s = 0; s < 2; s++) { const float g = s ? -1.f : 1.f; p.q[ARM[s]] = about({1, 0, 0}, g * air * (.55f * (1.4f - up) + .20f)) * about({0, 1, 0}, -air * up * .75f) * p.q[ARM[s]]; p.q[ARM[s] + 2] = p.q[ARM[s] + 2] * about({0, 1, 0}, -air * .35f); } }
+    ease(climb, w.climb > 0 ? 1.f : 0.f, 16); if (climb > .01f) { const float c = w.climb > 0 ? w.climb : 1.f; for (int s = 0; s < 2; s++) { p.q[ARM[s]] = mixq(p.q[ARM[s]], about({0, 1, 0}, -mixf(2.0f, .25f, smoothstep(0, .8f, c))) * p.q[ARM[s]], climb); p.q[ARM[s] + 2] = mixq(p.q[ARM[s] + 2], p.q[ARM[s] + 2] * about({0, 1, 0}, -.9f * std::sin(PI * std::min(1.f, c * 1.2f))), climb); } }      // pulls itself up: hands on the edge, from above the head to beside the hips
     if (want > .02f) for (int s = 0; s < 2; s++) p.q[ARM[s]] = about({0, 1, 0}, fold * .75f) * p.q[ARM[s]];      // arms keep hanging when the chest bends
     ease(lookYaw, clampf(wrap(w.view - H), -1.35f, 1.35f), 14); ease(lookPitch, clampf(w.pitch, -1.f, .8f), 14); look(p, lookYaw, lookPitch * (w.first ? .55f : .85f) + fold * .9f + lean * .8f);
     Stand s; ease(base, w.ground != 0 ? w.ground : w.feet.z, 18); if (!ground || std::fabs(base - w.feet.z) > .45f) base = w.feet.z; vec3 at = w.feet; at.z = base; if (w.first) { if (fresh) eye = S.rest[38]; at = at - spin({eye.x + .03f + .09f * smoothstep(0, 1.2f, -w.pitch), 0, 0}, H); }      // through its own eyes: the body stands so far back that the neck is behind and below the camera
@@ -97,21 +103,27 @@ void Figure::step(const Walker& w, float dt) {
     for (int k = 0; k < 2; k++) {
         Foot& f = foot[k]; const int th = THIGH[k]; const float ph = in.phase + (k ? .5f : 0), mid = ph - std::floor(ph), m2 = back ? wrap((1 - mid) * 2 * PI) / (2 * PI) + (wrap((1 - mid) * 2 * PI) < 0 ? 1.f : 0.f) : mid;
         vec3 a = s.p[th + 2]; a.z += lower; const quat tw = yawq(rest); { vec3 e = spin(a, -hips); e.x *= mixf(1, reach, moving); a = spin(e, dir); } fq[k] = tw * s.q[th + 2]; bq[k] = tw * s.q[th + 3]; if (fold > 0) { const quat un = about({0, 1, 0}, -0.f); fq[k] = un * fq[k]; } { const quat hp = conj(yawq(dir) * about({0, 1, 0}, lean * .6f + fold * .45f) * about({1, 0, 0}, -bank * .7f) * conj(yawq(dir))); fq[k] = norm(hp * fq[k]); bq[k] = norm(hp * bq[k]); }
-        const bool onHeel = moving > .5f && ground && m2 < duty * .30f && !back; const vec3 toBall = S.rest[th + 3] - S.rest[th + 2], off = rot(fq[k], onHeel ? vec3{-.062f, 0, -S.rest[th + 2].z} : vec3{toBall.x, toBall.y, -S.rest[th + 2].z}); vec3 ball = at + spin(a + off, H); const float yaw = H + dir; const bool stance = ground && (moving > .5f ? m2 < duty - .02f : true);
+        const vec3 nose = rot(fq[k], {1, 0, 0}); const float yaw = H + std::atan2(nose.y, nose.x); /* where the clip points the foot; one that stands keeps its own */ if (f.down) f.tw = wrap(f.yaw - yaw); else f.tw *= std::exp(-dt * 13); const bool stance = ground && (moving > .5f ? m2 < duty - .02f : true), onHeel = stance && moving > .5f && m2 < duty * .30f && !back; const vec3 toBall = S.rest[th + 3] - S.rest[th + 2], offs[2] = {rot(fq[k], {toBall.x, toBall.y, -S.rest[th + 2].z}), rot(fq[k], {-.062f, 0, -S.rest[th + 2].z})};
+        if (f.heel != onHeel) { if (f.down) f.at = f.at + spin(rot(yawq(clampf(f.tw, -.9f, .9f)), offs[onHeel] - offs[!onHeel]), H); f.heel = onHeel; }      // rolled over: from now on the ball of the foot is what stays
+        const vec3 off = offs[onHeel]; const vec3 ball = at + spin(a + off, H), F = v > .1f ? w.vel * (1 / v) : fw; const float left = 1 - m2;
         if (moving > .5f || !ground) {
-            f.t = 1; if (stance && !f.down) { f.at = ball + f.pull * std::exp(-f.off); f.at.z = f.z; f.yaw = yaw; if (const float g = floorUnder({f.at.x, f.at.y, w.feet.z}, .5f, .6f); g > -1e8f) f.z = g; else f.z = w.feet.z; } if (!stance || !f.down) f.heel = onHeel; f.down = stance;
-            if (stance) { if (f.heel != onHeel) { f.heel = onHeel; f.at = ball + f.pull; }      // rolled over: from now on the ball of the foot is what stays
-                f.pull = f.at - ball; f.pull.z = 0; if (length(f.pull) > .22f) { f.at = ball; f.pull = {}; } f.off = 0; f.z0 = f.z; }
-            else { f.pull = f.pull * std::exp(-dt * 11); if (ground) { const float left = std::max(0.f, 1 - m2) / std::max(.2f, 1 - duty), rem = (1 - m2) * w.stride / std::max(.3f, speed); const vec3 land = ball + (v > .1f ? w.vel * (1 / v) : fw) * (speed * rem * .8f + .10f); float g = floorUnder({land.x, land.y, w.feet.z}, .55f, .7f); if (g < -1e8f) g = w.feet.z; f.z = mixf(g, f.z0, smoothstep(.25f, .95f, left)); if (g > f.z0 + .05f) f.z += .06f * std::sin(PI * clampf(left, 0, 1)); } else f.z0 = f.z = w.feet.z; }
+            f.t = 1; if (stance && !f.down) { f.at = ball + f.pull; f.yaw = yaw; const vec3 mid = f.at + F * (onHeel ? .13f : back ? .07f : -.07f); float g; onTread({mid.x, mid.y, w.feet.z}, F, g); f.z = g; } f.down = stance;
+            if (stance) { f.pull = f.at - ball; f.pull.z = 0; if (const float l = length(f.pull); l > .36f) { f.pull = f.pull * (.36f / l); f.at = ball + f.pull; } f.z0 = f.z; }
+            else if (ground) { const float part = left / std::max(.2f, 1 - duty); const vec3 land = at + F * ((left + .25f) * w.stride) + lf * (k ? -.08f : .08f); float g; const float shift = onTread({land.x, land.y, w.feet.z}, F, g); f.pull = f.pull + (F * shift - f.pull) * (1 - std::exp(-dt * mixf(16, 8, clampf(part, 0, 1)))); f.z = mixf(g, f.z0, smoothstep(.15f, .85f, part)); }      // on its way it makes for the middle of the tread on which it will stand
+            else { f.pull = f.pull * std::exp(-dt * 11); f.z0 = f.z = w.feet.z; }
         } else {      // on the spot: a foot stays until the body has turned or moved too far for it, then it is set anew
-            if (!f.down || f.heel) { f.at = ball + f.pull; f.yaw = yaw; f.down = true; f.heel = false; f.t = 1; const float g = floorUnder({f.at.x, f.at.y, w.feet.z}, .5f, .6f); f.z = g > -1e8f ? g : w.feet.z; }
-            const float far = length(vec2{ball.x - f.at.x, ball.y - f.at.y}), twist = std::fabs(wrap(yaw - f.yaw)); if (f.t >= 1 && !busy && (far > .085f || twist > .42f)) { f.t = 0; f.from = f.at; f.fromYaw = f.yaw; f.z0 = f.z; busy++; }
-            if (f.t < 1) { f.t = std::min(1.f, f.t + dt / .30f); const float q = smoothstep(0, 1, f.t); f.at = f.from + (ball - f.from) * q; f.yaw = f.fromYaw + wrap(yaw - f.fromYaw) * q; const float g = floorUnder({ball.x, ball.y, w.feet.z}, .5f, .6f); f.z = mixf(f.z0, g > -1e8f ? g : w.feet.z, q) + .045f * std::sin(PI * f.t); if (f.t >= 1) f.z = g > -1e8f ? g : w.feet.z; }
-            f.pull = f.at - ball; f.pull.z = 0; f.off = 0;
+            if (!f.down) { f.at = ball + f.pull; f.yaw = yaw; f.down = true; f.t = 1; const float g = floorUnder({f.at.x, f.at.y, w.feet.z}, .5f, .6f); f.z = g > -1e8f ? g : w.feet.z; }
+            const float ahead = clampf(turn * .22f, -.55f, .55f), yaw1 = yaw + ahead; const vec3 to = at + spin(a + off, H + ahead); const float far = length(vec2{ball.x - f.at.x, ball.y - f.at.y}), twist = std::fabs(wrap(yaw - f.yaw)); if (f.t >= 1 && !busy && (far > .085f || twist > .42f)) { f.t = 0; f.from = f.at; f.fromYaw = f.yaw; f.z0 = f.z; busy++; }
+            if (f.t < 1) { f.t = std::min(1.f, f.t + dt / mixf(.30f, .17f, clampf(std::fabs(turn) / 3, 0, 1))); const float q = smoothstep(0, 1, f.t); f.at = f.from + (to - f.from) * q; f.yaw = f.fromYaw + wrap(yaw1 - f.fromYaw) * q; const float g = floorUnder({to.x, to.y, w.feet.z}, .5f, .6f); f.z = mixf(f.z0, g > -1e8f ? g : w.feet.z, q) + .045f * std::sqrt(std::sin(PI * f.t)); if (f.t >= 1) f.z = g > -1e8f ? g : w.feet.z; }
+            f.pull = f.at - ball; f.pull.z = 0;
         }
-        const float tw2 = f.down ? wrap(f.yaw - yaw) : 0; if (tw2 != 0) { const quat z = yawq(clampf(tw2, -.7f, .7f)); const vec3 o2 = rot(z, off); a = a + off - o2; fq[k] = z * fq[k]; bq[k] = z * bq[k]; }
+        if (f.down) f.tw = wrap(f.yaw - yaw); if (const float tw2 = f.tw; tw2 != 0) { const quat z = yawq(clampf(tw2, -.9f, .9f)); const vec3 o2 = rot(z, off); a = a + off - o2; fq[k] = z * fq[k]; bq[k] = z * bq[k]; }
         a = a + spin(f.pull, -H); a.z += (f.z - at.z) * (1 - air); if (air > .01f) { const float tuck = air * (w.stand == Walker::RISING ? .10f : .05f) * (1 + .5f * effort); a.z += tuck * (k ? 1.5f : .8f) + dip; a.x += air * (k ? -.10f : .07f) * (1 - effort); fq[k] = fq[k] * about({0, 1, 0}, air * .45f); }
         if (const vec3 n = spin(w.normal, -H); ground && n.z < .9995f && n.z > .7f) { const quat t = mixq({0, 0, 0, 1}, between({0, 0, 1}, n), f.down ? 1.f : .5f); fq[k] = t * fq[k]; bq[k] = t * bq[k]; }
+        if (ground && !f.down && moving > .5f) {      // a foot on its way stays clear of the ground and of the steps before it, and comes down from above at the very end
+            const float room = std::min(.018f, .45f * (1 - m2)); float up = 0; for (int e = 0; e < 3; e++) { const vec3 o = rot(e ? bq[k] : fq[k], e ? vec3{e == 1 ? .075f : 0.f, 0, -S.rest[th + 3].z} : vec3{-.062f, 0, -S.rest[th + 2].z}), q = at + spin(a + (e ? rot(fq[k], toBall) + o : o), H); for (int i = 0; i < 4; i++) { const float far = i * .05f; if (far > (1 - m2) * w.stride) break; const vec3 g{q.x + F.x * far, q.y + F.y * far, w.feet.z}; const float z = floorUnder(g, .55f, .8f); if (z > -1e8f) up = std::max(up, z + room - far * 1.3f - q.z); } }
+            f.clear = std::max(up, f.clear * std::exp(-dt * 14)); a.z += std::min(f.clear, .35f);
+        } else { f.clear *= std::exp(-dt * 30); }
         goal[k] = a; const float l = length(S.rest[th + 1] - S.rest[th]) + length(S.rest[th + 2] - S.rest[th + 1]); if (const float due = f.down || !ground ? 1.f : moving > .5f ? smoothstep(.80f, .99f, m2) : 0.f; due > 0) { const vec3 h = s.p[th]; const float r2 = l * l * .997f - (a.x - h.x) * (a.x - h.x) - (a.y - h.y) * (a.y - h.y), top = a.z + std::sqrt(std::max(.01f, r2)); shortBy = std::max(shortBy, (h.z - top) * due); }
     }
     if (shortBy > drop) drop = shortBy; else ease(drop, shortBy, 9); if (drop > .0005f) { for (auto& q : s.p) q.z -= drop; } for (int k = 0; k < 2; k++) leg(s, THIGH[k], goal[k], fq[k], bq[k]); (void)still;
@@ -135,10 +147,10 @@ bool personLine(const std::string& l, std::vector<PersonDraw>& people, World& w)
 // ---- drawing ---------------------------------------------------------------------
 void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
 static const int TW = PB_BONES * 6 + 10, ROWS = 128;    // of the texture of bones: this frame's matrices, last frame's, then place and colours
-static bool wears(const Part& p, const PersonDraw& d) {      // names of parts: head hands hair0.. eyes | top_summer legs shoes bag cap ...; without a season it goes with every outfit
+static bool wears(const Piece& p, const PersonDraw& d) {      // names of parts: head hands hair0.. eyes | top_summer legs shoes bag cap ...; without a season it goes with every outfit
     static const char* kSeason[3] = {"_summer", "_autumn", "_winter"}; bool any = false, mine = false; for (int k = 0; k < 3; k++) if (p.name.find(kSeason[k]) != std::string::npos) { any = true; mine |= k == d.outfit; } if (any && !mine) return false; if (p.name.rfind("bag", 0) == 0) return d.bag; if (p.name.rfind("cap", 0) == 0) return d.capOn; if (p.name.rfind("hair", 0) == 0) return p.name[4] == char('0' + d.hair) && !(d.capOn && p.name.size() > 5); return true;
 }
-static bool ofHead(const Part& p) { return p.name.rfind("head", 0) == 0 || p.name.rfind("hair", 0) == 0 || p.name.rfind("eyes", 0) == 0 || p.name.rfind("brows", 0) == 0 || p.name.rfind("cap", 0) == 0 || p.name.rfind("topb", 0) == 0; }
+static bool ofHead(const Piece& p) { return p.name.rfind("head", 0) == 0 || p.name.rfind("hair", 0) == 0 || p.name.rfind("eyes", 0) == 0 || p.name.rfind("brows", 0) == 0 || p.name.rfind("cap", 0) == 0 || p.name.rfind("topb", 0) == 0; }
 void Renderer::loadPeople() {
     personLoad(); if (!S.ok) return; auto& f = folk; f.p = build("person.vert", "person.frag"); f.sh = build("person.vert", "person.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& p : S.part) { char b[96]; snprintf(b, sizeof b, "assets/person/%02d_%s_", p.layer, p.name.c_str()); if (p.layer >= int(a.size())) { a.push_back(assetPath(std::string(b) + "c.jpg")); n.push_back(assetPath(std::string(b) + "n.jpg")); } }
     loadArray(f.alb, a, std::min(1024, texSize), bc, 0); loadArray(f.nrm, n, std::min(1024, texSize), bc, 1);
@@ -156,7 +168,7 @@ void Renderer::sendPeople(const Camera& cam) {      // matrices of everybody, be
     glBindTexture(GL_TEXTURE_2D, f.bones); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TW, f.n, GL_RGBA, GL_FLOAT, t.data()); (void)cam;
 }
 void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& range, bool head) {      // range: which of the three meshes, -1 not at all
-    auto& f = folk; if (!f.n) return; static std::vector<float> rows; struct Job { const Part* p; int r; uint32_t first, n; }; static std::vector<Job> jobs; rows.clear(); jobs.clear(); int lod[ROWS]; bool any = false; for (int k = 0; k < f.n; k++) { lod[k] = range(people[size_t(k)]); any |= lod[k] >= 0; } if (!any) return;
+    auto& f = folk; if (!f.n) return; static std::vector<float> rows; struct Job { const Piece* p; int r; uint32_t first, n; }; static std::vector<Job> jobs; rows.clear(); jobs.clear(); int lod[ROWS]; bool any = false; for (int k = 0; k < f.n; k++) { lod[k] = range(people[size_t(k)]); any |= lod[k] >= 0; } if (!any) return;
     for (auto& q : S.part) for (int r = 0; r < q.ranges; r++) { Job j{&q, r, uint32_t(rows.size()), 0}; for (int k = 0; k < f.n; k++) if (lod[k] >= 0 && std::min(lod[k], q.ranges - 1) == r && wears(q, people[size_t(k)]) && (head || !people[size_t(k)].noHead || !ofHead(q))) { rows.push_back(float(k)); j.n++; } if (j.n) jobs.push_back(j); }
     glBindVertexArray(f.vao); glBindBuffer(GL_ARRAY_BUFFER, f.row); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(rows.size() * 4), rows.data(), GL_STREAM_DRAW); bind(0, GL_TEXTURE_2D_ARRAY, f.alb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, f.nrm, p, "uNrm"); bind(2, GL_TEXTURE_2D, f.bones, p, "uBones"); glDisable(GL_CULL_FACE);
     for (auto& j : jobs) { glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)(size_t(j.first) * 4)); const auto& r = j.p->r[j.r]; glDrawElementsInstanced(GL_TRIANGLES, GLsizei(r.count), GL_UNSIGNED_INT, (void*)(size_t(r.first) * 4), GLsizei(j.n)); gMeter.draws++; gMeter.tris += int(r.count / 3 * j.n); stats[1]++; stats[2] += int(r.count / 3 * j.n); }
