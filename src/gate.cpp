@@ -2,6 +2,7 @@
 // solved together against the surveyed kerbs and the corners of Dodge and Pulitzer Halls) and checked against street photographs.
 #include "roads.h"
 #include "railkit.h"
+#include "lettering.h"
 #include "smith.h"
 #include "masonry.h"
 #include "westkit.h"
@@ -166,15 +167,24 @@ static void wicket(World& w, vec2 a, vec2 b, float z) {
 static void pole(World& w, vec2 c, float z) { auto& m = w.st; m.tint = {40, 41, 46}; m.frame({c.x, c.y, z}); m.cyl({0, 0, 0}, {0, 0, 5.95f}, .038f, .034f, 7, M_SASH); m.frame({0, 0, 0}); m.tint = {}; }
 // stout black bollard with two orange and two white bands, before a side gate (4, 1038 and 1042 s)
 static void banded(World& w, float x, float y) { auto& m = w.st; m.frame({x, y, w.groundZ(x, y)}); m.tint = {150, 146, 142}; m.box({-.42f, -.42f, -.1f}, {.42f, .42f, .006f}, M_CONCRETE, 16); m.tint = {34, 34, 38}; m.cyl({0, 0, 0}, {0, 0, .60f}, .170f, .170f, 20, M_SASH, false); const Tint O{232, 160, 44}, A{232, 232, 228}; for (int k = 0; k < 4; k++) { m.tint = k & 1 ? O : A; m.cyl({0, 0, .60f + .068f * k}, {0, 0, .668f + .068f * k}, .172f, .172f, 20, M_PAINT, k == 3); } m.frame({0, 0, 0}); m.tint = {}; }
+// notice on the north wicket, .74 by .54 m: a blue half with the heading, a white half with small print; x 0 its middle, z 0 its foot, read from the street
+static int gateNotice(World& w) {
+    return signProto(w, "gate_notice", {5, 14, 140}, [](MeshBuilder& b, int l) {
+        plate(b, -.37f, .37f, 0, .54f, 0, 0, M_PAINT, {226, 230, 234}, .008f); plate(b, -.352f, -.022f, .02f, .52f, -.0014f, -.0014f, M_PAINT, {38, 104, 176}, .004f);
+        auto line = [&](float x, float z, const char* s, float cap, Tint t, int f) { Type y; y.face = f; y.cap = cap; y.ink = t; y.m = M_PAINT; y.align = -1; y.lod = l; type(b, ahead(x, -.0026f, z), s, y); }; const Tint W{238, 242, 246}, K{52, 56, 64}, B{38, 104, 176};
+        line(-.328f, .445f, "This gate", .030f, W, T_GILLB); line(-.328f, .395f, "is closed", .030f, W, T_GILLB); static const char* L[5] = {"Please use the main gates", "on Broadway, a few steps", "to the south. They are open", "day and night to holders", "of a university card."}; for (int k = 0; k < 5; k++) line(-.328f, .330f - .030f * k, L[k], .0125f, W, T_GILL);
+        static const char* R[12] = {"Visitors", "Guests register before they come and", "show the code they are sent, with a", "photo card, at the main gates.", "Deliveries", "Vans and parcels: please go to the", "receiving room of the hall in question.", "Step-free way in", "The walk between the main gates is", "level. Ask the officer in the booth", "if you would like help.", "Thank you for your patience."};
+        float z = .478f; for (int k = 0; k < 12; k++) { const bool h = k == 0 || k == 4 || k == 7; if (k && (h || k == 11)) z -= .016f; line(.006f, z, R[k], h ? .0155f : .0118f, h ? B : K, h ? T_GILLB : T_GILL); z -= h ? .034f : .030f; }
+        b.tint = {90, 92, 96}; for (float x : {-.345f, .345f}) for (float q : {.025f, .515f}) b.box({x - .004f, -.004f, q - .012f}, {x + .004f, .016f, q + .012f}, M_PAINT); b.tint = {}; });      // ties that hold it to the bars
+}
 void broadwayGate(World& w) {
     const float X = -116.95f, XP = -116.71f, z = w.groundZ(X, -105.f); struct Side { float pier, pylon, wall, s; const char* fig; };
     for (const Side& q : {Side{-102.22f, -96.12f, -88.85f, 1, "keck_science"}, Side{-108.24f, -113.79f, -120.92f, -1, "keck_letters"}}) {
         lampPier(w, {X, q.pier}, z); leaf(w, {X + .36f, q.pier - q.s * .33f, z}, q.s, 1); statuePylon(w, {XP, q.pylon}, z, q.fig, -1); pole(w, {X + .25f, q.pier + q.s * .50f}, z);
         tallFence(w, {X, q.pier + q.s * .38f}, {X, q.pylon - q.s * .65f}, z, .33f, 3.21f, 3.60f); wicket(w, {XP + .15f, q.pylon + q.s * .65f}, {XP + .15f, q.wall}, z);
-            if (auto& m = w.st; q.s > 0) {      // on the north wicket: a notice wired to the bars and a yellow and white plate low on the outer post (tour 20); the lines are only lines
+            if (auto& m = w.st; q.s > 0) {      // on the north wicket: a notice wired to the bars and a yellow and white plate low on the outer post (tour 20); its words cannot be read there, ours are invented
                 const float y1 = q.pylon + .65f + 4.52f, xa = XP + .15f - .20f, xb = XP + .15f - .034f; for (int k = 0; k < 3; k++) { m.tint = k == 1 ? Tint{232, 230, 222} : Tint{224, 158, 44}; m.box({xa - .003f, y1 - .16f, z + .80f + .085f * k}, {xa, y1 + .16f, z + .885f + .085f * k}, M_PAINT); }
-                const float a = y1 - 1.16f, c = y1 - .42f, h0 = z + 2.08f, h1 = z + 2.62f, s0 = c - .33f; m.tint = {226, 230, 234}; m.box({xb - .004f, a, h0}, {xb, c, h1}, M_PAINT); m.tint = {38, 104, 176}; m.box({xb - .0055f, s0, h0 + .02f}, {xb - .004f, c - .02f, h1 - .02f}, M_PAINT); auto line = [&](float u, float v, float h, Tint t) { m.tint = t; m.box({xb - .0066f, u, h}, {xb - .0050f, v, h + .012f}, M_PAINT); };
-                for (int k = 0; k < 9; k++) { line(s0 + (k % 4 == 3 ? .16f : .03f), c - .05f, h1 - .09f - .045f * k, {214, 226, 238}); line(a + (k % 3 == 2 ? .15f : .04f), s0 - .04f, h1 - .09f - .045f * k, {120, 126, 134}); } m.tint = {}; } }
+                m.tint = {}; w.put(gateNotice(w), {xb - .004f, y1 - .79f, z + 2.08f}, -PI / 2); } }
     banded(w, -117.95f, -118.75f); booth(w, {-118.04f, -101.05f, w.groundZ(-118.04f, -101.05f)});
     for (int k = 0; k < 3; k++) planter(w, {-117.83f, -109.44f - 1.31f * k}, -PI / 2, 1.12f, false, k);
     { const float Y[4] = {-94.92f, -93.98f, -90.62f, -89.66f}; for (int k = 0; k < 4; k++) planter(w, {-117.62f - .10f * (k & 1), Y[k]}, -PI / 2, .84f, true, 3 + k); }      // round yews either side of the north wicket (20, 2190, 2194 s)
