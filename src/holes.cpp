@@ -12,6 +12,9 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <tuple>
 #include <mutex>
 #include <unordered_map>
 bool overDeck(float x, float y); void giveBack();
@@ -47,17 +50,20 @@ struct Finder {
         parallelFor(int(eye.size()), [&](int e) { std::vector<View> got; float turn = std::fmod(e * 1.6180339f, 1.f) * 6.2831853f; for (int i = 0; i < n; i++) { vec3 d = dir(i, n, turn, top), at; uint32_t id = 0; int r = look(eye[size_t(e)], d, at, id); if (r) got.push_back({eye[size_t(e)], d, at, 6.2831853f * (1 + top) / n, uint8_t(r == 2), id}); } if (!got.empty() && got.size() * 9 < size_t(n)) /* else the place itself lies outside the world: in the hollow of a house, under a street */ { std::lock_guard<std::mutex> l(mx); seen.insert(seen.end(), got.begin(), got.end()); } }, 16);
     }
 };
-}
-int findHoles(World& w, const std::string& out, float density) {
-    Finder F(w); F.gather(); double t = nowSeconds();
+void places(Finder& F, std::vector<vec3>& feet, std::vector<vec3>& air) {
     // spots reached on foot, one to a metre
     const int U = int(W * C), V = int(H * C); std::vector<uint8_t> on(size_t(U) * V, 0); std::vector<int> q; auto P = [&](int k) { float x = X0 + k % U + .5f, y = Y0 + k / U + .5f; return vec3{x, y, F.ground(x, y, F.gz)}; }; auto seed = [&](float x, float y) { int k = int(y - Y0) * U + int(x - X0); if (!on[size_t(k)]) { on[size_t(k)] = 1; q.push_back(k); } };
     for (float y = -480; y < 670; y += 5) for (float x : {-131.f, 131.f, -430.f, 440.f}) seed(x, y); for (float x = -115; x < 115; x += 2) seed(x, -95); for (float y : {-40.f, 45.f, 62.f}) seed(0, y); seed(-46, 80); seed(0, -170);
     for (size_t a = 0; a < q.size();) { size_t b = q.size(); std::vector<uint8_t> ok((b - a) * 4, 0); parallelFor(int(b - a), [&](int i) { int k = q[a + size_t(i)], x = k % U, y = k / U; vec3 p = P(k); const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1}; for (int s = 0; s < 4; s++) { int X = x + dx[s], Y = y + dy[s]; if (X < 0 || Y < 0 || X >= U || Y >= V || on[size_t(Y) * U + X]) continue; vec3 r = P(Y * U + X); if (std::fabs(r.z - p.z) > .75f || !F.laid[size_t((Y + .5f) / C) * W + size_t((X + .5f) / C)]) continue; ok[size_t(i) * 4 + s] = F.clear(p + vec3{0, 0, 1.f}, r + vec3{0, 0, 1.f}) && F.clear(p + vec3{0, 0, 1.6f}, r + vec3{0, 0, 1.6f}); } }, 64);
         for (size_t i = 0; i < b - a; i++) for (int s = 0; s < 4; s++) if (ok[i * 4 + s]) { int k = q[a + i] + (s == 0 ? 1 : s == 1 ? -1 : s == 2 ? U : -U); if (!on[size_t(k)]) { on[size_t(k)] = 1; q.push_back(k); } } a = b; }
-    std::vector<vec3> feet, air; for (int k : q) { vec3 p = P(k); if (!(p.x > -135 && p.x < 240 && p.y > -275 && p.y < 215) && (k % U + k / U) % 2) continue; /* the campus and its blocks closer than the streets round them */ p.x += std::fmod(k * .618f, 1.f) * .8f - .4f; p.y += std::fmod(k * .755f, 1.f) * .8f - .4f; const float g = F.ground(p.x, p.y, F.gz); if (std::fabs(g - p.z) < .75f) feet.push_back({p.x, p.y, g + 1.66f}); }
+    for (int k : q) { vec3 p = P(k); if (!(p.x > -135 && p.x < 240 && p.y > -275 && p.y < 215) && (k % U + k / U) % 2) continue; /* the campus and its blocks closer than the streets round them */ p.x += std::fmod(k * .618f, 1.f) * .8f - .4f; p.y += std::fmod(k * .755f, 1.f) * .8f - .4f; const float g = F.ground(p.x, p.y, F.gz); if (std::fabs(g - p.z) < .75f) feet.push_back({p.x, p.y, g + 1.66f}); }
     { std::vector<uint8_t> ok(feet.size(), 0); parallelFor(int(feet.size()), [&](int i) { Bvh::Hit h; const vec3 o = feet[size_t(i)]; if (F.bv.trace(o, {.002f, .003f, -1}, 2.6f, h) && h.t < .4f) return; for (int k = 0; k < 40 && !ok[size_t(i)]; k++) { vec3 d = Finder::dir(k, 40, 0, 1); d.z = std::fabs(d.z) * .9f + .06f; if (!F.bv.occluded(o, normalize(d), 900)) ok[size_t(i)] = 1; } }, 64); size_t n = 0; for (size_t i = 0; i < feet.size(); i++) if (ok[i]) feet[n++] = feet[i]; feet.resize(n); }      // whoever sees no sky at all stands in the hollow of a house
     const float st = 6; for (float y = Y0 + 20; y < Y0 + H * C - 20; y += st) for (float x = X0 + 20; x < X0 + W * C - 20; x += st) { float g = F.ground(x, y, F.gz); for (float h : {5.f, 12.f, 25.f}) { vec3 p{x + std::fmod(x * y * .37f + h, 1.f) * 3, y + std::fmod(x * .71f + y * .13f + h, 1.f) * 3, g + h}; if (F.laid[size_t((p.y - Y0) / C) * W + size_t((p.x - X0) / C)] && !F.bv.occluded(p, {.001f, .002f, 1}, 300)) air.push_back(p); } }
+}
+}
+int findHoles(World& w, const std::string& out, float density) {
+    Finder F(w); F.gather(); double t = nowSeconds();
+    std::vector<vec3> feet, air; places(F, feet, air);
     fprintf(stderr, "holes: %zu places on foot, %zu in the air (%.0f s)\n", feet.size(), air.size(), nowSeconds() - t); t = nowSeconds();
     F.from(feet, int(260 * density), .17f); size_t n1 = F.seen.size(); fprintf(stderr, "holes: %zu views on foot (%.0f s)\n", n1, nowSeconds() - t); t = nowSeconds(); F.from(air, int(900 * density), .0f); fprintf(stderr, "holes: %zu views from the air (%.0f s)\n", F.seen.size() - n1, nowSeconds() - t); t = nowSeconds();
     // together what lies within a metre and a half
@@ -76,4 +82,35 @@ int findHoles(World& w, const std::string& out, float density) {
     fprintf(f, "# %d holes to the sky (%d larger than a hand at arm's length / 30, together %.3f sr), %d places where one sees under the ground\n# kind size_msr seen_from sum_msr foot | x y z of the opening | extent | material behind | line for --shots\n", nS, big, sum, nU); int k = 0;
     for (auto& h : L) { const View& s = S[size_t(h.eye)]; float g = F.ground(s.o.x, s.o.y, F.gz); bool rel = s.o.z - g < 9; fprintf(f, "%s %8.2f %6d %8.1f %s | %8.2f %8.2f %6.2f | %5.1f %5.1f %5.1f | %3d%s | h%04d overcast %.2f %.2f %.2f %.0f %.0f 60\n", s.under ? "under" : "sky  ", h.sr * 1000, h.eyes, h.all * 1000, h.foot ? "foot" : "air ", h.mid.x, h.mid.y, h.mid.z, h.hi.x - h.lo.x, h.hi.y - h.lo.y, h.hi.z - h.lo.z, s.under ? int(F.mat[s.id]) : -1, s.under && s.id >= F.nStatic ? "p" : " ", k++, s.o.x, s.o.y, rel ? s.o.z - g : s.o.z, h.yaw, h.pitch); }
     fclose(f); printf("holes: %d to the sky, %d of them large, together %.3f sr; %d places where one sees under the ground (%.0f s)\n", nS, big, sum, nU, nowSeconds() - t); return 0;
+}
+
+// Floors of plots. The ground is cut out along the outline of every surveyed house; where the house as it is built here is smaller than that, in light wells, yards and beside set back fronts, nothing lies on
+// the earth. `--floors` tries every bare half metre: a spot from which one sees the open sky, and that has no floor of its own further down (an areaway, a sunk court), gets paving as high as the
+// ground round the plot. The pieces, joined to large ones, stand in assets/world/floors.txt; addFloors() lays them whenever the world is built. Run it again when houses have changed.
+bool gNoFloors = false;
+void addFloors(World& w) {
+    std::vector<uint8_t> d; if (gNoFloors || !readFile(assetPath("assets/world/floors.txt"), d)) return; d.push_back(0); auto& m = w.st; m.frame({0, 0, 0}); m.tint = {206, 203, 196}; char* c = reinterpret_cast<char*>(d.data()); const float o = .02f;
+    while (true) { float v[8]; int k = 0; for (; k < 8; k++) { char* e; v[k] = std::strtof(c, &e); if (e == c) break; c = e; } if (k < 8) break; const float sx = (v[5] - v[4]) / (v[2] - v[0]) * o, sy = (v[7] - v[4]) / (v[3] - v[1]) * o;      // x0 y0 x1 y1, heights from the lower left corner round; every piece laps two centimetres under its neighbours
+        m.quad({v[0] - o, v[1] - o, v[4] - sx - sy}, {v[2] + o, v[1] - o, v[5] + sx - sy}, {v[2] + o, v[3] + o, v[6] + sx + sy}, {v[0] - o, v[3] + o, v[7] - sx + sy}, M_SLAB); } m.tint = {};
+}
+int findFloors(World& w, const std::string& out) {
+    Finder F(w); F.gather(); double t = nowSeconds(); const float S = .5f; const int A = int(W * C / S), B = int(H * C / S); const size_t N = size_t(A + 1) * (B + 1);
+    // heights at the corners of the cells: the ground's own where there is ground, over the plots a sheet stretched between their rims
+    std::vector<float> z(N, 0), z2; std::vector<uint8_t> fix(N, 0); parallelFor(B + 1, [&](int j) { for (int i = 0; i <= A; i++) { float m = 1e9f; for (int b = -2; b < 2; b++) for (int a = -2; a < 2; a++) { const int x = i * 2 + a, y = j * 2 + b; if (x < 0 || y < 0 || x >= W || y >= H) continue; const size_t q = size_t(y) * W + x; if (F.laid[q]) m = std::min(m, F.gz[q]); } if (m < 1e8f) { z[size_t(j) * (A + 1) + i] = m - .04f; fix[size_t(j) * (A + 1) + i] = 1; } } });
+    { std::vector<uint8_t> has = fix; std::vector<uint32_t> q; for (size_t i = 0; i < N; i++) if (fix[i]) q.push_back(uint32_t(i)); for (size_t h = 0; h < q.size(); h++) { const size_t k = q[h]; const int x = int(k % size_t(A + 1)), y = int(k / size_t(A + 1)); for (int e = 0; e < 4; e++) { const int X = x + (e == 0) - (e == 1), Y = y + (e == 2) - (e == 3); if (X < 0 || Y < 0 || X > A || Y > B) continue; const size_t n = size_t(Y) * (A + 1) + X; if (!has[n]) { has[n] = 1; z[n] = z[k]; q.push_back(uint32_t(n)); } } } }
+    z2 = z; for (int it = 0; it < 600; it++) { parallelFor(B - 1, [&](int r) { const int j = r + 1; for (int i = 1; i < A; i++) { const size_t k = size_t(j) * (A + 1) + i; if (!fix[k]) z2[k] = .25f * (z[k - 1] + z[k + 1] + z[k - size_t(A + 1)] + z[k + size_t(A + 1)]); } }, 32); z.swap(z2); }
+    // 1 bare, 2 bare and under the open sky, 3 beside such a one
+    std::vector<uint8_t> k(size_t(A) * B, 0); auto Z = [&](int i, int j) { return z[size_t(j) * (A + 1) + i]; };
+    parallelFor(B - 4, [&](int r) { const int j = r + 2; for (int i = 2; i < A - 2; i++) { bool bare = false; for (int e = 0; e < 4; e++) bare = bare || !F.laid[size_t(j * 2 + (e >> 1)) * W + size_t(i * 2 + (e & 1))]; if (!bare) continue; const float x = X0 + i * S, y = Y0 + j * S, h = (Z(i, j) + Z(i + 1, j) + Z(i, j + 1) + Z(i + 1, j + 1)) / 4; if (overDeck(x, y)) continue;
+        int bareN = 0, low = 0; for (int e = 0; e < 5; e++) { const vec3 o{x + (e == 4 ? .25f : e & 1 ? .46f : .04f), y + (e == 4 ? .25f : e & 2 ? .46f : .04f), h + .30f}; Bvh::Hit g; if (F.laid[size_t((o.y - Y0) / C) * W + size_t((o.x - X0) / C)]) continue; bareN++; low += F.bv.trace(o, {.001f, .001f, -1}, 40, g) && std::fabs(g.n.z) > .3f; } if (low * 2 > bareN) { k[size_t(j) * A + i] = 9; continue; }      // has a floor of its own further down
+        k[size_t(j) * A + i] = 1; for (int e = 0; e < 72; e++) { const vec3 d = Finder::dir(e, 72, i * .7f + j * 1.3f, 0), o{x + .25f + .2f * std::cos(e * 1.f), y + .25f + .2f * std::sin(e * 1.f), h + .05f}; if (!F.bv.occluded(o, {d.x, d.y, -d.z + .02f}, 900)) { k[size_t(j) * A + i] = 2; break; } } } }, 8);
+    // slits too narrow for this raster, where eyes at the usual places look through
+    { std::vector<vec3> feet, air; places(F, feet, air); F.from(feet, 500, .17f); F.from(air, 700, .0f); for (auto& v : F.seen) if (!v.under) { const int i = int((v.at.x - X0) / S), j = int((v.at.y - Y0) / S); if (i < 1 || j < 1 || i >= A - 1 || j >= B - 1 || v.at.z > Z(i, j) + .4f || v.at.z < Z(i, j) - .6f) continue; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { auto& c = k[size_t(j + b) * A + i + a]; if (c == 9) continue; const float d = std::fabs(v.at.x - (X0 + (i + a + .5f) * S)), e = std::fabs(v.at.y - (Y0 + (j + b + .5f) * S)); if (!c && d < .32f && e < .32f) c = 4; else if (c == 1) c = 3; } } }
+    for (int it = 0; it < 2; it++) { auto was = k; for (int j = 1; j < B - 1; j++) for (int i = 1; i < A - 1; i++) if (was[size_t(j) * A + i] == 1) for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) if (was[size_t(j + b) * A + i + a]  % 4 >= 2 && was[size_t(j + b) * A + i + a] < 4) k[size_t(j) * A + i] = 3; }
+    // large pieces: as wide, then as deep as the sheet stays flat within a centimetre
+    size_t n = 0, open = 0, bare = 0; for (auto e : k) { open += e >= 2 && e < 9; bare += e == 1; } FILE* f = fopen(out.c_str(), "w"); if (!f) return 1; std::vector<uint8_t> done(k.size(), 0);
+    auto flat = [&](int i0, int j0, int i1, int j1) { const float a = Z(i0, j0), b = Z(i1, j0), c = Z(i1, j1), e = Z(i0, j1); if (std::fabs(a + c - b - e) > .012f) return false; for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { const float u = float(i - i0) / (i1 - i0), v = float(j - j0) / (j1 - j0); if (std::fabs(mixf(mixf(a, b, u), mixf(e, c, u), v) - Z(i, j)) > .010f) return false; } return true; };
+    for (int j = 0; j < B; j++) for (int i = 0; i < A; i++) { auto free = [&](int x, int y) { return x < A && y < B && k[size_t(y) * A + x] >= 2 && k[size_t(y) * A + x] < 9 && !done[size_t(y) * A + x]; }; if (!free(i, j)) continue; int i1 = i + 1, j1 = j + 1; while (i1 - i < 40 && free(i1, j) && flat(i, j, i1 + 1, j1)) i1++; while (j1 - j < 40) { bool ok = true; for (int x = i; x < i1 && ok; x++) ok = free(x, j1); if (!ok || !flat(i, j, i1, j1 + 1)) break; j1++; } for (int y = j; y < j1; y++) for (int x = i; x < i1; x++) done[size_t(y) * A + x] = 1;
+        fprintf(f, "%g %g %g %g %.3f %.3f %.3f %.3f\n", X0 + i * S, Y0 + j * S, X0 + i1 * S, Y0 + j1 * S, Z(i, j), Z(i1, j), Z(i1, j1), Z(i, j1)); n++; }
+    fclose(f); printf("floors: %zu pieces, %.0f square metres of plots that lie open, %.0f under houses left bare (%.0f s)\n", n, open * .25, bare * .25, nowSeconds() - t); return 0;
 }
