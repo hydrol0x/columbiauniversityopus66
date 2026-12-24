@@ -82,4 +82,14 @@ def more(d, jeans, skin_uv):
         k = max(5, n // 2); b = np.linspace(-1.12, 1.12, k); R1 = np.interp(b % (2 * np.pi), np.append(a, 2 * np.pi), np.append(R, R[0])) - .004; L = .068 * np.clip(1 - (np.abs(b) / 1.12) ** 3, 0, 1); E = lambda x, dz: np.stack([c[0] + (R1 + L * x) * np.cos(b * (1 - .18 * x)), c[1] + (R1 + L * x) * np.sin(b * (1 - .18 * x)), z0 - .001 + dz - .020 * x * x - .022 * np.sin(b) ** 2 * x], 1); fan = [w for i in range(k - 1) for w in ((i, k + i, k + i + 1), (i, k + i + 1, i + 1))]
         for j in range(3): q.add(np.concatenate([E(j / 3, .002), E((j + 1) / 3, .002)]), fan, 'cloth'); q.add(np.concatenate([E(j / 3, -.002), E((j + 1) / 3, -.002)]), [w[::-1] for w in fan], 'cloth')
         v, u, t = q.out(); w = np.zeros((len(v), len(BONES))); w[:, ID['head']] = 1; ls.append(pack.Lod(v, u, t, w))
-    r.append(('peak', 'knit', 'things', ls)); return r
+    r.append(('peak', 'knit', 'things', ls)); ls = []
+    # a bicycle helmet: a shell round the same skull, longer behind than before, lower at the nape, with dark slots along it
+    for n, m in ((32, 9), (16, 5), (8, 3)):
+        a = np.arange(n) * 2 * np.pi / n; back = .5 - .5 * np.cos(a); R = (round_(s, c, a) + .026) * (1 + .05 * back) + .010 * np.abs(np.cos(a)) ** 3; hi = top + .030; low = z0 + .006 - .034 * back ** 1.5 + .010 * np.sin(a) ** 2; ring_ = lambda f, y: np.interp(f % (2 * np.pi), np.append(a, 2 * np.pi), np.append(y, y[0]))
+        at_ = lambda f, e, o=0.: np.stack([c[0] - .006 * np.sin(e * np.pi / 2) + (ring_(f, R) + o) * np.cos(f) * np.cos(e * np.pi / 2) ** .62, c[1] + (ring_(f, R) + o) * np.sin(f) * np.cos(e * np.pi / 2) ** .62, ring_(f, low) * (1 - np.sin(e * np.pi / 2)) + (hi + o) * np.sin(e * np.pi / 2)], 1)
+        v = [at_(a, np.full(n, k / m)) for k in range(m)]; inn = at_(a, np.zeros(n), -.024); v = np.concatenate(v + [np.array([[c[0] - .006, c[1], hi]])]); t = [w for k in range(m - 1) for i in range(n) for w in ((k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n), (k * n + i, k * n + n + (i + 1) % n, k * n + n + i))] + [((m - 1) * n + i, (m - 1) * n + (i + 1) % n, m * n) for i in range(n)]; q = Mesh().add(v, t, 'cloth')
+        q.add(np.concatenate([v[:n], inn]), [w for i in range(n) for w in ((i, n + (i + 1) % n, (i + 1) % n), (i, n + i, n + (i + 1) % n))], 'black')      # the rim from below
+        if n > 8:
+            for f0, e0, e1, wd in [(sg * f, e0, e1, wd) for sg in (1, -1) for f, e0, e1, wd in ((.20, .22, .62, .055), (.62, .20, .60, .075), (1.25, .30, .62, .09), (1.95, .28, .62, .09), (2.60, .22, .62, .075))]: h_ = 5 if n > 16 else 3; e = np.linspace(e0, e1, h_); b = wd * np.sin(np.linspace(.35, np.pi - .35, h_)); q.add(np.concatenate([at_(f0 - b, e, .0025), at_(f0 + b, e, .0025)]), [w for i in range(h_ - 1) for w in ((i, h_ + i, h_ + i + 1), (i, h_ + i + 1, i + 1))], 'foam')
+        v, u, t = q.out(); w = np.zeros((len(v), len(BONES))); w[:, ID['head']] = 1; ls.append(pack.Lod(v, u, t, w))
+    r.append(('helmet', 'shell', 'things', ls)); return r
