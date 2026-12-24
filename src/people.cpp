@@ -217,6 +217,7 @@ void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
         else if (f.lead >= 0) { if (!all[size_t(f.lead)].on) { f.lead = -1; next(f); } else follow(f, t); }
         else if (f.act == Folk::WALK || f.act == Folk::WAIT) walk(f, t, close);
         else { if (!aside(f, t)) f.v = std::max(0.f, f.v - 2.4f * t); if ((f.left -= t) < 0) { f.goal = -1; next(f); } }
+        if (f.act != Folk::SIT && f.act != Folk::STAND && std::fabs(f.p.x - feet.x) < .8f && std::fabs(f.p.y - feet.y) < .8f) { const float v = f.v; f.v = std::max(v, .6f); aside(f, t); f.v = v; }      // the player walks into them from behind, or their friend pulls them there: a step to the side whatever they are doing
         if (f.gone) { const int me = int(k); for (auto& o : all) if (o.on && o.lead == me) { o.on = false; o.lead = -1; nOn--; } leave(f); continue; }
         const float s = length(vec2{f.p.x - a.x, f.p.y - a.y}); f.lean = {f.p.x - a.x, f.p.y - a.y}; if (s > 0 && s < 1.5f) { const float to = f.phase + s / (2 * (.36f + .26f * std::max(f.v, .3f))); f.foot = to >= 1 ? 0 : f.phase < .5f && to >= .5f ? 1 : -1; f.phase = to - std::floor(to); f.roll += s / .335f; }
         body(f, t);
