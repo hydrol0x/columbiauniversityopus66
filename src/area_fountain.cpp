@@ -4,6 +4,7 @@
 #include "campus.h"
 #include "fountains.h"
 #include <functional>
+void plazaNightLights(World& w);      // area_nightlights.cpp
 namespace {
 struct Pt { float r, z; Tint t; float ao; };                              // a point of a turned profile: radius, height, colour of the stone there, share of open sky
 using Relief = std::function<float(float a, float s, float r)>;           // height of carving over the profile (metres) at the angle a, s metres along the profile
@@ -94,6 +95,6 @@ void fountain(World& w, const char* name, vec2 at, bool west) {
     w.addProto(std::move(P)); w.put(name, {at.x, at.y, z0}, 0, 0, 0, {}, 1, west ? .25f : .75f);
     addFountain({at.x, at.y, z0}, west ? .40f : .50f);      // the water: fountains.cpp
 }
-void build(World& w) { fountain(w, "plaza_fountain_w", {-23.55f, -71.0f}, true); fountain(w, "plaza_fountain_e", {22.60f, -71.0f}, false); }
+void build(World& w) { fountain(w, "plaza_fountain_w", {-23.55f, -71.0f}, true); fountain(w, "plaza_fountain_e", {22.60f, -71.0f}, false); plazaNightLights(w); }
 }  // namespace
 static Own reg({}, build, 1);
