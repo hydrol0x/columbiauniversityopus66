@@ -11,8 +11,9 @@ std::vector<SurfTri>& rimWalls() { static std::vector<SurfTri> v; return v; }
 float closeZ(float x, float y) { auto& g = grid(); if (!g.W) return 37; float u = clampf((x - g.x0) / g.s, 0, g.W - 1.001f), v = clampf((y - g.y0) / g.s, 0, g.H - 1.001f); int i = int(u), j = int(v); float a = u - i, b = v - j; auto Z = [&](int p, int q) { return g.z[size_t(q * g.W + p)] * .01f; }; return mixf(mixf(Z(i, j), Z(i + 1, j), a), mixf(Z(i, j + 1), Z(i + 1, j + 1), a), b); }
 }
 using cath::rimWalls;
+void estatesGround(World& w);      // area_estates.cpp
 void closeGround(World& w) {                    // called by loadWorld: the yard of this block gives way to the plan of tools/cook_close.py: drives, lawns, beds, paths and the plaza of the Peace Fountain
-    if (!owned(1082706)) return;
+    estatesGround(w); if (!owned(1082706)) return;
     Reader r; if (!readFile(assetPath("assets/world/close_ground.bin"), r.d)) return;
     for (auto& kv : w.ground) { auto& g = kv.second; const bool yard = kv.first == "yard"; g.erase(std::remove_if(g.begin(), g.end(), [&](const SurfTri& t) { vec3 c = (t.a + t.b + t.c) * (1 / 3.f); return closeTile(c.x, c.y) || (yard && inClose(c.x, c.y)); }), g.end()); }
     { std::vector<vec3> f; auto& q = w.curbFaces; for (size_t k = 0; k + 3 < q.size(); k += 4) { vec3 c = (q[k] + q[k + 1] + q[k + 2] + q[k + 3]) * .25f; if (!closeTile(c.x, c.y)) f.insert(f.end(), {q[k], q[k + 1], q[k + 2], q[k + 3]}); } q.swap(f); }      // the kerbs of the old drives go with them

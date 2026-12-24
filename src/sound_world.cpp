@@ -8,14 +8,8 @@
 #include "sound_mixer.h"
 #include "sound_steps.h"
 #include <ctime>
-#if __has_include("fall.h")      // the settings menu and the weather in numbers
 #include "panel.h"
-#define HAVE_WEATHER
-#endif
-#if __has_include("traffic.h")    // cars that drive
 #include "traffic.h"
-#define HAVE_TRAFFIC
-#endif
 #include <sstream>
 namespace {
 constexpr float FULL = 86, SHOT = -20, LOOP = -26;      // the levels to which tools/cook_sound.py brings every sound
@@ -29,9 +23,7 @@ struct Air { float rain = 0, snow = 0, cover = 0, wet = 0, wind = 2, mean = 2, b
 Air forced; bool force = false;      // --listen brings its own weather
 bool offline = false;
 Air airNow(const Moment& m, double t) {
-#ifdef HAVE_WEATHER
     if (!offline) { const WeatherNow& n = weatherNow(); Air q; q.rain = n.rain; q.snow = n.snow; q.cover = n.cover; q.wet = n.wet; q.wind = n.wind; q.mean = n.mean; q.blow = n.blow; q.bolts = n.bolts; q.boltDist = n.boltDist; q.boltDir = n.boltDir; return q; }
-#endif
     if (force) { Air q = forced; q.wind = q.mean * (.45f + 1.1f * fbm2(float(t) * .11f, 4.2f, 3) * (.7f + .6f * fbm2(float(t) * .5f, 8.7f, 2))); return q; } Air a; static const float W[6] = {2.2f, 2.f, 3.4f, 5.2f, 3.f, 3.6f}; a.mean = W[std::max(0, std::min(5, m.weather))]; const float g = fbm2(float(t) * .11f, 4.2f, 3), q = fbm2(float(t) * .5f, 8.7f, 2);
     a.wind = a.mean * (.45f + 1.1f * g * (.7f + .6f * q)); a.wet = m.weather == W_WET ? 1.f : 0.f; return a;
 }
@@ -134,18 +126,15 @@ struct Sound {
         // the wind at one's own ear, also that of running
         { const vec3 v = vec3{std::cos(a.blow), std::sin(a.blow), 0} * (a.wind * .55f * (1 - .7f * shut) * (1 - .6f * cover) * (1 + 1.2f * height)) - s->vel; const float u = length(v); if (u > .8f) { const vec3 from = normalize(v) * -1; const vec3 side = from + R * (.5f * std::copysign(1.f, dot(from, R))); add(240, one("wind_ear"), ear + side * 2, 24 + 36 * std::log10(u), 1, true, 400 + 90 * u); add(241, one("wind_ear"), ear - side * 2, 20 + 36 * std::log10(u), 1, true, 300 + 70 * u, .9f); } }
     }
-    std::vector<float> carV, carA; float driving = 0;      // speeds a frame ago, pull of the engine; how much of the street is played car by car
+    std::unordered_map<int, int> carDoors; std::unordered_map<int, float> carV; float driving = 0;      // doors and speeds as they were; how much of the street is played car by car
     template <class A, class O> void cars(A add, O one) {
-#ifdef HAVE_TRAFFIC
-        const auto& C = movingCars(); if (carV.size() != C.size()) { carV.assign(C.size(), -1); carA.assign(C.size(), 0); } struct N { float d; size_t i; }; std::vector<N> n; const float dt = std::max(frameDt, .001f);
-        for (size_t i = 0; i < C.size(); i++) { const float acc = carV[i] < 0 ? 0 : (C[i].v - carV[i]) / dt; carA[i] += (clampf(acc, -4, 4) - carA[i]) * std::min(1.f, dt / .25f); const bool halts = carV[i] > .4f && C[i].v <= .4f; carV[i] = C[i].v; const float d = length(C[i].p - ear); if (d < 95) { n.push_back({d, i}); if (halts && C[i].hl > 4.5f && d < 80) shot("air", C[i].p + vec3{0, 0, .8f}, 86); } }
+        const auto& C = movingCars(); struct N { float d; size_t i; }; std::vector<N> n; const float dt = std::max(frameDt, .001f);
+        for (size_t i = 0; i < C.size(); i++) { const Moving& c = C[i]; const float d = length(c.p - ear); if (d > 110) continue; const vec3 door = c.p + vec3{c.d.y * c.hw, -c.d.x * c.hw, .9f} + vec3{c.d.x, c.d.y, 0} * (c.hl * .6f); n.push_back({d, i}); auto it = carDoors.find(c.id); if (it == carDoors.end()) { carDoors[c.id] = c.doors; carV[c.id] = c.v; continue; }
+            if (c.doors != it->second) { it->second = c.doors; if (d < 70) shot("air", door, 80, g.range(.95f, 1.05f)); } float& was2 = carV[c.id]; if (was2 > .5f && c.v <= .5f && c.hl > 4.5f && d < 80) shot("air", c.p + vec3{0, 0, .6f}, 85, g.range(.8f, .9f)); was2 = c.v; }      // doors and brakes work with air
         std::sort(n.begin(), n.end(), [](const N& x, const N& y) { return x.d < y.d; }); if (n.size() > 7) n.resize(7); driving += ((n.empty() ? 0.f : 1.f) - driving) * std::min(1.f, dt / 2);
-        for (auto& q : n) { const Moving& c = C[q.i]; const float big = c.hl > 3.4f ? 8.f : c.hl > 2.7f ? 2.f : 0.f, v = c.v, dop = 1 / (1 + dot(vec3{c.d.x * v, c.d.y * v, 0}, c.p - ear) / std::max(q.d, 1.f) / 343), gear = v < 5 ? v / 5 : std::fmod(v - 5, 5.f) / 5 * .5f + .5f, pull = clampf(carA[q.i] / 2, 0, 1); const uint32_t key = 5000000 + 4 * uint32_t(q.i);
+        for (auto& q : n) { const Moving& c = C[q.i]; const float big = c.hl > 3.4f ? 8.f : c.hl > 2.7f ? 2.f : 0.f, v = c.v, dop = 1 / (1 + dot(vec3{c.d.x * v, c.d.y * v, 0}, c.p - ear) / std::max(q.d, 1.f) / 343), gear = v < 5 ? v / 5 : std::fmod(v - 5, 5.f) / 5 * .5f + .5f, pull = clampf(c.a / 1.6f, 0, 1); const uint32_t key = 5000000 + 4 * uint32_t(c.id);
             if (v > .8f) { add(key, one("tyre"), c.p + vec3{0, 0, .3f}, 84 + big * .5f + 32 * std::log10(v / 14), 1.8f, false, 20000, dop * (.75f + .025f * v)); if (a.wet > .1f) add(key + 1, one("bed_wet"), c.p + vec3{0, 0, .3f}, 85 + 5 * a.wet + 34 * std::log10(v / 14), 1.8f, false, 20000, dop); }
             add(key + 2, one("engine"), c.p + vec3{0, 0, .6f}, 63 + big + 9 * std::min(1.f, v / 10) + 7 * pull, 1.6f, false, big > 4 ? 2600.f : 5200.f, dop * (big > 4 ? .55f : .72f) * (1 + .5f * gear + .25f * pull)); }
-#else
-        (void)add; (void)one;
-#endif
     }
     void goOn(float dt) { frameDt = dt;
         std::vector<Want> W; wants(W); const float amb0 = gainOf(20 * std::log10(std::max(1e-6f, row[SND_AMBIENCE] / .7f)) * 2);
@@ -270,10 +259,8 @@ float soundGet(int r) { return r >= 0 && r < SND_ROWS ? row[r] : 0; }
 void soundSet(int r, float v) { if (r >= 0 && r < SND_ROWS) row[r] = r == SND_MUTE ? float(v > .5f) : clampf(v, 0, 1); }
 const char* soundRowName(int r) { static const char* N[SND_ROWS] = {"Volume", "Ambience", "Footsteps", "Mute"}; return r >= 0 && r < SND_ROWS ? N[r] : ""; }
 static void menu() {
-#ifdef HAVE_WEATHER
     static bool done = false; if (done) return; done = true; for (int k = 0; k < SND_MUTE; k++) panel::slider("Sound", soundRowName(k), [k] { return soundGet(k); }, [k](float v) { soundSet(k, v); }, 0, 1, .05f, panel::percent);
     panel::toggle("Sound", soundRowName(SND_MUTE), [] { return soundGet(SND_MUTE) > .5f; }, [](bool on) { soundSet(SND_MUTE, on); }, "N");
-#endif
 }
 void soundStart(World& w, const Bvh& walls, bool device) {
     if (S.started) return; menu(); S.walls = &walls; S.w = &w; S.collect(w); S.started = true;
@@ -294,7 +281,7 @@ static double cpu() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); re
 int soundListen(World& w, const std::string& script, const std::string& wav) {
     Player me; me.build(w); double t0 = nowSeconds(); soundStart(w, me.col, false); fprintf(stderr, "sound: %zu sounds, %zu places, %zu roads, ready in %.1f s\n", mixer().bank.clips.size(), S.sites.size(), S.ways.size(), nowSeconds() - t0); S.logging = offline = true;
     Moment m; float yaw = 0; std::vector<int16_t> pcm; std::vector<float> b(size_t(800 * 2)); double tf = 0, tm = 0, worst = 0; int nf = 0, most = 0; std::string rep; std::istringstream in(readText(script)); std::string l;
-    auto go = [&](float sec, float ahead, bool run, float turn, bool jump, bool sprint = false) { const int n = int(sec * 60 + .5f); double e = 0; float pk = 0; for (int k = 0; k < n; k++) { yaw += turn / n * PI / 180; Intent i; i.ahead = ahead; i.fast = run; i.sprint = sprint; i.jump = jump && k < 3; i.yaw = yaw; me.update(i, 1 / 60.f); double t = cpu(); soundFrame(me.s, me.s.feet + vec3{0, 0, me.s.eye}, yaw, m, 1 / 60.f); double u = cpu(); mixer().process(b.data(), 800); const double x = cpu(); tf += u - t; tm += x - u; worst = std::max(worst, u - t); nf++; most = std::max(most, mixer().voices.load()); for (float f : b) { e += double(f) * f; pk = std::max(pk, std::fabs(f)); pcm.push_back(int16_t(clampf(f, -1, 1) * 32767)); } }
+    auto go = [&](float sec, float ahead, bool run, float turn, bool jump, bool sprint = false) { const int n = int(sec * 60 + .5f); double e = 0; float pk = 0; for (int k = 0; k < n; k++) { yaw += turn / n * PI / 180; Intent i; i.ahead = ahead; i.fast = run; i.sprint = sprint; i.jump = jump && k < 3; i.yaw = yaw; me.update(i, 1 / 60.f); trafficStep(w, 1 / 60.f, me.s.feet + vec3{0, 0, me.s.eye}); double t = cpu(); soundFrame(me.s, me.s.feet + vec3{0, 0, me.s.eye}, yaw, m, 1 / 60.f); double u = cpu(); mixer().process(b.data(), 800); const double x = cpu(); tf += u - t; tm += x - u; worst = std::max(worst, u - t); nf++; most = std::max(most, mixer().voices.load()); for (float f : b) { e += double(f) * f; pk = std::max(pk, std::fabs(f)); pcm.push_back(int16_t(clampf(f, -1, 1) * 32767)); } }
         char o[200]; snprintf(o, sizeof o, "%7.1f s  %-28s %6.1f dB rms %6.1f dB peak  outside %.0f dB(A)  closed %.2f roof %.2f tail %.1f s\n", S.now, l.c_str(), 10 * std::log10(e / std::max<size_t>(1, size_t(n) * b.size()) + 1e-12), 20 * std::log10(pk + 1e-6), S.amb, S.shut, S.cover, S.rtNow); rep += o; std::sort(S.held.begin(), S.held.end(), [](const Held& p, const Held& q2) { return p.db > q2.db; }); rep += "           "; for (size_t k = 0; k < S.held.size() && k < 9; k++) { auto& h = S.held[k]; snprintf(o, sizeof o, " %s %.0f%s", mixer().bank.files[size_t(mixer().bank.clips[size_t(h.clip)].file)]->name.c_str(), h.db, h.occ.o > .5f ? "*" : ""); rep += o; } rep += "   (* behind a wall)\n"; };
     // "feel GROUND flat|up|down|rampup|rampdown|run|jog SECONDS": walks on a ground of that name wherever it is, without the campus' help
     auto feel = [&](const std::string& ground, const std::string& how, float sec) {
