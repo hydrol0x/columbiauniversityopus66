@@ -210,8 +210,8 @@ void acrossTown() {
     // 111th Street, west: lines along the parked cars; 113th by the hospital: two ways
     for (float y : {-507.5f, -511.5f}) EW(y, -277, -165, .11f, WHITE, .28f); twinEW(-350, 149, 322);
     // 116th Street west of Broadway: hatched median, white hatched corners, parking line
-    for (vec2 r : {vec2{-299, -255}, {-228, -195}}) { for (float y : {-102.5f, -106.f}) twinEW(y, r.x, r.y); for (float x = r.x + 1; x < r.y - 3.5f; x += 4.8f) bar({x, -102.7f}, {x + 3, -105.8f}, {1, 0}, .27f, YELLOW, .2f); }
-    EW(-99.4f, -312, -284); EW(-99.4f, -258, -251); EW(-99.4f, -221, -166); auto corner = [&](float x0, float x1, float y0, float y1) { for (float y : {y0, y1}) if (road.on({(x0 + x1) / 2, y})) EW(y, x0, x1, .12f, WHITE, .2f); for (float x : {x0, x1}) line({x, y0}, {x, y1}, .12f, WHITE, .2f); for (float x = x0 - (y1 - y0) * .8f; x < x1; x += 1.7f) { float a = std::max(x, x0), b = std::min(x + (y1 - y0) * .8f, x1); if (b - a > .4f) bar({a, y0 + (a - x) / .8f}, {b, y0 + (b - x) / .8f}, {1, 0}, .28f, WHITE, .2f); } };
+    for (vec2 r : {vec2{-299, -255}, {-228, -176.4f}}) { for (float y : {-102.5f, r.x > -250 ? -106.45f : -106.f}) twinEW(y, r.x, r.x > -250 ? -157.5f : r.y); for (float x = r.x + 1; x < r.y - 3.5f; x += 4.8f) bar({x, -102.7f}, {x + 3, -105.8f}, {1, 0}, .27f, YELLOW, .2f); }
+    EW(-99.4f, -312, -284); EW(-99.4f, -258, -251); EW(-99.4f, -221, -166); EW(-108.9f, -246, -160); auto corner = [&](float x0, float x1, float y0, float y1) { for (float y : {y0, y1}) if (road.on({(x0 + x1) / 2, y})) EW(y, x0, x1, .12f, WHITE, .2f); for (float x : {x0, x1}) line({x, y0}, {x, y1}, .12f, WHITE, .2f); for (float x = x0 - (y1 - y0) * .8f; x < x1; x += 1.7f) { float a = std::max(x, x0), b = std::min(x + (y1 - y0) * .8f, x1); if (b - a > .4f) bar({a, y0 + (a - x) / .8f}, {b, y0 + (b - x) / .8f}, {1, 0}, .28f, WHITE, .2f); } };
     corner(-172, -166, -99.4f, -95); corner(-226, -220, -99.4f, -95); corner(-258, -250, -113, -108.8f);
     // 116th Street east: from the avenue to Morningside Drive
     EW(-101.2f, 150, 283); twinEW(-105.3f, 150, 283); EW(-109.4f, 150, 283, .11f, WHITE, .25f);

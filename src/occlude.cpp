@@ -21,6 +21,7 @@ void Occluder::build(const World& w) {
         }
     }
     // porches, arcades and passages are reached from outside without crossing a wall, so they are not solid
+    for (int j : {778, 779, 780}) wall[size_t(j) * GW + 540] = 1;      // the great door of St Paul's hangs apart from the walls (b_chapel_inside.cpp)
     std::vector<uint8_t> open(top.size(), 0); std::vector<int> q; for (int j = 1; j < GH - 1; j++) for (int i = 1; i < GW - 1; i++) { int k = j * GW + i; if (!foot[k]) { open[k] = 1; if (wall[k]) continue; if (foot[k - 1] || foot[k + 1] || foot[k - GW] || foot[k + GW]) q.push_back(k); } }
     for (size_t s = 0; s < q.size(); s++) for (int d : {-1, 1, -GW, GW}) { int k = q[s] + d; if (k < GW || k >= GW * (GH - 1) || k % GW == 0 || k % GW == GW - 1) continue; if (!open[k] && foot[k] && !wall[k]) { open[k] = 1; q.push_back(k); } }
     h.assign(top.size(), -1e9f); size_t n = 0; for (int j = 2; j < GH - 2; j++) for (int i = 2; i < GW - 2; i++) { float z = 1e9f; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { int k = (j + y) * GW + i + x; if (open[k] || !foot[k]) { z = -1e9f; break; } z = std::min(z, top[k]); } if (z > -1e8f) { h[size_t(j) * GW + i] = z - .4f; n++; } }
