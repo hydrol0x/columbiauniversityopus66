@@ -150,7 +150,7 @@ bool read(const char* name, const std::function<void(File&)>& f) {
 static void tidy();
 void write(const char* name, const std::function<void(File&)>& f) {
     tell(name, f); if (gName.empty() || gMay < 0) return; load::away([&] {
-        const double t = nowSeconds(); if (!gMay) { tidy(); struct statvfs v; gMay = !statvfs(keptDir().c_str(), &v) && double(v.f_bavail) * double(v.f_frsize) < 4e9 ? -1 : 1; if (gMay < 0) { fprintf(stderr, "kept world: less than 4 GB free, nothing is kept\n"); return; } }
+        const double t = nowSeconds(); if (!gMay) { tidy(); struct statvfs v; gMay = !statvfs(keptDir().c_str(), &v) && double(v.f_bavail) * double(v.f_frsize) < 5e9 ? -1 : 1; if (gMay < 0) { fprintf(stderr, "kept world: less than 5 GB free, nothing is kept\n"); return; } }
         const std::string to = fileOf(name), part = to + "." + std::to_string(getpid()) + ".new"; gOut = fopen(part.c_str(), "wb"); if (!gOut) { gMay = -1; fprintf(stderr, "kept world: cannot be written\n"); return; } setvbuf(gOut, nullptr, _IOFBF, 1 << 20); gAt = 0; gFailed = false;
         Section S; File F; F.writing = true; F.sec = &S; f(F); pack(F); S.small = F.small.size(); if (!F.small.empty()) { F.jobs.push_back({F.small.data(), F.small.size(), 4, nullptr, 0, 0}); pack(F); }
         const uint64_t from = gAt, q[2] = {S.small, S.block.size()}; std::vector<uint8_t> d(16 + S.block.size() * sizeof(Block)); memcpy(d.data(), q, 16); if (!S.block.empty()) memcpy(&d[16], S.block.data(), S.block.size() * sizeof(Block)); put(d.data(), d.size()); const uint64_t e[4] = {from, sum(d.data(), d.size()), MARK, gAt + 32}; put(e, 32);
