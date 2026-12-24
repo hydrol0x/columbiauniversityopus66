@@ -101,8 +101,8 @@ struct Grow {
         }
         girth();
     }
-    void build() {
-        vec3 d = normalize(vec3{g.gauss() * .035f, g.gauss() * .035f, 1}); off = {d.x * h.height + g.gauss() * h.R * .06f, d.y * h.height + g.gauss() * h.R * .06f};
+    void build(const Shape* f = nullptr) {
+        vec3 d = normalize(vec3{g.gauss() * .035f, g.gauss() * .035f, 1}); off = {d.x * h.height + g.gauss() * h.R * .06f, d.y * h.height + g.gauss() * h.R * .06f}; if (f) off = {f->cx, f->cy};
         if (h.bole <= 0) { std::vector<vec3> st; float a = g.f() * 6.28f; s.push_back({}); s[0].level = 0; s[0].p = {{0, 0, -.25f}, {0, 0, .02f}, {0, 0, .12f}}; for (int k = 0; k < h.stems; k++) { a += 6.28f / h.stems + g.gauss() * .25f; limb(0, 2, {std::cos(a) * .10f, std::sin(a) * .10f, .08f}, mixf(h.a1, h.a0, g.f()), a); } }
         else shoot(0, {0, 0, -.25f}, d, std::max(h.bole * 1.12f, h.height * h.lead) + .25f);
         girth();
