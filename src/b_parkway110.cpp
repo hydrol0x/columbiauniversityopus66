@@ -74,7 +74,7 @@ struct Rock { std::array<vec3, 3> p; }; std::vector<Rock> rocks; std::vector<vec
 }
 void parkwayGround(World& w) {      // called by closeGround()
     std::vector<SurfTri> flat; for (const char* s : {"lawn", "leafbed", "concrete", "closewall"}) { auto it = w.ground.find(s); if (it == w.ground.end()) continue; auto& g = it->second; std::vector<SurfTri> keep; keep.reserve(g.size());
-        for (auto t : g) { const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); if (!strip(c)) { keep.push_back(t); continue; } if (s[0] == 'c' && s[1] == 'l') continue; for (vec3* p : {&t.a, &t.b, &t.c}) p->z = pave(p->x); flat.push_back(t); } g.swap(keep); }
+        for (auto t : g) { for (vec3* p : {&t.a, &t.b, &t.c}) if (p->x > 291.95f && p->x < 349 && p->y < -570.3f) p->z = std::min(p->z, pave(p->x) + .15f); const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); if (!strip(c)) { keep.push_back(t); continue; } if (s[0] == 'c' && s[1] == 'l') continue; for (vec3* p : {&t.a, &t.b, &t.c}) p->z = pave(p->x); flat.push_back(t); } g.swap(keep); }
     auto& c = w.ground["concrete"]; c.insert(c.end(), flat.begin(), flat.end()); fprintf(stderr, "110th Street: %zu pieces of ground laid level with the pavement\n", flat.size());
 }
 bool closeRock(const SurfTri& t, bool take) {      // asked for the beds and lawns of the close while the ground is drawn: too steep for soil?
