@@ -167,10 +167,11 @@ static void runners(World& w, vec3 a, vec3 b, float hang, float dens, uint64_t s
 }
 static Tint dull(Rng& g) { const int v = 118 + g.i(46); return {uint8_t(v * .92f), uint8_t(v), uint8_t(v)}; }      // the darker, older ivy of the tubs (1008, 282)
 // ivy in a square black tub (rv_planter) on the ground at p: a thin mat inside, runners over the rim between which its ribs show
-void greenTub(World& w, vec3 p, uint64_t seed, float s = 1) {
+void greenTub(World& w, vec3 p, uint64_t seed, float s) {
     runners(w, p, p + vec3{0, .1f, 0}, .1f, 0, seed); if (w.proto("rv_mat0") < 0) return; Rng g(seed * 31 + 7); for (int k = 0; k < 6; k++) w.put(g.i(2) ? "rv_mat0" : "rv_mat1", p + vec3{g.range(-.33f, .33f) * s, g.range(-.33f, .33f) * s, .77f}, g.f() * 6.283f, 0, 0, dull(g), g.range(.7f, .95f) * s, g.f());
     const float o = .55f * s, z = .83f; const vec3 q[4] = {p + vec3{-o, -o, z}, p + vec3{o, -o, z}, p + vec3{o, o, z}, p + vec3{-o, o, z}}; for (int k = 0; k < 4; k++) runners(w, q[k], q[(k + 1) & 3], .40f, 15, seed * 7 + uint64_t(k), {126, 136, 134});
 }
+void greenTub(World& w, vec3 p, uint64_t seed) { greenTub(w, p, seed, 1); }
 static void fringe(World& w, vec3 a, vec3 b, float step, uint64_t seed, float s0 = .9f, float s1 = 1.2f) {      // low evergreen cover that leans out over an edge, seen from its right: narrow yellow-green leaves (drone 278, 282)
     if (w.proto("rv_fringe0") < 0) for (int q = 0; q < 2; q++) { Proto P; P.name = "rv_fringe" + std::to_string(q); for (int l = 0; l < 3; l++) { Rng g(uint64_t(q) + 2780); MeshBuilder m; const int n = l == 0 ? 120 : l == 1 ? 62 : 26, K = l == 2 ? 2 : 3; for (int k = 0; k < n; k++) {
             const float x = g.range(-.5f, .5f), L = g.range(.17f, .36f), h = g.range(.013f, .021f) * (l == 2 ? 2.1f : l ? 1.4f : 1), yaw = g.gauss() * .45f, up = g.range(.25f, .75f), r = g.f(); const vec3 o{std::sin(yaw), -std::cos(yaw), 0}, e{std::cos(yaw), std::sin(yaw), 0}, p0{x, g.range(-.01f, .16f), g.range(-.02f, .05f)}; const float v = g.range(.80f, 1.15f);
