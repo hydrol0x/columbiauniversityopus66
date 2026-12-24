@@ -47,6 +47,7 @@ private:
     GLuint texLitter = 0; vec4 litterR{0, 0, 0, 0};      // fallen leaves (seasons.cpp, litter.glsl)
     GLuint texEd[3] = {0, 0, 0}; vec4 brR; void loadEdges(World& w); void edgeUniforms(Prog& p, int unit);      // where materials meet (borders.cpp)
     struct { GLuint col = 0, dist = 0, fb = 0; Prog prog; int next = 0; bool ready = false; vec4 season; } pic; int crowns = 1;      /* 1 trees and all else, 0 no plants, 2 only trees, 3 all but trees */  void pictures(); void mirrorMaps(Prog& p, int unit);      // what the glass fronts mirror (pictures.cpp)
+    GLuint texRooms = 0; int roomRow = 0, roomNext = 0; float roomKey = -1e9f; void loadRooms(std::vector<float>& m, int& rows); void stepRooms(bool dated, float hour, float lit);      // what lies behind the windows (rooms.cpp)
     GLuint texSilt = 0; vec4 slR{0, 0, 0, 0}; std::vector<uint8_t> openData; void loadSilt(World& w);      // silt, earth, feet and damp on the ground (silt.cpp, silt.glsl)
     GLuint texMarks = 0; vec4 mkR; void loadMarks(World& w);      // paint, covers and repairs of the streets (area_markings.cpp, marks.glsl)
     vec4 gzR, edR, opR; GLuint texOpen = 0; void loadOpenMap(); void group(size_t proto); float reach(size_t proto, const Inst& i) const; void loadGroundMap(World& w); void loadPaving(World& w); void loadMaterials(); void loadVolumes(); void drawInst(List& l, Prog* kinds, const std::function<void(Prog&)>& ready); void buildSurface(bool ids); void surface(Prog& p, const Camera& c); void placeShadows(const Camera& c); void shadows();
