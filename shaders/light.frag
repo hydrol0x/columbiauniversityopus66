@@ -64,7 +64,7 @@ vec3 rounded(vec3 N, vec3 P, float d, float dist) {
 }
 #include "dust.glsl"
 // The overcast sky low over the horizon, as the drone films show it from above the roofs: brighter and without blue, most to the south where the sun stands behind it. Not in the street, where the tour film is the measure.
-vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy + 1e-5).y) * south; return mix(vec3(1), mix(vec3(1.32, 1.17, .96), vec3(2.4, 1.98, 1.40), g), smoothstep(.34, .03, d.z) * uFogCol.w); }
+vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy + 1e-5).y) * south; return mix(vec3(1), mix(vec3(1.32, 1.13, .97), vec3(2.62, 1.98, 1.30), g), smoothstep(.34, .03, d.z) * uFogCol.w); }
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); o = vec4(col, 1.); return; }
@@ -107,7 +107,7 @@ void main() {
     if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), sat((rough - .02) / .04));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
     col += g2.rgb + DUST * dirt * E * aob.r;
     // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
-    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02 - .02 * f) + .06 * (1. - f))), 6. - 4. * f), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45 * (1. - f)) * skyHeld(D) * lowSky(vec3(D.xy, 0.), .25); if (uHour.w > .5) fc *= mix(sat(g.a0 * 2.2), 1., smoothstep(15., 150., dist));      // near by, the air glows only as far as the sky reaches it: a covered passage stood in blue mist
+    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02 - .02 * f) + .06 * (1. - f))), 6. - 4. * f), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45 * (1. - f)) * skyHeld(D) * lowSky(vec3(D.xy, 0.), .25); if (uHour.w > .5) fc *= mix(sat(g.a0 * 2.2), 1., smoothstep(15., 150., dist)); if (uHour.w > .5 && uSunCol.w > 0.) fc *= 1. - .5 * (smoothstep(.05, .25, uSunDir.z) * (1. - smoothstep(.0003, .0008, uFog.x)) * (1. - smoothstep(150., 900., dist)));      // near by, the air glows only as far as the sky reaches it: a covered passage stood in blue mist
 #ifndef NOSPEC
     col = mix(col, fc, f);
 #endif

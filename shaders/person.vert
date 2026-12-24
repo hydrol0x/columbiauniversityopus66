@@ -1,5 +1,5 @@
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aB; layout(location = 4) in vec4 aW; layout(location = 5) in vec4 aX; layout(location = 6) in float iRow;
-// People (src/person.cpp). A row of uBones is a person: 44 matrices of three texels each as they are now, 44 as they were in the last frame, the place, then eight colours.
+// People (src/person.cpp). A row of uBones is a person: 44 matrices of three texels each as they are now, 44 as they were in the last frame, the place, then nine colours.
 uniform highp sampler2D uBones;
 #ifdef SHADOW
 uniform mat4 uLVP;
