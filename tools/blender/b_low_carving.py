@@ -176,9 +176,9 @@ def console(l, w=.30, foliage=False):
 
 def worn(w):      # brass rubbed bright (1) down to its brown coat (0); the same scale as src/doorware.h
     return mat("BRONZE", (255, 255, int(120 * (1 - min(1, max(0, w))) + .5)))
-def grip(b, pts, r, n, f):      # a tube whose polish changes along it: f(point) in 0..1
-    if n > 6: pts = [tuple(lerp(x, y, i / 4) for x, y in zip(p, q)) for p, q in zip(pts, pts[1:]) for i in range(4)] + [tuple(pts[-1])]      # short steps, so that the wear has no seams
-    for p, q in zip(pts, pts[1:]): b.mat(worn(f([(x + y) / 2 for x, y in zip(p, q)]))); b.tube([p, q], r, n)
+def grip(b, pts, r, n):      # one tube in short steps; its wear is painted on by place in C++ (dw::wear, green 254)
+    if n > 6: pts = [tuple(lerp(x, y, i / 4) for x, y in zip(p, q)) for p, q in zip(pts, pts[1:]) for i in range(4)] + [tuple(pts[-1])]
+    b.mat(mat("BRONZE", (255, 254, 60))); b.tube(pts, r, n)
 # ---- door: origin in the middle of the threshold, opening 2.8 x 6.5, glass plane y = 0 ------------------------------------------------------------------------
 def door(l):
     """tall leaves painted dark grey, each with a moulded panel, a square window and a small panel under it; below the transom a pair of glazed bronze doors"""
@@ -198,7 +198,7 @@ def door(l):
         for x0, x1 in ((a, a + .10), (c - .10, c)): b.box((x0, -.02, 0), (x1, .06, zt), "b")
         b.box((a, -.02, 0), (c, .06, .24), "b"); b.box((a, -.02, zt - .12), (c, .06, zt), "b"); b.box((a, -.015, 1.00), (c, .05, 1.07), "b"); x = a + (.05 if s > 0 else c - a - .05)
         if l == 0:                                                                                                                                                # pull, bright in the grip; kick plate and hinges
-            grip(b, [(x, -.02, .92), (x, -.050, .922), (x, -.068, .932), (x, -.075, .955)] + [(x, -.077, z) for z in (1.0, 1.05, 1.1, 1.17, 1.24, 1.29)] + [(x, -.075, 1.315), (x, -.068, 1.338), (x, -.050, 1.348), (x, -.02, 1.35)], .013, 12, lambda p: .08 + .92 * math.exp(-((p[2] - 1.145) / .13) ** 4))
+            grip(b, [(x, -.02, .92), (x, -.050, .922), (x, -.068, .932), (x, -.075, .955)] + [(x, -.077, z) for z in (1.0, 1.05, 1.1, 1.17, 1.24, 1.29)] + [(x, -.075, 1.315), (x, -.068, 1.338), (x, -.050, 1.348), (x, -.02, 1.35)], .013, 12)
             b.mat(worn(.30)); [b.tube([(x, -.02, z), (x, -.026, z)], .024, 16) for z in (.92, 1.35)]
             n = 9
             for i in range(n): u = (i + .5) / n; w = u if s < 0 else 1 - u; b.mat(worn(.18 + .34 * w)); xx0, xx1 = lerp(a + .012, c - .012, i / n), lerp(a + .012, c - .012, (i + 1) / n); b.box((xx0, -.0225, .012), (xx1, -.02, .225), "b")

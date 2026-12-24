@@ -6,6 +6,10 @@
 namespace dw {
 // w: 0 brown coat .. 1 rubbed bright; red equal to green is the sign for metal.glsl, blue carries the wear
 inline Tint tone(float w) { return {255, 255, uint8_t(120 * (1 - clampf(w, 0, 1)) + .5f)}; }
+// grips modelled in Blender carry the same sign; green 254 asks for wear by place, which wear() paints on
+inline float sq(float a) { return a * a; }
+inline bool worn(const Vtx& v) { return v.mat == M_BRONZE && v.c[0] == 255 && v.c[1] >= 254; }
+inline void wear(Vtx& v, float w) { if (v.c[1] == 254) v.c[2] = tone(w).b; }
 template <class F> void paint(MeshBuilder& m, size_t v0, F f) { const float c = std::cos(-m.yaw), s = std::sin(-m.yaw); for (size_t k = v0; k < m.v.size(); k++) { vec3 d = m.v[k].p - m.org; const Tint t = tone(f(vec3{d.x * c - d.y * s, d.x * s + d.y * c, d.z})); m.v[k].c[0] = t.r; m.v[k].c[1] = t.g; m.v[k].c[2] = t.b; } }
 inline void screws(MeshBuilder& m, std::initializer_list<vec2> at, float y, float r = .0042f) { m.tint = tone(.12f); for (vec2 q : at) { m.cyl({q.x, y, q.y}, {q.x, y - .0016f, q.y}, r, r * .62f, 8, M_BRONZE); m.box({q.x - r * .8f, y - .0019f, q.y - r * .13f}, {q.x + r * .8f, y - .0016f, q.y + r * .13f}, M_DARK, 8); } }
 // a plate with a small bevel round its edge; f(x, z): how bright it is rubbed there
