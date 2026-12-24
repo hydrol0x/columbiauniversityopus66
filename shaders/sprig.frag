@@ -6,7 +6,7 @@ uniform sampler2DArray uLeaf;
 void main() {
     vec2 du = dFdx(vUV), dv = dFdy(vUV); vec3 dx = dFdx(vP), dy = dFdy(vP); vec4 t = texture(uLeaf, vec3(vUV, 39.)); bool wood = vE.w < .75; if (!wood && t.a < .5) discard;
     vec4 q = textureGrad(uLeaf, vec3(vUV, 40.), du, dv); vec3 V = normalize(uCam.xyz - vP), N = normalize(vN), Ng = cross(dx, dy); float f = dot(Ng, V) < 0. ? -1. : 1.; Ng *= f; bool under = !gl_FrontFacing; vec3 tint = pow(vC.rgb, vec3(2.2)) * vec3(2.22, 1.93, 2.7), pic = t.rgb * t.rgb * 2.;
-    if (wood) { if (dot(N, V) < 0.) N = -N; vec3 a = vI.rgb * (vE.w > .3 ? tint * .9 : vec3(1.5)) * pic; o0 = vec4(sqrt(sat3(a)), vE.z); o1 = vec4(octEnc(N), .8, 2. / 3.); o2 = vec4(0., 0., 0., 2.);
+    if (wood) { if (dot(N, V) < 0.) N = -N; vec3 a = vI.rgb * (vE.w > .3 ? tint * .9 * vec3(dot(pic, vec3(.33))) * vec3(.92, 1.10, .80) : vec3(1.5) * pic);      /* leaf stalks are green with a little brown, twigs bark */ o0 = vec4(sqrt(sat3(a)), vE.z); o1 = vec4(octEnc(N), .8, 2. / 3.); o2 = vec4(0., 0., 0., 2.);
 #ifdef MATID
         o0 = vec4(float(LEAFM + 1) / 255., N * .5 + .5);
 #endif
