@@ -11,8 +11,8 @@ struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, lea
 static const vec3 LIME{.56f, .61f, .28f}, FRESH{.51f, .59f, .28f}, OLIVE{.60f, .60f, .27f};
 static const Kind kKinds[] = {
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
-    {"plane", 0, 0, 0, 0, 110, 136, 226, 318, 292, 330, LIME, {.59f, .58f, .29f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive-gold and thin by 25 September (film: 1590, 1696, 1486)
-    {"late plane", 0, 0, 0, 0, 102, 132, 226, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
+    {"plane", 0, 0, 0, 0, 110, 136, 212, 318, 292, 330, LIME, {.55f, .50f, .30f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive-gold and thin by 25 September (film: 1590, 1696, 1486)
+    {"late plane", 0, 0, 0, 0, 102, 132, 218, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
     {"elm", 0, 0, 0, 0, 100, 126, 252, 309, 301, 326, LIME, {.72f, .63f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"zelkova", 0, 0, 0, 0, 99, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"locust", 0, 0, 0, 0, 115, 136, 279, 300, 298, 317, LIME, {.70f, .64f, .22f}, {.93f, .75f, .17f}, {.88f, .67f, .18f}, {1, 1, 1}, 0, 2, 0, .7f},
@@ -69,10 +69,10 @@ Foliage foliageOn(int kind, float day, float seed) {
     if (day == kSummerDay) return kind > 0 && kind < kKindCount && kKinds[kind].leaf0 > 400 ? Foliage{0, 0, 0, 0} : Foliage{}; if (day == kWinterDay) return {0, 0, 1, 0}; if (kind <= 0 || kind >= kKindCount) return {day > 112 && day < 320 ? 1.f : 0.f, 0, 0, 0};
     const Kind& k = kKinds[kind]; const float a = std::fmod(seed * 13.7f, 1.f) * 2 - 1, b = std::fmod(seed * 29.3f + .41f, 1.f) * 2 - 1, d = day - a * 2.5f, e = day - b * 5; Foliage f;      // spring within a week for all, autumn more loosely
     f.leaf = day < 200 ? smoothstep(k.leaf0, k.leaf0 + (k.leaf1 - k.leaf0) * .75f, d) : 1 - std::pow(clampf((e - k.fall0) / (k.fall1 - k.fall0), 0, 1), 1.25f); f.young = day < 200 ? 1 - smoothstep(k.leaf0 + (k.leaf1 - k.leaf0) * .30f, k.leaf1 + 4, d) : 0;
-    f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; if (kind == 1 || kind == 2) f.leaf *= 1 - .28f * smoothstep(240, 266, day) * (1 - smoothstep(290, 322, day));      /* planes drop leaves singly from the end of August */ f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
+    f.turned = day < 200 ? 0 : clampf((e - k.turn0) / (k.turn1 - k.turn0), 0, 1); f.turned *= f.turned * (3 - 2 * f.turned) * .35f + .65f; if (kind == 1 || kind == 2) f.leaf *= 1 - .40f * smoothstep(240, 266, day) * (1 - smoothstep(290, 322, day));      /* planes drop leaves singly from the end of August */ f.bloom = k.share <= 0 ? 0 : k.share * smoothstep(k.bloom0, k.bloom1, d) * (1 - smoothstep(k.bloom2, k.bloom3, d)); return f;
 }
 const std::vector<vec4>& leafTable() {
-    static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, 0)); t.push_back(lin(k.petal, k.thick)); } return t;
+    static std::vector<vec4> t; if (t.empty()) for (auto& k : kKinds) { auto lin = [](vec3 c, float w) { return vec4{std::pow(c.x, 2.2f), std::pow(c.y, 2.2f), std::pow(c.z, 2.2f), w}; }; t.push_back(lin(k.young, float(k.sprout))); t.push_back(lin(k.early, float(k.flower))); t.push_back(lin(k.full, k.patchy)); t.push_back(lin(k.full2, &k == kKinds + 3 || !strcmp(k.name, "late elm") ? .60f : strstr(k.name, "plane") ? .75f : strstr(k.name, "oak") || !strcmp(k.name, "locust") ? .85f : 1.f /* share of the boughs that throw shade */)); t.push_back(lin(k.petal, k.thick)); } return t;
 }
 // how much of the brown leaves along kerbs and walls lies there: they gather from the middle of October and are swept up towards April
 static float lain(float day) { return day > 200 ? smoothstep(284, 334, day) : 1 - smoothstep(70, 100, day); }

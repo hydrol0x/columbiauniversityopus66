@@ -67,7 +67,7 @@ vec3 rounded(vec3 N, vec3 P, float d, float dist) {
 #include "dust.glsl"
 // The overcast sky low over the horizon, as the drone films show it from above the roofs: brighter and without blue, most to the south where the sun stands behind it. Not in the street, where the tour film is the measure.
 vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy + 1e-5).y) * south; return mix(vec3(1), mix(vec3(1.32, 1.13, .97), vec3(2.62, 1.98, 1.30), g), smoothstep(.34, .03, d.z) * uFogCol.w); }
-// light in the crowns: share of the sky straight above, how much light is left deep inside, light through a leaf from the sky, sun that the shadow maps hide from far leaves, sun that comes through other leaves, sun through the leaf itself, how far the light in the shade has taken the colour of the green leaves it came through (it grows no brighter by that)
+// light in the crowns: share of the sky straight above, how much light is left deep inside, light through a leaf from the sky, sun that the shadow maps hide from far leaves, sun that comes through other leaves, sun through the leaf itself, how far the light in the shade has taken the colour of the green leaves it came through (it grows no brighter by that), what is left of the sun on the side of a far crown that is turned away from it, and what is left of the blue of the sky once green leaves have passed it on to one another (July film, middle tones 46 59 27; ours had 47 56 40)
 #define LEAF_UP .45
 #define LEAF_IN .70
 #define LEAF_THRU .95
@@ -75,6 +75,8 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define LEAF_BETWEEN 1.2
 #define LEAF_SUN 1.2
 #define LEAF_HUE .8
+#define LEAF_BACK .65
+#define LEAF_BLUE .45
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); o = vec4(col, 1.); return; }
@@ -106,8 +108,9 @@ void main() {
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .4 : 1.);      // panes: mirror.frag
 #endif
+    if (crown) col.b *= mix(1., LEAF_BLUE, smoothstep(1.05, .80, alb.r / max(alb.g, .001)) * (1. - .6 * LATE));
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
-        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); s.x *= mix(1., mix(LEAF_FAR, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = LEAF_SUN * (1. + 1.1 * g1s * g1s * g1s);      // against the sun a leaf glows a little more
+        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); s.x *= mix(1., mix(LEAF_FAR, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ s *= mix(1., mix(LEAF_BACK, 1., smoothstep(-.35, .45, nl)), smoothstep(12., 60., dist));      /* and what comes through the whole crown to its far side is little (July film: 138, 2148) */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = LEAF_SUN * (1. + 1.1 * g1s * g1s * g1s);      // against the sun a leaf glows a little more
         vec3 lit = vec3(s.x) + s.y * T * LEAF_BETWEEN;      // in the shade of other leaves only what those let through
         col += uSunCol.rgb * mix(1., ao, .5) * (lit / PI * (alb * sat(nl) + T * sat(-nl) * g1s) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
     } else if (uSunCol.w > 0. && who > 0) {      // and it reaches round the edge between light and shade, where only red is left; hair lets some of it through as well
