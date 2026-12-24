@@ -44,6 +44,21 @@ void toolMarks(vec3 p, vec3 n, float k, float px, out float h, out vec3 slope) {
 }
 #endif
 bool isMetal(int m) { return ISM(BRONZE) || ISM(VERDI) || ISM(IRONM) || ISM(SASHM) || ISM(PAINTM) || ISM(ALUM) || ISM(COPPERM) || ISM(COPPERD) || ISM(CHROME) || ISM(RUBBER); }
+// Painted iron within reach (rails, posts, lamp posts; autumn film 164, 1462): dust that rain has drawn into fine threads, mud at the foot, chips down to the pale primer, some of them rusting, scratches of bicycles and chains, and the sags of many thick coats. p, n: place and normal on the thing itself, foot: height above its foot
+void ironUsed(vec3 p, vec3 n, float foot, float kept, float dist, inout vec3 alb, inout float rough, inout vec3 dn) {
+    float k = ramp(5., 2.6, dist); if (k <= 0.) return; float px = length(fwidth(vP)) * .6 + 1e-5; bool flat_ = abs(n.z) > .7, side = abs(n.x) > abs(n.y); vec2 q = flat_ ? p.xy : side ? p.yz : p.xz; k *= 1. - .45 * kept;
+    if (!flat_) {
+        float thread = vnoise(vec2(q.x * 170., q.y * 2.6)) * sat(1.5 - px * 170.) + .5 * sat(px * 170. - .5), broad = vnoise(vec2(q.x * 38. + 9., q.y * 1.1)); alb = mix(alb, vec3(.066, .061, .054), k * .17 * smoothstep(.30, .85, .5 * thread + .6 * broad)); rough += .10 * k * broad;
+        float mud = smoothstep(.42, .02, foot + .22 * (vnoise(q * 21.) - .5)) * step(-.05, foot); alb = mix(alb, vec3(.086, .071, .055), k * mud * (.25 + .5 * vnoise(q * 90.))); rough += .22 * k * mud;
+        vec3 t = vec3(-n.y, n.x, 0.); float a = q.x * 60., b = q.y * 7. + 3.; dn += t * (vnoise(vec2(a + .3, b)) - vnoise(vec2(a - .3, b))) * .30 * k * sat(1.4 - px * 90.);      // sags run down
+    }
+    vec2 c = floor(q / .034), h = hash22(c + 71.3), g = hash22(c * 1.31 + 419.7); float thick = smoothstep(.35, .75, vnoise(q * 4.3 + 11.));
+    if (g.x < .015 + .17 * thick) {
+        float r = mix(.0008, .0060, g.y * g.y * g.y * g.y), e = max(px, .0004); vec2 f = q - c * .034 - mix(vec2(.008), vec2(.026), h); f.y *= .75; float d = length(f) + ((vnoise(q * 310. + 5.) - .5) * 1.9 + (vnoise(q * 900.) - .5) * .9) * r, chip = sat((r - d) / e + .5) * min(1., r / px), rim = sat((r + .0012 - d) / e + .5) * min(1., r / px);
+        alb *= 1. - .35 * k * (rim - chip); alb = mix(alb, h.x < .62 ? vec3(.088, .084, .077) : vec3(.066, .036, .022), k * chip * .85); rough = mix(rough, .72, k * chip);
+    }
+    c = floor(q / vec2(.12, .07)); h = hash22(c + 907.1); if (h.x < .16 && foot > .15 && foot < 1.25) { vec2 f = q - (c + .5) * vec2(.12, .07); float an = (h.y - .5) * .9, v = f.y - f.x * an - .012 * (h.y - .5), w = .00035; alb += k * .055 * sat((w + px * .5 - abs(v)) / px) * min(1., 2. * w / px) * smoothstep(.055, .03, abs(f.x)) * step(.3, vnoise(vec2(q.x * 60., h.y * 50.))); }
+}
 // gN: normal of the mesh, vE.z: its baked occlusion (hollows). Leaves albedo, roughness, metalness and the tilted normal.
 void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 base, vec2 mr, inout vec3 N, inout float ao, out vec3 alb, out float rough, out float metal) {
     vec3 p = vP, n = gN, off = vec3(0); metal = 0.; float up = gN.z, hol = ramp(.62, .16, vE.z), seen = 1. / (1. + dist * .02); float tl = dot(tint, vec3(.3, .59, .11));
@@ -97,6 +112,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         float ch = q.flk - .22 * kept - (post ? .38 - .28 * ramp(.25, .02, p.z) : 0.) + .20 * (big - .5) + .10 * edge + .06 * hol, rust = smoothstep(.70, .73, ch), halo = smoothstep(.57, .72, ch);       // kept: some posts were painted lately
         alb = mix(alb, vec3(.045, .028, .020), halo * .30); alb = mix(alb, mix(vec3(.060, .029, .017), vec3(.112, .056, .029), q.mot), rust);
         alb = mix(alb, post ? vec3(.044, .043, .040) : vec3(.052, .040, .031), q.run * steep * .12); rough = .31 + .24 * (q.rgh - .5) + .26 * dust + .34 * rust + .08 * (big - .5); nk = .10 + .7 * halo; ao *= 1. - .25 * (halo - rust);
+        if (dist < 5.) { vec3 sag = vec3(0.); ironUsed(p, n, p.z, kept, dist, alb, rough, sag); dn = (dn * nk + sag) / nk; }
     } else if (IS(SASHM) || IS(PAINTM)) {                                                      // window frames, doors, panels: aged paint, washed by rain, dirt where it settles
         alb = base * tint; float lightp = ramp(.02, .25, tl), dirt = q.run * steep * (.06 + .30 * big) + ramp(.55, .10, q.mot) * .16 + .30 * hol;
 #ifdef INST

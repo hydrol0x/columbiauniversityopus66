@@ -233,7 +233,7 @@ void build(World& w) {
     put("plan_stand_e", 29.77f, -41.97f, -2); put("plan_stand_w", -30.07f, -41.97f, 2);      // in the beds left and right of the great stair (tour 276 to 302, kid 290 to 300)
     put("map_stand", 36.4f, -41.3f, 0); put("way_east_s", 36.4f, -41.3f, 0);                  // the west board's twin (276, 286): its words cannot be read, ours follow the list of the plan
     put("way_mudd", 46.5f, 147.45f, 0);
-    put("way_south", 40.95f, -127.7f, 180 - 12.6f); put("lawn_hamilton", 52.6f, -189.38f, -3); put("lawn_furnald", -66.0f, -188.95f, 2); put("no_dogs", 44.65f, 3.75f, -60);
+    put("way_south", 40.95f, -127.7f, 180 - 12.6f); put("lawn_hamilton", 52.6f, -189.38f, -3); put("lawn_furnald", -68.1f, -187.85f, 2); put("no_dogs", 44.65f, 3.75f, -60);
     put("no_pets_post", -84.10f, -46.30f, 226); if (w.proto("no_smoking") >= 0) w.put("no_smoking", {-95.62f, -35.97f, 45.83f}, 15 * PI / 180, 0, 0, {}, .80f); put("bed_access", -76.65f, -11.95f, 90); put("ground_hatch", -.42f, -118.36f, 0); { int k = 0; for (const char* n : {"trash_campus_c", "trash_campus", "trash_campus_b"}) { const float x = (k == 0 ? -26.10f : k == 1 ? -25.24f : -24.42f); put(n, x, -48.42f, 40.f * k + 24); k++; } }      // the last three stand before the parapet beside the west vase of the great steps (sept 1718 to 1722)
     put("notice_case", 60.8f, 12.45f, 90); put("bed_plate", 74.65f, -210.20f, 90, 1.12f); put("bed_label", 75.05f, -208.90f, 0);      // in the bed before John Jay (sept 352, 354 and 356 together)
 }
