@@ -139,6 +139,7 @@ void Figure::step(const Walker& w, float dt) {
     float lower = want; p.hip.z -= lower; stand(p, s, S.cast[0]);
     // feet: where the clip has them, stretched to the stride of the walker, turned into its way; the one that stands stays where it came down
     const float duty = dutyAt(speed); float shortBy = 0; vec3 goal[2]; quat fq[2], bq[2]; bool late[2] = {false, false}; const float still = 1 - moving; int busy = 0; for (auto& f : foot) busy += f.t < 1;
+    const bool level = duty < .5f || std::max(std::fabs(foot[0].z - w.feet.z), std::fabs(foot[1].z - w.feet.z)) < .05f;      // on steps a foot lifts early only when the other one stands: both in the air show there
     for (int k = 0; k < 2; k++) {
         Foot& f = foot[k]; const int th = THIGH[k]; const float ph = in.phase + (k ? .5f : 0), mid = ph - std::floor(ph), m2 = back ? wrap((1 - mid) * 2 * PI) / (2 * PI) + (wrap((1 - mid) * 2 * PI) < 0 ? 1.f : 0.f) : mid;
         vec3 a = s.p[th + 2]; a.z += lower; const quat tw = yawq(rest); { vec3 e = spin(a, -hips); e.x *= mixf(1, reach, moving); a = spin(e, dir); } fq[k] = tw * s.q[th + 2]; bq[k] = tw * s.q[th + 3]; if (fold > 0) { const quat un = about({0, 1, 0}, -0.f); fq[k] = un * fq[k]; } { const quat hp = conj(yawq(dir) * about({0, 1, 0}, lean * .6f + fold * .45f) * about({1, 0, 0}, -bank * .7f) * conj(yawq(dir))); fq[k] = norm(hp * fq[k]); bq[k] = norm(hp * bq[k]); }
@@ -147,7 +148,7 @@ void Figure::step(const Walker& w, float dt) {
         const vec3 off = offs[onHeel]; const vec3 ball = at + spin(a + off, H), F = v > .1f ? w.vel * (1 / v) : fw; const float left = 1 - m2;
         if (moving > .5f || !ground) {
             f.t = 1; if (stance && !f.down) { f.at = ball + f.pull; f.yaw = yaw; const vec3 mid = f.at + F * (onHeel ? .13f : back ? .07f : -.07f); float g; f.at = f.at + F * clampf(onTread({mid.x, mid.y, w.feet.z}, F, g), -.16f, .16f); f.z = g; } f.down = stance;
-            if (stance) { f.pull = f.at - ball; f.pull.z = 0; if (const float l = length(f.pull); (l > .27f && m2 > duty * .30f) || std::fabs(f.tw) > .85f) f.gone = duty < .5f || foot[1 - k].down || l > .33f; /* left too far behind, as when one runs off: it lifts early and is not dragged */ else if (l > .36f) { f.pull = f.pull * (.36f / l); f.at = ball + f.pull; } f.z0 = f.z; }
+            if (stance) { f.pull = f.at - ball; f.pull.z = 0; if (const float l = length(f.pull); (l > .27f && m2 > duty * .30f) || std::fabs(f.tw) > .85f) f.gone = level || foot[1 - k].down || l > .33f; /* left too far behind, as when one runs off: it lifts early and is not dragged */ else if (l > .36f) { f.pull = f.pull * (.36f / l); f.at = ball + f.pull; } f.z0 = f.z; }
             else if (ground) { const float part = left / std::max(.2f, 1 - duty); const vec3 land = at + F * ((left + .25f) * w.stride) + lf * (k ? -.08f : .08f); float g; const float shift = onTread({land.x, land.y, w.feet.z}, F, g); f.pull = f.pull + (F * shift - f.pull) * (1 - std::exp(-dt * mixf(40, 8, clampf(part, 0, 1)))); f.z = mixf(g, f.z0, smoothstep(.15f, .85f, part)); }      // on its way it makes for the middle of the tread on which it will stand
             else { f.pull = f.pull * std::exp(-dt * 11); f.z0 = f.z = w.feet.z; }
         } else {      // on the spot: a foot stays until the body has turned or moved too far for it, then it is set anew
@@ -177,7 +178,7 @@ void Figure::step(const Walker& w, float dt) {
     for (int k = 0; k < 2; k++) if (late[k]) {      // a leg left behind does not pull the hips down: its heel comes up, about the ball of the foot
         const int th = THIGH[k]; const vec3 h = s.p[th], tb = S.rest[th + 3] - S.rest[th + 2], sole{tb.x, tb.y, -S.rest[th + 2].z}, pivot = goal[k] + rot(fq[k], sole), side = rot(fq[k], {0, 1, 0}); const float far = (length(S.rest[th + 1] - S.rest[th]) + length(tb * 0 + S.rest[th + 2] - S.rest[th + 1])) * .9975f; const quat q0 = fq[k];
         for (int i = 1; i < 90 && length(goal[k] - h) > far; i++) { fq[k] = about(side, i * .0087f) * q0; goal[k] = pivot - rot(fq[k], sole); }
-        if (length(goal[k] - h) > far + .004f && (duty < .5f || foot[1 - k].down || length(foot[k].pull) > .33f)) foot[k].gone = true;      // out of reach even on its toes: it leaves the ground instead of being dragged
+        if (length(goal[k] - h) > far + .004f && (level || foot[1 - k].down || length(foot[k].pull) > .33f)) foot[k].gone = true;      // out of reach even on its toes: it leaves the ground instead of being dragged
     }
     for (int k = 0; k < 2; k++) leg(s, THIGH[k], goal[k], fq[k], bq[k]); (void)still;
     // what hangs on the body comes after it: bag and hair, each a weight on a spring

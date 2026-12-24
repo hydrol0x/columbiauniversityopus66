@@ -101,6 +101,13 @@ def hemmed(L, openings=None, deep=.014, thick=.0035):
             o = [(np.linalg.norm(q - p), j) for j, q in spots.items() if j != k]
             if o and min(o)[0] < .010: v[at == k] = (p + spots[min(o)[1]]) / 2
         rim = [x for x in rim if real[x[0]] and real[x[1]]]; print('   hem', len(rim), 'edges;', len(spots), 'points of open seams closed')
+    if rim:      # a slit left by a few folded triangles is no edge of the cloth: a hem on it would stand off like a flap
+        g_ = np.arange(at.max() + 1)
+        for _ in range(400):
+            old_ = g_.copy()
+            for x, y in rim: g_[at[x]] = g_[at[y]] = min(g_[at[x]], g_[at[y]])
+            if (old_ == g_).all(): break
+        n_ = np.bincount([g_[at[x]] for x, _ in rim], minlength=len(g_)); few = [x for x in rim if n_[g_[at[x[0]]]] < 10]; rim = [x for x in rim if n_[g_[at[x[0]]]] >= 10]; print('   slits left without a hem:', len(few), 'edges')
     n = pack.normals(v, t); inward = np.zeros((at.max() + 1, 3))
     for q in t:
         c = v[q].mean(0)
@@ -109,6 +116,10 @@ def hemmed(L, openings=None, deep=.014, thick=.0035):
     for _ in range(14):      # even along the edge: small triangles look in all directions
         for x in (inward, nw):
             s_ = np.zeros_like(x); np.add.at(s_, ed[:, 0], x[ed[:, 1]]); np.add.at(s_, ed[:, 1], x[ed[:, 0]]); on = np.unique(ed); x[on] = x[on] + s_[on]; x[on] /= np.maximum(np.linalg.norm(x[on], axis=1, keepdims=True), 1e-9)
+    on = np.unique(ed); pl = np.zeros((len(nw), 3)); pl[at] = v      # and none against its neighbours: there the hem would stand off like a flap
+    for x in (nw, inward):
+        y = x.copy()
+        for k in on: m_ = np.median(y[on][np.linalg.norm(pl[on] - pl[k], axis=1) < .030], axis=0); m_ /= max(np.linalg.norm(m_), 1e-9); x[k] = m_ if y[k] @ m_ < .75 else y[k]
     n = nw[at]
     new_, out = {}, []; V, U, W_, S = [v], [L['uv']], [L['w']], []
     def put(a):
