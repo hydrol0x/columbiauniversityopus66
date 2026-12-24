@@ -49,6 +49,7 @@ uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform v
 #include "rears.glsl"
 #include "facade.glsl"
 #include "metal.glsl"
+#include "lampglass.glsl"
 #include "paving.glsl"
 #if KIND == 3
 uniform int uCar;
@@ -349,7 +350,13 @@ void main() {
     }
     else if (FLAG(16)) { alb = m0.rgb * tint; rough = abs(m1.y); metal = m1.z;
         if (IS(GLOBE)) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, SWITCH) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
-            float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); }      // the lamp burns in the middle: white there, yellow at the rim
+#ifdef INST
+            if (vC.b < .985 && vC.b > .90 && vC.r > .99) {      // the glass of the black campus lamps: tools/blender/b_posts.py
+                vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z), d; bool big = vC.b < .94; float k = lampGlass(big ? (vL.z - 3.7548) / 1.06 : vL.z - 3.78, vL, vLN, v, vI.z, dist / (uProj[1][1] * PIXH * .5), alb, rough, d); N = normalize(N + vec3(d.x * vYaw.x - d.y * vYaw.y, d.x * vYaw.y + d.y * vYaw.x, d.z));
+                emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), sat(k * 1.3)), uHour.w) * glow * 2300. * k + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .42; } else      // by day the sky shines through it
+            if (vC.b < .90 && vC.r > .99) { float k = sat(dot(N, V)), g = globeGlass(vLN.z, vLN, vI.z, k, alb, rough); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .9, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * g + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .22; } else      // round globes of the green lamps (225 in blue)
+#endif
+            {float k = sat(dot(N, V)); emit = mix(vec3(1., .64, .12), mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k), uHour.w) * glow * 2300. * mix(.07, 1., k * k * k); } }      // the lamp burns in the middle: white there, yellow at the rim
         else if (IS(LAMPGLOW) && tint.b < .45 * tint.r && uKind != 1) { float k = sat(dot(N, V)); float t = 1.;
 #ifdef INST
             t = smoothstep(4.30, 4.56, vL.z);
