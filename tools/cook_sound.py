@@ -114,7 +114,7 @@ def bell(f0, T, seed, strike=1.0, length=None, warm=1.0):
 
 # ---- the families -----------------------------------------------------------------------------------------------------------------------------
 F = {
-  # the walker's feet: heel, ball and rub for every ground (cook_steps.py), then what lies on top of it
+  # the walker's feet: one whole step a sound, for walking, running, stairs up and down, and the sole that rubs (cook_steps.py), then what lies on top of it
   'step_wet':    lambda n: steps([173596], n, 18, L=.28, gap=.26, hp=900),          # the film of water under the sole, laid over the dry step
   'step_splash': lambda n: more(steps([249930], n, 9, L=.40, gap=.22, thr=7, hp=250), 12),
   'cloth':       lambda n: steps([97167, 13849, 14186], n, 16, L=.40, gap=.35, thr=5, hp=350, spread=6),
@@ -173,8 +173,9 @@ F = {
   'bell':        lambda n: bell(523.3, 7.5, 3, .8, 7),
 }
 import cook_steps as T
+T.STYLE = os.environ.get('SHOE', 'A')      # the shoe: see cook_steps.py
 for k in list(T.G) + list(T.LOOSE):
-    for part, n in (('h', 14), ('t', 14), ('s', 10)): F[f'step_{k}.{part}'] = lambda n_, k=k, part=part, n=n: T.make(sys.modules[__name__], k, part, n)
+    for gait, n in (('w', 16), ('r', 14), ('s', 8)) + ((('u', 14), ('d', 14)) if k in T.G and k != 'dust' else ()): F[f'step_{k}.{gait}'] = lambda n_, k=k, gait=gait, n=n: T.make(sys.modules[__name__], k, gait, n)
 F['squeak'] = lambda n_: T.make(sys.modules[__name__], 'squeak', '', 8)
 SHOTREF, LOOPREF = -20., -26.      # A-weighted level of the loudest 60 ms of a shot, of the whole of a loop, in dB below full scale
 LOW = {'bus', 'siren', 'train', 'plane', 'heli', 'thunder', 'thunder_far', 'bourdon', 'ship'}      # far or deep: nothing over 14 kHz in them
