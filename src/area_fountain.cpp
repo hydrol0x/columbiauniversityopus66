@@ -1,7 +1,8 @@
 // The two granite fountains of Low Plaza, turned from profiles measured in the 4K films (tour 206 and 208, 20 February 2021 seconds 210, 212 and 1180, drone flights of
 // 17 December 2022): a basin of four stones 5.20 m across, a pedestal, a bowl 2.81 m across with an egg and dart rim of 68 eggs, and an acorn 2.88 m above the paving.
-// On the day of the walking tour they stand drained; the water (area_fountain, "water" protos) runs only while the trees are in leaf. Weather and stains: shaders/fountain.glsl
+// On the day of the walking tour they stand drained; the water (fountains.cpp) runs only while the trees are in leaf. Weather and stains: shaders/fountain.glsl
 #include "campus.h"
+#include "fountains.h"
 #include <functional>
 namespace {
 struct Pt { float r, z; Tint t; float ao; };                              // a point of a turned profile: radius, height, colour of the stone there, share of open sky
@@ -93,16 +94,7 @@ void fountain(World& w, const char* name, vec2 at, bool west) {
             std::vector<vec2> A1{{2.60f, -2.16f}, {3.33f, -1.28f}, {2.37f, -.78f}, {2.18f, -1.22f}, {1.95f, -1.55f}}, B1{{1.02f, -3.585f}}; for (float a = -72; a <= -42; a += 6) B1.push_back({3.715f * std::cos(a * PI / 180), 3.715f * std::sin(a * PI / 180)}); B1.push_back({2.64f, -2.40f}); B1.push_back({2.05f, -2.80f}); B1.push_back({1.50f, -3.03f}); B1.push_back({1.36f, -2.64f}); B1.push_back({1.00f, -2.74f}); patch(A1); patch(B1); } }
         P.lod[l] = std::move(static_cast<Mesh&>(b)); }
     w.addProto(std::move(P)); w.put(name, {at.x, at.y, z0}, 0, 0, 0, {}, 1, west ? .25f : .75f);
-    if (!west) return; Proto Q; Q.name = "plaza_fountain_water"; Q.nlod = 2; Q.dist[0] = 30; Q.dist[1] = 220; Q.radius = 3.8f; Q.collide = false; Q.shadow = false; Q.leafy = true; Q.veil = true;
-    for (int l = 0; l < 2; l++) { MeshBuilder b; b.tint = {255, 255, 255}; const int n = l ? 32 : 96; auto disc = [&](float r0, float r1, float z, int part) { std::vector<vec3> p; uint32_t i0 = uint32_t(b.v.size()); for (int k = 0; k <= n; k++) for (float r : {r0, r1}) { float a = 2 * PI * k / n; vec3 q{r * std::cos(a), r * std::sin(a), z}; uint32_t i = b.vert(q, {0, 0, 1}, q.x, q.y, M_FWATER); b.v[i].ex[0] = uint8_t(part * 16); } for (uint32_t k = 0; k < uint32_t(n); k++) { uint32_t a = i0 + 2 * k; b.i.insert(b.i.end(), {a, a + 1, a + 3, a, a + 3, a + 2}); } };
-        disc(.48f, 1.905f, .2665f, 0); disc(.21f, 1.085f, 2.004f, 1);
-        // a stream: the path of a drop thrown from p with the speed v, as a thin tube along it; the free number u tells the streams apart
-        auto stream = [&](vec3 p, vec3 v, float zEnd, float rad, float u) { float T = (v.z + std::sqrt(v.z * v.z + 2 * 9.81f * (p.z - zEnd))) / 9.81f; const int m = l ? 7 : 22, sides = l ? 3 : 5; uint32_t i0 = uint32_t(b.v.size()); for (int k = 0; k <= m; k++) { float t = T * k / m; vec3 c = p + v * t - vec3{0, 0, 4.905f * t * t}, d = normalize(v - vec3{0, 0, 9.81f * t} + vec3{.001f, .002f, 0}), x = normalize(cross(d, vec3{d.z, .3f, -d.x})), y = cross(x, d); float r = rad * (.7f + .8f * std::min(1.f, t / .5f)); for (int s = 0; s <= sides; s++) { float a = -2 * PI * s / sides; vec3 e = x * std::cos(a) + y * std::sin(a); uint32_t i = b.vert(c + e * r, e, u, t, M_FWATER); b.v[i].ex[0] = 32; } }
-            for (int k = 0; k < m; k++) for (int s = 0; s < sides; s++) { uint32_t a = i0 + k * (sides + 1) + s, c = a + sides + 1; b.i.insert(b.i.end(), {a, a + 1, c + 1, a, c + 1, c}); } };
-        for (int k = 0; k < 24; k++) { float a = k * 2 * PI / (k < 6 ? 6 : 18) + .3f, h = k < 6 ? .66f + .14f * hash3(k, 1, 1) : .30f + .32f * hash3(k, 2, 1), out = k < 6 ? .07f + .08f * hash3(k, 3, 1) : .16f + .20f * hash3(k, 4, 1), vz = std::sqrt(2 * 9.81f * h), r = k < 6 ? .012f : .026f; stream({r * std::cos(a), r * std::sin(a), 3.03f}, {out * std::cos(a), out * std::sin(a), vz}, 2.0f, .0048f, float(k) + .5f); }
-        for (int k = 0; k < EGGS; k += 2) if (hash3(k, 7, 7) < .24f) /* most of it creeps along the underside and down the pedestal */ { float a = 2 * PI * k / EGGS; stream({1.322f * std::cos(a), 1.322f * std::sin(a), 1.93f}, {0, 0, 0}, .262f, .0034f, 60.f + k); }
-        Q.lod[l] = std::move(static_cast<Mesh&>(b)); }
-    w.addProto(std::move(Q)); for (float x : {-23.55f, 22.60f}) w.put("plaza_fountain_water", {x, at.y, z0}, x < 0 ? 0 : 1.1f, 0, 0, {}, 1, .4f);
+    addFountain({at.x, at.y, z0}, west ? .40f : .50f);      // the water: fountains.cpp
 }
 void build(World& w) { fountain(w, "plaza_fountain_w", {-23.55f, -71.0f}, true); fountain(w, "plaza_fountain_e", {22.60f, -71.0f}, false); }
 }  // namespace
