@@ -66,6 +66,8 @@ struct Building {
     vec3 lo, hi; bool hero = false;
 };
 void roofSkin(MeshBuilder& m, const Building::Surf& s, Tint old);      // city.cpp
+struct Tree;
+void correctTrees(std::vector<Tree>& t);      // trees.cpp: where the films show a tree elsewhere than the registers
 struct Tree { vec3 p; float dbh; std::string species; };
 struct Terrain {
     struct Grid { float x0, y0, st; int w, h; std::vector<float> z; bool in(float x, float y) const { return x >= x0 && y >= y0 && x < x0 + st * (w - 1) && y < y0 + st * (h - 1); }
@@ -125,6 +127,7 @@ void gardenGround(World& w);                 // lawns of Morningside Gardens (b_
 void seminaryGround(World& w);               // court of the Jewish Theological Seminary (b_jts.cpp)
 bool underLine(float x, float y); void viaductGround(World& w);      // area_viaduct.cpp
 void dodgeGymGround(World& w);               // stairs and floor of the way down to the fitness centre (area_dodgegym.cpp)
+void dodgeNorth(World& w);                   // doors, rooms, steps and ramp of Dodge Hall's north front, balustrades of the terrace before it (area_dodgenorth.cpp)
 void checkTreeBeds(const World& w);           // TREEBEDS=1: how far every trunk stands from the middle of its bed, pit or grate (check_beds.cpp)
 void benchGround(World& w);                  // floors of the two curved seats beside Low (area_benches.cpp)
 void unionGround(World& w);                  // quadrangle and beds of Union Seminary (b_union.cpp)

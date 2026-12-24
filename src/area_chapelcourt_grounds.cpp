@@ -180,7 +180,7 @@ void lawnCourt(World& w) {
         rk::Rail r = rk::iron(.19f); r.h = .75f; r.barHi = .735f; r.mids = {.07f}; r.barLo = .07f; r.pitch = .76f; r.collide = false; rk::rail(w, {{xa - .30f, y, mixf(zr, zt, .30f / (xa - xb)) + .16f}, {xb, y, zt + .16f}}, r); rk::strip(w, {{xa, y, zr}, {xb, y, zt}}, 1.f); m.frame({0, 0, 0}); /* a post, then three bars, .19 apart (1212) */ m.tint = STONE; }
     m.tint = {};
     // weeping evergreen on the south lawn
-    plant(w, "weeping", 60.4f, -55.3f, 3.9f, 3.8f, {255, 255, 255});
+    plant(w, "weeping", 60.0f, -55.6f, 2.5f, 3.0f, {255, 255, 255});
 }
 }
 // a square tub hung with ivy and the bare shrub standing in it

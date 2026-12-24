@@ -98,7 +98,7 @@ void planting(World& w) {
       plant(w, "hollydome", -78.0f, -7.7f, .88f, 1.75f, {150, 160, 146}); { Rng f(1530); for (int k = 0; k < 9; k++) plant(w, "palelow", -72.5f + .42f * k + f.range(-.12f, .12f), -11.5f + .16f * k + f.range(-.5f, .5f), f.range(.42f, .60f), f.range(.40f, .58f), {uint8_t(214 + f.i(24)), 236, 150}); }      /* autumn 2026, 1528 to 1534 */ plant(w, "laurel", -65.0f, -9.4f, 1.35f, 3.9f, {126, 134, 124}); plant(w, "rhodo", -63.4f, -10.9f, .9f, 1.5f, {226, 226, 196});
       for (int k = 0; k < 15; k++) plant(w, "rhodo", -61.2f - 1.42f * k + q.range(-.2f, .2f), 9.6f + q.range(-.3f, .3f), q.range(.75f, .95f), q.range(.95f, 1.35f), {uint8_t(150 + q.i(24)), uint8_t(160 + q.i(20)), 140});      // azaleas between the clipped hedge and the north wall (April 2026)
     }
-    Rng g(388); for (int k = 0; k < 15; k++) { const float y = 10.75f + .27f * k, x = -57.95f - .55f * (k % 3) + g.range(-.12f, .12f); plant(w, "grass", x, y, g.range(.42f, .56f), g.range(.85f, 1.1f), {uint8_t(206 + g.i(18)), uint8_t(204 + g.i(16)), 200}); }
+    // the tawny grass of 2021 at the north end is gone: ivy and hydrangeas since (owner's film, 1486), src/flora_lawns.cpp
 }
 }  // namespace
 static Own reg({}, build, 1), reg2({}, planting, 2);
