@@ -8,7 +8,7 @@ endif()
 file(GLOB SRC src/*.cpp)
 add_executable(morningside ${SRC})
 target_include_directories(morningside PRIVATE src third_party)
-target_compile_definitions(morningside PRIVATE ASSET_ROOT="${CMAKE_SOURCE_DIR}")
+set_source_files_properties(src/core.cpp PROPERTIES COMPILE_DEFINITIONS "ASSET_ROOT=\"${CMAKE_SOURCE_DIR}\"")      # only the file that needs it: all others compile alike in every copy of the tree
 if(EMSCRIPTEN)
   set(CMAKE_EXECUTABLE_SUFFIX ".html")
 else()
