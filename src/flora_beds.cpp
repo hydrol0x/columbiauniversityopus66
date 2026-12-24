@@ -20,7 +20,7 @@ void hoops(World& w, vec2 a, vec2 b) {
     if (w.proto("hoops_warm") < 0) { Proto P; P.name = "hoops_warm"; P.nlod = 3; P.dist[0] = 7; P.dist[1] = 25; P.dist[2] = 110; P.radius = .75f; P.collide = false; for (int l = 0; l < 3; l++) { MeshBuilder m; m.tint = {38, 39, 40}; for (int k = 0; k < 5; k++) { const float x = -.5f + .2f * k + .1f, y = (k & 1) * .014f; std::vector<vec3> q{{x - .13f, y, -.05f}}; const int n = l == 0 ? 10 : l == 1 ? 5 : 3; for (int i = 0; i <= n; i++) { const float t = PI * i / n; q.push_back({x - .13f * std::cos(t), y, .27f + .13f * std::sin(t)}); } q.push_back({x + .13f, y, -.05f}); m.tube(q, l == 2 ? .010f : .0075f, l == 0 ? 6 : 3, M_IRON); } P.lod[l].v = m.v; P.lod[l].i = m.i; } w.addProto(std::move(P)); }
     const float L = length(b - a); const int n = std::max(1, int(L + .5f)); const vec2 d = (b - a) * (1 / L); for (int i = 0; i < n; i++) { const vec2 p = a + d * (L * (i + .5f) / n); w.put("hoops_warm", {p.x, p.y, w.groundZ(p.x, p.y)}, std::atan2(d.y, d.x) + .015f * std::sin(i * 2.3f), 0, .06f * std::sin(i * 5.1f), {}, 1); }
 }
-void goldDome(World& w, float x, float y, float r, float h);
+void goldDome(World& w, float x, float y, float r, float h, Tint t = {240, 232, 146});
 void westBorder(World& w) {
     clear(w, -42.6f, -124.2f, -25.6f, -120.2f, {"arbor"});
     set(w, {{"oakleaf", -26.5f, -121.6f, 1.55f, 1.0f}, {"purpleleaf", -28.5f, -121.2f, 3.9f, 1.35f}, {"hibiscus", -37.5f, -121.4f, 3.5f, 1.75f}, {"purpleleaf", -40.6f, -121.2f, 3.9f, 1.30f}, {"dogwood", -30.0f, -121.1f, 1.7f, .75f}, {"dogwood", -33.2f, -121.0f, 1.7f, .75f}, {"hydrangea", -36.1f, -121.6f, 1.25f, .7f}, {"hydrangea", -38.9f, -121.4f, 1.3f, .7f},
@@ -32,10 +32,10 @@ void westBorder(World& w) {
     drift(w, "phlox", -34.8f, -123.30f, -32.5f, -122.3f, .36f, .85f); drift(w, "phlox", -36.1f, -122.95f, -34.8f, -121.9f, .36f, 1.15f); drift(w, "anemone", -34.2f, -122.7f, -32.4f, -122.0f, .46f, 1.0f); drift(w, "phlox", -29.0f, -122.8f, -28.0f, -122.2f, .36f, 1.0f); drift(w, "coneflower", -26.0f, -123.0f, -25.1f, -122.6f, .36f);
     drift(w, "tulip_pink", -38.8f, -124.05f, -36.4f, -122.9f, .24f); drift(w, "tulip_white", -34.6f, -124.05f, -31.4f, -123.0f, .24f); drift(w, "tulip_pink", -30.4f, -124.05f, -29.3f, -123.1f, .24f); drift(w, "tulip_red", -28.2f, -124.05f, -27.0f, -122.8f, .24f);      // which colours stood here in spring is not on any picture: a guess
     drift(w, "pachysandra", -42.2f, -124.12f, -25.0f, -123.72f, .27f); hoops(w, {-41.9f, -123.93f}, {-24.9f, -123.93f}); drift(w, "impatiens_violet", -43.2f, -128.6f, -42.5f, -127.6f, .32f);      // round the corner of the hedge across the walk
-    goldDome(w, -31.5f, -121.45f, 1.6f, 2.1f); goldDome(w, -34.8f, -121.4f, 1.35f, 1.85f);
+    goldDome(w, -31.5f, -121.45f, 1.7f, 2.2f, {255, 214, 96}); goldDome(w, -34.8f, -121.4f, 1.4f, 1.9f, {255, 214, 96});      // the western ones are quite yellow (86)
 }
 // golden cypress clipped to one smooth low dome (484)
-void goldDome(World& w, float x, float y, float r, float h) { const float z = w.groundZ(x, y); for (int k = 0; k < 2; k++) warmShrub(w, "box", 2, 1.1f, 1.45f, {x + r * (k ? .30f : -.30f), y, z}, r * .74f, h * (k ? 1.f : .96f), x + 2.f * float(k), {240, 232, 146}); }
+void goldDome(World& w, float x, float y, float r, float h, Tint t) { const float z = w.groundZ(x, y); for (int k = 0; k < 2; k++) warmShrub(w, "box", 2, 1.1f, 1.45f, {x + r * (k ? .30f : -.30f), y, z}, r * .74f, h * (k ? 1.f : .96f), x + 2.f * float(k), t); }
 void eastBorder(World& w) {
     clear(w, 22.2f, -124.2f, 42.4f, -120.2f, {"arbor"});
     set(w, {{"barberry", 22.75f, -123.35f, .88f, .60f}, {"oakleaf", 23.2f, -122.2f, 1.6f, 1.05f}, {"purpleleaf", 25.1f, -121.2f, 3.9f, 1.35f}, {"joepye", 27.0f, -122.0f, 1.75f, .72f}, {"joepye", 28.0f, -122.2f, 1.85f, .78f}, {"joepye", 28.4f, -121.4f, 2.1f, .78f}, {"joepye", 29.4f, -121.9f, 2.1f, .78f}, {"joepye", 30.2f, -122.2f, 1.9f, .72f}, {"joepye", 27.4f, -121.2f, 2.0f, .75f}, {"joepye", 30.4f, -121.3f, 2.1f, .75f}, {"hibiscus", 36.0f, -121.4f, 3.4f, 1.70f}, {"purpleleaf", 39.3f, -121.2f, 3.9f, 1.35f}, {"dogwood", 38.4f, -121.8f, 1.5f, .7f},

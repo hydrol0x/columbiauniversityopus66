@@ -40,7 +40,7 @@ void build(World& w) {
                  {-80.9f, -157.35f, true}, {-81.2f, -166.2f, true}, {-81.4f, -172.7f, true}, {-81.0f, -179.0f, true}, {-95.8f, -179.8f, true},      // along the lawn before Furnald: 154 to 172
                  {183.3f, -4.0f, true}, {190.0f, -3.9f, true},      // by the sunken court of Revson Plaza: 846, 960
                  {204.1f, -33.9f, false}, {204.1f, -40.1f, false}, {204.3f, -46.5f, false}, {204.3f, -54.9f, false}, {195.2f, -34.4f, false},      // east of the Law School: 896, 908
-                 {58.4f, -233.2f, true}, {61.2f, -233.1f, true}, {64.1f, -233.2f, true}, {66.9f, -233.0f, true}, {69.6f, -233.2f, true}, {72.0f, -233.1f, true}, {59.8f, -235.9f, true}, {65.4f, -236.0f, true}, {70.8f, -235.9f, true},      // the dining terrace before John Jay: 316 to 332
+                 {57.5f, -233.3f, true}, {61.2f, -233.1f, true}, {64.1f, -233.2f, true}, {66.9f, -233.0f, true}, {69.6f, -233.2f, true}, {72.0f, -233.1f, true}, {60.6f, -235.9f, true}, {65.4f, -236.0f, true}, {70.8f, -235.9f, true},      // the dining terrace before John Jay: 316 to 332
                  {-77.0f, -61.7f, true}, {-77.3f, -68.2f, true}, {-101.4f, -62.3f, true}, {-104.6f, -65.5f, true}, {-105.2f, -69.0f, true}, {-108.6f, -69.0f, true}, {-110.2f, -65.8f, true},      // the terrace before the porch of Dodge: 1630, 1646, 1662
                  {-58.85f, 71.95f, false}, {-65.25f, 71.95f, false}, {-71.75f, 71.95f, false}, {-52.6f, 77.6f, false}, {-52.4f, 85.5f, false},      // Havemeyer: 1340 to 1344
                  {53.55f, 81.4f, false}, {53.5f, 87.6f, false}, {53.6f, 94.0f, false},      // Schermerhorn Extension
