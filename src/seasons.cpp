@@ -2,6 +2,7 @@
 // in one of them, otherwise the usual dates of New York. Every tree keeps to its own calendar, a few days before or after its neighbours.
 #include "render.h"
 #include "seasons.h"
+#include "treelamps.h"
 #include <cctype>
 // Colours are those of a sunlit leaf in sRGB. young: just unfolded; early and full, full2: the way through autumn, every tree lies somewhere between full and full2; petal tints the picture of the flower.
 struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, leaf1, turn0, turn1, fall0, fall1; vec3 young, early, full, full2, petal; int flower /* 0..3 of leaf27, 4 dogwood */, sprout /* 0 lobed 1 simple 2 feathered */; float share /* of the sprays that carry flowers */, patchy /* how unevenly a crown turns */, thick = 1 /* how much of a flowering spray is flowers: the rest is bare twig and air */; };
@@ -79,7 +80,7 @@ bool Renderer::festoon() const { return dayForced < 0 ? preset == 3 : lightsUp(d
 // ---- the renderer's part ------------------------------------------------------------------------------------------------
 // Trees carry their kind and state in the four spare bytes of an instance: kind, leaves, age (below 128 still growing, above turning), flowers. Within a square of 16 m those that need a part (leaves, twigs, withered leaves) stand first.
 void Renderer::setDay(float day) {
-    F.grid.w = festoon() ? 600.f : 0.f;      // lumens to a metre of each row of trees from their strings while these burn (light.frag, gbuffer.frag)
+    F.grid.w = festoon() ? stringLight() : 0.f;      // lumens to a metre of each row of trees from their strings while these burn (light.frag, gbuffer.frag)
     if (day == dayShown) return; dayShown = day; auto& W = *world; const bool summer = day > 125 && day < 310; live.assign(W.protos.size(), 1);
     for (size_t k = 0; k < W.protos.size(); k++) {
         auto& P = W.protos[k]; const std::string& n = P.name; auto is = [&](const char* s) { return n.rfind(s, 0) == 0; };
