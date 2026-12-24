@@ -183,6 +183,8 @@ kent_garden_door     106.5 -67 90 8 0 4.6
 earl_window          -77 12 270 10 0 4.4
 # Grant's Tomb: over the plaza and up both flights between the columns to the wall of the portico; from the round bed up the north stairs to the back wall; against the Rolling Bench
 grant_front -361.57 421.98 97.8 24 0 27.0
+grant_hall -368.38 443.25 97.8 9 0 11.5
+grant_round -369.5 452.5 60 9 0 15.7
 grant_north -374.8 493.4 277.8 24 0 20.0
 grant_bench -352.9 460.0 7.8 6 0 6.0
 # Sakura Park and International House: from the Drive through a gate to the pavilion; up the stairs from Claremont Avenue; from the park to the doors of the House; then over the seam at y = 640, where the survey's 4 m heights begin
@@ -226,3 +228,5 @@ dodge_terrace_long   -101.5 -65 0 30 0
 # and down again: from the landing down the ramp, and down the steps to the south
 have_west_ramp_down  -102.8 72.3 0 9 0 17.0
 have_west_steps_down -103.4 72.2 270 5 0 8.0
+butler_west_ramp     -50 -206 0 24 0 45.5
+lerner_corner        -48 -189 -90 14 0 26.5

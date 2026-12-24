@@ -3,7 +3,7 @@ The front is laid out in a 2-D sheet of units ("u", 1u = 3.1 mm, x 603 = centre 
 view; volumes give the depth, then ridges, valleys and undercuts of the drapery are drawn as strokes on that sheet and pressed into the volume."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from figurelib import *
-import alma_head, alma_bust
+import alma_head, alma_bust, alma_back
 U = .0031; DARK = (74, 100, 168); FLAT = (74, 100, 167); LEAF = (74, 100, 166)            # keys of the colouring in bronze(): figure, plain blocks, laurel
 SIZE = .664  # modelled large; the marble slab is 1.82 m wide (published size, and the cameras of two photographs, 1923 and 2010s, solved together from Low's columns and steps)
 # The sheet below was traced as seen from the front, which squashes whatever lies deeper than the feet when the camera is low. ZMAP puts the heights right.
@@ -56,7 +56,6 @@ def stroke(D, pts, w, h, mode="r", sharp=1.6):
     if mode == "r": D[r] = np.maximum(D[r], np.where(v > 0, v + np.minimum(D[r], 0) * 0, -9))
     else: D[r] = D[r] - v
 OX, OY = 200, 440; GAIN = 1.2
-def BACK(px, py): return 589 - (px - 950) / 2.05, 497 + (py - 660) / 3.6                                                                                                                   # seen from Low's door
 def sheet(M, L): return [(w, h, [M(*p) for p in P]) for w, h, P in L]
 # The folds as they are seen in the walk of February 2021, second 248: (half width, height or depth in drawing metres, points in the pixels of the 4K frame without lens
 # distortion), read off by eye. SEEN is its camera (x, y, z in metres as in B, yaw, pitch, field of view, roll), which fits fourteen measured points to six pixels.
@@ -93,7 +92,6 @@ def traced(G):
         for p in np.asarray(pts, float): d = ((q - p) ** 2).sum(1); i = np.argsort(d)[:6]; w = 1 / (d[i] + 2.); out.append((uv[i] * w[:, None]).sum(0) / w.sum())
         return out
     return f
-REAR = sheet(BACK, [(13, .050, [(770, 690), (690, 668), (600, 700), (510, 770), (420, 920)]), (13, .050, [(1130, 690), (1215, 665), (1310, 710), (1400, 790), (1490, 940)]), (9, .036, [(780, 730), (690, 745), (600, 840), (560, 1010)]), (9, .036, [(1120, 730), (1210, 745), (1300, 840), (1350, 1010)]), (8, .028, [(785, 780), (720, 840), (690, 980)]), (8, .028, [(1115, 780), (1190, 850), (1230, 985)]), (8, .028, [(520, 740), (410, 830), (365, 990)]), (8, .028, [(1410, 750), (1500, 850), (1530, 1000)]), (4, .012, [(955, 700), (957, 770), (955, 835)]), (5, .016, [(700, 1000), (830, 1012), (960, 1015), (1090, 1010), (1200, 995)])])
 
 def lathe_leg(b, x, y, lod):
     """lion monopodium with petal collar, block and flaming lamp"""
@@ -134,12 +132,6 @@ def body(G):
     t([(480, 540, .06), (415, 548, .01), (366, 541, -.02)], [.145, .15, .118], .08); t([(698, 540, .06), (770, 548, .01), (816, 546, -.02)], [.145, .15, .118], .08)
     t([(436, 560, .0), (422, 610, -.05), (420, 646, -.05)], [.13, .115, .06], .06, flat=((1, 0, 0), 1.15)); t([(755, 560, .0), (775, 610, -.04), (784, 645, -.04)], [.13, .105, .05], .06); t([(470, 600, .0), (450, 680, -.10), (425, 700, -.25)], [.13, .12, .09], .07); t([(708, 600, .0), (725, 680, -.10), (750, 700, -.25)], [.13, .12, .09], .07)
     G.tube([(X0, .17, 1.64), (X0, .26, 1.38), (X0, .27, 1.0)], [.13, .20, .27], .10, flat=((1, 0, 0), 1.7))
-    for s in (1, -1):                                                                          # the wide sleeves are thrown back over the chair and hang down behind it like sacks
-        C = spline([(s * .34, .22, 1.60), (s * .52, .38, 1.625), (s * .70, .54, 1.565), (s * .80, .60, 1.44), (s * .76, .62, 1.34)], 5); rr = np.interp(np.linspace(0, 1, len(C)), (0, .25, .55, .8, 1), (.12, .165, .195, .185, .11)); G.tube(C, rr, .08, sp=0); G.tube([(s * .44, .42, 1.60), (s * .52, .66, 1.46), (s * .50, .68, 1.34)], [.14, .14, .10], .10, sp=3); G.tube([(s * .74, .12, 1.60), (s * .83, .26, 1.52), (s * .85, .40, 1.42)], [.12, .14, .12], .08, sp=3)
-        Tn = np.gradient(C, axis=0); Tn /= np.linalg.norm(Tn, axis=1, keepdims=True); A1 = np.cross(Tn, V(0, 1, .4)); A1 /= np.linalg.norm(A1, axis=1, keepdims=True); A2 = np.cross(Tn, A1); rs = np.random.RandomState(31 if s > 0 else 32); n = len(C); tt = np.linspace(0, 1, n)
-        for j in range(11):                                                                    # gathers running from the shoulder clasp round the sack
-            ph = 2 * PI * (j + rs.uniform(-.3, .3)) / 11 + .5 * np.sin(tt * rs.uniform(2, 5) + j) * tt; k0 = rs.randint(0, n // 3); q = C + (A1 * np.cos(ph)[:, None] + A2 * np.sin(ph)[:, None]) * (rr * 1.06)[:, None]; G.tube(q[k0:], rs.uniform(.034, .056) * np.sin(np.linspace(.35, PI - .15, n - k0)) ** .7, .016, sp=0)
-    for x in np.linspace(-.42, .42, 9): G.tube([(x * .9, .28, 1.64 - .10 * abs(x)), (x, .52, 1.555), (x * 1.05, .70, 1.505), (x * 1.08, .750, 1.40), (x * 1.08, .745, 1.30)], [.10, .11, .095, .075, .065], .06, sp=3)          # the gown closes over the rim of the back rest
     t([(352, 548, -.03), (326, 552, -.04)], [.098, .11], .015, cut=True); t([(826, 550, -.03), (850, 555, -.04)], [.092, .105], .015, cut=True)
 def drape(G):
     """strokes -> undercuts (3-D tubes along the visible surface) and relief on forward-facing cloth; soft procedural folds on the sides and back"""
@@ -159,13 +151,10 @@ def drape(G):
     D = D + R
     for _ in range(3): pad = np.pad(D, 1, "edge"); D = (pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:] + 4 * D) / 8
     xs = G.lo[0] + G.h * np.arange(G.n[0]); zs = G.lo[2] + G.h * np.arange(G.n[2]); u = xs / U + 603 - OX; v = 1075 - zs / U - OY; iu = np.clip(u, 0, D.shape[1] - 1.01); iv = np.clip(v, 0, D.shape[0] - 1.01); a, b = iu.astype(int), iv.astype(int); fa, fb = (iu - a)[:, None], (iv - b)[None]; pick = lambda D: (D[b][:, a].T * (1 - fa) * (1 - fb) + D[b][:, a + 1].T * fa * (1 - fb) + D[b + 1][:, a].T * (1 - fa) * fb + D[b + 1][:, a + 1].T * fa * fb) * ((u >= 0) & (u < D.shape[1]))[:, None] * ((v >= 0) & (v < D.shape[0]))[None]
-    S = pick(D); E = np.zeros_like(D); [stroke(E, p, w, h * 1.7, sharp=1.6) for w, h, p in REAR]
-    for _ in range(46): x, y = rs.uniform(490, 700), rs.uniform(586, 632); stroke(E, [(x, y), (x + rs.uniform(-4, 4), y + rs.uniform(8, 16))], rs.uniform(2.5, 4.5), rs.uniform(.008, .016))
-    for _ in range(3): pad = np.pad(E, 1, "edge"); E = (pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:] + 4 * E) / 8
-    back = pick(E)
+    S = pick(D)
     ys = G.lo[1] + G.h * np.arange(G.n[1]); f = G.f; gy = np.zeros_like(f); gy[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / (2 * G.h); front = np.clip(-gy * 1.9 - .45, 0, 1); near = np.abs(f) < .12; f -= np.where(near, front * S[:, None, :].astype(np.float32), 0)
     Y, Z = np.meshgrid(ys, zs, indexing="ij"); side = .030 * (np.abs(np.sin(PI * (Y / .17 + .35 * np.sin(Z * 3.1) + .25 * Z))) ** .7 - .5) + .012 * np.abs(np.sin(PI * (Y / .075 + .6 * np.sin(Z * 4.3)))); gx = np.zeros_like(f); gx[1:-1] = (f[2:] - f[:-2]) / (2 * G.h)
-    lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * np.clip((ys + .12) / .2, 0, 1)[None, :, None].astype(np.float32) * lowz + np.clip(gy * 1.5 - .4, 0, 1) * back[:, None].astype(np.float32), 0)
+    lowz = np.clip((1.45 - zs) / .2, 0, 1)[None, None]; f -= np.where(near, np.clip(np.abs(gx) * 1.5 - .5, 0, 1) * (1 - front) * side[None].astype(np.float32) * np.clip((ys + .12) / .2, 0, 1)[None, :, None].astype(np.float32) * lowz, 0)
 
 def crumple(G):
     """bronze cloth as it was modelled in clay: short broken creases over sleeves, mantle and gown, none on what the bust and the head cover"""
@@ -191,20 +180,30 @@ def book(b, lod):
         x = t * hw * s; sag = -.030 * t ** 2 * (1 if s > 0 else .4) - .018 * t * (s > 0); top = [[F + V(a, 0, 0) + q * (v / m) + up * (h + g - .006 * (v == 0 or v == m)) for v in range(m + 1)] for a, h, g in zip(x, arch(t), sag)]; bot = [[F + V(a, 0, 0) + q * (v / m) + up * (.004 + g) for v in range(m + 1)] for a, g in zip(x, sag)]; T_, B_ = A(top), A(bot); fl = s < 0; b.grid(T_, flip=fl); w = (9, 3, 1)[lod]
         lay = lambda e0, e1: A([[lerp(a, c, k / w) + (V(0, 0, 0) if k in (0, w) else d * .0026 * (k % 2)) for k in range(w + 1)] for a, c in zip(e0, e1) for d in [V(0, -1, 0)]]); b.grid(lay(B_[:, 0], T_[:, 0]), flip=fl); b.grid(lay(T_[:, -1], B_[:, -1]), flip=fl); b.grid(A([B_[-1], T_[-1]]), flip=not fl)
         cv = [[F + V(a * 1.035, 0, 0) + q * (v * 1.06 - .03) + up * (o + g) for v, o in ((0, -.022), (0, .006), (1, .006), (1, -.022))] for a, g in zip(x, sag)]; b.grid(A(cv), cv=True, flip=not fl); b.ngon(cv[-1], flip=fl)
+REARY = 1.62                                          # back of the throne at its waist
+PR = [(.215, .385), (.215, .400), (.190, .406), (.190, .414), (.222, .421), (.222, .447), (.205, .456), (.112, .470), (.094, .492), (.076, .545), (.060, .62), (.040, .76), (.020, .94), (.005, 1.08), (.0, 1.14), (.0, 1.168), (.007, 1.184), (.026, 1.200), (.034, 1.206), (.034, 1.262), (.026, 1.274)]
 def furniture(b, lod):
     """throne, curved back rest and footstool, drawn in metres at the places measured (see B)"""
     M = lambda q: (np.asarray(q, float) - V(0, Y0, Z0)) / SIZE
     # the throne is one plain block between the lion posts and the back; it stands on a moulded plate that runs out behind, the sides are nearly upright
-    full = [(.215, .385), (.215, .400), (.190, .406), (.190, .414), (.222, .421), (.222, .447), (.205, .456), (.112, .470), (.094, .492), (.076, .545), (.060, .62), (.040, .76), (.020, .94), (.005, 1.08), (.0, 1.14), (.0, 1.168), (.007, 1.184), (.026, 1.200), (.034, 1.206), (.034, 1.262), (.026, 1.274)]
-    pr = full if lod == 0 else full[::2] if lod == 1 else [full[0], full[6], full[8], full[14], full[-1]]; R_ = np.stack([M([(s * (.768 + e * .40), y1 if back else .925 - min(e, .05), z) for (e, z) in pr for y1 in (1.50 + e,)]) for s, back in ((1, 0), (1, 1), (-1, 1), (-1, 0))], 1)
+    full = PR
+    pr = full if lod == 0 else full[::2] if lod == 1 else [full[0], full[6], full[8], full[14], full[-1]]; R_ = np.stack([M([(s * (.768 + e * .40), y1 if back else .925 - min(e, .05), z) for (e, z) in pr for y1 in (REARY + e,)]) for s, back in ((1, 0), (1, 1), (-1, 1), (-1, 0))], 1)
     for i in range(4): b.grid(np.stack([R_[:, i], R_[:, (i + 1) % 4]]))
     b.ngon(R_[-1])
     for s in (1, -1): plate(b, s, lod)
     # back rest: a flat curved band whose two ends face the front like slabs, one at each elbow; it stands on short blocks
-    n = (24, 12, 6)[lod]; a = np.radians(np.linspace(0, 180, n + 1)); ring = []
-    for q, z, k in ((-.052, 1.618, 0), (-.052, 1.990, 1), (-.044, 2.000, 1), (.044, 2.000, 1), (.052, 1.990, 1), (.052, 1.618, 0)): ax, ay = .625 + .040 * k + q, .270 + .030 * k + q; ring.append(M(np.stack([ax * np.cos(a), 1.312 + ay * np.sin(a) + .02 * (np.abs(np.cos(a)) < .999), np.full(n + 1, z)], 1)))
-    ring = np.stack(ring, 1); b.grid(ring, cv=True, flip=True); b.ngon(ring[0]); b.ngon(ring[-1], flip=True)
-    for t in (12, 50, 90, 130, 168): c = math.radians(t); x, y = .625 * math.cos(c), min(1.312 + .27 * math.sin(c), 1.46); w = .05; lo, hi = M((x - w, y - .035, 1.27)), M((x + w, y + .035, 1.63)); b.box(tuple(lo), tuple(hi), skip="td")
+    n = (32, 14, 6)[lod]; a = np.radians(np.linspace(0, 180, n + 1)); ring = []; X_, Y_, C_ = alma_back.AX - .052, alma_back.AY - .052, alma_back.YC
+    for q, z, k in ((-.052, 1.612, -.4), (-.052, 1.985, 1), (-.044, 1.996, 1), (.044, 1.996, 1), (.052, 1.985, 1), (.052, 1.612, -.4)): ax, ay = X_ + .014 * k + q, Y_ + .012 * k + q; ring.append(M(np.stack([ax * np.cos(a), C_ + ay * np.sin(a), np.full(n + 1, z)], 1)))
+    ring = np.stack(ring, 1); b.grid(ring, cv=True, flip=True); b.ngon(ring[0]); b.ngon(ring[-1], flip=True); b.grid(np.stack([ring[:, 5], ring[:, 0]], 1), flip=True)
+    # it stands on three broad blades that lean in towards their feet, two dark gaps between them
+    for t0, t1, u0, u1 in ((20, 63, 14, 66), (76, 104, 78, 102), (117, 160, 114, 166)):
+        m = (7, 4, 2)[lod]; w = (6, 3, 1)[lod]; L = []
+        for q in (.044, -.040):
+            g = []
+            for i in range(w + 1):
+                h = i / w; z = lerp(1.268, 1.622, h); f = (1 - h) ** 1.6; c = np.radians(np.linspace(lerp(t0, u0, f), lerp(t1, u1, f), m + 1)); g.append(M(np.stack([(X_ - .010 - .025 * f + q) * np.cos(c), C_ + (Y_ - .008 - .185 * f + q) * np.sin(c), np.full(m + 1, z)], 1)))
+            L.append(np.stack(g))
+        b.grid(L[0], cv=True); b.grid(L[1], cv=True, flip=True); b.grid(np.stack([L[0][:, 0], L[1][:, 0]]), flip=False); b.grid(np.stack([L[0][:, -1], L[1][:, -1]]), flip=True)
     # footstool: a slab on two scrolled feet
     x0, x1, y0, y1 = -.300, .292, .115, .62; bx = lambda lo, hi, sk="": b.box(tuple(M(lo)), tuple(M(hi)), skip=sk); bx((x0, y0, .476), (x1, y1, .540)); bx((x0 + .012, y0 + .012, .452), (x1 - .012, y1, .476), "t"); bx((x0 + .06, y0 + .050, .385), (x1 - .06, y1, .452), "td")
     if lod < 2: bx((x0 + .07, y0 + .038, .397), (x1 - .07, y0 + .050, .440), "b")
@@ -238,7 +237,7 @@ def build(parts="all"):
         for i, o in enumerate(l): o["kind"] = kind; out[i].append(o)
     if parts in ("all", "body"):
         G = Grid((-1.18, -1.12, -.02), (1.18, .96, 1.93), .0070); body(G); drape(G); G.rough(.0016, 34, 7); crumple(G)
-        put(G.mesh("body", br, T(24500, 6000, 1200), weight=lambda p: np.clip((-.05 - p[:, 1]) / .3, 0, 1) * .45 + .12)); G = Grid((-1.08, -.86, -.005), (1.08, -.40, .86), .006); throne_grid(G); put(G.mesh("legs", mat("BRONZE", FLAT), T(4000, 1100, 240)), "lamp")
+        put(G.mesh("body", br, T(21000, 5200, 1050), weight=lambda p: np.clip((-.05 - p[:, 1]) / .3, 0, 1) * .45 + .12)); G = Grid((-1.08, -.86, -.005), (1.08, -.40, .86), .006); throne_grid(G); put(G.mesh("legs", mat("BRONZE", FLAT), T(4000, 1100, 240)), "lamp")
         for x in (.925, -.925): G = Grid((x - .11, -.71, 1.12), (x + .11, -.49, 1.36), .0045); flame(G, x, -.60); put(G.mesh("flame", mat("BRONZE", FLAT), T(650, 180, 50)), "lamp")
         q = lambda x, y, z: tuple(B(x, y, z)); m = lambda *r_: [k / SIZE for k in r_]; fg = Grid(B(-.14, .14, .530), B(.34, .52, .86), .0045)                                         # the foot that shows: sandal, five toes, the hem gathered over it in a fan of folds
         fg.tube([q(.105, .245, .552), q(.112, .32, .556), q(.115, .44, .560)], m(.058, .062, .060), .01, flat=((0, 0, 1), .22)); fg.tube([q(.108, .270, .582), q(.112, .34, .605), q(.115, .44, .65)], m(.050, .060, .072), .02, flat=((0, 0, 1), .62))
@@ -247,7 +246,9 @@ def build(parts="all"):
         fg.tube([q(-.07, .32, .56), q(.05, .315, .59), q(.12, .315, .60), q(.19, .325, .57)], m(.035, .046, .046, .035), .015, sp=4); fg.tube([q(.07, .385, .60), q(.10, .43, .72), q(.11, .47, .80)], m(.05, .07, .07), .03); put(fg.mesh("feet", br, T(2600, 700, 120)), "fixed")
     if parts in ("all", "head"):
         R, t, k = alma_head.place(); G = Grid(t + k * V(-150, -125, -118), t + k * V(150, 160, 245), .0019); alma_head.sculpt(G, R, t, k); fc = lambda p: np.clip((1.64 - p[:, 1]) / .05, 0, 1) * .8 + .1; put(G.mesh("head", br, T(38000, 7500, 1000), weight=fc, part=lambda p: p[:, 2] - 2.27), "metres")
-        G = alma_bust.grid(.0026); alma_bust.sculpt(G); put(G.mesh("bust", br, T(17000, 3600, 500), part=lambda p: 1.74 - p[:, 1]), "metres")
+        G = Grid((-.88, 1.22, 1.55), (.90, 2.00, 2.50), .0048); alma_back.cloth(G); put(G.mesh("mantle", br, T(13500, 3400, 700), part=lambda p: p[:, 1] - 1.40 - .10 * (p[:, 2] > 2.36)), "metres")
+        wall = lambda z: REARY + float(np.interp(z, [q[1] for q in PR], [q[0] for q in PR])); G = Grid((-.46, 1.55, .54), (.46, 1.80, 1.17), .0045); alma_back.shield(G, wall); put(G.mesh("shield", mat("BRONZE", FLAT), T(3400, 700, 60)), "metres")
+        G = alma_bust.grid(.0026); alma_bust.sculpt(G); put(G.mesh("bust", br, T(17000, 3600, 500), part=lambda p: np.where((p[:, 2] < 2.20) | (np.abs(p[:, 0] + .02) > .45), 1.60, 1.72) - p[:, 1]), "metres")
         # right arm and sceptre hand
         el, wr = V(*P(344, 546, -.05)), V(*P(283, 376, -.145)); G = Grid(np.minimum(el, wr) - V(.24, .24, .12), V(-.68, .14, wr[2] + .36), .0042); G.tube([el + (el - wr) * .12, el, lerp(el, wr, .28), lerp(el, wr, .7), wr], [.08, .084, .080, .056, .044], .03, sp=4); G.tube([lerp(el, wr, -.05) + V(-.03, -.01, 0), lerp(el, wr, .35) + V(-.02, -.01, 0), lerp(el, wr, .7)], [.055, .05, .03], .04, sp=3)
         hand(G, wr, unit(V(-.42, -.60, .68)), V(.92, -.10, .40), .32, curl=(.40, .62, .66, .70), spread=.05, thumb=(.15, .55), side=-1, wrist=.125, fat=1.06); put(G.mesh("armR", br, T(2600, 700, 150), weight=lambda p: (p[:, 2] > wr[2] - .02) * .7 + .1), "armR"); arms["armR"] = ([el, wr, V(*P(287, 330, -.178))], [(-.672, 1.255, 2.110), (-.790, 1.080, 2.455), (-.8175, 1.007, 2.558)])
@@ -269,6 +270,9 @@ def build(parts="all"):
         for l in out:
             for o in l: settle(o); o.data.transform(mathutils.Matrix.Scale(SIZE, 4) @ mathutils.Matrix.Translation((0, 0, Zp)))
         print("INFO pedestal height", Zp); global ZP; ZP = Zp
+        if "--rear" in sys.argv:
+            for o in out[0]:
+                c = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get("co", c); c = c.reshape(-1, 3) + V(0, Y0, Z0 - Zp * SIZE); q = c[(c[:, 2] > 1.5) & (c[:, 2] < 1.64) & (c[:, 1] > 1.70)]; print("INFO", o.name, c.min(0).round(2), c.max(0).round(2), len(q), q.min(0).round(3) if len(q) else "", q.max(0).round(3) if len(q) else "")
     return out
 if __name__ == "__main__":
     a, shot = args(); part = "all"
@@ -307,6 +311,8 @@ if __name__ == "__main__":
         if part == "body": preview(f"{shot}/al_f.png", L_[0], cam=(0, -8.5, .75), look=(0, 0, .82), res=(820, 800), samples=24, lens=110); preview(f"{shot}/al_q.png", L_[0], cam=(-5, -6, 1.6), look=(0, 0, .82), res=(640, 640), samples=16, lens=85)
         if part == "body": preview(f"{shot}/al_g.png", L_[0], cam=(1.2, -7, 1.3), look=(.05, -.4, .72), res=(820, 640), samples=24, lens=150)
         if part == "head": preview(f"{shot}/al_h.png", L_[0], cam=(-.04, -5, 1.7), look=(-.04, 0, 2.08), res=(600, 700), samples=24, lens=230); preview(f"{shot}/al_h2.png", L_[0], cam=(-2.6, -3.2, 1.9), look=(-.04, 0, 2.08), res=(560, 700), samples=20, lens=200); preview(f"{shot}/al_h3.png", L_[0], cam=(-1.0, -5, 1.7), look=(-1.0, -.1, 2.2), res=(480, 700), samples=16, lens=230); preview(f"{shot}/al_h4.png", L_[0], cam=(1.02, -5, 1.7), look=(1.02, -.1, 2.12), res=(480, 700), samples=16, lens=230)
+        if part == "all" and "--rear" in sys.argv:             # near the camera of sept 1792, and straight from Low's doors
+            preview(f"{shot}/al_r1.png", L_[0], cam=(-3.75, 2.478, 2.733), look=(-.02, .36, 2.90), res=(900, 1000), samples=20, lens=42); preview(f"{shot}/al_r2.png", L_[0], cam=(.6, 6.0, 3.3), look=(0, .36, 2.75), res=(900, 1000), samples=20, lens=60); sys.exit()
         if part == "all" and "--photo" in sys.argv:                                                                          # the camera of Highsmith's photograph (loc.gov highsm.12463), solved from Low's columns
             preview(f"{shot}/al_photo.png", L_[0], cam=(-.01, -5.69, .60), look=(-.01, 0, .60), res=(924, 1150), samples=24, lens=70.4, shift=.671); sys.exit()
         if part == "all": preview(f"{shot}/al_d.png", L_[0], cam=(-.55, -4.2, 2.6), look=(-.02, -.3, 3.05), res=(820, 760), samples=28, lens=58); preview(f"{shot}/al_e.png", L_[0], cam=(1.3, -4.6, 2.2), look=(.45, -.6, 2.10), res=(820, 760), samples=24, lens=62)

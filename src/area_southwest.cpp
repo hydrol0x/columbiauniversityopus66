@@ -125,7 +125,7 @@ void lip(World& w, const std::vector<vec2>& p, float in, float deep) {
 }
 void cornerBed(World& w) {
     MeshBuilder& b = w.st; const float x0 = -78.25f, x1 = -77.82f, y0 = -189.08f, y1 = -188.74f, yn = -185.20f, zt = 40.13f; b.frame({0, 0, 0}); b.tint = {150, 154, 162}; b.box({x0, y0, 39.1f}, {x1, yn, zt}, LIM, 16); solid(w, x0, y0, x1, yn, 39.1f, zt);
-    const float X[] = {x1, -75.f, -72.6f, -70.8f, -54.9f}, Z[] = {zt, 40.16f, 40.42f, 40.56f, 40.60f}; for (int k = 0; k < 4; k++) { const vec3 A{X[k], y0, Z[k]}, B{X[k + 1], y0, Z[k + 1]}, C{X[k + 1], y1, Z[k + 1]}, D{X[k], y1, Z[k]}; const vec3 a{A.x, A.y, 39.1f}, c{B.x, B.y, 39.1f}; b.quad(a, c, B, A, LIM); b.quad(A, B, C, D, LIM); b.quad({C.x, C.y, 39.4f}, {D.x, D.y, 39.4f}, D, C, LIM); if (k == 3) b.quad(c, {C.x, C.y, 39.1f}, C, B, LIM); solid(w, X[k], y0, X[k + 1], y1, 39.1f, Z[k + 1]); }
+    // the wall along the lane: area_sitwalls.cpp
     b.box({x1, yn - .32f, 39.1f}, {-74.4f, yn, zt}, LIM, 16 | 1); b.tint = {};
     auto& v = w.ground["mulch"]; const float gx[] = {x1, -76.5f, -75.2f, -73.7f}; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { const float a = gx[i], c = gx[i + 1], d = mixf(y1, yn - .32f, j / 3.f), e = mixf(y1, yn - .32f, (j + 1) / 3.f), z = zt - .03f; v.push_back({{a, d, z}, {c, d, z}, {c, e, z}}); v.push_back({{a, d, z}, {c, e, z}, {a, e, z}}); }
     Rng r(12); if (w.proto("shrub_loose") >= 0) for (int k = 0; k < 14; k++) w.put("shrub_loose", {r.range(-77.3f, -74.0f), r.range(-188.3f, -185.9f), zt - .10f}, r.f() * 6.28f, 0, 0, {uint8_t(110 + r.i(30)), uint8_t(136 + r.i(30)), uint8_t(132 + r.i(30))}, r.range(.16f, .24f), r.f());
