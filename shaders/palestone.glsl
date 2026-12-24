@@ -54,9 +54,10 @@ void paleFace(int mat, bool ashlar, bool ledge, Stone s, vec2 q, vec3 gN, vec3 T
 }
 // Cast walls (concrete that knows its height below a coping; tour 492): marks of the 10 cm boards, black crust in patches under the edge, thin tears, spots of lichen.
 void castWall(vec2 q, float dl, vec3 mean, inout vec3 alb) {
+    float low = exp(-max(dl - 2., 0.) * .9);      // far below the coping and out of the rain the face stays clean, light and a little warm (the gym's passage, kid 822)
     float bd = q.x * 10.3 + .25 * vnoise(vec2(q.x * 1.1, 8.)), bi = floor(bd), e = fwidth(q.x) * 10.3, w = .07 + .05 * hash11(bi + 9.), seam = smoothstep(.5 - max(w, e), .5, abs(fract(bd) - .5)) * min(1., w / e) * (.2 + .8 * hash11(bi + 3.)) * (.35 + .9 * vnoise(vec2(bi * 3.7, q.y * 2.3)));
     float tear = smoothstep(.56, .80, vnoise(vec2(q.x * 21., q.y * .8)) * .62 + vnoise(vec2(q.x * 57., q.y * 2.3)) * .38) * (.2 + vnoise(vec2(q.x * 2.1, 3.))) * exp(-dl * .9);
     float crust = smoothstep(.42, .62, vnoise(vec2(q.x * 5.3, dl * 1.6)) * .50 + vnoise(vec2(q.x * 17., dl * 5.)) * .30 + vnoise(q * vec2(43., 31.)) * .20 + .16 * exp(-dl * 7.)) * exp(-dl * dl * 9.);
     float spot = smoothstep(.70, .80, vnoise(q * vec2(33., 25.)) * .6 + vnoise(q * vec2(83., 97.)) * .4) * smoothstep(.40, .75, vnoise(q * 2.3 + 4.));
-    alb = mix(alb, mean, .45) * vec3(1.46, 1.49, 1.46) * (.94 + .12 * hash11(bi)) * (.93 + .14 * vnoise(q * vec2(1.3, 2.1))) * (1. - .52 * seam) * (1. - vec3(.50, .49, .50) * tear) * (1. - .70 * crust) * (1. - .45 * spot);
+    alb = mix(alb, mean, .45) * mix(vec3(1.70, 1.64, 1.52), vec3(1.46, 1.49, 1.46), low) * (.94 + .12 * hash11(bi)) * (.93 + .14 * vnoise(q * vec2(1.3, 2.1))) * (1. - .52 * mix(.55, 1., low) * seam) * (1. - vec3(.50, .49, .50) * tear) * (1. - .70 * crust) * (1. - .45 * low * spot);
 }
