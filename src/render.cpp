@@ -3,6 +3,7 @@
 #endif
 #include "render.h"
 #include "traffic.h"
+#include "detail.h"
 #include "hdr.h"
 #include <functional>
 #include "fall.h"
@@ -117,11 +118,11 @@ static void loadArray(GLuint& tex, const std::vector<std::string>& files, int si
     std::vector<size_t> at{0}; for (int l = 0; l < levels; l++) { const size_t s = size_t(std::max(1, size >> l)), b = std::max<size_t>(1, s / 4); at.push_back(at[l] + (bc ? b * b * bs0 : s * s * 4)); }
     glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D_ARRAY, tex); for (int l = 0; l < levels; l++) { const int s = std::max(1, size >> l), b = std::max(1, s / 4); if (!bc) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); else { void* zero = calloc(size_t(b) * b * n, bs0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, s, s, n, 0, bs0 * b * b * n, zero); free(zero); } }
     const int BATCH = 12; for (int from = 0; from < n; from += BATCH) { const int many = std::min(BATCH, n - from); parallelFor(many, [&](int q) {
-        const int k = from + q; int w = 0, h = 0, c = 0; std::vector<uint8_t> file; readFile(files[k], file); std::vector<uint8_t> hd; std::string hf = files[k]; if (kind == 0) { hf[hf.size() - 5] = 'h'; readFile(hf, hd); }
+        const int k = from + q; int w = 0, h = 0, c = 0; std::vector<uint8_t> file; const int gen = files[k].compare(0, 4, "gen:") ? -1 : atoi(files[k].c_str() + 4); if (gen >= 0) { const std::string id = "detail 4 " + std::to_string(gen); file.assign(id.begin(), id.end()); } else readFile(files[k], file); std::vector<uint8_t> hd; std::string hf = files[k]; if (kind == 0 && gen < 0) { hf[hf.size() - 5] = 'h'; readFile(hf, hd); }
         std::string cache; if (!cacheDir().empty() && !file.empty()) { char nm[64]; snprintf(nm, sizeof nm, "/%016llx_%d%d%d.tex", (unsigned long long)hashBytes(hashBytes(14695981039346656037ull, file), hd), size, keepGloss(kind, k) ? 3 : kind, int(bc)); cache = cacheDir() + nm;
             if (readFile(cache, out[k]) && out[k].size() == at[levels]) return; }
-        uint8_t* px = file.empty() ? nullptr : stbi_load_from_memory(file.data(), int(file.size()), &w, &h, &c, 4); std::vector<uint8_t> im; if (!px) { fprintf(stderr, "texture missing: %s\n", files[k].c_str()); im.assign(size_t(size) * size * 4, 200); w = h = size; } else { im.assign(px, px + size_t(w) * h * 4); stbi_image_free(px); }
-        if (kind == 0) { int hw, hh, hc; uint8_t* hp = !hd.empty() ? stbi_load_from_memory(hd.data(), int(hd.size()), &hw, &hh, &hc, 1) : nullptr; for (size_t i = 0; i < size_t(w) * h; i++) im[i * 4 + 3] = hp && hw == w ? hp[i] : 255; if (hp) stbi_image_free(hp); }
+        std::vector<uint8_t> im; uint8_t* px = nullptr; if (gen >= 0) { std::vector<uint8_t> other; detailSheet(gen, w = h = size, kind ? other : im, kind ? im : other); } else if (!file.empty()) px = stbi_load_from_memory(file.data(), int(file.size()), &w, &h, &c, 4); if (gen >= 0) {} else if (!px) { fprintf(stderr, "texture missing: %s\n", files[k].c_str()); im.assign(size_t(size) * size * 4, 200); w = h = size; } else { im.assign(px, px + size_t(w) * h * 4); stbi_image_free(px); }
+        if (kind == 0 && gen < 0) { int hw, hh, hc; uint8_t* hp = !hd.empty() ? stbi_load_from_memory(hd.data(), int(hd.size()), &hw, &hh, &hc, 1) : nullptr; for (size_t i = 0; i < size_t(w) * h; i++) im[i * 4 + 3] = hp && hw == w ? hp[i] : 255; if (hp) stbi_image_free(hp); }
         while (w > size) { im = halve(im, w); w /= 2; } if (kind == 1) for (size_t i = 0; i < im.size(); i += 4) { uint8_t nx = im[i], ny = im[i + 1], r = im[i + 2]; im[i] = r; im[i + 1] = ny; im[i + 2] = r; im[i + 3] = nx; }
         out[k].assign(at[levels], 0); int s = w; std::vector<float> var; std::vector<uint8_t> mean; if (keepGloss(kind, k)) { var.resize(size_t(w) * w); for (size_t i = 0; i < var.size(); i++) { float x = im[i * 4 + 3] / 127.5f - 1, y = im[i * 4 + 1] / 127.5f - 1; var[i] = x * x + y * y; } }
         for (int l = 0; l < levels; l++) {
@@ -165,10 +166,11 @@ void Renderer::loadMarks(World& w) {
 }
 void Renderer::loadMaterials() {
     std::vector<std::string> a, n, l; char b[160]; for (int k = 0; k < N_LAYERS; k++) { snprintf(b, sizeof b, "assets/textures/%02d_%s_c.jpg", k, kLayerName[k]); a.push_back(assetPath(b)); snprintf(b, sizeof b, "assets/textures/%02d_%s_n.jpg", k, kLayerName[k]); n.push_back(assetPath(b)); }
+    for (int k = 0; k < N_DETAIL; k++) for (auto* v : {&a, &n}) v->push_back("gen:" + std::to_string(k));      // detail.cpp
     for (const char* s : {"leaf0_plane", "leaf1_elm", "leaf2_locust", "leaf3_box", "leaf4_autumn", "leaf5_magnolia", "leaf6_yew", "leaf7_ivy", "leaf8_twig", "leaf9_branch", "leaf10_bough", "leaf11_broad", "leaf12_fine", "leaf13_dry", "leaf14_mass", "leaf15_ever", "leaf16_leafy", "leaf17_winter", "leaf18_one", "leaf19_ever_n", "leaf20_leafy_n", "leaf21_winter_n", "leaf22_one_n", "leaf23_plane_n", "leaf24_elm_n", "leaf25_locust_n", "leaf26_bough_n", "leaf27_bloom", "leaf28_spring", "leaf29_far", "leaf30_bloom_n", "leaf31_spring_n", "leaf32_far_n", "leaf33_tuft", "leaf34_conifer", "leaf35_garden", "leaf36_tuft_n", "leaf37_conifer_n", "leaf38_garden_n"}) l.push_back(assetPath(std::string("assets/textures/") + s + ".png"));
     loadArray(texAlb, a, texSize, bc, 0); loadArray(texNrm, n, texSize, bc, 1); loadArray(texLeaf, l, std::min(1024, texSize), bc, 2);
-    std::vector<float> m(M_COUNT * 12); for (int k = 0; k < M_COUNT; k++) { const MatDef& d = kMat[k]; float r[12] = {d.r, d.g, d.b, float(d.layer), 1 / d.scale, d.rough, d.metal, d.nstr, d.flags, kDepth[d.layer], kBond[d.layer][0], kBond[d.layer][1]}; memcpy(&m[k * 12], r, 48); }
-    glGenTextures(1, &texMat); glBindTexture(GL_TEXTURE_2D, texMat); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 3, M_COUNT, 0, GL_RGBA, GL_FLOAT, m.data()); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    std::vector<float> m(M_COUNT * 16); for (int k = 0; k < M_COUNT; k++) { const MatDef& d = kMat[k]; Detail q = detailOf(k); if (getenv("NODETAIL")) q.sheet = -1; float r[16] = {d.r, d.g, d.b, float(d.layer), 1 / d.scale, d.rough, d.metal, d.nstr, d.flags, kDepth[d.layer], kBond[d.layer][0], kBond[d.layer][1], q.sheet < 0 ? 0 : float(N_LAYERS + q.sheet) + q.calm, q.sheet < 0 ? 0 : 1000 / (kDetailTile[q.sheet] * q.zoom), q.bump, q.tone}; memcpy(&m[k * 16], r, 64); }
+    glGenTextures(1, &texMat); glBindTexture(GL_TEXTURE_2D, texMat); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, 4, M_COUNT, 0, GL_RGBA, GL_FLOAT, m.data()); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 static GLuint tex3D(GLenum ifmt, GLenum fmt, GLenum type, const Volume& v, const void* d) { GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_3D, t); glTexImage3D(GL_TEXTURE_3D, 0, ifmt, v.nx, v.ny, v.nz, 0, fmt, type, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_3D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(GL_TEXTURE_3D, p, GL_CLAMP_TO_EDGE); return t; }
 void Renderer::loadVolumes() {
