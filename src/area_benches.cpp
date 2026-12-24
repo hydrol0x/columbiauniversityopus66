@@ -63,7 +63,7 @@ void benchGround(World& w) {
     auto cut = [&](const std::vector<vec2>& p, float up) {      // convex, counter-clockwise
         std::vector<SurfTri> in = std::move(soil), out; soil.clear();
         for (size_t i = 0; i < p.size(); i++) { const vec2 a = p[i], d = normalize(p[(i + 1) % p.size()] - a), n{d.y, -d.x}; const float c = dot(n, a); un::cutTris(in, n, c); std::vector<SurfTri> keep; for (auto& t : in) { const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); (n.x * m.x + n.y * m.y > c ? out : keep).push_back(t); } in.swap(keep); }
-        soil.swap(out); auto& F = w.ground["rp_seat"]; for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
+        soil.swap(out); auto& F = w.ground["rp_seat"]; L.insert(L.end(), in.begin(), in.end()); /* rp_seat is for heights only and is not drawn: the stone stays under the floor, which lies level while the ground falls 15 mm to its ends, or one sees the sky through that crack */ for (auto& t : in) { t.a.z += up; t.b.z += up; t.c.z += up; F.push_back(t); } };
     auto half = [&](float x, float y, float s, float r) { std::vector<vec2> p; for (int k = 0; k <= 24; k++) { const float a = PI * k / 24; p.push_back({x + s * r * std::sin(a), y - s * r * std::cos(a)}); } return p; };
     cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
     cut(half(38.1f, 0, -1, 3.275f), .012f); cut({{38.1f, -3.79f}, {38.57f, -3.79f}, {38.57f, 3.79f}, {38.1f, 3.79f}}, .012f);

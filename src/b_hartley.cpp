@@ -78,7 +78,7 @@ Mesh dormer(int l) {                                                            
     light(P[2], P[3], .42f, .13f, .82f, true); light(P[1], P[2], .13f, .34f, .76f, false); light(P[3], P[4], .13f, .34f, .76f, false); return take(b);
 }
 void protos(World& w) {
-    { std::vector<Mesh> L; for (int l = 0; l < 2; l++) { K k; Mat S = M_LIMESTONE; const float t = .055f, y = .045f; k.bar(-1, -.01f, -1, t, -1, 0, 1, 0, y, .12f, M_SASH); k.bar(1, -t, 1, .01f, -1, 0, 1, 0, y, .12f, M_SASH); k.bar(-1, 0, 1, 0, 1, -t, 1, .01f, y, .12f, M_SASH); k.bar(-1, -.07f, 1, .07f, -1, -.115f, -1, .0f, -.075f, .12f, S); if (!l) k.bar(-1, -.05f, 1, .05f, -1, -.14f, -1, -.115f, -.045f, .02f, S); L.push_back(k); } addMesh(w, "ha_sur", L, {45, 900}, 1, false); }
+    { std::vector<Mesh> L; for (int l = 0; l < 2; l++) { K k; Mat S = M_LIMESTONE; const float t = .055f, y = .043f; k.bar(-1, -.01f, -1, t, -1, 0, 1, 0, y, .12f, M_SASH); k.bar(1, -t, 1, .01f, -1, 0, 1, 0, y, .12f, M_SASH); k.bar(-1, 0, 1, 0, 1, -t, 1, .01f, y, .12f, M_SASH); k.bar(-1, -.07f, 1, .07f, -1, -.115f, -1, .0f, -.075f, .12f, S); if (!l) k.bar(-1, -.05f, 1, .05f, -1, -.14f, -1, -.115f, -.045f, .02f, S); L.push_back(k); } addMesh(w, "ha_sur", L, {45, 900}, 1, false); }
     { std::vector<Mesh> L; for (int l = 0; l < 2; l++) L.push_back(archWindow(l)); addMesh(w, "ha_archwin", L, {30, 700}, 1, false); }
     { std::vector<Mesh> L; for (int l = 0; l < 2; l++) L.push_back(archDoor(l)); addMesh(w, "ha_door", L, {30, 700}, 1, false, true); }
     { std::vector<Mesh> L; for (int l = 0; l < 2; l++) L.push_back(dormer(l)); addMesh(w, "ha_dormer", L, {90, 1500}, 3, true); }
