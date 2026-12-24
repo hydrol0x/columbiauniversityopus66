@@ -4,7 +4,7 @@
 #pragma once
 #include "lettering.h"
 enum InkKind : uint8_t { K_GLYPH, K_CAST /* raised letter of a casting */, K_CUT /* engraved */, K_ART /* picture from assets/type/art*.png */, K_PLATE, K_FRAME /* outline with round corners */, K_DISC, K_SHEET /* reflective sheeting */, K_BOARD /* glossy printed panel */, K_BRONZE /* ground of a tablet */, K_ENAMEL,
-    K_BRUSHED, K_GRIME /* dirt along the edges and runs from the top */, K_DROPS /* birds */, K_GHOST /* what a sticker left */, K_SHADE /* soft shadow along the edges of something set back */ };
+    K_BRUSHED, K_GRIME /* dirt along the edges and runs from the top */, K_DROPS /* birds */, K_GHOST /* what a sticker left */, K_SHADE /* soft shadow along the edges of something set back */, K_STAIN /* dried or run out on the ground: r how soft its edge, w how broken up */ };
 enum Sign : char { S_ARROW = 'A', S_ROADARROW = 'B', S_BOTHWAYS = 'C', S_ONEWAY = 'D', S_WHEELCHAIR = 'W', S_BICYCLE = 'b', S_CAMERA = 'k', S_PHONE = 'p', S_DOG = 'd', S_RING = 'O', S_BAR = 'X', S_DOT = 'o', S_CIGARETTE = 'c', S_WALKER = 'M', S_FLAME = 'f', S_STAR = '*', S_NORTH = 'N', S_HERE = 'V', S_HEAD = 'T', S_HEART = 'H', S_BOLT = 'Z' };
 struct Coat { InkKind k = K_PLATE; Tint t; float gloss = .5f /* its roughness */; float r = 0 /* corner radius, m */, w = 0 /* width of an outline; other uses: print.frag */; int wear = 60 /* 0 new, 255 worn */; bool lit = false; float far = 0 /* seen so far, m; 0: by its size */; int seed = 0; float a = 1; };
 void coat(MeshBuilder& b, const Spot& mid, float w, float h, const Coat& c);                           // about its middle
