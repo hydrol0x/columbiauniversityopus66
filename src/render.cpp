@@ -2,6 +2,7 @@
 #include <malloc.h>
 #endif
 #include "render.h"
+#include "traffic.h"
 #include "hdr.h"
 #include <functional>
 #include "fall.h"
@@ -234,7 +235,7 @@ float Renderer::reach(size_t k, const Inst& i) const {
 }
 // the copies of one model, sorted into squares of 16 m (32 m for buildings), which are drawn or left out as one
 void Renderer::group(size_t k) {
-    auto& P = world->protos[k]; auto& I = world->inst[k]; pg[k].r.clear(); float cs = P.tree || P.foliage || P.vehicle ? 16.f : 32.f; auto kk = [&](const Inst& i) { return uint64_t(int(std::floor(i.p.x / cs)) + 4000) << 20 | uint64_t(int(std::floor(i.p.y / cs)) + 4000); }; std::stable_sort(I.begin(), I.end(), [&](const Inst& a, const Inst& b) { return kk(a) < kk(b); }); uint64_t last = ~0ull;
+    auto& P = world->protos[k]; auto& I = world->inst[k]; pg[k].r.clear(); float cs = P.tree || P.foliage || P.vehicle ? 16.f : 32.f; auto kk = [&](const Inst& i) { if (P.vehicle && (i.ex[0] & 16)) return uint64_t(1) << 62 | uint64_t(i.seed * 1024); /* one that drives is a group of its own, behind all others: movers() */ return uint64_t(int(std::floor(i.p.x / cs)) + 4000) << 20 | uint64_t(int(std::floor(i.p.y / cs)) + 4000); }; std::stable_sort(I.begin(), I.end(), [&](const Inst& a, const Inst& b) { return kk(a) < kk(b); }); uint64_t last = ~0ull;
     for (size_t j = 0; j < I.size(); j++) { uint64_t q = kk(I[j]); if (q != last) { pg[k].r.push_back({uint32_t(j), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}); last = q; } auto& r = pg[k].r.back(); r.on = ++r.count; const float R = reach(k, I[j]); r.lo = vmin(r.lo, I[j].p - vec3{R, R, R}); r.hi = vmax(r.hi, I[j].p + vec3{R, R, R}); }
     pg[k].lo = {1e9f, 1e9f, 1e9f}; pg[k].hi = {-1e9f, -1e9f, -1e9f}; for (auto& r : pg[k].r) { pg[k].lo = vmin(pg[k].lo, r.lo); pg[k].hi = vmax(pg[k].hi, r.hi); }
 }
@@ -319,6 +320,9 @@ void Renderer::placeShadows(const Camera& cam) {      // where the maps lie in t
             fill(ox, X, oy, oy + N); fill(X1, ox + N, oy, oy + N); fill(X, X1, oy, Y); fill(X, X1, Y1, oy + N); s.ox = ox; s.oy = oy;
             if (test != 2) { const int g = grid[c], t = s.tile++ % (g * g), tx0 = N * (t % g) / g, tx1 = N * (t % g + 1) / g, ty0 = N * (t / g) / g, ty1 = N * (t / g + 1) / g; const long i0 = down(ox - s.bx), j0 = down(oy - s.by);
                 for (long j = j0; j < j0 + 2; j++) for (long i = i0; i < i0 + 2; i++) fill(std::max(ox, s.bx + i * N + tx0), std::min(ox + N, s.bx + i * N + tx1), std::max(oy, s.by + j * N + ty0), std::min(oy + N, s.by + j * N + ty1)); }
+            if (c == 1 && look.sun.x > .05f) for (auto& m : shadowMovers(cam.p, 46, 5)) {      // cars under way take their shadows along: the squares round the nearest ones, too, every frame
+                float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f}; const vec2 l{-m.d.y, m.d.x}; for (int i = 0; i < 8; i++) { const float a = i & 1 ? m.hl + .2f : -m.hl - .2f - m.v * .05f, b = i & 2 ? m.hw + .25f : -m.hw - .25f; const vec4 g = v * vec4{m.p.x + m.d.x * a + l.x * b, m.p.y + m.d.y * a + l.y * b, m.p.z + (i & 4 ? (m.hl > 2.75f ? 3.4f : 2.1f) : 0), 1}; lo[0] = std::min(lo[0], g.x); hi[0] = std::max(hi[0], g.x); lo[1] = std::min(lo[1], g.y); hi[1] = std::max(hi[1], g.y); }
+                fill(std::max(ox, long(lo[0] / tx) - 2), std::min(ox + N, long(hi[0] / tx) + 2), std::max(oy, long(lo[1] / tx) - 2), std::min(oy + N, long(hi[1] / tx) + 2)); }
         }
         F.wrap[c] = {float((s.ox - s.bx) - down(s.ox - s.bx) * N) / N, float((s.oy - s.by) - down(s.oy - s.by) * N) / N, 0, 0};
     }
@@ -339,8 +343,8 @@ struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f,
 static Lens lensOf(const Preset& P, int preset, float dusk, float phone) {
     Lens L; L.wb = P.grade; if (P.base) L.wb = mix(kPresets[0].grade, P.grade, std::min(1.f, dusk / .35f)); (void)preset;
     if (P.sun.x > 0 || !strcmp(P.id, "free")) { L.shoulder = 5e-5f; L.sat = 1; L.vignette = .28f; L.fade = .15f; }      // sunshine: the film has none; a longer shoulder holds blue sky and sunlit stone together
-    if (phone > 0) { std::function<void(float&, float)> to = [&](float& a, float b) { a = mixf(a, b, phone); }; to(L.slope, 1.23f); to(L.half, 1.89f); to(L.shoulder, 0); to(L.sat, 1.10f); to(L.vignette, .15f); to(L.fade, 0); to(L.evenHi, .70f); to(L.evenLo, .56f);
-        const float high = phone * smoothstep(8, 22, P.el); to = [&](float& a, float b) { a = mixf(a, b, high); }; to(L.slope, 1.08f); to(L.half, 1.95f); to(L.shoulder, 5e-5f); to(L.sat, 1.06f); to(L.evenHi, .84f); to(L.evenLo, .70f); }      // any hour but under a closed deck: fitted to 16 dated photographs of the campus, all with one set of numbers and one rule for the exposure (README "The camera")
+    if (phone > 0) { std::function<void(float&, float)> to = [&](float& a, float b) { a = mixf(a, b, phone); }; to(L.slope, 1.28f); to(L.half, 1.98f); to(L.shoulder, 0); to(L.sat, .82f); to(L.vignette, .15f); to(L.fade, 0); to(L.evenHi, .80f); to(L.evenLo, .73f);
+        const float high = phone * smoothstep(8, 22, P.el); to = [&](float& a, float b) { a = mixf(a, b, high); }; to(L.slope, 1.28f); to(L.half, 1.98f); to(L.shoulder, 1e-5f); to(L.sat, .78f); to(L.evenHi, .77f); to(L.evenLo, .66f); }      // any hour but under a closed deck: fitted to the brightness percentiles of a walk filmed in July and of 18 dated photographs (percentiles, not pixel by pixel: small misfits of the camera would always vote for a flatter curve); one curve at noon and at six in the evening, only the evening-out of light and shade differs (README "The camera")
     if (const char* e = getenv("LENS")) sscanf(e, "%f,%f,%f,%f,%f,%f,%f,%f,%f", &L.slope, &L.half, &L.shoulder, &L.sat, &L.vignette, &L.sharp, &L.fade, &L.evenHi, &L.evenLo); return L;
 }
 // Glare of the lens, as a share of the light at six widths: a tight halo and a faint wide one. The widths are parts of the picture's height, whatever its size in pixels.

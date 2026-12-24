@@ -44,7 +44,12 @@ void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all 
     parallelFor(int(n), [&](int k) { auto& L = *l[k]; if (L.draws.empty()) return; Inst* q = &stream[L.draws[0].first]; for (auto& p : L.pick) { memcpy(q, &world->inst[p.proto][p.first], p.n * sizeof(Inst)); q += p.n; } });
     glBindBuffer(GL_ARRAY_BUFFER, to); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(at) * 40, stream.data(), GL_STREAM_DRAW);
 }
+// the groups of the vehicles that drive (area_traffic.cpp) go along with them
+void Renderer::movers() {
+    for (size_t k = 0; k < pg.size(); k++) if (world->protos[k].vehicle) for (size_t j = pg[k].r.size(); j-- > 0;) { auto& r = pg[k].r[j]; const Inst& i = world->inst[k][r.first]; if (!(i.ex[0] & 16)) break; const float R = pg[k].R * (1 + std::fabs(i.hw) + std::fabs(i.hh)); r.lo = i.p - vec3{R, R, R}; r.hi = i.p + vec3{R, R, R}; if (i.p.z > -300) { pg[k].lo = vmin(pg[k].lo, r.lo); pg[k].hi = vmax(pg[k].hi, r.hi); } }
+}
 void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
+    movers();
     [[maybe_unused]] const double t1 = nowSeconds(); const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); const bool things = !(gMeter.skip & SKIP_INST);
     parallelFor(5, [&](int c) {      // the picture, and what the square of each map holds
         if (c == 4) { seenList.pick.clear(); seenList.draws.clear(); seenList.n = 0; if (things) { choose(seenList.pick, pl, cam.p, cam.fov / 62.f, false, 1e9f); arrange(seenList, seenList.pick, nullptr); } return; }
@@ -55,7 +60,7 @@ void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
     parallelFor(int(nl), [&](int c) { auto& l = world->lights[size_t(casts[size_t(c) * 6].lamp)]; const float R = l.radius * (l.lumens >= 1500 ? 1.5f : 1.f); const vec4 q[6] = {{1, 0, 0, R - l.p.x}, {-1, 0, 0, R + l.p.x}, {0, 1, 0, R - l.p.y}, {0, -1, 0, R + l.p.y}, {0, 0, 0, 1}, {0, 0, -1, R + l.p.z}}; auto& W = round[size_t(c)]; W.pick.clear(); W.chunk.clear(); for (auto& o : cells) if (boxDist(l.p, o.lo, o.hi) < R) for (int i = o.first; i < o.last; i++) if (boxDist(l.p, chunks[size_t(i)].lo, chunks[size_t(i)].hi) < R) W.chunk.push_back(i); choose(W.pick, q, l.p, 2.5f, true, R * 2.5f); });
     parallelFor(int(nCast), [&](int k) { auto& t = casts[size_t(k)]; vec4 q[6]; frustum(t.part, q); auto& W = t.lamp < 0 ? wide[t.map] : round[size_t(k) / 6]; t.list.runs.clear(); for (int i : W.chunk) if (seen(q, chunks[size_t(i)].lo, chunks[size_t(i)].hi, 4)) t.list.runs.add(chunks[size_t(i)]); arrange(t.list, W.pick, q); });
     std::vector<List*> all; for (size_t k = 0; k < nCast; k++) all.push_back(&casts[k].list); all.push_back(&seenList);
-    if (gMeter.count) { for (auto* l : all) { size_t n = 0; for (auto& d : l->draws) n += size_t(pg[d.proto].count[d.lod] / 3) * d.count; fprintf(stderr, "%s %zu k in %zu draws  ", l == &seenList ? "view" : "shadow", n / 1000, l->draws.size()); } fprintf(stderr, "| %.2f ms\n", (nowSeconds() - t1) * 1000);
+    if (gMeter.count) { for (auto* l : all) { size_t n = 0, cars = 0, m = 0; for (auto& d : l->draws) { const size_t q = size_t(pg[d.proto].count[d.lod] / 3) * d.count; n += q; if (world->protos[size_t(d.proto)].vehicle) cars += q, m++; } fprintf(stderr, "%s %zu k in %zu draws (vehicles %zu k in %zu)  ", l == &seenList ? "view" : "shadow", n / 1000, l->draws.size(), cars / 1000, m); } fprintf(stderr, "| %.2f ms\n", (nowSeconds() - t1) * 1000);
         std::vector<std::pair<size_t, std::string>> q; for (auto& d : seenList.draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); for (size_t k = 0; k < q.size() && k < 24; k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); }
     send(all.data(), all.size(), dyn);
     if (gMeter.on) gMeter.cull += nowSeconds() - t0, gMeter.cullCpu += cpuSeconds() - c0;
