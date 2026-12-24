@@ -4,6 +4,7 @@
 #include "kept.h"
 #include "render.h"
 #include "birds.h"
+#include "aloft.h"
 #include "load.h"
 #include "traffic.h"
 #include "detail.h"
@@ -37,7 +38,7 @@ const Preset kPresets[] = {      // two looks baked from the film of the walk; t
     {"dusk", "Dusk, lamps lit, 22 December", 0, 0, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, {1, 1, 1}, -9, 9, 0, nullptr, {1, 1, 1}, "at:1222-1655:veil"},
     {"summer", "June afternoon", 0, 0, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, {1, 1, 1}, -9, 9, 0, nullptr, {1, 1, 1}, "at:0620-1640:fair"},
     // second half of the tour: the same overcast sky an hour later, blue and weak, so that the lamps begin to tell; at .014 the walks by College Walk and South Field are switched on, at .013 not yet
-    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .58f, 0, .00015f, -.68f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.20f, .345f, .56f}},
+    {"evening", "Blue hour after the overcast", 250, 22, {0, 0, 0}, 0, .014f, .58f, 0, .00015f, -.68f, 1.8f, .97f, 900, .55f, {.945f, 1.0f, 1.24f}, -9, 9, 0, "overcast", {.212f, .345f, .53f}},
 };
 const int kPresetCount = int(sizeof(kPresets) / sizeof(kPresets[0]));
 vec3 sunDirOf(const Preset& p) { float a = p.az * PI / 180, e = p.el * PI / 180; return {std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)}; }
@@ -256,7 +257,7 @@ void Renderer::programs(bool mine) {
     buildSurface(false); pShS = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define KIND 0\n"); for (int k = 0; k < 4; k++) pShI[k] = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define INST\n#define KIND " + std::to_string(k) + "\n");
     pLight = build("fs.vert", "light.frag", getenv("LIGHTDEF") ? "#define " + std::string(getenv("LIGHTDEF")) + "\n" : ""); pAO = build("fs.vert", "gtao.frag"); pThin = build("fs.vert", "thin.frag"); pEarly = build("gbuffer.vert", "early.frag", "#define KIND 0\n"); pBlur = build("fs.vert", "aoblur.frag"); pSSR = build("fs.vert", "ssr.frag"); pTAA = build("fs.vert", "taa.frag"); pTAAU = build("fs.vert", "taa.frag", "#define UP\n"); pDown = build("fs.vert", "down.frag"); pUp = build("fs.vert", "up.frag"); pLum = build("fs.vert", "lum.frag"); pPost = build("fs.vert", "post.frag"); pEye = build("fs.vert", "eye.frag"); pHud = build("hud.vert", "hud.frag"); pGlass = build("gbuffer.vert", "glass.frag", "#define KIND 0\n"); pStain = build("gbuffer.vert", "stain.frag", "#define KIND 0\n"); pMirror = build("fs.vert", "mirror.frag");
 }
-void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
+void Renderer::stuffs() { if (stuffsOn) return; stuffsOn = true; load::Step now("Weathering brick and stone"); loadPeople(); birdsLoad(*this); aloftLoad(*this); load::pump(); loadMaterials(); }      // needs no world: a start that finds one kept does this while it is being read
 bool Renderer::init(World& w) {
     world = &w; double t0 = nowSeconds(), t1 = 0; auto clampOf = [](GLenum kind, GLenum how) { for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(kind, p, GLint(how)); };
     { load::Step now("Counting the leaves"); load::away([&] { canopy.build(w); }); } if (!programsOn) { load::Step now("Preparing the light"); programs(true); programs(false); programsOn = true; }
@@ -472,7 +473,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         static std::vector<int> show; show.clear();      // 0 off, 1 what is near, 2 all
         if (!(skip & SKIP_STATIC)) for (auto& v : vis) for (int q = cells[v.second].first; q < cells[v.second].last; q++) if (seen(pl, chunks[q].lo, chunks[q].hi) && !front.hidden(chunks[q].lo, chunks[q].hi)) show.push_back(q);
         if (early) { glColorMask(0, 0, 0, 0); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1, 8); glUseProgram(pEarly.id); for (int q : show) if (early > 1 || boxDist(cam.p, chunks[q].lo, chunks[q].hi) < 45) runs.add(chunks[q]); drawRuns(runs); glDisable(GL_POLYGON_OFFSET_FILL); glColorMask(1, 1, 1, 1); }
-        drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); drawSprigs(cam, pl); } if (!idPass) seePeople(cam, plAll), birdsSee(*this, cam, pl); }
+        drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); drawSprigs(cam, pl); } if (!idPass) seePeople(cam, plAll), birdsSee(*this, cam, pl), aloftSee(*this, cam, pl); }
     if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); Skyline::draw(*this, pl, cam); }
     static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
         Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glDepthMask(GL_FALSE);
@@ -507,7 +508,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     // bloom, exposure
     if (!(skip & SKIP_POST)) {
     glUseProgram(pDown.id); for (int k = 0; k < 6; k++) { bind(0, GL_TEXTURE_2D, k ? bloom[k - 1].id : hist[hi].id, pDown, "uTex"); pass(pDown, fBloom[k], bloom[k].w, bloom[k].h, true); }
-    glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64, true); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * mixf(1.6f, .8f, lens)), day.on ? day.phone : 0.f); pass(pLum, fLumA[li ^ 1], 1, 1);
+    glUseProgram(pLum.id); bind(0, GL_TEXTURE_2D, bloom[1].id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[0].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 0, 0, 0); pass(pLum, fLum, 64, 64, true); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, lumT.id); glGenerateMipmap(GL_TEXTURE_2D); int li = frameNo & 1; bind(0, GL_TEXTURE_2D, lumT.id, pLum, "uTex"); bind(1, GL_TEXTURE_2D, lumA[li].id, pLum, "uOld"); glUniform3f(pLum.u("uP"), 1, !haveLast || accum >= 0 ? 1.f : 1 - std::exp(-dt * mixf(1.35f, .8f, lens)), day.on ? day.phone : 0.f); pass(pLum, fLumA[li ^ 1], 1, 1);
     Lens L = lensOf(P, preset, dusk, day.on ? day.phone : 0.f); if (day.on && day.down > 0) { L.evenLo = mixf(L.evenLo, mixf(.42f, .32f, day.night), day.down); L.evenHi = mixf(L.evenHi, .62f, day.down * (1 - day.night)); L.sat = mixf(L.sat, .86f, std::max(day.night, day.closed)); }      /* its night mode, which adds up many pictures, lifts the dark and takes colour away */ if (L.evenLo < 1) for (int k = 0; k < 2; k++) { glUseProgram(pEye.id); bind(0, GL_TEXTURE_2D, k ? eye[0].id : bloom[3].id, pEye, "uTex"); glUniform1f(pEye.u("uPart"), float(k)); pass(pEye, fEye[k], 96, 54); }
     glUseProgram(pUp.id); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC_ALPHA); float gw[6]; glareWeights(hh, gw); for (int k = 4; k >= 0; k--) { bind(0, GL_TEXTURE_2D, bloom[k + 1].id, pUp, "uTex"); glUniform2f(pUp.u("uW"), k == 4 ? gw[5] : 1.f, gw[k]); pass(pUp, fBloom[k], bloom[k].w, bloom[k].h); } glDisable(GL_BLEND);
     tick("bloom");

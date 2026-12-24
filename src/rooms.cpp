@@ -14,9 +14,9 @@ void keepsRooms(kept::File& f) {      // handed on by itself, before the world: 
 namespace {
 // Pictures of rooms in the order of the texture; a small one takes half a layer. tools/cook_rooms.py writes their measures into assets/textures/rooms/rooms.txt
 const char* const kPic[] = {"office2", "prof", "classroom", "seminar", "lab", "studio", "openoffice", "stacks", "reading", "corridor", "lounge", "stonelobby", "vestibule", "goldlobby", "cafe", "greathall", "marblehall", "libraryhall", "oakhall", "whitelobby",
-    "quickmeal", "bistro", "diner", "grocery", "drugstore", "boutique", "bookshop", "wineshop", "bankhall", "salon",
+    "quickmeal", "bistro", "diner", "grocery", "drugstore", "boutique", "bookshop", "wineshop", "bankhall", "salon", "hamhall",
     "cell0", "cell1", "living0", "living1", "living2", "bedroom", "kitchen", "dining", "study", "dorm0", "dorm1", "dorm2", "stairs", "houselobby"};
-enum { OFFICE2, PROF, CLASSROOM, SEMINAR, LAB, STUDIO, OPENOFFICE, STACKS, READING, CORRIDOR, LOUNGE, STONELOBBY, VESTIBULE, GOLDLOBBY, CAFE, GREATHALL, MARBLEHALL, LIBRARYHALL, OAKHALL, WHITELOBBY, QUICKMEAL, BISTRO, DINER, GROCERY, DRUGSTORE, BOUTIQUE, BOOKSHOP, WINESHOP, BANKHALL, SALON, WIDE, CELL0 = WIDE, CELL1, LIVING0, LIVING1, LIVING2, BEDROOM, KITCHEN, DINING, STUDY, DORM0, DORM1, DORM2, STAIRS, HOUSELOBBY, PICS };
+enum { OFFICE2, PROF, CLASSROOM, SEMINAR, LAB, STUDIO, OPENOFFICE, STACKS, READING, CORRIDOR, LOUNGE, STONELOBBY, VESTIBULE, GOLDLOBBY, CAFE, GREATHALL, MARBLEHALL, LIBRARYHALL, OAKHALL, WHITELOBBY, QUICKMEAL, BISTRO, DINER, GROCERY, DRUGSTORE, BOUTIQUE, BOOKSHOP, WINESHOP, BANKHALL, SALON, HAMHALL, WIDE, CELL0 = WIDE, CELL1, LIVING0, LIVING1, LIVING2, BEDROOM, KITCHEN, DINING, STUDY, DORM0, DORM1, DORM2, STAIRS, HOUSELOBBY, PICS };
 struct Pic { float W = 4, D = 5, H = 3, gl = 1, gd = 1; }; Pic gPic[PICS];
 const int LAYERS = WIDE + (PICS - WIDE + 1) / 2, TW = 1024, PER = TW / 3;      // table: a row for the pictures, rows of rooms with three values each, rows of lamps
 int layerOf(int p) { return p < WIDE ? p : WIDE + (p - WIDE) / 2; }
@@ -36,7 +36,7 @@ float roomBusy(RoomUse u, float h) {
         {{0, .04f}, {6, .04f}, {8, .35f}, {9.5f, .62f}, {18, .72f}, {20.5f, .60f}, {21.7f, .22f}, {23, .07f}, {24, .04f}},
         {{0, .24f}, {4, .13f}, {7, .22f}, {9.5f, .70f}, {17, .76f}, {19, .62f}, {21, .46f}, {23, .32f}, {24, .24f}},
         {{0, .75f}, {2, .45f}, {6, .40f}, {8.5f, .85f}, {12, .92f}, {18, .97f}, {21, .97f}, {23, .90f}, {24, .75f}},
-        {{0, .46f}, {1.5f, .32f}, {3, .15f}, {5.5f, .06f}, {8, .15f}, {15, .24f}, {17.5f, .46f}, {22, .54f}, {24, .46f}},
+        {{0, .46f}, {1.5f, .32f}, {3, .15f}, {5.5f, .06f}, {8, .10f}, {15, .05f}, {17.5f, .46f}, {22, .54f}, {24, .46f}},
         {{0, .18f}, {2, .06f}, {5, .03f}, {7, .18f}, {9, .14f}, {16, .20f}, {18.5f, .42f}, {21.5f, .36f}, {24, .15f}},
         {{0, .97f}, {24, .97f}, {24, .97f}, {24, .97f}, {24, .97f}, {24, .97f}, {24, .97f}, {24, .97f}, {24, .97f}},
         {{0, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}}};
@@ -102,8 +102,8 @@ void assignRooms(World& w) {
                     // how many windows the room may have: they must be alike, near each other and, where the films show them, lit alike
                     auto lit = [&](const Win& x) { const float e = x.seed * 911 + 1; return hash11(e * 1.93f) > .61f && (!lives || hash11(e * 5.1f) >= .45f); }; size_t most = k + 1; const size_t lim = u == R_STAIR || u == R_DORM ? 1 : u == R_HOME ? 2 : u == R_OFFICE ? 3 : 5; const float gap = door ? 4.5f : 2.6f;
                     while (most < b && most - k < lim) { Win &p = *o[most - 1], &q = *o[most]; if (q.x0 - p.x1 > gap || q.door != f.door || q.x0 - p.x1 < -.05f || std::fabs(q.z0 - f.z0) > .35f || std::fabs(q.z1 - f.z1) > .5f || (!door && lit(q) != lit(f)) || std::fabs((q.x0 + q.x1) / 2 - stair) < .4f) break; most++; }
-                    const float lo = std::min(f.x0 - .08f, k > a ? (o[k - 1]->x1 + f.x0) / 2 : f.x0 - 1.3f); float bestS = 1e9f, bx = f.x0, bw = W1; int bp = CELL0; size_t bn = k + 1; bool bf = false; static const std::vector<int> H[3] = {{HOUSELOBBY}, {OAKHALL, VESTIBULE, STONELOBBY}, {WHITELOBBY, GOLDLOBBY}}, own[] = {{MARBLEHALL}, {LIBRARYHALL}, {STONELOBBY}, {VESTIBULE}, {OAKHALL}, {WHITELOBBY}, {LOUNGE, OAKHALL}}; static const std::pair<const char*, int> hall[] = {{"Low Memorial", 0}, {"Butler Library", 1}, {"Hamilton", 2}, {"Casa Italiana", 2}, {"Pupin", 3}, {"Mathematics", 3}, {"Lerner", 5}, {"Avery", 2}, {"Philosophy", 4}, {"Fayerweather", 4}, {"Computer Science", 5}, {"Mudd", 5}, {"John Jay", 6}, {"Hartley", 6}, {"Wallach", 6}, {"Furnald", 6}};
-                    int which = near[size_t(bi)]->bin == 1084846 ? 2 : -1; if (door) for (auto& q : hall) if (near[size_t(bi)]->name.find(q.first) != std::string::npos) which = q.second; auto& list = door ? which >= 0 ? own[which] : H[lives ? 0 : 1 + K.modern] : Q[u][K.modern];
+                    const float lo = std::min(f.x0 - .08f, k > a ? (o[k - 1]->x1 + f.x0) / 2 : f.x0 - 1.3f); float bestS = 1e9f, bx = f.x0, bw = W1; int bp = CELL0; size_t bn = k + 1; bool bf = false; static const std::vector<int> H[3] = {{HOUSELOBBY}, {OAKHALL, VESTIBULE, STONELOBBY}, {WHITELOBBY, GOLDLOBBY}}, own[] = {{MARBLEHALL}, {LIBRARYHALL}, {STONELOBBY}, {VESTIBULE}, {OAKHALL}, {WHITELOBBY}, {LOUNGE, OAKHALL}, {HAMHALL}}; static const std::pair<const char*, int> hall[] = {{"Low Memorial", 0}, {"Butler Library", 1}, {"Hamilton", 7}, {"Casa Italiana", 2}, {"Pupin", 3}, {"Mathematics", 3}, {"Lerner", 5}, {"Avery", 2}, {"Philosophy", 4}, {"Fayerweather", 4}, {"Computer Science", 5}, {"Mudd", 5}, {"John Jay", 6}, {"Hartley", 6}, {"Wallach", 6}, {"Furnald", 6}};
+                    int which = near[size_t(bi)]->bin == 1084846 ? 7 : -1; if (door) for (auto& q : hall) if (near[size_t(bi)]->name.find(q.first) != std::string::npos) which = q.second; auto& list = door ? which >= 0 ? own[which] : H[lives ? 0 : 1 + K.modern] : Q[u][K.modern];
                     for (size_t e = k + 1; e <= most; e++) {
                         const Win& z = *o[e - 1]; const float hi = std::max(z.x1 + .08f, e < b ? (z.x1 + o[e]->x0) / 2 : z.x1 + 1.3f), span = z.x1 - f.x0;
                         for (int p0 : list) for (int tall = 0; tall < (need > 4.3f && !lives && !door ? 2 : 1); tall++) {
@@ -112,7 +112,8 @@ void assignRooms(World& w) {
                             if (s < bestS) { bestS = s; bp = p; bw = ww; bn = e; bf = fl < .5f; const float cx = (f.x0 + z.x1) / 2 + g.range(-.35f, .35f) * (ww - span); bx = clampf(cx - ww / 2, std::max(lo, z.x1 + .08f - ww), std::max(std::max(lo, z.x1 + .08f - ww), std::min(f.x0 - .08f, hi - ww))); }
                         }
                     }
-                    const Pic& c = gPic[bp]; r.pic = uint16_t(bp); r.flip = bf; r.x0 = bx; r.w = bw; r.h = std::max(need, c.H * g.range(.94f, 1.06f)); r.depth = c.D * g.range(.86f, 1.12f); r.paint = uint8_t(g.i(8)); last = bp; row.push_back({mid, bp * 2 + bf}); const size_t id = gRooms.size();
+                    const Pic& c = gPic[bp]; r.pic = uint16_t(bp); r.flip = bf; r.x0 = bx; r.w = bw; r.h = std::max(need, c.H * g.range(.94f, 1.06f)); r.depth = c.D * g.range(.86f, 1.12f); r.paint = uint8_t(g.i(8)); last = bp; if (door && (bp == MARBLEHALL || bp == LIBRARYHALL || bp == HAMHALL)) { if (bp == HAMHALL) bn = most; r.flip = false; r.w = c.W; r.depth = c.D; r.h = std::max(need, c.H); r.x0 = (f.x0 + o[bn - 1]->x1 - c.W) / 2; }      // a hall of its own stands as it was built, its middle before the door
+                    row.push_back({mid, bp * 2 + bf}); const size_t id = gRooms.size();
                     for (; k < bn; k++) { r.glass += (o[k]->x1 - o[k]->x0) * (o[k]->z1 - o[k]->z0); for (Inst* q : o[k]->q) { q->ex[0] = 255; q->ex[1] = uint8_t(id & 255); q->ex[2] = uint8_t(id >> 8); seen++; } } gRooms.push_back(r);
                 }
             }

@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <cstdio>
+#include <cstdlib>
+#include <unordered_map>
 void groundPatches(World& w) {
     typedef std::vector<vec3> Poly; auto cut = [](const Poly& t, float ax, float ay, float d, Poly& in, Poly& out) { in.clear(); out.clear(); for (size_t i = 0; i < t.size(); i++) { vec3 p = t[i], q = t[(i + 1) % t.size()]; float s = p.x * ax + p.y * ay - d, e = q.x * ax + q.y * ay - d; (s >= 0 ? out : in).push_back(p); if ((s >= 0) != (e >= 0)) { vec3 m = p + (q - p) * (s / (s - e)); in.push_back(m); out.push_back(m); } } };
     // floor of material `surf` over x0..x1, y0..y1, its height z(x, y); only ground lower than zTop is taken away. Laid in pieces of `st` metres
@@ -21,5 +24,30 @@ void groundPatches(World& w) {
     patch("brick", -51.0f, -49.6f, -22.4f, -48.5f, northOf(-48.45f), 45); patch("brick", 21.7f, -49.6f, 50.0f, -48.5f, northOf(-48.45f), 45); for (float y = -68.6f; y < -49.7f; y += 4) { const float e = std::min(y + 4, -49.6f); patch("brick", -51.0f, y, -50.55f, e, beside(-.55f, 0), 45); }
     // Uris: between the landings of the two ramps and the terrace, and the slit along their parapets
     auto ramp = [](float x, float) { return mixf(47.76f, 46.3f, clampf((std::fabs(x) - 25) / 15.4f, 0, 1)); }; for (int s = 0; s < 2; s++) { const float a = s ? 24.7f : -26.6f, b = s ? 26.8f : -24.3f; patch("concrete", a, 69.6f, b, 69.9f, ramp, 47); patch("concrete", s ? 24.7f : -40.2f, 67.7f, s ? 40.5f : -24.3f, 67.8f, ramp, 47); }
+    // the head of the steps before Butler's west side and the pockets beside the lights at both ends of its long flight
+    patch("brick", -48.0f, -120.65f, -42.3f, -120.0f, northOf(-119.95f), 41); patch("brick", -23.6f, -120.8f, -23.2f, -120.0f, northOf(-119.95f), 41.2f); patch("brick", 21.4f, -120.8f, 22.6f, -120.0f, northOf(-119.95f), 41.2f);
+    // joints between Uris's coping and its east terrace, and along the paving east of Fairchild; a finger lower than the bands of stone that cross them
+    // the strip between 116th Street's paving and the Law School's wall, open above the pit
+    patch("yard", 150.2f, 20.0f, 163.4f, 23.2f, [](float x, float) { return 41.38f + .051f * (x - 154); }, 41.8f);
+    patch("brick", 35.0f, 76.4f, 35.1f, 123.5f, [](float, float) { return 47.785f; }, 47); patch("panel", 48.0f, 126.4f, 48.115f, 146.9f, [](float, float) { return 46.265f; }, 46.27f);
     w.buildGroundIndex();
+}
+
+// Where two pieces of ground meet that were cooked apart (the park and the street, a walk and a yard) they seldom end on the same corners or at the same height, and one looks through the step between them.
+// Every edge that no second triangle shares gets a face down to the ground beside it, as far as that lies lower, or across a joint of less than a hand's width.
+void groundRims(World& w, MeshBuilder& b) {
+    bool groundAt(const World&, float, float, float&); bool overDeck(float, float); struct Rim { vec3 a, b, c; bool soft; int n = 0; }; std::vector<Rim> R; std::unordered_map<uint64_t, Rim> E; E.reserve(200000);
+    auto key = [](vec3 p) { return uint64_t(uint32_t(int(std::lround(p.x * 50)) + 100000)) << 20 | uint32_t(int(std::lround(p.y * 50)) + 100000); };
+    for (auto& kv : w.ground) { if (kv.first == "paint" || kv.first == "crosswalk") continue; const bool soft = kv.first == "yard" || kv.first == "parkgrass" || kv.first == "lawn" || kv.first == "ivy" || kv.first == "mulch" || kv.first == "leafbed" || kv.first == "litter" || kv.first == "parkpath";
+        for (auto& t : kv.second) { if (t.a.x < -475 || t.a.x > 485 || t.a.y < -495 || t.a.y > 690) continue; const vec3 q[3] = {t.a, t.b, t.c}; for (int k = 0; k < 3; k++) { const vec3 A = q[k], B = q[(k + 1) % 3]; const uint64_t i = key(A), j = key(B); if (i == j) continue; auto& e = E[(i < j ? i : j) * 1000003u ^ (i < j ? j : i)]; if (!e.n++) { e.a = A, e.b = B, e.c = q[(k + 2) % 3], e.soft = soft; continue; }
+                if (A.x > -135 && A.x < 235 && A.y > -275 && A.y < 215) continue;      // there the plan's own steps are drawn (world.cpp)
+                const bool same = key(e.a) == i; if (std::fabs((same ? e.a.z : e.b.z) - A.z) > .012f || std::fabs((same ? e.b.z : e.a.z) - B.z) > .012f) { Rim o; o.a = A, o.b = B, o.c = q[(k + 2) % 3], o.soft = soft; R.push_back(o); R.push_back(e); } } } }
+    for (auto& e : E) if (e.second.n == 1) R.push_back(e.second); std::vector<std::vector<vec3>> out(R.size());
+    parallelFor(int(R.size()), [&](int r) { const Rim& e = R[size_t(r)]; const vec2 d{e.b.x - e.a.x, e.b.y - e.a.y}; const float L = length(d); if (L < .03f) return; vec2 n{d.y / L, -d.x / L}; if (n.x * (e.c.x - e.a.x) + n.y * (e.c.y - e.a.y) > 0) n = {-n.x, -n.y}; const int N = std::max(1, int(L / 2.5f + .5f));
+        for (int i = 0; i < N; i++) { const vec3 A = e.a + (e.b - e.a) * (float(i) / N), B = e.a + (e.b - e.a) * (float(i + 1) / N); float dz[3], gap = 0; int hit = 0; bool deck = false; for (int k = 0; k < 3; k++) { const vec3 p = A + (B - A) * (.08f + .42f * k); dz[k] = -9; deck = deck || overDeck(p.x, p.y); for (float o : {.015f, .05f, .10f}) { float g; if (!groundAt(w, p.x + n.x * o, p.y + n.y * o, g)) continue; dz[k] = p.z - g; if (o > .02f) gap = std::max(gap, o); hit++; break; } }
+            if (deck || !hit) continue; float hi = std::max({dz[0], dz[1], dz[2]}), lo = 9; for (float z : dz) if (z > -8) lo = std::min(lo, z); if (hi > 1.5f || (hi < .012f && gap == 0) || hi < 0) continue; for (float& z : dz) if (z < -8) z = hi; const float da = std::max({dz[0], dz[0] * 1.2f - dz[1] * .2f, 0.f}) + .02f, db = std::max({dz[2], dz[2] * 1.2f - dz[1] * .2f, 0.f}) + .02f, m = dz[1] - (dz[0] + dz[2]) / 2 > .03f ? dz[1] - (dz[0] + dz[2]) / 2 : 0;
+            const vec3 o{n.x * gap, n.y * gap, 0}; auto& v = out[size_t(r)]; const vec3 in{-n.x * .01f, -n.y * .01f, -.003f}; /* a finger behind a kerb that has its own face */ v.insert(v.end(), {A + in, A + o - vec3{0, 0, da + m}, B + o - vec3{0, 0, db + m}, B + in}); } }, 256);
+    size_t n = 0; for (size_t r = 0; r < R.size(); r++) for (size_t k = 0; k + 3 < out[r].size(); k += 4) { auto& v = out[r]; if (R[r].soft) { b.tint = {150, 138, 124}; b.quad(v[k], v[k + 1], v[k + 2], v[k + 3], M_SOIL); } else { b.tint = {214, 210, 204}; b.quad(v[k], v[k + 1], v[k + 2], v[k + 3], M_CONCRETE); } n++; } b.tint = {};
+    b.frame({0, 0, 0}); b.tint = {206, 200, 192}; b.box({-118.72f, -120.88f, 39.25f}, {-118.40f, -120.05f, 39.895f}, M_GRANITE); b.tint = {};      // the end of the granite band above the pavement of Broadway stood hollow
+    fprintf(stderr, "rims: %zu single edges, %zu faces\n", R.size(), n);
 }
