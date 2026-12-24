@@ -36,7 +36,14 @@ def sleeves(v, w, J):
         a, b = J[ID['lowerarm' + s]], J[ID['hand' + s]]; T = ((v - a) @ (b - a)) / ((b - a) @ (b - a)); I = [ID[x + s] for x in ('lowerarm', 'lowerarm_twist', 'hand')]; S = w[:, I].sum(1); at = [.2, .3, .4, .5, .6, .75, .85, .95, 1.05, 1.15]
         q = np.stack([np.interp(T, at, y) for y in ([.92, .80, .65, .47, .33, .14, .02, 0, 0, 0], [.08, .20, .35, .53, .67, .86, .91, .80, .38, .02], [0, 0, 0, 0, 0, 0, .07, .20, .62, .98])], 1); k = (np.clip((T - .15) / .2, 0, 1) * (S > .02))[:, None]; w[:, I] = w[:, I] * (1 - k) + q * S[:, None] * k
     return w
-def bared(l, J, keep=.105):
+def shortsleeve(v, w, J):
+    """the lower half of a short sleeve and the arm in it move as one: below the armpit both follow the upper arm and its twist bone alone, by the place along the arm"""
+    w = np.array(w, float); S = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1))
+    for s, g in (('_l', 1), ('_r', -1)):
+        a, b = J[ID['upperarm' + s]], J[ID['lowerarm' + s]]; u = (b - a) / np.linalg.norm(b - a); t = (v - a) @ u; r = np.linalg.norm(v - a - np.outer(t, u), axis=1); tw = np.interp(t, [.04, .08, .12, .16, .20], [.08, .29, .52, .66, .72])
+        arm = w[:, [ID[x + s] for x in ('upperarm', 'upperarm_twist', 'lowerarm')]].sum(1); k = S(.04, .085, t) * (1 - S(.17, .20, t)) * S(.45, .75, arm) * (v[:, 1] * g > .12) * (r < .10); q = np.zeros_like(w); q[:, ID['upperarm' + s]] = 1 - tw; q[:, ID['upperarm_twist' + s]] = tw; w = w * (1 - k[:, None]) + q * k[:, None]
+    return w
+def bared(l, J, keep=.122):
     """the arm in a short sleeve: what lies deeper in the sleeve than its hem is left out, else it comes through the cloth when the elbow goes far back"""
     t = np.full(len(l.v), 9.)
     for s, g in (('_l', 1), ('_r', -1)):
