@@ -1,7 +1,7 @@
 // What all leaves have in common: the light that passes through a blade, and how a leaf of a tree goes through the year.
 // The third target holds, for everything of class 2, the colour of what comes out on the far side for light falling on this one (light.frag). A green blade keeps the blue and half the red and lets more green through than it
 // throws back; red, orange and golden ones pass still more; thick waxy leaves hardly any. thin: 1 a plain blade, less on veins.
-vec3 through(vec3 alb, float thin) { float q = alb.r / max(alb.g, .001), red = smoothstep(.95, 1.8, q); return min(alb * mix(mix(vec3(.94, 1.17, .42), vec3(1.04, 1.08, .60), LATE), vec3(1.75, 1.10, .80), red) * thin, vec3(.80) - alb * .8); }
+vec3 through(vec3 alb, float thin) { float q = alb.r / max(alb.g, .001), red = smoothstep(.95, 1.8, q); return min(alb * mix(mix(vec3(1.16, 1.17, .40), vec3(1.06, 1.08, .42), LATE), vec3(1.75, 1.10, .80), red) * thin, vec3(.80) - alb * .8); }
 // own, hu: two random numbers of the leaf. pic: its picture; l: how light the picture is there against the mean of all.
 // A single blade glows against the sun; farther off a card stands for many that lie behind one another.
 float glow(float dist) { return mix(1.75, 1., smoothstep(5., 30., dist)) * mix(1., mix(.45, .58, LATE), smoothstep(30., 90., dist)); }
