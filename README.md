@@ -18,7 +18,13 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 
 Add `--fullscreen` or `--size 2560 1440` as needed.
 
-Up to about 1920 by 1200 every pixel is drawn. On larger pictures, such as a Retina display, about 2.7 million pixels are drawn in each frame, every time at slightly different places, and `shaders/taa.frag` puts the picture together at full size from the last frames. `--scale 1` draws every pixel, `--scale 0.6` fewer; + and - change it while walking, and the line at the top left (H) shows it. The first seconds are spent compressing textures.
+Up to about 1920 by 1200 every pixel is drawn. On larger pictures, such as a Retina display, about 2.7 million pixels are drawn in each frame, every time at slightly different places, and `shaders/taa.frag` puts the picture together at full size from the last frames. `--scale 1` draws every pixel, `--scale 0.6` fewer; + and - change it while walking, and the line at the top left (H) shows it.
+
+### The start
+
+The first start builds the world, compresses the textures and has the graphics driver make its programs, which takes from half a minute to two minutes; the window meanwhile shows a picture and says what is being done, and Esc closes it. What was built is then kept in `assets/cache` (or in the folder that `MORNINGSIDE_CACHE` names), next to the textures: one file `*.world` of about 1.1 GB, which every later start reads in a few seconds. Its name is made from the program, every file in `assets`, the options and the variables of the environment that the program knows, so after any change the world is built anew and the old file goes. A file that is damaged or cut short is noticed and made anew. Nothing is kept if less than 5 GB of the disk is free. The folder may be deleted at any time.
+
+`--start-times` prints how long each step of the start took. `--fresh`, or `KEEPWORLD=0` in the environment, builds the world without reading or writing the file; `--kept` uses the file in `--shots` and `--walk` too, which otherwise always build. `src/kept.h` tells what new code has to observe, and `python3 tools/check_kept.py` (Linux) looks for variables that were forgotten.
 
 ### Speed test
 
