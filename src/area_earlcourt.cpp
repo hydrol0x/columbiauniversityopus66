@@ -94,7 +94,7 @@ void planting(World& w) {
     // rhododendrons between the steps and the clipped rings; tawny grass at the north end of the bed (feb21 388 to 392, heights from the lidar)
     plant(w, "rhodo", -62.35f, -6.35f, 1.28f, 2.45f, {214, 222, 200}); plant(w, "rhodo", -62.6f, -8.25f, .98f, 2.2f, {222, 226, 200}); plant(w, "rhodo", -62.5f, 7.1f, 1.22f, 2.5f, {214, 222, 200}); plant(w, "rhodo", -64.7f, 7.4f, 1.35f, 2.6f, {208, 218, 196}); plant(w, "laurel", -64.3f, 9.6f, 1.2f, 1.7f, {232, 232, 176});
     // south side, April 2026: a row of round box bushes along the lawn, a gap by the lamp; evergreens and a bare weeping shrub before the granite foot
-    { Rng q(411); for (float x = -84.3f; x < -47.4f; x += .84f) { if (x > -76.7f && x < -75.6f) continue; plant(w, "box", x + q.range(-.05f, .05f), -16.1f + q.range(-.08f, .08f), q.range(.52f, .60f), q.range(.74f, .88f), {uint8_t(150 + q.i(18)), 166, 150}); }
+    { Rng q(411); for (float x = -84.3f; x < -47.4f; x += .84f) { const float a = q.range(-.05f, .05f), b = q.range(-.08f, .08f), c = q.range(.52f, .60f), d = q.range(.74f, .88f); const uint8_t e = uint8_t(150 + q.i(18)); if (x < -59.f) continue; /* there the clipped hedge of the layout stands */ plant(w, "box", x + a, -16.1f + b, c, d, {e, 166, 150}); }
       plant(w, "hollydome", -78.0f, -7.7f, .88f, 1.75f, {150, 160, 146});      /* autumn 2026, 1528 to 1534; the low shrubs before it: area_mathcourt.cpp */ 
       for (int k = 0; k < 15; k++) plant(w, "rhodo", -61.2f - 1.42f * k + q.range(-.2f, .2f), 9.6f + q.range(-.3f, .3f), q.range(.75f, .95f), q.range(.95f, 1.35f), {uint8_t(150 + q.i(24)), uint8_t(160 + q.i(20)), 140});      // azaleas between the clipped hedge and the north wall (April 2026)
     }
