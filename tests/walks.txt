@@ -26,7 +26,7 @@ hamilton_steps       90.4 -155 90 20 0 26.5      # the door opens; through the l
 hamilton_statue      86 -155 90 14 0 8.7
 hamilton_ramp        47.8 -144 90 12 0 22.6
 hamilton_window      79.33 -117 270 5 0 3.6
-john_jay_doors       86 -226 270 12 0 15.1      # the door opens; through the lobby to its back wall
+john_jay_doors       86 -226 270 12 0 17.3      # the door opens; through the lobby to its back wall
 john_jay_street_door 86.1 -264.2 90 8 0 2.8
 john_jay_dining      59 -232.6 270 8 0 4.6
 math_porch           -90 40.58 180 12 0 9.6
@@ -389,3 +389,12 @@ route fayerweather_stair_south  104 28.9 46.36  107.2 31.7 52.6  0:12.2 90:2.8 1
 route fayerweather_corridor  109.15 49.6 46.36  109.15 30.3 46.36  270:19.3
 route fayerweather_310  103.6 50.5 46.36  103.6 56 46.36  90:5.5
 route fayerweather_310_back  103.6 56 46.36  103.6 50.5 46.36  270:5.5
+route hartley_in  97.6 -166.0 40.06  107.8 -159.0 40.06  0:10.2 90:7.0
+route hartley_out  107.8 -173.8 40.06  104.5 -166.0 40.06  90:2.8 180:3.3 90:5.0
+route wallach_in  97.6 -216.34 40.06  113.3 -219.6 40.06  0:10.6 270:3.26 0:5.1
+route wallach_lift  97.6 -216.34 40.06  104.3 -209.4 40.06  0:6.7 90:6.94
+
+# Carman: in by the glass front, round the well, down the stair of open treads and into the lounge
+route carman_in  -53.3 -250.65 40.0  -68.0 -246.0 40.08  180:4.4 90:4.65 180:10.3
+route carman_down  -61.45 -247.6 40.08  -72.0 -253.6 36.5  270:6.6 180:1.6 90:4.1 180:2.3 270:3.5 180:6.65
+route carman_up  -66.0 -250.1 36.5  -61.45 -247.6 40.08  0:2.97 270:4.1 0:1.6 90:6.6

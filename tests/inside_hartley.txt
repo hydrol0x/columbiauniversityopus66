@@ -1,0 +1,14 @@
+# Hartley Hall from within (src/in_hartley.cpp): name light x y z yaw pitch fov; floor 40.06
+a1_photo overcast 105.0 -166.0 41.6 0 6 56
+a1_night night 105.0 -166.0 41.6 0 6 56
+a2_enter overcast 100.4 -165.6 41.75 -3 4 84
+a3_corner overcast 115.9 -161.2 41.75 207 3 76
+a4_hearth overcast 112.6 -165.2 41.6 -8 6 60
+a5_ceiling overcast 107.8 -168.0 41.5 50 58 72
+a6_floor overcast 106.8 -166.4 41.5 200 -32 62
+a7_wall overcast 114.4 -168.3 41.6 -78 4 58
+a8_pier overcast 104.4 -166.3 41.6 128 -14 60
+a9_west overcast 109.0 -166.2 41.7 182 5 70
+b1_landing overcast 107.9 -163.2 41.7 90 0 66
+b2_pool overcast 109.9 -166.9 41.7 -122 -14 60
+b3_football overcast 111.6 -165.2 41.6 -20 -22 60
