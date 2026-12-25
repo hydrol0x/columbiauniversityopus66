@@ -73,4 +73,40 @@ for f in src:
         for n in own[g]: at.setdefault(n, []).append(os.path.basename(g))
     for n, q in at.items():
         if len(q) > 1: print('%s: the global %s stands in %s' % (os.path.basename(f), n, ' and '.join(q))); bad = 1
+# What a telephone may do in one program (the least that WebGL 2 promises, and many have no more): counted for every program that the engine builds, for each kind of device (TIER, src/quality.h)
+import shutil, subprocess
+LEAST = {'textures': 16, 'vectors from corners to pixels': 15, 'vectors of numbers for the pixels': 224, 'vectors of numbers for the corners': 256, 'values of a corner': 16, 'targets': 4, 'bytes in a block': 16384}
+SRC = os.path.join(R, '..', 'src'); progs = {}
+for f in sorted(glob.glob(SRC + '/*.cpp')):
+    for m in re.finditer(r'\bbuild\("([^"]+)", *"([^"]+)"(?:, *("(?:[^"\\]|\\.)*") *\))?', open(f).read()): progs.setdefault((m[1], m[2]), set()).add((m[3] or '""')[1:-1].replace('\\n', '\n'))
+S = '#define SURFACE\n'; I = '#define INST\n'; K = '#define KIND %d\n'
+progs[('gbuffer.vert', 'gbuffer.frag')] = {S + I + '#define DMIN 0\n' + K % k for k in range(4)} | {S + K % 0 + '#define DMIN %d\n' % d for d in (0, 45, 90)}; progs[('gbuffer.vert', 'sprig.frag')] = {S + I + '#define SPRIG\n' + K % 2}
+progs[('gbuffer.vert', 'shadow.frag')] = {'#define SHADOW\n' + K % 0} | {'#define SHADOW\n' + I + K % k for k in range(4)}; progs[('chapel.vert', 'chapel.frag')] = {S, S + '#define SEAT\n', S + '#define DOORS\n'}
+cpp = next(([c] + a for c, a in (('cc', []), ('clang', []), ('gcc', []), ('emcc', [])) if shutil.which(c)), None); SIZE = {'mat4': 4, 'mat3': 3}
+def full(f, depth=0): return re.sub(r'^\s*#\s*include\s+"([^"]+)"[^\n]*', lambda m: full(m[1], depth + 1), src[os.path.join(R, f)], flags=re.M) if depth < 5 else ''
+def plain(t):      # after the preprocessor
+    names = 'const int ' + ','.join('%s=0' % n for n in sorted(ids)) + ';\n'; t = names + full('frame.glsl') + t; t = re.sub(r'//[^\n]*', '', t); return t
+def lists(t, kind):      # declared so: (type, name, how many)
+    o = []
+    for m in re.finditer(r'(?:^|[;{}\n])\s*(?:layout\s*\([^)]*\)\s*)?(?:flat\s+)?' + kind + r'\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;{}()]+)(?=;)', t):
+        for d in m[2].split(','): q = re.match(r'\s*(\w+)\s*(?:\[([^]]+)\])?', d); o.append((m[1], q[1], eval(q[2], {}) if q[2] else 1))
+    return o
+def used(t, l): return [d for d in l if len(re.findall(r'\b%s\b' % d[1], t)) > 1]
+most = {}
+if cpp:
+    for (vs, fs), defs in sorted(progs.items()):
+        for d in sorted(defs):
+            for tier in range(3):
+                T = []
+                for f in (vs, fs): T.append(subprocess.run(cpp + ['-E', '-P', '-undef', '-w', '-x', 'c', '-'], input='#define WEB 1\n#define TIER %d\n#define SMN 2048.\n' % tier + d + plain(full(f)), capture_output=True, text=True).stdout)
+                v, p = T; uv, up = used(v, lists(v, 'uniform')), used(p, lists(p, 'uniform')); block = re.search(r'uniform Frame \{([^}]*)\}', v); n = {}
+                n['textures'] = len({u[1] for u in uv + up if 'sampler' in u[0]}); n['vectors from corners to pixels'] = sum(SIZE.get(x[0], 1) * x[2] for x in used(p, lists(p, 'in'))); n['values of a corner'] = sum(SIZE.get(x[0], 1) * x[2] for x in lists(v, 'in'))
+                n['vectors of numbers for the pixels'] = sum(SIZE.get(x[0], 1) * x[2] for x in up if 'sampler' not in x[0]); n['vectors of numbers for the corners'] = sum(SIZE.get(x[0], 1) * x[2] for x in uv if 'sampler' not in x[0]); n['targets'] = len(lists(p, 'out'))
+                n['bytes in a block'] = 16 * sum(SIZE.get(m[1], 1) * (int(q[2]) if q[2] else 1) for m in re.finditer(r'(\w+)\s+([^;]+);', block[1]) for q in re.finditer(r'(\w+)(?:\[(\d+)\])?', m[2])) if block else 0
+                who = '%s + %s%s, tier %d' % (vs, fs, ' (' + ' '.join(d.replace('#define', '').split()) + ')' if d else '', tier)
+                for k, x in n.items():
+                    if x > most.get(k, (0, ''))[0]: most[k] = (x, who)
+                    if x > LEAST[k]: print('%s: %d %s, but a telephone may have only %d' % (who, x, k, LEAST[k])); bad = 1
+    if '-v' in sys.argv:
+        for k, (x, who) in most.items(): print('%4d of %5d %s: %s' % (x, LEAST[k], k, who))
 sys.exit(bad)

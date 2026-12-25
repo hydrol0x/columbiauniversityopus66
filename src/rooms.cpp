@@ -149,7 +149,7 @@ void Renderer::stepRooms(bool dated, float hour, float lit) {
 // How bright the picture was (lum.frag, log2) is laid into a free cell of the table that the shader of the rooms reads (eyeKeeps in rooms.glsl). After dark the eye opens before a wall that no lamp reaches, and a lit window in it would burn white: there the rooms are seen dimmer, as they are when one stands before them.
 // The number never leaves the graphics card: reading it back made every frame wait, even three frames late.
 void Renderer::eyeOnRooms(GLuint f) {
-    static GLuint to = 0; if (!texMat || !roomRow) return; if (!to) { glGenFramebuffers(1, &to); glBindFramebuffer(GL_FRAMEBUFFER, to); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texMat, 0); }
+    static GLuint to = 0; if (!texMat || !roomRow || !gCan.float32) return; if (!to) { glGenFramebuffers(1, &to); glBindFramebuffer(GL_FRAMEBUFFER, to); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texMat, 0); }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, f); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to); glBlitFramebuffer(0, 0, 1, 1, 1000, M_COUNT, 1001, M_COUNT + 1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 void hallPane(World& w, vec3 p, float yaw, float hw, float hh, float seed) {

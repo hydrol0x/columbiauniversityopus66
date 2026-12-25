@@ -107,7 +107,7 @@ void Renderer::loadCover(World& w) {
     if (!C.p.id) C.p = build("cover.vert", "cover.frag"); fprintf(stderr, "ground cover: %zu patches in %zu blocks, %zu m of edge, %zu vertices, %.2fs\n", C.patch.size(), C.block.size(), E.size() / 4, v.size(), nowSeconds() - t0);
 }
 void Renderer::drawCover(const vec4 pl[6], const Camera& c) {
-    auto& C = cover; if (C.patch.empty()) return; if (idPass && !C.pm.id) C.pm = build("cover.vert", "cover.frag", "#define MATID\n"); const float k = c.fov / 62.f * lodPx / instRange; static std::vector<CoverPatch> by[CV_KINDS][LODS]; for (auto& a : by) for (auto& b : a) b.clear();
+    auto& C = cover; if (C.patch.empty()) return; if (idPass && !C.pm.id) C.pm = build("cover.vert", "cover.frag", "#define MATID\n"); const float k = c.fov / 62.f * lodPx / instRange * gQ.cover; static std::vector<CoverPatch> by[CV_KINDS][LODS]; for (auto& a : by) for (auto& b : a) b.clear();
     float pn[6]; for (int i = 0; i < 6; i++) pn[i] = 1 / std::max(1e-6f, length(vec3{pl[i].x, pl[i].y, pl[i].z})); auto out = [&](vec3 p, float r) { for (int i = 0; i < 6; i++) if ((pl[i].x * p.x + pl[i].y * p.y + pl[i].z * p.z + pl[i].w) * pn[i] < -r) return true; return false; };
     for (auto& b : C.block) { if (out((b.lo + b.hi) * .5f, length(b.hi - b.lo) * .5f) || (occOn && occ.hidden(b.lo, b.hi)) || front.hidden(b.lo, b.hi)) continue;
         for (uint32_t q = b.first; q < b.first + b.count; q++) { auto& p = C.patch[q]; vec3 m{p.x, p.y, p.z + .1f}; float e = std::max(0.f, length(m - c.p) - .40f) * k; if (out(m, .50f)) continue; int l = LODS - 1; while (l && e < START[l]) l--; by[p.kind][l].push_back(p); } }

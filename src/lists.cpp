@@ -9,13 +9,18 @@
 #include <algorithm>
 #include <cstring>
 #include <string>
+#ifdef __EMSCRIPTEN__
+#define GL_GLEXT_PROTOTYPES
+#define WEBGL_GLEXT_PROTOTYPES
+#include <webgl/webgl1_ext.h>
+#endif
 // All off until each is shown to save time, the processor's work included, and not only triangles. wedge: on since 24 December: 5 to 9 ms less a frame in three runs over the twelve places on a card shared with others, pictures equal to the bit.
 Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 1}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first", 0}, {"order", "things: triangles in the order in which neighbours share corners", 0}, {"runs", "still world: each piece beyond 200 m is asked whether buildings hide it, not only its square of 64 m", 0}};
 bool setSwitch(const char* name, int on) { for (auto& s : gSwitch) if (!strcmp(s.name, name)) { s.on = on; return true; } return false; }
 void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
     long n = 0; for (GLsizei c : r.n) n += c / 3; gMeter.draws += long(r.n.size()); gMeter.tris += n;
 #ifdef __EMSCRIPTEN__
-    for (size_t k = 0; k < r.n.size(); k++) glDrawElements(GL_TRIANGLES, r.n[k], GL_UNSIGNED_INT, r.at[k]);
+    if (gCan.multi && r.n.size() > 1) glMultiDrawElementsWEBGL(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, r.at.data(), GLsizei(r.n.size())); else for (size_t k = 0; k < r.n.size(); k++) glDrawElements(GL_TRIANGLES, r.n[k], GL_UNSIGNED_INT, r.at[k]);
 #else
     if (!r.n.empty()) glMultiDrawElements(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, r.at.data(), GLsizei(r.n.size()));
 #endif
@@ -27,7 +32,7 @@ static const bool whole = getenv("WHOLE") != nullptr;      // to compare: groups
 static bool across(const std::vector<vec4>& more, vec3 lo, vec3 hi) { for (auto& p : more) if (p.x * (p.x > 0 ? hi.x : lo.x) + p.y * (p.y > 0 ? hi.y : lo.y) + p.z * (p.z > 0 ? hi.z : lo.z) + p.w < 0) return false; return true; }
 void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float bias, bool sh, float maxD, float near, const std::vector<vec4>& more, int map) const {
     static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
-    static const float far_ = getenv("DETAIL") ? float(atof(getenv("DETAIL"))) : 1.f; const float instRange = this->instRange * far_;      // to compare: finer versions farther out
+    static const float far_ = getenv("DETAIL") ? float(atof(getenv("DETAIL"))) : 1.f; const float instRange = this->instRange * gQ.detail * far_;      // to compare: finer versions farther out
     auto version = [&](const Proto& P, float d, int l) { if (d < near * bias) { while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) return l; d = P.body > 0 ? near * bias : std::min(near * bias, P.dist[P.nlod - 1] * instRange); } while (l < P.nlod && d > P.dist[l] * instRange) l++; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; return l; };
     const float mapFrom = near; const int skip = sh ? 4 : -1; for (size_t k = 0; k < pg.size(); k++) {
         auto& G = pg[k]; auto& P = world->protos[k]; near = P.vehicle || sw(SW_FARSHADE) ? mapFrom : 0; auto mesh = [&](int l) { const int a = l < P.nlod - 1 ? -1 : sh && mapFrom > 100 ? P.shadeAs : P.farAs; return a < 0 ? ~0u : uint32_t(a); }; const int least = map ? std::max(P.shadowLod, P.wideLod) : P.shadowLod; if ((sh && (!P.shadow || least >= P.nlod)) || !live[k] || ((noTrees || !crowns) && (P.foliage || P.tree)) || (crowns > 1 && ((P.foliage || P.tree) && P.radius > 2.f) != (crowns == 2)) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon())) continue; if (boxDist(eye, G.lo, G.hi) * bias > std::min(maxD, P.dist[P.nlod - 1] * instRange) || !seen(pl, G.lo, G.hi, skip) || !across(more, G.lo, G.hi)) continue;
@@ -67,7 +72,7 @@ void Renderer::movers() {
 void Renderer::standing(std::vector<Pick>& a) const { a.erase(std::remove_if(a.begin(), a.end(), [&](const Pick& p) { return world->protos[p.proto].vehicle && (world->inst[p.proto][p.first].ex[0] & 16); }), a.end()); }      // without the cars under way, for maps that are kept: their shadow, or the dry road below them, would stay behind
 void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
     movers();
-    [[maybe_unused]] const double t1 = nowSeconds(); const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); front.look(F.curVP, cam.p, float(rw) / rh, cam.fov, cam.fov / 62.f * lodPx / instRange); const bool things = !(gMeter.skip & SKIP_INST);
+    [[maybe_unused]] const double t1 = nowSeconds(); const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); front.look(F.curVP, cam.p, float(rw) / rh, cam.fov, cam.fov / 62.f * lodPx / (instRange * gQ.detail)); const bool things = !(gMeter.skip & SKIP_INST);
     parallelFor(5, [&](int c) {      // the picture, and what the square of each map holds
         if (c == 4) { seenList.pick.clear(); seenList.draws.clear(); seenList.n = 0; if (things) { choose(seenList.pick, pl, cam.p, cam.fov / 62.f, false, 1e9f, 0, {}); arrange(seenList, seenList.pick, nullptr, &cam.p); } return; }
         bool any = false; for (size_t k = 0; k < nCast; k++) any |= casts[k].map == c && casts[k].lamp < 0; if (!any) return; auto& W = wide[c]; W.pick.clear(); W.chunk.clear(); vec4 q[6]; frustum(F.shadow[c], q); static const std::vector<vec4> none; const std::vector<vec4>& more = c ? none : wedge;

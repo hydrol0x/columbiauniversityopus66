@@ -1,3 +1,4 @@
+// TIER: the kind of device (src/quality.h), 0 a telephone, 1 an ordinary computer, 2 a strong one; SMN: texels along each side of a shadow map.
 layout(std140) uniform Frame {
     mat4 uVP, uInvVP, uPrevVP, uCurVP, uView, uProj;
     mat4 uShadow[4];
