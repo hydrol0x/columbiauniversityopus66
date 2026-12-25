@@ -1,7 +1,7 @@
 // What the camera makes of light, for post.frag and for whatever is drawn over the finished picture (falling drops): col = shown(film(light * exposure(light behind it, uv) * through(uv))).
 // Build the program twice, with and without HDR defined, and let `camera` in Renderer::frame (render.cpp) set the uniforms; it takes texture units 2 and 3.
 uniform sampler2D uLum, uEye; uniform vec2 uEven;      // broad brightness (eye.frag), and the share of its contrasts that is kept above and below the mean; 1: all, as on the walk
-uniform float uDim, uNight, uDeep /* share of the colour that is lost where the picture is dark */, uTint /* how much of its own hue pale stone keeps near white */; uniform vec4 uGrade, uCurve, uPost;   // white balance, sharpening; curve: slope, half point, shoulder, saturation; exposure bias, how far the brightest blues fade to white (the sky; lamps keep their yellow rim), vignette, grain
+uniform float uDim, uNight, uDeep /* share of the colour that is lost where the picture is dark */; uniform vec4 uGrade, uCurve, uPost;   // white balance, sharpening; curve: slope, half point, shoulder, saturation; exposure bias, how far the brightest blues fade to white (the sky; lamps keep their yellow rim), vignette, grain
 // A telephone does not open up the shade of a sunny day as far as its exposure would: next to the film of September ours was lighter there and kept twice the colour of brick (Lab a 15 for 8), in views full of shade as
 // in views full of sun, so it goes by the light that comes from a thing itself and not by how light it is in the picture. x, y: all shade below, all sun above; z: stops darker; w: share of the colour lost. y = 0: no sunshine.
 uniform vec4 uShade; float inShade = 0.;
@@ -24,8 +24,6 @@ vec3 film(vec3 c) {
     vec3 v = min(y * (1. + uCurve.z * y * y * y) / (y + uCurve.y), vec3(1.));
 #endif
     float l = dot(v, vec3(.2126, .7152, .0722));
-    // Sunlit limestone ran to pure white; on a telephone's film it is as light and still beige. Warm, nearly neutral colours alone: not the sky, not clouds, lamps or red paint.
-    if (uTint > 0. && l > .7) { vec3 k = max(c, vec3(1e-6)); float s = 1. - k.b / k.r; vec3 q = l * pow(k / dot(k, vec3(.2126, .7152, .0722)), vec3(.5)); q /= max(1., max(q.r, max(q.g, q.b)) / max(1., l)); v = mix(v, q, uTint * smoothstep(.7, .95, l) * smoothstep(.02, .12, s) * (1. - smoothstep(.40, .60, s))); l = dot(v, vec3(.2126, .7152, .0722)); }
     // A curve for each channel alone raises the ratios between the channels to a power where it is steep: red brick came out twice as red in the shade as in the sun beside it. Telephones do the opposite, so there colour is taken back.
     float leaf = smoothstep(.94, 1.12, v.g / max(v.r, 1e-4)) * smoothstep(1.4, 1.9, v.g / max(v.b, 1e-4)) * (1. - sat(uNight));      // but the green of leaves and lawns stays in the shade (July film, crowns by Low 46 59 27, ours had 47 56 40); patina, green paint, glass and stone have too much blue to count
     return I * (l + (v - l) * uCurve.w * (1. - max(uDeep * (1. - smoothstep(.2, .5, l)), uShade.w * inShade) * (1. - .70 * leaf)) * (1. - uPost.y * smoothstep(.6, 1., l) * min(max(v.b - v.r, 0.) * 8., 1.)));
