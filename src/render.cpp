@@ -300,7 +300,7 @@ int Renderer::programs(int k) {
     const int n = int(sizeof all / sizeof *all); if (k >= 0 && k < n) all[k](); return n;
 }
 void Renderer::shadowMaps() {      // four, or those of kept.cpp
-    shadowLayers = !sw(SW_KEPT) ? 4 : tierNow() < 1 ? 8 : 9; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    shadowLayers = sw(SW_KEPT) ? 9 : 4; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
     for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_REPEAT);
     for (int k = 0; k < shadowLayers; k++) { if (!shadowFbo[k]) glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
 }
@@ -432,7 +432,7 @@ std::vector<vec3> Renderer::viewFan(const Camera& cam, const mat4& m, float r, f
     return L;
 }
 void Renderer::placeShadows(const Camera& cam) {      // where the maps lie in this frame and which parts of them are drawn
-    if (keptWas != sw(SW_KEPT)) { if (keptWas >= 0 && shadowLayers < (sw(SW_KEPT) ? 8 : 4)) shadowMaps(); keptWas = sw(SW_KEPT); shKey = -1; for (auto& s : sm) s.ok = false; } if (keptWas) { placeKept(cam); return; }
+    if (keptWas != sw(SW_KEPT)) { if (keptWas >= 0 && shadowLayers < (sw(SW_KEPT) ? 9 : 4)) shadowMaps(); keptWas = sw(SW_KEPT); shKey = -1; for (auto& s : sm) s.ok = false; } if (keptWas) { placeKept(cam); return; }
     for (int c = 0; c < KEPT; c++) { const float m = 6.f / shadowSize; F.held[c] = c < 4 ? vec4{m, m, 1 - m, 1 - m} : vec4{2, 2, -1, -1}; F.move[c] = {0, 0, 0, 0}; } F.cascade = {0, 0, 0, 0};
     static const int test = getenv("SHADOWKEEP") ? atoi(getenv("SHADOWKEEP")) : 0;      // to compare: 1 stills keep the maps too, 2 and without the tiles, 3 the window draws everything as stills do
     const bool keep = test ? test < 3 : accum < 0; const vec3 now = sunDirOf(look); const float key = float(preset * 2 + showDay()) * 1000 + dayShown; const int N = shadowSize; static const float ends[5] = {0, 13, 44, 150, 620}; static const int grid[4] = {1, 2, 3, 4};
