@@ -43,6 +43,8 @@ In a list for `--shots` a line `doors open`, `doors shut` or `doors by themselve
 
 (also without the campus, in seconds: `./build/morningside --insidewalk NAME FILE`, which walks the lines that begin with `route`) that starts on the floor at height z, goes round corners and has to end at X Y Z. Write one through the door and one up every stair.
 
+Pictures of the whole campus need less memory with `NOWELD=1`.
+
 Useful in the environment: `KITCOUNT=1` which part of the kit made how many corners, `PACKSTAT=1` what takes how much of the file, `CORNERS=n` about how many corners the light may add (120000), `TOL=.05` how far off light may be along an edge before it is halved, `RAYS=fine` with `--inside` for the light of the bake, `QUICK=1` with `--insidelight` for a rough pack, `NOINSIDE=1` the campus without interiors.
 
 **Targets for a building**: up to 150,000 corners before the light and 300,000 after it, a pack of .3 to 3 MB, 20 MB on the graphics card. Low, about the grandest there is, takes 2.9 MB and 18 MB.
@@ -96,7 +98,7 @@ Coordinates of texture come with the kit: metres along a wall and up it, metres 
 
 Every lamp of `inside_things.cpp` is drawn and lit at once; the numbers are lumens (a bulb of 60 W: 800; a globe in a hall: 2000 to 4000; a troffer: 3200). `k.light(p, lm, way)` is light without a lamp, for coves and spots. `lampsByDay` says how much of it burns on a bright day. The sun and the sky need nothing: they are traced through the windows, for every hour.
 
-A thing whose name has `lamp` in it throws no shade, or it would stand in its own light. What is `ghost` throws no shade (panes), what is `soft` stops nobody (mouldings, lamps, things on tables). Mouldings of the kit are soft by themselves.
+A thing whose name has `lamp` in it, or begins like the lamps of the kit (`globe`, `chandelier`, `sconce`, `standard`, `troffer`, `downlight`), throws no shade, or it would stand in its own light. What is `ghost` throws no shade (panes), what is `soft` stops nobody (mouldings, lamps, things on tables). Mouldings of the kit are soft by themselves.
 
 ### Things
 
@@ -110,7 +112,7 @@ Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool",
 
 **Doors and shells.** `inside::open()`, the last step of `buildAll`, cuts what the plan asks for out of the still world into models of their own: `in_NAME_plug` (what closed the shell behind a door; there until the interior is), `in_NAME_dark` (the dark planes behind windows; away while the eye is inside), leaves that turn.
 
-**What is seen.** From the eye's room the openings are followed from room to room, each narrowing the part of the picture that can show the next. The world outside is drawn only as far as doors and windows show it. From outside an interior is drawn only through a door that stands open within 60 m.
+**What is seen.** From the eye's room the openings are followed from room to room, each narrowing the part of the picture that can show the next. The world outside is drawn only as far as doors and windows show it. From outside an interior is drawn only through a door that stands open within 60 m. The programs that leave out what stands behind walls (`occlude.cpp`, `blockers.cpp`) ask `inside::within(eye, &box)`: from within, the building one is in hides nothing. Whatever else decides by the place of the eye what is seen from it has to ask the same.
 
 **Memory.** Natively the packs of the three nearest buildings within 80 m are kept, in the browser one within 45 m ([ONLINE.md](ONLINE.md), Interiors). They are read on a thread of their own, or some milliseconds a frame in the browser, and go to the graphics card in pieces.
 
