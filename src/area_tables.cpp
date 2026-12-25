@@ -35,7 +35,7 @@ void build(World& w) {
     // boards on black frames: Pupin plaza (536), Revson plaza (size and places fitted to 978, 980, 984, 986, 1000, 1008, 1180, 1184)
     for (At q : {At{-33.1f, 162.9f, 90}, {-33.1f, 167.8f, 91}, {-33.2f, 172.8f, 89},
         {123.12f, -22.9f, 91}, {123.16f, -28.0f, 89.3f}, {123.2f, -34.5f, 90.3f}, {122.98f, -39.27f, 90}, {124.82f, -39.4f, 89}, {124.0f, -47.65f, 93}}) picnic(w, q.x, q.y, q.deg, .61f, q.y > 100 ? Tint{255, 232, 212} : Tint{});      // the boards of Pupin plaza are younger, still warm (536)
-    for (At q : {At{123.4f, -55.25f, 0}, {133.4f, -67.75f, -1.6f}}) picnic(w, q.x, q.y, q.deg, .75f);      // only one stands east of the lawn's corner in September 2026 (744 to 756)
+    for (At q : {At{123.4f, -55.25f, 0}, {133.6f, -68.65f, -1.6f}}) picnic(w, q.x, q.y, q.deg, .75f);      // only one stands east of the lawn's corner in September 2026 (744 to 756)
     put(w, "tb_chair", -31.6f, 166.4f, -80);      // one left beside them (520, 536)
     // round tables with loose armchairs: setts before Greene Hall (1072 to 1088, 1144), Furnald's garden (1912), the glass link (1920)
     // on the brick terrace west of Uris, with three of the ribbed bins along the wall (drone 442)
@@ -46,8 +46,8 @@ void build(World& w) {
     cafe(w, -80.75f, -156.6f, 20, {{8, .26f}, {93, .16f}}); cafe(w, -80.95f, -163.9f, 50, {{12, .24f}}); cafe(w, -81.0f, -169.0f, 75, {{25, .22f}}); cafe(w, -91.75f, -161.7f, 0, {{-128, .2f}, {-20, .16f}}); 
     { const float z = 41.18f; w.put("tb_cafe", {-94.2f, -138.76f, z}, .6f); w.put("tb_chair", {-94.35f, -139.66f, z}, 220 * PI / 180); w.put("tb_chair", {-95.2f, -139.55f, z}, 138 * PI / 180); }      // on the landing of Pulitzer Hall (b_pulitzer.cpp, terrace), which groundZ does not know
     // Terrace between International Affairs and East Campus as it is in September 2026: six sets in a column 5.2 m apart, five more towards the wall of East Campus, the last along it with a loose bench at its end.
-    // From the feet of tables and benches in sept 890, 894 to 912, 942, the pitch of each camera set by the foot of that wall; good to about .3 m, .6 m in the far row. The benches stand .9 m out, as people leave them.
-    for (At q : {At{212.1f, 15.25f, 90.5f}, {212.15f, 10.3f, 89}, {211.9f, 5.1f, 90.8f}, {211.6f, -.1f, 89.5f}, {212.0f, -5.4f, 91}, {212.25f, -11.3f, 90}, {222.3f, 10.05f, 91.5f}, {225.2f, 4.0f, 88.5f}, {226.8f, -2.35f, 90}, {226.0f, -5.5f, 89}, {231.35f, -10.9f, 1}}) picnic(w, q.x, q.y, q.deg, .90f);
+    // From the feet of tables and benches in sept 890, 894 to 912, 942, the pitch of each camera set by the foot of that wall; good to about .3 m, .6 m in the far row. The benches stand .9 to 1 m out (.97 lets one get up and walk away), as people leave them.
+    for (At q : {At{212.1f, 15.25f, 90.5f}, {212.15f, 10.3f, 89}, {211.95f, 5.18f, 90.8f}, {211.6f, -.1f, 89.5f}, {212.0f, -5.4f, 91}, {212.25f, -11.3f, 90}, {222.3f, 10.05f, 91.5f}, {225.2f, 4.0f, 88.5f}, {226.8f, -2.35f, 90}, {226.0f, -5.5f, 89}, {231.35f, -10.9f, 1}}) picnic(w, q.x, q.y, q.deg, .97f);
     put(w, "tb_pbench", 227.6f, -11.65f, 90);
     cafe(w, 178.95f, 2.5f, 20, {{-112, .24f}, {86, .30f}}); cafe(w, 178.6f, 8.2f, 65, {{-114, .22f}, {106, .30f}}); cafe(w, 182.8f, -4.45f, 40, {{178, .30f}, {-14, .18f}}); cafe(w, 196.9f, -4.45f, 10, {{-8, .24f}}); cafe(w, 170.55f, -3.60f, 0, {{-62, .14f}, {78, .34f}, {186, .06f}}); cafe(w, 170.80f, 4.62f, 20, {{8, .20f}, {100, .24f}});      // by the west wall, before and between the two stone benches (sept 844 to 850); on the east side of the court stand bins instead (942 to 954)
    
