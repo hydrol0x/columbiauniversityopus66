@@ -53,6 +53,30 @@ Useful in the environment: `KITCOUNT=1` which part of the kit made how many corn
 
 **Targets for a building**: up to 150,000 corners before the light and 300,000 after it, a pack of .3 to 3 MB, 20 MB on the graphics card. Low, about the grandest there is, takes 2.9 MB and 18 MB.
 
+## Photographs
+
+What a photograph shows beats every guess of the page in [interiors/](interiors/), also when the room is already modelled. Photographs are for looking at: never a texture, never in the repository (keep them in a scratch folder), and people in them are of no interest. Portraits, murals, posters and stained glass that may be protected are not copied; paint a composition of your own of the same kind, colours and place. After looking, correct the page: figures seen in a photograph are marked [P].
+
+Fetch with `tools/photo.sh URL FILE` and nothing else. It waits between requests and leaves a site alone that asks for it (exit 75: do something else, come back later). A site that refuses or wants a browser check is left in peace.
+
+| | |
+|---|---|
+| WikiCU (www.wikicu.com) | pages of nearly every building and room; the picture itself is the address of the preview without `/thumb` and without the last part |
+| Library of Congress | `https://www.loc.gov/pictures/search/?q=WORDS&fo=json&c=20`, field `image.full`; files on tile.loc.gov |
+| Landmark reports, registers | `https://s-media.nyc.gov/agencies/lpc/lp/1118.pdf` (Low; other numbers for others), npgallery.nps.gov/GetAsset/... |
+| Bwog | `https://bwog.com/?s=WORDS`: tours of libraries, dining halls and residences with many pictures |
+| Columbia's digital library | search and pages on dlc.library.columbia.edu; `https://dlc.library.columbia.edu/iiif/3/presentation/DOI/manifest` names `https://triclops.library.columbia.edu/iiif/2/standard/ID`, to which `/full/!1280,1280/0/default.jpg` belongs |
+| Exhibitions, floor plans | online-exhibitions.library.columbia.edu, library.columbia.edu |
+| Wikimedia Commons | pages on commons.wikimedia.org; pictures only as previews of the standard widths, `https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/NAME/1280px-NAME`; originals and the programming interface are refused |
+| Flickr | the page of a photograph names `https://live.staticflickr.com/..._b.jpg` |
+| ArchDaily, EverGreene | www.archdaily.com with images.adsttc.com; evergreene.com |
+
+These refuse programs: registrar, www, eventmanagement, www.housing, lernerhall and designconstruct (all .columbia.edu), collections.mcny.org.
+
+## Several at once
+
+Each building is a file of its own, so interiors are written side by side. Only three places are shared: the end of `src/inside_kit.*`, `src/inside_things.cpp` and the list of materials in `src/inside_mats.h` with `shaders/inside.frag`. What the kit lacks is added there at the end, small and of use to others, in a commit of its own that begins with "Kit:", and is sent to the common branch soon. Commit a pack (`assets/inside/*.pak`) when a building is finished, not after every bake: the history keeps each of them for ever.
+
 ## An interior
 
 ```cpp
