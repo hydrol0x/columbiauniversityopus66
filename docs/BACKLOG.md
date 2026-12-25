@@ -143,5 +143,10 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Marble Goetze bench: gap under the end, crude scroll. Iron hoop fence that stands in the walk. Fallen leaves as polygons.
 - Notice on Northwest Corner Building's glass still a grey board. Trailing leaves of the black planters are squares.
 - Butler's terrace: post of the emergency box without a foot, plain book returns, pale smear on the bricks.
+- Steps: dark lines along the nosings (a flat dark layer behind the joints came through where the edges are worn) and a black hairline just inside the edge of raised kerbs (the dirt of the joint drawn in the wrong place). Fixed in panes60, to be looked at.
+- Steps up to Low's portico: the first one stood twice as tall as the others, because the flight began a hand above the brick. Fixed in panes60: 26 equal risers. The survey says 24 of 0.152 m; the two too many belong to number 51.
+- Alma Mater: the granite block stood 0.16 m above the paving behind her, the strings beside her lay on the paving like planks. Fixed in panes60.
+- Head of the steps down to South Lawn: the sloping kerbs and the band of slabs had vanished when the flight was moved by 15 cm, a strip of brick lay in their place; the east pier stood 0.87 m too far out. Fixed in panes60.
+- Low's dome: the conductor was a black pipe with a cut end; now a thin line down to the gutter. Fixed in panes60.
 - Things that stand in odd places: tables over steps, lamps beside the middle of their piers, benches askew, over the whole map (`--clips OUT.txt` lists those that touch, lines "over" those that reach across a step).
 - LATER, wanted by the owner: the bed at the round north end of Uris Hall is bare earth and in reality a planted garden (tour 530, 532: small green plants in rows, stakes, low brick wall with a pale cap).
