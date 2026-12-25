@@ -301,7 +301,7 @@ int Renderer::programs(int k) {
         [&] { pDown = build("fs.vert", "down.frag"); pUp = build("fs.vert", "up.frag"); pLum = build("fs.vert", "lum.frag"); }, [&] { pPost = build("fs.vert", "post.frag"); pEye = build("fs.vert", "eye.frag"); pHud = build("hud.vert", "hud.frag"); }, [&] { pGlass = build("gbuffer.vert", "glass.frag", "#define KIND 0\n"); pStain = build("gbuffer.vert", "stain.frag", std::string("#define KIND 0\n") + (web || getenv("STAINALL") ? "#define ALLOUT\n" : "")); }, [&] { pMirror = build("fs.vert", "mirror.frag"); }};
     const int n = int(sizeof all / sizeof *all); if (k >= 0 && k < n) all[k](); return n;
 }
-void Renderer::shadowMaps() {      // four, or those of kept.cpp
+void Renderer::shadowMaps() {      // four, or those of sunmaps.cpp
     shadowLayers = sw(SW_KEPT) ? 9 : 4; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
     for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_REPEAT);
     for (int k = 0; k < shadowLayers; k++) { if (!shadowFbo[k]) glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
@@ -424,7 +424,7 @@ void Renderer::resize(int w, int h, float sc) {
     int bw = hw, bh = hh; for (int k = 0; k < 6; k++) { bw = std::max(2, bw / 2); bh = std::max(2, bh / 2); bloom[k] = gCan.float32 ? target(GL_R11F_G11F_B10F, bw, bh, GL_RGB, GL_FLOAT, true) : target(GL_RGBA16F, bw, bh, GL_RGBA, GL_HALF_FLOAT, true); fBloom[k] = fbo({bloom[k]}); } lumT = target(GL_RGBA16F, 64, 64, GL_RGBA, GL_HALF_FLOAT, true, true); fLum = fbo({lumT}); for (int k = 0; k < 2; k++) { eye[k] = target(GL_RG16F, 96, 54, GL_RG, GL_HALF_FLOAT, true); fEye[k] = fbo({eye[k]}); } haveLast = false; glWell("a change of size");
 }
 // ---- per frame --------------------------------------------------------------------
-// With the switch "kept" the maps lie round the walker instead: kept.cpp. Without it: four maps, each a square of whole texels round the part of the view it serves. The same point of the world always falls on the same texel, so while one walks about a map is kept: its texels stay where they are, only the
+// With the switch "kept" the maps lie round the walker instead: sunmaps.cpp. Without it: four maps, each a square of whole texels round the part of the view it serves. The same point of the world always falls on the same texel, so while one walks about a map is kept: its texels stay where they are, only the
 // strips that come into the square are drawn, over those that left it on the other side (the map is a torus, light.frag wraps). A tile more is drawn anew every frame, so that leaves in the wind and changes in
 // what stands there reach every part of the maps within 4, 9 and 16 frames; the nearest map is drawn whole each time. Stills draw everything.
 // Seen along the sunlight, the view is a wedge or a fan with the eye in it or before it. Lines round it in the square of a map (-1 to 1), with room for the reach of the softest shadow: light.frag looks for blockers up to 1.6 m aside.
@@ -473,7 +473,7 @@ void Renderer::shadows() {
         auto& t = casts[k]; const float* m = t.lamp < 0 ? F.shadow[t.map].m : t.part.m; const bool other = !k || casts[k - 1].layer != t.layer; if (other) glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[t.layer]); if (t.lamp < 0 && !t.moves) glViewport(t.vx, t.vy, N, N); else glViewport(t.x, t.y, t.w, t.h); if (!t.moves || other) { if (t.moves) glScissor(0, 0, N, N); else glScissor(t.x, t.y, t.w, t.h); glClear(GL_DEPTH_BUFFER_BIT); } /* a layer of what moves is emptied as a whole: then a chip with tiles need not read in what was there */ glScissor(t.x, t.y, t.w, t.h);
         if (!t.list.runs.n.empty()) { glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, m); glDisable(GL_CULL_FACE); glBindVertexArray(vaoSS && sw(SW_SLIM) ? vaoSS : vaoS); drawRuns(t.list.runs); }
         drawInst(t.list, pShI, [&](Prog& p) { glUniformMatrix4fv(p.u("uLVP"), 1, 0, m); if (&p == &pShI[2]) bind(0, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); });
-        if (t.squares) { vec4 q[6]; frustum(t.part, q); Distant::cast(*this, m, q, t.lamp < 0 && keptDue ? t.map - 3 : -1); } if (t.ready && (!t.moves || !t.people)) continue; casting = t.moves ? &t : nullptr;      // what moves has a layer of its own (kept.cpp)
+        if (t.squares) { vec4 q[6]; frustum(t.part, q); Distant::cast(*this, m, q, t.lamp < 0 && keptDue ? t.map - 3 : -1); } if (t.ready && (!t.moves || !t.people)) continue; casting = t.moves ? &t : nullptr;      // what moves has a layer of its own (sunmaps.cpp)
         castPeople(F.shadow[t.map], t.map); if (gQ.animals) birdsCast(*this, F.shadow[t.map], t.map), dogsCast(*this, F.shadow[t.map], t.map); casting = nullptr;
     }
     glDisable(GL_SCISSOR_TEST); glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);
