@@ -92,7 +92,8 @@ def fitting(d, l, short, thick):
     J = d['joints']; S, N, tree = skinned(d); v, w = l.v.copy(), np.asarray(l.w); k, c = pack.places(v); T = k[l.tri]; e = np.r_[T[:, :2], T[:, 1:], T[:, [2, 0]]]; arm = w[:, ARMS].sum(1); g, i = tree.query(v, 6); y = 1 / (g + .004); y /= y.sum(1, keepdims=True); n = (N[i] * y[..., None]).sum(1); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); h = (np.einsum('kij,kij->ki', v[:, None] - S[i], N[i]) * y).sum(1); less = np.zeros(len(v))
     for s, g_ in (('_l', 1), ('_r', -1)):
         a, b = J[ID['upperarm' + s]], J[ID['lowerarm' + s]]; L = np.linalg.norm(b - a); t = (v - a) @ (b - a) / L; side = v[:, 1] * g_ > .05; on = np.maximum(ease((arm - .35) / .3), ease((v[:, 2] - a[2] + .035) / .05)) * side * ease((np.abs(v[:, 1]) - .055) / .05)
-        cap = np.interp(t, [.0, .05, .12, .20, L], [.004, .006, .010, .015, .021]) if not short else np.interp(t, [.0, .05, .12, .20], [.004, .006, .011, .015]); less = np.maximum(less, np.clip(h - cap - thick, 0, .04) * on * (t < L + .03))
+        cap = np.interp(t, [.0, .05, .12, .20, L], [.004, .006, .010, .015, .021]) if not short else np.interp(t, [.0, .05, .12, .20], [.004, .006, .011, .015]); less = np.maximum(less, np.clip(h - cap - thick, 0, .04) * on * ease((L + .02 - t) / .05))
+        if not short: c_ = J[ID['hand' + s]]; L2 = np.linalg.norm(c_ - b); u = (v - b) @ (c_ - b) / L2 ** 2; cap = np.interp(u, [0, .35, .8, 1.], [.020, .021, .017, .012]); less = np.maximum(less, np.clip(h - cap - thick, 0, .04) * ease((arm - .5) / .3) * side * ease((u + .15) / .2))
     O = np.zeros((len(c), 3)); np.add.at(O, k, -n * less[:, None]); O /= c[:, None]
     for _ in range(3): M, C = np.zeros_like(O), np.zeros(len(O)); [(np.add.at(M, e[:, j], O[e[:, 1 - j]]), np.add.at(C, e[:, j], 1)) for j in (0, 1)]; O = np.where((C > 0)[:, None], .5 * O + .5 * M / np.maximum(C, 1)[:, None], O)
     v = v + O[k]
@@ -103,7 +104,7 @@ def fitting(d, l, short, thick):
 def calm(d, lods, short, loose=True):
     """loose cloth over the chest hangs from its highest places and does not follow every hollow between them; the collar of the neck lies even, and so do short sleeves"""
     from scipy.ndimage import gaussian_filter, maximum_filter
-    lods = [fitting(d, l, short, 0 if loose else .014) for l in lods]; J = d['joints']; nk = J[ID['neck_01']]; r = []; ys = np.arange(-.20, .201, .01); zs = np.arange(1.00, 1.46, .01); X = None
+    Sb, Nb, skin = skinned(d); lods = [fitting(d, l, short, 0 if loose else .014) for l in lods]; J = d['joints']; nk = J[ID['neck_01']]; r = []; ys = np.arange(-.20, .201, .01); zs = np.arange(1.00, 1.46, .01); X = None
     for l in lods:
         v, w = l.v.copy(), np.asarray(l.w); arm = w[:, ARMS].sum(1); k, c = pack.places(v); T = k[l.tri]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; e = np.r_[T[:, :2], T[:, 1:], T[:, [2, 0]]]; n = len(c); q = np.sort(e, 1); u, cnt = np.unique(q, axis=0, return_counts=True); rim = np.zeros(n, bool); rim[u[cnt == 1].ravel()] = True
         if X is None:      # the front of the chest as a map of heights
@@ -114,8 +115,8 @@ def calm(d, lods, short, loose=True):
         if len(lods[0].v) > 2 * len(l.v): m = m * .4
         for s_ in (.55, -.50) * 7:
             M = np.zeros((n, 3)); C = np.zeros(n); np.add.at(M, E[:, 0], P[E[:, 1]]); np.add.at(C, E[:, 0], 1); P += (M / np.maximum(C, 1)[:, None] - P) * (s_ * m * (C > 0))[:, None]
-        if short:      # its sleeves nearer to the arm
-            for s_ in ('_l', '_r'): a_, b_ = J[ID['upperarm' + s_]], J[ID['lowerarm' + s_]]; L = np.linalg.norm(b_ - a_); D = (b_ - a_) / L; t_ = (P - a_) @ D; near = P - a_ - np.outer(t_, D); side = (A > .4) * (np.sign(P[:, 1]) == np.sign(a_[1])); P -= near * (.14 * ease((t_ - .03) / .08) * ease((A - .4) / .3) * side)[:, None]
+        if short:      # the arm does not come through its sleeves
+            for s_ in ('_l', '_r'): a_, b_ = J[ID['upperarm' + s_]], J[ID['lowerarm' + s_]]; L = np.linalg.norm(b_ - a_); D = (b_ - a_) / L; t_ = (P - a_) @ D; near = P - a_ - np.outer(t_, D); side = (A > .4) * (np.sign(P[:, 1]) == np.sign(a_[1])); g_, i_ = skin.query(P); h_ = ((P - Sb[i_]) * Nb[i_]).sum(1); far_ = .009 if len(l.v) * 2 > len(lods[0].v) else .013 if len(l.v) * 8 > len(lods[0].v) else .017; P += Nb[i_] * (np.where(g_ < .05, np.clip(far_ - h_, 0, .03), 0) * side * ease((t_ - .05) / .05))[:, None]
         q = pack.Lod(P[k], l.uv, l.tri, l.w); q.shade = l.shade; r.append(q)
     return r
 def fall(d, lods, much=.62):
@@ -159,7 +160,7 @@ def hem(l, deep=.014, thick=.0035, slit=.16, open_=1e9):
     v2 = np.concatenate([v, v[ids] - x[K] * thick * .6 - y[K] * .0012, v[ids] - x[K] * (thick + .005) + y[K] * deep]); C, Nn, Wn = dense(r, False); tree = cKDTree(C)
     for _ in range(4):      # the inner side stays behind the outer one where the cloth is curved
         e, i_ = tree.query(v2[m + h:]); s_ = ((v2[m + h:] - C[i_]) * Nn[i_]).sum(1); v2[m + h:] -= Nn[i_] * np.where(e < .03, np.clip(s_ + .0025, 0, .01), 0)[:, None]
-    e, i_ = tree.query(v2[m + h:]); W2 = np.where((e < .02)[:, None], Wn[i_], np.asarray(l.w)[ids])      # and moves with what it lies behind
+    e, i_ = tree.query(v2[m + h:], 60); w0 = np.asarray(l.w)[ids]; same = np.abs(Wn[i_][..., ARMS].sum(2) - w0[:, None, ARMS].sum(2)) < .12; e = np.where(same, e, 9.); j_ = e.argmin(1); r_ = np.arange(h); W2 = np.where((e[r_, j_] < .02)[:, None], Wn[i_[r_, j_]], w0)      # and moves with what it lies behind
     q0, q1 = m + back[:len(rim)], m + back[len(rim):]; i, j = a[rim], b[rim]
     q = pack.Lod(v2, np.concatenate([l.uv, l.uv[ids], l.uv[ids]]), np.concatenate([t, np.stack([j, i, q0], 1), np.stack([j, q0, q1], 1), np.stack([q1, q0, q0 + h], 1), np.stack([q1, q0 + h, q1 + h], 1)]), np.concatenate([l.w, l.w[ids], W2])); q.shade = np.concatenate([s, np.full(h, .7), np.full(h, .3)]) * 255; print('   hem of', len(rim), 'edges,', shut, 'slits closed'); return q
 ARMS = [ID[b + s] for s in ('_l', '_r') for b in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand')]
