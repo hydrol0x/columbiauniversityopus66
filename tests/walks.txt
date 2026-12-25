@@ -318,32 +318,6 @@ route earl_schiff  -78.9 1.6 49.29  -80.45 3.7 49.29  127:2.6
 route earl_dodge  -80.0 .4 49.29  -96.6 .4 49.29  180:16.6
 route earl_corner  -76.4 2.1 54.36  -73.2 2.1 54.36  0:3.2
 route earl_broadway  -95.0 .4 45.76  -100.4 .4 45.6  180:5.4
-# Kent: through both doors into the Starr Library, over the balconies and the stair of the lobby (src/in_kent.cpp)
-route kent_in  86.27 -68.9 46.75  86.27 -78.9 46.98  270:10
-route kent_out  86.27 -78.9 46.98  86.27 -68.9 46.75  90:10
-route kent_gangway  112.24 -78.5 46.98  105.66 -78.5 46.98  90:4.95 180:6.58 270:4.95
-route kent_gangway_south  112.24 -82.7 46.98  105.66 -82.7 46.98  270:4.9 180:6.58 90:4.9
-route kent_gangway_west  67.14 -78.5 46.98  60.56 -78.5 46.98  90:4.95 180:6.58 270:4.95
-route kent_balcony  112.24 -78.5 46.98  113.45 -73.55 49.56  90:4.95 0:1.21
-route kent_nave  89 -78.9 46.98  115.6 -78.6 46.98  0:26.6 90:.3
-route kent_stair  81 -75.85 46.98  79.3 -73.9 51.68  180:7.1 90:1.95 0:5.4
-route kent_stair_down  79.3 -73.9 51.68  81 -75.85 46.98  180:5.4 270:1.95 0:7.1
-route kent_side_door  90.87 -68.9 46.75  90.87 -73.6 46.98  270:4.7
-# Avery: into the library, up to the balconies, up and down the winding stair, down to Wood Auditorium (src/in_avery.cpp)
-route avery_in  54.4 40.3 46.97  64.05 40.3 46.97  0:9.65
-route avery_out  62.6 40.3 46.97  54.4 40.3 46.97  180:8.2
-route avery_nave  61.4 40.3 46.97  61.4 60.9 46.97  90:20.6
-route avery_balcony  67.0 47.1 46.97  71.3 61.5 49.61  0:4.3 90:14.4
-route avery_balcony_down  71.3 61.5 49.61  66.6 61.5 46.97  180:4.7
-route avery_balcony_west  61.1 33.5 46.97  56.8 19.1 49.61  180:4.3 270:14.4
-route avery_up  59.4 41.4 46.97  56.6 43.4 53.0  90:3.4 105:1 120:.8 140:.8 160:.8 180:.7 200:.8 220:.8 240:.8 255:.8 270:1.6
-route avery_200  66.6 40.3 46.97  71.2 40.3 44.93  0:4.6
-route avery_wood  59.4 41.4 46.97  78.0 44.1 41.97  90:1.75 180:2.8 90:1.6 75:.8 55:.8 35:.8 15:.8 0:.5 345:.8 325:.8 305:.8 285:.8 270:1.6 0:2 90:.9 0:16.2
-route avery_wood_stage  78.0 43.4 41.97  94.0 41.8 39.72  270:1.6 0:16
-# St Paul's Chapel: to the altar and out (src/in_chapel.cpp)
-route chapel_nave  67.0 -.3 46.55  92.8 -.3 46.87  0:25.8
-route chapel_choir  88 -.3 46.55  99.6 -.3 47.03  0:11.6
-route chapel_leave  80 -.3 46.55  66 -.3 46.5  180:14
 # Uris: up the plaza stair through the doors to the lifts; by the black wall into the library, over its floor and up the stair on to the gallery, round the ring and back; from the hall up the stair to the second floor; along the passage to the sub shop and to the end of the cafe (src/in_uris.cpp)
 route uris_in  .3 62 46.4  .1 91.0 47.77  90:29 180:.2
 route uris_library  -6.8 91.5 47.77  -9.4 114.0 47.77  90:15 135:3.7 90:11.6
@@ -352,40 +326,3 @@ route uris_ring  20.11 124.06 51.35  -19.67 125.84 51.35  87.6:1.79 92.7:1.79 97
 route uris_floor2  8.2 84.0 47.77  13.4 84.0 51.55  0:2.6 90:5.2 0:2.6 270:5.4
 route uris_cafe  7.6 79.3 47.77  29.6 100.5 47.77  0:21.9 90:21.2
 route uris_out  .7 74 47.77  .7 64.0 46.5  270:10
-# Philosophy: lobby, stair to the mezzanine and back, passage to the lounge (src/in_philosophy.cpp)
-route philosophy_in  97.6 -39.7 46.3  104.6 -39.7 46.27  0:7
-route philosophy_out  104.6 -39.7 46.27  97.6 -39.7 46.3  180:7
-route philosophy_stair  103 -39.7 46.27  108.6 -37.3 50.33  0:12.8 90:2.4 180:7.2
-route philosophy_stair_down  108.6 -37.3 50.33  105.8 -39.7 46.27  0:7.2 270:2.4 180:10
-route philosophy_stair_south  103 -39.7 46.27  108.6 -42.1 50.33  0:12.8 270:2.4 180:7.2
-route philosophy_lounge  103.4 -38.5 46.27  103.4 -28.6 46.27  90:9.9
-route philosophy_lounge_back  103.4 -28.6 46.27  103.4 -38.5 46.27  270:9.9
-# Buell: both doors, both galleries, the stair to the salon and back (src/in_buell.cpp)
-route buell_in  58.07 -20.8 46.7  58.07 -27.4 46.74  270:6.6
-route buell_out  58.07 -27.4 46.74  58.07 -20.8 46.4  90:6.6
-route buell_east  58.8 -27.4 46.74  63.6 -27.4 46.74  0:4.8
-route buell_ross  59.35 -27.4 46.74  59.35 -32.6 46.74  270:5.2
-route buell_south_door  58.1 -46 46.4  58.1 -41 46.74  90:5
-route buell_south_out  58.1 -41 46.74  58.1 -46 46.4  270:5
-route buell_stair  55.33 -25.3 46.74  63.4 -27.4 51.05  270:4.3 0:1.18 90:5 0:3 270:2.8 0:3.9
-route buell_stair_down  63.4 -27.4 51.05  55.33 -25.3 46.74  180:3.9 90:2.8 180:3 270:5 180:1.18 90:4.3
-route buell_dining  64.1 -36 51.05  64.1 -38.4 51.05  270:2.4
-# Schermerhorn: lobby, up one flight and down the other, lecture hall 501 to its highest row (src/in_schermerhorn.cpp)
-route schermerhorn_in  86.78 72.6 46.78  86.78 83.4 46.78  90:10.8
-route schermerhorn_out  86.78 83.4 46.78  86.78 72.6 46.78  270:10.8
-route schermerhorn_stair  93.0 77 46.78  86.78 81.7 49.48  90:1.74 180:6.22 90:2.96
-route schermerhorn_stair_down  86.78 81.7 49.48  80.56 77 46.78  270:2.96 180:6.22 270:1.74
-route schermerhorn_501  83.45 83 46.78  83.45 88.6 46.95  90:5.6
-route schermerhorn_501_back  83.45 88.6 46.95  83.45 83 46.78  270:5.6
-route schermerhorn_501_row  87.9 100.4 46.78  91.0 105.4 49.4  58:5.9
-route schermerhorn_501_down  91.0 105.4 49.4  87.9 100.4 47.1  238:5.9
-# Fayerweather: both doors, both stairs, the corridor between and room 310 (src/in_fayerweather.cpp)
-route fayerweather_in  97.4 50.5 46.3  103.4 50.5 46.36  0:6
-route fayerweather_out  103.4 50.5 46.36  97.4 50.5 46.3  180:6
-route fayerweather_south_in  97.4 30.29 46.3  103.4 30.29 46.36  0:6
-route fayerweather_stair  104 51.9 46.36  107.2 49.05 52.6  0:12.2 270:2.85 180:9
-route fayerweather_stair_down  107.2 49.05 52.6  104 51.9 46.36  0:9 90:2.85 180:12.2
-route fayerweather_stair_south  104 28.9 46.36  107.2 31.7 52.6  0:12.2 90:2.8 180:9
-route fayerweather_corridor  109.15 49.6 46.36  109.15 30.3 46.36  270:19.3
-route fayerweather_310  103.6 50.5 46.36  103.6 56 46.36  90:5.5
-route fayerweather_310_back  103.6 56 46.36  103.6 50.5 46.36  270:5.5
