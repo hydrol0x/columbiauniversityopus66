@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."; mkdir -p build-web/o build-web/site
 python3 tools/check_shaders.py
 # what makes buildings, trees and streets stays at home; of the files that are named so, these also take part in the walk
 KEEP="area_traffic area_vehicles area_riverside area_riders area_shades b_chapel_inside"
-LIST=$(for f in src/*.cpp third_party/meshoptimizer/*codec.cpp; do n=$(basename "$f" .cpp); case "$n" in b_*|area_*) case " $KEEP " in *" $n "*) echo "$f";; esac;; flora_lawns|masonry_test|surface_test) ;; *) echo "$f";; esac; done)
+LIST=$(for f in src/*.cpp third_party/meshoptimizer/*codec.cpp; do n=$(basename "$f" .cpp); case "$n" in b_*|area_*) case " $KEEP " in *" $n "*) echo "$f";; esac;; flora_lawns|masonry_test|pushplates|surface_test) ;; *) echo "$f";; esac; done)
 CXX="em++"; command -v ccache > /dev/null && CXX="ccache em++"
 FLAGS="-std=c++17 -O3 -ffast-math -msimd128 -Isrc -Ithird_party"
 for f in $LIST; do o=build-web/o/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find src third_party -name '*.h' -newer "$o" | head -1)" ]; then echo "$f"; fi; done |
