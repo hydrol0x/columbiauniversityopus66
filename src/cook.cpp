@@ -322,7 +322,7 @@ namespace {
 // reach: metres round the eye in which the still world is there in full, farther off one that is right from there (nearby.cpp); gate: what stands within so many metres of the gate is there when one comes in, the rest follows
 // fine: the finer versions of a thing are asked for within this share of their range, for a small picture needs them later (Renderer::choose, lodPx); begin: and so the coarser ones begin sooner
 struct Lean { float half; bool corners; float range, few, reach, gate, fine, begin; };
-const Lean kLean[3] = {{.00067f, false, .9f, .7f, 64, 90, .85f, .8f}, {.00050f, true, .9f, .7f, 110, 90, .85f, 1}, {.00036f, true, 1, 1, 180, 120, 1, 1}};
+const Lean kLean[3] = {{.00067f, false, .9f, .7f, 64, 90, .85f, .8f}, {.00050f, true, 1, .7f, 110, 90, .85f, 1}, {.00036f, true, 1, 1, 180, 120, 1, 1}};
 }
 // Bars and boards, most of what windows, railings and furniture are made of: a loose piece thinner than `thin` one way becomes two triangles, if it fills its outline or is thin the other way as well. What lies flat keeps its upper side.
 static void boards(const Bvh& b, const std::vector<uint32_t>& C, std::vector<uint8_t>& set, float thin, float crumb, std::vector<vec3>& V, std::vector<uint32_t>& ID, uint8_t soft, uint8_t done) {

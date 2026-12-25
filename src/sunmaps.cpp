@@ -1,4 +1,4 @@
-// The sun's shadow maps, kept round the walker (switch "kept"). Five squares, each some two and a half times as wide as the one before, lie round the eye in the plane across the sunlight. They do not turn with the view, so looking about draws nothing anew.
+// The sun's shadow maps, kept round the walker (switch "kept"). Five squares, each two to three times as wide as the one before, lie round the eye in the plane across the sunlight. They do not turn with the view, so looking about draws nothing anew.
 // What stands is drawn once, where it comes into a square: a map is a torus of 16 x 16 tiles (light.frag wraps), a new row of them goes over the one that was left behind. Rows wait in a queue, for what one frame may draw is limited; the
 // rim that is not read (USE) is there for the wait, and F.held ends the reading where a tile is missing all the same. With what is left over the tiles are drawn again in turn, for leaves in the wind and the sun on its way.
 // What moves (cars, people, animals, near by the crowns that sway) lies in layers of its own beside them, drawn anew with the same rulers: light.frag takes the nearest of the depths, as if all were in one map.
@@ -14,8 +14,10 @@
 #include <cstring>
 namespace {
 constexpr int G = 16, MAPS = Renderer::KEPT; typedef long L;      // tiles along each side
-constexpr float SIDE[MAPS] = {15, 36, 84, 182, 750}, USE = .875f, BLEND = .08f;      // metres from the middle to the side; the share of it that is read round the eye; and the share over which one map passes into the next
-constexpr float FROM[MAPS] = {0, 18, 43, 117, 320};      // everything in a map has the version made for this distance, wherever one stood when it was drawn
+// metres from the middle to the side. Each map is so wide that its texels are no wider than those of the four cascades that follow the view, wherever one looks: 2 cm to 25 m, 6 to 90, 22 to 300 on tier 2 (shadowsOf in quality.cpp: 3072 of them), and the same on the other tiers beside the cascades they had
+constexpr float SIDES[3][MAPS] = {{13, 25, 82, 279, 750}, {14, 28, 90, 310, 750}, {14, 31, 100, 338, 750}}, USE = .875f, BLEND = .08f;      // USE: the share of it that is read round the eye; BLEND: the share over which one map passes into the next
+float side(int c) { return SIDES[tierNow()][c]; }
+float from(int c) { return c ? side(c - 1) * USE : 0; }      // everything in a map has the version made for this distance, where it begins to be read, wherever one stood when it was drawn
 constexpr float TOWARDS = 1350, AWAY = 1050, SLACK = 450;      // metres along the light, and how far one may go along it before the map is laid anew
 constexpr float TURN[MAPS] = {3.5e-4f, 6e-4f, 8e-4f, 1.2e-3f, 2e-3f}, JUMP = 8.7e-3f;      // the sun has moved so far (radians) that a map is due again, tile by tile: less than a texel at its rim, less than half of one below a roof; so far that it is laid anew at once
 constexpr float SMALL[MAPS] = {0, 0, 3, 3, 4.5f}, FINE = 692;      // things that reach less than so many texels cast nothing there; a version will do that was made for a distance of so many texels, where a pixel of the picture is as wide as one of them (Renderer::lodPx: 720 lines at 55 degrees)
@@ -38,7 +40,7 @@ void Renderer::placeKept(const Camera& cam) {
     // Another season, or a sun that runs: one map a frame is laid anew, the one that is most wrong; until then each goes on with the light it was drawn by.
     int first = -1; float worst = 0; for (int c = 0; c < MAPS; c++) { auto& K = kept[c]; if (!K.ok) continue; const float off = length(now - K.sun), z = (K.v * vec4{cam.p.x, cam.p.y, cam.p.z, 1}).z, w = K.old || std::fabs(z) > SLACK ? 100.f - c : off > JUMP ? off * (c < 1 ? 3.f : c < 2 ? 2.f : 1.f) : 0.f; if (w > worst) worst = w, first = c; }
     for (int c = 0; c < MAPS; c++) {
-        auto& K = kept[c]; const float r = SIDE[c], step = 2 * r / G;
+        auto& K = kept[c]; const float r = side(c), step = 2 * r / G;
         K.whole = K.ok && c == first; if (all || !K.ok || c == first) { K.v = lookDir(cam.p, now * -1.f, {0, 0, 1}); K.sun = now; K.ok = true; K.old = false; K.ox = K.oy = -G / 2; K.aim++; K.aimed = clock; for (auto& t : K.tile) t.ok = false; }
         else if (length(now - K.sun) > TURN[c]) { bool done = true; for (auto& t : K.tile) done &= !t.ok || t.aim == K.aim; if (done) { K.v = K.v * about(cam.p, now, K.sun); K.sun = now; K.aim++; K.aimed = clock; } }      // turned round the eye: nothing there moves, at the rim it is less than a texel until all tiles have been drawn again
         const vec4 q = K.v * vec4{cam.p.x, cam.p.y, cam.p.z, 1}; auto follow = [&](L& o, float x) { if (std::fabs(x / step - float(o + G / 2)) > .75f) o = L(std::floor(x / step + .5f)) - G / 2; }; follow(K.ox, q.x); follow(K.oy, q.y);
@@ -46,7 +48,7 @@ void Renderer::placeKept(const Camera& cam) {
     }
 }
 void Renderer::spoil(vec3 lo, vec3 hi) {      // something else stands there now
-    const bool everywhere = lo.x < -1e8f; for (int c = 0; c < MAPS; c++) { auto& K = kept[c]; const float step = 2 * SIDE[c] / G; vec2 a{-1e9f, -1e9f}, b{1e9f, 1e9f}; if (!everywhere) { a = {1e9f, 1e9f}; b = {-1e9f, -1e9f}; for (int k = 0; k < 8; k++) { const vec4 q = K.v * vec4{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y, k & 4 ? hi.z : lo.z, 1}; a = {std::min(a.x, q.x), std::min(a.y, q.y)}; b = {std::max(b.x, q.x), std::max(b.y, q.y)}; } }
+    const bool everywhere = lo.x < -1e8f; for (int c = 0; c < MAPS; c++) { auto& K = kept[c]; const float step = 2 * side(c) / G; vec2 a{-1e9f, -1e9f}, b{1e9f, 1e9f}; if (!everywhere) { a = {1e9f, 1e9f}; b = {-1e9f, -1e9f}; for (int k = 0; k < 8; k++) { const vec4 q = K.v * vec4{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y, k & 4 ? hi.z : lo.z, 1}; a = {std::min(a.x, q.x), std::min(a.y, q.y)}; b = {std::max(b.x, q.x), std::max(b.y, q.y)}; } }
         for (auto& t : K.tile) if (t.ok && float(t.i + 1) * step > a.x && float(t.i) * step < b.x && float(t.j + 1) * step > a.y && float(t.j) * step < b.y) t.spoilt = true; }
 }
 // Placed things by squares of 64 m, those that are seen from farthest first; without vehicles, which move
@@ -58,7 +60,7 @@ void Renderer::keptIndex() {
 }
 // What throws a shadow into a part of map c (pl: its planes; more: further ones). what: 0 all that stands, without the crowns that lie apart; 1 cars under way; 2 those crowns; 3 both
 void Renderer::casters(std::vector<Pick>& out, int c, const vec4 pl[6], const std::vector<vec4>& more, int what) const {
-    const bool apart = c < APART, melted = !what && c > 2 && Distant::on(); const float by = instRange * gQ.detail, d = FROM[c], tx = 2 * SIDE[c] / shadowSize, fit = c || tierNow() < 1 ? tx * FINE : 0; static thread_local std::vector<int8_t> of; of.assign(pg.size(), -2);
+    const bool apart = c < APART, melted = !what && c > 2 && Distant::on(); const float by = instRange * gQ.detail, d = from(c), tx = 2 * side(c) / shadowSize, fit = c || tierNow() < 1 ? tx * FINE : 0; static thread_local std::vector<int8_t> of; of.assign(pg.size(), -2);
     auto version = [&](size_t k) { auto& P = world->protos[k]; const int least = c ? std::max(P.shadowLod, P.wideLod) : P.shadowLod; const bool plant = P.foliage || P.tree; if (!P.shadow || least >= P.nlod || !live[k] || pg[k].R < SMALL[c] * tx || (plant && (!crowns || (crowns > 1 && (P.radius > 2.f) != (crowns == 2)))) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon()) || (!P.vehicle && (apart && plant && pg[k].R > SWAYS) != (what > 1))) return -1;
         int l = least; while (l < P.nlod && d > P.dist[l] * by) l++; if (l >= P.nlod) return -1; while (l < P.nlod - 1 && fit > P.dist[l]) l++; return pg[k].count[l] ? l : -1; };
     auto ask = [&](const Placed& o) {
@@ -81,8 +83,8 @@ void Renderer::keptLists(const Camera& cam) {
     bool again[4]; for (int g = 0; g < 4; g++) { const int n = g < 3 ? gQ.nearEvery : 4 * std::max(1, gQ.tileEvery); again[g] = jump || n < 2 || (frameNo + (g > 0)) % n == 0; for (int c = g < 3 ? g : MAPS; c < (g < 2 ? g + 1 : g < 3 ? MAPS : MAPS + 1); c++) { auto& O = keptOn[c]; again[g] |= !O.ok || memcmp(&O.m, &F.shadow[g < 3 ? c : 1], sizeof(mat4)) || dot(O.dir, ahead) < .9945f || length(O.at - cam.p) > 1.2f; } }
     for (int c = 0; c < MAPS + 1; c++) {
         const bool wood = c == MAPS; const int m = wood ? 1 : c, group = wood ? 3 : std::min(c, 2); auto& O = keptOn[c]; if (!again[group]) { if (wood) F.wrap[1].w = O.mark; else F.move[c] = O.move; continue; }
-        const vec4 e = F.shadow[m] * vec4{cam.p.x, cam.p.y, cam.p.z, 1}; const float r = SIDE[m]; const bool holds = wood || gQ.nearEvery > 1;
-        const float in = m ? std::max(0.f, (SIDE[m - 1] * USE * (1 - 2 * BLEND) - 1.7f) / r) : -1.f; auto& t = next(); t.map = m; t.moves = true; t.people = !wood; t.eye = {e.x, e.y, USE + (holds ? 2.9f : 1.7f) / r, wood ? -1.f : in}; const auto fan = viewFan(cam, F.shadow[m], r, holds ? 1.35f : 1.01f); if (!wood) F.move[c] = {0, 0, 0, 0}, keptFan[c] = fan;
+        const vec4 e = F.shadow[m] * vec4{cam.p.x, cam.p.y, cam.p.z, 1}; const float r = side(m); const bool holds = wood || gQ.nearEvery > 1;
+        const float in = m ? std::max(0.f, (side(m - 1) * USE * (1 - 2 * BLEND) - 1.7f) / r) : -1.f; auto& t = next(); t.map = m; t.moves = true; t.people = !wood; t.eye = {e.x, e.y, USE + (holds ? 2.9f : 1.7f) / r, wood ? -1.f : in}; const auto fan = viewFan(cam, F.shadow[m], r, holds ? 1.35f : 1.01f); if (!wood) F.move[c] = {0, 0, 0, 0}, keptFan[c] = fan;
         const mat4& M = F.shadow[m]; static std::vector<vec4> more; more.clear(); for (vec3 n : fan) more.push_back({n.x * M.at(0, 0) + n.y * M.at(1, 0), n.x * M.at(0, 1) + n.y * M.at(1, 1), n.x * M.at(0, 2) + n.y * M.at(1, 2), n.x * M.at(0, 3) + n.y * M.at(1, 3) + n.z});
         vec4 pl[6]; frustum(M, pl); for (int k = 0; k < 4; k++) { const float s = k & 1 ? -1.f : 1.f; pl[k].w = M.at(3, 3) * t.eye.z + s * (M.at(k / 2, 3) - (k < 2 ? e.x : e.y)); }      // round the eye, not the whole square
         if (things) { casters(t.list.pick, m, pl, more, wood ? 2 : c ? 1 : 3); if (c && !wood) t.list.pick.erase(std::remove_if(t.list.pick.begin(), t.list.pick.end(), [&](const Pick& p) { const vec3 q = (p.r->lo + p.r->hi) * .5f; const vec4 u = M * vec4{q.x, q.y, q.z, 1}; const float R = length(p.r->hi - p.r->lo) * .5f / r; return std::fabs(u.x - e.x) + R < t.eye.w && std::fabs(u.y - e.y) + R < t.eye.w; }), t.list.pick.end()); }
@@ -93,7 +95,7 @@ void Renderer::keptLists(const Camera& cam) {
     }
     // tiles from i0, j0 up to before i1, j1, all within one turn of the torus; -1: they would have been too much
     auto draw = [&](int c, L i0, L j0, L i1, L j1, double room) {
-        auto& K = kept[c]; const float step = 2 * SIDE[c] / G, tx = step / S; const L a = down(i0, G) * G, b = down(j0, G) * G; auto& t = next(); t.map = t.layer = c; t.vx = int(K.ox - a) * S; t.vy = int(K.oy - b) * S; t.x = int(i0 - a) * S; t.y = int(j0 - b) * S; t.w = int(i1 - i0) * S; t.h = int(j1 - j0) * S; t.part = ortho(i0 * step - tx, i1 * step + tx, j0 * step - tx, j1 * step + tx, -TOWARDS, AWAY) * K.v; vec4 pl[6]; frustum(t.part, pl); static const std::vector<vec4> none;
+        auto& K = kept[c]; const float step = 2 * side(c) / G, tx = step / S; const L a = down(i0, G) * G, b = down(j0, G) * G; auto& t = next(); t.map = t.layer = c; t.vx = int(K.ox - a) * S; t.vy = int(K.oy - b) * S; t.x = int(i0 - a) * S; t.y = int(j0 - b) * S; t.w = int(i1 - i0) * S; t.h = int(j1 - j0) * S; t.part = ortho(i0 * step - tx, i1 * step + tx, j0 * step - tx, j1 * step + tx, -TOWARDS, AWAY) * K.v; vec4 pl[6]; frustum(t.part, pl); static const std::vector<vec4> none;
         if (things) casters(t.list.pick, c, pl, none, 0); arrange(t.list, t.list.pick, nullptr); t.squares = still && Distant::on(); /* into the first three maps only those whose full version is not there */ if (still && !(t.squares && c > 2)) for (auto& o : cells) if (seen(pl, o.lo, o.hi)) for (int k = o.first; k < o.last; k++) if (seen(pl, chunks[size_t(k)].lo, chunks[size_t(k)].hi)) t.list.runs.add(chunks[size_t(k)]);
         bool leafy = false; for (auto& p : t.list.pick) leafy |= (world->protos[p.proto].foliage || world->protos[p.proto].tree) && pg[p.proto].R > SWAYS; const double n = weigh(t); if (n > room) return -1.; nCast++; left -= n; spent += n; for (L j = j0; j < j1; j++) for (L i = i0; i < i1; i++) K.tile[slot(i, j)] = {i, j, true, false, leafy, K.aim, now}; return n; };
     auto missing = [&](const KeptMap& K, L i, L j) { auto& t = K.tile[slot(i, j)]; return !t.ok || t.i != i || t.j != j; }; int made = 0;
@@ -101,9 +103,9 @@ void Renderer::keptLists(const Camera& cam) {
     for (bool stop = false; !stop;) {
         int c = -1; L bi = 0, bj = 0; float soon = 1e9f; bool must = false;
         for (int m = 0; m < MAPS; m++) {
-            auto& K = kept[m]; const float step = 2 * SIDE[m] / G; const vec4 q = K.v * vec4{cam.p.x, cam.p.y, cam.p.z, 1}; float best = 1e9f; L x = 0, y = 0;
+            auto& K = kept[m]; const float step = 2 * side(m) / G; const vec4 q = K.v * vec4{cam.p.x, cam.p.y, cam.p.z, 1}; float best = 1e9f; L x = 0, y = 0;
             for (L j = K.oy; j < K.oy + G; j++) for (L i = K.ox; i < K.ox + G; i++) if (missing(K, i, j)) if (const float d = std::max(std::fabs(i + .5f - q.x / step), std::fabs(j + .5f - q.y / step)) - .5f; d < best) best = d, x = i, y = j;
-            if (best > 1e8f) continue; const bool now_ = jump || best < USE * .5f * (G / 2); if (const float metres = now_ ? -1e6f + m : best * step - USE * SIDE[m]; metres < soon) soon = metres, c = m, bi = x, bj = y, must = now_; }
+            if (best > 1e8f) continue; const bool now_ = jump || best < USE * .5f * (G / 2); if (const float metres = now_ ? -1e6f + m : best * step - USE * side(m); metres < soon) soon = metres, c = m, bi = x, bj = y, must = now_; }
         if (c < 0 || (must && !jump && !kept[c].whole && spent > 3e6)) break; auto& K = kept[c]; const L i0 = std::max(K.ox, down(bi, G) * G), i1 = std::min(K.ox + G, (down(bi, G) + 1) * G), j0 = std::max(K.oy, down(bj, G) * G), j1 = std::min(K.oy + G, (down(bj, G) + 1) * G), most = must ? G : K.run; L a0 = bi, a1 = bi + 1, b0 = bj, b1 = bj + 1;
         auto free = [&](L x0, L x1, L y0, L y1) { for (L j = y0; j < y1; j++) for (L i = x0; i < x1; i++) if (!missing(K, i, j)) return false; return true; }; auto wide = [&] { while (a1 - a0 < most) { if (a1 < i1 && free(a1, a1 + 1, b0, b1)) a1++; else if (a0 > i0 && free(a0 - 1, a0, b0, b1)) a0--; else break; } }; auto tall = [&] { while (b1 - b0 < most) { if (b1 < j1 && free(a0, a1, b1, b1 + 1)) b1++; else if (b0 > j0 && free(a0, a1, b0 - 1, b0)) b0--; else break; } };
         if ((bi + 1 < i1 && missing(K, bi + 1, bj)) || (bi > i0 && missing(K, bi - 1, bj))) wide(), tall(); else tall(), wide();
@@ -113,7 +115,7 @@ void Renderer::keptLists(const Camera& cam) {
     // Tiles whose turn it is again: those that are spoilt, those that the leaves in the wind have left behind (where they are seen), those drawn with the sun of a while ago
     keptRoom = std::clamp(keptRoom + W.steady * slower - spent, -2. * W.most, double(W.most)); const bool blows = accum < 0 && !this->still && F.wind.z > .02f;
     for (int n = 0; n < 8 && accum < 0 && keptRoom > 0; n++) {
-        int bc = -1; L bi = 0, bj = 0; float late = 1; for (int c = 0; c < MAPS; c++) { auto& K = kept[c]; const vec4 e = F.shadow[c] * vec4{cam.p.x, cam.p.y, cam.p.z, 1}; const float in = c ? SIDE[c - 1] * USE * (1 - 2 * BLEND) / SIDE[c] : 0; const bool sways = blows && c == APART;
+        int bc = -1; L bi = 0, bj = 0; float late = 1; for (int c = 0; c < MAPS; c++) { auto& K = kept[c]; const vec4 e = F.shadow[c] * vec4{cam.p.x, cam.p.y, cam.p.z, 1}; const float in = c ? side(c - 1) * USE * (1 - 2 * BLEND) / side(c) : 0; const bool sways = blows && c == APART;
             for (L j = K.oy; j < K.oy + G; j++) for (L i = K.ox; i < K.ox + G; i++) { auto& t = K.tile[slot(i, j)]; if (missing(K, i, j)) continue; float l = t.spoilt ? 20.f : t.aim != K.aim ? 1.01f + 4 * float(now - K.aimed) : 0; if (sways && t.leafy) { const float x = (float(i - K.ox) + .5f) * 2 / G - 1, y = (float(j - K.oy) + .5f) * 2 / G - 1, w = 1.f / G; if (std::max(std::fabs(x - e.x), std::fabs(y - e.y)) + w > in) { bool on = true; for (auto& f : keptFan[c]) on &= f.x * x + f.y * y + f.z > -1.5f * w; if (on) l = std::max(l, float(now - t.born) / EVERY); } } if (l > late) late = l, bc = c, bi = i, bj = j; } }
         if (bc < 0) break; auto& K = kept[bc]; const L u = K.unit, i0 = std::max(K.ox, down(bi, u) * u), j0 = std::max(K.oy, down(bj, u) * u), i1 = std::min(K.ox + G, (down(bi, u) + 1) * u), j1 = std::min(K.oy + G, (down(bj, u) + 1) * u); bool whole = true; for (L j = j0; j < j1; j++) for (L i = i0; i < i1; i++) whole &= !missing(K, i, j);
         const double was = spent, room = made || (whole && K.unit > 2) ? left : 1e18, k = whole ? draw(bc, i0, j0, i1, j1, room) : draw(bc, bi, bj, bi + 1, bj + 1, room); if (k < 0) { K.unit = 2;      /* not less: a tree that reaches into a piece is drawn whole for it, however small it is */ if (made) break; continue; } if (whole && k < W.most * .12) K.unit = 4; made++; keptRoom -= spent - was;

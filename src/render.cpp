@@ -319,7 +319,7 @@ int Renderer::programs(int k) {
     const int n = int(sizeof all / sizeof *all); if (k >= 0 && k < n) all[k](); return n;
 }
 void Renderer::shadowMaps() {      // four, or those of sunmaps.cpp
-    shadowLayers = sw(SW_KEPT) ? 9 : 4; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    shKey = -1; /* there is nothing in them */ shadowLayers = sw(SW_KEPT) ? 9 : 4; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
     for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_REPEAT);
     for (int k = 0; k < shadowLayers; k++) { if (!shadowFbo[k]) glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
 }
