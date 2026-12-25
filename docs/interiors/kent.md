@@ -1,6 +1,8 @@
 # Kent Hall with the C. V. Starr East Asian Library (BIN 1082159) - interior (src/in_kent.cpp)
 Box x 55.1..117.7, y -88.9..-68.3, z 39.9..71.8; brick planes x 55.1..117.7, y -88.86..-72.33 [M]. McKim, Mead & White, opened 31 Oct 1910 for the Law School (till 1961). [P] seen in a photograph, [D] documented, [M] measured in src/b_kent.cpp, [E] estimated from photographs against [M], [G] guess.
 
+[P, bwog 2017/02] carpet very dark brownish grey; the windows' ground is upright quarries with narrow strips and small squares between, not scales.
+
 ## 1. Floors
 | floor | z | outside | use |
 |---|---|---|---|
