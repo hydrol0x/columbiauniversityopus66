@@ -157,6 +157,8 @@ If a white room still looks grey, it is the room: Mudd's white card was white al
 
 ### Things
 
+`src/in_used.h` holds what makes a room look used: `used()` lays laptops, cups and papers before the seats of a table, `bagAt()`, `coatOn()`, `papers()`, and `frontPage()`, a framed newspaper of our own. Keep the ways of `tests/walks.txt` free of tables. Books are bound in `look::CLOTH.args(1, 0)`, the fine weave.
+
 Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool", {8, 25, 1e9f}, [&](int lod) { ... });` models it round its foot, front towards -y, once for each distance (up to 8 m, 25 m, beyond), with `k.block(lo, hi)` for what one bumps into; `k.put(id, place, yaw, scale, tint)` sets it down. A look `.dyed()` takes the tint of the copy. `k.model("alma_mater")` makes a thing of a model in `assets/models`; its third argument may change or drop corners (`bust()` in `in_low.cpp` makes a bust of a statue). Copies are cheap, their models are not: 5,000 corners for something seen from half a metre, 500 from 10 m on.
 
 `KITCOUNT=1` shows where corners go. The usual culprits are arches in many steps, coffers with many steps to their profile, and carved models.
