@@ -3,7 +3,7 @@
 How the browser version, its accounts and its multiplayer fit together. This file is the contract between the parts: change it together with the code.
 
     web/        page: menu, avatar from a photograph, network client, name tags, player list, touch controls (plain ES modules, no bundler)
-    src/online.cpp   the engine's side: other players, characters whose player has logged out, name tags, input from the page
+    src/online.cpp   the engine's side: other players, characters whose player has logged out (src/stroll.cpp), name tags, input from the page
     server/     one Cloudflare Worker with one SQLite Durable Object: accounts, faces, positions
     tools/web_build.sh   builds the site into build-web/site (static files; every path relative, so it can live under /columbia/)
 

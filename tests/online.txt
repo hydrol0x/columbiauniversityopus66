@@ -1,0 +1,25 @@
+online clock 1766660400
+online crowd 60
+online act 1 -4 -84 0 w {"v":1,"body":6,"hair":0,"hairC":"2a2422","skin":"c08a6a","height":1.05,"outfit":1,"wear":["hood","bag"],"top":"222a3e","legs":"1b1c1f","shoes":"c9c6be"}
+online act 2 6 -80 180 f {"v":1,"body":2,"hair":1,"hairC":"3a2820","skin":"d8a888","height":0.95,"outfit":0,"low":1,"wear":["sling"],"top":"a81c2c","legs":"45608a","shoes":"222224"}
+online act 3 0 -76 270 r {"v":1,"body":5,"hair":0,"hairC":"1c1818","skin":"6a4632","height":1.06,"outfit":2,"wear":["muffs"],"top":"3c4046","legs":"1b1c1f"}
+online act 4 3 -86 90 j {"v":1,"body":3,"hair":0,"hairC":"8a6a48","skin":"e0b49a","height":0.93,"outfit":1,"wear":["coat","scarf","tote"],"top":"9c8262","legs":"1b1c1f"}
+online act 5 -3 -88 60 - {"v":1,"body":0,"hairC":"2a2422","skin":"b98a6c","height":1.0,"outfit":1,"wear":["hood","bag"],"top":"3f604c","legs":"45608a","shoes":"c9c6be"}
+online act 6 1 -89 100 c {"v":1,"body":7,"hair":0,"hairC":"8a8684","skin":"c89a7c","height":1.0,"outfit":0,"wear":["jacket"],"top":"e4e2dc","skirt":"4c678c","legs":"6f8fb8"}
+a1 overcast 0 -96 1.7 90 -2 62
+a2 overcast 12 -100 6 120 -14 62
+online wait 20
+a3 overcast 0 -96 1.7 90 -2 62
+b1 overcast 0 -112 2.0 270 -3 62
+b2 overcast -30 -100 2.2 5 -3 50
+b3 overcast 20 20 2.0 110 -3 62
+online off
+online act 11 -1.2 -90 90 w {"v":1,"body":1,"hair":0,"skin":"5a3a28","height":0.94,"outfit":0,"low":3,"top":"c09a3c","skirt":"1c1d20","legs":"17171a","shoes":"222224"}
+online act 12 0 -90 90 w {"v":1,"body":4,"hair":1,"hairC":"9a9490","skin":"6a4632","height":0.92,"outfit":2,"top":"5e2030","legs":"2a3148"}
+online act 13 1.2 -90 90 f {"v":1,"body":6,"hair":1,"skin":"d8a888","height":1.10,"outfit":0,"low":1,"top":"36529b","legs":"b0a07c"}
+online act 14 2.4 -90 90 wc {"v":1,"body":5,"hair":0,"skin":"5a3a28","height":1.04,"outfit":1,"wear":["hood"],"top":"8fa9c8","legs":"1b1c1f"}
+c1 overcast 5.5 -86.5 1.5 165 -4 45
+online off
+online own {"v":1,"body":2,"hair":1,"hairC":"3a2820","skin":"d8a888","height":0.92,"outfit":0,"low":1,"wear":["sling"],"top":"a81c2c","legs":"45608a","shoes":"222224"}
+act own overcast 0 -90 90 W@0-3 1 1 1 150 3 1.6 50
+act ownfp overcast 0 -90 90 W@0-3,LOOK-60@0-1.2 1.6 1 1 0 0 1.6 70
