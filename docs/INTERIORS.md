@@ -163,6 +163,10 @@ By night the lamps of a room are some hundred times brighter, in the units of th
 
 If a white room still looks grey, it is the room: Mudd's white card was white all along, but its ceiling and floor were tinted darker than the photograph shows, and its lamps gave 20 to 30 in a hundred too little. To measure: `CARDS="x,y,z,degrees;..." ` before `--inside NAME` (with a pack older than the source) hangs the two cards 40 by 60 cm at a place; `PALE=0` shows the old meter, `TURNS=4` the old light, `LUXSTATS=1` prints for each room the lumens, the lux on floor, walls and ceiling and the mean reflectance. A modern room wants 200 to 400 lux on its floor and a third of that on its ceiling.
 
+### Telephones
+
+A telephone reads the same pack and stops earlier: the four rounds in which surfaces were divided to follow their light are left out (`inside::gLighter`, `TELEPHONE`), and of things with more than 1000 triangles the closest version. At 844 by 390 the difference is about 1 of 255 on average; chairs and mouldings right before the eye are plainer. The browser does so when the graphics card has no S3TC textures, as nearly every telephone. `LIGHTER=4` before `--inside NAME` shows it, `./build/morningside --insidelight sizes` prints for every building the file, the corners and the megabytes on the card, whole and for a telephone. It presumes packs baked with even cells (25 December 2026 or later): older ones show their streaks again.
+
 ### Things
 
 `src/in_used.h` holds what makes a room look used: `used()` lays laptops, cups and papers before the seats of a table, `bagAt()`, `coatOn()`, `papers()`, and `frontPage()`, a framed newspaper of our own. Keep the ways of `tests/walks.txt` free of tables. Books are bound in `look::CLOTH.args(1, 0)`, the fine weave.
