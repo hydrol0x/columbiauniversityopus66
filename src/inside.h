@@ -10,7 +10,7 @@ struct Box { vec3 lo, hi; bool has(vec3 p, float g = 0) const { return p.x > lo.
 struct Room { std::string name; std::vector<Box> hull; };
 // A way from room to room or out. at: middle of its sill, on the outer face of an outside wall or in the middle of an inner one; yaw: as of the faces of buildings (0: the outside lies to the south), the way leads along local +Y from a to b.
 struct Gate { char kind = 'w' /* w window, d door to the outside, o opening between rooms */; vec3 at; float yaw = 0, w = 1, h = 2, d0 = 0, d1 = 0; /* from where to where along +Y the wall is cut */ int a = OUT, b = 0; bool arch = false;
-    int leaves = 0; float leafH = 2.2f, in = 0; /* of doors: how many leaves swing, their height, where they hang along +Y */ float swing = 95; /* degrees, inwards */ float glass = 1; /* windows: share of the light let through */
+    int leaves = 0; float leafH = 2.2f, in = 0; /* of doors: how many leaves swing, their height, where they hang along +Y */ float swing = 95; /* degrees, inwards */ float glass = 1; /* windows: share of the light let through */ float lw = 1; /* breadth of the leaves */
     vec3 to(float x, float y, float z) const { const float c = std::cos(yaw), s = std::sin(yaw); return {at.x + x * c - y * s, at.y + x * s + y * c, at.z + z}; } vec3 from(vec3 p) const { const float c = std::cos(yaw), s = std::sin(yaw); p = p - at; return {p.x * c + p.y * s, p.y * c - p.x * s, p.z}; } };
 struct Plan { std::string name, title; std::vector<Room> room; std::vector<Gate> gate; Box all; int plug = -1 /* what closed the shell behind the doors and in the rooms: away when the interior is here */, dark = -1 /* what stood behind the panes: away when the eye is within */; std::vector<std::array<int, 2>> leaf; /* gate and prototype of each leaf that swings */ };
 bool readPlan(const std::string& text, Plan& p); std::string writePlan(const Plan& p);
@@ -47,7 +47,8 @@ struct Pack { std::vector<Part> part; std::vector<Thing> thing; std::vector<Put>
 void places(Part& p);                                                   // numbers the places where corners stand
 int divide(Part& p, const std::function<bool(uint32_t, uint32_t)>& want);      // one round: asked once for every edge between two places whether it is to be halved; how many were
 struct Made { uint32_t v = 0, i = 0; int rounds = 0; std::vector<uint8_t> bits; std::vector<uint32_t> base; };      // how a part was divided: corners and indices before, rounds, the answers, the undivided triangles
-std::vector<uint8_t> writePack(const Pack& p, const std::vector<Made>& how); bool readPack(const std::vector<uint8_t>& d, Pack& p);
+std::vector<uint8_t> writePack(const Pack& p, const std::vector<Made>& how); bool readPack(const std::vector<uint8_t>& d, Pack& p); void asKept(GVtx& g);      // rounds the light to the steps of the file
+void firstUse(std::vector<GVtx>& v, std::vector<uint32_t>& i);      // corners in the order in which the triangles name them, as the file wants them
 struct Unpack { std::vector<uint8_t> d; Pack p; bool step(); /* a few milliseconds of work; false when done */ bool bad = false; float done = 0; private: size_t at = 0; int stage = 0, k = 0, r = 0; size_t bit = 0; Made how; std::vector<uint8_t> tmp; bool take(void* to, size_t n); bool stream(std::vector<uint8_t>& o); };
 // Light is kept as brightness on a logarithmic scale and two shares of colour.
 inline uint16_t lightCode(vec3 c, uint8_t q[2]) { const float s = c.x + c.y + c.z; if (s < 1e-5f) { q[0] = q[1] = 85; return 0; } q[0] = uint8_t(clampf(c.x / s * 255 + .5f, 0, 255)); q[1] = uint8_t(clampf(c.z / s * 255 + .5f, 0, 255)); return uint16_t(clampf((std::log2(s) + 17) * 64 + .5f, 1, 2047)); }
