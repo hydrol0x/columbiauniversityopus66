@@ -34,14 +34,14 @@ def toned(c):
     if not TONE: return c
     lin = lambda x: np.where(x < .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4); f = lin(picture(SKIN, (.64, .17, 1, .86))[int(.45 * N):int(.62 * N), ..., :3].reshape(-1, 3)); m = np.median(f, 0); y = lin(c); W_ = np.array([.2126, .7152, .0722]); q = np.maximum(y, 1e-5) / m; l = np.maximum(y @ W_, 1e-5) / (m @ W_)
     y = TONE[0] * np.sqrt(q * l[..., None]); return np.clip(np.where(y < .0031308, y * 12.92, 1.055 * np.maximum(y, 1e-6) ** (1 / 2.4) - .055), 0, 1)
-def grown(h_, p, out):
+def grown(h_, p, out, kind='hair', far=.06):
     """how much of the hair h_ covers each place p of the head, looking that way: the cards' own cover counts, not their outline"""
-    k = fit.load(AS + '/hair/%s/%s' % (h_, h_), d); v = pose.posed(d, k['v'], k['w'])[0]; T, U = [], []
+    k = fit.load(AS + '/%s/%s/%s' % (kind, h_, h_), d); v = pose.posed(d, k['v'], k['w'])[0]; T, U = [], []
     for f in k['f']:
         for j in range(1, len(f) - 1): q = (f[0], f[j], f[j + 1]); T.append([a for a, _ in q]); U.append([k['vt'][b] for _, b in q])
-    al = picture([AS + '/hair/%s/%s' % (h_, f) for f in sorted(os.listdir(AS + '/hair/' + h_)) if f.endswith('.png')][0])[..., 3]; t = BVHTree.FromPolygons(v.tolist(), T); r = np.zeros(len(p))
+    al = picture([AS + '/%s/%s/%s' % (kind, h_, f) for f in sorted(os.listdir(AS + '/%s/%s' % (kind, h_))) if f.endswith('.png')][0])[..., 3]; t = BVHTree.FromPolygons(v.tolist(), T); r = np.zeros(len(p))
     for i, (a, o) in enumerate(zip(p, out / np.linalg.norm(out, axis=1, keepdims=True))):
-        at, left = Vector(a), .06
+        at, left = Vector(a), far
         for _ in range(5):
             q, _, n, s = t.ray_cast(at, Vector(o), left)
             if q is None: break
@@ -104,7 +104,9 @@ def skinned(name, pieces, trees, far):
         e = J[ID['eye_l']]; H = H * .0018 + .000040 * n3 - .00005 * np.maximum(n4 - .7, 0); at = lambda ay, az, r, rz: np.exp(-((np.abs(Y) - ay) / r) ** 2 - ((Z - e[2] - az) / rz) ** 2) * (X > .05); oil = np.clip(.8 * at(0, .048, .040, .020) + at(0, -.018, .011, .030) + .5 * at(.036, -.024, .013, .010) + .4 * at(0, -.104, .012, .009), 0, 1)
         raw = c; low = soft(l, 7); c = np.clip(c * (np.clip(np.median(l[hit]) / np.maximum(low, .05), .72, 1.35)[..., None]) ** (.85 if TONE else .40), 0, 1)      # a light was painted on forehead and cheeks: the middle of the face stood pale in it
         q_ = np.hypot((np.abs(Y) - abs(e[1])) / .0160, (Z - e[2] + .001) / .0108); fold_ = np.exp(-((q_ - 1) / .075) ** 2) * np.clip((Z - e[2] - .0015) / .003, 0, 1) * (X > e[0] - .012) * np.clip(1.35 - np.abs(np.abs(Y) - abs(e[1])) / .013, 0, 1); H = H - .00055 * fold_; c = c * (1 - fold_[..., None] * np.array([.16, .22, .22]))      # the upper lid folds a finger's breadth over its edge
-        c, own, wet = alive(c, X, Y, Z, hit); own = raster.spread(own[..., None], hit, 24)[..., 0]      # up to the edges of the sheet's pieces, or a line of bare skin runs down the back of the head
+        c, own, wet = alive(c, X, Y, Z, hit); m = hit & (np.abs(np.abs(Y) - abs(e[1])) < .040) & (Z > e[2] + .006) & (Z < e[2] + .038) & (X > e[0] - .035); br = np.zeros((N, N)); pts = np.stack([X[m], Y[m], Z[m]], 1); br[m] = grown(sorted(os.listdir(AS + '/eyebrows'))[0], pts - [.004, 0, 0], np.array([[1., 0, 0]]).repeat(len(pts), 0) + pts * [0, 2, 0], 'eyebrows', .02)
+        a_ = np.abs(Y); q_ = (a_ * .45 - Z * .9) * 2300; r_ = a_ * .9 + Z * .45; hairs = np.sin(q_ + 2.2 * np.sin(r_ * 300 + 40 * Z) + 1.5 * noise(N, 60, 41)); br = np.clip(blur(br, .8) * 1.15 - .05, 0, 1) * np.clip(.62 + .38 * hairs + .10 * n4, .12, 1); print('brows', m.sum(), br.max()); own = np.maximum(own, np.clip(1.45 * br, 0, 1))      # brows are painted hair by hair where MakeHuman's lie: cards of them showed as a grid of dots
+        own = raster.spread(own[..., None], hit, 24)[..., 0]      # up to the edges of the sheet's pieces, or a line of bare skin runs down the back of the head
         at_ = V[sorted({a for q in headf for a, _ in q} & {a for q in neckf for a, _ in q})]; k = np.ones((N, N)); [np.minimum(k, np.sqrt((X - q[0]) ** 2 + (Y - q[1]) ** 2 + (Z - q[2]) ** 2) / .024, out=k) for q in at_]; k = (k * k * (3 - 2 * k))[..., None]; c = raw + (c - raw) * k      # towards the throat, which is on the other sheet, nothing is painted on: no line there
         rough = rough + .04 - .09 * oil - .13 * red * (Z < e[2] - .04); rough = rough * (1 - wet) + .16 * wet; rough = rough + (1 - rough) * own; thin = thin * (1 - own) * np.clip(np.clip((np.abs(Y) - .058) / .008, 0, 1) + .7 * at(.012, -.050, .012, .012), .10, 1)      # only ears and the wings of the nose: over the mouth's hollow the lips and cheeks are not thin
     else:
@@ -132,7 +134,7 @@ put(AS + '/eyes/materials/brown_eye.png', 0, 0, False); e_ = C[:h, :h, :3]; red 
 C[:h, :h, :3] *= 1 - (1 - red) * np.array([.05, .08, .10])      # the white of an eye lies in the shade of lids and lashes and is never white
 R_[:h, :h, 2] = .10
 def cards(kind, stem, x, y, name, sizes):
-    c = fit.load(AS + '/%s/%s/%s' % (kind, stem, stem), d); p, w = pose.posed(d, c['v'], c['w']); vt = np.stack([c['vt'][:, 0] % 1.0001, 1 - c['vt'][:, 1] % 1.0001], 1) * .5 + [x / N, y / N]; o, v, uv, lp, vi, hn, w, ao, lods = part(name, p, vt, c['f'], w, sizes, [], flat=True); keep(name, lods)
+    c = fit.load(AS + '/%s/%s/%s' % (kind, stem, stem), d); p, w = pose.posed(d, c['v'], c['w']); p = p - [.012, 0, 0] if kind == 'eyebrows' else p; vt = np.stack([c['vt'][:, 0] % 1.0001, 1 - c['vt'][:, 1] % 1.0001], 1) * .5 + [x / N, y / N]; o, v, uv, lp, vi, hn, w, ao, lods = part(name, p, vt, c['f'], w, sizes, [], flat=True); keep(name, lods)
 vt = np.stack([eyes['vt'][:, 0] % 1.0001, 1 - eyes['vt'][:, 1] % 1.0001], 1) * .5; o, v, uv, lp, vi, hn, w, ao, lods = part('eyes', ev, vt, eyes['f'], ew, (1000, 300, 100), [body], .03); w = lods
 for L in lods: L['shade'] = np.array([ao[np.argmin(((v - q) ** 2).sum(1))] for q in L['v']])
 img, hit = raster.draw(uv, lp, np.concatenate([v, hn], 1)[vi], N); P_, want = img[..., :3], img[..., 3:].copy(); left = P_[..., 1] > 0      # the clear dome over the iris stands out of the ball, and the lids and lashes throw their shade on what is under them
