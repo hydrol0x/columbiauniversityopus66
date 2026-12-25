@@ -12,7 +12,7 @@ namespace {
 enum { CASE = 0, COIL, MESH, LOUVRE, PAN, LEAVES, SASHBAR, STRUT, BOARD, DARKNESS, SLAT, FAN = 11, PIPE = 13, FACE = 14 };      // parts, as in aircon.glsl
 struct Body { float W, D, H, back; vec4 pn; }; const Body BODY[5] = {{.42f, .27f, .310f, .02f, {-.180f, .036f, .180f, .280f}}, {.48f, .33f, .330f, .02f, {-.215f, .026f, .215f, .304f}}, {.66f, .42f, .440f, .02f, {-.284f, .062f, .238f, .400f}}, {.60f, .38f, .390f, .02f, {-.272f, .040f, .272f, .358f}}, {.66f, .46f, .440f, .02f, {-.300f, .050f, .170f, .406f}}};      // as ALO, AHI, APN there
 struct Maker {
-    MeshBuilder b; int k = 0;
+    MeshBuilder b; int k = 0; bool dodge = false;
     uint32_t at(vec3 p, vec3 n, int part, float lit = 1, float u = 0, float v = 0) { const uint32_t i = b.vert(p, n, u, v, M_PAINT); auto& x = b.v[i]; x.ex[0] = 128; x.ex[1] = uint8_t(part * 8 + k); x.ex[2] = uint8_t(clampf(lit, .02f, 1) * 255); x.ex[3] = 246; x.u = u; x.v = v; return i; }
     void face(vec3 A, vec3 B, vec3 C, vec3 D, int part, float l0 = 1, float l1 = 1) { const vec3 n = normalize(cross(B - A, D - A)); const uint32_t i = at(A, n, part, l0); at(B, n, part, l0); at(C, n, part, l1); at(D, n, part, l1); b.i.insert(b.i.end(), {i, i + 1, i + 2, i, i + 2, i + 3}); }      // counter-clockwise from its front; l0 along A-B, l1 along D-C
     void fold(vec3 A, vec3 B, vec3 C, vec3 D, vec3 n0, vec3 n1, int part) { const uint32_t i = at(A, n0, part); at(B, n0, part); at(C, n1, part); at(D, n1, part); b.i.insert(b.i.end(), {i, i + 1, i + 2, i, i + 2, i + 3}); }      // a rounded fold between two faces
@@ -33,7 +33,7 @@ void add(World& w, const char* n, const std::vector<float>& dist, const std::fun
 }
 // One in a window. y = 0 is the plane of the sash, z = 0 what it stands on. The leaves at its sides and the rail of the raised sash reach as far as the copy's half width says (none: 0); its half height moves that rail from the top of the unit under it.
 void unit(Maker& m, int l) {
-    const Body& B = BODY[m.k]; const float X = B.W / 2, f = -B.D, H = B.H, r = .007f; const vec4 q = B.pn;
+    const Body& B = BODY[m.k]; const float X = B.W / 2, f = -B.D, H = B.H, r = .007f; const vec4 q = m.dodge ? vec4{-.300f, .046f, .300f, .408f} : B.pn;
     if (l == 0) {
         m.ring(-X + r, r, X - r, H - r, q, f, m.k == 0 || m.k == 3 ? .024f : .013f); const vec3 F{0, -1, 0}, R{1, 0, 0}, U{0, 0, 1}, E{0, 0, -1}, Q{-1, 0, 0};
         m.fold({X - r, f, H - r}, {X - r, f, r}, {X, f + r, r}, {X, f + r, H - r}, F, R, CASE);
@@ -48,7 +48,7 @@ void unit(Maker& m, int l) {
             for (int j = 0; j < n; j++) { const float z = q.y + P * float(j), o = f - .003f, zl = z + P * .22f, zh = z + P * .92f; m.face({q.x, o, zl}, {q.z, o, zl}, {q.z, o + d, zh}, {q.x, o + d, zh}, SLAT, 1, .34f); m.face({q.x, o + .004f, zl - .003f}, {q.z, o + .004f, zl - .003f}, {q.z, o, zl}, {q.x, o, zl}, SLAT, .5f, .8f); }
             if (!m.k) for (float x : {-.062f, .062f}) m.box({x - .005f, f - .004f, q.y}, {x + .005f, f + .012f, q.w}, CASE, 8 | 16 | 32);
         } else if (m.k == 4) m.face({q.x, f + .013f, q.y}, {q.z, f + .013f, q.y}, {q.z, f + .013f, q.w}, {q.x, f + .013f, q.w}, DARKNESS); else m.face({q.x, f + .013f, q.y}, {q.z, f + .013f, q.y}, {q.z, f + .013f, q.w}, {q.x, f + .013f, q.w}, m.k == 2 ? MESH : COIL, .62f, .40f);
-        if (m.k == 2 || m.k == 4) { m.face({-X + .012f, f + .010f, -.030f}, {X - .012f, f + .010f, -.030f}, {X - .012f, f + .010f, .002f}, {-X + .012f, f + .010f, .002f}, PAN, .8f, .6f); m.face({X - .012f, f + .012f, -.030f}, {-X + .012f, f + .012f, -.030f}, {-X + .012f, f + .012f, .002f}, {X - .012f, f + .012f, .002f}, PAN, .4f, .4f); }      // the lip of its pan hangs below the case
+        if ((m.k == 2 || m.k == 4) && !m.dodge) { m.face({-X + .012f, f + .010f, -.030f}, {X - .012f, f + .010f, -.030f}, {X - .012f, f + .010f, .002f}, {-X + .012f, f + .010f, .002f}, PAN, .8f, .6f); m.face({X - .012f, f + .012f, -.030f}, {-X + .012f, f + .012f, -.030f}, {-X + .012f, f + .012f, .002f}, {X - .012f, f + .012f, .002f}, PAN, .4f, .4f); }      // the lip of its pan hangs below the case
     } else { m.face({-X, f, 0}, {X, f, 0}, {X, f, H}, {-X, f, H}, FACE); m.face({X, f, 0}, {X, B.back, 0}, {X, B.back, H}, {X, f, H}, CASE); m.face({-X, B.back, 0}, {-X, f, 0}, {-X, f, H}, {-X, B.back, H}, CASE); m.face({-X, f, H}, {X, f, H}, {X, B.back, H}, {-X, B.back, H}, CASE); m.face({-X, B.back, 0}, {X, B.back, 0}, {X, f, 0}, {-X, f, 0}, PAN, .6f, .9f); }
     if (m.k == 4 && l < 2) {      // before its mouth a scoop of sheet with four broad vanes, which turns the hot air away from the wall (October 2023, 2290 s, three times on one house)
         const float o = f - .085f, P = (q.w - q.y) / 4, e = .035f; for (float s : {-1.f, 1.f}) { const float x = s < 0 ? q.x : q.z, z0 = q.y - .01f, z1 = q.w + .004f; const vec3 a{x, f, z0}, b{x + s * e, o, z0 - .012f}, c{x + s * e * .5f, o + .012f, z1}, d{x, f, z1}; if (s < 0) { m.face(a, b, c, d, CASE, .8f, .9f); m.face(b, a, d, c, CASE, .5f, .4f); } else { m.face(b, a, d, c, CASE, .8f, .9f); m.face(a, b, c, d, CASE, .5f, .4f); } }
@@ -56,7 +56,7 @@ void unit(Maker& m, int l) {
         if (l == 0) m.box({q.x - .012f, f - .010f, q.w}, {q.z + .012f, f + .001f, q.w + .012f}, CASE, 8);
     }
     // what carries it
-    if (m.k >= 1 && l < 2) for (float s : {-1.f, 1.f}) { const float x = s * (X - .07f), e = f + .10f, zb = -.10f - .55f * B.D; if (l == 0) { m.box({x - .016f, e, -.034f}, {x + .016f, B.back, -.030f}, STRUT, 8, .7f); m.box({x + .012f, e, -.030f}, {x + .016f, B.back, -.002f}, STRUT, 8 | 16 | 32, .7f); if (m.k > 1) m.rod({{x, e + .02f, -.030f}, {x, .085f, zb}}, .010f, 6, STRUT); } else if (m.k > 1) m.face({x - .012f, .085f, zb}, {x + .012f, .085f, zb}, {x + .012f, e + .02f, -.03f}, {x - .012f, e + .02f, -.03f}, STRUT, .7f, .7f); }
+    if (m.k >= 1 && l < 2 && !m.dodge) for (float s : {-1.f, 1.f}) { const float x = s * (X - .07f), e = f + .10f, zb = -.10f - .55f * B.D; if (l == 0) { m.box({x - .016f, e, -.034f}, {x + .016f, B.back, -.030f}, STRUT, 8, .7f); m.box({x + .012f, e, -.030f}, {x + .016f, B.back, -.002f}, STRUT, 8 | 16 | 32, .7f); if (m.k > 1) m.rod({{x, e + .02f, -.030f}, {x, .085f, zb}}, .010f, 6, STRUT); } else if (m.k > 1) m.face({x - .012f, .085f, zb}, {x + .012f, .085f, zb}, {x + .012f, e + .02f, -.03f}, {x - .012f, e + .02f, -.03f}, STRUT, .7f, .7f); }
     // the leaves and the rail of the sash over them (or under them)
     auto X_ = [&](float s, float t) { return s * X * (1 - t); };      // t: 0 at the case, 1 at the jamb
     auto leaf = [&](float s, float t0, float y0, float t1, float y1, float z0, float z1, int part, float l0, float l1) { const vec3 a{X_(s, t0), y0, 0}, c{X_(s, t1), y1, 0}; vec3 nn{s * (y1 - y0) * 30, -1, 0}; nn = normalize(nn); const uint32_t i = m.at(a + vec3{0, 0, z0}, nn, part, l0, s * t0); m.at(c + vec3{0, 0, z0}, nn, part, l1, s * t1); m.at(c + vec3{0, 0, z1}, nn, part, l1, s * t1); m.at(a + vec3{0, 0, z1}, nn, part, l0, s * t0); if (s > 0) m.b.i.insert(m.b.i.end(), {i, i + 1, i + 2, i, i + 2, i + 3}); else m.b.i.insert(m.b.i.end(), {i, i + 2, i + 1, i, i + 3, i + 2}); };
@@ -67,6 +67,8 @@ void unit(Maker& m, int l) {
       if (l < 2) for (int t = 0; t < 2; t++) { const float z = H + h * float(t); const vec3 n{0, 0, t ? 1.f : -1.f}; const float ya = t ? y : .02f, yb = t ? .02f : y; const uint32_t c = m.at({0, ya, z}, n, SASHBAR, t ? 1 : .5f, -1, 1); m.at({0, ya, z}, n, SASHBAR, t ? 1 : .5f, 1, 1); m.at({0, yb, z}, n, SASHBAR, t ? 1 : .5f, 1, 1); m.at({0, yb, z}, n, SASHBAR, t ? 1 : .5f, -1, 1); m.b.i.insert(m.b.i.end(), {c, c + 1, c + 2, c, c + 2, c + 3}); } }
     for (size_t j = rail; j < m.b.v.size(); j++) { auto& v = m.b.v[j]; v.mat = M_SASH; v.c[0] = v.c[1] = v.c[2] = 255; v.ex[1] = v.ex[2] = 255; v.ex[3] = 0; }      // in the paint of its window
 }
+// Those over the doors of Dodge: a grille from edge to edge, the maker's plate in its middle, nothing under them (September film, 1612 to 1628 s)
+void dodgeUnit(Maker& m, int l) { m.dodge = true; unit(m, l); }
 float lot(const Inst& i, int n) { return float(hash2(int(std::floor(i.p.x * 20)) * 31 + int(std::floor(i.p.z * 20)), int(std::floor(i.p.y * 20)) * 17 + n * 7919) % 100003) / 100003.f; }
 // Each unit that some file has put before a window finds this window, sits down between its jambs under the raised sash, and gets a make that fits, an age and its own number
 void settleUnits(World& w) {
@@ -84,7 +86,8 @@ void settleUnits(World& w) {
         if (k < 1 && upper) k = BODY[1].W / 2 + .012f < room ? 1 : 0; if (upper) { i.p.z -= BODY[k].H; i.hh = -(BODY[k].H + .046f); } if (from == 1) i.scale = 1;
         auto& near = had[key(i.p.x, i.p.y)]; bool same = false; for (auto& p : near) same |= length(p - i.p) < .3f; if (same) { twice++; continue; } near.push_back(i.p);      // some windows were given one by two files
         if (white && best && !upper && lot(i, 21) < .6f && i.p.x > white->lo.x - .5f && i.p.x < white->hi.x + .5f && i.p.y > white->lo.y - .5f && i.p.y < white->hi.y + .5f) { i.p = i.p + vec3{s, -c, 0} * (.130f - BODY[4].D + .035f) - vec3{0, 0, .30f + BODY[4].H - .016f}; i.hw = i.hh = 0; i.seed = .002f + .995f * lot(i, 3); i.ex[0] = uint8_t(40 + 150 * lot(i, 2)); i.ex[1] = 60; i.ex[2] = 1; i.ex[3] = 0; w.inst[size_t(sleeve)].push_back(i); sl++; continue; }
-        const float a = lot(i, 2); i.seed = .002f + .995f * lot(i, 3); i.ex[0] = uint8_t(255 * clampf((k == 3 ? .36f : .16f) + (from == 1 ? .25f : k == 3 ? .46f : .62f) * a * a + .15f * std::max(0.f, old_), 0, .90f)); i.ex[1] = uint8_t(255 * (upper ? .7f : .25f * lot(i, 4))); i.ex[2] = i.ex[3] = 0; i.c[0] = sash.r; i.c[1] = sash.g; i.c[2] = sash.b; i.c[3] = 255; w.inst[size_t(id[k])].push_back(i); count[k]++;
+        if (from == 1) { i.hw = i.hh = 0; i.seed = .002f + .995f * lot(i, 3); i.ex[0] = uint8_t(40 + 60 * lot(i, 2)); i.ex[1] = 200; i.ex[2] = 2; i.ex[3] = 0; w.inst[size_t(w.proto("air_dodge"))].push_back(i); continue; }
+        const float a = lot(i, 2); i.seed = .002f + .995f * lot(i, 3); i.ex[0] = uint8_t(255 * clampf((k == 3 ? .36f : .16f) + (k == 3 ? .40f : .62f) * a * a + .15f * std::max(0.f, old_), 0, .84f)); i.ex[1] = uint8_t(255 * (upper ? .7f : .25f * lot(i, 4))); i.ex[2] = i.ex[3] = 0; i.c[0] = sash.r; i.c[1] = sash.g; i.c[2] = sash.b; i.c[3] = 255; w.inst[size_t(id[k])].push_back(i); count[k]++;
     }
     fprintf(stderr, "air conditioners: %zu, %zu fitted into their windows, %zu were there twice, %zu in sleeves through the wall; makes %zu %zu %zu %zu %zu\n", all.size() - twice, fit, twice, sl, count[0], count[1], count[2], count[3], count[4]);
 }
@@ -132,7 +135,7 @@ void own(World& w, const char* n, float most) { const int k = w.proto(n); if (k 
 void build(World& w) {
     if (const char* e = getenv("AIRCON"); e && *e == '0') return;      // the plain ones of before, to compare
     static const char* names[5] = {"air_0", "air_1", "air_2", "air_3", "air_4"}; for (int k = 0; k < 5; k++) add(w, names[k], {9, 40, 350}, unit, k, true);
-    add(w, "air_sleeve", {8, 35, 300}, sleeveUnit, 4, true); settleUnits(w); add(w, "ac_unit_roof", {25, 80, 500}, roofUnit, 5, false, true); add(w, "cl_split", {14, 45, 160}, splitUnit, 6, false, true); add(w, "cl_coil", {14, 45, 160}, bigUnit, 7, false, true); own(w, "ac_unit_roof", .75f); own(w, "cl_split", .28f); own(w, "cl_coil", .28f);
+    add(w, "air_sleeve", {8, 35, 300}, sleeveUnit, 4, true); add(w, "air_dodge", {9, 40, 350}, dodgeUnit, 2, true); settleUnits(w); add(w, "ac_unit_roof", {25, 80, 500}, roofUnit, 5, false, true); add(w, "cl_split", {14, 45, 160}, splitUnit, 6, false, true); add(w, "cl_coil", {14, 45, 160}, bigUnit, 7, false, true); own(w, "ac_unit_roof", .75f); own(w, "cl_split", .28f); own(w, "cl_coil", .28f);
     if (const int k = w.proto("ac_unit_roof"); k >= 0) for (Inst& i : w.inst[size_t(k)]) if (std::fabs(i.scale - 1) < .01f) i.scale = .86f + .30f * lot(i, 5);
     if (getenv("AIRCON")) for (auto& P : w.protos) if (P.name.compare(0, 4, "air_") == 0 || P.name == "ac_unit_roof" || P.name == "cl_split" || P.name == "cl_coil") { const int k = w.proto(P.name); printf("AC %s %zu copies, %zu %zu %zu triangles up to %.0f %.0f %.0f\n", P.name.c_str(), w.inst[size_t(k)].size(), P.lod[0].i.size() / 3, P.lod[1].i.size() / 3, P.lod[2].i.size() / 3, P.dist[0], P.dist[1], P.dist[2]);
         for (auto& i : w.inst[size_t(k)]) printf("AT %s %.2f %.2f %.2f yaw %.0f hw %.2f hh %.2f age %d above %.1f\n", P.name.c_str(), i.p.x, i.p.y, i.p.z, i.yaw * 180 / PI, i.hw, i.hh, i.ex[0], i.p.z - w.terrain.at(i.p.x + 1.5f * std::sin(i.yaw), i.p.y - 1.5f * std::cos(i.yaw))); }
@@ -142,7 +145,7 @@ Own reg({}, build, 2, "z_aircon.cpp");      // after everybody who puts one some
 // What they leave on the wall: under each a grey wash as wide as the case, where its water drips or its pan rusts through a run of brown. Traced down over sill and wall, so that it lies on whatever stands there and ends where the wall ends.
 void airMarks(World& w, const Bvh& bv) {
     size_t n = 0; const int sleeve = w.proto("air_sleeve");
-    for (int k = 0; k < 6; k++) { const int id = k < 5 ? w.proto("air_" + std::to_string(k)) : sleeve; if (id < 0) continue; const Body& B = BODY[std::min(k, 4)];
+    for (int k = 0; k < 6; k++) { const int id = w.proto(k < 5 ? "air_" + std::to_string(k) : "air_sleeve"); if (id < 0) continue; const Body& B = BODY[std::min(k, 4)];
         for (const Inst& i : w.inst[size_t(id)]) {
             if (std::fabs(i.p.x) > 335 || std::fabs(i.p.y) > 425 || i.hh < 0) continue; const vec3 r{std::cos(i.yaw), std::sin(i.yaw), 0}, o{std::sin(i.yaw), -std::cos(i.yaw), 0}; const float age = i.ex[0] / 255.f, L = .45f + 1.3f * lot(i, 11) * (.4f + age);
             auto run = [&](float x, float hw, float len, int kind, float s, Tint t, int seed) {
