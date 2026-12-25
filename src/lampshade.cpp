@@ -21,7 +21,7 @@ void Renderer::placeLamps(const Camera& cam) {
         const Light& l = L[size_t(lamp)]; const bool big = set < BIG; const int R = shadowSize / (big ? 8 : 16), row = shadowSize / R, first = (big ? set : (set - BIG) % 42) * 6, map = big ? 0 : 1 + (set - BIG) / 42; const float far_ = reachOf(l) + 1;
         for (int c = 0; c < 6; c++) {
             const float s = c & 1 ? -1.f : 1.f; const vec3 d = c < 2 ? vec3{s, 0, 0} : c < 4 ? vec3{0, s, 0} : vec3{0, 0, s}, up = c < 4 ? vec3{0, 0, 1} : vec3{0, 1, 0}; const int t = first + c;
-            if (casts.size() == nCast) casts.emplace_back(); auto& k = casts[nCast++]; k.map = map; k.lamp = lamp; k.part = perspective(2 * std::atan(WIDE), 1, NEAR, far_) * lookDir(l.p, d, up); k.w = k.h = R; k.x = k.vx = t % row * R; k.y = k.vy = t / row * R;
+            if (casts.size() == nCast) casts.emplace_back(); auto& k = casts[nCast++]; k.map = k.layer = map; k.lamp = lamp; k.ready = k.moves = k.squares = false; k.part = perspective(2 * std::atan(WIDE), 1, NEAR, far_) * lookDir(l.p, d, up); k.w = k.h = R; k.x = k.vx = t % row * R; k.y = k.vy = t / row * R;
         } S.stale[size_t(set)] = 0; shKey = -1; };      // the sun finds its maps spoilt
     auto place = [&](int lamp, int lo, int hi) {      // a set for this lamp: a free one, or that of the lamp that needs it least
         int best = -1, worst = -1; for (int s = lo; s < hi; s++) { const int o = S.owner[size_t(s)]; if (o < 0) { best = s; break; } const int r = rank[size_t(o)]; if (r > worst && r >= (hi == BIG ? BIG : SETS)) worst = r, best = s; }

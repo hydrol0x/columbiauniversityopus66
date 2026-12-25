@@ -8,7 +8,7 @@ struct Quality {
     float scale, least;      // share of each side of the shown picture that is drawn (taa.frag puts it together at full size), and how far hold.cpp may go down with it
     float drawn, shown;      // million pixels, at most: drawn in a frame; shown on the screen
     float ratio;             // pixels of the screen for each pixel of the page, at most
-    int shadow;              // texels along each side of the four shadow maps
+    int shadow;              // texels along each side of the four shadow maps that follow the view (switch "kept" put out)
     int nearEvery, tileEvery;      // the nearest map is drawn anew in every nth frame, a tile of the wider ones too
     bool ao, ssr, pictures;  // shade between near things; reflections of what is on the screen; the detailed pictures in the great glass fronts (pictures.cpp: 120 MB)
     bool split;              // a program for each class of materials (matclass.cpp): many compile, each is shorter
@@ -25,6 +25,7 @@ struct Quality {
 extern Quality gQ;           // in force; tier 2 is what it always was
 int tierNow(); const Quality& tierOf(int tier);
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew
+void shadowsOf(Renderer& r);              // texels along the sides of the shadow maps, by the tier and the switch "kept"
 void ease(Renderer& r, int step);         // hold.cpp: 1 to 3, work left out for the time being because the frame rate cannot be held otherwise; -1 to -3, by thirds to the reach of the next tier because there is time (its shaders and the size of the shadow maps stay)
 float shownScale(int w, int h, float ratio);      // pixels to show for each pixel of the page
 struct GlCan { bool float32 = true /* draws to 32-bit and R11G11B10 numbers, not only to 16-bit ones */, parallel = false, multi = false, timer = false; float aniso = 16; };      // what WebGL has here; natively all that is asked for

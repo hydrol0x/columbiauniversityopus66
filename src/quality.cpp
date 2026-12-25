@@ -7,8 +7,8 @@
 #include <cmath>
 //                      name        scale least  drawn shown ratio  shadow  near tile  ao    ssr    pics   split  early bloom detail lines grass cover sprigs people animals aniso sky
 static const Quality T[3] = {
-    {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, false, 0, 4, .62f, .62f, 3.f,  2.6f, false, 1.6f, 1, 2, 2048},
-    {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, false, 0, 5, .9f,  .85f, 1.6f, 1.5f, true,  1.2f, 2, 4, 2048},
+    {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, true,  0, 4, .62f, .62f, 3.f,  2.6f, false, 1.6f, 1, 2, 2048},
+    {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, .9f,  .85f, 1.6f, 1.5f, true,  1.2f, 2, 4, 2048},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  true,  1.f,  2, 8, 4096}};
 Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
@@ -19,8 +19,9 @@ static void things(Renderer& r) {      // what may change from one frame to the 
     if (tier < 2) setSwitch("runs", 1);      // a third fewer triangles of the still world, for a tenth of a millisecond of asking
     r.early = q.early; aloftShow(gQ.animals > 1);
 }
+void shadowsOf(Renderer& r) { static const int K[3] = {1280, 1536, 2048}; r.shadowSize = sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
 void quality(Renderer& r, int k) {
-    k = std::clamp(k, 0, 2); const bool other = k != tier; tier = k; eased = 0; things(r); r.shadowSize = gQ.shadow; r.split = gQ.split && r.canSplit(); if (other) r.remake();
+    k = std::clamp(k, 0, 2); const bool other = k != tier; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit(); if (other) r.remake();
 }
 void ease(Renderer& r, int step) { step = std::clamp(step, -3, 3); if (step != eased) { eased = step; things(r); } }
 float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.shown * 1e6f / std::max(1.f, float(w) * float(h))), .5f, std::max(.5f, std::min(ratio, gQ.ratio))); }

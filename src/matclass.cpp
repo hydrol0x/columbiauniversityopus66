@@ -36,14 +36,20 @@ static std::string defsOf(const Class& C) {
     put("CFA", any); put("CFN", every); put("CBOND", nb == n ? 2 : nb ? 1 : 0); put("CDEEP", deep); put("CCUT", C.cut); put("CSWAP", C.swap); return s;
 }
 std::string classDefs(int c) { return defsOf(classes()[size_t(c)]); }
+// Of the kit parts most are of one sort: 1 stone, 2 metal, paint, wood and cloth, 3 those and panes; 0 holds what mixes them. Nine tenths of the triangles of them that stand about are of the first three sorts.
+static const std::vector<Set>& stuffs() {
+    static const std::vector<Set> S = [] { const Set metal = of({M_IRON, M_BRONZE, M_VERDIGRIS, M_COPPER, M_COPPERDARK, M_ALU, M_SASH, M_CHROME, M_PAINT, M_WOOD, M_RUBBER, M_PLASTIC, M_FABRIC, M_BURLAP, M_SIGN, M_DARK, M_GLOBE, M_LAMPGLOW, M_TAIL, M_HEAD, M_CARPAINT});
+        return std::vector<Set>{Set().set(), of({M_LIMESTONE, M_TERRACOTTA, M_PALESTONE, M_ASHLAR, M_MARBLE, M_JURA, M_GRANITE, M_PINKGRANITE, M_GRANITE_PALE, M_CONCRETE, M_PRECAST, M_SCHIST, M_STONEWALL, M_BLUESTONE, M_STEP, M_STEPPINK, M_KERB, M_CATHSTONE, M_ALMASTONE, M_ROCK}), metal, metal | of({M_GLASS, M_CARGLASS, M_FROST})}; }(); return S; }
 // The same for placed things, by their kind (gbuffer.vert): what trees and vehicles are made of, and what kit parts never are (grounds, the walls of far blocks). Only for tiers 0 and 1, whose programs have to be short: a material
 // that is missing here keeps its picture and its colour and loses only what is worked out for it alone. MATKINDS=1 prints what the models of the world hold (render.cpp).
 std::string kindDefs(int kind) {
     if (kind == 1) return defsOf({"trees", of({M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_BARK_SHAG, M_BARK_SCALE, M_PAINT, M_CONCRETE, M_IRON, M_LAMPGLOW, M_LEAF, M_FABRIC, M_STONEWALL, M_ROCK, M_WOOD}), false, false});
     if (kind == 3) return defsOf({"vehicles", of({M_ALU, M_SASH, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME, M_FABRIC, M_SIGN, M_TAIL, M_HEAD, M_DARK, M_FWATER, M_GLASS, M_PAINT, M_PLASTIC, M_LAMPGLOW}), false, false});
     if (kind == 0) return defsOf({"kit parts", ~of({M_HERRINGBONE, M_HEX, M_HEXPALE, M_ASPHALT, M_SIDEWALK, M_LAWN, M_GRAVEL, M_CITYWALL, M_CITYROOF, M_ROOFPALE, M_ROADPAINT, M_PAVER, M_WATER, M_DECKBRICK, M_SETT, M_TANPAVER, M_BANK, M_LEAFBED, M_SLAB, M_ASPHBLOCK, M_AGGREGATE, M_PLAZABRICK, M_CURTAINWALL, M_LITROOM, M_ECBRICK, M_BRICK_WING, M_QUARRY}), false, false});
+    if (kind >= 4) return defsOf({"kit parts of one sort", stuffs()[size_t(kind - 3)], false, false});
     return "";
 }
+int stuffOf(const std::bitset<128>& mats) { for (int k : {1, 2, 3}) if ((mats & ~stuffs()[size_t(k)]).none()) return k; return 0; }
 std::vector<uint8_t> cornerBits(const std::vector<uint64_t>& ed) {
     std::vector<uint8_t> b(ed.size()); parallelFor(int((ed.size() + 65535) / 65536), [&](int q) { for (size_t i = size_t(q) * 65536; i < std::min(ed.size(), size_t(q + 1) * 65536); i++) for (int k = 0; k < 4; k++) { const int c = int(ed[i] >> (16 * k) & 65535); b[i] |= uint8_t(c >= 32768 ? 16 << k : c && c < 15980 ? 1 << k : 0); } }); return b;      // 15980: .25 m and a little, see edgeOf in gbuffer.vert
 }
@@ -53,10 +59,20 @@ static bool near(const vec2 t[3], vec2 a, vec2 b, float r) {      // does the li
     float s[3]; for (vec2 p : {a, b}) { for (int k = 0; k < 3; k++) s[k] = cross(t[(k + 1) % 3] - t[k], p - t[k]); if ((s[0] >= 0 && s[1] >= 0 && s[2] >= 0) || (s[0] <= 0 && s[1] <= 0 && s[2] <= 0)) return true; }
     for (int k = 0; k < 3; k++) { const vec2 p = t[k], q = t[(k + 1) % 3]; if (toSeg(p, a, b) < r || toSeg(a, p, q) < r || toSeg(b, p, q) < r) return true; if (cross(q - p, a - p) * cross(q - p, b - p) < 0 && cross(b - a, p - a) * cross(b - a, q - a) < 0) return true; } return false;
 }
+// How the classes are asked: by a material, and whether a corner of the triangle is cut
+struct Quick { uint8_t of[256][2]; Quick() { auto& C = classes(); for (int k = 0; k < 256; k++) for (int c = 0; c < 2; c++) { of[k][c] = NCLASS - 1; if (k < M_COUNT) for (int q = NCLASS - 1; q >= 0; q--) if (C[size_t(q)].mats[size_t(k)] && C[size_t(q)].cut >= bool(c)) of[k][c] = uint8_t(q); } } };
+static const int GROUND = 9;      // "ground" in the list of classes
+int classNow(uint8_t c, int tier) { int k = c & 15; if ((c & LEVEL) && tier > 0) k = c & STRANGE ? NCLASS - 1 : GROUND; return tier < 2 && k < 6 ? k & ~1 : k; }      // corners are cut round on strong devices only
+std::vector<uint8_t> classLater(const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base) {
+    static const Quick quick; const std::vector<uint8_t> bits = cornerBits(ed); const size_t nt = i.size() / 3; std::vector<uint8_t> out(nt); uint8_t strange = 0; auto& G = classes()[GROUND].mats;
+    for (size_t t = 0; t < nt; t++) { const uint32_t a = i[t * 3] - base, b = i[t * 3 + 1] - base, c = i[t * 3 + 2] - base; const int mat = v[c].mat; bool cut = false; if (!bits.empty()) cut = ((bits[a] | bits[b] | bits[c]) & 15) || ((bits[a] ^ bits[b]) | (bits[a] ^ bits[c])) >> 4; out[t] = quick.of[mat][cut];
+        if (groundMat(mat) && std::max({std::fabs(unpackN(v[a].n).z), std::fabs(unpackN(v[b].n).z), std::fabs(unpackN(v[c].n).z)}) > .77f) { out[t] |= LEVEL; if (mat >= M_COUNT || !G[size_t(mat)]) strange = STRANGE; } }
+    if (strange) for (auto& c : out) if (c & LEVEL) c |= strange; return out;
+}
 std::vector<uint8_t> classify(const World& w, const std::vector<uint8_t>& bits) {
     auto& m = w.st; const size_t nt = m.i.size() / 3; std::vector<uint8_t> out(nt, NCLASS - 1); if (getenv("NOCLASS")) return out; const float R = .18f, S = 2; std::vector<int> E; std::unordered_map<uint64_t, std::vector<int>> at; auto cell = [&](float x) { return int(std::floor(x / S)); }; auto key = [](int i, int j) { return uint64_t(uint32_t(i)) << 32 | uint32_t(j); };
     for (size_t k = 0; k < w.edges.size(); k++) { auto& e = w.edges[k]; if (e.kind || creep(e.ml) == creep(e.mr) || std::fabs(e.dz) > .047f) continue; E.push_back(int(k)); for (int j = cell(std::min(e.a.y, e.b.y) - R); j <= cell(std::max(e.a.y, e.b.y) + R); j++) for (int i = cell(std::min(e.a.x, e.b.x) - R); i <= cell(std::max(e.a.x, e.b.x) + R); i++) at[key(i, j)].push_back(int(k)); }
-    auto& C = classes(); uint8_t quick[256][2]; for (int k = 0; k < 256; k++) for (int c = 0; c < 2; c++) { quick[k][c] = NCLASS - 1; if (k < M_COUNT) for (int q = NCLASS - 1; q >= 0; q--) if (C[size_t(q)].mats[size_t(k)] && C[size_t(q)].cut >= bool(c)) quick[k][c] = uint8_t(q); }
+    auto& C = classes(); static const Quick Q; auto& quick = Q.of;
     parallelFor(int((nt + 16383) / 16384), [&](int q) { for (size_t t = size_t(q) * 16384; t < std::min(nt, size_t(q + 1) * 16384); t++) {
         const uint32_t* id = &m.i[t * 3]; const Vtx* v[3] = {&m.v[id[0]], &m.v[id[1]], &m.v[id[2]]}; const int mat = v[2]->mat; const uint8_t b0 = bits[id[0]], b1 = bits[id[1]], b2 = bits[id[2]]; const bool cut = ((b0 | b1 | b2) & 15) || ((b0 ^ b1) | (b0 ^ b2)) >> 4;      // the shader takes the material of the last corner
         out[t] = quick[mat][cut]; bool level = false; for (auto* p : v) level |= std::fabs(unpackN(p->n).z) > .77f; if (!level || !groundMat(mat)) continue;

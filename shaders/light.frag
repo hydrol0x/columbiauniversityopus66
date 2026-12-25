@@ -11,10 +11,12 @@ const int FIND = 6, EDGE = 8, LEAFY = 8; const float NEAR = 6.;
 const int FIND = 8, EDGE = 12, LEAFY = 12; const float NEAR = 10.;
 #endif
 vec2 vogel(int i, int n, float r) { float a = float(i) * 2.39996 + r * 6.2832; return sqrt((float(i) + .5) / float(n)) * vec2(cos(a), sin(a)); }
-float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); return texture(uSM, vec3(clamp(u, h, 1. - h) + uWrap[c].xy, float(c))).r; }
+float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); u = clamp(u, h, 1. - h); float d = texture(uSM, vec3(u + uWrap[c].xy, float(c))).r; if (uMove[c].w > 0.) d = min(d, texture(uSM, vec3(u * uMove[c].z + uMove[c].xy, uMove[c].w)).r); if (uWrap[c].w > 0.) d = min(d, texture(uSM, vec3(u, uWrap[c].w)).r); return d; }      // what stands, what moves before it, and crowns in the wind
+// is the map read there? Over the last of it every pixel ends at another place, so that no line shows where the next one takes over; m: what is wanted beside
+bool mapEnds(vec3 u, int c, float m, float rnd) { vec4 h = uHeld[c]; h += vec4(1., 1., -1., -1.) * (h.z - h.x) * uCascade.x * fract(rnd * 7.13); return any(lessThan(u.xy, max(h.xy, vec2(m)))) || any(greaterThan(u.xy, min(h.zw, vec2(1. - m)))) || u.z > 1.; }
 float sunShadow(vec3 P, vec3 N, float z, float rnd) {
-    for (int c = 0; c < 4; c++) {
-        float tx = uCascade[c]; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / SMN; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
+    for (int c = 0; c < 5; c++) {
+        float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd)) continue;
         float range = 2. / uShadow[c][2][2] ; range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
         for (int i = 0; i < FIND; i++) { float d = shadowDepth(u.xy + vogel(i, FIND, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
         if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < EDGE; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, EDGE, rnd + .37) * rad, c)); return s2 / float(EDGE);
@@ -23,16 +25,16 @@ float sunShadow(vec3 P, vec3 N, float z, float rnd) {
 }
 // Is the sun seen hereabouts? Four looks at the coarser maps, some metres round P along its surface: a wide, soft answer, for the bright part of the sky round the sun
 float sunNear(vec3 P, vec3 N, float rnd) {
-    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int c = 1; c < 4; c++) {
-        vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uCascade[c], m = 4. / (tx * SMN) + .003; if (any(lessThan(a.xy, vec2(m))) || any(greaterThan(a.xy, vec2(1. - m))) || a.z > 1.) continue;
+    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int c = 1; c < 5; c++) {
+        vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uWrap[c].z, m = 4. / (tx * SMN) + .003; if (mapEnds(a, c, m, rnd)) continue;
         float s = 0.; for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - tx / abs(uMisc2.z), shadowDepth(u.xy, c)); } return s * .25;
     }
     return 1.;
 }
 // Sunlight inside a leafy crown: x is what comes through its gaps, y what the leaves in between let pass, less with every arm's length of foliage it crosses
 vec2 crownSun(vec3 P, float rnd) {
-    for (int c = 0; c < 4; c++) {
-        float tx = uCascade[c]; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / SMN; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
+    for (int c = 0; c < 5; c++) {
+        float tx = uWrap[c].z; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd)) continue;
         float range = abs(uMisc2.z), rad = clamp(.04, tx, .4) / (tx * SMN), open = 0., thr = 0.; for (int i = 0; i < LEAFY; i++) { float d = shadowDepth(u.xy + vogel(i, LEAFY, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / float(LEAFY);
     }
     return vec2(1., 0.);
