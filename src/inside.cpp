@@ -20,7 +20,7 @@ struct Item { vec3 p; float yaw, scale, row; uint8_t c[4]; }; static_assert(size
 struct Site {      // one building that is here or on its way
     enum { NONE, ASKED, READING, HERE } st = NONE; Unpack un; std::thread hand; std::atomic<int> told{0}; Pack pk; Bvh col; bool bad = false;
     struct Cell { GLsizei first, n; vec3 lo, hi; };      // walls lie in the order of these: through a gap in a door one sees a few of them, and only they are drawn
-    struct Draw { std::vector<Cell> cell; GLuint vao = 0, vbo = 0, ibo = 0; GLsizei n = 0, clear = 0; /* so many more after them of clear glass */ int room = 0; vec3 at, lo, hi; float unit = 1; }; std::vector<Draw> part; Draw things; std::vector<uint32_t> base /* where the corners of each thing begin */, first; bool gpu = false; size_t upPart = 0, upAt = 0; GLuint env = 0, putL = 0, vol[3] = {0, 0, 0}, dyn = 0; float key[12] = {}; bool lit = false; long bytes = 0;
+    struct Draw { std::vector<Cell> cell; GLuint vao = 0, vbo = 0, ibo = 0; GLsizei n = 0, clear = 0; /* so many more after them of clear glass */ int room = 0; vec3 at, lo, hi; float unit = 1; }; std::vector<Draw> part; Draw things; std::vector<uint32_t> base /* where the corners of each thing begin */, first; bool gpu = false; size_t upPart = 0, upAt = 0; GLuint env = 0, putL = 0, vol[3] = {0, 0, 0}, dyn = 0; float key[12] = {}; bool lit = false; long bytes = 0; double work = 0, most = 0; int turns = 0; /* seconds of unpacking and handing to the card, the longest piece of it, in how many pictures (browser) */ void spent(double t) { work += t; most = std::max(most, t); turns++; }
     struct Sheet { int gate, room; GLint first; GLsizei n; vec3 lo, hi; }; std::vector<Sheet> sheet; GLuint sheets = 0, sheetBuf = 0; vec3 sheetAt; float sheetUnit = 1; /* the glass of its windows as it is seen from within */ std::vector<float> door; double seen = 0; ~Site() { if (hand.joinable()) hand.join(); }
 };
 std::vector<std::unique_ptr<Site>> gSites;      // one for each plan
@@ -163,7 +163,7 @@ static void ask(size_t k) {
 static void progress(size_t k, bool wait) {
     auto& s = *gSites[k]; if (s.st != Site::READING) return;
 #ifdef __EMSCRIPTEN__
-    const double t0 = nowSeconds(); bool more = true; while (more && (wait || (nowSeconds() - t0 < .003 && (!gGpu || s.un.parts() <= s.upPart)))) more = s.un.step(); if (more) return;      /* one room after the other goes to the graphics card and is let go of here */
+    const double t0 = nowSeconds(); bool more = true; while (more && (wait || (nowSeconds() - t0 < .003 && (!gGpu || s.un.parts() <= s.upPart)))) more = s.un.step(); if (!s.told) s.spent(nowSeconds() - t0); if (more) return;      /* one room after the other goes to the graphics card and is let go of here */
     if (s.un.bad) s.told = -1; else { s.pk = std::move(s.un.p); s.un = Unpack(); solidOf(s.pk, s.col); s.told = 1; }
 #else
     if (!wait && !s.told) return; s.hand.join();
@@ -264,9 +264,13 @@ struct InsideArt {      // what may look into the renderer
             auto& s = *gSites[k]; auto& p = gPlans[k]; if (gHold < 0 && still) for (size_t g = 0; g < p.gate.size(); g++) if (p.gate[g].kind == 'd') { const vec3 l = p.gate[g].from(c.p); s.door[g] = std::fabs(l.x) < p.gate[g].w / 2 + 1.6f && l.y > -3.2f && l.y < p.gate[g].d1 + 2.8f ? 1.f : 0.f; }
             
 #ifdef __EMSCRIPTEN__
-            if (s.st == Site::READING) upload(s, false, dist(p, c.p));
+            const double t0 = nowSeconds(); const bool up = !s.gpu && (s.st == Site::READING || s.st == Site::HERE); if (s.st == Site::READING) upload(s, false, dist(p, c.p));
 #endif
-            const bool ready = s.st == Site::HERE && upload(s, still, dist(p, c.p)) && dist(p, c.p) < 60; if (p.plug >= 0 && size_t(p.plug) < r.live.size() && bool(r.live[size_t(p.plug)]) == ready) { r.live[size_t(p.plug)] = !ready; for (auto& m : r.sm) m.ok = false; } if (p.dark >= 0 && size_t(p.dark) < r.live.size()) r.live[size_t(p.dark)] = !ready || roomAt(p, c.p) == OUT;
+            const bool ready = s.st == Site::HERE && upload(s, still, dist(p, c.p)) && dist(p, c.p) < 60;
+#ifdef __EMSCRIPTEN__
+            if (up) { s.spent(nowSeconds() - t0); if (s.gpu) { printf("inside %s: ready, %.0f ms of work in %d pieces, the longest %.1f\n", p.name.c_str(), s.work * 1e3, s.turns, s.most * 1e3); s.work = s.most = 0; s.turns = 0; } }
+#endif
+            if (p.plug >= 0 && size_t(p.plug) < r.live.size() && bool(r.live[size_t(p.plug)]) == ready) { r.live[size_t(p.plug)] = !ready; for (auto& m : r.sm) m.ok = false; } if (p.dark >= 0 && size_t(p.dark) < r.live.size()) r.live[size_t(p.dark)] = !ready || roomAt(p, c.p) == OUT;
             for (auto& l : p.leaf) { auto& G = p.gate[size_t(l[0])]; Inst& i = r.world->inst[size_t(l[1])][0]; const float a = ajar(k, size_t(l[0])), e = a * a * (3 - 2 * a), side = G.from(i.p).x > 0 ? -1.f : 1.f; i.yaw = G.yaw + side * e * G.swing * PI / 180; }
             if (!ready) continue; Seen out; Show sh; sh.site = int(k); sh.room.resize(p.room.size()); bool sill = false; const int room = roomAt(p, c.p, &sill);
             if (room != OUT) { gCur = int(k); gCurRoom = room; flood(r, p, k, room, ALL, c.p, sh.room, out, uint64_t(1) << (room & 63), 0); if (sill) out = ALL; narrow(r, out, pl); const float m = 1.2f; vec3 lo = p.all.lo - vec3{m, m, m}, hi = p.all.hi + vec3{m, m, m}; for (auto& G : p.gate) if (G.a == OUT) { /* some doors hang deep in a porch */ lo = vmin(lo, G.at - vec3{.4f, .4f, 0}); hi = vmax(hi, G.at + vec3{.4f, .4f, 0}); } r.F.in0 = {lo.x, lo.y, lo.z, 1}; r.F.in1 = {hi.x, hi.y, hi.z, 0};
@@ -294,14 +298,13 @@ struct InsideArt {      // what may look into the renderer
             if (map < 2 && s.things.vao) { gather(s, -1, pl, gEye, true); glUseProgram(ps[1]->id); glUniformMatrix4fv(ps[1]->u("uLVP"), 1, 0, m.m); things(r, s, *ps[1], true); } } if (on) { glUseProgram(GLuint(was)); glBindVertexArray(0); }
     }
     // INCOST=1: what rooms, the panes of their windows and clear glass within cost in a picture: triangles, draws, pixels (not in a browser, which cannot count pixels)
-    struct Toll { const char* name; int k; long t, d; Toll(const char* n, int i) : name(n), k(i), t(gMeter.tris), d(gMeter.draws) { if (on()) glBeginQuery(QUERY, id[k] ? id[k] : (glGenQueries(1, &id[k]), id[k])); }
-        ~Toll() { if (!on()) return; glEndQuery(QUERY); GLint n = 0; glGetQueryObjectiv(id[k], GL_QUERY_RESULT, &n); fprintf(stderr, "cost %-7s %8ld triangles %4ld draws %9d pixels\n", name, gMeter.tris - t, gMeter.draws - d, n); }
 #ifdef __EMSCRIPTEN__
-        static bool on() { return false; } static constexpr GLenum QUERY = GL_ANY_SAMPLES_PASSED;
+    struct Toll { Toll(const char*, int) {} ~Toll() {} };
 #else
-        static bool on() { static const bool b = getenv("INCOST"); return b; } static constexpr GLenum QUERY = GL_SAMPLES_PASSED;
+    struct Toll { const char* name; int k; long t, d; static inline GLuint id[3] = {}; static bool on() { static const bool b = getenv("INCOST"); return b; }
+        Toll(const char* n, int i) : name(n), k(i), t(gMeter.tris), d(gMeter.draws) { if (on()) { if (!id[k]) glGenQueries(1, &id[k]); glBeginQuery(GL_SAMPLES_PASSED, id[k]); } }
+        ~Toll() { if (!on()) return; glEndQuery(GL_SAMPLES_PASSED); GLint n = 0; glGetQueryObjectiv(id[k], GL_QUERY_RESULT, &n); fprintf(stderr, "cost %-7s %8ld triangles %4ld draws %9d pixels\n", name, gMeter.tris - t, gMeter.draws - d, n); } };
 #endif
-        static inline GLuint id[3] = {}; };
     // the clear panes of windows that show the true room, with the program for all clear glass of the campus
     static void windows() { using namespace inside; static GLuint vao = 0; bool any = false; for (auto& W : gWin) any |= W.on; if (!any) return; Toll toll("panes", 1); if (!vao) { for (auto& v : gWinV) v.ex[2] = 1; /* not one of the lit set, which goes while the true rooms are shown (gbuffer.vert) */ GLuint b; glGenVertexArrays(1, &vao); glBindVertexArray(vao); glGenBuffers(1, &b); glBindBuffer(GL_ARRAY_BUFFER, b); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(gWinV.size() * sizeof(Vtx)), gWinV.data(), GL_STATIC_DRAW); vtxLayout(); } glBindVertexArray(vao); for (auto& W : gWin) if (W.on) { if (getenv("INDBG")) { auto& G = gPlans[W.k].gate[W.g]; fprintf(stderr, "win %s %zu at %.2f %.2f %.2f yaw %.2f w %.2f h %.2f glass %.2f pane %.2f %.2f %.2f n %u\n", gPlans[W.k].name.c_str(), size_t(W.g), G.at.x, G.at.y, G.at.z, G.yaw, G.w, G.h, G.glass, gWinV[W.first].p.x, gWinV[W.first].p.y, gWinV[W.first].p.z, W.n); } glDrawArrays(GL_TRIANGLES, GLint(W.first), GLsizei(W.n)), gMeter.draws++, gMeter.tris += W.n / 3; } }
     // by night a room looks as bright from outside as the painted ones round it: a camera that made it as light as it is within would lose the street

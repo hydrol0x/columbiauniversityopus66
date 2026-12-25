@@ -193,6 +193,21 @@ A cooked world (`src/cook.cpp`, docs/ONLINE.md) has no meshes to look at, so `in
 
 Nobody arrives in a room: who left in one comes back before its nearest door (`inside::doorstep`, in `on_spawn`, `on_wake` and `on_away` of `src/online.cpp`), and everybody sees their character walk away from there.
 
+**What rooms cost.** `INCOST=1` prints, for every picture, triangles, draws and pixels of the rooms (`rooms` from within, `abroad` through windows and doors), of the panes before true rooms and of clear glass within; `INDBG=1` names the windows and says which room costs what. At 960 by 540, cooked world, thousands of triangles / draws / thousands of pixels:
+
+| view | telephone, whole picture | rooms | glass | laptop, whole picture | rooms | glass |
+|---|---|---|---|---|---|---|
+| Low's front from the steps | 1060 / 126 | 67 / 21 / 5 | 4 / 3 | 1190 / 127 | 67 / 21 / 6 | 4 / 4 |
+| Low, close to the windows | 1150 / 125 | 152 / 47 / 17 | 3 / 8 | 1240 / 124 | 159 / 46 / 21 | 3 / 10 |
+| Law School lobby from the plaza | 1530 / 355 | 262 / 56 / 36 | 9 / 25 | 1830 / 414 | 267 / 60 / 46 | 9 / 31 |
+| Butler's west windows | 1880 / 387 | 252 / 53 / 32 | 10 / 18 | 2280 / 452 | 351 / 66 / 45 | 17 / 25 |
+| Mudd's glass front | 890 / 220 | 183 / 49 / 36 | 2 / 10 | 1020 / 236 | 194 / 53 / 45 | 2 / 13 |
+| in the Rotunda | 560 / 82 | 304 / 34 / 359 | 6 / 7 | 700 / 82 | 304 / 34 / 459 | 6 / 10 |
+| in Butler 301 | 1060 / 286 | 235 / 66 / 457 | 14 / 21 | 1140 / 289 | 235 / 66 / 584 | 14 / 27 |
+| in the Law Library | 3590 / 610 | 243 / 32 / 337 | 36 / 25 | 3930 / 650 | 243 / 32 / 430 | 36 / 31 |
+
+(Glass: draws / thousands of pixels; its triangles are too few to count.) A room is never dear itself; what is seen of the campus through its windows may be. So `afford()` in `src/inside.cpp` holds true rooms back where they are small in the picture: telephones show 8 windows within 32 m, laptops 20 within 48, computers with a graphics card 32 within 60, each only from a certain size on, and none that stands behind buildings. Telephones let clear glass mirror its room only, not what is in the picture, and fetch a building's pack from 22 m on. Walls are sorted into cells of some metres when they go to the card (`InsideArt::cells`), and only the cells that show through a door or window are drawn.
+
 **Joining the interiors with claude/multiplayer-web.** `git merge`, then `python3 tools/merge_fine.py`: it joins statement by statement and leaves about a dozen places out of eighty. Theirs is the truth for tiers, cooking, page and server, the interiors' for rooms:
 
 - `CMakeLists.txt`: their list of sources with ours of what a browser does without. `tools/web_build.sh`: theirs, with `in_*`, `inside_kit`, `inside_things`, `inside_bake` among the files that stay at home. `tools/web_bundle.py`: theirs, with the set `inside`. `web/index.html`: theirs. `tools/check_shaders.py`: theirs. `web/loader.js`: theirs, with `needInside`.
