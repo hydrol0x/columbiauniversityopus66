@@ -12,4 +12,5 @@ em++ -O2 build-web/*.o -o build-web/site/engine.js -s BINARYEN_EXTRA_PASSES=--on
 sed -i -E 's/(HEAPU8,usage,)data,size\)/\1data>>>0,size>>>0)/; s/(bufferSubData\(target,offset,HEAPU8,)data,size\)/\1data>>>0,size>>>0)/; s/(border,HEAPU8,)data,imageSize\)/\1data>>>0,imageSize)/g' build-web/site/engine.js
 grep -q 'HEAPU8,usage,data>>>0' build-web/site/engine.js
 python3 tools/web_bundle.py
+tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
 cp web/index.html build-web/site/index.html

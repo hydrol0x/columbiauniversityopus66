@@ -59,7 +59,9 @@ void main() {
   vec3 up = mix(vec3(.30, .27, .25), vec3(.62, .70, .84), N.z * .5 + .5) * open * .95, col = alb * up; float fr = pow(1. - max(dot(N, V), 0.), 5.); col += up * (f0 + .5 * fr * (1. - rough)) * (hair ? .35 : .6);
   col += light(N, V, normalize(vec3(.62, .60, .52)), vec3(3.5, 3.25, 2.9), alb, rough, f0, wrap) * open; col += light(N, V, normalize(vec3(.70, -.72, .16)), vec3(.85, .95, 1.15), alb, rough, f0, wrap) * open; col += light(N, V, normalize(vec3(-.75, -.42, .50)), vec3(2.0, 2.1, 2.3), alb, rough, f0, vec3(0.)) * open;
   col *= 1.05; col = col * (1. + col * .10) / (1. + col * .52); o = vec4(mix(1.055 * pow(max(col, 0.), vec3(1. / 2.4)) - .055, col * 12.92, vec3(lessThan(col, vec3(.0031308)))), 1.); }`;
-let G = null;
+let G = null, users = 0, rest = 0;
+const use = () => { users++; clearTimeout(rest); }, unuse = () => { if (!--users) rest = setTimeout(letGo, 3e4); };      // half a minute after the last picture the memory of the card is given back: the walk itself wants it
+export function letGo() { clearTimeout(rest); if (!users && G) { G.gl.getExtension('WEBGL_lose_context')?.loseContext(); G.canvas.width = G.canvas.height = 1; G = null; } }
 function stage() {
   if (G && !G.gl.isContextLost()) return G; const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) throw new Error('This browser cannot draw in three dimensions (WebGL 2).');
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); gl.useProgram(p);
@@ -102,18 +104,18 @@ function paint(s, w, h, yaw, tilt, whole) {      // yaw: how far the person is t
 const faceOf = async face => !face ? null : face.rgba ? face : decodeFace(face);
 // Draws the player into the canvas until stop() is called; turns slowly, or towards the pointer. face: bytes of docs/ONLINE.md, or what decodeFace() gives, or null. how.body: from head to foot, else head and shoulders
 export async function portrait(canvas, look, face = null, how = {}) {
-  let s = await prepare(look, await faceOf(face)), on = true, yaw = .35, tilt = 0, to = null, t0 = performance.now(), last = 0; const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  use(); let s; try { s = await prepare(look, await faceOf(face)); } catch (e) { unuse(); throw e; } let on = true, yaw = .35, tilt = 0, to = null, t0 = performance.now(), last = 0; const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const point = e => { const r = canvas.getBoundingClientRect(); to = [clamp((e.clientX - r.left - r.width / 2) / r.width, -1.2, 1.2), clamp((e.clientY - r.top - r.height / 2) / r.height, -1, 1), performance.now()]; }; addEventListener('pointermove', point, { passive: true });
   const step = now => {
     if (!on) return; requestAnimationFrame(step); if (now - last < 30 || !canvas.isConnected && last) return; const dt = Math.min(.1, (now - last) / 1000); last = now; const k = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth ? Math.round(canvas.clientWidth * k) : canvas.width, h = canvas.clientHeight ? Math.round(canvas.clientHeight * k) : canvas.height; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const idle = !to || now - to[2] > 4000, y = idle ? calm ? .3 : .55 * Math.sin((now - t0) / 2600 + .7) : to[0] * .85, x = idle ? .02 : to[1] * .22; yaw += (y - yaw) * Math.min(1, dt * 4); tilt += (x - tilt) * Math.min(1, dt * 4);
     try { const c = paint(s, w, h, yaw, tilt, how.body); g.clearRect(0, 0, w, h); g.drawImage(c, 0, 0, w, h, 0, 0, w, h); } catch (e) { on = false; console.warn(e); }
   }; requestAnimationFrame(step);
-  return { stop() { if (on) { on = false; s.free(); } removeEventListener('pointermove', point); }, async set(look, face) { const n = await prepare(look, await faceOf(face)); if (!on) return n.free(); s.free(); s = n; } };
+  let done = false; return { stop() { if (done) return; done = true; on = false; if (G) s.free(); unuse(); removeEventListener('pointermove', point); }, async set(look, face) { const n = await prepare(look, await faceOf(face)); if (done) return n.free(); s.free(); s = n; } };
 }
 // one still picture, as a canvas
 export async function still(look, face = null, { width = 480, height = 600, yaw = .3, tilt = 0, body = false } = {}) {
-  const s = await prepare(look, await faceOf(face)), c = document.createElement('canvas'); c.width = width; c.height = height; const from = paint(s, width, height, yaw, tilt, body); c.getContext('2d').drawImage(from, 0, 0, width, height, 0, 0, width, height); s.free(); return c;
+  use(); try { const s = await prepare(look, await faceOf(face)), c = document.createElement('canvas'); c.width = width; c.height = height; const from = paint(s, width, height, yaw, tilt, body); c.getContext('2d').drawImage(from, 0, 0, width, height, 0, 0, width, height); s.free(); return c; } finally { unuse(); }
 }
 // the file of a face (docs/ONLINE.md) -> {body, rgba: 512 x 512 x 4, shape: 48 x 48 x 3}, as the engine takes them
 export async function decodeFace(bytes) {
