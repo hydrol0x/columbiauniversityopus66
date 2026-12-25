@@ -27,6 +27,7 @@ void settle(vec3 eye);                     // waits until everything near is the
 bool heard(vec3 ear, vec3& door, float& open);      // is the ear inside, and where and how far open is the door by which sound comes in
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
 // ---- the renderer's side
+float key();                                             // stops by which the meter of the camera is raised in the room where the eye is: a white room is not to come out as grey as a dark one
 void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show
 void cast(Renderer& r, const mat4& m, int map);           // into a shadow map
 void draw(Renderer& r, const Camera& c);
@@ -42,7 +43,7 @@ struct Put { int thing = 0, room = 0; vec3 p; float yaw = 0, scale = 1; uint8_t 
 constexpr int ENV = 64, ENVL = 5; constexpr int envSize() { int n = 0; for (int l = 0; l < ENVL; l++) n += (ENV >> l) * (ENV >> l); return n; }
 struct Mirror { Box box; vec3 at; float sunPart = 0 /* the sun's bounce as a share of the daylight, by place */; float sun[SUNP] = {}; float mean[2] = {1, 1}; std::vector<uint32_t> day, lamp; };      // what a room looks like from its middle, blurred level by level, octahedral
 struct Grid { vec3 org, cell; int n[3] = {0, 0, 0}; struct C { uint32_t day, lamp; int8_t dd[3], ld[3]; uint8_t sun[SUNP]; }; std::vector<C> c; };      // light in the air, for whoever walks there
-struct Pack { std::vector<Part> part; std::vector<Thing> thing; std::vector<Put> put; std::vector<Mirror> mirror; Grid grid; std::vector<vec3> colV; std::vector<uint32_t> colM; float lampsByDay = 1; };
+struct Pack { std::vector<Part> part; std::vector<Thing> thing; std::vector<Put> put; std::vector<Mirror> mirror; Grid grid; std::vector<vec3> colV; std::vector<uint32_t> colM; float lampsByDay = 1; std::vector<float> pale; /* of each room: how much of the light its surfaces throw back on average (not in the file) */ };
 // Surfaces are divided until light can be told along them. A pack holds the undivided mesh and one bit for every edge and round, so the corners in between cost only their light, and that only as far as it differs from the mean of the two ends.
 void places(Part& p);                                                   // numbers the places where corners stand
 int divide(Part& p, const std::function<bool(uint32_t, uint32_t)>& want);      // one round: asked once for every edge between two places whether it is to be halved; how many were

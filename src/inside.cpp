@@ -22,7 +22,7 @@ struct Site {      // one building that is here or on its way
     std::vector<float> door; double seen = 0; ~Site() { if (hand.joinable()) hand.join(); }
 };
 std::vector<std::unique_ptr<Site>> gSites;      // one for each plan
-const Bvh* gSolid = nullptr; float gHold = -1; bool gGpu = false /* there is a renderer */; std::mutex gMutex; vec3 gFeet{0, 0, -1e9f}, gEye{0, 0, -1e9f};
+const Bvh* gSolid = nullptr; float gHold = -1; bool gGpu = false /* there is a renderer */; float gKey = 0; std::mutex gMutex; vec3 gFeet{0, 0, -1e9f}, gEye{0, 0, -1e9f};
 struct Seen { float x0 = 1, y0 = 1, x1 = -1, y1 = -1; bool any() const { return x1 > x0 && y1 > y0; } void add(const Seen& o) { if (!o.any()) return; x0 = std::min(x0, o.x0); y0 = std::min(y0, o.y0); x1 = std::max(x1, o.x1); y1 = std::max(y1, o.y1); } Seen cut(const Seen& o) const { return {std::max(x0, o.x0), std::max(y0, o.y0), std::min(x1, o.x1), std::min(y1, o.y1)}; } };
 const Seen ALL{-1, -1, 1, 1};
 struct Show { int site; std::vector<Seen> room; }; std::vector<Show> gShow; int gCur = -1, gCurRoom = OUT;      // what this picture shows; the building the eye is in
@@ -101,7 +101,17 @@ int hollow(vec3 p) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlan
 const Bvh* solid() { return gSolid; }
 void hold(float d) { gHold = d; }
 bool heard(vec3 ear, vec3& at, float& open) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], ear) != OUT) { float best = 1e9f; for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd') continue; const vec3 m = G.to(0, 0, G.h * .4f); const float d = length(m - ear) * (1.2f - gSites[k]->door[g]); if (d < best) best = d, at = m, open = gSites[k]->door[g]; } return true; } return false; }
-static void solidOf(Pack& pk, Bvh& col) { std::vector<uint32_t> id(pk.colM.begin(), pk.colM.end()); col.build(std::move(pk.colV), id, 4); std::vector<vec3>().swap(pk.colV); std::vector<uint32_t>().swap(pk.colM); }
+// How light the surfaces of each room are. A camera that takes every picture to the same middle tone makes white rooms grey: all of ours had a mean of 100 to 106 by day, dark Rotunda and white lounge alike, while telephones give the same white
+// rooms 117 to 147 (docs/INTERIORS.md, "How bright a room comes out").
+const float kPaleFrom = .40f, kPaleStops = .9f, kPaleMost = .9f;
+static void paleOf(Pack& pk) {
+    static const float K[] = {
+#define X(n, k, m) k,
+        FINISHES(X)
+#undef X
+    }; pk.pale.clear(); std::vector<double> A, R; for (auto& p : pk.part) { if (size_t(p.room) >= A.size()) A.resize(size_t(p.room) + 1), R.resize(size_t(p.room) + 1); for (size_t t = 0; t + 2 < p.i.size(); t += 3) { const GVtx &a = p.v[p.i[t]], &b = p.v[p.i[t + 1]], &c = p.v[p.i[t + 2]]; if (a.mat < F_FIRST || a.mat >= F_LAST || a.mat == F_GLOW || a.mat == F_SHADE || a.mat == F_PANE) continue; const vec3 u{float(b.p[0] - a.p[0]), float(b.p[1] - a.p[1]), float(b.p[2] - a.p[2])}, v{float(c.p[0] - a.p[0]), float(c.p[1] - a.p[1]), float(c.p[2] - a.p[2])}; const double w = length(cross(u * p.unit, v * p.unit)); auto q = [](uint8_t x) { return x / 255.f * (x / 255.f); }; A[size_t(p.room)] += w; R[size_t(p.room)] += w * (.2126f * q(a.c[0]) + .7152f * q(a.c[1]) + .0722f * q(a.c[2])) * K[a.mat - F_FIRST]; } } for (size_t k = 0; k < A.size(); k++) pk.pale.push_back(A[k] > 0 ? float(R[k] / A[k]) : kPaleFrom);
+}
+static void solidOf(Pack& pk, Bvh& col) { paleOf(pk); std::vector<uint32_t> id(pk.colM.begin(), pk.colM.end()); col.build(std::move(pk.colV), id, 4); std::vector<vec3>().swap(pk.colV); std::vector<uint32_t>().swap(pk.colM); }
 static void drop(Site& s) { if (s.hand.joinable()) s.hand.join(); if (gSolid == &s.col) gSolid = nullptr; for (auto* d : {&s.things}) { if (d->vao) glDeleteVertexArrays(1, &d->vao); if (d->vbo) glDeleteBuffers(1, &d->vbo); if (d->ibo) glDeleteBuffers(1, &d->ibo); } for (auto& d : s.part) { if (d.vao) glDeleteVertexArrays(1, &d.vao); if (d.vbo) glDeleteBuffers(1, &d.vbo); if (d.ibo) glDeleteBuffers(1, &d.ibo); }
     for (GLuint* t : {&s.env, &s.putL, &s.vol[0], &s.vol[1], &s.vol[2]}) if (*t) glDeleteTextures(1, t), *t = 0; if (s.dyn) glDeleteBuffers(1, &s.dyn), s.dyn = 0; s.part.clear(); s.things = {}; s.base.clear(); s.first.clear(); s.gpu = s.lit = false; s.upPart = s.upAt = 0; s.bytes = 0; s.pk = Pack(); s.col = Bvh(); s.un = Unpack(); s.told = 0; s.st = Site::NONE; }
 static void ask(size_t k) {
@@ -174,6 +184,8 @@ struct InsideArt {      // what may look into the renderer
             const bool made = s.vol[0] != 0; const GLenum in[3] = {GL_RGBA8, GL_RGB9_E5, GL_RGBA8}, fm[3] = {GL_RGBA, GL_RGB, GL_RGBA}, ty[3] = {GL_UNSIGNED_BYTE, GL_UNSIGNED_INT_5_9_9_9_REV, GL_UNSIGNED_BYTE}; const void* px[3] = {S.data(), B.data(), D.data()}; for (int k = 0; k < 3; k++) { if (!made) { glGenTextures(1, &s.vol[k]); glBindTexture(GL_TEXTURE_3D, s.vol[k]); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_3D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(GL_TEXTURE_3D, p, GL_CLAMP_TO_EDGE); } glBindTexture(GL_TEXTURE_3D, s.vol[k]); glTexImage3D(GL_TEXTURE_3D, 0, GLint(in[k]), g.n[0], g.n[1], g.n[2], 0, fm[k], ty[k], px[k]); } }
         s.lit = true;
     }
+    // the meter knows how light the room is; by night, when lamps alone give the light, pictures came out bright enough as they were (docs/INTERIORS.md)
+    static void raise(Renderer& r, const Camera& c) { static const float how = getenv("PALE") ? float(atof(getenv("PALE"))) : 1.f; float to = 0; for (size_t k = 0; k < inside::gPlans.size(); k++) if (inside::gSites[k]->st == Site::HERE) if (const int m = roomAt(inside::gPlans[k], c.p); m != inside::OUT) { auto& q = inside::gSites[k]->pk.pale; if (size_t(m) < q.size()) to = how * clampf(inside::kPaleStops * std::log2(std::max(q[size_t(m)], .01f) / inside::kPaleFrom), 0, inside::kPaleMost); break; } to *= smoothstep(-3.f, 6.f, r.look.el); inside::gKey = r.accum >= 0 || !r.haveLast ? to : inside::gKey + (to - inside::gKey) * .06f; }
     // the light of the moment, in the units of the picture
     static void hour(Renderer& r, const Site& s) {
         const vec3 sh = r.day.on ? r.day.shade : vec3{1, 1, 1}, e = r.sky.avgE * sh, S = r.F.sunDir.z > 0 ? r.look.sun : vec3{0, 0, 0}; const float g = r.day.on ? std::exp2(r.day.dim()) : r.look.lamps > 0 ? std::sqrt(r.look.lamps / 2.4e-4f) /* the two looks of the film burn their lamps fifty times too bright to be seen in daylight; indoors that would turn the windows black */ : 1.f, d = dot(S, vec3{.2126f, .7152f, .0722f}) * std::max(0.f, r.F.sunDir.z);
@@ -190,7 +202,7 @@ struct InsideArt {      // what may look into the renderer
     }
     // the panes of a door that stands open are not where they were: they are left out of the sheet of all glass until it shuts
     static void panes(Renderer& r) { if (!r.vaoG) return; bool bound = false; static const uint32_t none[3] = {0, 0, 0}; for (auto& q : inside::gGlass) { const bool away = inside::gSites[q.k]->st == Site::HERE && inside::gSites[q.k]->door[q.g] > .03f; if (away == q.away) continue; if (!bound) glBindVertexArray(r.vaoG), bound = true; glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, GLintptr(q.at * 4), 12, away ? none : q.i); q.away = away; } if (bound) glBindVertexArray(0); }
-    static void begin(Renderer& r, const Camera& c, vec4 pl[6]) { panes(r);
+    static void begin(Renderer& r, const Camera& c, vec4 pl[6]) { panes(r); raise(r, c);
         using namespace inside; if (!gGpu && !gPlans.empty() && !r.idPass) { use(r, 0); use(r, 1); shade(r, 0); shade(r, 1); } /* compiled in the first picture, not before the first door */ gGpu = true; gShow.clear(); const int was = gCur; gCur = -1; gCurRoom = OUT; r.F.in0 = r.F.in1 = {0, 0, 0, 0}; if (gPlans.empty()) return; const bool still = r.accum >= 0 || r.still; if (still) settle(c.p); else if (gFeet.z < -1e8f || length(gFeet - c.p) > 30) policy(c.p, false); gEye = c.p;
         for (size_t k = 0; k < gPlans.size(); k++) {
             auto& s = *gSites[k]; auto& p = gPlans[k]; if (gHold < 0 && still) for (size_t g = 0; g < p.gate.size(); g++) if (p.gate[g].kind == 'd') { const vec3 l = p.gate[g].from(c.p); s.door[g] = std::fabs(l.x) < p.gate[g].w / 2 + 1.6f && l.y > -3.2f && l.y < p.gate[g].d1 + 2.8f ? 1.f : 0.f; }
@@ -235,7 +247,7 @@ struct InsideArt {      // what may look into the renderer
 };
 Renderer::Prog InsideArt::prog[3][2]; vec3 InsideArt::day, InsideArt::lamp, InsideArt::sunB; float InsideArt::sunW[inside::SUNP], InsideArt::glow; std::vector<InsideArt::Batch> InsideArt::list; std::vector<inside::Item> InsideArt::items;
 namespace inside {
-void begin(Renderer& r, const Camera& c, vec4 pl[6]) { InsideArt::begin(r, c, pl); } void end(Renderer& r) { InsideArt::end(r); } void cast(Renderer& r, const mat4& m, int map) { InsideArt::cast(r, m, map); } void draw(Renderer& r, const Camera& c) { InsideArt::draw(r, c); }
+float key() { return gKey; } void begin(Renderer& r, const Camera& c, vec4 pl[6]) { InsideArt::begin(r, c, pl); } void end(Renderer& r) { InsideArt::end(r); } void cast(Renderer& r, const mat4& m, int map) { InsideArt::cast(r, m, map); } void draw(Renderer& r, const Camera& c) { InsideArt::draw(r, c); }
 // a plan and a pack that were just made, for the preview
 void adopt(const Plan& p, Pack&& k) { gPlans.assign(1, p); gSites.clear(); gSites.push_back(std::make_unique<Site>()); auto& s = *gSites[0]; s.door.assign(p.gate.size(), 0); s.pk = std::move(k); solidOf(s.pk, s.col); s.st = Site::HERE; }
 }
