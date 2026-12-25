@@ -10,8 +10,9 @@ struct Distant {
     static bool load(Renderer& r, const std::string& file);      // false: there is none
     static bool on();                                            // it is there, and the switch "distant" is on
     static void look(Renderer& r, const Camera& c);              // once a frame, before all lists: which squares are far, with a few metres of slack so that none swings
-    static bool takes(int cell);                                 // Renderer::cells: this square is drawn from here, neither its pieces nor its parts
-    static bool has(uint32_t proto, uint32_t range);             // this group of parts is in the mesh of a square that is far now
+    static bool takes(int cell);                                 // Renderer::cells: all of this square is drawn from here, none of its runs
+    static float upTo(int cell);                                 // of the others: only runs that reach nearer than this many metres, what lies beyond is drawn from here; 1e9: all of them
+    static bool has(uint32_t proto, uint32_t range);             // this group of parts is in the mesh of a square: never, parts stay copies of their models at every distance
     static void draw(Renderer& r, const vec4 pl[6], const Camera& c);                        // into the picture
     static void cast(Renderer& r, const float* lvp, const vec4 pl[6], int step);             // into a shadow map, all squares between the planes; step: 0 fine to 2 coarse
     struct All; static int make(int argc, char** argv); static bool read(const std::string& dir, World& w, struct Player& me, Renderer& r, const char* kind, struct Full& f, std::vector<Ink>* ink, const std::function<bool(size_t, int)>& want);
