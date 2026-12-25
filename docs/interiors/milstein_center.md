@@ -2,6 +2,16 @@
 Skidmore, Owings & Merrill, opened 3 October 2018. 128,000 sq ft; library on floors 2-4, tower over the north end. AIA/ALA Library Building Award 2019. Outside: src/b_milstein.cpp.
 Legend: [D] documented (source in part 5; read as search-result text, the pages themselves could not be opened). [C] taken from the outside model in /home/user/wt/inside/src (film, lidar, survey). [E] estimated from [C] and [D]. [G] guess, to be checked against the photographs. Boxes are clear inside faces, metres, engine axes (+x to Amsterdam Avenue, +y uptown, z NAVD88).
 
+## 0. Looked at, and built (src/in_milstein.cpp)
+Looked at: the page of ArchDaily (906530) with seventeen photographs by Magda Biernat, the architects' plans of every floor, their section and elevation [P]. What follows holds against everything below.
+- Place of the plans in the engine: y = 63.4 + (distance north of the middle of the doors), columns 7.72 m apart at y 51.82, 59.54, 67.26, 74.98; x from -224.3 (Claremont Avenue). Plans and the planes of the glass in b_milstein.cpp agree within 30 cm.
+- Lobby: floor of dark grey polished stone with fine pale specks, grey carpet under the seats by the glass; ceiling of oak battens running east to west with lines of light between, white where columns stand; two long tables before a south wall with a cloud of blue prints (artwork, here an own arrangement of blue cards), low green swivel chairs before the information desk of oak slats on the north; cafe at the south end; long high table between two white legs that lean together; blue-violet soft seats by the fins; west side rooms of glass (design center, seminar room).
+- Broad stair between deep fins of oak, 28 steps of the same dark stone with three black grooves, parapet of oak 1.08 m high, facets folded between its ribs.
+- Library: hall two storeys high (z 45.75 to 54.15) between columns; at both ends a white truss that parts like a V with a cushioned seat in its lap; on the west a wall of oak with display shelves and nooks, its upper boards slanting; low dark cases on the east, round tables and high-backed green chairs along the glass; stacks of dark steel with ends of oak; the third floor looks down over a parapet of oak with a long desk.
+- Oak stair that folds up to the fourth floor in flights along the north end.
+- Guessed [G]: which way the flights of the folding stair turn (the plans show two lanes, the photographs three bands), the fourth floor's furniture beyond the plan, the menu, doors to offices.
+- Not built: tower and offices, terraces (their doors stay shut), lower level with Movement Lab and classrooms (no picture of them).
+
 ## 1. Levels
 Floors 41.05, 45.75, 50.65, 55.45, 60.30 [C]; clear heights 3.3 to 3.5 under the glass heads (44.35, 49.35, 54.15, 59.15) [C]. Lower level about 36.9, level with Claremont Avenue [E]. West wall x -224.3; the east glass steps back storey by storey: x -199.5, -203.2, -207.2, -215.2 (-207.0 north of y 62.5) [C]. South end y 31..39 to 44.3; tower y 81.6..102.5, x -215.5..-199.5 up to 88.7 [C]. White columns 7.72 m apart along the glass [C].
 

@@ -495,3 +495,13 @@ route noco_out  -101.0 175.95 47.05  -92.5 175.95 47.0  0:8.7
 # into Riverside Church by the northern door of the west portal, through the narthex and up the middle aisle to the steps of the chancel, round the table; back by the aisle (src/in_riverside.cpp)
 route riverside_in  -314.0 306.33 38.4  -293.7 358.5 41.40  0:12.4 270:1.6 0:7.9 90:55.0
 route riverside_aisle  -293.7 350.4 40.80  -305.7 320.1 40.80  180:12.0 270:30.3
+# Milstein: in by its doors, up the broad stair, up the folding stair to the third and fourth floors and back (src/in_milstein.cpp)
+route milstein_in  -196.8 62.45 41.05  -206.4 62.45 41.05  180:9.6
+route milstein_out  -206.4 64.35 41.05  -196.8 64.35 41.05  0:9.6
+route milstein_stair  -211.44 57.7 41.05  -211.44 70.9 45.75  90:13.2
+route milstein_stair_down  -211.44 70.9 45.75  -211.44 57.7 41.05  270:13.2
+route milstein_fold  -208.7 77.25 45.75  -214.3 77.25 50.65  180:4.45 90:1.55 0:4.0 270:1.55 180:5.15
+route milstein_fold_up  -214.5 78.8 50.65  -214.6 77.25 55.45  0:5.35 270:1.55 180:5.45
+route milstein_fold_down  -214.6 77.25 55.45  -214.5 78.8 50.65  0:5.45 90:1.55 180:5.35
+route milstein_fold_down2  -214.3 77.25 50.65  -208.7 77.25 45.75  0:5.15 90:1.55 180:4.0 270:1.55 0:4.45
+route milstein_strip  -204.9 79.6 45.75  -204.95 60.0 45.75  270:19.6

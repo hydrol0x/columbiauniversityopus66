@@ -1,0 +1,22 @@
+# Milstein Center from within (src/in_milstein.cpp): name light x y z yaw pitch fov (floors 41.05, 45.75, 50.65, 55.45). a and l are the places of the architects' photographs
+l1_info overcast -204.9 61.5 42.6 70 6 76
+l2_tables overcast -202.2 66.0 42.6 252 4 76
+l3_leaning overcast -211.4 70.9 42.4 90 6 78
+l4_design overcast -216.4 62.4 42.6 84 2 76
+l5_enter overcast -203.0 63.4 42.7 180 4 80
+l6_cafe overcast -211.4 56.5 42.7 270 2 78
+a1_hall overcast -211.4 50.9 47.4 90 10 80
+a2_lap overcast -211.4 69.4 46.6 90 16 84
+a3_south overcast -211.4 73.6 47.4 270 8 80
+a4_glass overcast -206.2 46.0 47.3 62 4 78
+a5_stacks overcast -208.3 44.6 47.3 222 2 76
+a6_fold overcast -207.6 75.4 47.4 150 10 84
+b1_third overcast -216.6 52.6 52.3 60 -8 80
+b2_down overcast -213.9 77.2 57.0 -40 -30 84
+b3_fourth overcast -216.2 36.0 57.1 98 0 78
+s1_sun at:0925-1000:clear -211.4 50.9 47.4 90 10 80
+s2_low at:0925-1530:clear -206.2 46.0 47.3 62 4 78
+n1_night at:1222-1900:clear -211.4 50.9 47.4 90 10 80
+n2_night at:1222-1900:clear -202.2 66.0 42.6 252 4 76
+t1_step overcast -211.3 71.0 47.0 262 -38 60
+t2_shelf overcast -213.2 63.8 47.2 186 0 54

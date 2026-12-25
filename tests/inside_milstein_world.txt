@@ -1,0 +1,8 @@
+# The Milstein Center on the campus: name light x y z yaw pitch fov
+o1_door overcast -190 63.4 42.8 180 6 74
+o2_hall overcast -211.4 50.9 47.4 90 10 80
+o3_glass at:0925-1000:clear -206.2 46.0 47.3 62 4 78
+o4_low at:0925-1530:clear -211.4 73.6 47.4 270 8 80
+o5_lobby at:0925-1000:clear -203.2 58.9 42.6 58 4 76
+o6_night at:1222-1900:clear -188 58 42.8 150 12 80
+o7_third at:1222-1900:clear -216.6 52.6 52.3 60 -8 80
