@@ -1,1 +1,0 @@
-cd /tmp/claude-0/s/948675706019/scratchpad/statues; n=0; while [ $n -lt ${1:-56} ] && ! tail -1 jobF.log | grep -q "UTC" ; do sleep 10; n=$((n+1)); done; cat jobF.log | tail -3; tail -2 nj2.log; tail -4 walk.log; date

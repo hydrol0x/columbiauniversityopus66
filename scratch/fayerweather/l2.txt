@@ -1,2 +1,0 @@
-se overcast 130 -4 49 114 -2 40
-s2 overcast 112 2 50 85 -5 50

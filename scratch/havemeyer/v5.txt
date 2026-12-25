@@ -1,2 +1,0 @@
-yard overcast -84 126 1.7 200 12 70
-yard2 overcast -88 118 1.7 -80 14 70

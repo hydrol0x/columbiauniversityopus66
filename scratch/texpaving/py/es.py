@@ -1,6 +1,0 @@
-import sys,re; sys.path.insert(0,sys.path[0]); from lab import *
-hdr=re.search(r'#define GLSL_HEADER "(#version 300 es.*?)"\n',open(R+'/src/gl.h').read()).group(1).encode().decode('unicode_escape')
-ids='const int '+','.join(f'{a}={IDX[b]}' for a,b in dict(GLASS='M_GLASS',CURTAIN='M_CURTAINWALL',CITYWALL='M_CITYWALL',GLOBE='M_GLOBE',LAMPGLOW='M_LAMPGLOW',HEADLT='M_HEAD',TAILLT='M_TAIL',SIGNM='M_SIGN',CARPAINT='M_CARPAINT',CARGLASS='M_CARGLASS',WATERM='M_WATER',LAWN='M_LAWN',IVY='M_IVY',LEAFM='M_LEAF',DECKBRICK='M_DECKBRICK',SETT='M_SETT',TANPAVER='M_TANPAVER',LITROOM='M_LITROOM',HERRING='M_HERRINGBONE',HEXP='M_HEX',PAVERM='M_PAVER',ASPH='M_ASPHALT',WALKM='M_SIDEWALK',BURLAP='M_BURLAP',GRANITEM='M_GRANITE',PINKGRAN='M_PINKGRANITE',STEPM='M_STEP',STEPPINK='M_STEPPINK',RUBBERM='M_RUBBER').items())+';\n'
-inc=open(R+'/src/shader_ids.inc').read(); ids='const int '+','.join(f'{a}={IDX[b]}' for a,b in re.findall(r'(\w+)\s*,\s*(M_\w+)',re.sub(r'//.*','',inc)))+';\n'
-g=moderngl.create_context(standalone=True,backend='egl')
-for d in ('','#define INST\n'): g.program(vertex_shader=hdr+d+ids+shader('frame.glsl')+shader('gbuffer.vert'),fragment_shader=hdr+d+ids+shader('frame.glsl')+shader('gbuffer.frag')); print('ES ok',repr(d))

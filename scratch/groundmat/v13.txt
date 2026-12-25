@@ -1,6 +1,0 @@
-s300 overcast 29.45 -26.64 48.09 19.4 -0.4 55.5
-mound overcast -6.2 -141.5 1.6 215 -14 55.5
-mid40 overcast -48 -122 6 -40 -10 55.5
-bed3 overcast -38 -22 48.0 40 -14 60
-park overcast -330 -60 1.7 90 -6 60
-cherry overcast -430 -60 1.7 90 -6 60

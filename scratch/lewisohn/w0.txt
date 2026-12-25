@@ -1,2 +1,0 @@
-# name  x y yawDeg seconds run [expected metres walked]
-gate_to_plaza        -126 -104.7 0 60 0 113.8

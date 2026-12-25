@@ -1,3 +1,0 @@
-import sys; sys.path.insert(0,'/tmp/claude-0/s/948675706019/scratchpad/st'); from tri import *
-L3=dict(bell_hem_in={B:(2055,1312),C:(2200,1137),E:(1930,965)},bell_hem_out={B:(2108,1305),C:(2405,1115),E:(2072,960)},bell_top={B:(2130,1150),C:(2260,790),E:(1985,712)},mantleL_tip={A:(2830,1450),C:(1545,1180),E:(1480,985)},mantleL_in={A:(2900,1500),C:(1700,1200)},neck={B:(2215,965),E:(1773,440)},wreathR={C:(1965,262),E:(1802,232)},wreathL={C:(1905,262),E:(1735,232)},wreath_out_R={C:(2035,330),E:(1845,275)})
-for k,o in L3.items(): X,e=tri(o); print('%-14s'%k,np.round(X,3),[(int(a),int(b)) for a,b in e])

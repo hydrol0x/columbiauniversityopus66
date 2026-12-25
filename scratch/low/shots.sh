@@ -1,1 +1,0 @@
-. /tmp/claude-0/s/948675706019/scratchpad/low/e.sh; V=$1; O=$2; W=${3:-960}; H=${4:-540}; F=${5:-6}; mkdir -p $L/$O; date; $SLOT xvfb-run -a -s '-screen 0 1280x800x24' bash -c "date; ./build/morningside --tex 512 --shots $L/$V $L/$O --size $W $H --frames $F" 2>&1 | tail -20; date

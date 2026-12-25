@@ -1,3 +1,0 @@
-import zlib,numpy as np,cv2,sys
-b=open('assets/light/open.pak','rb').read(); n,st=np.frombuffer(b[:8],np.uint32); d=np.cumsum(np.frombuffer(zlib.decompress(b[8:]),np.uint8),dtype=np.uint8); W,H=np.frombuffer(d[:8].tobytes(),np.int32); v=d[24:].reshape(H,W)
-cv2.imwrite('/tmp/claude-0/s/948675706019/scratchpad/truth/open.jpg',cv2.resize(v[::-1]*2,None,fx=.4,fy=.4,interpolation=cv2.INTER_AREA)); x,y=int((-20.5+190)/.1625),int((38+330)/.1625); cv2.imwrite('/tmp/claude-0/s/948675706019/scratchpad/truth/open_b.png',cv2.resize(v[y-130:y+130,x-130:x+130][::-1]*2,None,fx=4,fy=4,interpolation=cv2.INTER_NEAREST))

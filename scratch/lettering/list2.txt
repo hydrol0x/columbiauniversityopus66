@@ -1,4 +1,0 @@
-m_kent overcast 55.4 -69.6 47.5 -90 -6 40
-m_fair overcast 50.0 121.6 48.3 0 0 45
-m_mill overcast -120.5 -80.0 42.9 0 0 45
-m_lion overcast -48.6 63.4 1.0 -90 -8 45

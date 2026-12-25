@@ -1,2 +1,0 @@
-jj_door overcast 86 -274 1.7 90 0 70
-jj_ent overcast 86 -222 1.7 270 8 75

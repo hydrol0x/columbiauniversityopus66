@@ -1,3 +1,0 @@
-a overcast 40 -28 6 140 2 50
-b overcast 55 0 8 90 5 60
-c overcast 34 -34 4 100 10 60

@@ -1,5 +1,0 @@
-Blender 4.0.2
-INFO 4 loose or hidden shells dropped, 164 of 266180 triangles
-MODEL peace_fountain: [26000, 6500, 1124] tris, radius 12.24, 406 KB
-
-Blender quit

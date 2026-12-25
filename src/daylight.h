@@ -1,0 +1,19 @@
+// Any day, any hour, any weather: turns a Moment into the light of the renderer (a Preset made on the spot) and draws its sky on the graphics card. See src/daylight.cpp.
+#pragma once
+#include "gl.h"
+#include "moment.h"
+struct Renderer; struct SkyMap;
+const char* weatherName(int w); int weatherId(const char* s);      // "clear", "veil", "fair", "broken", "overcast", "wet", "mist", "fog", "rain", "pour", "storm", "flurry", "snow", "white"
+std::string momentName(const Moment& m);                              // "25 September, 6:56 pm, high veils"
+bool parseMoment(const char* s, Moment& m);                           // at:0925-1856:veil
+int starsAt(const Moment& m, vec4 out[48]); vec3 moonAt(const Moment& m, float& phase);                           // direction as sunAt; phase: 0 new, 1 full
+struct Daylight {
+    Moment m; bool on = false; struct Air { float v[34] = {0}; } wx, wxTo;      // the state of the air now and where it is going
+    void set(Renderer& R, const Moment& to, bool snap); void step(Renderer& R, float dt); void picture(Renderer& R, struct SkyMap& s) /* the whole sky read back, for the tracer in bake.cpp */; GLuint tex() const { return fine ? tHi : tLo; }
+    vec3 shade{1, 1, 1}; float phone = 0, down = 0, night = 0, closed = 0, mist = 0 /* on the river */;      // what a telephone takes from the blue of the shade; 1: its camera, 0: that of the film of the walk
+    float visible = 1, rooms = 1;                                                // share of the sunlight that finds its way through the clouds
+    float dim() const { return std::log2(gain); } vec4 moon() const /* where it stands, how bright (nightsky.cpp) */; vec3 skyP[5], lobeAt{0, 0, 1} /* brightness of the sky by height: a + b z + c z z; the bright part round the sun: what a surface facing it gets, / pi, and from where */; float lobeSun = 0; vec3 disc{0, 0, 0}, bounce{1, 1, 1};
+private:
+    bool ready = false, dirty = false, fine = false; vec3 drift{0, 0, 0} /* metres the low clouds have gone since the clock stands */; size_t sailed = 0; int phase = 1 << 20, wLo = 1024, wHi = 4096; float hazeDone = -1, lowDone = -1; GLuint tTr = 0, tMs = 0, tAir = 0, tNoise = 0, tLo = 0, tHi = 0, tSm = 0, t1 = 0, fTr = 0, fMs = 0, fAir = 0, fLo = 0, fHi = 0, fSm = 0, pbo[3] = {0, 0, 0}; int asked[3] = {-1, -1, -1}, tickNo = 0; float sentVis = 1;
+    void init(Renderer& R); float through() const, bankAt(vec3 d) const; void look(Renderer& R); void air(Renderer& R); void clouds(Renderer& R, GLuint fb, int w, int h, int pick, float alpha, float seed, bool light); void readback(Renderer& R, const float* px, float k); void uniforms(Renderer& R, GLuint prog); float gain = 1, warm = 1; vec3 sunTop, city; vec3 blue{1, 1, 1};      // the clear sky as a telephone draws it
+};

@@ -1,1 +1,0 @@
-. /tmp/claude-0/s/948675706019/scratchpad/trees/e.sh; cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null; ninja -C build 2>&1 | grep -E "error|FAILED|Linking"; python3 $T/k4.py "$@" 2>&1 | tail -20

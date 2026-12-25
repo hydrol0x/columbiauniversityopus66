@@ -1,9 +1,0 @@
-v_golden golden 4.5 -60.5 1.7 121 14 50
-v_clear clear -14 -128 1.7 -72 5 74
-v_dusk dusk -100 -104.7 1.7 0 4 70
-v_dusk2 dusk -146 -98 1.7 -28 6 72
-v_summer summer 0 -178 1.7 90 2 62
-v_golden2 golden 40 -420 150 96 -14 62
-v_oct golden@1020 0 -178 1.7 90 2 62
-v_ev evening:0.5 -100 -104.7 1.7 0 4 70
-v_wet at:1106-1400:wet -100 -104.7 1.7 0 4 70

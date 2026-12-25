@@ -1,7 +1,0 @@
-fw_wreath
-fw_garland
-fw_horns
-fw_scrolls
-fw_shield
-fw_crest
-txt_fw_name

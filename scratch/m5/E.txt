@@ -1,8 +1,0 @@
-cwalk overcast -100 -104.7 1.7 0 2 62
-lawn summer -14 -140 1.7 60 -28 62
-paul clear 47 -4 1.7 8 12 74
-above golden 40 -420 150 96 -14 62
-gate dusk -146 -98 1.7 -28 6 72
-revson clear 150 -30 1.7 100 5 70
-broad golden -158 -140 1.7 82 5 62
-low overcast -.5 -98 1.7 90 0 62

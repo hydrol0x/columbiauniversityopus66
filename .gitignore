@@ -1,0 +1,14 @@
+build/
+build-*/
+__pycache__/
+*.o
+cache/
+shots/
+build2/
+shots/
+__pycache__/
+assets/bake/
+.claude/
+assets/cache/
+bench.txt
+crash.txt

@@ -1,4 +1,0 @@
-Barnard: 402 strips of paving where the survey left none
-edging: 4149 m of kerb (3610 stones), 2855 m of strip (2679 slabs), 154 m of border (4304 bricks), 278633 triangles, 0.18s
-steps: 344k triangles, laid block by block
-riverside: ground 130k, walls and stairs 28k, furniture 51k triangles, 0.1s

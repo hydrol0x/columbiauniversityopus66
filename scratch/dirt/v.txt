@@ -1,8 +1,0 @@
-cw overcast -91 -107 1.6 5 -14 55
-plaza overcast -1 -94 1.6 60 -14 55
-buell overcast 40 1 1.6 100 -14 55
-north overcast 33 186 1.6 -90 -14 55
-ramp overcast 19.6 158 1.6 90 -20 55
-mudd overcast 41 142 1.6 -90 -14 55
-low overcast -10 -47.4 1.6 170 -20 55
-fair overcast -48 99 1.6 80 -16 55

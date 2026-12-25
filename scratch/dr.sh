@@ -1,3 +1,0 @@
-/tmp/claude-0/s/948675706019/scratchpad/slot.local python3 /tmp/claude-0/s/948675706019/scratchpad/fulld.py > /tmp/claude-0/s/948675706019/scratchpad/fulld/log.txt 2>&1
-sed "s#full2/#fulld/#g; s#S+'poses_pool.json'#S+'fulld/poses.json'#; s#< *.68#<9#g; s#len(set(g\[4\]))>2#True#g" /tmp/claude-0/s/948675706019/scratchpad/ang.py > /tmp/claude-0/s/948675706019/scratchpad/angd.py
-sed "s#full2/#fulld/#g; s#<.68#<9#" /tmp/claude-0/s/948675706019/scratchpad/matbias.py > /tmp/claude-0/s/948675706019/scratchpad/matbiasd.py; tail -2 /tmp/claude-0/s/948675706019/scratchpad/fulld/log.txt; python3 /tmp/claude-0/s/948675706019/scratchpad/angd.py; awk '{print}' /tmp/claude-0/s/948675706019/scratchpad/fulld/scores.txt | head -50 | tr '\n' ';'

@@ -1,4 +1,0 @@
-gap overcast -128 134 1.7 -5 8 60
-yardn overcast -84 131 1.7 160 5 80
-stair overcast -48 100 1.7 200 -5 70
-apseW overcast -86 121 14 -115 -20 60

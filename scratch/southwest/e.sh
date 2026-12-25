@@ -1,1 +1,0 @@
-SP=/tmp/claude-0/s/948675706019/scratchpad; cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-aa033824f0eb7b3ea; . $SP/env.sh; export POSES=$PWD/poses_mine.json SLOT=$SP/slot A=$SP/southwest

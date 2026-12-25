@@ -1,1 +1,0 @@
-S=/tmp/claude-0/s/948675706019/scratchpad; cmake --build build -j 32 2>&1 | grep -E 'error' | tail -3; mkdir -p $S/colour/g/$1; python3 $S/colour/cg.py tour $S/colour/g/$1 360,368,292,1622,1092,514,1696,548,664,674 2>&1 | grep -v WARN | tail -1; python3 $S/colour/cg.py drone2 $S/colour/g/$1 298,358,316,334,348,82,464,432,22 2>&1 | grep -v WARN | tail -1

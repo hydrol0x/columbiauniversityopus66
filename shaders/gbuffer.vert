@@ -1,0 +1,172 @@
+layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+// KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
+#ifdef INST
+layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
+#endif
+#ifdef SPRIG
+layout(location = 9) in vec3 cP; layout(location = 10) in vec2 cUV; layout(location = 11) in vec4 cC; layout(location = 12) in vec4 cE;      // the card whose leaves these are, see src/sprigs.cpp
+#endif
+#if !defined(INST) && !defined(SHADOW)
+layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the sides of the face: +T, -T, +B, -B (src/edges.cpp): 1000 nothing there, above zero an outside edge, below zero something stands out there (src/weather.cpp)
+vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5), in_ = step(32767.5, c); c -= in_ * 32768.; return mix(mix(.001 * exp2((c - 2.) / 2000.), vec4(0.), lessThan(c, vec4(1.5))) * (1. - 2. * in_) - in_ * 1e-5, vec4(1000.), lessThan(c, vec4(.5))); }
+#endif
+const int uKind = KIND == 3 ? 0 : KIND;
+#if KIND == 3
+uniform int uCar;             // kind of vehicle
+#include "axles.glsl"
+#else
+const int uCar = 0;
+#endif
+#if KIND == 2
+#include "season.glsl"
+#endif
+#ifdef SHADOW
+uniform mat4 uLVP;
+#if KIND == 2
+out vec2 vUV; flat out int vMat; out float vCa;
+#endif
+#else
+out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vC; flat out int vMat; out vec4 vE;      // every value given on costs memory for each corner of each triangle on a tile-based chip: static geometry has no use for the second set, foliage only for half of it
+#ifdef INST
+out vec3 vL; flat out vec4 vI; flat out vec4 vIC;
+#if KIND != 2
+flat out vec2 vYaw;
+#endif
+#if KIND == 3
+out vec3 vLN; out vec4 vNow, vWas;      // place in the picture, now and one picture ago (uCurVP, uPrevVP): of vehicles that drive, else 0
+#endif
+#endif
+#endif
+#ifndef SHADOW
+float place(vec3 p, vec3 n, int mat) {      // of surfaces in one plane: 0, 1, 2 for the still world, and before it what is fixed to it (a frame round a window, a sign)
+    float k = aN.w > .6 ? 1. : aN.w < -.6 ? 2. : 0.;
+  #ifndef INST
+    if (dot(n, uCam.xyz - p) < 0.) k -= 3.;      // the still world is drawn from both sides: the back of a wall never covers what is let into its other face
+  #elif KIND == 0
+    k += mat == FABRICM ? 5. : 3.5;      // blinds are hung a few mm before their panes, which are not seen through
+  #endif
+    return k; }
+#endif
+#if defined(INST) && KIND == 0
+// A flag (src/area_flags.cpp): q metres along the fly and down the hoist. In calm air the cloth hangs from its upper corner as a narrow bundle of folds, wind opens it like a fan, and waves run out along it.
+vec3 flagAt(vec2 q, float sd) {
+    float v = length(uWind.xy) * (.5 + vnoise(vec2(WINDT * .35, sd))), k = .10 + .86 * smoothstep(.6, 7.5, v), r = length(q), f = atan(q.x, q.y + 1e-4), g = f * k;
+    float side = min(.26, .085 * r) * sqrt(1. - k) * sin(f * 13. + r * .7 + sd + .5 * sin(WINDT * .9 + sd)) + r * .05 * (1. - .6 * k) * sin(WINDT * .8 + sd) + min(.17, .09 * q.x) * k * 1.3 * (sin(q.x * 3.4 - WINDT * 6.5 + q.y * .9 + sd) + .3 * sin(q.x * 6.1 - WINDT * 9.7 - q.y * 1.6));
+    return vec3(r * sin(g), side, .03 * k * q.x * sin(q.x * 2. - WINDT * 5.) - r * cos(g));
+}
+// Banners and umbrellas (src/area_cloth.cpp): how far the cloth at place p of the world gives way along a, in metres, where it is quite loose. The wind bellies it out and runs over it in waves
+float stirred(vec3 p, vec3 a, float v) {
+    float k = smoothstep(.4, 9., v), up = step(.5, a.z), s = mix(dot(p.xy, vec2(-a.y, a.x)), dot(p.xy, vec2(.7)), up), z = mix(p.z, dot(p.xy, vec2(-.7, .7)), up);
+    return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
+#endif
+void main() {
+    int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
+#ifdef SPRIG
+    mat = int(cC.a * 255. + .5); p = cP; uv = cUV; col = vec4(cC.rgb, 1.);
+#endif
+#ifdef INST
+    vec3 spray = vec3(0., 0., -9.); bool close = false; float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
+  #if KIND == 3
+    vec4 ax = CD[uCar]; float steer = (floor(iC.w * 255. + .5) - 128.) * .6 / 127., gone_ = dot(floor(iE.yz * 255. + .5), vec2(1., 256.)) / 65535.;
+    if (uCar > 0 && aE.x > .985 && aE.x < .995) {      // a wheel (models.cpp marks it): it rolls, the front ones steer, and the tyre stands flat on the road
+        bool fr = abs(p.y - ax.x) < abs(p.y - ax.y); float t = floor(iE.w * 255. + .5) * 6.2831853 / 256., tc = cos(t), ts = sin(t); vec2 q = p.yz - vec2(fr ? ax.x : ax.y, ax.w); q = vec2(q.x * tc - q.y * ts, q.x * ts + q.y * tc); n.yz = vec2(n.y * tc - n.z * ts, n.y * ts + n.z * tc);
+        float low = max(0., ax.w * -.965 - q.y); q.y += low; p.x += sign(p.x) * low * .5 * step(.5, abs(n.x)); if (fr) { float xc = sign(p.x) * CX[uCar], sc = cos(steer), ss = sin(steer), x = p.x - xc; p.x = xc + x * sc - q.x * ss; q.x = x * ss + q.x * sc; n.xy = vec2(n.x * sc - n.y * ss, n.x * ss + n.y * sc); } p.yz = q + vec2(fr ? ax.x : ax.y, ax.w); ln = n; }
+  #endif
+    if (uCar > 0) { L = p; p *= iS.z; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
+    else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p;
+  #if KIND == 0
+        if (mat == FABRICM && aE.w > .92 && aE.w < .94) {      // iS.x: from the middle of the pole to the cloth
+            vec2 q = vec2(p.x - iS.x, -p.z), d = normalize(uWind.xy + vec2(1e-4, 0.)); float sd = iS.w * 40.; vec3 a = flagAt(q, sd), m = normalize(cross(flagAt(q + vec2(.03, 0.), sd) - a, flagAt(q + vec2(0., .03), sd) - a)); a += m * p.y; a.x += iS.x; m *= sign(n.y);
+            p = vec3(d * a.x + vec2(-d.y, d.x) * a.y, a.z); n = vec3(d * m.x + vec2(-d.y, d.x) * m.y, m.z); }
+  #endif
+        }
+    else {
+  #if KIND == 2
+        if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(sprayCorner(mat, uv), p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
+  #endif
+        bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
+        #if KIND == 2
+        float wy = CE.y;
+#else
+        float wy = aE.y;
+#endif
+        if (uKind == 1 && aE.x > .998) { float k = floor(aE.y * 255. + .5) - 128.; wy = 0.; if (k != 0.) { vec3 q = iP.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) - uCam.xyz; p -= n * k * (.045 / 127.) * iS.z * smoothstep(5., 8., length(q)); } }      // near trunks (src/trunk.h): the plates of the bark sink back into the trunk before the coarser mesh takes over, while the parallax of the sheet takes their place
+        float wind = wy * (.018 + .05 * wy) * SWAY; vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(WINDT * 1.3 + w0.x + iS.w * 40.) + .5 * sin(WINDT * 2.9 + w0.y * 1.7), cos(WINDT * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
+    p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+  #if KIND == 1
+    if (iE.z > 0. && p.z < 1.2) p.z += dot(p.xy, floor(iE.zw * 255. - 127.5) / 100.) * (1. - smoothstep(.05, 1.2, p.z));      // the roots of a tree on a slope lie on the slope (putTree)
+  #endif
+    p += iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  #if KIND == 0
+    if (mat == FABRICM && aE.w > .861 && aE.w < .916) {      // aE.x: how loose; the valance of an awning, whose aE.x is taken, is quite loose
+        vec3 n0 = n;
+        int way = int(aE.w * 255. + .5) - 221; bool print = way < 8; float loose = aE.x; if (way < 0) { way = 5; loose = 1.; print = false; } else if (!print) way -= 8; vec2 o = normalize(p.xy - iP.xy + 1e-4); vec3 a = way == 0 ? vec3(c, s, 0.) : way == 1 ? vec3(-s, c, 0.) : way > 3 ? vec3(s, -c, 0.) : way == 2 ? vec3(0., 0., 1.) : vec3(o, 0.); if (way < 2 && a.x + .6 * a.y < 0.) a = -a;      // the two faces of a cloth may be two copies
+        float v = length(uWind.xy) * (.55 + .9 * vnoise(vec2(WINDT * .4, dot(iP.xy, vec2(.31, .77))))), h = stirred(p, a, v); vec3 t = way == 2 ? vec3(1., 0., 0.) : vec3(-a.y, a.x, 0.), r = way == 2 ? vec3(0., 1., 0.) : vec3(0., 0., 1.);
+        n = normalize(n - dot(n, a) * loose * ((stirred(p + t * .05, a, v) - h) * t + (stirred(p + r * .05, a, v) - h) * r) * 20.); if (print) p += n0 * loose * .010; if (way == 4) h = .5 * (h + sqrt(h * h + .0009)); p += (way == 2 ? a + .4 * vec3(o, 0.) : way == 3 ? a * .35 : a) * h * loose;
+    #ifdef SHADOW
+        if (uSunCol.w > 0.) p -= uSunDir.xyz * (way > 3 ? .06 : .20);      // cloth throws its shadow from a little behind itself, seen from the sun: the shadow lies where it lay, but a coarser copy, or the cloth as it hung some frames ago, does not darken the cloth itself in patches
+    #endif
+    }
+  #endif
+    if (uKind == 0 && mat == SIGNM && aE.w > .92 && aE.w < .96) {      // a lens of a traffic light (models.cpp): 1 green, 2 amber, 3 red, 4 the hand, 5 the walker. Which is lit area_traffic.cpp writes into the copy
+        int e = int(aE.x * 255. + .5), sv = int(iE.x * 255. + .5), sp = int(iE.y * 255. + .5); bool on = e < 4 ? e == (sv > 0 ? sv : 3) : e == 4 ? sp < 2 : sp == 3; lens = on ? 1. : 0.; gone = !on && e > 3; }
+    I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
+    if (uKind > 0) col.rgb *= iC.rgb;
+  #if KIND == 2
+    if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
+        float id = aE.x, t = clamp(iE.z * 2.2 - id * 1.1, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
+        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else col.rgb = mix(aC.rgb, iC.rgb * (.55 + .5 * dot(aC.rgb, vec3(1.))), t) * (.76 + .48 * iC.w); }
+    else if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
+    #ifdef SPRIG
+        gone = gone || !close || mat > 2 || (aE.w > .75 && aE.x > keep); uv = aUV; mat = 39; } if (false) {
+    #else
+        gone = gone || (close && mat < 3);
+    #endif
+        if (spray.z > -8.) { spray = vec3(spray.x * c - spray.y * s, spray.x * s + spray.y * c, spray.z); n = normalize(spray * clamp(dot(spray, normalize(uCam.xyz - p)) * 4., -1., 1.) + n * .5); } }      // the leaves of the trees; a spray is lit by the way it hangs, not by the way it is shown
+    else if (mat == 11 || mat == 14) {      // shrubs that drop their leaves; 14 is the dark body inside, which only a bush in full leaf has
+        IC = vec4(0); if (iE.x > 0.) { int was = mat; vec2 at = uv; gone = !seasonCard(mat, uv, IC, L, keep); if (was == 14) { mat = 14; uv = at; gone = iE.y < .8; if (IC.w > 8. || IC.w < -1.) IC.w = 0.; } } }
+  #endif
+#endif
+#ifdef SHADOW
+  #ifdef INST
+    if (uKind == 1) p += n * max(0., .012 - aE.w * aE.w * .6);
+  #endif
+  #if KIND == 2
+    vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
+  #endif
+    gl_Position = uLVP * vec4(p, 1.);
+  #if defined(INST) && KIND == 3
+    if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
+  #endif
+#else
+    float cov = 1.;
+  #ifdef INST
+    if (uKind == 1) {   // keep thin twigs at least about a pixel wide and fade their coverage instead of letting them alias
+        float r = aE.w * aE.w * .6 * iS.z, z = max(.1, dot(p - uCam.xyz, vec3(-uView[0][2], -uView[1][2], -uView[2][2]))); float px = z / (uProj[1][1] * uRes.y * .5) * .62;
+        if (r < px) { p += n * (px - r); cov = max(.12, r / px); }
+    }
+  #endif
+  #ifndef INST
+    vEd = edgeOf(aEd);
+  #endif
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat); gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
+  #ifdef INST
+    vL = L; vI = I; vIC = IC;
+  #ifdef SPRIG
+    vI.rgb = pow(aC.rgb, vec3(2.2)); vE = vec4(aE.x, cE.y, cE.z, aE.w);
+  #endif
+  #if KIND == 2
+    vC.a = keep;
+  #else
+    vYaw = yw;
+  #endif
+  #if KIND == 3
+    vLN = ln; vNow = vWas = vec4(0.);
+    if (uCar > 0 && gone_ > 0.) { vec2 f = vec2(yw.y, -yw.x); float back = gone_, turn = gone_ * tan(steer) / max(ax.y - ax.x, 1.); vec2 r = p.xy - iP.xy; vec3 was = vec3(iP.xy - f * back + vec2(r.x + r.y * turn, r.y - r.x * turn), p.z); vNow = uCurVP * vec4(p, 1.); vWas = uPrevVP * vec4(was, 1.); }
+  #endif
+  #endif
+#endif
+#ifdef INST
+    if (gone) gl_Position = vec4(2., 2., 2., 1.);      // a card without leaves: no surface
+#endif
+}

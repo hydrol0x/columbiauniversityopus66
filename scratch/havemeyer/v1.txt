@@ -1,8 +1,0 @@
-south overcast -86 38 2.0 90 14 60
-east overcast -30 86 2.0 180 12 60
-west overcast -152 97 2.0 0 12 70
-wing overcast -36 128 2.0 215 14 60
-porch overcast -80 62 1.8 112 8 50
-aerial overcast -20 20 120 130 -38 45
-aerialn overcast -120 170 120 -65 -38 45
-gard overcast -44 86.3 2 180 22 24

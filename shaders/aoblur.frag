@@ -1,0 +1,2 @@
+in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uTex, uDepth;
+void main() { float c = linZ(texture(uDepth, vUV).r); vec2 px = 1. / vec2(textureSize(uTex, 0)); vec4 s = vec4(0); float w = 0.; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 q = vUV + vec2(x, y) * px; vec4 t = texture(uTex, q); float k = exp(-abs(linZ(textureLod(uDepth, q, 0.).r) - c) / (.02 * c + .02)) * exp(-float(x * x + y * y) * .16); s += t * k; w += k; } o = s / w; }

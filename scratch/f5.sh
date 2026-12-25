@@ -1,2 +1,0 @@
-cd /home/user/columbiauniversityopus66/.claude/worktrees/mrg; xvfb-run -a ./build/morningside --shots /tmp/claude-0/s/948675706019/scratchpad/sun_private/l.txt /tmp/claude-0/s/948675706019/scratchpad/sun_private/a --size 960 540 --frames 6 --tex 1024 > /tmp/claude-0/s/948675706019/scratchpad/sun_private/log 2>&1 &
-python3 /tmp/claude-0/s/948675706019/scratchpad/p5.py c tour:868 tour:980 tour:1024 tour:510 tour:152 tour:744 tour:750 tour:476 tour:1882 drone1:70 drone1:162 drone2:480; wait

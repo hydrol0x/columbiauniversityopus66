@@ -1,8 +1,0 @@
-fw_front_n           98.6 62.5 -90 14 0
-fw_front_s           98.6 18.5 90 14 0
-fw_near_n            99.3 62.5 -90 12 0
-fw_near_s            99.3 20.5 90 10 0
-fw_door_n            96.5 50.5 0 5 0
-fw_door_s            96.5 30.29 0 5 0
-fw_court_n           95.3 47.0 60 6 0
-fw_south_shelf       99.5 15.5 0 8 0

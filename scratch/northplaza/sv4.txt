@@ -1,3 +1,0 @@
-526s NOT SOLVED (improve the guess): 255 of 1062 points within 4 px, median 15.9 px, x -36.6 y 142.2 yaw 161.8 pitch 20.0, eye 1.69 m above ground
-530s NOT SOLVED (improve the guess): 314 of 1060 points within 4 px, median 12.2 px, x -35.9 y 144.5 yaw -81.2 pitch 8.7, eye 1.68 m above ground
-532s NOT SOLVED (improve the guess): 109 of 1006 points within 4 px, median 15.7 px, x -34.7 y 145.2 yaw -67.1 pitch 6.4, eye 1.71 m above ground

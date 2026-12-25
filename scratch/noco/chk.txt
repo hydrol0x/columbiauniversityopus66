@@ -1,5 +1,0 @@
-corner overcast -128 172 1.7 -40 8 60
-bway overcast -150 150 1.7 5 10 60
-plaza overcast -60 100 1.7 130 14 60
-join overcast -75 178 1.7 -160 12 60
-dusk evening:0.8 -140 178 1.7 -60 5 60

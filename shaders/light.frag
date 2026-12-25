@@ -1,0 +1,175 @@
+in vec2 vUV; layout(location = 0) out vec4 o;
+uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
+#include "gi.glsl"
+vec2 vogel(int i, int n, float r) { float a = float(i) * 2.39996 + r * 6.2832; return sqrt((float(i) + .5) / float(n)) * vec2(cos(a), sin(a)); }
+float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); return texture(uSM, vec3(clamp(u, h, 1. - h) + uWrap[c].xy, float(c))).r; }
+float sunShadow(vec3 P, vec3 N, float z, float rnd) {
+    for (int c = 0; c < 4; c++) {
+        float tx = uCascade[c]; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
+        float range = 2. / uShadow[c][2][2] ; range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * 2048.; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
+        for (int i = 0; i < 8; i++) { float d = shadowDepth(u.xy + vogel(i, 8, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
+        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + .37) * rad, c)); return s2 / 12.;
+    }
+    return 1.;
+}
+// Is the sun seen hereabouts? Four looks at the coarser maps, some metres round P along its surface: a wide, soft answer, for the bright part of the sky round the sun
+float sunNear(vec3 P, vec3 N, float rnd) {
+    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int c = 1; c < 4; c++) {
+        vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uCascade[c], m = 4. / (tx * 2048.) + .003; if (any(lessThan(a.xy, vec2(m))) || any(greaterThan(a.xy, vec2(1. - m))) || a.z > 1.) continue;
+        float s = 0.; for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - tx / abs(uMisc2.z), shadowDepth(u.xy, c)); } return s * .25;
+    }
+    return 1.;
+}
+// Sunlight inside a leafy crown: x is what comes through its gaps, y what the leaves in between let pass, less with every arm's length of foliage it crosses
+vec2 crownSun(vec3 P, float rnd) {
+    for (int c = 0; c < 4; c++) {
+        float tx = uCascade[c]; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
+        float range = abs(uMisc2.z), rad = clamp(.04, tx, .4) / (tx * 2048.), open = 0., thr = 0.; for (int i = 0; i < 12; i++) { float d = shadowDepth(u.xy + vogel(i, 12, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / 12.;
+    }
+    return vec2(1., 0.);
+}
+float contact(vec3 P, vec3 L, float z, float rnd) {
+    float len = min(.5, .02 * z + .08); vec4 a = uVP * vec4(P, 1.), b = uVP * vec4(P + L * len, 1.); vec3 p0 = a.xyz / a.w * .5 + .5, p1 = b.xyz / b.w * .5 + .5; float o = 1., deep = .05 + .004 * z + .15 * abs(linZ(p1.z) - linZ(p0.z));      // how far behind a surface the ray may be and still count as inside the thing: one step and a little. More, and the leg of a bench threw a shade as broad as a hand on the ground far behind it
+    for (int i = 1; i <= 10; i++) { float t = (float(i) - 1. + rnd) / 10.; vec3 p = mix(p0, p1, t); if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) break; float d = textureLod(uDepth, p.xy, 0.).r; float zs = linZ(d), zr = linZ(p.z); float dz = zr - zs; if (dz > .004 * z + .004 && dz < deep) { o = smoothstep(.6, 1., t); break; } }
+    return o;
+}
+// light of the strings wound into a row of trees along College Walk, taken as one long lamp from x0 to x1 at the height z0 to z1
+float strung(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { vec2 d = vec2(y - P.y, mix(z0, z1, sat((P.x - x0) / (x1 - x0))) - P.z); float q = dot(d, d), D = sqrt(q + 2.), a = (x1 - P.x) / D, b = (x0 - P.x) / D; return sat(dot(N.yz, d) / sqrt(q + .01) * .8 + .2) / D * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); }
+// all four rows of strung trees along the kerbs. Their crowns are some four metres deep and wide: among the shoots the light comes from everywhere, further off from the side of the row
+float crownRow(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { vec2 d = vec2(y - P.y, mix(z0, z1, sat((P.x - x0) / (x1 - x0))) - P.z); float q = dot(d, d), D = sqrt(q + 1.7), a = (x1 - P.x) / D, b = (x0 - P.x) / D; return mix(.5, sat(dot(N.yz, d) / sqrt(q + .01) * .85 + .15), smoothstep(.3, 7., q)) / D * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); }
+float strings(vec3 P, vec3 N) { return P.x < 0. ? crownRow(P, N, -109.7, -113., -51., 43.3, 44.6) + crownRow(P, N, -99.1, -113., -49., 43.3, 44.6) : crownRow(P, N, -109.7, 49., 112., 45.4, 46.) + crownRow(P, N, -99.1, 51., 113., 45.4, 46.); }
+// the front of a great building lit from below: a row of lamps at the height z from x0 to x1, before a wall that looks north (dir 1) or south (-1); behind the lamps only
+float flood(vec3 P, vec3 N, float dir, float y, float z, float x0, float x1) { float q = (y - P.y) * dir; return q < 0. || q > 24. || P.x < x0 - 1.5 || P.x > x1 + 1.5 || P.z < z ? 0. : smoothstep(z, z + .6, P.z) * strung(P, N, y, x0, x1, z, z) * sat(N.y * dir * 1.4 + .25) * smoothstep(0., 2., q); }
+// how much of a pane is cloth in daylight (facade.glsl writes it as a roughness of .02 to .06, the g-buffer keeps no less than .03): by night that rest of a quarter dyed every lit room with the lamplight of the street
+float shadeShare(float rough) { float k = sat((rough - .02) / .04), n = uHour.w > .5 ? .27 * smoothstep(.001, .02, LAMPS) : 0.; return max(0., k - n) / (1. - n); }
+float gSun = 0.;      // 1 while the sun is being added, 0 for the lamps
+#ifndef POROUS
+#define POROUS .75
+#define JOINT .60
+#endif
+vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool leaf, vec3 T) {
+    vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); float lum = dot(alb, vec3(.3, .6, .1)), pale = leaf ? 1. : smoothstep(.12, .24, lum), po = gSun * mix(smoothstep(.05, .20, a), smoothstep(.09, .36, a), pale) * (1. - metal) * (leaf ? smoothstep(.02, .09, lum) : max(smoothstep(.02, .04, lum), smoothstep(.15, .25, a))) * mix(.97, POROUS, pale); vec3 F = (f0 + (1. - f0) * pow(1. - vh, 5.)) * (1. - po);      // porous stone and brick: their pores swallow most of the sun's gleam, dark paint keeps its own (path-traced paving in the July sun was a quarter darker); dark rough paving shows none at all, even against the sun (September film, 16, 36 and 46 s)
+    if (alb.g < alb.r * 1.08) { float q = dot(V, L); alb *= 1. + po * (1. - pale) * q * (q < 0. ? .5 : .14); }      // its grains hide their shadows when the sun is behind the viewer and show them against it
+    vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 - .20 * uHour.w : 1.)) * nl; if (leaf) r += T / PI * sat(-dot(N, L) * .8 + .2); return r;
+}
+#include "lamps.glsl"
+#include "streaks.glsl"
+bool haveBounce(vec4 a) { return a.g + a.b + a.a > 1e-6 || a.r > .97; }
+// No edge in the real world has a radius of zero. A point nearer than RB to a hard outside edge takes over part of the normal beyond it, as a round of that radius would
+// have; far away, where the round is smaller than a pixel, the same is done one pixel wide with less strength.
+vec3 rounded(vec3 N, vec3 P, float d, float dist) {
+    const float RB = .009; float px = dist / (uProj[1][1] * uRes.y * .5), r = RB / px; if (r < .22) return N; float k = min(1., r), rp = clamp(r, 1., 7.); ivec2 c = ivec2(gl_FragCoord.xy), hi = textureSize(uG1, 0) - 1; vec3 s = vec3(0); float a0 = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)) * .785;
+    for (int i = 0; i < 8; i++) {
+        float a = float(i) * .7854 + a0, q = i % 2 == 0 ? 1. : .55; ivec2 t = clamp(c + ivec2(round(vec2(cos(a), sin(a)) * rp * q)), ivec2(0), hi); vec4 g = texelFetch(uG1, t, 0); vec3 M = octDec(g.xy); float nm = dot(N, M); if (nm > .9) { s += N; continue; }
+        if (int(g.w * 3. + .5) > 1) { s += N; continue; } float dn = texelFetch(uDepth, t, 0).r; vec3 D = worldPos((vec2(t) + .5) / vec2(textureSize(uG1, 0)), dn) - P; float l = length(D), m = max(RB, px) * 3.; if (l > m || dot(D, N) > .1 * l || dot(D, M) < -.1 * l) { s += N; continue; } s += M;
+    }
+    return normalize(mix(N, s * .125 + N * .02, k));
+}
+#include "dust.glsl"
+// The overcast sky low over the horizon, as the drone films show it from above the roofs: brighter and without blue, most to the south where the sun stands behind it. Not in the street, where the tour film is the measure.
+vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy + 1e-5).y) * south; return mix(vec3(1), mix(vec3(1.32, 1.13, .97), vec3(2.62, 1.98, 1.30), g), smoothstep(.34, .03, d.z) * uFogCol.w); }
+// light in the crowns: share of the sky straight above, how much light is left deep inside, light through a leaf from the sky, sun that the shadow maps hide from far leaves, sun that comes through other leaves, sun through the leaf itself, how far the light in the shade has taken the colour of the green leaves it came through (it grows no brighter by that), what is left of the sun on the side of a far crown that is turned away from it, and what is left of the blue of the sky once green leaves have passed it on to one another (July film, middle tones 46 59 27; ours had 47 56 40)
+#define LEAF_UP .45
+#define LEAF_IN .70
+#define LEAF_THRU .95
+#define LEAF_FAR .60
+#define LEAF_BETWEEN 1.2
+#define LEAF_SUN 1.2
+#define LEAF_HUE .8
+#define LEAF_BACK .65
+#define LEAF_BLUE .45
+// the tired green leaves of late September: only what the sun strikes itself still glows, the rest of a crown stands dark before the sky (film: 1376, 1450, 1488). Shares of the numbers above: light of the sky through a leaf, sun by way of other leaves, sun through the leaf, light in the shade; and how light and how grey thick green leaves and all far ones are in the sun ; sun through leaves deep in a crown and at its edge; far crowns of July in the sun
+#define TIRED_THRU .35
+#define TIRED_BETWEEN .35
+#define TIRED_SUN .72
+#define TIRED_SHADE .80
+#define TIRED_LIT .52
+#define TIRED_GREY .35
+#define FRESH_DEEP .35
+#define FRESH_SHADE .75
+#define FRESH_GREY .45
+#define FRESH_DULL .55
+#define FRESH_RED .68
+#define TIRED_AIRY .85
+#define AIRY_BETWEEN 1.0
+#define AIRY_GOLD 0.0
+#define FRESH_EDGE .60
+#define TIRED_DEEP .30
+#define TIRED_EDGE 1.35
+#define FAR_LIT .50
+void main() {
+    float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
+    if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); float net = smoothstep(.07, .14, -D.z) * uDisc.w; if (net > 0.) col = mix(col, vec3(.046, .042, .037) * giE(giFetch(uCam.xyz), vec3(0., 0., 1.)), net);      /* a gap in the ground shows dark earth in the shade, never sky (holes.cpp finds and counts them) */ o = vec4(col, 1.); return; }
+    vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); bool water = g2.a < -2.5; float glint = 0.; if (water) { glint = g2.b; g2.b = 0.; g2.a += 2.; } int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; float thin = who == 1 ? sat((g2.b - 100.5625) / .875) : who == 3 ? sat((g2.b - 103.) / .4375) : 0.; if (who > 0) g2.b = 0.; /* of a person (person.frag): 101 skin, from 100.6 where it is thick to 101.4 at the rim of an ear, 102 hair, 103 loose feathers, to 103.44 the sleek coat of a dog, 104 a single leaf (aloft.frag), 105 clothes; else the lamps of a car */ if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 T = vec3(0.); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); if (cls == 2) { T = g2.rgb; g2.rgb = vec3(0.); }      /* what a leaf lets through (leaf.glsl) */ if (who == 4) { T = min(alb * vec3(1.35, 1.08, .62), .8 - alb * .8); who = 0; } bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(who == 3 ? .014 + .045 * thin : water ? .02 : .04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; if (who == 1) ao = mix(ao, 1., .3); if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
+    float dirt = 0.; if (pane && !coat) { dirt = g2.a; g2.a = 1.; if (dirt > 0.) { float e = min(.4, puttyDust(P, N, dist, rnd) * min(.26, .06 + dirt * 5.)); dirt = 1. - (1. - dirt) * (1. - e); g2.rgb *= 1. - e; } }
+    if (cls < 2 && !water) N = rounded(N, P, d, dist);
+    if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
+    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); bool crown = cls == 2 && g2.a > 1.5; if (crown) { float fr = (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001)) * smoothstep(28., 8., dist); const vec3 Y = vec3(.2126, .7152, .0722); alb = mix(alb, vec3(dot(alb, Y)) * vec3(.92, 1., .95), FRESH_GREY * fr); T = mix(T, vec3(dot(T, Y)) * vec3(FRESH_RED, 1., .80), FRESH_DULL * fr); }      /* close by the crowns of July have half the colour their single leaves would give: a grey-green gloss lies on them (film 1260); purple ones and blossom keep theirs */ float seen = lobeSeen(g); 
+#ifndef NOSUNNEAR
+    if (uSunCol.w > 0. && uSkyP[0].w > .5 && cls != 2) seen = mix(seen, mix(.45 * seen, 1., sunNear(P, N, rnd)), uSkyP[4].w);
+#endif
+    vec3 E = giE(g, water ? vec3(0, 0, 1) : N, seen); vec3 Eb = vec3(0.); if (cls == 2) { Eb = giE(g, -N); if (!crown) { E = mix(E, .5 * (Eb + giE(g, vec3(0, 0, 1))), .35); Eb = max(Eb, E * .8 * smoothstep(.5, .85, N.z)); /* the blades of a lawn stand upright, light falls on them from both sides (1614) */ } else E = mix(E, giE(g, vec3(0, 0, 1)), LEAF_UP * aob.r); }      // the leaves at the outside of a crown lie flat and look up, whatever way their card stands
+    if (who > 0 && who != 3) E = max(E, .80 * (skyMean(g, N) * g.a0 + max(vec3(0), g.b0)));      // the grid keeps one direction a point: beside a bright opening it leaves nothing for the far side, 17 times less at the edge of the trees on College Walk where about 4 is right. On walls this passes for shade, a face turned black
+    // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
+    float gold = crown ? max(1. - LATE, smoothstep(.70, 1.05, alb.r / max(alb.g, .001))) : 0.;      /* a green leaf has mostly dark leaves behind it, not open sky: under a grey sky such a crown is dark olive with black gaps (film of October 2023); yellow and red ones glow */ vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(mix(LEAF_IN, LEAF_IN + .05, gold), 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; float tired = crown ? LATE * smoothstep(1.30, .95, alb.r / max(alb.g, .001)) * (1. - TIRED_AIRY * sat(g2.a * 2. - 4.)) : 0.; if (crown) { vec3 w = min(alb + T * mix(.58, .75, gold), .86); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); amb0 *= mix(vec3(1.), T / max(dot(T, vec3(.2126, .7152, .0722)), 1e-4), LEAF_HUE * smoothstep(1.25, .90, alb.r / max(alb.g, .001)) * (1. - .5 * tired)) * mix(1., TIRED_SHADE, tired) * mix(1., FRESH_SHADE, (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001))); }      /* against the light the green crowns of July stand nearly black before the halls (film: 2298, 2304, 1740) */      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
+    if (who == 1) amb0 *= mix(vec3(1.10, .985, .96), vec3(1.), ao);      // light wanders some millimetres through skin, red the farthest: it fills the creases
+    bool flake = coat && rough > .0842; if (flake) { vec3 f = normalize(N * .7 + reflect(-V, N)); amb0 = max(amb0 * .25, amb0 + (giE(g, f, seen) - E) * ao) * mix(.52, 1.30, smoothstep(-.3, .75, f.z)); }      // flakes of aluminium under the lacquer lie flat like little mirrors: the colour shines where the paint looks at the sky and is deep where it looks at the road
+    col = amb0 * alb * (who == 2 ? 1.3 : 1.) /* light goes from hair to hair */ * (1. - metal) + Eb * T * (crown ? mix(LEAF_THRU, max(LEAF_THRU, .70), gold) * mix(1., TIRED_THRU, tired) * amb0 / max(E, vec3(1e-4)) : vec3(ao * .8));
+#ifdef DBGE
+    o = vec4(E, 1.); return;
+#endif
+#ifdef DBGS
+    o = vec4(alb.g * 3., rough * .8, sat(N.z) * .8, 1.) * 1500.; return;
+#endif
+#ifdef DBGA
+    o = vec4(aob.r, g.b0.g, bn.g, 1.); return;
+#endif
+
+    float nv = sat(dot(N, V)); vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw; vec3 spec = f0 * ab.x + ab.y; if (cls == 0 && who != 1) { float po = smoothstep(.3, .6, rough); spec = mix(spec, vec3((rough > .985 ? .10 : .15) * exp(-8.5 * nv)), po); if (abs(g2.a - .35) < .01) spec *= .06; else if (abs(g2.a - .965) < .002) spec *= .12; }      // .965: boards of wood and plastic, dead matt at every angle (deck.glsl)
+              // bare shoots (gbuffer.frag) are round and stand every way: they have no flat angle to gleam at; rough porous stone and brick: no gleam from above, more at flat angles than the smooth-surface approximation has it (red paving in the walk and in the drone film, seen from 1 to 60 degrees; less than half of what they gave at first: the owner's film has brick and hexagons dark against a bright sky)
+    vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); bool river = cls == 3 && P.z < 2. && (P.x < -530. || dist > 700.); if (river) vis = 1.; /* the Hudson: the light grid ends at its bank */ vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyShed(skyL(vec3(R.xy, max(abs(R.z), .14 * uHour.w)), mix(1. + rough * 6.5, log2(1. + 400. * a), who == 1 ? 1. : cls == 1 ? smoothstep(.2, .34, rough) : 0.))), vis * smoothstep(-.12, .06, R.z - .16 * uHour.w));      // rough metal gathers some 20 degrees of sky: a single gap in the cloud must not show in it; nor in skin, where clouds were white curls on the cheeks
+    if (river) env = skyPane(skyL(normalize(vec3(R.xy, max(R.z, .02))), 1. + rough * 6.5));      // water shows the sky in the sky's own colour
+    float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV);
+#ifdef NOSSR
+    ssr = vec4(0.);
+#endif
+#ifdef DBGAMB
+    o = vec4(amb, 1.); return;
+#endif
+    if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ env = mix(env * so, ssr.rgb, ssr.a); 
+#ifndef NOSPEC
+    if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .7 : who == 1 ? .42 : 1.);      // panes: mirror.frag
+#endif
+    if (crown) col.b *= mix(1., LEAF_BLUE, smoothstep(1.05, .80, alb.r / max(alb.g, .001)) * (1. - .6 * LATE));
+    if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
+        float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); s.x *= mix(1., mix(LEAF_FAR, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ s *= mix(1., mix(LEAF_BACK, 1., smoothstep(-.35, .45, nl)), smoothstep(12., 60., dist));      /* and what comes through the whole crown to its far side is little (July film: 138, 2148) */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = LEAF_SUN * (1. + 1.1 * g1s * g1s * g1s) * mix(1., TIRED_SUN, tired);      // against the sun a leaf glows a little more
+        float airy = LATE * sat(g2.a * 2. - 4.); T *= mix(vec3(1.), vec3(1.10, 1.02, .45), AIRY_GOLD * airy); vec3 lit = vec3(s.x) + s.y * T * (LEAF_BETWEEN * mix(1., TIRED_BETWEEN, tired) * mix(1., AIRY_BETWEEN, airy));      /* elms and near planes of late September: the sun comes yellow-green through leaf behind leaf (352, 364, 368) */      // in the shade of other leaves only what those let through
+        float wide = tired * smoothstep(12., 45., dist), dull = max(wide, tired * smoothstep(.95, .75, alb.r / max(alb.g, .001))), haze = (1. - LATE) * smoothstep(25., 55., dist) * smoothstep(.80, .55, alb.b / max(alb.g, .001)) /* no blossom */; /* far crowns in July are a tenth of the scale darker in the sun than single leaves would make them: 138, 190, 2148 */ const vec3 LW = vec3(.2126, .7152, .0722); vec3 as = mix(alb, vec3(dot(alb, LW)), TIRED_GREY * dull + .12 * haze) * mix(1., TIRED_LIT, dull) * mix(1., FAR_LIT, haze), ts = mix(T, vec3(dot(T, LW)), TIRED_GREY * wide + .12 * haze) * mix(mix(mix(FRESH_DEEP, FRESH_EDGE, smoothstep(.45, .90, g0.a)), 1., LATE) /* golden autumn leaves glow as before */, mix(TIRED_DEEP, TIRED_EDGE, smoothstep(.45, .90, g0.a)), tired) * mix(1., TIRED_LIT, wide) * mix(1., FAR_LIT, haze);      // the more leaves lie between a leaf and the sun, the less it glows: a crown lights up along its edges and stays dark inside
+        col += uSunCol.rgb * mix(1., ao, .5) * (lit / PI * (as * sat(nl) + ts * sat(-nl) * g1s) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
+    } else if (uSunCol.w > 0. && who > 0 && who < 4) {      // and it reaches round the edge between light and shade, where only red is left; hair lets some of it through as well
+        float nl = dot(N, uSunDir.xyz); vec3 w = who == 1 ? mix(vec3(.13, .075, .055), vec3(.48, .20, .12), thin) : vec3(.42, .36, .31); if (nl > -w.r) { float s = sunShadow(P + (N + uSunDir.xyz) * (nl < .3 ? .012 : 0.) + uSunDir.xyz * (who == 2 ? .15 : .012 * thin * step(nl, 0.)) /* nothing of a head shades its own hair here, that made black and white flakes of the locks: how deep each lies is in ao */, N, dist, rnd) * g2.a; if (s > 0. && dist < 60. && who != 2) s *= mix(contact(P + N * .012 + uSunDir.xyz * .01, uSunDir.xyz, dist, rnd), 1., who == 1 && nl < 0. ? thin : 0.); if (s > 0.) { vec3 f = max((nl + w) / ((1. + w) * (1. + w)), vec3(0.)); vec3 ss = who == 1 ? vec3(mix(s, sqrt(s), .22), mix(s, sqrt(s), .06), s) : vec3(s); /* at the edge of a shadow red reaches the farthest */ if (who == 1 && nl > 0.) { col += uSunCol.rgb * s * ao * .07 * brdf(N, V, uSunDir.xyz, vec3(0.), vec3(.028), a * .45, 0., false, vec3(0.)); } /* a thin greasy film over the broad sheen */ col += uSunCol.rgb * ss * mix(1., ao, who == 2 ? .8 : .25) * (alb / PI * f + (nl > 0. ? brdf(N, V, uSunDir.xyz, vec3(0.), who == 1 ? vec3(.028) : who == 3 ? vec3(.014) : vec3(.020, .015, .011), a, 0., false, vec3(0.)) * (who == 2 ? vec3(.50, .37, .28) : vec3(1.)) : vec3(0.))); } }
+    } else if (cls == 0 && abs(g2.a - .35) < .01 && uSunCol.w > 0.) {      // bare twigs: round shoots that point every way, so the sun reaches them by its angle to the eye, not to the card they are painted on: .62 with the sun behind the eye, a fifth across, nothing against it. Card and own shade together left a tenth. Twice that, because the pictures of the twigs are painted half as light as dry bark in the sun is: on 11 April the crowns are six tenths as bright as the sky behind them
+        float s = sunShadow(P, dot(N, uSunDir.xyz) < 0. ? -N : N, dist, rnd); col += uSunCol.rgb * alb * (2. * s * (.02 + .60 * pow(.5 + .5 * dot(V, uSunDir.xyz), 1.6)) / PI);
+    } else if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { vec3 Ns = cls == 2 && nl < 0. ? -N : N; float s = g2.a > 0. ? sunShadow(P, Ns, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60. && !water && !(cls == 0 && rough < .115)) /* not on water: falling drops would cast blades */ s *= mix(contact(P + Ns * .01, uSunDir.xyz, dist, rnd), 1., cls == 2 && N.z > .8 ? smoothstep(1.5, 7., dist * 720. * uRes.w) : 0.); if (s > 0.) gSun = 1., col += ((cls == 0 && abs(g2.a - .965) < .002 ? alb * nl * mix(.42, .88, nl) / PI /* embossed boards shade themselves, most under a low sun */ : brdf(N, V, uSunDir.xyz, alb, f0, max(max(a, .004), glint), metal, cls == 2, T)) + DUST * dirt * nl / PI) * uSunCol.rgb * s * (cls == 0 ? mix(1., aob.r, .25) * mix(1., g0.a, JOINT * smoothstep(.4, .8, abs(N.z))) : mix(1., ao, .25)), gSun = 0.; if (flake && s > 0. && nl > 0.) col += max(vec3(-.3 * alb * nl / PI), brdf(N, V, uSunDir.xyz, vec3(0.), alb, .11, 1., false, vec3(0.)) * .6 - alb * nl * .4 / PI) * uSunCol.rgb * s; if (water) col += alb * uSunCol.rgb * (s * (uSunDir.z - nl) / PI);      /* its colour is that of the level stone under it, only the mirror goes up and down */
+        } }      // in paving the joints and pits (g0.a) lie half in the shade of their own edges; on walls gbuffer.frag has shaded the mortar already
+    if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 26. && abs(P.x) < 140.) col += alb * vec3(1., .82, .54) * (uGrid.w * LAMPS * mix(ao, 1., .2) / PI * smoothstep(26., 17., abs(P.y + 104.7)) * strings(P, N) * mix(1., .5, sat(length(N.xy) * 1.4 - .4) * float(cls != 2)));      // the crowns stand between most of the lamps and the walls (photograph of 4 December: stone 115 to 130 of 255)
+    bool lacquer = coat && uHour.w > .5;      // the paint of a car: under lamps it was left out with the panes, and a dark car was a hole in the street
+    if (LAMPS > 0. && uHour.w > .5 && (!pane || lacquer) && metal < .5) col += alb * (floods(P, water ? vec3(0, 0, 1) : N) + lampsFar(P, water ? vec3(0, 0, 1) : N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
+    if (LAMPS > 0. && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) { col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); if (cls == 0 && a < .40 && N.z > .7) col += carStreaks(P, N, V, f0, a); } }      // the stone under water lies level, only the mirror goes up and down
+    if (LAMPS > 0. && lacquer) {      // and what it mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
+        vec3 M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); const vec3 up = vec3(0., 0., 1.);
+        float hgt = .75, far = M.z < -.02 ? min(hgt / -M.z, 14.) : 14.; vec3 Q = P + M * far, n = M.z < -.02 ? up : normalize(vec3(-M.xy, .2)); vec3 q = lampsFar(Q, n) * (LAMPS * (M.z < -.02 ? .12 : .25) / PI);
+        if (M.z < -.02) { q += lampLight(Q, up, up, vec3(.12), vec3(0.), vec3(0.), 1., 0., 0, false, 1., rnd); if (uBeams > 0) q += carLight(Q, up, up, vec3(.12), vec3(0.), vec3(0.), 1., 0., 0, 1.); q *= mix(.3, 1., smoothstep(.3, 2.5, far)); }
+        col += q * (.045 + .955 * pow(1. - nv, 5.)) * smoothstep(.75, .35, M.z) * ao;
+    }
+    if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), shadeShare(rough));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
+    col += g2.rgb + DUST * dirt * E * aob.r;
+    // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
+    float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); if (uFog.w > 0. && P.x < -537.) { float t0 = sat((uCam.x + 537.) / (uCam.x - P.x)), za = max(0., mix(uCam.z, P.z, t0)) / 13., dz = max(0., P.z) / 13. - za; od += uFog.w * (.2 + 1.6 * vnoise(P.xy * vec2(.006, .0017) + TIME * .004)) * dist * (1. - t0) * exp(-za) * (abs(dz) > 1e-3 ? (1. - exp(-dz)) / dz : 1.); }      // cool clear mornings: mist on the river, a dozen metres deep
+    if (g0.a < .002) od = uFog.w < 0. ? 0. : max(0., od - .02); /* a dim room: the few metres of day outside its door lay violet on its far walls */ float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02 - .02 * f) + .06 * (1. - f))), 6. - 4. * f), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45 * (1. - f)) * skyHeld(D) * lowSky(vec3(D.xy, 0.), .25); if (uHour.w > .5) fc *= mix(sat(g.a0 * 2.2), 1., smoothstep(15., 150., dist)); if (uHour.w > .5 && uSunCol.w > 0.) fc *= mix(vec3(1.), vec3(.60, .38, .26), smoothstep(.05, .25, uSunDir.z) * (1. - smoothstep(.0003, .0008, uFog.x)) * (1. - smoothstep(250., 900., dist)));      // a short stretch of clear air is thin dust and not blue: halls in shade at 90 to 300 m stood at b* -8, in the film of September at -2
+         // near by, the air glows only as far as the sky reaches it: a covered passage stood in blue mist
+#ifndef NOSPEC
+    col = mix(col, fc, f);
+#endif
+    o = vec4(min(col, vec3(4000.)), 1.);
+}

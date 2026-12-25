@@ -1,4 +1,0 @@
-door overcast 95.0 50.4 47.9 -2 24 62
-hood overcast 92 58 47.9 0 22 40
-south overcast 110 4 48.5 85 10 55
-crest overcast 90 57 48 4 48 24

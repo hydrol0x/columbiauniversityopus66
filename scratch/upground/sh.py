@@ -1,2 +1,0 @@
-import sys,cv2,numpy as np,subprocess
-out,x0,y0,x1,y1,ppm=sys.argv[1:7]; subprocess.run(['python3','oc.py','upground/tmp_s.jpg',x0,y0,x1,y1,ppm],cwd='..',stderr=subprocess.DEVNULL); im=cv2.imread('tmp_s.jpg').astype(np.float32); l=im.mean(2); L=cv2.GaussianBlur(l,(0,0),float(ppm)*1.2); g=np.clip(110/(L+8),.5,6)[...,None]; o=im*g; m=o.mean((0,1)); o=o*(m.mean()/m)**.6; cv2.imwrite(out,np.clip(o,0,255),[1,92])

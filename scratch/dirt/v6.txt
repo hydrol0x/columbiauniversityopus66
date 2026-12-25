@@ -1,4 +1,0 @@
-h_mudd at:0312-1300:overcast 41 142 1.6 -90 -25 55
-h_cw at:0312-1300:overcast -91 -107 1.6 5 -22 55
-h_buell at:0312-1300:overcast 40 1 1.6 100 -22 55
-h_ramp at:0312-1300:overcast 19.6 158 1.6 90 -22 60

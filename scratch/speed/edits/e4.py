@@ -1,7 +1,0 @@
-exec(open('/tmp/claude-0/s/948675706019/scratchpad/speed/edits/e1.py').read().split("edit('src")[0])
-edit('src/render.h',[("struct Chunk { uint32_t first, count; vec3 lo, hi; }; std::vector<Chunk> chunks;","struct Chunk { uint32_t first, count; vec3 lo, hi; int cell; }; std::vector<Chunk> chunks; struct Cell { vec3 lo, hi; int hidden; }; std::vector<Cell> cells;")])
-edit('src/render.cpp',[
-("chunks.push_back({uint32_t(t * 3), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}});","chunks.push_back({uint32_t(t * 3), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, int(std::upper_bound(cell.begin(), cell.end(), t) - cell.begin()) - 1});"),
-("c.lo = vmin(c.lo, m.v[i].p); c.hi = vmax(c.hi, m.v[i].p); } }\n","c.lo = vmin(c.lo, m.v[i].p); c.hi = vmax(c.hi, m.v[i].p); } }\n    cells.assign(cell.size() - 1, {{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, 0}); for (auto& c : chunks) { cells[c.cell].lo = vmin(cells[c.cell].lo, c.lo); cells[c.cell].hi = vmax(cells[c.cell].hi, c.hi); }\n"),
-("if (occOn) occ.look(cam.p); for (auto& c : chunks) if (seen(pl, c.lo, c.hi) && !(occOn && occ.hidden(c.lo, c.hi)))","if (occOn) occ.look(cam.p); for (auto& c : cells) c.hidden = !seen(pl, c.lo, c.hi) || (occOn && occ.hidden(c.lo, c.hi));      /* asked for whole cells: a small piece can lie behind a building and still be seen through its panes */ for (auto& c : chunks) if (!cells[c.cell].hidden && seen(pl, c.lo, c.hi))"),
-])

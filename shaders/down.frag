@@ -1,0 +1,3 @@
+in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uTex; uniform float uFirst;
+vec3 S(vec2 u) { vec3 c = min(texture(uTex, u).rgb, vec3(300.)); return c; }
+void main() { vec2 p = 1. / vec2(textureSize(uTex, 0)); vec3 a = S(vUV), b = S(vUV + p * vec2(-1, -1)) + S(vUV + p * vec2(1, -1)) + S(vUV + p * vec2(-1, 1)) + S(vUV + p * vec2(1, 1)), c = S(vUV + p * vec2(-2, 0)) + S(vUV + p * vec2(2, 0)) + S(vUV + p * vec2(0, 2)) + S(vUV + p * vec2(0, -2)), d = S(vUV + p * vec2(-2, -2)) + S(vUV + p * vec2(2, -2)) + S(vUV + p * vec2(-2, 2)) + S(vUV + p * vec2(2, 2)); o = vec4(a * .125 + b * .125 + c * .0625 + d * .03125, 1.); }

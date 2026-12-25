@@ -1,8 +1,0 @@
-schapiro overcast -40 150 60 20 -14 60
-mudd_cs overcast 150 130 62 160 -12 60
-alma overcast 3 -66 1.7 95 14 50
-lion overcast -56 63 1.7 0 14 60
-low overcast -20 -100 1.7 70 12 60
-dusk_low dusk -20 -100 1.7 70 12 60
-summer_low summer -20 -100 1.7 70 12 60
-sky overcast 0 -260 160 90 -25 60

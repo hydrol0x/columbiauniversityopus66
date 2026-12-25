@@ -1,8 +1,0 @@
-ov1 overcast -600 -60 45 20 -28 60
-ov2 overcast -420 -250 60 130 -22 60
-drive overcast -350 120 1.7 260 -5 55
-shelterf overcast -417 434 3.5 143 -8 68
-haer_136_123_shelter_front overcast -417 434 1.6 143 0 68
-haer_135_116_overlook_arcade overcast -537 -120 1.6 20 0 40.2
-pano_d7188684_109 golden -553.6 132.2 1.4 245 0 52.8
-arc overcast -500 -124 3 62 0 55

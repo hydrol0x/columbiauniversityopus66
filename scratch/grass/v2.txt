@@ -1,7 +1,0 @@
-B_overcast overcast -40 -185 0.5 90 -8 62
-C_overcast overcast -40 -185 0.15 90 0 62
-D_overcast overcast 40 149 1.6 30 -22 62
-E_overcast overcast 44 -107.5 1.6 180 -16 62
-F_overcast overcast -38.6 52 1.6 22 -8 62
-G_overcast overcast -36 52 1.6 60 -50 62
-C_golden golden -40 -185 0.15 90 0 62

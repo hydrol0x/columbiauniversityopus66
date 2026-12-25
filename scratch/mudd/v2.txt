@@ -1,8 +1,0 @@
-ne120 overcast 135 216 1.7 215 14 60
-n120w overcast 20 214 1.7 300 14 60
-n120e overcast 72 216 1.7 247 8 60
-sch120 overcast 0 220 1.7 270 12 60
-ams2 overcast 131 142 1.7 140 10 60
-court overcast 88 150 52.2 60 4 65
-air overcast 150 120 110 140 -28 55
-airn overcast 40 270 115 -100 -28 55

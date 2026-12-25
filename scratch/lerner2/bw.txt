@@ -1,5 +1,0 @@
-Wed Dec 23 06:18:56 UTC 2026
-    def film(f,s): i=cv2.imread(f'{REF}{f}/f_{int(s)//2+1:04d}.jpg'); size(3840,2160); i=i if i.shape[1]==3840 else cv2.resize(i,(3840,2160),interpolation=cv2.INTER_CUBIC); return v.undistort(i,v.FOV,v.K1)
-                                                                                              ^^^^^^^
-AttributeError: 'NoneType' object has no attribute 'shape'
-Wed Dec 23 06:20:16 UTC 2026

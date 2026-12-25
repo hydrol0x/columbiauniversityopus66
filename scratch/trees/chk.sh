@@ -1,1 +1,0 @@
-T=$1; cd $2; rm -rf build; cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null; ninja -C build 2>&1 | grep -E "error|FAILED"; mkdir -p $T/chk; xvfb-run -a -s '-screen 0 1280x800x24' ./build/morningside --tex 1024 --shots $T/chk.txt $T/chk --size 1280 720 --frames 12 2>&1 | grep -iE "instanced|error|fail"

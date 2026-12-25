@@ -1,5 +1,0 @@
-butler     tour:1884  2200 1100 1600 900
-urisramp   tour:466   3000 1950 1400 340
-uriswall   tour:492   2800 1450 1500 560
-lowsteps   tour:240   2700 1400 840 700
-lowwalk    tour:232   1900 1500 2400 1000

@@ -1,7 +1,0 @@
-court overcast 97 146 66 90 -58 70
-street overcast 132 158 36.5 165 14 60
-walk overcast 124 148 1.65 130 22 65
-front overcast 128 162 50 200 -4 65
-deck overcast 80.5 148 51.4 15 -2 75
-stair overcast 92 152 52.2 -15 -2 70
-yard overcast 86 128 44 65 4 70

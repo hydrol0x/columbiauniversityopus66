@@ -1,5 +1,0 @@
-exec(open('/tmp/claude-0/s/948675706019/scratchpad/trees/ed1.py').read().split("ed('src/render.cpp'")[0])
-ed('src/trees.cpp',[('.84f, .50f, 0}, {1, 0, 2,','.84f, .60f, 0}, {1, 0, 2,'),('lf = {245, uint8_t(118 + lf.g % 16), 128}','lf = {235, uint8_t(118 + lf.g % 16), 140}')])
-ed('src/treegrow.h',[('{245, 122, 112}','{212, 126, 134}'),('{235, 110, 105}','{225, 112, 116}')])
-ed('shaders/gbuffer.frag',[('.12 + .34 * strand(hash12(cell + 5.7), .6)','.12 + .34 * (lod > 1.5 ? strand(hash12(cell + 5.7), .6) : ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.))'),('vec3(.35, .5, .15))) * 1.2,','vec3(.35, .5, .15))),')])
-ed('shaders/light.frag',[('vec3 lit = vec3(s.x) + s.y * vec3(.50, .62, .16),','bool red = alb.r > alb.g * 1.4; vec3 lit = vec3(s.x) + s.y * (red ? vec3(.55, .38, .30) : vec3(.50, .62, .16)),'),('+ vec3(1.15, 1.2, .45) * sat','+ (red ? vec3(1.1, .9, .8) : vec3(1.15, 1.2, .45)) * sat'),('(crown ? .7 :','(crown ? .5 :')])

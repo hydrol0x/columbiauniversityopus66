@@ -1,3 +1,0 @@
-court overcast 97 146 66 90 -58 70
-deck overcast 80.5 148 51.4 15 -2 75
-top overcast 97 148 118 90 -89 34

@@ -1,1 +1,0 @@
-S=/tmp/claude-0/s/948675706019/scratchpad; python3 $S/film.py pair $S/edge/m3 tour:480 tour:502 tour:526 tour:418 tour:152 tour:1640 tour:1500 tour:848 tour:900 tour:1114 tour:1080 tour:556 tour:260 tour:276 tour:1700 oct23:868

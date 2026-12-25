@@ -1,3 +1,0 @@
-import cv2,numpy as np
-def h(n,x0,x1): i=cv2.imread('/tmp/claude-0/s/948675706019/scratchpad/noco4k/p1/'+n+'.jpg'); a,b=i[:1080],i[1080:]; return np.hstack([a[:,x0:x1],b[:,x0:x1]])
-cv2.imwrite('/tmp/claude-0/s/948675706019/scratchpad/nocoph/w.jpg',h('drone2_0108',850,1850)); cv2.imwrite('/tmp/claude-0/s/948675706019/scratchpad/nocoph/w2.jpg',h('kid_0938',0,1250)); cv2.imwrite('/tmp/claude-0/s/948675706019/scratchpad/nocoph/w3.jpg',h('drone1_0184',0,1100)); cv2.imwrite('/tmp/claude-0/s/948675706019/scratchpad/nocoph/w4.jpg',h('tour_0504',950,1920)); cv2.imwrite('/tmp/claude-0/s/948675706019/scratchpad/nocoph/w5.jpg',h('feb21_0576',300,1500))

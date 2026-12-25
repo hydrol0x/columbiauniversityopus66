@@ -1,2 +1,0 @@
-kent overcast 53 -73 66 90 -89 50
-kentw overcast 58 -68 52 200 -20 60

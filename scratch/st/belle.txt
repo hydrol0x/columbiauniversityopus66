@@ -1,4 +1,0 @@
-MODEL bellerophon: [44000, 11000, 2200] tris, radius 7.85, 784 KB
-
-Blender quit
-Wed Dec 23 03:26:35 UTC 2026

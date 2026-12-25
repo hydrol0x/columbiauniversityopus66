@@ -1,8 +1,0 @@
-https://tile.loc.gov/storage-services/service/pnp/habshaer/ny/ny0300/ny0369/sheet/00001r.jpg
-https://tile.loc.gov/storage-services/service/pnp/habshaer/ny/ny0300/ny0369/sheet/00002r.jpg
-https://tile.loc.gov/storage-services/service/pnp/habshaer/ny/ny0300/ny0369/sheet/00003r.jpg
-https://tile.loc.gov/storage-services/service/pnp/habshaer/ny/ny0300/ny0369/sheet/00004r.jpg
-https://tile.loc.gov/storage-services/service/pnp/habshaer/ny/ny0300/ny0369/sheet/00005r.jpg
-https://tile.loc.gov/storage-services/service/pnp/habshaer/ny/ny0300/ny0369/sheet/00006r.jpg
-https://tile.loc.gov/storage-services/service/pnp/habshaer/ny/ny0300/ny0369/sheet/00007r.jpg
-https://tile.loc.gov/storage-services/service/pnp/habshaer/ny/ny0300/ny0369/sheet/00008r.jpg

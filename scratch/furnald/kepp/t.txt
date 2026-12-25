@@ -1,2 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>gdcmassbookdig/columbia00kepp/columbia00kepp_djvu.txt</Key><RequestId>DPJXAXFA3RTMRACN</RequestId><HostId>GCvLwxiY0EqBJ9x6KYzF+VSr/xTJKuzF63PHcyqFboCrvMCcWUqwZwKMGBu1emc4F6iwXU7BuiY=</HostId></Error>

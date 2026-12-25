@@ -1,1 +1,0 @@
-cd /home/user/columbiauniversityopus66/.claude/worktrees/mrg; ninja -C build 2>&1 | grep -E "error:|FAILED" | head -5; (time NOOPEN=1 ./build/morningside --bake gi) > /tmp/b_gi.log 2>&1; grep -E "spots|bounce|real" /tmp/b_gi.log

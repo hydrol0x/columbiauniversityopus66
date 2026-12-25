@@ -1,1 +1,0 @@
-S=/tmp/claude-0/s/948675706019/scratchpad; ls -la $S/refvid | head -30; ls /workspace 2>/dev/null; df -h / | tail -1; for d in tour kid oct23; do ls -la $S/refvid/$d | head -3; ls $S/refvid/$d | wc -l; done; ls -d $S/all $S/match /root/all /root/match /workspace/all 2>/dev/null; uptime; nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv

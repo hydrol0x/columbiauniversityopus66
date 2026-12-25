@@ -1,9 +1,0 @@
-oct_cw at:1023-1400:overcast -91 -107 1.6 5 -20 60
-oct_mudd at:1023-1400:overcast 41 142 1.6 -90 -18 60
-oct_plaza at:1023-1400:overcast -1 -94 1.6 60 -18 60
-nov_cw at:1112-1400:overcast -91 -107 1.6 5 -20 60
-wet_buell at:1227-1200:wet 40 1 1.6 100 -20 60
-wet_cw at:1227-1200:wet -91 -107 1.6 5 -20 60
-salt_low at:0205-1200:overcast -10 -47.4 1.6 170 -25 60
-salt_ramp at:0205-1200:overcast 19.6 158 1.6 90 -22 60
-apr_cw at:0418-1300:overcast -91 -107 1.6 5 -20 60

@@ -1,5 +1,0 @@
-v_court overcast -70 -196 56 125 -28 60
-v_lane overcast -90.5 -194.5 40.4 148 2 62
-v_broad overcast -150 -160 40.2 0 16 75
-v_roof overcast -60 -128 92 218 -28 55
-v_north overcast -86 -164 41.1 95 2 65

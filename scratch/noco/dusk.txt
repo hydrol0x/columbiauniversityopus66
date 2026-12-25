@@ -1,6 +1,0 @@
-corner_d dusk -131 210 38.1 -40.1 16.5 75
-lobby_d dusk -84 158 48.7 144.5 11 75
-bway_d dusk -137 142 40.2 57.6 14 65
-in overcast -122.5 203.5 38.0 -48 8 75
-yard2 overcast -66 128 48.6 156 14 70
-gap overcast -96 214 37.6 -78 22 75

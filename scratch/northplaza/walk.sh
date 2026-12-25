@@ -1,1 +1,0 @@
-. /tmp/claude-0/s/948675706019/scratchpad/northplaza/env.sh; cp $WT/tests/walks.txt $N/walks.txt; cd $N/after; xvfb-run -a -s "-screen 0 1280x800x24" ./build/morningside --walk $N/walks.txt > $N/walk3.txt 2>&1

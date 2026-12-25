@@ -1,2 +1,0 @@
-air overcast -130 50 95 218 -22 50
-back overcast -262 45 90 318 -24 50

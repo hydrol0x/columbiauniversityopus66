@@ -1,9 +1,0 @@
-A_overcast overcast -40 -185 1.6 90 -14 62
-B_overcast overcast -40 -185 0.5 90 -8 62
-C_overcast overcast -40 -185 0.15 90 0 62
-D_overcast overcast 40 149 1.6 30 -22 62
-E_overcast overcast 44 -107.5 1.6 180 -16 62
-A_golden golden -40 -185 1.6 90 -14 62
-A_clear clear -40 -185 1.6 90 -14 62
-A_dusk dusk -40 -185 1.6 90 -14 62
-A_summer summer -40 -185 1.6 90 -14 62

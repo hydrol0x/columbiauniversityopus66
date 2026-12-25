@@ -1,2 +1,0 @@
-cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-acf33857333232c13; T=/tmp/claude-0/s/948675706019/scratchpad/trees; O=build/CMakeFiles/morningside.dir/src
-nice -n 2 g++ -std=c++17 -O2 -march=native -ffast-math -DASSET_ROOT="\"$PWD\"" -Isrc -Ithird_party -c $T/prev.cpp -o $T/prev.o && g++ $T/prev.o $(ls $O/*.o | grep -v "main.cpp.o\|trees.cpp.o\|robot.cpp.o") $(ls build/_deps/glfw-build/src/libglfw3.a 2>/dev/null || echo -lglfw) -ldl -lpthread -o $T/prev

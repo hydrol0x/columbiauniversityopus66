@@ -1,4 +1,0 @@
-hav_porch -86.25 64 90 14 0
-hav_ramp -52.6 80 90 30 0
-hav_east -53.2 74 90 20 0
-hav_street -121 60 90 50 0

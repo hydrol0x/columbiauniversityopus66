@@ -1,1 +1,0 @@
-. /tmp/claude-0/s/948675706019/scratchpad/northplaza/env.sh; cd $WT; mkdir -p $N/cl; timeout 230 xvfb-run -a -s "-screen 0 1280x800x24" ./build/morningside --tex 1024 --shots $N/np.txt $N/cl --size 960 540 > $N/cl.log 2>&1; ls $N/cl; tail -n 3 $N/cl.log

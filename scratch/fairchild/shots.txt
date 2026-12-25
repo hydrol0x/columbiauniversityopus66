@@ -1,2 +1,0 @@
-a_corner overcast 48.6 158 47.9 72 8 65
-b_link overcast 90 172 64 180 -10 50

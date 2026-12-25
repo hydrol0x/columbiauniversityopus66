@@ -1,2 +1,0 @@
-. /tmp/claude-0/s/948675706019/scratchpad/env.sh; blender -b --python /tmp/claude-0/s/948675706019/scratchpad/st/headt.py -- /tmp 2>&1 | grep "Error\|line "; cd /tmp/claude-0/s/948675706019/scratchpad/st; python3 -c "
-import numpy as np,cv2; a=np.load('headt.npy'); h=a.shape[1]//3; a=np.hstack([cv2.resize(a[:,i*h:(i+1)*h],None,fx=2.6,fy=2.6*1.03,interpolation=cv2.INTER_CUBIC) for i in range(3)]); cv2.imwrite('headt.jpg',a)"

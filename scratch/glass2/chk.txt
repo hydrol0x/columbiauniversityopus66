@@ -1,1 +1,0 @@
-x0: 95.5s, 217322 static + 937002 instanced tris, 43 draws

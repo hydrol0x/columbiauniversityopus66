@@ -1,2 +1,0 @@
-import sys,time,resource; sys.path.insert(0,'/home/user/columbiauniversityopus66/tools'); import video_match as v, cv2
-a=cv2.imread('/tmp/claude-0/s/948675706019/scratchpad/all/f_0076.jpg'); c=time.process_time(); t=time.time(); v._match(a,a); print('load+first',time.process_time()-c,time.time()-t); c=time.process_time(); t=time.time(); v._match(a,a); print('match cpu',time.process_time()-c,'wall',time.time()-t)

@@ -1,7 +1,0 @@
-old BUFF     45- 70 m    4470 px rg 3.29 bg 1.36 shimmer 0.0539 contrast 0.177
-old CHAPEL    5- 12 m   43255 px rg 2.19 bg 1.08 shimmer 0.0674 contrast 0.303
-old HALL      5- 12 m  243038 px rg 1.79 bg 1.06 shimmer 0.1592 contrast 0.448
-old HALL     12- 25 m  246339 px rg 1.67 bg 1.08 shimmer 0.1159 contrast 0.316
-old HALL     25- 45 m   88861 px rg 1.90 bg 1.74 shimmer 0.0607 contrast 0.329
-old HALL     45- 70 m    9228 px rg 1.51 bg 1.47 shimmer 0.0320 contrast 0.258
-old HALL     70-130 m   20885 px rg 1.12 bg 1.72 shimmer 0.0233 contrast 0.255

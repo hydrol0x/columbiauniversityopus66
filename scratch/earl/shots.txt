@@ -1,7 +1,0 @@
-p03 overcast -25.03 -25.27 48.06 159.42 9 50
-east golden -45 1.5 48.2 180 11 55
-ne overcast -52 30 60 215 -2 50
-west overcast -128 -6 46 8 12 55
-sw overcast -120 -30 60 40 2 45
-north overcast -80 40 52 262 8 55
-door clear -58 2.4 48.4 192 14 30

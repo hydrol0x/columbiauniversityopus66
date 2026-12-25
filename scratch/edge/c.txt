@@ -1,3 +1,0 @@
-c0 overcast 61.4 -.56 1.6 -3.2 20 62
-c1 overcast 60 -9 1.6 10 5 62
-c2 overcast 61 9 1.6 -20 5 62

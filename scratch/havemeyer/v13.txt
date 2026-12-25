@@ -1,4 +1,0 @@
-gap overcast -128 134 1.7 -5 8 60
-stair overcast -48 100 1.7 200 5 60
-leak overcast -50 95 1.7 210 20 35
-leak2 overcast -50.5 86.3 1.7 180 20 40

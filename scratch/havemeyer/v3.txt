@@ -1,6 +1,0 @@
-rec overcast -47.0 91.5 1.7 128 14 60
-sill overcast -48.4 104.8 1.7 128 2 55
-wingc overcast -40 131 1.7 212 18 50
-back overcast -86 118 14 -95 -4 70
-backair overcast -88 146 95 -88 -40 60
-link overcast -127 104 6 -5 22 70

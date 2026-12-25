@@ -1,1 +1,0 @@
-ninja -C /home/user/columbiauniversityopus66/.claude/worktrees/mrg/build 2>&1 | grep -E "error:|FAILED"; S=/tmp/claude-0/s/948675706019/scratchpad; cd /home/user/columbiauniversityopus66/.claude/worktrees/mrg; mkdir -p $S/edge/f$1; xvfb-run -a ./build/morningside --shots $S/edge/fin3.txt $S/edge/f$1 --size 960 540 --frames 24 > $S/edge/f$1.log 2>&1

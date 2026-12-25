@@ -1,5 +1,0 @@
-view feb21:346
-/tmp/claude-0/s/948675706019/scratchpad/masonry/lew/g1.jpg -100.25 -43.4 0 1 9.5 45 9.5 5 18
-/tmp/claude-0/s/948675706019/scratchpad/masonry/lew/g2.jpg -100.25 -43.4 0 1 9.5 53.5 14 6.5 18
-/tmp/claude-0/s/948675706019/scratchpad/masonry/lew/g3.jpg -100.25 -50.0 0 1 7.5 57 11 6 11.4
-/tmp/claude-0/s/948675706019/scratchpad/masonry/lew/g4.jpg -100.25 -35.2 0 1 11 45.4 8.6 6 26.2

@@ -1,7 +1,0 @@
-w_ph1 overcast -135.16 -197.4 39.27 25.42 -2.13 32
-w_ph2 overcast -119.9 -157.44 39.6 93.8 8 55
-w_arch overcast -128 -141 40.2 2 9 50
-w_front overcast -140 -166 40.2 0 14 60
-w_terr overcast -108 -193.5 39.6 120 14 70
-w_gate overcast -110 -191.6 39.6 180 2 60
-w_corn overcast -104 -194.5 40.0 100 28 45

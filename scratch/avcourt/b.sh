@@ -1,1 +1,0 @@
-cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a0bfdba890d5ebb32 && cmake -S . -B build >/dev/null && ninja -C build 2>&1 | grep -E "error|warning: unused|FAILED|Linking|ninja:" | tail -30

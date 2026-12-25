@@ -1,3 +1,0 @@
-cd /home/user/columbiauniversityopus66/.claude/worktrees/agent-a4c1237d7519643c6; T=/tmp/claude-0/s/948675706019/scratchpad/texstreet; O=$T/old; export SIZE=960x540 N=16 COLS=1
-python3 $T/plane.py $T/n.png "HEX -88 -106 1.6 60 -30 40" "ASPHBLOCK -51 132 1.6 60 -22 45" "SLAB -13 156 1.6 20 -26 50 242,246,246" "SETT 153 -42 1.6 60 -25 45" "SIDEWALK -120.5 -40 1.6 80 -24 55" "ASPHALT 131 -84 1.6 60 -22 55"
-WH=$O/world.h WC=$O/world.cpp RC=$O/render.cpp DIR=$O/shaders TDIR=$O/tex python3 $T/plane.py $T/o.png "HEX -88 -106 1.6 60 -30 40" "ASPHALT -51 132 1.6 60 -22 45" "CONCRETE -13 156 1.6 20 -26 50 242,246,246" "SETT 153 -42 1.6 60 -25 45" "SIDEWALK -120.5 -40 1.6 80 -24 55" "ASPHALT 131 -84 1.6 60 -22 55"

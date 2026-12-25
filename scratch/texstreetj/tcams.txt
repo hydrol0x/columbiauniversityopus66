@@ -1,5 +1,0 @@
-hex overcast -70 -105 1.6 10 -32 60
-walk overcast -120.7 -52 1.6 80 -32 60
-plazag overcast -47 135 1.0 120 -7 60
-settg overcast 152.6 -48 1.0 82 -7 60
-xwalk overcast 131 -84 1.6 60 -22 60

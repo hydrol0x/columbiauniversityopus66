@@ -1,8 +1,0 @@
-n_stair overcast -86.5 17.5 1.65 -90 14 62 0
-n_foot at:0416-1307:clear -89.9 14.2 1.65 -78 2 50 0
-n_wing overcast -73.5 13.5 1.65 -118 16 50 0
-s_cut at:0411-1148:clear -77.0 -14.5 1.65 100 14 50 0
-s_far at:0411-1148:clear -62 -52 1.65 118 6 32 0
-w_front overcast -112 -8 1.65 22 12 50 0
-air_ne overcast -52 34 68 -140 -14 42 0
-air_sw overcast -120 -34 72 45 -22 45 0

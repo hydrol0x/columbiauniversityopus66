@@ -1,6 +1,0 @@
-b0 overcast 2 -199 56 200 -34 50
-l0 overcast -40 -12 60 70 -40 50
-h0 overcast -40 75 62 290 -35 60
-c0 overcast 60 175 75 45 -45 60
-w0 overcast -60 -20 62 270 -35 60
-e0 overcast -80 -190 66 200 -45 60

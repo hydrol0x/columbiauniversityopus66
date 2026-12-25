@@ -1,6 +1,0 @@
-bwayS overcast -130 58 2 30 14 60
-door overcast -128.5 67.7 1.7 0 10 60
-backair overcast -80 150 105 -98 -40 60
-chw overcast -146 112 8 -5 22 62
-sill overcast -48.4 104.8 1.7 128 2 55
-rec overcast -46.0 93 1.7 142 14 60

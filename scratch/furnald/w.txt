@@ -1,2 +1,0 @@
-furnald_gate         -108 -191.2 180 9 0 16
-furnald_broadway     -120.6 -189 90 34 0 63

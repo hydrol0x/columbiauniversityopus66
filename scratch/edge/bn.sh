@@ -1,1 +1,0 @@
-S=/tmp/claude-0/s/948675706019/scratchpad; O=$1; mkdir -p $O; python3 $S/film.py crop $O/b400.jpg tour:400 1391 1757 1400; python3 $S/film.py pair $O tour:434 tour:846 tour:900 tour:1700 tour:1304 tour:276 tour:688

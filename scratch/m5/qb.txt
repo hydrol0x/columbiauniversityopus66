@@ -1,2 +1,0 @@
-lawn summer -14 -140 1.7 60 -28 62
-broad golden -158 -140 1.7 82 5 62

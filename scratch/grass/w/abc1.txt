@@ -1,3 +1,0 @@
-A_overcast overcast -40 -185 1.6 90 -14 62
-B_overcast overcast -40 -185 0.5 90 -8 62
-C_overcast overcast -40 -185 0.15 90 0 62

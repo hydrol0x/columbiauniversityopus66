@@ -1,4 +1,0 @@
-feb_buell at:0215-1300:overcast 40 1 1.6 100 -35 50
-feb_cw at:0215-1300:overcast -91 -107 1.6 5 -30 50
-feb_ramp at:0215-1300:overcast 19.6 158 1.6 90 -30 55
-feb_near at:0215-1300:overcast -10 -44 1.6 170 -45 45

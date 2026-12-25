@@ -1,3 +1,0 @@
-KENT north portico (coordinator, from the grounds helper): ZL floor 46.42 -> lidar 46.85..46.88; film 1224: FOUR steps (ours three low ones), risers ~.155, lowest riser at y ~ -68.0 (ours -67.3); column bases then leave pedestals ~.6 m; check door heads against 1224.
-Grounds helper moves terrace balustrade 1.75 m south, ramp .85 m south, touches one ramp line in b_kent.cpp: keep main's side there.
-Colours: judge only after main's kMat / tone curve change, compare with $S/film.py pair.

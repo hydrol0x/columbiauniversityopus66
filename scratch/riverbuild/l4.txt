@@ -1,8 +1,0 @@
-bank overcast -400 150 1.7 200 -6 60
-pano_a727316e_160 overcast -335.8 224.9 1.4 270 0 52.8
-pano_d97941d4_148 overcast -324 159.8 1.4 262 0 52.8
-haer_137_123_shelter_stairs overcast -449.5 424.5 2.6 57 -4 58.7
-pano_a727316e_096 golden -418 476.3 1.4 260 0 52.8
-pano_a727316e_116 golden -403.8 374.1 1.4 260 0 52.8
-lower overcast -452 60 1.7 262 -3 60
-ov3 overcast -560 60 35 60 -20 60

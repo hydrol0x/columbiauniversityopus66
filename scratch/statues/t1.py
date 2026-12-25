@@ -1,1 +1,0 @@
-import mvs,sys; mvs.MINC=1; sys.argv='mvs.py fr -9.4 -5.6 6.4 8.7 -.5 2.8 13060,13096'.split(); exec(open('mvs.py').read().split("if __name__=='__main__':")[1].replace('\n    ','\n').replace('depth(','mvs.depth(').replace('fuse(','mvs.fuse(').replace('cams(','mvs.cams('),{**mvs.__dict__})

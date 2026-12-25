@@ -1,5 +1,0 @@
-p='src/render.cpp'; s=open(p).read()
-a='    if (draws.empty()) return; glBindVertexArray(vaoP);'
-assert s.count(a)==1
-s=s.replace(a,'''    { static struct Sum { std::vector<std::pair<std::string, double>> v[2]; ~Sum() { for (int p = 0; p < 2; p++) { std::sort(v[p].begin(), v[p].end()); std::vector<std::pair<double, std::string>> o; for (size_t i = 0; i < v[p].size();) { double t = 0; size_t j = i; for (; j < v[p].size() && v[p][j].first == v[p][i].first; j++) t += v[p][j].second; o.push_back({t, v[p][i].first}); i = j; } std::sort(o.rbegin(), o.rend()); double all = 0; for (auto& x : o) all += x.first; for (size_t i = 0; i < o.size() && i < 90; i++) fprintf(stderr, "SUM%d %8.0fk %5.2f%% %s\\n", p, o[i].first * 1e-3, 100 * o[i].first / all, o[i].second.c_str()); } } } sum; for (auto& d : draws) { auto& P = world->protos[d.proto]; const int ps = kinds == pShI ? 1 : 0; char t[200]; snprintf(t, 200, "%s kind%d lod%d/%d tris %u dist %.0f", P.name.c_str(), kindOf(d), d.lod, P.nlod, pg[d.proto].count[d.lod] / 3, P.dist[d.lod]); sum.v[ps].push_back({t, double(pg[d.proto].count[d.lod] / 3) * d.count}); } }
-'''+a); open(p,'w').write(s)
