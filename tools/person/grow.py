@@ -12,7 +12,7 @@ S = dict(
     waves=dict(L=(.40, .37), part=-.022, lift=.32, vol=.0125, fall=.035, wave=(.0075, .150), wavy=True, n=300, wide=.018, mess=.16),
     lob=dict(L=(.245, .215), part=.016, lift=.30, vol=.0115, fall=.042, wave=(.0035, .12), n=290, wide=.017, mess=.12),
     curls=dict(L=(.27, .24), part=-.010, lift=.75, vol=.026, fall=.050, wave=(.0070, .054), n=340, wide=.021, mess=.30, curly=True),
-    pony=dict(L=(.40, .40), part=None, lift=.16, vol=.0080, fall=.05, wave=(.004, .13), n=300, wide=.015, mess=.06, tie=.060, tail=.27, loose=1.3),
+    pony=dict(L=(.40, .40), part=None, lift=.10, vol=.0060, fall=.05, wave=(.002, .15), n=300, wide=.015, mess=.035, tie=.060, tail=.27, loose=1.3),
     bun=dict(L=(.40, .40), part=None, lift=.24, vol=.0110, fall=.05, wave=(.002, .12), n=250, wide=.015, mess=.16, tie=.062, knot=.034, loose=1.6),
     topknot=dict(L=(.40, .40), part=None, lift=.24, vol=.0070, fall=.05, wave=(.002, .12), n=250, wide=.015, mess=.12, tie=.118, knot=.032, loose=1.),
     puff=dict(L=(.40, .40), part=None, lift=.18, vol=.0050, fall=.05, wave=(.003, .03), n=230, wide=.014, mess=.10, tie=.085, knot=.047, curly=True),
@@ -21,7 +21,7 @@ S = dict(
     fro=dict(L=(.040, .026), part=None, lift=2.4, vol=.014, fall=.5, wave=(.004, .02), n=420, wide=.018, mess=.55, curly=True, free=True),
     fade=dict(L=(.016, .007), part=None, lift=1.6, vol=.006, fall=.5, wave=(.0015, .012), n=420, wide=.014, mess=.5, curly=True, free=True),
     curltop=dict(L=(.060, .018), part=None, lift=.85, vol=.017, fall=.030, wave=(.0070, .028), n=430, wide=.018, mess=.55, curly=True, free=True, ahead=.55),
-    side=dict(L=(.080, .021), part=.034, lift=.62, vol=.011, fall=.045, wave=(.002, .10), n=440, wide=.0145, mess=.18, ahead=.30),
+    side=dict(L=(.080, .021), part=.034, lift=.46, vol=.011, fall=.034, wave=(.002, .10), n=440, wide=.0145, mess=.13, ahead=.30),
     messy=dict(L=(.072, .026), part=None, lift=.60, vol=.013, fall=.022, wave=(.0050, .060), n=440, wide=.0140, mess=.36, ahead=.80),
     curtain=dict(L=(.140, .070), part=.004, lift=.80, vol=.013, fall=.038, wave=(.004, .10), n=400, wide=.0145, mess=.20),
     crop=dict(L=(.038, .013), part=None, lift=.80, vol=.007, fall=.040, wave=(.002, .06), n=470, wide=.0115, mess=.40, ahead=1.),
@@ -49,7 +49,7 @@ def grow(H, st, seed, steps=26):
     if max(st['L']) > .1:      # many small locks right on the line over the forehead and the temples: they are what one sees of it
         for i in ok[(s_[ok] < .006) & (H.p[ok, 0] > e[0] - .085) & (H.p[ok, 2] > e[2] + .01)]:
             near = keep[-90:]
-            if np.min(((H.p[near] - H.p[i]) ** 2).sum(1)) > .0055 ** 2: keep.append(i)
+            if np.min(((H.p[near] - H.p[i]) ** 2).sum(1)) > (.0055 / st.get('fine', 1) ** .5) ** 2: keep.append(i)
     i = np.array(keep); p, m = H.p[i], H.n[i]; s = s_[i]; k = len(i); hi = smooth(.030, .080, p[:, 2] - e[2] + .10 * np.minimum(0, e[0] - .10 - p[:, 0])); layer = g.random(k); front = smooth(e[0] - .085, e[0] - .02, p[:, 0]); az = cut.around(p, J)
     crown = np.array([e[0] - .135, .008, top - .004]); away = unit(p - crown); tie = st.get('tie'); L = (st['L'][1] * (1 - hi) + st['L'][0] * hi) * g.uniform(.86, 1.08, k) * (1 if tie or st['L'][1] < .3 else .60 + .40 * smooth(95, 135, az));      # cut in steps: beside the face it ends at the collar, behind it goes on down the back
     free = st.get('free', False)
@@ -76,7 +76,7 @@ def grow(H, st, seed, steps=26):
     if tie:      # what comes after the knot
         more = []; c = at + [.010 if 'tail' in st else -.003, 0, 0]
         if 'tail' in st:
-            for q in range(64):
+            for q in range(150 if 'fine' in st else 64):
                 a_ = g.uniform(0, 2 * np.pi); o = np.array([-.35, np.cos(a_) * .8, np.sin(a_) * .8]); x = c + o * .010; d = unit(np.array([-1., 0, .15]) + o * .5); Lq = st['tail'] * g.uniform(.72, 1.08); line = [x]
                 for j in range(steps):
                     d = unit(d + down * (Lq / steps) / .055 + g.normal(size=3) * .03); x = x + d * Lq / steps; f, nn, hh, _ = H.at(x[None]); w = .004 + .014 * g.random() * (j / steps) + float(H.worn(x[2])); x = f[0] + nn[0] * max(hh[0], w); line.append(x)
@@ -103,7 +103,7 @@ def cards(H, st, P, I, pick, segs, fat, curl=True):
     out0 = out; out = unit(out - t * (out * t).sum(-1, keepdims=True)); side = np.cross(out, t); roll = (np.array(I['roll'])[pick])[:, None, None]; side = side * np.cos(roll) + out * np.sin(roll); s = np.linspace(0, 1, segs + 1)[None, :]; L = I['L'][pick][:, None]
     if curl:      # neighbours curl together
         A, lam = st['wave']; ph = I['phase'][pick][:, None]; w = s * L / lam * 2 * np.pi * I['pace'][pick][:, None] + ph; a = A * smooth(0, .055, s * L) * (kd != 2)[:, None] * np.where(kd == 3, .5, 1.)[:, None]; Q = Q + side * (a * np.sin(w))[..., None] + out * (a * .6 * (np.cos(w)) * smooth(.0, .05, s * L))[..., None]
-    wd = st['wide'] / 2 * fat * I['w'][pick][:, None] * np.interp(s, [0, .15, .6, 1], [.75, 1, 1.05, .95 if max(st['L']) > .1 else .62]) * np.where(kd == 3, .62, 1.)[:, None]; k = I['lock'][pick]; k = np.where(kd == 3, 6 + k % 2, k); u0 = (k + .04)[:, None] / LOCK; du = .92 / LOCK; fl = I['flip'][pick][:, None]
+    wd = st['wide'] / 2 * fat * I['w'][pick][:, None] * np.interp(s, [0, .15, .6, 1], [.75, 1, 1.05, .95 if max(st['L']) > .1 else .62] if 'fine' not in st else [.45, 1, 1.05, .80 if max(st['L']) > .1 else .22]) * np.where(kd == 3, .62, 1.)[:, None]; k = I['lock'][pick]; k = np.where(kd == 3, 6 + k % 2, k); u0 = (k + .04)[:, None] / LOCK; du = .92 / LOCK; fl = I['flip'][pick][:, None]
     v = np.stack([Q - side * wd[..., None], Q + side * wd[..., None]], 2).reshape(-1, 3); uv = np.stack([np.stack([u0 + du * (0 + fl), u0 + du * (1 - fl)], 2) * np.ones((1, segs + 1, 1)), np.repeat((SHELL + .012 + (.985 - SHELL - .012) * np.minimum(1, (I['v0'][pick][:, None] + (I['v1'][pick] - I['v0'][pick])[:, None] * s)))[..., None], 2, 2)], -1).reshape(-1, 2)
     nl = unit(np.stack([out0 - side * .34 + t * .12, out0 + side * .34 + t * .12], 2)).reshape(-1, 3); deep = I['layer'][pick][:, None]; sh = (.62 + .38 * deep) * (.74 + .26 * smooth(0, .3, s)) if not st.get('free') else (.30 + .70 * s ** .8); sh = np.where(kd[:, None] == 2, .6 + .4 * deep, sh); sh = np.repeat(sh[..., None], 2, 2).reshape(-1); b = (np.arange(n) * 2 * (segs + 1))[:, None, None] + (np.arange(segs) * 2)[None, :, None]; tri = np.concatenate([b + [0, 1, 3], b + [0, 3, 2]], 1).reshape(-1, 3)
     bad = np.cross(v[tri[:, 1]] - v[tri[:, 0]], v[tri[:, 2]] - v[tri[:, 0]]); flip = (bad * nl[tri].sum(1)).sum(1) < 0; tri[flip] = tri[flip][:, ::-1]; return dict(v=v, uv=uv, n=nl, tri=tri, shade=np.clip(sh, 0, 1), root=np.repeat(I['root'][pick], 2 * (segs + 1)))
@@ -122,9 +122,11 @@ def ball(H, st, I, n):
     c, R = I['ball']; a = np.linspace(0, np.pi, n + 1); b = np.arange(2 * n) * np.pi / n; v = np.array([[np.cos(x), np.sin(x) * np.cos(y), np.sin(x) * np.sin(y)] for x in a for y in b]); m = 2 * n; t = np.array([q for i in range(n) for j in range(m) for q in ((i * m + j, i * m + (j + 1) % m, i * m + m + (j + 1) % m), (i * m + j, i * m + m + (j + 1) % m, i * m + m + j))]); p = c + v * R * .86 * [.88, 1.05, 1.]; uv = np.stack([.1 + .8 * (np.arange(len(v)) % m) / m, np.full(len(v), SHELL * .3)], 1); nt = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); f = (nt * v[t].sum(1)).sum(1) < 0; t[f] = t[f][:, ::-1]; return dict(v=p, uv=uv, n=v, tri=t, shade=np.full(len(v), .5), root=np.full(len(v), int(I['root'][I['kind'] > 0][0])))
 def join(q): o = np.cumsum([0] + [len(x['v']) for x in q[:-1]]); return {k: np.concatenate([x[k] + (o_ if k == 'tri' else 0) for x, o_ in zip(q, o)]) for k in q[0]}
 def make(H, name, seed):
-    global LOW; st = S[name]; long_ = max(st['L']) > .1; LOW = .011 if max(st['L']) > .1 else .005; P, I = grow(H, st, seed); n = len(P); g = np.random.default_rng(seed + 9); cell = np.floor(P[:, 0] / .022).astype(int); ph = ((cell * [73, 151, 283]).sum(1) % 97) / 97 * 2 * np.pi; cur = st.get('curly'); I['phase'] = ph + g.normal(size=n) * (.9 if cur else .45); I['pace'] = g.uniform(.80, 1.25, n) if cur else g.uniform(.9, 1.1, n); I['roll'] = g.normal(size=n) * (.55 if cur else .22); I['w'] = g.uniform(.75, 1.25, n) * np.where((I['s'] < .006) & (I['front'] > .3) & (I['kind'] == 0) & long_, .60, 1.); I['lock'] = np.where(g.random(n) < .16, 6 + g.integers(2, size=n), g.integers(6, size=n)); I['flip'] = g.integers(2, size=n); I['v0'] = np.where((I['kind'] > 0) | (I['s'] < .006), .13, g.uniform(0, .10, n)) if long_ else g.uniform(.12, .40, n); I['v1'] = np.where((I['kind'] == 0) | (I['kind'] == 2), np.where(I['kind'] == 2, .60, .42), 1.) if 'tie' in st else np.ones(n)
-    order = g.permutation(n); order = order[np.argsort(I['kind'][order] == 3, kind='stable')]; z = (I['kind'] != 3).sum(); third = order[:z][::3]; few = order[:z][::10]; segs = (9 if cur else 8, 5, 3) if long_ else (5 if cur else 4, 3, 2); segs = (16, 7, 3) if name == 'curls' else (12, 6, 3) if name == 'waves' else segs; H_ = lambda *q: list(q); out = []
-    for i, (pick, sg, fat) in enumerate(((order, segs[0], 1.), (third, segs[1], 1.75), (few, segs[2], 3.0))):
+    global LOW; st = dict(S[name]); fine = 1 if any(q in st for q in ('curly', 'plait', 'free')) else 2.6;      # seen from an arm's length broad ribbons are shards: many narrow ones, and only farther off fewer and broader
+    if fine > 1: st.update(n=int(st['n'] * fine), wide=st['wide'] * .52, fine=fine)
+    long_ = max(st['L']) > .1; LOW = .011 if max(st['L']) > .1 else .005; P, I = grow(H, st, seed); n = len(P); g = np.random.default_rng(seed + 9); cell = np.floor(P[:, 0] / .022).astype(int); ph = ((cell * [73, 151, 283]).sum(1) % 97) / 97 * 2 * np.pi; cur = st.get('curly'); I['phase'] = ph + g.normal(size=n) * (.9 if cur else .45); I['pace'] = g.uniform(.80, 1.25, n) if cur else g.uniform(.9, 1.1, n); I['roll'] = g.normal(size=n) * (.55 if cur else .22 if fine == 1 else .13); I['w'] = g.uniform(.70, 1.30, n) * np.where((I['kind'] == 1) & (fine > 1), 1.3, np.where((I['kind'] == 2) & (fine > 1), 1.9, 1.)) * np.where((I['s'] < .006) & (I['front'] > .3) & (I['kind'] == 0) & long_, .60, 1.); I['lock'] = np.where(g.random(n) < .16, 6 + g.integers(2, size=n), g.integers(6, size=n)); I['flip'] = g.integers(2, size=n); I['v0'] = np.where((I['kind'] > 0) | (I['s'] < .006) & (fine == 1), .13, g.uniform(0, .04 if fine > 1 else .10, n)) if long_ else g.uniform(.12, .40, n); I['v1'] = np.where((I['kind'] == 0) | (I['kind'] == 2), np.where(I['kind'] == 2, .60, .42), 1.) if 'tie' in st else np.ones(n)
+    order = g.permutation(n); order = order[np.argsort(I['kind'][order] == 3, kind='stable')]; z = (I['kind'] != 3).sum(); third = order[:z][::int(3 * fine)]; few = order[:z][::int(10 * fine)]; thick = 1 if fine == 1 else 1.95; segs = (9 if cur else 11, 5, 3) if long_ else (5 if cur else 6, 3, 2); segs = (16, 7, 3) if name == 'curls' else (12, 6, 3) if name == 'waves' else segs; H_ = lambda *q: list(q); out = []
+    for i, (pick, sg, fat) in enumerate(((order, segs[0], 1.), (third, segs[1], 1.75 * thick), (few, segs[2], 3.0 * thick))):
         q = [shell(H, st, ((40, 11), (22, 7), (12, 4))[i]), cards(H, st, P, I, pick, sg, fat, curl=i < 2)]
         if 'ball' in I: q.append(ball(H, st, I, (8, 5, 3)[i]))
         out.append(join(q))
@@ -132,7 +134,7 @@ def make(H, name, seed):
     J = H.J; rim = cut.rim(P, J); above = P[..., 2] - rim; first = np.argmax(above < .004, 1); has = (above < .004).any(1); C = P.copy(); keep = has & ((P[:, -1, 2] < rim[:, -1] - .008))
     for i in np.nonzero(keep)[0]: a = max(first[i] - 1, 0); t = np.linspace(a, P.shape[1] - 1, P.shape[1]); l = np.floor(t).astype(int).clip(0, P.shape[1] - 2); f_ = (t - l)[:, None]; C[i] = P[i][l] * (1 - f_) + P[i][l + 1] * f_
     ids = np.nonzero(keep)[0]; q, nn, hh, _ = H.at(C[ids].reshape(-1, 3)); near = smooth(-.05, .0, C[ids].reshape(-1, 3)[:, 2] - cut.rim(C[ids].reshape(-1, 3), J)); C[ids] = (q + nn * (hh * (1 - near) + near * np.minimum(hh, .0030))[:, None]).reshape(len(ids), -1, 3); hat = []; o2 = order[keep[order]]
-    for i, (pick, sg, fat) in enumerate(((o2, segs[0], 1.), (o2[::3], segs[1], 1.75), (o2[::10], segs[2], 3.))):
+    for i, (pick, sg, fat) in enumerate(((o2, segs[0], 1.), (o2[::int(3 * fine)], segs[1], 1.75 * thick), (o2[::int(10 * fine)], segs[2], 3. * thick))):
         q = [shell(H, st, ((40, 6), (22, 4), (12, 2))[i], .5, True)] + ([cards(H, st, C, I, pick, sg, fat, curl=i < 2)] if len(pick) else [])
         if 'ball' in I and I['ball'][0][2] < cut.rim(I['ball'][0], J): q.append(ball(H, st, I, (8, 5, 3)[i]))
         hat.append(join(q))
