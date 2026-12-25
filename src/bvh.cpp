@@ -1,6 +1,11 @@
 #include "bvh.h"
 #include <numeric>
-void Bvh::build(std::vector<vec3> v, const std::vector<uint32_t>& ids, uint32_t leaf) {
+void Bvh::fill(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, const std::vector<uint32_t>& ix) {
+    const size_t n = ix.size(); const uint32_t P0 = 65536; tris.resize(n); parallelFor(int((n + P0 - 1) / P0), [&](int c) { for (size_t i = size_t(c) * P0; i < std::min(n, size_t(c + 1) * P0); i++) { const size_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? ix[i] : ids[q]}; } });
+    const size_t N = nodes.size(); parallelFor(int((N + P0 - 1) / P0), [&](int c) { for (size_t k = size_t(c) * P0; k < std::min(N, size_t(c + 1) * P0); k++) { Node& d = nodes[k]; if (!d.count) continue; vec3 lo{1e30f, 1e30f, 1e30f}, hi = -lo; for (uint32_t i = d.first; i < d.first + d.count; i++) for (int e = 0; e < 3; e++) { const vec3 p = v[size_t(ix[i]) * 3 + size_t(e)]; lo = vmin(lo, p); hi = vmax(hi, p); } d.lo = lo; d.hi = hi; } });
+    for (size_t k = N; k--;) { Node& d = nodes[k]; if (d.count) continue; const Node &a = nodes[d.first], &b = nodes[d.first + 1]; d.lo = vmin(a.lo, b.lo); d.hi = vmax(a.hi, b.hi); }      // what hangs on a node stands behind it
+}
+void Bvh::build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, uint32_t leaf, std::vector<uint32_t>* order) {
     size_t n = v.size() / 3; struct P { vec3 lo, hi; vec3 c() const { return (lo + hi) * .5f; } }; std::vector<P> pr(n); std::vector<uint32_t> ix(n); std::iota(ix.begin(), ix.end(), 0u);
     const uint32_t P0 = 65536; auto all = [n](const std::function<void(size_t)>& f) { parallelFor(int((n + P0 - 1) / P0), [&](int q) { for (size_t i = size_t(q) * P0; i < std::min(n, size_t(q + 1) * P0); i++) f(i); }); };
     all([&](size_t i) { P& p = pr[i]; p.lo = vmin(v[i * 3], vmin(v[i * 3 + 1], v[i * 3 + 2])); p.hi = vmax(v[i * 3], vmax(v[i * 3 + 1], v[i * 3 + 2])); });
@@ -28,7 +33,7 @@ void Bvh::build(std::vector<vec3> v, const std::vector<uint32_t>& ids, uint32_t 
     size_t sum = 1; for (auto& t : top) sum += t.kid >= 0 ? 2 : t.own.empty() ? 0 : t.own.size() - 1; nodes.reserve(sum); nodes.push_back({}); std::vector<std::pair<int, uint32_t>> st{{0, 0}};
     while (!st.empty()) { const auto [k, at] = st.back(); st.pop_back(); Top& t = top[size_t(k)]; const uint32_t f = uint32_t(nodes.size()); if (t.kid >= 0) { t.nd.first = f; nodes[at] = t.nd; nodes.push_back({}); nodes.push_back({}); st.push_back({t.kid, f}); st.push_back({t.kid + 1, f + 1}); continue; }
         if (t.own.empty()) { nodes[at] = t.nd; continue; } for (auto& x : t.own) if (!x.count) x.first += f - 1; nodes[at] = t.own[0]; nodes.insert(nodes.end(), t.own.begin() + 1, t.own.end()); std::vector<Node>().swap(t.own); }
-    std::vector<P>().swap(pr); tris.resize(n); all([&](size_t i) { const uint32_t q = ix[i]; tris[i] = {v[q * 3], v[q * 3 + 1] - v[q * 3], v[q * 3 + 2] - v[q * 3], ids.empty() ? q : ids[q]}; });
+    std::vector<P>().swap(pr); fill(v, ids, ix); if (order) order->swap(ix);
 }
 static inline float slab(const Bvh::Node& n, vec3 o, vec3 inv, float tm) { float a = (n.lo.x - o.x) * inv.x, b = (n.hi.x - o.x) * inv.x, c = (n.lo.y - o.y) * inv.y, d = (n.hi.y - o.y) * inv.y, e = (n.lo.z - o.z) * inv.z, f = (n.hi.z - o.z) * inv.z; float t0 = std::max(std::max(std::min(a, b), std::min(c, d)), std::max(std::min(e, f), 0.f)), t1 = std::min(std::min(std::max(a, b), std::max(c, d)), std::min(std::max(e, f), tm)); return t0 <= t1 ? t0 : 1e30f; }
 static inline bool hitTri(const Bvh::Tri& t, vec3 o, vec3 d, float tm, float& out, float& det) { vec3 p = cross(d, t.e2); det = dot(t.e1, p); if (std::fabs(det) < 1e-12f) return false; float iv = 1 / det; vec3 s = o - t.a; float u = dot(s, p) * iv; if (u < 0 || u > 1) return false; vec3 q = cross(s, t.e1); float v = dot(d, q) * iv; if (v < 0 || u + v > 1) return false; out = dot(t.e2, q) * iv; return out > 1e-4f && out < tm; }
