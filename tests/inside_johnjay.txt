@@ -1,0 +1,17 @@
+# John Jay Hall from within (src/in_johnjay.cpp): name light x y z yaw pitch fov; floor 39.80
+d1_south overcast 66.2 -238.4 41.45 270 8 74
+d2_west overcast 74.2 -249.2 41.6 180 6 84
+d3_corner overcast 73.6 -239.2 41.6 226 8 88
+d4_inner overcast 57.4 -240.6 41.5 -38 6 84
+d5_table overcast 65.2 -246.4 40.95 -60 -14 66
+d6_ceiling overcast 64.4 -247.6 41.4 40 70 60
+d7_window overcast 57.6 -244.4 41.8 215 10 56
+d8_floor overcast 63.0 -242.4 41.5 -100 -30 66
+v1_lobby overcast 78.9 -235.6 41.45 -12 10 82
+v2_lobby_in overcast 86.2 -234.6 41.45 -90 6 82
+v3_lobby_machines overcast 84.6 -240.4 41.4 170 -4 70
+t1_stairhall overcast 96.6 -239.0 41.45 -80 -4 80
+g1_lounge overcast 100.6 -240.6 41.45 -28 4 80
+g2_fireplace overcast 108.4 -243.6 41.4 268 6 62
+g3_lounge_back overcast 115.8 -249.4 41.45 145 4 80
+k1_kings overcast 115.6 -252.0 41.45 205 4 80
