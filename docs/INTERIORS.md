@@ -210,10 +210,13 @@ Nobody arrives in a room: who left in one comes back before its nearest door (`i
 
 (Glass: draws / thousands of pixels; its triangles are too few to count.) A room is never dear itself; what is seen of the campus through its windows may be. So `afford()` in `src/inside.cpp` holds true rooms back where they are small in the picture: telephones show 8 windows within 32 m, laptops 20 within 48, computers with a graphics card 32 within 60, each only from a certain size on, and none that stands behind buildings. Telephones let clear glass mirror its room only, not what is in the picture, and fetch a building's pack from 22 m on. Walls are sorted into cells of some metres when they go to the card (`InsideArt::cells`), and only the cells that show through a door or window are drawn.
 
+**Unpacking in the browser** goes on a little in every picture; the console says when a building is ready. With software drawing on a server (25 December 2026, tier 0): Butler 320 ms in 105 pieces, Law School 210 in 72, Mudd 182 in 70, the longest single piece 14 to 17 ms. Not measured on a telephone. All programs of tiers 0 and 1 pass `tools/check_webgl.js`: 14 textures at most at tier 0, 15 at tier 1.
+
 **Joining the interiors with claude/multiplayer-web.** `git merge`, then `python3 tools/merge_fine.py`: it joins statement by statement and leaves about a dozen places out of eighty. Theirs is the truth for tiers, cooking, page and server, the interiors' for rooms:
 
 - `CMakeLists.txt`: their list of sources with ours of what a browser does without. `tools/web_build.sh`: theirs, with `in_*`, `inside_kit`, `inside_things`, `inside_bake` among the files that stay at home. `tools/web_bundle.py`: theirs, with the set `inside`. `web/index.html`: theirs. `tools/check_shaders.py`: theirs. `web/loader.js`: theirs, with `needInside`.
 - `src/main.cpp`: their start in the browser, with `inside::gLighter` by tier; their `--cooked`, with our `--inside` before it; `inside::open` only where the world is built or comes from the store of last time.
 - `src/occlude.cpp`: their way over sixteen directions at once, with the box round the eye's building left out of the horizon. `src/render.cpp`: `Sight::look`, `Distant::look`, `Plants::look`, then `inside::begin`, which narrows the view to the doors and windows.
+- `src/inside.cpp`: ours (online-rooms) whole; of what is new in claude/interiors only the changed statements. It has more than theirs: `ark`, `doorstep`, `afford`, `Toll`, the times of unpacking.
 - `src/cook.cpp`: `inside::ark` right after the world, and models named `in_` are not among the copies that follow later.
 

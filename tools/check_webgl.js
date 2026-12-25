@@ -1,7 +1,8 @@
 // Compiles every program as WebGL2 in Chromium. First let the game write them out, then look at them (needs playwright):
+// (where the renderer knows no PROGDUMP, DUMPSHADERS does the same; add --cooked DIR --tier 0 to see a telephone's)
 //   mkdir -p P && ES=1 PROGDUMP=P NOPICS=1 xvfb-run -a ./build/morningside --shots LIST OUT --size 640 360 --frames 4 --tex 512; node tools/check_webgl.js P
 // It names what a browser refuses, the programs with most textures (a telephone has 16) and the size of the Frame block (16384 bytes are sure).
-const {chromium}=require('playwright'),fs=require('fs');(async()=>{const D=process.argv[2];const m={};for(const f of fs.readdirSync(D)){const [q,...r]=f.split('_');(m[q]=m[q]||{})[f.endsWith('.vert')?'v':'f']=f}
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const D=process.argv[2];const m={};for(const f of fs.readdirSync(D)){const q=/\.[vf]s$/.test(f)?f.slice(0,-3):f.split('_')[0];(m[q]=m[q]||{})[/\.(vert|vs)$/.test(f)?'v':'f']=f}
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();
 console.log(await p.evaluate(()=>{const c=document.createElement('canvas').getContext('webgl2');window.gl=c;if(!c)return 'none';return ['MAX_TEXTURE_IMAGE_UNITS','MAX_VERTEX_TEXTURE_IMAGE_UNITS','MAX_UNIFORM_BLOCK_SIZE','MAX_VERTEX_UNIFORM_VECTORS','MAX_FRAGMENT_UNIFORM_VECTORS','MAX_VARYING_VECTORS'].map(k=>k+'='+c.getParameter(c[k])).join(' ')}));
 let bad=0,n=0;const rows=[];for(const q of Object.keys(m).sort((a,b)=>a-b)){const v=fs.readFileSync(D+'/'+m[q].v,'utf8'),f=fs.readFileSync(D+'/'+m[q].f,'utf8');
