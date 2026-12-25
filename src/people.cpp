@@ -67,20 +67,21 @@ bool People::atEye(vec3 p, float r) const { const vec2 d{p.x - eye.x, p.y - eye.
 int People::pick(vec3 from, bool hidden) { for (int n = 0; n < 40; n++) { const float t = g.f() * sum.back(); const int k = int(std::lower_bound(sum.begin(), sum.end(), t) - sum.begin()); const Goal& q = goals[size_t(std::min(k, int(goals.size()) - 1))]; const float d = length(vec2{q.p.x - from.x, q.p.y - from.y}); if (d < 25 || g.f() > std::exp(-d / 260)) continue; if (hidden && seen(q.p, q.kind == 2 ? 1e9f : 35)) continue; return std::min(k, int(goals.size()) - 1); } return -1; }
 bool People::trip(Folk& f, int from, int to) { const uint32_t s = f.id * 7919u + uint32_t(g.i(1 << 20)); if (from < 0 || to < 0 || !nav.way(from, goals[size_t(to)].node, f.way, 5, s) || f.way.size() < 2) return false; f.way.push_back(goals[size_t(to)].p); f.at = 1; f.goal = to; f.act = Folk::WALK; f.stuck = f.wait = 0; f.think = 0; f.gone = false; return true; }
 // ---- the thread that finds the ways ---------------------------------------------------------------------------------------
-struct People::Works { std::mutex m; std::condition_variable c; std::thread t; bool stop = false; };
+struct People::Works { std::mutex m; std::condition_variable c, idle; std::thread t; bool stop = false, busy = false, still = false /* single pictures: a step waits for the answers, so that they come at the same step on a slow machine and on a fast one */, anew = false /* its dice from the beginning */; };
 int People::far(Rng& r, vec3 from) const { for (int n = 0; n < 40; n++) { const int k = std::min(int(goals.size()) - 1, int(std::lower_bound(sum.begin(), sum.end(), r.f() * sum.back()) - sum.begin())); const float d = length(vec2{goals[size_t(k)].p.x - from.x, goals[size_t(k)].p.y - from.y}); if (d > 25 && r.f() < std::exp(-d / 260)) return k; } return -1; }
 void People::work() {
-    auto one = [this, r = Rng(4711)](Errand& e) mutable {      // owns its dice: it outlives this function
+    auto one = [this](Errand& e, Rng& r) {
         if (e.who < 0) { e.from = std::min(int(goals.size()) - 1, int(std::lower_bound(sum.begin(), sum.end(), r.f() * sum.back()) - sum.begin())); e.p = goals[size_t(e.from)].p; e.at = goals[size_t(e.from)].node; } if (e.seat >= 0) { e.way.clear(); return nav.way(e.at, e.end, e.way, 5, r.next()); } e.to = e.dog ? inPark(r, e.p) : far(r, e.p); e.way.clear(); return e.to >= 0 && e.to != e.from && nav.way(e.at, goals[size_t(e.to)].node, e.way, 5, r.next()) && e.way.size() > 1; };
 #ifndef __EMSCRIPTEN__
-    works = new Works; works->t = std::thread([this, one]() mutable { std::unique_lock<std::mutex> l(works->m); while (!works->stop) { if (ask.empty() && ready_.size() >= 40) { works->c.wait(l); continue; } Errand e; if (!ask.empty()) { e = std::move(ask.back()); ask.pop_back(); } l.unlock(); const bool ok = one(e); l.lock(); if (e.who >= 0) { if (e.seat >= 0) e.to = 0; if (!ok) e.to = -1; done.push_back(std::move(e)); } else if (ok) ready_.push_back(std::move(e)); else works->c.wait_for(l, std::chrono::milliseconds(5)); } });
+    works = new Works; works->t = std::thread([this, one, r = Rng(4711)]() mutable {      // owns its dice: it outlives this function
+         std::unique_lock<std::mutex> l(works->m); while (!works->stop) { if (ask.empty() && ready_.size() >= 40) { works->idle.notify_all(); works->c.wait(l); continue; } works->busy = true; if (works->anew) works->anew = false, r = Rng(4711); Errand e; if (!ask.empty()) { e = std::move(ask.back()); ask.pop_back(); } l.unlock(); const bool ok = one(e, r); l.lock(); works->busy = false; if (e.who >= 0) { if (e.seat >= 0) e.to = 0; if (!ok) e.to = -1; done.push_back(std::move(e)); } else if (ok) ready_.push_back(std::move(e)); else if (!works->still) works->c.wait_for(l, std::chrono::milliseconds(5)); } });
 #else
     (void)one;
 #endif
 }
 People::~People() { if (builder.joinable()) builder.join(); if (works) { { std::lock_guard<std::mutex> l(works->m); works->stop = true; } works->c.notify_all(); works->t.join(); delete works; } }
 void People::errands() {      // hands the ways that were found to those who asked
-    std::vector<Errand> d; if (works) { std::lock_guard<std::mutex> l(works->m); d.swap(done); if (!ask.empty() || ready_.size() < 40) works->c.notify_one(); } for (auto& e : d) { if (e.round != round || e.who >= int(all.size())) continue; Folk& f = all[size_t(e.who)]; if (!f.on || f.id != e.id) continue; f.asked = false;
+    std::vector<Errand> d; if (works) { std::unique_lock<std::mutex> l(works->m); const bool go = !ask.empty() || ready_.size() < 40; if (go) works->c.notify_one(); if (go && works->still) works->idle.wait_for(l, std::chrono::seconds(5), [&] { return ask.empty() && ready_.size() >= 40 && !works->busy; }); d.swap(done); } for (auto& e : d) { if (e.round != round || e.who >= int(all.size())) continue; Folk& f = all[size_t(e.who)]; if (!f.on || f.id != e.id) continue; f.asked = false;
         if (e.seat >= 0) { if (f.seat != e.seat) continue; if (e.to < 0) { seats[size_t(e.seat)].by = -1; f.seat = -1; nSit--; if (f.act != Folk::WALK) { f.goal = -1; f.left = .3f; } continue; } f.way = std::move(e.way); f.way.push_back(seats[size_t(e.seat)].front); f.at = 1; f.goal = -1; f.act = Folk::WALK; f.stuck = f.wait = f.think = 0; continue; }
         if (e.to < 0 || ((f.beside == 1 || f.beside == 2) && !level(e.way))) { f.left = .5f; continue; } f.way = std::move(e.way); f.way.push_back(goals[size_t(e.to)].p); f.at = 1; f.goal = e.to; f.act = Folk::WALK; f.stuck = f.wait = f.think = 0; }
 }
@@ -208,7 +209,11 @@ void People::body(Folk& f, float t) {
 bool People::near(vec2 p, float r) const { for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(key(p.x, p.y) + j * 512 + i); if (it != cell.end()) for (int k : it->second) { const Folk& f = all[size_t(k)]; if (f.on && (f.p.x - p.x) * (f.p.x - p.x) + (f.p.y - p.y) * (f.p.y - p.y) < r * r) return true; } } return false; }
 void People::again() { all.clear(); for (auto& s : seats) s.by = -1; nOn = nSit = nDog = tries = 0; full = false; round++; shown.clear(); index_.clear(); }
 bool People::stale(const Moment& m) const { if (!full) return false; const float jump = std::fabs(m.hour - placed.hour); return int(m.day) != int(placed.day) || (jump > .35f && jump < 23.6f); }
-void People::stage(const Moment& m, vec3 e) { if (!built || want == OFF) return; again(); g = Rng{77}; made = 0; clock = 0; turn = 0; for (int k = 0; k < 400 && !full; k++) step(m, e, {0, 0, -99}, {0, 0}, 1 / 30.f); }
+void People::stage(const Moment& m, vec3 e) { if (!built || want == OFF) return; again();
+#ifndef __EMSCRIPTEN__
+    if (goals.empty()) return; if (!works) work(); { std::unique_lock<std::mutex> l(works->m); works->still = true; works->c.notify_one(); works->idle.wait_for(l, std::chrono::seconds(5), [&] { return ask.empty() && ready_.size() >= 40 && !works->busy; }); ask.clear(); done.clear(); ready_.clear(); works->anew = true; }
+#endif
+    g = Rng{77}; made = 0; clock = 0; turn = 0; for (int k = 0; k < 400 && !full; k++) step(m, e, {0, 0, -99}, {0, 0}, 1 / 30.f); }
 void People::step(const Moment& m, vec3 e, vec3 ft, vec2 vel, float dt) {
     if (!ready()) {      // wanted for the first time: the map and the places are read beside the game, a moment later they are there
         if (want == OFF || !world || builder.joinable()) return; const World* w = world; world = nullptr;

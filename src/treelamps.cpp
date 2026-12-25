@@ -5,6 +5,7 @@
 // that is never narrower than the pixels can show and always carries the light of its lamp, so nothing flickers, and far trees merge into glowing limbs. The lamps of a tree are stored in random
 // order: from afar only the first part of them is drawn, each standing for several.
 #include "treelamps.h"
+#include "kept.h"
 #include "render.h"
 #include "lists.h"
 #include "meter.h"
@@ -17,9 +18,11 @@ static_assert(sizeof(Lamp) == 16, "layout of a lamp");
 struct Model { std::vector<Lamp> l; float glow = 0; uint32_t first = 0; vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
 struct Hung { int model; vec3 p; float yaw, k, seed; };
 std::map<std::string, int> names; std::vector<Model> models; std::vector<Hung> hung;
+void fields(kept::File& f, Model& m) { auto& [l, glow, first, lo, hi] = m; f(l, glow, first, lo, hi); }
 constexpr float kApart = .10f, kStand = .034f, kLumens = 1.6f;      // metres of wire from lamp to lamp; from the wire to where the light sits; of one lamp: chosen so that they look right
 constexpr float kGround = 1.7f;      // on the ground they give so much more than that: on the photograph of 4 December 2026 the paving of the Walk stands at .093 to .097 (linear, its blacks lifted), here at .021 without strings, .051 with 1, .070 with 1.7. In the picture itself the lamps are burnt out, so their own strength cannot be read there
 }
+void keepsStrings(kept::File& f) { f(names, models, hung); }
 bool wearsStrings(vec3 p) { return std::fabs(p.x) < 118 && (std::fabs(p.y + 99.1f) < 1.3f || std::fabs(p.y + 109.9f) < 1.3f); }
 void windStrings(World& w, const std::string& tree, const std::vector<StringLimb>& limbs, float top, const std::function<float(int, vec3, vec3, float)>& reach) {
     Model M; Proto F; F.name = "wire_" + tree; F.tree = true; F.shadow = false; F.nlod = 2; F.dist[0] = 6; F.dist[1] = 20; MeshBuilder m[2]; float wire = 0; int dead = 0;

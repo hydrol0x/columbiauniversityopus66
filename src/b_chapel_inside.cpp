@@ -10,6 +10,7 @@
 #include "bvh.h"
 #include "campus.h"
 #include "chapel_inside.h"
+#include "kept.h"
 #include "lists.h"
 #include "meter.h"
 #include "render.h"
@@ -26,6 +27,7 @@ struct CI { float p[3], yaw; uint16_t day[4], lamp[4]; }; static_assert(sizeof(C
 struct Geo { std::vector<CV> v; std::vector<uint32_t> i; } room, chair, chairFar, leafOpen, leafShut;
 std::vector<CI> seats; struct Lamp { vec3 p; float lm; float up = -1; /* 1 upward only, 0 all round */ }; std::vector<Lamp> lamps; const float LUX = 400;      // the largest value kept, lm/m2 / pi
 bool built = false; GLuint vao[3] = {0, 0, 0}, vaoFar = 0; GLsizei n0 = 0, nChair = 0, nFar = 0, nOpen = 0, nShut = 0, atShut = 0; bool open = true; vec3 LO, HI;
+void fields(kept::File& f, Geo& g) { f(g.v, g.i); }
 const Tint BUFF{184, 150, 110}, STO{202, 176, 142}, STD{174, 148, 116}, TIL{232, 174, 122}, PAL{222, 188, 142}, MAR{204, 198, 178}, OAKR{120, 52, 30}, WDK{58, 40, 31}, IRN{36, 32, 28}, BRZ{92, 74, 48}, WHT{255, 255, 255};
 CV vtx(vec3 p, vec3 n, float u, float v, Tint t, int kind) { CV q{}; q.p = p; n = normalize(n); q.n[0] = int8_t(std::lround(n.x * 127)); q.n[1] = int8_t(std::lround(n.y * 127)); q.n[2] = int8_t(std::lround(n.z * 127)); q.c[0] = t.r; q.c[1] = t.g; q.c[2] = t.b; q.c[3] = uint8_t(kind); q.u = u; q.v = v; return q; }
 int kindOf(int m) { switch (m) { case M_BRICK_BUFF: return BRICK; case M_LIMESTONE: return STONE; case M_MARBLE: return MARBLE; case M_WOOD: return WOOD; case M_IRON: case M_BRONZE: return METAL; case M_LAMPGLOW: return GLOW; case M_ALU: return PIPE; case M_FABRIC: return CLOTH; case M_FROST: return SHADE; case M_DARK: return DARK; default: return PLASTER; } }
@@ -294,6 +296,7 @@ int bakeInside(const std::string& out) {
 // ---- in the frame -----------------------------------------------------------------------------------------------------------------------------------------------------
 bool within(vec3 p) { const float x = p.x - CX, y = p.y - CY; return p.z > FL - .3f && p.z < 74.3f && x > XD && x < 22.3f && ((x < -9.2f && std::fabs(y) < 7.4f) || (x >= -9.2f && x < 9.7f && std::fabs(y) < 12.f && (std::fabs(y) < 9.3f || std::fabs(x) < 5.1f)) || (x >= 9.7f && std::fabs(y) < 5.2f)); }
 bool barred(vec3 p) { return !open && std::fabs(p.y - CY - DY) < 1.4f && p.x - CX > XD - .05f && p.x - CX < X0 + .32f && p.z > FL - 1 && p.z < FL + 3; }
+void keeps(kept::File& f) { f(room, chair, chairFar, leafOpen, leafShut, seats, lamps, built, LO, HI); }      // the room is built with the world, and drawn long after
 static const vec3 D0{CX + XD - 1.15f, CY + DY - 1.35f, FL - .1f}, D1{CX + X0, CY + DY + 1.35f, FL + 3.7f};
 bool wanted(const Renderer& r, const Camera& c, const vec4 pl[6]) { if (!built) return false; if (within(c.p)) return true; const vec3 q{clampf(c.p.x, D0.x, D1.x), clampf(c.p.y, D0.y, D1.y), clampf(c.p.z, D0.z, D1.z)}; return c.p.x < CX + X0 && length(c.p - q) < 160 && seen(pl, D0, D1) && !(r.occOn && r.occ.hidden(D0, D1)); }
 void narrow(const Camera& c, vec4 pl[6]) {
