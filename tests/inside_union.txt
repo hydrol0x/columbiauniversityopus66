@@ -1,0 +1,19 @@
+# Union Theological Seminary from within (src/in_union.cpp): name light x y z yaw pitch fov. Floors: 35.80 stair hall and cloister, 43.10 library, 35.60 hall, 40.40 chapel
+r1_entering overcast -167.6 238.4 37.45 180 12 84
+r2_vault overcast -170.4 237.4 37.5 110 66 84
+r3_gallery overcast -170.6 242.4 44.7 250 6 84
+r4_stair overcast -172.6 241.6 40.6 300 10 80
+b1_library overcast -172.0 246.2 44.75 84 8 80
+b2_back overcast -171.4 291.6 44.75 -94 6 78
+b3_table overcast -172.4 252.0 44.5 160 -8 66
+b4_roof overcast -171.3 262.0 44.7 60 40 76
+k1_cloister overcast -211.6 246.0 37.4 80 2 72
+k2_corridor overcast -178.4 243.2 37.4 180 2 72
+n1_hall overcast -218.75 262.0 37.3 -90 8 74
+n2_mantel overcast -217.6 249.6 37.3 -108 6 62
+n3_floor overcast -216.6 257.6 37.4 240 -26 74
+s1_stair overcast -213.8 247.4 37.3 90 12 74
+c1_chapel overcast -216.0 269.6 42.1 90 12 82
+c2_aisle overcast -211.6 268.8 42.0 104 14 78
+c3_back overcast -216.0 288.4 42.8 -90 14 82
+c4_organ overcast -217.2 282.6 42.1 84 24 70

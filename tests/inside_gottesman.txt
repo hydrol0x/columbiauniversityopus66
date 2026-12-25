@@ -1,0 +1,13 @@
+# Gottesman Libraries from within (src/in_gottesman.cpp): name light x y z yaw pitch fov. Floors: 34.90, 37.50, 42.00
+h1_entering overcast 26.15 234.7 36.55 90 8 80
+h2_vault overcast 23.0 240.2 36.4 -48 30 80
+h3_column overcast 25.9 238.0 36.6 214 14 60
+s1_stair overcast 29.6 241.9 36.5 130 14 80
+s2_top overcast 29.6 251.6 43.7 236 -10 78
+a1_services overcast 33.0 241.0 39.15 30 0 80
+a2_desk overcast 41.4 241.8 39.15 122 0 70
+r1_reading overcast 33.0 239.8 43.65 -8 4 80
+r2_lounge overcast 35.6 237.2 43.6 -30 4 76
+r3_long overcast 67.6 240.6 43.65 176 4 76
+r4_window overcast 46.0 237.4 43.6 -96 6 72
+r5_lamp overcast 43.6 238.4 43.8 24 34 54

@@ -1,0 +1,9 @@
+# Teachers College with the whole campus round it (--shots)
+w1_street overcast 6.0 214.0 37.0 92 8 64
+w2_door overcast 4.75 230.0 37.2 90 6 70
+w3_chapel_am at:0925-1000:clear -42.6 252.6 38.9 22 0 72
+w4_chapel_pm at:0925-1530:clear -32.2 262.9 38.2 200 6 76
+w5_chapel_night at:1222-1900:clear -42.6 252.6 38.9 22 0 72
+w6_ochre overcast -34.8 256.4 37.8 0 34 50
+w7_entering overcast -32.0 251.4 38.4 150 2 80
+w8_ceiling overcast -41.5 255.2 38.4 20 52 76

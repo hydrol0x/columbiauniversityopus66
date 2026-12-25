@@ -2,6 +2,14 @@
 Gehron, Ross & Alley 1930 (brick quadrangle with corner tower); library, light court, auditorium and court rebuilt by Tod Williams Billie Tsien Architects, 2017-2020/22; garden MNLA. Outside: src/b_jts.cpp.
 Legend: [D] documented (source in part 5; read as search-result text, the pages themselves could not be opened). [C] taken from the outside model in /home/user/wt/inside/src (film, lidar, survey). [E] estimated from [C] and [D]. [G] guess, to be checked against the photographs. Boxes are clear inside faces, metres, engine axes (+x to Amsterdam Avenue, +y uptown, z NAVD88).
 
+**Built** (src/in_jts.cpp): passage and hall in the corner tower, light court with the arcade walk, library on two levels, foyer, auditorium. [P] marks what a visitor's photographs of October 2023 settled (flickr, open house), among them the engraved plan of the campus that hangs in the hall.
+- [P] Plan, to scale over the measured outside: the light court is no square in the new block but the whole south side of the old court, x -101.3..-60.6, y 406.9..421.5 (about 580 m2), between the Heller Courtyard and the brick arcade of 1930. The library lies east of it, x -58..-45.6, y 407.8..438.6, the auditorium south of the library, x -66.6..-45.6, y 393.5..406.6, its stage at the east end.
+- The floor is 29.0, not 31.2: the pavement before the arch lies at 28.9 [C].
+- [P] Low white ceiling with small lamps, in the middle planes that fold up to a slot of daylight; floor of clouded marble, slabs of cream stone; brown brick piers with stone imposts, a white walk with globes behind; black sofas, red chairs, old carpets; glass towards the garden.
+- [P] Auditorium: box seats of red leather, folded white ceiling, windows as deep funnels with a slit of light, a wall of golden stone behind the stage, a booth of red slats. 210 seats here.
+- [P] Library: white parapets round a well with the stair, red chairs above, green below, a great blue tapestry; ours is a composition of our own.
+- Weak: from outside the light court is still an open court, its roof is not in src/b_jts.cpp. Dining hall, offices and the synagogue are not built.
+
 ## 1. Levels
 Old wings: x -116.5..-103 along Broadway, y 438.5..450.6 along 123rd Street, y 393.2..406 along 122nd Street. Floors about 29.9, 33.95, 37.4, 40.65, 44.0, 47.9 [E from window sills C]. New block x -60.4..-39.3, y 406.4..450.2 and x -74.4..-39.3, y 393.0..406.4; storeys 28.6 + 2.95 k outside [C]. Glazed ground floor on 122nd Street x -60.8..-44.9, z 31..34.4 [C]. Main new floor 31.2 [E].
 
