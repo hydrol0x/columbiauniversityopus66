@@ -1,0 +1,9 @@
+# East Campus from within (src/in_east_campus.cpp): name light x y z yaw pitch fov; lobby 49.55, lounge 53.05
+a1_photo overcast 250.9 -17.5 54.7 6 2 74
+a2_photo overcast 254.6 -18.2 54.65 52 -4 66
+a3_back overcast 264.8 -17.9 54.7 168 4 80
+a4_ceiling overcast 256.0 -17.2 54.6 20 44 80
+b1_lobby overcast 249.0 -18.4 51.2 8 0 82
+b2_desk overcast 257.4 -15.0 51.2 205 -4 70
+b3_gates overcast 257.2 -14.6 51.2 -30 -4 76
+d1_landing overcast 266.6 -14.2 51.2 -45 2 84

@@ -1,6 +1,11 @@
 # East Campus residence (Gwathmey Siegel, 1981), BIN 1059498: lobby and building lounge only
 Tags: [D] documented, [M] measured in src/b_eastcampus.cpp, [E] estimate. Text from search results only.
 
+BUILT: src/in_east_campus.cpp. What pictures settled [P]; it goes before everything below:
+- The lounge, two photographs on WikiCU (~2003: ECmainlounge2view1.jpg looking east, 2view2.jpg looking north-east): the storey over the lobby, floor 53.05, ceiling 58.05, both rows of windows to the court (54.0 and 56.4) belong to it, the lower in dark green frames, the upper pale. Under the windows a boxed ledge .93 high, grey with open joints, white shelf. White walls, stepped plaster lamps between the windows; end walls dark wine-red (east, with green double doors at its right) and dark green (west); black ceiling, white enamelled lamps on stems, a hanging red panel with spots. Brown-red patterned carpet with an island of pale tiles in a dark border; olive sofas with arched backs, dark blue club chairs, chairs of blond wood with blue seats round a dark round table, console tables, celadon lamps. This is the state before 2025; of the new one no picture could be had.
+- Plan of Columbia Housing (East_l001.jpg): lifts and a stair of escape in the tower just east of the lobby. The landing with an open stair to the lounge (x 266.2..271.8) is a guess, made so that one can walk up.
+- Lobby: written descriptions of 2025 only (walnut slats on desk, wall and ceiling, turnstiles, stone floor). Its form is a guess.
+
 ## 1 Floors
 Entrance passage and lobby 49.55; plaza 48.40; lane 43.2 to 43.8 (B level, facilities: not mapped). Link roof 58.45, so lobby 49.55..52.9 and lounge floor above ~53.3..57.9 [M shell, E slab].
 
