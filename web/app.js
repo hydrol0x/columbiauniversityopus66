@@ -38,7 +38,7 @@ async function enter() {
     crowdFor(engine.tier ?? plan.tier); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); day.start(engine); touch.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
-  stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); if (!COARSE) look();
+  stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look();
 }
 const crowdFor = tier => { engine._on_crowd?.(...[[24, 3], [60, 6], [100, 8]][tier]); net.keep = [30, 60, 90][tier]; };      // how many of the others are drawn, how many of them with the full gait, how many faces are kept
 function spawn() {      // where the character has walked to by itself since it was left; somebody new at the start
@@ -46,6 +46,8 @@ function spawn() {      // where the character has walked to by itself since it 
   if (!fresh && !p.online && p.since && engine._on_wake) engine._on_wake(p.id, p.since, p.x, p.y, p.z, p.h || 0); else engine._on_spawn(p.x, p.y, (p.h || 0) * 180 / Math.PI); fresh = false;
 }
 let fresh = false, lookHint = false; function look() { if (lookHint || document.pointerLockElement) return; lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }      // the browser gives the mouse away only on a click
+const lookSoon = () => setTimeout(() => { if (stage === 'campus' && !hud.open && !day.open && !touch.on && !COARSE) look(); }, 500);      // the engine takes the mouse back by itself after a list or a question; where the browser refuses that, a click is needed again
+document.addEventListener('pointerlockerror', lookSoon); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && lookHint) { lookHint = false; notes(); } });
 
 // ---- what I look like
 let worn = '', wornFace = null, myFace = null;      // wornFace: what the engine has, undefined: not known; myFace: the bytes, when the character was made on this device
@@ -58,7 +60,7 @@ async function dress() {
 // ---- accounts
 async function register() {      // a new character whose server did not answer: tried again until it does
   for (let k = 0; waiting && stage !== 'door'; k++) {
-    try { await net.join(waiting); waiting = null; dress(); net.enter(); return; } catch (e) { if (e.status) { hud.note(e.message, 'Change', () => { door('new', true); menu.warn(e.message); }); return; } notes(); }
+    try { await net.join(waiting); waiting = null; dress(); net.enter(); return; } catch (e) { if (e.status) { demand(e.message, 'Change', () => { door('new', true); menu.warn(e.message); }); return; } notes(); }
     await wait(Math.min(30000, 2500 * 1.5 ** k));
   }
 }
@@ -90,21 +92,23 @@ function ask({ head, words, yes, only, grave, field, code, run }) {
   d.showModal(); if (grave) $('askno').focus(); if (code) code().then(c => { $('askcode').hidden = false; $('askcode').textContent = c.replace(/^(.{4})(.{4})$/, '$1 $2'); }, e => err(e.message)); keys(); d.onclose = keys;
 }
 
-// ---- what the line at the top says
-let tryingSince = 0;
+// ---- what the line at the top says. demand: a line that has to be answered before one walks on; until then the page has the keys, and the mouse is free to answer it
+let tryingSince = 0, must = false;
+function line(words, label, act, stop = false) { hud.note(words, label, act); if (must === stop) return; must = stop; if (stage !== 'campus') return; keys(); if (must) $('noteact').focus(); else canvas.focus(); }
+const demand = (words, label, act) => line(words, label, act, true);
 function notes() {
-  if (stage === 'door' || stage === 'loading') return; const s = net.state; if (lost || old) return hud.note(lost || news, 'Load again', () => location.reload());
-  if (s === 'elsewhere') return hud.note('You went to campus in another window.', 'Come back here', () => net.enter()); if (s === 'refused') return hud.note('This character is no longer there.', 'Make a new one', () => { net.forget(); door('new', true); });
-  if (net.full && s !== 'on') return hud.note(net.full + ' You can walk on alone; we keep trying.');
-  if (waiting || s === 'trying' && Date.now() - tryingSince > 2500) return hud.note('The others cannot be reached at the moment. You can walk on; we keep trying.'); hud.note(news || (lookHint ? 'Click to look around' : ''));
+  if (stage === 'door' || stage === 'loading') return; const s = net.state; if (lost) return demand(lost, 'Load again', () => location.reload()); if (old) return line(news, 'Load again', () => location.reload());
+  if (s === 'elsewhere') return demand('You went to campus in another window.', 'Come back here', () => net.enter()); if (s === 'refused') return demand('This character is no longer there.', 'Make a new one', () => { net.forget(); door('new', true); });
+  if (net.full && s !== 'on') return line(net.full + ' You can walk on alone; we keep trying.');
+  if (waiting || s === 'trying' && Date.now() - tryingSince > 2500) return line('The others cannot be reached at the moment. You can walk on; we keep trying.'); line(news || (lookHint ? 'Click to look around' : ''));
 }
 net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); setTimeout(notes, 2600); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });
 
 // ---- the keyboard. This listener is older than the engine's and hears everything first
-function keys() { const mine = stage !== 'campus' || (hud.open && !glance) || day.open || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); }
+function keys() { const mine = must || stage !== 'campus' || (hud.open && !glance) || day.open || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); }
 let glance = false, down = 0;
 function settings(on) { if (on) people(false); day.show(on); keys(); if (!on && stage === 'campus') canvas.focus(); }
-function people(on, held) { if (on) day.show(false); if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held && !touch.on && !COARSE) look(); } }
+function people(on, held) { if (on) day.show(false); if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held) lookSoon(); } }
 addEventListener('keydown', e => {
   if (stage !== 'campus' || $('ask1').open) { if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
   if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (hud.open) { down = 0; people(false); } else { down = e.timeStamp; people(true, true); } return; }      // a tap opens the list, another closes it; held down it is only a glance, and one walks on meanwhile

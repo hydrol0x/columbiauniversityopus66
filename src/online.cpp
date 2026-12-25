@@ -191,7 +191,7 @@ EMSCRIPTEN_KEEPALIVE void on_thumbs(int yes) { byThumb = yes != 0; }
 EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (begun && std::fabs(clicks) < 100) G.me->zoom(clicks); }
 EMSCRIPTEN_KEEPALIVE void on_camera() { if (begun) G.me->nearer(); }
 EMSCRIPTEN_KEEPALIVE void on_keys(int yes) {
-    if (keysOn == (yes != 0)) return; keysOn = yes != 0; hand = {}; if (begun && !keysOn) G.letGo();      // the page takes the mouse with the keys; were it still thought to be held, its being gone would open the menu
+    if (keysOn == (yes != 0)) return; keysOn = yes != 0; hand = {}; static bool held = false; if (begun && !keysOn) held = G.mouse(false); else if (begun && held) held = false, G.mouse(true);      // the page takes the mouse with the keys, and gives it back with them; were it still thought to be held, its being gone would open the menu
 #ifdef __EMSCRIPTEN__      // GLFW hears every key of the window and keeps some from the page (Tab, Backspace): while the page has the keyboard it does not listen at all, and forgets what was held down
     EM_ASM({ const f = $0 ? 'addEventListener' : 'removeEventListener'; if (!$0) GLFW.onBlur({}); window[f]('keydown', GLFW.onKeydown, true); window[f]('keypress', GLFW.onKeyPress, true); window[f]('keyup', GLFW.onKeyup, true); }, yes);
 #endif

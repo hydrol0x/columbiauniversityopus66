@@ -184,7 +184,7 @@ static void tick() {
 #endif
     float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
-    { int pw = 0, ph = 0, ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (webSize(t, pw, ph) && (pw != ow || ph != oh)) glfwSetWindowSize(a.win, pw, ph); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); if (!panel::open()) panel::pause(true); } }      // the browser takes Esc for itself
+    { int pw = 0, ph = 0, ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (webSize(t, pw, ph) && (pw != ow || ph != oh)) glfwSetWindowSize(a.win, pw, ph); static int off = 0; static bool had = false; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); had = a.grabbed && (had || pl.isActive); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); if (had && !panel::open()) panel::pause(true); } }      // the browser takes Esc for itself; and it may refuse the mouse, for a second after Esc for example: then the next click gets it, and no menu opens
 #endif
     int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask);
     { const bool was = panel::open(); static bool back = false; panel::poll(a.win, dt, w, h, !a.grabbed); if (panel::open() && !was) { back = a.grabbed; if (back) lookRound(a, false); } if (!panel::open() && was && back && !glfwWindowShouldClose(a.win)) lookRound(a, true); }
@@ -331,7 +331,7 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
 #else
         glfwGetWindowSize(A->win, &w, &h);
 #endif
-    }, [] { if (A->grabbed) lookRound(*A, false); }}); }
+    }, [](bool take) { const bool held = A->grabbed; if (held != take) lookRound(*A, take); return held; }}); }
 #ifdef __EMSCRIPTEN__
 void soundReady();      // sound_world.cpp
 extern "C" {
