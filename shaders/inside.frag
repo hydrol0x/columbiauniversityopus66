@@ -117,7 +117,7 @@ vec3 painted(vec2 uv, vec3 base, int a, float wd, out float rough) {
 // sheet metal with round holes in staggered rows, and through them the void over the ceiling: joists, a duct or two, places where a lamp lights it. d: the way of the eye into the sheet along u, v and inwards
 float holes(vec2 uv, float P, float w) { vec2 S = vec2(P, P * 1.732), a = (fract(uv / S) - .5) * S, b = (fract(uv / S + .5) - .5) * S; float l = min(length(a), length(b)); return mix(1. - smoothstep(-w, w, l - .34 * P), .42, sat(w / P * 2.6 - .5)); }
 vec3 behindHoles(vec3 P, vec3 d) {
-    vec3 c = vec3(.36, .35, .33); float up = max(abs(d.z), .15); vec2 q = P.xy + d.xy / up * .85, h; float w = .04 + gPx; float j = share(q.x / 1.68, .07 / 1.68, w / 1.68), k = share(q.y / 3.36 + .3, .16 / 3.36, w / 3.36); c = mix(c, vec3(.12), max(j * .8, k));
+    vec3 c = vec3(.50, .49, .46); float up = max(abs(d.z), .15); vec2 q = P.xy + d.xy / up * .85, h; float w = .04 + gPx; float j = share(q.x / 1.68, .07 / 1.68, w / 1.68), k = share(q.y / 3.36 + .3, .16 / 3.36, w / 3.36); c = mix(c, vec3(.12), max(j * .8, k));
     h = P.xy + d.xy / up * .45; float du = smoothstep(.27, .25 - w * .3, abs(fract(h.x / 5.4 + .37) - .5) * 5.4), x = (fract(h.x / 5.4 + .37) - .5) * 5.4 / .26; c = mix(c, vec3(.52, .53, .54) * (.35 + .65 * sqrt(max(0., 1. - x * x))), du); float r = share(h.y / 2.1 + .15, .05 / 2.1, w / 2.1); c = mix(c, vec3(.20, .19, .18), r * .8);
     vec2 g = (P.xy + d.xy / up * .6) / vec2(2.3, 1.7), id = floor(g), f = abs(fract(g) - .5) * vec2(2.3, 1.7); float l = step(.45, hash12(id)) * (1. - smoothstep(.20, .24 + w, max(f.x * .55, f.y))); return c + vec3(1.5, 1.45, 1.3) * l; }
 vec3 travertine(vec2 uv, vec3 base, int way, float slab, out float rough) {
