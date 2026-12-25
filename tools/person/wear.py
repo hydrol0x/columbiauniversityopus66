@@ -21,7 +21,7 @@ def pictures(name, g, N):
         for denim in (1, 0):
             c, H, m = base(); inner = ay < .02
             if denim:
-                worn = .8 * np.exp(-((z - .66) / .13) ** 2) * step(.0, .07, x) + .6 * np.exp(-((z - .48) / .07) ** 2) * step(0, .06, x) + .55 * np.exp(-((z - .82) / .09) ** 2) * step(0, .06, -x); c = .60 * (1 + .36 * worn + .035 * n1 + .05 * n2 + .05 * n3) * (1 + .10 * np.clip(g['bump'], -1, 1))
+                worn = .8 * np.exp(-((z - .66) / .13) ** 2) * step(.0, .07, x) + .6 * np.exp(-((z - .48) / .07) ** 2) * step(0, .06, x) + .55 * np.exp(-((z - .82) / .09) ** 2) * step(0, .06, -x); c = .60 * (1 + .26 * worn + .02 * n1 + .03 * n2 + .04 * n3) * (1 + .05 * np.clip(g['bump'], -1, 1))
                 c, H, s = stitched(c, H, seam); m += s * .8; m += .8 * line(hem, .020, .0010); H += .0012 * (hem < .020) - .0008 * line(hem, .021, .002); c *= 1 + .10 * line(hem, .010, .008) * n1
             else: c = .80 * (1 + .010 * n2 + .012 * n3); c *= 1 - .10 * line(seam, 0, .0016); H -= .0008 * line(seam, 0, .0026); H -= .0009 * line(hem, .032, .0028); c *= 1 - .05 * line(hem, .032, .0024)
             H += .0014 * (top < .040); H -= .0010 * line(top, .0405, .0022); c *= 1 - .12 * line(top, .0405, .0018)
