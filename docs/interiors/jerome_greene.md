@@ -36,6 +36,14 @@ Tower inside the glass: x 162.9..190.4, y -79.2..-25.6. Wing: x 148.7..197.65, y
 ### F. Case Lounge, floor 7
 - Named for George Bowen Case; redone by Studio Joseph 2016, the school's most technical event room [D]. Box [E]: x 169.0..184.0, y -83.5..-72, z 64.2..67.6, the glass gallery over 116th St [M]; roof terrace with black tables over it [M]. Movable tables, wall screens.
 
+## 2a What stands in src/in_law.cpp, and on what it rests
+[P] = seen in a photograph; none is kept in the repository.
+- **Drapkin Lounge** [P]: white sculpted ceiling with a bent beam round a well of light, mint green inside it, windows in stripes of blades, dark carpet, rows of square camel chairs, red drums, weeping figs, chairs of bent wood. The photograph shows the glass with its concentric bars over the room, so the lounge is the round west end of the wing (x 149..161.8), not its middle as guessed in section D.
+- **Lobby on 116th Street** (43.05: the sill of the doors, not 42.9): the bent wall of steel sheets with the school's name under a row of small lamps is [P]; the mark on it is our own, simpler than the school's. Stair with steps to sit on, skylights, height of 11 m: from descriptions. Materials inferred.
+- **Library** as rebuilt in 2025, from descriptions only (long tables, blue chairs, oak on walls and ceiling, windows on two storeys, stair to the upper floor). All pages with pictures of it were out of reach. The bay over the north front is not entered.
+- **Plaza lobby, classroom 104** (five curved rows, entered at the back at street level, falling to 42.15): inferred.
+- Not built: floor 2, Case Lounge, the cafe's own room (its counter stands in the plaza lobby).
+
 ## 3 Ways in
 - 116th Street: two pairs of glass doors in a grey metal portal, x 170.7..175.5, y -88.8, z ~42.9, under the lens canopy [M]; doors.txt (175.2, -89.6). Leads into A.
 - Revson Plaza: pair of white aluminium doors at (162.85, -64.9), z 50.12, up the steps under Bellerophon [M]. Leads into B. Step-free door at plaza level near (162.8, -76), z 48.4 [M].
