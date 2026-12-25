@@ -72,7 +72,7 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **Z** | One gear faster, for crossing the map |
 | **F**, then **E** and **Q** | Fly, up and down |
 | **G** | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
-| **C**, mouse wheel | First or third person |
+| **C**, mouse wheel | The camera nearer, up to first person, and out again |
 | **Esc** | Pause and settings: weather, graphics, sound, controls |
 
 **Time and weather**
@@ -102,6 +102,7 @@ Gamepads work too: left stick walks, right stick looks, A jumps, B crouches, the
 
 - [Technical notes](docs/TECHNICAL.md): the engine, the world, tests and all sources
 - [In the browser, with others](docs/ONLINE.md): the page, accounts, faces from a photograph, the server, and which detail each device gets
+- [Putting it online](docs/HOSTING.md): where what lies, how to upload it, what it costs
 - [Work that is free to take](docs/PACKAGES.md) and [smaller things to fix](docs/BACKLOG.md), for people and their agents
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Buildings, trees and terrain from NYC Open Data. All sources and credits are in the [technical notes](docs/TECHNICAL.md#sources).
